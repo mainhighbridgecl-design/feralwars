@@ -7,7 +7,8 @@ cubre torso, hombros y brazos; los pantalones piernas y cadera; los zapatos los 
 
 Rarezas: normal (hierro y cuero), superior (acero y azul), epico (morado y oro), legendario (oro, gemas y alas).
 El estilo cambia con la clase: pesado (armadura), mago (túnica), ligero (cuero) y monje (gi). El brujo (Labrador)
-usa el estilo mago con su propia paleta morada y negra (p["paleta_equipo"] = "brujo").
+usa el estilo mago con su propia paleta morada y negra (p["paleta_equipo"] = "brujo"). El ninja (Husky) usa el estilo
+ligero en negro con pañuelo rojo (p["paleta_equipo"] = "ninja"): el casco le suma la máscara del hocico y la armadura el pañuelo.
 
 python3 herramientas/equipo.py lamina.png     -> lámina de muestra (todas las rarezas en varias razas)
 Lo usa herramientas/exportar_equipo.py para los modelos 3D.
@@ -69,6 +70,14 @@ PALETA["brujo"] = {
     "epico": ((98, 38, 144), (24, 20, 30), G_VERDE, (60, 22, 92)),
     "legendario": ((38, 30, 50), ORO, G_VERDE, (112, 60, 164)),
 }
+# ninja (Husky): el estilo ligero en negro, con borde rojo; el pañuelo y el nudo de la máscara son siempre rojos
+PALETA["ninja"] = {
+    "normal": ((42, 42, 50), (176, 34, 42), (110, 110, 122), (28, 28, 34)),
+    "superior": ((36, 40, 54), (200, 38, 48), (120, 186, 250), (24, 26, 36)),
+    "epico": ((40, 28, 56), (214, 44, 62), G_EPI, (24, 16, 36)),
+    "legendario": ((30, 28, 36), ORO, G_RUBI, (150, 26, 38)),
+}
+PANUELO = {"normal": pv2.NINJA_ROJO, "superior": (214, 40, 50), "epico": (224, 46, 70), "legendario": (236, 50, 56)}
 
 # armas: metal, filo, adorno, mango, gema
 PALETA_ARMA = {
@@ -176,6 +185,8 @@ def piezas(lado, p, paso=0):
                         c = (xx + s_ * (i // 2), 30 + i, 2 + k)
                         if c not in cuerpo:
                             v[c] = G_LEG if k == largo - 1 and i >= 4 else (PLUMA if (i + k) % 2 else PLUMA2)
+        if p.get("paleta_equipo") == "ninja":
+            _mascara_ninja(v, cuerpo, x0, P, PANUELO[r], r)
         out["casco"][r] = v
 
         # ---- armadura
@@ -237,6 +248,8 @@ def piezas(lado, p, paso=0):
                         v[c] = G_LEG if borde else (PLUMA if (i + j) % 3 else PLUMA2)
                         if j % 4 == 1 and not borde:
                             v[(bx + s_ * i, base_y + j, z - 1)] = ORO_L
+        if p.get("paleta_equipo") == "ninja":
+            _panuelo_ninja(v, cuerpo, W, PANUELO[r], r)
         out["armadura"][r] = v
 
         # ---- pantalones
@@ -281,6 +294,39 @@ def piezas(lado, p, paso=0):
                     v[(x, y, z)] = B
         out["zapatos"][r] = v
     return cuerpo, out
+
+
+def _mascara_ninja(v, cuerpo, x0, P, rojo, r):
+    """Casco del ninja: además de la capucha, la tela que tapa el hocico y la parte baja de la cara (la nariz asoma)."""
+    hocico = lambda x, y, z: x0 + 4 <= x <= x0 + 10 and 25 <= y <= 29 and 11 <= z <= 13
+    cara = lambda x, y, z: x0 - 1 <= x <= x0 + 15 and 25 <= y <= 28 and z >= 3
+    nariz = {(x0 + xx, 29, 13) for xx in (6, 7, 8)} | {(x0 + xx, 30, 13) for xx in (6, 7, 8)}
+    for c in _pos_libres_junto(cuerpo, lambda x, y, z: hocico(x, y, z) or cara(x, y, z),
+                               lambda x, y, z: 25 <= y <= 29 and z >= 3 and x0 - 2 <= x <= x0 + 16
+                               and (y <= 28 or hocico(x, y - 1, z) or hocico(x, y, z - 1) or hocico(x - 1, y, z) or hocico(x + 1, y, z))):
+        if c[1] == 29 and c[2] >= 14:                         # deja la nariz a la vista
+            continue
+        if c not in nariz:
+            v[c] = P
+    for x in range(x0, x0 + 15):                              # la tela da la vuelta por la nuca
+        for y in (27, 28):
+            if (x, y, 0) not in cuerpo:
+                v[(x, y, 0)] = P
+    _caja(v, cuerpo, x0 + 6, 26, -1, 3, 3, 1, rojo)            # nudo atrás
+    _caja(v, cuerpo, x0 + 6, 23, -1, 2, 3, 1, rojo)            # punta del nudo
+    if r == "legendario":
+        v[(x0 + 7, 27, -2)] = G_RUBI
+
+
+def _panuelo_ninja(v, cuerpo, W, rojo, r):
+    """Armadura del ninja: el cuello pasa a ser el pañuelo rojo, con dos puntas que caen por la espalda."""
+    for k in list(v):
+        if k[1] >= 22 and 1 <= k[2] <= 10 and -1 <= k[0] <= W:
+            v[k] = rojo
+    for (x, y, h) in ((W // 2 - 3, 15, 6), (W // 2 + 1, 16, 5)):
+        _caja(v, cuerpo, x, y, 0, 2, h, 1, rojo)
+    if r in ("epico", "legendario"):                          # broche que brilla en el pañuelo
+        v[(W // 2, 23, 11)] = G_EPI if r == "epico" else G_LEG
 
 
 def _arma(arma_v, rareza, p):

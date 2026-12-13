@@ -1847,10 +1847,10 @@
   },
   {
    "id": "arma_piolet_normal",
-   "nombre": "Piolet de hierro",
+   "nombre": "Shuriken y ninjatō de hierro",
    "slot": "arma",
    "rareza": "normal",
-   "arma": "piolet",
+   "arma": "ninja",
    "razas": [
     "husky_siberiano"
    ],
@@ -1862,10 +1862,10 @@
   },
   {
    "id": "arma_piolet_superior",
-   "nombre": "Piolet de acero azul",
+   "nombre": "Shuriken y ninjatō de acero azul",
    "slot": "arma",
    "rareza": "superior",
-   "arma": "piolet",
+   "arma": "ninja",
    "razas": [
     "husky_siberiano"
    ],
@@ -1877,10 +1877,10 @@
   },
   {
    "id": "arma_piolet_epico",
-   "nombre": "Piolet real",
+   "nombre": "Shuriken y ninjatō real",
    "slot": "arma",
    "rareza": "epico",
-   "arma": "piolet",
+   "arma": "ninja",
    "razas": [
     "husky_siberiano"
    ],
@@ -1892,10 +1892,10 @@
   },
   {
    "id": "arma_piolet_legendario",
-   "nombre": "Piolet del sol",
+   "nombre": "Shuriken y ninjatō del sol",
    "slot": "arma",
    "rareza": "legendario",
-   "arma": "piolet",
+   "arma": "ninja",
    "razas": [
     "husky_siberiano"
    ],

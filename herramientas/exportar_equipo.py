@@ -39,12 +39,15 @@ BONO_ARMA = {   # según el arma de la clase
     "mandoble": {"fuerza": 2, "critico": 1}, "maza_escudo": {"fuerza": 2, "defensa": 1}, "hachas": {"fuerza": 2, "critico": 1},
     "lanza_escudo": {"fuerza": 2, "defensa": 1}, "garrote": {"fuerza": 2, "agilidad": 1}, "punos": {"fuerza": 1, "agilidad": 2},
     "dagas": {"fuerza": 1, "critico": 1, "agilidad": 1}, "arco": {"fuerza": 1, "critico": 1, "agilidad": 1}, "ballesta": {"fuerza": 2, "critico": 1},
-    "baculo": {"habilidad": 2, "critico": 1}, "piolet": {"fuerza": 2, "agilidad": 1},
+    "baculo": {"habilidad": 2, "critico": 1}, "ninja": {"fuerza": 2, "agilidad": 1},
     "baston": {"habilidad": 3}, "totem": {"habilidad": 2, "vida": 1},
 }
 NOMBRE_ARMA = {"mandoble": "Mandoble", "baston": "Bastón", "arco": "Arco", "dagas": "Dagas", "punos": "Vendas de combate",
                "garrote": "Garrote", "maza_escudo": "Maza y escudo", "totem": "Tótem", "baculo": "Báculo de calavera",
-               "ballesta": "Ballesta", "hachas": "Hachas", "lanza_escudo": "Lanza y escudo", "piolet": "Piolet"}
+               "ballesta": "Ballesta", "hachas": "Hachas", "lanza_escudo": "Lanza y escudo", "ninja": "Shuriken y ninjatō"}
+# El arma del Husky era el piolet: sus objetos guardados (inventarios y equipo en el servidor, forja, tienda de batalla)
+# siguen con el id arma_piolet_*; si cambiara, el servidor borraría el progreso de esos personajes.
+ID_ARMA = {"ninja": "piolet"}
 NOMBRE_PIEZA = {
     "pesado": {"casco": "Yelmo", "armadura": "Coraza", "pantalones": "Grebas", "zapatos": "Botas de placas"},
     "mago": {"casco": "Capucha", "armadura": "Túnica", "pantalones": "Falda arcana", "zapatos": "Sandalias"},
@@ -137,7 +140,7 @@ def datos_objetos():
                                 "bonos": _bonos(BONO_SLOT[slot], r)})
     for arma, razas in armas.items():
         for r in eq.RAREZAS:
-            objetos.append({"id": f"arma_{arma}_{r}", "nombre": f"{NOMBRE_ARMA[arma]} {APELLIDO[r]}", "slot": "arma",
+            objetos.append({"id": f"arma_{ID_ARMA.get(arma, arma)}_{r}", "nombre": f"{NOMBRE_ARMA[arma]} {APELLIDO[r]}", "slot": "arma",
                             "rareza": r, "arma": arma, "razas": sorted(razas), "nivel": NIVEL[r],
                             "bonos": _bonos(BONO_ARMA[arma], r)})
     return objetos
