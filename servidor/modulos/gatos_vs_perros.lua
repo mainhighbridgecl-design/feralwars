@@ -9,16 +9,17 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
 - RPC "personaje_crear"    {bando, raza} -> lo valida (la raza debe ser de su bando) y lo guarda (nivel 1).
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
 - Partida del mundo (este mismo módulo es su manejador, etiqueta "mundo", 10 ticks/s):
-    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz}  posición, ángulo, si camina, ataques hechos,
+    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz, mo}  posición, ángulo, si camina, ataques hechos,
                                     lo que dura su animación y adonde fue el último (los demás ven el proyectil)
                          OP_ATACAR  {objetivo}           id del jugador golpeado
                          OP_PROGRESO {progreso}          al subir de nivel, al gastar puntos y al salir
                          OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
                          OP_HABILIDAD_GOLPE {id, objetivo}        esa activa le pegó a un jugador del otro bando
                          OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko, eq, g, gd}]  cada tick
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko, eq, g, gd, mo}]  cada tick
                          (g sube con cada ataque básico: los demás animan el golpe)
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
+                         (mo = montura en la que va, "" a pie)
                          OP_GOLPE   {atacante, objetivo, danio, vida}
                          OP_KO      {atacante, objetivo}
                          OP_REAPARECER {objetivo, x, y, z} en la base de su bando (gatos: Bosque de los Bigotes,
@@ -38,6 +39,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   de MAX_DERROTAS_MINUTO por minuto, y la suma él mismo.
   Equipo e inventario van dentro del progreso: objetos que existan, de su raza y nivel (equipo), máx 40 (inventario).
   Bolsa (materiales, usables y cartas de forja.json, apilados {id: cantidad}): que existan y de 1 a pila_max.
+  Monturas (forja.json "monturas", las mismas para todos): las creadas, que existan; la elegida, una de ellas. En
+  OP_MOVER "mo" solo vale una montura creada y con su nivel.
   Piezas con cartas ("id|carta_a|carta_b"): cartas que existan, que vayan en ese slot, que quepan en las ranuras.
   Los datos salen de juego/datos/ (habilidades, equipo, monstruos, mundo/indice): docker-compose monta la carpeta
   junto a este módulo como datos/.
@@ -207,6 +210,10 @@ for _, c in ipairs(FORJA.cartas or {}) do
   CARTAS[c.id] = { pieza = c.pieza, jefe = c.jefe, efectos = c.efectos or {} }
 end
 local RANURAS = FORJA.ranuras or {}
+-- monturas (las mismas para todos): MONTURAS[id] = {nivel}; sus materiales van a la bolsa como los demás
+local MONTURAS = {}
+for _, m in ipairs(FORJA.monturas or {}) do MONTURAS[m.id] = { nivel = m.nivel or 1 } end
+for _, c in ipairs(FORJA.materiales_montura or {}) do COSAS[c.id] = true end
 -- Battleground: equipo de batalla (como el de arriba, con "pvp"), consumibles y tienda
 local BG = leer_json("datos/battleground.json")
 local USABLES = {}                           -- id -> {efecto, valor, espera}
@@ -232,6 +239,7 @@ for _, c in ipairs(FORJA.materiales or {}) do TIPO_COSA[c.id] = "material" end
 for _, c in ipairs(FORJA.usables or {}) do TIPO_COSA[c.id] = "usable" end
 for _, c in ipairs(BG.usables or {}) do TIPO_COSA[c.id] = "usable" end
 for _, c in ipairs(FORJA.cartas or {}) do TIPO_COSA[c.id] = "carta" end
+for _, c in ipairs(FORJA.materiales_montura or {}) do TIPO_COSA[c.id] = "material" end
 local MERCADO = leer_json("datos/mercado.json")
 local SISTEMA = "00000000-0000-0000-0000-000000000000"
 
@@ -499,9 +507,21 @@ local function validar_progreso(pr, raza, base)
     end
     if n > 0 then bolsa[id] = n end
   end
+  -- monturas creadas (que existan, sin repetir) y la elegida (una de las creadas, o "")
+  local monturas, ya = {}, {}
+  for _, id in ipairs(type(pr.monturas) == "table" and pr.monturas or {}) do
+    if type(id) ~= "string" or not MONTURAS[id] then
+      return nil, "montura que no existe: " .. tostring(id)
+    end
+    if not ya[id] then
+      ya[id] = true
+      table.insert(monturas, id)
+    end
+  end
+  local montura = (type(pr.montura) == "string" and ya[pr.montura]) and pr.montura or ""
   return { nivel = nivel, exp = exp, puntos_stat = puntos_stat, puntos_habilidad = puntos_habilidad,
            stats = st, rangos = rangos, activas = activas, pasivas = pasivas, equipo = equipo, inventario = inventario,
-           bolsa = bolsa }
+           bolsa = bolsa, monturas = monturas, montura = montura }
 end
 
 -- Suma experiencia en el servidor (sube niveles y da los puntos). Devuelve los niveles subidos.
@@ -1971,6 +1991,13 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
           if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
+          -- montura en la que va ("" = a pie): solo una que haya creado y con su nivel; los demás la ven en OP_ESTADO
+          if type(datos.mo) == "string" then
+            local m, pr = MONTURAS[datos.mo], yo.progreso or {}
+            local suya = false
+            for _, id in ipairs(pr.monturas or {}) do if id == datos.mo then suya = true end end
+            if datos.mo == "" or (m and suya and (pr.nivel or 1) >= m.nivel) then yo.mo = datos.mo end
+          end
         end
       elseif msg.op_code == OP_PROGRESO then
         local limpio, motivo = validar_progreso(datos, yo.raza, { nivel = yo.progreso.nivel, exp = yo.progreso.exp })
@@ -2070,7 +2097,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0,
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
-                            gx = j.gx or j.x, gz = j.gz or j.z })
+                            gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or "") })
     end
   end
   if #lista > 0 then

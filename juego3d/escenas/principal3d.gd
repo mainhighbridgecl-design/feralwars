@@ -34,10 +34,14 @@ var _local := false
 var lanzador: Lanzador = null
 
 
-## Teclas 1-4 en PC: lanzan la activa de cada slot. Espacio: saltar.
+## Teclas 1-4 en PC: lanzan la activa de cada slot. Espacio: saltar. G: montar / bajarse de la montura.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
 		jugador.saltar()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_G:
+		jugador.alternar_montura()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and lanzador != null:
@@ -131,6 +135,8 @@ func _ready() -> void:
 	hud.girar_camara.connect(camara.girar_continuo)
 	hud.primera_persona.connect(camara.siguiente_vista)
 	hud.saltar.connect(jugador.saltar)
+	hud.montura.connect(jugador.alternar_montura)
+	jugador.montura_cambiada.connect(func(m: String) -> void: hud.poner_montado(m != ""))
 	hud.poner_mundo(jugador, camara, mundo)
 	# estaciones (calendario e indicador en el HUD; aún no cambian el cielo)
 	var calendario := preload("res://juego3d/ambiente/calendario_estaciones.gd").new()

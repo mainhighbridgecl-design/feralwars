@@ -33,6 +33,9 @@ cualquier personaje forja desde el menú las piezas de su raza para cada tramo d
     duracion {estado: mult}  los estados sobre ti duran mult
     regeneracion             multiplica la regeneración de vida
     quemado_doble            tus quemaduras duran el doble
+- Monturas (MONTURAS): las mismas para todas las razas y los dos bandos. Se crean con materiales de montura que solo
+  sueltan los minijefes y jefes (cada uno el suyo, MATERIALES_MONTURA; las versiones fuertes del continente central
+  sueltan el del monstruo en que se basan). Salen en "monturas", "materiales_montura" y "botin_montura".
 """
 import json
 import math
@@ -86,6 +89,26 @@ BOTIN_USABLES = {
 POCION_CURA = [0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60]     # fracción de la vida máxima
 POCION_ESPERA = 10.0                                                 # segundos entre pociones
 PILA_MAX = 999
+
+# monturas: material propio de cada minijefe y jefe -> (id, nombre, color)
+MATERIALES_MONTURA = {
+    "buho": ("mon_pluma_buho", "Pluma de Búho", "#c9a26b"),
+    "gallo_bravo": ("mon_cresta_gallo", "Cresta de Gallo bravo", "#e2513f"),
+    "pulpo": ("mon_tinta_pulpo", "Tinta de Pulpo", "#7a5cc2"),
+    "cocodrilo": ("mon_escama_cocodrilo", "Escama de Cocodrilo", "#5f8f45"),
+    "dragon_esmeralda": ("mon_escama_esmeralda", "Escama esmeralda", "#3fd18a"),
+    "dragon_fuego": ("mon_escama_fuego", "Escama de fuego", "#ff8a3a"),
+}
+# probabilidad por derrota y cantidad que suelta
+BOTIN_MONTURA = {"prob": {"minijefe": 0.5, "jefe": 1.0}, "cantidad": {"minijefe": 1, "jefe": 2}}
+# id, nombre, nivel para montarla, velocidad (multiplica la del personaje), silla (bloques), receta, texto
+MONTURAS = [
+    ("lince", "Lince", 10, 1.4, 0.5, {"mon_pluma_buho": 6}, "Ágil y silencioso. La primera montura."),
+    ("lobo", "Lobo", 15, 1.5, 0.542, {"mon_pluma_buho": 4, "mon_cresta_gallo": 6}, "Incansable en los caminos largos."),
+    ("jabali", "Jabalí", 30, 1.6, 0.458, {"mon_tinta_pulpo": 6, "mon_escama_cocodrilo": 6}, "Fuerte y testarudo."),
+    ("dragon_esmeralda", "Dragón Esmeralda", 50, 1.8, 0.542, {"mon_escama_esmeralda": 8, "mon_escama_fuego": 6},
+     "La montura más rápida. Hecha con escamas de dragón."),
+]
 
 PROB_CARTA = 0.0001                          # 0,01% por derrota, igual para todos (también minijefes y jefes)
 RANURAS = {"normal": 1, "superior": 1, "epico": 2, "legendario": 3}
@@ -226,6 +249,18 @@ def main():
                        "jefe": m.get("rango") == "jefe", "pieza": pieza, "efectos": efectos, "texto": texto,
                        "color": "#f0b8ff" if m.get("rango") == "jefe" else "#9fd8ff" if m.get("rango") == "minijefe" else "#e8e0c8"})
 
+    materiales_montura = []
+    for mid, (cid, nombre, color) in MATERIALES_MONTURA.items():
+        m = mons.get(mid, {})
+        materiales_montura.append({"id": cid, "nombre": nombre, "tipo": "material", "clase": "montura", "monstruo": mid,
+                                   "tramo": 1 + (int(m.get("nivel", 1)) - 1) // 10, "color": color,
+                                   "texto": f"Material de montura. Lo suelta {m.get('nombre', mid)}."})
+    monturas = [{"id": i, "nombre": n, "nivel": nv, "velocidad": v, "silla": si, "receta": r, "texto": t}
+                for (i, n, nv, v, si, r, t) in MONTURAS]
+    ids_mat = {c["id"] for c in materiales_montura}
+    for mo in monturas:
+        assert set(mo["receta"]) <= ids_mat, f"receta con material que no existe: {mo['id']}"
+
     datos = {
         "tramos": [{"tramo": t, "desde": 10 * (t - 1), "hasta": 10 * t, "nivel": max(1, 10 * (t - 1)),
                     "nombre": TRAMO[t - 1][0].replace("de ", "").capitalize(), "color": COLOR_TRAMO[t - 1]}
@@ -239,10 +274,14 @@ def main():
         "cartas": cartas,
         "prob_carta": PROB_CARTA,
         "ranuras": RANURAS,
+        "materiales_montura": materiales_montura,
+        "botin_montura": dict(BOTIN_MONTURA, por_monstruo={mid: v[0] for mid, v in MATERIALES_MONTURA.items()}),
+        "monturas": monturas,
     }
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, indent=1)
-    print(f"forja.json: {len(materiales)} materiales, {len(usables)} usables, {len(cartas)} cartas, {len(piezas)} piezas "
+    print(f"forja.json: {len(monturas)} monturas, {len(materiales_montura)} materiales de montura,", end=" ")
+    print(f"{len(materiales)} materiales, {len(usables)} usables, {len(cartas)} cartas, {len(piezas)} piezas "
           f"({len(bases)} bases x {TRAMOS} tramos x {len(RAREZAS)} rarezas)")
 
 

@@ -44,7 +44,8 @@ func _process(delta: float) -> void:
 
 func _enviar() -> void:
 	if jugador != null and not jugador.ko:
-		Red.enviar_movimiento(jugador.global_position, jugador.angulo(), jugador.caminando(), jugador.golpes, jugador._dur_ataque, jugador.punto_ataque)
+		Red.enviar_movimiento(jugador.global_position, jugador.angulo(), jugador.caminando(), jugador.golpes, jugador._dur_ataque,
+				jugador.punto_ataque, jugador.montura)
 
 
 func _estado(lista: Array) -> void:

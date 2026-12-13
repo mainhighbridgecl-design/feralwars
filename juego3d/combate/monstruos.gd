@@ -113,6 +113,11 @@ func _soltar_botin(d: Dictionary) -> void:
 		_sumar(sale, "pocion_%d" % t, 1 if rango == "normal" else 2)
 	if randf() < float(pu.get("pergamino", 0.0)):
 		_sumar(sale, "pergamino_regreso", 1)
+	# material de montura: solo minijefes y jefes, cada uno el suyo (las versiones fuertes del centro, el de su modelo)
+	var bm: Dictionary = f.get("botin_montura", {})
+	var mat_mon := str(bm.get("por_monstruo", {}).get(str(d.get("modelo", d.get("id", ""))), ""))
+	if mat_mon != "" and randf() < float(bm.get("prob", {}).get(rango, 0.0)):
+		_sumar(sale, mat_mon, int(bm.get("cantidad", {}).get(rango, 1)))
 	# carta del monstruo: la misma probabilidad para todos (también minijefes y jefes)
 	if randf() < float(f.get("prob_carta", 0.0001)) and not Progresion.carta("carta_" + str(d.get("id", ""))).is_empty():
 		_sumar(sale, "carta_" + str(d["id"]), 1)

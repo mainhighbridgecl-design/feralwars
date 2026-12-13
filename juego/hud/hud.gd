@@ -5,6 +5,7 @@ extends CanvasLayer
 signal movimiento(vector: Vector2)
 signal ataque
 signal saltar                         # botón de salto (solo celular; en PC la tecla Espacio)
+signal montura                        # botón de montura: monta o se baja (solo celular; en PC la tecla G)
 signal primera_persona                # botón del ojo: pasa a la vista siguiente (detrás / primera persona / normal; en PC la V)
 signal girar_camara(sentido: int)   # +1 / -1 mientras se mantiene un botón de flecha, 0 al soltar (solo celular)
 signal habilidad(slot: int)         # tocó el slot 0..3 de habilidad (lanzar la activa equipada)
@@ -13,6 +14,7 @@ const BotonGirar := preload("res://juego/hud/boton_girar.gd")
 const BotonOjo := preload("res://juego/hud/boton_ojo.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const BotonSalto := preload("res://juego/hud/boton_salto.gd")
+const BotonMontura := preload("res://juego/hud/boton_montura.gd")
 const Mapa := preload("res://juego/hud/mapa.gd")
 const BotonProgreso := preload("res://juego/hud/boton_progreso.gd")
 const PanelProgreso := preload("res://juego/hud/panel_progreso.gd")
@@ -50,6 +52,7 @@ func _ready() -> void:
 	if tactil():
 		_armar_botones_girar()
 		_armar_boton_salto()
+		_armar_boton_montura()
 	else:
 		# PC sin pantalla táctil: se mueve con WASD / flechas y gira con Q / E o el mouse
 		joystick.visible = false
@@ -87,6 +90,31 @@ func _armar_boton_salto() -> void:
 	b.offset_bottom = -95.0
 	b.presionado.connect(func() -> void: saltar.emit())
 	$Raiz.add_child(b)
+
+
+## Botón de montura (solo celular): más chico, sobre el de salto. En PC no hay botón (tecla G).
+var boton_montura: Control = null
+
+
+func _armar_boton_montura() -> void:
+	var b := TextureRect.new()
+	b.set_script(BotonMontura)
+	b.name = "Montura"
+	b.anchor_top = 1.0
+	b.anchor_bottom = 1.0
+	b.offset_left = 393.0
+	b.offset_right = 477.0
+	b.offset_top = -322.0
+	b.offset_bottom = -238.0
+	b.presionado.connect(func() -> void: montura.emit())
+	$Raiz.add_child(b)
+	boton_montura = b
+
+
+## Enciende el botón de montura mientras va montado (no hace nada en PC, que no tiene botón).
+func poner_montado(si: bool) -> void:
+	if boton_montura != null:
+		boton_montura.montado = si
 
 
 ## Botón del ojo (primera persona): bajo los de girar en celular; en PC en el mismo lugar (no hay botones de girar).
