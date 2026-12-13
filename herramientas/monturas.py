@@ -3,6 +3,7 @@
 Uso:  python3 herramientas/monturas.py
 
 - arte3d/monturas/<id>/{quieto,camina1,camina2}.glb   (montura.gd los carga y alterna camina1/camina2 al trotar)
+  y, en las que vuelan, vuela1.glb / vuela2.glb (alas abiertas arriba / abajo: aletea en el aire)
 - arte/hud/monturas/<id>.png                         (ícono de la pestaña Monturas)
 - referencias/monturas/monturas.png                  (cada montura sola y con un gato y un perro encima)
 
@@ -27,6 +28,7 @@ vx = pv2.vx
 CENTRO = (7.5, 5.5)            # centro de la silla (x, z): el mismo que el del torso del personaje
 CADERA = 11                    # alto de la cadera del personaje (sus piernas van de y 0 a 11)
 CUADROS = [("quieto", 0), ("camina1", 1), ("camina2", -1)]
+CUADROS_VUELO = [("vuela1", "arriba"), ("vuela2", "abajo")]   # solo las que vuelan (forja.py MONTURAS_QUE_VUELAN)
 
 CUERO, CUERO_D, ORO, BLANCO, NEGRO, ROSA = (120, 72, 40), (86, 50, 28), (236, 190, 70), (248, 246, 238), (28, 22, 24), (220, 130, 140)
 
@@ -143,11 +145,33 @@ def jabali(paso=0):
     return m, silla(m, 20, (70, 130, 60), ORO)
 
 
-def dragon_esmeralda(paso=0):
+def ala_abierta(m, lado, alas, VD, MEMBRANA):
+    """Ala extendida desde el costado (x -3 o 17) hacia afuera, 15 vóxeles; la punta sube o baja según `alas`."""
+    pend = 0.55 if alas == "arriba" else -0.45
+    for d in range(1, 16):
+        x = -3 - d if lado < 0 else 17 + d
+        y = 20 + int(round(pend * d))
+        z0 = -4 + int(d * 0.6)                    # el borde de atrás se acerca a la punta
+        for z in range(z0, 13):
+            m.put(x, y, z, MEMBRANA)
+        m.put(x, y + 1, 12, VD); m.put(x, y, 12, VD)    # hueso del borde de adelante
+        if d % 4 == 0:
+            for z in range(z0, 12):
+                m.put(x, y, z, VD)                # varillas
+    m.put(-19 if lado < 0 else 33, 20 + int(round(pend * 16)) + 1, 12, ORO)
+
+
+def dragon_esmeralda(paso=0, alas=None):
+    """alas=None: de pie, alas plegadas. "arriba" / "abajo": volando (alas abiertas, patas recogidas)."""
     m = vx.Model(); b = m.box
     V1, V2, VD, VL = (52, 160, 84), (40, 140, 72), (24, 92, 50), (120, 210, 120)
     ORO_D, MARFIL = (206, 146, 42), (246, 236, 204)
-    patas(m, 9, 13, -6, V2, VD, paso, ancho=5)
+    patas(m, 9, 13, -6, V2, VD, 0 if alas else paso, ancho=5)
+    if alas:
+        m.v = {k: c for k, c in m.v.items() if k[1] >= 5}          # patas recogidas
+        for (x, y, z), c in list(m.v.items()):
+            if y in (5, 6):
+                m.v[(x, y, z)] = VD
     b(-2, 9, -8, 19, 13, 27, V1)                       # lomo y 9..21
     b(0, 8, -6, 15, 1, 23, ORO)                        # panza dorada
     for z in range(-7, 18, 3):
@@ -155,7 +179,10 @@ def dragon_esmeralda(paso=0):
     rnd = random.Random(11)
     for _ in range(40):
         m.put(rnd.choice([-2, 16]), rnd.randint(10, 20), rnd.randint(-7, 17), V2)
-    for lado in (-1, 1):                               # alas plegadas a los lados
+    for lado in (-1, 1):                               # alas: abiertas al volar, plegadas a los lados si no
+        if alas:
+            ala_abierta(m, lado, alas, VD, (60, 120, 90))
+            continue
         x = -5 if lado < 0 else 18
         b(x, 14, -6, 2, 10, 16, VD)
         b(x, 15, -5, 2, 8, 14, (60, 120, 90))
@@ -183,6 +210,7 @@ def dragon_esmeralda(paso=0):
 
 
 MONTURAS = [("lince", lince), ("lobo", lobo), ("jabali", jabali), ("dragon_esmeralda", dragon_esmeralda)]
+VUELAN = {"dragon_esmeralda"}
 
 
 # ------------------------------------------------------------------ salida
@@ -215,6 +243,11 @@ def main():
             m, asiento = fn(paso)
             P, N, T, C, I = e3.malla(m.v, CENTRO)
             e3.escribir_glb(os.path.join(carpeta, f"{tag}.glb"), f"montura_{mid}_{tag}", P, N, T, C, I)
+        if mid in VUELAN:
+            for tag, alas in CUADROS_VUELO:
+                mv, _ = fn(0, alas)
+                P, N, T, C, I = e3.malla(mv.v, CENTRO)
+                e3.escribir_glb(os.path.join(carpeta, f"{tag}.glb"), f"montura_{mid}_{tag}", P, N, T, C, I)
         m, asiento = fn(0)
         sillas[mid] = round((asiento - CADERA) / 24.0, 3)
         icono = vx.render(m, 3)
@@ -225,6 +258,8 @@ def main():
         filas.append([vx.render(fn(1)[0], 3), vx.render(m, 3),
                       vx.render(con_jinete(m, asiento, gato[0], gato[2]), 3),
                       vx.render(con_jinete(m, asiento, perro[0], perro[2]), 3)])
+        if mid in VUELAN:                              # volando, con el gato encima
+            filas[-1].append(vx.render(con_jinete(fn(0, "arriba")[0], asiento, gato[0], gato[2]), 3))
         print("ok", mid, "caras:", len(I) // 6, "silla:", sillas[mid])
     # hoja: una fila por montura (trotando, quieta, con un gato, con un perro)
     ancho = max(sum(i.width for i in f) + 40 * (len(f) + 1) for f in filas)

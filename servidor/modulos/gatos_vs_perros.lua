@@ -9,17 +9,17 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
 - RPC "personaje_crear"    {bando, raza} -> lo valida (la raza debe ser de su bando) y lo guarda (nivel 1).
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
 - Partida del mundo (este mismo módulo es su manejador, etiqueta "mundo", 10 ticks/s):
-    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz, mo}  posición, ángulo, si camina, ataques hechos,
+    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz, mo, vu}  posición, ángulo, si camina, ataques hechos,
                                     lo que dura su animación y adonde fue el último (los demás ven el proyectil)
                          OP_ATACAR  {objetivo}           id del jugador golpeado
                          OP_PROGRESO {progreso}          al subir de nivel, al gastar puntos y al salir
                          OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
                          OP_HABILIDAD_GOLPE {id, objetivo}        esa activa le pegó a un jugador del otro bando
                          OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko, eq, g, gd, mo}]  cada tick
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko, eq, g, gd, mo, vu}]  cada tick
                          (g sube con cada ataque básico: los demás animan el golpe)
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
-                         (mo = montura en la que va, "" a pie)
+                         (mo = montura en la que va, "" a pie; vu = va volando en ella)
                          OP_GOLPE   {atacante, objetivo, danio, vida}
                          OP_KO      {atacante, objetivo}
                          OP_REAPARECER {objetivo, x, y, z} en la base de su bando (gatos: Bosque de los Bigotes,
@@ -212,7 +212,7 @@ end
 local RANURAS = FORJA.ranuras or {}
 -- monturas (las mismas para todos): MONTURAS[id] = {nivel}; sus materiales van a la bolsa como los demás
 local MONTURAS = {}
-for _, m in ipairs(FORJA.monturas or {}) do MONTURAS[m.id] = { nivel = m.nivel or 1 } end
+for _, m in ipairs(FORJA.monturas or {}) do MONTURAS[m.id] = { nivel = m.nivel or 1, vuela = m.vuela == true } end
 for _, c in ipairs(FORJA.materiales_montura or {}) do COSAS[c.id] = true end
 -- Battleground: equipo de batalla (como el de arriba, con "pvp"), consumibles y tienda
 local BG = leer_json("datos/battleground.json")
@@ -1998,6 +1998,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
             for _, id in ipairs(pr.monturas or {}) do if id == datos.mo then suya = true end end
             if datos.mo == "" or (m and suya and (pr.nivel or 1) >= m.nivel) then yo.mo = datos.mo end
           end
+          -- vuela: solo si la montura en la que va es de las que vuelan
+          yo.vu = datos.vu == true and yo.mo ~= nil and MONTURAS[yo.mo] ~= nil and MONTURAS[yo.mo].vuela
         end
       elseif msg.op_code == OP_PROGRESO then
         local limpio, motivo = validar_progreso(datos, yo.raza, { nivel = yo.progreso.nivel, exp = yo.progreso.exp })
@@ -2097,7 +2099,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0,
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
-                            gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or "") })
+                            gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
+                            vu = j.ko == 0 and j.vu == true })
     end
   end
   if #lista > 0 then

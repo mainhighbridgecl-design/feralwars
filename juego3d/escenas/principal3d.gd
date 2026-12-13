@@ -135,6 +135,8 @@ func _ready() -> void:
 	hud.girar_camara.connect(camara.girar_continuo)
 	hud.primera_persona.connect(camara.siguiente_vista)
 	hud.saltar.connect(jugador.saltar)
+	hud.saltar.connect(func() -> void: jugador.salto_tactil = true)        # volando: subir mientras se mantiene
+	hud.salto_soltado.connect(func() -> void: jugador.salto_tactil = false)
 	hud.montura.connect(jugador.alternar_montura)
 	jugador.montura_cambiada.connect(func(m: String) -> void: hud.poner_montado(m != ""))
 	hud.poner_mundo(jugador, camara, mundo)

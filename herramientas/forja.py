@@ -107,8 +107,10 @@ MONTURAS = [
     ("lobo", "Lobo", 15, 1.5, 0.542, {"mon_pluma_buho": 4, "mon_cresta_gallo": 6}, "Incansable en los caminos largos."),
     ("jabali", "Jabalí", 30, 1.6, 0.458, {"mon_tinta_pulpo": 6, "mon_escama_cocodrilo": 6}, "Fuerte y testarudo."),
     ("dragon_esmeralda", "Dragón Esmeralda", 50, 1.8, 0.542, {"mon_escama_esmeralda": 8, "mon_escama_fuego": 6},
-     "La montura más rápida. Hecha con escamas de dragón."),
+     "La montura más rápida, y la única que vuela. Hecha con escamas de dragón."),
 ]
+# las que vuelan: con ellas el salto despega (mantener Espacio o el botón de saltar sube; soltarlo planea)
+MONTURAS_QUE_VUELAN = {"dragon_esmeralda"}
 
 PROB_CARTA = 0.0001                          # 0,01% por derrota, igual para todos (también minijefes y jefes)
 RANURAS = {"normal": 1, "superior": 1, "epico": 2, "legendario": 3}
@@ -255,7 +257,8 @@ def main():
         materiales_montura.append({"id": cid, "nombre": nombre, "tipo": "material", "clase": "montura", "monstruo": mid,
                                    "tramo": 1 + (int(m.get("nivel", 1)) - 1) // 10, "color": color,
                                    "texto": f"Material de montura. Lo suelta {m.get('nombre', mid)}."})
-    monturas = [{"id": i, "nombre": n, "nivel": nv, "velocidad": v, "silla": si, "receta": r, "texto": t}
+    monturas = [{"id": i, "nombre": n, "nivel": nv, "velocidad": v, "silla": si, "receta": r, "texto": t,
+                 "vuela": i in MONTURAS_QUE_VUELAN}
                 for (i, n, nv, v, si, r, t) in MONTURAS]
     ids_mat = {c["id"] for c in materiales_montura}
     for mo in monturas:

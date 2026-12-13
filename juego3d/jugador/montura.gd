@@ -4,8 +4,9 @@ extends Node3D
 ## El origen del modelo es el centro de la silla, a la altura del suelo: el jinete se sube SILLA bloques.
 ## Las reglas de montar y desmontar están en jugador3d.gd (montar / desmontar).
 
-const CUADROS := ["quieto", "camina1", "camina2"]
+const CUADROS := ["quieto", "camina1", "camina2", "vuela1", "vuela2"]   # vuela1/2 solo en las que vuelan
 const TIEMPO_PASO := 0.12          # trota más rápido de lo que camina el personaje (0,16 s)
+const TIEMPO_ALETEO := 0.22        # en el aire: alas arriba / abajo
 
 ## Las monturas son las mismas para todas las razas y los dos bandos: juego/datos/forja.json "monturas"
 ## (herramientas/forja.py): id, nombre, nivel para montarla, velocidad (multiplica la del personaje),
@@ -46,6 +47,11 @@ static func silla(m: String) -> float:
 	return float(datos(m).get("silla", 0.0))
 
 
+## Las que vuelan (forja.json "vuela"): el salto despega y se sube manteniéndolo (jugador3d.gd, vuelo).
+static func vuela(m: String) -> bool:
+	return bool(datos(m).get("vuela", false))
+
+
 static func nivel(m: String) -> int:
 	return int(datos(m).get("nivel", 1))
 
@@ -62,6 +68,8 @@ func cargar(m: String, material: ShaderMaterial = null) -> void:
 	for cuadro in CUADROS:
 		var ruta := "res://arte3d/monturas/%s/%s.glb" % [m, cuadro]
 		if not ResourceLoader.exists(ruta):
+			if cuadro.begins_with("vuela"):
+				break                                    # no vuela: solo quieto, camina1, camina2
 			continue
 		var n: Node3D = (load(ruta) as PackedScene).instantiate()
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -73,8 +81,17 @@ func cargar(m: String, material: ShaderMaterial = null) -> void:
 
 
 ## Alterna camina1 / camina2 mientras `anda`; quieta si no. Devuelve si dio un paso (para el sonido).
-func animar(anda: bool, delta: float) -> bool:
+## `en_vuelo`: aletea (vuela1 / vuela2) ande o no; sin pasos.
+func animar(anda: bool, delta: float, en_vuelo := false) -> bool:
 	var paso_dado := false
+	if en_vuelo and _cuadros.size() >= 5:
+		_t += delta
+		if _t >= TIEMPO_ALETEO:
+			_t = 0.0
+			_paso = 1 - _paso
+		for i in _cuadros.size():
+			_cuadros[i].visible = i == 3 + _paso
+		return false
 	if anda:
 		_t += delta
 		if _t >= TIEMPO_PASO:

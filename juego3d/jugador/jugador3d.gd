@@ -47,6 +47,14 @@ var _hab := [-100.0, 0.2, 1, 0.3]
 var mundo: Node = null            # para saber qué suelo pisa (pasos)
 var _critico := false             # el último daño tirado fue crítico (sonido de impacto crítico)    # animación de una habilidad de arma: [inicio s, golpe en s, veces, cada s]     # tras una habilidad que lo pone junto al objetivo: no se gira al caminar
 var _en_el_aire := false
+## Vuelo (monturas que vuelan, Montura.vuela): el salto despega; mantener Espacio (PC) o el botón de saltar
+## (celular) sube, soltarlo planea hacia abajo hasta aterrizar. Hasta ALTURA_VUELO bloques sobre el suelo.
+const VUELO_SUBIDA := 4.0         # bloques por segundo
+const VUELO_BAJADA := 1.6
+const ALTURA_VUELO := 10.0
+var volando := false
+var salto_tactil := false         # el botón de saltar del celular está apretado (hud.salto_soltado lo suelta)
+var _techo_vuelo := 0.0
 
 var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
 var camara: Camera3D = null
@@ -349,13 +357,27 @@ func _physics_process(delta: float) -> void:
 	velocity.x = dir.x * rapidez
 	velocity.z = dir.z * rapidez
 	var en_suelo := is_on_floor()
-	if en_suelo:
+	if volando:
+		var sube := _salto_mantenido() and not ko and puede_mover_estados
+		if en_suelo and not sube:
+			volando = false                              # aterrizó planeando
+			velocity.y = 0.0
+		else:
+			_actualizar_techo_vuelo()
+			velocity.y = (VUELO_SUBIDA if global_position.y < _techo_vuelo else 0.0) if sube else -VUELO_BAJADA
+	elif en_suelo:
 		velocity.y = 0.0
 	else:
 		velocity.y -= GRAVEDAD * delta
 	if _pedir_salto:
 		_pedir_salto = false
-		if en_suelo and not ko and puede_mover_estados:
+		if en_suelo and not ko and puede_mover_estados and _montura != null and Montura.vuela(montura):
+			volando = true                               # despega
+			_actualizar_techo_vuelo()
+			velocity.y = VUELO_SUBIDA
+			Son.ef("salto", global_position)
+			en_suelo = false
+		elif en_suelo and not ko and puede_mover_estados:
 			velocity.y = sqrt(2.0 * GRAVEDAD * (altura_salto() + 0.12))
 			Son.ef("salto", global_position)
 			modelo.scale = Vector3(1.15, 0.72, 1.15)          # se encoge al despegar
@@ -444,7 +466,7 @@ func _subir_escalon(mov: Vector3) -> void:
 func _animar_salto(delta: float) -> void:
 	var en_suelo := is_on_floor()
 	var meta := Vector3.ONE
-	if not en_suelo and velocity.y > 1.0:
+	if not en_suelo and velocity.y > 1.0 and not volando:
 		meta = Vector3(0.9, 1.14, 0.9)
 	if en_suelo and _en_el_aire:
 		modelo.scale = Vector3(1.14, 0.8, 1.14)          # aterriza
@@ -467,7 +489,7 @@ func _animar(delta: float) -> void:
 	var activo := 0 if not _moviendo else (1 if _paso == 0 else 2)
 	if _montura != null:
 		activo = 0                                       # el jinete va quieto; la que trota es la montura
-		if _montura.animar(_moviendo, delta) and is_on_floor():
+		if _montura.animar(_moviendo, delta, volando) and is_on_floor():
 			Son.ef(sonido_paso(), global_position, -4.0)
 	if _t_ataque > 0.0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		var hecho := _dur_ataque - _t_ataque
@@ -916,6 +938,7 @@ func desmontar() -> void:
 	if montura == "":
 		return
 	montura = ""
+	volando = false                                    # en el aire: cae
 	if _montura != null:
 		_montura.queue_free()
 		_montura = null
@@ -932,3 +955,24 @@ func _ajustar_jinete() -> void:
 	for m in _modelos:
 		if is_instance_valid(m):
 			m.position.y = alto
+
+
+## Volando: Espacio mantenido (PC, si no está escribiendo) o el botón de saltar apretado (celular).
+func _salto_mantenido() -> bool:
+	if salto_tactil:
+		return true
+	var foco := get_viewport().gui_get_focus_owner()
+	if foco is LineEdit or foco is TextEdit:
+		return false
+	return Input.is_physical_key_pressed(KEY_SPACE)
+
+
+## Techo del vuelo: ALTURA_VUELO bloques sobre el suelo que tiene debajo (si no ve suelo, deja el que tenía).
+func _actualizar_techo_vuelo() -> void:
+	var desde := global_position + Vector3(0, 0.2, 0)
+	var q := PhysicsRayQueryParameters3D.create(desde, desde - Vector3(0, ALTURA_VUELO + 30.0, 0), collision_mask, [get_rid()])
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if not r.is_empty():
+		_techo_vuelo = float(r["position"].y) + ALTURA_VUELO
+	elif _techo_vuelo == 0.0:
+		_techo_vuelo = global_position.y + ALTURA_VUELO

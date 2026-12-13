@@ -42,6 +42,7 @@ var _etiqueta: Label = null
 var cargar_al_iniciar := true      # los bots cargan el modelo solo cuando están cerca (bot.gd)
 var montura := ""                  # montura en la que va ("" = a pie), del estado del servidor
 var _montura: Montura = null
+var _volando := false                # va volando en su montura (OP_ESTADO "vu"): aletea
 
 
 ## d = una entrada del estado del servidor. capa = donde van los nombres (CanvasLayer).
@@ -78,6 +79,7 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 func actualizar(d: Dictionary) -> void:
 	_poner_equipo(d.get("eq", {}))
 	_poner_montura(str(d.get("mo", "")))
+	_volando = bool(d.get("vu", false)) and _montura != null
 	_destino = _pos(d)
 	_angulo = float(d.get("a", 0.0))
 	_caminando = bool(d.get("m", false))
@@ -209,7 +211,7 @@ func _process(delta: float) -> void:
 	var activo := 0 if not anda else (1 if _paso == 0 else 2)
 	if _montura != null:
 		activo = 0                                   # el jinete va quieto; la montura trota
-		if _montura.animar(anda, delta):
+		if _montura.animar(anda, delta, _volando) and not _volando:
 			Son.ef("paso_pasto", global_position, -8.0)
 	if _t_ataque > 0.0:
 		_t_ataque -= delta

@@ -320,9 +320,16 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 		var lf := _etiqueta("¡Creada! Ya es tuya.", 26, VERDE)
 		lf.position = Vector2(30, 160)
 		caja.add_child(lf)
-	var como := "Toca el botón de la herradura para montar." if load("res://juego/hud/hud.gd").tactil() else "Pulsa G para montar."
-	var lt := _etiqueta(como + "\nTe bajas al atacar, al usar una habilidad, al recibir un golpe o al entrar\nal agua. En combate no puedes montar.", 22, GRIS)
+	var tactil: bool = load("res://juego/hud/hud.gd").tactil()
+	var como := "Toca el botón de la herradura para montar." if tactil else "Pulsa G para montar."
+	if Montura.vuela(id):
+		como += (" Vuela: mantén el botón de saltar para subir y suéltalo para planear." if tactil
+				else " Vuela: mantén Espacio para subir y suéltalo para planear.")
+	var lt := _etiqueta(como + " Te bajas al atacar, al usar una habilidad, al recibir un golpe o al entrar al agua."
+			+ " En combate no puedes montar.", 22, GRIS)
 	lt.position = Vector2(30, 210)
+	lt.size = Vector2(tam.x - 60, 200)
+	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	caja.add_child(lt)
 	if id == progreso.montura:
 		var le := _etiqueta("Elegida para montar", 26, VERDE)

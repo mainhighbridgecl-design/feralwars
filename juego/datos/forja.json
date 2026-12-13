@@ -21912,7 +21912,8 @@
    "receta": {
     "mon_pluma_buho": 6
    },
-   "texto": "Ágil y silencioso. La primera montura."
+   "texto": "Ágil y silencioso. La primera montura.",
+   "vuela": false
   },
   {
    "id": "lobo",
@@ -21924,7 +21925,8 @@
     "mon_pluma_buho": 4,
     "mon_cresta_gallo": 6
    },
-   "texto": "Incansable en los caminos largos."
+   "texto": "Incansable en los caminos largos.",
+   "vuela": false
   },
   {
    "id": "jabali",
@@ -21936,7 +21938,8 @@
     "mon_tinta_pulpo": 6,
     "mon_escama_cocodrilo": 6
    },
-   "texto": "Fuerte y testarudo."
+   "texto": "Fuerte y testarudo.",
+   "vuela": false
   },
   {
    "id": "dragon_esmeralda",
@@ -21948,7 +21951,8 @@
     "mon_escama_esmeralda": 8,
     "mon_escama_fuego": 6
    },
-   "texto": "La montura más rápida. Hecha con escamas de dragón."
+   "texto": "La montura más rápida, y la única que vuela. Hecha con escamas de dragón.",
+   "vuela": true
   }
  ]
 }
