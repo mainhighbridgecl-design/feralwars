@@ -20,7 +20,7 @@ const DATOS := {
 	"perro_beagle": ["Beagle", "Rastreador"],
 	"perro_rottweiler": ["Rottweiler", "Berserker"],
 	"perro_pastor_aleman": ["Pastor alemán", "Guardián"],
-	"perro_husky_siberiano": ["Husky siberiano", "Explorador"],
+	"perro_husky_siberiano": ["Husky siberiano", "Ninja"],
 }
 
 

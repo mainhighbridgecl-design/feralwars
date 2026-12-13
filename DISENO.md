@@ -32,7 +32,18 @@ Para todo público: sin sangre; los derrotados quedan KO con estrellitas y reapa
 | Beagle | Rastreador |
 | Rottweiler | Berserker |
 | Pastor alemán | Guardián |
-| Husky siberiano | Explorador (opcional) |
+| Husky siberiano | Ninja (asesino de los perros) |
+
+### Husky siberiano · Ninja (12 dic 2026, aprobado por el dueño)
+- Pasiva de clase **Maestro de armas**: arma doble shuriken + ninjatō con cambio automático según la distancia.
+  Shuriken (alcance 5,4, 60% del arco): 80% y 1 marca de veneno de sapo. Ninjatō (de cerca): 90% + hasta 30% según la
+  vida que le falta al enemigo; cada golpe +2% de velocidad de ataque (hasta 5, 4 s). Sin arma: zarpazo doble.
+- Marca de veneno de sapo: 1% de la vida máxima del enemigo en 4 s. Con 5 marcas estalla todo el veneno que quedaba y
+  aturde 1 s (después 6 s inmune a ese aturdimiento). Contra jefes, como mucho 3 × el ataque del ninja por marca.
+- Ramas: **Veneno de sapo** (Abanico de shuriken, Bomba de sapo, Veneno concentrado, Lluvia de mil estrellas),
+  **Ninjatō** (Corte relámpago, Iaidō, Golpe al indefenso, Danza de la luna) y **Sombra** (Kawarimi, Kunai con cuerda,
+  Sombra veloz, Pacto sombra). Código: juego3d/habilidades/ninja.gd. Las marcas y ejecuciones son contra monstruos;
+  en PvP el servidor aplica el daño de cada habilidad.
 
 ### Labrador · Brujo (9 dic 2026, aprobado por el dueño)
 La clase mágica de los perros (los gatos tienen a la Esfinge maga) y **counter del Gato negro**, que se tira encima de los de

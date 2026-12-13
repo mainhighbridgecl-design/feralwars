@@ -32,7 +32,9 @@ const COLORES := {
 	"rottweiler__doble_hachazo": Color(0.85, 0.15, 0.15), "rottweiler__ejecutar": Color(1.0, 0.2, 0.15),
 	"rottweiler__torbellino_de_hachas": Color(1.0, 0.55, 0.2), "rottweiler__salto_furioso": Color(0.9, 0.3, 0.2),
 	"pastor_aleman__barrido": Color(0.4, 0.6, 1.0), "pastor_aleman__persecucion": Color(0.5, 0.7, 1.0),
-	"husky_siberiano__piolet": Color(0.6, 0.9, 1.0),
+	"husky_siberiano__corte_relampago": Color(0.95, 0.2, 0.2), "husky_siberiano__danza_de_la_luna": Color(0.92, 0.94, 1.0),
+	"husky_siberiano__abanico_de_shuriken": Color(0.85, 0.88, 0.95), "husky_siberiano__lluvia_de_mil_estrellas": Color(0.85, 0.88, 0.95),
+	"husky_siberiano__kunai_con_cuerda": Color(0.9, 0.2, 0.2), "husky_siberiano__bomba_de_sapo": Color(0.4, 0.9, 0.3),
 	"labrador__orbe_sombrio": Color(0.6, 0.3, 0.9), "labrador__garras_del_abismo": Color(0.5, 0.25, 0.75),
 	"labrador__eclipse": Color(0.45, 0.2, 0.7), "labrador__maldicion_de_pulgas": Color(0.45, 0.95, 0.4),
 	"labrador__mirada_de_piedra": Color(0.75, 0.75, 0.78), "labrador__maldicion_ancestral": Color(0.6, 0.3, 0.9),
@@ -47,14 +49,21 @@ const COLOR_ESTADO := {
 const POLVO := [Color(0.72, 0.58, 0.4), Color(0.6, 0.48, 0.32), Color(0.85, 0.74, 0.55)]
 ## Pegan pero no con el arma (aliento, aullido, silbato) o son instantáneas (Sello de piedra: sin carga, el
 ## counter del Gato negro que aparece a la espalda).
-const SIN_ARMA := ["husky_siberiano__aliento_helado", "mastin_tibetano__aullido_helado", "pastor_aleman__silbato",
+const SIN_ARMA := ["mastin_tibetano__aullido_helado", "pastor_aleman__silbato",
 	"labrador__sello_de_piedra"]
+
+
+## Ninja: habilidades que se LANZAN (shuriken, kunai, bomba) aunque su arma de base sea de cuerpo a cuerpo.
+const LANZA := ["husky_siberiano__abanico_de_shuriken", "husky_siberiano__bomba_de_sapo",
+	"husky_siberiano__lluvia_de_mil_estrellas", "husky_siberiano__kunai_con_cuerda"]
 
 
 ## "golpe", "lanzar" o "" (no es de arma).
 static func clase(mec: Dictionary, raza: String, id := "") -> String:
 	if id in SIN_ARMA:
 		return ""
+	if id in LANZA:
+		return "lanzar"
 	var forma := str(mec.get("forma", ""))
 	var pega: bool = mec.has("pct") or mec.has("estado") or mec.has("ejecuta")
 	if not pega or raza == "":

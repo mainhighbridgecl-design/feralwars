@@ -1045,142 +1045,180 @@ static func orden_de_arresto(ctx: Dictionary) -> void:
 		n.scale = Vector3.ONE * clampf(f * dur * 6.0, 0.01, 1.0)
 
 
-# ================================================================== HUSKY SIBERIANO
+# ================================================================== HUSKY SIBERIANO (NINJA)
+# Shuriken plateados, veneno de sapo verde, cortes blancos de ninjatō y humo/sombra con rojo (juego3d/habilidades/ninja.gd).
 
-## Golpe con chispas de hielo y trocitos de escarcha que saltan.
-static func piolet(ctx: Dictionary) -> void:
+const NINJA_NEGRO := [Color(0.08, 0.07, 0.1), Color(0.16, 0.14, 0.2), Color(0.04, 0.04, 0.06)]
+const NINJA_ROJO := [Color(0.85, 0.12, 0.12), Color(1.0, 0.3, 0.25), Color(0.6, 0.06, 0.08)]
+const SAPO := [Color(0.36, 0.82, 0.3), Color(0.55, 0.95, 0.35), Color(0.25, 0.6, 0.22)]
+
+
+static func _shuriken(tam := 0.06) -> Node3D:
+	var a := Color(0.8, 0.83, 0.9)
+	var f := Color(1, 1, 1)
+	return Kit.vox([[-1, 0, -1, 3, 1, 3, Color(0.28, 0.29, 0.33)], [-3, 0, 0, 2, 1, 1, a], [2, 0, 0, 2, 1, 1, a],
+			[0, 0, -3, 1, 1, 2, a], [0, 0, 2, 1, 1, 2, a], [-4, 0, 0, 1, 1, 1, f], [4, 0, 0, 1, 1, 1, f],
+			[0, 0, -4, 1, 1, 1, f], [0, 0, 4, 1, 1, 1, f]], tam, false)
+
+
+static func _tiro_shuriken(ctx: Dictionary, desde: Vector3, hasta: Vector3, al_llegar: Callable = Callable()) -> void:
+	Kit.proyectil(_e(ctx), _shuriken(), desde, hasta, 18.0, [Color(0.85, 0.85, 0.9), Color(0.6, 0.6, 0.66)],
+			func() -> void:
+				Kit.estallido(_e(ctx), hasta, SAPO, 6, 2.0, 0.35, 0.08, 4.0)
+				if al_llegar.is_valid():
+					al_llegar.call(), 0.05, Vector3(0, 24, 0), 0.06)
+
+
+## Cinco estrellas plateadas que giran en abanico y dejan una gotita verde de sapo al pegar.
+static func abanico_de_shuriken(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	Kit.corte_arco(_e(ctx), q.global_position, ctx["dir"], 1.3, -1.2, 0.6, [HIELO[1], BLANCO], 0.22, 1.0, 2, 0.13, PI / 2.5)
-	var p: Vector3 = _pecho(ctx["principal"], 1.0) if ctx["principal"] != null and is_instance_valid(ctx["principal"]) else _pecho(q, 1.0) + ctx["dir"] * 1.3
-	_tras(ctx, 0.1, func() -> void: Kit.estallido(_e(ctx), p, HIELO + [BLANCO], 20, 4.0, 0.45, 0.1, 9.0, 0.7))
-
-
-## Arco de salto con estela blanca y nieve que cae al aterrizar.
-static func escalada(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var t := float(ctx["mec"].get("duracion", 0.6))
-	Kit.estela(q, _e(ctx), [BLANCO, Color(0.92, 0.96, 1.0)], t, 0.015, 1.4, 0.13, 0.5)
-	_tras(ctx, t, func() -> void:
-		var copo := func() -> Node3D: return Kit.cubo(Kit.al_azar([BLANCO, HIELO[1]]), 0.09)
-		Kit.lluvia(_e(ctx), q.global_position, 1.4, 0.8, 0.02, copo, 2.5, 4.0)
-		Kit.estallido(_e(ctx), q.global_position + Vector3(0, 0.1, 0), [BLANCO] + HIELO, 18, 3.0, 0.4, 0.12, 6.0, 0.6, true))
-
-
-## Grieta celeste que avanza en el suelo y suelta pinchos de hielo.
-static func grieta_de_hielo(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var largo := float(ctx["mec"].get("alcance", 8))
-	var dir: Vector3 = ctx["dir"]
-	var lado := Vector3(dir.z, 0, -dir.x)
-	var t := float(ctx["t_impacto"])
-	var n := int(largo / 0.3)
+	var desde := _pecho(q, 1.1)
+	var alcance := float(ctx["mec"].get("alcance", 5.4))
+	var ang := float(ctx["mec"].get("angulo", 60))
+	var n := int(ctx["mec"].get("shuriken", 5))
 	for i in n:
-		var pos: Vector3 = q.global_position + dir * (0.6 + i * 0.3) + lado * 0.18 * sin(i * 1.7)
-		_tras(ctx, t * float(i) / n, func() -> void:
-			Kit.marca_suelo(_e(ctx), pos, 0.14, Color(0.45, 0.85, 1.0, 0.95), 2.2, "cuadro", false)
-			if i % 3 == 0:
-				var pincho := Kit.vox([[0, 0, 0, 2, 6, 2, HIELO[0]], [0, 6, 0, 1, 3, 1, HIELO[1]], [1, 3, 1, 1, 2, 1, BLANCO]], 0.1)
-				pincho.rotation = Vector3(randf_range(-0.3, 0.3), randf() * TAU, randf_range(-0.3, 0.3))
-				var a := Kit.animado(_e(ctx), pos, 1.6)
-				a.add_child(pincho)
-				a.paso = func(_n2: Kit.Animado, f: float, _dt: float) -> void:
-					pincho.scale = Vector3(1, clampf(f * 12.0, 0.01, 1.0) * clampf((1.0 - f) * 4.0, 0.01, 1.0), 1))
+		var d: Vector3 = (ctx["dir"] as Vector3).rotated(Vector3.UP, deg_to_rad(lerpf(-ang / 2.0, ang / 2.0, float(i) / maxf(1, n - 1))))
+		_tras(ctx, i * 0.03, func() -> void: _tiro_shuriken(ctx, desde, desde + d * alcance))
 
 
-## Cono de vapor celeste con copos cuadrados.
-static func aliento_helado(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var boca: Vector3 = _pecho(q, 1.45) + ctx["dir"] * 0.5
-	_cono_particulas(_e(ctx), boca, ctx["dir"], 70.0, [Color(0.7, 0.9, 1.0, 1.0), Color(0.85, 0.95, 1.0)], 70, 7.0, 0.55, 0.2)
-	for i in 6:
-		var d: Vector3 = (ctx["dir"] as Vector3).rotated(Vector3.UP, deg_to_rad(randf_range(-30, 30)))
-		var c := _g(G_COPO, {"X": BLANCO}, 0.07, 1)
-		Kit.proyectil(_e(ctx), c, boca, boca + d * 3.5 - Vector3(0, 0.7, 0), 8.0, [], Callable(), 0.0, Vector3(0, 6, 3))
-
-
-## Bola blanca que crece al rodar y estalla en nieve.
-static func bola_de_nieve(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var bola := Kit.vox([[-2, -2, -1, 4, 4, 2, BLANCO], [-1, -2, -2, 2, 4, 4, BLANCO], [-2, -1, -2, 4, 2, 4, Color(0.93, 0.97, 1.0)]], 0.12)
-	var raiz := Node3D.new()
-	raiz.add_child(bola)
-	var desde: Vector3 = q.global_position + ctx["dir"] * 0.8 + Vector3(0, 0.3, 0)
-	var hasta: Vector3 = ctx["punto"] + Vector3(0, 0.3, 0)
-	var dur := desde.distance_to(hasta) / Lanzador.VEL_PROYECTIL
-	var crece := Kit.animado(raiz, Vector3.ZERO, maxf(0.05, dur))
-	crece.paso = func(_n: Kit.Animado, f: float, dt: float) -> void:
-		bola.scale = Vector3.ONE * lerpf(0.6, 1.6, f)
-		bola.position.y = 0.2 * f
-		bola.rotation.x += dt * 12.0
-	var estalla := func() -> void: Kit.estallido(_e(ctx), hasta + Vector3(0, 0.3, 0), [BLANCO] + HIELO, 40, 4.5, 0.6, 0.14, 9.0, 0.8)
-	Kit.proyectil(_e(ctx), raiz, desde, hasta, Lanzador.VEL_PROYECTIL, [BLANCO], estalla)
-
-
-## Copos que giran en círculo alrededor del husky y el suelo se vuelve blanco.
-static func tormenta_del_norte(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var dur := float(ctx["mec"].get("duracion", 6))
-	var copos := []
-	for i in 24:
-		copos.append(_g(G_COPO, {"X": BLANCO if i % 3 else HIELO[1]}, 0.08, 1) if i % 2 else Kit.cubo(BLANCO, 0.12))
-	_orbita(q, _e(ctx), copos, dur, 2.8, 0.6, 0.6, 1.2)
-	var marca := Kit.marca_suelo(q, q.global_position, 3.5, Color(0.96, 0.98, 1.0, 0.7), dur, "circulo", false)
-	var paso_m := marca.paso
-	marca.paso = func(n: Kit.Animado, f: float, dt: float) -> void:
-		paso_m.call(n, f, dt)
-		n.position = Vector3.ZERO
-
-
-## Líneas de velocidad y huellas en la nieve detrás.
-static func carrera(ctx: Dictionary) -> void:
+## Bolita verde con cara de sapo que revienta en una nube verde de burbujas cuadradas.
+static func bomba_de_sapo(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var dur := float(ctx["mec"].get("duracion", 4))
-	var p := Kit.particulas(_e(ctx), Vector3.ZERO)
-	p.girar = false
-	p.mantener = true
-	var ultimo := [q.global_position]
-	var a := Kit.animado(_e(ctx), Vector3.ZERO, dur)
-	a.paso = func(_n: Kit.Animado, _f: float, _dt: float) -> void:
-		if not is_instance_valid(q):
-			return
-		var d := _frente(q)
-		var lado := Vector3(d.z, 0, -d.x)
-		p.agregar(q.global_position + lado * randf_range(-0.6, 0.6) + Vector3(0, randf_range(0.3, 1.8), 0) - p.global_position,
-				-d * 7.0, Color(1, 1, 1, 0.9), 0.07, 0.15)
-		if (q.global_position - ultimo[0]).length() > 0.55:
-			var v: Vector3 = q.global_position - ultimo[0]
-			ultimo[0] = q.global_position
-			_huella(_e(ctx), q.global_position, Color(0.85, 0.9, 0.98), atan2(v.x, v.z), 2.0)
-	a.al_final = func(_n: Kit.Animado) -> void: p.mantener = false
-	Kit.anillo(_e(ctx), q.global_position, 0.2, 1.2, [BLANCO], 0.3, 14, 0.1)
+	var radio := float(ctx["mec"].get("radio", 2.5))
+	var punto: Vector3 = ctx["punto"]
+	var bola := Kit.vox([[-2, -2, -2, 4, 4, 4, SAPO[0]], [-2, 1, 2, 1, 1, 1, Color(1, 1, 0.6)], [1, 1, 2, 1, 1, 1, Color(1, 1, 0.6)],
+			[-1, -1, 2, 2, 1, 1, SAPO[2]]], 0.07)
+	var desde := _pecho(q, 1.2)
+	Kit.proyectil(_e(ctx), bola, desde, punto + Vector3(0, 0.3, 0), 12.0, SAPO, func() -> void:
+		Kit.estallido(_e(ctx), punto + Vector3(0, 0.5, 0), SAPO, 24, 3.5, 0.5)
+		Kit.marca_suelo(_e(ctx), punto, radio, Color(0.35, 0.8, 0.3, 0.5), dur, "circulo", false)
+		Kit.nube(_e(ctx), punto + Vector3(0, 0.5, 0), radio, SAPO + [Color(0.7, 1.0, 0.55, 0.9)], dur, 1.2, 40, 0.45)
+		var burbujas := Kit.animado(_e(ctx), punto, dur)
+		var acum := [0.0]
+		burbujas.paso = func(_n: Kit.Animado, _f: float, dt: float) -> void:
+			acum[0] += dt
+			if acum[0] > 0.15:
+				acum[0] = 0.0
+				Kit.chispas_suben(_e(ctx), punto, SAPO, 3, radio * 0.9, 1.6, 0.9, 0.1), 1.2, Vector3(6, 4, 0), 0.1)
 
 
-## Luna fantasma celeste sobre la cabeza y ondas al aullar.
-static func aullido_de_manada(ctx: Dictionary) -> void:
+## El ninja salta y desde el aire caen shuriken plateados sobre todos los enemigos cerca.
+static func lluvia_de_mil_estrellas(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	Kit.sobre_cabeza(q, _g(G_LUNA, {"X": Color(0.7, 0.9, 1.0)}, 0.13, 2), 1.6, 3.0, 0.4)
-	for i in 3:
-		_tras(ctx, i * 0.2, func() -> void: Kit.anillo(_e(ctx), q.global_position, 0.5, 5.0, CELESTE, 0.7, 30, 0.15, 1, 2.2))
+	var radio := float(ctx["mec"].get("radio", 5.4))
+	var golpes := int(ctx["mec"].get("golpes", 12))
+	var cada := float(ctx["mec"].get("cada", 0.25))
+	var dur := golpes * cada + 0.3
+	var m := _modelo(q)
+	var salto := Kit.animado(q, q.global_position, dur)
+	salto.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
+		if is_instance_valid(m):
+			m.position.y = sin(f * PI) * 2.2
+			m.rotation.y += 0.25
+	salto.al_final = func(_n) -> void:
+		if is_instance_valid(m):
+			m.position.y = 0.0
+	Kit.marca_suelo(_e(ctx), q.global_position, radio, Color(0.85, 0.88, 0.95, 0.35), dur, "circulo", false)
+	ctx["al_golpe"] = func(o: Node3D) -> void:
+		if is_instance_valid(o) and is_instance_valid(q):
+			_tiro_shuriken(ctx, q.global_position + Vector3(0, 3.2, 0), o.global_position + Vector3(0, 1.0, 0))
+	var vacio := func() -> Node3D: return _shuriken(0.05)
+	Kit.lluvia(_e(ctx), q.global_position, radio, dur, 0.09, vacio, 6.0, 18.0)
 
 
-## Trineo de madera de vóxeles que aparece detrás y deja dos surcos en el suelo.
-static func trineo(ctx: Dictionary) -> void:
+## El ninja se vuelve una línea negra con borde rojo; los cortados quedan con un tajo blanco.
+static func corte_relampago(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	Kit.estela(q, _e(ctx), NINJA_NEGRO + [NINJA_ROJO[0]], 0.5, 0.012, 1.0, 0.16, 0.45)
+	var sil := Kit.silueta(_modelo(q), Color(0.06, 0.05, 0.08, 0.85))
+	var a := Kit.animado(q, q.global_position, 0.45)
+	a.add_child(sil)
+	a.paso = func(n: Kit.Animado, _f: float, _dt: float) -> void: n.position = Vector3.ZERO
+	ctx["al_golpe"] = func(o: Node3D) -> void:
+		if is_instance_valid(o):
+			var p := o.global_position + Vector3(0, 1.0, 0)
+			var lado := Vector3(ctx["dir"].z, 0, -ctx["dir"].x)
+			Kit.rayo(_e(ctx), p - lado * 0.8 + Vector3(0, 0.5, 0), p + lado * 0.8 - Vector3(0, 0.5, 0), [BLANCO, Color(0.9, 0.92, 1.0)], 0.0, 0.3, 0.1, 9.0)
+			Kit.estallido(_e(ctx), p, [BLANCO] + NINJA_ROJO, 10, 3.0, 0.3, 0.1)
+
+
+## Pose de guardia con la mano en la empuñadura y un aro blanco; el corte sale como una media luna blanca.
+static func iaido(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var dur := float(ctx["mec"].get("duracion", 1))
+	Kit.anillo(_e(ctx), q.global_position, 1.2, 1.3, [BLANCO, Color(0.85, 0.9, 1.0)], dur, 30, 0.08)
+	var aro := Kit.marca_suelo(q, q.global_position, 1.3, Color(1, 1, 1, 0.55), dur, "circulo", false)
+	var paso_a := aro.paso
+	aro.paso = func(n: Kit.Animado, f: float, dt: float) -> void:
+		paso_a.call(n, f, dt)
+		n.position = Vector3.ZERO
+	Kit.sobre_cabeza(q, _g(G_EXCLAMA, {"X": BLANCO}, 0.09, 1), dur, 2.8, 0.1)
+
+
+## Luna llena pálida detrás; el ninja salta entre enemigos dejando medias lunas blancas.
+static func danza_de_la_luna(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var dur := int(ctx["mec"].get("golpes", 6)) * float(ctx["mec"].get("cada", 0.33)) + 0.3
+	var luna := Kit.vox([[-4, -4, 0, 9, 9, 1, Color(0.95, 0.95, 0.85)], [-3, -3, -1, 7, 7, 1, Color(1, 1, 0.92)],
+			[1, 1, 1, 2, 2, 1, Color(0.85, 0.85, 0.78)], [-2, -1, 1, 1, 1, 1, Color(0.85, 0.85, 0.78)]], 0.16)
+	var a := Kit.animado(q, q.global_position, dur)
+	var c := Kit.Cartel.new()
+	c.add_child(luna)
+	a.add_child(c)
+	a.paso = func(n: Kit.Animado, f: float, _dt: float) -> void:
+		n.position = Vector3(0, 3.2, 0) - _frente(q) * 1.2
+		c.scale = Vector3.ONE * clampf(f * 8.0, 0.01, 1.0) * clampf((1.0 - f) * 8.0, 0.01, 1.0)
+	var m := _modelo(q)
+	ctx["al_golpe"] = func(o: Node3D) -> void:
+		if not is_instance_valid(o) or not is_instance_valid(q):
+			return
+		var v := o.global_position - q.global_position
+		v.y = 0.0
+		var dir := v.normalized() if v.length() > 0.05 else _frente(q)
+		Kit.corte_arco(_e(ctx), o.global_position - dir * 0.6, dir, 1.4, -1.3, 1.3, [BLANCO, Color(0.85, 0.9, 1.0)], 0.3, 1.0, 3, 0.13, randf_range(-0.6, 0.6))
+		if is_instance_valid(m):
+			Kit.estela(q, _e(ctx), [Color(0.9, 0.92, 1.0), Color(0.6, 0.62, 0.7)], 0.25, 0.015, 1.0, 0.12, 0.4)
+
+
+## Humo gris de cubitos y un tronco de madera donde estaba el ninja (el tronco aparece al esquivar: ninja.gd).
+static func kawarimi(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var dur := float(ctx["mec"].get("duracion", 5))
-	var trineo_m := Kit.vox([[-4, 1, -6, 8, 1, 10, MADERA[0]], [-4, 2, -6, 1, 3, 10, MADERA[1]], [3, 2, -6, 1, 3, 10, MADERA[1]],
-			[-4, 0, -7, 1, 1, 13, HIERRO[1]], [3, 0, -7, 1, 1, 13, HIERRO[1]], [-4, 1, 4, 8, 3, 1, MADERA[2]]], 0.1)
-	var a := Kit.animado(q, q.global_position, dur)
-	a.add_child(trineo_m)
-	var ultimo := [q.global_position]
-	a.paso = func(n: Kit.Animado, f: float, _dt: float) -> void:
-		var d := _frente(q)
-		n.position = Vector3.ZERO
-		trineo_m.position = -d * 1.1
-		trineo_m.rotation.y = atan2(d.x, d.z)
-		trineo_m.scale = Vector3.ONE * clampf(f * dur * 6.0, 0.01, 1.0) * clampf((1.0 - f) * dur * 6.0, 0.01, 1.0)
-		if is_instance_valid(q) and (q.global_position - ultimo[0]).length() > 0.25:
-			ultimo[0] = q.global_position
-			var lado := Vector3(d.z, 0, -d.x)
-			for s in [-1, 1]:
-				Kit.marca_suelo(_e(ctx), q.global_position - d * 1.1 + lado * s * 0.38, 0.08, Color(0.3, 0.25, 0.2, 0.85), 2.5, "cuadro", false)
-	Kit.estallido(_e(ctx), q.global_position - _frente(q) * 1.1 + Vector3(0, 0.4, 0), MADERA + [BLANCO], 14, 2.5, 0.4, 0.12)
+	Kit.nube(_e(ctx), q.global_position + Vector3(0, 0.6, 0), 0.9, HUMO, 0.6, 0.6, 14, 0.35)
+	Kit.aura(q, [Color(0.75, 0.75, 0.78, 0.8), Color(0.55, 0.55, 0.6, 0.8)], dur, 0.7, 2.0, 0.12, 0.08)
+
+
+## Kunai negro con cuerda roja que vuela, engancha y tira al enemigo hacia el ninja.
+static func kunai_con_cuerda(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var desde := _pecho(q, 1.1)
+	var hasta: Vector3 = ctx["punto"] + Vector3(0, 1.0, 0)
+	if ctx["principal"] != null and is_instance_valid(ctx["principal"]):
+		hasta = (ctx["principal"] as Node3D).global_position + Vector3(0, 1.0, 0)
+	var kunai := Kit.vox([[0, 0, 0, 1, 1, 4, NINJA_NEGRO[1]], [-1, 0, 4, 3, 1, 1, Color(0.7, 0.72, 0.78)], [0, 0, 5, 1, 1, 2, Color(0.85, 0.87, 0.92)],
+			[0, 0, -1, 1, 1, 1, NINJA_ROJO[0]]], 0.07)
+	var raiz := Node3D.new()
+	raiz.add_child(kunai)
+	var t := Kit.proyectil(_e(ctx), raiz, desde, hasta, 20.0, [NINJA_ROJO[0], NINJA_ROJO[1]], Callable(), 0.0, Vector3.ZERO, 0.06)
+	# la cuerda: rayo rojo del ninja al kunai mientras vuela, y después mientras jala
+	var cuerda := Kit.animado(_e(ctx), desde, t + 0.4)
+	var acum := [0.0]
+	cuerda.paso = func(_n: Kit.Animado, f: float, dt: float) -> void:
+		acum[0] += dt
+		if acum[0] < 0.05 or not is_instance_valid(q):
+			return
+		acum[0] = 0.0
+		var punta: Vector3 = desde.lerp(hasta, clampf(f * (t + 0.4) / maxf(0.05, t), 0.0, 1.0))
+		if ctx["principal"] != null and is_instance_valid(ctx["principal"]) and f * (t + 0.4) > t:
+			punta = (ctx["principal"] as Node3D).global_position + Vector3(0, 1.0, 0)
+		Kit.rayo(_e(ctx), _pecho(q, 1.1), punta, [NINJA_ROJO[0], NINJA_ROJO[2]], 0.0, 0.07, 0.05, 10.0)
+
+
+## Ojos rojos y un aura negra con humo; cada ejecución deja un sello rojo en el suelo (ninja.gd).
+static func pacto_sombra(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var dur := float(ctx["mec"].get("duracion", 6))
+	Kit.aura(q, NINJA_NEGRO + [NINJA_ROJO[0]], dur, 0.8, 2.3, 0.04, 0.13)
+	Kit.sobre_cabeza(q, _g(["XX...XX", "XXX.XXX"], {"X": NINJA_ROJO[1]}, 0.08, 1), 1.4, 2.7, 0.2)
+	Kit.anillo(_e(ctx), q.global_position, 0.3, 2.5, NINJA_NEGRO + [NINJA_ROJO[0]], 0.5, 26, 0.14)

@@ -336,7 +336,8 @@ func _atacar(o: Node3D) -> void:
 	if critico:
 		golpe = int(golpe * 1.6)
 	# el daño entra con el golpe (a distancia, cuando llega el proyectil)
-	var espera := 0.32 + (_plano(o.global_position - _p).length() / 20.0 if Ataque.a_distancia(raza) else 0.0)
+	var lejos := Ataque.a_distancia(raza) or (Ataque.arma(raza) == "ninja" and _plano(o.global_position - _p).length() > 2.2)
+	var espera := 0.32 + (_plano(o.global_position - _p).length() / 20.0 if lejos else 0.0)
 	get_tree().create_timer(espera).timeout.connect(func() -> void:
 		if ko or not _vivo(o):
 			return

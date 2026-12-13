@@ -19,6 +19,10 @@ OJO_BRUJO = (110, 255, 140)       # verde que brilla (está en herramientas/equi
 HUESO_B, HUESO_O = (238, 232, 212), (196, 188, 166)
 MADERA_OSC = (66, 44, 52)
 LEATHER, LEATHER_D = (110, 72, 44), (80, 52, 32)
+# ninja (Husky): traje negro, pañuelo rojo, vendas grises; acero oscuro del shuriken (herramientas/equipo.py lo pinta por rareza)
+NINJA_NEGRO, NINJA_NEGRO2, NINJA_VENDA = (38, 38, 46), (26, 26, 32), (92, 92, 104)
+NINJA_ROJO, NINJA_ROJO2 = (196, 36, 44), (150, 24, 32)
+SAYA, TSUKA = (58, 50, 62), (150, 100, 60)
 WOOD = (130, 86, 48)
 BLADE, BLADE_E = (214, 226, 240), (150, 210, 255)
 
@@ -34,8 +38,10 @@ def cla(c, f=1.25):
 # ----------------------------------------------------------------------------- razas
 # pelo: base, secundario (rayas/manchas), claro (hocico/pecho); patron: rayas|manchas|puntos|liso|silla|tricolor|mascara
 # orejas: mechon|grandes|normal|caidas|largas|erguidas|chicas
-# equipo: armadura|tunica|ligera|gi ; arma: mandoble|baston|baculo|arco|dagas|punos|garrote|maza_escudo|totem|ballesta|hachas|lanza_escudo|piolet
+# equipo: armadura|tunica|ligera|gi ; arma: mandoble|baston|baculo|arco|dagas|punos|garrote|maza_escudo|totem|ballesta|hachas|lanza_escudo|ninja
 # brujo: túnica morada y negra, capucha, ojos verdes que brillan (equipo.BRILLOS) y colgante de luna (colgante=True)
+# ninja (Husky, 13 dic 2026, pedido por el dueño): traje negro (traje_ninja), pañuelo rojo al cuello (bufanda), máscara en el
+#   hocico (mascara_ninja), ninjatō en la mano y su vaina a la espalda, shuriken en la otra mano y en el cinturón
 RAZAS = [
     ("gato", "maine_coon", dict(cola="esponjosa", cuerpo="rayas", pelo=(204, 120, 52), pelo2=(150, 78, 34), claro=(244, 222, 186), ojo=(255, 206, 60), patron="rayas", orejas="mechon",
                                 equipo="armadura", ropa=(70, 76, 96), ribete=GOLD, capa=(178, 38, 46), arma="mandoble", melena=True)),
@@ -65,7 +71,8 @@ RAZAS = [
     ("perro", "pastor_aleman", dict(cola="plumosa", hocico_oscuro=True, pelo=(188, 128, 66), pelo2=(46, 38, 34), claro=(214, 166, 104), ojo=(140, 90, 40), patron="silla", orejas="erguidas",
                                     equipo="armadura", ropa=(70, 100, 160), ribete=(220, 220, 230), capa=(44, 66, 120), arma="lanza_escudo")),
     ("perro", "husky_siberiano", dict(antes=True, pelo=(122, 128, 140), pelo2=(70, 74, 84), claro=(244, 246, 250), ojo=(110, 190, 250), patron="mascara", orejas="erguidas",
-                                      equipo="ligera", ropa=(130, 86, 54), ribete=(244, 246, 250), capa=None, arma="piolet", mochila=True)),
+                                      equipo="ligera", ropa=NINJA_NEGRO, ribete=NINJA_ROJO, capa=None, arma="ninja", bufanda=NINJA_ROJO,
+                                      traje_ninja=True, mascara_ninja=True, paleta_equipo="ninja")),
 ]
 
 
@@ -122,7 +129,7 @@ def _desnudo(m, lado, p, paso, brazos, W):
         b(ax, 19, 3, 5, 4, 5, PEL)
         b(ax, 10, 3 + dz, 5, 9, 5, PEL)
         b(ax, 8, 3 + dz, 5, 2, 5, pata)
-    cabeza(m, lado, dict(p, capucha=False), W)
+    cabeza(m, lado, dict(p, capucha=False, mascara_ninja=False), W)
     cola(m, lado, p, W)
     m.arma_k = set()
     pelaje_cuerpo(m, p)
@@ -147,11 +154,17 @@ def _personaje(lado, p, paso, con_arma, brazos, desnudo=False):
         elif eq == "gi":
             b(lx, dy, 3 + dz, 5, 2, 6, CLA if p["patron"] != "puntos" else PEL2); b(lx, 2 + dy, 3 + dz, 5, 10, 5, cla(ROPA, 1.05))
             b(lx, 2 + dy, 3 + dz, 5, 1, 5, (230, 220, 200))
+        elif p.get("traje_ninja"):                              # pantalón negro con vendas en la canilla
+            b(lx, dy, 3 + dz, 5, 2, 6, NINJA_NEGRO2); b(lx, 2 + dy, 3 + dz, 5, 10, 5, ROPA)
+            for y in (3, 5): b(lx, y + dy, 3 + dz, 5, 1, 5, NINJA_VENDA)
         else:
             b(lx, dy, 3 + dz, 5, 4, 6, LEATHER_D); b(lx, 3 + dy, 3 + dz, 5, 1, 6, RIB); b(lx, 4 + dy, 3 + dz, 5, 8, 5, PEL)
     # ---- cadera
-    b(0, 11, 2, W, 3, 7, LEATHER if eq != "gi" else osc(RIB))
-    b(W // 2 - 1, 11, 9, 3, 3, 1, GOLD if eq != "gi" else osc(RIB, 0.8))
+    if p.get("traje_ninja"):                                # faja roja con nudo adelante
+        b(0, 11, 2, W, 3, 7, ROPA); b(0, 12, 2, W, 2, 7, RIB); b(W // 2 - 1, 11, 9, 3, 3, 1, osc(RIB, 0.8))
+    else:
+        b(0, 11, 2, W, 3, 7, LEATHER if eq != "gi" else osc(RIB))
+        b(W // 2 - 1, 11, 9, 3, 3, 1, GOLD if eq != "gi" else osc(RIB, 0.8))
     # ---- torso
     if eq == "armadura":
         b(0, 14, 2, W, 9, 7, ROPA); b(0, 14, 9, W, 9, 1, cla(ROPA))
@@ -169,6 +182,10 @@ def _personaje(lado, p, paso, con_arma, brazos, desnudo=False):
         b(0, 14, 2, W, 9, 7, ROPA)
         b(W // 2 - 1, 15, 9, 3, 8, 1, CLA)                    # pecho abierto
         b(0, 13, 2, W, 1, 7, osc(RIB))                        # faja
+    elif p.get("traje_ninja"):                              # traje negro cerrado, cuello cruzado
+        b(0, 14, 2, W, 9, 7, ROPA)
+        for i in range(6):
+            put(W // 2 - 3 + i, 22 - i, 9, NINJA_NEGRO2); put(W // 2 + 3 - i // 2, 22 - i, 9, NINJA_NEGRO2)
     else:  # ligera
         b(0, 14, 2, W, 9, 7, PEL); b(0, 14, 9, W, 9, 1, CLA)
         b(1, 14, 2, W - 2, 9, 7, ROPA); b(1, 14, 9, W - 2, 9, 1, ROPA)
@@ -188,6 +205,10 @@ def _personaje(lado, p, paso, con_arma, brazos, desnudo=False):
     if p.get("melena"):
         b(-1, 22, 1, W + 2, 3, 10, CLA)
         for x in range(-1, W + 1, 2): put(x, 21, 10, osc(CLA, 0.88)); put(x, 21, 2, osc(CLA, 0.88))
+    elif p.get("bufanda") and p.get("traje_ninja"):        # pañuelo rojo: nudo atrás y dos puntas que caen
+        b(0, 22, 2, W, 2, 8, p["bufanda"]); b(0, 22, 9, W, 1, 1, NINJA_ROJO2)
+        b(W // 2 - 2, 21, 1, 4, 2, 1, NINJA_ROJO2)
+        b(W // 2 - 3, 15, 0, 2, 6, 1, p["bufanda"]); b(W // 2 + 1, 16, 0, 2, 5, 1, p["bufanda"])
     elif p.get("bufanda"):
         b(0, 22, 2, W, 2, 8, p["bufanda"]); b(W - 3, 18, 10, 2, 4, 1, p["bufanda"])
     else:
@@ -212,11 +233,16 @@ def _personaje(lado, p, paso, con_arma, brazos, desnudo=False):
         elif eq == "gi":
             b(ax, 17, 3 + dz, 5, 5, 5, ROPA); b(ax, 10, 3 + dz, 5, 7, 5, PEL2 if p["patron"] == "puntos" else PEL)
             b(ax, 11, 3 + dz, 5, 3, 5, (236, 230, 214))       # vendas
+        elif p.get("traje_ninja"):                          # manga negra y vendas grises en el antebrazo
+            b(ax, 15, 3 + dz, 5, 8, 5, ROPA); b(ax, 10, 3 + dz, 5, 5, 5, NINJA_VENDA)
+            b(ax, 12, 3 + dz, 5, 1, 5, osc(NINJA_VENDA, 0.8)); b(ax, 14, 3 + dz, 5, 1, 5, NINJA_NEGRO2)
         else:
             b(ax, 19, 2, 5, 4, 7, ROPA)                       # hombrera de cuero
             b(ax, 15, 3 + dz, 5, 4, 5, PEL); b(ax, 10, 3 + dz, 5, 5, 5, LEATHER); b(ax, 14, 3 + dz, 5, 1, 5, RIB)
         pata = PEL2 if p["patron"] in ("puntos",) else (CLA if lado == "gato" else PEL)
         b(ax, 8, 3 + dz, 5, 2, 5, pata)
+    if p.get("traje_ninja"):
+        ninja_espalda(m, W)
     # ---- cabeza
     cabeza(m, lado, p, W)
     # ---- cola
@@ -239,7 +265,7 @@ def _personaje(lado, p, paso, con_arma, brazos, desnudo=False):
 POSES_ATAQUE = {
     "mandoble":     {"ataque1": {"d": (-150, 45)}, "ataque2": {"d": (65, -115)}},           # tajo de arriba abajo
     "garrote":      {"ataque1": {"d": (-145, 40)}, "ataque2": {"d": (60, -110)}},           # garrotazo
-    "piolet":       {"ataque1": {"d": (-150, 40)}, "ataque2": {"d": (55, -125)}},           # piolet clavado
+    "ninja":        {"ataque1": {"d": (-150, 45), "i": (-60, -60)}, "ataque2": {"d": (65, -115), "i": (95, 95)}},   # tajo y shuriken lanzado
     "maza_escudo":  {"ataque1": {"d": (-140, 40), "i": (35, 35)}, "ataque2": {"d": (55, -105), "i": (25, 25)}},
     # dos armas: ataque1 = golpe derecho (la izquierda se prepara), ataque2 = golpe izquierdo (la derecha vuelve)
     "hachas":       {"ataque1": {"d": (60, -110), "i": (-150, 45)}, "ataque2": {"d": (-150, 45), "i": (60, -110)}},
@@ -406,6 +432,15 @@ def cabeza(m, lado, p, W):
         m.paint(x0, 33, 1, 15, 3, 10, PEL2)
         b(x0 + 7, 32, 11, 1, 4, 1, PEL2)
         b(x0 + 1, 32, 11, 4, 1, 1, CLA); b(x0 + 10, 32, 11, 4, 1, 1, CLA)
+    if p.get("mascara_ninja"):                             # ninja: tela negra que tapa el hocico y la parte baja de la cara
+        TELA = NINJA_NEGRO
+        m.paint(x0 + 4, 25, 11, 7, 5, 4, TELA)                # hocico y boca tapados (la nariz asoma)
+        b(x0 + 6, 29, 13, 3, 1, 1, BLACK); put(x0 + 7, 29, 14, BLACK)
+        m.paint(x0, 25, 10, 15, 4, 1, TELA)                   # parte baja de la cara (queda una franja blanca bajo los ojos)
+        m.paint(x0 - 1, 25, 3, 1, 4, 7, TELA); m.paint(x0 + 15, 25, 3, 1, 4, 7, TELA)   # mejillas
+        b(x0, 27, 0, 15, 2, 1, TELA)                          # la tela da la vuelta por la nuca
+        b(x0 + 6, 26, -1, 3, 3, 1, NINJA_ROJO2)               # nudo rojo atrás
+        b(x0 + 6, 23, -1, 2, 3, 1, NINJA_ROJO)                # punta del nudo
     if p.get("hocico_oscuro"):                             # pastor alemán: hocico y máscara negra
         m.paint(x0 + 4, 25, 11, 7, 5, 3, PEL2)
         b(x0 + 6, 29, 13, 3, 2, 1, BLACK)
@@ -452,6 +487,19 @@ def cabeza(m, lado, p, W):
             b(x0 - 1, 33, 10, 17, 1, 1, p["ribete"])
             b(x0 + 1, 37, 2, 13, 1, 7, osc(p["ropa"], 0.85))
             b(x0, 24, 0, 15, 9, 1, osc(p["ropa"], 0.8))
+
+
+def ninja_espalda(m, W):
+    """Ninja: vaina del ninjatō cruzada en la espalda (del hombro derecho a la cadera izquierda) y dos shuriken en la faja."""
+    for i in range(14):                                     # vaina en diagonal
+        x, y = W - 2 - i, 26 - i
+        m.box(x, y, 0, 2, 2, 1, SAYA)
+    for i in range(3):                                      # mango que asoma sobre el hombro, con vendas rojas
+        m.box(W - 1 + i, 27 + i, 0, 2, 1, 1, NINJA_ROJO if i % 2 else TSUKA)
+    m.box(W - 2, 27, 0, 2, 1, 1, GOLD)                      # guarda
+    for (cx, cy) in ((1, 12), (W - 2, 12)):                 # shuriken a los costados de la faja
+        for (dx, dy) in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
+            m.put(cx + dx, cy + dy, 10, (170, 176, 190) if (dx, dy) != (0, 0) else (90, 90, 96))
 
 
 def cola(m, lado, p, W):
@@ -564,15 +612,24 @@ def arma(m, p, W, paso, pata):
         br(xr, 2, 8, 2, 32, 2, WOOD); br(xr - 1, 34, 7, 4, 1, 4, GOLD); br(xr, 35, 8, 2, 5, 2, BLADE)
         puno(W, dr)
         b(xl - 3, 7, 3 + dl, 1, 14, 9, p["ropa"]); b(xl - 4, 10, 5 + dl, 1, 8, 5, p["ribete"]); b(xl - 5, 13, 7 + dl, 1, 2, 1, GOLD)
-    elif a == "piolet":
-        br(xr, 7, 8, 2, 16, 2, WOOD); br(xr, 22, 7, 2, 2, 6, (190, 196, 210)); br(xr, 21, 12, 2, 1, 1, BLADE_E)
+    elif a == "ninja":
+        # ninjatō en la derecha: mango con vendas, guarda cuadrada y hoja recta más corta que el mandoble
+        br(xr, 4, 8, 2, 2, 2, GOLD); br(xr, 6, 8, 2, 5, 2, LEATHER); br(xr - 1, 11, 7, 4, 1, 4, GOLD)
+        br(xr, 12, 8, 2, 17, 1, BLADE); br(xr, 12, 9, 2, 16, 1, BLADE_E); br(xr, 28, 9, 2, 1, 1, BLADE)
         puno(W, dr)
+        # shuriken en la izquierda: estrella de cuatro puntas delante de la pata
+        z = 14 + dl
+        for (dx, dy, c) in [(0, 0, (90, 90, 96)), (-1, 0, BLADE), (1, 0, BLADE), (0, -1, BLADE), (0, 1, BLADE),
+                            (-2, 1, BLADE_E), (2, -1, BLADE_E), (-1, -2, BLADE_E), (1, 2, BLADE_E)]:
+            m.put(xl + 1 + dx, 8 + dy, z, c)
+        puno(-5, dl)
 
 
 # ----------------------------------------------------------------------------- render y hojas
 DIRS = ["frente_izq", "frente_der", "espalda_der", "espalda_izq"]
 # Razas aprobadas por el dueño en su versión anterior (commit bff6c82): no se vuelven a generar.
-CONGELADAS = {"gato_esfinge", "gato_gato_negro", "gato_siames", "perro_beagle", "perro_husky_siberiano"}
+# El Husky salió de la lista el 13 dic 2026: el dueño pidió su aspecto de Ninja (traje negro, pañuelo rojo y máscara).
+CONGELADAS = {"gato_esfinge", "gato_gato_negro", "gato_siames", "perro_beagle"}
 CUADROS = [("quieto", 0), ("camina1", 1), ("camina2", -1)]
 # Solo en 3D (exportar_3d.py, exportar_equipo.py): preparación y golpe del ataque básico.
 CUADROS_ATAQUE = [("ataque1", "ataque1"), ("ataque2", "ataque2")]

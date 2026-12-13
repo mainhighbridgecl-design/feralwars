@@ -111,7 +111,7 @@ RAZAS = [
       rama("Sombras", "sombra",
            A("Paso sombrío", "sombra", 10, 8, "Aparece detrás del enemigo y lo golpea (130%)."),
            A("Invisible", "sombra", 16, 20, "Te vuelves invisible 5 s; el primer golpe hace +100%."),
-           P("Gato de la noche", "sombra", "De noche: +10% velocidad y +10% crítico (además del bonus de los gatos)."),
+           P("Gato de la noche", "sombra", "De noche: +10% velocidad y +10% crítico."),
            A("Mil sombras", "sombra", 32, 40, "3 copias de sombra pelean contigo 8 s (40% de tu daño).")),
       rama("Trucos", "veneno",
            A("Dagas envenenadas", "veneno", 10, 12, "8 s: tus golpes dejan veneno (40% en 4 s)."),
@@ -264,23 +264,33 @@ RAZAS = [
            P("Disciplina", "electricidad", "-15% enfriamiento de Silbato y Persecución."),
            A("Orden de arresto", "electricidad", 32, 35, "El enemigo queda inmóvil 3 s y recibe +25% daño de todos."))]),
 
-    ("perros", "husky_siberiano", "Husky siberiano", "Explorador",
-     P("Hijo de la nieve", "hielo", "+10% velocidad de movimiento; en la nieve, +20%."),
-     [rama("Piolet", "hielo",
-           A("Piolet", "hielo", 8, 4, "Golpe con el piolet (150%)."),
-           A("Escalada", "tierra", 10, 8, "Salta 3 bloques hacia arriba o hacia adelante."),
-           P("Agarre firme", "tierra", "Saltas 1 bloque más alto (como las profesiones de salto)."),
-           A("Grieta de hielo", "hielo", 30, 28, "Raja el suelo en línea: daño (300%) y congela 2 s.")),
-      rama("Ventisca", "hielo",
-           A("Aliento helado", "hielo", 10, 6, "Sopla frío en cono (110%) y frena 30%."),
-           A("Bola de nieve", "hielo", 8, 5, "Lanza una bola de nieve que crece (100% a 200%)."),
-           P("Frío de la tundra", "hielo", "+15% daño a enemigos frenados."),
-           A("Tormenta del norte", "hielo", 34, 32, "Ventisca alrededor tuyo 6 s (70% por segundo, frena 50%).")),
-      rama("Trineo", "viento",
-           A("Carrera", "viento", 8, 12, "+50% velocidad por 4 s."),
-           A("Aullido de manada", "viento", 10, 18, "Tú y los aliados cerca: +15% daño por 6 s."),
-           P("Mochila de explorador", "viento", "+10 espacios en el inventario y +10% de botín."),
-           A("Trineo", "viento", 30, 40, "Arrastras un trineo 5 s atropellando todo (200% por golpe)."))]),
+    ("perros", "husky_siberiano", "Husky siberiano", "Ninja",
+     P("Maestro de armas", "garras", "Shuriken a distancia (80%, deja una marca de veneno de sapo) y ninjatō de cerca "
+       "(90% + hasta 30% según la vida que le falta al enemigo; cada golpe +2% velocidad de ataque, hasta 5). "
+       "5 marcas: el veneno estalla de golpe y aturde 1 s."),
+     [rama("Veneno de sapo", "veneno",
+           A("Abanico de shuriken", "veneno", 10, 8, "5 shuriken en abanico (60% cada uno); cada uno deja una marca."),
+           A("Bomba de sapo", "veneno", 14, 14, "Nube de veneno 4 s: 1 marca por segundo a los que estén adentro."),
+           P("Veneno concentrado", "veneno", "Las marcas duran 6 s y el estallido de 5 marcas hace +25%."),
+           A("Lluvia de mil estrellas", "veneno", 32, 40,
+             "3 s lanzando shuriken a todos en rango: 12 × 40%, cada uno deja una marca.")),
+      rama("Ninjatō", "garras",
+           A("Corte relámpago", "garras", 12, 10,
+             "Desliz de 5 bloques atravesando enemigos (150%); si deja a uno bajo 30% de vida, se repite gratis."),
+           A("Iaidō", "garras", 16, 14,
+             "Guardia 1 s: si te golpean de cerca, contraatacas (250%) y aturdes 1 s; si no, corte de 150%."),
+           P("Golpe al indefenso", "garras", "+15% daño a enemigos con control de estado."),
+           A("Danza de la luna", "garras", 30, 35,
+             "Saltas entre hasta 3 enemigos: 6 cortes de 70% en 2 s; cada corte suma velocidad de ataque.")),
+      rama("Sombra", "sombra",
+           A("Kawarimi", "sombra", 18, 22,
+             "5 s: esquivas el primer golpe físico; dejas un tronco y saltas 3 atrás. El tronco explota (60%) y aturde 1 s."),
+           A("Kunai con cuerda", "sombra", 10, 9,
+             "Engancha al enemigo y lo jala hasta el alcance de tus shuriken; deja 1 marca."),
+           P("Sombra veloz", "sombra", "Tras usar una habilidad de Sombra, +20% velocidad de movimiento 3 s."),
+           A("Pacto sombra", "sombra", 30, 40,
+             "6 s: tus ataques básicos ejecutan a los enemigos con 10% de vida o menos (cada uno alarga 2 s). "
+             "A los jefes, 300%."))]),
 ]
 
 
@@ -304,6 +314,7 @@ def main():
         "orden_rama": "activa nv 1 -> activa nv 10 -> pasiva nv 20 -> definitiva nv 30; cada una pide la anterior de su rama",
         "niveles_rama": {"activa_1": 1, "activa_2": 10, "pasiva": 20, "definitiva": 30},
         "efectos_pasivas": PASIVAS_EFECTO,
+        "elementos": REGLA_ELEMENTOS,
     }
     ruta = os.path.join(RAIZ, "juego", "datos", "habilidades.json")
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
@@ -447,15 +458,15 @@ EFECTOS = {
     "Persecución": "Luces azul y roja intermitentes y líneas de velocidad.",
     "Orden de arresto": "Esposas de luz azul alrededor del enemigo y un círculo azul en el suelo.",
     # Husky siberiano
-    "Piolet": "Golpe con chispas de hielo y trocitos de escarcha que saltan.",
-    "Escalada": "Arco de salto con estela blanca y nieve que cae al aterrizar.",
-    "Grieta de hielo": "Grieta celeste que avanza en el suelo y suelta pinchos de hielo.",
-    "Aliento helado": "Cono de vapor celeste con copos cuadrados.",
-    "Bola de nieve": "Bola blanca que crece al rodar y estalla en nieve.",
-    "Tormenta del norte": "Copos que giran en círculo alrededor del husky y el suelo se vuelve blanco.",
-    "Carrera": "Líneas de velocidad y huellas en la nieve detrás.",
-    "Aullido de manada": "Luna fantasma celeste sobre la cabeza y ondas al aullar.",
-    "Trineo": "Trineo de madera de vóxeles que aparece detrás y deja dos surcos en el suelo.",
+    "Abanico de shuriken": "Cinco estrellas plateadas que giran en abanico y dejan una gotita verde de sapo al pegar.",
+    "Bomba de sapo": "Bolita verde con cara de sapo que revienta en una nube verde de burbujas cuadradas.",
+    "Lluvia de mil estrellas": "El ninja salta y desde el aire caen shuriken plateados sobre todos los enemigos cerca.",
+    "Corte relámpago": "El ninja se vuelve una línea negra con borde rojo; los cortados quedan con un tajo blanco.",
+    "Iaidō": "Pose de guardia con la mano en la empuñadura y un aro blanco; el corte sale como una media luna blanca.",
+    "Danza de la luna": "Luna llena pálida detrás; el ninja salta entre enemigos dejando medias lunas blancas.",
+    "Kawarimi": "Humo gris de cubitos y un tronco de madera donde estaba el ninja; el tronco revienta en astillas.",
+    "Kunai con cuerda": "Kunai negro con cuerda roja que vuela, engancha y tira al enemigo hacia el ninja.",
+    "Pacto sombra": "Ojos rojos y un aura negra con humo; cada ejecución deja un sello rojo en el suelo.",
 }
 
 
@@ -630,18 +641,37 @@ MECANICA = {
     "Orden de arresto": {"forma": "objetivo", "alcance": 6, "pct": 0, "estado": {"tipo": "enredado", "s": 3},
                          "estado2": {"tipo": "marcado", "s": 3, "valor": 25}},
     # Husky siberiano
-    "Piolet": {"forma": "objetivo", "alcance": 2, "pct": 150},
-    "Escalada": {"forma": "propio", "mov": {"tipo": "salto", "dist": 3}, "duracion": 0.6},
-    "Grieta de hielo": {"forma": "linea", "alcance": 8, "pct": 300, "perfora": True, "retraso": 0.4,
-                        "estado": {"tipo": "congelado", "s": 2}},
-    "Aliento helado": {"forma": "cono", "alcance": 3.5, "angulo": 70, "pct": 110, "estado": {"tipo": "frenado", "s": 2, "valor": 30}},
-    "Bola de nieve": {"forma": "proyectil", "alcance": 8, "pct": 150, "radio": 1.2},
-    "Tormenta del norte": {"forma": "circulo", "radio": 3.5, "pct": 70, "cada": 1, "duracion": 6,
-                           "estado": {"tipo": "frenado", "s": 1.2, "valor": 50}},
-    "Carrera": {"forma": "propio", "duracion": 4, "mejora": {"velocidad": 50}},
-    "Aullido de manada": {"forma": "circulo", "radio": 5, "duracion": 6, "aliados": True, "mejora": {"danio": 15}},
-    "Trineo": {"forma": "circulo", "radio": 1.4, "pct": 200, "golpes": 10, "cada": 0.5, "duracion": 5,
-               "mejora": {"velocidad": 40}},
+    # Husky siberiano (Ninja). "marca": marcas de veneno de sapo que deja cada golpe (juego3d/habilidades/ninja.gd)
+    "Abanico de shuriken": {"forma": "cono", "alcance": 5.4, "angulo": 60, "pct": 60, "marca": 1, "shuriken": 5},
+    "Bomba de sapo": {"forma": "area", "alcance": 4, "radio": 2.5, "pct": 0, "duracion": 4, "cada": 1, "marca": 1},
+    "Lluvia de mil estrellas": {"forma": "circulo", "radio": 5.4, "pct": 40, "golpes": 12, "cada": 0.25,
+                                "reparte": True, "marca": 1},
+    "Corte relámpago": {"forma": "carga", "alcance": 5, "pct": 150, "perfora": True, "repite_bajo": 30},
+    "Iaidō": {"forma": "propio", "duracion": 1, "mejora": {"iaido": 1}, "pct": 150, "contra": 250,
+              "estado": {"tipo": "aturdido", "s": 1}},
+    "Danza de la luna": {"forma": "circulo", "radio": 5, "pct": 70, "golpes": 6, "cada": 0.33, "reparte": True,
+                         "max_objetivos": 3, "carga_velocidad": True},
+    "Kawarimi": {"forma": "propio", "duracion": 5, "mejora": {"kawarimi": 1}, "pct": 60, "radio": 2,
+                 "estado": {"tipo": "aturdido", "s": 1}},
+    "Kunai con cuerda": {"forma": "proyectil", "alcance": 8, "pct": 20, "marca": 1, "jala": 3.5},
+    "Pacto sombra": {"forma": "propio", "duracion": 6, "mejora": {"pacto": 1}},
+}
+
+# ----------------------------------------------------------------------------- elementos (decisión del dueño, dic 2026)
+# Ciclo Agua > Fuego > Tierra > Eléctrico > Agua; el hielo es parte del agua y la naturaleza de la tierra; Luz y
+# Oscuridad se ganan entre sí. Las que no están aquí son físicas (neutras). Tabla: juego3d/combate/elementos.gd
+REGLA_ELEMENTOS = ("Ciclo: Agua > Fuego > Tierra > Eléctrico > Agua (el hielo es parte del agua; la naturaleza, de la "
+                   "tierra). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Tierra. Eficaz +25%, "
+                   "resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin "
+                   "\"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd")
+ELEMENTOS = {
+    "fuego": ["Bola de fuego", "Muro de llamas", "Meteoro"],
+    "electrico": ["Chispa", "Tormenta eléctrica"],
+    "luz": ["Rayo sagrado", "Martillo de luz", "Juicio"],
+    "agua": ["Espíritu del río", "Lluvia sanadora", "Tormenta del espíritu", "Lanza de hielo", "Nova helada", "Ventisca"],
+    "oscuridad": ["Orbe sombrío", "Eclipse", "Maldición ancestral"],
+    "tierra": ["Temblor", "Avalancha", "Garras del abismo", "Mirada de piedra", "Sello de piedra", "Raíces atrapantes",
+               "Bosque vivo", "Flecha de enredadera"],
 }
 
 PASIVAS_EFECTO = "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza."
@@ -656,6 +686,9 @@ def _con_efectos():
                     h["efecto"] = EFECTOS[h["nombre"]]
                     if h["nombre"] in MECANICA:
                         h["mecanica"] = MECANICA[h["nombre"]]
+                    for elem, nombres in ELEMENTOS.items():
+                        if h["nombre"] in nombres:
+                            h["elemento"] = elem
 
 
 _con_efectos()

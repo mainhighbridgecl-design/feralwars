@@ -281,8 +281,8 @@
         "radio": 1.5,
         "pct": 150
        },
-       "id": "esfinge__bola_de_fuego",
-       "elemento": "fuego"
+       "elemento": "fuego",
+       "id": "esfinge__bola_de_fuego"
       },
       {
        "tipo": "activa",
@@ -301,8 +301,8 @@
         "cada": 1,
         "duracion": 5
        },
-       "id": "esfinge__muro_de_llamas",
-       "elemento": "fuego"
+       "elemento": "fuego",
+       "id": "esfinge__muro_de_llamas"
       },
       {
        "tipo": "pasiva",
@@ -329,8 +329,8 @@
         "pct": 400,
         "retraso": 1
        },
-       "id": "esfinge__meteoro",
-       "elemento": "fuego"
+       "elemento": "fuego",
+       "id": "esfinge__meteoro"
       }
      ]
     },
@@ -358,8 +358,8 @@
          "valor": 30
         }
        },
-       "id": "esfinge__lanza_de_hielo",
-       "elemento": "agua"
+       "elemento": "agua",
+       "id": "esfinge__lanza_de_hielo"
       },
       {
        "tipo": "activa",
@@ -379,8 +379,8 @@
          "s": 2
         }
        },
-       "id": "esfinge__nova_helada",
-       "elemento": "agua"
+       "elemento": "agua",
+       "id": "esfinge__nova_helada"
       },
       {
        "tipo": "pasiva",
@@ -413,8 +413,8 @@
          "valor": 50
         }
        },
-       "id": "esfinge__ventisca",
-       "elemento": "agua"
+       "elemento": "agua",
+       "id": "esfinge__ventisca"
       }
      ]
     },
@@ -437,8 +437,8 @@
         "rebotes": 2,
         "pct": 90
        },
-       "id": "esfinge__chispa",
-       "elemento": "electrico"
+       "elemento": "electrico",
+       "id": "esfinge__chispa"
       },
       {
        "tipo": "activa",
@@ -488,8 +488,8 @@
         "cada": 0.25,
         "reparte": true
        },
-       "id": "esfinge__tormenta_electrica",
-       "elemento": "electrico"
+       "elemento": "electrico",
+       "id": "esfinge__tormenta_electrica"
       }
      ]
     }
@@ -670,8 +670,8 @@
          "s": 2
         }
        },
-       "id": "mau_egipcio__flecha_de_enredadera",
-       "elemento": "tierra"
+       "elemento": "tierra",
+       "id": "mau_egipcio__flecha_de_enredadera"
       },
       {
        "tipo": "activa",
@@ -894,8 +894,8 @@
         "pct": 130,
         "jefes": 30
        },
-       "id": "angora__rayo_sagrado",
-       "elemento": "luz"
+       "elemento": "luz",
+       "id": "angora__rayo_sagrado"
       },
       {
        "tipo": "activa",
@@ -917,8 +917,8 @@
          "s": 1
         }
        },
-       "id": "angora__martillo_de_luz",
-       "elemento": "luz"
+       "elemento": "luz",
+       "id": "angora__martillo_de_luz"
       },
       {
        "tipo": "pasiva",
@@ -947,8 +947,8 @@
         "cura": 15,
         "aliados": true
        },
-       "id": "angora__juicio",
-       "elemento": "luz"
+       "elemento": "luz",
+       "id": "angora__juicio"
       }
      ]
     }
@@ -1800,8 +1800,8 @@
          "valor": 40
         }
        },
-       "id": "mastin_tibetano__temblor",
-       "elemento": "tierra"
+       "elemento": "tierra",
+       "id": "mastin_tibetano__temblor"
       },
       {
        "tipo": "pasiva",
@@ -1832,8 +1832,8 @@
          "valor": 2
         }
        },
-       "id": "mastin_tibetano__avalancha",
-       "elemento": "tierra"
+       "elemento": "tierra",
+       "id": "mastin_tibetano__avalancha"
       }
      ]
     },
@@ -2013,8 +2013,8 @@
          "valor": 2
         }
        },
-       "id": "golden_retriever__espiritu_del_rio",
-       "elemento": "agua"
+       "elemento": "agua",
+       "id": "golden_retriever__espiritu_del_rio"
       },
       {
        "tipo": "activa",
@@ -2040,8 +2040,8 @@
          "valor": 20
         }
        },
-       "id": "golden_retriever__lluvia_sanadora",
-       "elemento": "agua"
+       "elemento": "agua",
+       "id": "golden_retriever__lluvia_sanadora"
       },
       {
        "tipo": "pasiva",
@@ -2070,8 +2070,8 @@
         "cura": 10,
         "aliados": true
        },
-       "id": "golden_retriever__tormenta_del_espiritu",
-       "elemento": "agua"
+       "elemento": "agua",
+       "id": "golden_retriever__tormenta_del_espiritu"
       }
      ]
     },
@@ -2099,8 +2099,8 @@
          "s": 2
         }
        },
-       "id": "golden_retriever__raices_atrapantes",
-       "elemento": "tierra"
+       "elemento": "tierra",
+       "id": "golden_retriever__raices_atrapantes"
       },
       {
        "tipo": "activa",
@@ -2147,8 +2147,8 @@
         "duracion": 6,
         "retraso": 0.6
        },
-       "id": "golden_retriever__bosque_vivo",
-       "elemento": "tierra"
+       "elemento": "tierra",
+       "id": "golden_retriever__bosque_vivo"
       }
      ]
     }
@@ -2186,8 +2186,8 @@
         "radio": 1.5,
         "pct": 150
        },
-       "id": "labrador__orbe_sombrio",
-       "elemento": "oscuridad"
+       "elemento": "oscuridad",
+       "id": "labrador__orbe_sombrio"
       },
       {
        "tipo": "activa",
@@ -2210,8 +2210,8 @@
          "s": 1
         }
        },
-       "id": "labrador__garras_del_abismo",
-       "elemento": "tierra"
+       "elemento": "tierra",
+       "id": "labrador__garras_del_abismo"
       },
       {
        "tipo": "pasiva",
@@ -2244,8 +2244,8 @@
          "s": 1.3
         }
        },
-       "id": "labrador__eclipse",
-       "elemento": "oscuridad"
+       "elemento": "oscuridad",
+       "id": "labrador__eclipse"
       }
      ]
     },
@@ -2298,8 +2298,8 @@
          "s": 2
         }
        },
-       "id": "labrador__mirada_de_piedra",
-       "elemento": "tierra"
+       "elemento": "tierra",
+       "id": "labrador__mirada_de_piedra"
       },
       {
        "tipo": "pasiva",
@@ -2336,8 +2336,8 @@
          "valor": 30
         }
        },
-       "id": "labrador__maldicion_ancestral",
-       "elemento": "oscuridad"
+       "elemento": "oscuridad",
+       "id": "labrador__maldicion_ancestral"
       }
      ]
     },
@@ -2381,8 +2381,8 @@
         },
         "revela": true
        },
-       "id": "labrador__sello_de_piedra",
-       "elemento": "tierra"
+       "elemento": "tierra",
+       "id": "labrador__sello_de_piedra"
       },
       {
        "tipo": "pasiva",
@@ -3145,241 +3145,239 @@
    "bando": "perros",
    "id": "husky_siberiano",
    "nombre": "Husky siberiano",
-   "clase": "Explorador",
+   "clase": "Ninja",
    "pasiva_raza": {
     "tipo": "pasiva",
-    "nombre": "Hijo de la nieve",
-    "icono": "hielo",
-    "texto": "+10% velocidad de movimiento; en la nieve, +20%.",
-    "id": "husky_siberiano__hijo_de_la_nieve"
+    "nombre": "Maestro de armas",
+    "icono": "garras",
+    "texto": "Shuriken a distancia (80%, deja una marca de veneno de sapo) y ninjatō de cerca (90% + hasta 30% según la vida que le falta al enemigo; cada golpe +2% velocidad de ataque, hasta 5). 5 marcas: el veneno estalla de golpe y aturde 1 s.",
+    "id": "husky_siberiano__maestro_de_armas"
    },
    "ramas": [
     {
-     "nombre": "Piolet",
-     "icono": "hielo",
+     "nombre": "Veneno de sapo",
+     "icono": "veneno",
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "Piolet",
-       "icono": "hielo",
-       "mana": 8,
-       "enfriamiento": 4,
-       "texto": "Golpe con el piolet (150%).",
-       "nivel": 1,
-       "efecto": "Golpe con chispas de hielo y trocitos de escarcha que saltan.",
-       "mecanica": {
-        "forma": "objetivo",
-        "alcance": 2,
-        "pct": 150
-       },
-       "id": "husky_siberiano__piolet",
-       "elemento": "agua"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Escalada",
-       "icono": "tierra",
+       "nombre": "Abanico de shuriken",
+       "icono": "veneno",
        "mana": 10,
        "enfriamiento": 8,
-       "texto": "Salta 3 bloques hacia arriba o hacia adelante.",
-       "nivel": 10,
-       "efecto": "Arco de salto con estela blanca y nieve que cae al aterrizar.",
-       "mecanica": {
-        "forma": "propio",
-        "mov": {
-         "tipo": "salto",
-         "dist": 3
-        },
-        "duracion": 0.6
-       },
-       "id": "husky_siberiano__escalada"
-      },
-      {
-       "tipo": "pasiva",
-       "nombre": "Agarre firme",
-       "icono": "tierra",
-       "texto": "Saltas 1 bloque más alto (como las profesiones de salto).",
-       "nivel": 20,
-       "id": "husky_siberiano__agarre_firme"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Grieta de hielo",
-       "icono": "hielo",
-       "mana": 30,
-       "enfriamiento": 28,
-       "texto": "Raja el suelo en línea: daño (300%) y congela 2 s.",
-       "nivel": 30,
-       "definitiva": true,
-       "efecto": "Grieta celeste que avanza en el suelo y suelta pinchos de hielo.",
-       "mecanica": {
-        "forma": "linea",
-        "alcance": 8,
-        "pct": 300,
-        "perfora": true,
-        "retraso": 0.4,
-        "estado": {
-         "tipo": "congelado",
-         "s": 2
-        }
-       },
-       "id": "husky_siberiano__grieta_de_hielo",
-       "elemento": "agua"
-      }
-     ]
-    },
-    {
-     "nombre": "Ventisca",
-     "icono": "hielo",
-     "habilidades": [
-      {
-       "tipo": "activa",
-       "nombre": "Aliento helado",
-       "icono": "hielo",
-       "mana": 10,
-       "enfriamiento": 6,
-       "texto": "Sopla frío en cono (110%) y frena 30%.",
+       "texto": "5 shuriken en abanico (60% cada uno); cada uno deja una marca.",
        "nivel": 1,
-       "efecto": "Cono de vapor celeste con copos cuadrados.",
+       "efecto": "Cinco estrellas plateadas que giran en abanico y dejan una gotita verde de sapo al pegar.",
        "mecanica": {
         "forma": "cono",
-        "alcance": 3.5,
-        "angulo": 70,
-        "pct": 110,
-        "estado": {
-         "tipo": "frenado",
-         "s": 2,
-         "valor": 30
-        }
+        "alcance": 5.4,
+        "angulo": 60,
+        "pct": 60,
+        "marca": 1,
+        "shuriken": 5
        },
-       "id": "husky_siberiano__aliento_helado",
-       "elemento": "agua"
+       "id": "husky_siberiano__abanico_de_shuriken"
       },
       {
        "tipo": "activa",
-       "nombre": "Bola de nieve",
-       "icono": "hielo",
-       "mana": 8,
-       "enfriamiento": 5,
-       "texto": "Lanza una bola de nieve que crece (100% a 200%).",
+       "nombre": "Bomba de sapo",
+       "icono": "veneno",
+       "mana": 14,
+       "enfriamiento": 14,
+       "texto": "Nube de veneno 4 s: 1 marca por segundo a los que estén adentro.",
        "nivel": 10,
-       "efecto": "Bola blanca que crece al rodar y estalla en nieve.",
+       "efecto": "Bolita verde con cara de sapo que revienta en una nube verde de burbujas cuadradas.",
        "mecanica": {
-        "forma": "proyectil",
-        "alcance": 8,
-        "pct": 150,
-        "radio": 1.2
+        "forma": "area",
+        "alcance": 4,
+        "radio": 2.5,
+        "pct": 0,
+        "duracion": 4,
+        "cada": 1,
+        "marca": 1
        },
-       "id": "husky_siberiano__bola_de_nieve",
-       "elemento": "agua"
+       "id": "husky_siberiano__bomba_de_sapo"
       },
       {
        "tipo": "pasiva",
-       "nombre": "Frío de la tundra",
-       "icono": "hielo",
-       "texto": "+15% daño a enemigos frenados.",
+       "nombre": "Veneno concentrado",
+       "icono": "veneno",
+       "texto": "Las marcas duran 6 s y el estallido de 5 marcas hace +25%.",
        "nivel": 20,
-       "id": "husky_siberiano__frio_de_la_tundra"
+       "id": "husky_siberiano__veneno_concentrado"
       },
       {
        "tipo": "activa",
-       "nombre": "Tormenta del norte",
-       "icono": "hielo",
-       "mana": 34,
-       "enfriamiento": 32,
-       "texto": "Ventisca alrededor tuyo 6 s (70% por segundo, frena 50%).",
+       "nombre": "Lluvia de mil estrellas",
+       "icono": "veneno",
+       "mana": 32,
+       "enfriamiento": 40,
+       "texto": "3 s lanzando shuriken a todos en rango: 12 × 40%, cada uno deja una marca.",
        "nivel": 30,
        "definitiva": true,
-       "efecto": "Copos que giran en círculo alrededor del husky y el suelo se vuelve blanco.",
+       "efecto": "El ninja salta y desde el aire caen shuriken plateados sobre todos los enemigos cerca.",
        "mecanica": {
         "forma": "circulo",
-        "radio": 3.5,
-        "pct": 70,
-        "cada": 1,
-        "duracion": 6,
-        "estado": {
-         "tipo": "frenado",
-         "s": 1.2,
-         "valor": 50
-        }
+        "radio": 5.4,
+        "pct": 40,
+        "golpes": 12,
+        "cada": 0.25,
+        "reparte": true,
+        "marca": 1
        },
-       "id": "husky_siberiano__tormenta_del_norte",
-       "elemento": "agua"
+       "id": "husky_siberiano__lluvia_de_mil_estrellas"
       }
      ]
     },
     {
-     "nombre": "Trineo",
-     "icono": "viento",
+     "nombre": "Ninjatō",
+     "icono": "garras",
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "Carrera",
-       "icono": "viento",
-       "mana": 8,
-       "enfriamiento": 12,
-       "texto": "+50% velocidad por 4 s.",
+       "nombre": "Corte relámpago",
+       "icono": "garras",
+       "mana": 12,
+       "enfriamiento": 10,
+       "texto": "Desliz de 5 bloques atravesando enemigos (150%); si deja a uno bajo 30% de vida, se repite gratis.",
        "nivel": 1,
-       "efecto": "Líneas de velocidad y huellas en la nieve detrás.",
+       "efecto": "El ninja se vuelve una línea negra con borde rojo; los cortados quedan con un tajo blanco.",
        "mecanica": {
-        "forma": "propio",
-        "duracion": 4,
-        "mejora": {
-         "velocidad": 50
-        }
+        "forma": "carga",
+        "alcance": 5,
+        "pct": 150,
+        "perfora": true,
+        "repite_bajo": 30
        },
-       "id": "husky_siberiano__carrera"
+       "id": "husky_siberiano__corte_relampago"
       },
       {
        "tipo": "activa",
-       "nombre": "Aullido de manada",
-       "icono": "viento",
-       "mana": 10,
-       "enfriamiento": 18,
-       "texto": "Tú y los aliados cerca: +15% daño por 6 s.",
+       "nombre": "Iaidō",
+       "icono": "garras",
+       "mana": 16,
+       "enfriamiento": 14,
+       "texto": "Guardia 1 s: si te golpean de cerca, contraatacas (250%) y aturdes 1 s; si no, corte de 150%.",
        "nivel": 10,
-       "efecto": "Luna fantasma celeste sobre la cabeza y ondas al aullar.",
+       "efecto": "Pose de guardia con la mano en la empuñadura y un aro blanco; el corte sale como una media luna blanca.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 1,
+        "mejora": {
+         "iaido": 1
+        },
+        "pct": 150,
+        "contra": 250,
+        "estado": {
+         "tipo": "aturdido",
+         "s": 1
+        }
+       },
+       "id": "husky_siberiano__iaido"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Golpe al indefenso",
+       "icono": "garras",
+       "texto": "+15% daño a enemigos con control de estado.",
+       "nivel": 20,
+       "id": "husky_siberiano__golpe_al_indefenso"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Danza de la luna",
+       "icono": "garras",
+       "mana": 30,
+       "enfriamiento": 35,
+       "texto": "Saltas entre hasta 3 enemigos: 6 cortes de 70% en 2 s; cada corte suma velocidad de ataque.",
+       "nivel": 30,
+       "definitiva": true,
+       "efecto": "Luna llena pálida detrás; el ninja salta entre enemigos dejando medias lunas blancas.",
        "mecanica": {
         "forma": "circulo",
         "radio": 5,
-        "duracion": 6,
-        "aliados": true,
+        "pct": 70,
+        "golpes": 6,
+        "cada": 0.33,
+        "reparte": true,
+        "max_objetivos": 3,
+        "carga_velocidad": true
+       },
+       "id": "husky_siberiano__danza_de_la_luna"
+      }
+     ]
+    },
+    {
+     "nombre": "Sombra",
+     "icono": "sombra",
+     "habilidades": [
+      {
+       "tipo": "activa",
+       "nombre": "Kawarimi",
+       "icono": "sombra",
+       "mana": 18,
+       "enfriamiento": 22,
+       "texto": "5 s: esquivas el primer golpe físico; dejas un tronco y saltas 3 atrás. El tronco explota (60%) y aturde 1 s.",
+       "nivel": 1,
+       "efecto": "Humo gris de cubitos y un tronco de madera donde estaba el ninja; el tronco revienta en astillas.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 5,
         "mejora": {
-         "danio": 15
+         "kawarimi": 1
+        },
+        "pct": 60,
+        "radio": 2,
+        "estado": {
+         "tipo": "aturdido",
+         "s": 1
         }
        },
-       "id": "husky_siberiano__aullido_de_manada"
-      },
-      {
-       "tipo": "pasiva",
-       "nombre": "Mochila de explorador",
-       "icono": "viento",
-       "texto": "+10 espacios en el inventario y +10% de botín.",
-       "nivel": 20,
-       "id": "husky_siberiano__mochila_de_explorador"
+       "id": "husky_siberiano__kawarimi"
       },
       {
        "tipo": "activa",
-       "nombre": "Trineo",
-       "icono": "viento",
+       "nombre": "Kunai con cuerda",
+       "icono": "sombra",
+       "mana": 10,
+       "enfriamiento": 9,
+       "texto": "Engancha al enemigo y lo jala hasta el alcance de tus shuriken; deja 1 marca.",
+       "nivel": 10,
+       "efecto": "Kunai negro con cuerda roja que vuela, engancha y tira al enemigo hacia el ninja.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 8,
+        "pct": 20,
+        "marca": 1,
+        "jala": 3.5
+       },
+       "id": "husky_siberiano__kunai_con_cuerda"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Sombra veloz",
+       "icono": "sombra",
+       "texto": "Tras usar una habilidad de Sombra, +20% velocidad de movimiento 3 s.",
+       "nivel": 20,
+       "id": "husky_siberiano__sombra_veloz"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Pacto sombra",
+       "icono": "sombra",
        "mana": 30,
        "enfriamiento": 40,
-       "texto": "Arrastras un trineo 5 s atropellando todo (200% por golpe).",
+       "texto": "6 s: tus ataques básicos ejecutan a los enemigos con 10% de vida o menos (cada uno alarga 2 s). A los jefes, 300%.",
        "nivel": 30,
        "definitiva": true,
-       "efecto": "Trineo de madera de vóxeles que aparece detrás y deja dos surcos en el suelo.",
+       "efecto": "Ojos rojos y un aura negra con humo; cada ejecución deja un sello rojo en el suelo.",
        "mecanica": {
-        "forma": "circulo",
-        "radio": 1.4,
-        "pct": 200,
-        "golpes": 10,
-        "cada": 0.5,
-        "duracion": 5,
+        "forma": "propio",
+        "duracion": 6,
         "mejora": {
-         "velocidad": 40
+         "pacto": 1
         }
        },
-       "id": "husky_siberiano__trineo"
+       "id": "husky_siberiano__pacto_sombra"
       }
      ]
     }

@@ -771,7 +771,7 @@
   },
   {
    "id": "bg1_arma_piolet",
-   "nombre": "Piolet de cadete",
+   "nombre": "Shuriken y ninjatō de cadete",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -1418,7 +1418,7 @@
   },
   {
    "id": "bg2_arma_piolet",
-   "nombre": "Piolet de veterano",
+   "nombre": "Shuriken y ninjatō de veterano",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2065,7 +2065,7 @@
   },
   {
    "id": "bg3_arma_piolet",
-   "nombre": "Piolet de campeón",
+   "nombre": "Shuriken y ninjatō de campeón",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2712,7 +2712,7 @@
   },
   {
    "id": "bg4_arma_piolet",
-   "nombre": "Piolet de leyenda",
+   "nombre": "Shuriken y ninjatō de leyenda",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
