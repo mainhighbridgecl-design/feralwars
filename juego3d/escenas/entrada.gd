@@ -44,7 +44,7 @@ var borrar_usuario: LineEdit
 var borrar_clave: LineEdit
 var borrar_confirmar: LineEdit
 var mensaje_borrar: Label
-var _logo: Control                    # título "Feral Wars" con su subtítulo (flota despacio)
+var _logo: Control                    # título "Feral Wars" (flota despacio)
 var _reloj := 0.0
 var _negrita: FontVariation
 
@@ -281,27 +281,6 @@ func _armar_logo() -> void:
 	ls.shadow_offset = Vector2(0, 10)
 	titulo.label_settings = ls
 	caja.add_child(titulo)
-	# GATOS (naranja) VS PERROS (azul), los colores del ícono
-	var fila := HBoxContainer.new()
-	fila.alignment = BoxContainer.ALIGNMENT_CENTER
-	fila.add_theme_constant_override("separation", 22)
-	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for parte in [["GATOS", NARANJA, 40], ["VS", CREMA, 30], ["PERROS", AZUL.lightened(0.2), 40]]:
-		var l := Label.new()
-		l.text = parte[0]
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var s := LabelSettings.new()
-		s.font = _negrita
-		s.font_size = parte[2]
-		s.font_color = parte[1]
-		s.outline_size = 12
-		s.outline_color = Color(0.06, 0.04, 0.1)
-		s.shadow_size = 6
-		s.shadow_color = Color(0, 0, 0, 0.45)
-		s.shadow_offset = Vector2(0, 4)
-		l.label_settings = s
-		fila.add_child(l)
-	caja.add_child(fila)
 
 
 ## El logo cae desde arriba y los paneles suben con un fundido al abrir el juego.
