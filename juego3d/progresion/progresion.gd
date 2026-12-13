@@ -179,7 +179,6 @@ const PASIVAS_STATS := {
 	"esfinge__mente_antigua": {"mana": 10},
 	"mastin_tibetano__muralla_viva": {"vida": 15},
 	"rottweiler__mandibula_de_hierro": {"ataque": 10},
-	"husky_siberiano__hijo_de_la_nieve": {"velocidad": 10},
 	# equipables
 	"piel_dura": {"defensa": 10},
 	"carcaj_ligero": {"velocidad": 10},
@@ -207,7 +206,7 @@ func bonos_pasivas() -> Dictionary:
 
 
 ## Bloques de salto extra de las pasivas equipadas (Husky: Agarre firme +1).
-const PASIVAS_SALTO := {"husky_siberiano__agarre_firme": 1.0}
+const PASIVAS_SALTO := {}
 
 
 func salto_pasivas() -> float:

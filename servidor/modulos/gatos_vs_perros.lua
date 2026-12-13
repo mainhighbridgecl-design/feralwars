@@ -134,6 +134,7 @@ local ALCANCE_RAZA = {
   esfinge = 9.5, angora = 9.5,                  -- bastón: 8
   golden_retriever = 8.5, labrador = 8.5,       -- tótem, báculo (brujo): 7
   pastor_aleman = 3.2,                          -- lanza: 2.6
+  husky_siberiano = 7.0,                        -- ninja: shuriken 5.4 (60% del arco); de cerca, ninjatō
 }
 -- dos armas (dagas, puños, hachas): 2 golpes por ataque al mismo ritmo, cada uno con el 60% del daño
 local DOS_ARMAS = { gato_negro = true, siames = true, rottweiler = true }
@@ -401,6 +402,27 @@ local function validar_progreso(pr, raza, base)
   -- árbol
   if not entero(pr.puntos_habilidad, 0, NIVEL_MAX) then
     return nil, "puntos de habilidad inválidos"
+  end
+  -- habilidades que ya no existen (el Husky pasó de Explorador a Ninja, el Labrador a Brujo): se devuelven sus
+  -- puntos y se sacan de los slots, en vez de perder el personaje
+  if type(pr.rangos) == "table" then
+    for id, r in pairs(pr.rangos) do
+      if not lista[id] then
+        pr.rangos[id] = nil
+        if entero(r, 1, RANGO_MAX) then
+          pr.puntos_habilidad = pr.puntos_habilidad + r
+        end
+      end
+    end
+  end
+  for _, campo in ipairs({ "activas", "pasivas" }) do
+    if type(pr[campo]) == "table" then
+      for i, id in ipairs(pr[campo]) do
+        if type(id) == "string" and id ~= "" and not lista[id] then
+          pr[campo][i] = ""
+        end
+      end
+    end
   end
   local rangos, suma_h = {}, 0
   for id, r in pairs(type(pr.rangos) == "table" and pr.rangos or {}) do

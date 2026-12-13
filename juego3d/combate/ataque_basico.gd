@@ -7,7 +7,10 @@ extends RefCounted
 ##   bastón 8: Esfinge bolita de fuego del color de su orbe; Angora rayito de luz.
 ##   tótem 7 (Golden): espíritu verde.   báculo 7 (Labrador brujo): orbe de sombra morado con centro verde.
 ## Sin arma equipada todos atacan con ZARPAZO: cuerpo a cuerpo (1,6 bloques), tres rasguños blancos.
-## Los de dos armas (Gato negro, Siamés, Rottweiler) hacen ZARPAZO_DOBLE: una mano y luego la otra.
+## Los de dos armas (Gato negro, Siamés, Rottweiler, y el Ninja) hacen ZARPAZO_DOBLE: una mano y luego la otra.
+## NINJA (Husky): arma doble shuriken + ninjatō con cambio automático (juego3d/habilidades/ninja.gd): busca objetivos
+##   hasta el alcance del shuriken (5,4 = 60% del arco); si está a distancia de espada pega con el ninjatō, si no
+##   lanza un shuriken.
 ## Se pide con la "raza" especial "zarpazo" (jugador3d.raza_ataque(), jugador_remoto._raza_ataque()).
 ## El proyectil lleva el color de la rareza del arma (filo / gema): superior azul, épico violeta brillante,
 ## legendario dorado con chispitas. El servidor valida el mismo alcance (servidor/modulos/gatos_vs_perros.lua).
@@ -17,19 +20,19 @@ const ARMA := {
 	"gato_gato_negro": "dagas", "gato_siames": "punos", "gato_gato_rubio": "garrote",
 	"perro_mastin_tibetano": "maza_escudo", "perro_golden_retriever": "totem", "perro_labrador": "baculo",
 	"perro_beagle": "ballesta", "perro_rottweiler": "hachas", "perro_pastor_aleman": "lanza_escudo",
-	"perro_husky_siberiano": "piolet",
+	"perro_husky_siberiano": "ninja",
 	"zarpazo": "zarpazo", "zarpazo_doble": "zarpazo_doble",
 }
 const ZARPAZO := "zarpazo"
 const ZARPAZO_DOBLE := "zarpazo_doble"     # los de dos armas rasguñan con una mano y luego con la otra
 const ALCANCE_CUERPO := 1.6
-const ALCANCE := {"arco": 9.0, "ballesta": 9.0, "baston": 8.0, "totem": 7.0, "baculo": 7.0, "lanza_escudo": 2.6}
+const ALCANCE := {"arco": 9.0, "ballesta": 9.0, "baston": 8.0, "totem": 7.0, "baculo": 7.0, "lanza_escudo": 2.6, "ninja": 5.4}
 const A_DISTANCIA := ["arco", "ballesta", "baston", "totem", "baculo"]
 ## Dos armas (Gato negro, Siamés, Rottweiler): dos golpes por ataque, derecho (ataque1) e izquierdo (ataque2),
 ## cada uno con DANIO_DOS_ARMAS del daño normal y su propio crítico.
 const DOS_ARMAS := ["dagas", "punos", "hachas", "zarpazo_doble"]
 const DANIO_DOS_ARMAS := 0.6
-const RAPIDEZ := {"arco": 12.0, "ballesta": 14.0, "baston": 11.0, "totem": 9.0, "baculo": 10.0}   # bloques/s: que se alcancen a ver
+const RAPIDEZ := {"ninja": 15.0, "arco": 12.0, "ballesta": 14.0, "baston": 11.0, "totem": 9.0, "baculo": 10.0}   # bloques/s: que se alcancen a ver
 
 # color del filo / gema por rareza (herramientas/equipo.py: PALETA_ARMA y G_EPI, G_EPI2, G_LEG, ORO)
 const RAREZA := {
@@ -52,7 +55,7 @@ const IMPACTO := {
 	"piolet": "impacto_corte", "garrote": "impacto_contundente", "maza_escudo": "impacto_contundente",
 	"punos": "impacto_contundente", "arco": "impacto_flecha",
 	"ballesta": "impacto_flecha", "baston": "impacto_magia", "totem": "impacto_magia", "baculo": "impacto_magia",
-	"zarpazo": "impacto_corte", "zarpazo_doble": "impacto_corte",
+	"zarpazo": "impacto_corte", "zarpazo_doble": "impacto_corte", "ninja": "impacto_corte",
 }
 
 
@@ -138,6 +141,15 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 			var bola := Kit.vox([[-1, -1, -1, 3, 3, 3, c[0]], [0, 0, 1, 1, 1, 1, c[1]]], 0.08, true)
 			return Kit.proyectil(padre, bola, desde, hasta, rapidez, [c[0], c[1], Color8(255, 200, 80)] + brillo, impacto,
 					0.0, Vector3(4, 6, 0), 0.1)
+		"ninja":
+			# shuriken: estrella de cuatro puntas plateada que gira, con estela gris
+			var acero: Color = c[0] if RAREZA.has(rareza) else Color8(200, 205, 215)
+			var filo: Color = c[1] if RAREZA.has(rareza) else Color8(240, 242, 248)
+			var estrella := Kit.vox([[-1, 0, -1, 3, 1, 3, Color8(70, 72, 80)], [-3, 0, 0, 2, 1, 1, acero], [2, 0, 0, 2, 1, 1, acero],
+					[0, 0, -3, 1, 1, 2, acero], [0, 0, 2, 1, 1, 2, acero], [-4, 0, 0, 1, 1, 1, filo], [4, 0, 0, 1, 1, 1, filo],
+					[0, 0, -4, 1, 1, 1, filo], [0, 0, 4, 1, 1, 1, filo]], 0.06, false)
+			return Kit.proyectil(padre, estrella, desde, hasta, rapidez, [Color8(200, 200, 210), Color8(150, 150, 160)] + brillo,
+					impacto, 0.1, Vector3(0, 22, 0), 0.07)
 		"totem":
 			var esp := Kit.vox([[-1, -1, -1, 3, 3, 3, c[0]], [-1, 0, 2, 1, 1, 1, c[1]], [1, 0, 2, 1, 1, 1, c[1]]], 0.08, true)
 			return Kit.proyectil(padre, esp, desde, hasta, rapidez, [c[0], c[1]] + brillo, impacto, 0.4, Vector3(0, 3, 0), 0.1)
@@ -154,7 +166,7 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 
 ## La "raza" del ataque básico: la propia con arma; sin arma, zarpazo (doble si su clase usa dos armas).
 static func raza_sin_arma(raza: String) -> String:
-	return ZARPAZO_DOBLE if dos_armas(raza) else ZARPAZO
+	return ZARPAZO_DOBLE if dos_armas(raza) or arma(raza) == "ninja" else ZARPAZO
 
 
 static func es_zarpazo(r: String) -> bool:

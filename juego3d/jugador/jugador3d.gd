@@ -8,6 +8,7 @@ signal golpe_dado(objetivo: Node, danio: int)
 signal vida_cambiada(actual: int, maximo: int)
 signal derrotado                   # la vida llegó a 0 por un monstruo
 
+const Ninja := preload("res://juego3d/habilidades/ninja.gd")
 const CartasCombate := preload("res://juego3d/combate/cartas_combate.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
@@ -36,6 +37,7 @@ const DANIO_MAX := 80
 
 @export var raza := "gato_maine_coon"
 const SALTO_SIN_PROGRESO := 2.4  # bloques (jugador de prueba sin progresión)
+var modo_ninja := ""                  # Ninja (Husky): "shuriken" o "ninjato" en el ataque en curso
 var _pedir_salto := false
 var _mirada_fija_hasta := 0.0
 var _hab := [-100.0, 0.2, 1, 0.3]
@@ -538,6 +540,8 @@ func atacar() -> void:
 	_golpes_pendientes = GOLPES_DOS_ARMAS.duplicate() if Ataque.dos_armas(raza_ataque()) else []
 	golpes += 1
 	var mejor := elegir_objetivo()
+	# Ninja: shuriken a distancia o ninjatō de cerca, según dónde está el objetivo
+	modo_ninja = Ninja.modo_para(self, mejor) if Ataque.arma(raza_ataque()) == "ninja" else ""
 	var frente := frente_modelo()
 	if mejor != null:
 		var hacia := mejor.global_position - global_position
@@ -684,7 +688,7 @@ func _avanzar_ataque(delta: float) -> void:
 	if ko:
 		return
 	Son.arma(Ataque.arma(raza_ataque()), global_position + Vector3(0, 1, 0))
-	if Ataque.a_distancia(raza_ataque()):
+	if Ataque.a_distancia(raza_ataque()) or modo_ninja == "shuriken":
 		var desde := global_position + Vector3(0, 1.0, 0) + Vector3(sin(_angulo), 0, cos(_angulo)) * 0.45
 		var hasta := punto_ataque + Vector3(0, 0.9, 0)
 		if mejor != null and is_instance_valid(mejor):
@@ -707,10 +711,12 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 		if not a_distancia:
 			Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return
-	if not a_distancia and not delante(mejor, alcance_ataque() + 0.6):
+	if not a_distancia and not delante(mejor, (Ninja.ALCANCE_NINJATO if modo_ninja == "ninjato" else alcance_ataque()) + 0.6):
 		Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return                                         # quedó detrás o lejos: el golpe falla al aire
 	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza_ataque()), mejor.global_position + Vector3(0, 1, 0))
+	if lanzador and modo_ninja != "":
+		danio = Ninja.golpe_basico(lanzador, mejor, danio, modo_ninja)
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
 	danio = CartasCombate.al_golpear(self, mejor, danio)        # cartas del equipo
@@ -744,7 +750,7 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 	if danio <= 0:
 		return
 	if lanzador:
-		danio = lanzador.al_recibir(danio)
+		danio = lanzador.al_recibir(danio, de as Node3D)
 		if danio <= 0:
 			return
 	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])

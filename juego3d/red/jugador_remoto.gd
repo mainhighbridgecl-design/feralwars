@@ -82,8 +82,12 @@ func actualizar(d: Dictionary) -> void:
 		_dur_ataque = clampf(float(d.get("gd", 0.8)), 0.2, 1.2)
 		_t_ataque = _dur_ataque
 		_sonar_golpe = true
-		if Ataque.a_distancia(_raza_ataque()) and d.has("gx"):
-			_disparo_pendiente = Vector3(float(d["gx"]), _destino.y, float(d["gz"]))
+		if d.has("gx"):
+			var g_pos := Vector3(float(d["gx"]), _destino.y, float(d["gz"]))
+			# Ninja: shuriken si el objetivo está fuera del alcance del ninjatō
+			var ninja_lejos := Ataque.arma(_raza_ataque()) == "ninja" and Vector2(g_pos.x - _destino.x, g_pos.z - _destino.z).length() > 2.2
+			if Ataque.a_distancia(_raza_ataque()) or ninja_lejos:
+				_disparo_pendiente = g_pos
 	_golpes = g
 	var nueva := int(d.get("vida", vida))
 	if nueva < vida and not ko:

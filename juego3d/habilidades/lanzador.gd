@@ -10,6 +10,7 @@ class_name Lanzador
 ## Daño = % del texto × valores()["poder"] × mejora(id) (rango) × mejoras activas; crítico igual que el ataque.
 
 const Elementos := preload("res://juego3d/combate/elementos.gd")
+const Ninja := preload("res://juego3d/habilidades/ninja.gd")
 
 signal mana_cambiado(actual: int, maximo: int)
 signal fallo(slot: int)                       # sin maná, en enfriamiento o sin objetivo: el slot tiembla
@@ -39,6 +40,9 @@ var enfriamiento_total := {}                  # id -> duración total (para el r
 var mejoras := {}                             # clave -> {valor, hasta}
 var _curas := []                              # [cantidad por segundo, hasta, acumulado]
 var _invisible_nodo: Node3D = null
+var _ninja_cargas := 0                        # Ninja: cargas de velocidad de ataque del ninjatō (ninja.gd)
+var _ninja_cargas_hasta := 0.0
+var _iaido_resuelto := false
 
 
 func _ahora() -> float:
@@ -128,7 +132,7 @@ func mejora_valor(clave: String) -> float:
 
 
 func mult_ataque() -> float:
-	return 1.0 + mejora_valor("velocidad_ataque") / 100.0
+	return 1.0 + (mejora_valor("velocidad_ataque") + Ninja.vel_cargas(self)) / 100.0
 
 
 func mult_movimiento() -> float:
@@ -182,7 +186,18 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 	if em:
 		d *= em.mult_danio_recibido()
 		d *= _cazador_de_almas(em)
+		d *= _golpe_al_indefenso(em)
+	if mejora_valor("pacto") > 0.0 and not _es_remoto(obj):
+		d = Ninja.pacto(self, obj, d)
 	return int(round(d))
+
+
+## Pasiva del Ninja: +15% de daño a quien tenga un control de estado.
+func _golpe_al_indefenso(est: Estados) -> float:
+	if est == null or not est.con_control() or not _pasiva("golpe_al_indefenso"):
+		return 1.0
+	_brilla("golpe_al_indefenso")
+	return 1.15
 
 
 ## Pasiva de raza del Brujo (Labrador): +10% de daño a quien tenga un control de estado.
@@ -208,11 +223,18 @@ func _de_sombra(id: String) -> bool:
 
 
 ## El daño que recibe el jugador pasa por aquí: invulnerable, esquive, bloqueo, defensa, escudo, sin KO.
-func al_recibir(danio: int) -> int:
+func al_recibir(danio: int, de: Node3D = null) -> int:
 	en_combate()
 	var d := float(danio)
 	var cabeza := jugador.global_position + Vector3(0, 2.3, 0)
 	if mejora_valor("invulnerable") > 0.0:
+		return 0
+	# Ninja: los golpes de los monstruos son cuerpo a cuerpo (físicos)
+	if mejora_valor("kawarimi") > 0.0:
+		Ninja.kawarimi(self, de)
+		return 0
+	if mejora_valor("iaido") > 0.0 and (de == null or _plano(de.global_position - jugador.global_position).length() <= 3.5):
+		Ninja.iaido_contra(self, de)
 		return 0
 	if mejora_valor("esquivar_proximo") > 0.0:
 		mejoras.erase("esquivar_proximo")
@@ -324,7 +346,27 @@ func lanzar_slot(slot: int) -> bool:
 	enfriamientos[id] = enf
 	enfriamiento_total[id] = enf
 	ejecutar(jugador, id, mec, false)
+	_tras_lanzar_ninja(id, mec)
 	return true
+
+
+## Ninja: Sombra veloz tras una habilidad de Sombra; Iaidō sin golpe recibido corta al final de la guardia.
+func _tras_lanzar_ninja(id: String, mec: Dictionary) -> void:
+	if id in Ninja.RAMA_SOMBRA and _pasiva("sombra_veloz"):
+		mejoras["velocidad"] = {"valor": maxf(20.0, mejora_valor("velocidad")), "hasta": maxf(_ahora() + 3.0,
+				float(mejoras.get("velocidad", {}).get("hasta", 0.0)))}
+		_brilla("sombra_veloz")
+	if id == "husky_siberiano__iaido":
+		_iaido_resuelto = false
+		_despues(float(mec.get("duracion", 1.0)), func() -> void:
+			if _iaido_resuelto or jugador.ko:
+				return
+			mejoras.erase("iaido")
+			var ctx := {"id": id, "mec": mec, "quien": jugador, "solo_visual": false, "escena": _escena()}
+			Kit.corte_arco(_escena(), jugador.global_position, jugador.frente_modelo(), 2.0, -1.0, 1.0,
+					[Color(1, 1, 1), Color(0.85, 0.9, 1.0)], 0.25, 1.0, 3, 0.15)
+			for o in _en_cono(jugador.global_position, jugador.frente_modelo(), 2.4, 100.0, jugador):
+				_golpe_directo(o, _calcular(ctx, o, float(mec.get("pct", 150))), id))
 
 
 ## Motor común: arma el contexto, llama a la receta visual y hace la mecánica (si no es solo_visual).
@@ -526,7 +568,7 @@ func _mecanica(ctx: Dictionary) -> void:
 func _golpes_en_zona(ctx: Dictionary, centro: Callable, radio: float) -> void:
 	var mec: Dictionary = ctx["mec"]
 	var pct := float(mec.get("pct", 0))
-	var tiene_efecto := pct > 0.0 or mec.has("estado")
+	var tiene_efecto := pct > 0.0 or mec.has("estado") or mec.has("marca")
 	if not tiene_efecto:
 		return
 	var golpes := int(mec.get("golpes", 1))
@@ -537,6 +579,10 @@ func _golpes_en_zona(ctx: Dictionary, centro: Callable, radio: float) -> void:
 	for g in golpes:
 		_despues(t0 + g * cada, func() -> void:
 			var objs = _en_circulo(centro.call(), radio, ctx["quien"])
+			if mec.has("max_objetivos"):          # Danza de la luna: salta solo entre los primeros N
+				if not ctx.has("grupo"):
+					ctx["grupo"] = objs.slice(0, int(mec["max_objetivos"]))
+				objs = objs.filter(func(o) -> bool: return o in ctx["grupo"])
 			if mec.get("reparte", false):
 				objs = [objs.pick_random()] if not objs.is_empty() else []
 			_golpear_varios(ctx, objs, pct, g == golpes - 1))
@@ -552,6 +598,13 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 		if ctx.has("al_golpe"):
 			(ctx["al_golpe"] as Callable).call(o)
 		var solo: bool = ctx["solo_visual"]
+		if not solo and not _es_remoto(o):
+			if mec.has("marca"):
+				Ninja.marcar(self, o, int(mec["marca"]))
+			if mec.has("jala"):
+				Ninja.jalar(self, o, float(mec["jala"]))
+		if not solo and mec.get("carga_velocidad", false):
+			Ninja.sumar_carga(self)
 		if solo and (o == jugador or _es_remoto(o)):
 			continue                          # a los jugadores los estados les llegan por la red
 		if pct > 0.0 and not solo:
@@ -625,13 +678,11 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	if est and (est.tiene("aturdido") or est.tiene("derribado")) and _pasiva("sin_reglas"):
 		d *= 1.15
 		_brilla("sin_reglas")
-	if est and est.tiene("frenado") and _pasiva("frio_de_la_tundra"):
-		d *= 1.15
-		_brilla("frio_de_la_tundra")
 	if est and est.tiene("marcado") and _pasiva("ojo_de_rastreador"):
 		d *= 1.15
 		_brilla("ojo_de_rastreador")
 	d *= _cazador_de_almas(est)
+	d *= _golpe_al_indefenso(est)
 	var icono := str(progreso.habilidad(str(ctx["id"])).get("icono", "")) if progreso else ""
 	if icono == "naturaleza" and _pasiva("hermano_del_bosque"):
 		d *= 1.1
@@ -826,7 +877,15 @@ func _dash(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> v
 		if choco[0]:
 			return
 		var paso := d * (dist / t) * dt
-		if carga:
+		if carga and ctx["mec"].get("perfora", false):
+			# atraviesa: golpea una vez a cada uno que toca y sigue (Corte relámpago)
+			var golpeados: Array = ctx.get("golpeados", [])
+			var otro := _mas_cercano(jugador.global_position, 1.1, golpeados, jugador)
+			if otro:
+				golpeados.append(otro)
+				ctx["golpeados"] = golpeados
+				_golpear_varios(ctx, [otro], float(ctx["mec"].get("pct", 0)))
+		elif carga:
 			var obj := _mas_cercano(jugador.global_position, 1.1, [], jugador)
 			if obj:
 				choco[0] = true
@@ -854,6 +913,25 @@ func _dash(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> v
 			jugador.mirar_a((mira as Node3D).global_position)
 		if carga and not choco[0] and ctx.has("al_chocar"):
 			(ctx["al_chocar"] as Callable).call(null)
+		_repetir_corte(d, dist, t, alto, ctx)
+
+
+## Corte relámpago: si dejó a alguno bajo repite_bajo% de vida, se repite una vez gratis (misma dirección).
+func _repetir_corte(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> void:
+	var mec: Dictionary = ctx.get("mec", {})
+	if not mec.has("repite_bajo") or ctx.get("repetido", false) or jugador.ko:
+		return
+	for o in ctx.get("golpeados", []):
+		if is_instance_valid(o) and o.get("vida") != null and float(o.get("vida")) > 0.0 \
+				and float(o.get("vida")) / Ninja._vida_max(o) < float(mec["repite_bajo"]) / 100.0:
+			var ctx2 := ctx.duplicate()
+			ctx2["repetido"] = true
+			ctx2["golpeados"] = []
+			ctx2["desde"] = jugador.global_position
+			Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "¡Otra vez!", Color(1, 0.4, 0.35), 44, 0.6)
+			Recetas.dibujar(str(ctx["id"]), ctx2)
+			_despues(0.15, func() -> void: _dash(d, dist, t, alto, ctx2))
+			return
 
 
 func _teletransportar(destino: Vector3) -> void:
