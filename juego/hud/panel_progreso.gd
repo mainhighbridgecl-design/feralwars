@@ -51,6 +51,7 @@ var progreso: Progresion = null
 var retrato: Texture2D = null
 var raza_clase := ""
 var raza_juego := ""               # "gato_maine_coon" (para el modelo 3D con el equipo)
+var sexo_juego := "macho"          # "macho" o "hembra" (el mismo modelo, versión hembra)
 var _sel_objeto := {}              # {id, de: "inventario"|"equipo", slot}
 
 var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas
@@ -924,7 +925,7 @@ func _armar_equipo() -> void:
 	_visor_modelo = Node3D.new()
 	vp.add_child(_visor_modelo)
 	if raza_juego != "":
-		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, p.rarezas_puestas())
+		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, p.rarezas_puestas(), null, sexo_juego)
 	var oro := _etiqueta("Oro: %d" % Red.oro, 26, Color(1.0, 0.85, 0.35))   # el oro ya no va en el HUD
 	oro.name = "Oro"
 	oro.position = Vector2(150, 452)

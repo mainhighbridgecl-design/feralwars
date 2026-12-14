@@ -39,6 +39,7 @@ const DANIO_MIN := 60             # sin progresión (jugador remoto de prueba)
 const DANIO_MAX := 80
 
 @export var raza := "gato_maine_coon"
+@export var sexo := "macho"         # "macho" o "hembra": cambia solo el modelo (razas.gd)
 const SALTO_SIN_PROGRESO := 2.4  # bloques (jugador de prueba sin progresión)
 var modo_ninja := ""                  # Ninja (Husky): "shuriken" o "ninjato" en el ataque en curso
 var _pedir_salto := false
@@ -123,7 +124,7 @@ var _combate_hasta := 0.0
 
 
 func _ready() -> void:
-	_modelos = Razas.cargar_modelos(raza, modelo)
+	_modelos = Razas.cargar_modelos(raza, modelo, sexo)
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
 	# mirando hacia abajo-izquierda de la pantalla al empezar (como frente_izq)
@@ -131,12 +132,13 @@ func _ready() -> void:
 	modelo.rotation.y = _angulo
 
 
-## Cambia la raza (los 3 modelos).
-func poner_raza(r: String) -> void:
+## Cambia la raza y el sexo (los modelos).
+func poner_raza(r: String, s := "macho") -> void:
 	raza = r
+	sexo = Razas.sexo_valido(s)
 	for m in _modelos:
 		m.queue_free()
-	_modelos = Razas.cargar_modelos(raza, modelo)
+	_modelos = Razas.cargar_modelos(raza, modelo, sexo)
 	poner_calidad_visual(_calidad_visual)
 	desmontar()
 	_ajustar_jinete()
@@ -168,7 +170,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 	for m in _modelos:
 		m.queue_free()
 	rarezas_equipo = rarezas.duplicate()
-	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas)
+	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo)
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
 	_buscar_mat_arma()

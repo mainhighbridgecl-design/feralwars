@@ -19,6 +19,7 @@ var id := ""
 var nombre := ""
 var bando := ""
 var raza := ""
+var sexo := "macho"                # "macho" o "hembra" (del estado del servidor; sin él, macho)
 var vida := 2000
 var ko := false
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
@@ -51,10 +52,11 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	nombre = str(d.get("nombre", ""))
 	bando = str(d.get("bando", ""))
 	raza = str(d.get("raza", "gato_maine_coon"))
+	sexo = Razas.sexo_valido(d.get("sexo", "macho"))
 	name = "Remoto_" + nombre
 	add_child(_modelo)
 	if cargar_al_iniciar:
-		_modelos = Razas.cargar_modelos(raza, _modelo)
+		_modelos = Razas.cargar_modelos(raza, _modelo, sexo)
 	if bando != mi_bando:
 		add_to_group("objetivo_combate")
 	else:
@@ -121,7 +123,7 @@ func _poner_equipo(eq) -> void:
 	_equipo_txt = txt
 	for m in _modelos:
 		m.queue_free()
-	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido())
+	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido(), sexo)
 	_ajustar_jinete()
 
 

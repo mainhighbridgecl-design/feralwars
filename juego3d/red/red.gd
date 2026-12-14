@@ -87,7 +87,7 @@ var clave_servidor := "25fcb36a8739e0a20554f1dc6b17e81d"
 var token := ""
 var usuario_id := ""
 var nombre := ""
-var personaje := {}                    # {bando, raza, nivel, x, y, z}
+var personaje := {}                    # {bando, raza, sexo, nivel, x, y, z}  (sexo: "macho" o "hembra"; sin él, macho)
 var partida_id := ""
 var en_mundo := false
 var progreso: Progresion = null       # nivel, stats y habilidades del personaje en juego (va en personaje["progreso"])
@@ -217,7 +217,7 @@ func cargar_personaje() -> String:
 	return ""
 
 
-## Los hasta 3 personajes de la cuenta: {activa (0 si no tiene), ranuras: [{nombre, bando, raza, nivel} o {}] x3}.
+## Los hasta 3 personajes de la cuenta: {activa (0 si no tiene), ranuras: [{nombre, bando, raza, sexo, nivel} o {}] x3}.
 func personajes_lista() -> Dictionary:
 	return await rpc_servidor("personajes_lista", {})
 
@@ -236,8 +236,9 @@ func borrar_personaje(ranura: int, nombre_escrito: String) -> String:
 	return str(r["error"]) if r.has("error") else ""
 
 
-func crear_personaje(bando: String, raza: String, nombre_pj := "") -> String:
-	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza, "nombre": nombre_pj})
+func crear_personaje(bando: String, raza: String, nombre_pj := "", sexo := "macho") -> String:
+	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza, "nombre": nombre_pj,
+		"sexo": Razas.sexo_valido(sexo)})
 	if r.has("error"):
 		return str(r["error"])
 	personaje = r
@@ -297,10 +298,10 @@ func entrar_sin_conexion() -> void:
 	nombre = NOMBRE_SIN_CONEXION
 
 
-func crear_personaje_local(bando: String, raza: String) -> String:
+func crear_personaje_local(bando: String, raza: String, sexo := "macho") -> String:
 	if not Razas.BANDOS.has(bando) or not raza in Razas.BANDOS[bando]:
 		return "La raza no es de ese bando."
-	personaje = {"bando": bando, "raza": raza, "nivel": 1}
+	personaje = {"bando": bando, "raza": raza, "sexo": Razas.sexo_valido(sexo), "nivel": 1}
 	nombre = NOMBRE_SIN_CONEXION
 	return guardar_personaje_local()
 

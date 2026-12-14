@@ -387,7 +387,8 @@ def cabeza(m, lado, p, W):
         b(x0 + 5, 25, 14, 5, 1, 1, osc(hoc, 0.6))             # boca
         for ex in (2, 10):
             b(x0 + ex, 31, 11, 3, 2, 1, WHITE); b(x0 + ex + 1, 31, 11, 2, 2, 1, OJO); put(x0 + ex + 1, 31, 11, BLACK)
-    b(x0 + 1, 32, 11, 4, 1, 1, osc(PEL, 0.6)); b(x0 + 10, 32, 11, 4, 1, 1, osc(PEL, 0.6))   # cejas
+    if not p.get("hembra"):
+        b(x0 + 1, 32, 11, 4, 1, 1, osc(PEL, 0.6)); b(x0 + 10, 32, 11, 4, 1, 1, osc(PEL, 0.6))   # cejas
     if p.get("ojo2"):                                      # heterocromía: ojo derecho de otro color
         if lado == "gato":
             b(x0 + 10, 30, 11, 3, 2, 1, p["ojo2"]); b(x0 + 11, 30, 11, 1, 2, 1, BLACK)
@@ -452,6 +453,42 @@ def cabeza(m, lado, p, W):
             b(x0 - 1, 33, 10, 17, 1, 1, p["ribete"])
             b(x0 + 1, 37, 2, 13, 1, 7, osc(p["ropa"], 0.85))
             b(x0, 24, 0, 15, 9, 1, osc(p["ropa"], 0.8))
+    if p.get("hembra"):
+        rasgos_hembra(m, lado, p, x0)
+
+
+
+LAZO = (232, 76, 128)          # lazo de la hembra (si la raza no trae el suyo en "lazo")
+RUBOR = (246, 160, 168)
+PESTANA = (22, 18, 22)
+
+
+def rasgos_hembra(m, lado, p, x0):
+    """Versión hembra de la raza: mismas medidas que el macho (así le calzan las poses y el equipo).
+    Cambia solo la cara y la cabeza: sin las cejas gruesas, pestañas en la esquina de afuera de cada ojo,
+    rubor en las mejillas y un lazo sobre la cabeza, a la derecha (delante de la oreja)."""
+    put = m.put
+    # ---- pestañas: el ojo de gato va en y 30-31, el de perro en y 31-32 (sin cejas se ve entero)
+    yo = 32 if lado == "gato" else 33
+    for (xa, xb) in ((x0 + 1, x0 + 2), (x0 + 13, x0 + 12)):
+        put(xa, yo, 11, PESTANA); put(xb, yo, 11, PESTANA); put(xa, yo - 1, 11, PESTANA)
+        put(xa - (1 if xa < x0 + 7 else -1), yo + 1, 11, PESTANA)
+    # ---- rubor
+    yr = 28 if lado == "gato" else 29
+    for x in (x0 + 1, x0 + 2, x0 + 12, x0 + 13):
+        put(x, yr, 11, RUBOR)
+    # ---- lazo: dos alas de 3 x 3 y el nudo al medio, de frente, sobre la coronilla a la derecha
+    col = p.get("lazo", LAZO); oscuro = osc(col, 0.72); claro_ = cla(col, 1.12)
+    cx, cy = x0 + 10, 37
+    for z in (8, 9):
+        for dx in (-3, -2, -1, 1, 2, 3):
+            alas = (-1, 0, 1) if abs(dx) > 1 else (0,)
+            for dy in alas:
+                put(cx + dx, cy + dy, z, claro_ if (dy == 1 and z == 9) else col)
+    for z in (8, 9, 10):
+        put(cx, cy, z, oscuro)                      # nudo
+    put(cx - 2, cy, 9, oscuro); put(cx + 2, cy, 9, oscuro)   # pliegue de cada ala
+
 
 
 def cola(m, lado, p, W):

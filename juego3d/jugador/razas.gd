@@ -24,6 +24,22 @@ const DATOS := {
 }
 
 
+## Sexo del personaje (dic 2026): cada raza tiene macho y hembra. La raza (clase, habilidades, equipo) es la misma;
+## solo cambia el modelo. El macho es la carpeta de siempre; la hembra, <raza>_hembra (herramientas/sexos.py).
+const SEXOS := ["macho", "hembra"]
+const SEXO_NOMBRE := {"macho": "Macho", "hembra": "Hembra"}
+
+
+## "macho" o "hembra"; cualquier otro valor (personajes de antes, sin sexo) es macho.
+static func sexo_valido(sexo) -> String:
+	return "hembra" if str(sexo) == "hembra" else "macho"
+
+
+## Carpeta del modelo y del retrato: arte3d/personajes/<carpeta>, arte/personajes/<carpeta>.
+static func carpeta(raza: String, sexo := "macho") -> String:
+	return raza + "_hembra" if sexo_valido(sexo) == "hembra" else raza
+
+
 static func nombre(raza: String) -> String:
 	return DATOS.get(raza, [raza, ""])[0]
 
@@ -32,8 +48,9 @@ static func clase(raza: String) -> String:
 	return DATOS.get(raza, ["", ""])[1]
 
 
-static func retrato(raza: String) -> Texture2D:
-	return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [raza, raza])
+static func retrato(raza: String, sexo := "macho") -> Texture2D:
+	var c := carpeta(raza, sexo)
+	return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [c, c])
 
 
 ## Cuadros de cada personaje, en este orden (índice en la lista de modelos): ataque1 = preparación, ataque2 = golpe.
@@ -54,12 +71,13 @@ static func material_compartido() -> ShaderMaterial:
 
 
 ## Los modelos de vóxeles (CUADROS) de una raza, como hijos de `padre`.
-static func cargar_modelos(raza: String, padre: Node3D) -> Array[Node3D]:
+static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho") -> Array[Node3D]:
+	var c := carpeta(raza, sexo)
 	var material := ShaderMaterial.new()
 	material.shader = load("res://juego3d/materiales/voxel.gdshader")
 	var lista: Array[Node3D] = []
 	for cuadro in CUADROS:
-		var n: Node3D = (load("res://arte3d/personajes/%s/%s.glb" % [raza, cuadro]) as PackedScene).instantiate()
+		var n: Node3D = (load("res://arte3d/personajes/%s/%s.glb" % [c, cuadro]) as PackedScene).instantiate()
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = material
 			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # sombra del personaje
@@ -72,7 +90,9 @@ static func cargar_modelos(raza: String, padre: Node3D) -> Array[Node3D]:
 ## Igual que cargar_modelos, pero con el cuerpo desnudo (sin ropa ni arma) y las piezas de equipo encima ({slot: rareza}).
 ## Sin arma equipada no lleva arma: se ve solo lo que el jugador tiene puesto. Piezas: arte3d/equipo/<raza>/ (herramientas/exportar_equipo.py).
 ## `material`: si se da, todas las mallas usan ese (los otros jugadores y bots comparten material_compartido()).
-static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null) -> Array[Node3D]:
+## Hembra: su cuerpo y su casco (hecho alrededor del lazo) van en <raza>_hembra; las demás piezas son las del macho.
+static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho") -> Array[Node3D]:
+	var c := carpeta(raza, sexo)
 	if material == null:
 		material = ShaderMaterial.new()
 		material.shader = load("res://juego3d/materiales/voxel.gdshader")
@@ -87,10 +107,10 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 		var tag: String = cuadro
 		if sin_arma and cuadro.begins_with("ataque"):
 			tag = "zarpazo" + cuadro.substr(6)       # sin arma: la pose del zarpazo con las garras afuera
-		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s.glb" % [raza, tag]]
+		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s.glb" % [c, tag]]
 		for slot in eq:
 			if slot == "casco":
-				rutas.append("res://arte3d/equipo/%s/casco_%s.glb" % [raza, eq[slot]])
+				rutas.append("res://arte3d/equipo/%s/casco_%s.glb" % [c, eq[slot]])
 			else:
 				rutas.append("res://arte3d/equipo/%s/%s_%s_%s.glb" % [raza, slot, eq[slot], tag])
 		for ruta in rutas:

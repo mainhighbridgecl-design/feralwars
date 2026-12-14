@@ -32,9 +32,11 @@ var mensaje_personaje: Label
 var _botones: Array[BaseButton] = []
 var _botones_raza := {}
 var _botones_bando := {}
+var _botones_sexo := {}
 var _grilla: HBoxContainer
 var bando := "gatos"
 var raza := ""
+var sexo := "macho"                 # "macho" o "hembra": la misma raza con el otro modelo (Razas.carpeta)
 var boton_gmail: Button               # "Entrar con Gmail" (mientras espera al navegador dice "Cancelar")
 var _esperando_google := false
 # Borrar la cuenta (lo pide Google Play; también en la web: servidor/web/borrar-cuenta.html)
@@ -322,6 +324,20 @@ func _armar_personaje() -> void:
 		hb.add_child(bt)
 		_botones_bando[b] = bt
 		_botones.append(bt)
+	# sexo: en la misma fila que el bando (la pantalla es la misma en PC y celular); cambia los retratos de las razas
+	var hs := HBoxContainer.new()
+	hs.add_theme_constant_override("separation", 12)
+	hs.add_child(_etiqueta("Sexo", 30))
+	for sx in Razas.SEXOS:
+		var bs := _boton(Razas.SEXO_NOMBRE[sx])
+		bs.custom_minimum_size = Vector2(190, 72)
+		bs.pressed.connect(func() -> void: elegir_sexo(sx))
+		hs.add_child(bs)
+		_botones_sexo[sx] = bs
+	var sep := Control.new()
+	sep.custom_minimum_size = Vector2(20, 0)
+	hb.add_child(sep)
+	hb.add_child(hs)
 	v.add_child(hb)
 	v.add_child(_etiqueta("Elige tu raza", 34))
 	_grilla = HBoxContainer.new()
@@ -344,6 +360,7 @@ func _armar_personaje() -> void:
 	v.add_child(hc)
 	mensaje_personaje = _etiqueta("", 22)
 	v.add_child(mensaje_personaje)
+	_marcar_sexo()
 	elegir_bando("gatos")
 
 
@@ -431,7 +448,7 @@ func _tarjeta(i: int, d: Dictionary) -> Control:
 		return caja
 	var r := str(d.get("raza", ""))
 	var foto := TextureRect.new()
-	foto.texture = Razas.retrato(r)
+	foto.texture = Razas.retrato(r, str(d.get("sexo", "macho")))
 	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	foto.custom_minimum_size = Vector2(380, 220)
@@ -444,7 +461,7 @@ func _tarjeta(i: int, d: Dictionary) -> Control:
 	var info := _etiqueta("%s · %s · %s" % [bando_txt, Razas.nombre(r), Razas.clase(r)], 22)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(info)
-	var nv := _etiqueta("Nivel %d" % int(d.get("nivel", 1)), 26)
+	var nv := _etiqueta("Nivel %d · %s" % [int(d.get("nivel", 1)), Razas.SEXO_NOMBRE[Razas.sexo_valido(d.get("sexo", "macho"))]], 26)
 	nv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(nv)
 	var h := HBoxContainer.new()
@@ -548,7 +565,7 @@ func _llenar_razas() -> void:
 	for r in Razas.BANDOS[bando]:
 		var caja := VBoxContainer.new()
 		var bt := TextureButton.new()
-		bt.texture_normal = Razas.retrato(r)
+		bt.texture_normal = Razas.retrato(r, sexo)
 		bt.ignore_texture_size = true
 		bt.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		bt.custom_minimum_size = Vector2(180, 200)
@@ -560,10 +577,22 @@ func _llenar_razas() -> void:
 		caja.add_child(l)
 		_grilla.add_child(caja)
 		_botones_raza[r] = bt
-	elegir_raza(Razas.BANDOS[bando][0])
+	elegir_raza(raza if raza in Razas.BANDOS[bando] else Razas.BANDOS[bando][0])
 
 
 # ------------------------------------------------------------------ acciones
+
+## Macho o hembra: la raza elegida se queda; cambian los retratos al otro sexo de cada raza.
+func elegir_sexo(s: String) -> void:
+	sexo = Razas.sexo_valido(s)
+	_marcar_sexo()
+	_llenar_razas()
+
+
+func _marcar_sexo() -> void:
+	for k in _botones_sexo:
+		_botones_sexo[k].modulate = Color.WHITE if k == sexo else Color(0.55, 0.55, 0.55)
+
 
 func elegir_bando(b: String) -> void:
 	bando = b
@@ -576,7 +605,7 @@ func elegir_raza(r: String) -> void:
 	raza = r
 	for k in _botones_raza:
 		_botones_raza[k].modulate = Color.WHITE if k == r else Color(0.5, 0.5, 0.5)
-	texto_raza.text = "%s · %s" % [Razas.nombre(r), Razas.clase(r)]
+	texto_raza.text = "%s · %s · %s" % [Razas.nombre(r), Razas.SEXO_NOMBRE[sexo], Razas.clase(r)]
 
 
 func _ocupado(si: bool) -> void:
@@ -662,7 +691,7 @@ func _token_google() -> String:
 func crear_personaje() -> void:
 	_ocupado(true)
 	mensaje_personaje.text = "Creando…"
-	var err: String = await Red.crear_personaje(bando, raza, campo_nombre.text.strip_edges())
+	var err: String = await Red.crear_personaje(bando, raza, campo_nombre.text.strip_edges(), sexo)
 	_ocupado(false)
 	if err != "":
 		mensaje_personaje.text = err
