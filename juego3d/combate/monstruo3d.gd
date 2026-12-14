@@ -201,6 +201,7 @@ var indice_red := -1
 var generacion := -1
 var replica := false
 var esperando_red := false
+var _pred_hasta := 0                    # ms: hasta cuándo se respeta el daño mostrado antes de que confirme el servidor
 var destino_red := Vector3.ZERO
 var _celda_red := Vector2i(999999, 999999)
 var _altura_red := 0.0
@@ -221,6 +222,8 @@ func aplicar_red(d: Dictionary) -> void:
 		_altura_red = mundo.superficie(_celda_red)
 		global_position.y = _altura_red
 	var diferencia := int(vida) - int(d.hp)
+	if diferencia < 0 and not primera and Time.get_ticks_msec() < _pred_hasta:
+		return                                          # el servidor aún no cuenta el golpe que ya mostramos
 	if diferencia > 0 and not primera:
 		_aplicar_dano(diferencia, false)
 	else:
@@ -236,6 +239,10 @@ func recibir_golpe(danio: int, de_bot := false) -> void:
 	if generacion >= 0:
 		if not de_bot and _estado != "ko":
 			Red.golpear_fauna(indice_red, generacion, danio)
+			# predicción: el golpe se ve y se siente al instante (número, destello, barra); el servidor confirma
+			# después. Nunca lo derriba localmente: el KO y el premio los decide el servidor.
+			_pred_hasta = Time.get_ticks_msec() + 1500
+			_aplicar_dano(mini(danio, maxi(0, int(vida) - 1)), false)
 		return
 	_aplicar_dano(danio, de_bot)
 
