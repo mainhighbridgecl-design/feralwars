@@ -27,7 +27,7 @@
 <link rel="preload" as="image" href="/img/juego/mundo_gatos.jpg" media="(min-width: 900px)">
 <link rel="canonical" href="https://feralwar.duckdns.org/">
 <meta property="og:url" content="https://feralwar.duckdns.org/">
-<link rel="stylesheet" href="/sitio.css?v=1">
+<link rel="stylesheet" href="/sitio.css?v=2">
 
 <script type="application/ld+json">
 {
@@ -362,16 +362,30 @@
 <section class="seccion" id="mundo">
   <header class="titulo">
     <h2>Un mundo de bloques gigante</h2>
-    <p>Dos islas, una por bando, unidas por puentes a un gran continente neutral al medio. 21 zonas para subir de nivel, de la 1 a la 80, y el mundo sigue creciendo.</p>
+    <p>El mismo mapa del juego (tecla M): acércate y recórrelo. Dos islas, una por bando, unidas por puentes a un gran continente neutral al medio. 21 zonas para subir de nivel, de la 1 a la 80, y el mundo sigue creciendo.</p>
   </header>
 
-  <figure class="mapa">
-    <picture>
-      <source media="(min-width: 900px)" srcset="/img/mapa.webp">
-      <img src="/img/mapa_chico.webp" alt="Mapa del mundo de Feral Wars: la isla de los gatos, el continente central y la isla de los perros" loading="lazy" width="1800" height="1059">
-    </picture>
-    <figcaption>El mapa del juego (tecla M): a la izquierda la isla de los gatos, al medio el continente, a la derecha la isla de los perros.</figcaption>
-  </figure>
+  <div class="mapa-juego" id="mapa-juego" data-datos="/datos/mapa.json?v=1">
+    <div class="mapa-cabeza">
+      <span class="mapa-titulo">Mapa</span>
+      <span class="mapa-ayuda">Arrastra para moverte · rueda o pellizco para acercar</span>
+    </div>
+    <div class="mapa-lienzo">
+      <canvas id="mapa-canvas" role="img" aria-label="Mapa del mundo de Feral Wars: la isla de los gatos, el continente central y la isla de los perros, con los nombres de las zonas"></canvas>
+      <div class="mapa-botones">
+        <button type="button" class="mapa-b" data-mapa="mas" aria-label="Acercar">+</button>
+        <button type="button" class="mapa-b" data-mapa="menos" aria-label="Alejar">&minus;</button>
+        <button type="button" class="mapa-b" data-mapa="todo" aria-label="Ver el mapa entero">&#8634;</button>
+        <button type="button" class="mapa-b" data-mapa="grande" aria-label="Ver el mapa en pantalla completa" aria-pressed="false">&#x26F6;</button>
+      </div>
+      <noscript><img src="/img/mapa/plano_mini.webp" alt="Mapa del mundo de Feral Wars" width="1930" height="1157"></noscript>
+    </div>
+    <ul class="mapa-leyenda">
+      <li><span class="ley ley-base gatos" aria-hidden="true"></span>Base de los gatos</li>
+      <li><span class="ley ley-base perros" aria-hidden="true"></span>Base de los perros</li>
+      <li><span class="ley ley-mazmorra" aria-hidden="true"></span>Mazmorra</li>
+    </ul>
+  </div>
 
   <div class="regiones">
     <article class="region gatos">
@@ -671,6 +685,6 @@
   <button type="button" class="visor-nav visor-sig" id="visor-sig" aria-label="Siguiente">&#8250;</button>
 </div>
 
-<script src="/sitio.js?v=1" defer></script>
+<script src="/sitio.js?v=2" defer></script>
 </body>
 </html>
