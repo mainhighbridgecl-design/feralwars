@@ -22,19 +22,42 @@ WHITE, BLACK = (250, 250, 250), (22, 18, 22)
 
 
 # ----------------------------------------------------------------------------- herramientas de modelado
+ESC = 1.0      # escala del jefe que se está armando: >1 lo hace más grande con más vóxeles (mismo tamaño de cubo)
+
+
+class ModeloEscalado(vx.Model):
+    """Modelo cuyos box/put se agrandan por ESC (bola, tubo y cono también lo respetan)."""
+
+    def box(self, x, y, z, w, h_, d, col):
+        x0, y0, z0 = math.floor(x * ESC), math.floor(y * ESC), math.floor(z * ESC)
+        x1, y1, z1 = math.floor((x + w) * ESC), math.floor((y + h_) * ESC), math.floor((z + d) * ESC)
+        for i in range(x0, max(x1, x0 + 1)):
+            for j in range(y0, max(y1, y0 + 1)):
+                for k in range(z0, max(z1, z0 + 1)):
+                    self.v[(i, j, k)] = col
+
+    def put(self, x, y, z, col):
+        self.box(x, y, z, 1, 1, 1, col)
+
+
 def h(x, y, z, s=0):
     """Ruido fijo 0..1 por vóxel (sirve para manchas, grietas y vetas)."""
+    x, y, z = math.floor(x), math.floor(y), math.floor(z)
     n = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791) ^ (s * 2654435761)
     return ((n * 2654435761) & 0xFFFFFFFF) / 0xFFFFFFFF
 
 
 def bola(m, cx, cy, cz, rx, ry, rz, fn, solo_si=None):
+    e = ESC
+    cx, cy, cz, rx, ry, rz = cx * e, cy * e, cz * e, rx * e, ry * e, rz * e
     for x in range(math.floor(cx - rx), math.ceil(cx + rx) + 1):
         for y in range(math.floor(cy - ry), math.ceil(cy + ry) + 1):
             for z in range(math.floor(cz - rz), math.ceil(cz + rz) + 1):
                 d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2
-                if d <= 1 and (solo_si is None or solo_si(x, y, z)):
-                    m.v[(x, y, z)] = fn(x, y, z) if callable(fn) else fn
+                if d <= 1:
+                    ux, uy, uz = (x / e, y / e, z / e) if e != 1.0 else (x, y, z)
+                    if solo_si is None or solo_si(ux, uy, uz):
+                        m.v[(x, y, z)] = fn(ux, uy, uz) if callable(fn) else fn
 
 
 def tubo(m, puntos, radios, fn, paso=0.5):
@@ -82,7 +105,9 @@ def ojo_brillante(m, x, y, z, col, alto=2, ancho=2):
 
 # ============================================================================= 1. FUEGO · Tigre de Magma
 def tigre_magma():
-    m = vx.Model()
+    global ESC
+    ESC = 1.6
+    m = ModeloEscalado()
     BAS, BAS2, BAS3 = (48, 34, 34), (66, 44, 40), (34, 24, 26)
     LAVA = [(255, 250, 200), (255, 214, 70), (255, 140, 30), (230, 60, 24)]
     LLAMA = [(255, 252, 220), (255, 226, 90), (255, 150, 40), (220, 56, 30), (150, 24, 24)]
@@ -405,7 +430,9 @@ def ciervo_ancestral():
 
 # ============================================================================= 6. ELÉCTRICO · Pantera del Trueno
 def pantera_trueno():
-    m = vx.Model()
+    global ESC
+    ESC = 1.6
+    m = ModeloEscalado()
     PIEL = [(40, 44, 78), (30, 32, 60), (52, 58, 100)]
     RAYO = [(255, 255, 240), (255, 246, 140), (255, 222, 60), (120, 210, 255)]
 
@@ -592,6 +619,163 @@ def cobra_eclipse():
     return m
 
 
+def triangulo(m, a, b, c, fn, grosor=1):
+    """Rellena un triángulo (membranas de alas) de 1 o 2 vóxeles de grueso."""
+    n = int(max(math.dist(a, b), math.dist(a, c), math.dist(b, c)) * 2) + 2
+    for i in range(n + 1):
+        for j in range(n + 1 - i):
+            u, v = i / n, j / n
+            w = 1 - u - v
+            p = tuple(a[k] * w + b[k] * u + c[k] * v for k in range(3))
+            for g in range(grosor):
+                q = (round(p[0]), round(p[1]), round(p[2]) - g)
+                m.v[q] = fn(*q)
+
+
+# ============================================================================= 2b. AGUA (otra) · Orca de la Marejada
+def orca_marejada():
+    m = ModeloEscalado()
+    NEGRO, NEGRO2, BLANCO, GRIS = (30, 34, 46), (44, 50, 66), (240, 246, 250), (150, 160, 176)
+    AGUA = [(250, 255, 255), (170, 232, 255), (90, 190, 250), (44, 130, 220), (24, 80, 170)]
+    # columna vertebral: sale del agua en diagonal, la cabeza arriba y adelante
+    espina = curva((0, 6, -26), (0, 14, -2), (0, 52, 14), 30)
+    radios = [2.5 + 9.5 * math.sin(math.pi * min(1, 0.15 + i / 30 * 0.95)) for i in range(31)]
+    for i, (c, r) in enumerate(zip(espina, radios)):
+        def piel(x, y, z, c=c, r=r, i=i):
+            arriba = (y - c[1]) + (z - c[2]) * 0.35
+            if arriba < -r * 0.25:
+                return BLANCO                                   # vientre blanco
+            if 10 < i < 17 and arriba > r * 0.55 and abs(x) < 5:
+                return GRIS                                     # silla gris detrás de la aleta
+            return NEGRO2 if h(x, y, z) < 0.2 else NEGRO
+        bola(m, c[0], c[1], c[2], r, r * 0.92, r * 1.1, piel)
+    hx, hy, hz = espina[-4]
+    # mancha blanca detrás del ojo, ojo y boca con dientes
+    for sx in (-1, 1):
+        bola(m, sx * 7.5, hy + 3, hz - 2, 1.5, 2.2, 4, BLANCO)
+        ojo_brillante(m, sx * 8 - (1 if sx < 0 else 0), hy + 1, hz + 3, (120, 230, 255), 2, 1)
+    for z in range(round(hz + 2), round(hz + 8)):                # boca: línea oscura con dientes blancos
+        d = (z - hz - 2) * 0.5
+        for sx in (-1, 1):
+            m.put(sx * (6 - d) - (1 if sx < 0 else 0), hy - 3 - d * 0.5, z, (90, 20, 40))
+            if z % 2 == 0:
+                m.put(sx * (6 - d) - (1 if sx < 0 else 0), hy - 2 - d * 0.5, z, BLANCO)
+    # aleta dorsal alta y curva
+    base = espina[14]
+    aleta = curva((0, base[1] + 9, base[2] + 3), (0, base[1] + 22, base[2] - 1), (0, base[1] + 30, base[2] - 10), 14)
+    tubo(m, aleta, [3.5 - k * 0.2 for k in range(len(aleta))], NEGRO)
+    # aletas pectorales
+    for sx in (-1, 1):
+        p0 = espina[19]
+        tubo(m, [(sx * 9, p0[1] - 5, p0[2]), (sx * 20, p0[1] - 12, p0[2] + 4)], [3, 1.4], NEGRO2)
+    # cola con aletas horizontales (bajo el agua, asomando)
+    for sx in (-1, 1):
+        tubo(m, [(0, 9, -33), (sx * 9, 13, -40), (sx * 14, 17, -42)], [2.5, 2, 1], NEGRO)
+    # ola gigante detrás: media luna que sube y se curva hacia adelante, con espuma en la cresta
+    for k in range(120):
+        a = math.pi * (0.05 + 0.9 * k / 119)                    # de un lado a otro, por detrás
+        x, zb = math.cos(a) * 30, -10 - math.sin(a) * 16
+        alto = 22 + 18 * math.sin(a)                             # más alta al medio
+        for y in range(0, round(alto)):
+            t = y / alto
+            z = zb + (t ** 3) * 12                               # se curva hacia adelante arriba
+            for g in range(3):
+                q = (round(x), y, round(z - g))
+                m.v[q] = degradado(AGUA, 0.95 - t * 0.85 + h(*q) * 0.12)
+        for g in range(3):                                       # cresta de espuma colgando
+            m.v[(round(x), round(alto) - g, round(zb + 12 + g))] = AGUA[0]
+    # agua a los pies: charco revuelto alrededor
+    for x in range(-24, 25):
+        for z in range(-28, 22):
+            if (x / 24) ** 2 + ((z + 3) / 25) ** 2 < 1:
+                m.v[(x, 0, z)] = degradado(AGUA, 0.55 + h(x, 0, z) * 0.45)
+                if h(x, 1, z) > 0.965:
+                    m.v[(x, 1, z)] = AGUA[0]
+    rnd = random.Random(3)
+    for i in range(40):                                          # salpicaduras
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(18, 34)
+        m.put(round(math.cos(a) * r), round(rnd.uniform(10, 30)), round(-6 + math.sin(a) * r), AGUA[rnd.randint(0, 1)])
+    return m
+
+
+# ============================================================================= 8b. OSCURIDAD (otra) · Murciélago del Eclipse
+def murcielago_eclipse():
+    m = ModeloEscalado()
+    PELO = [(58, 40, 80), (46, 30, 66), (72, 52, 98)]
+    RUFF = [(120, 96, 150), (100, 78, 130)]
+    MEMB = [(70, 30, 96), (52, 20, 76), (90, 40, 120)]
+    BRILLO = [(255, 210, 255), (236, 110, 255), (170, 60, 230)]
+    HUESO = (36, 24, 50)
+
+    def pelo(x, y, z):
+        return PELO[int(h(x, y, z) * 2.9)]
+
+    # roca de cristal negro donde se para
+    bola(m, 0, 3, 0, 12, 4, 10, lambda x, y, z: (30, 22, 40) if h(x, y, z) > 0.2 else (60, 40, 80))
+    for i in range(6):
+        a = math.tau * i / 6 + 0.3
+        cono(m, (math.cos(a) * 8, 4, math.sin(a) * 7), (math.cos(a) * 12, 12 + (i % 2) * 4, math.sin(a) * 10), 2,
+             lambda x, y, z: degradado(BRILLO, 0.4 + (12 - y) / 14))
+    # patas traseras con garras agarrando la roca
+    for sx in (-1, 1):
+        tubo(m, [(sx * 4, 20, 0), (sx * 5, 13, 2), (sx * 5, 8, 3)], [3, 2.4, 2], pelo)
+        for g in (-1, 0, 1):
+            m.box(sx * 5 + g, 6, 5, 1, 2, 2, (230, 220, 240))
+    # cuerpo erguido con gorguera de pelo claro en el pecho
+    bola(m, 0, 28, 0, 8, 11, 7, pelo)
+    bola(m, 0, 33, 4, 7.5, 6, 4.5, lambda x, y, z: RUFF[int(h(x, y // 2, z) * 1.9)])
+    # cabeza con orejas enormes
+    HY, HZ = 44, 2
+    bola(m, 0, HY, HZ, 7, 6.5, 6.5, pelo)
+    bola(m, 0, HY - 2, HZ + 6, 3.5, 2.6, 2, PELO[2])            # hocico
+    m.box(-1, HY - 1, HZ + 8, 3, 2, 1, (200, 120, 160))         # nariz de hoja
+    for x in (-5, 3):
+        ojo_brillante(m, x, HY + 1, HZ + 6, BRILLO[1], 2, 3)
+    for x in (-3, 2):
+        m.box(x, HY - 5, HZ + 7, 1, 2, 1, (250, 244, 255))       # colmillos
+    m.box(-3, HY - 4, HZ + 7, 6, 1, 1, (40, 10, 30))
+    for sx in (-1, 1):
+        oreja = [(sx * 4, HY + 4, HZ - 1), (sx * 8, HY + 12, HZ - 2), (sx * 10, HY + 20, HZ - 4)]
+        tubo(m, oreja, [3.2, 2.4, 0.8], pelo)
+        tubo(m, [(sx * 4.5, HY + 6, HZ + 1), (sx * 8, HY + 13, HZ)], [1.4, 0.8], (190, 110, 170))   # interior rosado
+    # alas abiertas como una capa: brazo, dedos y membrana con estrellas
+    def membrana(x, y, z):
+        k = h(x, y, z, 5)
+        if k > 0.965:
+            return BRILLO[0]                                    # estrellas en la membrana
+        return MEMB[int(h(x // 3, y // 3, z, 1) * 2.9)]
+    for sx in (-1, 1):
+        hombro, codo, muneca = (sx * 7, 34, -1), (sx * 17, 44, -2), (sx * 26, 50, -3)
+        tubo(m, [hombro, codo, muneca], [2.4, 1.8, 1.5], HUESO)
+        m.box(round(muneca[0]) - 1, round(muneca[1]) + 1, round(muneca[2]), 2, 3, 1, (230, 220, 240))   # garra del pulgar
+        dedos = [(sx * 46, 52, -6), (sx * 48, 36, -6), (sx * 42, 20, -5), (sx * 30, 10, -4)]
+        anterior = muneca
+        borde = [(sx * 46, 52, -6)]
+        for d in dedos:
+            tubo(m, [muneca, d], [1.2, 0.7], HUESO)
+        puntos = [codo, muneca] + dedos + [(sx * 10, 12, -2), (sx * 6, 22, -1), hombro]
+        # membrana: abanico de triángulos entre la muñeca y cada par de dedos, y entre el último dedo y el cuerpo
+        triangulo(m, hombro, codo, muneca, membrana, 2)
+        for a, b in zip(dedos, dedos[1:]):
+            # borde festoneado: el punto medio se mete hacia la muñeca
+            medio = tuple(a[k] * 0.5 + b[k] * 0.5 + (muneca[k] - (a[k] * 0.5 + b[k] * 0.5)) * 0.18 for k in range(3))
+            triangulo(m, muneca, a, medio, membrana, 2)
+            triangulo(m, muneca, medio, b, membrana, 2)
+        triangulo(m, muneca, dedos[-1], (sx * 6, 22, -1), membrana, 2)
+        triangulo(m, muneca, (sx * 6, 22, -1), hombro, membrana, 2)
+    # eclipse detrás: disco negro con corona violeta
+    for y in range(28, 76):
+        for x in range(-24, 25):
+            d = math.dist((x, y), (0, 54))
+            if d < 15:
+                m.v[(x, y, -14)] = (8, 4, 14)
+            elif d < 17.5:
+                m.v[(x, y, -14)] = BRILLO[0] if d < 16 else BRILLO[1]
+            elif d < 21 and h(x, y, 0) > 0.55 - (21 - d) * 0.1:
+                m.v[(x, y, -14)] = BRILLO[2]
+    return m
+
+
 # ----------------------------------------------------------------------------- láminas
 JEFES = [
     ("1_fuego", "Ígnaro, el Tigre de Magma", "Fuego", tigre_magma, (255, 120, 40), (60, 14, 10),
@@ -610,6 +794,10 @@ JEFES = [
      ["Destello: ciega si lo miras de frente", "Plumas de sol que caen como lanzas", "Amanecer: aura que quita las sombras"]),
     ("8_oscuridad", "Umbra, la Cobra del Eclipse", "Oscuridad", cobra_eclipse, (200, 110, 255), (16, 6, 26),
      ["Mirada del eclipse: aterra (no puedes atacar)", "Orbes de vacío que persiguen", "Se funde en sombra y aparece detrás"]),
+    ("2b_agua_otra", "Marejada, la Orca Abisal", "Agua · otra opción", orca_marejada, (70, 190, 255), (4, 24, 52),
+     ["Salta de la ola y cae aplastando", "La ola gira y arrastra a todos al centro", "Canto abisal: aturde a los que están cerca"]),
+    ("8b_oscuridad_otra", "Noctra, el Murciélago del Eclipse", "Oscuridad · otra opción", murcielago_eclipse, (200, 110, 255), (14, 6, 24),
+     ["Alas de noche: apaga la luz del área", "Chillido que aterra (no puedes atacar)", "Enjambre de murciélagos de sombra"]),
 ]
 
 F = "/usr/share/fonts/truetype/google-fonts/ofl/"
@@ -650,7 +838,12 @@ def _particulas(img, col, n, seed, zona):
 
 
 def lamina(archivo, nombre, elemento, fn, luz, oscuro, habilidades, carpeta, ref):
+    global ESC
     jefe = vx.render(fn(), seed=3)
+    ESC = 1.0
+    f = min(1.0, 690 / jefe.height, 900 / jefe.width)          # si no cabe, se achica todo (también el gato)
+    if f < 1.0:
+        jefe = jefe.resize((int(jefe.width * f), int(jefe.height * f)), Image.LANCZOS)
     W, H = 1600, 1000
     img = _fondo(W, H, luz, oscuro)
     suelo = 820
@@ -668,7 +861,7 @@ def lamina(archivo, nombre, elemento, fn, luz, oscuro, habilidades, carpeta, ref
     img.alpha_composite(halo.filter(ImageFilter.GaussianBlur(28)))
     img.alpha_composite(jefe, (560 - jefe.width // 2, suelo - jefe.height))
     # Maine Coon de escala
-    sombra = ref.resize((ref.width // 2, ref.height // 2), Image.LANCZOS)
+    sombra = ref.resize((int(ref.width * 0.5 * f), int(ref.height * 0.5 * f)), Image.LANCZOS)
     sombra.putalpha(sombra.getchannel("A").point(lambda v: int(v * 0.6)))
     img.alpha_composite(sombra, (1200, suelo - sombra.height))
     ref = sombra
@@ -717,13 +910,13 @@ def main():
         miniaturas.append((nombre, elemento, luz, oscuro, jefe))
         print("ok", archivo, jefe.size)
     if len(miniaturas) == len(JEFES):
-        W, H = 2400, 1300
+        W, H = 3000, 1300
         todo = Image.new("RGBA", (W, H), (14, 14, 22, 255))
         d = ImageDraw.Draw(todo)
         f_n = _fuente("cardo/Cardo-Bold.ttf", 30)
         f_e = _fuente("montserrat/Montserrat[wght].ttf", 18)
         for i, (nombre, elemento, luz, oscuro, jefe) in enumerate(miniaturas):
-            cx, cy = (i % 4) * 600, (i // 4) * 650
+            cx, cy = (i % 5) * 600, (i // 5) * 650
             celda = _fondo(600, 650, luz, oscuro)
             esc = min(520 / jefe.width, 470 / jefe.height, 1.0)
             j = jefe.resize((int(jefe.width * esc), int(jefe.height * esc)), Image.LANCZOS)
