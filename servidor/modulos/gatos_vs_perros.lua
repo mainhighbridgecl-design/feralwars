@@ -665,7 +665,11 @@ local function resumen(p, user_id)
   return { nombre = nombre_de(p, user_id), bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo), nivel = nivel }
 end
 
-local function rpc_personajes_lista(context, _)
+-- Las RPC van en una tabla y no como locales sueltos: Lua permite 200 locales en el bloque principal y este
+-- archivo había llegado al tope (Nakama no cargaba el módulo, no arrancaba y el juego recibía error 502).
+local RPC = {}
+
+function RPC.personajes_lista(context, _)
   local id = context.user_id
   local rr = leer_ranuras(id)
   local actual = leer_personaje(id)
@@ -680,7 +684,7 @@ local function rpc_personajes_lista(context, _)
   return nk.json_encode({ activa = actual and rr.activa or 0, ranuras = lista })
 end
 
-local function rpc_personaje_elegir(context, payload)
+function RPC.personaje_elegir(context, payload)
   local id = context.user_id
   local d = nk.json_decode(payload or "{}")
   local i = math.floor(tonumber(d.ranura) or 0)
@@ -701,7 +705,7 @@ local function rpc_personaje_elegir(context, payload)
   return nk.json_encode({ ok = true })
 end
 
-local function rpc_personaje_obtener(context, _)
+function RPC.personaje_obtener(context, _)
   local p = leer_personaje(context.user_id)
   if p then
     p.progreso = progreso_guardado(p)
@@ -710,7 +714,7 @@ local function rpc_personaje_obtener(context, _)
   return nk.json_encode(p or {})
 end
 
-local function rpc_personaje_crear(context, payload)
+function RPC.personaje_crear(context, payload)
   local id = context.user_id
   local datos = nk.json_decode(payload or "{}")
   local bando, raza = datos.bando, datos.raza
@@ -755,7 +759,7 @@ local function rpc_personaje_crear(context, payload)
   return nk.json_encode(p)
 end
 
-local function rpc_mundo_unirse(_, _)
+function RPC.mundo_unirse(_, _)
   -- una sola partida del mundo: se recuerda en la caché local (el listado de partidas tarda en actualizarse)
   local id = nk.localcache_get("mundo_partida")
   if id and nk.match_get(id) then
@@ -771,11 +775,11 @@ local function rpc_mundo_unirse(_, _)
   return nk.json_encode({ match_id = id })
 end
 
-nk.register_rpc(rpc_personaje_obtener, "personaje_obtener")
-nk.register_rpc(rpc_personaje_crear, "personaje_crear")
-nk.register_rpc(rpc_personajes_lista, "personajes_lista")
-nk.register_rpc(rpc_personaje_elegir, "personaje_elegir")
-nk.register_rpc(rpc_mundo_unirse, "mundo_unirse")
+nk.register_rpc(RPC.personaje_obtener, "personaje_obtener")
+nk.register_rpc(RPC.personaje_crear, "personaje_crear")
+nk.register_rpc(RPC.personajes_lista, "personajes_lista")
+nk.register_rpc(RPC.personaje_elegir, "personaje_elegir")
+nk.register_rpc(RPC.mundo_unirse, "mundo_unirse")
 
 -- ------------------------------------------------------------------ habilidades en PvP
 
@@ -1790,7 +1794,7 @@ local function a_partidas(datos)
   return r
 end
 
-local function rpc_admin_yo(context, _)
+function RPC.admin_yo(context, _)
   solo_admin(context)
   return nk.json_encode({ admin = true })
 end
@@ -1803,7 +1807,7 @@ local function jsonb(v)
   return v
 end
 
-local function rpc_admin_cuentas(context, payload)
+function RPC.admin_cuentas(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload ~= "" and payload or "{}")
   local texto = type(d.texto) == "string" and d.texto or ""
@@ -1827,7 +1831,7 @@ local function rpc_admin_cuentas(context, payload)
   return nk.json_encode({ cuentas = r, pagina = pagina })
 end
 
-local function rpc_admin_cuenta(context, payload)
+function RPC.admin_cuenta(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   local id = d.id
@@ -1855,7 +1859,7 @@ local function rpc_admin_cuenta(context, payload)
 end
 
 -- Guarda lo que el panel editó (el personaje completo). Revisa que el juego lo pueda cargar.
-local function rpc_admin_guardar(context, payload)
+function RPC.admin_guardar(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   local id, p = d.id, d.personaje
@@ -1874,7 +1878,7 @@ local function rpc_admin_guardar(context, payload)
   return nk.json_encode({ ok = true, en_vivo = #vivo > 0, personaje = nuevo })
 end
 
-local function rpc_admin_banear(context, payload)
+function RPC.admin_banear(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   if d.si then
@@ -1886,13 +1890,13 @@ local function rpc_admin_banear(context, payload)
   return nk.json_encode({ ok = true })
 end
 
-local function rpc_admin_echar(context, payload)
+function RPC.admin_echar(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   return nk.json_encode({ ok = true, echado = #a_partidas({ que = "echar", id = d.id }) > 0 })
 end
 
-local function rpc_admin_borrar_personaje(context, payload)
+function RPC.admin_borrar_personaje(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   a_partidas({ que = "echar", id = d.id, borrar = true })   -- borrar: al salir no se vuelve a guardar
@@ -1901,7 +1905,7 @@ local function rpc_admin_borrar_personaje(context, payload)
 end
 
 -- Todo lo que se puede dar: equipo (con nombre, slot, rareza, nivel y razas) y cosas de la bolsa.
-local function rpc_admin_catalogo(context, _)
+function RPC.admin_catalogo(context, _)
   solo_admin(context)
   local objetos, cosas = {}, {}
   local function pieza(o, origen)
@@ -1927,13 +1931,13 @@ local function rpc_admin_catalogo(context, _)
                           pila_max = PILA_MAX, inventario_max = INVENTARIO_MAX, ranuras = RANURAS, stats = STATS })
 end
 
-local function rpc_admin_mercado(context, _)
+function RPC.admin_mercado(context, _)
   solo_admin(context)
   local r = a_partidas({ que = "mercado" })
   return r[1] and r[1].res or nk.json_encode({ lista = {} })
 end
 
-local function rpc_admin_mercado_quitar(context, payload)
+function RPC.admin_mercado_quitar(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   return nk.json_encode({ ok = #a_partidas({ que = "mercado_quitar", id = d.id }) > 0 })
@@ -1941,7 +1945,7 @@ end
 
 -- El jugador borra su cuenta (lo pide Google Play): sale del gremio, sus publicaciones salen del mercado, se le
 -- echa de las partidas y se borra la cuenta con todo lo guardado. Hay que mandar { confirmar = "BORRAR" }.
-local function rpc_personaje_borrar(context, payload)
+function RPC.personaje_borrar(context, payload)
   local id = context.user_id
   local d = nk.json_decode(payload or "{}")
   local i = math.floor(tonumber(d.ranura) or 0)
@@ -1987,7 +1991,7 @@ local function rpc_personaje_borrar(context, payload)
   return nk.json_encode({ ok = true })
 end
 
-local function rpc_borrar_mi_cuenta(context, payload)
+function RPC.borrar_mi_cuenta(context, payload)
   local id = context.user_id
   if not id or id == "" then error("sin cuenta") end
   local ok, d = pcall(nk.json_decode, payload or "")
@@ -2019,18 +2023,18 @@ local function rpc_borrar_mi_cuenta(context, payload)
   return nk.json_encode({ ok = true })
 end
 
-nk.register_rpc(rpc_borrar_mi_cuenta, "borrar_mi_cuenta")
-nk.register_rpc(rpc_personaje_borrar, "personaje_borrar")
-nk.register_rpc(rpc_admin_yo, "admin_yo")
-nk.register_rpc(rpc_admin_cuentas, "admin_cuentas")
-nk.register_rpc(rpc_admin_cuenta, "admin_cuenta")
-nk.register_rpc(rpc_admin_guardar, "admin_guardar")
-nk.register_rpc(rpc_admin_banear, "admin_banear")
-nk.register_rpc(rpc_admin_echar, "admin_echar")
-nk.register_rpc(rpc_admin_borrar_personaje, "admin_borrar_personaje")
-nk.register_rpc(rpc_admin_catalogo, "admin_catalogo")
-nk.register_rpc(rpc_admin_mercado, "admin_mercado")
-nk.register_rpc(rpc_admin_mercado_quitar, "admin_mercado_quitar")
+nk.register_rpc(RPC.borrar_mi_cuenta, "borrar_mi_cuenta")
+nk.register_rpc(RPC.personaje_borrar, "personaje_borrar")
+nk.register_rpc(RPC.admin_yo, "admin_yo")
+nk.register_rpc(RPC.admin_cuentas, "admin_cuentas")
+nk.register_rpc(RPC.admin_cuenta, "admin_cuenta")
+nk.register_rpc(RPC.admin_guardar, "admin_guardar")
+nk.register_rpc(RPC.admin_banear, "admin_banear")
+nk.register_rpc(RPC.admin_echar, "admin_echar")
+nk.register_rpc(RPC.admin_borrar_personaje, "admin_borrar_personaje")
+nk.register_rpc(RPC.admin_catalogo, "admin_catalogo")
+nk.register_rpc(RPC.admin_mercado, "admin_mercado")
+nk.register_rpc(RPC.admin_mercado_quitar, "admin_mercado_quitar")
 
 -- Señales del panel a una partida (mundo o batalla).
 local function senal(dispatcher, state, datos)
