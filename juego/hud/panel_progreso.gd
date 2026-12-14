@@ -115,10 +115,12 @@ func _ready() -> void:
 	# (en pantalla van en otro orden; los índices se mantienen para quien abre una pestaña por número)
 	var orden := [0, 1, 2, 4, 7, 6, 5, 3]
 	var nombres := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja", "Batalla", "Mercado", "Monturas"]
+	var teclas := ["C", "K", "I", "O", "U", "B", "L", "N"]          # atajos en PC (hud.gd TECLAS_MENU)
 	_botones_pestana.resize(8)
 	for k in orden.size():
 		var i: int = orden[k]
-		var b := _boton(nombres[i], 24)
+		var en_pc := not OS.has_feature("mobile") and not OS.has_feature("web_android") and not OS.has_feature("web_ios")
+		var b := _boton("%s (%s)" % [nombres[i], teclas[i]] if en_pc else nombres[i], 21 if en_pc else 24)
 		b.position = Vector2(40 + k * 168, 28)
 		b.size = Vector2(160, 88)
 		b.name = "Pestana_" + nombres[i]

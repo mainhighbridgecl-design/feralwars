@@ -294,8 +294,43 @@ func cerrar_mapa() -> void:
 	Son.ef("ui_cerrar")
 
 
-## M: abre / cierra el mapa completo (no mientras se escribe).
+## Teclas del menú del personaje en PC (sin tener que soltar el mouse con Escape). La misma tecla lo cierra.
+## Índices de pestaña de panel_progreso.gd: 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla,
+## 6 mercado, 7 monturas.
+const TECLAS_MENU := {
+	KEY_C: 0,    # personaje / stats
+	KEY_K: 1,    # habilidades
+	KEY_I: 2,    # equipo e inventario
+	KEY_U: 4,    # forja
+	KEY_N: 7,    # monturas
+	KEY_L: 6,    # mercado
+	KEY_B: 5,    # batalla
+	KEY_O: 3,    # opciones
+}
+var _mouse_antes_panel := Input.MOUSE_MODE_VISIBLE
+
+
+## M: abre / cierra el mapa completo. C, K, I, U, N, L, B, O: el menú del personaje en esa pestaña.
+## (No mientras se escribe en el chat.)
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and TECLAS_MENU.has(event.physical_keycode):
+		var f := get_viewport().gui_get_focus_owner()
+		if f is LineEdit or f is TextEdit:
+			return
+		var pest: int = TECLAS_MENU[event.physical_keycode]
+		if is_instance_valid(panel_progreso):
+			if int(panel_progreso.get("_pestana")) == pest:
+				panel_progreso.cerrar_panel()
+			else:
+				panel_progreso.abrir(pest)
+		else:
+			_mouse_antes_panel = Input.mouse_mode
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE          # el mouse queda libre para usar el menú
+			abrir_progreso(pest)
+			if is_instance_valid(panel_progreso):
+				panel_progreso.cerrado.connect(func() -> void: Input.mouse_mode = _mouse_antes_panel)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
 		var foco := get_viewport().gui_get_focus_owner()
 		if foco is LineEdit or foco is TextEdit:
