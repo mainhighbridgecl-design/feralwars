@@ -35,6 +35,59 @@ static func sexo_valido(sexo) -> String:
 	return "hembra" if str(sexo) == "hembra" else "macho"
 
 
+## Cara (dic 2026): los ojos y la boca se eligen al crear el personaje. Son piezas aparte que van sobre el cuerpo
+## (arte3d/caras/<carpeta>/, herramientas/caras.py); el cuerpo ya no trae esa parte de la cara. 0 = la cara de siempre.
+## El servidor guarda el número: las opciones nuevas van al final de la lista (el mismo orden que personajes_v2.OJOS / BOCAS).
+const OJOS := ["Clásicos", "Grandes", "Afilados", "Dormilones", "Fieros", "Felices"]
+const BOCAS := ["Normal", "Sonrisa", "Colmillos", "Lengua afuera", "Seria", "Abierta"]
+
+
+static func _opcion(n, cuantas: int) -> int:
+	var i := int(n) if typeof(n) in [TYPE_INT, TYPE_FLOAT] else 0
+	return i if i >= 0 and i < cuantas else 0
+
+
+## {"ojos": n, "boca": n} válido a partir de cualquier diccionario (personaje, estado del servidor); sin datos, 0 y 0.
+static func cara_de(d) -> Dictionary:
+	if not d is Dictionary:
+		d = {}
+	return {"ojos": _opcion(d.get("ojos", 0), OJOS.size()), "boca": _opcion(d.get("boca", 0), BOCAS.size())}
+
+
+static var _con_casco = null
+
+
+## Con el casco puesto algunas partes van con la opción 0 porque el casco las tapa (la máscara del ninja tapa la boca).
+static func _cara_con_casco(c: String, cara: Dictionary) -> Dictionary:
+	if _con_casco == null:
+		_con_casco = {}
+		var f := FileAccess.open("res://arte3d/caras/con_casco.json", FileAccess.READ)
+		if f != null:
+			var j = JSON.parse_string(f.get_as_text())
+			if j is Dictionary:
+				_con_casco = j
+	var out := cara.duplicate()
+	var tapa = _con_casco.get(c, {})
+	if tapa is Dictionary:
+		for parte in tapa:
+			out[parte] = int(tapa[parte])
+	return out
+
+
+## Pone los ojos y la boca elegidos sobre un cuadro. vestida: el modelo con ropa (<cuadro>.glb) lleva sus propias piezas.
+static func _poner_cara(cuadro: Node3D, c: String, cara: Dictionary, material: ShaderMaterial, vestida: bool) -> void:
+	for parte in ["ojos", "boca"]:
+		var ruta := "res://arte3d/caras/%s/%s%s_%d.glb" % [c, "vestida_" if vestida else "", parte, int(cara.get(parte, 0))]
+		if not ResourceLoader.exists(ruta):
+			continue                                 # esa parte no cambia en esta raza (la máscara del ninja tapa la boca)
+		var n: Node3D = (load(ruta) as PackedScene).instantiate()
+		n.name = "Cara_" + parte
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = material
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		cuadro.add_child(n)
+
+
 ## Carpeta del modelo y del retrato: arte3d/personajes/<carpeta>, arte/personajes/<carpeta>.
 static func carpeta(raza: String, sexo := "macho") -> String:
 	return raza + "_hembra" if sexo_valido(sexo) == "hembra" else raza
@@ -70,9 +123,10 @@ static func material_compartido() -> ShaderMaterial:
 	return _compartido
 
 
-## Los modelos de vóxeles (CUADROS) de una raza, como hijos de `padre`.
-static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho") -> Array[Node3D]:
+## Los modelos de vóxeles (CUADROS) de una raza, como hijos de `padre`. cara: {"ojos": n, "boca": n} (cara_de).
+static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara := {}) -> Array[Node3D]:
 	var c := carpeta(raza, sexo)
+	cara = cara_de(cara)
 	var material := ShaderMaterial.new()
 	material.shader = load("res://juego3d/materiales/voxel.gdshader")
 	var lista: Array[Node3D] = []
@@ -81,6 +135,7 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho") -> Arra
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = material
 			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # sombra del personaje
+		_poner_cara(n, c, cara, material, true)
 		n.visible = cuadro == "quieto"
 		padre.add_child(n)
 		lista.append(n)
@@ -91,8 +146,11 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho") -> Arra
 ## Sin arma equipada no lleva arma: se ve solo lo que el jugador tiene puesto. Piezas: arte3d/equipo/<raza>/ (herramientas/exportar_equipo.py).
 ## `material`: si se da, todas las mallas usan ese (los otros jugadores y bots comparten material_compartido()).
 ## Hembra: su cuerpo, su casco y su arma (la mano lleva su pelaje) van en <raza>_hembra; armadura, pantalones y zapatos son los del macho.
-static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho") -> Array[Node3D]:
+static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho", cara := {}) -> Array[Node3D]:
 	var c := carpeta(raza, sexo)
+	cara = cara_de(cara)
+	if equipo.has("casco"):
+		cara = _cara_con_casco(c, cara)
 	if material == null:
 		material = ShaderMaterial.new()
 		material.shader = load("res://juego3d/materiales/voxel.gdshader")
@@ -136,6 +194,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 				(mi as MeshInstance3D).material_override = materiales.get(pieza, material)
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # sombra del personaje (solo si el sol tiene sombras)
 			raiz.add_child(n)
+		_poner_cara(raiz, c, cara, material, false)
 		raiz.visible = cuadro == "quieto"
 		padre.add_child(raiz)
 		lista.append(raiz)
