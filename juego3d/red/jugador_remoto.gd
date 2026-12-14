@@ -22,6 +22,7 @@ var nombre := ""
 var bando := ""
 var raza := ""
 var sexo := "macho"                # "macho" o "hembra" (del estado del servidor; sin él, macho)
+var cara := {"ojos": 0, "boca": 0}  # ojos y boca (del estado del servidor; sin ellos, la cara de siempre)
 var vida := 2000
 var vm := 2000                     # su vida máxima (OP_ESTADO "vm"): la leen Ejecutar, Honor, Pacto de sombra...
 var ko := false
@@ -80,10 +81,11 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	bando = str(d.get("bando", ""))
 	raza = str(d.get("raza", "gato_maine_coon"))
 	sexo = Razas.sexo_valido(d.get("sexo", "macho"))
+	cara = Razas.cara_de(d)
 	name = "Remoto_" + nombre
 	add_child(_modelo)
 	if cargar_al_iniciar:
-		_modelos = Razas.cargar_modelos(raza, _modelo, sexo)
+		_modelos = Razas.cargar_modelos(raza, _modelo, sexo, cara)
 	_enemigo = bando != mi_bando
 	if _enemigo:
 		add_to_group("objetivo_combate")
@@ -154,7 +156,7 @@ func _poner_equipo(eq) -> void:
 	_equipo_txt = txt
 	for m in _modelos:
 		m.queue_free()
-	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido(), sexo)
+	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido(), sexo, cara)
 	_ajustar_jinete()
 
 

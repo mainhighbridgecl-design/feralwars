@@ -9,11 +9,13 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
 - RPC "personaje_crear"    {bando, raza, nombre, sexo} -> lo valida (la raza debe ser de su bando, el nombre libre) y lo
                            guarda (nivel 1) como el personaje activo. sexo = "macho" o "hembra" (dic 2026: cambia solo
                            el modelo, juego3d/jugador/razas.gd); otro valor o sin sexo (personajes de antes) = macho.
+                           {ojos, boca} (dic 2026): la cara elegida, números 0..OJOS_N-1 y 0..BOCAS_N-1 (Razas.OJOS /
+                           Razas.BOCAS del cliente); otro valor o nada (personajes de antes) = 0, la cara de siempre.
 - HASTA 3 PERSONAJES por cuenta (dic 2026): el activo sigue en "personajes"/"actual" (todo lo demás lo lee de ahí) y
   los otros en "personajes"/"ranuras" {activa = 1..3, otras = {["2"] = personaje, ...}}. Cada personaje tiene su
   "nombre" (3 a 16 letras, números o _; único: "nombres_personaje"/<nombre en minúsculas> del sistema). Los de antes
   sin nombre usan el usuario de la cuenta.
-- RPC "personajes_lista"   -> {activa, ranuras = [{nombre, bando, raza, sexo, nivel} o {} vacía] x3}
+- RPC "personajes_lista"   -> {activa, ranuras = [{nombre, bando, raza, sexo, ojos, boca, nivel} o {} vacía] x3}
 - RPC "personaje_elegir"   {ranura} -> lo deja como activo (el que estaba pasa a su ranura)
 - RPC "personaje_borrar"   {ranura, nombre} -> lo borra para siempre (hay que escribir su nombre para confirmar)
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
@@ -32,7 +34,7 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                          OP_GOLPE_RESULTADO {n, danio}            lo que le quitó de verdad el golpe n que recibió
                          OP_CURA {c}                              se curó c (habilidad, poción, robo de vida...)
                          OP_CUBRIR {a, d}                         lo cubre el Pastor a: le pasa d de un golpe de monstruo
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, sexo, x, y, z, a, m, vida, vm, ko, eq, g, gd, mo, vu, iv, as}]
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, sexo, ojos, boca, x, y, z, a, m, vida, vm, ko, eq, g, gd, mo, vu, iv, as}]
                          cada tick (vm = su vida máxima; as = lleva Aura serena: +8% defensa a sus aliados cerca)
                          (g sube con cada ataque básico: los demás animan el golpe)
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
@@ -144,6 +146,16 @@ local RAZAS = {
 -- macho o hembra (solo cambia el modelo): cualquier otro valor, o nada, es macho
 local function sexo_valido(s)
   return s == "hembra" and "hembra" or "macho"
+end
+
+-- cara elegida al crear el personaje (solo cambia el modelo): ojos y boca, cada uno un número de 0 a N-1 (0 = la de siempre)
+local OJOS_N, BOCAS_N = 6, 6
+local function opcion(n, cuantas)
+  n = tonumber(n)
+  if not n or n ~= n then return 0 end
+  n = math.floor(n)
+  if n < 0 or n >= cuantas then return 0 end
+  return n
 end
 
 local OP_MOVER, OP_ATACAR, OP_PROGRESO = 1, 2, 3
@@ -687,10 +699,15 @@ end
 local function resumen(p, user_id)
   if not p then return {} end
   local nivel = (type(p.progreso) == "table" and tonumber(p.progreso.nivel)) or tonumber(p.nivel) or 1
-  return { nombre = nombre_de(p, user_id), bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo), nivel = nivel }
+  return { nombre = nombre_de(p, user_id), bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo),
+           ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), nivel = nivel }
 end
 
-local function rpc_personajes_lista(context, _)
+-- Las RPC van en una tabla y no como locales sueltos: Lua permite 200 locales en el bloque principal y este
+-- archivo había llegado al tope (Nakama no cargaba el módulo, no arrancaba y el juego recibía error 502).
+local RPC = {}
+
+function RPC.personajes_lista(context, _)
   local id = context.user_id
   local rr = leer_ranuras(id)
   local actual = leer_personaje(id)
@@ -705,7 +722,7 @@ local function rpc_personajes_lista(context, _)
   return nk.json_encode({ activa = actual and rr.activa or 0, ranuras = lista })
 end
 
-local function rpc_personaje_elegir(context, payload)
+function RPC.personaje_elegir(context, payload)
   local id = context.user_id
   local d = nk.json_decode(payload or "{}")
   local i = math.floor(tonumber(d.ranura) or 0)
@@ -726,7 +743,7 @@ local function rpc_personaje_elegir(context, payload)
   return nk.json_encode({ ok = true })
 end
 
-local function rpc_personaje_obtener(context, _)
+function RPC.personaje_obtener(context, _)
   local p = leer_personaje(context.user_id)
   if p then
     p.progreso = progreso_guardado(p)
@@ -735,7 +752,7 @@ local function rpc_personaje_obtener(context, _)
   return nk.json_encode(p or {})
 end
 
-local function rpc_personaje_crear(context, payload)
+function RPC.personaje_crear(context, payload)
   local id = context.user_id
   local datos = nk.json_decode(payload or "{}")
   local bando, raza = datos.bando, datos.raza
@@ -767,7 +784,8 @@ local function rpc_personaje_crear(context, payload)
     end
   end
   if not libre then error("Ya tienes " .. RANURAS_MAX .. " personajes: borra uno para crear otro.") end
-  local p = { nombre = nombre, bando = bando, raza = raza, sexo = sexo_valido(datos.sexo), nivel = 1, progreso = progreso_nuevo() }
+  local p = { nombre = nombre, bando = bando, raza = raza, sexo = sexo_valido(datos.sexo),
+              ojos = opcion(datos.ojos, OJOS_N), boca = opcion(datos.boca, BOCAS_N), nivel = 1, progreso = progreso_nuevo() }
   reservar_nombre(clave, nombre, id)
   if actual then                                 -- el que estaba activo pasa a su ranura
     actual.nombre = nombre_de(actual, id)
@@ -780,7 +798,7 @@ local function rpc_personaje_crear(context, payload)
   return nk.json_encode(p)
 end
 
-local function rpc_mundo_unirse(_, _)
+function RPC.mundo_unirse(_, _)
   -- una sola partida del mundo: se recuerda en la caché local (el listado de partidas tarda en actualizarse)
   local id = nk.localcache_get("mundo_partida")
   if id and nk.match_get(id) then
@@ -796,11 +814,11 @@ local function rpc_mundo_unirse(_, _)
   return nk.json_encode({ match_id = id })
 end
 
-nk.register_rpc(rpc_personaje_obtener, "personaje_obtener")
-nk.register_rpc(rpc_personaje_crear, "personaje_crear")
-nk.register_rpc(rpc_personajes_lista, "personajes_lista")
-nk.register_rpc(rpc_personaje_elegir, "personaje_elegir")
-nk.register_rpc(rpc_mundo_unirse, "mundo_unirse")
+nk.register_rpc(RPC.personaje_obtener, "personaje_obtener")
+nk.register_rpc(RPC.personaje_crear, "personaje_crear")
+nk.register_rpc(RPC.personajes_lista, "personajes_lista")
+nk.register_rpc(RPC.personaje_elegir, "personaje_elegir")
+nk.register_rpc(RPC.mundo_unirse, "mundo_unirse")
 
 -- ------------------------------------------------------------------ habilidades en PvP
 
@@ -2092,7 +2110,7 @@ local function a_partidas(datos)
   return r
 end
 
-local function rpc_admin_yo(context, _)
+function RPC.admin_yo(context, _)
   solo_admin(context)
   return nk.json_encode({ admin = true })
 end
@@ -2105,7 +2123,7 @@ local function jsonb(v)
   return v
 end
 
-local function rpc_admin_cuentas(context, payload)
+function RPC.admin_cuentas(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload ~= "" and payload or "{}")
   local texto = type(d.texto) == "string" and d.texto or ""
@@ -2129,7 +2147,7 @@ local function rpc_admin_cuentas(context, payload)
   return nk.json_encode({ cuentas = r, pagina = pagina })
 end
 
-local function rpc_admin_cuenta(context, payload)
+function RPC.admin_cuenta(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   local id = d.id
@@ -2157,7 +2175,7 @@ local function rpc_admin_cuenta(context, payload)
 end
 
 -- Guarda lo que el panel editó (el personaje completo). Revisa que el juego lo pueda cargar.
-local function rpc_admin_guardar(context, payload)
+function RPC.admin_guardar(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   local id, p = d.id, d.personaje
@@ -2167,6 +2185,7 @@ local function rpc_admin_guardar(context, payload)
   local limpio, err = validar_progreso(pr, p.raza, { nivel = tonumber(pr.nivel) or 1, exp = tonumber(pr.exp) or 0 })
   if not limpio then error("el progreso no cuadra: " .. tostring(err)) end
   local nuevo = { bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo), nivel = limpio.nivel, progreso = limpio,
+                  ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N),
                   x = tonumber(p.x), y = tonumber(p.y), z = tonumber(p.z),
                   oro = math.max(0, math.floor(tonumber(p.oro) or 0)),
                   monedas_bg = math.max(0, math.floor(tonumber(p.monedas_bg) or 0)),
@@ -2176,7 +2195,7 @@ local function rpc_admin_guardar(context, payload)
   return nk.json_encode({ ok = true, en_vivo = #vivo > 0, personaje = nuevo })
 end
 
-local function rpc_admin_banear(context, payload)
+function RPC.admin_banear(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   if d.si then
@@ -2188,13 +2207,13 @@ local function rpc_admin_banear(context, payload)
   return nk.json_encode({ ok = true })
 end
 
-local function rpc_admin_echar(context, payload)
+function RPC.admin_echar(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   return nk.json_encode({ ok = true, echado = #a_partidas({ que = "echar", id = d.id }) > 0 })
 end
 
-local function rpc_admin_borrar_personaje(context, payload)
+function RPC.admin_borrar_personaje(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   a_partidas({ que = "echar", id = d.id, borrar = true })   -- borrar: al salir no se vuelve a guardar
@@ -2203,7 +2222,7 @@ local function rpc_admin_borrar_personaje(context, payload)
 end
 
 -- Todo lo que se puede dar: equipo (con nombre, slot, rareza, nivel y razas) y cosas de la bolsa.
-local function rpc_admin_catalogo(context, _)
+function RPC.admin_catalogo(context, _)
   solo_admin(context)
   local objetos, cosas = {}, {}
   local function pieza(o, origen)
@@ -2229,13 +2248,13 @@ local function rpc_admin_catalogo(context, _)
                           pila_max = PILA_MAX, inventario_max = INVENTARIO_MAX, ranuras = RANURAS, stats = STATS })
 end
 
-local function rpc_admin_mercado(context, _)
+function RPC.admin_mercado(context, _)
   solo_admin(context)
   local r = a_partidas({ que = "mercado" })
   return r[1] and r[1].res or nk.json_encode({ lista = {} })
 end
 
-local function rpc_admin_mercado_quitar(context, payload)
+function RPC.admin_mercado_quitar(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
   return nk.json_encode({ ok = #a_partidas({ que = "mercado_quitar", id = d.id }) > 0 })
@@ -2243,7 +2262,7 @@ end
 
 -- El jugador borra su cuenta (lo pide Google Play): sale del gremio, sus publicaciones salen del mercado, se le
 -- echa de las partidas y se borra la cuenta con todo lo guardado. Hay que mandar { confirmar = "BORRAR" }.
-local function rpc_personaje_borrar(context, payload)
+function RPC.personaje_borrar(context, payload)
   local id = context.user_id
   local d = nk.json_decode(payload or "{}")
   local i = math.floor(tonumber(d.ranura) or 0)
@@ -2289,7 +2308,7 @@ local function rpc_personaje_borrar(context, payload)
   return nk.json_encode({ ok = true })
 end
 
-local function rpc_borrar_mi_cuenta(context, payload)
+function RPC.borrar_mi_cuenta(context, payload)
   local id = context.user_id
   if not id or id == "" then error("sin cuenta") end
   local ok, d = pcall(nk.json_decode, payload or "")
@@ -2321,18 +2340,18 @@ local function rpc_borrar_mi_cuenta(context, payload)
   return nk.json_encode({ ok = true })
 end
 
-nk.register_rpc(rpc_borrar_mi_cuenta, "borrar_mi_cuenta")
-nk.register_rpc(rpc_personaje_borrar, "personaje_borrar")
-nk.register_rpc(rpc_admin_yo, "admin_yo")
-nk.register_rpc(rpc_admin_cuentas, "admin_cuentas")
-nk.register_rpc(rpc_admin_cuenta, "admin_cuenta")
-nk.register_rpc(rpc_admin_guardar, "admin_guardar")
-nk.register_rpc(rpc_admin_banear, "admin_banear")
-nk.register_rpc(rpc_admin_echar, "admin_echar")
-nk.register_rpc(rpc_admin_borrar_personaje, "admin_borrar_personaje")
-nk.register_rpc(rpc_admin_catalogo, "admin_catalogo")
-nk.register_rpc(rpc_admin_mercado, "admin_mercado")
-nk.register_rpc(rpc_admin_mercado_quitar, "admin_mercado_quitar")
+nk.register_rpc(RPC.borrar_mi_cuenta, "borrar_mi_cuenta")
+nk.register_rpc(RPC.personaje_borrar, "personaje_borrar")
+nk.register_rpc(RPC.admin_yo, "admin_yo")
+nk.register_rpc(RPC.admin_cuentas, "admin_cuentas")
+nk.register_rpc(RPC.admin_cuenta, "admin_cuenta")
+nk.register_rpc(RPC.admin_guardar, "admin_guardar")
+nk.register_rpc(RPC.admin_banear, "admin_banear")
+nk.register_rpc(RPC.admin_echar, "admin_echar")
+nk.register_rpc(RPC.admin_borrar_personaje, "admin_borrar_personaje")
+nk.register_rpc(RPC.admin_catalogo, "admin_catalogo")
+nk.register_rpc(RPC.admin_mercado, "admin_mercado")
+nk.register_rpc(RPC.admin_mercado_quitar, "admin_mercado_quitar")
 
 -- Señales del panel a una partida (mundo o batalla).
 local function senal(dispatcher, state, datos)
@@ -2345,6 +2364,7 @@ local function senal(dispatcher, state, datos)
     local p = datos.personaje
     j.bando, j.raza, j.progreso = p.bando, p.raza, p.progreso
     j.sexo = sexo_valido(p.sexo)
+    j.ojos, j.boca = opcion(p.ojos, OJOS_N), opcion(p.boca, BOCAS_N)
     j.oro, j.monedas_bg, j.gremio = p.oro, p.monedas_bg, p.gremio
     if not state.bg and p.x and p.z then           -- la posición: se le guarda; se nota al volver a entrar
       if j.casa then j.casa = { x = p.x, y = p.y, z = p.z } end
@@ -2443,7 +2463,7 @@ function M.match_join(_, dispatcher, _, state, presences)
       end
       state.jugadores[pr.user_id] = {
         presencia = pr, nombre = (type(p.nombre) == "string" and p.nombre ~= "") and p.nombre or pr.username, bando = p.bando, raza = p.raza, progreso = progreso,
-        sexo = sexo_valido(p.sexo), x = x, y = y, z = z, a = 0, m = false,
+        sexo = sexo_valido(p.sexo), ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), x = x, y = y, z = z, a = 0, m = false,
         vida = 0, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
         oro = tonumber(p.oro) or 0, gremio = p.gremio,
       }
@@ -2471,7 +2491,8 @@ end
 
 valor_guardable = function(j)
   local c = j.casa or j                       -- en el Battleground se guarda la posición del mundo, no la de la arena
-  return { nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = sexo_valido(j.sexo), nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
+  return { nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = sexo_valido(j.sexo),
+           ojos = opcion(j.ojos, OJOS_N), boca = opcion(j.boca, BOCAS_N), nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
            monedas_bg = j.monedas_bg or 0, oro = j.oro or 0, gremio = j.gremio }
 end
 
@@ -2661,7 +2682,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   local lista = {}
   for id, j in pairs(state.jugadores) do
     if j.x then
-      table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo,
+      table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo, ojos = j.ojos or 0, boca = j.boca or 0,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), vm = P.vm_de(j), ko = j.ko > 0,
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
