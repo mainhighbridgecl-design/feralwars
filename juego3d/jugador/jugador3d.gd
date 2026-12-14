@@ -41,6 +41,7 @@ const DANIO_MAX := 80
 
 @export var raza := "gato_maine_coon"
 @export var sexo := "macho"         # "macho" o "hembra": cambia solo el modelo (razas.gd)
+var cara := {"ojos": 0, "boca": 0}   # ojos y boca elegidos al crear el personaje (Razas.cara_de)
 const SALTO_SIN_PROGRESO := 2.4  # bloques (jugador de prueba sin progresión)
 var modo_ninja := ""                  # Ninja (Husky): "shuriken" o "ninjato" en el ataque en curso
 var _pedir_salto := false
@@ -125,7 +126,7 @@ var _combate_hasta := 0.0
 
 
 func _ready() -> void:
-	_modelos = Razas.cargar_modelos(raza, modelo, sexo)
+	_modelos = Razas.cargar_modelos(raza, modelo, sexo, cara)
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
 	# mirando hacia abajo-izquierda de la pantalla al empezar (como frente_izq)
@@ -133,13 +134,14 @@ func _ready() -> void:
 	modelo.rotation.y = _angulo
 
 
-## Cambia la raza y el sexo (los modelos).
-func poner_raza(r: String, s := "macho") -> void:
+## Cambia la raza, el sexo y la cara (los modelos). c: {"ojos": n, "boca": n}.
+func poner_raza(r: String, s := "macho", c := {}) -> void:
 	raza = r
 	sexo = Razas.sexo_valido(s)
+	cara = Razas.cara_de(c)
 	for m in _modelos:
 		m.queue_free()
-	_modelos = Razas.cargar_modelos(raza, modelo, sexo)
+	_modelos = Razas.cargar_modelos(raza, modelo, sexo, cara)
 	poner_calidad_visual(_calidad_visual)
 	desmontar()
 	_ajustar_jinete()
@@ -171,7 +173,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 	for m in _modelos:
 		m.queue_free()
 	rarezas_equipo = rarezas.duplicate()
-	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo)
+	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo, cara)
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
 	_buscar_mat_arma()

@@ -46,6 +46,12 @@ var _grilla: HBoxContainer
 var bando := "gatos"
 var raza := ""
 var sexo := "macho"                 # "macho" o "hembra": la misma raza con el otro modelo (Razas.carpeta)
+var ojos := 0                       # la cara: Razas.OJOS / Razas.BOCAS (0 = la de siempre); solo cambia el modelo
+var boca := 0
+var _nombre_ojos: Label
+var _nombre_boca: Label
+var _vp_cara: SubViewport           # vista 3D del personaje que se está creando (raza, sexo y cara elegidos)
+var _visor_cara: Node3D
 var boton_gmail: Button               # "Entrar con Gmail" (mientras espera al navegador dice "Cancelar")
 var _esperando_google := false
 # Borrar la cuenta (lo pide Google Play; también en la web: servidor/web/borrar-cuenta.html)
@@ -512,12 +518,13 @@ func borrar_cuenta(gmail: bool) -> void:
 
 
 func _armar_personaje() -> void:
-	caja_personaje = _panel(Vector2(1500, 800))
+	# crece hacia abajo (bajar 80): arriba queda donde estaba, debajo del logo. Es la misma pantalla en PC y celular.
+	caja_personaje = _panel(Vector2(1500, 840), 80.0)
 	add_child(caja_personaje)
 	var v := VBoxContainer.new()
-	v.position = Vector2(60, 36)
-	v.size = Vector2(1380, 730)
-	v.add_theme_constant_override("separation", 14)
+	v.position = Vector2(60, 32)
+	v.size = Vector2(1380, 776)
+	v.add_theme_constant_override("separation", 10)
 	caja_personaje.add_child(v)
 	var hn := HBoxContainer.new()
 	hn.add_theme_constant_override("separation", 20)
@@ -562,12 +569,26 @@ func _armar_personaje() -> void:
 	hb.add_child(hs)
 	v.add_child(hb)
 	v.add_child(_etiqueta("Elige tu raza", 34))
+	# las razas y, a la derecha, cómo queda el personaje con la cara elegida
+	var hr := HBoxContainer.new()
+	hr.add_theme_constant_override("separation", 18)
 	_grilla = HBoxContainer.new()
-	_grilla.add_theme_constant_override("separation", 14)
-	_grilla.custom_minimum_size = Vector2(1380, 250)
-	v.add_child(_grilla)
+	_grilla.add_theme_constant_override("separation", 12)
+	_grilla.custom_minimum_size = Vector2(1122, 240)
+	hr.add_child(_grilla)
+	hr.add_child(_armar_vista_cara())
+	v.add_child(hr)
 	texto_raza = _etiqueta("", 30)
 	v.add_child(texto_raza)
+	var hf := HBoxContainer.new()
+	hf.add_theme_constant_override("separation", 60)
+	var f_ojos := _selector_cara("Ojos", -1)
+	_nombre_ojos = f_ojos.get_meta("nombre")
+	hf.add_child(f_ojos)
+	var f_boca := _selector_cara("Boca", 1)
+	_nombre_boca = f_boca.get_meta("nombre")
+	hf.add_child(f_boca)
+	v.add_child(hf)
 	var hc := HBoxContainer.new()
 	hc.add_theme_constant_override("separation", 20)
 	var crear := _boton("Crear personaje", "dorado")
@@ -584,6 +605,64 @@ func _armar_personaje() -> void:
 	v.add_child(mensaje_personaje)
 	_marcar_sexo()
 	elegir_bando("gatos")
+
+
+## Recuadro con el personaje en 3D (de frente a la cámara, como en el retrato del HUD).
+func _armar_vista_cara() -> Control:
+	var marco := Panel.new()
+	marco.add_theme_stylebox_override("panel", _caja(Color(0.08, 0.07, 0.13, 0.85), DORADO.darkened(0.35), 2, 18))
+	marco.custom_minimum_size = Vector2(240, 240)
+	_vp_cara = SubViewport.new()
+	_vp_cara.own_world_3d = true
+	_vp_cara.transparent_bg = true
+	_vp_cara.size = Vector2i(240, 240)
+	_vp_cara.render_target_update_mode = SubViewport.UPDATE_ONCE   # se vuelve a dibujar en _mostrar_cara
+	add_child(_vp_cara)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 1.1                                 # más cerca que el retrato del HUD: cabeza y hombros (la cara está a ~1,2-1,4 m)
+	cam.position = Vector3(0.0, 1.78, 4.0)         # mira al centro ~1,3 m: entran las orejas más altas (~1,83 m)
+	cam.rotation = Vector3(-0.12, 0.0, 0)
+	_vp_cara.add_child(cam)
+	var luz := DirectionalLight3D.new()
+	luz.rotation = Vector3(-0.6, 0.5, 0)
+	_vp_cara.add_child(luz)
+	var amb := WorldEnvironment.new()
+	amb.environment = Environment.new()
+	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	amb.environment.ambient_light_color = Color(0.75, 0.72, 0.8)
+	amb.environment.ambient_light_energy = 0.8
+	_vp_cara.add_child(amb)
+	_visor_cara = Node3D.new()
+	_visor_cara.rotation.y = 0.3
+	_vp_cara.add_child(_visor_cara)
+	var t := TextureRect.new()
+	t.texture = _vp_cara.get_texture()
+	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marco.add_child(t)
+	return marco
+
+
+## "Ojos ◀ Clásicos ▶": paso = -1 para los ojos, 1 para la boca (solo para saber cuál cambia).
+func _selector_cara(titulo: String, paso: int) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var t := _etiqueta(titulo, 30)
+	t.custom_minimum_size = Vector2(80, 0)
+	h.add_child(t)
+	var nombre_l := _etiqueta("", 28)
+	nombre_l.custom_minimum_size = Vector2(230, 0)
+	nombre_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for d in [-1, 1]:
+		var b := _boton("◀" if d < 0 else "▶")
+		b.custom_minimum_size = Vector2(72, 64)
+		b.pressed.connect(func() -> void: cambiar_cara("ojos" if paso < 0 else "boca", d))
+		h.add_child(b)
+		if d < 0:
+			h.add_child(nombre_l)
+	h.set_meta("nombre", nombre_l)
+	return h
 
 
 ## "Tus personajes": tres tarjetas (personaje o ranura vacía), Jugar / Borrar / Crear, y Salir.
@@ -735,6 +814,9 @@ func abrir_creador() -> void:
 	caja_personaje.visible = true
 	campo_nombre.text = ""
 	mensaje_personaje.text = ""
+	ojos = 0
+	boca = 0
+	_mostrar_cara()
 	campo_nombre.grab_focus()
 
 
@@ -792,12 +874,13 @@ func _llenar_razas() -> void:
 		bt.texture_normal = Razas.retrato(r, sexo)
 		bt.ignore_texture_size = true
 		bt.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		bt.custom_minimum_size = Vector2(180, 200)
+		bt.custom_minimum_size = Vector2(150, 180)
 		bt.pressed.connect(func() -> void: elegir_raza(r))
 		caja.add_child(bt)
-		var l := _etiqueta(Razas.nombre(r), 20)
+		var l := _etiqueta(Razas.nombre(r), 19)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.custom_minimum_size = Vector2(180, 0)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(150, 0)
 		caja.add_child(l)
 		_grilla.add_child(caja)
 		_botones_raza[r] = bt
@@ -830,6 +913,31 @@ func elegir_raza(r: String) -> void:
 	for k in _botones_raza:
 		_botones_raza[k].modulate = Color.WHITE if k == r else Color(0.5, 0.5, 0.5)
 	texto_raza.text = "%s · %s · %s" % [Razas.nombre(r), Razas.SEXO_NOMBRE[sexo], Razas.clase(r)]
+	_mostrar_cara()
+
+
+## Pasa a la opción siguiente (d = 1) o anterior (d = -1) de ojos o boca, dando la vuelta.
+func cambiar_cara(parte: String, d: int) -> void:
+	if parte == "ojos":
+		ojos = posmod(ojos + d, Razas.OJOS.size())
+	else:
+		boca = posmod(boca + d, Razas.BOCAS.size())
+	_mostrar_cara()
+
+
+## Nombres de la cara elegida y el modelo 3D de la vista (desnudo y sin arma, como parte el personaje).
+func _mostrar_cara() -> void:
+	if _nombre_ojos == null or _visor_cara == null or raza == "":
+		return
+	_nombre_ojos.text = Razas.OJOS[ojos]
+	_nombre_boca.text = Razas.BOCAS[boca]
+	for h in _visor_cara.get_children():
+		_visor_cara.remove_child(h)
+		h.queue_free()
+	var cuadros := Razas.cargar_modelos_equipo(raza, _visor_cara, {}, null, sexo, {"ojos": ojos, "boca": boca})
+	for i in cuadros.size():
+		cuadros[i].visible = i == 0
+	_vp_cara.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _ocupado(si: bool) -> void:
@@ -915,7 +1023,7 @@ func _token_google() -> String:
 func crear_personaje() -> void:
 	_ocupado(true)
 	mensaje_personaje.text = "Creando…"
-	var err: String = await Red.crear_personaje(bando, raza, campo_nombre.text.strip_edges(), sexo)
+	var err: String = await Red.crear_personaje(bando, raza, campo_nombre.text.strip_edges(), sexo, {"ojos": ojos, "boca": boca})
 	_ocupado(false)
 	if err != "":
 		mensaje_personaje.text = err

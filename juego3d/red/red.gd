@@ -87,7 +87,7 @@ var clave_servidor := "25fcb36a8739e0a20554f1dc6b17e81d"
 var token := ""
 var usuario_id := ""
 var nombre := ""
-var personaje := {}                    # {bando, raza, sexo, nivel, x, y, z}  (sexo: "macho" o "hembra"; sin él, macho)
+var personaje := {}                    # {bando, raza, sexo, ojos, boca, nivel, x, y, z}  (sexo: "macho" o "hembra"; sin él, macho; ojos y boca: Razas.cara_de)
 var partida_id := ""
 var en_mundo := false
 var progreso: Progresion = null       # nivel, stats y habilidades del personaje en juego (va en personaje["progreso"])
@@ -236,9 +236,11 @@ func borrar_personaje(ranura: int, nombre_escrito: String) -> String:
 	return str(r["error"]) if r.has("error") else ""
 
 
-func crear_personaje(bando: String, raza: String, nombre_pj := "", sexo := "macho") -> String:
+## cara: {"ojos": n, "boca": n} (Razas.cara_de; el servidor la vuelve a revisar).
+func crear_personaje(bando: String, raza: String, nombre_pj := "", sexo := "macho", cara := {}) -> String:
+	var c := Razas.cara_de(cara)
 	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza, "nombre": nombre_pj,
-		"sexo": Razas.sexo_valido(sexo)})
+		"sexo": Razas.sexo_valido(sexo), "ojos": c["ojos"], "boca": c["boca"]})
 	if r.has("error"):
 		return str(r["error"])
 	personaje = r
@@ -298,10 +300,11 @@ func entrar_sin_conexion() -> void:
 	nombre = NOMBRE_SIN_CONEXION
 
 
-func crear_personaje_local(bando: String, raza: String, sexo := "macho") -> String:
+func crear_personaje_local(bando: String, raza: String, sexo := "macho", cara := {}) -> String:
 	if not Razas.BANDOS.has(bando) or not raza in Razas.BANDOS[bando]:
 		return "La raza no es de ese bando."
-	personaje = {"bando": bando, "raza": raza, "sexo": Razas.sexo_valido(sexo), "nivel": 1}
+	var c := Razas.cara_de(cara)
+	personaje = {"bando": bando, "raza": raza, "sexo": Razas.sexo_valido(sexo), "ojos": c["ojos"], "boca": c["boca"], "nivel": 1}
 	nombre = NOMBRE_SIN_CONEXION
 	return guardar_personaje_local()
 
