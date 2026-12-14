@@ -15,12 +15,19 @@ const PANTANO_ID := "pantano"
 @export var luciernagas_max := 28
 @export var polen_max := 42
 @export var bruma_max := 18
+## La bruma va pegada al suelo, bajo la cámara (que está a ~1,8 sobre los pies): antes salía a 2,2 de alto,
+## justo a la altura de la cámara, y un cuadro de bruma podía quedar delante tapando media pantalla.
+@export var altura_bruma := 0.55        # centro de la bruma sobre los pies del jugador
+## Cerca de la cámara la bruma se desvanece (distancia de cámara en bloques): nunca tapa la vista.
+@export var bruma_invisible_hasta := 2.5
+@export var bruma_visible_desde := 7.0
 
 var _luciernagas: CPUParticles3D
 var _polen: CPUParticles3D
 var _bruma: CPUParticles3D
 
 var _activo := true            # empiezan encendidas por defecto: _ready las apaga hasta entrar al pantano
+var _textura_suave: GradientTexture2D = null   # círculo blanco que se desvanece al borde (sin esquinas)
 
 
 func _ready() -> void:
@@ -31,6 +38,7 @@ func _ready() -> void:
 	add_child(_luciernagas)
 	add_child(_polen)
 	add_child(_bruma)
+	_bruma.position.y = altura_bruma - altura_centro
 	_poner_activo(false)
 
 
@@ -76,7 +84,28 @@ func _material_particula(color: Color, energia: float = 0.0) -> StandardMaterial
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.disable_receive_shadows = true
+	m.albedo_texture = _textura_redonda()      # redondas y suaves: antes eran cuadrados de borde duro
+	m.emission_texture = m.albedo_texture
 	return m
+
+
+## Círculo blanco opaco al centro que se vuelve transparente hacia el borde. Se comparte entre las tres.
+func _textura_redonda() -> GradientTexture2D:
+	if _textura_suave != null:
+		return _textura_suave
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.45, Color(1, 1, 1, 0.75))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 64
+	t.height = 64
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	_textura_suave = t
+	return t
 
 
 func _mesh_quad(tam: float, mat: Material) -> QuadMesh:
@@ -143,7 +172,11 @@ func _crear_bruma() -> CPUParticles3D:
 	p.preprocess = 7.0
 	p.speed_scale = 0.25
 	p.local_coords = true
-	p.mesh = _mesh_quad(1.8, _material_particula(Color(0.55, 0.68, 0.56, 0.14), 0.0))
+	var mat := _material_particula(Color(0.55, 0.68, 0.56, 0.14), 0.0)
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	mat.distance_fade_min_distance = bruma_invisible_hasta
+	mat.distance_fade_max_distance = bruma_visible_desde
+	p.mesh = _mesh_quad(1.8, mat)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = Vector3(radio_visible, 0.45, radio_visible)
 	p.direction = Vector3(0.25, 0.02, -0.2)
