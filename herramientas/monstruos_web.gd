@@ -1,0 +1,77 @@
+extends SceneTree
+## Retratos de los 47 monstruos para la web (servidor/web/img/monstruos/<id>.webp, fondo transparente), con su modelo
+## de verdad (arte3d/monstruos/<modelo>/modelo.glb), el tono de las variantes del continente ("tinte") y el brillo de
+## los jefes, igual que en el juego (juego3d/combate/monstruo3d.gd).
+##   xvfb-run -a godot --path . --rendering-driver opengl3 -s herramientas/monstruos_web.gd
+
+const TAM := 512
+const SALIDA := "res://servidor/web/img/monstruos"
+
+
+func _initialize() -> void:
+	correr.call_deferred()
+
+
+func correr() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SALIDA))
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json"))
+	var vp := SubViewport.new()
+	vp.size = Vector2i(TAM, TAM)
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(vp)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	vp.add_child(cam)
+	var luz := DirectionalLight3D.new()
+	luz.rotation = Vector3(-0.75, 0.55, 0)
+	luz.light_energy = 1.1
+	vp.add_child(luz)
+	var amb := WorldEnvironment.new()
+	amb.environment = Environment.new()
+	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	amb.environment.ambient_light_color = Color(0.85, 0.82, 0.88)
+	amb.environment.ambient_light_energy = 0.8
+	vp.add_child(amb)
+	for m in d["monstruos"]:
+		var raiz := Node3D.new()
+		vp.add_child(raiz)
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://juego3d/materiales/voxel.gdshader")
+		if m.has("tinte"):
+			var t: Array = m["tinte"]
+			mat.set_shader_parameter("luz_calida", Color(float(t[0]), float(t[1]), float(t[2])))
+		if str(m["rango"]) != "normal":
+			mat.set_shader_parameter("brillo_extra", 0.35)
+			mat.set_shader_parameter("fuerza_rim", 0.75)
+		var ruta := "res://arte3d/monstruos/%s/modelo.glb" % str(m.get("modelo", m["id"]))
+		var n: Node3D = (load(ruta) as PackedScene).instantiate()
+		raiz.add_child(n)
+		raiz.rotation.y = -0.6                      # de tres cuartos, mirando hacia la izquierda
+		var caja := AABB()
+		var primera := true
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = mat
+			var a: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+			caja = a if primera else caja.merge(a)
+			primera = false
+		var centro := caja.get_center()
+		cam.size = maxf(caja.size.y, maxf(caja.size.x, caja.size.z)) * 1.25
+		cam.position = centro + Vector3(0, caja.size.y * 0.15, 20)
+		cam.look_at(centro, Vector3.UP)
+		await process_frame
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var img := vp.get_texture().get_image()
+		var usado := img.get_used_rect()
+		if usado.size.x > 0:
+			img = img.get_region(usado.grow(6).intersection(Rect2i(Vector2i.ZERO, img.get_size())))
+		var alto := mini(320, img.get_height())
+		img.resize(int(img.get_width() * float(alto) / img.get_height()), alto, Image.INTERPOLATE_LANCZOS)
+		img.save_webp(ProjectSettings.globalize_path(SALIDA.path_join(str(m["id"]) + ".webp")), true, 0.9)
+		print("[monstruo] ", m["id"])
+		raiz.queue_free()
+		await process_frame
+	quit()
