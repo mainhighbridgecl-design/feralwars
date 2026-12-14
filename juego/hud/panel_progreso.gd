@@ -27,15 +27,15 @@ const BotsH := preload("res://juego3d/bots/bots.gd")
 
 signal cerrado
 
-const TAM := Vector2(1640, 990)
+const TAM := Vector2(1900, 1000)
 const ALTO_NODO := 94.0
 const PASO_NODO := 100.0
-const CREMA := Color("edf5ff")
-const OSCURO := Color(0.12, 0.08, 0.1)
-const DORADO := Color("ffcf80")
-const GRIS := Color("b1c4dc")
-const ROJO := Color(1.0, 0.42, 0.38)
-const VERDE := Color(0.56, 0.9, 0.5)
+static var CREMA := Color(0.98, 0.92, 0.78)
+static var OSCURO := Color(0.12, 0.08, 0.1)
+static var DORADO := Color(1.0, 0.82, 0.38)
+static var GRIS := Color(0.68, 0.66, 0.7)
+static var ROJO := Color(1.0, 0.42, 0.38)
+static var VERDE := Color(0.56, 0.9, 0.5)
 
 const TEX_PANEL_GRANDE := preload("res://arte/hud/panel_grande.png")
 const TEX_PANEL_CHICO := preload("res://arte/hud/panel_chico.png")
@@ -87,63 +87,37 @@ static func icono(nombre: String, tipo: String) -> Texture2D:
 	return TEX_PASIVA_VACIA if tipo == "pasiva" else TEX_SLOT_VACIO
 
 
+## Toma los colores de la piel elegida (TemaUI): pergamino (predeterminada) u oscuro.
+static func aplicar_colores() -> void:
+	TemaUI.cargar()
+	CREMA = TemaUI.texto()
+	OSCURO = TemaUI.contorno()
+	DORADO = TemaUI.acento()
+	GRIS = TemaUI.gris()
+	ROJO = TemaUI.rojo()
+	VERDE = TemaUI.verde()
+	for r in ["normal", "superior", "epico", "legendario"]:
+		COLOR_RAREZA[r] = TemaUI.color_rareza(r)
+
+
+# índices de pestaña: 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas
+# (en pantalla van en otro orden; los índices se mantienen para quien abre una pestaña por número)
+const ORDEN_PESTANAS := [0, 1, 2, 4, 7, 6, 5, 3]
+const NOMBRES_PESTANA := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja", "Batalla", "Mercado", "Monturas"]
+const ICONOS_PESTANA := ["stats", "habilidades", "equipo", "opciones", "forja", "batalla", "mercado", "monturas"]
+const TECLAS_PESTANA := ["C", "K", "I", "O", "U", "B", "L", "N"]          # atajos en PC (hud.gd TECLAS_MENU)
+const X_CONTENIDO := 300.0          # el contenido (1560 x 830) empieza a la derecha de las pestañas
+const Y_CONTENIDO := 140.0
+
+var _panel: Control
+var _titulo: Label
+var _iconos_pestana: Array[TextureRect] = []
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
-	var fondo := ColorRect.new()
-	fondo.color = Color(0, 0, 0, 0.55)
-	fondo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	fondo.mouse_filter = MOUSE_FILTER_STOP
-	add_child(fondo)
-
-	var panel := Panel.new()
-	var base := _estilo(0.8)
-	base.bg_color = Color("0d1829fc")
-	base.border_color = Color("ac8857")
-	base.set_corner_radius_all(22)
-	base.shadow_size = 16
-	base.shadow_color = Color("030812a8")
-	panel.add_theme_stylebox_override("panel",base)
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -TAM.x / 2.0
-	panel.offset_right = TAM.x / 2.0
-	panel.offset_top = -TAM.y / 2.0
-	panel.offset_bottom = TAM.y / 2.0
-	panel.name = "Panel"
-	add_child(panel)
-
-	# índices de pestaña: 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas
-	# (en pantalla van en otro orden; los índices se mantienen para quien abre una pestaña por número)
-	var orden := [0, 1, 2, 4, 7, 6, 5, 3]
-	var nombres := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja", "Batalla", "Mercado", "Monturas"]
-	_botones_pestana.resize(8)
-	for k in orden.size():
-		var i: int = orden[k]
-		var b := _boton(nombres[i], 23)
-		if i==0:
-			b.text = "Atributos"
-		b.position = Vector2(40 + k * 168, 28)
-		b.size = Vector2(160, 88)
-		b.name = "Pestana_" + nombres[i]
-		b.pressed.connect(_elegir_pestana.bind(i))
-		panel.add_child(b)
-		_botones_pestana[i] = b
-	var cerrar := _boton("Cerrar", 30)
-	cerrar.add_theme_color_override("font_color",Color("ffb0a0"))
-	cerrar.position = Vector2(TAM.x - 240, 28)
-	cerrar.size = Vector2(200, 88)
-	cerrar.pressed.connect(cerrar_panel)
-	panel.add_child(cerrar)
-
-	_contenido = Control.new()
-	_contenido.position = Vector2(40, 132)
-	_contenido.size = TAM - Vector2(80, 160)
-	_contenido.mouse_filter = MOUSE_FILTER_PASS
-	panel.add_child(_contenido)
-
+	_construir()
 	if progreso != null:
 		progreso.cambio.connect(_redibujar)
 		progreso.equipo_cambiado.connect(_redibujar)
@@ -152,6 +126,237 @@ func _ready() -> void:
 	Red.mercado_lista.connect(func(_l) -> void: if _pestana == 6: _redibujar())
 	Red.oro_cambio.connect(func(_o, _g) -> void: if _pestana == 6 or _pestana == 2: _redibujar())
 	_elegir_pestana(_pestana)
+	# entrada: el panel crece con un pequeño rebote
+	_panel.pivot_offset = TAM / 2.0
+	_panel.scale = Vector2(0.92, 0.92)
+	_panel.modulate.a = 0.0
+	var tw := create_tween().set_parallel()
+	tw.tween_property(_panel, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_panel, "modulate:a", 1.0, 0.18)
+
+
+## Arma el marco, las pestañas del costado y el área del contenido con la piel actual.
+func _construir() -> void:
+	aplicar_colores()
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_botones_pestana.clear()
+	_iconos_pestana.clear()
+	theme = TemaUI.tema_godot()
+
+	var fondo := ColorRect.new()
+	fondo.color = Color(0.02, 0.04, 0.12, 0.62) if TemaUI.oscuro else Color(0.05, 0.03, 0.0, 0.55)
+	fondo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	fondo.mouse_filter = MOUSE_FILTER_STOP
+	add_child(fondo)
+
+	_panel = Control.new()
+	_panel.anchor_left = 0.5
+	_panel.anchor_right = 0.5
+	_panel.anchor_top = 0.5
+	_panel.anchor_bottom = 0.5
+	_panel.offset_left = -TAM.x / 2.0
+	_panel.offset_right = TAM.x / 2.0
+	_panel.offset_top = -TAM.y / 2.0
+	_panel.offset_bottom = TAM.y / 2.0
+	_panel.name = "Panel"
+	add_child(_panel)
+	if TemaUI.oscuro:
+		_marco_oscuro()
+	else:
+		_marco_pergamino()
+
+	var en_pc := not OS.has_feature("mobile") and not OS.has_feature("web_android") and not OS.has_feature("web_ios")
+	_botones_pestana.resize(8)
+	_iconos_pestana.resize(8)
+	for k in ORDEN_PESTANAS.size():
+		var i: int = ORDEN_PESTANAS[k]
+		var b := Button.new()
+		b.text = "Atributos" if i == 0 else NOMBRES_PESTANA[i]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = Control.FOCUS_NONE
+		b.position = Vector2(_x_pestana(false), 118 + k * 104)
+		b.size = Vector2(236, 92)
+		b.name = "Pestana_" + NOMBRES_PESTANA[i]
+		b.add_theme_font_override("font", TemaUI.fuente_titulo() if not TemaUI.oscuro else TemaUI.fuente_boton())
+		b.add_theme_font_size_override("font_size", 23 if not TemaUI.oscuro else 19)
+		b.pressed.connect(_elegir_pestana.bind(i))
+		_panel.add_child(b)
+		var ic := TextureRect.new()
+		ic.texture = TemaUI.tex("icono_" + ICONOS_PESTANA[i])
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.position = Vector2(14, 28)
+		ic.size = Vector2(36, 36)
+		ic.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(ic)
+		if en_pc:
+			var tecla := Label.new()
+			tecla.text = TECLAS_PESTANA[i]
+			tecla.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			tecla.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			tecla.position = Vector2(200, 31)
+			tecla.size = Vector2(28, 28)
+			tecla.name = "Tecla"
+			tecla.mouse_filter = MOUSE_FILTER_IGNORE
+			tecla.add_theme_font_override("font", TemaUI.fuente_boton())
+			tecla.add_theme_font_size_override("font_size", 17)
+			var fondo_t := StyleBoxFlat.new()
+			fondo_t.set_corner_radius_all(6)
+			fondo_t.bg_color = Color(1, 1, 1, 0.08) if TemaUI.oscuro else Color("2b1608")
+			tecla.add_theme_stylebox_override("normal", fondo_t)
+			b.add_child(tecla)
+		_botones_pestana[i] = b
+		_iconos_pestana[i] = ic
+
+	var cerrar := _boton("Cerrar", 28)
+	cerrar.position = Vector2(TAM.x - 230, 34)
+	cerrar.size = Vector2(180, 74)
+	cerrar.pressed.connect(cerrar_panel)
+	_panel.add_child(cerrar)
+
+	_contenido = Control.new()
+	_contenido.position = Vector2(X_CONTENIDO, Y_CONTENIDO)
+	_contenido.size = Vector2(1560, 830)
+	_contenido.mouse_filter = MOUSE_FILTER_PASS
+	_panel.add_child(_contenido)
+
+
+func _x_pestana(activa: bool) -> float:
+	return (46.0 if activa else 22.0) if not TemaUI.oscuro else 30.0
+
+
+## Madera con clavos, hoja de pergamino a la derecha de las pestañas y la cinta roja del título.
+func _marco_pergamino() -> void:
+	var madera := NinePatchRect.new()
+	madera.texture = TemaUI.tex("madera")
+	for m in ["patch_margin_left", "patch_margin_top", "patch_margin_right", "patch_margin_bottom"]:
+		madera.set(m, 44)
+	madera.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE
+	madera.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_TILE
+	madera.size = TAM
+	madera.mouse_filter = MOUSE_FILTER_IGNORE
+	_panel.add_child(madera)
+	var hoja := NinePatchRect.new()
+	hoja.texture = TemaUI.tex("pergamino")
+	for m in ["patch_margin_left", "patch_margin_top", "patch_margin_right", "patch_margin_bottom"]:
+		hoja.set(m, 70)
+	hoja.position = Vector2(274, 30)
+	hoja.size = TAM - Vector2(274 + 30, 60)
+	hoja.mouse_filter = MOUSE_FILTER_IGNORE
+	_panel.add_child(hoja)
+	var adornos := _Adornos.new()
+	adornos.position = hoja.position
+	adornos.size = hoja.size
+	_panel.add_child(adornos)
+	var cinta := NinePatchRect.new()
+	cinta.texture = TemaUI.tex("cinta_roja")
+	cinta.patch_margin_left = 50
+	cinta.patch_margin_right = 50
+	cinta.position = Vector2(X_CONTENIDO + 1560 / 2.0 - 250, -14)
+	cinta.size = Vector2(500, 92)
+	cinta.mouse_filter = MOUSE_FILTER_IGNORE
+	_panel.add_child(cinta)
+	_titulo = Label.new()
+	_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_titulo.position = cinta.position
+	_titulo.size = cinta.size
+	var ls := LabelSettings.new()
+	ls.font = TemaUI.fuente_titulo()
+	ls.font_size = 44
+	ls.font_color = Color("ffe9b0")
+	ls.outline_size = 6
+	ls.outline_color = Color("3d0a0c")
+	_titulo.label_settings = ls
+	_panel.add_child(_titulo)
+
+
+## Cristal oscuro: barra de pestañas y panel principal con borde de neón, esquinas con rombos.
+func _marco_oscuro() -> void:
+	var barra := Panel.new()
+	var eb := StyleBoxFlat.new()
+	eb.bg_color = Color(0.05, 0.08, 0.18, 0.88)
+	eb.set_corner_radius_all(28)
+	eb.set_border_width_all(2)
+	eb.border_color = Color(1, 1, 1, 0.14)
+	barra.add_theme_stylebox_override("panel", eb)
+	barra.position = Vector2(0, 0)
+	barra.size = Vector2(296, TAM.y)
+	barra.mouse_filter = MOUSE_FILTER_IGNORE
+	_panel.add_child(barra)
+	var principal := Panel.new()
+	var ep := StyleBoxFlat.new()
+	ep.bg_color = Color(0.05, 0.07, 0.17, 0.9)
+	ep.set_corner_radius_all(28)
+	ep.set_border_width_all(2)
+	ep.border_color = Color(0.49, 0.99, 1.0, 0.22)
+	ep.shadow_color = Color(0.0, 0.6, 1.0, 0.18)
+	ep.shadow_size = 24
+	principal.add_theme_stylebox_override("panel", ep)
+	principal.position = Vector2(270 + 4, 0) + Vector2(10, 0)
+	principal.size = TAM - Vector2(284, 0)
+	principal.mouse_filter = MOUSE_FILTER_IGNORE
+	_panel.add_child(principal)
+	var adornos := _Adornos.new()
+	adornos.position = principal.position
+	adornos.size = principal.size
+	_panel.add_child(adornos)
+	_titulo = Label.new()
+	_titulo.position = Vector2(X_CONTENIDO + 10, 22)
+	_titulo.size = Vector2(900, 90)
+	_titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var ls := LabelSettings.new()
+	ls.font = TemaUI.fuente_titulo()
+	ls.font_size = 60
+	ls.font_color = Color("c8fbff")
+	ls.outline_size = 3
+	ls.outline_color = Color("00e5ff")
+	ls.shadow_color = Color(0.0, 0.9, 1.0, 0.45)
+	ls.shadow_size = 14
+	ls.shadow_offset = Vector2.ZERO
+	_titulo.label_settings = ls
+	_panel.add_child(_titulo)
+
+
+## Ornamentos del marco: en pergamino, esquinas de tinta; en oscuro, esquinas de neón con rombos y la línea de luz.
+class _Adornos extends Control:
+	func _ready() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _rombo(c: Vector2, r: float, col: Color) -> void:
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), col)
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		if TemaUI.oscuro:
+			var neon := Color(0.49, 0.99, 1.0, 0.65)
+			var l := 70.0
+			var m := 18.0
+			for esq in [Vector2(m, m), Vector2(w - m, m), Vector2(m, h - m), Vector2(w - m, h - m)]:
+				var dx := l if esq.x < w / 2 else -l
+				var dy := l if esq.y < h / 2 else -l
+				draw_polyline(PackedVector2Array([esq + Vector2(0, dy), esq, esq + Vector2(dx, 0)]), neon, 3.0, true)
+				_rombo(esq, 8, Color("7dfcff"))
+			for i in 30:                                   # línea de luz arriba, más fuerte al centro
+				var x0 := 60.0 + (w - 120.0) * i / 30.0
+				var x1 := 60.0 + (w - 120.0) * (i + 1) / 30.0
+				var a := 1.0 - absf((i + 0.5) / 30.0 - 0.5) * 2.0
+				draw_line(Vector2(x0, 1), Vector2(x1, 1), Color(0.3, 0.9, 1.0, a * 0.9), 2.0)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 7
+			for i in 18:                                   # estrellas
+				draw_circle(Vector2(rng.randf_range(40, w - 40), rng.randf_range(40, h - 40)), rng.randf_range(1.0, 2.2), Color(0.8, 0.97, 1.0, rng.randf_range(0.25, 0.6)))
+		else:
+			var tinta := Color(0.48, 0.28, 0.14, 0.55)
+			var l := 64.0
+			var m := 22.0
+			for esq in [Vector2(m, m), Vector2(w - m, m), Vector2(m, h - m), Vector2(w - m, h - m)]:
+				var dx := l if esq.x < w / 2 else -l
+				var dy := l if esq.y < h / 2 else -l
+				draw_polyline(PackedVector2Array([esq + Vector2(0, dy), esq, esq + Vector2(dx, 0)]), tinta, 3.0, true)
+				_rombo(esq, 6, Color(0.79, 0.59, 0.29, 0.8))
 
 
 func abrir(pestana: int) -> void:
@@ -172,14 +377,47 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _elegir_pestana(i: int) -> void:
+	var cambio := i != _pestana
 	_pestana = i
 	if i == 6:
 		Red.mercado_ver()
 	for j in _botones_pestana.size():
+		var b := _botones_pestana[j]
+		if b == null:
+			continue
 		var activa := j == i
-		_botones_pestana[j].add_theme_stylebox_override("normal", _estilo(1.35 if activa else 0.8))
-		_botones_pestana[j].add_theme_color_override("font_color", DORADO if activa else GRIS)
+		for est in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(est, TemaUI.caja_pestana(activa))
+		if TemaUI.oscuro:
+			b.add_theme_color_override("font_color", Color.WHITE if activa else Color("9fb3d9"))
+			b.add_theme_color_override("font_hover_color", Color.WHITE)
+			_iconos_pestana[j].modulate = Color.WHITE if activa else Color("9fb3d9")
+		else:
+			b.add_theme_color_override("font_color", Color("4a2a0e") if activa else Color("f2dcae"))
+			b.add_theme_color_override("font_hover_color", Color("4a2a0e") if activa else Color.WHITE)
+			_iconos_pestana[j].modulate = Color("7a1418") if activa else Color("f2dcae")
+		var tecla := b.get_node_or_null("Tecla") as Label
+		if tecla != null:
+			tecla.add_theme_color_override("font_color", (Color("031018") if activa else Color("9fb3d9")) if TemaUI.oscuro else (Color("f9e3b0") if activa else Color("d9b97a")))
+			var ft := tecla.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+			if ft != null:
+				ft.bg_color = (Color("00e5ff") if activa else Color(1, 1, 1, 0.08)) if TemaUI.oscuro else (Color("7a1418") if activa else Color("2b1608"))
+				tecla.add_theme_stylebox_override("normal", ft)
+		var x := _x_pestana(activa)
+		if is_inside_tree() and not is_equal_approx(b.position.x, x):
+			create_tween().tween_property(b, "position:x", x, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		else:
+			b.position.x = x
+	if _titulo != null:
+		var nombre: String = ("Atributos" if i == 0 else str(NOMBRES_PESTANA[i])).to_upper()
+		_titulo.text = ("❦  %s  ❦" % nombre) if not TemaUI.oscuro else nombre
 	_redibujar()
+	if cambio and is_instance_valid(_contenido):      # el contenido nuevo entra deslizándose
+		_contenido.modulate.a = 0.0
+		_contenido.position.x = X_CONTENIDO + 40
+		var tw := create_tween().set_parallel()
+		tw.tween_property(_contenido, "position:x", X_CONTENIDO, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_contenido, "modulate:a", 1.0, 0.18)
 
 
 func _redibujar() -> void:
@@ -217,13 +455,13 @@ const Montura := preload("res://juego3d/jugador/montura.gd")
 ## los minijefes y jefes; tocar uno = dónde conseguirlo), Crear y Elegir para montar.
 func _medidor(padre: Control, pos: Vector2, ancho: float, actual: int, total: int) -> void:
 	var pista := ColorRect.new()
-	pista.color = Color("0b1526")
+	pista.color = TemaUI.trazo().lerp(TemaUI.contorno(),0.3)
 	pista.position = pos
 	pista.size = Vector2(ancho,7)
 	pista.mouse_filter = MOUSE_FILTER_IGNORE
 	padre.add_child(pista)
 	var valor := ColorRect.new()
-	valor.color = Color("65dfbb") if actual>=total else Color("efb764")
+	valor.color = TemaUI.verde() if actual>=total else (Color("efb764") if TemaUI.oscuro else Color("cf8226"))
 	valor.size = Vector2(ancho*clampf(float(actual)/maxi(1,total),0,1),7)
 	valor.mouse_filter = MOUSE_FILTER_IGNORE
 	pista.add_child(valor)
@@ -323,7 +561,7 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 			var cosa := Progresion.cosa(str(c))
 			var hay := progreso.cuantos(str(c))
 			var pide := int(receta[c])
-			var bm := _boton_material(str(c), str(cosa.get("nombre", c)), 24, Color(str(cosa.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
+			var bm := _boton_material(str(c), str(cosa.get("nombre", c)), 24, _tinta(Color(str(cosa.get("color", "#ffffff")))))
 			bm.position = Vector2(22, y - 4)
 			caja.add_child(bm)
 			_medidor(caja,Vector2(tam.x-475,y+15),266,hay,pide)
@@ -443,7 +681,7 @@ func _armar_stats() -> void:
 		var linea := ColorRect.new()
 		linea.position = Vector2(5,12)
 		linea.size = Vector2(5,paso-34)
-		linea.color = DORADO if int(p.stats.get(s,0))>0 else Color("50708b")
+		linea.color = DORADO if int(p.stats.get(s,0))>0 else GRIS
 		linea.mouse_filter = MOUSE_FILTER_IGNORE
 		fila.add_child(linea)
 		var n := _etiqueta(Progresion.NOMBRE_STAT[s], 31)
@@ -532,7 +770,7 @@ func _armar_habilidades() -> void:
 
 	# --- arriba: retrato, raza y pasiva de raza
 	var marco := TextureRect.new()
-	marco.texture = TEX_MARCO
+	marco.texture = TemaUI.casilla("normal")
 	marco.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	marco.position = Vector2(0, 0)
 	marco.size = Vector2(118, 118)
@@ -811,7 +1049,7 @@ func _armar_opciones() -> void:
 		sl.value = float(s.get(f[1])) if s != null else 1.0
 		# barra gruesa (para el dedo) con los colores del panel: fondo oscuro, lleno dorado
 		var fondo_sl := StyleBoxFlat.new()
-		fondo_sl.bg_color = Color(0.12, 0.1, 0.16)
+		fondo_sl.bg_color = Color(0.06, 0.09, 0.2) if TemaUI.oscuro else Color("e2c894")
 		fondo_sl.border_color = DORADO
 		fondo_sl.set_border_width_all(2)
 		fondo_sl.set_corner_radius_all(10)
@@ -835,8 +1073,9 @@ func _armar_opciones() -> void:
 				Son.ef("ui_punto"))
 		_contenido.add_child(sl)
 		_contenido.add_child(pct)
-	_armar_graficos(420.0)
-	_armar_bots(640.0)
+	_armar_graficos(380.0)
+	_armar_piel(560.0)
+	_armar_bots(690.0)
 	var cfg := ConfigFile.new()
 	cfg.load("user://ajustes.cfg")
 	for i in 2:
@@ -850,6 +1089,29 @@ func _armar_opciones() -> void:
 			cfg.save("user://ajustes.cfg")
 			Engine.max_fps = limite
 			_redibujar())
+		_contenido.add_child(b)
+
+
+## Estilo de los menús: Pergamino (predeterminado) u Oscuro. Al elegir, el panel se rearma con la piel nueva.
+func _armar_piel(y: float) -> void:
+	var l := _etiqueta("Menús", 36)
+	l.position = Vector2(30, y)
+	_contenido.add_child(l)
+	for i in 2:
+		var osc := i == 1
+		var b := _boton("Oscuro" if osc else "Pergamino", 28)
+		b.name = "Piel_%s" % ("oscuro" if osc else "pergamino")
+		b.position = Vector2(260 + i * 300, y - 8)
+		b.size = Vector2(280, 80)
+		if osc == TemaUI.oscuro:
+			b.add_theme_color_override("font_color", DORADO)
+			b.add_theme_stylebox_override("normal", _estilo(1.6))
+		b.pressed.connect(func() -> void:
+			if osc == TemaUI.oscuro:
+				return
+			TemaUI.poner(osc)
+			_construir()
+			_elegir_pestana(3))
 		_contenido.add_child(b)
 
 
@@ -941,7 +1203,7 @@ const MARCOS := {
 	"epico": preload("res://arte/hud/marco_objeto_epico.png"),
 	"legendario": preload("res://arte/hud/marco_objeto_legendario.png"),
 }
-const COLOR_RAREZA := {
+static var COLOR_RAREZA := {
 	"normal": Color(0.85, 0.85, 0.88), "superior": Color(0.45, 0.72, 1.0),
 	"epico": Color(0.8, 0.55, 1.0), "legendario": Color(1.0, 0.8, 0.3),
 }
@@ -981,7 +1243,33 @@ func _prueba() -> Dictionary:
 
 func _armar_equipo() -> void:
 	var p := progreso
-	# --- izquierda: el personaje en 3D con lo puesto, girando, y los 5 slots alrededor
+	# --- izquierda: el personaje en 3D con lo puesto, girando dentro de un arco, y los 5 slots alrededor
+	var arco := Panel.new()
+	var ea := StyleBoxFlat.new()
+	ea.corner_radius_top_left = 170
+	ea.corner_radius_top_right = 170
+	ea.corner_radius_bottom_left = 14
+	ea.corner_radius_bottom_right = 14
+	ea.corner_detail = 16
+	if TemaUI.oscuro:
+		ea.bg_color = Color(0.1, 0.2, 0.45, 0.35)
+		ea.set_border_width_all(3)
+		ea.border_color = Color(0.49, 0.99, 1.0, 0.6)
+		ea.shadow_color = Color(0.0, 0.9, 1.0, 0.22)
+		ea.shadow_size = 18
+	else:
+		ea.bg_color = Color("f3e2b8")
+		ea.set_border_width_all(7)
+		ea.border_color = Color("7a4823")
+		ea.shadow_color = Color(0.3, 0.17, 0.05, 0.35)
+		ea.shadow_size = 8
+		ea.shadow_offset = Vector2(0, 4)
+	arco.add_theme_stylebox_override("panel", ea)
+	arco.position = Vector2(135, 0)
+	arco.size = Vector2(320, 446)
+	arco.mouse_filter = MOUSE_FILTER_IGNORE
+	arco.name = "Arco"
+	_contenido.add_child(arco)
 	var cont := SubViewportContainer.new()
 	cont.stretch = true
 	cont.position = Vector2(125, 10)
@@ -1009,9 +1297,31 @@ func _armar_equipo() -> void:
 			var rotulo := _etiqueta("Vista previa", 24, DORADO)
 			rotulo.position = Vector2(218, 4)
 			_contenido.add_child(rotulo)
-	var oro := _etiqueta("Oro: %d" % Red.oro, 26, Color(1.0, 0.85, 0.35))   # el oro ya no va en el HUD
+	if raza_clase != "":                       # cinta con la raza y clase al pie del arco
+		var cinta := NinePatchRect.new()
+		cinta.texture = TemaUI.tex("cinta_cian" if TemaUI.oscuro else "cinta_roja")
+		cinta.patch_margin_left = 50
+		cinta.patch_margin_right = 50
+		cinta.position = Vector2(125, 404)
+		cinta.size = Vector2(340, 46)
+		cinta.mouse_filter = MOUSE_FILTER_IGNORE
+		_contenido.add_child(cinta)
+		var lc := Label.new()
+		lc.text = raza_clase.to_upper()
+		lc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lc.position = cinta.position
+		lc.size = cinta.size
+		lc.clip_text = true
+		var lsc := LabelSettings.new()
+		lsc.font = TemaUI.fuente_boton()
+		lsc.font_size = 18
+		lsc.font_color = Color("031018") if TemaUI.oscuro else Color("ffe9b0")
+		lc.label_settings = lsc
+		_contenido.add_child(lc)
+	var oro := _etiqueta("Oro: %d" % Red.oro, 26, Color("ffd970") if TemaUI.oscuro else Color("8a5a00"))   # el oro ya no va en el HUD
 	oro.name = "Oro"
-	oro.position = Vector2(198, 424)
+	oro.position = Vector2(150, 452)
 	_contenido.add_child(oro)
 	_visor_modelo.rotation.y = 0.6
 	for slot in POS_SLOT:
@@ -1038,12 +1348,12 @@ func _armar_equipo() -> void:
 	var capacidad := ColorRect.new()
 	capacidad.position = Vector2(x0,39)
 	capacidad.size = Vector2(310,4)
-	capacidad.color = Color("334965")
+	capacidad.color = Color("334965") if TemaUI.oscuro else Color("c9a86d")
 	capacidad.mouse_filter = MOUSE_FILTER_IGNORE
 	_contenido.add_child(capacidad)
 	var uso := ColorRect.new()
 	uso.size = Vector2(310.0*p.inventario.size()/Progresion.INVENTARIO_MAX,4)
-	uso.color = DORADO if p.inventario.size()>=Progresion.INVENTARIO_MAX else Color("5aded1")
+	uso.color = ROJO if p.inventario.size()>=Progresion.INVENTARIO_MAX else (Color("5aded1") if TemaUI.oscuro else Color("7a1418"))
 	uso.mouse_filter = MOUSE_FILTER_IGNORE
 	capacidad.add_child(uso)
 	var filtro := _boton(NOMBRE_SLOT.get(_filtro_equipo, "Todas") + "  ›", 21)
@@ -1086,7 +1396,8 @@ func _casilla(id: String, tam: Vector2, slot := "", indice := -1) -> TextureButt
 	var o := Progresion.objeto(id)
 	var rareza := str(o.get("rareza", "normal"))
 	var b := TextureButton.new()
-	b.texture_normal = MARCOS[rareza]
+	_animar_encima(b)
+	b.texture_normal = TemaUI.casilla(rareza)
 	b.ignore_texture_size = true
 	b.stretch_mode = TextureButton.STRETCH_SCALE
 	b.size = tam
@@ -1233,7 +1544,7 @@ static func color_cosa(cosa: String) -> Color:
 	var o := Progresion.objeto(cosa)
 	if not o.is_empty():
 		return COLOR_RAREZA.get(str(o.get("rareza", "normal")), Color.WHITE)
-	return Color(str(Progresion.cosa(cosa).get("color", "#ffffff"))).lerp(Color.WHITE, 0.35)
+	return _tinta(Color(str(Progresion.cosa(cosa).get("color", "#ffffff"))))
 
 
 ## Detalle corto: slot y nivel de una pieza; qué hace una carta o un usable.
@@ -1644,7 +1955,7 @@ func _armar_forja() -> void:
 		b.name = "Tramo_%d" % t
 		var activo := t == _tramo
 		b.add_theme_stylebox_override("normal", _estilo(1.35 if activo else 0.8))
-		b.add_theme_color_override("font_color", Color(str(tr["color"])).lerp(Color.WHITE, 0.3) if activo else GRIS)
+		b.add_theme_color_override("font_color", _tinta(Color(str(tr["color"]))) if activo else GRIS)
 		b.pressed.connect(func() -> void:
 			_tramo = t
 			_sel_forja = ""
@@ -1736,7 +2047,7 @@ func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
 		var c := Progresion.cosa(str(m))
 		var tiene := progreso.cuantos(str(m))
 		var pide := int(receta[m])
-		var bm := _boton_material(str(m), str(c.get("nombre", m)), 24, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
+		var bm := _boton_material(str(m), str(c.get("nombre", m)), 24, _tinta(Color(str(c.get("color", "#ffffff")))))
 		bm.position = Vector2(22, y - 4)
 		caja.add_child(bm)
 		_medidor(caja,Vector2(tam.x-355,y+15),145,tiene,pide)
@@ -1992,13 +2303,13 @@ func _ventana_donde() -> void:
 	fondo.size = Vector2(1260, 720)
 	fondo.mouse_filter = MOUSE_FILTER_STOP
 	var tapa := ColorRect.new()                  # capa sólida detrás: que no se lea la forja de abajo
-	tapa.color = Color(0.11, 0.08, 0.12)
+	tapa.color = Color("0c1230") if TemaUI.oscuro else Color("ecd6a4")
 	tapa.position = fondo.position + Vector2(6, 6)
 	tapa.size = fondo.size - Vector2(12, 12)
 	tapa.mouse_filter = MOUSE_FILTER_STOP
 	_contenido.add_child(tapa)
 	_contenido.add_child(fondo)
-	var t := _etiqueta("Dónde conseguir: %s" % c.get("nombre", _donde), 30, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
+	var t := _etiqueta("Dónde conseguir: %s" % c.get("nombre", _donde), 30, _tinta(Color(str(c.get("color", "#ffffff")))))
 	t.position = Vector2(30, 18)
 	fondo.add_child(t)
 	var st := _etiqueta("Probabilidad de que caiga al derrotar a cada monstruo (los minijefes y jefes sueltan más de uno).", 19, GRIS)
@@ -2142,7 +2453,7 @@ func _bolsa(pos: Vector2, tam: Vector2) -> void:
 				_donde_pagina = 0
 				_redibujar())
 			caja.add_child(toque)
-		var ln := _etiqueta(str(c["nombre"]), 16, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
+		var ln := _etiqueta(str(c["nombre"]), 16, _tinta(Color(str(c.get("color", "#ffffff")))))
 		ln.position = Vector2(8, 6)
 		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2193,38 +2504,57 @@ static func _numero(x: float) -> String:
 	return str(int(x)) if is_equal_approx(x, roundf(x)) else str(x).replace(".", ",")
 
 
-func _estilo(brillo: float) -> StyleBoxFlat:
-	var e := StyleBoxFlat.new()
-	e.set_corner_radius_all(11)
-	e.set_border_width_all(2)
-	e.bg_color = Color("18283e") if brillo>=1.0 else Color("101e32")
-	e.border_color = Color("344c68")
-	if brillo>=1.3:
-		e.bg_color = Color("263b50")
-		e.border_color = DORADO
-		e.border_width_bottom = 5
-	elif brillo>=1.2:
-		e.bg_color = Color("243c55")
-		e.border_color = Color("81bcbc")
-	elif brillo<0.8:
-		e.bg_color = Color("10192a")
-		e.border_color = Color("202f44")
-	return e
+## Color de un material / tramo hecho legible sobre la piel: más claro en oscuro, mezclado con la tinta en pergamino.
+static func _tinta(c: Color) -> Color:
+	return c.lerp(Color.WHITE, 0.35) if TemaUI.oscuro else c.lerp(TemaUI.texto(), 0.5)
 
+
+func _estilo(brillo: float) -> StyleBox:
+	return TemaUI.caja(brillo)
+
+
+## Botones que hacen la acción principal de su ficha: van con el color fuerte de la piel.
+const PRINCIPALES := ["Equipar", "Forjar", "Crear", "Elegir", "Publicar", "Poner", "Usar", "Desbloquear", "Entrar a la cola"]
 
 func _boton(t: String, tam: int) -> Button:
 	var b := Button.new()
 	b.text = t
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_stylebox_override("normal", _estilo(1.0))
-	b.add_theme_stylebox_override("hover", _estilo(1.25))
-	b.add_theme_stylebox_override("pressed", _estilo(0.8))
-	b.add_theme_stylebox_override("disabled", _estilo(0.6))
+	var principal := t in PRINCIPALES or t.begins_with("Mejorar")
+	if principal:
+		b.add_theme_stylebox_override("normal", TemaUI.caja_principal(false))
+		b.add_theme_stylebox_override("hover", TemaUI.caja_principal(true))
+		b.add_theme_stylebox_override("pressed", TemaUI.caja_principal(false))
+		b.add_theme_stylebox_override("disabled", _estilo(0.6))
+		b.add_theme_color_override("font_color", TemaUI.texto_principal())
+		b.add_theme_color_override("font_hover_color", TemaUI.texto_principal())
+		b.add_theme_color_override("font_pressed_color", TemaUI.texto_principal())
+	else:
+		b.add_theme_stylebox_override("normal", _estilo(1.0))
+		b.add_theme_stylebox_override("hover", _estilo(1.25))
+		b.add_theme_stylebox_override("pressed", _estilo(0.8))
+		b.add_theme_stylebox_override("disabled", _estilo(0.6))
+		b.add_theme_color_override("font_color", CREMA)
+		b.add_theme_color_override("font_hover_color", TemaUI.acento2())
+		b.add_theme_color_override("font_pressed_color", DORADO)
+	b.add_theme_color_override("font_disabled_color", GRIS)
+	b.add_theme_font_override("font", TemaUI.fuente_boton())
 	b.add_theme_font_size_override("font_size", tam)
-	b.add_theme_color_override("font_color", CREMA)
-	b.add_theme_color_override("font_hover_color", Color.WHITE)
-	b.add_theme_color_override("font_pressed_color", DORADO)
+	_animar_encima(b)
 	return b
+
+
+## Al pasar el mouse el control crece un poco; al salir vuelve.
+func _animar_encima(c: Control) -> void:
+	c.resized.connect(func() -> void: c.pivot_offset = c.size / 2.0)
+	c.mouse_entered.connect(func() -> void:
+		if not c.is_inside_tree():
+			return
+		c.pivot_offset = c.size / 2.0
+		c.create_tween().tween_property(c, "scale", Vector2(1.04, 1.04), 0.1))
+	c.mouse_exited.connect(func() -> void:
+		if c.is_inside_tree():
+			c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.12))
 
 
 func _boton_textura(tex: Texture2D, tam: Vector2) -> TextureButton:
@@ -2243,8 +2573,9 @@ func _etiqueta(t: String, tam: int, color: Color = CREMA) -> Label:
 	var ls := LabelSettings.new()
 	ls.font_size = tam
 	ls.font_color = color
-	ls.outline_size = maxi(4, tam / 8)
+	ls.outline_size = TemaUI.grosor_contorno(tam)
 	ls.outline_color = OSCURO
+	ls.font = TemaUI.fuente_titulo() if tam >= 30 else TemaUI.fuente_texto()
 	l.label_settings = ls
 	l.mouse_filter = MOUSE_FILTER_IGNORE
 	return l
@@ -2256,8 +2587,8 @@ class _Lineas extends Control:
 
 	func _draw() -> void:
 		for t in tramos:
-			var c: Color = Color("ffcf80") if t[2] else Color(0.36, 0.34, 0.4)
-			draw_line(t[0], t[1], OSCURO, 12.0)
+			var c: Color = TemaUI.acento() if t[2] else Color(0.36, 0.34, 0.4)
+			draw_line(t[0], t[1], TemaUI.trazo(), 12.0)
 			draw_line(t[0], t[1], c, 6.0)
 
 
@@ -2265,8 +2596,8 @@ class _Lineas extends Control:
 class _Borde extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, OSCURO, false, 8.0)
-		draw_rect(r.grow(-2), Color("ffcf80"), false, 4.0)
+		draw_rect(r, TemaUI.trazo(), false, 8.0)
+		draw_rect(r.grow(-2), TemaUI.acento(), false, 4.0)
 
 
 ## Rango de una habilidad: 3 puntitos, llenos hasta el rango.
@@ -2276,5 +2607,5 @@ class _Puntitos extends Control:
 	func _draw() -> void:
 		for i in Progresion.RANGO_MAX:
 			var c := Vector2(10 + i * 26, 10)
-			draw_circle(c, 10, OSCURO)
-			draw_circle(c, 7, Color("ffcf80") if i < rango else Color(0.3, 0.28, 0.34))
+			draw_circle(c, 10, TemaUI.trazo())
+			draw_circle(c, 7, TemaUI.acento() if i < rango else Color(0.3, 0.28, 0.34))

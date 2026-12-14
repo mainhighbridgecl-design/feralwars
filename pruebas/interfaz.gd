@@ -5,6 +5,9 @@ var fotograma := 0
 var hud := preload("res://juego/hud/hud.tscn").instantiate()
 
 func _ready():
+	if OS.get_environment("TEMA_PRUEBA") in ["oscuro","pergamino"]:
+		TemaUI.cargar()
+		TemaUI.oscuro = OS.get_environment("TEMA_PRUEBA")=="oscuro"
 	var ambiente := WorldEnvironment.new()
 	ambiente.environment = Environment.new()
 	ambiente.environment.background_mode = Environment.BG_COLOR
@@ -170,7 +173,7 @@ func _ready():
 	get_tree().quit()
 
 func foto_de(carpeta:String,clave:String):
-	for i in 4:
+	for i in (4 if clave=="combate" else 14):
 		await get_tree().process_frame
 	if carpeta!="":
 		await RenderingServer.frame_post_draw

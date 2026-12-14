@@ -16,8 +16,9 @@ var nivel := 1
 func _draw() -> void:
 	var marco := StyleBoxFlat.new()
 	marco.set_corner_radius_all(9)
-	marco.bg_color = Color("101d2d").lerp(tono,0.19 if elegida else 0.07)
-	marco.border_color = Color.WHITE if elegida else tono.darkened(0.3)
+	var oscuro := TemaUI.oscuro
+	marco.bg_color = (Color("101d2d") if oscuro else Color("f6e7c1")).lerp(tono,0.19 if elegida else 0.07)
+	marco.border_color = (Color.WHITE if oscuro else Color("7a1418")) if elegida else (tono.darkened(0.3) if oscuro else tono)
 	marco.set_border_width_all(3 if elegida else 2)
 	draw_style_box(marco,Rect2(Vector2.ZERO,size))
 	var patron: Array = FORMAS.get(tipo,[])
@@ -27,8 +28,8 @@ func _draw() -> void:
 		for x in 9:
 			if patron[y][x]=="1":
 				var pos := centro+Vector2(x-4.5,y-4.5)*u
-				var color := tono.lightened(0.36) if y<2 else tono.darkened(0.21 if x>5 else 0.0)
+				var color := (tono.lightened(0.36) if oscuro else tono.lightened(0.2)) if y<2 else tono.darkened(0.21 if x>5 else 0.0)
 				draw_rect(Rect2(pos,Vector2.ONE*u),color)
 	for i in grado:
 		draw_rect(Rect2(8+i*8,size.y-11,6,4),tono)
-	draw_string(get_theme_default_font(),Vector2(0,size.y-6),str(nivel),HORIZONTAL_ALIGNMENT_RIGHT,size.x-8,18,Color("ecf3ff"))
+	draw_string(get_theme_default_font(),Vector2(0,size.y-6),str(nivel),HORIZONTAL_ALIGNMENT_RIGHT,size.x-8,18,Color("ecf3ff") if oscuro else Color("3d220b"))
