@@ -215,6 +215,142 @@
       x0 = null;
     });
   }
+  /* ---------------- ficha de una zona: sus monstruos y dónde salen ----------------
+     datos/zonas.json (herramientas/zonas_web.py). El mapita usa la foto chica del mapa del juego. */
+  var COLORES = ["#ff6b6b", "#ffd35a", "#6fdc8c", "#5aaaff", "#c792ff", "#ff9f45"];
+  var fichaZona = $("#ficha-zona");
+  var zonas = null, zonaActual = null, elegido = -1, planoChico = null, mapaDatos = null;
+
+  function cargarZonas() {
+    if (zonas) return Promise.resolve(zonas);
+    return Promise.all([
+      fetch("/datos/zonas.json?v=1").then(function (r) { return r.json(); }),
+      fetch("/datos/mapa.json?v=1").then(function (r) { return r.json(); })
+    ]).then(function (r) { zonas = r[0].zonas; mapaDatos = r[1]; return zonas; });
+  }
+  function miles(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+
+  function puntosDe(z) {
+    var pts = [];
+    z.monstruos.forEach(function (m, i) {
+      if (elegido >= 0 && elegido !== i) return;
+      m.puntos.forEach(function (q) { pts.push([q[0], q[1], COLORES[i % COLORES.length]]); });
+    });
+    return pts;
+  }
+
+  function mapita() {
+    var z = zonaActual, canvas = $("#zona-canvas");
+    if (!z || !canvas || !mapaDatos) return;
+    var r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    var c = canvas.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.fillStyle = "rgb(" + mapaDatos.mar.join(",") + ")";
+    c.fillRect(0, 0, r.width, r.height);
+    var xs = z.poligono.map(function (q) { return q[0]; }), ys = z.poligono.map(function (q) { return q[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var esc = Math.min(r.width / ((x1 - x0) * 1.25), r.height / ((y1 - y0) * 1.25));
+    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    function aP(q) { return [r.width / 2 + (q[0] - cx) * esc, r.height / 2 + (q[1] - cy) * esc]; }
+    var k = mapaDatos.chico[0] / mapaDatos.ancho;
+    if (planoChico && planoChico.complete && planoChico.naturalWidth) {
+      var f0 = [cx - r.width / 2 / esc, cy - r.height / 2 / esc];
+      c.imageSmoothingQuality = "high";
+      c.drawImage(planoChico, f0[0] * k, f0[1] * k, r.width / esc * k, r.height / esc * k, 0, 0, r.width, r.height);
+    }
+    c.beginPath();
+    z.poligono.forEach(function (q, i) { var a = aP(q); if (i) c.lineTo(a[0], a[1]); else c.moveTo(a[0], a[1]); });
+    c.closePath();
+    c.fillStyle = "rgba(255,211,90,.10)"; c.fill();
+    c.setLineDash([7, 5]); c.lineWidth = 2.5; c.strokeStyle = "rgb(236,190,72)"; c.stroke(); c.setLineDash([]);
+    var rad = elegido >= 0 ? 5 : 3.5;
+    puntosDe(z).forEach(function (q) {
+      var a = aP(q);
+      c.beginPath(); c.arc(a[0], a[1], rad + 1.5, 0, Math.PI * 2); c.fillStyle = "rgb(15,13,20)"; c.fill();
+      c.beginPath(); c.arc(a[0], a[1], rad, 0, Math.PI * 2); c.fillStyle = q[2]; c.fill();
+    });
+  }
+
+  function tarjetaMonstruo(m, i) {
+    var b = el("button", "monstruo");
+    b.type = "button";
+    var foto = el("div", "monstruo-foto");
+    var img = el("img");
+    img.src = m.img; img.alt = m.nombre; img.loading = "lazy";
+    foto.appendChild(img);
+    var punto = el("span", "monstruo-punto");
+    punto.style.background = COLORES[i % COLORES.length];
+    punto.title = "Color de sus puntos en el mapa";
+    foto.appendChild(punto);
+    b.appendChild(foto);
+    var t = el("div");
+    var h = el("h3", "", m.nombre);
+    h.appendChild(el("span", "rango " + m.rango.toLowerCase(), m.rango));
+    t.appendChild(h);
+    t.appendChild(el("p", "monstruo-sub", "Nivel " + m.nivel + " · " + (m.agresivo ? "Te ataca si te acercas" : "Pelea solo si lo atacas") +
+      " · vuelve a salir a los " + (m.reaparece >= 60 ? Math.round(m.reaparece / 60) + " min" : m.reaparece + " s")));
+    var dl = el("dl", "stats");
+    [["Vida", miles(m.vida)], ["Ataque", miles(m.ataque)], ["Exp", miles(m.exp)]].forEach(function (x) {
+      var d = el("div");
+      d.appendChild(el("dt", "", x[0]));
+      d.appendChild(el("dd", "", x[1]));
+      dl.appendChild(d);
+    });
+    t.appendChild(dl);
+    var bo = m.botin, p = el("p", "suelta");
+    p.innerHTML = "<b>Suelta:</b> " + bo.comunes.join(", ") + (bo.seguro ? ", " : " y a veces ") + bo.raros.join(", ") +
+      (bo.montura ? ". Para tu montura: <b>" + bo.montura + "</b>" : "") +
+      (bo.carta ? ". Muy rara vez su <b>" + bo.carta.nombre + "</b> (" + bo.carta.texto + ")" : "") + ".";
+    t.appendChild(p);
+    b.appendChild(t);
+    b.addEventListener("click", function () {
+      elegido = elegido === i ? -1 : i;
+      $$(".monstruo", fichaZona).forEach(function (x, k) { x.classList.toggle("elegido", k === elegido); });
+      mapita();
+    });
+    return b;
+  }
+
+  function abrirZona(nombre) {
+    cargarZonas().then(function () {
+      var z = zonas[nombre];
+      if (!z) return;
+      zonaActual = z; elegido = -1;
+      var isla = $("#zona-isla");
+      isla.textContent = z.isla;
+      isla.className = "ficha-bando " + (z.bando === "neutral" ? "centro" : z.bando);
+      $("#zona-nombre").textContent = z.nombre;
+      $("#zona-nivel").textContent = z.nivel + " · " + z.monstruos.length + (z.monstruos.length === 1 ? " monstruo" : " monstruos");
+      var lista = $("#zona-monstruos");
+      lista.innerHTML = "";
+      z.monstruos.forEach(function (m, i) { lista.appendChild(tarjetaMonstruo(m, i)); });
+      if (!planoChico) { planoChico = new Image(); planoChico.onload = mapita; planoChico.src = "/img/mapa/plano_chico.webp"; }
+      if (fichaZona.showModal) fichaZona.showModal(); else fichaZona.setAttribute("open", "");
+      requestAnimationFrame(mapita);
+    }).catch(function () {});
+  }
+  function cerrarZona() { if (fichaZona.close) fichaZona.close(); else fichaZona.removeAttribute("open"); }
+
+  if (fichaZona) {
+    $$(".zona-b").forEach(function (b) {
+      b.addEventListener("click", function () { abrirZona(b.getAttribute("data-zona")); });
+    });
+    $("#zona-cerrar").addEventListener("click", cerrarZona);
+    fichaZona.addEventListener("click", function (e) { if (e.target === fichaZona) cerrarZona(); });
+    window.addEventListener("resize", function () { if (fichaZona.open) mapita(); });
+    $("#zona-ver").addEventListener("click", function () {
+      var z = zonaActual;
+      cerrarZona();
+      var cajaMapa = $("#mapa-juego");
+      if (!z || !cajaMapa) return;
+      cajaMapa.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function () {
+        if (cajaMapa.irAZona) cajaMapa.irAZona({ poligono: z.poligono, puntos: puntosDe(z) });
+      }, 400);
+    });
+  }
+
   /* ---------------- mapa del juego (con zoom) ----------------
      Las mismas fotos del mapa del juego (tecla M): la foto entera en baldosas de 1024 px,
      una foto chica (1/3) y una mini (1/6) para cuando está alejado. Rueda, pellizco o botones
@@ -235,6 +371,8 @@
     var existen = {};
     var pedido = false, listo = false;
     var CREMA = "rgb(244,232,205)", DORADO = "rgb(236,190,72)", OSCURO = "rgb(15,13,20)";
+    var resalte = null;                 // {poligono, puntos: [[x,y,color]]} de la ficha de zona
+    var pendiente = null;
     var BANDO = { gatos: "rgb(250,160,60)", perros: "rgb(90,160,240)" };
 
     function imagen(src) {
@@ -256,6 +394,7 @@
         listo = true;
         medir();
         verTodo();
+        if (pendiente) { var z = pendiente; pendiente = null; ir(z); }
       }).catch(function () {});
     }
 
@@ -334,8 +473,47 @@
           }
         }
       }
+      pintarResalte();
       rotulos();
     }
+
+    function pintarResalte() {
+      if (!resalte) return;
+      ctx.save();
+      ctx.beginPath();
+      resalte.poligono.forEach(function (q, i) {
+        var a = aPantalla(q);
+        if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]);
+      });
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255,211,90,.12)";
+      ctx.fill();
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = DORADO;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      var r = Math.min(Math.max(px * 14, 3), 7);
+      resalte.puntos.forEach(function (q) {
+        var a = aPantalla(q);
+        ctx.beginPath(); ctx.arc(a[0], a[1], r + 1.5, 0, Math.PI * 2); ctx.fillStyle = OSCURO; ctx.fill();
+        ctx.beginPath(); ctx.arc(a[0], a[1], r, 0, Math.PI * 2); ctx.fillStyle = q[2]; ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    // centra el mapa en la zona y la marca (con los puntos donde salen sus monstruos)
+    function ir(z) {
+      if (!listo) { pendiente = z; arrancar(); return; }
+      resalte = z;
+      var xs = z.poligono.map(function (q) { return q[0]; }), ys = z.poligono.map(function (q) { return q[1]; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      px = Math.min(W / (x1 - x0), H / (y1 - y0)) * 0.85;
+      centro = [(x0 + x1) / 2, (y0 + y1) / 2];
+      limitar();
+      dibujar();
+    }
+    caja.irAZona = ir;
 
     function texto(t, x, y, tam, color, peso) {
       ctx.font = (peso || 700) + " " + tam + "px Inter, system-ui, sans-serif";
