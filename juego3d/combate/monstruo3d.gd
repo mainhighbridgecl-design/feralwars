@@ -265,7 +265,7 @@ func _aplicar_dano(danio: int, de_bot: bool) -> void:
 	if _barra:
 		_barra.value = vida
 	if capa:
-		NumeroFlotante.crear(capa, _en_pantalla(float(datos["alto"]) * ALTO_BLOQUE_PX + 30.0), danio)
+		NumeroFlotante.crear(capa, _en_pantalla(float(datos["alto"]) * ALTO_BLOQUE_PX + 30.0), danio, float(danio) >= vida_max * 0.12)
 	var fuerte := float(danio) >= vida_max * 0.12           # golpes grandes: destello más largo
 	if _anim_activa:
 		var desde := Vector3.ZERO
