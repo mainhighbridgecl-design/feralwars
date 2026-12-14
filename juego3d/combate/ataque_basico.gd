@@ -1,7 +1,8 @@
 class_name AtaqueBasico
 extends RefCounted
 ## Ataque básico según el arma de la raza (herramientas/personajes_v2.py: RAZAS[...]["arma"]).
-## Cuerpo a cuerpo: mandoble, maza, hachas, garrote, dagas, puños y piolet (1,6 bloques); lanza 2,6.
+## Cuerpo a cuerpo: mandoble, maza, hachas, katana, dagas, puños y piolet (1,6 bloques); lanza 2,6.
+## SAMURÁI (Gato rubio): katana; cada 4.º golpe seguido al mismo enemigo es un corte limpio (juego3d/habilidades/samurai.gd).
 ## A distancia, con un proyectil de vóxeles que vuela y hace el daño al llegar:
 ##   arco (Mau) y ballesta (Beagle) 9 bloques: flecha / virote.
 ##   bastón 8: Esfinge bolita de fuego del color de su orbe; Angora rayito de luz.
@@ -17,7 +18,7 @@ extends RefCounted
 
 const ARMA := {
 	"gato_maine_coon": "mandoble", "gato_esfinge": "baston", "gato_mau_egipcio": "arco", "gato_angora": "baston",
-	"gato_gato_negro": "dagas", "gato_siames": "punos", "gato_gato_rubio": "garrote",
+	"gato_gato_negro": "dagas", "gato_siames": "punos", "gato_gato_rubio": "katana",
 	"perro_mastin_tibetano": "maza_escudo", "perro_golden_retriever": "totem", "perro_labrador": "baculo",
 	"perro_beagle": "ballesta", "perro_rottweiler": "hachas", "perro_pastor_aleman": "lanza_escudo",
 	"perro_husky_siberiano": "ninja",
@@ -52,7 +53,7 @@ const MADERA := Color8(130, 86, 48)
 ## Sonido del golpe que entra según el arma (juego/audio/efectos).
 const IMPACTO := {
 	"mandoble": "impacto_corte", "dagas": "impacto_corte", "hachas": "impacto_corte", "lanza_escudo": "impacto_corte",
-	"piolet": "impacto_corte", "garrote": "impacto_contundente", "maza_escudo": "impacto_contundente",
+	"piolet": "impacto_corte", "katana": "impacto_corte", "garrote": "impacto_contundente", "maza_escudo": "impacto_contundente",
 	"punos": "impacto_contundente", "arco": "impacto_flecha",
 	"ballesta": "impacto_flecha", "baston": "impacto_magia", "totem": "impacto_magia", "baculo": "impacto_magia",
 	"zarpazo": "impacto_corte", "zarpazo_doble": "impacto_corte", "ninja": "impacto_corte",

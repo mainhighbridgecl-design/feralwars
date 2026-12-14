@@ -1102,191 +1102,218 @@ static func mil_palmas(ctx: Dictionary) -> void:
 	var al_caer := func(pos: Vector3) -> void:
 		Kit.estallido(_e(ctx), pos + Vector3(0, 0.1, 0), AZUL, 5, 2.0, 0.25, 0.1, 4.0)
 	Kit.lluvia(_e(ctx), p, 2.6, 1.6, 0.09, palma, 6.0, 16.0, Vector3.ZERO, al_caer)
+# ================================================================== GATO RUBIO (SAMURÁI)
+## Colores del samurái: pétalos de cerezo, oro de la armadura, rojo del sol naciente y el blanco del filo.
+## (La energía en la katana, la estela del tajo y el impacto los pone golpe_arma.gd.)
+
+const SAKURA := [Color(1.0, 0.63, 0.82), Color(1.0, 0.8, 0.9), Color(0.95, 0.5, 0.72)]
+const FILO := [Color(1, 1, 1), Color(1.0, 0.86, 0.94), Color(1.0, 0.63, 0.82)]
+const SOL := [Color(0.88, 0.12, 0.16), Color(1.0, 0.3, 0.28)]
+const G_EQUIS := ["X...X", ".X.X.", "..X..", ".X.X.", "X...X"]
+const G_ESTANDARTE := ["kwwwwwww", "kwwwrrww", "kwwrrrrw", "kwwrrrrw", "kwwwrrww", "kwwwwwww", "k.......", "k.......",
+		"k......."]
 
 
-# ================================================================== GATO RUBIO
+## Pétalo de cerezo de cubitos (2 × 1, uno más claro).
+static func _petalo(tam := 0.07) -> Node3D:
+	return Kit.vox([[0, 0, 0, 2, 1, 1, SAKURA[0]], [1, 0, 0, 1, 1, 1, SAKURA[1]]], tam, false)
 
-## Estrellitas amarillas girando sobre la cabeza del enemigo aturdido.
-## (El golpe, la energía del garrote, la estela, la onda de polvo y las grietas los pone golpe_arma.gd.)
-static func garrotazo(ctx: Dictionary) -> void:
-	var obj = ctx["principal"]
+
+## Puñado de pétalos que salen de `pos` y caen flotando.
+static func _lluvia_petalos(escena: Node, pos: Vector3, n := 14, rapidez := 2.5, vida := 1.2) -> void:
+	Kit.estallido(escena, pos, SAKURA, n, rapidez, vida, 0.08, 0.8, 0.6)
+
+
+## Tajo del cerezo: abanico rosa de 120° delante y pétalos que vuelan en la dirección del corte.
+static func tajo_del_cerezo(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var dir: Vector3 = ctx["dir"]
+	var alc: float = float(ctx["mec"].get("alcance", 2.5))
+	Kit.corte_arco(_e(ctx), q.global_position, dir, alc, -1.05, 1.05, FILO, 0.32, 1.0, 3, 0.16)
+	Kit.corte_arco(_e(ctx), q.global_position, dir, alc * 0.7, -0.9, 0.9, [SAKURA[1], SAKURA[0]], 0.28, 0.85, 2, 0.12)
+	for i in 5:
+		var ang := lerpf(-1.0, 1.0, i / 4.0)
+		var d := dir.rotated(Vector3.UP, ang)
+		_lluvia_petalos(_e(ctx), q.global_position + d * alc * 0.8 + Vector3(0, 1.0, 0), 5, 2.0, 1.0)
+
+
+## Corte en cruz: dos tajos dorados que se cruzan; en el enemigo queda una X que se rompe en chispas.
+static func corte_en_cruz(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var cada: float = float(ctx["mec"].get("cada", 0.25))
+	for i in 2:
+		_tras(ctx, i * cada, func() -> void:
+			var obj: Node3D = ctx["principal"]
+			var dir: Vector3 = ctx["dir"]
+			if obj != null and is_instance_valid(obj):
+				dir = Vector3(obj.global_position.x - q.global_position.x, 0, obj.global_position.z - q.global_position.z).normalized()
+			Kit.corte_arco(_e(ctx), q.global_position, dir, 1.9, -0.8, 0.8, [Color(1, 1, 1)] + ORO, 0.22, 1.0, 3, 0.14,
+					0.8 if i == 0 else -0.8)
+			if i == 1 and obj != null and is_instance_valid(obj):
+				var x := _g(G_EQUIS, {"X": ORO[0]}, 0.12, 2)
+				var c := Kit.Cartel.new()
+				c.add_child(x)
+				var a := Kit.animado(_e(ctx), _pecho(obj, 1.0), 0.45)
+				a.add_child(c)
+				a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
+					c.scale = Vector3.ONE * (0.6 + 0.6 * ease(f, 0.3))
+				a.al_final = func(n: Kit.Animado) -> void:
+					Kit.estallido(_e(ctx), n.global_position, ORO + [BLANCO], 22, 4.0, 0.45, 0.09))
+
+
+## Tormenta de cerezos: remolino de pétalos alrededor, tajos rosas por todos lados y, al envainar, "¡clac!" con
+## un destello blanco y una onda de pétalos (el corte final del 150% lo hace samurai.gd a la vez).
+static func tormenta_de_cerezos(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var mec: Dictionary = ctx["mec"]
+	var dur := float(mec.get("duracion", 3))
+	var r := float(mec.get("radio", 3))
+	var petalos := []
+	for i in 22:
+		petalos.append(_petalo(0.08))
+	_orbita(q, _e(ctx), petalos, dur, r * 0.75, 0.9, 0.7, 0.8)
+	var petalos2 := []
+	for i in 14:
+		petalos2.append(_petalo(0.07))
+	_orbita(q, _e(ctx), petalos2, dur, r * 0.45, 1.6, -0.9, -0.6)
+	Kit.marca_suelo(_e(ctx), q.global_position, r, Color(1.0, 0.63, 0.82, 0.35), dur, "circulo", true, 1.5)
+	var golpes := int(mec.get("golpes", 8))
+	var cada := float(mec.get("cada", 0.375))
+	for g in golpes:
+		_tras(ctx, g * cada, func() -> void:
+			if not is_instance_valid(q):
+				return
+			var ang := randf() * TAU
+			Kit.corte_arco(_e(ctx), q.global_position, Vector3(sin(ang), 0, cos(ang)), r * 0.9, -0.8, 0.8, FILO, 0.25,
+					randf_range(0.6, 1.3), 2, 0.13, randf_range(-0.6, 0.6)))
+	_tras(ctx, dur + 0.1, func() -> void:
+		if not is_instance_valid(q):
+			return
+		var p := q.global_position
+		Kit.texto(_e(ctx), p + Vector3(0, 2.6, 0), "¡Clac!", BLANCO, 56, 0.7)
+		Kit.destello(_e(ctx), p + Vector3(0, 1.1, 0), Color(1, 1, 1, 0.85), r * 1.4, 0.22)
+		Kit.anillo(_e(ctx), p + Vector3(0, 0.15, 0), 0.4, r + 0.4, SAKURA, 0.45, 36)
+		Kit.estallido(_e(ctx), p + Vector3(0, 1.0, 0), SAKURA, 26, 5.0, 0.7, 0.1, 2.0, 0.8))
+
+
+## Guardia de acero: la katana en guardia y un anillo dorado girando alrededor durante la guardia.
+static func guardia_de_acero(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var dur := float(ctx["mec"].get("duracion", 2))
+	var anillo := []
+	for i in 16:
+		anillo.append(Kit.cubo(ORO[i % 2], 0.12))
+	_orbita(q, _e(ctx), anillo, dur, 0.95, 1.0, 1.2)
+	var anillo2 := []
+	for i in 10:
+		anillo2.append(Kit.cubo(ORO[1], 0.08))
+	_orbita(q, _e(ctx), anillo2, dur, 0.8, 0.35, -1.0)
+	Kit.destello(_e(ctx), _pecho(q, 1.1), Color(1.0, 0.85, 0.35, 0.6), 1.6, 0.25)
+	Kit.estallido(_e(ctx), _pecho(q, 1.1) + ctx["dir"] * 0.6, ORO + [BLANCO], 14, 3.0, 0.3, 0.09)
+
+
+## Kiai: el grito levanta ondas rojas de sol naciente en el suelo (anillos y rayos) y aturde alrededor.
+static func kiai(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var r := float(ctx["mec"].get("radio", 2.5))
+	var p := q.global_position
+	Kit.texto(_e(ctx), p + Vector3(0, 2.5, 0), "¡Kiai!", SOL[1], 60, 0.8)
+	for i in 3:
+		_tras(ctx, i * 0.12, func() -> void:
+			Kit.anillo(_e(ctx), p + Vector3(0, 0.08, 0), 0.3, r + 0.2, [SOL[0], SOL[1], BLANCO] if i == 0 else SOL, 0.5, 32))
+	# rayos del sol naciente: tiras de cubos rojos y blancos que salen desde los pies
+	var a := Kit.animado(_e(ctx), p + Vector3(0, 0.06, 0), 0.7)
+	var rayos := []
+	for k in 12:
+		var ang := TAU * k / 12.0
+		for j in 6:
+			var c := Kit.cubo(SOL[0] if k % 2 == 0 else BLANCO, 0.16)
+			a.add_child(c)
+			rayos.append([c, Vector3(sin(ang), 0, cos(ang)), 0.4 + j * (r - 0.4) / 5.0])
+	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
+		for it in rayos:
+			var lejos: float = it[2]
+			var vis: bool = lejos <= 0.4 + f * 1.8 * r
+			(it[0] as Node3D).visible = vis
+			(it[0] as Node3D).position = (it[1] as Vector3) * lejos
+			(it[0] as Node3D).scale = Vector3.ONE * 0.16 * clampf((1.0 - f) * 3.0, 0.0, 1.0)
+	Kit.chispas_suben(_e(ctx), p, ORO, 10, 0.6, 1.6, 1.0)
+
+
+## Voluntad inquebrantable: aura dorada con borde rojo mientras dura.
+static func voluntad_inquebrantable(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var dur := float(ctx["mec"].get("duracion", 6))
+	Kit.aura(q, [ORO[0], ORO[1], ORO[0], SOL[0]], dur, 0.75, 2.2, 0.035, 0.11)
+	Kit.columna(_e(ctx), q.global_position, Color(1.0, 0.82, 0.3, 0.5), 0.7, 3.0, 0.5, false)
+	Kit.chispas_suben(_e(ctx), q.global_position, ORO + SOL, 20, 0.8, 2.6, 1.0)
+
+
+## Paso fugaz: queda una silueta dorada donde estaba y una estela de pétalos en el camino.
+static func paso_fugaz(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var m := _modelo(q)
+	if m != null:
+		var sil := Kit.silueta(m, Color(1.0, 0.84, 0.35, 0.55))
+		var a := Kit.animado(_e(ctx), q.global_position, 0.6)
+		a.add_child(sil)
+		sil.rotation.y = m.rotation.y
+		var mat: StandardMaterial3D = sil.get_meta("material")
+		a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
+			mat.albedo_color.a = 0.55 * (1.0 - f)
+	Kit.estela(q, _e(ctx), SAKURA + [BLANCO], 0.45, 0.02, 0.6, 0.11, 0.8)
+	_tras(ctx, 0.35, func() -> void:
+		if is_instance_valid(q):
+			_lluvia_petalos(_e(ctx), _pecho(q, 0.9), 10, 2.0, 0.9))
+
+
+## Onda de filo: hoja de energía dorada en forma de media luna que vuela recto, dejando pétalos.
+static func onda_de_filo(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var dir: Vector3 = ctx["dir"]
+	var alc := float(ctx["mec"].get("alcance", 6))
+	var cajas := []
+	for i in 9:
+		var y := i - 4
+		var x := int(round(2.0 - 0.18 * y * y))      # media luna: el centro adelantado, las puntas atrás
+		cajas.append([x - 1, y, 0, 1, 1, 1, BLANCO])
+		cajas.append([x - 2, y, 0, 1, 1, 1, ORO[0]])
+		if absi(y) < 3:
+			cajas.append([x - 3, y, 0, 1, 1, 1, ORO[2]])
+	var hoja := Kit.vox(cajas, 0.11, false)
+	var raiz := Node3D.new()
+	hoja.rotation.y = -PI / 2.0                       # la curva mira hacia adelante
+	raiz.add_child(hoja)
+	var desde := _pecho(q, 1.0)
+	var hasta := q.global_position + Vector3(0, 1.0, 0) + dir * alc
+	Kit.proyectil(_e(ctx), raiz, desde, hasta, 22.0, SAKURA + [ORO[1]], func() -> void:
+		Kit.estallido(_e(ctx), hasta, ORO + SAKURA, 14, 3.0, 0.4, 0.09), 0.0, Vector3.ZERO, 0.1)
+
+
+## Duelo de honor: círculo de sol naciente bajo el enemigo y un estandarte sobre su cabeza mientras dura.
+static func duelo_de_honor(ctx: Dictionary) -> void:
+	var obj: Node3D = ctx["principal"]
 	if obj == null or not is_instance_valid(obj):
 		return
-	Kit.estallido(_e(ctx), _pecho(obj, 1.2), RAYO, 16, 3.5, 0.35, 0.12)
-	# estrellitas de aturdido girando sobre la cabeza (en el propio juego y en los demás)
-	for i in 3:
-		var estrella := _g(G_ESTRELLA, {"X": RAYO[i % RAYO.size()]}, 0.07, 1)
-		Kit.sobre_cabeza(obj, estrella, 1.6, _alto(obj) + 0.35 + 0.05 * i, 0.0, 0.4)
-
-
-## Tres golpes con nubecitas de polvo y un "¡POW!" de cubitos en el último.
-static func golpe_de_pandilla(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	for i in 3:
-		_tras(ctx, i * 0.3, func() -> void:
-			var obj: Node3D = ctx["principal"]
-			var p: Vector3 = obj.global_position if obj != null and is_instance_valid(obj) else q.global_position + ctx["dir"] * 1.2
-			Kit.corte_arco(_e(ctx), q.global_position, ctx["dir"], 1.1, -0.9, 0.9, [Color(0.6, 0.42, 0.22)], 0.18, 1.0, 1, 0.13, [0.9, -0.9, 0.0][i])
-			Kit.nube(_e(ctx), p + Vector3(0, 0.6, 0), 0.6, POLVO, 0.5, 0.6, 8, 0.3)
-			if i == 2:
-				var pow := _g(G_POW, {"X": Color(1.0, 0.85, 0.2)}, 0.09, 2)
-				Kit.sobre_cabeza(obj if obj != null and is_instance_valid(obj) else q, pow, 0.9, 2.4, 0.4))
-
-
-## El garrote deja un círculo de polvo café y hojas de diario volando.
-static func remolino_callejero(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var dur: float = float(ctx["mec"].get("duracion", 4))
-	var m := _modelo(q)
-	var r0 := m.rotation.y
-	var giro := Kit.animado(q, q.global_position, dur)
-	giro.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void: m.rotation.y = r0 + TAU * f * dur * 1.5
-	giro.al_final = func(_n: Kit.Animado) -> void: m.rotation.y = r0
-	var a := Kit.animado(q, q.global_position, dur)
-	var acum := [0.0]
-	a.paso = func(n: Kit.Animado, f: float, dt: float) -> void:
-		n.position = Vector3.ZERO
-		acum[0] += dt
-		if acum[0] > 0.12:
-			acum[0] = 0.0
-			Kit.corte_arco(_e(ctx), q.global_position, Vector3(sin(f * 40.0), 0, cos(f * 40.0)), 2.0, 0.0, 1.6, [Color(0.6, 0.42, 0.22), POLVO[1]], 0.3, 0.7, 2, 0.15)
-	Kit.marca_suelo(_e(ctx), q.global_position, 2.4, Color(0.55, 0.4, 0.25, 0.45), dur, "circulo", false)
-	var hojas := []
-	for i in 7:
-		var hoja := Kit.vox([[0, 0, 0, 4, 5, 1, Color(0.93, 0.92, 0.86)], [1, 3, 0, 2, 1, 1, Color(0.4, 0.4, 0.42)], [1, 1, 0, 2, 1, 1, Color(0.55, 0.55, 0.57)]], 0.06, false)
-		hojas.append(hoja)
-	_orbita(q, _e(ctx), hojas, dur, 1.9, 1.0, 0.8, 0.5)
-
-
-## Puñado de arena de cubitos beige que se esparce en la cara del enemigo.
-static func arena_a_los_ojos(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var obj: Node3D = ctx["principal"]
-	var cara: Vector3 = obj.global_position + Vector3(0, _alto(obj) * 0.8, 0) if obj != null and is_instance_valid(obj) else _pecho(q, 1.3) + ctx["dir"] * 2.5
-	var p := Kit.particulas(_e(ctx), _pecho(q, 1.0) + ctx["dir"] * 0.4, 3.0, 0.5)
-	for i in 30:
-		var v := (cara - p.global_position) * randf_range(2.0, 2.8) + Vector3(randf_range(-1, 1), randf_range(0, 1.5), randf_range(-1, 1))
-		p.agregar(Vector3.ZERO, v, Kit.al_azar(BEIGE), 0.09, 0.45)
-	_tras(ctx, 0.35, func() -> void: Kit.estallido(_e(ctx), cara, BEIGE, 26, 2.5, 0.7, 0.09, 1.0, 0.1))
-
-
-## Lata plateada que rebota haciendo chispas y suelta sardinitas al final.
-static func lata_de_sardinas(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var total: int = int(ctx["mec"].get("rebotes", 2)) + 1
-	var cuenta := [0]
-	ctx["al_saltar"] = func(desde: Vector3, obj: Node3D, n: int) -> void:
-		var a := desde + Vector3(0, 1.0, 0) if n > 0 else _pecho(q, 1.0)
-		var lata := Kit.vox([[-1, 0, -1, 3, 3, 3, PLATA[0]], [-1, 3, -1, 3, 1, 3, PLATA[2]], [-1, 1, -1, 3, 1, 3, Color(0.35, 0.55, 0.85)]], 0.09)
-		var rebote := func() -> void:
-			Kit.estallido(_e(ctx), _pecho(obj, 1.0), RAYO + [BLANCO], 10, 3.0, 0.25, 0.08, 4.0)
-			cuenta[0] += 1
-			if cuenta[0] >= total or n == total - 1:
-				for i in 5:
-					var pez := _g(G_PEZ, {"X": PLATA[0], "k": Color(0.1, 0.1, 0.15)}, 0.05, 1)
-					Kit.proyectil(_e(ctx), pez, _pecho(obj, 1.0), obj.global_position + Vector3(randf_range(-1.2, 1.2), 0.1, randf_range(-1.2, 1.2)), 5.0, [], Callable(), 0.9, Vector3(0, 0, 8))
-		Kit.proyectil(_e(ctx), lata, a, _pecho(obj, 1.0), 18.0, [], rebote, 0.8, Vector3(10, 0, 6))
-	if ctx["principal"] == null:
-		var lata2 := Kit.vox([[-1, 0, -1, 3, 3, 3, PLATA[0]], [-1, 1, -1, 3, 1, 3, Color(0.35, 0.55, 0.85)]], 0.09)
-		Kit.proyectil(_e(ctx), lata2, _pecho(q, 1.0), q.global_position + ctx["dir"] * 5.0, 14.0, [], Callable(), 1.0, Vector3(10, 0, 6))
-
-
-## Dos gatos callejeros de vóxeles que saltan desde un tarro de basura.
-static func pandilla(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var tarro_pos: Vector3 = q.global_position - ctx["dir"] * 1.2 + Vector3(ctx["dir"].z, 0, -ctx["dir"].x) * 1.0
-	var gris := Color(0.5, 0.55, 0.52)
-	var tarro := Kit.vox([[-3, 0, -3, 6, 8, 6, gris], [-3, 2, -3, 6, 1, 6, gris.darkened(0.2)], [-3, 5, -3, 6, 1, 6, gris.darkened(0.2)]], 0.1)
-	var tapa := Kit.vox([[-4, 0, -4, 8, 1, 8, gris.lightened(0.15)], [-1, 1, -1, 2, 1, 2, gris]], 0.1)
-	var a := Kit.animado(_e(ctx), tarro_pos, 3.0)
-	a.add_child(tarro)
-	a.add_child(tapa)
-	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
-		var t := f * 3.0
-		tapa.position = Vector3(0.3 * sin(t * 30.0) * float(t < 0.3), 0.8 + (maxf(0.0, t - 0.3) * 6.0 - 9.0 * pow(maxf(0.0, t - 0.3), 2.0)), 0)
-		tapa.rotation.z = maxf(0.0, t - 0.3) * 5.0
-		var s := clampf(t * 8.0, 0.0, 1.0) * clampf((3.0 - t) * 3.0, 0.0, 1.0)
-		tarro.scale = Vector3.ONE * maxf(0.01, s)
-		tapa.visible = t < 1.4
-	ctx["crear_invocacion"] = func(i: int) -> Node3D:
-		var raiz := Node3D.new()
-		var mods := Node3D.new()
-		Razas.cargar_modelos("gato_gato_rubio" if i == 0 else "gato_gato_negro", mods)
-		mods.scale = Vector3.ONE * 0.65
-		raiz.add_child(mods)
-		var b := Kit.animado(raiz, Vector3.ZERO, 0.7)
-		b.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
-			mods.position = Vector3(0, 1.6 * sin(f * PI) + 0.8 * (1.0 - f), 0)
-		_tras(ctx, 0.01, func() -> void:
-			if is_instance_valid(raiz) and raiz.get_parent() is Node3D:
-				(raiz.get_parent() as Node3D).global_position = tarro_pos)
-		return raiz
-	ctx["golpe_invocacion"] = func(_nodo: Node3D, obj: Node3D) -> void:
-		Kit.nube(_e(ctx), obj.global_position + Vector3(0, 0.5, 0), 0.5, POLVO, 0.4, 0.4, 6, 0.25)
-
-
-## Rodada con nubecita de polvo y un brillo blanco en el último momento.
-static func esquive(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var m := _modelo(q)
-	var a := Kit.animado(q, q.global_position, 0.35)
-	var eje = Vector3(ctx["dir"].z, 0, -ctx["dir"].x).normalized()
-	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
-		m.rotation.x = TAU * f
-	a.al_final = func(_n: Kit.Animado) -> void:
-		m.rotation.x = 0.0
-		Kit.destello(_e(ctx), _pecho(q, 0.9), Color(1, 1, 1, 0.8), 1.4, 0.2)
-		Kit.estallido(_e(ctx), _pecho(q, 0.9), [BLANCO], 10, 3.0, 0.25, 0.08, 0.0, 0.0)
-	Kit.nube(_e(ctx), q.global_position + Vector3(0, 0.3, 0), 0.7, POLVO, 0.6, 0.4, 10, 0.3)
-	Kit.estela(q, _e(ctx), POLVO, 0.35, 0.03, 0.3, 0.18, 0.4)
-
-
-## Pescado de vóxeles que se come en tres mordiscos; corazones verdes suben.
-static func bocadillo(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var dur: float = float(ctx["mec"].get("duracion", 3))
-	var pez := _g(G_PEZ, {"X": Color(0.55, 0.7, 0.85), "k": Color(0.1, 0.1, 0.15)}, 0.1, 2)
-	var a := Kit.animado(q, q.global_position, dur)
-	var c := Kit.Cartel.new()
-	c.add_child(pez)
-	a.add_child(c)
+	var dur := float(ctx["mec"].get("duelo", 8))
+	var a := Kit.animado(obj, obj.global_position, dur)
+	var disco := Node3D.new()
+	a.add_child(disco)
+	for k in 12:
+		var ang := TAU * k / 12.0
+		for j in 4:
+			var c := Kit.cubo(SOL[0] if k % 2 == 0 else BLANCO, 0.14)
+			c.position = Vector3(sin(ang), 0, cos(ang)) * (0.55 + j * 0.17)
+			disco.add_child(c)
+	for k in 10:
+		var ang2 := TAU * k / 10.0
+		var c2 := Kit.cubo(SOL[1], 0.16)
+		c2.position = Vector3(sin(ang2), 0, cos(ang2)) * 0.3
+		disco.add_child(c2)
 	a.paso = func(n: Kit.Animado, f: float, _dt: float) -> void:
-		n.position = Vector3(0, 1.45, 0) + Vector3(sin(_modelo(q).rotation.y), 0, cos(_modelo(q).rotation.y)) * 0.55
-		var mordiscos := mini(3, int(f * 3.6))
-		pez.scale = Vector3(1.0 - mordiscos * 0.3, 1, 1)
-		pez.position.x = -0.15 * mordiscos
-		c.visible = mordiscos < 3
-	for i in 3:
-		_tras(ctx, 0.3 + i * dur / 3.6, func() -> void:
-			Kit.estallido(_e(ctx), _pecho(q, 1.45), [Color(0.55, 0.7, 0.85), BLANCO], 6, 1.5, 0.3, 0.07, 6.0))
-	for i in 7:
-		_tras(ctx, i * dur / 7.0, func() -> void:
-			var cor := _g(G_CORAZON, {"X": Color(0.45, 0.95, 0.45)}, 0.07, 1)
-			var ang := randf() * TAU
-			var b := q.global_position + Vector3(cos(ang) * 0.6, 1.0, sin(ang) * 0.6)
-			var r := Kit.Cartel.new()
-			r.add_child(cor)
-			Kit.proyectil(_e(ctx), r, b, b + Vector3(0, 1.8, 0), 1.8))
-
-
-## Gato de la suerte dorado que saluda sobre la cabeza y monedas girando alrededor.
-static func gato_con_suerte(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var dur: float = float(ctx["mec"].get("duracion", 10))
-	var col := {"X": ORO[0], "k": Color(0.15, 0.1, 0.05), "o": Color(0.95, 0.3, 0.25)}
-	var g1 := _g(G_GATO_SUERTE, col, 0.08, 2)
-	var g2 := _g(G_GATO_SUERTE_2, col, 0.08, 2)
-	var r := Node3D.new()
-	r.add_child(g1)
-	r.add_child(g2)
-	var s := Kit.sobre_cabeza(q, r, dur, 2.75, 0.0)
-	var paso_s := s.paso
-	s.paso = func(n: Kit.Animado, f: float, dt: float) -> void:
-		paso_s.call(n, f, dt)
-		var saluda := fmod(f * dur * 3.0, 1.0) < 0.5
-		g1.visible = not saluda
-		g2.visible = saluda
-	var monedas := []
-	for i in 6:
-		monedas.append(_g(G_MONEDA, {"X": ORO[2], "o": ORO[1]}, 0.07, 1))
-	_orbita(q, _e(ctx), monedas, dur, 1.0, 1.0, 0.6)
+		n.position = Vector3(0, 0.06, 0)
+		disco.rotation.y = f * dur * 0.6
+		disco.scale = Vector3.ONE * clampf(f * dur * 4.0, 0.05, 1.0)
+	var est := _g(G_ESTANDARTE, {"w": BLANCO, "r": SOL[0], "k": Color(0.3, 0.2, 0.12)}, 0.07, 1)
+	Kit.sobre_cabeza(obj, est, dur, _alto(obj) + 0.5, 0.0)
+	Kit.texto(_e(ctx), _pecho(obj, 2.4), "¡Duelo!", SOL[1], 48, 0.9)

@@ -9,6 +9,7 @@ signal vida_cambiada(actual: int, maximo: int)
 signal derrotado                   # la vida llegó a 0 por un monstruo
 
 const Ninja := preload("res://juego3d/habilidades/ninja.gd")
+const Samurai := preload("res://juego3d/habilidades/samurai.gd")
 const CartasCombate := preload("res://juego3d/combate/cartas_combate.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
@@ -168,7 +169,9 @@ func poner_equipo(rarezas: Dictionary) -> void:
 		luz.omni_range = 3.5
 		luz.position = Vector3(0, 1.2, 0)
 		_efectos.add_child(luz)
-	if epi > 0:
+	if epi > 0 and Samurai.es_samurai(raza):          # Samurái épico: pétalos de cerezo que caen
+		_efectos.add_child(_particulas([Color8(255, 160, 208), Color8(255, 212, 234), Color8(255, 236, 244)], 6 + epi * 4, 0.07, true))
+	elif epi > 0:
 		_efectos.add_child(_particulas([Color8(214, 130, 255), Color8(255, 196, 255), Color8(170, 90, 255)], 6 + epi * 4, 0.045))
 
 
@@ -572,7 +575,7 @@ func _tirar_danio() -> int:
 	if progreso != null:
 		var v := progreso.valores()
 		danio = randi_range(int(v["ataque_min"]), int(v["ataque_max"]))
-		_critico = randf() < float(v["prob_critico"])
+		_critico = randf() < float(v["prob_critico"]) + Samurai.critico_extra(lanzador)
 		if _critico:
 			danio = int(danio * float(v["danio_critico"]))
 	return danio
@@ -717,6 +720,8 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza_ataque()), mejor.global_position + Vector3(0, 1, 0))
 	if lanzador and modo_ninja != "":
 		danio = Ninja.golpe_basico(lanzador, mejor, danio, modo_ninja)
+	if lanzador and Ataque.arma(raza_ataque()) == "katana" and not a_distancia:     # Samurái: serie de la katana
+		danio = Samurai.golpe_basico(lanzador, mejor, danio)
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
 	danio = CartasCombate.al_golpear(self, mejor, danio)        # cartas del equipo

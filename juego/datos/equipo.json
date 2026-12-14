@@ -1427,10 +1427,10 @@
   },
   {
    "id": "arma_garrote_normal",
-   "nombre": "Garrote de hierro",
+   "nombre": "Katana de hierro",
    "slot": "arma",
    "rareza": "normal",
-   "arma": "garrote",
+   "arma": "katana",
    "razas": [
     "gato_rubio"
    ],
@@ -1442,10 +1442,10 @@
   },
   {
    "id": "arma_garrote_superior",
-   "nombre": "Garrote de acero azul",
+   "nombre": "Katana de acero azul",
    "slot": "arma",
    "rareza": "superior",
-   "arma": "garrote",
+   "arma": "katana",
    "razas": [
     "gato_rubio"
    ],
@@ -1457,10 +1457,10 @@
   },
   {
    "id": "arma_garrote_epico",
-   "nombre": "Garrote real",
+   "nombre": "Katana real",
    "slot": "arma",
    "rareza": "epico",
-   "arma": "garrote",
+   "arma": "katana",
    "razas": [
     "gato_rubio"
    ],
@@ -1472,10 +1472,10 @@
   },
   {
    "id": "arma_garrote_legendario",
-   "nombre": "Garrote del sol",
+   "nombre": "Katana del sol",
    "slot": "arma",
    "rareza": "legendario",
-   "arma": "garrote",
+   "arma": "katana",
    "razas": [
     "gato_rubio"
    ],

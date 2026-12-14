@@ -737,11 +737,13 @@ local function pvp_de(pr)
   return d, math.min(60, r)
 end
 
-local function danar(dispatcher, state, id_atacante, yo, id_otro, otro, danio, habilidad)
+-- ignora (0..1): parte de la reducción del otro que no cuenta (corte limpio del Samurái: 0.3).
+local function danar(dispatcher, state, id_atacante, yo, id_otro, otro, danio, habilidad, ignora)
   if state.bg and (state.bg.fin or state.tick < state.bg.prep_hasta) then
     return                                    -- Battleground: sin daño en la preparación ni al terminar
   end
   local mas, menos = pvp_de(yo.progreso), select(2, pvp_de(otro.progreso))
+  menos = menos * (1 - (ignora or 0))
   danio = math.max(1, math.floor(danio * (1 + mas / 100) * (1 - menos / 100) + 0.5))
   if otro.escudo and otro.escudo > 0 then
     local usa = math.min(otro.escudo, danio)
@@ -2029,7 +2031,22 @@ function M.match_loop(_, dispatcher, tick, state, messages)
             end
             local danio = math.random(DANIO_MIN, DANIO_MAX)
             if DOS_ARMAS[rc] then danio = math.floor(danio * 0.6 + 0.5) end
-            danar(dispatcher, state, msg.sender.user_id, yo, datos.objetivo, otro, danio, nil)
+            -- Samurái (Gato rubio con katana): cada 4.º golpe seguido al mismo jugador es un corte limpio de 180%
+            -- que ignora 30% de su reducción de daño (juego3d/habilidades/samurai.gd hace lo mismo con monstruos).
+            local ignora = nil
+            if rc == "gato_rubio" and (yo.progreso.equipo or {}).arma then
+              if yo.serie_objetivo ~= datos.objetivo or (yo.serie_tick or 0) < state.tick - 4 * TICKS then
+                yo.serie_golpes = 0
+              end
+              yo.serie_objetivo, yo.serie_tick = datos.objetivo, state.tick
+              yo.serie_golpes = (yo.serie_golpes or 0) + 1
+              if yo.serie_golpes >= 4 then
+                yo.serie_golpes = 0
+                danio = math.floor(danio * 1.8 + 0.5)
+                ignora = 0.3
+              end
+            end
+            danar(dispatcher, state, msg.sender.user_id, yo, datos.objetivo, otro, danio, nil, ignora)
           end
         end
       end
