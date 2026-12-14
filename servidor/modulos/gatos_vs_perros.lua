@@ -345,7 +345,7 @@ for _, m in ipairs(leer_json("datos/monstruos.json").monstruos or {}) do
     zonas[z] = true
     EXP_MAX_ZONA[z] = math.max(EXP_MAX_ZONA[z] or 0, m.exp or 0)
   end
-  MONSTRUOS[m.id] = { zonas = zonas, exp = m.exp or 0, nivel = m.nivel or 1, rango = m.rango or "normal" }
+  MONSTRUOS[m.id] = { vida = m.vida, velocidad = m.velocidad, zonas = zonas, exp = m.exp or 0, nivel = m.nivel or 1, rango = m.rango or "normal" }
 end
 -- bases de cada bando (gatos: Bosque de los Bigotes; perros: Prados del Hueso, en su isla)
 local INDICE = leer_json("datos/mundo/indice.json")
@@ -2430,7 +2430,7 @@ end
 
 local M = {}
 local aventura_datos = leer_json("datos/aventura.json")
-local aventura = require("aventura").crear(aventura_datos,TICKS)
+local aventura = require("aventura").crear(aventura_datos,TICKS,MONSTRUOS)
 local fauna = require("fauna_astra").crear(INDICE, leer_json("datos/campamentos.json"),
   leer_json("datos/monstruos.json"), TICKS, aventura_datos.sucesos)
 
@@ -2569,7 +2569,9 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     if yo and ok and type(datos) == "table" then
       if msg.op_code == OP_MOVER and yo.ko == 0 then
         if type(datos.x) == "number" and type(datos.y) == "number" and type(datos.z) == "number" then
-          yo.x, yo.y, yo.z = datos.x, datos.y, datos.z
+          if aventura.movimiento(state,yo,datos) then
+            yo.x, yo.y, yo.z = datos.x, datos.y, datos.z
+          end
           yo.a = tonumber(datos.a) or 0
           if type(datos.g) == "number" then yo.g = math.floor(datos.g) end
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
@@ -2599,11 +2601,15 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       elseif msg.op_code==74 and not state.bg then
         yo.aventura_activa=true
         if datos.op=="hola" then
-          notificar(yo,{utc=math.floor(nk.time()/1000),sucesos=state.sucesos})
+          notificar(yo,{version=2,utc=math.floor(nk.time()/1000),sucesos=state.sucesos})
         else
-          aventura.accion(state,msg.sender.user_id,datos,notificar,recompensar)
+          local limite=0
+          if datos.op=="impacto" then
+            limite=math.ceil(12*math.max(ataque_medio(yo.progreso),poder_de(yo.progreso)))
+          end
+          aventura.accion(state,msg.sender.user_id,datos,notificar,recompensar,limite)
         end
-      elseif (msg.op_code == 70 or msg.op_code == 71) and not state.bg then
+      elseif (msg.op_code == 70 or msg.op_code == 71) and not state.bg and not yo.incursion then
         local limite = 0
         if msg.op_code == 71 then limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso))) end
         fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen)

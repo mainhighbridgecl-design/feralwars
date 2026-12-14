@@ -1,5 +1,7 @@
 extends Node
 const Entrada := preload("res://juego3d/escenas/entrada.gd")
+var mundo := Node.new()
+var lanzador := Lanzador.new()
 var jugador := preload("res://juego3d/jugador/jugador3d.tscn").instantiate()
 var camara := preload("res://juego3d/jugador/camara3d.gd").new()
 var hud := preload("res://juego/hud/hud.tscn").instantiate()
@@ -8,6 +10,16 @@ func _ready() -> void:
 	add_child(hud)
 	add_child(jugador)
 	add_child(camara)
+	jugador.camara = camara
+	camara.objetivo = jugador
+	add_child(mundo)
+	jugador.progreso = Progresion.nueva("gato_maine_coon")
+	lanzador.jugador = jugador
+	lanzador.progreso = jugador.progreso
+	jugador.lanzador = lanzador
+	add_child(lanzador)
+	hud.habilidad.connect(lanzador.lanzar_slot)
+	hud.ataque.connect(jugador.atacar)
 	var entrada := Entrada.new()
 	entrada.raza = "gato_maine_coon"
 	entrada._negrita = FontVariation.new()
@@ -34,11 +46,53 @@ func _ready() -> void:
 	assert(av.filtradas().size() == 7)
 	for i in av.datos.puertas.size():
 		for sala in range(1,4):
-			av._ver_sala({"puerta":i+1,"sala":sala,"grupo":82,"hp":60+40*sala,"maximo":60+40*sala,"turnos":8,"activos":1})
-			assert(av.panel.enemigo.get_child_count()>0)
-			assert(av.panel.titulo.text.contains(av.datos.puertas[i].nombre))
+			av._ver_sala({"puerta":i+1,"sala":sala,"gen":sala,"cx":-1024})
+			var m = av.panel.enemigo
+			assert(m.is_in_group("objetivo_combate") and m.jugador==jugador)
+			assert(av.panel.sala==sala and not jugador.control_externo and lanzador.mundo==av.panel)
+			assert(m.datos.id==av.datos.puertas[i].salas[sala-1])
+			if i==0 and sala==1:
+				var inicio: Vector3 = jugador.global_position
+				var origen: Vector3 = m.global_position
+				jugador.entrada = Vector2.RIGHT
+				for frame in 14:
+					await get_tree().physics_frame
+				jugador.entrada = Vector2.ZERO
+				assert(jugador.is_on_floor() and jugador.global_position.distance_to(inicio)>0.3)
+				assert(m.global_position.distance_to(origen)>0.1)
+				jugador.colocar(m.global_position+Vector3(0,0,1.2))
+				await get_tree().physics_frame
+				await get_tree().physics_frame
+				assert(jugador.elegir_objetivo()==m)
+				var vida: float=m.vida
+				hud.ataque.emit()
+				jugador._avanzar_ataque(1.5)
+				assert(m.vida<vida)
+				var h: Dictionary=jugador.progreso.arbol().ramas[0].habilidades[0]
+				jugador.progreso.activas[0]=h.id
+				jugador.progreso.rangos[h.id]=1
+				lanzador.mana=lanzador.mana_max()
+				hud.habilidad.emit(0)
+				assert(lanzador.enfriamientos.has(h.id))
+				print("Movimiento, persecución, ataque y habilidad ",h.id," OK")
 		av._cerrar()
-		assert(not jugador.control_externo)
+		assert(not jugador.control_externo and lanzador.mundo==mundo and not jugador.has_meta("regreso_caverna"))
+	# Reproduce el cambio de sala y una instantánea antigua recibida tarde.
+	Red.en_mundo = true
+	av._pendiente = true
+	var muestra := {"version":2,"puerta":1,"sala":1,"gen":101,"cx":-1088,"x":-1088,"z":-1027,"local_ai":true,"hp":3970}
+	av._recibir(muestra)
+	assert(av.panel.enemigo.impacto_sala.is_valid())
+	var siguiente := muestra.duplicate()
+	siguiente.sala = 2
+	siguiente.gen = 102
+	siguiente.local_ai = false
+	av._recibir(siguiente)
+	av._recibir(muestra)
+	assert(av.panel.sala==2 and av.panel.enemigo.replica)
+	av._recibir({"salida":true})
+	Red.en_mundo = false
+	assert(av.panel==null and not jugador.has_meta("regreso_caverna"))
 	var p := preload("res://juego/hud/panel_progreso.gd").new()
 	p.progreso = Progresion.nueva("gato_maine_coon")
 	p.progreso.inventario = ["f1_casco_pesado_normal","f8_casco_pesado_legendario"]

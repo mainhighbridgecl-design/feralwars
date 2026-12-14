@@ -197,6 +197,7 @@ func _exit_tree() -> void:
 var ultimo_de_bot := false
 
 
+var impacto_sala: Callable
 var indice_red := -1
 var generacion := -1
 var replica := false
@@ -238,7 +239,10 @@ func recibir_golpe(danio: int, de_bot := false) -> void:
 		return
 	if generacion >= 0:
 		if not de_bot and _estado != "ko":
-			Red.golpear_fauna(indice_red, generacion, danio)
+			if impacto_sala.is_valid():
+				impacto_sala.call(danio)
+			else:
+				Red.golpear_fauna(indice_red, generacion, danio)
 			# predicción: el golpe se ve y se siente al instante (número, destello, barra); el servidor confirma
 			# después. Nunca lo derriba localmente: el KO y el premio los decide el servidor.
 			_pred_hasta = Time.get_ticks_msec() + 1500
@@ -302,8 +306,6 @@ func _atacar() -> void:
 func _golpear() -> void:
 	_golpe_pendiente = false
 	if _estado == "ko" or not puede_atacar_estados or jugador == null or not is_instance_valid(jugador):
-		return
-	if jugador.has_meta("incursion"):
 		return
 	if _plano(jugador.global_position - global_position).length() > float(datos["alcance"]) * 1.25 \
 			or not _alcanza_altura():
@@ -370,7 +372,7 @@ func _process(delta: float) -> void:
 		return
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
 	var jug_ok: bool = jugador != null and is_instance_valid(jugador) and not (jugador.get("ko") == true) \
-			and not jugador.has_meta("incursion") and not (jugador.get("invisible") == true)
+			and not (jugador.get("invisible") == true)
 	var dist_jug := _plano(jugador.global_position - global_position).length() if jug_ok else INF
 	var lejos_casa := _plano(global_position - origen).length()
 

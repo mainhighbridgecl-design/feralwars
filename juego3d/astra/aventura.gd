@@ -12,7 +12,11 @@ var capa := Control.new()
 var interactuar := Sala.boton("",580)
 var guia := Sala.boton("",430,64)
 var reto := Sala.boton("",434,62)
-var panel: Control
+var panel: Node3D
+var salida := Sala.boton("Salir",280,68)
+var _secuencia := 0
+var _enviar_pos := 0.0
+var _pendiente := false
 var estado := {}
 var disponible := false
 var sesion := ""
@@ -31,10 +35,8 @@ var _proxima := 0.0
 var _tarea := 0.0
 var _hora := 0.0
 var _ultima := 0
-var _bloqueo := 0.0
 var _online := false
 var _trofeo := ""
-var _raton := Input.MOUSE_MODE_VISIBLE
 var _eventos_anteriores := []
 
 const CAPAS := ["todo","torre","mercader","recurso","evento","base"]
@@ -74,6 +76,14 @@ func _ready() -> void:
 	guia.pressed.connect(_ayuda)
 	reto.position = Vector2(25,468)
 	reto.pressed.connect(_marcar)
+	add_child(salida)
+	salida.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	salida.offset_left = -285
+	salida.offset_right = 285
+	salida.offset_top = 18
+	salida.offset_bottom = 86
+	salida.hide()
+	salida.pressed.connect(_salir)
 	Red.aventura.connect(_recibir)
 	juego.camara.presentar(1.8)
 	_online = Red.en_mundo
@@ -157,7 +167,7 @@ func _refrescar_mapa() -> void:
 
 func _recibir(d: Dictionary) -> void:
 	if d.has("utc"):
-		disponible = true
+		disponible = int(d.get("version",0)) == 2
 		_hora = float(d.utc)
 		_ultima = Time.get_ticks_msec()
 	if d.get("sucesos") is Array:
@@ -167,6 +177,7 @@ func _recibir(d: Dictionary) -> void:
 			torres[int(t.i)] = t
 		_refrescar_mapa()
 	if d.has("aviso"):
+		_pendiente = false
 		_aviso(d.aviso)
 	if d.has("premio"):
 		var nombre := str(Progresion.cosa(d.premio).get("nombre",d.premio))
@@ -174,84 +185,120 @@ func _recibir(d: Dictionary) -> void:
 		_aviso(_trofeo)
 	if d.has("salida"):
 		_cerrar()
-	if d.has("puerta") and not Red.en_batalla:
-		_ver_sala(d)
+	elif d.has("puerta") and not Red.en_batalla and int(d.get("version",0)) == 2:
+		if (_pendiente or is_instance_valid(panel)) and not juego.jugador.ko:
+			_ver_sala(d)
 
 func _ver_sala(d: Dictionary) -> void:
+	var puerta: Dictionary = datos.puertas[int(d.puerta)-1]
+	var n := int(d.sala)
+	if not estado.is_empty() and int(d.gen)<int(estado.gen):
+		return
+	var nueva := not is_instance_valid(panel) or int(estado.gen)!=int(d.gen)
 	estado = d
-	if not is_instance_valid(panel):
+	_pendiente = false
+	var j = juego.jugador
+	if nueva:
+		if not j.has_meta("regreso_caverna"):
+			j.set_meta("regreso_caverna",j.global_position)
+			if j.montura != "":
+				j.desmontar()
+			capa.hide()
+			salida.show()
+		elif is_instance_valid(panel):
+			panel.free()
 		panel = Sala.new()
-		layer = 30
-		add_child(panel)
-		panel.accion.connect(_actuar)
-		_raton = Input.mouse_mode
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		juego.hud._controles_activos(false)
-		juego.jugador.entrada = Vector2.ZERO
-		juego.jugador.control_externo = true
-		juego.jugador.set_meta("incursion",true)
-		juego.camara.set_process_input(false)
-		juego.camara.set_process_unhandled_input(false)
-		capa.hide()
-	var p: Dictionary = datos.puertas[int(d.puerta)-1]
-	var ficha: Dictionary = monstruos._datos[p.salas[int(d.sala)-1]]
-	panel.actualizar(p,d,ficha)
-	if d.get("fin") == "victoria" and _trofeo != "":
-		panel.resultado.text = _trofeo
+		juego.add_child(panel)
+		panel.global_position = Vector3(d.cx,Sala.ALTURA,-1024)
+		panel.construir(puerta,n)
+		if juego.lanzador:
+			juego.lanzador.mundo = panel
+		j.colocar(panel.global_position+Vector3(0,0,4))
+		if juego.camara.objetivo == j:
+			juego.camara.global_position = juego.camara._destino()
+		var m := preload("res://juego3d/combate/monstruo3d.gd").new()
+		panel.enemigo = m
+		m.mundo = panel
+		m.jugador = j
+		m.capa = monstruos.capa
+		panel.add_child(m)
+		var ficha: Dictionary = monstruos._datos[puerta.salas[n-1]].duplicate()
+		ficha.agresivo = true
+		if n==3:
+			ficha.rango = "jefe"
+		m.preparar(ficha,panel.global_position+Vector3(0,0,-3))
+		if Red.en_mundo:
+			m.impacto_sala = _impacto.bind(int(d.gen))
+		else:
+			m.derrotado.connect(_derrota_local)
+		_enviar_pos = 0
+		_aviso(str(puerta.nombre)+" · "+str(ficha.nombre))
+	salida.text = "Sala %d / 3    ·    Salir de la mazmorra" % n
+	var rival = panel.enemigo
+	var era_replica: bool = rival.replica
+	if Red.en_mundo:
+		rival.aplicar_red(d)
+	if (nueva or era_replica) and not rival.replica and rival.vida > 0:
+		rival._empezar_caza()
+
+func _impacto(danio: int, gen: int) -> void:
+	if estado.is_empty() or gen != int(estado.gen) or juego.jugador.ko:
+		return
+	_secuencia += 1
+	Red.expedicion("impacto",0,{"gen":gen,"dano":danio,"seq":_secuencia})
+
+func _derrota_local(m: Node3D) -> void:
+	await get_tree().create_timer(0.65).timeout
+	if not is_instance_valid(panel) or panel.enemigo != m or juego.jugador.ko:
+		return
+	if int(estado.sala)==3:
+		_botin(int(estado.puerta))
+		_aviso(_trofeo)
+		_cerrar()
+	else:
+		var d := estado.duplicate()
+		d.sala += 1
+		d.gen += 1
+		_ver_sala(d)
+
+func _salir() -> void:
+	if Red.en_mundo and not Red.en_batalla:
+		Red.expedicion("salir")
+	_cerrar()
 
 func _cerrar() -> void:
+	_pendiente = false
 	if is_instance_valid(panel):
-		panel.queue_free()
+		var j = juego.jugador
+		if juego.lanzador:
+			juego.lanzador.mundo = juego.mundo
+		if j.has_meta("regreso_caverna"):
+			if not j.ko:
+				j.colocar(j.get_meta("regreso_caverna"))
+				if juego.camara.objetivo == j:
+					juego.camara.global_position = juego.camara._destino()
+			j.remove_meta("regreso_caverna")
+		panel.free()
 		panel = null
-		juego.jugador.control_externo = false
-		juego.jugador.remove_meta("incursion")
-		juego.hud._controles_activos(true)
-		juego.camara.set_process_input(true)
-		juego.camara.set_process_unhandled_input(true)
-		Input.mouse_mode = _raton
+		salida.hide()
 		capa.show()
-		layer = 2
 	estado = {}
 	_trofeo = ""
 
-func _actuar(op: String) -> void:
-	if op == "salir":
-		if Red.en_mundo:
-			Red.expedicion("salir")
-		_cerrar()
+func _limites() -> void:
+	var j = juego.jugador
+	if j.ko:
+		_salir()
 		return
-	if estado.has("fin") or estado.is_empty() or tiempo < _bloqueo:
-		return
-	_bloqueo = tiempo + 1.0
-	if Red.en_mundo:
-		Red.expedicion(op,0,int(estado.turnos))
-		return
-	var d := estado.duplicate()
-	var contra := 35 if int(d.turnos)%3 == 2 else 9
-	if op == "curar":
-		d.grupo = mini(100,int(d.grupo)+34)
-	elif op == "guardia":
-		contra = 0
-		d.hp -= 14
-	elif op == "atacar":
-		d.hp -= 34
-	d.turnos += 1
-	d.accion = op.capitalize()
-	if d.hp <= 0:
-		if d.sala == 3:
-			d.hp = 0
-			d.fin = "victoria"
-			_botin(int(d.puerta))
-		else:
-			d.sala += 1
-			d.maximo = 60+40*d.sala
-			d.hp = d.maximo
-			d.grupo = mini(100,d.grupo+22)
-	else:
-		d.grupo = maxi(0,d.grupo-contra)
-		if d.grupo == 0:
-			d.fin = "derrota"
-	_ver_sala(d)
+	salida.visible = not is_instance_valid(juego.hud.panel_progreso) and not is_instance_valid(juego.hud.mapa_completo)
+	var pos: Vector3 = j.global_position-panel.global_position
+	if absf(pos.x)>11.6 or absf(pos.z)>11.6 or pos.y < -1 or pos.y>13:
+		j.colocar(panel.global_position+Vector3(clampf(pos.x,-10,10),0,clampf(pos.z,-10,10)))
+	if Red.en_mundo and not Red.en_batalla and tiempo>=_enviar_pos and is_instance_valid(panel.enemigo):
+		_enviar_pos = tiempo+0.18
+		var m = panel.enemigo
+		if not m.replica and m.vida>0:
+			Red.expedicion("posicion",0,{"gen":estado.gen,"x":m.global_position.x,"z":m.global_position.z})
 
 func _botin(indice: int) -> void:
 	var pj := Red.progreso
@@ -281,6 +328,8 @@ func _usar() -> void:
 	_trofeo = ""
 	if Red.en_mundo:
 		if disponible:
+			if op == "entrar":
+				_pendiente = true
 			Red.expedicion(op,i)
 		else:
 			Red.expedicion("hola")
@@ -295,7 +344,7 @@ func _usar() -> void:
 		elif ahora < config.get_value("tiempos","descanso",0):
 			_aviso("Descansa dos minutos entre victorias")
 		else:
-			_ver_sala({"puerta":i,"sala":1,"grupo":100,"hp":100,"maximo":100,"turnos":0,"activos":1})
+			_ver_sala({"puerta":i,"sala":1,"gen":1,"cx":-1024})
 	elif p.tipo == "recurso":
 		if ahora < config.get_value("tiempos",str(i),0):
 			_aviso("El recurso se está regenerando")
@@ -421,6 +470,8 @@ func _sitios(pj: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	tiempo += delta
+	if is_instance_valid(panel):
+		_limites()
 	_tarea -= delta
 	if _tarea>0:
 		return
@@ -429,7 +480,7 @@ func _process(delta: float) -> void:
 	if sesion != id:
 		_actualizar_sesion()
 	if not estado.is_empty() and (Red.en_batalla or juego.jugador.ko or (_online and not Red.en_mundo)):
-		_actuar("salir")
+		_salir()
 	if not estado.is_empty() or Red.en_batalla:
 		capa.hide()
 		return
