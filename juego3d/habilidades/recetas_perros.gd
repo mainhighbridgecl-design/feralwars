@@ -379,11 +379,12 @@ static func bosque_vivo(ctx: Dictionary) -> void:
 		a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
 			arbol.scale = Vector3.ONE * clampf(f * dur * 2.0, 0.01, 1.0) * clampf((1.0 - f) * dur * 3.0, 0.01, 1.0)
 			arbol.rotation.z = lerpf(arbol.rotation.z, 0.0, 0.1)
+	var vista_al_golpe := _datos_visuales(ctx)
 	ctx["al_golpe"] = func(obj: Node3D) -> void:
 		for ar in arboles:
 			if is_instance_valid(ar):
 				(ar as Node3D).rotation.z = randf_range(-0.5, 0.5)
-		Kit.estallido(_e(ctx), _pecho(obj, 1.2), VERDE + MADERA, 10, 3.0, 0.4, 0.12)
+		Kit.estallido(_e(vista_al_golpe), _pecho(obj, 1.2), VERDE + MADERA, 10, 3.0, 0.4, 0.12)
 	Kit.estallido(_e(ctx), p + Vector3(0, 0.2, 0), TIERRA + VERDE, 20, 3.0, 0.5, 0.15, 8.0, 0.8)
 
 
@@ -452,8 +453,9 @@ static func eclipse(ctx: Dictionary) -> void:
 	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
 		c.scale = Vector3.ONE * clampf(f * dur * 3.0, 0.05, 1.0) * clampf((1.0 - f) * dur * 3.0, 0.05, 1.0)
 	Kit.aura(Kit.animado(_e(ctx), p, dur), SOMBRA + VERDE_ALMA, dur, radio * 0.85, 2.0, 0.03, 0.12)
+	var vista_al_golpe := _datos_visuales(ctx)
 	ctx["al_golpe"] = func(obj: Node3D) -> void:
-		Kit.estallido(_e(ctx), _pecho(obj, 1.0), SOMBRA, 5, 2.0, 0.3, 0.1, 0.0, 0.3)
+		Kit.estallido(_e(vista_al_golpe), _pecho(obj, 1.0), SOMBRA, 5, 2.0, 0.3, 0.1, 0.0, 0.3)
 
 
 ## Nubecita de pulguitas verdes que salta sobre el enemigo y lo hace rascarse.
@@ -506,22 +508,24 @@ static func maldicion_ancestral(ctx: Dictionary) -> void:
 			var g := ang + f * 3.0
 			r.position = Vector3(cos(g) * radio * 0.75, 0.12, sin(g) * radio * 0.75)
 	Kit.anillo(_e(ctx), p, 0.5, radio, SOMBRA + VERDE_ALMA, 0.7, 34, 0.18, 2, 0.1)
+	var vista_al_golpe := _datos_visuales(ctx)
 	ctx["al_golpe"] = func(obj: Node3D) -> void:
 		var cal := Kit.glifo(G_CALAVERA, {"X": VERDE_ALMA[0]}, 0.09, 2)
 		Kit.sobre_cabeza(obj, cal, 1.4, _alto(obj) + 0.5, 0.8)
-		Kit.chispas_suben(_e(ctx), obj.global_position, SOMBRA + VERDE_ALMA, 12, 0.6, 2.2, 1.0, 0.1)
+		Kit.chispas_suben(_e(vista_al_golpe), obj.global_position, SOMBRA + VERDE_ALMA, 12, 0.6, 2.2, 1.0, 0.1)
 
 
 ## Hueso translúcido celeste que salta de enemigo en enemigo dejando estela de espíritus.
 static func hueso_fantasma(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
+	var vista_al_saltar := _datos_visuales(ctx)
 	ctx["al_saltar"] = func(desde: Vector3, obj: Node3D, n: int) -> void:
 		var a := desde + Vector3(0, 1.2, 0) if n > 0 else _pecho(q, 1.3)
 		var h := _hueso(0.1)
 		for mi in h.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = Kit.mat_propio(ESPECTRO)
-		Kit.proyectil(_e(ctx), h, a, _pecho(obj, 1.0), 26.0, CELESTE + [VERDE_ALMA[1]], func() -> void:
-			Kit.estallido(_e(ctx), _pecho(obj, 1.0), CELESTE + [BLANCO], 12, 3.0, 0.35, 0.1, 0.0, 0.2), 0.3, Vector3(0, 18, 0), 0.1)
+		Kit.proyectil(_e(vista_al_saltar), h, a, _pecho(obj, 1.0), 26.0, CELESTE + [VERDE_ALMA[1]], func() -> void:
+			Kit.estallido(_e(vista_al_saltar), _pecho(obj, 1.0), CELESTE + [BLANCO], 12, 3.0, 0.35, 0.1, 0.0, 0.2), 0.3, Vector3(0, 18, 0), 0.1)
 	if ctx["principal"] == null:
 		Kit.estallido(_e(ctx), _pecho(q, 1.2) + ctx["dir"], CELESTE, 10, 2.0, 0.3, 0.1)
 
@@ -550,17 +554,19 @@ static func manada_espectral(ctx: Dictionary) -> void:
 	var c: Vector3 = q.global_position - ctx["dir"] * 1.5
 	Kit.marca_suelo(_e(ctx), c, 1.6, Color(0.35, 0.95, 0.5, 0.55), 1.2, "circulo", true, 4.0)
 	Kit.chispas_suben(_e(ctx), c, VERDE_ALMA + CELESTE, 30, 1.4, 2.6, 1.2, 0.12)
+	var vista_crear_invocacion := _datos_visuales(ctx)
 	ctx["crear_invocacion"] = func(i: int) -> Node3D:
 		var raiz := Node3D.new()
 		var lobo := _lobo_fantasma()
 		raiz.add_child(lobo)
-		_tras(ctx, 0.01, func() -> void:
+		_tras(vista_crear_invocacion, 0.01, func() -> void:
 			if is_instance_valid(raiz) and raiz.get_parent() is Node3D:
 				(raiz.get_parent() as Node3D).global_position = c + Vector3(cos(i * 1.6) * 0.9, 0, sin(i * 1.6) * 0.9))
 		return raiz
+	var vista_golpe_invocacion := _datos_visuales(ctx)
 	ctx["golpe_invocacion"] = func(nodo: Node3D, obj: Node3D) -> void:
-		Kit.estallido(_e(ctx), _pecho(obj, 0.8), CELESTE + [BLANCO], 8, 2.5, 0.3, 0.1)
-		Kit.destello(_e(ctx), nodo.global_position + Vector3(0, 0.6, 0), Color(0.6, 0.95, 1.0, 0.5), 0.8, 0.15)
+		Kit.estallido(_e(vista_golpe_invocacion), _pecho(obj, 0.8), CELESTE + [BLANCO], 8, 2.5, 0.3, 0.1)
+		Kit.destello(_e(vista_golpe_invocacion), nodo.global_position + Vector3(0, 0.6, 0), Color(0.6, 0.95, 1.0, 0.5), 0.8, 0.15)
 
 
 ## Lobo de vóxeles celeste translúcido con ojos verdes (Manada espectral).
@@ -653,18 +659,20 @@ static func jauria(ctx: Dictionary) -> void:
 	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
 		arbusto.scale = Vector3.ONE * clampf(f * 10.0, 0.01, 1.0) * clampf((1.0 - f) * 4.0, 0.01, 1.0)
 		arbusto.rotation.z = 0.08 * sin(f * 60.0) * float(f < 0.4)
+	var vista_crear_invocacion := _datos_visuales(ctx)
 	ctx["crear_invocacion"] = func(i: int) -> Node3D:
 		var raiz := Node3D.new()
 		var mods := Node3D.new()
 		Razas.cargar_modelos("perro_beagle", mods)
 		mods.scale = Vector3.ONE * 0.55
 		raiz.add_child(mods)
-		_tras(ctx, 0.01, func() -> void:
+		_tras(vista_crear_invocacion, 0.01, func() -> void:
 			if is_instance_valid(raiz) and raiz.get_parent() is Node3D:
 				(raiz.get_parent() as Node3D).global_position = detras + Vector3((i - 1) * 0.6, 0, 0))
 		return raiz
+	var vista_golpe_invocacion := _datos_visuales(ctx)
 	ctx["golpe_invocacion"] = func(_nodo: Node3D, obj: Node3D) -> void:
-		Kit.estallido(_e(ctx), _pecho(obj, 0.6), POLVO, 6, 2.0, 0.3, 0.1)
+		Kit.estallido(_e(vista_golpe_invocacion), _pecho(obj, 0.6), POLVO, 6, 2.0, 0.3, 0.1)
 	Kit.estallido(_e(ctx), detras + Vector3(0, 0.6, 0), VERDE, 14, 2.5, 0.4, 0.12)
 
 
@@ -730,10 +738,11 @@ static func red(ctx: Dictionary) -> void:
 ## Seis cepos aparecen alrededor con una nubecita de tierra cada uno.
 static func campo_minado(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
+	var vista_crear_trampa := _datos_visuales(ctx)
 	ctx["crear_trampa"] = func(k: int) -> Node3D:
 		var ang := TAU * k / 6.0
 		var pos: Vector3 = q.global_position + Vector3(cos(ang), 0, sin(ang)) * 2.2
-		_tras(ctx, k * 0.06, func() -> void: Kit.nube(_e(ctx), pos + Vector3(0, 0.15, 0), 0.4, POLVO + TIERRA, 0.6, 0.3, 8, 0.25))
+		_tras(vista_crear_trampa, k * 0.06, func() -> void: Kit.nube(_e(vista_crear_trampa), pos + Vector3(0, 0.15, 0), 0.4, POLVO + TIERRA, 0.6, 0.3, 8, 0.25))
 		return _cepo()
 	ctx["al_activar_trampa"] = func(pos: Vector3, _obj: Node3D, modelo: Node3D) -> void: _cerrar_cepo(ctx, pos, modelo)
 
@@ -1120,9 +1129,10 @@ static func lluvia_de_mil_estrellas(ctx: Dictionary) -> void:
 		if is_instance_valid(m):
 			m.position.y = 0.0
 	Kit.marca_suelo(_e(ctx), q.global_position, radio, Color(0.85, 0.88, 0.95, 0.35), dur, "circulo", false)
+	var vista_al_golpe := _datos_visuales(ctx)
 	ctx["al_golpe"] = func(o: Node3D) -> void:
 		if is_instance_valid(o) and is_instance_valid(q):
-			_tiro_shuriken(ctx, q.global_position + Vector3(0, 3.2, 0), o.global_position + Vector3(0, 1.0, 0))
+			_tiro_shuriken(vista_al_golpe, q.global_position + Vector3(0, 3.2, 0), o.global_position + Vector3(0, 1.0, 0))
 	var vacio := func() -> Node3D: return _shuriken(0.05)
 	Kit.lluvia(_e(ctx), q.global_position, radio, dur, 0.09, vacio, 6.0, 18.0)
 
@@ -1135,12 +1145,13 @@ static func corte_relampago(ctx: Dictionary) -> void:
 	var a := Kit.animado(q, q.global_position, 0.45)
 	a.add_child(sil)
 	a.paso = func(n: Kit.Animado, _f: float, _dt: float) -> void: n.position = Vector3.ZERO
+	var vista_al_golpe := _datos_visuales(ctx)
 	ctx["al_golpe"] = func(o: Node3D) -> void:
 		if is_instance_valid(o):
 			var p := o.global_position + Vector3(0, 1.0, 0)
-			var lado := Vector3(ctx["dir"].z, 0, -ctx["dir"].x)
-			Kit.rayo(_e(ctx), p - lado * 0.8 + Vector3(0, 0.5, 0), p + lado * 0.8 - Vector3(0, 0.5, 0), [BLANCO, Color(0.9, 0.92, 1.0)], 0.0, 0.3, 0.1, 9.0)
-			Kit.estallido(_e(ctx), p, [BLANCO] + NINJA_ROJO, 10, 3.0, 0.3, 0.1)
+			var lado := Vector3(vista_al_golpe["dir"].z, 0, -vista_al_golpe["dir"].x)
+			Kit.rayo(_e(vista_al_golpe), p - lado * 0.8 + Vector3(0, 0.5, 0), p + lado * 0.8 - Vector3(0, 0.5, 0), [BLANCO, Color(0.9, 0.92, 1.0)], 0.0, 0.3, 0.1, 9.0)
+			Kit.estallido(_e(vista_al_golpe), p, [BLANCO] + NINJA_ROJO, 10, 3.0, 0.3, 0.1)
 
 
 ## Pose de guardia con la mano en la empuñadura y un aro blanco; el corte sale como una media luna blanca.
@@ -1170,15 +1181,16 @@ static func danza_de_la_luna(ctx: Dictionary) -> void:
 		n.position = Vector3(0, 3.2, 0) - _frente(q) * 1.2
 		c.scale = Vector3.ONE * clampf(f * 8.0, 0.01, 1.0) * clampf((1.0 - f) * 8.0, 0.01, 1.0)
 	var m := _modelo(q)
+	var vista_al_golpe := _datos_visuales(ctx)
 	ctx["al_golpe"] = func(o: Node3D) -> void:
 		if not is_instance_valid(o) or not is_instance_valid(q):
 			return
 		var v := o.global_position - q.global_position
 		v.y = 0.0
 		var dir := v.normalized() if v.length() > 0.05 else _frente(q)
-		Kit.corte_arco(_e(ctx), o.global_position - dir * 0.6, dir, 1.4, -1.3, 1.3, [BLANCO, Color(0.85, 0.9, 1.0)], 0.3, 1.0, 3, 0.13, randf_range(-0.6, 0.6))
+		Kit.corte_arco(_e(vista_al_golpe), o.global_position - dir * 0.6, dir, 1.4, -1.3, 1.3, [BLANCO, Color(0.85, 0.9, 1.0)], 0.3, 1.0, 3, 0.13, randf_range(-0.6, 0.6))
 		if is_instance_valid(m):
-			Kit.estela(q, _e(ctx), [Color(0.9, 0.92, 1.0), Color(0.6, 0.62, 0.7)], 0.25, 0.015, 1.0, 0.12, 0.4)
+			Kit.estela(q, _e(vista_al_golpe), [Color(0.9, 0.92, 1.0), Color(0.6, 0.62, 0.7)], 0.25, 0.015, 1.0, 0.12, 0.4)
 
 
 ## Humo gris de cubitos y un tronco de madera donde estaba el ninja (el tronco aparece al esquivar: ninja.gd).

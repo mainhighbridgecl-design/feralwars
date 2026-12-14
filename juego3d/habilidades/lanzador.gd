@@ -875,7 +875,8 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	var prob := float(v["prob_critico"]) + mejora_valor("critico") / 100.0 + Samurai.critico_extra(self)
 	if _pasiva("oscuridad_profunda") and _de_sombra(str(ctx["id"])):
 		prob += 0.15
-	if mec.get("critico", false) or randf() < prob or Samurai.mente_en_calma(self):
+	var critico: bool = mec.get("critico", false) or randf() < prob or Samurai.mente_en_calma(self)
+	if critico:
 		d *= float(v["danio_critico"])
 		if _pasiva("filo_del_leon"):
 			d *= 1.12
@@ -885,6 +886,12 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 				enfriamientos[k] = float(enfriamientos[k]) - 1.0
 			_brilla("sangre_fria")
 		Kit.texto(_escena(), o.global_position + Vector3(0, 2.6, 0), "¡Crítico!", Color(1.0, 0.85, 0.3), 40, 0.7)
+	# Usa la misma tirada y el mismo instante del daño, incluso en cadenas y contraataques.
+	if not ctx.get("solo_visual",false) and o.is_in_group("objetivo_combate") and o.get("esperando_red")!=true and o.get("ko")!=true:
+		var calidad := int(jugador.get("_calidad_visual")) if is_instance_valid(jugador) and jugador.get("_calidad_visual")!=null else 2
+		var alto := float(datos.get("alto",2.0)) if datos is Dictionary else 2.0
+		var centro := o.global_position + Vector3.UP*clampf(alto*0.55,0.38,2.1)
+		preload("res://juego3d/astra/impacto.gd").emitir(_escena(),centro,critico,calidad,elem)
 	return maxi(1, int(round(d)))
 
 
