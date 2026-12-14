@@ -151,8 +151,11 @@ var _efectos: Node3D = null
 
 ## Cambia la calidad visual de los materiales del personaje (0 máximo .. 3 casi plano).
 ## La llama CalidadAuto para celulares antiguos.
+var _materiales_pose: Array[ShaderMaterial] = []
+
 func poner_calidad_visual(nivel: int) -> void:
 	_calidad_visual = clampi(nivel, 0, 3)
+	_materiales_pose.clear()
 	for raiz in _modelos:
 		if raiz == null or not is_instance_valid(raiz):
 			continue
@@ -162,6 +165,8 @@ func poner_calidad_visual(nivel: int) -> void:
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null:
 				mat.set_shader_parameter("calidad", _calidad_visual)
+				if not _materiales_pose.has(mat):
+					_materiales_pose.append(mat)
 	if _montura != null:
 		_montura.poner_calidad_visual(_calidad_visual)
 
@@ -525,6 +530,18 @@ func _animar(delta: float) -> void:
 func _animar_postura(pose: Node3D, delta: float, habilidad: bool) -> void:
 	_respiracion = fmod(_respiracion + delta * 2.45, TAU)
 	pose.transform = Transform3D.IDENTITY
+	var articulacion := Vector3.ZERO
+	if _calidad_visual < 3 and not ko and not habilidad and _montura == null and is_on_floor() and not en_primera_persona():
+		if _t_ataque > 0.0:
+			var fase_golpe := 1.0 - _t_ataque / maxf(0.001, _dur_ataque)
+			articulacion.y = -0.12 * sin(TAU * fase_golpe)
+		elif _moviendo:
+			articulacion.z = 0.16 * sin(PI * _t_paso / TIEMPO_PASO) * (1 if _paso == 0 else -1)
+			articulacion.y = -articulacion.z * 0.36
+		else:
+			articulacion.x = 0.065 * sin(_respiracion * 0.52)
+	for mat in _materiales_pose:
+		mat.set_shader_parameter("articulacion", articulacion)
 	if ko or habilidad or _montura != null or not is_on_floor() or en_primera_persona():
 		return
 	if _t_ataque > 0.0 and _dur_ataque > 0.0:

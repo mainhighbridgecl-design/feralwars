@@ -1,4 +1,5 @@
 shader_type sky;
+uniform float nubosidad = 0.0;
 
 uniform vec3 hacia_sol = vec3(0.596, 0.375, -0.710);
 uniform vec4 tinte_solar : source_color = vec4(1.0, 0.98, 0.94, 1.0);
@@ -141,5 +142,9 @@ void sky() {
 	if (!AT_CUBEMAP_PASS) {
 		fondo = cielo_nocturno(fondo, v, s, fase_viento);
 	}
-	COLOR = fondo;
+	float dorado = 1.0 - smoothstep(0.01, 0.26, abs(s.y));
+	float franja_horizonte = 1.0 - smoothstep(0.0, 0.44, abs(v.y));
+	fondo += vec3(0.29, 0.103, 0.052) * dorado * franja_horizonte * (0.55 + 0.45 * dot(v, s));
+	vec3 gris = vec3(0.34, 0.43, 0.55) * mix(0.22, 1.0, smoothstep(-0.16, 0.2, s.y));
+	COLOR = mix(fondo, gris, nubosidad * (0.54 + 0.24 * franja_horizonte));
 }

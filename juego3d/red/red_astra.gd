@@ -1,0 +1,25 @@
+extends "res://juego3d/red/red.gd"
+## Extiende el transporte existente y conserva los mensajes del protocolo base.
+signal fauna(datos: Dictionary)
+signal premio_fauna(datos: Dictionary)
+
+func consultar_fauna(n: int, zona: Array) -> void:
+	_enviar_dato(70, {"v": 1, "n": n, "zona": zona})
+
+func golpear_fauna(i: int, gen: int, dano: int) -> void:
+	_enviar_dato(71, {"i": i, "gen": gen, "dano": dano})
+
+func _recibir(m: Dictionary) -> void:
+	var md: Dictionary = m.get("match_data", {})
+	var op := int(md.get("op_code", 0))
+	if op != 72 and op != 73:
+		super._recibir(m)
+		return
+	if str(md.get("match_id", "")) != partida_id or en_batalla or not en_mundo:
+		return
+	var datos = JSON.parse_string(Marshalls.base64_to_utf8(str(md.get("data", ""))))
+	if datos is Dictionary:
+		if op == 72:
+			fauna.emit(datos)
+		else:
+			premio_fauna.emit(datos)

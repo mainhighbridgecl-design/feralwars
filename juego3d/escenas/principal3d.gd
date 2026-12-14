@@ -193,6 +193,13 @@ func _ready() -> void:
 	ciclo.cambio_de_dia.connect(hud.poner_dia)
 	ciclo.direccion_solar_actualizada.connect(mundo.actualizar_sol_del_agua)
 	add_child(ciclo)
+	var clima := preload("res://juego3d/astra/clima.gd").new()
+	clima.objetivo = jugador
+	clima.mundo = mundo
+	clima.ciclo = ciclo
+	clima.vegetacion = vegetacion
+	add_child(clima)
+
 
 	# monstruos para farmear (cerca del jugador); barras y números en una capa sobre el mundo
 	var capa_l := CanvasLayer.new()

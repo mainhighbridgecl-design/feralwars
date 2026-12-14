@@ -31,7 +31,28 @@ uniform float flash_blanco : hint_range(0.0, 1.0) = 0.0;   // destello de impact
 varying vec3 normal_mundo;
 varying vec3 pos_mundo;
 
+// Pivotes suaves en coordenadas locales. Cuerpo y equipo comparten los ángulos.
+uniform vec3 articulacion = vec3(0.0);
+mat2 giro_pose(float a) {
+	float c = cos(a);
+	float s = sin(a);
+	return mat2(vec2(c, s), vec2(-s, c));
+}
+
 void vertex() {
+	if (calidad < 3 && dot(articulacion, articulacion) > 0.0000001) {
+		float y = VERTEX.y;
+		float cuello = smoothstep(0.93, 1.08, y);
+		float torso = smoothstep(0.35, 0.72, y);
+		mat2 giro = giro_pose(articulacion.x * cuello + articulacion.y * torso);
+		VERTEX.xz = giro * VERTEX.xz;
+		NORMAL.xz = giro * NORMAL.xz;
+		float paso = articulacion.z * (1.0 - smoothstep(0.22, 0.43, y));
+		mat2 pierna = giro_pose(paso * clamp(VERTEX.x * 12.0, -1.0, 1.0));
+		vec2 pivote = vec2(0.38, 0.0);
+		VERTEX.yz = pierna * (VERTEX.yz - pivote) + pivote;
+		NORMAL.yz = pierna * NORMAL.yz;
+	}
 	normal_mundo = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -113,3 +134,4 @@ void fragment() {
 		EMISSION += vec3(1.0) * flash_blanco * 1.8;
 	}
 }
+

@@ -859,6 +859,7 @@ local function exp_monstruo(state, yo, datos, dispatcher)
     yo.oro = (yo.oro or 0) + oro
     dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = yo.oro, ganado = oro }), { yo.presencia })
   end
+  return true
 end
 
 local function mejora_rango(pr, id)
@@ -2098,6 +2099,8 @@ local function senal(dispatcher, state, datos)
 end
 
 local M = {}
+local fauna = require("fauna_astra").crear(INDICE, leer_json("datos/campamentos.json"),
+  leer_json("datos/monstruos.json"), TICKS)
 
 function M.match_init(_, params)
   if type(params) == "table" and type(params.bg) == "string" and BG.modos and BG.modos[params.bg] then
@@ -2219,7 +2222,15 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = yo.progreso, motivo = motivo }),
             { yo.presencia })
         end
-      elseif msg.op_code == OP_EXP_MONSTRUO and type(datos.monstruo) == "string" and not state.bg then
+      elseif (msg.op_code == 70 or msg.op_code == 71) and not state.bg then
+        local limite = 0
+        if msg.op_code == 71 then limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso))) end
+        fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen)
+          if exp_monstruo(state, yo, {monstruo=tipo}, dispatcher) then
+            dispatcher.broadcast_message(73, nk.json_encode({i=i,gen=gen,tipo=tipo}), {yo.presencia})
+          end
+        end)
+      elseif msg.op_code == OP_EXP_MONSTRUO and not yo.cerca and type(datos.monstruo) == "string" and not state.bg then
         exp_monstruo(state, yo, datos, dispatcher)
       elseif msg.op_code == OP_USAR and type(datos.id) == "string" then
         usar(state, yo, datos.id)
@@ -2330,6 +2341,9 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   if #lista > 0 then
     dispatcher.broadcast_message(OP_ESTADO, nk.json_encode(lista))
   end
+  fauna.actualizar(state, function(j,datos)
+    dispatcher.broadcast_message(72, nk.json_encode(datos), {j.presencia})
+  end)
   if state.bg and not bg_tick(dispatcher, state, tick) then
     local g = {}
     for id, j in pairs(state.jugadores) do table.insert(g, { user_id = id, value = valor_guardable(j) }) end

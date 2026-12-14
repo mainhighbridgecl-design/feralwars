@@ -45,6 +45,9 @@ var _acumulado := 0.0
 var _ultimo_estado := -1
 var calendario: Calendario
 var _fase_fija := -1.0
+var nubosidad := 0.0
+var neblina := 0.0
+var _densidad := 0.0
 
 func _ready() -> void:
 	if sol == null or ambiente == null or ambiente.environment == null:
@@ -60,6 +63,7 @@ func _ready() -> void:
 	_color_ambiente = _env.ambient_light_color
 	_energia_ambiente = _env.ambient_light_energy
 	_niebla_dia = _env.fog_light_color
+	_densidad = _env.fog_density
 	_niebla_energia = _env.fog_light_energy
 	_niebla_cielo = _env.fog_sky_affect
 	_dispersion = _env.fog_sun_scatter
@@ -158,6 +162,14 @@ func _actualizar() -> void:
 	# De noche los colores se apagan (el pasto no queda verde chillón contra el cielo oscuro)
 	_env.adjustment_saturation = lerpf(0.5, _saturacion, dia)
 
+	# Una sola fuente de iluminación para que el clima no pelee con el ciclo.
+	sol.light_energy *= 1.0 - 0.55 * nubosidad
+	_env.fog_density = _densidad + neblina * 0.033
+	_env.fog_light_color = _env.fog_light_color.lerp(Color(0.32, 0.43, 0.55) * (0.4 + dia * 0.6), nubosidad)
+	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.48, 0.59, 0.78), nubosidad * 0.48)
+	_env.adjustment_contrast = 1.025 + 0.065 * crepusculo
+	_env.adjustment_brightness = 1.0 + 0.045 * crepusculo
+	_material.set_shader_parameter("nubosidad", nubosidad)
 	var estado := 1 if es_dia else 0
 	if estado != _ultimo_estado:
 		_ultimo_estado = estado

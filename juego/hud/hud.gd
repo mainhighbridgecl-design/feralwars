@@ -47,6 +47,8 @@ var chat: Control = null
 @onready var texto_dia_noche: Label = $Raiz/PanelDiaNoche/Texto
 
 
+var astra := preload("res://juego3d/astra/interfaz.gd").new()
+
 func _ready() -> void:
 	joystick.movido.connect(func(v: Vector2) -> void: movimiento.emit(v))
 	boton_ataque.presionado.connect(func() -> void: ataque.emit())
@@ -76,6 +78,9 @@ func _ready() -> void:
 	chat.name = "Chat"
 	chat.celular = tactil()
 	$Raiz.add_child(chat)
+	astra.hud = self
+	$Raiz.add_child(astra)
+	astra.poner_vida(int(barra_vida.value), int(barra_vida.max_value))
 
 
 ## Botón de salto: a la derecha del joystick (fuera de su zona de toque).
@@ -199,6 +204,8 @@ var _mouse_antes := Input.MOUSE_MODE_VISIBLE
 
 ## La escena principal le pasa el jugador, la cámara y el mundo (para el minimapa, el marcador y su faro).
 func poner_mundo(jugador_: Node3D, camara_: Camera3D, mundo_: Node) -> void:
+	if jugador_.has_signal("golpe_dado") and not jugador_.is_connected("golpe_dado", astra.enfocar):
+		jugador_.connect("golpe_dado", astra.enfocar)
 	_jugador_mapa = jugador_
 	_camara_mapa = camara_
 	_mundo_mapa = mundo_
@@ -576,6 +583,7 @@ var _vida_antes := -1
 
 func poner_vida(actual: int, maximo: int) -> void:
 	barra_vida.max_value = maximo
+	astra.poner_vida(actual, maximo)
 	if _vida_antes >= 0 and actual < _vida_antes:
 		# golpe: destello rojo en la barra y el número
 		var tw := barra_vida.create_tween()
@@ -588,6 +596,7 @@ func poner_vida(actual: int, maximo: int) -> void:
 
 func poner_mana(actual: int, maximo: int) -> void:
 	barra_mana.max_value = maximo
+	astra.mana.text = "%d / %d" % [actual, maximo]
 	barra_mana.value = actual
 
 

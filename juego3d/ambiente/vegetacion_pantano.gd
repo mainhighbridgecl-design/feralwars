@@ -2,7 +2,7 @@ extends Node3D
 ## Vegetación y props del Pantano Pulga (avances 5 y 8 de gráficos), con LOD por distancia:
 ## cerca (<= lod_cerca celdas) malla completa, media (hasta radio) malla simplificada, lejos nada.
 ## Dispersión determinista por celda con MultiMesh (barato en GL Compatibility).
-## Solo en la zona "pantano", solo sobre suelo sólido (clase 0). Juncos solo al borde del agua.
+## En el Pantano y la Ciénaga, solo sobre suelo sólido (clase 0). Juncos solo al borde del agua.
 ## Se recalcula cuando el jugador se mueve paso_rellenar celdas, no en cada celda.
 
 const PANTANO_ID := "pantano"
@@ -24,6 +24,9 @@ var _ultima_celda := Vector2i(999999, 999999)
 var _activo := true
 
 
+var viento := 0.35
+var _hojas: Array[ShaderMaterial] = []
+
 func _ready() -> void:
 	name = "VegetacionPantano"
 	_cerca["arbol"] = _nueva_capa(_mesh_arbol())
@@ -34,6 +37,13 @@ func _ready() -> void:
 	_lejos["junco"] = _nueva_capa(_mesh_junco_lejos())
 	_lejos["roca"] = _nueva_capa(_mesh_roca_lejos())
 	_lejos["tronco"] = _nueva_capa(_mesh_tronco_lejos())
+	for tipo in ["arbol", "junco"]:
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://juego3d/astra/follaje.gdshader")
+		mat.set_shader_parameter("junco", tipo == "junco")
+		_hojas.append(mat)
+		_cerca[tipo].material_override = mat
+		_lejos[tipo].material_override = mat
 	for t in TIPOS:
 		add_child(_cerca[t])
 		add_child(_lejos[t])
@@ -51,6 +61,9 @@ func _process(_delta: float) -> void:
 	_poner_activo(en)
 	if not en:
 		return
+	for mat in _hojas:
+		mat.set_shader_parameter("jugador", objetivo.global_position)
+		mat.set_shader_parameter("viento", viento)
 	var mov := c - _ultima_celda
 	if absi(mov.x) < paso_rellenar and absi(mov.y) < paso_rellenar:
 		return
@@ -64,7 +77,7 @@ func _en_pantano(c: Vector2i) -> bool:
 	var i: int = mundo.zona_en(c)
 	if i < 0 or i >= mundo.zonas.size():
 		return false
-	return str(mundo.zonas[i].get("id", "")) == PANTANO_ID
+	return str(mundo.zonas[i].get("id", "")) in [PANTANO_ID, "p_cienaga"]
 
 
 func _poner_activo(v: bool) -> void:

@@ -24,6 +24,7 @@ func _draw() -> void:
 	var c := size / 2.0
 	var r := minf(size.x, size.y) * 0.43
 	draw_circle(c, r, OSCURO)
+	draw_arc(c, r, -PI * 0.5, TAU * 0.75, 48, Color("0e1627"), 7.0, true)
 	var hecho := clampf(1.0 - resto / total, 0.0, 1.0)
 	if hecho > 0.0:
 		var puntos := PackedVector2Array([c])
@@ -32,6 +33,7 @@ func _draw() -> void:
 			var a := -PI / 2.0 - TAU * hecho * float(i) / n
 			puntos.append(c + Vector2(cos(a), sin(a)) * r)
 		draw_colored_polygon(puntos, CLARO)
+		draw_arc(c, r, -PI * 0.5, TAU * hecho - PI * 0.5, 48, Color("ffd47d"), 4.0, true)
 	var f := get_theme_default_font()
 	var t := str(ceili(resto)) if resto >= 1.0 else "%.1f" % resto
 	var tam := int(r * (0.95 if t.length() <= 1 else 0.75))
