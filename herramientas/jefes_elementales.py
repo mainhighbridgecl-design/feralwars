@@ -1090,80 +1090,131 @@ def dragon_tormenta():
 # ============================================================================= ELÉCTRICO 3 · Coloso Tesla
 def coloso_tesla():
     global ESC
-    ESC = 1.3
+    ESC = 1.4
     m = ModeloEscalado()
-    COBRE = [(196, 120, 60), (170, 98, 48), (220, 150, 84)]
-    HIERRO = [(70, 74, 86), (56, 58, 70), (90, 96, 110)]
-    AZUL = [(240, 252, 255), (150, 230, 255), (60, 170, 255), (30, 90, 220)]
-    rnd = random.Random(7)
+    METAL = [(84, 94, 120), (64, 72, 96), (108, 120, 150), (36, 40, 54)]
+    COBRE = [(176, 104, 54), (140, 80, 42), (206, 136, 76)]
+    AZUL = [(255, 255, 255), (200, 245, 255), (110, 220, 255), (50, 140, 255), (30, 70, 200)]
+    rnd = random.Random(99)
 
-    def placa(x, y, z):
-        if (round(y) % 7 == 0) or (round(x) % 9 == 0):
-            return HIERRO[1]                                                  # junturas
-        if h(x // 3, y // 3, z // 3) > 0.85:
-            return HIERRO[2]
-        return HIERRO[0]
+    def blindaje(x, y, z):
+        if round(y) % 6 == 0 and h(x, 0, z) > 0.3:
+            return METAL[3]                                               # juntas entre placas
+        if h(x // 2, y // 2, z // 2, 3) > 0.93:
+            return AZUL[2]                                                # remaches que brillan
+        return METAL[int(h(x // 2, y // 2, z // 2) * 2.99)]
 
     def cobre(x, y, z):
         return COBRE[int(h(x, y, z) * 2.9)]
 
-    # piernas de pistón
+    def esfera(c, r):
+        bola(m, *c, r, r, r, lambda x, y, z: degradado(AZUL[:4], (math.dist((x, y, z), c) / (r + 0.3)) ** 2.2))
+
+    def bobina(c, r0, pisos, alto=2.0):
+        """Torre Tesla: anillos de cobre que se achican hacia arriba y una esfera de energía arriba."""
+        for i in range(pisos):
+            y = c[1] + i * alto
+            rr = r0 - i * (r0 * 0.6 / pisos)
+            n = int(rr * 8) + 4
+            for k in range(n):
+                ang = math.tau * k / n
+                m.put(c[0] + math.cos(ang) * rr, y, c[2] + math.sin(ang) * rr, COBRE[i % 2])
+            bola(m, c[0], y + 1, c[2], max(1, rr * 0.35), 1, max(1, rr * 0.35), METAL[1])
+        top = (c[0], c[1] + pisos * alto + r0 * 0.5, c[2])
+        esfera(top, r0 * 0.75)
+        return top
+
+    # --- suelo: grietas de energía que salen del coloso y sello
+    sello(m, 34, AZUL[4], AZUL[1], 8, salto=3)
+    for k in range(10):
+        a = math.tau * k / 10 + 0.2
+        p = (0, 0, 0)
+        for j in range(6):
+            q = (p[0] + math.cos(a) * 4 + rnd.uniform(-1.5, 1.5), 0, p[2] + math.sin(a) * 4 + rnd.uniform(-1.5, 1.5))
+            tubo(m, [p, q], [0.6, 0.6], AZUL[2] if j % 2 else AZUL[1], paso=0.4)
+            p = q
+    # --- piernas digitígradas blindadas
     for sx in (-1, 1):
-        tubo(m, [(sx * 8, 30, 0), (sx * 10, 17, 2)], [5.5, 4.5], placa)
-        tubo(m, [(sx * 10, 17, 2), (sx * 10, 5, 2)], [3.2, 3.2], (200, 204, 214))      # pistón cromado
-        bola(m, sx * 10, 17, 2, 4.5, 4.5, 4.5, cobre)                                    # rodilla de cobre
-        m.box(sx * 10 - 6, 0, -4, 12, 5, 14, HIERRO[1])
-        m.box(sx * 10 - 6, 4, 8, 12, 1, 2, COBRE[0])
-    # torso con núcleo azul y bobinas de cobre
-    bola(m, 0, 44, 0, 15, 14, 10, placa)
-    bola(m, 0, 33, 0, 10, 5, 8, placa)
-    bola(m, 0, 45, 9, 6, 6, 3, lambda x, y, z: degradado(AZUL, math.dist((x, y), (0, 45)) / 6.5))
-    for k in range(90):
-        a = math.tau * k / 90
-        m.put(math.cos(a) * 7, 45 + math.sin(a) * 7, 10, COBRE[2])
-    for y in range(36, 54, 2):                                                           # costillas de cobre
-        for sx in (-1, 1):
-            m.box(sx * 12 - (1 if sx < 0 else 0), y, 3, 2, 1, 6, COBRE[0])
-    # cabeza: casco con visor de una sola raya
-    bola(m, 0, 61, 3, 6.5, 6, 6, placa)
-    m.box(-5, 61, 9, 10, 2, 1, AZUL[1])
-    m.box(-4, 61, 9, 2, 2, 1, AZUL[0])
-    cono(m, (0, 66, 2), (0, 74, 0), 1.2, COBRE[2])                                      # antena
-    bola(m, 0, 75, 0, 1.6, 1.6, 1.6, AZUL[0])
-    # brazos con bobinas y puños con garras de cobre
+        tubo(m, [(sx * 9, 34, 0), (sx * 12, 22, 6)], [6.5, 5.5], blindaje)
+        bola(m, sx * 12.5, 22, 7, 5, 5, 5, cobre)                         # rodilla de cobre
+        tubo(m, [(sx * 12, 22, 6), (sx * 12, 10, -2)], [4.5, 4], blindaje)
+        tubo(m, [(sx * 12, 10, -2), (sx * 12, 3, 2)], [3.6, 3.4], (170, 178, 196))   # pistón cromado
+        bola(m, sx * 12, 2, 5, 6, 2.4, 8, METAL[1])
+        for g in (-3.5, 0, 3.5):
+            cono(m, (sx * 12 + g, 2, 11), (sx * 12 + g * 1.2, 0, 16), 1.3, METAL[2])
+        cono(m, (sx * 13, 24, 8), (sx * 16, 30, 14), 1.6, METAL[2])         # púa en la rodilla
+    bola(m, 0, 36, 0, 11, 6, 8, blindaje)                                 # pelvis
+    # --- torso: pecho enorme con jaula de costillas y una tormenta atrapada adentro
+    bola(m, 0, 54, -2, 18, 14, 11, blindaje, solo_si=lambda x, y, z: not (z > 1 and abs(x) < 10 and 43 < y < 61))
+    nucleo = (0, 52, 6)
+    esfera(nucleo, 7)
+    for i in range(4):                                                    # costillas de acero sobre el núcleo
+        y = 45 + i * 4.5
+        pts = [(-11, y, 2), (-7, y - 1, 11), (0, y - 1.5, 13.5), (7, y - 1, 11), (11, y, 2)]
+        tubo(m, pts, [0.9] * 5, METAL[2] if i % 2 else METAL[0])
+    for i in range(8):                                                    # rayos adentro de la jaula
+        a = math.tau * i / 8
+        zigzag(m, nucleo, (math.cos(a) * 10, nucleo[1] + math.sin(a) * 8, 11), AZUL[1], rnd, 3, 0.55, 1.2)
+    # --- hombreras gigantes con púas
     for sx in (-1, 1):
-        bola(m, sx * 17, 54, 0, 7, 6, 7, placa)
-        tubo(m, [(sx * 19, 50, 2), (sx * 24, 38, 4), (sx * 24, 26, 8)], [4.5, 4, 4], placa)
-        for y in range(28, 46, 2):
-            for a in range(28):
-                ang = math.tau * a / 28
-                t = (y - 28) / 18
-                c = (sx * 24, y, 4 + (8 - 4) * (1 - t))
-                m.put(c[0] + math.cos(ang) * 4.8, y, c[2] + math.sin(ang) * 4.8, COBRE[a % 2])
-        bola(m, sx * 24, 21, 9, 6, 6, 6, placa)
-        for g in (-3, 0, 3):
-            cono(m, (sx * 24 + g, 17, 12), (sx * 24 + g, 12, 15), 1.3, COBRE[2])
-    # bobinas Tesla en los hombros: anillos apilados que se achican y una esfera arriba
-    esferas = []
-    for sx in (-1, 1):
-        cx = sx * 17
-        for i in range(8):
-            y = 60 + i * 2.2
-            rr = 6 - i * 0.55
-            for a in range(int(rr * 8)):
-                ang = math.tau * a / int(rr * 8)
-                m.put(cx + math.cos(ang) * rr, y, math.sin(ang) * rr, COBRE[i % 2])
-            bola(m, cx, y + 1, 0, 1.4, 1, 1.4, HIERRO[2])
-        c = (cx, 81, 0)
-        bola(m, *c, 4.5, 4.5, 4.5, lambda x, y, z, c=c: degradado(AZUL, math.dist((x, y, z), c) / 4.8))
-        esferas.append(c)
-    # arco eléctrico entre las dos esferas y chispas hacia arriba
-    for k in range(3):
-        zigzag(m, esferas[0], esferas[1], AZUL[0] if k == 0 else AZUL[1], rnd, 9, 0.9 if k == 0 else 0.6, 4)
-    for c in esferas:
+        bola(m, sx * 21, 62, -1, 9, 7, 9, blindaje)
+        for k in range(4):
+            cono(m, (sx * (19 + k * 2), 67, -5 + k * 3), (sx * (24 + k * 2.5), 77 + (k % 2) * 3, -8 + k * 3), 2, METAL[2])
+        bola(m, sx * 21, 60, 7, 4, 4, 1.5, cobre)
+    # --- torres Tesla en la espalda
+    torres = [bobina((sx * 9, 62, -11), 6, 10, 2.4) for sx in (-1, 1)]
+    # --- cabeza: yelmo hundido entre los hombros, cuernos y visor
+    HY, HZ = 72, 9
+    bola(m, 0, HY, HZ, 7, 6.5, 7, blindaje)
+    bola(m, 0, HY - 3, HZ + 4, 5.5, 3.5, 4, METAL[1])                     # mandíbula de rejilla
+    for x in range(-4, 5, 2):
+        m.box(x, HY - 6, HZ + 8, 1, 4, 1, METAL[3])
+    m.box(-5, HY + 1, HZ + 7, 10, 2, 1, AZUL[1])                          # visor
+    m.box(-4, HY + 1, HZ + 7, 2, 2, 1, AZUL[0]); m.box(2, HY + 1, HZ + 7, 2, 2, 1, AZUL[0])
+    for sx in (-1, 1):                                                    # cuernos curvos hacia adelante
+        cuerno = curva((sx * 6, HY + 3, HZ), (sx * 14, HY + 9, HZ - 4), (sx * 13, HY + 17, HZ + 6), 12)
+        tubo(m, cuerno, [2.2 - k * 0.15 for k in range(len(cuerno))], METAL[2])
+    for k in range(5):                                                    # corona de mini bobinas
+        a = math.pi * (0.15 + 0.7 * k / 4)
+        c = (math.cos(a) * 5, HY + 6, HZ + math.sin(a) * 3 - 2)
+        cono(m, c, (c[0] * 1.2, c[1] + 5 + (k == 2) * 3, c[2] - 1), 1, COBRE[2])
+        esfera((c[0] * 1.2, c[1] + 6 + (k == 2) * 3, c[2] - 1), 1.1)
+    # --- brazo derecho: martillo-bobina
+    tubo(m, [(20, 58, 1), (27, 45, 5), (28, 34, 10)], [5.5, 5, 4.8], blindaje)
+    bola(m, 28, 31, 11, 5, 5, 5, METAL[1])
+    tubo(m, [(28, 31, 11), (28, 14, 16)], [1.4, 1.4], (170, 178, 196))   # mango
+    for i in range(9):                                                    # cabeza del martillo: bobina horizontal
+        x = 21 + i * 1.8
+        for k in range(28):
+            a = math.tau * k / 28
+            m.put(x, 12 + math.sin(a) * 5.5, 16 + math.cos(a) * 5.5, COBRE[i % 2])
+        bola(m, x, 12, 16, 0.9, 4, 4, METAL[1])
+    esfera((19, 12, 16), 3.6)
+    esfera((37, 12, 16), 3.6)
+    # --- brazo izquierdo: garra abierta con arcos entre los dedos
+    tubo(m, [(-20, 58, 1), (-27, 45, 6), (-27, 34, 12)], [5.5, 5, 4.8], blindaje)
+    mano = (-27, 31, 14)
+    bola(m, *mano, 4.6, 4.2, 4.6, METAL[0])
+    puntas = []
+    for k in range(4):
+        a = math.radians(-40 + k * 27)
+        p1 = (mano[0] + math.sin(a) * 5, mano[1] - 3, mano[2] + 5)
+        p2 = (mano[0] + math.sin(a) * 8, mano[1] - 7, mano[2] + 9)
+        tubo(m, [mano, p1, p2], [1.4, 1.1, 0.6], METAL[2])
+        puntas.append(p2)
+    for a, b in zip(puntas, puntas[1:]):
+        zigzag(m, a, b, AZUL[0], rnd, 3, 0.5, 1)
+    esfera((mano[0], mano[1] - 9, mano[2] + 11), 2.4)                     # bola de rayo en la garra
+    # --- arcos: núcleo a torres, entre torres, torres al martillo y del martillo al suelo
+    for t in torres:
+        zigzag(m, nucleo, t, AZUL[1], rnd, 7, 0.7, 2.4)
+    zigzag(m, torres[0], torres[1], AZUL[0], rnd, 10, 0.9, 3.5)
+    zigzag(m, torres[0], torres[1], AZUL[2], rnd, 10, 0.6, 4.5)
+    zigzag(m, torres[1], (37, 12, 16), AZUL[1], rnd, 9, 0.6, 3)
+    zigzag(m, (28, 7, 16), (30, 0, 24), AZUL[0], rnd, 4, 0.7, 1.5)
+    for t in torres:                                                      # chispas hacia el cielo
         for k in range(3):
-            zigzag(m, c, (c[0] + rnd.uniform(-10, 10), c[1] + rnd.uniform(8, 16), c[2] + rnd.uniform(-8, 8)), AZUL[1], rnd, 5, 0.6, 2)
-    sello(m, 26, (40, 90, 200), AZUL[1], 8, salto=3)
+            zigzag(m, t, (t[0] + rnd.uniform(-10, 10), t[1] + rnd.uniform(8, 16), t[2] + rnd.uniform(-8, 6)), AZUL[1], rnd, 4, 0.55, 2)
     return m
 
 
@@ -1685,8 +1736,9 @@ ELEMENTOS = [
         ("Tronador, el Ave del Trueno", ave_trueno,
          ["Chillido de trueno: aturde y rompe escudos", "Abre las alas y lanza sus plumas-cuchilla como rayos",
           "Se lanza en picada y explota; su tormenta te persigue si te quedas quieto"]),
-        ("Ohmnar, el Coloso Tesla", coloso_tesla,
-         ["Arco entre sus bobinas: no cruces la línea", "Carga el núcleo y descarga en todo el área", "Si destruyes una bobina, el arco se corta"]),
+        ("Ohmnar, el Titán Tesla", coloso_tesla,
+         ["Martillazo-bobina: el suelo se parte en grietas de rayo", "Arco entre sus torres: cruzar la línea electrocuta",
+          "Abre la jaula del pecho y suelta la tormenta que tiene atrapada"]),
     ]),
     ("luz", "Luz", (255, 214, 130), (16, 22, 64), [
         ("Aurelion, el León Alado del Sol", leon_solar,
