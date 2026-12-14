@@ -1645,7 +1645,9 @@ def _efectos(img, elemento, luz, zona, centro, seed=1):
     d = ImageDraw.Draw(capa)
     e = elemento.lower()
     if e.startswith("fuego"):
-        d.ellipse((cx - 520, y1 - 90, cx + 520, y1 + 140), fill=(255, 110, 30, 70))          # calor del suelo
+        suelo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(suelo).ellipse((cx - 520, y1 - 90, cx + 520, y1 + 140), fill=(255, 110, 30, 60))   # calor del suelo
+        img.alpha_composite(suelo.filter(ImageFilter.GaussianBlur(50)))
         for _ in range(90):                                                                   # brasas que suben
             x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
             r = rnd.choice((2, 3, 4, 5))
@@ -1661,7 +1663,9 @@ def _efectos(img, elemento, luz, zona, centro, seed=1):
             d.ellipse((x - r, y - r, x + r, y + r), outline=(200, 240, 255, 120), width=2)
         img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(1.5)))
     elif e.startswith("tierra"):
-        d.ellipse((cx - 560, y1 - 60, cx + 560, y1 + 120), fill=(220, 170, 90, 60))
+        suelo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(suelo).ellipse((cx - 560, y1 - 60, cx + 560, y1 + 120), fill=(220, 170, 90, 50))
+        img.alpha_composite(suelo.filter(ImageFilter.GaussianBlur(50)))
         for _ in range(140):                                                                  # polvo y piedritas
             x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
             r = rnd.uniform(1.5, 5)
