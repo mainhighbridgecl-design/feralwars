@@ -18,6 +18,15 @@ var clave: LineEdit
 var mensaje: Label
 var caja_cuenta: Control
 var caja_personaje: Control
+var caja_lista: Control               # "Tus personajes": hasta 3 por cuenta (Red.personajes_lista)
+var _tarjetas: HBoxContainer
+var mensaje_lista: Label
+var campo_nombre: LineEdit            # nombre del personaje nuevo
+var _lista := {}                      # lo último que mandó el servidor: {activa, ranuras}
+var caja_borrar_pj: Control           # confirmar el borrado de un personaje (escribir su nombre)
+var _borrar_ranura := 0
+var _borrar_nombre: LineEdit
+var _borrar_texto: Label
 var texto_raza: Label
 var mensaje_personaje: Label
 var _botones: Array[BaseButton] = []
@@ -52,6 +61,8 @@ func _ready() -> void:
 	_armar_cuenta()
 	_armar_personaje()
 	caja_personaje.visible = false
+	_armar_lista()
+	caja_lista.visible = false
 	_armar_borrar()
 
 
@@ -277,13 +288,22 @@ func borrar_cuenta(gmail: bool) -> void:
 
 
 func _armar_personaje() -> void:
-	caja_personaje = _panel(Vector2(1500, 700))
+	caja_personaje = _panel(Vector2(1500, 800))
 	add_child(caja_personaje)
 	var v := VBoxContainer.new()
 	v.position = Vector2(60, 36)
-	v.size = Vector2(1380, 630)
-	v.add_theme_constant_override("separation", 16)
+	v.size = Vector2(1380, 730)
+	v.add_theme_constant_override("separation", 14)
 	caja_personaje.add_child(v)
+	var hn := HBoxContainer.new()
+	hn.add_theme_constant_override("separation", 20)
+	hn.add_child(_etiqueta("Nombre de tu personaje", 34))
+	campo_nombre = _campo(false)
+	campo_nombre.max_length = 16
+	campo_nombre.placeholder_text = "3 a 16 letras"
+	campo_nombre.add_theme_color_override("font_placeholder_color", Color(CREMA, 0.45))
+	hn.add_child(campo_nombre)
+	v.add_child(hn)
 	v.add_child(_etiqueta("Elige tu bando", 34))
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 30)
@@ -310,14 +330,215 @@ func _armar_personaje() -> void:
 	v.add_child(_grilla)
 	texto_raza = _etiqueta("", 30)
 	v.add_child(texto_raza)
+	var hc := HBoxContainer.new()
+	hc.add_theme_constant_override("separation", 20)
 	var crear := _boton("Crear personaje")
 	crear.custom_minimum_size = Vector2(340, 64)
-	crear.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	crear.pressed.connect(crear_personaje)
-	v.add_child(crear)
+	hc.add_child(crear)
+	var volver := _boton("Volver")
+	volver.pressed.connect(func() -> void:
+		caja_personaje.visible = false
+		_mostrar_lista())
+	hc.add_child(volver)
+	v.add_child(hc)
 	mensaje_personaje = _etiqueta("", 22)
 	v.add_child(mensaje_personaje)
 	elegir_bando("gatos")
+
+
+## "Tus personajes": tres tarjetas (personaje o ranura vacía), Jugar / Borrar / Crear, y Salir.
+func _armar_lista() -> void:
+	caja_lista = _panel(Vector2(1500, 760))
+	add_child(caja_lista)
+	var v := VBoxContainer.new()
+	v.position = Vector2(60, 36)
+	v.size = Vector2(1380, 690)
+	v.add_theme_constant_override("separation", 18)
+	caja_lista.add_child(v)
+	v.add_child(_etiqueta("Tus personajes", 40))
+	_tarjetas = HBoxContainer.new()
+	_tarjetas.add_theme_constant_override("separation", 30)
+	_tarjetas.alignment = BoxContainer.ALIGNMENT_CENTER
+	_tarjetas.custom_minimum_size = Vector2(1380, 500)
+	v.add_child(_tarjetas)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 24)
+	var salir := _boton("Salir")
+	salir.pressed.connect(salir_de_cuenta)
+	hb.add_child(salir)
+	mensaje_lista = _etiqueta("", 24)
+	mensaje_lista.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mensaje_lista.custom_minimum_size = Vector2(1000, 64)
+	mensaje_lista.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hb.add_child(mensaje_lista)
+	v.add_child(hb)
+	# confirmación de borrado (encima de la lista)
+	caja_borrar_pj = _panel(Vector2(760, 420))
+	add_child(caja_borrar_pj)
+	caja_borrar_pj.visible = false
+	var vb := VBoxContainer.new()
+	vb.position = Vector2(60, 40)
+	vb.size = Vector2(640, 340)
+	vb.add_theme_constant_override("separation", 14)
+	caja_borrar_pj.add_child(vb)
+	_borrar_texto = _etiqueta("", 26)
+	_borrar_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_borrar_texto.custom_minimum_size = Vector2(640, 110)
+	vb.add_child(_borrar_texto)
+	_borrar_nombre = _campo(false)
+	_borrar_nombre.custom_minimum_size = Vector2(640, 64)
+	vb.add_child(_borrar_nombre)
+	var hb2 := HBoxContainer.new()
+	hb2.add_theme_constant_override("separation", 20)
+	var si := _boton("Borrar para siempre")
+	si.custom_minimum_size = Vector2(330, 64)
+	si.pressed.connect(confirmar_borrar_personaje)
+	hb2.add_child(si)
+	var no := _boton("Cancelar")
+	no.pressed.connect(func() -> void:
+		caja_borrar_pj.visible = false
+		caja_lista.visible = true)
+	hb2.add_child(no)
+	vb.add_child(hb2)
+
+
+## Una tarjeta: retrato, nombre, raza y clase, nivel; Jugar y Borrar. Vacía: "Crear personaje".
+func _tarjeta(i: int, d: Dictionary) -> Control:
+	var caja := PanelContainer.new()
+	caja.custom_minimum_size = Vector2(420, 500)
+	var estilo := _estilo_panel_chico(1.0 if not d.is_empty() else 0.7)
+	estilo.content_margin_top = 16
+	estilo.content_margin_bottom = 16
+	caja.add_theme_stylebox_override("panel", estilo)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	caja.add_child(v)
+	if d.is_empty():
+		var mas := _etiqueta("+", 120)
+		mas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mas.modulate = Color(1, 1, 1, 0.6)
+		v.add_child(mas)
+		var vacia := _etiqueta("Ranura libre", 26)
+		vacia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(vacia)
+		var crear := _boton("Crear personaje")
+		crear.custom_minimum_size = Vector2(320, 64)
+		crear.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		crear.pressed.connect(abrir_creador)
+		v.add_child(crear)
+		return caja
+	var r := str(d.get("raza", ""))
+	var foto := TextureRect.new()
+	foto.texture = Razas.retrato(r)
+	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	foto.custom_minimum_size = Vector2(380, 220)
+	v.add_child(foto)
+	var n := _etiqueta(str(d.get("nombre", "")), 36)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.label_settings.font_color = Color(1.0, 0.86, 0.45) if int(_lista.get("activa", 0)) == i else CREMA
+	v.add_child(n)
+	var bando_txt := "Gato" if str(d.get("bando", "")) == "gatos" else "Perro"
+	var info := _etiqueta("%s · %s · %s" % [bando_txt, Razas.nombre(r), Razas.clase(r)], 22)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(info)
+	var nv := _etiqueta("Nivel %d" % int(d.get("nivel", 1)), 26)
+	nv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(nv)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 14)
+	var jugar := _boton("Jugar")
+	jugar.custom_minimum_size = Vector2(200, 64)
+	jugar.pressed.connect(func() -> void: jugar_con(i))
+	h.add_child(jugar)
+	var borrar := _boton("Borrar")
+	borrar.custom_minimum_size = Vector2(150, 64)
+	borrar.add_theme_font_size_override("font_size", 22)
+	borrar.pressed.connect(func() -> void: abrir_borrar_personaje(i, str(d.get("nombre", ""))))
+	h.add_child(borrar)
+	v.add_child(h)
+	return caja
+
+
+## Pide la lista al servidor y la muestra (después de entrar a la cuenta).
+func _mostrar_lista(aviso := "") -> void:
+	caja_cuenta.visible = false
+	boton_borrar.visible = false
+	caja_personaje.visible = false
+	caja_borrar_pj.visible = false
+	caja_lista.visible = true
+	mensaje_lista.text = "Cargando tus personajes…"
+	_ocupado(true)
+	var r: Dictionary = await Red.personajes_lista()
+	_ocupado(false)
+	if r.has("error"):
+		mensaje_lista.text = str(r["error"])
+		return
+	_lista = r
+	for c in _tarjetas.get_children():
+		c.queue_free()
+	var ranuras: Array = r.get("ranuras", [])
+	var hay := false
+	for i in 3:
+		var d: Dictionary = ranuras[i] if i < ranuras.size() and ranuras[i] is Dictionary else {}
+		hay = hay or not d.is_empty()
+		_tarjetas.add_child(_tarjeta(i + 1, d))
+	mensaje_lista.text = aviso if aviso != "" else ("Elige con quién jugar." if hay else "Crea tu primer personaje.")
+
+
+func abrir_creador() -> void:
+	caja_lista.visible = false
+	caja_personaje.visible = true
+	campo_nombre.text = ""
+	mensaje_personaje.text = ""
+	campo_nombre.grab_focus()
+
+
+func jugar_con(i: int) -> void:
+	_ocupado(true)
+	mensaje_lista.text = "Cargando…"
+	var err := ""
+	if i != int(_lista.get("activa", 0)) or Red.personaje.is_empty():
+		err = await Red.elegir_personaje(i)
+	_ocupado(false)
+	if err != "":
+		mensaje_lista.text = err
+		return
+	await _al_mundo(mensaje_lista)
+
+
+func abrir_borrar_personaje(i: int, nombre_pj: String) -> void:
+	_borrar_ranura = i
+	_borrar_texto.text = "Vas a borrar a %s para siempre, con su nivel, equipo y oro. Para confirmar, escribe su nombre:" % nombre_pj
+	_borrar_nombre.text = ""
+	caja_lista.visible = false
+	caja_borrar_pj.visible = true
+	_borrar_nombre.grab_focus()
+
+
+func confirmar_borrar_personaje() -> void:
+	_ocupado(true)
+	var err: String = await Red.borrar_personaje(_borrar_ranura, _borrar_nombre.text.strip_edges())
+	_ocupado(false)
+	if err != "":
+		_borrar_texto.text = err
+		return
+	Red.personaje = {}
+	await _mostrar_lista("Personaje borrado.")
+
+
+## Vuelve a la pantalla de entrar (otra cuenta).
+func salir_de_cuenta() -> void:
+	Red.salir_mundo()
+	Red.token = ""
+	Red.personaje = {}
+	caja_lista.visible = false
+	caja_cuenta.visible = true
+	boton_borrar.visible = true
+	mensaje.text = ""
 
 
 func _llenar_razas() -> void:
@@ -359,6 +580,7 @@ func elegir_raza(r: String) -> void:
 
 
 func _ocupado(si: bool) -> void:
+	_botones = _botones.filter(func(b) -> bool: return is_instance_valid(b) and not b.is_queued_for_deletion())
 	for b in _botones:
 		b.disabled = si
 
@@ -379,12 +601,7 @@ func _despues_de_entrar(err: String) -> void:
 		mensaje.text = "No se pudo conectar al servidor. Revisa tu internet e inténtalo de nuevo." \
 			if err.begins_with("No se pudo conectar") else err
 		return
-	if Red.personaje.is_empty():
-		caja_cuenta.visible = false
-		boton_borrar.visible = false
-		caja_personaje.visible = true
-	else:
-		await _al_mundo(mensaje)
+	await _mostrar_lista()
 
 
 func entrar_gmail() -> void:
@@ -445,7 +662,7 @@ func _token_google() -> String:
 func crear_personaje() -> void:
 	_ocupado(true)
 	mensaje_personaje.text = "Creando…"
-	var err: String = await Red.crear_personaje(bando, raza)
+	var err: String = await Red.crear_personaje(bando, raza, campo_nombre.text.strip_edges())
 	_ocupado(false)
 	if err != "":
 		mensaje_personaje.text = err

@@ -212,15 +212,40 @@ func cargar_personaje() -> String:
 	_normalizar_progreso(personaje)
 	monedas = int(personaje.get("monedas_bg", 0))
 	oro = int(personaje.get("oro", 0))
+	if str(personaje.get("nombre", "")) != "":
+		nombre = str(personaje["nombre"])          # el nombre del personaje (los de antes: el usuario de la cuenta)
 	return ""
 
 
-func crear_personaje(bando: String, raza: String) -> String:
-	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza})
+## Los hasta 3 personajes de la cuenta: {activa (0 si no tiene), ranuras: [{nombre, bando, raza, nivel} o {}] x3}.
+func personajes_lista() -> Dictionary:
+	return await rpc_servidor("personajes_lista", {})
+
+
+## Deja el personaje de la ranura (1..3) como el activo y lo carga.
+func elegir_personaje(ranura: int) -> String:
+	var r := await rpc_servidor("personaje_elegir", {"ranura": ranura})
+	if r.has("error"):
+		return str(r["error"])
+	return await cargar_personaje()
+
+
+## Borra para siempre el personaje de la ranura (hay que escribir su nombre).
+func borrar_personaje(ranura: int, nombre_escrito: String) -> String:
+	var r := await rpc_servidor("personaje_borrar", {"ranura": ranura, "nombre": nombre_escrito})
+	return str(r["error"]) if r.has("error") else ""
+
+
+func crear_personaje(bando: String, raza: String, nombre_pj := "") -> String:
+	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza, "nombre": nombre_pj})
 	if r.has("error"):
 		return str(r["error"])
 	personaje = r
 	_normalizar_progreso(personaje)
+	monedas = 0
+	oro = 0
+	if str(personaje.get("nombre", "")) != "":
+		nombre = str(personaje["nombre"])
 	return ""
 
 
