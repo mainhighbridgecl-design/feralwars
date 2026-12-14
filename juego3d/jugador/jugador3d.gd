@@ -48,13 +48,17 @@ var mundo: Node = null            # para saber qué suelo pisa (pasos)
 var _critico := false             # el último daño tirado fue crítico (sonido de impacto crítico)    # animación de una habilidad de arma: [inicio s, golpe en s, veces, cada s]     # tras una habilidad que lo pone junto al objetivo: no se gira al caminar
 var _en_el_aire := false
 ## Vuelo (monturas que vuelan, Montura.vuela): el salto despega; mantener Espacio (PC) o el botón de saltar
-## (celular) sube, soltarlo planea hacia abajo hasta aterrizar. Hasta ALTURA_VUELO bloques sobre el suelo.
-const VUELO_SUBIDA := 4.0         # bloques por segundo
-const VUELO_BAJADA := 1.6
-const ALTURA_VUELO := 10.0
+## (celular) sube, soltarlo planea hacia abajo hasta aterrizar. Se vuela por todo el mapa: los muros invisibles
+## sobre el agua y la lava no frenan al que vuela (sobre el agua no aterriza: planea a ras hasta llegar a tierra),
+## y si no hay suelo debajo (fuera del mapa) no baja. Solo un techo alto: ALTURA_VUELO bloques sobre el suelo.
+const VUELO_SUBIDA := 5.0         # bloques por segundo
+const VUELO_BAJADA := 1.8
+const ALTURA_VUELO := 60.0
 var volando := false
 var salto_tactil := false         # el botón de saltar del celular está apretado (hud.salto_soltado lo suelta)
 var _techo_vuelo := 0.0
+var _sin_suelo := false           # volando sin suelo debajo: no baja
+var _muros_ignorados: Array[Node] = []   # muros invisibles (agua, lava) que atraviesa volando
 
 var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
 var camara: Camera3D = null
@@ -359,12 +363,16 @@ func _physics_process(delta: float) -> void:
 	var en_suelo := is_on_floor()
 	if volando:
 		var sube := _salto_mantenido() and not ko and puede_mover_estados
-		if en_suelo and not sube:
+		var sobre_agua := en_suelo and sonido_paso() == "paso_agua"
+		if en_suelo and not sube and not sobre_agua:
 			volando = false                              # aterrizó planeando
 			velocity.y = 0.0
 		else:
 			_actualizar_techo_vuelo()
-			velocity.y = (VUELO_SUBIDA if global_position.y < _techo_vuelo else 0.0) if sube else -VUELO_BAJADA
+			if sube:
+				velocity.y = VUELO_SUBIDA if global_position.y < _techo_vuelo else 0.0
+			else:
+				velocity.y = 0.0 if sobre_agua or _sin_suelo else -VUELO_BAJADA
 	elif en_suelo:
 		velocity.y = 0.0
 	else:
@@ -391,6 +399,7 @@ func _physics_process(delta: float) -> void:
 			_subir_escalon(Vector3(velocity.x, 0, velocity.z) * delta)
 	var y_antes := global_position.y
 	move_and_slide()
+	_muros_al_volar(en_suelo)
 	if _montura != null and _moviendo and en_suelo and sonido_paso() == "paso_agua":
 		desmontar()                                # en el agua (o la lava) se baja
 	_animar_salto(delta)
@@ -967,12 +976,30 @@ func _salto_mantenido() -> bool:
 	return Input.is_physical_key_pressed(KEY_SPACE)
 
 
-## Techo del vuelo: ALTURA_VUELO bloques sobre el suelo que tiene debajo (si no ve suelo, deja el que tenía).
+## Techo del vuelo: ALTURA_VUELO bloques sobre el suelo que tiene debajo. Sin suelo debajo (fuera del mapa):
+## _sin_suelo, deja el techo que tenía.
 func _actualizar_techo_vuelo() -> void:
 	var desde := global_position + Vector3(0, 0.2, 0)
-	var q := PhysicsRayQueryParameters3D.create(desde, desde - Vector3(0, ALTURA_VUELO + 30.0, 0), collision_mask, [get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(desde, desde - Vector3(0, ALTURA_VUELO + 60.0, 0), collision_mask, [get_rid()])
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
-	if not r.is_empty():
+	_sin_suelo = r.is_empty()
+	if not _sin_suelo:
 		_techo_vuelo = float(r["position"].y) + ALTURA_VUELO
 	elif _techo_vuelo == 0.0:
 		_techo_vuelo = global_position.y + ALTURA_VUELO
+
+
+## Volando, los muros invisibles sobre el agua y la lava (cuerpos "Muros" de mundo_zonas.gd) no lo frenan: al
+## chocar uno, lo atraviesa. Se vuelven a respetar cuando está en tierra firme, sin volar.
+func _muros_al_volar(en_suelo: bool) -> void:
+	if volando:
+		for i in get_slide_collision_count():
+			var c := get_slide_collision(i).get_collider()
+			if c is StaticBody3D and str(c.name).begins_with("Muros") and not c in _muros_ignorados:
+				add_collision_exception_with(c)
+				_muros_ignorados.append(c)
+	elif not _muros_ignorados.is_empty() and en_suelo and sonido_paso() != "paso_agua":
+		for c in _muros_ignorados:
+			if is_instance_valid(c):
+				remove_collision_exception_with(c)
+		_muros_ignorados.clear()
