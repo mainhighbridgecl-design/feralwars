@@ -30,10 +30,10 @@ signal cerrado
 const TAM := Vector2(1640, 990)
 const ALTO_NODO := 94.0
 const PASO_NODO := 100.0
-const CREMA := Color(0.98, 0.92, 0.78)
+const CREMA := Color("edf5ff")
 const OSCURO := Color(0.12, 0.08, 0.1)
-const DORADO := Color(1.0, 0.82, 0.38)
-const GRIS := Color(0.68, 0.66, 0.7)
+const DORADO := Color("ffcf80")
+const GRIS := Color("b1c4dc")
 const ROJO := Color(1.0, 0.42, 0.38)
 const VERDE := Color(0.56, 0.9, 0.5)
 
@@ -96,10 +96,14 @@ func _ready() -> void:
 	fondo.mouse_filter = MOUSE_FILTER_STOP
 	add_child(fondo)
 
-	var panel := NinePatchRect.new()
-	panel.texture = TEX_PANEL_GRANDE
-	for m in ["patch_margin_left", "patch_margin_top", "patch_margin_right", "patch_margin_bottom"]:
-		panel.set(m, 28)
+	var panel := Panel.new()
+	var base := _estilo(0.8)
+	base.bg_color = Color("0d1829fc")
+	base.border_color = Color("ac8857")
+	base.set_corner_radius_all(22)
+	base.shadow_size = 16
+	base.shadow_color = Color("030812a8")
+	panel.add_theme_stylebox_override("panel",base)
 	panel.anchor_left = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
@@ -118,7 +122,9 @@ func _ready() -> void:
 	_botones_pestana.resize(8)
 	for k in orden.size():
 		var i: int = orden[k]
-		var b := _boton(nombres[i], 24)
+		var b := _boton(nombres[i], 23)
+		if i==0:
+			b.text = "Atributos"
 		b.position = Vector2(40 + k * 168, 28)
 		b.size = Vector2(160, 88)
 		b.name = "Pestana_" + nombres[i]
@@ -126,6 +132,7 @@ func _ready() -> void:
 		panel.add_child(b)
 		_botones_pestana[i] = b
 	var cerrar := _boton("Cerrar", 30)
+	cerrar.add_theme_color_override("font_color",Color("ffb0a0"))
 	cerrar.position = Vector2(TAM.x - 240, 28)
 	cerrar.size = Vector2(200, 88)
 	cerrar.pressed.connect(cerrar_panel)
@@ -584,13 +591,9 @@ func _nodo(h: Dictionary, tam: Vector2) -> Control:
 	b.size = tam
 	b.name = "Nodo_" + id
 	var sel := id == _seleccion
-	var fondo := StyleBoxTexture.new()
-	fondo.texture = TEX_PANEL_CHICO
-	for m in ["texture_margin_left", "texture_margin_top", "texture_margin_right", "texture_margin_bottom"]:
-		fondo.set(m, 18)
-	fondo.modulate_color = Color(1.4, 1.25, 0.9) if sel else Color(0.95, 0.95, 0.95, 0.9)
-	for est in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(est, fondo)
+	b.add_theme_stylebox_override("normal",_estilo(1.35 if sel else (1.0 if rango>0 else 0.8)))
+	b.add_theme_stylebox_override("hover",_estilo(1.25))
+	b.add_theme_stylebox_override("pressed",_estilo(1.4))
 	b.pressed.connect(func() -> void:
 		_seleccion = id
 		_redibujar())
@@ -632,8 +635,8 @@ func _nodo(h: Dictionary, tam: Vector2) -> Control:
 	b.add_child(puntos)
 	var equipada := progreso.activas.find(id) if tipo == "activa" else progreso.pasivas.find(id)
 	if equipada >= 0:
-		var e := _etiqueta("Slot %d" % (equipada + 1), 20, VERDE)
-		e.position = Vector2(tam.x - 90, 62)
+		var e := _etiqueta("Ranura %d" % (equipada + 1), 20, VERDE)
+		e.position = Vector2(tam.x - 112, 62)
 		b.add_child(e)
 	return b
 
@@ -947,13 +950,13 @@ func _armar_equipo() -> void:
 	var cont := SubViewportContainer.new()
 	cont.stretch = true
 	cont.position = Vector2(125, 10)
-	cont.size = Vector2(340, 440)
+	cont.size = Vector2(340, 408)
 	cont.mouse_filter = MOUSE_FILTER_IGNORE
 	_contenido.add_child(cont)
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
 	vp.transparent_bg = true
-	vp.size = Vector2i(340, 440)
+	vp.size = Vector2i(340, 408)
 	cont.add_child(vp)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -973,7 +976,7 @@ func _armar_equipo() -> void:
 			_contenido.add_child(rotulo)
 	var oro := _etiqueta("Oro: %d" % Red.oro, 26, Color(1.0, 0.85, 0.35))   # el oro ya no va en el HUD
 	oro.name = "Oro"
-	oro.position = Vector2(150, 452)
+	oro.position = Vector2(198, 424)
 	_contenido.add_child(oro)
 	_visor_modelo.rotation.y = 0.6
 	for slot in POS_SLOT:
@@ -997,6 +1000,17 @@ func _armar_equipo() -> void:
 	var t := _etiqueta("Inventario  %d / %d" % [p.inventario.size(), Progresion.INVENTARIO_MAX], 30, DORADO)
 	t.position = Vector2(x0, 0)
 	_contenido.add_child(t)
+	var capacidad := ColorRect.new()
+	capacidad.position = Vector2(x0,39)
+	capacidad.size = Vector2(310,4)
+	capacidad.color = Color("334965")
+	capacidad.mouse_filter = MOUSE_FILTER_IGNORE
+	_contenido.add_child(capacidad)
+	var uso := ColorRect.new()
+	uso.size = Vector2(310.0*p.inventario.size()/Progresion.INVENTARIO_MAX,4)
+	uso.color = DORADO if p.inventario.size()>=Progresion.INVENTARIO_MAX else Color("5aded1")
+	uso.mouse_filter = MOUSE_FILTER_IGNORE
+	capacidad.add_child(uso)
 	var filtro := _boton(NOMBRE_SLOT.get(_filtro_equipo, "Todas") + "  ›", 21)
 	filtro.position = Vector2(x0 + 350, -6)
 	filtro.size = Vector2(225, 46)
@@ -1018,7 +1032,7 @@ func _armar_equipo() -> void:
 		var real := indices[i] if i < indices.size() else -1
 		var id := str(p.inventario[real]) if real >= 0 else ""
 		var b := _casilla(id, Vector2(104, 76), "", real)
-		b.position = Vector2(x0 + (i % 8) * 113, 44 + int(i / 8) * 84)
+		b.position = Vector2(x0 + (i % 8) * 113, 48 + int(i / 8) * 84)
 		b.name = "Inv_%d" % i
 		if id != "":
 			var indice := real
@@ -1032,7 +1046,7 @@ func _armar_equipo() -> void:
 	_ficha_objeto(Vector2(0, 470), Vector2(_contenido.size.x, _contenido.size.y - 470))
 
 
-## Casilla con el marco de la rareza y el nombre del objeto (no hay iconos de objetos en arte/hud).
+## La ficha conserva el nombre completo incluso cuando se toca desde el celular.
 func _casilla(id: String, tam: Vector2, slot := "", indice := -1) -> TextureButton:
 	var o := Progresion.objeto(id)
 	var rareza := str(o.get("rareza", "normal"))
@@ -1048,20 +1062,20 @@ func _casilla(id: String, tam: Vector2, slot := "", indice := -1) -> TextureButt
 	var elegido: bool = id != "" and not _sel_objeto.is_empty() and str(_sel_objeto.get("id", "")) == id and (
 			(slot != "" and _sel_objeto.get("de") == "equipo" and str(_sel_objeto.get("slot", "")) == slot)
 			or (slot == "" and _sel_objeto.get("de") == "inventario" and int(_sel_objeto.get("indice", -1)) == indice))
-	if elegido:
-		var borde := _Borde.new()
-		borde.position = Vector2(-5, -5)
-		borde.size = tam + Vector2(10, 10)
-		borde.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(borde)
 	if id != "":
-		var n := _etiqueta(str(o.get("nombre", "")), 17, COLOR_RAREZA[rareza])
-		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		n.position = Vector2(8, 8)
-		n.size = tam - Vector2(16, 16)
-		b.add_child(n)
+		b.texture_normal = null
+		b.tooltip_text = str(o.nombre)
+		if "accessibility_name" in b:
+			b.set("accessibility_name","%s · %s" % [o.nombre,NOMBRE_RAREZA[rareza]])
+		var sello := preload("res://juego/hud/insignia.gd").new()
+		sello.tipo = str(o.slot)
+		sello.nivel = int(o.get("nivel",1))
+		sello.tono = COLOR_RAREZA[rareza]
+		sello.grado = 1 + NOMBRE_RAREZA.keys().find(rareza)
+		sello.elegida = elegido
+		sello.size = tam
+		sello.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(sello)
 	return b
 
 
@@ -2129,14 +2143,22 @@ static func _numero(x: float) -> String:
 	return str(int(x)) if is_equal_approx(x, roundf(x)) else str(x).replace(".", ",")
 
 
-func _estilo(brillo: float) -> StyleBoxTexture:
-	var e := StyleBoxTexture.new()
-	e.texture = TEX_PANEL_CHICO
-	for m in ["texture_margin_left", "texture_margin_top", "texture_margin_right", "texture_margin_bottom"]:
-		e.set(m, 18)
-	e.content_margin_left = 20
-	e.content_margin_right = 20
-	e.modulate_color = Color(brillo, brillo, brillo)
+func _estilo(brillo: float) -> StyleBoxFlat:
+	var e := StyleBoxFlat.new()
+	e.set_corner_radius_all(11)
+	e.set_border_width_all(2)
+	e.bg_color = Color("18283e") if brillo>=1.0 else Color("101e32")
+	e.border_color = Color("344c68")
+	if brillo>=1.3:
+		e.bg_color = Color("263b50")
+		e.border_color = DORADO
+		e.border_width_bottom = 5
+	elif brillo>=1.2:
+		e.bg_color = Color("243c55")
+		e.border_color = Color("81bcbc")
+	elif brillo<0.8:
+		e.bg_color = Color("10192a")
+		e.border_color = Color("202f44")
 	return e
 
 
@@ -2184,7 +2206,7 @@ class _Lineas extends Control:
 
 	func _draw() -> void:
 		for t in tramos:
-			var c: Color = Color(1.0, 0.82, 0.38) if t[2] else Color(0.36, 0.34, 0.4)
+			var c: Color = Color("ffcf80") if t[2] else Color(0.36, 0.34, 0.4)
 			draw_line(t[0], t[1], OSCURO, 12.0)
 			draw_line(t[0], t[1], c, 6.0)
 
@@ -2194,7 +2216,7 @@ class _Borde extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		draw_rect(r, OSCURO, false, 8.0)
-		draw_rect(r.grow(-2), Color(1.0, 0.82, 0.38), false, 4.0)
+		draw_rect(r.grow(-2), Color("ffcf80"), false, 4.0)
 
 
 ## Rango de una habilidad: 3 puntitos, llenos hasta el rango.
@@ -2205,4 +2227,4 @@ class _Puntitos extends Control:
 		for i in Progresion.RANGO_MAX:
 			var c := Vector2(10 + i * 26, 10)
 			draw_circle(c, 10, OSCURO)
-			draw_circle(c, 7, Color(1.0, 0.82, 0.38) if i < rango else Color(0.3, 0.28, 0.34))
+			draw_circle(c, 7, Color("ffcf80") if i < rango else Color(0.3, 0.28, 0.34))
