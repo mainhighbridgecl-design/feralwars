@@ -676,15 +676,34 @@ func avisar_botin(texto: String, color: Color) -> void:
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.05))
 	l.add_theme_constant_override("outline_size", 6)
-	_botin.add_child(l)
+	var tarjeta := PanelContainer.new()
+	tarjeta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var e := StyleBoxFlat.new()
+	e.bg_color = Color("0b182be8")
+	e.border_color = color
+	e.border_width_left = 5
+	e.set_corner_radius_all(7)
+	e.content_margin_left = 16
+	e.content_margin_right = 16
+	e.content_margin_top = 6
+	e.content_margin_bottom = 6
+	tarjeta.add_theme_stylebox_override("panel",e)
+	l.add_theme_constant_override("outline_size",2)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = clampf(l.get_theme_default_font().get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+4,160,408)
+	tarjeta.add_child(l)
+	tarjeta.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_botin.add_child(tarjeta)
 	while _botin.get_child_count() > BOTIN_LINEAS:
 		var vieja := _botin.get_child(0)
 		_botin.remove_child(vieja)
 		vieja.queue_free()
-	var tw := l.create_tween()
+	tarjeta.modulate.a = 0.0
+	var tw := tarjeta.create_tween()
+	tw.tween_property(tarjeta,"modulate:a",1.0,0.12)
 	tw.tween_interval(3.0)
-	tw.tween_property(l, "modulate:a", 0.0, 0.8)
-	tw.tween_callback(l.queue_free)
+	tw.tween_property(tarjeta,"modulate:a",0.0,0.68)
+	tw.tween_callback(tarjeta.queue_free)
 
 
 func poner_dia(es_de_dia: bool) -> void:

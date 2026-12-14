@@ -454,6 +454,20 @@ const Montura := preload("res://juego3d/jugador/montura.gd")
 
 ## Izquierda: las monturas (las mismas para todas las razas). Derecha: la elegida, con sus materiales (los sueltan
 ## los minijefes y jefes; tocar uno = dónde conseguirlo), Crear y Elegir para montar.
+func _medidor(padre: Control, pos: Vector2, ancho: float, actual: int, total: int) -> void:
+	var pista := ColorRect.new()
+	pista.color = TemaUI.trazo().lerp(TemaUI.contorno(),0.3)
+	pista.position = pos
+	pista.size = Vector2(ancho,7)
+	pista.mouse_filter = MOUSE_FILTER_IGNORE
+	padre.add_child(pista)
+	var valor := ColorRect.new()
+	valor.color = TemaUI.verde() if actual>=total else (Color("efb764") if TemaUI.oscuro else Color("cf8226"))
+	valor.size = Vector2(ancho*clampf(float(actual)/maxi(1,total),0,1),7)
+	valor.mouse_filter = MOUSE_FILTER_IGNORE
+	pista.add_child(valor)
+
+
 func _armar_monturas() -> void:
 	var todas := Montura.todas()
 	if todas.is_empty():
@@ -532,6 +546,17 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 		tit.position = Vector2(30, 150)
 		caja.add_child(tit)
 		var receta: Dictionary = m.get("receta", {})
+		var imagen := _icono_montura(id)
+		if imagen and receta.size()<=5:
+			var retrato := TextureRect.new()
+			retrato.texture = imagen
+			retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			retrato.mouse_filter = MOUSE_FILTER_IGNORE
+			var alto := 190.0+40*receta.size()
+			retrato.position = Vector2(230,alto)
+			retrato.size = Vector2(450,540-alto)
+			caja.add_child(retrato)
 		var y := 190.0
 		for c in receta:
 			var cosa := Progresion.cosa(str(c))
@@ -540,6 +565,7 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 			var bm := _boton_material(str(c), str(cosa.get("nombre", c)), 24, _tinta(Color(str(cosa.get("color", "#ffffff")))))
 			bm.position = Vector2(22, y - 4)
 			caja.add_child(bm)
+			_medidor(caja,Vector2(tam.x-475,y+15),266,hay,pide)
 			var lc := _etiqueta("%d / %d" % [hay, pide], 24, VERDE if hay >= pide else ROJO)
 			lc.position = Vector2(tam.x - 190, y)
 			lc.size = Vector2(150, 32)
@@ -628,7 +654,7 @@ func _armar_stats() -> void:
 	barra.value = barra.max_value if p.en_nivel_max() else p.experiencia
 	_contenido.add_child(barra)
 	var texto_exp := "Nivel máximo" if p.en_nivel_max() else "%d / %d de experiencia" % [p.experiencia, p.exp_para_subir()]
-	var le := _etiqueta(texto_exp, 24)
+	var le := _etiqueta(texto_exp, 24,GRIS)
 	le.position = Vector2(250, 62)
 	_contenido.add_child(le)
 
@@ -638,6 +664,9 @@ func _armar_stats() -> void:
 	libres.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_contenido.add_child(libres)
 
+	var resumen := _etiqueta("Puntos base    ·    Bono de equipo    ·    Efecto actual",20,GRIS)
+	resumen.position = Vector2(1040,71)
+	_contenido.add_child(resumen)
 	var v := p.valores()
 	var totales := p.stats_totales()
 	var y := 112.0
@@ -650,7 +679,13 @@ func _armar_stats() -> void:
 		fila.size = Vector2(ancho, paso - 10.0)
 		fila.mouse_filter = MOUSE_FILTER_IGNORE
 		_contenido.add_child(fila)
-		var n := _etiqueta(Progresion.NOMBRE_STAT[s], 34)
+		var linea := ColorRect.new()
+		linea.position = Vector2(5,12)
+		linea.size = Vector2(5,paso-34)
+		linea.color = DORADO if int(p.stats.get(s,0))>0 else GRIS
+		linea.mouse_filter = MOUSE_FILTER_IGNORE
+		fila.add_child(linea)
+		var n := _etiqueta(Progresion.NOMBRE_STAT[s], 31)
 		n.position = Vector2(28, 18)
 		fila.add_child(n)
 		var bono := int(totales.get(s, 0)) - int(p.stats.get(s, 0))
@@ -666,7 +701,7 @@ func _armar_stats() -> void:
 			fila.add_child(lb)
 		# textos largos (Agilidad) van en dos líneas y un poco más chicos, sin pasarse a la columna siguiente
 		var texto_val := _valor_stat(s, v)
-		var val := _etiqueta(_partir(texto_val, 26), 28 if texto_val.length() <= 26 else 22, CREMA)
+		var val := _etiqueta(_partir(texto_val, 22), 26 if texto_val.length() <= 22 else 22, CREMA)
 		val.position = Vector2(375, 0)
 		val.size = Vector2(370, fila.size.y)
 		val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1552,9 +1587,20 @@ func _armar_mercado() -> void:
 		_redibujar())
 	var y := 110.0
 	if lista.is_empty():
-		var l := _etiqueta("No hay nada publicado." if conectado else "Necesitas jugar conectado al servidor (y fuera del Battleground) para usar el mercado.", 22, GRIS if conectado else ROJO)
-		l.position = Vector2(0, y)
-		_contenido.add_child(l)
+		var vacio := Panel.new()
+		vacio.position = Vector2(0,y+10)
+		vacio.size = Vector2(990,180)
+		vacio.add_theme_stylebox_override("panel",_estilo(0.85))
+		_contenido.add_child(vacio)
+		var encabezado := _etiqueta("Sin publicaciones" if conectado else "Mercado no disponible",29,CREMA)
+		encabezado.position = Vector2(28,32)
+		vacio.add_child(encabezado)
+		var ayuda := "Prueba con otra categoría." if _filtro!="" else "Aquí aparecerán los objetos que otros jugadores pongan a la venta."
+		if not conectado:
+			ayuda = "Sal de la batalla para usar el mercado." if Red.en_batalla else "Conéctate al servidor para comprar y vender objetos."
+		var l := _etiqueta(ayuda,22,GRIS)
+		l.position = Vector2(28,91)
+		vacio.add_child(l)
 	for i in range(_pagina * POR_PAGINA, mini(lista.size(), (_pagina + 1) * POR_PAGINA)):
 		var p: Dictionary = lista[i]
 		var cosa := str(p.get("cosa", ""))
@@ -1759,7 +1805,7 @@ func _actualizar_ganancia(comision: float) -> void:
 func _armar_batalla() -> void:
 	var bg := Progresion.batalla()
 	var conectado: bool = Red.en_mundo and not Red.sin_conexion
-	var t := _etiqueta("Battleground: gatos contra perros (mínimo %d por equipo)" % int(bg.get("min_equipo", 3)), 28, DORADO)
+	var t := _etiqueta("Gatos contra perros   ·   Mínimo %d por equipo" % int(bg.get("min_equipo", 3)), 27, DORADO)
 	t.position = Vector2(0, 0)
 	_contenido.add_child(t)
 	var mon := _etiqueta("Monedas de batalla: %d" % Red.monedas, 26, CREMA)
@@ -1802,9 +1848,11 @@ func _armar_batalla() -> void:
 			le.size = Vector2(220, 40)
 			le.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			caja.add_child(le)
+			_medidor(caja,Vector2(520,150),100,int(Red.cola.get("gatos",0)),mn)
+			_medidor(caja,Vector2(640,150),100,int(Red.cola.get("perros",0)),mn)
 		y += 180.0
 	if not conectado:
-		var l := _etiqueta("Necesitas jugar conectado al servidor para el Battleground.", 22, ROJO)
+		var l := _etiqueta("Conéctate al servidor para unirte a una batalla.", 22, ROJO)
 		l.position = Vector2(0, y + 4)
 		_contenido.add_child(l)
 	elif Red.en_batalla:
@@ -1945,7 +1993,8 @@ func _armar_forja() -> void:
 				b.modulate = Color(0.72, 0.72, 0.76)
 			else:
 				var ok := _etiqueta("✓", 26, VERDE)
-				ok.position = Vector2(108, 64)
+				ok.position = Vector2(108, 4)
+				ok.mouse_filter = MOUSE_FILTER_IGNORE
 				b.add_child(ok)
 			if id == _sel_forja:
 				var borde := _Borde.new()
@@ -2002,6 +2051,7 @@ func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
 		var bm := _boton_material(str(m), str(c.get("nombre", m)), 24, _tinta(Color(str(c.get("color", "#ffffff")))))
 		bm.position = Vector2(22, y - 4)
 		caja.add_child(bm)
+		_medidor(caja,Vector2(tam.x-355,y+15),145,tiene,pide)
 		var lc := _etiqueta("%d / %d" % [tiene, pide], 24, VERDE if tiene >= pide else ROJO)
 		lc.position = Vector2(tam.x - 190, y)
 		lc.size = Vector2(150, 32)
