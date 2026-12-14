@@ -22,7 +22,7 @@
 		respond @ocultos 404
 
 		# Imagenes, css y js: cache larga (cambia el nombre del archivo al actualizar)
-		@estaticos path *.png *.jpg *.jpeg *.webp *.svg *.ico *.css *.js
+		@estaticos path *.png *.jpg *.jpeg *.webp *.svg *.ico *.css *.js *.woff2 *.mp4
 		header @estaticos Cache-Control "public, max-age=2592000"
 
 		# El html se revalida siempre, asi los cambios se ven al tiro

@@ -2,6 +2,14 @@
    Primero el celular. Todo lo de PC va dentro de @media (min-width: ...),
    así un cambio para PC no toca la versión de teléfono, y al revés. */
 
+/* Títulos con Lilita One (gruesa y redonda, licencia OFL: /fuentes/LICENCIA_lilita_one_OFL.txt).
+   Va en el sitio porque en los celulares no existe Impact y los títulos salían finitos. */
+@font-face {
+  font-family: "Lilita One";
+  src: url("/fuentes/lilita_one.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+
 :root {
   --fondo: #120e16;
   --fondo-2: #17121b;
@@ -17,7 +25,7 @@
   --centro: #63c07a;
   --ancho: 1180px;
   --radio: 14px;
-  --titulo: Impact, Haettenschweiler, "Arial Black", sans-serif;
+  --titulo: "Lilita One", Impact, Haettenschweiler, "Arial Black", sans-serif;
   --texto: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -75,6 +83,7 @@ a.btn:hover { transform: translateY(-2px); }
 .marca { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--crema); font-family: var(--titulo); font-size: 1.3rem; letter-spacing: .5px; }
 .marca img { border-radius: 8px; }
 .hamburguesa {
+  order: 3;
   width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer;
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
 }
@@ -94,10 +103,13 @@ a.btn:hover { transform: translateY(-2px); }
 
 /* ---------------- portada ---------------- */
 .portada { position: relative; overflow: hidden; }
-.portada-fondo img { width: 100%; height: 62vh; min-height: 360px; max-height: 560px; object-fit: cover; object-position: 50% 40%; }
+.portada-fondo { position: relative; }
+.portada-fondo img, .portada-video { width: 100%; height: 62vh; min-height: 360px; max-height: 560px; object-fit: cover; object-position: 50% 40%; }
+.portada-video { position: absolute; inset: 0; opacity: 0; transition: opacity .8s; }
+.portada-video.lista { opacity: 1; }
 .portada-fondo::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(18,14,22,0) 35%, rgba(18,14,22,.85) 75%, var(--fondo) 100%);
+  background: linear-gradient(180deg, rgba(18,14,22,.15) 0%, rgba(18,14,22,0) 25%, rgba(18,14,22,.55) 55%, rgba(18,14,22,.92) 78%, var(--fondo) 100%);
 }
 .portada-caja { position: relative; margin-top: -170px; padding: 0 18px; z-index: 2; }
 .etiqueta {
@@ -106,15 +118,28 @@ a.btn:hover { transform: translateY(-2px); }
   background: rgba(18,14,22,.75); border: 1px solid var(--borde); color: var(--tenue);
 }
 .punto { width: 8px; height: 8px; border-radius: 50%; background: #6fdc8c; box-shadow: 0 0 8px #6fdc8c; }
-.portada h1 { font-family: var(--titulo); font-weight: 400; font-size: 3.6rem; letter-spacing: 1px; margin: 10px 0 4px; text-shadow: 0 4px 0 rgba(0,0,0,.45); }
+.portada h1 { font-family: var(--titulo); font-weight: 400; font-size: 4rem; letter-spacing: 1px; line-height: 1; margin: 12px 0 8px; }
+/* el logo: letras gruesas con borde oscuro y sombra, que se leen sobre cualquier foto */
+.logo span {
+  -webkit-text-stroke: 8px #1d120c; paint-order: stroke fill;
+  text-shadow: 0 6px 0 #1d120c, 0 10px 18px rgba(0,0,0,.55);
+}
+.logo .t-gatos { color: #ff9f45; }
+.logo .t-perros { color: #5aa0ff; }
+.portada-caja .etiqueta, .portada-caja .pronto { align-self: flex-start; }
+.pronto { display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 0; padding: 6px 14px; border-radius: 999px;
+  background: rgba(18,14,22,.7); border: 1px dashed var(--oro-2); color: var(--crema); font-size: .9rem; font-weight: 600; }
+.play-ico { color: var(--oro); font-size: .8rem; }
+.btn-barra { min-height: 38px; padding: 6px 14px; font-size: .9rem; margin-left: auto; margin-right: 6px; }
 .bajada { font-size: 1.05rem; color: var(--crema); max-width: 640px; }
 .cifras {
+  position: relative; z-index: 3;          /* encima de la sombra de la foto (en celular la tapaba) */
   list-style: none; margin: 26px 0 0; padding: 0 18px;
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
 }
-.cifras li { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 10px 8px; text-align: center; }
+.cifras li { background: #2a2133; border: 1px solid rgba(231,185,90,.45); border-radius: 12px; padding: 10px 8px; text-align: center; }
 .cifras b { display: block; font-family: var(--titulo); font-weight: 400; font-size: 1.8rem; color: var(--oro); line-height: 1; }
-.cifras span { font-size: .75rem; color: var(--tenue); line-height: 1.2; display: block; margin-top: 4px; }
+.cifras span { font-size: .78rem; color: var(--crema); line-height: 1.2; display: block; margin-top: 4px; }
 
 /* ---------------- secciones ---------------- */
 .seccion { padding: 56px 18px 8px; max-width: var(--ancho); margin: 0 auto; }
@@ -337,6 +362,35 @@ figcaption { color: var(--tenue); font-size: .88rem; margin-top: 8px; }
 
 body.sin-scroll { overflow: hidden; }
 
+/* ---------------- tu personaje ---------------- */
+.lista-check { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
+.lista-check li { position: relative; padding-left: 28px; }
+.lista-check li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--oro); font-weight: 800; }
+.lista-check b { color: var(--crema); }
+.foto-extra img { border-radius: var(--radio); border: 1px solid var(--borde); margin-top: 6px; }
+
+/* ---------------- elementos ---------------- */
+.elementos { margin-top: 28px; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; display: grid; gap: 16px; }
+.elementos h3 { font-family: var(--titulo); font-weight: 400; font-size: 1.6rem; color: var(--oro); margin-bottom: 4px; }
+.nota-chica { color: var(--tenue); font-size: .85rem; margin: 0; }
+.ciclo { position: relative; width: 240px; height: 240px; margin: 0 auto; }
+.el { display: inline-flex; align-items: center; justify-content: center; min-width: 92px; padding: 8px 12px; border-radius: 999px;
+  font-weight: 800; font-size: .92rem; color: #140d08; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.ciclo .el { position: absolute; transform: translate(-50%, -50%); }
+.el-agua { background: #5aaaff; left: 50%; top: 10%; }
+.el-fuego { background: #ff8a3d; left: 90%; top: 50%; }
+.el-tierra { background: #b98a52; left: 50%; top: 90%; }
+.el-rayo { background: #ffe14a; left: 10%; top: 50%; }
+.el-luz { background: #fff3b0; }
+.el-sombra { background: #8f63d6; color: #fff; }
+.flecha { position: absolute; color: var(--oro); font-size: 1.4rem; transform: translate(-50%, -50%); }
+.f1 { left: 76%; top: 24%; transform: translate(-50%, -50%) rotate(45deg); }
+.f2 { left: 76%; top: 76%; transform: translate(-50%, -50%) rotate(135deg); }
+.f3 { left: 24%; top: 76%; transform: translate(-50%, -50%) rotate(225deg); }
+.f4 { left: 24%; top: 24%; transform: translate(-50%, -50%) rotate(315deg); }
+.par { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.flecha-doble { color: var(--oro); font-size: 1.4rem; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
@@ -359,14 +413,20 @@ body.sin-scroll { overflow: hidden; }
   h2 { font-size: 2.6rem; }
   .barra { height: 64px; padding: 0 28px; }
   .hamburguesa { display: none; }
-  .menu { position: static; display: flex; flex-direction: row; gap: 2px; background: none; border: 0; padding: 0; }
+  .menu { order: 2; margin-left: auto; position: static; display: flex; flex-direction: row; gap: 2px; background: none; border: 0; padding: 0; }
   .menu a { padding: 8px 12px; font-size: .93rem; border-radius: 8px; }
   .menu a:hover { background: rgba(255,211,90,.08); }
 
-  .portada-fondo img { height: 88vh; max-height: 820px; min-height: 560px; object-position: 50% 45%; }
+  .portada-fondo img, .portada-video { height: 88vh; max-height: 820px; min-height: 560px; object-position: 50% 45%; }
   .portada-fondo::after { background: linear-gradient(90deg, rgba(18,14,22,.88) 0%, rgba(18,14,22,.45) 42%, rgba(18,14,22,0) 70%), linear-gradient(180deg, rgba(18,14,22,0) 70%, var(--fondo) 100%); }
   .portada-caja { position: absolute; top: 0; bottom: 0; left: 0; margin: 0; padding: 0 0 120px max(40px, calc((100vw - var(--ancho)) / 2)); display: flex; flex-direction: column; justify-content: center; max-width: 720px; }
-  .portada h1 { font-size: 6rem; }
+  .portada h1 { font-size: 7rem; }
+  .logo span { -webkit-text-stroke: 12px #1d120c; text-shadow: 0 8px 0 #1d120c, 0 14px 26px rgba(0,0,0,.6); }
+  .btn-barra { order: 3; margin-left: 14px; margin-right: 0; }
+  .dos-col.arriba { align-items: start; }
+  .dos-col.arriba .col-foto { position: sticky; top: 90px; }
+  .elementos { grid-template-columns: 1.2fr 1fr; align-items: center; padding: 26px 30px; }
+  .elementos .par { grid-column: 2; }
   .bajada { font-size: 1.2rem; }
   .cifras { position: relative; z-index: 3; max-width: var(--ancho); margin: -96px auto 0; padding: 0 28px; gap: 12px; }
   .cifras li { padding: 16px 10px; background: rgba(33,26,40,.9); }
