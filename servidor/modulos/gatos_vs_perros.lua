@@ -31,13 +31,15 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                          OP_ESTADO_PVP {objetivo, tipo, s, v}     le puso un estado (aturdido, veneno...) a otro
                          OP_GOLPE_RESULTADO {n, danio}            lo que le quitó de verdad el golpe n que recibió
                          OP_CURA {c}                              se curó c (habilidad, poción, robo de vida...)
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, sexo, x, y, z, a, m, vida, vm, ko, eq, g, gd, mo, vu, iv}]
-                         cada tick (vm = su vida máxima)
+                         OP_CUBRIR {a, d}                         lo cubre el Pastor a: le pasa d de un golpe de monstruo
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, sexo, x, y, z, a, m, vida, vm, ko, eq, g, gd, mo, vu, iv, as}]
+                         cada tick (vm = su vida máxima; as = lleva Aura serena: +8% defensa a sus aliados cerca)
                          (g sube con cada ataque básico: los demás animan el golpe)
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
                          (mo = montura en la que va, "" a pie; vu = va volando en ella)
-                         OP_GOLPE   {atacante, objetivo, danio, vida, vm, habilidad, forzado}  (forzado: lo resolvió
-                                    el servidor porque el que lo recibió no contestó a tiempo)
+                         OP_GOLPE   {atacante, objetivo, danio, vida, vm, habilidad, forzado, cu, sv}  (forzado: lo
+                                    resolvió el servidor porque el que lo recibió no contestó a tiempo; cu: la parte
+                                    que se llevó el Pastor que lo cubre; sv: Siete vidas lo dejó con 1)
                          OP_KO      {atacante, objetivo}
                          OP_REAPARECER {objetivo, x, y, z} en la base de su bando (gatos: Bosque de los Bigotes,
                                                           perros: Prados del Hueso; "aparicion" de indice.json)
@@ -48,7 +50,9 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                                     lo aplica con sus inmunidades; a los demás: para que lo vean)
     servidor -> uno      OP_GOLPE_ENTRANTE {n, atacante, danio, habilidad, fisico, ignora, ejecuta}  le pegaron: aplica
                                     lo suyo y contesta con OP_GOLPE_RESULTADO
-                         OP_APOYO_ENTRANTE {id, de, m}  un aliado le tiró esa habilidad de apoyo (m = su mejora de rango)
+                         OP_APOYO_ENTRANTE {id, de, m, du, co}  un aliado le tiró esa habilidad de apoyo (m = su mejora
+                                    de rango; du = s de más por Raíces; co = Corriente: +10% velocidad 3 s)
+                         OP_CUBRIR_ENTRANTE {de, d}  cubre a de (Cubrir aliado): recibe d de un golpe de monstruo
     servidor -> todos    OP_REVIVIR {objetivo}            un aliado lo levantó del KO (sin volver a la base)
   PvP igual que contra monstruos: cada cliente calcula su daño con todo lo suyo (mejoras, pasivas, cartas, crítico)
   y el que recibe aplica lo suyo (esquivas, guardias, escudos, sin KO, defensa o resistencia), igual que contra un
@@ -56,6 +60,9 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   golpes puede dar y un tope de daño según los stats; lleva la vida (vida máxima de cada uno, misma fórmula que el
   cliente), el KO, la experiencia y revivir, y solo acepta las curas que permiten sus habilidades, pociones, robo
   de vida y regeneración. PvP solo entre bandos distintos.
+  Pasivas de grupo (las mismas que en el cliente, lanzador.gd): Buen amigo (cura 1%/s a los aliados cerca del Golden),
+  Aura serena (as), Cubrir aliado (otro.cubierto: el golpe se reparte con el Pastor), Siete vidas (Gato negro, una
+  vez cada 3 min), Hijo del Nilo (cura al derrotar), Raíces y Corriente (en el apoyo).
   Progreso: el servidor manda en nivel y experiencia (la del PvP la da él: 40 x nivel del derrotado). Del cliente
   solo acepta la experiencia del muñeco de práctica (hasta nivel 3) y el gasto de puntos, que valida: nivel 1..15,
   puntos que cuadren con el nivel, habilidades de su raza con su nivel y la anterior de la rama, slots válidos.
@@ -146,7 +153,8 @@ local OP_HABILIDAD, OP_HABILIDAD_GOLPE, OP_HABILIDAD_APOYO = 4, 5, 6
 local OP_HABILIDAD_VISTA, OP_REVIVIR = 16, 17
 local OP_EXP_MONSTRUO = 7
 -- golpes, curas, estados y apoyos entre jugadores (las funciones están en "golpes entre jugadores")
-local P = { OP_GOLPE_RESULTADO = 8, OP_CURA = 9, OP_ESTADO_PVP = 18, OP_GOLPE_ENTRANTE = 19, OP_APOYO_ENTRANTE = 28 }
+local P = { OP_GOLPE_RESULTADO = 8, OP_CURA = 9, OP_ESTADO_PVP = 18, OP_GOLPE_ENTRANTE = 19, OP_APOYO_ENTRANTE = 28,
+            OP_CUBRIR = 29, OP_CUBRIR_ENTRANTE = 45 }
 local OP_BG_COLA, OP_BG_COMPRAR, OP_USAR, OP_BG_CRISTAL = 20, 21, 22, 23
 local OP_MERCADO_VER, OP_MERCADO_PUBLICAR, OP_MERCADO_COMPRAR, OP_MERCADO_RETIRAR = 24, 25, 26, 27
 local OP_MERCADO_LISTA, OP_ORO, OP_MERCADO_AVISO = 37, 38, 39
@@ -988,6 +996,53 @@ function P.bono_pasivas(j, tabla)
   return b
 end
 
+-- ¿Tiene equipada la pasiva "rama__slug"?
+function P.tiene_pasiva(j, slug)
+  for _, id in ipairs(j.progreso.pasivas or {}) do
+    if type(id) == "string" and id:sub(-(#slug + 2)) == "__" .. slug then return true end
+  end
+  return false
+end
+
+P.CERCA = 4                                   -- "aliados cerca" (el radio de Bandera del bando)
+P.SIETE_VIDAS = 180 * TICKS
+
+-- Segundos de más de una habilidad por las pasivas del que la lanza (Raíces: el Tótem de vida dura 3 s más).
+function P.duracion_extra(j, id)
+  if id == "golden_retriever__totem_de_vida" and P.tiene_pasiva(j, "raices") then return 3 end
+  return 0
+end
+
+-- Buen amigo: el que tiene un Golden aliado cerca (sin KO) se cura 1% por segundo (lo informa el cliente).
+function P.buen_amigo(state, id, j)
+  if j.ko > 0 or not j.x then return end
+  for id2, o in pairs(state.jugadores) do
+    if id2 ~= id and o.bando == j.bando and o.ko == 0 and o.x and raza_corta(o.raza) == "golden_retriever"
+        and distancia2(o, j) <= (P.CERCA + 1) ^ 2 then
+      P.dar_cura(j, 0.01 * P.vm_de(j) * 1.2)
+      return
+    end
+  end
+end
+
+-- Cubrir aliado (golpe de monstruo): el cubierto le pasa al Pastor su parte; el servidor revisa que lo cubra de
+-- verdad, que estén cerca y que no pase de lo que puede ser (la mitad de su vida máxima por golpe, una vez la vida
+-- máxima entera por cada vez que lo cubre).
+function P.cubrir(dispatcher, state, id_yo, yo, datos)
+  local cu = yo.cubierto
+  local d = math.floor(tonumber(datos.d) or 0)
+  if not cu or cu.hasta < state.tick or cu.por ~= datos.a or d <= 0 then return end
+  local pastor = state.jugadores[cu.por]
+  if not pastor or pastor.ko > 0 or not pastor.x or not yo.x or distancia2(pastor, yo) > (2 * P.CERCA + 1) ^ 2 then
+    return
+  end
+  local vm = P.vm_de(yo)
+  d = math.min(d, math.floor(vm * 0.5), math.floor(vm - (cu.total or 0)))
+  if d <= 0 then return end
+  cu.total = (cu.total or 0) + d
+  dispatcher.broadcast_message(P.OP_CUBRIR_ENTRANTE, nk.json_encode({ de = id_yo, d = d }), { pastor.presencia })
+end
+
 -- Vida máxima del jugador (la misma fórmula que Progresion.valores() del cliente).
 function P.vida_max_de(j)
   local pr = j.progreso
@@ -1030,14 +1085,34 @@ end
 function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, habilidad, forzado)
   if otro.ko > 0 then return end
   local yo = state.jugadores[id_atacante]
+  -- Cubrir aliado: su parte del golpe va al Pastor, que la recibe como un golpe (con sus defensas)
+  local cubre = 0
+  local cu = otro.cubierto
+  if cu and cu.hasta >= state.tick and yo and danio > 1 then
+    local pastor = state.jugadores[cu.por]
+    if pastor and pastor.ko == 0 and pastor.x and otro.x and distancia2(pastor, otro) <= (2 * P.CERCA + 1) ^ 2 then
+      cubre = math.floor(danio * cu.pct / 100)
+      if cubre > 0 then
+        danio = danio - cubre
+        P.entrante(dispatcher, state, id_atacante, pastor, cubre, { habilidad = habilidad, fisico = habilidad == nil })
+      end
+    end
+  end
   if otro.sin_ko_hasta and otro.sin_ko_hasta > state.tick and danio >= otro.vida then
     danio = math.max(0, otro.vida - 1)
+  end
+  local siete = false                         -- Gato negro: Siete vidas, una vez cada 3 min
+  if danio >= otro.vida and raza_corta(otro.raza) == "gato_negro" and (otro.siete_hasta or 0) <= state.tick then
+    danio = math.max(0, math.floor(otro.vida) - 1)
+    otro.siete_hasta = state.tick + P.SIETE_VIDAS
+    siete = true
   end
   otro.vida = math.max(0, otro.vida - danio)
   dispatcher.broadcast_message(OP_GOLPE, nk.json_encode({
     atacante = id_atacante, objetivo = id_otro, danio = danio, vida = math.floor(otro.vida), vm = P.vm_de(otro),
-    habilidad = habilidad, forzado = forzado or nil }))
+    habilidad = habilidad, forzado = forzado or nil, cu = cubre > 0 and cubre or nil, sv = siete or nil }))
   if otro.vida <= 0 then
+    if yo and P.tiene_pasiva(yo, "hijo_del_nilo") then P.dar_cura(yo, P.vm_de(yo) * 0.02 * 1.5) end
     otro.ko = state.bg and (BG.reaparece or 5) * TICKS or TICKS_KO
     otro.m = false
     otro.pendientes = nil
@@ -1069,6 +1144,11 @@ function P.golpe_pvp(dispatcher, state, id_yo, yo, id_otro, otro, danio, tope, i
   danio = math.max(1, math.floor(danio * (1 + mas / 100) * (1 - menos / 100) + 0.5))
   -- robo de vida, Luz que pega, Vínculo de almas, Voluntad inquebrantable...: el cliente lo cura y lo informa
   P.dar_cura(yo, danio * (0.4 + (info.robo or 0) / 100))
+  P.entrante(dispatcher, state, id_yo, otro, danio, info)
+end
+
+-- Se le pasa el golpe (ya validado) al que lo recibe; contesta con OP_GOLPE_RESULTADO (o lo resuelve el servidor).
+function P.entrante(dispatcher, state, id_yo, otro, danio, info)
   state.n_golpe = (state.n_golpe or 0) + 1
   local n = state.n_golpe
   otro.pendientes = otro.pendientes or {}
@@ -1193,12 +1273,13 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   yo.lanzamientos[datos.id] = { hasta = state.tick + ventana, golpes = golpes, mec = mec }
   local m = mejora_rango(yo.progreso, datos.id)
   local vm = P.vm_de(yo)
+  local du = P.duracion_extra(yo, datos.id)
   if mec.cura then P.dar_cura(yo, mec.cura / 100 * vm * m * 1.5) end
-  if mec.cura_s then P.dar_cura(yo, mec.cura_s / 100 * vm * m * (mec.duracion or 1) * 1.2) end   -- %/s
+  if mec.cura_s then P.dar_cura(yo, mec.cura_s / 100 * vm * m * ((mec.duracion or 1) + du) * 1.2) end   -- %/s
   if (mec.forma == "propio" or mec.forma == "circulo") and mec.mejora and mec.mejora.sin_ko then
     yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
   end
-  local vista = { lanzador = id_yo, id = datos.id }
+  local vista = { lanzador = id_yo, id = datos.id, du = du > 0 and du or nil }
   for _, k in ipairs({ "x", "z", "dx", "dz", "px", "pz" }) do
     vista[k] = tonumber(datos[k]) or 0
   end
@@ -1300,13 +1381,18 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
     dispatcher.broadcast_message(OP_REVIVIR, nk.json_encode({ objetivo = datos.objetivo }))
   elseif otro.ko == 0 then
     local vm = P.vm_de(otro)
+    local du = P.duracion_extra(yo, datos.id)
     if l.mec.cura then P.dar_cura(otro, l.mec.cura / 100 * vm * m * 1.5) end
-    if l.mec.cura_s then P.dar_cura(otro, l.mec.cura_s / 100 * vm * m * (l.mec.duracion or 1) * 1.2) end
+    if l.mec.cura_s then P.dar_cura(otro, l.mec.cura_s / 100 * vm * m * ((l.mec.duracion or 1) + du) * 1.2) end
     if l.mec.mejora and l.mec.mejora.sin_ko then
       otro.sin_ko_hasta = state.tick + (l.mec.duracion or 1) * TICKS
     end
-    dispatcher.broadcast_message(P.OP_APOYO_ENTRANTE, nk.json_encode({ id = datos.id, de = id_yo, m = m }),
-                                 { otro.presencia })
+    if l.mec.cubre then                       -- Cubrir aliado: el Pastor se lleva su parte de cada golpe
+      otro.cubierto = { por = id_yo, hasta = state.tick + (l.mec.duracion or 1) * TICKS, pct = l.mec.cubre }
+    end
+    local co = (l.mec.cura or l.mec.cura_s) and P.tiene_pasiva(yo, "corriente") or nil
+    dispatcher.broadcast_message(P.OP_APOYO_ENTRANTE, nk.json_encode({ id = datos.id, de = id_yo, m = m,
+      du = du > 0 and du or nil, co = co }), { otro.presencia })
   end
   l.hasta = math.min(l.hasta, state.tick + TICKS)            -- un apoyo por lanzamiento y aliado cercano
 end
@@ -2536,6 +2622,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         P.golpe_resultado(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == P.OP_CURA then
         P.cura_informada(state, yo, datos)
+      elseif msg.op_code == P.OP_CUBRIR and yo.ko == 0 and type(datos.a) == "string" then
+        P.cubrir(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == P.OP_ESTADO_PVP and yo.ko == 0 and type(datos.objetivo) == "string" then
         P.estado_pvp(dispatcher, state, msg.sender.user_id, yo, datos)
       end
@@ -2549,6 +2637,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       if antes and antes ~= j.vm then j.vida = math.floor(j.vida * j.vm / antes + 0.5) end
     end
     j.cura_libre = math.min(0.2 * j.vm, (j.cura_libre or 0) + 0.01 * j.vm / TICKS)   -- regeneración: 1%/s
+    if tick % TICKS == 0 then P.buen_amigo(state, id, j) end
     j.cupo_estados = math.min(12, (j.cupo_estados or 12) + 0.8)
     j.cupo_efectos = math.min(20, (j.cupo_efectos or 20) + 1.5)
     if j.ko == 0 then P.golpes_vencidos(dispatcher, state, id, j) end
@@ -2577,6 +2666,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
                             iv = j.ko == 0 and j.iv == true or nil,
+                            as = P.tiene_pasiva(j, "aura_serena") or nil,
                             vu = j.ko == 0 and j.vu == true })
     end
   end

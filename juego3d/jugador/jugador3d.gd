@@ -751,7 +751,7 @@ func elegir_objetivo() -> Node3D:
 	var cualquiera: Node3D = null
 	var d_cual := alcance
 	for o in get_tree().get_nodes_in_group("objetivo_combate"):
-		if o.get("ko") == true or o.get("invisible") == true:
+		if o.get("ko") == true or (o.get("invisible") == true and o.get("visto") != true):
 			continue                                   # a un jugador invisible no se le apunta
 		var v: Vector3 = (o as Node3D).global_position - global_position
 		v.y = 0.0
@@ -874,6 +874,10 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 	desmontar()                                    # un golpe lo baja de la montura
 	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])
 	var final := maxi(1, int(round(danio * (1.0 - red))))
+	if lanzador:
+		final = lanzador.repartir_cubierto(final)       # Cubrir aliado: su parte se la lleva el Pastor
+		if final >= vida and vida >= 1.0 and lanzador.usar_siete_vidas():
+			final = int(vida) - 1                          # Gato negro: Siete vidas
 	vida = maxf(0.0, vida - final)
 	_sin_danio = 0.0
 	Son.ef(sonido_voz("herido"), global_position + Vector3(0, 1, 0))
@@ -927,6 +931,17 @@ func perder_vida_pvp(fraccion: float) -> void:
 	desmontar()
 	vida = maxf(1.0, vida - fraccion * vida_max())
 	_sin_danio = 0.0
+	vida_cambiada.emit(int(vida), vida_max())
+
+
+## Vida que me devuelve el servidor sin ser una cura (no se le informa): la parte de un golpe que se llevó el Pastor
+## que me cubre. Con tope, deja la vida en ese tope como mucho (Siete vidas: 1).
+func devolver_vida(cantidad: int, tope := -1.0) -> void:
+	if ko or vida < 0.0:
+		return
+	vida = minf(vida_max(), vida + cantidad)
+	if tope >= 0.0:
+		vida = minf(vida, tope)
 	vida_cambiada.emit(int(vida), vida_max())
 
 

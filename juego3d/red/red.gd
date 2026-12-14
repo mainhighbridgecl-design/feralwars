@@ -14,7 +14,8 @@ signal revivir(datos: Dictionary)          # {objetivo}: un aliado lo levantó d
 signal habilidad_vista(datos: Dictionary)   # otro jugador lanzó una habilidad: {lanzador, id, x, z, dx, dz, px, pz}
 signal golpe_entrante(datos: Dictionary)    # me pegó otro jugador: {n, atacante, danio, habilidad, fisico, ignora, ejecuta}
 signal estado_puesto(datos: Dictionary)     # otro jugador le puso un estado a alguien: {atacante, objetivo, tipo, s, v, x, z}
-signal apoyo_entrante(datos: Dictionary)    # un aliado me tiró una habilidad de apoyo: {id, de, m}
+signal apoyo_entrante(datos: Dictionary)    # un aliado me tiró una habilidad de apoyo: {id, de, m, du, co}
+signal cubrir_entrante(datos: Dictionary)   # Cubrir aliado: me llega la parte de un golpe de monstruo del que cubro {de, d}
 signal progreso_servidor(progreso: Dictionary, motivo: String)   # el servidor rechazó lo enviado: este es el válido
 # Battleground (servidor/modulos/gatos_vs_perros.lua, juego3d/battleground/battleground.gd)
 signal bg_cola(datos: Dictionary)          # {modo, gatos, perros, min}: cómo va la cola ("" = no estoy en cola)
@@ -47,6 +48,8 @@ const OP_CURA := 9                 # me curé (el servidor lo acepta hasta lo qu
 const OP_ESTADO_PVP := 18          # le puse un estado a otro jugador / alguien le puso un estado a alguien
 const OP_GOLPE_ENTRANTE := 19      # otro jugador me pegó: aplico lo mío y contesto con OP_GOLPE_RESULTADO
 const OP_APOYO_ENTRANTE := 28      # un aliado me curó, me protegió o me dio una mejora
+const OP_CUBRIR := 29               # me cubre un Pastor: le paso su parte de un golpe de monstruo
+const OP_CUBRIR_ENTRANTE := 45      # cubro a un aliado: me llega su parte de un golpe de monstruo
 const OP_ESTADO := 10
 const OP_GOLPE := 11
 const OP_KO := 12
@@ -389,6 +392,11 @@ func cura(cantidad: int) -> void:
 	_enviar_dato(OP_CURA, {"c": cantidad})
 
 
+## Cubrir aliado: la parte de un golpe de monstruo que se lleva el Pastor que me cubre (a = su id).
+func cubrir(a: String, danio: int) -> void:
+	_enviar_dato(OP_CUBRIR, {"a": a, "d": danio})
+
+
 ## Habilidades: el lanzamiento (para que los demás lo vean), los golpes a jugadores y los apoyos a aliados.
 func lanzar_habilidad(id: String, d: Dictionary) -> void:
 	var datos := d.duplicate()
@@ -582,6 +590,9 @@ func _recibir(m: Dictionary) -> void:
 		OP_APOYO_ENTRANTE:
 			if datos is Dictionary:
 				apoyo_entrante.emit(datos)
+		OP_CUBRIR_ENTRANTE:
+			if datos is Dictionary:
+				cubrir_entrante.emit(datos)
 		OP_EXP:
 			if datos is Dictionary:
 				exp_ganada.emit(int(datos.get("cantidad", 0)))

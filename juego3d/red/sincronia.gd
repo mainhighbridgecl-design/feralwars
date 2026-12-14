@@ -36,6 +36,7 @@ func _ready() -> void:
 	Red.golpe_entrante.connect(_golpe_entrante)
 	Red.estado_puesto.connect(_estado_puesto)
 	Red.apoyo_entrante.connect(_apoyo_entrante)
+	Red.cubrir_entrante.connect(_cubrir_entrante)
 	_enviar()
 
 
@@ -81,6 +82,12 @@ func _golpe(d: Dictionary) -> void:
 			# no contesté a tiempo y lo resolvió el servidor: se pasa la misma fracción de su vida máxima a la mía
 			Son.ef(jugador.sonido_voz("herido"), jugador.global_position + Vector3(0, 1, 0))
 			jugador.perder_vida_pvp(float(d.get("danio", 0)) / maxf(1.0, float(d.get("vm", 2000))))
+		elif int(d.get("cu", 0)) > 0:
+			# me cubre un Pastor (Cubrir aliado): esa parte del golpe que ya me había quitado se la llevó él
+			jugador.devolver_vida(int(d["cu"]))
+		if d.get("sv", false) and jugador.get("lanzador") != null:
+			jugador.lanzador.siete_vidas_usada()        # Gato negro: el servidor me dejó con 1 de vida
+			jugador.devolver_vida(0, 1.0)
 	elif _remotos.has(obj):
 		cabeza = _remotos[obj].cabeza()
 	else:
@@ -133,7 +140,14 @@ func _apoyo_entrante(d: Dictionary) -> void:
 	var h := _habilidad(str(d.get("id", "")))
 	if h.is_empty():
 		return
-	lan.aplicar_apoyo(h.get("mecanica", {}), clampf(float(d.get("m", 1.0)), 1.0, 2.0))
+	lan.aplicar_apoyo(h.get("mecanica", {}), clampf(float(d.get("m", 1.0)), 1.0, 2.0),
+			{"de": str(d.get("de", "")), "du": float(d.get("du", 0.0)), "co": d.get("co", false) == true})
+
+
+## Cubro a un aliado (Cubrir aliado) y a él le pegó un monstruo: me llega su parte y la recibo como un golpe.
+func _cubrir_entrante(d: Dictionary) -> void:
+	if jugador != null and not jugador.ko:
+		jugador.recibir_danio(maxi(0, int(d.get("d", 0))), _remotos.get(str(d.get("de", ""))))
 
 
 ## Habilidad por id en cualquier raza (para las de otros jugadores).
@@ -157,7 +171,11 @@ func _habilidad_vista(d: Dictionary) -> void:
 		return
 	var dir := Vector3(float(d.get("dx", 0)), 0, float(d.get("dz", 1)))
 	var punto := Vector3(float(d.get("px", r.global_position.x)), r.global_position.y, float(d.get("pz", r.global_position.z)))
-	lan.ejecutar(r, str(h["id"]), h.get("mecanica", {}), true, dir, punto)
+	var mec: Dictionary = h.get("mecanica", {})
+	if float(d.get("du", 0.0)) > 0.0:                # Raíces del Golden: su tótem dura más (se ve igual de largo)
+		mec = mec.duplicate()
+		mec["duracion"] = float(mec.get("duracion", 0.0)) + clampf(float(d["du"]), 0.0, 3.0)
+	lan.ejecutar(r, str(h["id"]), mec, true, dir, punto)
 
 
 func _revivir(d: Dictionary) -> void:
@@ -175,6 +193,8 @@ func _ko(d: Dictionary) -> void:
 		jugador.poner_ko(true)
 	elif _remotos.has(obj):
 		_remotos[obj].poner_ko(true)
+		if str(d.get("atacante", "")) == Red.usuario_id and jugador != null and jugador.get("lanzador") != null:
+			jugador.lanzador.al_derrotar_enemigo()      # Hijo del Nilo
 
 
 func _reaparecer(d: Dictionary) -> void:

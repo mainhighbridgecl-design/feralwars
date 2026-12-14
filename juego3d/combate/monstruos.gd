@@ -212,6 +212,8 @@ func _al_derrotar(idx: int, de_bot := false) -> void:
 
 
 func _recompensa(d: Dictionary) -> void:
+	if jugador != null and jugador.get("lanzador") != null:
+		jugador.lanzador.al_derrotar_enemigo()      # Hijo del Nilo
 	# cartas de experiencia: el servidor suma lo mismo (mira las cartas del equipo guardado)
 	Red.progreso.sumar_exp(int(round(int(d["exp"]) * (1.0 + float(Red.progreso.efectos_cartas()["exp"]) / 100.0))))
 	if not Red.en_mundo:

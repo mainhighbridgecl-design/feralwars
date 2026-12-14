@@ -33,7 +33,17 @@ var invisible := false:
 			return
 		invisible = v
 		if _enemigo:
-			_modelo.visible = not v
+			_modelo.visible = not oculto()
+## Lo ve igual un Beagle cerca (Nariz de oro: el lanzador del Beagle lo pone): se ve y se le puede apuntar.
+var visto := false:
+	set(v):
+		if v == visto:
+			return
+		visto = v
+		if _enemigo:
+			_modelo.visible = not oculto()
+## Aura serena equipada (OP_ESTADO "as"): +8% de defensa a los aliados cerca (lanzador.gd, auras).
+var aura_serena := false
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
 var _t_ataque := 0.0
 var cuadro_activo := 0             # el cuadro que se ve (el efecto de las habilidades de arma sigue al arma)
@@ -56,6 +66,11 @@ var cargar_al_iniciar := true      # los bots cargan el modelo solo cuando está
 var montura := ""                  # montura en la que va ("" = a pie), del estado del servidor
 var _montura: Montura = null
 var _volando := false                # va volando en su montura (OP_ESTADO "vu"): aletea
+
+
+## Invisible y nadie lo descubrió (no se ve ni se le apunta; los golpes en área igual lo tocan).
+func oculto() -> bool:
+	return invisible and not visto
 
 
 ## d = una entrada del estado del servidor. capa = donde van los nombres (CanvasLayer).
@@ -116,6 +131,7 @@ func actualizar(d: Dictionary) -> void:
 	vida = nueva
 	vm = maxi(1, int(d.get("vm", vm)))
 	invisible = bool(d.get("iv", false))
+	aura_serena = bool(d.get("as", false))
 	poner_ko(bool(d.get("ko", false)))
 
 
@@ -266,7 +282,7 @@ func _process(delta: float) -> void:
 	if _etiqueta != null and cam != null:
 		var p := cam.unproject_position(cabeza())
 		_etiqueta.position = p - Vector2(_etiqueta.size.x * 0.5, _etiqueta.size.y)
-		_etiqueta.visible = not cam.is_position_behind(cabeza()) and not (invisible and _enemigo)
+		_etiqueta.visible = not cam.is_position_behind(cabeza()) and not (oculto() and _enemigo)
 
 
 func _exit_tree() -> void:
