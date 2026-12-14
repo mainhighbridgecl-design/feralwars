@@ -21,7 +21,7 @@ Para todo público: sin sangre; los derrotados quedan KO con estrellitas y reapa
 | Angora | Clérigo / sanador |
 | Gato negro | Ladrón |
 | Siamés | Monje |
-| Gato rubio | Gato callejero (opcional) |
+| Gato rubio | Samurái |
 
 **Perros**:
 | Raza | Clase |

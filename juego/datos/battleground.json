@@ -624,7 +624,7 @@
   },
   {
    "id": "bg1_arma_garrote",
-   "nombre": "Garrote de cadete",
+   "nombre": "Katana de cadete",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -1271,7 +1271,7 @@
   },
   {
    "id": "bg2_arma_garrote",
-   "nombre": "Garrote de veterano",
+   "nombre": "Katana de veterano",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -1918,7 +1918,7 @@
   },
   {
    "id": "bg3_arma_garrote",
-   "nombre": "Garrote de campeón",
+   "nombre": "Katana de campeón",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2565,7 +2565,7 @@
   },
   {
    "id": "bg4_arma_garrote",
-   "nombre": "Garrote de leyenda",
+   "nombre": "Katana de leyenda",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",

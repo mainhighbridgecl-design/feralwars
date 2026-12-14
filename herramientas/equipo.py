@@ -9,6 +9,9 @@ Rarezas: normal (hierro y cuero), superior (acero y azul), epico (morado y oro),
 El estilo cambia con la clase: pesado (armadura), mago (túnica), ligero (cuero) y monje (gi). El brujo (Labrador)
 usa el estilo mago con su propia paleta morada y negra (p["paleta_equipo"] = "brujo"). El ninja (Husky) usa el estilo
 ligero en negro con pañuelo rojo (p["paleta_equipo"] = "ninja"): el casco le suma la máscara del hocico y la armadura el pañuelo.
+El samurái (Gato rubio) usa el estilo ligero (mismos objetos y stats) pero con piezas propias (p["paleta_equipo"] =
+"samurai", _samurai): kabuto con cuernos en V, do de láminas, hombreras sode, faldar kusazuri; normal cuero café,
+superior laca azul acero, épico laca roja y oro con pétalos de cerezo que brillan, legendario blanco y oro con estandarte.
 
 python3 herramientas/equipo.py lamina.png     -> lámina de muestra (todas las rarezas en varias razas)
 Lo usa herramientas/exportar_equipo.py para los modelos 3D.
@@ -32,7 +35,8 @@ ESTILO = {"armadura": "pesado", "tunica": "mago", "ligera": "ligero", "gi": "mon
 G_EPI, G_EPI2 = (214, 130, 255), (255, 196, 255)
 G_LEG, G_CIAN, G_RUBI = (255, 236, 150), (130, 250, 255), (255, 84, 100)
 G_VERDE = pv2.OJO_BRUJO                # ojos y calavera del brujo
-BRILLOS = {G_EPI, G_EPI2, G_LEG, G_CIAN, G_RUBI, G_VERDE}
+G_SAKURA, G_SAKURA2 = (255, 160, 208), (255, 212, 234)   # pétalos de cerezo del samurái (épico)
+BRILLOS = {G_EPI, G_EPI2, G_LEG, G_CIAN, G_RUBI, G_VERDE, G_SAKURA, G_SAKURA2}
 ORO, ORO_L, ORO_D = (246, 198, 72), (255, 228, 140), (196, 140, 36)
 PLUMA, PLUMA2 = (252, 252, 255), (236, 240, 252)
 
@@ -76,6 +80,13 @@ PALETA["ninja"] = {
     "superior": ((36, 40, 54), (200, 38, 48), (120, 186, 250), (24, 26, 36)),
     "epico": ((40, 28, 56), (214, 44, 62), G_EPI, (24, 16, 36)),
     "legendario": ((30, 28, 36), ORO, G_RUBI, (150, 26, 38)),
+}
+# samurái (Gato rubio): laca, cordón, detalle, oscuro
+PALETA["samurai"] = {
+    "normal": ((128, 86, 54), (84, 56, 34), (176, 146, 104), (86, 58, 36)),
+    "superior": ((66, 94, 150), (214, 222, 236), (120, 190, 255), (40, 58, 102)),
+    "epico": ((184, 34, 44), ORO, G_SAKURA, (120, 20, 30)),
+    "legendario": ((248, 246, 238), ORO, G_LEG, (214, 200, 170)),
 }
 PANUELO = {"normal": pv2.NINJA_ROJO, "superior": (214, 40, 50), "epico": (224, 46, 70), "legendario": (236, 50, 56)}
 
@@ -136,6 +147,10 @@ def piezas(lado, p, paso=0):
     arm_c = _pos_libres_junto(cuerpo, torso, lambda x, y, z: 14 <= y <= 24 and (z >= 2 or not atras) and z <= 11)
     pan_c = _pos_libres_junto(cuerpo, lambda x, y, z: 4 <= y <= 13 and piernas(x, y, z), lambda x, y, z: 4 <= y <= 13 and z >= 1)
     zap_c = _pos_libres_junto(cuerpo, lambda x, y, z: 0 <= y <= 3 and piernas(x, y, z), lambda x, y, z: 0 <= y <= 3)
+
+    if p.get("paleta_equipo") == "samurai":
+        _samurai(out, cuerpo, casco_c, arm_c, pan_c, zap_c, W, x0)
+        return cuerpo, out
 
     for r in RAREZAS:
         P, B, D, O = PALETA[p.get("paleta_equipo", estilo)][r]
@@ -294,6 +309,146 @@ def piezas(lado, p, paso=0):
                     v[(x, y, z)] = B
         out["zapatos"][r] = v
     return cuerpo, out
+
+
+def _osc(c, f=0.72):
+    return tuple(int(x * f) for x in c)
+
+
+def _flor(v, cuerpo, x, y, z, centro, petalo):
+    """Flor de cerezo de 5 cubitos (frente: plano x-y)."""
+    for (dx, dy) in ((0, 1), (-1, 0), (1, 0), (-1, -1), (1, -1)):
+        if (x + dx, y + dy, z) not in cuerpo:
+            v[(x + dx, y + dy, z)] = petalo
+    v[(x, y, z)] = centro
+
+
+def _samurai(out, cuerpo, casco_c, arm_c, pan_c, zap_c, W, x0):
+    """Piezas del samurái (Gato rubio) en las 4 rarezas, sobre el cuerpo desnudo."""
+    for r in RAREZAS:
+        P, B, D, O = PALETA["samurai"][r]
+        junta = _osc(P, 0.72)
+        # ---- casco: kabuto
+        v = {}
+        top = max(y for (_x, y, _z) in casco_c)
+        for (x, y, z) in casco_c:
+            col = P if r != "normal" or y < top else _osc(P, 0.9)
+            if y in (32, 33) and z >= 10:
+                col = B                                          # borde de la visera
+            elif y == top and (x - x0) % 3 == 0:
+                col = O                                          # nervios de la copa
+            v[(x, y, z)] = col
+        for y in range(29, 33):                                  # cubrenuca (shikoro) en láminas
+            col = B if y == 30 else (junta if y == 32 else P)
+            _caja(v, cuerpo, x0 - 2, y, -1, 19, 1, 1, col)
+            _caja(v, cuerpo, x0 - 2, y, 0, 1, 1, 8, col)
+            _caja(v, cuerpo, x0 + 16, y, 0, 1, 1, 8, col)
+        for xx in (x0 - 3, x0 + 17):                             # alas dobladas (fukigaeshi)
+            _caja(v, cuerpo, xx, 31, 7, 1, 2, 4, P)
+            _caja(v, cuerpo, xx, 33, 7, 1, 1, 4, B)
+        largo = {"normal": 0, "superior": 5, "epico": 8, "legendario": 10}[r]
+        cuerno = {"superior": B, "epico": ORO, "legendario": ORO}.get(r, B)
+        _caja(v, cuerpo, x0 + 6, 34, 12, 3, 2, 1, O if r == "normal" else cuerno)     # base del adorno (maedate)
+        for i in range(largo):                                   # cuernos en V (kuwagata)
+            dx = (i + 1) // 2
+            punta = i >= largo - 1 and r in ("epico", "legendario")
+            col = (G_SAKURA2 if r == "epico" else G_LEG) if punta else cuerno
+            v[(x0 + 6 - dx, 36 + i, 12)] = col
+            v[(x0 + 8 + dx, 36 + i, 12)] = col
+        if r == "epico":
+            _flor(v, cuerpo, x0 + 7, 35, 13, ORO_L, G_SAKURA)    # flor de cerezo en la frente
+        if r == "legendario":                                    # sol rojo con rayos de oro
+            for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                v[(x0 + 6 + dx, 34 + dy, 13)] = G_RUBI
+            for (dx, dy) in ((-1, 0), (-1, 1), (2, 0), (2, 1), (0, -1), (1, -1), (0, 2), (1, 2)):
+                v[(x0 + 6 + dx, 34 + dy, 13)] = G_LEG
+        out["casco"][r] = v
+
+        # ---- armadura: do de láminas y hombreras (sode)
+        v = {}
+        for (x, y, z) in arm_c:
+            col = P
+            if y in (15, 18, 21):
+                col = junta
+            if y in (14, 24):
+                col = B if r != "normal" else O
+            if y in (16, 19) and (x % 3 == 1 or z % 3 == 1):
+                col = B                                          # nudos del cordón
+            v[(x, y, z)] = col
+        for xx in (-8, W + 6):
+            for y in range(19, 25):
+                col = junta if y in (21, 23) else P
+                _caja(v, cuerpo, xx, y, 2, 2, 1, 8, col)
+            for z in range(3, 10, 2):
+                for y in (20, 22):
+                    v[(xx if xx < 0 else xx + 1, y, z)] = B
+            _caja(v, cuerpo, xx, 25, 2, 2, 1, 8, B if r != "normal" else O)
+        if r == "epico":
+            for (xx, y, z) in ((-9, 22, 4), (-9, 20, 7), (W + 8, 21, 5), (W + 8, 23, 8)):
+                v[(xx, y, z)] = G_SAKURA
+            _flor(v, cuerpo, W // 2, 20, 11, ORO_L, G_SAKURA)
+            _flor(v, cuerpo, W // 2 - 4, 17, 11, G_SAKURA2, G_SAKURA)
+        if r == "legendario":
+            for (x, y, z) in arm_c:                              # filigrana de oro
+                if y in (17, 20) and (x + z) % 2 == 0:
+                    v[(x, y, z)] = ORO_L
+            cx_ = W // 2                                         # sol en el pecho
+            for (dx, dy) in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
+                v[(cx_ + dx, 19 + dy, 11)] = G_RUBI
+            for (dx, dy) in ((-2, 0), (2, 0), (0, -2), (0, 2), (-2, -2), (2, 2), (-2, 2), (2, -2)):
+                v[(cx_ + dx, 19 + dy, 11)] = G_LEG
+            # estandarte en la espalda (sashimono): asta dorada y bandera blanca con sol rojo
+            ax_ = W // 2
+            for y in range(14, 50):
+                v[(ax_, y, -2)] = ORO
+            for x in range(ax_ - 5, ax_ + 1):
+                v[(x, 49, -2)] = ORO
+            for x in range(ax_ - 5, ax_):
+                for y in range(33, 49):
+                    borde = x == ax_ - 5 or y in (33, 48)
+                    v[(x, y, -2)] = ORO_L if borde else PLUMA
+            for x in range(ax_ - 4, ax_):
+                for y in range(38, 44):
+                    if ((x - (ax_ - 2.5)) ** 2 + (y - 40.5) ** 2) <= 5.2:
+                        v[(x, y, -3)] = G_RUBI
+        out["armadura"][r] = v
+
+        # ---- pantalones: haidate y faldar de placas (kusazuri)
+        v = {}
+        for (x, y, z) in pan_c:
+            v[(x, y, z)] = B if y in (4, 13) else (junta if y == 8 else P)
+        for y in range(7, 13):
+            for x in range(-1, W + 1):
+                col = B if (y in (8, 11) and x % 3 == 1) else (junta if y in (9, 12) else P)
+                if (x - 1) % 4 == 0:
+                    col = _osc(P, 0.6)
+                for zz in (11, 0):
+                    if (x, y, zz) not in cuerpo:
+                        v[(x, y, zz)] = col
+            for z in range(1, 11):
+                col = B if (y in (8, 11) and z % 3 == 1) else (junta if y in (9, 12) else P)
+                for xx in (-1, W):
+                    if (xx, y, z) not in cuerpo:
+                        v[(xx, y, z)] = col
+        if r == "epico":
+            v[(3, 10, 12)] = G_SAKURA; v[(W - 4, 9, 12)] = G_SAKURA2
+        if r == "legendario":
+            for x in range(-1, W + 1, 2):
+                v[(x, 7, 11)] = ORO_L
+        out["pantalones"][r] = v
+
+        # ---- zapatos: sandalias y canilleras
+        v = {}
+        for (x, y, z) in zap_c:
+            v[(x, y, z)] = B if y == 3 else (O if y == 0 else P)
+        if r in ("epico", "legendario"):
+            for (x, y, z) in list(zap_c):
+                if y == 0:
+                    v[(x, y, z)] = G_SAKURA if r == "epico" else G_LEG
+        out["zapatos"][r] = v
+    # katana épica: acero claro con filo rosado (cerezo) en vez del morado
+    cambio = {(150, 96, 214): (214, 220, 232), G_EPI2: G_SAKURA}
+    out["arma"]["epico"] = {k: cambio.get(c, c) for k, c in out["arma"]["epico"].items()}
 
 
 def _mascara_ninja(v, cuerpo, x0, P, rojo, r):

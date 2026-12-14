@@ -11,6 +11,7 @@ class_name Lanzador
 
 const Elementos := preload("res://juego3d/combate/elementos.gd")
 const Ninja := preload("res://juego3d/habilidades/ninja.gd")
+const Samurai := preload("res://juego3d/habilidades/samurai.gd")
 
 signal mana_cambiado(actual: int, maximo: int)
 signal fallo(slot: int)                       # sin maná, en enfriamiento o sin objetivo: el slot tiembla
@@ -43,6 +44,7 @@ var _invisible_nodo: Node3D = null
 var _ninja_cargas := 0                        # Ninja: cargas de velocidad de ataque del ninjatō (ninja.gd)
 var _ninja_cargas_hasta := 0.0
 var _iaido_resuelto := false
+var samurai := {}                             # Samurái (Gato rubio): serie de la katana, guardia, duelo (samurai.gd)
 
 
 func _ahora() -> float:
@@ -189,6 +191,7 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 		d *= _golpe_al_indefenso(em)
 	if mejora_valor("pacto") > 0.0 and not _es_remoto(obj):
 		d = Ninja.pacto(self, obj, d)
+	Samurai.robo(self, d)
 	return int(round(d))
 
 
@@ -228,6 +231,10 @@ func al_recibir(danio: int, de: Node3D = null) -> int:
 	var d := float(danio)
 	var cabeza := jugador.global_position + Vector3(0, 2.3, 0)
 	if mejora_valor("invulnerable") > 0.0:
+		return 0
+	# Samurái: Guardia de acero (y Mente en calma recuerda el golpe)
+	d = Samurai.al_recibir(self, d)
+	if d <= 0.0:
 		return 0
 	# Ninja: los golpes de los monstruos son cuerpo a cuerpo (físicos)
 	if mejora_valor("kawarimi") > 0.0:
@@ -328,6 +335,11 @@ func lanzar_slot(slot: int) -> bool:
 		fallo.emit(slot)
 		Son.ef("ui_error")
 		return false
+	if mec.has("duelo") and _mas_cercano(jugador.global_position, float(mec.get("alcance", 6)) + 0.5, [], jugador) == null:
+		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "No hay a quién retar", Color(1, 0.6, 0.55), 40)
+		fallo.emit(slot)
+		Son.ef("ui_error")
+		return false
 	en_combate()
 	if _pasiva("sobrecarga"):
 		_hechizos += 1
@@ -345,8 +357,9 @@ func lanzar_slot(slot: int) -> bool:
 		_brilla("disciplina")
 	enfriamientos[id] = enf
 	enfriamiento_total[id] = enf
-	ejecutar(jugador, id, mec, false)
+	var ctx := ejecutar(jugador, id, mec, false)
 	_tras_lanzar_ninja(id, mec)
+	Samurai.al_lanzar(self, id, mec, ctx)
 	return true
 
 
@@ -625,6 +638,8 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 					_brilla("brasas")
 			if mec.has("robo") and quien == jugador:
 				jugador.curar(int(d * float(mec["robo"]) / 100.0))
+			if quien == jugador:
+				Samurai.robo(self, d)
 			if _pasiva("vinculo_de_almas") and quien == jugador:
 				jugador.curar(maxi(1, int(d * 0.1)))
 				_brilla("vinculo_de_almas")
@@ -683,6 +698,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		_brilla("ojo_de_rastreador")
 	d *= _cazador_de_almas(est)
 	d *= _golpe_al_indefenso(est)
+	d *= Samurai.mult(self, o)
 	var icono := str(progreso.habilidad(str(ctx["id"])).get("icono", "")) if progreso else ""
 	if icono == "naturaleza" and _pasiva("hermano_del_bosque"):
 		d *= 1.1
@@ -705,10 +721,10 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		Kit.texto(_escena(), o.global_position + Vector3(0, 3.1, 0), "¡Eficaz!" if m_elem > 1.0 else "Resiste",
 				Elementos.color(elem) if m_elem > 1.0 else Color(0.7, 0.7, 0.72), 34, 0.7)
 	var v := progreso.valores() if progreso else {"prob_critico": 0.05, "danio_critico": 1.5}
-	var prob := float(v["prob_critico"]) + mejora_valor("critico") / 100.0
+	var prob := float(v["prob_critico"]) + mejora_valor("critico") / 100.0 + Samurai.critico_extra(self)
 	if _pasiva("oscuridad_profunda") and _de_sombra(str(ctx["id"])):
 		prob += 0.15
-	if mec.get("critico", false) or randf() < prob:
+	if mec.get("critico", false) or randf() < prob or Samurai.mente_en_calma(self):
 		d *= float(v["danio_critico"])
 		if _pasiva("filo_del_leon"):
 			d *= 1.12

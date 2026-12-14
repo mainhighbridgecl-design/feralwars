@@ -1439,236 +1439,238 @@
    "bando": "gatos",
    "id": "gato_rubio",
    "nombre": "Gato rubio",
-   "clase": "Callejero",
+   "clase": "Samurái",
    "pasiva_raza": {
     "tipo": "pasiva",
-    "nombre": "Pillo del barrio",
+    "nombre": "Camino de la katana",
     "icono": "garras",
-    "texto": "+10% de monedas y +5% de experiencia.",
-    "id": "gato_rubio__pillo_del_barrio"
+    "texto": "Katana de cerca (100%). Cada 4.º golpe seguido al mismo enemigo es un corte limpio: 180% e ignora 30% de su defensa.",
+    "id": "gato_rubio__camino_de_la_katana"
    },
    "ramas": [
     {
-     "nombre": "Garrote",
-     "icono": "tierra",
+     "nombre": "Katana",
+     "icono": "garras",
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "Garrotazo",
-       "icono": "tierra",
+       "nombre": "Tajo del cerezo",
+       "icono": "garras",
        "mana": 8,
-       "enfriamiento": 5,
-       "texto": "Golpe fuerte (170%) que aturde 0,5 s.",
+       "enfriamiento": 6,
+       "texto": "Corte en abanico al frente: 160% a todos en 2,5 bloques.",
        "nivel": 1,
-       "efecto": "Estrellitas amarillas girando sobre la cabeza del enemigo aturdido.",
+       "efecto": "Arco rosado que sigue el filo y suelta pétalos de cerezo de cubitos.",
        "mecanica": {
-        "forma": "objetivo",
-        "alcance": 2,
-        "pct": 170,
-        "estado": {
-         "tipo": "aturdido",
-         "s": 0.5
-        }
+        "forma": "cono",
+        "alcance": 2.5,
+        "angulo": 120,
+        "pct": 160
        },
-       "id": "gato_rubio__garrotazo"
+       "id": "gato_rubio__tajo_del_cerezo"
       },
       {
        "tipo": "activa",
-       "nombre": "Golpe de pandilla",
-       "icono": "tierra",
+       "nombre": "Corte en cruz",
+       "icono": "garras",
        "mana": 12,
        "enfriamiento": 10,
-       "texto": "3 golpes seguidos, el último derriba (3 × 80%).",
+       "texto": "Dos cortes en X (2 × 110%); el segundo le baja 20% la defensa 4 s (recibe +20% de daño).",
        "nivel": 10,
-       "efecto": "Tres golpes con nubecitas de polvo y un \"¡POW!\" de cubitos en el último.",
+       "efecto": "Una X dorada queda marcada en el aire sobre el enemigo y se rompe en chispas.",
        "mecanica": {
         "forma": "objetivo",
         "alcance": 2,
-        "pct": 80,
-        "golpes": 3,
-        "cada": 0.3,
+        "pct": 110,
+        "golpes": 2,
+        "cada": 0.25,
         "estado_ultimo": {
-         "tipo": "derribado",
-         "s": 1
+         "tipo": "marcado",
+         "s": 4,
+         "valor": 20
         }
        },
-       "id": "gato_rubio__golpe_de_pandilla"
+       "id": "gato_rubio__corte_en_cruz"
       },
       {
        "tipo": "pasiva",
-       "nombre": "Brazos fuertes",
-       "icono": "tierra",
-       "texto": "+10% daño con el garrote.",
+       "nombre": "Filo afilado",
+       "icono": "garras",
+       "texto": "+10% de probabilidad de crítico con la katana.",
        "nivel": 20,
-       "id": "gato_rubio__brazos_fuertes"
+       "id": "gato_rubio__filo_afilado"
       },
       {
        "tipo": "activa",
-       "nombre": "Remolino callejero",
-       "icono": "tierra",
+       "nombre": "Tormenta de cerezos",
+       "icono": "garras",
        "mana": 30,
-       "enfriamiento": 28,
-       "texto": "Gira con el garrote 4 s golpeando todo alrededor (60% cada 0,5 s).",
+       "enfriamiento": 30,
+       "texto": "3 s girando entre pétalos (8 × 50% alrededor) y, al envainar, un último corte de 150% a todos.",
        "nivel": 30,
        "definitiva": true,
-       "efecto": "El garrote deja un círculo de polvo café y hojas de diario volando.",
+       "efecto": "Remolino de pétalos rosados alrededor del samurái; al envainar, un «¡clac!» y un destello blanco en cada golpeado.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 50,
+        "golpes": 8,
+        "cada": 0.375,
+        "duracion": 3,
+        "final": 150
+       },
+       "id": "gato_rubio__tormenta_de_cerezos"
+      }
+     ]
+    },
+    {
+     "nombre": "Guardia",
+     "icono": "escudo",
+     "habilidades": [
+      {
+       "tipo": "activa",
+       "nombre": "Guardia de acero",
+       "icono": "escudo",
+       "mana": 8,
+       "enfriamiento": 10,
+       "texto": "2 s en guardia: bloqueas entero el primer golpe (también flechas y hechizos) y el resto te llega a la mitad.",
+       "nivel": 1,
+       "efecto": "Katana horizontal en guardia con un aro dorado; chispas doradas al bloquear.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 2,
+        "mejora": {
+         "guardia": 1
+        }
+       },
+       "id": "gato_rubio__guardia_de_acero"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Kiai",
+       "icono": "escudo",
+       "mana": 12,
+       "enfriamiento": 14,
+       "texto": "Grito que aturde 1 s a los enemigos en 2,5 bloques y te da +20% de defensa 4 s.",
+       "nivel": 10,
+       "efecto": "Ondas rojas de sol naciente que salen del suelo alrededor del samurái.",
        "mecanica": {
         "forma": "circulo",
         "radio": 2.5,
-        "pct": 60,
-        "golpes": 8,
-        "cada": 0.5,
-        "duracion": 4
-       },
-       "id": "gato_rubio__remolino_callejero"
-      }
-     ]
-    },
-    {
-     "nombre": "Pelea sucia",
-     "icono": "veneno",
-     "habilidades": [
-      {
-       "tipo": "activa",
-       "nombre": "Arena a los ojos",
-       "icono": "tierra",
-       "mana": 8,
-       "enfriamiento": 12,
-       "texto": "El enemigo falla sus golpes 3 s.",
-       "nivel": 1,
-       "efecto": "Puñado de arena de cubitos beige que se esparce en la cara del enemigo.",
-       "mecanica": {
-        "forma": "objetivo",
-        "alcance": 3,
         "pct": 0,
+        "duracion": 4,
         "estado": {
-         "tipo": "cegado",
-         "s": 3,
-         "valor": 100
+         "tipo": "aturdido",
+         "s": 1
+        },
+        "mejora": {
+         "defensa": 40
         }
        },
-       "id": "gato_rubio__arena_a_los_ojos"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Lata de sardinas",
-       "icono": "veneno",
-       "mana": 10,
-       "enfriamiento": 8,
-       "texto": "Lanza una lata que rebota entre 3 enemigos (90%).",
-       "nivel": 10,
-       "efecto": "Lata plateada que rebota haciendo chispas y suelta sardinitas al final.",
-       "mecanica": {
-        "forma": "cadena",
-        "alcance": 7,
-        "rebotes": 2,
-        "pct": 90
-       },
-       "id": "gato_rubio__lata_de_sardinas"
+       "id": "gato_rubio__kiai"
       },
       {
        "tipo": "pasiva",
-       "nombre": "Sin reglas",
-       "icono": "veneno",
-       "texto": "+15% daño contra enemigos aturdidos o derribados.",
+       "nombre": "Honor",
+       "icono": "escudo",
+       "texto": "Con menos de 30% de vida, +20% de daño.",
        "nivel": 20,
-       "id": "gato_rubio__sin_reglas"
+       "id": "gato_rubio__honor"
       },
       {
        "tipo": "activa",
-       "nombre": "Pandilla",
-       "icono": "garras",
+       "nombre": "Voluntad inquebrantable",
+       "icono": "escudo",
        "mana": 30,
-       "enfriamiento": 45,
-       "texto": "Llama a 2 gatos callejeros que pelean contigo 12 s.",
+       "enfriamiento": 60,
+       "texto": "6 s: tu vida no baja de 1 y te curas el 10% del daño que haces.",
        "nivel": 30,
        "definitiva": true,
-       "efecto": "Dos gatos callejeros de vóxeles que saltan desde un tarro de basura.",
+       "efecto": "Aura dorada que sube y la armadura brilla con un borde rojo.",
        "mecanica": {
-        "forma": "invocar",
-        "alcance": 6,
-        "duracion": 12,
-        "invoca": {
-         "tipo": "gato_callejero",
-         "n": 2,
-         "pct": 40,
-         "cada": 1
+        "forma": "propio",
+        "duracion": 6,
+        "mejora": {
+         "sin_ko": 1,
+         "robo_vida": 10
         }
        },
-       "id": "gato_rubio__pandilla"
+       "id": "gato_rubio__voluntad_inquebrantable"
       }
      ]
     },
     {
-     "nombre": "Supervivencia",
-     "icono": "naturaleza",
+     "nombre": "Ki",
+     "icono": "viento",
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "Esquive",
+       "nombre": "Paso fugaz",
        "icono": "viento",
        "mana": 6,
-       "enfriamiento": 6,
-       "texto": "Rueda 3 bloques y esquiva el próximo golpe.",
+       "enfriamiento": 7,
+       "texto": "Avanzas 4 bloques en un parpadeo y tu próximo golpe hace +50%.",
        "nivel": 1,
-       "efecto": "Rodada con nubecita de polvo y un brillo blanco en el último momento.",
+       "efecto": "Estela de pétalos y una silueta dorada que queda donde estaba el samurái.",
        "mecanica": {
         "forma": "propio",
         "mov": {
          "tipo": "adelante",
-         "dist": 3
+         "dist": 4
         },
-        "duracion": 3,
+        "duracion": 4,
         "mejora": {
-         "esquivar_proximo": 1
+         "primer_golpe": 50
         }
        },
-       "id": "gato_rubio__esquive"
+       "id": "gato_rubio__paso_fugaz"
       },
       {
        "tipo": "activa",
-       "nombre": "Bocadillo",
-       "icono": "naturaleza",
+       "nombre": "Onda de filo",
+       "icono": "viento",
        "mana": 10,
-       "enfriamiento": 18,
-       "texto": "Come algo rico: recuperas 30% de vida en 3 s.",
+       "enfriamiento": 9,
+       "texto": "Corte que vuela 6 bloques y atraviesa enemigos (130%).",
        "nivel": 10,
-       "efecto": "Pescado de vóxeles que se come en tres mordiscos; corazones verdes suben.",
+       "efecto": "Hoja de energía dorada que vuela recta dejando pétalos.",
        "mecanica": {
-        "forma": "propio",
-        "duracion": 3,
-        "cura_s": 10
+        "forma": "linea",
+        "alcance": 6,
+        "ancho": 1.0,
+        "perfora": true,
+        "pct": 130,
+        "retraso": 0.25
        },
-       "id": "gato_rubio__bocadillo"
+       "id": "gato_rubio__onda_de_filo"
       },
       {
        "tipo": "pasiva",
-       "nombre": "Siete oficios",
-       "icono": "naturaleza",
-       "texto": "-10% enfriamiento de todas tus habilidades.",
+       "nombre": "Mente en calma",
+       "icono": "viento",
+       "texto": "Tras 8 s sin recibir daño, tu próximo golpe es crítico seguro.",
        "nivel": 20,
-       "id": "gato_rubio__siete_oficios"
+       "id": "gato_rubio__mente_en_calma"
       },
       {
        "tipo": "activa",
-       "nombre": "Gato con suerte",
-       "icono": "naturaleza",
+       "nombre": "Duelo de honor",
+       "icono": "viento",
        "mana": 30,
-       "enfriamiento": 60,
-       "texto": "10 s: +30% velocidad, +30% esquivar y el botín es mejor.",
+       "enfriamiento": 45,
+       "texto": "Marcas a un enemigo 8 s: le haces +30% de daño y, si cae marcado, recuperas 30% de vida y de maná.",
        "nivel": 30,
        "definitiva": true,
-       "efecto": "Gato de la suerte dorado que saluda sobre la cabeza y monedas girando alrededor.",
+       "efecto": "Círculo de sol naciente rojo y blanco bajo el marcado y un estandarte sobre su cabeza.",
        "mecanica": {
-        "forma": "propio",
-        "duracion": 10,
-        "mejora": {
-         "velocidad": 30,
-         "esquivar": 30,
-         "botin": 1
-        }
+        "forma": "objetivo",
+        "alcance": 6,
+        "pct": 0,
+        "duelo": 8,
+        "bonus": 30,
+        "recupera": 30
        },
-       "id": "gato_rubio__gato_con_suerte"
+       "id": "gato_rubio__duelo_de_honor"
       }
      ]
     }

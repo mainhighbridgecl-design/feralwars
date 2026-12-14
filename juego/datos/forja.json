@@ -2354,7 +2354,7 @@
   },
   {
    "id": "f1_arma_garrote_normal",
-   "nombre": "Garrote de cobre",
+   "nombre": "Katana de cobre",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -2374,7 +2374,7 @@
   },
   {
    "id": "f1_arma_garrote_superior",
-   "nombre": "Garrote de cobre",
+   "nombre": "Katana de cobre",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -2394,7 +2394,7 @@
   },
   {
    "id": "f1_arma_garrote_epico",
-   "nombre": "Garrote de cobre",
+   "nombre": "Katana de cobre",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2415,7 +2415,7 @@
   },
   {
    "id": "f1_arma_garrote_legendario",
-   "nombre": "Garrote de cobre",
+   "nombre": "Katana de cobre",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -4913,7 +4913,7 @@
   },
   {
    "id": "f2_arma_garrote_normal",
-   "nombre": "Garrote de hierro",
+   "nombre": "Katana de hierro",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -4933,7 +4933,7 @@
   },
   {
    "id": "f2_arma_garrote_superior",
-   "nombre": "Garrote de hierro",
+   "nombre": "Katana de hierro",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -4953,7 +4953,7 @@
   },
   {
    "id": "f2_arma_garrote_epico",
-   "nombre": "Garrote de hierro",
+   "nombre": "Katana de hierro",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -4974,7 +4974,7 @@
   },
   {
    "id": "f2_arma_garrote_legendario",
-   "nombre": "Garrote de hierro",
+   "nombre": "Katana de hierro",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -7472,7 +7472,7 @@
   },
   {
    "id": "f3_arma_garrote_normal",
-   "nombre": "Garrote de acero",
+   "nombre": "Katana de acero",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -7492,7 +7492,7 @@
   },
   {
    "id": "f3_arma_garrote_superior",
-   "nombre": "Garrote de acero",
+   "nombre": "Katana de acero",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -7512,7 +7512,7 @@
   },
   {
    "id": "f3_arma_garrote_epico",
-   "nombre": "Garrote de acero",
+   "nombre": "Katana de acero",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -7533,7 +7533,7 @@
   },
   {
    "id": "f3_arma_garrote_legendario",
-   "nombre": "Garrote de acero",
+   "nombre": "Katana de acero",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -10031,7 +10031,7 @@
   },
   {
    "id": "f4_arma_garrote_normal",
-   "nombre": "Garrote de plata",
+   "nombre": "Katana de plata",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -10051,7 +10051,7 @@
   },
   {
    "id": "f4_arma_garrote_superior",
-   "nombre": "Garrote de plata",
+   "nombre": "Katana de plata",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -10071,7 +10071,7 @@
   },
   {
    "id": "f4_arma_garrote_epico",
-   "nombre": "Garrote de plata",
+   "nombre": "Katana de plata",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -10092,7 +10092,7 @@
   },
   {
    "id": "f4_arma_garrote_legendario",
-   "nombre": "Garrote de plata",
+   "nombre": "Katana de plata",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -12590,7 +12590,7 @@
   },
   {
    "id": "f5_arma_garrote_normal",
-   "nombre": "Garrote de oro",
+   "nombre": "Katana de oro",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -12610,7 +12610,7 @@
   },
   {
    "id": "f5_arma_garrote_superior",
-   "nombre": "Garrote de oro",
+   "nombre": "Katana de oro",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -12630,7 +12630,7 @@
   },
   {
    "id": "f5_arma_garrote_epico",
-   "nombre": "Garrote de oro",
+   "nombre": "Katana de oro",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -12651,7 +12651,7 @@
   },
   {
    "id": "f5_arma_garrote_legendario",
-   "nombre": "Garrote de oro",
+   "nombre": "Katana de oro",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -15149,7 +15149,7 @@
   },
   {
    "id": "f6_arma_garrote_normal",
-   "nombre": "Garrote de mitril",
+   "nombre": "Katana de mitril",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -15169,7 +15169,7 @@
   },
   {
    "id": "f6_arma_garrote_superior",
-   "nombre": "Garrote de mitril",
+   "nombre": "Katana de mitril",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -15189,7 +15189,7 @@
   },
   {
    "id": "f6_arma_garrote_epico",
-   "nombre": "Garrote de mitril",
+   "nombre": "Katana de mitril",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -15210,7 +15210,7 @@
   },
   {
    "id": "f6_arma_garrote_legendario",
-   "nombre": "Garrote de mitril",
+   "nombre": "Katana de mitril",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -17708,7 +17708,7 @@
   },
   {
    "id": "f7_arma_garrote_normal",
-   "nombre": "Garrote de obsidiana",
+   "nombre": "Katana de obsidiana",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -17728,7 +17728,7 @@
   },
   {
    "id": "f7_arma_garrote_superior",
-   "nombre": "Garrote de obsidiana",
+   "nombre": "Katana de obsidiana",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -17748,7 +17748,7 @@
   },
   {
    "id": "f7_arma_garrote_epico",
-   "nombre": "Garrote de obsidiana",
+   "nombre": "Katana de obsidiana",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -17769,7 +17769,7 @@
   },
   {
    "id": "f7_arma_garrote_legendario",
-   "nombre": "Garrote de obsidiana",
+   "nombre": "Katana de obsidiana",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -20267,7 +20267,7 @@
   },
   {
    "id": "f8_arma_garrote_normal",
-   "nombre": "Garrote estelar",
+   "nombre": "Katana estelar",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -20287,7 +20287,7 @@
   },
   {
    "id": "f8_arma_garrote_superior",
-   "nombre": "Garrote estelar",
+   "nombre": "Katana estelar",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -20307,7 +20307,7 @@
   },
   {
    "id": "f8_arma_garrote_epico",
-   "nombre": "Garrote estelar",
+   "nombre": "Katana estelar",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -20328,7 +20328,7 @@
   },
   {
    "id": "f8_arma_garrote_legendario",
-   "nombre": "Garrote estelar",
+   "nombre": "Katana estelar",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",

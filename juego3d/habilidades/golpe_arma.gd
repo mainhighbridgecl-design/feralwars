@@ -20,8 +20,8 @@ const FORMAS_MAGIA := ["proyectil", "linea", "area", "objetivo", "cadena", "cono
 
 # color de cada habilidad de arma (el resto sale del estado que aplica)
 const COLORES := {
-	"gato_rubio__garrotazo": Color(1.0, 0.82, 0.25), "gato_rubio__golpe_de_pandilla": Color(0.95, 0.62, 0.3),
-	"gato_rubio__remolino_callejero": Color(0.8, 0.6, 0.35), "gato_rubio__arena_a_los_ojos": Color(0.93, 0.85, 0.6),
+	"gato_rubio__tajo_del_cerezo": Color(1.0, 0.63, 0.82), "gato_rubio__corte_en_cruz": Color(1.0, 0.84, 0.3),
+	"gato_rubio__tormenta_de_cerezos": Color(1.0, 0.72, 0.86), "gato_rubio__onda_de_filo": Color(1.0, 0.88, 0.45),
 	"maine_coon__corte_del_rey": Color(1.0, 0.85, 0.35), "maine_coon__tajo_giratorio": Color(0.85, 0.9, 1.0),
 	"maine_coon__embestida": Color(1.0, 0.55, 0.3), "maine_coon__salto_aplastante": Color(0.75, 0.55, 0.3),
 	"gato_negro__doble_punalada": Color(0.65, 0.35, 0.9), "gato_negro__golpe_de_suerte": Color(0.4, 0.95, 0.45),
@@ -48,14 +48,15 @@ const COLOR_ESTADO := {
 }
 const POLVO := [Color(0.72, 0.58, 0.4), Color(0.6, 0.48, 0.32), Color(0.85, 0.74, 0.55)]
 ## Pegan pero no con el arma (aliento, aullido, silbato) o son instantáneas (Sello de piedra: sin carga, el
-## counter del Gato negro que aparece a la espalda).
+## counter del Gato negro que aparece a la espalda; el grito Kiai y el reto del Duelo de honor del Samurái).
 const SIN_ARMA := ["mastin_tibetano__aullido_helado", "pastor_aleman__silbato",
-	"labrador__sello_de_piedra"]
+	"labrador__sello_de_piedra", "gato_rubio__kiai", "gato_rubio__duelo_de_honor"]
 
 
 ## Ninja: habilidades que se LANZAN (shuriken, kunai, bomba) aunque su arma de base sea de cuerpo a cuerpo.
 const LANZA := ["husky_siberiano__abanico_de_shuriken", "husky_siberiano__bomba_de_sapo",
-	"husky_siberiano__lluvia_de_mil_estrellas", "husky_siberiano__kunai_con_cuerda"]
+	"husky_siberiano__lluvia_de_mil_estrellas", "husky_siberiano__kunai_con_cuerda",
+	"gato_rubio__onda_de_filo"]          # Samurái: el corte que vuela sale de la punta de la katana
 
 
 ## "golpe", "lanzar" o "" (no es de arma).
