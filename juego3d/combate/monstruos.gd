@@ -51,6 +51,26 @@ func _ready() -> void:
 					_puntos.append(p)
 
 
+var activos := {}
+var _base_eventos := -1
+
+func eventos(lista: Array, estados: Array) -> void:
+	if _base_eventos < 0:
+		_base_eventos = _puntos.size()
+		for p in lista:
+			var sector := _sector(Vector2(float(p.x),float(p.z)))
+			if not _sectores.has(sector):
+				_sectores[sector] = []
+			_sectores[sector].append(_puntos.size())
+			_puntos.append(p)
+	for n in mini(estados.size(),lista.size()):
+		var idx := _base_eventos + n
+		activos[idx] = bool(estados[n])
+		if not activos[idx] and _vivos.has(idx):
+			if is_instance_valid(_vivos[idx]):
+				_vivos[idx].queue_free()
+			_vivos.erase(idx)
+
 func _sector(p: Vector2) -> Vector2i:
 	return Vector2i((p / CERCA).floor())
 
@@ -150,7 +170,7 @@ func _process(delta: float) -> void:
 			elif d > LEJOS and m._estado != "ko":
 				m.queue_free()
 				_vivos.erase(idx)
-		elif d < CERCA and not _vuelve_en.has(idx):
+		elif d < CERCA and not _vuelve_en.has(idx) and activos.get(idx,true):
 			_aparecer(idx)
 	_sincronizar(delta)
 
@@ -164,7 +184,15 @@ func _aparecer(idx: int) -> void:
 	m.jugador = jugador
 	m.capa = capa
 	add_child(m)
-	m.preparar(_datos[str(p["tipo"])], Vector3(float(p["x"]), mundo.superficie(c), float(p["z"])))
+	var ficha: Dictionary = _datos[str(p["tipo"])]
+	if p.has("clima"):
+		ficha = ficha.duplicate()
+		ficha["modelo"] = ficha.get("modelo",ficha.id)
+		ficha.nombre = ("Nocturno · " if p.clima == "noche" else "Guardián · ") + str(ficha.nombre)
+		ficha.vida = int(ficha.vida) * 2
+		ficha.escala = float(ficha.get("escala",1.0)) * 1.25
+		ficha.rango = "jefe"
+	m.preparar(ficha, Vector3(float(p["x"]), mundo.superficie(c), float(p["z"])))
 	m.derrotado.connect(func(mm: Node3D) -> void: _al_derrotar(idx, mm.get("ultimo_de_bot") == true))
 	_vivos[idx] = m
 	if _tick >= 0:

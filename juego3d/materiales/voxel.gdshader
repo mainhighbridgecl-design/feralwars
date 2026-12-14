@@ -11,6 +11,8 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 const float ANCHO_BORDE = 0.045;   // fracción de la cara de un vóxel
 
 uniform int calidad = 0;
+uniform float aura = 0.0;
+uniform vec3 tinte_aura : source_color = vec3(1.0);
 
 uniform vec3 luz_calida : source_color = vec3(1.12, 0.96, 0.78);
 uniform vec3 sombra_fria : source_color = vec3(0.72, 0.88, 0.96);
@@ -108,6 +110,10 @@ void fragment() {
 		rim_mul = 0.0;
 	}
 	EMISSION = rim_color * rim * rim_mul;
+	if (aura > 0.0 && calidad < 3) {
+		float pulso_aura = calidad == 0 ? 0.88 + 0.12 * sin(TIME * 3.2 + pos_mundo.y * 5.0) : 0.88;
+		EMISSION += tinte_aura * aura * (0.09 + rim) * pulso_aura;
+	}
 
 	// Vóxeles con alfa < 1: gemas, runas, filos y plumas del equipo épico y legendario.
 	if (COLOR.a < 0.99) {

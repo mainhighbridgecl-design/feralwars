@@ -107,8 +107,25 @@ func sacudir(intensidad: float, dur: float) -> void:
 	_sacudida_dur = maxf(_sacudida_dur, dur)
 
 
+var _plano := 0.0
+var _plano_total := 1.0
+
+func presentar(segundos := 1.5) -> void:
+	if primera_persona or segundos <= 0.0:
+		return
+	_plano = segundos
+	_plano_total = segundos
+
 func _process(delta: float) -> void:
 	_proceso_vista(delta)
+	if _plano > 0.0:
+		_plano = maxf(0.0,_plano - delta)
+		var curva := smoothstep(0.0,1.0,_plano / _plano_total)
+		if vista == VISTA_NORMAL:
+			size = TAMANO_ZOOM_1 / zoom * (1.0 + 0.24 * curva)
+		elif not primera_persona:
+			fov = FOV_DETRAS + 12.0 * curva
+
 	if _sacudida_dur > 0.0:
 		_sacudida_dur -= delta
 		var s := _sacudida * clampf(_sacudida_dur / 0.25, 0.0, 1.0)
@@ -172,6 +189,7 @@ func poner_vista(v: int, guardar := true) -> void:
 	if v == vista or objetivo == null:
 		return
 	var antes := vista
+	_plano = 0.0
 	if antes == VISTA_PRIMERA:
 		if _arma_pp != null:
 			_arma_pp.queue_free()

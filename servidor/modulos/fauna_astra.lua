@@ -7,13 +7,20 @@ local function distancia(a,b)
   return (a.x-b.x)^2 + (a.z-b.z)^2
 end
 
-function F.crear(indice, extra, fichas, ticks)
+function F.crear(indice, extra, fichas, ticks, eventos)
   local tipos, puntos = {}, {}
   for _,d in ipairs(fichas.monstruos or {}) do tipos[d.id] = d end
   for _,fuente in ipairs({indice,extra}) do
     for _,p in ipairs(fuente.monstruos or {}) do
       if tipos[p.tipo] then puntos[#puntos+1] = p end
     end
+  end
+  local base = #puntos
+  for _,p in ipairs(eventos or {}) do
+    if tipos[p.tipo] then puntos[#puntos+1]=p end
+  end
+  local function activo(st,i)
+    return i < base or (st.sucesos and st.sucesos[i-base+1])
   end
   local api = {}
   function api.recibir(st, id, j, op, d, limite, premiar)
@@ -29,11 +36,11 @@ function F.crear(indice, extra, fichas, ticks)
         if type(entrada) == "table" and type(entrada.i) == "number" then
           local i = entrada.i
           local p = puntos[i+1]
-          if p and entrada.tipo == p.tipo and distancia(j,p) <= 60^2 then
+          if p and activo(st,i) and entrada.tipo == p.tipo and distancia(j,p) <= 60^2 then
             local f = st.fauna[i]
             local datos = tipos[p.tipo]
             if not f or (f.renace and t >= f.renace) then
-              f = {x=p.x,z=p.z,hp=datos.vida,gen=t,ultimo=t}
+              f = {x=p.x,z=p.z,hp=datos.vida*(i>=base and 2 or 1),gen=t,ultimo=t}
               st.fauna[i] = f
             end
             f.ultimo = t
@@ -58,7 +65,7 @@ function F.crear(indice, extra, fichas, ticks)
       end
     elseif op == 71 and j.cerca and j.cerca[d.i] and j.ko == 0 and j.consulta >= t-ticks then
       local f = st.fauna[d.i]
-      if not f or f.gen ~= d.gen or f.hp <= 0 or distancia(j,f) > 22^2 then return end
+      if not f or not activo(st,d.i) or f.gen ~= d.gen or f.hp <= 0 or distancia(j,f) > 22^2 then return end
       if type(d.dano) ~= "number" or not (d.dano >= 1 and d.dano <= limite) then return end
       if j.ventana ~= t then j.ventana, j.golpes_fauna = t, 0 end
       if j.golpes_fauna >= 16 then return end
@@ -79,7 +86,7 @@ function F.crear(indice, extra, fichas, ticks)
         local lista = {}
         for i in pairs(j.cerca) do
           local f = st.fauna[i]
-          if f and (not f.renace or f.renace > st.tick) then
+          if f and activo(st,i) and (not f.renace or f.renace > st.tick) then
             lista[#lista+1] = {i=i,gen=f.gen,hp=f.hp,x=f.x,z=f.z,local_ai=f.dueno==id,
               espera=math.max(0,((f.renace or 0)-st.tick)/ticks)}
           end

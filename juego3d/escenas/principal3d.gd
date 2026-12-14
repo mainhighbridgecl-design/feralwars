@@ -35,7 +35,11 @@ var lanzador: Lanzador = null
 
 
 ## Teclas 1-4 en PC: lanzan la activa de cada slot. Espacio: saltar. G: montar / bajarse de la montura.
+var aventura: Node
+
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(aventura) and is_instance_valid(aventura.panel):
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
 		jugador.saltar()
 		get_viewport().set_input_as_handled()
@@ -250,6 +254,12 @@ func _ready() -> void:
 	add_child(calidad)
 	# la calidad elegida en Opciones (Automático, o una fija)
 	PanelProgreso.aplicar_calidad_guardada.call_deferred(get_tree())
+	aventura = preload("res://juego3d/astra/aventura.gd").new()
+	aventura.juego = self
+	aventura.clima = clima
+	aventura.ciclo = ciclo
+	aventura.monstruos = monstruos
+	add_child(aventura)
 
 
 var _nombre := ""
@@ -420,7 +430,7 @@ func _al_ganar_exp(cantidad: int) -> void:
 
 ## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
 func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
-	if motivo != "compra" and motivo != "mercado":   # compras del Battleground y del mercado también llegan por aquí
+	if motivo not in ["compra", "mercado", "aventura"]:   # compras del Battleground y del mercado también llegan por aquí
 		push_warning("El servidor corrigió el progreso: " + motivo)
 	Red.progreso.desde_diccionario(d)
 	Red.progreso.cambio.emit()

@@ -45,6 +45,7 @@ var _acumulado := 0.0
 var _ultimo_estado := -1
 var calendario: Calendario
 var _fase_fija := -1.0
+var hora_mundo := 6.0
 var nubosidad := 0.0
 var neblina := 0.0
 var _densidad := 0.0
@@ -131,6 +132,7 @@ func _actualizar() -> void:
 	var dia := smoothstep(-0.13, 0.21, s.y)
 	var crepusculo := 1.0 - smoothstep(0.015, 0.22, absf(s.y))
 	var es_dia := s.y >= 0.0
+	hora_mundo = fposmod(fase * 24.0 + 6.0, 24.0)
 	var luz_diurna := tinte.lerp(
 		Color(1.0, 0.53, 0.31), crepusculo * (1.0 - 0.8 * velo)
 	)

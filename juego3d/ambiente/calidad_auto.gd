@@ -33,6 +33,11 @@ var _base_particulas := {}               # CPUParticles3D -> amount original
 
 
 func _ready() -> void:
+	var preferencias := ConfigFile.new()
+	preferencias.load("user://ajustes.cfg")
+	var tope := int(preferencias.get_value("graficos", "fps", 0))
+	if tope in [30, 60]:
+		Engine.max_fps = tope
 	name = "CalidadAuto"
 	if mostrar_fps:
 		var capa := CanvasLayer.new()
@@ -66,7 +71,7 @@ func _process(delta: float) -> void:
 		_etiqueta.text = "FPS %d · calidad %d" % [roundi(fps), nivel]
 	if fps < FPS_OBJETIVO - 2.0 and nivel < NIVEL_MAX:
 		_aplicar(nivel + 1)
-	elif fps > FPS_SUBIR and nivel > 0 and _desde_cambio > 15.0:
+	elif fps > (29.6 if Engine.max_fps == 30 else FPS_SUBIR) and nivel > 0 and _desde_cambio > 15.0:
 		_aplicar(nivel - 1)
 
 

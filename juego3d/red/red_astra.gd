@@ -3,6 +3,12 @@ extends "res://juego3d/red/red.gd"
 signal fauna(datos: Dictionary)
 signal premio_fauna(datos: Dictionary)
 
+signal aventura(datos: Dictionary)
+
+func expedicion(op: String, i := 0, turnos := 0) -> void:
+	if en_mundo and not en_batalla:
+		_enviar_dato(74, {"op": op, "i": i, "turnos": turnos})
+
 func consultar_fauna(n: int, zona: Array) -> void:
 	_enviar_dato(70, {"v": 1, "n": n, "zona": zona})
 
@@ -12,14 +18,16 @@ func golpear_fauna(i: int, gen: int, dano: int) -> void:
 func _recibir(m: Dictionary) -> void:
 	var md: Dictionary = m.get("match_data", {})
 	var op := int(md.get("op_code", 0))
-	if op != 72 and op != 73:
+	if op != 72 and op != 73 and op != 75:
 		super._recibir(m)
 		return
 	if str(md.get("match_id", "")) != partida_id or en_batalla or not en_mundo:
 		return
 	var datos = JSON.parse_string(Marshalls.base64_to_utf8(str(md.get("data", ""))))
 	if datos is Dictionary:
-		if op == 72:
+		if op == 75:
+			aventura.emit(datos)
+		elif op == 72:
 			fauna.emit(datos)
 		else:
 			premio_fauna.emit(datos)

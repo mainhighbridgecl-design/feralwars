@@ -303,6 +303,8 @@ func _golpear() -> void:
 	_golpe_pendiente = false
 	if _estado == "ko" or not puede_atacar_estados or jugador == null or not is_instance_valid(jugador):
 		return
+	if jugador.has_meta("incursion"):
+		return
 	if _plano(jugador.global_position - global_position).length() > float(datos["alcance"]) * 1.25 \
 			or not _alcanza_altura():
 		Son.ef("blandir_punos", global_position, -6.0, _tono_voz())
@@ -368,7 +370,7 @@ func _process(delta: float) -> void:
 		return
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
 	var jug_ok: bool = jugador != null and is_instance_valid(jugador) and not (jugador.get("ko") == true) \
-			and not (jugador.get("invisible") == true)
+			and not jugador.has_meta("incursion") and not (jugador.get("invisible") == true)
 	var dist_jug := _plano(jugador.global_position - global_position).length() if jug_ok else INF
 	var lejos_casa := _plano(global_position - origen).length()
 

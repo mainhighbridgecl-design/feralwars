@@ -9,6 +9,7 @@ var nieve: CPUParticles3D
 var intensidad := 0.0
 var tipo := "despejado"
 var forzar := ""
+var frentes := {}
 var _revisar := 0.0
 var _nivel := 2
 var _destino := 0.0
@@ -85,6 +86,8 @@ func _process(delta: float) -> void:
 				zona = str(mundo.zonas[i].id)
 		var est := int(ciclo.calendario.indice_actual) if ciclo.calendario else 0
 		var nuevo := pronostico(zona, est, floori(Time.get_unix_time_from_system() / 240.0))
+		if frentes.has(zona):
+			nuevo = frentes[zona]
 		if forzar in ["lluvia", "tormenta", "nieve", "niebla", "despejado"]:
 			nuevo = forzar
 		if nuevo == tipo or intensidad < 0.02:
