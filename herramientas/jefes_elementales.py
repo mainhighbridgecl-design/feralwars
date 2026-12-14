@@ -1548,73 +1548,94 @@ def leon_solar():
 # ============================================================================= ELÉCTRICO 2 · Ave del Trueno
 def ave_trueno():
     global ESC
-    ESC = 1.3
+    ESC = 1.45
     m = ModeloEscalado()
-    PLUMA = [(74, 124, 236), (52, 98, 210), (104, 156, 250)]
-    RAYO = [(255, 255, 245), (255, 248, 150), (255, 222, 60), (120, 220, 255), (70, 150, 255)]
-    NUBE = [(64, 70, 92), (92, 98, 122), (128, 134, 156)]
+    PLUMA = [(58, 70, 108), (44, 54, 88), (76, 92, 136)]
+    FILO = [(150, 200, 255), (110, 160, 240)]
+    RAYO = [(255, 255, 250), (220, 245, 255), (120, 220, 255), (70, 150, 255), (255, 240, 150)]
+    NUBE = [(46, 50, 70), (70, 74, 98), (100, 106, 130)]
     rnd = random.Random(23)
 
     def plumaje(x, y, z):
-        f = (round(y) + abs(round(x)) * 2) % 7
-        if f == 0 and h(x, y, z) > 0.8:
-            return RAYO[2]                                         # vetas de rayo entre las plumas
+        f = (round(y) * 3 + abs(round(x)) * 5 + round(z)) % 13
+        if f == 0 and h(x, y, z) > 0.55:
+            return RAYO[2]                                         # venas eléctricas bajo las plumas
         return PLUMA[int(h(x, y, z) * 2.9)]
 
-    # nube de tormenta debajo con rayos que caen al sello
-    for i in range(9):
-        c = (rnd.uniform(-12, 12), rnd.uniform(10, 15), rnd.uniform(-10, 8))
+    def cuchilla(base, punta, ancho, col_fn):
+        """Pluma en forma de hoja afilada: gruesa en la base, filo celeste y punta blanca."""
+        cono(m, base, punta, ancho, lambda x, y, z: RAYO[0] if math.dist((x, y, z), punta) < 2.2 else
+             (FILO[0] if math.dist((x, y, z), punta) < 6 else col_fn(x, y, z)))
+
+    # pináculo de roca negra con nube de tormenta y rayos
+    for y in range(0, 16):
+        r = 9 - y * 0.45
+        bola(m, 0, y, 0, r, 0.6, r * 0.8, lambda x, yy, z: (34, 32, 42) if h(x, yy, z) > 0.25 else (56, 52, 66))
+    for i in range(10):
+        a = math.tau * i / 10
+        c = (math.cos(a) * 15, rnd.uniform(4, 9), math.sin(a) * 12)
         r = rnd.uniform(4, 6.5)
         bola(m, *c, r * 1.3, r * 0.6, r, lambda x, y, z, cy=c[1]: NUBE[2] if y > cy + 1.5 else NUBE[int(h(x, y, z) * 1.99)])
-    for i in range(5):
-        a = math.tau * i / 5 + 0.3
-        zigzag(m, (math.cos(a) * 7, 10, math.sin(a) * 6), (math.cos(a) * 18, 0, math.sin(a) * 15), RAYO[0], rnd, 5, 0.7, 1.8)
-    sello(m, 22, RAYO[4], RAYO[1], 6)
-    # cuerpo erguido con pecho de plumas doradas-eléctricas
-    bola(m, 0, 34, 0, 7.5, 10, 7, plumaje)
-    bola(m, 0, 33, 4, 5, 7, 4, lambda x, y, z: RAYO[1] if round(y) % 2 else RAYO[2])
-    tubo(m, [(0, 42, 1), (0, 48, 4)], [5, 4.2], plumaje)
-    HY, HZ = 51, 5
-    bola(m, 0, HY, HZ, 5.2, 5, 5.5, plumaje)
-    tubo(m, [(0, HY - 1, HZ + 4), (0, HY - 2, HZ + 8), (0, HY - 4, HZ + 9)], [2, 1.4, 0.6], (210, 214, 230))   # pico de acero
-    for x in (-4, 3):
-        ojo_brillante(m, x, HY + 1, HZ + 3, RAYO[3], 2, 2)
-        m.box(x, HY + 3, HZ + 3, 2, 1, 1, RAYO[2])
-    # cresta de rayos en zigzag
     for i in range(6):
-        b = (0, HY + 3, HZ - 1 - i * 0.9)
-        p = (rnd.uniform(-2, 2), HY + 11 + (3 - abs(i - 2.5)) * 2.5, HZ - 6 - i * 2)
-        zigzag(m, b, p, RAYO[1] if i % 2 else RAYO[0], rnd, 4, 1.0, 1.2)
-    # alas levantadas: plumas azul noche que terminan en puntas de rayo (zigzag) amarillas y celestes
+        a = math.tau * i / 6 + 0.3
+        zigzag(m, (math.cos(a) * 15, 6, math.sin(a) * 12), (math.cos(a) * 24, -1, math.sin(a) * 20), RAYO[0], rnd, 5, 0.9, 2)
+    sello(m, 26, RAYO[3], RAYO[1], 6)
+    # garras enormes clavadas en la roca
     for sx in (-1, 1):
-        brazo = [(sx * 6, 38, -1), (sx * 16, 48, -3), (sx * 26, 58, -5), (sx * 32, 68, -7)]
-        tubo(m, brazo, [2.8, 2.4, 2, 1.4], plumaje)
-        for i in range(18):
-            t = i / 17
+        tubo(m, [(sx * 4, 26, 0), (sx * 5, 20, 3), (sx * 5, 16, 5)], [2.4, 2, 1.8], (30, 30, 40))
+        for g in (-1.5, 0, 1.5):
+            tubo(m, [(sx * 5 + g, 16, 5), (sx * 5 + g * 1.4, 15, 9), (sx * 5 + g * 1.4, 12, 10)], [0.9, 0.7, 0.4], (220, 226, 240))
+    # cuerpo encorvado hacia adelante (al acecho)
+    bola(m, 0, 32, 2, 8, 10, 8, plumaje)
+    bola(m, 0, 34, 7, 6, 7, 4, lambda x, y, z: RAYO[2] if (round(y) % 3 == 0 and abs(x) < 4) else PLUMA[2])
+    tubo(m, [(0, 40, 6), (0, 45, 12), (0, 47, 17)], [5.5, 4.8, 4.4], plumaje)
+    HY, HZ = 48, 20
+    bola(m, 0, HY, HZ, 7, 6.2, 7, plumaje)
+    # pico ganchudo y abierto, chillando
+    tubo(m, [(0, HY + 1, HZ + 4), (0, HY + 1, HZ + 9), (0, HY - 1, HZ + 13), (0, HY - 4, HZ + 14)], [2.4, 1.9, 1.3, 0.6], (196, 202, 218))
+    tubo(m, [(0, HY - 3, HZ + 4), (0, HY - 6, HZ + 9), (0, HY - 7, HZ + 11)], [1.8, 1.3, 0.7], (160, 166, 184))
+    tubo(m, [(0, HY - 2, HZ + 5), (0, HY - 4, HZ + 9)], [1.2, 0.8], (140, 20, 40))     # garganta
+    zigzag(m, (0, HY - 3, HZ + 10), (0, HY - 8, HZ + 22), RAYO[1], rnd, 4, 0.8, 1.2)     # chillido eléctrico
+    # ojos furiosos con ceja de púas
+    for sx in (-1, 1):
+        x = 4 if sx > 0 else -6
+        m.box(x, HY + 1, HZ + 5, 4, 2, 1, RAYO[0])
+        m.box(x + (3 if sx > 0 else 0), HY + 1, HZ + 5, 1, 1, 1, RAYO[2])
+        cono(m, (sx * 3, HY + 4, HZ + 5), (sx * 8, HY + 8, HZ - 2), 1.3, PLUMA[1])        # ceja que sube hacia atrás
+    # cresta de púas hacia atrás
+    for i in range(7):
+        a = (i - 3) * 0.22
+        cuchilla((math.sin(a) * 3, HY + 3, HZ - 2), (math.sin(a) * 9, HY + 12 + (3 - abs(i - 3)) * 2, HZ - 16 - (3 - abs(i - 3)) * 2), 1.6, plumaje)
+    # alas abiertas en cruz, hacia adelante, hechas de cuchillas
+    for sx in (-1, 1):
+        brazo = [(sx * 6, 38, 2), (sx * 16, 52, 2), (sx * 26, 66, -1), (sx * 34, 80, -5)]
+        tubo(m, brazo, [3.2, 2.6, 2, 1.4], plumaje)
+        for i in range(22):
+            t = i / 21
             seg = min(2, int(t * 3)); u = t * 3 - seg
             a0, a1 = brazo[seg], brazo[seg + 1]
             base = tuple(a0[j] + (a1[j] - a0[j]) * u for j in range(3))
             largo = 14 + t * 14
-            ang = math.radians(-60 + t * 95)
-            medio = (base[0] + sx * math.cos(ang) * largo * 0.45, base[1] + math.sin(ang) * largo * 0.55, base[2] - 2 - t * 2)
-            punta = (base[0] + sx * math.cos(ang) * largo * 0.8, base[1] + math.sin(ang) * largo, base[2] - 3 - t * 3)
-            tubo(m, [base, medio], [1.7, 1.3], plumaje)
-            zigzag(m, medio, punta, RAYO[2] if i % 3 else RAYO[3], rnd, 3, 1.1, 1.3)
-    # cola: plumas largas que terminan en rayos
-    for i in range(5):
-        dx = (i - 2) * 4
-        pts = curva((dx * 0.3, 27, -5), (dx, 18, -18), (dx * 1.5, 12 + abs(i - 2) * 2, -28), 12)
-        tubo(m, pts, [1.8 - k * 0.08 for k in range(len(pts))], plumaje)
-        zigzag(m, pts[-1], (dx * 2, 6 + abs(i - 2) * 3, -36), RAYO[1], rnd, 3, 1, 1.5)
-    # garras de acero agarrando un orbe de trueno
-    c = (0, 20, 5)
-    bola(m, *c, 3.2, 3.2, 3.2, lambda x, y, z: RAYO[0] if math.dist((x, y, z), c) < 1.8 else RAYO[3])
-    for sx in (-1, 1):
-        tubo(m, [(sx * 3, 25, 1), (sx * 3, 21, 4)], [1.6, 1.2], (190, 196, 214))
-    # chispas sueltas alrededor
-    for i in range(14):
-        a = rnd.uniform(0, math.tau); r = rnd.uniform(14, 26)
-        p0 = (math.cos(a) * r, rnd.uniform(24, 70), math.sin(a) * r * 0.8)
+            ang = math.radians(-100 + t * 60)                      # cuelgan hacia abajo y afuera, como sierra
+            punta = (base[0] + sx * math.cos(ang) * -largo * 0.5 * (-1), base[1] + math.sin(ang) * largo, base[2] - 4 - t * 4)
+            punta = (base[0] + sx * abs(math.cos(ang)) * largo * 0.55, base[1] + math.sin(ang) * largo, base[2] - 3 - t * 3)
+            cuchilla(base, punta, 2.2 - t * 0.4, plumaje)
+        for k in range(6):                                         # púas en el borde de ataque del ala
+            t = (k + 0.5) / 6
+            seg = min(2, int(t * 3)); u = t * 3 - seg
+            a0, a1 = brazo[seg], brazo[seg + 1]
+            base = tuple(a0[j] + (a1[j] - a0[j]) * u for j in range(3))
+            cuchilla(base, (base[0] + sx * 3, base[1] + 6 + k * 0.6, base[2] + 2), 1.3, plumaje)
+        cuchilla(brazo[-1], (sx * 40, 94, -8), 2, plumaje)          # garfio en la punta del ala
+    # cola de cuchillas en abanico
+    for i in range(7):
+        a = math.radians(-54 + i * 18)
+        cuchilla((0, 28, -5), (math.sin(a) * 16, 18 - abs(i - 3) * 1.5, -22 - math.cos(a) * 6), 2, plumaje)
+    # arcos que saltan entre las puntas de las alas y la cabeza
+    zigzag(m, (-34, 80, -5), (34, 80, -5), RAYO[1], rnd, 12, 0.8, 3)           # arco entre las puntas de las alas
+    for i in range(10):
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(18, 32)
+        p0 = (math.cos(a) * r, rnd.uniform(26, 76), math.sin(a) * r * 0.8)
         zigzag(m, p0, (p0[0] + rnd.uniform(-3, 3), p0[1] + rnd.uniform(2, 5), p0[2]), RAYO[0], rnd, 2, 0.6, 1)
     return m
 
@@ -1649,8 +1670,8 @@ ELEMENTOS = [
         ("Voltara, la Pantera del Trueno", pantera_trueno,
          ["Salto relámpago de un extremo al otro", "Cadena: el rayo salta entre jugadores", "Tormenta: rayos caen donde estás parado"]),
         ("Tronador, el Ave del Trueno", ave_trueno,
-         ["Bate las alas y suelta una lluvia de plumas-rayo", "Se lanza en picada y explota en un estallido eléctrico",
-          "Su nube de tormenta te sigue y te cae un rayo si te quedas quieto"]),
+         ["Chillido de trueno: aturde y rompe escudos", "Abre las alas y lanza sus plumas-cuchilla como rayos",
+          "Se lanza en picada y explota; su tormenta te persigue si te quedas quieto"]),
         ("Ohmnar, el Coloso Tesla", coloso_tesla,
          ["Arco entre sus bobinas: no cruces la línea", "Carga el núcleo y descarga en todo el área", "Si destruyes una bobina, el arco se corta"]),
     ]),
