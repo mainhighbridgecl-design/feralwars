@@ -56,7 +56,7 @@ vec3 cielo_nocturno(vec3 fondo, vec3 vista, vec3 sol_dir, float viento) {
 		float pulso = 0.94 + 0.06 * sin(TAU * (64.0 * viento + 9.0 * semilla));
 
 		// En torno al disco lunar el resplandor borra las estrellas.
-		float fuera_del_halo = 1.0 - smoothstep(0.986, 0.997, hacia_luna);
+		float fuera_del_halo = 1.0 - smoothstep(0.990, 0.999, hacia_luna);
 		fondo += vec3(0.66, 0.76, 0.92) * punto * pulso
 		       * noche * altura * fuera_del_halo;
 	}
@@ -78,36 +78,8 @@ vec3 cielo_nocturno(vec3 fondo, vec3 vista, vec3 sol_dir, float viento) {
 	return fondo;
 }
 
-// Sol y luna de bloques, como el resto del mundo: cuadrados de 8 x 8 píxeles
-// que miran siempre hacia quien los ve y cruzan el cielo de este a oeste.
-const float TAM_SOL = 0.052;    // medio lado del cuadrado, en radianes de cielo
-const float TAM_LUNA = 0.044;
-
-// Coordenadas sobre el cuadrado del astro: de -1 a 1 dentro de él.
-vec2 plano_del_astro(vec3 v, vec3 dir, float tam) {
-	vec3 derecha = normalize(cross(vec3(0.0, 1.0, 0.0), dir));
-	vec3 arriba = cross(dir, derecha);
-	return vec2(dot(v, derecha), dot(v, arriba)) / tam;
-}
-
-// 1 dentro del cuadrado, 0 fuera, con el borde apenas suavizado (cerca de un píxel de pantalla).
-float cuadrado(vec2 p, float lado) {
-	float d = max(abs(p.x), abs(p.y));
-	return 1.0 - smoothstep(lado - 0.035, lado + 0.035, d);
-}
-
-// Distancia en píxeles del astro (0 al centro, 3 en el borde) para el sombreado de bloques.
-float anillo_pixel(vec2 celda) {
-	vec2 c = abs(celda - vec2(3.5));
-	return max(c.x, c.y) - 0.5;
-}
-
-bool es_crater(vec2 celda) {
-	int x = int(celda.x);
-	int y = int(celda.y);
-	return (x == 1 && y == 5) || (x == 2 && y == 5) || (x == 2 && y == 6)
-	    || (x == 5 && y == 2) || (x == 5 && y == 3) || (x == 6 && y == 3)
-	    || (x == 4 && y == 5) || (x == 1 && y == 1) || (x == 6 && y == 6);
+float crater(vec2 p, vec2 centro, float radio) {
+	return 1.0 - smoothstep(radio * 0.70, radio, length(p - centro));
 }
 
 void sky() {
@@ -132,9 +104,6 @@ void sky() {
 	float oeste = smoothstep(-0.20, 0.95, dot(v, s));
 	horizonte = mix(horizonte, vec3(0.92, 0.40, 0.19),
 	                ocaso * (0.16 + 0.65 * oeste));
-	// Al salir y al ponerse el sol, el horizonte del lado contrario se tiñe de rosa.
-	float contrario = smoothstep(0.20, 1.0, -dot(v, s));
-	horizonte = mix(horizonte, vec3(0.74, 0.50, 0.58), ocaso * 0.35 * contrario);
 
 	vec3 fondo = mix(horizonte, cenit, altura);
 	if (v.y < 0.0) {
@@ -146,36 +115,27 @@ void sky() {
 	// Los reflejos reciben los colores del cielo, no discos brillantes.
 	if (!AT_CUBEMAP_PASS && v.y > 0.0) {
 		float ds = dot(v, s);
-		float brillo = 1.0 - 0.35 * velo_estacional;
-		// Resplandor redondo y suave alrededor del sol.
-		fondo += tinte_solar.rgb * brillo * 0.20 * smoothstep(0.983, 1.0, ds);
-		if (ds > 0.99) {
-			vec2 p = plano_del_astro(v, s, TAM_SOL);
-			// Aureola cuadrada tenue, y el sol de bloques encima: centro blanco, borde dorado.
-			float aureola = cuadrado(p, 1.55) * (1.0 - cuadrado(p, 1.0));
-			fondo += tinte_solar.rgb * brillo * 0.45 * aureola;
-			vec2 celda = clamp(floor((p * 0.5 + 0.5) * 8.0), vec2(0.0), vec2(7.0));
-			float borde = smoothstep(1.0, 3.0, anillo_pixel(celda));
-			vec3 bloque = mix(vec3(1.0, 0.98, 0.86), vec3(1.0, 0.80, 0.36), borde);
-			// Muy brillante a propósito: así atraviesa la bruma del día y deja un halo.
-			vec3 sol_bloques = bloque * mix(vec3(1.0), tinte_solar.rgb, 0.6) * 3.2 * brillo;
-			fondo = mix(fondo, sol_bloques, cuadrado(p, 1.0));
-		}
+		float disco_sol = smoothstep(0.99968, 0.99984, ds);
+		fondo += tinte_solar.rgb * (1.0 - 0.35 * velo_estacional)
+		       * (0.18 * smoothstep(0.983, 1.0, ds) + disco_sol);
 
 		float dl = dot(v, luna);
 		float salida = smoothstep(-0.025, 0.045, luna.y);
-		if (dl > 0.984 && salida > 0.0) {
-			vec2 p = plano_del_astro(v, luna, TAM_LUNA);
+		if (dl > 0.991 && salida > 0.0) {
+			vec3 derecha = normalize(cross(vec3(0.0, 1.0, 0.0), luna));
+			vec3 arriba = cross(luna, derecha);
+			vec2 p = vec2(dot(v, derecha), dot(v, arriba)) / 0.033;
 			float r = length(p);
-			float halo = 1.0 - smoothstep(0.9, 4.0, r);
-			fondo += vec3(0.075, 0.105, 0.17) * halo * halo * salida;
+			float disco = 1.0 - smoothstep(0.94, 1.03, r);
+			float halo = 1.0 - smoothstep(0.8, 3.8, r);
 
-			// Luna de bloques: píxeles plateados, el borde un poco más oscuro y cráteres grises.
-			vec2 celda = clamp(floor((p * 0.5 + 0.5) * 8.0), vec2(0.0), vec2(7.0));
-			float sombra = 0.10 * smoothstep(2.0, 3.0, anillo_pixel(celda));
-			float marca = es_crater(celda) ? 0.24 : 0.0;
-			vec3 plata = vec3(0.86, 0.91, 1.0) * (1.0 - sombra - marca) * 1.25;
-			fondo = mix(fondo, plata, cuadrado(p, 1.0) * salida);
+			float marcas = 0.16 * crater(p, vec2(-0.29, 0.20), 0.27)
+			             + 0.10 * crater(p, vec2(0.25, -0.32), 0.19)
+			             + 0.08 * crater(p, vec2(0.37, 0.29), 0.12);
+			vec3 plata = vec3(0.83, 0.89, 1.0)
+			           * (1.0 - marcas - 0.12 * smoothstep(0.66, 1.0, r));
+			fondo += vec3(0.075, 0.105, 0.17) * halo * halo * salida;
+			fondo = mix(fondo, plata, disco * salida);
 		}
 	}
 	if (!AT_CUBEMAP_PASS) {
