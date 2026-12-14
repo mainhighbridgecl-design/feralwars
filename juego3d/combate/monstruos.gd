@@ -1,5 +1,6 @@
 extends Node3D
-## Aparición de monstruos: lee los puntos de juego/datos/mundo/indice.json ("monstruos": [{tipo, x, z}]) y los
+## Aparición de monstruos: lee los puntos de juego/datos/mundo/indice.json ("monstruos": [{tipo, x, z}]), los
+## campamentos extra de juego/datos/campamentos.json (mismo formato) y los
 ## datos de juego/datos/monstruos.json. Solo existen los que están cerca del jugador (los lejanos se borran y
 ## vuelven a aparecer al acercarse); los derrotados reaparecen en su punto después de "reaparece" segundos.
 ## Al derrotar uno, el jugador gana su experiencia (Red.progreso).
@@ -11,6 +12,8 @@ signal botin(id: String, resultado: String)   # material o usable que soltó un 
 const Monstruo := preload("res://juego3d/combate/monstruo3d.gd")
 const RUTA_INDICE := "res://juego/datos/mundo/indice.json"
 const RUTA_DATOS := "res://juego/datos/monstruos.json"
+## Campamentos extra para farmear (herramientas/campamentos.py): se suman a los del índice del mundo.
+const RUTA_CAMPAMENTOS := "res://juego/datos/campamentos.json"
 const CERCA := 40.0               # bloques: aparecen
 const LEJOS := 55.0               # bloques: se borran
 const REVISAR_CADA := 0.5
@@ -31,11 +34,14 @@ func _ready() -> void:
 	if d is Dictionary:
 		for m in d.get("monstruos", []):
 			_datos[str(m["id"])] = m
-	var i = JSON.parse_string(FileAccess.get_file_as_string(RUTA_INDICE))
-	if i is Dictionary:
-		for p in i.get("monstruos", []):
-			if _datos.has(str(p["tipo"])):
-				_puntos.append(p)
+	for ruta in [RUTA_INDICE, RUTA_CAMPAMENTOS]:
+		if not FileAccess.file_exists(ruta):
+			continue
+		var i = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+		if i is Dictionary:
+			for p in i.get("monstruos", []):
+				if _datos.has(str(p["tipo"])):
+					_puntos.append(p)
 
 
 func _process(delta: float) -> void:
