@@ -17,6 +17,9 @@ var salida := Sala.boton("Salir",280,68)
 var _secuencia := 0
 var _enviar_pos := 0.0
 var _pendiente := false
+var _reserva := 0
+var _retomando := false
+var _partida_anterior := ""
 var estado := {}
 var disponible := false
 var sesion := ""
@@ -85,9 +88,27 @@ func _ready() -> void:
 	salida.hide()
 	salida.pressed.connect(_salir)
 	Red.aventura.connect(_recibir)
+	Red.desconectado.connect(_al_corte)
+	Red.reconectado.connect(_al_regresar)
 	juego.camara.presentar(1.8)
 	_online = Red.en_mundo
 	_actualizar_sesion()
+
+func _al_corte() -> void:
+	_reserva = int(estado.get("expedicion",0))
+	_partida_anterior = sesion
+	_actualizar_sesion()
+
+
+func _al_regresar() -> void:
+	_actualizar_sesion()
+	var reserva := _reserva
+	_reserva = 0
+	if reserva > 0 and sesion != "" and sesion == _partida_anterior and not juego.jugador.ko:
+		_retomando = true
+		_pendiente = true
+		Red.expedicion("reanudar",0,{"expedicion":reserva})
+
 
 func _actualizar_sesion() -> void:
 	sesion = Red.partida_id if Red.en_mundo and not Red.en_batalla else ""
@@ -177,6 +198,7 @@ func _recibir(d: Dictionary) -> void:
 			torres[int(t.i)] = t
 		_refrescar_mapa()
 	if d.has("aviso"):
+		_retomando = false
 		_pendiente = false
 		_aviso(d.aviso)
 	if d.has("premio"):
@@ -235,7 +257,11 @@ func _ver_sala(d: Dictionary) -> void:
 		else:
 			m.derrotado.connect(_derrota_local)
 		_enviar_pos = 0
-		_aviso(str(puerta.nombre)+" · "+str(ficha.nombre))
+		if _retomando:
+			_retomando = false
+			_aviso("Expedición recuperada · Sala %d de 3" % n)
+		else:
+			_aviso(str(puerta.nombre)+" · "+str(ficha.nombre))
 	salida.text = "Sala %d / 3    ·    Salir de la mazmorra" % n
 	var rival = panel.enemigo
 	var era_replica: bool = rival.replica
@@ -270,6 +296,7 @@ func _salir() -> void:
 	_cerrar()
 
 func _cerrar() -> void:
+	_retomando = false
 	_pendiente = false
 	if is_instance_valid(panel):
 		var j = juego.jugador

@@ -1,4 +1,4 @@
-"""Dos clientes Godot y el match_loop real sobre WebSocket local, sin cuentas externas."""
+"""Seis clientes Godot y el match_loop real sobre WebSocket local, sin cuentas externas."""
 import asyncio
 import base64
 import json
@@ -42,7 +42,7 @@ class Partida:
 
     async def conectar(self, ws):
         uid = ws.request.path.strip('/')
-        if uid not in ('ana','bea') or uid in self.clientes:
+        if uid not in ('ana','bea','cami','dani','ema','fe') or uid in self.clientes:
             return
         self.clientes[uid] = ws
         try:
@@ -56,7 +56,7 @@ class Partida:
                 elif 'match_data_send' in x:
                     datos = x['match_data_send']
                     d = json.loads(base64.b64decode(datos['data']))
-                    claves = 'op i version que nombre x y z gen seq dano'.split()
+                    claves = 'op i version que nombre x y z gen seq dano expedicion'.split()
                     campos = [str(d.get(k,'-')) or '-' for k in claves]
                     if all(len(v.split())==1 and v.strip()==v for v in campos):
                         asyncio.get_running_loop().call_later(RETARDO, self.entregar, uid, ws, f"message {uid} {int(datos['op_code'])} "+' '.join(campos))

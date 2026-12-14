@@ -2509,6 +2509,7 @@ function M.match_leave(_, _, _, state, presences)
   for _, pr in ipairs(presences) do
     local j = state.jugadores[pr.user_id]
     if j then
+      aventura.desconectar(state,pr.user_id)
       table.insert(lista, { user_id = pr.user_id, value = valor_guardable(j) })
       state.jugadores[pr.user_id] = nil
       if state.colas then cola_salir(state, pr.user_id) end
