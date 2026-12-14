@@ -15,6 +15,42 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 const CUADROS = ['quieto', 'camina1', 'camina2', 'ataque1', 'ataque2'];
 
+// Sonidos del juego (juego/audio/efectos, pasados a mp3 en servidor/web/sonidos): el arma de cada raza
+// (juego3d/combate/ataque_basico.gd ARMA + juego3d/audio/son.gd BLANDIR); sin arma, el zarpazo suena a puños.
+const ARMA = {
+  gato_maine_coon: 'mandoble', gato_esfinge: 'baston', gato_mau_egipcio: 'arco', gato_angora: 'baston',
+  gato_gato_negro: 'dagas', gato_siames: 'punos', gato_gato_rubio: 'katana',
+  perro_mastin_tibetano: 'maza_escudo', perro_golden_retriever: 'totem', perro_labrador: 'baculo',
+  perro_beagle: 'ballesta', perro_rottweiler: 'hachas', perro_pastor_aleman: 'lanza_escudo', perro_husky_siberiano: 'ninja',
+};
+const DOS_ARMAS = ['dagas', 'punos', 'hachas'];
+const BLANDIR = {
+  mandoble: 'blandir_espada', dagas: 'blandir_dagas', punos: 'blandir_punos', maza_escudo: 'blandir_maza',
+  hachas: 'blandir_hacha', lanza_escudo: 'blandir_lanza', ninja: 'blandir_espada', katana: 'blandir_espada',
+  baculo: 'lanzar_magia', arco: 'disparo_arco', ballesta: 'disparo_ballesta', baston: 'lanzar_magia', totem: 'lanzar_totem',
+};
+let audio = null;
+const buferes = {};
+function sonar(nombre, volumen = 0.6, tono = 1) {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    if (!buferes[nombre]) {
+      buferes[nombre] = fetch(`/sonidos/${nombre}.mp3?v=1`).then((r) => r.arrayBuffer())
+        .then((b) => new Promise((ok, mal) => audio.decodeAudioData(b, ok, mal)));
+    }
+    buferes[nombre].then((b) => {
+      const f = audio.createBufferSource();
+      f.buffer = b;
+      f.playbackRate.value = tono;
+      const g = audio.createGain();
+      g.gain.value = volumen;
+      f.connect(g).connect(audio.destination);
+      f.start();
+    }).catch(() => {});
+  } catch (e) { /* sin audio */ }
+}
+
 // El mismo aspecto que juego3d/materiales/voxel.gdshader: luz cálida arriba, sombra fría a los lados,
 // borde oscuro en cada cara de vóxel (UV de 0 a n), color más vivo y luz de borde (rim).
 const VERT = `
@@ -123,6 +159,8 @@ export function montar(caja, opciones = {}) {
   let ultimo = performance.now();
   let quieto = 0;                    // segundos sin tocar (vuelve a girar solo)
   let altura = 1;
+  let sinArma = false;
+  let pasoAnterior = -1;
 
   function mostrar(i) {
     if (!cuadros) return;
@@ -160,6 +198,7 @@ export function montar(caja, opciones = {}) {
     const misma = raza === r && cuadros;
     raza = r;
     const clave = r + (sin ? '_sin' : '');
+    sinArma = sin;
     if (colorRim) material.uniforms.colorRim.value.set(...colorRim);
     caja.classList.remove('listo', 'fallo');
     caja.classList.add('cargando');
@@ -187,12 +226,17 @@ export function montar(caja, opciones = {}) {
   function atacar() {
     if (!cuadros) return;
     caminando = false;
-    anim = { tipo: 'ataque', t: 0 };
+    anim = { tipo: 'ataque', t: 0, segundo: false };
+    const arma = sinArma ? 'punos' : (ARMA[raza] || 'mandoble');
+    sonar(BLANDIR[arma] || 'blandir_punos', 0.7, 0.95 + Math.random() * 0.1);
+    // dos armas: el golpe de la otra mano suena en el cuadro ataque2, como en el juego
+    anim.dos = sinArma || DOS_ARMAS.includes(arma);
     quieto = 0;
     opciones.alCambiar?.(false);
   }
   function caminar(si) {
     caminando = si ?? !caminando;
+    pasoAnterior = -1;
     if (caminando) anim = null;
     else mostrar(0);
     quieto = 0;
@@ -228,6 +272,7 @@ export function montar(caja, opciones = {}) {
         if (t < 0.16) { mostrar(3); z = -0.04 * altura * (t / 0.16); }
         else if (t < 0.42) {
           mostrar(4);
+          if (anim.dos && !anim.segundo) { anim.segundo = true; sonar(BLANDIR[sinArma ? 'punos' : ARMA[raza]] || 'blandir_punos', 0.55, 1.08); }
           const k = (t - 0.16) / 0.26;
           z = altura * (0.12 * Math.sin(Math.min(1, k * 2) * Math.PI / 2) - 0.12 * Math.max(0, k * 2 - 1));
           esc = 1 + 0.05 * Math.sin(k * Math.PI);
@@ -235,7 +280,9 @@ export function montar(caja, opciones = {}) {
         } else { mostrar(0); anim = null; }
       } else if (caminando) {
         const fase = material.uniforms.tiempo.value * 7;
-        mostrar(Math.floor(fase / Math.PI) % 2 === 0 ? 1 : 2);
+        const paso = Math.floor(fase / Math.PI) % 2 === 0 ? 1 : 2;
+        mostrar(paso);
+        if (paso !== pasoAnterior) { pasoAnterior = paso; sonar('paso_pasto_' + (1 + Math.floor(Math.random() * 3)), 0.45, 0.95 + Math.random() * 0.1); }
         y = Math.abs(Math.sin(fase)) * 0.035 * altura;
       } else {
         esc = 1 + Math.sin(material.uniforms.tiempo.value * 2.2) * 0.008;   // respira
