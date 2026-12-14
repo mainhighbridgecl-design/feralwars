@@ -5,6 +5,7 @@ const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const LanzadorH := preload("res://juego3d/habilidades/lanzador.gd")
 const BotsH := preload("res://juego3d/bots/bots.gd")
+const TemaUI := preload("res://juego/hud/tema_ui.gd")
 
 ## Panel de progreso (se abre desde el botón del retrato en el HUD). Dos pestañas:
 ##   STATS:       nivel, barra de experiencia, puntos libres y las 7 stats con su botón +.

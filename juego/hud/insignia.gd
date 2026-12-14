@@ -1,4 +1,5 @@
 extends Control
+const TemaUI := preload("res://juego/hud/tema_ui.gd")
 ## Siluetas en píxeles. La forma identifica la ranura y las marcas indican la rareza.
 const FORMAS := {
 	"casco":["001111100","011111110","111111111","111111111","100010001","100010001","110010011","010000010"],
