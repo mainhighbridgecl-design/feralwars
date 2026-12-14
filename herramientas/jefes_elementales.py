@@ -1545,6 +1545,80 @@ def leon_solar():
     return m
 
 
+# ============================================================================= ELÉCTRICO 2 · Ave del Trueno
+def ave_trueno():
+    global ESC
+    ESC = 1.3
+    m = ModeloEscalado()
+    PLUMA = [(74, 124, 236), (52, 98, 210), (104, 156, 250)]
+    RAYO = [(255, 255, 245), (255, 248, 150), (255, 222, 60), (120, 220, 255), (70, 150, 255)]
+    NUBE = [(64, 70, 92), (92, 98, 122), (128, 134, 156)]
+    rnd = random.Random(23)
+
+    def plumaje(x, y, z):
+        f = (round(y) + abs(round(x)) * 2) % 7
+        if f == 0 and h(x, y, z) > 0.8:
+            return RAYO[2]                                         # vetas de rayo entre las plumas
+        return PLUMA[int(h(x, y, z) * 2.9)]
+
+    # nube de tormenta debajo con rayos que caen al sello
+    for i in range(9):
+        c = (rnd.uniform(-12, 12), rnd.uniform(10, 15), rnd.uniform(-10, 8))
+        r = rnd.uniform(4, 6.5)
+        bola(m, *c, r * 1.3, r * 0.6, r, lambda x, y, z, cy=c[1]: NUBE[2] if y > cy + 1.5 else NUBE[int(h(x, y, z) * 1.99)])
+    for i in range(5):
+        a = math.tau * i / 5 + 0.3
+        zigzag(m, (math.cos(a) * 7, 10, math.sin(a) * 6), (math.cos(a) * 18, 0, math.sin(a) * 15), RAYO[0], rnd, 5, 0.7, 1.8)
+    sello(m, 22, RAYO[4], RAYO[1], 6)
+    # cuerpo erguido con pecho de plumas doradas-eléctricas
+    bola(m, 0, 34, 0, 7.5, 10, 7, plumaje)
+    bola(m, 0, 33, 4, 5, 7, 4, lambda x, y, z: RAYO[1] if round(y) % 2 else RAYO[2])
+    tubo(m, [(0, 42, 1), (0, 48, 4)], [5, 4.2], plumaje)
+    HY, HZ = 51, 5
+    bola(m, 0, HY, HZ, 5.2, 5, 5.5, plumaje)
+    tubo(m, [(0, HY - 1, HZ + 4), (0, HY - 2, HZ + 8), (0, HY - 4, HZ + 9)], [2, 1.4, 0.6], (210, 214, 230))   # pico de acero
+    for x in (-4, 3):
+        ojo_brillante(m, x, HY + 1, HZ + 3, RAYO[3], 2, 2)
+        m.box(x, HY + 3, HZ + 3, 2, 1, 1, RAYO[2])
+    # cresta de rayos en zigzag
+    for i in range(6):
+        b = (0, HY + 3, HZ - 1 - i * 0.9)
+        p = (rnd.uniform(-2, 2), HY + 11 + (3 - abs(i - 2.5)) * 2.5, HZ - 6 - i * 2)
+        zigzag(m, b, p, RAYO[1] if i % 2 else RAYO[0], rnd, 4, 1.0, 1.2)
+    # alas levantadas: plumas azul noche que terminan en puntas de rayo (zigzag) amarillas y celestes
+    for sx in (-1, 1):
+        brazo = [(sx * 6, 38, -1), (sx * 16, 48, -3), (sx * 26, 58, -5), (sx * 32, 68, -7)]
+        tubo(m, brazo, [2.8, 2.4, 2, 1.4], plumaje)
+        for i in range(18):
+            t = i / 17
+            seg = min(2, int(t * 3)); u = t * 3 - seg
+            a0, a1 = brazo[seg], brazo[seg + 1]
+            base = tuple(a0[j] + (a1[j] - a0[j]) * u for j in range(3))
+            largo = 14 + t * 14
+            ang = math.radians(-60 + t * 95)
+            medio = (base[0] + sx * math.cos(ang) * largo * 0.45, base[1] + math.sin(ang) * largo * 0.55, base[2] - 2 - t * 2)
+            punta = (base[0] + sx * math.cos(ang) * largo * 0.8, base[1] + math.sin(ang) * largo, base[2] - 3 - t * 3)
+            tubo(m, [base, medio], [1.7, 1.3], plumaje)
+            zigzag(m, medio, punta, RAYO[2] if i % 3 else RAYO[3], rnd, 3, 1.1, 1.3)
+    # cola: plumas largas que terminan en rayos
+    for i in range(5):
+        dx = (i - 2) * 4
+        pts = curva((dx * 0.3, 27, -5), (dx, 18, -18), (dx * 1.5, 12 + abs(i - 2) * 2, -28), 12)
+        tubo(m, pts, [1.8 - k * 0.08 for k in range(len(pts))], plumaje)
+        zigzag(m, pts[-1], (dx * 2, 6 + abs(i - 2) * 3, -36), RAYO[1], rnd, 3, 1, 1.5)
+    # garras de acero agarrando un orbe de trueno
+    c = (0, 20, 5)
+    bola(m, *c, 3.2, 3.2, 3.2, lambda x, y, z: RAYO[0] if math.dist((x, y, z), c) < 1.8 else RAYO[3])
+    for sx in (-1, 1):
+        tubo(m, [(sx * 3, 25, 1), (sx * 3, 21, 4)], [1.6, 1.2], (190, 196, 214))
+    # chispas sueltas alrededor
+    for i in range(14):
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(14, 26)
+        p0 = (math.cos(a) * r, rnd.uniform(24, 70), math.sin(a) * r * 0.8)
+        zigzag(m, p0, (p0[0] + rnd.uniform(-3, 3), p0[1] + rnd.uniform(2, 5), p0[2]), RAYO[0], rnd, 2, 0.6, 1)
+    return m
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (60, 14, 10), [
@@ -1571,11 +1645,12 @@ ELEMENTOS = [
         ("Sahrak, el Devorador de las Dunas", devorador_dunas,
          ["Se hunde y sale bajo tus pies", "Remolino de arena que traga al centro", "Escupe las rocas que se tragó"]),
     ]),
-    ("electrico", "Eléctrico", (255, 226, 60), (16, 18, 46), [
+    ("electrico", "Eléctrico", (255, 226, 60), (6, 8, 28), [
         ("Voltara, la Pantera del Trueno", pantera_trueno,
          ["Salto relámpago de un extremo al otro", "Cadena: el rayo salta entre jugadores", "Tormenta: rayos caen donde estás parado"]),
-        ("Tempestra, el Dragón de la Tormenta", dragon_tormenta,
-         ["Vuela entre las nubes y no se le puede pegar", "Baja en espiral soltando rayos", "Orbe de trueno que estalla en cadena"]),
+        ("Tronador, el Ave del Trueno", ave_trueno,
+         ["Bate las alas y suelta una lluvia de plumas-rayo", "Se lanza en picada y explota en un estallido eléctrico",
+          "Su nube de tormenta te sigue y te cae un rayo si te quedas quieto"]),
         ("Ohmnar, el Coloso Tesla", coloso_tesla,
          ["Arco entre sus bobinas: no cruces la línea", "Carga el núcleo y descarga en todo el área", "Si destruyes una bobina, el arco se corta"]),
     ]),
@@ -1612,6 +1687,8 @@ def _fuente(nombre, tam):
 
 
 def _fondo(W, H, luz, oscuro):
+    if luz == (255, 226, 60):                                   # eléctrico: cielo de tormenta azul, no amarillo
+        luz = (70, 100, 210)
     img = Image.new("RGB", (W, H), oscuro)
     d = ImageDraw.Draw(img)
     for r in range(max(W, H), 0, -8):                       # resplandor radial del color del elemento
