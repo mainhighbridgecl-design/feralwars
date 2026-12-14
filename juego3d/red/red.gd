@@ -16,6 +16,10 @@ signal desconectado
 signal exp_ganada(cantidad: int)       # el servidor dio experiencia (KO en PvP)
 signal revivir(datos: Dictionary)          # {objetivo}: un aliado lo levantó del KO
 signal habilidad_vista(datos: Dictionary)   # otro jugador lanzó una habilidad: {lanzador, id, x, z, dx, dz, px, pz}
+signal golpe_entrante(datos: Dictionary)    # me pegó otro jugador: {n, atacante, danio, habilidad, fisico, ignora, ejecuta}
+signal estado_puesto(datos: Dictionary)     # otro jugador le puso un estado a alguien: {atacante, objetivo, tipo, s, v, x, z}
+signal apoyo_entrante(datos: Dictionary)    # un aliado me tiró una habilidad de apoyo: {id, de, m, du, co}
+signal cubrir_entrante(datos: Dictionary)   # Cubrir aliado: me llega la parte de un golpe de monstruo del que cubro {de, d}
 signal progreso_servidor(progreso: Dictionary, motivo: String)   # el servidor rechazó lo enviado: este es el válido
 # Battleground (servidor/modulos/gatos_vs_perros.lua, juego3d/battleground/battleground.gd)
 signal bg_cola(datos: Dictionary)          # {modo, gatos, perros, min}: cómo va la cola ("" = no estoy en cola)
@@ -39,10 +43,17 @@ const OP_ATACAR := 2
 const OP_PROGRESO := 3
 const OP_EXP_MONSTRUO := 7         # derroté a un monstruo (el servidor suma su exp, validada)
 const OP_HABILIDAD := 4            # lancé una habilidad (los demás la ven)
-const OP_HABILIDAD_GOLPE := 5      # una habilidad mía le pegó a otro jugador (el servidor calcula el daño)
+const OP_HABILIDAD_GOLPE := 5      # una habilidad mía le pegó a otro jugador (con el daño que calculé)
 const OP_HABILIDAD_APOYO := 6      # una habilidad de apoyo mía tocó a un aliado (cura, escudo, revivir)
 const OP_HABILIDAD_VISTA := 16
 const OP_REVIVIR := 17
+const OP_GOLPE_RESULTADO := 8      # cuánto me quitó de verdad un golpe de otro jugador (tras mis defensas)
+const OP_CURA := 9                 # me curé (el servidor lo acepta hasta lo que permiten mis habilidades y pociones)
+const OP_ESTADO_PVP := 18          # le puse un estado a otro jugador / alguien le puso un estado a alguien
+const OP_GOLPE_ENTRANTE := 19      # otro jugador me pegó: aplico lo mío y contesto con OP_GOLPE_RESULTADO
+const OP_APOYO_ENTRANTE := 28      # un aliado me curó, me protegió o me dio una mejora
+const OP_CUBRIR := 29               # me cubre un Pastor: le paso su parte de un golpe de monstruo
+const OP_CUBRIR_ENTRANTE := 45      # cubro a un aliado: me llega su parte de un golpe de monstruo
 const OP_ESTADO := 10
 const OP_GOLPE := 11
 const OP_KO := 12
@@ -455,14 +466,43 @@ func unirse_mundo() -> String:
 ## golpes: cuántos ataques básicos lleva (los demás animan el golpe cuando cambia); dur: lo que dura la animación.
 ## punto: adonde fue el último ataque (los demás ven volar el proyectil hasta ahí).
 func enviar_movimiento(p: Vector3, angulo: float, caminando: bool, golpes := 0, dur := 0.8, punto := Vector3.ZERO,
-		montura := "", vuela := false) -> void:
+		montura := "", vuela := false, invisible := false) -> void:
 	_enviar_dato(OP_MOVER, {"x": snappedf(p.x, 0.01), "y": snappedf(p.y, 0.01), "z": snappedf(p.z, 0.01),
 		"a": snappedf(angulo, 0.01), "m": caminando, "g": golpes, "gd": snappedf(dur, 0.01),
-		"gx": snappedf(punto.x, 0.01), "gz": snappedf(punto.z, 0.01), "mo": montura, "vu": vuela})
+		"gx": snappedf(punto.x, 0.01), "gz": snappedf(punto.z, 0.01), "mo": montura, "vu": vuela, "iv": invisible})
 
 
-func atacar(objetivo_id: String) -> void:
-	_enviar_dato(OP_ATACAR, {"objetivo": objetivo_id})
+## PvP: mi ataque básico le pegó a otro jugador con este daño (calculado como contra un monstruo).
+## extra: {"corte": true} (4.º golpe del Samurái), {"ejecuta": true} (Pacto de sombra).
+func atacar(objetivo_id: String, danio: int, extra := {}) -> void:
+	var d := {"objetivo": objetivo_id, "danio": danio}
+	d.merge(extra)
+	_enviar_dato(OP_ATACAR, d)
+
+
+## PvP: daño que sigue a un golpe mío (quemado, veneno, maldición, marcas, espinas, 2.º objetivo...).
+func golpe_efecto(objetivo_id: String, danio: int) -> void:
+	_enviar_dato(OP_ATACAR, {"objetivo": objetivo_id, "danio": danio, "e": true})
+
+
+## PvP: lo que me quitó de verdad el golpe n que me llegó (0 si lo esquivé, lo bloqueé o lo absorbió un escudo).
+func golpe_resultado(n: int, danio: int) -> void:
+	_enviar_dato(OP_GOLPE_RESULTADO, {"n": n, "danio": danio})
+
+
+## PvP: le puse un estado a otro jugador (él lo aplica con sus inmunidades; los demás lo ven).
+func estado_pvp(objetivo_id: String, tipo: String, s: float, valor: float) -> void:
+	_enviar_dato(OP_ESTADO_PVP, {"objetivo": objetivo_id, "tipo": tipo, "s": snappedf(s, 0.01), "v": snappedf(valor, 0.01)})
+
+
+## Me curé esta cantidad (para que el servidor lleve la misma vida que yo en PvP).
+func cura(cantidad: int) -> void:
+	_enviar_dato(OP_CURA, {"c": cantidad})
+
+
+## Cubrir aliado: la parte de un golpe de monstruo que se lleva el Pastor que me cubre (a = su id).
+func cubrir(a: String, danio: int) -> void:
+	_enviar_dato(OP_CUBRIR, {"a": a, "d": danio})
 
 
 ## Habilidades: el lanzamiento (para que los demás lo vean), los golpes a jugadores y los apoyos a aliados.
@@ -478,8 +518,8 @@ func exp_monstruo(monstruo_id: String) -> void:
 	_enviar_dato(OP_EXP_MONSTRUO, {"monstruo": monstruo_id})
 
 
-func golpe_habilidad(id: String, objetivo_id: String) -> void:
-	_enviar_dato(OP_HABILIDAD_GOLPE, {"id": id, "objetivo": objetivo_id})
+func golpe_habilidad(id: String, objetivo_id: String, danio := 0) -> void:
+	_enviar_dato(OP_HABILIDAD_GOLPE, {"id": id, "objetivo": objetivo_id, "danio": danio})
 
 
 func apoyo_habilidad(id: String, objetivo_id: String) -> void:
@@ -649,6 +689,18 @@ func _recibir(m: Dictionary) -> void:
 		OP_HABILIDAD_VISTA:
 			if datos is Dictionary:
 				habilidad_vista.emit(datos)
+		OP_GOLPE_ENTRANTE:
+			if datos is Dictionary:
+				golpe_entrante.emit(datos)
+		OP_ESTADO_PVP:
+			if datos is Dictionary:
+				estado_puesto.emit(datos)
+		OP_APOYO_ENTRANTE:
+			if datos is Dictionary:
+				apoyo_entrante.emit(datos)
+		OP_CUBRIR_ENTRANTE:
+			if datos is Dictionary:
+				cubrir_entrante.emit(datos)
 		OP_EXP:
 			if datos is Dictionary:
 				exp_ganada.emit(int(datos.get("cantidad", 0)))

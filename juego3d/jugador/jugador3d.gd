@@ -365,6 +365,7 @@ func _physics_process(delta: float) -> void:
 	_avanzar_ataque(delta)
 	_aviso_arma(delta)
 	_regenerar(delta)
+	_informar_cura(delta)
 	if control_externo:
 		_animar(delta)
 		return
@@ -752,8 +753,8 @@ func elegir_objetivo() -> Node3D:
 	var cualquiera: Node3D = null
 	var d_cual := alcance
 	for o in get_tree().get_nodes_in_group("objetivo_combate"):
-		if o.get("ko") == true:
-			continue
+		if o.get("ko") == true or (o.get("invisible") == true and o.get("visto") != true):
+			continue                                   # a un jugador invisible no se le apunta
 		var v: Vector3 = (o as Node3D).global_position - global_position
 		v.y = 0.0
 		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
@@ -826,7 +827,17 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
 	danio = CartasCombate.al_golpear(self, mejor, danio)        # cartas del equipo
-	mejor.recibir_golpe(danio)
+	if lanzador and lanzador._es_remoto(mejor):
+		# otro jugador: el daño (calculado igual que contra un monstruo) va al servidor y él aplica sus defensas
+		var extra := {}
+		if Ataque.arma(raza_ataque()) == "katana" and not a_distancia and int(lanzador.samurai.get("golpes", -1)) == 0 \
+				and int(lanzador.samurai.get("objetivo", 0)) == mejor.get_instance_id():
+			extra["corte"] = true                     # 4.º golpe de la serie: ignora 30% de su reducción
+		if lanzador.mejora_valor("pacto") > 0.0 and float(mejor.get("vida")) <= 0.1 * float(mejor.get("vm")):
+			extra["ejecuta"] = true                   # Pacto de sombra
+		mejor.recibir_ataque(danio, extra)
+	else:
+		mejor.recibir_golpe(danio)
 	golpe_dado.emit(mejor, danio)
 
 
@@ -865,6 +876,10 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 	desmontar()                                    # un golpe lo baja de la montura
 	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])
 	var final := maxi(1, int(round(danio * (1.0 - red))))
+	if lanzador:
+		final = lanzador.repartir_cubierto(final)       # Cubrir aliado: su parte se la lleva el Pastor
+		if final >= vida and vida >= 1.0 and lanzador.usar_siete_vidas():
+			final = int(vida) - 1                          # Gato negro: Siete vidas
 	vida = maxf(0.0, vida - final)
 	_sin_danio = 0.0
 	Son.ef(sonido_voz("herido"), global_position + Vector3(0, 1, 0))
@@ -876,7 +891,38 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 		CartasCombate.tras_recibir(self)
 
 
-## Golpe de otro jugador (lo calculó el servidor): quita esa fracción de la vida máxima, sin volver a reducirlo.
+## Golpe de otro jugador (PvP): el que pegó ya calculó su daño con todo lo suyo, como contra un monstruo; aquí va
+## lo mío, igual que contra un monstruo: cartas (esquivar, menos daño, espinas), esquivas, guardias, Iaidō, Kawarimi
+## (solo golpes físicos), escudos, sin KO y mi reducción: defensa contra el ataque básico, resistencia contra las
+## habilidades. Devuelve lo que me quitó (0 si lo evité) para avisarle al servidor. No llega a 0 aquí: el KO del PvP
+## lo avisa el servidor.
+func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejecuta := false) -> int:
+	if ko or danio <= 0:
+		return 0
+	if vida < 0.0:
+		vida = vida_max()
+	danio = CartasCombate.al_recibir(self, danio, de)
+	if danio <= 0:
+		return 0
+	if lanzador:
+		danio = lanzador.al_recibir(danio, de, fisico)
+		if danio <= 0:
+			return 0
+	marcar_combate()
+	desmontar()
+	var final := danio
+	if not ejecuta and progreso != null:
+		var red := float(progreso.valores()["reduccion_golpes" if fisico else "reduccion_habilidades"])
+		final = maxi(1, int(round(danio * (1.0 - red * (1.0 - ignora)))))
+	vida = maxf(1.0, vida - final)
+	_sin_danio = 0.0
+	Son.ef(sonido_voz("herido"), global_position + Vector3(0, 1, 0))
+	vida_cambiada.emit(int(vida), vida_max())
+	CartasCombate.tras_recibir(self)
+	return final
+
+
+## Golpe de otro jugador que resolvió el servidor (no contesté a tiempo): quita esa fracción de la vida máxima.
 ## No llega a 0 aquí: el KO del PvP lo avisa el servidor.
 func perder_vida_pvp(fraccion: float) -> void:
 	if ko or fraccion <= 0.0:
@@ -890,14 +936,43 @@ func perder_vida_pvp(fraccion: float) -> void:
 	vida_cambiada.emit(int(vida), vida_max())
 
 
+## Vida que me devuelve el servidor sin ser una cura (no se le informa): la parte de un golpe que se llevó el Pastor
+## que me cubre. Con tope, deja la vida en ese tope como mucho (Siete vidas: 1).
+func devolver_vida(cantidad: int, tope := -1.0) -> void:
+	if ko or vida < 0.0:
+		return
+	vida = minf(vida_max(), vida + cantidad)
+	if tope >= 0.0:
+		vida = minf(vida, tope)
+	vida_cambiada.emit(int(vida), vida_max())
+
+
 ## Curación de habilidades (no pasa de la vida máxima).
 func curar(cantidad: int) -> void:
 	if ko:
 		return
 	if vida < 0.0:
 		vida = vida_max()
+	var antes := vida
 	vida = minf(vida_max(), vida + cantidad)
+	_cura_red += vida - antes
 	vida_cambiada.emit(int(vida), vida_max())
+
+
+## En línea, lo curado (habilidades, pociones, robo de vida, regeneración) se le informa al servidor, que lleva la
+## vida del PvP (y solo acepta lo que permiten mis habilidades y pociones).
+var _cura_red := 0.0
+var _t_cura_red := 0.0
+
+
+func _informar_cura(delta: float) -> void:
+	_t_cura_red += delta
+	if _t_cura_red < 0.25:
+		return
+	_t_cura_red = 0.0
+	if _cura_red >= 1.0 and Red.en_mundo:
+		Red.cura(int(_cura_red))
+	_cura_red = 0.0
 
 
 func curar_todo() -> void:
@@ -912,7 +987,9 @@ func _regenerar(delta: float) -> void:
 	var m := vida_max()
 	if vida < m:
 		var antes := int(vida)
+		var previa := vida
 		vida = minf(m, vida + regenera_vida() * delta)
+		_cura_red += vida - previa
 		if int(vida) != antes:
 			vida_cambiada.emit(int(vida), m)
 

@@ -43,7 +43,7 @@ static func al_golpear(j: Node3D, obj: Node3D, danio: int) -> int:
 	return maxi(1, int(round(d)))
 
 
-## Rayo que salta del objetivo a otros cercanos (monstruos), haciendo `danio` a cada uno.
+## Rayo que salta del objetivo a otros enemigos cercanos (monstruos o jugadores), haciendo `danio` a cada uno.
 static func _rayo(j: Node3D, obj: Node3D, danio: int, saltos: int) -> void:
 	var escena := j.get_tree().current_scene
 	var desde := obj.global_position + Vector3(0, 1, 0)
@@ -52,7 +52,8 @@ static func _rayo(j: Node3D, obj: Node3D, danio: int, saltos: int) -> void:
 		var mejor: Node3D = null
 		var dist := 5.0
 		for o in j.get_tree().get_nodes_in_group("objetivo_combate"):
-			if o in tocados or not o.has_method("recibir_golpe") or o.get("datos") == null:
+			if o in tocados or not o.has_method("recibir_golpe") or o.get("ko") == true \
+					or (o.get("datos") == null and not o.has_method("es_jugador_red")):
 				continue
 			var dd := (o as Node3D).global_position.distance_to(desde)
 			if dd < dist:
