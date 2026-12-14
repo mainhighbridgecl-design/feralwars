@@ -1363,6 +1363,107 @@ def devorador_dunas():
     return m
 
 
+# ============================================================================= LUZ 1 · León Alado del Sol
+def leon_solar():
+    global ESC
+    ESC = 1.3
+    m = ModeloEscalado()
+    MARMOL = [(252, 250, 244), (238, 234, 224), (224, 218, 206)]
+    ORO = [(255, 246, 190), (255, 214, 90), (232, 168, 44), (186, 120, 30)]
+    PRISMA = [(255, 176, 206), (255, 214, 160), (255, 246, 170), (186, 250, 206), (166, 220, 255), (206, 186, 255)]
+    LUZ = [(255, 255, 255), (255, 252, 226), (255, 232, 150)]
+    rnd = random.Random(77)
+
+    def marmol(x, y, z):
+        # mármol blanco con vetas de oro (como cerámica reparada con oro)
+        f = math.sin(x * 0.42 + y * 0.27 + math.sin(z * 0.3) * 2) + math.sin(z * 0.37 - y * 0.33)
+        if abs(f) < 0.09:
+            return ORO[1]
+        return MARMOL[int(h(x // 2, y // 2, z // 2) * 2.9)]
+
+    # círculo de runas de luz en el suelo
+    for k in range(260):
+        a = math.tau * k / 260
+        for rr in (27, 27.6):
+            m.put(math.cos(a) * rr, 0, 2 + math.sin(a) * rr, ORO[1])
+        if k % 13 < 6:
+            m.put(math.cos(a) * 24.5, 0, 2 + math.sin(a) * 24.5, LUZ[2])
+    for k in range(6):                                                   # estrella de seis puntas
+        a0, a1 = math.tau * k / 6, math.tau * (k + 2) / 6
+        tubo(m, [(math.cos(a0) * 24, 0, 2 + math.sin(a0) * 24), (math.cos(a1) * 24, 0, 2 + math.sin(a1) * 24)], [0.5, 0.5], ORO[2], paso=0.4)
+    # cuerpo de león: pecho alto, lomo, cadera
+    bola(m, 0, 27, -4, 12, 11, 20, marmol)
+    bola(m, 0, 31, 11, 13, 13, 11, marmol)
+    bola(m, 0, 27, -17, 11, 10.5, 9, marmol)
+    # patas con brazaletes de oro y garras doradas; una delantera levantada
+    for sx, zz, alzada in ((-1, 12, False), (1, 12, True), (-1, -16, False), (1, -16, False)):
+        if alzada:
+            tubo(m, [(sx * 7, 26, zz), (sx * 8, 18, zz + 8), (sx * 8, 14, zz + 13)], [4.5, 3.8, 3.8], marmol)
+            pie = (sx * 8, 13, zz + 15)
+        else:
+            tubo(m, [(sx * 7, 24, zz), (sx * 8, 12, zz + 1), (sx * 8, 3, zz + 2)], [4.8, 4, 4], marmol)
+            pie = (sx * 8, 2, zz + 4)
+        bola(m, *pie, 4.2, 2.4, 4.6, MARMOL[1])
+        bola(m, pie[0], pie[1] + 5, pie[2] - 1, 4.6, 1.2, 4.6, ORO[1])            # brazalete
+        for g in (-2, 0, 2):
+            m.box(pie[0] + g, pie[1] - 1, pie[2] + 4, 1, 2, 2, ORO[0])
+    # cabeza de león
+    HY, HZ = 44, 20
+    bola(m, 0, HY, HZ, 9, 9, 8.5, marmol)
+    bola(m, 0, HY - 3, HZ + 7, 6, 4.6, 4.6, MARMOL[0])
+    m.box(-2, HY - 1, HZ + 9, 4, 2, 1, ORO[2])                                  # nariz de oro
+    m.box(-3, HY - 6, HZ + 8, 6, 1, 1, ORO[3])
+    for x in (-6, 3):
+        ojo_brillante(m, x, HY + 1, HZ + 7, (120, 230, 255), 2, 3)
+        m.box(x, HY + 3, HZ + 7, 3, 1, 1, ORO[2])
+    # diadema con gema en la frente
+    for k in range(40):
+        a = math.pi * (0.1 + 0.8 * k / 39)
+        m.put(math.cos(a) * 7.5, HY + 5 + math.sin(a) * 1.5, HZ + math.sin(a) * 6.5, ORO[1])
+    bola(m, 0, HY + 6, HZ + 7, 1.5, 1.8, 1, (120, 230, 255))
+    # melena-sol: volumen dorado y un disco de rayos alrededor de la cabeza
+    bola(m, 0, HY + 1, HZ - 4, 12, 12, 6, lambda x, y, z: degradado(ORO, 0.1 + h(x, y, z) * 0.5 + max(0, (HZ - 4 - z)) * 0.05))
+    bola(m, 0, HY + 1, HZ - 9, 15, 15, 1.2, lambda x, y, z: degradado([LUZ[1], ORO[0], ORO[1], ORO[2]], math.dist((x, y), (0, HY + 1)) / 15))
+    for k in range(20):
+        a = math.tau * k / 20
+        largo = 26 if k % 2 == 0 else 20
+        base = (math.cos(a) * 13, HY + 1 + math.sin(a) * 13, HZ - 9)
+        punta = (math.cos(a) * largo, HY + 1 + math.sin(a) * largo, HZ - 10)
+        cono(m, base, punta, 3.2 if k % 2 == 0 else 2.4,
+             lambda x, y, z, b=base, l=largo: degradado([ORO[2], ORO[1], ORO[0], LUZ[0]], math.dist((x, y), (b[0], b[1])) / (l - 12)))
+    # alas de cristal prismático: fragmentos alargados que se abren hacia arriba y atrás
+    for sx in (-1, 1):
+        brazo = [(sx * 10, 38, 4), (sx * 18, 48, -4), (sx * 26, 56, -10), (sx * 30, 64, -14)]
+        tubo(m, brazo, [3, 2.6, 2.2, 1.6], ORO[1])
+        for i in range(15):
+            t = i / 14
+            seg = min(2, int(t * 3)); u = t * 3 - seg
+            a0, a1 = brazo[seg], brazo[seg + 1]
+            base = tuple(a0[j] + (a1[j] - a0[j]) * u for j in range(3))
+            largo = 12 + t * 14
+            ang = math.radians(-75 + t * 100)
+            punta = (base[0] + sx * math.cos(ang) * largo * 0.9, base[1] + math.sin(ang) * largo, base[2] - 4 - t * 6)
+            col = PRISMA[i % len(PRISMA)]
+            cono(m, base, punta, 2.8 - t * 0.6,
+                 lambda x, y, z, b=base, p=punta, c=col: mezcla(c, LUZ[0], math.dist((x, y, z), b) / max(1, math.dist(b, p)) * 0.8))
+    # cola con un pequeño sol en la punta
+    cola = curva((0, 28, -23), (0, 40, -34), (0, 50, -28), 14)
+    tubo(m, cola, [2 - k * 0.07 for k in range(len(cola))], marmol)
+    c = cola[-1]
+    bola(m, *c, 3.2, 3.2, 3.2, lambda x, y, z: degradado(LUZ + [ORO[1]], math.dist((x, y, z), c) / 3.4))
+    for k in range(8):
+        a = math.tau * k / 8
+        cono(m, (c[0] + math.cos(a) * 3, c[1] + math.sin(a) * 3, c[2]), (c[0] + math.cos(a) * 7, c[1] + math.sin(a) * 7, c[2]), 0.9, ORO[1])
+    # fragmentos de cristal flotando alrededor
+    for i in range(12):
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(22, 30)
+        p0 = (math.cos(a) * r, rnd.uniform(12, 58), 2 + math.sin(a) * r * 0.8)
+        p1 = (p0[0] + rnd.uniform(-1, 1), p0[1] + rnd.uniform(4, 7), p0[2] + rnd.uniform(-1, 1))
+        col = PRISMA[i % len(PRISMA)]
+        cono(m, p0, p1, 1.4, lambda x, y, z, c=col: mezcla(c, LUZ[0], 0.35))
+    return m
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (60, 14, 10), [
@@ -1397,9 +1498,10 @@ ELEMENTOS = [
         ("Ohmnar, el Coloso Tesla", coloso_tesla,
          ["Arco entre sus bobinas: no cruces la línea", "Carga el núcleo y descarga en todo el área", "Si destruyes una bobina, el arco se corta"]),
     ]),
-    ("luz", "Luz", (255, 230, 140), (60, 46, 24), [
-        ("Solarion, el Águila del Alba", aguila_alba,
-         ["Destello: ciega si lo miras de frente", "Plumas de sol que caen como lanzas", "Amanecer: aura que quita las sombras"]),
+    ("luz", "Luz", (255, 214, 130), (16, 22, 64), [
+        ("Aurelion, el León Alado del Sol", leon_solar,
+         ["Rugido solar: su melena estalla en rayos en todas direcciones", "Alas de prisma: parten la luz en 6 rayos de colores que barren la arena",
+          "Círculo de runas: dentro, él se cura; afuera, tú te quemas"]),
         ("Seraphel, la Guardiana Celestial", guardiana_celestial,
          ["Lanza de luz que atraviesa en línea", "Escudo del sol: refleja las habilidades", "Juicio: marca a uno y lo castiga desde el cielo"]),
         ("Amunet, la Esfinge del Sol", esfinge_sol,
@@ -1459,7 +1561,7 @@ def _brillo(jefe, W, H, pos):
     rgb, al = a[:, :, :3], a[:, :, 3]
     mx, mn = rgb.max(axis=2), rgb.min(axis=2)
     sat = (mx - mn) / np.maximum(mx, 1)
-    luz = (mx > 210) & (sat > 0.3) & (al > 0)
+    luz = (mx > 225) & (sat > 0.4) & (al > 0)
     luz |= (mx > 248) & (mn > 200) & (al > 0) & (sat > 0.04)     # núcleos casi blancos (centro de la lava, rayos)
     capa = np.zeros_like(a)
     capa[luz, :3] = rgb[luz]
@@ -1470,7 +1572,7 @@ def _brillo(jefe, W, H, pos):
     g2 = im.filter(ImageFilter.GaussianBlur(14))
     g3 = im.filter(ImageFilter.GaussianBlur(34))
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    for g, f in ((g3, 1.6), (g2, 1.3), (g1, 0.8)):
+    for g, f in ((g3, 1.0), (g2, 0.9), (g1, 0.6)):
         g.putalpha(g.getchannel("A").point(lambda v, f=f: int(min(255, v * f))))
         out.alpha_composite(g)
     return out
@@ -1491,6 +1593,16 @@ def lamina(archivo, nombre, elemento, fn, luz, oscuro, habilidades, carpeta, ref
     som = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(som).ellipse((560 - jefe.width * 0.55, suelo - 40, 560 + jefe.width * 0.55, suelo + 40), fill=(0, 0, 0, 120))
     img.alpha_composite(som.filter(ImageFilter.GaussianBlur(10)))
+    if elemento == "Luz":                                       # rayos de sol detrás del jefe
+        capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        dr = ImageDraw.Draw(capa)
+        cx, cy = 560, suelo - jefe.height * 0.62
+        for k in range(18):
+            a = math.tau * k / 18 + 0.1
+            a2 = a + 0.07
+            dr.polygon([(cx, cy), (cx + math.cos(a) * 1400, cy + math.sin(a) * 1400), (cx + math.cos(a2) * 1400, cy + math.sin(a2) * 1400)],
+                       fill=(255, 236, 170, 22 if k % 2 else 12))
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(8)))
     _particulas(img, luz, 70, len(archivo), (80, 120, 1040, suelo))
     # resplandor del propio jefe
     halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
