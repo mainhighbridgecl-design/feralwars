@@ -9,14 +9,20 @@ const TEMAS := {
 	"gaviota_tormenta":["182340","475b9e","8ca7fc","fff574",["000011110","000111100","001111000","011110000","111111111","000011110","000111100","000111000","001100000"]],
 	"salamandra_ignea":["281c2a","713543","e65e30","ff941e",["000010000","000011000","000111010","010111110","011101111","111000111","110010011","011010110","001111100"]]
 }
-var piedra := []
-var luz := []
+# Dos vectores contiguos por lote en vez de un Array nuevo por bloque.
+class Lote:
+	var formas: Array[Transform3D] = []
+	var colores := PackedColorArray()
+
+var piedra := Lote.new()
+var luz := Lote.new()
 var giro := Basis.IDENTITY
 
 func pieza(x: float,y: float,z: float,w: float,h: float,d: float,c: Color,brilla := false,angulo := 0.0) -> void:
-	var forma := giro * Basis(Vector3.BACK,angulo).scaled_local(Vector3(w,h,d))
+	var forma := Basis.from_scale(Vector3(w,h,d)) if angulo==0.0 else Basis(Vector3.BACK,angulo).scaled_local(Vector3(w,h,d))
 	var lista := luz if brilla else piedra
-	lista.append([Transform3D(forma,giro*Vector3(x,y,z)),c])
+	lista.formas.append(Transform3D(giro*forma,giro*Vector3(x,y,z)))
+	lista.colores.append(c)
 
 func decorar(sala: Node3D, puerta: Dictionary, nivel: int) -> void:
 	var clave: String = puerta.get("salas",["cabra_hielo"])[0]
@@ -26,13 +32,21 @@ func decorar(sala: Node3D, puerta: Dictionary, nivel: int) -> void:
 	var oro := Color(tema[2])
 	var fuego := Color(tema[3])
 	pieza(0,-0.52,0,25,1,25,fondo.darkened(0.55))
+	# Las 529 baldosas comparten tamaño y solo diez tonos distintos.
+	var base := Basis.from_scale(Vector3(0.976,0.12,0.976))
+	var tonos := PackedColorArray()
+	for i in 5:
+		var tono := fondo.lerp(medio,0.22+0.045*i)
+		tonos.append(tono)
+		tonos.append(tono.lerp(oro,0.24))
 	for x in range(-11,12):
 		for z in range(-11,12):
 			var r := Vector2(x,z).length()
-			var tono := fondo.lerp(medio,0.22+0.045*posmod(x*13+z*7+x*z,5))
+			var indice := 2*posmod(x*13+z*7+x*z,5)
 			if absf(r-(4+nivel))<0.45 or r<2.4:
-				tono = tono.lerp(oro,0.24)
-			pieza(x,-0.06,z,0.976,0.12,0.976,tono)
+				indice += 1
+			piedra.formas.append(Transform3D(base,Vector3(x,-0.06,z)))
+			piedra.colores.append(tonos[indice])
 	for i in 64:
 		giro = Basis(Vector3.UP,i*TAU/64)
 		pieza(0,0.009,-4-nivel,0.28 if i%4 else 0.10,0.008,0.045 if i%4 else 0.38,oro,i%4==0)
@@ -121,7 +135,7 @@ func decorar(sala: Node3D, puerta: Dictionary, nivel: int) -> void:
 	motas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sala.add_child(motas)
 
-func _lote(sala: Node3D, lista: Array, emite: bool) -> void:
+func _lote(sala: Node3D, lista: Lote, emite: bool) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	if emite:
@@ -132,10 +146,10 @@ func _lote(sala: Node3D, lista: Array, emite: bool) -> void:
 	mm.mesh = caja
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.instance_count = lista.size()
-	for i in lista.size():
-		mm.set_instance_transform(i,lista[i][0])
-		mm.set_instance_color(i,lista[i][1])
+	mm.instance_count = lista.formas.size()
+	for i in lista.formas.size():
+		mm.set_instance_transform(i,lista.formas[i])
+		mm.set_instance_color(i,lista.colores[i])
 	var nodo := MultiMeshInstance3D.new()
 	nodo.multimesh = mm
 	if emite:

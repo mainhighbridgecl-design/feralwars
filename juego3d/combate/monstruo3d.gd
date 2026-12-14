@@ -81,6 +81,7 @@ var _angulo := 0.0
 var _barra: TextureProgressBar = null
 var _nombre: Label = null
 var _estrellas: Node3D = null
+var _escena_modelo: PackedScene  # Compartida por ResourceLoader mientras haya ejemplares vivos.
 var _escala := 1.0                # variantes del continente central: más grandes
 var _sin_alcance := 0.0           # segundos con el jugador cerca pero fuera de su alcance en altura
 
@@ -105,7 +106,12 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 	_escala = float(d.get("escala", 1.0))
 	_pivote = Node3D.new()
 	add_child(_pivote)
-	_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % _id_modelo(), false)
+	# Elegir antes de instanciar evita mantener dos modelos hasta el fin del cuadro.
+	var ligero := "res://arte3d/monstruos_bajo/%s/modelo.glb" % _id_modelo()
+	if calidad_actual>=3 and ResourceLoader.exists(ligero):
+		_poner_modelo(ligero,true)
+	else:
+		_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % _id_modelo(),false)
 	add_to_group("monstruos")                             # CalidadAuto les baja la calidad en celulares viejos
 	if _es_jefe():
 		_luz_jefe = OmniLight3D.new()                     # aura cálida que anuncia al jefe
@@ -143,7 +149,8 @@ func _poner_modelo(ruta: String, es_bajo: bool) -> void:
 	if _modelo != null and is_instance_valid(_modelo):
 		rot = _modelo.rotation
 		_modelo.queue_free()
-	_modelo = (load(ruta) as PackedScene).instantiate()
+	_escena_modelo = load(ruta) as PackedScene
+	_modelo = _escena_modelo.instantiate()
 	_modelo.rotation = rot
 	_modelo.scale = Vector3.ONE * _escala
 	_modelo.set_meta("es_bajo", es_bajo)
@@ -361,8 +368,13 @@ func _tono_voz() -> float:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_modelo.scale = _modelo.scale.lerp(Vector3.ONE * _escala, clampf(10.0 * delta, 0.0, 1.0))
-	_modelo.position = _modelo.position.lerp(Vector3.ZERO, clampf(8.0 * delta, 0.0, 1.0))
+	var escala := Vector3.ONE * _escala
+	var actual := _modelo.scale
+	if actual != escala:
+		_modelo.scale = actual.lerp(escala, clampf(10.0 * delta, 0.0, 1.0))
+	var pos := _modelo.position
+	if pos != Vector3.ZERO:
+		_modelo.position = pos.lerp(Vector3.ZERO, clampf(8.0 * delta, 0.0, 1.0))
 	_actualizar_barra()
 	_animar_vida(delta)
 	if _estado == "ko":
@@ -493,8 +505,11 @@ func _animar_vida(delta: float) -> void:
 	_actualizar_telegr(delta)
 	_actualizar_flash(delta)
 	if not _anim_activa or _estado == "ko":
-		_pivote.scale = _pivote.scale.lerp(Vector3.ONE, clampf(delta * 10.0, 0.0, 1.0))
-		_pivote.rotation = Vector3.ZERO
+		var escala := _pivote.scale
+		if escala != Vector3.ONE:
+			_pivote.scale = escala.lerp(Vector3.ONE, clampf(delta * 10.0, 0.0, 1.0))
+		if _pivote.rotation != Vector3.ZERO:
+			_pivote.rotation = Vector3.ZERO
 		_pos_previa = global_position
 		return
 	_t_anim += delta
