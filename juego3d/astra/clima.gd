@@ -15,6 +15,7 @@ var _nivel := 2
 var _destino := 0.0
 var _ultima := -1.0
 var _ultimo_tipo := ""
+var _tormenta := 0.0
 
 func _ready() -> void:
 	name = "Clima"
@@ -96,6 +97,13 @@ func _process(delta: float) -> void:
 		else:
 			_destino = 0.0
 	intensidad = move_toward(intensidad, _destino, delta * 0.35)
+	# Destello único de medio segundo, espaciado y sin estrobo.
+	if tipo == "tormenta" and _nivel < 2:
+		_tormenta = fmod(_tormenta+delta,13.7)
+		ciclo.relampago = intensidad*smoothstep(2.9,3.04,_tormenta)*(1.0-smoothstep(3.04,3.62,_tormenta))
+	else:
+		_tormenta = 0.0
+		ciclo.relampago = 0.0
 	if intensidad == _ultima and tipo == _ultimo_tipo:
 		return
 	_ultima = intensidad

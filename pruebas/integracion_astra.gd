@@ -39,6 +39,15 @@ func _ready() -> void:
 	clima._process(4.0)
 	ciclo._actualizar()
 	assert(clima.lluvia.emitting and not clima.nieve.emitting and ciclo.nubosidad > 0.8)
+	clima.poner_calidad(1)
+	clima._tormenta = 3.03
+	clima._process(0.01)
+	assert(ciclo.relampago > 0.95)
+	clima.poner_calidad(2)
+	clima._process(0.01)
+	assert(ciclo.relampago == 0.0)
+	ciclo.poner_calidad(3)
+	assert(not ciclo._material.get_shader_parameter("detalle"))
 	clima.forzar = "nieve"
 	clima._process(4.0)
 	clima._process(4.0)
@@ -49,6 +58,16 @@ func _ready() -> void:
 	Pulso.lanzar(ctx, "fuego", 1)
 	Pulso.lanzar(ctx, "agua", 3)
 	assert(get_tree().get_node_count_in_group("astra_pulso") == 1)
+	var anillo = get_tree().get_first_node_in_group("astra_pulso")
+	assert(anillo.arco != null and anillo.luz == null)
+	ctx.mec.forma = "cono"
+	for elemento in ["electrico","agua","luz","oscuridad"]:
+		Pulso.lanzar(ctx,elemento,0)
+	assert(get_tree().get_node_count_in_group("luces_pulso")==2)
+	var efectos := get_tree().get_nodes_in_group("astra_pulso")
+	assert(efectos[2].arco.mesh == efectos[3].arco.mesh)
+	assert(efectos[1].arco.mesh != efectos[2].arco.mesh)
+	assert(efectos[1].arco.basis.z.normalized().dot(Vector3.RIGHT)>0.95)
 	var mobs := preload("res://juego3d/combate/monstruos.gd").new()
 	mobs.mundo = Suelo.new()
 	add_child(mobs.mundo)

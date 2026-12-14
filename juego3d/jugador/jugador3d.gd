@@ -70,6 +70,10 @@ var _calidad_visual := 0                 # 0 máximo .. 3 celulares antiguos (lo
 var _angulo := 0.0
 var _moviendo := false
 var _respiracion := 0.0
+var _rumbo_visual := 0.0
+var _balanceo := 0.0
+var _fatiga := 0.0
+var _max_visual := 0
 var _t_paso := 0.0
 var _paso := 0
 var _enfriamiento := 0.0
@@ -127,6 +131,7 @@ var _combate_hasta := 0.0
 
 
 func _ready() -> void:
+	vida_cambiada.connect(func(_v: int, maximo: int): _max_visual = maximo)
 	_modelos = Razas.cargar_modelos(raza, modelo, sexo, cara)
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
@@ -531,7 +536,14 @@ func _animar(delta: float) -> void:
 
 ## Solo la pose visible. No mueve la cámara, el cuerpo físico ni el punto de impacto.
 func _animar_postura(pose: Node3D, delta: float, habilidad: bool) -> void:
-	_respiracion = fmod(_respiracion + delta * 2.45, TAU)
+	var giro := angle_difference(_rumbo_visual,_angulo)
+	_rumbo_visual = _angulo
+	var apoyo := _moviendo and not ko and not habilidad and _montura == null and is_on_floor()
+	var giro_suave := clampf(giro/maxf(delta,0.001),-5,5) if apoyo else 0.0
+	_balanceo = lerpf(_balanceo,giro_suave*0.025,1.0-exp(-9.0*delta))
+	var herido := vida>0 and vida<0.25*_max_visual
+	_fatiga = move_toward(_fatiga,1.0 if herido else 0.0,delta*1.8)
+	_respiracion = fmod(_respiracion + delta * (2.45+1.5*_fatiga), TAU)
 	pose.transform = Transform3D.IDENTITY
 	var articulacion := Vector3.ZERO
 	if _calidad_visual < 3 and not ko and not habilidad and _montura == null and is_on_floor() and not en_primera_persona():
@@ -541,6 +553,7 @@ func _animar_postura(pose: Node3D, delta: float, habilidad: bool) -> void:
 		elif _moviendo:
 			articulacion.z = 0.16 * sin(PI * _t_paso / TIEMPO_PASO) * (1 if _paso == 0 else -1)
 			articulacion.y = -articulacion.z * 0.36
+			articulacion.x = _balanceo*1.15
 		else:
 			articulacion.x = 0.065 * sin(_respiracion * 0.52)
 	for mat in _materiales_pose:
@@ -559,7 +572,10 @@ func _animar_postura(pose: Node3D, delta: float, habilidad: bool) -> void:
 		pose.position.y = 0.045 * sin(paso)
 		pose.rotation.z = 0.032 * sin(paso) * (1.0 if _paso == 0 else -1.0)
 	else:
-		pose.scale.y = 1.0 + 0.012 * sin(_respiracion)
+		pose.scale.y = 1.0 + (0.012+0.010*_fatiga)*sin(_respiracion)
+		pose.rotation.x = 0.09*_fatiga
+	if _calidad_visual < 3:
+		pose.rotation.z += _balanceo
 
 
 # ------------------------------------------------------------------ primera persona

@@ -367,6 +367,14 @@ func _objeto(tipo: String, x: int, z: int, giro: float) -> void:
 	mi.mesh = malla
 	mi.position = Vector3(-r - 0.5, 0, -r - 0.5)
 	base.add_child(mi)
+	if tipo == "farol":
+		var luz := OmniLight3D.new()
+		luz.position.y = maxf(0.5,malla.get_aabb().end.y-0.45)
+		luz.light_color = Color("ffae53")
+		luz.light_energy = 3.2
+		luz.omni_range = 5.5
+		luz.shadow_enabled = false
+		base.add_child(luz)
 
 
 ## Igual que mundo3d.gd: un cubo de 1×1×1 por entrada [x, y, z, color_lado, color_arriba].

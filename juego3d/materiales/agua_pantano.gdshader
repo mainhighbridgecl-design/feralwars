@@ -72,7 +72,9 @@ void fragment() {
 
 		// Ribera turquesa con dos frentes de espuma animados por las olas.
 		float orilla = 1.0 - smoothstep(0.0, 0.92, distancia);
-		base = mix(base, vec3(0.30, 0.76, 0.69), orilla * 0.54);
+		// Profundidad aparente según distancia a la ribera.
+		base = mix(base, vec3(0.028,0.235,0.34), (1.0-orilla)*0.32);
+		base = mix(base, vec3(0.24,0.84,0.73), orilla*0.65);
 		float rizo = sin(dot(pos_mundo.xz, vec2(5.3, 3.7)) + 2.0 * t + 3.0 * o);
 		float frente = 0.135 + 0.065 * o + 0.028 * rizo;
 		float borde = 1.0 - smoothstep(frente * 0.42, frente, distancia);

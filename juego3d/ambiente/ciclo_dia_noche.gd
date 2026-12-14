@@ -47,6 +47,12 @@ var calendario: Calendario
 var _fase_fija := -1.0
 var hora_mundo := 6.0
 var nubosidad := 0.0
+var relampago := 0.0
+
+func poner_calidad(n: int) -> void:
+	_material.set_shader_parameter("detalle",n<2)
+	_material.set_shader_parameter("mostrar_nubes",n<3)
+
 var neblina := 0.0
 var _densidad := 0.0
 
@@ -79,6 +85,7 @@ func _ready() -> void:
 	_salida = Vector3(_mediodia.z, 0.0, -_mediodia.x).normalized()   # el este: por aquí sale el sol
 
 	_material.shader = CIELO
+	add_to_group("astra_calidad")
 	var cielo := Sky.new()
 	cielo.radiance_size = Sky.RADIANCE_SIZE_32
 	cielo.sky_material = _material
@@ -153,11 +160,11 @@ func _actualizar() -> void:
 		sol.light_energy = 0.38 * sobre_horizonte
 
 	# Relleno frío: a medianoche aún se leen las caras del terreno voxel.
-	_env.ambient_light_color = Color(0.45, 0.54, 0.75).lerp(_color_ambiente, dia)
+	_env.ambient_light_color = Color(0.53, 0.64, 0.86).lerp(_color_ambiente, dia)
 	_env.ambient_light_energy = lerpf(0.38, _energia_ambiente, dia)
-	var bruma := Color(0.12, 0.17, 0.27).lerp(_niebla_dia, dia)
+	var bruma := Color(0.19, 0.27, 0.46).lerp(_niebla_dia, dia)
 	_env.fog_light_color = bruma.lerp(Color(0.58, 0.34, 0.29), crepusculo * 0.5)
-	_env.fog_light_energy = lerpf(0.48, _niebla_energia, dia)
+	_env.fog_light_energy = lerpf(0.75, _niebla_energia, dia)
 	_env.fog_sky_affect = lerpf(0.10, _niebla_cielo, dia)
 	_env.fog_sun_scatter = _dispersion * dia * sobre_horizonte
 
@@ -171,6 +178,14 @@ func _actualizar() -> void:
 	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.48, 0.59, 0.78), nubosidad * 0.48)
 	_env.adjustment_contrast = 1.025 + 0.065 * crepusculo
 	_env.adjustment_brightness = 1.0 + 0.045 * crepusculo
+	# Luz indirecta del horizonte y reflejo frío durante la tormenta.
+	var rebote := crepusculo*(1.0-nubosidad)
+	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(1,0.62,0.45),0.32*rebote)
+	_env.ambient_light_energy += rebote*0.18+(1.0-dia)*0.21+relampago*0.38
+	sol.light_color = sol.light_color.lerp(Color(0.7,0.82,1),relampago)
+	sol.light_energy += relampago*0.86
+	_env.fog_light_color = _env.fog_light_color.lerp(Color(0.55,0.66,0.88),relampago*0.55)
+	_material.set_shader_parameter("resplandor",relampago)
 	_material.set_shader_parameter("nubosidad", nubosidad)
 	var estado := 1 if es_dia else 0
 	if estado != _ultimo_estado:

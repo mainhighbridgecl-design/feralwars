@@ -1,5 +1,7 @@
 shader_type sky;
 uniform float nubosidad = 0.0;
+uniform bool detalle = true;
+uniform float resplandor = 0.0;
 
 uniform vec3 hacia_sol = vec3(0.596, 0.375, -0.710);
 uniform vec4 tinte_solar : source_color = vec4(1.0, 0.98, 0.94, 1.0);
@@ -146,5 +148,33 @@ void sky() {
 	float franja_horizonte = 1.0 - smoothstep(0.0, 0.44, abs(v.y));
 	fondo += vec3(0.29, 0.103, 0.052) * dorado * franja_horizonte * (0.55 + 0.45 * dot(v, s));
 	vec3 gris = vec3(0.34, 0.43, 0.55) * mix(0.22, 1.0, smoothstep(-0.16, 0.2, s.y));
-	COLOR = mix(fondo, gris, nubosidad * (0.54 + 0.24 * franja_horizonte));
+	// Nubes iluminadas por detrás y bandas lejanas en la bóveda.
+	// Usar la dirección 3D evita una costura en la vuelta de la cámara.
+	float orientacion = dot(v, s);
+	if (detalle && !AT_CUBEMAP_PASS && v.y > 0.0 && dia > 0.01) {
+		vec2 p = v.xz / (0.27 + v.y) * vec2(2.4,3.6) + vec2(32.0*fase_viento,1.2);
+		float ruido = 0.72*cielo_ruido(p) + 0.28*cielo_ruido(2.0*p);
+		float nubes = smoothstep(0.54,0.70,ruido+0.20*nubosidad);
+		vec3 borde = mix(vec3(1.0,0.92,0.79),vec3(1.0,0.57,0.25),ocaso);
+		vec3 sombra = mix(vec3(0.52,0.65,0.76),vec3(0.24,0.18,0.31),ocaso);
+		vec3 vapor = mix(borde,sombra,smoothstep(0.55,0.83,ruido+0.24*nubosidad));
+		fondo = mix(fondo,vapor,nubes*dia*smoothstep(0.0,0.08,v.y)*0.83);
+		fondo += borde * 0.25 * (1.0-nubes) * pow(max(orientacion,0.0),12.0);
+	}
+	fondo = mix(fondo, gris, nubosidad * (0.42 + 0.21 * franja_horizonte));
+	if (!AT_CUBEMAP_PASS && v.y < 0.20) {
+		vec2 rumbo = normalize(v.xz + vec2(0.00001));
+		vec2 q = rumbo;
+		float h = 0.002 + 0.032*sin(q.x*14.0+q.y*8.0) + 0.023*cos(q.y*31.0-q.x*3.0) + 0.006*sin(q.x*83.0+q.y*37.0);
+		float h2 = -0.088 + 0.038*cos(q.x*22.0+q.y*7.0) + 0.016*sin(q.x*52.0);
+		vec3 roca = mix(vec3(0.035,0.065,0.16),vec3(0.20,0.36,0.45),dia);
+		roca = mix(roca,vec3(0.39,0.21,0.31),ocaso*0.75);
+		vec3 bruma = mix(horizonte,gris,nubosidad*0.7);
+		float ladera = 1.0-smoothstep(h-0.009,h+0.009,v.y);
+		float cerca = 1.0-smoothstep(h2-0.007,h2+0.007,v.y);
+		fondo = mix(fondo,mix(roca,bruma,0.61),ladera);
+		fondo = mix(fondo,mix(roca,bruma,0.15),cerca);
+		fondo = mix(fondo,roca*0.42,smoothstep(0.17,0.72,-v.y));
+	}
+	COLOR = fondo + resplandor * vec3(0.27,0.36,0.54);
 }
