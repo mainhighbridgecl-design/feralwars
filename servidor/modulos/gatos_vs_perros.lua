@@ -18,28 +18,44 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
 - RPC "personaje_borrar"   {ranura, nombre} -> lo borra para siempre (hay que escribir su nombre para confirmar)
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
 - Partida del mundo (este mismo módulo es su manejador, etiqueta "mundo", 10 ticks/s):
-    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz, mo, vu}  posición, ángulo, si camina, ataques hechos,
-                                    lo que dura su animación y adonde fue el último (los demás ven el proyectil)
-                         OP_ATACAR  {objetivo}           id del jugador golpeado
+    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz, mo, vu, iv}  posición, ángulo, si camina, ataques
+                                    hechos, lo que dura su animación y adonde fue el último (los demás ven el proyectil);
+                                    iv = está invisible (el otro bando no lo ve)
+                         OP_ATACAR  {objetivo, danio, corte, ejecuta}  su ataque básico le pegó a ese jugador, con el
+                                    daño que calculó (como contra un monstruo); corte = 4.º golpe del Samurái
+                         OP_ATACAR  {objetivo, danio, e = true}  daño que sigue al golpe (quemado, veneno, marcas...)
                          OP_PROGRESO {progreso}          al subir de nivel, al gastar puntos y al salir
                          OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
-                         OP_HABILIDAD_GOLPE {id, objetivo}        esa activa le pegó a un jugador del otro bando
+                         OP_HABILIDAD_GOLPE {id, objetivo, danio} esa activa le pegó a un jugador del otro bando
                          OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, sexo, x, y, z, a, m, vida, ko, eq, g, gd, mo, vu}]  cada tick
+                         OP_ESTADO_PVP {objetivo, tipo, s, v}     le puso un estado (aturdido, veneno...) a otro
+                         OP_GOLPE_RESULTADO {n, danio}            lo que le quitó de verdad el golpe n que recibió
+                         OP_CURA {c}                              se curó c (habilidad, poción, robo de vida...)
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, sexo, x, y, z, a, m, vida, vm, ko, eq, g, gd, mo, vu, iv}]
+                         cada tick (vm = su vida máxima)
                          (g sube con cada ataque básico: los demás animan el golpe)
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
                          (mo = montura en la que va, "" a pie; vu = va volando en ella)
-                         OP_GOLPE   {atacante, objetivo, danio, vida}
+                         OP_GOLPE   {atacante, objetivo, danio, vida, vm, habilidad, forzado}  (forzado: lo resolvió
+                                    el servidor porque el que lo recibió no contestó a tiempo)
                          OP_KO      {atacante, objetivo}
                          OP_REAPARECER {objetivo, x, y, z} en la base de su bando (gatos: Bosque de los Bigotes,
                                                           perros: Prados del Hueso; "aparicion" de indice.json)
     servidor -> uno      OP_PROGRESO_SERVIDOR {progreso, motivo}  si rechazó lo que mandó: vuelve a lo válido
                          OP_EXP     {cantidad, nivel, exp}  experiencia ganada por un KO en PvP
     servidor -> otros    OP_HABILIDAD_VISTA {lanzador, id, x, z, dx, dz, px, pz}  para dibujar el efecto
+                         OP_ESTADO_PVP {atacante, objetivo, tipo, s, v, x, z}  el estado que le puso (al que lo recibe:
+                                    lo aplica con sus inmunidades; a los demás: para que lo vean)
+    servidor -> uno      OP_GOLPE_ENTRANTE {n, atacante, danio, habilidad, fisico, ignora, ejecuta}  le pegaron: aplica
+                                    lo suyo y contesta con OP_GOLPE_RESULTADO
+                         OP_APOYO_ENTRANTE {id, de, m}  un aliado le tiró esa habilidad de apoyo (m = su mejora de rango)
     servidor -> todos    OP_REVIVIR {objetivo}            un aliado lo levantó del KO (sin volver a la base)
-  Habilidades en PvP: el servidor revisa que esté desbloqueada y equipada, su enfriamiento, el alcance y cuántos
-  golpes puede dar; calcula el daño (% x poder x rango, crítico como el ataque) y aplica curas, escudos y revivir.
-  PvP solo entre bandos distintos, con alcance y enfriamiento revisados en el servidor.
+  PvP igual que contra monstruos: cada cliente calcula su daño con todo lo suyo (mejoras, pasivas, cartas, crítico)
+  y el que recibe aplica lo suyo (esquivas, guardias, escudos, sin KO, defensa o resistencia), igual que contra un
+  monstruo. El servidor revisa que la habilidad esté desbloqueada y equipada, su enfriamiento, el alcance, cuántos
+  golpes puede dar y un tope de daño según los stats; lleva la vida (vida máxima de cada uno, misma fórmula que el
+  cliente), el KO, la experiencia y revivir, y solo acepta las curas que permiten sus habilidades, pociones, robo
+  de vida y regeneración. PvP solo entre bandos distintos.
   Progreso: el servidor manda en nivel y experiencia (la del PvP la da él: 40 x nivel del derrotado). Del cliente
   solo acepta la experiencia del muñeco de práctica (hasta nivel 3) y el gasto de puntos, que valida: nivel 1..15,
   puntos que cuadren con el nivel, habilidades de su raza con su nivel y la anterior de la rama, slots válidos.
@@ -72,7 +88,7 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                       OP_BG_AVISO {texto}   (tomó la bandera, capturó, tomó un altar...)
                       OP_BG_FIN {ganador, puntos, monedas = {id: total}, ganadas = {id: n}}
     cliente -> bg     OP_BG_CRISTAL {bando}  su ataque básico le pegó al cristal de ese bando
-  Equipo de batalla: bonos normales y "pvp" {danio, reduccion} que solo cuentan entre jugadores (en danar()).
+  Equipo de batalla: bonos normales y "pvp" {danio, reduccion} que solo cuentan entre jugadores (en golpe_pvp()).
 
 - Oro y mercado (juego/datos/mercado.json, herramientas/mercado.py). El oro (oro del personaje) lo da el servidor al
   validar cada derrota de monstruo (OP_EXP_MONSTRUO). Mercado entre jugadores, uno solo para todos, en la partida
@@ -129,6 +145,8 @@ local OP_PROGRESO_SERVIDOR, OP_EXP = 14, 15
 local OP_HABILIDAD, OP_HABILIDAD_GOLPE, OP_HABILIDAD_APOYO = 4, 5, 6
 local OP_HABILIDAD_VISTA, OP_REVIVIR = 16, 17
 local OP_EXP_MONSTRUO = 7
+-- golpes, curas, estados y apoyos entre jugadores (las funciones están en "golpes entre jugadores")
+local P = { OP_GOLPE_RESULTADO = 8, OP_CURA = 9, OP_ESTADO_PVP = 18, OP_GOLPE_ENTRANTE = 19, OP_APOYO_ENTRANTE = 28 }
 local OP_BG_COLA, OP_BG_COMPRAR, OP_USAR, OP_BG_CRISTAL = 20, 21, 22, 23
 local OP_MERCADO_VER, OP_MERCADO_PUBLICAR, OP_MERCADO_COMPRAR, OP_MERCADO_RETIRAR = 24, 25, 26, 27
 local OP_MERCADO_LISTA, OP_ORO, OP_MERCADO_AVISO = 37, 38, 39
@@ -140,8 +158,7 @@ local OP_BG_COLA_ESTADO, OP_BG_LISTO, OP_BG_INICIO, OP_BG_ESTADO, OP_BG_FIN, OP_
 local MAX_DERROTAS_MINUTO = 25
 
 local TICKS = 10
-local VIDA_MAX = 2000
-local DANIO_MIN, DANIO_MAX = 60, 80          -- igual que el ataque contra el muñeco
+local DANIO_MIN, DANIO_MAX = 60, 80          -- golpe a un cristal del Battleground
 local ALCANCE = 2.2                          -- cuerpo a cuerpo: 1.6 del cliente + margen por la latencia
 -- alcance del ataque básico según el arma de la raza (juego3d/combate/ataque_basico.gd) + margen:
 -- a distancia el daño llega cuando llega el proyectil, así que el margen es mayor
@@ -893,61 +910,20 @@ local function alcance_de(mec)
   if mec.forma == "invocar" or mec.forma == "trampa" then
     a = a + 6
   end
+  if mec.contra then
+    a = a + 1.5                                -- Iaidō: el contraataque llega hasta 3,5 bloques
+  end
   return a
 end
 
--- Daño a otro jugador (ataque o habilidad): escudo, KO, experiencia. Lo usan OP_ATACAR y OP_HABILIDAD_GOLPE.
+-- ------------------------------------------------------------------ golpes entre jugadores
+-- En PvP cada cliente calcula su daño igual que contra un monstruo (sus mejoras, pasivas, cartas, crítico...) y lo
+-- manda; el servidor lo valida (lanzamiento, alcance, ritmo y un tope según sus stats) y se lo pasa al que lo
+-- recibe (OP_GOLPE_ENTRANTE), que aplica lo suyo igual que contra un monstruo: esquivas, guardias, Iaidō, Kawarimi,
+-- escudos, sin KO, su defensa (golpes) o su resistencia (habilidades). El que recibe contesta con lo que le quitó
+-- (OP_GOLPE_RESULTADO) y el servidor lo resta de su vida, avisa a todos (OP_GOLPE) y lleva el KO y la experiencia.
+-- Si no contesta en ESPERA_RESULTADO, el servidor resuelve el golpe con su defensa o su resistencia.
 local bg_ko                                  -- se define con el Battleground (más abajo)
-
--- Equipo de batalla: % de daño contra jugadores y % de daño recibido de jugadores que se ahorra.
-local function pvp_de(pr)
-  local d, r = 0, 0
-  for _, id in pairs(pr.equipo or {}) do
-    local o = OBJETOS[(partir_pieza(id))]
-    if o and type(o.pvp) == "table" then
-      d = d + (tonumber(o.pvp.danio) or 0)
-      r = r + (tonumber(o.pvp.reduccion) or 0)
-    end
-  end
-  return d, math.min(60, r)
-end
-
--- ignora (0..1): parte de la reducción del otro que no cuenta (corte limpio del Samurái: 0.3).
-local function danar(dispatcher, state, id_atacante, yo, id_otro, otro, danio, habilidad, ignora)
-  if state.bg and (state.bg.fin or state.tick < state.bg.prep_hasta) then
-    return                                    -- Battleground: sin daño en la preparación ni al terminar
-  end
-  local mas, menos = pvp_de(yo.progreso), select(2, pvp_de(otro.progreso))
-  menos = menos * (1 - (ignora or 0))
-  danio = math.max(1, math.floor(danio * (1 + mas / 100) * (1 - menos / 100) + 0.5))
-  if otro.escudo and otro.escudo > 0 then
-    local usa = math.min(otro.escudo, danio)
-    otro.escudo = otro.escudo - usa
-    danio = danio - usa
-  end
-  if otro.sin_ko_hasta and otro.sin_ko_hasta > state.tick and danio >= otro.vida then
-    danio = math.max(0, otro.vida - 1)
-  end
-  otro.vida = math.max(0, otro.vida - danio)
-  dispatcher.broadcast_message(OP_GOLPE, nk.json_encode({
-    atacante = id_atacante, objetivo = id_otro, danio = danio, vida = otro.vida, habilidad = habilidad }))
-  if otro.vida <= 0 then
-    otro.ko = state.bg and (BG.reaparece or 5) * TICKS or TICKS_KO
-    otro.m = false
-    dispatcher.broadcast_message(OP_KO, nk.json_encode({ atacante = id_atacante, objetivo = id_otro }))
-    if state.bg then
-      bg_ko(dispatcher, state, yo, id_otro, otro)
-      return                                  -- en el Battleground los KO dan puntos, no experiencia
-    end
-    local cantidad = EXP_POR_NIVEL_KO * otro.progreso.nivel
-    if yo.progreso.nivel < NIVEL_MAX then
-      sumar_exp(yo.progreso, cantidad)
-      dispatcher.broadcast_message(OP_EXP, nk.json_encode({ cantidad = cantidad, nivel = yo.progreso.nivel,
-        exp = yo.progreso.exp }), { yo.presencia })
-      guardar_personajes({ { user_id = id_atacante, value = valor_guardable(yo) } })
-    end
-  end
-end
 
 -- {slot: rareza} de lo que lleva puesto (los demás arman su modelo con eso).
 local function rarezas_puestas(pr)
@@ -964,7 +940,234 @@ local function distancia2(a, b)
   return dx * dx + dz * dz
 end
 
--- Lanzamiento: valida, aplica lo propio (cura, escudo, sin KO) y avisa a los demás para que vean el efecto.
+-- Equipo de batalla: % de daño contra jugadores y % de daño recibido de jugadores que se ahorra.
+local function pvp_de(pr)
+  local d, r = 0, 0
+  for _, id in pairs(pr.equipo or {}) do
+    local o = OBJETOS[(partir_pieza(id))]
+    if o and type(o.pvp) == "table" then
+      d = d + (tonumber(o.pvp.danio) or 0)
+      r = r + (tonumber(o.pvp.reduccion) or 0)
+    end
+  end
+  return d, math.min(60, r)
+end
+
+P.ESPERA_RESULTADO = 2 * TICKS
+P.TOPE_MULT = 5                          -- margen para mejoras de daño, marcas, Honor, corte limpio...
+P.ESTADOS_PVP = { frenado = true, congelado = true, aturdido = true, derribado = true, enredado = true,
+  quemado = true, veneno = true, cegado = true, provocado = true, empujado = true, atraido = true, debilitado = true,
+  marcado = true, petrificado = true, maldito = true, pulgas = true, aterrorizado = true, eclipsado = true,
+  revelar = true }                           -- revelar: deja a la vista al que estaba invisible
+P.ESTADOS_DANIO = { quemado = true, veneno = true, maldito = true }   -- su daño llega como golpes "efecto"
+
+-- % de las pasivas que suben stats (las mismas que Progresion.PASIVAS_STATS del cliente)
+P.PASIVAS_VIDA = { maine_coon__melena_de_leon = 8, mastin_tibetano__muralla_viva = 15, cuerpo_templado = 10,
+                       duro_de_roer = 12 }
+P.PASIVAS_ATAQUE = { rottweiler__mandibula_de_hierro = 10, brazos_fuertes = 10 }
+P.PASIVAS_DEFENSA = { piel_dura = 10, cuerpo_templado = 10 }
+
+function P.bono_pasivas(j, tabla)
+  local rc = raza_corta(j.raza)
+  local b = 0
+  for id, v in pairs(tabla) do                -- la de raza, con su id completo
+    if id:sub(1, #rc + 2) == rc .. "__" then b = b + v end
+  end
+  for _, id in ipairs(j.progreso.pasivas or {}) do   -- las equipadas: "rama__nombre" cuenta por el nombre
+    if type(id) == "string" and id ~= "" then
+      local clave = id
+      local i = id:find("__", 1, true)
+      if i then
+        local resto = id:sub(i + 2)
+        local k = resto:find("__", 1, true)
+        clave = k and resto:sub(1, k - 1) or resto
+      end
+      b = b + (tabla[clave] or 0)
+    end
+  end
+  return b
+end
+
+-- Vida máxima del jugador (la misma fórmula que Progresion.valores() del cliente).
+function P.vida_max_de(j)
+  local pr = j.progreso
+  local base = 600 + 60 * stat(pr, "vida") + 20 * ((pr.nivel or 1) - 1)
+  return math.max(1, math.floor(base * (1 + (P.bono_pasivas(j, P.PASIVAS_VIDA) + pct_cartas(pr, "vida")) / 100) + 0.5))
+end
+
+function P.vm_de(j)
+  if not j.vm then j.vm = P.vida_max_de(j) end
+  return j.vm
+end
+
+-- Reducción de daño del que recibe: defensa contra golpes, resistencia contra habilidades (tope 75%).
+function P.reduccion_de(j, fisico)
+  local pr = j.progreso
+  if fisico then
+    local d = 10 + 6 * stat(pr, "defensa")
+    return math.min(0.75, 1 - (1 - d / (d + 100)) * (1 - P.bono_pasivas(j, P.PASIVAS_DEFENSA) / 100))
+  end
+  local r = 10 + 6 * stat(pr, "resistencia")
+  return math.min(0.75, r / (r + 100))
+end
+
+function P.ataque_max(j)
+  local pr = j.progreso
+  return (55 + 5 * stat(pr, "fuerza") + 2 * ((pr.nivel or 1) - 1)) * (1 + P.bono_pasivas(j, P.PASIVAS_ATAQUE) / 100)
+end
+
+-- Lo más que puede llegar a multiplicar un golpe: crítico (con sus cartas) × cartas de daño × P.TOPE_MULT.
+function P.mult_tope(pr)
+  return 1.5 * (1 + pct_cartas(pr, "critico_danio") / 100) * (1 + math.max(0, pct_cartas(pr, "danio")) / 100) * P.TOPE_MULT
+end
+
+-- Cura que el cliente puede informar (OP_CURA): la dan las habilidades y pociones validadas y el robo de vida.
+function P.dar_cura(j, cantidad)
+  j.cura_permitida = math.min((j.cura_permitida or 0) + math.max(0, cantidad), 3 * P.vm_de(j))
+end
+
+-- Daño ya resuelto a otro jugador: sin KO, vida, aviso a todos, KO y experiencia.
+function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, habilidad, forzado)
+  if otro.ko > 0 then return end
+  local yo = state.jugadores[id_atacante]
+  if otro.sin_ko_hasta and otro.sin_ko_hasta > state.tick and danio >= otro.vida then
+    danio = math.max(0, otro.vida - 1)
+  end
+  otro.vida = math.max(0, otro.vida - danio)
+  dispatcher.broadcast_message(OP_GOLPE, nk.json_encode({
+    atacante = id_atacante, objetivo = id_otro, danio = danio, vida = math.floor(otro.vida), vm = P.vm_de(otro),
+    habilidad = habilidad, forzado = forzado or nil }))
+  if otro.vida <= 0 then
+    otro.ko = state.bg and (BG.reaparece or 5) * TICKS or TICKS_KO
+    otro.m = false
+    otro.pendientes = nil
+    dispatcher.broadcast_message(OP_KO, nk.json_encode({ atacante = id_atacante, objetivo = id_otro }))
+    if state.bg then                          -- en el Battleground los KO dan puntos, no experiencia
+      bg_ko(dispatcher, state, yo or { bando = otro.bando == "gatos" and "perros" or "gatos" }, id_otro, otro)
+      return
+    end
+    if yo and yo.progreso.nivel < NIVEL_MAX then
+      local cantidad = EXP_POR_NIVEL_KO * otro.progreso.nivel
+      sumar_exp(yo.progreso, cantidad)
+      dispatcher.broadcast_message(OP_EXP, nk.json_encode({ cantidad = cantidad, nivel = yo.progreso.nivel,
+        exp = yo.progreso.exp }), { yo.presencia })
+      guardar_personajes({ { user_id = id_atacante, value = valor_guardable(yo) } })
+    end
+  end
+end
+
+-- Golpe validado: se le aplica el equipo de batalla y se le pasa al que lo recibe para que aplique lo suyo.
+-- info = { habilidad, fisico (ataque básico), ignora (0..1 de su reducción, corte limpio), ejecuta, robo }
+function P.golpe_pvp(dispatcher, state, id_yo, yo, id_otro, otro, danio, tope, info)
+  if state.bg and (state.bg.fin or state.tick < state.bg.prep_hasta) then
+    return                                    -- Battleground: sin daño en la preparación ni al terminar
+  end
+  danio = math.min(math.floor(tonumber(danio) or 0), math.floor(tope + 0.5))
+  if danio <= 0 then return end
+  local mas, menos = pvp_de(yo.progreso), select(2, pvp_de(otro.progreso))
+  menos = menos * (1 - (info.ignora or 0))
+  danio = math.max(1, math.floor(danio * (1 + mas / 100) * (1 - menos / 100) + 0.5))
+  -- robo de vida, Luz que pega, Vínculo de almas, Voluntad inquebrantable...: el cliente lo cura y lo informa
+  P.dar_cura(yo, danio * (0.4 + (info.robo or 0) / 100))
+  state.n_golpe = (state.n_golpe or 0) + 1
+  local n = state.n_golpe
+  otro.pendientes = otro.pendientes or {}
+  otro.pendientes[n] = { atacante = id_yo, danio = danio, habilidad = info.habilidad, fisico = info.fisico,
+                         ignora = info.ignora, ejecuta = info.ejecuta, hasta = state.tick + P.ESPERA_RESULTADO }
+  dispatcher.broadcast_message(P.OP_GOLPE_ENTRANTE, nk.json_encode({ n = n, atacante = id_yo, danio = danio,
+    habilidad = info.habilidad, fisico = info.fisico or nil, ignora = info.ignora, ejecuta = info.ejecuta or nil }),
+    { otro.presencia })
+end
+
+-- El que recibió el golpe dice cuánto le quitó (0 si lo esquivó, lo bloqueó o se lo comió un escudo).
+function P.golpe_resultado(dispatcher, state, id_yo, yo, datos)
+  local n = tonumber(datos.n)
+  local p = n and yo.pendientes and yo.pendientes[n]
+  if not p then return end
+  yo.pendientes[n] = nil
+  local final = math.max(0, math.min(math.floor(tonumber(datos.danio) or 0), p.danio * 2))
+  -- nada de esquivarlo todo: si evitó más de 3 de cada 4 de sus últimos golpes, cuenta un poco igual
+  yo.evitados = yo.evitados or {}
+  table.insert(yo.evitados, final <= 0 and 1 or 0)
+  if #yo.evitados > 20 then table.remove(yo.evitados, 1) end
+  local suma = 0
+  for _, e in ipairs(yo.evitados) do suma = suma + e end
+  if final <= 0 and #yo.evitados >= 10 and suma / #yo.evitados > 0.75 then
+    final = math.floor(p.danio * 0.25)
+  elseif final > 0 then
+    final = math.max(final, math.floor(p.danio * 0.1))
+  end
+  P.aplicar_danio(dispatcher, state, p.atacante, id_yo, yo, final, p.habilidad)
+end
+
+-- No contestó a tiempo (se fue, o mucho retraso): el servidor resuelve con su defensa o su resistencia.
+function P.golpes_vencidos(dispatcher, state, id, j)
+  if not j.pendientes then return end
+  for n, p in pairs(j.pendientes) do
+    if p.hasta < state.tick then
+      j.pendientes[n] = nil
+      local red = p.ejecuta and 0 or P.reduccion_de(j, p.fisico) * (1 - (p.ignora or 0))
+      P.aplicar_danio(dispatcher, state, p.atacante, id, j, math.max(1, math.floor(p.danio * (1 - red) + 0.5)),
+                    p.habilidad, true)
+      if j.ko > 0 then return end
+    end
+  end
+end
+
+-- Cura informada por el cliente (habilidades, pociones, robo de vida, regeneración): hasta lo permitido.
+function P.cura_informada(state, yo, datos)
+  local c = math.floor(tonumber(datos.c) or 0)
+  if c <= 0 or yo.ko > 0 then return end
+  local vm = P.vm_de(yo)
+  c = math.min(c, vm - math.floor(yo.vida))
+  local usa = math.min(c, yo.cura_permitida or 0)
+  yo.cura_permitida = (yo.cura_permitida or 0) - usa
+  local libre = math.min(c - usa, yo.cura_libre or 0)
+  yo.cura_libre = (yo.cura_libre or 0) - libre
+  yo.vida = math.min(vm, yo.vida + usa + libre)
+end
+
+-- Estado a otro jugador (aturdido, congelado, veneno...): del otro bando, cerca y a un ritmo razonable. Se le pasa
+-- a él (lo aplica con sus inmunidades y cartas) y a los demás (para que lo vean); el daño de quemado, veneno y
+-- maldito llega aparte, como golpes.
+function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
+  local otro = state.jugadores[datos.objetivo]
+  local tipo = datos.tipo
+  if type(tipo) ~= "string" or not P.ESTADOS_PVP[tipo] or not otro or otro.ko > 0 or otro.bando == yo.bando
+      or not otro.x or not yo.x or (state.bg and (state.bg.fin or state.tick < state.bg.prep_hasta)) then
+    return
+  end
+  if distancia2(yo, otro) > 22 * 22 or (yo.cupo_estados or 0) < 1 then return end
+  yo.cupo_estados = yo.cupo_estados - 1
+  local s = math.max(0, math.min(tonumber(datos.s) or 0, 10))
+  local v = math.max(0, math.min(tonumber(datos.v) or 0, 100))
+  if P.ESTADOS_DANIO[tipo] then v = 0 end
+  if s <= 0 then return end
+  local otros = {}
+  for id, j in pairs(state.jugadores) do
+    if id ~= id_yo then table.insert(otros, j.presencia) end
+  end
+  dispatcher.broadcast_message(P.OP_ESTADO_PVP, nk.json_encode({ atacante = id_yo, objetivo = datos.objetivo,
+    tipo = tipo, s = s, v = v, x = yo.x, z = yo.z }), otros)
+end
+
+
+-- Lo más que puede hacer un golpe de esta habilidad (con sus mejoras, el crítico y las cartas, con margen).
+function P.tope_habilidad(yo, id, mec)
+  local pr = yo.progreso
+  local base
+  if mec.invoca then
+    base = P.ataque_max(yo) * (mec.invoca.pct or 40) / 100
+  else
+    local p = math.max(mec.pct or 0, mec.contra or 0, mec.final or 0)
+    if mec.ejecuta then p = p * 2 end
+    base = poder_de(pr) * p / 100
+  end
+  return base * mejora_rango(pr, id) * P.mult_tope(pr)
+end
+
+-- Lanzamiento: valida y avisa a los demás para que vean el efecto. Lo propio (curas, escudos, mejoras) lo hace el
+-- cliente igual que contra monstruos; acá solo se le permite la cura que informe y se lleva el "sin KO".
 local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   local lista = HABILIDADES[raza_corta(yo.raza)]
   local h = lista and lista[datos.id]
@@ -982,26 +1185,18 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   if (yo.cd[datos.id] or 0) > state.tick then
     return
   end
-  yo.cd[datos.id] = state.tick + math.floor(h.enfriamiento * TICKS * 0.8)     -- margen por la latencia
+  -- margen por la latencia y por lo que acorta los enfriamientos (Sangre fría, Siete oficios, Disciplina)
+  yo.cd[datos.id] = state.tick + math.floor(h.enfriamiento * TICKS * 0.5)
   local mec = h.mec
   local golpes, ventana = limites(mec)
   yo.lanzamientos = yo.lanzamientos or {}
   yo.lanzamientos[datos.id] = { hasta = state.tick + ventana, golpes = golpes, mec = mec }
   local m = mejora_rango(yo.progreso, datos.id)
-  if mec.forma == "propio" or mec.forma == "circulo" then
-    if mec.cura and mec.forma == "propio" then
-      yo.vida = math.min(VIDA_MAX, yo.vida + math.floor(mec.cura / 100 * VIDA_MAX * m))
-    end
-    if mec.cura_s then
-      yo.regen = { por_tick = mec.cura_s / 100 * VIDA_MAX * m / TICKS, hasta = state.tick + (mec.duracion or 1) * TICKS }
-    end
-    if mec.escudo then
-      yo.escudo = mec.escudo / 100 * VIDA_MAX * m
-      yo.escudo_hasta = state.tick + (mec.duracion or 1) * TICKS
-    end
-    if mec.mejora and mec.mejora.sin_ko then
-      yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
-    end
+  local vm = P.vm_de(yo)
+  if mec.cura then P.dar_cura(yo, mec.cura / 100 * vm * m * 1.5) end
+  if mec.cura_s then P.dar_cura(yo, mec.cura_s / 100 * vm * m * (mec.duracion or 1) * 1.2) end   -- %/s
+  if (mec.forma == "propio" or mec.forma == "circulo") and mec.mejora and mec.mejora.sin_ko then
+    yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
   end
   local vista = { lanzador = id_yo, id = datos.id }
   for _, k in ipairs({ "x", "z", "dx", "dz", "px", "pz" }) do
@@ -1016,7 +1211,6 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   end
 end
 
--- Golpe de habilidad a otro jugador: dentro de la ventana del lanzamiento, del otro bando y al alcance.
 -- ¿`otro` está delante de `yo` según hacia dónde mira su personaje (yo.a, el ángulo del modelo)? El cliente solo
 -- pega en un cono frontal de 120°; acá se acepta la mitad de adelante (margen por la latencia). Pegados, siempre.
 local function delante(yo, otro)
@@ -1027,6 +1221,7 @@ local function delante(yo, otro)
   return (dx * math.sin(a) + dz * math.cos(a)) / d >= 0.0
 end
 
+-- Golpe de habilidad a otro jugador: dentro de la ventana del lanzamiento, del otro bando y al alcance.
 local function golpe_habilidad(dispatcher, state, id_yo, yo, datos)
   local l = yo.lanzamientos and yo.lanzamientos[datos.id]
   local otro = state.jugadores[datos.objetivo]
@@ -1042,26 +1237,52 @@ local function golpe_habilidad(dispatcher, state, id_yo, yo, datos)
     return                                     -- nada de daño hacia atrás
   end
   l.golpes = l.golpes - 1
-  local base
-  if l.mec.invoca then
-    base = ataque_medio(yo.progreso) * (l.mec.invoca.pct or 40) / 100
-  else
-    base = poder_de(yo.progreso) * (l.mec.pct or 0) / 100
-  end
-  if base <= 0 then
-    return
-  end
-  local danio = base * mejora_rango(yo.progreso, datos.id)
-  if l.mec.critico or math.random() < prob_critico(yo.progreso) then
-    danio = danio * 1.5
-  end
-  danar(dispatcher, state, id_yo, yo, datos.objetivo, otro, math.max(1, math.floor(danio + 0.5)), datos.id)
-  if l.mec.robo then
-    yo.vida = math.min(VIDA_MAX, yo.vida + math.floor(danio * l.mec.robo / 100))
-  end
+  P.golpe_pvp(dispatcher, state, id_yo, yo, datos.objetivo, otro, datos.danio, P.tope_habilidad(yo, datos.id, l.mec),
+            { habilidad = datos.id, robo = l.mec.robo })
 end
 
--- Apoyo a un aliado: cura, escudo o revivir; mismo bando y al alcance.
+-- Ataque básico a otro jugador: al alcance de su arma, delante y al ritmo de su agilidad (dos armas: 2 golpes).
+function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
+  local otro = state.jugadores[datos.objetivo]
+  if not otro or otro.ko > 0 or otro.bando == yo.bando or not otro.x then return end
+  local rc = raza_corta(yo.raza)
+  local alcance = ALCANCE_RAZA[rc] or ALCANCE
+  if distancia2(yo, otro) > alcance * alcance or not delante(yo, otro) then return end
+  if yo.enfriamiento <= 0 then
+    yo.enfriamiento = enfriamiento_golpe(yo.progreso)
+    yo.segundo_golpe = DOS_ARMAS[rc] and 1 or 0
+  else
+    yo.segundo_golpe = 0                       -- dos armas: el 2.º golpe entra dentro del mismo enfriamiento
+  end
+  local tope = P.ataque_max(yo) * P.mult_tope(yo.progreso)
+  local ejecuta = nil
+  -- Pacto de sombra (Ninja): con el otro bajo 10% de vida, el golpe lo ejecuta
+  local pacto = yo.lanzamientos and yo.lanzamientos["husky_siberiano__pacto_sombra"]
+  if datos.ejecuta and pacto and pacto.hasta >= state.tick and otro.vida <= 0.12 * P.vm_de(otro) then
+    tope = math.max(tope, otro.vida + 1)
+    ejecuta = true
+  end
+  -- Samurái: el corte limpio (4.º golpe de la serie, lo cuenta el cliente) ignora 30% de la reducción
+  local ignora = (rc == "gato_rubio" and datos.corte) and 0.3 or nil
+  P.golpe_pvp(dispatcher, state, id_yo, yo, datos.objetivo, otro, datos.danio, tope,
+            { fisico = true, ignora = ignora, ejecuta = ejecuta })
+end
+
+-- Daño que sigue al golpe (quemado, veneno, maldición, estallido de marcas, espinas, 2.º objetivo...): cerca, a un
+-- ritmo razonable y con un tope por golpe.
+function P.golpe_efecto(dispatcher, state, id_yo, yo, datos)
+  local otro = state.jugadores[datos.objetivo]
+  if not otro or otro.ko > 0 or otro.bando == yo.bando or not otro.x or not yo.x
+      or distancia2(yo, otro) > 25 * 25 or (yo.cupo_efectos or 0) < 1 then
+    return
+  end
+  yo.cupo_efectos = yo.cupo_efectos - 1
+  local tope = math.max(P.ataque_max(yo), poder_de(yo.progreso)) * 3 + 0.1 * P.vm_de(otro)
+  P.golpe_pvp(dispatcher, state, id_yo, yo, datos.objetivo, otro, datos.danio, tope, {})
+end
+
+-- Apoyo a un aliado (cura, cura en el tiempo, escudo, mejoras, sin KO, quitar estados): mismo bando y al alcance.
+-- Revivir lo hace el servidor; lo demás se le pasa al aliado (OP_APOYO_ENTRANTE) y lo aplica su cliente.
 local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
   local l = yo.lanzamientos and yo.lanzamientos[datos.id]
   local otro = state.jugadores[datos.objetivo]
@@ -1075,22 +1296,17 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
   local m = mejora_rango(yo.progreso, datos.id)
   if l.mec.revive and otro.ko > 0 then
     otro.ko = 0
-    otro.vida = math.floor(VIDA_MAX * l.mec.revive / 100)
+    otro.vida = math.floor(P.vm_de(otro) * l.mec.revive / 100)
     dispatcher.broadcast_message(OP_REVIVIR, nk.json_encode({ objetivo = datos.objetivo }))
   elseif otro.ko == 0 then
-    if l.mec.cura then
-      otro.vida = math.min(VIDA_MAX, otro.vida + math.floor(l.mec.cura / 100 * VIDA_MAX * m))
-    end
-    if l.mec.cura_s then
-      otro.regen = { por_tick = l.mec.cura_s / 100 * VIDA_MAX * m / TICKS, hasta = state.tick + (l.mec.duracion or 1) * TICKS }
-    end
-    if l.mec.escudo then
-      otro.escudo = l.mec.escudo / 100 * VIDA_MAX * m
-      otro.escudo_hasta = state.tick + (l.mec.duracion or 1) * TICKS
-    end
+    local vm = P.vm_de(otro)
+    if l.mec.cura then P.dar_cura(otro, l.mec.cura / 100 * vm * m * 1.5) end
+    if l.mec.cura_s then P.dar_cura(otro, l.mec.cura_s / 100 * vm * m * (l.mec.duracion or 1) * 1.2) end
     if l.mec.mejora and l.mec.mejora.sin_ko then
       otro.sin_ko_hasta = state.tick + (l.mec.duracion or 1) * TICKS
     end
+    dispatcher.broadcast_message(P.OP_APOYO_ENTRANTE, nk.json_encode({ id = datos.id, de = id_yo, m = m }),
+                                 { otro.presencia })
   end
   l.hasta = math.min(l.hasta, state.tick + TICKS)            -- un apoyo por lanzamiento y aliado cercano
 end
@@ -1405,7 +1621,7 @@ local function comprar(dispatcher, state, id_yo, yo, id)
   dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = yo.monedas_bg }), { yo.presencia })
 end
 
--- Poción de la bolsa: cura la vida del PvP (la del cliente contra monstruos la cura el cliente).
+-- Poción de la bolsa: la cura el cliente (y la informa con OP_CURA); acá se gasta y se permite esa cura.
 local function usar(state, yo, id)
   local c = USABLES[id]
   local pr = yo.progreso
@@ -1414,7 +1630,7 @@ local function usar(state, yo, id)
   yo.pocion_lista = state.tick + math.floor((c.espera or 10) * TICKS)
   pr.bolsa[id] = pr.bolsa[id] - 1
   if pr.bolsa[id] <= 0 then pr.bolsa[id] = nil end
-  yo.vida = math.min(VIDA_MAX, yo.vida + VIDA_MAX * (c.valor or 0.3))
+  P.dar_cura(yo, P.vm_de(yo) * (c.valor or 0.3))          -- la cura la hace el cliente y la informa (OP_CURA)
 end
 
 
@@ -2142,9 +2358,10 @@ function M.match_join(_, dispatcher, _, state, presences)
       state.jugadores[pr.user_id] = {
         presencia = pr, nombre = (type(p.nombre) == "string" and p.nombre ~= "") and p.nombre or pr.username, bando = p.bando, raza = p.raza, progreso = progreso,
         sexo = sexo_valido(p.sexo), x = x, y = y, z = z, a = 0, m = false,
-        vida = VIDA_MAX, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
+        vida = 0, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
         oro = tonumber(p.oro) or 0, gremio = p.gremio,
       }
+      state.jugadores[pr.user_id].vida = P.vm_de(state.jugadores[pr.user_id])     -- entra con la vida llena
       dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = tonumber(p.oro) or 0, ganado = 0 }), { pr })
       if state.mercado then cobrar_pendiente(dispatcher, state.jugadores[pr.user_id], pr.user_id) end
       -- la party vive en la partida del mundo: si ya era de una (volvió de una batalla), sigue en ella
@@ -2243,6 +2460,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
           if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
+          yo.iv = datos.iv == true              -- invisible: el otro bando no lo ve
           -- montura en la que va ("" = a pie): solo una que haya creado y con su nivel; los demás la ven en OP_ESTADO
           if type(datos.mo) == "string" then
             local m, pr = MONTURAS[datos.mo], yo.progreso or {}
@@ -2308,63 +2526,39 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         golpe_habilidad(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_HABILIDAD_APOYO and yo.ko == 0 and type(datos.id) == "string" then
         apoyo_habilidad(dispatcher, state, msg.sender.user_id, yo, datos)
-      elseif msg.op_code == OP_ATACAR and yo.ko == 0 and yo.x
-          and (yo.enfriamiento <= 0 or (yo.segundo_golpe or 0) > 0) then
-        local otro = state.jugadores[datos.objetivo]
-        if otro and otro.ko == 0 and otro.bando ~= yo.bando and otro.x then
-          local dx, dz = otro.x - yo.x, otro.z - yo.z
-          local rc = raza_corta(yo.raza)
-          local alcance = ALCANCE_RAZA[rc] or ALCANCE
-          if dx * dx + dz * dz <= alcance * alcance and delante(yo, otro) then
-            -- dos armas: el 2º golpe (mano izquierda) entra dentro del mismo enfriamiento
-            if yo.enfriamiento <= 0 then
-              yo.enfriamiento = enfriamiento_golpe(yo.progreso)
-              yo.segundo_golpe = DOS_ARMAS[rc] and 1 or 0
-            else
-              yo.segundo_golpe = 0
-            end
-            local danio = math.random(DANIO_MIN, DANIO_MAX)
-            if DOS_ARMAS[rc] then danio = math.floor(danio * 0.6 + 0.5) end
-            -- Samurái (Gato rubio con katana): cada 4.º golpe seguido al mismo jugador es un corte limpio de 180%
-            -- que ignora 30% de su reducción de daño (juego3d/habilidades/samurai.gd hace lo mismo con monstruos).
-            local ignora = nil
-            if rc == "gato_rubio" and (yo.progreso.equipo or {}).arma then
-              if yo.serie_objetivo ~= datos.objetivo or (yo.serie_tick or 0) < state.tick - 4 * TICKS then
-                yo.serie_golpes = 0
-              end
-              yo.serie_objetivo, yo.serie_tick = datos.objetivo, state.tick
-              yo.serie_golpes = (yo.serie_golpes or 0) + 1
-              if yo.serie_golpes >= 4 then
-                yo.serie_golpes = 0
-                danio = math.floor(danio * 1.8 + 0.5)
-                ignora = 0.3
-              end
-            end
-            danar(dispatcher, state, msg.sender.user_id, yo, datos.objetivo, otro, danio, nil, ignora)
-          end
+      elseif msg.op_code == OP_ATACAR and yo.ko == 0 and yo.x and type(datos.objetivo) == "string" then
+        if datos.e then                       -- daño que sigue al golpe (quemado, veneno, marcas, espinas...)
+          P.golpe_efecto(dispatcher, state, msg.sender.user_id, yo, datos)
+        elseif yo.enfriamiento <= 0 or (yo.segundo_golpe or 0) > 0 then
+          P.ataque_basico(dispatcher, state, msg.sender.user_id, yo, datos)
         end
+      elseif msg.op_code == P.OP_GOLPE_RESULTADO then
+        P.golpe_resultado(dispatcher, state, msg.sender.user_id, yo, datos)
+      elseif msg.op_code == P.OP_CURA then
+        P.cura_informada(state, yo, datos)
+      elseif msg.op_code == P.OP_ESTADO_PVP and yo.ko == 0 and type(datos.objetivo) == "string" then
+        P.estado_pvp(dispatcher, state, msg.sender.user_id, yo, datos)
       end
     end
   end
-  -- enfriamientos, curas en el tiempo, escudos y KO
+  -- vida máxima, cura permitida, ritmo de estados y efectos, golpes sin contestar, enfriamientos y KO
   for id, j in pairs(state.jugadores) do
-    if j.regen and j.ko == 0 then
-      if j.regen.hasta < tick then
-        j.regen = nil
-      else
-        j.vida = math.min(VIDA_MAX, j.vida + j.regen.por_tick)
-      end
+    if tick % TICKS == 0 or not j.vm then      -- subió de nivel, cambió de equipo...: misma fracción de vida
+      local antes = j.vm
+      j.vm = P.vida_max_de(j)
+      if antes and antes ~= j.vm then j.vida = math.floor(j.vida * j.vm / antes + 0.5) end
     end
-    if j.escudo_hasta and j.escudo_hasta < tick then
-      j.escudo, j.escudo_hasta = 0, nil
-    end
+    j.cura_libre = math.min(0.2 * j.vm, (j.cura_libre or 0) + 0.01 * j.vm / TICKS)   -- regeneración: 1%/s
+    j.cupo_estados = math.min(12, (j.cupo_estados or 12) + 0.8)
+    j.cupo_efectos = math.min(20, (j.cupo_efectos or 20) + 1.5)
+    if j.ko == 0 then P.golpes_vencidos(dispatcher, state, id, j) end
     if j.enfriamiento > 0 then
       j.enfriamiento = j.enfriamiento - 1
     end
     if j.ko > 0 then
       j.ko = j.ko - 1
       if j.ko == 0 then
-        j.vida = VIDA_MAX
+        j.vida = P.vm_de(j)
         local b = BASES[j.bando] or BASES.gatos
         if state.bg then b = BG.modos[state.bg.modo].bases[j.bando] end
         if b then                               -- reaparece en la base de su bando (el cliente se pone ahí)
@@ -2379,9 +2573,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   for id, j in pairs(state.jugadores) do
     if j.x then
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo,
-                            x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0,
+                            x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), vm = P.vm_de(j), ko = j.ko > 0,
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
+                            iv = j.ko == 0 and j.iv == true or nil,
                             vu = j.ko == 0 and j.vu == true })
     end
   end

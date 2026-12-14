@@ -1,13 +1,14 @@
 extends Node
 ## Une la escena del mundo con la red: manda la posición del jugador (10 veces por segundo), crea y mueve a
 ## los otros jugadores, y muestra los golpes PvP (daño flotante), el KO (estrellitas) y la reaparición en la base.
+## PvP: los golpes que me llegan los resuelvo yo con mis defensas (jugador3d.recibir_golpe_pvp) y le contesto al
+## servidor cuánto me quitaron; los estados y los apoyos que me ponen otros jugadores se aplican aquí.
 
 const Son := preload("res://juego3d/audio/son.gd")
 const JugadorRemoto := preload("res://juego3d/red/jugador_remoto.gd")
 const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const ENVIO := 0.1                 # segundos entre envíos de posición
-const VIDA_MAX := 2000
 
 var jugador: CharacterBody3D = null
 var mundo: Node = null
@@ -32,6 +33,9 @@ func _ready() -> void:
 	Red.reaparecer.connect(_reaparecer)
 	Red.habilidad_vista.connect(_habilidad_vista)
 	Red.revivir.connect(_revivir)
+	Red.golpe_entrante.connect(_golpe_entrante)
+	Red.estado_puesto.connect(_estado_puesto)
+	Red.apoyo_entrante.connect(_apoyo_entrante)
 	_enviar()
 
 
@@ -45,7 +49,7 @@ func _process(delta: float) -> void:
 func _enviar() -> void:
 	if jugador != null and not jugador.ko:
 		Red.enviar_movimiento(jugador.global_position, jugador.angulo(), jugador.caminando(), jugador.golpes, jugador._dur_ataque,
-				jugador.punto_ataque, jugador.montura, jugador.volando)
+				jugador.punto_ataque, jugador.montura, jugador.volando, jugador.invisible)
 
 
 func _estado(lista: Array) -> void:
@@ -73,9 +77,10 @@ func _golpe(d: Dictionary) -> void:
 	var cabeza := Vector3.ZERO
 	if obj == Red.usuario_id:
 		cabeza = jugador.global_position + Vector3(0, 2.3, 0)
-		Son.ef(jugador.sonido_voz("herido"), jugador.global_position + Vector3(0, 1, 0))
-		# el servidor lleva la vida del PvP sobre VIDA_MAX: se pasa la misma fracción a la vida del jugador
-		jugador.perder_vida_pvp(float(d.get("danio", 0)) / VIDA_MAX)
+		if d.get("forzado", false):
+			# no contesté a tiempo y lo resolvió el servidor: se pasa la misma fracción de su vida máxima a la mía
+			Son.ef(jugador.sonido_voz("herido"), jugador.global_position + Vector3(0, 1, 0))
+			jugador.perder_vida_pvp(float(d.get("danio", 0)) / maxf(1.0, float(d.get("vm", 2000))))
 	elif _remotos.has(obj):
 		cabeza = _remotos[obj].cabeza()
 	else:
@@ -88,27 +93,47 @@ func _golpe(d: Dictionary) -> void:
 		elif cam.is_position_behind(cabeza):
 			p = Vector2(-1000, -1000)
 		NumeroFlotante.crear(_capa, p, int(d.get("danio", 0)))
-	_estado_de_habilidad(d, obj)
 
 
-## Si el golpe fue de una habilidad con efecto de estado, se aplica (a mí de verdad; al otro, cómo se ve).
-func _estado_de_habilidad(d: Dictionary, obj: String) -> void:
-	var id = d.get("habilidad")
-	if id == null or not id is String:
-		return
-	var h := _habilidad(id)
-	var est: Dictionary = h.get("mecanica", {}).get("estado", {})
-	if est.is_empty():
-		return
+## Otro jugador me pegó: aplico lo mío (como contra un monstruo) y le digo al servidor cuánto me quitó.
+func _golpe_entrante(d: Dictionary) -> void:
+	var final := 0
+	if jugador != null and not jugador.ko:
+		var de: Node3D = _remotos.get(str(d.get("atacante", "")))
+		final = jugador.recibir_golpe_pvp(int(d.get("danio", 0)), de, bool(d.get("fisico", false)),
+				clampf(float(d.get("ignora", 0.0)), 0.0, 1.0), bool(d.get("ejecuta", false)))
+	Red.golpe_resultado(int(d.get("n", 0)), final)
+
+
+## Un jugador le puso un estado a alguien: si soy yo, lo aplico de verdad (con mis inmunidades y cartas); si es
+## otro, para que se vea (y cuente para mis golpes, como "marcado").
+func _estado_puesto(d: Dictionary) -> void:
+	var obj := str(d.get("objetivo", ""))
 	var nodo: Node3D = jugador if obj == Red.usuario_id else _remotos.get(obj)
-	var quien: Node3D = _remotos.get(str(d.get("atacante", "")))
-	if nodo == null:
+	if nodo == null or not is_instance_valid(nodo):
 		return
-	var valor := float(est.get("valor", 0))
-	if str(est["tipo"]) in ["quemado", "veneno", "maldito"]:
-		valor = 0.0                          # el daño en el tiempo lo calcula el servidor con los golpes
-	Estados.de(nodo).aplicar(str(est["tipo"]), float(est["s"]), valor,
-			quien.global_position if quien else nodo.global_position, quien)
+	var quien: Node3D = _remotos.get(str(d.get("atacante", "")))
+	var tipo := str(d.get("tipo", ""))
+	var desde := Vector3(float(d.get("x", nodo.global_position.x)), nodo.global_position.y, float(d.get("z", nodo.global_position.z)))
+	if quien != null and is_instance_valid(quien):
+		desde = quien.global_position
+	Estados.desde_red = true
+	if tipo == "revelar":
+		Estados.de(nodo)._revelar()
+	else:
+		Estados.de(nodo).aplicar(tipo, float(d.get("s", 0)), float(d.get("v", 0)), desde, quien)
+	Estados.desde_red = false
+
+
+## Un aliado me tiró una habilidad de apoyo: cura, cura en el tiempo, escudo, mejoras, sin KO, quitar estados.
+func _apoyo_entrante(d: Dictionary) -> void:
+	var lan = jugador.get("lanzador") if jugador != null else null
+	if lan == null or jugador.ko:
+		return
+	var h := _habilidad(str(d.get("id", "")))
+	if h.is_empty():
+		return
+	lan.aplicar_apoyo(h.get("mecanica", {}), clampf(float(d.get("m", 1.0)), 1.0, 2.0))
 
 
 ## Habilidad por id en cualquier raza (para las de otros jugadores).
@@ -121,7 +146,7 @@ static func _habilidad(id: String) -> Dictionary:
 	return {}
 
 
-## Otro jugador lanzó una habilidad: se dibuja igual que la mía, sin daño (el servidor hace la mecánica).
+## Otro jugador lanzó una habilidad: se dibuja igual que la mía, sin daño (sus golpes y estados me llegan aparte).
 func _habilidad_vista(d: Dictionary) -> void:
 	var r: Node3D = _remotos.get(str(d.get("lanzador", "")))
 	var lan = jugador.get("lanzador")

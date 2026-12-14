@@ -22,6 +22,10 @@ class_name Estados
 ##   pulgas(valor %)    pulguitas verdes saltando; ataca ese % más lento (mult_cadencia_estados)
 ##   aterrorizado       carita de fantasma encima; huye (se aleja de `desde` valor bloques) y no ataca
 ##   eclipsado          no ve el minimapa (lo consulta el HUD del jugador)
+##
+## PvP: un estado que el jugador le pone a otro jugador de la red se le manda (Red.estado_pvp) y él lo aplica en su
+## juego con sus inmunidades y cartas (y los demás lo ven). Aquí queda la copia que se ve; el daño de quemado, veneno
+## y maldito lo siguen contando estos tics, que le llegan como golpes (jugador_remoto.recibir_golpe).
 
 const SonE := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
@@ -36,6 +40,9 @@ const CONTROL := ["aturdido", "congelado", "petrificado", "derribado", "enredado
 const INMUNE_PETRIFICAR := 3.0       # al terminar una petrificación, no se puede volver a petrificar en 3 s
 const PIEDRA := Color(0.58, 0.58, 0.6)
 const COLORES_MALDICION := [Color(0.55, 0.25, 0.8), Color(0.4, 0.95, 0.45), Color(0.3, 0.12, 0.45)]
+
+## true mientras se aplica un estado que llegó por la red (no se vuelve a mandar).
+static var desde_red := false
 
 var objetivo: Node3D = null
 var activos := {}            # tipo -> {hasta, valor, ...}
@@ -96,6 +103,8 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 		s *= float(quien.mult_duracion_que_aplica(tipo))
 	if s <= 0.0:
 		return
+	if _de_la_red() and not desde_red:
+		Red.estado_pvp(str(objetivo.get("id")), tipo, s, valor)
 	if tipo in ["derribado", "empujado"] and objetivo.get("inderribable_hasta") != null and float(objetivo.get("inderribable_hasta")) > _ahora():
 		return
 	if tipo in INMUNE_A and objetivo.get("inmune_hasta") != null and float(objetivo.get("inmune_hasta")) > _ahora():
@@ -184,6 +193,8 @@ func mult_cadencia() -> float:
 
 ## Petrificado: si estaba invisible o en sigilo, queda a la vista.
 func _revelar() -> void:
+	if _de_la_red() and not desde_red:
+		Red.estado_pvp(str(objetivo.get("id")), "revelar", 0.5, 0.0)
 	if objetivo.get("invisible") != true:
 		return
 	var lz = objetivo.get("lanzador")
@@ -346,7 +357,14 @@ func _process(delta: float) -> void:
 		_sincronizar_objetivo()
 
 
+## Otro jugador conectado (no un bot): sus estados los aplica su juego.
+func _de_la_red() -> bool:
+	return objetivo.has_method("es_jugador_red") and objetivo.es_jugador_red()
+
+
 func _mover_objetivo(paso: Vector3) -> void:
+	if _de_la_red():
+		return                                   # se mueve él (en su juego) y lo vemos por su posición
 	if objetivo.has_method("recibir_golpe_bot"):
 		objetivo.set("_p", objetivo.get("_p") + paso)      # bot: se mueve por su posición
 	elif objetivo is CharacterBody3D:

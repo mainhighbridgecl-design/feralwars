@@ -189,7 +189,7 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 		d *= em.mult_danio_recibido()
 		d *= _cazador_de_almas(em)
 		d *= _golpe_al_indefenso(em)
-	if mejora_valor("pacto") > 0.0 and not _es_remoto(obj):
+	if mejora_valor("pacto") > 0.0:
 		d = Ninja.pacto(self, obj, d)
 	Samurai.robo(self, d)
 	return int(round(d))
@@ -226,7 +226,8 @@ func _de_sombra(id: String) -> bool:
 
 
 ## El daño que recibe el jugador pasa por aquí: invulnerable, esquive, bloqueo, defensa, escudo, sin KO.
-func al_recibir(danio: int, de: Node3D = null) -> int:
+## fisico: golpe físico (los de los monstruos y el ataque básico de otro jugador; no las habilidades de un jugador).
+func al_recibir(danio: int, de: Node3D = null, fisico := true) -> int:
 	en_combate()
 	var d := float(danio)
 	var cabeza := jugador.global_position + Vector3(0, 2.3, 0)
@@ -236,8 +237,8 @@ func al_recibir(danio: int, de: Node3D = null) -> int:
 	d = Samurai.al_recibir(self, d)
 	if d <= 0.0:
 		return 0
-	# Ninja: los golpes de los monstruos son cuerpo a cuerpo (físicos)
-	if mejora_valor("kawarimi") > 0.0:
+	# Ninja: Kawarimi esquiva el primer golpe físico
+	if mejora_valor("kawarimi") > 0.0 and fisico:
 		Ninja.kawarimi(self, de)
 		return 0
 	if mejora_valor("iaido") > 0.0 and (de == null or _plano(de.global_position - jugador.global_position).length() <= 3.5):
@@ -621,7 +622,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 		if ctx.has("al_golpe"):
 			(ctx["al_golpe"] as Callable).call(o)
 		var solo: bool = ctx["solo_visual"]
-		if not solo and not _es_remoto(o):
+		if not solo:
 			if mec.has("marca"):
 				Ninja.marcar(self, o, int(mec["marca"]))
 			if mec.has("jala"):
@@ -633,7 +634,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 		if pct > 0.0 and not solo:
 			var d := _calcular(ctx, o, pct)
 			_golpe_directo(o, d, str(ctx["id"]))
-			if _pasiva("filo_dentado") and not _es_remoto(o):
+			if _pasiva("filo_dentado"):
 				var ef := Estados.de(o)
 				if ef:
 					ef.aplicar("debilitado", 3.0, 10.0)
@@ -641,7 +642,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("luz_que_pega") and quien == jugador:
 				jugador.curar(int(d * 0.15))
 				_brilla("luz_que_pega")
-			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("icono", "")) == "fuego" and not _es_remoto(o):
+			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("icono", "")) == "fuego":
 				var eb := Estados.de(o)
 				if eb:
 					eb.aplicar("quemado", 3.0, 0.3 * _poder())
@@ -653,14 +654,14 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("vinculo_de_almas") and quien == jugador:
 				jugador.curar(maxi(1, int(d * 0.1)))
 				_brilla("vinculo_de_almas")
-		if mec.get("revela", false) and not solo and not _es_remoto(o):
+		if mec.get("revela", false) and not solo:
 			var er := Estados.de(o)
 			if er:
 				er._revelar()
 		var est: Dictionary = mec.get("estado", {})
 		if mec.has("estado_ultimo") and ultimo:
 			est = mec["estado_ultimo"]
-		if not est.is_empty() and not _es_remoto(o):
+		if not est.is_empty():
 			var e := Estados.de(o)
 			if e:
 				var valor := float(est.get("valor", 0))
@@ -694,7 +695,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		d *= est.mult_danio_recibido()
 	if mec.has("ejecuta"):
 		var vida_o = o.get("vida")
-		var max_o = o.get("vida_max") if o.get("vida_max") != null else o.get("VIDA_MAX")
+		var max_o = Ninja._vida_max(o)
 		if vida_o != null and max_o != null and float(max_o) > 0.0 and float(vida_o) / float(max_o) < float(mec["ejecuta"]) / 100.0:
 			d *= 2.0
 	if est and (est.tiene("frenado") or est.tiene("congelado")) and _pasiva("escarcha"):
@@ -757,17 +758,22 @@ func _por_la_espalda(o: Node3D) -> bool:
 	return frente.dot(hacia_mi) < -0.4
 
 
+## Golpe ya calculado. A otro jugador de verdad el daño va por la red (con el id de la habilidad, para que el
+## servidor lo valide; sin id es daño que sigue a otro golpe) y él aplica sus defensas, como un monstruo.
 func _golpe_directo(o: Node3D, d: int, id := "") -> void:
 	if _es_remoto(o):
 		if not (o.get("ko") == true):
-			Red.golpe_habilidad(id, str(o.get("id")))
+			if id == "":
+				o.recibir_golpe(d)
+			else:
+				Red.golpe_habilidad(id, str(o.get("id")), d)
 		return
 	o.recibir_golpe(d)
 
 
-## Otro jugador de verdad (el golpe lo resuelve el servidor). Los bots (sin conexión) se golpean aquí mismo.
+## Otro jugador de verdad, conectado. Los bots (sin conexión) se golpean aquí mismo.
 func _es_remoto(o: Node) -> bool:
-	return o.has_method("cabeza") and o.get("id") != null and o != jugador and not o.has_method("recibir_golpe_bot")
+	return o != jugador and o.has_method("es_jugador_red") and o.es_jugador_red()
 
 
 # ------------------------------------------------------------------ aliados, curas en zona, revivir
@@ -833,6 +839,26 @@ func _sobre_aliado(ctx: Dictionary) -> void:
 			Red.apoyo_habilidad(str(ctx["id"]), str(a.get("id")))
 			if mec.has("revive") and a.has_method("poner_ko"):
 				a.poner_ko(false)
+
+
+## Un aliado me tiró una habilidad de apoyo (llega por la red): se aplica igual que las mías, con su mejora de rango
+## (m). Revivir lo hace el servidor.
+func aplicar_apoyo(mec: Dictionary, m: float) -> void:
+	var dur := float(mec.get("duracion", 1))
+	if mec.has("cura"):
+		var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * m)
+		jugador.curar(n)
+		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 56)
+	if mec.has("cura_s"):
+		_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * m, _ahora() + dur, 0.0])
+	if mec.has("escudo"):
+		Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * m, dur)
+	if mec.has("mejora"):
+		_poner_mejoras(mec["mejora"], dur)
+	if mec.get("quita_estados", false):
+		var e := Estados.si_hay(jugador)
+		if e:
+			e.quitar_malos()
 
 
 ## El aliado al que apunta una habilidad de apoyo: el KO más cercano (revivir), el herido más cercano o uno mismo.
@@ -1009,7 +1035,7 @@ func _invocar(ctx: Dictionary) -> void:
 				acum[1] = float(inv.get("cada", 1))
 				if ctx.has("golpe_invocacion"):
 					(ctx["golpe_invocacion"] as Callable).call(nodo, obj)
-				if inv.has("aterroriza") and not acum[2] and not ctx["solo_visual"] and not _es_remoto(obj):
+				if inv.has("aterroriza") and not acum[2] and not ctx["solo_visual"]:
 					var et := Estados.de(obj)          # Manada espectral: el primer golpe de cada lobo aterroriza
 					if et:
 						et.aplicar("aterrorizado", float(inv["aterroriza"]), 2.0, n.global_position, quien)
@@ -1078,8 +1104,8 @@ func _mas_cercano(c: Vector3, alcance: float, excluir: Array = [], quien: Node3D
 	var mejor: Node3D = null
 	var mejor_d := alcance
 	for o in _enemigos(quien if quien else jugador):
-		if o in excluir:
-			continue
+		if o in excluir or o.get("invisible") == true:
+			continue                                   # a un jugador invisible no se le apunta (las áreas sí lo tocan)
 		var v := _plano(o.global_position - c)
 		if cono != Vector3.ZERO and v.length() > 0.3 and v.normalized().dot(cono) < 0.5:
 			continue                                   # detrás o al lado: fuera del cono frontal (120°)

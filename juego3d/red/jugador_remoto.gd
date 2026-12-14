@@ -1,7 +1,9 @@
 extends Node3D
 ## Otro jugador visto por la red: su raza, posición y dirección suavizadas, animación de caminar,
 ## KO con estrellitas y su nombre encima (en pantalla, como el HUD).
-## Si es del bando contrario, está en el grupo "objetivo_combate": el ataque del jugador lo pide al servidor.
+## Si es del bando contrario, está en el grupo "objetivo_combate": el ataque y las habilidades del jugador le pegan
+## igual que a un monstruo, pero el daño (ya calculado) va al servidor, que se lo pasa a ese jugador para que aplique
+## sus defensas (jugador3d.recibir_golpe_pvp).
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
@@ -21,7 +23,17 @@ var bando := ""
 var raza := ""
 var sexo := "macho"                # "macho" o "hembra" (del estado del servidor; sin él, macho)
 var vida := 2000
+var vm := 2000                     # su vida máxima (OP_ESTADO "vm"): la leen Ejecutar, Honor, Pacto de sombra...
 var ko := false
+var _enemigo := false
+## Invisible (OP_ESTADO "iv"): si es del otro bando no se ve ni se le apunta, pero los golpes en área lo tocan.
+var invisible := false:
+	set(v):
+		if v == invisible:
+			return
+		invisible = v
+		if _enemigo:
+			_modelo.visible = not v
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
 var _t_ataque := 0.0
 var cuadro_activo := 0             # el cuadro que se ve (el efecto de las habilidades de arma sigue al arma)
@@ -57,7 +69,8 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	add_child(_modelo)
 	if cargar_al_iniciar:
 		_modelos = Razas.cargar_modelos(raza, _modelo, sexo)
-	if bando != mi_bando:
+	_enemigo = bando != mi_bando
+	if _enemigo:
 		add_to_group("objetivo_combate")
 	else:
 		add_to_group("aliado_combate")      # curas, escudos y revivir de las habilidades de apoyo
@@ -101,6 +114,8 @@ func actualizar(d: Dictionary) -> void:
 	if nueva < vida and not ko:
 		Son.ef(("perro_" if raza.begins_with("perro_") else "gato_") + "herido", global_position + Vector3(0, 1, 0))
 	vida = nueva
+	vm = maxi(1, int(d.get("vm", vm)))
+	invisible = bool(d.get("iv", false))
 	poner_ko(bool(d.get("ko", false)))
 
 
@@ -180,10 +195,21 @@ func poner_ko(valor: bool) -> void:
 		_estrellas = null
 
 
-## Llamado por el ataque del jugador: el servidor decide el daño.
-func recibir_golpe(_danio: int) -> void:
-	if not ko:
-		Red.atacar(id)
+## Es un jugador de verdad, conectado (los bots, que heredan de aquí, dicen que no).
+func es_jugador_red() -> bool:
+	return true
+
+
+## El ataque básico del jugador le pegó: manda el daño calculado (el servidor lo valida y se lo pasa).
+func recibir_ataque(danio: int, extra := {}) -> void:
+	if not ko and danio > 0:
+		Red.atacar(id, danio, extra)
+
+
+## Cualquier otro daño (quemado, veneno, maldición, marcas, espinas, 2.º objetivo...).
+func recibir_golpe(danio: int) -> void:
+	if not ko and danio > 0:
+		Red.golpe_efecto(id, danio)
 
 
 func cabeza() -> Vector3:
@@ -240,7 +266,7 @@ func _process(delta: float) -> void:
 	if _etiqueta != null and cam != null:
 		var p := cam.unproject_position(cabeza())
 		_etiqueta.position = p - Vector2(_etiqueta.size.x * 0.5, _etiqueta.size.y)
-		_etiqueta.visible = not cam.is_position_behind(cabeza())
+		_etiqueta.visible = not cam.is_position_behind(cabeza()) and not (invisible and _enemigo)
 
 
 func _exit_tree() -> void:

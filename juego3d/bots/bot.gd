@@ -361,6 +361,15 @@ func recibir_golpe_bot(d: int, de: Node3D) -> void:
 		_objetivo = de
 
 
+## Un bot no es un jugador conectado: sus golpes se resuelven aquí mismo.
+func es_jugador_red() -> bool:
+	return false
+
+
+func recibir_ataque(d: int, _extra := {}) -> void:
+	recibir_golpe(d)
+
+
 ## Golpe del jugador (ataque básico o habilidad).
 func recibir_golpe(d: int) -> void:
 	_recibir(d)
