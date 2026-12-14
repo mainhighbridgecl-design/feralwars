@@ -476,17 +476,17 @@ func _layout_pc() -> void:
 			l.add_theme_color_override("font_color", Color(1.0, 0.92, 0.7))
 			l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.08))
 			l.add_theme_constant_override("outline_size", 6)
-			l.position = Vector2(4, -2)
+			l.position = Vector2(1, -7)
 			if n == boton_ataque:              # "Clic" abajo al centro, sin pisar la huella
 				l.add_theme_font_size_override("font_size", 15)
-				l.position = Vector2(w / 2.0 - 14.0, hgt - 6.0)
+				l.position = Vector2(w / 2.0 - 14.0, hgt - 12.0)
 			n.add_child(l)
 		x += w + SEP
 	# fondo de la barra
 	var fondo := Panel.new()
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.06, 0.1, 0.5)
-	st.border_color = Color(1.0, 0.82, 0.38, 0.6)
+	st.bg_color = Color("101c30ea")
+	st.border_color = Color("b39564")
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(14)
 	fondo.add_theme_stylebox_override("panel", st)

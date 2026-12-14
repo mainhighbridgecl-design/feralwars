@@ -44,6 +44,9 @@ var fallo_estados := 0.0
 var mult_danio_estados := 1.0     # debilitado
 var mult_cadencia_estados := 1.0  # pulgas: ataca más lento
 
+const Aviso := preload("res://juego3d/astra/aviso.gd")
+const CONTACTO := 0.55
+var _aviso: Aviso
 var _modelo: Node3D = null
 # --- avance 10 (Infinall): material propio, sombra según calidad, jefes con brillo y luz ---
 static var calidad_actual := 2      # la última que pidió CalidadAuto (los que aparecen después la toman)
@@ -97,7 +100,7 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 		var t: Array = d["tinte"]
 		_mat.set_shader_parameter("luz_calida", Color(float(t[0]), float(t[1]), float(t[2])))
 	if _es_jefe():
-		_mat.set_shader_parameter("brillo_extra", 0.35)   # los jefes relucen un poco siempre
+		_mat.set_shader_parameter("brillo_extra", 0.13)   # los jefes relucen un poco siempre
 		_mat.set_shader_parameter("fuerza_rim", 0.75)     # y se recortan más del fondo
 	_escala = float(d.get("escala", 1.0))
 	_pivote = Node3D.new()
@@ -107,8 +110,8 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 	if _es_jefe():
 		_luz_jefe = OmniLight3D.new()                     # aura cálida que anuncia al jefe
 		_luz_jefe.position = Vector3(0, float(d.get("alto", 2.0)) * 0.6, 0)
-		_luz_jefe.light_color = Color(1.0, 0.72, 0.42)
-		_luz_jefe.light_energy = 3.0
+		_luz_jefe.light_color = Color(Aviso.TONOS.get(str(d.get("id","")),"ffb86b"))
+		_luz_jefe.light_energy = 1.05
 		_luz_jefe.omni_range = float(d.get("radio", 1.5)) * 6.0 + 6.0
 		_luz_jefe.shadow_enabled = false
 		add_child(_luz_jefe)
@@ -163,6 +166,9 @@ func poner_calidad(n: int) -> void:
 	calidad_actual = n
 	_anim_activa = n < 3
 	if not _anim_activa and _pivote != null:
+		_modelo.rotation.x = 0
+		if _estado!="ko":
+			_modelo.rotation.z = 0
 		_pivote.scale = Vector3.ONE
 		_pivote.position = Vector3.ZERO
 		_pivote.rotation = Vector3.ZERO
@@ -278,6 +284,7 @@ func _aplicar_dano(danio: int, de_bot: bool) -> void:
 
 
 func _caer() -> void:
+	_terminar_telegr()
 	_estado = "ko"
 	_t_ko = TIEMPO_KO
 	Son.ef("monstruo_muere", global_position)
@@ -300,6 +307,14 @@ func _atacar() -> void:
 	_t_telegr = 0.0
 	_dur_telegr = 0.75 if _es_jefe() else 0.45
 	_golpe_pendiente = true
+	if not _aviso:
+		_aviso = Aviso.new()
+		add_child(_aviso)
+		_aviso.preparar(str(datos.get("id","")),_radio_golpe())
+	_aviso.actualizar(0,0,_es_jefe() and calidad_actual<2)
+
+func _radio_golpe() -> float:
+	return float(datos["alcance"]) * 1.25
 
 
 ## El golpe de verdad (al pasar la carga del aviso). Si el jugador se alejó a tiempo, lo esquiva.
@@ -307,7 +322,7 @@ func _golpear() -> void:
 	_golpe_pendiente = false
 	if _estado == "ko" or not puede_atacar_estados or jugador == null or not is_instance_valid(jugador):
 		return
-	if _plano(jugador.global_position - global_position).length() > float(datos["alcance"]) * 1.25 \
+	if _plano(jugador.global_position - global_position).length() > _radio_golpe() \
 			or not _alcanza_altura():
 		Son.ef("blandir_punos", global_position, -6.0, _tono_voz())
 		return
@@ -511,7 +526,9 @@ func _actualizar_telegr(delta: float) -> void:
 		return
 	_t_telegr += delta / maxf(_dur_telegr, 0.001)
 	var tt := clampf(_t_telegr, 0.0, 1.0)
-	if _golpe_pendiente and tt >= 0.55:
+	if _aviso:
+		_aviso.actualizar(minf(tt/CONTACTO,1.0),maxf(0.0,(tt-CONTACTO)/(1.0-CONTACTO)),_es_jefe() and calidad_actual<2)
+	if _golpe_pendiente and tt >= CONTACTO:
 		_golpear()
 	var carga := smoothstep(0.0, 0.55, tt) * (1.0 - smoothstep(0.55, 0.80, tt))
 	var golpe := smoothstep(0.55, 0.80, tt) * (1.0 - smoothstep(0.80, 1.0, tt))
@@ -519,15 +536,19 @@ func _actualizar_telegr(delta: float) -> void:
 		if _mat != null:
 			var b := carga * 0.55 + golpe * 1.6
 			if _es_jefe():
-				b = maxf(b * 1.6, 0.35)
+				b = maxf(b * 0.45, 0.13)
 			_mat.set_shader_parameter("brillo_extra", b)
+		var vuelo := _id_modelo() in ["buho","cuervo","gaviota","murcielago"]
+		var fuerza := 1.0 if _es_jefe() else 0.6
+		_modelo.rotation.x = fuerza*(-0.17*carga+0.25*golpe)
+		_modelo.rotation.z = fuerza*(0.08*carga-0.11*golpe)
 		var dz := -carga * 0.18 + golpe * 0.28           # atrás al cargar, adelante al golpear
-		_pivote.position = _pivote.position.lerp(_adelante() * dz, clampf(delta * 18.0, 0.0, 1.0))
+		_pivote.position = _pivote.position.lerp(_adelante() * dz + Vector3.UP*(0.52*carga if vuelo else 0.12*golpe), clampf(delta * 18.0, 0.0, 1.0))
 		if _luz_telegr == null and calidad_actual < 2:
 			_luz_telegr = _crear_luz_telegr()             # solo mientras avisa: una luz por monstruo pesa mucho
 		if _luz_telegr != null:
 			var parpadeo := absf(sin(_t_telegr * TAU * 3.5)) if tt < 0.55 else 1.0
-			_luz_telegr.light_energy = clampf(carga + golpe, 0.0, 1.0) * parpadeo * (5.0 if _es_jefe() else 2.8)
+			_luz_telegr.light_energy = clampf(carga + golpe, 0.0, 1.0) * parpadeo * (1.65 if _es_jefe() else 1.2)
 	if _t_telegr >= 1.0:
 		_terminar_telegr()
 
@@ -570,7 +591,7 @@ func _actualizar_flash(delta: float) -> void:
 func _crear_luz_telegr() -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.position = Vector3(0.0, float(datos.get("alto", 1.5)) * 0.75, 0.0)
-	l.light_color = Color(1.0, 0.45, 0.12)
+	l.light_color = _aviso.tono if _aviso else Color(1.0, 0.45, 0.12)
 	l.light_energy = 0.0
 	l.omni_range = float(datos.get("radio", 1.0)) * 3.5 + 2.0
 	l.shadow_enabled = false
@@ -579,10 +600,15 @@ func _crear_luz_telegr() -> OmniLight3D:
 
 
 func _terminar_telegr() -> void:
+	if _aviso:
+		_aviso.hide()
+	if _modelo and _estado!="ko":
+		_modelo.rotation.x = 0
+		_modelo.rotation.z = 0
 	_t_telegr = -1.0
 	_golpe_pendiente = false
 	if _mat != null:
-		_mat.set_shader_parameter("brillo_extra", 0.35 if _es_jefe() else 0.0)
+		_mat.set_shader_parameter("brillo_extra", 0.13 if _es_jefe() else 0.0)
 	if _luz_telegr != null:
 		_luz_telegr.queue_free()                          # la luz se borra al terminar el aviso
 		_luz_telegr = null

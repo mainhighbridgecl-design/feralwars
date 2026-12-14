@@ -495,3 +495,16 @@
     }
   }
 })();
+
+// Portada: video corto del juego encima de la foto (solo si no pidió menos movimiento ni ahorro de datos).
+(function () {
+  var v = document.querySelector(".portada-video");
+  if (!v) return;
+  var menos = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var ahorro = navigator.connection && navigator.connection.saveData;
+  if (menos || ahorro) return;
+  v.src = window.matchMedia("(min-width: 900px)").matches ? v.dataset.grande : v.dataset.chica;
+  v.addEventListener("playing", function () { v.classList.add("lista"); });
+  var p = v.play();
+  if (p && p.catch) p.catch(function () {});
+})();

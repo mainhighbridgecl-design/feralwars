@@ -77,6 +77,11 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 
 # ------------------------------------------------------------------ ayudas
 
+## Los callbacks guardados en ctx no deben capturar el propio diccionario.
+static func _datos_visuales(ctx: Dictionary) -> Dictionary:
+	return {"escena":ctx["escena"], "dir":ctx.get("dir",Vector3.ZERO)}
+
+
 static func _e(ctx: Dictionary) -> Node:
 	return ctx["escena"]
 
@@ -227,10 +232,11 @@ static func tajo_giratorio(ctx: Dictionary) -> void:
 static func embestida(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	Kit.estela(q, _e(ctx), POLVO, 0.4, 0.02, 0.35, 0.16, 0.6)
+	var vista_al_chocar := _datos_visuales(ctx)
 	ctx["al_chocar"] = func(obj) -> void:
-		var p: Vector3 = _pecho(obj) if obj else _pecho(q) + ctx["dir"] * 0.8
-		Kit.destello(_e(ctx), p, Color(1.0, 0.85, 0.3, 0.8), 1.6, 0.3)
-		Kit.estallido(_e(ctx), p, ORO, 18, 4.5, 0.45)
+		var p: Vector3 = _pecho(obj) if obj else _pecho(q) + vista_al_chocar["dir"] * 0.8
+		Kit.destello(_e(vista_al_chocar), p, Color(1.0, 0.85, 0.3, 0.8), 1.6, 0.3)
+		Kit.estallido(_e(vista_al_chocar), p, ORO, 18, 4.5, 0.45)
 	if ctx["solo_visual"]:
 		_tras(ctx, 0.35, func() -> void: (ctx["al_chocar"] as Callable).call(ctx["principal"]))
 
@@ -427,11 +433,12 @@ static func ventisca(ctx: Dictionary) -> void:
 ## Rayo amarillo en zigzag que salta de enemigo en enemigo con un chasquido azul.
 static func chispa(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
+	var vista_al_saltar := _datos_visuales(ctx)
 	ctx["al_saltar"] = func(desde: Vector3, obj: Node3D, n: int) -> void:
 		var a := desde + Vector3(0, 1.2, 0) if n > 0 else _pecho(q, 1.2)
-		Kit.rayo(_e(ctx), a, _pecho(obj, 1.0), RAYO, 0.3, 0.3, 0.12)
-		Kit.estallido(_e(ctx), _pecho(obj, 1.0), AZUL_CHISPA + [BLANCO], 12, 3.5, 0.25, 0.1, 0.0, 0.0)
-		Kit.destello(_e(ctx), _pecho(obj, 1.0), Color(0.5, 0.7, 1.0, 0.7), 0.9, 0.15)
+		Kit.rayo(_e(vista_al_saltar), a, _pecho(obj, 1.0), RAYO, 0.3, 0.3, 0.12)
+		Kit.estallido(_e(vista_al_saltar), _pecho(obj, 1.0), AZUL_CHISPA + [BLANCO], 12, 3.5, 0.25, 0.1, 0.0, 0.0)
+		Kit.destello(_e(vista_al_saltar), _pecho(obj, 1.0), Color(0.5, 0.7, 1.0, 0.7), 0.9, 0.15)
 	if ctx["principal"] == null:
 		Kit.rayo(_e(ctx), _pecho(q, 1.2), _pecho(q, 1.2) + ctx["dir"] * 4.0, RAYO, 0.3, 0.3, 0.12)
 
@@ -455,12 +462,13 @@ static func tormenta_electrica(ctx: Dictionary) -> void:
 	for o in (ctx["lanzador"] as Lanzador).en_circulo(q.global_position, 6.0, q):
 		Kit.nube(_e(ctx), o.global_position + Vector3(0, _alto(o) + 2.6, 0), 0.9,
 				[Color(0.15, 0.15, 0.2), Color(0.25, 0.25, 0.3)], 2.3, 0.3, 12, 0.45)
+	var vista_al_golpe := _datos_visuales(ctx)
 	ctx["al_golpe"] = func(obj: Node3D) -> void:
 		var arriba := obj.global_position + Vector3(0, _alto(obj) + 2.6, 0)
-		Kit.nube(_e(ctx), arriba, 0.8, [Color(0.15, 0.15, 0.2), Color(0.25, 0.25, 0.3)], 0.6, 0.3, 8, 0.4)
-		Kit.rayo(_e(ctx), arriba, obj.global_position + Vector3(0, 0.3, 0), RAYO, 0.18, 0.25, 0.16)
-		Kit.destello(_e(ctx), _pecho(obj, 0.8), Color(1, 1, 1, 0.8), 1.4, 0.2)
-		Kit.estallido(_e(ctx), obj.global_position + Vector3(0, 0.2, 0), RAYO + [BLANCO], 10, 3.0, 0.3, 0.1, 6.0)
+		Kit.nube(_e(vista_al_golpe), arriba, 0.8, [Color(0.15, 0.15, 0.2), Color(0.25, 0.25, 0.3)], 0.6, 0.3, 8, 0.4)
+		Kit.rayo(_e(vista_al_golpe), arriba, obj.global_position + Vector3(0, 0.3, 0), RAYO, 0.18, 0.25, 0.16)
+		Kit.destello(_e(vista_al_golpe), _pecho(obj, 0.8), Color(1, 1, 1, 0.8), 1.4, 0.2)
+		Kit.estallido(_e(vista_al_golpe), obj.global_position + Vector3(0, 0.2, 0), RAYO + [BLANCO], 10, 3.0, 0.3, 0.1, 6.0)
 
 
 # ================================================================== MAU EGIPCIO
@@ -578,6 +586,7 @@ static func trampa_de_espinas(ctx: Dictionary) -> void:
 	var flor := Kit.vox([[-1, 0, -1, 3, 1, 3, VERDE[2]], [0, 1, 0, 1, 1, 1, Color(0.85, 0.35, 0.45)], [-2, 0, 0, 1, 1, 1, VERDE[0]],
 			[2, 0, 0, 1, 1, 1, VERDE[0]], [0, 0, -2, 1, 1, 1, VERDE[0]], [0, 0, 2, 1, 1, 1, VERDE[0]]], 0.1)
 	ctx["modelo_trampa"] = flor
+	var vista_al_activar_trampa := _datos_visuales(ctx)
 	ctx["al_activar_trampa"] = func(pos: Vector3, _obj: Node3D, _modelo_t: Node3D) -> void:
 		flor.visible = false
 		var espinas := []
@@ -586,11 +595,11 @@ static func trampa_de_espinas(ctx: Dictionary) -> void:
 			espinas.append([int(round(cos(ang) * 4)), 0, int(round(sin(ang) * 4)), 1, 6, 1, TIERRA[i % 2]])
 			espinas.append([int(round(cos(ang) * 6)), 0, int(round(sin(ang) * 6)), 1, 3, 1, TIERRA[1]])
 		var e := Kit.vox(espinas, 0.12)
-		var a := Kit.animado(_e(ctx), pos, 1.2)
+		var a := Kit.animado(_e(vista_al_activar_trampa), pos, 1.2)
 		a.add_child(e)
 		a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
 			e.scale = Vector3(1, clampf(f * 10.0, 0.05, 1.0) * clampf((1.0 - f) * 4.0, 0.05, 1.0), 1)
-		Kit.estallido(_e(ctx), pos + Vector3(0, 0.3, 0), VERDE + TIERRA, 20, 3.5, 0.5)
+		Kit.estallido(_e(vista_al_activar_trampa), pos + Vector3(0, 0.3, 0), VERDE + TIERRA, 20, 3.5, 0.5)
 	Kit.estallido(_e(ctx), ctx["quien"].global_position + ctx["dir"] * 2.0, VERDE, 8, 1.5, 0.3, 0.1, 4.0)
 
 
@@ -607,11 +616,12 @@ static func halcon_companero(ctx: Dictionary) -> void:
 		a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
 			h.scale.x = 1.0 + 0.25 * sin(f * 15.0 * 14.0)       # aleteo
 		return raiz
+	var vista_golpe_invocacion := _datos_visuales(ctx)
 	ctx["golpe_invocacion"] = func(nodo: Node3D, obj: Node3D) -> void:
 		var a := Kit.animado(nodo, nodo.global_position, 0.35)
 		a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
 			nodo.get_child(0).position.y = -2.2 * sin(f * PI)
-		Kit.estallido(_e(ctx), _pecho(obj, 1.2), [Color(0.95, 0.92, 0.85), Color(0.6, 0.42, 0.25)], 8, 2.5, 0.4, 0.1, 2.0)
+		Kit.estallido(_e(vista_golpe_invocacion), _pecho(obj, 1.2), [Color(0.95, 0.92, 0.85), Color(0.6, 0.42, 0.25)], 8, 2.5, 0.4, 0.1, 2.0)
 
 
 # ================================================================== ANGORA
@@ -787,13 +797,14 @@ static func danza_de_cuchillas(ctx: Dictionary) -> void:
 	sil.rotation.y = m.rotation.y
 	m.visible = false
 	var meta := [q.global_position, sil]       # la silueta va en la lista: puede borrarse antes del último golpe
+	var vista_al_golpe := _datos_visuales(ctx)
 	ctx["al_golpe"] = func(obj: Node3D) -> void:
 		if not is_instance_valid(meta[1]) or not is_instance_valid(obj):
 			return
 		var lado := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
 		meta[0] = obj.global_position + lado * (0.9 + float(obj.get("radio") if obj.get("radio") != null else 0.3))
 		(meta[1] as Node3D).rotation.y = atan2(-lado.x, -lado.z)
-		Kit.corte_arco(_e(ctx), obj.global_position, -lado, 0.9, -0.9, 0.9, VIOLETA, 0.25, 1.0, 2, 0.12, randf_range(-0.9, 0.9))
+		Kit.corte_arco(_e(vista_al_golpe), obj.global_position, -lado, 0.9, -0.9, 0.9, VIOLETA, 0.25, 1.0, 2, 0.12, randf_range(-0.9, 0.9))
 	a.paso = func(n: Kit.Animado, f: float, dt: float) -> void:
 		n.global_position = n.global_position.lerp(meta[0], clampf(18.0 * dt, 0.0, 1.0))
 		sil.position.y = absf(sin(f * dur * 10.0)) * 0.6
@@ -878,8 +889,9 @@ static func mil_sombras(ctx: Dictionary) -> void:
 			sil.position.y = -1.6 * (1.0 - ease(f, 0.4))
 			sil.scale = Vector3(1, maxf(0.05, f), 1)
 		return raiz
+	var vista_golpe_invocacion := _datos_visuales(ctx)
 	ctx["golpe_invocacion"] = func(nodo: Node3D, obj: Node3D) -> void:
-		Kit.corte_arco(_e(ctx), obj.global_position, (obj.global_position - nodo.global_position).normalized(), 0.7, -0.7, 0.7, VIOLETA_OSC, 0.25, 1.0, 1, 0.1)
+		Kit.corte_arco(_e(vista_golpe_invocacion), obj.global_position, (obj.global_position - nodo.global_position).normalized(), 0.7, -0.7, 0.7, VIOLETA_OSC, 0.25, 1.0, 1, 0.1)
 	Kit.marca_suelo(_e(ctx), q.global_position, 1.4, Color(0.05, 0.03, 0.08, 0.7), 0.8, "circulo", false)
 
 

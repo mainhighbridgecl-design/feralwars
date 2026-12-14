@@ -173,7 +173,7 @@ func _construir() -> void:
 	for k in ORDEN_PESTANAS.size():
 		var i: int = ORDEN_PESTANAS[k]
 		var b := Button.new()
-		b.text = NOMBRES_PESTANA[i]
+		b.text = "Atributos" if i == 0 else NOMBRES_PESTANA[i]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
 		b.position = Vector2(_x_pestana(false), 118 + k * 104)
@@ -409,7 +409,7 @@ func _elegir_pestana(i: int) -> void:
 		else:
 			b.position.x = x
 	if _titulo != null:
-		var nombre: String = NOMBRES_PESTANA[i].to_upper()
+		var nombre: String = ("Atributos" if i == 0 else str(NOMBRES_PESTANA[i])).to_upper()
 		_titulo.text = ("❦  %s  ❦" % nombre) if not TemaUI.oscuro else nombre
 	_redibujar()
 	if cambio and is_instance_valid(_contenido):      # el contenido nuevo entra deslizándose
@@ -829,9 +829,9 @@ func _nodo(h: Dictionary, tam: Vector2) -> Control:
 	b.size = tam
 	b.name = "Nodo_" + id
 	var sel := id == _seleccion
-	var fondo := TemaUI.caja(1.35 if sel else 0.95)
-	for est in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(est, fondo)
+	b.add_theme_stylebox_override("normal",_estilo(1.35 if sel else (1.0 if rango>0 else 0.8)))
+	b.add_theme_stylebox_override("hover",_estilo(1.25))
+	b.add_theme_stylebox_override("pressed",_estilo(1.4))
 	b.pressed.connect(func() -> void:
 		_seleccion = id
 		_redibujar())
@@ -873,8 +873,8 @@ func _nodo(h: Dictionary, tam: Vector2) -> Control:
 	b.add_child(puntos)
 	var equipada := progreso.activas.find(id) if tipo == "activa" else progreso.pasivas.find(id)
 	if equipada >= 0:
-		var e := _etiqueta("Slot %d" % (equipada + 1), 20, VERDE)
-		e.position = Vector2(tam.x - 90, 62)
+		var e := _etiqueta("Ranura %d" % (equipada + 1), 20, VERDE)
+		e.position = Vector2(tam.x - 112, 62)
 		b.add_child(e)
 	return b
 
@@ -1238,13 +1238,13 @@ func _armar_equipo() -> void:
 	var cont := SubViewportContainer.new()
 	cont.stretch = true
 	cont.position = Vector2(125, 10)
-	cont.size = Vector2(340, 440)
+	cont.size = Vector2(340, 408)
 	cont.mouse_filter = MOUSE_FILTER_IGNORE
 	_contenido.add_child(cont)
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
 	vp.transparent_bg = true
-	vp.size = Vector2i(340, 440)
+	vp.size = Vector2i(340, 408)
 	cont.add_child(vp)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -1310,6 +1310,17 @@ func _armar_equipo() -> void:
 	var t := _etiqueta("Inventario  %d / %d" % [p.inventario.size(), Progresion.INVENTARIO_MAX], 30, DORADO)
 	t.position = Vector2(x0, 0)
 	_contenido.add_child(t)
+	var capacidad := ColorRect.new()
+	capacidad.position = Vector2(x0,39)
+	capacidad.size = Vector2(310,4)
+	capacidad.color = Color("334965") if TemaUI.oscuro else Color("c9a86d")
+	capacidad.mouse_filter = MOUSE_FILTER_IGNORE
+	_contenido.add_child(capacidad)
+	var uso := ColorRect.new()
+	uso.size = Vector2(310.0*p.inventario.size()/Progresion.INVENTARIO_MAX,4)
+	uso.color = ROJO if p.inventario.size()>=Progresion.INVENTARIO_MAX else (Color("5aded1") if TemaUI.oscuro else Color("7a1418"))
+	uso.mouse_filter = MOUSE_FILTER_IGNORE
+	capacidad.add_child(uso)
 	var filtro := _boton(NOMBRE_SLOT.get(_filtro_equipo, "Todas") + "  ›", 21)
 	filtro.position = Vector2(x0 + 350, -6)
 	filtro.size = Vector2(225, 46)
@@ -1331,7 +1342,7 @@ func _armar_equipo() -> void:
 		var real := indices[i] if i < indices.size() else -1
 		var id := str(p.inventario[real]) if real >= 0 else ""
 		var b := _casilla(id, Vector2(104, 76), "", real)
-		b.position = Vector2(x0 + (i % 8) * 113, 44 + int(i / 8) * 84)
+		b.position = Vector2(x0 + (i % 8) * 113, 48 + int(i / 8) * 84)
 		b.name = "Inv_%d" % i
 		if id != "":
 			var indice := real
@@ -1345,7 +1356,7 @@ func _armar_equipo() -> void:
 	_ficha_objeto(Vector2(0, 470), Vector2(_contenido.size.x, _contenido.size.y - 470))
 
 
-## Casilla con el marco de la rareza y el nombre del objeto (no hay iconos de objetos en arte/hud).
+## La ficha conserva el nombre completo incluso cuando se toca desde el celular.
 func _casilla(id: String, tam: Vector2, slot := "", indice := -1) -> TextureButton:
 	var o := Progresion.objeto(id)
 	var rareza := str(o.get("rareza", "normal"))
@@ -1362,20 +1373,20 @@ func _casilla(id: String, tam: Vector2, slot := "", indice := -1) -> TextureButt
 	var elegido: bool = id != "" and not _sel_objeto.is_empty() and str(_sel_objeto.get("id", "")) == id and (
 			(slot != "" and _sel_objeto.get("de") == "equipo" and str(_sel_objeto.get("slot", "")) == slot)
 			or (slot == "" and _sel_objeto.get("de") == "inventario" and int(_sel_objeto.get("indice", -1)) == indice))
-	if elegido:
-		var borde := _Borde.new()
-		borde.position = Vector2(-5, -5)
-		borde.size = tam + Vector2(10, 10)
-		borde.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(borde)
 	if id != "":
-		var n := _etiqueta(str(o.get("nombre", "")), 17, COLOR_RAREZA[rareza])
-		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		n.position = Vector2(8, 8)
-		n.size = tam - Vector2(16, 16)
-		b.add_child(n)
+		b.texture_normal = null
+		b.tooltip_text = str(o.nombre)
+		if "accessibility_name" in b:
+			b.set("accessibility_name","%s · %s" % [o.nombre,NOMBRE_RAREZA[rareza]])
+		var sello := preload("res://juego/hud/insignia.gd").new()
+		sello.tipo = str(o.slot)
+		sello.nivel = int(o.get("nivel",1))
+		sello.tono = COLOR_RAREZA[rareza]
+		sello.grado = 1 + NOMBRE_RAREZA.keys().find(rareza)
+		sello.elegida = elegido
+		sello.size = tam
+		sello.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(sello)
 	return b
 
 

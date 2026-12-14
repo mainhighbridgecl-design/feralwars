@@ -47,6 +47,8 @@ func _ready():
 		j.colocar(Vector3(-1.05 if jugadores.is_empty() else 1.05,0,-9))
 		jugadores.append(j)
 	var grabar := OS.get_environment("FOTOGRAMAS")
+	var tiempo_destello := 0.0
+	var comprobado := false
 	for i in 168:
 		for j in jugadores:
 			j.entrada = Vector2.DOWN if (i<65 or i>=124) else Vector2.ZERO
@@ -64,7 +66,10 @@ func _ready():
 			for j in jugadores:
 				assert(j._esqueleto.marcha>0.9 and j.cuadro_activo==0)
 				assert(j._esqueleto.get_bone_pose_rotation(5)!=Quaternion.IDENTITY)
-		if i==98:
+		if i>81:
+			tiempo_destello += get_process_delta_time()
+		if not comprobado and tiempo_destello>0.45:
+			comprobado = true
 			assert(get_tree().get_node_count_in_group("chispas_astra")==0)
 		if grabar=="":
 			await get_tree().process_frame
@@ -72,5 +77,8 @@ func _ready():
 			await RenderingServer.frame_post_draw
 		if grabar!="":
 			get_viewport().get_texture().get_image().save_png(grabar+"/%04d.png"%i)
+	if not comprobado:
+		await get_tree().create_timer(0.46).timeout
+		assert(get_tree().get_node_count_in_group("chispas_astra")==0)
 	print("OK marcha, equipo, calidad y destellos")
 	get_tree().quit()

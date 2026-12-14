@@ -23,11 +23,12 @@
 
 <link rel="icon" href="/img/icono.png">
 <link rel="apple-touch-icon" href="/img/icono.png">
-<link rel="preload" as="image" href="/img/juego/mundo_gatos_chica.jpg" media="(max-width: 899px)">
-<link rel="preload" as="image" href="/img/juego/mundo_gatos.jpg" media="(min-width: 900px)">
+<link rel="preload" as="image" href="/img/juego/mundo_gatos_chica.jpg?v=2" media="(max-width: 899px)">
+<link rel="preload" as="image" href="/img/juego/mundo_gatos.jpg?v=2" media="(min-width: 900px)">
 <link rel="canonical" href="https://feralwar.duckdns.org/">
 <meta property="og:url" content="https://feralwar.duckdns.org/">
-<link rel="stylesheet" href="/sitio.css?v=2">
+<link rel="preload" as="font" type="font/woff2" href="/fuentes/lilita_one.woff2" crossorigin>
+<link rel="stylesheet" href="/sitio.css?v=3">
 
 <script type="application/ld+json">
 {
@@ -37,7 +38,7 @@
   "url": "https://feralwar.duckdns.org/",
   "description": "MMO de mundo abierto de gatos contra perros en un mundo de bloques. Gratis, en desarrollo, para Android y PC.",
   "inLanguage": "es-CL",
-  "image": "https://feralwar.duckdns.org/img/juego/mundo_gatos.jpg",
+  "image": "https://feralwar.duckdns.org/img/juego/mundo_gatos.jpg?v=2",
   "genre": ["MMORPG", "Mundo abierto", "Acción"],
   "gamePlatform": ["Android", "PC"],
   "playMode": "MultiPlayer",
@@ -70,6 +71,7 @@
   <button class="hamburguesa" id="hamburguesa" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú">
     <span></span><span></span><span></span>
   </button>
+  <a class="btn btn-oro btn-barra" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20beta">Probar la beta</a>
   <nav id="menu" class="menu" aria-label="Secciones del sitio">
     <a href="#bandos">Bandos</a>
     <a href="#razas">Razas</a>
@@ -86,21 +88,25 @@
 
 <!-- ====================== PORTADA ====================== -->
 <section class="portada" id="inicio">
-  <picture class="portada-fondo">
-    <source media="(min-width: 900px)" srcset="/img/juego/mundo_gatos.jpg">
-    <img src="/img/juego/mundo_gatos_chica.jpg" alt="Un Maine Coon con armadura legendaria junto a otros gatos en el Bosque de los Bigotes" width="1600" height="900" fetchpriority="high">
-  </picture>
+  <div class="portada-fondo">
+    <picture>
+      <source media="(min-width: 900px)" srcset="/img/juego/mundo_gatos.jpg?v=2">
+      <img src="/img/juego/mundo_gatos_chica.jpg?v=2" alt="Un Maine Coon con armadura legendaria junto a otros gatos en el Bosque de los Bigotes" width="1600" height="900" fetchpriority="high">
+    </picture>
+    <video class="portada-video" muted loop playsinline preload="none" aria-hidden="true"
+           data-chica="/video/portada_chica.mp4?v=1" data-grande="/video/portada.mp4?v=1"></video>
+  </div>
   <div class="portada-caja">
-    <p class="etiqueta"><span class="punto"></span> En desarrollo · Godot 4 + Nakama</p>
-    <h1><span class="t-gatos">FERAL</span> <span class="t-perros">WARS</span></h1>
+    <p class="etiqueta"><span class="punto"></span> Beta abierta · Gratis · Android y PC</p>
+    <h1 class="logo"><span class="t-gatos">Feral</span> <span class="t-perros">Wars</span></h1>
     <p class="bajada">MMO de mundo abierto de gatos contra perros, en un mundo de bloques. Elige tu bando, tu raza y tu sexo, súbete a tu montura y sal a pelear el territorio.</p>
     <div class="acciones">
-      <!-- GOOGLE PLAY: reemplazar este span por
-           <a class="btn btn-oro" href="URL_DE_LA_FICHA">Jugar en Google Play</a>
-           cuando la ficha esté publicada. -->
-      <span class="btn btn-oro btn-inactivo">Próximamente en Google Play</span>
+      <a class="btn btn-oro" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20beta">Quiero probar la beta</a>
       <a class="btn btn-linea" href="#razas">Ver las 14 razas</a>
     </div>
+    <!-- GOOGLE PLAY: cuando la ficha esté publicada, cambiar esta etiqueta por
+         <a class="btn btn-oro" href="URL_DE_LA_FICHA">Jugar en Google Play</a> -->
+    <p class="pronto"><span class="play-ico" aria-hidden="true">▶</span> Próximamente en Google Play</p>
   </div>
   <ul class="cifras" aria-label="El juego en números">
     <li><b>2</b><span>bandos</span></li>
@@ -143,8 +149,8 @@
 
   <figure class="foto-ancha">
     <picture>
-      <source media="(min-width: 900px)" srcset="/img/juego/perros_grupo.jpg">
-      <img src="/img/juego/perros_grupo_chica.jpg" alt="Un Husky ninja con su grupo de perros en los Prados del Hueso" loading="lazy" width="1600" height="900">
+      <source media="(min-width: 900px)" srcset="/img/juego/perros_grupo.jpg?v=2">
+      <img src="/img/juego/perros_grupo_chica.jpg?v=2" alt="Un Husky ninja con su grupo de perros en los Prados del Hueso" loading="lazy" width="1600" height="900">
     </picture>
     <figcaption>Un grupo de perros en los Prados del Hueso, con la cámara detrás del personaje, como se juega.</figcaption>
   </figure>
@@ -322,6 +328,33 @@
 </section>
 
 <!-- ====================== CÓMO SE JUEGA ====================== -->
+<section class="seccion" id="personaje">
+  <div class="dos-col">
+    <figure class="col-foto">
+      <picture>
+        <source media="(min-width: 900px)" srcset="/img/juego/personajes.jpg">
+        <img src="/img/juego/personajes_chica.jpg" alt="Pantalla Tus personajes: un Maine Coon nivel 34 y una Husky ninja nivel 21, y una ranura libre" loading="lazy" width="1600" height="900">
+      </picture>
+      <figcaption>Tus personajes: hasta 3 por cuenta, cada uno con su nombre.</figcaption>
+    </figure>
+    <div class="col-texto">
+      <h2>Tu personaje</h2>
+      <p>Con una sola cuenta tienes hasta 3 personajes: un gato y un perro, o tres razas distintas para probarlas todas. Cada uno guarda su nivel, su equipo y su oro.</p>
+      <ul class="lista-check">
+        <li><b>Nombre propio.</b> El nombre lo eliges tú y nadie más lo puede usar, también si entras con Gmail.</li>
+        <li><b>Macho o hembra.</b> Las 14 razas tienen las dos versiones, con pelaje y ropa propios.</li>
+        <li><b>Tu cara.</b> 6 tipos de ojos y 6 de boca para que tu gato o tu perro no sea igual a otro.</li>
+        <li><b>Recordar mi cuenta.</b> Marca la casilla y la próxima vez entras directo, sin escribir la contraseña.</li>
+      </ul>
+      <picture class="foto-extra">
+        <source media="(min-width: 900px)" srcset="/img/juego/crear_personaje.jpg">
+        <img src="/img/juego/crear_personaje_chica.jpg" alt="Crear personaje: nombre, bando, raza, sexo y cara" loading="lazy" width="1600" height="900">
+      </picture>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== CÓMO SE JUEGA ====================== -->
 <section class="seccion" id="como">
   <div class="dos-col">
     <figure class="col-foto">
@@ -428,8 +461,8 @@
 
   <figure class="foto-ancha">
     <picture>
-      <source media="(min-width: 900px)" srcset="/img/juego/perros_bosque.jpg">
-      <img src="/img/juego/perros_bosque_chica.jpg" alt="Una Labrador bruja y un Rottweiler entre los árboles de su isla" loading="lazy" width="1600" height="900">
+      <source media="(min-width: 900px)" srcset="/img/juego/perros_bosque.jpg?v=2">
+      <img src="/img/juego/perros_bosque_chica.jpg?v=2" alt="Una Labrador bruja y un Rottweiler entre los árboles de su isla" loading="lazy" width="1600" height="900">
     </picture>
     <figcaption>Cada zona tiene sus monstruos para farmear y sus campamentos repartidos por el mapa.</figcaption>
   </figure>
@@ -437,7 +470,7 @@
 
 <!-- ====================== BATTLEGROUND ====================== -->
 <section class="seccion" id="battleground">
-  <div class="dos-col">
+  <div class="dos-col arriba">
     <figure class="col-foto">
       <picture>
         <source media="(min-width: 900px)" srcset="/img/juego/battleground.jpg">
@@ -464,8 +497,8 @@
   <div class="dos-col invertida">
     <figure class="col-foto">
       <picture>
-        <source media="(min-width: 900px)" srcset="/img/juego/montura.jpg">
-        <img src="/img/juego/montura_chica.jpg" alt="Un Gato rubio samurái montado en el Dragón Esmeralda, con una Siamés en su lince y un Mau egipcio en su lobo" loading="lazy" width="1600" height="900">
+        <source media="(min-width: 900px)" srcset="/img/juego/montura.jpg?v=2">
+        <img src="/img/juego/montura_chica.jpg?v=2" alt="Un Gato rubio samurái montado en el Dragón Esmeralda, con una Siamés en su lince y un Mau egipcio en su lobo" loading="lazy" width="1600" height="900">
       </picture>
     </figure>
     <div class="col-texto">
@@ -576,6 +609,24 @@
     <div class="paso"><span class="paso-num">2</span><h3>Forjar</h3><p>Con esos materiales forjas cada pieza de tu equipo, y se ve puesta en tu personaje.</p></div>
     <div class="paso"><span class="paso-num">3</span><h3>Montar cartas</h3><p>Cada monstruo tiene su carta (47 en total). Una carta no solo sube un número: cambia cómo se comporta tu equipo.</p></div>
   </div>
+  <div class="elementos">
+    <div class="elementos-texto">
+      <h3>Elementos</h3>
+      <p>Muchas habilidades tienen elemento. Contra un monstruo de su debilidad pegan <b>25% más</b>; contra uno que la resiste, <b>20% menos</b>. El hielo cuenta como agua y la naturaleza como tierra. Un enemigo petrificado pasa a ser de tierra.</p>
+      <p class="nota-chica">En PvP los elementos no cuentan.</p>
+    </div>
+    <div class="ciclo" role="img" aria-label="Agua le gana a Fuego, Fuego a Tierra, Tierra a Eléctrico y Eléctrico a Agua. Luz y Oscuridad se ganan entre sí.">
+      <span class="el el-agua">Agua</span>
+      <span class="el el-fuego">Fuego</span>
+      <span class="el el-tierra">Tierra</span>
+      <span class="el el-rayo">Eléctrico</span>
+      <span class="flecha f1" aria-hidden="true">➜</span>
+      <span class="flecha f2" aria-hidden="true">➜</span>
+      <span class="flecha f3" aria-hidden="true">➜</span>
+      <span class="flecha f4" aria-hidden="true">➜</span>
+    </div>
+    <div class="par"><span class="el el-luz">Luz</span><span class="flecha-doble" aria-hidden="true">⇄</span><span class="el el-sombra">Oscuridad</span></div>
+  </div>
 </section>
 
 <!-- ====================== MUNDO VIVO ====================== -->
@@ -589,7 +640,7 @@
     <li><h3>Chat</h3><p>Habla con tu bando, tu grupo o todo el servidor.</p></li>
     <li><h3>Party</h3><p>Sal a explorar y a pelear acompañado.</p></li>
     <li><h3>Gremios</h3><p>Arma tu grupo fijo y pelea por algo más grande.</p></li>
-    <li><h3>Día y noche</h3><p>El mundo cambia con el ciclo de día y noche.</p></li>
+    <li><h3>Día, noche y estaciones</h3><p>Un día del juego dura 40 minutos, con amanecer, atardecer, luna y estrellas. Cada 7 días cambia la estación: en verano el sol sube alto y el día es largo; en otoño es corto y gris.</p></li>
     <li><h3>Hasta 3 personajes</h3><p>Ten un gato y un perro en la misma cuenta, o prueba otra raza.</p></li>
   </ul>
 </section>
@@ -601,11 +652,11 @@
     <p>Capturas reales del juego en desarrollo, con la cámara detrás del personaje. Toca una para verla grande.</p>
   </header>
   <div class="galeria">
-    <button type="button" class="foto" data-src="/img/juego/mundo_gatos.jpg" data-pie="Gatos en el Bosque de los Bigotes"><img src="/img/juego/mundo_gatos_chica.jpg" alt="Gatos en el Bosque de los Bigotes" loading="lazy" width="800" height="450"><span>Bosque de los Bigotes</span></button>
-    <button type="button" class="foto" data-src="/img/juego/perros_grupo.jpg" data-pie="Un grupo de perros en los Prados del Hueso"><img src="/img/juego/perros_grupo_chica.jpg" alt="Un grupo de perros" loading="lazy" width="800" height="450"><span>Prados del Hueso</span></button>
-    <button type="button" class="foto" data-src="/img/juego/montura.jpg" data-pie="Monturas: Dragón Esmeralda, lince y lobo"><img src="/img/juego/montura_chica.jpg" alt="Monturas" loading="lazy" width="800" height="450"><span>Monturas</span></button>
+    <button type="button" class="foto" data-src="/img/juego/mundo_gatos.jpg?v=2" data-pie="Gatos en el Bosque de los Bigotes"><img src="/img/juego/mundo_gatos_chica.jpg?v=2" alt="Gatos en el Bosque de los Bigotes" loading="lazy" width="800" height="450"><span>Bosque de los Bigotes</span></button>
+    <button type="button" class="foto" data-src="/img/juego/perros_grupo.jpg?v=2" data-pie="Un grupo de perros en los Prados del Hueso"><img src="/img/juego/perros_grupo_chica.jpg?v=2" alt="Un grupo de perros" loading="lazy" width="800" height="450"><span>Prados del Hueso</span></button>
+    <button type="button" class="foto" data-src="/img/juego/montura.jpg?v=2" data-pie="Monturas: Dragón Esmeralda, lince y lobo"><img src="/img/juego/montura_chica.jpg?v=2" alt="Monturas" loading="lazy" width="800" height="450"><span>Monturas</span></button>
     <button type="button" class="foto" data-src="/img/juego/battleground.jpg" data-pie="Battleground: Romper el cristal"><img src="/img/juego/battleground_chica.jpg" alt="Battleground" loading="lazy" width="800" height="450"><span>Battleground</span></button>
-    <button type="button" class="foto" data-src="/img/juego/perros_bosque.jpg" data-pie="Perros entre los árboles de su isla"><img src="/img/juego/perros_bosque_chica.jpg" alt="Perros en su isla" loading="lazy" width="800" height="450"><span>Isla de los perros</span></button>
+    <button type="button" class="foto" data-src="/img/juego/personajes.jpg" data-pie="Tus personajes: hasta 3 por cuenta"><img src="/img/juego/personajes_chica.jpg" alt="Tus personajes" loading="lazy" width="800" height="450"><span>Tus personajes</span></button>
     <button type="button" class="foto" data-src="/img/juego/hud.jpg" data-pie="La pantalla del juego"><img src="/img/juego/hud_chica.jpg" alt="La pantalla del juego" loading="lazy" width="800" height="450"><span>En el juego</span></button>
     <button type="button" class="foto" data-src="/img/juego/panel_habilidades.jpg" data-pie="Habilidades del Maine Coon"><img src="/img/juego/panel_habilidades_chica.jpg" alt="Habilidades" loading="lazy" width="800" height="450"><span>Habilidades</span></button>
     <button type="button" class="foto" data-src="/img/juego/panel_forja.jpg" data-pie="La forja de equipo"><img src="/img/juego/panel_forja_chica.jpg" alt="Forja" loading="lazy" width="800" height="450"><span>Forja</span></button>
@@ -618,8 +669,8 @@
   <p>Feral Wars está en desarrollo y se puede probar antes del lanzamiento. Escríbenos si quieres entrar a la beta o mandar una idea.</p>
   <div class="acciones">
     <!-- GOOGLE PLAY: mismo cambio que en la portada. -->
-    <span class="btn btn-oro btn-inactivo">Próximamente en Google Play</span>
-    <a class="btn btn-linea" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20beta">Quiero probar la beta</a>
+    <a class="btn btn-oro" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20beta">Quiero probar la beta</a>
+    <span class="pronto"><span class="play-ico" aria-hidden="true">▶</span> Próximamente en Google Play</span>
   </div>
   <p class="nota">Entras con usuario y contraseña, o con tu cuenta de Gmail.</p>
 </section>
@@ -631,7 +682,7 @@
   <div class="pie-grid">
     <div>
       <a class="marca" href="/"><img src="/img/icono.png" alt="" width="30" height="30"><span>Feral Wars</span></a>
-      <p>MMO de mundo abierto de gatos contra perros, hecho en Godot 4. En desarrollo.</p>
+      <p>MMO de mundo abierto de gatos contra perros, hecho en Godot 4. En beta.</p>
     </div>
     <nav aria-label="Legal">
       <h3>Legal</h3>
@@ -649,8 +700,7 @@
     <div>
       <h3>Contacto</h3>
       <a href="mailto:roberto.nrcastillo@gmail.com">roberto.nrcastillo@gmail.com</a>
-      <a href="https://github.com/mainhighbridgecl-design/gatos-vs-perros" rel="noopener">Código en GitHub</a>
-      <p class="pie-copy">© 2026 Feral Wars · Hecho con Godot 4 · Nakama</p>
+      <p class="pie-copy">© 2026 Feral Wars</p>
     </div>
   </div>
 </footer>
@@ -685,6 +735,6 @@
   <button type="button" class="visor-nav visor-sig" id="visor-sig" aria-label="Siguiente">&#8250;</button>
 </div>
 
-<script src="/sitio.js?v=2" defer></script>
+<script src="/sitio.js?v=3" defer></script>
 </body>
 </html>

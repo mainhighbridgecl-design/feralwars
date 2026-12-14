@@ -4,183 +4,165 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Novedades · Feral Wars</title>
-<meta name="description" content="Novedades y avances de desarrollo de Feral Wars, MMO de mundo abierto de gatos contra perros en un mundo de bloques.">
-<meta name="theme-color" content="#17121b">
+<meta name="description" content="Lo nuevo en Feral Wars, el MMO de bloques de gatos contra perros: personajes, monturas, razas, elementos, mundo y más.">
+<meta name="theme-color" content="#120e16">
+<meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Feral Wars">
 <meta property="og:title" content="Novedades · Feral Wars">
-<meta property="og:description" content="Avances de desarrollo de Feral Wars: mundo abierto, razas, forja, mercado y Battleground.">
+<meta property="og:description" content="Lo nuevo en Feral Wars: 3 personajes por cuenta, macho y hembra, monturas, Ninja y Samurái, elementos y más.">
 <meta property="og:image" content="https://feralwar.duckdns.org/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Novedades · Feral Wars">
-<meta name="twitter:description" content="Avances de desarrollo de Feral Wars, MMO de gatos contra perros.">
+<meta name="twitter:description" content="Lo nuevo en Feral Wars, MMO de gatos contra perros.">
 <meta name="twitter:image" content="https://feralwar.duckdns.org/img/og.png">
+<link rel="canonical" href="https://feralwar.duckdns.org/novedades">
 <link rel="icon" href="/img/icono.png">
 <link rel="apple-touch-icon" href="/img/icono.png">
-<link rel="stylesheet" href="/estilo.css?v=3">
-<link rel="stylesheet" href="/premium.css?v=1">
+<link rel="preload" as="font" type="font/woff2" href="/fuentes/lilita_one.woff2" crossorigin>
+<link rel="stylesheet" href="/sitio.css?v=3">
+<style>
+  /* solo para esta página */
+  .diario { max-width: 860px; margin: 0 auto; padding: 0; list-style: none; display: grid; gap: 22px; }
+  .entrada { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
+  .entrada img { width: 100%; border-bottom: 1px solid var(--borde); }
+  .entrada-cuerpo { padding: 18px 20px 20px; }
+  .fecha { display: inline-block; font-size: .8rem; font-weight: 700; color: #1b1208; background: var(--oro); border-radius: 999px; padding: 2px 10px; }
+  .entrada h2 { font-size: 1.6rem; margin: 10px 0 6px; }
+  .entrada ul { margin: 10px 0 0; padding-left: 20px; }
+  .entrada li { margin: 4px 0; }
+  .entrada li b { color: var(--crema); }
+  @media (min-width: 900px) {
+    .entrada h2 { font-size: 2rem; }
+    .entrada-cuerpo { padding: 24px 30px 28px; }
+  }
+</style>
 </head>
-<body data-tema="noche">
+<body>
 
-<a class="saltar" href="#contenido">Saltar al contenido</a>
-
-<header class="barra fija" id="barra">
+<header class="barra" id="barra">
   <a class="marca" href="/">
-    <img src="/img/icono.png" alt="" width="36" height="36" class="marca-img">
+    <img src="/img/icono.png" alt="" width="34" height="34">
     <span>Feral Wars</span>
   </a>
-
   <button class="hamburguesa" id="hamburguesa" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú">
     <span></span><span></span><span></span>
   </button>
-
+  <a class="btn btn-oro btn-barra" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20beta">Probar la beta</a>
   <nav id="menu" class="menu" aria-label="Secciones del sitio">
-    <a href="/">Inicio</a>
+    <a href="/#bandos">Bandos</a>
     <a href="/#razas">Razas</a>
+    <a href="/#mundo">Mundo</a>
     <a href="/#battleground">Battleground</a>
-    <a href="/#forja">Forja</a>
+    <a href="/#monturas">Monturas</a>
+    <a href="/#jefes">Jefes</a>
+    <a href="/#capturas">Capturas</a>
     <a href="/novedades" aria-current="page">Novedades</a>
   </nav>
-
-  <button class="tema" id="tema" type="button" aria-label="Cambiar entre día y noche" title="Día / Noche">
-    <svg class="ico-sol" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM3.5 4.9l1.4-1.4 2.8 2.8-1.4 1.4zM16.3 17.7l1.4-1.4 2.8 2.8-1.4 1.4zM3.5 19.1l2.8-2.8 1.4 1.4-2.8 2.8zM16.3 6.3l2.8-2.8 1.4 1.4-2.8 2.8zM12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z" fill="currentColor"/></svg>
-    <svg class="ico-luna" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M21 14.5A9 9 0 0 1 9.5 3 9 9 0 1 0 21 14.5z" fill="currentColor"/></svg>
-  </button>
 </header>
 
 <main id="contenido">
-
-<section class="dev-hero">
-  <div class="dev-hero-fondo" aria-hidden="true"></div>
-  <div class="dev-hero-caja">
-    <p class="etiqueta"><span class="punto"></span> Diario de desarrollo</p>
-    <h1>Novedades de Feral Wars</h1>
-    <p>Avances reales del juego: mundo abierto, razas, combate, forja, mercado, party, gremios y Battleground. Sin prometer fechas antes de tiempo.</p>
-    <div class="acciones centro">
-      <a class="btn btn-oro" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20feedback">Enviar feedback</a>
-      <a class="btn btn-linea" href="/">Volver al inicio</a>
-    </div>
-  </div>
-</section>
-
-<section class="seccion dev-wrap" data-revelar>
-  <header class="titulo-seccion">
-    <h2>Últimos avances</h2>
-    <p>Lo que se está armando para que el mundo de gatos contra perros se sienta vivo, claro y entretenido.</p>
+<section class="seccion">
+  <header class="titulo">
+    <h2>Novedades</h2>
+    <p>Lo nuevo del juego, de lo más reciente a lo más antiguo. Feral Wars está en beta: cambia todas las semanas.</p>
   </header>
 
-  <div class="dev-grid">
-    <article class="dev-card dev-card-principal">
-      <div class="dev-fecha">10 diciembre 2026</div>
-      <h2>La web oficial ya tiene base pública</h2>
-      <p>La portada presenta el juego como corresponde: mundo de bloques, dos bandos, 14 razas, Battleground, forja, cartas, mercado, chat, party, gremios y acceso con usuario o Gmail.</p>
-      <p>También quedan listas las páginas que Google Play exige: política de privacidad, términos de uso y cómo borrar la cuenta.</p>
-      <ul>
-        <li>Botón de Google Play queda marcado como “Próximamente” hasta que exista la ficha oficial.</li>
-        <li>Las capturas usadas son las reales del juego: mundo, batalla, forja y mercado.</li>
-        <li>Los retratos de razas usan arte real cuando existe y emblemas voxel como respaldo si todavía falta una imagen.</li>
-      </ul>
-    </article>
+  <ol class="diario">
+    <li class="entrada">
+      <img src="/img/juego/personajes_chica.jpg" alt="Pantalla Tus personajes con un Maine Coon y una Husky ninja" loading="lazy" width="800" height="450">
+      <div class="entrada-cuerpo">
+        <span class="fecha">14 dic 2026</span>
+        <h2>Tu personaje, a tu manera</h2>
+        <ul>
+          <li><b>Hasta 3 personajes por cuenta</b>, cada uno con su propio nombre, nivel, equipo y oro.</li>
+          <li><b>Macho o hembra</b> en las 14 razas, con pelaje y ropa propios.</li>
+          <li><b>Caras:</b> 6 tipos de ojos y 6 de boca al crear tu personaje.</li>
+          <li><b>Recordar mi cuenta:</b> marca la casilla y entras directo la próxima vez (nunca se guarda tu contraseña).</li>
+          <li>Las <b>habilidades y pasivas</b> ahora funcionan igual contra jugadores que contra monstruos.</li>
+          <li>El juego va más fluido y los golpes a los monstruos se ven al instante.</li>
+        </ul>
+      </div>
+    </li>
 
-    <article class="dev-card">
-      <div class="dev-fecha">En desarrollo</div>
-      <h2>Mundo abierto voxel</h2>
-      <p>Feral Wars se construye como un mundo de bloques con cámara en tercera persona, zonas explorables y ciclo de día y noche.</p>
-      <figure class="dev-img">
-        <img src="/img/mundo.jpg" alt="Captura del mundo abierto de Feral Wars" loading="lazy">
-      </figure>
-    </article>
+    <li class="entrada">
+      <img src="/img/juego/montura_chica.jpg?v=2" alt="Un Gato rubio samurái en el Dragón Esmeralda, con una Siamés en su lince y un Mau egipcio en su lobo" loading="lazy" width="800" height="450">
+      <div class="entrada-cuerpo">
+        <span class="fecha">13 dic 2026</span>
+        <h2>Monturas, Ninja y Samurái</h2>
+        <ul>
+          <li><b>Monturas:</b> lince, lobo, jabalí y el <b>Dragón Esmeralda</b>, que vuela libre por todo el mapa. Se crean con materiales de minijefes y jefes.</li>
+          <li><b>Husky siberiano Ninja:</b> shuriken a distancia y ninjatō de cerca, marcas de veneno de sapo, Kawarimi, Kunai con cuerda y Pacto sombra. Traje negro, pañuelo rojo y máscara.</li>
+          <li><b>Gato rubio Samurái:</b> kabuto, armadura lacada y katana, con habilidades nuevas.</li>
+          <li><b>Más campamentos de monstruos</b> en todas las zonas, para que haya caza para todos.</li>
+          <li>Pantalla de entrada nueva, con una isla de bloques en 3D.</li>
+        </ul>
+      </div>
+    </li>
 
-    <article class="dev-card">
-      <div class="dev-fecha">En desarrollo</div>
-      <h2>Combate entre bandos</h2>
-      <p>Gatos y perros se enfrentan sin sangre. Los derrotados quedan KO con estrellitas y reaparecen para seguir jugando.</p>
-      <figure class="dev-img">
-        <img src="/img/batalla.jpg" alt="Captura de batalla en Feral Wars" loading="lazy">
-      </figure>
-    </article>
+    <li class="entrada">
+      <img src="/img/juego/mundo_gatos_chica.jpg?v=2" alt="Gatos con armadura en el Bosque de los Bigotes a media tarde" loading="lazy" width="800" height="450">
+      <div class="entrada-cuerpo">
+        <span class="fecha">12 dic 2026</span>
+        <h2>Día, noche, estaciones y elementos</h2>
+        <ul>
+          <li><b>Día y noche:</b> un día del juego dura 40 minutos, con amanecer, atardecer, luna, estrellas y nubes. El agua refleja la luna.</li>
+          <li><b>Estaciones:</b> cada 7 días del juego cambia la estación; el sol sube más o menos y los días son más largos o más cortos.</li>
+          <li><b>Elementos:</b> agua, fuego, tierra y eléctrico se ganan en ciclo, y luz y oscuridad entre sí. Una habilidad eficaz pega 25% más.</li>
+          <li><b>Reloj del mundo</b> en la pantalla, con la hora y la estación.</li>
+          <li><b>Mapa del mundo entero</b> con las bases de cada bando, las 7 mazmorras y los otros jugadores.</li>
+        </ul>
+      </div>
+    </li>
 
-    <article class="dev-card">
-      <div class="dev-fecha">En desarrollo</div>
-      <h2>Forja y cartas</h2>
-      <p>Los monstruos sueltan materiales. Con esos materiales se forja equipo, y las cartas se montan encima para cambiar cómo se juega.</p>
-      <figure class="dev-img">
-        <img src="/img/forja.jpg" alt="Captura de la forja de Feral Wars" loading="lazy">
-      </figure>
-    </article>
-
-    <article class="dev-card">
-      <div class="dev-fecha">En desarrollo</div>
-      <h2>Mercado con oro</h2>
-      <p>El mercado permite comprar y vender entre jugadores usando oro del juego, sin convertirlo en dinero real.</p>
-      <figure class="dev-img">
-        <img src="/img/mercado.jpg" alt="Captura del mercado entre jugadores" loading="lazy">
-      </figure>
-    </article>
-  </div>
+    <li class="entrada">
+      <img src="/img/juego/battleground_chica.jpg" alt="Battleground Romper el cristal" loading="lazy" width="800" height="450">
+      <div class="entrada-cuerpo">
+        <span class="fecha">10 dic 2026</span>
+        <h2>La web, Gmail y camino a Google Play</h2>
+        <ul>
+          <li>Nace esta página web, con las 14 razas, el Battleground y la forja.</li>
+          <li>Ya puedes <b>entrar con tu cuenta de Gmail</b>.</li>
+          <li>Conexión segura y todo listo para publicar en Google Play.</li>
+          <li>Puedes <b>borrar tu cuenta</b> desde el juego o desde la web cuando quieras.</li>
+        </ul>
+      </div>
+    </li>
+  </ol>
 </section>
 
-<section class="seccion estado-dev" data-revelar>
-  <header class="titulo-seccion">
-    <h2>Qué partes ya están definidas</h2>
-    <p>Estos son sistemas confirmados del diseño actual del juego.</p>
-  </header>
-
-  <div class="estado-lista">
-    <article>
-      <span class="estado-ico gatos" aria-hidden="true"></span>
-      <h3>Bandos</h3>
-      <p>Gatos contra perros, 7 razas por bando.</p>
-    </article>
-    <article>
-      <span class="estado-ico perros" aria-hidden="true"></span>
-      <h3>14 razas</h3>
-      <p>La raza funciona como clase: guerrero, maga, arquero, sanador, ladrón, monje, tanque, brujo y más.</p>
-    </article>
-    <article>
-      <span class="estado-ico oro" aria-hidden="true"></span>
-      <h3>Battleground</h3>
-      <p>Captura la bandera, conquista de puntos, Deathmatch por equipos y romper el cristal.</p>
-    </article>
-    <article>
-      <span class="estado-ico violeta" aria-hidden="true"></span>
-      <h3>Vida social</h3>
-      <p>Chat, party, gremios y mercado entre jugadores.</p>
-    </article>
+<section class="cierre">
+  <h2>¿Quieres probarlo?</h2>
+  <p>Escríbenos para entrar a la beta o para mandar una idea.</p>
+  <div class="acciones">
+    <a class="btn btn-oro" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20beta">Quiero probar la beta</a>
+    <span class="pronto"><span class="play-ico" aria-hidden="true">▶</span> Próximamente en Google Play</span>
   </div>
 </section>
-
-<section class="seccion dev-cta" data-revelar>
-  <div class="dev-cta-caja">
-    <h2>¿Quieres probar o mandar una idea?</h2>
-    <p>Feral Wars sigue en desarrollo. Si quieres dar feedback, reportar algo o proponer una idea, escribe al correo del proyecto.</p>
-    <a class="btn btn-oro" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20feedback">roberto.nrcastillo@gmail.com</a>
-  </div>
-</section>
-
 </main>
 
 <footer class="pie">
   <div class="pie-grid">
-    <div class="pie-col">
-      <a class="marca" href="/"><img src="/img/icono.png" alt="" width="32" height="32" class="marca-img"><span>Feral Wars</span></a>
-      <p>MMO de mundo abierto de gatos contra perros, hecho en Godot 4. En desarrollo.</p>
+    <div>
+      <a class="marca" href="/"><img src="/img/icono.png" alt="" width="30" height="30"><span>Feral Wars</span></a>
+      <p>MMO de mundo abierto de gatos contra perros, hecho en Godot 4. En beta.</p>
     </div>
-    <nav class="pie-col" aria-label="Legal">
+    <nav aria-label="Legal">
       <h3>Legal</h3>
       <a href="/privacidad">Política de privacidad</a>
       <a href="/terminos">Términos de uso</a>
       <a href="/borrar-cuenta">Borrar tu cuenta</a>
     </nav>
-    <nav class="pie-col" aria-label="El juego">
+    <nav aria-label="El juego">
       <h3>El juego</h3>
       <a href="/#razas">Razas</a>
+      <a href="/#mundo">Mundo</a>
       <a href="/#battleground">Battleground</a>
-      <a href="/#capturas">Capturas</a>
       <a href="/novedades">Novedades</a>
     </nav>
-    <div class="pie-col">
+    <div>
       <h3>Contacto</h3>
       <a href="mailto:roberto.nrcastillo@gmail.com">roberto.nrcastillo@gmail.com</a>
       <p class="pie-copy">© 2026 Feral Wars</p>
@@ -188,11 +170,6 @@
   </div>
 </footer>
 
-<button type="button" class="arriba" id="arriba" aria-label="Volver arriba">
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 6l8 8h-5v5H9v-5H4z" fill="currentColor"/></svg>
-</button>
-
-<script src="/app.js?v=3" defer></script>
-<script src="/premium.js?v=1" defer></script>
+<script src="/sitio.js?v=3" defer></script>
 </body>
 </html>

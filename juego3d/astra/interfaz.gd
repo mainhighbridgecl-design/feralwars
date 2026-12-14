@@ -3,6 +3,11 @@ extends Control
 var hud: Node
 var objetivo: Node
 var rival: Label
+var porcentaje: Label
+var rango: Label
+var vida_anterior: ProgressBar
+var _fijo := false
+var _caida: Tween
 var salud: ProgressBar
 var mana: Label
 var rastro: ColorRect
@@ -71,32 +76,24 @@ func _ready() -> void:
 	mana.add_theme_constant_override("outline_size", 4)
 	mana.mouse_filter = MOUSE_FILTER_IGNORE
 	ficha.add_child(mana)
-	_panel = _placa(self, Vector2.ZERO, Vector2(410, 76))
+	_panel = _placa(self,Vector2.ZERO,Vector2(596,92))
 	_panel.set_anchors_preset(PRESET_CENTER_TOP)
-	_panel.offset_left = -205
-	_panel.offset_right = 205
-	_panel.offset_top = 26
-	_panel.offset_bottom = 102
+	_panel.offset_left = -298
+	_panel.offset_right = 298
 	_panel.hide()
-	rival = Label.new()
-	rival.position = Vector2(16, 7)
-	rival.size = Vector2(378, 32)
-	rival.clip_text = true
-	rival.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rival.add_theme_font_size_override("font_size", 22)
-	rival.add_theme_color_override("font_color", Color("ffe3aa"))
-	_panel.add_child(rival)
-	salud = ProgressBar.new()
-	salud.position = Vector2(18, 43)
-	salud.size = Vector2(374, 16)
-	salud.show_percentage = false
-	salud.mouse_filter = MOUSE_FILTER_IGNORE
-	for clave in ["fill", "background"]:
-		var estilo := StyleBoxFlat.new()
-		estilo.set_corner_radius_all(6)
-		estilo.bg_color = Color("ee6857") if clave == "fill" else Color("372330")
-		salud.add_theme_stylebox_override(clave, estilo)
-	_panel.add_child(salud)
+	rango = _rotulo(Vector2(16,9),Vector2(136,34),19,Color("ffcb73"))
+	rival = _rotulo(Vector2(152,9),Vector2(344,34),23,Color("fff3db"))
+	porcentaje = _rotulo(Vector2(496,9),Vector2(82,34),23,Color.WHITE)
+	porcentaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	vida_anterior = _barra(Color("ffbf63"),Color("321f32"))
+	salud = _barra(Color("ee565c"),Color.TRANSPARENT)
+	for i in range(1,10):
+		var marca := ColorRect.new()
+		marca.position = Vector2(17+56*i,54)
+		marca.size = Vector2(3 if i==5 else 2,20)
+		marca.color = Color("0b172dab")
+		marca.mouse_filter = MOUSE_FILTER_IGNORE
+		_panel.add_child(marca)
 	set_process(false)
 
 func _zona_segura() -> void:
@@ -128,9 +125,50 @@ func poner_vida(valor: int, maximo: int) -> void:
 	_actual = valor
 	_maximo = maximo
 
+func _rotulo(pos: Vector2,tam: Vector2,fuente: int,color: Color) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = tam
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size",fuente)
+	l.add_theme_color_override("font_color",color)
+	_panel.add_child(l)
+	return l
+
+func _barra(color: Color,fondo: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.position = Vector2(18,54)
+	b.size = Vector2(560,20)
+	b.show_percentage = false
+	b.mouse_filter = MOUSE_FILTER_IGNORE
+	for clave in ["fill","background"]:
+		var e := StyleBoxFlat.new()
+		e.set_corner_radius_all(5)
+		e.bg_color = color if clave=="fill" else fondo
+		b.add_theme_stylebox_override(clave,e)
+	_panel.add_child(b)
+	return b
+
 func enfocar(o: Node, _danio: int) -> void:
 	if not is_instance_valid(o) or not o.is_in_group("monstruos"):
 		return
+	_fijo = o.get_parent().get_script() == preload("res://juego3d/astra/caverna.gd")
+	var arriba := 98.0 if _fijo else 26.0
+	_panel.offset_top = arriba
+	_panel.offset_bottom = arriba+92
+	if o!=objetivo:
+		if _caida:
+			_caida.kill()
+		var d: Dictionary = o.datos
+		rango.text = ("JEFE  " if d.get("rango","")=="jefe" else "")+"Nv. %d"%int(d.nivel)
+		rival.text = d.nombre
+		salud.max_value = o.vida_max
+		salud.value = o.vida
+		vida_anterior.max_value = o.vida_max
+		vida_anterior.value = o.vida
 	objetivo = o
 	_tiempo = 4.0
 	_panel.show()
@@ -139,13 +177,22 @@ func enfocar(o: Node, _danio: int) -> void:
 
 func _process(delta: float) -> void:
 	_tiempo -= delta
-	if not is_instance_valid(objetivo) or _tiempo <= 0:
+	if not is_instance_valid(objetivo) or (not _fijo and _tiempo<=0):
 		_panel.hide()
 		set_process(false)
 		return
-	var d: Dictionary = objetivo.datos
+	var previa := salud.value
 	salud.max_value = objetivo.vida_max
 	salud.value = objetivo.vida
-	var texto := "Nv. %d   %s   ·   %d%%" % [int(d.nivel), d.nombre, ceili(salud.ratio * 100.0)]
-	if rival.text != texto:
-		rival.text = texto
+	if previa!=salud.value or vida_anterior.max_value!=salud.max_value:
+		if _caida:
+			_caida.kill()
+		vida_anterior.max_value = salud.max_value
+		if previa>salud.value:
+			_caida = create_tween()
+			_caida.tween_property(vida_anterior,"value",salud.value,0.32).set_delay(0.12)
+		else:
+			vida_anterior.value = salud.value
+	var texto := "%d%%" % ceili(salud.ratio*100.0)
+	if porcentaje.text!=texto:
+		porcentaje.text = texto
