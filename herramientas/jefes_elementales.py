@@ -485,66 +485,78 @@ def ciervo_ancestral():
 # ============================================================================= 6. ELÉCTRICO · Pantera del Trueno
 def pantera_trueno():
     global ESC
-    ESC = 1.6
+    ESC = 1.55
     m = ModeloEscalado()
-    PIEL = [(40, 44, 78), (30, 32, 60), (52, 58, 100)]
-    RAYO = [(255, 255, 240), (255, 246, 140), (255, 222, 60), (120, 210, 255)]
+    PIEL = [(46, 54, 86), (34, 40, 66), (62, 72, 108)]
+    RAYO = [(255, 255, 250), (220, 245, 255), (120, 220, 255), (70, 150, 255)]
+    NUBE = [(30, 32, 46), (50, 54, 72), (82, 88, 112)]
+    ACERO = [(180, 188, 206), (130, 138, 160)]
+    rnd = random.Random(41)
 
     def piel(x, y, z):
-        # marcas en zigzag (rayos) por el cuerpo
-        zz = (z + 100) % 10
-        zig = abs(zz - 5) * 0.8
-        if abs((y + zig) % 9 - 4) < 0.7 and y > 16:
-            return RAYO[2]
+        # venas de rayo que recorren el cuerpo como cicatrices brillantes
+        zz = (z + 100) % 11
+        zig = abs(zz - 5.5) * 0.9
+        if abs((y + zig + x * 0.3) % 10 - 5) < 0.45 and y > 14:
+            return RAYO[2] if h(x, y, z) > 0.3 else RAYO[1]
         return PIEL[int(h(x, y, z) * 2.9)]
 
-    # agazapada a punto de saltar: lomo arqueado, cabeza baja y adelante
-    bola(m, 0, 24, -2, 9, 9, 19, piel)
-    bola(m, 0, 28, -12, 9.5, 9.5, 9, piel)                         # cadera alta
-    bola(m, 0, 21, 12, 10, 8, 9, piel)                             # pecho bajo
+    # suelo: roca partida y sello
+    sello(m, 32, RAYO[3], RAYO[1], 6, cz=4)
+    for i in range(9):
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(14, 26)
+        bola(m, math.cos(a) * r, 1.5, 4 + math.sin(a) * r, rnd.uniform(2, 3.5), rnd.uniform(1.5, 3), rnd.uniform(2, 3.5), (36, 34, 46))
+    # cuerpo poderoso: pecho alto, lomo que baja
+    bola(m, 0, 27, -6, 10, 9.5, 17, piel)
+    bola(m, 0, 31, 10, 12, 12, 10, piel)
+    bola(m, 0, 26, -18, 9.5, 9, 7.5, piel)
+    # patas gruesas con garras de acero
+    for sx, zz in ((-1, 14), (1, 14), (-1, -17), (1, -17)):
+        tubo(m, [(sx * 8, 26, zz), (sx * 9.5, 13, zz + 2), (sx * 9.5, 3, zz + 3)], [5.2, 4.3, 4], piel)
+        bola(m, sx * 9.5, 2, zz + 5, 4.6, 2.2, 5.2, PIEL[1])
+        for g in (-2.4, 0, 2.4):
+            tubo(m, [(sx * 9.5 + g, 2.5, zz + 9), (sx * 9.5 + g, 1.5, zz + 12), (sx * 9.5 + g, 0, zz + 13)], [0.9, 0.7, 0.4], ACERO[0])
+    # melena de nubes de tormenta sobre lomo y hombros, con rayos adentro
+    for i in range(16):
+        t = i / 15
+        c = (rnd.uniform(-7, 7), 38 + math.sin(t * math.pi) * 6 + rnd.uniform(-1, 2), 16 - t * 32)
+        r = rnd.uniform(5, 8) * (1.2 if t < 0.4 else 1)
+        bola(m, *c, r * 1.15, r * 0.85, r, lambda x, y, z, cy=c[1]: RAYO[2] if h(x, y, z, 6) > 0.95 else
+             (NUBE[2] if y > cy + 2.5 else NUBE[int(h(x, y, z) * 1.99)]))
+    for i in range(9):
+        p0 = (rnd.uniform(-8, 8), rnd.uniform(40, 48), rnd.uniform(-16, 18))
+        zigzag(m, p0, (p0[0] * 2.2 + (6 if p0[0] > 0 else -6), p0[1] + rnd.uniform(2, 5), p0[2] - rnd.uniform(3, 7)), RAYO[0], rnd, 4, 0.7, 1.6)
+    # cabeza enorme rugiendo, con máscara de acero y cuchillas hacia atrás
+    HY, HZ = 40, 24
+    bola(m, 0, HY, HZ, 9, 8.5, 8.5, piel)
+    bola(m, 0, HY - 2, HZ + 8, 6, 4, 4.5, PIEL[2])                        # hocico
+    m.box(-1, HY + 1, HZ + 12, 3, 1, 1, (16, 16, 26))                     # nariz
+    # mandíbula abierta con lengua y brasa eléctrica
+    bola(m, 0, HY - 9, HZ + 6, 5.5, 2.2, 5, PIEL[1])
+    m.box(-4, HY - 8, HZ + 4, 8, 3, 7, (70, 14, 30))
+    m.box(-3, HY - 7, HZ + 5, 6, 1, 5, RAYO[2])
+    # colmillos de sable enormes
     for sx in (-1, 1):
-        tubo(m, [(sx * 7, 22, 14), (sx * 9, 10, 20), (sx * 9, 3, 25)], [4.5, 3.6, 3.2], piel)     # patas delanteras estiradas
-        tubo(m, [(sx * 7, 26, -14), (sx * 9, 14, -8), (sx * 9, 3, -14)], [5.5, 4, 3.5], piel)     # traseras recogidas
-        for zz in (27, -11):
-            for g in (-2, 0, 2):
-                m.put(sx * 9 + g, 1, zz, RAYO[1])
-    HZ, HY = 27, 22
-    bola(m, 0, HY, HZ, 9, 8, 8.5, piel)
-    bola(m, 0, HY - 3, HZ + 7, 5.6, 4, 4, PIEL[2])
-    m.box(-2, HY - 1, HZ + 9, 4, 1, 1, (16, 16, 26))
-    for x in (-7, 4):
-        ojo_brillante(m, x, HY + 1, HZ + 7, RAYO[3], 2, 4)
-        m.box(x, HY + 3, HZ + 7, 4, 1, 1, RAYO[2])
-    # boca mostrando colmillos
-    m.box(-3, HY - 6, HZ + 7, 6, 1, 2, (90, 20, 40))
-    for x in (-3, 2):
-        m.box(x, HY - 6, HZ + 9, 1, 2, 1, WHITE)
-    # orejas con puntas de rayo
+        tubo(m, [(sx * 3.5, HY - 4, HZ + 10), (sx * 3.6, HY - 11, HZ + 11), (sx * 3.2, HY - 16, HZ + 10)], [1.4, 1, 0.4], (246, 244, 236))
+    # ojos furiosos blancos con ceja de acero
     for sx in (-1, 1):
-        cono(m, (sx * 5, HY + 5, HZ - 1), (sx * 7, HY + 12, HZ - 3), 2.6, piel)
-        m.put(sx * 7, HY + 12, HZ - 3, RAYO[0])
-    # aletas dorsales de energía (como pararrayos) por el lomo
-    for i, z in enumerate(range(-18, 18, 4)):
-        ybase = 30 + (2 if z < -6 else 0) - max(0, z) * 0.25
-        cono(m, (0, ybase, z), (0, ybase + 8 + (i % 2) * 4, z - 4), 2, lambda x, y, z, yb=ybase: degradado(RAYO, (y - yb) / 12 + 0.1))
-    # cola en forma de rayo
-    zig = [(0, 28, -21), (0, 35, -26), (0, 32, -29), (0, 40, -33), (0, 37, -35), (0, 47, -38)]
-    tubo(m, zig, [2.6, 2.4, 2.2, 2, 1.8, 1], lambda x, y, z: degradado(RAYO, 0.4 + (y - 28) / 60))
-    # arcos eléctricos saltando entre las patas y el suelo
-    rnd = random.Random(2)
-    for arco in range(0):
-        p = (rnd.choice((-12, 12)), rnd.uniform(6, 26), rnd.uniform(-18, 22))
-        for k in range(10):
-            q = (p[0] + rnd.choice((-1, 1)) * rnd.uniform(1, 2.5), p[1] - rnd.uniform(0.5, 2.5), p[2] + rnd.uniform(-2, 2))
-            tubo(m, [p, q], [0.9, 0.9], RAYO[0] if k % 3 else RAYO[3], paso=0.3)
-            p = q
-            if p[1] < 1:
-                break
-    sello(m, 30, (90, 110, 200), RAYO[1], 6, cz=4)
-    for k in range(50):                                          # collar de oro con gema celeste
-        a = math.tau * k / 50
-        m.put(math.cos(a) * 8.5, HY - 4 + math.sin(a) * 2, HZ - 4 + math.sin(a) * 4, (240, 196, 70))
-    bola(m, 0, HY - 7, HZ + 1, 1.5, 1.8, 1.2, RAYO[3])
+        x = 4 if sx > 0 else -7
+        m.box(x, HY + 2, HZ + 8, 3, 2, 1, RAYO[0])
+        m.box(x + (2 if sx > 0 else 0), HY + 2, HZ + 8, 1, 1, 1, RAYO[2])
+        cono(m, (sx * 3, HY + 5, HZ + 8), (sx * 9, HY + 8, HZ + 3), 1.4, ACERO[1])
+    # máscara: placa de acero en la frente con cuchillas que salen hacia atrás (corona de trueno)
+    bola(m, 0, HY + 6, HZ + 4, 5, 2.4, 5, ACERO[0])
+    for i in range(7):
+        a = (i - 3) * 0.32
+        cono(m, (math.sin(a) * 5, HY + 7, HZ + 2), (math.sin(a) * 13, HY + 14 + (3 - abs(i - 3)) * 2.2, HZ - 12), 1.6,
+             lambda x, y, z: RAYO[1] if y > HY + 16 else ACERO[int(h(x, y, z) * 1.99)])
+    # orejas rasgadas
+    for sx in (-1, 1):
+        cono(m, (sx * 7, HY + 5, HZ - 1), (sx * 11, HY + 12, HZ - 5), 2.4, piel)
+    # cola larga que termina en hoja de rayo
+    cola = curva((0, 28, -25), (0, 34, -42), (0, 48, -46), 16)
+    tubo(m, cola, [2.6 - k * 0.1 for k in range(len(cola))], piel)
+    zigzag(m, cola[-1], (0, 62, -50), RAYO[0], rnd, 4, 1.4, 2)
     return m
 
 
@@ -1667,8 +1679,9 @@ ELEMENTOS = [
          ["Se hunde y sale bajo tus pies", "Remolino de arena que traga al centro", "Escupe las rocas que se tragó"]),
     ]),
     ("electrico", "Eléctrico", (255, 226, 60), (6, 8, 28), [
-        ("Voltara, la Pantera del Trueno", pantera_trueno,
-         ["Salto relámpago de un extremo al otro", "Cadena: el rayo salta entre jugadores", "Tormenta: rayos caen donde estás parado"]),
+        ("Voltara, la Bestia del Trueno", pantera_trueno,
+         ["Rugido: su melena de tormenta suelta rayos alrededor", "Salto relámpago y mordida de colmillos de sable",
+          "Cadena: el rayo salta de jugador en jugador"]),
         ("Tronador, el Ave del Trueno", ave_trueno,
          ["Chillido de trueno: aturde y rompe escudos", "Abre las alas y lanza sus plumas-cuchilla como rayos",
           "Se lanza en picada y explota; su tormenta te persigue si te quedas quieto"]),
