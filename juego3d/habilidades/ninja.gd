@@ -3,7 +3,7 @@ extends RefCounted
 ## - Marcas de VENENO DE SAPO: cada marca quita 1% de la vida máxima del enemigo en 4 s (6 s con Veneno concentrado).
 ##   Con 5 marcas estalla de golpe todo el veneno que quedaba (+25% con Veneno concentrado) y aturde 1 s; después el
 ##   enemigo queda 6 s inmune a ese aturdimiento. Contra jefes cada marca hace como mucho 3 × el ataque del ninja.
-##   Solo contra monstruos y bots (a los jugadores de verdad los resuelve el servidor, sin marcas).
+##   Igual contra monstruos, bots y jugadores (a un jugador el veneno le llega por la red, como golpes).
 ## - Arma doble del ataque básico (Maestro de armas, pasiva de clase): shuriken a distancia (80%, deja 1 marca) y
 ##   ninjatō de cerca (90% + hasta 30% según la vida que le falta al enemigo; cada golpe +2% de velocidad de ataque,
 ##   hasta 5 cargas que duran 4 s). El cambio es automático según la distancia (jugador3d.atacar).
@@ -113,6 +113,8 @@ static func _marcas_de(obj: Node3D) -> Marcas:
 static func _vida_max(obj: Node3D) -> float:
 	var v = obj.get("vida_max")
 	if v == null:
+		v = obj.get("vm")                     # jugador de la red: su vida máxima del servidor
+	if v == null:
 		v = obj.get("VIDA_MAX")
 	return maxf(1.0, float(v) if v != null else 100.0)
 
@@ -189,8 +191,7 @@ static func golpe_basico(lz, obj: Node3D, danio: int, modo: String) -> int:
 	var d := float(danio)
 	if modo == "shuriken":
 		d *= PCT_SHURIKEN
-		if not lz._es_remoto(obj):
-			marcar(lz, obj, 1)
+		marcar(lz, obj, 1)
 	else:
 		d *= PCT_NINJATO
 		var vida = obj.get("vida")
@@ -253,7 +254,7 @@ static func iaido_contra(lz, de: Node3D) -> void:
 		var ctx := {"id": "husky_siberiano__iaido", "mec": mec, "quien": j, "solo_visual": false}
 		lz._golpe_directo(de, lz._calcular(ctx, de, float(mec.get("contra", 250))), "husky_siberiano__iaido")
 		var e := EstadosH.de(de)
-		if e and not lz._es_remoto(de):
+		if e:
 			e.aplicar("aturdido", 1.0, 0.0, j.global_position, j)
 
 
@@ -283,7 +284,7 @@ static func kawarimi(lz, de: Node3D) -> void:
 		for o in lz._en_circulo(donde, float(mec.get("radio", 2)), j):
 			lz._golpe_directo(o, lz._calcular(ctx, o, float(mec.get("pct", 60))), "husky_siberiano__kawarimi")
 			var e := EstadosH.de(o)
-			if e and not lz._es_remoto(o):
+			if e:
 				e.aplicar("aturdido", 1.0, 0.0, donde, j)
 	lz._dash(atras, 3.0, 0.25, 1.0, {"mec": {}, "id": "husky_siberiano__kawarimi"})
 
@@ -292,7 +293,7 @@ static func kawarimi(lz, de: Node3D) -> void:
 
 ## Jala al enemigo hasta `hasta` bloques del ninja (el alcance de los shuriken, no pegado).
 static func jalar(lz, obj: Node3D, hasta: float) -> void:
-	if obj == null or not is_instance_valid(obj) or lz._es_remoto(obj):
+	if obj == null or not is_instance_valid(obj):
 		return
 	var j: Node3D = lz.jugador
 	var v := obj.global_position - j.global_position

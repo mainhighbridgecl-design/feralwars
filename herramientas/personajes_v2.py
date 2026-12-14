@@ -436,23 +436,16 @@ def cabeza(m, lado, p, W):
     b(x0 - 1, 25, 3, 1, 5, 7, CLA if pat not in ("puntos",) else PEL); b(x0 + 15, 25, 3, 1, 5, 7, CLA if pat != "puntos" else PEL)
     if lado == "gato":
         b(x0 + 4, 25, 11, 7, 4, 1, CLA if pat != "puntos" else PEL2); b(x0 + 5, 26, 12, 5, 2, 1, CLA if pat != "puntos" else PEL2)
-        b(x0 + 7, 28, 12, 1, 1, 1, PINK if pat != "puntos" else (60, 40, 40)); put(x0 + 7, 26, 12, BLACK)
-        for ex in (2, 10):
-            b(x0 + ex, 30, 11, 3, 2, 1, OJO); b(x0 + ex + 1, 30, 11, 1, 2, 1, BLACK)
+        b(x0 + 7, 28, 12, 1, 1, 1, PINK if pat != "puntos" else (60, 40, 40))
+        boca(m, lado, p, x0, None)
+        ojos(m, lado, p, x0)
     else:
         hoc = CLA if pat in ("mascara", "tricolor", "liso") else PEL
         b(x0 + 4, 25, 11, 7, 5, 3, hoc)                       # hocico largo de perro
         b(x0 + 6, 29, 13, 3, 2, 1, BLACK)                     # nariz
-        b(x0 + 5, 25, 14, 5, 1, 1, osc(hoc, 0.6))             # boca
-        for ex in (2, 10):
-            b(x0 + ex, 31, 11, 3, 2, 1, WHITE); b(x0 + ex + 1, 31, 11, 2, 2, 1, OJO); put(x0 + ex + 1, 31, 11, BLACK)
-    if not p.get("hembra"):
-        b(x0 + 1, 32, 11, 4, 1, 1, osc(PEL, 0.6)); b(x0 + 10, 32, 11, 4, 1, 1, osc(PEL, 0.6))   # cejas
-    if p.get("ojo2"):                                      # heterocromía: ojo derecho de otro color
-        if lado == "gato":
-            b(x0 + 10, 30, 11, 3, 2, 1, p["ojo2"]); b(x0 + 11, 30, 11, 1, 2, 1, BLACK)
-        else:
-            b(x0 + 11, 31, 11, 2, 2, 1, p["ojo2"]); put(x0 + 11, 31, 11, BLACK)
+        boca(m, lado, p, x0, hoc)
+        ojos(m, lado, p, x0)
+    cejas(m, lado, p, x0)
     if p.get("arrugas"):                                   # esfinge: arrugas en la frente y mejillas
         for y in (33, 34):
             m.paint(x0 + 3, y, 10, 9, 1, 1, osc(PEL, 0.8))
@@ -528,6 +521,124 @@ def cabeza(m, lado, p, W):
     if p.get("hembra"):
         rasgos_hembra(m, lado, p, x0)
 
+
+
+# ----------------------------------------------------------------------------- cara (dic 2026)
+# Al crear el personaje se eligen los ojos y la boca (pedido por el dueño). La opción 0 es la cara de siempre.
+# El juego no repinta el cuerpo: herramientas/caras.py saca la cara de los modelos y la exporta en piezas
+# aparte (arte3d/caras/<carpeta>/ojos_<n>.glb, boca_<n>.glb) que se ponen encima (juego3d/jugador/razas.gd).
+# Reglas para agregar opciones (caras.py las revisa y se detiene si no se cumplen):
+#  - los ojos van en y 29..32 (en y >= 33, delante de la frente, va el casco) y la boca en y <= 27 (gato) / y <= 26 (perro);
+#  - ojos y boca no se tocan; se puede agregar al final de la lista, nunca cambiar el orden (el servidor guarda el número).
+OJOS = ["clasicos", "grandes", "afilados", "dormilones", "fieros", "felices"]
+BOCAS = ["normal", "sonrisa", "colmillos", "lengua", "seria", "abierta"]
+# nombres que se ven en el juego (juego3d/jugador/razas.gd OJOS / BOCAS, en el mismo orden)
+OJOS_NOMBRE = ["Clásicos", "Grandes", "Afilados", "Dormilones", "Fieros", "Felices"]
+BOCAS_NOMBRE = ["Normal", "Sonrisa", "Colmillos", "Lengua afuera", "Seria", "Abierta"]
+LENGUA = (236, 104, 128)
+BOCA_ROJA = (112, 30, 46)
+DELINEADO = (22, 18, 22)
+
+
+def _num(p, clave, lista):
+    n = p.get(clave, 0)
+    return n if isinstance(n, int) and 0 <= n < len(lista) else 0
+
+
+def ojos(m, lado, p, x0):
+    """Los dos ojos según p["ojos"] (OJOS). Con p["ojo2"] el ojo derecho va de otro color (heterocromía)."""
+    b, put = m.box, m.put
+    tipo = OJOS[_num(p, "ojos", OJOS)]
+    gato = lado == "gato"
+    PEL = p["pelo"]
+    for i, ex in enumerate((2, 10)):
+        iris = p.get("ojo2") if (i == 1 and p.get("ojo2")) else p["ojo"]
+        X = x0 + ex
+        afuera, adentro, paso = (X, X + 2, -1) if i == 0 else (X + 2, X, 1)
+        if tipo == "clasicos" or tipo == "fieros":
+            if gato or tipo == "fieros":            # los fieros del perro bajan un poco: arriba va la ceja inclinada
+                if gato:
+                    b(X, 30, 11, 3, 2, 1, iris); b(X + 1, 30, 11, 1, 2, 1, BLACK)
+                else:
+                    b(X, 30, 11, 3, 2, 1, WHITE); b(X + 1, 30, 11, 2, 2, 1, iris); put(X + 1, 30, 11, BLACK)
+            else:
+                b(X, 31, 11, 3, 2, 1, WHITE); b(X + 1, 31, 11, 2, 2, 1, iris); put(X + 1, 31, 11, BLACK)
+        elif tipo == "grandes":                     # 3x3 con brillo blanco arriba a la izquierda
+            y0 = 29 if gato else 30
+            b(X, y0, 11, 3, 3, 1, iris)
+            b(X + 1, y0, 11, 1, 2, 1, BLACK)
+            put(X, y0 + 2 if gato else y0 + 1, 11, WHITE)
+        elif tipo == "afilados":                    # una línea de ojo con delineado que sube hacia afuera
+            ey = 30 if gato else 31
+            b(X, ey, 11, 3, 1, 1, iris); put(X + 1, ey, 11, BLACK)
+            put(afuera, ey + 1, 11, DELINEADO); put(X + 1, ey + 1, 11, DELINEADO); put(afuera + paso, ey + 1, 11, DELINEADO)
+        elif tipo == "dormilones":                  # párpado caído: media pupila y el párpado del color del pelo
+            ey = 30 if gato else 31
+            b(X, ey, 11, 3, 1, 1, iris); put(X + 1, ey, 11, BLACK)
+            b(X, ey + 1, 11, 3, 1, 1, osc(PEL, 0.7))
+            put(afuera, ey - 1, 11, osc(PEL, 0.82))         # ojera
+        elif tipo == "felices":                     # ojos cerrados de alegría: ^ ^
+            put(afuera, 30, 11, DELINEADO); put(X + 1, 31, 11, DELINEADO); put(adentro, 30, 11, DELINEADO)
+
+
+def cejas(m, lado, p, x0):
+    """Cejas: el macho las lleva gruesas (las de siempre); con los ojos "fieros", macho y hembra las llevan inclinadas."""
+    tipo = OJOS[_num(p, "ojos", OJOS)]
+    c = osc(p["pelo"], 0.6)
+    if tipo == "fieros":
+        for (x, y) in ((1, 32), (2, 32), (3, 32), (4, 31), (13, 32), (12, 32), (11, 32), (10, 31)):
+            m.put(x0 + x, y, 11, c if not p.get("hembra") else DELINEADO)
+    elif not p.get("hembra"):
+        m.box(x0 + 1, 32, 11, 4, 1, 1, c); m.box(x0 + 10, 32, 11, 4, 1, 1, c)
+
+
+def boca(m, lado, p, x0, hoc):
+    """La boca según p["bocas"] (BOCAS). Gato: sobre el hocico corto (z 12). Perro: delante del hocico largo (z 14).
+    El ninja (máscara puesta) lleva la de siempre: la tela la tapa."""
+    put = m.put
+    tipo = BOCAS[_num(p, "boca", BOCAS)]
+    if p.get("mascara_ninja"):
+        tipo = "normal"
+    if lado == "gato":
+        z, y = 12, 26
+        if tipo == "normal":
+            put(x0 + 7, y, z, BLACK)
+        elif tipo == "sonrisa":                     # ‿ con las puntas hacia arriba
+            for (x, yy) in ((5, 27), (6, 26), (7, 26), (8, 26), (9, 27)):
+                put(x0 + x, yy, z, BLACK)
+        elif tipo == "colmillos":
+            for x in (6, 7, 8): put(x0 + x, y, z, BLACK)
+            put(x0 + 6, y - 1, z, WHITE); put(x0 + 8, y - 1, z, WHITE)
+        elif tipo == "lengua":
+            put(x0 + 6, y, z, BLACK); put(x0 + 7, y, z, BLACK); put(x0 + 8, y, z, LENGUA)
+            put(x0 + 8, y - 1, z, LENGUA)
+        elif tipo == "seria":
+            for x in range(5, 10): put(x0 + x, y, z, BLACK)
+        elif tipo == "abierta":
+            for x in (6, 7, 8): put(x0 + x, y, z, BOCA_ROJA)
+            put(x0 + 6, y - 1, z, BOCA_ROJA); put(x0 + 7, y - 1, z, LENGUA); put(x0 + 8, y - 1, z, BOCA_ROJA)
+        return
+    L = osc(hoc, 0.6)
+    z, y = 14, 25
+    if tipo == "normal":
+        m.box(x0 + 5, y, z, 5, 1, 1, L)
+    elif tipo == "sonrisa":
+        for x in (6, 7, 8): put(x0 + x, y, z, L)
+        put(x0 + 5, y + 1, z, L); put(x0 + 9, y + 1, z, L)
+    elif tipo == "colmillos":
+        m.box(x0 + 5, y, z, 5, 1, 1, L)
+        put(x0 + 6, y - 1, z, WHITE); put(x0 + 8, y - 1, z, WHITE)
+    elif tipo == "lengua":                          # la lengua afuera, como cuando jadea
+        m.box(x0 + 5, y, z, 5, 1, 1, L)
+        for yy in (24, 23, 22): put(x0 + 7, yy, z, LENGUA)
+        put(x0 + 8, 24, z, LENGUA); put(x0 + 8, 23, z, LENGUA)
+    elif tipo == "seria":                           # ⌒ con las puntas hacia abajo
+        for x in (6, 7, 8): put(x0 + x, y + 1, z, L)
+        put(x0 + 5, y, z, L); put(x0 + 9, y, z, L)
+    elif tipo == "abierta":
+        for x in range(5, 10): put(x0 + x, y, z, BOCA_ROJA)
+        put(x0 + 5, y - 1, z, BOCA_ROJA); put(x0 + 9, y - 1, z, BOCA_ROJA)
+        for x in (6, 7, 8): put(x0 + x, y - 1, z, LENGUA)
 
 
 RUBOR = (246, 160, 168)

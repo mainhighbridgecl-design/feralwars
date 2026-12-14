@@ -1,14 +1,14 @@
 extends RefCounted
 ## Gato rubio = SAMURÁI (aprobado por el dueño, 13 dic 2026). Lo propio de la clase, fuera del motor común:
 ## - Camino de la katana (pasiva de clase): el ataque básico es la katana al 100%; cada 4.º golpe seguido al mismo
-##   enemigo es un CORTE LIMPIO de 180% que ignora 30% de la defensa (los monstruos no tienen defensa: en PvP lo
-##   resuelve el servidor, gatos_vs_perros.lua).
+##   enemigo es un CORTE LIMPIO de 180% que ignora 30% de la defensa (los monstruos no tienen defensa: en PvP el
+##   golpe va marcado como "corte" y el que lo recibe ignora 30% de su reducción).
 ## - Filo afilado (+10% de crítico), Honor (+20% de daño con menos de 30% de vida), Mente en calma (tras 8 s sin
 ##   recibir daño el siguiente golpe es crítico seguro).
 ## - Guardia de acero (el primer golpe se bloquea entero, el resto a la mitad), Voluntad inquebrantable (robo de
 ##   vida), Tormenta de cerezos (corte final al envainar) y Duelo de honor (marca: +30% de daño; si cae mientras está
 ##   marcado, recupera 30% de vida y maná). Los llama lanzador.gd.
-## Todo esto vale contra monstruos y bots; a los jugadores de verdad los resuelve el servidor.
+## Todo esto vale igual contra monstruos, bots y jugadores (a los jugadores el daño les llega por la red).
 
 const Kit := preload("res://juego3d/habilidades/kit.gd")
 

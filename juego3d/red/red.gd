@@ -3,6 +3,10 @@ extends Node
 ## Usa la API REST de Nakama (HTTPRequest) y su socket en tiempo real (WebSocketPeer, formato JSON),
 ## sin librerías externas. Ver servidor/LEEME.md.
 ## Modo sin conexión: el personaje vive en user://personaje_local.json y no se abre ninguna conexión.
+## "Recordar mi cuenta": guarda en el equipo (user://sesion.cfg, cifrado con el id del equipo) el token de refresco
+## de Nakama, nunca la contraseña. Al abrir el juego se canjea por una sesión nueva (/v2/account/session/refresh);
+## el servidor puede rechazarlo (vencido, cuenta borrada o bloqueada) y "Cerrar sesión" lo anula (/v2/session/logout).
+## Dura session.refresh_token_expiry_sec (servidor/docker-compose*.yml: 30 días) desde la última vez que entró.
 
 signal estado(lista: Array)            # todos los jugadores del mundo, 10 veces por segundo
 signal golpe(datos: Dictionary)        # {atacante, objetivo, danio, vida}
@@ -12,6 +16,10 @@ signal desconectado
 signal exp_ganada(cantidad: int)       # el servidor dio experiencia (KO en PvP)
 signal revivir(datos: Dictionary)          # {objetivo}: un aliado lo levantó del KO
 signal habilidad_vista(datos: Dictionary)   # otro jugador lanzó una habilidad: {lanzador, id, x, z, dx, dz, px, pz}
+signal golpe_entrante(datos: Dictionary)    # me pegó otro jugador: {n, atacante, danio, habilidad, fisico, ignora, ejecuta}
+signal estado_puesto(datos: Dictionary)     # otro jugador le puso un estado a alguien: {atacante, objetivo, tipo, s, v, x, z}
+signal apoyo_entrante(datos: Dictionary)    # un aliado me tiró una habilidad de apoyo: {id, de, m, du, co}
+signal cubrir_entrante(datos: Dictionary)   # Cubrir aliado: me llega la parte de un golpe de monstruo del que cubro {de, d}
 signal progreso_servidor(progreso: Dictionary, motivo: String)   # el servidor rechazó lo enviado: este es el válido
 # Battleground (servidor/modulos/gatos_vs_perros.lua, juego3d/battleground/battleground.gd)
 signal bg_cola(datos: Dictionary)          # {modo, gatos, perros, min}: cómo va la cola ("" = no estoy en cola)
@@ -35,10 +43,17 @@ const OP_ATACAR := 2
 const OP_PROGRESO := 3
 const OP_EXP_MONSTRUO := 7         # derroté a un monstruo (el servidor suma su exp, validada)
 const OP_HABILIDAD := 4            # lancé una habilidad (los demás la ven)
-const OP_HABILIDAD_GOLPE := 5      # una habilidad mía le pegó a otro jugador (el servidor calcula el daño)
+const OP_HABILIDAD_GOLPE := 5      # una habilidad mía le pegó a otro jugador (con el daño que calculé)
 const OP_HABILIDAD_APOYO := 6      # una habilidad de apoyo mía tocó a un aliado (cura, escudo, revivir)
 const OP_HABILIDAD_VISTA := 16
 const OP_REVIVIR := 17
+const OP_GOLPE_RESULTADO := 8      # cuánto me quitó de verdad un golpe de otro jugador (tras mis defensas)
+const OP_CURA := 9                 # me curé (el servidor lo acepta hasta lo que permiten mis habilidades y pociones)
+const OP_ESTADO_PVP := 18          # le puse un estado a otro jugador / alguien le puso un estado a alguien
+const OP_GOLPE_ENTRANTE := 19      # otro jugador me pegó: aplico lo mío y contesto con OP_GOLPE_RESULTADO
+const OP_APOYO_ENTRANTE := 28      # un aliado me curó, me protegió o me dio una mejora
+const OP_CUBRIR := 29               # me cubre un Pastor: le paso su parte de un golpe de monstruo
+const OP_CUBRIR_ENTRANTE := 45      # cubro a un aliado: me llega su parte de un golpe de monstruo
 const OP_ESTADO := 10
 const OP_GOLPE := 11
 const OP_KO := 12
@@ -70,6 +85,7 @@ const OP_SOCIAL := 43
 const OP_INVITACION := 44
 const DOMINIO_CORREO := "@gatosvsperros.juego"   # la cuenta es usuario + contraseña; Nakama pide un correo
 const RUTA_LOCAL := "user://personaje_local.json"
+const RUTA_SESION := "user://sesion.cfg"               # "Recordar mi cuenta" (ver arriba)
 const NOMBRE_SIN_CONEXION := "Jugador"                 # sin cuenta no hay nombre de usuario
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Google := preload("res://juego3d/red/google.gd")
@@ -85,9 +101,11 @@ var seguro := true                     # https / wss
 var clave_servidor := "25fcb36a8739e0a20554f1dc6b17e81d"
 
 var token := ""
+var refresco := ""                     # token de refresco de Nakama (solo se guarda en el equipo si recordar = true)
+var recordar := true                   # casilla "Recordar mi cuenta" (se guarda la última elección)
 var usuario_id := ""
 var nombre := ""
-var personaje := {}                    # {bando, raza, sexo, nivel, x, y, z}  (sexo: "macho" o "hembra"; sin él, macho)
+var personaje := {}                    # {bando, raza, sexo, ojos, boca, nivel, x, y, z}  (sexo: "macho" o "hembra"; sin él, macho; ojos y boca: Razas.cara_de)
 var partida_id := ""
 var en_mundo := false
 var progreso: Progresion = null       # nivel, stats y habilidades del personaje en juego (va en personaje["progreso"])
@@ -117,6 +135,8 @@ func _ready() -> void:
 			puerto = int(a.get_slice("=", 1))
 		elif a.begins_with("--clave_servidor="):
 			clave_servidor = a.get_slice("=", 1)
+	var cfg := _abrir_sesion()
+	recordar = bool(cfg.get_value("opciones", "recordar", true))
 
 
 func conectado() -> bool:
@@ -144,11 +164,7 @@ func entrar(usuario: String, clave: String, crear: bool) -> String:
 		if c == 401 or c == 404:
 			return "Usuario o contraseña incorrectos." if not crear else str(r["error"])
 		return str(r["error"])
-	token = str(r.get("token", ""))
-	sin_conexion = false
-	var carga := _jwt(token)
-	usuario_id = str(carga.get("uid", ""))
-	nombre = str(carga.get("usn", usuario))
+	_tomar_sesion(r, usuario, "clave")
 	return ""
 
 
@@ -172,11 +188,7 @@ func entrar_google(id_token: String) -> String:
 		if str(r["error"]).to_lower().contains("email"):
 			return "Ese Gmail ya está en otra cuenta. Entra con tu usuario y clave y toca \"Unir Gmail\"."
 		return str(r["error"])
-	token = str(r.get("token", ""))
-	sin_conexion = false
-	var carga := _jwt(token)
-	usuario_id = str(carga.get("uid", ""))
-	nombre = str(carga.get("usn", base))
+	_tomar_sesion(r, base, "gmail")
 	return ""
 
 
@@ -187,9 +199,7 @@ func entrar_google_existente(id_token: String) -> String:
 		if int(r.get("codigo", 0)) == 404:
 			return "No hay ninguna cuenta de Feral Wars con ese Gmail."
 		return str(r["error"])
-	token = str(r.get("token", ""))
-	sin_conexion = false
-	usuario_id = str(_jwt(token).get("uid", ""))
+	_tomar_sesion(r, "", "gmail")
 	return ""
 
 
@@ -201,6 +211,109 @@ func unir_google(id_token: String) -> String:
 			return "Ese Gmail ya está unido a otra cuenta."
 		return str(r["error"])
 	return ""
+
+
+var _via := ""                         # cómo entró: "clave" o "gmail" (para llenar el usuario si la sesión vence)
+
+
+func _tomar_sesion(r: Dictionary, nombre_por_defecto: String, via: String) -> void:
+	token = str(r.get("token", ""))
+	refresco = str(r.get("refresh_token", ""))
+	sin_conexion = false
+	var carga := _jwt(token)
+	usuario_id = str(carga.get("uid", ""))
+	nombre = str(carga.get("usn", nombre_por_defecto))
+	if via != "":
+		_via = via
+
+
+# ------------------------------------------------------------------ recordar la cuenta
+
+## Después de entrar: si si = true guarda el token de refresco en el equipo; si no, borra el que hubiera.
+## También guarda la elección de la casilla para la próxima vez.
+func recordar_sesion(si: bool) -> void:
+	recordar = si
+	var cfg := _abrir_sesion()
+	cfg.set_value("opciones", "recordar", si)
+	if cfg.has_section("sesion"):
+		cfg.erase_section("sesion")
+	if si and refresco != "":
+		cfg.set_value("sesion", "refresco", refresco)
+		cfg.set_value("sesion", "uid", usuario_id)
+		cfg.set_value("sesion", "usuario", nombre)
+		cfg.set_value("sesion", "via", _via)
+	_guardar_cfg(cfg)
+
+
+## {usuario, via} de la cuenta recordada, o {} si no hay.
+func sesion_guardada() -> Dictionary:
+	var cfg := _abrir_sesion()
+	if str(cfg.get_value("sesion", "refresco", "")) == "":
+		return {}
+	return {"usuario": str(cfg.get_value("sesion", "usuario", "")), "via": str(cfg.get_value("sesion", "via", ""))}
+
+
+## Entra con la cuenta recordada, sin usuario ni contraseña. "" si salió bien.
+## Si el servidor ya no la acepta (venció, se cerró la sesión, la cuenta se borró o se bloqueó) la olvida.
+func reanudar_sesion() -> String:
+	var cfg := _abrir_sesion()
+	var rt := str(cfg.get_value("sesion", "refresco", ""))
+	if rt == "":
+		return "No hay ninguna cuenta recordada."
+	var r := await _pedir("/v2/account/session/refresh", JSON.stringify({"token": rt}), true)
+	if r.has("error"):
+		var c := int(r.get("codigo", 0))
+		if c >= 400 and c < 500:
+			olvidar_sesion()
+			return "Tu sesión guardada venció. Entra otra vez con tu cuenta."
+		return str(r["error"])
+	_via = str(cfg.get_value("sesion", "via", ""))
+	_tomar_sesion(r, str(cfg.get_value("sesion", "usuario", "")), "")
+	recordar_sesion(true)                   # el servidor da un refresco nuevo: vuelven a correr los 30 días
+	return ""
+
+
+## Borra la cuenta recordada del equipo (la casilla queda como estaba).
+func olvidar_sesion() -> void:
+	var cfg := _abrir_sesion()
+	if cfg.has_section("sesion"):
+		cfg.erase_section("sesion")
+		_guardar_cfg(cfg)
+
+
+## True si la cuenta recordada es la del usuario uid.
+func sesion_guardada_es(uid: String) -> bool:
+	return uid != "" and str(_abrir_sesion().get_value("sesion", "uid", "")) == uid
+
+
+## "Cerrar sesión": la olvida en el equipo y le pide al servidor que anule la sesión y el refresco.
+func cerrar_sesion() -> void:
+	var t := token
+	var rt := refresco
+	olvidar_sesion()
+	salir_mundo()
+	token = ""
+	refresco = ""
+	usuario_id = ""
+	personaje = {}
+	if t != "":
+		await _pedir("/v2/session/logout", JSON.stringify({"token": t, "refresh_token": rt}), false, t)
+
+
+## La clave del cifrado sale del id del equipo: el archivo copiado a otro equipo no sirve.
+func _clave_cfg() -> String:
+	return "feral-wars-sesion:" + OS.get_unique_id()
+
+
+func _abrir_sesion() -> ConfigFile:
+	var cfg := ConfigFile.new()
+	if FileAccess.file_exists(RUTA_SESION) and cfg.load_encrypted_pass(RUTA_SESION, _clave_cfg()) != OK:
+		cfg = ConfigFile.new()             # dañado o de otro equipo: como si no hubiera
+	return cfg
+
+
+func _guardar_cfg(cfg: ConfigFile) -> void:
+	cfg.save_encrypted_pass(RUTA_SESION, _clave_cfg())
 
 
 ## Lee el personaje guardado en el servidor ({} si aún no tiene).
@@ -236,9 +349,11 @@ func borrar_personaje(ranura: int, nombre_escrito: String) -> String:
 	return str(r["error"]) if r.has("error") else ""
 
 
-func crear_personaje(bando: String, raza: String, nombre_pj := "", sexo := "macho") -> String:
+## cara: {"ojos": n, "boca": n} (Razas.cara_de; el servidor la vuelve a revisar).
+func crear_personaje(bando: String, raza: String, nombre_pj := "", sexo := "macho", cara := {}) -> String:
+	var c := Razas.cara_de(cara)
 	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza, "nombre": nombre_pj,
-		"sexo": Razas.sexo_valido(sexo)})
+		"sexo": Razas.sexo_valido(sexo), "ojos": c["ojos"], "boca": c["boca"]})
 	if r.has("error"):
 		return str(r["error"])
 	personaje = r
@@ -256,7 +371,10 @@ func borrar_cuenta() -> String:
 	if r.has("error"):
 		return str(r["error"])
 	salir_mundo()
+	if sesion_guardada_es(usuario_id):
+		olvidar_sesion()
 	token = ""
+	refresco = ""
 	usuario_id = ""
 	personaje = {}
 	return ""
@@ -298,10 +416,11 @@ func entrar_sin_conexion() -> void:
 	nombre = NOMBRE_SIN_CONEXION
 
 
-func crear_personaje_local(bando: String, raza: String, sexo := "macho") -> String:
+func crear_personaje_local(bando: String, raza: String, sexo := "macho", cara := {}) -> String:
 	if not Razas.BANDOS.has(bando) or not raza in Razas.BANDOS[bando]:
 		return "La raza no es de ese bando."
-	personaje = {"bando": bando, "raza": raza, "sexo": Razas.sexo_valido(sexo), "nivel": 1}
+	var c := Razas.cara_de(cara)
+	personaje = {"bando": bando, "raza": raza, "sexo": Razas.sexo_valido(sexo), "ojos": c["ojos"], "boca": c["boca"], "nivel": 1}
 	nombre = NOMBRE_SIN_CONEXION
 	return guardar_personaje_local()
 
@@ -347,14 +466,43 @@ func unirse_mundo() -> String:
 ## golpes: cuántos ataques básicos lleva (los demás animan el golpe cuando cambia); dur: lo que dura la animación.
 ## punto: adonde fue el último ataque (los demás ven volar el proyectil hasta ahí).
 func enviar_movimiento(p: Vector3, angulo: float, caminando: bool, golpes := 0, dur := 0.8, punto := Vector3.ZERO,
-		montura := "", vuela := false) -> void:
+		montura := "", vuela := false, invisible := false) -> void:
 	_enviar_dato(OP_MOVER, {"x": snappedf(p.x, 0.01), "y": snappedf(p.y, 0.01), "z": snappedf(p.z, 0.01),
 		"a": snappedf(angulo, 0.01), "m": caminando, "g": golpes, "gd": snappedf(dur, 0.01),
-		"gx": snappedf(punto.x, 0.01), "gz": snappedf(punto.z, 0.01), "mo": montura, "vu": vuela})
+		"gx": snappedf(punto.x, 0.01), "gz": snappedf(punto.z, 0.01), "mo": montura, "vu": vuela, "iv": invisible})
 
 
-func atacar(objetivo_id: String) -> void:
-	_enviar_dato(OP_ATACAR, {"objetivo": objetivo_id})
+## PvP: mi ataque básico le pegó a otro jugador con este daño (calculado como contra un monstruo).
+## extra: {"corte": true} (4.º golpe del Samurái), {"ejecuta": true} (Pacto de sombra).
+func atacar(objetivo_id: String, danio: int, extra := {}) -> void:
+	var d := {"objetivo": objetivo_id, "danio": danio}
+	d.merge(extra)
+	_enviar_dato(OP_ATACAR, d)
+
+
+## PvP: daño que sigue a un golpe mío (quemado, veneno, maldición, marcas, espinas, 2.º objetivo...).
+func golpe_efecto(objetivo_id: String, danio: int) -> void:
+	_enviar_dato(OP_ATACAR, {"objetivo": objetivo_id, "danio": danio, "e": true})
+
+
+## PvP: lo que me quitó de verdad el golpe n que me llegó (0 si lo esquivé, lo bloqueé o lo absorbió un escudo).
+func golpe_resultado(n: int, danio: int) -> void:
+	_enviar_dato(OP_GOLPE_RESULTADO, {"n": n, "danio": danio})
+
+
+## PvP: le puse un estado a otro jugador (él lo aplica con sus inmunidades; los demás lo ven).
+func estado_pvp(objetivo_id: String, tipo: String, s: float, valor: float) -> void:
+	_enviar_dato(OP_ESTADO_PVP, {"objetivo": objetivo_id, "tipo": tipo, "s": snappedf(s, 0.01), "v": snappedf(valor, 0.01)})
+
+
+## Me curé esta cantidad (para que el servidor lleve la misma vida que yo en PvP).
+func cura(cantidad: int) -> void:
+	_enviar_dato(OP_CURA, {"c": cantidad})
+
+
+## Cubrir aliado: la parte de un golpe de monstruo que se lleva el Pastor que me cubre (a = su id).
+func cubrir(a: String, danio: int) -> void:
+	_enviar_dato(OP_CUBRIR, {"a": a, "d": danio})
 
 
 ## Habilidades: el lanzamiento (para que los demás lo vean), los golpes a jugadores y los apoyos a aliados.
@@ -370,8 +518,8 @@ func exp_monstruo(monstruo_id: String) -> void:
 	_enviar_dato(OP_EXP_MONSTRUO, {"monstruo": monstruo_id})
 
 
-func golpe_habilidad(id: String, objetivo_id: String) -> void:
-	_enviar_dato(OP_HABILIDAD_GOLPE, {"id": id, "objetivo": objetivo_id})
+func golpe_habilidad(id: String, objetivo_id: String, danio := 0) -> void:
+	_enviar_dato(OP_HABILIDAD_GOLPE, {"id": id, "objetivo": objetivo_id, "danio": danio})
 
 
 func apoyo_habilidad(id: String, objetivo_id: String) -> void:
@@ -541,6 +689,18 @@ func _recibir(m: Dictionary) -> void:
 		OP_HABILIDAD_VISTA:
 			if datos is Dictionary:
 				habilidad_vista.emit(datos)
+		OP_GOLPE_ENTRANTE:
+			if datos is Dictionary:
+				golpe_entrante.emit(datos)
+		OP_ESTADO_PVP:
+			if datos is Dictionary:
+				estado_puesto.emit(datos)
+		OP_APOYO_ENTRANTE:
+			if datos is Dictionary:
+				apoyo_entrante.emit(datos)
+		OP_CUBRIR_ENTRANTE:
+			if datos is Dictionary:
+				cubrir_entrante.emit(datos)
 		OP_EXP:
 			if datos is Dictionary:
 				exp_ganada.emit(int(datos.get("cantidad", 0)))
@@ -624,11 +784,12 @@ func _pedir_socket(sobre: Dictionary) -> Dictionary:
 
 # ------------------------------------------------------------------ HTTP
 
-func _pedir(ruta: String, cuerpo: String, basica: bool) -> Dictionary:
+## con: otro token en vez del de la sesión (cerrar_sesion ya lo borró).
+func _pedir(ruta: String, cuerpo: String, basica: bool, con := "") -> Dictionary:
 	var h := HTTPRequest.new()
 	h.timeout = 8.0
 	add_child(h)
-	var auth := ("Basic " + Marshalls.utf8_to_base64(clave_servidor + ":")) if basica else ("Bearer " + token)
+	var auth := ("Basic " + Marshalls.utf8_to_base64(clave_servidor + ":")) if basica else ("Bearer " + (con if con != "" else token))
 	var err := h.request(_base("https" if seguro else "http") + ruta,
 		["Content-Type: application/json", "Accept: application/json", "Authorization: " + auth], HTTPClient.METHOD_POST, cuerpo)
 	if err != OK:

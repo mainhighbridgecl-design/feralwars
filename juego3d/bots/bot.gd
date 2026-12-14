@@ -361,13 +361,25 @@ func recibir_golpe_bot(d: int, de: Node3D) -> void:
 		_objetivo = de
 
 
+## Un bot no es un jugador conectado: sus golpes se resuelven aquí mismo.
+func es_jugador_red() -> bool:
+	return false
+
+
+func recibir_ataque(d: int, _extra := {}) -> void:
+	recibir_golpe(d)
+
+
 ## Golpe del jugador (ataque básico o habilidad).
 func recibir_golpe(d: int) -> void:
+	var ya_ko := ko
 	_recibir(d)
 	if not ko and jugador != null:
 		_objetivo = jugador
 	if ko and Red.progreso != null:
 		Red.progreso.sumar_exp(8 + nivel * 6)          # botín de pelea: un poco de experiencia
+	if ko and not ya_ko and jugador != null and jugador.get("lanzador") != null:
+		jugador.lanzador.al_derrotar_enemigo()      # Hijo del Nilo
 
 
 func _recibir(d: int) -> void:

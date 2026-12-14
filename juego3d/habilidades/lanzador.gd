@@ -45,6 +45,16 @@ var _ninja_cargas := 0                        # Ninja: cargas de velocidad de at
 var _ninja_cargas_hasta := 0.0
 var _iaido_resuelto := false
 var samurai := {}                             # Samurái (Gato rubio): serie de la katana, guardia, duelo (samurai.gd)
+## Pasivas de grupo (auras): "cerca" = 4 bloques, el radio de Bandera del bando ("aliados cerca").
+const CERCA := 4.0
+const SIETE_VIDAS_CADA := 180.0               # Gato negro: Siete vidas, una vez cada 3 min
+var _auras := {}                              # clave de mejora -> % que dan los aliados cerca (Lealtad, Aura serena, Formación)
+var _t_auras := 0.0
+var _buen_amigo := false                      # un Golden aliado cerca: +1% de vida por segundo
+var _cura_amigo := 0.0
+var _formacion := 0                           # aliados cerca que cuentan para Formación (para que brille al subir)
+var _siete_hasta := 0.0
+var cubierto := {}                            # Cubrir aliado sobre mí: {de: id del Pastor, hasta, pct}
 
 
 func _ahora() -> float:
@@ -104,6 +114,16 @@ func _process(delta: float) -> void:
 		if float(mejoras[k]["hasta"]) <= ahora:
 			mejoras.erase(k)
 			_fin_mejora(k)
+	_t_auras -= delta
+	if _t_auras <= 0.0:
+		_t_auras = 0.25
+		_actualizar_auras()
+	if _buen_amigo and not jugador.ko:
+		_cura_amigo += jugador.vida_max() * 0.01 * delta
+		if _cura_amigo >= 1.0:
+			var nc := int(_cura_amigo)
+			_cura_amigo -= nc
+			jugador.curar(nc)
 	var i := _curas.size() - 1
 	while i >= 0:
 		var c: Array = _curas[i]
@@ -128,9 +148,10 @@ func enfriamiento_slot(slot: int) -> Array:
 # ------------------------------------------------------------------ mejoras activas (buffs)
 
 func mejora_valor(clave: String) -> float:
+	var aura := float(_auras.get(clave, 0.0))
 	if mejoras.has(clave) and float(mejoras[clave]["hasta"]) > _ahora():
-		return float(mejoras[clave]["valor"])
-	return 0.0
+		return float(mejoras[clave]["valor"]) + aura
+	return aura
 
 
 func mult_ataque() -> float:
@@ -189,7 +210,7 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 		d *= em.mult_danio_recibido()
 		d *= _cazador_de_almas(em)
 		d *= _golpe_al_indefenso(em)
-	if mejora_valor("pacto") > 0.0 and not _es_remoto(obj):
+	if mejora_valor("pacto") > 0.0:
 		d = Ninja.pacto(self, obj, d)
 	Samurai.robo(self, d)
 	return int(round(d))
@@ -226,7 +247,8 @@ func _de_sombra(id: String) -> bool:
 
 
 ## El daño que recibe el jugador pasa por aquí: invulnerable, esquive, bloqueo, defensa, escudo, sin KO.
-func al_recibir(danio: int, de: Node3D = null) -> int:
+## fisico: golpe físico (los de los monstruos y el ataque básico de otro jugador; no las habilidades de un jugador).
+func al_recibir(danio: int, de: Node3D = null, fisico := true) -> int:
 	en_combate()
 	var d := float(danio)
 	var cabeza := jugador.global_position + Vector3(0, 2.3, 0)
@@ -236,8 +258,8 @@ func al_recibir(danio: int, de: Node3D = null) -> int:
 	d = Samurai.al_recibir(self, d)
 	if d <= 0.0:
 		return 0
-	# Ninja: los golpes de los monstruos son cuerpo a cuerpo (físicos)
-	if mejora_valor("kawarimi") > 0.0:
+	# Ninja: Kawarimi esquiva el primer golpe físico
+	if mejora_valor("kawarimi") > 0.0 and fisico:
 		Ninja.kawarimi(self, de)
 		return 0
 	if mejora_valor("iaido") > 0.0 and (de == null or _plano(de.global_position - jugador.global_position).length() <= 3.5):
@@ -312,6 +334,124 @@ func _brilla(slug: String) -> void:
 			return
 
 
+# ------------------------------------------------------------------ pasivas de grupo y de momento
+
+## Cada 0,25 s mira a los aliados cerca (CERCA bloques, sin KO):
+## - Lealtad (raza del Pastor alemán): a sus aliados cerca, +5% defensa y +5% daño.
+## - Aura serena (Angora, equipada): a sus aliados cerca, +8% defensa.
+## - Formación (Pastor, equipada): +3% defensa por cada aliado cerca (hasta +15%).
+## - Buen amigo (raza del Golden): sus aliados cerca recuperan 1% de vida por segundo.
+## - Nariz de oro (raza del Beagle): los enemigos invisibles cerca se ven y se les puede apuntar.
+## Las auras de varios del mismo tipo no se suman (dos Pastores cerca dan +5%, no +10%).
+func _actualizar_auras() -> void:
+	if jugador == null or not is_instance_valid(jugador):
+		return
+	var yo := jugador.global_position
+	var lealtad := false
+	var serena := false
+	var amigo := false
+	var cerca := 0
+	for o in get_tree().get_nodes_in_group("aliado_combate"):
+		if o == jugador or not is_instance_valid(o) or o.get("ko") == true:
+			continue
+		if _plano((o as Node3D).global_position - yo).length() > CERCA:
+			continue
+		cerca += 1
+		var rz := str(o.get("raza")).trim_prefix("gato_").trim_prefix("perro_")
+		lealtad = lealtad or rz == "pastor_aleman"
+		amigo = amigo or rz == "golden_retriever"
+		serena = serena or o.get("aura_serena") == true
+	var a := {}
+	var defensa := 0.0
+	if lealtad:
+		defensa += 5.0
+		a["danio"] = 5.0
+	if serena:
+		defensa += 8.0
+	if _pasiva("formacion") and cerca > 0:
+		defensa += minf(15.0, 3.0 * cerca)
+		if cerca > _formacion:
+			_brilla("formacion")
+	_formacion = cerca
+	if defensa > 0.0:
+		a["defensa"] = defensa
+	_auras = a
+	_buen_amigo = amigo
+	if progreso != null and progreso.raza == "beagle":
+		for o in get_tree().get_nodes_in_group("objetivo_combate"):
+			if is_instance_valid(o) and "visto" in o:
+				var ve: bool = o.get("invisible") == true and _plano((o as Node3D).global_position - yo).length() <= CERCA
+				if ve and o.get("visto") != true:
+					_brilla_raza()
+				o.set("visto", ve)
+
+
+## Gato negro (Siete vidas): un golpe que me dejaría KO me deja con 1 de vida, una vez cada 3 min.
+## Devuelve si se usó ahora. Contra monstruos lo decide este cliente; en PvP, el servidor (siete_vidas_usada).
+func usar_siete_vidas() -> bool:
+	if progreso == null or progreso.raza != "gato_negro" or _ahora() < _siete_hasta:
+		return false
+	siete_vidas_usada()
+	return true
+
+
+func siete_vidas_usada() -> void:
+	_siete_hasta = _ahora() + SIETE_VIDAS_CADA
+	Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "¡Siete vidas!", Color(0.8, 0.6, 1.0), 52)
+	_brilla_raza()
+
+
+## Derroté a un enemigo (monstruo, bot o jugador). Hijo del Nilo (Mau egipcio): recupero 2% de vida.
+func al_derrotar_enemigo() -> void:
+	if not _pasiva("hijo_del_nilo") or jugador.ko:
+		return
+	var n := int(jugador.vida_max() * 0.02)
+	jugador.curar(n)
+	Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 44)
+	_brilla("hijo_del_nilo")
+
+
+## Corriente (Golden): al curar, el curado gana +10% velocidad 3 s.
+func corriente() -> void:
+	var activa := mejoras.has("velocidad") and float(mejoras["velocidad"]["hasta"]) > _ahora()
+	mejoras["velocidad"] = {"valor": maxf(10.0, float(mejoras["velocidad"]["valor"]) if activa else 0.0),
+			"hasta": maxf(_ahora() + 3.0, float(mejoras["velocidad"]["hasta"]) if activa else 0.0)}
+
+
+## Mi cura (a mí) con Corriente equipada.
+func _corriente_propia(mec: Dictionary) -> void:
+	if (mec.has("cura") or mec.has("cura_s")) and _pasiva("corriente"):
+		corriente()
+		_brilla("corriente")
+
+
+## La habilidad con lo que le cambian mis pasivas. Raíces (Golden): Tótem de vida dura 3 s más.
+func mec_con_pasivas(id: String, mec: Dictionary) -> Dictionary:
+	if id == "golden_retriever__totem_de_vida" and _pasiva("raices"):
+		mec = mec.duplicate()
+		mec["duracion"] = float(mec.get("duracion", 0.0)) + 3.0
+		_brilla("raices")
+	return mec
+
+
+## Cubrir aliado del Pastor sobre mí: de cada golpe, su parte (pct) se la lleva él. Devuelve lo que me queda.
+## Solo contra monstruos: en PvP el servidor reparte el golpe (otro.cubierto).
+func repartir_cubierto(final: int) -> int:
+	if cubierto.is_empty() or float(cubierto["hasta"]) <= _ahora() or final <= 1:
+		return final
+	var pastor: Node3D = null
+	for o in get_tree().get_nodes_in_group("aliado_combate"):
+		if is_instance_valid(o) and str(o.get("id")) == str(cubierto["de"]) and o.get("ko") != true:
+			pastor = o
+	if pastor == null or _plano(pastor.global_position - jugador.global_position).length() > 2.0 * CERCA:
+		return final
+	var parte := int(final * float(cubierto["pct"]) / 100.0)
+	if parte <= 0:
+		return final
+	Red.cubrir(str(cubierto["de"]), parte)
+	return final - parte
+
+
 # ------------------------------------------------------------------ lanzar
 
 ## Lanza la activa del slot (0..3). Devuelve si se lanzó; si no, el slot tiembla.
@@ -360,6 +500,7 @@ func lanzar_slot(slot: int) -> bool:
 	if jugador.has_method("desmontar"):
 		jugador.desmontar()                    # usar una habilidad baja de la montura
 		jugador.marcar_combate()
+	mec = mec_con_pasivas(id, mec)
 	var ctx := ejecutar(jugador, id, mec, false)
 	_tras_lanzar_ninja(id, mec)
 	Samurai.al_lanzar(self, id, mec, ctx)
@@ -621,7 +762,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 		if ctx.has("al_golpe"):
 			(ctx["al_golpe"] as Callable).call(o)
 		var solo: bool = ctx["solo_visual"]
-		if not solo and not _es_remoto(o):
+		if not solo:
 			if mec.has("marca"):
 				Ninja.marcar(self, o, int(mec["marca"]))
 			if mec.has("jala"):
@@ -633,7 +774,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 		if pct > 0.0 and not solo:
 			var d := _calcular(ctx, o, pct)
 			_golpe_directo(o, d, str(ctx["id"]))
-			if _pasiva("filo_dentado") and not _es_remoto(o):
+			if _pasiva("filo_dentado"):
 				var ef := Estados.de(o)
 				if ef:
 					ef.aplicar("debilitado", 3.0, 10.0)
@@ -641,7 +782,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("luz_que_pega") and quien == jugador:
 				jugador.curar(int(d * 0.15))
 				_brilla("luz_que_pega")
-			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("icono", "")) == "fuego" and not _es_remoto(o):
+			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("icono", "")) == "fuego":
 				var eb := Estados.de(o)
 				if eb:
 					eb.aplicar("quemado", 3.0, 0.3 * _poder())
@@ -653,14 +794,14 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("vinculo_de_almas") and quien == jugador:
 				jugador.curar(maxi(1, int(d * 0.1)))
 				_brilla("vinculo_de_almas")
-		if mec.get("revela", false) and not solo and not _es_remoto(o):
+		if mec.get("revela", false) and not solo:
 			var er := Estados.de(o)
 			if er:
 				er._revelar()
 		var est: Dictionary = mec.get("estado", {})
 		if mec.has("estado_ultimo") and ultimo:
 			est = mec["estado_ultimo"]
-		if not est.is_empty() and not _es_remoto(o):
+		if not est.is_empty():
 			var e := Estados.de(o)
 			if e:
 				var valor := float(est.get("valor", 0))
@@ -694,7 +835,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		d *= est.mult_danio_recibido()
 	if mec.has("ejecuta"):
 		var vida_o = o.get("vida")
-		var max_o = o.get("vida_max") if o.get("vida_max") != null else o.get("VIDA_MAX")
+		var max_o = Ninja._vida_max(o)
 		if vida_o != null and max_o != null and float(max_o) > 0.0 and float(vida_o) / float(max_o) < float(mec["ejecuta"]) / 100.0:
 			d *= 2.0
 	if est and (est.tiene("frenado") or est.tiene("congelado")) and _pasiva("escarcha"):
@@ -757,17 +898,22 @@ func _por_la_espalda(o: Node3D) -> bool:
 	return frente.dot(hacia_mi) < -0.4
 
 
+## Golpe ya calculado. A otro jugador de verdad el daño va por la red (con el id de la habilidad, para que el
+## servidor lo valide; sin id es daño que sigue a otro golpe) y él aplica sus defensas, como un monstruo.
 func _golpe_directo(o: Node3D, d: int, id := "") -> void:
 	if _es_remoto(o):
 		if not (o.get("ko") == true):
-			Red.golpe_habilidad(id, str(o.get("id")))
+			if id == "":
+				o.recibir_golpe(d)
+			else:
+				Red.golpe_habilidad(id, str(o.get("id")), d)
 		return
 	o.recibir_golpe(d)
 
 
-## Otro jugador de verdad (el golpe lo resuelve el servidor). Los bots (sin conexión) se golpean aquí mismo.
+## Otro jugador de verdad, conectado. Los bots (sin conexión) se golpean aquí mismo.
 func _es_remoto(o: Node) -> bool:
-	return o.has_method("cabeza") and o.get("id") != null and o != jugador and not o.has_method("recibir_golpe_bot")
+	return o != jugador and o.has_method("es_jugador_red") and o.es_jugador_red()
 
 
 # ------------------------------------------------------------------ aliados, curas en zona, revivir
@@ -792,10 +938,12 @@ func _zona_aliados(ctx: Dictionary, centro: Vector3) -> void:
 	var radio := float(mec.get("radio", 3))
 	if mec.has("cura_s"):
 		_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * _mejora(ctx), _ahora() + float(mec.get("duracion", 1)), 0.0])
+		_corriente_propia(mec)
 	if mec.has("cura") and _plano(jugador.global_position - centro).length() <= radio:
 		var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx))
 		jugador.curar(n)
 		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 56)
+		_corriente_propia(mec)
 	if mec.has("mejora"):
 		_poner_mejoras(mec["mejora"], float(mec.get("duracion", 1)))
 	for a in _aliados(jugador):
@@ -818,6 +966,7 @@ func _sobre_aliado(ctx: Dictionary) -> void:
 			var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx) * 1.1 * _gracia())
 			jugador.curar(n)
 			Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 56)
+			_corriente_propia(mec)
 		if mec.get("quita_estados", false):
 			var e := Estados.si_hay(jugador)
 			if e:
@@ -833,6 +982,31 @@ func _sobre_aliado(ctx: Dictionary) -> void:
 			Red.apoyo_habilidad(str(ctx["id"]), str(a.get("id")))
 			if mec.has("revive") and a.has_method("poner_ko"):
 				a.poner_ko(false)
+
+
+## Un aliado me tiró una habilidad de apoyo (llega por la red): se aplica igual que las mías, con su mejora de rango
+## (m). Revivir lo hace el servidor. extra (lo pone el servidor según las pasivas del que la tiró): de (su id),
+## du (s de más: Raíces), co (Corriente: +10% velocidad 3 s).
+func aplicar_apoyo(mec: Dictionary, m: float, extra := {}) -> void:
+	var dur := float(mec.get("duracion", 1)) + clampf(float(extra.get("du", 0.0)), 0.0, 3.0)
+	if extra.get("co", false):
+		corriente()
+	if mec.has("cubre"):
+		cubierto = {"de": str(extra.get("de", "")), "hasta": _ahora() + dur, "pct": clampf(float(mec["cubre"]), 0.0, 100.0)}
+	if mec.has("cura"):
+		var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * m)
+		jugador.curar(n)
+		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 56)
+	if mec.has("cura_s"):
+		_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * m, _ahora() + dur, 0.0])
+	if mec.has("escudo"):
+		Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * m, dur)
+	if mec.has("mejora"):
+		_poner_mejoras(mec["mejora"], dur)
+	if mec.get("quita_estados", false):
+		var e := Estados.si_hay(jugador)
+		if e:
+			e.quitar_malos()
 
 
 ## El aliado al que apunta una habilidad de apoyo: el KO más cercano (revivir), el herido más cercano o uno mismo.
@@ -1009,7 +1183,7 @@ func _invocar(ctx: Dictionary) -> void:
 				acum[1] = float(inv.get("cada", 1))
 				if ctx.has("golpe_invocacion"):
 					(ctx["golpe_invocacion"] as Callable).call(nodo, obj)
-				if inv.has("aterroriza") and not acum[2] and not ctx["solo_visual"] and not _es_remoto(obj):
+				if inv.has("aterroriza") and not acum[2] and not ctx["solo_visual"]:
 					var et := Estados.de(obj)          # Manada espectral: el primer golpe de cada lobo aterroriza
 					if et:
 						et.aplicar("aterrorizado", float(inv["aterroriza"]), 2.0, n.global_position, quien)
@@ -1078,8 +1252,8 @@ func _mas_cercano(c: Vector3, alcance: float, excluir: Array = [], quien: Node3D
 	var mejor: Node3D = null
 	var mejor_d := alcance
 	for o in _enemigos(quien if quien else jugador):
-		if o in excluir:
-			continue
+		if o in excluir or (o.get("invisible") == true and o.get("visto") != true):
+			continue                                   # a un jugador invisible no se le apunta (las áreas sí lo tocan)
 		var v := _plano(o.global_position - c)
 		if cono != Vector3.ZERO and v.length() > 0.3 and v.normalized().dot(cono) < 0.5:
 			continue                                   # detrás o al lado: fuera del cono frontal (120°)

@@ -52,6 +52,7 @@ var retrato: Texture2D = null
 var raza_clase := ""
 var raza_juego := ""               # "gato_maine_coon" (para el modelo 3D con el equipo)
 var sexo_juego := "macho"          # "macho" o "hembra" (el mismo modelo, versión hembra)
+var cara_juego := {}               # ojos y boca elegidos al crear el personaje (Razas.cara_de)
 var _sel_objeto := {}              # {id, de: "inventario"|"equipo", slot}
 
 var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas
@@ -965,7 +966,7 @@ func _armar_equipo() -> void:
 	_visor_modelo = Node3D.new()
 	vp.add_child(_visor_modelo)
 	if raza_juego != "":
-		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, _prueba(), null, sexo_juego)
+		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, _prueba(), null, sexo_juego, cara_juego)
 		if _sel_objeto.get("de") == "inventario" and p.raza in Progresion.objeto(str(_sel_objeto.id)).get("razas", []):
 			var rotulo := _etiqueta("Vista previa", 24, DORADO)
 			rotulo.position = Vector2(218, 4)

@@ -81,6 +81,7 @@ func _ready() -> void:
 	var nombre := "Mishi"
 	var raza := "gato_maine_coon"
 	var sexo := "macho"
+	var cara := {}
 	var inicio: Vector2i = mundo.inicio
 	var online: bool = Red.en_mundo
 	_local = Red.sin_conexion and not online and not Red.personaje.is_empty()
@@ -88,13 +89,14 @@ func _ready() -> void:
 		nombre = Red.nombre
 		raza = str(Red.personaje.get("raza", raza))
 		sexo = Razas.sexo_valido(Red.personaje.get("sexo", sexo))
+		cara = Razas.cara_de(Red.personaje)
 		var p: Dictionary = Red.personaje
 		if p.has("x") and p.get("x") != null and not Bases.fuera_de_casa(str(p.get("bando", "gatos")), float(p["x"]), float(p["z"])):
 			inicio = Vector2i(floori(float(p["x"])), floori(float(p["z"])))
 		else:
 			var b := Bases.base(str(p.get("bando", "gatos")))
 			inicio = Vector2i(floori(b.x), floori(b.z))
-		jugador.poner_raza(raza, sexo)
+		jugador.poner_raza(raza, sexo, cara)
 	Red.progreso = Progresion.nueva(raza, Red.personaje.get("progreso", {}))
 	jugador.progreso = Red.progreso
 	Red.progreso.cambio.connect(_al_cambiar_progreso)
@@ -103,7 +105,7 @@ func _ready() -> void:
 	jugador.poner_equipo(Red.progreso.rarezas_puestas())
 	Red.progreso.equipo_cambiado.connect(func() -> void:
 		jugador.poner_equipo(Red.progreso.rarezas_puestas())
-		hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas(), _sexo)
+		hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas(), _sexo, _cara)
 		Son.ef("equipar"))
 	jugador.vida_cambiada.connect(func(a: int, m: int) -> void: hud.poner_vida(a, m))
 	jugador.derrotado.connect(_al_perder)
@@ -175,9 +177,10 @@ func _ready() -> void:
 	_nombre = nombre
 	_raza = raza
 	_sexo = sexo
+	_cara = Razas.cara_de(cara)
 	hud.poner_retrato(Razas.retrato(raza, sexo))
-	hud.poner_retrato_equipo(raza, Red.progreso.rarezas_puestas(), sexo)   # el retrato muestra lo que lleva puesto
-	hud.poner_progreso(Red.progreso, Razas.retrato(raza, sexo), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza, sexo)
+	hud.poner_retrato_equipo(raza, Red.progreso.rarezas_puestas(), sexo, _cara)   # el retrato muestra lo que lleva puesto
+	hud.poner_progreso(Red.progreso, Razas.retrato(raza, sexo), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza, sexo, _cara)
 	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
 	Red.oro = int(Red.personaje.get("oro", Red.oro))
@@ -265,6 +268,7 @@ func _ready() -> void:
 var _nombre := ""
 var _raza := ""
 var _sexo := "macho"
+var _cara := {}
 
 
 func _al_cambiar_progreso() -> void:

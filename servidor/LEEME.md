@@ -107,6 +107,15 @@ ufw allow 8080/tcp
 cd servidor && docker compose -f docker-compose.produccion.yml up -d
 ```
 
+## Recordar mi cuenta
+
+La casilla "Recordar mi cuenta" de la pantalla de entrada guarda en el equipo (`user://sesion.cfg`, cifrado con el id del
+equipo) el token de refresco de Nakama, nunca la contraseña. Al abrir el juego lo canjea por una sesión nueva
+(`/v2/account/session/refresh`); dura `--session.refresh_token_expiry_sec` (30 días en los docker-compose) desde la
+última vez que entró. El servidor lo rechaza si venció, si la cuenta se borró o si está baneada; "Cerrar sesión" lo
+borra del equipo y lo anula en el servidor (`/v2/session/logout`). Al cambiar ese número hay que reiniciar Nakama:
+`cd servidor && docker compose -f docker-compose.produccion.yml up -d nakama`.
+
 ## Entrar con Gmail
 
 El juego abre el inicio de sesión de Google en el navegador y vuelve a `127.0.0.1` (PC y Android); el servidor
