@@ -112,7 +112,7 @@ void fragment() {
 	EMISSION = rim_color * rim * rim_mul;
 	if (aura > 0.0 && calidad < 3) {
 		float pulso_aura = calidad == 0 ? 0.88 + 0.12 * sin(TIME * 3.2 + pos_mundo.y * 5.0) : 0.88;
-		EMISSION += tinte_aura * aura * (0.09 + rim) * pulso_aura;
+		EMISSION += tinte_aura * aura * (0.05 + rim * 0.58) * pulso_aura;
 	}
 
 	// Vóxeles con alfa < 1: gemas, runas, filos y plumas del equipo épico y legendario.
@@ -122,7 +122,7 @@ void fragment() {
 			pulso = 1.0 + sin(TIME * 3.0 + pos_mundo.x * 0.7 + UV.y * 0.8) * pulso_equipo;
 		}
 		vec3 brillo = mix(COLOR.rgb, vec3(1.0, 0.92, 0.65), 0.35);
-		float e_mul = emision_equipo * pulso;
+		float e_mul = emision_equipo * pulso * 0.50;
 		if (calidad == 2) {
 			e_mul *= 0.55;
 		} else if (calidad >= 3) {

@@ -74,6 +74,9 @@ var _rumbo_visual := 0.0
 var _balanceo := 0.0
 var _fatiga := 0.0
 var _max_visual := 0
+const Esqueleto := preload("res://juego3d/astra/esqueleto.gd")
+var _esqueleto: Esqueleto
+var _por_piezas := false
 var _t_paso := 0.0
 var _paso := 0
 var _enfriamiento := 0.0
@@ -145,6 +148,8 @@ func poner_raza(r: String, s := "macho", c := {}) -> void:
 	raza = r
 	sexo = Razas.sexo_valido(s)
 	cara = Razas.cara_de(c)
+	_esqueleto = null
+	_por_piezas = false
 	for m in _modelos:
 		m.queue_free()
 	_modelos = Razas.cargar_modelos(raza, modelo, sexo, cara)
@@ -162,6 +167,12 @@ var _materiales_pose: Array[ShaderMaterial] = []
 
 func poner_calidad_visual(nivel: int) -> void:
 	_calidad_visual = clampi(nivel, 0, 3)
+	if _por_piezas and _calidad_visual<=1 and _esqueleto==null and not _modelos.is_empty():
+		_esqueleto = Esqueleto.new()
+		_modelos[0].add_child(_esqueleto)
+		_esqueleto.preparar(raza)
+	if _esqueleto:
+		_esqueleto.activar(_calidad_visual<=1)
 	_materiales_pose.clear()
 	for raiz in _modelos:
 		if raiz == null or not is_instance_valid(raiz):
@@ -181,8 +192,10 @@ func poner_calidad_visual(nivel: int) -> void:
 ## Viste al personaje con lo que lleva puesto ({slot: rareza}): cuerpo sin arma + piezas de equipo.
 ## Épico y legendario además sueltan partículas; el legendario lleva su propia luz.
 func poner_equipo(rarezas: Dictionary) -> void:
+	_esqueleto = null
 	for m in _modelos:
 		m.queue_free()
+	_por_piezas = true
 	rarezas_equipo = rarezas.duplicate()
 	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo, cara)
 	poner_calidad_visual(_calidad_visual)
@@ -207,7 +220,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 		_efectos.add_child(_particulas([Color.WHITE], 1 + leg, 0.09, true))      # plumitas
 		var luz := OmniLight3D.new()
 		luz.light_color = Color8(255, 214, 140)
-		luz.light_energy = 0.6 + 0.3 * leg
+		luz.light_energy = 0.12 + 0.05 * leg
 		luz.omni_range = 3.5
 		luz.position = Vector3(0, 1.2, 0)
 		_efectos.add_child(luz)
@@ -527,6 +540,12 @@ func _animar(delta: float) -> void:
 			float(_hab[3]), Ataque.dos_armas(raza_ataque()))
 	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		activo = c_hab
+	if _esqueleto and _esqueleto.activa:
+		if activo<=2 and not ko and _montura==null and is_on_floor() and not en_primera_persona():
+			activo = 0
+			_esqueleto.animar(delta,_moviendo,TIEMPO_PASO,_balanceo,_fatiga)
+		else:
+			_esqueleto.reposo()
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
@@ -556,6 +575,8 @@ func _animar_postura(pose: Node3D, delta: float, habilidad: bool) -> void:
 			articulacion.x = _balanceo*1.15
 		else:
 			articulacion.x = 0.065 * sin(_respiracion * 0.52)
+	if _esqueleto and _esqueleto.activa and cuadro_activo==0:
+		articulacion = Vector3.ZERO
 	for mat in _materiales_pose:
 		mat.set_shader_parameter("articulacion", articulacion)
 	if ko or habilidad or _montura != null or not is_on_floor() or en_primera_persona():
@@ -836,6 +857,7 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 		Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return                                         # quedó detrás o lejos: el golpe falla al aire
 	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza_ataque()), mejor.global_position + Vector3(0, 1, 0))
+	preload("res://juego3d/astra/impacto.gd").emitir(get_tree().current_scene, mejor.global_position + Vector3.UP, critico, _calidad_visual)
 	if lanzador and modo_ninja != "":
 		danio = Ninja.golpe_basico(lanzador, mejor, danio, modo_ninja)
 	if lanzador and Ataque.arma(raza_ataque()) == "katana" and not a_distancia:     # Samurái: serie de la katana

@@ -78,5 +78,5 @@ func construir(p: Dictionary, numero: int) -> void:
 	luz.position = Vector3(0,6,0)
 	luz.omni_range = 23
 	luz.light_color = color.lightened(0.42)
-	luz.light_energy = 5
+	luz.light_energy = 1.35
 	add_child(luz)
