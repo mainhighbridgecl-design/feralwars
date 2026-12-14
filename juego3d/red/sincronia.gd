@@ -27,6 +27,9 @@ func _ready() -> void:
 	_capa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_capa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cl.add_child(_capa)
+	Red.desconectado.connect(_sin_red)
+	Red.reconectado.connect(_de_vuelta)
+	Red.reconexion_agotada.connect(_sin_respuesta)
 	Red.estado.connect(_estado)
 	Red.golpe.connect(_golpe)
 	Red.ko.connect(_ko)
@@ -40,10 +43,29 @@ func _ready() -> void:
 	_enviar()
 
 
+func _sin_red() -> void:
+	for remoto in _remotos.values():
+		remoto.queue_free()
+	_remotos.clear()
+	hud.avisar_botin("Conexión perdida." if Red.en_batalla else "Conexión perdida. Reconectando…",Color("ffb76c"))
+
+
+func _de_vuelta() -> void:
+	_t = 0.0
+	_enviar()
+	hud.avisar_botin("Conexión recuperada",Color("7de3ab"))
+
+
+func _sin_respuesta() -> void:
+	hud.avisar_botin("Sin conexión. Vuelve a entrar al mundo.",Color("ffb76c"))
+
+
 func _process(delta: float) -> void:
+	if not Red.en_mundo:
+		return
 	_t += delta
-	if _t >= ENVIO:
-		_t = 0.0
+	if _t + 0.000001 >= ENVIO:
+		_t = fposmod(maxf(0.0,_t - ENVIO),ENVIO)
 		_enviar()
 
 

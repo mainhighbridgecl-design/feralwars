@@ -13,6 +13,9 @@ signal golpe(datos: Dictionary)        # {atacante, objetivo, danio, vida}
 signal ko(datos: Dictionary)           # {atacante, objetivo}
 signal reaparecer(datos: Dictionary)   # {objetivo}
 signal desconectado
+signal reconectado
+signal reconexion_agotada
+var _ciclo_mundo := 0
 signal exp_ganada(cantidad: int)       # el servidor dio experiencia (KO en PvP)
 signal revivir(datos: Dictionary)          # {objetivo}: un aliado lo levantó del KO
 signal habilidad_vista(datos: Dictionary)   # otro jugador lanzó una habilidad: {lanzador, id, x, z, dx, dz, px, pz}
@@ -441,26 +444,54 @@ func guardar_personaje_local(posicion = null) -> String:
 # ------------------------------------------------------------------ mundo en tiempo real
 
 func unirse_mundo() -> String:
+	_ciclo_mundo += 1
+	return await _unir(_ciclo_mundo)
+
+
+func _url_mundo() -> String:
+	return _base("wss" if seguro else "ws") + "/ws?lang=es&status=false&format=json&token=" + token
+
+
+func _unir(ciclo: int) -> String:
 	var r := await rpc_servidor("mundo_unirse", {})
+	if ciclo != _ciclo_mundo:
+		return "Conexión cancelada."
 	if r.has("error"):
 		return str(r["error"])
-	partida_id = str(r.get("match_id", ""))
-	_ws = WebSocketPeer.new()
-	var url := _base("wss" if seguro else "ws") + "/ws?lang=es&status=false&format=json&token=" + token
-	if _ws.connect_to_url(url) != OK:
+	var partida := str(r.get("match_id", ""))
+	if partida.is_empty():
+		return "No hay mundo disponible."
+	var socket := WebSocketPeer.new()
+	_ws = socket
+	if socket.connect_to_url(_url_mundo()) != OK:
 		return "No se pudo abrir la conexión en tiempo real."
-	var t := 0.0
-	while _ws.get_ready_state() == WebSocketPeer.STATE_CONNECTING and t < 6.0:
-		_ws.poll()
+	var hasta := Time.get_ticks_msec() + 6000
+	while ciclo == _ciclo_mundo and socket.get_ready_state() == WebSocketPeer.STATE_CONNECTING and Time.get_ticks_msec() < hasta:
 		await get_tree().process_frame
-		t += get_process_delta_time()
-	if _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+	if ciclo != _ciclo_mundo or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		socket.close()
 		return "No se pudo conectar en tiempo real."
-	var resp := await _pedir_socket({"match_join": {"match_id": partida_id}})
-	if resp.has("error"):
-		return str(resp["error"].get("message", "No se pudo entrar al mundo."))
+	partida_id = partida
+	var resp := await _pedir_socket({"match_join": {"match_id": partida}})
+	if ciclo != _ciclo_mundo or socket.get_ready_state() != WebSocketPeer.STATE_OPEN or not resp.has("match"):
+		socket.close()
+		return str(resp.get("error",{}).get("message","No se pudo entrar al mundo."))
 	en_mundo = true
 	return ""
+
+
+func _recuperar_mundo(ciclo: int) -> void:
+	for espera in [1.0,2.0,4.0,8.0,15.0]:
+		await get_tree().create_timer(espera,true,false,true).timeout
+		if ciclo != _ciclo_mundo or en_mundo or en_batalla or sin_conexion or token.is_empty():
+			return
+		var error := await _unir(ciclo)
+		if ciclo != _ciclo_mundo:
+			return
+		if error.is_empty():
+			reconectado.emit()
+			return
+	reconexion_agotada.emit()
 
 
 ## golpes: cuántos ataques básicos lleva (los demás animan el golpe cuando cambia); dur: lo que dura la animación.
@@ -637,7 +668,10 @@ func volver_al_mundo() -> String:
 
 
 func salir_mundo() -> void:
-	if _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+	_ciclo_mundo += 1
+	if not en_mundo and _ws != null:
+		_ws.close()
+	elif _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		enviar_progreso()
 		_enviar({"match_leave": {"match_id": partida_id}})
 		_ws.poll()
@@ -660,11 +694,14 @@ func _process(_delta: float) -> void:
 			_recibir(m)
 	if en_mundo and _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		en_mundo = false
+		var ciclo := _ciclo_mundo
 		desconectado.emit()
+		if not en_batalla and not sin_conexion and not token.is_empty():
+			_recuperar_mundo(ciclo)
 
 
 func _recibir(m: Dictionary) -> void:
-	if m.has("cid"):
+	if m.has("cid") and _respuestas.has(str(m["cid"])):
 		_respuestas[str(m["cid"])] = m
 	if not m.has("match_data"):
 		return
@@ -774,12 +811,15 @@ func _enviar(sobre: Dictionary) -> String:
 
 
 func _pedir_socket(sobre: Dictionary) -> Dictionary:
+	var socket := _ws
 	var cid := _enviar(sobre)
-	var t := 0.0
-	while not _respuestas.has(cid) and t < 6.0:
+	_respuestas[cid] = null
+	var hasta := Time.get_ticks_msec() + 6000
+	while _respuestas[cid] == null and socket == _ws and socket.get_ready_state() == WebSocketPeer.STATE_OPEN and Time.get_ticks_msec() < hasta:
 		await get_tree().process_frame
-		t += get_process_delta_time()
-	return _respuestas.get(cid, {"error": {"message": "El servidor no respondió."}})
+	var respuesta = _respuestas[cid]
+	_respuestas.erase(cid)
+	return respuesta if respuesta != null else {"error": {"message": "El servidor no respondió."}}
 
 
 # ------------------------------------------------------------------ HTTP

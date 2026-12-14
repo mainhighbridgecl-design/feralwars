@@ -17,7 +17,7 @@ local function copiar(x)
   return a
 end
 local puerta=catalogos["datos/aventura.json"].puertas[1]
-local db,usuarios={},{}
+local db,usuarios,guardados={},{},{}
 for _,id in ipairs({"ana","bea"}) do
   usuarios[id]={user_id=id,username=id,session_id=id}
   db[id]={nombre=id,raza="gato_maine_coon",bando="gatos",oro=50,x=puerta.x,y=puerta.y,z=puerta.z,
@@ -59,10 +59,10 @@ for line in io.lines() do
     game.match_join({},D,tick,st,{pr})
     local j=st.jugadores[id]
     assert(j.progreso.nivel==80,"nivel")
-    if db[id].volvio then assert(#j.progreso.inventario==1,"botín perdido") end
+    if guardados[id] then assert(#j.progreso.inventario==guardados[id],"botín cambiado") end
   elseif a[1]=="leave" then
+    guardados[id]=#st.jugadores[id].progreso.inventario
     game.match_leave({},D,tick,st,{pr})
-    db[id].volvio=true
   elseif a[1]=="message" then
     mensajes[#mensajes+1]={op_code=tonumber(a[3]),sender=pr,data={
       op=a[4],i=tonumber(a[5]),version=tonumber(a[6]),que=a[7],nombre=a[8],

@@ -239,11 +239,13 @@ func _pos(d: Dictionary) -> Vector3:
 
 
 func _process(delta: float) -> void:
-	if global_position.distance_to(_destino) > SALTO_DIRECTO:
+	# La misma convergencia a 30 y 60 FPS, sin saltar al destino tras un tirón.
+	var peso := 1.0 - exp(-SUAVIZADO * delta)
+	if global_position.distance_squared_to(_destino) > SALTO_DIRECTO * SALTO_DIRECTO:
 		global_position = _destino
 	else:
-		global_position = global_position.lerp(_destino, clampf(SUAVIZADO * delta, 0.0, 1.0))
-	_modelo.rotation.y = lerp_angle(_modelo.rotation.y, _angulo, clampf(SUAVIZADO * delta, 0.0, 1.0))
+		global_position = global_position.lerp(_destino, peso)
+	_modelo.rotation.y = lerp_angle(_modelo.rotation.y, _angulo, peso)
 	var anda := _caminando and not ko
 	if anda and _montura == null:
 		_t_paso += delta

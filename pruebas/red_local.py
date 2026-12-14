@@ -2,11 +2,16 @@
 import asyncio
 import base64
 import json
+import os
+
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import websockets
+
+# Retardo por sentido, sin bloquear el reloj ni a los demás clientes.
+RETARDO = float(os.environ.get("RED_MS", "0")) / 1000
 
 def literal(x):
     if isinstance(x, dict):
@@ -33,7 +38,7 @@ class Partida:
                        'data':base64.b64encode(d.encode()).decode()}}
             for nombre,ws in self.clientes.items():
                 if uid in ('*',nombre):
-                    websockets.broadcast([ws],json.dumps(paquete))
+                    asyncio.get_running_loop().call_later(RETARDO, websockets.broadcast, [ws], json.dumps(paquete))
 
     async def conectar(self, ws):
         uid = ws.request.path.strip('/')
@@ -54,10 +59,16 @@ class Partida:
                     claves = 'op i version que nombre x y z gen seq dano'.split()
                     campos = [str(d.get(k,'-')) or '-' for k in claves]
                     if all(len(v.split())==1 and v.strip()==v for v in campos):
-                        self.enviar(f"message {uid} {int(datos['op_code'])} "+' '.join(campos))
+                        asyncio.get_running_loop().call_later(RETARDO, self.entregar, uid, ws, f"message {uid} {int(datos['op_code'])} "+' '.join(campos))
+        except websockets.ConnectionClosed:
+            pass
         finally:
             self.clientes.pop(uid)
             self.enviar('leave '+uid)
+
+    def entregar(self, uid, ws, mensaje):
+        if self.clientes.get(uid) is ws:
+            self.enviar(mensaje)
 
     async def ejecutar(self):
         async with websockets.serve(self.conectar,'127.0.0.1',37561):
@@ -65,7 +76,7 @@ class Partida:
                 'res://pruebas/red_local.tscn',stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
             try:
                 salida = asyncio.create_task(juego.communicate())
-                for _ in range(400):
+                for _ in range(700):
                     if salida.done():
                         break
                     self.enviar('tick')
