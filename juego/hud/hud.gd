@@ -294,8 +294,43 @@ func cerrar_mapa() -> void:
 	Son.ef("ui_cerrar")
 
 
-## M: abre / cierra el mapa completo (no mientras se escribe).
+## Teclas del menú del personaje en PC (sin tener que soltar el mouse con Escape). La misma tecla lo cierra.
+## Índices de pestaña de panel_progreso.gd: 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla,
+## 6 mercado, 7 monturas.
+const TECLAS_MENU := {
+	KEY_C: 0,    # personaje / stats
+	KEY_K: 1,    # habilidades
+	KEY_I: 2,    # equipo e inventario
+	KEY_U: 4,    # forja
+	KEY_N: 7,    # monturas
+	KEY_L: 6,    # mercado
+	KEY_B: 5,    # batalla
+	KEY_O: 3,    # opciones
+}
+var _mouse_antes_panel := Input.MOUSE_MODE_VISIBLE
+
+
+## M: abre / cierra el mapa completo. C, K, I, U, N, L, B, O: el menú del personaje en esa pestaña.
+## (No mientras se escribe en el chat.)
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and TECLAS_MENU.has(event.physical_keycode):
+		var f := get_viewport().gui_get_focus_owner()
+		if f is LineEdit or f is TextEdit:
+			return
+		var pest: int = TECLAS_MENU[event.physical_keycode]
+		if is_instance_valid(panel_progreso):
+			if int(panel_progreso.get("_pestana")) == pest:
+				panel_progreso.cerrar_panel()
+			else:
+				panel_progreso.abrir(pest)
+		else:
+			_mouse_antes_panel = Input.mouse_mode
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE          # el mouse queda libre para usar el menú
+			abrir_progreso(pest)
+			if is_instance_valid(panel_progreso):
+				panel_progreso.cerrado.connect(func() -> void: Input.mouse_mode = _mouse_antes_panel)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
 		var foco := get_viewport().gui_get_focus_owner()
 		if foco is LineEdit or foco is TextEdit:
@@ -441,17 +476,17 @@ func _layout_pc() -> void:
 			l.add_theme_color_override("font_color", Color(1.0, 0.92, 0.7))
 			l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.08))
 			l.add_theme_constant_override("outline_size", 6)
-			l.position = Vector2(4, -2)
+			l.position = Vector2(1, -7)
 			if n == boton_ataque:              # "Clic" abajo al centro, sin pisar la huella
 				l.add_theme_font_size_override("font_size", 15)
-				l.position = Vector2(w / 2.0 - 14.0, hgt - 6.0)
+				l.position = Vector2(w / 2.0 - 14.0, hgt - 12.0)
 			n.add_child(l)
 		x += w + SEP
 	# fondo de la barra
 	var fondo := Panel.new()
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.06, 0.1, 0.5)
-	st.border_color = Color(1.0, 0.82, 0.38, 0.6)
+	st.bg_color = Color("101c30ea")
+	st.border_color = Color("b39564")
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(14)
 	fondo.add_theme_stylebox_override("panel", st)

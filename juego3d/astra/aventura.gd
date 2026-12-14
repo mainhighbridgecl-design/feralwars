@@ -227,6 +227,9 @@ func _ver_sala(d: Dictionary) -> void:
 		if n==3:
 			ficha.rango = "jefe"
 		m.preparar(ficha,panel.global_position+Vector3(0,0,-3))
+		juego.hud.astra.enfocar(m,0)
+		if is_instance_valid(juego.hud.minimapa):
+			juego.hud.minimapa.sala = panel
 		if Red.en_mundo:
 			m.impacto_sala = _impacto.bind(int(d.gen))
 		else:
