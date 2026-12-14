@@ -1703,6 +1703,273 @@ def ave_trueno():
     return m
 
 
+VACIO = [(255, 220, 255), (236, 120, 255), (176, 70, 236), (110, 40, 170), (60, 20, 100)]
+NEGRO_V = [(26, 18, 38), (18, 12, 28), (38, 26, 54), (10, 6, 16)]
+
+
+def _humo(m, rnd, n, zona, col=(30, 18, 44)):
+    x0, x1, y0, y1, z0, z1 = zona
+    for i in range(n):
+        c = (rnd.uniform(x0, x1), rnd.uniform(y0, y1), rnd.uniform(z0, z1))
+        r = rnd.uniform(1.5, 3.5)
+        bola(m, *c, r, r * 0.7, r, lambda x, y, z: col if h(x, y, z) > 0.3 else NEGRO_V[3])
+
+
+# ============================================================================= OSCURIDAD 1 · Reina Araña del Abismo
+def arana_abismo():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(66)
+    SEDA = (220, 206, 236)
+
+    def caparazon(x, y, z):
+        if h(x // 2, y // 2, z // 2, 8) > 0.94:
+            return VACIO[2]
+        return NEGRO_V[int(h(x, y, z) * 2.99)]
+
+    # telaraña en el suelo y sello
+    sello(m, 36, VACIO[3], VACIO[1], 7, salto=3)
+    for k in range(12):
+        a = math.tau * k / 12
+        tubo(m, [(0, 0.5, -2), (math.cos(a) * 34, 0.5, -2 + math.sin(a) * 30)], [0.4, 0.4], SEDA, paso=0.5)
+    for rr in (9, 16, 23, 30):
+        for k in range(12):
+            a0, a1 = math.tau * k / 12, math.tau * (k + 1) / 12
+            tubo(m, [(math.cos(a0) * rr, 0.5, -2 + math.sin(a0) * rr * 0.88), (math.cos(a1) * rr * 0.94, 0.5, -2 + math.sin(a1) * rr * 0.83)],
+                 [0.35, 0.35], SEDA, paso=0.5)
+    # abdomen enorme con el ojo del eclipse en el lomo y púas
+    bola(m, 0, 30, -16, 14, 13, 17, caparazon)
+    for y in range(36, 44):                                       # dibujo en el lomo: ojo violeta rasgado
+        for z in range(-28, -4):
+            for x in range(-9, 10):
+                d = ((x / 8.5) ** 2 + ((z + 16) / 11) ** 2)
+                if d < 1 and (x, y, z) and h(0, 0, 0) >= 0:
+                    yy = 30 + 13 * math.sqrt(max(0, 1 - (x / 14) ** 2 - ((z + 16) / 17) ** 2))
+                    if abs(y - round(yy)) < 1:
+                        col = VACIO[1] if 0.62 < d < 0.85 else (VACIO[0] if (abs(x) < 1.2 and abs(z + 16) < 6) else (NEGRO_V[3] if d < 0.62 else None))
+                        if col:
+                            m.put(x, round(yy) + 1, z, col)
+    for i in range(10):
+        a = rnd.uniform(-0.9, 0.9); zz = rnd.uniform(-28, -6)
+        b = (math.sin(a) * 9, 38, zz)
+        cono(m, b, (math.sin(a) * 15, 50 + rnd.uniform(0, 4), zz - 3), 1.6, lambda x, y, z: VACIO[2] if y > 47 else NEGRO_V[2])
+    # cefalotórax y cabeza con 8 ojos
+    bola(m, 0, 24, 8, 10, 8, 10, caparazon)
+    bola(m, 0, 26, 17, 7, 6, 5, caparazon)
+    for (x, y, r) in ((-3.2, 28, 1.6), (3.2, 28, 1.6), (-6, 29.5, 1), (6, 29.5, 1), (-1.6, 31, 0.9), (1.6, 31, 0.9), (-5, 26, 0.9), (5, 26, 0.9)):
+        bola(m, x, y, 21.5, r, r, 0.8, lambda xx, yy, zz, x=x, y=y, r=r: VACIO[0] if math.dist((xx, yy), (x + 0.4, y + 0.4)) < r * 0.5 else VACIO[1])
+    # corona de púas negras sobre la cabeza
+    for k in range(7):
+        a = math.pi * (0.12 + 0.76 * k / 6)
+        cono(m, (math.cos(a) * 6, 29, 15 + math.sin(a) * 2), (math.cos(a) * 8, 37 + (k == 3) * 5 + (k % 2) * 2, 13), 1.2, NEGRO_V[2])
+    # quelíceros: colmillos curvos que gotean luz violeta
+    for sx in (-1, 1):
+        q = curva((sx * 3, 22, 20), (sx * 5, 16, 26), (sx * 2, 10, 24), 10)
+        tubo(m, q, [2.2 - k * 0.15 for k in range(len(q))], NEGRO_V[0])
+        cono(m, q[-1], (sx * 1, 7, 23), 0.9, VACIO[1])
+        m.put(sx * 1, 4, 23, VACIO[0]); m.put(sx * 1, 2, 23, VACIO[1])
+    # 8 patas largas y articuladas, con anillos violetas y garras
+    for sx in (-1, 1):
+        for i, (z0, dz) in enumerate(((14, 10), (9, 4), (3, -4), (-3, -12))):
+            p0 = (sx * 8, 24, z0)
+            rodilla = (sx * (22 + i * 1.5), 44 - i * 2, z0 + dz * 0.6)
+            pie = (sx * (36 + i * 2), 0, z0 + dz * 1.5)
+            tubo(m, [p0, rodilla], [2.6, 2], caparazon)
+            tubo(m, [rodilla, pie], [2, 0.8], caparazon)
+            bola(m, *rodilla, 2.4, 2.4, 2.4, NEGRO_V[2])
+            cono(m, rodilla, (rodilla[0] + sx * 2, rodilla[1] + 6, rodilla[2]), 1.1, VACIO[2])
+            for t in (0.3, 0.6):
+                c = tuple(rodilla[j] + (pie[j] - rodilla[j]) * t for j in range(3))
+                bola(m, *c, 1.9, 1.2, 1.9, VACIO[3])
+            if i % 2 == 0:                                         # hilos de seda de la pata al suelo
+                tubo(m, [rodilla, (rodilla[0] * 1.1, 0.5, rodilla[2] + 4)], [0.3, 0.3], SEDA, paso=0.5)
+    # almas flotando
+    for i in range(8):
+        c = (rnd.uniform(-30, 30), rnd.uniform(40, 66), rnd.uniform(-30, 20))
+        bola(m, *c, 1.4, 1.4, 1.4, lambda x, y, z, c=c: VACIO[0] if math.dist((x, y, z), c) < 0.8 else VACIO[2])
+    return m
+
+
+# ============================================================================= OSCURIDAD 2 · Dragón de Hueso del Vacío
+def dragon_vacio():
+    global ESC
+    ESC = 1.35
+    m = ModeloEscalado()
+    rnd = random.Random(13)
+    HUESO = [(232, 226, 240), (206, 198, 218), (176, 166, 192)]
+    MEMB = [(44, 24, 66), (32, 16, 50), (60, 34, 86)]
+
+    def hueso(x, y, z):
+        return HUESO[int(h(x, y, z) * 2.9)]
+
+    sello(m, 36, VACIO[3], VACIO[1], 5, salto=2)
+    _humo(m, rnd, 14, (-30, 30, 0, 4, -30, 26), (70, 44, 100))
+    # columna en S: de la cola (atrás, abajo) al cuello alzado
+    columna = curva((0, 6, -40), (0, 20, -6), (0, 30, 10), 22) + curva((0, 30, 10), (0, 44, 18), (0, 56, 24), 14)[1:]
+    for i, p in enumerate(columna):
+        r = 1.6 + (2.2 if 8 < i < 24 else 0.6)
+        bola(m, *p, r, r, r, hueso)
+        if i % 2 == 0:
+            cono(m, p, (p[0], p[1] + r + 3.5, p[2] - 1.5), 1, HUESO[2])     # apófisis: púas por el lomo
+    # costillas que encierran un fuego de alma violeta
+    alma = (0, 22, 2)
+    bola(m, *alma, 6, 6, 8, lambda x, y, z: degradado(VACIO, (math.dist((x, y, z), alma) / 8) ** 1.4))
+    for i in range(7):
+        z = -8 + i * 3.2
+        yc = 27 + i * 0.4
+        for sx in (-1, 1):
+            q = curva((0, yc + 2, z), (sx * 13, yc - 2, z + 1), (sx * 6, 12, z + 3), 10)
+            tubo(m, q, [1.1] * len(q), hueso)
+    for i in range(6):                                            # llamas de alma que suben entre las costillas
+        a = math.tau * i / 6
+        cono(m, (math.cos(a) * 3, 26, 2 + math.sin(a) * 4), (math.cos(a) * 5, 34 + i % 2 * 3, 1 + math.sin(a) * 5), 1.6,
+             lambda x, y, z: degradado(VACIO, (y - 24) / 14))
+    # patas de hueso con garras
+    for sx, zz in ((-1, 10), (1, 10), (-1, -14), (1, -14)):
+        tubo(m, [(sx * 5, 20, zz), (sx * 12, 14, zz + 3), (sx * 12, 2, zz + 5)], [2, 1.6, 1.4], hueso)
+        for g in (-1.5, 0, 1.5):
+            tubo(m, [(sx * 12 + g, 2, zz + 5), (sx * 12 + g, 0.5, zz + 9)], [0.8, 0.4], NEGRO_V[0])
+    # cráneo con cuernos, cuencas encendidas y fauces abiertas escupiendo vacío
+    HY, HZ = 58, 28
+    bola(m, 0, HY, HZ, 6.5, 5.5, 7, hueso)
+    tubo(m, [(0, HY - 1, HZ + 4), (0, HY - 2, HZ + 13)], [4.4, 2.8], hueso)            # hocico
+    tubo(m, [(0, HY - 6, HZ + 2), (0, HY - 10, HZ + 11)], [3, 2], hueso)               # mandíbula abierta
+    for z in range(int(HZ + 6), int(HZ + 13), 2):
+        for sx in (-1, 1):
+            m.put(sx * 2, HY - 4 - (z - HZ) * 0.15, z, (250, 248, 255)); m.put(sx * 2, HY - 7 - (z - HZ) * 0.3, z, (250, 248, 255))
+    for sx in (-1, 1):
+        bola(m, sx * 3.8, HY + 1.5, HZ + 4.5, 1.8, 1.6, 1.4, (8, 4, 14))
+        bola(m, sx * 4.2, HY + 1.5, HZ + 5.2, 0.9, 0.9, 0.9, VACIO[0])
+        cuerno = curva((sx * 4, HY + 4, HZ - 2), (sx * 12, HY + 10, HZ - 10), (sx * 8, HY + 18, HZ - 18), 12)
+        tubo(m, cuerno, [2 - k * 0.13 for k in range(len(cuerno))], HUESO[2])
+        cuerno2 = curva((sx * 5, HY + 1, HZ - 4), (sx * 13, HY + 1, HZ - 10), (sx * 15, HY + 6, HZ - 17), 10)
+        tubo(m, cuerno2, [1.4 - k * 0.1 for k in range(len(cuerno2))], HUESO[2])
+    aliento = curva((0, HY - 6, HZ + 14), (0, HY - 14, HZ + 24), (0, HY - 30, HZ + 30), 14)
+    for k, p in enumerate(aliento):
+        r = 1.4 + k * 0.55
+        bola(m, *p, r, r * 0.8, r, lambda x, y, z, k=k: degradado(VACIO, 0.05 + k / 18 + h(x, y, z) * 0.3),
+             solo_si=lambda x, y, z, k=k: h(x, y, z, 7) > k / 22)             # se deshace en chispas hacia el final
+    # alas de hueso con membrana rasgada
+    for sx in (-1, 1):
+        hombro, codo, muneca = (sx * 5, 34, 4), (sx * 18, 52, -2), (sx * 28, 64, -8)
+        tubo(m, [hombro, codo, muneca], [2, 1.6, 1.3], hueso)
+        dedos = [(sx * 52, 70, -14), (sx * 54, 50, -14), (sx * 48, 30, -12), (sx * 34, 14, -8)]
+        for d in dedos:
+            tubo(m, [muneca, d], [1, 0.5], hueso)
+
+        def membrana(x, y, z):
+            return MEMB[int(h(x // 2, y // 2, z, 1) * 2.9)]
+
+        bordes = [codo] + dedos + [(sx * 10, 18, 0)]
+        for a, b in zip(bordes, bordes[1:]):
+            medio = tuple(a[k] * 0.5 + b[k] * 0.5 + (muneca[k] - (a[k] * 0.5 + b[k] * 0.5)) * 0.25 for k in range(3))
+            for tri in ((muneca, a, medio), (muneca, medio, b)):
+                n = int(max(math.dist(tri[0], tri[1]), math.dist(tri[0], tri[2])) * 2) + 2
+                for ii in range(n + 1):
+                    for jj in range(n + 1 - ii):
+                        u, v = ii / n, jj / n
+                        w = 1 - u - v
+                        p = tuple(tri[0][k] * w + tri[1][k] * u + tri[2][k] * v for k in range(3))
+                        if h(round(p[0] / 3), round(p[1] / 3), 0, 4) > 0.12 or w > 0.5:      # agujeros en la membrana
+                            m.put(round(p[0]), round(p[1]), round(p[2]), membrana(*p))
+    # cola que termina en hoja de cristal violeta
+    cono(m, columna[0], (0, 3, -50), 1.8, lambda x, y, z: VACIO[2] if z < -45 else HUESO[1])
+    return m
+
+
+# ============================================================================= OSCURIDAD 3 · El Rey del Vacío
+def rey_vacio():
+    global ESC
+    ESC = 1.35
+    m = ModeloEscalado()
+    rnd = random.Random(31)
+    ARM = [(34, 28, 46), (24, 20, 34), (50, 42, 66)]
+    PLATA = (150, 140, 170)
+
+    def armadura(x, y, z):
+        if round(y) % 5 == 0:
+            return VACIO[3]
+        return ARM[int(h(x // 2, y // 2, z // 2) * 2.9)]
+
+    sello(m, 34, VACIO[3], VACIO[1], 9, salto=4)
+    # manos de espectro que salen del suelo
+    for i in range(8):
+        a = math.tau * i / 8 + 0.2
+        b = (math.cos(a) * 24, 0, math.sin(a) * 22)
+        tubo(m, [b, (b[0] * 0.95, 4, b[2] * 0.95)], [1.4, 1.2], (200, 186, 226))
+        for g in range(4):
+            gg = (g - 1.5) * 0.9
+            tubo(m, [(b[0] * 0.95, 4, b[2] * 0.95), (b[0] * 0.9 + gg, 7 + (g % 2), b[2] * 0.9 + gg * 0.4)], [0.5, 0.35], (226, 214, 246))
+    # capa hecha jirones que flota (no tiene piernas)
+    for y in range(8, 46):
+        t = (46 - y) / 38
+        r = 8 + t * 12
+        n = int(r * 7) + 8
+        for k in range(n):
+            ang = math.tau * k / n
+            if y < 16 and h(k, 0, 0, 2) < (16 - y) / 8:
+                continue
+            for g in range(2):
+                m.put(math.cos(ang) * (r - g), y, math.sin(ang) * (r - g) * 0.85, VACIO[3] if (y < 14 and h(k, y, 1) > 0.6) else NEGRO_V[int(h(k, y // 2, g) * 2.9)])
+    # torso con armadura, cinturón y gema
+    bola(m, 0, 50, 0, 11, 10, 8, armadura)
+    bola(m, 0, 42, 0, 9, 3, 7, PLATA)
+    bola(m, 0, 52, 7.5, 2.2, 2.8, 1.2, VACIO[1])
+    # hombreras con púas en abanico
+    for sx in (-1, 1):
+        bola(m, sx * 13, 58, 0, 7, 5, 7, armadura)
+        for k in range(5):
+            cono(m, (sx * (11 + k * 1.6), 62, -4 + k * 2), (sx * (16 + k * 2.4), 74 + (2 - abs(k - 2)) * 3, -6 + k * 2), 1.5, ARM[2])
+    # cabeza: capucha bajo una corona de púas y un rostro de vacío
+    HY = 66
+    bola(m, 0, HY, 1, 7, 7, 7, NEGRO_V[0], solo_si=lambda x, y, z: not (z > 3 and abs(x) < 4.5 and HY - 5 < y < HY + 4))
+    for x in range(-4, 5):
+        for y in range(HY - 5, HY + 4):
+            if (x / 4.6) ** 2 + ((y - HY) / 4.6) ** 2 < 1:
+                m.put(x, y, 4, (4, 2, 8))
+    m.box(-3, HY, 5, 2, 1, 1, VACIO[0]); m.box(2, HY, 5, 2, 1, 1, VACIO[0])
+    for k in range(9):                                            # corona alta de púas negras con llamas violetas
+        a = math.pi * (0.0 + k / 8)
+        c = (math.cos(a) * 6, HY + 6, math.sin(a) * 3 - 1)
+        alto = 9 + (4 - abs(k - 4)) * 2.5
+        cono(m, c, (c[0] * 1.3, c[1] + alto, c[2] - 1), 1.3, ARM[2])
+        cono(m, (c[0] * 1.3, c[1] + alto, c[2] - 1), (c[0] * 1.35, c[1] + alto + 4, c[2] - 1), 1, lambda x, y, z: degradado(VACIO, 0.1 + h(x, y, z) * 0.3))
+    # brazos y gran espada clavada en el suelo frente a él
+    for sx in (-1, 1):
+        tubo(m, [(sx * 12, 55, 2), (sx * 9, 44, 9), (sx * 2.5, 40, 12)], [3, 2.6, 2.4], armadura)
+        bola(m, sx * 2, 40, 12.5, 2.4, 2.4, 2.4, PLATA)
+    tubo(m, [(0, 47, 14), (0, 38, 14)], [1.3, 1.3], PLATA)                                 # empuñadura
+    m.box(-8, 36, 13, 17, 2, 2, PLATA)                                                     # guarda
+    for sx in (-1, 1):
+        cono(m, (sx * 8, 37, 14), (sx * 11, 41, 14), 1, PLATA)
+    bola(m, 0, 48.5, 14, 1.8, 1.8, 1.8, VACIO[1])                                          # pomo con gema
+    for y in range(1, 36):                                                                 # hoja enorme con filo encendido
+        ancho = 4.2 if y > 7 else 4.2 * y / 7
+        for x in range(-5, 6):
+            if abs(x) <= ancho:
+                col = VACIO[1] if abs(x) >= ancho - 0.8 else (VACIO[0] if (x == 0 and y % 4 == 0) else NEGRO_V[0])
+                m.put(x, y, 14, col); m.put(x, y, 13, NEGRO_V[1])
+    for k in range(8):                                                                     # grietas donde clava la espada
+        a = math.tau * k / 8
+        p = (0, 0.5, 13)
+        for j in range(4):
+            q = (p[0] + math.cos(a) * 3 + rnd.uniform(-1, 1), 0.5, p[2] + math.sin(a) * 3 + rnd.uniform(-1, 1))
+            tubo(m, [p, q], [0.5, 0.5], VACIO[1], paso=0.4)
+            p = q
+    # orbes de vacío
+    for i in range(6):
+        a = math.tau * i / 6 + 0.3
+        c = (math.cos(a) * 30, 54 + (i % 2) * 8, math.sin(a) * 25)
+        bola(m, *c, 2.4, 2.4, 2.4, lambda x, y, z, c=c: VACIO[0] if math.dist((x, y, z), c) < 1 else (6, 2, 12))
+        for k in range(14):
+            b = math.tau * k / 14
+            m.put(c[0] + math.cos(b) * 3.6, c[1] + math.sin(b) * 3.6, c[2], VACIO[1])
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (60, 14, 10), [
@@ -1749,13 +2016,16 @@ ELEMENTOS = [
         ("Amunet, la Esfinge del Sol", esfinge_sol,
          ["Hace un acertijo: quien falla queda ciego", "El disco solar dispara rayos que giran", "Los obeliscos la protegen hasta romperlos"]),
     ]),
-    ("oscuridad", "Oscuridad", (200, 110, 255), (16, 6, 26), [
-        ("Umbra, la Cobra del Eclipse", cobra_eclipse,
-         ["Mirada del eclipse: aterra (no puedes atacar)", "Orbes de vacío que persiguen", "Se funde en sombra y aparece detrás"]),
-        ("Noctra, el Murciélago del Eclipse", murcielago_eclipse,
-         ["Alas de noche: apaga la luz del área", "Chillido que aterra (no puedes atacar)", "Enjambre de murciélagos de sombra"]),
-        ("Morvak, el Segador del Vacío", segador_vacio,
-         ["Guadañazo en media luna que roba vida", "Encadena a dos jugadores: si se alejan, sufren", "Suelta almas que buscan al más débil"]),
+    ("oscuridad", "Oscuridad", (200, 110, 255), (10, 4, 18), [
+        ("Umbra, la Reina Araña del Abismo", arana_abismo,
+         ["Su telaraña cubre la arena: quien la pisa queda atrapado", "Ocho ojos: marca a uno y sus crías de sombra lo persiguen",
+          "Abre el ojo del lomo y la oscuridad se traga la luz"]),
+        ("Nihilux, el Dragón de Hueso del Vacío", dragon_vacio,
+         ["Aliento del vacío: un río de sombra que borra la vida", "El fuego de alma entre sus costillas cura a sus esqueletos",
+          "Si lo destruyes, vuelve a armarse hueso por hueso una vez"]),
+        ("Morvak, el Rey del Vacío", rey_vacio,
+         ["Arranca la espada y barre todo a su alrededor", "Las manos del suelo sujetan a quien se acerca",
+          "Corona encendida: invoca un eclipse y todo queda a oscuras"]),
     ]),
 ]
 
