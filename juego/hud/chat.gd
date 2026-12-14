@@ -17,6 +17,36 @@ var _mensajes: Array = []             # [{canal, nombre, bando, texto}]
 var _invitacion := {}                 # la última invitación que llegó {tipo, de, nombre}
 var _modo_texto := ""                 # "" chatear · "party_invitar" · "gremio_invitar" · "gremio_crear"
 var _nuevos := 0
+var _pendientes := {}
+var _borradores := {}
+
+func _estilo(color: Color, borde: Color) -> StyleBoxFlat:
+	var e := StyleBoxFlat.new()
+	e.bg_color = color
+	e.border_color = borde
+	e.set_corner_radius_all(8)
+	e.set_border_width_all(1)
+	e.content_margin_left = 5
+	e.content_margin_right = 5
+	return e
+
+func _vestir(b: Button, activo := false) -> void:
+	var normal := _estilo(Color("213e58") if activo else Color("16263b"),Color("d9ae64") if activo else Color("384e64"))
+	normal.border_width_bottom = 3 if activo else 1
+	b.add_theme_stylebox_override("normal",normal)
+	b.add_theme_stylebox_override("hover",_estilo(Color("264660"),Color("79d8cf")))
+	b.add_theme_stylebox_override("pressed",_estilo(Color("18364e"),Color("ffce7b")))
+	b.add_theme_color_override("font_color",Color("ffe1a1") if activo else Color("d6e7f5"))
+
+func _leer(c: String) -> void:
+	_pendientes.erase(c)
+	_contar()
+
+func _pendiente(c: String) -> void:
+	if _pestanas.has(c) and (canal!=c or not _panel.visible):
+		_pendientes[c] = mini(99,int(_pendientes.get(c,0))+1)
+		_contar()
+
 
 var _panel: Panel = null
 var _pestanas := {}
@@ -41,8 +71,8 @@ func _armar() -> void:
 	_panel = Panel.new()
 	_panel.name = "PanelChat"
 	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.08, 0.06, 0.08, 0.6 if celular else 0.38)
-	fondo.border_color = Color(1.0, 0.82, 0.38, 0.7)
+	fondo.bg_color = Color("0b1628f7" if celular else "0b1628d9")
+	fondo.border_color = Color("8a775a")
 	fondo.set_border_width_all(2)
 	fondo.set_corner_radius_all(12)
 	_panel.add_theme_stylebox_override("panel", fondo)
@@ -54,14 +84,14 @@ func _armar() -> void:
 		_panel.position = Vector2(20, 806)
 		_panel.size = Vector2(540, 254)
 	add_child(_panel)
-	var tam_letra := 22 if celular else 16
+	var tam_letra := 22 if celular else 18
 	var x := 10.0
 	for c in CANALES:
 		var b := Button.new()
 		b.text = c[1]
 		b.name = "Canal_" + c[0]
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", tam_letra)
+		b.add_theme_font_size_override("font_size", 20 if celular else 16)
 		b.position = Vector2(x, 8)
 		b.size = Vector2(118 if celular else 96, 44 if celular else 32)
 		var clave: String = c[0]
@@ -77,6 +107,7 @@ func _armar() -> void:
 		cerrar.position = Vector2(_panel.size.x - 62, 8)
 		cerrar.size = Vector2(52, 48)
 		cerrar.pressed.connect(func() -> void: abrir(false))
+		_vestir(cerrar)
 		_panel.add_child(cerrar)
 	var arriba := 64.0 if celular else 46.0
 	var alto_info := 50.0 if celular else 34.0
@@ -103,6 +134,9 @@ func _armar() -> void:
 	_entrada.position = Vector2(10, _panel.size.y - alto_entrada - 10)
 	_entrada.size = Vector2(_panel.size.x - (150 if celular else 120), alto_entrada)
 	_entrada.text_submitted.connect(func(_t) -> void: _enviar())
+	_entrada.add_theme_stylebox_override("normal",_estilo(Color("0b1423"),Color("364963")))
+	_entrada.add_theme_stylebox_override("focus",_estilo(Color("15283b"),Color("69d6ca")))
+	_entrada.add_theme_color_override("font_placeholder_color",Color("adbed2"))
 	_panel.add_child(_entrada)
 	var env := Button.new()
 	env.text = "Enviar"
@@ -112,6 +146,7 @@ func _armar() -> void:
 	env.position = Vector2(_panel.size.x - (132 if celular else 102), _panel.size.y - alto_entrada - 10)
 	env.size = Vector2(122 if celular else 92, alto_entrada)
 	env.pressed.connect(_enviar)
+	_vestir(env,true)
 	_panel.add_child(env)
 	if celular:
 		_boton_abrir = Button.new()
@@ -122,6 +157,7 @@ func _armar() -> void:
 		_boton_abrir.position = Vector2(44, 380)      # bajo el reloj del mundo
 		_boton_abrir.size = Vector2(110, 62)
 		_boton_abrir.pressed.connect(func() -> void: abrir(not _panel.visible))
+		_vestir(_boton_abrir,true)
 		add_child(_boton_abrir)
 	_elegir("global")
 
@@ -129,20 +165,40 @@ func _armar() -> void:
 func abrir(si: bool) -> void:
 	_panel.visible = si
 	if si:
-		_nuevos = 0
-	_contar()
+		_leer(canal)
 
 
 func _contar() -> void:
+	_nuevos = 0
+	for c in CANALES:
+		var n := int(_pendientes.get(c[0],0))
+		_nuevos += n
+		var b: Button = _pestanas[c[0]]
+		b.text = c[1] + (" •" if n>0 else "")
+		b.tooltip_text = "%d sin leer" % n if n>0 else ""
+		b.add_theme_color_override("font_color",Color("6cf3d2") if n>0 else (Color("ffe1a1") if canal==c[0] else Color("d6e7f5")))
 	if _boton_abrir:
 		_boton_abrir.text = "Chat" if _nuevos == 0 else "Chat (%d)" % mini(_nuevos, 99)
 
 
 func _elegir(c: String) -> void:
+	if _modo_texto=="":
+		_borradores[canal] = _entrada.text
 	canal = c
+	_entrada.text = _borradores.get(c,"")
+	_entrada.caret_column = _entrada.text.length()
 	_modo_texto = ""
 	for k in _pestanas:
-		_pestanas[k].modulate = Color(1, 0.86, 0.45) if k == c else Color(0.75, 0.75, 0.78)
+		_vestir(_pestanas[k], k==c)
+	if _panel.visible:
+		_leer(c)
+	else:
+		_contar()
+	var arriba := _info.position.y+4
+	if c in ["party","gremio"]:
+		arriba += _info.size.y+8
+	_log.position.y = arriba
+	_log.size.y = _entrada.position.y-arriba-5
 	_armar_info()
 	_redibujar_log()
 	_poner_ayuda()
@@ -163,18 +219,20 @@ static func _nombre_canal(c: String) -> String:
 
 func _enviar() -> void:
 	var t := _entrada.text.strip_edges()
-	_entrada.text = ""
 	if t == "":
 		_entrada.release_focus()
 		return
 	if _modo_texto != "":
 		Red.accion_social(_modo_texto, t)
+		_entrada.text = _borradores.get(canal,"")
 		_modo_texto = ""
 		_poner_ayuda()
 		return
 	if not Red.en_mundo:
 		_agregar({"canal": "sistema", "texto": "Sin conexión: no se puede mandar."})
 		return
+	_entrada.clear()
+	_borradores.erase(canal)
 	Red.chatear(canal, t)
 
 
@@ -200,14 +258,16 @@ func _llego(d: Dictionary) -> void:
 
 func _agregar(d: Dictionary) -> void:
 	_mensajes.append(d)
-	if _mensajes.size() > MAX_MENSAJES:
-		_mensajes.pop_front()
+	if _mensajes.size()>MAX_MENSAJES:
+		var anterior: Dictionary = _mensajes.pop_front()
+		if anterior.get("canal","sistema") in [canal,"sistema"]:
+			var lineas := str(anterior.get("texto","")).count("\n")+1
+			for i in lineas:
+				_log.remove_paragraph(0)
 	var c := str(d.get("canal", "sistema"))
 	if c == canal or c == "sistema":
 		_log.append_text(_linea(d) + "\n")
-	if celular and not _panel.visible and c != "sistema":
-		_nuevos += 1
-		_contar()
+	_pendiente(c)
 
 
 func _redibujar_log() -> void:
@@ -241,9 +301,7 @@ func _invitado(d: Dictionary) -> void:
 	var texto := "%s te invita a su party" % d.get("de", "?") if tipo == "party" else \
 		"%s te invita al gremio %s" % [d.get("de", "?"), d.get("nombre", "")]
 	_agregar({"canal": "sistema", "texto": texto + " (pestaña %s)" % ("Party" if tipo == "party" else "Gremio")})
-	if celular and not _panel.visible:
-		_nuevos += 1
-		_contar()
+	_pendiente(tipo)
 	_armar_info()
 
 
@@ -290,11 +348,13 @@ func _armar_info() -> void:
 	else:
 		return
 	var anchos := 0.0
+	var limite := (_info.size.x-28)/maxi(1,botones.size())-6
 	for b in botones:
-		anchos += (12 + str(b[0]).length() * (tam * 0.55)) + 6
+		anchos += minf(limite,24+get_theme_default_font().get_string_size(str(b[0]),HORIZONTAL_ALIGNMENT_LEFT,-1,tam).x)+6
 	var l := Label.new()
 	l.text = linea
 	l.clip_text = true
+	l.tooltip_text = linea
 	l.add_theme_font_size_override("font_size", tam)
 	l.add_theme_color_override("font_color", COLOR.get(canal, Color.WHITE))
 	l.position = Vector2(4, 8)
@@ -307,14 +367,20 @@ func _armar_info() -> void:
 		bt.focus_mode = Control.FOCUS_NONE
 		bt.add_theme_font_size_override("font_size", tam)
 		bt.position = Vector2(x, 2)
-		bt.size = Vector2(12 + str(b[0]).length() * (tam * 0.55), 42)
+		bt.clip_text = true
+		bt.tooltip_text = bt.text
+		bt.size = Vector2(minf(limite,24+get_theme_default_font().get_string_size(bt.text,HORIZONTAL_ALIGNMENT_LEFT,-1,tam).x),42 if celular else 36)
 		bt.name = "Social_" + str(b[0]).split(" ")[0]
 		bt.pressed.connect(b[1])
+		_vestir(bt)
 		_info.add_child(bt)
 		x += bt.size.x + 6
 
 
 func _pedir_texto(modo: String) -> void:
+	if _modo_texto=="":
+		_borradores[canal] = _entrada.text
+	_entrada.clear()
 	_modo_texto = modo
 	_poner_ayuda()
 	_entrada.grab_focus()

@@ -1,8 +1,8 @@
-class_name TemaUI
 extends RefCounted
 ## Las dos pieles del menú del personaje (panel_progreso.gd):
 ##   pergamino (predeterminada): marco de madera, hoja de pergamino, letra de libro antiguo, texto café.
 ##   oscuro: cristal azul oscuro con neón cian, títulos clásicos y texto moderno claro.
+## Se usa con preload (const TemaUI := preload(...)), sin class_name: así no depende de la caché de clases del editor.
 ## La elección se guarda en user://ajustes.cfg, [interfaz] tema = "pergamino" | "oscuro".
 ## Arte: arte/hud/tema/ (herramientas/arte_temas.py). Fuentes: juego/fuentes/ (licencia OFL).
 

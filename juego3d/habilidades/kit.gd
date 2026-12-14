@@ -89,42 +89,96 @@ static func animado(padre: Node, pos: Vector3, dur: float, paso: Callable = Call
 	return a
 
 
-## Partículas cuadradas: cada cubo con velocidad, vida, gravedad y giro; se achican al morir.
+## Una malla por emisor y modo de transparencia. Solo se redimensiona si se
+## agota la reserva. Los emisores continuos reutilizan las plazas que se liberan.
+class Lote extends MultiMeshInstance3D:
+	static var materiales := {}
+	var datos: Array = []
+
+	func _init(transparente: bool, cantidad: int) -> void:
+		if not materiales.has(transparente):
+			var mat := StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.vertex_color_use_as_albedo = true
+			if transparente:
+				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			materiales[transparente] = mat
+		material_override = materiales[transparente]
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		multimesh = MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_colors = true
+		multimesh.mesh = Kit.caja()
+		multimesh.instance_count = maxi(cantidad,1)
+		multimesh.visible_instance_count = 0
+
+	# Los anillos y nubes tienen tamaño fijo. Solo las partículas libres
+	# crecen o se compactan. Reconstruimos su pose sin consultar a la GPU.
+	func _pose(it: Array) -> Transform3D:
+		var tam: float = it[5]*clampf(it[3]/maxf(it[4],0.000001)*1.6,0.0,1.0)
+		return Transform3D(Basis.from_euler(it[6]).scaled(Vector3.ONE*tam),it[1])
+
+	func agregar(it: Array, tr: Transform3D) -> void:
+		var i := datos.size()
+		if i==multimesh.instance_count:
+			multimesh.instance_count = i*2
+			for j in i:
+				multimesh.set_instance_color(j,datos[j][0])
+				multimesh.set_instance_transform(j,_pose(datos[j]))
+		datos.append(it)
+		multimesh.set_instance_color(i,it[0])
+		multimesh.set_instance_transform(i,tr)
+		multimesh.visible_instance_count = i+1
+
+	func avanzar(dt: float, gravedad: float, freno: float, girar: bool) -> void:
+		var i := datos.size()-1
+		while i>=0:
+			var it: Array = datos[i]
+			it[3] -= dt
+			if it[3]<=0.0:
+				var ultimo := datos.size()-1
+				if i!=ultimo:
+					datos[i] = datos[ultimo]
+					multimesh.set_instance_color(i,datos[i][0])
+					multimesh.set_instance_transform(i,_pose(datos[i]))
+				datos.pop_back()
+			else:
+				var v: Vector3 = it[2]
+				v.y -= gravedad*dt
+				v *= freno
+				it[2] = v
+				it[1] += v*dt
+				if girar:
+					it[6] += Vector3(3,2,0)*dt
+				multimesh.set_instance_transform(i,_pose(it))
+			i -= 1
+		multimesh.visible_instance_count = datos.size()
+
+
 class Particulas extends Node3D:
-	var items: Array = []             # [mi, vel, vida, vida0, tam]
+	var lotes := {}
 	var gravedad := 0.0
 	var arrastre := 0.0
 	var girar := true
-	var mantener := false             # no borrarse al quedar vacío (auras que siguen emitiendo)
+	var mantener := false
+	var reserva := 8
 
 	func agregar(p: Vector3, vel: Vector3, c: Color, tam: float, vida: float) -> void:
-		var mi := Kit.cubo(c, tam)
-		add_child(mi)
-		mi.position = p
-		mi.rotation = Vector3(randf() * TAU, randf() * TAU, 0) if girar else Vector3.ZERO
-		items.append([mi, vel, vida, vida, tam])
+		var alfa := c.a < 0.999
+		if not lotes.has(alfa):
+			lotes[alfa] = Lote.new(alfa,reserva)
+			add_child(lotes[alfa])
+		var rot := Vector3(randf()*TAU,randf()*TAU,0) if girar else Vector3.ZERO
+		lotes[alfa].agregar([c,p,vel,vida,vida,tam,rot],Transform3D(Basis.from_euler(rot).scaled(Vector3.ONE*tam),p))
 
 	func _process(dt: float) -> void:
-		var i := items.size() - 1
-		while i >= 0:
-			var it: Array = items[i]
-			it[2] -= dt
-			var mi: MeshInstance3D = it[0]
-			if it[2] <= 0.0:
-				mi.queue_free()
-				items.remove_at(i)
-			else:
-				var v: Vector3 = it[1]
-				v.y -= gravedad * dt
-				v *= maxf(0.0, 1.0 - arrastre * dt)
-				it[1] = v
-				mi.position += v * dt
-				if girar:
-					mi.rotation += Vector3(3.0, 2.0, 0.0) * dt
-				var f: float = it[2] / it[3]
-				mi.scale = Vector3.ONE * float(it[4]) * clampf(f * 1.6, 0.0, 1.0)
-			i -= 1
-		if items.is_empty() and not mantener:
+		var vivos := 0
+		for clave in lotes:
+			var lote: Lote = lotes[clave]
+			lote.avanzar(dt,gravedad,maxf(0.0,1.0-arrastre*dt),girar)
+			vivos += lote.datos.size()
+		if vivos==0 and not mantener:
 			queue_free()
 
 
@@ -143,6 +197,7 @@ static func particulas(padre: Node, pos: Vector3, gravedad := 0.0, arrastre := 0
 static func estallido(padre: Node, pos: Vector3, colores: Array, n := 24, rapidez := 4.0, vida := 0.6,
 		tam := CUBO, gravedad := 8.0, arriba := 0.5, plano := false) -> void:
 	var p := particulas(padre, pos, gravedad, 1.5)
+	p.reserva = n
 	for i in n:
 		var d := Vector3(randf_range(-1, 1), randf_range(0.0, 1.0) * (0.0 if plano else 1.0) + arriba, randf_range(-1, 1)).normalized()
 		p.agregar(Vector3.ZERO, d * rapidez * randf_range(0.5, 1.0), al_azar(colores), tam * randf_range(0.7, 1.2),
@@ -153,6 +208,7 @@ static func estallido(padre: Node, pos: Vector3, colores: Array, n := 24, rapide
 static func chispas_suben(padre: Node, pos: Vector3, colores: Array, n := 14, radio := 0.8, alto := 2.0, dur := 1.2,
 		tam := CUBO) -> void:
 	var p := particulas(padre, pos, 0.0, 0.0)
+	p.reserva = n
 	for i in n:
 		var a := randf() * TAU
 		var r := sqrt(randf()) * radio
@@ -163,20 +219,24 @@ static func chispas_suben(padre: Node, pos: Vector3, colores: Array, n := 14, ra
 ## Anillo de cubos en el suelo que se expande de r0 a r1 (ondas, novas, choques). alto = cubos apilados.
 static func anillo(padre: Node, centro: Vector3, r0: float, r1: float, colores: Array, dur := 0.6, n := 28,
 		tam := 0.2, alto := 1, y := 0.15, ola := 0.0) -> Animado:
-	var cubos: Array = []
-	var a := animado(padre, centro, dur)
+	var a := animado(padre,centro,dur)
+	var lote := Lote.new(colores.any(func(c: Color): return c.a<0.999),n*alto)
+	a.add_child(lote)
 	for i in n:
+		var ang := TAU*i/n
+		var dir := Vector3(cos(ang),0,sin(ang))
 		for k in alto:
-			var c := cubo(al_azar(colores), tam)
-			a.add_child(c)
-			cubos.append([c, TAU * i / n, k])
-	a.paso = func(nodo: Animado, f: float, _dt: float) -> void:
-		var r := lerpf(r0, r1, ease(f, 0.4))
-		for it in cubos:
-			var ang: float = it[1]
-			var h: float = y + float(it[2]) * tam + (sin(f * PI) * ola * (0.6 + 0.4 * sin(ang * 3.0)) if ola > 0.0 else 0.0)
-			(it[0] as Node3D).position = Vector3(cos(ang) * r, h, sin(ang) * r)
-			(it[0] as Node3D).scale = Vector3.ONE * tam * (1.0 - f * 0.7)
+			lote.agregar([al_azar(colores),dir,y+k*tam,ola*(0.6+0.4*sin(ang*3.0)) if ola>0 else 0.0],
+					Transform3D(Basis.from_scale(Vector3.ONE*tam),Vector3.ZERO))
+	a.paso = func(_nodo: Animado, f: float, _dt: float) -> void:
+		var r := lerpf(r0,r1,ease(f,0.4))
+		var base := Basis.from_scale(Vector3.ONE*tam*(1.0-f*0.7))
+		var onda := sin(f*PI)
+		for i in lote.datos.size():
+			var it: Array = lote.datos[i]
+			var pos: Vector3 = it[1]*r
+			pos.y = it[2]+onda*it[3]
+			lote.multimesh.set_instance_transform(i,Transform3D(base,pos))
 	return a
 
 
@@ -359,20 +419,21 @@ static func corte_arco(padre: Node, centro: Vector3, dir: Vector3, radio: float,
 static func nube(padre: Node, centro: Vector3, radio: float, colores: Array, dur := 1.5, alto := 0.8, n := 30,
 		tam := 0.5) -> Animado:
 	var a := animado(padre, centro, dur)
-	var cubos: Array = []
+	var lote := Lote.new(colores.any(func(c: Color): return c.a<0.999),n)
+	a.add_child(lote)
 	for i in n:
-		var ang := randf() * TAU
-		var r := sqrt(randf()) * radio
-		var c := cubo(al_azar(colores), tam * randf_range(0.6, 1.2))
-		c.position = Vector3(cos(ang) * r, randf() * alto, sin(ang) * r)
-		a.add_child(c)
-		cubos.append([c, c.scale.x, randf() * TAU])
+		var ang := randf()*TAU
+		var r := sqrt(randf())*radio
+		var color := al_azar(colores)
+		var lado := tam*randf_range(0.6,1.2)
+		var pos := Vector3(cos(ang)*r,randf()*alto,sin(ang)*r)
+		lote.agregar([color,pos,lado,randf()*TAU],Transform3D(Basis.from_scale(Vector3.ONE*lado),pos))
 	a.paso = func(_n: Animado, f: float, _dt: float) -> void:
-		var inflar := clampf(f * 4.0, 0.0, 1.0) * clampf((1.0 - f) * 4.0, 0.0, 1.0)
-		for it in cubos:
-			var c: Node3D = it[0]
-			c.scale = Vector3.ONE * float(it[1]) * inflar
-			c.position.y += sin(f * 6.0 + float(it[2])) * 0.002
+		var inflar := clampf(f*4.0,0.0,1.0)*clampf((1.0-f)*4.0,0.0,1.0)
+		for i in lote.datos.size():
+			var it: Array = lote.datos[i]
+			it[1].y += sin(f*6.0+it[3])*0.002
+			lote.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*it[2]*inflar),it[1]))
 	return a
 
 
