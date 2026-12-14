@@ -256,8 +256,8 @@ func poner_marcador(m, guardar := true) -> void:
 func _punto_marcador() -> Vector3:
 	var c := Vector2i(int((marcador as Vector2).x), int((marcador as Vector2).y))
 	var y := 0.0
-	if _mundo_mapa != null and _mundo_mapa.has_method("superficie"):
-		y = float(_mundo_mapa.superficie(c))
+	if _mundo_mapa != null and _mundo_mapa.has_method("superficie_hud"):
+		y = float(_mundo_mapa.superficie_hud(c, 0.0))
 	return Vector3(c.x + 0.5, y, c.y + 0.5)
 
 

@@ -115,6 +115,15 @@ func zona_en(c: Vector2i) -> int:
 
 
 ## Altura del piso de una columna de bloques: arriba del primer tramo de cubos que empieza en y = 0.
+## Para el HUD (minimapa, mapa, marcadores), que dibuja cada cuadro: NUNCA carga zonas desde el disco.
+## Si la celda está lejos y su zona no está cargada devuelve `defecto`. (Antes el marcador de una misión a
+## 1 km cargaba y descargaba su zona en cada cuadro: el juego bajaba de 60 a 7 FPS.)
+func superficie_hud(c: Vector2i, defecto: float) -> float:
+	if not celda_cargada(c):
+		return defecto
+	return superficie(c)
+
+
 func superficie(c: Vector2i) -> float:
 	_asegurar_zonas(Rect2i(c, Vector2i.ONE))
 	for lado in _lados:

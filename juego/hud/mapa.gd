@@ -110,8 +110,8 @@ class VistaMini extends Control:
 		if mini.marcador != null:
 			var m: Vector2 = mini.marcador
 			var y := D.ALTO_SUELO
-			if mini.mundo != null and mini.mundo.has_method("superficie"):
-				y = float(mini.mundo.superficie(Vector2i(m)))
+			if mini.mundo != null and mini.mundo.has_method("superficie_hud"):
+				y = float(mini.mundo.superficie_hud(Vector2i(m), D.ALTO_SUELO))
 			var rel := (D.a_pixel(Vector3(m.x + 0.5, y, m.y + 0.5)) - yo) * z
 			if rel.length() <= radio - 14.0:
 				D.dibujar_pin(self, c + rel, 9.0)
@@ -246,8 +246,8 @@ class MapaCompleto extends Control:
 		return _a_pantalla(D.a_pixel(p))
 
 	func _alto(c: Vector2) -> float:
-		if mundo != null and mundo.has_method("superficie"):
-			return float(mundo.superficie(Vector2i(c)))
+		if mundo != null and mundo.has_method("superficie_hud"):
+			return float(mundo.superficie_hud(Vector2i(c), D.ALTO_SUELO))
 		return D.ALTO_SUELO
 
 	func cerrar_mapa() -> void:
