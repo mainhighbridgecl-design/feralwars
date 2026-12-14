@@ -24,6 +24,7 @@ const Son := preload("res://juego3d/audio/son.gd")
 
 var usuario: LineEdit
 var clave: LineEdit
+var recordar: CheckBox                # "Recordar mi cuenta" (Red.recordar_sesion): no pedir usuario y clave cada vez
 var mensaje: Label
 var caja_cuenta: Control
 var caja_personaje: Control
@@ -82,6 +83,8 @@ func _ready() -> void:
 	caja_lista.visible = false
 	_armar_borrar()
 	_entrada_animada()
+	if not Red.sesion_guardada().is_empty():
+		_reanudar()
 
 
 func _process(delta: float) -> void:
@@ -172,6 +175,58 @@ func _campo(secreto: bool, pista := "") -> LineEdit:
 	c.add_theme_color_override("caret_color", DORADO)
 	c.add_theme_color_override("selection_color", Color(DORADO, 0.35))
 	return c
+
+
+## Casilla grande (se toca bien en el celular): cuadro dorado con visto al marcarla.
+func _casilla(t: String, marcada: bool) -> CheckBox:
+	var c := CheckBox.new()
+	c.text = t
+	c.button_pressed = marcada
+	c.focus_mode = Control.FOCUS_NONE
+	c.custom_minimum_size = Vector2(0, 52)
+	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	c.add_theme_font_size_override("font_size", 24)
+	c.add_theme_constant_override("h_separation", 14)
+	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		c.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	c.add_theme_color_override("font_color", TENUE)
+	c.add_theme_color_override("font_pressed_color", CREMA)
+	c.add_theme_color_override("font_hover_color", CREMA)
+	c.add_theme_color_override("font_hover_pressed_color", CREMA)
+	c.add_theme_icon_override("unchecked", _icono_casilla(false))
+	c.add_theme_icon_override("checked", _icono_casilla(true))
+	c.add_theme_icon_override("unchecked_disabled", _icono_casilla(false))
+	c.add_theme_icon_override("checked_disabled", _icono_casilla(true))
+	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	return c
+
+
+## Cuadro de 34 px con borde redondeado; marcada: relleno dorado y un visto oscuro.
+func _icono_casilla(marcada: bool) -> ImageTexture:
+	const N := 34
+	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	var borde := DORADO if marcada else Color(CREMA, 0.55)
+	var relleno := Color(1.0, 0.72, 0.2) if marcada else Color(0.03, 0.03, 0.08, 0.85)
+	for y in N:
+		for x in N:
+			var dx := maxf(0.0, maxf(6.0 - x, x - (N - 7.0)))
+			var dy := maxf(0.0, maxf(6.0 - y, y - (N - 7.0)))
+			var d := sqrt(dx * dx + dy * dy)          # distancia a la parte recta (esquinas de radio 6)
+			if d > 6.0:
+				continue
+			img.set_pixel(x, y, borde if d > 3.5 or x < 3 or y < 3 or x > N - 4 or y > N - 4 else relleno)
+	if marcada:
+		var oscuro := Color(0.24, 0.12, 0.04)
+		var tramos := [[Vector2(8, 17), Vector2(14, 23)], [Vector2(14, 23), Vector2(26, 10)]]
+		for tramo in tramos:
+			var a: Vector2 = tramo[0]
+			var b: Vector2 = tramo[1]
+			for i in 41:
+				var p := a.lerp(b, i / 40.0)
+				for oy in range(-2, 2):
+					for ox in range(-2, 2):
+						img.set_pixel(clampi(int(p.x) + ox, 0, N - 1), clampi(int(p.y) + oy, 0, N - 1), oscuro)
+	return ImageTexture.create_from_image(img)
 
 
 ## Botón con relieve de bloque (borde de abajo más grueso, se "hunde" al apretarlo).
@@ -368,9 +423,10 @@ func _armar_cuenta() -> void:
 	v.add_child(_rotulo("Contraseña"))
 	clave = _campo(true, "Tu contraseña")
 	v.add_child(clave)
-	var aire2 := Control.new()
-	aire2.custom_minimum_size = Vector2(0, 12)
-	v.add_child(aire2)
+	recordar = _casilla("Recordar mi cuenta", Red.recordar)
+	recordar.tooltip_text = "Para no escribir tu usuario y contraseña cada vez que abres el juego.\n" \
+		+ "Vale también para Gmail. No la marques en un equipo que no es tuyo."
+	v.add_child(recordar)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 18)
 	var entrar := _boton("Entrar", "dorado")
@@ -682,7 +738,8 @@ func _armar_lista() -> void:
 	v.add_child(_tarjetas)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 24)
-	var salir := _boton("Salir")
+	var salir := _boton("Cerrar sesión")
+	salir.tooltip_text = "Sale de la cuenta y la olvida en este equipo: la próxima vez pide usuario y contraseña."
 	salir.pressed.connect(salir_de_cuenta)
 	hb.add_child(salir)
 	mensaje_lista = _etiqueta("", 24)
@@ -853,14 +910,13 @@ func confirmar_borrar_personaje() -> void:
 	await _mostrar_lista("Personaje borrado.")
 
 
-## Vuelve a la pantalla de entrar (otra cuenta).
+## Cierra la sesión (también la olvida en el equipo) y vuelve a la pantalla de entrar.
 func salir_de_cuenta() -> void:
-	Red.salir_mundo()
-	Red.token = ""
-	Red.personaje = {}
+	Red.cerrar_sesion()                      # avisa al servidor en segundo plano; no hay que esperarlo
 	caja_lista.visible = false
 	caja_cuenta.visible = true
 	boton_borrar.visible = true
+	clave.text = ""
 	mensaje.text = ""
 
 
@@ -946,11 +1002,32 @@ func _ocupado(si: bool) -> void:
 		b.disabled = si
 
 
+## Al abrir el juego con una cuenta recordada: entra solo. Si no se puede, queda la pantalla de siempre.
+func _reanudar() -> void:
+	var g := Red.sesion_guardada()
+	if str(g.get("via", "")) == "clave":
+		usuario.text = str(g.get("usuario", ""))
+	_ocupado(true)
+	recordar.disabled = true
+	mensaje.text = "Entrando como %s…" % str(g.get("usuario", "")) if str(g.get("usuario", "")) != "" else "Entrando…"
+	var err: String = await Red.reanudar_sesion()
+	if err == "":
+		err = await Red.cargar_personaje()
+	_ocupado(false)
+	recordar.disabled = false
+	if err != "" and Red.conectado():
+		Red.token = ""                       # entró pero no cargó: que pueda volver a intentar con su cuenta
+	await _despues_de_entrar(err)
+	if err != "" and usuario.text != "":
+		clave.grab_focus()
+
+
 func entrar_cuenta(crear: bool) -> void:
 	_ocupado(true)
 	mensaje.text = "Conectando…"
 	var err: String = await Red.entrar(usuario.text, clave.text, crear)
 	if err == "":
+		Red.recordar_sesion(recordar.button_pressed)
 		err = await Red.cargar_personaje()
 	_ocupado(false)
 	await _despues_de_entrar(err)
@@ -976,6 +1053,7 @@ func entrar_gmail() -> void:
 	mensaje.text = "Entrando con Gmail…"
 	var err: String = await Red.entrar_google(t)
 	if err == "":
+		Red.recordar_sesion(recordar.button_pressed)
 		err = await Red.cargar_personaje()
 	_ocupado(false)
 	await _despues_de_entrar(err)
@@ -999,6 +1077,7 @@ func unir_gmail() -> void:
 	_ocupado(true)
 	err = await Red.unir_google(t)
 	if err == "":
+		Red.recordar_sesion(recordar.button_pressed)
 		err = await Red.cargar_personaje()
 		if err == "":
 			mensaje.text = "¡Listo! Tu cuenta ya está unida a Gmail."
