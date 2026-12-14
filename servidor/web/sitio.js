@@ -135,6 +135,47 @@
     });
   }
 
+  /* modelo 3D de la raza en la ficha (visor3d.js, con three.js: se baja solo al abrir una ficha) */
+  var visorP = null;
+  var escena = $("#ficha-escena");
+  function hayWebGL() {
+    try {
+      var c = document.createElement("canvas");
+      return !!(window.WebGL2RenderingContext && c.getContext("webgl2"));
+    } catch (e) { return false; }
+  }
+  function visor3d() {
+    if (!visorP) {
+      visorP = import("/visor3d.js?v=1").then(function (m) {
+        return m.montar(escena, {
+          alCambiar: function (caminando) {
+            var b = $('[data-accion="caminar"]', escena);
+            if (b) b.setAttribute("aria-pressed", caminando ? "true" : "false");
+          }
+        });
+      });
+    }
+    return visorP;
+  }
+  function modelo3d(raza, bando) {
+    if (!escena || !hayWebGL()) return;
+    escena.classList.add("con-3d");
+    visor3d().then(function (v) {
+      v.pausar(false);
+      v.cargar(raza, bando === "gatos" ? [1.0, 0.72, 0.45] : [0.6, 0.8, 1.0]);
+    }).catch(function () { escena.classList.remove("con-3d"); });
+  }
+  if (escena) {
+    $$(".escena-b", escena).forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!visorP) return;
+        visorP.then(function (v) {
+          if (b.getAttribute("data-accion") === "atacar") v.atacar(); else v.caminar();
+        });
+      });
+    });
+  }
+
   function abrirFicha(raza, sexo) {
     if (!ficha) return;
     cargarDatos().then(function () {
@@ -142,6 +183,7 @@
       if (typeof ficha.showModal === "function") ficha.showModal();
       else ficha.setAttribute("open", "");
       ficha.scrollTop = 0;
+      modelo3d(raza, datos[raza] && datos[raza].bando);
     }).catch(function () {});
   }
 
@@ -149,6 +191,7 @@
     if (!ficha) return;
     if (typeof ficha.close === "function") ficha.close();
     else ficha.removeAttribute("open");
+    if (visorP) visorP.then(function (v) { v.pausar(true); });
   }
 
   $$(".raza").forEach(function (tarjeta) {
@@ -160,6 +203,7 @@
   if (ficha) {
     $("#ficha-cerrar").addEventListener("click", cerrarFicha);
     ficha.addEventListener("click", function (e) { if (e.target === ficha) cerrarFicha(); });
+    ficha.addEventListener("close", function () { if (visorP) visorP.then(function (v) { v.pausar(true); }); });
     $$(".sexo-b", ficha).forEach(function (b) {
       b.addEventListener("click", function () {
         if (actual) pintarFicha(actual, b.getAttribute("data-sexo"));

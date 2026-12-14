@@ -28,7 +28,7 @@
 <link rel="canonical" href="https://feralwar.duckdns.org/">
 <meta property="og:url" content="https://feralwar.duckdns.org/">
 <link rel="preload" as="font" type="font/woff2" href="/fuentes/lilita_one.woff2" crossorigin>
-<link rel="stylesheet" href="/sitio.css?v=5">
+<link rel="stylesheet" href="/sitio.css?v=6">
 
 <script type="application/ld+json">
 {
@@ -671,7 +671,15 @@
 <dialog class="ficha" id="ficha" aria-labelledby="ficha-nombre">
   <button type="button" class="cerrar" id="ficha-cerrar" aria-label="Cerrar">&times;</button>
   <div class="ficha-cabeza">
-    <div class="ficha-foto"><img id="ficha-img" src="" alt="" width="180" height="240"></div>
+    <div class="ficha-foto" id="ficha-escena">
+      <img id="ficha-img" src="" alt="" width="180" height="240">
+      <span class="escena-carga" aria-hidden="true"></span>
+      <div class="escena-botones">
+        <button type="button" class="escena-b" data-accion="atacar"><span aria-hidden="true">⚔</span> Atacar</button>
+        <button type="button" class="escena-b" data-accion="caminar" aria-pressed="false"><span aria-hidden="true">🐾</span> Caminar</button>
+      </div>
+      <p class="escena-pista">Arrastra para girarlo · tócalo para atacar</p>
+    </div>
     <div>
       <p class="ficha-bando" id="ficha-bando"></p>
       <h2 id="ficha-nombre"></h2>
@@ -693,6 +701,6 @@
   <button type="button" class="visor-nav visor-sig" id="visor-sig" aria-label="Siguiente">&#8250;</button>
 </div>
 
-<script src="/sitio.js?v=5" defer></script>
+<script src="/sitio.js?v=6" defer></script>
 </body>
 </html>
