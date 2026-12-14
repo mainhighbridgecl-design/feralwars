@@ -90,7 +90,7 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho") -> Arra
 ## Igual que cargar_modelos, pero con el cuerpo desnudo (sin ropa ni arma) y las piezas de equipo encima ({slot: rareza}).
 ## Sin arma equipada no lleva arma: se ve solo lo que el jugador tiene puesto. Piezas: arte3d/equipo/<raza>/ (herramientas/exportar_equipo.py).
 ## `material`: si se da, todas las mallas usan ese (los otros jugadores y bots comparten material_compartido()).
-## Hembra: su cuerpo y su casco (hecho alrededor del lazo) van en <raza>_hembra; las demás piezas son las del macho.
+## Hembra: su cuerpo, su casco y su arma (la mano lleva su pelaje) van en <raza>_hembra; armadura, pantalones y zapatos son los del macho.
 static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho") -> Array[Node3D]:
 	var c := carpeta(raza, sexo)
 	if material == null:
@@ -111,6 +111,8 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 		for slot in eq:
 			if slot == "casco":
 				rutas.append("res://arte3d/equipo/%s/casco_%s.glb" % [c, eq[slot]])
+			elif slot == "arma":                  # la mano que toma el arma lleva el pelaje de la hembra
+				rutas.append("res://arte3d/equipo/%s/arma_%s_%s.glb" % [c, eq[slot], tag])
 			else:
 				rutas.append("res://arte3d/equipo/%s/%s_%s_%s.glb" % [raza, slot, eq[slot], tag])
 		for ruta in rutas:

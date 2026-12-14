@@ -284,7 +284,7 @@ func _armar_arma_pp() -> void:
 	add_child(_arma_pp)
 	var caja := AABB()
 	for cuadro in Razas.CUADROS:
-		var ruta := "res://arte3d/equipo/%s/arma_%s_%s.glb" % [raza, rareza, cuadro]
+		var ruta := "res://arte3d/equipo/%s/arma_%s_%s.glb" % [Razas.carpeta(raza, objetivo.get("sexo")), rareza, cuadro]   # la hembra tiene su propia mano
 		var n := Node3D.new()
 		if ResourceLoader.exists(ruta):
 			var m: Node3D = (load(ruta) as PackedScene).instantiate()

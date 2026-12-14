@@ -3,17 +3,19 @@
     python3 herramientas/sexos.py
 
 Las razas de herramientas/personajes_v2.py son los machos (no se tocan). La hembra es la misma raza con
-dict(p, hembra=True): mismas medidas, sin las cejas gruesas, con pestañas, rubor y un lazo en la cabeza
-(personajes_v2.rasgos_hembra). Escribe, por raza:
+personajes_v2.hembra(raza, p): mismas medidas y patrón, sin las cejas gruesas, con pestañas y rubor
+(personajes_v2.rasgos_hembra), y con su propia paleta (personajes_v2.PALETA_HEMBRA: pelaje más suave y
+ropa en tonos más femeninos). Escribe, por raza:
 
   arte3d/personajes/<lado>_<raza>_hembra/<cuadro>.glb          vestida (quieto, camina1, camina2, ataque1, ataque2)
   arte3d/personajes/<lado>_<raza>_hembra/cuerpo_<cuadro>.glb   sin ropa ni arma (+ zarpazo1, zarpazo2)
-  arte3d/equipo/<lado>_<raza>_hembra/casco_<rareza>.glb        el casco, hecho alrededor de la cabeza con lazo
+  arte3d/equipo/<lado>_<raza>_hembra/casco_<rareza>.glb        el casco
+  arte3d/equipo/<lado>_<raza>_hembra/arma_<rareza>_<cuadro>.glb el arma (la mano que la toma lleva el pelaje de la hembra)
   arte/personajes/<lado>_<raza>_hembra/<...>_frente_izq_quieto.png   el retrato (menús y HUD)
   referencias/sexos.png                                         macho y hembra lado a lado
 
-Lo demás del equipo (armadura, pantalones, zapatos, arma) es el mismo del macho: el cuerpo de la hembra
-solo cambia en la cabeza, y este script lo comprueba (si no, se detiene). El juego lo lee de
+Armadura, pantalones y zapatos son los mismos del macho (van con los colores de la rareza y el cuerpo
+tiene las mismas medidas), y este script lo comprueba (si no, se detiene). El juego los lee de
 arte3d/equipo/<lado>_<raza>/ (juego3d/jugador/razas.gd).
 
 Las mallas van juntas (exportar_equipo.malla_junta), como los cuerpos del macho: pesan mucho menos.
@@ -36,10 +38,6 @@ vx = pv2.vx
 SUFIJO = "_hembra"
 
 
-def hembra(p):
-    return dict(p, hembra=True)
-
-
 def glb(ruta, nombre, voxeles, centro):
     P, N, T, C, I = eqx.malla_junta(voxeles, centro)
     ex.escribir_glb(ruta, nombre, P, N, T, C, I)
@@ -48,7 +46,7 @@ def glb(ruta, nombre, voxeles, centro):
 def exportar_raza(lado, rid, p):
     macho = f"{lado}_{rid}"
     nombre = macho + SUFIJO
-    ph = hembra(p)
+    ph = pv2.hembra(rid, p)
     W = 15 + p.get("ancho", 0)
     centro = (W / 2.0, 5.5)                      # el mismo que exportar_3d / exportar_equipo
     c_pers = os.path.join(RAIZ, "arte3d", "personajes", nombre)
@@ -64,11 +62,16 @@ def exportar_raza(lado, rid, p):
     for tag, paso in pv2.CUADROS_3D + pv2.CUADROS_ZARPAZO:
         cuerpo, pzs = eq.piezas(lado, ph, paso)
         _, pzs_m = eq.piezas(lado, p, paso)
-        for slot in pzs:                         # el equipo del macho le calza tal cual (menos el casco)
-            if slot != "casco" and pzs[slot] != pzs_m[slot]:
+        for slot in pzs:                         # la ropa del macho le calza tal cual (casco y arma van aparte)
+            if slot not in ("casco", "arma") and pzs[slot] != pzs_m[slot]:
                 raise SystemExit(f"{nombre} {tag}: {slot} no calza igual que en el macho")
         glb(os.path.join(c_pers, f"cuerpo_{tag}.glb"), f"{nombre}_cuerpo_{tag}", cuerpo, centro)
         n += 1
+        if (tag, paso) in pv2.CUADROS_3D:           # el arma (sin arma, el zarpazo no la lleva)
+            for r, v in pzs["arma"].items():
+                if v:
+                    glb(os.path.join(c_equi, f"arma_{r}_{tag}.glb"), f"{nombre}_arma_{r}_{tag}", v, centro)
+                    n += 1
         if tag == "quieto":                      # la cabeza no se mueve: un casco para todos los cuadros
             for r, v in pzs["casco"].items():
                 if v:
@@ -90,7 +93,7 @@ def lamina(retratos):
     for lado, rid, p in pv2.RAZAS:
         fila = []
         for desnudo in (False, True):
-            for q in (p, hembra(p)):
+            for q in (p, pv2.hembra(rid, p)):
                 m = vx.Model(); m.v = pv2.personaje(lado, q, 0, desnudo=desnudo).v
                 fila.append(vx.render(m, seed=3))
         celdas.append((f"{lado}_{rid}", fila))
