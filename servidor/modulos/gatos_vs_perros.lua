@@ -6,19 +6,29 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   progreso = {nivel, exp, puntos_stat, puntos_habilidad, stats{}, rangos{}, activas[4], pasivas[2]}
   (mismo formato que Progresion.a_diccionario() del cliente; reglas en juego3d/progresion/progresion.gd).
 - RPC "personaje_obtener"  -> el personaje guardado o {} si no tiene.
-- RPC "personaje_crear"    {bando, raza} -> lo valida (la raza debe ser de su bando) y lo guarda (nivel 1).
+- RPC "personaje_crear"    {bando, raza, nombre, sexo} -> lo valida (la raza debe ser de su bando, el nombre libre) y lo
+                           guarda (nivel 1) como el personaje activo. sexo = "macho" o "hembra" (dic 2026: cambia solo
+                           el modelo, juego3d/jugador/razas.gd); otro valor o sin sexo (personajes de antes) = macho.
+- HASTA 3 PERSONAJES por cuenta (dic 2026): el activo sigue en "personajes"/"actual" (todo lo demás lo lee de ahí) y
+  los otros en "personajes"/"ranuras" {activa = 1..3, otras = {["2"] = personaje, ...}}. Cada personaje tiene su
+  "nombre" (3 a 16 letras, números o _; único: "nombres_personaje"/<nombre en minúsculas> del sistema). Los de antes
+  sin nombre usan el usuario de la cuenta.
+- RPC "personajes_lista"   -> {activa, ranuras = [{nombre, bando, raza, sexo, nivel} o {} vacía] x3}
+- RPC "personaje_elegir"   {ranura} -> lo deja como activo (el que estaba pasa a su ranura)
+- RPC "personaje_borrar"   {ranura, nombre} -> lo borra para siempre (hay que escribir su nombre para confirmar)
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
 - Partida del mundo (este mismo módulo es su manejador, etiqueta "mundo", 10 ticks/s):
-    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz}  posición, ángulo, si camina, ataques hechos,
+    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz, mo, vu}  posición, ángulo, si camina, ataques hechos,
                                     lo que dura su animación y adonde fue el último (los demás ven el proyectil)
                          OP_ATACAR  {objetivo}           id del jugador golpeado
                          OP_PROGRESO {progreso}          al subir de nivel, al gastar puntos y al salir
                          OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
                          OP_HABILIDAD_GOLPE {id, objetivo}        esa activa le pegó a un jugador del otro bando
                          OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko, eq, g, gd}]  cada tick
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, sexo, x, y, z, a, m, vida, ko, eq, g, gd, mo, vu}]  cada tick
                          (g sube con cada ataque básico: los demás animan el golpe)
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
+                         (mo = montura en la que va, "" a pie; vu = va volando en ella)
                          OP_GOLPE   {atacante, objetivo, danio, vida}
                          OP_KO      {atacante, objetivo}
                          OP_REAPARECER {objetivo, x, y, z} en la base de su bando (gatos: Bosque de los Bigotes,
@@ -38,6 +48,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   de MAX_DERROTAS_MINUTO por minuto, y la suma él mismo.
   Equipo e inventario van dentro del progreso: objetos que existan, de su raza y nivel (equipo), máx 40 (inventario).
   Bolsa (materiales, usables y cartas de forja.json, apilados {id: cantidad}): que existan y de 1 a pila_max.
+  Monturas (forja.json "monturas", las mismas para todos): las creadas, que existan; la elegida, una de ellas. En
+  OP_MOVER "mo" solo vale una montura creada y con su nivel.
   Piezas con cartas ("id|carta_a|carta_b"): cartas que existan, que vayan en ese slot, que quepan en las ranuras.
   Los datos salen de juego/datos/ (habilidades, equipo, monstruos, mundo/indice): docker-compose monta la carpeta
   junto a este módulo como datos/.
@@ -105,6 +117,11 @@ local RAZAS = {
   perros = { perro_mastin_tibetano = true, perro_golden_retriever = true, perro_labrador = true, perro_beagle = true,
              perro_rottweiler = true, perro_pastor_aleman = true, perro_husky_siberiano = true },
 }
+
+-- macho o hembra (solo cambia el modelo): cualquier otro valor, o nada, es macho
+local function sexo_valido(s)
+  return s == "hembra" and "hembra" or "macho"
+end
 
 local OP_MOVER, OP_ATACAR, OP_PROGRESO = 1, 2, 3
 local OP_ESTADO, OP_GOLPE, OP_KO, OP_REAPARECER = 10, 11, 12, 13
@@ -207,6 +224,10 @@ for _, c in ipairs(FORJA.cartas or {}) do
   CARTAS[c.id] = { pieza = c.pieza, jefe = c.jefe, efectos = c.efectos or {} }
 end
 local RANURAS = FORJA.ranuras or {}
+-- monturas (las mismas para todos): MONTURAS[id] = {nivel}; sus materiales van a la bolsa como los demás
+local MONTURAS = {}
+for _, m in ipairs(FORJA.monturas or {}) do MONTURAS[m.id] = { nivel = m.nivel or 1, vuela = m.vuela == true } end
+for _, c in ipairs(FORJA.materiales_montura or {}) do COSAS[c.id] = true end
 -- Battleground: equipo de batalla (como el de arriba, con "pvp"), consumibles y tienda
 local BG = leer_json("datos/battleground.json")
 local USABLES = {}                           -- id -> {efecto, valor, espera}
@@ -232,6 +253,7 @@ for _, c in ipairs(FORJA.materiales or {}) do TIPO_COSA[c.id] = "material" end
 for _, c in ipairs(FORJA.usables or {}) do TIPO_COSA[c.id] = "usable" end
 for _, c in ipairs(BG.usables or {}) do TIPO_COSA[c.id] = "usable" end
 for _, c in ipairs(FORJA.cartas or {}) do TIPO_COSA[c.id] = "carta" end
+for _, c in ipairs(FORJA.materiales_montura or {}) do TIPO_COSA[c.id] = "material" end
 local MERCADO = leer_json("datos/mercado.json")
 local SISTEMA = "00000000-0000-0000-0000-000000000000"
 
@@ -499,9 +521,21 @@ local function validar_progreso(pr, raza, base)
     end
     if n > 0 then bolsa[id] = n end
   end
+  -- monturas creadas (que existan, sin repetir) y la elegida (una de las creadas, o "")
+  local monturas, ya = {}, {}
+  for _, id in ipairs(type(pr.monturas) == "table" and pr.monturas or {}) do
+    if type(id) ~= "string" or not MONTURAS[id] then
+      return nil, "montura que no existe: " .. tostring(id)
+    end
+    if not ya[id] then
+      ya[id] = true
+      table.insert(monturas, id)
+    end
+  end
+  local montura = (type(pr.montura) == "string" and ya[pr.montura]) and pr.montura or ""
   return { nivel = nivel, exp = exp, puntos_stat = puntos_stat, puntos_habilidad = puntos_habilidad,
            stats = st, rangos = rangos, activas = activas, pasivas = pasivas, equipo = equipo, inventario = inventario,
-           bolsa = bolsa }
+           bolsa = bolsa, monturas = monturas, montura = montura }
 end
 
 -- Suma experiencia en el servidor (sube niveles y da los puntos). Devuelve los niveles subidos.
@@ -557,6 +591,116 @@ local function guardar_personajes(lista)
   end
 end
 
+-- ------------------------------------------------------------------ hasta 3 personajes por cuenta
+
+local RANURAS_MAX = 3
+local CLAVE_RANURAS = "ranuras"
+local NOMBRES = "nombres_personaje"
+
+local function leer_ranuras(user_id)
+  local r = nk.storage_read({ { collection = COLECCION, key = CLAVE_RANURAS, user_id = user_id } })
+  local v = r and r[1] and r[1].value or {}
+  if type(v.otras) ~= "table" then v.otras = {} end
+  v.activa = tonumber(v.activa) or 1
+  return v
+end
+
+local function guardar_ranuras(user_id, v)
+  nk.storage_write({ { collection = COLECCION, key = CLAVE_RANURAS, user_id = user_id, value = v,
+                       permission_read = 1, permission_write = 0 } })
+end
+
+-- Letras con tilde y ñ (dos bytes en UTF-8) y su minúscula, para validar y comparar nombres.
+local TILDES = { ["á"] = "á", ["é"] = "é", ["í"] = "í", ["ó"] = "ó", ["ú"] = "ú", ["ñ"] = "ñ", ["ü"] = "ü",
+                 ["Á"] = "á", ["É"] = "é", ["Í"] = "í", ["Ó"] = "ó", ["Ú"] = "ú", ["Ñ"] = "ñ", ["Ü"] = "ü" }
+
+-- Nombre limpio y su clave en minúsculas, o nil y el motivo. 3 a 16 letras, números o _ (sin espacios).
+local function nombre_valido(n)
+  if type(n) ~= "string" then return nil, nil, "Escribe un nombre." end
+  n = n:gsub("^%s+", ""):gsub("%s+$", "")
+  local simple, clave = n, string.lower(n)
+  for t, m in pairs(TILDES) do
+    simple = simple:gsub(t, "a")
+    clave = clave:gsub(t, m)
+  end
+  if #simple < 3 or #simple > 16 then return nil, nil, "El nombre debe tener entre 3 y 16 letras." end
+  if not simple:match("^[%w_]+$") then return nil, nil, "Usa solo letras, números o _ (sin espacios)." end
+  return n, clave
+end
+
+-- ¿Lo tiene otro? (otro personaje, o el usuario de la cuenta de otro: los personajes de antes se llaman así)
+local function nombre_ocupado(clave, user_id)
+  local r = nk.storage_read({ { collection = NOMBRES, key = clave, user_id = SISTEMA } })
+  if r and r[1] and r[1].value.dueno ~= user_id then return true end
+  local ok, us = pcall(nk.users_get_username, { clave })
+  if ok and us then
+    for _, u in ipairs(us) do
+      if u.user_id ~= user_id and string.lower(u.username) == clave then return true end
+    end
+  end
+  return false
+end
+
+local function reservar_nombre(clave, nombre, user_id)
+  nk.storage_write({ { collection = NOMBRES, key = clave, user_id = SISTEMA, value = { nombre = nombre, dueno = user_id },
+                       permission_read = 0, permission_write = 0 } })
+end
+
+local function liberar_nombre(nombre)
+  local _, clave = nombre_valido(nombre)
+  if clave then nk.storage_delete({ { collection = NOMBRES, key = clave, user_id = SISTEMA } }) end
+end
+
+-- Nombre del personaje (los de antes, sin nombre propio, usan el usuario de la cuenta).
+local function nombre_de(p, user_id)
+  if p and type(p.nombre) == "string" and p.nombre ~= "" then return p.nombre end
+  local ok, us = pcall(nk.users_get_id, { user_id })
+  if ok and us and us[1] then return us[1].username end
+  return "Jugador"
+end
+
+local function resumen(p, user_id)
+  if not p then return {} end
+  local nivel = (type(p.progreso) == "table" and tonumber(p.progreso.nivel)) or tonumber(p.nivel) or 1
+  return { nombre = nombre_de(p, user_id), bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo), nivel = nivel }
+end
+
+local function rpc_personajes_lista(context, _)
+  local id = context.user_id
+  local rr = leer_ranuras(id)
+  local actual = leer_personaje(id)
+  local lista = {}
+  for i = 1, RANURAS_MAX do
+    if i == rr.activa then
+      lista[i] = resumen(actual, id)
+    else
+      lista[i] = resumen(rr.otras[tostring(i)], id)
+    end
+  end
+  return nk.json_encode({ activa = actual and rr.activa or 0, ranuras = lista })
+end
+
+local function rpc_personaje_elegir(context, payload)
+  local id = context.user_id
+  local d = nk.json_decode(payload or "{}")
+  local i = math.floor(tonumber(d.ranura) or 0)
+  if i < 1 or i > RANURAS_MAX then error("ranura inválida") end
+  local rr = leer_ranuras(id)
+  if i == rr.activa then return nk.json_encode({ ok = true }) end
+  local elegido = rr.otras[tostring(i)]
+  if not elegido then error("esa ranura está vacía") end
+  local actual = leer_personaje(id)
+  if actual then
+    actual.nombre = nombre_de(actual, id)
+    rr.otras[tostring(rr.activa)] = actual
+  end
+  rr.otras[tostring(i)] = nil
+  rr.activa = i
+  guardar_personajes({ { user_id = id, value = elegido } })
+  guardar_ranuras(id, rr)
+  return nk.json_encode({ ok = true })
+end
+
 local function rpc_personaje_obtener(context, _)
   local p = leer_personaje(context.user_id)
   if p then
@@ -567,6 +711,7 @@ local function rpc_personaje_obtener(context, _)
 end
 
 local function rpc_personaje_crear(context, payload)
+  local id = context.user_id
   local datos = nk.json_decode(payload or "{}")
   local bando, raza = datos.bando, datos.raza
   if not RAZAS[bando] then
@@ -575,11 +720,38 @@ local function rpc_personaje_crear(context, payload)
   if not RAZAS[bando][raza] then
     error("la raza no es de ese bando")
   end
-  if leer_personaje(context.user_id) then
-    error("ya tiene personaje")
+  local nombre, clave, motivo = nombre_valido(datos.nombre)
+  if not nombre then error(motivo) end
+  if nombre_ocupado(clave, id) then error("Ese nombre ya lo tiene otro personaje.") end
+  local rr = leer_ranuras(id)
+  local actual = leer_personaje(id)
+  local mios = { actual }
+  for _, o in pairs(rr.otras) do table.insert(mios, o) end
+  for _, o in pairs(mios) do                      -- tampoco repetido entre los suyos
+    if type(o) == "table" and string.lower(nombre_de(o, id)) == clave then
+      error("Ya tienes un personaje con ese nombre.")
+    end
   end
-  local p = { bando = bando, raza = raza, nivel = 1, progreso = progreso_nuevo() }
-  guardar_personajes({ { user_id = context.user_id, value = p } })
+  -- ranura libre (la activa primero, si está vacía)
+  local libre = nil
+  if not actual then
+    libre = rr.activa
+  else
+    for k = 1, RANURAS_MAX do
+      if k ~= rr.activa and not rr.otras[tostring(k)] then libre = k break end
+    end
+  end
+  if not libre then error("Ya tienes " .. RANURAS_MAX .. " personajes: borra uno para crear otro.") end
+  local p = { nombre = nombre, bando = bando, raza = raza, sexo = sexo_valido(datos.sexo), nivel = 1, progreso = progreso_nuevo() }
+  reservar_nombre(clave, nombre, id)
+  if actual then                                 -- el que estaba activo pasa a su ranura
+    actual.nombre = nombre_de(actual, id)
+    rr.otras[tostring(rr.activa)] = actual
+  end
+  rr.otras[tostring(libre)] = nil
+  rr.activa = libre
+  guardar_personajes({ { user_id = id, value = p } })
+  guardar_ranuras(id, rr)
   return nk.json_encode(p)
 end
 
@@ -601,6 +773,8 @@ end
 
 nk.register_rpc(rpc_personaje_obtener, "personaje_obtener")
 nk.register_rpc(rpc_personaje_crear, "personaje_crear")
+nk.register_rpc(rpc_personajes_lista, "personajes_lista")
+nk.register_rpc(rpc_personaje_elegir, "personaje_elegir")
 nk.register_rpc(rpc_mundo_unirse, "mundo_unirse")
 
 -- ------------------------------------------------------------------ habilidades en PvP
@@ -1647,7 +1821,7 @@ local function rpc_admin_cuentas(context, payload)
     table.insert(r, { id = f.id, usuario = f.username, correo = f.email or "", google = (f.google_id or "") ~= "",
       creado = tostring(f.create_time or ""), baneado = f.disable_time ~= nil and tostring(f.disable_time) ~= ""
         and not tostring(f.disable_time):find("^1970"),
-      bando = p.bando or "", raza = p.raza or "", nivel = pr.nivel or p.nivel or 0, oro = p.oro or 0 })
+      bando = p.bando or "", raza = p.raza or "", sexo = sexo_valido(p.sexo), nivel = pr.nivel or p.nivel or 0, oro = p.oro or 0 })
   end
   return nk.json_encode({ cuentas = r, pagina = pagina })
 end
@@ -1689,7 +1863,7 @@ local function rpc_admin_guardar(context, payload)
   local pr = type(p.progreso) == "table" and p.progreso or progreso_nuevo()
   local limpio, err = validar_progreso(pr, p.raza, { nivel = tonumber(pr.nivel) or 1, exp = tonumber(pr.exp) or 0 })
   if not limpio then error("el progreso no cuadra: " .. tostring(err)) end
-  local nuevo = { bando = p.bando, raza = p.raza, nivel = limpio.nivel, progreso = limpio,
+  local nuevo = { bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo), nivel = limpio.nivel, progreso = limpio,
                   x = tonumber(p.x), y = tonumber(p.y), z = tonumber(p.z),
                   oro = math.max(0, math.floor(tonumber(p.oro) or 0)),
                   monedas_bg = math.max(0, math.floor(tonumber(p.monedas_bg) or 0)),
@@ -1766,6 +1940,52 @@ end
 
 -- El jugador borra su cuenta (lo pide Google Play): sale del gremio, sus publicaciones salen del mercado, se le
 -- echa de las partidas y se borra la cuenta con todo lo guardado. Hay que mandar { confirmar = "BORRAR" }.
+local function rpc_personaje_borrar(context, payload)
+  local id = context.user_id
+  local d = nk.json_decode(payload or "{}")
+  local i = math.floor(tonumber(d.ranura) or 0)
+  if i < 1 or i > RANURAS_MAX then error("ranura inválida") end
+  local rr = leer_ranuras(id)
+  local p = (i == rr.activa) and leer_personaje(id) or rr.otras[tostring(i)]
+  if not p then error("esa ranura está vacía") end
+  local nombre = nombre_de(p, id)
+  if type(d.nombre) ~= "string" or string.lower(d.nombre) ~= string.lower(nombre) then
+    error("Para borrarlo escribe su nombre: " .. nombre)
+  end
+  if p.gremio then                               -- sale de su gremio
+    local g = gremio_leer(p.gremio)
+    if g and g.miembros and g.miembros[id] then
+      g.miembros[id] = nil
+      local otro = next(g.miembros)
+      if not otro then
+        nk.storage_delete({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA } })
+      else
+        if g.lider == id then g.lider = otro end
+        gremio_guardar(g)
+      end
+    end
+  end
+  liberar_nombre(nombre)
+  if i == rr.activa then
+    nk.storage_delete({ { collection = COLECCION, key = CLAVE, user_id = id } })
+    -- otra ranura con personaje pasa a ser la activa
+    for k = 1, RANURAS_MAX do
+      local o = rr.otras[tostring(k)]
+      if o then
+        rr.otras[tostring(k)] = nil
+        rr.activa = k
+        guardar_personajes({ { user_id = id, value = o } })
+        break
+      end
+    end
+  else
+    rr.otras[tostring(i)] = nil
+  end
+  guardar_ranuras(id, rr)
+  nk.logger_info("personaje borrado por su dueño: " .. id .. " " .. nombre)
+  return nk.json_encode({ ok = true })
+end
+
 local function rpc_borrar_mi_cuenta(context, payload)
   local id = context.user_id
   if not id or id == "" then error("sin cuenta") end
@@ -1786,7 +2006,12 @@ local function rpc_borrar_mi_cuenta(context, payload)
     end
   end
   a_partidas({ que = "echar", id = id, borrar = true })
+  if per then liberar_nombre(nombre_de(per, id)) end
+  for _, o in pairs(leer_ranuras(id).otras) do
+    if type(o) == "table" then liberar_nombre(nombre_de(o, id)) end
+  end
   nk.storage_delete({ { collection = COLECCION, key = CLAVE, user_id = id },
+                      { collection = COLECCION, key = CLAVE_RANURAS, user_id = id },
                       { collection = "mercado_pendiente", key = "oro", user_id = id } })
   nk.account_delete_id(id, false)
   nk.logger_info("cuenta borrada por su dueño: " .. id)
@@ -1794,6 +2019,7 @@ local function rpc_borrar_mi_cuenta(context, payload)
 end
 
 nk.register_rpc(rpc_borrar_mi_cuenta, "borrar_mi_cuenta")
+nk.register_rpc(rpc_personaje_borrar, "personaje_borrar")
 nk.register_rpc(rpc_admin_yo, "admin_yo")
 nk.register_rpc(rpc_admin_cuentas, "admin_cuentas")
 nk.register_rpc(rpc_admin_cuenta, "admin_cuenta")
@@ -1815,6 +2041,7 @@ local function senal(dispatcher, state, datos)
     if not j then return "" end
     local p = datos.personaje
     j.bando, j.raza, j.progreso = p.bando, p.raza, p.progreso
+    j.sexo = sexo_valido(p.sexo)
     j.oro, j.monedas_bg, j.gremio = p.oro, p.monedas_bg, p.gremio
     if not state.bg and p.x and p.z then           -- la posición: se le guarda; se nota al volver a entrar
       if j.casa then j.casa = { x = p.x, y = p.y, z = p.z } end
@@ -1908,8 +2135,8 @@ function M.match_join(_, dispatcher, _, state, presences)
         x, y, z = BASES[p.bando].x, BASES[p.bando].y, BASES[p.bando].z
       end
       state.jugadores[pr.user_id] = {
-        presencia = pr, nombre = pr.username, bando = p.bando, raza = p.raza, progreso = progreso,
-        x = x, y = y, z = z, a = 0, m = false,
+        presencia = pr, nombre = (type(p.nombre) == "string" and p.nombre ~= "") and p.nombre or pr.username, bando = p.bando, raza = p.raza, progreso = progreso,
+        sexo = sexo_valido(p.sexo), x = x, y = y, z = z, a = 0, m = false,
         vida = VIDA_MAX, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
         oro = tonumber(p.oro) or 0, gremio = p.gremio,
       }
@@ -1936,7 +2163,7 @@ end
 
 valor_guardable = function(j)
   local c = j.casa or j                       -- en el Battleground se guarda la posición del mundo, no la de la arena
-  return { bando = j.bando, raza = j.raza, nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
+  return { nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = sexo_valido(j.sexo), nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
            monedas_bg = j.monedas_bg or 0, oro = j.oro or 0, gremio = j.gremio }
 end
 
@@ -1973,6 +2200,15 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
           if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
+          -- montura en la que va ("" = a pie): solo una que haya creado y con su nivel; los demás la ven en OP_ESTADO
+          if type(datos.mo) == "string" then
+            local m, pr = MONTURAS[datos.mo], yo.progreso or {}
+            local suya = false
+            for _, id in ipairs(pr.monturas or {}) do if id == datos.mo then suya = true end end
+            if datos.mo == "" or (m and suya and (pr.nivel or 1) >= m.nivel) then yo.mo = datos.mo end
+          end
+          -- vuela: solo si la montura en la que va es de las que vuelan
+          yo.vu = datos.vu == true and yo.mo ~= nil and MONTURAS[yo.mo] ~= nil and MONTURAS[yo.mo].vuela
         end
       elseif msg.op_code == OP_PROGRESO then
         local limpio, motivo = validar_progreso(datos, yo.raza, { nivel = yo.progreso.nivel, exp = yo.progreso.exp })
@@ -2084,10 +2320,11 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   local lista = {}
   for id, j in pairs(state.jugadores) do
     if j.x then
-      table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza,
+      table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0,
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
-                            gx = j.gx or j.x, gz = j.gz or j.z })
+                            gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
+                            vu = j.ko == 0 and j.vu == true })
     end
   end
   if #lista > 0 then

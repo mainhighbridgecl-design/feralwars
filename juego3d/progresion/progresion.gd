@@ -81,6 +81,8 @@ var pasivas: Array = ["", ""]
 var equipo := {}                    # slot -> id de objeto (juego/datos/equipo.json)
 var inventario: Array = []          # ids de objetos guardados
 var bolsa := {}                     # materiales y usables: id -> cantidad
+var monturas: Array = []            # monturas creadas (ids de forja.json "monturas"), las mismas para todas las razas
+var montura := ""                   # la elegida para montar (G / botón de montura); "" = ninguna
 
 
 ## raza_juego: "gato_maine_coon" o "maine_coon".
@@ -265,7 +267,8 @@ static func forja() -> Dictionary:
 ## Material o usable: {id, tipo: "material"|"usable", nombre, texto, tramo, color, ...} o {}.
 static func cosa(id: String) -> Dictionary:
 	if _cosas.is_empty():
-		for c in forja().get("materiales", []) + forja().get("usables", []) + forja().get("cartas", []) + batalla().get("usables", []):
+		for c in forja().get("materiales", []) + forja().get("materiales_montura", []) + forja().get("usables", []) \
+				+ forja().get("cartas", []) + batalla().get("usables", []):
 			_cosas[str(c["id"])] = c
 	return _cosas.get(id, {})
 
@@ -336,6 +339,59 @@ func forjar(id: String) -> bool:
 	inventario.append(id)
 	cambio.emit()
 	return true
+
+
+# ------------------------------------------------------------------ monturas
+
+static func montura_datos(id: String) -> Dictionary:
+	for m in forja().get("monturas", []):
+		if str(m["id"]) == id:
+			return m
+	return {}
+
+
+## "" si se puede crear; si no, el motivo para la UI.
+func motivo_no_crear_montura(id: String) -> String:
+	var m := montura_datos(id)
+	if m.is_empty():
+		return "Esa montura no existe."
+	if id in monturas:
+		return "Ya la tienes."
+	var receta: Dictionary = m.get("receta", {})
+	for c in receta:
+		if cuantos(str(c)) < int(receta[c]):
+			return "Faltan materiales."
+	return ""
+
+
+## Gasta los materiales y la deja en las monturas; si no tenía ninguna elegida, queda elegida.
+func crear_montura(id: String) -> bool:
+	if motivo_no_crear_montura(id) != "":
+		return false
+	var receta: Dictionary = montura_datos(id)["receta"]
+	for c in receta:
+		_gastar(str(c), int(receta[c]))
+	monturas.append(id)
+	if montura == "":
+		montura = id
+	cambio.emit()
+	return true
+
+
+## "" si puede montar esa (la tiene y le da el nivel); si no, el motivo.
+func motivo_no_montar(id: String) -> String:
+	if id == "" or not id in monturas:
+		return "Crea una montura en la pestaña Monturas"
+	var nv := int(montura_datos(id).get("nivel", 1))
+	if nivel < nv:
+		return "Esa montura pide nivel %d" % nv
+	return ""
+
+
+func elegir_montura(id: String) -> void:
+	if id in monturas and id != montura:
+		montura = id
+		cambio.emit()
 
 
 ## Usa un usable de la bolsa: lo descuenta y devuelve sus datos (el efecto lo hace quien llama: curar, volver a
@@ -672,6 +728,7 @@ func a_diccionario() -> Dictionary:
 		"stats": stats.duplicate(), "rangos": rangos.duplicate(),
 		"activas": activas.duplicate(), "pasivas": pasivas.duplicate(),
 		"equipo": equipo.duplicate(), "inventario": inventario.duplicate(), "bolsa": bolsa.duplicate(),
+		"monturas": monturas.duplicate(), "montura": montura,
 	}
 
 
@@ -714,6 +771,14 @@ func desde_diccionario(d: Dictionary) -> void:
 		var n := clampi(int(bl[id]), 0, int(forja().get("pila_max", 999)))
 		if n > 0 and not cosa(str(id)).is_empty():
 			bolsa[str(id)] = n
+	monturas = []
+	var mo = d.get("monturas", [])
+	for id in (mo if mo is Array else []):
+		if not montura_datos(str(id)).is_empty() and not str(id) in monturas:
+			monturas.append(str(id))
+	montura = str(d.get("montura", ""))
+	if not montura in monturas:
+		montura = "" if monturas.is_empty() else str(monturas[0])
 
 
 ## Deja solo las cartas que existen y caben en la pieza.

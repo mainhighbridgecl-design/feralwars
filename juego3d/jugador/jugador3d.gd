@@ -3,10 +3,12 @@ extends CharacterBody3D
 ## Se mueve con el joystick del HUD o, en PC, con WASD / flechas (relativo a la cámara), gira suave hacia donde camina
 ## (8 direcciones). Caminando sube solo desniveles de 1 bloque (sube_caminando); para 2 o más hay que SALTAR
 ## (Espacio en PC, botón de salto en el celular): sube hasta valores()["salto"] bloques (según la raza y la agilidad).
+## Montura (G en PC, botón de montura en el celular): ver "montura" más abajo.
 
 signal golpe_dado(objetivo: Node, danio: int)
 signal vida_cambiada(actual: int, maximo: int)
 signal derrotado                   # la vida llegó a 0 por un monstruo
+signal montura_cambiada(id: String) # montó ("lince", "lobo"...) o se bajó ("")
 
 const Ninja := preload("res://juego3d/habilidades/ninja.gd")
 const Samurai := preload("res://juego3d/habilidades/samurai.gd")
@@ -17,6 +19,7 @@ const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
+const Montura := preload("res://juego3d/jugador/montura.gd")
 
 const VELOCIDAD := 3.0            # bloques por segundo
 const GRAVEDAD := 30.0
@@ -37,6 +40,7 @@ const DANIO_MIN := 60             # sin progresión (jugador remoto de prueba)
 const DANIO_MAX := 80
 
 @export var raza := "gato_maine_coon"
+@export var sexo := "macho"         # "macho" o "hembra": cambia solo el modelo (razas.gd)
 const SALTO_SIN_PROGRESO := 2.4  # bloques (jugador de prueba sin progresión)
 var modo_ninja := ""                  # Ninja (Husky): "shuriken" o "ninjato" en el ataque en curso
 var _pedir_salto := false
@@ -45,6 +49,18 @@ var _hab := [-100.0, 0.2, 1, 0.3]
 var mundo: Node = null            # para saber qué suelo pisa (pasos)
 var _critico := false             # el último daño tirado fue crítico (sonido de impacto crítico)    # animación de una habilidad de arma: [inicio s, golpe en s, veces, cada s]     # tras una habilidad que lo pone junto al objetivo: no se gira al caminar
 var _en_el_aire := false
+## Vuelo (monturas que vuelan, Montura.vuela): el salto despega; mantener Espacio (PC) o el botón de saltar
+## (celular) sube, soltarlo planea hacia abajo hasta aterrizar. Se vuela por todo el mapa: los muros invisibles
+## sobre el agua y la lava no frenan al que vuela (sobre el agua no aterriza: planea a ras hasta llegar a tierra),
+## y si no hay suelo debajo (fuera del mapa) no baja. Solo un techo alto: ALTURA_VUELO bloques sobre el suelo.
+const VUELO_SUBIDA := 5.0         # bloques por segundo
+const VUELO_BAJADA := 1.8
+const ALTURA_VUELO := 60.0
+var volando := false
+var salto_tactil := false         # el botón de saltar del celular está apretado (hud.salto_soltado lo suelta)
+var _techo_vuelo := 0.0
+var _sin_suelo := false           # volando sin suelo debajo: no baja
+var _muros_ignorados: Array[Node] = []   # muros invisibles (agua, lava) que atraviesa volando
 
 var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
 var camara: Camera3D = null
@@ -99,24 +115,34 @@ var invisible := false            # los monstruos no lo ven
 var inderribable_hasta := 0.0
 var inmune_hasta := 0.0           # no lo frenan, aturden ni derriban (Imparable)
 
+# montura (juego3d/jugador/montura.gd)
+const COMBATE_MONTURA := 5.0      # segundos sin dar ni recibir golpes antes de poder montar
+var montura := ""                 # id de la montura en la que va ("" = a pie); la red lo manda a los demás
+var _montura: Montura = null
+var _combate_hasta := 0.0
+
 @onready var modelo: Node3D = $Modelo
 
 
 func _ready() -> void:
-	_modelos = Razas.cargar_modelos(raza, modelo)
+	_modelos = Razas.cargar_modelos(raza, modelo, sexo)
 	poner_calidad_visual(_calidad_visual)
+	_ajustar_jinete()
 	# mirando hacia abajo-izquierda de la pantalla al empezar (como frente_izq)
 	_angulo = 0.0
 	modelo.rotation.y = _angulo
 
 
-## Cambia la raza (los 3 modelos).
-func poner_raza(r: String) -> void:
+## Cambia la raza y el sexo (los modelos).
+func poner_raza(r: String, s := "macho") -> void:
 	raza = r
+	sexo = Razas.sexo_valido(s)
 	for m in _modelos:
 		m.queue_free()
-	_modelos = Razas.cargar_modelos(raza, modelo)
+	_modelos = Razas.cargar_modelos(raza, modelo, sexo)
 	poner_calidad_visual(_calidad_visual)
+	desmontar()
+	_ajustar_jinete()
 
 
 var _efectos: Node3D = null
@@ -135,6 +161,8 @@ func poner_calidad_visual(nivel: int) -> void:
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null:
 				mat.set_shader_parameter("calidad", _calidad_visual)
+	if _montura != null:
+		_montura.poner_calidad_visual(_calidad_visual)
 
 
 ## Viste al personaje con lo que lleva puesto ({slot: rareza}): cuerpo sin arma + piezas de equipo.
@@ -143,8 +171,9 @@ func poner_equipo(rarezas: Dictionary) -> void:
 	for m in _modelos:
 		m.queue_free()
 	rarezas_equipo = rarezas.duplicate()
-	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas)
+	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo)
 	poner_calidad_visual(_calidad_visual)
+	_ajustar_jinete()
 	_buscar_mat_arma()
 	if _efectos != null:
 		_efectos.queue_free()
@@ -297,6 +326,8 @@ func _particulas(colores: Array, cantidad: int, tam: float, plumas := false) -> 
 func poner_ko(valor: bool) -> void:
 	if valor and not ko:
 		Son.ef(sonido_voz("ko"), global_position + Vector3(0, 1, 0))
+	if valor:
+		desmontar()
 	ko = valor
 	entrada = Vector2.ZERO
 	modelo.rotation.x = -PI / 2.0 if ko else 0.0
@@ -335,13 +366,31 @@ func _physics_process(delta: float) -> void:
 	velocity.x = dir.x * rapidez
 	velocity.z = dir.z * rapidez
 	var en_suelo := is_on_floor()
-	if en_suelo:
+	if volando:
+		var sube := _salto_mantenido() and not ko and puede_mover_estados
+		var sobre_agua := en_suelo and sonido_paso() == "paso_agua"
+		if en_suelo and not sube and not sobre_agua:
+			volando = false                              # aterrizó planeando
+			velocity.y = 0.0
+		else:
+			_actualizar_techo_vuelo()
+			if sube:
+				velocity.y = VUELO_SUBIDA if global_position.y < _techo_vuelo else 0.0
+			else:
+				velocity.y = 0.0 if sobre_agua or _sin_suelo else -VUELO_BAJADA
+	elif en_suelo:
 		velocity.y = 0.0
 	else:
 		velocity.y -= GRAVEDAD * delta
 	if _pedir_salto:
 		_pedir_salto = false
-		if en_suelo and not ko and puede_mover_estados:
+		if en_suelo and not ko and puede_mover_estados and _montura != null and Montura.vuela(montura):
+			volando = true                               # despega
+			_actualizar_techo_vuelo()
+			velocity.y = VUELO_SUBIDA
+			Son.ef("salto", global_position)
+			en_suelo = false
+		elif en_suelo and not ko and puede_mover_estados:
 			velocity.y = sqrt(2.0 * GRAVEDAD * (altura_salto() + 0.12))
 			Son.ef("salto", global_position)
 			modelo.scale = Vector3(1.15, 0.72, 1.15)          # se encoge al despegar
@@ -355,6 +404,9 @@ func _physics_process(delta: float) -> void:
 			_subir_escalon(Vector3(velocity.x, 0, velocity.z) * delta)
 	var y_antes := global_position.y
 	move_and_slide()
+	_muros_al_volar(en_suelo)
+	if _montura != null and _moviendo and en_suelo and sonido_paso() == "paso_agua":
+		desmontar()                                # en el agua (o la lava) se baja
 	_animar_salto(delta)
 	# el cuerpo puede saltar el escalón de golpe; el modelo lo sigue suave
 	var salto := global_position.y - y_antes
@@ -428,7 +480,7 @@ func _subir_escalon(mov: Vector3) -> void:
 func _animar_salto(delta: float) -> void:
 	var en_suelo := is_on_floor()
 	var meta := Vector3.ONE
-	if not en_suelo and velocity.y > 1.0:
+	if not en_suelo and velocity.y > 1.0 and not volando:
 		meta = Vector3(0.9, 1.14, 0.9)
 	if en_suelo and _en_el_aire:
 		modelo.scale = Vector3(1.14, 0.8, 1.14)          # aterriza
@@ -443,12 +495,16 @@ func _animar(delta: float) -> void:
 		if _t_paso >= TIEMPO_PASO:
 			_t_paso = 0.0
 			_paso = 1 - _paso
-			if is_on_floor() and _paso == 0:
+			if is_on_floor() and _paso == 0 and _montura == null:
 				Son.ef(sonido_paso(), global_position, -4.0)
 	else:
 		_t_paso = 0.0
 		_paso = 0
 	var activo := 0 if not _moviendo else (1 if _paso == 0 else 2)
+	if _montura != null:
+		activo = 0                                       # el jinete va quieto; la que trota es la montura
+		if _montura.animar(_moviendo, delta, volando) and is_on_floor():
+			Son.ef(sonido_paso(), global_position, -4.0)
 	if _t_ataque > 0.0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		var hecho := _dur_ataque - _t_ataque
 		var cambio := CAMBIO_DOS_ARMAS if Ataque.dos_armas(raza_ataque()) else PREPARACION
@@ -535,6 +591,8 @@ func enfriamiento_ataque() -> float:
 func atacar() -> void:
 	if _enfriamiento > 0.0 or ko or not puede_atacar_estados or control_externo:
 		return
+	desmontar()                                    # atacar baja de la montura
+	marcar_combate()
 	_enfriamiento = enfriamiento_ataque()
 	_dur_ataque = _enfriamiento * ANIM_ATAQUE
 	_t_ataque = _dur_ataque
@@ -734,6 +792,8 @@ func _mult_velocidad() -> float:
 	m *= mult_estados
 	if lanzador:
 		m *= lanzador.mult_movimiento()
+	if montura != "":
+		m *= Montura.velocidad(montura)
 	return m
 
 
@@ -758,6 +818,8 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 		danio = lanzador.al_recibir(danio, de as Node3D)
 		if danio <= 0:
 			return
+	marcar_combate()
+	desmontar()                                    # un golpe lo baja de la montura
 	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])
 	var final := maxi(1, int(round(danio * (1.0 - red))))
 	vida = maxf(0.0, vida - final)
@@ -778,6 +840,8 @@ func perder_vida_pvp(fraccion: float) -> void:
 		return
 	if vida < 0.0:
 		vida = vida_max()
+	marcar_combate()
+	desmontar()
 	vida = maxf(1.0, vida - fraccion * vida_max())
 	_sin_danio = 0.0
 	vida_cambiada.emit(int(vida), vida_max())
@@ -834,3 +898,115 @@ func mult_duracion_que_aplica(tipo: String) -> float:
 	if tipo == "quemado" and progreso != null and bool(progreso.efectos_cartas()["quemado_doble"]):
 		return 2.0
 	return 1.0
+
+
+# ------------------------------------------------------------------ montura
+
+## Golpe dado o recibido: por COMBATE_MONTURA segundos no puede montar.
+func marcar_combate() -> void:
+	_combate_hasta = Time.get_ticks_msec() / 1000.0 + COMBATE_MONTURA
+
+
+## Botón de montura (G en PC): monta la elegida en la pestaña Monturas si va a pie; se baja si va montado.
+func alternar_montura() -> void:
+	if montura != "":
+		desmontar()
+		return
+	var m := ""
+	var motivo := "Crea una montura en la pestaña Monturas"
+	if progreso != null:
+		m = progreso.montura
+		motivo = progreso.motivo_no_montar(m)
+	if motivo == "":
+		if ko or control_externo or not puede_mover_estados:
+			motivo = "Ahora no puedes montar"
+		elif Time.get_ticks_msec() / 1000.0 < _combate_hasta:
+			motivo = "No puedes montar en combate"
+		elif not is_on_floor() or sonido_paso() == "paso_agua":
+			motivo = "Aquí no puedes montar"
+	if motivo != "":
+		Kit.texto(get_tree().current_scene, global_position + Vector3(0, 2.4, 0), motivo, Color(1, 0.6, 0.55), 40)
+		Son.ef("ui_error")
+		return
+	montar(m)
+
+
+## Sube a la montura `m` (sin revisar reglas: para eso alternar_montura).
+func montar(m: String) -> void:
+	if not Montura.existe(m) or m == montura:
+		return
+	desmontar()
+	montura = m
+	_montura = Montura.new()
+	_montura.name = "Montura"
+	modelo.add_child(_montura)
+	_montura.cargar(m)
+	_montura.poner_calidad_visual(_calidad_visual)
+	_ajustar_jinete()
+	Kit.estallido(get_tree().current_scene, global_position + Vector3(0, 0.6, 0),
+			[Color(1, 1, 0.9), Color(0.95, 0.85, 0.6), Color.WHITE], 14, 2.5, 0.35)   # nubecita al aparecer
+	Son.ef("salto", global_position)
+	montura_cambiada.emit(montura)
+
+
+## Se baja de la montura (si va montado).
+func desmontar() -> void:
+	if montura == "":
+		return
+	montura = ""
+	volando = false                                    # en el aire: cae
+	if _montura != null:
+		_montura.queue_free()
+		_montura = null
+	_ajustar_jinete()
+	if is_inside_tree():
+		Kit.estallido(get_tree().current_scene, global_position + Vector3(0, 0.6, 0),
+				[Color(1, 1, 0.9), Color(0.95, 0.85, 0.6), Color.WHITE], 10, 2.0, 0.3)
+	montura_cambiada.emit("")
+
+
+## El jinete va sentado sobre la silla: sube sus modelos lo que diga la montura.
+func _ajustar_jinete() -> void:
+	var alto := Montura.silla(montura) if montura != "" else 0.0
+	for m in _modelos:
+		if is_instance_valid(m):
+			m.position.y = alto
+
+
+## Volando: Espacio mantenido (PC, si no está escribiendo) o el botón de saltar apretado (celular).
+func _salto_mantenido() -> bool:
+	if salto_tactil:
+		return true
+	var foco := get_viewport().gui_get_focus_owner()
+	if foco is LineEdit or foco is TextEdit:
+		return false
+	return Input.is_physical_key_pressed(KEY_SPACE)
+
+
+## Techo del vuelo: ALTURA_VUELO bloques sobre el suelo que tiene debajo. Sin suelo debajo (fuera del mapa):
+## _sin_suelo, deja el techo que tenía.
+func _actualizar_techo_vuelo() -> void:
+	var desde := global_position + Vector3(0, 0.2, 0)
+	var q := PhysicsRayQueryParameters3D.create(desde, desde - Vector3(0, ALTURA_VUELO + 60.0, 0), collision_mask, [get_rid()])
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	_sin_suelo = r.is_empty()
+	if not _sin_suelo:
+		_techo_vuelo = float(r["position"].y) + ALTURA_VUELO
+	elif _techo_vuelo == 0.0:
+		_techo_vuelo = global_position.y + ALTURA_VUELO
+
+
+## Volando, los muros invisibles sobre el agua y la lava (cuerpos "Muros" de mundo_zonas.gd) no lo frenan: al
+## chocar uno, lo atraviesa. Se vuelven a respetar cuando está en tierra firme, sin volar.
+func _muros_al_volar(en_suelo: bool) -> void:
+	if volando:
+		for i in get_slide_collision_count():
+			var c := get_slide_collision(i).get_collider()
+			if c is StaticBody3D and str(c.name).begins_with("Muros") and not c in _muros_ignorados:
+				add_collision_exception_with(c)
+				_muros_ignorados.append(c)
+	elif not _muros_ignorados.is_empty() and en_suelo and sonido_paso() != "paso_agua":
+		for c in _muros_ignorados:
+			if is_instance_valid(c):
+				remove_collision_exception_with(c)
+		_muros_ignorados.clear()

@@ -9,6 +9,7 @@ const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
+const Montura := preload("res://juego3d/jugador/montura.gd")
 const SUAVIZADO := 12.0
 const SALTO_DIRECTO := 6.0        # si quedó muy lejos (reaparición, teletransporte) se pone de una
 const TIEMPO_PASO := 0.16
@@ -18,6 +19,7 @@ var id := ""
 var nombre := ""
 var bando := ""
 var raza := ""
+var sexo := "macho"                # "macho" o "hembra" (del estado del servidor; sin él, macho)
 var vida := 2000
 var ko := false
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
@@ -39,6 +41,9 @@ var _paso := 0
 var _estrellas: Node3D = null
 var _etiqueta: Label = null
 var cargar_al_iniciar := true      # los bots cargan el modelo solo cuando están cerca (bot.gd)
+var montura := ""                  # montura en la que va ("" = a pie), del estado del servidor
+var _montura: Montura = null
+var _volando := false                # va volando en su montura (OP_ESTADO "vu"): aletea
 
 
 ## d = una entrada del estado del servidor. capa = donde van los nombres (CanvasLayer).
@@ -47,10 +52,11 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	nombre = str(d.get("nombre", ""))
 	bando = str(d.get("bando", ""))
 	raza = str(d.get("raza", "gato_maine_coon"))
+	sexo = Razas.sexo_valido(d.get("sexo", "macho"))
 	name = "Remoto_" + nombre
 	add_child(_modelo)
 	if cargar_al_iniciar:
-		_modelos = Razas.cargar_modelos(raza, _modelo)
+		_modelos = Razas.cargar_modelos(raza, _modelo, sexo)
 	if bando != mi_bando:
 		add_to_group("objetivo_combate")
 	else:
@@ -74,6 +80,8 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 
 func actualizar(d: Dictionary) -> void:
 	_poner_equipo(d.get("eq", {}))
+	_poner_montura(str(d.get("mo", "")))
+	_volando = bool(d.get("vu", false)) and _montura != null
 	_destino = _pos(d)
 	_angulo = float(d.get("a", 0.0))
 	_caminando = bool(d.get("m", false))
@@ -115,7 +123,37 @@ func _poner_equipo(eq) -> void:
 	_equipo_txt = txt
 	for m in _modelos:
 		m.queue_free()
-	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido())
+	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido(), sexo)
+	_ajustar_jinete()
+
+
+## Sube o baja de la montura según lo que manda el servidor (una que no existe se ignora: a pie).
+func _poner_montura(m: String) -> void:
+	if not Montura.existe(m):
+		m = ""
+	if m == montura:
+		return
+	if montura != "" or m != "":
+		Kit.estallido(get_parent(), global_position + Vector3(0, 0.6, 0),
+				[Color(1, 1, 0.9), Color(0.95, 0.85, 0.6), Color.WHITE], 10, 2.0, 0.3)
+	montura = m
+	if _montura != null:
+		_montura.queue_free()
+		_montura = null
+	if m != "":
+		_montura = Montura.new()
+		_montura.name = "Montura"
+		_modelo.add_child(_montura)
+		_montura.cargar(m, Razas.material_compartido())
+	_ajustar_jinete()
+
+
+## El jinete va sentado sobre la silla de la montura.
+func _ajustar_jinete() -> void:
+	var alto := Montura.silla(montura) if montura != "" else 0.0
+	for m in _modelos:
+		if is_instance_valid(m):
+			m.position.y = alto
 
 
 ## Habilidad de arma que lanzó (la vemos animar el golpe, golpe_arma.gd).
@@ -163,7 +201,7 @@ func _process(delta: float) -> void:
 		global_position = global_position.lerp(_destino, clampf(SUAVIZADO * delta, 0.0, 1.0))
 	_modelo.rotation.y = lerp_angle(_modelo.rotation.y, _angulo, clampf(SUAVIZADO * delta, 0.0, 1.0))
 	var anda := _caminando and not ko
-	if anda:
+	if anda and _montura == null:
 		_t_paso += delta
 		if _t_paso >= TIEMPO_PASO:
 			_t_paso = 0.0
@@ -173,6 +211,10 @@ func _process(delta: float) -> void:
 	else:
 		_paso = 0
 	var activo := 0 if not anda else (1 if _paso == 0 else 2)
+	if _montura != null:
+		activo = 0                                   # el jinete va quieto; la montura trota
+		if _montura.animar(anda, delta, _volando) and not _volando:
+			Son.ef("paso_pasto", global_position, -8.0)
 	if _t_ataque > 0.0:
 		_t_ataque -= delta
 		if _sonar_golpe and _dur_ataque - _t_ataque >= _dur_ataque * 0.4:

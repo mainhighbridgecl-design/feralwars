@@ -357,6 +357,9 @@ func lanzar_slot(slot: int) -> bool:
 		_brilla("disciplina")
 	enfriamientos[id] = enf
 	enfriamiento_total[id] = enf
+	if jugador.has_method("desmontar"):
+		jugador.desmontar()                    # usar una habilidad baja de la montura
+		jugador.marcar_combate()
 	var ctx := ejecutar(jugador, id, mec, false)
 	_tras_lanzar_ninja(id, mec)
 	Samurai.al_lanzar(self, id, mec, ctx)

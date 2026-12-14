@@ -21821,5 +21821,138 @@
   "superior": 1,
   "epico": 2,
   "legendario": 3
- }
+ },
+ "materiales_montura": [
+  {
+   "id": "mon_pluma_buho",
+   "nombre": "Pluma de Búho",
+   "tipo": "material",
+   "clase": "montura",
+   "monstruo": "buho",
+   "tramo": 1,
+   "color": "#c9a26b",
+   "texto": "Material de montura. Lo suelta Búho."
+  },
+  {
+   "id": "mon_cresta_gallo",
+   "nombre": "Cresta de Gallo bravo",
+   "tipo": "material",
+   "clase": "montura",
+   "monstruo": "gallo_bravo",
+   "tramo": 2,
+   "color": "#e2513f",
+   "texto": "Material de montura. Lo suelta Gallo bravo."
+  },
+  {
+   "id": "mon_tinta_pulpo",
+   "nombre": "Tinta de Pulpo",
+   "tipo": "material",
+   "clase": "montura",
+   "monstruo": "pulpo",
+   "tramo": 3,
+   "color": "#7a5cc2",
+   "texto": "Material de montura. Lo suelta Pulpo."
+  },
+  {
+   "id": "mon_escama_cocodrilo",
+   "nombre": "Escama de Cocodrilo",
+   "tipo": "material",
+   "clase": "montura",
+   "monstruo": "cocodrilo",
+   "tramo": 3,
+   "color": "#5f8f45",
+   "texto": "Material de montura. Lo suelta Cocodrilo."
+  },
+  {
+   "id": "mon_escama_esmeralda",
+   "nombre": "Escama esmeralda",
+   "tipo": "material",
+   "clase": "montura",
+   "monstruo": "dragon_esmeralda",
+   "tramo": 4,
+   "color": "#3fd18a",
+   "texto": "Material de montura. Lo suelta Dragón Esmeralda."
+  },
+  {
+   "id": "mon_escama_fuego",
+   "nombre": "Escama de fuego",
+   "tipo": "material",
+   "clase": "montura",
+   "monstruo": "dragon_fuego",
+   "tramo": 5,
+   "color": "#ff8a3a",
+   "texto": "Material de montura. Lo suelta Dragón de Fuego."
+  }
+ ],
+ "botin_montura": {
+  "prob": {
+   "minijefe": 0.5,
+   "jefe": 1.0
+  },
+  "cantidad": {
+   "minijefe": 1,
+   "jefe": 2
+  },
+  "por_monstruo": {
+   "buho": "mon_pluma_buho",
+   "gallo_bravo": "mon_cresta_gallo",
+   "pulpo": "mon_tinta_pulpo",
+   "cocodrilo": "mon_escama_cocodrilo",
+   "dragon_esmeralda": "mon_escama_esmeralda",
+   "dragon_fuego": "mon_escama_fuego"
+  }
+ },
+ "monturas": [
+  {
+   "id": "lince",
+   "nombre": "Lince",
+   "nivel": 10,
+   "velocidad": 1.4,
+   "silla": 0.5,
+   "receta": {
+    "mon_pluma_buho": 6
+   },
+   "texto": "Ágil y silencioso. La primera montura.",
+   "vuela": false
+  },
+  {
+   "id": "lobo",
+   "nombre": "Lobo",
+   "nivel": 15,
+   "velocidad": 1.5,
+   "silla": 0.542,
+   "receta": {
+    "mon_pluma_buho": 4,
+    "mon_cresta_gallo": 6
+   },
+   "texto": "Incansable en los caminos largos.",
+   "vuela": false
+  },
+  {
+   "id": "jabali",
+   "nombre": "Jabalí",
+   "nivel": 30,
+   "velocidad": 1.6,
+   "silla": 0.458,
+   "receta": {
+    "mon_tinta_pulpo": 6,
+    "mon_escama_cocodrilo": 6
+   },
+   "texto": "Fuerte y testarudo.",
+   "vuela": false
+  },
+  {
+   "id": "dragon_esmeralda",
+   "nombre": "Dragón Esmeralda",
+   "nivel": 50,
+   "velocidad": 1.8,
+   "silla": 0.542,
+   "receta": {
+    "mon_escama_esmeralda": 8,
+    "mon_escama_fuego": 6
+   },
+   "texto": "La montura más rápida, y la única que vuela. Hecha con escamas de dragón.",
+   "vuela": true
+  }
+ ]
 }

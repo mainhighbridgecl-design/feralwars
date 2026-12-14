@@ -5,6 +5,8 @@ extends CanvasLayer
 signal movimiento(vector: Vector2)
 signal ataque
 signal saltar                         # botón de salto (solo celular; en PC la tecla Espacio)
+signal salto_soltado                  # se soltó el botón de salto (volando en montura: deja de subir)
+signal montura                        # botón de montura: monta o se baja (solo celular; en PC la tecla G)
 signal primera_persona                # botón del ojo: pasa a la vista siguiente (detrás / primera persona / normal; en PC la V)
 signal girar_camara(sentido: int)   # +1 / -1 mientras se mantiene un botón de flecha, 0 al soltar (solo celular)
 signal habilidad(slot: int)         # tocó el slot 0..3 de habilidad (lanzar la activa equipada)
@@ -13,6 +15,7 @@ const BotonGirar := preload("res://juego/hud/boton_girar.gd")
 const BotonOjo := preload("res://juego/hud/boton_ojo.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const BotonSalto := preload("res://juego/hud/boton_salto.gd")
+const BotonMontura := preload("res://juego/hud/boton_montura.gd")
 const Mapa := preload("res://juego/hud/mapa.gd")
 const BotonProgreso := preload("res://juego/hud/boton_progreso.gd")
 const PanelProgreso := preload("res://juego/hud/panel_progreso.gd")
@@ -50,6 +53,7 @@ func _ready() -> void:
 	if tactil():
 		_armar_botones_girar()
 		_armar_boton_salto()
+		_armar_boton_montura()
 	else:
 		# PC sin pantalla táctil: se mueve con WASD / flechas y gira con Q / E o el mouse
 		joystick.visible = false
@@ -86,7 +90,33 @@ func _armar_boton_salto() -> void:
 	b.offset_top = -215.0
 	b.offset_bottom = -95.0
 	b.presionado.connect(func() -> void: saltar.emit())
+	b.soltado.connect(func() -> void: salto_soltado.emit())
 	$Raiz.add_child(b)
+
+
+## Botón de montura (solo celular): más chico, sobre el de salto. En PC no hay botón (tecla G).
+var boton_montura: Control = null
+
+
+func _armar_boton_montura() -> void:
+	var b := TextureRect.new()
+	b.set_script(BotonMontura)
+	b.name = "Montura"
+	b.anchor_top = 1.0
+	b.anchor_bottom = 1.0
+	b.offset_left = 393.0
+	b.offset_right = 477.0
+	b.offset_top = -322.0
+	b.offset_bottom = -238.0
+	b.presionado.connect(func() -> void: montura.emit())
+	$Raiz.add_child(b)
+	boton_montura = b
+
+
+## Enciende el botón de montura mientras va montado (no hace nada en PC, que no tiene botón).
+func poner_montado(si: bool) -> void:
+	if boton_montura != null:
+		boton_montura.montado = si
 
 
 ## Botón del ojo (primera persona): bajo los de girar en celular; en PC en el mismo lugar (no hay botones de girar).
@@ -142,6 +172,7 @@ var progreso: Progresion = null
 var _retrato_tex: Texture2D = null
 var _raza_clase := ""
 var _raza_juego := ""
+var _sexo_juego := "macho"
 var boton_progreso: Control
 var panel_progreso: Control = null
 const CAPA_PANEL := 20
@@ -430,9 +461,10 @@ func _layout_pc() -> void:
 
 
 ## La UI de progreso usa este objeto (Red.progreso). retrato y raza_clase son para la pestaña de habilidades.
-func poner_progreso(p: Progresion, retrato: Texture2D, raza_clase: String, raza_juego := "") -> void:
+func poner_progreso(p: Progresion, retrato: Texture2D, raza_clase: String, raza_juego := "", sexo_juego := "macho") -> void:
 	progreso = p
 	_raza_juego = raza_juego
+	_sexo_juego = sexo_juego
 	_retrato_tex = retrato
 	_raza_clase = raza_clase
 	p.cambio.connect(_al_cambiar_progreso)
@@ -473,6 +505,7 @@ func abrir_progreso(pestana: int = -1) -> void:
 	panel_progreso.retrato = _retrato_tex
 	panel_progreso.raza_clase = _raza_clase
 	panel_progreso.raza_juego = _raza_juego
+	panel_progreso.sexo_juego = _sexo_juego
 	if pestana < 0:
 		pestana = 1 if progreso.puntos_stat == 0 and progreso.puntos_habilidad > 0 else 0
 	panel_progreso.abrir(pestana)
@@ -620,7 +653,7 @@ var _visor_retrato: Node3D = null
 var _vp_retrato: SubViewport = null
 
 
-func poner_retrato_equipo(raza: String, rarezas: Dictionary) -> void:
+func poner_retrato_equipo(raza: String, rarezas: Dictionary, sexo := "macho") -> void:
 	var ret: TextureRect = $Raiz/PanelJugador/Retrato
 	if _vp_retrato == null:
 		_vp_retrato = SubViewport.new()
@@ -649,7 +682,7 @@ func poner_retrato_equipo(raza: String, rarezas: Dictionary) -> void:
 		_vp_retrato.add_child(_visor_retrato)
 	for h in _visor_retrato.get_children():
 		h.queue_free()
-	var cuadros := Razas.cargar_modelos_equipo(raza, _visor_retrato, rarezas)
+	var cuadros := Razas.cargar_modelos_equipo(raza, _visor_retrato, rarezas, null, sexo)
 	for i in cuadros.size():
 		cuadros[i].visible = i == 0
 	ret.texture = _vp_retrato.get_texture()

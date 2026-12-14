@@ -87,7 +87,7 @@ var clave_servidor := "25fcb36a8739e0a20554f1dc6b17e81d"
 var token := ""
 var usuario_id := ""
 var nombre := ""
-var personaje := {}                    # {bando, raza, nivel, x, y, z}
+var personaje := {}                    # {bando, raza, sexo, nivel, x, y, z}  (sexo: "macho" o "hembra"; sin él, macho)
 var partida_id := ""
 var en_mundo := false
 var progreso: Progresion = null       # nivel, stats y habilidades del personaje en juego (va en personaje["progreso"])
@@ -212,15 +212,41 @@ func cargar_personaje() -> String:
 	_normalizar_progreso(personaje)
 	monedas = int(personaje.get("monedas_bg", 0))
 	oro = int(personaje.get("oro", 0))
+	if str(personaje.get("nombre", "")) != "":
+		nombre = str(personaje["nombre"])          # el nombre del personaje (los de antes: el usuario de la cuenta)
 	return ""
 
 
-func crear_personaje(bando: String, raza: String) -> String:
-	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza})
+## Los hasta 3 personajes de la cuenta: {activa (0 si no tiene), ranuras: [{nombre, bando, raza, sexo, nivel} o {}] x3}.
+func personajes_lista() -> Dictionary:
+	return await rpc_servidor("personajes_lista", {})
+
+
+## Deja el personaje de la ranura (1..3) como el activo y lo carga.
+func elegir_personaje(ranura: int) -> String:
+	var r := await rpc_servidor("personaje_elegir", {"ranura": ranura})
+	if r.has("error"):
+		return str(r["error"])
+	return await cargar_personaje()
+
+
+## Borra para siempre el personaje de la ranura (hay que escribir su nombre).
+func borrar_personaje(ranura: int, nombre_escrito: String) -> String:
+	var r := await rpc_servidor("personaje_borrar", {"ranura": ranura, "nombre": nombre_escrito})
+	return str(r["error"]) if r.has("error") else ""
+
+
+func crear_personaje(bando: String, raza: String, nombre_pj := "", sexo := "macho") -> String:
+	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza, "nombre": nombre_pj,
+		"sexo": Razas.sexo_valido(sexo)})
 	if r.has("error"):
 		return str(r["error"])
 	personaje = r
 	_normalizar_progreso(personaje)
+	monedas = 0
+	oro = 0
+	if str(personaje.get("nombre", "")) != "":
+		nombre = str(personaje["nombre"])
 	return ""
 
 
@@ -272,10 +298,10 @@ func entrar_sin_conexion() -> void:
 	nombre = NOMBRE_SIN_CONEXION
 
 
-func crear_personaje_local(bando: String, raza: String) -> String:
+func crear_personaje_local(bando: String, raza: String, sexo := "macho") -> String:
 	if not Razas.BANDOS.has(bando) or not raza in Razas.BANDOS[bando]:
 		return "La raza no es de ese bando."
-	personaje = {"bando": bando, "raza": raza, "nivel": 1}
+	personaje = {"bando": bando, "raza": raza, "sexo": Razas.sexo_valido(sexo), "nivel": 1}
 	nombre = NOMBRE_SIN_CONEXION
 	return guardar_personaje_local()
 
@@ -320,10 +346,11 @@ func unirse_mundo() -> String:
 
 ## golpes: cuántos ataques básicos lleva (los demás animan el golpe cuando cambia); dur: lo que dura la animación.
 ## punto: adonde fue el último ataque (los demás ven volar el proyectil hasta ahí).
-func enviar_movimiento(p: Vector3, angulo: float, caminando: bool, golpes := 0, dur := 0.8, punto := Vector3.ZERO) -> void:
+func enviar_movimiento(p: Vector3, angulo: float, caminando: bool, golpes := 0, dur := 0.8, punto := Vector3.ZERO,
+		montura := "", vuela := false) -> void:
 	_enviar_dato(OP_MOVER, {"x": snappedf(p.x, 0.01), "y": snappedf(p.y, 0.01), "z": snappedf(p.z, 0.01),
 		"a": snappedf(angulo, 0.01), "m": caminando, "g": golpes, "gd": snappedf(dur, 0.01),
-		"gx": snappedf(punto.x, 0.01), "gz": snappedf(punto.z, 0.01)})
+		"gx": snappedf(punto.x, 0.01), "gz": snappedf(punto.z, 0.01), "mo": montura, "vu": vuela})
 
 
 func atacar(objetivo_id: String) -> void:

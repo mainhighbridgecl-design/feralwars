@@ -446,7 +446,8 @@ def cabeza(m, lado, p, W):
         b(x0 + 5, 25, 14, 5, 1, 1, osc(hoc, 0.6))             # boca
         for ex in (2, 10):
             b(x0 + ex, 31, 11, 3, 2, 1, WHITE); b(x0 + ex + 1, 31, 11, 2, 2, 1, OJO); put(x0 + ex + 1, 31, 11, BLACK)
-    b(x0 + 1, 32, 11, 4, 1, 1, osc(PEL, 0.6)); b(x0 + 10, 32, 11, 4, 1, 1, osc(PEL, 0.6))   # cejas
+    if not p.get("hembra"):
+        b(x0 + 1, 32, 11, 4, 1, 1, osc(PEL, 0.6)); b(x0 + 10, 32, 11, 4, 1, 1, osc(PEL, 0.6))   # cejas
     if p.get("ojo2"):                                      # heterocromía: ojo derecho de otro color
         if lado == "gato":
             b(x0 + 10, 30, 11, 3, 2, 1, p["ojo2"]); b(x0 + 11, 30, 11, 1, 2, 1, BLACK)
@@ -524,6 +525,53 @@ def cabeza(m, lado, p, W):
             b(x0 - 1, 33, 10, 17, 1, 1, p["ribete"])
             b(x0 + 1, 37, 2, 13, 1, 7, osc(p["ropa"], 0.85))
             b(x0, 24, 0, 15, 9, 1, osc(p["ropa"], 0.8))
+    if p.get("hembra"):
+        rasgos_hembra(m, lado, p, x0)
+
+
+
+RUBOR = (246, 160, 168)
+PESTANA = (22, 18, 22)
+
+# Paleta de la hembra de cada raza: el mismo dibujo y patrón del macho, con el pelaje en una variante
+# más clara o suave de un color que la raza sí tiene, y la ropa en tonos rosa, lila, coral o turquesa.
+# Lo que no aparece aquí queda igual que en el macho.
+PALETA_HEMBRA = {
+    "maine_coon": dict(pelo=(232, 166, 112), pelo2=(194, 118, 82), claro=(252, 234, 214), ropa=(132, 92, 128), capa=(222, 98, 146)),
+    "esfinge": dict(pelo=(238, 190, 194), pelo2=(214, 158, 170), claro=(250, 214, 216), ropa=(170, 88, 186), orbe=(255, 120, 200)),
+    "mau_egipcio": dict(pelo=(214, 180, 134), pelo2=(116, 82, 56), claro=(242, 224, 194), ropa=(58, 138, 124), capa=(44, 106, 98), ribete=(222, 170, 120)),
+    "angora": dict(pelo=(250, 238, 242), pelo2=(236, 214, 224), claro=(255, 248, 250), ropa=(246, 204, 224), capa=(186, 126, 222), orbe=(255, 186, 228)),
+    "gato_negro": dict(pelo=(60, 44, 64), pelo2=(42, 30, 46), claro=(100, 76, 104), ropa=(98, 52, 98), capa=(212, 62, 126), bufanda=(212, 62, 126)),
+    "siames": dict(pelo=(242, 232, 228), pelo2=(150, 122, 140), claro=(250, 242, 240), ropa=(236, 108, 150), ribete=(140, 58, 96)),
+    "gato_rubio": dict(pelo=(244, 198, 128), pelo2=(220, 158, 98), claro=(252, 236, 206), ropa=(122, 90, 172), bufanda=(236, 96, 150)),
+    "mastin_tibetano": dict(pelo=(84, 78, 96), pelo2=(196, 138, 94), claro=(206, 150, 106), puntos_cejas=(196, 138, 94), ropa=(140, 108, 140), capa=(172, 60, 112)),
+    "golden_retriever": dict(pelo=(236, 200, 140), pelo2=(218, 174, 114), claro=(250, 230, 192), ropa=(196, 118, 150), ribete=(150, 90, 110)),
+    "labrador": dict(pelo=(150, 100, 72), pelo2=(122, 80, 56), claro=(180, 128, 96), ropa=(122, 44, 122), capa=(54, 24, 58)),
+    "beagle": dict(pelo=(204, 132, 80), pelo2=(82, 62, 60), ropa=(224, 112, 104), capa=(64, 138, 128)),
+    "rottweiler": dict(pelo=(56, 46, 54), pelo2=(192, 120, 72), claro=(192, 120, 72), puntos_cejas=(192, 120, 72), ropa=(176, 56, 110)),
+    "pastor_aleman": dict(pelo=(212, 162, 102), pelo2=(62, 50, 52), claro=(234, 198, 142), ropa=(150, 100, 182), capa=(110, 62, 142)),
+    "husky_siberiano": dict(pelo=(168, 164, 184), pelo2=(118, 112, 134), ropa=(178, 96, 122)),
+}
+
+
+def hembra(rid, p):
+    """La hembra de la raza rid: mismas medidas que el macho, con su paleta y los rasgos de la cara."""
+    return dict(p, hembra=True, **PALETA_HEMBRA.get(rid, {}))
+
+
+def rasgos_hembra(m, lado, p, x0):
+    """Versión hembra de la raza: mismas medidas que el macho (así le calzan las poses y el equipo).
+    Cambia solo la cara: sin las cejas gruesas, pestañas en la esquina de afuera de cada ojo y rubor en las mejillas."""
+    put = m.put
+    # ---- pestañas: el ojo de gato va en y 30-31, el de perro en y 31-32 (sin cejas se ve entero)
+    yo = 32 if lado == "gato" else 33
+    for (xa, xb) in ((x0 + 1, x0 + 2), (x0 + 13, x0 + 12)):
+        put(xa, yo, 11, PESTANA); put(xb, yo, 11, PESTANA); put(xa, yo - 1, 11, PESTANA)
+        put(xa - (1 if xa < x0 + 7 else -1), yo + 1, 11, PESTANA)
+    # ---- rubor
+    yr = 28 if lado == "gato" else 29
+    for x in (x0 + 1, x0 + 2, x0 + 12, x0 + 13):
+        put(x, yr, 11, RUBOR)
 
 
 def ninja_espalda(m, W):

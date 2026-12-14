@@ -34,10 +34,14 @@ var _local := false
 var lanzador: Lanzador = null
 
 
-## Teclas 1-4 en PC: lanzan la activa de cada slot. Espacio: saltar.
+## Teclas 1-4 en PC: lanzan la activa de cada slot. Espacio: saltar. G: montar / bajarse de la montura.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
 		jugador.saltar()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_G:
+		jugador.alternar_montura()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and lanzador != null:
@@ -72,19 +76,21 @@ func _ready() -> void:
 	add_to_group("usar_cosa")               # el panel (bolsa de la forja) usa pociones y pergaminos por aquí
 	var nombre := "Mishi"
 	var raza := "gato_maine_coon"
+	var sexo := "macho"
 	var inicio: Vector2i = mundo.inicio
 	var online: bool = Red.en_mundo
 	_local = Red.sin_conexion and not online and not Red.personaje.is_empty()
 	if online or _local:
 		nombre = Red.nombre
 		raza = str(Red.personaje.get("raza", raza))
+		sexo = Razas.sexo_valido(Red.personaje.get("sexo", sexo))
 		var p: Dictionary = Red.personaje
 		if p.has("x") and p.get("x") != null and not Bases.fuera_de_casa(str(p.get("bando", "gatos")), float(p["x"]), float(p["z"])):
 			inicio = Vector2i(floori(float(p["x"])), floori(float(p["z"])))
 		else:
 			var b := Bases.base(str(p.get("bando", "gatos")))
 			inicio = Vector2i(floori(b.x), floori(b.z))
-		jugador.poner_raza(raza)
+		jugador.poner_raza(raza, sexo)
 	Red.progreso = Progresion.nueva(raza, Red.personaje.get("progreso", {}))
 	jugador.progreso = Red.progreso
 	Red.progreso.cambio.connect(_al_cambiar_progreso)
@@ -93,7 +99,7 @@ func _ready() -> void:
 	jugador.poner_equipo(Red.progreso.rarezas_puestas())
 	Red.progreso.equipo_cambiado.connect(func() -> void:
 		jugador.poner_equipo(Red.progreso.rarezas_puestas())
-		hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas())
+		hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas(), _sexo)
 		Son.ef("equipar"))
 	jugador.vida_cambiada.connect(func(a: int, m: int) -> void: hud.poner_vida(a, m))
 	jugador.derrotado.connect(_al_perder)
@@ -131,6 +137,10 @@ func _ready() -> void:
 	hud.girar_camara.connect(camara.girar_continuo)
 	hud.primera_persona.connect(camara.siguiente_vista)
 	hud.saltar.connect(jugador.saltar)
+	hud.saltar.connect(func() -> void: jugador.salto_tactil = true)        # volando: subir mientras se mantiene
+	hud.salto_soltado.connect(func() -> void: jugador.salto_tactil = false)
+	hud.montura.connect(jugador.alternar_montura)
+	jugador.montura_cambiada.connect(func(m: String) -> void: hud.poner_montado(m != ""))
 	hud.poner_mundo(jugador, camara, mundo)
 	# estaciones (calendario e indicador en el HUD; aún no cambian el cielo)
 	var calendario := preload("res://juego3d/ambiente/calendario_estaciones.gd").new()
@@ -160,9 +170,10 @@ func _ready() -> void:
 	# Vida, maná y experiencia salen de la progresión; energía y día/noche aún son de la Fase 1.
 	_nombre = nombre
 	_raza = raza
-	hud.poner_retrato(Razas.retrato(raza))
-	hud.poner_retrato_equipo(raza, Red.progreso.rarezas_puestas())   # el retrato muestra lo que lleva puesto
-	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza)
+	_sexo = sexo
+	hud.poner_retrato(Razas.retrato(raza, sexo))
+	hud.poner_retrato_equipo(raza, Red.progreso.rarezas_puestas(), sexo)   # el retrato muestra lo que lleva puesto
+	hud.poner_progreso(Red.progreso, Razas.retrato(raza, sexo), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza, sexo)
 	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
 	Red.oro = int(Red.personaje.get("oro", Red.oro))
@@ -236,6 +247,7 @@ func _ready() -> void:
 
 var _nombre := ""
 var _raza := ""
+var _sexo := "macho"
 
 
 func _al_cambiar_progreso() -> void:
