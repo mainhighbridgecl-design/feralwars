@@ -71,7 +71,7 @@ func _ready() -> void:
 	_mediodia = sol.global_transform.basis.z.normalized()
 	if _mediodia.y < 0.1 or _mediodia.y > 0.95:
 		_mediodia = Vector3(0.596, 0.375, -0.710).normalized()
-	_salida = Vector3(_mediodia.z, 0.0, -_mediodia.x).normalized()
+	_salida = Vector3(_mediodia.z, 0.0, -_mediodia.x).normalized()   # el este: por aquí sale el sol
 
 	_material.shader = CIELO
 	var cielo := Sky.new()
@@ -164,13 +164,23 @@ func _actualizar() -> void:
 		cambio_de_dia.emit(es_dia)
 
 
-## Dirección del sol según la estación: misma salida que antes, cambia la altura y cuántas horas está arriba.
+## Recorrido del sol como en el mundo real: sale justo por el este, sube hasta su punto
+## más alto a mediodía y se pone justo por el oeste, el punto contrario. De noche sigue su
+## vuelta bajo el horizonte, del oeste otra vez al este, y la luna (su opuesto) hace el mismo
+## arco en el cielo: sale por el este cuando el sol se pone y se esconde por el oeste al amanecer.
+## La estación solo cambia cuánto sube y cuántas horas está arriba; la salida y la puesta
+## siguen a las mismas horas que antes (mediodía en fase 0.25, salida a las 12 - horas/2).
 func _direccion_estacional(fase: float, horas: float, altura: float) -> Vector3:
-	# En el reloj de Noche 1, fase 0.25 equivale al mediodía.
-	var angulo := TAU * (fase - 0.25)
-	var arco := cos(angulo)
-	var corte := cos(PI * horas / 24.0)
+	var hora := fposmod(fase * 24.0 + 6.0, 24.0)   # fase 0 = 06:00
+	var desde_salida := fposmod(hora - (12.0 - horas * 0.5), 24.0)
+	# Ángulo sobre el arco: 0 al salir por el este, PI al ponerse por el oeste,
+	# y de PI a 2PI durante la noche, bajo el horizonte.
+	var arco: float
+	if desde_salida <= horas:
+		arco = PI * desde_salida / horas
+	else:
+		arco = PI + PI * (desde_salida - horas) / (24.0 - horas)
+	var alto := deg_to_rad(altura)
 	var norte := Vector3(_mediodia.x, 0.0, _mediodia.z).normalized()
-	var horizontal := norte * arco - _salida * sin(angulo)
-	var vertical := tan(deg_to_rad(altura)) * (arco - corte) / (1.0 - corte)
-	return (horizontal + Vector3.UP * vertical).normalized()
+	var cumbre := norte * cos(alto) + Vector3.UP * sin(alto)   # donde está a mediodía
+	return (_salida * cos(arco) + cumbre * sin(arco)).normalized()
