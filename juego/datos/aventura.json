@@ -1,0 +1,505 @@
+{
+ "puertas": [
+  {
+   "tipo": "mazmorra",
+   "nombre": "Pirámide del Faraón Gato",
+   "nivel": 62,
+   "x": 1426,
+   "y": 24,
+   "z": 544,
+   "salas": [
+    "rata_desierto",
+    "escorpion_desierto",
+    "lagarto_arena"
+   ],
+   "color": "dda24f"
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Cueva de Hielo Eterno",
+   "nivel": 68,
+   "x": 964,
+   "y": 30,
+   "z": 40,
+   "salas": [
+    "cabra_hielo",
+    "oso_glacial",
+    "buho_nival"
+   ],
+   "color": "83c9e5"
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Cripta del Primer Rey",
+   "nivel": 55,
+   "x": 1174,
+   "y": 21,
+   "z": 274,
+   "salas": [
+    "rata_ruinas",
+    "murcielago_cripta",
+    "buho_del_rey"
+   ],
+   "color": "ab9f83"
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Nido del Dragón Esmeralda",
+   "nivel": 65,
+   "x": 904,
+   "y": 33,
+   "z": 508,
+   "salas": [
+    "sapo_venenoso",
+    "caiman",
+    "dragon_esmeralda_anciano"
+   ],
+   "color": "61bb90"
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Abismo de las Sombras",
+   "nivel": 80,
+   "x": 1192,
+   "y": 9,
+   "z": -50,
+   "salas": [
+    "cuervo_sombras",
+    "murcielago_sombrio",
+    "mapache_espectral"
+   ],
+   "color": "aa74e0"
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Torre del Rayo",
+   "nivel": 70,
+   "x": 1420,
+   "y": 27,
+   "z": 61,
+   "salas": [
+    "gaviota_tormenta",
+    "murcielago_electrico",
+    "carnero_rayo"
+   ],
+   "color": "7295ee"
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Corazón del Volcán",
+   "nivel": 80,
+   "x": 1174,
+   "y": 27,
+   "z": 610,
+   "salas": [
+    "salamandra_ignea",
+    "escorpion_magma",
+    "dragon_fuego_anciano"
+   ],
+   "color": "d66743"
+  }
+ ],
+ "puestos": [
+  {
+   "nombre": "Lina",
+   "tipo": "mercader",
+   "x": 205,
+   "z": 496,
+   "modelo": "gato_angora"
+  },
+  {
+   "nombre": "Bruno",
+   "tipo": "mercader",
+   "x": 2281,
+   "z": 466,
+   "modelo": "perro_beagle"
+  },
+  {
+   "nombre": "Montañas Ronroneo",
+   "tipo": "recurso",
+   "item": "mat_4_a",
+   "x": 208,
+   "z": 94
+  },
+  {
+   "nombre": "Montañas Ronroneo",
+   "tipo": "recurso",
+   "item": "mat_4_b",
+   "x": 177,
+   "z": 105
+  },
+  {
+   "nombre": "Nora",
+   "tipo": "mercader",
+   "modelo": "gato_angora",
+   "x": 172,
+   "z": 345
+  },
+  {
+   "nombre": "Pueblo Tejado",
+   "tipo": "recurso",
+   "item": "mat_2_a",
+   "x": 189,
+   "z": 282
+  },
+  {
+   "nombre": "Pueblo Tejado",
+   "tipo": "recurso",
+   "item": "mat_2_b",
+   "x": 94,
+   "z": 286
+  },
+  {
+   "nombre": "Bosque de los Bigotes",
+   "tipo": "recurso",
+   "item": "mat_1_a",
+   "x": 188,
+   "z": 513
+  },
+  {
+   "nombre": "Bosque de los Bigotes",
+   "tipo": "recurso",
+   "item": "mat_1_b",
+   "x": 118,
+   "z": 478
+  },
+  {
+   "nombre": "Ciudadela del León",
+   "tipo": "recurso",
+   "item": "mat_5_a",
+   "x": 475,
+   "z": 142
+  },
+  {
+   "nombre": "Ciudadela del León",
+   "tipo": "recurso",
+   "item": "mat_5_b",
+   "x": 438,
+   "z": 146
+  },
+  {
+   "nombre": "Luca",
+   "tipo": "mercader",
+   "modelo": "gato_angora",
+   "x": 486,
+   "z": 332
+  },
+  {
+   "nombre": "Puerto Sardina",
+   "tipo": "recurso",
+   "item": "mat_3_a",
+   "x": 529,
+   "z": 295
+  },
+  {
+   "nombre": "Puerto Sardina",
+   "tipo": "recurso",
+   "item": "mat_3_b",
+   "x": 443,
+   "z": 328
+  },
+  {
+   "nombre": "Pantano Pulga",
+   "tipo": "recurso",
+   "item": "mat_3_a",
+   "x": 527,
+   "z": 459
+  },
+  {
+   "nombre": "Pantano Pulga",
+   "tipo": "recurso",
+   "item": "mat_3_b",
+   "x": 454,
+   "z": 469
+  },
+  {
+   "nombre": "Fortaleza del Huargo",
+   "tipo": "recurso",
+   "item": "mat_5_a",
+   "x": 1900,
+   "z": 244
+  },
+  {
+   "nombre": "Fortaleza del Huargo",
+   "tipo": "recurso",
+   "item": "mat_5_b",
+   "x": 1735,
+   "z": 244
+  },
+  {
+   "nombre": "Picos del Aullido",
+   "tipo": "recurso",
+   "item": "mat_4_a",
+   "x": 2111,
+   "z": 112
+  },
+  {
+   "nombre": "Picos del Aullido",
+   "tipo": "recurso",
+   "item": "mat_4_b",
+   "x": 1988,
+   "z": 91
+  },
+  {
+   "nombre": "Ciénaga Garrapata",
+   "tipo": "recurso",
+   "item": "mat_3_a",
+   "x": 2064,
+   "z": 299
+  },
+  {
+   "nombre": "Ciénaga Garrapata",
+   "tipo": "recurso",
+   "item": "mat_3_b",
+   "x": 1993,
+   "z": 280
+  },
+  {
+   "nombre": "Mora",
+   "tipo": "mercader",
+   "modelo": "perro_beagle",
+   "x": 2083,
+   "z": 571
+  },
+  {
+   "nombre": "Puerto Hocico",
+   "tipo": "recurso",
+   "item": "mat_3_a",
+   "x": 2087,
+   "z": 500
+  },
+  {
+   "nombre": "Puerto Hocico",
+   "tipo": "recurso",
+   "item": "mat_3_b",
+   "x": 1973,
+   "z": 497
+  },
+  {
+   "nombre": "Teo",
+   "tipo": "mercader",
+   "modelo": "perro_beagle",
+   "x": 2227,
+   "z": 199
+  },
+  {
+   "nombre": "Villa Cola Feliz",
+   "tipo": "recurso",
+   "item": "mat_2_a",
+   "x": 2218,
+   "z": 141
+  },
+  {
+   "nombre": "Villa Cola Feliz",
+   "tipo": "recurso",
+   "item": "mat_2_b",
+   "x": 2215,
+   "z": 108
+  },
+  {
+   "nombre": "Prados del Hueso",
+   "tipo": "recurso",
+   "item": "mat_1_a",
+   "x": 2334,
+   "z": 447
+  },
+  {
+   "nombre": "Prados del Hueso",
+   "tipo": "recurso",
+   "item": "mat_1_b",
+   "x": 2203,
+   "z": 468
+  },
+  {
+   "nombre": "Glaciar Bigote Blanco",
+   "tipo": "torre",
+   "x": 949,
+   "z": 37
+  },
+  {
+   "nombre": "Glaciar Bigote Blanco",
+   "tipo": "recurso",
+   "item": "mat_7_a",
+   "x": 956,
+   "z": 34
+  },
+  {
+   "nombre": "Glaciar Bigote Blanco",
+   "tipo": "recurso",
+   "item": "mat_7_b",
+   "x": 943,
+   "z": 37
+  },
+  {
+   "nombre": "Valle de las Sombras",
+   "tipo": "torre",
+   "x": 1157,
+   "z": 10
+  },
+  {
+   "nombre": "Valle de las Sombras",
+   "tipo": "recurso",
+   "item": "mat_8_a",
+   "x": 1239,
+   "z": -18
+  },
+  {
+   "nombre": "Valle de las Sombras",
+   "tipo": "recurso",
+   "item": "mat_8_b",
+   "x": 1169,
+   "z": -40
+  },
+  {
+   "nombre": "Cumbres de la Tormenta",
+   "tipo": "torre",
+   "x": 1458,
+   "z": 156
+  },
+  {
+   "nombre": "Cumbres de la Tormenta",
+   "tipo": "recurso",
+   "item": "mat_8_a",
+   "x": 1468,
+   "z": 93
+  },
+  {
+   "nombre": "Cumbres de la Tormenta",
+   "tipo": "recurso",
+   "item": "mat_8_b",
+   "x": 1416,
+   "z": 97
+  },
+  {
+   "nombre": "Selva Esmeralda",
+   "tipo": "torre",
+   "x": 839,
+   "z": 481
+  },
+  {
+   "nombre": "Selva Esmeralda",
+   "tipo": "recurso",
+   "item": "mat_7_a",
+   "x": 915,
+   "z": 407
+  },
+  {
+   "nombre": "Selva Esmeralda",
+   "tipo": "recurso",
+   "item": "mat_7_b",
+   "x": 842,
+   "z": 440
+  },
+  {
+   "nombre": "Ruinas del Primer Rey",
+   "tipo": "torre",
+   "x": 1144,
+   "z": 289
+  },
+  {
+   "nombre": "Ruinas del Primer Rey",
+   "tipo": "recurso",
+   "item": "mat_6_a",
+   "x": 1221,
+   "z": 209
+  },
+  {
+   "nombre": "Ruinas del Primer Rey",
+   "tipo": "recurso",
+   "item": "mat_6_b",
+   "x": 1111,
+   "z": 216
+  },
+  {
+   "nombre": "Volcán Carbón",
+   "tipo": "torre",
+   "x": 1129,
+   "z": 613
+  },
+  {
+   "nombre": "Volcán Carbón",
+   "tipo": "recurso",
+   "item": "mat_8_a",
+   "x": 1210,
+   "z": 517
+  },
+  {
+   "nombre": "Volcán Carbón",
+   "tipo": "recurso",
+   "item": "mat_8_b",
+   "x": 1106,
+   "z": 557
+  },
+  {
+   "nombre": "Desierto de los Arenales",
+   "tipo": "torre",
+   "x": 1444,
+   "z": 593
+  },
+  {
+   "nombre": "Desierto de los Arenales",
+   "tipo": "recurso",
+   "item": "mat_7_a",
+   "x": 1483,
+   "z": 526
+  },
+  {
+   "nombre": "Desierto de los Arenales",
+   "tipo": "recurso",
+   "item": "mat_7_b",
+   "x": 1414,
+   "z": 527
+  }
+ ],
+ "sucesos": [
+  {
+   "tipo": "ardilla_bellotera",
+   "clima": "noche",
+   "zona": "bosque",
+   "x": 221,
+   "z": 540
+  },
+  {
+   "tipo": "cocodrilo",
+   "clima": "lluvia",
+   "zona": "pantano",
+   "x": 517,
+   "z": 509
+  },
+  {
+   "tipo": "cocodrilo",
+   "clima": "lluvia",
+   "zona": "p_cienaga",
+   "x": 2110,
+   "z": 385
+  },
+  {
+   "tipo": "ardilla_bellotera",
+   "clima": "noche",
+   "zona": "p_prado",
+   "x": 2338,
+   "z": 456
+  },
+  {
+   "tipo": "buho_nival",
+   "clima": "nieve",
+   "zona": "c_glaciar",
+   "x": 955,
+   "z": 44
+  },
+  {
+   "tipo": "mapache_espectral",
+   "clima": "noche",
+   "zona": "c_sombra",
+   "x": 1226,
+   "z": 46
+  },
+  {
+   "tipo": "carnero_rayo",
+   "clima": "tormenta",
+   "zona": "c_tormenta",
+   "x": 1506,
+   "z": 186
+  }
+ ]
+}

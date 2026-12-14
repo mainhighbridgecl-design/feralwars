@@ -573,6 +573,48 @@ func borrar_cuenta(gmail: bool) -> void:
 	mensaje_borrar.text = "Listo: tu cuenta se borró."
 
 
+const Visor := preload("res://juego3d/astra/visor.gd")
+
+func _inspeccionar() -> void:
+	var velo := ColorRect.new()
+	velo.color = Color(0.025, 0.04, 0.085, 0.92)
+	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(velo)
+	var placa := _panel(Vector2(1180, 660), 0)
+	velo.add_child(placa)
+	var visor := Visor.new()
+	placa.add_child(visor)
+	visor.position = Vector2(25, 45)
+	visor.preparar(raza, sexo, Vector2(500, 515))
+	var giro := _etiqueta("Arrastra para girar", 25)
+	giro.position = Vector2(160, 566)
+	placa.add_child(giro)
+	var titulo := _etiqueta(Razas.nombre(raza) + " · " + Razas.clase(raza), 33)
+	titulo.position = Vector2(540, 48)
+	placa.add_child(titulo)
+	var fila := 0
+	for rama in Progresion.nueva(raza).arbol().get("ramas", []):
+		if rama.habilidades.is_empty():
+			continue
+		var h: Dictionary = rama.habilidades[0]
+		var l := _etiqueta(str(rama.nombre) + "  /  " + str(h.nombre), 25)
+		l.position = Vector2(540, 127 + fila * 130)
+		l.label_settings.font_color = DORADO
+		placa.add_child(l)
+		var desc := _etiqueta(str(h.get("texto", h.get("descripcion", ""))), 20)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.size = Vector2(595, 86)
+		desc.max_lines_visible = 3
+		desc.position = l.position + Vector2(0, 35)
+		placa.add_child(desc)
+		fila += 1
+	var salir := _boton("Volver a la selección", "dorado")
+	salir.position = Vector2(540, 543)
+	salir.size = Vector2(565, 72)
+	salir.pressed.connect(velo.queue_free)
+	placa.add_child(salir)
+
+
 func _armar_personaje() -> void:
 	# crece hacia abajo (bajar 80): arriba queda donde estaba, debajo del logo. Es la misma pantalla en PC y celular.
 	caja_personaje = _panel(Vector2(1500, 840), 80.0)
@@ -651,6 +693,9 @@ func _armar_personaje() -> void:
 	crear.custom_minimum_size = Vector2(340, 64)
 	crear.pressed.connect(crear_personaje)
 	hc.add_child(crear)
+	var inspeccion := _boton("Ver en 3D y habilidades", "azul")
+	inspeccion.pressed.connect(_inspeccionar)
+	hc.add_child(inspeccion)
 	var volver := _boton("Volver")
 	volver.pressed.connect(func() -> void:
 		caja_personaje.visible = false
@@ -807,12 +852,9 @@ func _tarjeta(i: int, d: Dictionary) -> Control:
 		v.add_child(crear)
 		return caja
 	var r := str(d.get("raza", ""))
-	var foto := TextureRect.new()
-	foto.texture = Razas.retrato(r, str(d.get("sexo", "macho")))
-	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	foto.custom_minimum_size = Vector2(380, 220)
+	var foto := Visor.new()
 	v.add_child(foto)
+	foto.preparar(r, str(d.get("sexo", "macho")), Vector2(380, 220))
 	var n := _etiqueta(str(d.get("nombre", "")), 36)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.label_settings.font_color = Color(1.0, 0.86, 0.45) if int(_lista.get("activa", 0)) == i else CREMA
@@ -1119,3 +1161,4 @@ func _al_mundo(m: Label) -> void:
 		m.text = err
 		return
 	get_tree().change_scene_to_file(MUNDO)
+

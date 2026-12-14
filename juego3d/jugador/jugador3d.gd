@@ -69,6 +69,14 @@ var _modelos: Array[Node3D] = []
 var _calidad_visual := 0                 # 0 máximo .. 3 celulares antiguos (lo pone CalidadAuto)
 var _angulo := 0.0
 var _moviendo := false
+var _respiracion := 0.0
+var _rumbo_visual := 0.0
+var _balanceo := 0.0
+var _fatiga := 0.0
+var _max_visual := 0
+const Esqueleto := preload("res://juego3d/astra/esqueleto.gd")
+var _esqueleto: Esqueleto
+var _por_piezas := false
 var _t_paso := 0.0
 var _paso := 0
 var _enfriamiento := 0.0
@@ -126,6 +134,7 @@ var _combate_hasta := 0.0
 
 
 func _ready() -> void:
+	vida_cambiada.connect(func(_v: int, maximo: int): _max_visual = maximo)
 	_modelos = Razas.cargar_modelos(raza, modelo, sexo, cara)
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
@@ -139,6 +148,8 @@ func poner_raza(r: String, s := "macho", c := {}) -> void:
 	raza = r
 	sexo = Razas.sexo_valido(s)
 	cara = Razas.cara_de(c)
+	_esqueleto = null
+	_por_piezas = false
 	for m in _modelos:
 		m.queue_free()
 	_modelos = Razas.cargar_modelos(raza, modelo, sexo, cara)
@@ -152,8 +163,17 @@ var _efectos: Node3D = null
 
 ## Cambia la calidad visual de los materiales del personaje (0 máximo .. 3 casi plano).
 ## La llama CalidadAuto para celulares antiguos.
+var _materiales_pose: Array[ShaderMaterial] = []
+
 func poner_calidad_visual(nivel: int) -> void:
 	_calidad_visual = clampi(nivel, 0, 3)
+	if _por_piezas and _calidad_visual<=1 and _esqueleto==null and not _modelos.is_empty():
+		_esqueleto = Esqueleto.new()
+		_modelos[0].add_child(_esqueleto)
+		_esqueleto.preparar(raza)
+	if _esqueleto:
+		_esqueleto.activar(_calidad_visual<=1)
+	_materiales_pose.clear()
 	for raiz in _modelos:
 		if raiz == null or not is_instance_valid(raiz):
 			continue
@@ -163,6 +183,8 @@ func poner_calidad_visual(nivel: int) -> void:
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null:
 				mat.set_shader_parameter("calidad", _calidad_visual)
+				if not _materiales_pose.has(mat):
+					_materiales_pose.append(mat)
 	if _montura != null:
 		_montura.poner_calidad_visual(_calidad_visual)
 
@@ -170,8 +192,10 @@ func poner_calidad_visual(nivel: int) -> void:
 ## Viste al personaje con lo que lleva puesto ({slot: rareza}): cuerpo sin arma + piezas de equipo.
 ## Épico y legendario además sueltan partículas; el legendario lleva su propia luz.
 func poner_equipo(rarezas: Dictionary) -> void:
+	_esqueleto = null
 	for m in _modelos:
 		m.queue_free()
+	_por_piezas = true
 	rarezas_equipo = rarezas.duplicate()
 	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo, cara)
 	poner_calidad_visual(_calidad_visual)
@@ -196,7 +220,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 		_efectos.add_child(_particulas([Color.WHITE], 1 + leg, 0.09, true))      # plumitas
 		var luz := OmniLight3D.new()
 		luz.light_color = Color8(255, 214, 140)
-		luz.light_energy = 0.6 + 0.3 * leg
+		luz.light_energy = 0.12 + 0.05 * leg
 		luz.omni_range = 3.5
 		luz.position = Vector3(0, 1.2, 0)
 		_efectos.add_child(luz)
@@ -359,6 +383,7 @@ func _physics_process(delta: float) -> void:
 	_avanzar_ataque(delta)
 	_aviso_arma(delta)
 	_regenerar(delta)
+	_informar_cura(delta)
 	if control_externo:
 		_animar(delta)
 		return
@@ -515,9 +540,63 @@ func _animar(delta: float) -> void:
 			float(_hab[3]), Ataque.dos_armas(raza_ataque()))
 	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		activo = c_hab
+	if _esqueleto and _esqueleto.activa:
+		if activo<=2 and not ko and _montura==null and is_on_floor() and not en_primera_persona():
+			activo = 0
+			_esqueleto.animar(delta,_moviendo,TIEMPO_PASO,_balanceo,_fatiga)
+		else:
+			_esqueleto.reposo()
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
+	if activo < _modelos.size():
+		_animar_postura(_modelos[activo], delta, c_hab >= 0)
+
+
+## Solo la pose visible. No mueve la cámara, el cuerpo físico ni el punto de impacto.
+func _animar_postura(pose: Node3D, delta: float, habilidad: bool) -> void:
+	var giro := angle_difference(_rumbo_visual,_angulo)
+	_rumbo_visual = _angulo
+	var apoyo := _moviendo and not ko and not habilidad and _montura == null and is_on_floor()
+	var giro_suave := clampf(giro/maxf(delta,0.001),-5,5) if apoyo else 0.0
+	_balanceo = lerpf(_balanceo,giro_suave*0.025,1.0-exp(-9.0*delta))
+	var herido := vida>0 and vida<0.25*_max_visual
+	_fatiga = move_toward(_fatiga,1.0 if herido else 0.0,delta*1.8)
+	_respiracion = fmod(_respiracion + delta * (2.45+1.5*_fatiga), TAU)
+	pose.transform = Transform3D.IDENTITY
+	var articulacion := Vector3.ZERO
+	if _calidad_visual < 3 and not ko and not habilidad and _montura == null and is_on_floor() and not en_primera_persona():
+		if _t_ataque > 0.0:
+			var fase_golpe := 1.0 - _t_ataque / maxf(0.001, _dur_ataque)
+			articulacion.y = -0.12 * sin(TAU * fase_golpe)
+		elif _moviendo:
+			articulacion.z = 0.16 * sin(PI * _t_paso / TIEMPO_PASO) * (1 if _paso == 0 else -1)
+			articulacion.y = -articulacion.z * 0.36
+			articulacion.x = _balanceo*1.15
+		else:
+			articulacion.x = 0.065 * sin(_respiracion * 0.52)
+	if _esqueleto and _esqueleto.activa and cuadro_activo==0:
+		articulacion = Vector3.ZERO
+	for mat in _materiales_pose:
+		mat.set_shader_parameter("articulacion", articulacion)
+	if ko or habilidad or _montura != null or not is_on_floor() or en_primera_persona():
+		return
+	if _t_ataque > 0.0 and _dur_ataque > 0.0:
+		var fase := clampf(1.0 - _t_ataque / _dur_ataque, 0.0, 1.0)
+		var golpe := CAMBIO_DOS_ARMAS if Ataque.dos_armas(raza_ataque()) else PREPARACION
+		var carga := sin(PI * minf(fase / golpe, 1.0))
+		var avance := smoothstep(golpe - 0.10, golpe, fase) * (1.0 - smoothstep(golpe, 1.0, fase))
+		pose.rotation.x = 0.055 * avance - 0.035 * carga
+		pose.position.z = 0.085 * avance - 0.035 * carga
+	elif _moviendo:
+		var paso := PI * _t_paso / TIEMPO_PASO
+		pose.position.y = 0.045 * sin(paso)
+		pose.rotation.z = 0.032 * sin(paso) * (1.0 if _paso == 0 else -1.0)
+	else:
+		pose.scale.y = 1.0 + (0.012+0.010*_fatiga)*sin(_respiracion)
+		pose.rotation.x = 0.09*_fatiga
+	if _calidad_visual < 3:
+		pose.rotation.z += _balanceo
 
 
 # ------------------------------------------------------------------ primera persona
@@ -711,8 +790,8 @@ func elegir_objetivo() -> Node3D:
 	var cualquiera: Node3D = null
 	var d_cual := alcance
 	for o in get_tree().get_nodes_in_group("objetivo_combate"):
-		if o.get("ko") == true:
-			continue
+		if o.get("ko") == true or (o.get("invisible") == true and o.get("visto") != true):
+			continue                                   # a un jugador invisible no se le apunta
 		var v: Vector3 = (o as Node3D).global_position - global_position
 		v.y = 0.0
 		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
@@ -778,6 +857,7 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 		Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return                                         # quedó detrás o lejos: el golpe falla al aire
 	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza_ataque()), mejor.global_position + Vector3(0, 1, 0))
+	preload("res://juego3d/astra/impacto.gd").emitir(get_tree().current_scene, mejor.global_position + Vector3.UP, critico, _calidad_visual)
 	if lanzador and modo_ninja != "":
 		danio = Ninja.golpe_basico(lanzador, mejor, danio, modo_ninja)
 	if lanzador and Ataque.arma(raza_ataque()) == "katana" and not a_distancia:     # Samurái: serie de la katana
@@ -785,7 +865,17 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
 	danio = CartasCombate.al_golpear(self, mejor, danio)        # cartas del equipo
-	mejor.recibir_golpe(danio)
+	if lanzador and lanzador._es_remoto(mejor):
+		# otro jugador: el daño (calculado igual que contra un monstruo) va al servidor y él aplica sus defensas
+		var extra := {}
+		if Ataque.arma(raza_ataque()) == "katana" and not a_distancia and int(lanzador.samurai.get("golpes", -1)) == 0 \
+				and int(lanzador.samurai.get("objetivo", 0)) == mejor.get_instance_id():
+			extra["corte"] = true                     # 4.º golpe de la serie: ignora 30% de su reducción
+		if lanzador.mejora_valor("pacto") > 0.0 and float(mejor.get("vida")) <= 0.1 * float(mejor.get("vm")):
+			extra["ejecuta"] = true                   # Pacto de sombra
+		mejor.recibir_ataque(danio, extra)
+	else:
+		mejor.recibir_golpe(danio)
 	golpe_dado.emit(mejor, danio)
 
 
@@ -824,6 +914,10 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 	desmontar()                                    # un golpe lo baja de la montura
 	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])
 	var final := maxi(1, int(round(danio * (1.0 - red))))
+	if lanzador:
+		final = lanzador.repartir_cubierto(final)       # Cubrir aliado: su parte se la lleva el Pastor
+		if final >= vida and vida >= 1.0 and lanzador.usar_siete_vidas():
+			final = int(vida) - 1                          # Gato negro: Siete vidas
 	vida = maxf(0.0, vida - final)
 	_sin_danio = 0.0
 	Son.ef(sonido_voz("herido"), global_position + Vector3(0, 1, 0))
@@ -835,7 +929,38 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 		CartasCombate.tras_recibir(self)
 
 
-## Golpe de otro jugador (lo calculó el servidor): quita esa fracción de la vida máxima, sin volver a reducirlo.
+## Golpe de otro jugador (PvP): el que pegó ya calculó su daño con todo lo suyo, como contra un monstruo; aquí va
+## lo mío, igual que contra un monstruo: cartas (esquivar, menos daño, espinas), esquivas, guardias, Iaidō, Kawarimi
+## (solo golpes físicos), escudos, sin KO y mi reducción: defensa contra el ataque básico, resistencia contra las
+## habilidades. Devuelve lo que me quitó (0 si lo evité) para avisarle al servidor. No llega a 0 aquí: el KO del PvP
+## lo avisa el servidor.
+func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejecuta := false) -> int:
+	if ko or danio <= 0:
+		return 0
+	if vida < 0.0:
+		vida = vida_max()
+	danio = CartasCombate.al_recibir(self, danio, de)
+	if danio <= 0:
+		return 0
+	if lanzador:
+		danio = lanzador.al_recibir(danio, de, fisico)
+		if danio <= 0:
+			return 0
+	marcar_combate()
+	desmontar()
+	var final := danio
+	if not ejecuta and progreso != null:
+		var red := float(progreso.valores()["reduccion_golpes" if fisico else "reduccion_habilidades"])
+		final = maxi(1, int(round(danio * (1.0 - red * (1.0 - ignora)))))
+	vida = maxf(1.0, vida - final)
+	_sin_danio = 0.0
+	Son.ef(sonido_voz("herido"), global_position + Vector3(0, 1, 0))
+	vida_cambiada.emit(int(vida), vida_max())
+	CartasCombate.tras_recibir(self)
+	return final
+
+
+## Golpe de otro jugador que resolvió el servidor (no contesté a tiempo): quita esa fracción de la vida máxima.
 ## No llega a 0 aquí: el KO del PvP lo avisa el servidor.
 func perder_vida_pvp(fraccion: float) -> void:
 	if ko or fraccion <= 0.0:
@@ -849,14 +974,43 @@ func perder_vida_pvp(fraccion: float) -> void:
 	vida_cambiada.emit(int(vida), vida_max())
 
 
+## Vida que me devuelve el servidor sin ser una cura (no se le informa): la parte de un golpe que se llevó el Pastor
+## que me cubre. Con tope, deja la vida en ese tope como mucho (Siete vidas: 1).
+func devolver_vida(cantidad: int, tope := -1.0) -> void:
+	if ko or vida < 0.0:
+		return
+	vida = minf(vida_max(), vida + cantidad)
+	if tope >= 0.0:
+		vida = minf(vida, tope)
+	vida_cambiada.emit(int(vida), vida_max())
+
+
 ## Curación de habilidades (no pasa de la vida máxima).
 func curar(cantidad: int) -> void:
 	if ko:
 		return
 	if vida < 0.0:
 		vida = vida_max()
+	var antes := vida
 	vida = minf(vida_max(), vida + cantidad)
+	_cura_red += vida - antes
 	vida_cambiada.emit(int(vida), vida_max())
+
+
+## En línea, lo curado (habilidades, pociones, robo de vida, regeneración) se le informa al servidor, que lleva la
+## vida del PvP (y solo acepta lo que permiten mis habilidades y pociones).
+var _cura_red := 0.0
+var _t_cura_red := 0.0
+
+
+func _informar_cura(delta: float) -> void:
+	_t_cura_red += delta
+	if _t_cura_red < 0.25:
+		return
+	_t_cura_red = 0.0
+	if _cura_red >= 1.0 and Red.en_mundo:
+		Red.cura(int(_cura_red))
+	_cura_red = 0.0
 
 
 func curar_todo() -> void:
@@ -871,7 +1025,9 @@ func _regenerar(delta: float) -> void:
 	var m := vida_max()
 	if vida < m:
 		var antes := int(vida)
+		var previa := vida
 		vida = minf(m, vida + regenera_vida() * delta)
+		_cura_red += vida - previa
 		if int(vida) != antes:
 			vida_cambiada.emit(int(vida), m)
 

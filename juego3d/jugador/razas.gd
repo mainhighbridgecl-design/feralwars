@@ -160,6 +160,15 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	var eq := equipo.duplicate()          # sin nada equipado: el animal desnudo y sin arma (así parte el jugador)
 	var lista: Array[Node3D] = []
 	var sin_arma := not eq.has("arma")
+	var materiales := {}
+	for slot in eq:
+		var base := material_arma if slot == "arma" else material
+		var estilo := base.duplicate() as ShaderMaterial
+		var brillo := {"normal": 0.0, "superior": 0.15, "epico": 0.33, "legendario": 0.56}
+		var tono := {"superior": Color("63baff"), "epico": Color("c287ff"), "legendario": Color("ffbb43")}
+		estilo.set_shader_parameter("aura", brillo.get(eq[slot], 0.0))
+		estilo.set_shader_parameter("tinte_aura", tono.get(eq[slot], Color.WHITE))
+		materiales[slot] = estilo
 	for cuadro in CUADROS:
 		var raiz := Node3D.new()
 		var tag: String = cuadro
@@ -181,7 +190,8 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 			if es_arma:
 				n.name = "Arma"                  # las habilidades de arma le ponen el efecto (golpe_arma.gd)
 			for mi in n.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_override = material_arma if es_arma else material
+				var pieza := str(ruta).get_file().get_slice("_", 0)
+				(mi as MeshInstance3D).material_override = materiales.get(pieza, material)
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # sombra del personaje (solo si el sol tiene sombras)
 			raiz.add_child(n)
 		_poner_cara(raiz, c, cara, material, false)

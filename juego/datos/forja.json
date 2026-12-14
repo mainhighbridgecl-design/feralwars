@@ -21953,6 +21953,18 @@
    },
    "texto": "La montura más rápida, y la única que vuela. Hecha con escamas de dragón.",
    "vuela": true
+  },
+  {
+   "id": "dragon_especial",
+   "nombre": "Dragón Esmeralda Especial",
+   "nivel": 1,
+   "velocidad": 1.8,
+   "silla": 0.542,
+   "receta": {},
+   "texto": "El mismo dragón volador, para cualquier nivel. No se crea: solo se consigue como regalo o premio.",
+   "vuela": true,
+   "especial": true,
+   "modelo": "dragon_esmeralda"
   }
  ]
 }

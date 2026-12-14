@@ -35,6 +35,8 @@ var lanzador: Lanzador = null
 
 
 ## Teclas 1-4 en PC: lanzan la activa de cada slot. Espacio: saltar. G: montar / bajarse de la montura.
+var aventura: Node
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
 		jugador.saltar()
@@ -196,6 +198,13 @@ func _ready() -> void:
 	ciclo.cambio_de_dia.connect(hud.poner_dia)
 	ciclo.direccion_solar_actualizada.connect(mundo.actualizar_sol_del_agua)
 	add_child(ciclo)
+	var clima := preload("res://juego3d/astra/clima.gd").new()
+	clima.objetivo = jugador
+	clima.mundo = mundo
+	clima.ciclo = ciclo
+	clima.vegetacion = vegetacion
+	add_child(clima)
+
 
 	# monstruos para farmear (cerca del jugador); barras y números en una capa sobre el mundo
 	var capa_l := CanvasLayer.new()
@@ -246,6 +255,12 @@ func _ready() -> void:
 	add_child(calidad)
 	# la calidad elegida en Opciones (Automático, o una fija)
 	PanelProgreso.aplicar_calidad_guardada.call_deferred(get_tree())
+	aventura = preload("res://juego3d/astra/aventura.gd").new()
+	aventura.juego = self
+	aventura.clima = clima
+	aventura.ciclo = ciclo
+	aventura.monstruos = monstruos
+	add_child(aventura)
 
 
 var _nombre := ""
@@ -417,7 +432,7 @@ func _al_ganar_exp(cantidad: int) -> void:
 
 ## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
 func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
-	if motivo != "compra" and motivo != "mercado":   # compras del Battleground y del mercado también llegan por aquí
+	if motivo not in ["compra", "mercado", "aventura"]:   # compras del Battleground y del mercado también llegan por aquí
 		push_warning("El servidor corrigió el progreso: " + motivo)
 	Red.progreso.desde_diccionario(d)
 	Red.progreso.cambio.emit()
@@ -426,7 +441,8 @@ func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
 func _guardar_local() -> void:
 	if _local and is_instance_valid(jugador) and not jugador.ko:
 		# al salir el jugador puede estar ya fuera del árbol: su position es la global (cuelga de esta escena en el origen)
-		Red.guardar_personaje_local(jugador.global_position if jugador.is_inside_tree() else jugador.position)
+		var punto: Vector3 = jugador.global_position if jugador.is_inside_tree() else jugador.position
+		Red.guardar_personaje_local(jugador.get_meta("regreso_caverna",punto))
 
 
 func _notification(what: int) -> void:

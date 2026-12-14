@@ -11,6 +11,8 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 const float ANCHO_BORDE = 0.045;   // fracción de la cara de un vóxel
 
 uniform int calidad = 0;
+uniform float aura = 0.0;
+uniform vec3 tinte_aura : source_color = vec3(1.0);
 
 uniform vec3 luz_calida : source_color = vec3(1.12, 0.96, 0.78);
 uniform vec3 sombra_fria : source_color = vec3(0.72, 0.88, 0.96);
@@ -31,7 +33,28 @@ uniform float flash_blanco : hint_range(0.0, 1.0) = 0.0;   // destello de impact
 varying vec3 normal_mundo;
 varying vec3 pos_mundo;
 
+// Pivotes suaves en coordenadas locales. Cuerpo y equipo comparten los ángulos.
+uniform vec3 articulacion = vec3(0.0);
+mat2 giro_pose(float a) {
+	float c = cos(a);
+	float s = sin(a);
+	return mat2(vec2(c, s), vec2(-s, c));
+}
+
 void vertex() {
+	if (calidad < 3 && dot(articulacion, articulacion) > 0.0000001) {
+		float y = VERTEX.y;
+		float cuello = smoothstep(0.93, 1.08, y);
+		float torso = smoothstep(0.35, 0.72, y);
+		mat2 giro = giro_pose(articulacion.x * cuello + articulacion.y * torso);
+		VERTEX.xz = giro * VERTEX.xz;
+		NORMAL.xz = giro * NORMAL.xz;
+		float paso = articulacion.z * (1.0 - smoothstep(0.22, 0.43, y));
+		mat2 pierna = giro_pose(paso * clamp(VERTEX.x * 12.0, -1.0, 1.0));
+		vec2 pivote = vec2(0.38, 0.0);
+		VERTEX.yz = pierna * (VERTEX.yz - pivote) + pivote;
+		NORMAL.yz = pierna * NORMAL.yz;
+	}
 	normal_mundo = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -87,6 +110,10 @@ void fragment() {
 		rim_mul = 0.0;
 	}
 	EMISSION = rim_color * rim * rim_mul;
+	if (aura > 0.0 && calidad < 3) {
+		float pulso_aura = calidad == 0 ? 0.88 + 0.12 * sin(TIME * 3.2 + pos_mundo.y * 5.0) : 0.88;
+		EMISSION += tinte_aura * aura * (0.05 + rim * 0.58) * pulso_aura;
+	}
 
 	// Vóxeles con alfa < 1: gemas, runas, filos y plumas del equipo épico y legendario.
 	if (COLOR.a < 0.99) {
@@ -95,7 +122,7 @@ void fragment() {
 			pulso = 1.0 + sin(TIME * 3.0 + pos_mundo.x * 0.7 + UV.y * 0.8) * pulso_equipo;
 		}
 		vec3 brillo = mix(COLOR.rgb, vec3(1.0, 0.92, 0.65), 0.35);
-		float e_mul = emision_equipo * pulso;
+		float e_mul = emision_equipo * pulso * 0.50;
 		if (calidad == 2) {
 			e_mul *= 0.55;
 		} else if (calidad >= 3) {
@@ -113,3 +140,4 @@ void fragment() {
 		EMISSION += vec3(1.0) * flash_blanco * 1.8;
 	}
 }
+

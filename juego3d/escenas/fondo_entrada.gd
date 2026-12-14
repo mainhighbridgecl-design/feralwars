@@ -227,9 +227,14 @@ func _armar_isla() -> void:
 	for c in _agua:
 		_cara(sa, Vector3(c.x, ALTO_AGUA - 1.0, c.y), Vector3i(0, 1, 0), AGUA, 1)
 		# cascada: donde el río llega al borde de la isla, el agua cae al vacío
-		if not _alturas.has(c + Vector2i(0, 1)):
+		for dir in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if _alturas.has(c + dir):
+				continue
+			# Separar la cortina de la roca para evitar parpadeos coplanares.
 			var abajo := float(_fondos[c]) - 3.0
-			_cara(sa, Vector3(c.x, abajo, c.y), Vector3i(0, 0, 1), AGUA, 1, Vector3(1, ALTO_AGUA - abajo, 1))
+			var normal := Vector3i(dir.x, 0, dir.y)
+			var origen := Vector3(c.x, abajo, c.y) + Vector3(normal) * 0.012
+			_cara(sa, origen, normal, AGUA, 1, Vector3(1, ALTO_AGUA - abajo, 1))
 	sa.set_material(_material_agua)
 	var ma := MeshInstance3D.new()
 	ma.name = "Rio"
@@ -303,11 +308,18 @@ func _cara(st: SurfaceTool, o: Vector3, d: Vector3i, col: Color, clase: int, tam
 	if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
 		q = [q[0], q[3], q[2], q[1]]
 		uv = [uv[0], uv[3], uv[2], uv[1]]
+	var contacto := 0
+	if d.y == 1 and tam == Vector3.ONE:
+		var dirs := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+		for j in 4:
+			var v: Vector2i = Vector2i(int(o.x), int(o.z)) + dirs[j]
+			if float(_alturas.get(v, -100)) > b.y and not _agua.has(v):
+				contacto |= 16 | (1 << j)
 	for i in [0, 1, 2, 0, 2, 3]:
 		st.set_normal(n)
 		st.set_color(col)
 		st.set_uv(uv[i])
-		st.set_uv2(Vector2(clase, 0))
+		st.set_uv2(Vector2(clase, contacto))
 		st.add_vertex(q[i])
 
 
@@ -355,6 +367,14 @@ func _objeto(tipo: String, x: int, z: int, giro: float) -> void:
 	mi.mesh = malla
 	mi.position = Vector3(-r - 0.5, 0, -r - 0.5)
 	base.add_child(mi)
+	if tipo == "farol":
+		var luz := OmniLight3D.new()
+		luz.position.y = maxf(0.5,malla.get_aabb().end.y-0.45)
+		luz.light_color = Color("ffae53")
+		luz.light_energy = 3.2
+		luz.omni_range = 5.5
+		luz.shadow_enabled = false
+		base.add_child(luz)
 
 
 ## Igual que mundo3d.gd: un cubo de 1×1×1 por entrada [x, y, z, color_lado, color_arriba].

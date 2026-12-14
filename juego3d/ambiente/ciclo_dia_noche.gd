@@ -45,6 +45,16 @@ var _acumulado := 0.0
 var _ultimo_estado := -1
 var calendario: Calendario
 var _fase_fija := -1.0
+var hora_mundo := 6.0
+var nubosidad := 0.0
+var relampago := 0.0
+
+func poner_calidad(n: int) -> void:
+	_material.set_shader_parameter("detalle",n<2)
+	_material.set_shader_parameter("mostrar_nubes",n<3)
+
+var neblina := 0.0
+var _densidad := 0.0
 
 func _ready() -> void:
 	if sol == null or ambiente == null or ambiente.environment == null:
@@ -60,6 +70,7 @@ func _ready() -> void:
 	_color_ambiente = _env.ambient_light_color
 	_energia_ambiente = _env.ambient_light_energy
 	_niebla_dia = _env.fog_light_color
+	_densidad = _env.fog_density
 	_niebla_energia = _env.fog_light_energy
 	_niebla_cielo = _env.fog_sky_affect
 	_dispersion = _env.fog_sun_scatter
@@ -71,9 +82,10 @@ func _ready() -> void:
 	_mediodia = sol.global_transform.basis.z.normalized()
 	if _mediodia.y < 0.1 or _mediodia.y > 0.95:
 		_mediodia = Vector3(0.596, 0.375, -0.710).normalized()
-	_salida = Vector3(_mediodia.z, 0.0, -_mediodia.x).normalized()
+	_salida = Vector3(_mediodia.z, 0.0, -_mediodia.x).normalized()   # el este: por aquí sale el sol
 
 	_material.shader = CIELO
+	add_to_group("astra_calidad")
 	var cielo := Sky.new()
 	cielo.radiance_size = Sky.RADIANCE_SIZE_32
 	cielo.sky_material = _material
@@ -127,6 +139,7 @@ func _actualizar() -> void:
 	var dia := smoothstep(-0.13, 0.21, s.y)
 	var crepusculo := 1.0 - smoothstep(0.015, 0.22, absf(s.y))
 	var es_dia := s.y >= 0.0
+	hora_mundo = fposmod(fase * 24.0 + 6.0, 24.0)
 	var luz_diurna := tinte.lerp(
 		Color(1.0, 0.53, 0.31), crepusculo * (1.0 - 0.8 * velo)
 	)
@@ -147,30 +160,56 @@ func _actualizar() -> void:
 		sol.light_energy = 0.38 * sobre_horizonte
 
 	# Relleno frío: a medianoche aún se leen las caras del terreno voxel.
-	_env.ambient_light_color = Color(0.45, 0.54, 0.75).lerp(_color_ambiente, dia)
+	_env.ambient_light_color = Color(0.53, 0.64, 0.86).lerp(_color_ambiente, dia)
 	_env.ambient_light_energy = lerpf(0.38, _energia_ambiente, dia)
-	var bruma := Color(0.12, 0.17, 0.27).lerp(_niebla_dia, dia)
+	var bruma := Color(0.19, 0.27, 0.46).lerp(_niebla_dia, dia)
 	_env.fog_light_color = bruma.lerp(Color(0.58, 0.34, 0.29), crepusculo * 0.5)
-	_env.fog_light_energy = lerpf(0.48, _niebla_energia, dia)
+	_env.fog_light_energy = lerpf(0.75, _niebla_energia, dia)
 	_env.fog_sky_affect = lerpf(0.10, _niebla_cielo, dia)
 	_env.fog_sun_scatter = _dispersion * dia * sobre_horizonte
 
 	# De noche los colores se apagan (el pasto no queda verde chillón contra el cielo oscuro)
 	_env.adjustment_saturation = lerpf(0.5, _saturacion, dia)
 
+	# Una sola fuente de iluminación para que el clima no pelee con el ciclo.
+	sol.light_energy *= 1.0 - 0.55 * nubosidad
+	_env.fog_density = _densidad + neblina * 0.033
+	_env.fog_light_color = _env.fog_light_color.lerp(Color(0.32, 0.43, 0.55) * (0.4 + dia * 0.6), nubosidad)
+	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.48, 0.59, 0.78), nubosidad * 0.48)
+	_env.adjustment_contrast = 1.025 + 0.065 * crepusculo
+	_env.adjustment_brightness = 1.0 + 0.045 * crepusculo
+	# Luz indirecta del horizonte y reflejo frío durante la tormenta.
+	var rebote := crepusculo*(1.0-nubosidad)
+	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(1,0.62,0.45),0.32*rebote)
+	_env.ambient_light_energy += rebote*0.18+(1.0-dia)*0.21+relampago*0.38
+	sol.light_color = sol.light_color.lerp(Color(0.7,0.82,1),relampago)
+	sol.light_energy += relampago*0.86
+	_env.fog_light_color = _env.fog_light_color.lerp(Color(0.55,0.66,0.88),relampago*0.55)
+	_material.set_shader_parameter("resplandor",relampago)
+	_material.set_shader_parameter("nubosidad", nubosidad)
 	var estado := 1 if es_dia else 0
 	if estado != _ultimo_estado:
 		_ultimo_estado = estado
 		cambio_de_dia.emit(es_dia)
 
 
-## Dirección del sol según la estación: misma salida que antes, cambia la altura y cuántas horas está arriba.
+## Recorrido del sol como en el mundo real: sale justo por el este, sube hasta su punto
+## más alto a mediodía y se pone justo por el oeste, el punto contrario. De noche sigue su
+## vuelta bajo el horizonte, del oeste otra vez al este, y la luna (su opuesto) hace el mismo
+## arco en el cielo: sale por el este cuando el sol se pone y se esconde por el oeste al amanecer.
+## La estación solo cambia cuánto sube y cuántas horas está arriba; la salida y la puesta
+## siguen a las mismas horas que antes (mediodía en fase 0.25, salida a las 12 - horas/2).
 func _direccion_estacional(fase: float, horas: float, altura: float) -> Vector3:
-	# En el reloj de Noche 1, fase 0.25 equivale al mediodía.
-	var angulo := TAU * (fase - 0.25)
-	var arco := cos(angulo)
-	var corte := cos(PI * horas / 24.0)
+	var hora := fposmod(fase * 24.0 + 6.0, 24.0)   # fase 0 = 06:00
+	var desde_salida := fposmod(hora - (12.0 - horas * 0.5), 24.0)
+	# Ángulo sobre el arco: 0 al salir por el este, PI al ponerse por el oeste,
+	# y de PI a 2PI durante la noche, bajo el horizonte.
+	var arco: float
+	if desde_salida <= horas:
+		arco = PI * desde_salida / horas
+	else:
+		arco = PI + PI * (desde_salida - horas) / (24.0 - horas)
+	var alto := deg_to_rad(altura)
 	var norte := Vector3(_mediodia.x, 0.0, _mediodia.z).normalized()
-	var horizontal := norte * arco - _salida * sin(angulo)
-	var vertical := tan(deg_to_rad(altura)) * (arco - corte) / (1.0 - corte)
-	return (horizontal + Vector3.UP * vertical).normalized()
+	var cumbre := norte * cos(alto) + Vector3.UP * sin(alto)   # donde está a mediodía
+	return (_salida * cos(arco) + cumbre * sin(arco)).normalized()

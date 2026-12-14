@@ -96,6 +96,13 @@ class VistaMini extends Control:
 					D.dibujar_base(self, c + rm, 8.0, str(m.get("bando", "")))
 				else:
 					D.dibujar_mazmorra(self, c + rm, 8.0)
+		var av := get_tree().get_first_node_in_group("aventura")
+		if av:
+			for m in av.filtradas():
+				var r := (D.a_pixel(D.punto_marca(m)) - yo) * z
+				if r.length() < radio - 6:
+					draw_circle(c+r,5,Color.BLACK)
+					draw_circle(c+r,4,av.tono(m))
 		for o in D.otros_jugadores(get_tree()):
 			var ro := (D.a_pixel(o["pos"]) - yo) * z
 			if ro.length() <= radio - 6.0:
@@ -103,8 +110,8 @@ class VistaMini extends Control:
 		if mini.marcador != null:
 			var m: Vector2 = mini.marcador
 			var y := D.ALTO_SUELO
-			if mini.mundo != null and mini.mundo.has_method("superficie"):
-				y = float(mini.mundo.superficie(Vector2i(m)))
+			if mini.mundo != null and mini.mundo.has_method("superficie_hud"):
+				y = float(mini.mundo.superficie_hud(Vector2i(m), D.ALTO_SUELO))
 			var rel := (D.a_pixel(Vector3(m.x + 0.5, y, m.y + 0.5)) - yo) * z
 			if rel.length() <= radio - 14.0:
 				D.dibujar_pin(self, c + rel, 9.0)
@@ -154,6 +161,16 @@ class MapaCompleto extends Control:
 			marcador = null
 			marcador_cambiado.emit(null))
 		add_child(_quitar)
+		var av := get_tree().get_first_node_in_group("aventura")
+		if av:
+			var filtros := _boton(av.etiqueta())
+			add_child(filtros)
+			filtros.size = Vector2(330,76)
+			filtros.position = Vector2(530,14)
+			filtros.pressed.connect(func() -> void:
+				av.filtro = (av.filtro+1)%av.CAPAS.size()
+				filtros.text = av.etiqueta()
+				queue_redraw())
 		for par in [["+", 1.5], ["-", 1.0 / 1.5]]:
 			var b := _boton(par[0])
 			b.name = "Zoom" + ("Mas" if par[0] == "+" else "Menos")
@@ -229,8 +246,8 @@ class MapaCompleto extends Control:
 		return _a_pantalla(D.a_pixel(p))
 
 	func _alto(c: Vector2) -> float:
-		if mundo != null and mundo.has_method("superficie"):
-			return float(mundo.superficie(Vector2i(c)))
+		if mundo != null and mundo.has_method("superficie_hud"):
+			return float(mundo.superficie_hud(Vector2i(c), D.ALTO_SUELO))
 		return D.ALTO_SUELO
 
 	func cerrar_mapa() -> void:
@@ -293,7 +310,7 @@ class MapaCompleto extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.03, 0.06, 0.88))
 		var t := ThemeDB.fallback_font
 		draw_string(t, Vector2(40, 70), "Mapa", HORIZONTAL_ALIGNMENT_LEFT, -1, 52, D.DORADO)
-		draw_string(t, Vector2(200, 66), "Toca para poner un marcador · arrastra para moverte · rueda o pellizco para acercar",
+		draw_string(t, Vector2(200, 66), "Toca para marcar",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 24, D.CREMA)
 		draw_rect(_area.grow(4), D.DORADO)
 		draw_rect(_area, D.color_mar())
@@ -343,6 +360,15 @@ class MapaCompleto extends Control:
 				var etiqueta := str(m["nombre"]) + ("  " + str(m["nivel"]) if str(m.get("nivel", "")) != "" else "")
 				D.texto(self, pm + Vector2(0, tam_icono + 24.0), etiqueta, 20,
 						Color(0.93, 0.86, 1.0) if str(m["tipo"]) == "mazmorra" else D.CREMA)
+		var av := get_tree().get_first_node_in_group("aventura")
+		if av:
+			for m in av.filtradas():
+				var punto := _mundo_a_pantalla(D.punto_marca(m))
+				if _area.has_point(punto):
+					draw_circle(punto,10,Color.BLACK)
+					draw_circle(punto,8,av.tono(m))
+					if _px >= 0.5:
+						D.texto(self,punto+Vector2(0,30),str(m.nombre),19,av.tono(m))
 		# otros jugadores conectados
 		for o in D.otros_jugadores(get_tree()):
 			var po := _mundo_a_pantalla(o["pos"])
