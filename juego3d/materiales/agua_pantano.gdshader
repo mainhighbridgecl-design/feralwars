@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 
 uniform vec3 tinte_pantano : source_color = vec3(0.18, 0.34, 0.28);
-uniform float mezcla_pantano : hint_range(0.0, 1.0) = 0.42;
+uniform float mezcla_pantano : hint_range(0.0, 1.0) = 0.30;
 uniform vec3 color_espuma : source_color = vec3(0.80, 0.90, 0.78);
 uniform float velocidad = 0.6;
 uniform float escala_ondas = 0.9;
@@ -28,7 +28,15 @@ uniform float fuerza_fresnel : hint_range(0.0, 1.0) = 0.22;
 varying vec3 pos_mundo;
 varying vec3 normal_mundo;
 
+// Distancia a cada borde activo en unidades de mundo. Interpolar las
+// cuatro por separado evita diagonales falsas cuando hay dos orillas.
+varying vec4 bordes;
+
 void vertex() {
+	float codigo = floor(UV2.y + 0.5);
+	float ancho = floor(codigo / 16.0);
+	vec4 mascara = mod(floor(codigo / vec4(1.0, 2.0, 4.0, 8.0)), 2.0);
+	bordes = vec4(UV.x, ancho - UV.x, UV.y, ancho - UV.y) + (1.0 - mascara) * 64.0;
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	normal_mundo = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
@@ -51,6 +59,7 @@ float rayas_reflejo(vec2 p, float t) {
 }
 
 void fragment() {
+	float distancia = min(min(bordes.x, bordes.y), min(bordes.z, bordes.w));
 	vec3 base = mix(COLOR.rgb, tinte_pantano, mezcla_pantano);
 	float t = TIME * velocidad;
 
@@ -61,8 +70,24 @@ void fragment() {
 		float espuma = smoothstep(0.84, 0.98, ondas(pos_mundo.xz * 1.7 + vec2(3.1, 1.7), t * 1.4));
 		base = mix(base, color_espuma, espuma * fuerza_espuma);
 
-		float dx = ondas(pos_mundo.xz + vec2(0.1, 0.0), t) - o;
-		float dz = ondas(pos_mundo.xz + vec2(0.0, 0.1), t) - o;
+		// Ribera turquesa con dos frentes de espuma animados por las olas.
+		float orilla = 1.0 - smoothstep(0.0, 0.92, distancia);
+		base = mix(base, vec3(0.30, 0.76, 0.69), orilla * 0.54);
+		float rizo = sin(dot(pos_mundo.xz, vec2(5.3, 3.7)) + 2.0 * t + 3.0 * o);
+		float frente = 0.135 + 0.065 * o + 0.028 * rizo;
+		float borde = 1.0 - smoothstep(frente * 0.42, frente, distancia);
+		float hilo = 1.0 - smoothstep(0.0, 0.045, abs(distancia - frente * 2.0));
+		base = mix(base, color_espuma, 0.74 * borde + hilo * (0.16 + 0.13 * rizo));
+
+		// Gradiente analítico de ondas(): evita repetir seis senos por píxel.
+		vec2 p = pos_mundo.xz * escala_ondas;
+		float diagonal = 1.4 * cos((p.x * 0.6 + p.y) * 1.4 - t * 1.1);
+		// Pequeñas crestas discontinuas que siguen la superficie.
+		float cresta = sin(p.y * 12.0 + p.x * 2.0 + 4.0 * o - t * 2.3);
+		float destello = smoothstep(0.92, 1.0, cresta) * smoothstep(0.28, 0.86, rizo);
+		base = mix(base, color_espuma, destello * 0.23);
+		float dx = (cos(p.x + t * 1.3) + 0.6 * diagonal) * escala_ondas / 30.0;
+		float dz = (0.8 * cos(p.y * 0.8 + t * 0.7) + diagonal) * escala_ondas / 30.0;
 		vec3 n_mundo = normalize(vec3(-dx * relieve_normal, 1.0, -dz * relieve_normal));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n_mundo, 0.0)).xyz);
 
@@ -100,7 +125,12 @@ void fragment() {
 		SPECULAR = 0.62;
 		EMISSION = base * brillo + color_astro * reflejo * 0.24;
 	} else {
+		// Caída vertical del río de la portada.
+		float cauce = dot(pos_mundo.xz, vec2(1.0)) * 7.0;
+		float vetas = sin(cauce + sin(cauce * 0.37) + t);
+		float caida = sin(pos_mundo.y * 3.0 + t * 11.0 + vetas * 2.0);
 		base *= oscuro_lados;
+		base = mix(base, color_espuma, smoothstep(0.32, 1.0, vetas) * (0.19 + 0.13 * caida));
 		ROUGHNESS = 1.0;
 		SPECULAR = 0.0;
 		EMISSION = base * brillo * 0.5;

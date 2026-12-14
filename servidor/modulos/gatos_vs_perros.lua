@@ -859,6 +859,7 @@ local function exp_monstruo(state, yo, datos, dispatcher)
     yo.oro = (yo.oro or 0) + oro
     dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = yo.oro, ganado = oro }), { yo.presencia })
   end
+  return true
 end
 
 local function mejora_rango(pr, id)
@@ -2098,6 +2099,10 @@ local function senal(dispatcher, state, datos)
 end
 
 local M = {}
+local aventura_datos = leer_json("datos/aventura.json")
+local aventura = require("aventura").crear(aventura_datos,TICKS)
+local fauna = require("fauna_astra").crear(INDICE, leer_json("datos/campamentos.json"),
+  leer_json("datos/monstruos.json"), TICKS, aventura_datos.sucesos)
 
 function M.match_init(_, params)
   if type(params) == "table" and type(params.bg) == "string" and BG.modos and BG.modos[params.bg] then
@@ -2188,6 +2193,44 @@ end
 
 function M.match_loop(_, dispatcher, tick, state, messages)
   state.tick = tick
+  local function notificar(j,d)
+    dispatcher.broadcast_message(75,nk.json_encode(d),{j.presencia})
+  end
+  local function recompensar(j,item,jefe)
+    local pr=j.progreso
+    local texto
+    if jefe then
+      local tramo=math.ceil(aventura_datos.puertas[item].nivel/10)
+      local rareza=math.random(5)==1 and "legendario" or "epico"
+      local opciones={}
+      for _,pieza in ipairs(FORJA.piezas) do
+        local o=OBJETOS[pieza.id]
+        if pieza.tramo==tramo and o.rareza==rareza and o.razas[raza_corta(j.raza)] then
+          opciones[#opciones+1]=pieza
+        end
+      end
+      if #opciones>0 and #pr.inventario<INVENTARIO_MAX then
+        local pieza=opciones[math.random(#opciones)]
+        table.insert(pr.inventario,pieza.id)
+        texto=pieza.nombre
+      else
+        j.oro=(j.oro or 0)+100
+        texto="100 de oro"
+      end
+    else
+      pr.bolsa=pr.bolsa or {}
+      if not COSAS[item] or (pr.bolsa[item] or 0)>=PILA_MAX then
+        notificar(j,{aviso="Bolsa llena"})
+        return false
+      end
+      pr.bolsa[item]=(pr.bolsa[item] or 0)+1
+      texto=item
+    end
+    dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR,nk.json_encode({progreso=pr,motivo="aventura"}),{j.presencia})
+    dispatcher.broadcast_message(OP_ORO,nk.json_encode({oro=j.oro or 0}),{j.presencia})
+    notificar(j,{premio=texto})
+    return true
+  end
   for _, msg in ipairs(messages) do
     local yo = state.jugadores[msg.sender.user_id]
     local ok, datos = pcall(nk.json_decode, msg.data)
@@ -2219,7 +2262,22 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = yo.progreso, motivo = motivo }),
             { yo.presencia })
         end
-      elseif msg.op_code == OP_EXP_MONSTRUO and type(datos.monstruo) == "string" and not state.bg then
+      elseif msg.op_code==74 and not state.bg then
+        yo.aventura_activa=true
+        if datos.op=="hola" then
+          notificar(yo,{utc=math.floor(nk.time()/1000),sucesos=state.sucesos})
+        else
+          aventura.accion(state,msg.sender.user_id,datos,notificar,recompensar)
+        end
+      elseif (msg.op_code == 70 or msg.op_code == 71) and not state.bg then
+        local limite = 0
+        if msg.op_code == 71 then limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso))) end
+        fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen)
+          if exp_monstruo(state, yo, {monstruo=tipo}, dispatcher) then
+            dispatcher.broadcast_message(73, nk.json_encode({i=i,gen=gen,tipo=tipo}), {yo.presencia})
+          end
+        end)
+      elseif msg.op_code == OP_EXP_MONSTRUO and not yo.cerca and type(datos.monstruo) == "string" and not state.bg then
         exp_monstruo(state, yo, datos, dispatcher)
       elseif msg.op_code == OP_USAR and type(datos.id) == "string" then
         usar(state, yo, datos.id)
@@ -2330,6 +2388,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   if #lista > 0 then
     dispatcher.broadcast_message(OP_ESTADO, nk.json_encode(lista))
   end
+  aventura.tick(state,notificar,math.floor(nk.time()/1000))
+  fauna.actualizar(state, function(j,datos)
+    dispatcher.broadcast_message(72, nk.json_encode(datos), {j.presencia})
+  end)
   if state.bg and not bg_tick(dispatcher, state, tick) then
     local g = {}
     for id, j in pairs(state.jugadores) do table.insert(g, { user_id = id, value = valor_guardable(j) }) end

@@ -467,7 +467,14 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 
 # ------------------------------------------------------------------ mecánica por forma
 
+func _pulso(ctx: Dictionary) -> void:
+	var elem := str(progreso.habilidad(str(ctx.id)).get("elemento", "")) if progreso else ""
+	var calidad := int(jugador.get("_calidad_visual")) if is_instance_valid(jugador) and jugador.get("_calidad_visual") != null else 2
+	preload("res://juego3d/astra/pulso.gd").lanzar(ctx, elem, calidad)
+
+
 func _mecanica(ctx: Dictionary) -> void:
+	_pulso(ctx)
 	var mec: Dictionary = ctx["mec"]
 	var quien: Node3D = ctx["quien"]
 	var forma := str(mec.get("forma", "propio"))

@@ -204,7 +204,50 @@ func _exit_tree() -> void:
 var ultimo_de_bot := false
 
 
+var indice_red := -1
+var generacion := -1
+var replica := false
+var esperando_red := false
+var destino_red := Vector3.ZERO
+var _celda_red := Vector2i(999999, 999999)
+var _altura_red := 0.0
+
+func aplicar_red(d: Dictionary) -> void:
+	esperando_red = false
+	if _estado == "ko":
+		return
+	var primera := generacion != int(d.gen)
+	generacion = int(d.gen)
+	replica = not bool(d.local_ai)
+	destino_red = Vector3(float(d.x), global_position.y, float(d.z))
+	if primera or replica:
+		_terminar_telegr()
+	if primera:
+		global_position = destino_red
+		_celda_red = mundo.celda_de(destino_red)
+		_altura_red = mundo.superficie(_celda_red)
+		global_position.y = _altura_red
+	var diferencia := int(vida) - int(d.hp)
+	if diferencia > 0 and not primera:
+		_aplicar_dano(diferencia, false)
+	else:
+		vida = float(d.hp)
+		if _barra:
+			_barra.value = vida
+		if vida <= 0:
+			_caer()
+
 func recibir_golpe(danio: int, de_bot := false) -> void:
+	if esperando_red:
+		return
+	if generacion >= 0:
+		if not de_bot and _estado != "ko":
+			Red.golpear_fauna(indice_red, generacion, danio)
+		return
+	_aplicar_dano(danio, de_bot)
+
+
+func _aplicar_dano(danio: int, de_bot: bool) -> void:
 	if _estado == "ko":
 		return
 	ultimo_de_bot = de_bot
@@ -260,6 +303,8 @@ func _golpear() -> void:
 	_golpe_pendiente = false
 	if _estado == "ko" or not puede_atacar_estados or jugador == null or not is_instance_valid(jugador):
 		return
+	if jugador.has_meta("incursion"):
+		return
 	if _plano(jugador.global_position - global_position).length() > float(datos["alcance"]) * 1.25 \
 			or not _alcanza_altura():
 		Son.ef("blandir_punos", global_position, -6.0, _tono_voz())
@@ -308,9 +353,24 @@ func _process(delta: float) -> void:
 		if _t_ko <= 0.0:
 			queue_free()
 		return
+	if esperando_red:
+		return
+	if replica:
+		var desplazamiento := _plano(destino_red - global_position)
+		var andando := desplazamiento.length_squared() > 0.001
+		if andando:
+			_mirar(desplazamiento)
+			global_position += desplazamiento * (1.0 - exp(-14.0 * delta))
+		var celda: Vector2i = mundo.celda_de(global_position)
+		if celda != _celda_red:
+			_celda_red = celda
+			_altura_red = mundo.superficie(celda)
+		global_position.y = lerpf(global_position.y, _altura_red, minf(1.0, delta * 12.0))
+		_animar(andando)
+		return
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
 	var jug_ok: bool = jugador != null and is_instance_valid(jugador) and not (jugador.get("ko") == true) \
-			and not (jugador.get("invisible") == true)
+			and not jugador.has_meta("incursion") and not (jugador.get("invisible") == true)
 	var dist_jug := _plano(jugador.global_position - global_position).length() if jug_ok else INF
 	var lejos_casa := _plano(global_position - origen).length()
 
@@ -346,7 +406,8 @@ func _process(delta: float) -> void:
 		"vuelta":
 			objetivo = origen
 			rapidez *= 1.6
-			vida = minf(vida_max, vida + vida_max * 0.5 * delta)
+			if generacion < 0:
+				vida = minf(vida_max, vida + vida_max * 0.5 * delta)
 			if _plano(origen - global_position).length() < 0.6:
 				_estado = "paseo"
 				_espera = 1.0

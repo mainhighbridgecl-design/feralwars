@@ -15,7 +15,7 @@ const FPS_SUBIR := 50.0                  # con más de esto durante 15 s, sube u
 const VENTANA := 3.0                     # segundos por medición
 const NIVEL_MAX := 3
 
-@export var mostrar_fps := true          # pon false para la versión final
+@export var mostrar_fps := OS.is_debug_build()
 @export var nivel_inicial := 2           # parte liviano (sin sombras ni brillo) y sube solo si sobran FPS
 
 var sol: DirectionalLight3D = null
@@ -33,6 +33,11 @@ var _base_particulas := {}               # CPUParticles3D -> amount original
 
 
 func _ready() -> void:
+	var preferencias := ConfigFile.new()
+	preferencias.load("user://ajustes.cfg")
+	var tope := int(preferencias.get_value("graficos", "fps", 0))
+	if tope in [30, 60]:
+		Engine.max_fps = tope
 	name = "CalidadAuto"
 	if mostrar_fps:
 		var capa := CanvasLayer.new()
@@ -66,7 +71,7 @@ func _process(delta: float) -> void:
 		_etiqueta.text = "FPS %d · calidad %d" % [roundi(fps), nivel]
 	if fps < FPS_OBJETIVO - 2.0 and nivel < NIVEL_MAX:
 		_aplicar(nivel + 1)
-	elif fps > FPS_SUBIR and nivel > 0 and _desde_cambio > 15.0:
+	elif fps > (29.6 if Engine.max_fps == 30 else FPS_SUBIR) and nivel > 0 and _desde_cambio > 15.0:
 		_aplicar(nivel - 1)
 
 
@@ -95,6 +100,7 @@ func _aplicar(n: int) -> void:
 	# bots sin conexión: cuántos andan (juego3d/bots/bots.gd) y la calidad de su material compartido
 	if is_inside_tree():
 		get_tree().call_group("calidad_bots", "poner_calidad", n)
+		get_tree().call_group("astra_calidad", "poner_calidad", n)
 		get_tree().call_group("monstruos", "poner_calidad", n)   # animales y jefes del mapa
 	Razas.material_compartido().set_shader_parameter("calidad", n)
 	print("CalidadAuto: nivel %d" % n)

@@ -4,7 +4,7 @@ extends Node3D
 ## datos de juego/datos/monstruos.json. Solo existen los que están cerca del jugador (los lejanos se borran y
 ## vuelven a aparecer al acercarse); los derrotados reaparecen en su punto después de "reaparece" segundos.
 ## Al derrotar uno, el jugador gana su experiencia (Red.progreso).
-## Por ahora los monstruos son de cada jugador (no se comparten online).
+## El protocolo de fauna se activa tras la primera respuesta del servidor compatible.
 
 signal botin(id: String, resultado: String)   # material o usable que soltó un monstruo: cuántos entraron ("2") o "lleno"
 
@@ -24,12 +24,15 @@ var capa: Control = null
 
 var _datos := {}                  # id -> datos
 var _puntos: Array = []           # [{tipo, x, z}]
+var _sectores := {}               # Vector2i -> índices de aparición, sin duplicar datos
 var _vivos := {}                  # índice del punto -> monstruo
 var _vuelve_en := {}              # índice del punto -> segundos que faltan para reaparecer
 var _t := 0.0
 
 
 func _ready() -> void:
+	Red.fauna.connect(_estado_fauna)
+	Red.premio_fauna.connect(_premio_fauna)
 	var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_DATOS))
 	if d is Dictionary:
 		for m in d.get("monstruos", []):
@@ -41,8 +44,110 @@ func _ready() -> void:
 		if i is Dictionary:
 			for p in i.get("monstruos", []):
 				if _datos.has(str(p["tipo"])):
+					var sector := _sector(Vector2(float(p["x"]), float(p["z"])))
+					if not _sectores.has(sector):
+						_sectores[sector] = []
+					_sectores[sector].append(_puntos.size())
 					_puntos.append(p)
 
+
+var activos := {}
+var _base_eventos := -1
+
+func eventos(lista: Array, estados: Array) -> void:
+	if _base_eventos < 0:
+		_base_eventos = _puntos.size()
+		for p in lista:
+			var sector := _sector(Vector2(float(p.x),float(p.z)))
+			if not _sectores.has(sector):
+				_sectores[sector] = []
+			_sectores[sector].append(_puntos.size())
+			_puntos.append(p)
+	for n in mini(estados.size(),lista.size()):
+		var idx := _base_eventos + n
+		activos[idx] = bool(estados[n])
+		if not activos[idx] and _vivos.has(idx):
+			if is_instance_valid(_vivos[idx]):
+				_vivos[idx].queue_free()
+			_vivos.erase(idx)
+
+func _sector(p: Vector2) -> Vector2i:
+	return Vector2i((p / CERCA).floor())
+
+
+func _candidatos(pj: Vector2) -> Array:
+	# Los vivos siguen bajo vigilancia incluso tras un teletransporte.
+	var ids := _vivos.keys()
+	var centro := _sector(pj)
+	for x in range(centro.x - 1, centro.x + 2):
+		for z in range(centro.y - 1, centro.y + 2):
+			for idx in _sectores.get(Vector2i(x, z), []):
+				if not _vivos.has(idx):
+					ids.append(idx)
+	ids.sort()  # mismo orden de aparición que al recorrer el índice completo
+	return ids
+
+
+var _consulta := 0.0
+var _tick := -1
+var _partida := ""
+var _premios := {}
+
+func _sincronizar(delta: float) -> void:
+	var id := Red.partida_id if Red.en_mundo and not Red.en_batalla else ""
+	if _partida != id:
+		_partida = id
+		_tick = -1
+		_consulta = 0.0
+		_premios.clear()
+		if id != "":
+			_vuelve_en.clear()
+		for m in _vivos.values():
+			if is_instance_valid(m):
+				m.replica = false
+				m.generacion = -1
+				m.esperando_red = false
+	if id.is_empty():
+		return
+	_consulta -= delta
+	if _consulta > 0.0:
+		return
+	_consulta = 0.2 if _tick >= 0 else 2.0
+	var zona := []
+	for i in _vivos:
+		var m = _vivos[i]
+		if not is_instance_valid(m):
+			continue
+		var d := {"i": i, "tipo": _puntos[i].tipo, "gen": m.generacion}
+		if not m.replica and m.generacion >= 0:
+			d.x = snappedf(m.global_position.x, 0.01)
+			d.z = snappedf(m.global_position.z, 0.01)
+		zona.append(d)
+	Red.consultar_fauna(_puntos.size(), zona)
+
+func _estado_fauna(datos: Dictionary) -> void:
+	if _partida != Red.partida_id or int(datos.get("v", 0)) != 1 or int(datos.t) <= _tick:
+		return
+	_tick = int(datos.t)
+	_consulta = minf(_consulta, 0.2)
+	if not datos.lista is Array:
+		return
+	for d in datos.lista:
+		var i := int(d.i)
+		var m = _vivos.get(i)
+		if is_instance_valid(m):
+			m.aplicar_red(d)
+		if float(d.espera) > 0.0:
+			_vuelve_en[i] = float(d.espera)
+
+func _premio_fauna(d: Dictionary) -> void:
+	var i := int(d.i)
+	if i < 0 or i >= _puntos.size() or d.tipo != _puntos[i].tipo or Red.progreso == null:
+		return
+	if int(_premios.get(i, -1)) >= int(d.gen):
+		return
+	_premios[i] = int(d.gen)
+	_recompensa(_datos[d.tipo])
 
 func _process(delta: float) -> void:
 	for k in _vuelve_en.keys():
@@ -51,10 +156,11 @@ func _process(delta: float) -> void:
 			_vuelve_en.erase(k)
 	_t -= delta
 	if _t > 0.0 or jugador == null or mundo == null:
+		_sincronizar(delta)
 		return
 	_t = REVISAR_CADA
 	var pj := Vector2(jugador.global_position.x, jugador.global_position.z)
-	for idx in _puntos.size():
+	for idx in _candidatos(pj):
 		var p: Dictionary = _puntos[idx]
 		var d := pj.distance_to(Vector2(float(p["x"]), float(p["z"])))
 		if _vivos.has(idx):
@@ -64,33 +170,53 @@ func _process(delta: float) -> void:
 			elif d > LEJOS and m._estado != "ko":
 				m.queue_free()
 				_vivos.erase(idx)
-		elif d < CERCA and not _vuelve_en.has(idx):
+		elif d < CERCA and not _vuelve_en.has(idx) and activos.get(idx,true):
 			_aparecer(idx)
+	_sincronizar(delta)
 
 
 func _aparecer(idx: int) -> void:
 	var p: Dictionary = _puntos[idx]
 	var c := Vector2i(floori(float(p["x"])), floori(float(p["z"])))
 	var m := Monstruo.new()
+	m.indice_red = idx
 	m.mundo = mundo
 	m.jugador = jugador
 	m.capa = capa
 	add_child(m)
-	m.preparar(_datos[str(p["tipo"])], Vector3(float(p["x"]), mundo.superficie(c), float(p["z"])))
+	var ficha: Dictionary = _datos[str(p["tipo"])]
+	if p.has("clima"):
+		ficha = ficha.duplicate()
+		ficha["modelo"] = ficha.get("modelo",ficha.id)
+		ficha.nombre = ("Nocturno · " if p.clima == "noche" else "Guardián · ") + str(ficha.nombre)
+		ficha.vida = int(ficha.vida) * 2
+		ficha.escala = float(ficha.get("escala",1.0)) * 1.25
+		ficha.rango = "jefe"
+	m.preparar(ficha, Vector3(float(p["x"]), mundo.superficie(c), float(p["z"])))
 	m.derrotado.connect(func(mm: Node3D) -> void: _al_derrotar(idx, mm.get("ultimo_de_bot") == true))
 	_vivos[idx] = m
+	if _tick >= 0:
+		m.esperando_red = true
+		_consulta = 0.0
 
 
 func _al_derrotar(idx: int, de_bot := false) -> void:
 	var d: Dictionary = _datos[str(_puntos[idx]["tipo"])]
 	_vuelve_en[idx] = float(d["reaparece"])
+	var m = _vivos.get(idx)
+	if is_instance_valid(m) and m.generacion >= 0:
+		return
 	if Red.progreso != null and not de_bot:          # lo que derrota un bot no da experiencia ni botín
 		Red.exp_monstruo(str(d["id"]))          # en línea el servidor valida y suma la misma exp
-		# cartas de experiencia: el servidor suma lo mismo (mira las cartas del equipo guardado)
-		Red.progreso.sumar_exp(int(round(int(d["exp"]) * (1.0 + float(Red.progreso.efectos_cartas()["exp"]) / 100.0))))
-		if not Red.en_mundo:
-			_soltar_oro_local(d)                 # en línea el oro lo da el servidor (con la experiencia)
-		_soltar_botin(d)
+		_recompensa(d)
+
+
+func _recompensa(d: Dictionary) -> void:
+	# cartas de experiencia: el servidor suma lo mismo (mira las cartas del equipo guardado)
+	Red.progreso.sumar_exp(int(round(int(d["exp"]) * (1.0 + float(Red.progreso.efectos_cartas()["exp"]) / 100.0))))
+	if not Red.en_mundo:
+		_soltar_oro_local(d)                 # en línea el oro lo da el servidor (con la experiencia)
+	_soltar_botin(d)
 
 
 ## Botín (juego/datos/forja.json, herramientas/forja.py): materiales del tramo del monstruo y a veces usables.

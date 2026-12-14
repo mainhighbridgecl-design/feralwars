@@ -418,6 +418,28 @@ func _armar_trozo(t: Vector2i) -> void:
 const _DIRS := [Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 
 
+# UV2.y guarda el ancho y cuatro bits (-X,+X,-Z,+Z). Se calcula una vez
+# por tapa con las tablas ya cargadas, incluso junto al límite de un trozo.
+const BORDES := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+
+func _contacto(x: int, z: int, y: int, a: int, h: int, clase: int) -> int:
+	if clase > 1:
+		return 0
+	var bits := 0
+	for i in 4:
+		var v: Vector2i = Vector2i(x, z) + BORDES[i] * a
+		# El agua forma espuma también contra tierra a ras de la superficie.
+		var limite := y + h - (1 if clase == 1 else 0)
+		var base := floori(float(limite) / a) * a
+		var toca: bool = _ocupado.get(Vector4i(v.x, base, v.y, a), -1) == 0
+		var l = _losa_en.get(v)
+		if l != null and int(l[2]) == 0 and int(l[0]) <= limite and int(l[0]) + int(l[1]) > limite:
+			toca = true
+		if toca:
+			bits |= 1 << i
+	return 16 * a + bits if bits else 0
+
+
 func _armar_cubos(padre: Node3D, lista: Array) -> void:
 	if lista.is_empty():
 		return
@@ -455,11 +477,12 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 			if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
 				q = [q[0], q[3], q[2], q[1]]
 				uv = [uv[0], uv[3], uv[2], uv[1]]
+			var contacto := _contacto(x, z, y, s, s, cl) if d.y == 1 else 0
 			for i in [0, 1, 2, 0, 2, 3]:
 				destino.set_normal(n)
 				destino.set_color(col_arriba if d.y == 1 else col)
 				destino.set_uv(uv[i])
-				destino.set_uv2(Vector2(cl, 0))
+				destino.set_uv2(Vector2(cl, contacto))
 				destino.add_vertex(q[i])
 			if cl == 1:
 				hay_agua = true
@@ -543,11 +566,12 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 			if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
 				q = [q[0], q[3], q[2], q[1]]
 				uv = [uv[0], uv[3], uv[2], uv[1]]
+			var contacto := _contacto(x, z, y, a, h, cl) if d.y == 1 else 0
 			for i in [0, 1, 2, 0, 2, 3]:
 				destino.set_normal(n)
 				destino.set_color(col_arriba if d.y == 1 else col)
 				destino.set_uv(uv[i])
-				destino.set_uv2(Vector2(cl, 0))
+				destino.set_uv2(Vector2(cl, contacto))
 				destino.add_vertex(q[i])
 			if cl == 1:
 				hay_agua = true

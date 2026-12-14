@@ -798,6 +798,20 @@ func _armar_opciones() -> void:
 		_contenido.add_child(pct)
 	_armar_graficos(420.0)
 	_armar_bots(640.0)
+	var cfg := ConfigFile.new()
+	cfg.load("user://ajustes.cfg")
+	for i in 2:
+		var limite := 30 if i == 0 else 60
+		var b := _boton(("✓  " if int(cfg.get_value("graficos", "fps", 0)) == limite else "") + str(limite) + " FPS", 25)
+		b.position = Vector2(920 + i * 235, 634)
+		b.size = Vector2(212, 76)
+		b.pressed.connect(func():
+			cfg.load("user://ajustes.cfg")
+			cfg.set_value("graficos", "fps", limite)
+			cfg.save("user://ajustes.cfg")
+			Engine.max_fps = limite
+			_redibujar())
+		_contenido.add_child(b)
 
 
 ## Bots (sin conexión): activados / desactivados, al momento.
@@ -900,6 +914,32 @@ const POS_SLOT := {"casco": Vector2(0, 20), "armadura": Vector2(0, 170), "pantal
 var _visor_modelo: Node3D = null
 
 
+var _filtro_equipo := ""
+var _ordenar := false
+
+func _indices_visibles() -> Array[int]:
+	var indices: Array[int] = []
+	for i in progreso.inventario.size():
+		var pieza := Progresion.objeto(str(progreso.inventario[i]))
+		if _filtro_equipo == "" or pieza.get("slot") == _filtro_equipo:
+			indices.append(i)
+	if _ordenar:
+		indices.sort_custom(func(a: int, b: int) -> bool:
+			var x := Progresion.objeto(str(progreso.inventario[a]))
+			var y := Progresion.objeto(str(progreso.inventario[b]))
+			var rx := MARCOS.keys().find(x.get("rareza")) * 100 + int(x.get("nivel", 0))
+			var ry := MARCOS.keys().find(y.get("rareza")) * 100 + int(y.get("nivel", 0))
+			return rx > ry if rx != ry else a < b)
+	return indices
+
+func _prueba() -> Dictionary:
+	var eq := progreso.rarezas_puestas().duplicate()
+	if _sel_objeto.get("de") == "inventario":
+		var o := Progresion.objeto(str(_sel_objeto.id))
+		if progreso.raza in o.get("razas", []):
+			eq[o.slot] = o.rareza
+	return eq
+
 func _armar_equipo() -> void:
 	var p := progreso
 	# --- izquierda: el personaje en 3D con lo puesto, girando, y los 5 slots alrededor
@@ -925,7 +965,11 @@ func _armar_equipo() -> void:
 	_visor_modelo = Node3D.new()
 	vp.add_child(_visor_modelo)
 	if raza_juego != "":
-		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, p.rarezas_puestas(), null, sexo_juego)
+		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, _prueba(), null, sexo_juego)
+		if _sel_objeto.get("de") == "inventario" and p.raza in Progresion.objeto(str(_sel_objeto.id)).get("razas", []):
+			var rotulo := _etiqueta("Vista previa", 24, DORADO)
+			rotulo.position = Vector2(218, 4)
+			_contenido.add_child(rotulo)
 	var oro := _etiqueta("Oro: %d" % Red.oro, 26, Color(1.0, 0.85, 0.35))   # el oro ya no va en el HUD
 	oro.name = "Oro"
 	oro.position = Vector2(150, 452)
@@ -952,13 +996,31 @@ func _armar_equipo() -> void:
 	var t := _etiqueta("Inventario  %d / %d" % [p.inventario.size(), Progresion.INVENTARIO_MAX], 30, DORADO)
 	t.position = Vector2(x0, 0)
 	_contenido.add_child(t)
+	var filtro := _boton(NOMBRE_SLOT.get(_filtro_equipo, "Todas") + "  ›", 21)
+	filtro.position = Vector2(x0 + 350, -6)
+	filtro.size = Vector2(225, 46)
+	filtro.pressed.connect(func():
+		var tipos := [""] + NOMBRE_SLOT.keys()
+		_filtro_equipo = tipos[(tipos.find(_filtro_equipo) + 1) % tipos.size()]
+		_sel_objeto.clear()
+		_redibujar())
+	_contenido.add_child(filtro)
+	var orden := _boton("Rareza y nivel" if _ordenar else "Orden original", 21)
+	orden.position = Vector2(x0 + 590, -6)
+	orden.size = Vector2(270, 46)
+	orden.pressed.connect(func():
+		_ordenar = not _ordenar
+		_redibujar())
+	_contenido.add_child(orden)
+	var indices := _indices_visibles()
 	for i in Progresion.INVENTARIO_MAX:
-		var id := str(p.inventario[i]) if i < p.inventario.size() else ""
-		var b := _casilla(id, Vector2(104, 76), "", i)
+		var real := indices[i] if i < indices.size() else -1
+		var id := str(p.inventario[real]) if real >= 0 else ""
+		var b := _casilla(id, Vector2(104, 76), "", real)
 		b.position = Vector2(x0 + (i % 8) * 113, 44 + int(i / 8) * 84)
 		b.name = "Inv_%d" % i
 		if id != "":
-			var indice := i
+			var indice := real
 			b.pressed.connect(func() -> void:
 				_sel_objeto = {"id": id, "de": "inventario", "indice": indice}
 				_ranura = -1
