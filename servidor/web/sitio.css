@@ -126,7 +126,7 @@ a.btn:hover { transform: translateY(-2px); }
 figure { margin: 0; }
 figcaption { color: var(--tenue); font-size: .88rem; margin-top: 8px; }
 .foto-ancha { margin-top: 28px; }
-.foto-ancha img, .col-foto img, .pantallas img, .mapa img { border-radius: var(--radio); border: 1px solid var(--borde); width: 100%; }
+.foto-ancha img, .col-foto img, .pantallas img { border-radius: var(--radio); border: 1px solid var(--borde); width: 100%; }
 .dos-col { display: grid; gap: 22px; }
 .col-texto h2 { margin-bottom: 8px; }
 
@@ -190,7 +190,6 @@ figcaption { color: var(--tenue); font-size: .88rem; margin-top: 8px; }
 .controles li { margin: 4px 0; }
 
 /* ---------------- mundo ---------------- */
-.mapa { margin-bottom: 18px; }
 .regiones { display: grid; gap: 12px; }
 .region { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px 16px; }
 .region.gatos { border-top: 3px solid var(--gatos); }
@@ -204,6 +203,33 @@ figcaption { color: var(--tenue); font-size: .88rem; margin-top: 8px; }
 .region li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed rgba(231,185,90,.15); font-size: .93rem; }
 .region li:last-child { border-bottom: 0; }
 .region em { font-style: normal; color: var(--tenue); white-space: nowrap; font-size: .85rem; }
+
+/* ---------------- mapa del juego (con zoom) ---------------- */
+.mapa-juego { margin-bottom: 18px; background: #08070b; border: 2px solid var(--oro-2); border-radius: var(--radio); overflow: hidden; }
+.mapa-cabeza { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 8px 12px; background: rgba(8,7,11,.92); }
+.mapa-titulo { font-family: var(--titulo); font-size: 1.4rem; color: var(--oro); letter-spacing: .5px; }
+.mapa-ayuda { font-size: .78rem; color: var(--crema); opacity: .85; }
+.mapa-lienzo { position: relative; height: 62vh; min-height: 320px; max-height: 520px; background: rgb(63,137,146); }
+.mapa-lienzo canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.mapa-lienzo canvas.arrastrando { cursor: grabbing; }
+.mapa-lienzo noscript img { width: 100%; height: 100%; object-fit: contain; }
+.mapa-botones { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.mapa-b {
+  width: 46px; height: 46px; border-radius: 12px; cursor: pointer;
+  background: rgba(18,14,22,.88); border: 1px solid var(--oro-2); color: var(--crema);
+  font-size: 1.5rem; line-height: 1; display: grid; place-items: center;
+}
+.mapa-b:hover { color: var(--oro); }
+.mapa-leyenda { list-style: none; margin: 0; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; color: var(--tenue); background: rgba(8,7,11,.92); }
+.mapa-leyenda li { display: flex; align-items: center; gap: 6px; }
+.ley { display: inline-block; width: 14px; height: 14px; }
+.ley-base { clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
+.ley-base.gatos { background: rgb(250,160,60); }
+.ley-base.perros { background: rgb(90,160,240); }
+.ley-mazmorra { background: rgb(170,110,230); transform: rotate(45deg) scale(.8); }
+/* pantalla completa (igual que el mapa del juego con la tecla M) */
+.mapa-juego.grande { position: fixed; inset: 0; z-index: 120; margin: 0; border-radius: 0; border: 0; display: flex; flex-direction: column; }
+.mapa-juego.grande .mapa-lienzo { flex: 1; height: auto; max-height: none; min-height: 0; }
 
 /* ---------------- battleground ---------------- */
 .modos { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
@@ -368,6 +394,10 @@ body.sin-scroll { overflow: hidden; }
   .col-texto p { font-size: 1.05rem; }
 
   .regiones { grid-template-columns: 1fr 1.2fr 1fr; gap: 16px; }
+  .mapa-lienzo { height: 640px; max-height: 72vh; }
+  .mapa-cabeza { padding: 10px 16px; }
+  .mapa-titulo { font-size: 1.8rem; }
+  .mapa-ayuda { font-size: .9rem; }
 
   .monturas { gap: 16px; margin-top: 32px; }
   .montura img { width: 110px; height: 110px; }
