@@ -98,6 +98,21 @@ def degradado(cols, t):
     return mezcla(cols[i], cols[i + 1], t - i)
 
 
+def sello(m, r, linea, brillo, puntas=6, y=0, cz=0, salto=2):
+    """Círculo mágico en el suelo: dos anillos, estrella de `puntas` y marcas de runas, del color del elemento."""
+    n = int(r * 9)
+    for k in range(n):
+        a = math.tau * k / n
+        for rr in (r, r + 0.6):
+            m.put(math.cos(a) * rr, y, cz + math.sin(a) * rr, linea)
+        if k % 11 < 5:
+            m.put(math.cos(a) * (r - 2.4), y, cz + math.sin(a) * (r - 2.4), brillo)
+    for k in range(puntas):
+        a0, a1 = math.tau * k / puntas, math.tau * (k + salto) / puntas
+        tubo(m, [(math.cos(a0) * (r - 3), y, cz + math.sin(a0) * (r - 3)), (math.cos(a1) * (r - 3), y, cz + math.sin(a1) * (r - 3))], [0.5, 0.5], brillo, paso=0.4)
+        m.put(math.cos(a0) * (r + 2.2), y, cz + math.sin(a0) * (r + 2.2), brillo)
+
+
 def ojo_brillante(m, x, y, z, col, alto=2, ancho=2):
     m.box(x, y, z, ancho, alto, 1, col)
     m.put(x, y + alto - 1, z, (255, 255, 250))
@@ -165,12 +180,24 @@ def tigre_magma():
     pts = curva((0, 27, -22), (0, 36, -38), (0, 50, -34), 14)
     tubo(m, pts, [3.2 - i * 0.12 for i in range(len(pts))], piel)
     cono(m, (0, 48, -34), (0, 62, -30), 4.5, lambda x, y, z: degradado(LLAMA, (y - 47) / 15))
+    sello(m, 30, LAVA[3], LAVA[1], 5, cz=0)
+    # collar de oro con gema de rubí y hombreras de obsidiana con púas
+    for k in range(60):
+        a = math.tau * k / 60
+        m.put(math.cos(a) * 9.5, 29 + math.sin(a) * 2, 22 + math.sin(a) * 6, (240, 190, 70) if k % 3 else (190, 130, 40))
+    bola(m, 0, 27, 29, 1.8, 2, 1.2, (220, 30, 60))
+    for sx in (-1, 1):
+        bola(m, sx * 10, 30, 12, 4.5, 3, 6, (30, 24, 28))
+        for k in range(3):
+            cono(m, (sx * 11, 32, 8 + k * 4), (sx * 15, 38, 6 + k * 4), 1.4, (60, 50, 56))
     return m
 
 
 # ============================================================================= 2. AGUA · Tortuga Marea
 def tortuga_marea():
-    m = vx.Model()
+    global ESC
+    ESC = 1.3
+    m = ModeloEscalado()
     CAP, CAP2, CAP3, BORDE = (34, 120, 140), (46, 150, 168), (24, 86, 112), (222, 206, 150)
     PIEL, PIEL2 = (82, 170, 156), (60, 140, 132)
     CORAL = [(255, 120, 140), (255, 160, 90), (190, 110, 255), (255, 220, 120)]
@@ -240,12 +267,18 @@ def tortuga_marea():
         tubo(m, pts, [1.4 - k * 0.08 for k in range(len(pts))], lambda x, y, z: degradado(AGUA, 0.15 + h(x, y, z) * 0.4))
         for k in range(3):                                        # gotas sueltas debajo de cada chorro
             m.put(round(math.cos(a) * 18), round(46 - k * 5 - rnd2.uniform(0, 2)), round(-4 + math.sin(a) * 18), AGUA[1])
+    sello(m, 34, (60, 150, 230), (170, 235, 255), 8, salto=3)
+    for k in range(24):                                          # collar de perlas
+        a = math.pi * (0.15 + 0.7 * k / 23)
+        bola(m, math.cos(a) * 7.5, 18 + math.sin(a) * -1, 34 + math.sin(a) * 3, 0.9, 0.9, 0.9, (246, 240, 236))
     return m
 
 
 # ============================================================================= 3. HIELO · Mamut de Escarcha
 def mamut_escarcha():
-    m = vx.Model()
+    global ESC
+    ESC = 1.3
+    m = ModeloEscalado()
     PELO = [(236, 244, 255), (206, 222, 240), (172, 196, 224), (140, 166, 204)]
     HIELO = [(250, 255, 255), (200, 246, 255), (120, 214, 250), (70, 160, 226)]
     PIEL = (110, 120, 150)
@@ -300,12 +333,19 @@ def mamut_escarcha():
     for i in range(30):
         x, z = rnd.uniform(-14, 14), rnd.uniform(-6, 18)
         m.put(round(x), round(46 - abs(x) * 0.4), round(z), HIELO[0])
+    sello(m, 32, (110, 200, 245), (230, 250, 255), 6)
+    for k in range(7):                                           # corona de hielo
+        a = math.pi * (0.1 + 0.8 * k / 6)
+        cono(m, (math.cos(a) * 7, HY + 10, HZ - 2 + math.sin(a) * 4), (math.cos(a) * 9, HY + 17 + (k % 2) * 4, HZ - 3 + math.sin(a) * 5), 1.6,
+             lambda x, y, z: degradado(HIELO, (y - HY - 10) / 10))
     return m
 
 
 # ============================================================================= 4. TIERRA · Rinoceronte Monolito
 def rinoceronte_monolito():
-    m = vx.Model()
+    global ESC
+    ESC = 1.3
+    m = ModeloEscalado()
     ROCA = [(150, 140, 128), (128, 118, 108), (104, 96, 90), (84, 76, 72)]
     AMBAR = [(255, 236, 170), (255, 196, 90), (220, 140, 40), (160, 90, 30)]
     MUSGO = (98, 132, 66)
@@ -358,12 +398,18 @@ def rinoceronte_monolito():
         cono(m, (rnd.uniform(-4, 4), 38, z), (rnd.uniform(-7, 7), 46, z - 2), 2.2, lambda x, y, z: degradado(AMBAR, 1 - (y - 38) / 10))
     # cola corta
     tubo(m, [(0, 30, -24), (0, 24, -30)], [2, 1.2], roca)
+    sello(m, 32, AMBAR[3], AMBAR[1], 4, cz=2, salto=1)
+    for k in range(3):                                           # anillos de oro en el cuerno
+        y0 = HY + 6 + k * 5
+        bola(m, 0, y0, HZ + 15 + k * 2, 4.6 - k, 0.8, 4.6 - k, (240, 200, 90))
     return m
 
 
 # ============================================================================= 5. NATURALEZA · Ciervo Ancestral
 def ciervo_ancestral():
-    m = vx.Model()
+    global ESC
+    ESC = 1.3
+    m = ModeloEscalado()
     PELO = [(186, 132, 84), (160, 108, 66), (132, 86, 52)]
     MUSGO = [(130, 190, 80), (96, 160, 62), (70, 128, 50)]
     MADERA = [(140, 100, 64), (112, 78, 48), (86, 58, 36)]
@@ -425,6 +471,14 @@ def ciervo_ancestral():
         m.put(round(x), round(43 + rnd.uniform(-1, 1)), round(z), FLOR[i % 4])
     # cola de hojas
     bola(m, 0, 36, -19, 3, 3, 3, HOJAS[1])
+    sello(m, 28, (70, 140, 60), (200, 255, 150), 5)
+    for k in range(40):                                          # flores en el anillo
+        a = math.tau * k / 40
+        m.put(math.cos(a) * 30.5, 1, math.sin(a) * 30.5, FLOR[k % 4])
+    rnd2 = random.Random(55)
+    for i in range(22):                                          # luciérnagas
+        bola(m, rnd2.uniform(-24, 24), rnd2.uniform(10, 70), rnd2.uniform(-22, 24), 0.7, 0.7, 0.7, (230, 255, 140))
+    bola(m, 0, HY + 3, HZ + 7, 1, 1.5, 0.6, (160, 255, 160))   # runa en la frente
     return m
 
 
@@ -486,12 +540,19 @@ def pantera_trueno():
             p = q
             if p[1] < 1:
                 break
+    sello(m, 30, (90, 110, 200), RAYO[1], 6, cz=4)
+    for k in range(50):                                          # collar de oro con gema celeste
+        a = math.tau * k / 50
+        m.put(math.cos(a) * 8.5, HY - 4 + math.sin(a) * 2, HZ - 4 + math.sin(a) * 4, (240, 196, 70))
+    bola(m, 0, HY - 7, HZ + 1, 1.5, 1.8, 1.2, RAYO[3])
     return m
 
 
 # ============================================================================= 7. LUZ · Águila del Alba
 def aguila_alba():
-    m = vx.Model()
+    global ESC
+    ESC = 1.3
+    m = ModeloEscalado()
     BLANCO = [(255, 255, 250), (236, 236, 226), (214, 212, 200)]
     ORO = [(255, 246, 190), (255, 216, 100), (232, 170, 50), (190, 120, 30)]
 
@@ -554,16 +615,20 @@ def aguila_alba():
 
 # ============================================================================= 8. OSCURIDAD · Cobra del Eclipse
 def cobra_eclipse():
-    m = vx.Model()
-    ESC = [(56, 34, 78), (40, 24, 58), (70, 44, 100), (28, 18, 40)]
+    global ESC
+    ESC = 1.3
+    m = ModeloEscalado()
+    ESCAM = [(56, 34, 78), (40, 24, 58), (70, 44, 100), (28, 18, 40)]
     VIENTRE = (120, 80, 150)
     RUNA = [(255, 200, 255), (236, 110, 255), (170, 60, 230)]
 
     def escamas(x, y, z):
+        if (round(x) + round(y) * 2 + round(z)) % 11 == 0 and h(x, y, z, 3) > 0.35:
+            return RUNA[2] if h(x, y, z, 4) > 0.3 else RUNA[1]            # rombos de runas que brillan entre las escamas
         k = (x * 3 + y * 5 + z * 7) % 6
         if k == 0 and h(x, y, z) > 0.6:
-            return ESC[2]
-        return ESC[int(h(x // 2, y // 2, z // 2) * 1.99) + (1 if k > 3 else 0)]
+            return ESCAM[2]
+        return ESCAM[int(h(x // 2, y // 2, z // 2) * 1.99) + (1 if k > 3 else 0)]
 
     # anillos enroscados en el suelo
     pts = []
@@ -606,7 +671,8 @@ def cobra_eclipse():
     tubo(m, [(0, HY + 2, HZ + 18), (1, HY + 1, HZ + 20)], [0.6, 0.6], (220, 60, 120))
     # vientre claro en la parte que se alza
     for (x, y, z) in list(m.v):
-        if z > HZ + 2 and 14 < y < HY - 12 and abs(x) < 3:
+        ux, uy, uz = x / ESC, y / ESC, z / ESC
+        if uz > HZ + 2 and 14 < uy < HY - 12 and abs(ux) < 3:
             m.v[(x, y, z)] = VIENTRE if y % 2 else vx.shade(VIENTRE, 0.85)
     # orbes de vacío flotando alrededor
     for i in range(5):
@@ -616,6 +682,10 @@ def cobra_eclipse():
         for k in range(16):
             b = math.tau * k / 16
             m.put(round(c[0] + math.cos(b) * 4), round(c[1] + math.sin(b) * 4), round(c[2]), RUNA[2])
+    sello(m, 28, RUNA[2], RUNA[0], 5, salto=2)
+    for k in range(5):                                           # corona oscura sobre la cabeza
+        a = math.pi * (0.15 + 0.7 * k / 4)
+        cono(m, (math.cos(a) * 4, HY + 11, HZ + 5 + math.sin(a) * 2), (math.cos(a) * 5, HY + 16 + (k % 2) * 3, HZ + 4), 1, (200, 170, 230))
     return m
 
 
@@ -629,11 +699,13 @@ def triangulo(m, a, b, c, fn, grosor=1):
             p = tuple(a[k] * w + b[k] * u + c[k] * v for k in range(3))
             for g in range(grosor):
                 q = (round(p[0]), round(p[1]), round(p[2]) - g)
-                m.v[q] = fn(*q)
+                m.put(*q, fn(*q))
 
 
 # ============================================================================= 2b. AGUA (otra) · Orca de la Marejada
 def orca_marejada():
+    global ESC
+    ESC = 1.3
     m = ModeloEscalado()
     NEGRO, NEGRO2, BLANCO, GRIS = (30, 34, 46), (44, 50, 66), (240, 246, 250), (150, 160, 176)
     AGUA = [(250, 255, 255), (170, 232, 255), (90, 190, 250), (44, 130, 220), (24, 80, 170)]
@@ -681,16 +753,16 @@ def orca_marejada():
             z = zb + (t ** 3) * 12                               # se curva hacia adelante arriba
             for g in range(3):
                 q = (round(x), y, round(z - g))
-                m.v[q] = degradado(AGUA, 0.95 - t * 0.85 + h(*q) * 0.12)
+                m.put(*q, degradado(AGUA, 0.95 - t * 0.85 + h(*q) * 0.12))
         for g in range(3):                                       # cresta de espuma colgando
-            m.v[(round(x), round(alto) - g, round(zb + 12 + g))] = AGUA[0]
+            m.put(round(x), round(alto) - g, round(zb + 12 + g), AGUA[0])
     # agua a los pies: charco revuelto alrededor
     for x in range(-24, 25):
         for z in range(-28, 22):
             if (x / 24) ** 2 + ((z + 3) / 25) ** 2 < 1:
-                m.v[(x, 0, z)] = degradado(AGUA, 0.55 + h(x, 0, z) * 0.45)
+                m.put(x, 0, z, degradado(AGUA, 0.55 + h(x, 0, z) * 0.45))
                 if h(x, 1, z) > 0.965:
-                    m.v[(x, 1, z)] = AGUA[0]
+                    m.put(x, 1, z, AGUA[0])
     rnd = random.Random(3)
     for i in range(40):                                          # salpicaduras
         a = rnd.uniform(0, math.tau); r = rnd.uniform(18, 34)
@@ -700,6 +772,8 @@ def orca_marejada():
 
 # ============================================================================= 8b. OSCURIDAD (otra) · Murciélago del Eclipse
 def murcielago_eclipse():
+    global ESC
+    ESC = 1.3
     m = ModeloEscalado()
     PELO = [(58, 40, 80), (46, 30, 66), (72, 52, 98)]
     RUFF = [(120, 96, 150), (100, 78, 130)]
@@ -768,11 +842,12 @@ def murcielago_eclipse():
         for x in range(-24, 25):
             d = math.dist((x, y), (0, 54))
             if d < 15:
-                m.v[(x, y, -14)] = (8, 4, 14)
+                m.put(x, y, -14, (8, 4, 14))
             elif d < 17.5:
-                m.v[(x, y, -14)] = BRILLO[0] if d < 16 else BRILLO[1]
+                m.put(x, y, -14, BRILLO[0] if d < 16 else BRILLO[1])
             elif d < 21 and h(x, y, 0) > 0.55 - (21 - d) * 0.1:
-                m.v[(x, y, -14)] = BRILLO[2]
+                m.put(x, y, -14, BRILLO[2])
+    sello(m, 22, BRILLO[2], BRILLO[0], 5)
     return m
 
 
@@ -803,7 +878,7 @@ LLAMAS = [(255, 252, 225), (255, 228, 100), (255, 160, 40), (230, 70, 30), (170,
 # ============================================================================= FUEGO 2 · Gólem Volcán
 def golem_volcan():
     global ESC
-    ESC = 1.25
+    ESC = 1.3
     m = ModeloEscalado()
     OBS = [(46, 38, 44), (62, 50, 56), (34, 28, 34), (80, 64, 66)]
 
@@ -929,13 +1004,14 @@ def fenix_carmesi():
         punta = (math.cos(a) * 11, 3 + (k % 3) * 2, math.sin(a) * 11)
         cono(m, base, punta, 2.4, lambda x, y, z: degradado(LLAMAS, 0.15 + (14 - y) / 16))
     cono(m, (0, 16, 0), (0, 2, 0), 4, lambda x, y, z: degradado(LLAMAS, (16 - y) / 16))
+    sello(m, 20, (230, 90, 30), (255, 220, 110), 5)
     return m
 
 
 # ============================================================================= ELÉCTRICO 2 · Dragón de la Tormenta
 def dragon_tormenta():
     global ESC
-    ESC = 1.2
+    ESC = 1.3
     m = ModeloEscalado()
     ESCAMA = [(46, 60, 130), (36, 46, 110), (60, 80, 160)]
     VIENTRE = (240, 214, 90)
@@ -1002,7 +1078,7 @@ def dragon_tormenta():
 # ============================================================================= ELÉCTRICO 3 · Coloso Tesla
 def coloso_tesla():
     global ESC
-    ESC = 1.25
+    ESC = 1.3
     m = ModeloEscalado()
     COBRE = [(196, 120, 60), (170, 98, 48), (220, 150, 84)]
     HIERRO = [(70, 74, 86), (56, 58, 70), (90, 96, 110)]
@@ -1075,13 +1151,14 @@ def coloso_tesla():
     for c in esferas:
         for k in range(3):
             zigzag(m, c, (c[0] + rnd.uniform(-10, 10), c[1] + rnd.uniform(8, 16), c[2] + rnd.uniform(-8, 8)), AZUL[1], rnd, 5, 0.6, 2)
+    sello(m, 26, (40, 90, 200), AZUL[1], 8, salto=3)
     return m
 
 
 # ============================================================================= LUZ 2 · Guardiana Celestial
 def guardiana_celestial():
     global ESC
-    ESC = 1.25
+    ESC = 1.3
     m = ModeloEscalado()
     BLANCO = [(250, 250, 246), (232, 232, 224), (214, 212, 204)]
     ORO = [(255, 246, 190), (255, 214, 96), (226, 166, 48), (180, 116, 30)]
@@ -1148,13 +1225,14 @@ def guardiana_celestial():
         c = (math.cos(a) * 24, 30 + math.sin(a * 2) * 4, math.sin(a) * 18)
         m.box(c[0] - 1, c[1] - 1, c[2], 3, 3, 1, ORO[0])
         m.put(c[0], c[1], c[2] + 1, LUZ[0])
+    sello(m, 22, ORO[2], LUZ[1], 8, salto=3)
     return m
 
 
 # ============================================================================= LUZ 3 · Esfinge del Sol (gata)
 def esfinge_sol():
     global ESC
-    ESC = 1.25
+    ESC = 1.3
     m = ModeloEscalado()
     ARENA = [(232, 196, 120), (214, 176, 100), (240, 210, 140)]
     ORO = [(255, 240, 170), (255, 208, 84), (220, 160, 40)]
@@ -1226,7 +1304,7 @@ def esfinge_sol():
 # ============================================================================= OSCURIDAD 3 · Segador del Vacío
 def segador_vacio():
     global ESC
-    ESC = 1.25
+    ESC = 1.3
     m = ModeloEscalado()
     TELA = [(34, 24, 46), (26, 18, 36), (44, 32, 60)]
     BORDE = (120, 60, 170)
@@ -1293,13 +1371,14 @@ def segador_vacio():
         c = (math.cos(a) * 26, 20 + k * 4.5, math.sin(a) * 22)
         bola(m, *c, 1.8, 1.8, 1.8, lambda x, y, z, c=c: BRILLO[0] if math.dist((x, y, z), c) < 1 else BRILLO[2])
         tubo(m, [c, (c[0] * 0.9, c[1] - 4, c[2] * 0.9)], [1, 0.4], BRILLO[3])
+    sello(m, 26, BRILLO[2], BRILLO[0], 7, salto=3)
     return m
 
 
 # ============================================================================= TIERRA 3 · Devorador de las Dunas
 def devorador_dunas():
     global ESC
-    ESC = 1.25
+    ESC = 1.3
     m = ModeloEscalado()
     PLACA = [(170, 130, 86), (150, 112, 72), (188, 150, 100)]
     PIEL = [(120, 84, 58), (100, 70, 48)]
@@ -1330,6 +1409,8 @@ def devorador_dunas():
         def piel(x, y, z, p=p, r=r, anillo=anillo):
             if anillo:
                 return PIEL[1]
+            if h(x, y, z, 9) > 0.975:
+                return (255, 196, 80)                                      # gemas de ámbar incrustadas
             return PLACA[int(h(x // 2, y // 2, z // 2) * 2.9)]
         bola(m, p[0], p[1], p[2], r, r, r, piel)
         if i % 4 == 2 and 4 < i < n - 4:                                     # púas en el lomo
@@ -1554,6 +1635,69 @@ def _particulas(img, col, n, seed, zona):
     img.alpha_composite(capa)
 
 
+def _efectos(img, elemento, luz, zona, centro, seed=1):
+    """Efectos de fondo del elemento (detrás del jefe): brasas, cáusticas, polvo, rayos, humo, rayos de sol."""
+    W, H = img.size
+    x0, y0, x1, y1 = zona
+    cx, cy = centro
+    rnd = random.Random(seed)
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    e = elemento.lower()
+    if e.startswith("fuego"):
+        d.ellipse((cx - 520, y1 - 90, cx + 520, y1 + 140), fill=(255, 110, 30, 70))          # calor del suelo
+        for _ in range(90):                                                                   # brasas que suben
+            x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+            r = rnd.choice((2, 3, 4, 5))
+            d.rectangle((x, y, x + r, y + r * 1.6), fill=(255, rnd.randint(120, 220), 40, rnd.randint(120, 230)))
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(2)))
+    elif e.startswith("agua"):
+        for k in range(60):                                                                   # cáusticas
+            yy = y0 + (y1 - y0) * k / 60
+            pts = [(x, yy + math.sin(x * 0.012 + k * 1.7) * 18 + math.sin(x * 0.031 + k) * 7) for x in range(int(x0), int(x1), 12)]
+            d.line(pts, fill=(170, 230, 255, 22), width=3)
+        for _ in range(40):                                                                   # burbujas
+            x, y, r = rnd.uniform(x0, x1), rnd.uniform(y0, y1), rnd.uniform(3, 11)
+            d.ellipse((x - r, y - r, x + r, y + r), outline=(200, 240, 255, 120), width=2)
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(1.5)))
+    elif e.startswith("tierra"):
+        d.ellipse((cx - 560, y1 - 60, cx + 560, y1 + 120), fill=(220, 170, 90, 60))
+        for _ in range(140):                                                                  # polvo y piedritas
+            x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+            r = rnd.uniform(1.5, 5)
+            d.rectangle((x, y, x + r, y + r), fill=(230, 200, 140, rnd.randint(40, 140)))
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(2.5)))
+    elif e.startswith("eléctrico"):
+        for k in range(4):                                                                    # rayos lejanos en el cielo
+            x = rnd.uniform(x0, x1); y = y0 - 40
+            pts = [(x, y)]
+            while y < y1 - 120:
+                x += rnd.uniform(-60, 60); y += rnd.uniform(40, 90)
+                pts.append((x, y))
+            d.line(pts, fill=(255, 250, 200, 90), width=4)
+            d.line(pts, fill=(255, 255, 255, 150), width=1)
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(6)))
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(1)))
+    elif e.startswith("oscuridad"):
+        for _ in range(26):                                                                   # humo de sombra
+            x, y, r = rnd.uniform(x0, x1), rnd.uniform(y0 + 200, y1 + 60), rnd.uniform(60, 160)
+            d.ellipse((x - r, y - r * 0.6, x + r, y + r * 0.6), fill=(8, 2, 16, 70))
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(30)))
+        capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(capa)
+        for _ in range(120):                                                                  # estrellas
+            x, y = rnd.uniform(0, W), rnd.uniform(0, H * 0.7)
+            d.point((x, y), fill=(240, 220, 255, rnd.randint(80, 220)))
+        img.alpha_composite(capa)
+    elif e.startswith("luz"):
+        for k in range(18):
+            a = math.tau * k / 18 + 0.1
+            a2 = a + 0.07
+            d.polygon([(cx, cy), (cx + math.cos(a) * 1600, cy + math.sin(a) * 1600), (cx + math.cos(a2) * 1600, cy + math.sin(a2) * 1600)],
+                      fill=(255, 236, 170, 22 if k % 2 else 12))
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(8)))
+
+
 def _brillo(jefe, W, H, pos):
     """Capa de resplandor: solo lo que es muy brillante y saturado (lava, rayos, cristales, runas) emite luz."""
     import numpy as np
@@ -1593,16 +1737,7 @@ def lamina(archivo, nombre, elemento, fn, luz, oscuro, habilidades, carpeta, ref
     som = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(som).ellipse((560 - jefe.width * 0.55, suelo - 40, 560 + jefe.width * 0.55, suelo + 40), fill=(0, 0, 0, 120))
     img.alpha_composite(som.filter(ImageFilter.GaussianBlur(10)))
-    if elemento == "Luz":                                       # rayos de sol detrás del jefe
-        capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        dr = ImageDraw.Draw(capa)
-        cx, cy = 560, suelo - jefe.height * 0.62
-        for k in range(18):
-            a = math.tau * k / 18 + 0.1
-            a2 = a + 0.07
-            dr.polygon([(cx, cy), (cx + math.cos(a) * 1400, cy + math.sin(a) * 1400), (cx + math.cos(a2) * 1400, cy + math.sin(a2) * 1400)],
-                       fill=(255, 236, 170, 22 if k % 2 else 12))
-        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(8)))
+    _efectos(img, elemento, luz, (60, 140, 1100, suelo), (560, suelo - jefe.height * 0.62), len(archivo))
     _particulas(img, luz, 70, len(archivo), (80, 120, 1040, suelo))
     # resplandor del propio jefe
     halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -1662,6 +1797,7 @@ def hoja_elemento(nombre_el, luz, oscuro, jefes, carpeta, archivo):
     d.text((W // 2, 64), nombre_el.upper(), font=f_t, fill=mezcla(luz, (255, 255, 255), 0.5), anchor="mm")
     d.text((W // 2, 112), "JEFES ELEMENTALES  ·  DISEÑO PARA APROBAR", font=f_e, fill=luz, anchor="mm")
     suelo = 860
+    _efectos(img, nombre_el, luz, (0, 140, W, suelo), (W // 2, suelo - 420), len(archivo))
     _particulas(img, luz, 90, len(archivo) * 7, (40, 160, W - 40, suelo))
     for i, (nombre, jefe) in enumerate(jefes):
         j = jefe.resize((int(jefe.width * f), int(jefe.height * f)), Image.LANCZOS)
