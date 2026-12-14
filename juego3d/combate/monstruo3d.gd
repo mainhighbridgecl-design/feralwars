@@ -112,13 +112,6 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 		_luz_jefe.omni_range = float(d.get("radio", 1.5)) * 6.0 + 6.0
 		_luz_jefe.shadow_enabled = false
 		add_child(_luz_jefe)
-	_luz_telegr = OmniLight3D.new()                       # luz del aviso: apagada hasta que va a atacar
-	_luz_telegr.position = Vector3(0.0, float(d.get("alto", 1.5)) * 0.75, 0.0)
-	_luz_telegr.light_color = Color(1.0, 0.45, 0.12)
-	_luz_telegr.light_energy = 0.0
-	_luz_telegr.omni_range = float(d.get("radio", 1.0)) * 3.5 + 2.0
-	_luz_telegr.shadow_enabled = false
-	add_child(_luz_telegr)
 	_angulo = randf() * TAU
 	_modelo.rotation.y = _angulo
 	_pos_previa = punto
@@ -208,6 +201,7 @@ var indice_red := -1
 var generacion := -1
 var replica := false
 var esperando_red := false
+var _pred_hasta := 0                    # ms: hasta cuándo se respeta el daño mostrado antes de que confirme el servidor
 var destino_red := Vector3.ZERO
 var _celda_red := Vector2i(999999, 999999)
 var _altura_red := 0.0
@@ -228,6 +222,8 @@ func aplicar_red(d: Dictionary) -> void:
 		_altura_red = mundo.superficie(_celda_red)
 		global_position.y = _altura_red
 	var diferencia := int(vida) - int(d.hp)
+	if diferencia < 0 and not primera and Time.get_ticks_msec() < _pred_hasta:
+		return                                          # el servidor aún no cuenta el golpe que ya mostramos
 	if diferencia > 0 and not primera:
 		_aplicar_dano(diferencia, false)
 	else:
@@ -243,6 +239,10 @@ func recibir_golpe(danio: int, de_bot := false) -> void:
 	if generacion >= 0:
 		if not de_bot and _estado != "ko":
 			Red.golpear_fauna(indice_red, generacion, danio)
+			# predicción: el golpe se ve y se siente al instante (número, destello, barra); el servidor confirma
+			# después. Nunca lo derriba localmente: el KO y el premio los decide el servidor.
+			_pred_hasta = Time.get_ticks_msec() + 1500
+			_aplicar_dano(mini(danio, maxi(0, int(vida) - 1)), false)
 		return
 	_aplicar_dano(danio, de_bot)
 
@@ -521,7 +521,9 @@ func _actualizar_telegr(delta: float) -> void:
 			_mat.set_shader_parameter("brillo_extra", b)
 		var dz := -carga * 0.18 + golpe * 0.28           # atrás al cargar, adelante al golpear
 		_pivote.position = _pivote.position.lerp(_adelante() * dz, clampf(delta * 18.0, 0.0, 1.0))
-		if _luz_telegr != null and calidad_actual < 2:
+		if _luz_telegr == null and calidad_actual < 2:
+			_luz_telegr = _crear_luz_telegr()             # solo mientras avisa: una luz por monstruo pesa mucho
+		if _luz_telegr != null:
 			var parpadeo := absf(sin(_t_telegr * TAU * 3.5)) if tt < 0.55 else 1.0
 			_luz_telegr.light_energy = clampf(carga + golpe, 0.0, 1.0) * parpadeo * (5.0 if _es_jefe() else 2.8)
 	if _t_telegr >= 1.0:
@@ -563,13 +565,25 @@ func _actualizar_flash(delta: float) -> void:
 			_mat.set_shader_parameter("flash_blanco", 0.0)
 
 
+func _crear_luz_telegr() -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.position = Vector3(0.0, float(datos.get("alto", 1.5)) * 0.75, 0.0)
+	l.light_color = Color(1.0, 0.45, 0.12)
+	l.light_energy = 0.0
+	l.omni_range = float(datos.get("radio", 1.0)) * 3.5 + 2.0
+	l.shadow_enabled = false
+	add_child(l)
+	return l
+
+
 func _terminar_telegr() -> void:
 	_t_telegr = -1.0
 	_golpe_pendiente = false
 	if _mat != null:
 		_mat.set_shader_parameter("brillo_extra", 0.35 if _es_jefe() else 0.0)
 	if _luz_telegr != null:
-		_luz_telegr.light_energy = 0.0
+		_luz_telegr.queue_free()                          # la luz se borra al terminar el aviso
+		_luz_telegr = null
 	if _pivote != null:
 		_pivote.position = Vector3.ZERO
 

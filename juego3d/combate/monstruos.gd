@@ -112,7 +112,7 @@ func _sincronizar(delta: float) -> void:
 	_consulta -= delta
 	if _consulta > 0.0:
 		return
-	_consulta = 0.2 if _tick >= 0 else 2.0
+	_consulta = 0.1 if _tick >= 0 else 1.0       # más seguido: los monstruos compartidos responden antes
 	var zona := []
 	for i in _vivos:
 		var m = _vivos[i]
