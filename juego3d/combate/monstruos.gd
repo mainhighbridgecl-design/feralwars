@@ -24,6 +24,7 @@ var capa: Control = null
 
 var _datos := {}                  # id -> datos
 var _puntos: Array = []           # [{tipo, x, z}]
+var _sectores := {}               # Vector2i -> índices de aparición, sin duplicar datos
 var _vivos := {}                  # índice del punto -> monstruo
 var _vuelve_en := {}              # índice del punto -> segundos que faltan para reaparecer
 var _t := 0.0
@@ -41,7 +42,28 @@ func _ready() -> void:
 		if i is Dictionary:
 			for p in i.get("monstruos", []):
 				if _datos.has(str(p["tipo"])):
+					var sector := _sector(Vector2(float(p["x"]), float(p["z"])))
+					if not _sectores.has(sector):
+						_sectores[sector] = []
+					_sectores[sector].append(_puntos.size())
 					_puntos.append(p)
+
+
+func _sector(p: Vector2) -> Vector2i:
+	return Vector2i((p / CERCA).floor())
+
+
+func _candidatos(pj: Vector2) -> Array:
+	# Los vivos siguen bajo vigilancia incluso tras un teletransporte.
+	var ids := _vivos.keys()
+	var centro := _sector(pj)
+	for x in range(centro.x - 1, centro.x + 2):
+		for z in range(centro.y - 1, centro.y + 2):
+			for idx in _sectores.get(Vector2i(x, z), []):
+				if not _vivos.has(idx):
+					ids.append(idx)
+	ids.sort()  # mismo orden de aparición que al recorrer el índice completo
+	return ids
 
 
 func _process(delta: float) -> void:
@@ -54,7 +76,7 @@ func _process(delta: float) -> void:
 		return
 	_t = REVISAR_CADA
 	var pj := Vector2(jugador.global_position.x, jugador.global_position.z)
-	for idx in _puntos.size():
+	for idx in _candidatos(pj):
 		var p: Dictionary = _puntos[idx]
 		var d := pj.distance_to(Vector2(float(p["x"]), float(p["z"])))
 		if _vivos.has(idx):

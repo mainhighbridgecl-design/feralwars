@@ -68,6 +68,7 @@ var _modelos: Array[Node3D] = []
 var _calidad_visual := 0                 # 0 máximo .. 3 celulares antiguos (lo pone CalidadAuto)
 var _angulo := 0.0
 var _moviendo := false
+var _respiracion := 0.0
 var _t_paso := 0.0
 var _paso := 0
 var _enfriamiento := 0.0
@@ -516,6 +517,29 @@ func _animar(delta: float) -> void:
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
+	if activo < _modelos.size():
+		_animar_postura(_modelos[activo], delta, c_hab >= 0)
+
+
+## Solo la pose visible. No mueve la cámara, el cuerpo físico ni el punto de impacto.
+func _animar_postura(pose: Node3D, delta: float, habilidad: bool) -> void:
+	_respiracion = fmod(_respiracion + delta * 2.45, TAU)
+	pose.transform = Transform3D.IDENTITY
+	if ko or habilidad or _montura != null or not is_on_floor() or en_primera_persona():
+		return
+	if _t_ataque > 0.0 and _dur_ataque > 0.0:
+		var fase := clampf(1.0 - _t_ataque / _dur_ataque, 0.0, 1.0)
+		var golpe := CAMBIO_DOS_ARMAS if Ataque.dos_armas(raza_ataque()) else PREPARACION
+		var carga := sin(PI * minf(fase / golpe, 1.0))
+		var avance := smoothstep(golpe - 0.10, golpe, fase) * (1.0 - smoothstep(golpe, 1.0, fase))
+		pose.rotation.x = 0.055 * avance - 0.035 * carga
+		pose.position.z = 0.085 * avance - 0.035 * carga
+	elif _moviendo:
+		var paso := PI * _t_paso / TIEMPO_PASO
+		pose.position.y = 0.045 * sin(paso)
+		pose.rotation.z = 0.032 * sin(paso) * (1.0 if _paso == 0 else -1.0)
+	else:
+		pose.scale.y = 1.0 + 0.012 * sin(_respiracion)
 
 
 # ------------------------------------------------------------------ primera persona

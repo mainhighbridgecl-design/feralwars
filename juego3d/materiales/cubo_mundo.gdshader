@@ -16,7 +16,7 @@ uniform sampler2D patron_x : filter_linear_mipmap, repeat_enable;
 uniform sampler2D patron_z : filter_linear_mipmap, repeat_enable;
 
 uniform float variacion_color = 0.075;
-uniform float fuerza_sombra_lateral = 0.34;
+uniform float fuerza_sombra_lateral = 0.21;
 uniform float fuerza_ao_fake = 0.18;
 uniform float brillo_arriba = 1.11;
 uniform float brillo_borde = 0.16;
@@ -52,13 +52,22 @@ float patron_de_cara(vec3 n, vec2 uv) {
 	return texture(patron_z, uv).r;
 }
 
+// Distancia a cada borde activo en unidades de mundo. Interpolar las
+// cuatro por separado evita diagonales falsas cuando hay dos orillas.
+varying vec4 bordes;
+
 void vertex() {
+	float codigo = floor(UV2.y + 0.5);
+	float ancho = floor(codigo / 16.0);
+	vec4 mascara = mod(floor(codigo / vec4(1.0, 2.0, 4.0, 8.0)), 2.0);
+	bordes = vec4(UV.x, ancho - UV.x, UV.y, ancho - UV.y) + (1.0 - mascara) * 64.0;
 	normal_mundo = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	clase = UV2.x;
 }
 
 void fragment() {
+	float distancia = min(min(bordes.x, bordes.y), min(bordes.z, bordes.w));
 	vec3 n = normalize(normal_mundo);
 	float patron = patron_de_cara(n, UV);
 
@@ -105,6 +114,10 @@ void fragment() {
 	if (clase > 2.5 && clase < 3.5) {
 		c *= 1.08;
 	}
+
+	// Sombra corta y fría donde el suelo se encuentra con un escalón.
+	float contacto = 1.0 - smoothstep(0.0, 0.68, distancia);
+	c *= mix(vec3(1.0), vec3(0.64, 0.71, 0.78), contacto * contacto);
 
 	// Borde iluminado (VIEW y NORMAL están los dos en espacio de cámara).
 	float rim = pow(1.0 - clamp(dot(normalize(VIEW), normalize(NORMAL)), 0.0, 1.0), 2.4) * brillo_borde;

@@ -15,7 +15,7 @@ const FPS_SUBIR := 50.0                  # con más de esto durante 15 s, sube u
 const VENTANA := 3.0                     # segundos por medición
 const NIVEL_MAX := 3
 
-@export var mostrar_fps := true          # pon false para la versión final
+@export var mostrar_fps := OS.is_debug_build()
 @export var nivel_inicial := 2           # parte liviano (sin sombras ni brillo) y sube solo si sobran FPS
 
 var sol: DirectionalLight3D = null
