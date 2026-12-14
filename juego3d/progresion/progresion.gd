@@ -357,6 +357,8 @@ func motivo_no_crear_montura(id: String) -> String:
 		return "Esa montura no existe."
 	if id in monturas:
 		return "Ya la tienes."
+	if bool(m.get("especial", false)):
+		return "Solo se consigue como regalo."
 	var receta: Dictionary = m.get("receta", {})
 	for c in receta:
 		if cuantos(str(c)) < int(receta[c]):

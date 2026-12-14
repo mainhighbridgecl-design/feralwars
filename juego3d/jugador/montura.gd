@@ -52,6 +52,11 @@ static func vuela(m: String) -> bool:
 	return bool(datos(m).get("vuela", false))
 
 
+## Las especiales (regalos) usan el modelo de otra montura (forja.json "modelo").
+static func modelo(m: String) -> String:
+	return str(datos(m).get("modelo", m))
+
+
 static func nivel(m: String) -> int:
 	return int(datos(m).get("nivel", 1))
 
@@ -66,7 +71,7 @@ func cargar(m: String, material: ShaderMaterial = null) -> void:
 		material = ShaderMaterial.new()
 		material.shader = load("res://juego3d/materiales/voxel.gdshader")
 	for cuadro in CUADROS:
-		var ruta := "res://arte3d/monturas/%s/%s.glb" % [m, cuadro]
+		var ruta := "res://arte3d/monturas/%s/%s.glb" % [modelo(m), cuadro]
 		if not ResourceLoader.exists(ruta):
 			if cuadro.begins_with("vuela"):
 				break                                    # no vuela: solo quieto, camina1, camina2

@@ -357,7 +357,7 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 
 ## Ícono de la montura (arte/hud/monturas/<id>.png, herramientas/monturas.py); null si no está.
 static func _icono_montura(id: String) -> Texture2D:
-	var ruta := "res://arte/hud/monturas/%s.png" % id
+	var ruta := "res://arte/hud/monturas/%s.png" % str(Progresion.montura_datos(id).get("modelo", id))
 	return load(ruta) as Texture2D if ResourceLoader.exists(ruta) else null
 
 

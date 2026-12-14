@@ -263,7 +263,9 @@ end
 local RANURAS = FORJA.ranuras or {}
 -- monturas (las mismas para todos): MONTURAS[id] = {nivel}; sus materiales van a la bolsa como los demás
 local MONTURAS = {}
-for _, m in ipairs(FORJA.monturas or {}) do MONTURAS[m.id] = { nivel = m.nivel or 1, vuela = m.vuela == true } end
+for _, m in ipairs(FORJA.monturas or {}) do
+  MONTURAS[m.id] = { nivel = m.nivel or 1, vuela = m.vuela == true, especial = m.especial == true }
+end
 for _, c in ipairs(FORJA.materiales_montura or {}) do COSAS[c.id] = true end
 -- Battleground: equipo de batalla (como el de arriba, con "pvp"), consumibles y tienda
 local BG = leer_json("datos/battleground.json")
@@ -564,7 +566,13 @@ local function validar_progreso(pr, raza, base)
     if type(id) ~= "string" or not MONTURAS[id] then
       return nil, "montura que no existe: " .. tostring(id)
     end
-    if not ya[id] then
+    -- las especiales (regalos) no se crean: el jugador solo conserva las que ya tenía guardadas
+    local regalo_ajeno = false
+    if MONTURAS[id].especial and type(base.monturas_previas) == "table" then
+      regalo_ajeno = true
+      for _, q in ipairs(base.monturas_previas) do if q == id then regalo_ajeno = false end end
+    end
+    if not ya[id] and not regalo_ajeno then
       ya[id] = true
       table.insert(monturas, id)
     end
@@ -2579,7 +2587,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           yo.vu = datos.vu == true and yo.mo ~= nil and MONTURAS[yo.mo] ~= nil and MONTURAS[yo.mo].vuela
         end
       elseif msg.op_code == OP_PROGRESO then
-        local limpio, motivo = validar_progreso(datos, yo.raza, { nivel = yo.progreso.nivel, exp = yo.progreso.exp })
+        local limpio, motivo = validar_progreso(datos, yo.raza, { nivel = yo.progreso.nivel, exp = yo.progreso.exp,
+                                                                 monturas_previas = yo.progreso.monturas or {} })
         if limpio then
           yo.progreso = limpio
         else
