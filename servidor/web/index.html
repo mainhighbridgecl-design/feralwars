@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Feral Wars · MMO de bloques, gatos contra perros</title>
-<meta name="description" content="MMO de mundo abierto en un mundo de bloques. Elige gatos o perros, 14 razas con macho y hembra, monturas, jefes, Battleground y forja. Gratis, para Android y PC.">
+<meta name="description" content="MMO de mundo abierto en un mundo de bloques. Elige gatos o perros, 14 razas, monturas, jefes, Battleground y forja. Gratis, para Android y PC.">
 <meta name="theme-color" content="#120e16">
 <meta name="color-scheme" content="dark">
 
@@ -28,7 +28,7 @@
 <link rel="canonical" href="https://feralwar.duckdns.org/">
 <meta property="og:url" content="https://feralwar.duckdns.org/">
 <link rel="preload" as="font" type="font/woff2" href="/fuentes/lilita_one.woff2" crossorigin>
-<link rel="stylesheet" href="/sitio.css?v=4">
+<link rel="stylesheet" href="/sitio.css?v=5">
 
 <script type="application/ld+json">
 {
@@ -110,7 +110,7 @@
   </div>
   <ul class="cifras" aria-label="El juego en números">
     <li><b>2</b><span>bandos</span></li>
-    <li><b>14</b><span>razas, macho y hembra</span></li>
+    <li><b>14</b><span>razas</span></li>
     <li><b>21</b><span>zonas del mundo</span></li>
     <li><b>47</b><span>monstruos y jefes</span></li>
     <li><b>4</b><span>monturas</span></li>
@@ -122,45 +122,49 @@
 <section class="seccion" id="bandos">
   <header class="titulo">
     <h2>Dos bandos, una guerra</h2>
-    <p>Cada bando tiene su isla, sus 7 razas y su forma de pelear. Toca un bando para ver sus razas.</p>
+    <p>Cada bando tiene su isla, sus 7 razas y su forma de pelear. Elige el tuyo.</p>
   </header>
 
-  <div class="bandos">
-    <button type="button" class="bando gatos" data-ir-bando="gatos">
-      <span class="bando-retratos" aria-hidden="true"><img src="/img/razas/gato_maine_coon.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/gato_esfinge.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/gato_mau_egipcio.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/gato_angora.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/gato_gato_negro.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/gato_siames.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/gato_gato_rubio.webp" alt="" loading="lazy" width="90" height="120"></span>
-      <span class="bando-texto">
-        <span class="bando-nombre">Gatos</span>
-        <span class="bando-lema">Rápidos, precisos y traicioneros. Pegan primero y desaparecen antes de que te des vuelta.</span>
-        <span class="bando-casa">Su casa: la isla de los gatos, del Bosque de los Bigotes a la Ciudadela del León.</span>
-        <span class="bando-link">Ver las 7 razas de gatos →</span>
+  <div class="frente">
+    <button type="button" class="campo gatos" data-ir-bando="gatos">
+      <span class="campo-luz" aria-hidden="true"></span>
+      <picture class="campo-arte">
+        <source media="(min-width: 900px)" srcset="/img/bandos/gatos.webp?v=1">
+        <img src="/img/bandos/gatos_chica.webp?v=1" alt="Maine Coon al frente, con su gente: Gato rubio samurái, Esfinge, Gato negro, Mau egipcio, Siamés y Angora" loading="lazy" width="1320" height="780">
+      </picture>
+      <span class="campo-texto">
+        <span class="campo-cuenta">7 razas</span>
+        <span class="campo-nombre">Gatos</span>
+        <span class="campo-lema">Rápidos, precisos y traicioneros. Pegan primero y desaparecen antes de que te des vuelta.</span>
+        <ul class="campo-clases" aria-label="Clases"><li>Guerrero</li><li>Mago</li><li>Arquero</li><li>Clérigo</li><li>Ladrón</li><li>Monje</li><li>Samurái</li></ul>
+        <span class="campo-casa">Isla de los gatos · del Bosque de los Bigotes a la Ciudadela del León</span>
+        <span class="campo-ir">Ver las razas de gatos <span aria-hidden="true">→</span></span>
       </span>
     </button>
-    <div class="versus" aria-hidden="true">VS</div>
-    <button type="button" class="bando perros" data-ir-bando="perros">
-      <span class="bando-retratos" aria-hidden="true"><img src="/img/razas/perro_mastin_tibetano.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/perro_golden_retriever.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/perro_labrador.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/perro_beagle.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/perro_rottweiler.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/perro_pastor_aleman.webp" alt="" loading="lazy" width="90" height="120"><img src="/img/razas/perro_husky_siberiano.webp" alt="" loading="lazy" width="90" height="120"></span>
-      <span class="bando-texto">
-        <span class="bando-nombre">Perros</span>
-        <span class="bando-lema">Aguantan, empujan y no sueltan. Donde un perro planta las patas, el terreno es suyo.</span>
-        <span class="bando-casa">Su casa: la isla de los perros, de los Prados del Hueso a la Fortaleza del Huargo.</span>
-        <span class="bando-link">Ver las 7 razas de perros →</span>
+    <div class="vs-emblema" aria-hidden="true"><span>VS</span></div>
+    <button type="button" class="campo perros" data-ir-bando="perros">
+      <span class="campo-luz" aria-hidden="true"></span>
+      <picture class="campo-arte">
+        <source media="(min-width: 900px)" srcset="/img/bandos/perros.webp?v=1">
+        <img src="/img/bandos/perros_chica.webp?v=1" alt="Rottweiler al frente, con su gente: Husky ninja, Pastor alemán, Mastín tibetano, Labrador, Beagle y Golden retriever" loading="lazy" width="1320" height="780">
+      </picture>
+      <span class="campo-texto">
+        <span class="campo-cuenta">7 razas</span>
+        <span class="campo-nombre">Perros</span>
+        <span class="campo-lema">Aguantan, empujan y no sueltan. Donde un perro planta las patas, el terreno es suyo.</span>
+        <ul class="campo-clases" aria-label="Clases"><li>Tanque</li><li>Chamán</li><li>Brujo</li><li>Rastreador</li><li>Berserker</li><li>Guardián</li><li>Ninja</li></ul>
+        <span class="campo-casa">Isla de los perros · de los Prados del Hueso a la Fortaleza del Huargo</span>
+        <span class="campo-ir">Ver las razas de perros <span aria-hidden="true">→</span></span>
       </span>
     </button>
   </div>
-
-  <figure class="foto-ancha">
-    <picture>
-      <source media="(min-width: 900px)" srcset="/img/juego/perros_grupo.jpg?v=3">
-      <img src="/img/juego/perros_grupo_chica.jpg?v=3" alt="Un Husky ninja con su grupo de perros en los Prados del Hueso" loading="lazy" width="1600" height="900">
-    </picture>
-    <figcaption>Un grupo de perros en los Prados del Hueso, con la cámara detrás del personaje, como se juega.</figcaption>
-  </figure>
 </section>
 
 <!-- ====================== RAZAS ====================== -->
 <section class="seccion" id="razas">
   <header class="titulo">
     <h2>14 razas, 14 formas de pelear</h2>
-    <p>La raza no es un adorno: es tu clase. Cada una tiene una pasiva propia y tres ramas de habilidades, y la eliges macho o hembra. Toca una raza para ver su ficha.</p>
+    <p>La raza no es un adorno: es tu clase. Cada una tiene una pasiva propia y tres ramas de habilidades. Toca una raza para ver su ficha.</p>
   </header>
 
   <div class="filtros" role="group" aria-label="Filtrar razas por bando">
@@ -172,157 +176,101 @@
   <div class="razas" id="razas-grid">
       <article class="raza gatos" data-raza="gato_maine_coon" data-bando="gatos">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Maine Coon">
-          <span class="raza-foto"><img src="/img/razas/gato_maine_coon.webp" alt="Maine Coon macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/gato_maine_coon.webp" alt="Maine Coon" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Maine Coon</span>
           <span class="raza-clase">Guerrero</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza gatos" data-raza="gato_esfinge" data-bando="gatos">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Esfinge">
-          <span class="raza-foto"><img src="/img/razas/gato_esfinge.webp" alt="Esfinge macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/gato_esfinge.webp" alt="Esfinge" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Esfinge</span>
           <span class="raza-clase">Mago</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza gatos" data-raza="gato_mau_egipcio" data-bando="gatos">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Mau egipcio">
-          <span class="raza-foto"><img src="/img/razas/gato_mau_egipcio.webp" alt="Mau egipcio macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/gato_mau_egipcio.webp" alt="Mau egipcio" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Mau egipcio</span>
           <span class="raza-clase">Arquero</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza gatos" data-raza="gato_angora" data-bando="gatos">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Angora">
-          <span class="raza-foto"><img src="/img/razas/gato_angora.webp" alt="Angora macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/gato_angora.webp" alt="Angora" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Angora</span>
           <span class="raza-clase">Clérigo</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza gatos" data-raza="gato_gato_negro" data-bando="gatos">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Gato negro">
-          <span class="raza-foto"><img src="/img/razas/gato_gato_negro.webp" alt="Gato negro macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/gato_gato_negro.webp" alt="Gato negro" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Gato negro</span>
           <span class="raza-clase">Ladrón</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza gatos" data-raza="gato_siames" data-bando="gatos">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Siamés">
-          <span class="raza-foto"><img src="/img/razas/gato_siames.webp" alt="Siamés macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/gato_siames.webp" alt="Siamés" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Siamés</span>
           <span class="raza-clase">Monje</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza gatos" data-raza="gato_gato_rubio" data-bando="gatos">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Gato rubio">
-          <span class="raza-foto"><img src="/img/razas/gato_gato_rubio.webp" alt="Gato rubio macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/gato_gato_rubio.webp" alt="Gato rubio" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Gato rubio</span>
           <span class="raza-clase">Samurái</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza perros" data-raza="perro_mastin_tibetano" data-bando="perros">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Mastín tibetano">
-          <span class="raza-foto"><img src="/img/razas/perro_mastin_tibetano.webp" alt="Mastín tibetano macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/perro_mastin_tibetano.webp" alt="Mastín tibetano" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Mastín tibetano</span>
           <span class="raza-clase">Tanque</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza perros" data-raza="perro_golden_retriever" data-bando="perros">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Golden retriever">
-          <span class="raza-foto"><img src="/img/razas/perro_golden_retriever.webp" alt="Golden retriever macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/perro_golden_retriever.webp" alt="Golden retriever" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Golden retriever</span>
           <span class="raza-clase">Chamán sanador</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza perros" data-raza="perro_labrador" data-bando="perros">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Labrador">
-          <span class="raza-foto"><img src="/img/razas/perro_labrador.webp" alt="Labrador macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/perro_labrador.webp" alt="Labrador" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Labrador</span>
           <span class="raza-clase">Brujo</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza perros" data-raza="perro_beagle" data-bando="perros">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Beagle">
-          <span class="raza-foto"><img src="/img/razas/perro_beagle.webp" alt="Beagle macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/perro_beagle.webp" alt="Beagle" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Beagle</span>
           <span class="raza-clase">Rastreador</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza perros" data-raza="perro_rottweiler" data-bando="perros">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Rottweiler">
-          <span class="raza-foto"><img src="/img/razas/perro_rottweiler.webp" alt="Rottweiler macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/perro_rottweiler.webp" alt="Rottweiler" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Rottweiler</span>
           <span class="raza-clase">Berserker</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza perros" data-raza="perro_pastor_aleman" data-bando="perros">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Pastor alemán">
-          <span class="raza-foto"><img src="/img/razas/perro_pastor_aleman.webp" alt="Pastor alemán macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/perro_pastor_aleman.webp" alt="Pastor alemán" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Pastor alemán</span>
           <span class="raza-clase">Guardián</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
       <article class="raza perros" data-raza="perro_husky_siberiano" data-bando="perros">
         <button type="button" class="raza-abrir" aria-label="Ver la ficha de Husky siberiano">
-          <span class="raza-foto"><img src="/img/razas/perro_husky_siberiano.webp" alt="Husky siberiano macho" loading="lazy" width="180" height="240"></span>
+          <span class="raza-foto"><img src="/img/razas/perro_husky_siberiano.webp" alt="Husky siberiano" loading="lazy" width="180" height="240"></span>
           <span class="raza-nombre">Husky siberiano</span>
           <span class="raza-clase">Ninja</span>
         </button>
-        <div class="sexo" role="group" aria-label="Macho o hembra">
-          <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-          <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-        </div>
       </article>
   </div>
 </section>
@@ -342,13 +290,12 @@
       <p>Con una sola cuenta tienes hasta 3 personajes: un gato y un perro, o tres razas distintas para probarlas todas. Cada uno guarda su nivel, su equipo y su oro.</p>
       <ul class="lista-check">
         <li><b>Nombre propio.</b> El nombre lo eliges tú y nadie más lo puede usar, también si entras con Gmail.</li>
-        <li><b>Macho o hembra.</b> Las 14 razas tienen las dos versiones, con pelaje y ropa propios.</li>
         <li><b>Tu cara.</b> 6 tipos de ojos y 6 de boca para que tu gato o tu perro no sea igual a otro.</li>
         <li><b>Recordar mi cuenta.</b> Marca la casilla y la próxima vez entras directo, sin escribir la contraseña.</li>
       </ul>
       <picture class="foto-extra">
         <source media="(min-width: 900px)" srcset="/img/juego/crear_personaje.jpg">
-        <img src="/img/juego/crear_personaje_chica.jpg" alt="Crear personaje: nombre, bando, raza, macho o hembra y cara" loading="lazy" width="1600" height="900">
+        <img src="/img/juego/crear_personaje_chica.jpg" alt="Crear personaje: nombre, bando, raza y cara" loading="lazy" width="1600" height="900">
       </picture>
     </div>
   </div>
@@ -729,10 +676,6 @@
       <p class="ficha-bando" id="ficha-bando"></p>
       <h2 id="ficha-nombre"></h2>
       <p class="ficha-clase" id="ficha-clase"></p>
-      <div class="sexo" role="group" aria-label="Macho o hembra">
-        <button type="button" class="sexo-b activo" data-sexo="macho" aria-pressed="true">Macho</button>
-        <button type="button" class="sexo-b" data-sexo="hembra" aria-pressed="false">Hembra</button>
-      </div>
     </div>
   </div>
   <p class="ficha-pasiva" id="ficha-pasiva"></p>
@@ -750,6 +693,6 @@
   <button type="button" class="visor-nav visor-sig" id="visor-sig" aria-label="Siguiente">&#8250;</button>
 </div>
 
-<script src="/sitio.js?v=4" defer></script>
+<script src="/sitio.js?v=5" defer></script>
 </body>
 </html>

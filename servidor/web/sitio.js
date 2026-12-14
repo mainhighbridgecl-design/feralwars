@@ -68,7 +68,7 @@
         tarjeta.setAttribute("data-sexo", sexo);
         marcarSexo(tarjeta, sexo);
         img.src = foto(raza, sexo);
-        img.alt = nombre + " " + sexo;
+        img.alt = nombre;
       });
     });
   });
@@ -101,7 +101,7 @@
     actual = raza;
     var img = $("#ficha-img");
     img.src = foto(raza, sexo);
-    img.alt = d.nombre + " " + sexo;
+    img.alt = d.nombre;
     var bando = $("#ficha-bando");
     bando.textContent = d.bando === "gatos" ? "Bando gatos" : "Bando perros";
     bando.className = "ficha-bando " + d.bando;
