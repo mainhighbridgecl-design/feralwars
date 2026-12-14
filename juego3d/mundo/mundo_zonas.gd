@@ -89,7 +89,7 @@ func preparar(c: Vector2i) -> void:
 
 
 func _process(_delta: float) -> void:
-	if objetivo == null:
+	if objetivo == null or objetivo.has_meta("regreso_caverna"):
 		return
 	var c := celda_de(objetivo.global_position)
 	_precargar(_trozo_de(c))

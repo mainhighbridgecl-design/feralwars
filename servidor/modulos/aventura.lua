@@ -12,21 +12,50 @@ end
 local function clave(id,j)
   return j.party or ("solo/"..id)
 end
-function A.crear(c,tps)
+function A.crear(c,tps,tipos)
   local api={}
   local function datos(s)
-    s.aventura=s.aventura or {grupos={},torres={}}
+    s.aventura=s.aventura or {grupos={},torres={},esperas={}}
     return s.aventura
   end
-  local function vista(g)
-    return {puerta=g.puerta,sala=g.sala,hp=g.hp,maximo=g.maximo,grupo=g.vida,
-      turnos=g.turnos,activos=contar(g.miembros),fin=g.fin,accion=g.accion}
+  -- Las esperas pertenecen a la partida, sobreviven al cambio de conexión.
+  local function esperar(a,id,clave_hasta,tick)
+    local e=a.esperas[id] or {}
+    e[clave_hasta]=tick
+    a.esperas[id]=e
+  end
+  local function iniciar(a,g,n,tick)
+    local tipo=c.puertas[g.puerta].salas[n]
+    local ficha=assert(tipos[tipo],tipo)
+    a.gen=(a.gen or 0)+1
+    g.gen,g.sala,g.hp,g.maximo=a.gen,n,ficha.vida,ficha.vida
+    g.x,g.z,g.velocidad,g.mov=g.cx,-1027,ficha.velocidad or 3,tick
+    g.ultimo=tick
   end
   local function avisar(s,g,emit)
+    local actual=s.jugadores[g.dueno]
+    if not g.miembros[g.dueno] or not actual or actual.incursion~=g.clave then
+      for uid in pairs(g.miembros) do
+        local candidato=s.jugadores[uid]
+        if candidato and candidato.incursion==g.clave then g.dueno=uid; break end
+      end
+    end
     for uid in pairs(g.miembros) do
       local j=s.jugadores[uid]
-      if j then emit(j,vista(g)) end
+      if j and j.incursion==g.clave then
+        emit(j,{version=2,puerta=g.puerta,sala=g.sala,hp=g.hp,maximo=g.maximo,
+          gen=g.gen,cx=g.cx,x=g.x,z=g.z,local_ai=uid==g.dueno,activos=contar(g.miembros)})
+      end
     end
+  end
+  local function situar(j,g)
+    j.x,j.y,j.z=g.cx,32,-1020
+  end
+  -- Cada grupo tiene coordenadas separadas. Nunca se guardan en el personaje.
+  function api.movimiento(s,j,d)
+    if not j.incursion then return d.z>-900 end
+    local g=datos(s).grupos[j.incursion]
+    return g and math.abs(d.x-g.cx)<=12 and math.abs(d.z+1024)<=12 and d.y>=30 and d.y<=46
   end
   local function salir(s,id,emit)
     local j=s.jugadores[id]
@@ -37,10 +66,11 @@ function A.crear(c,tps)
       g.miembros[id]=nil
       if next(g.miembros) then avisar(s,g,emit) else a.grupos[j.incursion]=nil end
     end
-    j.incursion=nil
+    if j.casa then j.x,j.y,j.z=j.casa.x,j.casa.y,j.casa.z end
+    j.incursion,j.casa=nil,nil
     emit(j,{salida=true})
   end
-  function api.accion(s,id,d,emit,premio)
+  function api.accion(s,id,d,emit,premio,limite)
     local j=s.jugadores[id]
     if not j or s.bg then return end
     if d.op=="salir" then salir(s,id,emit); return end
@@ -50,17 +80,27 @@ function A.crear(c,tps)
     local g=a.grupos[k]
     local function aviso(t) emit(j,{aviso=t}) end
     if d.op=="entrar" then
+      if d.version~=2 then return aviso("Actualiza el juego para entrar en tiempo real.") end
       local p=c.puertas[d.i]
-      if not cerca(j,p,11) or j.incursion then return end
+      if j.incursion then return end
+      if not cerca(j,p,11) then return aviso("Acércate a la entrada.") end
       if j.progreso.nivel<p.nivel then return aviso("Necesitas nivel "..p.nivel) end
-      if (j.descanso or 0)>s.tick then return aviso("Descansa antes de volver a entrar.") end
+      if ((a.esperas[id] or {}).descanso or 0)>s.tick then return aviso("Descansa antes de volver a entrar.") end
       if not g then
-        g={puerta=d.i,sala=1,vida=100,hp=100,maximo=100,turnos=0,miembros={},ultimo=s.tick}
+        local cx=-1024
+        local usados={}
+        for _,otro in pairs(a.grupos) do usados[otro.cx]=true end
+        while usados[cx] do cx=cx-64 end
+        g={puerta=d.i,clave=k,cx=cx,miembros={},dueno=id}
+        iniciar(a,g,1,s.tick)
         a.grupos[k]=g
       end
-      if g.puerta~=d.i or g.fin or g.sala>1 then return aviso("Tu grupo ya tiene una expedición.") end
+      if g.puerta~=d.i or g.sala>1 then return aviso("Tu grupo ya tiene una expedición.") end
+      j.casa={x=j.x,y=j.y,z=j.z}
       j.incursion=k
-      g.miembros[id]=0
+      j.cerca=nil
+      situar(j,g)
+      g.miembros[id]={golpes=0,seq=0}
       avisar(s,g,emit)
       return
     end
@@ -73,51 +113,67 @@ function A.crear(c,tps)
         j.oro=j.oro-12
         if not premio(j,"pocion_1",false) then j.oro=j.oro+12 end
       elseif p.tipo=="recurso" then
-        j.extraido=j.extraido or {}
-        if (j.extraido[d.i] or 0)>s.tick then return aviso("Este recurso se está regenerando.") end
-        if premio(j,p.item,false) then j.extraido[d.i]=s.tick+120*tps end
+        if ((a.esperas[id] or {})[d.i] or 0)>s.tick then return aviso("Este recurso se está regenerando.") end
+        if premio(j,p.item,false) then esperar(a,id,d.i,s.tick+120*tps) end
       end
       return
     end
-    if not g or g.fin or j.incursion~=k or not g.miembros[id] or not cerca(j,c.puertas[g.puerta],12) then return end
-    if d.op~="atacar" and d.op~="guardia" and d.op~="curar" then return end
-    if (j.mov_raid or 0)>s.tick or d.turnos~=g.turnos then return end
-    j.mov_raid=s.tick+tps
-    g.ultimo=s.tick
-    g.miembros[id]=g.miembros[id]+1
-    local fuerte=(g.turnos%3==2)
-    local golpe=d.op=="atacar" and 34 or (d.op=="guardia" and 14 or 0)
-    local contra=fuerte and 35 or 9
-    if d.op=="curar" then g.vida=math.min(100,g.vida+34) end
-    if d.op=="guardia" then contra=0 end
-    g.hp=math.max(0,g.hp-golpe)
-    g.turnos=g.turnos+1
-    g.accion=j.nombre.." · "..d.op
-    if g.hp==0 then
-      if g.sala==3 then
-        g.fin="victoria"
-        for uid,n in pairs(g.miembros) do
-          local m=s.jugadores[uid]
-          if n>0 and m and m.ko==0 and clave(uid,m)==k and cerca(m,c.puertas[g.puerta],12) then
-            m.descanso=s.tick+tps*120
-            premio(m,g.puerta,true)
-          end
-        end
-      else
-        g.sala=g.sala+1
-        g.maximo=60+40*g.sala
-        g.hp=g.maximo
-        g.vida=math.min(100,g.vida+22)
+    if not g or j.incursion~=k or not g.miembros[id] or d.gen~=g.gen then return end
+    if d.op=="posicion" and g.dueno==id then
+      if type(d.x)~="number" or type(d.z)~="number" or g.mov>=s.tick then return end
+      local paso=g.velocidad*1.8*math.min(1,(s.tick-g.mov)/tps)+0.6
+      if math.abs(d.x-g.cx)<=12 and math.abs(d.z+1024)<=12 and cerca(d,g,paso) then
+        g.x,g.z,g.mov=d.x,d.z,s.tick
       end
-    else
-      g.vida=math.max(0,g.vida-contra)
-      if g.vida==0 then g.fin="derrota" end
+      return
     end
+    if d.op~="impacto" or not cerca(j,g,22) then return end
+    local m=g.miembros[id]
+    if type(d.seq)~="number" or d.seq<=m.seq or d.seq~=math.floor(d.seq) then return end
+    if type(d.dano)~="number" or not (d.dano>=1 and d.dano<=(limite or 0)) then return end
+    if m.tick~=s.tick then m.tick,m.n=s.tick,0 end
+    if m.n>=16 then return end
+    m.n,m.seq,m.golpes=m.n+1,d.seq,m.golpes+1
+    g.hp=math.max(0,g.hp-math.floor(d.dano))
+    g.ultimo=s.tick
+    if g.hp>0 then return end
     avisar(s,g,emit)
+    if g.sala<3 then
+      iniciar(a,g,g.sala+1,s.tick)
+      for uid in pairs(g.miembros) do
+        local otro=s.jugadores[uid]
+        if otro and otro.incursion==k then situar(otro,g) end
+      end
+      avisar(s,g,emit)
+      return
+    end
+    a.grupos[k]=nil
+    for uid,aporte in pairs(g.miembros) do
+      local otro=s.jugadores[uid]
+      if otro and otro.incursion==k then
+        if aporte.golpes>0 and otro.ko==0 and clave(uid,otro)==k then
+          esperar(a,uid,"descanso",s.tick+tps*120)
+          premio(otro,g.puerta,true)
+        end
+        salir(s,uid,emit)
+      end
+    end
   end
   function api.tick(s,emit,ahora)
-    if s.bg or s.tick%tps~=0 then return end
+    if s.bg then return end
     local a=datos(s)
+    if s.tick%2==0 then
+      for _,g in pairs(a.grupos) do avisar(s,g,emit) end
+    end
+    if s.tick%tps~=0 then return end
+    if s.tick%(tps*10)==0 then
+      for uid,e in pairs(a.esperas) do
+        for key,hasta in pairs(e) do
+          if hasta<=s.tick then e[key]=nil end
+        end
+        if not next(e) then a.esperas[uid]=nil end
+      end
+    end
     local tramo=math.floor(ahora/240)
     local estacion=math.floor(ahora/16800)%4+1
     local horas=({12,14,9,10})[estacion]
@@ -137,7 +193,7 @@ function A.crear(c,tps)
       for uid in pairs(g.miembros) do
         local j=s.jugadores[uid]
         if not j or j.incursion~=k then g.miembros[uid]=nil
-        elseif j.ko~=0 or clave(uid,j)~=k or s.tick-g.ultimo>90*tps or not cerca(j,c.puertas[g.puerta],12) then
+        elseif j.ko~=0 or clave(uid,j)~=k or s.tick-g.ultimo>180*tps then
           salir(s,uid,emit)
         end
       end
@@ -168,7 +224,7 @@ function A.crear(c,tps)
             cercanas[#cercanas+1]={i=i,dueno=t.dueno,avance=t.avance,disputa=t.disputa}
           end
         end
-        if #cercanas>0 or s.tick%(tps*5)==0 then emit(j,{torres=cercanas,utc=ahora,sucesos=s.sucesos}) end
+        if #cercanas>0 or s.tick%(tps*5)==0 then emit(j,{version=2,torres=cercanas,utc=ahora,sucesos=s.sucesos}) end
       end
     end
   end

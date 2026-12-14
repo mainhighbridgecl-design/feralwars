@@ -38,8 +38,6 @@ var lanzador: Lanzador = null
 var aventura: Node
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_instance_valid(aventura) and is_instance_valid(aventura.panel):
-		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
 		jugador.saltar()
 		get_viewport().set_input_as_handled()
@@ -443,7 +441,8 @@ func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
 func _guardar_local() -> void:
 	if _local and is_instance_valid(jugador) and not jugador.ko:
 		# al salir el jugador puede estar ya fuera del árbol: su position es la global (cuelga de esta escena en el origen)
-		Red.guardar_personaje_local(jugador.global_position if jugador.is_inside_tree() else jugador.position)
+		var punto: Vector3 = jugador.global_position if jugador.is_inside_tree() else jugador.position
+		Red.guardar_personaje_local(jugador.get_meta("regreso_caverna",punto))
 
 
 func _notification(what: int) -> void:

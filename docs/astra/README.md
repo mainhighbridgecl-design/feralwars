@@ -49,15 +49,17 @@ Faltan pruebas con dos sesiones reales de Nakama, reconexión, carga y latencia,
 
 ## Expediciones y exploración
 
-La escena principal añade siete mazmorras de tres salas. El desafío es táctico, con vida compartida y valores fijos de ataque, guardia y curación. Solo se puede entrar en la primera sala. Para cobrar hay que participar, seguir en el grupo y permanecer en la entrada. Cada victoria da una pieza de la raza del personaje (80 % épica, 20 % legendaria), o 100 de oro si falta espacio o no hay pieza compatible. El descanso dura dos minutos dentro de la partida. Los rivales del mundo dejan de perseguir al jugador durante la expedición. El personaje permanece en el mundo y sigue expuesto a PvP.
+Las siete mazmorras tienen tres salas con combate en tiempo real. El jugador conserva su movimiento, vida, equipo, cámara, ataque básico y habilidades. Los enemigos usan los modelos y estadísticas del catálogo del mundo. Se entra por la primera sala y se avanza al derrotar a cada enemigo. La salida devuelve al personaje a la entrada. Un KO sigue las reglas de reaparición del mundo. El servidor separa a los grupos y valida los impactos por enemigo, distancia y secuencia. Para cobrar hay que participar y seguir dentro de la expedición al vencer al jefe. Cada victoria da una pieza de la raza del personaje (80 % épica, 20 % legendaria), o 100 de oro si falta espacio o no hay pieza compatible. El descanso dura dos minutos dentro de la partida. La posición temporal de la sala no sustituye a la del personaje guardado. El descanso y los tiempos de regeneración se mantienen al reconectar a la misma partida.
 
 El mapa y el minimapa comparten filtro. Hay siete torres en disputa, seis vendedores de pociones con horario y recorrido local, 38 recursos y siete encuentros asociados al clima o la noche. El dominio territorial y la regeneración en línea pertenecen a la partida. La guía local se puede omitir. La selección muestra modelos giratorios y el inventario permite ordenar, filtrar y probar el aspecto del equipo.
 
-Actualizar cliente y servidor juntos en un entorno de prueba. Nakama necesita los módulos aventura.lua, fauna_astra.lua y gatos_vs_perros.lua y acceso a juego/datos/aventura.json como datos/aventura.json junto a los demás catálogos. El protocolo añade 74 (acción) y 75 (respuesta). No activar en producción sin verificar con dos sesiones, incluyendo salida de grupo, interrupción de red y persistencia de los premios al volver a iniciar sesión.
+Actualizar cliente y servidor juntos en un entorno de prueba. Nakama necesita los módulos aventura.lua, fauna_astra.lua y gatos_vs_perros.lua y acceso a juego/datos/aventura.json como datos/aventura.json junto a los demás catálogos. La versión 2 del protocolo utiliza 74 (acción) y 75 (respuesta). No activar en producción sin verificar con dos sesiones, incluyendo salida de grupo, interrupción de red y persistencia de los premios al volver a iniciar sesión.
 
 ```sh
-godot --headless --quit-after 5 res://pruebas/aventura.tscn
+godot --headless --fixed-fps 60 --quit-after 120 res://pruebas/aventura.tscn
+godot --headless --quit-after 30 res://pruebas/movil.tscn
 lua pruebas/aventura.lua
+python3 pruebas/red_local.py
 ```
 
-Las pruebas locales cubren el visor, la carga de salas, los filtros, la activación de eventos y el aislamiento de grupos simulados. Queda recorrer los puntos en el terreno completo y medir el rendimiento en dispositivos. Las poses usan el shader de vóxeles. Los perfiles de 30 y 60 FPS son límites, no garantías.
+La prueba de red necesita Godot, Python 3 con websockets 16 y Lua o texlua. Ejecuta dos clientes Godot en un proceso y el módulo de partida Lua mediante un adaptador WebSocket en 127.0.0.1:37561 con almacenamiento en memoria. Envía impactos de prueba duplicados, verifica el botín y reconecta al primer jugador. El movimiento, la IA, el ataque básico y el lanzamiento desde el HUD se prueban aparte en aventura.tscn. La prueba móvil simula tamaños de pantalla, pulsaciones y tiempos de cuadro. Queda recorrer los puntos en el terreno completo y medir el rendimiento en dispositivos. Las poses usan el shader de vóxeles. Los perfiles de 30 y 60 FPS son límites, no garantías.

@@ -5,9 +5,11 @@ signal premio_fauna(datos: Dictionary)
 
 signal aventura(datos: Dictionary)
 
-func expedicion(op: String, i := 0, turnos := 0) -> void:
+func expedicion(op: String, i := 0, detalles := {}) -> void:
 	if en_mundo and not en_batalla:
-		_enviar_dato(74, {"op": op, "i": i, "turnos": turnos})
+		var d := {"op":op,"i":i,"version":2}
+		d.merge(detalles)
+		_enviar_dato(74,d)
 
 func consultar_fauna(n: int, zona: Array) -> void:
 	_enviar_dato(70, {"v": 1, "n": n, "zona": zona})
