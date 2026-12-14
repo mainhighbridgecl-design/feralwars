@@ -25,14 +25,19 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 fs.mkdirSync(SALIDA, { recursive: true });
 
-for (const raza of RAZAS) {
+// con: la ropa de siempre (<cuadro>.glb + cara "vestida"); sin: el cuerpo desnudo, sin arma, que ataca con el zarpazo
+const VARIANTES = [
+  { sufijo: '', cuerpo: (r, c) => `arte3d/personajes/${r}/${c}.glb`, cara: 'vestida_' },
+  { sufijo: '_sin', cuerpo: (r, c) => `arte3d/personajes/${r}/cuerpo_${c.replace('ataque', 'zarpazo')}.glb`, cara: '' },
+];
+for (const v of VARIANTES) for (const raza of RAZAS) {
   const doc = await io.read(path.join(RAIZ, `arte3d/personajes/${raza}/quieto.glb`));
   const escena = doc.getRoot().getDefaultScene() || doc.getRoot().listScenes()[0];
   // vaciar y armar desde cero
   const piezas = [];
   for (const cuadro of CUADROS) {
-    const rutas = [`arte3d/personajes/${raza}/${cuadro}.glb`,
-      `arte3d/caras/${raza}/vestida_ojos_0.glb`, `arte3d/caras/${raza}/vestida_boca_0.glb`];
+    const rutas = [v.cuerpo(raza, cuadro),
+      `arte3d/caras/${raza}/${v.cara}ojos_0.glb`, `arte3d/caras/${raza}/${v.cara}boca_0.glb`];
     const padre = doc.createNode(cuadro);
     for (const r of rutas) {
       const abs = path.join(RAIZ, r);
@@ -59,7 +64,7 @@ for (const raza of RAZAS) {
   await doc.transform(prune(), dedup(), weld(),
     quantize({ pattern: /^(POSITION|NORMAL|COLOR_0)$/, quantizePosition: 14, quantizeColor: 8, quantizeNormal: 8 }),
     meshopt({ encoder: MeshoptEncoder, level: 'high' }));
-  const sal = path.join(SALIDA, `${raza}.glb`);
+  const sal = path.join(SALIDA, `${raza}${v.sufijo}.glb`);
   await io.write(sal, doc);
-  console.log(raza, Math.round(fs.statSync(sal).size / 1024) + ' KB');
+  console.log(raza + v.sufijo, Math.round(fs.statSync(sal).size / 1024) + ' KB');
 }

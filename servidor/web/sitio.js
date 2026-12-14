@@ -146,7 +146,7 @@
   }
   function visor3d() {
     if (!visorP) {
-      visorP = import("/visor3d.js?v=1").then(function (m) {
+      visorP = import("/visor3d.js?v=2").then(function (m) {
         return m.montar(escena, {
           alCambiar: function (caminando) {
             var b = $('[data-accion="caminar"]', escena);
@@ -157,16 +157,32 @@
     }
     return visorP;
   }
+  var sinRopa = false;
+  var razaVisor = null;
+  function marcarRopa() {
+    $$("[data-ropa]", escena).forEach(function (b) {
+      b.setAttribute("aria-pressed", (b.getAttribute("data-ropa") === "sin") === sinRopa ? "true" : "false");
+    });
+  }
   function modelo3d(raza, bando) {
     if (!escena || !hayWebGL()) return;
+    if (raza !== razaVisor) { sinRopa = false; marcarRopa(); }
+    razaVisor = raza;
     escena.classList.add("con-3d");
     visor3d().then(function (v) {
       v.pausar(false);
-      v.cargar(raza, bando === "gatos" ? [1.0, 0.72, 0.45] : [0.6, 0.8, 1.0]);
+      v.cargar(raza, bando === "gatos" ? [1.0, 0.72, 0.45] : [0.6, 0.8, 1.0], sinRopa);
     }).catch(function () { escena.classList.remove("con-3d"); });
   }
   if (escena) {
-    $$(".escena-b", escena).forEach(function (b) {
+    $$("[data-ropa]", escena).forEach(function (b) {
+      b.addEventListener("click", function () {
+        sinRopa = b.getAttribute("data-ropa") === "sin";
+        marcarRopa();
+        if (razaVisor) modelo3d(razaVisor, datos && datos[razaVisor] && datos[razaVisor].bando);
+      });
+    });
+    $$("[data-accion]", escena).forEach(function (b) {
       b.addEventListener("click", function () {
         if (!visorP) return;
         visorP.then(function (v) {

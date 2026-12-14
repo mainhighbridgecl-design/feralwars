@@ -138,7 +138,7 @@ export function montar(caja, opciones = {}) {
   const ro = new ResizeObserver(medir);
   ro.observe(caja);
 
-  function encuadrar(nodo) {
+  function encuadrar(nodo, camaraTambien) {
     const b = new Box3().setFromObject(nodo);
     const tam = b.getSize(new Vector3());
     const centro = b.getCenter(new Vector3());
@@ -146,6 +146,7 @@ export function montar(caja, opciones = {}) {
     soporte.position.set(-centro.x, -b.min.y, -centro.z);
     suelo.scale.setScalar(Math.max(tam.x, tam.z) * 0.75);
     suelo.position.y = 0.002;
+    if (!camaraTambien) return;
     const objetivo = new Vector3(0, tam.y * 0.47, 0);
     const dist = (Math.max(tam.y, tam.x * 1.1) * 0.8) / Math.tan(MathUtils.degToRad(camara.fov / 2));
     const giro = opciones.giro ?? -0.7;
@@ -154,14 +155,17 @@ export function montar(caja, opciones = {}) {
     controles.update();
   }
 
-  async function cargar(r, colorRim) {
+  // sin: el animal sin armadura ni arma (<raza>_sin.glb), que ataca con el zarpazo
+  async function cargar(r, colorRim, sin = false) {
+    const misma = raza === r && cuadros;
     raza = r;
+    const clave = r + (sin ? '_sin' : '');
     if (colorRim) material.uniforms.colorRim.value.set(...colorRim);
     caja.classList.remove('listo', 'fallo');
     caja.classList.add('cargando');
     try {
-      if (!cache[r]) cache[r] = loader.loadAsync(`/modelos/${r}.glb?v=1`);
-      const gltf = await cache[r];
+      if (!cache[clave]) cache[clave] = loader.loadAsync(`/modelos/${clave}.glb?v=1`);
+      const gltf = await cache[clave];
       if (raza !== r) return;
       soporte.clear();
       const raiz = gltf.scene;
@@ -171,7 +175,7 @@ export function montar(caja, opciones = {}) {
       anim = null;
       caminando = false;
       mostrar(0);
-      encuadrar(cuadros[0]);
+      encuadrar(cuadros[0], !misma);
       caja.classList.remove('cargando');
       caja.classList.add('listo');
     } catch (e) {

@@ -377,9 +377,15 @@ figcaption { color: var(--tenue); font-size: .88rem; margin-top: 8px; }
 .con-3d .escena-b { font: inherit; font-size: .82rem; font-weight: 800; color: var(--crema); cursor: pointer;
   background: rgba(18,14,22,.78); border: 1px solid rgba(255,255,255,.16); padding: 6px 12px; border-radius: 999px; }
 .con-3d .escena-b:hover { border-color: var(--oro); }
+.escena-ropa { display: none; }
+.con-3d .escena-ropa { display: flex; position: absolute; left: 10px; top: 10px; z-index: 2; padding: 3px; gap: 2px;
+  background: rgba(18,14,22,.78); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; }
+.con-3d .escena-ropa .escena-b { border: 0; background: transparent; padding: 4px 11px; font-size: .76rem; color: var(--tenue); }
+.con-3d .escena-ropa .escena-b[aria-pressed="true"] { background: var(--oro); color: #120e16; }
 .con-3d .escena-b[aria-pressed="true"] { background: var(--oro); color: #120e16; border-color: var(--oro); }
 .con-3d .escena-pista { display: block; position: absolute; right: 12px; top: 10px; margin: 0; z-index: 2; pointer-events: none;
   font-size: .74rem; color: var(--tenue); background: rgba(18,14,22,.6); padding: 3px 9px; border-radius: 999px; }
+.con-3d .escena-pista { top: auto; bottom: 56px; right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .con-3d.cargando .escena-carga { display: block; position: absolute; left: 50%; top: 45%; width: 34px; height: 34px; margin: -17px; z-index: 2;
   border: 3px solid rgba(255,211,90,.25); border-top-color: var(--oro); border-radius: 50%; animation: girar .8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
