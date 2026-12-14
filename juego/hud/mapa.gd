@@ -47,6 +47,7 @@ class Minimapa extends Control:
 	var camara: Camera3D
 	var marcador = null              # Vector2 (celda) o null
 	var mundo: Node = null
+	var sala: Node3D
 	var _vista: Control
 
 	func _ready() -> void:
@@ -77,12 +78,36 @@ class VistaMini extends Control:
 	const D := preload("res://juego/hud/mapa_dibujo.gd")
 	var mini: Minimapa
 
+	func _dibujar_sala(c: Vector2, radio: float) -> void:
+		var escala := radio*0.053
+		var borde := Vector2.ONE*11.5*escala
+		draw_circle(c,radio,Color("0c192a"))
+		draw_arc(c,radio-2,0,TAU,64,Color("deb576"),3,true)
+		draw_rect(Rect2(c-borde,2*borde),Color("1b3950"))
+		draw_rect(Rect2(c-borde,2*borde),Color("7298ab"),false,2)
+		for i in range(-1,2):
+			draw_line(c+Vector2(i*30,-borde.y),c+Vector2(i*30,borde.y),Color("31536a"),1)
+			draw_line(c+Vector2(-borde.x,i*30),c+Vector2(borde.x,i*30),Color("31536a"),1)
+		draw_string(get_theme_default_font(),c+Vector2(-45,-radio+28),"N",HORIZONTAL_ALIGNMENT_CENTER,90,17,Color("c5dbf3"))
+		var enemigo = mini.sala.get("enemigo")
+		if is_instance_valid(enemigo) and enemigo.vida>0:
+			var rival: Vector3 = mini.sala.to_local(enemigo.global_position)
+			var centro := c+Vector2(rival.x,rival.z)*escala
+			draw_circle(centro,10,Color("381428"))
+			draw_circle(centro,7,Color("ff665e"))
+		var local := mini.sala.to_local(mini.jugador.global_position)
+		var a: float = mini.jugador.angulo() if mini.jugador.has_method("angulo") else 0.0
+		D.dibujar_flecha(self,c+Vector2(local.x,local.z)*escala,Vector2(sin(a),cos(a)),10,D.DORADO)
+
 	func _draw() -> void:
 		var jugador := mini.jugador
 		if jugador == null or not is_instance_valid(jugador):
 			return
 		var c := size / 2.0
 		var radio := mini.radio()
+		if is_instance_valid(mini.sala):
+			_dibujar_sala(c,radio)
+			return
 		var z := Minimapa.ZOOM
 		var yo := D.a_pixel(jugador.global_position)
 		var medio := Vector2(radio, radio) / z

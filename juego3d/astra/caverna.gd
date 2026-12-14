@@ -41,35 +41,7 @@ func _solido(tam: Vector3, centro: Vector3) -> void:
 func construir(p: Dictionary, numero: int) -> void:
 	sala = numero
 	var color := Color.from_string(p.color,Color.SLATE_GRAY)
-	var bloques := []
-	for x in range(-12,13):
-		for z in range(-12,13):
-			var borde := absi(x)==12 or absi(z)==12
-			var alto := 0
-			if borde:
-				alto = 4+numero if posmod(x+z,4)==0 else 3
-			for y in range(-1,alto):
-				var tono := color.darkened(0.34+0.045*posmod(x*13+z*7,4))
-				if borde:
-					tono = color.lightened(0.25) if y==alto-1 else color.darkened(0.52)
-				elif maxi(absi(x),absi(z))==numero+4:
-					tono = color.darkened(0.16)
-				bloques.append([Vector3(x,y+0.5,z),tono])
-	var piezas := MultiMesh.new()
-	var cubo := BoxMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	cubo.material = mat
-	piezas.mesh = cubo
-	piezas.transform_format = MultiMesh.TRANSFORM_3D
-	piezas.use_colors = true
-	piezas.instance_count = bloques.size()
-	for i in bloques.size():
-		piezas.set_instance_transform(i,Transform3D(Basis.IDENTITY,bloques[i][0]))
-		piezas.set_instance_color(i,bloques[i][1])
-	var inst := MultiMeshInstance3D.new()
-	inst.multimesh = piezas
-	add_child(inst)
+	preload("res://juego3d/astra/santuario.gd").new().decorar(self,p,numero)
 	_solido(Vector3(25,1,25),Vector3(0,-0.5,0))
 	for lado in [-12,12]:
 		_solido(Vector3(1,12,25),Vector3(lado,6,0))
