@@ -8,6 +8,7 @@ extends Node
 ##   - Al terminar (Red.bg_fin) muestra el resultado y las monedas ganadas, y a los 8 s vuelve al mundo donde estaba.
 
 const Son := preload("res://juego3d/audio/son.gd")
+const HUD := preload("res://juego/hud/hud.gd")
 const COLOR := {"gatos": Color(0.91, 0.59, 0.28), "perros": Color(0.32, 0.55, 0.89), "": Color(0.89, 0.75, 0.36)}
 const VOLVER_EN := 8.0
 
@@ -270,6 +271,7 @@ func _armar_marcador() -> void:
 	var raiz := Control.new()
 	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.modulate.a = HUD.OPACIDAD                    # misma transparencia que el resto del HUD
 	_capa.add_child(raiz)
 	_marcador = Label.new()
 	_marcador.name = "MarcadorBG"

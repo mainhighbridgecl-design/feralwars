@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const Sala := preload("res://juego3d/astra/caverna.gd")
+const HUD := preload("res://juego/hud/hud.gd")
 const CAT := "res://juego/datos/aventura.json"
 const AJUSTES := "user://aventura.cfg"
 var datos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAT))
@@ -63,6 +64,7 @@ func _ready() -> void:
 	add_child(capa)
 	capa.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	capa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	capa.modulate.a = HUD.OPACIDAD                       # misma transparencia que el resto del HUD
 	config.load(AJUSTES)
 	inicio = juego.jugador.global_position
 	paso = clampi(int(config.get_value("guia","paso",0)),0,4)
@@ -86,6 +88,7 @@ func _ready() -> void:
 	salida.offset_top = 18
 	salida.offset_bottom = 86
 	salida.hide()
+	salida.modulate.a = HUD.OPACIDAD
 	salida.pressed.connect(_salir)
 	Red.aventura.connect(_recibir)
 	Red.desconectado.connect(_al_corte)
