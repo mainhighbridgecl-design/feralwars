@@ -72,42 +72,32 @@ float crater(vec2 p, vec2 centro, float radio) {
 	return 1.0 - smoothstep(radio * 0.70, radio, length(p - centro));
 }
 
-// Bóveda opaca incluso en calidad mínima. El canal B de los cúmulos
-// representa turbulencia, nunca transparencia. Sólo X es periódica.
-float vapor(vec2 p, float deriva) {
-	return textureLod(cumulos, vec2(p.x + deriva,0.5+0.48*p.y),0.0).b;
-}
+// Iluminación precalculada de seis bancos de cúmulos superpuestos.
+// El valor de la textura controla el tono de gris, nunca la transparencia.
+uniform sampler2D banco_tormenta : repeat_enable, filter_linear_mipmap;
 
 vec3 temporal(vec3 v, float dia) {
-	vec2 p = v.xz / (1.0 + max(v.y,0.0));
-	vec2 q = mat2(vec2(0.8,0.6),vec2(-0.6,0.8))*p;
-	float frente = vapor(vec2(p.x*0.125,p.y),fase_viento+0.13);
-	float alto = vapor(vec2(q.x*0.24,q.y),fase_viento+0.58);
-	float masa = 0.68*frente+0.32*alto;
-	if (detalle) {
-		float jirones = vapor(vec2(p.x*0.57, sin(p.y*3.8+frente)),2.0*fase_viento);
-		masa += 0.18*(jirones-0.5);
-	}
-	float elev = asin(max(0.0,v.y));
+	float elev = asin(clamp(v.y,0.0,1.0));
 	float az = atan(v.z,v.x+0.000001)/TAU;
-	if (elev<0.95) {
-		float r = az + fase_viento;
-		float h = elev+0.012*sin(r*TAU*5.0);
-		float campo = textureLod(cumulos,vec2(r,clamp(h*1.18,0.01,0.99)),1.5).b;
-		float remolino = textureLod(cumulos,vec2(2.0*az+fase_viento,0.5+0.48*sin(h*3.4+campo*0.23)),1.6).b;
-		masa = mix(masa,0.64*campo+0.22*remolino+0.14*alto,1.0-smoothstep(0.58,0.95,elev));
+	float lod = detalle ? 0.0 : 1.0;
+	float altura = elev*0.69 + 0.022;
+	vec2 uv = vec2(az+fase_viento,altura);
+	// Deriva lenta, periódica y continua entre las capas.
+	uv.x += 0.008*sin(TAU*(fase_viento-altura*1.25));
+	uv.y += 0.009*sin(TAU*(az*3.0+fase_viento*2.0));
+	float luz = textureLod(banco_tormenta,uv,lod).r;
+	// En el cenit se pasa a una proyección plana sin la singularidad del azimut.
+	if (elev>0.88) {
+		vec2 polo = vec2(0.41+fase_viento,0.53)+v.xz*vec2(0.145,0.65);
+		float techo = textureLod(banco_tormenta,polo,lod).r;
+		luz = mix(luz,techo,smoothstep(0.88,1.24,elev));
 	}
-	float claro = smoothstep(0.0,0.99,masa);
+	vec3 carbon = vec3(0.079,0.084,0.096);
+	vec3 plomo = vec3(0.283,0.30,0.325);
+	vec3 ceniza = vec3(0.53,0.55,0.58);
+	vec3 nube = mix(carbon,plomo,smoothstep(0.0,0.56,luz));
+	nube = mix(nube,ceniza,smoothstep(0.44,1.0,luz));
 	float bruma = 1.0-smoothstep(0.0,0.25,v.y);
-	vec3 carbon = vec3(0.052,0.056,0.065);
-	vec3 plomo = vec3(0.265,0.275,0.29);
-	vec3 ceniza = vec3(0.49,0.50,0.52);
-	vec3 nube = mix(carbon,plomo,smoothstep(0.0,0.55,claro));
-	nube = mix(nube,ceniza,smoothstep(0.48,1.0,claro));
-	if (detalle && elev<0.75) {
-		vec2 perfil = vec2(az+fase_viento*2.0+0.15,(elev-0.12)*1.88+0.176);
-		nube = estrato(nube,perfil,0.70,carbon,plomo*1.24,0.0);
-	}
 	nube = mix(nube,vec3(0.40,0.41,0.43),0.91*bruma);
 	return nube * mix(0.48,1.0,dia);
 }
