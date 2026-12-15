@@ -52,6 +52,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not lanzador.lanzar_slot(k - KEY_1):
 				pass
 			get_viewport().set_input_as_handled()
+	if event is InputEventKey and not event.pressed and lanzador != null:
+		var k2: int = event.physical_keycode
+		if k2 >= KEY_1 and k2 <= KEY_4:
+			lanzador.soltar_slot(k2 - KEY_1)                # las que se cargan manteniendo (Disparo cargado)
+			get_viewport().set_input_as_handled()
 
 
 var _capa_bots: Control = null
@@ -168,6 +173,7 @@ func _ready() -> void:
 	add_child(lanzador)
 	hud.lanzador = lanzador
 	hud.habilidad.connect(lanzador.lanzar_slot)
+	hud.habilidad_soltada.connect(lanzador.soltar_slot)
 	lanzador.fallo.connect(hud.sacudir_slot)
 	lanzador.mana_cambiado.connect(func(a: int, m: int) -> void: hud.poner_mana(a, m))
 	lanzador.lanzada.connect(func(id: String, d: Dictionary) -> void:
@@ -198,6 +204,7 @@ func _ready() -> void:
 	ciclo.sol = $Sol
 	ciclo.ambiente = $Ambiente
 	ciclo.calendario = calendario
+	mundo.region_cambiada.connect(ciclo.region)
 	ciclo.cambio_de_dia.connect(hud.poner_dia)
 	ciclo.direccion_solar_actualizada.connect(mundo.actualizar_sol_del_agua)
 	add_child(ciclo)

@@ -161,6 +161,8 @@ static func _ruta_ocio(ruta: String) -> String:
 	var f := ruta.get_file().get_basename()
 	if f == "quieto":
 		return dir + "/ocio.glb"
+	if f.ends_with("_quieto_dos"):                     # con el arma de dos manos: en la pose el arma no va
+		return dir + "/" + f.trim_suffix("_quieto_dos") + "_ocio.glb"
 	if f.ends_with("_quieto"):
 		return dir + "/" + f.trim_suffix("_quieto") + "_ocio.glb"
 	if f.begins_with("casco_"):

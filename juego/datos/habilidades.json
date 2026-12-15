@@ -1068,17 +1068,26 @@
        "icono": "flecha",
        "mana": 10,
        "enfriamiento": 6,
-       "texto": "Carga 1 s y dispara una flecha fuerte (220%).",
+       "texto": "Mantén apretado para tensar el arco: mientras más cargas (hasta 1,5 s), más lejos llega (7 a 15 bloques) y más daño hace (120% a 260%). Atraviesa enemigos; cada uno recibe 15% menos.",
        "fila": 0,
        "col": 1,
        "nivel": 1,
        "rango_max": 5,
-       "efecto": "Flecha que brilla cada vez más mientras carga; sale con estela verde y anillo de viento.",
+       "efecto": "La flecha va en el arco del gato y brilla cada vez más mientras tensa; sale con estela verde y un anillo de viento más grande cuanto más cargó.",
        "mecanica": {
-        "forma": "proyectil",
-        "alcance": 10,
-        "pct": 220,
-        "retraso": 1
+        "forma": "linea",
+        "alcance": 15,
+        "pct": 260,
+        "perfora": true,
+        "ancho": 0.9,
+        "carga": {
+         "max": 1.5,
+         "tope": 4.0,
+         "alcance_min": 7,
+         "pct_min": 120,
+         "cae": 15,
+         "lento": 35
+        }
        },
        "id": "mau_egipcio__disparo_cargado"
       },

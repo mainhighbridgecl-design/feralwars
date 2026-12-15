@@ -15,9 +15,10 @@ const ALTO_AGUA := 1.55
 const GATO := "gato_maine_coon"         # el guerrero gato del ícono del juego
 const PERRO := "perro_rottweiler"       # y el perro de enfrente
 
-const PASTO := Color8(90, 156, 72)
-const PASTO_GATO := Color8(108, 160, 66)    # el lado gato es un poco más dorado
-const PASTO_PERRO := Color8(74, 150, 86)    # y el perro un poco más azulado
+const Paisaje = preload("res://juego3d/mundo/paisaje.gd")
+const PASTO := Color("759554")
+const PASTO_GATO := Color("67976e")
+const PASTO_PERRO := Color("819455")
 const TIERRA := Color8(128, 88, 56)
 const PIEDRA := Color8(122, 120, 128)
 const PIEDRA_OSCURA := Color8(92, 90, 100)
@@ -50,10 +51,6 @@ func _ready() -> void:
 	_material.shader = load("res://juego3d/materiales/cubo_mundo.gdshader")
 	_material_cubo = ShaderMaterial.new()
 	_material_cubo.shader = load("res://juego3d/materiales/cubo.gdshader")
-	for cara in ["arriba", "x", "z"]:
-		var t: Texture2D = load("res://arte3d/objetos/patron_%s.png" % cara)
-		_material.set_shader_parameter("patron_" + cara, t)
-		_material_cubo.set_shader_parameter("patron_" + cara, t)
 	_material_agua = ShaderMaterial.new()
 	_material_agua.shader = load("res://juego3d/materiales/agua_pantano.gdshader")
 	var f := FileAccess.open(RUTA_OBJETOS, FileAccess.READ)
@@ -123,8 +120,8 @@ func _armar_ambiente() -> void:
 	amb.sky = cielo
 	amb.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	amb.ambient_light_color = Color(0.55, 0.58, 0.72)
-	amb.ambient_light_energy = 0.75
-	amb.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	amb.ambient_light_energy = 0.56
+	amb.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	amb.tonemap_exposure = 1.05
 	amb.glow_enabled = true
 	amb.glow_intensity = 0.4
@@ -139,13 +136,13 @@ func _armar_ambiente() -> void:
 	amb.fog_sky_affect = 0.0
 	amb.adjustment_enabled = true
 	amb.adjustment_contrast = 1.06
-	amb.adjustment_saturation = 1.12
+	amb.adjustment_saturation = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = amb
 	add_child(we)
 	var sol := DirectionalLight3D.new()
 	sol.light_color = Color(1.0, 0.78, 0.55)
-	sol.light_energy = 1.25
+	sol.light_energy = 0.79
 	sol.shadow_enabled = true
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sol.directional_shadow_max_distance = 70.0
@@ -215,7 +212,7 @@ func _armar_isla() -> void:
 				var colc := col
 				if d.y == 1:
 					colc = _color_arriba(c)
-				_cara(st, Vector3(p), d, colc, 0)
+				_cara(st, Vector3(p), d, colc, 4 if colc in [PASTO,PASTO_GATO,PASTO_PERRO] else 0)
 	st.set_material(_material)
 	var mi := MeshInstance3D.new()
 	mi.name = "Isla"
@@ -356,6 +353,21 @@ func _objeto(tipo: String, x: int, z: int, giro: float) -> void:
 		return
 	var c := Vector2i(x, z)
 	if not _alturas.has(c) or _agua.has(c):
+		return
+	if tipo.begins_with("arbol_") or tipo.begins_with("casa_") or tipo in ["carpa_perruna","torre_captura"]:
+		var piezas := Paisaje.new()
+		piezas.position = Vector3(x+0.5,_altura_en(x,z),z+0.5)
+		piezas.rotation_degrees.y = giro
+		if tipo.begins_with("arbol_"):
+			piezas.plantar(Vector3.ZERO,"entrada",x<0,6,false)
+			piezas.scale = Vector3.ONE*0.77
+		elif tipo=="torre_captura":
+			piezas.sitio("torre","ffcd78")
+		else:
+			piezas._paleta(x<0)
+			piezas._casa(false)
+			piezas.scale = Vector3.ONE*0.65
+		piezas.terminar(self)
 		return
 	var malla := _malla_objeto(tipo)
 	var r := float(int(_defs[tipo].get("huella", 1)) / 2)

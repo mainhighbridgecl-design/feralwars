@@ -20,6 +20,9 @@ signal lanzada(id: String, datos: Dictionary)  # para la red: {x, z, dx, dz, px,
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const VEL_PROYECTIL := 16.0
+const Razas := preload("res://juego3d/jugador/razas.gd")
+const VEL_FLECHA_TENSA := 30.0                # Disparo cargado (como la Q de Varus): la flecha tensada vuela rápido
+const PUNTA_FLECHA_TENSA := Vector3(-0.08, 0.9, 0.55)   # punta de la flecha en el cuadro "ataque1" del arco (modelo)
 ## MANÁ (para que sea un límite para todas las clases, también para los magos):
 ##   costo  = maná de la habilidad × (1 + nivel / 25)     (×1 a nivel 1, ×2 a nivel 25, ×3 a nivel 50)
 ##   regeneración = 3 + 0,12 × nivel por segundo (no depende del máximo: más maná es más reserva, no más recarga);
@@ -69,6 +72,9 @@ const TRAMPAS_BASE := 2
 const MARCAR_PRESA := "beagle__marcar_presa"
 const VENTANA_REINICIO := 3.0                 # s: el servidor confirma después el KO de un monstruo compartido
 var cubierto := {}                            # Cubrir aliado sobre mí: {de: id del Pastor, hasta, pct}
+# Habilidades que se cargan manteniendo el botón ("carga" en la mecánica, como la Q de Varus): mientras se tensa,
+# {slot, id, h, mec, t, nodo}; al soltar (o al llegar al tope) sale con el alcance y el daño de lo que cargó.
+var _tensando := {}
 
 
 func _ahora() -> float:
@@ -119,6 +125,8 @@ func _process(delta: float) -> void:
 	mana = minf(mm, mana + regen * delta)
 	if int(mana) != antes:
 		mana_cambiado.emit(int(mana), int(mm))
+	if not _tensando.is_empty():
+		_seguir_tension(delta)
 	for id in enfriamientos.keys():
 		enfriamientos[id] = float(enfriamientos[id]) - delta
 		if float(enfriamientos[id]) <= 0.0:
@@ -177,7 +185,8 @@ func mult_ataque() -> float:
 
 func mult_movimiento() -> float:
 	var noche := _pv("gato_de_la_noche") if _pasiva("gato_de_la_noche") and es_de_noche() else 0.0
-	return 1.0 + (mejora_valor("velocidad") + noche) / 100.0
+	var tension := float(_tensando["mec"]["carga"].get("lento", 20)) if not _tensando.is_empty() else 0.0
+	return 1.0 + (mejora_valor("velocidad") + noche - tension) / 100.0
 
 
 func _poner_mejoras(m: Dictionary, s: float) -> void:
@@ -575,7 +584,17 @@ func lanzar_slot(slot: int) -> bool:
 		fallo.emit(slot)
 		Son.ef("ui_error")
 		return false
+	if _tensando.size() > 0:
+		return false                           # ya está tensando otra
 	en_combate()
+	if mec.has("carga"):
+		mana -= costo
+		mana_cambiado.emit(int(mana), int(mana_max()))
+		if jugador.has_method("desmontar"):
+			jugador.desmontar()
+			jugador.marcar_combate()
+		_empezar_tension(slot, id, h, mec)
+		return true
 	if _pasiva("sobrecarga"):
 		_hechizos += 1
 		if _hechizos > int(_pv("sobrecarga")):
@@ -600,6 +619,98 @@ func lanzar_slot(slot: int) -> bool:
 	_tras_lanzar_ninja(id, mec)
 	Samurai.al_lanzar(self, id, mec, ctx)
 	return true
+
+
+# ------------------------------------------------------------------ cargar manteniendo apretado (Disparo cargado)
+
+## Empieza a tensar: el gato levanta el arco con la flecha brillando y camina más lento.
+func _empezar_tension(slot: int, id: String, h: Dictionary, mec: Dictionary) -> void:
+	# el gato se queda con el arco tensado (cuadro "ataque1": el arco en la izquierda, la flecha entre las dos manos,
+	# herramientas/personajes_v2.py POSES_DOS_MANOS) y la punta de la flecha brilla cada vez más; puede caminar, más lento
+	jugador.pose_forzada = Razas.CUADRO_ATAQUE1
+	var brillo := Kit.cubo(Color(0.6, 1.0, 0.55, 0.6), 0.3)
+	jugador.modelo.add_child(brillo)
+	brillo.position = PUNTA_FLECHA_TENSA
+	_tensando = {"slot": slot, "id": id, "h": h, "mec": mec, "t": 0.0, "nodo": brillo, "brillo": brillo, "lleno": false}
+	Son.ef("hab_cargar", jugador.global_position, -2.0, 0.8)
+
+
+## Cuánto cargó (0..1) y el alcance y el % que tendría si se soltara ahora.
+func _carga_actual() -> Array:
+	var c: Dictionary = _tensando["mec"]["carga"]
+	var f := clampf(float(_tensando["t"]) / float(c.get("max", 1.5)), 0.0, 1.0)
+	var mec: Dictionary = _tensando["mec"]
+	var alcance := lerpf(float(c.get("alcance_min", 7)), float(mec.get("alcance", 15)), f)
+	var pct := lerpf(float(c.get("pct_min", 120)), float(mec.get("pct", 260)), f)
+	return [f, alcance, pct]
+
+
+## Cada cuadro mientras se tensa (lo llama _process).
+func _seguir_tension(delta: float) -> void:
+	if not is_instance_valid(jugador) or jugador.ko or jugador.control_externo or not jugador.puede_atacar_estados:
+		_cancelar_tension()
+		return
+	_tensando["t"] = float(_tensando["t"]) + delta
+	var c: Dictionary = _tensando["mec"]["carga"]
+	var v := _carga_actual()
+	var f: float = v[0]
+	var d: Vector3 = jugador.frente_modelo()
+	var pecho: Vector3 = jugador.global_position + Vector3(0, 1.1, 0) + d * 0.6
+	var brillo: MeshInstance3D = _tensando["brillo"]
+	brillo.scale = Vector3.ONE * (0.15 + 0.5 * f + 0.06 * sin(float(_tensando["t"]) * 40.0))
+	if f >= 1.0 and not _tensando["lleno"]:
+		_tensando["lleno"] = true                          # carga completa: destello y sonido
+		Kit.destello(_escena(), pecho + d * 0.9, Color(0.8, 1.0, 0.7, 0.9), 1.2, 0.2)
+		Son.ef("ui_punto", jugador.global_position, -4.0, 1.4)
+	if float(_tensando["t"]) >= float(c.get("tope", 4.0)):
+		soltar_slot(int(_tensando["slot"]))               # no se puede tener tensado para siempre: sale sola
+
+
+## Soltó el botón (o la tecla): sale la flecha con lo que cargó y empieza el enfriamiento.
+func soltar_slot(slot: int) -> void:
+	if _tensando.is_empty() or int(_tensando["slot"]) != slot:
+		return
+	var v := _carga_actual()
+	var id: String = _tensando["id"]
+	var h: Dictionary = _tensando["h"]
+	var mec: Dictionary = (_tensando["mec"] as Dictionary).duplicate(true)
+	_quitar_visual_tension()
+	mec["alcance"] = v[1]
+	mec["pct"] = v[2]
+	mec["retraso"] = 0.0
+	var enf := maxf(1.0, float(h.get("enfriamiento", 1)) + progreso.enfriamiento_extra(id))
+	if _pasiva("siete_oficios"):
+		enf *= 0.9
+	enfriamientos[id] = enf
+	enfriamiento_total[id] = enf
+	en_combate()
+	mec = mec_con_pasivas(id, mec)
+	ejecutar(jugador, id, mec, false)
+
+
+## Lo aturdieron o quedó KO mientras tensaba: se pierde el tiro (el maná ya se gastó).
+func _cancelar_tension() -> void:
+	if _tensando.is_empty():
+		return
+	var id: String = _tensando["id"]
+	var h: Dictionary = _tensando["h"]
+	_quitar_visual_tension()
+	var enf := maxf(1.0, float(h.get("enfriamiento", 1)) * 0.5)
+	enfriamientos[id] = enf
+	enfriamiento_total[id] = enf
+
+
+func _quitar_visual_tension() -> void:
+	if is_instance_valid(jugador):
+		jugador.pose_forzada = -1
+	var nodo = _tensando.get("nodo")
+	if nodo != null and is_instance_valid(nodo):
+		(nodo as Node).queue_free()
+	_tensando = {}
+
+
+func tensando() -> bool:
+	return not _tensando.is_empty()
 
 
 ## Ninja: Sombra veloz tras una habilidad de Sombra; Iaidō sin golpe recibido corta al final de la guardia.
@@ -760,6 +871,17 @@ func _mecanica(ctx: Dictionary) -> void:
 			_despues(float(ctx["t_impacto"]), func() -> void:
 				var objs = _en_cono(quien.global_position, ctx["dir"], float(mec.get("alcance", 3)), float(mec.get("angulo", 90)), quien)
 				_golpear_varios(ctx, objs, float(mec.get("pct", 0))))
+		"linea" when mec.has("carga"):
+			# flecha tensada: atraviesa; cada enemigo recibe el golpe cuando la flecha llega y un poco menos que el anterior
+			var objs = _en_linea(quien.global_position, ctx["dir"], float(mec.get("alcance", 15)), float(mec.get("ancho", ANCHO_LINEA)), quien)
+			var cae := float(mec["carga"].get("cae", 15)) / 100.0
+			for i in objs.size():
+				var o: Node3D = objs[i]
+				var pct_i := float(mec.get("pct", 0)) * maxf(0.33, 1.0 - cae * i)
+				var t := _plano(o.global_position - quien.global_position).length() / VEL_FLECHA_TENSA
+				_despues(t, func() -> void:
+					if is_instance_valid(o):
+						_golpear_varios(ctx, [o], pct_i))
 		"linea":
 			_despues(float(ctx["t_impacto"]), func() -> void:
 				var objs = _en_linea(quien.global_position, ctx["dir"], float(mec.get("alcance", 6)), float(mec.get("ancho", ANCHO_LINEA)), quien)

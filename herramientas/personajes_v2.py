@@ -87,14 +87,23 @@ RAZAS = [
 
 
 # ----------------------------------------------------------------------------- cuerpo
-def personaje(lado, p, paso=0, con_arma=True, desnudo=False):
+def personaje(lado, p, paso=0, con_arma=True, desnudo=False, empuna=None):
     """paso: 0 quieto, +1 / -1 cuadros de caminata (pierna izq. adelante / atrás),
     "ataque1" / "ataque2": preparación y golpe del ataque básico (POSES_ATAQUE).
     con_arma=False: sin el arma (el equipo la pone aparte, herramientas/equipo.py).
-    desnudo=True: el animal tal cual, sin ropa ni arma (así parte el jugador; el equipo se pone encima)."""
+    desnudo=True: el animal tal cual, sin ropa ni arma (así parte el jugador; el equipo se pone encima).
+    empuna: las armas de dos manos (ARMAS_DOS_MANOS) se toman con las dos manos al medio (POSES_DOS_MANOS). Por omisión
+    solo con el arma puesta; el cuerpo y la ropa que van con esa arma se piden con empuna=True (los "_dos" del juego)."""
     if desnudo:
         con_arma = False
     ataque = paso if isinstance(paso, str) else None
+    if empuna is None:
+        empuna = con_arma
+    if empuna and p["arma"] in ARMAS_DOS_MANOS and not (ataque and (ataque.startswith("zarpazo") or ataque.startswith("lanza"))):
+        cuadro = ataque or ("quieto" if paso == 0 else "camina")
+        m = _personaje(lado, p, (1 if ataque == "ataque2" else 0) if ataque else paso, False, brazos=0, desnudo=desnudo)
+        _dos_manos(m, lado, p, 15 + p.get("ancho", 0), cuadro, con_arma)
+        return m
     if ataque and ataque.startswith("zarpazo"):
         # zarpazo (sin arma): garras afuera y la pata rasguña de arriba abajo; con dos armas, una mano y luego la otra
         doble = p["arma"] in DOS_MANOS
@@ -940,6 +949,175 @@ def _arma(m, p, W, paso, pata):
                             (-2, 1, BLADE_E), (2, -1, BLADE_E), (-1, -2, BLADE_E), (1, 2, BLADE_E)]:
             m.put(xl + 1 + dx, 8 + dy, z, c)
         puno(-5, dl)
+
+
+# ----------------------------------------------------------------------------- armas a dos manos
+# Mandoble, katana, arco y ballesta se toman con las dos manos al medio, delante del cuerpo (dic 2026). Los brazos
+# giran desde el hombro hacia donde va cada mano y el arma se arma en su propio espacio (empuñadura en el origen,
+# el filo hacia +y local, el frente hacia +z local) y se pone entre las manos. Por cuadro:
+#   "dir": hacia dónde apunta el filo (espadas) o el frente del arma (arco, ballesta), en el mundo
+#   "centro": dónde van las manos (x relativo al centro del cuerpo; y, z como el resto del modelo; a los gatos se les
+#             suma SUBE_MANO a la y). Cada mano va a centro ± "manos" (en el espacio del arma).
+ARMAS_DOS_MANOS = ("mandoble", "katana", "arco", "ballesta")
+_ESPADA = {
+    "quieto": {"dir": (0, 1, 0.3), "centro": (0, 12, 14)},             # en guardia: la hoja arriba y adelante
+    "camina": {"dir": (0, 1, 0.38), "centro": (0, 12, 14)},
+    "ataque1": {"dir": (0, 0.55, -0.85), "centro": (0, 29, 7)},          # en alto, la hoja atrás sobre la cabeza
+    "ataque2": {"dir": (0, -0.3, 1), "centro": (0, 13, 16)},             # el tajo termina adelante y abajo
+}
+POSES_DOS_MANOS = {
+    "mandoble": _ESPADA,
+    "katana": _ESPADA,
+    # arco: la izquierda en el arco, la derecha en la cuerda con la flecha; al tensar la izquierda se estira adelante
+    "arco": {
+        "quieto": {"dir": (0, 0, 1), "centro": (-1, 13, 13), "tensa": 2},
+        "camina": {"dir": (0, 0, 1), "centro": (-1, 13, 13), "tensa": 2},
+        "ataque1": {"dir": (0, 0, 1), "centro": (-1, 19, 13), "tensa": 7},
+        "ataque2": {"dir": (0, 0, 1), "centro": (-1, 19, 14), "tensa": 0, "suelta": True},
+    },
+    # ballesta: la derecha en la culata, la izquierda debajo de la punta; al disparar sube a la altura del hombro
+    "ballesta": {
+        "quieto": {"dir": (0, -0.25, 1), "centro": (0, 11, 14)},
+        "camina": {"dir": (0, -0.25, 1), "centro": (0, 11, 14)},
+        "ataque1": {"dir": (0, 0, 1), "centro": (1, 19, 13)},
+        "ataque2": {"dir": (0, 0.2, 1), "centro": (1, 20, 12), "suelta": True},
+    },
+}
+
+
+def _rot_entre(a, b):
+    """Matriz 3x3 que lleva el vector a al b (arco más corto)."""
+    import numpy as np
+    a = np.array(a, float); b = np.array(b, float)
+    a /= np.linalg.norm(a); b /= np.linalg.norm(b)
+    v = np.cross(a, b); c = float(a @ b)
+    if np.linalg.norm(v) < 1e-9:
+        return np.eye(3) if c > 0 else np.diag([1.0, -1.0, -1.0])
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + k + k @ k * (1.0 / (1.0 + c))
+
+
+def _girar3(m, fuente, R, piv_desde, piv_hasta):
+    """Pone `fuente` girada con R alrededor de piv_desde y llevada a piv_hasta, sin huecos (muestreo inverso)."""
+    import numpy as np
+    if not fuente:
+        return
+    R = np.array(R, float); Ri = R.T
+    a = np.array(piv_desde, float); b = np.array(piv_hasta, float)
+    pts = np.array([[x + 0.5, y + 0.5, z + 0.5] for (x, y, z) in fuente]) - a
+    q = pts @ R.T + b
+    lo = np.floor(q.min(0)).astype(int) - 1; hi = np.ceil(q.max(0)).astype(int) + 1
+    g = np.stack(np.meshgrid(*[np.arange(lo[i], hi[i] + 1) + 0.5 for i in range(3)], indexing="ij"), -1).reshape(-1, 3)
+    o = np.floor((g - b) @ Ri.T + a).astype(int)
+    for (gx, gy, gz), (ox, oy, oz) in zip(np.floor(g).astype(int), o):
+        c = fuente.get((int(ox), int(oy), int(oz)))
+        if c is not None and gy >= 0:
+            m.v[(int(gx), int(gy), int(gz))] = c
+
+
+def _arma_dos(a, pose):
+    """El arma en su espacio: {(x, y, z): color} con la empuñadura (o el centro de las manos) en el origen,
+    y las dos manos: (local_d, local_i)."""
+    v = {}
+
+    def caja(x, y, z, w, h, d, c):
+        for i in range(w):
+            for j in range(h):
+                for k in range(d):
+                    v[(x + i, y + j, z + k)] = c
+    if a == "mandoble":
+        caja(-1, -5, -1, 2, 2, 2, GOLD)                                  # pomo
+        caja(-1, -3, -1, 2, 6, 2, LEATHER)                               # empuñadura larga, para dos manos
+        caja(-2, 3, -2, 4, 1, 4, GOLD)                                   # guarda
+        caja(-1, 4, -1, 2, 24, 1, BLADE); caja(-1, 4, 0, 2, 24, 1, BLADE_E)
+        return v, (0, 1.5, 0), (0, -1.5, 0)
+    if a == "katana":
+        caja(-1, -5, -1, 2, 1, 2, GOLD)                                  # remate del mango
+        for y in range(-4, 3):
+            caja(-1, y, -1, 2, 1, 2, SAMEGAWA if y % 2 else ITO)         # trenzado
+        caja(-2, 3, -2, 4, 1, 4, GOLD)                                   # tsuba
+        for j in range(22):                                               # hoja un poco curva
+            dz = -1 if j >= 15 else 0
+            caja(-1, 4 + j, -1 + dz, 2, 1, 1, BLADE)
+            if j < 21:
+                caja(-1, 4 + j, dz, 2, 1, 1, BLADE_E)
+        return v, (0, 1.5, 0), (0, -1.5, 0)
+    if a == "arco":
+        # el arco en el plano y-z: la empuñadura (mano izquierda) en el origen, el lomo hacia +z; la cuerda atrás
+        tensa = pose.get("tensa", 2)
+        for i in range(-10, 11):
+            dz = 3 - abs(i) // 3
+            v[(0, i, dz - 3)] = WOOD
+        for i in range(-9, 10):                                          # cuerda: hacia atrás hasta la mano derecha
+            t = 1 - abs(i) / 9.0
+            v[(0, i, int(round(-3 - tensa * t)) - 1 + (1 if abs(i) == 9 else 0))] = (240, 240, 230)
+        if not pose.get("suelta"):
+            for z in range(-3 - tensa - 1, 4):                           # la flecha entre las dos manos
+                v[(0, 0, z)] = WOOD if z < 2 else (190, 196, 210)
+            v[(0, 1, -3 - tensa)] = (220, 80, 60); v[(0, -1, -3 - tensa)] = (220, 80, 60)   # plumas
+        return v, (0, 0, -3 - tensa - 1), (0, 0, 0)
+    if a == "ballesta":
+        caja(-1, -1, -6, 2, 2, 13, WOOD)                                 # culata y cuerpo
+        caja(-1, -3, -5, 2, 2, 2, LEATHER)                               # empuñadura
+        caja(-5, 0, 5, 10, 1, 1, (90, 90, 96))                           # arco de metal
+        if not pose.get("suelta"):
+            caja(-1, 1, -1, 2, 1, 7, (190, 196, 210)); caja(-1, 1, 6, 2, 1, 1, BLADE)   # virote listo
+        return v, (0, -2, -4), (0, -1, 4)
+    return v, (0, 1, 0), (0, -1, 0)
+
+
+def _dos_manos(m, lado, p, W, cuadro, con_arma):
+    """Brazos al medio tomando el arma de dos manos (y el arma, si con_arma)."""
+    import numpy as np
+    a = p["arma"]
+    pose = POSES_DOS_MANOS[a][cuadro]
+    s = SUBE_MANO[lado]
+    hy, hz = HOMBRO
+    largo = hy - (9 + s)                                               # del hombro al centro de la pata
+    # el arma, para saber dónde va cada mano
+    d = np.array(pose["dir"], float); d /= np.linalg.norm(d)
+    if a in ("arco", "ballesta"):
+        Rw = _rot_entre((0, 0, 1), d)                                    # su frente hacia "dir"
+    else:
+        Rw = _rot_entre((0, 1, 0), d)                                    # el filo hacia "dir"
+    cx, cy, cz = pose["centro"]
+    centro = np.array([W / 2.0 + cx, cy + s, cz])
+    arma_v, man_d, man_i = _arma_dos(a, pose)
+    medio = (np.array(man_d, float) + np.array(man_i, float)) / 2.0
+    meta = {"d": centro + Rw @ (np.array(man_d) - medio), "i": centro + Rw @ (np.array(man_i) - medio)}
+    if a in ("mandoble", "katana", "ballesta"):                          # los puños lado a lado, al medio
+        meta["d"] = meta["d"] + np.array([2.5, 0, 0]); meta["i"] = meta["i"] - np.array([2.5, 0, 0])
+    manos = {}
+    for lado_m in ("d", "i"):
+        derecha = lado_m == "d"
+        en_lado = (lambda x: x >= W) if derecha else (lambda x: x < 0)
+        brazo = {k: c for k, c in m.v.items() if en_lado(k[0]) and k[1] <= 19 and k[2] >= 2}
+        for k in brazo:
+            del m.v[k]
+        hombro = np.array([W + 2.5 if derecha else -2.5, hy, hz])
+        R = _rot_entre((0, -1, 0), meta[lado_m] - hombro)
+        _girar3(m, brazo, R, hombro, hombro)
+        manos[lado_m] = hombro + R @ np.array([0, -largo, 0])
+    if not con_arma:
+        m.arma_k = set()
+        return
+    antes = dict(m.v)
+    # el arma va entre las manos como quedaron (si una no llegó, igual queda tomada por las dos)
+    donde = (manos["d"] + manos["i"]) / 2.0
+    tmp = vx.Model()
+    tmp.v = {}
+    fuente = {(x, y, z): c for (x, y, z), c in arma_v.items()}
+    _girar3(tmp, fuente, Rw, tuple(medio + 0.5), tuple(donde))
+    for k, c in tmp.v.items():
+        if k not in m.v:                                               # el arma pasa entre las patas, no las tapa
+            m.v[k] = c
+    # carcaj del arquero y vaina de la katana: van con el arma, como antes
+    if a == "arco":
+        m.box(W - 1, 14, -1, 3, 10, 3, LEATHER); m.box(W - 1, 24, 0, 3, 2, 1, (220, 80, 60))
+    if a == "katana":
+        for i in range(13):
+            m.box(-1, 13 - i // 3, 1 - i, 2, 2, 1, SAYA_SAMURAI if 0 < i < 12 else GOLD)
+    m.arma_k = {k for k, c in m.v.items() if antes.get(k) != c}
 
 
 # ----------------------------------------------------------------------------- render y hojas

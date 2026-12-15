@@ -159,20 +159,31 @@ def main():
         os.makedirs(c_equipo, exist_ok=True)
         for f_ in os.listdir(c_equipo):
             os.remove(os.path.join(c_equipo, f_))
+        dos = p["arma"] in pv2.ARMAS_DOS_MANOS
         for tag, paso in pv2.cuadros_3d(p):   # también ataque1 / ataque2 (y lanza1 / lanza2): el equipo sigue al golpe
             cuerpo, pzs = eq.piezas(lado, p, paso)
             P, N, T, C, I = malla_junta(cuerpo, centro)
             ex.escribir_glb(os.path.join(c_cuerpo, f"cuerpo_{tag}.glb"), f"{nombre}_cuerpo_{tag}", P, N, T, C, I)
-            for slot, por_r in pzs.items():
-                if slot == "casco" and tag != "quieto":
-                    continue                     # la cabeza no se mueve al caminar: un solo casco para los 3 cuadros
-                for r, v in por_r.items():
-                    if not v:
-                        continue
-                    P, N, T, C, I = malla_junta(v, centro)
-                    archivo = f"{slot}_{r}.glb" if slot == "casco" else f"{slot}_{r}_{tag}.glb"
-                    ex.escribir_glb(os.path.join(c_equipo, archivo), f"{nombre}_{archivo[:-4]}", P, N, T, C, I)
-                    total += 1
+            juegos = [("", pzs)]
+            if dos:
+                # arma a dos manos: con el arma puesta, el cuerpo y la ropa van con los brazos al medio ("_dos")
+                cuerpo2, pzs2 = eq.piezas(lado, p, paso, empuna=True)
+                P, N, T, C, I = malla_junta(cuerpo2, centro)
+                ex.escribir_glb(os.path.join(c_cuerpo, f"cuerpo_{tag}_dos.glb"), f"{nombre}_cuerpo_{tag}_dos", P, N, T, C, I)
+                juegos.append(("_dos", pzs2))
+            for suf, pz in juegos:
+                for slot, por_r in pz.items():
+                    if slot == "casco" and (tag != "quieto" or suf):
+                        continue                 # la cabeza no se mueve al caminar: un solo casco para los 3 cuadros
+                    if slot == "arma" and dos and not suf:
+                        continue                 # el arma de dos manos sale de los "_dos" (con los brazos al medio)
+                    for r, v in por_r.items():
+                        if not v:
+                            continue
+                        P, N, T, C, I = malla_junta(v, centro)
+                        archivo = f"{slot}_{r}.glb" if slot == "casco" else (f"arma_{r}_{tag}.glb" if slot == "arma" else f"{slot}_{r}_{tag}{suf}.glb")
+                        ex.escribir_glb(os.path.join(c_equipo, archivo), f"{nombre}_{archivo[:-4]}", P, N, T, C, I)
+                        total += 1
         for tag, paso in pv2.CUADROS_ZARPAZO:  # ataque sin arma: zarpazo con garras (el arma no va)
             cuerpo, pzs = eq.piezas(lado, p, paso)
             P, N, T, C, I = malla_junta(cuerpo, centro)

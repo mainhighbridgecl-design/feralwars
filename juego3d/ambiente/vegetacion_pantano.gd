@@ -207,12 +207,11 @@ func _confirmar(st: SurfaceTool) -> ArrayMesh:
 func _mesh_arbol() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tronco := Color(0.36, 0.26, 0.17)
-	var hoja := Color(0.26, 0.40, 0.21)
-	var hoja2 := Color(0.33, 0.49, 0.26)
-	_agregar_caja(st, Vector3(0.0, 1.4, 0.0), Vector3(0.5, 2.8, 0.5), tronco)
-	_agregar_caja(st, Vector3(0.1, 3.0, 0.0), Vector3(2.0, 1.4, 2.0), hoja)
-	_agregar_caja(st, Vector3(-0.1, 3.9, 0.1), Vector3(1.3, 1.1, 1.3), hoja2)
+	_agregar_caja(st,Vector3(0,1.4,0),Vector3(0.5,2.8,0.5),Color("573139"))
+	for i in 4:
+		var ancho := 2.25-i*0.56
+		_agregar_caja(st,Vector3(0,2.36+i*0.62,0),Vector3(ancho,0.86,ancho),
+			Color(["163f42","18584a","227561","52965e"][i]))
 	return _confirmar(st)
 
 
@@ -254,7 +253,8 @@ func _mesh_arbol_lejos() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_agregar_caja(st, Vector3(0.0, 1.4, 0.0), Vector3(0.5, 2.8, 0.5), Color(0.36, 0.26, 0.17))
-	_agregar_caja(st, Vector3(0.0, 3.4, 0.0), Vector3(2.0, 2.2, 2.0), Color(0.26, 0.40, 0.21))
+	_agregar_caja(st, Vector3(0,2.7,0),Vector3(2.2,1.48,2.2),Color("18584a"))
+	_agregar_caja(st,Vector3(0,4,0),Vector3(1,1.3,1),Color("378565"))
 	return _confirmar(st)
 
 

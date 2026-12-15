@@ -113,7 +113,7 @@ RAZAS = [
     ("gatos", "mau_egipcio", "Mau egipcio", "Arquero",
      P("Ojo de cazador", "flecha", "+2 bloques de alcance con el arco."),
      [rama("Puntería", "flecha",
-           A("Disparo cargado", "flecha", 10, 6, "Carga 1 s y dispara una flecha fuerte (220%)."),
+           A("Disparo cargado", "flecha", 10, 6, "Mantén apretado para tensar el arco: mientras más cargas (hasta 1,5 s), más lejos llega (7 a 15 bloques) y más daño hace (120% a 260%). Atraviesa enemigos; cada uno recibe 15% menos."),
            A("Flecha perforante", "flecha", 12, 8, "Atraviesa a todos los enemigos en línea (140%)."),
            P("Mano firme", "flecha", "+15% probabilidad de crítico si no te mueves 2 s."),
            A("Ojo del halcón", "flecha", 30, 30, "8 s: cada flecha es crítica y llega 4 bloques más lejos.")),
@@ -433,7 +433,7 @@ EFECTOS = {
     "Teletransporte": "El gato se deshace en cubitos violetas y se rearma en el destino con un destello.",
     "Tormenta eléctrica": "Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco.",
     # Mau egipcio
-    "Disparo cargado": "Flecha que brilla cada vez más mientras carga; sale con estela verde y anillo de viento.",
+    "Disparo cargado": "La flecha va en el arco del gato y brilla cada vez más mientras tensa; sale con estela verde y un anillo de viento más grande cuanto más cargó.",
     "Flecha perforante": "Flecha con punta de luz que deja un túnel de anillos blancos en su camino.",
     "Ojo del halcón": "Ojo dorado gigante sobre el gato por un instante; flechas con estela dorada todo el rato.",
     "Flecha múltiple": "Abanico de 5 flechas con estelas verdes claras.",
@@ -604,7 +604,8 @@ MECANICA = {
     "Teletransporte": {"forma": "propio", "mov": {"tipo": "adelante", "dist": 6}, "duracion": 0.4, "mejora": {"invulnerable": 1}},
     "Tormenta eléctrica": {"forma": "circulo", "radio": 6, "pct": 120, "golpes": 8, "cada": 0.25, "reparte": True},
     # Mau egipcio
-    "Disparo cargado": {"forma": "proyectil", "alcance": 10, "pct": 220, "retraso": 1},
+    "Disparo cargado": {"forma": "linea", "alcance": 15, "pct": 260, "perfora": True, "ancho": 0.9,   # como la Q de Varus
+                        "carga": {"max": 1.5, "tope": 4.0, "alcance_min": 7, "pct_min": 120, "cae": 15, "lento": 35}},
     "Flecha perforante": {"forma": "linea", "alcance": 10, "pct": 140, "perfora": True},
     "Ojo del halcón": {"forma": "propio", "duracion": 8, "mejora": {"critico": 100, "alcance": 4}},
     "Flecha múltiple": {"forma": "cono", "alcance": 8, "angulo": 60, "pct": 70, "flechas": 5},
