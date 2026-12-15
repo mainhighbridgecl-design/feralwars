@@ -31,6 +31,8 @@ KABUTO, KABUTO2 = (44, 40, 50), (30, 28, 36)
 SAYA_SAMURAI = (34, 30, 38)
 ITO, SAMEGAWA = (40, 36, 52), (236, 230, 214)
 WOOD = (130, 86, 48)
+ACERO_OSC = (62, 64, 72)                     # escopeta del Beagle: cajón y depósito
+FOGONAZO, FOGONAZO_L = (255, 150, 50), (255, 230, 140)
 BLADE, BLADE_E = (214, 226, 240), (150, 210, 255)
 
 
@@ -45,7 +47,7 @@ def cla(c, f=1.25):
 # ----------------------------------------------------------------------------- razas
 # pelo: base, secundario (rayas/manchas), claro (hocico/pecho); patron: rayas|manchas|puntos|liso|silla|tricolor|mascara
 # orejas: mechon|grandes|normal|caidas|largas|erguidas|chicas
-# equipo: armadura|tunica|ligera|gi ; arma: mandoble|baston|baculo|arco|dagas|punos|garrote|maza_escudo|totem|ballesta|hachas|lanza_escudo|ninja|katana
+# equipo: armadura|tunica|ligera|gi ; arma: mandoble|baston|baculo|arco|dagas|punos|garrote|maza_escudo|totem|ballesta (escopeta)|hachas|lanza_escudo|ninja|katana
 # brujo: túnica morada y negra, capucha, ojos verdes que brillan (equipo.BRILLOS) y colgante de luna (colgante=True)
 # ninja (Husky, 13 dic 2026, pedido por el dueño): traje negro (traje_ninja), pañuelo rojo al cuello (bufanda), máscara en el
 #   hocico (mascara_ninja), ninjatō en la mano y su vaina a la espalda, shuriken en la otra mano y en el cinturón
@@ -93,16 +95,19 @@ def personaje(lado, p, paso=0, con_arma=True, desnudo=False, empuna=None):
     con_arma=False: sin el arma (el equipo la pone aparte, herramientas/equipo.py).
     desnudo=True: el animal tal cual, sin ropa ni arma (así parte el jugador; el equipo se pone encima).
     empuna: las armas de dos manos (ARMAS_DOS_MANOS) se toman con las dos manos al medio (POSES_DOS_MANOS). Por omisión
-    solo con el arma puesta; el cuerpo y la ropa que van con esa arma se piden con empuna=True (los "_dos" del juego)."""
+    solo con el arma puesta; el cuerpo y la ropa que van con esa arma se piden con empuna=True (los "_dos" del juego).
+    empuna="pistolas" / "rifle": el arma que cambia de forma del Beagle (MODOS_ARMA) en esa forma."""
     if desnudo:
         con_arma = False
     ataque = paso if isinstance(paso, str) else None
     if empuna is None:
         empuna = con_arma
-    if empuna and p["arma"] in ARMAS_DOS_MANOS and not (ataque and (ataque.startswith("zarpazo") or ataque.startswith("lanza"))):
+    # empuna con el nombre de una forma del arma (MODOS_ARMA, el arma del Beagle): esa forma en vez de la de siempre
+    forma = empuna if isinstance(empuna, str) else p["arma"]
+    if empuna and forma in ARMAS_DOS_MANOS and not (ataque and (ataque.startswith("zarpazo") or ataque.startswith("lanza"))):
         cuadro = ataque or ("quieto" if paso == 0 else "camina")
         m = _personaje(lado, p, (1 if ataque == "ataque2" else 0) if ataque else paso, False, brazos=0, desnudo=desnudo)
-        _dos_manos(m, lado, p, 15 + p.get("ancho", 0), cuadro, con_arma)
+        _dos_manos(m, lado, p, 15 + p.get("ancho", 0), cuadro, con_arma, forma)
         return m
     if ataque and ataque.startswith("zarpazo"):
         # zarpazo (sin arma): garras afuera y la pata rasguña de arriba abajo; con dos armas, una mano y luego la otra
@@ -913,8 +918,9 @@ def _arma(m, p, W, paso, pata):
         puno(W, dr)
         # escudo en el brazo izquierdo, por fuera de la hombrera (x -6)
         b(xl - 3, 3, 2 + dl, 1, 22, 10, p["ropa"]); b(xl - 4, 8, 5 + dl, 1, 10, 4, p["ribete"]); b(xl - 5, 12, 6 + dl, 1, 2, 2, GOLD)
-    elif a == "ballesta":
-        b(xr - 2, 12, 6, 6, 2, 8, WOOD); b(xr - 4, 13, 12, 10, 1, 1, (90, 90, 96)); b(xr, 12, 13, 2, 1, 2, BLADE)
+    elif a == "ballesta":                                                # escopeta en una mano (cuadros de zarpazo)
+        b(xr, 11, 3, 2, 3, 5, WOOD); b(xr, 12, 8, 2, 2, 3, ACERO_OSC); b(xr, 13, 11, 2, 1, 10, (90, 90, 96))
+        b(xr, 12, 11, 2, 1, 7, ACERO_OSC); b(xr, 11, 13, 2, 2, 4, WOOD)
     elif a == "hachas":
         br(xr, 7, 8, 2, 12, 2, WOOD); br(xr, 15, 10, 2, 5, 3, (190, 196, 210)); br(xr, 15, 13, 2, 5, 1, BLADE_E)
         bl(xl, 7, 8, 2, 12, 2, WOOD); bl(xl, 15, 10, 2, 5, 3, (190, 196, 210)); bl(xl, 15, 13, 2, 5, 1, BLADE_E)
@@ -958,7 +964,11 @@ def _arma(m, p, W, paso, pata):
 #   "dir": hacia dónde apunta el filo (espadas) o el frente del arma (arco, ballesta), en el mundo
 #   "centro": dónde van las manos (x relativo al centro del cuerpo; y, z como el resto del modelo; a los gatos se les
 #             suma SUBE_MANO a la y). Cada mano va a centro ± "manos" (en el espacio del arma).
-ARMAS_DOS_MANOS = ("mandoble", "katana", "arco", "ballesta")
+ARMAS_DOS_MANOS = ("mandoble", "katana", "arco", "ballesta", "pistolas", "rifle")
+# El arma del Beagle cambia de forma según la rama de la última habilidad que usó (dic 2026): escopeta (el id de
+# siempre, "ballesta"), dos pistolas Desert Eagle y fusil de francotirador. Cada forma tiene su cuerpo, ropa y arma
+# ("_dos_<forma>" en arte3d; la escopeta es el "_dos" de siempre).
+MODOS_ARMA = {"ballesta": ("pistolas", "rifle")}
 _ESPADA = {
     "quieto": {"dir": (0, 1, 0.3), "centro": (0, 12, 14)},             # en guardia: la hoja arriba y adelante
     "camina": {"dir": (0, 1, 0.38), "centro": (0, 12, 14)},
@@ -975,12 +985,26 @@ POSES_DOS_MANOS = {
         "ataque1": {"dir": (0, 0, 1), "centro": (-1, 19, 13), "tensa": 7},
         "ataque2": {"dir": (0, 0, 1), "centro": (-1, 19, 14), "tensa": 0, "suelta": True},
     },
-    # ballesta: la derecha en la culata, la izquierda debajo de la punta; al disparar sube a la altura del hombro
+    # escopeta ("ballesta"): la derecha en la empuñadura, la izquierda en la corredera; al disparar se apoya en el hombro
     "ballesta": {
         "quieto": {"dir": (0, -0.25, 1), "centro": (0, 11, 14)},
         "camina": {"dir": (0, -0.25, 1), "centro": (0, 11, 14)},
         "ataque1": {"dir": (0, 0, 1), "centro": (1, 19, 13)},
         "ataque2": {"dir": (0, 0.2, 1), "centro": (1, 20, 12), "suelta": True},
+    },
+    # dos Desert Eagle, una en cada mano: listas abajo, apuntan a la altura del pecho y el golpe es el culatazo de vuelta
+    "pistolas": {
+        "quieto": {"dir": (0, -0.35, 1), "centro": (0, 11, 13)},
+        "camina": {"dir": (0, -0.35, 1), "centro": (0, 11, 13)},
+        "ataque1": {"dir": (0, 0, 1), "centro": (0, 17, 14)},
+        "ataque2": {"dir": (0, 0.4, 1), "centro": (0, 18, 13), "suelta": True},
+    },
+    # fusil de francotirador: cruzado adelante; al apuntar, la culata al hombro y el ojo en la mira
+    "rifle": {
+        "quieto": {"dir": (0, -0.3, 1), "centro": (0, 11, 14)},
+        "camina": {"dir": (0, -0.3, 1), "centro": (0, 11, 14)},
+        "ataque1": {"dir": (0, 0, 1), "centro": (1, 19, 12)},
+        "ataque2": {"dir": (0, 0.22, 1), "centro": (1, 20, 11), "suelta": True},
     },
 }
 
@@ -1057,26 +1081,69 @@ def _arma_dos(a, pose):
             v[(0, 1, -3 - tensa)] = (220, 80, 60); v[(0, -1, -3 - tensa)] = (220, 80, 60)   # plumas
         return v, (0, 0, -3 - tensa - 1), (0, 0, 0)
     if a == "ballesta":
-        caja(-1, -1, -6, 2, 2, 13, WOOD)                                 # culata y cuerpo
-        caja(-1, -3, -5, 2, 2, 2, LEATHER)                               # empuñadura
-        caja(-5, 0, 5, 10, 1, 1, (90, 90, 96))                           # arco de metal
-        if not pose.get("suelta"):
-            caja(-1, 1, -1, 2, 1, 7, (190, 196, 210)); caja(-1, 1, 6, 2, 1, 1, BLADE)   # virote listo
-        return v, (0, -2, -4), (0, -1, 4)
+        # escopeta de corredera (dic 2026: el Beagle cambió la ballesta por una escopeta; el id sigue siendo "ballesta")
+        caja(-1, -3, -10, 2, 4, 3, WOOD)                                 # culata: ancha atrás
+        caja(-1, -2, -7, 2, 3, 3, WOOD)                                  # y se angosta hacia el cajón
+        caja(-1, -4, -10, 2, 1, 3, LEATHER)                              # cantonera
+        caja(-1, -3, -4, 2, 2, 2, LEATHER)                               # empuñadura (mano derecha)
+        caja(-1, -1, -4, 2, 3, 6, ACERO_OSC)                             # cajón de los mecanismos
+        v[(0, -2, -2)] = ACERO_OSC; v[(0, -2, -1)] = GOLD                # guardamonte y gatillo
+        caja(-1, 1, 2, 2, 1, 14, (90, 90, 96))                           # cañón
+        caja(-1, 0, 2, 2, 1, 11, ACERO_OSC)                              # depósito de cartuchos, debajo
+        caja(-1, -1, 5, 2, 2, 5, WOOD)                                   # corredera (mano izquierda)
+        caja(-1, 1, 16, 2, 1, 1, (36, 36, 40))                           # boca del cañón
+        v[(0, 2, 15)] = GOLD                                             # mira
+        if pose.get("suelta"):                                           # fogonazo al disparar
+            caja(-1, 1, 17, 2, 1, 2, FOGONAZO); v[(0, 2, 17)] = FOGONAZO_L; v[(-1, 0, 17)] = FOGONAZO_L
+            v[(0, 1, 19)] = FOGONAZO_L
+        return v, (0, -3, -3), (0, -1, 7)
+    if a == "pistolas":
+        # dos Desert Eagle: corredera de metal (cambia con la rareza), armazón oscuro, cachas de cuero
+        for ox in (4, -4):
+            caja(ox - 1, 0, -2, 2, 2, 9, (190, 196, 210))                # corredera
+            caja(ox - 1, -1, 0, 2, 1, 6, ACERO_OSC)                      # armazón bajo el cañón
+            caja(ox - 1, -5, -2, 2, 5, 2, LEATHER)                       # cacha
+            v[(ox, -2, 1)] = ACERO_OSC; v[(ox - 1, -2, 1)] = ACERO_OSC  # guardamonte
+            v[(ox, -1, -1)] = GOLD                                       # gatillo
+            caja(ox - 1, 1, 7, 2, 1, 1, (36, 36, 40))                    # boca
+            v[(ox, 2, 6)] = ACERO_OSC; v[(ox, 2, -2)] = ACERO_OSC        # miras
+            if pose.get("suelta"):
+                caja(ox - 1, 0, 8, 2, 2, 1, FOGONAZO); v[(ox, 1, 9)] = FOGONAZO_L
+        return v, (4, -3, -1), (-4, -3, -1)
+    if a == "rifle":
+        # fusil de francotirador: culata de madera, cajón oscuro, mira telescópica con lente y cañón largo
+        caja(-1, -3, -12, 2, 4, 3, WOOD)                                 # culata
+        caja(-1, -2, -9, 2, 3, 4, WOOD)
+        caja(-1, -4, -12, 2, 1, 3, LEATHER)                              # cantonera
+        caja(-1, -3, -5, 2, 2, 2, LEATHER)                               # empuñadura (mano derecha)
+        caja(-1, -1, -5, 2, 3, 8, ACERO_OSC)                             # cajón
+        v[(0, -2, -3)] = ACERO_OSC; v[(0, -2, -2)] = GOLD                # guardamonte y gatillo
+        v[(1, 1, -3)] = (190, 196, 210); v[(2, 1, -3)] = (190, 196, 210)   # palanca del cerrojo
+        caja(-1, 2, -4, 2, 2, 8, ACERO_OSC)                              # mira telescópica
+        caja(-1, 2, 4, 2, 2, 1, (150, 210, 255))                         # lente (brilla con la rareza)
+        v[(0, 4, -2)] = ACERO_OSC; v[(0, 4, 1)] = ACERO_OSC              # perillas de la mira
+        caja(-1, -1, 3, 2, 2, 6, WOOD)                                   # guardamanos (mano izquierda)
+        caja(-1, 0, 9, 2, 1, 13, (90, 90, 96))                           # cañón largo
+        caja(-1, 0, 22, 2, 1, 1, (36, 36, 40))                           # boca
+        caja(-1, -1, 21, 2, 3, 1, ACERO_OSC)                             # freno de boca
+        if pose.get("suelta"):
+            caja(-1, -1, 23, 2, 3, 1, FOGONAZO); v[(0, 0, 24)] = FOGONAZO_L
+            v[(-2, 0, 22)] = FOGONAZO_L; v[(1, 0, 22)] = FOGONAZO_L
+        return v, (0, -3, -4), (0, -1, 6)
     return v, (0, 1, 0), (0, -1, 0)
 
 
-def _dos_manos(m, lado, p, W, cuadro, con_arma):
-    """Brazos al medio tomando el arma de dos manos (y el arma, si con_arma)."""
+def _dos_manos(m, lado, p, W, cuadro, con_arma, a=None):
+    """Brazos al medio tomando el arma de dos manos (y el arma, si con_arma). a: la forma del arma (p["arma"])."""
     import numpy as np
-    a = p["arma"]
+    a = a or p["arma"]
     pose = POSES_DOS_MANOS[a][cuadro]
     s = SUBE_MANO[lado]
     hy, hz = HOMBRO
     largo = hy - (9 + s)                                               # del hombro al centro de la pata
     # el arma, para saber dónde va cada mano
     d = np.array(pose["dir"], float); d /= np.linalg.norm(d)
-    if a in ("arco", "ballesta"):
+    if a in ("arco", "ballesta", "pistolas", "rifle"):
         Rw = _rot_entre((0, 0, 1), d)                                    # su frente hacia "dir"
     else:
         Rw = _rot_entre((0, 1, 0), d)                                    # el filo hacia "dir"
@@ -1085,7 +1152,7 @@ def _dos_manos(m, lado, p, W, cuadro, con_arma):
     arma_v, man_d, man_i = _arma_dos(a, pose)
     medio = (np.array(man_d, float) + np.array(man_i, float)) / 2.0
     meta = {"d": centro + Rw @ (np.array(man_d) - medio), "i": centro + Rw @ (np.array(man_i) - medio)}
-    if a in ("mandoble", "katana", "ballesta"):                          # los puños lado a lado, al medio
+    if a in ("mandoble", "katana", "ballesta", "rifle"):                 # los puños lado a lado, al medio
         meta["d"] = meta["d"] + np.array([2.5, 0, 0]); meta["i"] = meta["i"] - np.array([2.5, 0, 0])
     manos = {}
     for lado_m in ("d", "i"):

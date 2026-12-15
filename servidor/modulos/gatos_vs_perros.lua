@@ -194,7 +194,7 @@ local ALCANCE = 2.2                          -- cuerpo a cuerpo: 1.6 del cliente
 -- a distancia el daño llega cuando llega el proyectil, así que el margen es mayor
 local ALCANCE_RAZA = {
   mau_egipcio = 16.5,                           -- arco 9 + Ojo de cazador 2 + Ojo del halcón 4
-  beagle = 10.5,                                -- ballesta: 9
+  beagle = 14.5,                                -- arma que cambia de forma: lo más lejos, el fusil 13 (ALCANCE_BEAGLE)
   esfinge = 9.5, angora = 9.5,                  -- bastón: 8
   golden_retriever = 8.5, labrador = 8.5,       -- tótem, báculo (brujo): 7
   pastor_aleman = 3.2,                          -- lanza: 2.6
@@ -202,6 +202,13 @@ local ALCANCE_RAZA = {
 }
 -- dos armas (dagas, puños, hachas): 2 golpes por ataque al mismo ritmo, cada uno con el 60% del daño
 local DOS_ARMAS = { gato_negro = true, siames = true, rottweiler = true }
+-- Beagle: el arma cambia de forma con la rama de la última habilidad (el cliente manda "ma" en OP_MOVER;
+-- juego3d/combate/ataque_basico.gd). "" = escopeta (4,5 y ×1,5 de daño), pistolas (7,5, dos armas), rifle (13, ×2,3 y
+-- 1,8 veces más lento). Alcance con el margen de los proyectiles.
+local MODOS_BEAGLE = { [""] = true, pistolas = true, rifle = true }
+local ALCANCE_BEAGLE = { [""] = 6.0, pistolas = 9.0, rifle = 14.5 }
+local MULT_BEAGLE = { [""] = 1.5, rifle = 2.3 }
+local CADENCIA_BEAGLE = { rifle = 1.8 }
 -- ritmo del ataque básico: enfriamiento_golpe() según la agilidad
 local TICKS_KO = 3 * TICKS
 local TICKS_GUARDAR = 10 * TICKS
@@ -1739,17 +1746,23 @@ function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
   if not otro or otro.ko > 0 or otro.bando == yo.bando or not otro.x then return end
   local rc = raza_corta(yo.raza)
   local alcance = ALCANCE_RAZA[rc] or ALCANCE
+  local ma = yo.ma or ""
+  if rc == "beagle" then alcance = ALCANCE_BEAGLE[ma] or alcance end
   if rc == "pastor_aleman" then                  -- Alcance: la lanza llega 1 bloque más (sube con el rango)
     alcance = alcance + P.mejora_pasiva(yo, "alcance")
   end
   if distancia2(yo, otro) > alcance * alcance or not delante(yo, otro) then return end
   if yo.enfriamiento <= 0 then
     yo.enfriamiento = enfriamiento_golpe(yo.progreso)
-    yo.segundo_golpe = DOS_ARMAS[rc] and 1 or 0
+    if rc == "beagle" and CADENCIA_BEAGLE[ma] then
+      yo.enfriamiento = math.floor(yo.enfriamiento * CADENCIA_BEAGLE[ma])
+    end
+    yo.segundo_golpe = (DOS_ARMAS[rc] or (rc == "beagle" and ma == "pistolas")) and 1 or 0
   else
     yo.segundo_golpe = 0                       -- dos armas: el 2.º golpe entra dentro del mismo enfriamiento
   end
   local tope = P.ataque_max(yo) * P.mult_tope(yo.progreso)
+  if rc == "beagle" then tope = tope * (MULT_BEAGLE[ma] or 1) end
   local ejecuta = nil
   -- Pacto de sombra (Ninja): con el otro bajo 10% de vida, el golpe lo ejecuta
   local pacto = yo.lanzamientos and yo.lanzamientos["husky_siberiano__pacto_sombra"]
@@ -3172,6 +3185,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           yo.a = tonumber(datos.a) or 0
           if type(datos.g) == "number" then yo.g = math.floor(datos.g) end
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
+          if type(datos.ma) == "string" and MODOS_BEAGLE[datos.ma] then yo.ma = datos.ma end   -- forma del arma (Beagle)
           if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
           yo.iv = datos.iv == true              -- invisible: el otro bando no lo ve
@@ -3306,7 +3320,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     if j.x and not j.sede then
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo, ojos = j.ojos or 0, boca = j.boca or 0,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), vm = P.vm_de(j), ko = j.ko > 0,
-                            eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
+                            eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8, ma = j.ma or "",
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
                             iv = j.ko == 0 and j.iv == true or nil,
                             as = P.tiene_pasiva(j, "aura_serena") and P.mejora_pasiva(j, "aura_serena") or nil,

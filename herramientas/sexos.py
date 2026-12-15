@@ -67,20 +67,26 @@ def exportar_raza(lado, rid, p):
                 raise SystemExit(f"{nombre} {tag}: {slot} no calza igual que en el macho")
         glb(os.path.join(c_pers, f"cuerpo_{tag}.glb"), f"{nombre}_cuerpo_{tag}", cuerpo, centro)
         n += 1
+        armas = [("", pzs)]
         if p["arma"] in pv2.ARMAS_DOS_MANOS and (tag, paso) in pv2.cuadros_3d(p):
-            # arma a dos manos: el cuerpo con los brazos al medio ("_dos"); el arma también sale de ahí
-            cuerpo2, pzs = eq.piezas(lado, ph, paso, empuna=True)
-            _, pzs_m2 = eq.piezas(lado, p, paso, empuna=True)
-            for slot in pzs:
-                if slot not in ("casco", "arma") and pzs[slot] != pzs_m2[slot]:
-                    raise SystemExit(f"{nombre} {tag}: {slot} (dos manos) no calza igual que en el macho")
-            glb(os.path.join(c_pers, f"cuerpo_{tag}_dos.glb"), f"{nombre}_cuerpo_{tag}_dos", cuerpo2, centro)
-            n += 1
+            # arma a dos manos: el cuerpo con los brazos al medio ("_dos", y "_dos_<forma>" si cambia de forma);
+            # el arma también sale de ahí
+            armas = []
+            for suf2, empuna in eqx.variantes_dos(p):
+                cuerpo2, pzs2 = eq.piezas(lado, ph, paso, empuna=empuna)
+                _, pzs_m2 = eq.piezas(lado, p, paso, empuna=empuna)
+                for slot in pzs2:
+                    if slot not in ("casco", "arma") and pzs2[slot] != pzs_m2[slot]:
+                        raise SystemExit(f"{nombre} {tag}: {slot} (dos manos{suf2}) no calza igual que en el macho")
+                glb(os.path.join(c_pers, f"cuerpo_{tag}{suf2}.glb"), f"{nombre}_cuerpo_{tag}{suf2}", cuerpo2, centro)
+                n += 1
+                armas.append((suf2[4:], pzs2))
         if (tag, paso) in pv2.cuadros_3d(p):        # el arma (sin arma, el zarpazo no la lleva)
-            for r, v in pzs["arma"].items():
-                if v:
-                    glb(os.path.join(c_equi, f"arma_{r}_{tag}.glb"), f"{nombre}_arma_{r}_{tag}", v, centro)
-                    n += 1
+            for suf_a, pz in armas:
+                for r, v in pz["arma"].items():
+                    if v:
+                        glb(os.path.join(c_equi, f"arma_{r}_{tag}{suf_a}.glb"), f"{nombre}_arma_{r}_{tag}{suf_a}", v, centro)
+                        n += 1
         if tag == "quieto":                      # la cabeza no se mueve: un casco para todos los cuadros
             for r, v in pzs["casco"].items():
                 if v:

@@ -99,8 +99,31 @@ var rarezas_equipo := {}          # {slot: rareza} puesto (para el arma en prime
 
 
 ## Para el ataque básico: la raza si lleva arma; sin arma, "zarpazo" (todos rasguñan).
+## El arma que cambia de forma (Beagle) suma la forma: "perro_beagle_pistolas", "perro_beagle_rifle".
 func raza_ataque() -> String:
-	return raza if rarezas_equipo.has("arma") else Ataque.raza_sin_arma(raza)
+	if not rarezas_equipo.has("arma"):
+		return Ataque.raza_sin_arma(raza)
+	return Ataque.raza_con_modo(raza, modo_arma)
+
+
+## Forma del arma del Beagle ("" escopeta, "pistolas", "rifle"): la pone la última habilidad que usó (lanzador.gd)
+## y cambia el modelo, el ataque básico y el arma en primera persona. La red la manda ("ma").
+var modo_arma := ""
+
+
+func poner_modo_arma(m: String) -> void:
+	if not Razas.MODOS_ARMA.has(raza) or m == modo_arma or not (m == "" or m in Razas.MODOS_ARMA[raza]):
+		return
+	modo_arma = m
+	if _por_piezas:
+		var cuadro := cuadro_activo
+		poner_equipo(rarezas_equipo)
+		for i in _modelos.size():
+			_modelos[i].visible = i == cuadro
+	if rarezas_equipo.has("arma"):
+		Kit.estallido(get_tree().current_scene, global_position + Vector3(0, 0.9, 0) + frente_modelo() * 0.4,
+				[Color(0.75, 0.75, 0.73), Color(0.55, 0.56, 0.6), Color(1.0, 0.85, 0.45)], 12, 2.2, 0.35, 0.08)
+		Son.ef("cambio_arma", global_position + Vector3(0, 1, 0))
 var punto_ataque := Vector3.ZERO  # adonde va el último ataque (la red lo manda: los demás ven el proyectil)
 var _soltar_pendiente := false
 var _golpes_pendientes: Array = []   # dos armas: fracciones de la animación en que entra cada golpe
@@ -202,7 +225,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 		m.queue_free()
 	_por_piezas = true
 	rarezas_equipo = rarezas.duplicate()
-	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo, cara)
+	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo, cara, modo_arma)
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
 	_buscar_mat_arma()
@@ -705,7 +728,11 @@ func poner_primera_persona(si: bool) -> void:
 ## Enfriamiento del ataque básico ahora (1 s a velocidad normal, menos con velocidad de ataque).
 func enfriamiento_ataque() -> float:
 	var va := 1.0 if progreso == null else float(progreso.valores()["velocidad_ataque"])   # agilidad
-	return ENFRIAMIENTO_ATAQUE * mult_cadencia_estados / (va * mult_estados * (lanzador.mult_ataque() if lanzador else 1.0))
+	var gatillo := 1.0                    # Gatillo fácil (Beagle): más rápido con las pistolas
+	if lanzador and Ataque.arma(raza_ataque()) == "pistolas" and lanzador._pasiva("cazador_astuto"):
+		gatillo = 1.0 + lanzador._pv("cazador_astuto") / 100.0
+	return ENFRIAMIENTO_ATAQUE * Ataque.cadencia(raza_ataque()) * mult_cadencia_estados \
+			/ (va * gatillo * mult_estados * (lanzador.mult_ataque() if lanzador else 1.0))
 
 
 ## Ataque cuerpo a cuerpo: anima el golpe y le pega al objetivo más cercano dentro del alcance
@@ -742,7 +769,7 @@ func atacar() -> void:
 	if not _golpes_pendientes.is_empty():
 		_impacto = mejor                               # dos armas: cada golpe tira su daño al bajar su arma
 		return
-	var danio := _tirar_danio()
+	var danio := maxi(1, int(round(_tirar_danio() * Ataque.mult_danio(raza_ataque()))))   # escopeta y fusil pegan más
 	if fallo_estados > 0.0 and randf() < fallo_estados:
 		Kit.texto(get_tree().current_scene, mejor.global_position + Vector3(0, 2.2, 0), "Falló", Color(0.85, 0.85, 0.9), 48)
 		return
@@ -783,6 +810,14 @@ func _golpe_mano() -> void:
 		return
 	Son.arma(Ataque.arma(raza_ataque()), global_position + Vector3(0, 1, 0))     # dos armas: un sonido por mano
 	var danio := maxi(1, int(round(_tirar_danio() * Ataque.DANIO_DOS_ARMAS)))
+	if Ataque.a_distancia(raza_ataque()):
+		# pistolas (Beagle): cada mano dispara su bala; el daño entra al llegar
+		var lado := frente_modelo().cross(Vector3.UP).normalized() * (0.18 if _golpes_pendientes.size() % 2 == 0 else -0.18)
+		var desde := global_position + Vector3(0, 1.0, 0) + frente_modelo() * 0.5 + lado
+		var crit := _critico
+		Ataque.disparar(get_tree().current_scene, raza_ataque(), str(rarezas_equipo.get("arma", "normal")), desde,
+				obj.global_position + Vector3(0, 0.9, 0), func() -> void: _golpear(obj, danio, true, crit))
+		return
 	if Ataque.es_zarpazo(raza_ataque()):
 		Ataque.efecto_zarpazo(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0), frente_modelo())
 	Kit.estallido(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0),
@@ -885,6 +920,8 @@ func _avanzar_ataque(delta: float) -> void:
 		var crit := _critico_pendiente
 		Ataque.disparar(get_tree().current_scene, raza_ataque(), str(rarezas_equipo.get("arma", "normal")), desde, hasta,
 				func() -> void: _golpear(mejor, danio, true, crit))
+		if Ataque.arma(raza_ataque()) == "ballesta":
+			_perdigones_cono(mejor, danio)
 	else:
 		if Ataque.es_zarpazo(raza_ataque()):
 			var p_garra := global_position + Vector3(0, 0.9, 0) + frente_modelo() * 0.8
@@ -892,6 +929,30 @@ func _avanzar_ataque(delta: float) -> void:
 				p_garra = mejor.global_position + Vector3(0, 0.9, 0)
 			Ataque.efecto_zarpazo(get_tree().current_scene, p_garra, frente_modelo())
 		_golpear(mejor, _danio_pendiente, false, _critico_pendiente)
+
+
+## Escopeta (Beagle): los perdigones abren en cono; los otros enemigos dentro del alcance y del cono reciben la mitad.
+const CONO_ESCOPETA := 0.82        # coseno del medio ángulo: unos 35° a cada lado
+const ESCOPETA_OTROS := 0.5
+
+
+func _perdigones_cono(principal: Node3D, danio: int) -> void:
+	var alcance := alcance_ataque() + 0.4
+	var f := frente_modelo()
+	for o in get_tree().get_nodes_in_group("objetivo_combate"):
+		if o == principal or o.get("ko") == true or not (o is Node3D) or (o.get("invisible") == true and o.get("visto") != true):
+			continue
+		var v: Vector3 = (o as Node3D).global_position - global_position
+		v.y = 0.0
+		if v.length() > alcance or v.length() < 0.01 or v.normalized().dot(f) < CONO_ESCOPETA:
+			continue
+		var d := maxi(1, int(round(danio * ESCOPETA_OTROS)))
+		var obj := o as Node3D
+		get_tree().create_timer(v.length() / 26.0).timeout.connect(func() -> void:
+			if is_instance_valid(obj) and obj.get("ko") != true and obj.has_method("recibir_golpe"):
+				Kit.estallido(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0), [Color(0.6, 0.6, 0.62), Color.WHITE], 6, 2.0, 0.2)
+				obj.recibir_golpe(d)
+				golpe_dado.emit(obj, d))
 
 
 func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false) -> void:

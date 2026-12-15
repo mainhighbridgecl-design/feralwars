@@ -314,10 +314,57 @@ def _():
 
 @ef("disparo_ballesta", -5)
 def _():
+    # escopeta del Beagle (el id sigue siendo "ballesta"): estampido, retumbo y el clac-clac de la corredera
+    n, t = T(0.75)
+    estampido = paso_bajo(ruido(n, 9), 6000) * np.exp(-t / 0.012) * 1.0
+    cuerpo = paso_bajo(ruido(n, 19), 900) * np.exp(-t / 0.09) * 0.9
+    x = mix(estampido + cuerpo, golpe_seco(110, 38, 0.35, 0.5, 1800) * 1.1)
+    x = sala(x, 0.9, 0.25, 0.6)
+    for k, (dt, f) in enumerate(((0.42, 2600), (0.55, 2100))):          # la corredera atrás y adelante
+        clac = paso_alto(ruido(int(0.05 * SR), 30 + k), 1500) * np.exp(-np.arange(int(0.05 * SR)) / SR / 0.006) * 0.35
+        clac = mix(clac, metalico(f, 0.12, dec=30) * 0.05)
+        x = mix(x, np.pad(clac, (int(dt * SR), 0)))
+    return x
+
+
+@ef("disparo_pistola", -6)
+def _():
+    # Desert Eagle del Beagle: estampido seco y corto, con el clic metálico de la corredera
     n, t = T(0.45)
-    clic = paso_alto(ruido(n, 9), 2500) * np.exp(-t / 0.004)
-    x = mix(clic * 0.8, golpe_seco(220, 120, 0.15, 0.3) * 0.6)
-    return mix(x, np.pad(soplido(0.25, 3000, 1500, 0.5, 0.2, semilla=10), (int(0.02 * SR), 0)) * 0.9)
+    estampido = paso_bajo(ruido(n, 41), 7000) * np.exp(-t / 0.008)
+    cuerpo = paso_banda(ruido(n, 42), 300, 2500) * np.exp(-t / 0.045) * 0.8
+    x = mix(estampido + cuerpo, golpe_seco(160, 60, 0.2, 0.4, 2500) * 0.8)
+    x = sala(x, 0.6, 0.2, 0.5)
+    clic = paso_alto(ruido(int(0.03 * SR), 43), 2500) * np.exp(-np.arange(int(0.03 * SR)) / SR / 0.004) * 0.25
+    return mix(x, np.pad(clic, (int(0.09 * SR), 0)))
+
+
+@ef("disparo_rifle", -4)
+def _():
+    # fusil de francotirador: estampido fuerte, retumbo largo que se va lejos y el cerrojo al final
+    n, t = T(1.3)
+    estampido = paso_bajo(ruido(n, 51), 8000) * np.exp(-t / 0.01) * 1.1
+    retumbo = paso_bajo(ruido(n, 52), 500) * np.exp(-t / 0.35) * 0.9
+    x = mix(estampido + retumbo, golpe_seco(90, 32, 0.5, 0.5, 1500) * 1.2)
+    x = sala(x, 1.6, 0.35, 0.7)
+    for k, dt in enumerate((0.85, 1.0)):                                   # cerrojo atrás y adelante
+        c = paso_alto(ruido(int(0.04 * SR), 53 + k), 1800) * np.exp(-np.arange(int(0.04 * SR)) / SR / 0.005) * 0.3
+        c = mix(c, metalico(2400 - 300 * k, 0.1, dec=35) * 0.05)
+        x = mix(x, np.pad(c, (int(dt * SR), 0)))
+    return x
+
+
+@ef("cambio_arma", -8)
+def _():
+    # el arma del Beagle cambia de forma: piezas de metal que se deslizan y encajan
+    n, t = T(0.5)
+    desliza = paso_banda(ruido(n, 61), 1500, 5000) * np.sin(np.pi * np.clip(t / 0.25, 0, 1)) * (t < 0.25) * 0.35
+    x = desliza
+    for k, dt in enumerate((0.08, 0.2, 0.3)):
+        c = paso_alto(ruido(int(0.03 * SR), 62 + k), 2000) * np.exp(-np.arange(int(0.03 * SR)) / SR / 0.004) * 0.35
+        c = mix(c, metalico(1800 + 500 * k, 0.15, dec=25) * 0.08)
+        x = mix(x, np.pad(c, (int(dt * SR), 0)))
+    return x
 
 
 @ef("lanzar_magia", -6)

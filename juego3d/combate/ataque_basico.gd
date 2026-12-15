@@ -4,7 +4,11 @@ extends RefCounted
 ## Cuerpo a cuerpo: mandoble, maza, hachas, katana, dagas, puños y piolet (1,6 bloques); lanza 2,6.
 ## SAMURÁI (Gato rubio): katana; cada 4.º golpe seguido al mismo enemigo es un corte limpio (juego3d/habilidades/samurai.gd).
 ## A distancia, con un proyectil de vóxeles que vuela y hace el daño al llegar:
-##   arco (Mau) y ballesta (Beagle) 9 bloques: flecha / virote.
+##   arco (Mau) 9 bloques: flecha.
+##   BEAGLE: arma que cambia de forma con la rama de la última habilidad (jugador3d.modo_arma):
+##     escopeta (id "ballesta") 4,5 bloques, ×1,5 de daño y los perdigones abren en cono (los demás del cono, la mitad);
+##     dos Desert Eagle ("pistolas") 7,5 bloques, una bala por mano (dos armas: 2 × 60%), ritmo normal;
+##     fusil de francotirador ("rifle") 13 bloques, ×2,3 de daño pero ataca 1,8 veces más lento.
 ##   bastón 8: Esfinge bolita de fuego del color de su orbe; Angora rayito de luz.
 ##   tótem 7 (Golden): espíritu verde.   báculo 7 (Labrador brujo): orbe de sombra morado con centro verde.
 ## Sin arma equipada todos atacan con ZARPAZO: cuerpo a cuerpo (1,6 bloques), tres rasguños blancos.
@@ -22,18 +26,22 @@ const ARMA := {
 	"perro_mastin_tibetano": "maza_escudo", "perro_golden_retriever": "totem", "perro_labrador": "baculo",
 	"perro_beagle": "ballesta", "perro_rottweiler": "hachas", "perro_pastor_aleman": "lanza_escudo",
 	"perro_husky_siberiano": "ninja",
+	"perro_beagle_pistolas": "pistolas", "perro_beagle_rifle": "rifle",     # el arma del Beagle cambia de forma
 	"zarpazo": "zarpazo", "zarpazo_doble": "zarpazo_doble",
 }
+## Escopeta y fusil del Beagle: cuánto más pegan y cuánto más lento atacan (el servidor usa lo mismo).
+const MULT_DANIO := {"ballesta": 1.5, "rifle": 2.3}
+const CADENCIA := {"rifle": 1.8}
 const ZARPAZO := "zarpazo"
 const ZARPAZO_DOBLE := "zarpazo_doble"     # los de dos armas rasguñan con una mano y luego con la otra
 const ALCANCE_CUERPO := 1.6
-const ALCANCE := {"arco": 9.0, "ballesta": 9.0, "baston": 8.0, "totem": 7.0, "baculo": 7.0, "lanza_escudo": 2.6, "ninja": 5.4}
-const A_DISTANCIA := ["arco", "ballesta", "baston", "totem", "baculo"]
+const ALCANCE := {"arco": 9.0, "ballesta": 4.5, "pistolas": 7.5, "rifle": 13.0, "baston": 8.0, "totem": 7.0, "baculo": 7.0, "lanza_escudo": 2.6, "ninja": 5.4}
+const A_DISTANCIA := ["arco", "ballesta", "pistolas", "rifle", "baston", "totem", "baculo"]
 ## Dos armas (Gato negro, Siamés, Rottweiler): dos golpes por ataque, derecho (ataque1) e izquierdo (ataque2),
 ## cada uno con DANIO_DOS_ARMAS del daño normal y su propio crítico.
-const DOS_ARMAS := ["dagas", "punos", "hachas", "zarpazo_doble"]
+const DOS_ARMAS := ["dagas", "punos", "hachas", "zarpazo_doble", "pistolas"]
 const DANIO_DOS_ARMAS := 0.6
-const RAPIDEZ := {"ninja": 15.0, "arco": 12.0, "ballesta": 14.0, "baston": 11.0, "totem": 9.0, "baculo": 10.0}   # bloques/s: que se alcancen a ver
+const RAPIDEZ := {"ninja": 15.0, "arco": 12.0, "ballesta": 26.0, "pistolas": 24.0, "rifle": 45.0, "baston": 11.0, "totem": 9.0, "baculo": 10.0}   # bloques/s: que se alcancen a ver
 
 # color del filo / gema por rareza (herramientas/equipo.py: PALETA_ARMA y G_EPI, G_EPI2, G_LEG, ORO)
 const RAREZA := {
@@ -43,7 +51,8 @@ const RAREZA := {
 }
 # color propio de cada proyectil con el arma normal
 const NORMAL := {
-	"arco": [Color8(190, 192, 198), Color8(150, 150, 158)], "ballesta": [Color8(190, 192, 198), Color8(150, 150, 158)],
+	"arco": [Color8(190, 192, 198), Color8(150, 150, 158)], "ballesta": [Color8(96, 98, 106), Color8(150, 150, 158)],
+	"pistolas": [Color8(246, 198, 72), Color8(255, 236, 170)], "rifle": [Color8(255, 236, 170), Color8(246, 198, 72)],
 	"gato_esfinge": [Color8(255, 120, 40), Color8(255, 200, 80)], "gato_angora": [Color8(255, 236, 120), Color8(255, 255, 220)],
 	"totem": [Color8(120, 240, 140), Color8(200, 255, 210)], "baculo": [Color8(120, 50, 170), Color8(110, 255, 140)],
 }
@@ -55,7 +64,7 @@ const IMPACTO := {
 	"mandoble": "impacto_corte", "dagas": "impacto_corte", "hachas": "impacto_corte", "lanza_escudo": "impacto_corte",
 	"piolet": "impacto_corte", "katana": "impacto_corte", "garrote": "impacto_contundente", "maza_escudo": "impacto_contundente",
 	"punos": "impacto_contundente", "arco": "impacto_flecha",
-	"ballesta": "impacto_flecha", "baston": "impacto_magia", "totem": "impacto_magia", "baculo": "impacto_magia",
+	"ballesta": "impacto_contundente", "pistolas": "impacto_contundente", "rifle": "impacto_contundente", "baston": "impacto_magia", "totem": "impacto_magia", "baculo": "impacto_magia",
 	"zarpazo": "impacto_corte", "zarpazo_doble": "impacto_corte", "ninja": "impacto_corte",
 }
 
@@ -79,6 +88,19 @@ static func sonido_impacto(raza: String) -> String:
 
 static func arma(raza: String) -> String:
 	return ARMA.get(raza, "mandoble")
+
+
+## La "raza" del ataque con la forma del arma: ("perro_beagle", "rifle") -> "perro_beagle_rifle".
+static func raza_con_modo(raza: String, modo: String) -> String:
+	return raza + "_" + modo if modo != "" and ARMA.has(raza + "_" + modo) else raza
+
+
+static func mult_danio(raza: String) -> float:
+	return float(MULT_DANIO.get(arma(raza), 1.0))
+
+
+static func cadencia(raza: String) -> float:
+	return float(CADENCIA.get(arma(raza), 1.0))
 
 
 static func alcance(raza: String) -> float:
@@ -115,7 +137,31 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 		if al_llegar.is_valid():
 			al_llegar.call()
 	match a:
-		"arco", "ballesta":
+		"ballesta":
+			# escopeta: fogonazo y humo en la boca del cañón, y un puñado de perdigones que vuela rápido
+			var dir := (hasta - desde).normalized()
+			Kit.destello(padre, desde + dir * 0.2, Color8(255, 190, 80), 0.9, 0.12)
+			Kit.estallido(padre, desde + dir * 0.25, [Color8(255, 230, 140), Color8(255, 150, 50)], 8, 3.0, 0.12, 0.08, 0.0, 0.1)
+			Kit.estallido(padre, desde + dir * 0.3, [Color8(190, 190, 186), Color8(140, 140, 138)], 7, 1.2, 0.5, 0.12, -1.0, 0.4)
+			var perdigones := []
+			for p in [[0, 0, 0], [-2, 1, -1], [2, -1, -2], [-1, -2, 1], [1, 2, -1], [0, -1, -3]]:
+				perdigones.append([p[0], p[1], p[2], 1, 1, 1, c[0] if (p[0] + p[1]) % 2 == 0 else c[1]])
+			var nube := Kit.vox(perdigones, 0.07, false)
+			var estela_p: Array = brillo if rareza in ["epico", "legendario"] else [Color8(200, 200, 196), Color8(150, 150, 150)]
+			return Kit.proyectil(padre, nube, desde, hasta, rapidez, estela_p, impacto, 0.0, Vector3.ZERO, 0.07)
+		"pistolas", "rifle":
+			# bala con estela de luz: chica y rápida (pistola) o larga y muy rápida (fusil), con su fogonazo
+			var dir := (hasta - desde).normalized()
+			var rifle := a == "rifle"
+			Kit.destello(padre, desde + dir * 0.2, Color8(255, 200, 90), 1.0 if rifle else 0.6, 0.1)
+			Kit.estallido(padre, desde + dir * 0.25, [Color8(255, 230, 140), Color8(255, 150, 50)], 8 if rifle else 4,
+					3.0, 0.1, 0.07, 0.0, 0.1)
+			if rifle:
+				Kit.estallido(padre, desde + dir * 0.3, [Color8(200, 200, 196), Color8(150, 150, 150)], 8, 1.0, 0.6, 0.12, -1.0, 0.3)
+				Kit.rayo(padre, desde, hasta, [c[1], Color.WHITE], 0.0, 0.18, 0.04, 6.0)     # el trazo de la bala
+			var bala := Kit.vox([[0, 0, 0, 1, 1, 4 if rifle else 2, c[0]], [0, 0, 4 if rifle else 2, 1, 1, 1, c[1]]], 0.07, false)
+			return Kit.proyectil(padre, bala, desde, hasta, rapidez, [c[1], Color8(255, 255, 230)], impacto, 0.0, Vector3.ZERO, 0.05)
+		"arco":
 			var largo := 9 if a == "arco" else 6
 			var cajas := [[0, 0, 0, 1, 1, largo, MADERA], [0, 0, largo, 1, 1, 2, c[0]]]
 			cajas.append([-1, 0, largo, 3, 1, 1, c[1]])                  # punta ancha

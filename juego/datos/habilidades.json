@@ -5187,33 +5187,35 @@
    },
    "ramas": [
     {
-     "nombre": "Ballesta",
-     "icono": "flecha",
+     "nombre": "Escopeta",
+     "icono": "fuego",
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "Virote certero",
+       "nombre": "Escopetazo",
        "icono": "flecha",
        "mana": 8,
        "enfriamiento": 4,
-       "texto": "Disparo rápido y fuerte (150%).",
+       "texto": "Escopetazo en cono que le pega a todos los de enfrente (170%).",
        "fila": 0,
        "col": 1,
        "nivel": 1,
        "rango_max": 5,
-       "efecto": "Virote con estela café y anillo de viento al salir.",
+       "efecto": "Fogonazo grande, anillo de humo y una nube de perdigones que abre en cono.",
        "mecanica": {
-        "forma": "proyectil",
-        "alcance": 9,
-        "pct": 150
+        "forma": "cono",
+        "alcance": 4.5,
+        "angulo": 70,
+        "pct": 170,
+        "arma": "escopeta"
        },
        "id": "beagle__virote_certero"
       },
       {
        "tipo": "mejora",
-       "nombre": "Virote pesado",
+       "nombre": "Cartucho pesado",
        "icono": "flecha",
-       "texto": "Virote certero hace +10% de daño por rango.",
+       "texto": "Escopetazo hace +10% de daño por rango.",
        "mejora": {
         "habilidad": "beagle__virote_certero",
         "danio": 10
@@ -5231,37 +5233,42 @@
        "icono": "flecha",
        "mana": 12,
        "enfriamiento": 8,
-       "texto": "4 virotes seguidos (4 × 60%).",
+       "texto": "4 escopetazos seguidos al de enfrente (4 × 60%).",
        "fila": 1,
        "col": 0,
        "nivel": 6,
        "rango_max": 5,
-       "efecto": "Cuatro virotes en fila rápida con chasquidos de la ballesta.",
+       "efecto": "Cuatro escopetazos seguidos, cada uno con su fogonazo y su nube de perdigones.",
        "mecanica": {
         "forma": "objetivo",
-        "alcance": 9,
+        "alcance": 5,
         "pct": 60,
         "golpes": 4,
         "cada": 0.15,
-        "retraso": 0.15
+        "retraso": 0.15,
+        "arma": "escopeta"
        },
        "id": "beagle__rafaga"
       },
       {
        "tipo": "activa",
-       "nombre": "Disparo doble",
-       "icono": "flecha",
+       "nombre": "Doble cañón",
+       "icono": "fuego",
        "mana": 10,
-       "enfriamiento": 5,
-       "texto": "Dos virotes seguidos al de enfrente (85% cada uno).",
+       "enfriamiento": 6,
+       "texto": "Los dos cañones a quemarropa: cono corto (200%) que derriba 0,6 s.",
        "mecanica": {
-        "forma": "objetivo",
-        "alcance": 8,
-        "pct": 85,
-        "golpes": 2,
-        "cada": 0.2
+        "forma": "cono",
+        "alcance": 4,
+        "angulo": 50,
+        "pct": 200,
+        "estado": {
+         "tipo": "derribado",
+         "s": 0.6
+        },
+        "arma": "escopeta"
        },
-       "efecto": "Dos virotes con estela blanca.",
+       "efecto": "Fogonazo doble enorme, perdigones en cono y polvo a los pies por el retroceso.",
        "fila": 1,
        "col": 2,
        "nivel": 6,
@@ -5297,18 +5304,19 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Virote perforante",
+       "nombre": "Bala perforante",
        "icono": "flecha",
        "mana": 20,
        "enfriamiento": 14,
-       "texto": "Un virote que atraviesa a todos en línea (220%).",
+       "texto": "Una bala gruesa de escopeta que atraviesa a todos en línea (220%).",
        "mecanica": {
         "forma": "linea",
-        "alcance": 10,
+        "alcance": 7,
         "pct": 220,
-        "perfora": true
+        "perfora": true,
+        "arma": "escopeta"
        },
-       "efecto": "Un virote largo con estela dorada.",
+       "efecto": "Una bala gruesa con estela dorada.",
        "fila": 3,
        "col": 1,
        "nivel": 16,
@@ -5317,37 +5325,216 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Disparo de cacería",
-       "icono": "flecha",
+       "nombre": "Aliento de dragón",
+       "icono": "fuego",
        "mana": 30,
        "enfriamiento": 30,
-       "texto": "Virote gigante que atraviesa todo (400%).",
+       "texto": "Cartuchos de fuego: cono enorme (400%) que quema 3 s.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "beagle__virote_perforante",
-       "efecto": "Virote gigante que brilla naranja y deja surco en el suelo.",
+       "efecto": "La escopeta brilla naranja y escupe un cono de fuego y chispas que deja el suelo quemado.",
        "mecanica": {
-        "forma": "linea",
-        "alcance": 12,
+        "forma": "cono",
+        "alcance": 6,
+        "angulo": 80,
         "pct": 400,
-        "perfora": true,
-        "retraso": 0.3
+        "retraso": 0.3,
+        "estado": {
+         "tipo": "quemado",
+         "s": 3,
+         "valor": 20
+        },
+        "arma": "escopeta"
        },
+       "elemento": "fuego",
        "id": "beagle__disparo_de_caceria"
       }
      ]
     },
     {
-     "nombre": "Rastreo",
-     "icono": "naturaleza",
+     "nombre": "Pistolas",
+     "icono": "flecha",
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "Marcar presa",
-       "icono": "naturaleza",
+       "nombre": "Tiro a la rodilla",
+       "icono": "flecha",
+       "mana": 10,
+       "enfriamiento": 10,
+       "texto": "Balazo (120%) que deja al enemigo sin moverse 1,5 s.",
+       "fila": 0,
+       "col": 1,
+       "nivel": 1,
+       "rango_max": 5,
+       "efecto": "Balazo bajo con estela dorada y un anillo de chispas a los pies del enemigo.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 7.5,
+        "pct": 120,
+        "estado": {
+         "tipo": "enredado",
+         "s": 1.5
+        },
+        "arma": "pistolas"
+       },
+       "id": "beagle__cepo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Punta hueca",
+       "icono": "flecha",
+       "texto": "Tiro a la rodilla hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "beagle__cepo",
+        "danio": 10
+       },
+       "requiere": "beagle__cepo",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "beagle__cepo_de_hierro"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Lluvia de plomo",
+       "icono": "flecha",
+       "mana": 12,
+       "enfriamiento": 12,
+       "texto": "Balean un área: 5 × 35% y frena 40% por 2 s.",
+       "fila": 1,
+       "col": 0,
+       "nivel": 6,
+       "rango_max": 5,
+       "efecto": "Las dos pistolas disparan sin parar sobre el área marcada; polvo y chispas en el suelo.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 7,
+        "radio": 2.5,
+        "pct": 35,
+        "golpes": 5,
+        "cada": 0.2,
+        "retraso": 0.2,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 40
+        },
+        "arma": "pistolas"
+       },
+       "id": "beagle__red"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Doble Eagle",
+       "icono": "flecha",
+       "mana": 10,
+       "enfriamiento": 7,
+       "texto": "Vacías los dos cargadores en el de enfrente: 6 × 30%.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 7.5,
+        "pct": 30,
+        "golpes": 6,
+        "cada": 0.12,
+        "arma": "pistolas"
+       },
+       "efecto": "Una mano y la otra, seis balazos con fogonazo y las vainas que saltan.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "beagle__boleadora"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Pulso firme",
+       "icono": "flecha",
+       "texto": "+2% de ataque por rango.",
+       "mejora": {
+        "stat": "ataque",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "beagle__manoso"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Gatillo fácil",
+       "icono": "flecha",
+       "texto": "Con las pistolas atacas 15% más rápido.",
+       "fila": 2,
+       "col": 1,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "beagle__cazador_astuto"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Bala cegadora",
+       "icono": "luz",
+       "mana": 16,
+       "enfriamiento": 14,
+       "texto": "Bala con punta de magnesio (60%) que deja ciego 2 s.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 7.5,
+        "pct": 60,
+        "estado": {
+         "tipo": "cegado",
+         "s": 2,
+         "valor": 50
+        },
+        "arma": "pistolas"
+       },
+       "efecto": "Bala con estela blanca que estalla en un destello.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "beagle__trampa_de_humo"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Danza de plomo",
+       "icono": "flecha",
+       "mana": 32,
+       "enfriamiento": 30,
+       "texto": "Giras disparando a todos alrededor: 8 × 45%.",
+       "definitiva": true,
+       "fila": 4,
+       "col": 1,
+       "nivel": 21,
+       "rango_max": 3,
+       "requiere": "beagle__trampa_de_humo",
+       "efecto": "El Beagle gira dos vueltas disparando con las dos pistolas a todos lados.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 5,
+        "pct": 45,
+        "golpes": 8,
+        "cada": 0.25,
+        "arma": "pistolas"
+       },
+       "id": "beagle__campo_minado"
+      }
+     ]
+    },
+    {
+     "nombre": "Francotirador",
+     "icono": "luz",
+     "habilidades": [
+      {
+       "tipo": "activa",
+       "nombre": "Mira telescópica",
+       "icono": "luz",
        "mana": 6,
        "enfriamiento": 10,
        "texto": "Marca al enemigo 8 s: lo ves siempre y recibe +10% daño.",
@@ -5355,24 +5542,25 @@
        "col": 1,
        "nivel": 1,
        "rango_max": 5,
-       "efecto": "Mira roja de cubitos girando sobre la cabeza del enemigo.",
+       "efecto": "El láser rojo de la mira va al enemigo y le queda una cruz roja encima.",
        "mecanica": {
         "forma": "objetivo",
-        "alcance": 9,
+        "alcance": 16,
         "pct": 0,
         "estado": {
          "tipo": "marcado",
          "s": 8,
          "valor": 10
-        }
+        },
+        "arma": "rifle"
        },
        "id": "beagle__marcar_presa"
       },
       {
        "tipo": "mejora",
-       "nombre": "Olfato fino",
-       "icono": "naturaleza",
-       "texto": "Marcar presa se recarga 1 s antes por rango.",
+       "nombre": "Mira ajustada",
+       "icono": "luz",
+       "texto": "Mira telescópica se recarga 1 s antes por rango.",
        "mejora": {
         "habilidad": "beagle__marcar_presa",
         "enfriamiento": -1
@@ -5386,34 +5574,35 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Aullido de cacería",
-       "icono": "viento",
+       "nombre": "Tiro de supresión",
+       "icono": "flecha",
        "mana": 10,
-       "enfriamiento": 16,
-       "texto": "Tú y los aliados cerca: +20% velocidad por 6 s.",
+       "enfriamiento": 12,
+       "texto": "Disparo lejano (120%) que aturde 1 s.",
        "fila": 1,
        "col": 0,
        "nivel": 6,
        "rango_max": 5,
-       "efecto": "Ondas naranjas del aullido y huellas de patas que aparecen en el suelo.",
+       "efecto": "Trazo blanco del fusil y la bala que llega al instante.",
        "mecanica": {
-        "forma": "circulo",
-        "radio": 5,
-        "duracion": 6,
-        "aliados": true,
-        "mejora": {
-         "velocidad": 20
-        }
+        "forma": "objetivo",
+        "alcance": 14,
+        "pct": 120,
+        "estado": {
+         "tipo": "aturdido",
+         "s": 1
+        },
+        "arma": "rifle"
        },
        "id": "beagle__aullido_de_caceria"
       },
       {
        "tipo": "activa",
-       "nombre": "Mordisco",
+       "nombre": "Culatazo",
        "icono": "garras",
        "mana": 9,
        "enfriamiento": 6,
-       "texto": "Mordisco (130%) que frena 30% por 1,5 s.",
+       "texto": "Golpe con la culata (130%) que frena 30% por 1,5 s.",
        "mecanica": {
         "forma": "objetivo",
         "alcance": 2,
@@ -5422,9 +5611,10 @@
          "tipo": "frenado",
          "s": 1.5,
          "valor": 30
-        }
+        },
+        "arma": "rifle"
        },
-       "efecto": "Dos medias lunas que se cierran como dientes.",
+       "efecto": "Media luna de madera y un destello blanco en el pecho del enemigo.",
        "fila": 1,
        "col": 2,
        "nivel": 6,
@@ -5433,7 +5623,7 @@
       },
       {
        "tipo": "mejora",
-       "nombre": "Patas veloces",
+       "nombre": "Paso de francotirador",
        "icono": "viento",
        "texto": "+2% de velocidad por rango.",
        "mejora": {
@@ -5448,9 +5638,9 @@
       },
       {
        "tipo": "pasiva",
-       "nombre": "Sigue el rastro",
-       "icono": "naturaleza",
-       "texto": "Al derrotar a un enemigo marcado, se reinicia Marcar presa.",
+       "nombre": "Siguiente blanco",
+       "icono": "luz",
+       "texto": "Al derrotar a un enemigo marcado, se reinicia Mira telescópica.",
        "fila": 2,
        "col": 1,
        "nivel": 11,
@@ -5459,21 +5649,22 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Persecución salvaje",
-       "icono": "viento",
+       "nombre": "Bala de alto calibre",
+       "icono": "flecha",
        "mana": 18,
        "enfriamiento": 14,
-       "texto": "Corres hasta 6 bloques y chocas al primero (170%); lo derriba 0,8 s.",
+       "texto": "Bala pesada (200%) al primero en línea, lejos; lo derriba 0,8 s.",
        "mecanica": {
-        "forma": "carga",
-        "alcance": 6,
-        "pct": 170,
+        "forma": "linea",
+        "alcance": 15,
+        "pct": 200,
         "estado": {
          "tipo": "derribado",
          "s": 0.8
-        }
+        },
+        "arma": "rifle"
        },
-       "efecto": "Estela de polvo y huellas que quedan en el suelo.",
+       "efecto": "Estampido con humo, trazo grueso y polvo a los pies.",
        "fila": 3,
        "col": 1,
        "nivel": 16,
@@ -5482,207 +5673,26 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Jauría",
-       "icono": "naturaleza",
-       "mana": 32,
-       "enfriamiento": 45,
-       "texto": "Llama a 3 sabuesos que atacan a tu objetivo 12 s.",
+       "nombre": "Tiro a la cabeza",
+       "icono": "flecha",
+       "mana": 34,
+       "enfriamiento": 30,
+       "texto": "Apuntas 1 s y disparas lejísimos: 500%.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "beagle__persecucion_salvaje",
-       "efecto": "Tres sabuesos de vóxeles salen corriendo desde detrás de unos arbustos.",
+       "efecto": "El láser se fija, estampido enorme, trazo dorado que cruza el campo y \"¡A LA CABEZA!\".",
        "mecanica": {
-        "forma": "invocar",
-        "alcance": 8,
-        "duracion": 12,
-        "invoca": {
-         "tipo": "sabueso",
-         "n": 3,
-         "pct": 40,
-         "cada": 1
-        }
+        "forma": "objetivo",
+        "alcance": 18,
+        "pct": 500,
+        "casteo": 1.0,
+        "arma": "rifle"
        },
        "id": "beagle__jauria"
-      }
-     ]
-    },
-    {
-     "nombre": "Trampas",
-     "icono": "tierra",
-     "habilidades": [
-      {
-       "tipo": "activa",
-       "nombre": "Cepo",
-       "icono": "tierra",
-       "mana": 10,
-       "enfriamiento": 12,
-       "texto": "Pone una trampa: el que la pisa queda atrapado 3 s (120%).",
-       "fila": 0,
-       "col": 1,
-       "nivel": 1,
-       "rango_max": 5,
-       "efecto": "Trampa metálica escondida que se cierra con un \"¡CLAC!\" y chispas.",
-       "mecanica": {
-        "forma": "trampa",
-        "alcance": 2,
-        "radio": 1,
-        "pct": 120,
-        "duracion": 30,
-        "estado": {
-         "tipo": "enredado",
-         "s": 3
-        }
-       },
-       "id": "beagle__cepo"
-      },
-      {
-       "tipo": "mejora",
-       "nombre": "Cepo de hierro",
-       "icono": "tierra",
-       "texto": "Cepo hace +10% de daño por rango.",
-       "mejora": {
-        "habilidad": "beagle__cepo",
-        "danio": 10
-       },
-       "requiere": "beagle__cepo",
-       "fila": 0,
-       "col": 2,
-       "nivel": 1,
-       "rango_max": 5,
-       "id": "beagle__cepo_de_hierro"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Red",
-       "icono": "naturaleza",
-       "mana": 12,
-       "enfriamiento": 14,
-       "texto": "Lanza una red que frena 60% a los enemigos de un área 3 s.",
-       "fila": 1,
-       "col": 0,
-       "nivel": 6,
-       "rango_max": 5,
-       "efecto": "Red de cuerda cuadriculada que cae desde arriba.",
-       "mecanica": {
-        "forma": "area",
-        "alcance": 5,
-        "radio": 2.5,
-        "pct": 0,
-        "retraso": 0.5,
-        "estado": {
-         "tipo": "frenado",
-         "s": 3,
-         "valor": 60
-        }
-       },
-       "id": "beagle__red"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Boleadora",
-       "icono": "naturaleza",
-       "mana": 10,
-       "enfriamiento": 9,
-       "texto": "Lanzas una boleadora (80%) que enreda 2 s.",
-       "mecanica": {
-        "forma": "proyectil",
-        "alcance": 7,
-        "radio": 1,
-        "pct": 80,
-        "estado": {
-         "tipo": "enredado",
-         "s": 2
-        }
-       },
-       "efecto": "Dos bolas con cuerda que giran en el aire.",
-       "fila": 1,
-       "col": 2,
-       "nivel": 6,
-       "rango_max": 5,
-       "id": "beagle__boleadora"
-      },
-      {
-       "tipo": "mejora",
-       "nombre": "Mañoso",
-       "icono": "tierra",
-       "texto": "+2% de ataque por rango.",
-       "mejora": {
-        "stat": "ataque",
-        "pct": 2
-       },
-       "fila": 2,
-       "col": 0,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "beagle__manoso"
-      },
-      {
-       "tipo": "pasiva",
-       "nombre": "Cazador astuto",
-       "icono": "tierra",
-       "texto": "Puedes tener 3 trampas puestas a la vez.",
-       "fila": 2,
-       "col": 1,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "beagle__cazador_astuto"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Trampa de humo",
-       "icono": "tierra",
-       "mana": 16,
-       "enfriamiento": 14,
-       "texto": "Dejas una trampa: el que la pisa recibe 60% y queda ciego 2 s.",
-       "mecanica": {
-        "forma": "trampa",
-        "alcance": 2,
-        "radio": 2,
-        "pct": 60,
-        "duracion": 20,
-        "estado": {
-         "tipo": "cegado",
-         "s": 2,
-         "valor": 50
-        }
-       },
-       "efecto": "Una caja que suelta una nube gris al pisarla.",
-       "fila": 3,
-       "col": 1,
-       "nivel": 16,
-       "rango_max": 5,
-       "id": "beagle__trampa_de_humo"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Campo minado",
-       "icono": "tierra",
-       "mana": 32,
-       "enfriamiento": 35,
-       "texto": "Pone 6 trampas a tu alrededor de una vez.",
-       "definitiva": true,
-       "fila": 4,
-       "col": 1,
-       "nivel": 21,
-       "rango_max": 3,
-       "requiere": "beagle__trampa_de_humo",
-       "efecto": "Seis cepos aparecen alrededor con una nubecita de tierra cada uno.",
-       "mecanica": {
-        "forma": "trampa",
-        "alcance": 0,
-        "radio": 1,
-        "pct": 120,
-        "duracion": 30,
-        "trampas": 6,
-        "estado": {
-         "tipo": "enredado",
-         "s": 3
-        }
-       },
-       "id": "beagle__campo_minado"
       }
      ]
     }

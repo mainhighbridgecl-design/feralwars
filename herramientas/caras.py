@@ -132,10 +132,11 @@ def exportar(lado, rid, p, hembra, avisos, con_casco):
                 P, N, T, C, I = eqx.malla_junta({k: c for k, c in v.items() if k not in quitar}, centro)
                 ex.escribir_glb(os.path.join(c_pers, f"cuerpo_{tag}.glb"), f"{carpeta}_cuerpo_{tag}", P, N, T, C, I)
                 if p["arma"] in pv2.ARMAS_DOS_MANOS and (tag, paso) in pv2.cuadros_3d(p):
-                    # el cuerpo con los brazos al medio (arma a dos manos puesta): la misma cara
-                    v2 = pv2.personaje(lado, q, paso, desnudo=True, empuna=True).v
-                    P, N, T, C, I = eqx.malla_junta({k: c for k, c in v2.items() if k not in quitar}, centro)
-                    ex.escribir_glb(os.path.join(c_pers, f"cuerpo_{tag}_dos.glb"), f"{carpeta}_cuerpo_{tag}_dos", P, N, T, C, I)
+                    # el cuerpo con los brazos al medio (arma a dos manos puesta, en cada forma): la misma cara
+                    for suf2, empuna in eqx.variantes_dos(p):
+                        v2 = pv2.personaje(lado, q, paso, desnudo=True, empuna=empuna).v
+                        P, N, T, C, I = eqx.malla_junta({k: c for k, c in v2.items() if k not in quitar}, centro)
+                        ex.escribir_glb(os.path.join(c_pers, f"cuerpo_{tag}{suf2}.glb"), f"{carpeta}_cuerpo_{tag}{suf2}", P, N, T, C, I)
                 for slot, por_r in eq.piezas(lado, q, paso)[1].items():
                     for r, pv in por_r.items():
                         for k in pv:

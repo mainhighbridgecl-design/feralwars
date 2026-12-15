@@ -978,7 +978,7 @@ const PASIVAS_RANGO := {
 	"gato_de_la_noche": {"v": {"a": 10, "b": 10}, "t": "de noche: +{a}% velocidad y +{b}% crítico"},
 	"manos_rapidas": {"v": {"a": 15}, "t": "+{a}% de oro y de botín"},
 	"combo": {"v": {"a": 3, "b": 30}, "t": "cada golpe seguido +{a}% daño (hasta +{b}%)"},
-	"cazador_astuto": {"v": {"a": 3}, "entero": ["a"], "t": "hasta {a} trampas puestas a la vez"},
+	"cazador_astuto": {"v": {"a": 15}, "t": "+{a}% velocidad de ataque con las pistolas"},   # Gatillo fácil (Beagle)
 	"alcance": {"v": {"a": 1}, "t": "la lanza llega {a} bloques más lejos"},
 }
 
