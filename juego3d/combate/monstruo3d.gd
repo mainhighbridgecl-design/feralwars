@@ -45,6 +45,7 @@ var mult_danio_estados := 1.0     # debilitado
 var mult_cadencia_estados := 1.0  # pulgas: ataca más lento
 
 const Aviso := preload("res://juego3d/astra/aviso.gd")
+const EspecialAnimal := preload("res://juego3d/combate/especial_animal.gd")
 const CONTACTO := 0.55
 var _aviso: Aviso
 var _modelo: Node3D = null
@@ -84,6 +85,15 @@ var _estrellas: Node3D = null
 var _escena_modelo: PackedScene  # Compartida por ResourceLoader mientras haya ejemplares vivos.
 var _escala := 1.0                # variantes del continente central: más grandes
 var _sin_alcance := 0.0           # segundos con el jugador cerca pero fuera de su alcance en altura
+# Minijefes de las monturas ("cuadros" en monstruos.json): el modelo trae varias poses (quieto, camina1, camina2,
+# carga, golpe, especial) y se muestra una a la vez. Sus especiales viven en especial_animal.gd.
+const CUADROS := ["quieto", "camina1", "camina2", "carga", "golpe", "especial"]
+var _cuadros := {}                # nombre -> nodo de esa pose (vacío si el modelo es de una pieza)
+var _cuadro := ""
+var _andando := false
+var cuadro_forzado := ""          # el especial elige la pose mientras dura
+var mult_furia := 1.0             # furia del lobo alfa: más rápido y ataca más seguido
+var _especial: Node = null
 
 
 func preparar(d: Dictionary, punto: Vector3) -> void:
@@ -121,6 +131,11 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 		_luz_jefe.omni_range = float(d.get("radio", 1.5)) * 6.0 + 6.0
 		_luz_jefe.shadow_enabled = false
 		add_child(_luz_jefe)
+	if d.has("especial"):
+		_especial = EspecialAnimal.new()
+		_especial.name = "Especial"
+		_especial.preparar(self, str(d["especial"]))
+		add_child(_especial)
 	_angulo = randf() * TAU
 	_modelo.rotation.y = _angulo
 	_pos_previa = punto
@@ -150,7 +165,22 @@ func _poner_modelo(ruta: String, es_bajo: bool) -> void:
 		rot = _modelo.rotation
 		_modelo.queue_free()
 	_escena_modelo = load(ruta) as PackedScene
-	_modelo = _escena_modelo.instantiate()
+	_cuadros.clear()
+	_cuadro = ""
+	if not es_bajo and bool(datos.get("cuadros", false)):
+		_modelo = Node3D.new()                            # una pose por hijo; se ve una sola
+		var carpeta := ruta.get_base_dir()
+		for nombre in CUADROS:
+			var r := ruta if nombre == "quieto" else "%s/%s.glb" % [carpeta, nombre]
+			if not ResourceLoader.exists(r):
+				continue
+			var pose: Node3D = (_escena_modelo if nombre == "quieto" else load(r) as PackedScene).instantiate()
+			pose.visible = nombre == "quieto"
+			_modelo.add_child(pose)
+			_cuadros[nombre] = pose
+		_cuadro = "quieto"
+	else:
+		_modelo = _escena_modelo.instantiate()
 	_modelo.rotation = rot
 	_modelo.scale = Vector3.ONE * _escala
 	_modelo.set_meta("es_bajo", es_bajo)
@@ -312,7 +342,7 @@ func _caer() -> void:
 
 ## Empieza el ataque: primero el aviso (brillo, carga hacia atrás, luz naranja) y el golpe llega después.
 func _atacar() -> void:
-	_enfriamiento = float(datos["enfriamiento"]) * mult_cadencia_estados
+	_enfriamiento = float(datos["enfriamiento"]) * mult_cadencia_estados / mult_furia
 	_t_telegr = 0.0
 	_dur_telegr = 0.75 if _es_jefe() else 0.45
 	_golpe_pendiente = true
@@ -343,6 +373,8 @@ func _golpear() -> void:
 		return
 	if jugador.has_method("recibir_danio"):
 		jugador.recibir_danio(danio, self)
+		if _especial != null:
+			_especial.golpe_visual(jugador.global_position)
 
 
 ## Pasa a perseguir al jugador (sonido de alerta la primera vez; los jefes rugen y cambian la música).
@@ -400,6 +432,8 @@ func _process(delta: float) -> void:
 		_animar(andando)
 		return
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
+	if _especial != null and _especial.ocupado():
+		return                                        # el especial mueve al monstruo mientras dura
 	var jug_ok: bool = jugador != null and is_instance_valid(jugador) and not (jugador.get("ko") == true) \
 			and not (jugador.get("invisible") == true)
 	var dist_jug := _plano(jugador.global_position - global_position).length() if jug_ok else INF
@@ -413,9 +447,11 @@ func _process(delta: float) -> void:
 			Son.jefe_suelta(self)
 
 	var objetivo := global_position
-	var rapidez := float(datos["velocidad"]) * mult_estados
+	var rapidez := float(datos["velocidad"]) * mult_estados * mult_furia
 	match _estado:
 		"caza":
+			if _especial != null and _t_telegr < 0.0 and _especial.intentar(dist_jug):
+				return
 			if dist_jug <= float(datos["alcance"]):
 				_mirar(_plano(jugador.global_position - global_position))
 				if not _alcanza_altura():
@@ -493,10 +529,33 @@ func _mirar(dir: Vector3) -> void:
 	_modelo.rotation.y = lerp_angle(_modelo.rotation.y, _angulo, 0.2)
 
 
-## Saltitos al caminar (todos los modelos son de una pieza).
+## Saltitos al caminar (los de una pieza; los de varias poses además cambian de pose, ver _elegir_cuadro).
 func _animar(moviendo: bool) -> void:
+	_andando = moviendo
 	var salto := absf(sin(_t * 9.0)) * 0.12 if moviendo else 0.0
 	_modelo.position.y = maxf(_modelo.position.y, salto)
+
+
+## Minijefes de varias poses: el especial manda; si no, carga/golpe en el aviso, paso al caminar y quieto.
+func _elegir_cuadro() -> void:
+	if _cuadros.is_empty():
+		return
+	var quiere := "quieto"
+	if _estado == "ko":
+		quiere = "quieto"
+	elif cuadro_forzado != "":
+		quiere = cuadro_forzado
+	elif _t_telegr >= 0.0:
+		quiere = "carga" if _t_telegr < CONTACTO else ("golpe" if _t_telegr < 0.85 else "quieto")
+	elif _andando:
+		var ritmo := float(datos.get("velocidad", 3.0)) * mult_furia * 1.6
+		quiere = ["camina1", "quieto", "camina2", "quieto"][int(_t * ritmo) % 4]
+	if quiere == _cuadro or not _cuadros.has(quiere):
+		return
+	if _cuadros.has(_cuadro):
+		_cuadros[_cuadro].visible = false
+	_cuadros[quiere].visible = true
+	_cuadro = quiere
 
 
 ## Avance 11: respiración, estirar/aplastar con los saltitos e inclinación hacia donde corre.
@@ -504,6 +563,7 @@ func _animar(moviendo: bool) -> void:
 func _animar_vida(delta: float) -> void:
 	if _pivote == null:
 		return
+	_elegir_cuadro()
 	_actualizar_telegr(delta)
 	_actualizar_flash(delta)
 	if not _anim_activa or _estado == "ko":
