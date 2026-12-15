@@ -101,7 +101,7 @@ def personaje(lado, p, paso=0, con_arma=True, desnudo=False):
         cuadro = "ataque1" if ataque == "zarpazo1" else "ataque2"
         m = _personaje(lado, p, 1 if cuadro == "ataque2" else 0, False, brazos=0, desnudo=desnudo)
         W = 15 + p.get("ancho", 0)
-        _garras(m, W, ("d", "i") if doble else ("d",))
+        _garras(m, W, ("d", "i") if doble else ("d",), SUBE_MANO[lado])
         _pose_ataque(m, p, cuadro, W, POSES_ZARPAZO["doble" if doble else "simple"][cuadro])
         return m
     if ataque:
@@ -139,6 +139,8 @@ def _desnudo(m, lado, p, paso, brazos, W):
         b(ax, 19, 3, 5, 4, 5, PEL)
         b(ax, 10, 3 + dz, 5, 9, 5, PEL)
         b(ax, 8, 3 + dz, 5, 2, 5, pata)
+    _subir_manos(m, W, SUBE_MANO[lado])
+    m.sube = SUBE_MANO[lado]
     cabeza(m, lado, dict(p, capucha=False, mascara_ninja=False, traje_samurai=False), W)
     cola(m, lado, p, W)
     m.arma_k = set()
@@ -279,10 +281,12 @@ def _personaje(lado, p, paso, con_arma, brazos, desnudo=False):
     cabeza(m, lado, p, W)
     # ---- cola
     cola(m, lado, p, W)
+    _subir_manos(m, W, SUBE_MANO[lado])
+    m.sube = SUBE_MANO[lado]
     # ---- arma (la mano que la empuña se adelanta para tomarla sin cruzar brazo ni hombro)
     antes = dict(m.v)
     if con_arma:
-        arma(m, p, W, brazos, pata)
+        arma(m, p, W, brazos, pata, SUBE_MANO[lado])
     # lo que puso el arma (para moverlo aparte en el ataque)
     m.arma_k = {k for k, c in m.v.items() if antes.get(k) != c}
     pelaje_cuerpo(m, p)
@@ -312,6 +316,22 @@ POSES_ATAQUE = {
     "ballesta":     {"ataque1": {"d": (80, 0)}, "ataque2": {"d": (72, 14)}},                 # apuntar y disparar
 }
 HOMBRO = (21.5, 5.5)       # (y, z) del eje del hombro
+# Los gatos llevan la mano más arriba (dic 2026): la pata queda justo bajo el final de la manga, no a la altura de
+# las rodillas; así la espada y las demás armas no van casi en el suelo. Se acorta el antebrazo SUBE_MANO filas.
+SUBE_MANO = {"gato": 3, "perro": 0}
+
+
+def _subir_manos(m, W, s):
+    """Acorta los dos brazos s filas: saca las filas 10..10+s-1 del antebrazo y sube la pata (filas 8 y 9)."""
+    if s <= 0:
+        return
+    brazo = lambda x, y: (x < 0 or x >= W) and 8 <= y < 10 + s
+    mover = {k: c for k, c in m.v.items() if brazo(k[0], k[1])}
+    for k in mover:
+        del m.v[k]
+    for (x, y, z), c in mover.items():
+        if y < 10:
+            m.v[(x, y + s, z)] = c
 MANO = (9.0, 11.0)         # (y, z) donde se toma el arma
 
 
@@ -332,14 +352,15 @@ POSES_ZARPAZO = {
 GARRA = (246, 244, 236)
 
 
-def _garras(m, W, manos):
+def _garras(m, W, manos, s=0):
     """Tres garras blancas que salen de la punta de la pata (antes de girar el brazo, así giran con él).
     La punta se curva hacia atrás de la pata: con el brazo estirado adelante en el golpe (zarpazo2) queda hacia
     abajo, como pinchan los gatos (antes quedaba hacia arriba)."""
     for mano in manos:
         ax = W if mano == "d" else -5
         for dx in (0, 2, 4):
-            m.put(ax + dx, 7, 7, GARRA); m.put(ax + dx, 6, 7, GARRA); m.put(ax + dx, 5, 7, GARRA); m.put(ax + dx, 5, 6, GARRA)
+            for (gy, gz) in ((7, 7), (6, 7), (5, 7), (5, 6)):
+                m.put(ax + dx, gy + s, gz, GARRA)
 
 
 def _pose_ataque(m, p, cuadro, W, pose=None):
@@ -356,6 +377,7 @@ def _pose_ataque(m, p, cuadro, W, pose=None):
             del m.v[k]
         g_rel = g_arma - g_brazo
         hy, hz = HOMBRO; my, mz = MANO
+        my += getattr(m, "sube", 0)
 
         def ida_brazo(y, z):
             ry, rz = _rot(y - hy, z - hz, g_brazo)
@@ -786,7 +808,21 @@ def cola(m, lado, p, W):
         m.box(cx, 12, -1, 3, 2, 2, PEL)
 
 
-def arma(m, p, W, paso, pata):
+def arma(m, p, W, paso, pata, sube=0):
+    """Pone el arma; con sube > 0 (gatos, mano más arriba) todo va esas filas más arriba."""
+    if sube:
+        caja, poner = m.box, m.put
+        m.box = lambda x, y, z, *r: caja(x, y + sube, z, *r)
+        m.put = lambda x, y, z, c: poner(x, y + sube, z, c)
+        try:
+            _arma(m, p, W, paso, pata)
+        finally:
+            del m.box, m.put
+        return
+    _arma(m, p, W, paso, pata)
+
+
+def _arma(m, p, W, paso, pata):
     """El arma va en el puño y se balancea con él (brazo der. dz=+paso, izq. dz=-paso).
     Las armas largas se toman por delante del brazo: el mango queda en z 11-12 (+dz), delante de
     hombreras y mangas (z <= 9 aun con el brazo atrás), y el puño se adelanta (z 8-13) para envolverlo."""
