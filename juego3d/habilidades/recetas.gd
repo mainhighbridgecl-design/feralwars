@@ -622,28 +622,27 @@ static func tormenta_electrica(ctx: Dictionary) -> void:
 
 # ================================================================== MAU EGIPCIO
 
-## Flecha que brilla cada vez más mientras carga; sale con estela verde y anillo de viento.
+## Disparo cargado (como la Q de Varus): la carga se ve mientras se mantiene el botón (lanzador.gd, _seguir_tension);
+## al soltar sale la flecha tensada con estela verde y anillo de viento, más grande cuanto más lejos llega.
 static func disparo_cargado(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	var carga: float = float(ctx["mec"].get("retraso", 1.0))
+	var p: Vector3 = (ctx["punto"] as Vector3) - q.global_position   # los demás jugadores lo ven por el punto de la red
+	var largo := Vector2(p.x, p.z).length()
+	if largo < 1.0:
+		largo = float(ctx["mec"].get("alcance", 10))
+	var f := clampf((largo - 7.0) / 8.0, 0.0, 1.0)              # cuánto se cargó (7 a 15 bloques)
+	var desde: Vector3 = _pecho(q, 1.1) + ctx["dir"] * 0.6
+	var hasta: Vector3 = desde + (ctx["dir"] as Vector3) * largo
+	_anillo_vertical(_e(ctx), desde, ctx["dir"], 0.4 + 0.4 * f, [BLANCO, VERDE_CLARO[0]], 0.4, 1.6 + 1.4 * f)
+	if f >= 0.99:
+		Kit.destello(_e(ctx), desde, Color(0.8, 1.0, 0.7, 0.9), 1.6, 0.2)
 	var flecha := _flecha()
-	var brillo := Kit.cubo(Color(0.6, 1.0, 0.55, 0.6), 0.3)
-	var a := Kit.animado(q, q.global_position, carga)
-	a.add_child(flecha)
-	a.add_child(brillo)
-	a.paso = func(n: Kit.Animado, f: float, _dt: float) -> void:
-		var d: Vector3 = ctx["dir"]
-		n.global_position = _pecho(q, 1.1) + d * 0.6
-		n.rotation.y = atan2(d.x, d.z)
-		brillo.position = Vector3(0, 0, 0.9)
-		brillo.scale = Vector3.ONE * (0.15 + 0.45 * f + 0.05 * sin(f * 50.0))
-		(brillo.material_override as StandardMaterial3D).albedo_color = Color(0.6, 1.0, 0.55, 0.3 + 0.5 * f)
-	Kit.chispas_suben(_e(ctx), _pecho(q, 0.6) + ctx["dir"] * 0.6, VERDE_CLARO, 14, 0.4, 1.0, carga)
-	_tras(ctx, carga, func() -> void:
-		var desde: Vector3 = _pecho(q, 1.1) + ctx["dir"] * 0.6
-		_anillo_vertical(_e(ctx), desde, ctx["dir"], 0.5, [BLANCO, VERDE_CLARO[0]], 0.4, 2.2)
-		var pega = func() -> void: Kit.estallido(_e(ctx), ctx["punto"] + Vector3(0, 1.0, 0), VERDE_CLARO + [BLANCO], 16, 3.5, 0.35)
-		Kit.proyectil(_e(ctx), _flecha(), desde, ctx["punto"] + Vector3(0, 1.0, 0), Lanzador.VEL_PROYECTIL, VERDE_CLARO + VERDE, pega))
+	flecha.scale = Vector3.ONE * (1.0 + 0.6 * f)
+	var brillo := Kit.cubo(Color(0.6, 1.0, 0.55, 0.7), 0.3)
+	brillo.position = Vector3(0, 0, 0.9)
+	brillo.scale = Vector3.ONE * (0.4 + 0.6 * f)
+	flecha.add_child(brillo)
+	Kit.proyectil(_e(ctx), flecha, desde, hasta, Lanzador.VEL_FLECHA_TENSA, VERDE_CLARO + VERDE)
 
 
 ## Flecha con punta de luz que deja un túnel de anillos blancos en su camino.

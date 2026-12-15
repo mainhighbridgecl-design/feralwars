@@ -10,6 +10,7 @@ signal montura                        # botón de montura: monta o se baja (solo
 signal primera_persona                # botón del ojo: pasa a la vista siguiente (detrás / primera persona / normal; en PC la V)
 signal girar_camara(sentido: int)   # +1 / -1 mientras se mantiene un botón de flecha, 0 al soltar (solo celular)
 signal habilidad(slot: int)         # tocó el slot 0..3 de habilidad (lanzar la activa equipada)
+signal habilidad_soltada(slot: int) # soltó el slot (las que se cargan manteniendo apretado salen al soltar)
 
 const BotonGirar := preload("res://juego/hud/boton_girar.gd")
 const BotonOjo := preload("res://juego/hud/boton_ojo.gd")
@@ -420,6 +421,8 @@ func _armar_progreso() -> void:
 		var s: Control = slots_activas[i]
 		s.pivot_offset = s.size / 2.0
 		s.presionado.connect(func() -> void: habilidad.emit(i))
+		if s.has_signal("soltado"):
+			s.soltado.connect(func() -> void: habilidad_soltada.emit(i))
 		var reloj := Control.new()
 		reloj.set_script(RelojSlot)
 		reloj.name = "Reloj"
