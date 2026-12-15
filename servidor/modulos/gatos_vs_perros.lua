@@ -53,7 +53,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
     servidor -> uno      OP_GOLPE_ENTRANTE {n, atacante, danio, habilidad, fisico, ignora, ejecuta}  le pegaron: aplica
                                     lo suyo y contesta con OP_GOLPE_RESULTADO
                          OP_APOYO_ENTRANTE {id, de, m, du, co}  un aliado le tiró esa habilidad de apoyo (m = su mejora
-                                    de rango; du = s de más por Raíces; co = Corriente: +10% velocidad 3 s)
+                                    de rango; du = s de más por Raíces; co = Corriente: mejora de su rango, +10% velocidad 3 s
+                                    en el rango 1; as en OP_ESTADO = Aura serena: mejora de su rango)
                          OP_CUBRIR_ENTRANTE {de, d}  cubre a de (Cubrir aliado): recibe d de un golpe de monstruo
     servidor -> todos    OP_REVIVIR {objetivo}            un aliado lo levantó del KO (sin volver a la base)
   PvP igual que contra monstruos: cada cliente calcula su daño con todo lo suyo (mejoras, pasivas, cartas, crítico)
@@ -1041,7 +1042,7 @@ function P.bono_pasivas(j, tabla)
         local k = resto:find("__", 1, true)
         clave = k and resto:sub(1, k - 1) or resto
       end
-      b = b + (tabla[clave] or 0)
+      b = b + (tabla[clave] or 0) * mejora_rango(j.progreso, id)   -- las equipadas suben con su rango
     end
   end
   return b
@@ -1049,10 +1050,18 @@ end
 
 -- ¿Tiene equipada la pasiva "rama__slug"?
 function P.tiene_pasiva(j, slug)
+  return P.mejora_pasiva(j, slug) > 0
+end
+
+-- Mejora de rango (1..1,6, como mejora_rango) de la pasiva "rama__slug" equipada; 0 si no la tiene.
+-- Las pasivas equipables suben +15% por rango igual que las activas (cliente: Progresion.PASIVAS_RANGO).
+function P.mejora_pasiva(j, slug)
   for _, id in ipairs(j.progreso.pasivas or {}) do
-    if type(id) == "string" and id:sub(-(#slug + 2)) == "__" .. slug then return true end
+    if type(id) == "string" and id:sub(-(#slug + 2)) == "__" .. slug then
+      return mejora_rango(j.progreso, id)
+    end
   end
-  return false
+  return 0
 end
 
 P.CERCA = 4                                   -- "aliados cerca" (el radio de Bandera del bando)
@@ -1060,7 +1069,7 @@ P.SIETE_VIDAS = 180 * TICKS
 
 -- Segundos de más de una habilidad por las pasivas del que la lanza (Raíces: el Tótem de vida dura 3 s más).
 function P.duracion_extra(j, id)
-  if id == "golden_retriever__totem_de_vida" and P.tiene_pasiva(j, "raices") then return 3 end
+  if id == "golden_retriever__totem_de_vida" then return 3 * P.mejora_pasiva(j, "raices") end
   return 0
 end
 
@@ -1163,7 +1172,9 @@ function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, h
     atacante = id_atacante, objetivo = id_otro, danio = danio, vida = math.floor(otro.vida), vm = P.vm_de(otro),
     habilidad = habilidad, forzado = forzado or nil, cu = cubre > 0 and cubre or nil, sv = siete or nil }))
   if otro.vida <= 0 then
-    if yo and P.tiene_pasiva(yo, "hijo_del_nilo") then P.dar_cura(yo, P.vm_de(yo) * 0.02 * 1.5) end
+    if yo and P.tiene_pasiva(yo, "hijo_del_nilo") then
+      P.dar_cura(yo, P.vm_de(yo) * 0.02 * P.mejora_pasiva(yo, "hijo_del_nilo") * 1.5)
+    end
     otro.ko = state.bg and (BG.reaparece or 5) * TICKS or TICKS_KO
     otro.m = false
     otro.pendientes = nil
@@ -1441,7 +1452,8 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
     if l.mec.cubre then                       -- Cubrir aliado: el Pastor se lleva su parte de cada golpe
       otro.cubierto = { por = id_yo, hasta = state.tick + (l.mec.duracion or 1) * TICKS, pct = l.mec.cubre }
     end
-    local co = (l.mec.cura or l.mec.cura_s) and P.tiene_pasiva(yo, "corriente") or nil
+    local co = (l.mec.cura or l.mec.cura_s) and P.tiene_pasiva(yo, "corriente") and P.mejora_pasiva(yo, "corriente")
+               or nil
     dispatcher.broadcast_message(P.OP_APOYO_ENTRANTE, nk.json_encode({ id = datos.id, de = id_yo, m = m,
       du = du > 0 and du or nil, co = co }), { otro.presencia })
   end
@@ -2831,7 +2843,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
                             iv = j.ko == 0 and j.iv == true or nil,
-                            as = P.tiene_pasiva(j, "aura_serena") or nil,
+                            as = P.tiene_pasiva(j, "aura_serena") and P.mejora_pasiva(j, "aura_serena") or nil,
                             vu = j.ko == 0 and j.vu == true })
     end
   end

@@ -44,7 +44,7 @@ var visto := false:
 		if _enemigo:
 			_modelo.visible = not oculto()
 ## Aura serena equipada (OP_ESTADO "as"): +8% de defensa a los aliados cerca (lanzador.gd, auras).
-var aura_serena := false
+var aura_serena = 0.0                         # Aura serena equipada: mejora de su rango (0 si no la tiene)
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
 var _t_ataque := 0.0
 var cuadro_activo := 0             # el cuadro que se ve (el efecto de las habilidades de arma sigue al arma)
@@ -135,7 +135,7 @@ func actualizar(d: Dictionary) -> void:
 	vida = nueva
 	vm = maxi(1, int(d.get("vm", vm)))
 	invisible = bool(d.get("iv", false))
-	aura_serena = bool(d.get("as", false))
+	aura_serena = d.get("as", 0.0)
 	poner_ko(bool(d.get("ko", false)))
 
 

@@ -163,7 +163,7 @@ func _apoyo_entrante(d: Dictionary) -> void:
 	if h.is_empty():
 		return
 	lan.aplicar_apoyo(h.get("mecanica", {}), clampf(float(d.get("m", 1.0)), 1.0, 2.0),
-			{"de": str(d.get("de", "")), "du": float(d.get("du", 0.0)), "co": d.get("co", false) == true})
+			{"de": str(d.get("de", "")), "du": float(d.get("du", 0.0)), "co": d.get("co", 0.0)})
 
 
 ## Cubro a un aliado (Cubrir aliado) y a él le pegó un monstruo: me llega su parte y la recibo como un golpe.
@@ -196,7 +196,7 @@ func _habilidad_vista(d: Dictionary) -> void:
 	var mec: Dictionary = h.get("mecanica", {})
 	if float(d.get("du", 0.0)) > 0.0:                # Raíces del Golden: su tótem dura más (se ve igual de largo)
 		mec = mec.duplicate()
-		mec["duracion"] = float(mec.get("duracion", 0.0)) + clampf(float(d["du"]), 0.0, 3.0)
+		mec["duracion"] = float(mec.get("duracion", 0.0)) + clampf(float(d["du"]), 0.0, 5.0)
 	lan.ejecutar(r, str(h["id"]), mec, true, dir, punto)
 
 

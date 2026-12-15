@@ -4,7 +4,7 @@
 (3 columnas); la fila f se abre con 5·f puntos gastados en esa rama (la definitiva, fila 4, pide 20). 1 punto por nivel.
 Algunas piden otra de arriba ("requiere": la flecha del árbol). Tipos:
   activa   (rango 1..5, la definitiva 1..3): va en los 4 slots alrededor del botón de ataque
-  pasiva   (rango 1): va en los 2 slots hexagonales
+  pasiva   (rango 1..5, sube +15% por rango): va en los 2 slots hexagonales
   mejora   (rango 1..5): siempre puesta, no ocupa slot; sube el daño o baja el enfriamiento de otra habilidad, o un stat
 Las ramas de hoy tienen 4 (activa, activa, pasiva, definitiva); el Maine Coon ya tiene 8 (2 activas y 2 mejoras más).
 El jugador mezcla ramas como quiera (build). Nivel máximo 80.
@@ -39,7 +39,7 @@ def M(nombre, icono, texto, mejora, requiere=None):
 # las nuevas (n1, n2: activas; m1, m2: mejoras) a los lados.
 POS = {"a1": (0, 1), "m1": (0, 2), "a2": (1, 0), "n1": (1, 2), "pas": (2, 1), "m2": (2, 0), "n2": (3, 1), "defin": (4, 1)}
 PUNTOS_FILA = 5          # puntos gastados en la rama que pide cada fila
-RANGO_MAX = {"activa": 5, "definitiva": 3, "pasiva": 1, "mejora": 5}
+RANGO_MAX = {"activa": 5, "definitiva": 3, "pasiva": 5, "mejora": 5}
 
 
 def rama(nombre, icono, a1, a2, pas, defin, m1=None, n1=None, m2=None, n2=None):

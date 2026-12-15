@@ -15,7 +15,8 @@ const Kit := preload("res://juego3d/habilidades/kit.gd")
 const GOLPES_CORTE := 4
 const PCT_CORTE := 1.8
 const SERIE_S := 4.0                 # si pasa este tiempo sin pegar, la cuenta vuelve a empezar
-const CRITICO_FILO := 0.10
+const CRITICO_FILO := 0.10           # Filo afilado, Honor y Mente en calma en el rango 1: suben con el rango
+                                     # (Progresion.PASIVAS_RANGO; lanzador._pv)
 const HONOR_VIDA := 0.3
 const HONOR_MULT := 1.2
 const CALMA_S := 8.0
@@ -62,7 +63,7 @@ static func golpe_basico(lz, obj: Node3D, danio: int) -> int:
 ## Probabilidad de crítico extra (Filo afilado): la usan el ataque básico y las habilidades.
 static func critico_extra(lz) -> float:
 	if _de(lz) and lz._pasiva("filo_afilado"):
-		return CRITICO_FILO
+		return lz._pv("filo_afilado") / 100.0
 	return 0.0
 
 
@@ -73,7 +74,7 @@ static func mult(lz, obj: Node3D) -> float:
 	var m := 1.0
 	var j: Node3D = lz.jugador
 	if lz._pasiva("honor") and j.vida >= 0.0 and float(j.vida) / maxf(1.0, float(j.vida_max())) < HONOR_VIDA:
-		m *= HONOR_MULT
+		m *= 1.0 + lz._pv("honor") / 100.0
 		lz._brilla("honor")
 	var s: Dictionary = lz.samurai
 	if obj != null and int(s.get("duelo", 0)) == obj.get_instance_id() and float(s.get("duelo_hasta", 0.0)) > lz._ahora():
@@ -87,7 +88,7 @@ static func mente_en_calma(lz) -> bool:
 		return false
 	var ahora: float = lz._ahora()
 	var s: Dictionary = lz.samurai
-	if float(s.get("ultimo_danio", -100.0)) > ahora - CALMA_S:
+	if float(s.get("ultimo_danio", -100.0)) > ahora - lz._pv("mente_en_calma"):
 		return false
 	s["ultimo_danio"] = ahora
 	lz._brilla("mente_en_calma")

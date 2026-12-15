@@ -7,7 +7,7 @@
   "rango_max": {
    "activa": 5,
    "definitiva": 3,
-   "pasiva": 1,
+   "pasiva": 5,
    "mejora": 5
   },
   "puntos_fila": 5,
@@ -120,7 +120,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "maine_coon__filo_del_leon"
       },
       {
@@ -284,7 +284,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "maine_coon__piel_dura"
       },
       {
@@ -440,7 +440,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "maine_coon__sangre_fria"
       },
       {
@@ -576,7 +576,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "esfinge__brasas"
       },
       {
@@ -667,7 +667,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "esfinge__escarcha"
       },
       {
@@ -760,7 +760,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "esfinge__sobrecarga"
       },
       {
@@ -857,7 +857,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "mau_egipcio__mano_firme"
       },
       {
@@ -942,7 +942,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "mau_egipcio__carcaj_ligero"
       },
       {
@@ -1032,7 +1032,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "mau_egipcio__hijo_del_nilo"
       },
       {
@@ -1131,7 +1131,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "angora__gracia"
       },
       {
@@ -1207,7 +1207,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "angora__aura_serena"
       },
       {
@@ -1296,7 +1296,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "angora__luz_que_pega"
       },
       {
@@ -1394,7 +1394,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "gato_negro__puntos_debiles"
       },
       {
@@ -1480,7 +1480,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "gato_negro__gato_de_la_noche"
       },
       {
@@ -1576,7 +1576,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "gato_negro__manos_rapidas"
       },
       {
@@ -1681,7 +1681,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "siames__combo"
       },
       {
@@ -1772,7 +1772,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "siames__pies_ligeros"
       },
       {
@@ -1857,7 +1857,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "siames__cuerpo_templado"
       },
       {
@@ -1959,7 +1959,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "gato_rubio__filo_afilado"
       },
       {
@@ -2049,7 +2049,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "gato_rubio__honor"
       },
       {
@@ -2137,7 +2137,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "gato_rubio__mente_en_calma"
       },
       {
@@ -2239,7 +2239,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "mastin_tibetano__bloqueo"
       },
       {
@@ -2324,7 +2324,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "mastin_tibetano__peso_pesado"
       },
       {
@@ -2413,7 +2413,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "mastin_tibetano__inamovible"
       },
       {
@@ -2509,7 +2509,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "golden_retriever__raices"
       },
       {
@@ -2603,7 +2603,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "golden_retriever__corriente"
       },
       {
@@ -2693,7 +2693,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "golden_retriever__hermano_del_bosque"
       },
       {
@@ -2799,7 +2799,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "labrador__oscuridad_profunda"
       },
       {
@@ -2900,7 +2900,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "labrador__contagio"
       },
       {
@@ -2996,7 +2996,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "labrador__vinculo_de_almas"
       },
       {
@@ -3097,7 +3097,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "beagle__ojo_de_rastreador"
       },
       {
@@ -3184,7 +3184,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "beagle__sigue_el_rastro"
       },
       {
@@ -3279,7 +3279,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "beagle__cazador_astuto"
       },
       {
@@ -3381,7 +3381,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "rottweiler__filo_dentado"
       },
       {
@@ -3471,7 +3471,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "rottweiler__mientras_mas_duele"
       },
       {
@@ -3554,7 +3554,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "rottweiler__duro_de_roer"
       },
       {
@@ -3656,7 +3656,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "pastor_aleman__alcance"
       },
       {
@@ -3741,7 +3741,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "pastor_aleman__formacion"
       },
       {
@@ -3832,7 +3832,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "pastor_aleman__disciplina"
       },
       {
@@ -3939,7 +3939,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "husky_siberiano__veneno_concentrado"
       },
       {
@@ -4029,7 +4029,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "husky_siberiano__golpe_al_indefenso"
       },
       {
@@ -4120,7 +4120,7 @@
        "fila": 2,
        "col": 1,
        "nivel": 11,
-       "rango_max": 1,
+       "rango_max": 5,
        "id": "husky_siberiano__sombra_veloz"
       },
       {
