@@ -414,6 +414,7 @@ def cabeza(m, lado, p, W):
     b, put = m.box, m.put
     PEL, PEL2, CLA, OJO = p["pelo"], p["pelo2"], p["claro"], p["ojo"]
     x0 = (W - 15) // 2
+    b(x0 + 2, 24, 2, 11, 1, 8, PEL)                          # cuello: une la cabeza con el cuerpo (antes quedaba 1 vóxel de aire)
     b(x0, 25, 1, 15, 11, 10, PEL)
     pat = p["patron"]
     if pat == "rayas":
