@@ -15,7 +15,7 @@ extends Node3D
 ## herramientas/pose_ociosa_vista.py dibuja las mismas poses para revisarlas sin abrir Godot.
 
 const SON := preload("res://juego3d/audio/son.gd")
-const ESPERA := 3.0                  # segundos quieto antes de empezar
+const ESPERA := 30.0                 # segundos quieto antes de empezar
 const DORMIR := 60.0                 # segundos quieto antes de echarse a dormir
 const OJOS_CERRADOS := 0.12          # alto de los ojos cerrados (se aplastan en una línea)
 const MEZCLA := 0.55                 # segundos para pasar de una pose a otra
@@ -32,7 +32,7 @@ const TOBILLO := 2.0
 const MUSLO := -1.82                 # sentado: el muslo hacia adelante y un poco arriba; el pie queda vertical en el suelo
 const ACCIONES_GATO := {"lamer_pata": 4.6, "lavar_cara": 4.0, "lamer_pierna": 4.4, "estirarse": 3.4}
 const ACCIONES_PERRO := {"rascar_oreja": 3.4, "olfatear": 3.2, "sacudirse": 1.6, "perseguir_cola": 3.2}
-const TARDE := {"estirarse": 10.0, "perseguir_cola": 14.0}   # estas, solo después de un rato sin hacer nada
+const TARDE := {"estirarse": 40.0, "perseguir_cola": 44.0}   # estas, solo después de un rato sin hacer nada
 
 var gato := true
 var fuente: Node3D = null            # el cuadro del que salió la copia (si cambia, hay que rehacerla)
