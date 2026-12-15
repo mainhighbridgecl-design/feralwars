@@ -544,10 +544,11 @@ func _animar(delta: float) -> void:
 		var hecho := _dur_ataque - _t_ataque
 		var cambio := CAMBIO_DOS_ARMAS if Ataque.dos_armas(raza_ataque()) else PREPARACION
 		activo = Razas.CUADRO_ATAQUE1 if hecho < _dur_ataque * cambio else Razas.CUADRO_ATAQUE2
+		activo = Razas.cuadro_ataque(activo, modo_ninja == "shuriken", _modelos.size())   # ninja: de lejos, solo el shuriken
 	var c_hab := GolpeArma.cuadro(Time.get_ticks_msec() / 1000.0 - float(_hab[0]), float(_hab[1]), int(_hab[2]),
 			float(_hab[3]), Ataque.dos_armas(raza_ataque()))
 	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
-		activo = c_hab
+		activo = Razas.cuadro_ataque(c_hab, _hab.size() > 4 and _hab[4] == true, _modelos.size())
 	if _esqueleto and _esqueleto.activa:
 		if activo<=2 and not ko and _montura==null and is_on_floor() and not en_primera_persona():
 			activo = 0
@@ -664,8 +665,9 @@ func sonido_paso() -> String:
 
 
 ## Habilidad de arma: anima `veces` golpes cada `cada` s, el golpe de cada uno a los `en` s (golpe_arma.gd).
-func animar_golpe(en: float, veces := 1, cada := 0.3) -> void:
-	_hab = [Time.get_ticks_msec() / 1000.0, en, veces, cada]
+## lanza: la habilidad se lanza (shuriken, kunai, bomba): el ninja la anima con el brazo del shuriken.
+func animar_golpe(en: float, veces := 1, cada := 0.3, lanza := false) -> void:
+	_hab = [Time.get_ticks_msec() / 1000.0, en, veces, cada, lanza]
 
 
 ## Queda mirando justo hacia `punto` (habilidades que lo dejan junto al objetivo) y lo mantiene `fijar` segundos
