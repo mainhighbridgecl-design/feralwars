@@ -746,7 +746,12 @@ func _mecanica(ctx: Dictionary) -> void:
 			if mec.get("aliados", false) and not solo:
 				_zona_aliados(ctx, quien.global_position)
 		"area":
-			_golpes_en_zona(ctx, func() -> Vector3: return ctx["punto"], float(mec.get("radio", 2.0)))
+			if mec.has("meteoros"):
+				_lluvia_meteoros(ctx)
+			elif mec.has("congela_al"):
+				_ventisca(ctx)
+			else:
+				_golpes_en_zona(ctx, func() -> Vector3: return ctx["punto"], float(mec.get("radio", 2.0)))
 			if mec.get("aliados", false) and not solo:
 				_despues(float(mec.get("retraso", 0.0)), func() -> void: _zona_aliados(ctx, ctx["punto"]))
 		"cono":
@@ -819,6 +824,75 @@ func _mecanica(ctx: Dictionary) -> void:
 				_sobre_aliado(ctx)
 		"propio":
 			pass
+
+
+## Lluvia de meteoros (Esfinge, como el Meteor Storm del Ragnarok): `meteoros` caen uno tras otro (cada `cada` s) en
+## puntos al azar del área; cada uno pega en `radio_golpe` alrededor de donde cae. Los puntos salen de una semilla del
+## punto elegido, así el que lanza y los que miran ven caer los meteoros en el mismo lugar (puntos_meteoros).
+func _lluvia_meteoros(ctx: Dictionary) -> void:
+	var mec: Dictionary = ctx["mec"]
+	var pts := puntos_meteoros(ctx)
+	for k in pts.size():
+		var p: Vector3 = pts[k]
+		_despues(float(ctx["t_impacto"]) + k * float(mec.get("cada", 0.4)), func() -> void:
+			_golpear_varios(ctx, _en_circulo(p, float(mec.get("radio_golpe", 2.0)), ctx["quien"]), float(mec.get("pct", 0)),
+					k == pts.size() - 1))
+
+
+## Dónde cae cada meteoro de la Lluvia de meteoros (el primero, en el centro). Lo usa también la receta visual.
+static func puntos_meteoros(ctx: Dictionary) -> Array:
+	if ctx.has("puntos_meteoro"):
+		return ctx["puntos_meteoro"]
+	var mec: Dictionary = ctx["mec"]
+	var c: Vector3 = ctx["punto"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(roundi(c.x * 4.0), roundi(c.z * 4.0)))
+	var lista := []
+	var radio := float(mec.get("radio", 3.0))
+	for k in int(mec.get("meteoros", 1)):
+		var ang := rng.randf() * TAU
+		var r := 0.0 if k == 0 else lerpf(0.35, 1.0, sqrt(rng.randf())) * radio
+		lista.append(c + Vector3(cos(ang) * r, 0.0, sin(ang) * r))
+	ctx["puntos_meteoro"] = lista
+	return lista
+
+
+## Ventisca (Esfinge, como el Storm Gust del Ragnarok): golpe cada `cada` s durante `duracion`; cada golpe sacude al
+## enemigo hacia un lado al azar (`empuja` bloques) y al golpe número `congela_al` queda congelado `congela_s` s.
+## Mientras está congelado no recibe más golpes de la ventisca (como en el Ragnarok); al deshelarse vuelve a contar.
+func _ventisca(ctx: Dictionary) -> void:
+	var mec: Dictionary = ctx["mec"]
+	var quien: Node3D = ctx["quien"]
+	var cada := float(mec.get("cada", 0.45))
+	var golpes := int(round(float(mec.get("duracion", 4.5)) / cada))
+	var cuenta := {}
+	for g in golpes:
+		_despues(float(ctx["t_impacto"]) + g * cada, func() -> void:
+			if not is_instance_valid(quien):
+				return
+			var pegar := []
+			for o in _en_circulo(ctx["punto"], float(mec.get("radio", 3.0)), quien):
+				var e := Estados.de(o)
+				if e and e.tiene("congelado"):
+					continue
+				pegar.append(o)
+			_golpear_varios(ctx, pegar, float(mec.get("pct", 0)), false)
+			if bool(ctx["solo_visual"]):
+				return
+			for o in pegar:
+				if not is_instance_valid(o):
+					continue
+				var e := Estados.de(o)
+				if e == null:
+					continue
+				var n := int(cuenta.get(o.get_instance_id(), 0)) + 1
+				cuenta[o.get_instance_id()] = n
+				if n % int(mec.get("congela_al", 3)) == 0:
+					e.aplicar("congelado", float(mec.get("congela_s", 2)) * _mejora(ctx), 0.0, quien.global_position, quien)
+				else:
+					var ang := randf() * TAU
+					e.aplicar("empujado", cada * 0.7, float(mec.get("empuja", 0.7)),
+							o.global_position - Vector3(cos(ang), 0, sin(ang)), quien))
 
 
 ## Golpes en una zona (círculo o área): uno, varios seguidos, o cada `cada` segundos durante `duracion`.
@@ -894,7 +968,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 		var est: Dictionary = mec.get("estado", {})
 		if mec.has("estado_ultimo") and ultimo:
 			est = mec["estado_ultimo"]
-		if not est.is_empty():
+		if not est.is_empty() and (not est.has("prob") or randf() * 100.0 < float(est["prob"])):
 			var e := Estados.de(o)
 			if e:
 				var valor := float(est.get("valor", 0))

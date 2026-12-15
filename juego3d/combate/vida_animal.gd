@@ -6,6 +6,8 @@
 ## Solo mueve nodos: no toca vértices ni colisiones.
 extends RefCounted
 
+const Son := preload("res://juego3d/audio/son.gd")
+
 const PARPADEO := 0.13
 const MOVIDA_OREJA := 0.32
 const RUIDO_CADA := Vector2(8.0, 16.0)

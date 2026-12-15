@@ -1167,6 +1167,9 @@ local function limites(mec)
   if mec.rebotes then
     golpes = mec.rebotes + 1
   end
+  if mec.meteoros then
+    golpes = mec.meteoros                      -- Lluvia de meteoros: un golpe por meteoro
+  end
   if mec.invoca then
     golpes = math.floor((mec.duracion or 10) / (mec.invoca.cada or 1)) * (mec.invoca.n or 1)
   end
