@@ -79,69 +79,41 @@ def ojos(m, xs, y, z, iris):
 
 # ------------------------------------------------------------------ las cuatro monturas
 
+# Lince, lobo y jabalí: el mismo diseño que sus minijefes salvajes (herramientas/minijefes_monturas.py: manchas,
+# cicatrices, ojos que brillan, melena, colmillos), con la silla encima. Se exportan en alta resolución, como ellos.
+SALVAJES = {"lince", "lobo", "jabali"}
+_mj = None
+
+
+def _minijefes():
+    global _mj
+    if _mj is None:
+        spec = importlib.util.spec_from_file_location("minijefes_monturas", os.path.join(AQUI, "minijefes_monturas.py"))
+        _mj = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_mj)
+    return _mj
+
+
+def _salvaje(base, paso):
+    m = vx.Model()
+    m.v = dict(_minijefes().ANIMALES[base]({0: "quieto", 1: "camina1", -1: "camina2"}[paso]))
+    return m
+
+
 def lince(paso=0):
-    m = vx.Model(); b = m.box
-    PEL, PEL2, CLA = (206, 160, 104), (170, 122, 72), (246, 232, 206)
-    patas(m, 9, 13, -5, PEL, CLA, paso)
-    b(-2, 9, -7, 19, 12, 25, PEL)                      # lomo y 0..20
-    b(-1, 8, -6, 17, 1, 23, CLA)                       # panza
-    rnd = random.Random(7)
-    for _ in range(46):                                # manchas
-        x, y, z = rnd.choice([(-2, rnd.randint(10, 19), rnd.randint(-6, 16)), (16, rnd.randint(10, 19), rnd.randint(-6, 16)),
-                              (rnd.randint(-1, 15), 20, rnd.randint(-6, 16))])
-        m.put(x, y, z, PEL2)
-    b(0, 13, 15, 15, 9, 6, PEL)                        # cuello
-    b(0, 16, 19, 15, 11, 8, PEL)                       # cabeza
-    b(-2, 15, 20, 2, 7, 5, CLA); b(15, 15, 20, 2, 7, 5, CLA)   # barbas de las mejillas
-    b(3, 16, 27, 9, 5, 3, CLA)                         # hocico
-    b(6, 20, 29, 3, 1, 1, ROSA)                        # nariz
-    b(5, 16, 29, 5, 1, 1, NEGRO)                       # boca
-    ojos(m, (2, 11), 22, 27, (150, 200, 70))
-    for x in (1, 11):                                  # orejas con mechón negro
-        b(x, 27, 21, 3, 4, 3, PEL); b(x + 1, 27, 22, 1, 3, 1, ROSA); b(x + 1, 31, 22, 1, 3, 1, NEGRO)
-    b(5, 17, -10, 5, 4, 3, PEL); b(5, 17, -11, 5, 4, 1, NEGRO)   # cola corta con punta negra
+    m = _salvaje("lince", paso)
     return m, silla(m, 21, (176, 46, 46), ORO)
 
 
 def lobo(paso=0):
-    m = vx.Model(); b = m.box
-    PEL, PEL2, CLA = (140, 142, 154), (96, 98, 112), (222, 222, 228)
-    patas(m, 10, 13, -5, PEL, PEL2, paso)
-    b(-2, 10, -7, 19, 12, 25, PEL)                     # lomo y 10..21
-    b(-1, 9, -6, 17, 1, 23, CLA)
-    b(-2, 18, 10, 19, 6, 8, PEL2)                      # melena del cuello
-    b(0, 14, 15, 15, 10, 6, PEL)
-    b(0, 18, 19, 15, 10, 7, PEL)                       # cabeza
-    b(3, 18, 26, 9, 5, 6, PEL)                         # hocico largo
-    b(3, 18, 26, 9, 2, 6, CLA)
-    b(6, 22, 31, 3, 2, 1, NEGRO)                       # nariz
-    ojos(m, (2, 11), 24, 26, (240, 196, 60))
-    for x in (1, 11):                                  # orejas puntiagudas
-        b(x, 28, 21, 3, 3, 3, PEL); b(x + 1, 31, 22, 1, 2, 1, PEL); b(x + 1, 28, 23, 1, 2, 1, ROSA)
-    for i in range(7):                                 # cola espesa, cae hacia atrás
-        b(5, 18 - i, -8 - i * 2, 5, 4, 2, PEL if i < 5 else CLA)
+    m = _salvaje("lobo", paso)
     return m, silla(m, 22, (52, 86, 170), (230, 230, 240))
 
 
 def jabali(paso=0):
-    m = vx.Model(); b = m.box
-    PEL, PEL2, CLA = (112, 80, 58), (74, 52, 38), (150, 116, 90)
-    patas(m, 7, 12, -5, PEL2, NEGRO, paso, ancho=5)
-    b(-2, 7, -7, 19, 13, 24, PEL)                      # lomo y 7..19 (más bajo y ancho)
-    b(-3, 9, -4, 21, 9, 18, PEL)
-    b(-1, 6, -5, 17, 1, 21, PEL2)
-    for z in range(-6, 17, 2):                         # cerdas del lomo
-        m.put(7, 20, z, PEL2); m.put(8, 20, z + 1, PEL2)
-    b(0, 9, 16, 15, 11, 8, PEL)                        # cabeza grande y baja
-    b(3, 9, 24, 9, 6, 4, CLA)                          # jeta
-    b(4, 11, 28, 7, 4, 1, (200, 140, 130))
-    m.put(5, 12, 28, NEGRO); m.put(9, 12, 28, NEGRO)
-    for x in (1, 13):                                  # colmillos
-        b(x, 10, 25, 1, 2, 2, BLANCO); m.put(x, 12, 26, BLANCO); m.put(x, 13, 26, BLANCO)
-    ojos(m, (2, 11), 16, 24, (40, 30, 20))
-    for x in (0, 12):
-        b(x, 20, 18, 3, 3, 2, PEL2)                    # orejas
-    b(7, 14, -9, 1, 4, 2, PEL2); b(7, 13, -10, 2, 1, 1, NEGRO)   # colita
+    m = _salvaje("jabali", paso)
+    for k in [k for k in m.v if k[0] in (7, 8) and k[1] >= 20 and -2 <= k[2] <= 12]:
+        del m.v[k]                                     # la cresta de cerdas se corta donde va la silla y el jinete
     return m, silla(m, 20, (70, 130, 60), ORO)
 
 
@@ -215,6 +187,14 @@ VUELAN = {"dragon_esmeralda"}
 
 # ------------------------------------------------------------------ salida
 
+def _malla_hd(v):
+    """Alta resolución con pelaje y ojos que brillan, como los minijefes (centro de la silla fijo, pies en y = 0)."""
+    mj = _minijefes()
+    hd = mj._hd()
+    hd.GLOW |= mj.GLOW
+    return mj._construir(hd, v, CENTRO, "", hd.F)
+
+
 def con_jinete(montura, asiento, lado, p):
     """La montura con un personaje sentado (para la hoja de muestra): el personaje sube asiento - CADERA vóxeles."""
     m = vx.Model()
@@ -241,7 +221,7 @@ def main():
         os.makedirs(carpeta, exist_ok=True)
         for tag, paso in CUADROS:
             m, asiento = fn(paso)
-            P, N, T, C, I = e3.malla(m.v, CENTRO)
+            P, N, T, C, I = _malla_hd(m.v) if mid in SALVAJES else e3.malla(m.v, CENTRO)
             e3.escribir_glb(os.path.join(carpeta, f"{tag}.glb"), f"montura_{mid}_{tag}", P, N, T, C, I)
         if mid in VUELAN:
             for tag, alas in CUADROS_VUELO:
