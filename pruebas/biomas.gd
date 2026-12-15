@@ -87,6 +87,8 @@ func _verificar() -> void:
 	var cantidades := {}
 	var grandes := 0
 	var procesados := {}
+	var matas := 0
+	var detalles := {}
 	for parte in m._partes:
 		var r: Rect2i = parte.rect
 		m._descargar_zonas_lejanas(m._trozo_de(r.get_center()))
@@ -98,11 +100,25 @@ func _verificar() -> void:
 			procesados[t] = true
 			var cubos := m._juntar(m._cubos_por_trozo,t)
 			var losas := m._juntar(m._losas_por_trozo,t)
-			var grupos := m._distribucion.grupos(rect,cubos,losas,m)
+			var pasto := {}
+			var grupos := m._distribucion.grupos(rect,cubos,losas,m,pasto)
 			assert(grupos==m._distribucion.grupos(rect,cubos,losas,m))
 			assert(grupos.size()<=8)
 			var padre := Node3D.new()
 			var lote := m.Decorado.new()
+			lote.sembrar(pasto,grupos,m)
+			var ubicaciones := {}
+			for pieza in lote._hierbas+lote._lotes[0]:
+				var punto: Vector3 = pieza[0].origin
+				var baldosa := Vector2i(floori(punto.x/3.0),floori(punto.z/3.0))
+				assert(pasto.has(baldosa) and not m._distribucion.reservas.has(baldosa))
+				ubicaciones[baldosa] = true
+				detalles[pieza[1].to_html(false)] = true
+			for baldosa in ubicaciones:
+				var c: Vector2i = baldosa*3+Vector2i.ONE
+				assert(rect.has_point(c) and m.zonas[m.zona_en(c)].bando!="arena")
+				assert(m.superficie(c)==pasto[baldosa] and m.clase_en(c)==0)
+			matas += ubicaciones.size()
 			m.Distribucion.colocar(lote,padre,grupos)
 			lote.free()
 			var cuerpos := 0
@@ -130,6 +146,26 @@ func _verificar() -> void:
 				cantidades[z.id] = cantidades.get(z.id,0)+1
 			assert(padre.get_child_count()==cuerpos)
 			padre.free()
+	for color in ["684133","ca4940","c28344","ffdb60"]:
+		assert(detalles.has(color))
+	_verificar_viento(m)
+	print("OK VEGETACION ",matas," grupos sobre pasto")
 	print(vistos," ",cantidades)
 	assert(vistos.size()==12 and grandes>0)
 	print("OK BIOMAS ",claves.size()," modelos colocados, ",grandes," rocas sólidas")
+
+func _verificar_viento(m: Node3D) -> void:
+	var lote := Mundo.Decorado.new()
+	var padre := Node3D.new()
+	m.add_child(padre)
+	for especie in [1,2,3,3]:
+		lote.plantar(Vector3(especie*8,0,0),"bosque",true,6,false,especie)
+		assert(lote._petalos.is_empty() if especie!=3 else not lote._petalos.is_empty())
+	assert(lote._lotes[0].size()==4 and lote._copas.size()>4)
+	lote.terminar(padre)
+	lote.poner_calidad(3)
+	assert(lote._cerca.multimesh.visible_instance_count==4)
+	lote.poner_calidad(0)
+	assert(lote._cerca.multimesh.visible_instance_count==16)
+	assert(lote.find_children("*","CollisionObject3D",true,false).is_empty())
+	padre.free()

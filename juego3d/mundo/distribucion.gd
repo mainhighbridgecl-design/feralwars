@@ -36,7 +36,7 @@ func configurar(indice: Dictionary, aventura: Dictionary) -> void:
 
 # Una baldosa completa de 3 x 3 bajo cada grupo. Se excluyen las capas
 # enterradas, los caminos de tierra, el agua, la lava y los objetos existentes.
-static func terreno(cubos: Array, losas: Array) -> Dictionary:
+static func terreno(cubos: Array, losas: Array, pasto := {}) -> Dictionary:
 	var tapas := {}
 	var ocupadas := {}
 	for lista in [cubos,losas]:
@@ -55,15 +55,20 @@ static func terreno(cubos: Array, losas: Array) -> Dictionary:
 			var r := (color>>16)&255
 			var g := (color>>8)&255
 			var b := color&255
+			if (flags&3)==0 and g>r*1.04 and g>b*1.08:
+				pasto[celda] = y
+			else:
+				pasto.erase(celda)
 			if (flags&3)!=0 or color==0 or (r>g*1.1 and g>b*1.14 and g<184):
 				tapas[celda] = -y
 	for celda in ocupadas:
 		tapas.erase(celda)
+		pasto.erase(celda)
 	return tapas
 
-func grupos(rect: Rect2i, cubos: Array, losas: Array, mundo) -> Array:
+func grupos(rect: Rect2i, cubos: Array, losas: Array, mundo, pasto := {}) -> Array:
 	var salida := []
-	var tapas := terreno(cubos,losas)
+	var tapas := terreno(cubos,losas,pasto)
 	var rng := RandomNumberGenerator.new()
 	for x in range(rect.position.x,rect.end.x,12):
 		for z in range(rect.position.y,rect.end.y,12):
