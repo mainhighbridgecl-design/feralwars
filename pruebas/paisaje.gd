@@ -124,5 +124,8 @@ func _verificar() -> void:
 		mundo._trozos.erase(t)
 		mundo._descargar_zonas_lejanas(Vector2i(-999,-999))
 		assert(mundo._arboles.is_empty())
-	assert(vistos.size()==mundo.zonas.size() and total>4900)
+	var plantados := 0
+	for plano in mundo._praderas.values():
+		plantados += plano.plantas.size()/5
+	assert(vistos.size()==mundo.zonas.size() and plantados>0 and total==2124+plantados)
 	print("OK %d zonas, %d partes, %d árboles" % [vistos.size(),mundo._partes.size(),total])

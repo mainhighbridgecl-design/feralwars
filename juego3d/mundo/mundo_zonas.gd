@@ -17,6 +17,8 @@ const Son := preload("res://juego3d/audio/son.gd")
 signal region_cambiada(nombre: String, nivel: String, bando: String)
 
 const Capital := preload("res://juego3d/mundo/capital.gd")
+const Praderas := preload("res://juego3d/mundo/praderas.gd")
+var _praderas: Dictionary = {}
 var _en_capital := false
 var _sedes := {}
 var capital: Capital
@@ -66,6 +68,8 @@ var _material_agua: ShaderMaterial = null
 
 func _ready() -> void:
 	_carpeta = ruta_indice.get_base_dir()
+	if ruta_indice=="res://juego/datos/mundo/indice.json":
+		_praderas = JSON.parse_string(FileAccess.get_file_as_string(Praderas.RUTA))
 	var d: Dictionary = JSON.parse_string(FileAccess.open(ruta_indice, FileAccess.READ).get_as_text())
 	for z in d["zonas"]:
 		var zz: Dictionary = z.duplicate()
@@ -258,9 +262,17 @@ func _cargar_zona(z: Dictionary) -> void:
 
 ## Lee el archivo de una zona y arma sus tablas propias (sin tocar las del mundo: se puede correr en otro hilo).
 func _leer_zona(z: Dictionary) -> Dictionary:
-	var d: Dictionary = JSON.parse_string(FileAccess.open(_carpeta.path_join(str(z["archivo"])), FileAccess.READ).get_as_text())
+	var texto := FileAccess.get_file_as_string(_carpeta.path_join(str(z.archivo)))
+	var d: Dictionary = JSON.parse_string(texto)
+	var arboles := {}
+	if _praderas.has(z.archivo):
+		var plano: Dictionary = _praderas[z.archivo]
+		if texto.replace("\r\n","\n").sha256_text()==plano.sha:
+			arboles = Praderas.aplicar(d,plano)
+		else:
+			push_warning("Mapa editado, regenerar con herramientas/praderas.py: "+str(z.archivo))
 	if z.has("sede"):
-		Capital.urbanizar(d,z.sede,z.faccion)
+		Capital.urbanizar(d,z.sede,z.faccion,not arboles.is_empty())
 	var cubos: Array = d["cubos"]
 	var ocupado := {}
 	var columnas := {}
@@ -286,7 +298,6 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 		_lista(cubos_t, _trozo_de(Vector2i(x, zc))).append(cubos.slice(i, i + 8))
 	for kc in columnas:
 		columnas[kc].sort()
-	var arboles := {}
 	var cimas := {}
 	for lote in cubos_t.values():
 		for c in lote:
@@ -296,7 +307,7 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 			var ys: Array = columnas[Vector3i(centro.x,centro.y,1)]
 			if c[1]==ys.back() and c[6]>210:
 				cimas[centro] = true
-			if Paisaje.identificar(c,ys):
+			if not arboles.has(centro) and Paisaje.identificar(c,ys):
 				var alto: int = ys.back()-ys[0]+1
 				arboles[centro] = {"y":ys[0],"alto":alto,"copa":5 if alto==8 else (2 if c[4]<110 else 3)}
 	for centro in arboles:
@@ -551,7 +562,7 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i) -> void:
 			var arbol: Dictionary = _arboles.get(centro,{})
 			if not arbol.is_empty() and arbol.y==y:
 				var zona: Dictionary = zonas[zona_en(centro)]
-				bosque.plantar(Vector3(x+0.5,y,z+0.5),zona.id,zona.bando=="gatos",arbol.alto,arbol.nieve)
+				bosque.plantar(Vector3(x+0.5,y,z+0.5),zona.id,zona.bando=="gatos",arbol.alto,arbol.nieve,arbol.get("especie",0))
 		var pos := Vector3(x, y, z)
 		var lado := float(s)
 		if cl == 3:
