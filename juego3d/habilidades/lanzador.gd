@@ -20,6 +20,7 @@ signal lanzada(id: String, datos: Dictionary)  # para la red: {x, z, dx, dz, px,
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const VEL_PROYECTIL := 16.0
+const Razas := preload("res://juego3d/jugador/razas.gd")
 const VEL_FLECHA_TENSA := 30.0                # Disparo cargado (como la Q de Varus): la flecha tensada vuela rápido
 ## MANÁ (para que sea un límite para todas las clases, también para los magos):
 ##   costo  = maná de la habilidad × (1 + nivel / 25)     (×1 a nivel 1, ×2 a nivel 25, ×3 a nivel 50)
@@ -619,23 +620,19 @@ func lanzar_slot(slot: int) -> bool:
 
 # ------------------------------------------------------------------ cargar manteniendo apretado (Disparo cargado)
 
-## Empieza a tensar: el personaje frena un poco y se ve la flecha brillando y la línea de alcance en el suelo.
+## Empieza a tensar: el gato levanta el arco con la flecha brillando y camina más lento.
 func _empezar_tension(slot: int, id: String, h: Dictionary, mec: Dictionary) -> void:
-	var nodo := Node3D.new()
-	_escena().add_child(nodo)
+	# el gato se queda con el arco tensado (cuadro "ataque1" del arco) y la flecha va en el arco, en su mano;
+	# puede seguir caminando, más lento, y apunta hacia donde mira
+	jugador.pose_forzada = Razas.CUADRO_ATAQUE1
 	var flecha: Node3D = Recetas._flecha()
-	nodo.add_child(flecha)
 	var brillo := Kit.cubo(Color(0.6, 1.0, 0.55, 0.6), 0.3)
 	brillo.position = Vector3(0, 0, 0.9)
 	flecha.add_child(brillo)
-	var guia := MeshInstance3D.new()                  # línea de alcance en el suelo: crece mientras se tensa
-	var caja := BoxMesh.new()
-	caja.size = Vector3(0.5, 0.04, 1.0)
-	guia.mesh = caja
-	guia.material_override = Kit.mat(Color(0.6, 1.0, 0.55, 0.35), 0.6)
-	nodo.add_child(guia)
-	_tensando = {"slot": slot, "id": id, "h": h, "mec": mec, "t": 0.0, "nodo": nodo, "flecha": flecha, "brillo": brillo,
-			"guia": guia, "lleno": false}
+	flecha.scale = Vector3.ONE * 0.7
+	jugador.modelo.add_child(flecha)
+	_tensando = {"slot": slot, "id": id, "h": h, "mec": mec, "t": 0.0, "nodo": flecha, "flecha": flecha, "brillo": brillo,
+			"lleno": false}
 	Son.ef("hab_cargar", jugador.global_position, -2.0, 0.8)
 
 
@@ -659,20 +656,13 @@ func _seguir_tension(delta: float) -> void:
 	var v := _carga_actual()
 	var f: float = v[0]
 	var d: Vector3 = jugador.frente_modelo()
-	d.y = 0.0
-	d = d.normalized() if d.length() > 0.01 else Vector3(0, 0, 1)
 	var pecho: Vector3 = jugador.global_position + Vector3(0, 1.1, 0) + d * 0.6
+	# en el espacio del modelo (mira a +Z): entre la mano que tira de la cuerda y el arco; se tensa hacia atrás
 	var flecha: Node3D = _tensando["flecha"]
-	flecha.global_position = pecho - d * 0.25 * f            # se tensa hacia atrás
-	flecha.rotation.y = atan2(d.x, d.z)
+	flecha.position = Vector3(-0.42, 1.3, -0.02 - 0.16 * f)        # en el arco (mano izquierda en alto, a 1,3 m)
+	flecha.rotation = Vector3.ZERO
 	var brillo: MeshInstance3D = _tensando["brillo"]
 	brillo.scale = Vector3.ONE * (0.15 + 0.5 * f + 0.06 * sin(float(_tensando["t"]) * 40.0))
-	var guia: MeshInstance3D = _tensando["guia"]
-	var largo: float = v[1]
-	guia.global_position = jugador.global_position + Vector3(0, 0.08, 0) + d * (largo * 0.5)
-	guia.rotation.y = atan2(d.x, d.z)
-	guia.scale = Vector3(1.0, 1.0, largo)
-	(guia.material_override as StandardMaterial3D).albedo_color = Color(0.6, 1.0, 0.55, 0.2 + 0.3 * f)
 	if f >= 1.0 and not _tensando["lleno"]:
 		_tensando["lleno"] = true                          # carga completa: destello y sonido
 		Kit.destello(_escena(), pecho + d * 0.9, Color(0.8, 1.0, 0.7, 0.9), 1.2, 0.2)
@@ -716,6 +706,8 @@ func _cancelar_tension() -> void:
 
 
 func _quitar_visual_tension() -> void:
+	if is_instance_valid(jugador):
+		jugador.pose_forzada = -1
 	var nodo = _tensando.get("nodo")
 	if nodo != null and is_instance_valid(nodo):
 		(nodo as Node).queue_free()

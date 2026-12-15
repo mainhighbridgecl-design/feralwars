@@ -427,7 +427,7 @@ EFECTOS = {
     "Teletransporte": "El gato se deshace en cubitos violetas y se rearma en el destino con un destello.",
     "Tormenta eléctrica": "Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco.",
     # Mau egipcio
-    "Disparo cargado": "La flecha brilla y la línea de alcance crece en el suelo mientras tensas; sale con estela verde y un anillo de viento más grande cuanto más cargaste.",
+    "Disparo cargado": "La flecha va en el arco del gato y brilla cada vez más mientras tensa; sale con estela verde y un anillo de viento más grande cuanto más cargó.",
     "Flecha perforante": "Flecha con punta de luz que deja un túnel de anillos blancos en su camino.",
     "Ojo del halcón": "Ojo dorado gigante sobre el gato por un instante; flechas con estela dorada todo el rato.",
     "Flecha múltiple": "Abanico de 5 flechas con estelas verdes claras.",
@@ -598,7 +598,7 @@ MECANICA = {
     "Tormenta eléctrica": {"forma": "circulo", "radio": 6, "pct": 120, "golpes": 8, "cada": 0.25, "reparte": True},
     # Mau egipcio
     "Disparo cargado": {"forma": "linea", "alcance": 15, "pct": 260, "perfora": True, "ancho": 0.9,   # como la Q de Varus
-                        "carga": {"max": 1.5, "tope": 4.0, "alcance_min": 7, "pct_min": 120, "cae": 15, "lento": 20}},
+                        "carga": {"max": 1.5, "tope": 4.0, "alcance_min": 7, "pct_min": 120, "cae": 15, "lento": 35}},
     "Flecha perforante": {"forma": "linea", "alcance": 10, "pct": 140, "perfora": True},
     "Ojo del halcón": {"forma": "propio", "duracion": 8, "mejora": {"critico": 100, "alcance": 4}},
     "Flecha múltiple": {"forma": "cono", "alcance": 8, "angulo": 60, "pct": 70, "flechas": 5},

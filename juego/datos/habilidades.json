@@ -1061,7 +1061,7 @@
        "col": 1,
        "nivel": 1,
        "rango_max": 5,
-       "efecto": "La flecha brilla y la línea de alcance crece en el suelo mientras tensas; sale con estela verde y un anillo de viento más grande cuanto más cargaste.",
+       "efecto": "La flecha va en el arco del gato y brilla cada vez más mientras tensa; sale con estela verde y un anillo de viento más grande cuanto más cargó.",
        "mecanica": {
         "forma": "linea",
         "alcance": 15,
@@ -1074,7 +1074,7 @@
          "alcance_min": 7,
          "pct_min": 120,
          "cae": 15,
-         "lento": 20
+         "lento": 35
         }
        },
        "id": "mau_egipcio__disparo_cargado"

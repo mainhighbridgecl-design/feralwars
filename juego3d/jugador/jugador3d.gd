@@ -47,6 +47,7 @@ var modo_ninja := ""                  # Ninja (Husky): "shuriken" o "ninjato" en
 var _pedir_salto := false
 var _mirada_fija_hasta := 0.0
 var _hab := [-100.0, 0.2, 1, 0.3]
+var pose_forzada := -1            # cuadro que se queda puesto (el arco tensado del Disparo cargado); -1 = ninguno
 var mundo: Node = null            # para saber qué suelo pisa (pasos)
 var _critico := false             # el último daño tirado fue crítico (sonido de impacto crítico)    # animación de una habilidad de arma: [inicio s, golpe en s, veces, cada s]     # tras una habilidad que lo pone junto al objetivo: no se gira al caminar
 var _en_el_aire := false
@@ -549,6 +550,8 @@ func _animar(delta: float) -> void:
 			float(_hab[3]), Ataque.dos_armas(raza_ataque()))
 	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		activo = Razas.cuadro_ataque(c_hab, _hab.size() > 4 and _hab[4] == true, _modelos.size())
+	elif pose_forzada >= 0 and pose_forzada < _modelos.size() and _montura == null:
+		activo = pose_forzada                        # tensando el arco: camina con el arco en alto
 	if _esqueleto and _esqueleto.activa:
 		if activo<=2 and not ko and _montura==null and is_on_floor() and not en_primera_persona():
 			activo = 0
@@ -559,7 +562,7 @@ func _animar(delta: float) -> void:
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
 	var ocioso := activo == 0 and not _moviendo and not ko and _montura == null and is_on_floor() \
-			and not en_primera_persona() and _t_ataque <= 0.0 and c_hab < 0 and not control_externo and _calidad_visual < 3
+			and not en_primera_persona() and _t_ataque <= 0.0 and c_hab < 0 and pose_forzada < 0 and not control_externo and _calidad_visual < 3
 	_ocio_visible = _pose_ociosa(delta, ocioso)
 	if activo < _modelos.size():
 		_animar_postura(_modelos[activo], delta, c_hab >= 0)
