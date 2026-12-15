@@ -278,7 +278,7 @@ for _, o in ipairs(BG.piezas or {}) do
   for _, r in ipairs(o.razas or {}) do razas[r] = true end
   OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {},
                     rareza = o.rareza or "normal", pvp = o.pvp }
-  TIENDA[o.id] = o.precio
+  if o.tienda ~= false then TIENDA[o.id] = o.precio end   -- las de nivel 10 y 30 ya no se venden (BG desde nivel 50)
 end
 for _, c in ipairs(BG.usables or {}) do
   COSAS[c.id] = true

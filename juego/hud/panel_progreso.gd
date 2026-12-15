@@ -59,7 +59,7 @@ var _sel_objeto := {}              # {id, de: "inventario"|"equipo", slot}
 var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas
 var _sel_montura := ""              # montura mostrada en la pestaña Monturas ("" = la elegida o la primera)
 var _creada := ""                   # la última montura creada (para el aviso)
-var _tienda := 1                    # tienda del Battleground: 1..4 equipo de batalla, 0 consumibles
+var _tienda := 3                    # tienda del Battleground: 3..4 equipo de batalla (nv 50 y 70), 0 consumibles
 var _filtro := ""                   # mercado: "" todo, "equipo", "carta", "usable", "material"
 var _pagina := 0                    # mercado: página de lo publicado
 var _pagina_mia := 0                # mercado: página de mis cosas
@@ -1921,7 +1921,7 @@ func _armar_tienda(pos: Vector2, tam: Vector2, conectado: bool) -> void:
 	var t := _etiqueta("Tienda", 28, DORADO)
 	t.position = pos
 	_contenido.add_child(t)
-	var filtros := [[1, "Nv 10"], [2, "Nv 30"], [3, "Nv 50"], [4, "Nv 70"], [0, "Consumibles"]]
+	var filtros := [[3, "Nv 50"], [4, "Nv 70"], [0, "Consumibles"]]     # nv 10 y 30 ya no: el BG es desde nivel 50
 	var x := pos.x
 	for f in filtros:
 		var k: int = f[0]
@@ -1947,7 +1947,7 @@ func _armar_tienda(pos: Vector2, tam: Vector2, conectado: bool) -> void:
 				"precio": int(v["precio"]), "color": Color(str(c.get("color", "#ffffff")))})
 	else:
 		for o in bg.get("piezas", []):
-			if int(o["batalla"]) == _tienda and progreso.raza in o.get("razas", []):
+			if int(o["batalla"]) == _tienda and o.get("tienda", true) and progreso.raza in o.get("razas", []):
 				filas.append({"id": o["id"], "nombre": o["nombre"], "precio": int(o["precio"]), "color": COLOR_RAREZA["epico"],
 					"texto": "%s · pide nivel %d · %s · %s" % [NOMBRE_SLOT.get(str(o["slot"]), ""), int(o["nivel"]),
 						_texto_bonos(o.get("bonos", {})), o.get("texto_pvp", "")]})

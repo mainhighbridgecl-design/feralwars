@@ -211,7 +211,8 @@ def tienda():
             piezas.append({"id": f"bg{k}_{base_id}", "nombre": f"{nombre} {apodo}", "slot": o["slot"],
                            "rareza": "epico", "estilo": o.get("estilo", ""), "razas": o["razas"], "nivel": nivel,
                            "bonos": bonos, "pvp": pvp, "texto_pvp": texto, "precio": PRECIO[o["slot"]] * k,
-                           "batalla": k})
+                           "batalla": k, "tienda": nivel >= NIVEL_MINIMO})   # las de menos nivel ya no se venden
+                           # (se quedan en el json para quien ya las tiene)
     usables = [
         {"id": "pocion_bg_1", "tipo": "usable", "efecto": "curar", "valor": 0.30, "espera": 10.0, "tramo": 0,
          "nombre": "Poción de batalla", "texto": "Cura el 30% de tu vida (también en el PvP).", "color": "#ff7a5a",
