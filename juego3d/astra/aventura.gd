@@ -17,6 +17,9 @@ var salida := Sala.boton("Salir",280,68)
 var _secuencia := 0
 var _enviar_pos := 0.0
 var _pendiente := false
+var _reserva := 0
+var _retomando := false
+var _partida_anterior := ""
 var estado := {}
 var disponible := false
 var sesion := ""
@@ -85,9 +88,27 @@ func _ready() -> void:
 	salida.hide()
 	salida.pressed.connect(_salir)
 	Red.aventura.connect(_recibir)
+	Red.desconectado.connect(_al_corte)
+	Red.reconectado.connect(_al_regresar)
 	juego.camara.presentar(1.8)
 	_online = Red.en_mundo
 	_actualizar_sesion()
+
+func _al_corte() -> void:
+	_reserva = int(estado.get("expedicion",0))
+	_partida_anterior = sesion
+	_actualizar_sesion()
+
+
+func _al_regresar() -> void:
+	_actualizar_sesion()
+	var reserva := _reserva
+	_reserva = 0
+	if reserva > 0 and sesion != "" and sesion == _partida_anterior and not juego.jugador.ko:
+		_retomando = true
+		_pendiente = true
+		Red.expedicion("reanudar",0,{"expedicion":reserva})
+
 
 func _actualizar_sesion() -> void:
 	sesion = Red.partida_id if Red.en_mundo and not Red.en_batalla else ""
@@ -177,6 +198,7 @@ func _recibir(d: Dictionary) -> void:
 			torres[int(t.i)] = t
 		_refrescar_mapa()
 	if d.has("aviso"):
+		_retomando = false
 		_pendiente = false
 		_aviso(d.aviso)
 	if d.has("premio"):
@@ -235,7 +257,11 @@ func _ver_sala(d: Dictionary) -> void:
 		else:
 			m.derrotado.connect(_derrota_local)
 		_enviar_pos = 0
-		_aviso(str(puerta.nombre)+" · "+str(ficha.nombre))
+		if _retomando:
+			_retomando = false
+			_aviso("Expedición recuperada · Sala %d de 3" % n)
+		else:
+			_aviso(str(puerta.nombre)+" · "+str(ficha.nombre))
 	salida.text = "Sala %d / 3    ·    Salir de la mazmorra" % n
 	var rival = panel.enemigo
 	var era_replica: bool = rival.replica
@@ -270,6 +296,7 @@ func _salir() -> void:
 	_cerrar()
 
 func _cerrar() -> void:
+	_retomando = false
 	_pendiente = false
 	if is_instance_valid(panel):
 		var j = juego.jugador
@@ -325,6 +352,14 @@ func _botin(indice: int) -> void:
 func _usar() -> void:
 	if objetivo.is_empty() or juego.jugador.ko or Red.en_batalla:
 		return
+	if objetivo.has("pestana"):
+		var ciudad = juego.mundo.get("capital")
+		if is_instance_valid(ciudad):
+			var punto: Vector3 = juego.jugador.global_position
+			var actual: Dictionary = ciudad.cercano(Vector2(punto.x,punto.z))
+			if actual.get("pestana")==objetivo.pestana:
+				juego.hud.abrir_progreso(objetivo.pestana)
+		return
 	var p: Dictionary = objetivo.p
 	var i := int(objetivo.i)
 	var op := "entrar" if p.tipo == "mazmorra" else "puesto"
@@ -379,6 +414,7 @@ func _crear_punto(p: Dictionary) -> Node3D:
 	l.position.y = 2.35
 	nodo.add_child(l)
 	if p.tipo == "mercader":
+		l.visibility_range_end = 8.0
 		var ruta := "res://arte3d/personajes/%s/quieto.glb" % p.modelo
 		if ResourceLoader.exists(ruta):
 			var actor := (load(ruta) as PackedScene).instantiate()
@@ -431,7 +467,7 @@ func _sitios(pj: Vector2) -> void:
 				"mercader":
 					var duerme := hora < 6 or hora >= 22
 					var paseo := (hora-6.0)/16.0*TAU
-					var siguiente := pos + Vector2(cos(paseo)*2.8,sin(paseo)*2.0)
+					var siguiente := pos + Vector2(cos(paseo)*1.2,sin(paseo)*1.5)
 					if not duerme and juego.mundo.celda_cargada(Vector2i(siguiente)) and not juego.mundo.es_agua_o_lava(Vector2i(siguiente)):
 						pos = siguiente
 					nombre += " · Descansa hasta las 6" if duerme else " · Mercader"
@@ -469,6 +505,12 @@ func _sitios(pj: Vector2) -> void:
 				menor = d
 				objetivo = {"p":p,"i":i+1}
 				interactuar.text = texto
+	var ciudad = juego.mundo.get("capital")
+	if is_instance_valid(ciudad):
+		var vecino: Dictionary = ciudad.cercano(pj)
+		if not vecino.is_empty() and vecino.distancia<menor:
+			objetivo = vecino
+			interactuar.text = "%s · %s" % [vecino.nombre,vecino.servicio]
 	interactuar.visible = not objetivo.is_empty()
 
 func _process(delta: float) -> void:

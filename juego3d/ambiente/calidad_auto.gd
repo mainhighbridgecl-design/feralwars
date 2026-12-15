@@ -27,7 +27,8 @@ var jugador: Node = null                 # Jugador3D: calidad visual de los pers
 var nivel := 0
 var _acum := 0.0
 var _cuadros := 0
-var _desde_cambio := 0.0
+var _estable := 0.0
+var _lentos := 0
 var _etiqueta: Label = null
 var _base_particulas := {}               # CPUParticles3D -> amount original
 
@@ -59,25 +60,39 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_acum += delta
+	# Una pausa larga no debe contar como varios segundos de bajo rendimiento.
+	_acum += minf(delta,0.1)
 	_cuadros += 1
-	_desde_cambio += delta
-	if _acum < VENTANA:
+	if delta > 1.0/27.0:
+		_lentos += 1
+	# Responder a caídas sostenidas sin cambiar por un único tirón.
+	var urgente := nivel < NIVEL_MAX and _acum >= 0.9 and _lentos * 3 >= _cuadros * 2
+	urgente = urgente and _cuadros < (FPS_OBJETIVO - 2.0) * _acum
+	if not urgente and _acum < VENTANA:
 		return
-	var fps := float(_cuadros) / _acum
+	var intervalo := _acum
+	var fps := float(_cuadros) / intervalo
 	_acum = 0.0
 	_cuadros = 0
+	_lentos = 0
 	if _etiqueta != null:
 		_etiqueta.text = "FPS %d · calidad %d" % [roundi(fps), nivel]
-	if fps < FPS_OBJETIVO - 2.0 and nivel < NIVEL_MAX:
+	if (urgente or fps < FPS_OBJETIVO - 2.0) and nivel < NIVEL_MAX:
 		_aplicar(nivel + 1)
-	elif fps > (29.6 if Engine.max_fps == 30 else FPS_SUBIR) and nivel > 0 and _desde_cambio > 15.0:
-		_aplicar(nivel - 1)
+	elif fps > (29.6 if Engine.max_fps == 30 else FPS_SUBIR) and nivel > 0:
+		_estable += intervalo
+		if _estable >= 15.0:
+			_aplicar(nivel - 1)
+	else:
+		_estable = 0.0
 
 
 func _aplicar(n: int) -> void:
 	nivel = n
-	_desde_cambio = 0.0
+	_estable = 0.0
+	_acum = 0.0
+	_cuadros = 0
+	_lentos = 0
 	if sol != null:
 		sol.shadow_enabled = n < 2
 		sol.directional_shadow_max_distance = 60.0 if n == 0 else 40.0

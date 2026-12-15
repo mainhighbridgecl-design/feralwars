@@ -17,23 +17,34 @@ local function copiar(x)
   return a
 end
 local puerta=catalogos["datos/aventura.json"].puertas[1]
-local db,usuarios={},{}
-for _,id in ipairs({"ana","bea"}) do
+local db,usuarios,guardados={},{},{}
+for _,id in ipairs({"ana","bea","cami","dani","ema","fe"}) do
   usuarios[id]={user_id=id,username=id,session_id=id}
   db[id]={nombre=id,raza="gato_maine_coon",bando="gatos",oro=50,x=puerta.x,y=puerta.y,z=puerta.z,
-    progreso={nivel=80,exp=0,puntos_stat=79,stats={},puntos_habilidad=80,activas={"","","",""},pasivas={"",""},inventario={},equipo={},bolsa={}}}
+    progreso={nivel=80,exp=0,puntos_stat=79,stats={},puntos_habilidad=80,activas={"","","",""},pasivas={"",""},inventario={},equipo={},bolsa={mat_1_a=6}}}
 end
+local gremios={}
 package.loaded.nakama={
   json_decode=function(x) return x end,json_encode=json,time=function()return 600000 end,
   register_rpc=function()end,logger_error=error,logger_info=function()end,
   file_read=function(path)return assert(catalogos[path],path) end,
   storage_list=function()return {} end,
   storage_read=function(r)
+    if r[1].collection=="gremios" then
+      local g=gremios[r[1].key]
+      return g and {{value=copiar(g)}} or {}
+    end
     if r[1].key=="actual" then return {{value=copiar(db[r[1].user_id])}} end
     return {}
   end,
+  storage_delete=function(rs)
+    for _,r in ipairs(rs) do
+      if r.collection=="gremios" then gremios[r.key]=nil end
+    end
+  end,
   storage_write=function(rs)
     for _,r in ipairs(rs) do
+      if r.collection=="gremios" then gremios[r.key]=copiar(r.value) end
       if r.key=="actual" then
         assert(r.value.z>-900,"se guardó una posición temporal")
         db[r.user_id]=copiar(r.value)
@@ -59,15 +70,16 @@ for line in io.lines() do
     game.match_join({},D,tick,st,{pr})
     local j=st.jugadores[id]
     assert(j.progreso.nivel==80,"nivel")
-    if db[id].volvio then assert(#j.progreso.inventario==1,"botín perdido") end
+    if guardados[id] then assert(#j.progreso.inventario==guardados[id],"botín cambiado") end
   elseif a[1]=="leave" then
+    guardados[id]=#st.jugadores[id].progreso.inventario
     game.match_leave({},D,tick,st,{pr})
-    db[id].volvio=true
   elseif a[1]=="message" then
     mensajes[#mensajes+1]={op_code=tonumber(a[3]),sender=pr,data={
       op=a[4],i=tonumber(a[5]),version=tonumber(a[6]),que=a[7],nombre=a[8],
       x=tonumber(a[9]),y=tonumber(a[10]),z=tonumber(a[11]),gen=tonumber(a[12]),
-      seq=tonumber(a[13]),dano=tonumber(a[14])}}
+      seq=tonumber(a[13]),dano=tonumber(a[14]),expedicion=tonumber(a[15]),
+      gremio=a[16],revision=tonumber(a[17]),recurso=a[18],cantidad=tonumber(a[19])}}
   else
     tick=tick+1
     st=game.match_loop({},D,tick,st,mensajes)

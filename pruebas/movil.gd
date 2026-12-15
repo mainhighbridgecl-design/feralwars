@@ -48,6 +48,25 @@ func _ready() -> void:
 	var previo := Engine.max_fps
 	for tope in [30,60]:
 		Engine.max_fps = tope
+		cal._aplicar(1)
+		cal._process(1.5)
+		for i in 4*tope:
+			cal._process(1.0/tope)
+		assert(cal.nivel==1)
+		cal._aplicar(1)
+		var cuadros := 0
+		while cal.nivel==1 and cuadros<80:
+			cal._process(1.0/25.0)
+			cuadros += 1
+		assert(cal.nivel==2 and cuadros==23)
+		print("25 FPS: bajó en ",cuadros," cuadros")
+		for i in 12*tope:
+			cal._process(1.0/tope)
+		for i in 4*29:
+			cal._process(1.0/29.0)
+		for i in 4*tope:
+			cal._process(1.0/tope)
+		assert(cal.nivel==2)
 		cal._aplicar(0)
 		for i in 240:
 			cal._process(1.0/20.0)

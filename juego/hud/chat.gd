@@ -19,6 +19,7 @@ var _modo_texto := ""                 # "" chatear · "party_invitar" · "gremio
 var _nuevos := 0
 var _pendientes := {}
 var _borradores := {}
+var consejo: CanvasLayer
 
 func _estilo(color: Color, borde: Color) -> StyleBoxFlat:
 	var e := StyleBoxFlat.new()
@@ -343,8 +344,11 @@ func _armar_info() -> void:
 		else:
 			var aqui := (g.get("miembros", []) as Array).filter(func(m): return m.get("aqui", false)).size()
 			linea = "%s · %d miembros (%d conectados)" % [g.get("nombre", ""), (g.get("miembros", []) as Array).size(), aqui]
+			if g.has("misiones"):
+				linea = str(g.nombre)
+				botones.append(["Consejo", abrir_consejo])
 			botones.append(["Invitar", func() -> void: _pedir_texto("gremio_invitar")])
-			botones.append(["Salir", func() -> void: Red.accion_social("gremio_salir")])
+			botones.append(["Salir", _confirmar_salida])
 	else:
 		return
 	var anchos := 0.0
@@ -384,3 +388,15 @@ func _pedir_texto(modo: String) -> void:
 	_modo_texto = modo
 	_poner_ayuda()
 	_entrada.grab_focus()
+
+func abrir_consejo() -> void:
+	if is_instance_valid(consejo) or not Red.en_mundo or Red.en_batalla:
+		return
+	_entrada.release_focus()
+	consejo = preload("res://juego/hud/gremio.gd").new()
+	add_child(consejo)
+
+func _confirmar_salida() -> void:
+	abrir_consejo()
+	if is_instance_valid(consejo) and not consejo.is_queued_for_deletion():
+		consejo._ir("salir")

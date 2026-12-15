@@ -141,7 +141,8 @@ func _ready():
 	hud.abrir_progreso(0)
 	await foto_de(carpeta,"atributos")
 	hud.abrir_progreso(4)
-	panel._contenido.get_node("Forja_casco_epico").pressed.emit()
+	panel._contenido.get_node("Forja_casco").pressed.emit()
+	assert(Progresion.objeto(panel._sel_forja).get("rareza","normal")=="normal")
 	var receta: Dictionary = Progresion.objeto(panel._sel_forja).receta
 	var indice := 0
 	for mat in receta:

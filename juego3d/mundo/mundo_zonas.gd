@@ -16,6 +16,12 @@ const Son := preload("res://juego3d/audio/son.gd")
 
 signal region_cambiada(nombre: String, nivel: String, bando: String)
 
+const Capital := preload("res://juego3d/mundo/capital.gd")
+var _en_capital := false
+var _sedes := {}
+var capital: Capital
+var _ultimo_centro := Vector2i(-9999,-9999)
+
 const TROZO := 24                    # bloques por lado de cada trozo (múltiplo de 3)
 const RADIO := 2                     # trozos cargados alrededor del jugador (5×5)
 const RADIO_DESCARGA := 3
@@ -70,6 +76,17 @@ func _ready() -> void:
 			var p: Dictionary = partes[i]
 			_partes.append({"id": "%s#%d" % [z["id"], i], "archivo": str(p["archivo"]),
 				"rect": Rect2i(int(p["origen"]["x"]), int(p["origen"]["z"]), int(p["ancho"]), int(p["largo"]))})
+	for bando in d.get("aparicion",{}):
+		if not Capital.NOMBRES.has(bando):
+			continue
+		var a: Dictionary = d.aparicion[bando]
+		var pos := Vector3i(int(a.x),int(a.y),int(a.z))
+		for parte in _partes:
+			if parte.rect.has_point(Vector2i(pos.x,pos.z)):
+				parte.sede = pos
+				parte.faccion = bando
+				_sedes[bando] = pos
+				break
 	inicio = Vector2i(int(d["inicio"]["x"]), int(d["inicio"]["z"]))
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://juego3d/materiales/cubo_mundo.gdshader")
@@ -242,6 +259,8 @@ func _cargar_zona(z: Dictionary) -> void:
 ## Lee el archivo de una zona y arma sus tablas propias (sin tocar las del mundo: se puede correr en otro hilo).
 func _leer_zona(z: Dictionary) -> Dictionary:
 	var d: Dictionary = JSON.parse_string(FileAccess.open(_carpeta.path_join(str(z["archivo"])), FileAccess.READ).get_as_text())
+	if z.has("sede"):
+		Capital.urbanizar(d,z.sede,z.faccion)
 	var cubos: Array = d["cubos"]
 	var ocupado := {}
 	var columnas := {}
@@ -376,7 +395,30 @@ func _trozo_valido(t: Vector2i) -> bool:
 	return false
 
 
+func _actualizar_capital(centro: Vector2i) -> void:
+	if centro==_ultimo_centro:
+		return
+	_ultimo_centro = centro
+	for bando in _sedes:
+		var pos: Vector3i = _sedes[bando]
+		var distancia := (_trozo_de(Vector2i(pos.x,pos.z))-centro).abs()
+		if maxi(distancia.x,distancia.y)<=RADIO:
+			if is_instance_valid(capital) and capital.bando_actual!=bando:
+				capital.queue_free()
+				capital = null
+			if not is_instance_valid(capital):
+				capital = Capital.new()
+				add_child(capital)
+				capital.position = Vector3(pos)+Vector3(0.5,0,0.5)
+				capital.construir(bando)
+			return
+	if is_instance_valid(capital):
+		capital.queue_free()
+		capital = null
+
+
 func _actualizar_cola(centro: Vector2i) -> void:
+	_actualizar_capital(centro)
 	for t in _trozos.keys():
 		if maxi(absi(t.x - centro.x), absi(t.y - centro.y)) > RADIO_DESCARGA:
 			_trozos[t].queue_free()
@@ -646,13 +688,21 @@ func _cara(o: Vector3, s: float, d: Vector3i) -> Array:
 
 func _revisar_region(c: Vector2i) -> void:
 	var r := zona_en(c)
-	if r == region_actual:
+	var dentro := false
+	if is_instance_valid(capital):
+		var delta := (c-celda_de(capital.global_position)).abs()
+		dentro = maxi(delta.x,delta.y)<=13
+	if r == region_actual and dentro==_en_capital:
 		return
+	var cambio := r!=region_actual
+	_en_capital = dentro
 	region_actual = r
 	if r >= 0:
 		var g: Dictionary = zonas[r]
-		region_cambiada.emit(str(g["nombre"]), str(g.get("nivel", "")), str(g.get("bando", "")))
-		Son.zona(str(g["id"]))
+		var nombre: String = Capital.NOMBRES.get(g.bando,g.nombre) if dentro else g.nombre
+		region_cambiada.emit(nombre, str(g.get("nivel", "")), str(g.get("bando", "")))
+		if cambio:
+			Son.zona(str(g["id"]))
 
 
 ## ¿La columna termina en agua o lava? (los monstruos no la pisan)

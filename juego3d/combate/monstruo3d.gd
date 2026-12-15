@@ -172,6 +172,8 @@ func _id_modelo() -> String:
 func poner_calidad(n: int) -> void:
 	calidad_actual = n
 	_anim_activa = n < 3
+	if n >= 2:
+		_apagar_luz_ataque()
 	if not _anim_activa and _pivote != null:
 		_modelo.rotation.x = 0
 		if _estado!="ko":
@@ -624,11 +626,16 @@ func _terminar_telegr() -> void:
 	_golpe_pendiente = false
 	if _mat != null:
 		_mat.set_shader_parameter("brillo_extra", 0.13 if _es_jefe() else 0.0)
-	if _luz_telegr != null:
-		_luz_telegr.queue_free()                          # la luz se borra al terminar el aviso
-		_luz_telegr = null
+	_apagar_luz_ataque()
 	if _pivote != null:
 		_pivote.position = Vector3.ZERO
+
+
+func _apagar_luz_ataque() -> void:
+	if _luz_telegr:
+		_luz_telegr.hide()
+		_luz_telegr.queue_free()
+		_luz_telegr = null
 
 
 func _adelante() -> Vector3:

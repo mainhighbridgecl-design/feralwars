@@ -216,6 +216,10 @@ static func marcas() -> Array:
 		var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_MARCAS))
 		if d is Dictionary:
 			_marcas = d.get("marcas", [])
+			for marca in _marcas:
+				if marca.tipo=="base":
+					var nombres := preload("res://juego3d/mundo/capital.gd").NOMBRES
+					marca.nombre = nombres.get(marca.bando,marca.nombre)
 	return _marcas
 
 

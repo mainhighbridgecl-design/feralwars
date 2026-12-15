@@ -1945,19 +1945,21 @@ local function sistema(dispatcher, j, texto)
     texto = texto }), { j.presencia })
 end
 
+local Gremios = require("gremios")
+local Banco = require("banco")
 local function gremio_leer(nombre)
   if not nombre then return nil end
   local r = nk.storage_read({ { collection = "gremios", key = string.lower(nombre), user_id = SISTEMA } })
-  return r and r[1] and r[1].value or nil
+  if r and r[1] then return r[1].value,r[1].version end
 end
 
 local function gremio_guardar(g)
   nk.storage_write({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA, value = g,
-                       permission_read = 2, permission_write = 0 } })
+                       permission_read = 0, permission_write = 0 } })
 end
 
 -- Lo que el jugador ve de su party y su gremio.
-local function social_enviar(dispatcher, state, id)
+local function social_enviar(dispatcher, state, id, vista)
   local j = state.jugadores[id]
   if not j then return end
   local d = {}
@@ -1969,15 +1971,25 @@ local function social_enviar(dispatcher, state, id)
     end
     d.party = { lider = p.lider, miembros = m }
   end
-  local g = j.gremio and gremio_leer(j.gremio)
-  if g then
-    local m = {}
-    for uid, nombre in pairs(g.miembros) do table.insert(m, { id = uid, nombre = nombre, aqui = state.jugadores[uid] ~= nil }) end
-    d.gremio = { nombre = g.nombre, lider = g.lider, miembros = m }
+  if vista and j.gremio==vista.nombre then
+    d.gremio=vista
   else
-    j.gremio = nil
+    local g = j.gremio and gremio_leer(j.gremio)
+    if g and g.miembros[id] then
+      d.gremio=Gremios.vista(g,state.jugadores,math.floor(nk.time()/1000))
+    else
+      j.gremio=nil
+    end
   end
   dispatcher.broadcast_message(OP_SOCIAL, nk.json_encode(d), { j.presencia })
+end
+
+local function gremio_avisar(dispatcher,state,g)
+  local vista=Gremios.vista(g,state.jugadores,math.floor(nk.time()/1000))
+  for uid in pairs(g.miembros) do
+    local j=state.jugadores[uid]
+    if j and j.gremio==g.nombre then social_enviar(dispatcher,state,uid,vista) end
+  end
 end
 
 local function party_avisar(dispatcher, state, p)
@@ -2008,6 +2020,39 @@ end
 
 local function social_accion(dispatcher, state, id, yo, d)
   local que = d.que
+  if que=="banco_ver" or que=="banco_depositar" or que=="banco_retirar" then
+    local g,version=gremio_leer(yo.gremio)
+    local function responder(aviso,ok)
+      local v={aviso=aviso,ok=ok}
+      if g and g.miembros[id] then v=Banco.vista(g,yo,TIPO_COSA,PILA_MAX) end
+      v.aviso,v.ok=aviso,ok
+      dispatcher.broadcast_message(76,nk.json_encode(v),{yo.presencia})
+    end
+    if not g or not g.miembros[id] then return responder("Ya no perteneces al gremio.",false) end
+    if que=="banco_ver" then return responder("",true) end
+    local err=Banco.mover(g,id,yo,d,TIPO_COSA,PILA_MAX,math.floor(nk.time()/1000),function(reg,j)
+      nk.storage_write({
+        {collection="gremios",key=string.lower(reg.nombre),user_id=SISTEMA,value=reg,
+          version=version,permission_read=0,permission_write=0},
+        {collection=COLECCION,key=CLAVE,user_id=id,value=valor_guardable(j),
+          permission_read=1,permission_write=0}
+      })
+    end)
+    if err then
+      g=gremio_leer(yo.gremio)
+      return responder(err,false)
+    end
+    if d.recurso~="oro" then
+      yo.revision_bolsa=(yo.revision_bolsa or 0)+1
+      dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR,nk.json_encode({progreso=yo.progreso,
+        motivo="mercado",revision_bolsa=yo.revision_bolsa}),{yo.presencia})
+    else
+      dispatcher.broadcast_message(OP_ORO,nk.json_encode({oro=yo.oro,ganado=0}),{yo.presencia})
+    end
+    responder(que=="banco_depositar" and "Depósito registrado." or "Retiro registrado.",true)
+    gremio_avisar(dispatcher,state,g)
+    return
+  end
   if que == "party_invitar" then
     local oid, otro = por_nombre(state, d.nombre)
     if not otro or oid == id then return sistema(dispatcher, yo, "No está en el mundo: " .. tostring(d.nombre)) end
@@ -2050,6 +2095,19 @@ local function social_accion(dispatcher, state, id, yo, d)
     guardar_personajes({ { user_id = id, value = valor_guardable(yo) } })
     social_enviar(dispatcher, state, id)
     sistema(dispatcher, yo, "Creaste el gremio " .. nombre)
+  elseif que == "gremio_consultar" then
+    if (yo.proxima_consulta or 0)<=state.tick then
+      yo.proxima_consulta=state.tick+TICKS
+      social_enviar(dispatcher,state,id)
+    end
+  elseif que=="gremio_ascender" or que=="gremio_degradar" or que=="gremio_transferir" or que=="gremio_blason" then
+    local g=gremio_leer(yo.gremio)
+    if Gremios.cambiar(g,id,que,d.nombre) then
+      gremio_guardar(g)
+      gremio_avisar(dispatcher,state,g)
+    else
+      sistema(dispatcher,yo,"No se pudo aplicar ese cambio de gremio.")
+    end
   elseif que == "gremio_invitar" then
     local g = gremio_leer(yo.gremio)
     if not g then return end
@@ -2072,20 +2130,21 @@ local function social_accion(dispatcher, state, id, yo, d)
     gremio_guardar(g)
     yo.gremio = g.nombre
     guardar_personajes({ { user_id = id, value = valor_guardable(yo) } })
-    for uid, _ in pairs(g.miembros) do social_enviar(dispatcher, state, uid) end
+    gremio_avisar(dispatcher,state,g)
   elseif que == "gremio_salir" then
     local g = gremio_leer(yo.gremio)
+    if g and Banco.ocupado(g) and g.miembros[id] and next(g.miembros)==id and not next(g.miembros,id) then
+      return sistema(dispatcher,yo,"Vacía el banco antes de disolver el gremio.")
+    end
     yo.gremio = nil
     guardar_personajes({ { user_id = id, value = valor_guardable(yo) } })
     if g then
-      g.miembros[id] = nil
-      local otro = next(g.miembros)
+      local otro = Gremios.retirar(g,id)
       if not otro then
         nk.storage_delete({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA } })
       else
-        if g.lider == id then g.lider = otro end
         gremio_guardar(g)
-        for uid, _ in pairs(g.miembros) do social_enviar(dispatcher, state, uid) end
+        gremio_avisar(dispatcher,state,g)
       end
     end
     social_enviar(dispatcher, state, id)
@@ -2308,12 +2367,10 @@ function RPC.personaje_borrar(context, payload)
   if p.gremio then                               -- sale de su gremio
     local g = gremio_leer(p.gremio)
     if g and g.miembros and g.miembros[id] then
-      g.miembros[id] = nil
-      local otro = next(g.miembros)
+      local otro = Gremios.retirar(g,id)
       if not otro then
         nk.storage_delete({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA } })
       else
-        if g.lider == id then g.lider = otro end
         gremio_guardar(g)
       end
     end
@@ -2348,12 +2405,10 @@ function RPC.borrar_mi_cuenta(context, payload)
   if per and per.gremio then
     local g = gremio_leer(per.gremio)
     if g and g.miembros then
-      g.miembros[id] = nil
-      local otro = next(g.miembros)
+      local otro = Gremios.retirar(g,id)
       if not otro then
         nk.storage_delete({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA } })
       else
-        if g.lider == id then g.lider = otro end
         gremio_guardar(g)
       end
     end
@@ -2532,6 +2587,7 @@ function M.match_leave(_, _, _, state, presences)
   for _, pr in ipairs(presences) do
     local j = state.jugadores[pr.user_id]
     if j then
+      aventura.desconectar(state,pr.user_id)
       table.insert(lista, { user_id = pr.user_id, value = valor_guardable(j) })
       state.jugadores[pr.user_id] = nil
       if state.colas then cola_salir(state, pr.user_id) end
@@ -2551,10 +2607,26 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   local function notificar(j,d)
     dispatcher.broadcast_message(75,nk.json_encode(d),{j.presencia})
   end
+  -- Una lectura y una escritura por gremio aunque todo el grupo venza a la vez.
+  local avances={}
+  local function publicar_avances()
+    for nombre,g in pairs(avances) do
+      gremio_guardar(g)
+      gremio_avisar(dispatcher,state,g)
+      avances[nombre]=nil
+    end
+  end
   local function recompensar(j,item,jefe)
     local pr=j.progreso
     local texto
     if jefe then
+      if j.gremio then
+        local g=avances[j.gremio] or gremio_leer(j.gremio)
+        if g and g.miembros[j.presencia.user_id] then
+          Gremios.victoria(g,j.presencia.user_id,math.floor(nk.time()/1000))
+          avances[j.gremio]=g
+        end
+      end
       local tramo=math.ceil(aventura_datos.puertas[item].nivel/10)
       local rareza=math.random(5)==1 and "legendario" or "epico"
       local opciones={}
@@ -2614,7 +2686,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       elseif msg.op_code == OP_PROGRESO then
         local limpio, motivo = validar_progreso(datos, yo.raza, { nivel = yo.progreso.nivel, exp = yo.progreso.exp,
                                                                  monturas_previas = yo.progreso.monturas or {} })
-        if limpio then
+        if yo.revision_bolsa and datos.revision_bolsa~=yo.revision_bolsa then
+          dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR,nk.json_encode({progreso=yo.progreso,
+            motivo="mercado",revision_bolsa=yo.revision_bolsa}),{yo.presencia})
+        elseif limpio then
           yo.progreso = limpio
         else
           nk.logger_info("progreso rechazado (" .. msg.sender.user_id .. "): " .. tostring(motivo))
@@ -2659,6 +2734,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       elseif msg.op_code == OP_CHAT then
         chat(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_SOCIAL_ACCION and state.parties and type(datos.que) == "string" then
+        publicar_avances()  -- no sobrescribir cambios de rango o salidas del mismo tick
         social_accion(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_MERCADO_VER and state.mercado then
         mercado_enviar(dispatcher, state, yo)
@@ -2739,6 +2815,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   if #lista > 0 then
     dispatcher.broadcast_message(OP_ESTADO, nk.json_encode(lista))
   end
+  publicar_avances()
   aventura.tick(state,notificar,math.floor(nk.time()/1000))
   fauna.actualizar(state, function(j,datos)
     dispatcher.broadcast_message(72, nk.json_encode(datos), {j.presencia})

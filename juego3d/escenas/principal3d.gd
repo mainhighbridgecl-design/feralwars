@@ -120,7 +120,10 @@ func _ready() -> void:
 	mundo.region_cambiada.connect(aviso_region.mostrar)
 	jugador.camara = camara
 	jugador.mundo = mundo
-	jugador.colocar(mundo.centro_celda(inicio))
+	var entrada: Vector3 = mundo.centro_celda(inicio)
+	if is_instance_valid(mundo.capital):
+		entrada = mundo.capital.entrada_libre(entrada)
+	jugador.colocar(entrada)
 	camara.objetivo = jugador
 	camara.global_position = camara._destino()
 	var particulas := ParticulasAmbiente.new()          # luciérnagas, polen y bruma en el Pantano Pulga
