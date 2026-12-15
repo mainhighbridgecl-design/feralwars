@@ -146,7 +146,7 @@
   }
   function visor3d() {
     if (!visorP) {
-      visorP = import("/visor3d.js?v=3").then(function (m) {
+      visorP = import("/visor3d.js?v=4").then(function (m) {
         return m.montar(escena, {
           alCambiar: function (caminando) {
             var b = $('[data-accion="caminar"]', escena);
