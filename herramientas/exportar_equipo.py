@@ -42,7 +42,7 @@ BONO_ARMA = {   # según el arma de la clase
     "baculo": {"habilidad": 2, "critico": 1}, "ninja": {"fuerza": 2, "agilidad": 1}, "katana": {"fuerza": 2, "agilidad": 1},
     "baston": {"habilidad": 3}, "totem": {"habilidad": 2, "vida": 1},
 }
-NOMBRE_ARMA = {"mandoble": "Mandoble", "baston": "Bastón", "arco": "Arco", "dagas": "Dagas", "punos": "Vendas de combate",
+NOMBRE_ARMA = {"mandoble": "Mandoble", "baston": "Bastón", "arco": "Arco", "dagas": "Dagas", "punos": "Puño",
                "garrote": "Garrote", "maza_escudo": "Maza y escudo", "totem": "Tótem", "baculo": "Báculo de calavera",
                "ballesta": "Ballesta", "hachas": "Hachas", "lanza_escudo": "Lanza y escudo", "ninja": "Shuriken y ninjatō",
                "katana": "Katana"}
