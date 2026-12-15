@@ -16,6 +16,8 @@ class ClienteLocal extends RedJuego:
 
 var clientes := {}
 var bancos := {}
+var sedes := {}
+var padrones := {}
 var salas := {}
 const EQUIPO := ["ana","bea","cami","dani","ema","fe"]
 var cobros := {}
@@ -42,6 +44,10 @@ func conectar(id: String) -> void:
 			cobros[id] += 1
 		if d.has("aviso"):
 			ultima[id] = d.aviso)
+	c.sede.connect(func(d: Dictionary):
+		sedes[id] = d
+		if d.op=="sala":
+			padrones[id] = d.lista)
 	c.banco.connect(func(d: Dictionary): bancos[id]=d)
 	c.social.connect(func(d: Dictionary): grupos[id] = d.get("party",{}))
 	c.progreso_servidor.connect(func(p: Dictionary,m: String):
@@ -117,6 +123,9 @@ func _ready() -> void:
 	await get_tree().create_timer(0.7).timeout
 	salas.clear()
 	print("RECUPERACIÓN OK · volvió a la sala individual")
+	ana.visitar("entrar")
+	await get_tree().create_timer(0.7).timeout
+	assert(sedes.ana.op=="aviso")
 	ana.accion_social("gremio_crear","Aurora")
 	await get_tree().create_timer(0.7).timeout
 	assert(ana.social_actual.gremio.lider=="ana")
@@ -131,6 +140,31 @@ func _ready() -> void:
 	await get_tree().create_timer(0.7).timeout
 	for id in EQUIPO:
 		assert(grupos[id].miembros.size()==6)
+	for id in EQUIPO:
+		clientes[id].visitar("entrar")
+	await get_tree().create_timer(0.8).timeout
+	for id in EQUIPO:
+		assert(padrones[id].size()==6 and sedes[id].nombre=="Aurora")
+	clientes.fe._ws.close(1001)
+	await clientes.fe.desconectado
+	await clientes.fe.reconectado
+	assert(padrones.ana.size()==5)
+	clientes.fe.visitar("entrar")
+	await get_tree().create_timer(0.8).timeout
+	assert(padrones.ana.size()==6 and padrones.fe.size()==6)
+	var z: float = padrones.ana[0].z
+	ana.visitar("andar",Vector2.UP)
+	await get_tree().create_timer(0.8).timeout
+	assert(sedes.bea.lista[0].z<z and sedes.bea.lista[0].z>=z-2.1)
+	ana.enviar_movimiento(Vector3(0,32,-1010),0.0,false)
+	ana.expedicion("entrar",1)
+	for id in EQUIPO:
+		clientes[id].visitar("salir")
+	await get_tree().create_timer(0.7).timeout
+	for id in EQUIPO:
+		assert(sedes[id].op=="salida" and sedes[id].z> -900)
+	assert(salas.is_empty())
+	print("SEDE OK · permiso, seis visitas, movimiento compartido y retorno al mundo")
 	ana.accion_social("gremio_ascender","bea")
 	ana.accion_social("gremio_blason","3-4")
 	await get_tree().create_timer(0.7).timeout

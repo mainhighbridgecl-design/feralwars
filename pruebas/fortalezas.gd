@@ -4,6 +4,7 @@ const Consejo := preload("res://juego/hud/gremio.gd")
 var carpeta := OS.get_environment("CAPTURA")
 
 func _ready() -> void:
+	var planos := "-- Generado por pruebas/fortalezas.gd con PLANOS=1. Cajas XZ del mapa.\nreturn {\n"
 	for reino in ["gatos","perros"]:
 		var ultimo := 0
 		for n in [1,5,10]:
@@ -17,6 +18,13 @@ func _ready() -> void:
 			await get_tree().physics_frame
 			assert(v.mapa.piezas>ultimo)
 			ultimo = v.mapa.piezas
+			planos += '  ["%s%d"]={\n' % [reino,n]
+			for c in v.mapa._cuerpo.get_children():
+				var medio: Vector3 = (c.transform.basis*(c.shape.size*0.5)).abs()
+				if c.position.y+medio.y<0.05 or c.position.y-medio.y>1.9:
+					continue
+				planos += "    {%.3f,%.3f,%.3f,%.3f},\n" % [c.position.x-medio.x,c.position.z-medio.z,c.position.x+medio.x,c.position.z+medio.z]
+			planos += "  },\n"
 			var espacio := v.mapa.get_world_3d().direct_space_state
 			var forma := CapsuleShape3D.new()
 			forma.radius = 0.45
@@ -40,6 +48,12 @@ func _ready() -> void:
 					await foto(v,reino+"Plaza")
 			v.queue_free()
 			await get_tree().process_frame
+	planos += "}\n"
+	var ruta := "res://servidor/modulos/planos_sede.lua"
+	if OS.get_environment("PLANOS")=="1":
+		FileAccess.open(ruta,FileAccess.WRITE).store_string(planos)
+	else:
+		assert(planos==FileAccess.get_file_as_string(ruta))
 	print("FORTALEZAS OK")
 	get_tree().quit()
 

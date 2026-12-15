@@ -617,6 +617,45 @@ def _():
     return sala(x, 0.9, 0.2)
 
 
+# ---- pose ociosa (juego3d/astra/esqueleto.gd): el gato se lame, el perro se rasca, se sacude y olfatea
+
+@ef("gato_lamer", -12)
+def _():
+    out = []
+    for k in range(3):                                                        # tres lamidas húmedas cortas
+        n, t = T(0.11)
+        x = paso_banda(ruido(n, 301 + k), 900, 4200) * np.sin(np.pi * t / 0.11) ** 2
+        x *= 0.6 + 0.4 * np.sin(2 * np.pi * 38 * t)                           # el chasquido de la lengua
+        out += [x, np.zeros(int(0.08 * SR))]
+    return sala(np.concatenate(out), 0.3, 0.08)
+
+
+@ef("perro_rascar", -12)
+def _():
+    n, t = T(0.9)
+    golpes = (np.sin(2 * np.pi * 13 * t) > 0.55).astype(float)                # la pata contra el pelo, rapidito
+    x = paso_banda(ruido(n, 310), 500, 3000) * golpes * np.sin(np.pi * t / 0.9) ** 0.5
+    x += paso_bajo(ruido(n, 311), 180) * golpes * 0.5
+    return sala(x, 0.3, 0.08)
+
+
+@ef("perro_sacudir", -10)
+def _():
+    n, t = T(1.2)
+    x = paso_banda(ruido(n, 320), 300, 2600) * (0.5 + 0.5 * np.sin(2 * np.pi * 15 * t)) * np.sin(np.pi * t / 1.2)
+    x += paso_bajo(ruido(n, 321), 220) * np.abs(np.sin(2 * np.pi * 7.5 * t)) * np.sin(np.pi * t / 1.2) * 0.6   # orejas que aletean
+    return sala(x, 0.4, 0.1)
+
+
+@ef("perro_olfatear", -12)
+def _():
+    out = []
+    for k in range(4):                                                        # snif snif snif snif
+        n, t = T(0.07)
+        out += [paso_banda(ruido(n, 330 + k), 1200, 5000) * np.sin(np.pi * t / 0.07), np.zeros(int(0.05 * SR))]
+    return sala(np.concatenate(out), 0.25, 0.06)
+
+
 @ef("aleteo", -11)
 def _():
     n, t = T(0.32)

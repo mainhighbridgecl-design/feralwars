@@ -95,7 +95,7 @@ function G.vista(g,jugadores,ahora)
   for i,m in ipairs(metas) do
     misiones[i]={titulo=m.titulo,tipo=m.tipo,xp=m.xp,meta=m.meta,valor=c[m.tipo]}
   end
-  return {revision_banco=g.banco and g.banco.revision or 0,
+  return {sede=true,revision_banco=g.banco and g.banco.revision or 0,
     fondos=g.banco and (g.banco.oro>0 or next(g.banco.materiales)~=nil) or false,nombre=g.nombre,lider=g.lider,bando=g.bando,blason=g.blason,miembros=miembros,
     nivel=1+math.floor(g.renombre/500),renombre=g.renombre,meta=500,misiones=misiones,
     restantes=(c.semana+1)*SEMANA-259200-ahora}

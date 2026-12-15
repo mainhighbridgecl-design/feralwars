@@ -619,4 +619,17 @@ func _fortaleza() -> void:
 	v.preparar(g.bando,etapa,figura,tinta,plaza)
 	var nombres := {1:"Campamento",5:"Castillo",10:"Fortaleza imperial"}
 	_texto(cuerpo,nombres[etapa],37,822,600,51,25,ORO)
-	_texto(cuerpo,"Arrastra para girar la cámara",734,824,666,49,22,GRIS,HORIZONTAL_ALIGNMENT_RIGHT)
+	if g.get("sede",false) and Red.en_mundo and not Red.en_batalla:
+		var nivel := int(g.get("nivel",1))
+		var real := 10 if nivel>=10 else (5 if nivel>=5 else 1)
+		_texto(cuerpo,"Arrastra para girar la cámara",518,824,445,49,22,GRIS)
+		_boton(cuerpo,"Entrar a la sede · Nv. %d" % real,1035,822,370,52,_entrar_sede,true)
+	else:
+		_texto(cuerpo,"Arrastra para girar la cámara",734,824,666,49,22,GRIS,HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _entrar_sede() -> void:
+	if Red.en_mundo and not Red.en_batalla and not is_queued_for_deletion():
+		Red.enviar_progreso()
+		Red.visitar("entrar")
+		_cerrar()
