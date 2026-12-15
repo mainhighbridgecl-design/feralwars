@@ -661,24 +661,33 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Meteoro",
+       "nombre": "Lluvia de meteoros",
        "icono": "fuego",
        "mana": 35,
        "enfriamiento": 30,
-       "texto": "Cae un meteoro del cielo tras 1 s (400% en área grande).",
+       "texto": "Llueven 6 meteoros, uno tras otro, en puntos al azar de un área grande (110% cada uno en su zona y 25% de aturdir 1 s).",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "esfinge__columna_de_fuego",
-       "efecto": "Círculo rojo de aviso en el suelo; cae una roca de lava con estela y deja un cráter brillante que se apaga.",
+       "efecto": "Círculo mágico rojo girando en el suelo y cielo rojizo; caen 6 rocas en llamas en diagonal, cada una con su aviso, y estallan en fuego, humo y escombros dejando el suelo quemado.",
        "mecanica": {
         "forma": "area",
-        "alcance": 6,
-        "radio": 3,
-        "pct": 400,
-        "retraso": 1
+        "alcance": 7,
+        "radio": 3.5,
+        "pct": 110,
+        "retraso": 0.8,
+        "meteoros": 6,
+        "cada": 0.4,
+        "radio_golpe": 2,
+        "duracion": 3,
+        "estado": {
+         "tipo": "aturdido",
+         "s": 1,
+         "prob": 25
+        }
        },
        "elemento": "fuego",
        "id": "esfinge__meteoro"
@@ -838,26 +847,24 @@
        "icono": "hielo",
        "mana": 35,
        "enfriamiento": 30,
-       "texto": "Tormenta de nieve 6 s en un área (60% por segundo y frena 50%).",
+       "texto": "Torbellino de hielo de 4,5 s: golpea 10 veces (45% cada vez) y sacude a los enemigos; al 3.er golpe quedan congelados 2 s.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "esfinge__prision_de_hielo",
-       "efecto": "Nube gris sobre el área, copos cuadrados que caen en diagonal y el suelo se pinta blanco.",
+       "efecto": "Torbellino de viento helado que gira sobre el área: astillas de hielo y nieve dando vueltas, niebla blanca y suelo escarchado; los congelados quedan en un bloque de hielo.",
        "mecanica": {
         "forma": "area",
-        "alcance": 6,
-        "radio": 3,
-        "pct": 60,
-        "cada": 1,
-        "duracion": 6,
-        "estado": {
-         "tipo": "frenado",
-         "s": 1.2,
-         "valor": 50
-        }
+        "alcance": 7,
+        "radio": 3.5,
+        "pct": 45,
+        "cada": 0.45,
+        "duracion": 4.5,
+        "empuja": 0.7,
+        "congela_al": 3,
+        "congela_s": 2
        },
        "elemento": "agua",
        "id": "esfinge__ventisca"
@@ -1397,7 +1404,7 @@
          "s": 2
         }
        },
-       "elemento": "naturaleza",
+       "elemento": "tierra",
        "id": "mau_egipcio__flecha_de_enredadera"
       },
       {
@@ -3797,7 +3804,7 @@
          "valor": 40
         }
        },
-       "elemento": "naturaleza",
+       "elemento": "tierra",
        "id": "mastin_tibetano__temblor"
       },
       {
@@ -3904,7 +3911,7 @@
          "valor": 2
         }
        },
-       "elemento": "naturaleza",
+       "elemento": "tierra",
        "id": "mastin_tibetano__avalancha"
       }
      ]
@@ -4448,7 +4455,7 @@
          "s": 2
         }
        },
-       "elemento": "naturaleza",
+       "elemento": "tierra",
        "id": "golden_retriever__raices_atrapantes"
       },
       {
@@ -4588,7 +4595,7 @@
         "duracion": 6,
         "retraso": 0.6
        },
-       "elemento": "naturaleza",
+       "elemento": "tierra",
        "id": "golden_retriever__bosque_vivo"
       }
      ]
@@ -4673,7 +4680,7 @@
          "s": 1
         }
        },
-       "elemento": "naturaleza",
+       "elemento": "tierra",
        "id": "labrador__garras_del_abismo"
       },
       {
@@ -4855,7 +4862,7 @@
          "s": 2
         }
        },
-       "elemento": "naturaleza",
+       "elemento": "tierra",
        "id": "labrador__mirada_de_piedra"
       },
       {
@@ -5036,7 +5043,7 @@
         },
         "revela": true
        },
-       "elemento": "naturaleza",
+       "elemento": "tierra",
        "id": "labrador__sello_de_piedra"
       },
       {
@@ -6863,7 +6870,7 @@
        "icono": "garras",
        "mana": 12,
        "enfriamiento": 10,
-       "texto": "Desliz de 5 bloques atravesando enemigos (150%); si deja a uno bajo 30% de vida, se repite gratis.",
+       "texto": "Desliz de 5 bloques atravesando enemigos (150%); si mata a un enemigo, su enfriamiento se reinicia.",
        "fila": 0,
        "col": 1,
        "nivel": 1,
@@ -6874,7 +6881,7 @@
         "alcance": 5,
         "pct": 150,
         "perfora": true,
-        "repite_bajo": 30
+        "reinicia_al_matar": true
        },
        "id": "husky_siberiano__corte_relampago"
       },

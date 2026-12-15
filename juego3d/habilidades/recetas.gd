@@ -9,6 +9,7 @@ class_name Recetas
 ## Las recetas de los perros están en recetas_perros.gd.
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
+const Son := preload("res://juego3d/audio/son.gd")
 static var _yo: Recetas = null
 
 # colores por elemento (planos, como los personajes)
@@ -529,22 +530,54 @@ static func muro_de_llamas(ctx: Dictionary) -> void:
 	Kit.estallido(_e(ctx), centro + Vector3(0, 0.3, 0), FUEGO, 24, 3.0, 0.5, 0.15, 4.0, 1.0)
 
 
-## Círculo rojo de aviso en el suelo; cae una roca de lava con estela y deja un cráter brillante que se apaga.
+## Lluvia de meteoros (como el Meteor Storm del Ragnarok): círculo mágico rojo que gira en el suelo y cielo rojizo
+## encima; caen rocas en llamas en diagonal, una tras otra, en los puntos de Lanzador.puntos_meteoros (los mismos que
+## golpean). Antes de cada una se marca dónde cae; al chocar: destello, llamarada que sube, onda de escombros, humo
+## negro y suelo quemado.
 static func meteoro(ctx: Dictionary) -> void:
-	var p: Vector3 = ctx["punto"]
-	var t: float = float(ctx["t_impacto"])
-	Kit.marca_suelo(_e(ctx), p, 3.0, Color(0.95, 0.15, 0.1, 0.4), t + 0.1, "circulo", true, 1.5)
-	var roca := Kit.vox([[-2, -2, -2, 4, 4, 4, Color(0.35, 0.12, 0.08)], [-1, -1, -3, 2, 2, 1, Color(1.0, 0.45, 0.1)],
-			[-3, -1, -1, 1, 2, 2, Color(0.95, 0.3, 0.08)], [1, 2, -1, 1, 1, 2, Color(1.0, 0.6, 0.15)]], 0.22)
-	var desde := p + Vector3(-5, 16, -5)
-	var vel := desde.distance_to(p) / maxf(0.2, t - 0.05)
-	var choque := func() -> void:
-		Kit.estallido(_e(ctx), p + Vector3(0, 0.5, 0), FUEGO + ROJOS + TIERRA, 60, 8.0, 0.8, 0.25, 10.0, 0.6)
-		Kit.anillo(_e(ctx), p, 0.5, 3.2, TIERRA, 0.6, 30, 0.3, 1, 0.1, 0.5)
-		Kit.marca_suelo(_e(ctx), p, 1.6, Color(1.0, 0.45, 0.1, 0.8), 2.5, "circulo", true)
-		Kit.aura(Kit.animado(_e(ctx), p, 2.5), FUEGO, 2.5, 1.2, 0.6, 0.06, 0.12)
-	_tras(ctx, 0.05, func() -> void:
-		Kit.proyectil(_e(ctx), roca, desde, p + Vector3(0, 0.4, 0), vel, FUEGO + [HUMO[0]], choque, 0.0, Vector3(3, 2, 0), 0.3))
+	var c: Vector3 = ctx["punto"]
+	var mec: Dictionary = ctx["mec"]
+	var lz: Lanzador = ctx["lanzador"]
+	var radio := float(mec.get("radio", 3.5))
+	var cada := float(mec.get("cada", 0.4))
+	var t0 := float(ctx["t_impacto"])
+	var pts := Lanzador.puntos_meteoros(ctx)
+	var total := t0 + cada * pts.size() + 0.8
+	# círculo mágico: disco rojo, borde que gira y un anillo de runas que gira al revés
+	Kit.marca_suelo(_e(ctx), c, radio + 0.3, Color(0.9, 0.12, 0.08, 0.32), total, "circulo", true, 1.2)
+	Kit.marca_suelo(_e(ctx), c, radio * 0.55, Color(1.0, 0.4, 0.1, 0.22), total, "cuadro", true, -2.0)
+	Kit.chispas_suben(_e(ctx), c, FUEGO + ROJOS, 30, radio, 2.5, total, 0.1)
+	# cielo rojizo y humo oscuro sobre el área
+	Kit.nube(_e(ctx), c + Vector3(-2.5, 9.0, -2.0), radio + 1.5,
+			[Color(0.35, 0.1, 0.08, 0.85), Color(0.5, 0.15, 0.08, 0.85), Color(0.22, 0.08, 0.07, 0.85)], total + 0.6, 1.2, 46, 1.0)
+	var roca := func() -> Node3D:
+		return Kit.vox([[-3, -3, -3, 6, 6, 6, Color(0.3, 0.1, 0.06)], [-2, -2, -4, 4, 4, 1, Color(1.0, 0.5, 0.12)],
+				[-4, -2, -2, 1, 4, 4, Color(0.95, 0.32, 0.08)], [3, -1, -2, 1, 3, 3, Color(1.0, 0.62, 0.18)],
+				[-2, 3, -2, 4, 1, 4, Color(0.85, 0.22, 0.06)], [-1, -1, 3, 2, 2, 1, Color(1.0, 0.8, 0.3)]], 0.2)
+	const VIAJE := 0.7
+	for k in pts.size():
+		var p: Vector3 = pts[k]
+		p.y = lz._suelo(p, c.y)
+		var t_choque := t0 + k * cada
+		var desde := p + Vector3(-4.5, 13.0, -3.5)
+		_tras(ctx, maxf(0.0, t_choque - VIAJE - 0.35), func() -> void:     # aviso de dónde cae
+			Kit.marca_suelo(_e(ctx), p, float(mec.get("radio_golpe", 2.0)), Color(1.0, 0.3, 0.1, 0.45), 0.35 + VIAJE + 0.1, "circulo", true))
+		var choque := func() -> void:
+			Son.ef("hab_fuego", p, 2.0, randf_range(0.75, 0.95))
+			Son.ef("impacto_contundente", p, 0.0, randf_range(0.7, 0.9))
+			Kit.destello(_e(ctx), p + Vector3(0, 0.8, 0), Color(1.0, 0.75, 0.3, 0.85), 3.4, 0.3)
+			Kit.destello(_e(ctx), p + Vector3(0, 1.1, 0), Color(1.0, 0.45, 0.1, 0.75), 2.4, 0.45)
+			Kit.nube(_e(ctx), p + Vector3(0, 0.3, 0), 1.1, [Color(1.0, 0.55, 0.12, 0.85), Color(1.0, 0.8, 0.25, 0.85),
+					Color(0.95, 0.28, 0.08, 0.85)], 0.7, 1.8, 20, 0.6)
+			Kit.estallido(_e(ctx), p + Vector3(0, 0.4, 0), FUEGO + ROJOS, 70, 9.0, 0.9, 0.24, 9.0, 0.9)
+			Kit.estallido(_e(ctx), p + Vector3(0, 0.3, 0), TIERRA + [Color(0.2, 0.15, 0.12)], 26, 7.0, 0.9, 0.2, 16.0, 0.7)
+			Kit.anillo(_e(ctx), p, 0.4, float(mec.get("radio_golpe", 2.0)) + 0.4, FUEGO + TIERRA, 0.5, 30, 0.26, 2, 0.1, 0.6)
+			Kit.nube(_e(ctx), p + Vector3(0, 0.6, 0), 1.2, [Color(0.3, 0.27, 0.27, 0.6), Color(0.45, 0.42, 0.42, 0.55)], 1.4, 1.8, 14, 0.5)
+			Kit.marca_suelo(_e(ctx), p, 1.3, Color(0.12, 0.06, 0.04, 0.75), 3.5, "circulo", false)
+			Kit.marca_suelo(_e(ctx), p, 0.8, Color(1.0, 0.45, 0.1, 0.8), 1.8, "circulo", false)
+		_tras(ctx, maxf(0.0, t_choque - VIAJE), func() -> void:
+			Kit.proyectil(_e(ctx), roca.call(), desde, p + Vector3(0, 0.4, 0), desde.distance_to(p) / VIAJE,
+					FUEGO + ROJOS + [HUMO[0], HUMO[2]], choque, 0.0, Vector3(4, 3, 1), 0.3))
 
 
 ## Carámbano celeste largo que atraviesa en línea dejando escarcha blanca en el suelo.
@@ -569,14 +602,62 @@ static func nova_helada(ctx: Dictionary) -> void:
 	Kit.estallido(_e(ctx), _pecho(q, 0.5), HIELO, 20, 4.0, 0.5, 0.13, 3.0, 0.2, true)
 
 
-## Nube gris sobre el área, copos cuadrados que caen en diagonal y el suelo se pinta blanco.
+## Ventisca (como el Storm Gust del Ragnarok): torbellino de viento helado sobre el área. Astillas de hielo y nieve
+## dan vueltas a distintas alturas y velocidades, sube y baja niebla blanca, el suelo se escarcha y en cada golpe
+## sale una ráfaga en anillo. Los congelados quedan en su bloque de hielo (Estados).
 static func ventisca(ctx: Dictionary) -> void:
-	var p: Vector3 = ctx["punto"]
-	var dur: float = float(ctx["mec"].get("duracion", 6))
-	Kit.nube(_e(ctx), p + Vector3(0, 4.5, 0), 3.2, [Color(0.55, 0.57, 0.62), Color(0.68, 0.7, 0.74), Color(0.45, 0.47, 0.52)], dur, 0.8, 40, 0.7)
-	Kit.marca_suelo(_e(ctx), p, 3.0, Color(0.96, 0.98, 1.0, 0.75), dur, "circulo", false)
-	var copo := func() -> Node3D: return Kit.cubo(Kit.al_azar([BLANCO, HIELO[1]]), 0.12)
-	Kit.lluvia(_e(ctx), p, 3.0, dur, 0.03, copo, 4.2, 7.0, Vector3(0.6, 0, 0.3))
+	var c: Vector3 = ctx["punto"]
+	var mec: Dictionary = ctx["mec"]
+	var radio := float(mec.get("radio", 3.5))
+	var dur := float(mec.get("duracion", 4.5)) + 0.4
+	var cada := float(mec.get("cada", 0.45))
+	Kit.marca_suelo(_e(ctx), c, radio + 0.2, Color(0.9, 0.97, 1.0, 0.7), dur + 0.8, "circulo", true, 0.8)
+	Kit.nube(_e(ctx), c + Vector3(0, 0.1, 0), radio, [Color(0.92, 0.96, 1.0, 0.45), Color(0.8, 0.9, 1.0, 0.4)], dur, 1.4, 34, 0.9)
+	Kit.nube(_e(ctx), c + Vector3(0, 5.2, 0), radio + 0.8, [Color(0.62, 0.68, 0.78), Color(0.75, 0.8, 0.88), Color(0.52, 0.58, 0.68)], dur, 0.9, 40, 0.8)
+	# el torbellino: cada pieza gira alrededor del centro (ángulo, radio, altura, velocidad, sube y baja)
+	var a := Kit.animado(_e(ctx), c, dur)
+	var piezas := []
+	var hielo := Kit.Lote.new(true, 140)
+	a.add_child(hielo)
+	for i in 140:
+		var es_astilla := i < 70
+		var color: Color = Kit.al_azar(HIELO) if es_astilla else Color(1, 1, 1, 0.9)
+		var it := [color, randf() * TAU, lerpf(0.4, 1.0, sqrt(randf())) * radio, randf() * 4.0,
+				randf_range(2.5, 4.5) * (1.0 if randf() < 0.85 else -1.0), randf() * TAU, es_astilla,
+				randf_range(0.14, 0.22) if es_astilla else randf_range(0.06, 0.1)]
+		piezas.append(it)
+		hielo.agregar(it, Transform3D(Basis.from_scale(Vector3.ONE * 0.01), Vector3.ZERO))
+	a.paso = func(_n: Kit.Animado, f: float, dt: float) -> void:
+		var entra := clampf(f * 6.0, 0.0, 1.0) * clampf((1.0 - f) * 6.0, 0.0, 1.0)
+		for i in piezas.size():
+			var it: Array = piezas[i]
+			it[1] += float(it[4]) * dt * (1.4 - float(it[2]) / radio * 0.6)
+			it[5] += dt * 3.0
+			var alto := fposmod(float(it[3]) + sin(f * 9.0 + float(it[5])) * 0.4 + f * 2.5, 4.0) + 0.2
+			var r := float(it[2]) * (0.85 + 0.15 * sin(f * 12.0 + float(it[5])))
+			var pos := Vector3(cos(it[1]) * r, alto, sin(it[1]) * r)
+			var tam := float(it[7]) * entra
+			var b := Basis(Vector3.UP, -float(it[1])).rotated(Vector3.FORWARD, float(it[5]) * 0.3)
+			if it[6]:
+				b = b.scaled(Vector3(tam, tam, tam * 3.2))
+			else:
+				b = b.scaled(Vector3.ONE * tam)
+			hielo.multimesh.set_instance_transform(i, Transform3D(b, pos))
+	# copos que cruzan en diagonal con el viento
+	var copo := func() -> Node3D: return Kit.cubo(Kit.al_azar([BLANCO, HIELO[1]]), 0.1)
+	Kit.lluvia(_e(ctx), c, radio, dur, 0.025, copo, 4.5, 9.0, Vector3(0.9, 0, 0.5))
+	# una ráfaga por golpe y el silbido del viento
+	var golpes := int(round(float(mec.get("duracion", 4.5)) / cada))
+	for g in golpes:
+		_tras(ctx, float(ctx["t_impacto"]) + g * cada, func() -> void:
+			Kit.anillo(_e(ctx), c, 0.6, radio + 0.3, [Color(0.95, 0.98, 1.0, 0.75)] + CELESTE, 0.4, 26, 0.14, 1, 0.5)
+			if g % 3 == 0:
+				Son.ef("hab_viento", c, 0.0, randf_range(0.8, 0.95))
+			if g % 4 == 1:
+				Son.ef("hab_hielo", c, -3.0, randf_range(0.9, 1.1)))
+	var vista := _datos_visuales(ctx)
+	ctx["al_golpe"] = func(obj: Node3D) -> void:
+		Kit.estallido(_e(vista), obj.global_position + Vector3(0, 1.0, 0), HIELO + [BLANCO], 8, 3.0, 0.35, 0.1, 2.0, 0.3)
 
 
 ## Rayo amarillo en zigzag que salta de enemigo en enemigo con un chasquido azul.
