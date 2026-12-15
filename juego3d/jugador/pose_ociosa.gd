@@ -5,7 +5,7 @@ extends Node3D
 ##           de un rato, se persiguen la cola dando vueltas.
 ##
 ## No dobla la malla (eso deforma los vóxeles): parte una copia del cuadro "quieto" en piezas rígidas (cuerpo, cabeza,
-## brazos, piernas y cola), cada una colgada de su punto de giro, y las mueve enteras, como bloques. El arma se esconde.
+## brazos, piernas con su pie y cola), cada una colgada de su punto de giro, y las mueve enteras, como bloques. El arma se esconde.
 ## Las piezas se reconocen por la posición de cada triángulo, con las medidas de herramientas/personajes_v2.py
 ## (1 vóxel = 1/24 de bloque, frente hacia +Z, cadera a 11 vóxeles, cuello a 24, hombros a 21,5).
 ## herramientas/pose_ociosa_vista.py dibuja las mismas poses para revisarlas sin abrir Godot.
@@ -14,9 +14,10 @@ const SON := preload("res://juego3d/audio/son.gd")
 const ESPERA := 3.0                  # segundos quieto antes de empezar
 const MEZCLA := 0.55                 # segundos para pasar de una pose a otra
 const V := 1.0 / 24.0
-const PADRE := {"cuerpo": "", "pierna_i": "", "pierna_d": "", "cabeza": "cuerpo", "brazo_i": "cuerpo",
-		"brazo_d": "cuerpo", "cola": "cuerpo"}
-const ORDEN := ["cuerpo", "pierna_i", "pierna_d", "cabeza", "brazo_i", "brazo_d", "cola"]
+const PADRE := {"cuerpo": "", "pierna_i": "", "pierna_d": "", "pie_i": "pierna_i", "pie_d": "pierna_d",
+		"cabeza": "cuerpo", "brazo_i": "cuerpo", "brazo_d": "cuerpo", "cola": "cuerpo"}
+const ORDEN := ["cuerpo", "pierna_i", "pierna_d", "pie_i", "pie_d", "cabeza", "brazo_i", "brazo_d", "cola"]
+const MUSLO := -1.82                 # sentado: el muslo hacia adelante y un poco arriba; el pie queda vertical en el suelo
 const ACCIONES_GATO := {"lamer_pata": 4.6, "lavar_cara": 4.0, "lamer_pierna": 4.4, "estirarse": 3.4}
 const ACCIONES_PERRO := {"rascar_oreja": 3.4, "olfatear": 3.2, "sacudirse": 1.6, "perseguir_cola": 3.2}
 const TARDE := {"estirarse": 10.0, "perseguir_cola": 14.0}   # estas, solo después de un rato sin hacer nada
@@ -31,6 +32,7 @@ var _ancho := 7.5
 var _largo_brazo := 10.5
 var _a4 := 1.5                       # inclinación del torso en cuatro patas
 var _ab := 0.0                       # cuánto se adelantan las patas delanteras sentado
+var _ts := 0.8                       # inclinación del torso sentado (las patas de adelante justo tocan el suelo)
 var _rng := RandomNumberGenerator.new()
 
 var _meta := "sentado"               # pose (o acción) a la que va
@@ -56,7 +58,7 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 	_rng.randomize()
 	var a := _ancho
 	_piv = {"cuerpo": Vector3(0, 11, 0), "pierna_i": Vector3(-(a - 3.5), 11, 0), "pierna_d": Vector3(a - 3.5, 11, 0),
-			"cabeza": Vector3(0, 24, 0), "brazo_i": Vector3(-(a + 2.5), 21.5, 0), "brazo_d": Vector3(a + 2.5, 21.5, 0),
+			"pie_i": Vector3(-(a - 3.5), 5, 0), "pie_d": Vector3(a - 3.5, 5, 0), "cabeza": Vector3(0, 24, 0), "brazo_i": Vector3(-(a + 2.5), 21.5, 0), "brazo_d": Vector3(a + 2.5, 21.5, 0),
 			"cola": Vector3(0, 11, -4)}
 	add_child(_raiz)
 	for n in ORDEN:
@@ -141,8 +143,10 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 	_cajas = cajas
 	_largo_brazo = 21.5 - min_brazo if min_brazo < 99.0 else 10.5
 	_a4 = acos(clampf((_largo_brazo - 11.0) / 10.5, -0.3, 0.6))
-	var caida := 10.5 * cos(deg_to_rad(38.0)) + 2.5
-	_ab = acos(clampf(caida / _largo_brazo, -1.0, 1.0)) if _largo_brazo > caida else 0.0
+	# sentado como gato: el trasero en el suelo (cadera a ~3,5 vóxeles), los pies de atrás planos un poco adelante y
+	# las patas de adelante rectas al suelo; el torso se inclina lo justo para que lleguen
+	_ts = acos(clampf((_largo_brazo - 3.5) / 10.5, cos(0.96), cos(0.26)))
+	_ab = 0.0
 	_meta = "sentado"
 	_mezcla = 0.0
 	visible = false
@@ -248,6 +252,8 @@ func _parte(c: Vector3) -> String:
 		return "brazo_d" if c.x > 0.0 else "brazo_i"
 	if c.y >= 24.0:
 		return "cabeza"
+	if c.y < 5.0:
+		return "pie_d" if c.x > 0.0 else "pie_i"
 	if c.y < 11.0:
 		return "pierna_d" if c.x > 0.0 else "pierna_i"
 	return "cuerpo"
@@ -373,12 +379,13 @@ static func _apuntar(dir: Vector3) -> Quaternion:
 ## La pose de cada acción en el tiempo t. Los ángulos están probados en herramientas/pose_ociosa_vista.py.
 func _pose(que: String, t: float) -> Dictionary:
 	var L := _lado
-	var ts := deg_to_rad(38.0)                     # torso sentado
+	var ts := _ts                                  # torso sentado
 	var a4 := _a4
 	var ab := _ab
 	var brazo := "brazo_d" if L > 0.0 else "brazo_i"
 	var otro_brazo := "brazo_i" if L > 0.0 else "brazo_d"
 	var pierna := "pierna_d" if L > 0.0 else "pierna_i"
+	var pie := "pie_d" if L > 0.0 else "pie_i"
 	var hombro := Vector3(L * (_ancho + 2.5), 10.5, 0.0)   # hombro en el espacio del cuerpo
 	var r := {}
 	match que:
@@ -414,6 +421,7 @@ func _pose(que: String, t: float) -> Dictionary:
 			r["cuerpo"] = _e(0.15, 0, 0)
 			r["cabeza"] = _e(0.6 + 0.1 * lamida, 0.45 * L, 0)
 			r[pierna] = _e(-2.6, 0, 0.5 * L)
+			r[pie] = _e(0.5, 0, 0)
 			r[otro_brazo] = _e(-0.4, 0, 0)
 			r[brazo] = _e(-0.75, 0, 0.2 * L)
 		"estirarse":
@@ -433,6 +441,7 @@ func _pose(que: String, t: float) -> Dictionary:
 			var rasca := sin(t * 28.0)
 			r["cuerpo"] = _e(ts, 0, -0.22 * L)
 			r[pierna] = _e(-1.55, 0, (1.25 + 0.12 * rasca) * L)
+			r[pie] = _e(0.6, 0, 0)
 			r["cabeza"] = _e(-ts + 0.25, 0.15 * L, 0.65 * L + 0.04 * rasca)
 			r[brazo] = _e(-ts - ab, 0, 0.25 * L)
 			r["cola"] = _e(-1.2, 0.35 * sin(t * 7.0), 0)
@@ -463,13 +472,15 @@ func _pose(que: String, t: float) -> Dictionary:
 
 
 func _sentado(r: Dictionary, t: float) -> void:
-	var ts := deg_to_rad(38.0)
+	var ts := _ts
 	r["cuerpo"] = _e(ts, 0, 0)
 	r["cabeza"] = _e(-ts, 0.22 * sin(t * 0.55), 0)
 	r["brazo_i"] = _e(-ts - _ab, 0, 0)
 	r["brazo_d"] = _e(-ts - _ab, 0, 0)
-	r["pierna_i"] = _e(-1.45, 0, 0.12)
-	r["pierna_d"] = _e(-1.45, 0, -0.12)
+	r["pierna_i"] = _e(MUSLO, 0, 0.1)
+	r["pierna_d"] = _e(MUSLO, 0, -0.1)
+	r["pie_i"] = (r["pierna_i"] as Quaternion).inverse()       # el pie vuelve a quedar vertical, plano en el suelo
+	r["pie_d"] = (r["pierna_d"] as Quaternion).inverse()
 	r["cola"] = _e(-1.2, (0.25 * sin(t * 1.1)) if gato else (0.5 * sin(t * 9.0)), 0)
 
 

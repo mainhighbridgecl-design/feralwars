@@ -3,7 +3,7 @@
     python3 herramientas/exportar_ocio.py            (todas las razas, macho y hembra)
 
 Para que el personaje se siente o se ponga en cuatro patas sin deformarse, cada pieza (cuerpo, cabeza, brazos,
-piernas, cola) se mueve entera. Partir la malla en el juego no sirve: el mallado junta caras de muchos vóxeles y, al
+piernas con su pie, cola) se mueve entera. Partir la malla en el juego no sirve: el mallado junta caras de muchos vóxeles y, al
 separar las piezas, quedan agujeros donde se tocaban. Acá se parte cada vóxel y cada pieza se mallea cerrada.
 
 Por carpeta (macho <lado>_<raza> y hembra <lado>_<raza>_hembra), un .glb con un nodo por pieza:
@@ -34,7 +34,7 @@ def _cargar(nombre, archivo):
 
 cm = _cargar("caras", "caras.py")
 eqx, ex, eq, pv2 = cm.eqx, cm.ex, cm.eq, cm.pv2
-PIEZAS = ["cuerpo", "cabeza", "brazo_i", "brazo_d", "pierna_i", "pierna_d", "cola"]
+PIEZAS = ["cuerpo", "cabeza", "brazo_i", "brazo_d", "pierna_i", "pierna_d", "pie_i", "pie_d", "cola"]
 
 
 def parte(X, Y, Z, ancho):
@@ -45,6 +45,8 @@ def parte(X, Y, Z, ancho):
         return "brazo_d" if X > 0 else "brazo_i"
     if Y >= 24:
         return "cabeza"
+    if Y < 5:                                     # de la rodilla para abajo: para sentarse con los pies en el suelo
+        return "pie_d" if X > 0 else "pie_i"
     if Y < 11:
         return "pierna_d" if X > 0 else "pierna_i"
     return "cuerpo"

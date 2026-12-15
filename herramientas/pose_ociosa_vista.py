@@ -16,8 +16,8 @@ RAIZ = os.path.dirname(AQUI)
 SALIDA = os.path.join(RAIZ, "referencias", "pose_ociosa")
 BIN = "/tmp/rasterizar_ocio"
 V = 1.0 / 24.0
-ORDEN = ["cuerpo", "pierna_i", "pierna_d", "cabeza", "brazo_i", "brazo_d", "cola"]
-PADRE = {"cuerpo": "", "pierna_i": "", "pierna_d": "", "cabeza": "cuerpo", "brazo_i": "cuerpo", "brazo_d": "cuerpo", "cola": "cuerpo"}
+ORDEN = ["cuerpo", "pierna_i", "pierna_d", "pie_i", "pie_d", "cabeza", "brazo_i", "brazo_d", "cola"]
+PADRE = {"cuerpo": "", "pierna_i": "", "pierna_d": "", "pie_i": "pierna_i", "pie_d": "pierna_d", "cabeza": "cuerpo", "brazo_i": "cuerpo", "brazo_d": "cuerpo", "cola": "cuerpo"}
 EQUIPO = {"casco": "superior", "armadura": "superior", "pantalones": "superior", "zapatos": "superior"}
 
 
@@ -61,7 +61,7 @@ class Pose:
         self.gato = raza.startswith("gato")
         self.ancho = 8.5 if raza.startswith("perro_mastin_tibetano") else (8.0 if raza.startswith("perro_rottweiler") else 7.5)
         a = self.ancho
-        self.piv = {"cuerpo": (0, 11, 0), "pierna_i": (-(a - 3.5), 11, 0), "pierna_d": (a - 3.5, 11, 0), "cabeza": (0, 24, 0),
+        self.piv = {"cuerpo": (0, 11, 0), "pierna_i": (-(a - 3.5), 11, 0), "pierna_d": (a - 3.5, 11, 0), "pie_i": (-(a - 3.5), 5, 0), "pie_d": (a - 3.5, 5, 0), "cabeza": (0, 24, 0),
                     "brazo_i": (-(a + 2.5), 21.5, 0), "brazo_d": (a + 2.5, 21.5, 0), "cola": (0, 11, -4)}
         # los mismos archivos que carga pose_ociosa.gd: las piezas de herramientas/exportar_ocio.py y la cara entera
         macho = raza.replace("_hembra", "")
@@ -79,8 +79,10 @@ class Pose:
                     self.partes.setdefault("cabeza", []).extend((P[i] / V, C[i[0]]) for i in I)
         self.largo = 21.5 - min(v[:, 1].min() for v, _ in self.partes["brazo_d"])
         self.a4 = math.acos(max(-0.3, min(0.6, (self.largo - 11) / 10.5)))
-        caida = 10.5 * math.cos(math.radians(38)) + 2.5
-        self.ab = math.acos(max(-1, min(1, caida / self.largo))) if self.largo > caida else 0.0
+        # sentado como gato: el trasero en el suelo (cadera a ~3,5 vóxeles), los pies de atrás planos un poco adelante y
+        # las patas de adelante rectas al suelo: el torso se inclina lo justo para que lleguen
+        self.ts = math.acos(max(math.cos(0.96), min(math.cos(0.26), (self.largo - 3.5) / 10.5)))
+        self.ab = 0.0
         self.lado = 1.0
         self.dur = 4.0
 
@@ -152,10 +154,13 @@ class Pose:
         a = np.array([0, -1.0, 0]); ax = np.cross(a, d); s = np.linalg.norm(ax)
         return Rr.from_rotvec(ax / s * math.atan2(s, a @ d)) if s > 1e-6 else Rr.identity()
 
+    MUSLO = -1.82                                   # el muslo hacia adelante y un poco arriba; el pie vuelve a quedar vertical
+
     def sentado(self, r, t):
-        ts = math.radians(38); e = self.e
+        ts = self.ts; e = self.e
         r.update(cuerpo=e(ts, 0, 0), cabeza=e(-ts, 0.22 * math.sin(t * 0.55), 0), brazo_i=e(-ts - self.ab, 0, 0),
-                 brazo_d=e(-ts - self.ab, 0, 0), pierna_i=e(-1.45, 0, 0.12), pierna_d=e(-1.45, 0, -0.12),
+                 brazo_d=e(-ts - self.ab, 0, 0), pierna_i=e(self.MUSLO, 0, 0.1), pierna_d=e(self.MUSLO, 0, -0.1),
+                 pie_i=e(self.MUSLO, 0, 0.1).inv(), pie_d=e(self.MUSLO, 0, -0.1).inv(),
                  cola=e(-1.2, 0.25 * math.sin(t * 1.1) if self.gato else 0.5 * math.sin(t * 9.0), 0))
 
     def cuatro(self, r, t):
@@ -165,9 +170,9 @@ class Pose:
                  cola=e(-0.6, 0.2 * math.sin(t * 1.2) if self.gato else 0.55 * math.sin(t * 10.0), 0))
 
     def pose(self, que, t):
-        e = self.e; L = self.lado; ts = math.radians(38); a4 = self.a4; ab = self.ab
+        e = self.e; L = self.lado; ts = self.ts; a4 = self.a4; ab = self.ab
         brazo = "brazo_d" if L > 0 else "brazo_i"; otro = "brazo_i" if L > 0 else "brazo_d"
-        pierna = "pierna_d" if L > 0 else "pierna_i"
+        pierna = "pierna_d" if L > 0 else "pierna_i"; pie = "pie_d" if L > 0 else "pie_i"
         hombro = np.array([L * (self.ancho + 2.5), 10.5, 0.0])
         r = {}
         if que == "de_pie":
@@ -193,7 +198,7 @@ class Pose:
         elif que == "lamer_pierna":
             self.sentado(r, t); l = max(0.0, math.sin(t * 8.0))
             r.update(cuerpo=e(0.15, 0, 0), cabeza=e(0.6 + 0.1 * l, 0.45 * L, 0))
-            r[pierna] = e(-2.6, 0, 0.5 * L); r[otro] = e(-0.4, 0, 0); r[brazo] = e(-0.75, 0, 0.2 * L)
+            r[pierna] = e(-2.6, 0, 0.5 * L); r[pie] = e(0.5, 0, 0); r[otro] = e(-0.4, 0, 0); r[brazo] = e(-0.75, 0, 0.2 * L)
         elif que == "estirarse":
             self.cuatro(r, t)
             s0 = np.clip(t / 0.9, 0, 1); s1 = np.clip((t - (self.dur - 0.8)) / 0.8, 0, 1)
@@ -204,7 +209,7 @@ class Pose:
         elif que == "rascar_oreja":
             self.sentado(r, t); ra = math.sin(t * 28.0)
             r.update(cuerpo=e(ts, 0, -0.22 * L), cabeza=e(-ts + 0.25, 0.15 * L, 0.65 * L + 0.04 * ra), cola=e(-1.2, 0.35 * math.sin(t * 7.0), 0))
-            r[pierna] = e(-1.55, 0, (1.25 + 0.12 * ra) * L); r[brazo] = e(-ts - ab, 0, 0.25 * L)
+            r[pierna] = e(-1.55, 0, (1.25 + 0.12 * ra) * L); r[pie] = e(0.6, 0, 0); r[brazo] = e(-ts - ab, 0, 0.25 * L)
         elif que == "olfatear":
             self.cuatro(r, t)
             r.update(cabeza=e(-a4 + 0.45 + 0.05 * math.sin(t * 15.0) * max(0.0, math.sin(t * 2.3)), 0.4 * math.sin(t * 1.3), 0),
