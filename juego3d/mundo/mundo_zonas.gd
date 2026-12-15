@@ -52,6 +52,10 @@ var _luces_por_trozo := {}           # Vector2i -> {id de zona: Array de luces}
 var _losas_por_trozo := {}           # Vector2i -> {id de zona: Array de losas (9 números c/u)}
 var _losa_en := {}                   # Vector2i(x, z) del origen -> [y, alto, clase]: el tope de 1 o 2 bloques de una columna
 var _ocupado := {}                   # Vector4i(x, y, z, lado) -> clase
+const Contacto = preload("res://juego3d/mundo/contacto.gd")
+var _suelo_contacto := {}
+var _sombras: Contacto
+
 const Decorado = preload("res://juego3d/mundo/vegetacion_viva.gd")
 const Distribucion = preload("res://juego3d/mundo/distribucion.gd")
 var _distribucion := Distribucion.new()
@@ -87,6 +91,8 @@ func _ready() -> void:
 		_praderas = JSON.parse_string(FileAccess.get_file_as_string(Praderas.RUTA))
 	var d: Dictionary = JSON.parse_string(FileAccess.open(ruta_indice, FileAccess.READ).get_as_text())
 	if not _praderas.is_empty():
+		_sombras = Contacto.new()
+		add_child(_sombras)
 		_distribucion.configurar(d,JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/aventura.json")))
 	for z in d["zonas"]:
 		var zz: Dictionary = z.duplicate()
@@ -128,7 +134,12 @@ func preparar(c: Vector2i) -> void:
 
 func _process(_delta: float) -> void:
 	if objetivo == null or objetivo.has_meta("regreso_caverna"):
+		if _sombras!=null:
+			_sombras.hide()
 		return
+	if _sombras!=null:
+		_sombras.show()
+		_sombras.actualizar(objetivo,self,_suelo_contacto,_nivel_vegetacion)
 	var c := celda_de(objetivo.global_position)
 	_precargar(_trozo_de(c))
 	_actualizar_cola(_trozo_de(c))
@@ -467,6 +478,8 @@ func _actualizar_cola(centro: Vector2i) -> void:
 	_actualizar_capital(centro)
 	for t in _trozos.keys():
 		if maxi(absi(t.x - centro.x), absi(t.y - centro.y)) > RADIO_DESCARGA:
+			for celda in _trozos[t].get_meta("pisos_contacto",[]):
+				_suelo_contacto.erase(celda)
 			_trozos[t].queue_free()
 			_trozos.erase(t)
 	_descargar_zonas_lejanas(centro)
@@ -490,8 +503,11 @@ func _armar_trozo(t: Vector2i) -> void:
 	_trozos[t] = nodo
 	var cubos := _juntar(_cubos_por_trozo,t)
 	var losas := _juntar(_losas_por_trozo,t)
+	var pisos := {}
 	var pasto := {}
-	var grupos := _distribucion.grupos(_rect_trozo(t),cubos,losas,self,pasto) if not _praderas.is_empty() else []
+	var grupos := _distribucion.grupos(_rect_trozo(t),cubos,losas,self,pasto,pisos) if not _praderas.is_empty() else []
+	_suelo_contacto.merge(pisos,true)
+	nodo.set_meta("pisos_contacto",pisos.keys())
 	_armar_cubos(nodo,cubos,_rect_trozo(t),grupos,pasto)
 	_armar_losas(nodo,losas)
 	var r := _rect_trozo(t)
@@ -582,6 +598,10 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 	var bosque := Decorado.new()
 	bosque._material_viento = _brisa
 	bosque.poner_calidad(_nivel_vegetacion)
+	var apoyos := []
+	for item in grupos:
+		var ancho: float = minf(2.72,item[2]*(2.6 if item[0]<6 else 2.24))
+		apoyos.append([item[1],Vector2(ancho,ancho*0.89),0.12,0.37,item[3]])
 	Distribucion.colocar(bosque,padre,grupos)
 	bosque.sembrar(pasto,grupos,self)
 	for c in lista:
@@ -597,6 +617,7 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 			var arbol: Dictionary = _arboles.get(centro,{})
 			if not arbol.is_empty() and arbol.y==y:
 				var zona: Dictionary = zonas[zona_en(centro)]
+				apoyos.append([Vector3(x+0.5,y,z+0.5),Vector2.ONE*2.92,0.13,0.40,0.0])
 				bosque.plantar(Vector3(x+0.5,y,z+0.5),zona.id,zona.bando=="gatos",arbol.alto,arbol.nieve,arbol.get("especie",0))
 		var pos := Vector3(x, y, z)
 		var lado := float(s)
@@ -650,6 +671,8 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 				cs.shape = b
 				cs.position = Vector3(x + s * 0.5, y + s + ALTO_MURO * 0.5, z + s * 0.5)
 				muros.add_child(cs)
+	if not apoyos.is_empty():
+		Contacto.new().fijas(padre,apoyos)
 	bosque.terminar(padre)
 	if hay_solido:
 		_agregar_malla(padre, st, _material, "Cubos")

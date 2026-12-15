@@ -419,6 +419,16 @@ func construir(bando: String) -> void:
 		var sitio: Array = OFICIOS[i]
 		_marco(_fachada(signf(sitio[0]),signi(sitio[1])),signi(sitio[1])*6,-signf(sitio[0])*PI/2)
 		_puesto(i)
+	var apoyos := []
+	for forma in _cuerpo.get_children():
+		var tam: Vector3 = forma.shape.size
+		if absf(forma.position.y-tam.y*0.5)>0.08:
+			continue
+		var base: Vector3 = forma.position
+		base.y = 0.016
+		var ancho := Vector2(tam.x,tam.z)+Vector2.ONE*1.65
+		apoyos.append([base,ancho,0.58 if tam.x>1.0 else 0.06,0.36,forma.rotation.y])
+	preload("res://juego3d/mundo/contacto.gd").new().fijas(self,apoyos)
 	_agrupar()
 	_ronda()
 	for i in OFICIOS.size():
