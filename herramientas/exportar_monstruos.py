@@ -30,6 +30,7 @@ def _cargar(nombre, archivo):
 
 ex = _cargar("exportar_3d", "exportar_3d.py")
 md = _cargar("monstruos_diseno", "monstruos_diseno.py")
+mj = _cargar("minijefes_monturas", "minijefes_monturas.py")
 
 # id, nombre, función del diseño, zona, nivel (1..50), rango ("normal" | "minijefe" | "jefe"), agresivo, velocidad (bloques/s)
 MONSTRUOS = [
@@ -98,6 +99,11 @@ CENTRO = [
     ("mapache_espectral", "Mapache espectral", "mapache", "c_sombra", 78, "minijefe", True, 2.4, 1.6, (0.75, 0.75, 1.25)),
 ]
 
+# Minijefes basados en las monturas (Lince salvaje, Lobo alfa, Jabalí bravo): sus modelos y cuadros de animación los
+# hace herramientas/minijefes_monturas.py (este script solo escribe sus datos). "cuadros": tiene camina1/2, carga, golpe
+# y especial; "especial": su ataque especial (juego3d/combate/especial_animal.gd).
+ESPECIAL = {"lince_salvaje": "salto", "lobo_alfa": "aullido", "jabali_bravo": "embestida"}
+
 # cuánto pesa cada rango sobre la base del nivel
 MULT = {"normal": (1.0, 1.0, 1.0), "minijefe": (4.0, 1.3, 5.0), "jefe": (14.0, 1.7, 20.0)}
 REAPARECE = {"normal": 25, "minijefe": 120, "jefe": 600}     # segundos
@@ -150,6 +156,14 @@ def main():
              "enfriamiento": 1.6 if rango == "normal" else 2.0, "reaparece": REAPARECE[rango],
              "modelo": base, "escala": escala, "tinte": list(tinte)}
         d.update(stats(nivel, rango))
+        datos.append(d)
+    for (mid, nombre, base, zona, nivel, vel, escala) in mj.MINIJEFES:
+        alto, radio = mj.medidas(base, escala)
+        d = {"id": mid, "nombre": nombre, "zona": zona, "zonas": [zona, EQUIVALENTE[zona]], "nivel": nivel,
+             "rango": "minijefe", "agresivo": True, "velocidad": vel, "alto": round(alto, 3), "radio": round(radio, 3),
+             "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 2.0, "reaparece": REAPARECE["minijefe"],
+             "escala": escala, "cuadros": True, "especial": ESPECIAL[mid]}
+        d.update(stats(nivel, "minijefe"))
         datos.append(d)
     ruta = os.path.join(RAIZ, "juego", "datos", "monstruos.json")
     with open(ruta, "w", encoding="utf-8") as f:

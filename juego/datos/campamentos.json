@@ -5670,6 +5670,36 @@
    "tipo": "gaviota_marina",
    "x": 1702.85,
    "z": 208.85
+  },
+  {
+   "tipo": "lince_salvaje",
+   "x": 298.5,
+   "z": 436.5
+  },
+  {
+   "tipo": "jabali_bravo",
+   "x": 382.5,
+   "z": 409.5
+  },
+  {
+   "tipo": "lobo_alfa",
+   "x": 214.5,
+   "z": 154.5
+  },
+  {
+   "tipo": "lince_salvaje",
+   "x": 2185.5,
+   "z": 547.5
+  },
+  {
+   "tipo": "jabali_bravo",
+   "x": 2134.5,
+   "z": 376.5
+  },
+  {
+   "tipo": "lobo_alfa",
+   "x": 1963.5,
+   "z": 115.5
   }
  ]
 }

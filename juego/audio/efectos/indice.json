@@ -82,6 +82,9 @@
   "habilidad_nueva": -3,
   "ko_jugador": -3,
   "reaparecer": -4,
-  "victoria_jefe": 0
+  "victoria_jefe": 0,
+  "lince_rugido": -3,
+  "lobo_aullido": -2,
+  "jabali_bufido": -3
  }
 }

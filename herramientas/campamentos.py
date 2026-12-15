@@ -12,6 +12,10 @@ reglas que usa el generador para sus campamentos: se llega caminando, sin agua, 
 de las bases, el muñeco y el pueblo). Escribe juego/datos/campamentos.json ({"monstruos": [{tipo, x, z}]}), que
 juego3d/combate/monstruos.gd suma a los puntos de juego/datos/mundo/indice.json.
 
+Al final agrega, sueltos, los minijefes de las monturas (lince salvaje, jabalí bravo y lobo alfa; ver
+herramientas/minijefes_monturas.py): uno de cada uno por isla, en su zona y lejos de los jefes. Usan su propio azar,
+así que los campamentos de antes quedan en el mismo lugar.
+
 Si cuenta-a vuelve a generar un continente, hay que correr esto otra vez para que los campamentos sigan en el suelo.
 """
 import contextlib, importlib.util, io, json, math, os, random
@@ -20,6 +24,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDICE = os.path.join(RAIZ, "juego", "datos", "mundo", "indice.json")
 DATOS = os.path.join(RAIZ, "juego", "datos", "monstruos.json")
 SALIDA = os.path.join(RAIZ, "juego", "datos", "campamentos.json")
+EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga", "puerto": "p_puerto",
+               "montana": "p_picos", "fort": "p_fort"}
 
 SEPARACION = 8          # celdas (24 bloques) entre un campamento nuevo y cualquier monstruo o campamento
 LEJOS_JEFE = 10         # celdas entre un campamento nuevo y un jefe o minijefe
@@ -27,6 +33,7 @@ LEJOS_MAZMORRA = 6      # celdas entre un campamento nuevo y la entrada de una m
 LEJOS_BASE = 12         # celdas entre un campamento nuevo y una base, el muñeco o el pueblo (como el generador)
 MINIMO = 4              # campamentos nuevos por zona, como mínimo (si caben)
 POR_CAMPAMENTO = 3
+LEJOS_MINIJEFE = 6      # celdas entre un minijefe de montura y cualquier otro monstruo (tiene espacio para pelear)
 
 
 def _generador():
@@ -63,13 +70,48 @@ def _campamentos(puntos, rangos):
     return [(g["tipo"], sum(q["x"] for q in g["pts"]) / len(g["pts"]), sum(q["z"] for q in g["pts"]) / len(g["pts"])) for g in grupos]
 
 
+def _minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, r, E, OX, OZ):
+    """Un Lince salvaje, un Jabalí bravo y un Lobo alfa (herramientas/minijefes_monturas.py) en cada isla, en su zona.
+    Van al final del archivo: los campamentos de arriba no cambian (los índices de la red siguen siendo los mismos)."""
+    spec = importlib.util.spec_from_file_location("minijefes_monturas", os.path.join(RAIZ, "herramientas", "minijefes_monturas.py"))
+    mj = importlib.util.module_from_spec(spec)
+    with contextlib.redirect_stdout(io.StringIO()):
+        spec.loader.exec_module(mj)
+    VIS, camino, puente, lava, zona_de_celda = T["VISIBLES"], T["camino"], T["puente"], T["lava"], T["zona_de_celda"]
+    ocupadas = [celda(p["x"], p["z"]) for p in existentes + salida]
+    puestos = []
+    for mid, _nombre, _base, zona, *_ in mj.MINIJEFES:
+        k = zona if que == "gatos" else EQUIVALENTE[zona]
+        if k not in T["ZONAS"]:
+            continue
+        cand = []
+        for holgura, lejos in ((2, LEJOS_MINIJEFE), (1, LEJOS_MINIJEFE - 2)):   # si no cabe, se conforma con menos espacio
+            cand = [c for c in VIS if zona_de_celda(*c) == k and not camino[c[1], c[0]] and not puente[c[1], c[0]] and not lava[c[1], c[0]]
+                    and all((c[0] + dx, c[1] + dz) in VIS and not lava[c[1] + dz, c[0] + dx]
+                            for dx in range(-holgura, holgura + 1) for dz in range(-holgura, holgura + 1))
+                    and min(abs(c[0] - a) + abs(c[1] - b) for (a, b) in lejos_de) > LEJOS_BASE
+                    and all(abs(c[0] - a) + abs(c[1] - b) >= LEJOS_MAZMORRA for (a, b) in mazmorras)
+                    and all(math.hypot(c[0] - a, c[1] - b) >= LEJOS_JEFE for (a, b) in jefes + puestos)
+                    and all(math.hypot(c[0] - a, c[1] - b) >= lejos for (a, b) in ocupadas)]
+            if cand:
+                break
+        if not cand:
+            print("sin lugar para", mid, "en", k)
+            continue
+        cand.sort()
+        c = r.choice(cand)
+        puestos.append(c)
+        yield {"tipo": mid, "x": round(c[0] * E + E / 2.0 + OX, 2), "z": round(c[1] * E + E / 2.0 + OZ, 2)}
+        print(f"{k:14s} minijefe {mid} en la celda {c}")
+
+
 def main():
     gm = _generador()
     E = gm.E
     lista = json.load(open(DATOS, encoding="utf-8"))["monstruos"]
     rangos = {m["id"]: m["rango"] for m in lista}
     existentes = json.load(open(INDICE, encoding="utf-8"))["monstruos"]
-    salida, resumen = [], []
+    salida, resumen, minijefes = [], [], []
     for que in ("gatos", "perros", "centro"):
         T = _continente(gm, que)
         OX, OZ, SEM = T["OX"], T["OZ"], T["SEM"]
@@ -118,6 +160,10 @@ def main():
                     salida.append({"tipo": tipo, "x": round(v[0] * E + r.uniform(0.6, 2.4) + OX, 2),
                                    "z": round(v[1] * E + r.uniform(0.6, 2.4) + OZ, 2)})
             resumen.append((k, len(antes), len(nuevos), hechos))
+        if que != "centro":
+            rm = random.Random(4200 + SEM)                                           # su propio azar: no mueve los campamentos
+            minijefes.extend(_minijefes(T, que, existentes, salida + minijefes, celda, lejos_de, mazmorras, jefes, rm, E, OX, OZ))
+    salida += minijefes
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump({"nota": "Campamentos extra para farmear (herramientas/campamentos.py). Se suman a los de mundo/indice.json.",
                    "monstruos": salida}, f, ensure_ascii=False, indent=1)
