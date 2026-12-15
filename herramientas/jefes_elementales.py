@@ -3389,6 +3389,85 @@ def ciervo_craneo():
 
 
 
+# ============================================================================= OSCURIDAD C · Rape del Vacío
+def rape_vacio():
+    global ESC
+    ESC = 1.5
+    m = ModeloEscalado()
+    rnd = random.Random(41)
+    PIEL = [(36, 24, 48), (26, 16, 36), (50, 34, 66)]
+    DIENTE = [(246, 240, 252), (214, 204, 228)]
+    MEMB = [(120, 70, 190), (90, 50, 150), (160, 100, 220)]
+
+    def piel(x, y, z):
+        if h(x, y, z, 4) > 0.975:
+            return VACIO[1]                                           # manchas bioluminiscentes
+        return PIEL[int(h(x // 2, y // 2, z // 2) * 2.9)]
+
+    _charco_sombra(m, rnd, 30)
+    sello(m, 32, VACIO[3], VACIO[1], 6)
+    C = (0, 46, 0)
+    # cuerpo enorme y redondo que flota
+    bola(m, *C, 15, 13, 17, piel, solo_si=lambda x, y, z: not (z > 4 and abs(x) < 12.5 and C[1] - 12 < y < C[1] + 2))
+    # interior de la boca abierta, que brilla
+    bola(m, 0, C[1] - 5, 5, 11.5, 7, 7, lambda x, y, z: degradado([VACIO[0], VACIO[1], VACIO[3], (30, 10, 40)], math.dist((x, y), (0, C[1] - 5)) / 11))
+    # mandíbula inferior que sobresale
+    bola(m, 0, C[1] - 13, 9, 14, 3, 12, piel)
+    # colmillos: cortos arriba, largos y torcidos abajo, con huecos entre ellos
+    for k in range(9):
+        x = -11 + k * 2.75
+        zt = 14 + math.cos(x / 12 * 1.3) * 3
+        cono(m, (x, C[1] + 1.5, zt), (x, C[1] - 2.5 - h(k, 1, 0) * 2, zt + 0.5), 0.7, DIENTE[0])
+        largo = 6 + h(k, 0, 0) * 4 + (2 if k % 3 == 0 else 0)
+        cono(m, (x * 1.05, C[1] - 11, zt + 4), (x * 1.15 + rnd.uniform(-1, 1), C[1] - 11 + largo, zt + 6.5), 0.75, DIENTE[1])
+    # ojos pequeños y fríos
+    for sx in (-1, 1):
+        bola(m, sx * 9, C[1] + 6, 11, 1.6, 1.6, 1.2, (240, 236, 200))
+        m.put(sx * 9, C[1] + 6, 12.5, (10, 4, 14))
+    # el señuelo: tallo que sale de la frente y se curva hacia adelante con una luz colgando
+    tallo = curva((0, C[1] + 12, 6), (0, C[1] + 50, 10), (0, C[1] + 42, 30), 24)
+    tubo(m, tallo, [1.3 - k * 0.03 for k in range(len(tallo))], PIEL[2])
+    L = (tallo[-1][0], tallo[-1][1] - 3, tallo[-1][2])
+    bola(m, *L, 3.4, 3.8, 3.4, lambda x, y, z: degradado([(255, 255, 255), VACIO[0], VACIO[1]], math.dist((x, y, z), L) / 3.8))
+    for k in range(10):                                                 # rayitos de la luz
+        a = math.tau * k / 10
+        tubo(m, [(L[0] + math.cos(a) * 4.5, L[1] + math.sin(a) * 4.5, L[2]), (L[0] + math.cos(a) * 7, L[1] + math.sin(a) * 7, L[2])], [0.4, 0.3], VACIO[0])
+    # aletas pectorales de membrana translúcida
+    for sx in (-1, 1):
+        raiz = (sx * 13, C[1] - 2, 0)
+        for i in range(9):
+            ang = math.radians(-60 + i * 15)
+            punta = (sx * (13 + math.cos(ang) * 10), C[1] - 2 + math.sin(ang) * 9, -3 - i * 0.4)
+            tubo(m, [raiz, punta], [0.6, 0.4], MEMB[2])
+            if i < 8:
+                ang2 = math.radians(-60 + (i + 1) * 15)
+                punta2 = (sx * (13 + math.cos(ang2) * 10), C[1] - 2 + math.sin(ang2) * 9, -3 - (i + 1) * 0.4)
+                triangulo(m, raiz, punta, punta2, lambda x, y, z: MEMB[int(h(x, y, z) * 1.99)])
+    # púas dorsales y aleta de cola en abanico
+    for k in range(6):
+        z = 4 - k * 4
+        cono(m, (0, C[1] + 12 - k * 0.5, z), (0, C[1] + 20 - k, z - 4), 1.1, lambda x, y, z: VACIO[1] if y > C[1] + 17 - k else PIEL[2])
+    cola0 = (0, C[1], -17)
+    for i in range(9):
+        a = math.radians(-60 + i * 15)
+        p = (0 + math.sin(a) * 2, C[1] + math.sin(a) * 14, -32 - math.cos(a) * 3)
+        tubo(m, [cola0, p], [1, 0.5], MEMB[1])
+        if i < 8:
+            a2 = math.radians(-60 + (i + 1) * 15)
+            p2 = (math.sin(a2) * 2, C[1] + math.sin(a2) * 14, -32 - math.cos(a2) * 3)
+            triangulo(m, cola0, p, p2, lambda x, y, z: MEMB[int(h(x, y, z) * 1.99)])
+    # partículas y pececillos atraídos por la luz
+    for i in range(10):
+        c = (L[0] + rnd.uniform(-14, 14), L[1] + rnd.uniform(-10, 10), L[2] + rnd.uniform(-4, 10))
+        m.box(c[0], c[1], c[2], 2, 1, 1, (200, 190, 230))
+    for i in range(30):
+        m.put(rnd.uniform(-34, 34), rnd.uniform(6, 80), rnd.uniform(-30, 36), VACIO[rnd.randint(0, 2)])
+    girar(m, -30)
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
@@ -3450,9 +3529,9 @@ ELEMENTOS = [
         ("Umbrahyd, la Hidra de Sombra", hidra_sombra,
          ["Siete cabezas atacan a la vez en abanico", "Cortas una cabeza y salen dos (hasta que destruyes la corona)",
           "El charco de sombra se traga a quien se queda quieto"]),
-        ("Noctaris, el Búho del Vacío", buho_vacio,
-         ["Su mirada fija paraliza a quien lo mira de frente", "Vuela en silencio y cae desde la oscuridad",
-          "Sus alas se deshacen en humo y lo cubren todo de noche"]),
+        ("Abyssor, el Rape del Vacío", rape_vacio,
+         ["Su luz hipnotiza y atrae a todos hacia su boca", "Mordida abisal: traga a uno y lo escupe muy herido",
+          "Apaga su luz: todo queda a oscuras y solo se ven sus dientes"]),
     ]),
 ]
 
