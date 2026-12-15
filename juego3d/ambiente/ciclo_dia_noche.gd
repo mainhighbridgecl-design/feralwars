@@ -140,6 +140,7 @@ func _actualizar() -> void:
 	var crepusculo := 1.0 - smoothstep(0.015, 0.22, absf(s.y))
 	var es_dia := s.y >= 0.0
 	hora_mundo = fposmod(fase * 24.0 + 6.0, 24.0)
+	Engine.set_meta("noche", not es_dia)       # para las pasivas y cartas de noche (Gato de la noche)
 	var luz_diurna := tinte.lerp(
 		Color(1.0, 0.53, 0.31), crepusculo * (1.0 - 0.8 * velo)
 	)

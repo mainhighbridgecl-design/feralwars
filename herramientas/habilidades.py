@@ -68,7 +68,7 @@ RAZAS = [
            A("Corte del rey", "garras", 30, 25, "Golpe gigante en cono hacia adelante (350%)."),
            m1=M("Mandoble afilado", "garras", "Tajo giratorio hace +10% de daño por rango.",
                 {"habilidad": "Tajo giratorio", "danio": 10}, "Tajo giratorio"),
-           n1=A("Estocada", "garras", 12, 8, "Estocada larga que atraviesa a todos en línea (170%)."),
+           n1=A("Estocada del león", "garras", 12, 8, "Estocada larga que atraviesa a todos en línea (170%)."),
            m2=M("Paso firme", "viento", "Embestida se recarga 1 s antes por rango.",
                 {"habilidad": "Embestida", "enfriamiento": -1}, "Embestida"),
            n2=A("Golpe partidor", "garras", 18, 14, "Golpe de arriba abajo al enemigo de enfrente (260%); lo derriba 1 s.")),
@@ -346,14 +346,31 @@ RAZAS = [
 ]
 
 
+def _agregar(r, extra):
+    """Pone en la rama r las nuevas m1, n1, m2, n2 (fila, columna, rango máximo) y la definitiva pide n2."""
+    lista = r["habilidades"]
+    for clave in ("m1", "n1", "m2", "n2"):
+        h = dict(extra[clave])
+        h["fila"], h["col"] = POS[clave]
+        h["nivel"] = PUNTOS_FILA * h["fila"] + 1
+        h["rango_max"] = RANGO_MAX[h["tipo"]]
+        lista.append(h)
+    defin = next(h for h in lista if h.get("definitiva"))
+    defin["requiere"] = extra["n2"]["nombre"]
+    lista.sort(key=lambda h: (h["fila"], h["col"]))
+
+
 def main():
     salida = []
     import re, unicodedata
     def slug(t):
         t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
         return re.sub(r"[^a-z0-9]+", "_", t).strip("_")
+    import habilidades_extra as hx
     for (bando, rid, nombre, clase, pas, ramas) in RAZAS:
         assert len(ramas) == 3
+        for r, extra in zip(ramas, hx.EXTRAS.get(rid, [])):   # las 4 nuevas de cada rama (habilidades_extra.py)
+            _agregar(r, extra)
         pas["id"] = rid + "__" + slug(pas["nombre"])
         for r in ramas:
             for h in r["habilidades"]:
@@ -391,7 +408,7 @@ EFECTOS = {
     "Muro de acero": "Escudo cuadrado de placas grises translúcidas frente al gato; chispas al recibir golpes.",
     "Fortaleza": "Cúpula de bloques de piedra transparentes y cubitos verdes que suben mientras cura.",
     "Rugido": "Cabeza de león hecha de cubitos naranjas que ruge y se desarma; aura naranja que titila.",
-    "Estocada": "Una franja recta de luz plateada que sale de la punta del mandoble y se deshace en cubitos.",
+    "Estocada del león": "Una franja recta de luz plateada que sale de la punta del mandoble y se deshace en cubitos.",
     "Golpe partidor": "El mandoble cae de arriba con un arco dorado y salta un anillo de cubitos de tierra al chocar.",
     "Golpe de pomo": "Destello blanco corto en el pecho del enemigo y estrellitas que le giran sobre la cabeza.",
     "Segundo aliento": "Hojas verdes que suben en espiral alrededor del gato y un brillo verde en el pecho.",
@@ -552,7 +569,7 @@ EFECTOS = {
 MECANICA = {
     # Maine Coon
     "Tajo giratorio": {"forma": "circulo", "radio": 2.2, "pct": 140},
-    "Estocada": {"forma": "linea", "alcance": 4, "pct": 170, "perfora": True},
+    "Estocada del león": {"forma": "linea", "alcance": 4, "pct": 170, "perfora": True},
     "Golpe partidor": {"forma": "objetivo", "alcance": 2.5, "pct": 260, "estado": {"tipo": "derribado", "s": 1}},
     "Golpe de pomo": {"forma": "objetivo", "alcance": 2, "pct": 100, "estado": {"tipo": "derribado", "s": 1.2}},
     "Segundo aliento": {"forma": "propio", "cura": 20},
@@ -751,6 +768,8 @@ def _con_efectos():
     for (_b, _r, _n, _c, _p, ramas) in RAZAS:
         for r in ramas:
             for h in r["habilidades"]:
+                if h["tipo"] == "activa" and "mecanica" in h:
+                    continue                                 # las de habilidades_extra.py traen todo
                 if h["tipo"] == "activa":
                     assert h["nombre"] in EFECTOS, h["nombre"]
                     h["efecto"] = EFECTOS[h["nombre"]]

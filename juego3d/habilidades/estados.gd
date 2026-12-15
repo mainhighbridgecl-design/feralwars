@@ -107,6 +107,8 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 		Red.estado_pvp(str(objetivo.get("id")), tipo, s, valor)
 	if tipo in ["derribado", "empujado"] and objetivo.get("inderribable_hasta") != null and float(objetivo.get("inderribable_hasta")) > _ahora():
 		return
+	if tipo in ["derribado", "empujado"] and _inamovible():
+		return
 	if tipo in INMUNE_A and objetivo.get("inmune_hasta") != null and float(objetivo.get("inmune_hasta")) > _ahora():
 		return
 	if tipo == "petrificado":
@@ -515,3 +517,12 @@ func _exit_tree() -> void:
 		var lz = activos["maldito"].get("lanzador")
 		if lz != null and is_instance_valid(lz) and lz.is_inside_tree():
 			_saltar_maldicion()
+
+
+## Inamovible (Mastín tibetano): no lo empujan ni lo derriban mientras la tenga puesta.
+func _inamovible() -> bool:
+	var lz = objetivo.get("lanzador")
+	if lz == null or not lz.has_method("_pasiva") or not lz._pasiva("inamovible"):
+		return false
+	lz._brilla("inamovible")
+	return true

@@ -28,7 +28,37 @@ Para detenerlo: `Ctrl+C`; para borrar las cuentas de prueba: `docker compose dow
 ## Qué guarda el servidor
 
 Colección `personajes`, clave `actual`, por usuario (solo el servidor la escribe):
-`{ bando, raza, nivel, x, y, z }`. La posición se guarda al salir del mundo y cada 10 segundos.
+`{ nombre, bando, raza, sexo, nivel, x, y, z, progreso, oro, monedas_bg, gremio }`.
+
+Cuándo se guarda (servidor/modulos/gatos_vs_perros.lua): **cada cambio, en menos de 1 segundo** (experiencia,
+nivel, un ítem o material, oro, monedas de batalla, equipo, puntos, monturas, gremio: cada segundo la partida compara
+una huella de eso con la del último guardado y escribe solo a los que cambiaron, todo lo del mismo segundo en una
+escritura; sin cambios no escribe). Además: todos cada 10 segundos (también la posición), al subir de nivel, al salir
+del mundo, al comprar, vender o usar el banco, y al apagar o reiniciar Nakama (`match_terminate`; para eso
+`--shutdown_grace_sec 15` y `stop_grace_period: 30s` en los docker-compose).
+
+Reglas para que no se pierda un personaje (dic 2026, después de que un monje volvió a nivel 1):
+- **Nunca vuelve a nivel 1.** Si lo guardado ya no pasa la validación (cambió un dato del juego: un objeto, material,
+  carta o montura que se quitó, el nivel de una pieza, una regla del árbol...), se rescata: conserva nivel y
+  experiencia, saca solo lo que ya no existe (el equipo que ya no puede llevar vuelve al inventario) y, si los puntos
+  no cuadran, se los devuelve todos para repartir. Antes se cambiaba por uno nuevo de nivel 1 y se guardaba encima.
+- **Nunca se escribe un nivel más bajo** encima del mismo personaje, ni lo de una partida encima de otro personaje
+  (si el jugador cambió de personaje). Solo elegir, crear y borrar personaje y el panel escriben "a la fuerza".
+- **Reconexión:** si vuelve a entrar mientras su sesión vieja sigue en la partida, sigue con lo que tenía la partida y
+  la sesión vieja ya no cuenta. Antes, cuando la sesión vieja salía, el jugador quedaba fuera de la partida y desde ahí
+  no se guardaba nada.
+- Si la base de datos falla un momento, la partida no se cae: lo anota y guarda en la siguiente vuelta.
+
+Respaldos en la misma colección `personajes` (no los ve el jugador):
+- `respaldo`: el personaje tal como estaba al entrar al mundo la última vez (lo anterior a la última sesión).
+- `respaldo_rescate`: `{personaje, motivo, quitado, fecha}`, el guardado original cuando hubo que rescatarlo.
+Para devolver uno: consola de Nakama (túnel SSH al 7351) → Storage → usuario → copiar el `value` de `respaldo` (o el
+`personaje` de `respaldo_rescate`) en `actual`, con el jugador fuera del juego.
+
+Qué mirar en el registro del VPS (`docker compose -f docker-compose.produccion.yml logs nakama | grep -i "progreso
+rescatado\|guardado bloqueado\|no se pudo guardar"`): cada rescate dice qué no pasaba la validación y qué se cambió.
+
+Prueba: `python3 pruebas/guardado.py` (corre el módulo con almacenamiento en memoria; necesita lua 5.3/5.4).
 
 ## Mensajes de la partida del mundo
 

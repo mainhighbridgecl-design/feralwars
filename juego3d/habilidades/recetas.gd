@@ -72,7 +72,91 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 	elif perros.has_method(nombre):
 		perros.call(nombre, ctx)
 	else:
-		Kit.estallido(_e(ctx), _pecho(ctx["quien"]), PLATA, 12, 3.0, 0.4)
+		generico(ctx)
+
+
+# ------------------------------------------------------------------ efecto genérico (habilidades sin receta propia)
+
+static var _colores_hab := {}            # id -> colores, sacados del elemento y el ícono de habilidades.json
+
+const COLORES_ICONO := {
+	"fuego": FUEGO, "hielo": HIELO, "agua": CELESTE + AZUL, "electricidad": RAYO, "tierra": TIERRA, "piedra": GRISES + TIERRA,
+	"naturaleza": VERDE + VERDE_CLARO, "luz": ORO, "sombra": VIOLETA_OSC + VIOLETA, "maldicion": VIOLETA,
+	"veneno": VERDE, "viento": [BLANCO] + CELESTE, "escudo": GRISES + AZUL_CHISPA, "espiritu": CELESTE,
+	"hueso": BEIGE, "alma": CELESTE, "flecha": PLATA, "garras": PLATA,
+}
+
+
+static func _colores(id: String) -> Array:
+	if _colores_hab.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/habilidades.json"))
+		for r in (d.get("razas", []) if d is Dictionary else []):
+			for rama in r["ramas"]:
+				for h in rama["habilidades"]:
+					_colores_hab[str(h["id"])] = COLORES_ICONO.get(str(h.get("icono", "")), PLATA)
+	return _colores_hab.get(id, PLATA)
+
+
+## Efecto armado con la forma de la habilidad (mecanica) y los colores de su ícono: así toda activa se ve, aunque
+## no tenga su propia receta (las nuevas del árbol de dic 2026, herramientas/habilidades_extra.py).
+static func generico(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var mec: Dictionary = ctx.get("mec", {})
+	var col := _colores(str(ctx["id"]))
+	var d: Vector3 = ctx["dir"]
+	var punto: Vector3 = ctx.get("punto", q.global_position)
+	var o = ctx.get("principal")
+	var hay_obj: bool = o != null and is_instance_valid(o)
+	var retraso := float(mec.get("retraso", 0.0))
+	var golpes := int(mec.get("golpes", 1))
+	var cada := float(mec.get("cada", 0.25))
+	match str(mec.get("forma", "propio")):
+		"circulo":
+			var r := float(mec.get("radio", 2.5))
+			for k in golpes:
+				_tras(ctx, retraso + k * cada, func() -> void:
+					Kit.anillo(_e(ctx), q.global_position, 0.3, r, col, 0.45, 26, 0.15, 1, 1.0)
+					Kit.estallido(_e(ctx), q.global_position + Vector3(0, 0.8, 0), col, 10, 3.0, 0.35))
+			if mec.has("duracion"):
+				Kit.marca_suelo(_e(ctx), q.global_position, r, (col[0] as Color) * Color(1, 1, 1, 0.4), float(mec["duracion"]))
+		"cono":
+			Kit.corte_arco(_e(ctx), q.global_position, d, float(mec.get("alcance", 3)) * 0.6, -0.8, 0.8, col, 0.3, 1.0, 3, 0.16)
+			Kit.corte_arco(_e(ctx), q.global_position, d, float(mec.get("alcance", 3)), -0.9, 0.9, col, 0.4, 0.9, 2, 0.14)
+		"linea":
+			var largo := float(mec.get("alcance", 5))
+			for k in int(largo / 0.5):
+				var pos := q.global_position + d * (0.6 + k * 0.5) + Vector3(0, 1.0, 0)
+				_tras(ctx, 0.02 * k, func() -> void: Kit.estallido(_e(ctx), pos, col, 4, 1.2, 0.3, 0.1, 1.0, 0.2))
+		"proyectil":
+			var hasta: Vector3 = _pecho(o, 1.0) if hay_obj else q.global_position + d * float(mec.get("alcance", 8)) + Vector3(0, 1, 0)
+			Kit.rayo(_e(ctx), _pecho(q), hasta, col, 0.0, 0.3, 0.14, 4.0)
+			_tras(ctx, float(ctx.get("t_impacto", 0.3)), func() -> void:
+				Kit.estallido(_e(ctx), hasta, col, 16 if float(mec.get("radio", 1)) > 1.2 else 8, 3.5, 0.45))
+		"cadena":
+			if hay_obj:
+				Kit.rayo(_e(ctx), _pecho(q), _pecho(o), col, 0.35, 0.35)
+		"area", "trampa":
+			var r2 := float(mec.get("radio", 2.0))
+			Kit.marca_suelo(_e(ctx), punto, r2, (col[0] as Color) * Color(1, 1, 1, 0.45), maxf(retraso, 0.4) + float(mec.get("duracion", 0.6)))
+			for k in maxi(golpes, 1 if not mec.has("duracion") else int(float(mec["duracion"]) / maxf(0.25, float(mec.get("cada", 1))))):
+				_tras(ctx, retraso + k * float(mec.get("cada", cada)), func() -> void:
+					Kit.estallido(_e(ctx), punto + Vector3(0, 0.4, 0), col, 14, 3.5, 0.5)
+					Kit.anillo(_e(ctx), punto, 0.2, r2, col, 0.4, 20, 0.14, 1, 0.6))
+		"aliado":
+			var p2: Vector3 = (ctx["aliado"] as Node3D).global_position if ctx.get("aliado") != null and is_instance_valid(ctx.get("aliado")) else q.global_position
+			Kit.chispas_suben(_e(ctx), p2, col, 16, 0.8, 2.2, 1.0)
+			Kit.destello(_e(ctx), p2 + Vector3(0, 1.1, 0), (col[0] as Color) * Color(1, 1, 1, 0.7), 1.2, 0.3)
+		"objetivo", "carga":
+			if str(mec.get("forma")) == "carga":
+				Kit.estela(q, _e(ctx), col, 0.4, 0.02, 0.35, 0.16, 0.6)
+			for k in golpes:
+				_tras(ctx, float(ctx.get("t_impacto", 0.15)) + k * cada, func() -> void:
+					var p3: Vector3 = _pecho(o) if o != null and is_instance_valid(o) else _pecho(q) + d * 1.4
+					Kit.destello(_e(ctx), p3, (col[0] as Color) * Color(1, 1, 1, 0.8), 0.9, 0.18)
+					Kit.estallido(_e(ctx), p3, col, 10, 2.8, 0.35))
+		_:                                   # propio (y lo que falte): aura y chispas que suben
+			Kit.aura(q, col, maxf(0.8, float(mec.get("duracion", 1.0))), 0.7, 2.0, 0.05, 0.12)
+			Kit.chispas_suben(_e(ctx), q.global_position, col, 14, 0.9, 2.2, 1.0)
 
 
 # ------------------------------------------------------------------ ayudas
@@ -217,7 +301,7 @@ static func brillo_pasiva(q: Node3D, icono: String) -> void:
 ## ---- Maine Coon, talentos nuevos (dic 2026)
 
 ## Una franja recta de luz plateada que sale de la punta del mandoble y se deshace en cubitos.
-static func estocada(ctx: Dictionary) -> void:
+static func estocada_del_leon(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var d: Vector3 = ctx["dir"]
 	for k in 8:

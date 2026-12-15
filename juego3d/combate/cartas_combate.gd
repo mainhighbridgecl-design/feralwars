@@ -69,11 +69,11 @@ static func _rayo(j: Node3D, obj: Node3D, danio: int, saltos: int) -> void:
 
 
 ## Antes de que el daño entre: esquivar (devuelve 0), daño recibido menor y espinas contra quien pegó.
-static func al_recibir(j: Node3D, danio: int, de: Node) -> int:
+static func al_recibir(j: Node3D, danio: int, de: Node, no_esquiva := false) -> int:
 	if j.progreso == null:
 		return danio
 	var ef: Dictionary = j.progreso.efectos_cartas()
-	if float(ef["esquivar"]) > 0.0 and randf() < float(ef["esquivar"]):
+	if float(ef["esquivar"]) > 0.0 and not no_esquiva and randf() < float(ef["esquivar"]):
 		Kit.texto(j.get_tree().current_scene, j.global_position + Vector3(0, 2.3, 0), "¡Esquivado!", Color(1, 1, 1), 48)
 		return 0
 	var d := float(danio) * (1.0 + float(ef["recibido"]) / 100.0)

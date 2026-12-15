@@ -16,6 +16,9 @@ services:
 
   nakama:
     image: registry.heroiclabs.com/heroiclabs/nakama:3.30.0
+    # al apagar o reiniciar, Nakama tiene 15 s para que las partidas guarden a todos (match_terminate);
+    # Docker espera 30 s antes de cortarlo a la fuerza
+    stop_grace_period: 30s
     depends_on:
       postgres:
         condition: service_healthy
@@ -26,6 +29,7 @@ services:
         /nakama/nakama migrate up --database.address postgres:localdb@postgres:5432/nakama &&
         exec /nakama/nakama --name gvp --database.address postgres:localdb@postgres:5432/nakama
         --logger.level INFO --session.token_expiry_sec 7200 --session.refresh_token_expiry_sec 2592000
+        --shutdown_grace_sec 15
     volumes:
       - ./modulos:/nakama/data/modules
       - ../juego/datos:/nakama/data/modules/datos:ro   # habilidades, equipo, monstruos y zonas para validar

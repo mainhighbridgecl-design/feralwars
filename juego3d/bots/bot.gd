@@ -379,7 +379,7 @@ func recibir_golpe(d: int) -> void:
 	if ko and Red.progreso != null:
 		Red.progreso.sumar_exp(8 + nivel * 6)          # botín de pelea: un poco de experiencia
 	if ko and not ya_ko and jugador != null and jugador.get("lanzador") != null:
-		jugador.lanzador.al_derrotar_enemigo()      # Hijo del Nilo
+		jugador.lanzador.al_derrotar_enemigo(self)      # Hijo del Nilo, Sigue el rastro
 
 
 func _recibir(d: int) -> void:
