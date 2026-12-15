@@ -277,14 +277,11 @@ func _hacer_arboledas(ini: int, fin: int, z: int) -> void:
 
 
 func _arbol(st: SurfaceTool, p: Vector3, esc: float) -> void:
-	var tronco := Color(0.34, 0.25, 0.16)
-	var hoja := Color(0.24, 0.38, 0.20)
-	var hoja2 := Color(0.32, 0.48, 0.25)
-	var h := 4.4 * esc
-	_caja(st, p + Vector3(0, h * 0.5, 0), Vector3(0.7 * esc, h, 0.7 * esc), tronco)
-	_caja(st, p + Vector3(0.2 * esc, h + 0.9 * esc, 0), Vector3(3.4 * esc, 1.9 * esc, 3.2 * esc), hoja)
-	_caja(st, p + Vector3(-0.2 * esc, h + 2.2 * esc, 0.2 * esc), Vector3(2.2 * esc, 1.4 * esc, 2.2 * esc), hoja2)
-	_caja(st, p + Vector3(1.1 * esc, h * 0.6, 0.3 * esc), Vector3(1.6 * esc, 0.25 * esc, 0.25 * esc), tronco)
+	_caja(st,p+Vector3.UP*1.85*esc,Vector3(0.58,3.7,0.58)*esc,Color("573139"))
+	for i in 5:
+		var a := 3.8-i*0.69
+		_caja(st,p+Vector3.UP*(2.78+i*0.9)*esc,Vector3(a,1.18,a)*esc,
+			Color(["163f42","18584a","227561","378565","67a767"][i]))
 
 
 # ------------------------------------------------------------------ muros del agua

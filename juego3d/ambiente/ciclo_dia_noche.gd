@@ -45,6 +45,12 @@ var _acumulado := 0.0
 var _ultimo_estado := -1
 var calendario: Calendario
 var _fase_fija := -1.0
+var _reino := 0.0
+var _destino_reino := 0.0
+
+func region(_nombre: String, _nivel: String, bando: String) -> void:
+	_destino_reino = {"gatos":-1.0, "perros":1.0}.get(bando,0.0)
+
 var hora_mundo := 6.0
 var nubosidad := 0.0
 var relampago := 0.0
@@ -144,6 +150,12 @@ func _actualizar() -> void:
 	var luz_diurna := tinte.lerp(
 		Color(1.0, 0.53, 0.31), crepusculo * (1.0 - 0.8 * velo)
 	)
+	# Transición gradual al cruzar las fronteras. El clima y la noche
+	# conservan el control de la intensidad.
+	_reino = move_toward(_reino,_destino_reino,0.07)
+	var mezcla_reino := absf(_reino)*dia*(1.0-nubosidad)
+	var sol_local := Color("f0d5ff" if _reino<0 else "ffcd93")
+	luz_diurna = luz_diurna.lerp(sol_local,mezcla_reino*0.78*(1.0-crepusculo))
 	_material.set_shader_parameter("tinte_solar", luz_diurna)
 	_material.set_shader_parameter("velo_estacional", velo)
 	var astro := s if es_dia else -s
@@ -164,6 +176,7 @@ func _actualizar() -> void:
 	_env.ambient_light_color = Color(0.53, 0.64, 0.86).lerp(_color_ambiente, dia)
 	_env.ambient_light_energy = lerpf(0.38, _energia_ambiente, dia)
 	var bruma := Color(0.19, 0.27, 0.46).lerp(_niebla_dia, dia)
+	bruma = bruma.lerp(Color("888cce" if _reino<0 else "ffc995"),mezcla_reino*0.78)
 	_env.fog_light_color = bruma.lerp(Color(0.58, 0.34, 0.29), crepusculo * 0.5)
 	_env.fog_light_energy = lerpf(0.75, _niebla_energia, dia)
 	_env.fog_sky_affect = lerpf(0.10, _niebla_cielo, dia)

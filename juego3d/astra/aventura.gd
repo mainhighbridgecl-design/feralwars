@@ -433,19 +433,10 @@ func _crear_punto(p: Dictionary) -> Node3D:
 				mat.shader = preload("res://juego3d/materiales/voxel.gdshader")
 				mi.material_override = mat
 	else:
-		var caja := MeshInstance3D.new()
-		var m := BoxMesh.new()
-		m.size = Vector3(0.44,4.2,0.44) if p.tipo == "torre" else Vector3.ONE*0.52
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("83e6cb") if p.tipo == "recurso" else Color("dbabfc")
-		mat.emission_enabled = true
-		mat.emission = mat.albedo_color * 0.35
-		m.material = mat
-		caja.mesh = m
-		caja.position.y = m.size.y/2.0 + 0.15
-		caja.rotation_degrees.y = 45
-		nodo.add_child(caja)
-		l.position.y = 4.9 if p.tipo == "torre" else 1.25
+		var piezas := preload("res://juego3d/mundo/paisaje.gd").new()
+		var tono := str(p.get("color","83e6cb" if p.tipo=="recurso" else "dbabfc"))
+		l.position.y = piezas.sitio(p.tipo,tono)
+		piezas.terminar(nodo)
 	return nodo
 
 func _sitios(pj: Vector2) -> void:

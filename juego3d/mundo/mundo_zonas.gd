@@ -31,7 +31,7 @@ const RADIO_DESCARGA := 3
 const PRECARGA := 4
 const TROZOS_POR_CUADRO := 1
 const ALTO_MURO := 10.0              # muro invisible sobre el agua y la lava
-const ENERGIA_LUZ := 10.0
+const ENERGIA_LUZ := 3.2
 const ALCANCE_LUZ := 3.0             # multiplica el "alcance" de cada luz
 
 @export_file("*.json") var ruta_indice := "res://juego/datos/mundo/indice.json"
@@ -50,6 +50,8 @@ var _luces_por_trozo := {}           # Vector2i -> {id de zona: Array de luces}
 var _losas_por_trozo := {}           # Vector2i -> {id de zona: Array de losas (9 números c/u)}
 var _losa_en := {}                   # Vector2i(x, z) del origen -> [y, alto, clase]: el tope de 1 o 2 bloques de una columna
 var _ocupado := {}                   # Vector4i(x, y, z, lado) -> clase
+const Paisaje = preload("res://juego3d/mundo/paisaje.gd")
+var _arboles := {}
 var _columnas := {}                  # Vector3i(x, z, lado) -> Array de y (orígenes de cubos)
 var _lados := {}                     # tamaños de cubo usados
 var _bloqueadas := {}                # Vector2i -> true (celdas ocupadas por objetos, como el muñeco)
@@ -90,8 +92,6 @@ func _ready() -> void:
 	inicio = Vector2i(int(d["inicio"]["x"]), int(d["inicio"]["z"]))
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://juego3d/materiales/cubo_mundo.gdshader")
-	for cara in ["arriba", "x", "z"]:
-		_material.set_shader_parameter("patron_" + cara, load("res://arte3d/objetos/patron_%s.png" % cara))
 	_material_agua = ShaderMaterial.new()
 	_material_agua.shader = load("res://juego3d/materiales/agua_pantano.gdshader")
 
@@ -286,6 +286,21 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 		_lista(cubos_t, _trozo_de(Vector2i(x, zc))).append(cubos.slice(i, i + 8))
 	for kc in columnas:
 		columnas[kc].sort()
+	var arboles := {}
+	var cimas := {}
+	for lote in cubos_t.values():
+		for c in lote:
+			if c[3]!=1 or (int(c[7])&3)!=0 or posmod(int(c[0]),3)!=1 or posmod(int(c[2]),3)!=1:
+				continue
+			var centro := Vector2i(c[0],c[2])
+			var ys: Array = columnas[Vector3i(centro.x,centro.y,1)]
+			if c[1]==ys.back() and c[6]>210:
+				cimas[centro] = true
+			if Paisaje.identificar(c,ys):
+				var alto: int = ys.back()-ys[0]+1
+				arboles[centro] = {"y":ys[0],"alto":alto,"copa":5 if alto==8 else (2 if c[4]<110 else 3)}
+	for centro in arboles:
+		arboles[centro].nieve = cimas.has(centro)
 	# losas: x, y, z, ancho, alto, r, g, b, clase (+ color de arriba): la parte de arriba de la columna, de 1 o 2 bloques
 	var losas: Array = d.get("losas", [])
 	for i in range(0, losas.size(), 9):
@@ -298,7 +313,7 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 		bloqueadas[Vector2i(int(o["x"]), int(o["z"]))] = true
 		if str(o["tipo"]) == "muneco_entrenamiento":
 			muneco = Vector2i(int(o["x"]), int(o["z"]))
-	return {"ocupado": ocupado, "columnas": columnas, "lados": lados, "cubos": cubos_t, "losa_en": losa_en,
+	return {"arboles":arboles, "ocupado": ocupado, "columnas": columnas, "lados": lados, "cubos": cubos_t, "losa_en": losa_en,
 		"losas": losas_t, "luces": luces_t, "bloqueadas": bloqueadas, "muneco": muneco,
 		"claves": ocupado.keys(), "celdas_losa": losa_en.keys()}
 
@@ -314,6 +329,7 @@ func _juntar_zona(z: Dictionary, tb: Dictionary) -> void:
 	var id: String = z["id"]
 	var ocupado: Dictionary = tb["ocupado"]
 	var columnas: Dictionary = tb["columnas"]
+	_arboles.merge(tb.arboles)
 	_ocupado.merge(ocupado, true)
 	var antes := _columnas.size()
 	_columnas.merge(columnas, false)
@@ -337,7 +353,7 @@ func _juntar_zona(z: Dictionary, tb: Dictionary) -> void:
 			if not mapa.has(t):
 				mapa[t] = {}
 			mapa[t][id] = propias[t]
-	_zonas_cargadas[id] = {"claves": tb["claves"], "rect": z["rect"], "losas": tb["celdas_losa"]}
+	_zonas_cargadas[id] = {"arboles":tb.arboles.keys(), "claves": tb["claves"], "rect": z["rect"], "losas": tb["celdas_losa"]}
 
 
 func _en(mapa: Dictionary, t: Vector2i, id) -> Array:
@@ -364,6 +380,8 @@ func _descargar_zonas_lejanas(centro: Vector2i) -> void:
 		var r: Rect2i = info["rect"]
 		if r.intersects(cerca):
 			continue
+		for centro_arbol in info.arboles:
+			_arboles.erase(centro_arbol)
 		for k in info["claves"]:
 			_ocupado.erase(k)
 			_columnas.erase(Vector3i(k.x, k.z, k.w))
@@ -442,7 +460,7 @@ func _armar_trozo(t: Vector2i) -> void:
 	nodo.name = "Trozo_%d_%d" % [t.x, t.y]
 	add_child(nodo)
 	_trozos[t] = nodo
-	_armar_cubos(nodo, _juntar(_cubos_por_trozo, t))
+	_armar_cubos(nodo, _juntar(_cubos_por_trozo, t), _rect_trozo(t))
 	_armar_losas(nodo, _juntar(_losas_por_trozo, t))
 	var r := _rect_trozo(t)
 	for c in _bloqueadas:
@@ -491,7 +509,22 @@ func _contacto(x: int, z: int, y: int, a: int, h: int, clase: int) -> int:
 	return 16 * a + bits if bits else 0
 
 
-func _armar_cubos(padre: Node3D, lista: Array) -> void:
+func columna_farol(c: Array) -> bool:
+	if not ((c[4]==70 and c[5]==56 and c[6]==46) or (c[4]==255 and c[5]==226 and c[6]==140)):
+		return false
+	var ys: Array = _columnas[Vector3i(c[0],c[2],1)]
+	return ys.size()==4 and ys[3]==ys[0]+3
+
+
+func _pasto(x: int, z: int) -> Color:
+	var indice := zona_en(Vector2i(x,z))
+	if indice<0:
+		return Paisaje.PASTOS.neutral
+	var zona: Dictionary = zonas[indice]
+	return Paisaje.PASTOS.get(zona.id,Paisaje.PASTOS.get(zona.bando,Paisaje.PASTOS.neutral))
+
+
+func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i) -> void:
 	if lista.is_empty():
 		return
 	var st := SurfaceTool.new()
@@ -503,17 +536,35 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 	var choque := PackedVector3Array()
 	var muros := StaticBody3D.new()
 	muros.name = "Muros"
+	var ocultos := Paisaje.mascara(rect,_arboles)
+	var bosque := Paisaje.new()
 	for c in lista:
 		var cl := int(c[7]) & 3
 		var x := int(c[0]); var y := int(c[1]); var z := int(c[2]); var s := int(c[3])
+		var reemplazo := s==1 and cl==0 and ocultos.has(Vector3i(x,y,z))
+		if s==1 and cl==0 and columna_farol(c):
+			reemplazo = true
+			if c[4]==255:
+				bosque.farola(Vector3(x+0.5,y-3,z+0.5))
+		elif reemplazo:
+			var centro := Vector2i(x,z)
+			var arbol: Dictionary = _arboles.get(centro,{})
+			if not arbol.is_empty() and arbol.y==y:
+				var zona: Dictionary = zonas[zona_en(centro)]
+				bosque.plantar(Vector3(x+0.5,y,z+0.5),zona.id,zona.bando=="gatos",arbol.alto,arbol.nieve)
 		var pos := Vector3(x, y, z)
 		var lado := float(s)
 		if cl == 3:
 			pos = Vector3(float(c[0]), float(c[1]), float(c[2]))
 			lado = float(c[3])
 		var col := Color8(int(c[4]), int(c[5]), int(c[6]))
+		if cl==3 and bosque.detalle(pos,lado,col):
+			continue
 		var arriba := int(c[7]) >> 2          # color propio de la cara de arriba (pasto sobre tierra), 0 = el mismo
 		var col_arriba := col if arriba == 0 else Color8((arriba >> 16) & 255, (arriba >> 8) & 255, arriba & 255)
+		var pradera := cl==0 and arriba!=0 and col_arriba.g>col_arriba.r*1.04 and col_arriba.g>col_arriba.b*1.08
+		if pradera:
+			col_arriba = _pasto(x,z)
 		var destino: SurfaceTool = st_agua if cl == 1 else st
 		for d in _DIRS:
 			if d.y == -1 and y == 0:
@@ -528,12 +579,15 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 			if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
 				q = [q[0], q[3], q[2], q[1]]
 				uv = [uv[0], uv[3], uv[2], uv[1]]
+			if reemplazo:
+				choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
+				continue
 			var contacto := _contacto(x, z, y, s, s, cl) if d.y == 1 else 0
 			for i in [0, 1, 2, 0, 2, 3]:
 				destino.set_normal(n)
 				destino.set_color(col_arriba if d.y == 1 else col)
 				destino.set_uv(uv[i])
-				destino.set_uv2(Vector2(cl, contacto))
+				destino.set_uv2(Vector2(4 if pradera and d.y==1 else cl, contacto))
 				destino.add_vertex(q[i])
 			if cl == 1:
 				hay_agua = true
@@ -549,6 +603,7 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 				cs.shape = b
 				cs.position = Vector3(x + s * 0.5, y + s + ALTO_MURO * 0.5, z + s * 0.5)
 				muros.add_child(cs)
+	bosque.terminar(padre)
 	if hay_solido:
 		_agregar_malla(padre, st, _material, "Cubos")
 	if hay_agua:
@@ -583,6 +638,9 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 		var col := Color8(int(c[5]), int(c[6]), int(c[7]))
 		var arriba := int(c[8]) >> 2
 		var col_arriba := col if arriba == 0 else Color8((arriba >> 16) & 255, (arriba >> 8) & 255, arriba & 255)
+		var pradera := cl==0 and arriba!=0 and col_arriba.g>col_arriba.r*1.04 and col_arriba.g>col_arriba.b*1.08
+		if pradera:
+			col_arriba = _pasto(x,z)
 		var destino: SurfaceTool = st_agua if cl == 1 else st
 		var x0 := float(x); var x1 := float(x + a); var y0 := float(y); var y1 := float(y + h); var z0 := float(z); var z1 := float(z + a)
 		for d in _DIRS:
@@ -622,7 +680,7 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 				destino.set_normal(n)
 				destino.set_color(col_arriba if d.y == 1 else col)
 				destino.set_uv(uv[i])
-				destino.set_uv2(Vector2(cl, contacto))
+				destino.set_uv2(Vector2(4 if pradera and d.y==1 else cl, contacto))
 				destino.add_vertex(q[i])
 			if cl == 1:
 				hay_agua = true
