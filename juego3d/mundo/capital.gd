@@ -27,15 +27,17 @@ var _reloj := 0.0
 
 # Se ejecuta sobre la copia local de la zona en el hilo de carga. El suelo
 # queda en la misma tabla de alturas y colisiones que el resto del mundo.
-static func urbanizar(d: Dictionary, centro: Vector3i, bando: String) -> void:
+static func urbanizar(d: Dictionary, centro: Vector3i, bando: String, planicie := false) -> void:
 	var suelo := {}
 	for x in range(-4,5):
 		for z in range(-4,5):
 			suelo[Vector2i(centro.x-1+x*3,centro.z-1+z*3)] = centro.y
-	# Accesos escalonados al valle y al camino oeste.
-	for i in range(1,4):
-		suelo[Vector2i(centro.x-1,centro.z-13-i*3)] = centro.y-i
-	suelo[Vector2i(centro.x-16,centro.z-1)] = centro.y-1 if bando=="gatos" else centro.y
+	# El valle del atlas original necesita escalones. Las nuevas praderas
+	# llegan al nivel de la plaza y mantienen libres los cuatro accesos.
+	if not planicie:
+		for i in range(1,4):
+			suelo[Vector2i(centro.x-1,centro.z-13-i*3)] = centro.y-i
+		suelo[Vector2i(centro.x-16,centro.z-1)] = centro.y-1 if bando=="gatos" else centro.y
 	for campo in ["cubos","losas"]:
 		var originales: Array = d.get(campo,[])
 		var paso := 8 if campo=="cubos" else 9

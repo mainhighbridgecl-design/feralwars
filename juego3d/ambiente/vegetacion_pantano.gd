@@ -6,7 +6,7 @@ extends Node3D
 ## Se recalcula cuando el jugador se mueve paso_rellenar celdas, no en cada celda.
 
 const PANTANO_ID := "pantano"
-const TIPOS := ["arbol", "junco", "roca", "tronco"]
+const TIPOS := ["junco", "roca", "tronco"]
 
 @export var objetivo: Node3D = null
 @export var mundo: Node = null
@@ -29,21 +29,18 @@ var _hojas: Array[ShaderMaterial] = []
 
 func _ready() -> void:
 	name = "VegetacionPantano"
-	_cerca["arbol"] = _nueva_capa(_mesh_arbol())
 	_cerca["junco"] = _nueva_capa(_mesh_junco())
 	_cerca["roca"] = _nueva_capa(_mesh_roca())
 	_cerca["tronco"] = _nueva_capa(_mesh_tronco())
-	_lejos["arbol"] = _nueva_capa(_mesh_arbol_lejos())
 	_lejos["junco"] = _nueva_capa(_mesh_junco_lejos())
 	_lejos["roca"] = _nueva_capa(_mesh_roca_lejos())
 	_lejos["tronco"] = _nueva_capa(_mesh_tronco_lejos())
-	for tipo in ["arbol", "junco"]:
-		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://juego3d/astra/follaje.gdshader")
-		mat.set_shader_parameter("junco", tipo == "junco")
-		_hojas.append(mat)
-		_cerca[tipo].material_override = mat
-		_lejos[tipo].material_override = mat
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://juego3d/astra/follaje.gdshader")
+	mat.set_shader_parameter("junco",true)
+	_hojas.append(mat)
+	_cerca["junco"].material_override = mat
+	_lejos["junco"].material_override = mat
 	for t in TIPOS:
 		add_child(_cerca[t])
 		add_child(_lejos[t])
@@ -117,7 +114,8 @@ func _rellenar(centro: Vector2i) -> void:
 				if h < 0.55:
 					tipo = "junco"
 			elif h < 0.05:
-				tipo = "arbol"
+				# Los árboles ya tienen posiciones fijas en el plano del reino.
+				continue
 			elif h < 0.085:
 				tipo = "roca"
 			elif h < 0.105:
@@ -132,9 +130,6 @@ func _rellenar(centro: Vector2i) -> void:
 			var giro := _hash01(c + Vector2i(5, 5)) * TAU
 			var esc := 0.8 + _hash01(c + Vector2i(9, 2)) * 0.6
 			var base := Basis(Vector3.UP, giro).scaled(Vector3(esc, esc, esc))
-			if tipo == "arbol" and nivel == "cerca":
-				var inclina := (_hash01(c + Vector2i(3, 8)) - 0.5) * 0.22
-				base = Basis(Vector3(0, 0, 1), inclina) * base
 			tr[nivel][tipo].append(Transform3D(base, pos))
 			var tono := 0.88 + _hash01(c + Vector2i(2, 2)) * 0.24
 			cl[nivel][tipo].append(Color(tono, tono, tono))
@@ -204,17 +199,6 @@ func _confirmar(st: SurfaceTool) -> ArrayMesh:
 	return st.commit()
 
 
-func _mesh_arbol() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_agregar_caja(st,Vector3(0,1.4,0),Vector3(0.5,2.8,0.5),Color("573139"))
-	for i in 4:
-		var ancho := 2.25-i*0.56
-		_agregar_caja(st,Vector3(0,2.36+i*0.62,0),Vector3(ancho,0.86,ancho),
-			Color(["163f42","18584a","227561","52965e"][i]))
-	return _confirmar(st)
-
-
 func _mesh_junco() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -248,15 +232,6 @@ func _mesh_tronco() -> ArrayMesh:
 
 
 # --- lejos: malla simple (1 a 2 cajas), misma silueta y color
-
-func _mesh_arbol_lejos() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_agregar_caja(st, Vector3(0.0, 1.4, 0.0), Vector3(0.5, 2.8, 0.5), Color(0.36, 0.26, 0.17))
-	_agregar_caja(st, Vector3(0,2.7,0),Vector3(2.2,1.48,2.2),Color("18584a"))
-	_agregar_caja(st,Vector3(0,4,0),Vector3(1,1.3,1),Color("378565"))
-	return _confirmar(st)
-
 
 func _mesh_junco_lejos() -> ArrayMesh:
 	var st := SurfaceTool.new()
