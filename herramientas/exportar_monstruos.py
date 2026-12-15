@@ -31,6 +31,7 @@ def _cargar(nombre, archivo):
 ex = _cargar("exportar_3d", "exportar_3d.py")
 md = _cargar("monstruos_diseno", "monstruos_diseno.py")
 mj = _cargar("minijefes_monturas", "minijefes_monturas.py")
+mn = _cargar("minijefes_nuevos", "minijefes_nuevos.py")          # águila, hiena, armadillo, cangrejo ermitaño, pantera
 
 # id, nombre, función del diseño, zona, nivel (1..50), rango ("normal" | "minijefe" | "jefe"), agresivo, velocidad (bloques/s)
 MONSTRUOS = [
@@ -163,6 +164,14 @@ def main():
              "rango": "minijefe", "agresivo": True, "velocidad": vel, "alto": round(alto, 3), "radio": round(radio, 3),
              "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 2.0, "reaparece": REAPARECE["minijefe"],
              "escala": escala, "cuadros": True, "especial": ESPECIAL[mid]}
+        d.update(stats(nivel, "minijefe"))
+        datos.append(d)
+    for (mid, nombre, base, zona, nivel, vel, escala, especial) in mn.NUEVOS:     # Nv 38–57, entre el lobo y el búho
+        alto, radio = mn.medidas(base, escala)
+        d = {"id": mid, "nombre": nombre, "zona": zona, "zonas": [zona] + ([EQUIVALENTE[zona]] if zona in EQUIVALENTE else []),
+             "nivel": nivel, "rango": "minijefe", "agresivo": True, "velocidad": vel, "alto": round(alto, 3),
+             "radio": round(radio, 3), "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 2.0,
+             "reaparece": REAPARECE["minijefe"], "escala": escala, "cuadros": True, "especial": especial}
         d.update(stats(nivel, "minijefe"))
         datos.append(d)
     ruta = os.path.join(RAIZ, "juego", "datos", "monstruos.json")

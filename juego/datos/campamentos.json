@@ -5700,6 +5700,46 @@
    "tipo": "lobo_alfa",
    "x": 1963.5,
    "z": 115.5
+  },
+  {
+   "tipo": "aguila_cumbres",
+   "x": 211.5,
+   "z": 220.5
+  },
+  {
+   "tipo": "hiena_carronera",
+   "x": 565.5,
+   "z": 211.5
+  },
+  {
+   "tipo": "armadillo_acorazado",
+   "x": 424.5,
+   "z": 232.5
+  },
+  {
+   "tipo": "aguila_cumbres",
+   "x": 2029.5,
+   "z": 133.5
+  },
+  {
+   "tipo": "hiena_carronera",
+   "x": 1879.5,
+   "z": 328.5
+  },
+  {
+   "tipo": "armadillo_acorazado",
+   "x": 1837.5,
+   "z": 268.5
+  },
+  {
+   "tipo": "cangrejo_ermitano",
+   "x": 682.5,
+   "z": 277.5
+  },
+  {
+   "tipo": "pantera_selva",
+   "x": 994.5,
+   "z": 220.5
   }
  ]
 }

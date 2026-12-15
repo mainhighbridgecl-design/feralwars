@@ -1208,6 +1208,124 @@
    "vida": 9720,
    "ataque": 270,
    "exp": 5347
+  },
+  {
+   "id": "aguila_cumbres",
+   "nombre": "Águila de las Cumbres",
+   "zona": "montana",
+   "zonas": [
+    "montana",
+    "p_picos"
+   ],
+   "nivel": 38,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 3.4,
+   "alto": 2.55,
+   "radio": 1.133,
+   "alcance": 2.03,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.7,
+   "cuadros": true,
+   "especial": "picado",
+   "vida": 11120,
+   "ataque": 309,
+   "exp": 6712
+  },
+  {
+   "id": "hiena_carronera",
+   "nombre": "Hiena Carroñera",
+   "zona": "fort",
+   "zonas": [
+    "fort",
+    "p_fort"
+   ],
+   "nivel": 43,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 3.0,
+   "alto": 2.467,
+   "radio": 1.333,
+   "alcance": 2.23,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.6,
+   "cuadros": true,
+   "especial": "risa",
+   "vida": 12520,
+   "ataque": 348,
+   "exp": 8227
+  },
+  {
+   "id": "armadillo_acorazado",
+   "nombre": "Armadillo Acorazado",
+   "zona": "fort",
+   "zonas": [
+    "fort",
+    "p_fort"
+   ],
+   "nivel": 48,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 2.4,
+   "alto": 1.604,
+   "radio": 2.005,
+   "alcance": 2.91,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.75,
+   "cuadros": true,
+   "especial": "rodar",
+   "vida": 13920,
+   "ataque": 387,
+   "exp": 9892
+  },
+  {
+   "id": "cangrejo_ermitano",
+   "nombre": "Cangrejo Ermitaño Colosal",
+   "zona": "c_paso_oeste",
+   "zonas": [
+    "c_paso_oeste"
+   ],
+   "nivel": 53,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 2.0,
+   "alto": 2.4,
+   "radio": 1.837,
+   "alcance": 2.74,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.8,
+   "cuadros": true,
+   "especial": "caparazon",
+   "vida": 15320,
+   "ataque": 426,
+   "exp": 11707
+  },
+  {
+   "id": "pantera_selva",
+   "nombre": "Pantera de la Selva",
+   "zona": "c_selva",
+   "zonas": [
+    "c_selva"
+   ],
+   "nivel": 57,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 3.4,
+   "alto": 2.0,
+   "radio": 2.033,
+   "alcance": 2.93,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.6,
+   "cuadros": true,
+   "especial": "acecho",
+   "vida": 16440,
+   "ataque": 458,
+   "exp": 13267
   }
  ]
 }
