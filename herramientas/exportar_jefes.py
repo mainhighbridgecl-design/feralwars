@@ -66,6 +66,9 @@ ANIM = [
     ("tunica", 2, dict(amp=0.06, frec=0.35)),
     ("trompa", 2, dict(amp=0.12, frec=0.3)),
     ("baba", 2, dict(amp=0.10, frec=0.6)),
+    ("anillo_0", 3, dict(vel=0.55)),                 # Ofaniel: cada anillo a su ritmo y el del medio al revés
+    ("anillo_1", 3, dict(vel=-0.95)),
+    ("anillo_2", 3, dict(vel=0.32)),
     ("anillo", 3, dict(vel=0.6)),
     ("orbita", 3, dict(vel=0.35)),
     ("sol", 3, dict(vel=0.25)),
