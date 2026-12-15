@@ -30,8 +30,11 @@ Para detenerlo: `Ctrl+C`; para borrar las cuentas de prueba: `docker compose dow
 Colección `personajes`, clave `actual`, por usuario (solo el servidor la escribe):
 `{ nombre, bando, raza, sexo, nivel, x, y, z, progreso, oro, monedas_bg, gremio }`.
 
-Cuándo se guarda (servidor/modulos/gatos_vs_perros.lua): al salir del mundo, cada 10 segundos, al subir de nivel
-(monstruos y PvP), al comprar, vender o usar el banco, y al apagar o reiniciar Nakama (`match_terminate`; para eso
+Cuándo se guarda (servidor/modulos/gatos_vs_perros.lua): **cada cambio, en menos de 1 segundo** (experiencia,
+nivel, un ítem o material, oro, monedas de batalla, equipo, puntos, monturas, gremio: cada segundo la partida compara
+una huella de eso con la del último guardado y escribe solo a los que cambiaron, todo lo del mismo segundo en una
+escritura; sin cambios no escribe). Además: todos cada 10 segundos (también la posición), al subir de nivel, al salir
+del mundo, al comprar, vender o usar el banco, y al apagar o reiniciar Nakama (`match_terminate`; para eso
 `--shutdown_grace_sec 15` y `stop_grace_period: 30s` en los docker-compose).
 
 Reglas para que no se pierda un personaje (dic 2026, después de que un monje volvió a nivel 1):

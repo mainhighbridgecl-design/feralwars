@@ -79,7 +79,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   Piezas con cartas ("id|carta_a|carta_b"): cartas que existan, que vayan en ese slot, que quepan en las ranuras.
   Los datos salen de juego/datos/ (habilidades, equipo, monstruos, mundo/indice): docker-compose monta la carpeta
   junto a este módulo como datos/.
-  Al KO, a los 3 s reaparece con la vida llena. Se guarda al salir, cada 10 s, al subir de nivel y al apagar Nakama;
+  Al KO, a los 3 s reaparece con la vida llena. Se guarda cada cambio (en menos de 1 s), todos cada 10 s (con la
+  posición), al subir de nivel, al salir y al apagar Nakama;
   un guardado que ya no valida se rescata sin bajar de nivel (servidor/LEEME.md, "Qué guarda el servidor").
 
 - Battleground (como en Ragnarok Online; reglas en juego/datos/battleground.json, herramientas/battleground.py):
@@ -825,6 +826,24 @@ local function guardar_personajes(lista, forzar)
   if #escrituras > 0 then
     nk.storage_write(escrituras)
   end
+end
+
+-- Huella de lo que el jugador gana o cambia (progreso: experiencia, nivel, stats, árbol, equipo, inventario, bolsa,
+-- monturas; y oro, monedas de batalla y gremio), sin la posición. Texto con las claves en orden: dos huellas iguales
+-- = nada cambió. Sirve para guardar al instante cada cambio sin escribir si no pasó nada.
+function P.huella(v)
+  local t = type(v)
+  if t ~= "table" then return t == "string" and string.format("%q", v) or tostring(v) end
+  local claves = {}
+  for k in pairs(v) do claves[#claves + 1] = k end
+  table.sort(claves, function(a, b) return tostring(a) < tostring(b) end)
+  local partes = {}
+  for _, k in ipairs(claves) do partes[#partes + 1] = tostring(k) .. "=" .. P.huella(v[k]) end
+  return "{" .. table.concat(partes, ",") .. "}"
+end
+
+function P.huella_jugador(j)
+  return P.huella({ j.progreso, j.oro or 0, j.monedas_bg or 0, j.gremio or "" })
 end
 
 -- Guarda sin tumbar la partida si la base de datos falla (un error en match_loop cierra el mundo para todos y se
@@ -2807,6 +2826,7 @@ function M.match_join(_, dispatcher, _, state, presences)
         oro = tonumber(p.oro) or 0, gremio = p.gremio,
       }
       state.jugadores[pr.user_id].vida = P.vm_de(state.jugadores[pr.user_id])     -- entra con la vida llena
+      state.jugadores[pr.user_id].huella = P.huella_jugador(state.jugadores[pr.user_id])
       dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = tonumber(p.oro) or 0, ganado = 0 }), { pr })
       if state.mercado then cobrar_pendiente(dispatcher, state.jugadores[pr.user_id], pr.user_id) end
       -- la party vive en la partida del mundo: si ya era de una (volvió de una batalla), sigue en ella
@@ -3089,13 +3109,23 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     dispatcher.match_kick(state.echar)
     state.echar = {}
   end
-  -- guardar posiciones y progreso de vez en cuando
-  if tick % TICKS_GUARDAR == 0 then
-    local g = {}
+  -- guardar: cada 10 s todos (también la posición) y, cada segundo, al que ganó o cambió algo desde el último
+  -- guardado (experiencia, un ítem, oro, equipo, puntos...). Lo que pasa dentro del mismo segundo va en una escritura.
+  if tick % TICKS_GUARDAR == 0 or tick % TICKS == 0 then
+    local todos = tick % TICKS_GUARDAR == 0
+    local g, huellas = {}, {}
     for id, j in pairs(state.jugadores) do
-      table.insert(g, { user_id = id, value = valor_guardable(j) })
+      local h = P.huella_jugador(j)
+      if todos or h ~= j.huella then
+        table.insert(g, { user_id = id, value = valor_guardable(j) })
+        huellas[id] = h
+      end
     end
-    P.guardar_seguro(g)
+    if #g > 0 and P.guardar_seguro(g) then
+      for id, h in pairs(huellas) do
+        if state.jugadores[id] then state.jugadores[id].huella = h end
+      end
+    end
   end
   return state
 end

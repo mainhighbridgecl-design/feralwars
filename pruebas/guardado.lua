@@ -210,5 +210,37 @@ st.jugadores.rober.progreso.exp = 778
 hasta_guardar()
 revisar(actual("rober").progreso.exp == 778, "guarda cuando la base de datos vuelve")
 
+-- 7) Cada cambio se guarda al tiro (dentro de un segundo), y sin cambios no se escribe
+print("7) Guardar cada cambio")
+poner("personajes", "actual", "rober", monje())
+nueva_partida()
+entrar(sesion("rober"))
+local function un_segundo() for _ = 1, 10 do paso() end end
+un_segundo()
+escrituras = 0
+for _ = 1, 8 do un_segundo() end
+revisar(escrituras == 0, "8 s sin ganar nada: no escribe")
+j = st.jugadores.rober
+j.progreso.exp = j.progreso.exp + 5
+un_segundo()
+revisar(actual("rober").progreso.exp == j.progreso.exp, "un poco de experiencia: guardada en menos de 1 s")
+j.progreso.bolsa.mat_1_a = j.progreso.bolsa.mat_1_a + 1
+un_segundo()
+revisar(actual("rober").progreso.bolsa.mat_1_a == 13, "un material ganado: guardado en menos de 1 s")
+escrituras = 0
+j.oro = j.oro + 1
+j.progreso.exp = j.progreso.exp + 1
+table.insert(j.progreso.inventario, "casco_monje_normal")
+un_segundo()
+revisar(escrituras == 1 and actual("rober").oro == j.oro and #actual("rober").progreso.inventario == 2,
+  "oro, experiencia y un ítem en el mismo segundo: una sola escritura")
+-- lo que manda el cliente (gastar un punto) también
+local mandado = actual("rober").progreso
+mandado.stats.fuerza = (mandado.stats.fuerza or 0) + 1
+mandado.puntos_stat = mandado.puntos_stat - 1
+paso({ { op_code = 3, sender = sesion("rober"), data = mandado } })
+un_segundo()
+revisar(actual("rober").progreso.stats.fuerza == 7, "gastar un punto: guardado en menos de 1 s")
+
 print(ok_total and "GUARDADO OK" or "GUARDADO CON FALLAS")
 os.exit(ok_total and 0 or 1)
