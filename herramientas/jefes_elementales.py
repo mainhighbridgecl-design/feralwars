@@ -4555,6 +4555,167 @@ def oso_terror():
     return m
 
 
+# ============================================================================= LUZ C · Kirion, el Kirin de la Aurora
+def kirin_aurora():
+    global ESC
+    ESC = 1.5
+    m = ModeloEscalado()
+    rnd = random.Random(77)
+    ORO = ORO_L
+    PERLA = [(255, 253, 246), (242, 238, 226), (222, 216, 200)]
+    JADE = [(190, 255, 236), (130, 230, 210), (80, 190, 180)]
+    CRIST = [(255, 255, 255), (220, 250, 255), (170, 230, 255), (200, 190, 255)]
+
+    def escamas(x, y, z):
+        # escamas de oro con borde de perla; algunas brillan en jade
+        u, v = (x * 0.7 + z * 0.7), y
+        fila = math.floor(v / 2.2)
+        cu = (u + (fila % 2) * 1.4) % 2.8
+        cv = v % 2.2
+        k = h(math.floor((u + (fila % 2) * 1.4) / 2.8), fila, 0, 3)
+        if cv < 0.5 or cu < 0.4:
+            return ORO[1] if k > 0.3 else ORO[2]                     # borde de oro de cada escama
+        if k > 0.93:
+            return JADE[0]
+        return PERLA[0] if cv > 1.3 else PERLA[1]
+
+    def vientre(x, y, z):
+        return PERLA[0] if (y % 2.4) > 0.6 else PERLA[2]
+
+    def llama(base, punta, r):
+        largo = max(1.0, math.dist(base, punta))
+        cono(m, base, punta, r, lambda x, y, z: degradado([ORO[2], ORO[1], ORO[0], PERLA[0]],
+                                                       math.dist((x, y, z), base) / largo), 0.3)
+
+    # ---------- suelo: sello solar, flores de loto de luz y nubes a los pies
+    sello(m, 34, ORO[2], ORO[0], 12, salto=5)
+    sello(m, 22, ORO[3], PERLA[0], 8, salto=3)
+    for k in range(7):
+        a = math.tau * k / 7 + 0.3
+        c = (math.cos(a) * 27, 0.5, math.sin(a) * 27)
+        for j in range(6):                                           # loto de pétalos de luz
+            b = math.tau * j / 6
+            cono(m, (c[0], 0.6, c[2]), (c[0] + math.cos(b) * 3.2, 2.6, c[2] + math.sin(b) * 3.2), 1.1, PRISMA_L[(k + j) % 6], 0.4)
+        bola(m, c[0], 1.6, c[2], 1, 1, 1, ORO[0])
+    for k in range(7):
+        a = rnd.uniform(0, math.tau); rr = rnd.uniform(4, 16)
+        c = (math.cos(a) * rr, rnd.uniform(1, 3), math.sin(a) * rr - 6)
+        bola(m, *c, rnd.uniform(2, 3.2), rnd.uniform(1, 1.6), rnd.uniform(2, 3.2),
+             lambda x, y, z, c=c: PERLA[0] if y > c[1] else (PRISMA_L[5] if h(x, y, z) > 0.7 else PERLA[2]))
+
+    # ---------- patas traseras de ciervo, plantadas
+    for sx, dz in ((-1, 5), (1, -6)):                                # una pata adelante y otra atrás, bien plantadas
+        pata = [(sx * 6, 26, -12), (sx * 7, 16, -16 + dz), (sx * 7, 8, -11 + dz), (sx * 7, 2, -12 + dz)]
+        tubo(m, pata, [5.5, 3.6, 2.4, 2.2], escamas)
+        bola(m, sx * 7, 1.2, -11.5 + dz, 2.6, 1.4, 3, ORO[3])          # pezuña de oro
+        for k in range(3):                                           # mechones de llama en los tobillos
+            llama((sx * 7, 8, -12 + dz), (sx * (7 + rnd.uniform(1, 3)), 5 + k, -18 - k + dz), 1.2)
+    # ---------- cuerpo encabritado
+    torso = [(0, 25, -12), (0, 37, -6), (0, 49, 1)]
+    tubo(m, torso, [8.5, 9, 8.5], escamas)
+    tubo(m, [(0, 23, -9), (0, 35, -2), (0, 46, 4.5)], [5.5, 6, 5.5], vientre)    # vientre de perla
+    # ---------- patas delanteras alzadas, dobladas
+    for sx in (-1, 1):
+        pata = [(sx * 5.5, 49, 3), (sx * 7, 54, 12), (sx * 7, 47, 17), (sx * 7, 43, 21)]
+        tubo(m, pata, [4.2, 3, 2.3, 2.1], escamas)
+        bola(m, sx * 7, 42.5, 21.5, 2.5, 2, 2.4, ORO[3])
+        for k in range(2):
+            llama((sx * 7, 47, 17), (sx * (7 + rnd.uniform(1, 3)), 41 + k, 14 - k * 1.5), 1.1)
+    # ---------- cuello largo y cabeza de dragón-ciervo
+    cuello = curva((0, 51, 2), (0, 64, 1), (0, 72, 9), 12)
+    tubo(m, cuello, [6.5 - k * 0.22 for k in range(len(cuello))], escamas)
+    # la cabeza se arma aparte un poco más grande y se pega en su lugar (más presencia)
+    m_cuerpo, m = m, ModeloEscalado()
+    ESC_c, ESC = ESC, ESC * 1.3
+    HC = (0, 74, 11)
+    bola(m, *HC, 5.5, 5, 6, escamas)
+    tubo(m, [(0, 74, 14), (0, 72.5, 22)], [4, 2.6], escamas)          # hocico
+    tubo(m, [(0, 70.5, 14), (0, 68.5, 20.5)], [2.8, 1.8], vientre)    # mandíbula entreabierta
+    bola(m, 0, 63.4, 24, 1.6, 1, 2, (120, 68, 35))
+    for sx in (-1, 1):
+        cono(m, (sx * 1.6, 71.6, 21), (sx * 1.6, 70, 21.4), 0.5, PERLA[0], 0.2)     # colmillitos
+        _ojo(m, (sx * 3.7, 75.6, 15.5), 1.5, JADE[1])
+        bola(m, sx * 3.6, 69.6, 20, 2.4, 0.8, 1.6, ORO[1])            # ceja de oro
+        # bigotes de dragón: dos hilos de luz que flotan hacia atrás
+        bigote = curva((sx * 2.2, 72.5, 21), (sx * 9, 74, 25), (sx * 14, 68, 13), 14)
+        bigote += curva(bigote[-1], (sx * 18, 62, 5), (sx * 16, 66, -3), 10)[1:]
+        tubo(m, bigote, [0.55] * len(bigote), lambda x, y, z: ORO[0] if h(x, y, z) > 0.5 else JADE[0], paso=0.4)
+        # astas de oro hacia atrás
+        asta = curva((sx * 3, 78, 8), (sx * 8, 84, 3), (sx * 10, 87, -5), 10)
+        tubo(m, asta, [1.4 - k * 0.09 for k in range(len(asta))], ORO[2])
+        for t in (3, 6):
+            p = asta[t]
+            cono(m, p, (p[0] + sx * 1.5, p[1] + 4, p[2] + 1), 0.7, ORO[1], 0.2)
+        # orejas
+        cono(m, (sx * 4.2, 77, 8), (sx * 8, 78, 5), 1.3, PERLA[1], 0.3)
+    # ---------- el cuerno: un cristal en espiral, el más alto, con el núcleo de luz
+    base_c, punta_c = (0, 78, 13), (0, 104, 22)
+    largo = math.dist(base_c, punta_c)
+    cono(m, base_c, punta_c, 3.4, lambda x, y, z: degradado(CRIST, 0.15 + 0.85 * (math.dist((x, y, z), base_c) / largo)), 0.3)
+    for k in range(40):                                              # espiral de oro alrededor
+        t = k / 40
+        a = t * math.tau * 4
+        c = tuple(base_c[j] + (punta_c[j] - base_c[j]) * t for j in range(3))
+        rr = 3.5 * (1 - t) + 0.4
+        m.put(c[0] + math.cos(a) * rr, c[1], c[2] + math.sin(a) * rr, ORO[1])
+    for k in range(10):                                              # destellos en la punta
+        a = math.tau * k / 10
+        cono(m, punta_c, (punta_c[0] + math.cos(a) * 5, punta_c[1] + math.sin(a) * 5, punta_c[2]), 0.5, PERLA[0], 0.1)
+    bola(m, *punta_c, 1.6, 1.6, 1.6, CRIST[0])
+    corr = tuple(round(c * (ESC_c - ESC)) for c in (0, 74, 11))
+    for (x, y, z), col in m.v.items():
+        m_cuerpo.v[(x + corr[0], y + corr[1], z + corr[2])] = col
+    m, ESC = m_cuerpo, ESC_c
+    # ---------- melena de llamas de luz por el cuello y el lomo
+    for k in range(len(cuello)):
+        p = cuello[k]
+        if k % 2:
+            continue
+        for sx in (-1, 1):
+            b = (p[0] + sx * 2.5, p[1] + 3, p[2] - 3)
+            llama(b, (b[0] + sx * rnd.uniform(3, 6), b[1] + rnd.uniform(4, 9), b[2] - rnd.uniform(6, 11)), 1.8)
+    for k in range(6):
+        t = k / 5
+        p = tuple(torso[0][j] + (torso[2][j] - torso[0][j]) * t for j in range(3))
+        b = (p[0], p[1] + 7, p[2] - 3)
+        llama(b, (b[0] + rnd.uniform(-2, 2), b[1] + rnd.uniform(4, 8), b[2] - rnd.uniform(7, 12)), 2.0)
+    # ---------- cola larga de llamas que sube como una aurora
+    cola = curva((0, 25, -17), (0, 14, -34), (0, 36, -42), 16)
+    cola += curva(cola[-1], (0, 52, -46), (4, 60, -36), 10)[1:]
+    tubo(m, cola, [2.6 - k * 0.08 for k in range(len(cola))], escamas)
+    for i in range(4, len(cola), 2):
+        p = cola[i]
+        for sx in ((-1, 1) if i % 4 == 0 else (1,)):
+            llama(p, (p[0] + sx * rnd.uniform(3, 6), p[1] + rnd.uniform(2, 6), p[2] - rnd.uniform(3, 7)), 1.8)
+    # ---------- polvo de luz y prismas flotando
+    for i in range(14):
+        p = (rnd.uniform(-30, 30), rnd.uniform(10, 90), rnd.uniform(-30, 30))
+        cono(m, (p[0], p[1] - 2, p[2]), (p[0], p[1] + 2, p[2]), 1, PRISMA_L[i % 6], 0.2)
+    _luciernagas(m, rnd, 80, (-34, 34, 2, 105, -34, 34), [ORO[0], PERLA[0], JADE[0]])
+    girar(m, 35)                                                     # de perfil: se ve encabritado
+    # ---------- sol detrás: disco con rayos, de cara a la cámara
+    cam = _norm((0.62, 0.0, 0.66))
+    S = (-cam[0] * 16, 60, -cam[2] * 16)
+    ladoS = _norm((cam[2], 0, -cam[0]))
+    for k in range(int(30 * 9)):
+        a = math.tau * k / 270
+        for rr in (29, 29.6, 22):
+            p = tuple(S[j] + ladoS[j] * math.cos(a) * rr + (0, 1, 0)[j] * math.sin(a) * rr for j in range(3))
+            m.put(*p, ORO[1] if rr > 20 else ORO[0])
+    for k in range(24):
+        a = math.tau * k / 24
+        largo = 40 if k % 2 == 0 else 34
+        p0 = tuple(S[j] + ladoS[j] * math.cos(a) * 30.5 + (0, 1, 0)[j] * math.sin(a) * 30.5 for j in range(3))
+        p1 = tuple(S[j] + ladoS[j] * math.cos(a) * largo + (0, 1, 0)[j] * math.sin(a) * largo for j in range(3))
+        cono(m, p0, p1, 1.4 if k % 2 == 0 else 0.9, lambda x, y, z: ORO[0] if h(x, y, z) > 0.4 else ORO[1], 0.2)
+    for k in range(12):                                              # runas dentro del disco
+        a = math.tau * k / 12
+        p = tuple(S[j] + ladoS[j] * math.cos(a) * 25.8 + (0, 1, 0)[j] * math.sin(a) * 25.8 for j in range(3))
+        bola(m, *p, 0.9, 0.9, 0.9, JADE[1] if k % 2 else PERLA[0])
+
+    return m
+
+
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
         ("Ignarok, el Dragón de Magma", dragon_magma,
@@ -4607,9 +4768,9 @@ ELEMENTOS = [
         ("Lysandra, la Mantis Orquídea del Alba", mantis_alba,
          ["Guadañas de cristal que cortan en cruz", "Se disfraza entre las flores y ataca de sorpresa",
           "Sus alas de vitral parten la luz en seis rayos de colores"]),
-        ("Aurelion, el León Alado del Sol", leon_solar,
-         ["Rugido solar: su melena estalla en rayos en todas direcciones", "Alas de prisma: parten la luz en 6 rayos de colores que barren la arena",
-          "Círculo de runas: dentro, él se cura; afuera, tú te quemas"]),
+        ("Kirion, el Kirin de la Aurora", kirin_aurora,
+         ["Se encabrita y su cuerno de cristal lanza un rayo que cruza la arena", "El sol a su espalda gira: cada rayo que apunta al suelo quema",
+          "Galope de aurora: corre en círculo dejando un rastro de llamas de luz"]),
     ]),
     ("oscuridad", "Oscuridad", (200, 110, 255), (10, 4, 18), [
         ("Mortcervo, el Ciervo Cráneo del Vacío", ciervo_craneo,
