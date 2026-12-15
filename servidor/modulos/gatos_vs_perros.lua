@@ -53,7 +53,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
     servidor -> uno      OP_GOLPE_ENTRANTE {n, atacante, danio, habilidad, fisico, ignora, ejecuta}  le pegaron: aplica
                                     lo suyo y contesta con OP_GOLPE_RESULTADO
                          OP_APOYO_ENTRANTE {id, de, m, du, co}  un aliado le tiró esa habilidad de apoyo (m = su mejora
-                                    de rango; du = s de más por Raíces; co = Corriente: +10% velocidad 3 s)
+                                    de rango; du = s de más por Raíces; co = Corriente: mejora de su rango, +10% velocidad 3 s
+                                    en el rango 1; as en OP_ESTADO = Aura serena: mejora de su rango)
                          OP_CUBRIR_ENTRANTE {de, d}  cubre a de (Cubrir aliado): recibe d de un golpe de monstruo
     servidor -> todos    OP_REVIVIR {objetivo}            un aliado lo levantó del KO (sin volver a la base)
   PvP igual que contra monstruos: cada cliente calcula su daño con todo lo suyo (mejoras, pasivas, cartas, crítico)
@@ -205,20 +206,22 @@ local NIVEL_MAX_MUNECO = 3                   -- hasta aquí el cliente puede sub
 local EXP_POR_NIVEL_KO = 40                  -- experiencia por KO en PvP = 40 x nivel del derrotado
 local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "agilidad", "critico" }   -- sin "velocidad": la da la agilidad
 
--- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, nivel, previa} }
+-- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, rama, fila, requiere, rango_max, mejora, ...} }
+-- Árbol como el del WoW (herramientas/habilidades.py): la fila f de una rama pide PUNTOS_FILA·f puntos gastados en
+-- las filas de arriba de esa rama; "requiere" pide la de la flecha. Las "mejora" no van en slots.
 local HABILIDADES = {}
+local PUNTOS_FILA = 5
 do
   local ok, txt = pcall(nk.file_read, "datos/habilidades.json")
   if ok and txt then
     local datos = nk.json_decode(txt)
     for _, r in ipairs(datos.razas or {}) do
       local lista = {}
-      for _, rama in ipairs(r.ramas or {}) do
-        local previa = nil
+      for i, rama in ipairs(r.ramas or {}) do
         for _, h in ipairs(rama.habilidades or {}) do
-          lista[h.id] = { tipo = h.tipo, nivel = h.nivel, previa = previa, mec = h.mecanica,
+          lista[h.id] = { tipo = h.tipo, nivel = h.nivel, rama = i, fila = h.fila or 0, requiere = h.requiere,
+                          rango_max = h.rango_max or 5, mejora = h.mejora, mec = h.mecanica,
                           enfriamiento = h.enfriamiento or 1 }
-          previa = h.id
         end
       end
       HABILIDADES[r.id] = lista
@@ -496,17 +499,29 @@ local function validar_progreso(pr, raza, base)
     if not entero(r, 1, RANGO_MAX) then
       return nil, "rango inválido: " .. id
     end
-    if nivel < h.nivel then
-      return nil, "habilidad de nivel " .. h.nivel .. ": " .. id
-    end
     rangos[id] = r
     suma_h = suma_h + r
   end
-  for id, _ in pairs(rangos) do
-    local previa = lista[id].previa
-    if previa and not rangos[previa] then
-      return nil, "falta la anterior de la rama: " .. id
+  -- reglas del árbol (filas y flechas). Un árbol de antes (dic 2026, cuando se pedía nivel) que no las cumpla no
+  -- se rechaza: se devuelven todos sus puntos y se vacían los slots (el cliente hace lo mismo al cargar).
+  local function arbol_ok()
+    for id, r in pairs(rangos) do
+      local h = lista[id]
+      if r > h.rango_max then return false end
+      if h.requiere and not rangos[h.requiere] then return false end
+      local antes = 0
+      for id2, r2 in pairs(rangos) do
+        local h2 = lista[id2]
+        if h2.rama == h.rama and h2.fila < h.fila then antes = antes + r2 end
+      end
+      if antes < PUNTOS_FILA * h.fila then return false end
     end
+    return true
+  end
+  if not arbol_ok() then
+    pr.puntos_habilidad = pr.puntos_habilidad + suma_h
+    rangos, suma_h = {}, 0
+    pr.activas, pr.pasivas = { "", "", "", "" }, { "", "" }
   end
   local puntos_habilidad = pr.puntos_habilidad + extra
   if suma_h + puntos_habilidad ~= nivel then
@@ -921,7 +936,16 @@ local function exp_monstruo(state, yo, datos, dispatcher, parte, con_oro)
 end
 
 local function mejora_rango(pr, id)
-  return 1 + 0.15 * math.max(0, (pr.rangos[id] or 1) - 1)
+  local m = 1 + 0.15 * math.max(0, (pr.rangos[id] or 1) - 1)
+  -- y las mejoras del árbol que apuntan a esa habilidad ("danio": % por rango)
+  local lista = HABILIDADES[tostring(id):match("^(.-)__") or ""] or {}      -- el id empieza con la raza
+  for t, r in pairs(pr.rangos or {}) do
+    local h = lista[t]
+    if h and h.tipo == "mejora" and h.mejora and h.mejora.habilidad == id and h.mejora.danio then
+      m = m + h.mejora.danio / 100 * r
+    end
+  end
+  return m
 end
 
 -- Cuántos golpes puede dar un lanzamiento como máximo (contra jugadores) y por cuánto tiempo (ticks).
@@ -1023,7 +1047,7 @@ function P.bono_pasivas(j, tabla)
         local k = resto:find("__", 1, true)
         clave = k and resto:sub(1, k - 1) or resto
       end
-      b = b + (tabla[clave] or 0)
+      b = b + (tabla[clave] or 0) * mejora_rango(j.progreso, id)   -- las equipadas suben con su rango
     end
   end
   return b
@@ -1031,10 +1055,18 @@ end
 
 -- ¿Tiene equipada la pasiva "rama__slug"?
 function P.tiene_pasiva(j, slug)
+  return P.mejora_pasiva(j, slug) > 0
+end
+
+-- Mejora de rango (1..1,6, como mejora_rango) de la pasiva "rama__slug" equipada; 0 si no la tiene.
+-- Las pasivas equipables suben +15% por rango igual que las activas (cliente: Progresion.PASIVAS_RANGO).
+function P.mejora_pasiva(j, slug)
   for _, id in ipairs(j.progreso.pasivas or {}) do
-    if type(id) == "string" and id:sub(-(#slug + 2)) == "__" .. slug then return true end
+    if type(id) == "string" and id:sub(-(#slug + 2)) == "__" .. slug then
+      return mejora_rango(j.progreso, id)
+    end
   end
-  return false
+  return 0
 end
 
 P.CERCA = 4                                   -- "aliados cerca" (el radio de Bandera del bando)
@@ -1042,7 +1074,7 @@ P.SIETE_VIDAS = 180 * TICKS
 
 -- Segundos de más de una habilidad por las pasivas del que la lanza (Raíces: el Tótem de vida dura 3 s más).
 function P.duracion_extra(j, id)
-  if id == "golden_retriever__totem_de_vida" and P.tiene_pasiva(j, "raices") then return 3 end
+  if id == "golden_retriever__totem_de_vida" then return 3 * P.mejora_pasiva(j, "raices") end
   return 0
 end
 
@@ -1156,7 +1188,9 @@ function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, h
     atacante = id_atacante, objetivo = id_otro, danio = danio, vida = math.floor(otro.vida), vm = P.vm_de(otro),
     habilidad = habilidad, forzado = forzado or nil, cu = cubre > 0 and cubre or nil, sv = siete or nil }))
   if otro.vida <= 0 then
-    if yo and P.tiene_pasiva(yo, "hijo_del_nilo") then P.dar_cura(yo, P.vm_de(yo) * 0.02 * 1.5) end
+    if yo and P.tiene_pasiva(yo, "hijo_del_nilo") then
+      P.dar_cura(yo, P.vm_de(yo) * 0.02 * P.mejora_pasiva(yo, "hijo_del_nilo") * 1.5)
+    end
     otro.ko = state.bg and (BG.reaparece or 5) * TICKS or TICKS_KO
     otro.m = false
     otro.pendientes = nil
@@ -1436,7 +1470,8 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
     if l.mec.cubre then                       -- Cubrir aliado: el Pastor se lleva su parte de cada golpe
       otro.cubierto = { por = id_yo, hasta = state.tick + (l.mec.duracion or 1) * TICKS, pct = l.mec.cubre }
     end
-    local co = (l.mec.cura or l.mec.cura_s) and P.tiene_pasiva(yo, "corriente") or nil
+    local co = (l.mec.cura or l.mec.cura_s) and P.tiene_pasiva(yo, "corriente") and P.mejora_pasiva(yo, "corriente")
+               or nil
     dispatcher.broadcast_message(P.OP_APOYO_ENTRANTE, nk.json_encode({ id = datos.id, de = id_yo, m = m,
       du = du > 0 and du or nil, co = co }), { otro.presencia })
   end
@@ -2898,7 +2933,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
                             iv = j.ko == 0 and j.iv == true or nil,
-                            as = P.tiene_pasiva(j, "aura_serena") or nil,
+                            as = P.tiene_pasiva(j, "aura_serena") and P.mejora_pasiva(j, "aura_serena") or nil,
                             vu = j.ko == 0 and j.vu == true })
     end
   end
