@@ -72,34 +72,42 @@ float crater(vec2 p, vec2 centro, float radio) {
 	return 1.0 - smoothstep(radio * 0.70, radio, length(p - centro));
 }
 
-// Iluminación precalculada de seis bancos de cúmulos superpuestos.
-// El valor de la textura controla el tono de gris, nunca la transparencia.
+// La tormenta es opaca. La luz difusa atraviesa el estrato del fondo
+// y recorta el borde inferior del frente oscuro que pasa sobre el jugador.
 uniform sampler2D banco_tormenta : repeat_enable, filter_linear_mipmap;
 
 vec3 temporal(vec3 v, float dia) {
-	float elev = asin(clamp(v.y,0.0,1.0));
-	float az = atan(v.z,v.x+0.000001)/TAU;
+	float h = asin(clamp(v.y,0.0,1.0));
+	float a = atan(v.z,v.x+0.000001)/TAU;
+	float avance = a+fase_viento;
 	float lod = detalle ? 0.0 : 1.0;
-	float altura = elev*0.69 + 0.022;
-	vec2 uv = vec2(az+fase_viento,altura);
-	// Deriva lenta, periódica y continua entre las capas.
-	uv.x += 0.008*sin(TAU*(fase_viento-altura*1.25));
-	uv.y += 0.009*sin(TAU*(az*3.0+fase_viento*2.0));
-	float luz = textureLod(banco_tormenta,uv,lod).r;
-	// En el cenit se pasa a una proyección plana sin la singularidad del azimut.
-	if (elev>0.88) {
-		vec2 polo = vec2(0.41+fase_viento,0.53)+v.xz*vec2(0.145,0.65);
-		float techo = textureLod(banco_tormenta,polo,lod).r;
-		luz = mix(luz,techo,smoothstep(0.88,1.24,elev));
+	vec2 polo = vec2(0.31+fase_viento,0.5)+v.xz*vec2(0.12,0.46);
+	float techo = textureLod(banco_tormenta,polo,3.6+lod).r;
+	vec3 grafito = vec3(0.095,0.104,0.136);
+	vec3 plomo = vec3(0.325,0.35,0.412);
+	vec3 alto = mix(grafito,plomo,techo*0.78);
+	vec3 cielo = alto;
+	if (h<0.97) {
+		float onda = sin(TAU*avance*3.0+0.4);
+		float relieve = textureLod(banco_tormenta,vec2(avance,0.75-h*0.69),1.85+lod*0.48).r;
+		float borde = 0.32+0.096*onda+0.037*sin(TAU*avance*6.0)+0.040*(relieve-0.4);
+		float d = h-borde;
+		float claridad = 0.5+0.5*cos(TAU*(avance*2.0+0.13));
+		vec3 perla = mix(vec3(0.60,0.65,0.755),vec3(1.0,0.88,0.75),claridad);
+		vec3 fondo = mix(perla,plomo,smoothstep(0.015,0.52,h+0.06*(techo-0.4)));
+		float volumen = textureLod(banco_tormenta,vec2(a+2.0*fase_viento,clamp(h*1.14,0.01,0.97)),1.22+lod*0.55).r;
+		vec3 lejos = mix(vec3(0.25,0.27,0.34),vec3(0.68,0.69,0.74),volumen);
+		fondo = mix(fondo,lejos,0.51*(1.0-smoothstep(0.14,0.30,h)));
+		float filo = 1.0-smoothstep(0.0,0.096,abs(d+0.034));
+		fondo += vec3(0.20,0.18,0.15)*filo*(0.3+claridad);
+		vec3 base = mix(grafito,plomo,0.18+0.66*relieve);
+		float manto = textureLod(banco_tormenta,vec2(avance+0.065,clamp(0.40-d*0.91,0.03,0.94)),1.65+lod*0.55).r;
+		base += vec3(0.19,0.18,0.18)*(manto-0.3);
+		base += vec3(0.085,0.084,0.10)*(1.0-smoothstep(0.0,0.09,d));
+		cielo = mix(fondo,base,smoothstep(-0.081,0.059,d));
+		cielo = mix(cielo,alto,smoothstep(0.52,0.96,h));
 	}
-	vec3 carbon = vec3(0.079,0.084,0.096);
-	vec3 plomo = vec3(0.283,0.30,0.325);
-	vec3 ceniza = vec3(0.53,0.55,0.58);
-	vec3 nube = mix(carbon,plomo,smoothstep(0.0,0.56,luz));
-	nube = mix(nube,ceniza,smoothstep(0.44,1.0,luz));
-	float bruma = 1.0-smoothstep(0.0,0.25,v.y);
-	nube = mix(nube,vec3(0.40,0.41,0.43),0.91*bruma);
-	return nube * mix(0.48,1.0,dia);
+	return cielo*mix(vec3(0.47,0.54,0.69),vec3(1.0),dia);
 }
 
 void sky() {
