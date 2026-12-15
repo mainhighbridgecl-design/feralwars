@@ -21068,6 +21068,24 @@
    "color": "#9fd8ff"
   },
   {
+   "id": "carta_lince_salvaje",
+   "tipo": "carta",
+   "monstruo": "lince_salvaje",
+   "nombre": "Carta de Lince salvaje",
+   "tramo": 2,
+   "nivel": 12,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "stats": {
+     "critico": 4
+    }
+   },
+   "texto": "+4 Crítico",
+   "color": "#9fd8ff"
+  },
+  {
    "id": "carta_mapache",
    "tipo": "carta",
    "monstruo": "mapache",
@@ -21155,6 +21173,24 @@
    },
    "texto": "5% de envenenar al golpear",
    "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_jabali_bravo",
+   "tipo": "carta",
+   "monstruo": "jabali_bravo",
+   "nombre": "Carta de Jabalí bravo",
+   "tramo": 3,
+   "nivel": 22,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "stats": {
+     "defensa": 6
+    }
+   },
+   "texto": "+6 Defensa",
+   "color": "#9fd8ff"
   },
   {
    "id": "carta_pulga_gigante",
@@ -21253,6 +21289,22 @@
    },
    "texto": "6% de derribar durante 1 s",
    "color": "#f0b8ff"
+  },
+  {
+   "id": "carta_lobo_alfa",
+   "tipo": "carta",
+   "monstruo": "lobo_alfa",
+   "nombre": "Carta de Lobo alfa",
+   "tramo": 4,
+   "nivel": 33,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "zapatos",
+   "efectos": {
+    "velocidad": 5
+   },
+   "texto": "+5% de velocidad de movimiento",
+   "color": "#9fd8ff"
   },
   {
    "id": "carta_oso_nieves",

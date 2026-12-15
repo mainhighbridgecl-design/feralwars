@@ -178,6 +178,10 @@ CARTAS = {
     "mapache_espectral": ("zapatos", {"invisible": {"prob": 0.05, "dur": 2.0}},
                           "Al recibir un golpe, 5% de volverte invisible durante 2 s"),
     "dragon_fuego_anciano": ("arma", {"danio": 15, "quemado_doble": True}, "+15% de todo tu daño y tus quemaduras duran el doble"),
+    # minijefes basados en las monturas (herramientas/minijefes_monturas.py)
+    "lince_salvaje": ("arma", {"stats": {"critico": 4}}, "+4 Crítico"),
+    "jabali_bravo": ("armadura", {"stats": {"defensa": 6}}, "+6 Defensa"),
+    "lobo_alfa": ("zapatos", {"velocidad": 5}, "+5% de velocidad de movimiento"),
 }
 MONSTRUOS = os.path.join(RAIZ, "juego", "datos", "monstruos.json")
 

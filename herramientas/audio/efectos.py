@@ -479,6 +479,37 @@ def _():
     return sala(x, 1.2, 0.25)
 
 
+# ---- minijefes de las monturas (lince, lobo y jabalí salvajes)
+@ef("lince_rugido", -3)
+def _():
+    n, t = T(0.75)
+    x = voz(260, 150, 0.75, "eaa", vib=0.04, ronco=0.45, curva=0.7)
+    x += paso_banda(ruido(n, 81), 900, 4200) * np.exp(-t / 0.25) * 0.35   # bufido de gato grande
+    return sala(x, 0.7, 0.18)
+
+
+@ef("lobo_aullido", -2)
+def _():
+    a = voz(240, 420, 0.5, "uo", vib=0.015, ronco=0.05, curva=0.6)
+    b = voz(420, 400, 0.9, "ooa", vib=0.03, ronco=0.05)
+    c = voz(400, 210, 0.6, "aou", vib=0.04, ronco=0.08, curva=1.4)
+    f = int(0.02 * SR)
+    for x0, x1 in ((a, b), (b, c)):
+        x0[-f:] *= np.linspace(1, 0.7, f)
+        x1[:f] *= np.linspace(0.7, 1, f)
+    return sala(np.concatenate([a, b, c]), 1.6, 0.35)
+
+
+@ef("jabali_bufido", -3)
+def _():
+    def gru(f, seg, sem):
+        n, t = T(seg)
+        x = voz(f, f * 0.7, seg, "oa", ronco=0.7, curva=0.6)
+        return x + paso_bajo(ruido(n, sem), 500) * np.sin(np.pi * t / seg) * 0.6
+    x = np.concatenate([gru(95, 0.22, 82), np.zeros(int(0.06 * SR)), gru(85, 0.4, 83)])
+    return sala(x, 0.6, 0.15)
+
+
 @ef("jefe_aparece", -2)
 def _():
     x = notas([("D3", 0, 1), ("Ab3", 1, 1), ("D3", 2, 3)], lambda f, d, v: metal(f, d, v), 0.22)
