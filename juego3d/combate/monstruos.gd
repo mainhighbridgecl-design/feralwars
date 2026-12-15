@@ -203,14 +203,14 @@ func _aparecer(idx: int) -> void:
 		ficha.escala = float(ficha.get("escala",1.0)) * 1.25
 		ficha.rango = "jefe"
 	m.preparar(ficha, Vector3(float(p["x"]), mundo.superficie(c), float(p["z"])))
-	m.derrotado.connect(func(mm: Node3D) -> void: _al_derrotar(idx, mm.get("ultimo_de_bot") == true))
+	m.derrotado.connect(func(mm: Node3D) -> void: _al_derrotar(idx, mm.get("ultimo_de_bot") == true, mm))
 	_vivos[idx] = m
 	if _tick >= 0:
 		m.esperando_red = true
 		_consulta = 0.0
 
 
-func _al_derrotar(idx: int, de_bot := false) -> void:
+func _al_derrotar(idx: int, de_bot := false, quien: Node3D = null) -> void:
 	var d: Dictionary = _datos[str(_puntos[idx]["tipo"])]
 	_vuelve_en[idx] = float(d["reaparece"])
 	var m = _vivos.get(idx)
@@ -218,12 +218,12 @@ func _al_derrotar(idx: int, de_bot := false) -> void:
 		return
 	if Red.progreso != null and not de_bot:          # lo que derrota un bot no da experiencia ni botín
 		Red.exp_monstruo(str(d["id"]))          # en línea el servidor valida y suma la misma exp
-		_recompensa(d)
+		_recompensa(d, quien)
 
 
-func _recompensa(d: Dictionary) -> void:
+func _recompensa(d: Dictionary, quien: Node3D = null) -> void:
 	if jugador != null and jugador.get("lanzador") != null:
-		jugador.lanzador.al_derrotar_enemigo()      # Hijo del Nilo
+		jugador.lanzador.al_derrotar_enemigo(quien)      # Hijo del Nilo, Sigue el rastro
 	# cartas de experiencia: el servidor suma lo mismo (mira las cartas del equipo guardado)
 	Red.progreso.sumar_exp(int(round(int(d["exp"]) * (1.0 + float(Red.progreso.efectos_cartas()["exp"]) / 100.0))))
 	if not Red.en_mundo:
@@ -242,20 +242,24 @@ func _soltar_botin(d: Dictionary) -> void:
 	var ec: Dictionary = Red.progreso.efectos_cartas()
 	var mas_mat := float(ec["materiales"]) / 100.0       # carta del Ratón ladrón: a veces un material más
 	var mas_poc := 1.0 + float(ec["pociones"]) / 100.0   # carta del Mapache: más pociones
+	var mb := 1.0                                        # Manos rápidas (Gato negro): +15% de botín
+	if jugador != null and jugador.get("lanzador") != null:
+		mb += jugador.lanzador.botin_extra()
+	mas_poc *= mb
 	var sale := {}
-	if randf() < float(pb.get("comun", 0.0)):
+	if randf() < float(pb.get("comun", 0.0)) * mb:
 		_sumar(sale, "mat_%d_%s" % [t, "a" if randf() < 0.6 else "b"], 1 if rango == "normal" else 3)
-	if randf() < float(pb.get("comun_extra", 0.0)):
+	if randf() < float(pb.get("comun_extra", 0.0)) * mb:
 		_sumar(sale, "mat_%d_%s" % [t, "b" if randf() < 0.6 else "a"], 1 if rango == "normal" else 3)
-	if randf() < float(pb.get("esencia", 0.0)):
+	if randf() < float(pb.get("esencia", 0.0)) * mb:
 		_sumar(sale, "mat_%d_esencia" % t, 1 if rango != "jefe" else 2)
-	if randf() < float(pb.get("nucleo", 0.0)):
+	if randf() < float(pb.get("nucleo", 0.0)) * mb:
 		_sumar(sale, "mat_%d_nucleo" % t, 1)
 	if mas_mat > 0.0 and randf() < mas_mat:
 		_sumar(sale, "mat_%d_%s" % [t, "a" if randf() < 0.5 else "b"], 1)
 	if randf() < float(pu.get("pocion", 0.0)) * mas_poc:
 		_sumar(sale, "pocion_%d" % t, 1 if rango == "normal" else 2)
-	if randf() < float(pu.get("pergamino", 0.0)):
+	if randf() < float(pu.get("pergamino", 0.0)) * mb:
 		_sumar(sale, "pergamino_regreso", 1)
 	# material de montura: solo minijefes y jefes, cada uno el suyo (las versiones fuertes del centro, el de su modelo)
 	var bm: Dictionary = f.get("botin_montura", {})
@@ -283,7 +287,10 @@ func _soltar_oro_local(d: Dictionary) -> void:
 	if randf() >= float(r.get("prob", 0.0)):
 		return
 	var n := int(floor(float(r.get("base", 1)) + int(d.get("nivel", 1)) * float(r.get("por_nivel", 0.0))))
-	Red.sumar_oro_local(randi_range(maxi(1, ceili(n / 2.0)), maxi(1, n)))
+	var oro := float(randi_range(maxi(1, ceili(n / 2.0)), maxi(1, n)))
+	if jugador != null and jugador.get("lanzador") != null:
+		oro *= 1.0 + jugador.lanzador.botin_extra()     # Manos rápidas: lo que sobra de la parte entera, al azar
+	Red.sumar_oro_local(int(oro) + (1 if randf() < oro - floorf(oro) else 0))
 
 
 static func _sumar(d: Dictionary, id: String, n: int) -> void:

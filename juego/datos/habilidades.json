@@ -94,7 +94,7 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Estocada",
+       "nombre": "Estocada del león",
        "icono": "garras",
        "mana": 12,
        "enfriamiento": 8,
@@ -103,14 +103,14 @@
        "col": 2,
        "nivel": 6,
        "rango_max": 5,
-       "efecto": "Estela recta azul de la lanza con destello en la punta.",
+       "efecto": "Una franja recta de luz plateada que sale de la punta del mandoble y se deshace en cubitos.",
        "mecanica": {
         "forma": "linea",
-        "alcance": 3,
-        "pct": 140,
+        "alcance": 4,
+        "pct": 170,
         "perfora": true
        },
-       "id": "maine_coon__estocada"
+       "id": "maine_coon__estocada_del_leon"
       },
       {
        "tipo": "pasiva",
@@ -546,6 +546,22 @@
        "id": "esfinge__bola_de_fuego"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Llama viva",
+       "icono": "fuego",
+       "texto": "Bola de fuego hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "esfinge__bola_de_fuego",
+        "danio": 10
+       },
+       "requiere": "esfinge__bola_de_fuego",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "esfinge__llama_viva"
+      },
+      {
        "tipo": "activa",
        "nombre": "Muro de llamas",
        "icono": "fuego",
@@ -569,6 +585,48 @@
        "id": "esfinge__muro_de_llamas"
       },
       {
+       "tipo": "activa",
+       "nombre": "Dardo de fuego",
+       "icono": "fuego",
+       "mana": 9,
+       "enfriamiento": 4,
+       "texto": "Dardo rápido que quema al que toca (110% y quema 20% en 3 s).",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 8,
+        "radio": 1,
+        "pct": 110,
+        "estado": {
+         "tipo": "quemado",
+         "s": 3,
+         "valor": 20
+        }
+       },
+       "efecto": "Un dardo de cubitos naranjas que deja chispas en el aire.",
+       "elemento": "fuego",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "esfinge__dardo_de_fuego"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Fuego eterno",
+       "icono": "fuego",
+       "texto": "Muro de llamas se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "esfinge__muro_de_llamas",
+        "enfriamiento": -1
+       },
+       "requiere": "esfinge__muro_de_llamas",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "esfinge__fuego_eterno"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Brasas",
        "icono": "fuego",
@@ -578,6 +636,28 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "esfinge__brasas"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Columna de fuego",
+       "icono": "fuego",
+       "mana": 20,
+       "enfriamiento": 12,
+       "texto": "Del suelo sube una columna de fuego tras 0,6 s (220% en área chica).",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 6,
+        "radio": 1.8,
+        "pct": 220,
+        "retraso": 0.6
+       },
+       "efecto": "Un círculo rojo en el suelo y después una columna de llamas que sube.",
+       "elemento": "fuego",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "esfinge__columna_de_fuego"
       },
       {
        "tipo": "activa",
@@ -591,7 +671,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "esfinge__brasas",
+       "requiere": "esfinge__columna_de_fuego",
        "efecto": "Círculo rojo de aviso en el suelo; cae una roca de lava con estela y deja un cráter brillante que se apaga.",
        "mecanica": {
         "forma": "area",
@@ -636,6 +716,22 @@
        "id": "esfinge__lanza_de_hielo"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Hielo afilado",
+       "icono": "hielo",
+       "texto": "Lanza de hielo hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "esfinge__lanza_de_hielo",
+        "danio": 10
+       },
+       "requiere": "esfinge__lanza_de_hielo",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "esfinge__hielo_afilado"
+      },
+      {
        "tipo": "activa",
        "nombre": "Nova helada",
        "icono": "hielo",
@@ -660,6 +756,48 @@
        "id": "esfinge__nova_helada"
       },
       {
+       "tipo": "activa",
+       "nombre": "Fragmentos de hielo",
+       "icono": "hielo",
+       "mana": 11,
+       "enfriamiento": 6,
+       "texto": "Abanico de esquirlas en cono (120%) que frena 30% por 2 s.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 4,
+        "angulo": 70,
+        "pct": 120,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 30
+        }
+       },
+       "efecto": "Esquirlas celestes que salen en abanico desde las patas.",
+       "elemento": "agua",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "esfinge__fragmentos_de_hielo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Invierno",
+       "icono": "hielo",
+       "texto": "Nova helada se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "esfinge__nova_helada",
+        "enfriamiento": -1
+       },
+       "requiere": "esfinge__nova_helada",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "esfinge__invierno"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Escarcha",
        "icono": "hielo",
@@ -669,6 +807,30 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "esfinge__escarcha"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Prisión de hielo",
+       "icono": "hielo",
+       "mana": 18,
+       "enfriamiento": 16,
+       "texto": "Encierra al enemigo en hielo (150%) y lo congela 2 s.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 7,
+        "pct": 150,
+        "estado": {
+         "tipo": "congelado",
+         "s": 2
+        }
+       },
+       "efecto": "Un bloque de hielo transparente crece alrededor del enemigo.",
+       "elemento": "agua",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "esfinge__prision_de_hielo"
       },
       {
        "tipo": "activa",
@@ -682,7 +844,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "esfinge__escarcha",
+       "requiere": "esfinge__prision_de_hielo",
        "efecto": "Nube gris sobre el área, copos cuadrados que caen en diagonal y el suelo se pinta blanco.",
        "mecanica": {
         "forma": "area",
@@ -728,6 +890,22 @@
        "id": "esfinge__chispa"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Conductor",
+       "icono": "electricidad",
+       "texto": "Chispa hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "esfinge__chispa",
+        "danio": 10
+       },
+       "requiere": "esfinge__chispa",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "esfinge__conductor"
+      },
+      {
        "tipo": "activa",
        "nombre": "Teletransporte",
        "icono": "electricidad",
@@ -753,6 +931,42 @@
        "id": "esfinge__teletransporte"
       },
       {
+       "tipo": "activa",
+       "nombre": "Descarga",
+       "icono": "electricidad",
+       "mana": 12,
+       "enfriamiento": 6,
+       "texto": "Rayo recto que atraviesa a todos en línea (140%).",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 7,
+        "pct": 140,
+        "perfora": true
+       },
+       "efecto": "Un rayo amarillo en zigzag que cruza la pantalla.",
+       "elemento": "electrico",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "esfinge__descarga"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Mente rápida",
+       "icono": "electricidad",
+       "texto": "+3% de maná máximo por rango.",
+       "mejora": {
+        "stat": "mana",
+        "pct": 3
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "esfinge__mente_rapida"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Sobrecarga",
        "icono": "electricidad",
@@ -762,6 +976,33 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "esfinge__sobrecarga"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Campo estático",
+       "icono": "electricidad",
+       "mana": 20,
+       "enfriamiento": 14,
+       "texto": "Cargas el aire alrededor: 4 descargas (45% cada una) que frenan 20%.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3.5,
+        "pct": 45,
+        "golpes": 4,
+        "cada": 0.5,
+        "estado": {
+         "tipo": "frenado",
+         "s": 1,
+         "valor": 20
+        }
+       },
+       "efecto": "Anillo de chispas amarillas que chisporrotea alrededor de la Esfinge.",
+       "elemento": "electrico",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "esfinge__campo_estatico"
       },
       {
        "tipo": "activa",
@@ -775,7 +1016,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "esfinge__sobrecarga",
+       "requiere": "esfinge__campo_estatico",
        "efecto": "Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco.",
        "mecanica": {
         "forma": "circulo",
@@ -830,6 +1071,22 @@
        "id": "mau_egipcio__disparo_cargado"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Puntas de acero",
+       "icono": "flecha",
+       "texto": "Disparo cargado hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "mau_egipcio__disparo_cargado",
+        "danio": 10
+       },
+       "requiere": "mau_egipcio__disparo_cargado",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mau_egipcio__puntas_de_acero"
+      },
+      {
        "tipo": "activa",
        "nombre": "Flecha perforante",
        "icono": "flecha",
@@ -850,6 +1107,41 @@
        "id": "mau_egipcio__flecha_perforante"
       },
       {
+       "tipo": "activa",
+       "nombre": "Tiro rápido",
+       "icono": "flecha",
+       "mana": 8,
+       "enfriamiento": 3,
+       "texto": "Flecha rápida y sin carga (120%).",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 9,
+        "radio": 0.6,
+        "pct": 120
+       },
+       "efecto": "Una flecha con estela blanca corta.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mau_egipcio__tiro_rapido"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Vista aguda",
+       "icono": "flecha",
+       "texto": "+2% de ataque por rango.",
+       "mejora": {
+        "stat": "ataque",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mau_egipcio__vista_aguda"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Mano firme",
        "icono": "flecha",
@@ -859,6 +1151,27 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "mau_egipcio__mano_firme"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Flecha explosiva",
+       "icono": "fuego",
+       "mana": 18,
+       "enfriamiento": 12,
+       "texto": "Flecha que explota al chocar (210% en área).",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 9,
+        "radio": 2,
+        "pct": 210
+       },
+       "efecto": "La flecha deja chispas y estalla en una bola de cubitos naranjas.",
+       "elemento": "fuego",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mau_egipcio__flecha_explosiva"
       },
       {
        "tipo": "activa",
@@ -872,7 +1185,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "mau_egipcio__mano_firme",
+       "requiere": "mau_egipcio__flecha_explosiva",
        "efecto": "Ojo dorado gigante sobre el gato por un instante; flechas con estela dorada todo el rato.",
        "mecanica": {
         "forma": "propio",
@@ -912,6 +1225,22 @@
        "id": "mau_egipcio__flecha_multiple"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Carcaj hondo",
+       "icono": "flecha",
+       "texto": "Flecha múltiple hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "mau_egipcio__flecha_multiple",
+        "danio": 10
+       },
+       "requiere": "mau_egipcio__flecha_multiple",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mau_egipcio__carcaj_hondo"
+      },
+      {
        "tipo": "activa",
        "nombre": "Salto atrás",
        "icono": "viento",
@@ -935,6 +1264,47 @@
        "id": "mau_egipcio__salto_atras"
       },
       {
+       "tipo": "activa",
+       "nombre": "Disparo de retirada",
+       "icono": "viento",
+       "mana": 10,
+       "enfriamiento": 7,
+       "texto": "Abanico de flechas hacia adelante (110%) que frena 30%.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 5,
+        "angulo": 60,
+        "pct": 110,
+        "estado": {
+         "tipo": "frenado",
+         "s": 1.5,
+         "valor": 30
+        }
+       },
+       "efecto": "Tres flechas en abanico y un soplo de polvo a los pies.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mau_egipcio__disparo_de_retirada"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Pies de arena",
+       "icono": "viento",
+       "texto": "Salto atrás se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "mau_egipcio__salto_atras",
+        "enfriamiento": -1
+       },
+       "requiere": "mau_egipcio__salto_atras",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mau_egipcio__pies_de_arena"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Carcaj ligero",
        "icono": "viento",
@@ -944,6 +1314,28 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "mau_egipcio__carcaj_ligero"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Tormenta de flechas",
+       "icono": "flecha",
+       "mana": 22,
+       "enfriamiento": 16,
+       "texto": "Cinco oleadas de flechas sobre un área (50% cada una).",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 8,
+        "radio": 2.5,
+        "pct": 50,
+        "golpes": 5,
+        "cada": 0.3
+       },
+       "efecto": "Flechas que caen del cielo una tras otra sobre un círculo.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mau_egipcio__tormenta_de_flechas"
       },
       {
        "tipo": "activa",
@@ -957,7 +1349,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "mau_egipcio__carcaj_ligero",
+       "requiere": "mau_egipcio__tormenta_de_flechas",
        "efecto": "Flechas que suben al cielo y caen como lluvia en un círculo marcado en verde.",
        "mecanica": {
         "forma": "area",
@@ -1000,6 +1392,22 @@
        "id": "mau_egipcio__flecha_de_enredadera"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Espinas largas",
+       "icono": "naturaleza",
+       "texto": "Flecha de enredadera hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "mau_egipcio__flecha_de_enredadera",
+        "danio": 10
+       },
+       "requiere": "mau_egipcio__flecha_de_enredadera",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mau_egipcio__espinas_largas"
+      },
+      {
        "tipo": "activa",
        "nombre": "Trampa de espinas",
        "icono": "naturaleza",
@@ -1025,6 +1433,41 @@
        "id": "mau_egipcio__trampa_de_espinas"
       },
       {
+       "tipo": "activa",
+       "nombre": "Flecha de savia",
+       "icono": "naturaleza",
+       "mana": 10,
+       "enfriamiento": 8,
+       "texto": "Una flecha de savia que cura a un aliado el 15% de su vida.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 7,
+        "cura": 15
+       },
+       "efecto": "Flecha verde que se deshace en hojitas sobre el aliado.",
+       "elemento": "tierra",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mau_egipcio__flecha_de_savia"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Instinto salvaje",
+       "icono": "naturaleza",
+       "texto": "+2% de velocidad por rango.",
+       "mejora": {
+        "stat": "velocidad",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mau_egipcio__instinto_salvaje"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Hijo del Nilo",
        "icono": "naturaleza",
@@ -1034,6 +1477,34 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "mau_egipcio__hijo_del_nilo"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Enjambre de escarabajos",
+       "icono": "veneno",
+       "mana": 20,
+       "enfriamiento": 15,
+       "texto": "Un enjambre pica en un área por 4 s (40% por segundo) y envenena.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 6,
+        "radio": 2.5,
+        "pct": 40,
+        "cada": 1,
+        "duracion": 4,
+        "estado": {
+         "tipo": "veneno",
+         "s": 3,
+         "valor": 15
+        }
+       },
+       "efecto": "Escarabajos dorados de cubitos que zumban en círculo.",
+       "elemento": "tierra",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mau_egipcio__enjambre_de_escarabajos"
       },
       {
        "tipo": "activa",
@@ -1047,7 +1518,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "mau_egipcio__hijo_del_nilo",
+       "requiere": "mau_egipcio__enjambre_de_escarabajos",
        "efecto": "Halcón de vóxeles que baja en picada del cielo y vuela en círculos sobre el objetivo.",
        "mecanica": {
         "forma": "invocar",
@@ -1103,6 +1574,22 @@
        "id": "angora__luz_curativa"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Manos cálidas",
+       "icono": "luz",
+       "texto": "Luz curativa hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "angora__luz_curativa",
+        "danio": 10
+       },
+       "requiere": "angora__luz_curativa",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "angora__manos_calidas"
+      },
+      {
        "tipo": "activa",
        "nombre": "Círculo de luz",
        "icono": "luz",
@@ -1124,6 +1611,44 @@
        "id": "angora__circulo_de_luz"
       },
       {
+       "tipo": "activa",
+       "nombre": "Bendición",
+       "icono": "luz",
+       "mana": 12,
+       "enfriamiento": 10,
+       "texto": "Círculo que cura a los aliados un 2% de vida por segundo durante 5 s.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 0,
+        "duracion": 5,
+        "cura_s": 2,
+        "aliados": true
+       },
+       "efecto": "Plumitas doradas que bajan despacio alrededor de la Angora.",
+       "elemento": "luz",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "angora__bendicion"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Fe",
+       "icono": "luz",
+       "texto": "+3% de maná máximo por rango.",
+       "mejora": {
+        "stat": "mana",
+        "pct": 3
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "angora__fe"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Gracia",
        "icono": "luz",
@@ -1133,6 +1658,26 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "angora__gracia"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Oración",
+       "icono": "luz",
+       "mana": 22,
+       "enfriamiento": 18,
+       "texto": "Cura a un aliado el 40% de su vida.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 8,
+        "cura": 40
+       },
+       "efecto": "Un haz de luz dorada cae sobre el aliado.",
+       "elemento": "luz",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "angora__oracion"
       },
       {
        "tipo": "activa",
@@ -1146,7 +1691,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "angora__gracia",
+       "requiere": "angora__oracion",
        "efecto": "Alas de luz blancas que envuelven al aliado KO; las estrellitas de KO se vuelven doradas y se elevan.",
        "mecanica": {
         "forma": "aliado",
@@ -1181,6 +1726,22 @@
        "id": "angora__escudo_de_luz"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Escudo firme",
+       "icono": "escudo",
+       "texto": "Escudo de luz hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "angora__escudo_de_luz",
+        "danio": 10
+       },
+       "requiere": "angora__escudo_de_luz",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "angora__escudo_firme"
+      },
+      {
        "tipo": "activa",
        "nombre": "Purificar",
        "icono": "agua",
@@ -1200,6 +1761,47 @@
        "id": "angora__purificar"
       },
       {
+       "tipo": "activa",
+       "nombre": "Luz cegadora",
+       "icono": "luz",
+       "mana": 12,
+       "enfriamiento": 10,
+       "texto": "Destello alrededor (60%) que ciega 2 s a los enemigos cercanos.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 60,
+        "estado": {
+         "tipo": "cegado",
+         "s": 2,
+         "valor": 40
+        }
+       },
+       "efecto": "Un destello blanco que llena el círculo.",
+       "elemento": "luz",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "angora__luz_cegadora"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Paciencia",
+       "icono": "agua",
+       "texto": "Purificar se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "angora__purificar",
+        "enfriamiento": -1
+       },
+       "requiere": "angora__purificar",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "angora__paciencia"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Aura serena",
        "icono": "escudo",
@@ -1209,6 +1811,26 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "angora__aura_serena"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Barrera sagrada",
+       "icono": "escudo",
+       "mana": 18,
+       "enfriamiento": 20,
+       "texto": "Te cubre un escudo del 25% de tu vida por 6 s.",
+       "mecanica": {
+        "forma": "propio",
+        "escudo": 25,
+        "duracion": 6
+       },
+       "efecto": "Una burbuja dorada con runas que gira despacio.",
+       "elemento": "luz",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "angora__barrera_sagrada"
       },
       {
        "tipo": "activa",
@@ -1222,7 +1844,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "angora__aura_serena",
+       "requiere": "angora__barrera_sagrada",
        "efecto": "Gran cúpula blanca con un pilar de luz al centro; plumas blancas cayendo.",
        "mecanica": {
         "forma": "circulo",
@@ -1263,6 +1885,22 @@
        "id": "angora__rayo_sagrado"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Luz intensa",
+       "icono": "luz",
+       "texto": "Rayo sagrado hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "angora__rayo_sagrado",
+        "danio": 10
+       },
+       "requiere": "angora__rayo_sagrado",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "angora__luz_intensa"
+      },
+      {
        "tipo": "activa",
        "nombre": "Martillo de luz",
        "icono": "luz",
@@ -1289,6 +1927,42 @@
        "id": "angora__martillo_de_luz"
       },
       {
+       "tipo": "activa",
+       "nombre": "Chispas santas",
+       "icono": "luz",
+       "mana": 11,
+       "enfriamiento": 6,
+       "texto": "Una chispa que salta entre 3 enemigos (100%).",
+       "mecanica": {
+        "forma": "cadena",
+        "alcance": 7,
+        "rebotes": 2,
+        "pct": 100
+       },
+       "efecto": "Chispas doradas que saltan de enemigo en enemigo.",
+       "elemento": "luz",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "angora__chispas_santas"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Celo",
+       "icono": "luz",
+       "texto": "+2% de ataque por rango.",
+       "mejora": {
+        "stat": "ataque",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "angora__celo"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Luz que pega",
        "icono": "luz",
@@ -1298,6 +1972,28 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "angora__luz_que_pega"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Estrella fugaz",
+       "icono": "luz",
+       "mana": 22,
+       "enfriamiento": 14,
+       "texto": "Cae una estrella tras 0,8 s (260% en área).",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 7,
+        "radio": 2,
+        "pct": 260,
+        "retraso": 0.8
+       },
+       "efecto": "Una estrella dorada cruza el cielo y estalla en el suelo.",
+       "elemento": "luz",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "angora__estrella_fugaz"
       },
       {
        "tipo": "activa",
@@ -1311,7 +2007,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "angora__luz_que_pega",
+       "requiere": "angora__estrella_fugaz",
        "efecto": "Columna gigante de luz blanca desde el cielo y anillo dorado que sana a los aliados.",
        "mecanica": {
         "forma": "area",
@@ -1368,6 +2064,22 @@
        "id": "gato_negro__doble_punalada"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Filos gemelos",
+       "icono": "garras",
+       "texto": "Doble puñalada hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "gato_negro__doble_punalada",
+        "danio": 10
+       },
+       "requiere": "gato_negro__doble_punalada",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "gato_negro__filos_gemelos"
+      },
+      {
        "tipo": "activa",
        "nombre": "Abanico de dagas",
        "icono": "garras",
@@ -1387,6 +2099,46 @@
        "id": "gato_negro__abanico_de_dagas"
       },
       {
+       "tipo": "activa",
+       "nombre": "Corte bajo",
+       "icono": "garras",
+       "mana": 9,
+       "enfriamiento": 6,
+       "texto": "Tajo a las patas del enemigo (130%) que lo frena 40% por 2 s.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 130,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 40
+        }
+       },
+       "efecto": "Media luna plateada a ras del suelo.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "gato_negro__corte_bajo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Muñeca suelta",
+       "icono": "garras",
+       "texto": "Abanico de dagas se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "gato_negro__abanico_de_dagas",
+        "enfriamiento": -1
+       },
+       "requiere": "gato_negro__abanico_de_dagas",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "gato_negro__muneca_suelta"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Puntos débiles",
        "icono": "garras",
@@ -1396,6 +2148,27 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "gato_negro__puntos_debiles"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Tormenta de acero",
+       "icono": "garras",
+       "mana": 20,
+       "enfriamiento": 14,
+       "texto": "Giras con las dagas: 4 cortes alrededor (55% cada uno).",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 2.4,
+        "pct": 55,
+        "golpes": 4,
+        "cada": 0.25
+       },
+       "efecto": "Anillos plateados que giran rápido alrededor del gato.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "gato_negro__tormenta_de_acero"
       },
       {
        "tipo": "activa",
@@ -1409,7 +2182,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "gato_negro__puntos_debiles",
+       "requiere": "gato_negro__tormenta_de_acero",
        "efecto": "El gato se vuelve una silueta negra que salta entre enemigos dejando cortes violetas.",
        "mecanica": {
         "forma": "circulo",
@@ -1451,6 +2224,22 @@
        "id": "gato_negro__paso_sombrio"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Paso ligero",
+       "icono": "sombra",
+       "texto": "Paso sombrío se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "gato_negro__paso_sombrio",
+        "enfriamiento": -1
+       },
+       "requiere": "gato_negro__paso_sombrio",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "gato_negro__paso_ligero"
+      },
+      {
        "tipo": "activa",
        "nombre": "Invisible",
        "icono": "sombra",
@@ -1473,6 +2262,46 @@
        "id": "gato_negro__invisible"
       },
       {
+       "tipo": "activa",
+       "nombre": "Garra sombría",
+       "icono": "sombra",
+       "mana": 11,
+       "enfriamiento": 8,
+       "texto": "Zarpazo de sombra (150%) que ciega 1,5 s.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 3,
+        "pct": 150,
+        "estado": {
+         "tipo": "cegado",
+         "s": 1.5,
+         "valor": 40
+        }
+       },
+       "efecto": "Tres rayas moradas en el aire y humo negro.",
+       "elemento": "oscuridad",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "gato_negro__garra_sombria"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Sigilo",
+       "icono": "sombra",
+       "texto": "+2% de velocidad por rango.",
+       "mejora": {
+        "stat": "velocidad",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "gato_negro__sigilo"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Gato de la noche",
        "icono": "sombra",
@@ -1482,6 +2311,30 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "gato_negro__gato_de_la_noche"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Emboscada",
+       "icono": "sombra",
+       "mana": 20,
+       "enfriamiento": 16,
+       "texto": "Apareces detrás del enemigo y lo golpeas (240%).",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 6,
+        "pct": 240,
+        "mov": {
+         "tipo": "detras",
+         "dist": 1
+        }
+       },
+       "efecto": "Te deshaces en humo y reapareces a su espalda.",
+       "elemento": "oscuridad",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "gato_negro__emboscada"
       },
       {
        "tipo": "activa",
@@ -1495,7 +2348,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "gato_negro__gato_de_la_noche",
+       "requiere": "gato_negro__emboscada",
        "efecto": "Tres copias negras con ojos amarillos que se despegan de su sombra.",
        "mecanica": {
         "forma": "invocar",
@@ -1543,6 +2396,22 @@
        "id": "gato_negro__dagas_envenenadas"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Veneno espeso",
+       "icono": "veneno",
+       "texto": "Dagas envenenadas hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "gato_negro__dagas_envenenadas",
+        "danio": 10
+       },
+       "requiere": "gato_negro__dagas_envenenadas",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "gato_negro__veneno_espeso"
+      },
+      {
        "tipo": "activa",
        "nombre": "Bomba de humo",
        "icono": "sombra",
@@ -1569,6 +2438,46 @@
        "id": "gato_negro__bomba_de_humo"
       },
       {
+       "tipo": "activa",
+       "nombre": "Saco de pimienta",
+       "icono": "veneno",
+       "mana": 9,
+       "enfriamiento": 9,
+       "texto": "Pimienta en cono (40%) que ciega 2 s.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 3,
+        "angulo": 80,
+        "pct": 40,
+        "estado": {
+         "tipo": "cegado",
+         "s": 2,
+         "valor": 50
+        }
+       },
+       "efecto": "Una nube roja de polvo que hace estornudar.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "gato_negro__saco_de_pimienta"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Bolsillos hondos",
+       "icono": "veneno",
+       "texto": "+2% de ataque por rango.",
+       "mejora": {
+        "stat": "ataque",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "gato_negro__bolsillos_hondos"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Manos rápidas",
        "icono": "veneno",
@@ -1578,6 +2487,31 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "gato_negro__manos_rapidas"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Cascabel trampa",
+       "icono": "veneno",
+       "mana": 16,
+       "enfriamiento": 14,
+       "texto": "Dejas un cascabel trampa: el que lo pisa recibe 180% y queda derribado.",
+       "mecanica": {
+        "forma": "trampa",
+        "alcance": 2,
+        "radio": 1.5,
+        "pct": 180,
+        "duracion": 20,
+        "estado": {
+         "tipo": "derribado",
+         "s": 1.5
+        }
+       },
+       "efecto": "Un cascabel dorado en el suelo que suena y explota en chispas.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "gato_negro__cascabel_trampa"
       },
       {
        "tipo": "activa",
@@ -1591,7 +2525,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "gato_negro__manos_rapidas",
+       "requiere": "gato_negro__cascabel_trampa",
        "efecto": "Trébol de cuatro hojas dorado que aparece y estalla en monedas.",
        "mecanica": {
         "forma": "objetivo",
@@ -1645,6 +2579,22 @@
        "id": "siames__rafaga_de_punos"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Nudillos de hierro",
+       "icono": "garras",
+       "texto": "Ráfaga de puños hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "siames__rafaga_de_punos",
+        "danio": 10
+       },
+       "requiere": "siames__rafaga_de_punos",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "siames__nudillos_de_hierro"
+      },
+      {
        "tipo": "activa",
        "nombre": "Patada voladora",
        "icono": "viento",
@@ -1674,6 +2624,45 @@
        "id": "siames__patada_voladora"
       },
       {
+       "tipo": "activa",
+       "nombre": "Codazo",
+       "icono": "garras",
+       "mana": 9,
+       "enfriamiento": 6,
+       "texto": "Codazo seco (140%) que derriba 0,8 s.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 140,
+        "estado": {
+         "tipo": "derribado",
+         "s": 0.8
+        }
+       },
+       "efecto": "Un destello blanco y una ondita de aire.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "siames__codazo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Salto alto",
+       "icono": "viento",
+       "texto": "Patada voladora se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "siames__patada_voladora",
+        "enfriamiento": -1
+       },
+       "requiere": "siames__patada_voladora",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "siames__salto_alto"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Combo",
        "icono": "garras",
@@ -1683,6 +2672,27 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "siames__combo"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Cien golpes",
+       "icono": "garras",
+       "mana": 20,
+       "enfriamiento": 14,
+       "texto": "Ocho puñetazos seguidos al de enfrente (40% cada uno).",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 40,
+        "golpes": 8,
+        "cada": 0.12
+       },
+       "efecto": "Muchos puños de luz que salen hacia adelante.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "siames__cien_golpes"
       },
       {
        "tipo": "activa",
@@ -1696,7 +2706,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "siames__combo",
+       "requiere": "siames__cien_golpes",
        "efecto": "Dragón chino de cubitos naranjas que sale del puño y avanza en línea.",
        "mecanica": {
         "forma": "linea",
@@ -1740,6 +2750,22 @@
        "id": "siames__torbellino"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Giro veloz",
+       "icono": "viento",
+       "texto": "Torbellino hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "siames__torbellino",
+        "danio": 10
+       },
+       "requiere": "siames__torbellino",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "siames__giro_veloz"
+      },
+      {
        "tipo": "activa",
        "nombre": "Paso del viento",
        "icono": "viento",
@@ -1765,6 +2791,45 @@
        "id": "siames__paso_del_viento"
       },
       {
+       "tipo": "activa",
+       "nombre": "Palmada de aire",
+       "icono": "viento",
+       "mana": 11,
+       "enfriamiento": 7,
+       "texto": "Golpe de aire en línea (120%) que empuja.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 6,
+        "pct": 120,
+        "perfora": true,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.5
+        }
+       },
+       "efecto": "Una ráfaga blanca recta con hojitas.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "siames__palmada_de_aire"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Ligereza",
+       "icono": "viento",
+       "texto": "+2% de velocidad por rango.",
+       "mejora": {
+        "stat": "velocidad",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "siames__ligereza"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Pies ligeros",
        "icono": "viento",
@@ -1774,6 +2839,32 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "siames__pies_ligeros"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Remolino",
+       "icono": "viento",
+       "mana": 20,
+       "enfriamiento": 15,
+       "texto": "Un remolino alrededor: 4 golpes (50%) que frenan 30%.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 50,
+        "golpes": 4,
+        "cada": 0.4,
+        "estado": {
+         "tipo": "frenado",
+         "s": 1,
+         "valor": 30
+        }
+       },
+       "efecto": "Viento en espiral con hojas que giran.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "siames__remolino"
       },
       {
        "tipo": "activa",
@@ -1787,7 +2878,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "siames__pies_ligeros",
+       "requiere": "siames__remolino",
        "efecto": "Tornado alto de cubitos grises y blancos que avanza levantando a los enemigos.",
        "mecanica": {
         "forma": "linea",
@@ -1830,6 +2921,22 @@
        "id": "siames__meditacion"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Respiración profunda",
+       "icono": "agua",
+       "texto": "Meditación hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "siames__meditacion",
+        "danio": 10
+       },
+       "requiere": "siames__meditacion",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "siames__respiracion_profunda"
+      },
+      {
        "tipo": "activa",
        "nombre": "Palma interior",
        "icono": "agua",
@@ -1850,6 +2957,41 @@
        "id": "siames__palma_interior"
       },
       {
+       "tipo": "activa",
+       "nombre": "Toque vital",
+       "icono": "agua",
+       "mana": 10,
+       "enfriamiento": 9,
+       "texto": "Toque que cura a un aliado el 15% de su vida.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 5,
+        "cura": 15
+       },
+       "efecto": "Un aro celeste que late sobre el aliado.",
+       "elemento": "agua",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "siames__toque_vital"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Chi fuerte",
+       "icono": "agua",
+       "texto": "+2% de vida máxima por rango.",
+       "mejora": {
+        "stat": "vida",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "siames__chi_fuerte"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Cuerpo templado",
        "icono": "agua",
@@ -1859,6 +3001,27 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "siames__cuerpo_templado"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Explosión de chi",
+       "icono": "agua",
+       "mana": 22,
+       "enfriamiento": 15,
+       "texto": "Juntas el chi y lo sueltas alrededor (200%).",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3.5,
+        "pct": 200,
+        "retraso": 0.4
+       },
+       "efecto": "Una esfera celeste que crece y estalla en anillo.",
+       "elemento": "agua",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "siames__explosion_de_chi"
       },
       {
        "tipo": "activa",
@@ -1872,7 +3035,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "siames__cuerpo_templado",
+       "requiere": "siames__explosion_de_chi",
        "efecto": "Lluvia de palmas azules que caen desde arriba sobre el área.",
        "mecanica": {
         "forma": "area",
@@ -1926,6 +3089,22 @@
        "id": "gato_rubio__tajo_del_cerezo"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Pétalos afilados",
+       "icono": "garras",
+       "texto": "Tajo del cerezo hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "gato_rubio__tajo_del_cerezo",
+        "danio": 10
+       },
+       "requiere": "gato_rubio__tajo_del_cerezo",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "gato_rubio__petalos_afilados"
+      },
+      {
        "tipo": "activa",
        "nombre": "Corte en cruz",
        "icono": "garras",
@@ -1952,6 +3131,42 @@
        "id": "gato_rubio__corte_en_cruz"
       },
       {
+       "tipo": "activa",
+       "nombre": "Corte ascendente",
+       "icono": "garras",
+       "mana": 10,
+       "enfriamiento": 7,
+       "texto": "Corte de abajo hacia arriba en cono (150%).",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 3,
+        "angulo": 80,
+        "pct": 150
+       },
+       "efecto": "Un arco rosado que sube con pétalos.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "gato_rubio__corte_ascendente"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Pulso firme",
+       "icono": "garras",
+       "texto": "Corte en cruz se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "gato_rubio__corte_en_cruz",
+        "enfriamiento": -1
+       },
+       "requiere": "gato_rubio__corte_en_cruz",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "gato_rubio__pulso_firme"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Filo afilado",
        "icono": "garras",
@@ -1961,6 +3176,26 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "gato_rubio__filo_afilado"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Hoja de luna",
+       "icono": "garras",
+       "mana": 20,
+       "enfriamiento": 14,
+       "texto": "Un corte de luz que atraviesa a todos en línea (230%).",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 6,
+        "pct": 230,
+        "perfora": true
+       },
+       "efecto": "Una media luna blanca que vuela recta y deja pétalos.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "gato_rubio__hoja_de_luna"
       },
       {
        "tipo": "activa",
@@ -1974,7 +3209,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "gato_rubio__filo_afilado",
+       "requiere": "gato_rubio__hoja_de_luna",
        "efecto": "Remolino de pétalos rosados alrededor del samurái; al envainar, un «¡clac!» y un destello blanco en cada golpeado.",
        "mecanica": {
         "forma": "circulo",
@@ -2015,6 +3250,21 @@
        "id": "gato_rubio__guardia_de_acero"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Armadura lacada",
+       "icono": "escudo",
+       "texto": "+2% de defensa por rango.",
+       "mejora": {
+        "stat": "defensa",
+        "pct": 2
+       },
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "gato_rubio__armadura_lacada"
+      },
+      {
        "tipo": "activa",
        "nombre": "Kiai",
        "icono": "escudo",
@@ -2042,6 +3292,45 @@
        "id": "gato_rubio__kiai"
       },
       {
+       "tipo": "activa",
+       "nombre": "Contragolpe",
+       "icono": "escudo",
+       "mana": 10,
+       "enfriamiento": 9,
+       "texto": "Golpe rápido tras bloquear (160%) que derriba 1 s.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 160,
+        "estado": {
+         "tipo": "derribado",
+         "s": 1
+        }
+       },
+       "efecto": "Chispas doradas y un destello en la katana.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "gato_rubio__contragolpe"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Espíritu firme",
+       "icono": "escudo",
+       "texto": "Kiai se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "gato_rubio__kiai",
+        "enfriamiento": -1
+       },
+       "requiere": "gato_rubio__kiai",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "gato_rubio__espiritu_firme"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Honor",
        "icono": "escudo",
@@ -2051,6 +3340,27 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "gato_rubio__honor"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Postura de la grulla",
+       "icono": "escudo",
+       "mana": 18,
+       "enfriamiento": 22,
+       "texto": "5 s con +30% de defensa.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 5,
+        "mejora": {
+         "defensa": 30
+        }
+       },
+       "efecto": "Un aura blanca y una grulla de cubitos que aparece y se va.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "gato_rubio__postura_de_la_grulla"
       },
       {
        "tipo": "activa",
@@ -2064,7 +3374,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "gato_rubio__honor",
+       "requiere": "gato_rubio__postura_de_la_grulla",
        "efecto": "Aura dorada que sube y la armadura brilla con un borde rojo.",
        "mecanica": {
         "forma": "propio",
@@ -2108,6 +3418,22 @@
        "id": "gato_rubio__paso_fugaz"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Pasos de seda",
+       "icono": "viento",
+       "texto": "Paso fugaz se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "gato_rubio__paso_fugaz",
+        "enfriamiento": -1
+       },
+       "requiere": "gato_rubio__paso_fugaz",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "gato_rubio__pasos_de_seda"
+      },
+      {
        "tipo": "activa",
        "nombre": "Onda de filo",
        "icono": "viento",
@@ -2130,6 +3456,41 @@
        "id": "gato_rubio__onda_de_filo"
       },
       {
+       "tipo": "activa",
+       "nombre": "Filo de viento",
+       "icono": "viento",
+       "mana": 10,
+       "enfriamiento": 6,
+       "texto": "Lanzas un filo de viento (130%).",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 8,
+        "radio": 1,
+        "pct": 130
+       },
+       "efecto": "Una media luna de viento con pétalos.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "gato_rubio__filo_de_viento"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Concentración",
+       "icono": "viento",
+       "texto": "+2% de ataque por rango.",
+       "mejora": {
+        "stat": "ataque",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "gato_rubio__concentracion"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Mente en calma",
        "icono": "viento",
@@ -2139,6 +3500,28 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "gato_rubio__mente_en_calma"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Mil filos",
+       "icono": "viento",
+       "mana": 22,
+       "enfriamiento": 16,
+       "texto": "Cortes que caen sobre un área: 5 golpes (60% cada uno).",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 5,
+        "radio": 2.5,
+        "pct": 60,
+        "golpes": 5,
+        "cada": 0.25
+       },
+       "efecto": "Líneas blancas que cruzan el área una tras otra.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "gato_rubio__mil_filos"
       },
       {
        "tipo": "activa",
@@ -2152,7 +3535,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "gato_rubio__mente_en_calma",
+       "requiere": "gato_rubio__mil_filos",
        "efecto": "Círculo de sol naciente rojo y blanco bajo el marcado y un estandarte sobre su cabeza.",
        "mecanica": {
         "forma": "objetivo",
@@ -2209,6 +3592,22 @@
        "id": "mastin_tibetano__golpe_de_escudo"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Escudo pesado",
+       "icono": "escudo",
+       "texto": "Golpe de escudo hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "mastin_tibetano__golpe_de_escudo",
+        "danio": 10
+       },
+       "requiere": "mastin_tibetano__golpe_de_escudo",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mastin_tibetano__escudo_pesado"
+      },
+      {
        "tipo": "activa",
        "nombre": "Provocar",
        "icono": "escudo",
@@ -2232,6 +3631,45 @@
        "id": "mastin_tibetano__provocar"
       },
       {
+       "tipo": "activa",
+       "nombre": "Empujón",
+       "icono": "escudo",
+       "mana": 9,
+       "enfriamiento": 8,
+       "texto": "Empujas con el escudo en cono (90%).",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 3,
+        "angulo": 90,
+        "pct": 90,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.6
+        }
+       },
+       "efecto": "Una onda gris en abanico y polvo.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_tibetano__empujon"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Piel de yak",
+       "icono": "escudo",
+       "texto": "+2% de vida máxima por rango.",
+       "mejora": {
+        "stat": "vida",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_tibetano__piel_de_yak"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Bloqueo",
        "icono": "escudo",
@@ -2241,6 +3679,27 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "mastin_tibetano__bloqueo"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Coraza de montaña",
+       "icono": "escudo",
+       "mana": 18,
+       "enfriamiento": 22,
+       "texto": "5 s bloqueando el 40% del daño.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 5,
+        "mejora": {
+         "bloqueo": 40
+        }
+       },
+       "efecto": "Placas de piedra que rodean al mastín.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mastin_tibetano__coraza_de_montana"
       },
       {
        "tipo": "activa",
@@ -2254,7 +3713,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "mastin_tibetano__bloqueo",
+       "requiere": "mastin_tibetano__coraza_de_montana",
        "efecto": "Muralla de bloques de piedra translúcidos detrás del mastín y bandera del bando arriba.",
        "mecanica": {
         "forma": "propio",
@@ -2291,6 +3750,22 @@
        "id": "mastin_tibetano__mazazo"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Maza de roca",
+       "icono": "tierra",
+       "texto": "Mazazo hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "mastin_tibetano__mazazo",
+        "danio": 10
+       },
+       "requiere": "mastin_tibetano__mazazo",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mastin_tibetano__maza_de_roca"
+      },
+      {
        "tipo": "activa",
        "nombre": "Temblor",
        "icono": "tierra",
@@ -2317,6 +3792,47 @@
        "id": "mastin_tibetano__temblor"
       },
       {
+       "tipo": "activa",
+       "nombre": "Golpe sísmico",
+       "icono": "tierra",
+       "mana": 12,
+       "enfriamiento": 8,
+       "texto": "Grieta en línea (130%) que derriba 0,6 s.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 5,
+        "pct": 130,
+        "perfora": true,
+        "estado": {
+         "tipo": "derribado",
+         "s": 0.6
+        }
+       },
+       "efecto": "Una grieta de cubitos de tierra que avanza.",
+       "elemento": "tierra",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_tibetano__golpe_sismico"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Tierra firme",
+       "icono": "tierra",
+       "texto": "Temblor se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "mastin_tibetano__temblor",
+        "enfriamiento": -1
+       },
+       "requiere": "mastin_tibetano__temblor",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_tibetano__tierra_firme"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Peso pesado",
        "icono": "tierra",
@@ -2326,6 +3842,33 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "mastin_tibetano__peso_pesado"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Terremoto",
+       "icono": "tierra",
+       "mana": 22,
+       "enfriamiento": 16,
+       "texto": "La tierra tiembla: 3 golpes alrededor (70%) que frenan 40%.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 70,
+        "golpes": 3,
+        "cada": 0.5,
+        "estado": {
+         "tipo": "frenado",
+         "s": 1,
+         "valor": 40
+        }
+       },
+       "efecto": "Anillos de tierra que saltan del suelo.",
+       "elemento": "tierra",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mastin_tibetano__terremoto"
       },
       {
        "tipo": "activa",
@@ -2339,7 +3882,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "mastin_tibetano__peso_pesado",
+       "requiere": "mastin_tibetano__terremoto",
        "efecto": "Rocas de vóxeles ruedan con el mastín levantando una nube de nieve y polvo.",
        "mecanica": {
         "forma": "carga",
@@ -2381,6 +3924,22 @@
        "id": "mastin_tibetano__pelaje_de_nieve"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Nieve espesa",
+       "icono": "hielo",
+       "texto": "Pelaje de nieve se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "mastin_tibetano__pelaje_de_nieve",
+        "enfriamiento": -1
+       },
+       "requiere": "mastin_tibetano__pelaje_de_nieve",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mastin_tibetano__nieve_espesa"
+      },
+      {
        "tipo": "activa",
        "nombre": "Aullido helado",
        "icono": "hielo",
@@ -2406,6 +3965,47 @@
        "id": "mastin_tibetano__aullido_helado"
       },
       {
+       "tipo": "activa",
+       "nombre": "Bola de nieve",
+       "icono": "hielo",
+       "mana": 10,
+       "enfriamiento": 6,
+       "texto": "Una bola de nieve (110%) que frena 30% por 2 s.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 8,
+        "radio": 1.5,
+        "pct": 110,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 30
+        }
+       },
+       "efecto": "Una bola blanca que revienta en copos.",
+       "elemento": "agua",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_tibetano__bola_de_nieve"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Frío del Himalaya",
+       "icono": "hielo",
+       "texto": "+2% de defensa por rango.",
+       "mejora": {
+        "stat": "defensa",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_tibetano__frio_del_himalaya"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Inamovible",
        "icono": "hielo",
@@ -2415,6 +4015,32 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "mastin_tibetano__inamovible"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Alud",
+       "icono": "hielo",
+       "mana": 22,
+       "enfriamiento": 16,
+       "texto": "Cae nieve sobre un área tras 0,6 s (180%) y derriba 1 s.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 6,
+        "radio": 3,
+        "pct": 180,
+        "retraso": 0.6,
+        "estado": {
+         "tipo": "derribado",
+         "s": 1
+        }
+       },
+       "efecto": "Una cascada de bloques de nieve que cae del cielo.",
+       "elemento": "agua",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mastin_tibetano__alud"
       },
       {
        "tipo": "activa",
@@ -2428,7 +4054,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "mastin_tibetano__inamovible",
+       "requiere": "mastin_tibetano__alud",
        "efecto": "Montaña de vóxeles fantasma detrás del mastín y aura blanca muy brillante.",
        "mecanica": {
         "forma": "propio",
@@ -2483,6 +4109,22 @@
        "id": "golden_retriever__totem_de_vida"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Tótem fuerte",
+       "icono": "naturaleza",
+       "texto": "Tótem de vida hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "golden_retriever__totem_de_vida",
+        "danio": 10
+       },
+       "requiere": "golden_retriever__totem_de_vida",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "golden_retriever__totem_fuerte"
+      },
+      {
        "tipo": "activa",
        "nombre": "Toque sanador",
        "icono": "naturaleza",
@@ -2502,6 +4144,42 @@
        "id": "golden_retriever__toque_sanador"
       },
       {
+       "tipo": "activa",
+       "nombre": "Semilla de vida",
+       "icono": "naturaleza",
+       "mana": 10,
+       "enfriamiento": 8,
+       "texto": "Una semilla que cura a un aliado el 12% de su vida.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 6,
+        "cura": 12
+       },
+       "efecto": "Una semilla verde que brota en hojitas sobre el aliado.",
+       "elemento": "tierra",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "golden_retriever__semilla_de_vida"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Manos sanadoras",
+       "icono": "naturaleza",
+       "texto": "Toque sanador se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "golden_retriever__toque_sanador",
+        "enfriamiento": -1
+       },
+       "requiere": "golden_retriever__toque_sanador",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "golden_retriever__manos_sanadoras"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Raíces",
        "icono": "naturaleza",
@@ -2511,6 +4189,29 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "golden_retriever__raices"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Círculo ancestral",
+       "icono": "naturaleza",
+       "mana": 20,
+       "enfriamiento": 20,
+       "texto": "Círculo que cura a los aliados 3% de vida por segundo por 6 s.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 0,
+        "duracion": 6,
+        "cura_s": 3,
+        "aliados": true
+       },
+       "efecto": "Runas verdes en el suelo que brillan en círculo.",
+       "elemento": "tierra",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "golden_retriever__circulo_ancestral"
       },
       {
        "tipo": "activa",
@@ -2524,7 +4225,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "golden_retriever__raices",
+       "requiere": "golden_retriever__circulo_ancestral",
        "efecto": "Espíritu de perro gigante verde y translúcido que aúlla al cielo.",
        "mecanica": {
         "forma": "aliado",
@@ -2566,6 +4267,22 @@
        "id": "golden_retriever__espiritu_del_rio"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Agua clara",
+       "icono": "agua",
+       "texto": "Espíritu del río hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "golden_retriever__espiritu_del_rio",
+        "danio": 10
+       },
+       "requiere": "golden_retriever__espiritu_del_rio",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "golden_retriever__agua_clara"
+      },
+      {
        "tipo": "activa",
        "nombre": "Lluvia sanadora",
        "icono": "agua",
@@ -2596,6 +4313,46 @@
        "id": "golden_retriever__lluvia_sanadora"
       },
       {
+       "tipo": "activa",
+       "nombre": "Ola",
+       "icono": "agua",
+       "mana": 11,
+       "enfriamiento": 8,
+       "texto": "Una ola en cono (110%) que empuja.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 4,
+        "angulo": 80,
+        "pct": 110,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.5
+        }
+       },
+       "efecto": "Una ola de cubitos celestes que rompe.",
+       "elemento": "agua",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "golden_retriever__ola"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Calma del río",
+       "icono": "agua",
+       "texto": "+3% de maná máximo por rango.",
+       "mejora": {
+        "stat": "mana",
+        "pct": 3
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "golden_retriever__calma_del_rio"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Corriente",
        "icono": "agua",
@@ -2605,6 +4362,27 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "golden_retriever__corriente"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Torrente",
+       "icono": "agua",
+       "mana": 20,
+       "enfriamiento": 14,
+       "texto": "Un chorro de agua en línea (190%) que atraviesa.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 8,
+        "pct": 190,
+        "perfora": true
+       },
+       "efecto": "Un chorro azul con espuma blanca.",
+       "elemento": "agua",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "golden_retriever__torrente"
       },
       {
        "tipo": "activa",
@@ -2618,7 +4396,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "golden_retriever__corriente",
+       "requiere": "golden_retriever__torrente",
        "efecto": "Remolino de agua en el área que se levanta como ola y cae.",
        "mecanica": {
         "forma": "area",
@@ -2665,6 +4443,22 @@
        "id": "golden_retriever__raices_atrapantes"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Raíces hondas",
+       "icono": "naturaleza",
+       "texto": "Raíces atrapantes hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "golden_retriever__raices_atrapantes",
+        "danio": 10
+       },
+       "requiere": "golden_retriever__raices_atrapantes",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "golden_retriever__raices_hondas"
+      },
+      {
        "tipo": "activa",
        "nombre": "Piel de roble",
        "icono": "tierra",
@@ -2686,6 +4480,47 @@
        "id": "golden_retriever__piel_de_roble"
       },
       {
+       "tipo": "activa",
+       "nombre": "Espinas del bosque",
+       "icono": "naturaleza",
+       "mana": 11,
+       "enfriamiento": 8,
+       "texto": "Brotan espinas en un área (120%) que frenan 30%.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 6,
+        "radio": 2,
+        "pct": 120,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 30
+        }
+       },
+       "efecto": "Espinas verdes que salen del suelo.",
+       "elemento": "tierra",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "golden_retriever__espinas_del_bosque"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Corteza",
+       "icono": "tierra",
+       "texto": "+2% de vida máxima por rango.",
+       "mejora": {
+        "stat": "vida",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "golden_retriever__corteza"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Hermano del bosque",
        "icono": "tierra",
@@ -2695,6 +4530,31 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "golden_retriever__hermano_del_bosque"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Furia del roble",
+       "icono": "tierra",
+       "mana": 22,
+       "enfriamiento": 16,
+       "texto": "Un roble golpea el suelo alrededor (210%) y derriba 1 s.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 210,
+        "retraso": 0.4,
+        "estado": {
+         "tipo": "derribado",
+         "s": 1
+        }
+       },
+       "efecto": "Ramas que bajan y un anillo de hojas al chocar.",
+       "elemento": "tierra",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "golden_retriever__furia_del_roble"
       },
       {
        "tipo": "activa",
@@ -2708,7 +4568,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "golden_retriever__hermano_del_bosque",
+       "requiere": "golden_retriever__furia_del_roble",
        "efecto": "Brotan 3 arbolitos de vóxeles que mueven las ramas golpeando.",
        "mecanica": {
         "forma": "area",
@@ -2765,6 +4625,22 @@
        "id": "labrador__orbe_sombrio"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Orbe hondo",
+       "icono": "sombra",
+       "texto": "Orbe sombrío hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "labrador__orbe_sombrio",
+        "danio": 10
+       },
+       "requiere": "labrador__orbe_sombrio",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "labrador__orbe_hondo"
+      },
+      {
        "tipo": "activa",
        "nombre": "Garras del abismo",
        "icono": "piedra",
@@ -2792,6 +4668,43 @@
        "id": "labrador__garras_del_abismo"
       },
       {
+       "tipo": "activa",
+       "nombre": "Rayo oscuro",
+       "icono": "sombra",
+       "mana": 12,
+       "enfriamiento": 7,
+       "texto": "Rayo de sombra en línea (140%) que atraviesa.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 8,
+        "pct": 140,
+        "perfora": true
+       },
+       "efecto": "Un rayo morado con chispas negras.",
+       "elemento": "oscuridad",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "labrador__rayo_oscuro"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Abismo",
+       "icono": "piedra",
+       "texto": "Garras del abismo se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "labrador__garras_del_abismo",
+        "enfriamiento": -1
+       },
+       "requiere": "labrador__garras_del_abismo",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "labrador__abismo"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Oscuridad profunda",
        "icono": "sombra",
@@ -2801,6 +4714,34 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "labrador__oscuridad_profunda"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Vacío",
+       "icono": "sombra",
+       "mana": 20,
+       "enfriamiento": 16,
+       "texto": "Un pozo de sombra en un área por 4 s (60% por segundo) que frena.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 7,
+        "radio": 2.5,
+        "pct": 60,
+        "cada": 1,
+        "duracion": 4,
+        "estado": {
+         "tipo": "frenado",
+         "s": 1.2,
+         "valor": 30
+        }
+       },
+       "efecto": "Un remolino morado en el suelo que traga cubitos.",
+       "elemento": "oscuridad",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "labrador__vacio"
       },
       {
        "tipo": "activa",
@@ -2814,7 +4755,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "labrador__oscuridad_profunda",
+       "requiere": "labrador__vacio",
        "efecto": "Disco de sombra en el suelo, el cielo del área se oscurece y una luna negra con aro verde flota encima.",
        "mecanica": {
         "forma": "area",
@@ -2868,6 +4809,22 @@
        "id": "labrador__maldicion_de_pulgas"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Pulgas saltarinas",
+       "icono": "maldicion",
+       "texto": "Maldición de pulgas hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "labrador__maldicion_de_pulgas",
+        "danio": 10
+       },
+       "requiere": "labrador__maldicion_de_pulgas",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "labrador__pulgas_saltarinas"
+      },
+      {
        "tipo": "activa",
        "nombre": "Mirada de piedra",
        "icono": "piedra",
@@ -2893,6 +4850,47 @@
        "id": "labrador__mirada_de_piedra"
       },
       {
+       "tipo": "activa",
+       "nombre": "Mal de ojo",
+       "icono": "maldicion",
+       "mana": 10,
+       "enfriamiento": 10,
+       "texto": "Miras feo al enemigo (80%) y lo debilitas 4 s.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 7,
+        "pct": 80,
+        "estado": {
+         "tipo": "debilitado",
+         "s": 4,
+         "valor": 20
+        }
+       },
+       "efecto": "Un ojo morado que aparece sobre el enemigo.",
+       "elemento": "oscuridad",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "labrador__mal_de_ojo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Mirada fría",
+       "icono": "piedra",
+       "texto": "Mirada de piedra se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "labrador__mirada_de_piedra",
+        "enfriamiento": -1
+       },
+       "requiere": "labrador__mirada_de_piedra",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "labrador__mirada_fria"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Contagio",
        "icono": "maldicion",
@@ -2902,6 +4900,34 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "labrador__contagio"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Plaga",
+       "icono": "maldicion",
+       "mana": 20,
+       "enfriamiento": 16,
+       "texto": "Una nube de maldición en un área por 5 s (30% por segundo) que envenena.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 6,
+        "radio": 3,
+        "pct": 30,
+        "cada": 1,
+        "duracion": 5,
+        "estado": {
+         "tipo": "veneno",
+         "s": 3,
+         "valor": 15
+        }
+       },
+       "efecto": "Una nube verde oscura con burbujas.",
+       "elemento": "oscuridad",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "labrador__plaga"
       },
       {
        "tipo": "activa",
@@ -2915,7 +4941,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "labrador__contagio",
+       "requiere": "labrador__plaga",
        "efecto": "Runas moradas giran en el suelo del área y suben calaveritas verdes de cada enemigo.",
        "mecanica": {
         "forma": "area",
@@ -2964,6 +4990,22 @@
        "id": "labrador__hueso_fantasma"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Hueso pulido",
+       "icono": "espiritu",
+       "texto": "Hueso fantasma hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "labrador__hueso_fantasma",
+        "danio": 10
+       },
+       "requiere": "labrador__hueso_fantasma",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "labrador__hueso_pulido"
+      },
+      {
        "tipo": "activa",
        "nombre": "Sello de piedra",
        "icono": "piedra",
@@ -2989,6 +5031,40 @@
        "id": "labrador__sello_de_piedra"
       },
       {
+       "tipo": "activa",
+       "nombre": "Espíritu guardián",
+       "icono": "espiritu",
+       "mana": 12,
+       "enfriamiento": 18,
+       "texto": "Un espíritu te cubre con un escudo del 15% de tu vida por 6 s.",
+       "mecanica": {
+        "forma": "propio",
+        "escudo": 15,
+        "duracion": 6
+       },
+       "efecto": "Un perro fantasma celeste que da vueltas a tu alrededor.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "labrador__espiritu_guardian"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Alma grande",
+       "icono": "espiritu",
+       "texto": "+3% de maná máximo por rango.",
+       "mejora": {
+        "stat": "mana",
+        "pct": 3
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "labrador__alma_grande"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Vínculo de almas",
        "icono": "espiritu",
@@ -2998,6 +5074,30 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "labrador__vinculo_de_almas"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Aullido fantasma",
+       "icono": "espiritu",
+       "mana": 20,
+       "enfriamiento": 14,
+       "texto": "Aullido de espíritus alrededor (150%) que ciega 1,5 s.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 150,
+        "estado": {
+         "tipo": "cegado",
+         "s": 1.5,
+         "valor": 40
+        }
+       },
+       "efecto": "Ondas celestes que salen del labrador.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "labrador__aullido_fantasma"
       },
       {
        "tipo": "activa",
@@ -3011,7 +5111,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "labrador__vinculo_de_almas",
+       "requiere": "labrador__aullido_fantasma",
        "efecto": "Cuatro lobos de cubitos celestes translúcidos salen de un remolino verde y aúllan.",
        "mecanica": {
         "forma": "invocar",
@@ -3068,6 +5168,22 @@
        "id": "beagle__virote_certero"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Virote pesado",
+       "icono": "flecha",
+       "texto": "Virote certero hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "beagle__virote_certero",
+        "danio": 10
+       },
+       "requiere": "beagle__virote_certero",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "beagle__virote_pesado"
+      },
+      {
        "tipo": "activa",
        "nombre": "Ráfaga",
        "icono": "flecha",
@@ -3090,6 +5206,43 @@
        "id": "beagle__rafaga"
       },
       {
+       "tipo": "activa",
+       "nombre": "Disparo doble",
+       "icono": "flecha",
+       "mana": 10,
+       "enfriamiento": 5,
+       "texto": "Dos virotes seguidos al de enfrente (85% cada uno).",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 8,
+        "pct": 85,
+        "golpes": 2,
+        "cada": 0.2
+       },
+       "efecto": "Dos virotes con estela blanca.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "beagle__disparo_doble"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Recarga rápida",
+       "icono": "flecha",
+       "texto": "Ráfaga se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "beagle__rafaga",
+        "enfriamiento": -1
+       },
+       "requiere": "beagle__rafaga",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "beagle__recarga_rapida"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Ojo de rastreador",
        "icono": "flecha",
@@ -3099,6 +5252,26 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "beagle__ojo_de_rastreador"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Virote perforante",
+       "icono": "flecha",
+       "mana": 20,
+       "enfriamiento": 14,
+       "texto": "Un virote que atraviesa a todos en línea (220%).",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 10,
+        "pct": 220,
+        "perfora": true
+       },
+       "efecto": "Un virote largo con estela dorada.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "beagle__virote_perforante"
       },
       {
        "tipo": "activa",
@@ -3112,7 +5285,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "beagle__ojo_de_rastreador",
+       "requiere": "beagle__virote_perforante",
        "efecto": "Virote gigante que brilla naranja y deja surco en el suelo.",
        "mecanica": {
         "forma": "linea",
@@ -3154,6 +5327,22 @@
        "id": "beagle__marcar_presa"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Olfato fino",
+       "icono": "naturaleza",
+       "texto": "Marcar presa se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "beagle__marcar_presa",
+        "enfriamiento": -1
+       },
+       "requiere": "beagle__marcar_presa",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "beagle__olfato_fino"
+      },
+      {
        "tipo": "activa",
        "nombre": "Aullido de cacería",
        "icono": "viento",
@@ -3177,6 +5366,45 @@
        "id": "beagle__aullido_de_caceria"
       },
       {
+       "tipo": "activa",
+       "nombre": "Mordisco",
+       "icono": "garras",
+       "mana": 9,
+       "enfriamiento": 6,
+       "texto": "Mordisco (130%) que frena 30% por 1,5 s.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 130,
+        "estado": {
+         "tipo": "frenado",
+         "s": 1.5,
+         "valor": 30
+        }
+       },
+       "efecto": "Dos medias lunas que se cierran como dientes.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "beagle__mordisco"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Patas veloces",
+       "icono": "viento",
+       "texto": "+2% de velocidad por rango.",
+       "mejora": {
+        "stat": "velocidad",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "beagle__patas_veloces"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Sigue el rastro",
        "icono": "naturaleza",
@@ -3186,6 +5414,29 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "beagle__sigue_el_rastro"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Persecución salvaje",
+       "icono": "viento",
+       "mana": 18,
+       "enfriamiento": 14,
+       "texto": "Corres hasta 6 bloques y chocas al primero (170%); lo derriba 0,8 s.",
+       "mecanica": {
+        "forma": "carga",
+        "alcance": 6,
+        "pct": 170,
+        "estado": {
+         "tipo": "derribado",
+         "s": 0.8
+        }
+       },
+       "efecto": "Estela de polvo y huellas que quedan en el suelo.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "beagle__persecucion_salvaje"
       },
       {
        "tipo": "activa",
@@ -3199,7 +5450,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "beagle__sigue_el_rastro",
+       "requiere": "beagle__persecucion_salvaje",
        "efecto": "Tres sabuesos de vóxeles salen corriendo desde detrás de unos arbustos.",
        "mecanica": {
         "forma": "invocar",
@@ -3246,6 +5497,22 @@
        "id": "beagle__cepo"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Cepo de hierro",
+       "icono": "tierra",
+       "texto": "Cepo hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "beagle__cepo",
+        "danio": 10
+       },
+       "requiere": "beagle__cepo",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "beagle__cepo_de_hierro"
+      },
+      {
        "tipo": "activa",
        "nombre": "Red",
        "icono": "naturaleza",
@@ -3272,6 +5539,45 @@
        "id": "beagle__red"
       },
       {
+       "tipo": "activa",
+       "nombre": "Boleadora",
+       "icono": "naturaleza",
+       "mana": 10,
+       "enfriamiento": 9,
+       "texto": "Lanzas una boleadora (80%) que enreda 2 s.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 7,
+        "radio": 1,
+        "pct": 80,
+        "estado": {
+         "tipo": "enredado",
+         "s": 2
+        }
+       },
+       "efecto": "Dos bolas con cuerda que giran en el aire.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "beagle__boleadora"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Mañoso",
+       "icono": "tierra",
+       "texto": "+2% de ataque por rango.",
+       "mejora": {
+        "stat": "ataque",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "beagle__manoso"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Cazador astuto",
        "icono": "tierra",
@@ -3281,6 +5587,32 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "beagle__cazador_astuto"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Trampa de humo",
+       "icono": "tierra",
+       "mana": 16,
+       "enfriamiento": 14,
+       "texto": "Dejas una trampa: el que la pisa recibe 60% y queda ciego 2 s.",
+       "mecanica": {
+        "forma": "trampa",
+        "alcance": 2,
+        "radio": 2,
+        "pct": 60,
+        "duracion": 20,
+        "estado": {
+         "tipo": "cegado",
+         "s": 2,
+         "valor": 50
+        }
+       },
+       "efecto": "Una caja que suelta una nube gris al pisarla.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "beagle__trampa_de_humo"
       },
       {
        "tipo": "activa",
@@ -3294,7 +5626,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "beagle__cazador_astuto",
+       "requiere": "beagle__trampa_de_humo",
        "efecto": "Seis cepos aparecen alrededor con una nubecita de tierra cada uno.",
        "mecanica": {
         "forma": "trampa",
@@ -3353,6 +5685,22 @@
        "id": "rottweiler__doble_hachazo"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Hojas dentadas",
+       "icono": "garras",
+       "texto": "Doble hachazo hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "rottweiler__doble_hachazo",
+        "danio": 10
+       },
+       "requiere": "rottweiler__doble_hachazo",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "rottweiler__hojas_dentadas"
+      },
+      {
        "tipo": "activa",
        "nombre": "Torbellino de hachas",
        "icono": "garras",
@@ -3374,6 +5722,42 @@
        "id": "rottweiler__torbellino_de_hachas"
       },
       {
+       "tipo": "activa",
+       "nombre": "Hachazo de lado",
+       "icono": "garras",
+       "mana": 10,
+       "enfriamiento": 7,
+       "texto": "Hachazo ancho en cono (130%).",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 3,
+        "angulo": 120,
+        "pct": 130
+       },
+       "efecto": "Un arco plateado ancho y chispas.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "rottweiler__hachazo_de_lado"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Giro largo",
+       "icono": "garras",
+       "texto": "Torbellino de hachas se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "rottweiler__torbellino_de_hachas",
+        "enfriamiento": -1
+       },
+       "requiere": "rottweiler__torbellino_de_hachas",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "rottweiler__giro_largo"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Filo dentado",
        "icono": "garras",
@@ -3383,6 +5767,26 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "rottweiler__filo_dentado"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Hacha voladora",
+       "icono": "garras",
+       "mana": 18,
+       "enfriamiento": 12,
+       "texto": "Lanzas un hacha que golpea fuerte (200%).",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 7,
+        "radio": 1.2,
+        "pct": 200
+       },
+       "efecto": "Un hacha que gira en el aire y vuelve.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "rottweiler__hacha_voladora"
       },
       {
        "tipo": "activa",
@@ -3396,7 +5800,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "rottweiler__filo_dentado",
+       "requiere": "rottweiler__hacha_voladora",
        "efecto": "Las hachas se ponen rojas brillantes y bajan juntas con destello rojo.",
        "mecanica": {
         "forma": "objetivo",
@@ -3436,6 +5840,22 @@
        "id": "rottweiler__rabia"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Rabia ciega",
+       "icono": "fuego",
+       "texto": "Rabia se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "rottweiler__rabia",
+        "enfriamiento": -1
+       },
+       "requiere": "rottweiler__rabia",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "rottweiler__rabia_ciega"
+      },
+      {
        "tipo": "activa",
        "nombre": "Salto furioso",
        "icono": "fuego",
@@ -3464,6 +5884,44 @@
        "id": "rottweiler__salto_furioso"
       },
       {
+       "tipo": "activa",
+       "nombre": "Cabezazo",
+       "icono": "fuego",
+       "mana": 9,
+       "enfriamiento": 7,
+       "texto": "Cabezazo (120%) que derriba 1 s.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 120,
+        "estado": {
+         "tipo": "derribado",
+         "s": 1
+        }
+       },
+       "efecto": "Estrellitas y un destello naranja.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "rottweiler__cabezazo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Corazón ardiente",
+       "icono": "fuego",
+       "texto": "+2% de ataque por rango.",
+       "mejora": {
+        "stat": "ataque",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "rottweiler__corazon_ardiente"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Mientras más duele",
        "icono": "fuego",
@@ -3473,6 +5931,30 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "rottweiler__mientras_mas_duele"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Pisotón furioso",
+       "icono": "fuego",
+       "mana": 20,
+       "enfriamiento": 14,
+       "texto": "Pisotón que golpea alrededor (180%) y derriba 0,8 s.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 180,
+        "estado": {
+         "tipo": "derribado",
+         "s": 0.8
+        }
+       },
+       "efecto": "Un anillo de fuego y polvo que sale del suelo.",
+       "elemento": "fuego",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "rottweiler__pisoton_furioso"
       },
       {
        "tipo": "activa",
@@ -3486,7 +5968,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "rottweiler__mientras_mas_duele",
+       "requiere": "rottweiler__pisoton_furioso",
        "efecto": "Aura roja que late como corazón y huellas rojas al caminar.",
        "mecanica": {
         "forma": "propio",
@@ -3529,6 +6011,22 @@
        "id": "rottweiler__grunido"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Mandíbula dura",
+       "icono": "escudo",
+       "texto": "Gruñido se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "rottweiler__grunido",
+        "enfriamiento": -1
+       },
+       "requiere": "rottweiler__grunido",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "rottweiler__mandibula_dura"
+      },
+      {
        "tipo": "activa",
        "nombre": "Segundo aire",
        "icono": "escudo",
@@ -3547,6 +6045,48 @@
        "id": "rottweiler__segundo_aire"
       },
       {
+       "tipo": "activa",
+       "nombre": "Rugido de reto",
+       "icono": "escudo",
+       "mana": 10,
+       "enfriamiento": 12,
+       "texto": "Los enemigos cercanos te atacan a ti 3 s; tú ganas +15% defensa.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 0,
+        "estado": {
+         "tipo": "provocado",
+         "s": 3
+        },
+        "duracion": 3,
+        "mejora": {
+         "defensa": 15
+        }
+       },
+       "efecto": "Onda roja en anillo y un signo de exclamación sobre cada enemigo.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "rottweiler__rugido_de_reto"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Lomo ancho",
+       "icono": "escudo",
+       "texto": "+2% de vida máxima por rango.",
+       "mejora": {
+        "stat": "vida",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "rottweiler__lomo_ancho"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Duro de roer",
        "icono": "escudo",
@@ -3556,6 +6096,28 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "rottweiler__duro_de_roer"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Aguante de hierro",
+       "icono": "escudo",
+       "mana": 18,
+       "enfriamiento": 24,
+       "texto": "6 s con +20% de defensa y recuperas 2% de vida por segundo.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 6,
+        "cura_s": 2,
+        "mejora": {
+         "defensa": 20
+        }
+       },
+       "efecto": "Placas grises que brillan y cubitos verdes que suben.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "rottweiler__aguante_de_hierro"
       },
       {
        "tipo": "activa",
@@ -3569,7 +6131,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "rottweiler__duro_de_roer",
+       "requiere": "rottweiler__aguante_de_hierro",
        "efecto": "Armadura de cubos de hierro aparece sobre el cuerpo y pisadas que hacen temblar.",
        "mecanica": {
         "forma": "propio",
@@ -3624,6 +6186,22 @@
        "id": "pastor_aleman__estocada"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Punta templada",
+       "icono": "flecha",
+       "texto": "Estocada hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "pastor_aleman__estocada",
+        "danio": 10
+       },
+       "requiere": "pastor_aleman__estocada",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "pastor_aleman__punta_templada"
+      },
+      {
        "tipo": "activa",
        "nombre": "Barrido",
        "icono": "viento",
@@ -3649,6 +6227,42 @@
        "id": "pastor_aleman__barrido"
       },
       {
+       "tipo": "activa",
+       "nombre": "Lanzazo largo",
+       "icono": "flecha",
+       "mana": 10,
+       "enfriamiento": 7,
+       "texto": "Lanzazo que atraviesa a todos en línea (140%).",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 6,
+        "pct": 140,
+        "perfora": true
+       },
+       "efecto": "Una franja azul recta con destello en la punta.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "pastor_aleman__lanzazo_largo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Giro de lanza",
+       "icono": "viento",
+       "texto": "Barrido se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "pastor_aleman__barrido",
+        "enfriamiento": -1
+       },
+       "requiere": "pastor_aleman__barrido",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "pastor_aleman__giro_de_lanza"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Alcance",
        "icono": "flecha",
@@ -3658,6 +6272,27 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "pastor_aleman__alcance"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Lanza arrojadiza",
+       "icono": "luz",
+       "mana": 18,
+       "enfriamiento": 12,
+       "texto": "Lanzas una lanza de luz (220%).",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 9,
+        "radio": 1,
+        "pct": 220
+       },
+       "efecto": "Una lanza dorada que vuela recta.",
+       "elemento": "luz",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "pastor_aleman__lanza_arrojadiza"
       },
       {
        "tipo": "activa",
@@ -3671,7 +6306,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "pastor_aleman__alcance",
+       "requiere": "pastor_aleman__lanza_arrojadiza",
        "efecto": "La lanza brilla blanca, vuela en línea y vuelve girando a la mano.",
        "mecanica": {
         "forma": "linea",
@@ -3713,6 +6348,21 @@
        "id": "pastor_aleman__cubrir_aliado"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Escudo grande",
+       "icono": "escudo",
+       "texto": "+2% de defensa por rango.",
+       "mejora": {
+        "stat": "defensa",
+        "pct": 2
+       },
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "pastor_aleman__escudo_grande"
+      },
+      {
        "tipo": "activa",
        "nombre": "Muro de escudos",
        "icono": "escudo",
@@ -3734,6 +6384,46 @@
        "id": "pastor_aleman__muro_de_escudos"
       },
       {
+       "tipo": "activa",
+       "nombre": "Embate de escudo",
+       "icono": "escudo",
+       "mana": 9,
+       "enfriamiento": 8,
+       "texto": "Golpe de escudo en cono (100%) que empuja.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 2.5,
+        "angulo": 90,
+        "pct": 100,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.6
+        }
+       },
+       "efecto": "Una onda azul en abanico.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "pastor_aleman__embate_de_escudo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Reflejos",
+       "icono": "escudo",
+       "texto": "Cubrir aliado se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "pastor_aleman__cubrir_aliado",
+        "enfriamiento": -1
+       },
+       "requiere": "pastor_aleman__cubrir_aliado",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "pastor_aleman__reflejos"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Formación",
        "icono": "escudo",
@@ -3743,6 +6433,28 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "pastor_aleman__formacion"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Fortín",
+       "icono": "escudo",
+       "mana": 20,
+       "enfriamiento": 20,
+       "texto": "Círculo que cura a los aliados 2% de vida por segundo por 6 s.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 0,
+        "duracion": 6,
+        "cura_s": 2,
+        "aliados": true
+       },
+       "efecto": "Escudos azules que flotan en círculo.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "pastor_aleman__fortin"
       },
       {
        "tipo": "activa",
@@ -3756,7 +6468,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "pastor_aleman__formacion",
+       "requiere": "pastor_aleman__fortin",
        "efecto": "Bandera roja con huella de perro que se clava con un destello y ondea.",
        "mecanica": {
         "forma": "area",
@@ -3801,6 +6513,22 @@
        "id": "pastor_aleman__silbato"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Silbato fuerte",
+       "icono": "electricidad",
+       "texto": "Silbato se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "pastor_aleman__silbato",
+        "enfriamiento": -1
+       },
+       "requiere": "pastor_aleman__silbato",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "pastor_aleman__silbato_fuerte"
+      },
+      {
        "tipo": "activa",
        "nombre": "Persecución",
        "icono": "viento",
@@ -3825,6 +6553,44 @@
        "id": "pastor_aleman__persecucion"
       },
       {
+       "tipo": "activa",
+       "nombre": "Esposas",
+       "icono": "electricidad",
+       "mana": 10,
+       "enfriamiento": 10,
+       "texto": "Esposas al enemigo (60%) que lo enredan 2 s.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 4,
+        "pct": 60,
+        "estado": {
+         "tipo": "enredado",
+         "s": 2
+        }
+       },
+       "efecto": "Dos aros plateados que se cierran con chispas.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "pastor_aleman__esposas"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Olfato policial",
+       "icono": "viento",
+       "texto": "+2% de velocidad por rango.",
+       "mejora": {
+        "stat": "velocidad",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "pastor_aleman__olfato_policial"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Disciplina",
        "icono": "electricidad",
@@ -3834,6 +6600,31 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "pastor_aleman__disciplina"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Redada",
+       "icono": "electricidad",
+       "mana": 20,
+       "enfriamiento": 15,
+       "texto": "Sirena alrededor (120%) que frena 40% por 2 s.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 120,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 40
+        }
+       },
+       "efecto": "Luces azules y rojas que giran en anillo.",
+       "elemento": "electrico",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "pastor_aleman__redada"
       },
       {
        "tipo": "activa",
@@ -3847,7 +6638,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "pastor_aleman__disciplina",
+       "requiere": "pastor_aleman__redada",
        "efecto": "Esposas de luz azul alrededor del enemigo y un círculo azul en el suelo.",
        "mecanica": {
         "forma": "objetivo",
@@ -3909,6 +6700,22 @@
        "id": "husky_siberiano__abanico_de_shuriken"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Sapo gordo",
+       "icono": "veneno",
+       "texto": "Abanico de shuriken hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "husky_siberiano__abanico_de_shuriken",
+        "danio": 10
+       },
+       "requiere": "husky_siberiano__abanico_de_shuriken",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "husky_siberiano__sapo_gordo"
+      },
+      {
        "tipo": "activa",
        "nombre": "Bomba de sapo",
        "icono": "veneno",
@@ -3932,6 +6739,47 @@
        "id": "husky_siberiano__bomba_de_sapo"
       },
       {
+       "tipo": "activa",
+       "nombre": "Dardo de sapo",
+       "icono": "veneno",
+       "mana": 9,
+       "enfriamiento": 5,
+       "texto": "Dardo (90%) que envenena 25% en 4 s.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 8,
+        "radio": 0.6,
+        "pct": 90,
+        "estado": {
+         "tipo": "veneno",
+         "s": 4,
+         "valor": 25
+        }
+       },
+       "efecto": "Un dardo verde con gotitas.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "husky_siberiano__dardo_de_sapo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Glándulas",
+       "icono": "veneno",
+       "texto": "Bomba de sapo se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "husky_siberiano__bomba_de_sapo",
+        "enfriamiento": -1
+       },
+       "requiere": "husky_siberiano__bomba_de_sapo",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "husky_siberiano__glandulas"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Veneno concentrado",
        "icono": "veneno",
@@ -3941,6 +6789,33 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "husky_siberiano__veneno_concentrado"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Niebla tóxica",
+       "icono": "veneno",
+       "mana": 20,
+       "enfriamiento": 16,
+       "texto": "Niebla en un área por 5 s (30% por segundo) que envenena.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 6,
+        "radio": 2.5,
+        "pct": 30,
+        "cada": 1,
+        "duracion": 5,
+        "estado": {
+         "tipo": "veneno",
+         "s": 3,
+         "valor": 15
+        }
+       },
+       "efecto": "Niebla verde que se arrastra por el suelo.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "husky_siberiano__niebla_toxica"
       },
       {
        "tipo": "activa",
@@ -3954,7 +6829,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "husky_siberiano__veneno_concentrado",
+       "requiere": "husky_siberiano__niebla_toxica",
        "efecto": "El ninja salta y desde el aire caen shuriken plateados sobre todos los enemigos cerca.",
        "mecanica": {
         "forma": "circulo",
@@ -3995,6 +6870,22 @@
        "id": "husky_siberiano__corte_relampago"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Filo de hielo",
+       "icono": "garras",
+       "texto": "Corte relámpago hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "husky_siberiano__corte_relampago",
+        "danio": 10
+       },
+       "requiere": "husky_siberiano__corte_relampago",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "husky_siberiano__filo_de_hielo"
+      },
+      {
        "tipo": "activa",
        "nombre": "Iaidō",
        "icono": "garras",
@@ -4022,6 +6913,43 @@
        "id": "husky_siberiano__iaido"
       },
       {
+       "tipo": "activa",
+       "nombre": "Corte rápido",
+       "icono": "garras",
+       "mana": 9,
+       "enfriamiento": 5,
+       "texto": "Dos cortes rápidos al de enfrente (90% cada uno).",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2.5,
+        "pct": 90,
+        "golpes": 2,
+        "cada": 0.15
+       },
+       "efecto": "Dos líneas blancas cruzadas.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "husky_siberiano__corte_rapido"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Desenvaine",
+       "icono": "garras",
+       "texto": "Iaidō se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "husky_siberiano__iaido",
+        "enfriamiento": -1
+       },
+       "requiere": "husky_siberiano__iaido",
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "husky_siberiano__desenvaine"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Golpe al indefenso",
        "icono": "garras",
@@ -4031,6 +6959,27 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "husky_siberiano__golpe_al_indefenso"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Tajo del viento norte",
+       "icono": "garras",
+       "mana": 20,
+       "enfriamiento": 14,
+       "texto": "Corte enorme en cono (230%).",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 4,
+        "angulo": 100,
+        "pct": 230
+       },
+       "efecto": "Un arco celeste con copos de nieve.",
+       "elemento": "agua",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "husky_siberiano__tajo_del_viento_norte"
       },
       {
        "tipo": "activa",
@@ -4044,7 +6993,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "husky_siberiano__golpe_al_indefenso",
+       "requiere": "husky_siberiano__tajo_del_viento_norte",
        "efecto": "Luna llena pálida detrás; el ninja salta entre enemigos dejando medias lunas blancas.",
        "mecanica": {
         "forma": "circulo",
@@ -4092,6 +7041,22 @@
        "id": "husky_siberiano__kawarimi"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Tronco listo",
+       "icono": "sombra",
+       "texto": "Kawarimi se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "husky_siberiano__kawarimi",
+        "enfriamiento": -1
+       },
+       "requiere": "husky_siberiano__kawarimi",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "husky_siberiano__tronco_listo"
+      },
+      {
        "tipo": "activa",
        "nombre": "Kunai con cuerda",
        "icono": "sombra",
@@ -4113,6 +7078,48 @@
        "id": "husky_siberiano__kunai_con_cuerda"
       },
       {
+       "tipo": "activa",
+       "nombre": "Humo ninja",
+       "icono": "sombra",
+       "mana": 10,
+       "enfriamiento": 12,
+       "texto": "Nube de humo alrededor por 3 s que ciega a los enemigos.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 0,
+        "duracion": 3,
+        "cada": 1,
+        "estado": {
+         "tipo": "cegado",
+         "s": 1.2,
+         "valor": 50
+        }
+       },
+       "efecto": "Humo gris que sale de golpe y se queda.",
+       "elemento": "oscuridad",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "husky_siberiano__humo_ninja"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Pies silenciosos",
+       "icono": "sombra",
+       "texto": "+2% de velocidad por rango.",
+       "mejora": {
+        "stat": "velocidad",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "husky_siberiano__pies_silenciosos"
+      },
+      {
        "tipo": "pasiva",
        "nombre": "Sombra veloz",
        "icono": "sombra",
@@ -4122,6 +7129,28 @@
        "nivel": 11,
        "rango_max": 5,
        "id": "husky_siberiano__sombra_veloz"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Clones de sombra",
+       "icono": "sombra",
+       "mana": 20,
+       "enfriamiento": 15,
+       "texto": "Cuatro clones golpean al enemigo (70% cada uno).",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 6,
+        "pct": 70,
+        "golpes": 4,
+        "cada": 0.2
+       },
+       "efecto": "Siluetas negras del husky que atacan y se deshacen en humo.",
+       "elemento": "oscuridad",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "husky_siberiano__clones_de_sombra"
       },
       {
        "tipo": "activa",
@@ -4135,7 +7164,7 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "husky_siberiano__sombra_veloz",
+       "requiere": "husky_siberiano__clones_de_sombra",
        "efecto": "Ojos rojos y un aura negra con humo; cada ejecución deja un sello rojo en el suelo.",
        "mecanica": {
         "forma": "propio",

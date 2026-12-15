@@ -850,9 +850,8 @@ static func mejora_de_rango(r: int) -> float:
 ## "baja": los que bajan con el rango en vez de subir (esperas, hechizos que hay que juntar): base / mejora.
 ## "entero": los que se redondean (no hay medio hechizo).
 ## "t": cómo se ve el efecto en la ficha del panel, con {a}, {b}... por el valor del rango.
-## Las de raza no tienen rango: van siempre igual. Las pasivas que todavía no hacen nada en el juego (Combo,
-## Mano firme, Gato de la noche, Manos rápidas, Peso pesado, Inamovible, Sigue el rastro, Cazador astuto, Alcance)
-## no están aquí.
+## Las de raza no tienen rango: van siempre igual. Peso pesado, Inamovible y Sigue el rastro no tienen número
+## (sí o no), así que no están aquí: hacen lo mismo en cualquier rango.
 const PASIVAS_RANGO := {
 	"filo_del_leon": {"v": {"a": 12}, "t": "+{a}% daño crítico con el mandoble"},
 	"piel_dura": {"v": {"a": 10}, "t": "+{a}% defensa"},
@@ -887,6 +886,12 @@ const PASIVAS_RANGO := {
 	"veneno_concentrado": {"v": {"a": 25}, "t": "el estallido de 5 marcas hace +{a}%"},
 	"golpe_al_indefenso": {"v": {"a": 15}, "t": "+{a}% daño a enemigos con control"},
 	"sombra_veloz": {"v": {"a": 20}, "t": "+{a}% velocidad 3 s tras Sombra"},
+	"mano_firme": {"v": {"a": 15}, "t": "+{a}% de crítico tras 2 s quieto"},
+	"gato_de_la_noche": {"v": {"a": 10, "b": 10}, "t": "de noche: +{a}% velocidad y +{b}% crítico"},
+	"manos_rapidas": {"v": {"a": 15}, "t": "+{a}% de oro y de botín"},
+	"combo": {"v": {"a": 3, "b": 30}, "t": "cada golpe seguido +{a}% daño (hasta +{b}%)"},
+	"cazador_astuto": {"v": {"a": 3}, "entero": ["a"], "t": "hasta {a} trampas puestas a la vez"},
+	"alcance": {"v": {"a": 1}, "t": "la lanza llega {a} bloques más lejos"},
 }
 
 
