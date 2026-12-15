@@ -57,13 +57,22 @@ EXTRAS = {
                   {"forma": "objetivo", "alcance": 7, "pct": 150, "estado": {"tipo": "congelado", "s": 2}},
                   "Un bloque de hielo transparente crece alrededor del enemigo.", "agua")),
         dict(m1=dano("Chispa", "electricidad", "Conductor"),
-             n1=N("Descarga", "electricidad", 12, 6, "Rayo recto que atraviesa a todos en línea (140%).",
-                  {"forma": "linea", "alcance": 7, "pct": 140, "perfora": True},
-                  "Un rayo amarillo en zigzag que cruza la pantalla.", "electrico"),
+             # Trueno de Júpiter (Jupitel Thunder del Ragnarok): bola de rayos que pega varias veces y empuja un poco
+             # en cada golpe (cuantos más golpes, más lejos). Guarda el id de Descarga (ID_FIJO en habilidades.py).
+             n1=N("Trueno de Júpiter", "electricidad", 14, 7,
+                  "Lanza una bola de rayos que golpea 5 veces seguidas (40% cada una) y empuja al enemigo medio bloque en cada golpe.",
+                  {"forma": "proyectil", "alcance": 8, "pct": 40, "golpes": 5, "cada": 0.12, "empuja": 0.5},
+                  "Bola azul y blanca de chispas que zumba; al tocar se queda sobre el enemigo dando descargas y lo va echando atrás.",
+                  "electrico"),
              m2=stat("Mente rápida", "electricidad", "mana", 3, "maná máximo"),
-             n2=N("Campo estático", "electricidad", 20, 14, "Cargas el aire alrededor: 4 descargas (45% cada una) que frenan 20%.",
-                  {"forma": "circulo", "radio": 3.5, "pct": 45, "golpes": 4, "cada": 0.5, "estado": {"tipo": "frenado", "s": 1, "valor": 20}},
-                  "Anillo de chispas amarillas que chisporrotea alrededor de la Esfinge.", "electrico")),
+             # Lord of Vermilion (del Ragnarok): tormenta de rayos sobre un área grande, en 4 oleadas; puede cegar.
+             # Guarda el id de Campo estático (ID_FIJO en habilidades.py).
+             n2=N("Lord of Vermilion", "electricidad", 24, 16,
+                  "Tormenta de rayos sobre un área grande: 4 oleadas (55% cada una) con 20% de cegar 3 s.",
+                  {"forma": "area", "alcance": 7, "radio": 3.5, "pct": 55, "golpes": 4, "cada": 0.9, "retraso": 0.5,
+                   "estado": {"tipo": "cegado", "s": 3, "valor": 30, "prob": 20}},
+                  "El cielo se oscurece con nubes negras y caen decenas de rayos por toda el área en cada oleada, con destellos y chispas en el suelo.",
+                  "electrico")),
     ],
     # ------------------------------------------------------------------ Mau egipcio (Arquero)
     "mau_egipcio": [

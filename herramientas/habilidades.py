@@ -361,7 +361,7 @@ def _agregar(r, extra):
 
 
 ## Habilidades renombradas que guardan su id viejo (así los rangos ya aprendidos siguen valiendo).
-ID_FIJO = {"Lluvia de meteoros": "meteoro"}
+ID_FIJO = {"Lluvia de meteoros": "meteoro", "Trueno de Júpiter": "descarga", "Lord of Vermilion": "campo_estatico"}
 
 
 def main():

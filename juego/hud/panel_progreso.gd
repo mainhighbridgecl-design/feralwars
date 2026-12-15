@@ -1058,8 +1058,13 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 		lm.position = Vector2(20, by + 10)
 		lm.name = "Motivo"
 		caja.add_child(lm)
-	# slots (activas y pasivas aprendidas)
-	if rango > 0 and tipo != "mejora":
+	# las pasivas aprendidas están siempre puestas (sin slots, dic 2026)
+	if rango > 0 and tipo == "pasiva":
+		var lp := _texto_largo("Aprendida: está siempre activa.", 20, VERDE, tam.x - 40)
+		lp.position = Vector2(20, by + 104.0)
+		caja.add_child(lp)
+	# slots de las activas aprendidas
+	if rango > 0 and tipo == "activa":
 		var n := Progresion.SLOTS_ACTIVAS if tipo == "activa" else Progresion.SLOTS_PASIVAS
 		var lista: Array = progreso.activas if tipo == "activa" else progreso.pasivas
 		var sy := by + 104.0
