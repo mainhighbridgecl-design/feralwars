@@ -19,17 +19,16 @@ float cielo_semilla(vec2 p) {
 	return fract((h.x + h.y) * h.z);
 }
 
-// Ruido continuo que se repite cada 32 celdas.
-// Así el viento puede completar una vuelta sin que las nubes salten.
-float cielo_ruido(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	float a = cielo_semilla(mod(i, 32.0));
-	float b = cielo_semilla(mod(i + vec2(1.0, 0.0), 32.0));
-	float c = cielo_semilla(mod(i + vec2(0.0, 1.0), 32.0));
-	float d = cielo_semilla(mod(i + vec2(1.0, 1.0), 32.0));
-	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+// R: opacidad, G: luz integrada en el volumen, B: turbulencia continua.
+// Muestreo circular. La capa lejana se desplaza más despacio.
+uniform sampler2D cumulos : repeat_enable, filter_linear_mipmap;
+vec3 estrato(vec3 cielo, vec2 uv, float fuerza, vec3 sombra, vec3 luz, float halo) {
+	vec2 datos = textureLod(cumulos,vec2(uv.x,clamp(uv.y,0.01,0.99)),detalle ? 0.0 : 1.0).rg;
+	float brillo = clamp(datos.g/max(0.001,datos.r),0.0,1.0);
+	float borde = (1.0-datos.r)*halo;
+	vec3 vapor = mix(sombra,luz,smoothstep(0.03,0.92,brillo));
+	vapor += luz*(0.35*borde+0.12*halo*brillo);
+	return mix(cielo,vapor,datos.r*fuerza);
 }
 
 vec3 cielo_nocturno(vec3 fondo, vec3 vista, vec3 sol_dir, float viento) {
@@ -143,30 +142,37 @@ void sky() {
 	float franja_horizonte = 1.0 - smoothstep(0.0, 0.44, abs(v.y));
 	fondo += mix(vec3(0.31,0.087,0.009),vec3(0.34,0.11,0.19),alba) * dorado * franja_horizonte * (0.55 + 0.45 * dot(v, s));
 	vec3 gris = vec3(0.34, 0.43, 0.55) * mix(0.22, 1.0, smoothstep(-0.16, 0.2, s.y));
-	// Dos planos de una misma nube. Las caras superiores y la base avanzan
-	// juntas en coordenadas del cielo, sin desplazar la cuadrícula de la cámara.
-	if (mostrar_nubes && !AT_CUBEMAP_PASS && v.y>0.02) {
-		vec2 rayo = v.xz / (0.25+v.y) * vec2(3.45,4.3);
-		vec2 viento = vec2(32.0*fase_viento,1.2);
-		vec2 base = floor((rayo+viento)*8.0)/8.0;
-		float masa = cielo_ruido(base);
-		float umbral = 0.65 - 0.23*nubosidad;
-		float cuerpo = smoothstep(umbral-0.035,umbral+0.035,masa);
-		float cima = 0.0;
-		if (detalle) {
-			vec2 paso = floor((rayo*1.085+viento)*8.0)/8.0;
-			cima = smoothstep(umbral+0.06,umbral+0.12,cielo_ruido(paso));
+	if (mostrar_nubes && !AT_CUBEMAP_PASS && v.y>0.0 && v.y<0.99999) {
+		float rumbo = atan(v.z,v.x)/TAU;
+		float a = rumbo + fase_viento;
+		float elev = asin(v.y);
+		float halo = smoothstep(0.68,1.0,abs(dot(v,s)));
+		float sol = smoothstep(0.98,1.0,abs(dot(v,s)));
+		float tormenta = smoothstep(0.04,0.98,nubosidad);
+		vec3 sombra = mix(vec3(0.028,0.038,0.096),vec3(0.36,0.51,0.73),dia);
+		sombra = mix(sombra,mix(vec3(0.32,0.115,0.23),vec3(0.40,0.23,0.51),alba),luz);
+		vec3 cima = mix(vec3(0.10,0.145,0.27),vec3(1.02,1.03,1.05),dia);
+		cima = mix(cima,fuego+vec3(0.18,0.22,0.14),luz);
+		cima = mix(cima,sombra*1.32,tormenta*0.78);
+		sombra *= 1.0-tormenta*0.51;
+		float op = smoothstep(0.015,0.095,elev)*(1.0-0.73*sol*(1.0-tormenta));
+		float velo_alto = textureLod(cumulos,vec2(rumbo+fase_viento*2.0,min(elev*1.36,0.99)),1.0).b;
+		float cubierta = smoothstep(0.57-0.48*tormenta,0.94-0.29*tormenta,velo_alto);
+		fondo = mix(fondo,mix(cima,sombra,tormenta),cubierta*(0.18+0.75*tormenta)*op*(1.0-smoothstep(0.52,0.73,elev)));
+		if (detalle && elev<0.32) {
+			vec2 lejos = vec2(rumbo*2.0+fase_viento+0.43,(elev-0.026)*4.6+0.176);
+			fondo = estrato(fondo,lejos,op*0.56,mix(sombra,horizonte,0.33),cima,halo);
 		}
-		float borde = max(1.0-cuerpo,1.0-smoothstep(umbral,umbral+0.15,masa));
-		vec3 sombra = mix(vec3(0.036,0.048,0.126),vec3(0.35,0.56,0.81),dia);
-		sombra = mix(sombra,mix(vec3(0.29,0.105,0.22),vec3(0.39,0.24,0.54),alba),luz);
-		vec3 ribete = mix(vec3(0.13,0.16,0.30),vec3(1.06,1.035,1.0),dia);
-		ribete = mix(ribete,fuego+vec3(0.12,0.15,0.035),luz);
-		vec3 nube = mix(sombra,ribete,0.22*borde+0.67*cima);
-		float astro = max(dot(v,s),dot(v,-s));
-		nube += ribete*(0.09+0.31*borde)*smoothstep(0.81,1.0,astro);
-		float opacidad = max(cuerpo,cima)*smoothstep(0.024,0.16,v.y);
-		fondo = mix(fondo,nube,opacidad*mix(0.94,0.40,smoothstep(0.975,1.0,astro)*(1.0-nubosidad)));
+		if (detalle && elev>0.20 && elev<1.22) {
+			vec2 altas = vec2(rumbo+fase_viento*2.0+0.37,(elev-0.36-0.10*sin(TAU*rumbo*2.0))*2.4+0.176);
+			float fina = (1.0-smoothstep(0.60,0.78,elev))*smoothstep(0.20,0.36,elev)*smoothstep(0.26,0.73,velo_alto);
+			fondo = estrato(fondo,altas,op*fina*0.49,mix(sombra,cima,0.54),cima,halo);
+		}
+		float base = 0.164+0.058*sin(a*TAU*2.0);
+		float altura_nube = 0.40+0.065*cos(a*TAU*2.0);
+		vec2 uv = vec2(a+0.022,(elev-base)/altura_nube+0.176);
+		uv += (velo_alto-0.5)*vec2(0.002,0.033);
+		fondo = estrato(fondo,uv,op*0.96,sombra,cima,halo);
 	}
 	fondo = mix(fondo, gris, nubosidad * (0.42 + 0.21 * franja_horizonte));
 	if (!AT_CUBEMAP_PASS && v.y < 0.20) {

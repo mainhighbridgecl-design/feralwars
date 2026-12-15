@@ -92,6 +92,7 @@ func _ready() -> void:
 	_salida = Vector3(_mediodia.z, 0.0, -_mediodia.x).normalized()   # el este: por aquí sale el sol
 
 	_material.shader = CIELO
+	_material.set_shader_parameter("cumulos",preload("res://juego3d/ambiente/cumulos.png"))
 	add_to_group("astra_calidad")
 	var cielo := Sky.new()
 	cielo.radiance_size = Sky.RADIANCE_SIZE_32
