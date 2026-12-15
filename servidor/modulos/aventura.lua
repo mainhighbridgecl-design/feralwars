@@ -1,6 +1,7 @@
 -- Desafíos cooperativos por grupo dentro de la partida de mundo.
 -- Los índices de puertas y puestos son de base uno; nunca se aceptan premios del cliente.
 local A = {}
+local RESERVA_SEGUNDOS = 45
 local function cerca(j,p,r)
   return p and j.x and j.z and (j.x-p.x)^2+(j.z-p.z)^2 <= r*r
 end
@@ -44,7 +45,7 @@ function A.crear(c,tps,tipos)
       local j=s.jugadores[uid]
       if j and j.incursion==g.clave then
         emit(j,{version=2,puerta=g.puerta,sala=g.sala,hp=g.hp,maximo=g.maximo,
-          gen=g.gen,cx=g.cx,x=g.x,z=g.z,local_ai=uid==g.dueno,activos=contar(g.miembros)})
+          expedicion=g.expedicion,gen=g.gen,cx=g.cx,x=g.x,z=g.z,local_ai=uid==g.dueno,activos=contar(g.miembros)})
       end
     end
   end
@@ -57,6 +58,25 @@ function A.crear(c,tps,tipos)
     local g=datos(s).grupos[j.incursion]
     return g and math.abs(d.x-g.cx)<=12 and math.abs(d.z+1024)<=12 and d.y>=30 and d.y<=46
   end
+  -- La reserva pertenece a esta partida y a esta expedición. Los ausentes
+  -- no cuentan como activos, no dirigen al rival y no cobran premios.
+  function api.desconectar(s,id)
+    local j=s.jugadores[id]
+    if not j or not j.incursion or s.bg then return end
+    local g=datos(s).grupos[j.incursion]
+    if not g or not g.miembros[id] then return end
+    if j.ko==0 and clave(id,j)==g.clave then
+      g.reservas[id]={hasta=s.tick+RESERVA_SEGUNDOS*tps,aporte=g.miembros[id],
+        nombre=j.nombre,raza=j.raza,bando=j.bando}
+    end
+    g.miembros[id]=nil
+  end
+  local function limpiar(g,tick)
+    for uid,r in pairs(g.reservas) do
+      if tick>=r.hasta then g.reservas[uid]=nil end
+    end
+    return not next(g.miembros) and not next(g.reservas)
+  end
   local function salir(s,id,emit)
     local j=s.jugadores[id]
     if not j or not j.incursion then return end
@@ -64,7 +84,7 @@ function A.crear(c,tps,tipos)
     local g=a.grupos[j.incursion]
     if g then
       g.miembros[id]=nil
-      if next(g.miembros) then avisar(s,g,emit) else a.grupos[j.incursion]=nil end
+      if limpiar(g,s.tick) then a.grupos[j.incursion]=nil else avisar(s,g,emit) end
     end
     if j.casa then j.x,j.y,j.z=j.casa.x,j.casa.y,j.casa.z end
     j.incursion,j.casa=nil,nil
@@ -79,6 +99,23 @@ function A.crear(c,tps,tipos)
     local k=clave(id,j)
     local g=a.grupos[k]
     local function aviso(t) emit(j,{aviso=t}) end
+    if g and limpiar(g,s.tick) then a.grupos[k]=nil; g=nil end
+    if d.op=="reanudar" then
+      if j.incursion then return end
+      local r=g and g.reservas[id]
+      if not r or d.version~=2 or d.expedicion~=g.expedicion or r.nombre~=j.nombre
+          or r.raza~=j.raza or r.bando~=j.bando or s.tick-g.ultimo>180*tps then
+        return aviso("La expedición ya no está disponible.")
+      end
+      g.reservas[id]=nil
+      g.miembros[id]=r.aporte
+      j.casa={x=j.x,y=j.y,z=j.z}
+      j.incursion=k
+      j.cerca=nil
+      situar(j,g)
+      avisar(s,g,emit)
+      return
+    end
     if d.op=="entrar" then
       if d.version~=2 then return aviso("Actualiza el juego para entrar en tiempo real.") end
       local p=c.puertas[d.i]
@@ -91,8 +128,9 @@ function A.crear(c,tps,tipos)
         local usados={}
         for _,otro in pairs(a.grupos) do usados[otro.cx]=true end
         while usados[cx] do cx=cx-64 end
-        g={puerta=d.i,clave=k,cx=cx,miembros={},dueno=id}
+        g={puerta=d.i,clave=k,cx=cx,miembros={},reservas={},dueno=id}
         iniciar(a,g,1,s.tick)
+        g.expedicion=g.gen
         a.grupos[k]=g
       end
       if g.puerta~=d.i or g.sala>1 then return aviso("Tu grupo ya tiene una expedición.") end
@@ -100,6 +138,7 @@ function A.crear(c,tps,tipos)
       j.incursion=k
       j.cerca=nil
       situar(j,g)
+      g.reservas[id]=nil
       g.miembros[id]={golpes=0,seq=0}
       avisar(s,g,emit)
       return
@@ -197,7 +236,7 @@ function A.crear(c,tps,tipos)
           salir(s,uid,emit)
         end
       end
-      if not next(g.miembros) then a.grupos[k]=nil end
+      if limpiar(g,s.tick) then a.grupos[k]=nil end
     end
     for i,p in ipairs(c.puestos) do
       if p.tipo=="torre" then

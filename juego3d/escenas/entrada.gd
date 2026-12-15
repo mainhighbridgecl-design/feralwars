@@ -83,7 +83,13 @@ func _ready() -> void:
 	caja_lista.visible = false
 	_armar_borrar()
 	_entrada_animada()
-	if not Red.sesion_guardada().is_empty():
+	var volver := Red.al_volver          # se salió del mundo desde Opciones
+	Red.al_volver = ""
+	if volver == "personajes" and Red.token != "":
+		await _mostrar_lista()           # sigue con su sesión: directo a "Tus personajes"
+	elif volver == "inicio":
+		pass                             # la pantalla de entrar, sin entrar solo (la sesión guardada queda para la próxima)
+	elif not Red.sesion_guardada().is_empty():
 		_reanudar()
 
 

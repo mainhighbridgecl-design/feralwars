@@ -74,3 +74,57 @@ s.jugadores.a.x=0
 actuar("a","entrar",1)
 assert(s.jugadores.a.incursion)
 print("OK grupos, impactos simultáneos, premios, descanso, disputa, captura, horario, material y compra fallida")
+
+-- Reserva individual: conserva secuencia y vida, respeta salida y caducidad.
+local function volver(id)
+ s.jugadores[id]={x=0,y=0,z=0,nombre=id,ko=0,bando="gatos",progreso={nivel=6}}
+end
+local function reanudar(id,exp)
+ a.accion(s,id,{version=2,op="reanudar",expedicion=exp},emit,premio)
+end
+volver("d")
+actuar("d","entrar",1)
+local sala=s.aventura.grupos["solo/d"]
+impacto("d",1,sala.gen,60)
+a.desconectar(s,"d")
+volver("d")
+s.tick=s.tick+449
+reanudar("d",sala.expedicion+1)
+assert(not s.jugadores.d.incursion)
+reanudar("d",sala.expedicion)
+assert(s.jugadores.d.incursion and s.jugadores.d.ultimo.hp==40)
+impacto("d",1,sala.gen,60)
+assert(sala.hp==40)
+actuar("d","salir")
+reanudar("d",sala.expedicion)
+assert(not s.jugadores.d.incursion)
+actuar("d","entrar",1)
+local nueva=s.aventura.grupos["solo/d"]
+a.desconectar(s,"d")
+volver("d")
+s.tick=s.tick+450
+reanudar("d",nueva.expedicion)
+assert(not s.jugadores.d.incursion and not s.aventura.grupos["solo/d"])
+print("OK reserva, secuencia, salida voluntaria y límite de 45 segundos")
+
+-- Si el grupo vence mientras alguien está fuera, la plaza no revive la partida.
+for _,id in ipairs({"e","f"}) do
+ volver(id)
+ s.jugadores[id].party="otro_equipo"
+ actuar(id,"entrar",1)
+end
+local final=s.aventura.grupos.otro_equipo
+impacto("e",1,final.gen,20)
+a.desconectar(s,"e")
+volver("e")
+reanudar("e",final.expedicion)
+assert(not s.jugadores.e.incursion)
+s.jugadores.e.party="otro_equipo"
+for n=1,3 do
+ local gen=final.gen
+ impacto("f",n*2,gen,60)
+ impacto("f",n*2+1,gen,60)
+end
+reanudar("e",final.expedicion)
+assert(not premios.e and premios.f==1 and not s.jugadores.e.incursion)
+print("OK cambio de grupo, fin sin el ausente y premio único")

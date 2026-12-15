@@ -120,7 +120,10 @@ func _ready() -> void:
 	mundo.region_cambiada.connect(aviso_region.mostrar)
 	jugador.camara = camara
 	jugador.mundo = mundo
-	jugador.colocar(mundo.centro_celda(inicio))
+	var entrada: Vector3 = mundo.centro_celda(inicio)
+	if is_instance_valid(mundo.capital):
+		entrada = mundo.capital.entrada_libre(entrada)
+	jugador.colocar(entrada)
 	camara.objetivo = jugador
 	camara.global_position = camara._destino()
 	var particulas := ParticulasAmbiente.new()          # luciérnagas, polen y bruma en el Pantano Pulga
@@ -186,7 +189,7 @@ func _ready() -> void:
 	Red.oro_cambio.connect(func(o: int, ganado: int) -> void:
 		hud.poner_monedas(o)
 		if ganado > 0:
-			hud.avisar_botin("+%d de oro" % ganado, Color(1.0, 0.85, 0.35))
+			hud.avisar_botin("+%d de oro" % ganado, Color(1.0, 0.85, 0.35), hud.ICONO_ORO)
 		_guardar_local())
 	Red.mercado_aviso.connect(_al_aviso_mercado)
 	# ciclo de día y noche (40 min, solo visual: no da ventaja a ningún bando); maneja el cielo, la luz y el ícono del HUD
@@ -309,9 +312,9 @@ func _al_recibir_botin(id: String, resultado: String) -> void:
 		_: Son.ef("botin_recoger")
 	var color := Color(str(c.get("color", "#ffffff")))
 	if resultado == "lleno":
-		hud.avisar_botin("%s: ya tienes el máximo" % c.get("nombre", id), Color(0.8, 0.8, 0.8))
+		hud.avisar_botin("%s: ya tienes el máximo" % c.get("nombre", id), Color(0.8, 0.8, 0.8), Progresion.icono(id))
 	else:
-		hud.avisar_botin("+%s %s" % [resultado, c.get("nombre", id)], color.lerp(Color.WHITE, 0.35))
+		hud.avisar_botin("+%s %s" % [resultado, c.get("nombre", id)], color.lerp(Color.WHITE, 0.35), Progresion.icono(id))
 	_guardar_local()
 
 
@@ -343,7 +346,7 @@ func usar_cosa(id: String) -> void:
 			var mas := 1.0 + float(Red.progreso.efectos_cartas()["cura_pociones"]) / 100.0   # carta de la Rata de las ruinas
 			jugador.curar(int(round(jugador.vida_max() * float(c.get("valor", 0.3)) * mas)))
 			Son.ef("botin_recoger")
-			hud.avisar_botin("Usaste %s" % c["nombre"], Color(1.0, 0.55, 0.6))
+			hud.avisar_botin("Usaste %s" % c["nombre"], Color(1.0, 0.55, 0.6), Progresion.icono(id))
 			_guardar_local()
 		"regreso":
 			if Red.en_batalla:
@@ -376,7 +379,7 @@ func _al_aviso_mercado(d: Dictionary) -> void:
 	match str(d.get("accion", "")):
 		"vendiste": texto = "Vendiste %s por %d de oro" % [nombre, int(d.get("oro", 0))]
 		"compraste": texto = "Compraste %s" % nombre
-	hud.avisar_botin(texto, Color(1.0, 0.85, 0.35))
+	hud.avisar_botin(texto, Color(1.0, 0.85, 0.35), Progresion.icono(cosa) if cosa != "" else null)
 	if str(d.get("accion", "")) == "vendiste":
 		Son.ef("moneda")
 
@@ -432,7 +435,7 @@ func _al_ganar_exp(cantidad: int) -> void:
 
 ## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
 func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
-	if motivo not in ["compra", "mercado", "aventura"]:   # compras del Battleground y del mercado también llegan por aquí
+	if motivo not in ["compra", "mercado", "aventura", "reinicio"]:   # compras del Battleground y del mercado también llegan por aquí
 		push_warning("El servidor corrigió el progreso: " + motivo)
 	Red.progreso.desde_diccionario(d)
 	Red.progreso.cambio.emit()

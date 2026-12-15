@@ -13,6 +13,9 @@ signal golpe(datos: Dictionary)        # {atacante, objetivo, danio, vida}
 signal ko(datos: Dictionary)           # {atacante, objetivo}
 signal reaparecer(datos: Dictionary)   # {objetivo}
 signal desconectado
+signal reconectado
+signal reconexion_agotada
+var _ciclo_mundo := 0
 signal exp_ganada(cantidad: int)       # el servidor dio experiencia (KO en PvP)
 signal revivir(datos: Dictionary)          # {objetivo}: un aliado lo levantó del KO
 signal habilidad_vista(datos: Dictionary)   # otro jugador lanzó una habilidad: {lanzador, id, x, z, dx, dz, px, pz}
@@ -35,6 +38,8 @@ signal mercado_lista(lista: Array)
 signal mercado_aviso(datos: Dictionary)    # {texto, accion, cosa, n, oro}
 # chat, party y gremio
 signal chat_msg(datos: Dictionary)          # {canal, id, nombre, bando, texto}
+signal banco(datos: Dictionary)
+var revision_bolsa := 0
 signal social(datos: Dictionary)            # {party: {lider, miembros}, gremio: {nombre, lider, miembros}}
 signal invitacion(datos: Dictionary)        # {tipo: "party"|"gremio", de, nombre}
 
@@ -78,6 +83,7 @@ const OP_MERCADO_RETIRAR := 27
 const OP_MERCADO_LISTA := 37
 const OP_ORO := 38
 const OP_MERCADO_AVISO := 39
+const OP_REINICIAR_STATS := 46     # pide devolver los puntos de stat a cambio de oro (vuelve OP_PROGRESO_SERVIDOR "reinicio")
 const OP_CHAT := 40
 const OP_SOCIAL_ACCION := 41
 const OP_CHAT_MSG := 42
@@ -111,6 +117,7 @@ var en_mundo := false
 var progreso: Progresion = null       # nivel, stats y habilidades del personaje en juego (va en personaje["progreso"])
 var sin_conexion := false              # jugando sin servidor (personaje local)
 var en_batalla := false                # en una partida de Battleground (no en la del mundo)
+var al_volver := ""                    # al salir del mundo por Opciones: "personajes" (la lista) o "inicio" (entrar)
 var monedas := 0                       # monedas de batalla (las manda el servidor)
 var cola := {}                         # último estado de la cola del Battleground {modo, gatos, perros, min}
 var oro := 0                           # oro (en línea lo manda el servidor; sin conexión va en el personaje local)
@@ -441,26 +448,55 @@ func guardar_personaje_local(posicion = null) -> String:
 # ------------------------------------------------------------------ mundo en tiempo real
 
 func unirse_mundo() -> String:
+	_ciclo_mundo += 1
+	return await _unir(_ciclo_mundo)
+
+
+func _url_mundo() -> String:
+	return _base("wss" if seguro else "ws") + "/ws?lang=es&status=false&format=json&token=" + token
+
+
+func _unir(ciclo: int) -> String:
 	var r := await rpc_servidor("mundo_unirse", {})
+	if ciclo != _ciclo_mundo:
+		return "Conexión cancelada."
 	if r.has("error"):
 		return str(r["error"])
-	partida_id = str(r.get("match_id", ""))
-	_ws = WebSocketPeer.new()
-	var url := _base("wss" if seguro else "ws") + "/ws?lang=es&status=false&format=json&token=" + token
-	if _ws.connect_to_url(url) != OK:
+	var partida := str(r.get("match_id", ""))
+	if partida.is_empty():
+		return "No hay mundo disponible."
+	var socket := WebSocketPeer.new()
+	_ws = socket
+	if socket.connect_to_url(_url_mundo()) != OK:
 		return "No se pudo abrir la conexión en tiempo real."
-	var t := 0.0
-	while _ws.get_ready_state() == WebSocketPeer.STATE_CONNECTING and t < 6.0:
-		_ws.poll()
+	var hasta := Time.get_ticks_msec() + 6000
+	while ciclo == _ciclo_mundo and socket.get_ready_state() == WebSocketPeer.STATE_CONNECTING and Time.get_ticks_msec() < hasta:
 		await get_tree().process_frame
-		t += get_process_delta_time()
-	if _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+	if ciclo != _ciclo_mundo or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		socket.close()
 		return "No se pudo conectar en tiempo real."
-	var resp := await _pedir_socket({"match_join": {"match_id": partida_id}})
-	if resp.has("error"):
-		return str(resp["error"].get("message", "No se pudo entrar al mundo."))
+	partida_id = partida
+	var resp := await _pedir_socket({"match_join": {"match_id": partida}})
+	if ciclo != _ciclo_mundo or socket.get_ready_state() != WebSocketPeer.STATE_OPEN or not resp.has("match"):
+		socket.close()
+		return str(resp.get("error",{}).get("message","No se pudo entrar al mundo."))
+	revision_bolsa = 0
 	en_mundo = true
 	return ""
+
+
+func _recuperar_mundo(ciclo: int) -> void:
+	for espera in [1.0,2.0,4.0,8.0,15.0]:
+		await get_tree().create_timer(espera,true,false,true).timeout
+		if ciclo != _ciclo_mundo or en_mundo or en_batalla or sin_conexion or token.is_empty():
+			return
+		var error := await _unir(ciclo)
+		if ciclo != _ciclo_mundo:
+			return
+		if error.is_empty():
+			reconectado.emit()
+			return
+	reconexion_agotada.emit()
 
 
 ## golpes: cuántos ataques básicos lleva (los demás animan el golpe cuando cambia); dur: lo que dura la animación.
@@ -531,7 +567,9 @@ func enviar_progreso() -> void:
 	if progreso != null:
 		personaje["progreso"] = progreso.a_diccionario()
 		personaje["nivel"] = progreso.nivel
-		_enviar_dato(OP_PROGRESO, personaje["progreso"])
+		var envio: Dictionary = personaje["progreso"].duplicate()
+		envio["revision_bolsa"] = revision_bolsa
+		_enviar_dato(OP_PROGRESO, envio)
 
 
 ## El JSON del servidor puede traer un diccionario vacío como [] (Lua no distingue): se deja como {}.
@@ -557,6 +595,23 @@ func sumar_oro_local(n: int) -> void:
 	oro += n
 	personaje["oro"] = oro
 	oro_cambio.emit(oro, n)
+
+
+## Reiniciar los atributos: en línea lo cobra el servidor (el progreso nuevo llega por progreso_servidor);
+## sin conexión se cobra aquí. Devuelve false si no alcanza el oro o no hay puntos puestos.
+func reiniciar_stats() -> bool:
+	if progreso == null or progreso.puntos_puestos() <= 0:
+		return false
+	var costo := progreso.costo_reinicio()
+	if oro < costo:
+		return false
+	if en_mundo and not sin_conexion:
+		enviar_progreso()                 # primero lo último que puse, para que el servidor cobre lo justo
+		_enviar_dato(OP_REINICIAR_STATS, {})
+	else:
+		progreso.reiniciar_stats()
+		sumar_oro_local(-costo)
+	return true
 
 
 func mercado_ver() -> void:
@@ -586,8 +641,20 @@ func chatear(canal: String, texto: String) -> void:
 
 
 ## que: party_invitar / party_aceptar / party_salir / gremio_crear / gremio_invitar / gremio_aceptar / gremio_salir
+func operar_banco(accion: String, gremio: String, revision: int, recurso: String, cantidad: int) -> void:
+	if recurso!="oro":
+		enviar_progreso()
+	_enviar_dato(OP_SOCIAL_ACCION, {"que":accion,"gremio":gremio,"revision":revision,
+		"recurso":recurso,"cantidad":cantidad})
+
+
 func accion_social(que: String, nombre := "") -> void:
 	_enviar_dato(OP_SOCIAL_ACCION, {"que": que, "nombre": nombre})
+
+
+## Reparto de la party (solo el líder): exp "individual"/"compartida", botin "individual"/"turnos".
+func reparto_party(exp: String, botin: String) -> void:
+	_enviar_dato(OP_SOCIAL_ACCION, {"que": "party_reparto", "exp": exp, "botin": botin})
 
 
 func bg_entrar_cola(modo: String) -> void:
@@ -637,7 +704,10 @@ func volver_al_mundo() -> String:
 
 
 func salir_mundo() -> void:
-	if _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+	_ciclo_mundo += 1
+	if not en_mundo and _ws != null:
+		_ws.close()
+	elif _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		enviar_progreso()
 		_enviar({"match_leave": {"match_id": partida_id}})
 		_ws.poll()
@@ -660,11 +730,14 @@ func _process(_delta: float) -> void:
 			_recibir(m)
 	if en_mundo and _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		en_mundo = false
+		var ciclo := _ciclo_mundo
 		desconectado.emit()
+		if not en_batalla and not sin_conexion and not token.is_empty():
+			_recuperar_mundo(ciclo)
 
 
 func _recibir(m: Dictionary) -> void:
-	if m.has("cid"):
+	if m.has("cid") and _respuestas.has(str(m["cid"])):
 		_respuestas[str(m["cid"])] = m
 	if not m.has("match_data"):
 		return
@@ -721,6 +794,9 @@ func _recibir(m: Dictionary) -> void:
 		OP_CHAT_MSG:
 			if datos is Dictionary:
 				chat_msg.emit(datos)
+		76:
+			if datos is Dictionary:
+				banco.emit(datos)
 		OP_SOCIAL:
 			if datos is Dictionary:
 				social_actual = datos
@@ -754,6 +830,7 @@ func _recibir(m: Dictionary) -> void:
 				monedas_bg.emit(monedas)
 		OP_PROGRESO_SERVIDOR:
 			if datos is Dictionary and datos.get("progreso") is Dictionary:
+				revision_bolsa = int(datos.get("revision_bolsa",revision_bolsa))
 				var p := {"progreso": datos["progreso"]}
 				_normalizar_progreso(p)
 				progreso_servidor.emit(p["progreso"], str(datos.get("motivo", "")))
@@ -774,12 +851,15 @@ func _enviar(sobre: Dictionary) -> String:
 
 
 func _pedir_socket(sobre: Dictionary) -> Dictionary:
+	var socket := _ws
 	var cid := _enviar(sobre)
-	var t := 0.0
-	while not _respuestas.has(cid) and t < 6.0:
+	_respuestas[cid] = null
+	var hasta := Time.get_ticks_msec() + 6000
+	while _respuestas[cid] == null and socket == _ws and socket.get_ready_state() == WebSocketPeer.STATE_OPEN and Time.get_ticks_msec() < hasta:
 		await get_tree().process_frame
-		t += get_process_delta_time()
-	return _respuestas.get(cid, {"error": {"message": "El servidor no respondió."}})
+	var respuesta = _respuestas[cid]
+	_respuestas.erase(cid)
+	return respuesta if respuesta != null else {"error": {"message": "El servidor no respondió."}}
 
 
 # ------------------------------------------------------------------ HTTP

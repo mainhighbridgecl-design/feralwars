@@ -44,7 +44,7 @@ var visto := false:
 		if _enemigo:
 			_modelo.visible = not oculto()
 ## Aura serena equipada (OP_ESTADO "as"): +8% de defensa a los aliados cerca (lanzador.gd, auras).
-var aura_serena := false
+var aura_serena = 0.0                         # Aura serena equipada: mejora de su rango (0 si no la tiene)
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
 var _t_ataque := 0.0
 var cuadro_activo := 0             # el cuadro que se ve (el efecto de las habilidades de arma sigue al arma)
@@ -66,7 +66,9 @@ var _etiqueta: Label = null
 var cargar_al_iniciar := true      # los bots cargan el modelo solo cuando están cerca (bot.gd)
 var montura := ""                  # montura en la que va ("" = a pie), del estado del servidor
 var _montura: Montura = null
-var _volando := false                # va volando en su montura (OP_ESTADO "vu"): aletea
+var _volando := false                # va volando en su montura (OP_ESTADO "vu")
+var _y_antes := 0.0                   # para saber si sube: aletea mientras sube y planea si no
+var _subida := 0.0                    # velocidad vertical suavizada (bloques por segundo)
 
 
 ## Invisible y nadie lo descubrió (no se ve ni se le apunta; los golpes en área igual lo tocan).
@@ -133,7 +135,7 @@ func actualizar(d: Dictionary) -> void:
 	vida = nueva
 	vm = maxi(1, int(d.get("vm", vm)))
 	invisible = bool(d.get("iv", false))
-	aura_serena = bool(d.get("as", false))
+	aura_serena = d.get("as", 0.0)
 	poner_ko(bool(d.get("ko", false)))
 
 
@@ -186,7 +188,7 @@ func _ajustar_jinete() -> void:
 	var alto := Montura.silla(montura) if montura != "" else 0.0
 	for m in _modelos:
 		if is_instance_valid(m):
-			m.position.y = alto
+			m.transform = Transform3D(Basis.IDENTITY, Vector3(0, alto, 0))
 
 
 ## Habilidad de arma que lanzó (la vemos animar el golpe, golpe_arma.gd).
@@ -239,11 +241,13 @@ func _pos(d: Dictionary) -> Vector3:
 
 
 func _process(delta: float) -> void:
-	if global_position.distance_to(_destino) > SALTO_DIRECTO:
+	# La misma convergencia a 30 y 60 FPS, sin saltar al destino tras un tirón.
+	var peso := 1.0 - exp(-SUAVIZADO * delta)
+	if global_position.distance_squared_to(_destino) > SALTO_DIRECTO * SALTO_DIRECTO:
 		global_position = _destino
 	else:
-		global_position = global_position.lerp(_destino, clampf(SUAVIZADO * delta, 0.0, 1.0))
-	_modelo.rotation.y = lerp_angle(_modelo.rotation.y, _angulo, clampf(SUAVIZADO * delta, 0.0, 1.0))
+		global_position = global_position.lerp(_destino, peso)
+	_modelo.rotation.y = lerp_angle(_modelo.rotation.y, _angulo, peso)
 	var anda := _caminando and not ko
 	if anda and _montura == null:
 		_t_paso += delta
@@ -255,9 +259,11 @@ func _process(delta: float) -> void:
 	else:
 		_paso = 0
 	var activo := 0 if not anda else (1 if _paso == 0 else 2)
+	_subida = lerpf(_subida, (global_position.y - _y_antes) / maxf(delta, 0.001), 1.0 - exp(-8.0 * delta))
+	_y_antes = global_position.y
 	if _montura != null:
 		activo = 0                                   # el jinete va quieto; la montura trota
-		if _montura.animar(anda, delta, _volando) and not _volando:
+		if _montura.animar(anda, delta, _volando, _subida > 0.6) and not _volando:
 			Son.ef("paso_pasto", global_position, -8.0)
 	if _t_ataque > 0.0:
 		_t_ataque -= delta
@@ -280,6 +286,8 @@ func _process(delta: float) -> void:
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
+	if _montura != null and activo < _modelos.size():
+		_modelos[activo].transform = _montura.asiento   # sentado en la silla, con lo que se mueve la montura
 	var cam := get_viewport().get_camera_3d()
 	if _etiqueta != null and cam != null:
 		var p := cam.unproject_position(cabeza())

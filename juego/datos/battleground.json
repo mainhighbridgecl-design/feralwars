@@ -1,4 +1,5 @@
 {
+ "nivel_minimo": 50,
  "min_equipo": 3,
  "max_equipo": 10,
  "duracion": 600,
@@ -165,7 +166,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 20,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_armadura_pesado",
@@ -189,7 +191,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 30,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_pantalones_pesado",
@@ -213,7 +216,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 25,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_zapatos_pesado",
@@ -236,7 +240,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 20,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_casco_mago",
@@ -260,7 +265,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 20,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_armadura_mago",
@@ -284,7 +290,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 30,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_pantalones_mago",
@@ -308,7 +315,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 25,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_zapatos_mago",
@@ -331,7 +339,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 20,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_casco_ligero",
@@ -356,7 +365,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 20,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_armadura_ligero",
@@ -381,7 +391,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 30,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_pantalones_ligero",
@@ -406,7 +417,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 25,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_zapatos_ligero",
@@ -430,7 +442,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 20,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_casco_monje",
@@ -451,7 +464,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 20,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_armadura_monje",
@@ -472,7 +486,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 30,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_pantalones_monje",
@@ -493,7 +508,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 25,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_zapatos_monje",
@@ -513,7 +529,8 @@
    },
    "texto_pvp": "−2% de daño recibido de jugadores",
    "precio": 20,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_mandoble",
@@ -534,7 +551,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_baston",
@@ -555,7 +573,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_arco",
@@ -577,7 +596,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_dagas",
@@ -599,11 +619,12 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_punos",
-   "nombre": "Vendas de combate de cadete",
+   "nombre": "Puño de cadete",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -620,7 +641,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_garrote",
@@ -641,7 +663,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_maza_escudo",
@@ -662,7 +685,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_totem",
@@ -683,7 +707,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_baculo",
@@ -704,7 +729,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_ballesta",
@@ -725,7 +751,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_hachas",
@@ -746,7 +773,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_lanza_escudo",
@@ -767,7 +795,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg1_arma_piolet",
@@ -788,7 +817,8 @@
    },
    "texto_pvp": "+4% de daño contra jugadores",
    "precio": 35,
-   "batalla": 1
+   "batalla": 1,
+   "tienda": false
   },
   {
    "id": "bg2_casco_pesado",
@@ -812,7 +842,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 40,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_armadura_pesado",
@@ -836,7 +867,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_pantalones_pesado",
@@ -860,7 +892,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 50,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_zapatos_pesado",
@@ -883,7 +916,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 40,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_casco_mago",
@@ -907,7 +941,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 40,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_armadura_mago",
@@ -931,7 +966,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_pantalones_mago",
@@ -955,7 +991,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 50,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_zapatos_mago",
@@ -978,7 +1015,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 40,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_casco_ligero",
@@ -1003,7 +1041,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 40,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_armadura_ligero",
@@ -1028,7 +1067,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_pantalones_ligero",
@@ -1053,7 +1093,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 50,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_zapatos_ligero",
@@ -1077,7 +1118,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 40,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_casco_monje",
@@ -1098,7 +1140,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 40,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_armadura_monje",
@@ -1119,7 +1162,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_pantalones_monje",
@@ -1140,7 +1184,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 50,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_zapatos_monje",
@@ -1160,7 +1205,8 @@
    },
    "texto_pvp": "−4% de daño recibido de jugadores",
    "precio": 40,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_mandoble",
@@ -1181,7 +1227,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_baston",
@@ -1202,7 +1249,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_arco",
@@ -1224,7 +1272,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_dagas",
@@ -1246,11 +1295,12 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_punos",
-   "nombre": "Vendas de combate de veterano",
+   "nombre": "Puño de veterano",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -1267,7 +1317,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_garrote",
@@ -1288,7 +1339,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_maza_escudo",
@@ -1309,7 +1361,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_totem",
@@ -1330,7 +1383,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_baculo",
@@ -1351,7 +1405,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_ballesta",
@@ -1372,7 +1427,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_hachas",
@@ -1393,7 +1449,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_lanza_escudo",
@@ -1414,7 +1471,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg2_arma_piolet",
@@ -1435,7 +1493,8 @@
    },
    "texto_pvp": "+8% de daño contra jugadores",
    "precio": 70,
-   "batalla": 2
+   "batalla": 2,
+   "tienda": false
   },
   {
    "id": "bg3_casco_pesado",
@@ -1459,7 +1518,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_armadura_pesado",
@@ -1483,7 +1543,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 90,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_pantalones_pesado",
@@ -1507,7 +1568,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 75,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_zapatos_pesado",
@@ -1530,7 +1592,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_casco_mago",
@@ -1554,7 +1617,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_armadura_mago",
@@ -1578,7 +1642,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 90,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_pantalones_mago",
@@ -1602,7 +1667,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 75,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_zapatos_mago",
@@ -1625,7 +1691,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_casco_ligero",
@@ -1650,7 +1717,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_armadura_ligero",
@@ -1675,7 +1743,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 90,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_pantalones_ligero",
@@ -1700,7 +1769,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 75,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_zapatos_ligero",
@@ -1724,7 +1794,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_casco_monje",
@@ -1745,7 +1816,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_armadura_monje",
@@ -1766,7 +1838,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 90,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_pantalones_monje",
@@ -1787,7 +1860,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 75,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_zapatos_monje",
@@ -1807,7 +1881,8 @@
    },
    "texto_pvp": "−6% de daño recibido de jugadores",
    "precio": 60,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_mandoble",
@@ -1828,7 +1903,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_baston",
@@ -1849,7 +1925,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_arco",
@@ -1871,7 +1948,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_dagas",
@@ -1893,11 +1971,12 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_punos",
-   "nombre": "Vendas de combate de campeón",
+   "nombre": "Puño de campeón",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -1914,7 +1993,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_garrote",
@@ -1935,7 +2015,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_maza_escudo",
@@ -1956,7 +2037,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_totem",
@@ -1977,7 +2059,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_baculo",
@@ -1998,7 +2081,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_ballesta",
@@ -2019,7 +2103,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_hachas",
@@ -2040,7 +2125,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_lanza_escudo",
@@ -2061,7 +2147,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg3_arma_piolet",
@@ -2082,7 +2169,8 @@
    },
    "texto_pvp": "+12% de daño contra jugadores",
    "precio": 105,
-   "batalla": 3
+   "batalla": 3,
+   "tienda": true
   },
   {
    "id": "bg4_casco_pesado",
@@ -2106,7 +2194,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 80,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_armadura_pesado",
@@ -2130,7 +2219,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 120,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_pantalones_pesado",
@@ -2154,7 +2244,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 100,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_zapatos_pesado",
@@ -2177,7 +2268,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 80,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_casco_mago",
@@ -2201,7 +2293,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 80,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_armadura_mago",
@@ -2225,7 +2318,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 120,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_pantalones_mago",
@@ -2249,7 +2343,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 100,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_zapatos_mago",
@@ -2272,7 +2367,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 80,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_casco_ligero",
@@ -2297,7 +2393,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 80,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_armadura_ligero",
@@ -2322,7 +2419,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 120,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_pantalones_ligero",
@@ -2347,7 +2445,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 100,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_zapatos_ligero",
@@ -2371,7 +2470,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 80,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_casco_monje",
@@ -2392,7 +2492,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 80,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_armadura_monje",
@@ -2413,7 +2514,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 120,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_pantalones_monje",
@@ -2434,7 +2536,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 100,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_zapatos_monje",
@@ -2454,7 +2557,8 @@
    },
    "texto_pvp": "−8% de daño recibido de jugadores",
    "precio": 80,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_mandoble",
@@ -2475,7 +2579,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_baston",
@@ -2496,7 +2601,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_arco",
@@ -2518,7 +2624,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_dagas",
@@ -2540,11 +2647,12 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_punos",
-   "nombre": "Vendas de combate de leyenda",
+   "nombre": "Puño de leyenda",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2561,7 +2669,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_garrote",
@@ -2582,7 +2691,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_maza_escudo",
@@ -2603,7 +2713,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_totem",
@@ -2624,7 +2735,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_baculo",
@@ -2645,7 +2757,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_ballesta",
@@ -2666,7 +2779,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_hachas",
@@ -2687,7 +2801,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_lanza_escudo",
@@ -2708,7 +2823,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   },
   {
    "id": "bg4_arma_piolet",
@@ -2729,7 +2845,8 @@
    },
    "texto_pvp": "+16% de daño contra jugadores",
    "precio": 140,
-   "batalla": 4
+   "batalla": 4,
+   "tienda": true
   }
  ],
  "usables": [

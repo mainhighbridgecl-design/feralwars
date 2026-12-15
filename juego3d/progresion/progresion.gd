@@ -142,6 +142,32 @@ func subir_stat(s: String) -> bool:
 	return true
 
 
+## Puntos de stat ya puestos (los que vuelven al reiniciar).
+func puntos_puestos() -> int:
+	var n := 0
+	for s in STATS:
+		n += int(stats.get(s, 0))
+	return n
+
+
+## Oro que cuesta reiniciar las stats: tanto por punto puesto (juego/datos/mercado.json "reiniciar_stats_por_punto";
+## el servidor cobra lo mismo, gatos_vs_perros.lua reiniciar_stats).
+func costo_reinicio() -> int:
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mercado.json"))
+	var por_punto := int(d.get("reiniciar_stats_por_punto", 10)) if d is Dictionary else 10
+	return puntos_puestos() * por_punto
+
+
+## Devuelve todos los puntos de stat a "puntos libres" (el oro lo cobra quien llama: el servidor o Red sin conexión).
+func reiniciar_stats() -> int:
+	var n := puntos_puestos()
+	for s in STATS:
+		stats[s] = 0
+	puntos_stat += n
+	cambio.emit()
+	return n
+
+
 ## Valores finales que usa el combate y el HUD.
 func valores() -> Dictionary:
 	var t := stats_totales()
@@ -174,7 +200,8 @@ func valores() -> Dictionary:
 
 
 ## Pasivas que suben stats siempre (la de raza y las equipadas en los slots hexagonales), en %:
-## {vida, mana, ataque, defensa, velocidad}. Las que actúan en un momento están en juego3d/habilidades/lanzador.gd.
+## {vida, mana, ataque, defensa, velocidad}. Las equipadas suben con su rango (mejora: ×1,15 por rango, como
+## PASIVAS_RANGO; mismos números). El servidor tiene la misma tabla (gatos_vs_perros.lua P.PASIVAS_*). Las que actúan en un momento están en juego3d/habilidades/lanzador.gd.
 const PASIVAS_STATS := {
 	# de raza
 	"maine_coon__melena_de_leon": {"vida": 8},
@@ -196,14 +223,19 @@ func bonos_pasivas() -> Dictionary:
 	var ids: Array = [str(pasiva_raza().get("id", ""))]
 	for id in pasivas:
 		ids.append(str(id))
+	for t in rangos:                          # mejoras del árbol que suben un stat ("stat", "pct" por rango)
+		var mj: Dictionary = habilidad(str(t)).get("mejora", {})
+		if mj.has("stat") and b.has(str(mj["stat"])):
+			b[str(mj["stat"])] = float(b[str(mj["stat"])]) + float(mj.get("pct", 0)) * int(rangos[t])
 	for id in ids:
 		if id == "":
 			continue
 		var clave: String = id if PASIVAS_STATS.has(id) else id.get_slice("__", 1)
 		if id == str(pasiva_raza().get("id", "")) and not PASIVAS_STATS.has(id):
 			continue                          # una pasiva de raza solo cuenta con su id completo
+		var m := mejora(id) if id in pasivas else 1.0       # las equipadas suben con su rango; la de raza no
 		for k in PASIVAS_STATS.get(clave, {}):
-			b[k] = float(b[k]) + float(PASIVAS_STATS[clave][k])
+			b[k] = float(b[k]) + float(PASIVAS_STATS[clave][k]) * m
 	return b
 
 
@@ -214,7 +246,7 @@ const PASIVAS_SALTO := {}
 func salto_pasivas() -> float:
 	var extra := 0.0
 	for id in pasivas:
-		extra += float(PASIVAS_SALTO.get(str(id), 0.0))
+		extra += float(PASIVAS_SALTO.get(str(id), 0.0)) * mejora(str(id))
 	return extra
 
 
@@ -320,6 +352,8 @@ func motivo_no_forjar(id: String) -> String:
 		return "Eso no se forja."
 	if not raza in o.get("razas", []):
 		return "Tu raza no puede usarlo."
+	if str(o.get("rareza", "normal")) != "normal":
+		return "La forja solo hace piezas normales."      # las demás rarezas salen de los monstruos
 	var receta: Dictionary = o["receta"]
 	for m in receta:
 		if cuantos(str(m)) < int(receta[m]):
@@ -409,6 +443,36 @@ func usar(id: String) -> Dictionary:
 ## {id, nombre, slot, rareza, razas, nivel, bonos} o {}.
 static func objeto(id: String) -> Dictionary:
 	return objetos().get(id.get_slice("|", 0), {})
+
+
+static var _iconos := {}
+
+## Ícono de cualquier cosa (pieza de equipo, material, usable o carta): arte/iconos/<nombre>.png de
+## herramientas/iconos.gd e iconos_cartas.py, o null si no hay. Las piezas comparten ícono por forma: la del tramo
+## (f3_..., bg2_...) usa el de su slot y estilo (o su tipo de arma) y su rareza.
+static func icono(id: String) -> Texture2D:
+	var base := id.get_slice("|", 0)
+	if _iconos.has(base):
+		return _iconos[base]
+	var nombre := base
+	var o := objeto(base)
+	if not o.is_empty() and o.has("slot"):
+		var rareza := str(o.get("rareza", "normal"))
+		var slot := str(o["slot"])
+		if slot == "arma":
+			var tipo := base
+			var prefijo := RegEx.create_from_string("^(f|bg)\\d+_")
+			tipo = prefijo.sub(tipo, "")
+			tipo = tipo.trim_prefix("arma_")
+			for r in ["_normal", "_superior", "_epico", "_legendario"]:
+				tipo = tipo.trim_suffix(r)
+			nombre = "arma_%s_%s" % [tipo, rareza]
+		else:
+			nombre = "%s_%s_%s" % [slot, str(o.get("estilo", "pesado")), rareza]
+	var ruta := "res://arte/iconos/%s.png" % nombre
+	var t: Texture2D = load(ruta) if ResourceLoader.exists(ruta) else null
+	_iconos[base] = t
+	return t
 
 
 # ------------------------------------------------------------------ cartas
@@ -657,6 +721,51 @@ func rango(id: String) -> int:
 	return int(rangos.get(id, 0))
 
 
+## Árbol de talentos como el del WoW (herramientas/habilidades.py): la fila f de una rama se abre con
+## PUNTOS_FILA·f puntos gastados en las filas de arriba de esa rama; "requiere" pide la de la flecha.
+const PUNTOS_FILA := 5
+
+
+func rango_max(id: String) -> int:
+	return int(habilidad(id).get("rango_max", RANGO_MAX))
+
+
+## Puntos gastados en la rama i, en las filas de arriba de `antes_de_fila` (-1: en toda la rama).
+func puntos_en_rama(i: int, antes_de_fila := -1) -> int:
+	var ramas: Array = arbol().get("ramas", [])
+	if i < 0 or i >= ramas.size():
+		return 0
+	var n := 0
+	for h in ramas[i]["habilidades"]:
+		if antes_de_fila < 0 or int(h.get("fila", 0)) < antes_de_fila:
+			n += rango(str(h["id"]))
+	return n
+
+
+## true si los rangos cumplen las reglas del árbol (filas y flechas). Si no (un árbol viejo con las reglas de
+## antes), desde_diccionario devuelve todos los puntos.
+func arbol_valido() -> bool:
+	for id in rangos:
+		var h := habilidad(str(id))
+		if h.is_empty() or rango(str(id)) > rango_max(str(id)):
+			return false
+		if puntos_en_rama(int(h["rama"]), int(h.get("fila", 0))) < PUNTOS_FILA * int(h.get("fila", 0)):
+			return false
+		if str(h.get("requiere", "")) != "" and rango(str(h["requiere"])) <= 0:
+			return false
+	return true
+
+
+## Devuelve todos los puntos de habilidad y vacía los slots.
+func reiniciar_talentos() -> void:
+	for id in rangos:
+		puntos_habilidad += int(rangos[id])
+	rangos = {}
+	activas = ["", "", "", ""]
+	pasivas = ["", ""]
+	cambio.emit()
+
+
 func desbloqueada(id: String) -> bool:
 	return rango(id) > 0
 
@@ -666,16 +775,17 @@ func motivo_no_desbloquear(id: String) -> String:
 	var h := habilidad(id)
 	if h.is_empty():
 		return "Esa habilidad no es de tu raza."
-	if rango(id) >= RANGO_MAX:
+	if rango(id) >= rango_max(id):
 		return "Ya está en el rango máximo."
+	var fila := int(h.get("fila", 0))
+	var faltan := PUNTOS_FILA * fila - puntos_en_rama(int(h["rama"]), fila)
+	if faltan > 0:
+		return "Gasta %d punto%s más en %s." % [faltan, "" if faltan == 1 else "s", str(arbol()["ramas"][int(h["rama"])]["nombre"])]
+	var req := str(h.get("requiere", ""))
+	if req != "" and not desbloqueada(req):
+		return "Primero aprende %s." % str(habilidad(req).get("nombre", ""))
 	if puntos_habilidad <= 0:
 		return "No tienes puntos de habilidad. Sube de nivel."
-	if nivel < int(h["nivel"]):
-		return "Se desbloquea en el nivel %d." % int(h["nivel"])
-	if int(h["pos"]) > 0:
-		var previa: Dictionary = arbol()["ramas"][int(h["rama"])]["habilidades"][int(h["pos"]) - 1]
-		if not desbloqueada(previa["id"]):
-			return "Primero desbloquea %s." % previa["nombre"]
 	return ""
 
 
@@ -686,7 +796,7 @@ func desbloquear(id: String) -> bool:
 	var es_nueva := not desbloqueada(id)
 	rangos[id] = rango(id) + 1
 	puntos_habilidad -= 1
-	if es_nueva:
+	if es_nueva and habilidad(id)["tipo"] != "mejora":       # las mejoras no van en slots: están siempre puestas
 		var lista := activas if habilidad(id)["tipo"] == "activa" else pasivas
 		var libre := lista.find("")
 		if libre >= 0:
@@ -717,9 +827,134 @@ func quitar(tipo: String, slot: int) -> void:
 		cambio.emit()
 
 
-## Multiplicador de efecto por rango: 1.0, 1.15, 1.30, 1.45, 1.60.
+## Multiplicador de efecto por rango: 1.0, 1.15, 1.30, 1.45, 1.60 (activas y pasivas equipables); más lo que suman
+## las mejoras del árbol que apuntan a esa habilidad ("danio": % por rango).
 func mejora(id: String) -> float:
-	return 1.0 + 0.15 * maxi(0, rango(id) - 1)
+	var m := mejora_de_rango(rango(id))
+	for t in _mejoras_de(id):
+		m += float(t[0].get("danio", 0)) / 100.0 * float(t[1])
+	return m
+
+
+const MEJORA_POR_RANGO := 0.15
+
+
+static func mejora_de_rango(r: int) -> float:
+	return 1.0 + MEJORA_POR_RANGO * maxi(0, r - 1)
+
+
+# ------------------------------------------------------------------ pasivas por rango
+
+## Pasivas equipables: suben con el rango igual que las activas (+15 % por rango, ×1,6 en el rango 5).
+## "v": sus números en el rango 1 (los mismos del texto de habilidades.json).
+## "baja": los que bajan con el rango en vez de subir (esperas, hechizos que hay que juntar): base / mejora.
+## "entero": los que se redondean (no hay medio hechizo).
+## "t": cómo se ve el efecto en la ficha del panel, con {a}, {b}... por el valor del rango.
+## Las de raza no tienen rango: van siempre igual. Las pasivas que todavía no hacen nada en el juego (Combo,
+## Mano firme, Gato de la noche, Manos rápidas, Peso pesado, Inamovible, Sigue el rastro, Cazador astuto, Alcance)
+## no están aquí.
+const PASIVAS_RANGO := {
+	"filo_del_leon": {"v": {"a": 12}, "t": "+{a}% daño crítico con el mandoble"},
+	"piel_dura": {"v": {"a": 10}, "t": "+{a}% defensa"},
+	"sangre_fria": {"v": {"a": 1}, "t": "cada crítico: -{a} s de enfriamiento"},
+	"brasas": {"v": {"a": 30}, "t": "quema {a}% en 3 s"},
+	"escarcha": {"v": {"a": 15}, "t": "+{a}% daño a frenados o congelados"},
+	"sobrecarga": {"v": {"a": 5}, "baja": ["a"], "entero": ["a"], "t": "cada {a} hechizos, el siguiente gratis"},
+	"carcaj_ligero": {"v": {"a": 10}, "t": "+{a}% velocidad de ataque y movimiento"},
+	"hijo_del_nilo": {"v": {"a": 2}, "t": "+{a}% de vida por enemigo derrotado"},
+	"gracia": {"v": {"a": 20}, "t": "+{a}% curación a quien tiene poca vida"},
+	"aura_serena": {"v": {"a": 8}, "t": "aliados cerca: +{a}% defensa"},
+	"luz_que_pega": {"v": {"a": 15}, "t": "te curas {a}% del daño que haces"},
+	"puntos_debiles": {"v": {"a": 20}, "t": "+{a}% daño por la espalda"},
+	"pies_ligeros": {"v": {"a": 12}, "t": "+{a}% velocidad de movimiento"},
+	"cuerpo_templado": {"v": {"a": 10, "b": 10}, "t": "+{a}% vida y +{b}% defensa"},
+	"filo_afilado": {"v": {"a": 10}, "t": "+{a}% de crítico con la katana"},
+	"honor": {"v": {"a": 20}, "t": "+{a}% daño con menos de 30% de vida"},
+	"mente_en_calma": {"v": {"a": 8}, "baja": ["a"], "t": "crítico seguro tras {a} s sin daño"},
+	"bloqueo": {"v": {"a": 20}, "t": "{a}% de bloquear la mitad de un golpe"},
+	"raices": {"v": {"a": 3}, "t": "tus tótems duran {a} s más"},
+	"corriente": {"v": {"a": 10}, "t": "al curar, +{a}% velocidad 3 s"},
+	"hermano_del_bosque": {"v": {"a": 10}, "t": "+{a}% daño de naturaleza"},
+	"oscuridad_profunda": {"v": {"a": 15}, "t": "+{a}% crítico con hechizos de sombra"},
+	"contagio": {"v": {"a": 15}, "t": "{a}% de petrificar en cada tic"},
+	"vinculo_de_almas": {"v": {"a": 10}, "t": "te curas {a}% del daño mágico"},
+	"ojo_de_rastreador": {"v": {"a": 15}, "t": "+{a}% daño a marcados"},
+	"filo_dentado": {"v": {"a": 10}, "t": "el enemigo queda {a}% más débil 3 s"},
+	"mientras_mas_duele": {"v": {"a": 40}, "t": "hasta +{a}% daño con poca vida"},
+	"duro_de_roer": {"v": {"a": 12}, "t": "+{a}% vida máxima"},
+	"formacion": {"v": {"a": 3, "b": 15}, "t": "+{a}% defensa por aliado (hasta +{b}%)"},
+	"disciplina": {"v": {"a": 15}, "t": "-{a}% espera de Silbato y Persecución"},
+	"veneno_concentrado": {"v": {"a": 25}, "t": "el estallido de 5 marcas hace +{a}%"},
+	"golpe_al_indefenso": {"v": {"a": 15}, "t": "+{a}% daño a enemigos con control"},
+	"sombra_veloz": {"v": {"a": 20}, "t": "+{a}% velocidad 3 s tras Sombra"},
+}
+
+
+## Nombre corto de una pasiva ("siames__pies_ligeros" -> "pies_ligeros").
+static func slug_pasiva(id: String) -> String:
+	return id.get_slice("__", 1) if id.contains("__") else id
+
+
+## Número {clave} de una pasiva en el rango r (0 si la pasiva no lo tiene).
+static func valor_pasiva_en(slug: String, r: int, clave := "a") -> float:
+	var p: Dictionary = PASIVAS_RANGO.get(slug, {})
+	var v: Dictionary = p.get("v", {})
+	if not v.has(clave):
+		return 0.0
+	var m := mejora_de_rango(maxi(1, r))
+	var x := float(v[clave]) / m if clave in p.get("baja", []) else float(v[clave]) * m
+	return roundf(x) if clave in p.get("entero", []) else x
+
+
+## Número {clave} de la pasiva equipada con ese nombre, según su rango; 0 si no está puesta en un slot.
+func pasiva(slug: String, clave := "a") -> float:
+	for id in pasivas:
+		if str(id).ends_with("__" + slug):
+			return valor_pasiva_en(slug, rango(str(id)), clave)
+	return 0.0
+
+
+## Texto del efecto de una pasiva en el rango r ("+13,8% velocidad de movimiento"); "" si no sube con el rango.
+static func texto_pasiva_en(id: String, r: int) -> String:
+	var slug := slug_pasiva(id)
+	var p: Dictionary = PASIVAS_RANGO.get(slug, {})
+	if p.is_empty():
+		return ""
+	var t := str(p["t"])
+	for k in p["v"]:
+		t = t.replace("{%s}" % k, numero_corto(valor_pasiva_en(slug, r, k)))
+	return t
+
+
+## 13.8 -> "13,8"; 12.0 -> "12"; 0.46 -> "0,46" (un decimal, dos bajo 1 para que se note el cambio; coma decimal).
+static func numero_corto(x: float) -> String:
+	var dec := 2 if absf(x) < 1.0 else 1
+	var f := pow(10.0, dec)
+	var r := roundf(x * f) / f
+	if is_equal_approx(r, roundf(r)):
+		return str(int(roundf(r)))
+	var t := ("%." + str(dec) + "f") % r
+	if dec == 2 and t.ends_with("0"):
+		t = t.left(-1)
+	return t.replace(".", ",")
+
+
+## Segundos que las mejoras le quitan (negativo) al enfriamiento de la habilidad.
+func enfriamiento_extra(id: String) -> float:
+	var s := 0.0
+	for t in _mejoras_de(id):
+		s += float(t[0].get("enfriamiento", 0)) * float(t[1])
+	return s
+
+
+## [[datos de la mejora, rango], ...] de las mejoras aprendidas que apuntan a la habilidad `id`.
+func _mejoras_de(id: String) -> Array:
+	var r := []
+	for t in rangos:
+		var h := habilidad(str(t))
+		if str(h.get("tipo", "")) == "mejora" and str(h.get("mejora", {}).get("habilidad", "")) == id:
+			r.append([h["mejora"], int(rangos[t])])
+	return r
 
 
 # ------------------------------------------------------------------ guardar / cargar
@@ -749,12 +984,14 @@ func desde_diccionario(d: Dictionary) -> void:
 	var rg: Dictionary = d.get("rangos", {})
 	for id in rg:
 		if not habilidad(str(id)).is_empty():
-			rangos[str(id)] = clampi(int(rg[id]), 1, RANGO_MAX)
+			rangos[str(id)] = clampi(int(rg[id]), 1, RANGO_MAX)    # si pasa del máximo de su tipo, arbol_valido lo ve
 		else:
 			# habilidad que ya no existe (el Labrador pasó de Lanzador de huesos a Brujo): se devuelven sus puntos
 			puntos_habilidad += clampi(int(rg[id]), 0, RANGO_MAX)
 	activas = _slots(d.get("activas", []), SLOTS_ACTIVAS, "activa")
 	pasivas = _slots(d.get("pasivas", []), SLOTS_PASIVAS, "pasiva")
+	if not arbol_valido():           # árbol de antes del sistema de filas (dic 2026): se devuelven los puntos
+		reiniciar_talentos()
 	equipo = {}
 	var eq: Dictionary = d.get("equipo", {})
 	for slot in eq:

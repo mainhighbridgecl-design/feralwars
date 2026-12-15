@@ -479,6 +479,82 @@ def _():
     return sala(x, 1.2, 0.25)
 
 
+# ---- minijefes de las monturas (lince, lobo y jabalí salvajes)
+@ef("lince_rugido", -3)
+def _():
+    n, t = T(0.75)
+    x = voz(260, 150, 0.75, "eaa", vib=0.04, ronco=0.45, curva=0.7)
+    x += paso_banda(ruido(n, 81), 900, 4200) * np.exp(-t / 0.25) * 0.35   # bufido de gato grande
+    return sala(x, 0.7, 0.18)
+
+
+@ef("lobo_aullido", -2)
+def _():
+    a = voz(240, 420, 0.5, "uo", vib=0.015, ronco=0.05, curva=0.6)
+    b = voz(420, 400, 0.9, "ooa", vib=0.03, ronco=0.05)
+    c = voz(400, 210, 0.6, "aou", vib=0.04, ronco=0.08, curva=1.4)
+    f = int(0.02 * SR)
+    for x0, x1 in ((a, b), (b, c)):
+        x0[-f:] *= np.linspace(1, 0.7, f)
+        x1[:f] *= np.linspace(0.7, 1, f)
+    return sala(np.concatenate([a, b, c]), 1.6, 0.35)
+
+
+@ef("jabali_bufido", -3)
+def _():
+    def gru(f, seg, sem):
+        n, t = T(seg)
+        x = voz(f, f * 0.7, seg, "oa", ronco=0.7, curva=0.6)
+        return x + paso_bajo(ruido(n, sem), 500) * np.sin(np.pi * t / seg) * 0.6
+    x = np.concatenate([gru(95, 0.22, 82), np.zeros(int(0.06 * SR)), gru(85, 0.4, 83)])
+    return sala(x, 0.6, 0.15)
+
+
+# ---- monturas (juego3d/jugador/montura.gd): el ruido que hacen cada tanto, tranquilas, y el aleteo del dragón
+@ef("montura_lince", -8)
+def _():
+    n, t = T(0.9)
+    ron = sen(np.full(n, 24.0)) * 0.5 + 0.5                          # ronroneo: un zumbido que late
+    x = paso_banda(ruido(n, 91), 80, 700) * (0.35 + 0.65 * ron) * np.sin(np.pi * t / 0.9) ** 0.6
+    return sala(x * 0.9, 0.5, 0.12)
+
+
+@ef("montura_lobo", -8)
+def _():
+    a = voz(380, 460, 0.28, "iu", vib=0.03, ronco=0.05, curva=0.7)        # gemidito
+    n, t = T(0.35)
+    b = paso_banda(ruido(n, 92), 300, 2400) * np.exp(-t / 0.12) * 0.7    # resoplido
+    return sala(np.concatenate([a, np.zeros(int(0.08 * SR)), b]), 0.6, 0.15)
+
+
+@ef("montura_jabali", -7)
+def _():
+    def gru(f, seg, sem):
+        n, t = T(seg)
+        x = voz(f, f * 0.85, seg, "o", ronco=0.8, curva=0.6)
+        return x + paso_bajo(ruido(n, sem), 420) * np.sin(np.pi * t / seg) * 0.5
+    x = np.concatenate([gru(120, 0.12, 93), np.zeros(int(0.05 * SR)), gru(110, 0.12, 94),
+                        np.zeros(int(0.05 * SR)), gru(100, 0.2, 95)])                       # oink oink grave
+    return sala(x, 0.5, 0.12)
+
+
+@ef("montura_dragon", -6)
+def _():
+    n, t = T(1.3)
+    x = voz(70, 55, 1.3, "oou", vib=0.05, ronco=0.75, curva=1.1)            # gruñido hondo
+    x += paso_bajo(ruido(n, 96), 300) * np.sin(np.pi * t / 1.3) * 0.5
+    x += soplido(1.3, 400, 1800, 0.8, 0.5, semilla=97) * np.clip((t - 0.7) / 0.6, 0, 1) * 0.5   # bocanada de humo
+    return sala(x, 1.0, 0.25)
+
+
+@ef("aleteo", -11)
+def _():
+    n, t = T(0.32)
+    x = soplido(0.32, 900, 180, 0.9, 0.3, semilla=98) * np.sin(np.pi * t / 0.32) ** 1.5
+    x += paso_bajo(ruido(n, 99), 160) * np.exp(-t / 0.08) * 0.6        # golpe de aire grave
+    return x
+
+
 @ef("jefe_aparece", -2)
 def _():
     x = notas([("D3", 0, 1), ("Ab3", 1, 1), ("D3", 2, 3)], lambda f, d, v: metal(f, d, v), 0.22)

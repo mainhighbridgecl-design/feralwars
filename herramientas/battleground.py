@@ -38,6 +38,7 @@ PERROS = (82, 140, 226)
 ORO = (226, 192, 92)
 
 MIN_EQUIPO = 3
+NIVEL_MINIMO = 50       # nivel desde el que se puede entrar a la cola (sin tope: todos los niveles de ahí para arriba)
 MAX_EQUIPO = 10
 DURACION = 600              # segundos de partida (a los 10 min gana quien va arriba)
 PREPARACION = 10            # segundos al empezar sin daño (en la base)
@@ -210,7 +211,8 @@ def tienda():
             piezas.append({"id": f"bg{k}_{base_id}", "nombre": f"{nombre} {apodo}", "slot": o["slot"],
                            "rareza": "epico", "estilo": o.get("estilo", ""), "razas": o["razas"], "nivel": nivel,
                            "bonos": bonos, "pvp": pvp, "texto_pvp": texto, "precio": PRECIO[o["slot"]] * k,
-                           "batalla": k})
+                           "batalla": k, "tienda": nivel >= NIVEL_MINIMO})   # las de menos nivel ya no se venden
+                           # (se quedan en el json para quien ya las tiene)
     usables = [
         {"id": "pocion_bg_1", "tipo": "usable", "efecto": "curar", "valor": 0.30, "espera": 10.0, "tramo": 0,
          "nombre": "Poción de batalla", "texto": "Cura el 30% de tu vida (también en el PvP).", "color": "#ff7a5a",
@@ -246,7 +248,7 @@ def main():
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(indice, f, ensure_ascii=False, indent=1)
     piezas, usables, vende = tienda()
-    datos = {"min_equipo": MIN_EQUIPO, "max_equipo": MAX_EQUIPO, "duracion": DURACION, "preparacion": PREPARACION,
+    datos = {"nivel_minimo": NIVEL_MINIMO, "min_equipo": MIN_EQUIPO, "max_equipo": MAX_EQUIPO, "duracion": DURACION, "preparacion": PREPARACION,
              "reaparece": REAPARECE, "recompensa": RECOMPENSA, "modos": modos,
              "orden": ["bandera", "puntos", "muerte", "cristal"],
              "piezas": piezas, "usables": usables, "vende": vende}

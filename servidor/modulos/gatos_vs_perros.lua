@@ -53,7 +53,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
     servidor -> uno      OP_GOLPE_ENTRANTE {n, atacante, danio, habilidad, fisico, ignora, ejecuta}  le pegaron: aplica
                                     lo suyo y contesta con OP_GOLPE_RESULTADO
                          OP_APOYO_ENTRANTE {id, de, m, du, co}  un aliado le tiró esa habilidad de apoyo (m = su mejora
-                                    de rango; du = s de más por Raíces; co = Corriente: +10% velocidad 3 s)
+                                    de rango; du = s de más por Raíces; co = Corriente: mejora de su rango, +10% velocidad 3 s
+                                    en el rango 1; as en OP_ESTADO = Aura serena: mejora de su rango)
                          OP_CUBRIR_ENTRANTE {de, d}  cubre a de (Cubrir aliado): recibe d de un golpe de monstruo
     servidor -> todos    OP_REVIVIR {objetivo}            un aliado lo levantó del KO (sin volver a la base)
   PvP igual que contra monstruos: cada cliente calcula su daño con todo lo suyo (mejoras, pasivas, cartas, crítico)
@@ -170,6 +171,7 @@ local P = { OP_GOLPE_RESULTADO = 8, OP_CURA = 9, OP_ESTADO_PVP = 18, OP_GOLPE_EN
 local OP_BG_COLA, OP_BG_COMPRAR, OP_USAR, OP_BG_CRISTAL = 20, 21, 22, 23
 local OP_MERCADO_VER, OP_MERCADO_PUBLICAR, OP_MERCADO_COMPRAR, OP_MERCADO_RETIRAR = 24, 25, 26, 27
 local OP_MERCADO_LISTA, OP_ORO, OP_MERCADO_AVISO = 37, 38, 39
+local OP_REINICIAR_STATS = 46       -- uno -> mundo: devolver los puntos de stat a cambio de oro (Atributos)
 local OP_CHAT, OP_SOCIAL_ACCION, OP_CHAT_MSG, OP_SOCIAL, OP_INVITACION = 40, 41, 42, 43, 44
 local CHAT_LARGO, CHAT_ESPERA, CHAT_LOCAL = 140, 8, 30          -- letras, ticks (0,8 s), bloques
 local PARTY_MAX, GREMIO_MAX = 6, 50
@@ -204,20 +206,22 @@ local NIVEL_MAX_MUNECO = 3                   -- hasta aquí el cliente puede sub
 local EXP_POR_NIVEL_KO = 40                  -- experiencia por KO en PvP = 40 x nivel del derrotado
 local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "agilidad", "critico" }   -- sin "velocidad": la da la agilidad
 
--- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, nivel, previa} }
+-- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, rama, fila, requiere, rango_max, mejora, ...} }
+-- Árbol como el del WoW (herramientas/habilidades.py): la fila f de una rama pide PUNTOS_FILA·f puntos gastados en
+-- las filas de arriba de esa rama; "requiere" pide la de la flecha. Las "mejora" no van en slots.
 local HABILIDADES = {}
+local PUNTOS_FILA = 5
 do
   local ok, txt = pcall(nk.file_read, "datos/habilidades.json")
   if ok and txt then
     local datos = nk.json_decode(txt)
     for _, r in ipairs(datos.razas or {}) do
       local lista = {}
-      for _, rama in ipairs(r.ramas or {}) do
-        local previa = nil
+      for i, rama in ipairs(r.ramas or {}) do
         for _, h in ipairs(rama.habilidades or {}) do
-          lista[h.id] = { tipo = h.tipo, nivel = h.nivel, previa = previa, mec = h.mecanica,
+          lista[h.id] = { tipo = h.tipo, nivel = h.nivel, rama = i, fila = h.fila or 0, requiere = h.requiere,
+                          rango_max = h.rango_max or 5, mejora = h.mejora, mec = h.mecanica,
                           enfriamiento = h.enfriamiento or 1 }
-          previa = h.id
         end
       end
       HABILIDADES[r.id] = lista
@@ -277,7 +281,7 @@ for _, o in ipairs(BG.piezas or {}) do
   for _, r in ipairs(o.razas or {}) do razas[r] = true end
   OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {},
                     rareza = o.rareza or "normal", pvp = o.pvp }
-  TIENDA[o.id] = o.precio
+  if o.tienda ~= false then TIENDA[o.id] = o.precio end   -- las de nivel 10 y 30 ya no se venden (BG desde nivel 50)
 end
 for _, c in ipairs(BG.usables or {}) do
   COSAS[c.id] = true
@@ -286,6 +290,7 @@ for _, c in ipairs(BG.usables or {}) do
 end
 for _, v in ipairs(BG.vende or {}) do TIENDA[v.id] = v.precio end
 local BG_MIN, BG_MAX = BG.min_equipo or 3, BG.max_equipo or 10
+local BG_NIVEL = BG.nivel_minimo or 50       -- nivel desde el que se entra a la cola (sin tope hacia arriba)
 -- mercado: qué es cada cosa de la bolsa (para filtrar) y las reglas
 local TIPO_COSA = {}
 for _, c in ipairs(FORJA.materiales or {}) do TIPO_COSA[c.id] = "material" end
@@ -494,17 +499,29 @@ local function validar_progreso(pr, raza, base)
     if not entero(r, 1, RANGO_MAX) then
       return nil, "rango inválido: " .. id
     end
-    if nivel < h.nivel then
-      return nil, "habilidad de nivel " .. h.nivel .. ": " .. id
-    end
     rangos[id] = r
     suma_h = suma_h + r
   end
-  for id, _ in pairs(rangos) do
-    local previa = lista[id].previa
-    if previa and not rangos[previa] then
-      return nil, "falta la anterior de la rama: " .. id
+  -- reglas del árbol (filas y flechas). Un árbol de antes (dic 2026, cuando se pedía nivel) que no las cumpla no
+  -- se rechaza: se devuelven todos sus puntos y se vacían los slots (el cliente hace lo mismo al cargar).
+  local function arbol_ok()
+    for id, r in pairs(rangos) do
+      local h = lista[id]
+      if r > h.rango_max then return false end
+      if h.requiere and not rangos[h.requiere] then return false end
+      local antes = 0
+      for id2, r2 in pairs(rangos) do
+        local h2 = lista[id2]
+        if h2.rama == h.rama and h2.fila < h.fila then antes = antes + r2 end
+      end
+      if antes < PUNTOS_FILA * h.fila then return false end
     end
+    return true
+  end
+  if not arbol_ok() then
+    pr.puntos_habilidad = pr.puntos_habilidad + suma_h
+    rangos, suma_h = {}, 0
+    pr.activas, pr.pasivas = { "", "", "", "" }, { "", "" }
   end
   local puntos_habilidad = pr.puntos_habilidad + extra
   if suma_h + puntos_habilidad ~= nivel then
@@ -871,7 +888,9 @@ local function prob_critico(pr)
   return math.min(0.6, 0.05 + 0.02 * stat(pr, "critico"))
 end
 
--- Experiencia por derrotar un monstruo (del cliente): de su zona y a un ritmo razonable.
+-- Experiencia por derrotar un monstruo: de su zona y a un ritmo razonable. parte: fracción de la experiencia
+-- (party con experiencia compartida; 0 = solo el botín); con_oro: si le toca el botín (el oro va con el botín).
+-- Devuelve la experiencia que sumó (0 si solo le tocó el botín) o nil si se rechazó.
 -- Oro de una derrota (mercado.json): a veces muy poco (normales), siempre un poco más (minijefes y jefes).
 local function oro_de(m)
   local r = (MERCADO.oro or {})[m.rango] or (MERCADO.oro or {}).normal
@@ -880,7 +899,9 @@ local function oro_de(m)
   return math.random(math.max(1, math.ceil(n / 2)), math.max(1, n))
 end
 
-local function exp_monstruo(state, yo, datos, dispatcher)
+local function exp_monstruo(state, yo, datos, dispatcher, parte, con_oro)
+  parte = parte or 1
+  if con_oro == nil then con_oro = true end
   local m = MONSTRUOS[datos.monstruo]
   if not m or not yo.x then
     return
@@ -904,17 +925,27 @@ local function exp_monstruo(state, yo, datos, dispatcher)
   yo.derrotas = recientes
   local extra = 0                                   -- cartas de experiencia (Ardilla bellotera)
   for _, e in ipairs(efectos_puestos(yo.progreso)) do extra = extra + (tonumber(e.exp) or 0) end
-  sumar_exp(yo.progreso, math.floor(m.exp * (1 + extra / 100) + 0.5))
-  local oro = oro_de(m)
+  local exp = math.floor(m.exp * (1 + extra / 100) * parte + 0.5)
+  if exp > 0 then sumar_exp(yo.progreso, exp) end
+  local oro = con_oro and oro_de(m) or 0
   if oro > 0 and dispatcher then
     yo.oro = (yo.oro or 0) + oro
     dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = yo.oro, ganado = oro }), { yo.presencia })
   end
-  return true
+  return exp
 end
 
 local function mejora_rango(pr, id)
-  return 1 + 0.15 * math.max(0, (pr.rangos[id] or 1) - 1)
+  local m = 1 + 0.15 * math.max(0, (pr.rangos[id] or 1) - 1)
+  -- y las mejoras del árbol que apuntan a esa habilidad ("danio": % por rango)
+  local lista = HABILIDADES[tostring(id):match("^(.-)__") or ""] or {}      -- el id empieza con la raza
+  for t, r in pairs(pr.rangos or {}) do
+    local h = lista[t]
+    if h and h.tipo == "mejora" and h.mejora and h.mejora.habilidad == id and h.mejora.danio then
+      m = m + h.mejora.danio / 100 * r
+    end
+  end
+  return m
 end
 
 -- Cuántos golpes puede dar un lanzamiento como máximo (contra jugadores) y por cuánto tiempo (ticks).
@@ -1016,7 +1047,7 @@ function P.bono_pasivas(j, tabla)
         local k = resto:find("__", 1, true)
         clave = k and resto:sub(1, k - 1) or resto
       end
-      b = b + (tabla[clave] or 0)
+      b = b + (tabla[clave] or 0) * mejora_rango(j.progreso, id)   -- las equipadas suben con su rango
     end
   end
   return b
@@ -1024,10 +1055,18 @@ end
 
 -- ¿Tiene equipada la pasiva "rama__slug"?
 function P.tiene_pasiva(j, slug)
+  return P.mejora_pasiva(j, slug) > 0
+end
+
+-- Mejora de rango (1..1,6, como mejora_rango) de la pasiva "rama__slug" equipada; 0 si no la tiene.
+-- Las pasivas equipables suben +15% por rango igual que las activas (cliente: Progresion.PASIVAS_RANGO).
+function P.mejora_pasiva(j, slug)
   for _, id in ipairs(j.progreso.pasivas or {}) do
-    if type(id) == "string" and id:sub(-(#slug + 2)) == "__" .. slug then return true end
+    if type(id) == "string" and id:sub(-(#slug + 2)) == "__" .. slug then
+      return mejora_rango(j.progreso, id)
+    end
   end
-  return false
+  return 0
 end
 
 P.CERCA = 4                                   -- "aliados cerca" (el radio de Bandera del bando)
@@ -1035,7 +1074,7 @@ P.SIETE_VIDAS = 180 * TICKS
 
 -- Segundos de más de una habilidad por las pasivas del que la lanza (Raíces: el Tótem de vida dura 3 s más).
 function P.duracion_extra(j, id)
-  if id == "golden_retriever__totem_de_vida" and P.tiene_pasiva(j, "raices") then return 3 end
+  if id == "golden_retriever__totem_de_vida" then return 3 * P.mejora_pasiva(j, "raices") end
   return 0
 end
 
@@ -1102,6 +1141,17 @@ function P.mult_tope(pr)
   return 1.5 * (1 + pct_cartas(pr, "critico_danio") / 100) * (1 + math.max(0, pct_cartas(pr, "danio")) / 100) * P.TOPE_MULT
 end
 
+-- Lo que cura una habilidad (sin el margen de dar_cura): para "top curación" en los jefes.
+function P.cura_de(mec, vm, m, du)
+  local c = 0
+  if mec.cura then c = c + mec.cura / 100 * vm * m end
+  if mec.cura_s then c = c + mec.cura_s / 100 * vm * m * ((mec.duracion or 1) + (du or 0)) end
+  return c
+end
+
+-- La pone la partida del mundo (fauna compartida): anota la curación en las peleas con minijefes y jefes.
+function P.curacion_dada() end
+
 -- Cura que el cliente puede informar (OP_CURA): la dan las habilidades y pociones validadas y el robo de vida.
 function P.dar_cura(j, cantidad)
   j.cura_permitida = math.min((j.cura_permitida or 0) + math.max(0, cantidad), 3 * P.vm_de(j))
@@ -1138,7 +1188,9 @@ function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, h
     atacante = id_atacante, objetivo = id_otro, danio = danio, vida = math.floor(otro.vida), vm = P.vm_de(otro),
     habilidad = habilidad, forzado = forzado or nil, cu = cubre > 0 and cubre or nil, sv = siete or nil }))
   if otro.vida <= 0 then
-    if yo and P.tiene_pasiva(yo, "hijo_del_nilo") then P.dar_cura(yo, P.vm_de(yo) * 0.02 * 1.5) end
+    if yo and P.tiene_pasiva(yo, "hijo_del_nilo") then
+      P.dar_cura(yo, P.vm_de(yo) * 0.02 * P.mejora_pasiva(yo, "hijo_del_nilo") * 1.5)
+    end
     otro.ko = state.bg and (BG.reaparece or 5) * TICKS or TICKS_KO
     otro.m = false
     otro.pendientes = nil
@@ -1302,6 +1354,7 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   local du = P.duracion_extra(yo, datos.id)
   if mec.cura then P.dar_cura(yo, mec.cura / 100 * vm * m * 1.5) end
   if mec.cura_s then P.dar_cura(yo, mec.cura_s / 100 * vm * m * ((mec.duracion or 1) + du) * 1.2) end   -- %/s
+  P.curacion_dada(state, id_yo, yo, P.cura_de(mec, vm, m, du))
   if (mec.forma == "propio" or mec.forma == "circulo") and mec.mejora and mec.mejora.sin_ko then
     yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
   end
@@ -1410,13 +1463,15 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
     local du = P.duracion_extra(yo, datos.id)
     if l.mec.cura then P.dar_cura(otro, l.mec.cura / 100 * vm * m * 1.5) end
     if l.mec.cura_s then P.dar_cura(otro, l.mec.cura_s / 100 * vm * m * ((l.mec.duracion or 1) + du) * 1.2) end
+    P.curacion_dada(state, id_yo, yo, P.cura_de(l.mec, vm, m, du))
     if l.mec.mejora and l.mec.mejora.sin_ko then
       otro.sin_ko_hasta = state.tick + (l.mec.duracion or 1) * TICKS
     end
     if l.mec.cubre then                       -- Cubrir aliado: el Pastor se lleva su parte de cada golpe
       otro.cubierto = { por = id_yo, hasta = state.tick + (l.mec.duracion or 1) * TICKS, pct = l.mec.cubre }
     end
-    local co = (l.mec.cura or l.mec.cura_s) and P.tiene_pasiva(yo, "corriente") or nil
+    local co = (l.mec.cura or l.mec.cura_s) and P.tiene_pasiva(yo, "corriente") and P.mejora_pasiva(yo, "corriente")
+               or nil
     dispatcher.broadcast_message(P.OP_APOYO_ENTRANTE, nk.json_encode({ id = datos.id, de = id_yo, m = m,
       du = du > 0 and du or nil, co = co }), { otro.presencia })
   end
@@ -1781,6 +1836,27 @@ local function progreso_al_cliente(dispatcher, j)
   dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro or 0, ganado = 0 }), { j.presencia })
 end
 
+-- Reiniciar atributos: cobra (mercado.json reiniciar_stats_por_punto) por cada punto puesto y los devuelve todos a
+-- puntos libres. El cliente pide (OP_REINICIAR_STATS) y recibe el progreso nuevo con motivo "reinicio" y su oro.
+local function reiniciar_stats(dispatcher, j)
+  local pr = j.progreso
+  if type(pr) ~= "table" or type(pr.stats) ~= "table" then return end
+  local puestos = 0
+  for _, s in ipairs(STATS) do puestos = puestos + (tonumber(pr.stats[s]) or 0) end
+  if puestos <= 0 then return end
+  local costo = puestos * (tonumber(MERCADO.reiniciar_stats_por_punto) or 10)
+  if (j.oro or 0) < costo then
+    mercado_aviso(dispatcher, j, "No te alcanza el oro para reiniciar los atributos")
+    return
+  end
+  j.oro = j.oro - costo
+  for _, s in ipairs(STATS) do pr.stats[s] = 0 end
+  pr.puntos_stat = (tonumber(pr.puntos_stat) or 0) + puestos
+  dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = pr, motivo = "reinicio" }), { j.presencia })
+  dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro, ganado = -costo }), { j.presencia })
+  mercado_aviso(dispatcher, j, "Reiniciaste tus atributos por " .. costo .. " de oro")
+end
+
 -- ¿Cabe esta cosa en el progreso? (pieza -> inventario; si no -> bolsa)
 local function cabe(pr, p)
   if p.de == "inventario" then return #pr.inventario < INVENTARIO_MAX end
@@ -1922,19 +1998,21 @@ local function sistema(dispatcher, j, texto)
     texto = texto }), { j.presencia })
 end
 
+local Gremios = require("gremios")
+local Banco = require("banco")
 local function gremio_leer(nombre)
   if not nombre then return nil end
   local r = nk.storage_read({ { collection = "gremios", key = string.lower(nombre), user_id = SISTEMA } })
-  return r and r[1] and r[1].value or nil
+  if r and r[1] then return r[1].value,r[1].version end
 end
 
 local function gremio_guardar(g)
   nk.storage_write({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA, value = g,
-                       permission_read = 2, permission_write = 0 } })
+                       permission_read = 0, permission_write = 0 } })
 end
 
 -- Lo que el jugador ve de su party y su gremio.
-local function social_enviar(dispatcher, state, id)
+local function social_enviar(dispatcher, state, id, vista)
   local j = state.jugadores[id]
   if not j then return end
   local d = {}
@@ -1944,17 +2022,37 @@ local function social_enviar(dispatcher, state, id)
     for _, uid in ipairs(p.miembros) do
       table.insert(m, { id = uid, nombre = p.nombres[uid], aqui = state.jugadores[uid] ~= nil })
     end
-    d.party = { lider = p.lider, miembros = m }
+    d.party = { lider = p.lider, miembros = m, reparto = P.reparto_party(p) }
   end
-  local g = j.gremio and gremio_leer(j.gremio)
-  if g then
-    local m = {}
-    for uid, nombre in pairs(g.miembros) do table.insert(m, { id = uid, nombre = nombre, aqui = state.jugadores[uid] ~= nil }) end
-    d.gremio = { nombre = g.nombre, lider = g.lider, miembros = m }
+  if vista and j.gremio==vista.nombre then
+    d.gremio=vista
   else
-    j.gremio = nil
+    local g = j.gremio and gremio_leer(j.gremio)
+    if g and g.miembros[id] then
+      d.gremio=Gremios.vista(g,state.jugadores,math.floor(nk.time()/1000))
+    else
+      j.gremio=nil
+    end
   end
   dispatcher.broadcast_message(OP_SOCIAL, nk.json_encode(d), { j.presencia })
+end
+
+local function gremio_avisar(dispatcher,state,g)
+  local vista=Gremios.vista(g,state.jugadores,math.floor(nk.time()/1000))
+  for uid in pairs(g.miembros) do
+    local j=state.jugadores[uid]
+    if j and j.gremio==g.nombre then social_enviar(dispatcher,state,uid,vista) end
+  end
+end
+
+-- Configuración del reparto de la party (la cambia el líder): experiencia "individual" (toda para el que pegó
+-- primero) o "compartida" (en partes iguales entre los de la party que están cerca), y botín "individual" (para
+-- el que pegó primero) o "turnos" (por turnos entre los de la party que están cerca). Solo en monstruos normales.
+P.REPARTO_EXP = { individual = true, compartida = true }
+P.REPARTO_BOTIN = { individual = true, turnos = true }
+function P.reparto_party(p)
+  p.reparto = p.reparto or { exp = "compartida", botin = "individual" }
+  return p.reparto
 end
 
 local function party_avisar(dispatcher, state, p)
@@ -1985,6 +2083,39 @@ end
 
 local function social_accion(dispatcher, state, id, yo, d)
   local que = d.que
+  if que=="banco_ver" or que=="banco_depositar" or que=="banco_retirar" then
+    local g,version=gremio_leer(yo.gremio)
+    local function responder(aviso,ok)
+      local v={aviso=aviso,ok=ok}
+      if g and g.miembros[id] then v=Banco.vista(g,yo,TIPO_COSA,PILA_MAX) end
+      v.aviso,v.ok=aviso,ok
+      dispatcher.broadcast_message(76,nk.json_encode(v),{yo.presencia})
+    end
+    if not g or not g.miembros[id] then return responder("Ya no perteneces al gremio.",false) end
+    if que=="banco_ver" then return responder("",true) end
+    local err=Banco.mover(g,id,yo,d,TIPO_COSA,PILA_MAX,math.floor(nk.time()/1000),function(reg,j)
+      nk.storage_write({
+        {collection="gremios",key=string.lower(reg.nombre),user_id=SISTEMA,value=reg,
+          version=version,permission_read=0,permission_write=0},
+        {collection=COLECCION,key=CLAVE,user_id=id,value=valor_guardable(j),
+          permission_read=1,permission_write=0}
+      })
+    end)
+    if err then
+      g=gremio_leer(yo.gremio)
+      return responder(err,false)
+    end
+    if d.recurso~="oro" then
+      yo.revision_bolsa=(yo.revision_bolsa or 0)+1
+      dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR,nk.json_encode({progreso=yo.progreso,
+        motivo="mercado",revision_bolsa=yo.revision_bolsa}),{yo.presencia})
+    else
+      dispatcher.broadcast_message(OP_ORO,nk.json_encode({oro=yo.oro,ganado=0}),{yo.presencia})
+    end
+    responder(que=="banco_depositar" and "Depósito registrado." or "Retiro registrado.",true)
+    gremio_avisar(dispatcher,state,g)
+    return
+  end
   if que == "party_invitar" then
     local oid, otro = por_nombre(state, d.nombre)
     if not otro or oid == id then return sistema(dispatcher, yo, "No está en el mundo: " .. tostring(d.nombre)) end
@@ -2015,6 +2146,14 @@ local function social_accion(dispatcher, state, id, yo, d)
     party_avisar(dispatcher, state, p)
   elseif que == "party_salir" then
     party_salir(dispatcher, state, id)
+  elseif que == "party_reparto" then
+    local p = yo.party and state.parties[yo.party]
+    if not p then return end
+    if p.lider ~= id then return sistema(dispatcher, yo, "Solo el líder cambia el reparto") end
+    local r = P.reparto_party(p)
+    if P.REPARTO_EXP[d.exp] then r.exp = d.exp end
+    if P.REPARTO_BOTIN[d.botin] then r.botin = d.botin end
+    party_avisar(dispatcher, state, p)
   elseif que == "gremio_crear" then
     local nombre = type(d.nombre) == "string" and d.nombre:gsub("^%s+", ""):gsub("%s+$", "") or ""
     if yo.gremio then return sistema(dispatcher, yo, "Ya estás en un gremio") end
@@ -2027,6 +2166,19 @@ local function social_accion(dispatcher, state, id, yo, d)
     guardar_personajes({ { user_id = id, value = valor_guardable(yo) } })
     social_enviar(dispatcher, state, id)
     sistema(dispatcher, yo, "Creaste el gremio " .. nombre)
+  elseif que == "gremio_consultar" then
+    if (yo.proxima_consulta or 0)<=state.tick then
+      yo.proxima_consulta=state.tick+TICKS
+      social_enviar(dispatcher,state,id)
+    end
+  elseif que=="gremio_ascender" or que=="gremio_degradar" or que=="gremio_transferir" or que=="gremio_blason" then
+    local g=gremio_leer(yo.gremio)
+    if Gremios.cambiar(g,id,que,d.nombre) then
+      gremio_guardar(g)
+      gremio_avisar(dispatcher,state,g)
+    else
+      sistema(dispatcher,yo,"No se pudo aplicar ese cambio de gremio.")
+    end
   elseif que == "gremio_invitar" then
     local g = gremio_leer(yo.gremio)
     if not g then return end
@@ -2049,20 +2201,21 @@ local function social_accion(dispatcher, state, id, yo, d)
     gremio_guardar(g)
     yo.gremio = g.nombre
     guardar_personajes({ { user_id = id, value = valor_guardable(yo) } })
-    for uid, _ in pairs(g.miembros) do social_enviar(dispatcher, state, uid) end
+    gremio_avisar(dispatcher,state,g)
   elseif que == "gremio_salir" then
     local g = gremio_leer(yo.gremio)
+    if g and Banco.ocupado(g) and g.miembros[id] and next(g.miembros)==id and not next(g.miembros,id) then
+      return sistema(dispatcher,yo,"Vacía el banco antes de disolver el gremio.")
+    end
     yo.gremio = nil
     guardar_personajes({ { user_id = id, value = valor_guardable(yo) } })
     if g then
-      g.miembros[id] = nil
-      local otro = next(g.miembros)
+      local otro = Gremios.retirar(g,id)
       if not otro then
         nk.storage_delete({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA } })
       else
-        if g.lider == id then g.lider = otro end
         gremio_guardar(g)
-        for uid, _ in pairs(g.miembros) do social_enviar(dispatcher, state, uid) end
+        gremio_avisar(dispatcher,state,g)
       end
     end
     social_enviar(dispatcher, state, id)
@@ -2285,12 +2438,10 @@ function RPC.personaje_borrar(context, payload)
   if p.gremio then                               -- sale de su gremio
     local g = gremio_leer(p.gremio)
     if g and g.miembros and g.miembros[id] then
-      g.miembros[id] = nil
-      local otro = next(g.miembros)
+      local otro = Gremios.retirar(g,id)
       if not otro then
         nk.storage_delete({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA } })
       else
-        if g.lider == id then g.lider = otro end
         gremio_guardar(g)
       end
     end
@@ -2325,12 +2476,10 @@ function RPC.borrar_mi_cuenta(context, payload)
   if per and per.gremio then
     local g = gremio_leer(per.gremio)
     if g and g.miembros then
-      g.miembros[id] = nil
-      local otro = next(g.miembros)
+      local otro = Gremios.retirar(g,id)
       if not otro then
         nk.storage_delete({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA } })
       else
-        if g.lider == id then g.lider = otro end
         gremio_guardar(g)
       end
     end
@@ -2433,6 +2582,62 @@ local aventura_datos = leer_json("datos/aventura.json")
 local aventura = require("aventura").crear(aventura_datos,TICKS,MONSTRUOS)
 local fauna = require("fauna_astra").crear(INDICE, leer_json("datos/campamentos.json"),
   leer_json("datos/monstruos.json"), TICKS, aventura_datos.sucesos)
+P.curacion_dada = function(state, id, j, cantidad) fauna.curacion(state, id, j, cantidad) end
+
+local PARTY_CERCA = 40          -- bloques del monstruo: los de la party que entran al reparto de un monstruo normal
+
+-- Monstruo compartido derrotado: experiencia y botín según el reparto (fauna_astra.repartir) y, en los normales,
+-- según la party del que pegó primero. A cada uno le llega 73 {i, gen, tipo, exp, botin, ultimo, puestos}: suma esa
+-- experiencia y, si botin, saca el botín del monstruo (el oro va con el botín y lo da el servidor).
+function P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
+  local recibe = {}
+  local function anotar(id)
+    recibe[id] = recibe[id] or { parte = 0, botin = false }
+    return recibe[id]
+  end
+  if reparto.rango == "minijefe" or reparto.rango == "jefe" then
+    for id in pairs(reparto.exp) do anotar(id).parte = 1 end
+    for id, puestos in pairs(reparto.botin) do
+      local r = anotar(id)
+      r.botin, r.puestos = true, puestos
+    end
+  elseif reparto.ganador then
+    local g = reparto.ganador
+    local jg = state.jugadores[g]
+    local p = jg and jg.party and state.parties and state.parties[jg.party]
+    local cerca = { g }
+    if p then
+      for _, uid in ipairs(p.miembros) do
+        local o = state.jugadores[uid]
+        if uid ~= g and o and o.ko == 0 and o.party == jg.party and o.x and o.z
+            and (o.x - f.x) ^ 2 + (o.z - f.z) ^ 2 <= PARTY_CERCA ^ 2 then
+          cerca[#cerca + 1] = uid
+        end
+      end
+    end
+    local cfg = p and P.reparto_party(p) or { exp = "individual", botin = "individual" }
+    if cfg.exp == "compartida" then
+      for _, uid in ipairs(cerca) do anotar(uid).parte = 1 / #cerca end
+    else
+      anotar(g).parte = 1
+    end
+    local dueno = g
+    if cfg.botin == "turnos" and #cerca > 1 then
+      p.turno = (p.turno or 0) + 1
+      dueno = cerca[(p.turno - 1) % #cerca + 1]
+    end
+    local r = anotar(dueno)
+    r.botin, r.puestos = true, dueno == g and reparto.botin[g] or { "party" }
+  end
+  for id, r in pairs(recibe) do
+    local j = state.jugadores[id]
+    local exp = j and exp_monstruo(state, j, { monstruo = tipo }, dispatcher, r.parte, r.botin)
+    if exp then
+      dispatcher.broadcast_message(73, nk.json_encode({ i = i, gen = gen, tipo = tipo, exp = exp, botin = r.botin,
+        ultimo = id == reparto.ultimo, puestos = r.puestos }), { j.presencia })
+    end
+  end
+end
 
 function M.match_init(_, params)
   if type(params) == "table" and type(params.bg) == "string" and BG.modos and BG.modos[params.bg] then
@@ -2509,6 +2714,7 @@ function M.match_leave(_, _, _, state, presences)
   for _, pr in ipairs(presences) do
     local j = state.jugadores[pr.user_id]
     if j then
+      aventura.desconectar(state,pr.user_id)
       table.insert(lista, { user_id = pr.user_id, value = valor_guardable(j) })
       state.jugadores[pr.user_id] = nil
       if state.colas then cola_salir(state, pr.user_id) end
@@ -2528,10 +2734,26 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   local function notificar(j,d)
     dispatcher.broadcast_message(75,nk.json_encode(d),{j.presencia})
   end
+  -- Una lectura y una escritura por gremio aunque todo el grupo venza a la vez.
+  local avances={}
+  local function publicar_avances()
+    for nombre,g in pairs(avances) do
+      gremio_guardar(g)
+      gremio_avisar(dispatcher,state,g)
+      avances[nombre]=nil
+    end
+  end
   local function recompensar(j,item,jefe)
     local pr=j.progreso
     local texto
     if jefe then
+      if j.gremio then
+        local g=avances[j.gremio] or gremio_leer(j.gremio)
+        if g and g.miembros[j.presencia.user_id] then
+          Gremios.victoria(g,j.presencia.user_id,math.floor(nk.time()/1000))
+          avances[j.gremio]=g
+        end
+      end
       local tramo=math.ceil(aventura_datos.puertas[item].nivel/10)
       local rareza=math.random(5)==1 and "legendario" or "epico"
       local opciones={}
@@ -2591,7 +2813,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       elseif msg.op_code == OP_PROGRESO then
         local limpio, motivo = validar_progreso(datos, yo.raza, { nivel = yo.progreso.nivel, exp = yo.progreso.exp,
                                                                  monturas_previas = yo.progreso.monturas or {} })
-        if limpio then
+        if yo.revision_bolsa and datos.revision_bolsa~=yo.revision_bolsa then
+          dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR,nk.json_encode({progreso=yo.progreso,
+            motivo="mercado",revision_bolsa=yo.revision_bolsa}),{yo.presencia})
+        elseif limpio then
           yo.progreso = limpio
         else
           nk.logger_info("progreso rechazado (" .. msg.sender.user_id .. "): " .. tostring(motivo))
@@ -2609,26 +2834,32 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           end
           aventura.accion(state,msg.sender.user_id,datos,notificar,recompensar,limite)
         end
-      elseif (msg.op_code == 70 or msg.op_code == 71) and not state.bg and not yo.incursion then
+      elseif (msg.op_code == 70 or msg.op_code == 71 or msg.op_code == 77) and not state.bg and not yo.incursion then
         local limite = 0
         if msg.op_code == 71 then limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso))) end
-        fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen)
-          if exp_monstruo(state, yo, {monstruo=tipo}, dispatcher) then
-            dispatcher.broadcast_message(73, nk.json_encode({i=i,gen=gen,tipo=tipo}), {yo.presencia})
-          end
+        fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen,reparto,f)
+          P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
         end)
       elseif msg.op_code == OP_EXP_MONSTRUO and not yo.cerca and type(datos.monstruo) == "string" and not state.bg then
         exp_monstruo(state, yo, datos, dispatcher)
+      elseif msg.op_code == OP_REINICIAR_STATS and not state.bg then
+        reiniciar_stats(dispatcher, yo)
       elseif msg.op_code == OP_USAR and type(datos.id) == "string" then
         usar(state, yo, datos.id)
       elseif msg.op_code == OP_BG_COLA and state.colas and type(datos.modo) == "string" then
         cola_salir(state, msg.sender.user_id)
         local c = state.colas[datos.modo]
-        if c then table.insert(c[yo.bando], msg.sender.user_id) end
+        local nivel = tonumber(type(yo.progreso) == "table" and yo.progreso.nivel) or 1
+        if c and nivel < BG_NIVEL then
+          mercado_aviso(dispatcher, yo, "El Battleground es desde el nivel " .. BG_NIVEL)
+        elseif c then
+          table.insert(c[yo.bando], msg.sender.user_id)
+        end
         yo.avisar_cola = true
       elseif msg.op_code == OP_CHAT then
         chat(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_SOCIAL_ACCION and state.parties and type(datos.que) == "string" then
+        publicar_avances()  -- no sobrescribir cambios de rango o salidas del mismo tick
         social_accion(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_MERCADO_VER and state.mercado then
         mercado_enviar(dispatcher, state, yo)
@@ -2702,13 +2933,14 @@ function M.match_loop(_, dispatcher, tick, state, messages)
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
                             iv = j.ko == 0 and j.iv == true or nil,
-                            as = P.tiene_pasiva(j, "aura_serena") or nil,
+                            as = P.tiene_pasiva(j, "aura_serena") and P.mejora_pasiva(j, "aura_serena") or nil,
                             vu = j.ko == 0 and j.vu == true })
     end
   end
   if #lista > 0 then
     dispatcher.broadcast_message(OP_ESTADO, nk.json_encode(lista))
   end
+  publicar_avances()
   aventura.tick(state,notificar,math.floor(nk.time()/1000))
   fauna.actualizar(state, function(j,datos)
     dispatcher.broadcast_message(72, nk.json_encode(datos), {j.presencia})

@@ -1367,7 +1367,7 @@
   },
   {
    "id": "arma_punos_normal",
-   "nombre": "Vendas de combate de hierro",
+   "nombre": "Puño de hierro",
    "slot": "arma",
    "rareza": "normal",
    "arma": "punos",
@@ -1382,7 +1382,7 @@
   },
   {
    "id": "arma_punos_superior",
-   "nombre": "Vendas de combate de acero azul",
+   "nombre": "Puño de acero azul",
    "slot": "arma",
    "rareza": "superior",
    "arma": "punos",
@@ -1397,7 +1397,7 @@
   },
   {
    "id": "arma_punos_epico",
-   "nombre": "Vendas de combate real",
+   "nombre": "Puño real",
    "slot": "arma",
    "rareza": "epico",
    "arma": "punos",
@@ -1412,7 +1412,7 @@
   },
   {
    "id": "arma_punos_legendario",
-   "nombre": "Vendas de combate del sol",
+   "nombre": "Puño del sol",
    "slot": "arma",
    "rareza": "legendario",
    "arma": "punos",

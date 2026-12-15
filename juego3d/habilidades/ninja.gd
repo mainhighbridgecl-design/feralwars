@@ -150,7 +150,7 @@ static func _estallar(lz, obj: Node3D, m: Marcas, concentrado: bool) -> void:
 		resto += float(x[2])
 	m.marcas.clear()
 	if concentrado:
-		resto *= EXTRA_CONCENTRADO
+		resto *= 1.0 + lz._pv("veneno_concentrado") / 100.0      # +25% en el rango 1 (EXTRA_CONCENTRADO), sube con el rango
 		lz._brilla("veneno_concentrado")
 	var escena: Node = lz._escena()
 	var p := obj.global_position + Vector3(0, 1.1, 0)

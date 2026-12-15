@@ -31,6 +31,13 @@ const TEX_NOCHE := preload("res://arte/hud/icono_noche.png")
 const Chat := preload("res://juego/hud/chat.gd")
 const RelojMundo := preload("res://juego/hud/reloj_mundo.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
+## Opacidad de todo el HUD que se ve sobre el mapa (dic 2026: 95 %, deja ver un poco el mundo detrás).
+## Los menús (personaje, mapa completo, gremio) van en sus propias capas y quedan opacos.
+const OPACIDAD := 0.95
+## Reloj del mundo: arriba a la derecha, centrado bajo el minimapa (el marco del minimapa va de -244 a -20).
+const RELOJ_ANCHO := 150.0
+const RELOJ_ALTO := 200.0
+const RELOJ_ARRIBA := 252.0
 var reloj_mundo: Control = null
 var chat: Control = null
 @onready var joystick = $Raiz/Joystick
@@ -71,8 +78,12 @@ func _ready() -> void:
 	reloj_mundo = Control.new()
 	reloj_mundo.set_script(RelojMundo)
 	reloj_mundo.name = "RelojMundo"
-	reloj_mundo.position = Vector2(30, 168)
-	reloj_mundo.size = Vector2(150, 200)
+	reloj_mundo.anchor_left = 1.0
+	reloj_mundo.anchor_right = 1.0
+	reloj_mundo.offset_left = -132.0 - RELOJ_ANCHO / 2.0
+	reloj_mundo.offset_right = reloj_mundo.offset_left + RELOJ_ANCHO
+	reloj_mundo.offset_top = RELOJ_ARRIBA
+	reloj_mundo.offset_bottom = RELOJ_ARRIBA + RELOJ_ALTO
 	$Raiz.add_child(reloj_mundo)
 	chat = Chat.new()                       # chat: abajo a la izquierda en PC; botón "Chat" en celular
 	chat.name = "Chat"
@@ -81,6 +92,8 @@ func _ready() -> void:
 	astra.hud = self
 	$Raiz.add_child(astra)
 	astra.poner_vida(int(barra_vida.value), int(barra_vida.max_value))
+	_pulir_ficha()
+	$Raiz.modulate.a = OPACIDAD
 
 
 ## Botón de salto: a la derecha del joystick (fuera de su zona de toque).
@@ -136,7 +149,7 @@ func _armar_boton_ojo() -> void:
 	b.anchor_right = 1.0
 	b.offset_left = -178.0 if tactil() else -238.0
 	b.offset_right = b.offset_left + 96.0
-	b.offset_top = 372.0 if tactil() else 262.0
+	b.offset_top = RELOJ_ARRIBA + RELOJ_ALTO + (124.0 if tactil() else 14.0)
 	b.offset_bottom = b.offset_top + 96.0
 	b.presionado.connect(func() -> void: primera_persona.emit())
 	b.visible = false                       # una sola vista (detrás del personaje): el botón del ojo no se muestra
@@ -152,7 +165,7 @@ static func tactil() -> bool:
 	return OS.has_feature("web") and OS.has_feature("web_android") or OS.has_feature("web_ios")
 
 
-## Dos botones redondos bajo el minimapa: girar a la izquierda y a la derecha.
+## Dos botones redondos bajo el reloj del mundo (que va bajo el minimapa): girar a la izquierda y a la derecha.
 func _armar_botones_girar() -> void:
 	for i in 2:
 		var b := TextureRect.new()
@@ -163,8 +176,8 @@ func _armar_botones_girar() -> void:
 		b.anchor_right = 1.0
 		b.offset_left = -238.0 + i * 120.0
 		b.offset_right = b.offset_left + 96.0
-		b.offset_top = 262.0
-		b.offset_bottom = 358.0
+		b.offset_top = RELOJ_ARRIBA + RELOJ_ALTO + 14.0
+		b.offset_bottom = b.offset_top + 96.0
 		var pasos := 1 if i == 0 else -1
 		b.presionado.connect(func() -> void: girar_camara.emit(pasos))
 		b.soltado.connect(func() -> void: girar_camara.emit(0))
@@ -519,6 +532,7 @@ func _al_cambiar_progreso() -> void:
 	if progreso == null:
 		return
 	boton_progreso.nivel = progreso.nivel
+	poner_nivel(progreso.nivel)
 	boton_progreso.aviso = progreso.puntos_stat > 0 or progreso.puntos_habilidad > 0
 	# lo equipado en los slots (todavía no se lanzan: el lanzamiento y los efectos vienen después)
 	for i in slots_activas.size():
@@ -585,6 +599,10 @@ const SEPARACION := 12.0
 
 
 func poner_jugador(n: String, c: String) -> void:
+	# "Lee  Nv 3": el nivel va en la insignia del retrato y el nombre queda solo
+	if "  Nv " in n:
+		poner_nivel(int(n.get_slice("  Nv ", 1)))
+		n = n.get_slice("  Nv ", 0)
 	nombre.text = n
 	var ls_n: LabelSettings = nombre.label_settings
 	var ls_c: LabelSettings = clase.label_settings
@@ -605,6 +623,135 @@ func poner_jugador(n: String, c: String) -> void:
 	clase.text = texto
 	clase.size = Vector2(_ancho(texto, tam) + 2, clase.size.y)
 	clase.position.x = BORDE_DERECHO - clase.size.x
+
+
+# ------------------------------------------------------------------ ficha del jugador (retrato, vida, maná, experiencia)
+
+const ORO_FICHA := Color("dca656")
+const TINTA_FICHA := Color(0.08, 0.06, 0.08)
+var _insignia_nivel: Label = null
+var _texto_exp: Label = null
+
+
+## Pule la ficha de arriba a la izquierda (dic 2026): el retrato en su propio marco con el nivel en una
+## insignia, y las barras con su rótulo (HP, MP) y el porcentaje de experiencia, más fáciles de leer.
+## La placa de fondo, la pista y el daño pendiente de la vida los pone juego3d/astra/interfaz.gd.
+func _pulir_ficha() -> void:
+	var ficha: Control = $Raiz/PanelJugador
+	var ret: TextureRect = $Raiz/PanelJugador/Retrato
+	if astra._linea != null:
+		astra._linea.visible = false                    # el marco del retrato ya separa la foto de las barras
+	# marco del retrato, con un brillo suave detrás del personaje
+	var marco := Panel.new()
+	marco.name = "MarcoRetrato"
+	var e := StyleBoxFlat.new()
+	e.bg_color = Color("1a2843")
+	e.border_color = ORO_FICHA
+	e.set_border_width_all(2)
+	e.set_corner_radius_all(14)
+	marco.add_theme_stylebox_override("panel", e)
+	marco.position = Vector2(10, 8)
+	marco.size = Vector2(124, 124)
+	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var brillo := TextureRect.new()
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.45)
+	g.fill_to = Vector2(0.5, 1.0)
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color("5d80bd", 0.8))
+	g.gradient.set_color(1, Color("1a2843", 0.0))
+	brillo.texture = g
+	brillo.position = Vector2(4, 4)
+	brillo.size = Vector2(116, 116)
+	brillo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	brillo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marco.add_child(brillo)
+	ficha.add_child(marco)
+	ficha.move_child(marco, ret.get_index())
+	ret.position = Vector2(12, 8)
+	ret.size = Vector2(120, 120)
+	# insignia del nivel, colgando del borde de abajo del marco
+	var placa := PanelContainer.new()
+	placa.name = "InsigniaNivel"
+	var pe := StyleBoxFlat.new()
+	pe.bg_color = ORO_FICHA
+	pe.border_color = Color("fff0c8")
+	pe.set_border_width_all(2)
+	pe.set_corner_radius_all(11)
+	pe.content_margin_left = 10
+	pe.content_margin_right = 10
+	placa.add_theme_stylebox_override("panel", pe)
+	placa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_insignia_nivel = Label.new()
+	_insignia_nivel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_insignia_nivel.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_insignia_nivel.add_theme_font_size_override("font_size", 17)
+	_insignia_nivel.add_theme_color_override("font_color", Color("2a1a10"))
+	_insignia_nivel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	placa.add_child(_insignia_nivel)
+	ficha.add_child(placa)
+	placa.visible = false
+	# barras: misma pista y relleno de siempre, estiradas a su alto real (antes se aplastaban con scale)
+	for b in [barra_mana, barra_exp]:
+		var tb := b as TextureProgressBar
+		tb.scale = Vector2.ONE
+		tb.nine_patch_stretch = true
+		tb.stretch_margin_left = 12
+		tb.stretch_margin_right = 12
+	barra_mana.position = Vector2(150, 90)
+	barra_mana.size = Vector2(330, 20)
+	barra_exp.position = Vector2(150, 117)
+	barra_exp.size = Vector2(330, 16)
+	astra.mana.position = barra_mana.position + Vector2(0, -1)
+	astra.mana.size = Vector2(330, 22)
+	astra.mana.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	astra.mana.add_theme_font_size_override("font_size", 15)
+	astra.mana.add_theme_color_override("font_outline_color", TINTA_FICHA)
+	# brillo arriba de cada barra y su rótulo a la izquierda
+	for fila in [[barra_vida, "HP", 15], [barra_mana, "MP", 13], [barra_exp, "", 0]]:
+		var b: Control = fila[0]
+		var luz := ColorRect.new()
+		luz.color = Color(1, 1, 1, 0.13)
+		luz.position = b.position + Vector2(10, 3)
+		luz.size = Vector2(b.size.x - 20, maxf(2.0, b.size.y * 0.22))
+		luz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ficha.add_child(luz)
+		if fila[1] != "":
+			var r := Label.new()
+			r.text = fila[1]
+			r.position = b.position + Vector2(12, -1)
+			r.size = Vector2(40, b.size.y + 2)
+			r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			r.add_theme_font_size_override("font_size", fila[2])
+			r.add_theme_color_override("font_color", Color("fff3db"))
+			r.add_theme_color_override("font_outline_color", TINTA_FICHA)
+			r.add_theme_constant_override("outline_size", 4)
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ficha.add_child(r)
+	_texto_exp = Label.new()
+	_texto_exp.position = barra_exp.position + Vector2(0, -1)
+	_texto_exp.size = Vector2(330, 18)
+	_texto_exp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_texto_exp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_texto_exp.add_theme_font_size_override("font_size", 12)
+	_texto_exp.add_theme_color_override("font_color", Color("fff3db"))
+	_texto_exp.add_theme_color_override("font_outline_color", TINTA_FICHA)
+	_texto_exp.add_theme_constant_override("outline_size", 4)
+	_texto_exp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ficha.add_child(_texto_exp)
+	ficha.move_child(boton_progreso, -1)               # el aviso de puntos queda encima de todo
+
+
+## Nivel en la insignia del retrato.
+func poner_nivel(nivel: int) -> void:
+	if _insignia_nivel == null:
+		return
+	_insignia_nivel.text = "Nv %d" % nivel
+	var placa := _insignia_nivel.get_parent() as Control
+	placa.visible = nivel > 0
+	placa.reset_size()
+	placa.position = Vector2(72.0 - placa.size.x / 2.0, 110.0)
 
 
 func _ancho(t: String, tam: int) -> float:
@@ -641,6 +788,8 @@ func poner_mana(actual: int, maximo: int) -> void:
 func poner_exp(actual: int, maximo: int) -> void:
 	barra_exp.max_value = maximo
 	barra_exp.value = actual
+	if _texto_exp != null:
+		_texto_exp.text = "EXP %d%%" % floori(100.0 * actual / maxi(maximo, 1))
 
 
 func poner_energia(actual: int, maximo: int) -> void:
@@ -662,11 +811,16 @@ const BOTIN_LINEAS := 5
 var _botin: VBoxContainer = null
 
 
-func avisar_botin(texto: String, color: Color) -> void:
+const ICONO_ORO := preload("res://arte/hud/icono_moneda.png")
+const BOTIN_ICONO := 30                          # lado del ícono del objeto a la izquierda del texto
+
+
+## icono: el de la cosa que se recibe (oro, material, pieza…); sin ícono queda solo el texto, como antes.
+func avisar_botin(texto: String, color: Color, icono: Texture2D = null) -> void:
 	if _botin == null:
 		_botin = VBoxContainer.new()
 		_botin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_botin.position = Vector2(200, 176)         # a la derecha del reloj
+		_botin.position = Vector2(20, 176)          # bajo la ficha del jugador (el reloj pasó a la derecha)
 		_botin.add_theme_constant_override("separation", 2)
 		$Raiz.add_child(_botin)
 	var l := Label.new()
@@ -676,15 +830,50 @@ func avisar_botin(texto: String, color: Color) -> void:
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.05))
 	l.add_theme_constant_override("outline_size", 6)
-	_botin.add_child(l)
+	var tarjeta := PanelContainer.new()
+	tarjeta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var e := StyleBoxFlat.new()
+	e.bg_color = Color("0b182be8")
+	e.border_color = color
+	e.border_width_left = 5
+	e.set_corner_radius_all(7)
+	e.content_margin_left = 16
+	e.content_margin_right = 16
+	e.content_margin_top = 6
+	e.content_margin_bottom = 6
+	tarjeta.add_theme_stylebox_override("panel",e)
+	l.add_theme_constant_override("outline_size",2)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = clampf(l.get_theme_default_font().get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+4,160,408)
+	if icono != null:
+		var fila := HBoxContainer.new()
+		fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fila.add_theme_constant_override("separation", 8)
+		var ic := TextureRect.new()
+		ic.texture = icono
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(BOTIN_ICONO, BOTIN_ICONO)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		fila.add_child(ic)
+		fila.add_child(l)
+		tarjeta.add_child(fila)
+		e.content_margin_left = 10
+	else:
+		tarjeta.add_child(l)
+	tarjeta.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_botin.add_child(tarjeta)
 	while _botin.get_child_count() > BOTIN_LINEAS:
 		var vieja := _botin.get_child(0)
 		_botin.remove_child(vieja)
 		vieja.queue_free()
-	var tw := l.create_tween()
+	tarjeta.modulate.a = 0.0
+	var tw := tarjeta.create_tween()
+	tw.tween_property(tarjeta,"modulate:a",1.0,0.12)
 	tw.tween_interval(3.0)
-	tw.tween_property(l, "modulate:a", 0.0, 0.8)
-	tw.tween_callback(l.queue_free)
+	tw.tween_property(tarjeta,"modulate:a",0.0,0.68)
+	tw.tween_callback(tarjeta.queue_free)
 
 
 func poner_dia(es_de_dia: bool) -> void:

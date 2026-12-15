@@ -80,9 +80,45 @@ func _ready() -> void:
 	# Reproduce el cambio de sala y una instantánea antigua recibida tarde.
 	Red.en_mundo = true
 	av._pendiente = true
-	var muestra := {"version":2,"puerta":1,"sala":1,"gen":101,"cx":-1088,"x":-1088,"z":-1027,"local_ai":true,"hp":3970}
+	Red.partida_id = "prueba"
+	av.sesion = Red.partida_id
+	var muestra := {"expedicion":101,"version":2,"puerta":1,"sala":1,"gen":101,"cx":-1088,"x":-1088,"z":-1027,"local_ai":true,"hp":3970}
 	av._recibir(muestra)
 	assert(av.panel.enemigo.impacto_sala.is_valid())
+	Red.en_mundo = false
+	Red.desconectado.emit()
+	assert(av.panel==null and av._reserva==101 and lanzador.mundo==mundo)
+	# Verificar la solicitud real de la interfaz con un socket local efímero.
+	var servidor := TCPServer.new()
+	var err := servidor.listen(0,"127.0.0.1")
+	assert(err==OK)
+	Red._ws = WebSocketPeer.new()
+	err = Red._ws.connect_to_url("ws://127.0.0.1:%d" % servidor.get_local_port())
+	assert(err==OK)
+	var receptor := WebSocketPeer.new()
+	for cuadro in 90:
+		if servidor.is_connection_available():
+			err = receptor.accept_stream(servidor.take_connection())
+			assert(err==OK)
+		receptor.poll()
+		if Red._ws.get_ready_state()==WebSocketPeer.STATE_OPEN and receptor.get_ready_state()==WebSocketPeer.STATE_OPEN:
+			break
+		await get_tree().process_frame
+	assert(Red._ws.get_ready_state()==WebSocketPeer.STATE_OPEN)
+	Red.en_mundo = true
+	Red.reconectado.emit()
+	var pedidos := []
+	for cuadro in 90:
+		receptor.poll()
+		while receptor.get_available_packet_count():
+			var sobre = JSON.parse_string(receptor.get_packet().get_string_from_utf8())
+			var mensaje = JSON.parse_string(Marshalls.base64_to_utf8(sobre.match_data_send.data))
+			if mensaje.op=="reanudar":
+				pedidos.append(int(mensaje.expedicion))
+		if not pedidos.is_empty():
+			break
+		await get_tree().process_frame
+	assert(pedidos==[101] and av._pendiente)
 	var siguiente := muestra.duplicate()
 	siguiente.sala = 2
 	siguiente.gen = 102
@@ -90,7 +126,13 @@ func _ready() -> void:
 	av._recibir(siguiente)
 	av._recibir(muestra)
 	assert(av.panel.sala==2 and av.panel.enemigo.replica)
+	assert(not av._retomando and not av._pendiente and lanzador.mundo==av.panel)
+	print("OK interfaz · reserva, solicitud automática y cambio de sala")
 	av._recibir({"salida":true})
+	Red._ws.close()
+	receptor.close()
+	servidor.stop()
+	Red._ws = null
 	Red.en_mundo = false
 	assert(av.panel==null and not jugador.has_meta("regreso_caverna"))
 	var p := preload("res://juego/hud/panel_progreso.gd").new()

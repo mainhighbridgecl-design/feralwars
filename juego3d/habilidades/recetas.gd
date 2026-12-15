@@ -214,6 +214,71 @@ static func brillo_pasiva(q: Node3D, icono: String) -> void:
 
 # ================================================================== MAINE COON
 
+## ---- Maine Coon, talentos nuevos (dic 2026)
+
+## Una franja recta de luz plateada que sale de la punta del mandoble y se deshace en cubitos.
+static func estocada(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var d: Vector3 = ctx["dir"]
+	for k in 8:
+		var pos := q.global_position + d * (0.6 + k * 0.45) + Vector3(0, 1.0, 0)
+		_tras(ctx, 0.025 * k, func() -> void:
+			Kit.estallido(_e(ctx), pos, PLATA, 5, 1.2, 0.3, 0.1, 1.0, 0.2))
+	Kit.destello(_e(ctx), q.global_position + d * 4.0 + Vector3(0, 1.0, 0), Color(0.9, 0.95, 1.0, 0.8), 1.0, 0.2)
+
+
+## El mandoble cae de arriba con un arco dorado y salta un anillo de cubitos de tierra al chocar.
+static func golpe_partidor(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	Kit.corte_arco(_e(ctx), q.global_position, ctx["dir"], 1.6, -0.25, 0.25, ORO + [BLANCO], 0.35, 1.0, 3, 0.17, PI / 2.0)
+	_tras(ctx, 0.18, func() -> void:
+		var c: Vector3 = q.global_position + ctx["dir"] * 1.6
+		Kit.anillo(_e(ctx), c, 0.2, 2.2, TIERRA, 0.45, 24, 0.15, 1, 1.0)
+		Kit.estallido(_e(ctx), c + Vector3(0, 0.3, 0), TIERRA + ORO, 18, 3.5, 0.5))
+
+
+## Destello blanco corto en el pecho del enemigo y estrellitas que le giran sobre la cabeza.
+static func golpe_de_pomo(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var o = ctx["principal"]
+	var p: Vector3 = _pecho(o) if o != null and is_instance_valid(o) else _pecho(q) + ctx["dir"] * 1.2
+	Kit.destello(_e(ctx), p, Color(1, 1, 1, 0.85), 1.1, 0.2)
+	Kit.estallido(_e(ctx), p, [BLANCO, ORO[1]], 10, 2.5, 0.35)
+	if o != null and is_instance_valid(o):
+		for i in 3:
+			var ang := TAU * i / 3.0
+			_tras(ctx, 0.1 * i, func() -> void:
+				Kit.chispas_suben(_e(ctx), o.global_position + Vector3(cos(ang) * 0.5, _alto(o) + 0.3, sin(ang) * 0.5), ORO, 3, 0.2, 0.4, 0.8))
+
+
+## Hojas verdes que suben en espiral alrededor del gato y un brillo verde en el pecho.
+static func segundo_aliento(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	Kit.chispas_suben(_e(ctx), q.global_position, VERDE_CLARO + [Color(0.35, 0.8, 0.35)], 22, 1.0, 2.4, 1.2)
+	Kit.destello(_e(ctx), _pecho(q), Color(0.5, 1.0, 0.5, 0.7), 1.3, 0.35)
+
+
+## Dos medias lunas plateadas cruzadas, una tras otra, frente al gato.
+static func tajo_doble(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	Kit.corte_arco(_e(ctx), q.global_position, ctx["dir"], 1.5, -0.8, 0.8, PLATA, 0.25, 1.1, 3, 0.15, 0.5)
+	_tras(ctx, 0.2, func() -> void:
+		Kit.corte_arco(_e(ctx), q.global_position, ctx["dir"], 1.5, -0.8, 0.8, PLATA, 0.25, 0.9, 3, 0.15, -0.5))
+
+
+## Anillo plateado que gira cinco veces alrededor del gato soltando chispas.
+static func torbellino_de_acero(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var m := _modelo(q)
+	var r0 := m.rotation.y
+	var a := Kit.animado(q, q.global_position, 1.5)
+	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void: m.rotation.y = r0 + TAU * 5.0 * f
+	for k in 5:
+		_tras(ctx, 0.3 * k, func() -> void:
+			Kit.corte_arco(_e(ctx), q.global_position, ctx["dir"], 2.3, 0.0, TAU, PLATA, 0.3, 0.9, 2, 0.15)
+			Kit.estallido(_e(ctx), q.global_position + Vector3(0, 0.9, 0), [BLANCO], 6, 3.0, 0.3, 0.08, 2.0))
+
+
 ## Media luna plateada que da una vuelta completa alrededor del gato, con chispitas blancas.
 static func tajo_giratorio(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]

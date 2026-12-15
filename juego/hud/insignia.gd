@@ -13,6 +13,7 @@ var tono := Color.WHITE
 var grado := 1
 var elegida := false
 var nivel := 1
+var icono: Texture2D = null          # ícono vóxel de la pieza (Progresion.icono); sin él, la silueta en píxeles
 
 func _draw() -> void:
 	var marco := StyleBoxFlat.new()
@@ -22,7 +23,10 @@ func _draw() -> void:
 	marco.border_color = (Color.WHITE if oscuro else Color("7a1418")) if elegida else (tono.darkened(0.3) if oscuro else tono)
 	marco.set_border_width_all(3 if elegida else 2)
 	draw_style_box(marco,Rect2(Vector2.ZERO,size))
-	var patron: Array = FORMAS.get(tipo,[])
+	if icono:
+		var lado := minf(size.x, size.y) - 14.0
+		draw_texture_rect(icono, Rect2(Vector2((size.x - lado) * 0.5, 3), Vector2(lado, lado)), false)
+	var patron: Array = [] if icono else FORMAS.get(tipo,[])
 	var u := 7 if size.y>100 else 5
 	var centro := Vector2(floorf(size.x*0.5),floorf(size.y*0.45))
 	for y in patron.size():
