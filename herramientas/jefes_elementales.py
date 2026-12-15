@@ -119,7 +119,7 @@ def ojo_brillante(m, x, y, z, col, alto=2, ancho=2):
 
 
 # ============================================================================= 1. FUEGO · Tigre de Magma
-def tigre_magma():
+def _viejo_tigre_magma():
     global ESC
     ESC = 1.6
     m = ModeloEscalado()
@@ -888,7 +888,7 @@ LLAMAS = [(255, 252, 225), (255, 228, 100), (255, 160, 40), (230, 70, 30), (170,
 
 
 # ============================================================================= FUEGO 2 · Gólem Volcán
-def golem_volcan():
+def _viejo_golem_volcan():
     global ESC
     ESC = 1.3
     m = ModeloEscalado()
@@ -960,7 +960,7 @@ def golem_volcan():
 
 
 # ============================================================================= FUEGO 3 · Fénix Carmesí
-def fenix_carmesi():
+def _viejo_fenix_carmesi():
     global ESC
     ESC = 1.3
     m = ModeloEscalado()
@@ -1970,15 +1970,247 @@ def rey_vacio():
 
 
 
+OBSID = [(40, 30, 34), (28, 20, 24), (58, 42, 44), (18, 12, 16)]
+FUEGO_C = [(255, 255, 235), (255, 236, 130), (255, 176, 50), (240, 96, 30), (180, 36, 26), (110, 20, 20)]
+
+
+def _llama(m, base, punta, r, invertir=False):
+    """Lengua de fuego: blanca en la raíz, roja en la punta."""
+    largo = max(1.0, math.dist(base, punta))
+    cono(m, base, punta, r, lambda x, y, z: degradado(FUEGO_C, math.dist((x, y, z), base) / largo * 0.95))
+
+
+def _suelo_lava(m, rnd, r, cz=0):
+    """Costra de obsidiana partida con ríos de lava entre las placas."""
+    for x in range(-r, r + 1):
+        for z in range(-r, r + 1):
+            if (x / r) ** 2 + (z / r) ** 2 < 1:
+                celda = h(x // 5, 0, z // 5, 2)
+                borde = (x % 5 == 0) or (z % 5 == 0)
+                if borde and h(x, 0, z, 3) > 0.25:
+                    m.put(x, 0, cz + z, degradado(FUEGO_C, 0.25 + h(x, 1, z) * 0.45))
+                elif celda > 0.2:
+                    m.put(x, 0, cz + z, OBSID[int(h(x, 0, z) * 2.9)])
+    for i in range(30):                                        # brasas sueltas en el aire
+        m.put(rnd.uniform(-r, r), rnd.uniform(6, 70), cz + rnd.uniform(-r, r), FUEGO_C[rnd.randint(1, 3)])
+
+
+# ============================================================================= FUEGO 1 · Ígnaro, la Bestia de Magma
+def tigre_magma():
+    global ESC
+    ESC = 1.5
+    m = ModeloEscalado()
+    rnd = random.Random(5)
+
+    def piel(x, y, z):
+        f = math.sin(z * 0.5 + math.sin(y * 0.35) * 1.4 + h(x // 2, y // 3, 0) * 1.3)
+        if f > 0.8 and y > 14:
+            return degradado(FUEGO_C, 0.15 + (1 - f) * 2.2)       # rayas de lava
+        return OBSID[int(h(x, y, z) * 2.9)]
+
+    _suelo_lava(m, rnd, 34, 2)
+    sello(m, 30, FUEGO_C[4], FUEGO_C[2], 5, cz=2)
+    bola(m, 0, 27, -6, 10.5, 9.5, 17, piel)
+    bola(m, 0, 31, 10, 12.5, 12, 10, piel)
+    bola(m, 0, 26, -18, 10, 9, 7.5, piel)
+    for sx, zz in ((-1, 14), (1, 14), (-1, -17), (1, -17)):
+        tubo(m, [(sx * 8, 26, zz), (sx * 10, 13, zz + 2), (sx * 10, 3, zz + 3)], [5.4, 4.4, 4.1], piel)
+        bola(m, sx * 10, 2, zz + 5, 4.8, 2.2, 5.4, OBSID[1])
+        for g in (-2.4, 0, 2.4):
+            tubo(m, [(sx * 10 + g, 2.5, zz + 9), (sx * 10 + g, 1.5, zz + 12), (sx * 10 + g, 0, zz + 13)], [0.9, 0.7, 0.4], FUEGO_C[1])
+    # placas de obsidiana en hombros y lomo con costuras de lava
+    for sx in (-1, 1):
+        for i in range(3):
+            c = (sx * 9, 37 - i * 2, 12 - i * 9)
+            bola(m, *c, 5, 3, 5, lambda x, y, z: FUEGO_C[2] if h(x, y, z, 5) > 0.8 else OBSID[2])
+            cono(m, (c[0] * 1.1, c[1] + 2, c[2]), (c[0] * 1.6, c[1] + 9, c[2] - 3), 1.6, OBSID[3])
+    # melena de fuego: tres capas de lenguas, la de adentro más caliente
+    HY, HZ = 40, 24
+    for capa, (rad, largo, n) in enumerate(((10, 18, 22), (8.5, 14, 18), (7, 10, 14))):
+        for k in range(n):
+            a = math.pi * (-0.15 + 1.3 * k / (n - 1))
+            b = (math.cos(a) * rad, HY + math.sin(a) * rad * 0.9, HZ - 4 - capa)
+            p = (b[0] * 1.6, b[1] + largo * 0.7, b[2] - largo * 0.6)
+            _llama(m, b, p, 2.8 - capa * 0.4)
+    for z in range(-18, 10, 3):                                  # cresta de fuego por el lomo
+        _llama(m, (0, 36, z), (rnd.uniform(-2, 2), 48 + rnd.uniform(0, 6), z - 5), 2.2)
+    # cabeza rugiendo
+    bola(m, 0, HY, HZ, 9, 8.5, 8.5, piel)
+    bola(m, 0, HY - 2, HZ + 8, 6, 4, 4.5, OBSID[2])
+    m.box(-1, HY + 1, HZ + 12, 3, 1, 1, OBSID[3])
+    bola(m, 0, HY - 9, HZ + 6, 5.5, 2.2, 5, OBSID[1])
+    m.box(-4, HY - 8, HZ + 4, 8, 3, 7, FUEGO_C[4])
+    m.box(-3, HY - 7, HZ + 5, 6, 1, 5, FUEGO_C[1])
+    for sx in (-1, 1):                                           # colmillos de sable y lava que gotea
+        tubo(m, [(sx * 3.5, HY - 4, HZ + 10), (sx * 3.6, HY - 11, HZ + 11), (sx * 3.2, HY - 16, HZ + 10)], [1.4, 1, 0.4], (250, 240, 220))
+        cono(m, (sx * 1.5, HY - 9, HZ + 10), (sx * 1.5, HY - 15, HZ + 10), 0.8, FUEGO_C[2])
+        x = 4 if sx > 0 else -7
+        m.box(x, HY + 2, HZ + 8, 3, 2, 1, FUEGO_C[0])
+        m.box(x + (2 if sx > 0 else 0), HY + 2, HZ + 8, 1, 1, 1, FUEGO_C[2])
+        cono(m, (sx * 3, HY + 5, HZ + 8), (sx * 9, HY + 8, HZ + 3), 1.4, OBSID[3])
+        cuerno = curva((sx * 6, HY + 5, HZ + 2), (sx * 14, HY + 10, HZ - 4), (sx * 12, HY + 18, HZ - 14), 12)
+        tubo(m, cuerno, [2.2 - k * 0.15 for k in range(len(cuerno))], lambda x, y, z: FUEGO_C[2] if h(x, y, z, 6) > 0.85 else OBSID[0])
+    # cola de fuego
+    cola = curva((0, 28, -25), (0, 34, -42), (0, 46, -48), 16)
+    tubo(m, cola, [2.6 - k * 0.1 for k in range(len(cola))], piel)
+    _llama(m, cola[-1], (0, 64, -50), 4.2)
+    return m
+
+
+# ============================================================================= FUEGO 2 · Volcarón, el Titán Volcán
+def golem_volcan():
+    global ESC
+    ESC = 1.35
+    m = ModeloEscalado()
+    rnd = random.Random(30)
+
+    def roca(x, y, z):
+        f = math.sin(x * 0.45 + y * 0.32) + math.sin(z * 0.55 - y * 0.41) + math.sin((x + z) * 0.3)
+        if abs(f) < 0.2:
+            return degradado(FUEGO_C, 0.15 + abs(f) * 2.5)
+        return OBSID[int(h(x // 2, y // 2, z // 2) * 3.99) % 4]
+
+    _suelo_lava(m, rnd, 36, 2)
+    sello(m, 32, FUEGO_C[4], FUEGO_C[2], 7, salto=3, cz=2)
+    # piernas macizas
+    for sx in (-1, 1):
+        tubo(m, [(sx * 9, 34, 0), (sx * 12, 18, 4), (sx * 12, 4, 3)], [7.5, 6.5, 7], roca)
+        bola(m, sx * 12, 2.5, 6, 8, 3, 9, OBSID[1])
+        for t in (-4.5, 0, 4.5):
+            cono(m, (sx * 12 + t, 2, 13), (sx * 12 + t * 1.2, 0, 18), 1.4, FUEGO_C[2])
+    # torso con jaula de magma abierta en el pecho
+    bola(m, 0, 50, 0, 17, 15, 12, roca, solo_si=lambda x, y, z: not (z > 2 and abs(x) < 9 and 42 < y < 58))
+    nucleo = (0, 50, 6)
+    bola(m, *nucleo, 7, 7, 6, lambda x, y, z: degradado(FUEGO_C, (math.dist((x, y, z), nucleo) / 7.2) ** 1.6))
+    for i in range(4):
+        y = 43 + i * 4.5
+        tubo(m, [(-10, y, 2), (-6, y - 1, 11), (0, y - 1.5, 13), (6, y - 1, 11), (10, y, 2)], [1.1] * 5, OBSID[2])
+    # hombreras-volcán con lava que se derrama
+    for sx in (-1, 1):
+        bola(m, sx * 19, 58, 0, 9, 7, 9, roca)
+        for y in range(62, 74):
+            rr = 9 - (y - 62) * 0.5
+            bola(m, sx * 19, y, 0, rr, 0.6, rr, roca, solo_si=lambda x, yy, z, rr=rr, sx=sx: math.dist((x, z), (sx * 19, 0)) > rr - 3 or yy < 70)
+        bola(m, sx * 19, 72, 0, 4.4, 1.4, 4.4, lambda x, y, z: degradado(FUEGO_C, 0.1 + h(x, y, z) * 0.4))
+        for k in range(5):
+            a = math.tau * k / 5 + sx
+            for y in range(62, 73):
+                rr = 9 - (y - 62) * 0.5 + 0.4
+                m.put(sx * 19 + math.cos(a) * rr, y, math.sin(a) * rr, FUEGO_C[2 if y % 3 else 1])
+    # cabeza: un cráter con ojos de fuego y la erupción saliendo de él
+    HY = 66
+    bola(m, 0, HY, 5, 8, 7, 7, roca)
+    for y in range(HY + 4, HY + 12):
+        rr = 7 - (y - HY - 4) * 0.45
+        bola(m, 0, y, 4, rr, 0.6, rr, roca, solo_si=lambda x, yy, z, rr=rr: math.dist((x, z), (0, 4)) > rr - 2.6 or yy < HY + 9)
+    bola(m, 0, HY + 10, 4, 3.2, 1.2, 3.2, FUEGO_C[1])
+    for sx in (-1, 1):
+        m.box(sx * 3 - (2 if sx < 0 else 0), HY, 11, 3, 2, 1, FUEGO_C[0])
+        cono(m, (sx * 2, HY + 2, 11), (sx * 6, HY + 3, 10), 1.1, OBSID[3])
+    m.box(-4, HY - 5, 11, 8, 2, 1, FUEGO_C[2])
+    for x in (-3, -1, 1, 3):
+        m.put(x, HY - 4, 12, (250, 236, 210))
+    # erupción: columna, bombas de lava y humo
+    tubo(m, [(0, HY + 11, 4), (1, HY + 22, 2), (3, HY + 32, -2)], [2.6, 2, 1.4], lambda x, y, z: degradado(FUEGO_C, (y - HY - 10) / 26))
+    for i in range(12):
+        c = (rnd.uniform(-14, 14), rnd.uniform(HY + 18, HY + 40), rnd.uniform(-10, 8))
+        bola(m, *c, 1.5, 1.5, 1.5, FUEGO_C[rnd.randint(1, 3)])
+        tubo(m, [c, (c[0] * 0.8, c[1] - 4, c[2] * 0.8)], [0.6, 0.3], FUEGO_C[3])
+    for i in range(8):
+        c = (rnd.uniform(-4, 6) + i, HY + 34 + i * 3.5, -4 - i * 1.6)
+        r = 3 + i * 0.6
+        bola(m, *c, r, r * 0.8, r, lambda x, y, z: (84, 78, 84) if h(x, y, z) > 0.4 else (116, 108, 114))
+    # brazos con puños de magma que gotean
+    for sx in (-1, 1):
+        tubo(m, [(sx * 21, 54, 2), (sx * 27, 40, 5), (sx * 27, 28, 9)], [6.5, 6, 6], roca)
+        bola(m, sx * 27, 21, 10, 8, 7.5, 8, lambda x, y, z: degradado(FUEGO_C, 0.2 + h(x, y, z) * 0.35) if h(x // 2, y // 2, z // 2, 4) > 0.5 else OBSID[2])
+        for k in range(4):
+            c = (sx * 27 + rnd.uniform(-5, 5), 13, 10 + rnd.uniform(-5, 5))
+            cono(m, c, (c[0], c[1] - rnd.uniform(4, 9), c[2]), 1.1, FUEGO_C[2])
+    return m
+
+
+# ============================================================================= FUEGO 3 · Pyrael, el Fénix del Infierno
+def fenix_carmesi():
+    global ESC
+    ESC = 1.45
+    m = ModeloEscalado()
+    rnd = random.Random(8)
+    PLUMA = [(176, 34, 30), (140, 22, 24), (206, 60, 36)]
+
+    def plumaje(x, y, z):
+        if h(x, y, z, 2) > 0.9:
+            return FUEGO_C[2]
+        return PLUMA[int(h(x, y, z) * 2.9)]
+
+    # torbellino de fuego que lo sostiene
+    sello(m, 26, FUEGO_C[4], FUEGO_C[1], 5)
+    for k in range(34):
+        t = k / 33
+        a = t * math.tau * 2.2
+        r = 5 + t * 11
+        c = (math.cos(a) * r, 1 + t * 14, math.sin(a) * r)
+        _llama(m, c, (c[0] * 1.2 + math.sin(a) * 3, c[1] + 4 + t * 2, c[2] * 1.2 - math.cos(a) * 3), 1 + t * 0.5)
+    # cuerpo y cabeza al frente
+    bola(m, 0, 34, 1, 7.5, 10, 7, plumaje)
+    bola(m, 0, 33, 5, 5, 7, 4, lambda x, y, z: FUEGO_C[1] if round(y) % 2 else FUEGO_C[2])
+    tubo(m, [(0, 42, 3), (0, 47, 9), (0, 49, 14)], [5.2, 4.6, 4.2], plumaje)
+    HY, HZ = 51, 17
+    bola(m, 0, HY, HZ, 6, 5.4, 6.2, plumaje)
+    tubo(m, [(0, HY + 1, HZ + 4), (0, HY + 1, HZ + 9), (0, HY - 1, HZ + 12), (0, HY - 3, HZ + 13)], [2.3, 1.8, 1.2, 0.5], (40, 26, 26))
+    tubo(m, [(0, HY - 3, HZ + 4), (0, HY - 6, HZ + 9)], [1.7, 1], (40, 26, 26))
+    aliento = curva((0, HY - 3, HZ + 11), (0, HY - 8, HZ + 20), (0, HY - 18, HZ + 26), 12)
+    for k, p in enumerate(aliento):
+        r = 1.2 + k * 0.45
+        bola(m, *p, r, r, r, lambda x, y, z, k=k: degradado(FUEGO_C, 0.05 + k / 14 + h(x, y, z) * 0.2), solo_si=lambda x, y, z, k=k: h(x, y, z, 7) > k / 24)
+    for sx in (-1, 1):
+        x = 4 if sx > 0 else -6
+        m.box(x, HY + 1, HZ + 5, 3, 2, 1, FUEGO_C[0])
+        cono(m, (sx * 3, HY + 4, HZ + 5), (sx * 8, HY + 7, HZ - 2), 1.2, (60, 20, 20))
+    for i in range(9):                                           # corona de fuego
+        a = (i - 4) * 0.25
+        _llama(m, (math.sin(a) * 3, HY + 4, HZ - 2), (math.sin(a) * 10, HY + 16 + (4 - abs(i - 4)) * 2.4, HZ - 14), 1.6)
+    # alas en V de cuchillas de fuego
+    for sx in (-1, 1):
+        brazo = [(sx * 6, 38, 1), (sx * 16, 52, 0), (sx * 27, 66, -3), (sx * 35, 80, -7)]
+        tubo(m, brazo, [3, 2.6, 2.2, 1.6], plumaje)
+        for i in range(22):
+            t = i / 21
+            seg = min(2, int(t * 3)); u = t * 3 - seg
+            a0, a1 = brazo[seg], brazo[seg + 1]
+            base = tuple(a0[j] + (a1[j] - a0[j]) * u for j in range(3))
+            largo = 14 + t * 16
+            ang = math.radians(-100 + t * 60)
+            punta = (base[0] + sx * abs(math.cos(ang)) * largo * 0.55, base[1] + math.sin(ang) * largo, base[2] - 3 - t * 3)
+            medio = tuple(base[j] + (punta[j] - base[j]) * 0.45 for j in range(3))
+            cono(m, base, medio, 2.2 - t * 0.3, plumaje)
+            _llama(m, medio, punta, 1.8 - t * 0.3)
+        _llama(m, brazo[-1], (sx * 42, 98, -10), 2.2)
+    # cola de estelas de fuego
+    for i in range(5):
+        dx = (i - 2) * 5
+        pts = curva((dx * 0.3, 27, -6), (dx, 18, -22), (dx * 1.8, 14 + abs(i - 2) * 3, -40), 14)
+        tubo(m, pts, [1.8 - k * 0.07 for k in range(len(pts))], plumaje)
+        _llama(m, pts[-1], (dx * 2.2, 22 + abs(i - 2) * 3, -48), 2.4)
+    for i in range(20):
+        m.put(rnd.uniform(-34, 34), rnd.uniform(20, 96), rnd.uniform(-40, 20), FUEGO_C[rnd.randint(1, 3)])
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
-    ("fuego", "Fuego", (255, 120, 40), (60, 14, 10), [
-        ("Ígnaro, el Tigre de Magma", tigre_magma,
-         ["Rugido de lava: cono de fuego al frente", "Lomo en llamas: quema al que lo toca", "Bajo 30%: la melena explota y crece"]),
-        ("Volcarón, el Gólem Volcán", golem_volcan,
-         ["Sus hombros-volcán lanzan bombas de lava al azar", "Puñetazo al suelo: abre grietas de magma", "Núcleo expuesto: si lo rompes, se apaga 5 s"]),
-        ("Pyrael, el Fénix Carmesí", fenix_carmesi,
-         ["Vuela en círculos dejando un anillo de fuego", "Lluvia de plumas ardientes", "Renace una vez de sus cenizas con la mitad de vida"]),
+    ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
+        ("Ígnaro, la Bestia de Magma", tigre_magma,
+         ["Rugido volcánico: la melena estalla en una ola de fuego", "Salta y deja grietas de lava donde cae",
+          "Bajo 30%: se le rompe la obsidiana y queda en llamas puras"]),
+        ("Volcarón, el Titán Volcán", golem_volcan,
+         ["Su cráter escupe bombas de lava por toda la arena", "Puñetazo de magma: abre ríos de lava en el suelo",
+          "Abre el pecho: si golpeas el núcleo, se enfría 5 s"]),
+        ("Pyrael, el Fénix del Infierno", fenix_carmesi,
+         ["Torbellino de fuego que arrastra al centro", "Grito ardiente: un chorro de fuego en línea",
+          "Renace una vez de sus cenizas, más grande y furioso"]),
     ]),
     ("agua", "Agua (y hielo)", (70, 180, 255), (6, 30, 56), [
         ("Abisalia, la Tortuga Marea", tortuga_marea,
@@ -2045,6 +2277,8 @@ def _fuente(nombre, tam):
 def _fondo(W, H, luz, oscuro):
     if luz == (255, 226, 60):                                   # eléctrico: cielo de tormenta azul, no amarillo
         luz = (70, 100, 210)
+    elif luz == (255, 120, 40):                                 # fuego: noche de brasas, para que la lava resalte
+        luz = (170, 50, 20)
     img = Image.new("RGB", (W, H), oscuro)
     d = ImageDraw.Draw(img)
     for r in range(max(W, H), 0, -8):                       # resplandor radial del color del elemento
