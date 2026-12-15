@@ -439,6 +439,36 @@ static func objeto(id: String) -> Dictionary:
 	return objetos().get(id.get_slice("|", 0), {})
 
 
+static var _iconos := {}
+
+## Ícono de cualquier cosa (pieza de equipo, material, usable o carta): arte/iconos/<nombre>.png de
+## herramientas/iconos.gd e iconos_cartas.py, o null si no hay. Las piezas comparten ícono por forma: la del tramo
+## (f3_..., bg2_...) usa el de su slot y estilo (o su tipo de arma) y su rareza.
+static func icono(id: String) -> Texture2D:
+	var base := id.get_slice("|", 0)
+	if _iconos.has(base):
+		return _iconos[base]
+	var nombre := base
+	var o := objeto(base)
+	if not o.is_empty() and o.has("slot"):
+		var rareza := str(o.get("rareza", "normal"))
+		var slot := str(o["slot"])
+		if slot == "arma":
+			var tipo := base
+			var prefijo := RegEx.create_from_string("^(f|bg)\\d+_")
+			tipo = prefijo.sub(tipo, "")
+			tipo = tipo.trim_prefix("arma_")
+			for r in ["_normal", "_superior", "_epico", "_legendario"]:
+				tipo = tipo.trim_suffix(r)
+			nombre = "arma_%s_%s" % [tipo, rareza]
+		else:
+			nombre = "%s_%s_%s" % [slot, str(o.get("estilo", "pesado")), rareza]
+	var ruta := "res://arte/iconos/%s.png" % nombre
+	var t: Texture2D = load(ruta) if ResourceLoader.exists(ruta) else null
+	_iconos[base] = t
+	return t
+
+
 # ------------------------------------------------------------------ cartas
 
 ## Pieza con cartas: "id|carta_a|carta_b" -> "id" y ["carta_a", "carta_b"].

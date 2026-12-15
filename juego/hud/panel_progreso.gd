@@ -1459,6 +1459,7 @@ func _casilla(id: String, tam: Vector2, slot := "", indice := -1) -> TextureButt
 			b.set("accessibility_name","%s · %s" % [o.nombre,NOMBRE_RAREZA[rareza]])
 		var sello := preload("res://juego/hud/insignia.gd").new()
 		sello.tipo = str(o.slot)
+		sello.icono = Progresion.icono(id)
 		sello.nivel = int(o.get("nivel",1))
 		sello.tono = COLOR_RAREZA[rareza]
 		sello.grado = 1 + NOMBRE_RAREZA.keys().find(rareza)
@@ -1656,14 +1657,15 @@ func _armar_mercado() -> void:
 		caja.name = "Pub_" + str(p.get("id", ""))
 		_contenido.add_child(caja)
 		var n := int(p.get("n", 1))
+		var ic := _icono_en(caja, cosa, Vector2(10, 8), 76)
 		var ln := _etiqueta(("%d x " % n if n > 1 else "") + nombre_cosa(cosa), 23, color_cosa(cosa))
-		ln.position = Vector2(18, 8)
+		ln.position = Vector2(18 + ic, 8)
 		caja.add_child(ln)
 		var ld := _etiqueta("%s · vende %s" % [detalle_cosa(cosa), "tú" if mia else str(p.get("nombre", "?"))], 17, GRIS)
-		ld.position = Vector2(18, 46)
+		ld.position = Vector2(18 + ic, 46)
 		ld.clip_text = true
 		caja.add_child(ld)
-		ld.size = Vector2(600, 30)
+		ld.size = Vector2(600 - ic, 30)
 		var lp := _etiqueta("%d oro" % int(p.get("precio", 0)), 24, Color(1.0, 0.85, 0.35))
 		lp.position = Vector2(630, 26)
 		lp.size = Vector2(150, 40)
@@ -1747,11 +1749,12 @@ func _armar_vender(pos: Vector2, tam: Vector2, conectado: bool) -> void:
 		b.size = Vector2(tam.x, 58)
 		b.name = "Mia_%d" % i
 		b.add_theme_stylebox_override("normal", _estilo(1.35 if elegida else 0.85))
+		var ic := _icono_en(b, str(c["cosa"]), Vector2(6, 4), 50)
 		var ln := _etiqueta(("%d x " % int(c["max"]) if int(c["max"]) > 1 else "") + nombre_cosa(str(c["cosa"])), 19, color_cosa(str(c["cosa"])))
-		ln.position = Vector2(14, 14)
+		ln.position = Vector2(14 + ic, 14)
 		ln.clip_text = true
 		b.add_child(ln)
-		ln.size = Vector2(tam.x - 28, 30)
+		ln.size = Vector2(tam.x - 28 - ic, 30)
 		b.pressed.connect(func() -> void:
 			_vender = c.duplicate()
 			_cantidad = 1
@@ -1960,14 +1963,15 @@ func _armar_tienda(pos: Vector2, tam: Vector2, conectado: bool) -> void:
 		caja.mouse_filter = MOUSE_FILTER_IGNORE
 		caja.name = "Fila_" + str(f["id"])
 		_contenido.add_child(caja)
+		var ic := _icono_en(caja, str(f["id"]), Vector2(12, 12), 86)
 		var ln := _etiqueta(str(f["nombre"]), 24, f["color"])
-		ln.position = Vector2(20, 8)
+		ln.position = Vector2(20 + ic, 8)
 		caja.add_child(ln)
 		var lt := _etiqueta(str(f["texto"]), 18, GRIS)
-		lt.position = Vector2(20, 42)
+		lt.position = Vector2(20 + ic, 42)
 		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		caja.add_child(lt)
-		lt.size = Vector2(tam.x - 250, 64)
+		lt.size = Vector2(tam.x - 250 - ic, 64)
 		var precio := int(f["precio"])
 		var bc := _boton("%d  Comprar" % precio, 20)
 		bc.position = Vector2(tam.x - 215, 24)
@@ -2223,6 +2227,8 @@ func _cartas_ficha(caja: Control, tam: Vector2, pieza: String) -> void:
 	for i in mini(opciones.size(), 4):   # 4 por ahora (las que más tienes no se ordenan: van por nivel del monstruo)
 		var c: Dictionary = opciones[i]
 		var b := _boton("%s x%d" % [c["nombre"], progreso.cuantos(str(c["id"]))], 18)
+		b.icon = Progresion.icono(str(c["id"]))
+		b.expand_icon = true
 		b.position = Vector2(30 + i * 260, y2)
 		b.size = Vector2(250, 56)
 		b.name = "PonerCarta_%d" % i
@@ -2264,6 +2270,8 @@ func _boton_material(id: String, nombre: String, tam: int, color: Color) -> Butt
 	b.focus_mode = Control.FOCUS_NONE
 	b.text = nombre + "  ⓘ"
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.icon = Progresion.icono(id)
+	b.expand_icon = true
 	b.add_theme_font_size_override("font_size", tam)
 	for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(estado, color if estado == "font_color" else color.lightened(0.3))
@@ -2523,15 +2531,16 @@ func _bolsa(pos: Vector2, tam: Vector2) -> void:
 				_donde_pagina = 0
 				_redibujar())
 			caja.add_child(toque)
+		var ic := _icono_en(caja, id, Vector2(6, 8), 62)
 		var ln := _etiqueta(str(c["nombre"]), 16, _tinta(Color(str(c.get("color", "#ffffff")))))
-		ln.position = Vector2(8, 6)
+		ln.position = Vector2(4 + ic, 6)
 		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caja.add_child(ln)
-		ln.size = Vector2(154, 48)
+		ln.size = Vector2(162 - ic, 48)
 		var lc := _etiqueta("x%d" % progreso.cuantos(id), 24, CREMA if progreso.cuantos(id) > 0 else GRIS)
-		lc.position = Vector2(8, 54)
-		lc.size = Vector2(154, 32)
+		lc.position = Vector2(4 + ic, 50)
+		lc.size = Vector2(162 - ic, 32)
 		lc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caja.add_child(lc)
 		if str(c.get("tipo", "")) == "usable":
@@ -2635,6 +2644,23 @@ func _boton_textura(tex: Texture2D, tam: Vector2) -> TextureButton:
 	b.size = tam
 	b.focus_mode = Control.FOCUS_NONE
 	return b
+
+
+## Pone el ícono de una cosa (Progresion.icono) en `padre`; devuelve cuánto ancho ocupó (0 si no hay ícono).
+func _icono_en(padre: Control, id: String, pos: Vector2, lado: float) -> float:
+	var t := Progresion.icono(id)
+	if t == null:
+		return 0.0
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.position = pos
+	r.size = Vector2(lado, lado)
+	r.mouse_filter = MOUSE_FILTER_IGNORE
+	r.name = "Icono"
+	padre.add_child(r)
+	return lado + 8.0
 
 
 ## Etiqueta de varias líneas que no se sale de `ancho` (el corte de línea va antes del tamaño: si no, el Label
