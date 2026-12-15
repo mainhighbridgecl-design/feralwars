@@ -1,0 +1,214 @@
+-- Guardado del personaje en el servidor (servidor/modulos/gatos_vs_perros.lua): que nunca vuelva a nivel 1.
+-- Desde la raíz: python3 pruebas/guardado.py   (arma los catálogos y corre esto con lua 5.3/5.4 o texlua)
+-- Con un segundo argumento (carpeta de módulos) corre lo mismo contra otra versión del servidor.
+local catalogos = dofile(arg[1])
+local carpeta = arg[2] or "servidor/modulos"
+
+local function copiar(x)
+  if type(x) ~= "table" then return x end
+  local t = {}
+  for k, v in pairs(x) do t[k] = copiar(v) end
+  return t
+end
+
+-- almacenamiento en memoria: guardado[coleccion][clave][usuario] = valor
+local guardado, avisos, escrituras = {}, {}, 0
+local falla_escritura = false
+local function poner(c, k, u, v)
+  guardado[c] = guardado[c] or {}
+  guardado[c][k] = guardado[c][k] or {}
+  guardado[c][k][u] = copiar(v)
+end
+local function sacar(c, k, u)
+  return guardado[c] and guardado[c][k] and guardado[c][k][u]
+end
+package.loaded.nakama = {
+  json_decode = function(x) return x end, json_encode = function(x) return x end, time = function() return 600000 end,
+  register_rpc = function() end, logger_error = error,
+  logger_info = function(m) if os.getenv("VER") then print("info: " .. m) end end,
+  logger_warn = function(m) avisos[#avisos + 1] = m if os.getenv("VER") then print("warn: " .. m) end end,
+  file_read = function(path) return assert(catalogos[path], path) end,
+  storage_list = function() return {} end,
+  storage_read = function(rs)
+    local r = {}
+    for _, q in ipairs(rs) do
+      local v = sacar(q.collection, q.key, q.user_id)
+      if v then r[#r + 1] = { collection = q.collection, key = q.key, user_id = q.user_id, value = copiar(v) } end
+    end
+    return r
+  end,
+  storage_write = function(rs)
+    if falla_escritura then error("la base de datos no responde") end
+    for _, w in ipairs(rs) do
+      if w.collection == "personajes" and w.key == "actual" then escrituras = escrituras + 1 end
+      poner(w.collection, w.key, w.user_id, w.value)
+    end
+  end,
+  storage_delete = function(rs)
+    for _, q in ipairs(rs) do
+      if guardado[q.collection] and guardado[q.collection][q.key] then guardado[q.collection][q.key][q.user_id] = nil end
+    end
+  end,
+  users_get_username = function() return {} end, users_get_id = function() return {} end,
+}
+package.path = carpeta .. "/?.lua;" .. package.path
+local game = require("gatos_vs_perros")
+local D = { broadcast_message = function() end, match_kick = function() end }
+
+local function actual(id) return sacar("personajes", "actual", id) end
+
+-- Monje (Siamés) de nivel 12 jugado harto rato: stats, árbol, equipo, inventario, bolsa y una montura
+local function monje()
+  return {
+    nombre = "Monjecito", bando = "gatos", raza = "gato_siames", sexo = "macho", nivel = 12, oro = 340,
+    progreso = { nivel = 12, exp = 50, puntos_stat = 1, stats = { fuerza = 6, vida = 4 },
+                 puntos_habilidad = 9, rangos = { siames__rafaga_de_punos = 3 },
+                 activas = { "siames__rafaga_de_punos", "", "", "" }, pasivas = { "", "" },
+                 equipo = { casco = "casco_monje_superior", armadura = "armadura_monje_normal" },
+                 inventario = { "casco_monje_normal" }, bolsa = { mat_1_a = 12, mat_1_b = 3 },
+                 monturas = { "lince" }, montura = "lince" } }
+end
+
+local tick, st = 0, nil
+local function sesion(id, s) return { user_id = id, username = id, session_id = s or id } end
+local function nueva_partida()
+  tick = 0
+  st = game.match_init({}, {})
+end
+local function entrar(pr)
+  assert(select(2, game.match_join_attempt({}, D, tick, st, pr, {})))
+  st = game.match_join({}, D, tick, st, { pr })
+end
+local function paso(mensajes)
+  tick = tick + 1
+  st = game.match_loop({}, D, tick, st, mensajes or {}) or st
+end
+local function hasta_guardar()                      -- 10 s de partida: guardado periódico
+  for _ = 1, 100 do paso() end
+end
+local ok_total = true
+local function revisar(cond, texto)
+  print((cond and "  OK   " or "  FALLA ") .. texto)
+  ok_total = ok_total and cond
+end
+
+-- 0) Un guardado sano entra tal cual, sin rescate
+print("0) Guardado sano")
+poner("personajes", "actual", "rober", monje())
+nueva_partida()
+entrar(sesion("rober"))
+revisar(st.jugadores.rober.progreso.nivel == 12 and st.jugadores.rober.progreso.equipo.casco == "casco_monje_superior"
+  and #avisos == 0, "entra en nivel 12 con todo y sin avisos")
+-- subir de nivel con un monstruo: se guarda al tiro (sin esperar los 10 s)
+local punto = catalogos["datos/mundo/indice.json"].monstruos[1]
+local ficha
+for _, f in ipairs(catalogos["datos/monstruos.json"].monstruos) do if f.id == punto.tipo then ficha = f end end
+local j = st.jugadores.rober
+j.x, j.y, j.z = punto.x + 0.5, 10, punto.z + 0.5
+local falta = 0
+do
+  local n = j.progreso.nivel
+  falta = math.floor(100 * n ^ 1.6 / 10 + 0.5) * 10 - j.progreso.exp
+end
+j.progreso.exp = j.progreso.exp + falta - 1
+escrituras = 0
+paso({ { op_code = 7, sender = sesion("rober"), data = { monstruo = ficha.id } } })
+revisar(j.progreso.nivel == 13 and escrituras > 0 and actual("rober").progreso.nivel == 13, "subió a 13 con un " .. ficha.id .. " y quedó guardado al tiro")
+game.match_leave({}, D, tick, st, { sesion("rober") })
+
+-- 1) Lo que hizo volver al monje a nivel 1: un guardado que ya no pasa la validación porque cambiaron los datos
+--    del juego (aquí: un casco que ya no existe, un material que se quitó y una montura que ya no está).
+print("1) Guardado con cosas que ya no existen")
+local m = monje()
+m.progreso.equipo.casco = "casco_que_ya_no_existe"
+m.progreso.bolsa.material_quitado = 5
+table.insert(m.progreso.monturas, "montura_quitada")
+poner("personajes", "actual", "rober", m)
+nueva_partida()
+entrar(sesion("rober"))
+revisar(st.jugadores.rober.progreso.nivel == 12, "al entrar sigue en nivel 12 (antes: nivel 1)")
+hasta_guardar()
+local g = actual("rober")
+revisar(g.progreso.nivel == 12 and g.nivel == 12, "lo guardado sigue en nivel 12")
+revisar(g.progreso.stats.fuerza == 6 and (g.progreso.rangos.siames__rafaga_de_punos or 0) == 3, "conserva stats y árbol")
+revisar(g.progreso.equipo.armadura == "armadura_monje_normal" and g.progreso.equipo.casco == nil, "solo sale el casco que no existe")
+revisar(g.progreso.bolsa.mat_1_a == 12 and g.progreso.bolsa.material_quitado == nil, "bolsa sin el material quitado")
+revisar(sacar("personajes", "respaldo_rescate", "rober") ~= nil, "queda respaldo del guardado original")
+revisar(sacar("personajes", "respaldo", "rober") ~= nil, "queda respaldo de cómo estaba al entrar")
+revisar(#avisos > 0 and avisos[1]:find("rescatado") ~= nil, "queda aviso en el registro del VPS (nivel WARN)")
+game.match_leave({}, D, tick, st, { sesion("rober") })
+
+-- 2) Puntos que no cuadran (p. ej. una regla del árbol que cambió): se devuelven, el nivel queda
+print("2) Puntos que no cuadran")
+m = monje()
+m.progreso.puntos_stat = 7                          -- 10 puestos + 7 libres no cuadra con nivel 12
+poner("personajes", "actual", "rober", m)
+nueva_partida()
+entrar(sesion("rober"))
+local pr = st.jugadores.rober.progreso
+revisar(pr.nivel == 12 and pr.puntos_stat == 11 and pr.puntos_habilidad == 12, "nivel 12 con todos sus puntos para repartir")
+revisar(pr.equipo.casco == "casco_monje_superior", "no pierde el equipo")
+game.match_leave({}, D, tick, st, { sesion("rober") })
+
+-- 3) Se corta la conexión y vuelve a entrar antes de que salga la sesión vieja
+print("3) Reconexión con la sesión vieja todavía adentro")
+poner("personajes", "actual", "rober", monje())
+nueva_partida()
+entrar(sesion("rober", "s1"))
+st.jugadores.rober.progreso.exp = 900               -- progreso de la sesión que aún no se guardaba
+st.jugadores.rober.oro = 999
+entrar(sesion("rober", "s2"))                       -- volvió a entrar
+revisar(st.jugadores.rober.progreso.exp == 900, "sigue con lo de la partida, no con lo guardado")
+st = game.match_leave({}, D, tick, st, { sesion("rober", "s1") })   -- ahora sale la sesión vieja
+revisar(st.jugadores.rober ~= nil, "sigue en la partida (antes: lo sacaba y no se guardaba nada más)")
+paso({ { op_code = 3, sender = sesion("rober", "s1"), data = monje().progreso } })
+revisar(st.jugadores.rober.progreso.exp == 900, "lo que manda la sesión vieja no cuenta")
+st.jugadores.rober.progreso.exp = 1000
+hasta_guardar()
+revisar(actual("rober").progreso.exp == 1000 and actual("rober").oro == 999, "se sigue guardando la sesión nueva")
+st = game.match_leave({}, D, tick, st, { sesion("rober", "s2") })
+revisar(st.jugadores.rober == nil and actual("rober").progreso.exp == 1000, "al salir de verdad se guarda")
+
+-- 4) Nunca se guarda encima un nivel más bajo del mismo personaje
+print("4) No guardar un nivel más bajo encima")
+poner("personajes", "actual", "rober", monje())
+nueva_partida()
+entrar(sesion("rober"))
+st.jugadores.rober.progreso = { nivel = 1, exp = 0, puntos_stat = 0, puntos_habilidad = 1, stats = {}, rangos = {},
+  activas = { "", "", "", "" }, pasivas = { "", "" }, equipo = {}, inventario = {}, bolsa = {} }
+hasta_guardar()
+revisar(actual("rober").progreso.nivel == 12, "el guardado de nivel 1 se bloquea")
+game.match_leave({}, D, tick, st, { sesion("rober") })
+-- cambió de personaje (Tus personajes) antes de que la partida soltara al monje: no se le escribe encima al otro
+poner("personajes", "actual", "rober", monje())
+nueva_partida()
+entrar(sesion("rober"))
+local otro = monje()
+otro.nombre, otro.raza, otro.progreso.nivel = "Bigotes", "gato_maine_coon", 3
+poner("personajes", "actual", "rober", otro)
+hasta_guardar()
+revisar(actual("rober").nombre == "Bigotes", "el otro personaje no se pisa")
+
+-- 5) Nakama se apaga o reinicia: match_terminate guarda a todos
+print("5) Apagar o reiniciar Nakama")
+poner("personajes", "actual", "rober", monje())
+nueva_partida()
+entrar(sesion("rober"))
+paso()
+st.jugadores.rober.progreso.exp = 777
+st.jugadores.rober.x = 123.5
+game.match_terminate({}, D, tick, st, 15)
+revisar(actual("rober").progreso.exp == 777 and actual("rober").x == 123.5, "guarda antes de cerrar")
+
+-- 6) La base de datos falla un momento: la partida no se cae y luego guarda
+print("6) Falla de la base de datos")
+falla_escritura = true
+local ok = pcall(hasta_guardar)
+revisar(ok and st ~= nil and st.jugadores.rober ~= nil, "la partida sigue (antes: se cerraba el mundo para todos)")
+falla_escritura = false
+st.jugadores.rober.progreso.exp = 778
+hasta_guardar()
+revisar(actual("rober").progreso.exp == 778, "guarda cuando la base de datos vuelve")
+
+print(ok_total and "GUARDADO OK" or "GUARDADO CON FALLAS")
+os.exit(ok_total and 0 or 1)
