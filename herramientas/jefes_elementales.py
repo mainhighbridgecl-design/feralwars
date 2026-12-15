@@ -138,6 +138,7 @@ def degradado(cols, t):
 
 def girar(m, grados):
     """Gira el modelo entero alrededor del eje vertical (muestreo inverso, sin huecos)."""
+    m.giro = getattr(m, "giro", 0.0) + grados                     # el juego lo usa para saber hacia dónde mira el frente
     a = math.radians(grados)
     ca, sa = math.cos(a), math.sin(a)
     viejo = m.v
@@ -807,15 +808,22 @@ def cobra_eclipse():
 
 
 def triangulo(m, a, b, c, fn, grosor=1):
-    """Rellena un triángulo (membranas de alas) de 1 o 2 vóxeles de grueso."""
+    """Rellena un triángulo (membranas de alas, pétalos, velos). El grosor va a lo largo de la normal del triángulo
+    (no solo en z) y es de al menos 2: así la membrana tiene cuerpo y se ve también de canto, desde cualquier lado."""
     n = int(max(math.dist(a, b), math.dist(a, c), math.dist(b, c)) * 2) + 2
+    e1 = tuple(b[k] - a[k] for k in range(3)); e2 = tuple(c[k] - a[k] for k in range(3))
+    nr = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+    ln = math.sqrt(sum(k * k for k in nr)) or 1.0
+    nr = tuple(k / ln for k in nr)
+    T = max(float(grosor), 2.0)
+    capas = [(-T / 2 + 0.5 * i) for i in range(int(T / 0.5) + 1)]
     for i in range(n + 1):
         for j in range(n + 1 - i):
             u, v = i / n, j / n
             w = 1 - u - v
             p = tuple(a[k] * w + b[k] * u + c[k] * v for k in range(3))
-            for g in range(grosor):
-                q = (round(p[0]), round(p[1]), round(p[2]) - g)
+            for g in capas:
+                q = (round(p[0] + nr[0] * g), round(p[1] + nr[1] * g), round(p[2] + nr[2] * g))
                 m.put(*q, fn(*q))
 
 
@@ -2694,16 +2702,20 @@ BLANCO_L = [(255, 255, 255), (244, 242, 236), (226, 224, 218)]
 PRISMA_L = [(255, 186, 214), (255, 222, 170), (255, 250, 180), (196, 250, 214), (176, 226, 255), (214, 196, 255)]
 
 
-def _ojo(m, c, r, iris=(80, 170, 255)):
-    """Ojo que mira hacia la cámara: blanco, iris y pupila según hacia dónde da cada vóxel."""
-    vista = (0.62, 0.42, 0.66)
+def _ojo(m, c, r, iris=(80, 170, 255), centro=None):
+    """Ojo que mira hacia afuera (desde `centro`, o desde el eje del cuerpo): blanco, iris y pupila según hacia dónde
+    da cada vóxel. Así se ve bien desde cualquier lado y gira con el jefe (antes miraba fijo a la cámara de la lámina)."""
+    o = centro if centro is not None else (0.0, c[1], 0.0)
+    vista = (c[0] - o[0], (c[1] - o[1]) * 0.5, c[2] - o[2])
+    ln = math.sqrt(sum(k * k for k in vista)) or 1.0
+    vista = tuple(k / ln for k in vista) if ln > 0.5 else (0.0, 0.0, 1.0)
     def col(x, y, z):
         d = (x - c[0], y - c[1], z - c[2])
         n = math.sqrt(sum(k * k for k in d)) or 1
         dot = sum(d[k] / n * vista[k] for k in range(3))
-        if dot > 0.9:
+        if dot > 0.86:
             return (14, 10, 24)
-        if dot > 0.7:
+        if dot > 0.55:
             return iris
         return BLANCO_L[0]
     bola(m, *c, r, r, r, col)
@@ -2734,7 +2746,7 @@ def angel_mil_ojos():
         for k in range(9 + j * 2):
             a = math.tau * (k + 0.5) / (9 + j * 2)
             p = tuple(C[i] + (u[i] * math.cos(a) + v[i] * math.sin(a)) * r for i in range(3))
-            _ojo(m, p, 2.2 + (j == 0) * 0.3, [(80, 170, 255), (255, 190, 80), (170, 120, 255)][j])
+            _ojo(m, p, 2.2 + (j == 0) * 0.3, [(80, 170, 255), (255, 190, 80), (170, 120, 255)][j], centro=C)
     # alas: tres pares de alas blancas de puntas doradas alrededor del núcleo
     for sx in (-1, 1):
         for par, (giro, largo) in enumerate(((50, 30), (10, 34), (-35, 26))):
@@ -3273,6 +3285,25 @@ def hidra_sombra():
                 cono(m, (hx + math.cos(a) * 5, hy + 5, hz - 2), (hx + math.cos(a) * 6, hy + 12 + (k == 2) * 4, hz - 4), 1.1, VACIO[1])
         for k in range(4):                                             # gotas de sombra que caen de las fauces
             m.put(hx, hy - 10 * s - k * 4, hz + 9 * s, VACIO[2] if k % 2 else NEGRO_V[0])
+    # --- la espalda también asusta: dos colas con púas que salen del charco y una cresta de runas encendidas
+    parte(m, "cola")
+    for sx in (-1, 1):
+        cola = curva((sx * 7, 5, -16), (sx * 20, 10, -36), (sx * 12, 34, -46), 20)
+        tubo(m, cola, [5.2 - k * 0.22 for k in range(len(cola))], escama)
+        for k in range(2, len(cola) - 1, 2):
+            p = cola[k]
+            r = 5.2 - k * 0.22
+            cono(m, (p[0], p[1] + r * 0.7, p[2]), (p[0] + sx * 1.5, p[1] + r + 4.5, p[2] - 2), 1.3, VACIO[2], 0.3)
+        f = cola[-1]
+        cono(m, f, (f[0] - sx * 2, f[1] + 10, f[2] - 4), 2.6, lambda x, y, z, f=f: degradado(VACIO, (y - f[1]) / 11), 0.3)
+    parte(m, "cuerpo")
+    for z in range(-20, 8, 2):                                         # grieta de luz a lo largo del lomo
+        for sx in (-1, 1):
+            m.put(sx * 3 + h(z, 0, 0) * 2 - 1, 17.5 - abs(z + 6) * 0.08, z, VACIO[1])
+    for k in range(6):                                                 # runas en los flancos de atrás
+        a = math.radians(120 + k * 24)
+        c = (math.cos(a) * 15.5, 10 + (k % 2) * 3, -6 + math.sin(a) * 13.5)
+        bola(m, *c, 1.2, 1.6, 1.2, VACIO[0] if k % 2 else VACIO[1])
     girar(m, -30)                                                # el abanico de cabezas de frente
     return m
 
@@ -3495,6 +3526,22 @@ def ciervo_craneo():
             bola(m, *f, 1.4, 1.9, 1.4, lambda x, y, z, f=f: VACIO[0] if math.dist((x, y, z), f) < 0.9 else VACIO[2])
     for sx in (-1, 1):
         rama((sx * 3.5, HY + 4, HZ - 2), (sx * 0.45, 0.88, -0.15), 10, 1.8, 3)
+    # --- espalda: columna de vértebras que asoman con luz de alma entre ellas, y cola de humo con brasa
+    parte(m, "cuerpo")
+    for i in range(13):
+        z = 16 - i * 2.6
+        y = 39.5 - abs(z - 2) * 0.12
+        bola(m, 0, y, z, 1.6, 1.3, 1.1, HUESO[i % 3])
+        cono(m, (0, y + 1, z), (0, y + 4 - (i % 2), z - 1.5), 0.9, HUESO[1], 0.2)
+        if i % 2:
+            bola(m, 0, y - 0.8, z - 1.3, 0.9, 0.9, 0.9, VACIO[1])
+    for sx in (-1, 1):                                                 # grietas de alma en las ancas
+        for k in range(5):
+            m.put(sx * 8.6, 33 - k * 1.5, -12 - k * 0.8, VACIO[1])
+    parte(m, "cola")
+    cola = curva((0, 32, -20), (0, 30, -28), (0, 38, -34), 12)
+    tubo(m, cola, [2.6 - k * 0.15 for k in range(len(cola))], lambda x, y, z: PELO[int(h(x, y, z) * 2.9)])
+    bola(m, *cola[-1], 2, 2.4, 2, lambda x, y, z, c=cola[-1]: VACIO[0] if math.dist((x, y, z), c) < 1.2 else VACIO[2])
     parte(m, "humo")
     # niebla violeta a los pies y almas que suben
     for i in range(20):
@@ -3682,6 +3729,31 @@ def parca_siete_vidas():
         a = math.tau * k / 7
         b = (F[0] + math.cos(a) * 1.4, F[1] - 6, F[2] + math.sin(a) * 1.4)
         cono(m, b, (b[0], b[1] + 3 + (k % 3) * 0.6, b[2]), 0.6, lambda x, y, z, b=b: degradado(VACIO, (y - b[1]) / 4))
+    # --- espalda de la túnica: sello bordado que brilla (un gato con sus siete llamas) y capucha larga
+    parte(m, "tunica")
+
+    def en_tela(x, y):
+        r = 6 + (50 - y) / 38 * 10
+        z = -math.sqrt(max(r * r - x * x, 0.0)) * 0.85 - 0.6
+        return (x, y, z)
+    for k in range(80):                                                # aro
+        a = math.tau * k / 80
+        m.put(*en_tela(math.cos(a) * 6.5, 33 + math.sin(a) * 6.5), VACIO[1])
+    for k in range(7):                                                 # siete llamas alrededor
+        a = math.tau * k / 7 + math.pi / 2
+        x0, y0 = math.cos(a) * 6.5, 33 + math.sin(a) * 6.5
+        for t in range(4):
+            m.put(*en_tela(x0 + math.cos(a) * t * 0.7, y0 + math.sin(a) * t * 0.7 + t * 0.3), VACIO[0] if t < 2 else VACIO[1])
+    for x in range(-3, 4):                                             # cara de gato en el centro
+        for y in range(-2, 3):
+            if x * x / 9 + y * y / 4 <= 1:
+                m.put(*en_tela(x, 32 + y), VACIO[2])
+    for sx in (-1, 1):
+        for t in range(3):
+            m.put(*en_tela(sx * (2 + t * 0.4), 34 + t), VACIO[2])        # orejas
+        m.put(*en_tela(sx * 1.2, 32.4), VACIO[0])                       # ojos
+    parte(m, "cuerpo")
+    cono(m, (0, 66, -8), (0, 58, -20), 2.4, tela)                      # la punta de la capucha cae por la espalda
     parte(m, "almas")
     # almas de gato (orbes con orejitas) girando alrededor
     for k in range(7):
@@ -4727,6 +4799,29 @@ def oso_terror():
     for sx in (-1, 1):
         rama((sx * 6, 58, 12), _norm((sx * 0.5, 0.85, -0.2)), 9, 1.8, 3)
         rama((sx * 9, 62, -6), _norm((sx * 0.4, 0.9, -0.3)), 11, 2.2, 3)
+    # --- espalda: espinazo de hueso, hongos que brillan y lanzas rotas de los que intentaron cazarlo
+    parte(m, "cuerpo")
+    espinazo = [(0, 22, -16.5), (0, 34, -14), (0, 46, -17), (0, 56, -16), (0, 63, -10)]
+    pts = []
+    for a_, b_ in zip(espinazo, espinazo[1:]):
+        for t in range(4):
+            pts.append(tuple(a_[k] + (b_[k] - a_[k]) * t / 4 for k in range(3)))
+    for i, p in enumerate(pts):
+        bola(m, *p, 2.2, 1.4, 1.6, HUESO_N[i % 3])
+        cono(m, (p[0], p[1], p[2] - 1), (p[0], p[1] + 1.5, p[2] - 5 - (i % 2) * 2), 1.0, HUESO_N[0], 0.2)
+        if i % 3 == 1:
+            for sx in (-1, 1):
+                bola(m, p[0] + sx * 3.5, p[1], p[2] + 1.5, 1.6, 0.7, 1.4, lambda x, y, z: ACIDO[1] if h(x, y, z) > 0.4 else (60, 120, 110))
+    for k in range(7):                                                 # grietas de savia que brillan
+        a = rnd.uniform(-1.2, 1.2)
+        c = (math.sin(a) * 15, rnd.uniform(26, 54), -math.cos(a) * 14)
+        zigzag(m, c, (c[0] + rnd.uniform(-3, 3), c[1] - rnd.uniform(4, 7), c[2]), ACIDO[2], rnd, 3, 0.5, 1)
+    for k, (bx, by, bz, dx, dy, dz) in enumerate(((-7, 44, -17, -0.4, 0.5, -0.8), (6, 36, -14, 0.5, 0.2, -0.85), (2, 52, -18, 0.1, 0.7, -0.7))):
+        largo = 13 - k * 2
+        fin = (bx + dx * largo, by + dy * largo, bz + dz * largo)
+        tubo(m, [(bx, by, bz), fin], [0.7, 0.6], (120, 90, 60))       # asta quebrada
+        tubo(m, [(fin[0] - dx, fin[1] - dy, fin[2] - dz), (fin[0] + dx * 1.5 + 1, fin[1] + dy * 1.5, fin[2] + dz * 1.5)], [0.8, 0.3], (90, 70, 50))
+        m.put(bx - dx, by - dy, bz - dz, (90, 20, 26))                  # herida
     _luciernagas(m, rnd, 60, (-34, 34, 2, 95, -34, 34), [ACIDO[0], ACIDO[1]])
     girar(m, -22)
     return m
@@ -4884,21 +4979,24 @@ def kirin_aurora():
     cam = _norm((0.62, 0.0, 0.66))
     S = (-cam[0] * 16, 60, -cam[2] * 16)
     ladoS = _norm((cam[2], 0, -cam[0]))
-    for k in range(int(30 * 9)):
-        a = math.tau * k / 270
-        for rr in (29, 29.6, 22):
-            p = tuple(S[j] + ladoS[j] * math.cos(a) * rr + (0, 1, 0)[j] * math.sin(a) * rr for j in range(3))
-            m.put(*p, ORO[1] if rr > 20 else ORO[0])
+    # aros gruesos (tubos), así de canto también se ven; un segundo aro cruzado le da volumen de esfera armilar
+    def aro(rr, grosor, u, v, col, n=96):
+        pts = [tuple(S[j] + u[j] * math.cos(math.tau * k / n) * rr + v[j] * math.sin(math.tau * k / n) * rr for j in range(3))
+               for k in range(n + 1)]
+        tubo(m, pts, [grosor] * len(pts), col)
+    aro(29.3, 1.7, ladoS, (0, 1, 0), lambda x, y, z: ORO[1] if h(x, y, z) > 0.25 else ORO[2])
+    aro(22, 1.1, ladoS, (0, 1, 0), ORO[0])
+    aro(25.5, 0.9, cam, (0, 1, 0), lambda x, y, z: ORO[1] if h(x, y, z) > 0.3 else PERLA[0])
     for k in range(24):
         a = math.tau * k / 24
         largo = 40 if k % 2 == 0 else 34
         p0 = tuple(S[j] + ladoS[j] * math.cos(a) * 30.5 + (0, 1, 0)[j] * math.sin(a) * 30.5 for j in range(3))
         p1 = tuple(S[j] + ladoS[j] * math.cos(a) * largo + (0, 1, 0)[j] * math.sin(a) * largo for j in range(3))
-        cono(m, p0, p1, 1.4 if k % 2 == 0 else 0.9, lambda x, y, z: ORO[0] if h(x, y, z) > 0.4 else ORO[1], 0.2)
-    for k in range(12):                                              # runas dentro del disco
+        cono(m, p0, p1, 2.0 if k % 2 == 0 else 1.3, lambda x, y, z: ORO[0] if h(x, y, z) > 0.4 else ORO[1], 0.3)
+    for k in range(12):                                              # runas (gemas) dentro del disco
         a = math.tau * k / 12
         p = tuple(S[j] + ladoS[j] * math.cos(a) * 25.8 + (0, 1, 0)[j] * math.sin(a) * 25.8 for j in range(3))
-        bola(m, *p, 0.9, 0.9, 0.9, JADE[1] if k % 2 else PERLA[0])
+        bola(m, *p, 1.7, 1.7, 1.7, JADE[1] if k % 2 else PERLA[0])
 
     return m
 

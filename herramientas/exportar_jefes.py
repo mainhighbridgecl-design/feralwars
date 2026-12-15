@@ -243,7 +243,8 @@ def exportar(clave, nombre_el, luz, nombre, fn, habilidades):
     return {
         "id": jid, "nombre": n.strip(), "titulo": t.strip(), "elemento": clave, "nombre_elemento": nombre_el,
         "color": [round(c / 255.0, 3) for c in luz], "habilidades": habilidades,
-        "alto": round(alto, 3), "radio": round(radio, 3), "partes": info_partes, "luces": luces, "puntos_brillo": puntos,
+        "alto": round(alto, 3), "radio": round(radio, 3), "frente_yaw": round(-math.radians(getattr(m, "giro", 0.0)), 4),
+        "partes": info_partes, "luces": luces, "puntos_brillo": puntos,
     }
 
 

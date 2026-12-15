@@ -117,6 +117,10 @@ var elemento := ""
 var color_elemento := Color.WHITE
 var calidad := 0
 var furia := 0.0                       # 0..1: se mueve más rápido, brilla más y sus luces laten fuerte
+## Si hay objetivo (el jugador que lo ataca), el jefe gira despacio para encararlo: su lado bueno siempre hacia ti.
+var objetivo: Node3D = null
+var vel_giro := 1.1                    # rad/s
+var _frente_yaw := 0.0                 # hacia dónde mira el frente del modelo (lo calcula exportar_jefes.py)
 
 var _cuerpo: Node3D                    # todo menos el piso: respira y (si flota) sube y baja
 var _mats: Array[ShaderMaterial] = []
@@ -182,6 +186,7 @@ func preparar(jid: String) -> void:
 	color_elemento = Color(float(c[0]), float(c[1]), float(c[2]))
 	_alto = float(datos.get("alto", 4.0))
 	_radio = float(datos.get("radio", 1.5))
+	_frente_yaw = float(datos.get("frente_yaw", 0.0))
 	_cuerpo = Node3D.new()
 	_cuerpo.name = "Cuerpo"
 	add_child(_cuerpo)
@@ -310,7 +315,10 @@ func _armar_aura() -> void:
 func _armar_particulas() -> void:
 	for cfg in PARTICULAS.get(elemento, []):
 		var gp := _crear_particulas(cfg)
-		add_child(gp)
+		if str(cfg["fuente"]) == "puntos":
+			_cuerpo.add_child(gp)
+		else:
+			add_child(gp)
 		_particulas.append(gp)
 		_cantidad_base.append(gp.amount)
 
@@ -430,6 +438,12 @@ func _process(delta: float) -> void:
 		var r := sin(_tiempo * 1.6)
 		_cuerpo.scale = Vector3(1.0 + r * 0.008, 1.0 + r * 0.016, 1.0 + r * 0.008)
 		_cuerpo.position.y = (sin(_tiempo * 0.9) * 0.14 + 0.1) if id in FLOTAN else 0.0
+	# encara al objetivo
+	if objetivo != null and is_instance_valid(objetivo) and _aparicion > 0.5:
+		var d := to_local(objetivo.global_position)
+		if Vector2(d.x, d.z).length() > 0.3:
+			var meta := atan2(d.x, d.z) - _frente_yaw
+			_cuerpo.rotation.y = rotate_toward(_cuerpo.rotation.y, meta, delta * vel_giro * (1.0 + furia))
 	# luces que laten según el elemento
 	for i in _luces.size():
 		var l := _luces[i]
@@ -480,7 +494,7 @@ func _rayo_al_suelo() -> void:
 	var pts: Array = datos.get("puntos_brillo", [])
 	if pts.is_empty():
 		return
-	var desde := _v3(pts[randi() % pts.size()]) + _cuerpo.position
+	var desde := _cuerpo.transform * _v3(pts[randi() % pts.size()])
 	var ang := randf() * TAU
 	var hasta := Vector3(cos(ang), 0.0, sin(ang)) * randf_range(_radio * 0.9, _radio * 2.2)
 	rayo(to_global(desde), to_global(hasta), 0.16)
@@ -592,6 +606,12 @@ func estallido(cantidad := 260, fuerza := 6.0, vida := 1.6) -> void:
 	add_child(gp)
 	gp.emitting = true
 	get_tree().create_timer(vida + 0.6).timeout.connect(gp.queue_free)
+
+
+## Gira de golpe para mirar hacia una posición del mundo (sin esperar el giro suave).
+func encarar(pos: Vector3) -> void:
+	var d := to_local(pos)
+	_cuerpo.rotation.y = atan2(d.x, d.z) - _frente_yaw
 
 
 ## Destello al recibir un golpe.

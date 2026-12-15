@@ -16,6 +16,8 @@ var ang := 0.6
 var alt := 0.32
 var dist := 11.0
 var auto_giro := true
+var te_mira := false
+var marca := Node3D.new()                 # punto a la altura del suelo bajo la cámara: lo que mira el jefe
 var arrastrando := false
 var info := Label.new()
 var ayuda := Label.new()
@@ -58,6 +60,7 @@ func _ready() -> void:
 	piso.material_override = mp
 	add_child(piso)
 	add_child(cam)
+	add_child(marca)
 	cam.fov = 50.0
 	cam.far = 200.0
 	cam.current = true
@@ -71,7 +74,7 @@ func _ready() -> void:
 	ayuda.position = Vector2(24, 64)
 	ayuda.add_theme_font_size_override("font_size", 16)
 	ayuda.modulate = Color(1, 1, 1, 0.75)
-	ayuda.text = "← →  cambiar jefe    Espacio  repetir entrada    F  furia    G  golpe    X  derrota    C  calidad    A  cámara automática\nArrastrar = girar · rueda = zoom"
+	ayuda.text = "← →  cambiar jefe    Espacio  repetir entrada    F  furia    G  golpe    X  derrota    C  calidad    A  cámara automática    B  el jefe te sigue con la mirada\nArrastrar = girar · rueda = zoom"
 	capa.add_child(ayuda)
 	lista = JefeElemental.ids()
 	if lista.is_empty():
@@ -88,6 +91,7 @@ func _mostrar(i: int) -> void:
 	add_child(jefe)
 	jefe.preparar(lista[indice])
 	jefe.poner_calidad(calidad)
+	jefe.objetivo = marca if te_mira else null
 	jefe.aparecer()
 	var d: Dictionary = jefe.datos
 	dist = float(d.get("alto", 4.0)) * 1.7 + float(d.get("radio", 1.5)) * 2.2 + 2.0
@@ -104,6 +108,7 @@ func _process(delta: float) -> void:
 	var centro := Vector3(0, alto * 0.45, 0)
 	cam.position = centro + Vector3(cos(ang) * cos(alt), sin(alt), sin(ang) * cos(alt)) * dist
 	cam.look_at(centro, Vector3.UP)
+	marca.position = Vector3(cam.position.x, 0.0, cam.position.z)
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -139,3 +144,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 				_mostrar(indice)
 			KEY_A:
 				auto_giro = not auto_giro
+			KEY_B:
+				te_mira = not te_mira
+				jefe.objetivo = marca if te_mira else null
