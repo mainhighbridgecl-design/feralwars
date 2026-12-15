@@ -2,8 +2,8 @@
 
     python3 herramientas/exportar_ocio.py            (todas las razas, macho y hembra)
 
-Para que el personaje se siente o se ponga en cuatro patas sin deformarse, cada pieza (cuerpo, cabeza, brazos,
-piernas con su pie, cola) se mueve entera. Partir la malla en el juego no sirve: el mallado junta caras de muchos vóxeles y, al
+Para que el personaje se siente, se ponga en cuatro patas o se eche sin deformarse, cada pieza (cuerpo, cabeza, brazo
+y antebrazo (codo), muslo, pierna de abajo (rodilla) y planta del pie (tobillo), cola) se mueve entera. Partir la malla en el juego no sirve: el mallado junta caras de muchos vóxeles y, al
 separar las piezas, quedan agujeros donde se tocaban. Acá se parte cada vóxel y cada pieza se mallea cerrada.
 
 Por carpeta (macho <lado>_<raza> y hembra <lado>_<raza>_hembra), un .glb con un nodo por pieza:
@@ -34,7 +34,11 @@ def _cargar(nombre, archivo):
 
 cm = _cargar("caras", "caras.py")
 eqx, ex, eq, pv2 = cm.eqx, cm.ex, cm.eq, cm.pv2
-PIEZAS = ["cuerpo", "cabeza", "brazo_i", "brazo_d", "pierna_i", "pierna_d", "pie_i", "pie_d", "cola"]
+PIEZAS = ["cuerpo", "cabeza", "brazo_i", "brazo_d", "antebrazo_i", "antebrazo_d", "pierna_i", "pierna_d", "pie_i", "pie_d",
+          "planta_i", "planta_d", "cola"]
+CODO = 16          # del codo para abajo (y < 16): el antebrazo con la mano
+RODILLA = 5        # de la rodilla para abajo (y < 5): la pierna de abajo ("pie")
+TOBILLO = 2        # del tobillo para abajo (y < 2): la planta del pie
 
 
 def parte(X, Y, Z, ancho):
@@ -42,10 +46,14 @@ def parte(X, Y, Z, ancho):
     if Z < -4.6 and abs(X) < 3.6 and Y < 26:
         return "cola"
     if Y >= 7 and ((abs(X) >= ancho and Y < 25) or (abs(X) >= ancho + 1 and Y < 28)):
+        if Y < CODO:
+            return "antebrazo_d" if X > 0 else "antebrazo_i"
         return "brazo_d" if X > 0 else "brazo_i"
     if Y >= 24:
         return "cabeza"
-    if Y < 5:                                     # de la rodilla para abajo: para sentarse con los pies en el suelo
+    if Y < TOBILLO:                               # la planta: para apoyarla o doblarla en el tobillo
+        return "planta_d" if X > 0 else "planta_i"
+    if Y < RODILLA:                               # de la rodilla para abajo: para sentarse con los pies en el suelo
         return "pie_d" if X > 0 else "pie_i"
     if Y < 11:
         return "pierna_d" if X > 0 else "pierna_i"

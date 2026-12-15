@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Progresion
 ## Progresión del personaje: nivel (máximo 80), experiencia, puntos de stats y de habilidades,
-## árbol de habilidades de su raza (juego/datos/habilidades.json) y lo equipado (4 activas + 2 pasivas).
+## árbol de habilidades de su raza (juego/datos/habilidades.json) y lo equipado (4 activas; las pasivas aprendidas van todas puestas).
 ##
 ## Reglas:
 ##  - Cada vez que sube de nivel gana 1 punto de stat y 1 punto de habilidad (al empezar, en nivel 1, ya tiene 1 de habilidad).
@@ -10,7 +10,7 @@ class_name Progresion
 ##    reciben todos sus puntos de vuelta para repartirlos de nuevo (desde_diccionario; el servidor hace lo mismo).
 ##  - Árbol: 3 ramas por raza. En cada rama: activa (nv 1) -> activa (nv 10) -> pasiva (nv 20) -> definitiva (nv 30);
 ##    cada una pide el nivel y la anterior de su rama. Desbloquear cuesta 1 punto; cada punto más sube el rango (máx 5).
-##  - Se equipan 4 activas (slots alrededor del botón de ataque) y 2 pasivas (slots hexagonales).
+##  - Se equipan 4 activas (slots alrededor del botón de ataque); las pasivas aprendidas están siempre puestas (sin slots).
 ##    La pasiva de la raza siempre está activa y no ocupa slot.
 ##
 ##  - Equipo: piezas de juego/datos/equipo.json (las viejas, que ya no se sueltan) y las que se forjan
@@ -115,7 +115,7 @@ var puntos_habilidad := 1
 var stats := {}                     # stat -> puntos puestos
 var rangos := {}                    # id de habilidad -> rango (1..3)
 var activas: Array = ["", "", "", ""]
-var pasivas: Array = ["", ""]
+var pasivas: Array = []            # todas las pasivas aprendidas: están siempre puestas (sin slots desde dic 2026)
 var equipo := {}                    # slot -> id de objeto (juego/datos/equipo.json)
 var inventario: Array = []          # ids de objetos guardados
 var bolsa := {}                     # materiales y usables: id -> cantidad
@@ -839,7 +839,7 @@ func reiniciar_talentos() -> void:
 		puntos_habilidad += int(rangos[id])
 	rangos = {}
 	activas = ["", "", "", ""]
-	pasivas = ["", ""]
+	pasivas = []
 	cambio.emit()
 
 
@@ -873,20 +873,29 @@ func desbloquear(id: String) -> bool:
 	var es_nueva := not desbloqueada(id)
 	rangos[id] = rango(id) + 1
 	puntos_habilidad -= 1
-	if es_nueva and habilidad(id)["tipo"] != "mejora":       # las mejoras no van en slots: están siempre puestas
-		var lista := activas if habilidad(id)["tipo"] == "activa" else pasivas
-		var libre := lista.find("")
+	if es_nueva and habilidad(id)["tipo"] == "activa":       # mejoras y pasivas no van en slots: están siempre puestas
+		var libre := activas.find("")
 		if libre >= 0:
-			lista[libre] = id
+			activas[libre] = id
+	_poner_pasivas()
 	cambio.emit()
 	return true
 
 
-## Pone una habilidad desbloqueada en un slot (0..3 activas, 0..1 pasivas). Si ya estaba en otro slot, se cambian.
+## Todas las pasivas aprendidas quedan puestas (ya no hay slots de pasivas).
+func _poner_pasivas() -> void:
+	pasivas = []
+	for id in rangos:
+		if str(habilidad(str(id)).get("tipo", "")) == "pasiva":
+			pasivas.append(str(id))
+	pasivas.sort()
+
+
+## Pone una activa desbloqueada en un slot (0..3). Si ya estaba en otro slot, se cambian.
 func equipar(id: String, slot: int) -> bool:
-	if not desbloqueada(id):
+	if not desbloqueada(id) or habilidad(id)["tipo"] != "activa":
 		return false
-	var lista := activas if habilidad(id)["tipo"] == "activa" else pasivas
+	var lista := activas
 	if slot < 0 or slot >= lista.size():
 		return false
 	var antes := lista.find(id)
@@ -898,7 +907,9 @@ func equipar(id: String, slot: int) -> bool:
 
 
 func quitar(tipo: String, slot: int) -> void:
-	var lista := activas if tipo == "activa" else pasivas
+	if tipo != "activa":
+		return
+	var lista := activas
 	if slot >= 0 and slot < lista.size():
 		lista[slot] = ""
 		cambio.emit()
@@ -1077,9 +1088,9 @@ func desde_diccionario(d: Dictionary) -> void:
 			# habilidad que ya no existe (el Labrador pasó de Lanzador de huesos a Brujo): se devuelven sus puntos
 			puntos_habilidad += clampi(int(rg[id]), 0, RANGO_MAX)
 	activas = _slots(d.get("activas", []), SLOTS_ACTIVAS, "activa")
-	pasivas = _slots(d.get("pasivas", []), SLOTS_PASIVAS, "pasiva")
 	if not arbol_valido():           # árbol de antes del sistema de filas (dic 2026): se devuelven los puntos
 		reiniciar_talentos()
+	_poner_pasivas()
 	equipo = {}
 	var eq: Dictionary = d.get("equipo", {})
 	for slot in eq:

@@ -3,7 +3,7 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
 
 - Personaje guardado en el servidor (colección "personajes", clave "actual", solo el servidor escribe):
   { bando, raza, nivel, x, y, z, progreso }   (x/y/z = última posición; nil hasta que entra al mundo)
-  progreso = {nivel, exp, puntos_stat, puntos_habilidad, stats{}, rangos{}, activas[4], pasivas[2]}
+  progreso = {nivel, exp, puntos_stat, puntos_habilidad, stats{}, rangos{}, activas[4], pasivas[] (todas las aprendidas)}
   (mismo formato que Progresion.a_diccionario() del cliente; reglas en juego3d/progresion/progresion.gd).
 - RPC "personaje_obtener"  -> el personaje guardado o {} si no tiene.
 - RPC "personaje_crear"    {bando, raza, nombre, sexo} -> lo valida (la raza debe ser de su bando, el nombre libre) y lo
@@ -571,8 +571,13 @@ local function validar_progreso(pr, raza, base)
     return r
   end
   local activas = slots(pr.activas, 4, "activa")
-  local pasivas = slots(pr.pasivas, 2, "pasiva")
-  if not activas or not pasivas then
+  -- pasivas: ya no hay slots (dic 2026); todas las aprendidas están puestas siempre
+  local pasivas = {}
+  for id in pairs(rangos) do
+    if lista[id].tipo == "pasiva" then table.insert(pasivas, id) end
+  end
+  table.sort(pasivas)
+  if not activas then
     return nil, "slots inválidos"
   end
   -- equipo {slot: id}: que exista, en su slot, de la raza y con nivel suficiente; inventario: que exista, máx 40
