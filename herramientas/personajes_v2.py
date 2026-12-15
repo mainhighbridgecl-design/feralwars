@@ -333,11 +333,13 @@ GARRA = (246, 244, 236)
 
 
 def _garras(m, W, manos):
-    """Tres garras blancas que salen de la punta de la pata (antes de girar el brazo, así giran con él)."""
+    """Tres garras blancas que salen de la punta de la pata (antes de girar el brazo, así giran con él).
+    La punta se curva hacia atrás de la pata: con el brazo estirado adelante en el golpe (zarpazo2) queda hacia
+    abajo, como pinchan los gatos (antes quedaba hacia arriba)."""
     for mano in manos:
         ax = W if mano == "d" else -5
         for dx in (0, 2, 4):
-            m.put(ax + dx, 7, 7, GARRA); m.put(ax + dx, 6, 7, GARRA); m.put(ax + dx, 6, 8, GARRA)
+            m.put(ax + dx, 7, 7, GARRA); m.put(ax + dx, 6, 7, GARRA); m.put(ax + dx, 5, 7, GARRA); m.put(ax + dx, 5, 6, GARRA)
 
 
 def _pose_ataque(m, p, cuadro, W, pose=None):
