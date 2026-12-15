@@ -3568,6 +3568,217 @@ def parca_siete_vidas():
 
 
 
+RAYO_E = [(255, 255, 250), (220, 248, 255), (120, 220, 255), (70, 150, 255), (255, 236, 110)]
+NUBE_E = [(70, 76, 104), (98, 104, 134), (136, 142, 170), (186, 192, 214), (50, 54, 78)]
+
+
+def _nube(m, c, r, rnd=None):
+    bola(m, *c, r * 1.25, r * 0.75, r, lambda x, y, z: NUBE_E[3] if y > c[1] + r * 0.35 else (NUBE_E[2] if y > c[1] else NUBE_E[int(h(x, y, z) * 1.99)]))
+
+
+# ============================================================================= ELÉCTRICO A · Raijú, el Gato del Trueno
+def raiju_gato():
+    global ESC
+    ESC = 1.5
+    m = ModeloEscalado()
+    rnd = random.Random(5)
+    PELO = [(40, 50, 92), (30, 38, 74), (56, 68, 120)]
+
+    def pelo(x, y, z):
+        zz = (z + 100) % 9
+        zig = abs(zz - 4.5) * 0.9
+        if abs((y + zig) % 8 - 4) < 0.45 and y > 10:
+            return RAYO_E[4]                                         # rayas en zigzag de rayo
+        return PELO[int(h(x, y, z) * 2.9)]
+
+    sello(m, 30, RAYO_E[3], RAYO_E[1], 6)
+    for i in range(7):                                               # nubes bajo sus patas
+        a = math.tau * i / 7
+        _nube(m, (math.cos(a) * 12, 3, math.sin(a) * 10), rnd.uniform(4, 6))
+    # anillo de tambores de trueno detrás
+    R, CY, CZ = 30, 46, -16
+    for k in range(200):
+        a = math.tau * k / 200
+        m.put(math.cos(a) * R, CY + math.sin(a) * R, CZ, (200, 160, 70) if k % 4 else (150, 110, 40))
+    for k in range(8):
+        a = math.tau * k / 8 + math.pi / 8
+        c = (math.cos(a) * R, CY + math.sin(a) * R, CZ)
+        bola(m, *c, 4.5, 4.5, 3, lambda x, y, z: (180, 40, 40) if abs(z - c[2]) < 2 else (240, 232, 214))
+        for j in range(12):
+            b = math.tau * j / 12
+            m.put(c[0] + math.cos(b) * 4.6, c[1] + math.sin(b) * 4.6, c[2], (230, 190, 80))
+        m.put(c[0], c[1], c[2] + 3, (120, 30, 30))
+        zigzag(m, c, (c[0] * 0.55, CY + (c[1] - CY) * 0.55, CZ + 4), RAYO_E[1], rnd, 4, 0.5, 1.2)
+    # cuerpo agazapado, listo para saltar
+    bola(m, 0, 22, -4, 9, 8.5, 15, pelo)
+    bola(m, 0, 25, 9, 10, 10, 8, pelo)
+    bola(m, 0, 24, -14, 9, 9, 7, pelo)
+    for sx, zz in ((-1, 12), (1, 12), (-1, -14), (1, -14)):
+        tubo(m, [(sx * 7, 20, zz), (sx * 8.5, 10, zz + 3), (sx * 8.5, 3, zz + 5)], [4.4, 3.5, 3.4], pelo)
+        bola(m, sx * 8.5, 2, zz + 7, 4, 2, 4.4, PELO[1])
+        for g in (-2, 0, 2):
+            tubo(m, [(sx * 8.5 + g, 2.5, zz + 11), (sx * 8.5 + g, 0.5, zz + 13)], [0.8, 0.4], RAYO_E[0])
+    # pelo erizado de electricidad por el lomo
+    for z in range(-18, 14, 3):
+        for sx in (-1, 0, 1):
+            cono(m, (sx * 3, 30, z), (sx * 6, 36 + h(sx, 0, z) * 5, z - 3), 1.3, lambda x, y, z: RAYO_E[1] if y > 34 else PELO[2])
+    # cabeza de gato con ojos de rayo
+    HY, HZ = 34, 20
+    bola(m, 0, HY, HZ, 8.5, 7.5, 7.5, pelo)
+    bola(m, 0, HY - 3, HZ + 6, 4.4, 3, 3, PELO[2])
+    m.box(-1, HY - 1, HZ + 9, 2, 1, 1, (20, 20, 30))
+    for sx in (-1, 1):
+        x = 3 if sx > 0 else -6
+        m.box(x, HY + 1, HZ + 7, 3, 2, 1, RAYO_E[4])
+        m.box(x + 1, HY + 1, HZ + 7.5, 1, 2, 1, (20, 20, 30))          # pupila rasgada
+        oreja = [(sx * 4.5, HY + 5, HZ), (sx * 7.5, HY + 13, HZ - 1), (sx * 8, HY + 16, HZ - 2)]
+        tubo(m, oreja, [3, 1.8, 0.6], pelo)
+        zigzag(m, (sx * 8, HY + 16, HZ - 2), (sx * 10, HY + 22, HZ - 4), RAYO_E[0], rnd, 3, 0.5, 1)
+        for k in range(2):
+            for t in range(8):
+                m.put(sx * (4 + t), HY - 3 + k * 1.4 + t * 0.15 * (k * 2 - 1), HZ + 7, RAYO_E[1])   # bigotes de chispa
+    m.box(-3, HY - 5, HZ + 7, 6, 1, 1, (20, 20, 30))
+    for x in (-2, 2):
+        m.put(x, HY - 6, HZ + 7, (250, 250, 255))
+    # cola de rayo
+    zigzag(m, (0, 26, -20), (0, 56, -30), RAYO_E[4], rnd, 6, 1.6, 3)
+    zigzag(m, (0, 26, -20), (0, 56, -30), RAYO_E[0], rnd, 6, 0.7, 3)
+    girar(m, -30)
+    return m
+
+
+# ============================================================================= ELÉCTRICO B · Nimbo, la Nube Viviente
+def nube_viviente():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(9)
+    sello(m, 34, RAYO_E[3], RAYO_E[1], 8, salto=3)
+    C = (0, 50, 0)
+    # cuerpo: un nubarrón enorme hecho de muchas nubes, con luz de tormenta adentro
+    for i in range(26):
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(0, 14)
+        c = (math.cos(a) * r * 1.3, C[1] + rnd.uniform(-6, 9), math.sin(a) * r)
+        rr = rnd.uniform(6, 10)
+        bola(m, *c, rr * 1.15, rr * 0.8, rr, lambda x, y, z, c=c, rr=rr: RAYO_E[2] if h(x, y, z, 3) > 0.985 else
+             (NUBE_E[3] if y > c[1] + rr * 0.4 else (NUBE_E[2] if y > c[1] else NUBE_E[int(h(x, y, z) * 1.99)])))
+    # cara al frente: columnas en z para que aflore siempre en la superficie de la nube
+    frente = {}
+    for (i, j, k) in m.v:
+        if k > frente.get((i, j), -999):
+            frente[(i, j)] = k
+
+    def cara(x, y, col, relieve=1):
+        for i in range(math.floor(x * ESC), math.floor((x + 1) * ESC)):
+            for j in range(math.floor(y * ESC), math.floor((y + 1) * ESC)):
+                k = frente.get((i, j))
+                if k is None:
+                    continue
+                for d in range(-2, relieve + 1):
+                    m.v[(i, j, k + d)] = col
+    for sx in (-1, 1):
+        cx = sx * 8
+        for dx in range(-5, 6):
+            for dy in range(-4, 5):
+                if dx * dx / 25 + dy * dy / 12 <= 1:
+                    cara(cx + dx, C[1] + 6 + dy, RAYO_E[0] if dx * dx + dy * dy < 7 else RAYO_E[2])
+        for t in range(9):                                           # ceja furiosa de nubarrón negro
+            for g in range(3):
+                cara(cx + sx * (t - 4), C[1] + 11 + g - (t - 4) * 0.7, (30, 34, 70), 2)
+    for x in range(-12, 13):                                         # boca dentada que brilla
+        y = C[1] - 1 + (abs(x) % 4) * 1.0 - abs(x) * 0.12
+        for g in range(4):
+            cara(x, y - g, RAYO_E[1] if g == 0 else (RAYO_E[2] if g < 3 else (20, 26, 60)))
+    # brazos de rayo que golpean el suelo
+    for i in range(5):
+        a = math.tau * i / 5 + 0.3
+        base = (math.cos(a) * 14, C[1] - 6, math.sin(a) * 12)
+        fin = (math.cos(a) * 26, 0, math.sin(a) * 22)
+        zigzag(m, base, fin, RAYO_E[4] if i % 2 else RAYO_E[1], rnd, 8, 1.4, 3)
+        zigzag(m, base, fin, RAYO_E[0], rnd, 8, 0.6, 3)
+        for k in range(8):                                           # chispas donde pega el rayo
+            m.put(fin[0] + rnd.uniform(-3, 3), rnd.uniform(0, 3), fin[2] + rnd.uniform(-3, 3), RAYO_E[0])
+    # lluvia
+    for i in range(35):
+        x, z = rnd.uniform(-22, 22), rnd.uniform(-18, 18)
+        y = rnd.uniform(4, 40)
+        m.put(x, y, z, (150, 190, 240))
+        m.put(x, y - 1, z, (120, 160, 220))
+    # nubecitas que la rodean
+    for i in range(5):
+        a = math.tau * i / 5 + 0.6
+        _nube(m, (math.cos(a) * 32, 60 + (i % 2) * 8, math.sin(a) * 26), 3.6)
+    girar(m, -30)
+    return m
+
+
+# ============================================================================= ELÉCTRICO C · Escarabajo del Trueno
+def escarabajo_trueno():
+    global ESC
+    ESC = 1.45
+    m = ModeloEscalado()
+    rnd = random.Random(12)
+    CAPA = [(30, 44, 96), (22, 32, 76), (44, 64, 130)]
+    ORO = (230, 190, 80)
+
+    def caparazon(x, y, z):
+        if abs(x) < 0.8:
+            return RAYO_E[2]                                          # línea central que brilla
+        if round(z) % 6 == 0 and h(x, 0, z) > 0.3:
+            return ORO
+        f = (math.sin(x * 0.4 + z * 0.2) + 1) / 2
+        return mezcla(CAPA[1], CAPA[2], f * 0.8) if h(x, y, z) > 0.2 else CAPA[0]
+
+    sello(m, 34, RAYO_E[3], RAYO_E[1], 6, cz=4)
+    for i in range(8):                                               # rocas partidas
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(16, 28)
+        bola(m, math.cos(a) * r, 1.5, 4 + math.sin(a) * r, rnd.uniform(2, 3.5), rnd.uniform(1.5, 3), rnd.uniform(2, 3.5), (44, 46, 60))
+    # caparazón abovedado y élitros un poco abiertos mostrando alas de energía
+    bola(m, 0, 22, -4, 15, 13, 19, caparazon, solo_si=lambda x, y, z: y >= 14)
+    bola(m, 0, 14, -4, 13, 3, 17, CAPA[1])
+    for sx in (-1, 1):
+        raiz = (sx * 6, 30, -4)
+        for i in range(6):
+            ang = math.radians(15 + i * 9)
+            punta = (sx * (8 + math.cos(ang) * 17), 28 + math.sin(ang) * 12, -14 - i * 1.4)
+            punta2 = (sx * (8 + math.cos(ang + 0.16) * 17), 28 + math.sin(ang + 0.16) * 12, -14 - (i + 1) * 1.4)
+            triangulo(m, raiz, punta, punta2, lambda x, y, z: RAYO_E[2] if h(x, y, z) > 0.75 else (110, 190, 255))
+            tubo(m, [raiz, punta], [0.4, 0.3], RAYO_E[0])
+    # cabeza con el gran cuerno que se curva hacia arriba, cargado de rayos
+    bola(m, 0, 18, 15, 9, 7, 7, caparazon)
+    for sx in (-1, 1):
+        m.box(sx * 6 - (2 if sx < 0 else 0), 19, 20, 2.5, 2, 1, RAYO_E[0])
+        antena = curva((sx * 4, 20, 21), (sx * 9, 26, 26), (sx * 12, 24, 30), 10)
+        tubo(m, antena, [0.5] * len(antena), (60, 70, 100))
+        for k in range(3):
+            cono(m, antena[-1], (antena[-1][0] + sx * (1 + k), antena[-1][1] + 2 - k, antena[-1][2] + 1), 0.4, RAYO_E[1])
+    cuerno = curva((0, 20, 20), (0, 30, 38), (0, 56, 34), 22)
+    tubo(m, cuerno, [4.4 - k * 0.15 for k in range(len(cuerno))], lambda x, y, z: RAYO_E[2] if h(x, y, z) > 0.85 else ((250, 214, 110) if h(x, y, z, 1) > 0.4 else (214, 166, 66)))
+    for k in range(0, len(cuerno) - 4, 4):                            # dientes del cuerno
+        p = cuerno[k]
+        cono(m, p, (p[0], p[1] - 1, p[2] + 4), 0.9, CAPA[0])
+    cuerno2 = curva((0, 30, 8), (0, 40, 14), (0, 42, 24), 12)         # cuerno del tórax, más chico
+    tubo(m, cuerno2, [2.6 - k * 0.15 for k in range(len(cuerno2))], (214, 166, 66))
+    O = (0, 60, 33)
+    bola(m, *O, 5.5, 5.5, 5.5, lambda x, y, z: degradado(RAYO_E[:4], (math.dist((x, y, z), O) / 5.7) ** 2.5))
+    zigzag(m, (0, 44, 24), O, RAYO_E[0], rnd, 5, 0.6, 2)              # arco entre los dos cuernos
+    for k in range(5):
+        a = math.tau * k / 5
+        zigzag(m, O, (O[0] + math.cos(a) * 12, O[1] + 6 + math.sin(a) * 5, O[2] + math.sin(a) * 8), RAYO_E[1], rnd, 4, 0.5, 1.6)
+    # seis patas articuladas con garras
+    for sx in (-1, 1):
+        for i, zz in enumerate((10, 0, -12)):
+            rod = (sx * (19 + i), 20 - i, zz + 3)
+            pie = (sx * (26 + i), 0, zz + 6 - i * 3)
+            tubo(m, [(sx * 11, 15, zz), rod, pie], [2, 1.6, 0.9], CAPA[0])
+            for g in (-1, 1):
+                cono(m, pie, (pie[0] + sx * 1.5, 0, pie[2] + g * 2), 0.5, ORO)
+    girar(m, 35)                                                 # de perfil: se ve la curva del cuerno
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
@@ -3601,15 +3812,15 @@ ELEMENTOS = [
          ["Se hunde y sale bajo tus pies", "Remolino de arena que traga al centro", "Escupe las rocas que se tragó"]),
     ]),
     ("electrico", "Eléctrico", (255, 226, 60), (6, 8, 28), [
-        ("Voltara, la Bestia del Trueno", pantera_trueno,
-         ["Rugido: su melena de tormenta suelta rayos alrededor", "Salto relámpago y mordida de colmillos de sable",
-          "Cadena: el rayo salta de jugador en jugador"]),
-        ("Tronador, el Ave del Trueno", ave_trueno,
-         ["Chillido de trueno: aturde y rompe escudos", "Abre las alas y lanza sus plumas-cuchilla como rayos",
-          "Se lanza en picada y explota; su tormenta te persigue si te quedas quieto"]),
-        ("Ohmnar, el Titán Tesla", coloso_tesla,
-         ["Martillazo-bobina: el suelo se parte en grietas de rayo", "Arco entre sus torres: cruzar la línea electrocuta",
-          "Abre la jaula del pecho y suelta la tormenta que tiene atrapada"]),
+        ("Raijú, el Gato del Trueno", raiju_gato,
+         ["Toca sus tambores: cada golpe es un rayo que cae", "Salto relámpago de un extremo a otro de la arena",
+          "Si rompes los ocho tambores, pierde su tormenta"]),
+        ("Nimbo, la Nube Viviente", nube_viviente,
+         ["Sus cinco brazos de rayo golpean la arena", "Lluvia eléctrica: quien se moja se electrocuta más",
+          "Se parte en nubecitas que hay que dispersar"]),
+        ("Voltacornio, el Escarabajo del Trueno", escarabajo_trueno,
+         ["Embestida de cuerno cargado que lanza lejos", "El orbe de su cuerno suelta rayos en cadena",
+          "Abre los élitros y vuela soltando chispas"]),
     ]),
     ("luz", "Luz", (255, 214, 130), (16, 22, 64), [
         ("Ofaniel, el Ángel de los Mil Ojos", angel_mil_ojos,
