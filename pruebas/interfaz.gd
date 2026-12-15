@@ -98,8 +98,8 @@ func _ready():
 	chat._agregar({"canal":"global","nombre":"Atlas","bando":"perros","texto":"Voy en camino."})
 	chat._agregar({"canal":"party","nombre":"Luna","texto":"Entramos juntos."})
 	assert(chat._pendientes.get("party")==1)
-	hud.avisar_botin("+125 de oro",Color("ffcf74"))
-	hud.avisar_botin("+2 Esencia de viento",Color("73e9ca"))
+	hud.avisar_botin("+125 de oro",Color("ffcf74"),hud.ICONO_ORO)
+	hud.avisar_botin("+2 Esencia de viento",Color("73e9ca"),Progresion.icono("mat_6_esencia"))
 	var numeros := preload("res://juego/combate/numero_flotante.gd")
 	numeros.crear(hud.get_node("Raiz"),Vector2(940,488),370)
 	numeros.crear(hud.get_node("Raiz"),Vector2(940,488),1284,true)
@@ -187,7 +187,7 @@ func foto_de(carpeta:String,clave:String):
 					hud._relojes[1].poner(maxf(0,0.6-k/24.0),5)
 					if k==27:
 						preload("res://juego/combate/numero_flotante.gd").crear(hud.get_node("Raiz"),Vector2(950,486),860,true)
-						hud.avisar_botin("+1 Núcleo de oro",Color("d5a5ff"))
+						hud.avisar_botin("+1 Núcleo de oro",Color("d5a5ff"),Progresion.icono("mat_5_nucleo"))
 					if k==21:
 						hud.astra.objetivo.vida *= 0.7
 						hud.poner_vida(1120,2400)

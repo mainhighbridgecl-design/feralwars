@@ -41,6 +41,7 @@ var _hora := 0.0
 var _ultima := 0
 var _online := false
 var _trofeo := ""
+var _trofeo_icono: Texture2D = null      # ícono de lo que se ganó, para el aviso
 var _eventos_anteriores := []
 
 const CAPAS := ["todo","torre","mercader","recurso","evento","base"]
@@ -123,8 +124,8 @@ func _actualizar_sesion() -> void:
 	if sesion != "":
 		Red.expedicion("hola")
 
-func _aviso(s: String) -> void:
-	juego.hud.avisar_botin(s,Color("ffd58e"))
+func _aviso(s: String, icono: Texture2D = null) -> void:
+	juego.hud.avisar_botin(s,Color("ffd58e"),icono)
 
 func _pasar(n: int) -> void:
 	paso = n
@@ -207,7 +208,8 @@ func _recibir(d: Dictionary) -> void:
 	if d.has("premio"):
 		var nombre := str(Progresion.cosa(d.premio).get("nombre",d.premio))
 		_trofeo = "Recibiste " + nombre
-		_aviso(_trofeo)
+		_trofeo_icono = Progresion.icono(str(d.premio))
+		_aviso(_trofeo,_trofeo_icono)
 	if d.has("salida"):
 		_cerrar()
 	elif d.has("puerta") and not Red.en_batalla and int(d.get("version",0)) == 2:
@@ -285,7 +287,7 @@ func _derrota_local(m: Node3D) -> void:
 		return
 	if int(estado.sala)==3:
 		_botin(int(estado.puerta))
-		_aviso(_trofeo)
+		_aviso(_trofeo,_trofeo_icono)
 		_cerrar()
 	else:
 		var d := estado.duplicate()
@@ -317,6 +319,7 @@ func _cerrar() -> void:
 		capa.show()
 	estado = {}
 	_trofeo = ""
+	_trofeo_icono = null
 
 func _limites() -> void:
 	var j = juego.jugador
@@ -344,11 +347,13 @@ func _botin(indice: int) -> void:
 	if opciones.is_empty() or pj.inventario.size() >= Progresion.INVENTARIO_MAX:
 		Red.sumar_oro_local(100)
 		_trofeo = "100 de oro"
+		_trofeo_icono = juego.hud.ICONO_ORO
 	else:
 		var pieza: Dictionary = opciones.pick_random()
 		pj.inventario.append(pieza.id)
 		pj.cambio.emit()
 		_trofeo = "Recibiste " + str(pieza.nombre)
+		_trofeo_icono = Progresion.icono(str(pieza.id))
 	config.set_value("tiempos","descanso",Time.get_unix_time_from_system()+120.0)
 	config.save(AJUSTES)
 
@@ -367,6 +372,7 @@ func _usar() -> void:
 	var i := int(objetivo.i)
 	var op := "entrar" if p.tipo == "mazmorra" else "puesto"
 	_trofeo = ""
+	_trofeo_icono = null
 	if Red.en_mundo:
 		if disponible:
 			if op == "entrar":
@@ -392,7 +398,7 @@ func _usar() -> void:
 		elif Red.progreso.recibir_cosa(p.item)>0:
 			config.set_value("tiempos",str(i),ahora+120)
 			config.save(AJUSTES)
-			_aviso("Recibiste " + str(Progresion.cosa(p.item).nombre))
+			_aviso("Recibiste " + str(Progresion.cosa(p.item).nombre),Progresion.icono(str(p.item)))
 		else:
 			_aviso("Bolsa llena")
 	elif p.tipo == "mercader":
@@ -400,7 +406,7 @@ func _usar() -> void:
 			_aviso("Necesitas 12 de oro")
 		elif Red.progreso.recibir_cosa("pocion_1")>0:
 			Red.sumar_oro_local(-12)
-			_aviso("Poción de vida I")
+			_aviso("Poción de vida I",Progresion.icono("pocion_1"))
 		else:
 			_aviso("Bolsa llena")
 
