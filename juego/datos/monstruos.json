@@ -1136,6 +1136,78 @@
    "vida": 22320,
    "ataque": 621,
    "exp": 23032
+  },
+  {
+   "id": "lince_salvaje",
+   "nombre": "Lince salvaje",
+   "zona": "bosque",
+   "zonas": [
+    "bosque",
+    "p_prado"
+   ],
+   "nivel": 12,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 3.2,
+   "alto": 2.325,
+   "radio": 1.324,
+   "alcance": 2.22,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.55,
+   "cuadros": true,
+   "especial": "salto",
+   "vida": 3840,
+   "ataque": 107,
+   "exp": 1252
+  },
+  {
+   "id": "jabali_bravo",
+   "nombre": "Jabalí bravo",
+   "zona": "pantano",
+   "zonas": [
+    "pantano",
+    "p_cienaga"
+   ],
+   "nivel": 22,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 2.6,
+   "alto": 1.7,
+   "radio": 1.381,
+   "alcance": 2.28,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.7,
+   "cuadros": true,
+   "especial": "embestida",
+   "vida": 6640,
+   "ataque": 185,
+   "exp": 2872
+  },
+  {
+   "id": "lobo_alfa",
+   "nombre": "Lobo alfa",
+   "zona": "montana",
+   "zonas": [
+    "montana",
+    "p_picos"
+   ],
+   "nivel": 33,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 3.0,
+   "alto": 2.267,
+   "radio": 1.733,
+   "alcance": 2.63,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.6,
+   "cuadros": true,
+   "especial": "aullido",
+   "vida": 9720,
+   "ataque": 270,
+   "exp": 5347
   }
  ]
 }
