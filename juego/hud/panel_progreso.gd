@@ -4,7 +4,6 @@ const Elementos := preload("res://juego3d/combate/elementos.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const LanzadorH := preload("res://juego3d/habilidades/lanzador.gd")
-const BotsH := preload("res://juego3d/bots/bots.gd")
 const TemaUI := preload("res://juego/hud/tema_ui.gd")
 
 ## Panel de progreso (se abre desde el botón del retrato en el HUD). Dos pestañas:
@@ -379,6 +378,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _elegir_pestana(i: int) -> void:
 	_confirmar_reinicio = false
+	_confirmar_salida = ""
 	var cambio := i != _pestana
 	_pestana = i
 	if i == 6:
@@ -1122,14 +1122,14 @@ func _armar_opciones() -> void:
 		_contenido.add_child(pct)
 	_armar_graficos(380.0)
 	_armar_piel(560.0)
-	_armar_bots(690.0)
+	_armar_salidas(690.0)
 	var cfg := ConfigFile.new()
 	cfg.load("user://ajustes.cfg")
 	for i in 2:
 		var limite := 30 if i == 0 else 60
 		var b := _boton(("✓  " if int(cfg.get_value("graficos", "fps", 0)) == limite else "") + str(limite) + " FPS", 25)
-		b.position = Vector2(920 + i * 235, 634)
-		b.size = Vector2(212, 76)
+		b.position = Vector2(920 + i * 235, 552)
+		b.size = Vector2(212, 80)
 		b.pressed.connect(func():
 			cfg.load("user://ajustes.cfg")
 			cfg.set_value("graficos", "fps", limite)
@@ -1162,31 +1162,52 @@ func _armar_piel(y: float) -> void:
 		_contenido.add_child(b)
 
 
-## Bots (sin conexión): activados / desactivados, al momento.
-func _armar_bots(y: float) -> void:
-	var l := _etiqueta("Bots", 36)
+var _confirmar_salida := ""         # Opciones: el primer toque en una salida pide confirmar ("personajes" / "inicio" / "salir")
+
+
+## Salidas de la partida: a elegir personaje, al menú principal o cerrar el juego. Primer toque: "¿Seguro?";
+## segundo: guarda el progreso y sale.
+func _armar_salidas(y: float) -> void:
+	var l := _etiqueta("Partida", 36)
 	l.position = Vector2(30, y)
 	_contenido.add_child(l)
-	var activos := BotsH.activados()
-	for i in 2:
-		var si := i == 0
-		var b := _boton("Activados" if si else "Desactivados", 28)
-		b.name = "Bots_%s" % ("si" if si else "no")
-		b.position = Vector2(260 + i * 300, y - 8)
-		b.size = Vector2(280, 80)
-		if si == activos:
-			b.add_theme_color_override("font_color", DORADO)
-			b.add_theme_stylebox_override("normal", _estilo(1.6))
+	var opciones := [["personajes", "Elegir personaje"], ["inicio", "Menú principal"], ["salir", "Salir del juego"]]
+	for i in opciones.size():
+		var que := str(opciones[i][0])
+		var confirmar := _confirmar_salida == que
+		var b := _boton("¿Seguro? Toca otra vez" if confirmar else str(opciones[i][1]), 24 if confirmar else 27)
+		b.name = "Salida_" + que
+		b.position = Vector2(260 + i * 310, y - 8)
+		b.size = Vector2(290, 80)
+		if confirmar:
+			b.add_theme_color_override("font_color", ROJO)
+			b.add_theme_color_override("font_hover_color", ROJO)
 		b.pressed.connect(func() -> void:
-			BotsH.guardar_activados(si)
-			var esc := get_tree().current_scene
-			if esc != null and esc.has_method("poner_bots"):
-				esc.poner_bots(si)
-			_redibujar())
+			if _confirmar_salida != que:
+				_confirmar_salida = que
+				Son.ef("ui_clic")
+				_redibujar()
+				return
+			_confirmar_salida = ""
+			_salir(que))
 		_contenido.add_child(b)
-	var ayuda := _etiqueta("19 gatos y 20 perros manejados por el juego (solo sin conexión): farmean y pelean con el bando contrario.", 22, GRIS)
+	var ayuda := _etiqueta("Tu progreso se guarda antes de salir.", 22, GRIS)
 	ayuda.position = Vector2(30, y + 96)
 	_contenido.add_child(ayuda)
+
+
+func _salir(que: String) -> void:
+	var esc := get_tree().current_scene
+	if esc != null and esc.has_method("_guardar_local"):
+		esc.call("_guardar_local")
+	Red.salir_mundo()                 # manda el progreso al servidor y deja la partida
+	if que == "salir":
+		get_tree().quit()
+		return
+	# la pantalla de entrada mira Red.al_volver: "personajes" abre la lista de tu cuenta; "inicio", la de entrar
+	Red.al_volver = "personajes" if que == "personajes" and not Red.sin_conexion else "inicio"
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://juego3d/escenas/entrada.tscn")
 
 
 # Calidad de los gráficos: Automático (calidad_auto.gd baja / sube según los FPS) o fija.
