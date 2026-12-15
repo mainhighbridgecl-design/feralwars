@@ -38,6 +38,7 @@ PERROS = (82, 140, 226)
 ORO = (226, 192, 92)
 
 MIN_EQUIPO = 3
+NIVEL_MINIMO = 50       # nivel desde el que se puede entrar a la cola (sin tope: todos los niveles de ahí para arriba)
 MAX_EQUIPO = 10
 DURACION = 600              # segundos de partida (a los 10 min gana quien va arriba)
 PREPARACION = 10            # segundos al empezar sin daño (en la base)
@@ -246,7 +247,7 @@ def main():
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(indice, f, ensure_ascii=False, indent=1)
     piezas, usables, vende = tienda()
-    datos = {"min_equipo": MIN_EQUIPO, "max_equipo": MAX_EQUIPO, "duracion": DURACION, "preparacion": PREPARACION,
+    datos = {"nivel_minimo": NIVEL_MINIMO, "min_equipo": MIN_EQUIPO, "max_equipo": MAX_EQUIPO, "duracion": DURACION, "preparacion": PREPARACION,
              "reaparece": REAPARECE, "recompensa": RECOMPENSA, "modos": modos,
              "orden": ["bandera", "puntos", "muerte", "cristal"],
              "piezas": piezas, "usables": usables, "vende": vende}

@@ -287,6 +287,7 @@ for _, c in ipairs(BG.usables or {}) do
 end
 for _, v in ipairs(BG.vende or {}) do TIENDA[v.id] = v.precio end
 local BG_MIN, BG_MAX = BG.min_equipo or 3, BG.max_equipo or 10
+local BG_NIVEL = BG.nivel_minimo or 50       -- nivel desde el que se entra a la cola (sin tope hacia arriba)
 -- mercado: qué es cada cosa de la bolsa (para filtrar) y las reglas
 local TIPO_COSA = {}
 for _, c in ipairs(FORJA.materiales or {}) do TIPO_COSA[c.id] = "material" end
@@ -2648,7 +2649,12 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       elseif msg.op_code == OP_BG_COLA and state.colas and type(datos.modo) == "string" then
         cola_salir(state, msg.sender.user_id)
         local c = state.colas[datos.modo]
-        if c then table.insert(c[yo.bando], msg.sender.user_id) end
+        local nivel = tonumber(type(yo.progreso) == "table" and yo.progreso.nivel) or 1
+        if c and nivel < BG_NIVEL then
+          mercado_aviso(dispatcher, yo, "El Battleground es desde el nivel " .. BG_NIVEL)
+        elseif c then
+          table.insert(c[yo.bando], msg.sender.user_id)
+        end
         yo.avisar_cola = true
       elseif msg.op_code == OP_CHAT then
         chat(dispatcher, state, msg.sender.user_id, yo, datos)

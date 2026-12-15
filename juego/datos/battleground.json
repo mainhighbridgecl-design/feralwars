@@ -1,4 +1,5 @@
 {
+ "nivel_minimo": 50,
  "min_equipo": 3,
  "max_equipo": 10,
  "duracion": 600,

@@ -1848,7 +1848,9 @@ func _actualizar_ganancia(comision: float) -> void:
 func _armar_batalla() -> void:
 	var bg := Progresion.batalla()
 	var conectado: bool = Red.en_mundo and not Red.sin_conexion
-	var t := _etiqueta("Gatos contra perros   ·   Mínimo %d por equipo" % int(bg.get("min_equipo", 3)), 27, DORADO)
+	var nivel_bg := int(bg.get("nivel_minimo", 50))       # desde este nivel, sin tope hacia arriba (el servidor también lo revisa)
+	var le_falta := progreso.nivel < nivel_bg
+	var t := _etiqueta("Gatos contra perros   ·   Desde nivel %d   ·   Mínimo %d por equipo" % [nivel_bg, int(bg.get("min_equipo", 3))], 27, DORADO)
 	t.position = Vector2(0, 0)
 	_contenido.add_child(t)
 	var mon := _etiqueta("Monedas de batalla: %d" % Red.monedas, 26, CREMA)
@@ -1878,7 +1880,7 @@ func _armar_batalla() -> void:
 		b.position = Vector2(520, 30)
 		b.size = Vector2(220, 70)
 		b.name = "Cola_" + modo
-		b.disabled = not conectado or Red.en_batalla
+		b.disabled = not conectado or Red.en_batalla or le_falta
 		b.pressed.connect(func() -> void:
 			Red.bg_entrar_cola("" if modo == en_cola else modo)
 			Red.cola = {"modo": "" if modo == en_cola else modo, "gatos": 0, "perros": 0, "min": int(bg.get("min_equipo", 3))}
@@ -1894,13 +1896,22 @@ func _armar_batalla() -> void:
 			_medidor(caja,Vector2(520,150),100,int(Red.cola.get("gatos",0)),mn)
 			_medidor(caja,Vector2(640,150),100,int(Red.cola.get("perros",0)),mn)
 		y += 180.0
-	if not conectado:
-		var l := _etiqueta("Conéctate al servidor para unirte a una batalla.", 22, ROJO)
-		l.position = Vector2(0, y + 4)
-		_contenido.add_child(l)
+	# aviso al lado de las monedas (abajo ya no cabe con los 4 modos)
+	var aviso := ""
+	var color_aviso := ROJO
+	if le_falta:
+		aviso = "Te faltan %d niveles para entrar" % (nivel_bg - progreso.nivel)
+	elif not conectado:
+		aviso = "Conéctate para entrar"
 	elif Red.en_batalla:
-		var l := _etiqueta("Estás en una batalla.", 22, VERDE)
-		l.position = Vector2(0, y + 4)
+		aviso = "Estás en una batalla"
+		color_aviso = VERDE
+	if aviso != "":
+		var l := _etiqueta(aviso, 22, color_aviso)
+		l.position = Vector2(330, 46)
+		l.size = Vector2(430, 30)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.name = "AvisoBatalla"
 		_contenido.add_child(l)
 	_armar_tienda(Vector2(790, 0), Vector2(_contenido.size.x - 790, _contenido.size.y), conectado)
 
