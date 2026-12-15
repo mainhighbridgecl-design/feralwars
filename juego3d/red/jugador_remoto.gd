@@ -66,7 +66,9 @@ var _etiqueta: Label = null
 var cargar_al_iniciar := true      # los bots cargan el modelo solo cuando están cerca (bot.gd)
 var montura := ""                  # montura en la que va ("" = a pie), del estado del servidor
 var _montura: Montura = null
-var _volando := false                # va volando en su montura (OP_ESTADO "vu"): aletea
+var _volando := false                # va volando en su montura (OP_ESTADO "vu")
+var _y_antes := 0.0                   # para saber si sube: aletea mientras sube y planea si no
+var _subida := 0.0                    # velocidad vertical suavizada (bloques por segundo)
 
 
 ## Invisible y nadie lo descubrió (no se ve ni se le apunta; los golpes en área igual lo tocan).
@@ -186,7 +188,7 @@ func _ajustar_jinete() -> void:
 	var alto := Montura.silla(montura) if montura != "" else 0.0
 	for m in _modelos:
 		if is_instance_valid(m):
-			m.position.y = alto
+			m.transform = Transform3D(Basis.IDENTITY, Vector3(0, alto, 0))
 
 
 ## Habilidad de arma que lanzó (la vemos animar el golpe, golpe_arma.gd).
@@ -257,9 +259,11 @@ func _process(delta: float) -> void:
 	else:
 		_paso = 0
 	var activo := 0 if not anda else (1 if _paso == 0 else 2)
+	_subida = lerpf(_subida, (global_position.y - _y_antes) / maxf(delta, 0.001), 1.0 - exp(-8.0 * delta))
+	_y_antes = global_position.y
 	if _montura != null:
 		activo = 0                                   # el jinete va quieto; la montura trota
-		if _montura.animar(anda, delta, _volando) and not _volando:
+		if _montura.animar(anda, delta, _volando, _subida > 0.6) and not _volando:
 			Son.ef("paso_pasto", global_position, -8.0)
 	if _t_ataque > 0.0:
 		_t_ataque -= delta
@@ -282,6 +286,8 @@ func _process(delta: float) -> void:
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
+	if _montura != null and activo < _modelos.size():
+		_modelos[activo].transform = _montura.asiento   # sentado en la silla, con lo que se mueve la montura
 	var cam := get_viewport().get_camera_3d()
 	if _etiqueta != null and cam != null:
 		var p := cam.unproject_position(cabeza())

@@ -85,6 +85,11 @@
   "victoria_jefe": 0,
   "lince_rugido": -3,
   "lobo_aullido": -2,
-  "jabali_bufido": -3
+  "jabali_bufido": -3,
+  "montura_lince": -8,
+  "montura_lobo": -8,
+  "montura_jabali": -7,
+  "montura_dragon": -6,
+  "aleteo": -11
  }
 }
