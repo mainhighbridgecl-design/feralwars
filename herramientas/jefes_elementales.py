@@ -3780,6 +3780,131 @@ def escarabajo_trueno():
 
 
 # ----------------------------------------------------------------------------- láminas
+# ============================================================================= ELÉCTRICO B · Fulgora, la Anguila de la Tormenta
+def anguila_tormenta():
+    """Una anguila-serpiente gigante que sube en espiral alrededor de una columna de rayos y se asoma con las fauces abiertas."""
+    global ESC
+    ESC = 1.45
+    m = ModeloEscalado()
+    rnd = random.Random(21)
+    sello(m, 30, RAYO_E[3], RAYO_E[1], 8, salto=3)
+    PIEL = [(22, 28, 66), (30, 38, 84), (16, 20, 50)]
+    VIENTRE = (70, 96, 150)
+
+    # columna central: un rayo grueso que nace del suelo y sube por dentro de la espiral
+    for k in range(3):
+        zigzag(m, (rnd.uniform(-1, 1), 0, rnd.uniform(-1, 1)), (rnd.uniform(-2, 2), 64, rnd.uniform(-2, 2)),
+               RAYO_E[2] if k else RAYO_E[0], rnd, 14, 1.6 if k == 0 else 0.8, 2.5)
+    bola(m, 0, 1, 0, 6, 1.5, 6, lambda x, y, z: RAYO_E[1] if h(x, y, z) > 0.4 else RAYO_E[2])
+
+    # camino del cuerpo: espiral que sube, luego el cuello se arquea hacia la cámara
+    camino = []
+    N = 90
+    for i in range(N):
+        t = i / (N - 1)
+        a = -0.6 + t * math.tau * 1.55
+        r = 17 - t * 6
+        camino.append((math.cos(a) * r, 4 + t * 50, math.sin(a) * r))
+    fin = camino[-1]
+    cuello = curva(fin, (fin[0] + 6, fin[1] + 16, fin[2] + 2), (4, 74, 10), 16)[1:]
+    camino += cuello
+    total = len(camino)
+
+    def radio(i):
+        t = i / (total - 1)
+        if t < 0.12:
+            return 2 + t / 0.12 * 3.2                                 # cola fina
+        return 5.2 - (t - 0.12) * 1.6
+
+    for i, p in enumerate(camino):
+        r = radio(i)
+        anillo = i % 7 == 0 and 0.1 < i / total < 0.95
+        def col(x, y, z, p=p, r=r, anillo=anillo):
+            abajo = y < p[1] - r * 0.45
+            if anillo:
+                return RAYO_E[4] if h(x, y, z) > 0.25 else RAYO_E[0]  # anillos dorados que brillan
+            if abajo:
+                return VIENTRE
+            if h(x, y, z, 2) > 0.93:
+                return RAYO_E[2]                                     # puntos de luz en la piel
+            return PIEL[int(h(x, y, z) * 2.99)]
+        bola(m, *p, r, r, r, col)
+
+    # aleta dorsal de electricidad a lo largo del lomo
+    for i in range(10, total - 10, 2):
+        p, q = camino[i], camino[i + 2]
+        r = radio(i)
+        alto = 3.5 + 2.5 * math.sin(i * 0.5) ** 2
+        a = (p[0], p[1] + r * 0.8, p[2]); b = (q[0], q[1] + r * 0.8, q[2])
+        c = (p[0] * 1.08, p[1] + r + alto, p[2] * 1.08)
+        triangulo(m, a, b, c, lambda x, y, z, c=c: RAYO_E[0] if y > c[1] - 1.2 else (RAYO_E[2] if h(x, y, z) > 0.35 else RAYO_E[3]))
+
+    # cabeza de perfil hacia la izquierda: cráneo largo, fauces muy abiertas con un orbe de rayo
+    H = cuello[-1]
+    dn = math.sqrt(0.55 ** 2 + 0.85 ** 2)
+    dirc = (-0.55 / dn, 0, 0.85 / dn)                                 # hacia la izquierda de la pantalla
+    lado = (dirc[2], 0, -dirc[0])
+    F = 1.3                                                          # cabeza más grande que el cuerpo: imponente
+
+    def en(base, adelante, arriba=0.0, costado=0.0):
+        adelante, arriba, costado = adelante * F, arriba * F, costado * F
+        return (base[0] + dirc[0] * adelante + lado[0] * costado, base[1] + arriba, base[2] + dirc[2] * adelante + lado[2] * costado)
+
+    def piel_cabeza(x, y, z):
+        if h(x, y, z, 5) > 0.9:
+            return RAYO_E[2]
+        return PIEL[int(h(x, y, z) * 2.99)]
+    bola(m, *H, 7.5 * F, 6.5 * F, 7.5 * F, piel_cabeza)
+    # mandíbula de arriba, que sube un poco
+    punta_sup = en(H, 15, 5)
+    tubo(m, [en(H, 2, 1.5), en(H, 9, 3.5), punta_sup], [6 * F, 4.2 * F, 2.2 * F], piel_cabeza)
+    # cresta dorada sobre el hocico
+    for k in range(5):
+        c0 = en(H, 3 + k * 2.6, 5.5 + k * 0.4)
+        cono(m, c0, (c0[0] - dirc[0] * 2, c0[1] + 3.5 - k * 0.4, c0[2] - dirc[2] * 2), 1.2, RAYO_E[4], 0.3)
+    # mandíbula de abajo, que cae
+    punta_inf = en(H, 13, -12)
+    tubo(m, [en(H, 1, -4), en(H, 7, -8), punta_inf], [4.8 * F, 3.4 * F, 1.8 * F], lambda x, y, z: VIENTRE if h(x, y, z) > 0.45 else PIEL[0])
+    # garganta encendida: membrana de luz entre las mandíbulas, se ve la boca abierta
+    for s_ in (-1.2, 0, 1.2):
+        triangulo(m, en(H, 1, -1, s_), en(H, 14, 3.5, s_ * 0.5), en(H, 12, -11, s_ * 0.5),
+                  lambda x, y, z: RAYO_E[0] if h(x, y, z) > 0.55 else RAYO_E[1], 2)
+    for k in range(7):
+        t = (k + 1) / 8
+        sup = en(H, 2 + t * 12, 1.5 + t * 2.5)
+        inf = en(H, 1 + t * 11, -4 - t * 7)
+        for s_ in (-1, 1):                                            # colmillos arriba y abajo, a los dos lados
+            cs = en(sup, 0, -2.5, s_ * (2.6 - t * 1.4))
+            cono(m, cs, (cs[0], cs[1] - 3.5, cs[2]), 0.9, (240, 244, 255), 0.25)
+            ci = en(inf, 0, 2, s_ * (2.2 - t * 1.2))
+            cono(m, ci, (ci[0], ci[1] + 3, ci[2]), 0.8, (240, 244, 255), 0.25)
+    O = en(H, 9, -3.5)
+    bola(m, *O, 4.2 * F, 4.2 * F, 4.2 * F, lambda x, y, z: degradado(RAYO_E[:4], (math.dist((x, y, z), O) / (4.4 * F)) ** 2))
+    for k in range(6):                                               # chispas que escapan de la boca
+        d = en(O, rnd.uniform(6, 14), rnd.uniform(-8, 6), rnd.uniform(-6, 6))
+        zigzag(m, O, d, RAYO_E[0], rnd, 5, 0.5, 1.5)
+    for s_ in (-1, 1):
+        _ojo(m, en(H, 3.5, 3.2, s_ * 4.6), 2.0, RAYO_E[4])
+        base = en(H, -2, 5, s_ * 3)
+        cuerno = curva(base, en(base, -6, 7, s_ * 1), en(base, -15, 9, s_ * 4), 14)
+        tubo(m, cuerno, [2 - k * 0.11 for k in range(len(cuerno))], lambda x, y, z: RAYO_E[4] if h(x, y, z) > 0.3 else (214, 166, 66))
+        zigzag(m, cuerno[-1], en(cuerno[-1], -5, 7, s_ * 2), RAYO_E[1], rnd, 4, 0.5, 1.5)
+
+    # arcos de rayo que saltan entre las vueltas de la espiral
+    for k in range(7):
+        i = rnd.randrange(12, 60)
+        p, q = camino[i], camino[i + 28]
+        zigzag(m, p, q, RAYO_E[0] if k % 2 else RAYO_E[2], rnd, 6, 0.6, 2.5)
+    # rayos que caen alrededor
+    for k in range(4):
+        a = math.tau * k / 4 + 0.4
+        pie = (math.cos(a) * 26, 0, math.sin(a) * 22)
+        zigzag(m, (pie[0] * 0.8, 40 + k * 6, pie[2] * 0.8), pie, RAYO_E[1], rnd, 8, 0.7, 3)
+        for j in range(6):
+            m.put(pie[0] + rnd.uniform(-2, 2), rnd.uniform(0, 2), pie[2] + rnd.uniform(-2, 2), RAYO_E[0])
+    return m
+
+
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
         ("Ignarok, el Dragón de Magma", dragon_magma,
@@ -3815,9 +3940,9 @@ ELEMENTOS = [
         ("Raijú, el Gato del Trueno", raiju_gato,
          ["Toca sus tambores: cada golpe es un rayo que cae", "Salto relámpago de un extremo a otro de la arena",
           "Si rompes los ocho tambores, pierde su tormenta"]),
-        ("Nimbo, la Nube Viviente", nube_viviente,
-         ["Sus cinco brazos de rayo golpean la arena", "Lluvia eléctrica: quien se moja se electrocuta más",
-          "Se parte en nubecitas que hay que dispersar"]),
+        ("Fulgora, la Anguila de la Tormenta", anguila_tormenta,
+         ["Se enrosca en su columna y la descarga en todo el anillo", "Muerde con las fauces cargadas: el orbe estalla en cadena",
+          "Se suelta de la columna y repta electrificando el suelo"]),
         ("Voltacornio, el Escarabajo del Trueno", escarabajo_trueno,
          ["Embestida de cuerno cargado que lanza lejos", "El orbe de su cuerno suelta rayos en cadena",
           "Abre los élitros y vuela soltando chispas"]),
