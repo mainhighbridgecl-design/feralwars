@@ -277,7 +277,7 @@ def tortuga_marea():
 # ============================================================================= 3. HIELO · Mamut de Escarcha
 def mamut_escarcha():
     global ESC
-    ESC = 1.3
+    ESC = 1.45
     m = ModeloEscalado()
     PELO = [(236, 244, 255), (206, 222, 240), (172, 196, 224), (140, 166, 204)]
     HIELO = [(250, 255, 255), (200, 246, 255), (120, 214, 250), (70, 160, 226)]
@@ -338,6 +338,33 @@ def mamut_escarcha():
         a = math.pi * (0.1 + 0.8 * k / 6)
         cono(m, (math.cos(a) * 7, HY + 10, HZ - 2 + math.sin(a) * 4), (math.cos(a) * 9, HY + 17 + (k % 2) * 4, HZ - 3 + math.sin(a) * 5), 1.6,
              lambda x, y, z: degradado(HIELO, (y - HY - 10) / 10))
+    rnd3 = random.Random(19)
+    # suelo de hielo agrietado
+    for x in range(-34, 35):
+        for z in range(-34, 35):
+            if (x / 34) ** 2 + (z / 34) ** 2 < 1 and h(x, 0, z) > 0.08:
+                grieta = abs(math.sin(x * 0.3 + z * 0.17) + math.sin(z * 0.29 - x * 0.11)) < 0.07
+                m.put(x, -1, z, (90, 170, 230) if grieta else ((214, 236, 250) if h(x // 3, 0, z // 3) > 0.5 else (190, 220, 244)))
+    # armadura de hielo en la frente y en el lomo
+    bola(m, 0, HY + 4, HZ + 5, 7, 4, 3, lambda x, y, z: degradado(HIELO, 0.2 + h(x, y, z) * 0.4))
+    for sx in (-1, 1):
+        for i in range(4):
+            bola(m, sx * 13, 34 + i * 2, 12 - i * 9, 3, 6, 5, lambda x, y, z: degradado(HIELO, 0.3 + h(x, y, z) * 0.4))
+    # carámbanos colgando del pelo de la panza
+    for i in range(26):
+        x, z = rnd3.uniform(-12, 12), rnd3.uniform(-16, 16)
+        cono(m, (x, 16, z), (x, 16 - rnd3.uniform(3, 7), z), 0.9, HIELO[1])
+    # aliento congelado que sale de la trompa
+    for k in range(18):
+        c = (rnd3.uniform(-4, 4), HY - 6 + rnd3.uniform(-3, 3) - k * 0.4, HZ + 26 + k * 0.9)
+        r = 1.2 + k * 0.18
+        bola(m, *c, r, r, r, lambda x, y, z: HIELO[0] if h(x, y, z) > 0.4 else HIELO[1], solo_si=lambda x, y, z, k=k: h(x, y, z, 5) > k / 26)
+    # ventisca: copos girando alrededor
+    for k in range(160):
+        t = k / 160
+        a = t * math.tau * 3
+        r = 26 + math.sin(t * 9) * 4
+        m.put(math.cos(a) * r + rnd3.uniform(-5, 5), 6 + t * 60 + rnd3.uniform(-4, 4), math.sin(a) * r + rnd3.uniform(-5, 5), HIELO[0] if k % 3 else HIELO[1])
     return m
 
 
@@ -2199,6 +2226,163 @@ def fenix_carmesi():
 
 
 
+MAR = [(240, 252, 255), (150, 228, 255), (70, 170, 235), (30, 100, 180), (14, 50, 110), (8, 24, 60)]
+BIOLUZ = [(240, 255, 255), (130, 250, 255), (60, 200, 255)]
+
+
+def _remolino(m, rnd, r, cz=0):
+    """Remolino de agua oscura con crestas de espuma en espiral."""
+    for x in range(-r, r + 1):
+        for z in range(-r, r + 1):
+            d = math.dist((x, z), (0, 0))
+            if d < r:
+                ang = math.atan2(z, x)
+                f = math.sin(ang * 3 + d * 0.35)
+                col = MAR[0] if f > 0.93 else (MAR[1] if f > 0.75 else degradado(MAR[2:], 1 - d / r * 0.8 + h(x, 0, z) * 0.15))
+                m.put(x, 0, cz + z, col)
+                if f > 0.9 and h(x, 1, z) > 0.5:
+                    m.put(x, 1, cz + z, MAR[0])
+    for i in range(30):
+        a = rnd.uniform(0, math.tau); rr = rnd.uniform(r * 0.5, r)
+        m.put(math.cos(a) * rr, rnd.uniform(2, 12), cz + math.sin(a) * rr, MAR[rnd.randint(0, 1)])
+
+
+# ============================================================================= AGUA 1 · Leviatán del Abismo
+def leviatan_abismo():
+    global ESC
+    ESC = 1.35
+    m = ModeloEscalado()
+    rnd = random.Random(14)
+    ESCAMA = [(24, 74, 96), (18, 56, 78), (34, 96, 120)]
+    VIENTRE = [(200, 236, 230), (170, 214, 210)]
+
+    _remolino(m, rnd, 34)
+    sello(m, 36, MAR[3], MAR[1], 8, salto=3)
+    # jorobas del cuerpo que asoman del agua (es enorme: la mayor parte está abajo)
+    for (cx, cz, r, alto) in ((-20, -14, 4.5, 9), (18, -20, 4, 8)):
+        arco = curva((cx - 7, -2, cz), (cx, alto * 2, cz), (cx + 7, -2, cz + 2), 12)
+        tubo(m, arco, [r] * len(arco), lambda x, y, z: ESCAMA[int(h(x, y, z) * 2.9)])
+        for p in arco[3:-3:2]:
+            cono(m, (p[0], p[1] + r - 1, p[2]), (p[0], p[1] + r + 4, p[2] - 1.5), 1.2, BIOLUZ[2])
+    # cuerpo principal que se alza en S
+    ruta = curva((-6, -2, -8), (12, 26, -10), (0, 34, 4), 18) + curva((0, 34, 4), (-10, 42, 14), (0, 54, 22), 16)[1:]
+    n = len(ruta)
+    for i, p in enumerate(ruta):
+        r = 6.8 - i * 0.07
+        siguiente = ruta[min(i + 1, n - 1)]
+        def piel(x, y, z, p=p, r=r):
+            if y < p[1] - r * 0.35:
+                return VIENTRE[(round(y) + round(z)) % 2]                   # placas del vientre
+            if abs(abs(x - p[0]) - r * 0.8) < 0.7 and round(z) % 3 == 0:
+                return BIOLUZ[1]                                            # manchas que brillan en los costados
+            return ESCAMA[int(h(x, y, z) * 2.9)]
+        bola(m, *p, r, r, r, piel)
+        if i % 2 == 0 and i < n - 4:                                       # aleta dorsal continua
+            d, u, v = base_orto(tuple(siguiente[k] - p[k] for k in range(3)))
+            arriba = v if v[1] > 0 else tuple(-c for c in v)
+            alto = 5 + 3 * math.sin(i * 0.4)
+            b = tuple(p[k] + arriba[k] * (r - 0.5) for k in range(3))
+            t = tuple(p[k] + arriba[k] * (r + alto) - d[k] * 2 for k in range(3))
+            tubo(m, [b, t], [1.1, 0.4], lambda x, y, z: BIOLUZ[1] if y > b[1] + alto * 0.7 else (40, 140, 170))
+    # cabeza de dragón marino
+    hx, hy, hz = ruta[-1]
+    bola(m, hx, hy, hz + 1, 7, 6, 7.5, lambda x, y, z: ESCAMA[int(h(x, y, z) * 2.9)])
+    tubo(m, [(hx, hy, hz + 5), (hx, hy - 1, hz + 15)], [5, 3.2], ESCAMA[2])         # hocico
+    tubo(m, [(hx, hy - 6, hz + 4), (hx, hy - 10, hz + 13)], [3.6, 2.4], ESCAMA[1])  # mandíbula abierta
+    tubo(m, [(hx, hy - 4, hz + 5), (hx, hy - 6, hz + 12)], [2.4, 1.4], (90, 16, 40))
+    for z in range(int(hz + 6), int(hz + 15), 2):
+        for sx in (-1, 1):
+            m.put(hx + sx * 2.5, hy - 3 - (z - hz) * 0.08, z, (250, 250, 245))
+            m.put(hx + sx * 2, hy - 7 - (z - hz) * 0.3, z, (250, 250, 245))
+    for sx in (-1, 1):
+        m.box(hx + (3 if sx > 0 else -6), hy + 1, hz + 6, 3, 2, 1, BIOLUZ[0])
+        cono(m, (hx + sx * 3, hy + 4, hz + 6), (hx + sx * 8, hy + 6, hz), 1.2, ESCAMA[1])
+        cuerno = curva((hx + sx * 4, hy + 4, hz - 2), (hx + sx * 9, hy + 10, hz - 10), (hx + sx * 7, hy + 14, hz - 20), 12)
+        tubo(m, cuerno, [1.8 - k * 0.12 for k in range(len(cuerno))], (210, 230, 236))
+        for k in range(5):                                                 # aletas-abanico a los lados de la cabeza
+            a = math.radians(-30 + k * 22)
+            tubo(m, [(hx + sx * 6, hy, hz), (hx + sx * (6 + math.cos(a) * 11), hy + math.sin(a) * 9, hz - 4)], [0.7, 0.4], BIOLUZ[2])
+        triangulo(m, (hx + sx * 6, hy, hz), (hx + sx * 16, hy - 5, hz - 4), (hx + sx * 13, hy + 8, hz - 4),
+                  lambda x, y, z: (40, 150, 190) if h(x, y, z) > 0.2 else BIOLUZ[2])
+        bigote = curva((hx + sx * 3, hy - 2, hz + 13), (hx + sx * 13, hy - 4, hz + 16), (hx + sx * 16, hy - 14, hz + 8), 12)
+        tubo(m, bigote, [0.6] * len(bigote), BIOLUZ[1])
+    # chorros de agua que caen del cuerpo al salir
+    for i in range(40):                                                    # gotas que caen del cuerpo al salir
+        p = ruta[rnd.randint(4, n - 6)]
+        m.put(p[0] + rnd.uniform(-8, 8), rnd.uniform(2, p[1]), p[2] + rnd.uniform(-8, 8), MAR[rnd.randint(0, 1)])
+    return m
+
+
+# ============================================================================= AGUA 2 · Medusa Abisal
+def medusa_abisal():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(52)
+    CAMPANA = [(110, 200, 240), (150, 150, 250), (200, 140, 240), (240, 200, 255)]
+
+    _remolino(m, rnd, 30)
+    sello(m, 30, (120, 90, 220), BIOLUZ[1], 6)
+    # campana: domo con nervaduras, de cian a violeta, con borde claro
+    CY = 52
+    for x in range(-20, 21):
+        for z in range(-20, 21):
+            d = math.dist((x, z), (0, 0))
+            if d < 19:
+                top = CY + 14 * math.sqrt(max(0, 1 - (d / 19) ** 2))
+                for y in range(int(top) - 1, int(top) + 1):
+                    ang = math.atan2(z, x)
+                    nervio = abs(math.sin(ang * 8)) < 0.12
+                    col = BIOLUZ[0] if nervio and d > 4 else degradado(CAMPANA, d / 19 + h(x, y, z) * 0.1)
+                    m.put(x, y, z, col)
+    for k in range(240):                                                   # borde ondulado
+        a = math.tau * k / 240
+        r = 19 + math.sin(a * 12) * 1.2
+        for g in range(3):
+            m.put(math.cos(a) * r, CY - g * 0.8 + math.sin(a * 12) * 0.8, math.sin(a) * r, CAMPANA[3] if g == 0 else CAMPANA[2])
+    # corazón brillante adentro y anillo de ojos alrededor (lo que la hace tétrica)
+    bola(m, 0, CY + 6, 0, 7, 5, 7, lambda x, y, z: degradado([(255, 240, 255), (255, 150, 230), (200, 80, 220)], math.dist((x, y, z), (0, CY + 6, 0)) / 7))
+    for k in range(10):
+        a = math.tau * k / 10
+        c = (math.cos(a) * 15.5, CY + 6, math.sin(a) * 15.5)
+        bola(m, *c, 1.5, 1.2, 1.5, (250, 250, 230))
+        m.put(c[0] * 1.08, c[1], c[2] * 1.08, (20, 10, 30))
+    # cortinas de volantes bajo la campana
+    for k in range(36):
+        a = math.tau * k / 36
+        for y in range(int(CY - 10), int(CY)):
+            r = 17 - (CY - y) * 0.4 + math.sin(y * 0.8 + k) * 1.2
+            m.put(math.cos(a) * r, y, math.sin(a) * r, CAMPANA[2] if (y + k) % 3 else CAMPANA[3])
+    # brazos orales gruesos que se retuercen
+    for k in range(4):
+        a = math.tau * k / 4 + 0.4
+        pts = [(math.cos(a + t * 0.7) * (5 + t * 4), CY - 4 - t * 9, math.sin(a + t * 0.7) * (5 + t * 4)) for t in range(6)]
+        tubo(m, pts, [3, 2.6, 2.2, 1.8, 1.3, 0.8], lambda x, y, z: CAMPANA[3] if h(x, y, z) > 0.6 else CAMPANA[1])
+    # tentáculos largos con nudos de luz que llegan al agua
+    for k in range(22):
+        a = math.tau * k / 22
+        r0 = 17
+        pts = []
+        for t in range(9):
+            y = CY - 2 - t * 6.2
+            if y < 1:
+                break
+            r = r0 + math.sin(t * 0.8 + k) * 4 + t * 0.6
+            pts.append((math.cos(a + math.sin(t * 0.5 + k) * 0.15) * r, y, math.sin(a + math.sin(t * 0.5 + k) * 0.15) * r))
+        tubo(m, pts, [0.6] * len(pts), CAMPANA[1])
+        for p in pts[1::2]:
+            bola(m, *p, 1, 1, 1, BIOLUZ[1])
+    # medusas pequeñas y burbujas
+    for i in range(6):
+        c = (rnd.uniform(-30, 30), rnd.uniform(20, 70), rnd.uniform(-30, 26))
+        bola(m, *c, 2.4, 1.6, 2.4, CAMPANA[rnd.randint(0, 2)], solo_si=lambda x, y, z, c=c: y >= c[1])
+        for t in range(3):
+            m.put(c[0] + rnd.uniform(-1.5, 1.5), c[1] - 1.5 - t * 1.4, c[2] + rnd.uniform(-1.5, 1.5), BIOLUZ[2])
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
@@ -2212,13 +2396,16 @@ ELEMENTOS = [
          ["Torbellino de fuego que arrastra al centro", "Grito ardiente: un chorro de fuego en línea",
           "Renace una vez de sus cenizas, más grande y furioso"]),
     ]),
-    ("agua", "Agua (y hielo)", (70, 180, 255), (6, 30, 56), [
-        ("Abisalia, la Tortuga Marea", tortuga_marea,
-         ["Géiser: chorros que caen en círculo", "Se esconde en el caparazón y se cura", "Marea: empuja a todos hacia afuera"]),
-        ("Marejada, la Orca Abisal", orca_marejada,
-         ["Salta de la ola y cae aplastando", "La ola gira y arrastra a todos al centro", "Canto abisal: aturde a los que están cerca"]),
-        ("Glaciarca, el Mamut de Escarcha", mamut_escarcha,
-         ["Pisotón: congela el suelo alrededor", "Embestida con colmillos de hielo", "Lluvia de cristales del lomo"]),
+    ("agua", "Agua (y hielo)", (70, 180, 255), (4, 16, 40), [
+        ("Abisalia, el Leviatán del Abismo", leviatan_abismo,
+         ["Se hunde y sale bajo tus pies desde el remolino", "Rugido de marea: una ola barre la arena",
+          "El remolino crece y arrastra a todos hacia su boca"]),
+        ("Nerelia, la Medusa Abisal", medusa_abisal,
+         ["Sus tentáculos paralizan al que los toca", "Los diez ojos de la campana disparan rayos de luz fría",
+          "Suelta medusas pequeñas que explotan en veneno"]),
+        ("Glaciarca, el Mamut de la Ventisca", mamut_escarcha,
+         ["Pisotón: congela el suelo y deja a todos lentos", "Aliento helado: un cono que congela",
+          "Ventisca: copos que giran y cortan alrededor"]),
     ]),
     ("tierra", "Tierra (y naturaleza)", (230, 170, 70), (40, 28, 18), [
         ("Pétrok, el Rinoceronte Monolito", rinoceronte_monolito,
