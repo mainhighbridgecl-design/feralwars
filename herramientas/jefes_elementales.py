@@ -2383,18 +2383,221 @@ def medusa_abisal():
 
 
 
+ORO_F = [(255, 236, 160), (240, 190, 70), (190, 130, 40)]
+
+
+def _poligono(m, centro, borde, fn, grosor=1):
+    """Rellena un abanico desde `centro` hasta los puntos del `borde` (alas, velos)."""
+    for a, b in zip(borde, borde[1:]):
+        triangulo(m, centro, a, b, fn, grosor)
+
+
+# ============================================================================= FUEGO 1 · Polilla de Brasas
+def polilla_brasas():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(3)
+    CARBON = [(40, 30, 32), (28, 20, 22), (58, 44, 44)]
+    sello(m, 26, FUEGO_C[4], FUEGO_C[2], 5)
+    for i in range(60):                                          # ceniza y brasas cayendo
+        m.put(rnd.uniform(-40, 40), rnd.uniform(2, 80), rnd.uniform(-20, 24), FUEGO_C[rnd.randint(1, 3)] if i % 3 else (120, 110, 110))
+
+    def ala(raiz, puntos, ojo, r_ojo, sx):
+        def color(x, y, z):
+            d = math.dist((x, y), (raiz[0], raiz[1]))
+            do = math.dist((x, y), (ojo[0], ojo[1]))
+            if do < r_ojo:                                         # ocelo: el "ojo" del ala que mira
+                if do < r_ojo * 0.18:
+                    return (20, 8, 8)
+                if do < r_ojo * 0.4:
+                    return FUEGO_C[0]
+                if do < r_ojo * 0.7:
+                    return FUEGO_C[1]
+                if do < r_ojo * 0.85:
+                    return (24, 12, 12)
+                return FUEGO_C[3]
+            ang = math.atan2(y - raiz[1], (x - raiz[0]) * sx)
+            if abs(math.sin(ang * 9)) < 0.08 and d > 4:
+                return (30, 14, 12)                                # venas negras
+            lejos = max(math.dist((p[0], p[1]), (raiz[0], raiz[1])) for p in puntos)
+            t = d / lejos
+            if t > 0.86:
+                return (30, 14, 12) if h(x, y, z) > 0.35 else FUEGO_C[1]       # borde oscuro con chispas
+            return degradado([FUEGO_C[5], FUEGO_C[4], FUEGO_C[3], FUEGO_C[2], FUEGO_C[1]], t * 1.1)
+        _poligono(m, raiz, puntos, color, 2)
+
+    for sx in (-1, 1):
+        # ala delantera grande, hacia arriba y afuera
+        borde = [(sx * 4, 44, -1)] + [(sx * (6 + math.sin(t) * 40 * (0.55 + 0.45 * math.sin(t))), 44 + math.cos(t) * 30 + 6, -3 - math.sin(t) * 3)
+                                      for t in [k / 14 * math.pi * 0.95 for k in range(15)]] + [(sx * 6, 36, -1)]
+        ala((sx * 4, 42, -1), borde, (sx * 22, 58), 7.5, sx)
+        # ala trasera, más baja y redondeada, con cola
+        borde2 = [(sx * 5, 36, -1)] + [(sx * (6 + math.sin(t) * 26), 36 - (1 - math.cos(t)) * 14, -2 - math.sin(t) * 2)
+                                       for t in [k / 12 * math.pi * 0.9 for k in range(13)]] + [(sx * 12, 12, -2), (sx * 5, 32, -1)]
+        ala((sx * 5, 35, -1), borde2, (sx * 17, 27), 4.5, sx)
+    # cuerpo: tórax peludo, abdomen anillado, cabeza con ojos compuestos
+    bola(m, 0, 40, 1, 5.5, 6.5, 5.5, lambda x, y, z: FUEGO_C[2] if h(x, y, z) > 0.82 else CARBON[int(h(x, y, z) * 2.9)])
+    for i in range(8):
+        y = 33 - i * 2.6
+        r = 4.6 - i * 0.45
+        bola(m, 0, y, -1 - i * 0.6, r, 1.6, r, FUEGO_C[3] if i % 2 else CARBON[1])
+    bola(m, 0, 48, 3, 4, 3.6, 4, CARBON[0])
+    for sx in (-1, 1):
+        bola(m, sx * 3, 48.5, 5.5, 2.2, 2.4, 2, lambda x, y, z: FUEGO_C[1] if h(x, y, z) > 0.5 else FUEGO_C[3])
+        antena = curva((sx * 1.5, 51, 4), (sx * 8, 62, 8), (sx * 14, 66, 2), 14)
+        tubo(m, antena, [0.5] * len(antena), CARBON[2])
+        for k, p in enumerate(antena[2::2]):                           # antenas plumosas de chispas
+            tubo(m, [p, (p[0] + sx * 1.5, p[1] + 2.5, p[2] + 1)], [0.35, 0.3], FUEGO_C[1 if k % 2 else 2])
+        for j in range(3):                                             # patas
+            tubo(m, [(sx * 3, 38 - j * 2, 3), (sx * 8, 32 - j * 3, 6), (sx * 9, 26 - j * 3, 7)], [0.6, 0.5, 0.4], CARBON[0])
+    # estela de ceniza ardiente bajo el abdomen
+    for k in range(14):
+        c = (rnd.uniform(-2, 2), 12 - k * 0.6, -6 - k * 0.5)
+        bola(m, *c, 1 + k * 0.1, 1, 1 + k * 0.1, FUEGO_C[2] if k % 2 else (90, 70, 70))
+    return m
+
+
+# ============================================================================= FUEGO 2 · Genio de las Brasas
+def genio_brasas():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(12)
+    PIEL = [(196, 60, 34), (170, 44, 28), (220, 84, 44)]
+    _suelo_lava(m, rnd, 30)
+    sello(m, 28, FUEGO_C[4], ORO_F[0], 8, salto=3)
+
+    def piel(x, y, z):
+        if abs(math.sin(x * 0.7 + y * 0.35) * math.cos(z * 0.6 - y * 0.2)) > 0.93:
+            return ORO_F[0]                                            # runas doradas en la piel
+        return PIEL[int(h(x, y, z) * 2.9)]
+
+    # lámpara de bronce en el suelo
+    bola(m, 0, 4, 0, 9, 3.6, 6, ORO_F[1])
+    bola(m, 0, 7, 0, 4, 1.4, 3, ORO_F[0])
+    tubo(m, [(0, 4, 6), (0, 6, 12), (0, 9, 15)], [2.2, 1.4, 1], ORO_F[1])     # pico de la lámpara
+    tubo(m, [(0, 4, -6), (0, 9, -10), (0, 5, -12)], [1, 1, 1], ORO_F[2])      # asa
+    # cola de humo y fuego que sale del pico y sube en espiral hasta la cintura
+    for k in range(40):
+        t = k / 39
+        a = t * math.tau * 1.6
+        c = (math.cos(a) * (6 - t * 3), 10 + t * 22, 12 - t * 12 + math.sin(a) * (6 - t * 3))
+        r = 2.2 + t * 5
+        bola(m, *c, r, r * 0.85, r, lambda x, y, z, t=t: degradado(FUEGO_C, 0.55 - t * 0.45 + h(x, y, z) * 0.25) if h(x, y, z, 3) > 0.12 else (90, 60, 50))
+    # torso musculoso
+    bola(m, 0, 40, 0, 10, 9, 7, piel)
+    bola(m, 0, 47, 0, 12, 6, 7.5, piel)
+    for sx in (-1, 1):
+        bola(m, sx * 4.5, 46, 5.5, 4, 3, 2, piel)                     # pectorales
+    bola(m, 0, 44, 7.5, 2, 2.4, 1.2, (120, 230, 255))                   # gema en el pecho
+    bola(m, 0, 33, 0, 8.5, 1.2, 6.5, ORO_F[1])                          # faja dorada
+    # cabeza: llama en la coronilla, cuernos, ojos, barba de fuego
+    HY = 58
+    bola(m, 0, HY, 1, 6, 6.5, 6, piel)
+    for sx in (-1, 1):
+        m.box(sx * 2.5 - (2 if sx < 0 else 0), HY + 1, 6, 2, 1, 1, FUEGO_C[0])
+        cono(m, (sx * 2, HY + 2.5, 6), (sx * 5, HY + 3.5, 5), 0.8, (60, 16, 16))
+        cuerno = curva((sx * 5, HY + 3, 0), (sx * 11, HY + 6, -2), (sx * 10, HY + 13, -6), 12)
+        tubo(m, cuerno, [1.8 - k * 0.12 for k in range(len(cuerno))], (40, 26, 24))
+        bola(m, sx * 6.2, HY - 1, 1, 1, 1.6, 1, ORO_F[0])                 # aros
+    m.box(-2, HY - 3, 6, 4, 1, 1, (60, 16, 16))
+    for i in range(6):                                                 # barba de fuego
+        _llama(m, ((i - 2.5) * 1.3, HY - 4, 5), ((i - 2.5) * 1.8, HY - 13 - (2.5 - abs(i - 2.5)) * 1.5, 7), 1.2)
+    for i in range(7):                                                 # moño de llamas
+        a = (i - 3) * 0.3
+        _llama(m, (math.sin(a) * 2, HY + 5, 0), (math.sin(a) * 7, HY + 18 + (3 - abs(i - 3)) * 2.5, -4), 1.8)
+    # cuatro brazos: los de arriba sostienen soles de fuego, los de abajo una cimitarra y un orbe
+    for sx in (-1, 1):
+        bola(m, sx * 12, 49, 0, 4.5, 4, 4.5, piel)
+        tubo(m, [(sx * 13, 50, 0), (sx * 22, 58, 2), (sx * 24, 69, 4)], [3.2, 2.8, 2.6], piel)
+        bola(m, sx * 22, 58, 2, 3, 0.9, 3, ORO_F[1])
+        c = (sx * 26, 77, 5)
+        bola(m, *c, 6.5, 6.5, 6.5, lambda x, y, z, c=c: degradado(FUEGO_C, (math.dist((x, y, z), c) / 6.6) ** 3 * 0.55 + h(x, y, z) * 0.12))
+        for k in range(12):
+            a = math.tau * k / 12
+            _llama(m, (c[0] + math.cos(a) * 6, c[1] + math.sin(a) * 6, c[2]), (c[0] + math.cos(a) * 12, c[1] + math.sin(a) * 12 + 2, c[2] - 1), 1.4)
+        tubo(m, [(sx * 11, 44, 1), (sx * 18, 38, 6), (sx * 16, 32, 11)], [2.8, 2.5, 2.4], piel)
+        bola(m, sx * 18, 38, 6, 2.6, 0.9, 2.6, ORO_F[1])
+    # cimitarra (derecha) y orbe (izquierda)
+    tubo(m, [(16, 32, 11), (16, 30, 14)], [0.9, 0.9], ORO_F[2])
+    filo = curva((16, 30, 14), (22, 18, 22), (20, 4, 18), 16)
+    for k, p in enumerate(filo):
+        ancho = 4.2 * math.sin(math.pi * min(1, k / 14)) + 0.6
+        for w in range(int(ancho * 2) + 1):
+            for g in range(2):
+                m.put(p[0] - g, p[1] + w * 0.5, p[2] - w * 0.4, FUEGO_C[1] if w <= 1 else (226, 222, 234))
+    c = (-16, 30, 13)
+    bola(m, *c, 3, 3, 3, lambda x, y, z: degradado(FUEGO_C, (math.dist((x, y, z), c) / 3.2) ** 3 * 0.5))
+    return m
+
+
+# ============================================================================= FUEGO 3 · Escorpión de Magma
+def escorpion_magma():
+    global ESC
+    ESC = 1.35
+    m = ModeloEscalado()
+    rnd = random.Random(21)
+
+    def caparazon(x, y, z):
+        if round(z) % 5 == 0 and h(x, 0, z) > 0.25:
+            return degradado(FUEGO_C, 0.2 + h(x, y, z) * 0.4)        # juntas de lava entre placas
+        return OBSID[int(h(x // 2, y // 2, z // 2) * 3.99) % 4]
+
+    _suelo_lava(m, rnd, 36, 2)
+    sello(m, 34, FUEGO_C[4], FUEGO_C[2], 6, cz=2)
+    # cuerpo: cefalotórax y abdomen de placas
+    bola(m, 0, 14, 8, 11, 6, 10, caparazon)
+    for i in range(5):
+        bola(m, 0, 14 - i * 0.3, -4 - i * 5.5, 12 - i * 0.6, 5.5, 4, caparazon)
+    # ocho patas articuladas
+    for sx in (-1, 1):
+        for i, zz in enumerate((12, 6, 0, -6)):
+            rod = (sx * (19 + i), 22 - i, zz + 2 - i)
+            pie = (sx * (27 + i * 1.5), 0, zz + 4 - i * 2)
+            tubo(m, [(sx * 9, 13, zz), rod, pie], [2, 1.6, 0.8], caparazon)
+            cono(m, rod, (rod[0] + sx * 1, rod[1] + 4, rod[2]), 0.9, FUEGO_C[2])
+    # pinzas enormes levantadas al frente, con filo de magma
+    for sx in (-1, 1):
+        brazo = [(sx * 9, 15, 15), (sx * 18, 22, 22), (sx * 15, 26, 32)]
+        tubo(m, brazo, [3.2, 2.8, 3], caparazon)
+        pinza = (sx * 15, 27, 36)
+        bola(m, *pinza, 5, 4.5, 6, caparazon)
+        for dedo, dy in ((1, 2.5), (-1, -2.5)):
+            pts = curva((pinza[0], pinza[1] + dy, pinza[2] + 4), (pinza[0] + sx * 2, pinza[1] + dy * 2.2, pinza[2] + 10), (pinza[0], pinza[1] + dy * 0.6, pinza[2] + 15), 10)
+            tubo(m, pts, [2.4 - k * 0.2 for k in range(len(pts))], lambda x, y, z: FUEGO_C[1] if h(x, y, z) > 0.6 else OBSID[2])
+    # cabeza: racimo de ojos encendidos y quelíceros
+    for (x, y, r) in ((-2.5, 19, 1.3), (2.5, 19, 1.3), (-5, 18, 0.9), (5, 18, 0.9), (-1, 21, 0.8), (1, 21, 0.8)):
+        bola(m, x, y, 18, r, r, 0.8, FUEGO_C[0])
+    # cola: segmentos que suben en arco sobre el lomo y aguijón incandescente
+    cola = curva((0, 14, -28), (0, 52, -38), (0, 54, 4), 14)
+    for k, p in enumerate(cola):
+        r = 4.4 - k * 0.18
+        bola(m, *p, r, r, r, caparazon)
+        if k % 2 == 0:
+            cono(m, p, (p[0], p[1] + r + 2.5, p[2] - 1), 0.9, OBSID[2])
+    punta = cola[-1]
+    bola(m, punta[0], punta[1] - 2, punta[2] + 3, 4.6, 4.2, 5, lambda x, y, z: degradado(FUEGO_C, 0.1 + h(x, y, z) * 0.3))
+    aguijon = curva((punta[0], punta[1] - 4, punta[2] + 7), (punta[0], punta[1] - 10, punta[2] + 12), (punta[0], punta[1] - 16, punta[2] + 10), 10)
+    tubo(m, aguijon, [1.8 - k * 0.16 for k in range(len(aguijon))], lambda x, y, z: FUEGO_C[0] if y < punta[1] - 12 else FUEGO_C[1])
+    for k in range(5):                                                   # gotas de magma cayendo del aguijón
+        m.put(punta[0] + rnd.uniform(-1, 1), punta[1] - 20 - k * 5, punta[2] + 10, FUEGO_C[2])
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
-        ("Ígnaro, la Bestia de Magma", tigre_magma,
-         ["Rugido volcánico: la melena estalla en una ola de fuego", "Salta y deja grietas de lava donde cae",
-          "Bajo 30%: se le rompe la obsidiana y queda en llamas puras"]),
-        ("Volcarón, el Titán Volcán", golem_volcan,
-         ["Su cráter escupe bombas de lava por toda la arena", "Puñetazo de magma: abre ríos de lava en el suelo",
-          "Abre el pecho: si golpeas el núcleo, se enfría 5 s"]),
-        ("Pyrael, el Fénix del Infierno", fenix_carmesi,
-         ["Torbellino de fuego que arrastra al centro", "Grito ardiente: un chorro de fuego en línea",
-          "Renace una vez de sus cenizas, más grande y furioso"]),
+        ("Cenizara, la Polilla de Brasas", polilla_brasas,
+         ["Los ojos de sus alas miran: quien los ve queda hechizado", "Cada aleteo suelta una lluvia de ceniza ardiente",
+          "Atrae a todos hacia su luz, como polillas a la llama"]),
+        ("Azhar, el Genio de las Brasas", genio_brasas,
+         ["Sus dos soles de fuego caen sobre la arena", "Cimitarra de brasa: tajos que dejan fuego en el suelo",
+          "Si rompes su lámpara, queda atado y pierde la mitad de su poder"]),
+        ("Scorvax, el Escorpión de Magma", escorpion_magma,
+         ["Aguijón incandescente: quema y envenena", "Sus pinzas atrapan y arrojan", "Se entierra en la lava y emerge bajo el grupo"]),
     ]),
     ("agua", "Agua (y hielo)", (70, 180, 255), (4, 16, 40), [
         ("Abisalia, el Leviatán del Abismo", leviatan_abismo,
