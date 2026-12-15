@@ -1,9 +1,9 @@
 extends RefCounted
 ## Elementos de las habilidades (decisión del dueño, 12 dic 2026).
-##   Ciclo de 4: Agua > Fuego > Tierra > Eléctrico > Agua (cada uno le gana a 1 y pierde contra 1).
-##   El hielo es parte del agua y la naturaleza es parte de la tierra.
+##   Ciclo de 4: Agua > Fuego > Naturaleza > Eléctrico > Agua (cada uno le gana a 1 y pierde contra 1).
+##   El hielo es parte del agua y la tierra es parte de la naturaleza (15 dic 2026: el elemento se llama solo Naturaleza).
 ##   Luz y Oscuridad aparte: cada una le gana a la otra.
-##   Un objetivo PETRIFICADO cuenta como Tierra mientras dura la piedra.
+##   Un objetivo PETRIFICADO cuenta como Naturaleza mientras dura la piedra.
 ##   Sin elemento = físico (golpes normales y el resto de las habilidades): siempre neutro.
 ## La habilidad lo trae en "elemento" (juego/datos/habilidades.json). El monstruo lo traerá en "elemento" de
 ## juego/datos/monstruos.json: por ahora ninguno lo tiene, así que todavía no cambia el daño (vendrán el pato de
@@ -14,17 +14,17 @@ const EFICAZ := 1.25
 const RESISTE := 0.8
 const LE_GANA := {
 	"agua": ["fuego"],          # apaga el fuego
-	"fuego": ["tierra"],        # quema la tierra y las plantas
-	"tierra": ["electrico"],    # descarga el rayo
+	"fuego": ["naturaleza"],    # quema las plantas y la tierra
+	"naturaleza": ["electrico"],  # la tierra descarga el rayo
 	"electrico": ["agua"],      # el agua conduce
 	"luz": ["oscuridad"],
 	"oscuridad": ["luz"],
 }
-const PARTE_DE := {"hielo": "agua", "naturaleza": "tierra"}   # el hielo cuenta como agua; la naturaleza, como tierra
-const NOMBRE := {"agua": "Agua", "fuego": "Fuego", "electrico": "Eléctrico", "tierra": "Tierra", "luz": "Luz", "oscuridad": "Oscuridad"}
+const PARTE_DE := {"hielo": "agua", "tierra": "naturaleza"}   # el hielo cuenta como agua; la tierra, como naturaleza
+const NOMBRE := {"agua": "Agua", "fuego": "Fuego", "electrico": "Eléctrico", "naturaleza": "Naturaleza", "luz": "Luz", "oscuridad": "Oscuridad"}
 const COLOR := {
 	"agua": Color8(90, 170, 255), "fuego": Color8(255, 130, 50), "electrico": Color8(255, 226, 70),
-	"tierra": Color8(170, 130, 80),
+	"naturaleza": Color8(120, 170, 80),
 	"luz": Color8(255, 244, 170), "oscuridad": Color8(170, 110, 230),
 }
 
@@ -53,12 +53,12 @@ static func color(e: String) -> Color:
 
 
 ## Elemento de un objetivo del mundo: solo los monstruos (y jefes) con "elemento" en sus datos.
-## Petrificado: Tierra mientras dura la piedra.
+## Petrificado: Naturaleza mientras dura la piedra.
 static func de_objetivo(o: Object) -> String:
 	if o == null or not o.has_method("recibir_golpe"):
 		return ""
 	var est = EstadosH.si_hay(o as Node3D) if o is Node3D else null
 	if est != null and est.tiene("petrificado"):
-		return "tierra"
+		return "naturaleza"
 	var d = o.get("datos")
 	return str(d.get("elemento", "")) if d is Dictionary else ""

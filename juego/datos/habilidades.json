@@ -14,7 +14,7 @@
    "definitiva": 30
   },
   "efectos_pasivas": "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza.",
-  "elementos": "Ciclo: Agua > Fuego > Tierra > Eléctrico > Agua (el hielo es parte del agua; la naturaleza, de la tierra). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Tierra. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd"
+  "elementos": "Ciclo: Agua > Fuego > Naturaleza > Eléctrico > Agua (el hielo es parte del agua; la tierra, de la naturaleza). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Naturaleza. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd"
  },
  "razas": [
   {
@@ -670,7 +670,7 @@
          "s": 2
         }
        },
-       "elemento": "tierra",
+       "elemento": "naturaleza",
        "id": "mau_egipcio__flecha_de_enredadera"
       },
       {
@@ -1802,7 +1802,7 @@
          "valor": 40
         }
        },
-       "elemento": "tierra",
+       "elemento": "naturaleza",
        "id": "mastin_tibetano__temblor"
       },
       {
@@ -1834,7 +1834,7 @@
          "valor": 2
         }
        },
-       "elemento": "tierra",
+       "elemento": "naturaleza",
        "id": "mastin_tibetano__avalancha"
       }
      ]
@@ -2101,7 +2101,7 @@
          "s": 2
         }
        },
-       "elemento": "tierra",
+       "elemento": "naturaleza",
        "id": "golden_retriever__raices_atrapantes"
       },
       {
@@ -2149,7 +2149,7 @@
         "duracion": 6,
         "retraso": 0.6
        },
-       "elemento": "tierra",
+       "elemento": "naturaleza",
        "id": "golden_retriever__bosque_vivo"
       }
      ]
@@ -2212,7 +2212,7 @@
          "s": 1
         }
        },
-       "elemento": "tierra",
+       "elemento": "naturaleza",
        "id": "labrador__garras_del_abismo"
       },
       {
@@ -2300,7 +2300,7 @@
          "s": 2
         }
        },
-       "elemento": "tierra",
+       "elemento": "naturaleza",
        "id": "labrador__mirada_de_piedra"
       },
       {
@@ -2383,7 +2383,7 @@
         },
         "revela": true
        },
-       "elemento": "tierra",
+       "elemento": "naturaleza",
        "id": "labrador__sello_de_piedra"
       },
       {

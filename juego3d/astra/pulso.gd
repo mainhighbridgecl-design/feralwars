@@ -120,7 +120,7 @@ func _process(delta: float) -> void:
 		var vuelo := float((i*13)%9)/8.0
 		if elemento in ["fuego","luz"]:
 			pos.y += t*(0.42+vuelo*1.35)
-		elif elemento in ["agua","tierra"]:
+		elif elemento in ["agua","naturaleza","tierra"]:
 			pos.y += (0.22+vuelo*0.74)*4.0*t*(1.0-t)
 		elif elemento == "oscuridad":
 			pos = pos.rotated(Vector3.UP,1.4*t)

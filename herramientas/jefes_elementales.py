@@ -3905,6 +3905,388 @@ def anguila_tormenta():
     return m
 
 
+# ============================================================================= NATURALEZA · paletas comunes
+HOJA_N = [(196, 244, 130), (140, 210, 84), (90, 166, 66), (56, 118, 54), (36, 82, 42)]
+BIOV_N = [(246, 255, 214), (190, 255, 130), (110, 232, 110), (50, 170, 96)]
+CORTEZA_N = [(118, 84, 56), (94, 66, 44), (72, 50, 34), (50, 34, 24)]
+AMBAR_N = [(255, 240, 180), (255, 200, 90), (230, 146, 40), (164, 92, 30)]
+PETALO_N = [(255, 190, 226), (250, 120, 190), (214, 64, 150), (140, 34, 104)]
+
+
+def _norm(v):
+    n = math.sqrt(sum(c * c for c in v)) or 1
+    return tuple(c / n for c in v)
+
+
+def _suelo_raices(m, rnd, r, cz=0, brillo=BIOV_N[2]):
+    """Claro del bosque: musgo, pasto, flores y raíces que se arrastran desde el centro."""
+    for x in range(-r, r + 1):
+        for z in range(-r, r + 1):
+            d = math.dist((x, z), (0, 0))
+            if d < r - 3 and h(x, 0, z, 9) > 0.45:
+                m.put(x, 0, z + cz, HOJA_N[3] if h(x, 1, z) > 0.4 else HOJA_N[4])
+                if h(x, 2, z, 3) > 0.93:
+                    m.put(x, 1, z + cz, HOJA_N[1])
+                    m.put(x, 2, z + cz, HOJA_N[0])
+                elif h(x, 2, z, 4) > 0.975:
+                    m.put(x, 1, z + cz, PETALO_N[1] if h(x, 0, z, 5) > 0.5 else (255, 240, 140))
+    for k in range(9):
+        a = math.tau * k / 9 + rnd.uniform(-0.2, 0.2)
+        pts = []
+        for i in range(12):
+            t = i / 11
+            rr = 4 + t * (r - 2)
+            pts.append((math.cos(a + math.sin(t * 5) * 0.25) * rr, 0.6 + math.sin(t * 9) * 0.6, cz + math.sin(a + math.sin(t * 5) * 0.25) * rr))
+        tubo(m, pts, [2.2 - 1.7 * i / 11 for i in range(12)], lambda x, y, z: brillo if h(x, y, z, 7) > 0.93 else CORTEZA_N[int(h(x, y, z) * 3.99)])
+
+
+def _luciernagas(m, rnd, n, zona, cols=BIOV_N[:2]):
+    x0, x1, y0, y1, z0, z1 = zona
+    for i in range(n):
+        p = (rnd.uniform(x0, x1), rnd.uniform(y0, y1), rnd.uniform(z0, z1))
+        m.put(*p, cols[i % len(cols)])
+
+
+def _arbolito(m, rnd, base, alto, copa, fruto=AMBAR_N[1]):
+    tope = (base[0] + rnd.uniform(-1, 1), base[1] + alto, base[2] + rnd.uniform(-1, 1))
+    tubo(m, [base, ((base[0] + tope[0]) / 2 + rnd.uniform(-1, 1), base[1] + alto * 0.5, (base[2] + tope[2]) / 2), tope],
+         [1.4, 1.0, 0.7], lambda x, y, z: CORTEZA_N[int(h(x, y, z) * 3.99)])
+    for k in range(3):
+        c = (tope[0] + rnd.uniform(-copa * 0.5, copa * 0.5), tope[1] + rnd.uniform(-1, copa * 0.4), tope[2] + rnd.uniform(-copa * 0.5, copa * 0.5))
+        bola(m, *c, copa, copa * 0.75, copa,
+             lambda x, y, z: fruto if h(x, y, z, 6) > 0.95 else (HOJA_N[0] if y > c[1] + copa * 0.3 else HOJA_N[1 + int(h(x, y, z) * 2.99)]))
+
+
+# ============================================================================= NATURALEZA A · Pétrok, el Rinoceronte Monolito (mejorado)
+def rinoceronte_coloso():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(8)
+    ROCA = [(158, 148, 134), (132, 122, 110), (108, 100, 92), (82, 74, 70)]
+    MUSGO = [(126, 176, 78), (96, 148, 62), (70, 118, 52)]
+
+    def roca(x, y, z):
+        cx, cy, cz = (x + 100) % 6, (y + 100) % 5, (z + 100 + ((y + 100) // 5) * 3) % 7
+        k = h((x + 100) // 6, (y + 100) // 5, (z + 100) // 7)
+        if cx == 0 or cy == 0 or cz == 0:
+            return AMBAR_N[1] if k > 0.72 else ROCA[3]             # grietas con ámbar encendido adentro
+        if y > 33 and k > 0.6:
+            return MUSGO[int(h(x, y, z) * 2.99)]
+        if k > 0.94:
+            return (190, 180, 160)                                 # liquen claro
+        return ROCA[int(k * 2.99)]
+
+    _suelo_raices(m, rnd, 34, 2, AMBAR_N[1])
+    sello(m, 34, AMBAR_N[3], AMBAR_N[1], 4, cz=2, salto=1)
+    # grietas encendidas que salen de las patas
+    for sx in (-1, 1):
+        for zz in (12, -14):
+            for k in range(3):
+                a = rnd.uniform(0, math.tau)
+                zigzag(m, (sx * 11, 0.2, zz), (sx * 11 + math.cos(a) * 16, 0.2, zz + math.sin(a) * 16), AMBAR_N[1], rnd, 6, 0.6, 2)
+            for k in range(4):                                     # piedras que saltan del golpe
+                p = (sx * 11 + rnd.uniform(-8, 8), rnd.uniform(1, 6), zz + rnd.uniform(-8, 8))
+                bola(m, *p, 1.2, 1, 1.2, ROCA[int(rnd.random() * 3)])
+    bola(m, 0, 28, -2, 16, 15, 24, roca)
+    bola(m, 0, 31, 13, 15, 14, 12, roca)
+    bola(m, 0, 40, 6, 11, 6, 9, roca)                              # joroba de los hombros
+    for sx in (-1, 1):
+        for zz in (12, -14):
+            tubo(m, [(sx * 10, 24, zz), (sx * 11.5, 12, zz), (sx * 11.5, 3, zz)], [7, 6, 6.5], roca)
+            bola(m, sx * 11.5, 2, zz + 1, 7, 2.2, 7, ROCA[3])
+            for t in (-3, 0, 3):
+                cono(m, (sx * 11.5 + t, 1.5, zz + 6), (sx * 11.5 + t, 0.5, zz + 9), 1.3, AMBAR_N[2], 0.4)   # uñas de ámbar
+            # brazaletes de piedra con runas que brillan
+            bola(m, sx * 11.5, 15, zz, 7.4, 1.4, 7.4, lambda x, y, z: AMBAR_N[0] if h(x, y, z, 3) > 0.75 else ROCA[3])
+            # enredaderas con flores que cuelgan de la panza
+            for v in range(2):
+                x0 = sx * (6 + v * 4)
+                pts = [(x0, 20, zz * 0.5 + v * 3), (x0 + sx * 1, 14, zz * 0.5 + v * 3 + 1), (x0, 9 + v * 2, zz * 0.5 + v * 3)]
+                tubo(m, pts, [0.6, 0.6, 0.5], HOJA_N[3])
+                m.put(*pts[-1], PETALO_N[1])
+    # placas de armadura en los costados con runas encendidas
+    for sx in (-1, 1):
+        for zz in (-16, -4, 8):
+            m.box(sx * 16 - (2 if sx > 0 else 0), 21, zz, 2, 14, 10, ROCA[1])
+            m.box(sx * 16 - (2 if sx > 0 else 0) + (1 if sx > 0 else 0), 24, zz + 4, 1, 8, 1, AMBAR_N[1])
+            m.box(sx * 16 - (2 if sx > 0 else 0) + (1 if sx > 0 else 0), 27, zz + 2, 1, 1, 5, AMBAR_N[1])
+    # cabeza: frente acorazada, ojos de ámbar, hocico con aliento de polvo dorado
+    HZ, HY = 31, 29
+    bola(m, 0, HY, HZ, 13, 11, 11, roca)
+    bola(m, 0, HY - 3, HZ + 10, 10, 7.5, 8, roca)
+    bola(m, 0, HY + 8, HZ + 1, 12, 3, 7, ROCA[2])                  # ceja de piedra
+    m.box(-6, HY - 7, HZ + 14, 12, 2, 2, ROCA[3])
+    for sx in (-1, 1):
+        _ojo(m, (sx * 7.5, HY + 3, HZ + 8), 1.9, AMBAR_N[1])
+        bola(m, sx * 9, HY + 8, HZ - 4, 2.5, 4.5, 2.2, roca)        # orejas
+    # cuerno gigante de ámbar con núcleo de luz y anillos de oro
+    base_c, punta_c = (0, HY + 2, HZ + 15), (0, HY + 28, HZ + 26)
+    largo = math.dist(base_c, punta_c)
+    cono(m, base_c, punta_c, 7, lambda x, y, z: degradado(AMBAR_N, 0.92 - math.dist((x, y, z), base_c) / largo * 0.9), 0.6)
+    cono(m, (0, HY + 8, HZ + 6), (0, HY + 18, HZ + 9), 3.6, lambda x, y, z: degradado(AMBAR_N, 0.9 - (y - HY - 8) / 12))
+    for k in range(4):
+        t = 0.18 + k * 0.17
+        c = tuple(base_c[j] + (punta_c[j] - base_c[j]) * t for j in range(3))
+        bola(m, *c, 6.4 * (1 - t) + 0.8, 0.8, 6.4 * (1 - t) + 0.8, (250, 214, 100))
+    for k in range(6):                                             # chispas de ámbar en la punta
+        p = (rnd.uniform(-6, 6), punta_c[1] + rnd.uniform(-2, 8), punta_c[2] + rnd.uniform(-4, 6))
+        m.put(*p, AMBAR_N[0])
+    # lomo: un pequeño bosque, cristales de ámbar y un menhir
+    for i in range(7):
+        z = -20 + i * 6
+        cono(m, (rnd.uniform(-5, 5), 39, z), (rnd.uniform(-8, 8), 48 + rnd.uniform(0, 4), z - 2), 2.4,
+             lambda x, y, z: degradado(AMBAR_N, 1 - (y - 39) / 13))
+    for p in ((-7, 40, -12), (6, 41, -2), (-3, 43, 4), (8, 38, -18)):
+        _arbolito(m, rnd, p, rnd.uniform(6, 9), 3.2)
+    # anillo de rocas que orbitan sobre el lomo, unidas por hilos de polvo de ámbar
+    prev = None
+    for i in range(11):
+        a = math.tau * i / 11
+        p = (math.cos(a) * 24, 58 + math.sin(a * 2) * 3, -2 + math.sin(a) * 26)
+        r = rnd.uniform(2.6, 4.4)
+        bola(m, *p, r, r * 0.8, r, lambda xx, yy, zz: AMBAR_N[1] if h(xx, yy, zz) > 0.84 else
+             (MUSGO[1] if yy > p[1] + r * 0.4 else ROCA[int(h(xx, yy, zz) * 2.99)]))
+        if prev and i % 2:
+            tubo(m, [prev, p], [0.3, 0.3], AMBAR_N[0], paso=0.7)
+        prev = p
+    tubo(m, [(0, 30, -25), (0, 24, -31), (0, 22, -33)], [2.4, 1.4, 1], roca)
+    _luciernagas(m, rnd, 60, (-34, 34, 2, 70, -34, 38), [AMBAR_N[0], AMBAR_N[1], BIOV_N[1]])
+    return m
+
+
+# ============================================================================= NATURALEZA B · Floravora, la Reina Carnívora
+def _trampa(m, H, D, esc, rnd):
+    """Boca de planta carnívora: dos lóbulos abiertos hacia D, con dientes largos y la garganta encendida."""
+    D = _norm(D)
+    lado = _norm((D[2], 0, -D[0]))
+    up = _norm((D[1] * lado[2] - D[2] * lado[1], D[2] * lado[0] - D[0] * lado[2], D[0] * lado[1] - D[1] * lado[0]))
+    if up[1] < 0:
+        up = tuple(-c for c in up)
+    L, W = 13 * esc, 8 * esc
+    for signo in (1, -1):
+        ang = math.radians(38) * signo
+        Dl = _norm(tuple(D[k] * math.cos(ang) + up[k] * math.sin(ang) for k in range(3)))
+        N = _norm(tuple(up[k] * math.cos(ang) - D[k] * math.sin(ang) for k in range(3)))
+        N = tuple(c * signo for c in N)                            # normal hacia afuera del lóbulo
+        paso = 0.45
+        t = 0.0
+        while t <= L:
+            e_t = (t - L / 2) / (L / 2)
+            wmax = W * math.sqrt(max(0.0, 1 - e_t * e_t))
+            s = -wmax
+            while s <= wmax:
+                e = (s / W) ** 2 + e_t ** 2
+                bulto = 2.6 * esc * (1 - e)
+                base = tuple(H[k] + lado[k] * s + Dl[k] * t + N[k] * bulto for k in range(3))
+                adentro = tuple(base[k] - N[k] * 0.9 for k in range(3))
+                vena = abs(math.sin(s * 0.9 + t * 0.2)) < 0.12
+                m.put(*base, HOJA_N[3] if not vena else (170, 40, 60))
+                m.put(*adentro, degradado([(255, 200, 220), PETALO_N[1], PETALO_N[2], (120, 20, 60)], 1 - e))
+                if e > 0.86 and t > L * 0.25:
+                    if rnd.random() < 0.22:                        # dientes del borde
+                        out = tuple(base[k] - N[k] * 2.5 * esc + (base[k] - H[k] - Dl[k] * L * 0.5) * 0.25 for k in range(3))
+                        cono(m, base, out, 0.7 * esc, (236, 250, 214), 0.25)
+                    else:
+                        m.put(*base, HOJA_N[1])
+                s += paso
+            t += paso
+    # garganta: orbe de polen que brilla y gotas de néctar ácido
+    O = tuple(H[k] + D[k] * 3 * esc for k in range(3))
+    bola(m, *O, 3 * esc, 3 * esc, 3 * esc, lambda x, y, z: degradado(BIOV_N, (math.dist((x, y, z), O) / (3.1 * esc)) ** 2))
+    for k in range(4):
+        g = tuple(H[k2] + D[k2] * rnd.uniform(4, 9) * esc + lado[k2] * rnd.uniform(-4, 4) * esc for k2 in range(3))
+        tubo(m, [g, (g[0], g[1] - 4 * esc, g[2])], [0.5, 0.3], BIOV_N[1])
+    return lado, up
+
+
+def flor_carnivora():
+    global ESC
+    ESC = 1.45
+    m = ModeloEscalado()
+    rnd = random.Random(31)
+    _suelo_raices(m, rnd, 34)
+    sello(m, 34, HOJA_N[3], BIOV_N[2], 7, salto=3)
+    CAM = (0.62, 0.15, 0.66)
+
+    def tallo_col(x, y, z):
+        if h(x, y, z, 2) > 0.9:
+            return BIOV_N[2]
+        return HOJA_N[2 + int(h(x, y // 2, z) * 2.99)]
+
+    # bulbo y hojas gigantes en la base
+    bola(m, 0, 6, 0, 11, 7, 11, lambda x, y, z: PETALO_N[3] if h(x, y, z, 4) > 0.85 else HOJA_N[3 + int(h(x, y, z) * 1.99)])
+    for k in range(7):
+        a = math.tau * k / 7 + 0.2
+        punta = (math.cos(a) * 30, 1 + (k % 2) * 3, math.sin(a) * 30)
+        medio = (math.cos(a) * 16, 9, math.sin(a) * 16)
+        lado = (-math.sin(a) * 6, 0, math.cos(a) * 6)
+        _poligono(m, (math.cos(a) * 6, 7, math.sin(a) * 6),
+                  [tuple(medio[j] + lado[j] for j in range(3)), punta, tuple(medio[j] - lado[j] for j in range(3))],
+                  lambda x, y, z: HOJA_N[1] if h(x, y, z) > 0.75 else HOJA_N[2], 2)
+        tubo(m, [(math.cos(a) * 6, 8, math.sin(a) * 6), medio, punta], [0.7, 0.6, 0.4], HOJA_N[0])
+    # tallo grueso y retorcido con espinas
+    tallo = curva((0, 8, 0), (-6, 30, -6), (2, 48, 2), 16)
+    tubo(m, tallo, [6.5 - k * 0.18 for k in range(len(tallo))], tallo_col)
+    for i in range(2, len(tallo) - 2):
+        p = tallo[i]
+        a = i * 2.1
+        d = (math.cos(a), 0.3, math.sin(a))
+        r = 6.5 - i * 0.18
+        cono(m, tuple(p[k] + d[k] * r * 0.8 for k in range(3)), tuple(p[k] + d[k] * (r + 4) for k in range(3)), 1.1, (230, 220, 170), 0.2)
+    # halo de pétalos enormes detrás de la boca, abiertos hacia la cámara
+    H = (4, 54, 5)
+    CAMn = _norm(CAM)
+    ladoC = _norm((CAMn[2], 0, -CAMn[0]))
+    upC = _norm((CAMn[1] * ladoC[2] - CAMn[2] * ladoC[1], CAMn[2] * ladoC[0] - CAMn[0] * ladoC[2], CAMn[0] * ladoC[1] - CAMn[1] * ladoC[0]))
+    if upC[1] < 0:
+        upC = tuple(-c for c in upC)
+    centro = tuple(H[j] - CAMn[j] * 4 for j in range(3))
+
+    def petalo(x, y, z):
+        d = math.dist((x, y, z), centro) / 28
+        if abs(math.sin(math.atan2(y - centro[1], x - centro[0]) * 9)) < 0.08 and d > 0.3:
+            return PETALO_N[3]                                       # vena
+        return degradado([PETALO_N[3], PETALO_N[2], PETALO_N[1], PETALO_N[0]], d)
+    for k in range(10):
+        a = math.tau * k / 10 + 0.15
+        d = tuple(ladoC[j] * math.cos(a) + upC[j] * math.sin(a) for j in range(3))
+        perp = tuple(ladoC[j] * -math.sin(a) + upC[j] * math.cos(a) for j in range(3))
+        atras = -CAMn[0] * 5, -CAMn[1] * 5, -CAMn[2] * 5
+        medio = tuple(centro[j] + d[j] * 16 + atras[j] * 0.5 for j in range(3))
+        punta = tuple(centro[j] + d[j] * 28 + atras[j] for j in range(3))
+        _poligono(m, centro, [tuple(medio[j] + perp[j] * 7 for j in range(3)), tuple(punta[j] + perp[j] * 2 for j in range(3)),
+                              punta, tuple(punta[j] - perp[j] * 2 for j in range(3)), tuple(medio[j] - perp[j] * 7 for j in range(3))], petalo, 2)
+    bola(m, *H, 7, 6, 7, tallo_col)                                  # cabeza
+    _trampa(m, tuple(H[j] + CAM[j] * 5 for j in range(3)), CAM, 1.35, rnd)
+    # cuatro lianas con bocas más chicas que se enroscan alrededor
+    for k in range(4):
+        a = math.tau * k / 4 + 0.9
+        base = (math.cos(a) * 7, 8, math.sin(a) * 7)
+        fin = (math.cos(a) * 22, 26 + (k % 2) * 10, math.sin(a) * 22)
+        ctrl = (math.cos(a + 0.9) * 26, 6 + k * 3, math.sin(a + 0.9) * 26)
+        pts = curva(base, ctrl, fin, 14)
+        tubo(m, pts, [2.6 - i * 0.08 for i in range(len(pts))], tallo_col)
+        for i in range(1, len(pts), 3):
+            m.put(pts[i][0], pts[i][1] + 2.4, pts[i][2], (230, 220, 170))
+        dir_boca = _norm((math.cos(a) * 0.5 + CAM[0], 0.25, math.sin(a) * 0.5 + CAM[2]))
+        bola(m, *fin, 3.4, 3, 3.4, tallo_col)
+        _trampa(m, tuple(fin[j] + dir_boca[j] * 2 for j in range(3)), dir_boca, 0.55, rnd)
+    # esporas brillantes y polen flotando
+    for i in range(18):
+        p = (rnd.uniform(-30, 30), rnd.uniform(20, 80), rnd.uniform(-30, 30))
+        bola(m, *p, 0.9, 0.9, 0.9, BIOV_N[1] if i % 3 else AMBAR_N[0])
+    _luciernagas(m, rnd, 80, (-34, 34, 2, 85, -34, 34), [BIOV_N[0], BIOV_N[1], (255, 240, 150)])
+    return m
+
+
+# ============================================================================= NATURALEZA C · Musgarra, el Oso del Bosque Viejo
+def oso_bosque():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(12)
+    _suelo_raices(m, rnd, 32)
+    sello(m, 32, HOJA_N[3], BIOV_N[2], 5, salto=2)
+    MUSGO = [(132, 186, 82), (100, 156, 64), (74, 122, 54)]
+    HUESO = [(236, 226, 200), (210, 198, 170), (170, 158, 132)]
+
+    PELO = [(98, 60, 40), (82, 50, 34), (66, 40, 28), (44, 26, 20)]
+    TRONCO = [(132, 122, 104), (110, 100, 86), (88, 80, 70)]
+
+    def corteza(x, y, z):
+        surco = (x * 1.3 + z * 0.4 + h(0, y // 3, 0) * 2) % 4
+        k = h(x, y, z)
+        if y > 44 and h(x // 4, y // 3, z // 4, 3) > 0.45 and z < 4:
+            return MUSGO[int(k * 2.99)]                              # manto de musgo sobre los hombros
+        if surco < 0.9:
+            return BIOV_N[2] if h(x, y, z, 7) > 0.985 else PELO[3]  # surcos de corteza, a veces con savia que brilla
+        return PELO[int(k * 2.99)]
+
+    def cara(x, y, z):
+        return (150, 104, 68) if h(x, y, z) > 0.3 else (128, 88, 58)
+
+    # patas traseras plantadas, con raíces que se clavan en el suelo
+    for sx in (-1, 1):
+        tubo(m, [(sx * 8, 20, -3), (sx * 10, 10, 0), (sx * 10, 3, 3)], [8, 6.5, 6.5], corteza)
+        bola(m, sx * 10, 2, 5, 6.5, 2.5, 8, CORTEZA_N[3])
+        for k in range(4):
+            a = rnd.uniform(-1.2, 1.2) + (0 if sx > 0 else math.pi)
+            pts = [(sx * 10, 2, 3), (sx * 10 + math.cos(a) * 8, 0.5, 3 + math.sin(a) * 8), (sx * 10 + math.cos(a) * 15, 0.3, 3 + math.sin(a) * 15)]
+            tubo(m, pts, [2, 1.4, 0.6], lambda x, y, z: CORTEZA_N[int(h(x, y, z) * 3.99)])
+        for t in (-3, 0, 3):
+            cono(m, (sx * 10 + t, 1.5, 11), (sx * 10 + t, 0.3, 15), 1.2, HUESO[0], 0.3)
+    # cuerpo erguido
+    bola(m, 0, 20, -2, 13, 10, 11, corteza)                           # cadera
+    bola(m, 0, 33, 0, 14, 12, 11, corteza)                            # vientre
+    bola(m, 0, 47, 3, 19, 11, 13, corteza)                            # hombros anchos
+    bola(m, 0, 30, 8, 8, 10, 4, lambda x, y, z: (128, 88, 58) if h(x, y, z) > 0.3 else PELO[1])   # pecho más claro
+    # brazos alzados con garras de hueso
+    for sx in (-1, 1):
+        brazo = [(sx * 15, 49, 3), (sx * 23, 58, 8), (sx * 25, 71, 12)]
+        tubo(m, brazo, [7.5, 6, 5], corteza)
+        mano = brazo[-1]
+        bola(m, *mano, 5, 4, 5, corteza)
+        for k in range(4):
+            b = (mano[0] + sx * (k - 1.5) * 1.8, mano[1] + 2, mano[2] + 3)
+            punta = (b[0] + sx * 1.5, b[1] + 5, b[2] + 7)
+            tubo(m, curva(b, (b[0], b[1] + 5, b[2] + 2), punta, 6), [1.3, 1.2, 1.0, 0.8, 0.6, 0.4, 0.2],
+                 lambda x, y, z: HUESO[int(h(x, y, z) * 2.99)])
+        for v in range(1):                                           # liana que cuelga del brazo
+            p0 = brazo[1][0] + sx * (v - 1) * 2, brazo[1][1] - 3, brazo[1][2] + v
+            fin = (p0[0], p0[1] - 10 - v * 4, p0[2] + 1)
+            tubo(m, [p0, ((p0[0] + fin[0]) / 2 + sx, (p0[1] + fin[1]) / 2, p0[2]), fin], [0.6, 0.6, 0.5], HOJA_N[2])
+            m.put(*fin, HOJA_N[0] if v != 1 else PETALO_N[1])
+        # repisas de hongos que brillan en los costados
+        for k in range(4):
+            c = (sx * (13 - k * 0.5), 24 + k * 5, -4 + k * 2)
+            bola(m, c[0] + sx * 2, c[1], c[2], 3.2, 1, 3, lambda x, y, z: BIOV_N[1] if y > c[1] else (60, 120, 110))
+    # cabeza de oso rugiendo: orejas redondas, hocico largo con placa de hueso
+    HC = (0, 61, 7)
+    bola(m, *HC, 10, 9, 9.5, corteza)
+    bola(m, 0, 60, 11, 8, 7, 5, cara)                                                                       # cara más clara
+    bola(m, 0, 66, 9, 8, 3, 6, CORTEZA_N[3])                                                                 # ceño
+    tubo(m, [(0, 60, 12), (0, 59, 22)], [6, 4.6], cara)                                                     # hocico largo
+    tubo(m, [(0, 62.5, 13), (0, 61.5, 21)], [3.4, 2.6], lambda x, y, z: HUESO[int(h(x, y, z) * 2.99)])     # placa de hueso
+    bola(m, 0, 61, 23, 2.4, 1.8, 1.6, (34, 24, 20))                                                          # nariz
+    tubo(m, [(0, 54, 12), (0, 50, 21)], [4.6, 3.4], cara)                                                # mandíbula muy abierta
+    bola(m, 0, 56, 18, 3.6, 2.6, 3.4, (70, 16, 24))
+    bola(m, 0, 56, 17, 2, 1.5, 2, BIOV_N[1])                                                                # garganta encendida
+    for sx in (-1, 1):
+        cono(m, (sx * 3, 57.5, 21), (sx * 3, 53.5, 22), 1.0, HUESO[0], 0.25)                                # colmillos
+        cono(m, (sx * 2.6, 51.5, 20), (sx * 2.6, 55, 21), 0.9, HUESO[0], 0.25)
+        _ojo(m, (sx * 5, 65, 14), 2.1, BIOV_N[1])
+        bola(m, sx * 5, 67.5, 14, 3, 0.8, 1.5, (236, 226, 200))                                             # ceja de hueso
+        bola(m, sx * 8.5, 70, 4, 3.6, 3.6, 2.4, corteza)                                                    # orejas redondas
+        bola(m, sx * 8.5, 70, 5.6, 2, 2, 1, MUSGO[2])
+        # cuernos-rama que salen de la cabeza
+        rama = [(sx * 5, 68, 4), (sx * 11, 76, 2), (sx * 15, 83, -2)]
+        tubo(m, rama, [1.7, 1.3, 0.9], lambda x, y, z: TRONCO[int(h(x, y, z) * 2.99)])
+        tubo(m, [rama[1], (sx * 17, 78, 5)], [1, 0.6], CORTEZA_N[1])
+        bola(m, *rama[2], 2.4, 1.8, 2.4, lambda x, y, z: HOJA_N[int(h(x, y, z) * 2.99)])
+    for k in range(7):                                                # aliento de esporas que sale del rugido
+        p = (rnd.uniform(-3, 3), 55 + rnd.uniform(-2, 2), 22 + k * 2.2)
+        bola(m, *p, 0.8 + k * 0.25, 0.8 + k * 0.25, 0.8 + k * 0.25, BIOV_N[1] if k % 2 else BIOV_N[0])
+    # árbol viejo que le crece en la espalda, con frutos de ámbar
+    tronco = [(0, 46, -8), (-2, 60, -16), (1, 74, -20), (0, 84, -21)]
+    tubo(m, tronco, [5, 4, 3, 2], lambda x, y, z: TRONCO[int(h(x, y, z) * 2.99)])
+    for k in range(5):
+        a = math.tau * k / 5 + 0.4
+        p0 = tronco[2 if k % 2 else 1]
+        p1 = (p0[0] + math.cos(a) * 12, p0[1] + 7, p0[2] + math.sin(a) * 9)
+        tubo(m, [p0, p1], [1.6, 0.9], TRONCO[1])
+        bola(m, *p1, 6, 4.5, 6, lambda x, y, z, p1=p1: AMBAR_N[1] if h(x, y, z, 6) > 0.95 else
+             (HOJA_N[0] if y > p1[1] + 2 else HOJA_N[1 + int(h(x, y, z) * 2.99)]))
+    bola(m, 0, 88, -21, 8, 5, 7, lambda x, y, z: AMBAR_N[1] if h(x, y, z, 6) > 0.95 else
+         (HOJA_N[0] if y > 90 else HOJA_N[1 + int(h(x, y, z) * 2.99)]))
+    for k in range(10):                                               # hojas que caen
+        p = (rnd.uniform(-28, 28), rnd.uniform(5, 80), rnd.uniform(-26, 26))
+        m.put(*p, HOJA_N[1] if k % 2 else AMBAR_N[2])
+    _luciernagas(m, rnd, 70, (-32, 32, 2, 92, -32, 32))
+    girar(m, -20)
+    return m
+
+
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
         ("Ignarok, el Dragón de Magma", dragon_magma,
@@ -3928,13 +4310,16 @@ ELEMENTOS = [
          ["Pisotón: congela el suelo y deja a todos lentos", "Aliento helado: un cono que congela",
           "Ventisca: copos que giran y cortan alrededor"]),
     ]),
-    ("tierra", "Tierra (y naturaleza)", (230, 170, 70), (40, 28, 18), [
-        ("Pétrok, el Rinoceronte Monolito", rinoceronte_monolito,
-         ["Carga en línea recta que derriba", "Lanza las rocas que flotan en su lomo", "Petrifica a quien queda en su cuerno"]),
-        ("Silvano, el Ciervo Ancestral", ciervo_ancestral,
-         ["Raíces: atrapan los pies del grupo", "Esporas de sus hongos que envenenan", "Florece: cura a sí mismo y a los aliados"]),
-        ("Sahrak, el Devorador de las Dunas", devorador_dunas,
-         ["Se hunde y sale bajo tus pies", "Remolino de arena que traga al centro", "Escupe las rocas que se tragó"]),
+    ("naturaleza", "Naturaleza", (150, 200, 90), (10, 24, 14), [
+        ("Pétrok, el Rinoceronte Monolito", rinoceronte_coloso,
+         ["Carga en línea recta que parte el suelo", "Lanza las rocas que orbitan sobre su lomo",
+          "Clava el cuerno: quien queda cerca se petrifica"]),
+        ("Floravora, la Reina Carnívora", flor_carnivora,
+         ["Muerde con su boca gigante y traga al que atrapa", "Sus cuatro lianas con bocas atacan por todos lados",
+          "Suelta esporas que envenenan y duermen"]),
+        ("Musgarra, el Oso del Bosque Viejo", oso_bosque,
+         ["Zarpazo con garras de hueso que derriba", "Rugido de esporas que confunde al grupo",
+          "Echa raíces: el suelo atrapa y el árbol de su lomo lo cura"]),
     ]),
     ("electrico", "Eléctrico", (255, 226, 60), (6, 8, 28), [
         ("Raijú, el Gato del Trueno", raiju_gato,
@@ -3989,6 +4374,8 @@ def _fondo(W, H, luz, oscuro):
         luz = (70, 100, 210)
     elif luz == (255, 214, 130):                                # luz: cielo azul del alba, para que el oro y el blanco resalten
         luz = (70, 96, 180)
+    elif luz == (150, 200, 90):                                 # naturaleza: bosque de noche, para que el verde y el ámbar resalten
+        luz = (44, 96, 60)
     elif luz == (255, 120, 40):                                 # fuego: noche de brasas, para que la lava resalte
         luz = (170, 50, 20)
     img = Image.new("RGB", (W, H), oscuro)
@@ -4040,6 +4427,26 @@ def _efectos(img, elemento, luz, zona, centro, seed=1):
         for _ in range(40):                                                                   # burbujas
             x, y, r = rnd.uniform(x0, x1), rnd.uniform(y0, y1), rnd.uniform(3, 11)
             d.ellipse((x - r, y - r, x + r, y + r), outline=(200, 240, 255, 120), width=2)
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(1.5)))
+    elif e.startswith("naturaleza"):
+        suelo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(suelo).ellipse((cx - 560, y1 - 60, cx + 560, y1 + 120), fill=(140, 220, 110, 45))
+        img.alpha_composite(suelo.filter(ImageFilter.GaussianBlur(50)))
+        for k in range(14):                                                                   # rayos de sol entre los árboles
+            x = rnd.uniform(x0 - 200, x1)
+            d.polygon([(x, y0 - 100), (x + 50, y0 - 100), (x + 380, y1), (x + 300, y1)], fill=(230, 255, 180, 10))
+        img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(18)))
+        capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(capa)
+        for _ in range(110):                                                                  # luciérnagas y polen
+            x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+            r = rnd.uniform(1.5, 4.5)
+            d.ellipse((x, y, x + r, y + r), fill=rnd.choice(((200, 255, 140), (255, 240, 150), (150, 240, 120))) + (rnd.randint(70, 200),))
+        for _ in range(26):                                                                   # hojas que caen
+            x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+            a = rnd.uniform(0, math.tau)
+            pts = [(x + math.cos(a + k * math.pi / 2) * (9 if k % 2 == 0 else 4), y + math.sin(a + k * math.pi / 2) * (9 if k % 2 == 0 else 4)) for k in range(4)]
+            d.polygon(pts, fill=rnd.choice(((120, 190, 70), (90, 160, 60), (220, 160, 60))) + (150,))
         img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(1.5)))
     elif e.startswith("tierra"):
         suelo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
