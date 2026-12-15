@@ -736,13 +736,17 @@ static func descarga(ctx: Dictionary) -> void:
 			Kit.aura(obj, AZUL_CHISPA + [BLANCO], t_golpes, 0.7, 2.2, 0.015, 0.1)
 		if is_instance_valid(pegada[0]):
 			(pegada[0] as Node3D).scale = Vector3.ONE * (1.0 + 0.12 * n[0])
-		for k in 4:
+		for k in 9:
 			var ang := randf() * TAU
-			var fuera := c + Vector3(cos(ang), randf_range(-0.7, 0.9), sin(ang)) * randf_range(1.0, 1.6)
-			Kit.rayo(_e(vista), c, fuera, AZUL_CHISPA + [BLANCO], 0.3, 0.14, 0.07, 7.0)
+			var fuera := c + Vector3(cos(ang), randf_range(-0.8, 1.0), sin(ang)) * randf_range(1.4, 2.6)
+			var amarillo := k % 3 != 0
+			Kit.rayo(_e(vista), c, fuera, FURIA if amarillo else (AZUL_CHISPA + [BLANCO]), 0.4, 0.14,
+					0.1 if amarillo else 0.07, 6.0)
+		Kit.rayo(_e(vista), c + Vector3(randf_range(-0.5, 0.5), 5.0, randf_range(-0.5, 0.5)), c, FURIA, 0.5, 0.16, 0.14, 4.0)
+		Kit.estallido(_e(vista), c, FURIA, 14, 6.0, 0.25, 0.08, 0.0, 0.2)
 		_destello_redondo(_e(vista), c, Color(0.75, 0.88, 1.0, 0.6), 1.1, 0.16)
 		Kit.anillo(_e(vista), obj.global_position, 0.3, 1.4, AZUL_CHISPA + [BLANCO], 0.25, 18, 0.1, 1, 0.9)
-		Kit.estallido(_e(vista), c, AZUL_CHISPA + RAYO + [BLANCO], 16, 5.0, 0.3, 0.08, 0.0, 0.2)
+		Kit.estallido(_e(vista), c, AZUL_CHISPA + FURIA, 16, 5.0, 0.3, 0.08, 0.0, 0.2)
 		if n[0] % 2 == 1:
 			Son.ef("hab_electricidad", c, -1.0, randf_range(1.0, 1.3))
 
@@ -815,12 +819,13 @@ static func _esfera_trueno(escena: Node, dur: float, radio: float, padre: Node =
 			chispas.agregar(nodo.global_position + d * radio, d * randf_range(2.0, 4.5), Kit.al_azar(AZUL_CHISPA + [BLANCO]),
 					0.07, 0.3)
 		acum[1] += dt
-		if acum[1] > 0.07:
-			acum[1] = 0.0
+		while acum[1] > 0.035:
+			acum[1] -= 0.035
 			var a := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
-			var b := (a + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.8).normalized()
-			Kit.rayo(nodo, nodo.global_position + a * radio * 0.9, nodo.global_position + b * radio * 1.9,
-					[BLANCO] + AZUL_CHISPA, 0.12, 0.1, 0.05, 9.0)
+			var b := (a + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.9).normalized()
+			var amarillo := randf() < 0.6
+			Kit.rayo(nodo, nodo.global_position + a * radio * 0.8, nodo.global_position + b * radio * randf_range(2.0, 3.2),
+					FURIA if amarillo else ([BLANCO] + AZUL_CHISPA), 0.22, 0.1, 0.07 if amarillo else 0.05, 8.0)
 	raiz.al_final = func(_n: Kit.Animado) -> void:
 		chispas.mantener = false
 	return raiz
@@ -829,6 +834,8 @@ static func _esfera_trueno(escena: Node, dur: float, radio: float, padre: Node =
 ## Lord of Vermilion (id esfinge__campo_estatico; como en el Ragnarok): nubes negras sobre el área y en cada oleada
 ## una explosión de puro trueno: en un instante caen decenas de rayos por todo el círculo a la vez, saltan arcos de
 ## rayo entre puntos del suelo, un domo de luz azul y blanca estalla y se abre un anillo eléctrico con chispas.
+## Amarillo eléctrico fuerte (los rayos de furia).
+const FURIA := [Color(1.0, 0.85, 0.05), Color(1.0, 0.95, 0.3), Color(1.0, 0.72, 0.0), Color(1, 1, 0.85)]
 const TRUENO := [Color(0.6, 0.8, 1.0), Color(1, 1, 1), Color(0.35, 0.55, 1.0), Color(1.0, 1.0, 0.65)]
 
 static func campo_estatico(ctx: Dictionary) -> void:
@@ -863,23 +870,30 @@ static func _explosion_trueno(ctx: Dictionary, c: Vector3, radio: float) -> void
 	Kit.destello(e, c + Vector3(0, 0.8, 0), Color(1, 1, 1, 0.6), radio * 1.3, 0.2)
 	Kit.anillo(e, c, 0.4, radio + 0.6, TRUENO, 0.35, 36, 0.22, 2, 0.15, 0.5)
 	# rayos del cielo por todo el círculo, casi a la vez (más en el centro y en el borde para que se lea el círculo)
-	for k in 26:
+	for k in 44:
 		var ang := randf() * TAU
 		var r := (radio * randf_range(0.85, 1.0)) if k % 3 == 0 else sqrt(randf()) * radio
 		var p := c + Vector3(cos(ang) * r, 0.0, sin(ang) * r)
-		_tras(ctx, randf() * 0.18, func() -> void:
-			Kit.rayo(e, p + Vector3(randf_range(-0.8, 0.8), randf_range(5.5, 7.5), randf_range(-0.8, 0.8)), p + Vector3(0, 0.1, 0),
-					TRUENO, 0.6, 0.22, 0.15, 3.0)
-			Kit.estallido(e, p + Vector3(0, 0.2, 0), TRUENO, 5, 4.5, 0.3, 0.09, 8.0, 0.6))
+		var amarillo := k % 2 == 0
+		_tras(ctx, randf() * 0.4, func() -> void:
+			Kit.rayo(e, p + Vector3(randf_range(-1.0, 1.0), randf_range(5.5, 8.0), randf_range(-1.0, 1.0)), p + Vector3(0, 0.1, 0),
+					FURIA if amarillo else TRUENO, 0.75, 0.24, 0.2 if amarillo else 0.15, 3.0)
+			Kit.estallido(e, p + Vector3(0, 0.2, 0), FURIA + TRUENO, 7, 5.0, 0.3, 0.09, 8.0, 0.6))
 	# arcos de trueno que saltan por el suelo entre puntos del círculo
-	for k in 10:
+	for k in 22:
 		var a1 := randf() * TAU
 		var a2 := a1 + randf_range(0.6, 2.2)
 		var p1 := c + Vector3(cos(a1), 0, sin(a1)) * sqrt(randf()) * radio + Vector3(0, 0.4, 0)
 		var p2 := c + Vector3(cos(a2), 0, sin(a2)) * sqrt(randf()) * radio + Vector3(0, 0.4, 0)
-		_tras(ctx, randf() * 0.25, func() -> void: Kit.rayo(e, p1, p2, TRUENO, 0.5, 0.2, 0.12, 3.0))
+		_tras(ctx, randf() * 0.45, func() -> void: Kit.rayo(e, p1, p2, FURIA, 0.6, 0.22, 0.16, 3.5))
 	# chispas que saltan hacia afuera
-	Kit.estallido(e, c + Vector3(0, 0.4, 0), TRUENO + RAYO, 40, radio * 2.5, 0.45, 0.1, 4.0, 0.3, true)
+	Kit.estallido(e, c + Vector3(0, 0.4, 0), TRUENO + FURIA + FURIA, 70, radio * 2.8, 0.5, 0.12, 4.0, 0.3, true)
+	Kit.destello(e, c + Vector3(0, 0.6, 0), Color(1.0, 0.95, 0.4, 0.4), radio * 1.8, 0.22)
+	# rayos amarillos que salen disparados del centro hacia el borde, como una explosión
+	for k in 10:
+		var ang := TAU * k / 10.0 + randf_range(-0.2, 0.2)
+		var fin := c + Vector3(cos(ang), 0, sin(ang)) * radio * randf_range(0.9, 1.15) + Vector3(0, 0.3, 0)
+		_tras(ctx, randf() * 0.12, func() -> void: Kit.rayo(e, c + Vector3(0, 0.8, 0), fin, FURIA, 0.55, 0.22, 0.18, 3.0))
 
 
 # ================================================================== MAU EGIPCIO
