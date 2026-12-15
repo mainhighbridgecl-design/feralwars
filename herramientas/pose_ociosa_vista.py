@@ -52,7 +52,7 @@ def leer_glb(ruta):
                 P = P * np.array(nd["scale"])
             if "translation" in nd:
                 P = P + np.array(nd["translation"])
-            out.append((P, C[:, :3], I.reshape(-1, 3)))
+            out.append((P, C[:, :3], I.reshape(-1, 3), nd.get("name", "")))
     return out
 
 
@@ -63,22 +63,20 @@ class Pose:
         a = self.ancho
         self.piv = {"cuerpo": (0, 11, 0), "pierna_i": (-(a - 3.5), 11, 0), "pierna_d": (a - 3.5, 11, 0), "cabeza": (0, 24, 0),
                     "brazo_i": (-(a + 2.5), 21.5, 0), "brazo_d": (a + 2.5, 21.5, 0), "cola": (0, 11, -4)}
-        rutas = [f"{RAIZ}/arte3d/personajes/{raza}/cuerpo_quieto.glb"]
-        for s, r in EQUIPO.items():
-            rutas.append(f"{RAIZ}/arte3d/equipo/{raza}/casco_{r}.glb" if s == "casco" else f"{RAIZ}/arte3d/equipo/{raza.replace('_hembra', '')}/{s}_{r}_quieto.glb")
-        rutas += [f"{RAIZ}/arte3d/caras/{raza}/ojos_0.glb", f"{RAIZ}/arte3d/caras/{raza}/boca_0.glb"]
+        # los mismos archivos que carga pose_ociosa.gd: las piezas de herramientas/exportar_ocio.py y la cara entera
+        macho = raza.replace("_hembra", "")
+        rutas = [f"{RAIZ}/arte3d/personajes/{raza}/cuerpo_ocio.glb"]
+        for s_, r in EQUIPO.items():
+            rutas.append(f"{RAIZ}/arte3d/equipo/{raza if s_ == 'casco' else macho}/{s_}_{r}_ocio.glb")
         self.partes = {}
         for ru in rutas:
-            if not os.path.exists(ru):
-                continue
-            for P, C, I in leer_glb(ru):
+            for P, C, I, nombre in leer_glb(ru):
                 Vv = P / V
-                A, B, Cc = Vv[I[:, 0]], Vv[I[:, 1]], Vv[I[:, 2]]
-                n = np.cross(B - A, Cc - A)
-                n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
-                cen = (A + B + Cc) / 3.0 - n * 0.5
-                for j in range(len(I)):
-                    self.partes.setdefault(self.parte(cen[j]), []).append((Vv[I[j]], C[I[j][0]]))
+                self.partes.setdefault(nombre, []).extend((Vv[i], C[i[0]]) for i in I)
+        for ru in (f"{RAIZ}/arte3d/caras/{raza}/ojos_0.glb", f"{RAIZ}/arte3d/caras/{raza}/boca_0.glb"):
+            if os.path.exists(ru):
+                for P, C, I, _n in leer_glb(ru):
+                    self.partes.setdefault("cabeza", []).extend((P[i] / V, C[i[0]]) for i in I)
         self.largo = 21.5 - min(v[:, 1].min() for v, _ in self.partes["brazo_d"])
         self.a4 = math.acos(max(-0.3, min(0.6, (self.largo - 11) / 10.5)))
         caida = 10.5 * math.cos(math.radians(38)) + 2.5
@@ -86,11 +84,56 @@ class Pose:
         self.lado = 1.0
         self.dur = 4.0
 
+    def corta(self, lo, hi):
+        """¿La caja del triángulo cruza algún límite entre piezas? (entonces se parte en celdas de 1 vóxel)"""
+        a = self.ancho
+        for k, planos in ((0, (a, -a, a + 1, -a - 1, 3.6, -3.6)), (1, (7, 11, 24, 25, 26, 28)), (2, (-4.6,))):
+            for q in planos:
+                if lo[k] < q - 1e-4 and hi[k] > q + 1e-4:
+                    return True
+        return False
+
+    def trozos(self, t):
+        """Los triángulos del mallado juntan caras de muchos vóxeles: los que cruzan de una pieza a otra se cortan en
+        celdas de 1 vóxel (como pose_ociosa.gd). Devuelve [(triángulo, centro del vóxel dueño)]."""
+        n = np.cross(t[1] - t[0], t[2] - t[0])
+        ln = np.linalg.norm(n)
+        if ln < 1e-9:
+            return []
+        n = n / ln
+        lo, hi = t.min(0), t.max(0)
+        if not self.corta(lo, hi):
+            return [(t, t.mean(0) - n * 0.5)]
+        k = int(np.argmax(np.abs(n)))
+        u, w = [i for i in range(3) if i != k]
+        out = []
+        # baricéntricas en el plano (u, w)
+        x0, y0 = t[0][u], t[0][w]; x1, y1 = t[1][u], t[1][w]; x2, y2 = t[2][u], t[2][w]
+        d = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        # las esquinas de los vóxeles caen en los vértices: la grilla parte de la esquina del triángulo
+        for ii in range(int(round(hi[u] - lo[u]))):
+            for jj in range(int(round(hi[w] - lo[w]))):
+                i, j = lo[u] + ii, lo[w] + jj
+                cx, cy = i + 0.5, j + 0.5
+                b0 = ((y1 - y2) * (cx - x2) + (x2 - x1) * (cy - y2)) / d
+                b1 = ((y2 - y0) * (cx - x2) + (x0 - x2) * (cy - y2)) / d
+                if b0 < -1e-6 or b1 < -1e-6 or 1 - b0 - b1 < -1e-6:
+                    continue
+                def p(a_, b_):
+                    q = np.zeros(3); q[k] = t[0][k]; q[u] = a_; q[w] = b_; return q
+                q00, q10, q11, q01 = p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)
+                if np.dot(np.cross(q10 - q00, q11 - q00), n) < 0:
+                    q10, q01 = q01, q10
+                cen = p(cx, cy) - n * 0.5
+                out.append((np.array([q00, q10, q11]), cen))
+                out.append((np.array([q00, q11, q01]), cen))
+        return out
+
     def parte(self, c):
         X, Y, Z = c
         if Z < -4.6 and abs(X) < 3.6 and Y < 26:
             return "cola"
-        if abs(X) >= self.ancho and 7 <= Y < 24.6:
+        if Y >= 7 and ((abs(X) >= self.ancho and Y < 25) or (abs(X) >= self.ancho + 1 and Y < 28)):
             return "brazo_d" if X > 0 else "brazo_i"
         if Y >= 24:
             return "cabeza"

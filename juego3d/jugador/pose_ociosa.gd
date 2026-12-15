@@ -74,32 +74,70 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 		_desde[n] = Quaternion.IDENTITY
 	var min_brazo := 99.0
 	var cajas := {}
-	var base_inv := cuadro.global_transform.affine_inverse() if cuadro.is_inside_tree() else Transform3D.IDENTITY
-	for mi in cuadro.find_children("*", "MeshInstance3D", true, false):
-		if _es_arma(mi, cuadro):
+	# las piezas puestas: cada hijo del cuadro es un .glb (cuerpo, casco, armadura...) o la cara; el modelo vestido
+	# (sin equipo) es el cuadro mismo
+	var piezas: Array = [cuadro] if str(cuadro.scene_file_path) != "" else cuadro.get_children()
+	var caras: Array = []
+	for h in cuadro.get_children():
+		if str(h.name).begins_with("Cara_"):
+			caras.append(h)
+	for pieza in piezas:
+		if not pieza is Node3D or str(pieza.name).begins_with("Cara_") or str(pieza.name) == "Arma":
 			continue
-		var m := mi as MeshInstance3D
-		if m.mesh == null:
-			continue
-		var rel := base_inv * m.global_transform if cuadro.is_inside_tree() else _relativo(m, cuadro)
-		for s in m.mesh.get_surface_count():
-			var por_parte := _partir(m.mesh.surface_get_arrays(s), rel)
-			var mat: Material = m.material_override if m.material_override != null else m.mesh.surface_get_material(s)
-			for parte in por_parte:
-				var arr: Array = por_parte[parte]
-				var malla := ArrayMesh.new()
-				malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var ruta := str(pieza.scene_file_path)
+		if ruta.get_file().begins_with("arma_"):
+			continue                                        # el arma se esconde mientras está en cuatro patas
+		var mat: Material = null
+		for mi in (pieza as Node).find_children("*", "MeshInstance3D", true, false):
+			mat = (mi as MeshInstance3D).material_override
+			break
+		var rel := _relativo(pieza, cuadro) if pieza != cuadro else Transform3D.IDENTITY
+		var ocio := _ruta_ocio(ruta)
+		if ocio != "" and ResourceLoader.exists(ocio):
+			# herramientas/exportar_ocio.py: un nodo cerrado por pieza (sin agujeros donde se tocaban)
+			var escena: Node = (load(ocio) as PackedScene).instantiate()
+			for mi in escena.find_children("*", "MeshInstance3D", true, false):
+				var m := mi as MeshInstance3D
+				var parte := str(m.name)
+				if not _piv.has(parte):
+					continue
 				var nuevo := MeshInstance3D.new()
-				nuevo.mesh = malla
+				nuevo.mesh = m.mesh
 				nuevo.material_override = mat
-				nuevo.cast_shadow = m.cast_shadow
-				nuevo.position = -_piv[parte] * V            # los vértices siguen en el espacio del cuadro
+				nuevo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				nuevo.transform = Transform3D(Basis.IDENTITY, -_piv[parte] * V) * rel
 				_nodos[parte].add_child(nuevo)
-				var caja: AABB = malla.get_aabb()
-				caja = AABB(caja.position / V - _piv[parte], caja.size / V)
+				var caja := _caja(m.mesh.get_aabb(), rel, parte)
 				cajas[parte] = caja if not cajas.has(parte) else (cajas[parte] as AABB).merge(caja)
 				if parte == "brazo_d":
 					min_brazo = minf(min_brazo, caja.position.y + _piv[parte].y)
+			escena.free()
+			continue
+		# sin su versión en piezas (no debería pasar): se parte la malla acá
+		for mi in (pieza as Node).find_children("*", "MeshInstance3D", true, false):
+			if mi.get_parent() is Node3D and str(mi.get_parent().name).begins_with("Cara_"):
+				continue
+			var m := mi as MeshInstance3D
+			if m.mesh == null:
+				continue
+			var rel_m := _relativo(m, cuadro)
+			for s in m.mesh.get_surface_count():
+				var por_parte := _partir(m.mesh.surface_get_arrays(s), rel_m)
+				for parte in por_parte:
+					var malla := ArrayMesh.new()
+					malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, por_parte[parte])
+					var nuevo := MeshInstance3D.new()
+					nuevo.mesh = malla
+					nuevo.material_override = m.material_override
+					nuevo.position = -_piv[parte] * V
+					_nodos[parte].add_child(nuevo)
+					var caja := _caja(malla.get_aabb(), Transform3D.IDENTITY, parte)
+					cajas[parte] = caja if not cajas.has(parte) else (cajas[parte] as AABB).merge(caja)
+	# la cara (ojos y boca) va entera con la cabeza
+	for c in caras:
+		var copia := (c as Node3D).duplicate() as Node3D
+		copia.transform = Transform3D(Basis.IDENTITY, -_piv["cabeza"] * V) * _relativo(c, cuadro)
+		_nodos["cabeza"].add_child(copia)
 	_cajas = cajas
 	_largo_brazo = 21.5 - min_brazo if min_brazo < 99.0 else 10.5
 	_a4 = acos(clampf((_largo_brazo - 11.0) / 10.5, -0.3, 0.6))
@@ -108,6 +146,28 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 	_meta = "sentado"
 	_mezcla = 0.0
 	visible = false
+
+
+## cuerpo_quieto.glb -> cuerpo_ocio.glb, armadura_epico_quieto.glb -> armadura_epico_ocio.glb,
+## casco_epico.glb -> casco_epico_ocio.glb, quieto.glb (vestido) -> ocio.glb. "" si no tiene.
+static func _ruta_ocio(ruta: String) -> String:
+	if ruta == "":
+		return ""
+	var dir := ruta.get_base_dir()
+	var f := ruta.get_file().get_basename()
+	if f == "quieto":
+		return dir + "/ocio.glb"
+	if f.ends_with("_quieto"):
+		return dir + "/" + f.trim_suffix("_quieto") + "_ocio.glb"
+	if f.begins_with("casco_"):
+		return dir + "/" + f + "_ocio.glb"
+	return ""
+
+
+## Caja de una malla (metros, espacio de la pieza) en vóxeles, relativa al punto de giro de `parte`.
+func _caja(aabb: AABB, rel: Transform3D, parte: String) -> AABB:
+	var c := rel * aabb
+	return AABB(c.position / V - _piv[parte], c.size / V)
 
 
 static func _es_arma(n: Node, hasta: Node) -> bool:
