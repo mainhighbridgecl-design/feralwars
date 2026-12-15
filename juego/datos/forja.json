@@ -472,8 +472,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 4,
@@ -495,8 +494,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 3
    },
    "receta": {
     "mat_1_a": 9,
@@ -518,8 +516,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_1_a": 12,
@@ -542,8 +539,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 5
    },
    "receta": {
     "mat_1_a": 16,
@@ -567,8 +563,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_1_a": 6,
@@ -590,8 +585,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_1_a": 14,
@@ -613,8 +607,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_1_a": 18,
@@ -637,8 +630,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_1_a": 24,
@@ -662,8 +654,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    },
    "receta": {
     "mat_1_a": 5,
@@ -685,8 +677,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    },
    "receta": {
     "mat_1_a": 11,
@@ -708,8 +700,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_1_a": 15,
@@ -732,8 +724,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_1_a": 20,
@@ -848,8 +840,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 4,
@@ -871,8 +862,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 3
    },
    "receta": {
     "mat_1_a": 9,
@@ -894,8 +884,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_1_a": 12,
@@ -918,8 +907,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 5
    },
    "receta": {
     "mat_1_a": 16,
@@ -943,8 +931,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_1_a": 6,
@@ -966,8 +953,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_1_a": 14,
@@ -989,8 +975,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_1_a": 18,
@@ -1013,8 +998,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_1_a": 24,
@@ -1038,8 +1022,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    },
    "receta": {
     "mat_1_a": 5,
@@ -1061,8 +1045,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    },
    "receta": {
     "mat_1_a": 11,
@@ -1084,8 +1068,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_1_a": 15,
@@ -1108,8 +1092,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_1_a": 20,
@@ -1225,8 +1209,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 4,
@@ -1249,8 +1232,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 3
    },
    "receta": {
     "mat_1_a": 9,
@@ -1273,8 +1255,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_1_a": 12,
@@ -1298,8 +1279,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 5
    },
    "receta": {
     "mat_1_a": 16,
@@ -1324,8 +1304,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_1_a": 6,
@@ -1348,8 +1327,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_1_a": 14,
@@ -1372,8 +1350,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_1_a": 18,
@@ -1397,8 +1374,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_1_a": 24,
@@ -1423,8 +1399,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    },
    "receta": {
     "mat_1_a": 5,
@@ -1447,8 +1423,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    },
    "receta": {
     "mat_1_a": 11,
@@ -1471,8 +1447,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_1_a": 15,
@@ -1496,8 +1472,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_1_a": 20,
@@ -1613,8 +1589,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 4,
@@ -1633,8 +1608,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 3
    },
    "receta": {
     "mat_1_a": 9,
@@ -1653,8 +1627,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_1_a": 12,
@@ -1674,8 +1647,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 5
    },
    "receta": {
     "mat_1_a": 16,
@@ -1696,8 +1668,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_1_a": 6,
@@ -1716,8 +1687,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_1_a": 14,
@@ -1736,8 +1706,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_1_a": 18,
@@ -1757,8 +1726,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_1_a": 24,
@@ -1779,8 +1747,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    },
    "receta": {
     "mat_1_a": 5,
@@ -1799,8 +1767,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    },
    "receta": {
     "mat_1_a": 11,
@@ -1819,8 +1787,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_1_a": 15,
@@ -1840,8 +1808,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_1_a": 20,
@@ -1942,7 +1910,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 2,
-    "critico": 1
+    "suerte": 1
    },
    "receta": {
     "mat_1_a": 6,
@@ -1962,7 +1930,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 3,
-    "critico": 1
+    "suerte": 1
    },
    "receta": {
     "mat_1_a": 14,
@@ -1982,7 +1950,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 4,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_1_a": 18,
@@ -2003,7 +1971,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 5,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_1_a": 24,
@@ -2025,7 +1993,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 3
+    "inteligencia": 3
    },
    "receta": {
     "mat_1_a": 6,
@@ -2045,7 +2013,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 4
+    "inteligencia": 4
    },
    "receta": {
     "mat_1_a": 14,
@@ -2065,7 +2033,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 5
+    "inteligencia": 5
    },
    "receta": {
     "mat_1_a": 18,
@@ -2086,7 +2054,7 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 7
+    "inteligencia": 7
    },
    "receta": {
     "mat_1_a": 24,
@@ -2107,8 +2075,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "fuerza": 1,
-    "critico": 1,
+    "destreza": 1,
+    "suerte": 1,
     "agilidad": 1
    },
    "receta": {
@@ -2128,8 +2096,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "fuerza": 1,
-    "critico": 1,
+    "destreza": 1,
+    "suerte": 1,
     "agilidad": 1
    },
    "receta": {
@@ -2149,8 +2117,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "fuerza": 2,
-    "critico": 2,
+    "destreza": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -2171,8 +2139,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "fuerza": 2,
-    "critico": 2,
+    "destreza": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -2195,7 +2163,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 1,
-    "critico": 1,
+    "suerte": 1,
     "agilidad": 1
    },
    "receta": {
@@ -2216,7 +2184,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 1,
-    "critico": 1,
+    "suerte": 1,
     "agilidad": 1
    },
    "receta": {
@@ -2237,7 +2205,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 2,
-    "critico": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -2259,7 +2227,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 2,
-    "critico": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -2448,7 +2416,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 2,
-    "defensa": 1
+    "vitalidad": 1
    },
    "receta": {
     "mat_1_a": 6,
@@ -2468,7 +2436,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 3,
-    "defensa": 1
+    "vitalidad": 1
    },
    "receta": {
     "mat_1_a": 14,
@@ -2488,7 +2456,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 4,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 18,
@@ -2509,7 +2477,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 5,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 24,
@@ -2530,8 +2498,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 2,
-    "vida": 1
+    "inteligencia": 2,
+    "vitalidad": 1
    },
    "receta": {
     "mat_1_a": 6,
@@ -2550,8 +2518,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 3,
-    "vida": 1
+    "inteligencia": 3,
+    "vitalidad": 1
    },
    "receta": {
     "mat_1_a": 14,
@@ -2570,8 +2538,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 4,
-    "vida": 2
+    "inteligencia": 4,
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 18,
@@ -2591,8 +2559,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 5,
-    "vida": 2
+    "inteligencia": 5,
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 24,
@@ -2613,8 +2581,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 2,
-    "critico": 1
+    "inteligencia": 2,
+    "suerte": 1
    },
    "receta": {
     "mat_1_a": 6,
@@ -2633,8 +2601,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 3,
-    "critico": 1
+    "inteligencia": 3,
+    "suerte": 1
    },
    "receta": {
     "mat_1_a": 14,
@@ -2653,8 +2621,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 4,
-    "critico": 2
+    "inteligencia": 4,
+    "suerte": 2
    },
    "receta": {
     "mat_1_a": 18,
@@ -2674,8 +2642,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "habilidad": 5,
-    "critico": 2
+    "inteligencia": 5,
+    "suerte": 2
    },
    "receta": {
     "mat_1_a": 24,
@@ -2696,8 +2664,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "fuerza": 2,
-    "critico": 1
+    "destreza": 2,
+    "suerte": 1
    },
    "receta": {
     "mat_1_a": 6,
@@ -2716,8 +2684,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "fuerza": 3,
-    "critico": 1
+    "destreza": 3,
+    "suerte": 1
    },
    "receta": {
     "mat_1_a": 14,
@@ -2736,8 +2704,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "fuerza": 4,
-    "critico": 2
+    "destreza": 4,
+    "suerte": 2
    },
    "receta": {
     "mat_1_a": 18,
@@ -2757,8 +2725,8 @@
    "nivel": 1,
    "tramo": 1,
    "bonos": {
-    "fuerza": 5,
-    "critico": 2
+    "destreza": 5,
+    "suerte": 2
    },
    "receta": {
     "mat_1_a": 24,
@@ -2780,7 +2748,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 2,
-    "critico": 1
+    "suerte": 1
    },
    "receta": {
     "mat_1_a": 6,
@@ -2800,7 +2768,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 3,
-    "critico": 1
+    "suerte": 1
    },
    "receta": {
     "mat_1_a": 14,
@@ -2820,7 +2788,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 4,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_1_a": 18,
@@ -2841,7 +2809,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 5,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_1_a": 24,
@@ -2863,7 +2831,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 2,
-    "defensa": 1
+    "vitalidad": 1
    },
    "receta": {
     "mat_1_a": 6,
@@ -2883,7 +2851,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 3,
-    "defensa": 1
+    "vitalidad": 1
    },
    "receta": {
     "mat_1_a": 14,
@@ -2903,7 +2871,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 4,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 18,
@@ -2924,7 +2892,7 @@
    "tramo": 1,
    "bonos": {
     "fuerza": 5,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_1_a": 24,
@@ -3031,8 +2999,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 3
    },
    "receta": {
     "mat_2_a": 4,
@@ -3054,8 +3021,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_2_a": 9,
@@ -3077,8 +3043,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 5
    },
    "receta": {
     "mat_2_a": 12,
@@ -3101,8 +3066,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_2_a": 16,
@@ -3126,8 +3090,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_2_a": 6,
@@ -3149,8 +3112,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_2_a": 14,
@@ -3172,8 +3134,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 11
    },
    "receta": {
     "mat_2_a": 18,
@@ -3196,8 +3157,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_2_a": 24,
@@ -3221,8 +3181,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_2_a": 5,
@@ -3244,8 +3204,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_2_a": 11,
@@ -3267,8 +3227,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_2_a": 15,
@@ -3291,8 +3251,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_2_a": 20,
@@ -3407,8 +3367,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 3
    },
    "receta": {
     "mat_2_a": 4,
@@ -3430,8 +3389,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_2_a": 9,
@@ -3453,8 +3411,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 5
    },
    "receta": {
     "mat_2_a": 12,
@@ -3477,8 +3434,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_2_a": 16,
@@ -3502,8 +3458,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_2_a": 6,
@@ -3525,8 +3480,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_2_a": 14,
@@ -3548,8 +3502,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 11
    },
    "receta": {
     "mat_2_a": 18,
@@ -3572,8 +3525,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_2_a": 24,
@@ -3597,8 +3549,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_2_a": 5,
@@ -3620,8 +3572,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_2_a": 11,
@@ -3643,8 +3595,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_2_a": 15,
@@ -3667,8 +3619,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_2_a": 20,
@@ -3784,8 +3736,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 3
    },
    "receta": {
     "mat_2_a": 4,
@@ -3808,8 +3759,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_2_a": 9,
@@ -3832,8 +3782,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 5
    },
    "receta": {
     "mat_2_a": 12,
@@ -3857,8 +3806,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_2_a": 16,
@@ -3883,8 +3831,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_2_a": 6,
@@ -3907,8 +3854,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_2_a": 14,
@@ -3931,8 +3877,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 11
    },
    "receta": {
     "mat_2_a": 18,
@@ -3956,8 +3901,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_2_a": 24,
@@ -3982,8 +3926,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_2_a": 5,
@@ -4006,8 +3950,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_2_a": 11,
@@ -4030,8 +3974,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_2_a": 15,
@@ -4055,8 +3999,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_2_a": 20,
@@ -4172,8 +4116,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 3
    },
    "receta": {
     "mat_2_a": 4,
@@ -4192,8 +4135,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_2_a": 9,
@@ -4212,8 +4154,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 5
    },
    "receta": {
     "mat_2_a": 12,
@@ -4233,8 +4174,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_2_a": 16,
@@ -4255,8 +4195,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_2_a": 6,
@@ -4275,8 +4214,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_2_a": 14,
@@ -4295,8 +4233,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 11
    },
    "receta": {
     "mat_2_a": 18,
@@ -4316,8 +4253,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_2_a": 24,
@@ -4338,8 +4274,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_2_a": 5,
@@ -4358,8 +4294,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_2_a": 11,
@@ -4378,8 +4314,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_2_a": 15,
@@ -4399,8 +4335,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_2_a": 20,
@@ -4501,7 +4437,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 3,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_2_a": 6,
@@ -4521,7 +4457,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 4,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_2_a": 14,
@@ -4541,7 +4477,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 5,
-    "critico": 3
+    "suerte": 3
    },
    "receta": {
     "mat_2_a": 18,
@@ -4562,7 +4498,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 7,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_2_a": 24,
@@ -4584,7 +4520,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 4
+    "inteligencia": 4
    },
    "receta": {
     "mat_2_a": 6,
@@ -4604,7 +4540,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 6
+    "inteligencia": 6
    },
    "receta": {
     "mat_2_a": 14,
@@ -4624,7 +4560,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 8
+    "inteligencia": 8
    },
    "receta": {
     "mat_2_a": 18,
@@ -4645,7 +4581,7 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 11
+    "inteligencia": 11
    },
    "receta": {
     "mat_2_a": 24,
@@ -4666,8 +4602,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "fuerza": 2,
-    "critico": 2,
+    "destreza": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -4687,8 +4623,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "fuerza": 2,
-    "critico": 2,
+    "destreza": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -4708,8 +4644,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "fuerza": 3,
-    "critico": 3,
+    "destreza": 3,
+    "suerte": 3,
     "agilidad": 3
    },
    "receta": {
@@ -4730,8 +4666,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "fuerza": 4,
-    "critico": 4,
+    "destreza": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -4754,7 +4690,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 2,
-    "critico": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -4775,7 +4711,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 2,
-    "critico": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -4796,7 +4732,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 3,
-    "critico": 3,
+    "suerte": 3,
     "agilidad": 3
    },
    "receta": {
@@ -4818,7 +4754,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 4,
-    "critico": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -5007,7 +4943,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 3,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_2_a": 6,
@@ -5027,7 +4963,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 4,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_2_a": 14,
@@ -5047,7 +4983,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 5,
-    "defensa": 3
+    "vitalidad": 3
    },
    "receta": {
     "mat_2_a": 18,
@@ -5068,7 +5004,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 7,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_2_a": 24,
@@ -5089,8 +5025,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 3,
-    "vida": 2
+    "inteligencia": 3,
+    "vitalidad": 2
    },
    "receta": {
     "mat_2_a": 6,
@@ -5109,8 +5045,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 4,
-    "vida": 2
+    "inteligencia": 4,
+    "vitalidad": 2
    },
    "receta": {
     "mat_2_a": 14,
@@ -5129,8 +5065,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 5,
-    "vida": 3
+    "inteligencia": 5,
+    "vitalidad": 3
    },
    "receta": {
     "mat_2_a": 18,
@@ -5150,8 +5086,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 7,
-    "vida": 4
+    "inteligencia": 7,
+    "vitalidad": 4
    },
    "receta": {
     "mat_2_a": 24,
@@ -5172,8 +5108,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 3,
-    "critico": 2
+    "inteligencia": 3,
+    "suerte": 2
    },
    "receta": {
     "mat_2_a": 6,
@@ -5192,8 +5128,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 4,
-    "critico": 2
+    "inteligencia": 4,
+    "suerte": 2
    },
    "receta": {
     "mat_2_a": 14,
@@ -5212,8 +5148,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 5,
-    "critico": 3
+    "inteligencia": 5,
+    "suerte": 3
    },
    "receta": {
     "mat_2_a": 18,
@@ -5233,8 +5169,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "habilidad": 7,
-    "critico": 4
+    "inteligencia": 7,
+    "suerte": 4
    },
    "receta": {
     "mat_2_a": 24,
@@ -5255,8 +5191,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "fuerza": 3,
-    "critico": 2
+    "destreza": 3,
+    "suerte": 2
    },
    "receta": {
     "mat_2_a": 6,
@@ -5275,8 +5211,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "fuerza": 4,
-    "critico": 2
+    "destreza": 4,
+    "suerte": 2
    },
    "receta": {
     "mat_2_a": 14,
@@ -5295,8 +5231,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "fuerza": 5,
-    "critico": 3
+    "destreza": 5,
+    "suerte": 3
    },
    "receta": {
     "mat_2_a": 18,
@@ -5316,8 +5252,8 @@
    "nivel": 10,
    "tramo": 2,
    "bonos": {
-    "fuerza": 7,
-    "critico": 4
+    "destreza": 7,
+    "suerte": 4
    },
    "receta": {
     "mat_2_a": 24,
@@ -5339,7 +5275,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 3,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_2_a": 6,
@@ -5359,7 +5295,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 4,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_2_a": 14,
@@ -5379,7 +5315,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 5,
-    "critico": 3
+    "suerte": 3
    },
    "receta": {
     "mat_2_a": 18,
@@ -5400,7 +5336,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 7,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_2_a": 24,
@@ -5422,7 +5358,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 3,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_2_a": 6,
@@ -5442,7 +5378,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 4,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_2_a": 14,
@@ -5462,7 +5398,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 5,
-    "defensa": 3
+    "vitalidad": 3
    },
    "receta": {
     "mat_2_a": 18,
@@ -5483,7 +5419,7 @@
    "tramo": 2,
    "bonos": {
     "fuerza": 7,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_2_a": 24,
@@ -5590,8 +5526,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_3_a": 4,
@@ -5613,8 +5548,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_3_a": 9,
@@ -5636,8 +5570,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_3_a": 12,
@@ -5660,8 +5593,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_3_a": 16,
@@ -5685,8 +5617,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_3_a": 6,
@@ -5708,8 +5639,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 11
    },
    "receta": {
     "mat_3_a": 14,
@@ -5731,8 +5661,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_3_a": 18,
@@ -5755,8 +5684,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 19
    },
    "receta": {
     "mat_3_a": 24,
@@ -5780,8 +5708,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_3_a": 5,
@@ -5803,8 +5731,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_3_a": 11,
@@ -5826,8 +5754,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_3_a": 15,
@@ -5850,8 +5778,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_3_a": 20,
@@ -5966,8 +5894,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_3_a": 4,
@@ -5989,8 +5916,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_3_a": 9,
@@ -6012,8 +5938,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_3_a": 12,
@@ -6036,8 +5961,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_3_a": 16,
@@ -6061,8 +5985,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_3_a": 6,
@@ -6084,8 +6007,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 11
    },
    "receta": {
     "mat_3_a": 14,
@@ -6107,8 +6029,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_3_a": 18,
@@ -6131,8 +6052,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 19
    },
    "receta": {
     "mat_3_a": 24,
@@ -6156,8 +6076,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_3_a": 5,
@@ -6179,8 +6099,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_3_a": 11,
@@ -6202,8 +6122,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_3_a": 15,
@@ -6226,8 +6146,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_3_a": 20,
@@ -6343,8 +6263,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_3_a": 4,
@@ -6367,8 +6286,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_3_a": 9,
@@ -6391,8 +6309,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_3_a": 12,
@@ -6416,8 +6333,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_3_a": 16,
@@ -6442,8 +6358,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_3_a": 6,
@@ -6466,8 +6381,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 11
    },
    "receta": {
     "mat_3_a": 14,
@@ -6490,8 +6404,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_3_a": 18,
@@ -6515,8 +6428,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 19
    },
    "receta": {
     "mat_3_a": 24,
@@ -6541,8 +6453,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_3_a": 5,
@@ -6565,8 +6477,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_3_a": 11,
@@ -6589,8 +6501,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_3_a": 15,
@@ -6614,8 +6526,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_3_a": 20,
@@ -6731,8 +6643,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    },
    "receta": {
     "mat_3_a": 4,
@@ -6751,8 +6662,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_3_a": 9,
@@ -6771,8 +6681,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_3_a": 12,
@@ -6792,8 +6701,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_3_a": 16,
@@ -6814,8 +6722,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_3_a": 6,
@@ -6834,8 +6741,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 11
    },
    "receta": {
     "mat_3_a": 14,
@@ -6854,8 +6760,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_3_a": 18,
@@ -6875,8 +6780,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 19
    },
    "receta": {
     "mat_3_a": 24,
@@ -6897,8 +6801,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_3_a": 5,
@@ -6917,8 +6821,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_3_a": 11,
@@ -6937,8 +6841,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_3_a": 15,
@@ -6958,8 +6862,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_3_a": 20,
@@ -7060,7 +6964,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 4,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_3_a": 6,
@@ -7080,7 +6984,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 6,
-    "critico": 3
+    "suerte": 3
    },
    "receta": {
     "mat_3_a": 14,
@@ -7100,7 +7004,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 7,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_3_a": 18,
@@ -7121,7 +7025,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 10,
-    "critico": 5
+    "suerte": 5
    },
    "receta": {
     "mat_3_a": 24,
@@ -7143,7 +7047,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 6
+    "inteligencia": 6
    },
    "receta": {
     "mat_3_a": 6,
@@ -7163,7 +7067,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 8
+    "inteligencia": 8
    },
    "receta": {
     "mat_3_a": 14,
@@ -7183,7 +7087,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 11
+    "inteligencia": 11
    },
    "receta": {
     "mat_3_a": 18,
@@ -7204,7 +7108,7 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 14
+    "inteligencia": 14
    },
    "receta": {
     "mat_3_a": 24,
@@ -7225,8 +7129,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "fuerza": 2,
-    "critico": 2,
+    "destreza": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -7246,8 +7150,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "fuerza": 3,
-    "critico": 3,
+    "destreza": 3,
+    "suerte": 3,
     "agilidad": 3
    },
    "receta": {
@@ -7267,8 +7171,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "fuerza": 4,
-    "critico": 4,
+    "destreza": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -7289,8 +7193,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "fuerza": 5,
-    "critico": 5,
+    "destreza": 5,
+    "suerte": 5,
     "agilidad": 5
    },
    "receta": {
@@ -7313,7 +7217,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 2,
-    "critico": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -7334,7 +7238,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 3,
-    "critico": 3,
+    "suerte": 3,
     "agilidad": 3
    },
    "receta": {
@@ -7355,7 +7259,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 4,
-    "critico": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -7377,7 +7281,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 5,
-    "critico": 5,
+    "suerte": 5,
     "agilidad": 5
    },
    "receta": {
@@ -7566,7 +7470,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 4,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_3_a": 6,
@@ -7586,7 +7490,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 6,
-    "defensa": 3
+    "vitalidad": 3
    },
    "receta": {
     "mat_3_a": 14,
@@ -7606,7 +7510,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 7,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_3_a": 18,
@@ -7627,7 +7531,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 10,
-    "defensa": 5
+    "vitalidad": 5
    },
    "receta": {
     "mat_3_a": 24,
@@ -7648,8 +7552,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 4,
-    "vida": 2
+    "inteligencia": 4,
+    "vitalidad": 2
    },
    "receta": {
     "mat_3_a": 6,
@@ -7668,8 +7572,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 6,
-    "vida": 3
+    "inteligencia": 6,
+    "vitalidad": 3
    },
    "receta": {
     "mat_3_a": 14,
@@ -7688,8 +7592,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 7,
-    "vida": 4
+    "inteligencia": 7,
+    "vitalidad": 4
    },
    "receta": {
     "mat_3_a": 18,
@@ -7709,8 +7613,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 10,
-    "vida": 5
+    "inteligencia": 10,
+    "vitalidad": 5
    },
    "receta": {
     "mat_3_a": 24,
@@ -7731,8 +7635,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 4,
-    "critico": 2
+    "inteligencia": 4,
+    "suerte": 2
    },
    "receta": {
     "mat_3_a": 6,
@@ -7751,8 +7655,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 6,
-    "critico": 3
+    "inteligencia": 6,
+    "suerte": 3
    },
    "receta": {
     "mat_3_a": 14,
@@ -7771,8 +7675,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 7,
-    "critico": 4
+    "inteligencia": 7,
+    "suerte": 4
    },
    "receta": {
     "mat_3_a": 18,
@@ -7792,8 +7696,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "habilidad": 10,
-    "critico": 5
+    "inteligencia": 10,
+    "suerte": 5
    },
    "receta": {
     "mat_3_a": 24,
@@ -7814,8 +7718,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "fuerza": 4,
-    "critico": 2
+    "destreza": 4,
+    "suerte": 2
    },
    "receta": {
     "mat_3_a": 6,
@@ -7834,8 +7738,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "fuerza": 6,
-    "critico": 3
+    "destreza": 6,
+    "suerte": 3
    },
    "receta": {
     "mat_3_a": 14,
@@ -7854,8 +7758,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "fuerza": 7,
-    "critico": 4
+    "destreza": 7,
+    "suerte": 4
    },
    "receta": {
     "mat_3_a": 18,
@@ -7875,8 +7779,8 @@
    "nivel": 20,
    "tramo": 3,
    "bonos": {
-    "fuerza": 10,
-    "critico": 5
+    "destreza": 10,
+    "suerte": 5
    },
    "receta": {
     "mat_3_a": 24,
@@ -7898,7 +7802,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 4,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_3_a": 6,
@@ -7918,7 +7822,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 6,
-    "critico": 3
+    "suerte": 3
    },
    "receta": {
     "mat_3_a": 14,
@@ -7938,7 +7842,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 7,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_3_a": 18,
@@ -7959,7 +7863,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 10,
-    "critico": 5
+    "suerte": 5
    },
    "receta": {
     "mat_3_a": 24,
@@ -7981,7 +7885,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 4,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_3_a": 6,
@@ -8001,7 +7905,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 6,
-    "defensa": 3
+    "vitalidad": 3
    },
    "receta": {
     "mat_3_a": 14,
@@ -8021,7 +7925,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 7,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_3_a": 18,
@@ -8042,7 +7946,7 @@
    "tramo": 3,
    "bonos": {
     "fuerza": 10,
-    "defensa": 5
+    "vitalidad": 5
    },
    "receta": {
     "mat_3_a": 24,
@@ -8149,8 +8053,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 5
    },
    "receta": {
     "mat_4_a": 4,
@@ -8172,8 +8075,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_4_a": 9,
@@ -8195,8 +8097,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 9
    },
    "receta": {
     "mat_4_a": 12,
@@ -8219,8 +8120,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    },
    "receta": {
     "mat_4_a": 16,
@@ -8244,8 +8144,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_4_a": 6,
@@ -8267,8 +8166,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_4_a": 14,
@@ -8290,8 +8188,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 9,
-    "defensa": 9
+    "vitalidad": 18
    },
    "receta": {
     "mat_4_a": 18,
@@ -8314,8 +8211,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 12,
-    "defensa": 12
+    "vitalidad": 24
    },
    "receta": {
     "mat_4_a": 24,
@@ -8339,8 +8235,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_4_a": 5,
@@ -8362,8 +8258,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_4_a": 11,
@@ -8385,8 +8281,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_4_a": 15,
@@ -8409,8 +8305,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_4_a": 20,
@@ -8525,8 +8421,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 5
    },
    "receta": {
     "mat_4_a": 4,
@@ -8548,8 +8443,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_4_a": 9,
@@ -8571,8 +8465,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 9
    },
    "receta": {
     "mat_4_a": 12,
@@ -8595,8 +8488,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    },
    "receta": {
     "mat_4_a": 16,
@@ -8620,8 +8512,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_4_a": 6,
@@ -8643,8 +8534,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_4_a": 14,
@@ -8666,8 +8556,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 9,
-    "defensa": 9
+    "vitalidad": 18
    },
    "receta": {
     "mat_4_a": 18,
@@ -8690,8 +8579,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 12,
-    "defensa": 12
+    "vitalidad": 24
    },
    "receta": {
     "mat_4_a": 24,
@@ -8715,8 +8603,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_4_a": 5,
@@ -8738,8 +8626,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_4_a": 11,
@@ -8761,8 +8649,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_4_a": 15,
@@ -8785,8 +8673,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_4_a": 20,
@@ -8902,8 +8790,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 5
    },
    "receta": {
     "mat_4_a": 4,
@@ -8926,8 +8813,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_4_a": 9,
@@ -8950,8 +8836,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 9
    },
    "receta": {
     "mat_4_a": 12,
@@ -8975,8 +8860,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    },
    "receta": {
     "mat_4_a": 16,
@@ -9001,8 +8885,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_4_a": 6,
@@ -9025,8 +8908,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_4_a": 14,
@@ -9049,8 +8931,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 9,
-    "defensa": 9
+    "vitalidad": 18
    },
    "receta": {
     "mat_4_a": 18,
@@ -9074,8 +8955,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 12,
-    "defensa": 12
+    "vitalidad": 24
    },
    "receta": {
     "mat_4_a": 24,
@@ -9100,8 +8980,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_4_a": 5,
@@ -9124,8 +9004,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_4_a": 11,
@@ -9148,8 +9028,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_4_a": 15,
@@ -9173,8 +9053,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_4_a": 20,
@@ -9290,8 +9170,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 5
    },
    "receta": {
     "mat_4_a": 4,
@@ -9310,8 +9189,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_4_a": 9,
@@ -9330,8 +9208,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 9
    },
    "receta": {
     "mat_4_a": 12,
@@ -9351,8 +9228,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    },
    "receta": {
     "mat_4_a": 16,
@@ -9373,8 +9249,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_4_a": 6,
@@ -9393,8 +9268,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_4_a": 14,
@@ -9413,8 +9287,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 9,
-    "defensa": 9
+    "vitalidad": 18
    },
    "receta": {
     "mat_4_a": 18,
@@ -9434,8 +9307,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 12,
-    "defensa": 12
+    "vitalidad": 24
    },
    "receta": {
     "mat_4_a": 24,
@@ -9456,8 +9328,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    },
    "receta": {
     "mat_4_a": 5,
@@ -9476,8 +9348,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_4_a": 11,
@@ -9496,8 +9368,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_4_a": 15,
@@ -9517,8 +9389,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_4_a": 20,
@@ -9619,7 +9491,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 5,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_4_a": 6,
@@ -9639,7 +9511,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 7,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_4_a": 14,
@@ -9659,7 +9531,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 9,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_4_a": 18,
@@ -9680,7 +9552,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 12,
-    "critico": 6
+    "suerte": 6
    },
    "receta": {
     "mat_4_a": 24,
@@ -9702,7 +9574,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 8
+    "inteligencia": 8
    },
    "receta": {
     "mat_4_a": 6,
@@ -9722,7 +9594,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 10
+    "inteligencia": 10
    },
    "receta": {
     "mat_4_a": 14,
@@ -9742,7 +9614,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 14
+    "inteligencia": 14
    },
    "receta": {
     "mat_4_a": 18,
@@ -9763,7 +9635,7 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 18
+    "inteligencia": 18
    },
    "receta": {
     "mat_4_a": 24,
@@ -9784,8 +9656,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "fuerza": 2,
-    "critico": 2,
+    "destreza": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -9805,8 +9677,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "fuerza": 4,
-    "critico": 4,
+    "destreza": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -9826,8 +9698,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "fuerza": 4,
-    "critico": 4,
+    "destreza": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -9848,8 +9720,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "fuerza": 6,
-    "critico": 6,
+    "destreza": 6,
+    "suerte": 6,
     "agilidad": 6
    },
    "receta": {
@@ -9872,7 +9744,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 2,
-    "critico": 2,
+    "suerte": 2,
     "agilidad": 2
    },
    "receta": {
@@ -9893,7 +9765,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 4,
-    "critico": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -9914,7 +9786,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 4,
-    "critico": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -9936,7 +9808,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 6,
-    "critico": 6,
+    "suerte": 6,
     "agilidad": 6
    },
    "receta": {
@@ -10125,7 +9997,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 5,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_4_a": 6,
@@ -10145,7 +10017,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 7,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_4_a": 14,
@@ -10165,7 +10037,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 9,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_4_a": 18,
@@ -10186,7 +10058,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 12,
-    "defensa": 6
+    "vitalidad": 6
    },
    "receta": {
     "mat_4_a": 24,
@@ -10207,8 +10079,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 5,
-    "vida": 2
+    "inteligencia": 5,
+    "vitalidad": 2
    },
    "receta": {
     "mat_4_a": 6,
@@ -10227,8 +10099,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 7,
-    "vida": 4
+    "inteligencia": 7,
+    "vitalidad": 4
    },
    "receta": {
     "mat_4_a": 14,
@@ -10247,8 +10119,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 9,
-    "vida": 4
+    "inteligencia": 9,
+    "vitalidad": 4
    },
    "receta": {
     "mat_4_a": 18,
@@ -10268,8 +10140,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 12,
-    "vida": 6
+    "inteligencia": 12,
+    "vitalidad": 6
    },
    "receta": {
     "mat_4_a": 24,
@@ -10290,8 +10162,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 5,
-    "critico": 2
+    "inteligencia": 5,
+    "suerte": 2
    },
    "receta": {
     "mat_4_a": 6,
@@ -10310,8 +10182,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 7,
-    "critico": 4
+    "inteligencia": 7,
+    "suerte": 4
    },
    "receta": {
     "mat_4_a": 14,
@@ -10330,8 +10202,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 9,
-    "critico": 4
+    "inteligencia": 9,
+    "suerte": 4
    },
    "receta": {
     "mat_4_a": 18,
@@ -10351,8 +10223,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "habilidad": 12,
-    "critico": 6
+    "inteligencia": 12,
+    "suerte": 6
    },
    "receta": {
     "mat_4_a": 24,
@@ -10373,8 +10245,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "fuerza": 5,
-    "critico": 2
+    "destreza": 5,
+    "suerte": 2
    },
    "receta": {
     "mat_4_a": 6,
@@ -10393,8 +10265,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "fuerza": 7,
-    "critico": 4
+    "destreza": 7,
+    "suerte": 4
    },
    "receta": {
     "mat_4_a": 14,
@@ -10413,8 +10285,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "fuerza": 9,
-    "critico": 4
+    "destreza": 9,
+    "suerte": 4
    },
    "receta": {
     "mat_4_a": 18,
@@ -10434,8 +10306,8 @@
    "nivel": 30,
    "tramo": 4,
    "bonos": {
-    "fuerza": 12,
-    "critico": 6
+    "destreza": 12,
+    "suerte": 6
    },
    "receta": {
     "mat_4_a": 24,
@@ -10457,7 +10329,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 5,
-    "critico": 2
+    "suerte": 2
    },
    "receta": {
     "mat_4_a": 6,
@@ -10477,7 +10349,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 7,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_4_a": 14,
@@ -10497,7 +10369,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 9,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_4_a": 18,
@@ -10518,7 +10390,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 12,
-    "critico": 6
+    "suerte": 6
    },
    "receta": {
     "mat_4_a": 24,
@@ -10540,7 +10412,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 5,
-    "defensa": 2
+    "vitalidad": 2
    },
    "receta": {
     "mat_4_a": 6,
@@ -10560,7 +10432,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 7,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_4_a": 14,
@@ -10580,7 +10452,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 9,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_4_a": 18,
@@ -10601,7 +10473,7 @@
    "tramo": 4,
    "bonos": {
     "fuerza": 12,
-    "defensa": 6
+    "vitalidad": 6
    },
    "receta": {
     "mat_4_a": 24,
@@ -10708,8 +10580,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_5_a": 4,
@@ -10731,8 +10602,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_5_a": 9,
@@ -10754,8 +10624,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 11
    },
    "receta": {
     "mat_5_a": 12,
@@ -10778,8 +10647,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_5_a": 16,
@@ -10803,8 +10671,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    },
    "receta": {
     "mat_5_a": 6,
@@ -10826,8 +10693,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 17
    },
    "receta": {
     "mat_5_a": 14,
@@ -10849,8 +10715,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_5_a": 18,
@@ -10873,8 +10738,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 14,
-    "defensa": 14
+    "vitalidad": 29
    },
    "receta": {
     "mat_5_a": 24,
@@ -10898,8 +10762,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_5_a": 5,
@@ -10921,8 +10785,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_5_a": 11,
@@ -10944,8 +10808,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_5_a": 15,
@@ -10968,8 +10832,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 7,
-    "resistencia": 7
+    "vitalidad": 7,
+    "inteligencia": 7
    },
    "receta": {
     "mat_5_a": 20,
@@ -11084,8 +10948,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_5_a": 4,
@@ -11107,8 +10970,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_5_a": 9,
@@ -11130,8 +10992,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 11
    },
    "receta": {
     "mat_5_a": 12,
@@ -11154,8 +11015,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_5_a": 16,
@@ -11179,8 +11039,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    },
    "receta": {
     "mat_5_a": 6,
@@ -11202,8 +11061,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 17
    },
    "receta": {
     "mat_5_a": 14,
@@ -11225,8 +11083,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_5_a": 18,
@@ -11249,8 +11106,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 14,
-    "defensa": 14
+    "vitalidad": 29
    },
    "receta": {
     "mat_5_a": 24,
@@ -11274,8 +11130,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_5_a": 5,
@@ -11297,8 +11153,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_5_a": 11,
@@ -11320,8 +11176,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_5_a": 15,
@@ -11344,8 +11200,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 7,
-    "resistencia": 7
+    "vitalidad": 7,
+    "inteligencia": 7
    },
    "receta": {
     "mat_5_a": 20,
@@ -11461,8 +11317,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_5_a": 4,
@@ -11485,8 +11340,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_5_a": 9,
@@ -11509,8 +11363,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 11
    },
    "receta": {
     "mat_5_a": 12,
@@ -11534,8 +11387,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_5_a": 16,
@@ -11560,8 +11412,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    },
    "receta": {
     "mat_5_a": 6,
@@ -11584,8 +11435,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 17
    },
    "receta": {
     "mat_5_a": 14,
@@ -11608,8 +11458,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_5_a": 18,
@@ -11633,8 +11482,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 14,
-    "defensa": 14
+    "vitalidad": 29
    },
    "receta": {
     "mat_5_a": 24,
@@ -11659,8 +11507,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_5_a": 5,
@@ -11683,8 +11531,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_5_a": 11,
@@ -11707,8 +11555,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_5_a": 15,
@@ -11732,8 +11580,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 7,
-    "resistencia": 7
+    "vitalidad": 7,
+    "inteligencia": 7
    },
    "receta": {
     "mat_5_a": 20,
@@ -11849,8 +11697,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    },
    "receta": {
     "mat_5_a": 4,
@@ -11869,8 +11716,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_5_a": 9,
@@ -11889,8 +11735,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 11
    },
    "receta": {
     "mat_5_a": 12,
@@ -11910,8 +11755,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_5_a": 16,
@@ -11932,8 +11776,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    },
    "receta": {
     "mat_5_a": 6,
@@ -11952,8 +11795,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 17
    },
    "receta": {
     "mat_5_a": 14,
@@ -11972,8 +11814,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_5_a": 18,
@@ -11993,8 +11834,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 14,
-    "defensa": 14
+    "vitalidad": 29
    },
    "receta": {
     "mat_5_a": 24,
@@ -12015,8 +11855,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    },
    "receta": {
     "mat_5_a": 5,
@@ -12035,8 +11875,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_5_a": 11,
@@ -12055,8 +11895,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_5_a": 15,
@@ -12076,8 +11916,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "vida": 7,
-    "resistencia": 7
+    "vitalidad": 7,
+    "inteligencia": 7
    },
    "receta": {
     "mat_5_a": 20,
@@ -12178,7 +12018,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 6,
-    "critico": 3
+    "suerte": 3
    },
    "receta": {
     "mat_5_a": 6,
@@ -12198,7 +12038,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 8,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_5_a": 14,
@@ -12218,7 +12058,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 11,
-    "critico": 5
+    "suerte": 5
    },
    "receta": {
     "mat_5_a": 18,
@@ -12239,7 +12079,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 14,
-    "critico": 7
+    "suerte": 7
    },
    "receta": {
     "mat_5_a": 24,
@@ -12261,7 +12101,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 9
+    "inteligencia": 9
    },
    "receta": {
     "mat_5_a": 6,
@@ -12281,7 +12121,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 13
+    "inteligencia": 13
    },
    "receta": {
     "mat_5_a": 14,
@@ -12301,7 +12141,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 16
+    "inteligencia": 16
    },
    "receta": {
     "mat_5_a": 18,
@@ -12322,7 +12162,7 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 22
+    "inteligencia": 22
    },
    "receta": {
     "mat_5_a": 24,
@@ -12343,8 +12183,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "fuerza": 3,
-    "critico": 3,
+    "destreza": 3,
+    "suerte": 3,
     "agilidad": 3
    },
    "receta": {
@@ -12364,8 +12204,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "fuerza": 4,
-    "critico": 4,
+    "destreza": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -12385,8 +12225,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "fuerza": 5,
-    "critico": 5,
+    "destreza": 5,
+    "suerte": 5,
     "agilidad": 5
    },
    "receta": {
@@ -12407,8 +12247,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "fuerza": 7,
-    "critico": 7,
+    "destreza": 7,
+    "suerte": 7,
     "agilidad": 7
    },
    "receta": {
@@ -12431,7 +12271,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 3,
-    "critico": 3,
+    "suerte": 3,
     "agilidad": 3
    },
    "receta": {
@@ -12452,7 +12292,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 4,
-    "critico": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -12473,7 +12313,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 5,
-    "critico": 5,
+    "suerte": 5,
     "agilidad": 5
    },
    "receta": {
@@ -12495,7 +12335,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 7,
-    "critico": 7,
+    "suerte": 7,
     "agilidad": 7
    },
    "receta": {
@@ -12684,7 +12524,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 6,
-    "defensa": 3
+    "vitalidad": 3
    },
    "receta": {
     "mat_5_a": 6,
@@ -12704,7 +12544,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 8,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_5_a": 14,
@@ -12724,7 +12564,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 11,
-    "defensa": 5
+    "vitalidad": 5
    },
    "receta": {
     "mat_5_a": 18,
@@ -12745,7 +12585,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 14,
-    "defensa": 7
+    "vitalidad": 7
    },
    "receta": {
     "mat_5_a": 24,
@@ -12766,8 +12606,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 6,
-    "vida": 3
+    "inteligencia": 6,
+    "vitalidad": 3
    },
    "receta": {
     "mat_5_a": 6,
@@ -12786,8 +12626,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 8,
-    "vida": 4
+    "inteligencia": 8,
+    "vitalidad": 4
    },
    "receta": {
     "mat_5_a": 14,
@@ -12806,8 +12646,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 11,
-    "vida": 5
+    "inteligencia": 11,
+    "vitalidad": 5
    },
    "receta": {
     "mat_5_a": 18,
@@ -12827,8 +12667,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 14,
-    "vida": 7
+    "inteligencia": 14,
+    "vitalidad": 7
    },
    "receta": {
     "mat_5_a": 24,
@@ -12849,8 +12689,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 6,
-    "critico": 3
+    "inteligencia": 6,
+    "suerte": 3
    },
    "receta": {
     "mat_5_a": 6,
@@ -12869,8 +12709,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 8,
-    "critico": 4
+    "inteligencia": 8,
+    "suerte": 4
    },
    "receta": {
     "mat_5_a": 14,
@@ -12889,8 +12729,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 11,
-    "critico": 5
+    "inteligencia": 11,
+    "suerte": 5
    },
    "receta": {
     "mat_5_a": 18,
@@ -12910,8 +12750,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "habilidad": 14,
-    "critico": 7
+    "inteligencia": 14,
+    "suerte": 7
    },
    "receta": {
     "mat_5_a": 24,
@@ -12932,8 +12772,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "fuerza": 6,
-    "critico": 3
+    "destreza": 6,
+    "suerte": 3
    },
    "receta": {
     "mat_5_a": 6,
@@ -12952,8 +12792,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "fuerza": 8,
-    "critico": 4
+    "destreza": 8,
+    "suerte": 4
    },
    "receta": {
     "mat_5_a": 14,
@@ -12972,8 +12812,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "fuerza": 11,
-    "critico": 5
+    "destreza": 11,
+    "suerte": 5
    },
    "receta": {
     "mat_5_a": 18,
@@ -12993,8 +12833,8 @@
    "nivel": 40,
    "tramo": 5,
    "bonos": {
-    "fuerza": 14,
-    "critico": 7
+    "destreza": 14,
+    "suerte": 7
    },
    "receta": {
     "mat_5_a": 24,
@@ -13016,7 +12856,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 6,
-    "critico": 3
+    "suerte": 3
    },
    "receta": {
     "mat_5_a": 6,
@@ -13036,7 +12876,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 8,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_5_a": 14,
@@ -13056,7 +12896,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 11,
-    "critico": 5
+    "suerte": 5
    },
    "receta": {
     "mat_5_a": 18,
@@ -13077,7 +12917,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 14,
-    "critico": 7
+    "suerte": 7
    },
    "receta": {
     "mat_5_a": 24,
@@ -13099,7 +12939,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 6,
-    "defensa": 3
+    "vitalidad": 3
    },
    "receta": {
     "mat_5_a": 6,
@@ -13119,7 +12959,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 8,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_5_a": 14,
@@ -13139,7 +12979,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 11,
-    "defensa": 5
+    "vitalidad": 5
    },
    "receta": {
     "mat_5_a": 18,
@@ -13160,7 +13000,7 @@
    "tramo": 5,
    "bonos": {
     "fuerza": 14,
-    "defensa": 7
+    "vitalidad": 7
    },
    "receta": {
     "mat_5_a": 24,
@@ -13267,8 +13107,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_6_a": 4,
@@ -13290,8 +13129,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_6_a": 9,
@@ -13313,8 +13151,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 13
    },
    "receta": {
     "mat_6_a": 12,
@@ -13337,8 +13174,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 17
    },
    "receta": {
     "mat_6_a": 16,
@@ -13362,8 +13198,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_6_a": 6,
@@ -13385,8 +13220,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 20
    },
    "receta": {
     "mat_6_a": 14,
@@ -13408,8 +13242,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 13,
-    "defensa": 13
+    "vitalidad": 25
    },
    "receta": {
     "mat_6_a": 18,
@@ -13432,8 +13265,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 17,
-    "defensa": 17
+    "vitalidad": 34
    },
    "receta": {
     "mat_6_a": 24,
@@ -13457,8 +13289,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_6_a": 5,
@@ -13480,8 +13312,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_6_a": 11,
@@ -13503,8 +13335,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_6_a": 15,
@@ -13527,8 +13359,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 8,
-    "resistencia": 8
+    "vitalidad": 8,
+    "inteligencia": 8
    },
    "receta": {
     "mat_6_a": 20,
@@ -13643,8 +13475,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_6_a": 4,
@@ -13666,8 +13497,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_6_a": 9,
@@ -13689,8 +13519,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 13
    },
    "receta": {
     "mat_6_a": 12,
@@ -13713,8 +13542,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 17
    },
    "receta": {
     "mat_6_a": 16,
@@ -13738,8 +13566,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_6_a": 6,
@@ -13761,8 +13588,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 20
    },
    "receta": {
     "mat_6_a": 14,
@@ -13784,8 +13610,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 13,
-    "defensa": 13
+    "vitalidad": 25
    },
    "receta": {
     "mat_6_a": 18,
@@ -13808,8 +13633,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 17,
-    "defensa": 17
+    "vitalidad": 34
    },
    "receta": {
     "mat_6_a": 24,
@@ -13833,8 +13657,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_6_a": 5,
@@ -13856,8 +13680,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_6_a": 11,
@@ -13879,8 +13703,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_6_a": 15,
@@ -13903,8 +13727,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 8,
-    "resistencia": 8
+    "vitalidad": 8,
+    "inteligencia": 8
    },
    "receta": {
     "mat_6_a": 20,
@@ -14020,8 +13844,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_6_a": 4,
@@ -14044,8 +13867,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_6_a": 9,
@@ -14068,8 +13890,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 13
    },
    "receta": {
     "mat_6_a": 12,
@@ -14093,8 +13914,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 17
    },
    "receta": {
     "mat_6_a": 16,
@@ -14119,8 +13939,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_6_a": 6,
@@ -14143,8 +13962,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 20
    },
    "receta": {
     "mat_6_a": 14,
@@ -14167,8 +13985,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 13,
-    "defensa": 13
+    "vitalidad": 25
    },
    "receta": {
     "mat_6_a": 18,
@@ -14192,8 +14009,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 17,
-    "defensa": 17
+    "vitalidad": 34
    },
    "receta": {
     "mat_6_a": 24,
@@ -14218,8 +14034,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_6_a": 5,
@@ -14242,8 +14058,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_6_a": 11,
@@ -14266,8 +14082,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_6_a": 15,
@@ -14291,8 +14107,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 8,
-    "resistencia": 8
+    "vitalidad": 8,
+    "inteligencia": 8
    },
    "receta": {
     "mat_6_a": 20,
@@ -14408,8 +14224,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 7
    },
    "receta": {
     "mat_6_a": 4,
@@ -14428,8 +14243,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    },
    "receta": {
     "mat_6_a": 9,
@@ -14448,8 +14262,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 13
    },
    "receta": {
     "mat_6_a": 12,
@@ -14469,8 +14282,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 17
    },
    "receta": {
     "mat_6_a": 16,
@@ -14491,8 +14303,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_6_a": 6,
@@ -14511,8 +14322,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 20
    },
    "receta": {
     "mat_6_a": 14,
@@ -14531,8 +14341,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 13,
-    "defensa": 13
+    "vitalidad": 25
    },
    "receta": {
     "mat_6_a": 18,
@@ -14552,8 +14361,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 17,
-    "defensa": 17
+    "vitalidad": 34
    },
    "receta": {
     "mat_6_a": 24,
@@ -14574,8 +14382,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_6_a": 5,
@@ -14594,8 +14402,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    },
    "receta": {
     "mat_6_a": 11,
@@ -14614,8 +14422,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_6_a": 15,
@@ -14635,8 +14443,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "vida": 8,
-    "resistencia": 8
+    "vitalidad": 8,
+    "inteligencia": 8
    },
    "receta": {
     "mat_6_a": 20,
@@ -14737,7 +14545,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 7,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_6_a": 6,
@@ -14757,7 +14565,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 10,
-    "critico": 5
+    "suerte": 5
    },
    "receta": {
     "mat_6_a": 14,
@@ -14777,7 +14585,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 13,
-    "critico": 6
+    "suerte": 6
    },
    "receta": {
     "mat_6_a": 18,
@@ -14798,7 +14606,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 17,
-    "critico": 8
+    "suerte": 8
    },
    "receta": {
     "mat_6_a": 24,
@@ -14820,7 +14628,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 10
+    "inteligencia": 10
    },
    "receta": {
     "mat_6_a": 6,
@@ -14840,7 +14648,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 15
+    "inteligencia": 15
    },
    "receta": {
     "mat_6_a": 14,
@@ -14860,7 +14668,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 19
+    "inteligencia": 19
    },
    "receta": {
     "mat_6_a": 18,
@@ -14881,7 +14689,7 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 25
+    "inteligencia": 25
    },
    "receta": {
     "mat_6_a": 24,
@@ -14902,8 +14710,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "fuerza": 4,
-    "critico": 4,
+    "destreza": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -14923,8 +14731,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "fuerza": 5,
-    "critico": 5,
+    "destreza": 5,
+    "suerte": 5,
     "agilidad": 5
    },
    "receta": {
@@ -14944,8 +14752,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "fuerza": 6,
-    "critico": 6,
+    "destreza": 6,
+    "suerte": 6,
     "agilidad": 6
    },
    "receta": {
@@ -14966,8 +14774,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "fuerza": 8,
-    "critico": 8,
+    "destreza": 8,
+    "suerte": 8,
     "agilidad": 8
    },
    "receta": {
@@ -14990,7 +14798,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 4,
-    "critico": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -15011,7 +14819,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 5,
-    "critico": 5,
+    "suerte": 5,
     "agilidad": 5
    },
    "receta": {
@@ -15032,7 +14840,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 6,
-    "critico": 6,
+    "suerte": 6,
     "agilidad": 6
    },
    "receta": {
@@ -15054,7 +14862,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 8,
-    "critico": 8,
+    "suerte": 8,
     "agilidad": 8
    },
    "receta": {
@@ -15243,7 +15051,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 7,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_6_a": 6,
@@ -15263,7 +15071,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 10,
-    "defensa": 5
+    "vitalidad": 5
    },
    "receta": {
     "mat_6_a": 14,
@@ -15283,7 +15091,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 13,
-    "defensa": 6
+    "vitalidad": 6
    },
    "receta": {
     "mat_6_a": 18,
@@ -15304,7 +15112,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 17,
-    "defensa": 8
+    "vitalidad": 8
    },
    "receta": {
     "mat_6_a": 24,
@@ -15325,8 +15133,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 7,
-    "vida": 4
+    "inteligencia": 7,
+    "vitalidad": 4
    },
    "receta": {
     "mat_6_a": 6,
@@ -15345,8 +15153,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 10,
-    "vida": 5
+    "inteligencia": 10,
+    "vitalidad": 5
    },
    "receta": {
     "mat_6_a": 14,
@@ -15365,8 +15173,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 13,
-    "vida": 6
+    "inteligencia": 13,
+    "vitalidad": 6
    },
    "receta": {
     "mat_6_a": 18,
@@ -15386,8 +15194,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 17,
-    "vida": 8
+    "inteligencia": 17,
+    "vitalidad": 8
    },
    "receta": {
     "mat_6_a": 24,
@@ -15408,8 +15216,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 7,
-    "critico": 4
+    "inteligencia": 7,
+    "suerte": 4
    },
    "receta": {
     "mat_6_a": 6,
@@ -15428,8 +15236,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 10,
-    "critico": 5
+    "inteligencia": 10,
+    "suerte": 5
    },
    "receta": {
     "mat_6_a": 14,
@@ -15448,8 +15256,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 13,
-    "critico": 6
+    "inteligencia": 13,
+    "suerte": 6
    },
    "receta": {
     "mat_6_a": 18,
@@ -15469,8 +15277,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "habilidad": 17,
-    "critico": 8
+    "inteligencia": 17,
+    "suerte": 8
    },
    "receta": {
     "mat_6_a": 24,
@@ -15491,8 +15299,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "fuerza": 7,
-    "critico": 4
+    "destreza": 7,
+    "suerte": 4
    },
    "receta": {
     "mat_6_a": 6,
@@ -15511,8 +15319,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "fuerza": 10,
-    "critico": 5
+    "destreza": 10,
+    "suerte": 5
    },
    "receta": {
     "mat_6_a": 14,
@@ -15531,8 +15339,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "fuerza": 13,
-    "critico": 6
+    "destreza": 13,
+    "suerte": 6
    },
    "receta": {
     "mat_6_a": 18,
@@ -15552,8 +15360,8 @@
    "nivel": 50,
    "tramo": 6,
    "bonos": {
-    "fuerza": 17,
-    "critico": 8
+    "destreza": 17,
+    "suerte": 8
    },
    "receta": {
     "mat_6_a": 24,
@@ -15575,7 +15383,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 7,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_6_a": 6,
@@ -15595,7 +15403,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 10,
-    "critico": 5
+    "suerte": 5
    },
    "receta": {
     "mat_6_a": 14,
@@ -15615,7 +15423,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 13,
-    "critico": 6
+    "suerte": 6
    },
    "receta": {
     "mat_6_a": 18,
@@ -15636,7 +15444,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 17,
-    "critico": 8
+    "suerte": 8
    },
    "receta": {
     "mat_6_a": 24,
@@ -15658,7 +15466,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 7,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_6_a": 6,
@@ -15678,7 +15486,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 10,
-    "defensa": 5
+    "vitalidad": 5
    },
    "receta": {
     "mat_6_a": 14,
@@ -15698,7 +15506,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 13,
-    "defensa": 6
+    "vitalidad": 6
    },
    "receta": {
     "mat_6_a": 18,
@@ -15719,7 +15527,7 @@
    "tramo": 6,
    "bonos": {
     "fuerza": 17,
-    "defensa": 8
+    "vitalidad": 8
    },
    "receta": {
     "mat_6_a": 24,
@@ -15826,8 +15634,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_7_a": 4,
@@ -15849,8 +15656,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 11
    },
    "receta": {
     "mat_7_a": 9,
@@ -15872,8 +15678,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_7_a": 12,
@@ -15896,8 +15701,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 19
    },
    "receta": {
     "mat_7_a": 16,
@@ -15921,8 +15725,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 16
    },
    "receta": {
     "mat_7_a": 6,
@@ -15944,8 +15747,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_7_a": 14,
@@ -15967,8 +15769,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 14,
-    "defensa": 14
+    "vitalidad": 29
    },
    "receta": {
     "mat_7_a": 18,
@@ -15991,8 +15792,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 19,
-    "defensa": 19
+    "vitalidad": 38
    },
    "receta": {
     "mat_7_a": 24,
@@ -16016,8 +15816,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_7_a": 5,
@@ -16039,8 +15839,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_7_a": 11,
@@ -16062,8 +15862,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 7,
-    "resistencia": 7
+    "vitalidad": 7,
+    "inteligencia": 7
    },
    "receta": {
     "mat_7_a": 15,
@@ -16086,8 +15886,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 10,
-    "resistencia": 10
+    "vitalidad": 10,
+    "inteligencia": 10
    },
    "receta": {
     "mat_7_a": 20,
@@ -16202,8 +16002,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_7_a": 4,
@@ -16225,8 +16024,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 11
    },
    "receta": {
     "mat_7_a": 9,
@@ -16248,8 +16046,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_7_a": 12,
@@ -16272,8 +16069,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 19
    },
    "receta": {
     "mat_7_a": 16,
@@ -16297,8 +16093,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 16
    },
    "receta": {
     "mat_7_a": 6,
@@ -16320,8 +16115,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_7_a": 14,
@@ -16343,8 +16137,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 14,
-    "defensa": 14
+    "vitalidad": 29
    },
    "receta": {
     "mat_7_a": 18,
@@ -16367,8 +16160,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 19,
-    "defensa": 19
+    "vitalidad": 38
    },
    "receta": {
     "mat_7_a": 24,
@@ -16392,8 +16184,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_7_a": 5,
@@ -16415,8 +16207,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_7_a": 11,
@@ -16438,8 +16230,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 7,
-    "resistencia": 7
+    "vitalidad": 7,
+    "inteligencia": 7
    },
    "receta": {
     "mat_7_a": 15,
@@ -16462,8 +16254,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 10,
-    "resistencia": 10
+    "vitalidad": 10,
+    "inteligencia": 10
    },
    "receta": {
     "mat_7_a": 20,
@@ -16579,8 +16371,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_7_a": 4,
@@ -16603,8 +16394,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 11
    },
    "receta": {
     "mat_7_a": 9,
@@ -16627,8 +16417,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_7_a": 12,
@@ -16652,8 +16441,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 19
    },
    "receta": {
     "mat_7_a": 16,
@@ -16678,8 +16466,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 16
    },
    "receta": {
     "mat_7_a": 6,
@@ -16702,8 +16489,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_7_a": 14,
@@ -16726,8 +16512,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 14,
-    "defensa": 14
+    "vitalidad": 29
    },
    "receta": {
     "mat_7_a": 18,
@@ -16751,8 +16536,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 19,
-    "defensa": 19
+    "vitalidad": 38
    },
    "receta": {
     "mat_7_a": 24,
@@ -16777,8 +16561,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_7_a": 5,
@@ -16801,8 +16585,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_7_a": 11,
@@ -16825,8 +16609,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 7,
-    "resistencia": 7
+    "vitalidad": 7,
+    "inteligencia": 7
    },
    "receta": {
     "mat_7_a": 15,
@@ -16850,8 +16634,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 10,
-    "resistencia": 10
+    "vitalidad": 10,
+    "inteligencia": 10
    },
    "receta": {
     "mat_7_a": 20,
@@ -16967,8 +16751,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    },
    "receta": {
     "mat_7_a": 4,
@@ -16987,8 +16770,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 11
    },
    "receta": {
     "mat_7_a": 9,
@@ -17007,8 +16789,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 7,
-    "defensa": 7
+    "vitalidad": 14
    },
    "receta": {
     "mat_7_a": 12,
@@ -17028,8 +16809,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 19
    },
    "receta": {
     "mat_7_a": 16,
@@ -17050,8 +16830,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 16
    },
    "receta": {
     "mat_7_a": 6,
@@ -17070,8 +16849,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_7_a": 14,
@@ -17090,8 +16868,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 14,
-    "defensa": 14
+    "vitalidad": 29
    },
    "receta": {
     "mat_7_a": 18,
@@ -17111,8 +16888,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 19,
-    "defensa": 19
+    "vitalidad": 38
    },
    "receta": {
     "mat_7_a": 24,
@@ -17133,8 +16909,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_7_a": 5,
@@ -17153,8 +16929,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_7_a": 11,
@@ -17173,8 +16949,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 7,
-    "resistencia": 7
+    "vitalidad": 7,
+    "inteligencia": 7
    },
    "receta": {
     "mat_7_a": 15,
@@ -17194,8 +16970,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "vida": 10,
-    "resistencia": 10
+    "vitalidad": 10,
+    "inteligencia": 10
    },
    "receta": {
     "mat_7_a": 20,
@@ -17296,7 +17072,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 8,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_7_a": 6,
@@ -17316,7 +17092,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 11,
-    "critico": 6
+    "suerte": 6
    },
    "receta": {
     "mat_7_a": 14,
@@ -17336,7 +17112,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 14,
-    "critico": 7
+    "suerte": 7
    },
    "receta": {
     "mat_7_a": 18,
@@ -17357,7 +17133,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 19,
-    "critico": 10
+    "suerte": 10
    },
    "receta": {
     "mat_7_a": 24,
@@ -17379,7 +17155,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 12
+    "inteligencia": 12
    },
    "receta": {
     "mat_7_a": 6,
@@ -17399,7 +17175,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 17
+    "inteligencia": 17
    },
    "receta": {
     "mat_7_a": 14,
@@ -17419,7 +17195,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 22
+    "inteligencia": 22
    },
    "receta": {
     "mat_7_a": 18,
@@ -17440,7 +17216,7 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 29
+    "inteligencia": 29
    },
    "receta": {
     "mat_7_a": 24,
@@ -17461,8 +17237,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "fuerza": 4,
-    "critico": 4,
+    "destreza": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -17482,8 +17258,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "fuerza": 6,
-    "critico": 6,
+    "destreza": 6,
+    "suerte": 6,
     "agilidad": 6
    },
    "receta": {
@@ -17503,8 +17279,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "fuerza": 7,
-    "critico": 7,
+    "destreza": 7,
+    "suerte": 7,
     "agilidad": 7
    },
    "receta": {
@@ -17525,8 +17301,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "fuerza": 10,
-    "critico": 10,
+    "destreza": 10,
+    "suerte": 10,
     "agilidad": 10
    },
    "receta": {
@@ -17549,7 +17325,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 4,
-    "critico": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -17570,7 +17346,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 6,
-    "critico": 6,
+    "suerte": 6,
     "agilidad": 6
    },
    "receta": {
@@ -17591,7 +17367,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 7,
-    "critico": 7,
+    "suerte": 7,
     "agilidad": 7
    },
    "receta": {
@@ -17613,7 +17389,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 10,
-    "critico": 10,
+    "suerte": 10,
     "agilidad": 10
    },
    "receta": {
@@ -17802,7 +17578,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 8,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_7_a": 6,
@@ -17822,7 +17598,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 11,
-    "defensa": 6
+    "vitalidad": 6
    },
    "receta": {
     "mat_7_a": 14,
@@ -17842,7 +17618,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 14,
-    "defensa": 7
+    "vitalidad": 7
    },
    "receta": {
     "mat_7_a": 18,
@@ -17863,7 +17639,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 19,
-    "defensa": 10
+    "vitalidad": 10
    },
    "receta": {
     "mat_7_a": 24,
@@ -17884,8 +17660,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 8,
-    "vida": 4
+    "inteligencia": 8,
+    "vitalidad": 4
    },
    "receta": {
     "mat_7_a": 6,
@@ -17904,8 +17680,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 11,
-    "vida": 6
+    "inteligencia": 11,
+    "vitalidad": 6
    },
    "receta": {
     "mat_7_a": 14,
@@ -17924,8 +17700,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 14,
-    "vida": 7
+    "inteligencia": 14,
+    "vitalidad": 7
    },
    "receta": {
     "mat_7_a": 18,
@@ -17945,8 +17721,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 19,
-    "vida": 10
+    "inteligencia": 19,
+    "vitalidad": 10
    },
    "receta": {
     "mat_7_a": 24,
@@ -17967,8 +17743,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 8,
-    "critico": 4
+    "inteligencia": 8,
+    "suerte": 4
    },
    "receta": {
     "mat_7_a": 6,
@@ -17987,8 +17763,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 11,
-    "critico": 6
+    "inteligencia": 11,
+    "suerte": 6
    },
    "receta": {
     "mat_7_a": 14,
@@ -18007,8 +17783,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 14,
-    "critico": 7
+    "inteligencia": 14,
+    "suerte": 7
    },
    "receta": {
     "mat_7_a": 18,
@@ -18028,8 +17804,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "habilidad": 19,
-    "critico": 10
+    "inteligencia": 19,
+    "suerte": 10
    },
    "receta": {
     "mat_7_a": 24,
@@ -18050,8 +17826,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "fuerza": 8,
-    "critico": 4
+    "destreza": 8,
+    "suerte": 4
    },
    "receta": {
     "mat_7_a": 6,
@@ -18070,8 +17846,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "fuerza": 11,
-    "critico": 6
+    "destreza": 11,
+    "suerte": 6
    },
    "receta": {
     "mat_7_a": 14,
@@ -18090,8 +17866,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "fuerza": 14,
-    "critico": 7
+    "destreza": 14,
+    "suerte": 7
    },
    "receta": {
     "mat_7_a": 18,
@@ -18111,8 +17887,8 @@
    "nivel": 60,
    "tramo": 7,
    "bonos": {
-    "fuerza": 19,
-    "critico": 10
+    "destreza": 19,
+    "suerte": 10
    },
    "receta": {
     "mat_7_a": 24,
@@ -18134,7 +17910,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 8,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_7_a": 6,
@@ -18154,7 +17930,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 11,
-    "critico": 6
+    "suerte": 6
    },
    "receta": {
     "mat_7_a": 14,
@@ -18174,7 +17950,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 14,
-    "critico": 7
+    "suerte": 7
    },
    "receta": {
     "mat_7_a": 18,
@@ -18195,7 +17971,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 19,
-    "critico": 10
+    "suerte": 10
    },
    "receta": {
     "mat_7_a": 24,
@@ -18217,7 +17993,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 8,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_7_a": 6,
@@ -18237,7 +18013,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 11,
-    "defensa": 6
+    "vitalidad": 6
    },
    "receta": {
     "mat_7_a": 14,
@@ -18257,7 +18033,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 14,
-    "defensa": 7
+    "vitalidad": 7
    },
    "receta": {
     "mat_7_a": 18,
@@ -18278,7 +18054,7 @@
    "tramo": 7,
    "bonos": {
     "fuerza": 19,
-    "defensa": 10
+    "vitalidad": 10
    },
    "receta": {
     "mat_7_a": 24,
@@ -18385,8 +18161,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 9
    },
    "receta": {
     "mat_8_a": 4,
@@ -18408,8 +18183,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 13
    },
    "receta": {
     "mat_8_a": 9,
@@ -18431,8 +18205,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 16
    },
    "receta": {
     "mat_8_a": 12,
@@ -18455,8 +18228,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_8_a": 16,
@@ -18480,8 +18252,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 9,
-    "defensa": 9
+    "vitalidad": 18
    },
    "receta": {
     "mat_8_a": 6,
@@ -18503,8 +18274,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 13,
-    "defensa": 13
+    "vitalidad": 25
    },
    "receta": {
     "mat_8_a": 14,
@@ -18526,8 +18296,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 16,
-    "defensa": 16
+    "vitalidad": 32
    },
    "receta": {
     "mat_8_a": 18,
@@ -18550,8 +18319,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 22,
-    "defensa": 22
+    "vitalidad": 43
    },
    "receta": {
     "mat_8_a": 24,
@@ -18575,8 +18343,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_8_a": 5,
@@ -18598,8 +18366,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_8_a": 11,
@@ -18621,8 +18389,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 8,
-    "resistencia": 8
+    "vitalidad": 8,
+    "inteligencia": 8
    },
    "receta": {
     "mat_8_a": 15,
@@ -18645,8 +18413,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 11,
-    "resistencia": 11
+    "vitalidad": 11,
+    "inteligencia": 11
    },
    "receta": {
     "mat_8_a": 20,
@@ -18761,8 +18529,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 9
    },
    "receta": {
     "mat_8_a": 4,
@@ -18784,8 +18551,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 13
    },
    "receta": {
     "mat_8_a": 9,
@@ -18807,8 +18573,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 16
    },
    "receta": {
     "mat_8_a": 12,
@@ -18831,8 +18596,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_8_a": 16,
@@ -18856,8 +18620,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 9,
-    "defensa": 9
+    "vitalidad": 18
    },
    "receta": {
     "mat_8_a": 6,
@@ -18879,8 +18642,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 13,
-    "defensa": 13
+    "vitalidad": 25
    },
    "receta": {
     "mat_8_a": 14,
@@ -18902,8 +18664,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 16,
-    "defensa": 16
+    "vitalidad": 32
    },
    "receta": {
     "mat_8_a": 18,
@@ -18926,8 +18687,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 22,
-    "defensa": 22
+    "vitalidad": 43
    },
    "receta": {
     "mat_8_a": 24,
@@ -18951,8 +18711,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_8_a": 5,
@@ -18974,8 +18734,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_8_a": 11,
@@ -18997,8 +18757,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 8,
-    "resistencia": 8
+    "vitalidad": 8,
+    "inteligencia": 8
    },
    "receta": {
     "mat_8_a": 15,
@@ -19021,8 +18781,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 11,
-    "resistencia": 11
+    "vitalidad": 11,
+    "inteligencia": 11
    },
    "receta": {
     "mat_8_a": 20,
@@ -19138,8 +18898,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 9
    },
    "receta": {
     "mat_8_a": 4,
@@ -19162,8 +18921,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 13
    },
    "receta": {
     "mat_8_a": 9,
@@ -19186,8 +18944,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 16
    },
    "receta": {
     "mat_8_a": 12,
@@ -19211,8 +18968,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_8_a": 16,
@@ -19237,8 +18993,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 9,
-    "defensa": 9
+    "vitalidad": 18
    },
    "receta": {
     "mat_8_a": 6,
@@ -19261,8 +19016,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 13,
-    "defensa": 13
+    "vitalidad": 25
    },
    "receta": {
     "mat_8_a": 14,
@@ -19285,8 +19039,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 16,
-    "defensa": 16
+    "vitalidad": 32
    },
    "receta": {
     "mat_8_a": 18,
@@ -19310,8 +19063,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 22,
-    "defensa": 22
+    "vitalidad": 43
    },
    "receta": {
     "mat_8_a": 24,
@@ -19336,8 +19088,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_8_a": 5,
@@ -19360,8 +19112,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_8_a": 11,
@@ -19384,8 +19136,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 8,
-    "resistencia": 8
+    "vitalidad": 8,
+    "inteligencia": 8
    },
    "receta": {
     "mat_8_a": 15,
@@ -19409,8 +19161,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 11,
-    "resistencia": 11
+    "vitalidad": 11,
+    "inteligencia": 11
    },
    "receta": {
     "mat_8_a": 20,
@@ -19526,8 +19278,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 9
    },
    "receta": {
     "mat_8_a": 4,
@@ -19546,8 +19297,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 13
    },
    "receta": {
     "mat_8_a": 9,
@@ -19566,8 +19316,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 8,
-    "defensa": 8
+    "vitalidad": 16
    },
    "receta": {
     "mat_8_a": 12,
@@ -19587,8 +19336,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 11,
-    "defensa": 11
+    "vitalidad": 22
    },
    "receta": {
     "mat_8_a": 16,
@@ -19609,8 +19357,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 9,
-    "defensa": 9
+    "vitalidad": 18
    },
    "receta": {
     "mat_8_a": 6,
@@ -19629,8 +19376,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 13,
-    "defensa": 13
+    "vitalidad": 25
    },
    "receta": {
     "mat_8_a": 14,
@@ -19649,8 +19395,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 16,
-    "defensa": 16
+    "vitalidad": 32
    },
    "receta": {
     "mat_8_a": 18,
@@ -19670,8 +19415,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 22,
-    "defensa": 22
+    "vitalidad": 43
    },
    "receta": {
     "mat_8_a": 24,
@@ -19692,8 +19436,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 4,
-    "resistencia": 4
+    "vitalidad": 4,
+    "inteligencia": 4
    },
    "receta": {
     "mat_8_a": 5,
@@ -19712,8 +19456,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 6,
-    "resistencia": 6
+    "vitalidad": 6,
+    "inteligencia": 6
    },
    "receta": {
     "mat_8_a": 11,
@@ -19732,8 +19476,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 8,
-    "resistencia": 8
+    "vitalidad": 8,
+    "inteligencia": 8
    },
    "receta": {
     "mat_8_a": 15,
@@ -19753,8 +19497,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "vida": 11,
-    "resistencia": 11
+    "vitalidad": 11,
+    "inteligencia": 11
    },
    "receta": {
     "mat_8_a": 20,
@@ -19855,7 +19599,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 9,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_8_a": 6,
@@ -19875,7 +19619,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 13,
-    "critico": 6
+    "suerte": 6
    },
    "receta": {
     "mat_8_a": 14,
@@ -19895,7 +19639,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 16,
-    "critico": 8
+    "suerte": 8
    },
    "receta": {
     "mat_8_a": 18,
@@ -19916,7 +19660,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 22,
-    "critico": 11
+    "suerte": 11
    },
    "receta": {
     "mat_8_a": 24,
@@ -19938,7 +19682,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 14
+    "inteligencia": 14
    },
    "receta": {
     "mat_8_a": 6,
@@ -19958,7 +19702,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 19
+    "inteligencia": 19
    },
    "receta": {
     "mat_8_a": 14,
@@ -19978,7 +19722,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 24
+    "inteligencia": 24
    },
    "receta": {
     "mat_8_a": 18,
@@ -19999,7 +19743,7 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 32
+    "inteligencia": 32
    },
    "receta": {
     "mat_8_a": 24,
@@ -20020,8 +19764,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "fuerza": 4,
-    "critico": 4,
+    "destreza": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -20041,8 +19785,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "fuerza": 6,
-    "critico": 6,
+    "destreza": 6,
+    "suerte": 6,
     "agilidad": 6
    },
    "receta": {
@@ -20062,8 +19806,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "fuerza": 8,
-    "critico": 8,
+    "destreza": 8,
+    "suerte": 8,
     "agilidad": 8
    },
    "receta": {
@@ -20084,8 +19828,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "fuerza": 11,
-    "critico": 11,
+    "destreza": 11,
+    "suerte": 11,
     "agilidad": 11
    },
    "receta": {
@@ -20108,7 +19852,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 4,
-    "critico": 4,
+    "suerte": 4,
     "agilidad": 4
    },
    "receta": {
@@ -20129,7 +19873,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 6,
-    "critico": 6,
+    "suerte": 6,
     "agilidad": 6
    },
    "receta": {
@@ -20150,7 +19894,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 8,
-    "critico": 8,
+    "suerte": 8,
     "agilidad": 8
    },
    "receta": {
@@ -20172,7 +19916,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 11,
-    "critico": 11,
+    "suerte": 11,
     "agilidad": 11
    },
    "receta": {
@@ -20361,7 +20105,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 9,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_8_a": 6,
@@ -20381,7 +20125,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 13,
-    "defensa": 6
+    "vitalidad": 6
    },
    "receta": {
     "mat_8_a": 14,
@@ -20401,7 +20145,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 16,
-    "defensa": 8
+    "vitalidad": 8
    },
    "receta": {
     "mat_8_a": 18,
@@ -20422,7 +20166,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 22,
-    "defensa": 11
+    "vitalidad": 11
    },
    "receta": {
     "mat_8_a": 24,
@@ -20443,8 +20187,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 9,
-    "vida": 4
+    "inteligencia": 9,
+    "vitalidad": 4
    },
    "receta": {
     "mat_8_a": 6,
@@ -20463,8 +20207,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 13,
-    "vida": 6
+    "inteligencia": 13,
+    "vitalidad": 6
    },
    "receta": {
     "mat_8_a": 14,
@@ -20483,8 +20227,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 16,
-    "vida": 8
+    "inteligencia": 16,
+    "vitalidad": 8
    },
    "receta": {
     "mat_8_a": 18,
@@ -20504,8 +20248,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 22,
-    "vida": 11
+    "inteligencia": 22,
+    "vitalidad": 11
    },
    "receta": {
     "mat_8_a": 24,
@@ -20526,8 +20270,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 9,
-    "critico": 4
+    "inteligencia": 9,
+    "suerte": 4
    },
    "receta": {
     "mat_8_a": 6,
@@ -20546,8 +20290,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 13,
-    "critico": 6
+    "inteligencia": 13,
+    "suerte": 6
    },
    "receta": {
     "mat_8_a": 14,
@@ -20566,8 +20310,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 16,
-    "critico": 8
+    "inteligencia": 16,
+    "suerte": 8
    },
    "receta": {
     "mat_8_a": 18,
@@ -20587,8 +20331,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "habilidad": 22,
-    "critico": 11
+    "inteligencia": 22,
+    "suerte": 11
    },
    "receta": {
     "mat_8_a": 24,
@@ -20609,8 +20353,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "fuerza": 9,
-    "critico": 4
+    "destreza": 9,
+    "suerte": 4
    },
    "receta": {
     "mat_8_a": 6,
@@ -20629,8 +20373,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "fuerza": 13,
-    "critico": 6
+    "destreza": 13,
+    "suerte": 6
    },
    "receta": {
     "mat_8_a": 14,
@@ -20649,8 +20393,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "fuerza": 16,
-    "critico": 8
+    "destreza": 16,
+    "suerte": 8
    },
    "receta": {
     "mat_8_a": 18,
@@ -20670,8 +20414,8 @@
    "nivel": 70,
    "tramo": 8,
    "bonos": {
-    "fuerza": 22,
-    "critico": 11
+    "destreza": 22,
+    "suerte": 11
    },
    "receta": {
     "mat_8_a": 24,
@@ -20693,7 +20437,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 9,
-    "critico": 4
+    "suerte": 4
    },
    "receta": {
     "mat_8_a": 6,
@@ -20713,7 +20457,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 13,
-    "critico": 6
+    "suerte": 6
    },
    "receta": {
     "mat_8_a": 14,
@@ -20733,7 +20477,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 16,
-    "critico": 8
+    "suerte": 8
    },
    "receta": {
     "mat_8_a": 18,
@@ -20754,7 +20498,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 22,
-    "critico": 11
+    "suerte": 11
    },
    "receta": {
     "mat_8_a": 24,
@@ -20776,7 +20520,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 9,
-    "defensa": 4
+    "vitalidad": 4
    },
    "receta": {
     "mat_8_a": 6,
@@ -20796,7 +20540,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 13,
-    "defensa": 6
+    "vitalidad": 6
    },
    "receta": {
     "mat_8_a": 14,
@@ -20816,7 +20560,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 16,
-    "defensa": 8
+    "vitalidad": 8
    },
    "receta": {
     "mat_8_a": 18,
@@ -20837,7 +20581,7 @@
    "tramo": 8,
    "bonos": {
     "fuerza": 22,
-    "defensa": 11
+    "vitalidad": 11
    },
    "receta": {
     "mat_8_a": 24,
@@ -21010,10 +20754,10 @@
    "pieza": "casco",
    "efectos": {
     "stats": {
-     "critico": 2
+     "suerte": 2
     }
    },
-   "texto": "+2 Crítico",
+   "texto": "+2 Suerte",
    "color": "#e8e0c8"
   },
   {
@@ -21060,11 +20804,11 @@
    "pieza": "casco",
    "efectos": {
     "stats": {
-     "habilidad": 4
+     "inteligencia": 4
     },
     "mana": 5
    },
-   "texto": "+4 Habilidad y +5% de maná máximo",
+   "texto": "+4 Inteligencia y +5% de maná máximo",
    "color": "#9fd8ff"
   },
   {
@@ -21079,10 +20823,10 @@
    "pieza": "arma",
    "efectos": {
     "stats": {
-     "critico": 4
+     "suerte": 4
     }
    },
-   "texto": "+4 Crítico",
+   "texto": "+4 Suerte",
    "color": "#9fd8ff"
   },
   {
@@ -21113,10 +20857,10 @@
    "pieza": "armadura",
    "efectos": {
     "stats": {
-     "defensa": 4
+     "vitalidad": 4
     }
    },
-   "texto": "+4 Defensa",
+   "texto": "+4 Vitalidad",
    "color": "#e8e0c8"
   },
   {
@@ -21186,10 +20930,10 @@
    "pieza": "armadura",
    "efectos": {
     "stats": {
-     "defensa": 6
+     "vitalidad": 6
     }
    },
-   "texto": "+6 Defensa",
+   "texto": "+6 Vitalidad",
    "color": "#9fd8ff"
   },
   {
@@ -21334,11 +21078,11 @@
    "pieza": "casco",
    "efectos": {
     "stats": {
-     "critico": 5
+     "suerte": 5
     },
     "salto": 0.5
    },
-   "texto": "Ojo de rapaz: +5 Crítico y +0,5 bloques de salto",
+   "texto": "Ojo de rapaz: +5 Suerte y +0,5 bloques de salto",
    "color": "#9fd8ff"
   },
   {
@@ -21453,11 +21197,11 @@
    "pieza": "pantalones",
    "efectos": {
     "stats": {
-     "defensa": 8
+     "vitalidad": 8
     },
     "espinas": 0.04
    },
-   "texto": "+8 Defensa y devuelve el 4% del daño cuerpo a cuerpo recibido",
+   "texto": "+8 Vitalidad y devuelve el 4% del daño cuerpo a cuerpo recibido",
    "color": "#9fd8ff"
   },
   {
@@ -21672,11 +21416,11 @@
    "pieza": "arma",
    "efectos": {
     "stats": {
-     "critico": 6
+     "suerte": 6
     },
     "critico_danio": 10
    },
-   "texto": "+6 Crítico y los críticos hacen un 10% más de daño",
+   "texto": "+6 Suerte y los críticos hacen un 10% más de daño",
    "color": "#e8e0c8"
   },
   {

@@ -127,6 +127,7 @@ func _process(delta: float) -> void:
 		mana_cambiado.emit(int(mana), int(mm))
 	if not _tensando.is_empty():
 		_seguir_tension(delta)
+	_seguir_casteo()
 	for id in enfriamientos.keys():
 		enfriamientos[id] = float(enfriamientos[id]) - delta
 		if float(enfriamientos[id]) <= 0.0:
@@ -277,7 +278,8 @@ func _de_sombra(id: String) -> bool:
 ## El daño que recibe el jugador pasa por aquí: invulnerable, esquive, bloqueo, defensa, escudo, sin KO.
 ## fisico: golpe físico (los de los monstruos y el ataque básico de otro jugador; no las habilidades de un jugador).
 ## no_esquiva: el que pegó tiene Peso pesado (Mastín): sin esquivas (las de azar, Kawarimi ni el esquive guardado).
-func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := false) -> int:
+## precision: la Destreza del jugador que pega (0 = monstruo); le resta a mi evasión de Agilidad.
+func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := false, precision := 0.0) -> int:
 	en_combate()
 	var d := float(danio)
 	var cabeza := jugador.global_position + Vector3(0, 2.3, 0)
@@ -303,6 +305,10 @@ func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := fal
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
 		return 0
 	if progreso and progreso.raza == "siames" and not no_esquiva and randf() < 0.08:
+		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
+		return 0
+	# Agilidad: evasión contra golpes físicos (la Destreza del que pega la baja)
+	if progreso and fisico and not no_esquiva and randf() < float(progreso.valores()["evasion"]) - precision:
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
 		return 0
 	d *= 1.0 - mejora_valor("bloqueo") / 100.0
@@ -558,34 +564,55 @@ func repartir_cubierto(final: int) -> int:
 
 # ------------------------------------------------------------------ lanzar
 
-## Lanza la activa del slot (0..3). Devuelve si se lanzó; si no, el slot tiembla.
+## Lanza la activa del slot (0..3). Devuelve si se lanzó (o si empezó a castearla); si no, el slot tiembla.
+## Las que tienen "casteo" en su mecánica (las de los magos) primero se castean (_empezar_casteo): el maná y el
+## enfriamiento se gastan al soltarla, y si el casteo se corta no se gasta nada. Lo acorta la Destreza.
 func lanzar_slot(slot: int) -> bool:
 	if progreso == null:
 		return false
 	var id: String = progreso.activas[slot]
-	if id == "" or jugador.ko or jugador.control_externo or not jugador.puede_atacar_estados:
-		fallo.emit(slot)
-		Son.ef("ui_error")
+	if casteando():
+		if id != str(_casteo.get("id", "")):
+			fallo.emit(slot)                    # casteando otra: no se puede lanzar nada más
 		return false
-	var h := progreso.habilidad(id)
-	var mec: Dictionary = h.get("mecanica", {})
-	var costo := costo_mana(float(h.get("mana", 0)), progreso.nivel)
-	if enfriamientos.has(id) or mana < costo or mec.is_empty():
-		fallo.emit(slot)
-		Son.ef("ui_error")
-		return false
-	if mec.has("revive") and _aliado_ko(float(mec.get("alcance", 5))) == null:
-		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "No hay aliados KO cerca", Color(1, 0.6, 0.55), 40)
-		fallo.emit(slot)
-		Son.ef("ui_error")
-		return false
-	if mec.has("duelo") and _mas_cercano(jugador.global_position, float(mec.get("alcance", 6)) + 0.5, [], jugador) == null:
-		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "No hay a quién retar", Color(1, 0.6, 0.55), 40)
+	if not _puede_lanzar(slot, id):
 		fallo.emit(slot)
 		Son.ef("ui_error")
 		return false
 	if _tensando.size() > 0:
 		return false                           # ya está tensando otra
+	var mec: Dictionary = progreso.habilidad(id).get("mecanica", {})
+	var segundos := progreso.tiempo_casteo(float(mec.get("casteo", 0.0)))
+	if segundos > 0.0:
+		_empezar_casteo(slot, id, mec, segundos)
+		return true
+	_soltar(slot, id)
+	return true
+
+
+## ¿Se puede lanzar ahora la activa `id` del slot? (maná, enfriamiento, estados y lo que pida la habilidad)
+func _puede_lanzar(slot: int, id: String) -> bool:
+	if id == "" or progreso.activas[slot] != id or jugador.ko or jugador.control_externo or not jugador.puede_atacar_estados:
+		return false
+	var h := progreso.habilidad(id)
+	var mec: Dictionary = h.get("mecanica", {})
+	var costo := costo_mana(float(h.get("mana", 0)), progreso.nivel)
+	if enfriamientos.has(id) or mana < costo or mec.is_empty():
+		return false
+	if mec.has("revive") and _aliado_ko(float(mec.get("alcance", 5))) == null:
+		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "No hay aliados KO cerca", Color(1, 0.6, 0.55), 40)
+		return false
+	if mec.has("duelo") and _mas_cercano(jugador.global_position, float(mec.get("alcance", 6)) + 0.5, [], jugador) == null:
+		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "No hay a quién retar", Color(1, 0.6, 0.55), 40)
+		return false
+	return true
+
+
+## Gasta el maná, pone el enfriamiento y la lanza (ya revisada con _puede_lanzar).
+func _soltar(slot: int, id: String) -> void:
+	var h := progreso.habilidad(id)
+	var mec: Dictionary = h.get("mecanica", {})
+	var costo := costo_mana(float(h.get("mana", 0)), progreso.nivel)
 	en_combate()
 	if mec.has("carga"):
 		mana -= costo
@@ -594,7 +621,7 @@ func lanzar_slot(slot: int) -> bool:
 			jugador.desmontar()
 			jugador.marcar_combate()
 		_empezar_tension(slot, id, h, mec)
-		return true
+		return
 	if _pasiva("sobrecarga"):
 		_hechizos += 1
 		if _hechizos > int(_pv("sobrecarga")):
@@ -618,7 +645,120 @@ func lanzar_slot(slot: int) -> bool:
 	var ctx := ejecutar(jugador, id, mec, false)
 	_tras_lanzar_ninja(id, mec)
 	Samurai.al_lanzar(self, id, mec, ctx)
-	return true
+
+
+# ------------------------------------------------------------------ casteo (las habilidades de los magos se castean antes de salir)
+
+## Carga en curso: {slot, id, mec, total, hasta, efectos}. Vacío = no está cargando nada.
+var _casteo := {}
+const CORTA_SI_SE_MUEVE := 0.3                 # m/s en el suelo: caminar corta la carga
+
+signal casteo_empezado(id: String, segundos: float)   # para la red: los demás lo ven cargar
+signal casteo_cortado(id: String)
+
+
+func casteando() -> bool:
+	return not _casteo.is_empty()
+
+
+## [segundos que faltan, total, nombre, color] de la carga en curso (barra del HUD); total 0 si no carga nada.
+func casteo_estado() -> Array:
+	if _casteo.is_empty():
+		return [0.0, 0.0, "", Color.WHITE]
+	var id := str(_casteo["id"])
+	return [maxf(0.0, float(_casteo["hasta"]) - _ahora()), float(_casteo["total"]),
+			str(progreso.habilidad(id).get("nombre", "")) if progreso else "", color_carga(id, _casteo["mec"])]
+
+
+func _empezar_casteo(slot: int, id: String, mec: Dictionary, segundos: float) -> void:
+	if jugador.has_method("desmontar"):
+		jugador.desmontar()                    # cargar una habilidad baja de la montura
+		jugador.marcar_combate()
+	en_combate()
+	_casteo = {"slot": slot, "id": id, "mec": mec, "total": segundos, "hasta": _ahora() + segundos,
+		"efectos": mostrar_carga(jugador, id, mec, segundos)}
+	casteo_empezado.emit(id, segundos)
+
+
+## Corta la carga sin gastar nada (se movió, lo aturdieron, cayó o se bajó la habilidad del slot).
+func cortar_casteo(motivo := "") -> void:
+	if _casteo.is_empty():
+		return
+	var id := str(_casteo["id"])
+	var slot := int(_casteo["slot"])
+	quitar_carga(jugador, _casteo.get("efectos", []))
+	_casteo = {}
+	casteo_cortado.emit(id)
+	fallo.emit(slot)
+	if motivo != "" and is_instance_valid(jugador):
+		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), motivo, Color(1, 0.6, 0.55), 40)
+
+
+func _seguir_casteo() -> void:
+	if _casteo.is_empty():
+		return
+	var id := str(_casteo["id"])
+	var slot := int(_casteo["slot"])
+	if not is_instance_valid(jugador) or jugador.ko:
+		cortar_casteo()
+		return
+	if jugador.control_externo or not jugador.puede_atacar_estados:
+		cortar_casteo("Casteo cortado")
+		return
+	if jugador is CharacterBody3D and Vector2(jugador.velocity.x, jugador.velocity.z).length() > CORTA_SI_SE_MUEVE:
+		cortar_casteo("Te moviste: casteo cortado")
+		return
+	if progreso.activas[slot] != id:
+		cortar_casteo()
+		return
+	if _ahora() < float(_casteo["hasta"]):
+		return
+	var efectos: Array = _casteo.get("efectos", [])
+	_casteo = {}
+	quitar_carga(jugador, efectos, false)
+	if _puede_lanzar(slot, id):
+		_soltar(slot, id)
+	else:
+		casteo_cortado.emit(id)
+		fallo.emit(slot)
+		Son.ef("ui_error")
+
+
+## Lo que se ve mientras alguien carga (el jugador local o uno remoto): la pose de lanzar con el arma arriba, un
+## aura del color de la habilidad que lo envuelve y un círculo en el suelo. Devuelve los efectos (para quitarlos).
+## elemento: el de la habilidad (para los remotos, que no son de mi raza); "" = se busca en mi árbol.
+func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, elemento := "") -> Array:
+	if not is_instance_valid(quien):
+		return []
+	var c := color_carga(id, mec, elemento)
+	var claro := c.lerp(Color.WHITE, 0.45)
+	if quien.has_method("animar_golpe"):
+		quien.animar_golpe(segundos, 1, segundos + 0.4, true)      # cuadro de preparación hasta soltarla
+	var efectos := []
+	efectos.append(Kit.aura(quien, [c, claro, Color(1, 1, 1, 0.9)], segundos, 0.75, 2.3, 0.035, 0.11))
+	var pie := quien.global_position + Vector3(0, 0.06, 0)
+	efectos.append(Kit.marca_suelo(_escena(), pie, 1.1, Color(c.r, c.g, c.b, 0.55), segundos, "circulo", true, 2.0))
+	Son.ef("hab_cargar", quien.global_position + Vector3(0, 1, 0), -6.0)
+	return efectos
+
+
+## Quita lo que puso mostrar_carga (cortada: también vuelve a la pose normal).
+func quitar_carga(quien: Node3D, efectos: Array, cortada := true) -> void:
+	for e in efectos:
+		if is_instance_valid(e) and e is Node:
+			(e as Node).queue_free()
+	if cortada and is_instance_valid(quien) and quien.get("_hab") != null:
+		quien.set("_hab", [-100.0, 0.2, 1, 0.3])
+
+
+## Color de la carga: el del elemento de la habilidad (o el de su efecto de arma).
+func color_carga(id: String, mec: Dictionary, elemento := "") -> Color:
+	var elem := elemento
+	if elem == "" and progreso:
+		elem = str(progreso.habilidad(id).get("elemento", ""))
+	if elem != "":
+		return Elementos.color(elem)
+	return GolpeArma.color(id, mec)
 
 
 # ------------------------------------------------------------------ cargar manteniendo apretado (Disparo cargado)
@@ -1205,6 +1345,8 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 				enfriamientos[k] = float(enfriamientos[k]) - _pv("sangre_fria")
 			_brilla("sangre_fria")
 		Kit.texto(_escena(), o.global_position + Vector3(0, 2.6, 0), "¡Crítico!", Color(1.0, 0.85, 0.3), 40, 0.7)
+		robo_critico(d)
+	_critico_ultimo = critico                   # _golpe_directo lo manda con el golpe (el crítico ignora defensa)
 	# Usa la misma tirada y el mismo instante del daño, incluso en cadenas y contraataques.
 	if not ctx.get("solo_visual",false) and o.is_in_group("objetivo_combate") and o.get("esperando_red")!=true and o.get("ko")!=true:
 		var calidad := int(jugador.get("_calidad_visual")) if is_instance_valid(jugador) and jugador.get("_calidad_visual")!=null else 2
@@ -1225,16 +1367,33 @@ func _por_la_espalda(o: Node3D) -> bool:
 
 
 ## Golpe ya calculado. A otro jugador de verdad el daño va por la red (con el id de la habilidad, para que el
-## servidor lo valide; sin id es daño que sigue a otro golpe) y él aplica sus defensas, como un monstruo.
+## servidor lo valide; sin id es daño que sigue a otro golpe) y él aplica sus defensas, como un monstruo. Si el
+## _calcular de este golpe fue crítico va marcado: el servidor le quita parte de la reducción (stat Suerte).
 func _golpe_directo(o: Node3D, d: int, id := "") -> void:
+	var critico := _critico_ultimo
+	_critico_ultimo = false
 	if _es_remoto(o):
 		if not (o.get("ko") == true):
 			if id == "":
 				o.recibir_golpe(d)
 			else:
-				Red.golpe_habilidad(id, str(o.get("id")), d)
+				Red.golpe_habilidad(id, str(o.get("id")), d, critico)
 		return
 	o.recibir_golpe(d)
+
+
+## El último _calcular fue crítico (lo usa el golpe que sigue).
+var _critico_ultimo := false
+
+
+## Robo de vida de los críticos (stat Suerte: 0,5% del daño por punto, tope 15%), habilidades y ataque básico.
+func robo_critico(danio: float) -> void:
+	if progreso == null or not is_instance_valid(jugador) or jugador.ko:
+		return
+	var r := float(progreso.valores()["critico_robo"])
+	var cura := int(round(danio * r))
+	if cura >= 1:
+		jugador.curar(cura)
 
 
 ## Otro jugador de verdad, conectado. Los bots (sin conexión) se golpean aquí mismo.

@@ -713,6 +713,8 @@ func enfriamiento_ataque() -> float:
 func atacar() -> void:
 	if _enfriamiento > 0.0 or ko or not puede_atacar_estados or control_externo:
 		return
+	if lanzador and lanzador.casteando():
+		return                                     # cargando una habilidad: no ataca (se queda quieto cargando)
 	desmontar()                                    # atacar baja de la montura
 	marcar_combate()
 	_enfriamiento = enfriamiento_ataque()
@@ -909,9 +911,13 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
 	danio = CartasCombate.al_golpear(self, mejor, danio)        # cartas del equipo
+	if critico and lanzador:
+		lanzador.robo_critico(danio)                # stat Suerte: los críticos curan parte de su daño
 	if lanzador and lanzador._es_remoto(mejor):
 		# otro jugador: el daño (calculado igual que contra un monstruo) va al servidor y él aplica sus defensas
 		var extra := {}
+		if critico:
+			extra["cr"] = true                        # crítico: ignora parte de su defensa (stat Suerte, servidor)
 		if Ataque.arma(raza_ataque()) == "katana" and not a_distancia and int(lanzador.samurai.get("golpes", -1)) == 0 \
 				and int(lanzador.samurai.get("objetivo", 0)) == mejor.get_instance_id():
 			extra["corte"] = true                     # 4.º golpe de la serie: ignora 30% de su reducción
@@ -979,7 +985,9 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 ## habilidades. Devuelve lo que me quitó (0 si lo evité) para avisarle al servidor. No llega a 0 aquí: el KO del PvP
 ## lo avisa el servidor.
 ## no_esquiva: el que pegó tiene Peso pesado (Mastín): no se esquiva (cartas ni habilidades).
-func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejecuta := false, no_esquiva := false) -> int:
+## precision: la de su Destreza (servidor); le resta a mi evasión de Agilidad.
+func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejecuta := false, no_esquiva := false,
+		precision := 0.0) -> int:
 	if ko or danio <= 0:
 		return 0
 	if vida < 0.0:
@@ -988,7 +996,7 @@ func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejec
 	if danio <= 0:
 		return 0
 	if lanzador:
-		danio = lanzador.al_recibir(danio, de, fisico, no_esquiva)
+		danio = lanzador.al_recibir(danio, de, fisico, no_esquiva, precision)
 		if danio <= 0:
 			return 0
 	marcar_combate()
@@ -1093,7 +1101,7 @@ func mult_duracion_estado(tipo: String) -> float:
 	var ef: Dictionary = progreso.efectos_cartas()
 	if ef["inmune"].has(tipo):
 		return 0.0
-	return float(ef["duracion"].get(tipo, 1.0))
+	return float(ef["duracion"].get(tipo, 1.0)) * progreso.mult_estado(tipo)   # Vitalidad / Inteligencia los acortan
 
 
 ## Estados que aplica este jugador (quemaduras al doble con la carta del Dragón de Fuego Anciano).

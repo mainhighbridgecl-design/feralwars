@@ -27,8 +27,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 2
    }
   },
   {
@@ -45,8 +44,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    }
   },
   {
@@ -63,8 +61,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    }
   },
   {
@@ -81,8 +78,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    }
   },
   {
@@ -99,8 +95,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    }
   },
   {
@@ -117,8 +112,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    }
   },
   {
@@ -135,8 +129,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    }
   },
   {
@@ -153,8 +146,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 20
    }
   },
   {
@@ -171,8 +163,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    }
   },
   {
@@ -189,8 +181,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    }
   },
   {
@@ -207,8 +199,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    }
   },
   {
@@ -225,8 +217,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    }
   },
   {
@@ -311,8 +303,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 2
    }
   },
   {
@@ -329,8 +320,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    }
   },
   {
@@ -347,8 +337,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    }
   },
   {
@@ -365,8 +354,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    }
   },
   {
@@ -383,8 +371,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    }
   },
   {
@@ -401,8 +388,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    }
   },
   {
@@ -419,8 +405,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    }
   },
   {
@@ -437,8 +422,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 20
    }
   },
   {
@@ -455,8 +439,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    }
   },
   {
@@ -473,8 +457,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    }
   },
   {
@@ -491,8 +475,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    }
   },
   {
@@ -509,8 +493,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    }
   },
   {
@@ -596,8 +580,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 2
    }
   },
   {
@@ -615,8 +598,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    }
   },
   {
@@ -634,8 +616,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    }
   },
   {
@@ -653,8 +634,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    }
   },
   {
@@ -672,8 +652,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    }
   },
   {
@@ -691,8 +670,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    }
   },
   {
@@ -710,8 +688,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    }
   },
   {
@@ -729,8 +706,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 20
    }
   },
   {
@@ -748,8 +724,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    }
   },
   {
@@ -767,8 +743,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    }
   },
   {
@@ -786,8 +762,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    }
   },
   {
@@ -805,8 +781,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    }
   },
   {
@@ -892,8 +868,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 1,
-    "defensa": 1
+    "vitalidad": 2
    }
   },
   {
@@ -907,8 +882,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    }
   },
   {
@@ -922,8 +896,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 3,
-    "defensa": 3
+    "vitalidad": 6
    }
   },
   {
@@ -937,8 +910,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 5,
-    "defensa": 5
+    "vitalidad": 10
    }
   },
   {
@@ -952,8 +924,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 2,
-    "defensa": 2
+    "vitalidad": 4
    }
   },
   {
@@ -967,8 +938,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 4,
-    "defensa": 4
+    "vitalidad": 8
    }
   },
   {
@@ -982,8 +952,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 6,
-    "defensa": 6
+    "vitalidad": 12
    }
   },
   {
@@ -997,8 +966,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 10,
-    "defensa": 10
+    "vitalidad": 20
    }
   },
   {
@@ -1012,8 +980,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vida": 1,
-    "resistencia": 1
+    "vitalidad": 1,
+    "inteligencia": 1
    }
   },
   {
@@ -1027,8 +995,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vida": 2,
-    "resistencia": 2
+    "vitalidad": 2,
+    "inteligencia": 2
    }
   },
   {
@@ -1042,8 +1010,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vida": 3,
-    "resistencia": 3
+    "vitalidad": 3,
+    "inteligencia": 3
    }
   },
   {
@@ -1057,8 +1025,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vida": 5,
-    "resistencia": 5
+    "vitalidad": 5,
+    "inteligencia": 5
    }
   },
   {
@@ -1129,7 +1097,7 @@
    "nivel": 1,
    "bonos": {
     "fuerza": 2,
-    "critico": 1
+    "suerte": 1
    }
   },
   {
@@ -1144,7 +1112,7 @@
    "nivel": 10,
    "bonos": {
     "fuerza": 4,
-    "critico": 2
+    "suerte": 2
    }
   },
   {
@@ -1159,7 +1127,7 @@
    "nivel": 25,
    "bonos": {
     "fuerza": 6,
-    "critico": 3
+    "suerte": 3
    }
   },
   {
@@ -1174,7 +1142,7 @@
    "nivel": 40,
    "bonos": {
     "fuerza": 10,
-    "critico": 5
+    "suerte": 5
    }
   },
   {
@@ -1189,7 +1157,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "habilidad": 3
+    "inteligencia": 3
    }
   },
   {
@@ -1204,7 +1172,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "habilidad": 6
+    "inteligencia": 6
    }
   },
   {
@@ -1219,7 +1187,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "habilidad": 9
+    "inteligencia": 9
    }
   },
   {
@@ -1234,7 +1202,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "habilidad": 15
+    "inteligencia": 15
    }
   },
   {
@@ -1248,8 +1216,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "fuerza": 1,
-    "critico": 1,
+    "destreza": 1,
+    "suerte": 1,
     "agilidad": 1
    }
   },
@@ -1264,8 +1232,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "fuerza": 2,
-    "critico": 2,
+    "destreza": 2,
+    "suerte": 2,
     "agilidad": 2
    }
   },
@@ -1280,8 +1248,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "fuerza": 3,
-    "critico": 3,
+    "destreza": 3,
+    "suerte": 3,
     "agilidad": 3
    }
   },
@@ -1296,8 +1264,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "fuerza": 5,
-    "critico": 5,
+    "destreza": 5,
+    "suerte": 5,
     "agilidad": 5
    }
   },
@@ -1313,7 +1281,7 @@
    "nivel": 1,
    "bonos": {
     "fuerza": 1,
-    "critico": 1,
+    "suerte": 1,
     "agilidad": 1
    }
   },
@@ -1329,7 +1297,7 @@
    "nivel": 10,
    "bonos": {
     "fuerza": 2,
-    "critico": 2,
+    "suerte": 2,
     "agilidad": 2
    }
   },
@@ -1345,7 +1313,7 @@
    "nivel": 25,
    "bonos": {
     "fuerza": 3,
-    "critico": 3,
+    "suerte": 3,
     "agilidad": 3
    }
   },
@@ -1361,7 +1329,7 @@
    "nivel": 40,
    "bonos": {
     "fuerza": 5,
-    "critico": 5,
+    "suerte": 5,
     "agilidad": 5
    }
   },
@@ -1497,7 +1465,7 @@
    "nivel": 1,
    "bonos": {
     "fuerza": 2,
-    "defensa": 1
+    "vitalidad": 1
    }
   },
   {
@@ -1512,7 +1480,7 @@
    "nivel": 10,
    "bonos": {
     "fuerza": 4,
-    "defensa": 2
+    "vitalidad": 2
    }
   },
   {
@@ -1527,7 +1495,7 @@
    "nivel": 25,
    "bonos": {
     "fuerza": 6,
-    "defensa": 3
+    "vitalidad": 3
    }
   },
   {
@@ -1542,7 +1510,7 @@
    "nivel": 40,
    "bonos": {
     "fuerza": 10,
-    "defensa": 5
+    "vitalidad": 5
    }
   },
   {
@@ -1556,8 +1524,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "habilidad": 2,
-    "vida": 1
+    "inteligencia": 2,
+    "vitalidad": 1
    }
   },
   {
@@ -1571,8 +1539,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "habilidad": 4,
-    "vida": 2
+    "inteligencia": 4,
+    "vitalidad": 2
    }
   },
   {
@@ -1586,8 +1554,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "habilidad": 6,
-    "vida": 3
+    "inteligencia": 6,
+    "vitalidad": 3
    }
   },
   {
@@ -1601,8 +1569,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "habilidad": 10,
-    "vida": 5
+    "inteligencia": 10,
+    "vitalidad": 5
    }
   },
   {
@@ -1616,8 +1584,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "habilidad": 2,
-    "critico": 1
+    "inteligencia": 2,
+    "suerte": 1
    }
   },
   {
@@ -1631,8 +1599,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "habilidad": 4,
-    "critico": 2
+    "inteligencia": 4,
+    "suerte": 2
    }
   },
   {
@@ -1646,8 +1614,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "habilidad": 6,
-    "critico": 3
+    "inteligencia": 6,
+    "suerte": 3
    }
   },
   {
@@ -1661,8 +1629,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "habilidad": 10,
-    "critico": 5
+    "inteligencia": 10,
+    "suerte": 5
    }
   },
   {
@@ -1676,8 +1644,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "fuerza": 2,
-    "critico": 1
+    "destreza": 2,
+    "suerte": 1
    }
   },
   {
@@ -1691,8 +1659,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "fuerza": 4,
-    "critico": 2
+    "destreza": 4,
+    "suerte": 2
    }
   },
   {
@@ -1706,8 +1674,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "fuerza": 6,
-    "critico": 3
+    "destreza": 6,
+    "suerte": 3
    }
   },
   {
@@ -1721,8 +1689,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "fuerza": 10,
-    "critico": 5
+    "destreza": 10,
+    "suerte": 5
    }
   },
   {
@@ -1737,7 +1705,7 @@
    "nivel": 1,
    "bonos": {
     "fuerza": 2,
-    "critico": 1
+    "suerte": 1
    }
   },
   {
@@ -1752,7 +1720,7 @@
    "nivel": 10,
    "bonos": {
     "fuerza": 4,
-    "critico": 2
+    "suerte": 2
    }
   },
   {
@@ -1767,7 +1735,7 @@
    "nivel": 25,
    "bonos": {
     "fuerza": 6,
-    "critico": 3
+    "suerte": 3
    }
   },
   {
@@ -1782,7 +1750,7 @@
    "nivel": 40,
    "bonos": {
     "fuerza": 10,
-    "critico": 5
+    "suerte": 5
    }
   },
   {
@@ -1797,7 +1765,7 @@
    "nivel": 1,
    "bonos": {
     "fuerza": 2,
-    "defensa": 1
+    "vitalidad": 1
    }
   },
   {
@@ -1812,7 +1780,7 @@
    "nivel": 10,
    "bonos": {
     "fuerza": 4,
-    "defensa": 2
+    "vitalidad": 2
    }
   },
   {
@@ -1827,7 +1795,7 @@
    "nivel": 25,
    "bonos": {
     "fuerza": 6,
-    "defensa": 3
+    "vitalidad": 3
    }
   },
   {
@@ -1842,7 +1810,7 @@
    "nivel": 40,
    "bonos": {
     "fuerza": 10,
-    "defensa": 5
+    "vitalidad": 5
    }
   },
   {

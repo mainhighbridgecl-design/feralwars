@@ -144,7 +144,8 @@ func _golpe_entrante(d: Dictionary) -> void:
 	if jugador != null and not jugador.ko:
 		var de: Node3D = _remotos.get(str(d.get("atacante", "")))
 		final = jugador.recibir_golpe_pvp(int(d.get("danio", 0)), de, bool(d.get("fisico", false)),
-				clampf(float(d.get("ignora", 0.0)), 0.0, 1.0), bool(d.get("ejecuta", false)), bool(d.get("ne", false)))
+				clampf(float(d.get("ignora", 0.0)), 0.0, 1.0), bool(d.get("ejecuta", false)), bool(d.get("ne", false)),
+				clampf(float(d.get("pr", 0.0)), 0.0, 1.0))
 	Red.golpe_resultado(int(d.get("n", 0)), final)
 
 
@@ -196,7 +197,12 @@ static func _habilidad(id: String) -> Dictionary:
 	return {}
 
 
+## Otro jugador carga una habilidad de mago: lanzador -> efectos de la carga (Lanzador.mostrar_carga).
+var _cargas := {}
+
+
 ## Otro jugador lanzó una habilidad: se dibuja igual que la mía, sin daño (sus golpes y estados me llegan aparte).
+## Con "c": empezó a cargarla (o se le cortó la carga), solo se ve la carga.
 func _habilidad_vista(d: Dictionary) -> void:
 	var r: Node3D = _remotos.get(str(d.get("lanzador", "")))
 	var lan = jugador.get("lanzador")
@@ -205,9 +211,20 @@ func _habilidad_vista(d: Dictionary) -> void:
 	var h := _habilidad(str(d.get("id", "")))
 	if h.is_empty():
 		return
+	var mec: Dictionary = h.get("mecanica", {})
+	var quien := str(d.get("lanzador", ""))
+	if d.has("c"):                                   # empezó a cargarla (c = s) o la carga se cortó (c = 0)
+		lan.quitar_carga(r, _cargas.get(quien, []))
+		_cargas.erase(quien)
+		if float(d["c"]) > 0.0:
+			_cargas[quien] = lan.mostrar_carga(r, str(h["id"]), mec, clampf(float(d["c"]), 0.1, 3.0),
+					str(h.get("elemento", "")))
+		return
+	if _cargas.has(quien):                           # la soltó: el efecto de la carga se va (la pose la pone el lanzamiento)
+		lan.quitar_carga(r, _cargas[quien], false)
+		_cargas.erase(quien)
 	var dir := Vector3(float(d.get("dx", 0)), 0, float(d.get("dz", 1)))
 	var punto := Vector3(float(d.get("px", r.global_position.x)), r.global_position.y, float(d.get("pz", r.global_position.z)))
-	var mec: Dictionary = h.get("mecanica", {})
 	if float(d.get("du", 0.0)) > 0.0:                # Raíces del Golden: su tótem dura más (se ve igual de largo)
 		mec = mec.duplicate()
 		mec["duracion"] = float(mec.get("duracion", 0.0)) + clampf(float(d["du"]), 0.0, 5.0)

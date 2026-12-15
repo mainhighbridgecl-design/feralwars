@@ -7,7 +7,7 @@ const LanzadorH := preload("res://juego3d/habilidades/lanzador.gd")
 const TemaUI := preload("res://juego/hud/tema_ui.gd")
 
 ## Panel de progreso (se abre desde el botón del retrato en el HUD). Dos pestañas:
-##   STATS:       nivel, barra de experiencia, puntos libres y las 7 stats con su botón +.
+##   STATS:       nivel, barra de experiencia, puntos libres y las 6 stats con su botón +.
 ##   HABILIDADES: retrato y pasiva de raza arriba, las 3 ramas de la raza como árbol (4 nodos cada una)
 ##                y, abajo, la ficha de la habilidad tocada: textos, Desbloquear / Mejorar y slots para equiparla.
 ##   EQUIPO:      el personaje en 3D con lo puesto y sus 5 slots alrededor (marco según rareza), el inventario
@@ -673,7 +673,7 @@ func _armar_stats() -> void:
 	var v := p.valores()
 	var totales := p.stats_totales()
 	var y := 112.0
-	# las filas se acomodan al alto (con Agilidad son 8)
+	# las filas se acomodan al alto (6 stats)
 	var paso := minf(102.0, floorf((_contenido.size.y - 112.0) / Progresion.STATS.size()))
 	for s in Progresion.STATS:
 		var fila := Panel.new()
@@ -702,7 +702,7 @@ func _armar_stats() -> void:
 			lb.position = Vector2(290, 24)
 			lb.name = "Bono_" + s
 			fila.add_child(lb)
-		# textos largos (Agilidad) van en dos líneas y un poco más chicos, sin pasarse a la columna siguiente
+		# textos largos van en dos líneas y un poco más chicos, sin pasarse a la columna siguiente
 		var texto_val := _valor_stat(s, v)
 		var val := _etiqueta(_partir(texto_val, 22), 26 if texto_val.length() <= 22 else 22, CREMA)
 		val.position = Vector2(375, 0)
@@ -787,23 +787,29 @@ static func _partir(t: String, largo: int) -> String:
 
 
 func _valor_stat(s: String, v: Dictionary) -> String:
+	var pct := func(x) -> int: return roundi(float(x) * 100.0)
 	match s:
-		"vida":
-			# regeneración: la misma fórmula que jugador3d.regenera_vida() (fuera de combate)
-			return "%d de vida · recupera %s/s" % [int(v["vida_max"]), _numero(1.0 + 0.1 * progreso.nivel)]
 		"fuerza":
+			if progreso.a_distancia():
+				return "tu arma es a distancia:\nsube con Destreza"
 			return "%d–%d de ataque" % [int(v["ataque_min"]), int(v["ataque_max"])]
-		"habilidad":
-			return "%d de poder · %d de maná" % [int(v["poder"]), int(v["mana_max"])]
-		"defensa":
-			return "-%d%% daño de golpes" % roundi(float(v["reduccion_golpes"]) * 100.0)
-		"resistencia":
-			return "-%d%% daño de habilidades" % roundi(float(v["reduccion_habilidades"]) * 100.0)
 		"agilidad":
-			return "ataque %d%% · movimiento %d%%\nsalto %s bloques" % [roundi(float(v["velocidad_ataque"]) * 100.0),
-					roundi(float(v["velocidad"]) * 100.0), String.num(float(v["salto"]), 2).replace(".", ",")]
-		"critico":
-			return "%d%% de crítico" % roundi(float(v["prob_critico"]) * 100.0)
+			return "ataque %d%% · evasión %d%%\nmovimiento %d%% · salto %s" % [pct.call(v["velocidad_ataque"]),
+					pct.call(v["evasion"]), pct.call(v["velocidad"]), String.num(float(v["salto"]), 2).replace(".", ",")]
+		"vitalidad":
+			return "%d de vida · -%d%% golpes\nestados físicos -%d%%" % [int(v["vida_max"]), pct.call(v["reduccion_golpes"]),
+					pct.call(v["resiste_fisicos"])]
+		"inteligencia":
+			return "%d de poder · %d de maná\n-%d%% habilidades · mentales -%d%%" % [int(v["poder"]), int(v["mana_max"]),
+					pct.call(v["reduccion_habilidades"]), pct.call(v["resiste_mentales"])]
+		"destreza":
+			var at := "%d–%d de ataque" % [int(v["ataque_min"]), int(v["ataque_max"])] if progreso.a_distancia() \
+					else "mínimo %d" % int(v["ataque_min"])
+			return "%s · casteo %d%%\nprecisión %d%%" % [at, pct.call(v["velocidad_casteo"]), pct.call(v["precision"])]
+		"suerte":
+			return "%d%% de crítico · daño ×%s\nignora %d%% · roba %s%%" % [pct.call(v["prob_critico"]),
+					String.num(float(v["danio_critico"]), 2).replace(".", ","), pct.call(v["critico_ignora"]),
+					String.num(float(v["critico_robo"]) * 100.0, 1).replace(".", ",")]
 	return ""
 
 
@@ -1008,6 +1014,10 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 	if tipo == "activa":
 		var enf := maxf(1.0, float(h.get("enfriamiento", 0)) + progreso.enfriamiento_extra(id))
 		datos = "%d de maná · %s s de enfriamiento" % [int(LanzadorH.costo_mana(float(h.get("mana", 0)), progreso.nivel)), _numero(enf)]
+		var casteo := float(h.get("mecanica", {}).get("casteo", 0.0))
+		if casteo > 0.0:                         # habilidades de mago: se castean quieto (la Destreza lo acorta)
+			datos += " · casteo %s s (%s s con tu Destreza)" % [_numero(casteo),
+					String.num(progreso.tiempo_casteo(casteo), 2).replace(".", ",")]
 		if str(h.get("elemento", "")) != "":
 			datos += " · " + Elementos.nombre(str(h["elemento"]))
 	elif tipo == "mejora":
