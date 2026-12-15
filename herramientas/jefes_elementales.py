@@ -3016,6 +3016,209 @@ def fenix_real():
 
 
 
+def _charco_sombra(m, rnd, r):
+    """Charco de sombra líquida con ondas violetas."""
+    for x in range(-r, r + 1):
+        for z in range(-r, r + 1):
+            d = math.dist((x, z), (0, 0))
+            if d < r:
+                onda = abs(math.sin(d * 0.55)) < 0.12
+                m.put(x, 0, z, VACIO[3] if onda else (NEGRO_V[3] if h(x, 0, z) > 0.3 else NEGRO_V[1]))
+    for i in range(16):
+        a = rnd.uniform(0, math.tau); rr = rnd.uniform(4, r)
+        cono(m, (math.cos(a) * rr, 0, math.sin(a) * rr), (math.cos(a) * rr, rnd.uniform(3, 7), math.sin(a) * rr), 0.9, NEGRO_V[0])
+
+
+# ============================================================================= OSCURIDAD A · Nekomata del Eclipse
+def nekomata_eclipse():
+    global ESC
+    ESC = 1.45
+    m = ModeloEscalado()
+    rnd = random.Random(7)
+    PELO = [(30, 24, 40), (22, 18, 30), (44, 34, 60)]
+
+    def pelo(x, y, z):
+        if h(x, y, z, 2) > 0.95:
+            return VACIO[3]                                          # brillos violetas en el pelaje
+        return PELO[int(h(x, y // 2, z) * 2.9)]
+
+    sello(m, 28, VACIO[3], VACIO[1], 5)
+    # luna creciente enorme detrás
+    for y in range(20, 92):
+        for x in range(-36, 37):
+            d1 = math.dist((x, y), (0, 56))
+            d2 = math.dist((x, y), (10, 62))
+            if d1 < 32 and d2 > 27:
+                m.put(x, y, -26, (236, 226, 255) if d1 < 30 else (190, 160, 240))
+    # cuerpo sentado
+    bola(m, 0, 18, -4, 11, 11, 12, pelo)
+    bola(m, 0, 28, 3, 9, 12, 8, pelo)
+    for sx in (-1, 1):
+        tubo(m, [(sx * 5, 24, 8), (sx * 5.5, 12, 11), (sx * 5.5, 2, 12)], [3.2, 2.8, 2.8], pelo)
+        bola(m, sx * 5.5, 1.5, 14, 3.2, 1.6, 3.4, PELO[1])
+        for g in (-1.5, 0, 1.5):
+            m.put(sx * 5.5 + g, 1, 17, (240, 230, 250))
+        bola(m, sx * 9, 12, -6, 6, 8, 8, pelo)
+    # collar con cascabel
+    for k in range(56):
+        a = math.tau * k / 56
+        m.put(math.cos(a) * 7.5, 36 + math.sin(a) * 1.5, 4 + math.sin(a) * 5.5, (130, 30, 60))
+    bola(m, 0, 33, 10, 2, 2, 2, (200, 196, 214))
+    m.put(0, 32, 12, VACIO[1])
+    # cabeza grande con ojos de eclipse y sonrisa de colmillos
+    HY, HZ = 46, 6
+    bola(m, 0, HY, HZ, 9, 8, 8, pelo)
+    bola(m, 0, HY - 3, HZ + 6, 4, 3, 3, PELO[2])
+    m.box(-1, HY - 2, HZ + 9, 2, 1, 1, (200, 120, 170))
+    for sx in (-1, 1):
+        cx = sx * 4.2
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                if dx * dx + dy * dy <= 5:
+                    col = (255, 236, 110) if abs(dx) > 0 or abs(dy) == 2 else (20, 8, 24)   # pupila rasgada vertical
+                    if dx * dx + dy * dy >= 4:
+                        col = VACIO[1]
+                    m.put(cx + dx, HY + 1 + dy, HZ + 7.5, col)
+        oreja = [(sx * 5, HY + 6, HZ), (sx * 8, HY + 14, HZ - 1), (sx * 9, HY + 18, HZ - 2)]
+        tubo(m, oreja, [3.4, 2.2, 0.6], pelo)
+        tubo(m, [(sx * 5.4, HY + 7, HZ + 2), (sx * 8, HY + 13, HZ + 1)], [1.6, 0.6], (120, 50, 110))
+        m.put(sx * 8.6, HY + 15, HZ - 1, (0, 0, 0))                    # muesca en la oreja
+        for k in range(2):                                            # bigotes
+            for t in range(9):
+                m.put(sx * (5 + t), HY - 3 + k * 1.5 + t * 0.15 * (k * 2 - 1), HZ + 8.5, (210, 200, 230))
+    for x in range(-5, 6):                                             # sonrisa ancha
+        y = HY - 5 + abs(x) * 0.35
+        m.put(x, y, HZ + 8, VACIO[1])
+        if x in (-4, -2, 2, 4):
+            m.put(x, y - 1, HZ + 8, (250, 244, 255))
+    # dos colas que suben y terminan en fuego fatuo violeta
+    for sx in (-1, 1):
+        cola = curva((sx * 4, 10, -14), (sx * 24, 30, -18), (sx * 14, 66, -12), 22)
+        tubo(m, cola, [3 - k * 0.08 for k in range(len(cola))], pelo)
+        c = cola[-1]
+        bola(m, *c, 3.2, 3.6, 3.2, lambda x, y, z, c=c: degradado(VACIO, math.dist((x, y, z), c) / 3.6))
+        cono(m, (c[0], c[1] + 2, c[2]), (c[0] + sx * 2, c[1] + 11, c[2]), 2.4, lambda x, y, z, c=c: degradado(VACIO, (y - c[1]) / 12))
+    for i in range(6):                                                 # fuegos fatuos flotando
+        a = math.tau * i / 6 + 0.5
+        c = (math.cos(a) * 24, 14 + (i % 3) * 10, math.sin(a) * 20)
+        bola(m, *c, 1.6, 2, 1.6, VACIO[1])
+        cono(m, (c[0], c[1] + 1.5, c[2]), (c[0], c[1] + 5, c[2]), 1, VACIO[0])
+    girar(m, -28)
+    return m
+
+
+# ============================================================================= OSCURIDAD B · Hidra de Sombra
+def hidra_sombra():
+    global ESC
+    ESC = 1.3
+    m = ModeloEscalado()
+    rnd = random.Random(19)
+
+    def escama(x, y, z):
+        if round(y) % 4 == 0 and h(x, 0, z) > 0.5:
+            return VACIO[3]
+        return NEGRO_V[int(h(x // 2, y // 2, z // 2) * 2.99)]
+
+    _charco_sombra(m, rnd, 32)
+    sello(m, 34, VACIO[3], VACIO[1], 7, salto=3)
+    bola(m, 0, 6, -4, 14, 9, 12, escama)                               # cuerpo que asoma del charco
+    cabezas = [(-26, 40, 6), (-13, 54, 14), (0, 64, 18), (13, 54, 14), (26, 40, 6)]
+    for i, (hx, hy, hz) in enumerate(cabezas):
+        central = i == 2
+        cuello = curva((hx * 0.3, 10, -2), (hx * 1.1, hy * 0.5, hz - 14), (hx, hy, hz - 4), 18)
+        for k, p in enumerate(cuello):
+            r = (4.6 if central else 3.8) - k * 0.1
+            bola(m, *p, r, r, r, escama)
+            if k % 3 == 0:
+                cono(m, (p[0], p[1] + r - 0.5, p[2] - 1), (p[0], p[1] + r + 3, p[2] - 3), 0.9, VACIO[2])
+        s = 1.3 if central else 1.0
+        bola(m, hx, hy, hz, 4.6 * s, 3.8 * s, 5 * s, escama)
+        tubo(m, [(hx, hy - 0.5 * s, hz + 3 * s), (hx, hy - 1 * s, hz + 10 * s)], [3.2 * s, 2 * s], escama)
+        tubo(m, [(hx, hy - 4 * s, hz + 2 * s), (hx, hy - 8 * s, hz + 8 * s)], [2.4 * s, 1.4 * s], NEGRO_V[1])
+        tubo(m, [(hx, hy - 2.5 * s, hz + 3 * s), (hx, hy - 4.5 * s, hz + 8 * s)], [1.6 * s, 1], VACIO[2])
+        for sx in (-1, 1):
+            m.box(hx + sx * 2.5 * s - (1.5 if sx < 0 else 0), hy + 1 * s, hz + 4 * s, 1.5 * s, 1.2 * s, 1, VACIO[0])
+            for z in range(int(hz + 4 * s), int(hz + 10 * s), 2):
+                m.put(hx + sx * 1.6 * s, hy - 2.4 * s, z, (240, 232, 250))
+            cuerno = curva((hx + sx * 3 * s, hy + 3 * s, hz - 1), (hx + sx * 7 * s, hy + 7 * s, hz - 6), (hx + sx * 6 * s, hy + 12 * s, hz - 12), 10)
+            tubo(m, cuerno, [1.2 * s - k * 0.08 for k in range(len(cuerno))], (190, 170, 220))
+        if central:                                                    # corona sobre la cabeza central
+            for k in range(5):
+                a = math.pi * (0.15 + 0.7 * k / 4)
+                cono(m, (hx + math.cos(a) * 5, hy + 5, hz - 2), (hx + math.cos(a) * 6, hy + 12 + (k == 2) * 4, hz - 4), 1.1, VACIO[1])
+        for k in range(4):                                             # gotas de sombra que caen de las fauces
+            m.put(hx, hy - 10 * s - k * 4, hz + 9 * s, VACIO[2] if k % 2 else NEGRO_V[0])
+    girar(m, -30)                                                # el abanico de cabezas de frente
+    return m
+
+
+# ============================================================================= OSCURIDAD C · La Dama del Velo
+def dama_velo():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(23)
+    VELO = [(236, 228, 250), (200, 186, 236), (150, 120, 210), (90, 60, 150), (40, 24, 70)]
+    PELO = (16, 10, 22)
+
+    sello(m, 26, VACIO[3], VACIO[1], 5)
+    # vestido-velo flotante que se deshace en jirones hacia abajo
+    for y in range(8, 52):
+        t = (52 - y) / 44
+        r = 4 + t * 13
+        n = int(r * 7) + 8
+        for k in range(n):
+            ang = math.tau * k / n
+            if y < 18 and h(k, 0, 0, 3) < (18 - y) / 10:
+                continue
+            for g in range(2):
+                m.put(math.cos(ang) * (r - g), y + math.sin(ang * 5 + y * 0.3) * 0.8, math.sin(ang) * (r - g) * 0.9,
+                      degradado(VELO, t * 0.9 + h(k, y, g) * 0.15))
+    for i in range(14):                                                # jirones que se vuelven humo
+        a = math.tau * i / 14
+        p0 = (math.cos(a) * 16, 10, math.sin(a) * 14)
+        tubo(m, [p0, (p0[0] * 1.2, 4, p0[2] * 1.2), (p0[0] * 1.4 + rnd.uniform(-3, 3), 0.5, p0[2] * 1.4)], [1.2, 0.9, 0.5], VELO[3])
+    # torso y brazos abiertos con dedos largos
+    bola(m, 0, 54, 0, 5, 6, 4, VELO[0])
+    for sx in (-1, 1):
+        brazo = [(sx * 4, 57, 0), (sx * 13, 60, 4), (sx * 22, 64, 6)]
+        tubo(m, brazo, [1.8, 1.4, 1.1], VELO[1])
+        manga = curva((sx * 5, 57, 0), (sx * 14, 52, 2), (sx * 20, 46, 4), 10)    # mangas que cuelgan
+        for k, p in enumerate(manga):
+            bola(m, *p, 1 + k * 0.25, 2 + k * 0.4, 1 + k * 0.2, VELO[2])
+        for g in range(4):
+            tubo(m, [brazo[-1], (sx * (26 + g * 0.5), 66 + g * 1.6 - 1, 7 + g * 0.6), (sx * (29 + g * 0.6), 64 + g * 2, 8)], [0.5, 0.4, 0.3], (230, 224, 240))
+        for k in range(5):                                             # cadena rota colgando de la muñeca
+            m.put(sx * 22, 62 - k * 1.6, 6, (150, 140, 170) if k % 2 else (110, 100, 130))
+    # cabeza pálida, cabello negro larguísimo que cae y cubre media cara
+    HY = 66
+    bola(m, 0, HY, 1, 4.5, 5.5, 4.5, (244, 240, 250))
+    for sx in (-1, 1):
+        m.box(sx * 1.8 - (1 if sx < 0 else 0), HY + 1, 5, 1.2, 2, 1, (20, 10, 30))         # cuencas oscuras
+        m.put(sx * 1.8 - (0.5 if sx < 0 else -0.2), HY + 1.6, 5.6, VACIO[0])             # brillo en el fondo de los ojos
+    m.box(-1, HY - 3, 5, 2, 1, 1, (60, 30, 70))
+    for i in range(16):                                                # mechones
+        a = math.pi * (-0.1 + 1.2 * i / 15)
+        base = (math.cos(a) * 4.5, HY + 3 + math.sin(a) * 2, -1 + math.sin(a) * 2)
+        pts = curva(base, (base[0] * 1.6, HY - 6, base[2] - 3), (base[0] * 2.2 + rnd.uniform(-2, 2), HY - 24 - rnd.uniform(0, 8), base[2] - 4), 12)
+        tubo(m, pts, [1.2] * len(pts), PELO)
+    for x in (-3, -2, 1):                                              # mechones delante de la cara
+        tubo(m, [(x, HY + 4, 4.6), (x - 0.5, HY - 2, 5.2), (x - 1, HY - 10, 5)], [0.6, 0.6, 0.5], PELO)
+    for k in range(9):                                                 # corona de espinas negras
+        a = math.tau * k / 9
+        cono(m, (math.cos(a) * 4.6, HY + 5, 1 + math.sin(a) * 4.6), (math.cos(a) * 6.5, HY + 10 + (k % 2) * 2, 1 + math.sin(a) * 6.5), 0.7, (30, 20, 40))
+    # velas flotando alrededor con llama violeta
+    for i in range(7):
+        a = math.tau * i / 7 + 0.2
+        c = (math.cos(a) * 26, 20 + (i % 3) * 12, math.sin(a) * 22)
+        m.box(c[0] - 1, c[1], c[2] - 1, 2, 5, 2, (230, 224, 210))
+        cono(m, (c[0], c[1] + 5, c[2]), (c[0], c[1] + 9, c[2]), 1, lambda x, y, z: degradado(VACIO, (y - c[1] - 5) / 4))
+    girar(m, -20)
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
@@ -3071,15 +3274,15 @@ ELEMENTOS = [
           "Círculo de runas: dentro, él se cura; afuera, tú te quemas"]),
     ]),
     ("oscuridad", "Oscuridad", (200, 110, 255), (10, 4, 18), [
-        ("Umbra, la Reina Araña del Abismo", arana_abismo,
-         ["Su telaraña cubre la arena: quien la pisa queda atrapado", "Ocho ojos: marca a uno y sus crías de sombra lo persiguen",
-          "Abre el ojo del lomo y la oscuridad se traga la luz"]),
-        ("Nihilux, el Dragón de Hueso del Vacío", dragon_vacio,
-         ["Aliento del vacío: un río de sombra que borra la vida", "El fuego de alma entre sus costillas cura a sus esqueletos",
-          "Si lo destruyes, vuelve a armarse hueso por hueso una vez"]),
-        ("Morvak, el Rey del Vacío", rey_vacio,
-         ["Arranca la espada y barre todo a su alrededor", "Las manos del suelo sujetan a quien se acerca",
-          "Corona encendida: invoca un eclipse y todo queda a oscuras"]),
+        ("Nyxara, la Nekomata del Eclipse", nekomata_eclipse,
+         ["Sus ojos de eclipse hipnotizan: el grupo ataca a un aliado", "Sus dos colas encienden fuegos fatuos que persiguen",
+          "Cuando la luna se oscurece, desaparece y ataca desde la sombra"]),
+        ("Umbrahyd, la Hidra de Sombra", hidra_sombra,
+         ["Cinco cabezas atacan a la vez en abanico", "Cortas una cabeza y salen dos (hasta que destruyes la corona)",
+          "El charco de sombra se traga a quien se queda quieto"]),
+        ("Velaria, la Dama del Velo", dama_velo,
+         ["Su lamento aterra: nadie puede atacar por unos segundos", "Sus manos largas atraviesan escudos",
+          "Apaga las velas una a una: cuando se apaga la última, es la oscuridad total"]),
     ]),
 ]
 
