@@ -32,21 +32,17 @@ func decorar(sala: Node3D, puerta: Dictionary, nivel: int) -> void:
 	var oro := Color(tema[2])
 	var fuego := Color(tema[3])
 	pieza(0,-0.52,0,25,1,25,fondo.darkened(0.55))
-	# Las 529 baldosas comparten tamaño y solo diez tonos distintos.
-	var base := Basis.from_scale(Vector3(0.976,0.12,0.976))
-	var tonos := PackedColorArray()
-	for i in 5:
-		var tono := fondo.lerp(medio,0.22+0.045*i)
-		tonos.append(tono)
-		tonos.append(tono.lerp(oro,0.24))
+	# Losa continua con incrustaciones de piedra. Conserva el círculo de
+	# la sala y el color propio de cada santuario.
+	var suelo := fondo.lerp(medio,0.31)
+	pieza(0,-0.06,0,23,0.12,23,suelo)
 	for x in range(-11,12):
 		for z in range(-11,12):
 			var r := Vector2(x,z).length()
-			var indice := 2*posmod(x*13+z*7+x*z,5)
 			if absf(r-(4+nivel))<0.45 or r<2.4:
-				indice += 1
-			piedra.formas.append(Transform3D(base,Vector3(x,-0.06,z)))
-			piedra.colores.append(tonos[indice])
+				pieza(x,0.002,z,1,0.004,1,suelo.lerp(oro,0.24))
+			elif posmod(x*13+z*7+x*z,17)==0:
+				pieza(x,0.002,z,0.83,0.004,0.6,suelo.lerp(medio,0.09))
 	for i in 64:
 		giro = Basis(Vector3.UP,i*TAU/64)
 		pieza(0,0.009,-4-nivel,0.28 if i%4 else 0.10,0.008,0.045 if i%4 else 0.38,oro,i%4==0)

@@ -79,6 +79,8 @@ func _solido(x: float,y: float,z: float,w: float,h: float,d: float) -> void:
 
 func _agrupar() -> void:
 	for n in 2:
+		if _lotes[n].is_empty():
+			continue
 		var lote := MultiMeshInstance3D.new()
 		var m := MultiMesh.new()
 		m.transform_format = MultiMesh.TRANSFORM_3D
@@ -384,14 +386,18 @@ func _fachada(lado: int, fila: int) -> int:
 	return 11 if felina and lado==1 and fila==1 else 10*lado
 
 
+func _paleta(gatos: bool) -> void:
+	felina = gatos
+	techo = "253868" if felina else "92393a"
+	borde = "27978e" if felina else "b25530"
+	muro = "ffddae" if felina else "89929e"
+	tela = "833ea4" if felina else "bb302d"
+
+
 func construir(bando: String) -> void:
 	bando_actual = bando
-	felina = bando=="gatos"
 	name = "Capital_"+bando
-	techo = "146675" if felina else "303b55"
-	borde = "33bba8" if felina else "607497"
-	tela = "923673" if felina else "be3130"
-	muro = "f1c991" if felina else "ba8861"
+	_paleta(bando=="gatos")
 	add_child(_cuerpo)
 	_plaza()
 	for s in [-1,1]:
