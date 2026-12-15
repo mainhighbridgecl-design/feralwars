@@ -1,5 +1,5 @@
 extends Control
-## Reloj del mundo (HUD, arriba a la izquierda, bajo el retrato).
+## Reloj del mundo (HUD, arriba a la derecha, bajo el minimapa).
 ## Centro: el cielo del momento (día, atardecer o noche) con el sol o la luna en una aguja de 24 h y la hora del juego.
 ## Anillo de afuera: las 4 estaciones; se ilumina la actual y una marca avanza por ella.
 ## Abajo: "Invierno · quedan 3 días".
