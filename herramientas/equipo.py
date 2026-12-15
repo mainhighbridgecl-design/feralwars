@@ -123,12 +123,14 @@ def _caja(v, base, x, y, z, w, h, d, col):
                     v[c] = col
 
 
-def piezas(lado, p, paso=0):
+def piezas(lado, p, paso=0, empuna=False):
     """Devuelve (cuerpo_desnudo, {slot: {rareza: {pos: color}}}).
-    El cuerpo es el animal sin ropa ni arma (así parte el jugador); las piezas se ajustan a ese cuerpo."""
-    vestido = pv2.personaje(lado, p, paso, con_arma=False).v
-    lleno = pv2.personaje(lado, p, paso, con_arma=True).v
-    cuerpo = pv2.personaje(lado, p, paso, desnudo=True).v
+    El cuerpo es el animal sin ropa ni arma (así parte el jugador); las piezas se ajustan a ese cuerpo.
+    empuna=True: los de arma a dos manos (personajes_v2.ARMAS_DOS_MANOS) con los brazos al medio tomándola: el cuerpo
+    y la ropa "_dos" del juego, y el arma de dos manos."""
+    vestido = pv2.personaje(lado, p, paso, con_arma=False, empuna=empuna).v
+    lleno = pv2.personaje(lado, p, paso, con_arma=True, empuna=empuna).v
+    cuerpo = pv2.personaje(lado, p, paso, desnudo=True, empuna=empuna).v
     W = 15 + p.get("ancho", 0)
     x0 = (W - 15) // 2
     estilo = ESTILO[p["equipo"]]

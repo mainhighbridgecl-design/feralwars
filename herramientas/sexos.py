@@ -67,6 +67,15 @@ def exportar_raza(lado, rid, p):
                 raise SystemExit(f"{nombre} {tag}: {slot} no calza igual que en el macho")
         glb(os.path.join(c_pers, f"cuerpo_{tag}.glb"), f"{nombre}_cuerpo_{tag}", cuerpo, centro)
         n += 1
+        if p["arma"] in pv2.ARMAS_DOS_MANOS and (tag, paso) in pv2.cuadros_3d(p):
+            # arma a dos manos: el cuerpo con los brazos al medio ("_dos"); el arma también sale de ahí
+            cuerpo2, pzs = eq.piezas(lado, ph, paso, empuna=True)
+            _, pzs_m2 = eq.piezas(lado, p, paso, empuna=True)
+            for slot in pzs:
+                if slot not in ("casco", "arma") and pzs[slot] != pzs_m2[slot]:
+                    raise SystemExit(f"{nombre} {tag}: {slot} (dos manos) no calza igual que en el macho")
+            glb(os.path.join(c_pers, f"cuerpo_{tag}_dos.glb"), f"{nombre}_cuerpo_{tag}_dos", cuerpo2, centro)
+            n += 1
         if (tag, paso) in pv2.cuadros_3d(p):        # el arma (sin arma, el zarpazo no la lleva)
             for r, v in pzs["arma"].items():
                 if v:

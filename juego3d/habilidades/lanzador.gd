@@ -22,6 +22,7 @@ const Son := preload("res://juego3d/audio/son.gd")
 const VEL_PROYECTIL := 16.0
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const VEL_FLECHA_TENSA := 30.0                # Disparo cargado (como la Q de Varus): la flecha tensada vuela rápido
+const PUNTA_FLECHA_TENSA := Vector3(-0.08, 0.9, 0.55)   # punta de la flecha en el cuadro "ataque1" del arco (modelo)
 ## MANÁ (para que sea un límite para todas las clases, también para los magos):
 ##   costo  = maná de la habilidad × (1 + nivel / 25)     (×1 a nivel 1, ×2 a nivel 25, ×3 a nivel 50)
 ##   regeneración = 3 + 0,12 × nivel por segundo (no depende del máximo: más maná es más reserva, no más recarga);
@@ -624,17 +625,13 @@ func lanzar_slot(slot: int) -> bool:
 
 ## Empieza a tensar: el gato levanta el arco con la flecha brillando y camina más lento.
 func _empezar_tension(slot: int, id: String, h: Dictionary, mec: Dictionary) -> void:
-	# el gato se queda con el arco tensado (cuadro "ataque1" del arco) y la flecha va en el arco, en su mano;
-	# puede seguir caminando, más lento, y apunta hacia donde mira
+	# el gato se queda con el arco tensado (cuadro "ataque1": el arco en la izquierda, la flecha entre las dos manos,
+	# herramientas/personajes_v2.py POSES_DOS_MANOS) y la punta de la flecha brilla cada vez más; puede caminar, más lento
 	jugador.pose_forzada = Razas.CUADRO_ATAQUE1
-	var flecha: Node3D = Recetas._flecha()
 	var brillo := Kit.cubo(Color(0.6, 1.0, 0.55, 0.6), 0.3)
-	brillo.position = Vector3(0, 0, 0.9)
-	flecha.add_child(brillo)
-	flecha.scale = Vector3.ONE * 0.7
-	jugador.modelo.add_child(flecha)
-	_tensando = {"slot": slot, "id": id, "h": h, "mec": mec, "t": 0.0, "nodo": flecha, "flecha": flecha, "brillo": brillo,
-			"lleno": false}
+	jugador.modelo.add_child(brillo)
+	brillo.position = PUNTA_FLECHA_TENSA
+	_tensando = {"slot": slot, "id": id, "h": h, "mec": mec, "t": 0.0, "nodo": brillo, "brillo": brillo, "lleno": false}
 	Son.ef("hab_cargar", jugador.global_position, -2.0, 0.8)
 
 
@@ -659,10 +656,6 @@ func _seguir_tension(delta: float) -> void:
 	var f: float = v[0]
 	var d: Vector3 = jugador.frente_modelo()
 	var pecho: Vector3 = jugador.global_position + Vector3(0, 1.1, 0) + d * 0.6
-	# en el espacio del modelo (mira a +Z): entre la mano que tira de la cuerda y el arco; se tensa hacia atrás
-	var flecha: Node3D = _tensando["flecha"]
-	flecha.position = Vector3(-0.42, 1.3, -0.02 - 0.16 * f)        # en el arco (mano izquierda en alto, a 1,3 m)
-	flecha.rotation = Vector3.ZERO
 	var brillo: MeshInstance3D = _tensando["brillo"]
 	brillo.scale = Vector3.ONE * (0.15 + 0.5 * f + 0.06 * sin(float(_tensando["t"]) * 40.0))
 	if f >= 1.0 and not _tensando["lleno"]:

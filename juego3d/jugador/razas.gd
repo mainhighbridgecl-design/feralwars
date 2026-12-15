@@ -108,6 +108,9 @@ static func retrato(raza: String, sexo := "macho") -> Texture2D:
 
 ## Cuadros de cada personaje, en este orden (índice en la lista de modelos): ataque1 = preparación, ataque2 = golpe.
 const CUADROS := ["quieto", "camina1", "camina2", "ataque1", "ataque2"]
+# Armas a dos manos (herramientas/personajes_v2.py ARMAS_DOS_MANOS): con el arma puesta, el cuerpo y la ropa van con
+# los brazos al medio tomándola (cuerpo_<cuadro>_dos.glb, <slot>_<rareza>_<cuadro>_dos.glb).
+const DOS_MANOS := ["gato_maine_coon", "gato_gato_rubio", "gato_mau_egipcio", "perro_beagle"]
 const CUADRO_ATAQUE1 := 3
 const CUADRO_ATAQUE2 := 4
 ## Ninja (Husky): de lejos lanza el shuriken con su propio par de cuadros (solo se mueve ese brazo); de cerca usa
@@ -193,14 +196,16 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 		var tag: String = cuadro
 		if sin_arma and cuadro.begins_with("ataque"):
 			tag = "zarpazo" + cuadro.substr(6)       # sin arma: la pose del zarpazo con las garras afuera
-		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s.glb" % [c, tag]]
+		# con un arma de dos manos puesta, los brazos van al medio (salvo el zarpazo, que es sin arma)
+		var dos := "_dos" if (not sin_arma and raza in DOS_MANOS and not tag.begins_with("zarpazo")) else ""
+		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s%s.glb" % [c, tag, dos]]
 		for slot in eq:
 			if slot == "casco":
 				rutas.append("res://arte3d/equipo/%s/casco_%s.glb" % [c, eq[slot]])
 			elif slot == "arma":                  # la mano que toma el arma lleva el pelaje de la hembra
 				rutas.append("res://arte3d/equipo/%s/arma_%s_%s.glb" % [c, eq[slot], tag])
 			else:
-				rutas.append("res://arte3d/equipo/%s/%s_%s_%s.glb" % [raza, slot, eq[slot], tag])
+				rutas.append("res://arte3d/equipo/%s/%s_%s_%s%s.glb" % [raza, slot, eq[slot], tag, dos])
 		for ruta in rutas:
 			if not ResourceLoader.exists(ruta):
 				continue
