@@ -133,6 +133,11 @@ var _cantidad_base: Array[int] = []
 var _aura: MeshInstance3D
 var _mat_aura: ShaderMaterial
 var _haces: Node3D                     # luz: haces que giran
+# ojo gigante con párpados (Ofaniel): su luz y el haz de su mirada se apagan cuando parpadea
+var _ojo_luz: OmniLight3D
+var _ojo_haz: MeshInstance3D
+var _ojo_mat: ShaderMaterial
+var _ojo_frec := 0.19
 var _puntos := PackedVector3Array()
 var _tiempo := 0.0
 var _flash := 0.0
@@ -197,6 +202,8 @@ func preparar(jid: String) -> void:
 	_armar_particulas()
 	if elemento == "luz":
 		_armar_haces()
+	if (datos.get("partes", {}) as Dictionary).has("parpado_sup"):
+		_armar_ojo()
 	add_to_group("jefes_elementales")
 	_aplicar_uniformes()
 
@@ -418,6 +425,65 @@ func _armar_haces() -> void:
 		_haces.add_child(h)
 
 
+## Ojo gigante: luz propia delante de la pupila, haz de la mirada y destellos que salen del iris.
+func _armar_ojo() -> void:
+	var po: Dictionary = datos["partes"].get("ojo", datos["partes"]["parpado_sup"])
+	var centro := _v3(po["pivote"])
+	var pp: Dictionary = datos["partes"]["parpado_sup"]
+	_ojo_frec = float(pp.get("frec", 0.19))
+	var frente := Vector3(sin(_frente_yaw), 0.0, cos(_frente_yaw))
+	var radio_ojo := float(po.get("largo", 0.6))
+	var ancla := Node3D.new()
+	ancla.name = "Ojo"
+	ancla.position = centro
+	ancla.basis = Basis.looking_at(frente, Vector3.UP)              # su -z mira hacia el frente del jefe
+	_cuerpo.add_child(ancla)
+	_ojo_luz = OmniLight3D.new()
+	_ojo_luz.light_color = Color(1.0, 0.82, 0.45)
+	_ojo_luz.light_energy = 3.0
+	_ojo_luz.omni_range = 5.0
+	_ojo_luz.position = Vector3(0, 0, -radio_ojo * 1.4)            # -z del ancla = hacia donde mira
+	ancla.add_child(_ojo_luz)
+	_ojo_haz = MeshInstance3D.new()                                # cono de luz tenue que sale de la pupila
+	var cono := CylinderMesh.new()
+	cono.top_radius = radio_ojo * 2.2                               # lejos del ojo, ancho
+	cono.bottom_radius = radio_ojo * 0.25                           # en la pupila, angosto
+	cono.height = 7.0
+	cono.radial_segments = 16
+	cono.cap_top = false
+	cono.cap_bottom = false
+	_ojo_mat = ShaderMaterial.new()
+	_ojo_mat.shader = SH_LUZ
+	_ojo_mat.set_shader_parameter("intensidad", 0.12)
+	cono.material = _ojo_mat
+	_ojo_haz.mesh = cono
+	_ojo_haz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ojo_haz.rotation_degrees = Vector3(-90, 0, 0)                  # el cilindro va en y: lo acostamos hacia -z
+	_ojo_haz.position = Vector3(0, 0, -radio_ojo - 3.5)
+	ancla.add_child(_ojo_haz)
+	var motas := _crear_particulas({"fuente": "puntos", "cantidad": 50, "vida": 1.6, "vel": [0.6, 1.4], "dir": [0, 0, -1],
+			"abre": 14.0, "grav": [0, 0, 0], "tam": [0.03, 0.06], "luz": true, "turb": 0.3,
+			"colores": ["ffffff00", "fff2c0ff", "ffc85000"]})
+	motas.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	motas.emission_sphere_radius = radio_ojo * 0.35
+	motas.position = Vector3(0, 0, -radio_ojo)
+	motas.local_coords = true
+	ancla.add_child(motas)
+	_particulas.append(motas)
+	_cantidad_base.append(motas.amount)
+
+
+## Lo mismo que calcula el shader (tipo 9): 0 = abierto, 1 = cerrado.
+func _parpadeo() -> float:
+	var periodo := 1.0 / maxf(_ojo_frec, 0.01)
+	var vuelta := _tiempo * _ojo_frec
+	var s_ := fposmod(vuelta, 1.0) * periodo
+	var b := 1.0 - smoothstep(0.0, 0.11, absf(s_ - 0.3))
+	if fposmod(floorf(vuelta), 3.0) == 1.0:
+		b = maxf(b, 1.0 - smoothstep(0.0, 0.1, absf(s_ - 0.62)))
+	return b
+
+
 func _v3(a) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
@@ -469,6 +535,10 @@ func _process(delta: float) -> void:
 		_mat_aura.set_shader_parameter("tiempo", _tiempo)
 	if _haces != null:
 		_haces.rotation.y += delta * 0.25 * ritmo
+	if _ojo_luz != null:
+		var abierto := 1.0 - _parpadeo()
+		_ojo_luz.light_energy = 3.0 * abierto * _fuerza_luz * (1.0 + furia)
+		_ojo_mat.set_shader_parameter("intensidad", (0.08 + 0.05 * sin(_tiempo * 2.0)) * abierto * _fuerza_luz * (1.0 + furia))
 	# rayos que saltan del jefe al suelo (eléctricos)
 	if elemento == "electrico" and calidad < 3 and _aparicion > 0.6:
 		_t_rayo -= delta * ritmo

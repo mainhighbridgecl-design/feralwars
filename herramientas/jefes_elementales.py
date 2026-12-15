@@ -2771,9 +2771,20 @@ def angel_mil_ojos():
     parte(m, "cuerpo")
 
     def piel_atras(x, y, z):
-        return ORO_L[1] if h(x, y, z, 3) > 0.8 else (BLANCO_L[1] if h(x, y, z) > 0.4 else (232, 222, 200))
+        # la nuca del ojo: placas de marfil con nervaduras de oro que brillan (desde atrás también se luce)
+        d = (x - C[0], y - C[1], z - C[2])
+        ang = math.atan2(d[1], d[0])
+        if abs(math.sin(ang * 6)) < 0.12 or abs(math.dist((x, y, z), C) - (RO + 1.2)) < 0.3 and h(x, y, z, 4) > 0.85:
+            return ORO_L[0]
+        return BLANCO_L[1] if h(x, y, z) > 0.4 else (232, 222, 200)
     bola(m, *C, RO + 1.6, RO + 1.6, RO + 1.6, piel_atras,
          solo_si=lambda x, y, z: math.dist((x, y, z), C) > RO + 0.4 and (z - C[2]) / (math.dist((x, y, z), C) or 1) <= -0.15)
+    # los mil ojos también miran hacia atrás: seis ojos en la nuca, mirando hacia afuera
+    for k in range(6):
+        a = math.tau * k / 6 + 0.5
+        d = (math.cos(a) * 0.62, math.sin(a) * 0.62, -0.78)
+        p = tuple(C[i] + d[i] * (RO + 1.8) for i in range(3))
+        _ojo(m, p, 1.9, [(255, 190, 80), (120, 200, 255)][k % 2], centro=C)
     # tres anillos de oro entrelazados, cubiertos de ojos
     anillos = [(17, (1, 0, 0), (0, 1, 0)), (20.5, (1, 0, 0), (0, 0, 1)), (24, (0.7, 0, 0.7), (0.0, 0.5, -0.86))]
     for j, (r, u, v) in enumerate(anillos):
@@ -2793,10 +2804,12 @@ def angel_mil_ojos():
     for sx in (-1, 1):
         for par, (giro, largo) in enumerate(((50, 30), (10, 34), (-35, 26))):
             parte(m, "ala_i" if sx < 0 else "ala_d")
-            base = (sx * 4, C[1] + 2 - par * 3, -6)
-            for i in range(10):
+            base = (sx * 7, C[1] + 2 - par * 3, -8)
+            th = math.radians(28 + par * 14)                           # las alas se abren en V hacia atrás: tienen
+            for i in range(10):                                        # volumen visto de costado y dejan ver la nuca
                 ang = math.radians(giro - 22 + i * 5)
-                punta = (sx * (5 + math.cos(ang) * largo), C[1] + math.sin(ang) * largo, -9 - par * 2)
+                rx = math.cos(ang) * largo
+                punta = (sx * (7 + rx * math.cos(th)), C[1] + math.sin(ang) * largo, -10 - par * 2 - abs(rx) * math.sin(th))
                 tubo(m, [base, punta], [1.6, 0.6], lambda x, y, z, p=punta: ORO_L[1] if math.dist((x, y, z), p) < 4 else BLANCO_L[int(h(x, y, z) * 2.9)])
     parte(m, "rayos")
     # rayos que salen del núcleo y polvo de luz
