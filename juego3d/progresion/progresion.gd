@@ -142,6 +142,32 @@ func subir_stat(s: String) -> bool:
 	return true
 
 
+## Puntos de stat ya puestos (los que vuelven al reiniciar).
+func puntos_puestos() -> int:
+	var n := 0
+	for s in STATS:
+		n += int(stats.get(s, 0))
+	return n
+
+
+## Oro que cuesta reiniciar las stats: tanto por punto puesto (juego/datos/mercado.json "reiniciar_stats_por_punto";
+## el servidor cobra lo mismo, gatos_vs_perros.lua reiniciar_stats).
+func costo_reinicio() -> int:
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mercado.json"))
+	var por_punto := int(d.get("reiniciar_stats_por_punto", 10)) if d is Dictionary else 10
+	return puntos_puestos() * por_punto
+
+
+## Devuelve todos los puntos de stat a "puntos libres" (el oro lo cobra quien llama: el servidor o Red sin conexión).
+func reiniciar_stats() -> int:
+	var n := puntos_puestos()
+	for s in STATS:
+		stats[s] = 0
+	puntos_stat += n
+	cambio.emit()
+	return n
+
+
 ## Valores finales que usa el combate y el HUD.
 func valores() -> Dictionary:
 	var t := stats_totales()
@@ -320,6 +346,8 @@ func motivo_no_forjar(id: String) -> String:
 		return "Eso no se forja."
 	if not raza in o.get("razas", []):
 		return "Tu raza no puede usarlo."
+	if str(o.get("rareza", "normal")) != "normal":
+		return "La forja solo hace piezas normales."      # las demás rarezas salen de los monstruos
 	var receta: Dictionary = o["receta"]
 	for m in receta:
 		if cuantos(str(m)) < int(receta[m]):

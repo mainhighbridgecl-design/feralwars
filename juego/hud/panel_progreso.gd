@@ -17,7 +17,7 @@ const TemaUI := preload("res://juego/hud/tema_ui.gd")
 ##                a la derecha tus cosas para vender (cantidad, precio, Publicar) y cuántas publicaciones tienes.
 ##   BATALLA:     Battleground: los 4 modos con su cola (gatos contra perros, mínimo 3 por equipo) y la tienda
 ##                (monedas de batalla): equipo de batalla (fuerte contra jugadores) y consumibles.
-##   FORJA:       los 8 tramos arriba; las piezas de la raza en el tramo (5 slots x 4 rarezas); la receta de la
+##   FORJA:       los 8 tramos arriba; las piezas de la raza en el tramo (una normal por slot); la receta de la
 ##                tocada (tienes / pide) con Forjar; abajo la bolsa: materiales del tramo y usables con Usar.
 ##                Tocar un material (en la receta o en la bolsa) abre "Dónde conseguirlo": qué monstruos lo sueltan,
 ##                con qué probabilidad por derrota y en qué zonas viven; "Marcar" pone el marcador del mapa en el
@@ -125,7 +125,7 @@ func _ready() -> void:
 	Red.bg_cola.connect(func(_d) -> void: if _pestana == 5: _redibujar())
 	Red.monedas_bg.connect(func(_n) -> void: if _pestana == 5: _redibujar())
 	Red.mercado_lista.connect(func(_l) -> void: if _pestana == 6: _redibujar())
-	Red.oro_cambio.connect(func(_o, _g) -> void: if _pestana == 6 or _pestana == 2: _redibujar())
+	Red.oro_cambio.connect(func(_o, _g) -> void: if _pestana in [0, 2, 6]: _redibujar())
 	_elegir_pestana(_pestana)
 	# entrada: el panel crece con un pequeño rebote
 	_panel.pivot_offset = TAM / 2.0
@@ -378,6 +378,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _elegir_pestana(i: int) -> void:
+	_confirmar_reinicio = false
 	var cambio := i != _pestana
 	_pestana = i
 	if i == 6:
@@ -537,13 +538,14 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 			int(round((float(m["velocidad"]) - 1.0) * 100))], 22, GRIS)
 	d.position = Vector2(30, 62)
 	caja.add_child(d)
-	var tx := _etiqueta(str(m.get("texto", "")), 24, CREMA)
+	var tx := _texto_largo(str(m.get("texto", "")), 24, CREMA, tam.x - 60)
 	tx.position = Vector2(30, 98)
 	caja.add_child(tx)
+	var extra := maxf(0.0, tx.get_line_count() - 1) * 32.0     # el texto bajó a más líneas: lo de abajo baja con él
 	var tiene := id in progreso.monturas
 	if not tiene:
 		var tit := _etiqueta("Materiales (los sueltan los minijefes y jefes)", 24, DORADO)
-		tit.position = Vector2(30, 150)
+		tit.position = Vector2(30, 150 + extra)
 		caja.add_child(tit)
 		var receta: Dictionary = m.get("receta", {})
 		var imagen := _icono_montura(id)
@@ -553,11 +555,11 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 			retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			retrato.mouse_filter = MOUSE_FILTER_IGNORE
-			var alto := 190.0+40*receta.size()
+			var alto := 190.0+extra+40*receta.size()
 			retrato.position = Vector2(230,alto)
 			retrato.size = Vector2(450,540-alto)
 			caja.add_child(retrato)
-		var y := 190.0
+		var y := 190.0 + extra
 		for c in receta:
 			var cosa := Progresion.cosa(str(c))
 			var hay := progreso.cuantos(str(c))
@@ -592,18 +594,16 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 		return
 	if _creada == id:
 		var lf := _etiqueta("¡Creada! Ya es tuya.", 26, VERDE)
-		lf.position = Vector2(30, 160)
+		lf.position = Vector2(30, 160 + extra)
 		caja.add_child(lf)
 	var tactil: bool = load("res://juego/hud/hud.gd").tactil()
 	var como := "Toca el botón de la herradura para montar." if tactil else "Pulsa G para montar."
 	if Montura.vuela(id):
 		como += (" Vuela: mantén el botón de saltar para subir y suéltalo para planear." if tactil
 				else " Vuela: mantén Espacio para subir y suéltalo para planear.")
-	var lt := _etiqueta(como + " Te bajas al atacar, al usar una habilidad, al recibir un golpe o al entrar al agua."
-			+ " En combate no puedes montar.", 22, GRIS)
-	lt.position = Vector2(30, 210)
-	lt.size = Vector2(tam.x - 60, 200)
-	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var lt := _texto_largo(como + " Te bajas al atacar, al usar una habilidad, al recibir un golpe o al entrar al agua."
+			+ " En combate no puedes montar.", 22, GRIS, tam.x - 60)
+	lt.position = Vector2(30, 210 + extra)
 	caja.add_child(lt)
 	if id == progreso.montura:
 		var le := _etiqueta("Elegida para montar", 26, VERDE)
@@ -658,14 +658,15 @@ func _armar_stats() -> void:
 	le.position = Vector2(250, 62)
 	_contenido.add_child(le)
 
-	var libres := _etiqueta("Puntos libres: %d" % p.puntos_stat, 38, DORADO if p.puntos_stat > 0 else GRIS)
-	libres.position = Vector2(ancho - 380, 16)
-	libres.size = Vector2(370, 50)
+	var libres := _etiqueta("Puntos libres: %d" % p.puntos_stat, 34, DORADO if p.puntos_stat > 0 else GRIS)
+	libres.position = Vector2(ancho - 330, 16)
+	libres.size = Vector2(320, 50)
 	libres.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_contenido.add_child(libres)
+	_reinicio_stats(Vector2(968, 4))
 
 	var resumen := _etiqueta("Puntos base    ·    Bono de equipo    ·    Efecto actual",20,GRIS)
-	resumen.position = Vector2(1040,71)
+	resumen.position = Vector2(560,71)
 	_contenido.add_child(resumen)
 	var v := p.valores()
 	var totales := p.stats_totales()
@@ -724,6 +725,51 @@ func _armar_stats() -> void:
 		mas.name = "Mas_" + s
 		fila.add_child(mas)
 		y += paso
+
+
+var _confirmar_reinicio := false     # Atributos: el primer toque en Reiniciar pide confirmar
+
+
+## Botón para reiniciar los atributos por oro (todos los puntos puestos vuelven a "Puntos libres").
+## Primer toque: pide confirmar mostrando el costo; segundo: lo hace (Red.reiniciar_stats; en línea cobra el servidor).
+func _reinicio_stats(pos: Vector2) -> void:
+	var puestos := progreso.puntos_puestos()
+	var costo := progreso.costo_reinicio()
+	var alcanza := Red.oro >= costo
+	var se_puede := puestos > 0 and alcanza and not Red.en_batalla
+	var texto := "Reiniciar"
+	if puestos > 0:
+		texto = ("¿Seguro? %d de oro" if _confirmar_reinicio else "Reiniciar · %d de oro") % costo
+	var b := _boton(texto, 20)
+	b.position = pos
+	b.size = Vector2(270, 56)
+	b.name = "BotonReiniciar"
+	b.disabled = not se_puede
+	b.tooltip_text = "Devuelve todos tus puntos de atributo para ponerlos de nuevo. Cuesta oro por cada punto puesto."
+	if _confirmar_reinicio and se_puede:
+		b.add_theme_color_override("font_color", ROJO)
+		b.add_theme_color_override("font_hover_color", ROJO)
+	b.pressed.connect(func() -> void:
+		if not _confirmar_reinicio:
+			_confirmar_reinicio = true
+			Son.ef("ui_clic")
+			_redibujar()
+			return
+		_confirmar_reinicio = false
+		if Red.reiniciar_stats():
+			Son.ef("moneda")
+		else:
+			Son.ef("ui_error")
+		_redibujar())
+	_contenido.add_child(b)
+	var nota := "Tienes %d de oro" % Red.oro
+	if puestos > 0 and not alcanza:
+		nota = "Te falta oro (tienes %d)" % Red.oro
+	var l := _etiqueta(nota, 19, ROJO if puestos > 0 and not alcanza else GRIS)
+	l.position = pos + Vector2(0, 66)
+	l.size = Vector2(270, 24)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_contenido.add_child(l)
 
 
 ## Parte en dos líneas un texto más largo que `largo` letras (en el espacio más cerca de la mitad).
@@ -1320,10 +1366,7 @@ func _armar_equipo() -> void:
 		lsc.font_color = Color("031018") if TemaUI.oscuro else Color("ffe9b0")
 		lc.label_settings = lsc
 		_contenido.add_child(lc)
-	var oro := _etiqueta("Oro: %d" % Red.oro, 26, Color("ffd970") if TemaUI.oscuro else Color("8a5a00"))   # el oro ya no va en el HUD
-	oro.name = "Oro"
-	oro.position = Vector2(150, 452)
-	_contenido.add_child(oro)
+	_contenido.add_child(_insignia_oro(Vector2(_contenido.size.x - 150, -4), 150))   # el oro ya no va en el HUD
 	_visor_modelo.rotation.y = 0.6
 	for slot in POS_SLOT:
 		var id := str(p.equipo.get(slot, ""))
@@ -1357,18 +1400,18 @@ func _armar_equipo() -> void:
 	uso.color = ROJO if p.inventario.size()>=Progresion.INVENTARIO_MAX else (Color("5aded1") if TemaUI.oscuro else Color("7a1418"))
 	uso.mouse_filter = MOUSE_FILTER_IGNORE
 	capacidad.add_child(uso)
-	var filtro := _boton(NOMBRE_SLOT.get(_filtro_equipo, "Todas") + "  ›", 21)
-	filtro.position = Vector2(x0 + 350, -6)
-	filtro.size = Vector2(225, 46)
+	var filtro := _boton(NOMBRE_SLOT.get(_filtro_equipo, "Todas") + "  ›", 20)
+	filtro.position = Vector2(x0 + 330, -4)
+	filtro.size = Vector2(190, 52)
 	filtro.pressed.connect(func():
 		var tipos := [""] + NOMBRE_SLOT.keys()
 		_filtro_equipo = tipos[(tipos.find(_filtro_equipo) + 1) % tipos.size()]
 		_sel_objeto.clear()
 		_redibujar())
 	_contenido.add_child(filtro)
-	var orden := _boton("Rareza y nivel" if _ordenar else "Orden original", 21)
-	orden.position = Vector2(x0 + 590, -6)
-	orden.size = Vector2(270, 46)
+	var orden := _boton("Rareza y nivel" if _ordenar else "Orden original", 20)
+	orden.position = Vector2(x0 + 532, -4)
+	orden.size = Vector2(220, 52)
 	orden.pressed.connect(func():
 		_ordenar = not _ordenar
 		_redibujar())
@@ -1377,8 +1420,8 @@ func _armar_equipo() -> void:
 	for i in Progresion.INVENTARIO_MAX:
 		var real := indices[i] if i < indices.size() else -1
 		var id := str(p.inventario[real]) if real >= 0 else ""
-		var b := _casilla(id, Vector2(104, 76), "", real)
-		b.position = Vector2(x0 + (i % 8) * 113, 48 + int(i / 8) * 84)
+		var b := _casilla(id, Vector2(104, 72), "", real)
+		b.position = Vector2(x0 + (i % 8) * 113, 62 + int(i / 8) * 79)
 		b.name = "Inv_%d" % i
 		if id != "":
 			var indice := real
@@ -1963,50 +2006,65 @@ func _armar_forja() -> void:
 			_forjado = ""
 			_redibujar())
 		_contenido.add_child(b)
-	# --- izquierda: piezas de la raza en el tramo (filas: slot; columnas: rareza)
+	# --- izquierda: una sola pieza por parte del cuerpo en el tramo, la normal (la forja no hace otras rarezas:
+	# las superiores, épicas y legendarias salen de los monstruos)
 	var piezas := {}
 	for o in p.piezas_forjables(_tramo):
-		piezas["%s/%s" % [o["slot"], o["rareza"]]] = o
-	for c in ORDEN_RAREZAS.size():
-		var lr := _etiqueta(NOMBRE_RAREZA[ORDEN_RAREZAS[c]], 20, COLOR_RAREZA[ORDEN_RAREZAS[c]])
-		lr.position = Vector2(160 + c * 150, 84)
-		lr.size = Vector2(140, 28)
-		lr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_contenido.add_child(lr)
+		if str(o.get("rareza", "normal")) == "normal":
+			piezas[str(o["slot"])] = o
 	for f in ORDEN_SLOTS.size():
 		var slot: String = ORDEN_SLOTS[f]
-		var ls := _etiqueta(NOMBRE_SLOT[slot], 22, CREMA)
-		ls.position = Vector2(0, 118 + f * 110)
-		ls.size = Vector2(150, 100)
+		var o: Dictionary = piezas.get(slot, {})
+		var fila := Panel.new()
+		fila.add_theme_stylebox_override("panel", _estilo(1.35 if str(o.get("id", "")) == _sel_forja and _sel_forja != "" else 1.0))
+		fila.position = Vector2(0, 92 + f * 118)
+		fila.size = Vector2(770, 108)
+		fila.mouse_filter = MOUSE_FILTER_IGNORE
+		_contenido.add_child(fila)
+		var ls := _etiqueta(NOMBRE_SLOT[slot], 22, GRIS)
+		ls.position = Vector2(20, 0)
+		ls.size = Vector2(150, 108)
 		ls.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_contenido.add_child(ls)
-		for c in ORDEN_RAREZAS.size():
-			var o: Dictionary = piezas.get("%s/%s" % [slot, ORDEN_RAREZAS[c]], {})
-			if o.is_empty():
-				continue
-			var id := str(o["id"])
-			var b := _casilla(id, Vector2(140, 100))
-			b.position = Vector2(160 + c * 150, 118 + f * 110)
-			b.name = "Forja_%s_%s" % [slot, ORDEN_RAREZAS[c]]
-			var se_puede := p.motivo_no_forjar(id) == ""
-			if not se_puede:
-				b.modulate = Color(0.72, 0.72, 0.76)
-			else:
-				var ok := _etiqueta("✓", 26, VERDE)
-				ok.position = Vector2(108, 4)
-				ok.mouse_filter = MOUSE_FILTER_IGNORE
-				b.add_child(ok)
-			if id == _sel_forja:
-				var borde := _Borde.new()
-				borde.position = Vector2(-5, -5)
-				borde.size = Vector2(150, 110)
-				borde.mouse_filter = MOUSE_FILTER_IGNORE
-				b.add_child(borde)
-			b.pressed.connect(func() -> void:
-				_sel_forja = id
-				_forjado = ""
-				_redibujar())
-			_contenido.add_child(b)
+		fila.add_child(ls)
+		if o.is_empty():
+			continue
+		var id := str(o["id"])
+		var b := _casilla(id, Vector2(120, 88))
+		b.position = Vector2(170, 102 + f * 118)
+		b.name = "Forja_%s" % slot
+		var se_puede := p.motivo_no_forjar(id) == ""
+		if not se_puede:
+			b.modulate = Color(0.72, 0.72, 0.76)
+		b.pressed.connect(func() -> void:
+			_sel_forja = id
+			_forjado = ""
+			_redibujar())
+		_contenido.add_child(b)
+		var nombre := _etiqueta(str(o["nombre"]), 26, CREMA)
+		nombre.position = Vector2(310, 18)
+		nombre.size = Vector2(380, 36)
+		nombre.clip_text = true
+		fila.add_child(nombre)
+		var pide := _etiqueta("Pide nivel %d" % int(o.get("nivel", 1)), 20, GRIS)
+		pide.position = Vector2(310, 58)
+		fila.add_child(pide)
+		var estado := _etiqueta("✓ Lista" if se_puede else "Faltan materiales", 20, VERDE if se_puede else GRIS)
+		estado.position = Vector2(560, 58)
+		estado.size = Vector2(190, 30)
+		estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		fila.add_child(estado)
+		var toque := Button.new()                 # toda la fila se puede tocar, no solo el ícono
+		toque.flat = true
+		toque.focus_mode = Control.FOCUS_NONE
+		toque.position = Vector2(300, 0)
+		toque.size = Vector2(470, 108)
+		toque.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		toque.pressed.connect(func() -> void:
+			_sel_forja = id
+			_forjado = ""
+			_redibujar())
+		fila.mouse_filter = MOUSE_FILTER_PASS
+		fila.add_child(toque)
 	# --- derecha: receta
 	_ficha_receta(Vector2(790, 84), Vector2(_contenido.size.x - 790, 584))
 	# --- abajo: bolsa
@@ -2033,7 +2091,7 @@ func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
 	var n := _etiqueta(str(o["nombre"]), 32, COLOR_RAREZA[rareza])
 	n.position = Vector2(30, 16)
 	caja.add_child(n)
-	var d := _etiqueta("%s · %s · pide nivel %d" % [NOMBRE_RAREZA[rareza], NOMBRE_SLOT.get(str(o["slot"]), ""), int(o.get("nivel", 1))], 22, GRIS)
+	var d := _etiqueta("%s · pide nivel %d" % [NOMBRE_SLOT.get(str(o["slot"]), ""), int(o.get("nivel", 1))], 22, GRIS)
 	d.position = Vector2(30, 58)
 	caja.add_child(d)
 	var lb := _etiqueta(_texto_bonos(o.get("bonos", {})), 24, CREMA)
@@ -2566,6 +2624,47 @@ func _boton_textura(tex: Texture2D, tam: Vector2) -> TextureButton:
 	b.size = tam
 	b.focus_mode = Control.FOCUS_NONE
 	return b
+
+
+## Etiqueta de varias líneas que no se sale de `ancho` (el corte de línea va antes del tamaño: si no, el Label
+## se estira al ancho de todo el texto en una línea).
+func _texto_largo(t: String, tam: int, color: Color, ancho: float) -> Label:
+	var l := _etiqueta(t, tam, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size = Vector2(ancho, 0)
+	l.custom_minimum_size = Vector2(ancho, 0)
+	return l
+
+
+## Oro del personaje bien visible: moneda y cifra en una cápsula.
+func _insignia_oro(pos: Vector2, ancho := 150.0) -> Control:
+	var caja := Panel.new()
+	var e := StyleBoxFlat.new()
+	e.bg_color = Color(0.13, 0.1, 0.06, 0.92) if not TemaUI.oscuro else Color(0.05, 0.08, 0.16, 0.92)
+	e.set_corner_radius_all(26)
+	e.set_border_width_all(3)
+	e.border_color = Color("e8b84a")
+	caja.add_theme_stylebox_override("panel", e)
+	caja.position = pos
+	caja.size = Vector2(ancho, 52)
+	caja.mouse_filter = MOUSE_FILTER_IGNORE
+	caja.name = "Oro"
+	caja.tooltip_text = "Tu oro"
+	var ic := TextureRect.new()
+	ic.texture = load("res://arte/hud/icono_moneda.png")
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.position = Vector2(8, 6)
+	ic.size = Vector2(40, 40)
+	ic.mouse_filter = MOUSE_FILTER_IGNORE
+	caja.add_child(ic)
+	var l := _etiqueta(str(Red.oro), 30, Color("ffd970"))
+	l.position = Vector2(52, 0)
+	l.size = Vector2(ancho - 62, 52)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caja.add_child(l)
+	return caja
 
 
 func _etiqueta(t: String, tam: int, color: Color = CREMA) -> Label:

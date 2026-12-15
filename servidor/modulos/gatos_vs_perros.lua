@@ -170,6 +170,7 @@ local P = { OP_GOLPE_RESULTADO = 8, OP_CURA = 9, OP_ESTADO_PVP = 18, OP_GOLPE_EN
 local OP_BG_COLA, OP_BG_COMPRAR, OP_USAR, OP_BG_CRISTAL = 20, 21, 22, 23
 local OP_MERCADO_VER, OP_MERCADO_PUBLICAR, OP_MERCADO_COMPRAR, OP_MERCADO_RETIRAR = 24, 25, 26, 27
 local OP_MERCADO_LISTA, OP_ORO, OP_MERCADO_AVISO = 37, 38, 39
+local OP_REINICIAR_STATS = 46       -- uno -> mundo: devolver los puntos de stat a cambio de oro (Atributos)
 local OP_CHAT, OP_SOCIAL_ACCION, OP_CHAT_MSG, OP_SOCIAL, OP_INVITACION = 40, 41, 42, 43, 44
 local CHAT_LARGO, CHAT_ESPERA, CHAT_LOCAL = 140, 8, 30          -- letras, ticks (0,8 s), bloques
 local PARTY_MAX, GREMIO_MAX = 6, 50
@@ -1781,6 +1782,27 @@ local function progreso_al_cliente(dispatcher, j)
   dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro or 0, ganado = 0 }), { j.presencia })
 end
 
+-- Reiniciar atributos: cobra (mercado.json reiniciar_stats_por_punto) por cada punto puesto y los devuelve todos a
+-- puntos libres. El cliente pide (OP_REINICIAR_STATS) y recibe el progreso nuevo con motivo "reinicio" y su oro.
+local function reiniciar_stats(dispatcher, j)
+  local pr = j.progreso
+  if type(pr) ~= "table" or type(pr.stats) ~= "table" then return end
+  local puestos = 0
+  for _, s in ipairs(STATS) do puestos = puestos + (tonumber(pr.stats[s]) or 0) end
+  if puestos <= 0 then return end
+  local costo = puestos * (tonumber(MERCADO.reiniciar_stats_por_punto) or 10)
+  if (j.oro or 0) < costo then
+    mercado_aviso(dispatcher, j, "No te alcanza el oro para reiniciar los atributos")
+    return
+  end
+  j.oro = j.oro - costo
+  for _, s in ipairs(STATS) do pr.stats[s] = 0 end
+  pr.puntos_stat = (tonumber(pr.puntos_stat) or 0) + puestos
+  dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = pr, motivo = "reinicio" }), { j.presencia })
+  dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro, ganado = -costo }), { j.presencia })
+  mercado_aviso(dispatcher, j, "Reiniciaste tus atributos por " .. costo .. " de oro")
+end
+
 -- ¿Cabe esta cosa en el progreso? (pieza -> inventario; si no -> bolsa)
 local function cabe(pr, p)
   if p.de == "inventario" then return #pr.inventario < INVENTARIO_MAX end
@@ -2619,6 +2641,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         end)
       elseif msg.op_code == OP_EXP_MONSTRUO and not yo.cerca and type(datos.monstruo) == "string" and not state.bg then
         exp_monstruo(state, yo, datos, dispatcher)
+      elseif msg.op_code == OP_REINICIAR_STATS and not state.bg then
+        reiniciar_stats(dispatcher, yo)
       elseif msg.op_code == OP_USAR and type(datos.id) == "string" then
         usar(state, yo, datos.id)
       elseif msg.op_code == OP_BG_COLA and state.colas and type(datos.modo) == "string" then

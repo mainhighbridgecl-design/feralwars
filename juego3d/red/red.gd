@@ -78,6 +78,7 @@ const OP_MERCADO_RETIRAR := 27
 const OP_MERCADO_LISTA := 37
 const OP_ORO := 38
 const OP_MERCADO_AVISO := 39
+const OP_REINICIAR_STATS := 46     # pide devolver los puntos de stat a cambio de oro (vuelve OP_PROGRESO_SERVIDOR "reinicio")
 const OP_CHAT := 40
 const OP_SOCIAL_ACCION := 41
 const OP_CHAT_MSG := 42
@@ -557,6 +558,23 @@ func sumar_oro_local(n: int) -> void:
 	oro += n
 	personaje["oro"] = oro
 	oro_cambio.emit(oro, n)
+
+
+## Reiniciar los atributos: en línea lo cobra el servidor (el progreso nuevo llega por progreso_servidor);
+## sin conexión se cobra aquí. Devuelve false si no alcanza el oro o no hay puntos puestos.
+func reiniciar_stats() -> bool:
+	if progreso == null or progreso.puntos_puestos() <= 0:
+		return false
+	var costo := progreso.costo_reinicio()
+	if oro < costo:
+		return false
+	if en_mundo and not sin_conexion:
+		enviar_progreso()                 # primero lo último que puse, para que el servidor cobre lo justo
+		_enviar_dato(OP_REINICIAR_STATS, {})
+	else:
+		progreso.reiniciar_stats()
+		sumar_oro_local(-costo)
+	return true
 
 
 func mercado_ver() -> void:

@@ -24,6 +24,7 @@ DATOS = {
     },
     "comision": 0.05,
     "max_publicaciones": 10,
+    "reiniciar_stats_por_punto": 10,     # oro por cada punto de stat que vuelve al reiniciar (Atributos)
     "precio_max": 9999999,
 }
 
