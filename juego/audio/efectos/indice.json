@@ -90,6 +90,14 @@
   "montura_lobo": -8,
   "montura_jabali": -7,
   "montura_dragon": -6,
-  "aleteo": -11
+  "aleteo": -11,
+  "animal_lince": -8,
+  "animal_lobo": -8,
+  "animal_jabali": -7,
+  "animal_aguila": -9,
+  "animal_hiena": -8,
+  "animal_armadillo": -8,
+  "animal_cangrejo": -9,
+  "animal_pantera": -7
  }
 }
