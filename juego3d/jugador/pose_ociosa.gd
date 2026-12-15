@@ -534,7 +534,8 @@ func _sentado(r: Dictionary, t: float) -> void:
 
 
 ## Gato pan (como los gatos de verdad: panza al suelo, las cuatro patas metidas, la cola alrededor y la cabeza derecha):
-## el cuerpo horizontal; los brazos van hacia atrás y adentro y los antebrazos se doblan en el codo bajo el pecho; los
+## el cuerpo horizontal; los brazos van hacia adentro y los antebrazos se doblan en el codo, con las manos escondidas
+## bajo el torso; los
 ## muslos hacia adelante bajo la panza, la pierna de abajo doblada hacia atrás en la rodilla y la planta en el tobillo;
 ## la cola rodea el costado. Respira despacio. Probado en herramientas/pose_ociosa_vista.py.
 func _pan(r: Dictionary, t: float) -> void:
@@ -544,27 +545,28 @@ func _pan(r: Dictionary, t: float) -> void:
 	_poner(r, g, "cabeza", _e(-th + 0.15, 0.06 * sin(t * 0.3), 0))
 	for L in [1.0, -1.0]:
 		var s := "_d" if L > 0.0 else "_i"
-		_dirigir(r, g, "brazo" + s, Vector3(-0.55 * L, -0.3, -0.8))
-		_dirigir(r, g, "antebrazo" + s, Vector3(-1.0 * L, -0.1, -0.15))
+		_dirigir(r, g, "brazo" + s, Vector3(-1.0 * L, -0.15, -0.35))      # hacia adentro, bajo el torso
+		_dirigir(r, g, "antebrazo" + s, Vector3(-0.35 * L, -0.05, -1.0))  # las manos escondidas bajo el pecho
 		_dirigir(r, g, "pierna" + s, Vector3(0.0, -0.1, 1.0))
 		_dirigir(r, g, "pie" + s, Vector3(0.0, -0.1, -1.0))
 		_dirigir(r, g, "planta" + s, Vector3.DOWN)
 	_dirigir(r, g, "cola", Vector3(0.8, -0.55, 0.35 + 0.04 * sin(t * 0.9)), Vector3.UP)
 
 
-## Perro echado (la pose de la esfinge): panza al suelo, los brazos bajan hacia adelante y los antebrazos quedan
-## estirados al frente en el suelo, las patas de atrás dobladas bajo el cuerpo con las rodillas un poco afuera y la
-## cola atrás en el suelo. Primero con la cabeza en alto; a los pocos segundos la apoya sobre las patas y se duerme.
+## Perro echado: panza al suelo, los antebrazos estirados al frente y juntos bajo la pera, las patas de atrás dobladas
+## bajo el cuerpo con las rodillas un poco afuera y la cola atrás en el suelo. Primero con la cabeza en alto; a los
+## pocos segundos recuesta la pera sobre las manos y se duerme.
 func _acostado(r: Dictionary, t: float) -> void:
 	var g := {}
-	var th := 1.5 + 0.03 * sin(t * 1.9)
+	var th := 1.6 + 0.03 * sin(t * 1.9)              # el pecho un poco más abajo que la cadera
 	var dormido := smoothstep(3.5, 5.5, t)
 	_poner(r, g, "cuerpo", _e(th, 0, 0))
-	_poner(r, g, "cabeza", _e(-th + 0.15 + 0.3 * dormido, 0.08 * sin(t * 0.25) * (1.0 - dormido), 0.08 * dormido))
+	# despierto mira al frente; dormido apoya la pera sobre las manos
+	_poner(r, g, "cabeza", _e(-th - 0.1 + 0.3 * dormido, 0.08 * sin(t * 0.25) * (1.0 - dormido), 0))
 	for L in [1.0, -1.0]:
 		var s := "_d" if L > 0.0 else "_i"
-		_dirigir(r, g, "brazo" + s, Vector3(-0.2 * L, -0.75, 0.6))
-		_dirigir(r, g, "antebrazo" + s, Vector3(-0.12 * L, -0.03, 1.0))
+		_dirigir(r, g, "brazo" + s, Vector3(-0.3 * L, -0.55, 0.8))
+		_dirigir(r, g, "antebrazo" + s, Vector3(-0.2 * L, -0.02, 1.0))      # las manos juntas bajo la pera
 		_dirigir(r, g, "pierna" + s, Vector3(0.35 * L, -0.1, 0.9))
 		_dirigir(r, g, "pie" + s, Vector3(0.12 * L, -0.08, -1.0))
 		_dirigir(r, g, "planta" + s, Vector3.DOWN)
