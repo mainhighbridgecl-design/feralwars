@@ -931,9 +931,10 @@ func _avanzar_ataque(delta: float) -> void:
 		_golpear(mejor, _danio_pendiente, false, _critico_pendiente)
 
 
-## Escopeta (Beagle): los perdigones abren en cono; los otros enemigos dentro del alcance y del cono reciben la mitad.
+## Escopeta (Beagle): los perdigones abren en cono; todos los enemigos dentro del alcance y del cono reciben el
+## mismo daño que el objetivo.
 const CONO_ESCOPETA := 0.82        # coseno del medio ángulo: unos 35° a cada lado
-const ESCOPETA_OTROS := 0.5
+const ESCOPETA_OTROS := 1.0
 
 
 func _perdigones_cono(principal: Node3D, danio: int) -> void:

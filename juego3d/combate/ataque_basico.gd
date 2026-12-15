@@ -6,7 +6,7 @@ extends RefCounted
 ## A distancia, con un proyectil de vóxeles que vuela y hace el daño al llegar:
 ##   arco (Mau) 9 bloques: flecha.
 ##   BEAGLE: arma que cambia de forma con la rama de la última habilidad (jugador3d.modo_arma):
-##     escopeta (id "ballesta") 4,5 bloques, ×1,5 de daño y los perdigones abren en cono (los demás del cono, la mitad);
+##     escopeta (id "ballesta") 4,5 bloques, ×1,5 de daño y los perdigones abren en cono (todos los del cono, igual);
 ##     dos Desert Eagle ("pistolas") 7,5 bloques, una bala por mano (dos armas: 2 × 60%), ritmo normal;
 ##     fusil de francotirador ("rifle") 13 bloques, ×2,3 de daño pero ataca 1,8 veces más lento.
 ##   bastón 8: Esfinge bolita de fuego del color de su orbe; Angora rayito de luz.
