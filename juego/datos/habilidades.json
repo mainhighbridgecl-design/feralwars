@@ -6854,7 +6854,7 @@
        "icono": "garras",
        "mana": 12,
        "enfriamiento": 10,
-       "texto": "Desliz de 5 bloques atravesando enemigos (150%); si deja a uno bajo 30% de vida, se repite gratis.",
+       "texto": "Desliz de 5 bloques atravesando enemigos (150%); si mata a un enemigo, su enfriamiento se reinicia.",
        "fila": 0,
        "col": 1,
        "nivel": 1,
@@ -6865,7 +6865,7 @@
         "alcance": 5,
         "pct": 150,
         "perfora": true,
-        "repite_bajo": 30
+        "reinicia_al_matar": true
        },
        "id": "husky_siberiano__corte_relampago"
       },
