@@ -25,8 +25,46 @@ WHITE, BLACK = (250, 250, 250), (22, 18, 22)
 ESC = 1.0      # escala del jefe que se está armando: >1 lo hace más grande con más vóxeles (mismo tamaño de cubo)
 
 
+class VoxConPartes(dict):
+    """Diccionario de vóxeles que anota a qué parte del jefe pertenece cada uno (para animarlo en el juego)."""
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.parte = "cuerpo"
+        self.partes = {}
+
+    def __setitem__(self, k, v):
+        super().__setitem__(k, v)
+        self.partes[k] = self.parte
+
+
+def parte(m, nombre):
+    """Lo que se dibuje desde aquí es de la parte `nombre` (ala_i, cola, cabeza, anillo...). Ver exportar_jefes.py."""
+    if isinstance(m.v, VoxConPartes):
+        m.v.parte = nombre
+
+
+class en_parte:
+    """with en_parte(m, "sello"): ... dibuja en esa parte y después vuelve a la que estaba."""
+
+    def __init__(self, m, nombre):
+        self.m, self.nombre = m, nombre
+
+    def __enter__(self):
+        self.antes = getattr(self.m.v, "parte", None)
+        parte(self.m, self.nombre)
+
+    def __exit__(self, *a):
+        if self.antes is not None:
+            parte(self.m, self.antes)
+
+
 class ModeloEscalado(vx.Model):
     """Modelo cuyos box/put se agrandan por ESC (bola, tubo y cono también lo respetan)."""
+
+    def __init__(self):
+        super().__init__()
+        self.v = VoxConPartes()
 
     def box(self, x, y, z, w, h_, d, col):
         x0, y0, z0 = math.floor(x * ESC), math.floor(y * ESC), math.floor(z * ESC)
@@ -105,7 +143,7 @@ def girar(m, grados):
     viejo = m.v
     xs = [p[0] for p in viejo]; zs = [p[2] for p in viejo]
     r = int(max(max(abs(v) for v in xs), max(abs(v) for v in zs)) * 1.45) + 2
-    nuevo = {}
+    nuevo = VoxConPartes() if isinstance(viejo, VoxConPartes) else {}
     ys = sorted(set(p[1] for p in viejo))
     for x in range(-r, r + 1):
         for z in range(-r, r + 1):
@@ -114,13 +152,22 @@ def girar(m, grados):
             for y in ys:
                 c = viejo.get((sx, y, sz))
                 if c is not None:
+                    if isinstance(nuevo, VoxConPartes):
+                        nuevo.parte = viejo.partes.get((sx, y, sz), "cuerpo")
                     nuevo[(x, y, z)] = c
+    if isinstance(nuevo, VoxConPartes):
+        nuevo.parte = viejo.parte
     m.v = nuevo
     return m
 
 
 def sello(m, r, linea, brillo, puntas=6, y=0, cz=0, salto=2):
     """Círculo mágico en el suelo: dos anillos, estrella de `puntas` y marcas de runas, del color del elemento."""
+    with en_parte(m, "sello"):
+        _sello(m, r, linea, brillo, puntas, y, cz, salto)
+
+
+def _sello(m, r, linea, brillo, puntas=6, y=0, cz=0, salto=2):
     n = int(r * 9)
     for k in range(n):
         a = math.tau * k / n
@@ -324,6 +371,7 @@ def mamut_escarcha():
             largo = 3 + int(h(x, 0, z) * 4)
             if x * x / 196 + z * z / 400 < 1:
                 m.box(x, 17 - largo, z, 1, largo, 1, PELO[2])
+    parte(m, "cabeza")
     # cabeza con domo
     HZ, HY = 24, 40
     bola(m, 0, HY, HZ, 10, 11, 9, pelaje)
@@ -334,13 +382,16 @@ def mamut_escarcha():
     # orejas
     for sx in (-1, 1):
         bola(m, sx * 10, HY + 1, HZ - 2, 2, 6, 5, pelaje)
+    parte(m, "trompa")
     # trompa levantada
     pts = curva((0, HY - 3, HZ + 8), (0, HY - 18, HZ + 18), (0, HY - 6, HZ + 25), 16)
     tubo(m, pts, [4.2 - i * 0.14 for i in range(len(pts))], lambda x, y, z: degradado(PELO, 0.45 + h(x, y, z) * 0.2))
+    parte(m, "cabeza")
     # colmillos de hielo enormes y curvos
     for sx in (-1, 1):
         pts = curva((sx * 5, HY - 6, HZ + 6), (sx * 12, HY - 22, HZ + 24), (sx * 6, HY - 4, HZ + 34), 18)
         tubo(m, pts, [2.6 - i * 0.12 for i in range(len(pts))], lambda x, y, z: degradado(HIELO, 0.1 + h(x, y, z) * 0.5))
+    parte(m, "cuerpo")
     # cristales de hielo por el lomo
     rnd = random.Random(5)
     for i in range(15):
@@ -355,19 +406,23 @@ def mamut_escarcha():
         x, z = rnd.uniform(-14, 14), rnd.uniform(-6, 18)
         m.put(round(x), round(46 - abs(x) * 0.4), round(z), HIELO[0])
     sello(m, 32, (110, 200, 245), (230, 250, 255), 6)
+    parte(m, "cabeza")
     for k in range(7):                                           # corona de hielo
         a = math.pi * (0.1 + 0.8 * k / 6)
         cono(m, (math.cos(a) * 7, HY + 10, HZ - 2 + math.sin(a) * 4), (math.cos(a) * 9, HY + 17 + (k % 2) * 4, HZ - 3 + math.sin(a) * 5), 1.6,
              lambda x, y, z: degradado(HIELO, (y - HY - 10) / 10))
     rnd3 = random.Random(19)
+    parte(m, "suelo")
     # suelo de hielo agrietado
     for x in range(-34, 35):
         for z in range(-34, 35):
             if (x / 34) ** 2 + (z / 34) ** 2 < 1 and h(x, 0, z) > 0.08:
                 grieta = abs(math.sin(x * 0.3 + z * 0.17) + math.sin(z * 0.29 - x * 0.11)) < 0.07
                 m.put(x, -1, z, (90, 170, 230) if grieta else ((214, 236, 250) if h(x // 3, 0, z // 3) > 0.5 else (190, 220, 244)))
+    parte(m, "cabeza")
     # armadura de hielo en la frente y en el lomo
     bola(m, 0, HY + 4, HZ + 5, 7, 4, 3, lambda x, y, z: degradado(HIELO, 0.2 + h(x, y, z) * 0.4))
+    parte(m, "cuerpo")
     for sx in (-1, 1):
         for i in range(4):
             bola(m, sx * 13, 34 + i * 2, 12 - i * 9, 3, 6, 5, lambda x, y, z: degradado(HIELO, 0.3 + h(x, y, z) * 0.4))
@@ -375,11 +430,13 @@ def mamut_escarcha():
     for i in range(26):
         x, z = rnd3.uniform(-12, 12), rnd3.uniform(-16, 16)
         cono(m, (x, 16, z), (x, 16 - rnd3.uniform(3, 7), z), 0.9, HIELO[1])
+    parte(m, "aliento")
     # aliento congelado que sale de la trompa
     for k in range(18):
         c = (rnd3.uniform(-4, 4), HY - 6 + rnd3.uniform(-3, 3) - k * 0.4, HZ + 26 + k * 0.9)
         r = 1.2 + k * 0.18
         bola(m, *c, r, r, r, lambda x, y, z: HIELO[0] if h(x, y, z) > 0.4 else HIELO[1], solo_si=lambda x, y, z, k=k: h(x, y, z, 5) > k / 26)
+    parte(m, "ventisca")
     # ventisca: copos girando alrededor
     for k in range(160):
         t = k / 160
@@ -1756,6 +1813,11 @@ NEGRO_V = [(26, 18, 38), (18, 12, 28), (38, 26, 54), (10, 6, 16)]
 
 
 def _humo(m, rnd, n, zona, col=(30, 18, 44)):
+    with en_parte(m, "humo"):
+        return __humo_(m, rnd, n, zona, col)
+
+
+def __humo_(m, rnd, n, zona, col=(30, 18, 44)):
     x0, x1, y0, y1, z0, z1 = zona
     for i in range(n):
         c = (rnd.uniform(x0, x1), rnd.uniform(y0, y1), rnd.uniform(z0, z1))
@@ -2030,6 +2092,11 @@ def _llama(m, base, punta, r, invertir=False):
 
 def _suelo_lava(m, rnd, r, cz=0):
     """Costra de obsidiana partida con ríos de lava entre las placas."""
+    with en_parte(m, "suelo"):
+        return __suelo_lava_(m, rnd, r, cz)
+
+
+def __suelo_lava_(m, rnd, r, cz=0):
     for x in range(-r, r + 1):
         for z in range(-r, r + 1):
             if (x / r) ** 2 + (z / r) ** 2 < 1:
@@ -2253,6 +2320,11 @@ BIOLUZ = [(240, 255, 255), (130, 250, 255), (60, 200, 255)]
 
 def _remolino(m, rnd, r, cz=0):
     """Remolino de agua oscura con crestas de espuma en espiral."""
+    with en_parte(m, "suelo"):
+        return __remolino_(m, rnd, r, cz)
+
+
+def __remolino_(m, rnd, r, cz=0):
     for x in range(-r, r + 1):
         for z in range(-r, r + 1):
             d = math.dist((x, z), (0, 0))
@@ -2279,12 +2351,14 @@ def leviatan_abismo():
 
     _remolino(m, rnd, 34)
     sello(m, 36, MAR[3], MAR[1], 8, salto=3)
+    parte(m, "cuerpo")
     # jorobas del cuerpo que asoman del agua (es enorme: la mayor parte está abajo)
     for (cx, cz, r, alto) in ((-20, -14, 4.5, 9), (18, -20, 4, 8)):
         arco = curva((cx - 7, -2, cz), (cx, alto * 2, cz), (cx + 7, -2, cz + 2), 12)
         tubo(m, arco, [r] * len(arco), lambda x, y, z: ESCAMA[int(h(x, y, z) * 2.9)])
         for p in arco[3:-3:2]:
             cono(m, (p[0], p[1] + r - 1, p[2]), (p[0], p[1] + r + 4, p[2] - 1.5), 1.2, BIOLUZ[2])
+    parte(m, "torso")
     # cuerpo principal que se alza en S
     ruta = curva((-6, -2, -8), (12, 26, -10), (0, 34, 4), 18) + curva((0, 34, 4), (-10, 42, 14), (0, 54, 22), 16)[1:]
     n = len(ruta)
@@ -2305,6 +2379,7 @@ def leviatan_abismo():
             b = tuple(p[k] + arriba[k] * (r - 0.5) for k in range(3))
             t = tuple(p[k] + arriba[k] * (r + alto) - d[k] * 2 for k in range(3))
             tubo(m, [b, t], [1.1, 0.4], lambda x, y, z: BIOLUZ[1] if y > b[1] + alto * 0.7 else (40, 140, 170))
+    parte(m, "cabeza")
     # cabeza de dragón marino
     hx, hy, hz = ruta[-1]
     bola(m, hx, hy, hz + 1, 7, 6, 7.5, lambda x, y, z: ESCAMA[int(h(x, y, z) * 2.9)])
@@ -2327,6 +2402,7 @@ def leviatan_abismo():
                   lambda x, y, z: (40, 150, 190) if h(x, y, z) > 0.2 else BIOLUZ[2])
         bigote = curva((hx + sx * 3, hy - 2, hz + 13), (hx + sx * 13, hy - 4, hz + 16), (hx + sx * 16, hy - 14, hz + 8), 12)
         tubo(m, bigote, [0.6] * len(bigote), BIOLUZ[1])
+    parte(m, "polvo")
     # chorros de agua que caen del cuerpo al salir
     for i in range(40):                                                    # gotas que caen del cuerpo al salir
         p = ruta[rnd.randint(4, n - 6)]
@@ -2344,6 +2420,7 @@ def medusa_abisal():
 
     _remolino(m, rnd, 30)
     sello(m, 30, (120, 90, 220), BIOLUZ[1], 6)
+    parte(m, "campana")
     # campana: domo con nervaduras, de cian a violeta, con borde claro
     CY = 52
     for x in range(-20, 21):
@@ -2368,17 +2445,20 @@ def medusa_abisal():
         c = (math.cos(a) * 15.5, CY + 6, math.sin(a) * 15.5)
         bola(m, *c, 1.5, 1.2, 1.5, (250, 250, 230))
         m.put(c[0] * 1.08, c[1], c[2] * 1.08, (20, 10, 30))
+    parte(m, "volantes")
     # cortinas de volantes bajo la campana
     for k in range(36):
         a = math.tau * k / 36
         for y in range(int(CY - 10), int(CY)):
             r = 17 - (CY - y) * 0.4 + math.sin(y * 0.8 + k) * 1.2
             m.put(math.cos(a) * r, y, math.sin(a) * r, CAMPANA[2] if (y + k) % 3 else CAMPANA[3])
+    parte(m, "brazos")
     # brazos orales gruesos que se retuercen
     for k in range(4):
         a = math.tau * k / 4 + 0.4
         pts = [(math.cos(a + t * 0.7) * (5 + t * 4), CY - 4 - t * 9, math.sin(a + t * 0.7) * (5 + t * 4)) for t in range(6)]
         tubo(m, pts, [3, 2.6, 2.2, 1.8, 1.3, 0.8], lambda x, y, z: CAMPANA[3] if h(x, y, z) > 0.6 else CAMPANA[1])
+    parte(m, "tentaculos")
     # tentáculos largos con nudos de luz que llegan al agua
     for k in range(22):
         a = math.tau * k / 22
@@ -2393,6 +2473,7 @@ def medusa_abisal():
         tubo(m, pts, [0.6] * len(pts), CAMPANA[1])
         for p in pts[1::2]:
             bola(m, *p, 1, 1, 1, BIOLUZ[1])
+    parte(m, "flotantes")
     # medusas pequeñas y burbujas
     for i in range(6):
         c = (rnd.uniform(-30, 30), rnd.uniform(20, 70), rnd.uniform(-30, 26))
@@ -2636,11 +2717,13 @@ def angel_mil_ojos():
     rnd = random.Random(4)
     C = (0, 48, 0)
     sello(m, 28, ORO_L[2], ORO_L[0], 12, salto=5)
+    parte(m, "cuerpo")
     # núcleo de luz
     bola(m, *C, 6.5, 6.5, 6.5, lambda x, y, z: degradado([BLANCO_L[0], ORO_L[0], ORO_L[1]], (math.dist((x, y, z), C) / 6.6) ** 3))
     # tres anillos de oro entrelazados, cubiertos de ojos
     anillos = [(17, (1, 0, 0), (0, 1, 0)), (20.5, (0, 0, 1), (0, 1, 0)), (24, (0.7, 0, 0.7), (0.0, 0.5, -0.86))]
     for j, (r, u, v) in enumerate(anillos):
+        parte(m, "anillo_%d" % j)
         nu = math.sqrt(sum(k * k for k in u)); u = tuple(k / nu for k in u)
         nv = math.sqrt(sum(k * k for k in v)); v = tuple(k / nv for k in v)
         n = int(r * 7)
@@ -2655,17 +2738,21 @@ def angel_mil_ojos():
     # alas: tres pares de alas blancas de puntas doradas alrededor del núcleo
     for sx in (-1, 1):
         for par, (giro, largo) in enumerate(((50, 30), (10, 34), (-35, 26))):
+            parte(m, "ala_i" if sx < 0 else "ala_d")
             base = (sx * 4, C[1] + 2 - par * 3, -6)
             for i in range(10):
                 ang = math.radians(giro - 22 + i * 5)
                 punta = (sx * (5 + math.cos(ang) * largo), C[1] + math.sin(ang) * largo, -9 - par * 2)
                 tubo(m, [base, punta], [1.6, 0.6], lambda x, y, z, p=punta: ORO_L[1] if math.dist((x, y, z), p) < 4 else BLANCO_L[int(h(x, y, z) * 2.9)])
+    parte(m, "rayos")
     # rayos que salen del núcleo y polvo de luz
     for k in range(12):
         a = math.tau * k / 12
         tubo(m, [(C[0] + math.cos(a) * 7, C[1] + math.sin(a) * 7, 2), (C[0] + math.cos(a) * 13, C[1] + math.sin(a) * 13, 3)], [0.6, 0.3], BLANCO_L[0])
+    parte(m, "polvo")
     for i in range(40):
         m.put(rnd.uniform(-34, 34), rnd.uniform(6, 86), rnd.uniform(-26, 26), ORO_L[rnd.randint(0, 1)])
+    parte(m, "haz")
     # haz de luz que baja del núcleo al sello
     for y in range(1, 40, 2):
         for k in range(10):
@@ -2686,6 +2773,7 @@ def mantis_alba():
         return PETALO[int(h(x, y, z) * 3.99)]
 
     sello(m, 26, ORO_L[2], ORO_L[0], 6)
+    parte(m, "suelo")
     for i in range(10):                                            # flores de cristal en el suelo
         a = math.tau * i / 10 + 0.3; r = rnd.uniform(14, 24)
         c = (math.cos(a) * r, 0, math.sin(a) * r)
@@ -2693,6 +2781,7 @@ def mantis_alba():
             b = math.tau * k / 5
             cono(m, c, (c[0] + math.cos(b) * 3, 2.5, c[2] + math.sin(b) * 3), 1, PRISMA_L[(i + k) % 6])
         m.put(c[0], 2, c[2], ORO_L[1])
+    parte(m, "cuerpo")
     # abdomen en forma de pétalo, curvado hacia arriba atrás
     for i in range(14):
         t = i / 13
@@ -2701,6 +2790,7 @@ def mantis_alba():
         bola(m, *c, r, r * 0.5, 2.4, lambda x, y, z, t=t: PETALO[3] if (round(z) % 3 == 0) else petalo(x, y, z))
     # tórax largo y erguido
     tubo(m, [(0, 24, 0), (0, 40, 6), (0, 56, 10)], [4.2, 3.4, 3.2], petalo)
+    parte(m, "cabeza")
     # cabeza triangular con ojos dorados enormes
     HY, HZ = 60, 13
     bola(m, 0, HY, HZ, 7, 4.5, 4, petalo)
@@ -2712,6 +2802,7 @@ def mantis_alba():
     cono(m, (0, HY - 2, HZ + 1), (0, HY - 6, HZ + 2), 1.4, PETALO[2])
     # patas raptoras levantadas con hojas-guadaña de cristal prismático
     for sx in (-1, 1):
+        parte(m, "brazo_i" if sx < 0 else "brazo_d")
         hombro = (sx * 3, 50, 9)
         codo = (sx * 13, 56, 17)
         tubo(m, [hombro, codo], [2.2, 2], petalo)
@@ -2725,6 +2816,7 @@ def mantis_alba():
         for k in range(6):                                              # dientes de la guadaña
             p = hoja[2 + k * 2]
             cono(m, p, (p[0] - sx * 1.5, p[1] - 2, p[2] + 1.5), 0.6, ORO_L[0])
+    parte(m, "cuerpo")
     # cuatro patas para caminar, con lóbulos de pétalo
     for sx in (-1, 1):
         for zz in (3, -3):
@@ -2734,6 +2826,7 @@ def mantis_alba():
             bola(m, *[(a + b) / 2 for a, b in zip((sx * 2, 26, zz), rod)], 2.6, 1, 2, PETALO[1])
     # alas de cristal abiertas detrás, como un abanico de vitral
     for sx in (-1, 1):
+        parte(m, "ala_i" if sx < 0 else "ala_d")
         raiz = (sx * 1.5, 34, -3)
         for i in range(8):
             ang = math.radians(10 + i * 14)
@@ -2827,6 +2920,7 @@ def dragon_magma():
 
     _suelo_lava(m, rnd, 36, 2)
     sello(m, 32, FUEGO_C[4], FUEGO_C[2], 5, cz=2)
+    parte(m, "cuerpo")
     # cuerpo y patas
     bola(m, 0, 26, -2, 11, 10, 17, escama)
     bola(m, 0, 21, 0, 8, 4, 13, vientre)
@@ -2835,6 +2929,7 @@ def dragon_magma():
         bola(m, sx * 12, 2, zz + 6, 4.6, 2.2, 5.4, OBSID[1])
         for g in (-2.4, 0, 2.4):
             tubo(m, [(sx * 12 + g, 2.5, zz + 10), (sx * 12 + g, 0.5, zz + 13)], [1, 0.4], FUEGO_C[1])
+    parte(m, "cabeza")
     # cuello alzado
     cuello = curva((0, 32, 12), (0, 46, 16), (0, 54, 26), 14)
     for k, p in enumerate(cuello):
@@ -2858,12 +2953,14 @@ def dragon_magma():
         tubo(m, cuerno, [2.2 - k * 0.14 for k in range(len(cuerno))], lambda x, y, z: FUEGO_C[2] if h(x, y, z, 5) > 0.8 else OBSID[0])
         cuerno2 = curva((sx * 5, HY + 1, HZ - 3), (sx * 11, HY, HZ - 9), (sx * 13, HY + 4, HZ - 16), 10)
         tubo(m, cuerno2, [1.4 - k * 0.1 for k in range(len(cuerno2))], OBSID[2])
+    parte(m, "aliento")
     aliento = curva((0, HY - 4, HZ + 15), (0, HY - 8, HZ + 26), (0, HY - 20, HZ + 36), 16)
     for k, p in enumerate(aliento):
         r = 1.2 + k * 0.42
         bola(m, *p, r, r * 0.85, r, lambda x, y, z, k=k: degradado(FUEGO_C, k / 30 + h(x, y, z) * 0.2), solo_si=lambda x, y, z, k=k: h(x, y, z, 7) > k / 22)
     # alas de membrana encendida, levantadas
     for sx in (-1, 1):
+        parte(m, "ala_i" if sx < 0 else "ala_d")
         hombro, codo, muneca = (sx * 8, 34, 4), (sx * 20, 50, 0), (sx * 30, 64, -4)
         tubo(m, [hombro, codo, muneca], [2.6, 2.2, 1.8], escama)
         cono(m, muneca, (muneca[0] + sx * 2, muneca[1] + 6, muneca[2]), 1.2, OBSID[3])
@@ -2884,6 +2981,7 @@ def dragon_magma():
             triangulo(m, muneca, a, medio, membrana, 2)
             triangulo(m, muneca, medio, b, membrana, 2)
         triangulo(m, hombro, codo, muneca, membrana, 2)
+    parte(m, "cola")
     # cola larga con púas y llama al final
     cola = curva((0, 24, -18), (0, 18, -40), (14, 22, -52), 18)
     for k, p in enumerate(cola):
@@ -2909,6 +3007,7 @@ def kitsune_llamas():
         return PELO[int(h(x, y, z) * 2.9)]
 
     sello(m, 28, FUEGO_C[4], FUEGO_C[1], 9, salto=4)
+    parte(m, "colas")
     # nueve colas en abanico detrás, de blanco a llama
     for i in range(9):
         a = math.radians(-80 + i * 20)
@@ -2921,6 +3020,7 @@ def kitsune_llamas():
             r = 3 + math.sin(math.pi * min(1, t * 1.2)) * 3.2
             bola(m, *p, r, r, r, lambda x, y, z, t=t: degradado([PELO[0], PELO[1], FUEGO_C[1], FUEGO_C[2], FUEGO_C[3]], max(0, t - 0.35) * 1.5 + h(x, y, z) * 0.1))
         _llama(m, pts[-1], (punta[0] * 1.15, punta[1] + 9, punta[2] - 2), 3)
+    parte(m, "cuerpo")
     # cuerpo sentado, elegante
     bola(m, 0, 20, -6, 9, 9, 11, pelo)
     bola(m, 0, 28, 4, 8, 11, 7, pelo)
@@ -2936,6 +3036,7 @@ def kitsune_llamas():
         m.put(math.cos(a) * 6.5, 36 + math.sin(a) * 1.5, 5 + math.sin(a) * 4.5, ROJO if k % 2 else (240, 200, 90))
     for sx in (-1, 0, 1):
         tubo(m, [(sx * 3, 35, 10), (sx * 3, 31, 11)], [0.7, 0.9], (240, 200, 90))
+    parte(m, "cabeza")
     # cabeza de zorro
     HY, HZ = 44, 8
     bola(m, 0, HY, HZ, 6.5, 6, 6, pelo)
@@ -2950,6 +3051,7 @@ def kitsune_llamas():
         m.box(x + (2 if sx > 0 else -1), HY + 2, HZ + 5, 1, 1, 1, ROJO)     # delineado rojo
         tubo(m, [(sx * 2, HY - 1, HZ + 6), (sx * 5, HY - 3, HZ + 4)], [0.5, 0.4], ROJO)   # marcas en las mejillas
     tubo(m, [(0, HY + 4, HZ + 5), (0, HY + 7, HZ + 3)], [0.6, 0.5], ROJO)  # marca en la frente
+    parte(m, "fuegos")
     # fuegos fatuos (kitsunebi) flotando alrededor
     for i in range(7):
         a = math.tau * i / 7 + 0.3
@@ -2969,13 +3071,16 @@ def fenix_real():
     CALIDO = [(255, 252, 230), (255, 230, 120), (255, 170, 50), (236, 80, 34), (170, 26, 30)]
 
     sello(m, 26, FUEGO_C[4], FUEGO_C[1], 5)
+    parte(m, "llamas")
     for k in range(48):                                               # corona de llamitas en el suelo
         a = math.tau * k / 48
         _llama(m, (math.cos(a) * 20, 0, math.sin(a) * 20), (math.cos(a) * 20.5, 3 + (k % 3) * 1.5, math.sin(a) * 20.5), 0.9)
+    parte(m, "cuerpo")
     # cuerpo esbelto y cuello en S
     bola(m, 0, 34, 0, 8, 11, 8, lambda x, y, z: degradado(CALIDO, 0.1 + (40 - y) / 34))
     cuello = curva((0, 40, 2), (0, 50, -2), (0, 56, 6), 12)
     tubo(m, cuello, [5.2 - k * 0.15 for k in range(len(cuello))], lambda x, y, z: degradado(CALIDO, 0.1 + h(x, y, z) * 0.2))
+    parte(m, "cabeza")
     HY, HZ = 58, 9
     bola(m, 0, HY, HZ, 5.5, 5, 6, CALIDO[1])
     tubo(m, [(0, HY - 0.5, HZ + 4), (0, HY - 1.5, HZ + 8), (0, HY - 3, HZ + 9)], [1.6, 1, 0.5], (90, 40, 30))
@@ -2989,6 +3094,7 @@ def fenix_real():
         tubo(m, pts, [1.2 - k * 0.06 for k in range(len(pts))], lambda x, y, z: degradado(CALIDO, 0.4 + h(x, y, z) * 0.4))
     # alas grandes y elegantes: plumas que van de blanco ardiente en la raíz a rojo en la punta
     for sx in (-1, 1):
+        parte(m, "ala_i" if sx < 0 else "ala_d")
         brazo = [(sx * 5, 38, 0), (sx * 16, 50, -2), (sx * 28, 62, -5), (sx * 38, 74, -8)]
         tubo(m, brazo, [2.4, 2, 1.6, 1.2], CALIDO[1])
         for i in range(26):
@@ -3001,6 +3107,7 @@ def fenix_real():
             punta = (base[0] + sx * abs(math.cos(ang)) * largo * 0.6, base[1] + math.sin(ang) * largo, base[2] - 3 - t * 3)
             tubo(m, [base, punta], [1.5 - t * 0.3, 0.5],
                  lambda x, y, z, b=base, p=punta: degradado(CALIDO, 0.05 + math.dist((x, y, z), b) / max(1, math.dist(b, p))))
+    parte(m, "cola")
     # cola: cinco plumas larguísimas que caen y se enroscan, con un ojo de fuego al final
     for i in range(5):
         dx = (i - 2) * 6
@@ -3008,6 +3115,7 @@ def fenix_real():
         tubo(m, pts, [1.4 - k * 0.04 for k in range(len(pts))], lambda x, y, z: degradado(CALIDO, 0.3 + h(x, y, z) * 0.3))
         c = pts[-1]
         bola(m, *c, 2.6, 3.4, 1.4, lambda x, y, z, c=c: (255, 255, 240) if math.dist((x, y), (c[0], c[1])) < 1 else (CALIDO[2] if math.dist((x, y), (c[0], c[1])) < 2 else CALIDO[4]))
+    parte(m, "polvo")
     for i in range(40):
         m.put(rnd.uniform(-40, 40), rnd.uniform(4, 90), rnd.uniform(-44, 20), CALIDO[rnd.randint(0, 3)])
     girar(m, -25)
@@ -3018,6 +3126,11 @@ def fenix_real():
 
 def _charco_sombra(m, rnd, r):
     """Charco de sombra líquida con ondas violetas."""
+    with en_parte(m, "suelo"):
+        return __charco_sombra_(m, rnd, r)
+
+
+def __charco_sombra_(m, rnd, r):
     for x in range(-r, r + 1):
         for z in range(-r, r + 1):
             d = math.dist((x, z), (0, 0))
@@ -3121,6 +3234,7 @@ def hidra_sombra():
 
     _charco_sombra(m, rnd, 32)
     sello(m, 34, VACIO[3], VACIO[1], 7, salto=3)
+    parte(m, "cuerpo")
     bola(m, 0, 8, -6, 16, 11, 14, escama)                              # cuerpo que asoma del charco
     for z in range(-18, 8, 3):                                         # púas del lomo
         cono(m, (0, 17, z), (0, 25 + (z % 2) * 2, z - 2), 1.6, VACIO[2])
@@ -3130,6 +3244,7 @@ def hidra_sombra():
             cono(m, (sx * 16 + g, 0.5, 17), (sx * 16 + g, 0, 21), 0.8, (220, 210, 236))
     cabezas = [(-30, 36, 4), (-20, 50, 10), (-10, 60, 15), (0, 70, 18), (10, 60, 15), (20, 50, 10), (30, 36, 4)]
     for i, (hx, hy, hz) in enumerate(cabezas):
+        parte(m, "cuello_%d" % i)
         central = i == 3
         cuello = curva((hx * 0.3, 10, -2), (hx * 1.1, hy * 0.5, hz - 14), (hx, hy, hz - 4), 18)
         for k, p in enumerate(cuello):
@@ -3327,13 +3442,16 @@ def ciervo_craneo():
 
     _charco_sombra(m, rnd, 30)
     sello(m, 30, VACIO[3], VACIO[1], 7, salto=3)
+    parte(m, "cuerpo")
     # cuerpo de pelo largo y oscuro; las patas se deshacen en humo
     bola(m, 0, 30, -4, 9, 9, 16, pelo)
     bola(m, 0, 33, 10, 9.5, 10, 8, pelo)
+    parte(m, "mechones")
     for i in range(24):                                               # mechones largos colgando del lomo y el pecho
         x, z = rnd.uniform(-8, 8), rnd.uniform(-16, 16)
         largo = rnd.uniform(5, 10)
         tubo(m, [(x, 24, z), (x * 1.1, 24 - largo, z)], [1, 0.5], PELO[1])
+    parte(m, "cuerpo")
     for sx, zz in ((-1, 11), (1, 11), (-1, -14), (1, -14)):
         pata = [(sx * 6, 26, zz), (sx * 6.5, 14, zz + 1), (sx * 6.5, 4, zz)]
         tubo(m, pata, [3.2, 2.2, 1.8], pelo)
@@ -3344,6 +3462,7 @@ def ciervo_craneo():
     for i in range(5):
         z = -1 + i * 2.5
         tubo(m, [(8.5, 36, z), (10, 31, z + 0.5), (8.5, 26, z + 1)], [0.7] * 3, HUESO[1])
+    parte(m, "cabeza")
     # cuello alzado y cráneo de ciervo
     tubo(m, [(0, 38, 14), (0, 46, 20), (0, 52, 22)], [6, 5, 4.5], pelo)
     HY, HZ = 55, 24
@@ -3376,10 +3495,12 @@ def ciervo_craneo():
             bola(m, *f, 1.4, 1.9, 1.4, lambda x, y, z, f=f: VACIO[0] if math.dist((x, y, z), f) < 0.9 else VACIO[2])
     for sx in (-1, 1):
         rama((sx * 3.5, HY + 4, HZ - 2), (sx * 0.45, 0.88, -0.15), 10, 1.8, 3)
+    parte(m, "humo")
     # niebla violeta a los pies y almas que suben
     for i in range(20):
         c = (rnd.uniform(-24, 24), rnd.uniform(1, 4), rnd.uniform(-24, 24))
         bola(m, *c, 3, 1, 3, lambda x, y, z: (60, 36, 90) if h(x, y, z) > 0.5 else (44, 26, 66))
+    parte(m, "almas")
     for i in range(8):
         c = (rnd.uniform(-26, 26), rnd.uniform(30, 80), rnd.uniform(-22, 22))
         bola(m, *c, 1, 1.4, 1, VACIO[1])
@@ -3482,6 +3603,7 @@ def parca_siete_vidas():
 
     _charco_sombra(m, rnd, 28)
     sello(m, 30, VACIO[3], VACIO[1], 7, salto=3)
+    parte(m, "tunica")
     # túnica flotante con capucha, el borde se deshace en jirones
     for y in range(12, 50):
         t = (50 - y) / 38
@@ -3498,10 +3620,12 @@ def parca_siete_vidas():
         a = math.tau * i / 12
         p0 = (math.cos(a) * 15, 14, math.sin(a) * 13)
         tubo(m, [p0, (p0[0] * 1.15, 8, p0[2] * 1.15), (p0[0] * 1.3 + rnd.uniform(-2, 2), 3, p0[2] * 1.3)], [1.2, 0.9, 0.5], NEGRO_V[2])
+    parte(m, "cola")
     # cola de esqueleto que sale por debajo de la túnica
     cola = curva((0, 16, -10), (-10, 6, -22), (-4, 18, -32), 16)
     for k, p in enumerate(cola):
         bola(m, *p, 1.2 - k * 0.03, 1.2, 1.2, HUESO[1] if k % 2 else HUESO[2])
+    parte(m, "cuerpo")
     # hombros y capucha
     bola(m, 0, 50, 0, 10, 4.5, 8, tela)
     bola(m, 0, 58, 1, 8, 8.5, 8, tela, solo_si=lambda x, y, z: not (z > 2 and abs(x) < 6 and 51 < y < 63))
@@ -3509,6 +3633,7 @@ def parca_siete_vidas():
     for k in range(40):                                               # borde violeta de la capucha
         a = math.pi * (0.0 + k / 39)
         m.put(math.cos(a) * 6.5, 57 + math.sin(a) * 6.5, 6, VACIO[2])
+    parte(m, "cabeza")
     # cráneo de gato dentro de la capucha
     CY, CZ = 57, 4
     bola(m, 0, CY, CZ, 5, 4.5, 4.5, HUESO[0])
@@ -3523,6 +3648,7 @@ def parca_siete_vidas():
     m.put(0, CY - 1, CZ + 7.5, (8, 4, 14))                                              # nariz
     # patas de hueso con garras: una sostiene la guadaña, otra el farol
     for sx, mano in ((1, (13, 42, 9)), (-1, (-13, 38, 9))):
+        parte(m, "brazo_i" if sx < 0 else "brazo_d")
         tubo(m, [(sx * 8, 50, 2), (sx * 12, 46, 6)], [3, 2.6], tela)                  # manga
         tubo(m, [(sx * 12, 46, 6), mano], [1, 0.9], HUESO[1])
         bola(m, *mano, 1.6, 1.4, 1.6, HUESO[0])
@@ -3530,6 +3656,7 @@ def parca_siete_vidas():
             gg = (g - 1.5) * 0.8
             tubo(m, [mano, (mano[0] + gg, mano[1] - 2, mano[2] + 2)], [0.5, 0.4], HUESO[0])
             cono(m, (mano[0] + gg, mano[1] - 2, mano[2] + 2), (mano[0] + gg, mano[1] - 3.5, mano[2] + 3.2), 0.4, (40, 30, 50))
+    parte(m, "brazo_d")
     # guadaña: asta de hueso y hoja de luna creciente
     asta = [(15, 8, 8), (12, 76, 12)]
     tubo(m, asta, [1, 1], (70, 56, 80))
@@ -3543,6 +3670,7 @@ def parca_siete_vidas():
         for w in range(int(ancho * 2) + 1):
             for g in range(2):
                 m.put(c[0], c[1] - w * 0.5, c[2] - g, VACIO[0] if w == 0 else (VACIO[1] if w == 1 else (76, 68, 92)))
+    parte(m, "brazo_i")
     # farol con siete llamas (las siete vidas)
     F = (-13, 30, 10)
     tubo(m, [(-13, 37, 9), F], [0.4, 0.4], (120, 110, 140))
@@ -3554,6 +3682,7 @@ def parca_siete_vidas():
         a = math.tau * k / 7
         b = (F[0] + math.cos(a) * 1.4, F[1] - 6, F[2] + math.sin(a) * 1.4)
         cono(m, b, (b[0], b[1] + 3 + (k % 3) * 0.6, b[2]), 0.6, lambda x, y, z, b=b: degradado(VACIO, (y - b[1]) / 4))
+    parte(m, "almas")
     # almas de gato (orbes con orejitas) girando alrededor
     for k in range(7):
         a = math.tau * k / 7 + 0.3
@@ -3592,9 +3721,11 @@ def raiju_gato():
         return PELO[int(h(x, y, z) * 2.9)]
 
     sello(m, 30, RAYO_E[3], RAYO_E[1], 6)
+    parte(m, "nubes")
     for i in range(7):                                               # nubes bajo sus patas
         a = math.tau * i / 7
         _nube(m, (math.cos(a) * 12, 3, math.sin(a) * 10), rnd.uniform(4, 6))
+    parte(m, "anillo")
     # anillo de tambores de trueno detrás
     R, CY, CZ = 30, 46, -16
     for k in range(200):
@@ -3609,6 +3740,7 @@ def raiju_gato():
             m.put(c[0] + math.cos(b) * 4.6, c[1] + math.sin(b) * 4.6, c[2], (230, 190, 80))
         m.put(c[0], c[1], c[2] + 3, (120, 30, 30))
         zigzag(m, c, (c[0] * 0.55, CY + (c[1] - CY) * 0.55, CZ + 4), RAYO_E[1], rnd, 4, 0.5, 1.2)
+    parte(m, "cuerpo")
     # cuerpo agazapado, listo para saltar
     bola(m, 0, 22, -4, 9, 8.5, 15, pelo)
     bola(m, 0, 25, 9, 10, 10, 8, pelo)
@@ -3622,6 +3754,7 @@ def raiju_gato():
     for z in range(-18, 14, 3):
         for sx in (-1, 0, 1):
             cono(m, (sx * 3, 30, z), (sx * 6, 36 + h(sx, 0, z) * 5, z - 3), 1.3, lambda x, y, z: RAYO_E[1] if y > 34 else PELO[2])
+    parte(m, "cabeza")
     # cabeza de gato con ojos de rayo
     HY, HZ = 34, 20
     bola(m, 0, HY, HZ, 8.5, 7.5, 7.5, pelo)
@@ -3640,6 +3773,7 @@ def raiju_gato():
     m.box(-3, HY - 5, HZ + 7, 6, 1, 1, (20, 20, 30))
     for x in (-2, 2):
         m.put(x, HY - 6, HZ + 7, (250, 250, 255))
+    parte(m, "cola")
     # cola de rayo
     zigzag(m, (0, 26, -20), (0, 56, -30), RAYO_E[4], rnd, 6, 1.6, 3)
     zigzag(m, (0, 26, -20), (0, 56, -30), RAYO_E[0], rnd, 6, 0.7, 3)
@@ -3730,13 +3864,16 @@ def escarabajo_trueno():
         return mezcla(CAPA[1], CAPA[2], f * 0.8) if h(x, y, z) > 0.2 else CAPA[0]
 
     sello(m, 34, RAYO_E[3], RAYO_E[1], 6, cz=4)
+    parte(m, "suelo")
     for i in range(8):                                               # rocas partidas
         a = rnd.uniform(0, math.tau); r = rnd.uniform(16, 28)
         bola(m, math.cos(a) * r, 1.5, 4 + math.sin(a) * r, rnd.uniform(2, 3.5), rnd.uniform(1.5, 3), rnd.uniform(2, 3.5), (44, 46, 60))
+    parte(m, "cuerpo")
     # caparazón abovedado y élitros un poco abiertos mostrando alas de energía
     bola(m, 0, 22, -4, 15, 13, 19, caparazon, solo_si=lambda x, y, z: y >= 14)
     bola(m, 0, 14, -4, 13, 3, 17, CAPA[1])
     for sx in (-1, 1):
+        parte(m, "ala_i" if sx < 0 else "ala_d")
         raiz = (sx * 6, 30, -4)
         for i in range(6):
             ang = math.radians(15 + i * 9)
@@ -3744,6 +3881,7 @@ def escarabajo_trueno():
             punta2 = (sx * (8 + math.cos(ang + 0.16) * 17), 28 + math.sin(ang + 0.16) * 12, -14 - (i + 1) * 1.4)
             triangulo(m, raiz, punta, punta2, lambda x, y, z: RAYO_E[2] if h(x, y, z) > 0.75 else (110, 190, 255))
             tubo(m, [raiz, punta], [0.4, 0.3], RAYO_E[0])
+    parte(m, "cabeza")
     # cabeza con el gran cuerno que se curva hacia arriba, cargado de rayos
     bola(m, 0, 18, 15, 9, 7, 7, caparazon)
     for sx in (-1, 1):
@@ -3765,6 +3903,7 @@ def escarabajo_trueno():
     for k in range(5):
         a = math.tau * k / 5
         zigzag(m, O, (O[0] + math.cos(a) * 12, O[1] + 6 + math.sin(a) * 5, O[2] + math.sin(a) * 8), RAYO_E[1], rnd, 4, 0.5, 1.6)
+    parte(m, "cuerpo")
     # seis patas articuladas con garras
     for sx in (-1, 1):
         for i, zz in enumerate((10, 0, -12)):
@@ -3791,12 +3930,14 @@ def anguila_tormenta():
     PIEL = [(22, 28, 66), (30, 38, 84), (16, 20, 50)]
     VIENTRE = (70, 96, 150)
 
+    parte(m, "columna")
     # columna central: un rayo grueso que nace del suelo y sube por dentro de la espiral
     for k in range(3):
         zigzag(m, (rnd.uniform(-1, 1), 0, rnd.uniform(-1, 1)), (rnd.uniform(-2, 2), 64, rnd.uniform(-2, 2)),
                RAYO_E[2] if k else RAYO_E[0], rnd, 14, 1.6 if k == 0 else 0.8, 2.5)
     bola(m, 0, 1, 0, 6, 1.5, 6, lambda x, y, z: RAYO_E[1] if h(x, y, z) > 0.4 else RAYO_E[2])
 
+    parte(m, "torso")
     # camino del cuerpo: espiral que sube, luego el cuello se arquea hacia la cámara
     camino = []
     N = 90
@@ -3830,6 +3971,7 @@ def anguila_tormenta():
             return PIEL[int(h(x, y, z) * 2.99)]
         bola(m, *p, r, r, r, col)
 
+    parte(m, "aleta")
     # aleta dorsal de electricidad a lo largo del lomo
     for i in range(10, total - 10, 2):
         p, q = camino[i], camino[i + 2]
@@ -3839,6 +3981,7 @@ def anguila_tormenta():
         c = (p[0] * 1.08, p[1] + r + alto, p[2] * 1.08)
         triangulo(m, a, b, c, lambda x, y, z, c=c: RAYO_E[0] if y > c[1] - 1.2 else (RAYO_E[2] if h(x, y, z) > 0.35 else RAYO_E[3]))
 
+    parte(m, "cabeza")
     # cabeza de perfil hacia la izquierda: cráneo largo, fauces muy abiertas con un orbe de rayo
     H = cuello[-1]
     dn = math.sqrt(0.55 ** 2 + 0.85 ** 2)
@@ -3890,6 +4033,7 @@ def anguila_tormenta():
         tubo(m, cuerno, [2 - k * 0.11 for k in range(len(cuerno))], lambda x, y, z: RAYO_E[4] if h(x, y, z) > 0.3 else (214, 166, 66))
         zigzag(m, cuerno[-1], en(cuerno[-1], -5, 7, s_ * 2), RAYO_E[1], rnd, 4, 0.5, 1.5)
 
+    parte(m, "arcos")
     # arcos de rayo que saltan entre las vueltas de la espiral
     for k in range(7):
         i = rnd.randrange(12, 60)
@@ -3920,6 +4064,11 @@ def _norm(v):
 
 def _suelo_raices(m, rnd, r, cz=0, brillo=BIOV_N[2]):
     """Claro del bosque: musgo, pasto, flores y raíces que se arrastran desde el centro."""
+    with en_parte(m, "suelo"):
+        return __suelo_raices_(m, rnd, r, cz, brillo)
+
+
+def __suelo_raices_(m, rnd, r, cz=0, brillo=BIOV_N[2]):
     for x in range(-r, r + 1):
         for z in range(-r, r + 1):
             d = math.dist((x, z), (0, 0))
@@ -3941,6 +4090,11 @@ def _suelo_raices(m, rnd, r, cz=0, brillo=BIOV_N[2]):
 
 
 def _luciernagas(m, rnd, n, zona, cols=BIOV_N[:2]):
+    with en_parte(m, "polvo"):
+        return __luciernagas_(m, rnd, n, zona, cols)
+
+
+def __luciernagas_(m, rnd, n, zona, cols=BIOV_N[:2]):
     x0, x1, y0, y1, z0, z1 = zona
     for i in range(n):
         p = (rnd.uniform(x0, x1), rnd.uniform(y0, y1), rnd.uniform(z0, z1))
@@ -3979,6 +4133,7 @@ def rinoceronte_coloso():
 
     _suelo_raices(m, rnd, 34, 2, AMBAR_N[1])
     sello(m, 34, AMBAR_N[3], AMBAR_N[1], 4, cz=2, salto=1)
+    parte(m, "suelo")
     # grietas encendidas que salen de las patas
     for sx in (-1, 1):
         for zz in (12, -14):
@@ -3988,6 +4143,7 @@ def rinoceronte_coloso():
             for k in range(4):                                     # piedras que saltan del golpe
                 p = (sx * 11 + rnd.uniform(-8, 8), rnd.uniform(1, 6), zz + rnd.uniform(-8, 8))
                 bola(m, *p, 1.2, 1, 1.2, ROCA[int(rnd.random() * 3)])
+    parte(m, "cuerpo")
     bola(m, 0, 28, -2, 16, 15, 24, roca)
     bola(m, 0, 31, 13, 15, 14, 12, roca)
     bola(m, 0, 40, 6, 11, 6, 9, roca)                              # joroba de los hombros
@@ -4011,6 +4167,7 @@ def rinoceronte_coloso():
             m.box(sx * 16 - (2 if sx > 0 else 0), 21, zz, 2, 14, 10, ROCA[1])
             m.box(sx * 16 - (2 if sx > 0 else 0) + (1 if sx > 0 else 0), 24, zz + 4, 1, 8, 1, AMBAR_N[1])
             m.box(sx * 16 - (2 if sx > 0 else 0) + (1 if sx > 0 else 0), 27, zz + 2, 1, 1, 5, AMBAR_N[1])
+    parte(m, "cabeza")
     # cabeza: frente acorazada, ojos de ámbar, hocico con aliento de polvo dorado
     HZ, HY = 31, 29
     bola(m, 0, HY, HZ, 13, 11, 11, roca)
@@ -4032,6 +4189,7 @@ def rinoceronte_coloso():
     for k in range(6):                                             # chispas de ámbar en la punta
         p = (rnd.uniform(-6, 6), punta_c[1] + rnd.uniform(-2, 8), punta_c[2] + rnd.uniform(-4, 6))
         m.put(*p, AMBAR_N[0])
+    parte(m, "cuerpo")
     # lomo: un pequeño bosque, cristales de ámbar y un menhir
     for i in range(7):
         z = -20 + i * 6
@@ -4039,6 +4197,7 @@ def rinoceronte_coloso():
              lambda x, y, z: degradado(AMBAR_N, 1 - (y - 39) / 13))
     for p in ((-7, 40, -12), (6, 41, -2), (-3, 43, 4), (8, 38, -18)):
         _arbolito(m, rnd, p, rnd.uniform(6, 9), 3.2)
+    parte(m, "orbita")
     # anillo de rocas que orbitan sobre el lomo, unidas por hilos de polvo de ámbar
     prev = None
     for i in range(11):
@@ -4050,6 +4209,7 @@ def rinoceronte_coloso():
         if prev and i % 2:
             tubo(m, [prev, p], [0.3, 0.3], AMBAR_N[0], paso=0.7)
         prev = p
+    parte(m, "cola")
     tubo(m, [(0, 30, -25), (0, 24, -31), (0, 22, -33)], [2.4, 1.4, 1], roca)
     _luciernagas(m, rnd, 60, (-34, 34, 2, 70, -34, 38), [AMBAR_N[0], AMBAR_N[1], BIOV_N[1]])
     return m
@@ -4307,6 +4467,11 @@ def _craneo_animal(m, c, esc, mira):
 
 def _suelo_podrido(m, rnd, r, brillo=ACIDO[2]):
     """Suelo de bosque muerto: tierra negra, raíces, huesos, charcos de ácido y niebla."""
+    with en_parte(m, "suelo"):
+        return __suelo_podrido_(m, rnd, r, brillo)
+
+
+def __suelo_podrido_(m, rnd, r, brillo=ACIDO[2]):
     for x in range(-r, r + 1):
         for z in range(-r, r + 1):
             d = math.dist((x, z), (0, 0))
@@ -4355,6 +4520,7 @@ def flor_sombria():
             return CARNE[2]
         return TALLO_S[int(h(x, y // 2, z) * 2.99)]
 
+    parte(m, "cuerpo")
     # bulbo podrido con venas y hojas muertas, dentadas, que se arrastran
     bola(m, 0, 6, 0, 12, 7, 12, lambda x, y, z: ACIDO[2] if h(x, y, z, 4) > 0.92 else (CARNE[3] if h(x, y, z) > 0.6 else TALLO_S[2]))
     for k in range(6):
@@ -4377,6 +4543,7 @@ def flor_sombria():
         _poligono(m, (math.cos(a) * 7, 6, math.sin(a) * 7), borde,
                   lambda x, y, z: CARNE[2] if h(x, y, z) > 0.85 else TALLO_S[1 + int(h(x, y, z) * 1.99)], 2)
         tubo(m, [(math.cos(a) * 7, 7, math.sin(a) * 7), medio, punta], [0.8, 0.6, 0.4], CARNE[1])
+    parte(m, "cuello")
     # cuello grueso en S, como una cobra que se inclina hacia ti, lleno de espinas
     cuello = curva((0, 8, 0), (-10, 34, -12), (5, 50, 7), 18)
     tubo(m, cuello, [7 - k * 0.17 for k in range(len(cuello))], tallo_col)
@@ -4391,6 +4558,7 @@ def flor_sombria():
         p = cuello[i]
         r = 7 - i * 0.17
         _ojo(m, tuple(p[k] + CAM[k] * (r - 0.6) for k in range(3)), 1.3, (250, 220, 60))
+    parte(m, "cabeza")
     # capucha de pétalos negros y carmesí, largos y ganchudos, caídos hacia atrás
     H = (6, 54, 8)
     lado = _norm((CAM[2], 0, -CAM[0]))
@@ -4415,13 +4583,16 @@ def flor_sombria():
     bola(m, *H, 7.5, 6.5, 7.5, tallo_col)
     _trampa(m, tuple(H[j] + CAM[j] * 5 for j in range(3)), CAM, 1.45, rnd, fuera=TALLO_S[1],
             dentro=[(60, 220, 90), CARNE[0], CARNE[2], (20, 4, 10)], diente=HUESO_N[0], garganta=ACIDO, vena_col=CARNE[1])
+    parte(m, "baba")
     # baba de ácido que cuelga de la boca y forma un charco
     for k in range(6):
         g = (H[0] + CAM[0] * 14 + rnd.uniform(-5, 5), H[1] - 6, H[2] + CAM[2] * 14 + rnd.uniform(-5, 5))
         largo = rnd.uniform(8, 22)
         tubo(m, [g, (g[0], g[1] - largo, g[2])], [0.6, 0.35], ACIDO[1])
         m.put(g[0], g[1] - largo - 1, g[2], ACIDO[0])
+    parte(m, "suelo")
     bola(m, H[0] + CAM[0] * 14, 0.4, H[2] + CAM[2] * 14, 6, 0.6, 6, lambda x, y, z: ACIDO[1] if h(x, y, z) > 0.35 else ACIDO[2])
+    parte(m, "lianas")
     # cuatro lianas espinosas con bocas, que se arrastran y se alzan para morder
     for k in range(4):
         a = math.tau * k / 4 + 0.9
@@ -4436,6 +4607,7 @@ def flor_sombria():
         bola(m, *fin, 3.4, 3, 3.4, tallo_col)
         _trampa(m, tuple(fin[j] + dir_boca[j] * 2 for j in range(3)), dir_boca, 0.6, rnd, fuera=TALLO_S[1],
                 dentro=[(60, 220, 90), CARNE[0], CARNE[2], (20, 4, 10)], diente=HUESO_N[0], garganta=ACIDO, vena_col=CARNE[1])
+    parte(m, "polvo")
     # esporas enfermas que flotan
     for i in range(22):
         p = (rnd.uniform(-32, 32), rnd.uniform(14, 85), rnd.uniform(-32, 32))
@@ -4467,6 +4639,7 @@ def oso_terror():
             return PELO[3]
         return PELO[int(k * 2.99)]
 
+    parte(m, "cuerpo")
     # patas traseras enormes, con garras que arañan el suelo
     for sx in (-1, 1):
         tubo(m, [(sx * 9, 22, -5), (sx * 12, 11, -2), (sx * 12, 3, 2)], [9, 7.5, 7], pelo)
@@ -4494,6 +4667,7 @@ def oso_terror():
         cono(m, base, punta, rnd.uniform(1.6, 2.6), lambda x, y, z: (90, 72, 56) if h(x, y, z) > 0.5 else (64, 50, 40), 0.3)
         if k % 3 == 0:
             bola(m, *punta, 1.2, 1.2, 1.2, ACIDO[1])                 # hongo brillante en la punta
+    parte(m, "cabeza")
     # cabeza baja y adelantada bajo la joroba, con un cráneo de oso como máscara
     HC = (0, 49, 15)
     bola(m, *HC, 10, 9, 10, pelo)
@@ -4519,10 +4693,12 @@ def oso_terror():
     for k in range(5):                                                # baba que cuelga
         g = (rnd.uniform(-2.5, 2.5), 38, rnd.uniform(25, 29))
         tubo(m, [g, (g[0], g[1] - rnd.uniform(5, 12), g[2])], [0.45, 0.3], ACIDO[1])
+    parte(m, "aliento")
     for k in range(14):                                               # aliento de esporas
         m.put(rnd.uniform(-4, 4) * (1 + k * 0.1), 41 + rnd.uniform(-3, 3), 33 + k * 1.6, ACIDO[k % 2])
     # brazos: uno en alto a punto de golpear, el otro adelante; garras largas y curvas
     for sx, brazo in ((-1, [(-19, 54, 0), (-28, 64, 6), (-30, 77, 12)]), (1, [(19, 52, 0), (28, 47, 12), (29, 39, 22)])):
+        parte(m, "brazo_i" if sx < 0 else "brazo_d")
         tubo(m, brazo, [8.5, 7, 6], pelo)
         mano = brazo[-1]
         d = _norm(tuple(brazo[2][j] - brazo[1][j] for j in range(3)))
@@ -4536,6 +4712,7 @@ def oso_terror():
         for v in range(2):                                            # musgo podrido colgando del brazo
             p0 = tuple(brazo[1][j] + (0, -6, v * 3 - 1)[j] for j in range(3))
             tubo(m, [p0, (p0[0] + sx, p0[1] - 7 - v * 5, p0[2])], [0.9, 0.5], MUSGO[2])
+    parte(m, "cuerpo")
     # cornamenta de ramas muertas, retorcidas, saliendo de la cabeza y la joroba
     def rama(p, d, largo, r, nivel):
         q = tuple(p[j] + d[j] * largo for j in range(3))
@@ -4587,6 +4764,7 @@ def kirin_aurora():
         cono(m, base, punta, r, lambda x, y, z: degradado([ORO[2], ORO[1], ORO[0], PERLA[0]],
                                                        math.dist((x, y, z), base) / largo), 0.3)
 
+    parte(m, "suelo")
     # ---------- suelo: sello solar, flores de loto de luz y nubes a los pies
     sello(m, 34, ORO[2], ORO[0], 12, salto=5)
     sello(m, 22, ORO[3], PERLA[0], 8, salto=3)
@@ -4603,6 +4781,7 @@ def kirin_aurora():
         bola(m, *c, rnd.uniform(2, 3.2), rnd.uniform(1, 1.6), rnd.uniform(2, 3.2),
              lambda x, y, z, c=c: PERLA[0] if y > c[1] else (PRISMA_L[5] if h(x, y, z) > 0.7 else PERLA[2]))
 
+    parte(m, "cuerpo")
     # ---------- patas traseras de ciervo, plantadas
     for sx, dz in ((-1, 5), (1, -6)):                                # una pata adelante y otra atrás, bien plantadas
         pata = [(sx * 6, 26, -12), (sx * 7, 16, -16 + dz), (sx * 7, 8, -11 + dz), (sx * 7, 2, -12 + dz)]
@@ -4616,16 +4795,19 @@ def kirin_aurora():
     tubo(m, [(0, 23, -9), (0, 35, -2), (0, 46, 4.5)], [5.5, 6, 5.5], vientre)    # vientre de perla
     # ---------- patas delanteras alzadas, dobladas
     for sx in (-1, 1):
+        parte(m, "brazo_i" if sx < 0 else "brazo_d")
         pata = [(sx * 5.5, 49, 3), (sx * 7, 54, 12), (sx * 7, 47, 17), (sx * 7, 43, 21)]
         tubo(m, pata, [4.2, 3, 2.3, 2.1], escamas)
         bola(m, sx * 7, 42.5, 21.5, 2.5, 2, 2.4, ORO[3])
         for k in range(2):
             llama((sx * 7, 47, 17), (sx * (7 + rnd.uniform(1, 3)), 41 + k, 14 - k * 1.5), 1.1)
+    parte(m, "cuerpo")
     # ---------- cuello largo y cabeza de dragón-ciervo
     cuello = curva((0, 51, 2), (0, 64, 1), (0, 72, 9), 12)
     tubo(m, cuello, [6.5 - k * 0.22 for k in range(len(cuello))], escamas)
     # la cabeza se arma aparte un poco más grande y se pega en su lugar (más presencia)
     m_cuerpo, m = m, ModeloEscalado()
+    parte(m, "cabeza")
     ESC_c, ESC = ESC, ESC * 1.3
     HC = (0, 74, 11)
     bola(m, *HC, 5.5, 5, 6, escamas)
@@ -4664,8 +4846,10 @@ def kirin_aurora():
     bola(m, *punta_c, 1.6, 1.6, 1.6, CRIST[0])
     corr = tuple(round(c * (ESC_c - ESC)) for c in (0, 74, 11))
     for (x, y, z), col in m.v.items():
+        parte(m_cuerpo, m.v.partes.get((x, y, z), "cabeza"))
         m_cuerpo.v[(x + corr[0], y + corr[1], z + corr[2])] = col
     m, ESC = m_cuerpo, ESC_c
+    parte(m, "melena")
     # ---------- melena de llamas de luz por el cuello y el lomo
     for k in range(len(cuello)):
         p = cuello[k]
@@ -4679,6 +4863,7 @@ def kirin_aurora():
         p = tuple(torso[0][j] + (torso[2][j] - torso[0][j]) * t for j in range(3))
         b = (p[0], p[1] + 7, p[2] - 3)
         llama(b, (b[0] + rnd.uniform(-2, 2), b[1] + rnd.uniform(4, 8), b[2] - rnd.uniform(7, 12)), 2.0)
+    parte(m, "cola")
     # ---------- cola larga de llamas que sube como una aurora
     cola = curva((0, 25, -17), (0, 14, -34), (0, 36, -42), 16)
     cola += curva(cola[-1], (0, 52, -46), (4, 60, -36), 10)[1:]
@@ -4687,12 +4872,14 @@ def kirin_aurora():
         p = cola[i]
         for sx in ((-1, 1) if i % 4 == 0 else (1,)):
             llama(p, (p[0] + sx * rnd.uniform(3, 6), p[1] + rnd.uniform(2, 6), p[2] - rnd.uniform(3, 7)), 1.8)
+    parte(m, "polvo")
     # ---------- polvo de luz y prismas flotando
     for i in range(14):
         p = (rnd.uniform(-30, 30), rnd.uniform(10, 90), rnd.uniform(-30, 30))
         cono(m, (p[0], p[1] - 2, p[2]), (p[0], p[1] + 2, p[2]), 1, PRISMA_L[i % 6], 0.2)
     _luciernagas(m, rnd, 80, (-34, 34, 2, 105, -34, 34), [ORO[0], PERLA[0], JADE[0]])
     girar(m, 35)                                                     # de perfil: se ve encabritado
+    parte(m, "sol")
     # ---------- sol detrás: disco con rayos, de cara a la cámara
     cam = _norm((0.62, 0.0, 0.66))
     S = (-cam[0] * 16, 60, -cam[2] * 16)

@@ -102,5 +102,6 @@ func _aplicar(n: int) -> void:
 		get_tree().call_group("calidad_bots", "poner_calidad", n)
 		get_tree().call_group("astra_calidad", "poner_calidad", n)
 		get_tree().call_group("monstruos", "poner_calidad", n)   # animales y jefes del mapa
+		get_tree().call_group("jefes_elementales", "poner_calidad", n)   # jefes elementales (juego3d/jefes)
 	Razas.material_compartido().set_shader_parameter("calidad", n)
 	print("CalidadAuto: nivel %d" % n)
