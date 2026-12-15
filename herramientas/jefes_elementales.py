@@ -3110,7 +3110,7 @@ def nekomata_eclipse():
 # ============================================================================= OSCURIDAD B · Hidra de Sombra
 def hidra_sombra():
     global ESC
-    ESC = 1.3
+    ESC = 1.75
     m = ModeloEscalado()
     rnd = random.Random(19)
 
@@ -3121,10 +3121,16 @@ def hidra_sombra():
 
     _charco_sombra(m, rnd, 32)
     sello(m, 34, VACIO[3], VACIO[1], 7, salto=3)
-    bola(m, 0, 6, -4, 14, 9, 12, escama)                               # cuerpo que asoma del charco
-    cabezas = [(-26, 40, 6), (-13, 54, 14), (0, 64, 18), (13, 54, 14), (26, 40, 6)]
+    bola(m, 0, 8, -6, 16, 11, 14, escama)                              # cuerpo que asoma del charco
+    for z in range(-18, 8, 3):                                         # púas del lomo
+        cono(m, (0, 17, z), (0, 25 + (z % 2) * 2, z - 2), 1.6, VACIO[2])
+    for sx in (-1, 1):                                                 # garras delanteras saliendo de la sombra
+        tubo(m, [(sx * 12, 8, 6), (sx * 16, 4, 12), (sx * 16, 0, 16)], [3, 2.4, 2], escama)
+        for g in (-1.5, 0, 1.5):
+            cono(m, (sx * 16 + g, 0.5, 17), (sx * 16 + g, 0, 21), 0.8, (220, 210, 236))
+    cabezas = [(-30, 36, 4), (-20, 50, 10), (-10, 60, 15), (0, 70, 18), (10, 60, 15), (20, 50, 10), (30, 36, 4)]
     for i, (hx, hy, hz) in enumerate(cabezas):
-        central = i == 2
+        central = i == 3
         cuello = curva((hx * 0.3, 10, -2), (hx * 1.1, hy * 0.5, hz - 14), (hx, hy, hz - 4), 18)
         for k, p in enumerate(cuello):
             r = (4.6 if central else 3.8) - k * 0.1
@@ -3132,12 +3138,16 @@ def hidra_sombra():
             if k % 3 == 0:
                 cono(m, (p[0], p[1] + r - 0.5, p[2] - 1), (p[0], p[1] + r + 3, p[2] - 3), 0.9, VACIO[2])
         s = 1.3 if central else 1.0
-        bola(m, hx, hy, hz, 4.6 * s, 3.8 * s, 5 * s, escama)
-        tubo(m, [(hx, hy - 0.5 * s, hz + 3 * s), (hx, hy - 1 * s, hz + 10 * s)], [3.2 * s, 2 * s], escama)
+        cabeza = lambda x, y, z: (66, 46, 94) if h(x, y, z) > 0.45 else (50, 34, 72)
+        bola(m, hx, hy, hz, 4.6 * s, 3.8 * s, 5 * s, cabeza)
+        tubo(m, [(hx, hy - 0.5 * s, hz + 3 * s), (hx, hy - 1 * s, hz + 10 * s)], [3.2 * s, 2 * s], cabeza)
         tubo(m, [(hx, hy - 4 * s, hz + 2 * s), (hx, hy - 8 * s, hz + 8 * s)], [2.4 * s, 1.4 * s], NEGRO_V[1])
-        tubo(m, [(hx, hy - 2.5 * s, hz + 3 * s), (hx, hy - 4.5 * s, hz + 8 * s)], [1.6 * s, 1], VACIO[2])
+        tubo(m, [(hx, hy - 2.5 * s, hz + 3 * s), (hx, hy - 4.5 * s, hz + 8 * s)], [1.6 * s, 1], VACIO[1])
         for sx in (-1, 1):
-            m.box(hx + sx * 2.5 * s - (1.5 if sx < 0 else 0), hy + 1 * s, hz + 4 * s, 1.5 * s, 1.2 * s, 1, VACIO[0])
+            m.box(hx + sx * 2.5 * s - (2.5 if sx < 0 else 0), hy + 0.8 * s, hz + 4.5 * s, 2.5 * s, 2 * s, 1, VACIO[1])
+            m.box(hx + sx * 2.5 * s - (1.5 if sx < 0 else 0), hy + 1.2 * s, hz + 5 * s, 1.2, 1.2, 1, VACIO[0])
+            for k in range(3):                                        # gola de púas a los lados de la cabeza
+                cono(m, (hx + sx * 3.5 * s, hy - k * 1.5, hz - 1), (hx + sx * 9 * s, hy + 2 - k * 3, hz - 5), 0.8, VACIO[2])
             for z in range(int(hz + 4 * s), int(hz + 10 * s), 2):
                 m.put(hx + sx * 1.6 * s, hy - 2.4 * s, z, (240, 232, 250))
             cuerno = curva((hx + sx * 3 * s, hy + 3 * s, hz - 1), (hx + sx * 7 * s, hy + 7 * s, hz - 6), (hx + sx * 6 * s, hy + 12 * s, hz - 12), 10)
@@ -3300,6 +3310,85 @@ def buho_vacio():
 
 
 
+# ============================================================================= OSCURIDAD A · Ciervo Cráneo del Vacío
+def ciervo_craneo():
+    global ESC
+    ESC = 1.5
+    m = ModeloEscalado()
+    rnd = random.Random(31)
+    PELO = [(28, 20, 36), (20, 14, 28), (40, 28, 54)]
+    HUESO = [(236, 230, 240), (212, 204, 222), (180, 170, 194)]
+    ASTA = [(40, 30, 44), (30, 22, 34)]
+
+    def pelo(x, y, z):
+        if h(x, y, z, 2) > 0.94:
+            return VACIO[3]
+        return PELO[int(h(x, y // 2, z) * 2.9)]
+
+    _charco_sombra(m, rnd, 30)
+    sello(m, 30, VACIO[3], VACIO[1], 7, salto=3)
+    # cuerpo de pelo largo y oscuro; las patas se deshacen en humo
+    bola(m, 0, 30, -4, 9, 9, 16, pelo)
+    bola(m, 0, 33, 10, 9.5, 10, 8, pelo)
+    for i in range(24):                                               # mechones largos colgando del lomo y el pecho
+        x, z = rnd.uniform(-8, 8), rnd.uniform(-16, 16)
+        largo = rnd.uniform(5, 10)
+        tubo(m, [(x, 24, z), (x * 1.1, 24 - largo, z)], [1, 0.5], PELO[1])
+    for sx, zz in ((-1, 11), (1, 11), (-1, -14), (1, -14)):
+        pata = [(sx * 6, 26, zz), (sx * 6.5, 14, zz + 1), (sx * 6.5, 4, zz)]
+        tubo(m, pata, [3.2, 2.2, 1.8], pelo)
+        for k in range(6):                                            # humo donde deberían estar los cascos
+            m.put(sx * 6.5 + rnd.uniform(-2.5, 2.5), rnd.uniform(0, 5), zz + rnd.uniform(-2.5, 2.5), VACIO[3] if k % 2 else NEGRO_V[2])
+    # costillas que asoman por un costado con luz de alma adentro
+    bola(m, 4, 31, 4, 4, 5, 6, lambda x, y, z: degradado(VACIO, 0.2 + h(x, y, z) * 0.3))
+    for i in range(5):
+        z = -1 + i * 2.5
+        tubo(m, [(8.5, 36, z), (10, 31, z + 0.5), (8.5, 26, z + 1)], [0.7] * 3, HUESO[1])
+    # cuello alzado y cráneo de ciervo
+    tubo(m, [(0, 38, 14), (0, 46, 20), (0, 52, 22)], [6, 5, 4.5], pelo)
+    HY, HZ = 55, 24
+    bola(m, 0, HY, HZ, 5.5, 5, 6, HUESO[0])
+    tubo(m, [(0, HY - 1, HZ + 4), (0, HY - 3, HZ + 13)], [4.2, 2.2], HUESO[0])       # hueso del hocico
+    for sx in (-1, 1):
+        bola(m, sx * 3.2, HY + 1, HZ + 4, 1.9, 2.2, 1.4, (8, 4, 14))                # cuencas vacías
+        bola(m, sx * 3.4, HY + 1, HZ + 4.8, 0.9, 0.9, 0.9, VACIO[0])                # llama del ojo
+        cono(m, (sx * 3.4, HY + 2, HZ + 5), (sx * 4, HY + 8, HZ + 3), 0.7, VACIO[1])
+    m.box(-1, HY - 2, HZ + 12, 2, 1, 1, (8, 4, 14))                                  # fosas nasales
+    for z in range(int(HZ + 6), int(HZ + 13), 2):
+        m.put(-1.5, HY - 5, z, HUESO[1]); m.put(1.5, HY - 5, z, HUESO[1])          # dientes
+    for sx in (-1, 1):                                                               # orejas raídas
+        cono(m, (sx * 4.5, HY + 3, HZ - 2), (sx * 10, HY + 4, HZ - 4), 1.6, pelo)
+    # cornamenta enorme de ramas negras con faroles de alma colgando
+    def rama(p, d, largo, r, nivel):
+        q = tuple(p[k] + d[k] * largo for k in range(3))
+        tubo(m, [p, q], [r, r * 0.7], lambda x, y, z: ASTA[int(h(x, y, z) * 1.99)])
+        if nivel == 0:
+            cono(m, q, (q[0] + d[0] * 3, q[1] + 3, q[2]), r * 0.6, ASTA[0])
+            return
+        for k in range(2 if nivel > 1 else 3):
+            ab = (k - (0.5 if nivel > 1 else 1)) * 0.55
+            nd = (d[0] + ab * (1 if d[0] >= 0 else -1), d[1] + 0.1, d[2] + (k - 1) * 0.35)
+            n = math.sqrt(sum(c * c for c in nd))
+            rama(q, tuple(c / n for c in nd), largo * 0.75, r * 0.72, nivel - 1)
+        if nivel == 1:                                                # farol que cuelga
+            f = (q[0], q[1] - 5, q[2])
+            tubo(m, [q, f], [0.4, 0.4], (110, 100, 130))
+            bola(m, *f, 1.4, 1.9, 1.4, lambda x, y, z, f=f: VACIO[0] if math.dist((x, y, z), f) < 0.9 else VACIO[2])
+    for sx in (-1, 1):
+        rama((sx * 3.5, HY + 4, HZ - 2), (sx * 0.45, 0.88, -0.15), 10, 1.8, 3)
+    # niebla violeta a los pies y almas que suben
+    for i in range(20):
+        c = (rnd.uniform(-24, 24), rnd.uniform(1, 4), rnd.uniform(-24, 24))
+        bola(m, *c, 3, 1, 3, lambda x, y, z: (60, 36, 90) if h(x, y, z) > 0.5 else (44, 26, 66))
+    for i in range(8):
+        c = (rnd.uniform(-26, 26), rnd.uniform(30, 80), rnd.uniform(-22, 22))
+        bola(m, *c, 1, 1.4, 1, VACIO[1])
+    girar(m, -30)
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
@@ -3355,11 +3444,11 @@ ELEMENTOS = [
           "Círculo de runas: dentro, él se cura; afuera, tú te quemas"]),
     ]),
     ("oscuridad", "Oscuridad", (200, 110, 255), (10, 4, 18), [
-        ("Nyxara, la Nekomata del Eclipse", nekomata_eclipse,
-         ["Sus ojos de eclipse hipnotizan: el grupo ataca a un aliado", "Sus dos colas encienden fuegos fatuos que persiguen",
-          "Cuando la luna se oscurece, desaparece y ataca desde la sombra"]),
+        ("Mortcervo, el Ciervo Cráneo del Vacío", ciervo_craneo,
+         ["Embestida de cornamenta que lanza a todos por el aire", "Sus faroles de alma se encienden y drenan vida",
+          "Se disuelve en niebla y reaparece detrás del más débil"]),
         ("Umbrahyd, la Hidra de Sombra", hidra_sombra,
-         ["Cinco cabezas atacan a la vez en abanico", "Cortas una cabeza y salen dos (hasta que destruyes la corona)",
+         ["Siete cabezas atacan a la vez en abanico", "Cortas una cabeza y salen dos (hasta que destruyes la corona)",
           "El charco de sombra se traga a quien se queda quieto"]),
         ("Noctaris, el Búho del Vacío", buho_vacio,
          ["Su mirada fija paraliza a quien lo mira de frente", "Vuela en silencio y cae desde la oscuridad",
