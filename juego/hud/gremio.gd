@@ -18,6 +18,8 @@ var raiz := Control.new()
 var fondo := ColorRect.new()
 var cuerpo := Control.new()
 var modo := "lista"
+var etapa := 1
+var plaza := false
 var insignia := 1
 var color := 1
 var seleccionado := ""
@@ -179,6 +181,12 @@ func _recibir(d: Dictionary) -> void:
 		return
 	var anterior := g
 	g = d.gremio
+	if modo=="fortaleza":
+		if anterior.nombre!=g.nombre or anterior.bando!=g.bando:
+			_cerrar()
+		elif anterior.blason!=g.blason:
+			_redibujar()
+		return
 	if modo in ["banco","historial"]:
 		if g.nombre!=anterior.nombre:
 			_cerrar()
@@ -226,6 +234,9 @@ func _redibujar() -> void:
 		cuerpo.remove_child(n)
 		n.queue_free()
 	_caja(cuerpo,0,0,1440,880,"0b1729","b5884c",20)
+	if modo=="fortaleza":
+		_fortaleza()
+		return
 	_caja(cuerpo,14,14,1412,189,"152941","304461",14)
 	var clave := str(g.get("blason","1-1")).split("-")
 	_escudo(cuerpo,53,35,142,int(clave[0]),int(clave[1]))
@@ -257,7 +268,9 @@ func _redibujar() -> void:
 
 
 func _roster(scroll: int) -> void:
-	_texto(cuerpo,"Miembros",48,231,280,55,34)
+	_texto(cuerpo,"Miembros",48,231,174,55,32)
+	if g.has("blason"):
+		_boton(cuerpo,"Fortaleza",222,230,156,56,_ir.bind("fortaleza"))
 	if g.has("revision_banco"):
 		_boton(cuerpo,"Banco",390,230,164,56,_abrir_banco,true)
 	if g.lider==Red.usuario_id and g.has("blason"):
@@ -578,3 +591,32 @@ func _sumar_cantidad(n: int) -> void:
 	if not confirmar and is_instance_valid(_cantidad_edit):
 		actual = int(_cantidad_edit.text)
 	_ajustar_cantidad(_maximo() if n==0 else actual+n)
+
+func _cambiar_vista(n: int, detalle: bool) -> void:
+	etapa = n
+	plaza = detalle
+	_redibujar()
+
+
+func _fortaleza() -> void:
+	var clave := str(g.blason).split("-")
+	var figura: Array = SIMBOLOS[int(clave[0])-1]
+	var tinta: String = TINTAS[int(clave[1])-1]
+	var titulo := "Ciudadela lunar" if g.bando=="gatos" else "Bastión de hierro"
+	_escudo(cuerpo,32,16,70,int(clave[0]),int(clave[1]))
+	_texto(cuerpo,titulo,116,10,392,46,32)
+	_texto(cuerpo,"VISTA PREVIA   /   "+str(g.nombre),117,55,395,29,19,ORO)
+	for i in 3:
+		var n: int = [1,5,10][i]
+		_boton(cuerpo,"Nivel "+str(n),526+139*i,22,129,60,_cambiar_vista.bind(n,plaza),etapa==n)
+	_boton(cuerpo,"Vista aérea" if plaza else "Ver plaza",962,22,188,60,_cambiar_vista.bind(etapa,not plaza))
+	_boton(cuerpo,"Volver al consejo",1165,22,244,60,_ir.bind("lista"))
+	var v := preload("res://juego3d/mundo/vista_fortaleza.gd").new()
+	v.name = "VistaFortaleza"
+	v.position = Vector2(18,101)
+	v.size = Vector2(1404,718)
+	cuerpo.add_child(v)
+	v.preparar(g.bando,etapa,figura,tinta,plaza)
+	var nombres := {1:"Campamento",5:"Castillo",10:"Fortaleza imperial"}
+	_texto(cuerpo,nombres[etapa],37,822,600,51,25,ORO)
+	_texto(cuerpo,"Arrastra para girar la cámara",734,824,666,49,22,GRIS,HORIZONTAL_ALIGNMENT_RIGHT)
