@@ -205,20 +205,22 @@ local NIVEL_MAX_MUNECO = 3                   -- hasta aquí el cliente puede sub
 local EXP_POR_NIVEL_KO = 40                  -- experiencia por KO en PvP = 40 x nivel del derrotado
 local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "agilidad", "critico" }   -- sin "velocidad": la da la agilidad
 
--- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, nivel, previa} }
+-- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, rama, fila, requiere, rango_max, mejora, ...} }
+-- Árbol como el del WoW (herramientas/habilidades.py): la fila f de una rama pide PUNTOS_FILA·f puntos gastados en
+-- las filas de arriba de esa rama; "requiere" pide la de la flecha. Las "mejora" no van en slots.
 local HABILIDADES = {}
+local PUNTOS_FILA = 5
 do
   local ok, txt = pcall(nk.file_read, "datos/habilidades.json")
   if ok and txt then
     local datos = nk.json_decode(txt)
     for _, r in ipairs(datos.razas or {}) do
       local lista = {}
-      for _, rama in ipairs(r.ramas or {}) do
-        local previa = nil
+      for i, rama in ipairs(r.ramas or {}) do
         for _, h in ipairs(rama.habilidades or {}) do
-          lista[h.id] = { tipo = h.tipo, nivel = h.nivel, previa = previa, mec = h.mecanica,
+          lista[h.id] = { tipo = h.tipo, nivel = h.nivel, rama = i, fila = h.fila or 0, requiere = h.requiere,
+                          rango_max = h.rango_max or 5, mejora = h.mejora, mec = h.mecanica,
                           enfriamiento = h.enfriamiento or 1 }
-          previa = h.id
         end
       end
       HABILIDADES[r.id] = lista
@@ -496,17 +498,29 @@ local function validar_progreso(pr, raza, base)
     if not entero(r, 1, RANGO_MAX) then
       return nil, "rango inválido: " .. id
     end
-    if nivel < h.nivel then
-      return nil, "habilidad de nivel " .. h.nivel .. ": " .. id
-    end
     rangos[id] = r
     suma_h = suma_h + r
   end
-  for id, _ in pairs(rangos) do
-    local previa = lista[id].previa
-    if previa and not rangos[previa] then
-      return nil, "falta la anterior de la rama: " .. id
+  -- reglas del árbol (filas y flechas). Un árbol de antes (dic 2026, cuando se pedía nivel) que no las cumpla no
+  -- se rechaza: se devuelven todos sus puntos y se vacían los slots (el cliente hace lo mismo al cargar).
+  local function arbol_ok()
+    for id, r in pairs(rangos) do
+      local h = lista[id]
+      if r > h.rango_max then return false end
+      if h.requiere and not rangos[h.requiere] then return false end
+      local antes = 0
+      for id2, r2 in pairs(rangos) do
+        local h2 = lista[id2]
+        if h2.rama == h.rama and h2.fila < h.fila then antes = antes + r2 end
+      end
+      if antes < PUNTOS_FILA * h.fila then return false end
     end
+    return true
+  end
+  if not arbol_ok() then
+    pr.puntos_habilidad = pr.puntos_habilidad + suma_h
+    rangos, suma_h = {}, 0
+    pr.activas, pr.pasivas = { "", "", "", "" }, { "", "" }
   end
   local puntos_habilidad = pr.puntos_habilidad + extra
   if suma_h + puntos_habilidad ~= nivel then
@@ -916,7 +930,16 @@ local function exp_monstruo(state, yo, datos, dispatcher)
 end
 
 local function mejora_rango(pr, id)
-  return 1 + 0.15 * math.max(0, (pr.rangos[id] or 1) - 1)
+  local m = 1 + 0.15 * math.max(0, (pr.rangos[id] or 1) - 1)
+  -- y las mejoras del árbol que apuntan a esa habilidad ("danio": % por rango)
+  local lista = HABILIDADES[tostring(id):match("^(.-)__") or ""] or {}      -- el id empieza con la raza
+  for t, r in pairs(pr.rangos or {}) do
+    local h = lista[t]
+    if h and h.tipo == "mejora" and h.mejora and h.mejora.habilidad == id and h.mejora.danio then
+      m = m + h.mejora.danio / 100 * r
+    end
+  end
+  return m
 end
 
 -- Cuántos golpes puede dar un lanzamiento como máximo (contra jugadores) y por cuánto tiempo (ticks).

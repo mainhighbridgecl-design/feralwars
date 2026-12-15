@@ -489,7 +489,7 @@ func lanzar_slot(slot: int) -> bool:
 			_brilla("sobrecarga")
 	mana -= costo
 	mana_cambiado.emit(int(mana), int(mana_max()))
-	var enf := float(h.get("enfriamiento", 1))
+	var enf := maxf(1.0, float(h.get("enfriamiento", 1)) + progreso.enfriamiento_extra(id))   # mejoras del árbol
 	if _pasiva("siete_oficios"):
 		enf *= 0.9
 	if _pasiva("disciplina") and (id.ends_with("__silbato") or id.ends_with("__persecucion")):

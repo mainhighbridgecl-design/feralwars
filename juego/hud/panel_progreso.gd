@@ -41,6 +41,7 @@ const TEX_PANEL_GRANDE := preload("res://arte/hud/panel_grande.png")
 const TEX_PANEL_CHICO := preload("res://arte/hud/panel_chico.png")
 const TEX_MAS := preload("res://arte/hud/slot_habilidad_vacio.png")
 const TEX_CANDADO := preload("res://arte/hud/slot_habilidad_bloqueado.png")
+const ArbolTalentos := preload("res://juego/hud/arbol_talentos.gd")
 const TEX_SLOT_VACIO := preload("res://arte/hud/slot_habilidad_vacio.png")
 const TEX_PASIVA_VACIA := preload("res://arte/hud/slot_pasiva_vacio.png")
 const TEX_MARCO := preload("res://arte/hud/marco_objeto_comun.png")
@@ -75,6 +76,7 @@ var _donde := ""                    # forja: material del que se muestra "Dónde
 var _donde_pagina := 0
 var _carta_elegida := ""            # carta de la bolsa tocada para ponerla (se ve su efecto antes de Poner)
 var _seleccion := ""                # id de la habilidad mostrada en la ficha
+var _rama_vista := 0                # pestaña Habilidades: la rama que se ve (0..2)
 var _contenido: Control
 var _botones_pestana: Array[Button] = []
 
@@ -808,89 +810,154 @@ func _valor_stat(s: String, v: Dictionary) -> String:
 # ------------------------------------------------------------------ pestaña HABILIDADES
 
 func _armar_habilidades() -> void:
+	# Árbol de talentos (mecánica del WoW) con la vista del Ragnarok Origin: a la izquierda la cinta de la clase con
+	# los puntos repartidos; arriba las 3 ramas como pestañas; al medio el árbol de la rama (arbol_talentos.gd);
+	# a la derecha la ficha del talento elegido, con Aprender y los slots.
 	var p := progreso
-	var ancho := _contenido.size.x
-	var arbol := p.arbol()
-	var ramas: Array = arbol.get("ramas", [])
-	if _seleccion == "" or p.habilidad(_seleccion).is_empty():
-		_seleccion = _primera_sugerida(ramas)
+	var ramas: Array = p.arbol().get("ramas", [])
+	if ramas.is_empty():
+		return
+	_rama_vista = clampi(_rama_vista, 0, ramas.size() - 1)
+	if _seleccion == "" or p.habilidad(_seleccion).is_empty() or int(p.habilidad(_seleccion)["rama"]) != _rama_vista:
+		_seleccion = _primera_sugerida([ramas[_rama_vista]])
+	_cinta_clase(Vector2(0, 0), Vector2(250, _contenido.size.y))
+	# pestañas de las ramas
+	var x := 280.0
+	for i in ramas.size():
+		var sel := i == _rama_vista
+		var gastados := p.puntos_en_rama(i)
+		var t := _boton("%s  ·  %d" % [str(ramas[i]["nombre"]), gastados], 24)
+		t.name = "Rama_%d" % i
+		t.position = Vector2(x, 0)
+		t.size = Vector2(236, 56)
+		var e := StyleBoxFlat.new()
+		e.bg_color = Color("6f97e6") if sel else Color(0.93, 0.95, 1.0, 0.95)
+		e.set_corner_radius_all(14)
+		e.border_color = Color("4f74c8") if sel else Color(0.78, 0.84, 0.95)
+		e.set_border_width_all(2)
+		for st in ["normal", "hover", "pressed"]:
+			t.add_theme_stylebox_override(st, e)
+		for st in ["font_color", "font_hover_color", "font_pressed_color"]:
+			t.add_theme_color_override(st, Color.WHITE if sel else Color("7d8db0"))
+		t.pressed.connect(func() -> void:
+			_rama_vista = i
+			_seleccion = ""
+			_redibujar())
+		_contenido.add_child(t)
+		x += 246.0
+	var arbol := ArbolTalentos.new()
+	arbol.name = "ArbolTalentos"
+	arbol.position = Vector2(270, 70)
+	arbol.size = Vector2(760, _contenido.size.y - 70)
+	arbol.progreso = p
+	arbol.rama = _rama_vista
+	arbol.seleccion = _seleccion
+	arbol.icono_de = func(n: String, t: String) -> Texture2D: return icono(n, t)
+	arbol.elegida.connect(func(id: String) -> void:
+		_seleccion = id
+		Son.ef("ui_clic")
+		_redibujar())
+	arbol.aprender.connect(func(id: String) -> void:
+		var nueva := not p.desbloqueada(id)
+		_seleccion = id
+		if p.desbloquear(id):
+			Son.ef("habilidad_nueva" if nueva else "ui_confirmar")
+		else:
+			Son.ef("ui_error"))
+	_contenido.add_child(arbol)
+	arbol.armar()
+	_armar_ficha(Vector2(1050, 0), Vector2(_contenido.size.x - 1050, _contenido.size.y))
 
-	# --- arriba: retrato, raza y pasiva de raza
-	var marco := TextureRect.new()
-	marco.texture = TemaUI.casilla("normal")
-	marco.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	marco.position = Vector2(0, 0)
-	marco.size = Vector2(118, 118)
-	_contenido.add_child(marco)
+
+## Cinta azul de la clase (como la del Ragnarok Origin): clase, retrato, puntos repartidos en un aro y libres.
+func _cinta_clase(pos: Vector2, tam: Vector2) -> void:
+	var p := progreso
+	var cinta := Panel.new()
+	var e := StyleBoxFlat.new()
+	e.bg_color = Color("86a9ec")
+	e.set_corner_radius_all(18)
+	e.corner_radius_bottom_left = 4
+	e.corner_radius_bottom_right = 4
+	e.border_color = Color("5f86d6")
+	e.set_border_width_all(3)
+	e.shadow_color = Color(0, 0, 0, 0.18)
+	e.shadow_size = 8
+	cinta.add_theme_stylebox_override("panel", e)
+	cinta.position = pos
+	cinta.size = tam
+	cinta.mouse_filter = MOUSE_FILTER_IGNORE
+	cinta.name = "CintaClase"
+	_contenido.add_child(cinta)
+	var clase := PanelContainer.new()
+	var ec := StyleBoxFlat.new()
+	ec.bg_color = Color("4e6fb8")
+	ec.set_corner_radius_all(20)
+	ec.content_margin_left = 14
+	ec.content_margin_right = 14
+	ec.content_margin_top = 4
+	ec.content_margin_bottom = 6
+	clase.add_theme_stylebox_override("panel", ec)
+	var lc := Label.new()
+	lc.text = raza_clase.get_slice("·", 1).strip_edges() if "·" in raza_clase else raza_clase
+	lc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lc.add_theme_font_size_override("font_size", 28)
+	lc.add_theme_color_override("font_color", Color.WHITE)
+	clase.add_child(lc)
+	clase.position = Vector2(20, 22)
+	clase.custom_minimum_size = Vector2(tam.x - 40, 0)
+	cinta.add_child(clase)
 	var ret := TextureRect.new()
 	ret.texture = retrato
 	ret.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ret.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ret.position = Vector2(8, 6)
-	ret.size = Vector2(102, 104)
-	_contenido.add_child(ret)
-	var nr := _etiqueta(raza_clase, 32)
-	nr.position = Vector2(136, 4)
-	_contenido.add_child(nr)
-	var nv := _etiqueta("Nivel %d" % p.nivel, 26, GRIS)
-	nv.position = Vector2(136, 50)
-	_contenido.add_child(nv)
-
+	ret.position = Vector2(tam.x / 2.0 - 60, 86)
+	ret.size = Vector2(120, 124)
+	cinta.add_child(ret)
+	var lr := _etiqueta(raza_clase.get_slice("·", 0).strip_edges(), 22, Color.WHITE)
+	lr.position = Vector2(0, 214)
+	lr.size = Vector2(tam.x, 30)
+	lr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cinta.add_child(lr)
+	var lrep := _etiqueta("Repartidos", 24, Color.WHITE)
+	lrep.position = Vector2(0, 268)
+	lrep.size = Vector2(tam.x, 32)
+	lrep.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cinta.add_child(lrep)
+	var gastados := 0
+	for i in p.arbol().get("ramas", []).size():
+		gastados += p.puntos_en_rama(i)
+	var aro := _AroPuntos.new()
+	aro.position = Vector2(tam.x / 2.0 - 70, 308)
+	aro.size = Vector2(140, 140)
+	aro.hechos = gastados
+	aro.total = gastados + p.puntos_habilidad
+	aro.mouse_filter = MOUSE_FILTER_IGNORE
+	cinta.add_child(aro)
+	var ln := _etiqueta("%d/%d" % [gastados, gastados + p.puntos_habilidad], 32, Color.WHITE)
+	ln.position = Vector2(0, 356)
+	ln.size = Vector2(tam.x, 44)
+	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cinta.add_child(ln)
+	var ll := _etiqueta("Puntos libres: %d" % p.puntos_habilidad, 24, Color("fff2b0") if p.puntos_habilidad > 0 else Color(1, 1, 1, 0.8))
+	ll.position = Vector2(0, 462)
+	ll.size = Vector2(tam.x, 32)
+	ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ll.name = "PuntosLibres"
+	cinta.add_child(ll)
+	# pasiva de raza, chica, abajo
 	var pr := p.pasiva_raza()
 	var hex := TextureRect.new()
 	hex.texture = icono(str(pr.get("icono", "")), "pasiva")
 	hex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hex.position = Vector2(560, 2)
-	hex.size = Vector2(104, 110)
-	_contenido.add_child(hex)
-	var pn := _etiqueta(str(pr.get("nombre", "")), 30, DORADO)
-	pn.position = Vector2(680, 2)
-	_contenido.add_child(pn)
-	var ps := _etiqueta("Pasiva de raza · siempre activa", 22, GRIS)
-	ps.position = Vector2(680, 42)
-	_contenido.add_child(ps)
-	var pt := _etiqueta(str(pr.get("texto", "")), 24)
-	pt.position = Vector2(680, 72)
-	_contenido.add_child(pt)
-
-	var libres := _etiqueta("Puntos de habilidad: %d" % p.puntos_habilidad, 32, DORADO if p.puntos_habilidad > 0 else GRIS)
-	libres.position = Vector2(ancho - 440, 4)
-	libres.size = Vector2(430, 44)
-	libres.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_contenido.add_child(libres)
-
-	# --- árbol: 3 ramas en columnas, 4 nodos unidos por líneas
-	var arbol_y := 130.0
-	var col_w := ancho / 3.0
-	var lineas := _Lineas.new()
-	lineas.position = Vector2.ZERO
-	lineas.size = _contenido.size
-	lineas.mouse_filter = MOUSE_FILTER_IGNORE
-	_contenido.add_child(lineas)
-	for i in ramas.size():
-		var rama: Dictionary = ramas[i]
-		var x0 := i * col_w
-		var cab := _etiqueta(str(rama.get("nombre", "")), 30, DORADO)
-		cab.position = Vector2(x0 + 24, arbol_y)
-		cab.size = Vector2(col_w - 48, 40)
-		_contenido.add_child(cab)
-		var lista: Array = rama["habilidades"]
-		var centro_previo := Vector2.INF
-		for j in lista.size():
-			var h: Dictionary = lista[j]
-			var y := arbol_y + 46 + j * PASO_NODO
-			var nodo := _nodo(h, Vector2(col_w - 30, ALTO_NODO))
-			nodo.position = Vector2(x0 + 14, y)
-			_contenido.add_child(nodo)
-			var centro := Vector2(x0 + 14 + 10 + 43, y + ALTO_NODO / 2.0)
-			if centro_previo != Vector2.INF:
-				lineas.tramos.append([centro_previo + Vector2(0, 45), centro - Vector2(0, 45), p.desbloqueada(h["id"])])
-			centro_previo = centro
-	lineas.queue_redraw()
-
-	# --- ficha de la habilidad elegida
-	var ficha_y := arbol_y + 46 + 4 * PASO_NODO + 4
-	_armar_ficha(Vector2(0, ficha_y), Vector2(ancho, _contenido.size.y - ficha_y))
+	hex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hex.position = Vector2(tam.x / 2.0 - 36, 520)
+	hex.size = Vector2(72, 76)
+	hex.tooltip_text = "%s (pasiva de raza): %s" % [str(pr.get("nombre", "")), str(pr.get("texto", ""))]
+	cinta.add_child(hex)
+	var lp := _texto_largo(str(pr.get("nombre", "")) + "\n" + str(pr.get("texto", "")), 18, Color.WHITE, tam.x - 28)
+	lp.position = Vector2(14, 600)
+	lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cinta.add_child(lp)
 
 
 func _primera_sugerida(ramas: Array) -> String:
@@ -901,66 +968,7 @@ func _primera_sugerida(ramas: Array) -> String:
 	return ramas[0]["habilidades"][0]["id"] if ramas.size() > 0 else ""
 
 
-## Un nodo del árbol: icono, nombre, nivel que pide y rango (puntitos). Bloqueado: gris con candado.
-func _nodo(h: Dictionary, tam: Vector2) -> Control:
-	var id: String = h["id"]
-	var rango := progreso.rango(id)
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.size = tam
-	b.name = "Nodo_" + id
-	var sel := id == _seleccion
-	b.add_theme_stylebox_override("normal",_estilo(1.35 if sel else (1.0 if rango>0 else 0.8)))
-	b.add_theme_stylebox_override("hover",_estilo(1.25))
-	b.add_theme_stylebox_override("pressed",_estilo(1.4))
-	b.pressed.connect(func() -> void:
-		_seleccion = id
-		_redibujar())
-
-	var tipo := str(h["tipo"])
-	var ic := TextureRect.new()
-	ic.texture = icono(str(h.get("icono", "")), tipo)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.position = Vector2(10, 3)
-	ic.size = Vector2(86, 88)
-	ic.mouse_filter = MOUSE_FILTER_IGNORE
-	if rango == 0:
-		ic.modulate = Color(0.42, 0.42, 0.45)
-	b.add_child(ic)
-	if rango == 0:
-		var cand := TextureRect.new()
-		cand.texture = TEX_CANDADO
-		cand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		cand.position = Vector2(60, 50)
-		cand.size = Vector2(44, 46)
-		cand.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(cand)
-	var nombre := _etiqueta(str(h["nombre"]), 27, CREMA if rango > 0 else GRIS)
-	nombre.position = Vector2(110, 4)
-	nombre.size = Vector2(tam.x - 124, 36)
-	nombre.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.add_child(nombre)
-	var clase := "definitiva" if h.get("definitiva", false) else tipo
-	var nv := _etiqueta("Nv %d · %s" % [int(h["nivel"]), clase], 22,
-			DORADO if h.get("definitiva", false) else GRIS)
-	nv.position = Vector2(110, 38)
-	b.add_child(nv)
-	var puntos := _Puntitos.new()
-	puntos.rango = rango
-	puntos.position = Vector2(112, 68)
-	puntos.size = Vector2(90, 20)
-	puntos.mouse_filter = MOUSE_FILTER_IGNORE
-	b.add_child(puntos)
-	var equipada := progreso.activas.find(id) if tipo == "activa" else progreso.pasivas.find(id)
-	if equipada >= 0:
-		var e := _etiqueta("Ranura %d" % (equipada + 1), 20, VERDE)
-		e.position = Vector2(tam.x - 112, 62)
-		b.add_child(e)
-	return b
-
-
+## Ficha del talento elegido (columna derecha): nombre, tipo y rango, texto, Aprender (o el motivo) y los slots.
 func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 	var h := progreso.habilidad(_seleccion)
 	if h.is_empty():
@@ -975,54 +983,63 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 	var id: String = h["id"]
 	var tipo := str(h["tipo"])
 	var rango := progreso.rango(id)
-
+	var maximo := progreso.rango_max(id)
 	var ic := TextureRect.new()
-	ic.texture = icono(str(h.get("icono", "")), tipo)
+	ic.texture = icono(str(h.get("icono", "")), "pasiva" if tipo == "pasiva" else "habilidad")
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.position = Vector2(20, 18)
-	ic.size = Vector2(120, 126)
+	ic.position = Vector2(20, 20)
+	ic.size = Vector2(104, 108)
 	if rango == 0:
-		ic.modulate = Color(0.42, 0.42, 0.45)
+		ic.modulate = Color(0.6, 0.6, 0.65)
 	caja.add_child(ic)
-
-	var izq := 160.0
-	var nombre := _etiqueta(str(h["nombre"]), 32, DORADO)
-	nombre.position = Vector2(izq, 12)
+	var nombre := _texto_largo(str(h["nombre"]), 30, DORADO, tam.x - 160)
+	nombre.position = Vector2(140, 18)
 	caja.add_child(nombre)
-	var clase := "Definitiva" if h.get("definitiva", false) else ("Activa" if tipo == "activa" else "Pasiva")
-	var datos := "%s · pide nivel %d · rango %d/%d" % [clase, int(h["nivel"]), rango, Progresion.RANGO_MAX]
-	if tipo == "activa":
-		datos += " · %d de maná · %s s de enfriamiento" % [int(LanzadorH.costo_mana(float(h.get("mana", 0)), progreso.nivel)),
-				_numero(float(h.get("enfriamiento", 0)))]
-	if str(h.get("elemento", "")) != "":
-		datos += " · " + Elementos.nombre(str(h["elemento"]))
-	var ld := _etiqueta(datos, 22, GRIS)
-	ld.position = Vector2(izq, 54)
+	var clase: String = "Definitiva" if h.get("definitiva", false) else {"activa": "Activa", "pasiva": "Pasiva", "mejora": "Mejora"}.get(tipo, tipo)
+	var ld := _etiqueta("%s · rango %d/%d" % [clase, rango, maximo], 22, GRIS)
+	ld.position = Vector2(140, 90)
 	caja.add_child(ld)
-	var ancho_texto := tam.x - izq - 470
-	var lt := _etiqueta(str(h.get("texto", "")), 24)
-	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lt.position = Vector2(izq, 84)
-	lt.size = Vector2(ancho_texto, 64)
+	var y := 146.0
+	var datos := ""
+	if tipo == "activa":
+		var enf := maxf(1.0, float(h.get("enfriamiento", 0)) + progreso.enfriamiento_extra(id))
+		datos = "%d de maná · %s s de enfriamiento" % [int(LanzadorH.costo_mana(float(h.get("mana", 0)), progreso.nivel)), _numero(enf)]
+		if str(h.get("elemento", "")) != "":
+			datos += " · " + Elementos.nombre(str(h["elemento"]))
+	elif tipo == "mejora":
+		datos = "Siempre puesta: no ocupa slot."
+	elif tipo == "pasiva":
+		datos = "Va en un slot hexagonal."
+	if datos != "":
+		var lda := _texto_largo(datos, 21, GRIS, tam.x - 40)
+		lda.position = Vector2(20, y)
+		caja.add_child(lda)
+		y += 34.0 * lda.get_line_count()
+	var lt := _texto_largo(str(h.get("texto", "")), 24, CREMA, tam.x - 40)
+	lt.position = Vector2(20, y + 6)
 	caja.add_child(lt)
+	y += 12.0 + 32.0 * lt.get_line_count()
+	if tipo == "activa" and rango > 0 and rango < maximo:
+		var lr := _etiqueta("Siguiente rango: +15% de efecto", 20, VERDE)
+		lr.position = Vector2(20, y)
+		caja.add_child(lr)
+		y += 32.0
 	if h.has("efecto"):
-		var lf := _etiqueta("Se ve: " + str(h["efecto"]), 21, GRIS)
-		lf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lf.position = Vector2(izq, 154)
-		lf.size = Vector2(ancho_texto, 60)
+		var lf := _texto_largo("Se ve: " + str(h["efecto"]), 19, GRIS, tam.x - 40)
+		lf.position = Vector2(20, y + 4)
 		caja.add_child(lf)
-
-	# derecha: Desbloquear / Mejorar (o el motivo) y los slots
-	var der := tam.x - 450
+		y += 10.0 + 28.0 * lf.get_line_count()
+	# Aprender / Mejorar, o por qué no
 	var motivo := progreso.motivo_no_desbloquear(id)
+	var by := maxf(y + 14.0, tam.y - (330.0 if tipo != "mejora" else 130.0))
 	if motivo == "":
-		var b := _boton("Desbloquear" if rango == 0 else "Mejorar (rango %d)" % (rango + 1), 30)
-		b.position = Vector2(der, 16)
-		b.size = Vector2(430, 82)
+		var b := _boton("Aprender" if rango == 0 else "Subir a rango %d" % (rango + 1), 28)
+		b.position = Vector2(20, by)
+		b.size = Vector2(tam.x - 40, 80)
 		b.name = "BotonDesbloquear"
 		b.add_theme_color_override("font_color", DORADO)
-		b.set_meta("sin_sonido", true)              # suena lo suyo, no el clic
+		b.set_meta("sin_sonido", true)
 		var nueva := rango == 0
 		b.pressed.connect(func() -> void:
 			if progreso.desbloquear(id):
@@ -1031,37 +1048,35 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 				Son.ef("ui_error"))
 		caja.add_child(b)
 	else:
-		var lm := _etiqueta(motivo, 24, ROJO)
-		lm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lm.custom_minimum_size = Vector2(430, 0)
-		lm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lm.position = Vector2(der, 12)
-		lm.size = Vector2(430, 86)
+		var lm := _texto_largo(motivo, 23, ROJO if rango < maximo else VERDE, tam.x - 40)
+		lm.position = Vector2(20, by + 10)
 		lm.name = "Motivo"
 		caja.add_child(lm)
-	if rango > 0:
+	# slots (activas y pasivas aprendidas)
+	if rango > 0 and tipo != "mejora":
 		var n := Progresion.SLOTS_ACTIVAS if tipo == "activa" else Progresion.SLOTS_PASIVAS
 		var lista: Array = progreso.activas if tipo == "activa" else progreso.pasivas
-		var lsl := _etiqueta("Poner en slot (tocar de nuevo para quitar):", 20, GRIS)
-		lsl.position = Vector2(der, 104)
+		var sy := by + 104.0
+		var lsl := _texto_largo("Poner en un slot (toca de nuevo para quitar):", 20, GRIS, tam.x - 40)
+		lsl.position = Vector2(20, sy)
 		caja.add_child(lsl)
 		for k in n:
 			var en_este: bool = lista[k] == id
 			var otra := str(lista[k])
 			var tex: Texture2D = icono(str(progreso.habilidad(otra).get("icono", "")), tipo) if otra != "" \
 					else (TEX_SLOT_VACIO if tipo == "activa" else TEX_PASIVA_VACIA)
-			var sb := _boton_textura(tex, Vector2(80, 84))
-			sb.position = Vector2(der + k * 104, 136)
+			var sb := _boton_textura(tex, Vector2(88, 92))
+			sb.position = Vector2(20 + k * 112, sy + 64)
 			sb.name = "Slot%d" % (k + 1)
 			sb.tooltip_text = "Quitar del slot" if en_este else "Poner en el slot %d" % (k + 1)
 			if en_este:
 				var marca := _Borde.new()
 				marca.position = Vector2(-6, -6)
-				marca.size = Vector2(92, 96)
+				marca.size = Vector2(100, 104)
 				marca.mouse_filter = MOUSE_FILTER_IGNORE
 				sb.add_child(marca)
 			var num := _etiqueta(str(k + 1), 22, DORADO if en_este else CREMA)
-			num.position = Vector2(84, 50)
+			num.position = Vector2(90, 56)
 			sb.add_child(num)
 			sb.pressed.connect(func() -> void:
 				if en_este:
@@ -1069,6 +1084,19 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 				else:
 					progreso.equipar(id, k))
 			caja.add_child(sb)
+
+
+class _AroPuntos extends Control:
+	var hechos := 0
+	var total := 1
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) / 2.0 - 8.0
+		draw_circle(c, r + 6.0, Color(1, 1, 1, 0.18))
+		draw_arc(c, r, 0, TAU, 64, Color(1, 1, 1, 0.35), 8.0, true)
+		if total > 0 and hechos > 0:
+			draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU * clampf(float(hechos) / total, 0.0, 1.0), 64, Color.WHITE, 8.0, true)
 
 
 # ------------------------------------------------------------------ pestaña OPCIONES

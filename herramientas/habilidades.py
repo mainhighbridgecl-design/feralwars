@@ -1,8 +1,13 @@
 """Habilidades de las 14 razas (fuente única). Escribe juego/datos/habilidades.json.
 
-Cada raza: una pasiva propia + 3 ramas. Cada rama: 3 activas (nv 1, 10 y 30, la última es la definitiva) y 1 pasiva (nv 20).
-El jugador pone 4 activas en los slots alrededor del botón de ataque y 2 pasivas en los slots hexagonales,
-mezclando ramas como quiera (build). 1 punto de talento por nivel: desbloquea o mejora (hasta rango 5). Nivel máximo 50.
+Árbol de talentos como el del WoW (dic 2026): cada raza tiene una pasiva propia + 3 ramas. Cada rama va en 5 filas
+(3 columnas); la fila f se abre con 5·f puntos gastados en esa rama (la definitiva, fila 4, pide 20). 1 punto por nivel.
+Algunas piden otra de arriba ("requiere": la flecha del árbol). Tipos:
+  activa   (rango 1..5, la definitiva 1..3): va en los 4 slots alrededor del botón de ataque
+  pasiva   (rango 1): va en los 2 slots hexagonales
+  mejora   (rango 1..5): siempre puesta, no ocupa slot; sube el daño o baja el enfriamiento de otra habilidad, o un stat
+Las ramas de hoy tienen 4 (activa, activa, pasiva, definitiva); el Maine Coon ya tiene 8 (2 activas y 2 mejoras más).
+El jugador mezcla ramas como quiera (build). Nivel máximo 80.
 Daño en % del ataque. Iconos = arte/hud/habilidad_<icono>.png y pasiva_<icono>.png.
 Todo para todo público: sin sangre, los derrotados quedan KO con estrellitas.
 
@@ -21,10 +26,35 @@ def P(nombre, icono, texto):
     return {"tipo": "pasiva", "nombre": nombre, "icono": icono, "texto": texto}
 
 
-def rama(nombre, icono, a1, a2, pas, defin):
-    a1["nivel"], a2["nivel"], pas["nivel"], defin["nivel"] = 1, 10, 20, 30
+def M(nombre, icono, texto, mejora, requiere=None):
+    """Mejora: por rango, {"habilidad": nombre, "danio": %} o {"habilidad": nombre, "enfriamiento": -s}
+    o {"stat": vida|mana|ataque|defensa|velocidad, "pct": %}."""
+    d = {"tipo": "mejora", "nombre": nombre, "icono": icono, "texto": texto, "mejora": mejora}
+    if requiere:
+        d["requiere"] = requiere
+    return d
+
+
+# Dónde va cada una en la rama (fila, columna). Las 4 de siempre en la columna del medio y la de la izquierda;
+# las nuevas (n1, n2: activas; m1, m2: mejoras) a los lados.
+POS = {"a1": (0, 1), "m1": (0, 2), "a2": (1, 0), "n1": (1, 2), "pas": (2, 1), "m2": (2, 0), "n2": (3, 1), "defin": (4, 1)}
+PUNTOS_FILA = 5          # puntos gastados en la rama que pide cada fila
+RANGO_MAX = {"activa": 5, "definitiva": 3, "pasiva": 1, "mejora": 5}
+
+
+def rama(nombre, icono, a1, a2, pas, defin, m1=None, n1=None, m2=None, n2=None):
     defin["definitiva"] = True
-    return {"nombre": nombre, "icono": icono, "habilidades": [a1, a2, pas, defin]}
+    lista = []
+    for clave, h in (("a1", a1), ("m1", m1), ("a2", a2), ("n1", n1), ("pas", pas), ("m2", m2), ("n2", n2), ("defin", defin)):
+        if h is None:
+            continue
+        h["fila"], h["col"] = POS[clave]
+        h["nivel"] = PUNTOS_FILA * h["fila"] + 1          # el nivel más bajo en que se puede tener (solo informativo)
+        h["rango_max"] = RANGO_MAX["definitiva" if h.get("definitiva") else h["tipo"]]
+        lista.append(h)
+    # la definitiva pide la activa de la fila 3 si la hay; si no, la pasiva de la rama (la de arriba en su columna)
+    defin.setdefault("requiere", n2["nombre"] if n2 else pas["nombre"])
+    return {"nombre": nombre, "icono": icono, "habilidades": lista}
 
 
 RAZAS = [
@@ -35,17 +65,32 @@ RAZAS = [
            A("Tajo giratorio", "garras", 10, 6, "Gira con el mandoble y golpea a todos alrededor (140%)."),
            A("Embestida", "viento", 12, 10, "Corre hasta 5 bloques y golpea al primero (120%); lo derriba 0,5 s."),
            P("Filo del león", "garras", "+12% daño crítico con el mandoble."),
-           A("Corte del rey", "garras", 30, 25, "Golpe gigante en cono hacia adelante (350%).")),
+           A("Corte del rey", "garras", 30, 25, "Golpe gigante en cono hacia adelante (350%)."),
+           m1=M("Mandoble afilado", "garras", "Tajo giratorio hace +10% de daño por rango.",
+                {"habilidad": "Tajo giratorio", "danio": 10}, "Tajo giratorio"),
+           n1=A("Estocada", "garras", 12, 8, "Estocada larga que atraviesa a todos en línea (170%)."),
+           m2=M("Paso firme", "viento", "Embestida se recarga 1 s antes por rango.",
+                {"habilidad": "Embestida", "enfriamiento": -1}, "Embestida"),
+           n2=A("Golpe partidor", "garras", 18, 14, "Golpe de arriba abajo al enemigo de enfrente (260%); lo derriba 1 s.")),
       rama("Defensa", "escudo",
            A("Grito de guerra", "escudo", 10, 12, "Los enemigos cercanos te atacan a ti 4 s; tú ganas +20% defensa."),
            A("Muro de acero", "escudo", 14, 16, "Bloquea el 60% del daño que recibes por 3 s."),
            P("Piel dura", "escudo", "+10% defensa; +5% más si tienes menos de la mitad de vida."),
-           A("Fortaleza", "escudo", 30, 40, "6 s sin ser derribado y recuperas 3% de vida por segundo.")),
+           A("Fortaleza", "escudo", 30, 40, "6 s sin ser derribado y recuperas 3% de vida por segundo."),
+           m1=M("Coraza del león", "escudo", "+2% de defensa por rango.", {"stat": "defensa", "pct": 2}),
+           n1=A("Golpe de pomo", "escudo", 10, 10, "Golpea con el pomo al de enfrente (100%) y lo deja derribado 1,2 s."),
+           m2=M("Vigor del león", "escudo", "+2% de vida máxima por rango.", {"stat": "vida", "pct": 2}),
+           n2=A("Segundo aliento", "naturaleza", 16, 30, "Recuperas al instante el 20% de tu vida.")),
       rama("Furia", "fuego",
            A("Rugido", "fuego", 8, 14, "+25% velocidad de ataque por 6 s."),
            A("Salto aplastante", "tierra", 14, 12, "Salta 2 bloques y cae golpeando el área (160%)."),
            P("Sangre fría", "fuego", "Cada golpe crítico reduce 1 s el enfriamiento de tus habilidades."),
-           A("Furia del bosque", "fuego", 30, 35, "10 s con +40% daño y golpes que alcanzan a 2 enemigos."))]),
+           A("Furia del bosque", "fuego", 30, 35, "10 s con +40% daño y golpes que alcanzan a 2 enemigos."),
+           m1=M("Rugido feroz", "fuego", "Rugido se recarga 1 s antes por rango.",
+                {"habilidad": "Rugido", "enfriamiento": -1}, "Rugido"),
+           n1=A("Tajo doble", "garras", 10, 6, "Dos tajos rápidos al de enfrente (95% cada uno)."),
+           m2=M("Instinto de cazador", "fuego", "+2% de ataque por rango.", {"stat": "ataque", "pct": 2}),
+           n2=A("Torbellino de acero", "viento", 22, 16, "Gira cinco veces con el mandoble golpeando alrededor (50% cada vuelta)."))]),
 
     ("gatos", "esfinge", "Esfinge", "Mago",
      P("Mente antigua", "luz", "+10% maná máximo y +1 maná por segundo."),
@@ -313,13 +358,17 @@ def main():
         for r in ramas:
             for h in r["habilidades"]:
                 h["id"] = rid + "__" + slug(h["nombre"])
+            for h in r["habilidades"]:                     # nombres -> ids (la flecha del árbol y lo que mejora)
+                if "requiere" in h:
+                    h["requiere"] = rid + "__" + slug(h["requiere"])
+                if "habilidad" in h.get("mejora", {}):
+                    h["mejora"]["habilidad"] = rid + "__" + slug(h["mejora"]["habilidad"])
         salida.append({"bando": bando, "id": rid, "nombre": nombre, "clase": clase, "pasiva_raza": pas, "ramas": ramas})
     reglas = {
         "slots_activas": 4, "slots_pasivas": 2,
-        "nivel_max": 50, "puntos_por_nivel": 1, "rango_max": 5,
+        "nivel_max": 80, "puntos_por_nivel": 1, "rango_max": RANGO_MAX, "puntos_fila": PUNTOS_FILA,
         "mejora_por_rango": "+15% del efecto por rango (daño, curación, duración o escudo)",
-        "orden_rama": "activa nv 1 -> activa nv 10 -> pasiva nv 20 -> definitiva nv 30; cada una pide la anterior de su rama",
-        "niveles_rama": {"activa_1": 1, "activa_2": 10, "pasiva": 20, "definitiva": 30},
+        "arbol": "5 filas por rama; la fila f pide 5·f puntos gastados en esa rama; 'requiere' = la de arriba (flecha)",
         "efectos_pasivas": PASIVAS_EFECTO,
         "elementos": REGLA_ELEMENTOS,
     }
@@ -342,6 +391,12 @@ EFECTOS = {
     "Muro de acero": "Escudo cuadrado de placas grises translúcidas frente al gato; chispas al recibir golpes.",
     "Fortaleza": "Cúpula de bloques de piedra transparentes y cubitos verdes que suben mientras cura.",
     "Rugido": "Cabeza de león hecha de cubitos naranjas que ruge y se desarma; aura naranja que titila.",
+    "Estocada": "Una franja recta de luz plateada que sale de la punta del mandoble y se deshace en cubitos.",
+    "Golpe partidor": "El mandoble cae de arriba con un arco dorado y salta un anillo de cubitos de tierra al chocar.",
+    "Golpe de pomo": "Destello blanco corto en el pecho del enemigo y estrellitas que le giran sobre la cabeza.",
+    "Segundo aliento": "Hojas verdes que suben en espiral alrededor del gato y un brillo verde en el pecho.",
+    "Tajo doble": "Dos medias lunas plateadas cruzadas, una tras otra, frente al gato.",
+    "Torbellino de acero": "Anillo plateado que gira cinco veces alrededor del gato soltando chispas.",
     "Salto aplastante": "Sombra que crece en el suelo y al caer un anillo de bloques de tierra que saltan y se hunden.",
     "Furia del bosque": "Melena en llamas naranjas, hojas verdes girando alrededor y el arma con borde de fuego.",
     # Esfinge
@@ -497,6 +552,12 @@ EFECTOS = {
 MECANICA = {
     # Maine Coon
     "Tajo giratorio": {"forma": "circulo", "radio": 2.2, "pct": 140},
+    "Estocada": {"forma": "linea", "alcance": 4, "pct": 170, "perfora": True},
+    "Golpe partidor": {"forma": "objetivo", "alcance": 2.5, "pct": 260, "estado": {"tipo": "derribado", "s": 1}},
+    "Golpe de pomo": {"forma": "objetivo", "alcance": 2, "pct": 100, "estado": {"tipo": "derribado", "s": 1.2}},
+    "Segundo aliento": {"forma": "propio", "cura": 20},
+    "Tajo doble": {"forma": "objetivo", "alcance": 2.5, "pct": 95, "golpes": 2, "cada": 0.2},
+    "Torbellino de acero": {"forma": "circulo", "radio": 2.6, "pct": 50, "golpes": 5, "cada": 0.3},
     "Embestida": {"forma": "carga", "alcance": 5, "pct": 120, "estado": {"tipo": "derribado", "s": 0.5}},
     "Corte del rey": {"forma": "cono", "alcance": 4, "angulo": 100, "pct": 350},
     "Grito de guerra": {"forma": "circulo", "radio": 5, "pct": 0, "estado": {"tipo": "provocado", "s": 4},

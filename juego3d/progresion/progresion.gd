@@ -222,6 +222,10 @@ func bonos_pasivas() -> Dictionary:
 	var ids: Array = [str(pasiva_raza().get("id", ""))]
 	for id in pasivas:
 		ids.append(str(id))
+	for t in rangos:                          # mejoras del árbol que suben un stat ("stat", "pct" por rango)
+		var mj: Dictionary = habilidad(str(t)).get("mejora", {})
+		if mj.has("stat") and b.has(str(mj["stat"])):
+			b[str(mj["stat"])] = float(b[str(mj["stat"])]) + float(mj.get("pct", 0)) * int(rangos[t])
 	for id in ids:
 		if id == "":
 			continue
@@ -715,6 +719,51 @@ func rango(id: String) -> int:
 	return int(rangos.get(id, 0))
 
 
+## Árbol de talentos como el del WoW (herramientas/habilidades.py): la fila f de una rama se abre con
+## PUNTOS_FILA·f puntos gastados en las filas de arriba de esa rama; "requiere" pide la de la flecha.
+const PUNTOS_FILA := 5
+
+
+func rango_max(id: String) -> int:
+	return int(habilidad(id).get("rango_max", RANGO_MAX))
+
+
+## Puntos gastados en la rama i, en las filas de arriba de `antes_de_fila` (-1: en toda la rama).
+func puntos_en_rama(i: int, antes_de_fila := -1) -> int:
+	var ramas: Array = arbol().get("ramas", [])
+	if i < 0 or i >= ramas.size():
+		return 0
+	var n := 0
+	for h in ramas[i]["habilidades"]:
+		if antes_de_fila < 0 or int(h.get("fila", 0)) < antes_de_fila:
+			n += rango(str(h["id"]))
+	return n
+
+
+## true si los rangos cumplen las reglas del árbol (filas y flechas). Si no (un árbol viejo con las reglas de
+## antes), desde_diccionario devuelve todos los puntos.
+func arbol_valido() -> bool:
+	for id in rangos:
+		var h := habilidad(str(id))
+		if h.is_empty() or rango(str(id)) > rango_max(str(id)):
+			return false
+		if puntos_en_rama(int(h["rama"]), int(h.get("fila", 0))) < PUNTOS_FILA * int(h.get("fila", 0)):
+			return false
+		if str(h.get("requiere", "")) != "" and rango(str(h["requiere"])) <= 0:
+			return false
+	return true
+
+
+## Devuelve todos los puntos de habilidad y vacía los slots.
+func reiniciar_talentos() -> void:
+	for id in rangos:
+		puntos_habilidad += int(rangos[id])
+	rangos = {}
+	activas = ["", "", "", ""]
+	pasivas = ["", ""]
+	cambio.emit()
+
+
 func desbloqueada(id: String) -> bool:
 	return rango(id) > 0
 
@@ -724,16 +773,17 @@ func motivo_no_desbloquear(id: String) -> String:
 	var h := habilidad(id)
 	if h.is_empty():
 		return "Esa habilidad no es de tu raza."
-	if rango(id) >= RANGO_MAX:
+	if rango(id) >= rango_max(id):
 		return "Ya está en el rango máximo."
+	var fila := int(h.get("fila", 0))
+	var faltan := PUNTOS_FILA * fila - puntos_en_rama(int(h["rama"]), fila)
+	if faltan > 0:
+		return "Gasta %d punto%s más en %s." % [faltan, "" if faltan == 1 else "s", str(arbol()["ramas"][int(h["rama"])]["nombre"])]
+	var req := str(h.get("requiere", ""))
+	if req != "" and not desbloqueada(req):
+		return "Primero aprende %s." % str(habilidad(req).get("nombre", ""))
 	if puntos_habilidad <= 0:
 		return "No tienes puntos de habilidad. Sube de nivel."
-	if nivel < int(h["nivel"]):
-		return "Se desbloquea en el nivel %d." % int(h["nivel"])
-	if int(h["pos"]) > 0:
-		var previa: Dictionary = arbol()["ramas"][int(h["rama"])]["habilidades"][int(h["pos"]) - 1]
-		if not desbloqueada(previa["id"]):
-			return "Primero desbloquea %s." % previa["nombre"]
 	return ""
 
 
@@ -744,7 +794,7 @@ func desbloquear(id: String) -> bool:
 	var es_nueva := not desbloqueada(id)
 	rangos[id] = rango(id) + 1
 	puntos_habilidad -= 1
-	if es_nueva:
+	if es_nueva and habilidad(id)["tipo"] != "mejora":       # las mejoras no van en slots: están siempre puestas
 		var lista := activas if habilidad(id)["tipo"] == "activa" else pasivas
 		var libre := lista.find("")
 		if libre >= 0:
@@ -775,9 +825,31 @@ func quitar(tipo: String, slot: int) -> void:
 		cambio.emit()
 
 
-## Multiplicador de efecto por rango: 1.0, 1.15, 1.30, 1.45, 1.60.
+## Multiplicador de efecto por rango: 1.0, 1.15, 1.30, 1.45, 1.60; más lo que suman las mejoras del árbol que
+## apuntan a esa habilidad ("danio": % por rango).
 func mejora(id: String) -> float:
-	return 1.0 + 0.15 * maxi(0, rango(id) - 1)
+	var m := 1.0 + 0.15 * maxi(0, rango(id) - 1)
+	for t in _mejoras_de(id):
+		m += float(t[0].get("danio", 0)) / 100.0 * float(t[1])
+	return m
+
+
+## Segundos que las mejoras le quitan (negativo) al enfriamiento de la habilidad.
+func enfriamiento_extra(id: String) -> float:
+	var s := 0.0
+	for t in _mejoras_de(id):
+		s += float(t[0].get("enfriamiento", 0)) * float(t[1])
+	return s
+
+
+## [[datos de la mejora, rango], ...] de las mejoras aprendidas que apuntan a la habilidad `id`.
+func _mejoras_de(id: String) -> Array:
+	var r := []
+	for t in rangos:
+		var h := habilidad(str(t))
+		if str(h.get("tipo", "")) == "mejora" and str(h.get("mejora", {}).get("habilidad", "")) == id:
+			r.append([h["mejora"], int(rangos[t])])
+	return r
 
 
 # ------------------------------------------------------------------ guardar / cargar
@@ -807,12 +879,14 @@ func desde_diccionario(d: Dictionary) -> void:
 	var rg: Dictionary = d.get("rangos", {})
 	for id in rg:
 		if not habilidad(str(id)).is_empty():
-			rangos[str(id)] = clampi(int(rg[id]), 1, RANGO_MAX)
+			rangos[str(id)] = clampi(int(rg[id]), 1, RANGO_MAX)    # si pasa del máximo de su tipo, arbol_valido lo ve
 		else:
 			# habilidad que ya no existe (el Labrador pasó de Lanzador de huesos a Brujo): se devuelven sus puntos
 			puntos_habilidad += clampi(int(rg[id]), 0, RANGO_MAX)
 	activas = _slots(d.get("activas", []), SLOTS_ACTIVAS, "activa")
 	pasivas = _slots(d.get("pasivas", []), SLOTS_PASIVAS, "pasiva")
+	if not arbol_valido():           # árbol de antes del sistema de filas (dic 2026): se devuelven los puntos
+		reiniciar_talentos()
 	equipo = {}
 	var eq: Dictionary = d.get("equipo", {})
 	for slot in eq:
