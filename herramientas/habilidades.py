@@ -262,23 +262,25 @@ RAZAS = [
            P("Vínculo de almas", "espiritu", "El 10% del daño de tus hechizos te cura."),
            A("Manada espectral", "espiritu", 35, 40, "4 lobos fantasma atacan 12 s; el primer golpe de cada uno aterroriza 1 s."))]),
 
+    # Beagle (dic 2026): las tres ramas son armas de una sola que cambia de forma; usar una habilidad de una rama deja
+    # el arma en esa forma y así queda el ataque básico (jugador3d.modo_arma; MODO_ARMA abajo).
     ("perros", "beagle", "Beagle", "Rastreador",
      P("Nariz de oro", "flecha", "Ves a los enemigos invisibles cerca de ti."),
-     [rama("Ballesta", "flecha",
-           A("Virote certero", "flecha", 8, 4, "Disparo rápido y fuerte (150%)."),
-           A("Ráfaga", "flecha", 12, 8, "4 virotes seguidos (4 × 60%)."),
+     [rama("Escopeta", "fuego",
+           A("Escopetazo", "flecha", 8, 4, "Escopetazo en cono que le pega a todos los de enfrente (170%)."),
+           A("Ráfaga", "flecha", 12, 8, "4 escopetazos seguidos al de enfrente (4 × 60%)."),
            P("Ojo de rastreador", "flecha", "+15% daño a enemigos marcados."),
-           A("Disparo de cacería", "flecha", 30, 30, "Virote gigante que atraviesa todo (400%).")),
-      rama("Rastreo", "naturaleza",
-           A("Marcar presa", "naturaleza", 6, 10, "Marca al enemigo 8 s: lo ves siempre y recibe +10% daño."),
-           A("Aullido de cacería", "viento", 10, 16, "Tú y los aliados cerca: +20% velocidad por 6 s."),
-           P("Sigue el rastro", "naturaleza", "Al derrotar a un enemigo marcado, se reinicia Marcar presa."),
-           A("Jauría", "naturaleza", 32, 45, "Llama a 3 sabuesos que atacan a tu objetivo 12 s.")),
-      rama("Trampas", "tierra",
-           A("Cepo", "tierra", 10, 12, "Pone una trampa: el que la pisa queda atrapado 3 s (120%)."),
-           A("Red", "naturaleza", 12, 14, "Lanza una red que frena 60% a los enemigos de un área 3 s."),
-           P("Cazador astuto", "tierra", "Puedes tener 3 trampas puestas a la vez."),
-           A("Campo minado", "tierra", 32, 35, "Pone 6 trampas a tu alrededor de una vez."))]),
+           A("Aliento de dragón", "fuego", 30, 30, "Cartuchos de fuego: cono enorme (400%) que quema 3 s.")),
+      rama("Pistolas", "flecha",
+           A("Tiro a la rodilla", "flecha", 10, 10, "Balazo (120%) que deja al enemigo sin moverse 1,5 s."),
+           A("Lluvia de plomo", "flecha", 12, 12, "Balean un área: 5 × 35% y frena 40% por 2 s."),
+           P("Gatillo fácil", "flecha", "Con las pistolas atacas 15% más rápido."),
+           A("Danza de plomo", "flecha", 32, 30, "Giras disparando a todos alrededor: 8 × 45%.")),
+      rama("Francotirador", "luz",
+           A("Mira telescópica", "luz", 6, 10, "Marca al enemigo 8 s: lo ves siempre y recibe +10% daño."),
+           A("Tiro de supresión", "flecha", 10, 12, "Disparo lejano (120%) que aturde 1 s."),
+           P("Siguiente blanco", "luz", "Al derrotar a un enemigo marcado, se reinicia Mira telescópica."),
+           A("Tiro a la cabeza", "flecha", 34, 30, "Apuntas 1 s y disparas lejísimos: 500%."))]),
 
     ("perros", "rottweiler", "Rottweiler", "Berserker",
      P("Mandíbula de hierro", "garras", "+10% daño cuerpo a cuerpo."),
@@ -361,7 +363,18 @@ def _agregar(r, extra):
 
 
 ## Habilidades renombradas que guardan su id viejo (así los rangos ya aprendidos siguen valiendo).
-ID_FIJO = {"Lluvia de meteoros": "meteoro", "Trueno de Júpiter": "descarga", "Lord of Vermilion": "campo_estatico"}
+ID_FIJO = {"Lluvia de meteoros": "meteoro", "Trueno de Júpiter": "descarga", "Lord of Vermilion": "campo_estatico",
+           # Beagle (dic 2026): sus ramas pasaron a ser escopeta, pistolas y fusil; guardan los ids de antes
+           "Escopetazo": "virote_certero", "Cartucho pesado": "virote_pesado", "Doble cañón": "disparo_doble",
+           "Bala perforante": "virote_perforante", "Aliento de dragón": "disparo_de_caceria",
+           "Tiro a la rodilla": "cepo", "Punta hueca": "cepo_de_hierro", "Lluvia de plomo": "red", "Doble Eagle": "boleadora",
+           "Pulso firme": "manoso", "Gatillo fácil": "cazador_astuto", "Bala cegadora": "trampa_de_humo",
+           "Danza de plomo": "campo_minado",
+           "Mira telescópica": "marcar_presa", "Mira ajustada": "olfato_fino", "Tiro de supresión": "aullido_de_caceria",
+           "Culatazo": "mordisco", "Paso de francotirador": "patas_veloces", "Siguiente blanco": "sigue_el_rastro",
+           "Bala de alto calibre": "persecucion_salvaje", "Tiro a la cabeza": "jauria"}
+## Beagle: la forma que toma el arma al usar una activa de cada rama (va en su mecánica como "arma").
+MODO_ARMA = {("beagle", "Escopeta"): "escopeta", ("beagle", "Pistolas"): "pistolas", ("beagle", "Francotirador"): "rifle"}
 
 
 def main():
@@ -378,6 +391,11 @@ def main():
         for r, extra in zip(ramas, hx.EXTRAS.get(rid, [])):   # las 4 nuevas de cada rama (habilidades_extra.py)
             _agregar(r, extra)
         pas["id"] = rid + "__" + slug(pas["nombre"])
+        for r in ramas:
+            if (rid, r["nombre"]) in MODO_ARMA:
+                for h in r["habilidades"]:
+                    if h["tipo"] == "activa":
+                        h["mecanica"] = dict(h.get("mecanica", {}), arma=MODO_ARMA[(rid, r["nombre"])])
         for r in ramas:
             for h in r["habilidades"]:
                 h["id"] = rid + "__" + slug(h["nombre"])
@@ -513,15 +531,15 @@ EFECTOS = {
     "Sello de piedra": "Golpe del báculo al suelo: anillo de runas grises que estalla alrededor y deja a todos de piedra.",
     "Manada espectral": "Cuatro lobos de cubitos celestes translúcidos salen de un remolino verde y aúllan.",
     # Beagle
-    "Virote certero": "Virote con estela café y anillo de viento al salir.",
-    "Ráfaga": "Cuatro virotes en fila rápida con chasquidos de la ballesta.",
-    "Disparo de cacería": "Virote gigante que brilla naranja y deja surco en el suelo.",
-    "Marcar presa": "Mira roja de cubitos girando sobre la cabeza del enemigo.",
-    "Aullido de cacería": "Ondas naranjas del aullido y huellas de patas que aparecen en el suelo.",
-    "Jauría": "Tres sabuesos de vóxeles salen corriendo desde detrás de unos arbustos.",
-    "Cepo": "Trampa metálica escondida que se cierra con un \"¡CLAC!\" y chispas.",
-    "Red": "Red de cuerda cuadriculada que cae desde arriba.",
-    "Campo minado": "Seis cepos aparecen alrededor con una nubecita de tierra cada uno.",
+    "Escopetazo": "Fogonazo grande, anillo de humo y una nube de perdigones que abre en cono.",
+    "Ráfaga": "Cuatro escopetazos seguidos, cada uno con su fogonazo y su nube de perdigones.",
+    "Aliento de dragón": "La escopeta brilla naranja y escupe un cono de fuego y chispas que deja el suelo quemado.",
+    "Tiro a la rodilla": "Balazo bajo con estela dorada y un anillo de chispas a los pies del enemigo.",
+    "Lluvia de plomo": "Las dos pistolas disparan sin parar sobre el área marcada; polvo y chispas en el suelo.",
+    "Danza de plomo": "El Beagle gira dos vueltas disparando con las dos pistolas a todos lados.",
+    "Mira telescópica": "El láser rojo de la mira va al enemigo y le queda una cruz roja encima.",
+    "Tiro de supresión": "Trazo blanco del fusil y la bala que llega al instante.",
+    "Tiro a la cabeza": "El láser se fija, estampido enorme, trazo dorado que cruza el campo y \"¡A LA CABEZA!\".",
     # Rottweiler
     "Doble hachazo": "Dos cortes rojos oscuros en V.",
     "Torbellino de hachas": "Remolino de hachas con chispas naranjas.",
@@ -701,17 +719,18 @@ MECANICA = {
     "Sello de piedra": {"forma": "circulo", "radio": 3, "pct": 80, "estado": {"tipo": "petrificado", "s": 1.5}, "revela": True},
     "Manada espectral": {"forma": "invocar", "alcance": 8, "duracion": 12,
                          "invoca": {"tipo": "lobo", "n": 4, "pct": 40, "cada": 1, "aterroriza": 1}},
-    # Beagle
-    "Virote certero": {"forma": "proyectil", "alcance": 9, "pct": 150},
-    "Ráfaga": {"forma": "objetivo", "alcance": 9, "pct": 60, "golpes": 4, "cada": 0.15, "retraso": 0.15},
-    "Disparo de cacería": {"forma": "linea", "alcance": 12, "pct": 400, "perfora": True, "retraso": 0.3},
-    "Marcar presa": {"forma": "objetivo", "alcance": 9, "pct": 0, "estado": {"tipo": "marcado", "s": 8, "valor": 10}},
-    "Aullido de cacería": {"forma": "circulo", "radio": 5, "duracion": 6, "aliados": True, "mejora": {"velocidad": 20}},
-    "Jauría": {"forma": "invocar", "alcance": 8, "duracion": 12, "invoca": {"tipo": "sabueso", "n": 3, "pct": 40, "cada": 1}},
-    "Cepo": {"forma": "trampa", "alcance": 2, "radio": 1, "pct": 120, "duracion": 30, "estado": {"tipo": "enredado", "s": 3}},
-    "Red": {"forma": "area", "alcance": 5, "radio": 2.5, "pct": 0, "retraso": 0.5, "estado": {"tipo": "frenado", "s": 3, "valor": 60}},
-    "Campo minado": {"forma": "trampa", "alcance": 0, "radio": 1, "pct": 120, "duracion": 30, "trampas": 6,
-                     "estado": {"tipo": "enredado", "s": 3}},
+    # Beagle ("arma": la forma que toma el arma al usarla, MODO_ARMA)
+    "Escopetazo": {"forma": "cono", "alcance": 4.5, "angulo": 70, "pct": 170},
+    "Ráfaga": {"forma": "objetivo", "alcance": 5, "pct": 60, "golpes": 4, "cada": 0.15, "retraso": 0.15},
+    "Aliento de dragón": {"forma": "cono", "alcance": 6, "angulo": 80, "pct": 400, "retraso": 0.3,
+                          "estado": {"tipo": "quemado", "s": 3, "valor": 20}},
+    "Tiro a la rodilla": {"forma": "proyectil", "alcance": 7.5, "pct": 120, "estado": {"tipo": "enredado", "s": 1.5}},
+    "Lluvia de plomo": {"forma": "area", "alcance": 7, "radio": 2.5, "pct": 35, "golpes": 5, "cada": 0.2, "retraso": 0.2,
+                        "estado": {"tipo": "frenado", "s": 2, "valor": 40}},
+    "Danza de plomo": {"forma": "circulo", "radio": 5, "pct": 45, "golpes": 8, "cada": 0.25},
+    "Mira telescópica": {"forma": "objetivo", "alcance": 16, "pct": 0, "estado": {"tipo": "marcado", "s": 8, "valor": 10}},
+    "Tiro de supresión": {"forma": "objetivo", "alcance": 14, "pct": 120, "estado": {"tipo": "aturdido", "s": 1}},
+    "Tiro a la cabeza": {"forma": "objetivo", "alcance": 18, "pct": 500, "casteo": 1.0},
     # Rottweiler
     "Doble hachazo": {"forma": "objetivo", "alcance": 2, "pct": 100, "golpes": 2, "cada": 0.2},
     "Torbellino de hachas": {"forma": "circulo", "radio": 2.3, "pct": 70, "golpes": 3, "cada": 0.25},
@@ -760,7 +779,7 @@ REGLA_ELEMENTOS = ("Ciclo: Agua > Fuego > Naturaleza > Eléctrico > Agua (el hie
                    "resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin "
                    "\"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd")
 ELEMENTOS = {
-    "fuego": ["Bola de fuego", "Muro de llamas", "Lluvia de meteoros"],
+    "fuego": ["Bola de fuego", "Muro de llamas", "Lluvia de meteoros", "Aliento de dragón"],
     "electrico": ["Chispa", "Tormenta eléctrica"],
     "luz": ["Rayo sagrado", "Martillo de luz", "Juicio"],
     "agua": ["Espíritu del río", "Lluvia sanadora", "Tormenta del espíritu", "Lanza de hielo", "Nova helada", "Ventisca"],

@@ -1635,7 +1635,7 @@
   },
   {
    "id": "arma_ballesta_normal",
-   "nombre": "Ballesta de hierro",
+   "nombre": "Arsenal de hierro",
    "slot": "arma",
    "rareza": "normal",
    "arma": "ballesta",
@@ -1650,7 +1650,7 @@
   },
   {
    "id": "arma_ballesta_superior",
-   "nombre": "Ballesta de acero azul",
+   "nombre": "Arsenal de acero azul",
    "slot": "arma",
    "rareza": "superior",
    "arma": "ballesta",
@@ -1665,7 +1665,7 @@
   },
   {
    "id": "arma_ballesta_epico",
-   "nombre": "Ballesta real",
+   "nombre": "Arsenal real",
    "slot": "arma",
    "rareza": "epico",
    "arma": "ballesta",
@@ -1680,7 +1680,7 @@
   },
   {
    "id": "arma_ballesta_legendario",
-   "nombre": "Ballesta del sol",
+   "nombre": "Arsenal del sol",
    "slot": "arma",
    "rareza": "legendario",
    "arma": "ballesta",

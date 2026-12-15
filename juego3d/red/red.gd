@@ -501,11 +501,13 @@ func _recuperar_mundo(ciclo: int) -> void:
 
 ## golpes: cuántos ataques básicos lleva (los demás animan el golpe cuando cambia); dur: lo que dura la animación.
 ## punto: adonde fue el último ataque (los demás ven volar el proyectil hasta ahí).
+## modo_arma: la forma del arma del Beagle ("" escopeta, "pistolas", "rifle"; jugador3d.modo_arma).
 func enviar_movimiento(p: Vector3, angulo: float, caminando: bool, golpes := 0, dur := 0.8, punto := Vector3.ZERO,
-		montura := "", vuela := false, invisible := false) -> void:
+		montura := "", vuela := false, invisible := false, modo_arma := "") -> void:
 	_enviar_dato(OP_MOVER, {"x": snappedf(p.x, 0.01), "y": snappedf(p.y, 0.01), "z": snappedf(p.z, 0.01),
 		"a": snappedf(angulo, 0.01), "m": caminando, "g": golpes, "gd": snappedf(dur, 0.01),
-		"gx": snappedf(punto.x, 0.01), "gz": snappedf(punto.z, 0.01), "mo": montura, "vu": vuela, "iv": invisible})
+		"gx": snappedf(punto.x, 0.01), "gz": snappedf(punto.z, 0.01), "mo": montura, "vu": vuela, "iv": invisible,
+		"ma": modo_arma})
 
 
 ## PvP: mi ataque básico le pegó a otro jugador con este daño (calculado como contra un monstruo).

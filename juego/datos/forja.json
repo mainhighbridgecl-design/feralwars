@@ -2654,7 +2654,7 @@
   },
   {
    "id": "f1_arma_ballesta_normal",
-   "nombre": "Ballesta de cobre",
+   "nombre": "Arsenal de cobre",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -2674,7 +2674,7 @@
   },
   {
    "id": "f1_arma_ballesta_superior",
-   "nombre": "Ballesta de cobre",
+   "nombre": "Arsenal de cobre",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -2694,7 +2694,7 @@
   },
   {
    "id": "f1_arma_ballesta_epico",
-   "nombre": "Ballesta de cobre",
+   "nombre": "Arsenal de cobre",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2715,7 +2715,7 @@
   },
   {
    "id": "f1_arma_ballesta_legendario",
-   "nombre": "Ballesta de cobre",
+   "nombre": "Arsenal de cobre",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -5181,7 +5181,7 @@
   },
   {
    "id": "f2_arma_ballesta_normal",
-   "nombre": "Ballesta de hierro",
+   "nombre": "Arsenal de hierro",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -5201,7 +5201,7 @@
   },
   {
    "id": "f2_arma_ballesta_superior",
-   "nombre": "Ballesta de hierro",
+   "nombre": "Arsenal de hierro",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -5221,7 +5221,7 @@
   },
   {
    "id": "f2_arma_ballesta_epico",
-   "nombre": "Ballesta de hierro",
+   "nombre": "Arsenal de hierro",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -5242,7 +5242,7 @@
   },
   {
    "id": "f2_arma_ballesta_legendario",
-   "nombre": "Ballesta de hierro",
+   "nombre": "Arsenal de hierro",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -7708,7 +7708,7 @@
   },
   {
    "id": "f3_arma_ballesta_normal",
-   "nombre": "Ballesta de acero",
+   "nombre": "Arsenal de acero",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -7728,7 +7728,7 @@
   },
   {
    "id": "f3_arma_ballesta_superior",
-   "nombre": "Ballesta de acero",
+   "nombre": "Arsenal de acero",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -7748,7 +7748,7 @@
   },
   {
    "id": "f3_arma_ballesta_epico",
-   "nombre": "Ballesta de acero",
+   "nombre": "Arsenal de acero",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -7769,7 +7769,7 @@
   },
   {
    "id": "f3_arma_ballesta_legendario",
-   "nombre": "Ballesta de acero",
+   "nombre": "Arsenal de acero",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -10235,7 +10235,7 @@
   },
   {
    "id": "f4_arma_ballesta_normal",
-   "nombre": "Ballesta de plata",
+   "nombre": "Arsenal de plata",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -10255,7 +10255,7 @@
   },
   {
    "id": "f4_arma_ballesta_superior",
-   "nombre": "Ballesta de plata",
+   "nombre": "Arsenal de plata",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -10275,7 +10275,7 @@
   },
   {
    "id": "f4_arma_ballesta_epico",
-   "nombre": "Ballesta de plata",
+   "nombre": "Arsenal de plata",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -10296,7 +10296,7 @@
   },
   {
    "id": "f4_arma_ballesta_legendario",
-   "nombre": "Ballesta de plata",
+   "nombre": "Arsenal de plata",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -12762,7 +12762,7 @@
   },
   {
    "id": "f5_arma_ballesta_normal",
-   "nombre": "Ballesta de oro",
+   "nombre": "Arsenal de oro",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -12782,7 +12782,7 @@
   },
   {
    "id": "f5_arma_ballesta_superior",
-   "nombre": "Ballesta de oro",
+   "nombre": "Arsenal de oro",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -12802,7 +12802,7 @@
   },
   {
    "id": "f5_arma_ballesta_epico",
-   "nombre": "Ballesta de oro",
+   "nombre": "Arsenal de oro",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -12823,7 +12823,7 @@
   },
   {
    "id": "f5_arma_ballesta_legendario",
-   "nombre": "Ballesta de oro",
+   "nombre": "Arsenal de oro",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -15289,7 +15289,7 @@
   },
   {
    "id": "f6_arma_ballesta_normal",
-   "nombre": "Ballesta de mitril",
+   "nombre": "Arsenal de mitril",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -15309,7 +15309,7 @@
   },
   {
    "id": "f6_arma_ballesta_superior",
-   "nombre": "Ballesta de mitril",
+   "nombre": "Arsenal de mitril",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -15329,7 +15329,7 @@
   },
   {
    "id": "f6_arma_ballesta_epico",
-   "nombre": "Ballesta de mitril",
+   "nombre": "Arsenal de mitril",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -15350,7 +15350,7 @@
   },
   {
    "id": "f6_arma_ballesta_legendario",
-   "nombre": "Ballesta de mitril",
+   "nombre": "Arsenal de mitril",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -17816,7 +17816,7 @@
   },
   {
    "id": "f7_arma_ballesta_normal",
-   "nombre": "Ballesta de obsidiana",
+   "nombre": "Arsenal de obsidiana",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -17836,7 +17836,7 @@
   },
   {
    "id": "f7_arma_ballesta_superior",
-   "nombre": "Ballesta de obsidiana",
+   "nombre": "Arsenal de obsidiana",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -17856,7 +17856,7 @@
   },
   {
    "id": "f7_arma_ballesta_epico",
-   "nombre": "Ballesta de obsidiana",
+   "nombre": "Arsenal de obsidiana",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -17877,7 +17877,7 @@
   },
   {
    "id": "f7_arma_ballesta_legendario",
-   "nombre": "Ballesta de obsidiana",
+   "nombre": "Arsenal de obsidiana",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -20343,7 +20343,7 @@
   },
   {
    "id": "f8_arma_ballesta_normal",
-   "nombre": "Ballesta estelar",
+   "nombre": "Arsenal estelar",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -20363,7 +20363,7 @@
   },
   {
    "id": "f8_arma_ballesta_superior",
-   "nombre": "Ballesta estelar",
+   "nombre": "Arsenal estelar",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -20383,7 +20383,7 @@
   },
   {
    "id": "f8_arma_ballesta_epico",
-   "nombre": "Ballesta estelar",
+   "nombre": "Arsenal estelar",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -20404,7 +20404,7 @@
   },
   {
    "id": "f8_arma_ballesta_legendario",
-   "nombre": "Ballesta estelar",
+   "nombre": "Arsenal estelar",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",

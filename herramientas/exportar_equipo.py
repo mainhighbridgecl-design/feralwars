@@ -44,7 +44,7 @@ BONO_ARMA = {   # según el arma de la clase (las de distancia dan Destreza en v
 }
 NOMBRE_ARMA = {"mandoble": "Mandoble", "baston": "Bastón", "arco": "Arco", "dagas": "Dagas", "punos": "Puño",
                "garrote": "Garrote", "maza_escudo": "Maza y escudo", "totem": "Tótem", "baculo": "Báculo de calavera",
-               "ballesta": "Ballesta", "hachas": "Hachas", "lanza_escudo": "Lanza y escudo", "ninja": "Shuriken y ninjatō",
+               "ballesta": "Arsenal", "hachas": "Hachas", "lanza_escudo": "Lanza y escudo", "ninja": "Shuriken y ninjatō",
                "katana": "Katana"}
 # El arma del Husky era el piolet: sus objetos guardados (inventarios y equipo en el servidor, forja, tienda de batalla)
 # siguen con el id arma_piolet_*; si cambiara, el servidor borraría el progreso de esos personajes.
@@ -148,6 +148,12 @@ def datos_objetos():
     return objetos
 
 
+def variantes_dos(p):
+    """(sufijo, empuna) de los modelos con el arma a dos manos: "_dos" y, si el arma cambia de forma, "_dos_<forma>".
+    El arma de cada uno se llama arma_<rareza>_<cuadro>.glb y arma_<rareza>_<cuadro>_<forma>.glb."""
+    return [("_dos", True)] + [(f"_dos_{m}", m) for m in pv2.MODOS_ARMA.get(p["arma"], ())]
+
+
 def main():
     total = 0
     for lado, rid, p in pv2.RAZAS:
@@ -166,11 +172,13 @@ def main():
             ex.escribir_glb(os.path.join(c_cuerpo, f"cuerpo_{tag}.glb"), f"{nombre}_cuerpo_{tag}", P, N, T, C, I)
             juegos = [("", pzs)]
             if dos:
-                # arma a dos manos: con el arma puesta, el cuerpo y la ropa van con los brazos al medio ("_dos")
-                cuerpo2, pzs2 = eq.piezas(lado, p, paso, empuna=True)
-                P, N, T, C, I = malla_junta(cuerpo2, centro)
-                ex.escribir_glb(os.path.join(c_cuerpo, f"cuerpo_{tag}_dos.glb"), f"{nombre}_cuerpo_{tag}_dos", P, N, T, C, I)
-                juegos.append(("_dos", pzs2))
+                # arma a dos manos: con el arma puesta, el cuerpo y la ropa van con los brazos al medio ("_dos");
+                # el arma que cambia de forma (Beagle) tiene además "_dos_<forma>" para cada forma
+                for suf2, empuna in variantes_dos(p):
+                    cuerpo2, pzs2 = eq.piezas(lado, p, paso, empuna=empuna)
+                    P, N, T, C, I = malla_junta(cuerpo2, centro)
+                    ex.escribir_glb(os.path.join(c_cuerpo, f"cuerpo_{tag}{suf2}.glb"), f"{nombre}_cuerpo_{tag}{suf2}", P, N, T, C, I)
+                    juegos.append((suf2, pzs2))
             for suf, pz in juegos:
                 for slot, por_r in pz.items():
                     if slot == "casco" and (tag != "quieto" or suf):
@@ -181,7 +189,7 @@ def main():
                         if not v:
                             continue
                         P, N, T, C, I = malla_junta(v, centro)
-                        archivo = f"{slot}_{r}.glb" if slot == "casco" else (f"arma_{r}_{tag}.glb" if slot == "arma" else f"{slot}_{r}_{tag}{suf}.glb")
+                        archivo = f"{slot}_{r}.glb" if slot == "casco" else (f"arma_{r}_{tag}{suf[4:]}.glb" if slot == "arma" else f"{slot}_{r}_{tag}{suf}.glb")
                         ex.escribir_glb(os.path.join(c_equipo, archivo), f"{nombre}_{archivo[:-4]}", P, N, T, C, I)
                         total += 1
         for tag, paso in pv2.CUADROS_ZARPAZO:  # ataque sin arma: zarpazo con garras (el arma no va)

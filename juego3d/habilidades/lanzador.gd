@@ -468,7 +468,7 @@ func al_derrotar_enemigo(o: Node3D = null) -> void:
 		enfriamientos.erase(MARCAR_PRESA)
 		_marcado = null
 		_brilla("sigue_el_rastro")
-		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "¡Marcar presa lista!", Color(1.0, 0.55, 0.5), 38)
+		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "¡Mira telescópica lista!", Color(1.0, 0.55, 0.5), 38)
 	if not _pasiva("hijo_del_nilo") or jugador.ko:
 		return
 	var n := int(jugador.vida_max() * _pv("hijo_del_nilo") / 100.0)
@@ -582,6 +582,9 @@ func lanzar_slot(slot: int) -> bool:
 	if _tensando.size() > 0:
 		return false                           # ya está tensando otra
 	var mec: Dictionary = progreso.habilidad(id).get("mecanica", {})
+	if mec.has("arma") and jugador.has_method("poner_modo_arma"):
+		# Beagle: el arma toma la forma de la rama de la habilidad (escopeta, pistolas o fusil) y así queda el básico
+		jugador.poner_modo_arma("" if str(mec["arma"]) == "escopeta" else str(mec["arma"]))
 	var segundos := progreso.tiempo_casteo(float(mec.get("casteo", 0.0)))
 	if segundos > 0.0:
 		_empezar_casteo(slot, id, mec, segundos)

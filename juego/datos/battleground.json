@@ -726,7 +726,7 @@
   },
   {
    "id": "bg1_arma_ballesta",
-   "nombre": "Ballesta de cadete",
+   "nombre": "Arsenal de cadete",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -1394,7 +1394,7 @@
   },
   {
    "id": "bg2_arma_ballesta",
-   "nombre": "Ballesta de veterano",
+   "nombre": "Arsenal de veterano",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2062,7 +2062,7 @@
   },
   {
    "id": "bg3_arma_ballesta",
-   "nombre": "Ballesta de campeón",
+   "nombre": "Arsenal de campeón",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2730,7 +2730,7 @@
   },
   {
    "id": "bg4_arma_ballesta",
-   "nombre": "Ballesta de leyenda",
+   "nombre": "Arsenal de leyenda",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",

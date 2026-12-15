@@ -284,14 +284,23 @@ func _seguir_ojos() -> void:
 	global_position = objetivo.global_position + Vector3(0, OJOS + sube, 0)
 	rotation = Vector3(deg_to_rad(mirar_incl), mirar_giro, 0.0)
 	# el arma muestra el mismo cuadro que el cuerpo (quieto, caminando o el golpe)
+	if _arma_pp != null and objetivo.get("modo_arma") != null and str(objetivo.get("modo_arma")) != _arma_pp_modo:
+		_arma_pp.queue_free()                         # el arma cambió de forma (Beagle): se arma de nuevo
+		_arma_pp = null
+		_arma_cuadros.clear()
+		_armar_arma_pp()
 	if _arma_pp != null:
 		var activo: int = objetivo.get("cuadro_activo") if objetivo.get("cuadro_activo") != null else 0
 		for i in _arma_cuadros.size():
 			_arma_cuadros[i].visible = i == activo
 
 
+var _arma_pp_modo := ""
+
+
 ## Las piezas arma_<rareza>_<cuadro>.glb del equipo, escaladas y espejadas frente a la cámara, abajo a la derecha.
 func _armar_arma_pp() -> void:
+	_arma_pp_modo = str(objetivo.get("modo_arma")) if objetivo.get("modo_arma") != null else ""
 	var raza: String = str(objetivo.get("raza"))
 	var rarezas: Dictionary = objetivo.get("rarezas_equipo") if objetivo.get("rarezas_equipo") is Dictionary else {}
 	var rareza := str(rarezas.get("arma", "normal"))
@@ -302,7 +311,9 @@ func _armar_arma_pp() -> void:
 	add_child(_arma_pp)
 	var caja := AABB()
 	for cuadro in Razas.CUADROS + Razas.CUADROS_LANZA:     # el ninja también lanza el shuriken (los demás no tienen esos)
-		var ruta := "res://arte3d/equipo/%s/arma_%s_%s.glb" % [Razas.carpeta(raza, objetivo.get("sexo")), rareza, cuadro]   # la hembra tiene su propia mano
+		var forma := str(objetivo.get("modo_arma")) if objetivo.get("modo_arma") != null else ""
+		forma = ("_" + forma) if forma != "" else ""
+		var ruta := "res://arte3d/equipo/%s/arma_%s_%s%s.glb" % [Razas.carpeta(raza, objetivo.get("sexo")), rareza, cuadro, forma]   # la hembra tiene su propia mano
 		var n := Node3D.new()
 		if ResourceLoader.exists(ruta):
 			var m: Node3D = (load(ruta) as PackedScene).instantiate()

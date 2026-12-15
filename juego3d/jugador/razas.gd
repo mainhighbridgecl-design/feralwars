@@ -111,6 +111,9 @@ const CUADROS := ["quieto", "camina1", "camina2", "ataque1", "ataque2"]
 # Armas a dos manos (herramientas/personajes_v2.py ARMAS_DOS_MANOS): con el arma puesta, el cuerpo y la ropa van con
 # los brazos al medio tomándola (cuerpo_<cuadro>_dos.glb, <slot>_<rareza>_<cuadro>_dos.glb).
 const DOS_MANOS := ["gato_maine_coon", "gato_gato_rubio", "gato_mau_egipcio", "perro_beagle"]
+## Arma que cambia de forma según la rama de la última habilidad (personajes_v2.MODOS_ARMA): sus formas aparte de la
+## de siempre. Modelos: cuerpo_<cuadro>_dos_<forma>.glb, <slot>_<rareza>_<cuadro>_dos_<forma>.glb, arma_<rareza>_<cuadro>_<forma>.glb.
+const MODOS_ARMA := {"perro_beagle": ["pistolas", "rifle"]}
 const CUADRO_ATAQUE1 := 3
 const CUADRO_ATAQUE2 := 4
 ## Ninja (Husky): de lejos lanza el shuriken con su propio par de cuadros (solo se mueve ese brazo); de cerca usa
@@ -167,7 +170,8 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara :=
 ## Sin arma equipada no lleva arma: se ve solo lo que el jugador tiene puesto. Piezas: arte3d/equipo/<raza>/ (herramientas/exportar_equipo.py).
 ## `material`: si se da, todas las mallas usan ese (los otros jugadores y bots comparten material_compartido()).
 ## Hembra: su cuerpo, su casco y su arma (la mano lleva su pelaje) van en <raza>_hembra; armadura, pantalones y zapatos son los del macho.
-static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho", cara := {}) -> Array[Node3D]:
+## modo: la forma del arma que cambia de forma (Beagle: "" escopeta, "pistolas", "rifle"; jugador3d.modo_arma).
+static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho", cara := {}, modo := "") -> Array[Node3D]:
 	var c := carpeta(raza, sexo)
 	cara = cara_de(cara)
 	if equipo.has("casco"):
@@ -198,12 +202,14 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 			tag = "zarpazo" + cuadro.substr(6)       # sin arma: la pose del zarpazo con las garras afuera
 		# con un arma de dos manos puesta, los brazos van al medio (salvo el zarpazo, que es sin arma)
 		var dos := "_dos" if (not sin_arma and raza in DOS_MANOS and not tag.begins_with("zarpazo")) else ""
+		var forma := ("_" + modo) if (dos != "" and modo != "" and raza in MODOS_ARMA) else ""
+		dos += forma
 		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s%s.glb" % [c, tag, dos]]
 		for slot in eq:
 			if slot == "casco":
 				rutas.append("res://arte3d/equipo/%s/casco_%s.glb" % [c, eq[slot]])
 			elif slot == "arma":                  # la mano que toma el arma lleva el pelaje de la hembra
-				rutas.append("res://arte3d/equipo/%s/arma_%s_%s.glb" % [c, eq[slot], tag])
+				rutas.append("res://arte3d/equipo/%s/arma_%s_%s%s.glb" % [c, eq[slot], tag, forma])
 			else:
 				rutas.append("res://arte3d/equipo/%s/%s_%s_%s%s.glb" % [raza, slot, eq[slot], tag, dos])
 		for ruta in rutas:

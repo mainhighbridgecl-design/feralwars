@@ -197,6 +197,8 @@ static func _ruta_ocio(ruta: String) -> String:
 		return dir + "/ocio.glb"
 	if f.ends_with("_quieto_dos"):                     # con el arma de dos manos: en la pose el arma no va
 		return dir + "/" + f.trim_suffix("_quieto_dos") + "_ocio.glb"
+	if f.contains("_quieto_dos_"):                     # el arma que cambia de forma (Beagle): "_quieto_dos_<forma>"
+		return dir + "/" + f.get_slice("_quieto_dos_", 0) + "_ocio.glb"
 	if f.ends_with("_quieto"):
 		return dir + "/" + f.trim_suffix("_quieto") + "_ocio.glb"
 	if f.begins_with("casco_"):

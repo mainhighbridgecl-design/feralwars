@@ -116,6 +116,7 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 
 
 func actualizar(d: Dictionary) -> void:
+	_poner_modo_arma(str(d.get("ma", "")))
 	_poner_equipo(d.get("eq", {}))
 	_poner_montura(str(d.get("mo", "")))
 	_volando = bool(d.get("vu", false)) and _montura != null
@@ -152,7 +153,20 @@ var _tiene_arma := true
 
 ## Para el ataque básico: la raza si lleva arma; sin arma, "zarpazo".
 func _raza_ataque() -> String:
-	return raza if _tiene_arma else Ataque.raza_sin_arma(raza)
+	return Ataque.raza_con_modo(raza, modo_arma) if _tiene_arma else Ataque.raza_sin_arma(raza)
+
+
+## Forma del arma del Beagle ("" escopeta, "pistolas", "rifle"): cambia el modelo y el disparo que se ve.
+var modo_arma := ""
+
+
+func _poner_modo_arma(m: String) -> void:
+	if not Razas.MODOS_ARMA.has(raza) or not (m == "" or m in Razas.MODOS_ARMA[raza]) or m == modo_arma:
+		return
+	modo_arma = m
+	_equipo_txt = ""                              # que _poner_equipo lo arme de nuevo con la forma nueva
+	if _tiene_arma:
+		Son.ef("cambio_arma", global_position + Vector3(0, 1, 0), -4.0)
 
 
 func _poner_equipo(eq) -> void:
@@ -165,7 +179,7 @@ func _poner_equipo(eq) -> void:
 	_equipo_txt = txt
 	for m in _modelos:
 		m.queue_free()
-	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido(), sexo, cara)
+	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido(), sexo, cara, modo_arma)
 	_ajustar_jinete()
 
 

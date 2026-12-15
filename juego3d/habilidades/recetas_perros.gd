@@ -6,6 +6,9 @@ class_name RecetasPerros
 const ROJO_OSC := [Color(0.62, 0.08, 0.08), Color(0.78, 0.12, 0.1), Color(0.5, 0.05, 0.06)]
 const MADERA := [Color(0.55, 0.38, 0.2), Color(0.45, 0.3, 0.15), Color(0.65, 0.46, 0.26)]
 const HIERRO := [Color(0.48, 0.5, 0.55), Color(0.62, 0.64, 0.7), Color(0.36, 0.38, 0.42)]
+const FUEGO_ESCOPETA := [Color(1.0, 0.9, 0.55), Color(1.0, 0.6, 0.2)]
+const HUMO_ESCOPETA := [Color(0.75, 0.75, 0.73), Color(0.55, 0.55, 0.54)]
+const ORO_C := Color(0.93, 0.75, 0.28)
 const AZUL_AGUA := [Color(0.25, 0.55, 0.95), Color(0.45, 0.72, 1.0), Color(0.18, 0.42, 0.85)]
 const ESPUMA := [Color(1, 1, 1), Color(0.88, 0.95, 1.0)]
 
@@ -22,10 +25,29 @@ static func _hueso(tam := 0.09) -> Node3D:
 	return Kit.vox([[-1, 0, -4, 2, 1, 8, b], [-2, 0, -5, 2, 1, 2, b], [0, 0, -5, 2, 1, 2, b], [-2, 0, 3, 2, 1, 2, b], [0, 0, 3, 2, 1, 2, b]], tam)
 
 
-static func _virote(escala := 1.0) -> Node3D:
-	var v := Kit.vox([[0, 0, 0, 1, 1, 7, Color(0.45, 0.3, 0.16)], [0, 0, 7, 1, 1, 2, Color(0.75, 0.78, 0.85)], [-1, 0, 0, 3, 1, 1, Color(0.85, 0.3, 0.2)]], 0.09)
+## Puñado de perdigones de la escopeta del Beagle (escala grande: el cartucho de Disparo de cacería).
+static func _perdigones(escala := 1.0) -> Node3D:
+	var cajas := []
+	for p in [[0, 0, 0], [-2, 1, -1], [2, -1, -2], [-1, -2, 1], [1, 2, -1], [0, -1, -3], [2, 1, 1]]:
+		cajas.append([p[0], p[1], p[2], 1, 1, 1, HIERRO[(p[0] + p[1] + 9) % 3]])
+	var v := Kit.vox(cajas, 0.07)
 	v.scale = Vector3.ONE * escala
 	return v
+
+
+## Bala gruesa de escopeta (Disparo de cacería): plomo con la base roja del cartucho.
+static func _bala(escala := 1.0) -> Node3D:
+	var v := Kit.vox([[-1, -1, 0, 3, 3, 4, HIERRO[1]], [0, 0, 4, 1, 1, 1, HIERRO[0]], [-1, -1, -2, 3, 3, 2, Color(0.75, 0.15, 0.12)],
+			[-1, -1, -3, 3, 3, 1, ORO_C]], 0.09)
+	v.scale = Vector3.ONE * escala
+	return v
+
+
+## Fogonazo y humo en la boca del cañón.
+static func _fogonazo(ctx: Dictionary, pos: Vector3, dir: Vector3, grande := 1.0) -> void:
+	Kit.destello(_e(ctx), pos + dir * 0.2, Color(1.0, 0.75, 0.3), 0.9 * grande, 0.12)
+	Kit.estallido(_e(ctx), pos + dir * 0.25, FUEGO_ESCOPETA, int(8 * grande), 3.0 * grande, 0.12, 0.08, 0.0, 0.1)
+	Kit.estallido(_e(ctx), pos + dir * 0.3, HUMO_ESCOPETA, int(7 * grande), 1.2, 0.55, 0.12 * grande, -1.0, 0.4)
 
 
 ## Chorro de cubitos en cono (alientos, salpicaduras).
@@ -585,17 +607,53 @@ static func _lobo_fantasma() -> Node3D:
 
 
 # ================================================================== BEAGLE
+# El arma cambia de forma según la rama (jugador3d.modo_arma): escopeta (cono corto), dos Desert Eagle (media
+# distancia) y fusil de francotirador (lejos). Los ids vienen de las ramas de antes (habilidades.py ID_FIJO).
 
-## Virote con estela café y anillo de viento al salir.
+const LASER := Color(1.0, 0.15, 0.12, 0.7)
+
+
+## Balazo de pistola o fusil: fogonazo, bala con estela de luz y chispa al llegar. Devuelve lo que tarda.
+static func _balazo(ctx: Dictionary, desde: Vector3, hasta: Vector3, rapidez := 30.0, grande := 1.0,
+		estela: Array = [Color(1.0, 0.92, 0.6), Color(1, 1, 1)]) -> float:
+	var dir := (hasta - desde).normalized()
+	_fogonazo(ctx, desde, dir, 0.6 * grande)
+	var bala := Kit.vox([[0, 0, 0, 1, 1, 3, ORO_C], [0, 0, 3, 1, 1, 1, Color(1, 0.95, 0.75)]], 0.07 * grande, false)
+	var pega := func() -> void: Kit.estallido(_e(ctx), hasta, [Color(1, 0.85, 0.4), BLANCO] + HIERRO, 6, 2.5, 0.2, 0.07)
+	return Kit.proyectil(_e(ctx), bala, desde, hasta, rapidez, estela, pega, 0.0, Vector3.ZERO, 0.05 * grande)
+
+
+## Las dos manos del Beagle con las pistolas (a los lados del pecho).
+static func _manos_pistolas(q: Node3D, d: Vector3) -> Array:
+	var lado := d.cross(Vector3.UP).normalized() * 0.2
+	var p := _pecho(q, 1.0) + d * 0.55
+	return [p + lado, p - lado]
+
+
+# ---------------------------------------------------------------- escopeta (corto, en cono)
+
+## Escopetazo: fogonazo grande, humo y una nube de perdigones que abre en cono.
 static func virote_certero(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	var desde: Vector3 = _pecho(q, 1.0) + ctx["dir"] * 0.6
-	_anillo_vertical(_e(ctx), desde, ctx["dir"], 0.4, [BLANCO, Color(0.9, 0.92, 0.95)], 0.35, 2.2)
-	var pega := func() -> void: Kit.estallido(_e(ctx), ctx["punto"] + Vector3(0, 1.0, 0), MADERA + [BLANCO], 10, 2.5, 0.3, 0.1)
-	Kit.proyectil(_e(ctx), _virote(), desde, ctx["punto"] + Vector3(0, 1.0, 0), Lanzador.VEL_PROYECTIL, MADERA, pega)
+	var d: Vector3 = ctx["dir"]
+	var desde: Vector3 = _pecho(q, 1.0) + d * 0.6
+	var mec: Dictionary = ctx["mec"]
+	_fogonazo(ctx, desde, d, 1.4)
+	_anillo_vertical(_e(ctx), desde, d, 0.4, HUMO_ESCOPETA, 0.35, 2.2)
+	_cono_perdigones(ctx, desde, d, float(mec.get("alcance", 4.5)), float(mec.get("angulo", 70)), 9)
 
 
-## Cuatro virotes en fila rápida con chasquidos de la ballesta.
+## Perdigones que salen abiertos en cono hasta `alcance`.
+static func _cono_perdigones(ctx: Dictionary, desde: Vector3, d: Vector3, alcance: float, angulo: float, n := 9) -> void:
+	for i in n:
+		var a := deg_to_rad(lerpf(-angulo / 2.0, angulo / 2.0, (i + randf() * 0.6) / float(n)))
+		var hasta := desde + d.rotated(Vector3.UP, a) * alcance * randf_range(0.8, 1.0) + Vector3(0, randf_range(-0.25, 0.2), 0)
+		var p := Kit.vox([[0, 0, 0, 1, 1, 1, HIERRO[i % 3]]], 0.08, false)
+		Kit.proyectil(_e(ctx), p, desde, hasta, 26.0, HUMO_ESCOPETA, func() -> void:
+			Kit.estallido(_e(ctx), hasta, POLVO + [BLANCO], 3, 1.5, 0.2, 0.07), 0.0, Vector3.ZERO, 0.05)
+
+
+## Ráfaga: cuatro escopetazos seguidos, cada uno con su fogonazo.
 static func rafaga(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	for i in 4:
@@ -604,147 +662,199 @@ static func rafaga(ctx: Dictionary) -> void:
 				return
 			var desde: Vector3 = _pecho(q, 1.0) + ctx["dir"] * 0.6
 			var obj: Node3D = ctx["principal"]
-			var hasta: Vector3 = _pecho(obj, 1.0) if obj != null and is_instance_valid(obj) else desde + ctx["dir"] * 8.0
-			Kit.estallido(_e(ctx), desde, [BLANCO, RAYO[0]], 5, 2.0, 0.15, 0.07, 0.0, 0.0)
-			Kit.proyectil(_e(ctx), _virote(), desde, hasta, 22.0, MADERA))
+			var hasta: Vector3 = _pecho(obj, 1.0) if obj != null and is_instance_valid(obj) else desde + ctx["dir"] * 5.0
+			_fogonazo(ctx, desde, ctx["dir"], 0.8)
+			Kit.proyectil(_e(ctx), _perdigones(), desde, hasta, 26.0, HUMO_ESCOPETA, Callable(), 0.0, Vector3.ZERO, 0.07))
 
 
-## Virote gigante que brilla naranja y deja surco en el suelo.
+## Doble cañón: los dos cañones a la vez, a quemarropa; el retroceso levanta polvo a los pies.
+static func disparo_doble(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var d: Vector3 = ctx["dir"]
+	var desde: Vector3 = _pecho(q, 1.0) + d * 0.6
+	var mec: Dictionary = ctx["mec"]
+	_fogonazo(ctx, desde, d, 2.0)
+	_cono_perdigones(ctx, desde, d, float(mec.get("alcance", 4)), float(mec.get("angulo", 50)), 14)
+	Kit.estallido(_e(ctx), q.global_position + Vector3(0, 0.1, 0) - d * 0.3, POLVO, 10, 2.0, 0.4, 0.1, 6.0)
+
+
+## Bala perforante: una bala gruesa de escopeta (slug) con estela dorada que atraviesa la fila.
+static func virote_perforante(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var desde: Vector3 = _pecho(q, 1.0) + ctx["dir"] * 0.6
+	_fogonazo(ctx, desde, ctx["dir"], 1.2)
+	Kit.proyectil(_e(ctx), _bala(1.3), desde, desde + ctx["dir"] * float(ctx["mec"].get("alcance", 7)), 30.0, ORO, Callable(),
+			0.0, Vector3.ZERO, 0.12)
+
+
+## Aliento de dragón: cartuchos incendiarios; un cono de fuego y chispas que deja el suelo quemado.
 static func disparo_de_caceria(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	var largo := float(ctx["mec"].get("alcance", 12))
+	var d: Vector3 = ctx["dir"]
+	var mec: Dictionary = ctx["mec"]
+	var alcance := float(mec.get("alcance", 6))
 	Kit.aura(q, NARANJA, 0.3, 0.3, 1.2, 0.02, 0.12)
-	_tras(ctx, 0.3, func() -> void:
-		var desde: Vector3 = _pecho(q, 1.0) + ctx["dir"] * 0.6
-		var v := _virote(2.6)
-		var brillo := Kit.cubo(Color(1.0, 0.6, 0.2, 0.55), 0.6)
-		brillo.position = Vector3(0, 0, 1.4)
-		v.add_child(brillo)
-		Kit.proyectil(_e(ctx), v, desde, desde + ctx["dir"] * largo, 26.0, NARANJA, Callable(), 0.0, Vector3.ZERO, 0.2)
-		for i in int(largo / 0.4):
-			var pos: Vector3 = q.global_position + ctx["dir"] * (0.8 + i * 0.4)
-			_tras(ctx, (0.8 + i * 0.4) / 26.0, func() -> void:
-				Kit.marca_suelo(_e(ctx), pos, 0.22, Color(0.3, 0.2, 0.12, 0.9), 2.5, "cuadro", false)))
+	_tras(ctx, float(mec.get("retraso", 0.3)), func() -> void:
+		if not is_instance_valid(q):
+			return
+		var desde: Vector3 = _pecho(q, 1.0) + d * 0.6
+		_fogonazo(ctx, desde, d, 2.2)
+		_cono_particulas(_e(ctx), desde, d, float(mec.get("angulo", 80)), FUEGO_ESCOPETA + NARANJA, 70, alcance * 1.6, 0.6, 0.16)
+		for i in 6:
+			var a := deg_to_rad(lerpf(-30.0, 30.0, i / 5.0))
+			var pos: Vector3 = q.global_position + d.rotated(Vector3.UP, a) * alcance * randf_range(0.5, 0.95)
+			_tras(ctx, 0.15, func() -> void: Kit.marca_suelo(_e(ctx), pos, 0.4, Color(0.15, 0.1, 0.08, 0.85), 3.0, "circulo", false)))
 
 
-## Mira roja de cubitos girando sobre la cabeza del enemigo (el estado "marcado").
+# ---------------------------------------------------------------- dos Desert Eagle (media distancia)
+
+## Tiro a la rodilla: un balazo bajo que deja al enemigo clavado en el lugar.
+static func cepo(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var manos := _manos_pistolas(q, ctx["dir"])
+	var hasta: Vector3 = ctx["punto"] + Vector3(0, 0.35, 0)
+	_balazo(ctx, manos[0], hasta, Lanzador.VEL_PROYECTIL)
+	_tras(ctx, float(ctx["t_impacto"]), func() -> void:
+		Kit.anillo(_e(ctx), ctx["punto"], 0.2, 0.9, HIERRO + [BLANCO], 0.35, 16, 0.1))
+
+
+## Lluvia de plomo: las dos pistolas disparan sin parar sobre el área; chispas y polvo en el suelo.
+static func red(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var p: Vector3 = ctx["punto"]
+	var mec: Dictionary = ctx["mec"]
+	var radio := float(mec.get("radio", 2.5))
+	var golpes := int(mec.get("golpes", 5))
+	var cada := float(mec.get("cada", 0.2))
+	Kit.marca_suelo(_e(ctx), p, radio, Color(1.0, 0.8, 0.3, 0.35), golpes * cada + 0.4)
+	for i in golpes * 2:
+		_tras(ctx, i * cada / 2.0, func() -> void:
+			if not is_instance_valid(q):
+				return
+			var manos := _manos_pistolas(q, ctx["dir"])
+			var ang := randf() * TAU
+			var hasta := p + Vector3(cos(ang), 0.1, sin(ang)) * radio * sqrt(randf())
+			_balazo(ctx, manos[i % 2], hasta, 34.0)
+			_tras(ctx, 0.12, func() -> void: Kit.estallido(_e(ctx), hasta, POLVO + [Color(1, 0.85, 0.4)], 4, 1.8, 0.25, 0.08)))
+
+
+## Doble Eagle: vacía los dos cargadores en el de enfrente, una mano y la otra; caen las vainas.
+static func boleadora(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var mec: Dictionary = ctx["mec"]
+	for i in int(mec.get("golpes", 6)):
+		_tras(ctx, float(ctx["t_impacto"]) + i * float(mec.get("cada", 0.12)) - 0.05, func() -> void:
+			if not is_instance_valid(q):
+				return
+			var manos := _manos_pistolas(q, ctx["dir"])
+			var obj: Node3D = ctx["principal"]
+			var hasta: Vector3 = _pecho(obj, 1.0) if obj != null and is_instance_valid(obj) else manos[0] + ctx["dir"] * 7.0
+			_balazo(ctx, manos[i % 2], hasta, 40.0)
+			Kit.estallido(_e(ctx), manos[i % 2], [ORO_C], 1, 1.5, 0.5, 0.05, 8.0))     # la vaina que salta
+
+
+## Bala cegadora: bala con punta de magnesio que estalla en un destello blanco.
+static func trampa_de_humo(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var manos := _manos_pistolas(q, ctx["dir"])
+	var hasta: Vector3 = ctx["punto"] + Vector3(0, 1.0, 0)
+	_balazo(ctx, manos[1], hasta, Lanzador.VEL_PROYECTIL, 1.0, [BLANCO, Color(0.85, 0.95, 1.0)])
+	_tras(ctx, float(ctx["t_impacto"]), func() -> void:
+		Kit.destello(_e(ctx), hasta, Color(1, 1, 1), 2.4, 0.35)
+		Kit.estallido(_e(ctx), hasta, [BLANCO, Color(0.9, 0.95, 1.0)], 18, 3.5, 0.4, 0.1))
+
+
+## Danza de plomo: gira sobre sí mismo disparando las dos pistolas a todos los de alrededor.
+static func campo_minado(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var mec: Dictionary = ctx["mec"]
+	var radio := float(mec.get("radio", 5))
+	var golpes := int(mec.get("golpes", 8))
+	var cada := float(mec.get("cada", 0.25))
+	var m := _modelo(q)
+	var r0 := m.rotation.y if m != null else 0.0
+	var dur := golpes * cada
+	if m != null:
+		var a := Kit.animado(q, q.global_position, dur)
+		a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
+			if is_instance_valid(m):
+				m.rotation.y = r0 + TAU * 2.0 * f
+		a.al_final = func(_n) -> void:
+			if is_instance_valid(m):
+				m.rotation.y = r0
+	for i in golpes * 3:
+		_tras(ctx, i * cada / 3.0, func() -> void:
+			if not is_instance_valid(q):
+				return
+			var ang := TAU * 2.0 * float(i) / float(golpes * 3)
+			var d := Vector3(sin(r0 + ang), 0, cos(r0 + ang))
+			var lado := d.cross(Vector3.UP).normalized() * 0.2 * (1 if i % 2 == 0 else -1)
+			var desde: Vector3 = _pecho(q, 1.0) + d * 0.5 + lado
+			_balazo(ctx, desde, desde + d * radio, 40.0))
+	Kit.marca_suelo(_e(ctx), q.global_position, radio, Color(1.0, 0.8, 0.3, 0.25), dur + 0.3)
+
+
+# ---------------------------------------------------------------- fusil de francotirador (lejos)
+
+## Mira telescópica: el láser rojo de la mira va al enemigo y le queda la cruz encima (el estado "marcado").
 static func marcar_presa(ctx: Dictionary) -> void:
 	var obj: Node3D = ctx["principal"]
 	if obj == null:
 		return
-	Kit.rayo(_e(ctx), _pecho(ctx["quien"], 1.2), _pecho(obj, 1.2), [Color(0.95, 0.2, 0.18, 0.6)], 0.0, 0.25, 0.06, 3.0)
+	Kit.rayo(_e(ctx), _pecho(ctx["quien"], 1.2), _pecho(obj, 1.2), [LASER], 0.0, 0.5, 0.04, 6.0)
+	Kit.destello(_e(ctx), _pecho(obj, 1.2), Color(1.0, 0.2, 0.15), 0.6, 0.2)
 	if ctx["solo_visual"]:
-		Kit.sobre_cabeza(obj, _g(["..X..", ".XXX.", "XX.XX", ".XXX.", "..X.."], {"X": Color(0.95, 0.2, 0.18)}, 0.12, 1), 8.0, _alto(obj) + 0.6, 0.0)
+		Kit.sobre_cabeza(obj, _g(["..X..", "..X..", "XX.XX", "..X..", "..X.."], {"X": Color(0.95, 0.2, 0.18)}, 0.12, 1), 8.0, _alto(obj) + 0.6, 0.0)
 
 
-## Ondas naranjas del aullido y huellas de patas que aparecen en el suelo.
+## Tiro de supresión: disparo seco del fusil; al llegar, estrellitas de aturdido.
 static func aullido_de_caceria(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	for i in 3:
-		_tras(ctx, i * 0.2, func() -> void: Kit.anillo(_e(ctx), q.global_position, 0.5, 5.0, NARANJA, 0.7, 30, 0.16, 1, 1.8))
-	for i in 10:
-		var ang := randf() * TAU
-		var r := randf_range(1.0, 4.5)
-		var pos: Vector3 = q.global_position + Vector3(cos(ang) * r, 0, sin(ang) * r)
-		_tras(ctx, 0.15 + i * 0.08, func() -> void: _huella(_e(ctx), pos, Color(0.85, 0.5, 0.2), ang, 2.0))
+	var obj: Node3D = ctx["principal"]
+	var desde: Vector3 = _pecho(q, 1.1) + ctx["dir"] * 0.9
+	var hasta: Vector3 = _pecho(obj, 1.0) if obj != null and is_instance_valid(obj) else desde + ctx["dir"] * 14.0
+	Kit.rayo(_e(ctx), desde, hasta, [Color(1, 1, 0.85, 0.8), BLANCO], 0.0, 0.2, 0.05, 6.0)
+	_balazo(ctx, desde, hasta, 60.0, 1.2)
 
 
-## Tres sabuesos de vóxeles salen corriendo desde detrás de unos arbustos.
+## Culatazo: golpe corto con la culata del fusil; destello blanco y estrellitas.
+static func mordisco(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var obj: Node3D = ctx["principal"]
+	var p: Vector3 = _pecho(obj, 1.0) if obj != null and is_instance_valid(obj) else _pecho(q, 1.0) + ctx["dir"] * 1.2
+	Kit.corte_arco(_e(ctx), q.global_position, ctx["dir"], 1.1, -0.6, 0.6, MADERA + [BLANCO], 0.18, 1.0, 1, 0.12, 1.0)
+	_tras(ctx, 0.12, func() -> void:
+		Kit.destello(_e(ctx), p, Color(1, 1, 0.9), 0.9, 0.15)
+		Kit.estallido(_e(ctx), p, MADERA + [BLANCO], 8, 2.5, 0.3, 0.08))
+
+
+## Bala de alto calibre: estampido con humo, trazo grueso y el enemigo sale despedido.
+static func persecucion_salvaje(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var d: Vector3 = ctx["dir"]
+	var desde: Vector3 = _pecho(q, 1.1) + d * 1.0
+	var hasta: Vector3 = desde + d * float(ctx["mec"].get("alcance", 15))
+	_fogonazo(ctx, desde, d, 1.8)
+	Kit.rayo(_e(ctx), desde, hasta, [Color(1, 0.85, 0.5, 0.9), BLANCO], 0.0, 0.3, 0.09, 6.0)
+	Kit.proyectil(_e(ctx), _bala(1.0), desde, hasta, 60.0, [Color(1, 0.9, 0.6), BLANCO], Callable(), 0.0, Vector3.ZERO, 0.08)
+	Kit.estallido(_e(ctx), q.global_position + Vector3(0, 0.1, 0) - d * 0.3, POLVO, 8, 1.8, 0.4, 0.1, 6.0)
+
+
+## Tiro a la cabeza: después de apuntar (casteo), el láser se fija, estampido enorme y la bala cruza el campo.
 static func jauria(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	var detras: Vector3 = q.global_position - ctx["dir"] * 2.0
-	var arbusto := Kit.vox([[-6, 0, -3, 12, 5, 6, VERDE[0]], [-4, 5, -2, 8, 3, 4, VERDE[1]], [-7, 1, -2, 2, 3, 4, VERDE[2]]], 0.12)
-	var a := Kit.animado(_e(ctx), detras, 2.5)
-	a.add_child(arbusto)
-	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
-		arbusto.scale = Vector3.ONE * clampf(f * 10.0, 0.01, 1.0) * clampf((1.0 - f) * 4.0, 0.01, 1.0)
-		arbusto.rotation.z = 0.08 * sin(f * 60.0) * float(f < 0.4)
-	var vista_crear_invocacion := _datos_visuales(ctx)
-	ctx["crear_invocacion"] = func(i: int) -> Node3D:
-		var raiz := Node3D.new()
-		var mods := Node3D.new()
-		Razas.cargar_modelos("perro_beagle", mods)
-		mods.scale = Vector3.ONE * 0.55
-		raiz.add_child(mods)
-		_tras(vista_crear_invocacion, 0.01, func() -> void:
-			if is_instance_valid(raiz) and raiz.get_parent() is Node3D:
-				(raiz.get_parent() as Node3D).global_position = detras + Vector3((i - 1) * 0.6, 0, 0))
-		return raiz
-	var vista_golpe_invocacion := _datos_visuales(ctx)
-	ctx["golpe_invocacion"] = func(_nodo: Node3D, obj: Node3D) -> void:
-		Kit.estallido(_e(vista_golpe_invocacion), _pecho(obj, 0.6), POLVO, 6, 2.0, 0.3, 0.1)
-	Kit.estallido(_e(ctx), detras + Vector3(0, 0.6, 0), VERDE, 14, 2.5, 0.4, 0.12)
-
-
-static func _cepo() -> Node3D:
-	var raiz := Node3D.new()
-	var base := Kit.vox([[-3, 0, -3, 7, 1, 7, HIERRO[0]], [-1, 1, -1, 3, 1, 3, HIERRO[2]]], 0.07)
-	raiz.add_child(base)
-	for lado in [-1, 1]:
-		var quijada := Kit.vox([[-3, 0, 0, 7, 1, 1, HIERRO[1]], [-3, 1, 0, 1, 1, 1, HIERRO[1]], [-1, 1, 0, 1, 1, 1, HIERRO[1]],
-				[1, 1, 0, 1, 1, 1, HIERRO[1]], [3, 1, 0, 1, 1, 1, HIERRO[1]]], 0.07)
-		var pivote := Node3D.new()
-		pivote.position = Vector3(0, 0.07, lado * 0.21)
-		pivote.rotation.x = lado * 1.4
-		pivote.add_child(quijada)
-		pivote.name = "Quijada%d" % (lado + 1)
-		raiz.add_child(pivote)
-	return raiz
-
-
-static func _cerrar_cepo(ctx: Dictionary, pos: Vector3, modelo: Node3D) -> void:
-	var a := Kit.animado(modelo, pos, 0.12)
-	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
-		for k in [0, 2]:
-			var q := modelo.get_node_or_null("Quijada%d" % k)
-			if q:
-				(q as Node3D).rotation.x = (k - 1) * 1.4 * (1.0 - f)
-	Kit.estallido(_e(ctx), pos + Vector3(0, 0.3, 0), RAYO + [BLANCO], 14, 3.5, 0.3, 0.08, 4.0)
-	var clac := _g(G_CLAC, {"X": Color(1, 1, 1)}, 0.07, 2)
-	var c := Kit.Cartel.new()
-	c.add_child(clac)
-	var b := Kit.animado(_e(ctx), pos + Vector3(0, 1.6, 0), 0.8)
-	b.add_child(c)
-	b.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void: c.scale = Vector3.ONE * (0.6 + 0.6 * ease(minf(f * 4.0, 1.0), 0.3)) * clampf((1.0 - f) * 4.0, 0.0, 1.0)
-
-
-## Trampa metálica escondida que se cierra con un "¡CLAC!" y chispas.
-static func cepo(ctx: Dictionary) -> void:
-	var m := _cepo()
-	ctx["modelo_trampa"] = m
-	ctx["al_activar_trampa"] = func(pos: Vector3, _obj: Node3D, modelo: Node3D) -> void: _cerrar_cepo(ctx, pos, modelo)
-	Kit.estallido(_e(ctx), (ctx["quien"] as Node3D).global_position + ctx["dir"] * 2.0, TIERRA, 8, 1.5, 0.3, 0.1, 6.0)
-
-
-## Red de cuerda cuadriculada que cae desde arriba.
-static func red(ctx: Dictionary) -> void:
-	var p: Vector3 = ctx["punto"]
-	var cajas := []
-	var cuerda := Color(0.78, 0.66, 0.45)
-	for i in 9:
-		cajas.append([i * 5 - 20, 0, -20, 1, 1, 41, cuerda])
-		cajas.append([-20, 0, i * 5 - 20, 41, 1, 1, cuerda])
-	var malla := Kit.vox(cajas, 0.06, false)
-	var t := float(ctx["t_impacto"])
-	var a := Kit.animado(_e(ctx), p + Vector3(0, 5, 0), t + 3.0)
-	a.add_child(malla)
-	a.paso = func(n: Kit.Animado, f: float, _dt: float) -> void:
-		var caida := clampf(f * (t + 3.0) / t, 0.0, 1.0)
-		n.global_position = p + Vector3(0, 5.0 * (1.0 - ease(caida, 2.0)) + 0.25, 0)
-		malla.scale = Vector3(1.0, 1.0, 1.0) * clampf((1.0 - f) * 8.0, 0.01, 1.0)
-		malla.rotation.y = 0.3 * (1.0 - caida)
-
-
-## Seis cepos aparecen alrededor con una nubecita de tierra cada uno.
-static func campo_minado(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var vista_crear_trampa := _datos_visuales(ctx)
-	ctx["crear_trampa"] = func(k: int) -> Node3D:
-		var ang := TAU * k / 6.0
-		var pos: Vector3 = q.global_position + Vector3(cos(ang), 0, sin(ang)) * 2.2
-		_tras(vista_crear_trampa, k * 0.06, func() -> void: Kit.nube(_e(vista_crear_trampa), pos + Vector3(0, 0.15, 0), 0.4, POLVO + TIERRA, 0.6, 0.3, 8, 0.25))
-		return _cepo()
-	ctx["al_activar_trampa"] = func(pos: Vector3, _obj: Node3D, modelo: Node3D) -> void: _cerrar_cepo(ctx, pos, modelo)
+	var obj: Node3D = ctx["principal"]
+	var desde: Vector3 = _pecho(q, 1.1) + ctx["dir"] * 1.0
+	var hasta: Vector3 = (obj.global_position + Vector3(0, _alto(obj) * 0.85, 0)) if obj != null and is_instance_valid(obj) \
+			else desde + ctx["dir"] * 18.0
+	Kit.rayo(_e(ctx), desde, hasta, [LASER], 0.0, 0.15, 0.04, 6.0)
+	_fogonazo(ctx, desde, ctx["dir"], 2.4)
+	Kit.rayo(_e(ctx), desde, hasta, [Color(1, 0.95, 0.7, 0.95), BLANCO], 0.0, 0.45, 0.12, 6.0)
+	var t := _balazo(ctx, desde, hasta, 70.0, 1.8, [Color(1, 0.8, 0.3), BLANCO])
+	_tras(ctx, t, func() -> void:
+		Kit.destello(_e(ctx), hasta, Color(1.0, 0.85, 0.4), 1.8, 0.25)
+		Kit.estallido(_e(ctx), hasta, [Color(1, 0.85, 0.4), BLANCO, Color(1.0, 0.3, 0.2)], 20, 4.0, 0.4, 0.1)
+		Kit.texto(_e(ctx), hasta + Vector3(0, 0.8, 0), "¡A LA CABEZA!", Color(1.0, 0.85, 0.3), 44, 1.0))
 
 
 # ================================================================== ROTTWEILER
