@@ -94,6 +94,8 @@ var _andando := false
 var cuadro_forzado := ""          # el especial elige la pose mientras dura
 var mult_furia := 1.0             # furia del lobo alfa: más rápido y ataca más seguido
 var _especial: Node = null
+const VIDA_ANIMAL := preload("res://juego3d/combate/vida_animal.gd")
+var _vida: RefCounted = null      # minijefes animales con partes: parpadean, orejas, cola, ruidos (vida_animal.gd)
 
 
 func preparar(d: Dictionary, punto: Vector3) -> void:
@@ -179,7 +181,11 @@ func _poner_modelo(ruta: String, es_bajo: bool) -> void:
 			_modelo.add_child(pose)
 			_cuadros[nombre] = pose
 		_cuadro = "quieto"
+		_vida = VIDA_ANIMAL.new()
+		if not _vida.preparar(_id_modelo(), _cuadros):
+			_vida = null
 	else:
+		_vida = null
 		_modelo = _escena_modelo.instantiate()
 	_modelo.rotation = rot
 	_modelo.scale = Vector3.ONE * _escala
@@ -373,6 +379,8 @@ func _golpear() -> void:
 		return
 	if jugador.has_method("recibir_danio"):
 		jugador.recibir_danio(danio, self)
+		if generacion >= 0 and not impacto_sala.is_valid():
+			Red.danio_fauna(indice_red, generacion, danio)      # para el reparto: quién aguantó más
 		if _especial != null:
 			_especial.golpe_visual(jugador.global_position)
 
@@ -564,6 +572,8 @@ func _animar_vida(delta: float) -> void:
 	if _pivote == null:
 		return
 	_elegir_cuadro()
+	if _vida != null and _cuadros.has(_cuadro):
+		_vida.vivir(delta, _cuadros[_cuadro], _andando, self, _estado == "ko" or (_cuadro == "especial" and _vida.especie in ["armadillo", "cangrejo"]))
 	_actualizar_telegr(delta)
 	_actualizar_flash(delta)
 	if not _anim_activa or _estado == "ko":

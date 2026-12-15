@@ -110,6 +110,24 @@ static func retrato(raza: String, sexo := "macho") -> Texture2D:
 const CUADROS := ["quieto", "camina1", "camina2", "ataque1", "ataque2"]
 const CUADRO_ATAQUE1 := 3
 const CUADRO_ATAQUE2 := 4
+## Ninja (Husky): de lejos lanza el shuriken con su propio par de cuadros (solo se mueve ese brazo); de cerca usa
+## ataque1 / ataque2 (solo el brazo del ninjatō). Van detrás de CUADROS, y solo si la raza los tiene
+## (herramientas/personajes_v2.py: POSES_LANZA). Las demás razas siguen con 5 cuadros.
+const CUADROS_LANZA := ["lanza1", "lanza2"]
+const CUADRO_LANZA1 := 5
+const CUADRO_LANZA2 := 6
+
+
+## ¿Esta carpeta trae los cuadros del lanzamiento (lanza1 / lanza2)?
+static func tiene_lanza(c: String) -> bool:
+	return ResourceLoader.exists("res://arte3d/personajes/%s/lanza1.glb" % c)
+
+
+## El cuadro de ataque que se ve: si lanza (shuriken del ninja) y los modelos traen esos cuadros, el del lanzamiento.
+static func cuadro_ataque(cuadro: int, lanza: bool, modelos: int) -> int:
+	if lanza and modelos > CUADRO_LANZA2 and (cuadro == CUADRO_ATAQUE1 or cuadro == CUADRO_ATAQUE2):
+		return cuadro + (CUADRO_LANZA1 - CUADRO_ATAQUE1)
+	return cuadro
 
 
 static var _compartido: ShaderMaterial = null
@@ -130,7 +148,7 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara :=
 	var material := ShaderMaterial.new()
 	material.shader = load("res://juego3d/materiales/voxel.gdshader")
 	var lista: Array[Node3D] = []
-	for cuadro in CUADROS:
+	for cuadro in CUADROS + (CUADROS_LANZA if tiene_lanza(c) else []):
 		var n: Node3D = (load("res://arte3d/personajes/%s/%s.glb" % [c, cuadro]) as PackedScene).instantiate()
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = material
@@ -169,7 +187,8 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 		estilo.set_shader_parameter("aura", brillo.get(eq[slot], 0.0))
 		estilo.set_shader_parameter("tinte_aura", tono.get(eq[slot], Color.WHITE))
 		materiales[slot] = estilo
-	for cuadro in CUADROS:
+	# sin arma no hay shuriken: los cuadros del lanzamiento no van (ataca con el zarpazo)
+	for cuadro in CUADROS + (CUADROS_LANZA if tiene_lanza(c) and not sin_arma else []):
 		var raiz := Node3D.new()
 		var tag: String = cuadro
 		if sin_arma and cuadro.begins_with("ataque"):

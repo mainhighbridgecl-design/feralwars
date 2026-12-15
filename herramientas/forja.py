@@ -182,6 +182,16 @@ CARTAS = {
     "lince_salvaje": ("arma", {"stats": {"critico": 4}}, "+4 Crítico"),
     "jabali_bravo": ("armadura", {"stats": {"defensa": 6}}, "+6 Defensa"),
     "lobo_alfa": ("zapatos", {"velocidad": 5}, "+5% de velocidad de movimiento"),
+    # minijefes nuevos, Nv 38–57 (herramientas/minijefes_nuevos.py)
+    "aguila_cumbres": ("casco", {"stats": {"critico": 5}, "salto": 0.5}, "Ojo de rapaz: +5 Crítico y +0,5 bloques de salto"),
+    "hiena_carronera": ("arma", {"proc": {"estado": "aterrorizado", "prob": 0.05, "dur": 1.0, "valor": 0}, "robo_vida": 0.03},
+                        "5% de aterrorizar durante 1 s y robas el 3% del daño que haces como vida"),
+    "armadillo_acorazado": ("pantalones", {"stats": {"defensa": 8}, "espinas": 0.04},
+                            "+8 Defensa y devuelve el 4% del daño cuerpo a cuerpo recibido"),
+    "cangrejo_ermitano": ("armadura", {"escudo": {"umbral": 0.35, "pct": 0.10, "espera": 60.0}},
+                          "Al bajar del 35% de vida te metes en tu caparazón: escudo del 10% de tu vida máxima (cada 60 s)"),
+    "pantera_selva": ("arma", {"noche": 0.10, "proc": {"estado": "debilitado", "prob": 0.06, "dur": 3.0, "valor": 20}},
+                      "+10% de daño de noche y 6% de debilitar al enemigo (−20% de daño) durante 3 s"),
 }
 MONSTRUOS = os.path.join(RAIZ, "juego", "datos", "monstruos.json")
 

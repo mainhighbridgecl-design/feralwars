@@ -70,18 +70,25 @@ def _campamentos(puntos, rangos):
     return [(g["tipo"], sum(q["x"] for q in g["pts"]) / len(g["pts"]), sum(q["z"] for q in g["pts"]) / len(g["pts"])) for g in grupos]
 
 
-def _minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, r, E, OX, OZ):
-    """Un Lince salvaje, un Jabalí bravo y un Lobo alfa (herramientas/minijefes_monturas.py) en cada isla, en su zona.
-    Van al final del archivo: los campamentos de arriba no cambian (los índices de la red siguen siendo los mismos)."""
-    spec = importlib.util.spec_from_file_location("minijefes_monturas", os.path.join(RAIZ, "herramientas", "minijefes_monturas.py"))
-    mj = importlib.util.module_from_spec(spec)
+def _modulo(nombre):
+    spec = importlib.util.spec_from_file_location(nombre, os.path.join(RAIZ, "herramientas", nombre + ".py"))
+    mod = importlib.util.module_from_spec(spec)
     with contextlib.redirect_stdout(io.StringIO()):
-        spec.loader.exec_module(mj)
+        spec.loader.exec_module(mod)
+    return mod
+
+
+def _minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, r, E, OX, OZ, lista=None):
+    """Un Lince salvaje, un Jabalí bravo y un Lobo alfa (herramientas/minijefes_monturas.py) en cada isla, en su zona.
+    Van al final del archivo: los campamentos de arriba no cambian (los índices de la red siguen siendo los mismos).
+    `lista`: [(id, zona)] (por omisión los de las monturas). Las zonas del continente central no tienen equivalente."""
+    if lista is None:
+        lista = [(mid, zona) for mid, _nombre, _base, zona, *_ in _modulo("minijefes_monturas").MINIJEFES]
     VIS, camino, puente, lava, zona_de_celda = T["VISIBLES"], T["camino"], T["puente"], T["lava"], T["zona_de_celda"]
     ocupadas = [celda(p["x"], p["z"]) for p in existentes + salida]
     puestos = []
-    for mid, _nombre, _base, zona, *_ in mj.MINIJEFES:
-        k = zona if que == "gatos" else EQUIVALENTE[zona]
+    for mid, zona in lista:
+        k = zona if que != "perros" else EQUIVALENTE.get(zona)
         if k not in T["ZONAS"]:
             continue
         cand = []
@@ -111,7 +118,12 @@ def main():
     lista = json.load(open(DATOS, encoding="utf-8"))["monstruos"]
     rangos = {m["id"]: m["rango"] for m in lista}
     existentes = json.load(open(INDICE, encoding="utf-8"))["monstruos"]
-    salida, resumen, minijefes = [], [], []
+    salida, resumen, minijefes, nuevos_mj = [], [], [], []
+    import sys
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    mn = _modulo("minijefes_nuevos")                       # águila, hiena, armadillo, cangrejo ermitaño, pantera
+    sys.argv = argv
+    lista_nuevos = [(mid, zona) for mid, _n, _b, zona, *_ in mn.NUEVOS]
     for que in ("gatos", "perros", "centro"):
         T = _continente(gm, que)
         OX, OZ, SEM = T["OX"], T["OZ"], T["SEM"]
@@ -163,7 +175,13 @@ def main():
         if que != "centro":
             rm = random.Random(4200 + SEM)                                           # su propio azar: no mueve los campamentos
             minijefes.extend(_minijefes(T, que, existentes, salida + minijefes, celda, lejos_de, mazmorras, jefes, rm, E, OX, OZ))
+        # los minijefes nuevos (Nv 38–57) van después de todo, con su propio azar: nada de lo anterior se mueve
+        T_ = (T, celda, lejos_de, mazmorras, jefes, E, OX, OZ, SEM)
+        nuevos_mj.append((que, T_))
     salida += minijefes
+    for que, (T, celda, lejos_de, mazmorras, jefes, E, OX, OZ, SEM) in nuevos_mj:
+        rn = random.Random(5300 + SEM)
+        salida += list(_minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, rn, E, OX, OZ, lista_nuevos))
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump({"nota": "Campamentos extra para farmear (herramientas/campamentos.py). Se suman a los de mundo/indice.json.",
                    "monstruos": salida}, f, ensure_ascii=False, indent=1)

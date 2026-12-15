@@ -1091,7 +1091,9 @@ local function prob_critico(pr)
   return math.min(0.6, 0.05 + 0.02 * stat(pr, "critico"))
 end
 
--- Experiencia por derrotar un monstruo (del cliente): de su zona y a un ritmo razonable.
+-- Experiencia por derrotar un monstruo: de su zona y a un ritmo razonable. parte: fracción de la experiencia
+-- (party con experiencia compartida; 0 = solo el botín); con_oro: si le toca el botín (el oro va con el botín).
+-- Devuelve la experiencia que sumó (0 si solo le tocó el botín) o nil si se rechazó.
 -- Oro de una derrota (mercado.json): a veces muy poco (normales), siempre un poco más (minijefes y jefes).
 local function oro_de(m)
   local r = (MERCADO.oro or {})[m.rango] or (MERCADO.oro or {}).normal
@@ -1100,7 +1102,9 @@ local function oro_de(m)
   return math.random(math.max(1, math.ceil(n / 2)), math.max(1, n))
 end
 
-local function exp_monstruo(state, yo, datos, dispatcher)
+local function exp_monstruo(state, yo, datos, dispatcher, parte, con_oro)
+  parte = parte or 1
+  if con_oro == nil then con_oro = true end
   local m = MONSTRUOS[datos.monstruo]
   if not m or not yo.x then
     return
@@ -1124,11 +1128,11 @@ local function exp_monstruo(state, yo, datos, dispatcher)
   yo.derrotas = recientes
   local extra = 0                                   -- cartas de experiencia (Ardilla bellotera)
   for _, e in ipairs(efectos_puestos(yo.progreso)) do extra = extra + (tonumber(e.exp) or 0) end
-  local exp = math.floor(m.exp * (1 + extra / 100) + 0.5)
+  local exp = math.floor(m.exp * (1 + extra / 100) * parte + 0.5)
   if exp > 0 and sumar_exp(yo.progreso, exp) > 0 and yo.presencia then
     P.guardar_seguro({ { user_id = yo.presencia.user_id, value = valor_guardable(yo) } })   -- subió de nivel
   end
-  local oro = oro_de(m)
+  local oro = con_oro and oro_de(m) or 0
   local mr = P.mejora_pasiva(yo, "manos_rapidas")    -- Manos rápidas (Gato negro): +15% de oro (sube con el rango)
   if oro > 0 and mr > 0 then
     local x = oro * (1 + 0.15 * mr)
@@ -1138,7 +1142,7 @@ local function exp_monstruo(state, yo, datos, dispatcher)
     yo.oro = (yo.oro or 0) + oro
     dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = yo.oro, ganado = oro }), { yo.presencia })
   end
-  return true
+  return exp
 end
 
 local function mejora_rango(pr, id)
@@ -1347,6 +1351,17 @@ function P.mult_tope(pr)
   return 1.5 * (1 + pct_cartas(pr, "critico_danio") / 100) * (1 + math.max(0, pct_cartas(pr, "danio")) / 100) * P.TOPE_MULT
 end
 
+-- Lo que cura una habilidad (sin el margen de dar_cura): para "top curación" en los jefes.
+function P.cura_de(mec, vm, m, du)
+  local c = 0
+  if mec.cura then c = c + mec.cura / 100 * vm * m end
+  if mec.cura_s then c = c + mec.cura_s / 100 * vm * m * ((mec.duracion or 1) + (du or 0)) end
+  return c
+end
+
+-- La pone la partida del mundo (fauna compartida): anota la curación en las peleas con minijefes y jefes.
+function P.curacion_dada() end
+
 -- Cura que el cliente puede informar (OP_CURA): la dan las habilidades y pociones validadas y el robo de vida.
 function P.dar_cura(j, cantidad)
   j.cura_permitida = math.min((j.cura_permitida or 0) + math.max(0, cantidad), 3 * P.vm_de(j))
@@ -1552,6 +1567,7 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   local du = P.duracion_extra(yo, datos.id)
   if mec.cura then P.dar_cura(yo, mec.cura / 100 * vm * m * 1.5) end
   if mec.cura_s then P.dar_cura(yo, mec.cura_s / 100 * vm * m * ((mec.duracion or 1) + du) * 1.2) end   -- %/s
+  P.curacion_dada(state, id_yo, yo, P.cura_de(mec, vm, m, du))
   if (mec.forma == "propio" or mec.forma == "circulo") and mec.mejora and mec.mejora.sin_ko then
     yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
   end
@@ -1663,6 +1679,7 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
     local du = P.duracion_extra(yo, datos.id)
     if l.mec.cura then P.dar_cura(otro, l.mec.cura / 100 * vm * m * 1.5) end
     if l.mec.cura_s then P.dar_cura(otro, l.mec.cura_s / 100 * vm * m * ((l.mec.duracion or 1) + du) * 1.2) end
+    P.curacion_dada(state, id_yo, yo, P.cura_de(l.mec, vm, m, du))
     if l.mec.mejora and l.mec.mejora.sin_ko then
       otro.sin_ko_hasta = state.tick + (l.mec.duracion or 1) * TICKS
     end
@@ -2221,7 +2238,7 @@ local function social_enviar(dispatcher, state, id, vista)
     for _, uid in ipairs(p.miembros) do
       table.insert(m, { id = uid, nombre = p.nombres[uid], aqui = state.jugadores[uid] ~= nil })
     end
-    d.party = { lider = p.lider, miembros = m }
+    d.party = { lider = p.lider, miembros = m, reparto = P.reparto_party(p) }
   end
   if vista and j.gremio==vista.nombre then
     d.gremio=vista
@@ -2242,6 +2259,16 @@ local function gremio_avisar(dispatcher,state,g)
     local j=state.jugadores[uid]
     if j and j.gremio==g.nombre then social_enviar(dispatcher,state,uid,vista) end
   end
+end
+
+-- Configuración del reparto de la party (la cambia el líder): experiencia "individual" (toda para el que pegó
+-- primero) o "compartida" (en partes iguales entre los de la party que están cerca), y botín "individual" (para
+-- el que pegó primero) o "turnos" (por turnos entre los de la party que están cerca). Solo en monstruos normales.
+P.REPARTO_EXP = { individual = true, compartida = true }
+P.REPARTO_BOTIN = { individual = true, turnos = true }
+function P.reparto_party(p)
+  p.reparto = p.reparto or { exp = "compartida", botin = "individual" }
+  return p.reparto
 end
 
 local function party_avisar(dispatcher, state, p)
@@ -2335,6 +2362,14 @@ local function social_accion(dispatcher, state, id, yo, d)
     party_avisar(dispatcher, state, p)
   elseif que == "party_salir" then
     party_salir(dispatcher, state, id)
+  elseif que == "party_reparto" then
+    local p = yo.party and state.parties[yo.party]
+    if not p then return end
+    if p.lider ~= id then return sistema(dispatcher, yo, "Solo el líder cambia el reparto") end
+    local r = P.reparto_party(p)
+    if P.REPARTO_EXP[d.exp] then r.exp = d.exp end
+    if P.REPARTO_BOTIN[d.botin] then r.botin = d.botin end
+    party_avisar(dispatcher, state, p)
   elseif que == "gremio_crear" then
     local nombre = type(d.nombre) == "string" and d.nombre:gsub("^%s+", ""):gsub("%s+$", "") or ""
     if yo.gremio then return sistema(dispatcher, yo, "Ya estás en un gremio") end
@@ -2765,6 +2800,62 @@ local aventura_datos = leer_json("datos/aventura.json")
 local aventura = require("aventura").crear(aventura_datos,TICKS,MONSTRUOS)
 local fauna = require("fauna_astra").crear(INDICE, leer_json("datos/campamentos.json"),
   leer_json("datos/monstruos.json"), TICKS, aventura_datos.sucesos)
+P.curacion_dada = function(state, id, j, cantidad) fauna.curacion(state, id, j, cantidad) end
+
+local PARTY_CERCA = 40          -- bloques del monstruo: los de la party que entran al reparto de un monstruo normal
+
+-- Monstruo compartido derrotado: experiencia y botín según el reparto (fauna_astra.repartir) y, en los normales,
+-- según la party del que pegó primero. A cada uno le llega 73 {i, gen, tipo, exp, botin, ultimo, puestos}: suma esa
+-- experiencia y, si botin, saca el botín del monstruo (el oro va con el botín y lo da el servidor).
+function P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
+  local recibe = {}
+  local function anotar(id)
+    recibe[id] = recibe[id] or { parte = 0, botin = false }
+    return recibe[id]
+  end
+  if reparto.rango == "minijefe" or reparto.rango == "jefe" then
+    for id in pairs(reparto.exp) do anotar(id).parte = 1 end
+    for id, puestos in pairs(reparto.botin) do
+      local r = anotar(id)
+      r.botin, r.puestos = true, puestos
+    end
+  elseif reparto.ganador then
+    local g = reparto.ganador
+    local jg = state.jugadores[g]
+    local p = jg and jg.party and state.parties and state.parties[jg.party]
+    local cerca = { g }
+    if p then
+      for _, uid in ipairs(p.miembros) do
+        local o = state.jugadores[uid]
+        if uid ~= g and o and o.ko == 0 and o.party == jg.party and o.x and o.z
+            and (o.x - f.x) ^ 2 + (o.z - f.z) ^ 2 <= PARTY_CERCA ^ 2 then
+          cerca[#cerca + 1] = uid
+        end
+      end
+    end
+    local cfg = p and P.reparto_party(p) or { exp = "individual", botin = "individual" }
+    if cfg.exp == "compartida" then
+      for _, uid in ipairs(cerca) do anotar(uid).parte = 1 / #cerca end
+    else
+      anotar(g).parte = 1
+    end
+    local dueno = g
+    if cfg.botin == "turnos" and #cerca > 1 then
+      p.turno = (p.turno or 0) + 1
+      dueno = cerca[(p.turno - 1) % #cerca + 1]
+    end
+    local r = anotar(dueno)
+    r.botin, r.puestos = true, dueno == g and reparto.botin[g] or { "party" }
+  end
+  for id, r in pairs(recibe) do
+    local j = state.jugadores[id]
+    local exp = j and exp_monstruo(state, j, { monstruo = tipo }, dispatcher, r.parte, r.botin)
+    if exp then
+      dispatcher.broadcast_message(73, nk.json_encode({ i = i, gen = gen, tipo = tipo, exp = exp, botin = r.botin,
+        ultimo = id == reparto.ultimo, puestos = r.puestos }), { j.presencia })
+    end
+  end
+end
 
 function M.match_init(_, params)
   if type(params) == "table" and type(params.bg) == "string" and BG.modos and BG.modos[params.bg] then
@@ -2983,13 +3074,11 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           end
           aventura.accion(state,msg.sender.user_id,datos,notificar,recompensar,limite)
         end
-      elseif (msg.op_code == 70 or msg.op_code == 71) and not state.bg and not yo.incursion then
+      elseif (msg.op_code == 70 or msg.op_code == 71 or msg.op_code == 77) and not state.bg and not yo.incursion then
         local limite = 0
         if msg.op_code == 71 then limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso))) end
-        fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen)
-          if exp_monstruo(state, yo, {monstruo=tipo}, dispatcher) then
-            dispatcher.broadcast_message(73, nk.json_encode({i=i,gen=gen,tipo=tipo}), {yo.presencia})
-          end
+        fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen,reparto,f)
+          P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
         end)
       elseif msg.op_code == OP_EXP_MONSTRUO and not yo.cerca and type(datos.monstruo) == "string" and not state.bg then
         exp_monstruo(state, yo, datos, dispatcher)

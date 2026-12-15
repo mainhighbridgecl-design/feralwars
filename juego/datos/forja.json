@@ -21323,6 +21323,25 @@
    "color": "#e8e0c8"
   },
   {
+   "id": "carta_aguila_cumbres",
+   "tipo": "carta",
+   "monstruo": "aguila_cumbres",
+   "nombre": "Carta de Águila de las Cumbres",
+   "tramo": 4,
+   "nivel": 38,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "casco",
+   "efectos": {
+    "stats": {
+     "critico": 5
+    },
+    "salto": 0.5
+   },
+   "texto": "Ojo de rapaz: +5 Crítico y +0,5 bloques de salto",
+   "color": "#9fd8ff"
+  },
+  {
    "id": "carta_dragon_esmeralda",
    "tipo": "carta",
    "monstruo": "dragon_esmeralda",
@@ -21364,6 +21383,28 @@
    "color": "#e8e0c8"
   },
   {
+   "id": "carta_hiena_carronera",
+   "tipo": "carta",
+   "monstruo": "hiena_carronera",
+   "nombre": "Carta de Hiena Carroñera",
+   "tramo": 5,
+   "nivel": 43,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "aterrorizado",
+     "prob": 0.05,
+     "dur": 1.0,
+     "valor": 0
+    },
+    "robo_vida": 0.03
+   },
+   "texto": "5% de aterrorizar durante 1 s y robas el 3% del daño que haces como vida",
+   "color": "#9fd8ff"
+  },
+  {
    "id": "carta_murcielago",
    "tipo": "carta",
    "monstruo": "murcielago",
@@ -21399,6 +21440,25 @@
    },
    "texto": "6% de quemar",
    "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_armadillo_acorazado",
+   "tipo": "carta",
+   "monstruo": "armadillo_acorazado",
+   "nombre": "Carta de Armadillo Acorazado",
+   "tramo": 5,
+   "nivel": 48,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "pantalones",
+   "efectos": {
+    "stats": {
+     "defensa": 8
+    },
+    "espinas": 0.04
+   },
+   "texto": "+8 Defensa y devuelve el 4% del daño cuerpo a cuerpo recibido",
+   "color": "#9fd8ff"
   },
   {
    "id": "carta_cangrejo_gigante",
@@ -21463,6 +21523,26 @@
    },
    "texto": "+8% de velocidad de ataque",
    "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_cangrejo_ermitano",
+   "tipo": "carta",
+   "monstruo": "cangrejo_ermitano",
+   "nombre": "Carta de Cangrejo Ermitaño Colosal",
+   "tramo": 6,
+   "nivel": 53,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "escudo": {
+     "umbral": 0.35,
+     "pct": 0.1,
+     "espera": 60.0
+    }
+   },
+   "texto": "Al bajar del 35% de vida te metes en tu caparazón: escudo del 10% de tu vida máxima (cada 60 s)",
+   "color": "#9fd8ff"
   },
   {
    "id": "carta_murcielago_cripta",
@@ -21536,6 +21616,28 @@
    },
    "texto": "Inmune al veneno",
    "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_pantera_selva",
+   "tipo": "carta",
+   "monstruo": "pantera_selva",
+   "nombre": "Carta de Pantera de la Selva",
+   "tramo": 6,
+   "nivel": 57,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "noche": 0.1,
+    "proc": {
+     "estado": "debilitado",
+     "prob": 0.06,
+     "dur": 3.0,
+     "valor": 20
+    }
+   },
+   "texto": "+10% de daño de noche y 6% de debilitar al enemigo (−20% de daño) durante 3 s",
+   "color": "#9fd8ff"
   },
   {
    "id": "carta_pulga_selva",

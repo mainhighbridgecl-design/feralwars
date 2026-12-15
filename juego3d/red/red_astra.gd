@@ -17,6 +17,10 @@ func consultar_fauna(n: int, zona: Array) -> void:
 func golpear_fauna(i: int, gen: int, dano: int) -> void:
 	_enviar_dato(71, {"i": i, "gen": gen, "dano": dano})
 
+## Un monstruo compartido me pegó: el servidor lo anota para "quién aguantó más" (minijefes y jefes).
+func danio_fauna(i: int, gen: int, dano: int) -> void:
+	_enviar_dato(77, {"i": i, "gen": gen, "d": dano})
+
 func _recibir(m: Dictionary) -> void:
 	var md: Dictionary = m.get("match_data", {})
 	var op := int(md.get("op_code", 0))

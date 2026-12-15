@@ -104,6 +104,11 @@ def personaje(lado, p, paso=0, con_arma=True, desnudo=False):
         _garras(m, W, ("d", "i") if doble else ("d",), SUBE_MANO[lado])
         _pose_ataque(m, p, cuadro, W, POSES_ZARPAZO["doble" if doble else "simple"][cuadro])
         return m
+    if ataque and ataque.startswith("lanza"):
+        # lanzamiento (ninja de lejos): igual que el golpe, pero solo se mueve el brazo del shuriken
+        m = _personaje(lado, p, 1 if ataque == "lanza2" else 0, con_arma, brazos=0, desnudo=desnudo)
+        _pose_ataque(m, p, ataque, 15 + p.get("ancho", 0), POSES_LANZA[p["arma"]][ataque])
+        return m
     if ataque:
         # golpe: la pierna izquierda da un paso adelante; los brazos los mueve _pose_ataque
         m = _personaje(lado, p, 1 if ataque == "ataque2" else 0, con_arma, brazos=0, desnudo=desnudo)
@@ -302,7 +307,7 @@ POSES_ATAQUE = {
     "mandoble":     {"ataque1": {"d": (-150, 45)}, "ataque2": {"d": (65, -115)}},           # tajo de arriba abajo
     "garrote":      {"ataque1": {"d": (-145, 40)}, "ataque2": {"d": (60, -110)}},           # garrotazo
     "katana":       {"ataque1": {"d": (-150, 45)}, "ataque2": {"d": (65, -115)}},           # tajo de katana
-    "ninja":        {"ataque1": {"d": (-150, 45), "i": (-60, -60)}, "ataque2": {"d": (65, -115), "i": (95, 95)}},   # tajo y shuriken lanzado
+    "ninja":        {"ataque1": {"d": (-150, 45)}, "ataque2": {"d": (65, -115)}},           # de cerca: tajo del ninjatō (el shuriken quieto)
     "maza_escudo":  {"ataque1": {"d": (-140, 40), "i": (35, 35)}, "ataque2": {"d": (55, -105), "i": (25, 25)}},
     # dos armas: ataque1 = golpe derecho (la izquierda se prepara), ataque2 = golpe izquierdo (la derecha vuelve)
     "hachas":       {"ataque1": {"d": (60, -110), "i": (-150, 45)}, "ataque2": {"d": (-150, 45), "i": (60, -110)}},
@@ -314,6 +319,11 @@ POSES_ATAQUE = {
     "lanza_escudo": {"ataque1": {"d": (5, -90), "i": (40, 40)}, "ataque2": {"d": (85, -90), "i": (25, 25)}},       # estocada
     "arco":         {"ataque1": {"i": (80, 0), "d": (60, 60)}, "ataque2": {"i": (80, 0), "d": (-45, -45)}},       # tensar y soltar
     "ballesta":     {"ataque1": {"d": (80, 0)}, "ataque2": {"d": (72, 14)}},                 # apuntar y disparar
+}
+# Ninja (Husky): de lejos lanza el shuriken con la izquierda y el brazo del ninjatō no se mueve (15 dic 2026, pedido
+# por Rober). Cuadros "lanza1" (preparación) y "lanza2" (lanzamiento), aparte de ataque1 / ataque2 (el tajo).
+POSES_LANZA = {
+    "ninja": {"lanza1": {"i": (-60, -60)}, "lanza2": {"i": (95, 95)}},
 }
 HOMBRO = (21.5, 5.5)       # (y, z) del eje del hombro
 # Los gatos llevan la mano más arriba (dic 2026): la pata queda justo bajo el final de la manga, no a la altura de
@@ -438,6 +448,7 @@ def cabeza(m, lado, p, W):
     b, put = m.box, m.put
     PEL, PEL2, CLA, OJO = p["pelo"], p["pelo2"], p["claro"], p["ojo"]
     x0 = (W - 15) // 2
+    b(x0 + 2, 24, 2, 11, 1, 8, PEL)                          # cuello: une la cabeza con el cuerpo (antes quedaba 1 vóxel de aire)
     b(x0, 25, 1, 15, 11, 10, PEL)
     pat = p["patron"]
     if pat == "rayas":
@@ -941,6 +952,13 @@ CUADROS = [("quieto", 0), ("camina1", 1), ("camina2", -1)]
 CUADROS_ATAQUE = [("ataque1", "ataque1"), ("ataque2", "ataque2")]
 CUADROS_ZARPAZO = [("zarpazo1", "zarpazo1"), ("zarpazo2", "zarpazo2")]   # ataque sin arma (exportar_equipo.py)
 CUADROS_3D = CUADROS + CUADROS_ATAQUE
+# Solo los que tienen ataque a distancia aparte (POSES_LANZA: el ninja): el lanzamiento del shuriken.
+CUADROS_LANZA = [("lanza1", "lanza1"), ("lanza2", "lanza2")]
+
+
+def cuadros_3d(p):
+    """Los cuadros 3D de una raza: CUADROS_3D y, si lanza aparte (el ninja), también lanza1 / lanza2."""
+    return CUADROS_3D + (CUADROS_LANZA if p["arma"] in POSES_LANZA else [])
 
 
 def rot(v, n):

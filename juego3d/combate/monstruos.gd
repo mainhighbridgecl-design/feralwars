@@ -147,7 +147,17 @@ func _premio_fauna(d: Dictionary) -> void:
 	if int(_premios.get(i, -1)) >= int(d.gen):
 		return
 	_premios[i] = int(d.gen)
-	_recompensa(_datos[d.tipo])
+	if not d.has("exp"):
+		_recompensa(_datos[d.tipo])
+		return
+	# reparto del servidor: la experiencia que me tocó, el botín si me tocó y Hijo del Nilo si di el último golpe
+	var ficha: Dictionary = _datos[d.tipo]
+	if bool(d.get("ultimo", false)) and jugador != null and jugador.get("lanzador") != null:
+		jugador.lanzador.al_derrotar_enemigo()
+	if int(d.exp) > 0:
+		Red.progreso.sumar_exp(int(d.exp))
+	if bool(d.get("botin", false)):
+		_soltar_botin(ficha)
 
 func _process(delta: float) -> void:
 	for k in _vuelve_en.keys():

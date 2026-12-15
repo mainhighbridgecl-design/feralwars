@@ -547,6 +547,76 @@ def _():
     return sala(x, 1.0, 0.25)
 
 
+# ---- minijefes vivos (juego3d/combate/vida_animal.gd): cada tanto hacen su ruido
+
+@ef("animal_lince", -8)
+def _():
+    a = voz(520, 300, 0.45, "ia", vib=0.04, ronco=0.35, curva=0.8)          # bufido de gato montés
+    n, t = T(0.3)
+    b = paso_banda(ruido(n, 201), 1500, 6000) * np.exp(-t / 0.1) * 0.8     # fff
+    return sala(np.concatenate([b, a]), 0.5, 0.15)
+
+
+@ef("animal_lobo", -8)
+def _():
+    return sala(voz(330, 520, 1.1, "ouu", vib=0.03, ronco=0.08, curva=0.5), 1.0, 0.3)   # aullido corto
+
+
+@ef("animal_jabali", -7)
+def _():
+    n, t = T(0.5)
+    x = voz(115, 90, 0.5, "o", ronco=0.85, curva=0.6) + paso_bajo(ruido(n, 202), 400) * np.sin(np.pi * t / 0.5) * 0.6
+    return sala(x, 0.5, 0.12)
+
+
+@ef("animal_aguila", -9)
+def _():
+    def chillido(f, seg):
+        return voz(f, f * 0.7, seg, "ii", vib=0.08, ronco=0.25, curva=0.4)
+    x = np.concatenate([chillido(2100, 0.55), np.zeros(int(0.06 * SR)), chillido(1900, 0.22), np.zeros(int(0.05 * SR)),
+                        chillido(1800, 0.18)])                                 # kiiiii-ki-ki de rapaz
+    return sala(x, 1.4, 0.3)
+
+
+@ef("animal_hiena", -8)
+def _():
+    partes = []
+    for i in range(7):                                                        # la risa: jijiji que sube y se quiebra
+        f = 520 + i * 45 + (60 if i % 2 else 0)
+        partes += [voz(f, f * 1.15, 0.11, "i", vib=0.0, ronco=0.3, curva=1.0), np.zeros(int(0.045 * SR))]
+    return sala(np.concatenate(partes), 0.7, 0.2)
+
+
+@ef("animal_armadillo", -8)
+def _():
+    sn = []
+    for k in range(3):                                                        # olfatea: snf snf snf
+        n, t = T(0.09)
+        sn += [paso_banda(ruido(n, 203 + k), 600, 3200) * np.sin(np.pi * t / 0.09), np.zeros(int(0.06 * SR))]
+    n, t = T(0.35)
+    golpe = paso_bajo(ruido(n, 207), 220) * np.exp(-t / 0.06) * 1.2            # las placas chocan
+    return sala(np.concatenate(sn + [golpe]), 0.4, 0.1)
+
+
+@ef("animal_cangrejo", -9)
+def _():
+    out = []
+    for k in range(5):                                                        # clac-clac de la tenaza y burbujas
+        n, t = T(0.05)
+        out += [paso_banda(ruido(n, 210 + k), 1800, 7000) * np.exp(-t / 0.008) * 1.3, np.zeros(int((0.07 + 0.03 * (k % 2)) * SR))]
+    for k in range(4):
+        out += [voz(700 + k * 140, 1100 + k * 160, 0.05, "u", curva=0.5) * 0.4, np.zeros(int(0.04 * SR))]
+    return sala(np.concatenate(out), 0.6, 0.2)
+
+
+@ef("animal_pantera", -7)
+def _():
+    n, t = T(1.1)
+    x = voz(95, 70, 1.1, "aao", vib=0.06, ronco=0.9, curva=0.9)              # gruñido grave que retumba
+    x += paso_bajo(ruido(n, 215), 260) * np.sin(np.pi * t / 1.1) * 0.55
+    return sala(x, 0.9, 0.2)
+
+
 @ef("aleteo", -11)
 def _():
     n, t = T(0.32)

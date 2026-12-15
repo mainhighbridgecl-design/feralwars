@@ -56,10 +56,10 @@ def exportar_raza(lado, rid, p):
         for f_ in os.listdir(c):
             os.remove(os.path.join(c, f_))
     n = 0
-    for tag, paso in pv2.CUADROS_3D:
+    for tag, paso in pv2.cuadros_3d(p):
         glb(os.path.join(c_pers, f"{tag}.glb"), f"{nombre}_{tag}", pv2.personaje(lado, ph, paso).v, centro)
         n += 1
-    for tag, paso in pv2.CUADROS_3D + pv2.CUADROS_ZARPAZO:
+    for tag, paso in pv2.cuadros_3d(p) + pv2.CUADROS_ZARPAZO:
         cuerpo, pzs = eq.piezas(lado, ph, paso)
         _, pzs_m = eq.piezas(lado, p, paso)
         for slot in pzs:                         # la ropa del macho le calza tal cual (casco y arma van aparte)
@@ -67,7 +67,7 @@ def exportar_raza(lado, rid, p):
                 raise SystemExit(f"{nombre} {tag}: {slot} no calza igual que en el macho")
         glb(os.path.join(c_pers, f"cuerpo_{tag}.glb"), f"{nombre}_cuerpo_{tag}", cuerpo, centro)
         n += 1
-        if (tag, paso) in pv2.CUADROS_3D:           # el arma (sin arma, el zarpazo no la lleva)
+        if (tag, paso) in pv2.cuadros_3d(p):        # el arma (sin arma, el zarpazo no la lleva)
             for r, v in pzs["arma"].items():
                 if v:
                     glb(os.path.join(c_equi, f"arma_{r}_{tag}.glb"), f"{nombre}_arma_{r}_{tag}", v, centro)

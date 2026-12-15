@@ -324,6 +324,19 @@ func _armar_info() -> void:
 			for m in p.get("miembros", []):
 				nombres.append(str(m["nombre"]) + ("" if m.get("aqui", true) else " (fuera)"))
 			linea = "Party (%d/6): %s" % [nombres.size(), ", ".join(nombres)]
+			# reparto de monstruos normales: lo cambia el líder; los demás lo ven en la línea
+			var rp: Dictionary = p.get("reparto", {}) if p.get("reparto") is Dictionary else {}
+			var r_exp := str(rp.get("exp", "compartida"))
+			var r_botin := str(rp.get("botin", "individual"))
+			var t_exp := "Exp compartida" if r_exp == "compartida" else "Exp individual"
+			var t_botin := "Botín por turnos" if r_botin == "turnos" else "Botín individual"
+			if str(p.get("lider", "")) == Red.usuario_id:
+				botones.append([t_exp, func() -> void:
+					Red.reparto_party("individual" if r_exp == "compartida" else "compartida", r_botin)])
+				botones.append([t_botin, func() -> void:
+					Red.reparto_party(r_exp, "individual" if r_botin == "turnos" else "turnos")])
+			else:
+				linea += " · %s · %s" % [t_exp, t_botin]
 			botones.append(["Salir", func() -> void: Red.accion_social("party_salir")])
 		botones.push_front(["Invitar", func() -> void: _pedir_texto("party_invitar")])
 		if str(_invitacion.get("tipo", "")) == "party":
