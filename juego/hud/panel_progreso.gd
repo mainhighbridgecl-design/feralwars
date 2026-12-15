@@ -954,7 +954,10 @@ func _cinta_clase(pos: Vector2, tam: Vector2) -> void:
 	hex.size = Vector2(72, 76)
 	hex.tooltip_text = "%s (pasiva de raza): %s" % [str(pr.get("nombre", "")), str(pr.get("texto", ""))]
 	cinta.add_child(hex)
-	var lp := _texto_largo(str(pr.get("nombre", "")) + "\n" + str(pr.get("texto", "")), 18, Color.WHITE, tam.x - 28)
+	var texto_pr := str(pr.get("texto", ""))
+	# las pasivas largas (Husky) se salían de la cinta: letra más chica según el largo
+	var tam_pr := 18 if texto_pr.length() <= 110 else (15 if texto_pr.length() <= 170 else 13)
+	var lp := _texto_largo(str(pr.get("nombre", "")) + "\n" + texto_pr, tam_pr, Color.WHITE, tam.x - 28)
 	lp.position = Vector2(14, 600)
 	lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cinta.add_child(lp)
