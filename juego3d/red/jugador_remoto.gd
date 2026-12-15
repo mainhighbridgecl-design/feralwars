@@ -47,12 +47,10 @@ var visto := false:
 var aura_serena = 0.0                         # Aura serena equipada: mejora de su rango (0 si no la tiene)
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
 var _t_ataque := 0.0
-# pose ociosa: quieto unos segundos, el gato se lame y el perro se rasca (los mismos huesos que el jugador local)
-const Esqueleto := preload("res://juego3d/astra/esqueleto.gd")
-const OCIO_DESDE := 2.5                 # segundos quieto antes de armarle los huesos (el esqueleto espera otro poco)
-const OCIO_DISTANCIA := 28.0            # más lejos no vale la pena
-var _esqueleto: Esqueleto = null
-var _t_quieto := 0.0
+# pose ociosa (pose_ociosa.gd): quieto unos segundos, se sienta como un animal y se lame o se rasca
+const PoseOciosa := preload("res://juego3d/jugador/pose_ociosa.gd")
+const OCIO_DISTANCIA := 30.0            # más lejos no vale la pena armarla
+var _ocio: PoseOciosa = null
 var cuadro_activo := 0             # el cuadro que se ve (el efecto de las habilidades de arma sigue al arma)
 var _hab := [-100.0, 0.2, 1, 0.3]  # animación de una habilidad de arma (golpe_arma.gd)
 var _disparo_pendiente = null
@@ -292,7 +290,9 @@ func _process(delta: float) -> void:
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
-	_ocio(delta, activo == 0 and not anda and not ko and _montura == null and _t_ataque <= 0.0 and c_hab < 0)
+	var cam_o := get_viewport().get_camera_3d()
+	var cerca := cam_o != null and cam_o.global_position.distance_to(global_position) < OCIO_DISTANCIA
+	_pose_ociosa(delta, activo == 0 and not anda and not ko and _montura == null and _t_ataque <= 0.0 and c_hab < 0 and cerca)
 	if _montura != null and activo < _modelos.size():
 		_modelos[activo].transform = _montura.asiento   # sentado en la silla, con lo que se mueve la montura
 	var cam := get_viewport().get_camera_3d()
@@ -307,21 +307,20 @@ func _exit_tree() -> void:
 		_etiqueta.queue_free()
 
 
-## Pose ociosa de los otros jugadores: cuando llevan un rato quietos se les arman los huesos (juego3d/astra/esqueleto.gd)
-## y se lamen o se rascan; al moverse vuelven a su modelo de siempre.
-func _ocio(delta: float, quieto: bool) -> void:
-	if _esqueleto != null and not is_instance_valid(_esqueleto):
-		_esqueleto = null                      # cambió el equipo: los modelos (y sus huesos) se rehicieron
-	_t_quieto = _t_quieto + delta if quieto else 0.0
-	var cam := get_viewport().get_camera_3d()
-	var cerca := cam != null and cam.global_position.distance_to(global_position) < OCIO_DISTANCIA
-	if _t_quieto >= OCIO_DESDE and cerca and not _modelos.is_empty():
-		if _esqueleto == null:
-			_esqueleto = Esqueleto.new()
-			_modelos[0].add_child(_esqueleto)
-			_esqueleto.preparar(raza)
-		else:
-			_esqueleto.activar(true)
-		_esqueleto.animar(delta, false, 0.3, 0.0, 0.0)
-	elif _esqueleto != null and _esqueleto.activa:
-		_esqueleto.activar(false)
+## Igual que en jugador3d.gd: la copia en piezas se arma la primera vez que se queda quieto cerca de la cámara.
+func _pose_ociosa(delta: float, quieto: bool) -> void:
+	if _ocio != null and (not is_instance_valid(_ocio) or _modelos.is_empty() or _ocio.fuente != _modelos[0]):
+		if is_instance_valid(_ocio):
+			_ocio.queue_free()
+		_ocio = null
+	if _ocio == null:
+		if not quieto or _modelos.is_empty():
+			return
+		_ocio = PoseOciosa.new()
+		_ocio.name = "PoseOciosa"
+		_modelo.add_child(_ocio)
+		_ocio.transform = _modelos[0].transform
+		_ocio.preparar(_modelos[0], raza)
+	if _ocio.animar(delta, quieto, self):
+		for m in _modelos:
+			m.visible = false

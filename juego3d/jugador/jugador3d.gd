@@ -76,6 +76,9 @@ var _balanceo := 0.0
 var _fatiga := 0.0
 var _max_visual := 0
 const Esqueleto := preload("res://juego3d/astra/esqueleto.gd")
+const PoseOciosa := preload("res://juego3d/jugador/pose_ociosa.gd")
+var _ocio: PoseOciosa = null       # pose ociosa (en cuatro patas: se lame, se rasca...), ver pose_ociosa.gd
+var _ocio_visible := false
 var _esqueleto: Esqueleto
 var _por_piezas := false
 var _t_paso := 0.0
@@ -554,8 +557,35 @@ func _animar(delta: float) -> void:
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
+	var ocioso := activo == 0 and not _moviendo and not ko and _montura == null and is_on_floor() \
+			and not en_primera_persona() and _t_ataque <= 0.0 and c_hab < 0 and not control_externo and _calidad_visual < 3
+	_ocio_visible = _pose_ociosa(delta, ocioso)
 	if activo < _modelos.size():
 		_animar_postura(_modelos[activo], delta, c_hab >= 0)
+
+
+## Pose ociosa: quieto unos segundos, se sienta como un animal (pose_ociosa.gd). La copia en piezas se arma la primera
+## vez y se rehace si cambiaron los modelos (equipo, raza, sexo). true mientras se ve.
+func _pose_ociosa(delta: float, quieto: bool) -> bool:
+	if _ocio != null and (not is_instance_valid(_ocio) or _modelos.is_empty() or _ocio.fuente != _modelos[0]):
+		if is_instance_valid(_ocio):
+			_ocio.queue_free()
+		_ocio = null
+	if _ocio == null:
+		if not quieto or _modelos.is_empty():
+			return false
+		_ocio = PoseOciosa.new()
+		_ocio.name = "PoseOciosa"
+		modelo.add_child(_ocio)
+		_ocio.transform = _modelos[0].transform
+		_ocio.preparar(_modelos[0], raza)
+	var ve := _ocio.animar(delta, quieto, self)
+	if ve:
+		for m in _modelos:
+			m.visible = false
+		if _esqueleto and _esqueleto.activa:
+			_esqueleto.reposo()
+	return ve
 
 
 ## Solo la pose visible. No mueve la cámara, el cuerpo físico ni el punto de impacto.
@@ -581,7 +611,7 @@ func _animar_postura(pose: Node3D, delta: float, habilidad: bool) -> void:
 			articulacion.x = _balanceo*1.15
 		else:
 			articulacion.x = 0.065 * sin(_respiracion * 0.52)
-	if _esqueleto and _esqueleto.activa and cuadro_activo==0:
+	if (_esqueleto and _esqueleto.activa and cuadro_activo==0) or _ocio_visible:
 		articulacion = Vector3.ZERO
 	for mat in _materiales_pose:
 		mat.set_shader_parameter("articulacion", articulacion)
