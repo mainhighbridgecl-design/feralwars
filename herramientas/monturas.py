@@ -3,7 +3,9 @@
 Uso:  python3 herramientas/monturas.py
 
 - arte3d/monturas/<id>/{quieto,camina1,camina2}.glb   (montura.gd los carga y alterna camina1/camina2 al trotar)
-  y, en las que vuelan, vuela1.glb / vuela2.glb (alas abiertas arriba / abajo: aletea en el aire)
+  y, en las que vuelan, vuela.glb (alas abiertas). Cada .glb trae la montura en partes con su punto de giro
+  (cabeza, orejas, párpados, cola, alas: herramientas/monturas_vivas.py) para que montura.gd la haga respirar,
+  parpadear, mover las orejas y aletear o planear.
 - arte/hud/monturas/<id>.png                         (ícono de la pestaña Monturas)
 - referencias/monturas/monturas.png                  (cada montura sola y con un gato y un perro encima)
 
@@ -28,7 +30,6 @@ vx = pv2.vx
 CENTRO = (7.5, 5.5)            # centro de la silla (x, z): el mismo que el del torso del personaje
 CADERA = 11                    # alto de la cadera del personaje (sus piernas van de y 0 a 11)
 CUADROS = [("quieto", 0), ("camina1", 1), ("camina2", -1)]
-CUADROS_VUELO = [("vuela1", "arriba"), ("vuela2", "abajo")]   # solo las que vuelan (forja.py MONTURAS_QUE_VUELAN)
 
 CUERO, CUERO_D, ORO, BLANCO, NEGRO, ROSA = (120, 72, 40), (86, 50, 28), (236, 190, 70), (248, 246, 238), (28, 22, 24), (220, 130, 140)
 
@@ -100,85 +101,43 @@ def _salvaje(base, paso):
     return m
 
 
-def lince(paso=0):
-    m = _salvaje("lince", paso)
-    return m, silla(m, 21, (176, 46, 46), ORO)
+def _vivas():
+    global _rv
+    if _rv is None:
+        spec = importlib.util.spec_from_file_location("monturas_vivas", os.path.join(AQUI, "monturas_vivas.py"))
+        _rv = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_rv)
+    return _rv
 
 
-def lobo(paso=0):
-    m = _salvaje("lobo", paso)
-    return m, silla(m, 22, (52, 86, 170), (230, 230, 240))
+_rv = None
 
 
-def jabali(paso=0):
-    m = _salvaje("jabali", paso)
-    for k in [k for k in m.v if k[0] in (7, 8) and k[1] >= 20 and -2 <= k[2] <= 12]:
-        del m.v[k]                                     # la cresta de cerdas se corta donde va la silla y el jinete
-    return m, silla(m, 20, (70, 130, 60), ORO)
+def _piezas():
+    """Lo de este archivo que usa monturas_vivas.py (silla, patas, vóxeles, diseños de los minijefes)."""
+    import types
+    return types.SimpleNamespace(vx=vx, silla=silla, patas=patas, _minijefes=_minijefes)
 
 
-def ala_abierta(m, lado, alas, VD, MEMBRANA):
-    """Ala extendida desde el costado (x -3 o 17) hacia afuera, 15 vóxeles; la punta sube o baja según `alas`."""
-    pend = 0.55 if alas == "arriba" else -0.45
-    for d in range(1, 16):
-        x = -3 - d if lado < 0 else 17 + d
-        y = 20 + int(round(pend * d))
-        z0 = -4 + int(d * 0.6)                    # el borde de atrás se acerca a la punta
-        for z in range(z0, 13):
-            m.put(x, y, z, MEMBRANA)
-        m.put(x, y + 1, 12, VD); m.put(x, y, 12, VD)    # hueso del borde de adelante
-        if d % 4 == 0:
-            for z in range(z0, 12):
-                m.put(x, y, z, VD)                # varillas
-    m.put(-19 if lado < 0 else 33, 20 + int(round(pend * 16)) + 1, 12, ORO)
+def lince(cuadro="quieto"):
+    return _vivas().salvaje(_piezas(), "lince", cuadro, (21, (176, 46, 46), ORO))
 
 
-def dragon_esmeralda(paso=0, alas=None):
-    """alas=None: de pie, alas plegadas. "arriba" / "abajo": volando (alas abiertas, patas recogidas)."""
-    m = vx.Model(); b = m.box
-    V1, V2, VD, VL = (52, 160, 84), (40, 140, 72), (24, 92, 50), (120, 210, 120)
-    ORO_D, MARFIL = (206, 146, 42), (246, 236, 204)
-    patas(m, 9, 13, -6, V2, VD, 0 if alas else paso, ancho=5)
-    if alas:
-        m.v = {k: c for k, c in m.v.items() if k[1] >= 5}          # patas recogidas
-        for (x, y, z), c in list(m.v.items()):
-            if y in (5, 6):
-                m.v[(x, y, z)] = VD
-    b(-2, 9, -8, 19, 13, 27, V1)                       # lomo y 9..21
-    b(0, 8, -6, 15, 1, 23, ORO)                        # panza dorada
-    for z in range(-7, 18, 3):
-        b(-2, 9, z, 19, 1, 1, VD)                      # escamas oscuras en franjas
-    rnd = random.Random(11)
-    for _ in range(40):
-        m.put(rnd.choice([-2, 16]), rnd.randint(10, 20), rnd.randint(-7, 17), V2)
-    for lado in (-1, 1):                               # alas: abiertas al volar, plegadas a los lados si no
-        if alas:
-            ala_abierta(m, lado, alas, VD, (60, 120, 90))
-            continue
-        x = -5 if lado < 0 else 18
-        b(x, 14, -6, 2, 10, 16, VD)
-        b(x, 15, -5, 2, 8, 14, (60, 120, 90))
-        for z in range(-6, 10, 4):
-            b(x, 24, z, 2, 1, 2, VD)
-        b(x, 24, 10, 2, 4, 2, VD); b(x, 28, 11, 2, 1, 1, ORO)
-    for i in range(5):                                 # cuello largo
-        b(1, 15 + i * 2, 16 + i * 2, 13, 7, 4, V1)
-        b(5, 15 + i * 2, 20 + i * 2, 5, 3, 1, ORO)
-    b(0, 25, 24, 15, 9, 9, V1)                         # cabeza
-    b(3, 24, 33, 9, 5, 4, V1)                          # hocico
-    b(3, 24, 33, 9, 1, 4, ORO)
-    m.put(4, 28, 36, NEGRO); m.put(10, 28, 36, NEGRO)  # narinas
-    ojos(m, (1, 12), 29, 33, (255, 236, 80))
-    for x in (1, 12):                                  # cuernos de marfil
-        b(x, 34, 25, 2, 3, 2, MARFIL); b(x, 37, 24, 2, 2, 2, MARFIL); m.put(x, 39, 23, ORO_D)
-    for z in range(-7, 0, 2):
-        b(7, 22, z, 1, 2, 1, ORO)                      # crestas detrás de la silla
-    for i in range(10):                                # cola larga con crestas
-        y = max(9, 16 - i)
-        b(4 + i // 4, y, -9 - i * 2, 7 - i // 2, 4, 2, V1)
-        m.put(7, y + 4, -9 - i * 2, ORO)
-    b(6, 9, -30, 3, 3, 2, ORO)
-    return m, silla(m, 22, (150, 20, 34), ORO)
+def lobo(cuadro="quieto"):
+    return _vivas().salvaje(_piezas(), "lobo", cuadro, (22, (52, 86, 170), (230, 230, 240)))
+
+
+def _sin_cresta(v):
+    """La cresta de cerdas del jabalí se corta donde va la silla y el jinete."""
+    return [k for k in v if k[0] in (7, 8) and k[1] >= 20 and -2 <= k[2] <= 12]
+
+
+def jabali(cuadro="quieto"):
+    return _vivas().salvaje(_piezas(), "jabali", cuadro, (20, (70, 130, 60), ORO), _sin_cresta)
+
+
+def dragon_esmeralda(cuadro="quieto"):
+    return _vivas().dragon(_piezas(), cuadro)
 
 
 MONTURAS = [("lince", lince), ("lobo", lobo), ("jabali", jabali), ("dragon_esmeralda", dragon_esmeralda)]
@@ -187,12 +146,10 @@ VUELAN = {"dragon_esmeralda"}
 
 # ------------------------------------------------------------------ salida
 
-def _malla_hd(v):
-    """Alta resolución con pelaje y ojos que brillan, como los minijefes (centro de la silla fijo, pies en y = 0)."""
-    mj = _minijefes()
-    hd = mj._hd()
-    hd.GLOW |= mj.GLOW
-    return mj._construir(hd, v, CENTRO, "", hd.F)
+def _modelo(r):
+    m = vx.Model()
+    m.v = _vivas().plano(r)
+    return m
 
 
 def con_jinete(montura, asiento, lado, p):
@@ -208,6 +165,7 @@ def con_jinete(montura, asiento, lado, p):
 
 
 def main():
+    rv = _vivas()
     sillas = {}
     hud = os.path.join(RAIZ, "arte", "hud", "monturas")
     ref = os.path.join(RAIZ, "referencias", "monturas")
@@ -219,28 +177,31 @@ def main():
     for mid, fn in MONTURAS:
         carpeta = os.path.join(RAIZ, "arte3d", "monturas", mid)
         os.makedirs(carpeta, exist_ok=True)
-        for tag, paso in CUADROS:
-            m, asiento = fn(paso)
-            P, N, T, C, I = _malla_hd(m.v) if mid in SALVAJES else e3.malla(m.v, CENTRO)
-            e3.escribir_glb(os.path.join(carpeta, f"{tag}.glb"), f"montura_{mid}_{tag}", P, N, T, C, I)
-        if mid in VUELAN:
-            for tag, alas in CUADROS_VUELO:
-                mv, _ = fn(0, alas)
-                P, N, T, C, I = e3.malla(mv.v, CENTRO)
-                e3.escribir_glb(os.path.join(carpeta, f"{tag}.glb"), f"montura_{mid}_{tag}", P, N, T, C, I)
-        m, asiento = fn(0)
+        for viejo in ("vuela1.glb", "vuela2.glb"):     # antes: dos cuadros de alas; ahora las alas se mueven solas
+            for arch in (viejo, viejo + ".import"):
+                if os.path.exists(os.path.join(carpeta, arch)):
+                    os.remove(os.path.join(carpeta, arch))
+        cuadros = [t for t, _ in CUADROS] + (["vuela"] if mid in VUELAN else [])
+        tri = 0
+        for tag in cuadros:
+            r, asiento = fn(tag)
+            partes = rv.mallas(r)
+            rv.escribir_glb(os.path.join(carpeta, f"{tag}.glb"), r, partes)
+            tri += sum(len(p[4]) // 3 for p in partes.values())
+        r, asiento = fn("quieto")
+        m = _modelo(r)
         sillas[mid] = round((asiento - CADERA) / 24.0, 3)
         icono = vx.render(m, 3)
         icono.thumbnail((256, 256), Image.LANCZOS)
         lienzo = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
         lienzo.paste(icono, ((256 - icono.width) // 2, (256 - icono.height) // 2))
         lienzo.save(os.path.join(hud, f"{mid}.png"))
-        filas.append([vx.render(fn(1)[0], 3), vx.render(m, 3),
+        filas.append([vx.render(_modelo(fn("camina1")[0]), 3), vx.render(m, 3),
                       vx.render(con_jinete(m, asiento, gato[0], gato[2]), 3),
                       vx.render(con_jinete(m, asiento, perro[0], perro[2]), 3)])
         if mid in VUELAN:                              # volando, con el gato encima
-            filas[-1].append(vx.render(con_jinete(fn(0, "arriba")[0], asiento, gato[0], gato[2]), 3))
-        print("ok", mid, "caras:", len(I) // 6, "silla:", sillas[mid])
+            filas[-1].append(vx.render(con_jinete(_modelo(fn("vuela")[0]), asiento, gato[0], gato[2]), 3))
+        print("ok", mid, "triángulos:", tri, "silla:", sillas[mid])
     # hoja: una fila por montura (trotando, quieta, con un gato, con un perro)
     ancho = max(sum(i.width for i in f) + 40 * (len(f) + 1) for f in filas)
     alto = sum(max(i.height for i in f) + 40 for f in filas) + 40
