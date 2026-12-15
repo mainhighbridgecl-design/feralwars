@@ -624,7 +624,7 @@
   },
   {
    "id": "bg1_arma_punos",
-   "nombre": "Vendas de combate de cadete",
+   "nombre": "Puño de cadete",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -1300,7 +1300,7 @@
   },
   {
    "id": "bg2_arma_punos",
-   "nombre": "Vendas de combate de veterano",
+   "nombre": "Puño de veterano",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -1976,7 +1976,7 @@
   },
   {
    "id": "bg3_arma_punos",
-   "nombre": "Vendas de combate de campeón",
+   "nombre": "Puño de campeón",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2652,7 +2652,7 @@
   },
   {
    "id": "bg4_arma_punos",
-   "nombre": "Vendas de combate de leyenda",
+   "nombre": "Puño de leyenda",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
