@@ -43,6 +43,21 @@ func _ready() -> void:
 		var luz: Vector2 = ciclo._material.get_shader_parameter("luz_lunar")
 		assert(luz.is_equal_approx(Vector2.UP.rotated(i*PI/2)))
 	print("OK CIELO · 96 momentos, cuatro fases lunares y cuatro niveles de calidad")
+	# Comprobar la animación entre dos actualizaciones del sol, incluso con hora fija.
+	for fps in [30,60,120]:
+		ciclo._avance_nubes = 0.0
+		for i in fps:
+			ciclo._process(1.0/fps)
+			var avance: float = ciclo._material.get_shader_parameter("fase_viento")
+			assert(is_equal_approx(avance,(i+1.0)/fps/250.0))
+		ciclo.nubosidad = 1.0
+		ciclo._process(1.0/fps)
+		assert(is_equal_approx(ciclo._avance_nubes,1.0/250.0+1.0/(140.0*fps)))
+		ciclo.nubosidad = 0.0
+	ciclo._avance_nubes = 2.0-0.01/250.0
+	ciclo._process(0.02)
+	assert(is_equal_approx(ciclo._avance_nubes,0.01/250.0))
+	print("OK VIENTO · avance continuo a 30, 60 y 120 FPS y cambio de clima")
 	var clima := preload("res://juego3d/astra/clima.gd").new()
 	clima.objetivo = cam
 	clima.ciclo = ciclo

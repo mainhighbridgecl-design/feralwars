@@ -9,7 +9,8 @@ uniform vec3 hacia_sol = vec3(0.596, 0.375, -0.710);
 uniform vec4 tinte_solar : source_color = vec4(1.0, 0.98, 0.94, 1.0);
 uniform float velo_estacional : hint_range(0.0, 1.0) = 0.0;
 
-// El controlador del punto 1 envía una vuelta de viento entre 0 y 1.
+// Dos vueltas del frente por una de la capa lejana, sin saltos al reiniciar.
+uniform float fase_estrellas = 0.0;
 uniform float fase_viento = 0.0;
 uniform bool mostrar_nubes = true;
 
@@ -95,7 +96,7 @@ vec3 temporal(vec3 v, float dia) {
 		float claridad = 0.5+0.5*cos(TAU*(avance*2.0+0.13));
 		vec3 perla = mix(vec3(0.60,0.65,0.755),vec3(1.0,0.88,0.75),claridad);
 		vec3 fondo = mix(perla,plomo,smoothstep(0.015,0.52,h+0.06*(techo-0.4)));
-		float volumen = textureLod(banco_tormenta,vec2(a+2.0*fase_viento,clamp(h*1.14,0.01,0.97)),1.22+lod*0.55).r;
+		float volumen = textureLod(banco_tormenta,vec2(a+0.5*fase_viento,clamp(h*1.14,0.01,0.97)),1.22+lod*0.55).r;
 		vec3 lejos = mix(vec3(0.25,0.27,0.34),vec3(0.68,0.69,0.74),volumen);
 		fondo = mix(fondo,lejos,0.51*(1.0-smoothstep(0.14,0.30,h)));
 		float filo = 1.0-smoothstep(0.0,0.096,abs(d+0.034));
@@ -175,7 +176,7 @@ void sky() {
 		}
 	}
 	if (cierre<1.0 && !AT_CUBEMAP_PASS) {
-		fondo = cielo_nocturno(fondo, v, s, fase_viento);
+		fondo = cielo_nocturno(fondo, v, s, fase_estrellas);
 	}
 	float dorado = 1.0 - smoothstep(0.01, 0.26, abs(s.y));
 	float franja_horizonte = 1.0 - smoothstep(0.0, 0.44, abs(v.y));
@@ -195,7 +196,7 @@ void sky() {
 		cima = mix(cima,sombra*1.32,tormenta*0.78);
 		sombra *= 1.0-tormenta*0.51;
 		float op = smoothstep(0.015,0.095,elev)*(1.0-0.73*sol*(1.0-tormenta));
-		float velo_alto = textureLod(cumulos,vec2(rumbo+fase_viento*2.0,min(elev*1.36,0.99)),1.0).b;
+		float velo_alto = textureLod(cumulos,vec2(rumbo+fase_viento*0.5,min(elev*1.36,0.99)),1.0).b;
 		float cubierta = smoothstep(0.57-0.48*tormenta,0.94-0.29*tormenta,velo_alto);
 		fondo = mix(fondo,mix(cima,sombra,tormenta),cubierta*(0.18+0.75*tormenta)*op*(1.0-smoothstep(0.52,0.73,elev)));
 		if (detalle && elev<0.32) {
@@ -203,7 +204,7 @@ void sky() {
 			fondo = estrato(fondo,lejos,op*0.56,mix(sombra,horizonte,0.33),cima,halo);
 		}
 		if (detalle && elev>0.20 && elev<1.22) {
-			vec2 altas = vec2(rumbo+fase_viento*2.0+0.37,(elev-0.36-0.10*sin(TAU*rumbo*2.0))*2.4+0.176);
+			vec2 altas = vec2(rumbo+fase_viento*0.5+0.37,(elev-0.36-0.10*sin(TAU*(rumbo*2.0+fase_viento)))*2.4+0.176);
 			float fina = (1.0-smoothstep(0.60,0.78,elev))*smoothstep(0.20,0.36,elev)*smoothstep(0.26,0.73,velo_alto);
 			fondo = estrato(fondo,altas,op*fina*0.49,mix(sombra,cima,0.54),cima,halo);
 		}

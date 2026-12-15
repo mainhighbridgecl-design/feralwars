@@ -123,7 +123,14 @@ func _ready() -> void:
 			_fase_fija = 0.25
 	_actualizar()
 
+# Vueltas acumuladas para que un cambio de clima sólo afecte la velocidad.
+# El reloj y la luz siguen a 10 Hz. El viento avanza en cada fotograma.
+var _avance_nubes := 0.0
+
 func _process(delta: float) -> void:
+	var velocidad := lerpf(1.0/250.0,1.0/140.0,smoothstep(0.0,1.0,nubosidad))
+	_avance_nubes = fposmod(_avance_nubes+delta*velocidad,2.0)
+	_material.set_shader_parameter("fase_viento",_avance_nubes)
 	_acumulado += delta
 	if _acumulado >= INTERVALO:
 		_acumulado = fmod(_acumulado, INTERVALO)
@@ -174,7 +181,7 @@ func _actualizar() -> void:
 	var astro := s if es_dia else -s
 	_material.set_shader_parameter("hacia_sol", s)
 	direccion_solar_actualizada.emit(s)
-	_material.set_shader_parameter("fase_viento", fposmod(segundos, 512.0) / 512.0)
+	_material.set_shader_parameter("fase_estrellas", fposmod(segundos, 512.0) / 512.0)
 
 	sol.look_at(sol.global_position - astro, Vector3.UP)
 	var sobre_horizonte := smoothstep(0.0, 0.23, maxf(astro.y, 0.0))
