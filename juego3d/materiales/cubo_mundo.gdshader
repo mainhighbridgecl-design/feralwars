@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_disabled;
 
 // Coordenadas absolutas para que el color continúe entre trozos, cubos y losas.
-// UV2.x: 0 sólido, 1 agua, 2 lava, 3 adorno, 4 pradera.
+// UV2.x: 0 sólido, 1 agua, 2 lava, 3 adorno, 4 pradera, 5 tierra.
 varying vec3 pos_mundo;
 varying float clase;
 
@@ -25,19 +25,37 @@ void vertex() {
 	clase = UV2.x;
 }
 
+// Cada semilla puede extenderse una casilla en X, en Z o en ambas.
+// Se consultan las vecinas en coordenadas globales para cruzar las costuras.
+float parches(vec2 p) {
+	vec2 celda = floor(p);
+	float h = hash21(celda);
+	float izquierda = hash21(celda - vec2(1.0, 0.0));
+	float atras = hash21(celda - vec2(0.0, 1.0));
+	float activo = max(1.0 - step(0.135, h), 1.0 - step(0.085, izquierda));
+	activo = max(activo, step(0.045, atras) * (1.0 - step(0.12, atras)));
+
+	vec2 local = fract(p) - 0.5;
+	vec2 ancho = vec2(0.44, 0.39) + 0.038 * fract(h * vec2(31.0, 59.0));
+	vec2 borde = abs(local) - ancho;
+	float d = max(borde.x, borde.y);
+	float aa = clamp(max(fwidth(p.x), fwidth(p.y)) * 0.52, 0.006, 0.18);
+	float interior = 1.0 - smoothstep(-aa, aa, d);
+	float canto = smoothstep(-aa, aa, d) - smoothstep(0.022-aa, 0.022+aa, d);
+	float relieve = (borde.x > borde.y ? local.x : local.y) * 1.5;
+	return activo * (interior * (0.72 + 0.45 * fract(h * 47.0)) - canto * relieve);
+}
+
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if (clase > 3.5) {
 		vec2 p = pos_mundo.xz;
-		float onda = sin(dot(p, vec2(0.16, 0.21))) * sin(dot(p, vec2(-0.32, 0.13)));
-		c *= 1.0 + 0.045 * onda;
-		// Motas aisladas, con posición y ancho variables dentro de cada sector.
-		vec2 sector = p * 0.43;
-		float h = hash21(floor(sector));
-		vec2 centro = 0.3 + 0.4 * fract(h * vec2(41.0, 97.0));
-		vec2 d = abs(fract(sector) - centro) - vec2(0.12 + h * 0.38, 0.13);
-		float mota = (1.0 - step(0.19, h)) * (1.0 - smoothstep(-0.005, 0.012, max(d.x,d.y)));
-		c += vec3(0.062, 0.044, 0.006) * mota;
+		if (clase < 4.5) {
+			float onda = sin(dot(p, vec2(0.16, 0.21))) * sin(dot(p, vec2(-0.32, 0.13)));
+			c *= 1.0 + 0.045 * onda;
+		}
+		vec3 tono = clase < 4.5 ? vec3(0.083, 0.069, 0.006) : vec3(0.085, 0.074, 0.052);
+		c += tono * parches(p);
 	} else if (clase > 1.5 && clase < 2.5) {
 		EMISSION = c * 1.75;
 	}
