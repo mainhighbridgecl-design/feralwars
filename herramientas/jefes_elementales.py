@@ -98,6 +98,27 @@ def degradado(cols, t):
     return mezcla(cols[i], cols[i + 1], t - i)
 
 
+def girar(m, grados):
+    """Gira el modelo entero alrededor del eje vertical (muestreo inverso, sin huecos)."""
+    a = math.radians(grados)
+    ca, sa = math.cos(a), math.sin(a)
+    viejo = m.v
+    xs = [p[0] for p in viejo]; zs = [p[2] for p in viejo]
+    r = int(max(max(abs(v) for v in xs), max(abs(v) for v in zs)) * 1.45) + 2
+    nuevo = {}
+    ys = sorted(set(p[1] for p in viejo))
+    for x in range(-r, r + 1):
+        for z in range(-r, r + 1):
+            sx = round(x * ca + z * sa)
+            sz = round(-x * sa + z * ca)
+            for y in ys:
+                c = viejo.get((sx, y, sz))
+                if c is not None:
+                    nuevo[(x, y, z)] = c
+    m.v = nuevo
+    return m
+
+
 def sello(m, r, linea, brillo, puntas=6, y=0, cz=0, salto=2):
     """Círculo mágico en el suelo: dos anillos, estrella de `puntas` y marcas de runas, del color del elemento."""
     n = int(r * 9)
@@ -2587,6 +2608,207 @@ def escorpion_magma():
 
 
 
+ORO_L = [(255, 248, 200), (255, 220, 110), (230, 170, 50), (180, 120, 30)]
+BLANCO_L = [(255, 255, 255), (244, 242, 236), (226, 224, 218)]
+PRISMA_L = [(255, 186, 214), (255, 222, 170), (255, 250, 180), (196, 250, 214), (176, 226, 255), (214, 196, 255)]
+
+
+def _ojo(m, c, r, iris=(80, 170, 255)):
+    """Ojo que mira hacia la cámara: blanco, iris y pupila según hacia dónde da cada vóxel."""
+    vista = (0.62, 0.42, 0.66)
+    def col(x, y, z):
+        d = (x - c[0], y - c[1], z - c[2])
+        n = math.sqrt(sum(k * k for k in d)) or 1
+        dot = sum(d[k] / n * vista[k] for k in range(3))
+        if dot > 0.9:
+            return (14, 10, 24)
+        if dot > 0.7:
+            return iris
+        return BLANCO_L[0]
+    bola(m, *c, r, r, r, col)
+
+
+# ============================================================================= LUZ 1 · El Ángel de los Mil Ojos
+def angel_mil_ojos():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(4)
+    C = (0, 48, 0)
+    sello(m, 28, ORO_L[2], ORO_L[0], 12, salto=5)
+    # núcleo de luz
+    bola(m, *C, 6.5, 6.5, 6.5, lambda x, y, z: degradado([BLANCO_L[0], ORO_L[0], ORO_L[1]], (math.dist((x, y, z), C) / 6.6) ** 3))
+    # tres anillos de oro entrelazados, cubiertos de ojos
+    anillos = [(17, (1, 0, 0), (0, 1, 0)), (20.5, (0, 0, 1), (0, 1, 0)), (24, (0.7, 0, 0.7), (0.0, 0.5, -0.86))]
+    for j, (r, u, v) in enumerate(anillos):
+        nu = math.sqrt(sum(k * k for k in u)); u = tuple(k / nu for k in u)
+        nv = math.sqrt(sum(k * k for k in v)); v = tuple(k / nv for k in v)
+        n = int(r * 7)
+        for k in range(n):
+            a = math.tau * k / n
+            p = tuple(C[i] + (u[i] * math.cos(a) + v[i] * math.sin(a)) * r for i in range(3))
+            bola(m, *p, 1.6, 1.6, 1.6, ORO_L[1] if k % 4 else ORO_L[2])
+        for k in range(9 + j * 2):
+            a = math.tau * (k + 0.5) / (9 + j * 2)
+            p = tuple(C[i] + (u[i] * math.cos(a) + v[i] * math.sin(a)) * r for i in range(3))
+            _ojo(m, p, 2.2 + (j == 0) * 0.3, [(80, 170, 255), (255, 190, 80), (170, 120, 255)][j])
+    # alas: tres pares de alas blancas de puntas doradas alrededor del núcleo
+    for sx in (-1, 1):
+        for par, (giro, largo) in enumerate(((50, 30), (10, 34), (-35, 26))):
+            base = (sx * 4, C[1] + 2 - par * 3, -6)
+            for i in range(10):
+                ang = math.radians(giro - 22 + i * 5)
+                punta = (sx * (5 + math.cos(ang) * largo), C[1] + math.sin(ang) * largo, -9 - par * 2)
+                tubo(m, [base, punta], [1.6, 0.6], lambda x, y, z, p=punta: ORO_L[1] if math.dist((x, y, z), p) < 4 else BLANCO_L[int(h(x, y, z) * 2.9)])
+    # rayos que salen del núcleo y polvo de luz
+    for k in range(12):
+        a = math.tau * k / 12
+        tubo(m, [(C[0] + math.cos(a) * 7, C[1] + math.sin(a) * 7, 2), (C[0] + math.cos(a) * 13, C[1] + math.sin(a) * 13, 3)], [0.6, 0.3], BLANCO_L[0])
+    for i in range(40):
+        m.put(rnd.uniform(-34, 34), rnd.uniform(6, 86), rnd.uniform(-26, 26), ORO_L[rnd.randint(0, 1)])
+    # haz de luz que baja del núcleo al sello
+    for y in range(1, 40, 2):
+        for k in range(10):
+            a = math.tau * k / 10 + y * 0.2
+            m.put(math.cos(a) * 2.2, y, math.sin(a) * 2.2, ORO_L[0] if k % 2 else BLANCO_L[0])
+    return m
+
+
+# ============================================================================= LUZ 2 · Mantis Orquídea del Alba
+def mantis_alba():
+    global ESC
+    ESC = 1.4
+    m = ModeloEscalado()
+    rnd = random.Random(9)
+    PETALO = [(255, 240, 246), (255, 214, 232), (250, 190, 220), (255, 250, 230)]
+
+    def petalo(x, y, z):
+        return PETALO[int(h(x, y, z) * 3.99)]
+
+    sello(m, 26, ORO_L[2], ORO_L[0], 6)
+    for i in range(10):                                            # flores de cristal en el suelo
+        a = math.tau * i / 10 + 0.3; r = rnd.uniform(14, 24)
+        c = (math.cos(a) * r, 0, math.sin(a) * r)
+        for k in range(5):
+            b = math.tau * k / 5
+            cono(m, c, (c[0] + math.cos(b) * 3, 2.5, c[2] + math.sin(b) * 3), 1, PRISMA_L[(i + k) % 6])
+        m.put(c[0], 2, c[2], ORO_L[1])
+    # abdomen en forma de pétalo, curvado hacia arriba atrás
+    for i in range(14):
+        t = i / 13
+        c = (0, 22 + t * 8, -4 - t * 16)
+        r = 4 + 8 * math.sin(math.pi * min(1, t * 1.1 + 0.05))
+        bola(m, *c, r, r * 0.5, 2.4, lambda x, y, z, t=t: PETALO[3] if (round(z) % 3 == 0) else petalo(x, y, z))
+    # tórax largo y erguido
+    tubo(m, [(0, 24, 0), (0, 40, 6), (0, 56, 10)], [4.2, 3.4, 3.2], petalo)
+    # cabeza triangular con ojos dorados enormes
+    HY, HZ = 60, 13
+    bola(m, 0, HY, HZ, 7, 4.5, 4, petalo)
+    for sx in (-1, 1):
+        bola(m, sx * 7, HY + 1.5, HZ, 3.4, 3.6, 3.4, lambda x, y, z: ORO_L[0] if h(x, y, z) > 0.5 else ORO_L[1])
+        m.put(sx * 7.5, HY + 2, HZ + 3.2, (30, 20, 10))
+        antena = curva((sx * 1.5, HY + 3, HZ), (sx * 8, HY + 14, HZ + 2), (sx * 16, HY + 18, HZ - 6), 14)
+        tubo(m, antena, [0.4] * len(antena), ORO_L[1])
+    cono(m, (0, HY - 2, HZ + 1), (0, HY - 6, HZ + 2), 1.4, PETALO[2])
+    # patas raptoras levantadas con hojas-guadaña de cristal prismático
+    for sx in (-1, 1):
+        hombro = (sx * 3, 50, 9)
+        codo = (sx * 13, 56, 17)
+        tubo(m, [hombro, codo], [2.2, 2], petalo)
+        bola(m, sx * 8, 53, 13, 3.4, 1.4, 3.4, PETALO[2])                # lóbulo de pétalo
+        hoja = curva(codo, (sx * 17, 70, 22), (sx * 10, 78, 30), 18)
+        for k, p in enumerate(hoja):
+            ancho = 4.4 * math.sin(math.pi * min(1, k / 15)) + 0.6
+            for w in range(int(ancho * 2) + 1):
+                for g in range(2):
+                    m.put(p[0] + sx * w * 0.5 + g * sx, p[1] - w * 0.3, p[2] - w * 0.4, PRISMA_L[k % 6] if w > 1 else BLANCO_L[0])
+        for k in range(6):                                              # dientes de la guadaña
+            p = hoja[2 + k * 2]
+            cono(m, p, (p[0] - sx * 1.5, p[1] - 2, p[2] + 1.5), 0.6, ORO_L[0])
+    # cuatro patas para caminar, con lóbulos de pétalo
+    for sx in (-1, 1):
+        for zz in (3, -3):
+            rod = (sx * 10, 26, zz * 2)
+            pie = (sx * 15, 0, zz * 3)
+            tubo(m, [(sx * 2, 26, zz), rod, pie], [1.2, 1, 0.6], petalo)
+            bola(m, *[(a + b) / 2 for a, b in zip((sx * 2, 26, zz), rod)], 2.6, 1, 2, PETALO[1])
+    # alas de cristal abiertas detrás, como un abanico de vitral
+    for sx in (-1, 1):
+        raiz = (sx * 1.5, 34, -3)
+        for i in range(8):
+            ang = math.radians(10 + i * 14)
+            largo = 18 + (4 - abs(i - 4)) * 2
+            punta = (sx * math.cos(ang) * largo * 1.1, 34 + math.sin(ang) * largo * 0.8, -8 - i * 0.8)
+            col = PRISMA_L[i % 6]
+            triangulo(m, raiz, punta, (sx * math.cos(ang + 0.1) * largo * 1.05, 34 + math.sin(ang + 0.1) * largo * 0.77, -8 - i * 0.8),
+                      lambda x, y, z, c=col, r=raiz, l=largo: mezcla(c, BLANCO_L[0], math.dist((x, y), (r[0], r[1])) / l * 0.7))
+            tubo(m, [raiz, punta], [0.4, 0.3], ORO_L[1])
+    girar(m, -32)                                                # de frente a la cámara: se le ven los ojos y las dos guadañas
+    return m
+
+
+# ============================================================================= LUZ 3 · Ballena del Alba
+def ballena_alba():
+    global ESC
+    ESC = 1.25
+    m = ModeloEscalado()
+    rnd = random.Random(15)
+
+    def piel(x, y, z):
+        if h(x, y, z, 3) > 0.985:
+            return ORO_L[0]                                          # estrellas en la piel
+        return BLANCO_L[int(h(x // 2, y // 2, z // 2) * 2.9)] if y > 36 else (214, 226, 240)
+
+    sello(m, 34, ORO_L[2], ORO_L[0], 8, salto=3)
+    # cuerpo: flota en diagonal, cabeza alta al frente
+    eje = curva((0, 34, -40), (0, 40, -6), (0, 52, 30), 30)
+    for i, p in enumerate(eje):
+        r = 2.4 + 12 * math.sin(math.pi * min(1, 0.12 + i / 30 * 0.9))
+        bola(m, *p, r * 0.92, r * 0.85, r * 0.9, piel)
+        if 10 < i < 28:                                              # surcos dorados del vientre
+            for k in range(-3, 4):
+                m.put(k * 2, p[1] - r * 0.82, p[2], ORO_L[2] if k % 2 else ORO_L[1])
+    # constelaciones doradas que le recorren el lomo
+    for k in range(5):
+        pts = [eje[6 + k * 4 + j] for j in range(4)]
+        pts = [(rnd.uniform(-6, 6), p[1] + 10 + rnd.uniform(0, 2), p[2]) for p in pts]
+        tubo(m, pts, [0.5] * len(pts), ORO_L[1])
+        for p in pts:
+            bola(m, *p, 1.1, 1.1, 1.1, BLANCO_L[0])
+    hx, hy, hz = eje[-3]
+    for sx in (-1, 1):
+        _ojo(m, (sx * 8.5, hy - 1, hz - 3), 1.6, (255, 200, 90))
+    # aletas largas de ballena jorobada, con borde de luz
+    for sx in (-1, 1):
+        p0 = eje[20]
+        aleta = curva((sx * 10, p0[1] - 6, p0[2]), (sx * 28, p0[1] - 16, p0[2] - 4), (sx * 40, p0[1] - 10, p0[2] - 16), 14)
+        tubo(m, aleta, [3.6 - k * 0.22 for k in range(len(aleta))], lambda x, y, z: ORO_L[0] if h(x, y, z) > 0.75 else BLANCO_L[1])
+    # cola con aletas que dejan estela
+    for sx in (-1, 1):
+        tubo(m, [(0, 34, -40), (sx * 10, 37, -48), (sx * 18, 42, -50)], [3, 2.2, 1], piel)
+    for i in range(50):                                              # estela de polvo de estrellas
+        t = rnd.uniform(0, 1)
+        m.put(rnd.uniform(-14, 14) * t, 34 + rnd.uniform(-6, 10), -48 - t * 26, ORO_L[rnd.randint(0, 1)] if i % 3 else BLANCO_L[0])
+    # templo pequeño de oro sobre el lomo, con un sol en la cúpula
+    t = eje[16]
+    base_y = t[1] + 12
+    m.box(-6, base_y, t[2] - 6, 12, 1, 12, ORO_L[2])
+    for x in (-5, 4):
+        for z in (-5, 4):
+            m.box(x, base_y + 1, t[2] + z, 1, 7, 1, BLANCO_L[0])
+    bola(m, 0, base_y + 9, t[2], 6, 3, 6, ORO_L[1], solo_si=lambda x, y, z: y >= base_y + 9)
+    bola(m, 0, base_y + 4, t[2], 2, 2, 2, lambda x, y, z: degradado([BLANCO_L[0], ORO_L[0]], math.dist((x, y, z), (0, base_y + 4, t[2])) / 2.2))
+    # cascada de luz que cae de su vientre al suelo
+    for k in range(14):
+        a = math.tau * k / 14
+        x0, z0 = math.cos(a) * 6, math.sin(a) * 6
+        for y in range(2, 26, 2):
+            m.put(x0 * (1 + (26 - y) * 0.02), y, z0 * (1 + (26 - y) * 0.02), ORO_L[0] if (y + k) % 4 else BLANCO_L[0])
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
@@ -2630,13 +2852,15 @@ ELEMENTOS = [
           "Abre la jaula del pecho y suelta la tormenta que tiene atrapada"]),
     ]),
     ("luz", "Luz", (255, 214, 130), (16, 22, 64), [
-        ("Aurelion, el León Alado del Sol", leon_solar,
-         ["Rugido solar: su melena estalla en rayos en todas direcciones", "Alas de prisma: parten la luz en 6 rayos de colores que barren la arena",
-          "Círculo de runas: dentro, él se cura; afuera, tú te quemas"]),
-        ("Seraphel, la Guardiana Celestial", guardiana_celestial,
-         ["Lanza de luz que atraviesa en línea", "Escudo del sol: refleja las habilidades", "Juicio: marca a uno y lo castiga desde el cielo"]),
-        ("Amunet, la Esfinge del Sol", esfinge_sol,
-         ["Hace un acertijo: quien falla queda ciego", "El disco solar dispara rayos que giran", "Los obeliscos la protegen hasta romperlos"]),
+        ("Ofaniel, el Ángel de los Mil Ojos", angel_mil_ojos,
+         ["Los anillos giran: cada ojo que te ve dispara un rayo", "Seis alas que barren la arena con luz cegadora",
+          "Si cierras los ojos (te das vuelta) no te ve, pero no puedes atacar"]),
+        ("Lysandra, la Mantis Orquídea del Alba", mantis_alba,
+         ["Guadañas de cristal que cortan en cruz", "Se disfraza entre las flores y ataca de sorpresa",
+          "Sus alas de vitral parten la luz en seis rayos de colores"]),
+        ("Selenia, la Ballena del Alba", ballena_alba,
+         ["Canto del alba: cura a sus aliados y ciega a los enemigos", "Cascada de luz que cae de su vientre",
+          "El templo de su lomo invoca guardianes de oro"]),
     ]),
     ("oscuridad", "Oscuridad", (200, 110, 255), (10, 4, 18), [
         ("Umbra, la Reina Araña del Abismo", arana_abismo,
@@ -2667,6 +2891,8 @@ def _fuente(nombre, tam):
 def _fondo(W, H, luz, oscuro):
     if luz == (255, 226, 60):                                   # eléctrico: cielo de tormenta azul, no amarillo
         luz = (70, 100, 210)
+    elif luz == (255, 214, 130):                                # luz: cielo azul del alba, para que el oro y el blanco resalten
+        luz = (70, 96, 180)
     elif luz == (255, 120, 40):                                 # fuego: noche de brasas, para que la lava resalte
         luz = (170, 50, 20)
     img = Image.new("RGB", (W, H), oscuro)
