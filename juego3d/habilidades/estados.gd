@@ -129,6 +129,7 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 			d["valor"] = valor + float(activos["maldito"]["valor"]) * maxf(0.0, (float(activos["maldito"]["hasta"]) - _ahora()) / float(activos["maldito"]["dur"]))
 		var lz = quien.get("lanzador") if quien != null and is_instance_valid(quien) else null
 		d["contagio"] = lz != null and lz.has_method("_pasiva") and lz._pasiva("contagio")
+		d["contagio_p"] = lz._pv("contagio") / 100.0 if d["contagio"] else 0.0     # 15% en el rango 1, sube con el rango
 		d["lanzador"] = lz
 		_salto_maldicion = false
 	if tipo == "aterrorizado" and valor <= 0.0:
@@ -322,7 +323,7 @@ func _process(delta: float) -> void:
 					var por_tic := float(d["valor"]) / maxf(1.0, float(d["dur"]))
 					if por_tic >= 1.0 and objetivo.has_method("recibir_golpe"):
 						objetivo.recibir_golpe(int(round(por_tic)))
-					if bool(d.get("contagio", false)) and randf() < 0.15 and not tiene("petrificado"):
+					if bool(d.get("contagio", false)) and randf() < float(d.get("contagio_p", 0.15)) and not tiene("petrificado"):
 						aplicar("petrificado", 1.0, 0.0, Vector3(d["desde"]), d.get("quien"))
 						var lz = d.get("lanzador")
 						if lz != null and is_instance_valid(lz):

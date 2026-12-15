@@ -216,12 +216,12 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 	return int(round(d))
 
 
-## Pasiva del Ninja: +15% de daño a quien tenga un control de estado.
+## Pasiva del Ninja: +15% de daño a quien tenga un control de estado (sube con su rango).
 func _golpe_al_indefenso(est: Estados) -> float:
 	if est == null or not est.con_control() or not _pasiva("golpe_al_indefenso"):
 		return 1.0
 	_brilla("golpe_al_indefenso")
-	return 1.15
+	return 1.0 + _pv("golpe_al_indefenso") / 100.0
 
 
 ## Pasiva de raza del Brujo (Labrador): +10% de daño a quien tenga un control de estado.
@@ -277,7 +277,7 @@ func al_recibir(danio: int, de: Node3D = null, fisico := true) -> int:
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
 		return 0
 	d *= 1.0 - mejora_valor("bloqueo") / 100.0
-	if _pasiva("bloqueo") and randf() < 0.2:
+	if _pasiva("bloqueo") and randf() < _pv("bloqueo") / 100.0:
 		d *= 0.5
 		_brilla("bloqueo")
 		Son.ef("bloqueo", jugador.global_position + Vector3(0, 1, 0))
@@ -322,6 +322,31 @@ func _pasiva(slug: String) -> bool:
 	return false
 
 
+## Número de la pasiva equipada según su rango (Progresion.PASIVAS_RANGO): 0 si no la tiene puesta.
+func _pv(slug: String, clave := "a") -> float:
+	return progreso.pasiva(slug, clave) if progreso else 0.0
+
+
+## Mejora de rango (1,0..1,6) de la pasiva equipada con ese nombre; 0 si no la tiene.
+func _mult_pasiva(slug: String) -> float:
+	if progreso == null:
+		return 0.0
+	for id in progreso.pasivas:
+		if str(id).ends_with("__" + slug):
+			return progreso.mejora(str(id))
+	return 0.0
+
+
+## Lo que manda el servidor por una pasiva de otro (Aura serena, Corriente): la mejora de su rango. Un servidor
+## viejo manda true (= rango 1); false, null o 0, que no la tiene.
+static func _mult_red(x) -> float:
+	if x is bool:
+		return 1.0 if x else 0.0
+	if x is float or x is int:
+		return clampf(float(x), 0.0, Progresion.mejora_de_rango(Progresion.RANGO_MAX))
+	return 0.0
+
+
 ## La pasiva actuó: su icono hexagonal brilla un instante sobre la cabeza (como mucho una vez por segundo).
 func _brilla(slug: String) -> void:
 	var ahora := _ahora()
@@ -338,8 +363,8 @@ func _brilla(slug: String) -> void:
 
 ## Cada 0,25 s mira a los aliados cerca (CERCA bloques, sin KO):
 ## - Lealtad (raza del Pastor alemán): a sus aliados cerca, +5% defensa y +5% daño.
-## - Aura serena (Angora, equipada): a sus aliados cerca, +8% defensa.
-## - Formación (Pastor, equipada): +3% defensa por cada aliado cerca (hasta +15%).
+## - Aura serena (Angora, equipada): a sus aliados cerca, +8% defensa (× la mejora de su rango).
+## - Formación (Pastor, equipada): +3% defensa por cada aliado cerca (hasta +15%), × la mejora de su rango.
 ## - Buen amigo (raza del Golden): sus aliados cerca recuperan 1% de vida por segundo.
 ## - Nariz de oro (raza del Beagle): los enemigos invisibles cerca se ven y se les puede apuntar.
 ## Las auras de varios del mismo tipo no se suman (dos Pastores cerca dan +5%, no +10%).
@@ -348,7 +373,7 @@ func _actualizar_auras() -> void:
 		return
 	var yo := jugador.global_position
 	var lealtad := false
-	var serena := false
+	var serena := 0.0                          # mejora de rango del Angora con Aura serena más alto cerca
 	var amigo := false
 	var cerca := 0
 	for o in get_tree().get_nodes_in_group("aliado_combate"):
@@ -360,16 +385,16 @@ func _actualizar_auras() -> void:
 		var rz := str(o.get("raza")).trim_prefix("gato_").trim_prefix("perro_")
 		lealtad = lealtad or rz == "pastor_aleman"
 		amigo = amigo or rz == "golden_retriever"
-		serena = serena or o.get("aura_serena") == true
+		serena = maxf(serena, _mult_red(o.get("aura_serena")))
 	var a := {}
 	var defensa := 0.0
 	if lealtad:
 		defensa += 5.0
 		a["danio"] = 5.0
-	if serena:
-		defensa += 8.0
+	if serena > 0.0:
+		defensa += Progresion.valor_pasiva_en("aura_serena", 1) * serena
 	if _pasiva("formacion") and cerca > 0:
-		defensa += minf(15.0, 3.0 * cerca)
+		defensa += minf(_pv("formacion", "b"), _pv("formacion") * cerca)
 		if cerca > _formacion:
 			_brilla("formacion")
 	_formacion = cerca
@@ -405,23 +430,24 @@ func siete_vidas_usada() -> void:
 func al_derrotar_enemigo() -> void:
 	if not _pasiva("hijo_del_nilo") or jugador.ko:
 		return
-	var n := int(jugador.vida_max() * 0.02)
+	var n := int(jugador.vida_max() * _pv("hijo_del_nilo") / 100.0)
 	jugador.curar(n)
 	Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 44)
 	_brilla("hijo_del_nilo")
 
 
-## Corriente (Golden): al curar, el curado gana +10% velocidad 3 s.
-func corriente() -> void:
+## Corriente (Golden): al curar, el curado gana +10% velocidad 3 s (m = mejora del rango del que cura).
+func corriente(m := 1.0) -> void:
 	var activa := mejoras.has("velocidad") and float(mejoras["velocidad"]["hasta"]) > _ahora()
-	mejoras["velocidad"] = {"valor": maxf(10.0, float(mejoras["velocidad"]["valor"]) if activa else 0.0),
+	var pct := Progresion.valor_pasiva_en("corriente", 1) * m
+	mejoras["velocidad"] = {"valor": maxf(pct, float(mejoras["velocidad"]["valor"]) if activa else 0.0),
 			"hasta": maxf(_ahora() + 3.0, float(mejoras["velocidad"]["hasta"]) if activa else 0.0)}
 
 
 ## Mi cura (a mí) con Corriente equipada.
 func _corriente_propia(mec: Dictionary) -> void:
 	if (mec.has("cura") or mec.has("cura_s")) and _pasiva("corriente"):
-		corriente()
+		corriente(_mult_pasiva("corriente"))
 		_brilla("corriente")
 
 
@@ -429,7 +455,7 @@ func _corriente_propia(mec: Dictionary) -> void:
 func mec_con_pasivas(id: String, mec: Dictionary) -> Dictionary:
 	if id == "golden_retriever__totem_de_vida" and _pasiva("raices"):
 		mec = mec.duplicate()
-		mec["duracion"] = float(mec.get("duracion", 0.0)) + 3.0
+		mec["duracion"] = float(mec.get("duracion", 0.0)) + _pv("raices")
 		_brilla("raices")
 	return mec
 
@@ -483,7 +509,7 @@ func lanzar_slot(slot: int) -> bool:
 	en_combate()
 	if _pasiva("sobrecarga"):
 		_hechizos += 1
-		if _hechizos > 5:
+		if _hechizos > int(_pv("sobrecarga")):
 			_hechizos = 0
 			costo = 0.0
 			_brilla("sobrecarga")
@@ -493,7 +519,7 @@ func lanzar_slot(slot: int) -> bool:
 	if _pasiva("siete_oficios"):
 		enf *= 0.9
 	if _pasiva("disciplina") and (id.ends_with("__silbato") or id.ends_with("__persecucion")):
-		enf *= 0.85
+		enf *= 1.0 - _pv("disciplina") / 100.0
 		_brilla("disciplina")
 	enfriamientos[id] = enf
 	enfriamiento_total[id] = enf
@@ -510,7 +536,7 @@ func lanzar_slot(slot: int) -> bool:
 ## Ninja: Sombra veloz tras una habilidad de Sombra; Iaidō sin golpe recibido corta al final de la guardia.
 func _tras_lanzar_ninja(id: String, mec: Dictionary) -> void:
 	if id in Ninja.RAMA_SOMBRA and _pasiva("sombra_veloz"):
-		mejoras["velocidad"] = {"valor": maxf(20.0, mejora_valor("velocidad")), "hasta": maxf(_ahora() + 3.0,
+		mejoras["velocidad"] = {"valor": maxf(_pv("sombra_veloz"), mejora_valor("velocidad")), "hasta": maxf(_ahora() + 3.0,
 				float(mejoras.get("velocidad", {}).get("hasta", 0.0)))}
 		_brilla("sombra_veloz")
 	if id == "husky_siberiano__iaido":
@@ -777,22 +803,22 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("filo_dentado"):
 				var ef := Estados.de(o)
 				if ef:
-					ef.aplicar("debilitado", 3.0, 10.0)
+					ef.aplicar("debilitado", 3.0, _pv("filo_dentado"))
 					_brilla("filo_dentado")
 			if _pasiva("luz_que_pega") and quien == jugador:
-				jugador.curar(int(d * 0.15))
+				jugador.curar(int(d * _pv("luz_que_pega") / 100.0))
 				_brilla("luz_que_pega")
 			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("icono", "")) == "fuego":
 				var eb := Estados.de(o)
 				if eb:
-					eb.aplicar("quemado", 3.0, 0.3 * _poder())
+					eb.aplicar("quemado", 3.0, _pv("brasas") / 100.0 * _poder())
 					_brilla("brasas")
 			if mec.has("robo") and quien == jugador:
 				jugador.curar(int(d * float(mec["robo"]) / 100.0))
 			if quien == jugador:
 				Samurai.robo(self, d)
 			if _pasiva("vinculo_de_almas") and quien == jugador:
-				jugador.curar(maxi(1, int(d * 0.1)))
+				jugador.curar(maxi(1, int(d * _pv("vinculo_de_almas") / 100.0)))
 				_brilla("vinculo_de_almas")
 		if mec.get("revela", false) and not solo:
 			var er := Estados.de(o)
@@ -839,30 +865,30 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		if vida_o != null and max_o != null and float(max_o) > 0.0 and float(vida_o) / float(max_o) < float(mec["ejecuta"]) / 100.0:
 			d *= 2.0
 	if est and (est.tiene("frenado") or est.tiene("congelado")) and _pasiva("escarcha"):
-		d *= 1.15
+		d *= 1.0 + _pv("escarcha") / 100.0
 		_brilla("escarcha")
 	if est and (est.tiene("aturdido") or est.tiene("derribado")) and _pasiva("sin_reglas"):
 		d *= 1.15
 		_brilla("sin_reglas")
 	if est and est.tiene("marcado") and _pasiva("ojo_de_rastreador"):
-		d *= 1.15
+		d *= 1.0 + _pv("ojo_de_rastreador") / 100.0
 		_brilla("ojo_de_rastreador")
 	d *= _cazador_de_almas(est)
 	d *= _golpe_al_indefenso(est)
 	d *= Samurai.mult(self, o)
 	var icono := str(progreso.habilidad(str(ctx["id"])).get("icono", "")) if progreso else ""
 	if icono == "naturaleza" and _pasiva("hermano_del_bosque"):
-		d *= 1.1
+		d *= 1.0 + _pv("hermano_del_bosque") / 100.0
 		_brilla("hermano_del_bosque")
 	if _pasiva("oscuridad_profunda") and _de_sombra(str(ctx["id"])):
 		_brilla("oscuridad_profunda")
 	if _pasiva("mientras_mas_duele") and jugador.vida >= 0.0:
 		var falta: float = 1.0 - float(jugador.vida) / maxf(1.0, float(jugador.vida_max()))
 		if falta > 0.1:
-			d *= 1.0 + 0.4 * falta
+			d *= 1.0 + _pv("mientras_mas_duele") / 100.0 * falta
 			_brilla("mientras_mas_duele")
 	if _pasiva("puntos_debiles") and _por_la_espalda(o):
-		d *= 1.2
+		d *= 1.0 + _pv("puntos_debiles") / 100.0
 		_brilla("puntos_debiles")
 	# elemento de la habilidad contra el del monstruo (juego3d/combate/elementos.gd); en PvP no cuenta
 	var elem := str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) if progreso else ""
@@ -874,16 +900,16 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	var v := progreso.valores() if progreso else {"prob_critico": 0.05, "danio_critico": 1.5}
 	var prob := float(v["prob_critico"]) + mejora_valor("critico") / 100.0 + Samurai.critico_extra(self)
 	if _pasiva("oscuridad_profunda") and _de_sombra(str(ctx["id"])):
-		prob += 0.15
+		prob += _pv("oscuridad_profunda") / 100.0
 	var critico: bool = mec.get("critico", false) or randf() < prob or Samurai.mente_en_calma(self)
 	if critico:
 		d *= float(v["danio_critico"])
 		if _pasiva("filo_del_leon"):
-			d *= 1.12
+			d *= 1.0 + _pv("filo_del_leon") / 100.0
 			_brilla("filo_del_leon")
 		if _pasiva("sangre_fria"):
 			for k in enfriamientos.keys():
-				enfriamientos[k] = float(enfriamientos[k]) - 1.0
+				enfriamientos[k] = float(enfriamientos[k]) - _pv("sangre_fria")
 			_brilla("sangre_fria")
 		Kit.texto(_escena(), o.global_position + Vector3(0, 2.6, 0), "¡Crítico!", Color(1.0, 0.85, 0.3), 40, 0.7)
 	# Usa la misma tirada y el mismo instante del daño, incluso en cadenas y contraataques.
@@ -961,7 +987,7 @@ func _zona_aliados(ctx: Dictionary, centro: Vector3) -> void:
 func _gracia() -> float:
 	if _pasiva("gracia") and jugador.vida >= 0.0 and jugador.vida < jugador.vida_max() * 0.35:
 		_brilla("gracia")
-		return 1.2
+		return 1.0 + _pv("gracia") / 100.0
 	return 1.0
 
 
@@ -993,11 +1019,12 @@ func _sobre_aliado(ctx: Dictionary) -> void:
 
 ## Un aliado me tiró una habilidad de apoyo (llega por la red): se aplica igual que las mías, con su mejora de rango
 ## (m). Revivir lo hace el servidor. extra (lo pone el servidor según las pasivas del que la tiró): de (su id),
-## du (s de más: Raíces), co (Corriente: +10% velocidad 3 s).
+## du (s de más: Raíces), co (Corriente: mejora del rango de su pasiva; +10% velocidad 3 s en el rango 1).
 func aplicar_apoyo(mec: Dictionary, m: float, extra := {}) -> void:
-	var dur := float(mec.get("duracion", 1)) + clampf(float(extra.get("du", 0.0)), 0.0, 3.0)
-	if extra.get("co", false):
-		corriente()
+	var dur := float(mec.get("duracion", 1)) + clampf(float(extra.get("du", 0.0)), 0.0, 5.0)
+	var co := _mult_red(extra.get("co", 0.0))
+	if co > 0.0:
+		corriente(co)
 	if mec.has("cubre"):
 		cubierto = {"de": str(extra.get("de", "")), "hasta": _ahora() + dur, "pct": clampf(float(mec["cubre"]), 0.0, 100.0)}
 	if mec.has("cura"):

@@ -811,7 +811,12 @@ const BOTIN_LINEAS := 5
 var _botin: VBoxContainer = null
 
 
-func avisar_botin(texto: String, color: Color) -> void:
+const ICONO_ORO := preload("res://arte/hud/icono_moneda.png")
+const BOTIN_ICONO := 30                          # lado del ícono del objeto a la izquierda del texto
+
+
+## icono: el de la cosa que se recibe (oro, material, pieza…); sin ícono queda solo el texto, como antes.
+func avisar_botin(texto: String, color: Color, icono: Texture2D = null) -> void:
 	if _botin == null:
 		_botin = VBoxContainer.new()
 		_botin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -840,7 +845,23 @@ func avisar_botin(texto: String, color: Color) -> void:
 	l.add_theme_constant_override("outline_size",2)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = clampf(l.get_theme_default_font().get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+4,160,408)
-	tarjeta.add_child(l)
+	if icono != null:
+		var fila := HBoxContainer.new()
+		fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fila.add_theme_constant_override("separation", 8)
+		var ic := TextureRect.new()
+		ic.texture = icono
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(BOTIN_ICONO, BOTIN_ICONO)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		fila.add_child(ic)
+		fila.add_child(l)
+		tarjeta.add_child(fila)
+		e.content_margin_left = 10
+	else:
+		tarjeta.add_child(l)
 	tarjeta.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_botin.add_child(tarjeta)
 	while _botin.get_child_count() > BOTIN_LINEAS:

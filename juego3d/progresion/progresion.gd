@@ -200,7 +200,8 @@ func valores() -> Dictionary:
 
 
 ## Pasivas que suben stats siempre (la de raza y las equipadas en los slots hexagonales), en %:
-## {vida, mana, ataque, defensa, velocidad}. Las que actúan en un momento están en juego3d/habilidades/lanzador.gd.
+## {vida, mana, ataque, defensa, velocidad}. Las equipadas suben con su rango (mejora: ×1,15 por rango, como
+## PASIVAS_RANGO; mismos números). El servidor tiene la misma tabla (gatos_vs_perros.lua P.PASIVAS_*). Las que actúan en un momento están en juego3d/habilidades/lanzador.gd.
 const PASIVAS_STATS := {
 	# de raza
 	"maine_coon__melena_de_leon": {"vida": 8},
@@ -228,8 +229,9 @@ func bonos_pasivas() -> Dictionary:
 		var clave: String = id if PASIVAS_STATS.has(id) else id.get_slice("__", 1)
 		if id == str(pasiva_raza().get("id", "")) and not PASIVAS_STATS.has(id):
 			continue                          # una pasiva de raza solo cuenta con su id completo
+		var m := mejora(id) if id in pasivas else 1.0       # las equipadas suben con su rango; la de raza no
 		for k in PASIVAS_STATS.get(clave, {}):
-			b[k] = float(b[k]) + float(PASIVAS_STATS[clave][k])
+			b[k] = float(b[k]) + float(PASIVAS_STATS[clave][k]) * m
 	return b
 
 
@@ -240,7 +242,7 @@ const PASIVAS_SALTO := {}
 func salto_pasivas() -> float:
 	var extra := 0.0
 	for id in pasivas:
-		extra += float(PASIVAS_SALTO.get(str(id), 0.0))
+		extra += float(PASIVAS_SALTO.get(str(id), 0.0)) * mejora(str(id))
 	return extra
 
 
@@ -775,9 +777,112 @@ func quitar(tipo: String, slot: int) -> void:
 		cambio.emit()
 
 
-## Multiplicador de efecto por rango: 1.0, 1.15, 1.30, 1.45, 1.60.
+## Multiplicador de efecto por rango: 1.0, 1.15, 1.30, 1.45, 1.60 (activas y pasivas equipables).
 func mejora(id: String) -> float:
-	return 1.0 + 0.15 * maxi(0, rango(id) - 1)
+	return mejora_de_rango(rango(id))
+
+
+const MEJORA_POR_RANGO := 0.15
+
+
+static func mejora_de_rango(r: int) -> float:
+	return 1.0 + MEJORA_POR_RANGO * maxi(0, r - 1)
+
+
+# ------------------------------------------------------------------ pasivas por rango
+
+## Pasivas equipables: suben con el rango igual que las activas (+15 % por rango, ×1,6 en el rango 5).
+## "v": sus números en el rango 1 (los mismos del texto de habilidades.json).
+## "baja": los que bajan con el rango en vez de subir (esperas, hechizos que hay que juntar): base / mejora.
+## "entero": los que se redondean (no hay medio hechizo).
+## "t": cómo se ve el efecto en la ficha del panel, con {a}, {b}... por el valor del rango.
+## Las de raza no tienen rango: van siempre igual. Las pasivas que todavía no hacen nada en el juego (Combo,
+## Mano firme, Gato de la noche, Manos rápidas, Peso pesado, Inamovible, Sigue el rastro, Cazador astuto, Alcance)
+## no están aquí.
+const PASIVAS_RANGO := {
+	"filo_del_leon": {"v": {"a": 12}, "t": "+{a}% daño crítico con el mandoble"},
+	"piel_dura": {"v": {"a": 10}, "t": "+{a}% defensa"},
+	"sangre_fria": {"v": {"a": 1}, "t": "cada crítico: -{a} s de enfriamiento"},
+	"brasas": {"v": {"a": 30}, "t": "quema {a}% en 3 s"},
+	"escarcha": {"v": {"a": 15}, "t": "+{a}% daño a frenados o congelados"},
+	"sobrecarga": {"v": {"a": 5}, "baja": ["a"], "entero": ["a"], "t": "cada {a} hechizos, el siguiente gratis"},
+	"carcaj_ligero": {"v": {"a": 10}, "t": "+{a}% velocidad de ataque y movimiento"},
+	"hijo_del_nilo": {"v": {"a": 2}, "t": "+{a}% de vida por enemigo derrotado"},
+	"gracia": {"v": {"a": 20}, "t": "+{a}% curación a quien tiene poca vida"},
+	"aura_serena": {"v": {"a": 8}, "t": "aliados cerca: +{a}% defensa"},
+	"luz_que_pega": {"v": {"a": 15}, "t": "te curas {a}% del daño que haces"},
+	"puntos_debiles": {"v": {"a": 20}, "t": "+{a}% daño por la espalda"},
+	"pies_ligeros": {"v": {"a": 12}, "t": "+{a}% velocidad de movimiento"},
+	"cuerpo_templado": {"v": {"a": 10, "b": 10}, "t": "+{a}% vida y +{b}% defensa"},
+	"filo_afilado": {"v": {"a": 10}, "t": "+{a}% de crítico con la katana"},
+	"honor": {"v": {"a": 20}, "t": "+{a}% daño con menos de 30% de vida"},
+	"mente_en_calma": {"v": {"a": 8}, "baja": ["a"], "t": "crítico seguro tras {a} s sin daño"},
+	"bloqueo": {"v": {"a": 20}, "t": "{a}% de bloquear la mitad de un golpe"},
+	"raices": {"v": {"a": 3}, "t": "tus tótems duran {a} s más"},
+	"corriente": {"v": {"a": 10}, "t": "al curar, +{a}% velocidad 3 s"},
+	"hermano_del_bosque": {"v": {"a": 10}, "t": "+{a}% daño de naturaleza"},
+	"oscuridad_profunda": {"v": {"a": 15}, "t": "+{a}% crítico con hechizos de sombra"},
+	"contagio": {"v": {"a": 15}, "t": "{a}% de petrificar en cada tic"},
+	"vinculo_de_almas": {"v": {"a": 10}, "t": "te curas {a}% del daño mágico"},
+	"ojo_de_rastreador": {"v": {"a": 15}, "t": "+{a}% daño a marcados"},
+	"filo_dentado": {"v": {"a": 10}, "t": "el enemigo queda {a}% más débil 3 s"},
+	"mientras_mas_duele": {"v": {"a": 40}, "t": "hasta +{a}% daño con poca vida"},
+	"duro_de_roer": {"v": {"a": 12}, "t": "+{a}% vida máxima"},
+	"formacion": {"v": {"a": 3, "b": 15}, "t": "+{a}% defensa por aliado (hasta +{b}%)"},
+	"disciplina": {"v": {"a": 15}, "t": "-{a}% espera de Silbato y Persecución"},
+	"veneno_concentrado": {"v": {"a": 25}, "t": "el estallido de 5 marcas hace +{a}%"},
+	"golpe_al_indefenso": {"v": {"a": 15}, "t": "+{a}% daño a enemigos con control"},
+	"sombra_veloz": {"v": {"a": 20}, "t": "+{a}% velocidad 3 s tras Sombra"},
+}
+
+
+## Nombre corto de una pasiva ("siames__pies_ligeros" -> "pies_ligeros").
+static func slug_pasiva(id: String) -> String:
+	return id.get_slice("__", 1) if id.contains("__") else id
+
+
+## Número {clave} de una pasiva en el rango r (0 si la pasiva no lo tiene).
+static func valor_pasiva_en(slug: String, r: int, clave := "a") -> float:
+	var p: Dictionary = PASIVAS_RANGO.get(slug, {})
+	var v: Dictionary = p.get("v", {})
+	if not v.has(clave):
+		return 0.0
+	var m := mejora_de_rango(maxi(1, r))
+	var x := float(v[clave]) / m if clave in p.get("baja", []) else float(v[clave]) * m
+	return roundf(x) if clave in p.get("entero", []) else x
+
+
+## Número {clave} de la pasiva equipada con ese nombre, según su rango; 0 si no está puesta en un slot.
+func pasiva(slug: String, clave := "a") -> float:
+	for id in pasivas:
+		if str(id).ends_with("__" + slug):
+			return valor_pasiva_en(slug, rango(str(id)), clave)
+	return 0.0
+
+
+## Texto del efecto de una pasiva en el rango r ("+13,8% velocidad de movimiento"); "" si no sube con el rango.
+static func texto_pasiva_en(id: String, r: int) -> String:
+	var slug := slug_pasiva(id)
+	var p: Dictionary = PASIVAS_RANGO.get(slug, {})
+	if p.is_empty():
+		return ""
+	var t := str(p["t"])
+	for k in p["v"]:
+		t = t.replace("{%s}" % k, numero_corto(valor_pasiva_en(slug, r, k)))
+	return t
+
+
+## 13.8 -> "13,8"; 12.0 -> "12"; 0.46 -> "0,46" (un decimal, dos bajo 1 para que se note el cambio; coma decimal).
+static func numero_corto(x: float) -> String:
+	var dec := 2 if absf(x) < 1.0 else 1
+	var f := pow(10.0, dec)
+	var r := roundf(x * f) / f
+	if is_equal_approx(r, roundf(r)):
+		return str(int(roundf(r)))
+	var t := ("%." + str(dec) + "f") % r
+	if dec == 2 and t.ends_with("0"):
+		t = t.left(-1)
+	return t.replace(".", ",")
 
 
 # ------------------------------------------------------------------ guardar / cargar
