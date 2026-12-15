@@ -197,7 +197,6 @@ var boton_progreso: Control
 var panel_progreso: Control = null
 const CAPA_PANEL := 20
 var slots_activas: Array = []        # Slot1..Slot4 (alrededor del ataque)
-var slots_pasivas: Array = []        # 2 hexágonos
 var lanzador: Node = null            # Lanzador del jugador: enfriamientos de los slots
 var _relojes: Array = []
 var _base_slot := {}
@@ -430,37 +429,20 @@ func _armar_progreso() -> void:
 		reloj.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		s.add_child(reloj)
 		_relojes.append(reloj)
-	# 2 slots hexagonales de pasivas, a la izquierda de los de habilidades
-	for i in 2:
-		var h := TextureRect.new()
-		h.name = "Pasiva%d" % (i + 1)
-		h.texture = TEX_PASIVA_VACIA
-		h.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		h.anchor_left = 1.0
-		h.anchor_top = 1.0
-		h.anchor_right = 1.0
-		h.anchor_bottom = 1.0
-		h.offset_left = [-580.0, -560.0][i]
-		h.offset_top = [-160.0, -268.0][i]
-		h.offset_right = h.offset_left + 96.0
-		h.offset_bottom = h.offset_top + 101.0
-		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		$Raiz.add_child(h)
-		slots_pasivas.append(h)
+	# las pasivas ya no tienen slots: las aprendidas están siempre puestas (dic 2026)
 	if not tactil():
 		_layout_pc()
 
 
-## PC: barra de acción estilo MMO abajo al centro (pasivas · ataque · 4 habilidades), con la tecla de cada una.
-## En celular se queda el botón grande de ataque con las habilidades alrededor, cómodo para el pulgar.
+## PC: barra de acción estilo MMO abajo al centro (ataque · 4 habilidades), compacta, con la tecla de cada una en
+## una pastilla. En celular se queda el botón grande de ataque con las habilidades alrededor, cómodo para el pulgar.
 func _layout_pc() -> void:
-	const ALTO := 92.0
-	const PASIVA := 64.0
-	const SEP := 10.0
+	const ALTO := 66.0
+	const ATAQUE := 80.0
+	const SEP := 8.0
+	const ABAJO := 16.0
 	var piezas: Array = []                  # [nodo, ancho, alto, tecla]
-	for h in slots_pasivas:
-		piezas.append([h, PASIVA, PASIVA * 1.05, ""])
-	piezas.append([boton_ataque, 108.0, 108.0, "Clic"])
+	piezas.append([boton_ataque, ATAQUE, ATAQUE, "Clic"])
 	for i in slots_activas.size():
 		piezas.append([slots_activas[i], ALTO, ALTO, str(i + 1)])
 	var total := 0.0
@@ -478,45 +460,65 @@ func _layout_pc() -> void:
 		n.anchor_bottom = 1.0
 		n.offset_left = x
 		n.offset_right = x + w
-		n.offset_bottom = -22.0
-		n.offset_top = -22.0 - hgt
+		n.offset_bottom = -ABAJO - (ATAQUE - hgt) / 2.0
+		n.offset_top = n.offset_bottom - hgt
 		n.pivot_offset = Vector2(w, hgt) / 2.0
 		if n is TextureRect:
 			(n as TextureRect).expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			(n as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if pz[3] != "":
-			var l := Label.new()
-			l.text = pz[3]
-			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			l.add_theme_font_size_override("font_size", 18)
-			l.add_theme_color_override("font_color", Color(1.0, 0.92, 0.7))
-			l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.08))
-			l.add_theme_constant_override("outline_size", 6)
-			l.position = Vector2(1, -7)
-			if n == boton_ataque:              # "Clic" abajo al centro, sin pisar la huella
-				l.add_theme_font_size_override("font_size", 15)
-				l.position = Vector2(w / 2.0 - 14.0, hgt - 12.0)
-			n.add_child(l)
+			n.add_child(_tecla(pz[3], Vector2(w, hgt), n == boton_ataque))
 		x += w + SEP
 	# fondo de la barra
 	var fondo := Panel.new()
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color("101c30ea")
-	st.border_color = Color("b39564")
+	st.bg_color = Color("0f1a2cd9")
+	st.border_color = Color("c9a86a")
 	st.set_border_width_all(2)
-	st.set_corner_radius_all(14)
+	st.border_width_top = 3
+	st.set_corner_radius_all(18)
+	st.shadow_color = Color(0, 0, 0, 0.35)
+	st.shadow_size = 8
+	st.shadow_offset = Vector2(0, 3)
 	fondo.add_theme_stylebox_override("panel", st)
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fondo.anchor_left = 0.5
 	fondo.anchor_right = 0.5
 	fondo.anchor_top = 1.0
 	fondo.anchor_bottom = 1.0
-	fondo.offset_left = -total / 2.0 - 14.0
-	fondo.offset_right = total / 2.0 + 14.0
-	fondo.offset_top = -22.0 - 108.0 - 12.0
-	fondo.offset_bottom = -10.0
+	fondo.offset_left = -total / 2.0 - 12.0
+	fondo.offset_right = total / 2.0 + 12.0
+	fondo.offset_top = -ABAJO - ATAQUE - 8.0
+	fondo.offset_bottom = -ABAJO + 8.0
 	$Raiz.add_child(fondo)
 	$Raiz.move_child(fondo, 0)
+
+
+## Pastilla con la tecla de un slot de la barra de PC (arriba a la izquierda; "Clic" abajo al centro del ataque).
+func _tecla(texto: String, tam: Vector2, es_ataque: bool) -> Control:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("1b2740f2")
+	st.border_color = Color("c9a86a")
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(8)
+	st.content_margin_left = 5
+	st.content_margin_right = 5
+	st.content_margin_top = 0
+	st.content_margin_bottom = 0
+	p.add_theme_stylebox_override("panel", st)
+	var l := Label.new()
+	l.text = texto
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", 12 if es_ataque else 13)
+	l.add_theme_color_override("font_color", Color(1.0, 0.92, 0.7))
+	p.add_child(l)
+	if es_ataque:
+		p.position = Vector2(tam.x / 2.0 - 15.0, tam.y - 12.0)
+	else:
+		p.position = Vector2(-3, -5)
+	return p
 
 
 ## La UI de progreso usa este objeto (Red.progreso). retrato y raza_clase son para la pestaña de habilidades.
@@ -545,10 +547,6 @@ func _al_cambiar_progreso() -> void:
 			tex = PanelProgreso.icono(str(progreso.habilidad(id).get("icono", "")), "activa")
 		slots_activas[i].textura_normal = tex
 		slots_activas[i].texture = tex
-	for i in slots_pasivas.size():
-		var id: String = progreso.pasivas[i]
-		slots_pasivas[i].texture = TEX_PASIVA_VACIA if id == "" else \
-				PanelProgreso.icono(str(progreso.habilidad(id).get("icono", "")), "pasiva")
 
 
 ## Abre el panel (0 = stats, 1 = habilidades). Mientras está abierto, los controles del HUD no leen toques.
