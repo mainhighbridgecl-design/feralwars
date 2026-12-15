@@ -212,7 +212,10 @@ func _armar_isla() -> void:
 				var colc := col
 				if d.y == 1:
 					colc = _color_arriba(c)
-				_cara(st, Vector3(p), d, colc, 4 if colc in [PASTO,PASTO_GATO,PASTO_PERRO] else 0)
+				var clase := 5 if colc==CAMINO else 0
+				if colc in [PASTO,PASTO_GATO,PASTO_PERRO]:
+					clase = 4
+				_cara(st, Vector3(p), d, colc, clase)
 	st.set_material(_material)
 	var mi := MeshInstance3D.new()
 	mi.name = "Isla"

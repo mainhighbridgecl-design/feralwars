@@ -527,6 +527,16 @@ func columna_farol(c: Array) -> bool:
 	return ys.size()==4 and ys[3]==ys[0]+3
 
 
+# Clases visuales exclusivas de las caras superiores del terreno.
+# La tierra incluye los caminos ocres y el suelo marrón descubierto.
+static func _tapa(cl: int, ancho: int, pradera: bool, color: Color) -> int:
+	if pradera:
+		return 4
+	if cl==0 and ancho>=3 and color.r>color.g*1.10 and color.g>color.b*1.14 and color.g<0.72:
+		return 5
+	return cl
+
+
 func _pasto(x: int, z: int) -> Color:
 	var indice := zona_en(Vector2i(x,z))
 	if indice<0:
@@ -576,6 +586,7 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i) -> void:
 		var pradera := cl==0 and arriba!=0 and col_arriba.g>col_arriba.r*1.04 and col_arriba.g>col_arriba.b*1.08
 		if pradera:
 			col_arriba = _pasto(x,z)
+		var tapa := _tapa(cl,s,pradera,col_arriba)
 		var destino: SurfaceTool = st_agua if cl == 1 else st
 		for d in _DIRS:
 			if d.y == -1 and y == 0:
@@ -598,7 +609,7 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i) -> void:
 				destino.set_normal(n)
 				destino.set_color(col_arriba if d.y == 1 else col)
 				destino.set_uv(uv[i])
-				destino.set_uv2(Vector2(4 if pradera and d.y==1 else cl, contacto))
+				destino.set_uv2(Vector2(tapa if d.y==1 else cl, contacto))
 				destino.add_vertex(q[i])
 			if cl == 1:
 				hay_agua = true
@@ -652,6 +663,7 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 		var pradera := cl==0 and arriba!=0 and col_arriba.g>col_arriba.r*1.04 and col_arriba.g>col_arriba.b*1.08
 		if pradera:
 			col_arriba = _pasto(x,z)
+		var tapa := _tapa(cl,a,pradera,col_arriba)
 		var destino: SurfaceTool = st_agua if cl == 1 else st
 		var x0 := float(x); var x1 := float(x + a); var y0 := float(y); var y1 := float(y + h); var z0 := float(z); var z1 := float(z + a)
 		for d in _DIRS:
@@ -691,7 +703,7 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 				destino.set_normal(n)
 				destino.set_color(col_arriba if d.y == 1 else col)
 				destino.set_uv(uv[i])
-				destino.set_uv2(Vector2(4 if pradera and d.y==1 else cl, contacto))
+				destino.set_uv2(Vector2(tapa if d.y==1 else cl, contacto))
 				destino.add_vertex(q[i])
 			if cl == 1:
 				hay_agua = true
