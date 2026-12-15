@@ -109,11 +109,12 @@ func _process(delta: float) -> void:
 	_ultima = intensidad
 	_ultimo_tipo = tipo
 	var tormenta := tipo == "tormenta"
-	lluvia.emitting = intensidad > 0.01 and tipo in ["tormenta", "lluvia"]
+	# Cerrar el cielo antes de la lluvia y abrirlo cuando ya haya cesado.
+	lluvia.emitting = (tormenta and intensidad>0.4) or (tipo=="lluvia" and intensidad>0.01)
 	nieve.emitting = intensidad > 0.01 and tipo == "nieve"
 	lluvia.mesh.material.albedo_color = Color(0.61, 0.83, 1, intensidad * (0.64 if tormenta else 0.38))
 	nieve.mesh.material.albedo_color = Color(0.89, 0.96, 1, intensidad * 0.85)
-	ciclo.nubosidad = intensidad * (0.88 if tormenta else 0.48)
+	ciclo.nubosidad = minf(1.0,intensidad*3.0) if tormenta else intensidad*0.48
 	ciclo.neblina = intensidad * (1.0 if tipo == "niebla" else 0.34)
 	if vegetacion:
 		vegetacion.viento = 0.35 + intensidad * (1.25 if tormenta else 0.54)

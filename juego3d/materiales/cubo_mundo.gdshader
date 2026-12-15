@@ -54,7 +54,7 @@ void fragment() {
 			float onda = sin(dot(p, vec2(0.16, 0.21))) * sin(dot(p, vec2(-0.32, 0.13)));
 			c *= 1.0 + 0.045 * onda;
 		}
-		vec3 tono = clase < 4.5 ? vec3(0.083, 0.069, 0.006) : vec3(0.085, 0.074, 0.052);
+		vec3 tono = clase < 4.5 ? vec3(0.083, 0.069, 0.006) : -0.16 * c;
 		c += tono * parches(p);
 	} else if (clase > 1.5 && clase < 2.5) {
 		EMISSION = c * 1.75;

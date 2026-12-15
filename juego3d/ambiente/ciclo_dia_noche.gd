@@ -39,6 +39,7 @@ var _dispersion: float
 var _saturacion := 1.0
 
 var _periodo := CICLO
+var _dia_base := 0
 var _fase_base := 0.0
 var _inicio_ms := 0
 var _acumulado := 0.0
@@ -91,6 +92,8 @@ func _ready() -> void:
 	_salida = Vector3(_mediodia.z, 0.0, -_mediodia.x).normalized()   # el este: por aquí sale el sol
 
 	_material.shader = CIELO
+	_material.set_shader_parameter("cumulos",preload("res://juego3d/ambiente/cumulos.png"))
+	_material.set_shader_parameter("banco_tormenta",preload("res://juego3d/ambiente/banco_tormenta.png"))
 	add_to_group("astra_calidad")
 	var cielo := Sky.new()
 	cielo.radiance_size = Sky.RADIANCE_SIZE_32
@@ -108,7 +111,9 @@ func _ready() -> void:
 		_fase_base = 0.47  # empieza justo antes de la puesta de sol
 	else:
 		# Reloj visual provisional. No decide ventajas de combate.
-		_fase_base = fposmod(Time.get_unix_time_from_system(), CICLO) / CICLO
+		var instante := Time.get_unix_time_from_system()
+		_dia_base = floori(instante / CICLO)
+		_fase_base = fposmod(instante, CICLO) / CICLO
 	# Prueba de estaciones: fija el sol a una hora (solo depuración y sin conexión)
 	var args := OS.get_cmdline_user_args()
 	if OS.is_debug_build() and not Red.en_mundo and args.has("--probar-estaciones"):
@@ -118,7 +123,14 @@ func _ready() -> void:
 			_fase_fija = 0.25
 	_actualizar()
 
+# Vueltas acumuladas para que un cambio de clima sólo afecte la velocidad.
+# El reloj y la luz siguen a 10 Hz. El viento avanza en cada fotograma.
+var _avance_nubes := 0.0
+
 func _process(delta: float) -> void:
+	var velocidad := lerpf(1.0/250.0,1.0/140.0,smoothstep(0.0,1.0,nubosidad))
+	_avance_nubes = fposmod(_avance_nubes+delta*velocidad,2.0)
+	_material.set_shader_parameter("fase_viento",_avance_nubes)
 	_acumulado += delta
 	if _acumulado >= INTERVALO:
 		_acumulado = fmod(_acumulado, INTERVALO)
@@ -126,10 +138,15 @@ func _process(delta: float) -> void:
 
 func _actualizar() -> void:
 	var segundos := float(Time.get_ticks_msec() - _inicio_ms) * 0.001
-	var fase := fposmod(_fase_base + segundos / _periodo, 1.0)
+	var dias := _fase_base + segundos / _periodo
+	var fase := fposmod(dias, 1.0)
 	if _fase_fija >= 0.0:
 		fase = _fase_fija
 
+	# Un mes por las cuatro estaciones. La fracción continua evita saltos al amanecer.
+	var mes := Calendario.DIAS_POR_ESTACION * HORAS_LUZ.size()
+	var edad := fposmod(_dia_base + floorf(dias) + fase, mes) / mes
+	_material.set_shader_parameter("luz_lunar", Vector2(sin(TAU*edad),-cos(TAU*edad)))
 	var actual := 0
 	var mezcla := 1.0
 	if is_instance_valid(calendario) and calendario.indice_actual >= 0:
@@ -143,12 +160,15 @@ func _actualizar() -> void:
 	var tinte := TINTE[anterior].lerp(TINTE[actual], mezcla)
 	var s := _direccion_estacional(fase, horas, altura)
 	var dia := smoothstep(-0.13, 0.21, s.y)
-	var crepusculo := 1.0 - smoothstep(0.015, 0.22, absf(s.y))
+	var crepusculo := 1.0 - smoothstep(0.06, 0.27, absf(s.y))
 	var es_dia := s.y >= 0.0
 	hora_mundo = fposmod(fase * 24.0 + 6.0, 24.0)
 	Engine.set_meta("noche", not es_dia)       # para las pasivas y cartas de noche (Gato de la noche)
+	var alba := smoothstep(-0.25,0.25,s.dot(_salida))
+	_material.set_shader_parameter("alba",alba)
+	var color_aurora := Color(1.0,0.53,0.31).lerp(Color(1.0,0.67,0.74),alba)
 	var luz_diurna := tinte.lerp(
-		Color(1.0, 0.53, 0.31), crepusculo * (1.0 - 0.8 * velo)
+		color_aurora, crepusculo * (1.0 - 0.8 * velo)
 	)
 	# Transición gradual al cruzar las fronteras. El clima y la noche
 	# conservan el control de la intensidad.
@@ -161,7 +181,7 @@ func _actualizar() -> void:
 	var astro := s if es_dia else -s
 	_material.set_shader_parameter("hacia_sol", s)
 	direccion_solar_actualizada.emit(s)
-	_material.set_shader_parameter("fase_viento", fposmod(segundos, 512.0) / 512.0)
+	_material.set_shader_parameter("fase_estrellas", fposmod(segundos, 512.0) / 512.0)
 
 	sol.look_at(sol.global_position - astro, Vector3.UP)
 	var sobre_horizonte := smoothstep(0.0, 0.23, maxf(astro.y, 0.0))
@@ -177,10 +197,10 @@ func _actualizar() -> void:
 	_env.ambient_light_energy = lerpf(0.38, _energia_ambiente, dia)
 	var bruma := Color(0.19, 0.27, 0.46).lerp(_niebla_dia, dia)
 	bruma = bruma.lerp(Color("888cce" if _reino<0 else "ffc995"),mezcla_reino*0.78)
-	_env.fog_light_color = bruma.lerp(Color(0.58, 0.34, 0.29), crepusculo * 0.5)
+	_env.fog_light_color = bruma.lerp(Color("ff8e49").lerp(Color("d499c8"),alba), crepusculo * 0.93)
 	_env.fog_light_energy = lerpf(0.75, _niebla_energia, dia)
-	_env.fog_sky_affect = lerpf(0.10, _niebla_cielo, dia)
-	_env.fog_sun_scatter = _dispersion * dia * sobre_horizonte
+	_env.fog_sky_affect = lerpf(0.085, _niebla_cielo * 0.42, dia)
+	_env.fog_sun_scatter = _dispersion * dia * sobre_horizonte * (1.0 - crepusculo*0.85)
 
 	# De noche los colores se apagan (el pasto no queda verde chillón contra el cielo oscuro)
 	_env.adjustment_saturation = lerpf(0.5, _saturacion, dia)
@@ -190,11 +210,16 @@ func _actualizar() -> void:
 	_env.fog_density = _densidad + neblina * 0.033
 	_env.fog_light_color = _env.fog_light_color.lerp(Color(0.32, 0.43, 0.55) * (0.4 + dia * 0.6), nubosidad)
 	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.48, 0.59, 0.78), nubosidad * 0.48)
+	var cierre := smoothstep(0.48,0.88,nubosidad)
+	_env.fog_sky_affect *= 1.0-cierre
+	_env.fog_sun_scatter *= 1.0-cierre
+	_env.fog_light_color = _env.fog_light_color.lerp(Color("80848b")*lerpf(0.5,1.0,dia),cierre)
+	sol.light_energy *= 1.0-0.65*cierre
 	_env.adjustment_contrast = 1.025 + 0.065 * crepusculo
 	_env.adjustment_brightness = 1.0 + 0.045 * crepusculo
 	# Luz indirecta del horizonte y reflejo frío durante la tormenta.
 	var rebote := crepusculo*(1.0-nubosidad)
-	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(1,0.62,0.45),0.32*rebote)
+	_env.ambient_light_color = _env.ambient_light_color.lerp(color_aurora,0.32*rebote)
 	_env.ambient_light_energy += rebote*0.18+(1.0-dia)*0.21+relampago*0.38
 	sol.light_color = sol.light_color.lerp(Color(0.7,0.82,1),relampago)
 	sol.light_energy += relampago*0.86
