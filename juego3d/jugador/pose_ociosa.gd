@@ -481,6 +481,7 @@ func _pose(que: String, t: float) -> Dictionary:
 			r["cabeza"] = _e(0.6 + 0.1 * lamida, 0.45 * L, 0)
 			r[pierna] = _e(-2.6, 0, 0.5 * L)
 			r[pie] = _e(0.5, 0, 0)
+			_dedos(r, pierna, Vector3(0.1 * L, 1.0, 0.35))          # la punta del pie hacia arriba, no hacia atrás
 			r[otro_brazo] = _e(-0.4, 0, 0)
 			r[brazo] = _e(-0.75, 0, 0.2 * L)
 		"estirarse":
@@ -501,6 +502,7 @@ func _pose(que: String, t: float) -> Dictionary:
 			r["cuerpo"] = _e(ts, 0, -0.22 * L)
 			r[pierna] = _e(-1.55, 0, (1.25 + 0.12 * rasca) * L)
 			r[pie] = _e(0.6, 0, 0)
+			_dedos(r, pierna, Vector3(0.25 * L, 1.0, 0.45))
 			r["cabeza"] = _e(-ts + 0.25, 0.15 * L, 0.65 * L + 0.04 * rasca)
 			r[brazo] = _e(-ts - ab, 0, 0.25 * L)
 			r["cola"] = _e(-1.2, 0.35 * sin(t * 7.0), 0)
@@ -575,12 +577,12 @@ func _pan(r: Dictionary, t: float) -> void:
 		_dirigir(r, g, "antebrazo" + s, Vector3(-0.35 * L, -0.05, -1.0))  # las manos escondidas bajo el pecho
 		_dirigir(r, g, "pierna" + s, Vector3(0.0, -0.1, 1.0))
 		_dirigir(r, g, "pie" + s, Vector3(0.0, -0.1, -1.0))
-		_dirigir(r, g, "planta" + s, Vector3.DOWN)
+		_poner(r, g, "planta" + s, (g["pie" + s] as Quaternion).inverse())   # suela abajo y punta adelante
 	_dirigir(r, g, "cola", Vector3(0.8, -0.55, 0.35 + 0.04 * sin(t * 0.9)), Vector3.UP)
 
 
 ## Perro echado: panza al suelo, los antebrazos estirados al frente y juntos bajo la pera, las patas de atrás dobladas
-## bajo el cuerpo con las rodillas un poco afuera y la cola atrás en el suelo. Primero con la cabeza en alto; a los
+## bajo el cuerpo con la punta del pie hacia adelante y la cola atrás en el suelo. Primero con la cabeza en alto; a los
 ## pocos segundos recuesta la pera sobre las manos y se duerme.
 func _acostado(r: Dictionary, t: float) -> void:
 	var g := {}
@@ -593,11 +595,19 @@ func _acostado(r: Dictionary, t: float) -> void:
 		var s := "_d" if L > 0.0 else "_i"
 		_dirigir(r, g, "brazo" + s, Vector3(-0.3 * L, -0.55, 0.8))
 		_dirigir(r, g, "antebrazo" + s, Vector3(-0.2 * L, -0.02, 1.0))      # las manos juntas bajo la pera
-		_dirigir(r, g, "pierna" + s, Vector3(0.35 * L, -0.1, 0.9))
-		_dirigir(r, g, "pie" + s, Vector3(0.12 * L, -0.08, -1.0))
-		_dirigir(r, g, "planta" + s, Vector3.DOWN)
+		_dirigir(r, g, "pierna" + s, Vector3(0.12 * L, -0.12, 1.0))         # las de atrás dobladas bajo el cuerpo
+		_dirigir(r, g, "pie" + s, Vector3(-0.12 * L, -0.08, -1.0))
+		_poner(r, g, "planta" + s, (g["pie" + s] as Quaternion).inverse())   # suela abajo y punta adelante
 	var meneo := maxf(0.0, sin(t * 0.4)) * sin(t * 7.0) * (1.0 - dormido)
 	_dirigir(r, g, "cola", Vector3(0.3 + 0.3 * meneo, -0.5, -1.0), Vector3.UP)
+
+
+## Gira la planta del pie (en el tobillo) para que la punta apunte a `dir` (espacio de la raíz) sin importar cómo
+## quedaron el muslo y la pierna: así la punta nunca queda mirando hacia atrás. `pierna`: "pierna_d" o "pierna_i".
+func _dedos(r: Dictionary, pierna: String, dir: Vector3) -> void:
+	var s := pierna.substr(pierna.length() - 2)
+	var gp: Quaternion = (r.get(pierna, Quaternion.IDENTITY) as Quaternion) * (r.get("pie" + s, Quaternion.IDENTITY) as Quaternion)
+	r["planta" + s] = gp.inverse() * Quaternion(Vector3.BACK, dir.normalized())
 
 
 ## Pone la rotación local de una pieza y guarda su rotación respecto de la raíz en g (para las piezas hijas).

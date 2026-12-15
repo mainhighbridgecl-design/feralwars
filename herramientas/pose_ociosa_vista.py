@@ -161,6 +161,15 @@ class Pose:
         a = np.array([0, -1.0, 0]); ax = np.cross(a, d); s = np.linalg.norm(ax)
         return Rr.from_rotvec(ax / s * math.atan2(s, a @ d)) if s > 1e-6 else Rr.identity()
 
+    def dedos(self, r, pierna, d):
+        """la punta del pie (eje +z de la planta) hacia d, sin importar el muslo y la pierna (como _dedos del juego)."""
+        s_ = pierna[-2:]
+        gp = r.get(pierna, Rr.identity()) * r.get("pie" + s_, Rr.identity())
+        d = np.array(d, float); d /= np.linalg.norm(d); a = np.array([0, 0, 1.0])
+        ax = np.cross(a, d); sn = np.linalg.norm(ax)
+        q = Rr.from_rotvec(ax / sn * math.atan2(sn, a @ d)) if sn > 1e-6 else Rr.identity()
+        r["planta" + s_] = gp.inv() * q
+
     MUSLO = -1.82                                   # el muslo hacia adelante y un poco arriba; el pie vuelve a quedar vertical
 
     def sentado(self, r, t):
@@ -206,6 +215,7 @@ class Pose:
             self.sentado(r, t); l = max(0.0, math.sin(t * 8.0))
             r.update(cuerpo=e(0.15, 0, 0), cabeza=e(0.6 + 0.1 * l, 0.45 * L, 0))
             r[pierna] = e(-2.6, 0, 0.5 * L); r[pie] = e(0.5, 0, 0); r[otro] = e(-0.4, 0, 0); r[brazo] = e(-0.75, 0, 0.2 * L)
+            self.dedos(r, pierna, (0.1 * L, 1.0, 0.35))
         elif que == "estirarse":
             self.cuatro(r, t)
             s0 = np.clip(t / 0.9, 0, 1); s1 = np.clip((t - (self.dur - 0.8)) / 0.8, 0, 1)
@@ -217,6 +227,7 @@ class Pose:
             self.sentado(r, t); ra = math.sin(t * 28.0)
             r.update(cuerpo=e(ts, 0, -0.22 * L), cabeza=e(-ts + 0.25, 0.15 * L, 0.65 * L + 0.04 * ra), cola=e(-1.2, 0.35 * math.sin(t * 7.0), 0))
             r[pierna] = e(-1.55, 0, (1.25 + 0.12 * ra) * L); r[pie] = e(0.6, 0, 0); r[brazo] = e(-ts - ab, 0, 0.25 * L)
+            self.dedos(r, pierna, (0.25 * L, 1.0, 0.45))
         elif que == "olfatear":
             self.cuatro(r, t)
             r.update(cabeza=e(-a4 + 0.45 + 0.05 * math.sin(t * 15.0) * max(0.0, math.sin(t * 2.3)), 0.4 * math.sin(t * 1.3), 0),
