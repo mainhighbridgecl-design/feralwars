@@ -833,8 +833,22 @@ def arma(m, p, W, paso, pata):
         for x in (xl, xr):                                  # sin cambios: no cruzaban el cuerpo
             b(x, 9, 8, 2, 1, 2, GOLD); b(x, 6, 9, 2, 3, 1, LEATHER); b(x, 10, 9, 2, 6, 1, BLADE)
     elif a == "punos":
+        # manoplas de combate (monje): guante de metal con muñequera de cuero, placa de nudillos con cuatro
+        # tachas adelante y abajo (al dar el puñetazo es lo que pega), filo brillante en el borde y una gema al dorso.
+        # Los colores salen de la rareza (equipo.py _arma: metal, filo, adorno, mango y gema).
         for x in (xl - 1, xr - 1):
-            b(x, 7, 2, 6, 4, 7, (236, 230, 214))         # puños vendados grandes
+            afuera = x - 1 if x < 0 else x + 6               # lado de afuera de la mano (el dorso)
+            b(x, 11, 2, 6, 2, 7, LEATHER)                    # muñequera
+            b(x, 13, 3, 6, 1, 5, GOLD)                       # aro de la muñequera
+            b(x, 7, 2, 6, 4, 7, BLADE)                       # el guante
+            b(x, 6, 3, 6, 1, 6, (190, 196, 210))             # placa de los nudillos (abajo)
+            b(x, 7, 9, 6, 4, 1, (190, 196, 210))             # y adelante
+            for tx in (x + 1, x + 4):
+                for tz in (4, 7):
+                    b(tx, 5, tz, 1, 1, 1, GOLD)              # tachas abajo
+                b(tx, 8, 10, 1, 2, 1, GOLD)                  # tachas adelante
+            b(x, 10, 9, 6, 1, 1, BLADE_E)                    # filo arriba de la placa
+            b(afuera, 8, 4, 1, 2, 3, (255, 200, 80))         # gema al dorso
     elif a == "garrote":
         br(xr, 7, 8, 2, 6, 2, WOOD); br(xr - 1, 13, 7, 4, 10, 4, (150, 100, 56)); br(xr - 1, 20, 7, 4, 1, 4, (200, 200, 210))
         puno(W, dr)

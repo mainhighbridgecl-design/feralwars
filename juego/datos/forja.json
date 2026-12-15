@@ -2271,7 +2271,7 @@
   },
   {
    "id": "f1_arma_punos_normal",
-   "nombre": "Vendas de combate de cobre",
+   "nombre": "Puño de cobre",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -2291,7 +2291,7 @@
   },
   {
    "id": "f1_arma_punos_superior",
-   "nombre": "Vendas de combate de cobre",
+   "nombre": "Puño de cobre",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -2311,7 +2311,7 @@
   },
   {
    "id": "f1_arma_punos_epico",
-   "nombre": "Vendas de combate de cobre",
+   "nombre": "Puño de cobre",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -2332,7 +2332,7 @@
   },
   {
    "id": "f1_arma_punos_legendario",
-   "nombre": "Vendas de combate de cobre",
+   "nombre": "Puño de cobre",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -4830,7 +4830,7 @@
   },
   {
    "id": "f2_arma_punos_normal",
-   "nombre": "Vendas de combate de hierro",
+   "nombre": "Puño de hierro",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -4850,7 +4850,7 @@
   },
   {
    "id": "f2_arma_punos_superior",
-   "nombre": "Vendas de combate de hierro",
+   "nombre": "Puño de hierro",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -4870,7 +4870,7 @@
   },
   {
    "id": "f2_arma_punos_epico",
-   "nombre": "Vendas de combate de hierro",
+   "nombre": "Puño de hierro",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -4891,7 +4891,7 @@
   },
   {
    "id": "f2_arma_punos_legendario",
-   "nombre": "Vendas de combate de hierro",
+   "nombre": "Puño de hierro",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -7389,7 +7389,7 @@
   },
   {
    "id": "f3_arma_punos_normal",
-   "nombre": "Vendas de combate de acero",
+   "nombre": "Puño de acero",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -7409,7 +7409,7 @@
   },
   {
    "id": "f3_arma_punos_superior",
-   "nombre": "Vendas de combate de acero",
+   "nombre": "Puño de acero",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -7429,7 +7429,7 @@
   },
   {
    "id": "f3_arma_punos_epico",
-   "nombre": "Vendas de combate de acero",
+   "nombre": "Puño de acero",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -7450,7 +7450,7 @@
   },
   {
    "id": "f3_arma_punos_legendario",
-   "nombre": "Vendas de combate de acero",
+   "nombre": "Puño de acero",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -9948,7 +9948,7 @@
   },
   {
    "id": "f4_arma_punos_normal",
-   "nombre": "Vendas de combate de plata",
+   "nombre": "Puño de plata",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -9968,7 +9968,7 @@
   },
   {
    "id": "f4_arma_punos_superior",
-   "nombre": "Vendas de combate de plata",
+   "nombre": "Puño de plata",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -9988,7 +9988,7 @@
   },
   {
    "id": "f4_arma_punos_epico",
-   "nombre": "Vendas de combate de plata",
+   "nombre": "Puño de plata",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -10009,7 +10009,7 @@
   },
   {
    "id": "f4_arma_punos_legendario",
-   "nombre": "Vendas de combate de plata",
+   "nombre": "Puño de plata",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -12507,7 +12507,7 @@
   },
   {
    "id": "f5_arma_punos_normal",
-   "nombre": "Vendas de combate de oro",
+   "nombre": "Puño de oro",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -12527,7 +12527,7 @@
   },
   {
    "id": "f5_arma_punos_superior",
-   "nombre": "Vendas de combate de oro",
+   "nombre": "Puño de oro",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -12547,7 +12547,7 @@
   },
   {
    "id": "f5_arma_punos_epico",
-   "nombre": "Vendas de combate de oro",
+   "nombre": "Puño de oro",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -12568,7 +12568,7 @@
   },
   {
    "id": "f5_arma_punos_legendario",
-   "nombre": "Vendas de combate de oro",
+   "nombre": "Puño de oro",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -15066,7 +15066,7 @@
   },
   {
    "id": "f6_arma_punos_normal",
-   "nombre": "Vendas de combate de mitril",
+   "nombre": "Puño de mitril",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -15086,7 +15086,7 @@
   },
   {
    "id": "f6_arma_punos_superior",
-   "nombre": "Vendas de combate de mitril",
+   "nombre": "Puño de mitril",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -15106,7 +15106,7 @@
   },
   {
    "id": "f6_arma_punos_epico",
-   "nombre": "Vendas de combate de mitril",
+   "nombre": "Puño de mitril",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -15127,7 +15127,7 @@
   },
   {
    "id": "f6_arma_punos_legendario",
-   "nombre": "Vendas de combate de mitril",
+   "nombre": "Puño de mitril",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -17625,7 +17625,7 @@
   },
   {
    "id": "f7_arma_punos_normal",
-   "nombre": "Vendas de combate de obsidiana",
+   "nombre": "Puño de obsidiana",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -17645,7 +17645,7 @@
   },
   {
    "id": "f7_arma_punos_superior",
-   "nombre": "Vendas de combate de obsidiana",
+   "nombre": "Puño de obsidiana",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -17665,7 +17665,7 @@
   },
   {
    "id": "f7_arma_punos_epico",
-   "nombre": "Vendas de combate de obsidiana",
+   "nombre": "Puño de obsidiana",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -17686,7 +17686,7 @@
   },
   {
    "id": "f7_arma_punos_legendario",
-   "nombre": "Vendas de combate de obsidiana",
+   "nombre": "Puño de obsidiana",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",
@@ -20184,7 +20184,7 @@
   },
   {
    "id": "f8_arma_punos_normal",
-   "nombre": "Vendas de combate estelar",
+   "nombre": "Puño estelar",
    "slot": "arma",
    "rareza": "normal",
    "estilo": "",
@@ -20204,7 +20204,7 @@
   },
   {
    "id": "f8_arma_punos_superior",
-   "nombre": "Vendas de combate estelar",
+   "nombre": "Puño estelar",
    "slot": "arma",
    "rareza": "superior",
    "estilo": "",
@@ -20224,7 +20224,7 @@
   },
   {
    "id": "f8_arma_punos_epico",
-   "nombre": "Vendas de combate estelar",
+   "nombre": "Puño estelar",
    "slot": "arma",
    "rareza": "epico",
    "estilo": "",
@@ -20245,7 +20245,7 @@
   },
   {
    "id": "f8_arma_punos_legendario",
-   "nombre": "Vendas de combate estelar",
+   "nombre": "Puño estelar",
    "slot": "arma",
    "rareza": "legendario",
    "estilo": "",

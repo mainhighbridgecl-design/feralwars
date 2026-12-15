@@ -7,7 +7,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   function foto(raza, sexo) {
-    return "/img/razas/" + raza + (sexo === "hembra" ? "_hembra" : "") + ".webp";
+    return "/img/razas/" + raza + (sexo === "hembra" ? "_hembra" : "") + ".webp" + (raza === "gato_siames" ? "?v=2" : "");
   }
 
   /* ---------------- menú del celular ---------------- */
@@ -146,7 +146,7 @@
   }
   function visor3d() {
     if (!visorP) {
-      visorP = import("/visor3d.js?v=4").then(function (m) {
+      visorP = import("/visor3d.js?v=5").then(function (m) {
         return m.montar(escena, {
           alCambiar: function (caminando) {
             var b = $('[data-accion="caminar"]', escena);
