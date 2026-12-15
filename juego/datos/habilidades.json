@@ -14,7 +14,8 @@
   "mejora_por_rango": "+15% del efecto por rango (daño, curación, duración o escudo)",
   "arbol": "5 filas por rama; la fila f pide 5·f puntos gastados en esa rama; 'requiere' = la de arriba (flecha)",
   "efectos_pasivas": "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza.",
-  "elementos": "Ciclo: Agua > Fuego > Naturaleza > Eléctrico > Agua (el hielo es parte del agua; la tierra, de la naturaleza). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Naturaleza. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd"
+  "elementos": "Ciclo: Agua > Fuego > Naturaleza > Eléctrico > Agua (el hielo es parte del agua; la tierra, de la naturaleza). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Naturaleza. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd",
+  "casteo": "Habilidades con \"casteo\" (s) en su mecánica (las de los magos): el personaje se queda quieto casteándola y sale al terminar. Moverse, quedar aturdido o caer lo corta (sin gastar maná ni enfriamiento). La Destreza lo acorta: +2% de rapidez por punto, tope ×1,8 (nunca baja del 55%)."
  },
  "razas": [
   {
@@ -540,7 +541,8 @@
         "forma": "proyectil",
         "alcance": 8,
         "radio": 1.5,
-        "pct": 150
+        "pct": 150,
+        "casteo": 0.6
        },
        "elemento": "fuego",
        "id": "esfinge__bola_de_fuego"
@@ -579,7 +581,8 @@
         "largo": 5,
         "pct": 40,
         "cada": 1,
-        "duracion": 5
+        "duracion": 5,
+        "casteo": 0.6
        },
        "elemento": "fuego",
        "id": "esfinge__muro_de_llamas"
@@ -649,7 +652,8 @@
         "alcance": 6,
         "radio": 1.8,
         "pct": 220,
-        "retraso": 0.6
+        "retraso": 0.6,
+        "casteo": 1.0
        },
        "efecto": "Un círculo rojo en el suelo y después una columna de llamas que sube.",
        "elemento": "fuego",
@@ -687,7 +691,8 @@
          "tipo": "aturdido",
          "s": 1,
          "prob": 25
-        }
+        },
+        "casteo": 1.5
        },
        "elemento": "fuego",
        "id": "esfinge__meteoro"
@@ -719,7 +724,8 @@
          "tipo": "frenado",
          "s": 2,
          "valor": 30
-        }
+        },
+        "casteo": 0.6
        },
        "elemento": "agua",
        "id": "esfinge__lanza_de_hielo"
@@ -831,7 +837,8 @@
         "estado": {
          "tipo": "congelado",
          "s": 2
-        }
+        },
+        "casteo": 1.0
        },
        "efecto": "Un bloque de hielo transparente crece alrededor del enemigo.",
        "elemento": "agua",
@@ -864,7 +871,8 @@
         "duracion": 4.5,
         "empuja": 0.7,
         "congela_al": 3,
-        "congela_s": 2
+        "congela_s": 2,
+        "casteo": 1.5
        },
        "elemento": "agua",
        "id": "esfinge__ventisca"
@@ -950,7 +958,8 @@
         "pct": 40,
         "golpes": 5,
         "cada": 0.12,
-        "empuja": 0.5
+        "empuja": 0.5,
+        "casteo": 0.6
        },
        "efecto": "Bola azul y blanca de chispas que zumba; al tocar se queda sobre el enemigo dando descargas y lo va echando atrás.",
        "elemento": "electrico",
@@ -1006,7 +1015,8 @@
          "s": 3,
          "valor": 30,
          "prob": 20
-        }
+        },
+        "casteo": 1.0
        },
        "efecto": "El cielo se oscurece con nubes negras y caen decenas de rayos por toda el área en cada oleada, con destellos y chispas en el suelo.",
        "elemento": "electrico",
@@ -1036,7 +1046,8 @@
         "pct": 120,
         "golpes": 8,
         "cada": 0.25,
-        "reparte": true
+        "reparte": true,
+        "casteo": 1.5
        },
        "elemento": "electrico",
        "id": "esfinge__tormenta_electrica"
@@ -4640,7 +4651,8 @@
         "forma": "proyectil",
         "alcance": 8,
         "radio": 1.5,
-        "pct": 150
+        "pct": 150,
+        "casteo": 0.6
        },
        "elemento": "oscuridad",
        "id": "labrador__orbe_sombrio"
@@ -4683,7 +4695,8 @@
         "estado": {
          "tipo": "petrificado",
          "s": 1
-        }
+        },
+        "casteo": 0.6
        },
        "elemento": "tierra",
        "id": "labrador__garras_del_abismo"
@@ -4699,7 +4712,8 @@
         "forma": "linea",
         "alcance": 8,
         "pct": 140,
-        "perfora": true
+        "perfora": true,
+        "casteo": 0.6
        },
        "efecto": "Un rayo morado con chispas negras.",
        "elemento": "oscuridad",
@@ -4754,7 +4768,8 @@
          "tipo": "frenado",
          "s": 1.2,
          "valor": 30
-        }
+        },
+        "casteo": 1.0
        },
        "efecto": "Un remolino morado en el suelo que traga cubitos.",
        "elemento": "oscuridad",
@@ -4789,7 +4804,8 @@
         "estado": {
          "tipo": "eclipsado",
          "s": 1.3
-        }
+        },
+        "casteo": 1.5
        },
        "elemento": "oscuridad",
        "id": "labrador__eclipse"
@@ -4865,7 +4881,8 @@
         "estado": {
          "tipo": "petrificado",
          "s": 2
-        }
+        },
+        "casteo": 1.0
        },
        "elemento": "tierra",
        "id": "labrador__mirada_de_piedra"
@@ -4885,7 +4902,8 @@
          "tipo": "debilitado",
          "s": 4,
          "valor": 20
-        }
+        },
+        "casteo": 0.6
        },
        "efecto": "Un ojo morado que aparece sobre el enemigo.",
        "elemento": "oscuridad",
@@ -4940,7 +4958,8 @@
          "tipo": "veneno",
          "s": 3,
          "valor": 15
-        }
+        },
+        "casteo": 1.0
        },
        "efecto": "Una nube verde oscura con burbujas.",
        "elemento": "oscuridad",
@@ -4979,7 +4998,8 @@
          "tipo": "marcado",
          "s": 8,
          "valor": 30
-        }
+        },
+        "casteo": 1.5
        },
        "elemento": "oscuridad",
        "id": "labrador__maldicion_ancestral"
@@ -5144,7 +5164,8 @@
          "pct": 40,
          "cada": 1,
          "aterroriza": 1
-        }
+        },
+        "casteo": 1.5
        },
        "id": "labrador__manada_espectral"
       }

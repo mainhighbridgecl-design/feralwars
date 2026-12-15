@@ -5,8 +5,9 @@ class_name Progresion
 ##
 ## Reglas:
 ##  - Cada vez que sube de nivel gana 1 punto de stat y 1 punto de habilidad (al empezar, en nivel 1, ya tiene 1 de habilidad).
-##  - Stats: vida, fuerza, habilidad, defensa, resistencia, agilidad, crítico. Un punto va a cualquiera.
-##    (Ya no hay stat de velocidad: la velocidad de movimiento sale de la agilidad.)
+##  - Stats (dic 2026, las 6 de Ragnarok): fuerza, agilidad, vitalidad, inteligencia, destreza, suerte. Un punto va a
+##    cualquiera. Los personajes con las 7 de antes (vida, fuerza, habilidad, defensa, resistencia, agilidad, crítico)
+##    reciben todos sus puntos de vuelta para repartirlos de nuevo (desde_diccionario; el servidor hace lo mismo).
 ##  - Árbol: 3 ramas por raza. En cada rama: activa (nv 1) -> activa (nv 10) -> pasiva (nv 20) -> definitiva (nv 30);
 ##    cada una pide el nivel y la anterior de su rama. Desbloquear cuesta 1 punto; cada punto más sube el rango (máx 5).
 ##  - Se equipan 4 activas (slots alrededor del botón de ataque); las pasivas aprendidas están siempre puestas (sin slots).
@@ -37,10 +38,15 @@ const RUTA_BATALLA := "res://juego/datos/battleground.json"
 const RANGO_MAX := 5
 const SLOTS_ACTIVAS := 4
 const SLOTS_PASIVAS := 2
-const STATS := ["vida", "fuerza", "habilidad", "defensa", "resistencia", "agilidad", "critico"]
+const STATS := ["fuerza", "agilidad", "vitalidad", "inteligencia", "destreza", "suerte"]
 const NOMBRE_STAT := {
-	"vida": "Vida", "fuerza": "Fuerza", "habilidad": "Habilidad", "defensa": "Defensa",
-	"resistencia": "Resistencia", "agilidad": "Agilidad", "critico": "Crítico",
+	"fuerza": "Fuerza", "agilidad": "Agilidad", "vitalidad": "Vitalidad", "inteligencia": "Inteligencia",
+	"destreza": "Destreza", "suerte": "Suerte",
+}
+## Stats de antes (equipo o cartas viejas que todavía los traigan): cuentan en la stat nueva más parecida.
+const STAT_VIEJA := {
+	"vida": "vitalidad", "defensa": "vitalidad", "habilidad": "inteligencia", "resistencia": "inteligencia",
+	"critico": "suerte", "velocidad": "agilidad",
 }
 ## Altura de salto de cada raza en bloques (sin agilidad). Caminando se sube solo 1 bloque; para 2 o más hay que
 ## saltar (Espacio / botón). Todas pasan 2 bloques; los gatos ágiles saltan más y los perros pesados menos.
@@ -51,16 +57,48 @@ const SALTO_RAZA := {
 }
 const SALTO_POR_AGILIDAD := 0.05     # bloques por punto
 const MOVIMIENTO_POR_AGILIDAD := 0.01  # +1% de velocidad de movimiento por punto (tope +60%)
+## Fuerza: +5 de ataque del golpe básico cuerpo a cuerpo. Destreza: lo mismo con las armas a distancia (arco, ballesta,
+## bastón, tótem y báculo: ataque_basico.gd A_DISTANCIA).
+const ATAQUE_POR_PUNTO := 5
+## Agilidad: evasión (esquivas un golpe físico, de monstruos o de jugadores) +0,5% por punto, tope 20%. La Destreza
+## de otro jugador que te pega (precisión) le resta 0,5% por punto a tu evasión. Los monstruos no esquivan.
+const EVASION_POR_AGILIDAD := 0.005
+const EVASION_TOPE := 0.2
+const PRECISION_POR_DESTREZA := 0.005
+## Vitalidad: +40 de vida, defensa (menos daño de golpes) y estados físicos más cortos. Inteligencia: +6 de poder de
+## habilidades, +15 de maná, resistencia (menos daño de habilidades) y estados mentales más cortos.
+## 1% menos de duración por punto, tope 30%.
+const VIDA_POR_VITALIDAD := 40
+const ESTADOS_FISICOS := ["aturdido", "derribado", "congelado", "enredado", "frenado", "veneno", "quemado"]
+const ESTADOS_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "provocado", "debilitado", "eclipsado"]
+const RESISTE_ESTADO_POR_PUNTO := 0.01
+const RESISTE_ESTADO_TOPE := 0.3
+## Destreza: +1 de ataque mínimo por punto (golpes más parejos, sin pasar del máximo).
+const MINIMO_POR_DESTREZA := 1
+## Casteo (habilidades con "casteo" en su mecánica, las de los magos): cada punto de Destreza castea 2% más rápido,
+## con tope ×1,8 (40 puntos): un casteo nunca baja del 55% de su tiempo.
+const CASTEO_POR_DESTREZA := 0.02
+const CASTEO_TOPE := 1.8
+## Suerte: cada punto da +2% de probabilidad de crítico (tope 60%), +2% de daño crítico (sobre el ×1,5 de base), y los
+## críticos ignoran 1% de la defensa o resistencia del otro jugador (tope 30%; los monstruos no tienen defensa) y te
+## curan 0,5% del daño que hacen (tope 15%). Además los críticos que te dan otros jugadores te hacen 0,5% menos por
+## punto (tope 15%). El servidor usa las mismas cuentas (gatos_vs_perros.lua).
+const CRITICO_DANIO_POR_PUNTO := 0.02
+const CRITICO_IGNORA_POR_PUNTO := 0.01
+const CRITICO_IGNORA_TOPE := 0.3
+const CRITICO_ROBO_POR_PUNTO := 0.005
+const CRITICO_ROBO_TOPE := 0.15
+const RESISTE_CRITICO_POR_PUNTO := 0.005
+const RESISTE_CRITICO_TOPE := 0.15
 const SUBE_CAMINANDO := 1.0          # bloques que se suben sin saltar
 ## Qué da cada punto (para mostrarlo en la pantalla de stats).
 const TEXTO_STAT := {
-	"vida": "+60 de vida máxima",
-	"fuerza": "+5 de ataque",
-	"habilidad": "+6 de poder de habilidades y +15 de maná",
-	"defensa": "menos daño de golpes",
-	"resistencia": "menos daño de habilidades",
-	"agilidad": "+2% de velocidad de ataque, +1% de velocidad de movimiento y saltas más alto",
-	"critico": "+2% de probabilidad de golpe crítico",
+	"fuerza": "+5 de ataque cuerpo a cuerpo",
+	"agilidad": "+2% de velocidad de ataque, +0,5% de evasión, +1% de movimiento y saltas más alto",
+	"vitalidad": "+40 de vida, más defensa y 1% menos de aturdido, veneno y otros estados físicos",
+	"inteligencia": "+6 de poder de habilidades, +15 de maná, más resistencia y 1% menos de estados mentales",
+	"destreza": "+5 de ataque a distancia, +1 de ataque mínimo, +0,5% de precisión y casteo 2% más rápido",
+	"suerte": "+2% de crítico y +2% de daño crítico; tus críticos ignoran 1% de defensa, curan 0,5% y resistes críticos",
 }
 
 static var _datos := {}             # habilidades.json, se lee una vez
@@ -171,32 +209,70 @@ func reiniciar_stats() -> int:
 ## Valores finales que usa el combate y el HUD.
 func valores() -> Dictionary:
 	var t := stats_totales()
-	var v := int(t.get("vida", 0))
 	var f := int(t.get("fuerza", 0))
-	var h := int(t.get("habilidad", 0))
-	var d := 10 + 6 * int(t.get("defensa", 0))
-	var r := 10 + 6 * int(t.get("resistencia", 0))
 	var ag := int(t.get("agilidad", 0))
-	var c := int(t.get("critico", 0))
+	var vi := int(t.get("vitalidad", 0))
+	var it := int(t.get("inteligencia", 0))
+	var de := int(t.get("destreza", 0))
+	var su := int(t.get("suerte", 0))
+	var d := 10 + 6 * vi                                    # defensa (golpes)
+	var r := 10 + 6 * it                                    # resistencia (habilidades)
 	var nv := nivel - 1                                     # un poco de crecimiento por nivel, aparte de los puntos
 	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
 	var ec := efectos_cartas()                             # % de las cartas puestas
 	var vel := 1.0 + MOVIMIENTO_POR_AGILIDAD * ag              # la agilidad también da velocidad de movimiento
+	var golpe := de if a_distancia() else f                 # el ataque básico sube con Fuerza o con Destreza
+	var at_max := int(round((55 + ATAQUE_POR_PUNTO * golpe + 2 * nv) * (1.0 + b["ataque"] / 100.0)))
+	var at_min := mini(at_max, int(round((40 + ATAQUE_POR_PUNTO * golpe + MINIMO_POR_DESTREZA * de + 2 * nv) * (1.0 + b["ataque"] / 100.0))))
 	return {
-		"vida_max": int(round((600 + 60 * v + 20 * nv) * (1.0 + (b["vida"] + ec["vida"]) / 100.0))),
-		"mana_max": int(round((200 + 15 * h + 5 * nv) * (1.0 + (b["mana"] + ec["mana"]) / 100.0))),
-		"ataque_min": int(round((40 + 5 * f + 2 * nv) * (1.0 + b["ataque"] / 100.0))),
-		"ataque_max": int(round((55 + 5 * f + 2 * nv) * (1.0 + b["ataque"] / 100.0))),
-		"poder": int(round((40 + 6 * h + 2 * nv) * (1.0 + ec["poder"] / 100.0))),   # base de daño y curación de las habilidades
+		"vida_max": int(round((600 + VIDA_POR_VITALIDAD * vi + 20 * nv) * (1.0 + (b["vida"] + ec["vida"]) / 100.0))),
+		"mana_max": int(round((200 + 15 * it + 5 * nv) * (1.0 + (b["mana"] + ec["mana"]) / 100.0))),
+		"ataque_min": at_min,
+		"ataque_max": at_max,
+		"poder": int(round((40 + 6 * it + 2 * nv) * (1.0 + ec["poder"] / 100.0))),   # base de daño y curación de las habilidades
 		"reduccion_golpes": minf(0.75, 1.0 - (1.0 - float(d) / float(d + 100)) * (1.0 - b["defensa"] / 100.0)),  # tope 75%
 		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
 		"velocidad": minf(1.6, vel * (1.0 + (b["velocidad"] + ec["velocidad"]) / 100.0)),   # movimiento (tope +60%)
 		"velocidad_ataque": minf(1.8, (1.0 + 0.02 * ag) * (1.0 + b["velocidad"] / 200.0) * (1.0 + ec["vel_ataque"] / 100.0)),   # rapidez del ataque básico (tope +80%)
 		"salto": float(SALTO_RAZA.get(raza, 2.4)) + SALTO_POR_AGILIDAD * ag + salto_pasivas() + ec["salto"],   # bloques que alcanza a subir de un salto
 		"sube_caminando": SUBE_CAMINANDO,
-		"prob_critico": minf(0.6, 0.05 + 0.02 * c),         # tope 60%
-		"danio_critico": 1.5 * (1.0 + ec["critico_danio"] / 100.0),
+		"evasion": minf(EVASION_TOPE, EVASION_POR_AGILIDAD * ag),                 # golpes físicos que esquivas
+		"precision": PRECISION_POR_DESTREZA * de,                                 # PvP: le resta evasión al otro
+		"resiste_fisicos": minf(RESISTE_ESTADO_TOPE, RESISTE_ESTADO_POR_PUNTO * vi),   # estados físicos más cortos
+		"resiste_mentales": minf(RESISTE_ESTADO_TOPE, RESISTE_ESTADO_POR_PUNTO * it),  # estados mentales más cortos
+		"velocidad_casteo": minf(CASTEO_TOPE, 1.0 + CASTEO_POR_DESTREZA * de),   # rapidez de las cargas (tope ×1,8)
+		"prob_critico": minf(0.6, 0.05 + 0.02 * su),         # tope 60%
+		"danio_critico": (1.5 + CRITICO_DANIO_POR_PUNTO * su) * (1.0 + ec["critico_danio"] / 100.0),
+		"critico_ignora": minf(CRITICO_IGNORA_TOPE, CRITICO_IGNORA_POR_PUNTO * su),   # 0..0,3 de la reducción del otro (PvP)
+		"critico_robo": minf(CRITICO_ROBO_TOPE, CRITICO_ROBO_POR_PUNTO * su),         # parte del daño crítico que te cura
+		"resiste_critico": minf(RESISTE_CRITICO_TOPE, RESISTE_CRITICO_POR_PUNTO * su), # menos daño de los críticos (PvP)
 	}
+
+
+## true si ataca a distancia con el arma puesta (el golpe básico sube con Destreza en vez de Fuerza). Sin arma se
+## pelea con zarpazos, cuerpo a cuerpo.
+func a_distancia() -> bool:
+	if str(equipo.get("arma", "")) == "":
+		return false
+	var A := preload("res://juego3d/combate/ataque_basico.gd")
+	return A.a_distancia("gato_" + raza) or A.a_distancia("perro_" + raza)
+
+
+## Cuánto acorta la Vitalidad (estados físicos) o la Inteligencia (mentales) un estado: multiplica su duración.
+func mult_estado(tipo: String) -> float:
+	var v := valores()
+	if tipo in ESTADOS_FISICOS:
+		return 1.0 - float(v["resiste_fisicos"])
+	if tipo in ESTADOS_MENTALES:
+		return 1.0 - float(v["resiste_mentales"])
+	return 1.0
+
+
+## Segundos que tarda en cargar una habilidad de `carga` segundos, con la Destreza que tiene (0 = instantánea).
+func tiempo_casteo(casteo: float) -> float:
+	if casteo <= 0.0:
+		return 0.0
+	return casteo / float(valores()["velocidad_casteo"])
 
 
 ## Pasivas que suben stats siempre (la de raza y las equipadas en los slots hexagonales), en %:
@@ -257,11 +333,12 @@ func stats_totales() -> Dictionary:
 		var o := objeto(str(equipo[slot]))
 		var b: Dictionary = o.get("bonos", {})
 		for s in b:
-			var k: String = "agilidad" if s == "velocidad" else s   # equipo viejo con "velocidad": cuenta como agilidad
+			var k: String = STAT_VIEJA.get(s, s)             # equipo con stats de antes: la nueva más parecida
 			t[k] = int(t.get(k, 0)) + int(b[s])
 	var ef := efectos_cartas()
 	for s in ef["stats"]:
-		t[s] = int(t.get(s, 0)) + int(ef["stats"][s])
+		var k: String = STAT_VIEJA.get(s, s)
+		t[k] = int(t.get(k, 0)) + int(ef["stats"][s])
 	return t
 
 
@@ -993,9 +1070,15 @@ func desde_diccionario(d: Dictionary) -> void:
 	puntos_stat = maxi(0, int(d.get("puntos_stat", 0)))
 	puntos_habilidad = maxi(0, int(d.get("puntos_habilidad", 0)))
 	var st: Dictionary = d.get("stats", {})
+	var de_antes := false                     # stats de antes de las 6 nuevas (dic 2026): se devuelven todos los puntos
+	for s in st:
+		if not str(s) in STATS:
+			de_antes = true
 	for s in STATS:
-		stats[s] = maxi(0, int(st.get(s, 0)))
-	stats["agilidad"] = int(stats["agilidad"]) + maxi(0, int(st.get("velocidad", 0)))   # la stat velocidad se quitó: sus puntos pasan a agilidad
+		stats[s] = 0 if de_antes else maxi(0, int(st.get(s, 0)))
+	if de_antes:
+		for s in st:
+			puntos_stat += maxi(0, int(st[s]))
 	rangos = {}
 	var rg: Dictionary = d.get("rangos", {})
 	for id in rg:

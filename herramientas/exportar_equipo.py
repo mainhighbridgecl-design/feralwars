@@ -30,17 +30,17 @@ NIVEL = {"normal": 1, "superior": 10, "epico": 25, "legendario": 40}
 MULT = {"normal": 1, "superior": 2, "epico": 3, "legendario": 5}
 # bonos base (en puntos de stat, se suman a los que reparte el jugador)
 BONO_SLOT = {
-    "casco": {"vida": 1, "defensa": 1},
-    "armadura": {"vida": 2, "defensa": 2},
-    "pantalones": {"vida": 1, "resistencia": 1},
+    "casco": {"vitalidad": 2},
+    "armadura": {"vitalidad": 4},
+    "pantalones": {"vitalidad": 1, "inteligencia": 1},
     "zapatos": {"agilidad": 2},
 }
-BONO_ARMA = {   # según el arma de la clase
-    "mandoble": {"fuerza": 2, "critico": 1}, "maza_escudo": {"fuerza": 2, "defensa": 1}, "hachas": {"fuerza": 2, "critico": 1},
-    "lanza_escudo": {"fuerza": 2, "defensa": 1}, "garrote": {"fuerza": 2, "agilidad": 1}, "punos": {"fuerza": 1, "agilidad": 2},
-    "dagas": {"fuerza": 1, "critico": 1, "agilidad": 1}, "arco": {"fuerza": 1, "critico": 1, "agilidad": 1}, "ballesta": {"fuerza": 2, "critico": 1},
-    "baculo": {"habilidad": 2, "critico": 1}, "ninja": {"fuerza": 2, "agilidad": 1}, "katana": {"fuerza": 2, "agilidad": 1},
-    "baston": {"habilidad": 3}, "totem": {"habilidad": 2, "vida": 1},
+BONO_ARMA = {   # según el arma de la clase (las de distancia dan Destreza en vez de Fuerza)
+    "mandoble": {"fuerza": 2, "suerte": 1}, "maza_escudo": {"fuerza": 2, "vitalidad": 1}, "hachas": {"fuerza": 2, "suerte": 1},
+    "lanza_escudo": {"fuerza": 2, "vitalidad": 1}, "garrote": {"fuerza": 2, "agilidad": 1}, "punos": {"fuerza": 1, "agilidad": 2},
+    "dagas": {"fuerza": 1, "suerte": 1, "agilidad": 1}, "arco": {"destreza": 1, "suerte": 1, "agilidad": 1}, "ballesta": {"destreza": 2, "suerte": 1},
+    "baculo": {"inteligencia": 2, "suerte": 1}, "ninja": {"fuerza": 2, "agilidad": 1}, "katana": {"fuerza": 2, "agilidad": 1},
+    "baston": {"inteligencia": 3}, "totem": {"inteligencia": 2, "vitalidad": 1},
 }
 NOMBRE_ARMA = {"mandoble": "Mandoble", "baston": "Bastón", "arco": "Arco", "dagas": "Dagas", "punos": "Puño",
                "garrote": "Garrote", "maza_escudo": "Maza y escudo", "totem": "Tótem", "baculo": "Báculo de calavera",

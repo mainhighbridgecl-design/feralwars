@@ -179,6 +179,13 @@ func _ready() -> void:
 	lanzador.lanzada.connect(func(id: String, d: Dictionary) -> void:
 		if Red.en_mundo:
 			Red.lanzar_habilidad(id, d))
+	# carga de las habilidades de mago: los demás la ven y el servidor anota desde cuándo carga
+	lanzador.casteo_empezado.connect(func(id: String, s: float) -> void:
+		if Red.en_mundo:
+			Red.cargar_habilidad(id, s))
+	lanzador.casteo_cortado.connect(func(id: String) -> void:
+		if Red.en_mundo:
+			Red.cargar_habilidad(id, 0.0))
 
 	# Vida, maná y experiencia salen de la progresión; energía y día/noche aún son de la Fase 1.
 	_nombre = nombre

@@ -61,7 +61,7 @@ local function actual(id) return sacar("personajes", "actual", id) end
 local function monje()
   return {
     nombre = "Monjecito", bando = "gatos", raza = "gato_siames", sexo = "macho", nivel = 12, oro = 340,
-    progreso = { nivel = 12, exp = 50, puntos_stat = 1, stats = { fuerza = 6, vida = 4 },
+    progreso = { nivel = 12, exp = 50, puntos_stat = 1, stats = { fuerza = 6, vitalidad = 4 },
                  puntos_habilidad = 9, rangos = { siames__rafaga_de_punos = 3 },
                  activas = { "siames__rafaga_de_punos", "", "", "" }, pasivas = { "", "" },
                  equipo = { casco = "casco_monje_superior", armadura = "armadura_monje_normal" },
@@ -241,6 +241,22 @@ mandado.puntos_stat = mandado.puntos_stat - 1
 paso({ { op_code = 3, sender = sesion("rober"), data = mandado } })
 un_segundo()
 revisar(actual("rober").progreso.stats.fuerza == 7, "gastar un punto: guardado en menos de 1 s")
+
+game.match_leave({}, D, tick, st, { sesion("rober") })
+
+-- stats de antes de las 6 nuevas (dic 2026): se devuelven todos los puntos para repartirlos de nuevo
+local viejo = monje()
+viejo.progreso.stats = { vida = 4, fuerza = 3, critico = 2, defensa = 1, habilidad = 1 }
+viejo.progreso.puntos_stat = 0
+poner("personajes", "actual", "rober", viejo)
+nueva_partida()
+entrar(sesion("rober"))
+local pv = st.jugadores.rober.progreso
+local suma = 0
+for _, v in pairs(pv.stats) do suma = suma + v end
+revisar(suma == 0 and pv.puntos_stat == 11 and pv.stats.vida == nil and pv.stats.vitalidad == 0,
+  "stats de antes: 11 puntos devueltos y las 6 nuevas en 0")
+revisar(pv.nivel == 12 and (pv.rangos.siames__rafaga_de_punos or 0) == 3, "stats de antes: conserva nivel y árbol")
 
 print(ok_total and "GUARDADO OK" or "GUARDADO CON FALLAS")
 os.exit(ok_total and 0 or 1)

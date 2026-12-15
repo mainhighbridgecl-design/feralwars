@@ -373,6 +373,76 @@ func _process(_delta: float) -> void:
 	for i in _relojes.size():
 		var e: Array = lanzador.enfriamiento_slot(i)
 		_relojes[i].poner(float(e[0]), float(e[1]))
+	_poner_carga()
+
+
+# ------------------------------------------------------------------ barra de carga (habilidades de mago)
+## Abajo al centro, sobre la barra de acción en PC; en celular más grande y más arriba (entre el joystick y el botón
+## de ataque). Se llena mientras carga y dice el nombre y lo que falta.
+var _barra_carga: Panel = null
+var _relleno_carga: ColorRect = null
+var _texto_carga: Label = null
+const CARGA_PC := {"ancho": 420.0, "alto": 34.0, "abajo": 290.0, "letra": 20}
+const CARGA_CELULAR := {"ancho": 520.0, "alto": 46.0, "abajo": 300.0, "letra": 26}
+
+
+func _crear_barra_carga() -> void:
+	var m: Dictionary = CARGA_CELULAR if tactil() else CARGA_PC
+	var b := Panel.new()
+	b.name = "BarraCarga"
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("101c30e6")
+	st.border_color = Color("b39564")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	b.add_theme_stylebox_override("panel", st)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.anchor_left = 0.5
+	b.anchor_right = 0.5
+	b.anchor_top = 1.0
+	b.anchor_bottom = 1.0
+	b.offset_left = -float(m["ancho"]) / 2.0
+	b.offset_right = float(m["ancho"]) / 2.0
+	b.offset_bottom = -float(m["abajo"])
+	b.offset_top = -float(m["abajo"]) - float(m["alto"])
+	b.clip_contents = true
+	var r := ColorRect.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.position = Vector2(4, 4)
+	r.size = Vector2(0, float(m["alto"]) - 8.0)
+	b.add_child(r)
+	var l := Label.new()
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", int(m["letra"]))
+	l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
+	l.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
+	l.add_theme_constant_override("outline_size", 6)
+	b.add_child(l)
+	b.visible = false
+	$Raiz.add_child(b)
+	_barra_carga = b
+	_relleno_carga = r
+	_texto_carga = l
+
+
+func _poner_carga() -> void:
+	var e: Array = lanzador.casteo_estado() if lanzador.has_method("casteo_estado") else [0.0, 0.0, "", Color.WHITE]
+	var total := float(e[1])
+	if total <= 0.0:
+		if _barra_carga != null:
+			_barra_carga.visible = false
+		return
+	if _barra_carga == null:
+		_crear_barra_carga()
+	_barra_carga.visible = true
+	var f := clampf(1.0 - float(e[0]) / total, 0.0, 1.0)
+	var c: Color = e[3]
+	_relleno_carga.color = Color(c.r, c.g, c.b, 0.85)
+	_relleno_carga.size.x = (_barra_carga.size.x - 8.0) * f
+	_texto_carga.text = "%s  %s s" % [str(e[2]), String.num(float(e[0]), 1).replace(".", ",")]
 
 
 ## Eclipse (Brujo): quien está dentro no ve el minimapa (se oscurece el marco).

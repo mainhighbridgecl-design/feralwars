@@ -19,7 +19,7 @@ var _ciclo_mundo := 0
 signal exp_ganada(cantidad: int)       # el servidor dio experiencia (KO en PvP)
 signal revivir(datos: Dictionary)          # {objetivo}: un aliado lo levantó del KO
 signal habilidad_vista(datos: Dictionary)   # otro jugador lanzó una habilidad: {lanzador, id, x, z, dx, dz, px, pz}
-signal golpe_entrante(datos: Dictionary)    # me pegó otro jugador: {n, atacante, danio, habilidad, fisico, ignora, ejecuta}
+signal golpe_entrante(datos: Dictionary)    # me pegó otro jugador: {n, atacante, danio, habilidad, fisico, ignora, ejecuta, pr}
 signal estado_puesto(datos: Dictionary)     # otro jugador le puso un estado a alguien: {atacante, objetivo, tipo, s, v, x, z}
 signal apoyo_entrante(datos: Dictionary)    # un aliado me tiró una habilidad de apoyo: {id, de, m, du, co}
 signal cubrir_entrante(datos: Dictionary)   # Cubrir aliado: me llega la parte de un golpe de monstruo del que cubro {de, d}
@@ -509,7 +509,7 @@ func enviar_movimiento(p: Vector3, angulo: float, caminando: bool, golpes := 0, 
 
 
 ## PvP: mi ataque básico le pegó a otro jugador con este daño (calculado como contra un monstruo).
-## extra: {"corte": true} (4.º golpe del Samurái), {"ejecuta": true} (Pacto de sombra).
+## extra: {"corte": true} (4.º golpe del Samurái), {"ejecuta": true} (Pacto de sombra), {"cr": true} (fue crítico).
 func atacar(objetivo_id: String, danio: int, extra := {}) -> void:
 	var d := {"objetivo": objetivo_id, "danio": danio}
 	d.merge(extra)
@@ -554,8 +554,18 @@ func exp_monstruo(monstruo_id: String) -> void:
 	_enviar_dato(OP_EXP_MONSTRUO, {"monstruo": monstruo_id})
 
 
-func golpe_habilidad(id: String, objetivo_id: String, danio := 0) -> void:
-	_enviar_dato(OP_HABILIDAD_GOLPE, {"id": id, "objetivo": objetivo_id, "danio": danio})
+## critico: el golpe fue crítico (el servidor le quita al otro parte de su resistencia según mi stat Suerte).
+func golpe_habilidad(id: String, objetivo_id: String, danio := 0, critico := false) -> void:
+	var d := {"id": id, "objetivo": objetivo_id, "danio": danio}
+	if critico:
+		d["cr"] = true
+	_enviar_dato(OP_HABILIDAD_GOLPE, d)
+
+
+## Empecé a cargar una habilidad (segundos de carga): los demás me ven cargarla y el servidor anota desde cuándo.
+## segundos = 0: la carga se cortó.
+func cargar_habilidad(id: String, segundos: float) -> void:
+	_enviar_dato(OP_HABILIDAD, {"id": id, "c": snappedf(segundos, 0.01) if segundos > 0.0 else 0})
 
 
 func apoyo_habilidad(id: String, objetivo_id: String) -> void:

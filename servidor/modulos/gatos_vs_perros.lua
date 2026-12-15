@@ -23,12 +23,17 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
     cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz, mo, vu, iv}  posición, ángulo, si camina, ataques
                                     hechos, lo que dura su animación y adonde fue el último (los demás ven el proyectil);
                                     iv = está invisible (el otro bando no lo ve)
-                         OP_ATACAR  {objetivo, danio, corte, ejecuta}  su ataque básico le pegó a ese jugador, con el
-                                    daño que calculó (como contra un monstruo); corte = 4.º golpe del Samurái
+                         OP_ATACAR  {objetivo, danio, corte, ejecuta, cr}  su ataque básico le pegó a ese jugador, con
+                                    el daño que calculó (como contra un monstruo); corte = 4.º golpe del Samurái;
+                                    cr = fue crítico (ignora parte de su defensa según el stat Suerte)
                          OP_ATACAR  {objetivo, danio, e = true}  daño que sigue al golpe (quemado, veneno, marcas...)
                          OP_PROGRESO {progreso}          al subir de nivel, al gastar puntos y al salir
                          OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
-                         OP_HABILIDAD_GOLPE {id, objetivo, danio} esa activa le pegó a un jugador del otro bando
+                         OP_HABILIDAD {id, c}                     empezó a castear una activa con "casteo" (c = s que
+                                    tarda con su Destreza; c = 0: se le cortó). Las que tienen casteo solo valen si la
+                                    casteó al menos la mitad de lo que pide su Destreza (margen por la latencia).
+                         OP_HABILIDAD_GOLPE {id, objetivo, danio, cr} esa activa le pegó a un jugador del otro bando
+                                    (cr = fue crítico: ignora parte de su resistencia según el stat Suerte)
                          OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
                          OP_ESTADO_PVP {objetivo, tipo, s, v}     le puso un estado (aturdido, veneno...) a otro
                          OP_GOLPE_RESULTADO {n, danio}            lo que le quitó de verdad el golpe n que recibió
@@ -48,9 +53,10 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
     servidor -> uno      OP_PROGRESO_SERVIDOR {progreso, motivo}  si rechazó lo que mandó: vuelve a lo válido
                          OP_EXP     {cantidad, nivel, exp}  experiencia ganada por un KO en PvP
     servidor -> otros    OP_HABILIDAD_VISTA {lanzador, id, x, z, dx, dz, px, pz}  para dibujar el efecto
+                         OP_HABILIDAD_VISTA {lanzador, id, c}  empezó a cargarla (c = s) o se le cortó (c = 0)
                          OP_ESTADO_PVP {atacante, objetivo, tipo, s, v, x, z}  el estado que le puso (al que lo recibe:
                                     lo aplica con sus inmunidades; a los demás: para que lo vean)
-    servidor -> uno      OP_GOLPE_ENTRANTE {n, atacante, danio, habilidad, fisico, ignora, ejecuta}  le pegaron: aplica
+    servidor -> uno      OP_GOLPE_ENTRANTE {n, atacante, danio, habilidad, fisico, ignora, ejecuta, pr}  le pegaron: aplica
                                     lo suyo y contesta con OP_GOLPE_RESULTADO
                          OP_APOYO_ENTRANTE {id, de, m, du, co}  un aliado le tiró esa habilidad de apoyo (m = su mejora
                                     de rango; du = s de más por Raíces; co = Corriente: mejora de su rango, +10% velocidad 3 s
@@ -206,7 +212,13 @@ local RANGO_MAX = 5
 local INVENTARIO_MAX = 40
 local NIVEL_MAX_MUNECO = 3                   -- hasta aquí el cliente puede subir con el muñeco de práctica
 local EXP_POR_NIVEL_KO = 40                  -- experiencia por KO en PvP = 40 x nivel del derrotado
-local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "agilidad", "critico" }   -- sin "velocidad": la da la agilidad
+-- las 6 stats (dic 2026); los progresos con las 7 de antes reciben todos sus puntos de vuelta (validar_progreso)
+local STATS = { "fuerza", "agilidad", "vitalidad", "inteligencia", "destreza", "suerte" }
+local ES_STAT = {}
+for _, s in ipairs(STATS) do ES_STAT[s] = true end
+-- equipo o cartas con stats de antes: cuentan en la nueva más parecida (mismo mapa que Progresion.STAT_VIEJA)
+local STAT_VIEJA = { vida = "vitalidad", defensa = "vitalidad", habilidad = "inteligencia", resistencia = "inteligencia",
+                     critico = "suerte", velocidad = "agilidad" }
 
 -- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, rama, fila, requiere, rango_max, mejora, ...} }
 -- Árbol como el del WoW (herramientas/habilidades.py): la fila f de una rama pide PUNTOS_FILA·f puntos gastados en
@@ -451,9 +463,20 @@ local function validar_progreso(pr, raza, base)
     return nil, "stats inválidas"
   end
   local st, suma = {}, 0
-  if type(pr.stats.velocidad) == "number" then   -- progreso viejo: la stat velocidad se quitó, sus puntos van a agilidad
-    pr.stats.agilidad = (pr.stats.agilidad or 0) + pr.stats.velocidad
-    pr.stats.velocidad = nil
+  -- stats de antes de las 6 nuevas: se devuelven todos los puntos para repartirlos de nuevo (el cliente hace lo mismo)
+  local de_antes, devueltos = false, 0
+  for k, v in pairs(pr.stats) do
+    if not ES_STAT[k] then de_antes = true end
+    if type(v) == "number" and v > 0 then devueltos = devueltos + math.floor(v) end
+  end
+  if de_antes then
+    local cero = {}
+    for _, s in ipairs(STATS) do cero[s] = 0 end
+    pr.stats = cero
+    pr.puntos_stat = pr.puntos_stat + devueltos
+    if not entero(pr.puntos_stat, 0, NIVEL_MAX) then
+      return nil, "stats inválidas"
+    end
   end
   for _, s in ipairs(STATS) do
     local v = pr.stats[s] or 0
@@ -1058,16 +1081,29 @@ nk.register_rpc(RPC.mundo_unirse, "mundo_unirse")
 local valor_guardable                        -- se define con la partida (más abajo)
 
 -- Valores del personaje (mismas fórmulas que Progresion.valores() del cliente): puntos + bonos del equipo.
+local function bono_stat(t, s)                       -- {stat: n} con stats nuevas o de antes
+  local v = 0
+  for k, n in pairs(t) do
+    if (STAT_VIEJA[k] or k) == s and type(n) == "number" then v = v + n end
+  end
+  return v
+end
+
 local function stat(pr, s)
   local v = pr.stats[s] or 0
   for _, id in pairs(pr.equipo or {}) do
     local o = OBJETOS[(partir_pieza(id))]
-    if o then v = v + (o.bonos[s] or 0) end
+    if o then v = v + bono_stat(o.bonos, s) end
   end
   for _, e in ipairs(efectos_puestos(pr)) do         -- cartas con puntos de stat
-    if type(e.stats) == "table" then v = v + (e.stats[s] or 0) end
+    if type(e.stats) == "table" then v = v + bono_stat(e.stats, s) end
   end
   return v
+end
+
+-- Ataque básico: Fuerza cuerpo a cuerpo, Destreza a distancia. Para los topes del servidor cuenta la mayor.
+local function stat_golpe(pr)
+  return math.max(stat(pr, "fuerza"), stat(pr, "destreza"))
 end
 
 -- Suma de un % de las cartas puestas (poder, vel_ataque...).
@@ -1078,11 +1114,11 @@ local function pct_cartas(pr, clave)
 end
 
 local function poder_de(pr)
-  return math.floor((40 + 6 * stat(pr, "habilidad") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
+  return math.floor((40 + 6 * stat(pr, "inteligencia") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
 end
 
 local function ataque_medio(pr)
-  return 47.5 + 5 * stat(pr, "fuerza") + 2 * (pr.nivel - 1)
+  return 47.5 + 5 * stat_golpe(pr) + 2 * (pr.nivel - 1)
 end
 
 -- Ritmo mínimo del ataque básico: el cliente pega cada 1 s / velocidad_ataque (agilidad: +2% por punto, tope ×1,8);
@@ -1093,7 +1129,34 @@ local function enfriamiento_golpe(pr)
 end
 
 local function prob_critico(pr)
-  return math.min(0.6, 0.05 + 0.02 * stat(pr, "critico"))
+  return math.min(0.6, 0.05 + 0.02 * stat(pr, "suerte"))
+end
+
+-- Stat Suerte (mismas cuentas que Progresion.valores): cada punto +2% de daño crítico sobre el ×1,5; los críticos
+-- ignoran 1% de la defensa o resistencia del otro por punto (tope 30%) y curan 0,5% de su daño (tope 15%, entra en
+-- el margen de robo de vida de golpe_pvp); los críticos que le dan le hacen 0,5% menos por punto (tope 15%).
+function P.danio_critico(pr)
+  return 1.5 + 0.02 * stat(pr, "suerte")
+end
+
+function P.critico_ignora(pr)
+  return math.min(0.3, 0.01 * stat(pr, "suerte"))
+end
+
+function P.resiste_critico(pr)
+  return math.min(0.15, 0.005 * stat(pr, "suerte"))
+end
+
+-- Destreza: precisión, le resta 0,5% por punto a la evasión (Agilidad) del que recibe el golpe; la aplica su cliente.
+function P.precision(pr)
+  return 0.005 * stat(pr, "destreza")
+end
+
+-- Casteo: las habilidades con "casteo" se castean antes de salir; la Destreza las acorta (+2% de rapidez por punto,
+-- tope ×1,8). Segundos que tarda con su Destreza.
+function P.tiempo_casteo(pr, casteo)
+  if not casteo or casteo <= 0 then return 0 end
+  return casteo / math.min(1.8, 1 + 0.02 * stat(pr, "destreza"))
 end
 
 -- Experiencia por derrotar un monstruo: de su zona y a un ritmo razonable. parte: fracción de la experiencia
@@ -1330,7 +1393,7 @@ end
 -- Vida máxima del jugador (la misma fórmula que Progresion.valores() del cliente).
 function P.vida_max_de(j)
   local pr = j.progreso
-  local base = 600 + 60 * stat(pr, "vida") + 20 * ((pr.nivel or 1) - 1)
+  local base = 600 + 40 * stat(pr, "vitalidad") + 20 * ((pr.nivel or 1) - 1)
   return math.max(1, math.floor(base * (1 + (P.bono_pasivas(j, P.PASIVAS_VIDA) + pct_cartas(pr, "vida")) / 100) + 0.5))
 end
 
@@ -1339,25 +1402,26 @@ function P.vm_de(j)
   return j.vm
 end
 
--- Reducción de daño del que recibe: defensa contra golpes, resistencia contra habilidades (tope 75%).
+-- Reducción de daño del que recibe: Vitalidad contra golpes, Inteligencia contra habilidades (tope 75%).
 function P.reduccion_de(j, fisico)
   local pr = j.progreso
   if fisico then
-    local d = 10 + 6 * stat(pr, "defensa")
+    local d = 10 + 6 * stat(pr, "vitalidad")
     return math.min(0.75, 1 - (1 - d / (d + 100)) * (1 - P.bono_pasivas(j, P.PASIVAS_DEFENSA) / 100))
   end
-  local r = 10 + 6 * stat(pr, "resistencia")
+  local r = 10 + 6 * stat(pr, "inteligencia")
   return math.min(0.75, r / (r + 100))
 end
 
 function P.ataque_max(j)
   local pr = j.progreso
-  return (55 + 5 * stat(pr, "fuerza") + 2 * ((pr.nivel or 1) - 1)) * (1 + P.bono_pasivas(j, P.PASIVAS_ATAQUE) / 100)
+  return (55 + 5 * stat_golpe(pr) + 2 * ((pr.nivel or 1) - 1)) * (1 + P.bono_pasivas(j, P.PASIVAS_ATAQUE) / 100)
 end
 
 -- Lo más que puede llegar a multiplicar un golpe: crítico (con sus cartas) × cartas de daño × P.TOPE_MULT.
 function P.mult_tope(pr)
-  return 1.5 * (1 + pct_cartas(pr, "critico_danio") / 100) * (1 + math.max(0, pct_cartas(pr, "danio")) / 100) * P.TOPE_MULT
+  return P.danio_critico(pr) * (1 + pct_cartas(pr, "critico_danio") / 100) * (1 + math.max(0, pct_cartas(pr, "danio")) / 100)
+      * P.TOPE_MULT
 end
 
 -- Lo que cura una habilidad (sin el margen de dar_cura): para "top curación" en los jefes.
@@ -1455,7 +1519,8 @@ function P.golpe_pvp(dispatcher, state, id_yo, yo, id_otro, otro, danio, tope, i
   if danio <= 0 then return end
   local mas, menos = pvp_de(yo.progreso), select(2, pvp_de(otro.progreso))
   menos = menos * (1 - (info.ignora or 0))
-  danio = math.max(1, math.floor(danio * (1 + mas / 100) * (1 - menos / 100) + 0.5))
+  local rc = info.cr and P.resiste_critico(otro.progreso) or 0   -- Suerte del que recibe: resiste los críticos
+  danio = math.max(1, math.floor(danio * (1 + mas / 100) * (1 - menos / 100) * (1 - rc) + 0.5))
   -- robo de vida, Luz que pega, Vínculo de almas, Voluntad inquebrantable...: el cliente lo cura y lo informa
   P.dar_cura(yo, danio * (0.4 + (info.robo or 0) / 100))
   P.entrante(dispatcher, state, id_yo, otro, danio, info)
@@ -1470,9 +1535,10 @@ function P.entrante(dispatcher, state, id_yo, otro, danio, info)
                          ignora = info.ignora, ejecuta = info.ejecuta, hasta = state.tick + P.ESPERA_RESULTADO }
   local atacante = state.jugadores[id_yo]             -- Peso pesado (Mastín): sus golpes no se esquivan
   local ne = atacante and atacante.progreso and P.tiene_pasiva(atacante, "peso_pesado") or nil
+  local pr = atacante and atacante.progreso and P.precision(atacante.progreso) or 0   -- Destreza: baja su evasión
   dispatcher.broadcast_message(P.OP_GOLPE_ENTRANTE, nk.json_encode({ n = n, atacante = id_yo, danio = danio,
     habilidad = info.habilidad, fisico = info.fisico or nil, ignora = info.ignora, ejecuta = info.ejecuta or nil,
-    ne = ne }),
+    ne = ne, pr = pr > 0 and pr or nil }),
     { otro.presencia })
 end
 
@@ -1582,6 +1648,30 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   if (yo.cd[datos.id] or 0) > state.tick then
     return
   end
+  local carga = P.tiempo_casteo(yo.progreso, h.mec.casteo)
+  if datos.c ~= nil then
+    -- empezó a cargarla (c > 0) o se le cortó (c = 0): se anota y los demás lo ven cargar; no gasta el enfriamiento
+    if carga <= 0 then return end
+    local c = tonumber(datos.c) or 0
+    yo.carga = c > 0 and { id = datos.id, desde = state.tick } or nil
+    local otros = {}
+    for id, j in pairs(state.jugadores) do
+      if id ~= id_yo then table.insert(otros, j.presencia) end
+    end
+    if #otros > 0 then
+      dispatcher.broadcast_message(OP_HABILIDAD_VISTA, nk.json_encode({ lanzador = id_yo, id = datos.id,
+        c = c > 0 and math.min(c, carga * 1.5) or 0 }), otros)
+    end
+    return
+  end
+  if carga > 0 then
+    -- con carga: tuvo que cargarla al menos la mitad de lo que pide su Destreza (margen por la latencia)
+    local k = yo.carga
+    yo.carga = nil
+    if not k or k.id ~= datos.id or state.tick - k.desde < math.floor(carga * TICKS * 0.5) then
+      return
+    end
+  end
   -- margen por la latencia y por lo que acorta los enfriamientos (Sangre fría, Siete oficios, Disciplina)
   yo.cd[datos.id] = state.tick + math.floor(h.enfriamiento * TICKS * 0.5)
   local mec = h.mec
@@ -1636,8 +1726,11 @@ local function golpe_habilidad(dispatcher, state, id_yo, yo, datos)
     return                                     -- nada de daño hacia atrás
   end
   l.golpes = l.golpes - 1
+  -- crítico: ignora parte de su resistencia (stat Suerte)
+  local ignora = datos.cr and P.critico_ignora(yo.progreso) or nil
+  if ignora and ignora <= 0 then ignora = nil end
   P.golpe_pvp(dispatcher, state, id_yo, yo, datos.objetivo, otro, datos.danio, P.tope_habilidad(yo, datos.id, l.mec),
-            { habilidad = datos.id, robo = l.mec.robo })
+            { habilidad = datos.id, robo = l.mec.robo, ignora = ignora, cr = datos.cr and true or nil })
 end
 
 -- Ataque básico a otro jugador: al alcance de su arma, delante y al ritmo de su agilidad (dos armas: 2 golpes).
@@ -1664,10 +1757,15 @@ function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
     tope = math.max(tope, otro.vida + 1)
     ejecuta = true
   end
-  -- Samurái: el corte limpio (4.º golpe de la serie, lo cuenta el cliente) ignora 30% de la reducción
+  -- Samurái: el corte limpio (4.º golpe de la serie, lo cuenta el cliente) ignora 30% de la reducción; un crítico
+  -- ignora la parte que da su stat Suerte (se queda la mayor)
   local ignora = (rc == "gato_rubio" and datos.corte) and 0.3 or nil
+  if datos.cr then
+    local ci = P.critico_ignora(yo.progreso)
+    if ci > 0 and ci > (ignora or 0) then ignora = ci end
+  end
   P.golpe_pvp(dispatcher, state, id_yo, yo, datos.objetivo, otro, datos.danio, tope,
-            { fisico = true, ignora = ignora, ejecuta = ejecuta })
+            { fisico = true, ignora = ignora, ejecuta = ejecuta, cr = datos.cr and true or nil })
 end
 
 -- Daño que sigue al golpe (quemado, veneno, maldición, estallido de marcas, espinas, 2.º objetivo...): cerca, a un
