@@ -117,7 +117,7 @@ def exportar(lado, rid, p, hembra, avisos, con_casco):
         ref, zona, piezas = zonas(lado, q, desnudo)
         Z = zona["ojos"] | zona["boca"]
         todas = set().union(*(set(pz) for clave in piezas for pz in piezas[clave]))
-        cuadros = pv2.CUADROS_3D + (pv2.CUADROS_ZARPAZO if desnudo else [])
+        cuadros = pv2.cuadros_3d(q) + (pv2.CUADROS_ZARPAZO if desnudo else [])
         ropa = {}
         for tag, paso in cuadros:
             v = modelo(lado, q, paso, desnudo)

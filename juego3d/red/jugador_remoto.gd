@@ -49,6 +49,7 @@ var _golpes := -1                 # contador de ataques del otro: si sube, anima
 var _t_ataque := 0.0
 var cuadro_activo := 0             # el cuadro que se ve (el efecto de las habilidades de arma sigue al arma)
 var _hab := [-100.0, 0.2, 1, 0.3]  # animación de una habilidad de arma (golpe_arma.gd)
+var _lanza := false                # ninja: el ataque en curso es un shuriken (cuadros lanza1 / lanza2)
 var _disparo_pendiente = null
 var _sonar_golpe := false          # el sonido de su arma suena al bajarla      # Vector3 adonde va su proyectil (sale al soltar, como el suyo)
 var _dur_ataque := 0.8
@@ -122,10 +123,12 @@ func actualizar(d: Dictionary) -> void:
 		_dur_ataque = clampf(float(d.get("gd", 0.8)), 0.2, 1.2)
 		_t_ataque = _dur_ataque
 		_sonar_golpe = true
+		_lanza = false
 		if d.has("gx"):
 			var g_pos := Vector3(float(d["gx"]), _destino.y, float(d["gz"]))
 			# Ninja: shuriken si el objetivo está fuera del alcance del ninjatō
 			var ninja_lejos := Ataque.arma(_raza_ataque()) == "ninja" and Vector2(g_pos.x - _destino.x, g_pos.z - _destino.z).length() > 2.2
+			_lanza = ninja_lejos
 			if Ataque.a_distancia(_raza_ataque()) or ninja_lejos:
 				_disparo_pendiente = g_pos
 	_golpes = g
@@ -192,8 +195,9 @@ func _ajustar_jinete() -> void:
 
 
 ## Habilidad de arma que lanzó (la vemos animar el golpe, golpe_arma.gd).
-func animar_golpe(en: float, veces := 1, cada := 0.3) -> void:
-	_hab = [Time.get_ticks_msec() / 1000.0, en, veces, cada]
+## lanza: la habilidad se lanza (shuriken, kunai, bomba): el ninja la anima con el brazo del shuriken.
+func animar_golpe(en: float, veces := 1, cada := 0.3, lanza := false) -> void:
+	_hab = [Time.get_ticks_msec() / 1000.0, en, veces, cada, lanza]
 
 
 func angulo() -> float:
@@ -279,10 +283,11 @@ func _process(delta: float) -> void:
 					global_position + Vector3(0, 1.0, 0) + frente * 0.45, hasta + Vector3(0, 0.9, 0))
 		if _modelos.size() > Razas.CUADRO_ATAQUE2:
 			activo = Razas.CUADRO_ATAQUE1 if _dur_ataque - _t_ataque < _dur_ataque * 0.4 else Razas.CUADRO_ATAQUE2
+			activo = Razas.cuadro_ataque(activo, _lanza, _modelos.size())   # ninja: de lejos, solo el shuriken
 	var c_hab := GolpeArma.cuadro(Time.get_ticks_msec() / 1000.0 - float(_hab[0]), float(_hab[1]), int(_hab[2]),
 			float(_hab[3]), Ataque.dos_armas(_raza_ataque()))
 	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
-		activo = c_hab
+		activo = Razas.cuadro_ataque(c_hab, _hab.size() > 4 and _hab[4] == true, _modelos.size())
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo

@@ -301,7 +301,7 @@ func _armar_arma_pp() -> void:
 	_arma_pp.name = "ArmaPrimeraPersona"
 	add_child(_arma_pp)
 	var caja := AABB()
-	for cuadro in Razas.CUADROS:
+	for cuadro in Razas.CUADROS + Razas.CUADROS_LANZA:     # el ninja también lanza el shuriken (los demás no tienen esos)
 		var ruta := "res://arte3d/equipo/%s/arma_%s_%s.glb" % [Razas.carpeta(raza, objetivo.get("sexo")), rareza, cuadro]   # la hembra tiene su propia mano
 		var n := Node3D.new()
 		if ResourceLoader.exists(ruta):

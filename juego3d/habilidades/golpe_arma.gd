@@ -122,7 +122,7 @@ static func empezar(quien: Node3D, id: String, mec: Dictionary, ctx: Dictionary)
 		en = maxf(0.2, float(mec.get("retraso", 0.3)))     # el golpe cae al llegar
 		espera = 0.0
 	if quien.has_method("animar_golpe"):
-		quien.animar_golpe(en, veces, cada)
+		quien.animar_golpe(en, veces, cada, tipo == "lanzar")
 	var ef := Efecto.new()
 	ef.quien = quien
 	ef.tipo = tipo
@@ -276,6 +276,10 @@ class Efecto extends Node3D:
 		if dos_armas:
 			prep = 0
 			golpe = RazasE.CUADRO_ATAQUE1 if i % 2 == 0 else RazasE.CUADRO_ATAQUE2
+		var modelos = quien.get("_modelos")
+		var n_modelos: int = modelos.size() if modelos is Array else 0
+		prep = RazasE.cuadro_ataque(prep, tipo == "lanzar", n_modelos)      # ninja: lanza con el brazo del shuriken
+		golpe = RazasE.cuadro_ataque(golpe, tipo == "lanzar", n_modelos)
 		var a := punta(quien, prep)
 		var b := punta(quien, golpe)
 		_estela(esc, a, b)
