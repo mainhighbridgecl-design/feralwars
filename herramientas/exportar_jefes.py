@@ -38,12 +38,16 @@ je = _cargar("jefes_elementales", "jefes_elementales.py")
 
 VOX = 1.0 / 14.0
 SIN_EXPORTAR = {"polvo"}
-NO_ESTRUCTURA = {"polvo", "suelo", "sello", "humo", "aliento", "llamas", "arcos", "haz", "rayos", "ventisca",
+NO_ESTRUCTURA = {"parpado_sup", "parpado_inf", "polvo", "suelo", "sello", "humo", "aliento", "llamas", "arcos", "haz", "rayos", "ventisca",
                  "almas", "fuegos", "flotantes", "nubes", "baba", "orbita", "sol"}
 
 # tipo de animación por nombre de parte (prefijo). El juego los mueve en el shader (jefe_elemental.gdshader).
 #   0 quieto · 1 aleteo · 2 onda · 3 giro · 4 flota · 5 cabeceo · 6 llama · 7 pulso · 8 balanceo (brazos)
+#   9 parpadeo (párpados: casi siempre abiertos, se cierran rápido cada tanto)
 ANIM = [
+    ("parpado_sup", 9, dict(amp=0.62, frec=0.19)),
+    ("parpado_inf", 9, dict(amp=-0.62, frec=0.19)),
+    ("ojo", 5, dict(amp=0.12, frec=0.21)),
     ("ala_", 1, dict(amp=0.32, frec=0.45)),
     ("brazo_", 8, dict(amp=0.16, frec=0.35)),
     ("cabeza", 5, dict(amp=0.07, frec=0.32)),
@@ -189,6 +193,11 @@ def exportar(clave, nombre_el, luz, nombre, fn, habilidades):
                 w, vec = np.linalg.eigh(cov)
                 eje = _norm(vec[:, 0])
                 piv = A.mean(0)
+        if p.startswith("parpado") and "ojo" in por_parte:
+            O = np.array([metros(*k) for k in por_parte["ojo"]], np.float32)
+            piv = (O.min(0) + O.max(0)) / 2.0
+        if p == "ojo":
+            piv = (A.min(0) + A.max(0)) / 2.0
         hacia = _norm(centro - piv)
         if float(np.linalg.norm(centro - piv)) < 1e-3:
             hacia = np.array([0, 1, 0], np.float32)
@@ -202,6 +211,9 @@ def exportar(clave, nombre_el, luz, nombre, fn, habilidades):
         elif tipo in (2, 6):
             e = np.cross(hacia, arriba)
             eje = _norm(e) if np.linalg.norm(e) > 0.2 else np.array([1, 0, 0], np.float32)
+        elif tipo == 9:                                               # parpadeo: gira sobre el eje lateral del jefe
+            g = math.radians(getattr(m, "giro", 0.0))
+            eje = np.array([math.cos(g), 0.0, math.sin(g)], np.float32)
         elif tipo not in (3,):
             eje = arriba
         fase = (sum(ord(ch) * (i + 1) for i, ch in enumerate(p)) % 628) / 100.0
@@ -211,6 +223,8 @@ def exportar(clave, nombre_el, luz, nombre, fn, habilidades):
             fase = 0.0                                                # las dos alas a la vez
         if p.startswith("cuello_"):
             fase = int(p.split("_")[1]) * 0.9
+        if tipo == 9:
+            fase = 0.0                                                # los dos párpados a la vez
         info_partes[p] = {
             "archivo": p + ".glb", "tipo": tipo,
             "pivote": [round(float(c), 4) for c in piv], "eje": [round(float(c), 4) for c in eje],

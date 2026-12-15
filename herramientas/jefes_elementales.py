@@ -2730,10 +2730,52 @@ def angel_mil_ojos():
     C = (0, 48, 0)
     sello(m, 28, ORO_L[2], ORO_L[0], 12, salto=5)
     parte(m, "cuerpo")
-    # núcleo de luz
-    bola(m, *C, 6.5, 6.5, 6.5, lambda x, y, z: degradado([BLANCO_L[0], ORO_L[0], ORO_L[1]], (math.dist((x, y, z), C) / 6.6) ** 3))
+    # el corazón del ángel: un ojo enorme, abierto, que mira al frente y a veces parpadea (párpados = partes animadas)
+    RO = 10.5
+    parte(m, "ojo")
+
+    def globo(x, y, z):
+        d = (x - C[0], y - C[1], z - C[2])
+        n = math.sqrt(sum(k * k for k in d)) or 1.0
+        f = d[2] / n                                                   # cuánto mira hacia adelante (+z)
+        if f > 0.93 and abs(d[0] / n) < 0.13:
+            return (255, 255, 255) if (0.05 < d[0] / n and d[1] / n > 0.18) else (8, 4, 12)   # pupila rasgada con un brillo
+        if f > 0.84:
+            return degradado([(255, 252, 214), (255, 214, 90), (240, 150, 40), (200, 70, 30)], (1.0 - f) / 0.16)   # iris de luz
+        if f > 0.8:
+            return (120, 60, 20)                                       # aro oscuro del iris
+        if h(x, y, z, 7) > 0.93 and f > 0.2:
+            return (210, 70, 70)                                       # venitas
+        return (250, 246, 236) if h(x, y, z) > 0.3 else (236, 230, 216)
+    bola(m, *C, RO, RO, RO, globo)
+    # párpados de marfil con borde de oro: arriba y abajo dejan una ranura abierta al frente
+    for nombre, signo in (("parpado_sup", 1), ("parpado_inf", -1)):
+        parte(m, nombre)
+
+        def parpado(x, y, z, signo=signo):
+            d = (x - C[0], y - C[1], z - C[2])
+            n = math.sqrt(sum(k * k for k in d)) or 1.0
+            borde = abs(d[1] / n * signo - 0.47) < 0.07
+            return ORO_L[1] if borde else (BLANCO_L[1] if h(x, y, z) > 0.4 else (232, 222, 200))
+
+        def es_parpado(x, y, z, signo=signo):
+            d = (x - C[0], y - C[1], z - C[2])
+            n = math.sqrt(sum(k * k for k in d)) or 1.0
+            return n > RO + 0.4 and d[1] / n * signo > 0.42 and d[2] / n > -0.15
+        bola(m, *C, RO + 1.6, RO + 1.6, RO + 1.6, parpado, solo_si=es_parpado)
+        for k in range(7):                                             # pestañas de oro
+            a = math.radians(-54 + k * 18)
+            base = (C[0] + math.sin(a) * RO * 0.9, C[1] + signo * RO * 0.5, C[2] + math.cos(a) * RO * 0.86)
+            punta = (base[0] + math.sin(a) * 2.0, base[1] + signo * 3.0, base[2] + math.cos(a) * 2.4)
+            cono(m, base, punta, 0.5, ORO_L[1], 0.2)
+    parte(m, "cuerpo")
+
+    def piel_atras(x, y, z):
+        return ORO_L[1] if h(x, y, z, 3) > 0.8 else (BLANCO_L[1] if h(x, y, z) > 0.4 else (232, 222, 200))
+    bola(m, *C, RO + 1.6, RO + 1.6, RO + 1.6, piel_atras,
+         solo_si=lambda x, y, z: math.dist((x, y, z), C) > RO + 0.4 and (z - C[2]) / (math.dist((x, y, z), C) or 1) <= -0.15)
     # tres anillos de oro entrelazados, cubiertos de ojos
-    anillos = [(17, (1, 0, 0), (0, 1, 0)), (20.5, (0, 0, 1), (0, 1, 0)), (24, (0.7, 0, 0.7), (0.0, 0.5, -0.86))]
+    anillos = [(17, (1, 0, 0), (0, 1, 0)), (20.5, (1, 0, 0), (0, 0, 1)), (24, (0.7, 0, 0.7), (0.0, 0.5, -0.86))]
     for j, (r, u, v) in enumerate(anillos):
         parte(m, "anillo_%d" % j)
         nu = math.sqrt(sum(k * k for k in u)); u = tuple(k / nu for k in u)
@@ -2760,7 +2802,7 @@ def angel_mil_ojos():
     # rayos que salen del núcleo y polvo de luz
     for k in range(12):
         a = math.tau * k / 12
-        tubo(m, [(C[0] + math.cos(a) * 7, C[1] + math.sin(a) * 7, 2), (C[0] + math.cos(a) * 13, C[1] + math.sin(a) * 13, 3)], [0.6, 0.3], BLANCO_L[0])
+        tubo(m, [(C[0] + math.cos(a) * 11, C[1] + math.sin(a) * 11, -1), (C[0] + math.cos(a) * 16, C[1] + math.sin(a) * 16, -1)], [0.6, 0.3], BLANCO_L[0])
     parte(m, "polvo")
     for i in range(40):
         m.put(rnd.uniform(-34, 34), rnd.uniform(6, 86), rnd.uniform(-26, 26), ORO_L[rnd.randint(0, 1)])

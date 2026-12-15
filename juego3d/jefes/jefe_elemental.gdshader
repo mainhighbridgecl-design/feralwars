@@ -14,7 +14,7 @@ const float TAU = 6.28318530718;
 
 uniform int calidad = 0;
 // --- animación de la parte
-uniform int tipo = 0;                 // 0 quieto · 1 aleteo · 2 onda · 3 giro · 4 flota · 5 cabeceo · 6 llama · 7 pulso · 8 balanceo
+uniform int tipo = 0;                 // 0 quieto · 1 aleteo · 2 onda · 3 giro · 4 flota · 5 cabeceo · 6 llama · 7 pulso · 8 balanceo · 9 parpadeo
 uniform vec3 pivote = vec3(0.0);
 uniform vec3 eje = vec3(0.0, 1.0, 0.0);
 uniform vec3 hacia = vec3(0.0, 1.0, 0.0);
@@ -98,6 +98,17 @@ void vertex() {
 			float f = sin(t * frec * TAU * 3.0 + pos_base.y * 9.0 + pos_base.x * 5.0) * 0.5
 					+ sin(t * frec * TAU * 5.1 + pos_base.z * 7.0) * 0.5;
 			p += (k * f + vec3(0.0, abs(f) * 0.6, 0.0)) * a_amp * largo * (0.2 + d);
+		} else if (tipo == 9) {                           // parpadeo: abierto casi siempre, se cierra rápido
+			float periodo = 1.0 / max(frec, 0.01);
+			float vuelta = t * frec + fase;
+			float s_ = fract(vuelta) * periodo;
+			float b = 1.0 - smoothstep(0.0, 0.11, abs(s_ - 0.3));
+			if (mod(floor(vuelta), 3.0) == 1.0) {          // a veces parpadea dos veces seguidas
+				b = max(b, 1.0 - smoothstep(0.0, 0.1, abs(s_ - 0.62)));
+			}
+			float a = amp * b;                            // sin fuerza_anim: el ojo parpadea siempre
+			p = pivote + rotar(rel, k, a);
+			n = rotar(n, k, a);
 		} else if (tipo == 7) {                           // pulso: se ensancha y se encoge (campana de medusa)
 			float s = onda * a_amp;
 			p = pivote + rel * vec3(1.0 + s, 1.0 - s * 1.3, 1.0 + s);
