@@ -199,7 +199,7 @@ func _partir(arrays: Array, rel: Transform3D) -> Dictionary:
 	var cs = arrays[Mesh.ARRAY_COLOR]
 	var uvs = arrays[Mesh.ARRAY_TEX_UV]
 	var idx = arrays[Mesh.ARRAY_INDEX]
-	var n_tri := (idx.size() if idx != null else vs.size()) / 3
+	var n_tri: int = (idx.size() if idx != null else vs.size()) / 3
 	var base := rel.basis
 	var datos := {}                      # parte -> [verts, normales, colores, uvs, indices, mapa]
 	for t in n_tri:
