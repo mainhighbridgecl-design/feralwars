@@ -72,6 +72,46 @@ float crater(vec2 p, vec2 centro, float radio) {
 	return 1.0 - smoothstep(radio * 0.70, radio, length(p - centro));
 }
 
+// Bóveda opaca incluso en calidad mínima. El canal B de los cúmulos
+// representa turbulencia, nunca transparencia. Sólo X es periódica.
+float vapor(vec2 p, float deriva) {
+	return textureLod(cumulos, vec2(p.x + deriva,0.5+0.48*p.y),0.0).b;
+}
+
+vec3 temporal(vec3 v, float dia) {
+	vec2 p = v.xz / (1.0 + max(v.y,0.0));
+	vec2 q = mat2(vec2(0.8,0.6),vec2(-0.6,0.8))*p;
+	float frente = vapor(vec2(p.x*0.125,p.y),fase_viento+0.13);
+	float alto = vapor(vec2(q.x*0.24,q.y),fase_viento+0.58);
+	float masa = 0.68*frente+0.32*alto;
+	if (detalle) {
+		float jirones = vapor(vec2(p.x*0.57, sin(p.y*3.8+frente)),2.0*fase_viento);
+		masa += 0.18*(jirones-0.5);
+	}
+	float elev = asin(max(0.0,v.y));
+	float az = atan(v.z,v.x+0.000001)/TAU;
+	if (elev<0.95) {
+		float r = az + fase_viento;
+		float h = elev+0.012*sin(r*TAU*5.0);
+		float campo = textureLod(cumulos,vec2(r,clamp(h*1.18,0.01,0.99)),1.5).b;
+		float remolino = textureLod(cumulos,vec2(2.0*az+fase_viento,0.5+0.48*sin(h*3.4+campo*0.23)),1.6).b;
+		masa = mix(masa,0.64*campo+0.22*remolino+0.14*alto,1.0-smoothstep(0.58,0.95,elev));
+	}
+	float claro = smoothstep(0.0,0.99,masa);
+	float bruma = 1.0-smoothstep(0.0,0.25,v.y);
+	vec3 carbon = vec3(0.052,0.056,0.065);
+	vec3 plomo = vec3(0.265,0.275,0.29);
+	vec3 ceniza = vec3(0.49,0.50,0.52);
+	vec3 nube = mix(carbon,plomo,smoothstep(0.0,0.55,claro));
+	nube = mix(nube,ceniza,smoothstep(0.48,1.0,claro));
+	if (detalle && elev<0.75) {
+		vec2 perfil = vec2(az+fase_viento*2.0+0.15,(elev-0.12)*1.88+0.176);
+		nube = estrato(nube,perfil,0.70,carbon,plomo*1.24,0.0);
+	}
+	nube = mix(nube,vec3(0.40,0.41,0.43),0.91*bruma);
+	return nube * mix(0.48,1.0,dia);
+}
+
 void sky() {
 	vec3 v = normalize(EYEDIR);
 	vec3 s = normalize(hacia_sol);
@@ -107,7 +147,8 @@ void sky() {
 	}
 
 	// Los reflejos reciben los colores del cielo, no discos brillantes.
-	if (!AT_CUBEMAP_PASS && v.y > 0.0) {
+	float cierre = smoothstep(0.48,0.88,nubosidad);
+	if (cierre<1.0 && !AT_CUBEMAP_PASS && v.y > 0.0) {
 		float ds = dot(v, s);
 		float disco_sol = smoothstep(0.99890, 0.99913, ds);
 		fondo += tinte_solar.rgb * (1.0 - 0.35 * velo_estacional)
@@ -135,14 +176,14 @@ void sky() {
 			fondo = mix(fondo, plata, disco * salida);
 		}
 	}
-	if (!AT_CUBEMAP_PASS) {
+	if (cierre<1.0 && !AT_CUBEMAP_PASS) {
 		fondo = cielo_nocturno(fondo, v, s, fase_viento);
 	}
 	float dorado = 1.0 - smoothstep(0.01, 0.26, abs(s.y));
 	float franja_horizonte = 1.0 - smoothstep(0.0, 0.44, abs(v.y));
 	fondo += mix(vec3(0.31,0.087,0.009),vec3(0.34,0.11,0.19),alba) * dorado * franja_horizonte * (0.55 + 0.45 * dot(v, s));
 	vec3 gris = vec3(0.34, 0.43, 0.55) * mix(0.22, 1.0, smoothstep(-0.16, 0.2, s.y));
-	if (mostrar_nubes && !AT_CUBEMAP_PASS && v.y>0.0 && v.y<0.99999) {
+	if (cierre<1.0 && mostrar_nubes && !AT_CUBEMAP_PASS && v.y>0.0 && v.y<0.99999) {
 		float rumbo = atan(v.z,v.x)/TAU;
 		float a = rumbo + fase_viento;
 		float elev = asin(v.y);
@@ -175,6 +216,13 @@ void sky() {
 		fondo = estrato(fondo,uv,op*0.96,sombra,cima,halo);
 	}
 	fondo = mix(fondo, gris, nubosidad * (0.42 + 0.21 * franja_horizonte));
+	if (cierre>0.0) {
+		vec3 gris_frente = vec3(0.40,0.41,0.43)*mix(0.48,1.0,dia);
+		vec3 techo = AT_CUBEMAP_PASS ? gris_frente : temporal(v,dia);
+		fondo = mix(fondo,techo,cierre);
+		horizonte = mix(horizonte,gris_frente,cierre);
+		gris = mix(gris,gris_frente,cierre);
+	}
 	if (!AT_CUBEMAP_PASS && v.y < 0.20) {
 		vec2 rumbo = normalize(v.xz + vec2(0.00001));
 		vec2 q = rumbo;
@@ -183,6 +231,7 @@ void sky() {
 		float h2 = -0.042 + 0.038*cos(q.x*22.0+q.y*7.0) + 0.016*sin(q.x*52.0);
 		vec3 roca = mix(vec3(0.035,0.065,0.16),vec3(0.20,0.36,0.45),dia);
 		roca = mix(roca,vec3(0.39,0.21,0.31),ocaso*0.75);
+		roca = mix(roca,gris*0.38,cierre);
 		vec3 bruma = mix(horizonte,gris,nubosidad*0.7);
 		float ladera = 1.0-smoothstep(h-0.009,h+0.009,v.y);
 		float cerca = 1.0-smoothstep(h2-0.007,h2+0.007,v.y);

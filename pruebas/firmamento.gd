@@ -43,6 +43,24 @@ func _ready() -> void:
 		var luz: Vector2 = ciclo._material.get_shader_parameter("luz_lunar")
 		assert(luz.is_equal_approx(Vector2.UP.rotated(i*PI/2)))
 	print("OK CIELO · 96 momentos, cuatro fases lunares y cuatro niveles de calidad")
+	var clima := preload("res://juego3d/astra/clima.gd").new()
+	clima.objetivo = cam
+	clima.ciclo = ciclo
+	add_child(clima)
+	clima.forzar = "tormenta"
+	for i in 36:
+		clima._process(0.1)
+		ciclo._actualizar()
+		if clima.lluvia.emitting:
+			assert(ciclo.nubosidad==1.0 and ciclo._env.fog_sun_scatter==0.0)
+	assert(clima.lluvia.emitting)
+	clima.forzar = "despejado"
+	for i in 45:
+		clima._process(0.1)
+		assert(not clima.lluvia.emitting or ciclo.nubosidad==1.0)
+	assert(ciclo.nubosidad==0.0 and not clima.lluvia.emitting)
+	clima.free()
+	print("OK TORMENTA · cobertura total mientras llueve y despeje al terminar")
 	if ruta.is_empty():
 		get_tree().quit()
 		return
@@ -58,11 +76,12 @@ func _ready() -> void:
 		ciclo._actualizar()
 	cam.position = Vector3(c.x+0.5,mundo.superficie(c)+2.1,c.y+0.5)
 	cam.make_current()
-	for toma in [["Alba",0.035,8,0.0],["Dia",0.19,8,0.0],["Ocaso",0.46,8,0.0],["Luna",0.59,6,0.0],["Llena",0.57,14,0.0],["Tormenta",0.14,18,0.93]]:
-		ciclo.poner_calidad(0)
+	for toma in [["Alba",0.035,8,0.0],["Dia",0.19,8,0.0],["Ocaso",0.46,8,0.0],["Luna",0.59,6,0.0],["Llena",0.57,14,0.0],["Tormenta",0.14,18,1.0],["TemporalNoche",0.57,14,1.0],["TemporalOcaso",0.46,8,1.0],["TemporalMovil",0.14,18,1.0]]:
+		ciclo.poner_calidad(3 if toma[0]=="TemporalMovil" else 0)
 		ciclo._fase_fija = toma[1]
 		ciclo._dia_base = toma[2]
 		ciclo.nubosidad = toma[3]
+		ciclo.neblina = 0.34 if ciclo.nubosidad==1.0 else 0.0
 		ciclo._actualizar()
 		ciclo._material.set_shader_parameter("fase_viento",0.05)
 		var mira: Vector3 = ciclo._material.get_shader_parameter("hacia_sol")

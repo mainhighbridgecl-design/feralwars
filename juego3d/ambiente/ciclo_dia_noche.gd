@@ -202,6 +202,11 @@ func _actualizar() -> void:
 	_env.fog_density = _densidad + neblina * 0.033
 	_env.fog_light_color = _env.fog_light_color.lerp(Color(0.32, 0.43, 0.55) * (0.4 + dia * 0.6), nubosidad)
 	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.48, 0.59, 0.78), nubosidad * 0.48)
+	var cierre := smoothstep(0.48,0.88,nubosidad)
+	_env.fog_sky_affect *= 1.0-cierre
+	_env.fog_sun_scatter *= 1.0-cierre
+	_env.fog_light_color = _env.fog_light_color.lerp(Color("80848b")*lerpf(0.5,1.0,dia),cierre)
+	sol.light_energy *= 1.0-0.65*cierre
 	_env.adjustment_contrast = 1.025 + 0.065 * crepusculo
 	_env.adjustment_brightness = 1.0 + 0.045 * crepusculo
 	# Luz indirecta del horizonte y reflejo frío durante la tormenta.
