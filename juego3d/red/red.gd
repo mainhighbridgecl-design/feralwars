@@ -652,6 +652,11 @@ func accion_social(que: String, nombre := "") -> void:
 	_enviar_dato(OP_SOCIAL_ACCION, {"que": que, "nombre": nombre})
 
 
+## Reparto de la party (solo el líder): exp "individual"/"compartida", botin "individual"/"turnos".
+func reparto_party(exp: String, botin: String) -> void:
+	_enviar_dato(OP_SOCIAL_ACCION, {"que": "party_reparto", "exp": exp, "botin": botin})
+
+
 func bg_entrar_cola(modo: String) -> void:
 	_enviar_dato(OP_BG_COLA, {"modo": modo})
 

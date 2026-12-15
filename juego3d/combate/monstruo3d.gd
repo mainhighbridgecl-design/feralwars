@@ -373,6 +373,8 @@ func _golpear() -> void:
 		return
 	if jugador.has_method("recibir_danio"):
 		jugador.recibir_danio(danio, self)
+		if generacion >= 0 and not impacto_sala.is_valid():
+			Red.danio_fauna(indice_red, generacion, danio)      # para el reparto: quién aguantó más
 		if _especial != null:
 			_especial.golpe_visual(jugador.global_position)
 
