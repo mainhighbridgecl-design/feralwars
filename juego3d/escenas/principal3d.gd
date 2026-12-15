@@ -435,7 +435,7 @@ func _al_ganar_exp(cantidad: int) -> void:
 
 ## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
 func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
-	if motivo not in ["compra", "mercado", "aventura", "reinicio"]:   # compras del Battleground y del mercado también llegan por aquí
+	if motivo not in ["compra", "mercado", "aventura", "reinicio", "reconexion"]:   # compras del Battleground y del mercado también llegan por aquí; reconexion: volvió a entrar y sigue con lo que tenía el servidor
 		push_warning("El servidor corrigió el progreso: " + motivo)
 	Red.progreso.desde_diccionario(d)
 	Red.progreso.cambio.emit()

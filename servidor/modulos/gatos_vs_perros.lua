@@ -79,7 +79,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   Piezas con cartas ("id|carta_a|carta_b"): cartas que existan, que vayan en ese slot, que quepan en las ranuras.
   Los datos salen de juego/datos/ (habilidades, equipo, monstruos, mundo/indice): docker-compose monta la carpeta
   junto a este módulo como datos/.
-  Al KO, a los 3 s reaparece con la vida llena. Las posiciones se guardan al salir y cada 10 s.
+  Al KO, a los 3 s reaparece con la vida llena. Se guarda al salir, cada 10 s, al subir de nivel y al apagar Nakama;
+  un guardado que ya no valida se rescata sin bajar de nivel (servidor/LEEME.md, "Qué guarda el servidor").
 
 - Battleground (como en Ragnarok Online; reglas en juego/datos/battleground.json, herramientas/battleground.py):
   gatos contra perros en 4 modos (bandera, puntos, muerte, cristal), mínimo 3 por equipo, solo jugadores reales.
@@ -620,16 +621,145 @@ local function sumar_exp(pr, cantidad)
   return subidos
 end
 
--- El progreso guardado; si falta o no pasa la validación (personaje de antes), uno nuevo.
-local function progreso_guardado(p)
-  if type(p.progreso) == "table" and entero(p.progreso.nivel, 1, NIVEL_MAX) then
-    local base = { nivel = p.progreso.nivel, exp = tonumber(p.progreso.exp) or 0 }
-    local limpio = validar_progreso(p.progreso, p.raza, base)
-    if limpio then
-      return limpio
+-- Avisos que tienen que verse en el registro del VPS (allá Nakama corre con --logger.level WARN).
+function P.avisar(texto)
+  if nk.logger_warn then nk.logger_warn(texto) else nk.logger_info(texto) end
+end
+
+function P.copia(t)
+  if type(t) ~= "table" then return t end
+  local c = {}
+  for k, v in pairs(t) do c[k] = P.copia(v) end
+  return c
+end
+
+-- La pieza tal cual si vale; si solo sobran o fallan sus cartas, la pieza sin cartas; si la pieza ya no existe, nil.
+function P.pieza_rescatada(id)
+  if type(id) ~= "string" then return nil end
+  if pieza_valida(id) then return id end
+  local base = partir_pieza(id)
+  if OBJETOS[base] then return base end
+  return nil
+end
+
+-- Rescate de un progreso guardado que ya no pasa la validación (casi siempre porque cambiaron los datos del juego:
+-- un objeto, material, carta o montura que se quitó o cambió, un nivel de equipo que subió...). Antes el servidor
+-- lo cambiaba por uno nuevo de nivel 1 y lo guardaba encima a los 10 s: así se perdían personajes enteros.
+-- Ahora NUNCA se pierden el nivel ni la experiencia: se saca solo lo que ya no vale (y se anota en `quitado`) y,
+-- si los puntos no cuadran, se devuelven todos para que el jugador los vuelva a repartir.
+-- Devuelve el progreso limpio y la lista de lo que se tuvo que cambiar.
+function P.rescatar_progreso(pr, raza)
+  local quitado = {}
+  pr = type(pr) == "table" and P.copia(pr) or {}
+  local nivel = math.floor(tonumber(pr.nivel) or 1)
+  nivel = math.max(1, math.min(NIVEL_MAX, nivel))
+  local exp = math.floor(tonumber(pr.exp) or 0)
+  exp = math.max(0, math.min(exp, math.max(0, exp_para_nivel(nivel) - 1)))
+  pr.nivel, pr.exp = nivel, exp
+  local rc = raza_corta(raza)
+  -- inventario: piezas que existan (sin las cartas que ya no valgan), hasta INVENTARIO_MAX
+  local inv = {}
+  for _, id in ipairs(type(pr.inventario) == "table" and pr.inventario or {}) do
+    local pieza = P.pieza_rescatada(id)
+    if pieza and #inv < INVENTARIO_MAX then
+      if pieza ~= id then table.insert(quitado, "cartas de " .. tostring(id)) end
+      table.insert(inv, pieza)
+    else
+      table.insert(quitado, "objeto " .. tostring(id))
     end
   end
-  return progreso_nuevo()
+  -- equipo: lo que ya no se puede llevar puesto vuelve al inventario (si existe y cabe)
+  local eq = {}
+  for slot, id in pairs(type(pr.equipo) == "table" and pr.equipo or {}) do
+    local pieza = P.pieza_rescatada(id)
+    local o = pieza and OBJETOS[(partir_pieza(pieza))]
+    if pieza and pieza ~= id then table.insert(quitado, "cartas de " .. tostring(id)) end
+    if o and o.slot == slot and o.razas[rc] and o.nivel <= nivel then
+      eq[slot] = pieza
+    elseif o and #inv < INVENTARIO_MAX then
+      table.insert(inv, pieza)
+      table.insert(quitado, "equipo al inventario: " .. tostring(id))
+    else
+      table.insert(quitado, "equipo " .. tostring(id))
+    end
+  end
+  pr.inventario, pr.equipo = inv, eq
+  -- bolsa: cosas que existan, de 1 a PILA_MAX
+  local bolsa = {}
+  for id, n in pairs(type(pr.bolsa) == "table" and pr.bolsa or {}) do
+    n = math.floor(tonumber(n) or 0)
+    if COSAS[id] and n > 0 then
+      if n > PILA_MAX then table.insert(quitado, "bolsa " .. tostring(id) .. " (sobre " .. PILA_MAX .. ")") end
+      bolsa[id] = math.min(n, PILA_MAX)
+    elseif n > 0 then
+      table.insert(quitado, "bolsa " .. tostring(id))
+    end
+  end
+  pr.bolsa = bolsa
+  -- monturas: las que existan (las especiales que ya tenía se quedan)
+  local monturas, ya = {}, {}
+  for _, id in ipairs(type(pr.monturas) == "table" and pr.monturas or {}) do
+    if type(id) == "string" and MONTURAS[id] and not ya[id] then
+      ya[id] = true
+      table.insert(monturas, id)
+    elseif not ya[id] then
+      table.insert(quitado, "montura " .. tostring(id))
+    end
+  end
+  pr.monturas = monturas
+  if type(pr.montura) ~= "string" or not ya[pr.montura] then pr.montura = "" end
+  local base = { nivel = nivel, exp = exp, monturas_previas = monturas }
+  local limpio = validar_progreso(P.copia(pr), raza, base)
+  if limpio then return limpio, quitado end
+  -- los puntos no cuadran: se devuelven todos (stats y árbol) y se vacían los slots
+  local st = {}
+  for _, s in ipairs(STATS) do st[s] = 0 end
+  pr.stats, pr.puntos_stat = st, nivel - 1
+  pr.rangos, pr.puntos_habilidad = {}, nivel
+  pr.activas, pr.pasivas = { "", "", "", "" }, { "", "" }
+  table.insert(quitado, "puntos de stat y de habilidad devueltos")
+  limpio = validar_progreso(P.copia(pr), raza, base)
+  if limpio then return limpio, quitado end
+  -- último recurso (p. ej. una raza que ya no existe): nivel y experiencia, con todos sus puntos por repartir
+  local nuevo = progreso_nuevo()
+  nuevo.nivel, nuevo.exp, nuevo.puntos_stat, nuevo.puntos_habilidad = nivel, exp, nivel - 1, nivel
+  nuevo.bolsa, nuevo.inventario, nuevo.monturas = bolsa, inv, monturas
+  table.insert(quitado, "equipo puesto")
+  return nuevo, quitado
+end
+
+-- El progreso guardado, limpio. Si no pasa la validación se rescata (ver P.rescatar_progreso: nunca vuelve a
+-- nivel 1). Con user_id, el personaje tal como estaba guardado queda en "personajes"/"respaldo_rescate" y el
+-- motivo en el registro. Sin progreso (personaje recién creado de antes), uno nuevo.
+local function progreso_guardado(p, user_id)
+  if type(p.progreso) ~= "table" then
+    return progreso_nuevo()
+  end
+  local motivo = "nivel no válido: " .. tostring(p.progreso.nivel)
+  if entero(p.progreso.nivel, 1, NIVEL_MAX) then
+    local base = { nivel = p.progreso.nivel, exp = tonumber(p.progreso.exp) or 0, monturas_previas = p.progreso.monturas }
+    local ok, limpio, m = pcall(validar_progreso, P.copia(p.progreso), p.raza, base)
+    if ok and limpio then
+      return limpio
+    end
+    motivo = ok and m or ("error al validar: " .. tostring(limpio))
+  end
+  local ok, rescatado, quitado = pcall(P.rescatar_progreso, p.progreso, p.raza)
+  if not ok then                              -- ni el rescate pudo: nivel y experiencia, con sus puntos por repartir
+    local error_rescate = tostring(rescatado)
+    local nivel = math.max(1, math.min(NIVEL_MAX, math.floor(tonumber(p.progreso.nivel) or 1)))
+    rescatado = progreso_nuevo()
+    rescatado.nivel, rescatado.puntos_stat, rescatado.puntos_habilidad = nivel, nivel - 1, nivel
+    quitado = { "todo menos el nivel (" .. error_rescate .. ")" }
+  end
+  if user_id then
+    P.avisar("progreso rescatado (" .. user_id .. ", nivel " .. tostring(rescatado.nivel) .. "): " .. tostring(motivo)
+      .. " | cambiado: " .. table.concat(quitado, ", "))
+    pcall(nk.storage_write, { { collection = COLECCION, key = "respaldo_rescate", user_id = user_id,
+      value = { personaje = p, motivo = tostring(motivo), quitado = quitado, fecha = math.floor(nk.time() / 1000) },
+      permission_read = 0, permission_write = 0 } })
+  end
+  return rescatado
 end
 
 -- ------------------------------------------------------------------ personaje guardado
@@ -642,15 +772,69 @@ local function leer_personaje(user_id)
   return nil
 end
 
-local function guardar_personajes(lista)
+-- Nivel de un personaje guardado (o nil).
+function P.nivel_de(p)
+  if type(p) ~= "table" then return nil end
+  return tonumber(type(p.progreso) == "table" and p.progreso.nivel or nil) or tonumber(p.nivel)
+end
+
+-- ¿Hay que frenar este guardado? Devuelve el motivo, o nil si se puede escribir. Lo hecho en una partida solo se
+-- escribe encima del MISMO personaje (mismo nombre y raza) y nunca con menos nivel: en el juego el nivel no baja, así
+-- que eso solo puede ser un error (datos viejos, un progreso que no se cargó bien...), y si en la ranura activa ya hay
+-- otro personaje (el jugador cambió de personaje antes de que la partida lo soltara) se le borraría.
+-- Cambiar de personaje (elegir, crear, borrar) y el panel escriben con forzar.
+function P.motivo_bloqueo(antes, nuevo)
+  if type(antes) ~= "table" or type(nuevo) ~= "table" then return nil end
+  local a = type(antes.nombre) == "string" and antes.nombre ~= "" and string.lower(antes.nombre) or nil
+  local b = type(nuevo.nombre) == "string" and nuevo.nombre ~= "" and string.lower(nuevo.nombre) or nil
+  if (a and b and a ~= b) or antes.raza ~= nuevo.raza then
+    return "en la ranura activa ahora hay otro personaje"
+  end
+  local na, nn = P.nivel_de(antes), P.nivel_de(nuevo)
+  if na and nn and nn < na then
+    return "bajaba de nivel " .. na .. " a " .. nn
+  end
+  return nil
+end
+
+-- forzar = true: escribe aunque baje el nivel (cambio de personaje en la ranura activa, panel de administrador).
+local function guardar_personajes(lista, forzar)
+  local antes = {}
+  if not forzar and #lista > 0 then
+    local leer = {}
+    for _, p in ipairs(lista) do
+      table.insert(leer, { collection = COLECCION, key = CLAVE, user_id = p.user_id })
+    end
+    local ok, r = pcall(nk.storage_read, leer)
+    if ok and type(r) == "table" then
+      for _, o in ipairs(r) do
+        if o.user_id then antes[o.user_id] = o.value end
+      end
+    end
+  end
   local escrituras = {}
   for _, p in ipairs(lista) do
-    table.insert(escrituras, { collection = COLECCION, key = CLAVE, user_id = p.user_id, value = p.value,
-                               permission_read = 1, permission_write = 0 })
+    local motivo = not forzar and P.motivo_bloqueo(antes[p.user_id], p.value) or nil
+    if motivo then
+      P.avisar("guardado bloqueado (" .. tostring(p.user_id) .. "): " .. motivo)
+    else
+      table.insert(escrituras, { collection = COLECCION, key = CLAVE, user_id = p.user_id, value = p.value,
+                                 permission_read = 1, permission_write = 0 })
+    end
   end
   if #escrituras > 0 then
     nk.storage_write(escrituras)
   end
+end
+
+-- Guarda sin tumbar la partida si la base de datos falla (un error en match_loop cierra el mundo para todos y se
+-- pierde lo que aún no se había guardado). Devuelve true si guardó.
+function P.guardar_seguro(lista)
+  local ok, err = pcall(guardar_personajes, lista)
+  if not ok then
+    P.avisar("no se pudo guardar el progreso de " .. #lista .. " jugador(es): " .. tostring(err))
+  end
+  return ok
 end
 
 -- ------------------------------------------------------------------ hasta 3 personajes por cuenta
@@ -763,7 +947,7 @@ function RPC.personaje_elegir(context, payload)
   end
   rr.otras[tostring(i)] = nil
   rr.activa = i
-  guardar_personajes({ { user_id = id, value = elegido } })
+  guardar_personajes({ { user_id = id, value = elegido } }, true)
   guardar_ranuras(id, rr)
   return nk.json_encode({ ok = true })
 end
@@ -771,7 +955,7 @@ end
 function RPC.personaje_obtener(context, _)
   local p = leer_personaje(context.user_id)
   if p then
-    p.progreso = progreso_guardado(p)
+    p.progreso = progreso_guardado(p, context.user_id)
     p.nivel = p.progreso.nivel
   end
   return nk.json_encode(p or {})
@@ -818,7 +1002,7 @@ function RPC.personaje_crear(context, payload)
   end
   rr.otras[tostring(libre)] = nil
   rr.activa = libre
-  guardar_personajes({ { user_id = id, value = p } })
+  guardar_personajes({ { user_id = id, value = p } }, true)
   guardar_ranuras(id, rr)
   return nk.json_encode(p)
 end
@@ -926,7 +1110,9 @@ local function exp_monstruo(state, yo, datos, dispatcher, parte, con_oro)
   local extra = 0                                   -- cartas de experiencia (Ardilla bellotera)
   for _, e in ipairs(efectos_puestos(yo.progreso)) do extra = extra + (tonumber(e.exp) or 0) end
   local exp = math.floor(m.exp * (1 + extra / 100) * parte + 0.5)
-  if exp > 0 then sumar_exp(yo.progreso, exp) end
+  if exp > 0 and sumar_exp(yo.progreso, exp) > 0 and yo.presencia then
+    P.guardar_seguro({ { user_id = yo.presencia.user_id, value = valor_guardable(yo) } })   -- subió de nivel
+  end
   local oro = con_oro and oro_de(m) or 0
   if oro > 0 and dispatcher then
     yo.oro = (yo.oro or 0) + oro
@@ -2351,7 +2537,7 @@ function RPC.admin_guardar(context, payload)
                   oro = math.max(0, math.floor(tonumber(p.oro) or 0)),
                   monedas_bg = math.max(0, math.floor(tonumber(p.monedas_bg) or 0)),
                   gremio = (type(p.gremio) == "string" and p.gremio ~= "") and p.gremio or nil }
-  guardar_personajes({ { user_id = id, value = nuevo } })
+  guardar_personajes({ { user_id = id, value = nuevo } }, true)
   local vivo = a_partidas({ que = "poner", id = id, personaje = nuevo })
   return nk.json_encode({ ok = true, en_vivo = #vivo > 0, personaje = nuevo })
 end
@@ -2455,7 +2641,7 @@ function RPC.personaje_borrar(context, payload)
       if o then
         rr.otras[tostring(k)] = nil
         rr.activa = k
-        guardar_personajes({ { user_id = id, value = o } })
+        guardar_personajes({ { user_id = id, value = o } }, true)
         break
       end
     end
@@ -2491,6 +2677,8 @@ function RPC.borrar_mi_cuenta(context, payload)
   end
   nk.storage_delete({ { collection = COLECCION, key = CLAVE, user_id = id },
                       { collection = COLECCION, key = CLAVE_RANURAS, user_id = id },
+                      { collection = COLECCION, key = "respaldo", user_id = id },
+                      { collection = COLECCION, key = "respaldo_rescate", user_id = id },
                       { collection = "mercado_pendiente", key = "oro", user_id = id } })
   nk.account_delete_id(id, false)
   nk.logger_info("cuenta borrada por su dueño: " .. id)
@@ -2662,9 +2850,27 @@ end
 
 function M.match_join(_, dispatcher, _, state, presences)
   for _, pr in ipairs(presences) do
-    local p = leer_personaje(pr.user_id)
+    local viejo = state.jugadores[pr.user_id]
+    local p = nil
+    if viejo and viejo.presencia and viejo.presencia.session_id ~= pr.session_id then
+      -- Volvió a entrar (se le cortó la conexión) y la sesión vieja todavía no sale de la partida: lo que hay aquí
+      -- es más nuevo que lo guardado, así que sigue con eso. Antes se recargaba lo guardado y, cuando por fin salía
+      -- la sesión vieja, match_leave borraba al jugador de la partida: desde ahí no se guardaba nada más.
+      state.echar = state.echar or {}
+      table.insert(state.echar, viejo.presencia)
+      viejo.presencia = pr
+      dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = viejo.progreso, motivo = "reconexion" }), { pr })
+      dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = viejo.oro or 0, ganado = 0 }), { pr })
+      dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = viejo.monedas_bg or 0 }), { pr })
+      social_enviar(dispatcher, state, pr.user_id)
+    else
+      p = leer_personaje(pr.user_id)
+    end
     if p then
-      local progreso = progreso_guardado(p)
+      -- respaldo: el personaje tal como estaba al entrar (lo anterior a esta sesión)
+      pcall(nk.storage_write, { { collection = COLECCION, key = "respaldo", user_id = pr.user_id, value = p,
+                                  permission_read = 0, permission_write = 0 } })
+      local progreso = progreso_guardado(p, pr.user_id)
       local x, y, z = p.x, p.y, p.z
       local casa = nil
       if state.bg then                       -- a la base de su bando en la arena; la del mundo se guarda aparte
@@ -2713,6 +2919,8 @@ function M.match_leave(_, _, _, state, presences)
   local lista = {}
   for _, pr in ipairs(presences) do
     local j = state.jugadores[pr.user_id]
+    -- una sesión vieja que sale cuando el jugador ya volvió a entrar con otra: no se toca al jugador
+    if j and j.presencia and j.presencia.session_id ~= pr.session_id then j = nil end
     if j then
       aventura.desconectar(state,pr.user_id)
       table.insert(lista, { user_id = pr.user_id, value = valor_guardable(j) })
@@ -2725,7 +2933,7 @@ function M.match_leave(_, _, _, state, presences)
       end
     end
   end
-  guardar_personajes(lista)
+  P.guardar_seguro(lista)
   return state
 end
 
@@ -2787,6 +2995,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   end
   for _, msg in ipairs(messages) do
     local yo = state.jugadores[msg.sender.user_id]
+    if yo and yo.presencia and yo.presencia.session_id ~= msg.sender.session_id then yo = nil end   -- sesión vieja
     local ok, datos = pcall(nk.json_decode, msg.data)
     if yo and ok and type(datos) == "table" then
       if msg.op_code == OP_MOVER and yo.ko == 0 then
@@ -2948,7 +3157,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   if state.bg and not bg_tick(dispatcher, state, tick) then
     local g = {}
     for id, j in pairs(state.jugadores) do table.insert(g, { user_id = id, value = valor_guardable(j) }) end
-    guardar_personajes(g)
+    P.guardar_seguro(g)
     return nil                                  -- se cierra la partida del Battleground
   end
   if state.colas and tick % TICKS == 0 then
@@ -2958,18 +3167,25 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     dispatcher.match_kick(state.echar)
     state.echar = {}
   end
-  -- guardar posiciones de vez en cuando
+  -- guardar posiciones y progreso de vez en cuando
   if tick % TICKS_GUARDAR == 0 then
     local g = {}
     for id, j in pairs(state.jugadores) do
       table.insert(g, { user_id = id, value = valor_guardable(j) })
     end
-    guardar_personajes(g)
+    P.guardar_seguro(g)
   end
   return state
 end
 
+-- Nakama se apaga o se reinicia (docker compose restart, actualizar el servidor): se guarda a todos antes de cerrar.
+-- Solo se llama si Nakama tiene tiempo de gracia (--shutdown_grace_sec en docker-compose*.yml).
 function M.match_terminate(_, _, _, state, _)
+  local g = {}
+  for id, j in pairs(state.jugadores or {}) do
+    table.insert(g, { user_id = id, value = valor_guardable(j) })
+  end
+  P.guardar_seguro(g)
   return state
 end
 
