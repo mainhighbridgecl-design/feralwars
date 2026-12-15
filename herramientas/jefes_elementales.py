@@ -2858,9 +2858,9 @@ ELEMENTOS = [
         ("Lysandra, la Mantis Orquídea del Alba", mantis_alba,
          ["Guadañas de cristal que cortan en cruz", "Se disfraza entre las flores y ataca de sorpresa",
           "Sus alas de vitral parten la luz en seis rayos de colores"]),
-        ("Selenia, la Ballena del Alba", ballena_alba,
-         ["Canto del alba: cura a sus aliados y ciega a los enemigos", "Cascada de luz que cae de su vientre",
-          "El templo de su lomo invoca guardianes de oro"]),
+        ("Aurelion, el León Alado del Sol", leon_solar,
+         ["Rugido solar: su melena estalla en rayos en todas direcciones", "Alas de prisma: parten la luz en 6 rayos de colores que barren la arena",
+          "Círculo de runas: dentro, él se cura; afuera, tú te quemas"]),
     ]),
     ("oscuridad", "Oscuridad", (200, 110, 255), (10, 4, 18), [
         ("Umbra, la Reina Araña del Abismo", arana_abismo,
