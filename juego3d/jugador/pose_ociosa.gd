@@ -17,7 +17,8 @@ extends Node3D
 const SON := preload("res://juego3d/audio/son.gd")
 const ESPERA := 20.0                 # segundos quieto antes de empezar
 const DORMIR := 120.0                # segundos quieto antes de echarse a dormir
-const OJOS_CERRADOS := 0.12          # alto de los ojos cerrados (se aplastan en una línea)
+const OJOS_CERRADOS := 0.12          # alto de los ojos al cerrarse (se aplastan; cerrados del todo se cambian por párpados)
+const ACOMODARSE := 2.6              # segundos de la vuelta que se da antes de echarse a dormir
 const MEZCLA := 0.55                 # segundos para pasar de una pose a otra
 const V := 1.0 / 24.0
 ## Esqueleto: muslo (pierna) -> rodilla -> pierna de abajo (pie) -> tobillo -> planta; brazo -> codo -> antebrazo.
@@ -62,6 +63,7 @@ var _ojos: Node3D = null             # la copia de los ojos (Cara_ojos) que va c
 var _ojos_base := Transform3D.IDENTITY
 var _ojos_centro := Vector3.ZERO     # centro de los ojos en su espacio (para aplastarlos sobre él)
 var _cierre := 0.0                   # 0 abiertos .. 1 cerrados
+var _parpados: Node3D = null         # ojos cerrados: el pelo tapa el ojo y queda una rayita oscura (uno por ojo)
 
 
 const ROMPE := 0.05                  # margen para no clasificar por la cara compartida de dos vóxeles
@@ -171,6 +173,7 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 				caja = ca if not hay else caja.merge(ca)
 				hay = true
 			_ojos_centro = caja.get_center() if hay else Vector3.ZERO
+	_armar_parpados()
 	_cajas = cajas
 	_largo_brazo = 21.5 - min_brazo if min_brazo < 99.0 else 10.5
 	_a4 = acos(clampf((_largo_brazo - 11.0) / 10.5, -0.3, 0.6))
@@ -314,16 +317,19 @@ func animar(delta: float, quieto: bool, nodo_sonido: Node3D) -> bool:
 	_t += delta
 	_mezcla = minf(1.0, _mezcla + delta / MEZCLA)
 	# fin de la acción: vuelve a la pose de descanso y después elige otra
-	if _dur > 0.0 and _t >= _dur:
+	if _dur > 0.0 and _t >= _dur and _meta != "acomodarse":
 		_cambiar("sentado" if _meta != "perseguir_cola" or gato else "cuatro", 0.0)
 		_dur = -_rng.randf_range(2.5, 5.0)             # descanso (negativo = descansando)
 	elif _dur < 0.0 and _t >= -_dur:
 		_empezar_accion()
 	elif _dur == 0.0 and _mezcla >= 1.0 and _t > 1.2:
 		_dur = -_rng.randf_range(0.8, 2.0)             # recién sentado: espera un poco antes de la primera
-	# después de un minuto sin hacer nada se echa a dormir (y se queda así hasta que se mueva)
-	if _quieto >= DORMIR and _meta != "dormir" and _dur <= 0.0:
+	# al rato sin hacer nada se da una vuelta acomodándose, como los animales de verdad, y se echa a dormir (y se queda
+	# así hasta que se mueva)
+	if _meta == "acomodarse" and _t >= _dur:
 		_cambiar("dormir", 1e9)
+	elif _quieto >= DORMIR and _meta != "dormir" and _meta != "acomodarse" and _dur <= 0.0:
+		_cambiar("acomodarse", ACOMODARSE)
 	var meta := _pose(_meta, _t)
 	var f := smoothstep(0.0, 1.0, _mezcla)
 	for n in ORDEN:
@@ -337,6 +343,12 @@ func animar(delta: float, quieto: bool, nodo_sonido: Node3D) -> bool:
 		_raiz.rotation.y = _giro
 		_raiz.position.x = sin(_giro) * 0.12
 		_raiz.position.z = cos(_giro) * 0.12 - 0.12
+	elif _meta == "acomodarse":
+		# una vuelta entera en su lugar (termina mirando adonde miraba: no hay que volver a girar)
+		_giro = -_lado * TAU * smoothstep(0.0, _dur, _t)
+		_raiz.rotation.y = _giro
+		_raiz.position.x = sin(_giro) * 0.1
+		_raiz.position.z = cos(_giro) * 0.1 - 0.1
 	else:
 		_raiz.rotation.y = lerp_angle(_raiz.rotation.y, 0.0, 1.0 - exp(-6.0 * delta))
 		_giro = _raiz.rotation.y
@@ -355,6 +367,9 @@ func _reiniciar() -> void:
 	_cierre = 0.0
 	if is_instance_valid(_ojos):
 		_ojos.transform = _ojos_base
+		_ojos.visible = true
+	if is_instance_valid(_parpados):
+		_parpados.visible = false
 	_raiz.rotation = Vector3.ZERO
 	_raiz.position = Vector3.ZERO
 	for n in ORDEN:
@@ -501,6 +516,17 @@ func _pose(que: String, t: float) -> Dictionary:
 			r["cuerpo"] = _e(a4, 0, 0.32 * sin(t * 30.0 - 0.6) * fuerza)
 			r["cabeza"] = _e(-a4, 0.35 * sin(t * 30.0) * fuerza, 0.25 * sin(t * 30.0 - 0.3) * fuerza)
 			r["cola"] = _e(-0.6, 0.7 * sin(t * 30.0 - 1.4) * fuerza, 0)
+		"acomodarse":
+			# en cuatro patas, olfateando el suelo, da una vuelta pisando corto antes de echarse
+			_cuatro(r, t)
+			var paso := sin(t * 14.0)
+			r["cabeza"] = _e(-a4 + 0.35, 0.3 * L, 0)
+			r["cuerpo"] = _e(a4, 0.15 * L, 0)
+			r["pierna_i"] = _e(0.3 * paso, 0, 0)
+			r["pierna_d"] = _e(-0.3 * paso, 0, 0)
+			r["brazo_i"] = _e(-a4 - 0.3 * paso, 0, 0)
+			r["brazo_d"] = _e(-a4 + 0.3 * paso, 0, 0)
+			r["cola"] = _e(-0.7, 0.3 * sin(t * 3.0), 0)
 		"dormir":
 			if gato:
 				_pan(r, t)
@@ -606,6 +632,97 @@ func _cerrar_ojos(delta: float) -> void:
 	var sy := lerpf(1.0, OJOS_CERRADOS, _cierre)
 	var b := Basis.from_scale(Vector3(1.0, sy, 1.0))
 	_ojos.transform = _ojos_base * Transform3D(b, _ojos_centro - b * _ojos_centro)
+	# cerrados del todo: en vez del ojo aplastado (que parecía entreabierto) va el párpado con su rayita
+	var cerrados := _cierre >= 0.85 and is_instance_valid(_parpados)
+	_ojos.visible = not cerrados
+	if is_instance_valid(_parpados):
+		_parpados.visible = cerrados
+
+
+## Párpados para los ojos cerrados: por cada ojo, una tapa del color del pelo de arriba del ojo y una rayita oscura
+## en la parte de abajo, como un ojo cerrado. Se arman con los vértices de los ojos (Cara_ojos) y los de la cabeza.
+func _armar_parpados() -> void:
+	if not is_instance_valid(_ojos):
+		return
+	var cab: Node3D = _nodos["cabeza"]
+	# los vértices de los ojos en el espacio de la cabeza, separados en izquierdo y derecho
+	var puntos := []
+	for mi in _ojos.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var tr := _ojos_base * _relativo(m, _ojos)
+		for si in m.mesh.get_surface_count():
+			for v in (m.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				puntos.append(tr * v)
+	if puntos.is_empty():
+		return
+	var cx := 0.0
+	for p in puntos:
+		cx += (p as Vector3).x
+	cx /= puntos.size()
+	_parpados = Node3D.new()
+	_parpados.name = "Parpados"
+	_parpados.visible = false
+	cab.add_child(_parpados)
+	for lado in [-1.0, 1.0]:
+		var caja := AABB()
+		var hay := false
+		for p in puntos:
+			if ((p as Vector3).x - cx) * lado <= 0.0:
+				continue
+			caja = AABB(p, Vector3.ZERO) if not hay else caja.expand(p)
+			hay = true
+		if not hay or caja.size.x < V * 0.5:
+			continue
+		var frente := caja.end.z
+		var pelo := _color_pelo(Vector3(caja.get_center().x, caja.end.y + V * 0.5, frente))
+		var tapa := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(caja.size.x, caja.size.y, V * 0.9)
+		tapa.mesh = bm
+		tapa.material_override = _mat_parpado(pelo)
+		tapa.position = Vector3(caja.get_center().x, caja.get_center().y, frente - V * 0.45 + 0.002)
+		_parpados.add_child(tapa)
+		var raya := MeshInstance3D.new()
+		var bm2 := BoxMesh.new()
+		bm2.size = Vector3(caja.size.x, V, V * 0.9)
+		raya.mesh = bm2
+		raya.material_override = _mat_parpado(Color(0.12, 0.08, 0.08))
+		raya.position = Vector3(caja.get_center().x, caja.position.y + V * 0.5, frente - V * 0.45 + 0.004)
+		_parpados.add_child(raya)
+
+
+func _mat_parpado(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 1.0
+	return m
+
+
+## Color del pelo de la cabeza más cerca de `donde` (espacio de la cabeza), mirando las caras que dan al frente.
+func _color_pelo(donde: Vector3) -> Color:
+	var mejor := Color(0.82, 0.76, 0.68)
+	var dist := 1e9
+	for mi in (_nodos["cabeza"] as Node3D).get_children():
+		if not mi is MeshInstance3D or (mi as MeshInstance3D).mesh == null:
+			continue
+		var m := mi as MeshInstance3D
+		for si in m.mesh.get_surface_count():
+			var arr := m.mesh.surface_get_arrays(si)
+			var cols = arr[Mesh.ARRAY_COLOR]
+			var nors = arr[Mesh.ARRAY_NORMAL]
+			if cols == null or (cols as PackedColorArray).is_empty():
+				continue
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for i in vs.size():
+				if nors != null and (nors as PackedVector3Array).size() > i and (m.transform.basis * (nors as PackedVector3Array)[i]).z < 0.5:
+					continue
+				var d := (m.transform * vs[i]).distance_squared_to(donde)
+				if d < dist:
+					dist = d
+					mejor = (cols as PackedColorArray)[i]
+	return mejor
 
 
 func _cuatro(r: Dictionary, t: float) -> void:
@@ -639,8 +756,8 @@ func _sonidos(delta: float, nodo: Node3D) -> void:
 		"olfatear":
 			SON.ef("perro_olfatear", donde, -6.0, _rng.randf_range(0.95, 1.1))
 			_t_son = _rng.randf_range(0.9, 1.4)
-		"perseguir_cola":
+		"perseguir_cola", "acomodarse":
 			SON.ef("paso_pasto", donde, -9.0, 1.3)
-			_t_son = 0.18
+			_t_son = 0.18 if _meta == "perseguir_cola" else 0.3
 		_:
 			_t_son = 99.0

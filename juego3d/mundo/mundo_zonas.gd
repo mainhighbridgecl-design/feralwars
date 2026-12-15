@@ -52,6 +52,9 @@ var _luces_por_trozo := {}           # Vector2i -> {id de zona: Array de luces}
 var _losas_por_trozo := {}           # Vector2i -> {id de zona: Array de losas (9 números c/u)}
 var _losa_en := {}                   # Vector2i(x, z) del origen -> [y, alto, clase]: el tope de 1 o 2 bloques de una columna
 var _ocupado := {}                   # Vector4i(x, y, z, lado) -> clase
+const Decorado = preload("res://juego3d/mundo/rocas_arbustos.gd")
+const Distribucion = preload("res://juego3d/mundo/distribucion.gd")
+var _distribucion := Distribucion.new()
 const Paisaje = preload("res://juego3d/mundo/paisaje.gd")
 var _arboles := {}
 var _columnas := {}                  # Vector3i(x, z, lado) -> Array de y (orígenes de cubos)
@@ -71,6 +74,8 @@ func _ready() -> void:
 	if ruta_indice=="res://juego/datos/mundo/indice.json":
 		_praderas = JSON.parse_string(FileAccess.get_file_as_string(Praderas.RUTA))
 	var d: Dictionary = JSON.parse_string(FileAccess.open(ruta_indice, FileAccess.READ).get_as_text())
+	if not _praderas.is_empty():
+		_distribucion.configurar(d,JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/aventura.json")))
 	for z in d["zonas"]:
 		var zz: Dictionary = z.duplicate()
 		zz["rect"] = Rect2i(int(z["origen"]["x"]), int(z["origen"]["z"]), int(z["ancho"]), int(z["largo"]))
@@ -471,8 +476,11 @@ func _armar_trozo(t: Vector2i) -> void:
 	nodo.name = "Trozo_%d_%d" % [t.x, t.y]
 	add_child(nodo)
 	_trozos[t] = nodo
-	_armar_cubos(nodo, _juntar(_cubos_por_trozo, t), _rect_trozo(t))
-	_armar_losas(nodo, _juntar(_losas_por_trozo, t))
+	var cubos := _juntar(_cubos_por_trozo,t)
+	var losas := _juntar(_losas_por_trozo,t)
+	var grupos := _distribucion.grupos(_rect_trozo(t),cubos,losas,self) if not _praderas.is_empty() else []
+	_armar_cubos(nodo,cubos,_rect_trozo(t),grupos)
+	_armar_losas(nodo,losas)
 	var r := _rect_trozo(t)
 	for c in _bloqueadas:
 		if r.has_point(c):
@@ -545,7 +553,7 @@ func _pasto(x: int, z: int) -> Color:
 	return Paisaje.PASTOS.get(zona.id,Paisaje.PASTOS.get(zona.bando,Paisaje.PASTOS.neutral))
 
 
-func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i) -> void:
+func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array) -> void:
 	if lista.is_empty():
 		return
 	var st := SurfaceTool.new()
@@ -558,7 +566,8 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i) -> void:
 	var muros := StaticBody3D.new()
 	muros.name = "Muros"
 	var ocultos := Paisaje.mascara(rect,_arboles)
-	var bosque := Paisaje.new()
+	var bosque := Decorado.new()
+	Distribucion.colocar(bosque,padre,grupos)
 	for c in lista:
 		var cl := int(c[7]) & 3
 		var x := int(c[0]); var y := int(c[1]); var z := int(c[2]); var s := int(c[3])
