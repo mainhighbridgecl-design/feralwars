@@ -58,6 +58,7 @@ const VUELO_SUBIDA := 5.0         # bloques por segundo
 const VUELO_BAJADA := 1.8
 const ALTURA_VUELO := 60.0
 var volando := false
+var _subiendo := false             # volando con el salto apretado: la montura aletea (si no, planea)
 var salto_tactil := false         # el botón de saltar del celular está apretado (hud.salto_soltado lo suelta)
 var _techo_vuelo := 0.0
 var _sin_suelo := false           # volando sin suelo debajo: no baja
@@ -395,6 +396,7 @@ func _physics_process(delta: float) -> void:
 	var en_suelo := is_on_floor()
 	if volando:
 		var sube := _salto_mantenido() and not ko and puede_mover_estados
+		_subiendo = sube
 		var sobre_agua := en_suelo and sonido_paso() == "paso_agua"
 		if en_suelo and not sube and not sobre_agua:
 			volando = false                              # aterrizó planeando
@@ -409,10 +411,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	else:
 		velocity.y -= GRAVEDAD * delta
+	if not volando:
+		_subiendo = false
 	if _pedir_salto:
 		_pedir_salto = false
 		if en_suelo and not ko and puede_mover_estados and _montura != null and Montura.vuela(montura):
 			volando = true                               # despega
+			_subiendo = true
 			_actualizar_techo_vuelo()
 			velocity.y = VUELO_SUBIDA
 			Son.ef("salto", global_position)
@@ -530,7 +535,7 @@ func _animar(delta: float) -> void:
 	var activo := 0 if not _moviendo else (1 if _paso == 0 else 2)
 	if _montura != null:
 		activo = 0                                       # el jinete va quieto; la que trota es la montura
-		if _montura.animar(_moviendo, delta, volando) and is_on_floor():
+		if _montura.animar(_moviendo, delta, volando, _subiendo) and is_on_floor():
 			Son.ef(sonido_paso(), global_position, -4.0)
 	if _t_ataque > 0.0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		var hecho := _dur_ataque - _t_ataque
@@ -563,7 +568,8 @@ func _animar_postura(pose: Node3D, delta: float, habilidad: bool) -> void:
 	var herido := vida>0 and vida<0.25*_max_visual
 	_fatiga = move_toward(_fatiga,1.0 if herido else 0.0,delta*1.8)
 	_respiracion = fmod(_respiracion + delta * (2.45+1.5*_fatiga), TAU)
-	pose.transform = Transform3D.IDENTITY
+	# montado, el jinete va en el asiento de la montura (que respira, sube y baja con las alas y se inclina)
+	pose.transform = _montura.asiento if _montura != null else Transform3D.IDENTITY
 	var articulacion := Vector3.ZERO
 	if _calidad_visual < 3 and not ko and not habilidad and _montura == null and is_on_floor() and not en_primera_persona():
 		if _t_ataque > 0.0:
