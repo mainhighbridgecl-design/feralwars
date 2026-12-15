@@ -1006,11 +1006,27 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 	lt.position = Vector2(izq, 84)
 	lt.size = Vector2(ancho_texto, 64)
 	caja.add_child(lt)
+	var y_se_ve := 154.0
+	var lr_texto := linea_rango(h, rango)
+	if lr_texto != "":
+		# el texto de arriba es el del rango 1; esta línea dice lo que hace en tu rango y en el siguiente
+		var lr := _etiqueta(lr_texto, 22, VERDE if rango > 0 else GRIS)
+		lr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lr.position = Vector2(izq, 146)
+		lr.size = Vector2(ancho_texto, 30)
+		lr.name = "EfectoRango"
+		caja.add_child(lr)
+		y_se_ve = 146.0 + maxf(30.0, lr.get_minimum_size().y) + 6.0
 	if h.has("efecto"):
 		var lf := _etiqueta("Se ve: " + str(h["efecto"]), 21, GRIS)
 		lf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lf.position = Vector2(izq, 154)
+		lf.position = Vector2(izq, y_se_ve)
 		lf.size = Vector2(ancho_texto, 60)
+		if y_se_ve > 190.0:                          # la línea del rango ocupó dos: "Se ve" en una sola, con "…"
+			lf.max_lines_visible = 1
+			lf.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			lf.autowrap_mode = TextServer.AUTOWRAP_OFF
+			lf.size = Vector2(ancho_texto, 30)
 		caja.add_child(lf)
 
 	# derecha: Desbloquear / Mejorar (o el motivo) y los slots
@@ -1069,6 +1085,63 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 				else:
 					progreso.equipar(id, k))
 			caja.add_child(sb)
+
+
+## Línea de la ficha con lo que hace la habilidad en tu rango y en el siguiente:
+## "Rango 2: 57,5% por golpe  →  rango 3: 65% por golpe". "" si no tiene números que suban con el rango.
+static func linea_rango(h: Dictionary, rango: int) -> String:
+	var ahora := efecto_en_rango(h, maxi(1, rango))
+	if ahora == "":
+		return ""
+	# espacios que no cortan dentro de cada parte: si no cabe en una línea, corta en la flecha
+	var nb := func(t: String) -> String: return t.replace(" ", "\u00a0")
+	if rango <= 0:
+		return "Al desbloquearla (rango 1): " + nb.call(ahora)
+	if rango >= Progresion.RANGO_MAX:
+		return "Rango %d (máximo): %s" % [rango, nb.call(ahora)]
+	return "Rango %d: %s  →  rango %d: %s" % [rango, nb.call(ahora), rango + 1, nb.call(efecto_en_rango(h, rango + 1))]
+
+
+const NOMBRE_ESTADO := {"atraido": "atrae", "aturdido": "aturde", "cegado": "ciega", "congelado": "congela",
+	"debilitado": "debilita", "derribado": "derriba", "eclipsado": "eclipsa", "empujado": "empuja",
+	"enredado": "enreda", "frenado": "frena", "marcado": "marca", "petrificado": "petrifica", "provocado": "provoca",
+	"pulgas": "pulgas", "quemado": "quema", "veneno": "envenena", "maldito": "maldice"}
+
+
+## Lo que hace la habilidad en el rango r con los números que usa el juego. Activas: daño, curas, escudos y lo que
+## duran sus estados suben ×Progresion.mejora_de_rango (lanzador.gd _mejora); el maná y el enfriamiento no.
+## Pasivas equipables: Progresion.PASIVAS_RANGO.
+static func efecto_en_rango(h: Dictionary, r: int) -> String:
+	if str(h.get("tipo", "")) == "pasiva":
+		return Progresion.texto_pasiva_en(str(h.get("id", "")), r)
+	var mec: Dictionary = h.get("mecanica", {})
+	var m := Progresion.mejora_de_rango(r)
+	var partes: Array[String] = []
+	if float(mec.get("pct", 0)) > 0.0:
+		var varios := int(mec.get("golpes", 1)) > 1 or mec.has("cada")
+		partes.append("%s%% %s" % [Progresion.numero_corto(float(mec["pct"]) * m), "por golpe" if varios else "de daño"])
+	if mec.has("final"):
+		partes.append("corte final %s%%" % Progresion.numero_corto(float(mec["final"]) * m))
+	var inv: Dictionary = mec.get("invoca", {})
+	if float(inv.get("pct", 0)) > 0.0:
+		partes.append("%s%% por golpe de cada una" % Progresion.numero_corto(float(inv["pct"]) * m))
+	if mec.has("cura"):
+		partes.append("cura %s%% de vida" % Progresion.numero_corto(float(mec["cura"]) * m))
+	if mec.has("cura_s"):
+		partes.append("cura %s%% de vida/s" % Progresion.numero_corto(float(mec["cura_s"]) * m))
+	if mec.has("escudo"):
+		partes.append("escudo de %s%% de vida" % Progresion.numero_corto(float(mec["escudo"]) * m))
+	for k in ["estado", "estado2", "estado_ultimo"]:
+		var est: Dictionary = mec.get(k, {})
+		if est.is_empty() or float(est.get("s", 0)) <= 0.0:
+			continue
+		var tipo := str(est.get("tipo", ""))
+		var t := "%s %s s" % [str(NOMBRE_ESTADO.get(tipo, tipo)), Progresion.numero_corto(float(est["s"]) * m)]
+		if tipo in ["quemado", "veneno", "maldito"] and float(est.get("valor", 0)) > 0.0:
+			t = "%s %s%% en %s s" % [str(NOMBRE_ESTADO.get(tipo, tipo)), Progresion.numero_corto(float(est["valor"]) * m),
+					Progresion.numero_corto(float(est["s"]) * m)]
+		partes.append(t)
+	return " · ".join(partes)
 
 
 # ------------------------------------------------------------------ pestaña OPCIONES
