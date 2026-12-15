@@ -1211,6 +1211,7 @@ local function rarezas_puestas(pr)
 end
 
 local function distancia2(a, b)
+  if a.sede or b.sede then return math.huge end
   local dx, dz = a.x - b.x, a.z - b.z
   return dx * dx + dz * dz
 end
@@ -2215,6 +2216,7 @@ local function sistema(dispatcher, j, texto)
 end
 
 local Gremios = require("gremios")
+local Sede = require("sede")
 local Banco = require("banco")
 local function gremio_leer(nombre)
   if not nombre then return nil end
@@ -2451,7 +2453,7 @@ local function chat(dispatcher, state, id, yo, d)
   for uid, j in pairs(state.jugadores) do
     local va = false
     if d.canal == "global" or d.canal == "comercio" then va = true
-    elseif d.canal == "local" then va = j.x and yo.x and d2(j.x, j.z, yo.x, yo.z) <= CHAT_LOCAL * CHAT_LOCAL
+    elseif d.canal == "local" then va = not j.sede and not yo.sede and j.x and yo.x and d2(j.x, j.z, yo.x, yo.z) <= CHAT_LOCAL * CHAT_LOCAL
     elseif d.canal == "party" then
       if state.bg then va = j.bando == yo.bando else va = yo.party ~= nil and j.party == yo.party end
     elseif d.canal == "gremio" then va = yo.gremio ~= nil and j.gremio == yo.gremio end
@@ -2827,7 +2829,7 @@ function P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
     if p then
       for _, uid in ipairs(p.miembros) do
         local o = state.jugadores[uid]
-        if uid ~= g and o and o.ko == 0 and o.party == jg.party and o.x and o.z
+        if uid ~= g and o and not o.sede and o.ko == 0 and o.party == jg.party and o.x and o.z
             and (o.x - f.x) ^ 2 + (o.z - f.z) ^ 2 <= PARTY_CERCA ^ 2 then
           cerca[#cerca + 1] = uid
         end
@@ -2889,6 +2891,7 @@ function M.match_join(_, dispatcher, _, state, presences)
       state.echar = state.echar or {}
       table.insert(state.echar, viejo.presencia)
       viejo.presencia = pr
+      viejo.sede = nil  -- La nueva conexión vuelve a las coordenadas del mundo.
       dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = viejo.progreso, motivo = "reconexion" }), { pr })
       dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = viejo.oro or 0, ganado = 0 }), { pr })
       dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = viejo.monedas_bg or 0 }), { pr })
@@ -2970,6 +2973,9 @@ end
 
 function M.match_loop(_, dispatcher, tick, state, messages)
   state.tick = tick
+  local function enviar_sede(para,d)
+    dispatcher.broadcast_message(78,nk.json_encode(d),para)
+  end
   local function notificar(j,d)
     dispatcher.broadcast_message(75,nk.json_encode(d),{j.presencia})
   end
@@ -3029,7 +3035,12 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     if yo and yo.presencia and yo.presencia.session_id ~= msg.sender.session_id then yo = nil end   -- sesión vieja
     local ok, datos = pcall(nk.json_decode, msg.data)
     if yo and ok and type(datos) == "table" then
-      if msg.op_code == OP_MOVER and yo.ko == 0 then
+      if msg.op_code==79 and not state.bg then
+        if datos.op=="entrar" then publicar_avances() end
+        Sede.accion(state,msg.sender.user_id,datos,gremio_leer,enviar_sede,cola_modo)
+      elseif yo.sede and msg.op_code~=OP_CHAT then
+        -- El mundo y el recinto nunca comparten movimiento, combate ni interacciones.
+      elseif msg.op_code == OP_MOVER and yo.ko == 0 then
         if type(datos.x) == "number" and type(datos.y) == "number" and type(datos.z) == "number" then
           if aventura.movimiento(state,yo,datos) then
             yo.x, yo.y, yo.z = datos.x, datos.y, datos.z
@@ -3164,10 +3175,11 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       end
     end
   end
+  Sede.tick(state,gremio_leer,enviar_sede,rarezas_puestas,TICKS)
   -- estado de todos
   local lista = {}
   for id, j in pairs(state.jugadores) do
-    if j.x then
+    if j.x and not j.sede then
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo, ojos = j.ojos or 0, boca = j.boca or 0,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), vm = P.vm_de(j), ko = j.ko > 0,
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,

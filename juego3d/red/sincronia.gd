@@ -19,7 +19,14 @@ var _capa: Control = null
 var _t := 0.0
 
 
+var visita: CanvasLayer
+var _modo_previo: int
+var _raton_previo: int
+var _camara_mundo: Camera3D
+var _capas_previas: int
+
 func _ready() -> void:
+	Red.sede.connect(_sede)
 	var cl := CanvasLayer.new()
 	cl.layer = 0
 	add_child(cl)
@@ -44,6 +51,7 @@ func _ready() -> void:
 
 
 func _sin_red() -> void:
+	_terminar_visita()
 	for remoto in _remotos.values():
 		remoto.queue_free()
 	_remotos.clear()
@@ -76,6 +84,8 @@ func _enviar() -> void:
 
 
 func _estado(lista: Array) -> void:
+	if is_instance_valid(visita):
+		return
 	var vistos := {}
 	for d in lista:
 		var id := str(d.get("id", ""))
@@ -231,3 +241,40 @@ func _reaparecer(d: Dictionary) -> void:
 	jugador.poner_ko(false)
 	jugador.curar_todo()
 	_enviar()
+
+
+func _sede(d: Dictionary) -> void:
+	if d.op in ["salida","aviso"]:
+		_terminar_visita()
+		if not str(d.get("aviso","")).is_empty():
+			hud.avisar_botin(d.aviso,Color("ffcb86"))
+		return
+	if d.op=="sala" and not is_instance_valid(visita):
+		if not is_instance_valid(jugador) or jugador.ko:
+			Red.visitar("salir")
+			return
+		var juego := get_parent()
+		_camara_mundo = get_viewport().get_camera_3d()
+		if is_instance_valid(_camara_mundo):
+			_capas_previas = _camara_mundo.cull_mask
+			_camara_mundo.cull_mask = 0
+		_modo_previo = juego.process_mode
+		_raton_previo = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		visita = preload("res://juego3d/mundo/visita_gremio.gd").new()
+		add_child(visita)
+		juego.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_instance_valid(visita):
+		visita.recibir(d)
+
+
+func _terminar_visita() -> void:
+	if not is_instance_valid(visita):
+		return
+	visita.queue_free()
+	visita = null
+	if is_instance_valid(_camara_mundo):
+		_camara_mundo.cull_mask = _capas_previas
+	get_parent().process_mode = _modo_previo
+	Input.mouse_mode = _raton_previo
+	_t = 0.0
