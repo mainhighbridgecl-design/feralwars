@@ -3219,6 +3219,87 @@ def dama_velo():
 
 
 
+# ============================================================================= OSCURIDAD C · Búho del Vacío
+def buho_vacio():
+    global ESC
+    ESC = 1.45
+    m = ModeloEscalado()
+    rnd = random.Random(29)
+    PLUMA = [(44, 32, 62), (32, 22, 48), (60, 44, 84), (22, 14, 34)]
+    MADERA = [(46, 36, 40), (34, 26, 30)]
+
+    def plumaje(x, y, z):
+        if (round(y) + abs(round(x))) % 5 == 0 and h(x, y, z) > 0.55:
+            return VACIO[3]                                          # escamas de pluma con borde violeta
+        return PLUMA[int(h(x, y // 2, z) * 2.9)]
+
+    sello(m, 26, VACIO[3], VACIO[1], 6, salto=2)
+    # árbol muerto retorcido donde se posa
+    tronco = curva((0, 0, -4), (-4, 12, -2), (0, 20, 0), 12)
+    tubo(m, tronco, [4 - k * 0.1 for k in range(len(tronco))], lambda x, y, z: MADERA[int(h(x, y, z) * 1.99)])
+    for sx in (-1, 1):
+        rama = curva((0, 19, 0), (sx * 10, 22, 2), (sx * 18, 18, 4), 10)
+        tubo(m, rama, [2.2 - k * 0.12 for k in range(len(rama))], MADERA[0])
+        tubo(m, [rama[-1], (sx * 22, 24, 3)], [0.8, 0.4], MADERA[1])
+    for i in range(5):                                                # raíces
+        a = math.tau * i / 5
+        tubo(m, [(0, 1, -4), (math.cos(a) * 10, 0, -4 + math.sin(a) * 9)], [2, 0.8], MADERA[1])
+    # garras sobre la rama
+    for sx in (-1, 1):
+        for g in (-1.5, 0, 1.5):
+            tubo(m, [(sx * 4 + g, 22, 2), (sx * 4 + g, 20, 5)], [0.8, 0.5], (200, 190, 214))
+    # cuerpo redondo con pecho de plumas escamadas
+    bola(m, 0, 33, 0, 10, 12, 9, plumaje)
+    bola(m, 0, 32, 6, 7, 9, 4, lambda x, y, z: (40, 28, 56) if round(y) % 3 == 0 else (66, 48, 92))
+    # cabeza ancha con disco facial y ojos enormes
+    HY, HZ = 48, 4
+    bola(m, 0, HY, HZ, 10, 8, 8, plumaje)
+    for sx in (-1, 1):
+        c = (sx * 4.6, HY + 0.5, HZ + 6.5)
+        bola(m, c[0], c[1], c[2] - 0.5, 4.6, 4.6, 1.4, (70, 54, 96))            # disco facial
+        for dx in range(-3, 4):
+            for dy in range(-3, 4):
+                d = dx * dx + dy * dy
+                if d <= 10:
+                    col = VACIO[1] if d > 6 else (VACIO[0] if d > 2 else (10, 4, 16))
+                    if d <= 2 and dx == -1 and dy == 1:
+                        col = (255, 255, 255)                               # brillo en la pupila
+                    m.put(c[0] + dx, c[1] + dy, c[2] + 1, col)
+        cono(m, (sx * 6, HY + 6, HZ), (sx * 10, HY + 15, HZ - 3), 2.2, plumaje)  # penachos como cuernos
+        cono(m, (sx * 1.5, HY + 3.5, HZ + 7.5), (sx * 9, HY + 7, HZ + 6), 1.2, PLUMA[3])   # ceja fruncida
+    tubo(m, [(0, HY - 1, HZ + 8), (0, HY - 4, HZ + 9.5)], [1.3, 0.6], (200, 190, 214))  # pico ganchudo
+    # alas abiertas: plumas que se deshacen en humo y estrellas en las puntas
+    for sx in (-1, 1):
+        brazo = [(sx * 8, 40, 0), (sx * 18, 54, -2), (sx * 28, 68, -5), (sx * 36, 82, -8)]
+        tubo(m, brazo, [3, 2.6, 2, 1.4], plumaje)
+        for i in range(22):
+            t = i / 21
+            seg = min(2, int(t * 3)); u = t * 3 - seg
+            a0, a1 = brazo[seg], brazo[seg + 1]
+            base = tuple(a0[j] + (a1[j] - a0[j]) * u for j in range(3))
+            largo = 14 + t * 14
+            ang = math.radians(-100 + t * 60)
+            punta = (base[0] + sx * abs(math.cos(ang)) * largo * 0.5, base[1] + math.sin(ang) * largo, base[2] - 2 - t * 2)
+            medio = tuple(base[j] + (punta[j] - base[j]) * 0.6 for j in range(3))
+            tubo(m, [base, medio], [1.6 - t * 0.3, 1.1], plumaje)
+            for k in range(4):                                         # la punta se vuelve humo y estrellas
+                q = tuple(medio[j] + (punta[j] - medio[j]) * (k / 3) for j in range(3))
+                if h(round(q[0]), round(q[1]), i, 3) > 0.25:
+                    m.put(*q, VACIO[2] if k < 2 else (VACIO[0] if k == 3 else NEGRO_V[2]))
+    # cola corta
+    for i in range(5):
+        tubo(m, [(0, 26, -6), ((i - 2) * 2.5, 18, -12)], [1.4, 0.8], plumaje)
+    # polillas pálidas revoloteando y estrellas
+    for i in range(6):
+        c = (rnd.uniform(-30, 30), rnd.uniform(20, 70), rnd.uniform(-20, 24))
+        for sx in (-1, 1):
+            m.box(c[0] + (0 if sx > 0 else -2), c[1], c[2], 2, 2, 1, (214, 200, 236))
+    girar(m, -30)
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
@@ -3280,9 +3361,9 @@ ELEMENTOS = [
         ("Umbrahyd, la Hidra de Sombra", hidra_sombra,
          ["Cinco cabezas atacan a la vez en abanico", "Cortas una cabeza y salen dos (hasta que destruyes la corona)",
           "El charco de sombra se traga a quien se queda quieto"]),
-        ("Velaria, la Dama del Velo", dama_velo,
-         ["Su lamento aterra: nadie puede atacar por unos segundos", "Sus manos largas atraviesan escudos",
-          "Apaga las velas una a una: cuando se apaga la última, es la oscuridad total"]),
+        ("Noctaris, el Búho del Vacío", buho_vacio,
+         ["Su mirada fija paraliza a quien lo mira de frente", "Vuela en silencio y cae desde la oscuridad",
+          "Sus alas se deshacen en humo y lo cubren todo de noche"]),
     ]),
 ]
 
