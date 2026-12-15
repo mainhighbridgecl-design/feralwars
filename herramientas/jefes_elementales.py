@@ -4056,7 +4056,7 @@ def rinoceronte_coloso():
 
 
 # ============================================================================= NATURALEZA B · Floravora, la Reina Carnívora
-def _trampa(m, H, D, esc, rnd):
+def _trampa(m, H, D, esc, rnd, fuera=None, dentro=None, diente=(236, 250, 214), garganta=None, vena_col=(170, 40, 60)):
     """Boca de planta carnívora: dos lóbulos abiertos hacia D, con dientes largos y la garganta encendida."""
     D = _norm(D)
     lado = _norm((D[2], 0, -D[0]))
@@ -4081,22 +4081,23 @@ def _trampa(m, H, D, esc, rnd):
                 base = tuple(H[k] + lado[k] * s + Dl[k] * t + N[k] * bulto for k in range(3))
                 adentro = tuple(base[k] - N[k] * 0.9 for k in range(3))
                 vena = abs(math.sin(s * 0.9 + t * 0.2)) < 0.12
-                m.put(*base, HOJA_N[3] if not vena else (170, 40, 60))
-                m.put(*adentro, degradado([(255, 200, 220), PETALO_N[1], PETALO_N[2], (120, 20, 60)], 1 - e))
+                m.put(*base, (fuera or HOJA_N[3]) if not vena else vena_col)
+                m.put(*adentro, degradado(dentro or [(255, 200, 220), PETALO_N[1], PETALO_N[2], (120, 20, 60)], 1 - e))
                 if e > 0.86 and t > L * 0.25:
                     if rnd.random() < 0.22:                        # dientes del borde
                         out = tuple(base[k] - N[k] * 2.5 * esc + (base[k] - H[k] - Dl[k] * L * 0.5) * 0.25 for k in range(3))
-                        cono(m, base, out, 0.7 * esc, (236, 250, 214), 0.25)
+                        cono(m, base, out, 0.7 * esc, diente, 0.25)
                     else:
-                        m.put(*base, HOJA_N[1])
+                        m.put(*base, vena_col if fuera else HOJA_N[1])
                 s += paso
             t += paso
     # garganta: orbe de polen que brilla y gotas de néctar ácido
     O = tuple(H[k] + D[k] * 3 * esc for k in range(3))
-    bola(m, *O, 3 * esc, 3 * esc, 3 * esc, lambda x, y, z: degradado(BIOV_N, (math.dist((x, y, z), O) / (3.1 * esc)) ** 2))
+    gc = garganta or BIOV_N
+    bola(m, *O, 3 * esc, 3 * esc, 3 * esc, lambda x, y, z: degradado(gc, (math.dist((x, y, z), O) / (3.1 * esc)) ** 2))
     for k in range(4):
         g = tuple(H[k2] + D[k2] * rnd.uniform(4, 9) * esc + lado[k2] * rnd.uniform(-4, 4) * esc for k2 in range(3))
-        tubo(m, [g, (g[0], g[1] - 4 * esc, g[2])], [0.5, 0.3], BIOV_N[1])
+        tubo(m, [g, (g[0], g[1] - 4 * esc, g[2])], [0.5, 0.3], gc[1])
     return lado, up
 
 
@@ -4287,6 +4288,273 @@ def oso_bosque():
     return m
 
 
+
+# ============================================================================= NATURALEZA · paleta sombría
+ACIDO = [(236, 255, 170), (190, 255, 90), (120, 220, 60), (60, 140, 40)]
+CARNE = [(150, 34, 62), (110, 22, 50), (70, 12, 36), (34, 6, 20)]
+TALLO_S = [(78, 92, 58), (62, 74, 48), (46, 56, 38), (30, 36, 26)]
+HUESO_N = [(232, 222, 192), (204, 192, 160), (160, 148, 118)]
+
+
+def _craneo_animal(m, c, esc, mira):
+    """Cráneo de animal (presa) tirado en el suelo."""
+    bola(m, *c, 1.6 * esc, 1.3 * esc, 1.8 * esc, lambda x, y, z: HUESO_N[int(h(x, y, z) * 2.99)])
+    hoc = (c[0] + mira[0] * 2.4 * esc, c[1] - 0.3, c[2] + mira[1] * 2.4 * esc)
+    tubo(m, [c, hoc], [1.1 * esc, 0.6 * esc], HUESO_N[1])
+    for sx in (-1, 1):
+        m.put(c[0] + mira[0] * 1.2 * esc - mira[1] * sx * 0.8 * esc, c[1] + 0.4, c[2] + mira[1] * 1.2 * esc + mira[0] * sx * 0.8 * esc, (20, 14, 14))
+
+
+def _suelo_podrido(m, rnd, r, brillo=ACIDO[2]):
+    """Suelo de bosque muerto: tierra negra, raíces, huesos, charcos de ácido y niebla."""
+    for x in range(-r, r + 1):
+        for z in range(-r, r + 1):
+            d = math.dist((x, z), (0, 0))
+            if d < r - 2 and h(x, 0, z, 9) > 0.3:
+                m.put(x, 0, z, TALLO_S[3] if h(x, 1, z) > 0.5 else (30, 24, 22))
+                if h(x, 2, z, 3) > 0.95:
+                    m.put(x, 1, z, TALLO_S[1])
+    for k in range(10):
+        a = math.tau * k / 10 + rnd.uniform(-0.2, 0.2)
+        pts = []
+        for i in range(12):
+            t = i / 11
+            rr = 4 + t * (r - 2)
+            pts.append((math.cos(a + math.sin(t * 5) * 0.3) * rr, 0.6 + abs(math.sin(t * 7)) * 1.4, math.sin(a + math.sin(t * 5) * 0.3) * rr))
+        tubo(m, pts, [2.4 - 2.0 * i / 11 for i in range(12)], lambda x, y, z: brillo if h(x, y, z, 7) > 0.95 else TALLO_S[2 + int(h(x, y, z) * 1.99)])
+    for k in range(5):
+        a = rnd.uniform(0, math.tau); rr = rnd.uniform(12, r - 4)
+        _craneo_animal(m, (math.cos(a) * rr, 1.4, math.sin(a) * rr), 1.2, (math.cos(a + 1), math.sin(a + 1)))
+        for j in range(3):                                           # huesos sueltos
+            b = (math.cos(a) * rr + rnd.uniform(-4, 4), 0.6, math.sin(a) * rr + rnd.uniform(-4, 4))
+            tubo(m, [b, (b[0] + rnd.uniform(-3, 3), 0.6, b[2] + rnd.uniform(-3, 3))], [0.5, 0.5], HUESO_N[1])
+    for k in range(4):                                               # charcos de ácido que brillan
+        a = rnd.uniform(0, math.tau); rr = rnd.uniform(6, 18)
+        bola(m, math.cos(a) * rr, 0.3, math.sin(a) * rr, rnd.uniform(2.5, 4.5), 0.5, rnd.uniform(2.5, 4.5),
+             lambda x, y, z: ACIDO[1] if h(x, y, z) > 0.4 else ACIDO[2])
+    for k in range(24):                                              # niebla verdosa a ras del suelo
+        a = rnd.uniform(0, math.tau); rr = rnd.uniform(8, r)
+        c = (math.cos(a) * rr, rnd.uniform(1, 3), math.sin(a) * rr)
+        bola(m, *c, rnd.uniform(2, 3.5), 1.2, rnd.uniform(2, 3.5), lambda x, y, z: (52, 70, 56) if h(x, y, z) > 0.5 else (40, 56, 46))
+
+
+# ============================================================================= NATURALEZA B · Floravora, la Reina Carnívora (sombría)
+def flor_sombria():
+    global ESC
+    ESC = 1.45
+    m = ModeloEscalado()
+    rnd = random.Random(31)
+    _suelo_podrido(m, rnd, 34)
+    sello(m, 34, CARNE[2], ACIDO[2], 7, salto=3)
+    CAM = _norm((0.62, 0.1, 0.66))
+
+    def tallo_col(x, y, z):
+        if h(x, y, z, 2) > 0.94:
+            return ACIDO[2]                                          # venas que laten
+        if abs(math.sin(y * 0.7 + x * 0.3)) < 0.15:
+            return CARNE[2]
+        return TALLO_S[int(h(x, y // 2, z) * 2.99)]
+
+    # bulbo podrido con venas y hojas muertas, dentadas, que se arrastran
+    bola(m, 0, 6, 0, 12, 7, 12, lambda x, y, z: ACIDO[2] if h(x, y, z, 4) > 0.92 else (CARNE[3] if h(x, y, z) > 0.6 else TALLO_S[2]))
+    for k in range(6):
+        a = math.tau * k / 6 + 0.5
+        punta = (math.cos(a) * 30, 1, math.sin(a) * 30)
+        medio = (math.cos(a) * 17, 6, math.sin(a) * 17)
+        lado = (-math.sin(a), 0, math.cos(a))
+        borde = []
+        for j in range(7):                                           # borde aserrado
+            t = j / 6
+            q = tuple(medio[i] * (1 - t) + punta[i] * t for i in range(3))
+            w = 6 * (1 - t) * (1.0 if j % 2 else 0.6)
+            borde.append(tuple(q[i] + lado[i] * w for i in range(3)))
+        borde += [tuple(punta[i] for i in range(3))]
+        for j in range(6, -1, -1):
+            t = j / 6
+            q = tuple(medio[i] * (1 - t) + punta[i] * t for i in range(3))
+            w = 6 * (1 - t) * (1.0 if j % 2 else 0.6)
+            borde.append(tuple(q[i] - lado[i] * w for i in range(3)))
+        _poligono(m, (math.cos(a) * 7, 6, math.sin(a) * 7), borde,
+                  lambda x, y, z: CARNE[2] if h(x, y, z) > 0.85 else TALLO_S[1 + int(h(x, y, z) * 1.99)], 2)
+        tubo(m, [(math.cos(a) * 7, 7, math.sin(a) * 7), medio, punta], [0.8, 0.6, 0.4], CARNE[1])
+    # cuello grueso en S, como una cobra que se inclina hacia ti, lleno de espinas
+    cuello = curva((0, 8, 0), (-10, 34, -12), (5, 50, 7), 18)
+    tubo(m, cuello, [7 - k * 0.17 for k in range(len(cuello))], tallo_col)
+    for i in range(2, len(cuello) - 1):
+        p = cuello[i]
+        for j in range(2):
+            a = i * 2.3 + j * math.pi
+            d = (math.cos(a), 0.45, math.sin(a))
+            r = 7 - i * 0.17
+            cono(m, tuple(p[k] + d[k] * r * 0.8 for k in range(3)), tuple(p[k] + d[k] * (r + 5) for k in range(3)), 1.2, HUESO_N[1], 0.2)
+    for i in (5, 8, 11, 14):                                         # ojos amarillos que se abren por el tallo
+        p = cuello[i]
+        r = 7 - i * 0.17
+        _ojo(m, tuple(p[k] + CAM[k] * (r - 0.6) for k in range(3)), 1.3, (250, 220, 60))
+    # capucha de pétalos negros y carmesí, largos y ganchudos, caídos hacia atrás
+    H = (6, 54, 8)
+    lado = _norm((CAM[2], 0, -CAM[0]))
+    up = (0, 1, 0)
+    centro = tuple(H[j] - CAM[j] * 6 for j in range(3))
+
+    def petalo(x, y, z):
+        d = math.dist((x, y, z), centro) / 30
+        if abs(math.sin(math.atan2(y - centro[1], (x - centro[0]) * lado[0] + (z - centro[2]) * lado[2]) * 11)) < 0.16 and d > 0.2:
+            return ACIDO[2] if d > 0.5 else ACIDO[3]                 # venas de ácido que brillan
+        return degradado([(20, 8, 14), CARNE[3], CARNE[1], CARNE[0], (190, 60, 90)], d * 1.1)
+    for k in range(9):
+        a = math.radians(-30 + k * 30)                                # abanico arriba y a los costados
+        d = tuple(lado[j] * math.cos(a) + up[j] * math.sin(a) - CAM[j] * 0.45 for j in range(3))
+        d = _norm(d)
+        perp = _norm((lado[0] * -math.sin(a), math.cos(a), lado[2] * -math.sin(a)))
+        medio = tuple(centro[j] + d[j] * 15 for j in range(3))
+        punta = tuple(centro[j] + d[j] * 29 + CAM[j] * 6 - up[j] * 5 for j in range(3))   # la punta se curva como garra
+        _poligono(m, centro, [tuple(medio[j] + perp[j] * 6 for j in range(3)), tuple(centro[j] + d[j] * 24 + perp[j] * 2.5 for j in range(3)),
+                              punta, tuple(centro[j] + d[j] * 24 - perp[j] * 2.5 for j in range(3)), tuple(medio[j] - perp[j] * 6 for j in range(3))], petalo, 2)
+        cono(m, punta, tuple(punta[j] + CAM[j] * 3 - up[j] * 3 for j in range(3)), 0.8, HUESO_N[0], 0.2)
+    bola(m, *H, 7.5, 6.5, 7.5, tallo_col)
+    _trampa(m, tuple(H[j] + CAM[j] * 5 for j in range(3)), CAM, 1.45, rnd, fuera=TALLO_S[1],
+            dentro=[(60, 220, 90), CARNE[0], CARNE[2], (20, 4, 10)], diente=HUESO_N[0], garganta=ACIDO, vena_col=CARNE[1])
+    # baba de ácido que cuelga de la boca y forma un charco
+    for k in range(6):
+        g = (H[0] + CAM[0] * 14 + rnd.uniform(-5, 5), H[1] - 6, H[2] + CAM[2] * 14 + rnd.uniform(-5, 5))
+        largo = rnd.uniform(8, 22)
+        tubo(m, [g, (g[0], g[1] - largo, g[2])], [0.6, 0.35], ACIDO[1])
+        m.put(g[0], g[1] - largo - 1, g[2], ACIDO[0])
+    bola(m, H[0] + CAM[0] * 14, 0.4, H[2] + CAM[2] * 14, 6, 0.6, 6, lambda x, y, z: ACIDO[1] if h(x, y, z) > 0.35 else ACIDO[2])
+    # cuatro lianas espinosas con bocas, que se arrastran y se alzan para morder
+    for k in range(4):
+        a = math.tau * k / 4 + 0.9
+        base = (math.cos(a) * 8, 6, math.sin(a) * 8)
+        fin = (math.cos(a) * 24, 24 + (k % 2) * 12, math.sin(a) * 24)
+        ctrl = (math.cos(a + 0.7) * 30, 2, math.sin(a + 0.7) * 30)
+        pts = curva(base, ctrl, fin, 16)
+        tubo(m, pts, [2.8 - i * 0.08 for i in range(len(pts))], tallo_col)
+        for i in range(1, len(pts), 2):
+            cono(m, (pts[i][0], pts[i][1] + 2, pts[i][2]), (pts[i][0] + rnd.uniform(-1, 1), pts[i][1] + 4.5, pts[i][2] + rnd.uniform(-1, 1)), 0.6, HUESO_N[1], 0.15)
+        dir_boca = _norm((math.cos(a) * 0.4 + CAM[0], 0.2, math.sin(a) * 0.4 + CAM[2]))
+        bola(m, *fin, 3.4, 3, 3.4, tallo_col)
+        _trampa(m, tuple(fin[j] + dir_boca[j] * 2 for j in range(3)), dir_boca, 0.6, rnd, fuera=TALLO_S[1],
+                dentro=[(60, 220, 90), CARNE[0], CARNE[2], (20, 4, 10)], diente=HUESO_N[0], garganta=ACIDO, vena_col=CARNE[1])
+    # esporas enfermas que flotan
+    for i in range(22):
+        p = (rnd.uniform(-32, 32), rnd.uniform(14, 85), rnd.uniform(-32, 32))
+        r = rnd.uniform(0.6, 1.3)
+        bola(m, *p, r, r, r, ACIDO[1] if i % 3 else (250, 220, 60))
+    _luciernagas(m, rnd, 70, (-34, 34, 2, 85, -34, 34), [ACIDO[0], ACIDO[1], (250, 220, 60)])
+    return m
+
+
+# ============================================================================= NATURALEZA C · Musgarra, el Oso del Bosque Muerto
+def oso_terror():
+    global ESC
+    ESC = 1.45
+    m = ModeloEscalado()
+    rnd = random.Random(12)
+    _suelo_podrido(m, rnd, 34)
+    sello(m, 34, TALLO_S[0], ACIDO[2], 5, salto=2)
+    PELO = [(76, 58, 46), (62, 47, 38), (48, 36, 30), (30, 22, 19)]
+    MUSGO = [(64, 92, 52), (48, 72, 42), (36, 54, 34)]
+
+    def pelo(x, y, z):
+        k = h(x, y, z)
+        mech = (y * 0.8 + h(x // 2, 0, z // 2) * 6) % 3          # mechones de pelo apelmazado
+        if y > 44 and h(x // 4, y // 3, z // 4, 3) > 0.6 and z < 2:
+            return MUSGO[int(k * 2.99)]
+        if k > 0.985:
+            return ACIDO[2]                                          # hongos que brillan entre el pelo
+        if mech < 0.7:
+            return PELO[3]
+        return PELO[int(k * 2.99)]
+
+    # patas traseras enormes, con garras que arañan el suelo
+    for sx in (-1, 1):
+        tubo(m, [(sx * 9, 22, -5), (sx * 12, 11, -2), (sx * 12, 3, 2)], [9, 7.5, 7], pelo)
+        bola(m, sx * 12, 2, 4, 7, 2.6, 8.5, PELO[3])
+        for t in (-4, -1.3, 1.3, 4):
+            cono(m, (sx * 12 + t, 2, 10), (sx * 12 + t * 1.2, 0.3, 17), 1.3, HUESO_N[1], 0.25)
+            zigzag(m, (sx * 12 + t * 1.2, 0.2, 18), (sx * 12 + t * 1.6, 0.2, 28), ACIDO[2], rnd, 3, 0.4, 0.6)   # zarpazos que brillan en el suelo
+    # cuerpo erguido y jorobado: caderas, vientre con costillas al aire, joroba enorme
+    bola(m, 0, 21, -4, 14, 11, 12, pelo)
+    bola(m, 0, 34, -1, 15, 12, 12, pelo)
+    bola(m, 0, 52, -2, 23, 14, 15, pelo)                              # joroba de hombros gigante
+    bola(m, 0, 33, 8, 8, 9, 4, (30, 60, 34))                          # hueco del pecho
+    bola(m, 0, 33, 7, 5, 6, 3, lambda x, y, z: degradado(ACIDO, (math.dist((x, y, z), (0, 33, 7)) / 6) ** 1.5))   # luz enferma adentro
+    for k in range(5):                                               # costillas de hueso que se salen del pecho
+        y = 26 + k * 3.4
+        for sx in (-1, 1):
+            arco = curva((sx * 1, y + 1, 11), (sx * 9, y + 2, 12), (sx * 12, y - 1, 6), 8)
+            tubo(m, arco, [0.9] * len(arco), HUESO_N[int(k % 3)])
+    tubo(m, [(0, 24, 11), (0, 42, 12)], [1.1, 1.1], HUESO_N[1])      # esternón
+    # púas de madera rota y huesos que salen de la joroba
+    for k in range(11):
+        a = math.radians(-160 + k * 14)
+        base = (math.cos(a) * 14, 56 + math.sin(a) * 4 + 4, -4 + math.sin(a) * 6 - 4)
+        punta = (base[0] * 1.5, base[1] + rnd.uniform(9, 17), base[2] - rnd.uniform(6, 12))
+        cono(m, base, punta, rnd.uniform(1.6, 2.6), lambda x, y, z: (90, 72, 56) if h(x, y, z) > 0.5 else (64, 50, 40), 0.3)
+        if k % 3 == 0:
+            bola(m, *punta, 1.2, 1.2, 1.2, ACIDO[1])                 # hongo brillante en la punta
+    # cabeza baja y adelantada bajo la joroba, con un cráneo de oso como máscara
+    HC = (0, 49, 15)
+    bola(m, *HC, 10, 9, 10, pelo)
+    craneo = lambda x, y, z: HUESO_N[int(h(x, y, z) * 2.99)] if h(x, y, z, 4) > 0.08 else (110, 96, 70)
+    bola(m, 0, 52, 19, 8, 6, 7, craneo)
+    tubo(m, [(0, 51, 22), (0, 48, 35)], [5.4, 3.6], craneo)           # hocico de hueso largo
+    bola(m, 0, 48.5, 36, 2.2, 1.6, 1.2, (20, 14, 14))
+    for sx in (-1, 1):                                                # cuencas negras con una brasa verde al fondo
+        bola(m, sx * 3.6, 54, 24.5, 2.4, 2, 1.4, (10, 8, 8))
+        bola(m, sx * 3.6, 54, 25, 0.9, 0.9, 0.9, ACIDO[0])
+        bola(m, sx * 3.6, 56.5, 24, 3, 0.9, 1.6, HUESO_N[2])          # ceño de hueso
+        bola(m, sx * 8, 58, 12, 2.6, 3.2, 1.6, pelo)                  # orejas desgarradas
+        m.put(sx * 8, 60, 13, (10, 8, 8))
+    tubo(m, [(0, 43, 17), (0, 37, 29)], [5, 3.6], pelo)               # mandíbula colgando, muy abierta
+    bola(m, 0, 43, 27, 3.8, 3.6, 3.8, (60, 10, 18))
+    bola(m, 0, 43.5, 26, 2, 2, 2, ACIDO[1])
+    for k in range(4):                                                # colmillos largos arriba y abajo
+        t = k / 3
+        for sx in (-1, 1):
+            xa = sx * (3.2 - t * 1.4)
+            cono(m, (xa, 47, 25 + t * 6), (xa, 41 - (2 if k == 0 else 0), 26 + t * 6), 1.0 if k else 1.3, HUESO_N[0], 0.2)
+            cono(m, (xa * 0.9, 38.5, 24 + t * 5), (xa * 0.9, 43, 25 + t * 5), 0.8, HUESO_N[0], 0.2)
+    for k in range(5):                                                # baba que cuelga
+        g = (rnd.uniform(-2.5, 2.5), 38, rnd.uniform(25, 29))
+        tubo(m, [g, (g[0], g[1] - rnd.uniform(5, 12), g[2])], [0.45, 0.3], ACIDO[1])
+    for k in range(14):                                               # aliento de esporas
+        m.put(rnd.uniform(-4, 4) * (1 + k * 0.1), 41 + rnd.uniform(-3, 3), 33 + k * 1.6, ACIDO[k % 2])
+    # brazos: uno en alto a punto de golpear, el otro adelante; garras largas y curvas
+    for sx, brazo in ((-1, [(-19, 54, 0), (-28, 64, 6), (-30, 77, 12)]), (1, [(19, 52, 0), (28, 47, 12), (29, 39, 22)])):
+        tubo(m, brazo, [8.5, 7, 6], pelo)
+        mano = brazo[-1]
+        d = _norm(tuple(brazo[2][j] - brazo[1][j] for j in range(3)))
+        bola(m, *mano, 6, 5, 6, pelo)
+        lado = _norm((d[2], 0, -d[0])) if abs(d[1]) < 0.9 else (1, 0, 0)
+        for k in range(5):
+            b = tuple(mano[j] + d[j] * 4 + lado[j] * (k - 2) * 2.2 for j in range(3))
+            p1 = tuple(b[j] + d[j] * 6 + (0, 0, 3)[j] for j in range(3))
+            p2 = tuple(b[j] + d[j] * 9 + (0, -3, 7)[j] for j in range(3))
+            tubo(m, curva(b, p1, p2, 7), [1.5, 1.35, 1.2, 1, 0.8, 0.55, 0.35, 0.2], lambda x, y, z: HUESO_N[int(h(x, y, z) * 2.99)])
+        for v in range(2):                                            # musgo podrido colgando del brazo
+            p0 = tuple(brazo[1][j] + (0, -6, v * 3 - 1)[j] for j in range(3))
+            tubo(m, [p0, (p0[0] + sx, p0[1] - 7 - v * 5, p0[2])], [0.9, 0.5], MUSGO[2])
+    # cornamenta de ramas muertas, retorcidas, saliendo de la cabeza y la joroba
+    def rama(p, d, largo, r, nivel):
+        q = tuple(p[j] + d[j] * largo for j in range(3))
+        tubo(m, [p, q], [r, r * 0.7], lambda x, y, z: (60, 52, 46) if h(x, y, z) > 0.4 else (44, 38, 34))
+        if nivel == 0:
+            if rnd.random() < 0.4:
+                bola(m, *q, 1, 1, 1, ACIDO[1])
+            return
+        for k in range(2):
+            nd = _norm((d[0] + (0.5 if k else -0.4) * (1 if d[0] >= 0 else -1) + rnd.uniform(-0.2, 0.2), d[1] + 0.1, d[2] + rnd.uniform(-0.5, 0.3)))
+            rama(q, nd, largo * 0.7, r * 0.7, nivel - 1)
+    for sx in (-1, 1):
+        rama((sx * 6, 58, 12), _norm((sx * 0.5, 0.85, -0.2)), 9, 1.8, 3)
+        rama((sx * 9, 62, -6), _norm((sx * 0.4, 0.9, -0.3)), 11, 2.2, 3)
+    _luciernagas(m, rnd, 60, (-34, 34, 2, 95, -34, 34), [ACIDO[0], ACIDO[1]])
+    girar(m, -22)
+    return m
+
+
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
         ("Ignarok, el Dragón de Magma", dragon_magma,
@@ -4314,12 +4582,12 @@ ELEMENTOS = [
         ("Pétrok, el Rinoceronte Monolito", rinoceronte_coloso,
          ["Carga en línea recta que parte el suelo", "Lanza las rocas que orbitan sobre su lomo",
           "Clava el cuerno: quien queda cerca se petrifica"]),
-        ("Floravora, la Reina Carnívora", flor_carnivora,
+        ("Floravora, la Reina Carnívora", flor_sombria,
          ["Muerde con su boca gigante y traga al que atrapa", "Sus cuatro lianas con bocas atacan por todos lados",
           "Suelta esporas que envenenan y duermen"]),
-        ("Musgarra, el Oso del Bosque Viejo", oso_bosque,
-         ["Zarpazo con garras de hueso que derriba", "Rugido de esporas que confunde al grupo",
-          "Echa raíces: el suelo atrapa y el árbol de su lomo lo cura"]),
+        ("Musgarra, el Oso del Bosque Muerto", oso_terror,
+         ["Zarpazo con garras de hueso que parte el suelo", "Rugido de esporas: el grupo queda aturdido y envenenado",
+          "Furia: se pone en cuatro patas y embiste sin parar"]),
     ]),
     ("electrico", "Eléctrico", (255, 226, 60), (6, 8, 28), [
         ("Raijú, el Gato del Trueno", raiju_gato,
