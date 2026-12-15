@@ -112,6 +112,7 @@ var en_mundo := false
 var progreso: Progresion = null       # nivel, stats y habilidades del personaje en juego (va en personaje["progreso"])
 var sin_conexion := false              # jugando sin servidor (personaje local)
 var en_batalla := false                # en una partida de Battleground (no en la del mundo)
+var al_volver := ""                    # al salir del mundo por Opciones: "personajes" (la lista) o "inicio" (entrar)
 var monedas := 0                       # monedas de batalla (las manda el servidor)
 var cola := {}                         # último estado de la cola del Battleground {modo, gatos, perros, min}
 var oro := 0                           # oro (en línea lo manda el servidor; sin conexión va en el personaje local)
