@@ -47,6 +47,10 @@ var visto := false:
 var aura_serena = 0.0                         # Aura serena equipada: mejora de su rango (0 si no la tiene)
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
 var _t_ataque := 0.0
+# pose ociosa (pose_ociosa.gd): quieto unos segundos, se sienta como un animal y se lame o se rasca
+const PoseOciosa := preload("res://juego3d/jugador/pose_ociosa.gd")
+const OCIO_DISTANCIA := 30.0            # más lejos no vale la pena armarla
+var _ocio: PoseOciosa = null
 var cuadro_activo := 0             # el cuadro que se ve (el efecto de las habilidades de arma sigue al arma)
 var _hab := [-100.0, 0.2, 1, 0.3]  # animación de una habilidad de arma (golpe_arma.gd)
 var _lanza := false                # ninja: el ataque en curso es un shuriken (cuadros lanza1 / lanza2)
@@ -291,6 +295,9 @@ func _process(delta: float) -> void:
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
+	var cam_o := get_viewport().get_camera_3d()
+	var cerca := cam_o != null and cam_o.global_position.distance_to(global_position) < OCIO_DISTANCIA
+	_pose_ociosa(delta, activo == 0 and not anda and not ko and _montura == null and _t_ataque <= 0.0 and c_hab < 0 and cerca)
 	if _montura != null and activo < _modelos.size():
 		_modelos[activo].transform = _montura.asiento   # sentado en la silla, con lo que se mueve la montura
 	var cam := get_viewport().get_camera_3d()
@@ -303,3 +310,22 @@ func _process(delta: float) -> void:
 func _exit_tree() -> void:
 	if _etiqueta != null:
 		_etiqueta.queue_free()
+
+
+## Igual que en jugador3d.gd: la copia en piezas se arma la primera vez que se queda quieto cerca de la cámara.
+func _pose_ociosa(delta: float, quieto: bool) -> void:
+	if _ocio != null and (not is_instance_valid(_ocio) or _modelos.is_empty() or _ocio.fuente != _modelos[0]):
+		if is_instance_valid(_ocio):
+			_ocio.queue_free()
+		_ocio = null
+	if _ocio == null:
+		if not quieto or _modelos.is_empty():
+			return
+		_ocio = PoseOciosa.new()
+		_ocio.name = "PoseOciosa"
+		_modelo.add_child(_ocio)
+		_ocio.transform = _modelos[0].transform
+		_ocio.preparar(_modelos[0], raza)
+	if _ocio.animar(delta, quieto, self):
+		for m in _modelos:
+			m.visible = false

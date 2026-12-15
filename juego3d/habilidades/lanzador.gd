@@ -38,6 +38,7 @@ var _combate_hasta := 0.0                     # hasta cuándo cuenta como "en co
 var mana := -1.0
 var enfriamientos := {}                       # id -> segundos que faltan
 var enfriamiento_total := {}                  # id -> duración total (para el reloj del slot)
+var _corte_letal := {}                        # Corte relámpago: instance_id -> hasta cuándo cuenta su golpe que derriba
 var mejoras := {}                             # clave -> {valor, hasta}
 var _curas := []                              # [cantidad por segundo, hasta, acumulado]
 var _invisible_nodo: Node3D = null
@@ -66,6 +67,7 @@ const QUIETO_MANO_FIRME := 2.0
 const COMBO_SEGUIDO := 2.5                    # segundos entre golpes para que sigan contando
 const TRAMPAS_BASE := 2
 const MARCAR_PRESA := "beagle__marcar_presa"
+const VENTANA_REINICIO := 3.0                 # s: el servidor confirma después el KO de un monstruo compartido
 var cubierto := {}                            # Cubrir aliado sobre mí: {de: id del Pastor, hasta, pct}
 
 
@@ -940,7 +942,10 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			continue                          # a los jugadores los estados les llegan por la red
 		if pct > 0.0 and not solo:
 			var d := _calcular(ctx, o, pct)
+			var vida_antes = o.get("vida")
 			_golpe_directo(o, d, str(ctx["id"]))
+			if mec.get("reinicia_al_matar", false) and quien == jugador:
+				_tras_golpe_que_reinicia(str(ctx["id"]), o, d, vida_antes)
 			if _pasiva("filo_dentado"):
 				var ef := Estados.de(o)
 				if ef:
@@ -1292,25 +1297,45 @@ func _dash(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> v
 			jugador.mirar_a((mira as Node3D).global_position)
 		if carga and not choco[0] and ctx.has("al_chocar"):
 			(ctx["al_chocar"] as Callable).call(null)
-		_repetir_corte(d, dist, t, alto, ctx)
 
 
-## Corte relámpago: si dejó a alguno bajo repite_bajo% de vida, se repite una vez gratis (misma dirección).
-func _repetir_corte(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> void:
-	var mec: Dictionary = ctx.get("mec", {})
-	if not mec.has("repite_bajo") or ctx.get("repetido", false) or jugador.ko:
+## Corte relámpago (reinicia_al_matar): si el golpe derriba a un enemigo, sea el que sea (monstruo, minijefe, jefe,
+## bot o jugador del otro bando), el enfriamiento se reinicia. Lo de este cliente se sabe al instante; a los monstruos
+## compartidos los derriba el servidor (llega la señal derrotado) y a los jugadores lo avisa sincronia._golpe.
+func _tras_golpe_que_reinicia(id: String, o: Node3D, d: int, vida_antes) -> void:
+	if _es_remoto(o) or vida_antes == null or float(vida_antes) <= 0.0:
 		return
-	for o in ctx.get("golpeados", []):
-		if is_instance_valid(o) and o.get("vida") != null and float(o.get("vida")) > 0.0 \
-				and float(o.get("vida")) / Ninja._vida_max(o) < float(mec["repite_bajo"]) / 100.0:
-			var ctx2 := ctx.duplicate()
-			ctx2["repetido"] = true
-			ctx2["golpeados"] = []
-			ctx2["desde"] = jugador.global_position
-			Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "¡Otra vez!", Color(1, 0.4, 0.35), 44, 0.6)
-			Recetas.dibujar(str(ctx["id"]), ctx2)
-			_despues(0.15, func() -> void: _dash(d, dist, t, alto, ctx2))
-			return
+	if o.get("ko") == true or o.get("_estado") == "ko" or (o.get("vida") != null and float(o.get("vida")) <= 0.0):
+		reiniciar_al_matar(id)
+		return
+	if float(d) < float(vida_antes) or not o.has_signal("derrotado"):
+		return
+	# el golpe lo derriba, pero el KO lo decide el servidor: cuenta si cae en los próximos segundos
+	var ahora := _ahora()
+	for k in _corte_letal.keys():
+		if float(_corte_letal[k]) < ahora:
+			_corte_letal.erase(k)
+	var clave := o.get_instance_id()
+	var nuevo := not _corte_letal.has(clave)
+	_corte_letal[clave] = ahora + VENTANA_REINICIO
+	if nuevo:
+		var al_caer := func(_m: Node3D) -> void:
+			if float(_corte_letal.get(clave, 0.0)) >= _ahora():
+				reiniciar_al_matar(id)
+			_corte_letal.erase(clave)
+		o.connect("derrotado", al_caer, CONNECT_ONE_SHOT)
+
+
+## Una habilidad con reinicia_al_matar derribó a alguien: queda lista otra vez (solo el enfriamiento; el maná se paga igual).
+func reiniciar_al_matar(id: String) -> void:
+	if progreso == null or not enfriamientos.has(id):
+		return
+	if not bool(progreso.habilidad(id).get("mecanica", {}).get("reinicia_al_matar", false)):
+		return
+	enfriamientos.erase(id)
+	if is_instance_valid(jugador) and not jugador.ko:
+		var nombre := str(progreso.habilidad(id).get("nombre", ""))
+		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "¡%s listo!" % nombre, Color(1, 0.4, 0.35), 40, 0.7)
 
 
 func _teletransportar(destino: Vector3) -> void:

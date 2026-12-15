@@ -6,6 +6,7 @@ var visor := SubViewport.new()
 var camara := Camera3D.new()
 var angulo := 0.33
 var cerca := false
+var siguiendo := false
 var foco := Vector3.ZERO
 var distancia := 0.0
 var altura := 0.0
@@ -83,6 +84,8 @@ func _actualizar() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if siguiendo:
+		return
 	var dx := 0.0
 	if event is InputEventScreenDrag:
 		dx = event.relative.x

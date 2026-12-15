@@ -98,6 +98,10 @@
   "animal_hiena": -8,
   "animal_armadillo": -8,
   "animal_cangrejo": -9,
-  "animal_pantera": -7
+  "animal_pantera": -7,
+  "gato_lamer": -12,
+  "perro_rascar": -12,
+  "perro_sacudir": -10,
+  "perro_olfatear": -12
  }
 }

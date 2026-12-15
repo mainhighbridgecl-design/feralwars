@@ -244,7 +244,7 @@ function A.crear(c,tps,tipos)
         a.torres[i]=t
         local gatos,perros=false,false
         for _,j in pairs(s.jugadores) do
-          if j.ko==0 and not j.vu and cerca(j,p,7) then
+          if not j.sede and j.ko==0 and not j.vu and cerca(j,p,7) then
             if j.bando=="gatos" then gatos=true else perros=true end
           end
         end

@@ -222,7 +222,7 @@ Misma estructura que las otras razas: pasiva de clase + 3 ramas de 4 (activa, ac
 - Lluvia de mil estrellas (32 maná, 40 s): 3 s lanzando shuriken a todos en rango, 12 × 40%, cada uno marca.
 
 **Rama Ninjatō**
-- Corte relámpago (12 maná, 10 s): desliz de 5 bloques atravesando enemigos (150%); si deja a uno bajo 30% de vida, se repite 1 vez gratis.
+- Corte relámpago (12 maná, 10 s): desliz de 5 bloques atravesando enemigos (150%); si mata a un enemigo (monstruo, minijefe, jefe o jugador), su enfriamiento se reinicia.
 - Iaidō (16 maná, 14 s): guardia 1 s; si recibe golpe cuerpo a cuerpo contraataca 250% y aturde 1 s; si no, corte de 150%.
 - Golpe al indefenso (pasiva): +15% daño a enemigos con control de estado.
 - Danza de la luna (30 maná, 35 s): salta entre hasta 3 enemigos, 6 cortes de 70% en 2 s; cada corte suma carga de velocidad.

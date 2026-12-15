@@ -1214,6 +1214,7 @@ local function rarezas_puestas(pr)
 end
 
 local function distancia2(a, b)
+  if a.sede or b.sede then return math.huge end
   local dx, dz = a.x - b.x, a.z - b.z
   return dx * dx + dz * dz
 end
@@ -1370,6 +1371,22 @@ function P.dar_cura(j, cantidad)
   j.cura_permitida = math.min((j.cura_permitida or 0) + math.max(0, cantidad), 3 * P.vm_de(j))
 end
 
+-- Habilidades que se reinician al matar (Corte relámpago del Husky): el cliente borra su enfriamiento y acá se quita
+-- el margen del servidor, para que el nuevo lanzamiento valga. Con `id`: el KO fue con esa habilidad (PvP). Sin `id`
+-- (monstruo compartido, el servidor no sabe con qué golpe): las que lanzó hace poco (ventana del lanzamiento abierta).
+function P.reiniciar_al_matar(state, j, id)
+  if not j or not j.cd then return end
+  if id then
+    local lista = HABILIDADES[raza_corta(j.raza)]
+    local h = lista and lista[id]
+    if h and h.mec and h.mec.reinicia_al_matar then j.cd[id] = nil end
+    return
+  end
+  for hid, l in pairs(j.lanzamientos or {}) do
+    if l.mec and l.mec.reinicia_al_matar and l.hasta >= state.tick then j.cd[hid] = nil end
+  end
+end
+
 -- Daño ya resuelto a otro jugador: sin KO, vida, aviso a todos, KO y experiencia.
 function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, habilidad, forzado)
   if otro.ko > 0 then return end
@@ -1401,6 +1418,7 @@ function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, h
     atacante = id_atacante, objetivo = id_otro, danio = danio, vida = math.floor(otro.vida), vm = P.vm_de(otro),
     habilidad = habilidad, forzado = forzado or nil, cu = cubre > 0 and cubre or nil, sv = siete or nil }))
   if otro.vida <= 0 then
+    if yo and habilidad then P.reiniciar_al_matar(state, yo, habilidad) end
     if yo and P.tiene_pasiva(yo, "hijo_del_nilo") then
       P.dar_cura(yo, P.vm_de(yo) * 0.02 * P.mejora_pasiva(yo, "hijo_del_nilo") * 1.5)
     end
@@ -2218,6 +2236,7 @@ local function sistema(dispatcher, j, texto)
 end
 
 local Gremios = require("gremios")
+local Sede = require("sede")
 local Banco = require("banco")
 local function gremio_leer(nombre)
   if not nombre then return nil end
@@ -2454,7 +2473,7 @@ local function chat(dispatcher, state, id, yo, d)
   for uid, j in pairs(state.jugadores) do
     local va = false
     if d.canal == "global" or d.canal == "comercio" then va = true
-    elseif d.canal == "local" then va = j.x and yo.x and d2(j.x, j.z, yo.x, yo.z) <= CHAT_LOCAL * CHAT_LOCAL
+    elseif d.canal == "local" then va = not j.sede and not yo.sede and j.x and yo.x and d2(j.x, j.z, yo.x, yo.z) <= CHAT_LOCAL * CHAT_LOCAL
     elseif d.canal == "party" then
       if state.bg then va = j.bando == yo.bando else va = yo.party ~= nil and j.party == yo.party end
     elseif d.canal == "gremio" then va = yo.gremio ~= nil and j.gremio == yo.gremio end
@@ -2830,7 +2849,7 @@ function P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
     if p then
       for _, uid in ipairs(p.miembros) do
         local o = state.jugadores[uid]
-        if uid ~= g and o and o.ko == 0 and o.party == jg.party and o.x and o.z
+        if uid ~= g and o and not o.sede and o.ko == 0 and o.party == jg.party and o.x and o.z
             and (o.x - f.x) ^ 2 + (o.z - f.z) ^ 2 <= PARTY_CERCA ^ 2 then
           cerca[#cerca + 1] = uid
         end
@@ -2850,6 +2869,7 @@ function P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
     local r = anotar(dueno)
     r.botin, r.puestos = true, dueno == g and reparto.botin[g] or { "party" }
   end
+  P.reiniciar_al_matar(state, reparto.ultimo and state.jugadores[reparto.ultimo])
   for id, r in pairs(recibe) do
     local j = state.jugadores[id]
     local exp = j and exp_monstruo(state, j, { monstruo = tipo }, dispatcher, r.parte, r.botin)
@@ -2892,6 +2912,7 @@ function M.match_join(_, dispatcher, _, state, presences)
       state.echar = state.echar or {}
       table.insert(state.echar, viejo.presencia)
       viejo.presencia = pr
+      viejo.sede = nil  -- La nueva conexión vuelve a las coordenadas del mundo.
       dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = viejo.progreso, motivo = "reconexion" }), { pr })
       dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = viejo.oro or 0, ganado = 0 }), { pr })
       dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = viejo.monedas_bg or 0 }), { pr })
@@ -2973,6 +2994,9 @@ end
 
 function M.match_loop(_, dispatcher, tick, state, messages)
   state.tick = tick
+  local function enviar_sede(para,d)
+    dispatcher.broadcast_message(78,nk.json_encode(d),para)
+  end
   local function notificar(j,d)
     dispatcher.broadcast_message(75,nk.json_encode(d),{j.presencia})
   end
@@ -3032,7 +3056,12 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     if yo and yo.presencia and yo.presencia.session_id ~= msg.sender.session_id then yo = nil end   -- sesión vieja
     local ok, datos = pcall(nk.json_decode, msg.data)
     if yo and ok and type(datos) == "table" then
-      if msg.op_code == OP_MOVER and yo.ko == 0 then
+      if msg.op_code==79 and not state.bg then
+        if datos.op=="entrar" then publicar_avances() end
+        Sede.accion(state,msg.sender.user_id,datos,gremio_leer,enviar_sede,cola_modo)
+      elseif yo.sede and msg.op_code~=OP_CHAT then
+        -- El mundo y el recinto nunca comparten movimiento, combate ni interacciones.
+      elseif msg.op_code == OP_MOVER and yo.ko == 0 then
         if type(datos.x) == "number" and type(datos.y) == "number" and type(datos.z) == "number" then
           if aventura.movimiento(state,yo,datos) then
             yo.x, yo.y, yo.z = datos.x, datos.y, datos.z
@@ -3167,10 +3196,11 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       end
     end
   end
+  Sede.tick(state,gremio_leer,enviar_sede,rarezas_puestas,TICKS)
   -- estado de todos
   local lista = {}
   for id, j in pairs(state.jugadores) do
-    if j.x then
+    if j.x and not j.sede then
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo, ojos = j.ojos or 0, boca = j.boca or 0,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), vm = P.vm_de(j), ko = j.ko > 0,
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
