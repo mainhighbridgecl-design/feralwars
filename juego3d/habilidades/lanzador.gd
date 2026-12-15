@@ -766,6 +766,8 @@ func _mecanica(ctx: Dictionary) -> void:
 				if not mec.get("perfora", false) and objs.size() > 1:
 					objs = [objs[0]]
 				_golpear_varios(ctx, objs, float(mec.get("pct", 0))))
+		"proyectil" when mec.has("golpes"):
+			_bola_de_golpes(ctx)
 		"proyectil":
 			_despues(float(ctx["t_impacto"]), func() -> void:
 				var objs := []
@@ -826,6 +828,25 @@ func _mecanica(ctx: Dictionary) -> void:
 				_sobre_aliado(ctx)
 		"propio":
 			pass
+
+
+## Trueno de Júpiter (Esfinge, como el Jupitel Thunder del Ragnarok): la bola llega al primero que encuentra y le
+## pega `golpes` veces, una cada `cada` s; cada golpe lo empuja `empuja` bloques hacia atrás (desde el que lanzó).
+func _bola_de_golpes(ctx: Dictionary) -> void:
+	var mec: Dictionary = ctx["mec"]
+	var quien: Node3D = ctx["quien"]
+	var golpes := int(mec.get("golpes", 1))
+	for g in golpes:
+		_despues(float(ctx["t_impacto"]) + g * float(mec.get("cada", 0.12)), func() -> void:
+			var o: Node3D = ctx["principal"]
+			if o == null or not is_instance_valid(o) or not is_instance_valid(quien):
+				return
+			_golpear_varios(ctx, [o], float(mec.get("pct", 0)), g == golpes - 1)
+			if bool(ctx["solo_visual"]) or not mec.has("empuja"):
+				return
+			var e := Estados.de(o)
+			if e:
+				e.aplicar("empujado", float(mec.get("cada", 0.12)) * 0.9, float(mec["empuja"]), quien.global_position, quien))
 
 
 ## Lluvia de meteoros (Esfinge, como el Meteor Storm del Ragnarok): `meteoros` caen uno tras otro (cada `cada` s) en

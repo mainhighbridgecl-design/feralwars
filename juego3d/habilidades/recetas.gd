@@ -701,6 +701,75 @@ static func tormenta_electrica(ctx: Dictionary) -> void:
 		Kit.estallido(_e(vista_al_golpe), obj.global_position + Vector3(0, 0.2, 0), RAYO + [BLANCO], 10, 3.0, 0.3, 0.1, 6.0)
 
 
+## Trueno de Júpiter (id esfinge__descarga; como el Jupitel Thunder del Ragnarok): sale de las patas una bola azul
+## y blanca de chispas que gira y zumba; al llegar se queda pegada al enemigo y en cada golpe lo rodean arcos
+## eléctricos con un destello azul, mientras el golpe lo va echando atrás.
+static func descarga(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var mec: Dictionary = ctx["mec"]
+	var desde: Vector3 = _pecho(q, 1.1) + ctx["dir"] * 0.5
+	var hasta: Vector3 = ctx["punto"] + Vector3(0, 1.0, 0)
+	var bola := Kit.vox([[-2, -2, -2, 4, 4, 4, Color(0.55, 0.75, 1.0)], [-1, -1, -3, 2, 2, 6, BLANCO], [-3, -1, -1, 6, 2, 2, BLANCO],
+			[-1, -3, -1, 2, 6, 2, Color(0.4, 0.6, 1.0)]], 0.09)
+	Kit.destello(_e(ctx), desde, Color(0.5, 0.7, 1.0, 0.8), 1.0, 0.2)
+	Kit.proyectil(_e(ctx), bola, desde, hasta, maxf(1.0, desde.distance_to(hasta) / maxf(0.08, float(ctx["t_impacto"]))),
+			AZUL_CHISPA + [BLANCO], Callable(), 0.0, Vector3(9, 7, 5), 0.12)
+	var golpes := int(mec.get("golpes", 1))
+	if ctx["principal"] == null:
+		_tras(ctx, float(ctx["t_impacto"]), func() -> void:
+			Kit.estallido(_e(ctx), hasta, AZUL_CHISPA + [BLANCO], 20, 4.0, 0.35, 0.1, 0.0, 0.0))
+	var vista := _datos_visuales(ctx)
+	var n := [0]
+	ctx["al_golpe"] = func(obj: Node3D) -> void:
+		var c := _pecho(obj, 1.0)
+		n[0] += 1
+		if n[0] == 1:
+			Kit.aura(obj, AZUL_CHISPA + [BLANCO], golpes * float(mec.get("cada", 0.12)) + 0.3, 0.6, 2.0, 0.02, 0.1)
+		for k in 3:
+			var ang := randf() * TAU
+			var fuera := c + Vector3(cos(ang), randf_range(-0.6, 0.8), sin(ang)) * 1.1
+			Kit.rayo(_e(vista), fuera, c, AZUL_CHISPA + [BLANCO], 0.25, 0.16, 0.08, 7.0)
+		Kit.destello(_e(vista), c, Color(0.55, 0.75, 1.0, 0.75), 1.5, 0.14)
+		Kit.estallido(_e(vista), c, AZUL_CHISPA + RAYO, 10, 4.0, 0.25, 0.08, 0.0, 0.2)
+		if n[0] % 2 == 1:
+			Son.ef("hab_electricidad", c, -2.0, randf_range(1.0, 1.25))
+
+
+## Lord of Vermilion (id esfinge__campo_estatico; como en el Ragnarok): el cielo del área se cierra con nubes negras y
+## en cada oleada caen muchos rayos en puntos al azar, con destellos blancos, chispas y marcas en el suelo.
+static func campo_estatico(ctx: Dictionary) -> void:
+	var c: Vector3 = ctx["punto"]
+	var mec: Dictionary = ctx["mec"]
+	var radio := float(mec.get("radio", 3.5))
+	var cada := float(mec.get("cada", 0.9))
+	var olas := int(mec.get("golpes", 4))
+	var t0 := float(ctx["t_impacto"])
+	var total := t0 + olas * cada + 0.6
+	Kit.nube(_e(ctx), c + Vector3(0, 7.0, 0), radio + 1.2,
+			[Color(0.12, 0.12, 0.18), Color(0.2, 0.2, 0.28), Color(0.08, 0.08, 0.12)], total, 1.0, 50, 1.0)
+	Kit.marca_suelo(_e(ctx), c, radio + 0.2, Color(0.35, 0.4, 0.75, 0.3), total, "circulo", true, 0.6)
+	for w in olas:
+		var t_ola := t0 + w * cada
+		_tras(ctx, t_ola, func() -> void:
+			Son.ef("hab_electricidad", c, 2.0, randf_range(0.7, 0.85))
+			Son.ef("impacto_magia", c, 0.0, randf_range(0.8, 1.0))
+			Kit.destello(_e(ctx), c + Vector3(0, 3.0, 0), Color(1, 1, 1, 0.35), radio * 2.2, 0.18))
+		for k in 10:
+			var ang := randf() * TAU
+			var r := sqrt(randf()) * radio
+			var p := c + Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+			_tras(ctx, t_ola + randf() * cada * 0.6, func() -> void:
+				Kit.rayo(_e(ctx), p + Vector3(randf_range(-0.6, 0.6), 7.0, randf_range(-0.6, 0.6)), p + Vector3(0, 0.1, 0),
+						RAYO + [BLANCO, BLANCO], 0.55, 0.22, 0.14, 4.0)
+				Kit.destello(_e(ctx), p + Vector3(0, 0.4, 0), Color(1.0, 1.0, 0.8, 0.8), 1.0, 0.15)
+				Kit.estallido(_e(ctx), p + Vector3(0, 0.2, 0), RAYO + AZUL_CHISPA, 8, 4.0, 0.3, 0.09, 6.0, 0.5)
+				Kit.marca_suelo(_e(ctx), p, 0.4, Color(0.15, 0.13, 0.2, 0.6), 1.2, "circulo", false))
+	var vista := _datos_visuales(ctx)
+	ctx["al_golpe"] = func(obj: Node3D) -> void:
+		Kit.rayo(_e(vista), obj.global_position + Vector3(0, 7.0, 0), _pecho(obj, 1.0), RAYO + [BLANCO], 0.4, 0.2, 0.15, 4.0)
+		Kit.destello(_e(vista), _pecho(obj, 0.9), Color(1, 1, 0.85, 0.8), 1.4, 0.18)
+
+
 # ================================================================== MAU EGIPCIO
 
 ## Flecha que brilla cada vez más mientras carga; sale con estela verde y anillo de viento.
