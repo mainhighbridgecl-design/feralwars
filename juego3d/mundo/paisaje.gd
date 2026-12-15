@@ -53,20 +53,35 @@ static func mascara(rect: Rect2i, arboles: Dictionary) -> Dictionary:
 							cubos[Vector3i(x+dx,arbol.y+j,z+dz)] = true
 	return cubos
 
-func plantar(pos: Vector3, zona: String, gatos: bool, alto: int, nieve: bool) -> void:
+func plantar(pos: Vector3, zona: String, gatos: bool, alto: int, nieve: bool, especie := 0) -> void:
 	var variante := posmod(hash(Vector2i(pos.x,pos.z)),97)
 	felina = (gatos and variante<76 and zona!="montana") or alto==8 or zona=="c_sombra"
+	if especie!=0:
+		felina = especie==3
 	if nieve:
 		felina = false
 	var escala := Vector3(1.0,alto/(5.7 if felina else 6.33),1.0)
 	_origen = Transform3D(Basis(Vector3.UP,variante*0.61).scaled_local(escala),pos)
+	if especie!=0:
+		var ancho := 1.0+(alto-6)*0.088
+		if especie==1:
+			# Roble del atlas original, sin rotación. Las tres franjas
+			# de la copa conservan la silueta 5x5 sin las cuatro esquinas.
+			_origen = Transform3D(Basis.from_scale(Vector3(ancho,alto/6.0,ancho)),pos)
+			_bloque(0,1.5,0,1.0/ancho,3,1.0/ancho,"7c5432")
+			_bloque(0,4,0,5,2,3,"34803c")
+			for lado in [-1,1]:
+				_bloque(0,4,lado*2,3,2,1,"34803c")
+			_bloque(0,5.5,0,3,1,3,"469648")
+			return
+		_origen.basis = _origen.basis.scaled_local(Vector3(ancho,1,ancho))
 	var inicio: int = _lotes[0].size()
 	_arbol()
 	if nieve:
 		for i in range(2,5):
 			var a := 3.86-i*0.69
 			_bloque(0,2.87+i*0.86,0,a,0.23,a,"e2f2ff",false,i*0.43)
-	elif felina and (alto==8 or zona=="c_sombra"):
+	elif especie==0 and felina and (alto==8 or zona=="c_sombra"):
 		var tonos := ["473765","78519a","b279d0","db9be3"] if zona=="c_sombra" else ["134642","1c6c51","40965f","8eb858"]
 		for i in range(inicio+1,_lotes[0].size()):
 			var pieza: Array = _lotes[0][i]

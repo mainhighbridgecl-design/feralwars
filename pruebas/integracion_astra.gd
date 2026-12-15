@@ -22,7 +22,10 @@ func _ready() -> void:
 	assert(hud.astra.rastro.size.x > 192.0)
 	var v := Vegetacion.new()
 	add_child(v)
-	assert(v._hojas.size() == 2)
+	# Los juncos conservan el viento. Los árboles se cargan con el terreno.
+	assert(v._hojas.size() == 1 and v._hojas[0].get_shader_parameter("junco"))
+	for capa in [v._cerca,v._lejos]:
+		assert(not capa.has("arbol") and capa["junco"].material_override == v._hojas[0])
 	var ciclo := Ciclo.new()
 	ciclo.sol = DirectionalLight3D.new()
 	ciclo.ambiente = WorldEnvironment.new()
