@@ -1167,6 +1167,9 @@ local function limites(mec)
   if mec.rebotes then
     golpes = mec.rebotes + 1
   end
+  if mec.meteoros then
+    golpes = mec.meteoros                      -- Lluvia de meteoros: un golpe por meteoro
+  end
   if mec.invoca then
     golpes = math.floor((mec.duracion or 10) / (mec.invoca.cada or 1)) * (mec.invoca.n or 1)
   end
@@ -1368,6 +1371,22 @@ function P.dar_cura(j, cantidad)
   j.cura_permitida = math.min((j.cura_permitida or 0) + math.max(0, cantidad), 3 * P.vm_de(j))
 end
 
+-- Habilidades que se reinician al matar (Corte relámpago del Husky): el cliente borra su enfriamiento y acá se quita
+-- el margen del servidor, para que el nuevo lanzamiento valga. Con `id`: el KO fue con esa habilidad (PvP). Sin `id`
+-- (monstruo compartido, el servidor no sabe con qué golpe): las que lanzó hace poco (ventana del lanzamiento abierta).
+function P.reiniciar_al_matar(state, j, id)
+  if not j or not j.cd then return end
+  if id then
+    local lista = HABILIDADES[raza_corta(j.raza)]
+    local h = lista and lista[id]
+    if h and h.mec and h.mec.reinicia_al_matar then j.cd[id] = nil end
+    return
+  end
+  for hid, l in pairs(j.lanzamientos or {}) do
+    if l.mec and l.mec.reinicia_al_matar and l.hasta >= state.tick then j.cd[hid] = nil end
+  end
+end
+
 -- Daño ya resuelto a otro jugador: sin KO, vida, aviso a todos, KO y experiencia.
 function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, habilidad, forzado)
   if otro.ko > 0 then return end
@@ -1399,6 +1418,7 @@ function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, h
     atacante = id_atacante, objetivo = id_otro, danio = danio, vida = math.floor(otro.vida), vm = P.vm_de(otro),
     habilidad = habilidad, forzado = forzado or nil, cu = cubre > 0 and cubre or nil, sv = siete or nil }))
   if otro.vida <= 0 then
+    if yo and habilidad then P.reiniciar_al_matar(state, yo, habilidad) end
     if yo and P.tiene_pasiva(yo, "hijo_del_nilo") then
       P.dar_cura(yo, P.vm_de(yo) * 0.02 * P.mejora_pasiva(yo, "hijo_del_nilo") * 1.5)
     end
@@ -2849,6 +2869,7 @@ function P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
     local r = anotar(dueno)
     r.botin, r.puestos = true, dueno == g and reparto.botin[g] or { "party" }
   end
+  P.reiniciar_al_matar(state, reparto.ultimo and state.jugadores[reparto.ultimo])
   for id, r in pairs(recibe) do
     local j = state.jugadores[id]
     local exp = j and exp_monstruo(state, j, { monstruo = tipo }, dispatcher, r.parte, r.botin)

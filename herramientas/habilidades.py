@@ -98,12 +98,12 @@ RAZAS = [
            A("Bola de fuego", "fuego", 10, 3, "Lanza una bola que explota al chocar (150% en área chica)."),
            A("Muro de llamas", "fuego", 16, 14, "Muro de 5 bloques que quema a quien lo cruza (40% por segundo, 5 s)."),
            P("Brasas", "fuego", "Tus hechizos de fuego dejan al enemigo quemándose (30% en 3 s)."),
-           A("Meteoro", "fuego", 35, 30, "Cae un meteoro del cielo tras 1 s (400% en área grande).")),
+           A("Lluvia de meteoros", "fuego", 35, 30, "Llueven 6 meteoros, uno tras otro, en puntos al azar de un área grande (110% cada uno en su zona y 25% de aturdir 1 s).")),
       rama("Hielo", "hielo",
            A("Lanza de hielo", "hielo", 10, 4, "Atraviesa la fila de enemigos (120%) y los frena 30% por 2 s."),
            A("Nova helada", "hielo", 18, 15, "Congela a los enemigos alrededor por 2 s."),
            P("Escarcha", "hielo", "+15% daño a enemigos frenados o congelados."),
-           A("Ventisca", "hielo", 35, 30, "Tormenta de nieve 6 s en un área (60% por segundo y frena 50%).")),
+           A("Ventisca", "hielo", 35, 30, "Torbellino de hielo de 4,5 s: golpea 10 veces (45% cada vez) y sacude a los enemigos; al 3.er golpe quedan congelados 2 s.")),
       rama("Electricidad", "electricidad",
            A("Chispa", "electricidad", 8, 2, "Rayo rápido que salta a 2 enemigos más (90%)."),
            A("Teletransporte", "electricidad", 12, 10, "Aparece hasta 6 bloques adelante, sin ser golpeado."),
@@ -328,7 +328,7 @@ RAZAS = [
              "3 s lanzando shuriken a todos en rango: 12 × 40%, cada uno deja una marca.")),
       rama("Ninjatō", "garras",
            A("Corte relámpago", "garras", 12, 10,
-             "Desliz de 5 bloques atravesando enemigos (150%); si deja a uno bajo 30% de vida, se repite gratis."),
+             "Desliz de 5 bloques atravesando enemigos (150%); si mata a un enemigo, su enfriamiento se reinicia."),
            A("Iaidō", "garras", 16, 14,
              "Guardia 1 s: si te golpean de cerca, contraatacas (250%) y aturdes 1 s; si no, corte de 150%."),
            P("Golpe al indefenso", "garras", "+15% daño a enemigos con control de estado."),
@@ -360,10 +360,16 @@ def _agregar(r, extra):
     lista.sort(key=lambda h: (h["fila"], h["col"]))
 
 
+## Habilidades renombradas que guardan su id viejo (así los rangos ya aprendidos siguen valiendo).
+ID_FIJO = {"Lluvia de meteoros": "meteoro"}
+
+
 def main():
     salida = []
     import re, unicodedata
     def slug(t):
+        if t in ID_FIJO:
+            return ID_FIJO[t]
         t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
         return re.sub(r"[^a-z0-9]+", "_", t).strip("_")
     import habilidades_extra as hx
@@ -419,10 +425,10 @@ EFECTOS = {
     # Esfinge
     "Bola de fuego": "Esfera de cubitos naranjas y amarillos con cola de humo; al chocar, estallido de cubos rojos.",
     "Muro de llamas": "Fila de 5 columnas de fuego de vóxeles que suben y bajan como olas.",
-    "Meteoro": "Círculo rojo de aviso en el suelo; cae una roca de lava con estela y deja un cráter brillante que se apaga.",
+    "Lluvia de meteoros": "Círculo mágico rojo girando en el suelo y cielo rojizo; caen 6 rocas en llamas en diagonal, cada una con su aviso, y estallan en fuego, humo y escombros dejando el suelo quemado.",
     "Lanza de hielo": "Carámbano celeste largo que atraviesa en línea dejando escarcha blanca en el suelo.",
     "Nova helada": "Anillo de cristales de hielo que se expande; los enemigos quedan dentro de un cubo de hielo.",
-    "Ventisca": "Nube gris sobre el área, copos cuadrados que caen en diagonal y el suelo se pinta blanco.",
+    "Ventisca": "Torbellino de viento helado que gira sobre el área: astillas de hielo y nieve dando vueltas, niebla blanca y suelo escarchado; los congelados quedan en un bloque de hielo.",
     "Chispa": "Rayo amarillo en zigzag que salta de enemigo en enemigo con un chasquido azul.",
     "Teletransporte": "El gato se deshace en cubitos violetas y se rearma en el destino con un destello.",
     "Tormenta eléctrica": "Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco.",
@@ -587,12 +593,13 @@ MECANICA = {
     # Esfinge
     "Bola de fuego": {"forma": "proyectil", "alcance": 8, "radio": 1.5, "pct": 150},
     "Muro de llamas": {"forma": "muro", "alcance": 3, "largo": 5, "pct": 40, "cada": 1, "duracion": 5},
-    "Meteoro": {"forma": "area", "alcance": 6, "radio": 3, "pct": 400, "retraso": 1},
+    "Lluvia de meteoros": {"forma": "area", "alcance": 7, "radio": 3.5, "pct": 110, "retraso": 0.8, "meteoros": 6,
+                           "cada": 0.4, "radio_golpe": 2, "duracion": 3, "estado": {"tipo": "aturdido", "s": 1, "prob": 25}},
     "Lanza de hielo": {"forma": "linea", "alcance": 8, "pct": 120, "perfora": True,
                        "estado": {"tipo": "frenado", "s": 2, "valor": 30}},
     "Nova helada": {"forma": "circulo", "radio": 3, "pct": 0, "estado": {"tipo": "congelado", "s": 2}},
-    "Ventisca": {"forma": "area", "alcance": 6, "radio": 3, "pct": 60, "cada": 1, "duracion": 6,
-                 "estado": {"tipo": "frenado", "s": 1.2, "valor": 50}},
+    "Ventisca": {"forma": "area", "alcance": 7, "radio": 3.5, "pct": 45, "cada": 0.45, "duracion": 4.5, "empuja": 0.7,
+                 "congela_al": 3, "congela_s": 2},
     "Chispa": {"forma": "cadena", "alcance": 7, "rebotes": 2, "pct": 90},
     "Teletransporte": {"forma": "propio", "mov": {"tipo": "adelante", "dist": 6}, "duracion": 0.4, "mejora": {"invulnerable": 1}},
     "Tormenta eléctrica": {"forma": "circulo", "radio": 6, "pct": 120, "golpes": 8, "cada": 0.25, "reparte": True},
@@ -733,7 +740,7 @@ MECANICA = {
     "Bomba de sapo": {"forma": "area", "alcance": 4, "radio": 2.5, "pct": 0, "duracion": 4, "cada": 1, "marca": 1},
     "Lluvia de mil estrellas": {"forma": "circulo", "radio": 5.4, "pct": 40, "golpes": 12, "cada": 0.25,
                                 "reparte": True, "marca": 1},
-    "Corte relámpago": {"forma": "carga", "alcance": 5, "pct": 150, "perfora": True, "repite_bajo": 30},
+    "Corte relámpago": {"forma": "carga", "alcance": 5, "pct": 150, "perfora": True, "reinicia_al_matar": True},
     "Iaidō": {"forma": "propio", "duracion": 1, "mejora": {"iaido": 1}, "pct": 150, "contra": 250,
               "estado": {"tipo": "aturdido", "s": 1}},
     "Danza de la luna": {"forma": "circulo", "radio": 5, "pct": 70, "golpes": 6, "cada": 0.33, "reparte": True,
@@ -747,12 +754,12 @@ MECANICA = {
 # ----------------------------------------------------------------------------- elementos (decisión del dueño, dic 2026)
 # Ciclo Agua > Fuego > Tierra > Eléctrico > Agua; el hielo es parte del agua y la naturaleza de la tierra; Luz y
 # Oscuridad se ganan entre sí. Las que no están aquí son físicas (neutras). Tabla: juego3d/combate/elementos.gd
-REGLA_ELEMENTOS = ("Ciclo: Agua > Fuego > Tierra > Eléctrico > Agua (el hielo es parte del agua; la naturaleza, de la "
-                   "tierra). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Tierra. Eficaz +25%, "
+REGLA_ELEMENTOS = ("Ciclo: Agua > Fuego > Naturaleza > Eléctrico > Agua (el hielo es parte del agua; la tierra, de la "
+                   "naturaleza). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Naturaleza. Eficaz +25%, "
                    "resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin "
                    "\"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd")
 ELEMENTOS = {
-    "fuego": ["Bola de fuego", "Muro de llamas", "Meteoro"],
+    "fuego": ["Bola de fuego", "Muro de llamas", "Lluvia de meteoros"],
     "electrico": ["Chispa", "Tormenta eléctrica"],
     "luz": ["Rayo sagrado", "Martillo de luz", "Juicio"],
     "agua": ["Espíritu del río", "Lluvia sanadora", "Tormenta del espíritu", "Lanza de hielo", "Nova helada", "Ventisca"],

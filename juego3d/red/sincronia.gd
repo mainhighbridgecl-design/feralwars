@@ -107,6 +107,10 @@ func _estado(lista: Array) -> void:
 
 func _golpe(d: Dictionary) -> void:
 	var obj := str(d.get("objetivo", ""))
+	var hab = d.get("habilidad")
+	if hab is String and str(d.get("atacante", "")) == Red.usuario_id and int(d.get("vida", 1)) <= 0 \
+			and jugador != null and jugador.get("lanzador") != null:
+		jugador.lanzador.reiniciar_al_matar(hab)      # Corte relámpago: derribó a un jugador, queda lista otra vez
 	var cabeza := Vector3.ZERO
 	if obj == Red.usuario_id:
 		cabeza = jugador.global_position + Vector3(0, 2.3, 0)
