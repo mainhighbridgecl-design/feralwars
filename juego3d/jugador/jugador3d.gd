@@ -720,7 +720,8 @@ func _tirar_danio() -> int:
 	if progreso != null:
 		var v := progreso.valores()
 		danio = randi_range(int(v["ataque_min"]), int(v["ataque_max"]))
-		_critico = randf() < float(v["prob_critico"]) + Samurai.critico_extra(lanzador)
+		_critico = randf() < float(v["prob_critico"]) + Samurai.critico_extra(lanzador) \
+				+ (lanzador.critico_pasivas() if lanzador != null else 0.0)
 		if _critico:
 			danio = int(danio * float(v["danio_critico"]))
 	return danio
@@ -765,6 +766,8 @@ func alcance_ataque() -> float:
 			a += float(PASIVAS_ALCANCE.get(str(id), 0.0))
 	if lanzador != null and Ataque.a_distancia(raza_ataque()):
 		a += lanzador.mejora_valor("alcance")
+	if lanzador != null and Ataque.arma(raza_ataque()) == "lanza_escudo" and lanzador._pasiva("alcance"):
+		a += lanzador._pv("alcance")                   # Alcance (Pastor alemán): la lanza llega más lejos
 	return a
 
 
@@ -940,16 +943,17 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 ## (solo golpes físicos), escudos, sin KO y mi reducción: defensa contra el ataque básico, resistencia contra las
 ## habilidades. Devuelve lo que me quitó (0 si lo evité) para avisarle al servidor. No llega a 0 aquí: el KO del PvP
 ## lo avisa el servidor.
-func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejecuta := false) -> int:
+## no_esquiva: el que pegó tiene Peso pesado (Mastín): no se esquiva (cartas ni habilidades).
+func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejecuta := false, no_esquiva := false) -> int:
 	if ko or danio <= 0:
 		return 0
 	if vida < 0.0:
 		vida = vida_max()
-	danio = CartasCombate.al_recibir(self, danio, de)
+	danio = CartasCombate.al_recibir(self, danio, de, no_esquiva)
 	if danio <= 0:
 		return 0
 	if lanzador:
-		danio = lanzador.al_recibir(danio, de, fisico)
+		danio = lanzador.al_recibir(danio, de, fisico, no_esquiva)
 		if danio <= 0:
 			return 0
 	marcar_combate()

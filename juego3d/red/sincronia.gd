@@ -130,7 +130,7 @@ func _golpe_entrante(d: Dictionary) -> void:
 	if jugador != null and not jugador.ko:
 		var de: Node3D = _remotos.get(str(d.get("atacante", "")))
 		final = jugador.recibir_golpe_pvp(int(d.get("danio", 0)), de, bool(d.get("fisico", false)),
-				clampf(float(d.get("ignora", 0.0)), 0.0, 1.0), bool(d.get("ejecuta", false)))
+				clampf(float(d.get("ignora", 0.0)), 0.0, 1.0), bool(d.get("ejecuta", false)), bool(d.get("ne", false)))
 	Red.golpe_resultado(int(d.get("n", 0)), final)
 
 
@@ -216,7 +216,7 @@ func _ko(d: Dictionary) -> void:
 	elif _remotos.has(obj):
 		_remotos[obj].poner_ko(true)
 		if str(d.get("atacante", "")) == Red.usuario_id and jugador != null and jugador.get("lanzador") != null:
-			jugador.lanzador.al_derrotar_enemigo()      # Hijo del Nilo
+			jugador.lanzador.al_derrotar_enemigo(_remotos[obj])      # Hijo del Nilo, Sigue el rastro
 
 
 func _reaparecer(d: Dictionary) -> void:

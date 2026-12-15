@@ -923,6 +923,11 @@ local function exp_monstruo(state, yo, datos, dispatcher)
   for _, e in ipairs(efectos_puestos(yo.progreso)) do extra = extra + (tonumber(e.exp) or 0) end
   sumar_exp(yo.progreso, math.floor(m.exp * (1 + extra / 100) + 0.5))
   local oro = oro_de(m)
+  local mr = P.mejora_pasiva(yo, "manos_rapidas")    -- Manos rápidas (Gato negro): +15% de oro (sube con el rango)
+  if oro > 0 and mr > 0 then
+    local x = oro * (1 + 0.15 * mr)
+    oro = math.floor(x) + ((math.random() < x - math.floor(x)) and 1 or 0)
+  end
   if oro > 0 and dispatcher then
     yo.oro = (yo.oro or 0) + oro
     dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = yo.oro, ganado = oro }), { yo.presencia })
@@ -1216,8 +1221,11 @@ function P.entrante(dispatcher, state, id_yo, otro, danio, info)
   otro.pendientes = otro.pendientes or {}
   otro.pendientes[n] = { atacante = id_yo, danio = danio, habilidad = info.habilidad, fisico = info.fisico,
                          ignora = info.ignora, ejecuta = info.ejecuta, hasta = state.tick + P.ESPERA_RESULTADO }
+  local atacante = state.jugadores[id_yo]             -- Peso pesado (Mastín): sus golpes no se esquivan
+  local ne = atacante and atacante.progreso and P.tiene_pasiva(atacante, "peso_pesado") or nil
   dispatcher.broadcast_message(P.OP_GOLPE_ENTRANTE, nk.json_encode({ n = n, atacante = id_yo, danio = danio,
-    habilidad = info.habilidad, fisico = info.fisico or nil, ignora = info.ignora, ejecuta = info.ejecuta or nil }),
+    habilidad = info.habilidad, fisico = info.fisico or nil, ignora = info.ignora, ejecuta = info.ejecuta or nil,
+    ne = ne }),
     { otro.presencia })
 end
 
@@ -1390,6 +1398,9 @@ function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
   if not otro or otro.ko > 0 or otro.bando == yo.bando or not otro.x then return end
   local rc = raza_corta(yo.raza)
   local alcance = ALCANCE_RAZA[rc] or ALCANCE
+  if rc == "pastor_aleman" then                  -- Alcance: la lanza llega 1 bloque más (sube con el rango)
+    alcance = alcance + P.mejora_pasiva(yo, "alcance")
+  end
   if distancia2(yo, otro) > alcance * alcance or not delante(yo, otro) then return end
   if yo.enfriamiento <= 0 then
     yo.enfriamiento = enfriamiento_golpe(yo.progreso)

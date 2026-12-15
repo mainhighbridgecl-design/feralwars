@@ -54,6 +54,18 @@ var _buen_amigo := false                      # un Golden aliado cerca: +1% de v
 var _cura_amigo := 0.0
 var _formacion := 0                           # aliados cerca que cuentan para Formación (para que brille al subir)
 var _siete_hasta := 0.0
+var _quieto_desde := 0.0                      # Mano firme (Mau): desde cuándo no me muevo
+var _combo_n := 0                             # Combo (Siamés): golpes seguidos
+var _combo_hasta := 0.0
+var _combo_cuadro := -1
+var _combo_m := 1.0
+var _trampas_vivas: Array = []                # Cepo y Trampa de humo puestos (Cazador astuto sube el tope)
+var _marcado: Node3D = null                   # Sigue el rastro (Beagle): a quién le puse Marcar presa
+var _marcado_hasta := 0.0
+const QUIETO_MANO_FIRME := 2.0
+const COMBO_SEGUIDO := 2.5                    # segundos entre golpes para que sigan contando
+const TRAMPAS_BASE := 2
+const MARCAR_PRESA := "beagle__marcar_presa"
 var cubierto := {}                            # Cubrir aliado sobre mí: {de: id del Pastor, hasta, pct}
 
 
@@ -110,6 +122,9 @@ func _process(delta: float) -> void:
 		if float(enfriamientos[id]) <= 0.0:
 			enfriamientos.erase(id)
 	var ahora := _ahora()
+	if is_instance_valid(jugador) and jugador is CharacterBody3D \
+			and Vector2(jugador.velocity.x, jugador.velocity.z).length() > 0.3:
+		_quieto_desde = ahora
 	for k in mejoras.keys():
 		if float(mejoras[k]["hasta"]) <= ahora:
 			mejoras.erase(k)
@@ -159,7 +174,8 @@ func mult_ataque() -> float:
 
 
 func mult_movimiento() -> float:
-	return 1.0 + mejora_valor("velocidad") / 100.0
+	var noche := _pv("gato_de_la_noche") if _pasiva("gato_de_la_noche") and es_de_noche() else 0.0
+	return 1.0 + (mejora_valor("velocidad") + noche) / 100.0
 
 
 func _poner_mejoras(m: Dictionary, s: float) -> void:
@@ -184,6 +200,7 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 	en_combate()
 	var d := float(danio)
 	d *= 1.0 + mejora_valor("danio") / 100.0
+	d *= _combo()
 	if mejora_valor("critico") >= 100.0:
 		d *= float(progreso.valores()["danio_critico"]) if progreso else 1.5
 	if mejora_valor("primer_golpe") > 0.0:
@@ -248,7 +265,8 @@ func _de_sombra(id: String) -> bool:
 
 ## El daño que recibe el jugador pasa por aquí: invulnerable, esquive, bloqueo, defensa, escudo, sin KO.
 ## fisico: golpe físico (los de los monstruos y el ataque básico de otro jugador; no las habilidades de un jugador).
-func al_recibir(danio: int, de: Node3D = null, fisico := true) -> int:
+## no_esquiva: el que pegó tiene Peso pesado (Mastín): sin esquivas (las de azar, Kawarimi ni el esquive guardado).
+func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := false) -> int:
 	en_combate()
 	var d := float(danio)
 	var cabeza := jugador.global_position + Vector3(0, 2.3, 0)
@@ -259,21 +277,21 @@ func al_recibir(danio: int, de: Node3D = null, fisico := true) -> int:
 	if d <= 0.0:
 		return 0
 	# Ninja: Kawarimi esquiva el primer golpe físico
-	if mejora_valor("kawarimi") > 0.0 and fisico:
+	if mejora_valor("kawarimi") > 0.0 and fisico and not no_esquiva:
 		Ninja.kawarimi(self, de)
 		return 0
 	if mejora_valor("iaido") > 0.0 and (de == null or _plano(de.global_position - jugador.global_position).length() <= 3.5):
 		Ninja.iaido_contra(self, de)
 		return 0
-	if mejora_valor("esquivar_proximo") > 0.0:
+	if mejora_valor("esquivar_proximo") > 0.0 and not no_esquiva:
 		mejoras.erase("esquivar_proximo")
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
 		Kit.destello(_escena(), jugador.global_position + Vector3(0, 1, 0), Color(1, 1, 1, 0.7), 1.4, 0.2)
 		return 0
-	if mejora_valor("esquivar") > 0.0 and randf() < mejora_valor("esquivar") / 100.0:
+	if mejora_valor("esquivar") > 0.0 and not no_esquiva and randf() < mejora_valor("esquivar") / 100.0:
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
 		return 0
-	if progreso and progreso.raza == "siames" and randf() < 0.08:
+	if progreso and progreso.raza == "siames" and not no_esquiva and randf() < 0.08:
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
 		return 0
 	d *= 1.0 - mejora_valor("bloqueo") / 100.0
@@ -427,13 +445,62 @@ func siete_vidas_usada() -> void:
 
 
 ## Derroté a un enemigo (monstruo, bot o jugador). Hijo del Nilo (Mau egipcio): recupero 2% de vida.
-func al_derrotar_enemigo() -> void:
+## Sigue el rastro (Beagle): si era el que marqué con Marcar presa, Marcar presa queda lista otra vez.
+func al_derrotar_enemigo(o: Node3D = null) -> void:
+	if o != null and o == _marcado and _ahora() <= _marcado_hasta and _pasiva("sigue_el_rastro"):
+		enfriamientos.erase(MARCAR_PRESA)
+		_marcado = null
+		_brilla("sigue_el_rastro")
+		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "¡Marcar presa lista!", Color(1.0, 0.55, 0.5), 38)
 	if not _pasiva("hijo_del_nilo") or jugador.ko:
 		return
 	var n := int(jugador.vida_max() * _pv("hijo_del_nilo") / 100.0)
 	jugador.curar(n)
 	Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 44)
 	_brilla("hijo_del_nilo")
+
+
+## Es de noche en el mundo (lo pone el ciclo de día y noche: juego3d/ambiente/ciclo_dia_noche.gd).
+static func es_de_noche() -> bool:
+	return bool(Engine.get_meta("noche", false))
+
+
+## Crítico extra de las pasivas (0..1): Mano firme (Mau, quieto 2 s) y Gato de la noche (de noche).
+## Lo usan las habilidades (_calcular) y el ataque básico (jugador3d._tirar_danio).
+func critico_pasivas() -> float:
+	var c := 0.0
+	if _pasiva("mano_firme") and _ahora() - _quieto_desde >= QUIETO_MANO_FIRME:
+		c += _pv("mano_firme") / 100.0
+		_brilla("mano_firme")
+	if _pasiva("gato_de_la_noche") and es_de_noche():
+		c += _pv("gato_de_la_noche", "b") / 100.0
+		_brilla("gato_de_la_noche")
+	return c
+
+
+## Combo (Siamés): cada golpe seguido (menos de 2,5 s del anterior) suma +3% de daño, hasta +30%. Los golpes de
+## un mismo instante (una habilidad que pega a varios) cuentan como uno.
+func _combo() -> float:
+	if not _pasiva("combo"):
+		return 1.0
+	var cuadro := Engine.get_process_frames()
+	if cuadro == _combo_cuadro:
+		return _combo_m
+	_combo_cuadro = cuadro
+	var ahora := _ahora()
+	if ahora > _combo_hasta:
+		_combo_n = 0
+	_combo_m = 1.0 + minf(_pv("combo", "b"), _pv("combo") * _combo_n) / 100.0
+	_combo_n += 1
+	_combo_hasta = ahora + COMBO_SEGUIDO
+	if _combo_n > 1:
+		_brilla("combo")
+	return _combo_m
+
+
+## Botín y oro de más (Manos rápidas, Gato negro): 0,15 = +15%. El oro en línea lo suma el servidor.
+func botin_extra() -> float:
+	return _pv("manos_rapidas") / 100.0 if _pasiva("manos_rapidas") else 0.0
 
 
 ## Corriente (Golden): al curar, el curado gana +10% velocidad 3 s (m = mejora del rango del que cura).
@@ -834,6 +901,9 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 				if str(est["tipo"]) in ["quemado", "veneno", "maldito"]:
 					valor = valor / 100.0 * _poder() * _mejora(ctx)
 				e.aplicar(str(est["tipo"]), float(est["s"]) * _mejora(ctx), valor, quien.global_position, quien)
+				if str(ctx["id"]) == MARCAR_PRESA and quien == jugador:       # Sigue el rastro
+					_marcado = o
+					_marcado_hasta = _ahora() + float(est["s"]) * _mejora(ctx)
 				if mec.has("estado2"):
 					var e2: Dictionary = mec["estado2"]
 					e.aplicar(str(e2["tipo"]), float(e2["s"]) * _mejora(ctx), float(e2.get("valor", 0)), quien.global_position, quien)
@@ -853,6 +923,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	var mec: Dictionary = ctx["mec"]
 	var d := pct / 100.0 * _poder() * _mejora(ctx)
 	d *= 1.0 + mejora_valor("danio") / 100.0
+	d *= _combo()
 	var datos = o.get("datos")
 	if mec.has("jefes") and datos is Dictionary and str(datos.get("rango", "normal")) != "normal":
 		d *= 1.0 + float(mec["jefes"]) / 100.0
@@ -898,7 +969,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		Kit.texto(_escena(), o.global_position + Vector3(0, 3.1, 0), "¡Eficaz!" if m_elem > 1.0 else "Resiste",
 				Elementos.color(elem) if m_elem > 1.0 else Color(0.7, 0.7, 0.72), 34, 0.7)
 	var v := progreso.valores() if progreso else {"prob_critico": 0.05, "danio_critico": 1.5}
-	var prob := float(v["prob_critico"]) + mejora_valor("critico") / 100.0 + Samurai.critico_extra(self)
+	var prob := float(v["prob_critico"]) + mejora_valor("critico") / 100.0 + Samurai.critico_extra(self) + critico_pasivas()
 	if _pasiva("oscuridad_profunda") and _de_sombra(str(ctx["id"])):
 		prob += _pv("oscuridad_profunda") / 100.0
 	var critico: bool = mec.get("critico", false) or randf() < prob or Samurai.mente_en_calma(self)
@@ -1234,6 +1305,8 @@ func _invocar(ctx: Dictionary) -> void:
 func _trampa(ctx: Dictionary) -> void:
 	var mec: Dictionary = ctx["mec"]
 	var n := int(mec.get("trampas", 1))
+	if n == 1 and ctx["quien"] == jugador:
+		_tope_trampas()
 	for k in n:
 		var pos: Vector3 = ctx["quien"].global_position + ctx["dir"] * float(mec.get("alcance", 2))
 		if n > 1:
@@ -1242,10 +1315,27 @@ func _trampa(ctx: Dictionary) -> void:
 		pos.y = _suelo(pos, pos.y)
 		var modelo: Node3D = (ctx["crear_trampa"] as Callable).call(k) if ctx.has("crear_trampa") else \
 				(ctx["modelo_trampa"] if ctx.has("modelo_trampa") and k == 0 else Node3D.new())
-		_una_trampa(ctx, pos, modelo)
+		var t := _una_trampa(ctx, pos, modelo)
+		if n == 1 and ctx["quien"] == jugador:
+			_trampas_vivas.append(t)
 
 
-func _una_trampa(ctx: Dictionary, pos: Vector3, nodo: Node3D) -> void:
+## Tope de trampas sueltas puestas a la vez (Cepo, Trampa de humo): 2, o las de Cazador astuto (Beagle).
+## Campo minado no cuenta: pone las suyas de una vez. Al pasar el tope se va la más vieja.
+func limite_trampas() -> int:
+	return int(_pv("cazador_astuto")) if _pasiva("cazador_astuto") else TRAMPAS_BASE
+
+
+func _tope_trampas() -> void:
+	_trampas_vivas = _trampas_vivas.filter(func(t) -> bool: return is_instance_valid(t) and t.t < t.dur)
+	while _trampas_vivas.size() >= limite_trampas():
+		var vieja = _trampas_vivas.pop_front()
+		vieja.dur = vieja.t
+	if _pasiva("cazador_astuto") and _trampas_vivas.size() >= TRAMPAS_BASE:
+		_brilla("cazador_astuto")
+
+
+func _una_trampa(ctx: Dictionary, pos: Vector3, nodo: Node3D) -> Kit.Animado:
 	var mec: Dictionary = ctx["mec"]
 	var a := Kit.animado(_escena(), pos, float(mec.get("duracion", 20)))
 	a.add_child(nodo)
@@ -1261,6 +1351,7 @@ func _una_trampa(ctx: Dictionary, pos: Vector3, nodo: Node3D) -> void:
 				_golpear_varios(ctx, [o], float(mec.get("pct", 0)))
 				n.dur = n.t + 1.0
 				return
+	return a
 
 
 # ------------------------------------------------------------------ búsqueda de objetivos
