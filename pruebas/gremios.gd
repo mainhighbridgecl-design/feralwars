@@ -32,6 +32,33 @@ func _ready() -> void:
 	add_child(c)
 	await foto("Consejo")
 	assert(c._lista.find_children("*","Label",true,false).size()==8*3)
+	c._ir("fortaleza")
+	c._cambiar_vista(10,false)
+	var v := c.cuerpo.get_node("VistaFortaleza")
+	assert(v.mapa.grado==10 and v.mapa.bando_actual=="gatos")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await foto("Fortaleza")
+	var arrastre := InputEventMouseMotion.new()
+	arrastre.position = v.get_global_rect().get_center()
+	arrastre.relative = Vector2(85,0)
+	arrastre.button_mask = MOUSE_BUTTON_MASK_LEFT
+	var inicio: float = v.angulo
+	get_viewport().push_input(arrastre,true)
+	assert(v.angulo!=inicio)
+	var tacto := InputEventScreenDrag.new()
+	tacto.position = arrastre.position
+	tacto.relative = Vector2(-50,0)
+	inicio = v.angulo
+	get_viewport().push_input(tacto,true)
+	assert(v.angulo!=inicio)
+	Red.usuario_id = "3"
+	Red.social.emit({"gremio":g})
+	assert(c.cuerpo.get_node("VistaFortaleza")==v)
+	c._cambiar_vista(5,true)
+	assert(c.cuerpo.get_node("VistaFortaleza").cerca)
+	c._ir("lista")
+	Red.usuario_id = "0"
 	g.revision_banco = 7
 	c._abrir_banco()
 	var h := []
@@ -87,7 +114,7 @@ func _ready() -> void:
 	Red.social.emit({"gremio":g})
 	await get_tree().process_frame
 	assert(c._lista.find_children("*","Label",true,false).size()==50*3)
-	assert(c.cuerpo.find_children("*","Button",true,false).size()==1)
+	assert(c.cuerpo.find_children("*","Button",true,false).size()==2)
 	c._ir("salir")
 	assert(c.modo=="salir")
 	var reducido := g.duplicate(true)

@@ -203,7 +203,7 @@ export function montar(caja, opciones = {}) {
     caja.classList.remove('listo', 'fallo');
     caja.classList.add('cargando');
     try {
-      if (!cache[clave]) cache[clave] = loader.loadAsync(`/modelos/${clave}.glb?v=1`);
+      if (!cache[clave]) cache[clave] = loader.loadAsync(`/modelos/${clave}.glb?v=2`);
       const gltf = await cache[clave];
       if (raza !== r) return;
       soporte.clear();
