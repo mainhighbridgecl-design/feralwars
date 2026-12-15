@@ -3468,6 +3468,106 @@ def rape_vacio():
 
 
 
+# ============================================================================= OSCURIDAD C · La Parca de las Siete Vidas
+def parca_siete_vidas():
+    global ESC
+    ESC = 1.5
+    m = ModeloEscalado()
+    rnd = random.Random(77)
+    TELA = [(30, 20, 42), (22, 14, 32), (42, 28, 58)]
+    HUESO = [(238, 232, 242), (214, 206, 226), (184, 174, 198)]
+
+    def tela(x, y, z):
+        return TELA[int(h(x, y // 2, z) * 2.9)]
+
+    _charco_sombra(m, rnd, 28)
+    sello(m, 30, VACIO[3], VACIO[1], 7, salto=3)
+    # túnica flotante con capucha, el borde se deshace en jirones
+    for y in range(12, 50):
+        t = (50 - y) / 38
+        r = 6 + t * 10
+        n = int(r * 7) + 8
+        for k in range(n):
+            ang = math.tau * k / n
+            if y < 20 and h(k, 0, 0, 2) < (20 - y) / 9:
+                continue
+            for g in range(2):
+                q = (math.cos(ang) * (r - g), y, math.sin(ang) * (r - g) * 0.85)
+                m.put(*q, VACIO[3] if (y < 22 and h(k, y, 1) > 0.65) else tela(*q))
+    for i in range(12):
+        a = math.tau * i / 12
+        p0 = (math.cos(a) * 15, 14, math.sin(a) * 13)
+        tubo(m, [p0, (p0[0] * 1.15, 8, p0[2] * 1.15), (p0[0] * 1.3 + rnd.uniform(-2, 2), 3, p0[2] * 1.3)], [1.2, 0.9, 0.5], NEGRO_V[2])
+    # cola de esqueleto que sale por debajo de la túnica
+    cola = curva((0, 16, -10), (-10, 6, -22), (-4, 18, -32), 16)
+    for k, p in enumerate(cola):
+        bola(m, *p, 1.2 - k * 0.03, 1.2, 1.2, HUESO[1] if k % 2 else HUESO[2])
+    # hombros y capucha
+    bola(m, 0, 50, 0, 10, 4.5, 8, tela)
+    bola(m, 0, 58, 1, 8, 8.5, 8, tela, solo_si=lambda x, y, z: not (z > 2 and abs(x) < 6 and 51 < y < 63))
+    cono(m, (0, 64, -2), (0, 70, -10), 3, tela)
+    for k in range(40):                                               # borde violeta de la capucha
+        a = math.pi * (0.0 + k / 39)
+        m.put(math.cos(a) * 6.5, 57 + math.sin(a) * 6.5, 6, VACIO[2])
+    # cráneo de gato dentro de la capucha
+    CY, CZ = 57, 4
+    bola(m, 0, CY, CZ, 5, 4.5, 4.5, HUESO[0])
+    tubo(m, [(0, CY - 1.5, CZ + 3), (0, CY - 2.5, CZ + 7)], [2.6, 1.8], HUESO[0])
+    for sx in (-1, 1):
+        bola(m, sx * 2.2, CY + 0.5, CZ + 3.8, 1.5, 1.7, 1, (8, 4, 14))                # cuencas
+        bola(m, sx * 2.3, CY + 0.6, CZ + 4.4, 0.7, 0.9, 0.7, VACIO[0])                # luz en el fondo
+        cono(m, (sx * 3, CY + 3, CZ), (sx * 5, CY + 8, CZ - 1), 1.3, HUESO[1])          # orejas de hueso
+        for k in range(3):
+            m.put(sx * 1.2 * (k + 1) * 0.6, CY - 4, CZ + 6.5 - k * 0.3, HUESO[1])     # dientes
+        cono(m, (sx * 1.2, CY - 3, CZ + 6.5), (sx * 1.3, CY - 6, CZ + 6.8), 0.6, HUESO[0])   # colmillos
+    m.put(0, CY - 1, CZ + 7.5, (8, 4, 14))                                              # nariz
+    # patas de hueso con garras: una sostiene la guadaña, otra el farol
+    for sx, mano in ((1, (13, 42, 9)), (-1, (-13, 38, 9))):
+        tubo(m, [(sx * 8, 50, 2), (sx * 12, 46, 6)], [3, 2.6], tela)                  # manga
+        tubo(m, [(sx * 12, 46, 6), mano], [1, 0.9], HUESO[1])
+        bola(m, *mano, 1.6, 1.4, 1.6, HUESO[0])
+        for g in range(4):
+            gg = (g - 1.5) * 0.8
+            tubo(m, [mano, (mano[0] + gg, mano[1] - 2, mano[2] + 2)], [0.5, 0.4], HUESO[0])
+            cono(m, (mano[0] + gg, mano[1] - 2, mano[2] + 2), (mano[0] + gg, mano[1] - 3.5, mano[2] + 3.2), 0.4, (40, 30, 50))
+    # guadaña: asta de hueso y hoja de luna creciente
+    asta = [(15, 8, 8), (12, 76, 12)]
+    tubo(m, asta, [1, 1], (70, 56, 80))
+    for k in range(6):
+        t = k / 6
+        p = tuple(asta[0][j] + (asta[1][j] - asta[0][j]) * t for j in range(3))
+        bola(m, *p, 1.4, 0.6, 1.4, HUESO[2])
+    hoja = curva((12, 76, 12), (2, 82, 14), (-12, 72, 17), 24)     # hoja curva de luna creciente
+    for k, c in enumerate(hoja):
+        ancho = 4.5 * math.sin(math.pi * min(1, k / 22)) + 0.5
+        for w in range(int(ancho * 2) + 1):
+            for g in range(2):
+                m.put(c[0], c[1] - w * 0.5, c[2] - g, VACIO[0] if w == 0 else (VACIO[1] if w == 1 else (76, 68, 92)))
+    # farol con siete llamas (las siete vidas)
+    F = (-13, 30, 10)
+    tubo(m, [(-13, 37, 9), F], [0.4, 0.4], (120, 110, 140))
+    m.box(F[0] - 3, F[1] - 7, F[2] - 3, 6, 1, 6, (90, 80, 110))
+    m.box(F[0] - 3, F[1] - 1, F[2] - 3, 6, 1, 6, (90, 80, 110))
+    for dx, dz in ((-3, -3), (2, -3), (-3, 2), (2, 2)):
+        m.box(F[0] + dx, F[1] - 6, F[2] + dz, 1, 5, 1, (90, 80, 110))
+    for k in range(7):
+        a = math.tau * k / 7
+        b = (F[0] + math.cos(a) * 1.4, F[1] - 6, F[2] + math.sin(a) * 1.4)
+        cono(m, b, (b[0], b[1] + 3 + (k % 3) * 0.6, b[2]), 0.6, lambda x, y, z, b=b: degradado(VACIO, (y - b[1]) / 4))
+    # almas de gato (orbes con orejitas) girando alrededor
+    for k in range(7):
+        a = math.tau * k / 7 + 0.3
+        c = (math.cos(a) * 24, 30 + math.sin(a * 2) * 8 + k * 2, math.sin(a) * 20)
+        bola(m, *c, 1.8, 1.8, 1.8, lambda x, y, z, c=c: VACIO[0] if math.dist((x, y, z), c) < 1 else VACIO[2])
+        for sx in (-1, 1):
+            m.put(c[0] + sx * 1.2, c[1] + 2, c[2], VACIO[1])
+        tubo(m, [c, (c[0] * 0.92, c[1] - 4, c[2] * 0.92)], [1, 0.3], VACIO[3])
+    girar(m, -25)
+    return m
+
+
+
+
 # ----------------------------------------------------------------------------- láminas
 ELEMENTOS = [
     ("fuego", "Fuego", (255, 120, 40), (20, 6, 6), [
@@ -3529,9 +3629,9 @@ ELEMENTOS = [
         ("Umbrahyd, la Hidra de Sombra", hidra_sombra,
          ["Siete cabezas atacan a la vez en abanico", "Cortas una cabeza y salen dos (hasta que destruyes la corona)",
           "El charco de sombra se traga a quien se queda quieto"]),
-        ("Abyssor, el Rape del Vacío", rape_vacio,
-         ["Su luz hipnotiza y atrae a todos hacia su boca", "Mordida abisal: traga a uno y lo escupe muy herido",
-          "Apaga su luz: todo queda a oscuras y solo se ven sus dientes"]),
+        ("Septimora, la Parca de las Siete Vidas", parca_siete_vidas,
+         ["Guadaña de luna: cada golpe le quita una vida a su blanco", "Su farol roba las vidas perdidas y la cura",
+          "Si apagas las siete llamas, por fin puede morir"]),
     ]),
 ]
 
