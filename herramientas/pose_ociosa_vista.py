@@ -16,8 +16,12 @@ RAIZ = os.path.dirname(AQUI)
 SALIDA = os.path.join(RAIZ, "referencias", "pose_ociosa")
 BIN = "/tmp/rasterizar_ocio"
 V = 1.0 / 24.0
-ORDEN = ["cuerpo", "pierna_i", "pierna_d", "pie_i", "pie_d", "cabeza", "brazo_i", "brazo_d", "cola"]
-PADRE = {"cuerpo": "", "pierna_i": "", "pierna_d": "", "pie_i": "pierna_i", "pie_d": "pierna_d", "cabeza": "cuerpo", "brazo_i": "cuerpo", "brazo_d": "cuerpo", "cola": "cuerpo"}
+ORDEN = ["cuerpo", "pierna_i", "pierna_d", "pie_i", "pie_d", "planta_i", "planta_d", "cabeza", "brazo_i", "brazo_d",
+         "antebrazo_i", "antebrazo_d", "cola"]
+PADRE = {"cuerpo": "", "pierna_i": "", "pierna_d": "", "pie_i": "pierna_i", "pie_d": "pierna_d", "planta_i": "pie_i",
+         "planta_d": "pie_d", "cabeza": "cuerpo", "brazo_i": "cuerpo", "brazo_d": "cuerpo", "antebrazo_i": "brazo_i",
+         "antebrazo_d": "brazo_d", "cola": "cuerpo"}
+CODO, RODILLA, TOBILLO = 16, 5, 2
 EQUIPO = {"casco": "superior", "armadura": "superior", "pantalones": "superior", "zapatos": "superior"}
 
 
@@ -61,8 +65,11 @@ class Pose:
         self.gato = raza.startswith("gato")
         self.ancho = 8.5 if raza.startswith("perro_mastin_tibetano") else (8.0 if raza.startswith("perro_rottweiler") else 7.5)
         a = self.ancho
-        self.piv = {"cuerpo": (0, 11, 0), "pierna_i": (-(a - 3.5), 11, 0), "pierna_d": (a - 3.5, 11, 0), "pie_i": (-(a - 3.5), 5, 0), "pie_d": (a - 3.5, 5, 0), "cabeza": (0, 24, 0),
-                    "brazo_i": (-(a + 2.5), 21.5, 0), "brazo_d": (a + 2.5, 21.5, 0), "cola": (0, 11, -4)}
+        self.piv = {"cuerpo": (0, 11, 0), "pierna_i": (-(a - 3.5), 11, 0), "pierna_d": (a - 3.5, 11, 0),
+                    "pie_i": (-(a - 3.5), RODILLA, 0), "pie_d": (a - 3.5, RODILLA, 0), "planta_i": (-(a - 3.5), TOBILLO, 0),
+                    "planta_d": (a - 3.5, TOBILLO, 0), "cabeza": (0, 24, 0), "brazo_i": (-(a + 2.5), 21.5, 0),
+                    "brazo_d": (a + 2.5, 21.5, 0), "antebrazo_i": (-(a + 2.5), CODO, 0), "antebrazo_d": (a + 2.5, CODO, 0),
+                    "cola": (0, 11, -4)}
         # los mismos archivos que carga pose_ociosa.gd: las piezas de herramientas/exportar_ocio.py y la cara entera
         macho = raza.replace("_hembra", "")
         rutas = [f"{RAIZ}/arte3d/personajes/{raza}/cuerpo_ocio.glb"]
@@ -77,7 +84,7 @@ class Pose:
             if os.path.exists(ru):
                 for P, C, I, _n in leer_glb(ru):
                     self.partes.setdefault("cabeza", []).extend((P[i] / V, C[i[0]]) for i in I)
-        self.largo = 21.5 - min(v[:, 1].min() for v, _ in self.partes["brazo_d"])
+        self.largo = 21.5 - min(v[:, 1].min() for v, _ in self.partes["brazo_d"] + self.partes.get("antebrazo_d", []))
         self.a4 = math.acos(max(-0.3, min(0.6, (self.largo - 11) / 10.5)))
         # sentado como gato: el trasero en el suelo (cadera a ~3,5 vóxeles), los pies de atrás planos un poco adelante y
         # las patas de adelante rectas al suelo: el torso se inclina lo justo para que lleguen

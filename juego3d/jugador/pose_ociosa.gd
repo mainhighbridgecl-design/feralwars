@@ -3,6 +3,10 @@ extends Node3D
 ##   Gatos: se sientan y se lamen la pata, se lavan la cara, se lamen la pierna y se estiran en cuatro patas.
 ##   Perros: se sientan y se rascan la oreja con la pata de atrás, olfatean y se sacuden en cuatro patas y, después
 ##           de un rato, se persiguen la cola dando vueltas.
+##   Después de un minuto sin hacer nada se echan a dormir: el gato hecho pan (las cuatro patas metidas, la cola al
+##   costado y la cabeza derecha) y el perro en la pose de la esfinge (los antebrazos estirados al frente y la cabeza
+##   que baja sobre ellos); respiran y cierran los ojos. El gato también cierra los ojos casi todo el rato al lamerse.
+##   Para eso el esqueleto tiene codo (brazo / antebrazo), rodilla (pierna / pie) y tobillo (pie / planta).
 ##
 ## No dobla la malla (eso deforma los vóxeles): parte una copia del cuadro "quieto" en piezas rígidas (cuerpo, cabeza,
 ## brazos, piernas con su pie y cola), cada una colgada de su punto de giro, y las mueve enteras, como bloques. El arma se esconde.
@@ -12,11 +16,19 @@ extends Node3D
 
 const SON := preload("res://juego3d/audio/son.gd")
 const ESPERA := 3.0                  # segundos quieto antes de empezar
+const DORMIR := 60.0                 # segundos quieto antes de echarse a dormir
+const OJOS_CERRADOS := 0.12          # alto de los ojos cerrados (se aplastan en una línea)
 const MEZCLA := 0.55                 # segundos para pasar de una pose a otra
 const V := 1.0 / 24.0
+## Esqueleto: muslo (pierna) -> rodilla -> pierna de abajo (pie) -> tobillo -> planta; brazo -> codo -> antebrazo.
 const PADRE := {"cuerpo": "", "pierna_i": "", "pierna_d": "", "pie_i": "pierna_i", "pie_d": "pierna_d",
-		"cabeza": "cuerpo", "brazo_i": "cuerpo", "brazo_d": "cuerpo", "cola": "cuerpo"}
-const ORDEN := ["cuerpo", "pierna_i", "pierna_d", "pie_i", "pie_d", "cabeza", "brazo_i", "brazo_d", "cola"]
+		"planta_i": "pie_i", "planta_d": "pie_d", "cabeza": "cuerpo", "brazo_i": "cuerpo", "brazo_d": "cuerpo",
+		"antebrazo_i": "brazo_i", "antebrazo_d": "brazo_d", "cola": "cuerpo"}
+const ORDEN := ["cuerpo", "pierna_i", "pierna_d", "pie_i", "pie_d", "planta_i", "planta_d", "cabeza", "brazo_i", "brazo_d",
+		"antebrazo_i", "antebrazo_d", "cola"]
+const CODO := 16.0                   # alturas de las articulaciones en vóxeles (las mismas de herramientas/exportar_ocio.py)
+const RODILLA := 5.0
+const TOBILLO := 2.0
 const MUSLO := -1.82                 # sentado: el muslo hacia adelante y un poco arriba; el pie queda vertical en el suelo
 const ACCIONES_GATO := {"lamer_pata": 4.6, "lavar_cara": 4.0, "lamer_pierna": 4.4, "estirarse": 3.4}
 const ACCIONES_PERRO := {"rascar_oreja": 3.4, "olfatear": 3.2, "sacudirse": 1.6, "perseguir_cola": 3.2}
@@ -46,6 +58,10 @@ var _quieto := 0.0                   # tiempo total sin hacer nada (para las acc
 var _anterior := ""
 var _t_son := 0.0
 var _giro := 0.0                     # vueltas de la cola (rad)
+var _ojos: Node3D = null             # la copia de los ojos (Cara_ojos) que va con la cabeza
+var _ojos_base := Transform3D.IDENTITY
+var _ojos_centro := Vector3.ZERO     # centro de los ojos en su espacio (para aplastarlos sobre él)
+var _cierre := 0.0                   # 0 abiertos .. 1 cerrados
 
 
 const ROMPE := 0.05                  # margen para no clasificar por la cara compartida de dos vóxeles
@@ -58,8 +74,10 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 	_rng.randomize()
 	var a := _ancho
 	_piv = {"cuerpo": Vector3(0, 11, 0), "pierna_i": Vector3(-(a - 3.5), 11, 0), "pierna_d": Vector3(a - 3.5, 11, 0),
-			"pie_i": Vector3(-(a - 3.5), 5, 0), "pie_d": Vector3(a - 3.5, 5, 0), "cabeza": Vector3(0, 24, 0), "brazo_i": Vector3(-(a + 2.5), 21.5, 0), "brazo_d": Vector3(a + 2.5, 21.5, 0),
-			"cola": Vector3(0, 11, -4)}
+			"pie_i": Vector3(-(a - 3.5), RODILLA, 0), "pie_d": Vector3(a - 3.5, RODILLA, 0),
+			"planta_i": Vector3(-(a - 3.5), TOBILLO, 0), "planta_d": Vector3(a - 3.5, TOBILLO, 0),
+			"cabeza": Vector3(0, 24, 0), "brazo_i": Vector3(-(a + 2.5), 21.5, 0), "brazo_d": Vector3(a + 2.5, 21.5, 0),
+			"antebrazo_i": Vector3(-(a + 2.5), CODO, 0), "antebrazo_d": Vector3(a + 2.5, CODO, 0), "cola": Vector3(0, 11, -4)}
 	add_child(_raiz)
 	for n in ORDEN:
 		var nodo := Node3D.new()
@@ -111,7 +129,7 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 				_nodos[parte].add_child(nuevo)
 				var caja := _caja(m.mesh.get_aabb(), rel, parte)
 				cajas[parte] = caja if not cajas.has(parte) else (cajas[parte] as AABB).merge(caja)
-				if parte == "brazo_d":
+				if parte == "brazo_d" or parte == "antebrazo_d":
 					min_brazo = minf(min_brazo, caja.position.y + _piv[parte].y)
 			escena.free()
 			continue
@@ -140,6 +158,19 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 		var copia := (c as Node3D).duplicate() as Node3D
 		copia.transform = Transform3D(Basis.IDENTITY, -_piv["cabeza"] * V) * _relativo(c, cuadro)
 		_nodos["cabeza"].add_child(copia)
+		if str(c.name) == "Cara_ojos":
+			_ojos = copia
+			_ojos_base = copia.transform
+			var caja := AABB()
+			var hay := false
+			for mi in copia.find_children("*", "MeshInstance3D", true, false):
+				var m := mi as MeshInstance3D
+				if m.mesh == null:
+					continue
+				var ca := _relativo(m, copia) * m.mesh.get_aabb()
+				caja = ca if not hay else caja.merge(ca)
+				hay = true
+			_ojos_centro = caja.get_center() if hay else Vector3.ZERO
 	_cajas = cajas
 	_largo_brazo = 21.5 - min_brazo if min_brazo < 99.0 else 10.5
 	_a4 = acos(clampf((_largo_brazo - 11.0) / 10.5, -0.3, 0.6))
@@ -251,10 +282,14 @@ func _parte(c: Vector3) -> String:
 	if c.z < -4.6 and absf(c.x) < 3.6 and c.y < 26.0:
 		return "cola"
 	if absf(c.x) >= _ancho and c.y >= 7.0 and c.y < 24.6:
+		if c.y < CODO:
+			return "antebrazo_d" if c.x > 0.0 else "antebrazo_i"
 		return "brazo_d" if c.x > 0.0 else "brazo_i"
 	if c.y >= 24.0:
 		return "cabeza"
-	if c.y < 5.0:
+	if c.y < TOBILLO:
+		return "planta_d" if c.x > 0.0 else "planta_i"
+	if c.y < RODILLA:
 		return "pie_d" if c.x > 0.0 else "pie_i"
 	if c.y < 11.0:
 		return "pierna_d" if c.x > 0.0 else "pierna_i"
@@ -286,6 +321,9 @@ func animar(delta: float, quieto: bool, nodo_sonido: Node3D) -> bool:
 		_empezar_accion()
 	elif _dur == 0.0 and _mezcla >= 1.0 and _t > 1.2:
 		_dur = -_rng.randf_range(0.8, 2.0)             # recién sentado: espera un poco antes de la primera
+	# después de un minuto sin hacer nada se echa a dormir (y se queda así hasta que se mueva)
+	if _quieto >= DORMIR and _meta != "dormir" and _dur <= 0.0:
+		_cambiar("dormir", 1e9)
 	var meta := _pose(_meta, _t)
 	var f := smoothstep(0.0, 1.0, _mezcla)
 	for n in ORDEN:
@@ -293,6 +331,7 @@ func animar(delta: float, quieto: bool, nodo_sonido: Node3D) -> bool:
 		_actual[n] = q
 		(_nodos[n] as Node3D).quaternion = q
 	_apoyar()
+	_cerrar_ojos(delta)
 	if _meta == "perseguir_cola":
 		_giro += delta * TAU / 0.95 * -_lado * minf(1.0, _t / 0.6)
 		_raiz.rotation.y = _giro
@@ -313,6 +352,9 @@ func _reiniciar() -> void:
 	_dur = 0.0
 	_mezcla = 0.0
 	_giro = 0.0
+	_cierre = 0.0
+	if is_instance_valid(_ojos):
+		_ojos.transform = _ojos_base
 	_raiz.rotation = Vector3.ZERO
 	_raiz.position = Vector3.ZERO
 	for n in ORDEN:
@@ -459,6 +501,11 @@ func _pose(que: String, t: float) -> Dictionary:
 			r["cuerpo"] = _e(a4, 0, 0.32 * sin(t * 30.0 - 0.6) * fuerza)
 			r["cabeza"] = _e(-a4, 0.35 * sin(t * 30.0) * fuerza, 0.25 * sin(t * 30.0 - 0.3) * fuerza)
 			r["cola"] = _e(-0.6, 0.7 * sin(t * 30.0 - 1.4) * fuerza, 0)
+		"dormir":
+			if gato:
+				_pan(r, t)
+			else:
+				_acostado(r, t)
 		"perseguir_cola":
 			# en cuatro patas mira hacia atrás a su cola y gira persiguiéndola (la raíz da las vueltas)
 			_cuatro(r, t)
@@ -484,6 +531,79 @@ func _sentado(r: Dictionary, t: float) -> void:
 	r["pie_i"] = (r["pierna_i"] as Quaternion).inverse()       # el pie vuelve a quedar vertical, plano en el suelo
 	r["pie_d"] = (r["pierna_d"] as Quaternion).inverse()
 	r["cola"] = _e(-1.2, (0.25 * sin(t * 1.1)) if gato else (0.5 * sin(t * 9.0)), 0)
+
+
+## Gato pan (como los gatos de verdad: panza al suelo, las cuatro patas metidas, la cola alrededor y la cabeza derecha):
+## el cuerpo horizontal; los brazos van hacia atrás y adentro y los antebrazos se doblan en el codo bajo el pecho; los
+## muslos hacia adelante bajo la panza, la pierna de abajo doblada hacia atrás en la rodilla y la planta en el tobillo;
+## la cola rodea el costado. Respira despacio. Probado en herramientas/pose_ociosa_vista.py.
+func _pan(r: Dictionary, t: float) -> void:
+	var g := {}
+	var th := 1.5 + 0.025 * sin(t * 1.7)
+	_poner(r, g, "cuerpo", _e(th, 0, 0))
+	_poner(r, g, "cabeza", _e(-th + 0.15, 0.06 * sin(t * 0.3), 0))
+	for L in [1.0, -1.0]:
+		var s := "_d" if L > 0.0 else "_i"
+		_dirigir(r, g, "brazo" + s, Vector3(-0.55 * L, -0.3, -0.8))
+		_dirigir(r, g, "antebrazo" + s, Vector3(-1.0 * L, -0.1, -0.15))
+		_dirigir(r, g, "pierna" + s, Vector3(0.0, -0.1, 1.0))
+		_dirigir(r, g, "pie" + s, Vector3(0.0, -0.1, -1.0))
+		_dirigir(r, g, "planta" + s, Vector3.DOWN)
+	_dirigir(r, g, "cola", Vector3(0.8, -0.55, 0.35 + 0.04 * sin(t * 0.9)), Vector3.UP)
+
+
+## Perro echado (la pose de la esfinge): panza al suelo, los brazos bajan hacia adelante y los antebrazos quedan
+## estirados al frente en el suelo, las patas de atrás dobladas bajo el cuerpo con las rodillas un poco afuera y la
+## cola atrás en el suelo. Primero con la cabeza en alto; a los pocos segundos la apoya sobre las patas y se duerme.
+func _acostado(r: Dictionary, t: float) -> void:
+	var g := {}
+	var th := 1.5 + 0.03 * sin(t * 1.9)
+	var dormido := smoothstep(3.5, 5.5, t)
+	_poner(r, g, "cuerpo", _e(th, 0, 0))
+	_poner(r, g, "cabeza", _e(-th + 0.15 + 0.3 * dormido, 0.08 * sin(t * 0.25) * (1.0 - dormido), 0.08 * dormido))
+	for L in [1.0, -1.0]:
+		var s := "_d" if L > 0.0 else "_i"
+		_dirigir(r, g, "brazo" + s, Vector3(-0.2 * L, -0.75, 0.6))
+		_dirigir(r, g, "antebrazo" + s, Vector3(-0.12 * L, -0.03, 1.0))
+		_dirigir(r, g, "pierna" + s, Vector3(0.35 * L, -0.1, 0.9))
+		_dirigir(r, g, "pie" + s, Vector3(0.12 * L, -0.08, -1.0))
+		_dirigir(r, g, "planta" + s, Vector3.DOWN)
+	var meneo := maxf(0.0, sin(t * 0.4)) * sin(t * 7.0) * (1.0 - dormido)
+	_dirigir(r, g, "cola", Vector3(0.3 + 0.3 * meneo, -0.5, -1.0), Vector3.UP)
+
+
+## Pone la rotación local de una pieza y guarda su rotación respecto de la raíz en g (para las piezas hijas).
+func _poner(r: Dictionary, g: Dictionary, parte: String, q: Quaternion) -> void:
+	var padre: String = PADRE[parte]
+	r[parte] = q
+	g[parte] = (g.get(padre, Quaternion.IDENTITY) as Quaternion) * q if padre != "" else q
+
+
+## Gira una pieza para que su eje de reposo (abajo: brazos y piernas; arriba: la cola) apunte a `dir` en el espacio
+## de la raíz, sin importar cómo están girados sus padres.
+func _dirigir(r: Dictionary, g: Dictionary, parte: String, dir: Vector3, eje := Vector3.DOWN) -> void:
+	var padre: String = PADRE[parte]
+	var gp: Quaternion = g.get(padre, Quaternion.IDENTITY) if padre != "" else Quaternion.IDENTITY
+	_poner(r, g, parte, Quaternion(eje, (gp.inverse() * dir).normalized()))
+
+
+## Ojos: cerrados al dormir y casi todo el rato mientras el gato se lame (cierra los ojos como los gatos de verdad);
+## se aplastan en una línea sobre su centro.
+func _cerrar_ojos(delta: float) -> void:
+	if not is_instance_valid(_ojos):
+		return
+	var quiere := 0.0
+	match _meta:
+		"dormir":
+			quiere = 1.0 if (gato or _t > 4.0) else 0.0      # el perro se queda mirando un rato y después duerme
+		"lamer_pata", "lamer_pierna":
+			quiere = 1.0 if fmod(_t, 2.4) < 2.0 else 0.0     # los abre un momento cada tanto
+		"lavar_cara":
+			quiere = 1.0 if fmod(_t, 1.6) < 1.1 else 0.0
+	_cierre = move_toward(_cierre, quiere, delta * 8.0)
+	var sy := lerpf(1.0, OJOS_CERRADOS, _cierre)
+	var b := Basis.from_scale(Vector3(1.0, sy, 1.0))
+	_ojos.transform = _ojos_base * Transform3D(b, _ojos_centro - b * _ojos_centro)
 
 
 func _cuatro(r: Dictionary, t: float) -> void:
