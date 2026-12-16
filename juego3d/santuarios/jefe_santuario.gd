@@ -15,6 +15,7 @@ const RADIO_ONDA := 6.5
 
 var jefe: Node3D = null
 var al_especial: Callable          # (k, x, z): el que mueve al jefe avisa al servidor
+var al_golpe: Callable             # (): empezó su golpe normal (el servidor lo reenvía al resto del grupo)
 var _presentando := 4.0
 var _especial_en := 4.0
 var _cuenta := 0
@@ -33,6 +34,21 @@ func _poner_modelo(_ruta: String, _es_bajo: bool) -> void:
 		jefe._cuerpo.rotation.y = -float(jefe.get("_frente_yaw"))   # el frente del modelo hacia +Z
 	_mallas.clear()
 	_pivote.add_child(_modelo)
+
+
+## Golpe normal: el que mueve al jefe le pega a su jugador (monstruo3d) y avisa; en los demás clientes el jefe
+## hace el mismo golpe (golpe_remoto) y le pega al jugador de ese cliente si está a su alcance.
+func _atacar() -> void:
+	super._atacar()
+	if not replica and al_golpe.is_valid():
+		al_golpe.call()
+
+
+func golpe_remoto() -> void:
+	if not replica or _estado == "ko" or _t_telegr >= 0.0 or jugador == null or not is_instance_valid(jugador):
+		return
+	_mirar(_plano(jugador.global_position - global_position))
+	_atacar()
 
 
 func presentar() -> void:

@@ -18,9 +18,11 @@ Datos: juego/datos/santuarios.json (herramientas/santuarios.py). Cliente: juego3
                             {op = "impacto", gen, dano, seq}  le pegó al jefe
                             {op = "posicion", gen, x, z}      (el dueño) dónde está el jefe
                             {op = "especial", gen, k, x, z}   (el dueño) el jefe lanzó su ataque especial k
+                            {op = "golpe", gen}               (el dueño) el jefe empezó su golpe normal: los demás
+                                                              lo ven y se lo aplican si están a su alcance
   mundo -> uno (op 81)      {v = 1, s, dif, sala, hp, maximo, gen, cx, cz, x, z, local_ai, miembros, espera}
                             {aviso}  {salida = true}  {completo = true}
-                            {botin = {textos}, jefe, bloqueado}  {especial = {k, x, z, gen}}
+                            {botin = {textos}, jefe, bloqueado}  {especial = {k, x, z, gen}}  {golpe = {gen, x, z}}
                             {bloqueos = {"s|dif|n", ...}, fin_semana}
 ]]
 local nk = require("nakama")
@@ -239,6 +241,17 @@ function S.crear(c, tps)
       local paso = g.velocidad * 1.8 * math.min(1, (s.tick - g.mov) / tps) + 0.6
       if math.abs(d.x - g.cx) <= R and math.abs(d.z - g.cz) <= R and (d.x - g.x) ^ 2 + (d.z - g.z) ^ 2 <= paso * paso then
         g.x, g.z, g.mov = d.x, d.z, s.tick
+      end
+      return
+    end
+    if d.op == "golpe" then
+      if g.dueno ~= id or s.tick - (g.golpe or 0) < tps then return end
+      g.golpe = s.tick
+      for uid in pairs(g.miembros) do
+        local o = s.jugadores[uid]
+        if uid ~= id and o and o.santuario == g.clave then
+          emit(o, { golpe = { gen = g.gen, x = g.x, z = g.z } })
+        end
       end
       return
     end
