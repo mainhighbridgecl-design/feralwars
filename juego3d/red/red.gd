@@ -37,6 +37,7 @@ signal oro_cambio(oro: int, ganado: int)
 signal mercado_lista(lista: Array)
 signal mercado_aviso(datos: Dictionary)    # {texto, accion, cosa, n, oro}
 signal refinado(datos: Dictionary)         # {ok, nivel}: salió (o no) el refinado de una pieza
+signal botin_servidor(cosas: Array, llenas: Array)   # botín que sorteó el servidor: [{id, n}] que entraron y ids que no cupieron
 # chat, party y gremio
 signal chat_msg(datos: Dictionary)          # {canal, id, nombre, bando, texto}
 signal banco(datos: Dictionary)
@@ -88,6 +89,7 @@ const OP_REINICIAR_STATS := 46     # pide devolver los puntos de stat a cambio d
 const OP_REFINAR := 47             # pide refinar una pieza (vuelve OP_PROGRESO_SERVIDOR "refinado" y OP_REFINADO)
 const OP_SACAR_CARTA := 48         # pide sacar una carta sin romperla, pagando oro (vuelve OP_PROGRESO_SERVIDOR "carta")
 const OP_REFINADO := 49            # resultado del refinado: {ok, nivel}
+const OP_BOTIN := 50               # botín de una derrota sorteado por el servidor: {cosas, llenas, bolsa, barras, revision_bolsa}
 const OP_CHAT := 40
 const OP_SOCIAL_ACCION := 41
 const OP_CHAT_MSG := 42
@@ -854,6 +856,9 @@ func _recibir(m: Dictionary) -> void:
 		OP_REFINADO:
 			if datos is Dictionary:
 				refinado.emit(datos)
+		OP_BOTIN:
+			if datos is Dictionary:
+				_al_botin(datos)
 		OP_CHAT_MSG:
 			if datos is Dictionary:
 				chat_msg.emit(datos)
@@ -897,6 +902,33 @@ func _recibir(m: Dictionary) -> void:
 				var p := {"progreso": datos["progreso"]}
 				_normalizar_progreso(p)
 				progreso_servidor.emit(p["progreso"], str(datos.get("motivo", "")))
+
+
+## Botín que sorteó el servidor: deja la bolsa y la barra de carta como las tiene él y avisa qué entró.
+func _al_botin(datos: Dictionary) -> void:
+	revision_bolsa = int(datos.get("revision_bolsa", revision_bolsa))
+	if progreso == null:
+		return
+	var bolsa = datos.get("bolsa", {})
+	if bolsa is Dictionary:
+		for id in bolsa:
+			var n := int(bolsa[id])
+			if n > 0:
+				progreso.bolsa[str(id)] = n
+			else:
+				progreso.bolsa.erase(str(id))
+	var barras = datos.get("barras", {})
+	if barras is Dictionary:
+		for id in barras:
+			var v := int(barras[id])
+			if v > 0:
+				progreso.barras[str(id)] = v
+			else:
+				progreso.barras.erase(str(id))
+	var cosas = datos.get("cosas", [])
+	var llenas = datos.get("llenas", [])
+	progreso.cambio.emit()
+	botin_servidor.emit(cosas if cosas is Array else [], llenas if llenas is Array else [])
 
 
 func _enviar_dato(op: int, datos: Dictionary) -> void:

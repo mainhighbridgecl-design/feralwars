@@ -1,4 +1,4 @@
--- Refinado (+1..+10), sacar cartas pagando y barras de carta en el servidor (gatos_vs_perros.lua).
+-- Refinado (+1..+10), sacar cartas pagando, barras de carta y botín sorteado en el servidor (gatos_vs_perros.lua).
 -- Desde la raíz: python3 pruebas/botin_ragnarok.py   (arma los catálogos y corre esto con lua o texlua)
 local catalogos = dofile(assert(arg[1], "falta el archivo de catálogos"))
 local function copiar(x)
@@ -113,8 +113,8 @@ bien.equipo.casco = table.remove(bien.inventario, 1)
 bien.revision_bolsa = yo.revision_bolsa
 bien.barras = { raton_ladron = 500 }
 paso(3, bien)
-assert(yo.progreso.equipo.casco == CASCO .. "|+10|carta_raton_ladron" and yo.progreso.barras.raton_ladron == 500,
-  "progreso legítimo aceptado")
+assert(yo.progreso.equipo.casco == CASCO .. "|+10|carta_raton_ladron", "progreso legítimo aceptado")
+assert(yo.progreso.barras.raton_ladron == 120, "las barras de carta son las del servidor, no las del cliente")
 -- con la revisión vieja (mandado antes del refinado) se descarta
 local viejo = copiar(yo.progreso)
 viejo.revision_bolsa = yo.revision_bolsa - 1
@@ -128,4 +128,68 @@ malo.inventario = { CASCO .. "|+11", CASCO .. "|+0" }
 local antes = yo.progreso
 paso(3, malo)
 assert(yo.progreso == antes, "+11 y +0 no valen")
-print("BOTIN RAGNAROK (refinado, cartas y barras en el servidor) OK")
+
+-- botín sorteado en el servidor: cada derrota validada (con su oro) saca materiales y suma la barra de carta
+local M = base.tipo                                   -- cabra_montes: normal, nivel 30 (tramo 3)
+local function matar(monstruo)
+  yo.derrotas = {}
+  paso(7, { monstruo = monstruo })
+  return llegados[50]
+end
+math.randomseed(11)
+local rev = yo.revision_bolsa or 0
+local b = matar(M)
+assert(b and b.revision_bolsa == rev + 1 and yo.revision_bolsa == rev + 1, "el botín sube la revisión de la bolsa")
+assert(yo.progreso.barras[M] == 2 and b.barras[M] == 2, "barra: 1000 / 500 derrotas = 2 por derrota")
+local vistos, n_mat = {}, 0
+for _ = 1, 300 do
+  local antes = copiar(yo.progreso.bolsa)
+  b = matar(M)
+  for _, c in ipairs(b.cosas) do
+    vistos[c.id] = true
+    assert(yo.progreso.bolsa[c.id] == (antes[c.id] or 0) + c.n and b.bolsa[c.id] == yo.progreso.bolsa[c.id],
+      "lo que dice el mensaje es lo que entró: " .. c.id)
+    if c.id:match("^mat_3_") then n_mat = n_mat + c.n end
+  end
+end
+assert(vistos.mat_3_a and vistos.mat_3_b and n_mat > 100, "materiales del tramo 3 (" .. n_mat .. ")")
+assert(not vistos.mat_1_a, "solo del tramo del monstruo")
+-- un monstruo de otra zona no da exp, oro ni botín
+assert(matar("buho") == nil, "fuera de su zona no hay botín")
+-- barra llena: entrega la carta y vuelve a 0
+yo.progreso.barras[M] = 999
+local cartas0 = yo.progreso.bolsa["carta_" .. M] or 0
+b = matar(M)
+assert(yo.progreso.bolsa["carta_" .. M] == cartas0 + 1 and yo.progreso.barras[M] == nil and b.barras[M] == 0,
+  "barra llena da la carta")
+-- bolsa llena: no entra y se avisa
+yo.progreso.bolsa.mat_3_a, yo.progreso.bolsa.mat_3_b = 999, 999
+local llena = false
+for _ = 1, 30 do
+  b = matar(M)
+  for _, id in ipairs(b.llenas) do if id == "mat_3_a" or id == "mat_3_b" then llena = true end end
+end
+assert(llena and yo.progreso.bolsa.mat_3_a == 999, "bolsa llena")
+
+-- antitrampa de la bolsa: el cliente no puede traer más materiales ni cartas que los que le dio el servidor
+local tramposo = copiar(yo.progreso)
+tramposo.revision_bolsa = yo.revision_bolsa
+tramposo.bolsa.mat_3_esencia = (tramposo.bolsa.mat_3_esencia or 0) + 5
+antes = yo.progreso
+paso(3, tramposo)
+assert(yo.progreso == antes and llegados[14].motivo == "botin no válido", "material inventado rechazado")
+tramposo = copiar(yo.progreso)
+tramposo.revision_bolsa = yo.revision_bolsa
+tramposo.inventario[#tramposo.inventario + 1] = CASCO .. "|carta_cuervo"     -- una carta de la nada en una pieza
+paso(3, tramposo)
+assert(yo.progreso == antes and llegados[14].motivo == "botin no válido", "carta inventada rechazada")
+-- gastar (forjar, usar) o poner una carta de la bolsa en una pieza sí vale
+local legit = copiar(yo.progreso)
+legit.revision_bolsa = yo.revision_bolsa
+legit.bolsa.mat_3_a = 900
+legit.bolsa.carta_cuervo = nil
+legit.equipo.casco = CASCO .. "|+10|carta_raton_ladron|carta_cuervo"
+paso(3, legit)
+assert(yo.progreso.bolsa.mat_3_a == 900 and yo.progreso.equipo.casco == CASCO .. "|+10|carta_raton_ladron|carta_cuervo",
+  "gastar y poner cartas vale")
+print("BOTIN RAGNAROK (refinado, cartas, barras y botín en el servidor) OK")

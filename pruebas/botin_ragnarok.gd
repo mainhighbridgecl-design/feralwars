@@ -94,6 +94,17 @@ func _ready() -> void:
 	assert(copia.barras == {"raton_ladron": 2} and copia.inventario[0] == p.inventario[0], "barras y refinado se guardan")
 	copia.desde_diccionario({"nivel": 3, "barras": []})          # vacía puede llegar del servidor como lista
 	assert(copia.barras.is_empty())
+	# --- botín que sorteó el servidor (OP_BOTIN): la bolsa y la barra quedan como las tiene él, y avisa qué entró
+	var avisos := []
+	Red.botin_servidor.connect(func(cosas: Array, llenas: Array) -> void: avisos.append([cosas, llenas]))
+	var rev := Red.revision_bolsa
+	Red._al_botin({"cosas": [{"id": "mat_1_a", "n": 3}], "llenas": ["mat_1_b"], "bolsa": {"mat_1_a": 7, "mat_1_b": 999},
+		"barras": {"raton_ladron": 0, "cuervo": 40}, "revision_bolsa": rev + 1})
+	assert(p.cuantos("mat_1_a") == 7 and p.cuantos("mat_1_b") == 999 and Red.revision_bolsa == rev + 1)
+	assert(not p.barras.has("raton_ladron") and int(p.barras["cuervo"]) == 40, "barras del servidor")
+	assert(avisos.size() == 1 and avisos[0][0][0].id == "mat_1_a" and avisos[0][1] == ["mat_1_b"])
+	Red._al_botin({"cosas": {}, "llenas": {}, "bolsa": {}, "barras": {}, "revision_bolsa": rev + 2})   # vacías como {}
+	assert(avisos.size() == 2 and avisos[1][0].is_empty() and Red.revision_bolsa == rev + 2)
 	# --- interfaz: ficha con Refinar y Sacar pagando, y el Libro de monstruos en la Forja
 	add_child(hud)
 	Red.oro = 500

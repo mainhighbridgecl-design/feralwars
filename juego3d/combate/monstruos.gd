@@ -33,6 +33,7 @@ var _t := 0.0
 func _ready() -> void:
 	Red.fauna.connect(_estado_fauna)
 	Red.premio_fauna.connect(_premio_fauna)
+	Red.botin_servidor.connect(_botin_del_servidor)
 	var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_DATOS))
 	if d is Dictionary:
 		for m in d.get("monstruos", []):
@@ -231,9 +232,20 @@ func _recompensa(d: Dictionary, quien: Node3D = null) -> void:
 	_soltar_botin(d)
 
 
+## En línea el botín lo sortea el servidor (P.soltar_botin, con el oro) y llega por Red.botin_servidor.
+func _botin_del_servidor(cosas: Array, llenas: Array) -> void:
+	for c in cosas:
+		if c is Dictionary:
+			botin.emit(str(c.get("id", "")), "%d" % int(c.get("n", 0)))
+	for id in llenas:
+		botin.emit(str(id), "lleno")
+
+
 ## Botín (juego/datos/forja.json, herramientas/forja.py): materiales del tramo del monstruo y a veces usables.
-## Ya no se suelta equipo listo: se forja con los materiales.
+## Ya no se suelta equipo listo: se forja con los materiales. Solo sin conexión: en línea lo sortea el servidor.
 func _soltar_botin(d: Dictionary) -> void:
+	if Red.en_mundo:
+		return
 	var f := Progresion.forja()
 	var rango := str(d.get("rango", "normal"))
 	var t := Progresion.tramo_de_nivel(int(d.get("nivel", 1)))
