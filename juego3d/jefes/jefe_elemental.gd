@@ -319,8 +319,17 @@ func _armar_aura() -> void:
 	add_child(_aura)
 
 
+## Jefes del mapa con tormenta propia (Borrascar): lluvia que cae en diagonal sobre su zona.
+const LLUVIA := {"fuente": "arriba", "cantidad": 260, "vida": 1.2, "vel": [5.0, 7.0], "dir": [0.25, -1, 0.1], "abre": 4.0,
+		"grav": [0, -6.0, 0], "tam": [0.012, 0.022], "luz": false, "turb": 0.0,
+		"colores": ["b4c8ff00", "c8d8ffa0", "a0b4f080", "a0b4f000"]}
+
+
 func _armar_particulas() -> void:
-	for cfg in PARTICULAS.get(elemento, []):
+	var cfgs: Array = PARTICULAS.get(elemento, []).duplicate()
+	if str(datos.get("tipo", "")) == "mapa" and elemento == "electrico":
+		cfgs.append(LLUVIA)
+	for cfg in cfgs:
 		var gp := _crear_particulas(cfg)
 		if str(cfg["fuente"]) == "puntos":
 			_cuerpo.add_child(gp)
@@ -875,7 +884,10 @@ func _titulo() -> void:
 	caja.grow_vertical = Control.GROW_DIRECTION_BOTH
 	raiz.add_child(caja)
 	var tono := color_elemento.lerp(Color.WHITE, 0.55)
-	caja.add_child(_etiqueta(str(datos.get("nombre_elemento", "")).to_upper() + "  ·  JEFE ELEMENTAL",
+	var sub := str(datos.get("nombre_elemento", "")).to_upper() + "  ·  JEFE ELEMENTAL"
+	if str(datos.get("tipo", "")) == "mapa":
+		sub = "JEFE DEL MAPA  ·  " + str(datos.get("zona", "")).to_upper()
+	caja.add_child(_etiqueta(sub,
 			"res://juego/fuentes/Montserrat.ttf", 20, color_elemento.lerp(Color.WHITE, 0.2)))
 	caja.add_child(_etiqueta(str(datos.get("nombre", "")), "res://juego/fuentes/Cardo-Bold.ttf", 76, tono))
 	var linea := ColorRect.new()

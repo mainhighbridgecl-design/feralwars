@@ -35,6 +35,7 @@ def _cargar(nombre, archivo):
 
 ex = _cargar("exportar_3d", "exportar_3d.py")
 je = _cargar("jefes_elementales", "jefes_elementales.py")
+jm = _cargar("jefes_mapa", "jefes_mapa.py")         # jefes del mapa: mismo formato, van al mismo JSON con "tipo": "mapa"
 
 VOX = 1.0 / 14.0
 SIN_EXPORTAR = {"polvo"}
@@ -279,7 +280,16 @@ def main():
                     lista.append(previos[jid])
                 continue
             lista.append(exportar(clave, nombre_el, luz, nombre, fn, hab))
-    datos = {"_nota": "Generado por herramientas/exportar_jefes.py. Jefes elementales: todavía sin lugar en el mundo.",
+    nombres_el = {c: n for c, n, *_ in je.ELEMENTOS}
+    for jid, nombre, zona, clave, fn, hab, luz, _osc in jm.JEFES:
+        if PEDIDOS and jid not in PEDIDOS:
+            if jid in previos:
+                lista.append(previos[jid])
+            continue
+        d = exportar(clave, nombres_el.get(clave, clave), luz, nombre, fn, hab)
+        d.update({"tipo": "mapa", "zona": zona})
+        lista.append(d)
+    datos = {"_nota": "Generado por herramientas/exportar_jefes.py. Jefes elementales y del mapa (tipo mapa): todavía sin lugar en el mundo.",
              "jefes": lista}
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, indent=1)
