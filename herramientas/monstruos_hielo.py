@@ -252,6 +252,70 @@ def medusa_aurora():
     return m
 
 
+# ============================================================================= 6b. Sierpe Gélida (serpiente de cristal que nada en la nieve)
+# Una serpiente larga hecha de placas hexagonales de hielo, que nada bajo la nieve como si fuera agua: se le ven
+# arcos del lomo saliendo y hundiéndose. La cabeza tiene una corona de aletas de cristal y ojos de luz fría, y
+# echa vaho helado. Se mueve bajo el suelo y sale a morder; donde emerge deja un anillo de hielo quebrado.
+def sierpe_gelida():
+    m = nuevo()
+    je.ESC = 1.15
+    rnd = random.Random(41)
+
+    def escamas(x, y, z, cen):
+        # placas hexagonales: borde blanco-escarcha, centro celeste, y una línea brillante por el lomo
+        if y > cen[1] + 2.2:
+            return HIELO[0]
+        k = (round(x * 0.9) + round(z * 0.9) * 2 + round(y)) % 5
+        return HIELO[1] if k == 0 else (HIELO[2] if h(x, y, z) > 0.35 else HIELO[3])
+
+    # cuerpo: arcos que salen y se hunden en la nieve, de la cola (atrás) a la cabeza (adelante)
+    pts = []
+    for i in range(120):
+        t = i / 119.0
+        z = -26 + t * 40
+        x = math.sin(t * 5.2) * 5
+        y = max(-3.0, math.sin(t * math.pi * 3 - 0.4) * 7.5 + 2) if t < 0.85 else 2 + (t - 0.85) / 0.15 * 12
+        pts.append((x, y, z))
+    for i, p in enumerate(pts):
+        r = 1.2 + 2.6 * min(1.0, i / 40.0)
+        if p[1] + r < 0.2:
+            continue                                                                  # bajo la nieve: no se ve
+        bola(m, *p, r, r, r, lambda x, y, z, c=p: escamas(x, y, z, c), solo_si=lambda x, y, z: y >= 0)
+        if i % 6 == 0 and p[1] > 1.5:
+            cristal(m, (p[0], p[1] + r - 0.5, p[2]), (p[0], p[1] + r + 3.5, p[2] - 2.5), 0.9)   # aletas del lomo
+    for i in range(1, len(pts)):                                                      # anillos de hielo quebrado donde entra y sale
+        a, b = pts[i - 1], pts[i]
+        if (a[1] - 0.5) * (b[1] - 0.5) < 0:
+            for k in range(18):
+                ang = math.tau * k / 18
+                rr = 4.6 + (k % 3) * 0.6
+                m.put(b[0] + math.cos(ang) * rr, 0, b[2] + math.sin(ang) * rr, HIELO[1] if k % 2 else NIEVE[0])
+                if k % 4 == 0:
+                    cristal(m, (b[0] + math.cos(ang) * rr, 0, b[2] + math.sin(ang) * rr),
+                            (b[0] + math.cos(ang) * (rr + 2), 2.5, b[2] + math.sin(ang) * (rr + 2)), 0.7)
+    # cabeza alzada
+    cab = pts[-1]
+    HX, HY, HZ = cab[0], cab[1] + 1, cab[2] + 2
+    bola(m, HX, HY, HZ, 4.2, 3.4, 5.2, lambda x, y, z: escamas(x, y, z, (HX, HY, HZ)))
+    tubo(m, [(HX, HY - 0.5, HZ + 4), (HX, HY - 1, HZ + 8)], [2.8, 2.0], HIELO[2])       # hocico
+    tubo(m, [(HX, HY - 3, HZ + 3), (HX, HY - 4.2, HZ + 7)], [2.0, 1.4], HIELO[3])        # mandíbula abierta
+    m.box(HX - 1.5, HY - 2.6, HZ + 5, 3, 1, 3, (30, 40, 90))                            # boca
+    for sx in (-1, 1):
+        cono(m, (HX + sx * 1.2, HY - 1.8, HZ + 7.5), (HX + sx * 1.1, HY - 3.8, HZ + 7.8), 0.5, BLANCO)   # colmillos
+        m.box(HX + sx * 2.6 - 1, HY + 0.8, HZ + 3.6, 2, 1, 2, (190, 250, 255))          # ojos de luz fría
+        m.put(HX + sx * 2.6 - (1 if sx < 0 else 0), HY + 1.4, HZ + 4.4, BLANCO)
+        for k in range(3):                                                            # corona de aletas de cristal
+            cristal(m, (HX + sx * 2, HY + 2, HZ - k * 1.6), (HX + sx * (6 + k), HY + 7 - k, HZ - 4 - k * 2.5), 1.1 - k * 0.15)
+    cristal(m, (HX, HY + 3, HZ + 1), (HX, HY + 10, HZ - 3), 1.4)
+    for k in range(30):                                                               # vaho helado saliendo de la boca
+        t = k / 30.0
+        m.put(HX + rnd.uniform(-1.5, 1.5) * (1 + t * 2), HY - 3 + rnd.uniform(-1, 1), HZ + 9 + t * 8,
+              BLANCO if rnd.random() < 0.5 else HIELO[1])
+    je.girar(m, 90)                                                                   # de perfil en la lámina: se ven los arcos
+    return m
+
+
+# La Medusa de Aurora (medusa_aurora) gustó, pero no como monstruo de hielo: queda guardada para otro elemento.
 # Escarchito, Espectro de Ventisca y Gólem de Glaciar son las bases que se repiten (con cambios) en los otros
 # elementos: no cambiarlos sin avisar.
 MONSTRUOS = [
@@ -259,7 +323,7 @@ MONSTRUOS = [
     ("Carámbalo", "racimo de carámbanos · tirador", "Flota lejos y dispara carámbanos", carambalo),
     ("Cristálido", "araña de cristal · emboscada", "Se entierra en la nieve y salta encima", cristalido),
     ("Espectro de Ventisca", "fantasma de nieve · mago", "Su farol te va congelando si te quedas cerca", espectro_ventisca),
-    ("Medusa de Aurora", "medusa de luz · apoyo", "Cura a los otros y sus cintas te dejan quieto", medusa_aurora),
+    ("Sierpe Gélida", "serpiente de cristal · acecha", "Nada bajo la nieve y sale a morder", sierpe_gelida),
     ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
 ]
 
