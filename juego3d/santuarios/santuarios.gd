@@ -6,6 +6,8 @@ extends CanvasLayer
 ##     botín queda esta semana en cada una.
 ##   - Adentro: la sala del grupo (sala.gd) con su jefe (jefe_santuario.gd); la vida la lleva el servidor. Arriba:
 ##     santuario, dificultad, jefe n/3 y Salir. Avisa el botín de cada jefe y al terminar vuelve al Círculo.
+##   - La sala es otro lugar: al entrar la pantalla funde a negro, el mundo (terreno, clima, sol) se esconde, la
+##     cámara usa el cielo de la sala y los botones de las expediciones se apagan; al salir vuelve todo.
 ##   - Sin servidor (pruebas): se juega igual en local, sin botín.
 
 const Circulo := preload("res://juego3d/santuarios/circulo.gd")
@@ -39,6 +41,8 @@ var _t := 0.0
 var _tarea := 0.0
 var _apagados := false
 var _local := false                  # sin servidor
+var _negro := ColorRect.new()        # fundido al entrar y al salir
+var _aislado := false
 
 
 func _ready() -> void:
@@ -67,7 +71,48 @@ func _ready() -> void:
 	_barra.pressed.connect(_salir)
 	_barra.hide()
 	_capa.add_child(_barra)
+	_negro.color = Color.BLACK
+	_negro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_negro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_negro.modulate.a = 0.0
+	_negro.hide()
+	add_child(_negro)
 	Red.santuario.connect(_recibir)
+
+
+## Fundido desde negro (al llegar a la sala o al volver al mundo).
+func _fundido() -> void:
+	_negro.show()
+	_negro.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_interval(0.25)
+	tw.tween_property(_negro, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(_negro.hide)
+
+
+## Esconde (o vuelve a mostrar) el mundo mientras se está en la sala: terreno, clima, sol, el Círculo y los
+## botones de las expediciones; la cámara usa el cielo de la sala.
+func _aislar(si: bool) -> void:
+	if _aislado == si:
+		return
+	_aislado = si
+	var aventura = juego.get("aventura")
+	var clima = aventura.get("clima") if aventura != null else null
+	var nodos: Array = [juego.mundo, juego.get_node_or_null("Sol"), clima, circulo]
+	if clima != null:
+		nodos.append(clima.get("vegetacion"))
+	for n in nodos:
+		if n != null and is_instance_valid(n) and n is Node3D:
+			n.visible = not si
+	if aventura != null:
+		aventura.process_mode = Node.PROCESS_MODE_DISABLED if si else Node.PROCESS_MODE_INHERIT
+		var capa_av = aventura.get("capa")
+		if capa_av != null:
+			capa_av.visible = not si
+		var salida_av = aventura.get("salida")
+		if si and salida_av != null:
+			salida_av.hide()
+	juego.camara.environment = sala.ambiente if si and sala != null else null
 
 
 static func _boton(texto: String, ancho: float, alto: float) -> Button:
@@ -271,6 +316,10 @@ func _recibir(d: Dictionary) -> void:
 		var e: Dictionary = d.especial
 		if sala != null and is_instance_valid(sala.enemigo) and int(e.gen) == int(estado.get("gen", -1)):
 			sala.enemigo.lanzar_especial(int(e.k), Vector3(float(e.x), sala.global_position.y, float(e.z)))
+	if d.has("golpe"):
+		var g: Dictionary = d.golpe
+		if sala != null and is_instance_valid(sala.enemigo) and int(g.gen) == int(estado.get("gen", -1)):
+			sala.enemigo.golpe_remoto()
 	if d.has("salida"):
 		_cerrar()
 	elif d.has("sala") and not Red.en_batalla and not juego.jugador.ko:
@@ -320,6 +369,11 @@ func _ver_sala(d: Dictionary) -> void:
 		juego.add_child(sala)
 		sala.global_position = Vector3(float(d.cx), float(_datos.salas.y), float(d.cz))
 		sala.construir(s, n)
+		_aislar(true)
+		juego.camara.environment = sala.ambiente
+		_fundido()
+		if n == 1:
+			juego.aviso_region.mostrar(str(s.nombre), str(_datos.dificultades[str(d.dif)].nombre))
 		if juego.lanzador:
 			juego.lanzador.mundo = sala
 		j.colocar(sala.global_position + Vector3(0, 0, Sala.RADIO - 4))
@@ -345,6 +399,7 @@ func _ver_sala(d: Dictionary) -> void:
 		else:
 			m.impacto_sala = _impacto.bind(int(d.gen))
 			m.al_especial = _especial.bind(int(d.gen))
+			m.al_golpe = _golpe.bind(int(d.gen))
 		_enviar_pos = 0.0
 	var dif: Dictionary = _datos.dificultades[str(d.dif)]
 	var texto := "%s  ·  %s  ·  Jefe %d / %d" % [str(s.nombre), str(dif.nombre), n, s.jefes.size()]
@@ -388,6 +443,11 @@ func _especial(k: int, x: float, z: float, gen: int) -> void:
 		Red.santuario_enviar("especial", {"gen": gen, "k": k, "x": x, "z": z})
 
 
+func _golpe(gen: int) -> void:
+	if gen == int(estado.get("gen", -1)):
+		Red.santuario_enviar("golpe", {"gen": gen})
+
+
 func _derrota_local(_m: Node3D) -> void:
 	await get_tree().create_timer(3.0).timeout
 	if sala == null or estado.is_empty():
@@ -426,8 +486,10 @@ func _cerrar() -> void:
 			j.remove_meta("regreso_santuario")
 		if is_instance_valid(juego.hud.minimapa) and juego.hud.minimapa.get("sala") == sala:
 			juego.hud.minimapa.sala = null
+		_aislar(false)
 		sala.free()
 		sala = null
+		_fundido()
 	estado = {}
 	_local = false
 	_barra.hide()

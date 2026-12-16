@@ -2,9 +2,21 @@ extends Node3D
 ## La sala de un santuario: una arena redonda con el estilo de su elemento, lejos del mapa (cada grupo tiene la
 ## suya; el servidor da el lugar). Hace de "mundo" para el jefe y las habilidades: superficie plana y bordes.
 ## Coordenadas locales: el centro de la arena en el suelo (y = 0).
+## Es otro lugar: mientras se está adentro el mundo se esconde (santuarios.gd) y la sala trae su propio cielo
+## (ambiente, para la cámara), su sol y unas islas de roca flotando alrededor.
 
 const Lotes := preload("res://juego3d/santuarios/lotes.gd")
 const RADIO := 15
+
+## cielo arriba, horizonte y niebla de cada elemento
+const CIELO := {
+	"fuego": ["3a0c08", "d0461c", "6a2010"],
+	"agua": ["06142c", "3f8cc4", "1d4a70"],
+	"naturaleza": ["0c2412", "7fb455", "2e5a2a"],
+	"electrico": ["0e0a24", "6c5fd0", "2a2a5a"],
+	"luz": ["8a6a30", "ffe7a8", "c9a868"],
+	"oscuridad": ["07020f", "5a2a8a", "1e0f30"],
+}
 
 ## fondo, piedra, acento, brillo de cada elemento
 const PALETA := {
@@ -17,6 +29,7 @@ const PALETA := {
 }
 
 var enemigo: Node3D
+var ambiente: Environment          # el cielo propio de la sala (santuarios.gd se lo pone a la cámara)
 var elemento := "fuego"
 var _brillos: Array[MeshInstance3D] = []
 var _t := 0.0
@@ -95,6 +108,61 @@ func construir(s: Dictionary, numero: int) -> void:
 		l2.light_color = brillo
 		add_child(l2)
 	_motas(brillo)
+	_cielo(brillo)
+	_islas(fondo, piedra, brillo)
+
+
+## Cielo, niebla y luz propios: así la sala es otro lugar, no un rincón del mapa.
+func _cielo(brillo: Color) -> void:
+	var c: Array = CIELO.get(elemento, CIELO["fuego"])
+	var arriba := Color(c[0])
+	var horizonte := Color(c[1])
+	var niebla := Color(c[2])
+	var mat := ProceduralSkyMaterial.new()
+	mat.sky_top_color = arriba
+	mat.sky_horizon_color = horizonte
+	mat.ground_horizon_color = horizonte.darkened(0.3)
+	mat.ground_bottom_color = arriba.darkened(0.5)
+	mat.sun_angle_max = 30.0
+	var cielo := Sky.new()
+	cielo.sky_material = mat
+	ambiente = Environment.new()
+	ambiente.background_mode = Environment.BG_SKY
+	ambiente.sky = cielo
+	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambiente.ambient_light_color = brillo.lerp(Color.WHITE, 0.6)
+	ambiente.ambient_light_energy = 0.6
+	ambiente.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	ambiente.fog_enabled = true
+	ambiente.fog_light_color = niebla
+	ambiente.fog_density = 0.006
+	ambiente.glow_enabled = true
+	ambiente.glow_intensity = 0.7
+	ambiente.glow_bloom = 0.08
+	var sol := DirectionalLight3D.new()
+	sol.rotation = Vector3(deg_to_rad(-55), deg_to_rad(35), 0)
+	sol.light_color = brillo.lerp(Color.WHITE, 0.7)
+	sol.light_energy = 0.9
+	sol.shadow_enabled = true
+	sol.directional_shadow_max_distance = 60.0
+	add_child(sol)
+
+
+## Islas de roca flotando lejos, con la base encendida del color del elemento.
+func _islas(fondo: Color, piedra: Color, brillo: Color) -> void:
+	var l := Lotes.new()
+	for i in 16:
+		var a := i * TAU / 16.0 + 0.3 * sin(i * 2.3)
+		var r := 34.0 + float((i * 13) % 5) * 7.0
+		var y := -6.0 + float((i * 7) % 6) * 4.0
+		var t := 3.0 + float((i * 5) % 4) * 1.5
+		l.mover(cos(a) * r, y, sin(a) * r, a)
+		for k in 4:
+			var w := t * (1.0 - k * 0.22)
+			l.pieza(0, -k * t * 0.45, 0, w * 1.6, t * 0.5, w * 1.3, fondo.lerp(piedra, 0.4 - k * 0.1))
+		l.pieza(0, -1.9 * t, 0, t * 0.35, t * 0.35, t * 0.35, brillo, true, 0, PI / 4)
+		l.pieza(0, t * 0.28, 0, t * 1.5, 0.12, t * 1.2, piedra.lightened(0.1))
+	l.volcar(self, false)
 
 
 ## Una columna con un cristal que brilla arriba.
