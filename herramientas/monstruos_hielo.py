@@ -90,6 +90,44 @@ def carambalo():
     return m
 
 
+def _rastro_puntas(m, rnd):
+    """Rastro al caminar: a su paso salen PUNTAS DE HIELO del suelo (las más grandes delante, a los lados grandes,
+    detrás más chicas y quebradas). Lo usan el Espectro Helado (guardado) y el Errante Glacial."""
+    # rastro al caminar: a su paso salen PUNTAS DE HIELO del suelo, a los dos lados y detrás de él. Las de al lado
+    # (recién salidas) son altas y filosas, inclinadas hacia afuera; las de atrás se van achicando y quebrando.
+    with je.en_parte(m, "rastro"):
+        for z in range(-30, 6):                                                       # escarcha bajo el camino
+            for x in range(-4, 5):
+                if h(x, 0, z, 12) > 0.35:
+                    m.put(x, 0, z, (60, 80, 118) if h(x, 0, z, 13) > 0.4 else HIELO[3])
+        # adelante: las más grandes, en abanico, brotando delante de él hacia donde va
+        for k in range(5):
+            a = math.radians(-50 + k * 25)
+            for fila, (dist, alto, r) in enumerate(((10, 30, 4.6), (16, 23, 3.8))):
+                x, z = math.sin(a) * dist, 3 + math.cos(a) * dist
+                b = (x + rnd.uniform(-0.6, 0.6), 0, z + rnd.uniform(-0.6, 0.6))
+                al = alto - abs(k - 2) * 2.5 + rnd.uniform(-1.5, 1.5)
+                cristal(m, b, (b[0] + math.sin(a) * 4, al, b[2] + math.cos(a) * 3), r)
+                cristal(m, (b[0] - 2.5, 0, b[2] - 1), (b[0] - 4, al * 0.45, b[2] - 0.5), 2.0)
+                cristal(m, (b[0] + 2.5, 0, b[2] + 0.5), (b[0] + 4.5, al * 0.4, b[2] + 1.5), 1.8)
+        # a los lados y detrás: grandes al lado de él y más chicas y quebradas mientras más atrás
+        for lado in (-1, 1):
+            for k in range(8):
+                z = 2 - k * 4.2 + rnd.uniform(-1, 1)
+                t = k / 7.0
+                alto = 24 - t * 14 + rnd.uniform(-1.5, 1.5)
+                x = lado * (8 + rnd.uniform(-0.8, 0.8))
+                base = (x, 0, z)
+                punta = (x + lado * (3 + t * 2), alto, z - 1.5)                       # inclinadas hacia afuera y atrás
+                cristal(m, base, punta, 3.8 - t * 1.6)
+                if k % 2 == 0:
+                    cristal(m, (x - lado * 2.6, 0, z + 1.2), (x - lado * 1, alto * 0.5, z + 0.5), 1.8)
+                    cristal(m, (x + lado * 2.2, 0, z - 1.5), (x + lado * 4.5, alto * 0.45, z - 2.5), 1.6)
+                if t > 0.6:
+                    for _ in range(3):
+                        m.put(x + rnd.uniform(-2, 2), 0.5, z + rnd.uniform(-2, 2), HIELO[1])
+
+
 # ============================================================================= 4. Espectro Helado (sombrío; antes Espectro de Ventisca)
 # Una figura alta y flaca que flota, envuelta en un manto negro azulado rígido de escarcha, roto en jirones que se
 # deshacen en niebla helada. Bajo la capucha no hay cara: solo oscuridad y dos puntos de luz fría muy pequeños.
@@ -181,39 +219,7 @@ def espectro_ventisca():
     for _ in range(60):                                                               # estela de niebla helada entre él y el suelo
         a, r = rnd.uniform(0, math.tau), rnd.uniform(1, 6)
         m.put(math.cos(a) * r, rnd.uniform(1, 12), math.sin(a) * r, NIEVE[2] if rnd.random() < 0.6 else HIELO[2])
-    # rastro al caminar: a su paso salen PUNTAS DE HIELO del suelo, a los dos lados y detrás de él. Las de al lado
-    # (recién salidas) son altas y filosas, inclinadas hacia afuera; las de atrás se van achicando y quebrando.
-    with je.en_parte(m, "rastro"):
-        for z in range(-30, 6):                                                       # escarcha bajo el camino
-            for x in range(-4, 5):
-                if h(x, 0, z, 12) > 0.35:
-                    m.put(x, 0, z, (60, 80, 118) if h(x, 0, z, 13) > 0.4 else HIELO[3])
-        # adelante: las más grandes, en abanico, brotando delante de él hacia donde va
-        for k in range(5):
-            a = math.radians(-50 + k * 25)
-            for fila, (dist, alto, r) in enumerate(((10, 30, 4.6), (16, 23, 3.8))):
-                x, z = math.sin(a) * dist, 3 + math.cos(a) * dist
-                b = (x + rnd.uniform(-0.6, 0.6), 0, z + rnd.uniform(-0.6, 0.6))
-                al = alto - abs(k - 2) * 2.5 + rnd.uniform(-1.5, 1.5)
-                cristal(m, b, (b[0] + math.sin(a) * 4, al, b[2] + math.cos(a) * 3), r)
-                cristal(m, (b[0] - 2.5, 0, b[2] - 1), (b[0] - 4, al * 0.45, b[2] - 0.5), 2.0)
-                cristal(m, (b[0] + 2.5, 0, b[2] + 0.5), (b[0] + 4.5, al * 0.4, b[2] + 1.5), 1.8)
-        # a los lados y detrás: grandes al lado de él y más chicas y quebradas mientras más atrás
-        for lado in (-1, 1):
-            for k in range(8):
-                z = 2 - k * 4.2 + rnd.uniform(-1, 1)
-                t = k / 7.0
-                alto = 24 - t * 14 + rnd.uniform(-1.5, 1.5)
-                x = lado * (8 + rnd.uniform(-0.8, 0.8))
-                base = (x, 0, z)
-                punta = (x + lado * (3 + t * 2), alto, z - 1.5)                       # inclinadas hacia afuera y atrás
-                cristal(m, base, punta, 3.8 - t * 1.6)
-                if k % 2 == 0:
-                    cristal(m, (x - lado * 2.6, 0, z + 1.2), (x - lado * 1, alto * 0.5, z + 0.5), 1.8)
-                    cristal(m, (x + lado * 2.2, 0, z - 1.5), (x + lado * 4.5, alto * 0.45, z - 2.5), 1.6)
-                if t > 0.6:
-                    for _ in range(3):
-                        m.put(x + rnd.uniform(-2, 2), 0.5, z + rnd.uniform(-2, 2), HIELO[1])
+    _rastro_puntas(m, rnd)
     return m
 
 
@@ -223,6 +229,64 @@ def espectro_ventisca():
 #   de escarcha; se quedan 2 s y después se quiebran en trozos que se derriten. Queda escarcha en el suelo del camino.
 #   Los jugadores que tocan una punta al salir reciben un poco de daño y quedan lentos (20%) por 1 s.
 RASTRO_ESPECTRO = {"cada": 0.3, "puntas_por_lado": 1, "chicas": 2, "sale_en": 0.15, "dura": 2.0, "lento_pct": 20, "lento_s": 1.0}
+
+
+# ============================================================================= 4b. Errante Glacial (un hombre entero de hielo)
+# Un hombre alto hecho completamente de hielo: el cuerpo son bloques y facetas de hielo macizo, más claro en los filos
+# y azul profundo por dentro, con grietas que brillan. No tiene boca: la cara es una sola pieza tallada con dos ojos de
+# luz fría. De los hombros y la espalda le salen esquirlas de hielo como una armadura natural, y en el pecho, bajo el
+# hielo, le late un núcleo celeste. Las manos terminan en dedos de carámbano. Camina despacio y a su paso el suelo
+# revienta en puntas de hielo (el mismo rastro del Espectro Helado).
+def errante_glacial():
+    m = nuevo()
+    je.ESC = 1.4
+    rnd = random.Random(61)
+    sube = 12                                                                          # se ve por encima de las puntas
+
+    def hielo(x, y, z):
+        if h(x, y, z, 21) > 0.95:
+            return (170, 240, 255)                                                     # grietas que brillan
+        f = (math.floor(x / 3) * 5 + math.floor((y - sube) / 3) * 3 + math.floor(z / 3) * 7) % 4   # facetas
+        # hielo más profundo que las puntas (azul oscuro con filos claros) para que se lo distinga entre ellas
+        return [HIELO[3], HIELO[4], (30, 80, 160), HIELO[2]][f] if h(x, y, z, 22) > 0.12 else HIELO[1]
+
+    Y = sube
+    for sx in (-1, 1):                                                                 # piernas de bloques de hielo
+        tubo(m, [(sx * 3.4, Y + 18, 0), (sx * 3.8, Y + 9, 1.2), (sx * 3.8, Y + 1, 0.5)], [2.6, 2.2, 2.2], hielo)
+        bola(m, sx * 3.8, Y + 0.8, 1.6, 2.4, 1.2, 3.2, HIELO[2])
+    bola(m, 0, Y + 21, 0, 6, 4, 4, hielo)                                              # cadera
+    bola(m, 0, Y + 29, 0, 8, 7, 5.2, hielo)                                            # pecho ancho
+    bola(m, 0, Y + 29.5, 4.4, 2.4, 2.6, 1.4, lambda x, y, z: BLANCO if math.dist((x, y), (0, Y + 30)) < 1.2 else (150, 230, 255))   # núcleo
+    for k in range(6):                                                                 # grietas que salen del núcleo
+        a = math.tau * k / 6
+        for t in range(2, 7):
+            m.put(math.cos(a) * t, Y + 29.5 + math.sin(a) * t * 0.8, 4.8 - t * 0.2, (170, 240, 255))
+    for sx in (-1, 1):                                                                 # hombros de esquirlas
+        bola(m, sx * 8, Y + 33, 0, 3.2, 2.6, 3, hielo)
+        for k in range(3):
+            cristal(m, (sx * (7 + k), Y + 35, -1 + k), (sx * (10 + k * 2.5), Y + 42 - k * 2, -3 + k), 1.4 - k * 0.2)
+    for k in range(5):                                                                 # esquirlas en la espalda
+        cristal(m, ((k - 2) * 2.4, Y + 32, -4), ((k - 2) * 3.4, Y + 40 + (2 - abs(k - 2)) * 1.5, -9), 1.3)
+    for sx, alto in ((-1, 1), (1, 0)):                                                 # brazos; uno algo levantado
+        codo = (sx * 10, Y + 25 + alto * 3, 2)
+        mano = (sx * 11, Y + 17 + alto * 8, 5 + alto * 3)
+        tubo(m, [(sx * 8, Y + 32, 0), codo, mano], [2.2, 1.9, 1.7], hielo)
+        for g in range(4):                                                             # dedos de carámbano
+            a = math.radians(-35 + g * 23)
+            cristal(m, mano, (mano[0] + sx * math.sin(a) * 2.2, mano[1] - 4.5, mano[2] + 1 + math.cos(a)), 0.6)
+    tubo(m, [(0, Y + 34, 0), (0, Y + 36, 0.6)], [2.4, 2.4], hielo)                     # cuello
+    bola(m, 0, Y + 39.5, 0.8, 3.6, 4.2, 3.6, hielo)                                    # cabeza tallada, sin boca
+    for sx in (-1, 1):
+        m.box(sx * 1.6 - 0.8, Y + 40, 4.0, 1.6, 1, 1, BLANCO)                          # ojos de luz fría
+        m.put(sx * 1.5 - 0.5, Y + 40, 4.4, (200, 250, 255))
+    for k in range(5):                                                                 # corona de esquirlas que le nacen de la cabeza
+        a = math.radians(-60 + k * 30)
+        cristal(m, (math.sin(a) * 2.6, Y + 42, 0), (math.sin(a) * 5, Y + 48 - abs(k - 2) * 1.5, -2), 0.9)
+    for _ in range(50):                                                                # escarcha que le cae del cuerpo
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(1, 6)
+        m.put(math.cos(a) * r, rnd.uniform(1, Y), math.sin(a) * r, NIEVE[2] if rnd.random() < 0.6 else HIELO[2])
+    _rastro_puntas(m, rnd)
+    return m
 
 
 # ============================================================================= 5. Gólem de Glaciar (el tanque)
@@ -579,7 +643,7 @@ def vigia_sin_rostro():
 # La Sierpe Gélida (sierpe_gelida) quedó fuera de la lista; se guarda por si sirve en otra zona.
 # La Medusa de Aurora (medusa_aurora) gustó, pero no como monstruo de hielo: queda guardada para otro elemento.
 # Altura de cada uno respecto al Maine Coon (la pidió el diseño: 16 dic 2026).
-TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristarácnido": 1.8, "Cristalito": 0.35, "Espectro Helado": 1.5,
+TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristarácnido": 1.8, "Cristalito": 0.35, "Errante Glacial": 1.5, "Espectro Helado": 1.5,
           "Gólem de Glaciar": 2.5, "Vigía Sin Rostro": 4.0}
 
 
@@ -608,6 +672,7 @@ def con_tamano(nombre, fn, alto_gato):
     return escalar(m, TAMANO[nombre] * alto_gato / (max(ys) - min(ys) + 1))
 
 
+# El Espectro Helado (espectro_ventisca) queda guardado (lo pidió el diseño, 16 dic 2026).
 # Escarchito, Espectro Helado y Gólem de Glaciar son las bases que se repiten (con cambios) en los otros
 # elementos: no cambiarlos sin avisar.
 def cristalito():
@@ -619,7 +684,7 @@ MONSTRUOS = [
     ("Carámbalo", "racimo de carámbanos · tirador", "Flota lejos y dispara carámbanos", carambalo),
     ("Cristarácnido", "araña de hielo negro · emboscada", "Se entierra en la nieve y salta encima", cristalido),
     ("Cristalito", "cría de Cristarácnido · en enjambre", "Salen en montón del nido de la madre", cristalito),
-    ("Espectro Helado", "fantasma de hielo · mago", "Congela el suelo al pasar; su farol te roba el calor", espectro_ventisca),
+    ("Errante Glacial", "hombre de hielo · mago", "Camina y el suelo revienta en puntas de hielo", errante_glacial),
     ("Vigía Sin Rostro", "gigante de hielo negro · raro", "Camina hacia ti sin parar; si te agarra, te congela", vigia_sin_rostro),
     ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
 ]
