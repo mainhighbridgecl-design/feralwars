@@ -278,6 +278,11 @@ func _ready() -> void:
 	aventura.ciclo = ciclo
 	aventura.monstruos = monstruos
 	add_child(aventura)
+	# santuarios elementales: el Círculo de los Elementos y las mazmorras de grupo (juego3d/santuarios/)
+	var santuarios := preload("res://juego3d/santuarios/santuarios.gd").new()
+	santuarios.juego = self
+	santuarios.monstruos = monstruos
+	add_child(santuarios)
 
 
 var _nombre := ""
