@@ -90,6 +90,103 @@ def carambalo():
     return m
 
 
+# ============================================================================= 5. Gólem de Glaciar (bloques de hielo, el que da miedo)
+# Una mole hecha de bloques de hielo macizo apilados como un glaciar roto, encorvada hacia adelante. En el pecho se le
+# abre una boca enorme y dentada, con carámbanos como colmillos arriba y abajo y un fondo azul oscuro que brilla, como
+# si se tragara a la gente. Dentro de los bloques del cuerpo se ven siluetas oscuras atrapadas en el hielo. La cabeza
+# es un bloque chico hundido entre los hombros, con dos rendijas de luz fría y grietas. Los brazos cuelgan hasta el
+# suelo y terminan en puños que son pedazos de glaciar con púas. Por las uniones de los bloques sale vaho helado.
+def golem_glaciar():
+    m = nuevo()
+    je.ESC = 1.3
+    rnd = random.Random(71)
+    OSCURO = [(20, 40, 80), (14, 28, 60)]
+
+    def bloque(x0, y0, z0, w, hh, d, oscuro=False, atrapado=False):
+        """Un bloque de hielo: filos blancos, caras celestes con vetas y, si oscuro, el corazón azul profundo."""
+        x0, y0, z0 = round(x0), round(y0), round(z0)
+        for x in range(x0, x0 + w):
+            for y in range(y0, y0 + hh):
+                for z in range(z0, z0 + d):
+                    ex = x in (x0, x0 + w - 1); ey = y in (y0, y0 + hh - 1); ez = z in (z0, z0 + d - 1)
+                    if not (ex or ey or ez):
+                        continue                                                      # hueco por dentro: solo la cáscara
+                    filo = (ex + ey + ez) >= 2
+                    # hielo viejo y profundo: casi negro azulado, con filos celestes gastados y grietas que brillan
+                    if filo:
+                        col = HIELO[2] if h(x, y, z, 41) > 0.35 else HIELO[3]
+                    elif h(x, y, z, 42) > 0.9:
+                        col = (150, 235, 255)                                         # grietas que brillan
+                    elif oscuro:
+                        col = OSCURO[1] if h(x, y, z, 43) > 0.4 else (8, 16, 36)
+                    else:
+                        col = HIELO[4] if h(x, y, z, 43) > 0.5 else OSCURO[0]
+                    m.put(x, y, z, col)
+        if atrapado:                                                                  # silueta de alguien atrapado en el hielo
+            cx, cz = x0 + w // 2, z0 + d - 1
+            for (dx, dy) in ((0, 1), (0, 2), (0, 3), (-1, 2), (1, 2), (0, 4), (-1, 0), (1, 0), (-1, 5), (0, 5), (1, 5), (0, 6)):
+                if y0 < y0 + dy + 1 < y0 + hh:
+                    m.put(cx + dx, y0 + 1 + dy, cz, OSCURO[1])
+
+    # piernas: columnas de bloques, anchas y cortas
+    for sx in (-1, 1):                                                                 # piernas cortas y gruesas, separadas
+        bloque(sx * 7 - 4.5, 0, -2.5, 9, 6, 9)
+        bloque(sx * 7 - 4, 6, -2, 8, 10, 8, oscuro=True)
+    # cadera y torso: bloques desparejos que se van echando hacia adelante (encorvado, como si se te viniera encima)
+    bloque(-9, 16, -4, 18, 6, 9)
+    bloque(-11, 22, -4, 22, 12, 11, oscuro=True, atrapado=True)
+    bloque(-10, 34, -1, 20, 7, 11, atrapado=True)
+    bloque(-12, 40, 1, 24, 6, 11)                                                     # lomo alto, encorvado hacia adelante
+    bloque(-7, 25, -8, 14, 13, 4, atrapado=True)                                      # espalda
+    # la boca del pecho: enorme, abierta, con el fondo que brilla y colmillos de carámbano que salen hacia afuera
+    FRENTE = 6
+    for x in range(-9, 10):
+        for y in range(22, 35):
+            d = (x / 9.0) ** 2 + ((y - 28.5) / 6.0) ** 2
+            if d <= 1:
+                col = (2, 4, 10) if d > 0.45 else ((120, 230, 255) if d < 0.12 else (40, 140, 220))   # garganta que brilla
+                m.put(x, y, FRENTE, col)
+                m.put(x, y, FRENTE - 1, (2, 4, 10))
+            elif d <= 1.3:
+                m.put(x, y, FRENTE, HIELO[1] if h(x, y, 0, 5) > 0.3 else BLANCO)      # labio de hielo roto
+    for k in range(8):
+        x = -7.5 + k * 2.1
+        cristal(m, (x, 34, FRENTE + 0.5), (x + 0.3, 29 - (k % 2) * 2, FRENTE + 3), 1.2)   # colmillos de arriba
+        cristal(m, (x + 1, 22.5, FRENTE + 0.5), (x + 1.2, 26.5 + (k % 2) * 1.5, FRENTE + 2.5), 1.0)   # de abajo
+    # hombros: bloques enormes, cada uno con una sola esquirla gigante y torcida hacia afuera (nada de almenas)
+    for sx in (-1, 1):
+        bloque(sx * 15 - 5, 38, -2, 10, 8, 10)
+        cristal(m, (sx * 15, 46, 1), (sx * 25, 58, -4), 3.0)
+        cristal(m, (sx * 13, 46, -1), (sx * 17, 52, -8), 1.6)
+    cristal(m, (-3, 46, 3), (-6, 60, -6), 2.6)                                         # dos esquirlas quebradas en el lomo,
+    cristal(m, (4, 46, 2), (9, 54, -5), 2.0)                                           # desparejas
+    # cabeza: bloque chico hundido entre los hombros, muy adelante y bajo, con dos rendijas de luz fría
+    bloque(-4.5, 39, 9, 9, 7, 7, oscuro=True)
+    for sx in (-1, 1):
+        m.box(sx * 2.4 - (2.5 if sx < 0 else 0), 41, 15.6, 2.5, 2, 1, (150, 235, 255))  # rendijas de luz fría
+        m.put(sx * 2.4 - (1 if sx < 0 else -1), 42, 15.8, BLANCO)
+    for k in range(5):                                                                # grieta que le cruza la cara
+        m.put(-2 + k, 44.5 - k * 0.6, 15.6, (170, 240, 255))
+    # brazos: cadenas de bloques que cuelgan hasta el suelo, y puños de glaciar con púas
+    for sx in (-1, 1):
+        bloque(sx * 17 - 3.5, 26, 0, 7, 10, 7, oscuro=True)                            # brazo
+        bloque(sx * 18 - 3.5, 15, 2, 7, 11, 7)                                         # antebrazo
+        bloque(sx * 18.5 - 5.5, 2, 2, 11, 13, 11, atrapado=True)                       # puño enorme
+        for k in range(6):
+            a = math.tau * k / 6
+            cristal(m, (sx * 18.5 + math.cos(a) * 5, 8 + (k % 3) * 2, 7.5 + math.sin(a) * 5),
+                    (sx * 18.5 + math.cos(a) * 9, 9 + (k % 3) * 2.5, 7.5 + math.sin(a) * 9), 1.3)
+    # vaho helado saliendo de las uniones y de la boca, y el suelo rajado a sus pies
+    for _ in range(50):
+        p = rnd.choice(((-12, 38, 4), (12, 38, 4), (-18, 15, 6), (18, 15, 6)))
+        m.put(p[0] + rnd.uniform(-3, 3), p[1] + rnd.uniform(-2, 6), p[2] + rnd.uniform(0, 6), NIEVE[2] if rnd.random() < 0.6 else HIELO[1])
+    for k in range(10):
+        a = math.tau * k / 10
+        for t in range(10, 26, 2):
+            m.put(math.cos(a + t * 0.04) * t, 0, math.sin(a + t * 0.04) * t * 0.8, (170, 240, 255) if t % 4 else HIELO[3])
+    return m
+
+
 def _rastro_puntas(m, rnd):
     """Rastro al caminar: a su paso salen PUNTAS DE HIELO del suelo (las más grandes delante, a los lados grandes,
     detrás más chicas y quebradas). Lo usan el Espectro Helado (guardado) y el Errante Glacial."""
@@ -290,32 +387,6 @@ def errante_glacial():
     return m
 
 
-# ============================================================================= 5. Gólem de Glaciar (el tanque)
-# Un gólem de roca oscura forrado de hielo, encorvado, con puños enormes que arrastra por el suelo. Por las grietas
-# le brilla un núcleo azul. Lento y muy duro; al golpear el piso suelta una onda de escarcha.
-def golem_glaciar():
-    m = nuevo()
-    ROCA = [(70, 78, 96), (58, 64, 80), (86, 94, 112)]
-    roca = lambda x, y, z: (HIELO[2] if h(x, y, z, 6) > 0.92 else ROCA[int(h(x, y, z) * 2.99)])
-    for sx in (-1, 1):                                                                # piernas cortas
-        bola(m, sx * 5, 4, 0, 3.6, 4.5, 3.6, roca)
-    bola(m, 0, 15, 0, 9.5, 8, 7, roca)                                                # torso ancho
-    bola(m, 0, 15, 5.4, 3.4, 3.4, 1.8, lambda x, y, z: HIELO[0] if math.dist((x, y), (0, 15)) < 1.8 else HIELO[2])   # núcleo
-    for k in range(6):                                                                # grietas que brillan desde el núcleo
-        a = math.tau * k / 6
-        for t in range(2, 9):
-            m.put(math.cos(a) * t, 15 + math.sin(a) * t * 0.8, 6.6 - t * 0.25, HIELO[2])
-    bola(m, 0, 21, -2, 8, 4, 6, lambda x, y, z: NIEVE[int(h(x, y, z) * 2.99)])        # nieve sobre los hombros
-    for k in range(5):                                                                # cristales en la espalda
-        cristal(m, ((k - 2) * 3, 21, -4), ((k - 2) * 4, 28 + (2 - abs(k - 2)) * 2, -7), 1.6)
-    bola(m, 0, 20, 5, 3.6, 3, 3, roca)                                                # cabeza chica hundida
-    for sx in (-1, 1):
-        m.box(sx * 1.6 - 1, 20.5, 7.6, 2, 1, 1, HIELO[0])
-        tubo(m, [(sx * 9, 18, 0), (sx * 12, 12, 3), (sx * 12, 6, 5)], [3.4, 3.0, 3.0], roca)   # brazos largos
-        bola(m, sx * 12, 4, 6, 4.4, 4.4, 4.6, lambda x, y, z: HIELO[1] if y > 5 and h(x, y, z) > 0.5 else roca(x, y, z))   # puños
-    return m
-
-
 # ============================================================================= 3. Cristarácnido (araña de hielo negro, la diabólica; antes Cristálido)
 # Una araña de hielo negro con venas rojas que brillan por dentro, como si tuviera sangre helada. El abdomen es un
 # bulbo de hielo oscuro cubierto de púas blancas y azules, con una grieta roja en forma de marca. Tiene ocho ojos
@@ -398,32 +469,6 @@ def cristalido(cria=False):
     for _ in range(160):
         a, r = rnd.uniform(0, math.tau), 12 * math.sqrt(rnd.random())
         m.put(math.cos(a) * r, 0, math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
-    return m
-
-
-# ============================================================================= 5. Gólem de Glaciar (el tanque)
-# Un gólem de roca oscura forrado de hielo, encorvado, con puños enormes que arrastra por el suelo. Por las grietas
-# le brilla un núcleo azul. Lento y muy duro; al golpear el piso suelta una onda de escarcha.
-def golem_glaciar():
-    m = nuevo()
-    ROCA = [(70, 78, 96), (58, 64, 80), (86, 94, 112)]
-    roca = lambda x, y, z: (HIELO[2] if h(x, y, z, 6) > 0.92 else ROCA[int(h(x, y, z) * 2.99)])
-    for sx in (-1, 1):                                                                # piernas cortas
-        bola(m, sx * 5, 4, 0, 3.6, 4.5, 3.6, roca)
-    bola(m, 0, 15, 0, 9.5, 8, 7, roca)                                                # torso ancho
-    bola(m, 0, 15, 5.4, 3.4, 3.4, 1.8, lambda x, y, z: HIELO[0] if math.dist((x, y), (0, 15)) < 1.8 else HIELO[2])   # núcleo
-    for k in range(6):                                                                # grietas que brillan desde el núcleo
-        a = math.tau * k / 6
-        for t in range(2, 9):
-            m.put(math.cos(a) * t, 15 + math.sin(a) * t * 0.8, 6.6 - t * 0.25, HIELO[2])
-    bola(m, 0, 21, -2, 8, 4, 6, lambda x, y, z: NIEVE[int(h(x, y, z) * 2.99)])        # nieve sobre los hombros
-    for k in range(5):                                                                # cristales en la espalda
-        cristal(m, ((k - 2) * 3, 21, -4), ((k - 2) * 4, 28 + (2 - abs(k - 2)) * 2, -7), 1.6)
-    bola(m, 0, 20, 5, 3.6, 3, 3, roca)                                                # cabeza chica hundida
-    for sx in (-1, 1):
-        m.box(sx * 1.6 - 1, 20.5, 7.6, 2, 1, 1, HIELO[0])
-        tubo(m, [(sx * 9, 18, 0), (sx * 12, 12, 3), (sx * 12, 6, 5)], [3.4, 3.0, 3.0], roca)   # brazos largos
-        bola(m, sx * 12, 4, 6, 4.4, 4.4, 4.6, lambda x, y, z: HIELO[1] if y > 5 and h(x, y, z) > 0.5 else roca(x, y, z))   # puños
     return m
 
 
