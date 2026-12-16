@@ -1,6 +1,6 @@
 """Monstruos de la zona de hielo (Cumbres Heladas): SOLO DISEÑO para aprobar, todavía no van al juego.
 
-Seis criaturas originales de Feral Wars, todas animales del frío, en el estilo vóxel de los monstruos
+Seis criaturas originales de Feral Wars (seres de hielo y nieve, no animales), en el estilo vóxel de los monstruos
 (herramientas/monstruos_diseno.py) y con las herramientas de modelado de los jefes (bola, tubo, cono...).
 Más chicos que los personajes. El frente mira a +Z.
 
@@ -41,197 +41,193 @@ def cristal(m, base, punta, r):
     cono(m, base, punta, r, f, r1=0.4)
 
 
-# ============================================================================= 1. Picofrío (pingüino patinador)
-# Un pingüino panzón que se tira de guata y patina hacia ti. Lleva una costra de hielo como casco con un pico de
-# carámbano, y la panza es una bola de nieve compacta. Débil, viene en grupos.
-def picofrio():
+# ============================================================================= 1. Escarchito (babosa de aguanieve)
+# Una gota grande de aguanieve medio derretida que rebota. Adentro se le ven trocitos de hielo flotando, y arriba le
+# crece un cristal como antena. Cara simple y pícara. Débil, salen muchos; al morir se parte en dos chiquitos.
+def escarchito():
     m = nuevo()
-    AZ = [(46, 62, 100), (36, 50, 84), (58, 76, 120)]
-    plumas = lambda x, y, z: AZ[int(h(x, y, z) * 2.99)]
-    bola(m, 0, 9, 0, 6.5, 8, 6, plumas)
-    bola(m, 0, 8, 2.2, 5, 6.5, 4.2, lambda x, y, z: NIEVE[int(h(x, y, z) * 2.99)])        # panza
-    bola(m, 0, 18, 1, 5, 4.6, 4.6, plumas)                                                   # cabeza
-    for k in range(5):                                                                       # costra de hielo en la cabeza
-        a = math.radians(-60 + k * 30)
-        cristal(m, (math.sin(a) * 3, 21, -1 + math.cos(a)), (math.sin(a) * 4.5, 25 + (2 - abs(k - 2)), -3), 1.2)
-    cono(m, (0, 17.5, 5), (0, 16.6, 9), 1.4, lambda x, y, z: HIELO[0] if z > 7.8 else (250, 180, 60))   # pico con punta de hielo
+    def gel(x, y, z):
+        if h(x, y, z, 2) > 0.93:
+            return HIELO[0]                                                          # trocitos de hielo adentro
+        return HIELO[2] if y > 6 + h(x, y, z) * 2 else HIELO[3]
+    bola(m, 0, 6, 0, 8, 6.5, 7.5, gel)
+    bola(m, 0, 1.2, 0, 9.5, 1.4, 9, lambda x, y, z: HIELO[3])                          # base aplastada
+    bola(m, -2.5, 9.5, 2, 2.2, 1.6, 2.2, HIELO[0])                                    # brillo
+    cristal(m, (0, 12, -1), (1, 18, -2), 1.6)
     for sx in (-1, 1):
-        ojo(m, sx * 2.2 - (1 if sx > 0 else 0) - 0.5, 18.5, 5.0)
-        m.put(sx * 2.5 - 0.5, 21, 4.6, NEGRO)                                                # ceja enojada
-        tubo(m, [(sx * 6, 12, 0), (sx * 8.5, 6, 1), (sx * 9, 3, 3)], [1.6, 1.3, 1.0], plumas)  # aletas
-        bola(m, sx * 2.6, 0.8, 2.5, 2, 0.8, 3, (240, 160, 50))                               # patas
-    bola(m, 0, 4, -5.5, 2.5, 1.4, 2, AZ[1])                                                  # colita
-    for k in range(10):                                                                      # rayitas de patinar
-        m.put(-3 + (k % 5) * 1.5, 0, -6 - (k // 5) * 2, HIELO[1])
+        m.box(sx * 2.6 - 1, 7, 7.2, 2, 2, 1, NEGRO); m.put(sx * 2.6 - 1, 8, 7.4, BLANCO)
+    m.box(-1.5, 4.5, 7.4, 3, 1, 1, (30, 50, 90))                                     # sonrisa pícara
+    m.put(2, 5.5, 7.2, (30, 50, 90))
+    for k in range(8):                                                                # charquito congelado
+        a = math.tau * k / 8
+        m.put(math.cos(a) * 11, 0, math.sin(a) * 10, HIELO[1])
     return m
 
 
-# ============================================================================= 2. Zorrina de Escarcha (zorro de la ventisca)
-# Zorra ártica rápida y esquiva. La cola es una nube de nieve en polvo que deja una estela, y en el lomo le crecen
-# escamas de escarcha. Ataca y se esconde en la ventisca.
-def zorrina():
+# ============================================================================= 2. Carámbalo (racimo de carámbanos con un ojo)
+# Un racimo de carámbanos que flota boca abajo, como una lámpara de hielo, con un solo ojo grande en el centro.
+# Dispara carámbanos desde lejos y se queda flotando fuera de alcance.
+def carambalo():
     m = nuevo()
-    pelo = lambda x, y, z: NIEVE[int(h(x, y, z) * 2.99)]
-    bola(m, 0, 11, 0, 4.6, 4.4, 9, pelo)
-    for sx, zz, ad in ((-1, 6, 2), (1, 6, -1), (-1, -6, -1), (1, -6, 2)):                    # patas en carrera
-        tubo(m, [(sx * 3, 9, zz), (sx * 3.2, 4, zz + ad), (sx * 3.2, 1, zz + ad * 1.4)], [1.7, 1.3, 1.2], pelo)
-        bola(m, sx * 3.2, 0.8, zz + ad * 1.4 + 1, 1.6, 0.8, 2, (190, 206, 226))
-    for z in range(-7, 7, 2):                                                                # escamas de escarcha en el lomo
-        cristal(m, (0, 14.5, z), (0, 17.5 - abs(z) * 0.15, z - 2), 1.0)
-    tubo(m, [(0, 13, 7), (0, 16, 10)], [3.4, 3.2], pelo)
-    bola(m, 0, 17, 12, 4, 3.6, 3.8, pelo)
-    cono(m, (0, 16, 14), (0, 15, 19), 2.0, pelo)                                             # hocico fino
-    bola(m, 0, 15.4, 19, 0.9, 0.8, 0.6, NEGRO)
-    for sx in (-1, 1):
-        ojo(m, sx * 2.2 - (1 if sx > 0 else 0) - 0.5, 17.5, 15.4, HIELO[3])
-        cono(m, (sx * 2.4, 20, 11.5), (sx * 3.4, 25, 10), 1.6, lambda x, y, z: HIELO[1] if y > 23 else NIEVE[1])   # orejas con punta helada
-    with je.en_parte(m, "cola"):
-        pts = curva((0, 12, -9), (0, 18, -16), (0, 24, -13), 10)                             # cola de nieve en polvo, alta
-        for i, p in enumerate(pts):
-            r = 2.4 + i * 0.25
-            bola(m, *p, r, r, r, lambda x, y, z: NIEVE[0] if h(x, y, z) > 0.3 else HIELO[1])
-        rnd = random.Random(3)
-        for _ in range(40):                                                                  # estela de copos
-            p = pts[rnd.randint(4, 10)]
-            m.put(p[0] + rnd.uniform(-6, 6), p[1] + rnd.uniform(-5, 5), p[2] - rnd.uniform(2, 9), HIELO[1] if rnd.random() < 0.5 else BLANCO)
+    bola(m, 0, 22, 0, 6.5, 5, 6.5, lambda x, y, z: HIELO[1] if h(x, y, z) > 0.4 else HIELO[2])
+    for k in range(9):                                                                # carámbanos colgando hacia abajo
+        a = math.tau * k / 9
+        r = 4.5 + (k % 2) * 1.5
+        b = (math.cos(a) * r, 20, math.sin(a) * r)
+        cristal(m, b, (b[0] * 1.1, 6 + (k % 3) * 3, b[2] * 1.1), 1.5)
+    cristal(m, (0, 18, 0), (0, 2, 0), 2.2)
+    for k in range(6):                                                                # corona de puntas arriba
+        a = math.tau * k / 6 + 0.3
+        cristal(m, (math.cos(a) * 4, 26, math.sin(a) * 4), (math.cos(a) * 7, 31, math.sin(a) * 7), 1.0)
+    # el ojo: blanco, iris azul oscuro y pupila rasgada vertical
+    bola(m, 0, 22.5, 5.6, 3.4, 3.4, 1.2, BLANCO)
+    bola(m, 0, 22.5, 6.4, 2.0, 2.4, 0.6, HIELO[4])
+    m.box(-0.5, 21, 7, 1, 3, 1, NEGRO)
+    m.put(-1.2, 23.8, 7, BLANCO)
+    for k in range(10):                                                               # párpado de escarcha arriba
+        m.put(-3.5 + k * 0.75, 25.6 - abs(k - 4.5) * 0.25, 6, NIEVE[0])
     return m
 
 
-# ============================================================================= 3. Colmorsa (morsa de colmillos de hielo)
-# Morsa gorda y pesada, el tanque de la zona. Sus colmillos son dos carámbanos enormes y en la espalda carga un
-# bloque de iceberg que la protege. Lenta, pero golpea fuerte con los colmillos y hace temblar el hielo.
-def colmorsa():
+# ============================================================================= 3. Tótem de Escarcha (torreta de bloques de hielo)
+# Tres bloques de hielo apilados, cada uno con una cara tallada distinta (serena, enojada, gritando). Está clavado al
+# piso y no se mueve: la cara de arriba escupe esquirlas en abanico. Hay que romperlo de cerca.
+def totem_escarcha():
     m = nuevo()
-    PIEL = [(150, 110, 96), (128, 92, 80), (170, 128, 110)]
-    piel = lambda x, y, z: PIEL[int(h(x, y, z) * 2.99)]
-    bola(m, 0, 9, -2, 11, 9, 13, piel)
-    bola(m, 0, 13, 9, 8.5, 8, 6.5, piel)                                                     # cabeza grande
-    bola(m, 0, 10, 14, 6.4, 4, 3.6, (186, 150, 130))                                         # morro
+    def bloque(y0, alto, ancho):
+        for x in range(-ancho, ancho):
+            for y in range(y0, y0 + alto):
+                for z in range(-ancho, ancho):
+                    borde = (abs(x + 0.5) > ancho - 1.2) + (y in (y0, y0 + alto - 1)) + (abs(z + 0.5) > ancho - 1.2) >= 2
+                    m.put(x, y, z, HIELO[1] if borde else (HIELO[2] if h(x, y, z) > 0.3 else HIELO[3]))
+    for x in range(-8, 8):                                                            # base de piedra con nieve
+        for z in range(-8, 8):
+            for y in range(0, 3):
+                m.put(x, y, z, NIEVE[1] if y == 2 else (90, 100, 118))
+    bloque(3, 9, 6)
+    bloque(12, 8, 5)
+    bloque(20, 8, 6)
+    ROJ = (40, 60, 110)
+    # cara de abajo: serena (ojos cerrados)
+    m.box(-4, 8, 6, 3, 1, 1, ROJ); m.box(1, 8, 6, 3, 1, 1, ROJ); m.box(-2, 5, 6, 4, 1, 1, ROJ)
+    # cara del medio: enojada
     for sx in (-1, 1):
-        for k in range(4):
-            m.put(sx * (2 + k), 10 + (k % 2), 17.4, (80, 60, 52))                           # bigotes gruesos
-        ojo(m, sx * 3.5 - (1 if sx > 0 else 0) - 0.5, 15.5, 14.6, NEGRO)
-        cristal(m, (sx * 2.6, 8, 15), (sx * 3.6, -3, 19), 1.6)                               # colmillos de carámbano
-        tubo(m, [(sx * 9, 5, 6), (sx * 13, 1, 9)], [2.6, 1.8], piel)                         # aletas delanteras
-    tubo(m, [(0, 4, -14), (0, 2, -20)], [4, 2], piel)
+        m.box(sx * 2.5 - 1, 16, 5, 2, 2, 1, HIELO[0]); m.put(sx * 2.5 - 1 + (1 if sx < 0 else 0), 18, 5, ROJ)
+    m.box(-2, 13.5, 5, 4, 1, 1, ROJ)
+    # cara de arriba: gritando, con ojos que brillan y la boca abierta de donde salen las esquirlas
     for sx in (-1, 1):
-        cono(m, (sx * 1, 2, -20), (sx * 6, 1, -23), 1.8, piel)                               # aletas de atrás
-    # iceberg en la espalda (su escudo)
-    for k in range(7):
-        a = math.tau * k / 7
-        b = (math.cos(a) * 5, 16, -3 + math.sin(a) * 6)
-        cristal(m, b, (b[0] * 1.2, 24 + h(k, 0, 0) * 6, b[2] * 1.1), 2.6)
-    cristal(m, (0, 16, -3), (0, 30, -4), 3.4)
+        m.box(sx * 3 - 1, 24.5, 6, 2, 2, 1, (255, 250, 200)); m.put(sx * 3 - 1, 25.5, 6.2, BLANCO)
+    m.box(-2, 21, 6, 4, 2.5, 1, NEGRO)
+    for k in range(5):
+        a = math.radians(-40 + k * 20)
+        cristal(m, (0, 22, 7), (math.sin(a) * 6, 22 + (k % 2), 7 + math.cos(a) * 7), 0.6)
+    for sx in (-1, 1):                                                                # alas de hielo talladas a los costados
+        cristal(m, (sx * 6, 24, 0), (sx * 12, 30, -1), 1.8)
+        cristal(m, (sx * 6, 22, 0), (sx * 11, 23, -1), 1.3)
+    cristal(m, (0, 28, 0), (0, 34, 0), 1.8)
     return m
 
 
-# ============================================================================= 4. Yetín (mono de las nieves)
-# Mono de pelo largo, de pie y con los brazos muy largos. Tiene las manos metidas en dos bloques de hielo que usa
-# como mazos, y la cara azul con los ojos chicos y furiosos. Grita y aplasta.
-def yetin():
+# ============================================================================= 4. Espectro de Ventisca (fantasma de nieve)
+# Una figura encapuchada hecha de ventisca, sin piernas: de la cintura para abajo es un remolino de nieve. Bajo la
+# capucha solo se ven dos luces frías. Lleva un farol con una llama azul que te va congelando si te quedas cerca.
+def espectro_ventisca():
     m = nuevo()
-    PELO = [(226, 232, 244), (204, 214, 232), (184, 196, 220)]
-    pelo = lambda x, y, z: PELO[int(h(x, y, z) * 2.99)]
-    CARA = (110, 150, 200)
-    for sx in (-1, 1):                                                                       # piernas cortas y anchas
-        tubo(m, [(sx * 3.5, 10, 0), (sx * 4, 3, 1), (sx * 4, 1, 2)], [3, 2.6, 2.6], pelo)
-        bola(m, sx * 4, 0.8, 3, 2.6, 1, 3.4, CARA)
-    bola(m, 0, 17, 0, 8, 9, 6.5, pelo)                                                       # torso peludo
-    for y in range(9, 24):                                                                   # mechones que cuelgan
-        for x in range(-8, 9, 2):
-            if h(x, y, 0, 2) > 0.7:
-                m.put(x, y - 1, 6.4 - abs(x) * 0.2, PELO[2])
-    bola(m, 0, 27, 2, 5.4, 5, 5, pelo)
-    bola(m, 0, 26, 6, 3.8, 3.2, 1.6, CARA)                                                   # cara azul
+    MANTO = [(196, 214, 236), (170, 190, 222), (150, 170, 206)]
+    manto = lambda x, y, z: MANTO[int(h(x, y, z) * 2.99)]
+    rnd = random.Random(5)
+    for y in range(4, 22):                                                            # manto que se deshace abajo
+        r = 3.5 + (22 - y) * 0.28
+        for k in range(int(r * 7)):
+            a = math.tau * k / (r * 7)
+            if y < 9 and h(k, y, 0, 3) > 0.55:
+                continue                                                              # flecos rotos
+            m.put(math.cos(a) * r, y, math.sin(a) * r * 0.85, manto(a, y, k))
+    for k in range(60):                                                               # remolino de nieve en vez de piernas
+        a = k * 0.55
+        r = 1 + k * 0.1
+        m.put(math.cos(a) * r, 4 - k * 0.06, math.sin(a) * r, BLANCO if k % 2 else HIELO[1])
+    bola(m, 0, 24, 0, 4.5, 4.5, 4.2, manto)                                           # capucha
+    cono(m, (0, 27, -2), (0, 31, -6), 2.0, manto)                                     # punta de la capucha
+    bola(m, 0, 23.5, 2.6, 3.0, 3.2, 1.6, (14, 18, 34))                                # hueco oscuro de la cara
     for sx in (-1, 1):
-        m.box(sx * 1.8 - (1 if sx > 0 else 0) - 0.5, 27, 7.4, 2, 1, 1, HIELO[0])            # ojitos furiosos
-        m.put(sx * 2.4 - 0.5, 28.4, 7.4, (60, 80, 120))
-        cono(m, (sx * 4, 30, 1), (sx * 7, 33, -1), 1.3, PELO[2])                             # pelo de punta
-        tubo(m, [(sx * 8, 23, 0), (sx * 12, 16, 3), (sx * 12.5, 8, 5)], [2.8, 2.4, 2.2], pelo)   # brazos largos
-        bola(m, sx * 12.5, 5, 6, 3.8, 3.8, 3.8, lambda x, y, z: HIELO[1] if h(x, y, z) > 0.45 else HIELO[2])   # puño de hielo
-        for k in range(3):
-            cristal(m, (sx * 12.5, 5, 6), (sx * (14 + k), 3 + k * 2.5, 10 - k), 1.0)
-    m.box(-1.5, 24, 7.4, 3, 1, 1, (40, 30, 50))                                              # boca gritando
-    m.box(-1, 23, 7.4, 2, 1, 1, BLANCO)
+        m.box(sx * 1.3 - 0.5, 24, 4.0, 1, 2, 1, HIELO[1]); m.put(sx * 1.3 - 0.5, 25, 4.2, BLANCO)
+    for sx, lleva in ((-1, False), (1, True)):                                        # brazos de manga larga
+        mano = (sx * 8, 15, 5)
+        tubo(m, [(sx * 4, 20, 0), (sx * 7, 17, 3), mano], [1.8, 1.6, 1.4], manto)
+        if lleva:                                                                     # farol con llama azul
+            tubo(m, [mano, (mano[0], mano[1] - 3, mano[2])], [0.4, 0.4], (90, 100, 130))
+            for y in range(int(mano[1]) - 9, int(mano[1]) - 3):
+                for x in (-2, 2):
+                    for z in (-2, 2):
+                        m.put(mano[0] + x * 0.8, y, mano[2] + z * 0.8, (90, 100, 130))
+            bola(m, mano[0], mano[1] - 6, mano[2], 1.4, 2.2, 1.4, lambda x, y, z: BLANCO if y > mano[1] - 6 else HIELO[2])
+    for _ in range(30):
+        m.put(rnd.uniform(-9, 9), rnd.uniform(2, 28), rnd.uniform(-8, 8), BLANCO)
     return m
 
 
-# ============================================================================= 5. Polilla Cristal (mariposa nocturna de hielo)
-# Polilla grande y peluda, blanca, con alas de cristal escarchado que tienen dibujos de copo. Vuela despacio y suelta
-# un polvo de escarcha que adormece. Ataca desde lejos.
-def polilla_cristal():
+# ============================================================================= 5. Gólem de Glaciar (el tanque)
+# Un gólem de roca oscura forrado de hielo, encorvado, con puños enormes que arrastra por el suelo. Por las grietas
+# le brilla un núcleo azul. Lento y muy duro; al golpear el piso suelta una onda de escarcha.
+def golem_glaciar():
     m = nuevo()
-    PELO = [(240, 238, 246), (220, 216, 232), (200, 194, 220)]
-    pelo = lambda x, y, z: PELO[int(h(x, y, z) * 2.99)]
-    tubo(m, [(0, 16, -6), (0, 17, 0), (0, 18, 4)], [2.6, 3.2, 3.0], pelo)
-    bola(m, 0, 19, 7, 3, 3, 2.8, pelo)
+    ROCA = [(70, 78, 96), (58, 64, 80), (86, 94, 112)]
+    roca = lambda x, y, z: (HIELO[2] if h(x, y, z, 6) > 0.92 else ROCA[int(h(x, y, z) * 2.99)])
+    for sx in (-1, 1):                                                                # piernas cortas
+        bola(m, sx * 5, 4, 0, 3.6, 4.5, 3.6, roca)
+    bola(m, 0, 15, 0, 9.5, 8, 7, roca)                                                # torso ancho
+    bola(m, 0, 15, 5.4, 3.4, 3.4, 1.8, lambda x, y, z: HIELO[0] if math.dist((x, y), (0, 15)) < 1.8 else HIELO[2])   # núcleo
+    for k in range(6):                                                                # grietas que brillan desde el núcleo
+        a = math.tau * k / 6
+        for t in range(2, 9):
+            m.put(math.cos(a) * t, 15 + math.sin(a) * t * 0.8, 6.6 - t * 0.25, HIELO[2])
+    bola(m, 0, 21, -2, 8, 4, 6, lambda x, y, z: NIEVE[int(h(x, y, z) * 2.99)])        # nieve sobre los hombros
+    for k in range(5):                                                                # cristales en la espalda
+        cristal(m, ((k - 2) * 3, 21, -4), ((k - 2) * 4, 28 + (2 - abs(k - 2)) * 2, -7), 1.6)
+    bola(m, 0, 20, 5, 3.6, 3, 3, roca)                                                # cabeza chica hundida
     for sx in (-1, 1):
-        bola(m, sx * 1.6, 19.5, 9, 1.4, 1.6, 1, HIELO[2])                                   # ojos compuestos
-        m.put(sx * 1.6, 20.5, 9.8, BLANCO)
-        tubo(m, [(sx * 1, 21.5, 8), (sx * 3, 26, 9), (sx * 5, 28, 7)], [0.5, 0.4, 0.3], PELO[2])   # antenas plumosas
-        for k in range(5):
-            m.put(sx * (2 + k * 0.6), 26 + k * 0.4, 8.6 - k * 0.3, PELO[1])
-    with je.en_parte(m, "ala_i"):
-        pass
-    for sx in (-1, 1):
-        with je.en_parte(m, "ala_d" if sx > 0 else "ala_i"):
-            for (cx, cy, rx, ry) in ((9, 22, 9, 8), (7, 11, 6, 5)):                           # ala de arriba y de abajo
-                for x in range(0, int(rx * 2) + 1):
-                    for y in range(-int(ry), int(ry) + 1):
-                        dx, dy = (x - rx) / rx, y / ry
-                        if dx * dx + dy * dy > 1:
-                            continue
-                        px, py = sx * (cx - rx + x + 1.5), cy + y
-                        borde = dx * dx + dy * dy > 0.8
-                        copo = (abs(dx) < 0.08 or abs(dy) < 0.08 or abs(abs(dx) - abs(dy)) < 0.08) and dx * dx + dy * dy < 0.35
-                        col = HIELO[0] if copo else (HIELO[3] if borde else (HIELO[1] if h(px, py, 0) > 0.4 else HIELO[2]))
-                        m.put(px, py, 0, col)
-    rnd = random.Random(8)
-    for _ in range(36):                                                                      # polvo de escarcha cayendo
-        m.put(rnd.uniform(-12, 12), rnd.uniform(0, 12), rnd.uniform(-3, 5), BLANCO if rnd.random() < 0.5 else HIELO[1])
+        m.box(sx * 1.6 - 1, 20.5, 7.6, 2, 1, 1, HIELO[0])
+        tubo(m, [(sx * 9, 18, 0), (sx * 12, 12, 3), (sx * 12, 6, 5)], [3.4, 3.0, 3.0], roca)   # brazos largos
+        bola(m, sx * 12, 4, 6, 4.4, 4.4, 4.6, lambda x, y, z: HIELO[1] if y > 5 and h(x, y, z) > 0.5 else roca(x, y, z))   # puños
     return m
 
 
-# ============================================================================= 6. Lobo Carámbano (el cazador de la manada)
-# Lobo flaco y gris azulado, de los que cazan en manada. Por el lomo y la cola le salen carámbanos afilados como una
-# cresta, y respira niebla helada. El más peligroso de los comunes: muerde y deja congelado.
-def lobo_carambano():
+# ============================================================================= 6. Remolino Gélido (ventisca viva)
+# Un tornadito de nieve que camina solo, con trozos de hielo dando vueltas adentro y una cara que aparece y
+# desaparece en el remolino. Te empuja y te deja lento.
+def remolino_gelido():
     m = nuevo()
-    PELO = [(130, 146, 170), (108, 124, 150), (156, 172, 196)]
-    pelo = lambda x, y, z: PELO[int(h(x, y, z) * 2.99)]
-    bola(m, 0, 13, 0, 5, 5, 10, pelo)
-    bola(m, 0, 12, 4, 5.4, 5.6, 5, lambda x, y, z: NIEVE[1] if y < 11 and z > 5 else pelo(x, y, z))   # pecho claro
-    for sx, zz in ((-1, 6), (1, 6), (-1, -7), (1, -7)):
-        tubo(m, [(sx * 3, 11, zz), (sx * 3.2, 5, zz + 1), (sx * 3.2, 1, zz + 1.5)], [2, 1.5, 1.4], pelo)
-        bola(m, sx * 3.2, 0.8, zz + 2.6, 1.8, 0.8, 2.2, PELO[1])
-    for z in range(-9, 8, 2):                                                                # cresta de carámbanos
-        cristal(m, (0, 17, z), (0, 21.5 - abs(z) * 0.12, z - 2.5), 1.3)
-    tubo(m, [(0, 15, 8), (0, 18, 12)], [3.6, 3.4], pelo)
-    bola(m, 0, 19, 13, 4.2, 3.8, 4, pelo)
-    tubo(m, [(0, 18, 15), (0, 17, 20)], [2.4, 1.8], pelo)                                    # hocico
-    bola(m, 0, 17.4, 20.2, 1, 0.8, 0.6, NEGRO)
-    m.box(-1.5, 15.6, 19.2, 3, 1, 1, (70, 24, 40))                                           # boca entreabierta
-    for sx in (-1, 1):
-        m.put(sx * 1.2 - 0.5, 15.4, 19.9, HIELO[0])                                          # colmillos de hielo
-        ojo(m, sx * 2.3 - (1 if sx > 0 else 0) - 0.5, 19.8, 16.6, HIELO[2], alto=1)
-        m.put(sx * 2.6 - 0.5, 21, 16.4, PELO[1])
-        cono(m, (sx * 2.4, 22, 12), (sx * 3, 26.5, 11), 1.5, pelo)                           # orejas
-    with je.en_parte(m, "cola"):
-        tubo(m, [(0, 14, -10), (0, 12, -15), (0, 9, -19)], [2, 1.8, 1.4], pelo)
-        for k in range(3):
-            cristal(m, (0, 13 - k * 2, -12 - k * 3), (0, 16 - k * 2, -15 - k * 3), 1.0)
-    for k in range(14):                                                                      # aliento de niebla helada
-        m.put(rnd_x := (k % 5) - 2, 16 + (k % 3), 22 + k * 0.5, NIEVE[0] if k % 2 else HIELO[1])
+    rnd = random.Random(12)
+    for k in range(520):                                                              # cono de nieve girando
+        t = k / 520
+        y = t * 28
+        r = 2 + t * 9
+        a = k * 0.37
+        m.put(math.cos(a) * r, y, math.sin(a) * r, BLANCO if (k // 7) % 2 else (NIEVE[2] if k % 3 else HIELO[1]))
+        if k % 2:
+            m.put(math.cos(a + 0.1) * (r - 1), y, math.sin(a + 0.1) * (r - 1), NIEVE[1])
+    for k in range(9):                                                                # trozos de hielo dando vueltas
+        a = rnd.uniform(0, math.tau); y = rnd.uniform(6, 24); r = 2 + y / 28 * 9 - 1
+        c = (math.cos(a) * r, y, math.sin(a) * r)
+        bola(m, *c, 1.4, 1.2, 1.4, HIELO[2])
+    for sx in (-1, 1):                                                                # cara en el remolino
+        m.box(sx * 2 - 1, 18, 7.2, 2, 2, 1, (40, 70, 130)); m.put(sx * 2 - 1, 19, 7.4, BLANCO)
+    m.box(-2, 14.5, 7.4, 4, 2, 1, (40, 70, 130))
+    for k in range(16):                                                               # nieve levantada en la base
+        a = math.tau * k / 16
+        m.put(math.cos(a) * 5, 0, math.sin(a) * 5, NIEVE[0])
+        m.put(math.cos(a) * 7, 0.5, math.sin(a) * 7, HIELO[1])
     return m
 
 
 MONSTRUOS = [
-    ("Picofrío", "pingüino patinador · débil, viene en grupo", "Se tira de guata y patina hacia ti", picofrio),
-    ("Zorrina de Escarcha", "zorra de la ventisca · rápida", "Muerde y se esconde en la nieve en polvo", zorrina),
-    ("Yetín", "mono de las nieves · fuerte", "Aplasta con sus puños de hielo", yetin),
-    ("Polilla Cristal", "polilla de hielo · ataca de lejos", "Su polvo de escarcha da sueño", polilla_cristal),
-    ("Lobo Carámbano", "lobo de manada · peligroso", "Su mordida te deja congelado", lobo_carambano),
-    ("Colmorsa", "morsa con iceberg · tanque", "Lenta; sus colmillos hacen temblar el hielo", colmorsa),
+    ("Escarchito", "aguanieve viva · débil, salen muchos", "Al morir se parte en dos chiquitos", escarchito),
+    ("Carámbalo", "racimo de carámbanos · tirador", "Flota lejos y dispara carámbanos", carambalo),
+    ("Remolino Gélido", "ventisca viva · molesta", "Te empuja y te deja lento", remolino_gelido),
+    ("Espectro de Ventisca", "fantasma de nieve · mago", "Su farol te va congelando si te quedas cerca", espectro_ventisca),
+    ("Tótem de Escarcha", "torreta de hielo · no se mueve", "La cara de arriba escupe esquirlas en abanico", totem_escarcha),
+    ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
 ]
 
 
@@ -261,7 +257,7 @@ def main():
     figs = []
     for nombre, tipo, hace, fn in MONSTRUOS:
         m = fn()
-        je.girar(m, 30)
+        je.girar(m, -70)                                       # tres cuartos con la cara hacia el que mira
         figs.append(je.vx.render(m, seed=3))
     esc = min(1.0, min(min((CW - 160) / f.width, (CH - 190) / f.height) for f in figs), (CH - 190) / ref.height)
     for i, ((nombre, tipo, hace, _), fig) in enumerate(zip(MONSTRUOS, figs)):
