@@ -97,6 +97,7 @@ var _especial: Node = null
 const VIDA_ANIMAL := preload("res://juego3d/combate/vida_animal.gd")
 var _vida: RefCounted = null      # minijefes animales con partes: parpadean, orejas, cola, ruidos (vida_animal.gd)
 const VIDA_HIELO := preload("res://juego3d/combate/vida_hielo.gd")
+const VIDA_SOMBRA := preload("res://juego3d/combate/vida_sombra.gd")
 var _hielo: Node3D = null         # monstruos de hielo del Glaciar: escarcha, luces, puntas, estallido (vida_hielo.gd)
 const TIRO_HIELO := preload("res://juego3d/combate/tiro_hielo.gd")
 var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos; tiro_hielo.gd)
@@ -145,6 +146,10 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 	if d.has("hielo"):
 		_hielo = VIDA_HIELO.new()
 		_hielo.preparar(self, str(d["hielo"]), calidad_actual)
+		add_child(_hielo)
+	elif d.has("sombra"):                                 # los de la Sombra: cuerpo_sombra.gd + vida_sombra.gd
+		_hielo = VIDA_SOMBRA.new()
+		_hielo.preparar(self, str(d["sombra"]), calidad_actual)
 		add_child(_hielo)
 	if d.has("distancia") and not replica:
 		_tiro = TIRO_HIELO.new()

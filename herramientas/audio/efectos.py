@@ -1017,6 +1017,125 @@ def _():
     return sala(y, 1.8, 0.3)
 
 
+# ---- monstruos de la Sombra (c_sombra, dic 2026; juego3d/combate/vida_sombra.gd)
+@ef("sombra_nube", -8)
+def _():
+    """Lunito: un 'uuuh' dormilón y tierno que sube y baja, con estrellitas."""
+    x = voz(520, 380, 0.55, "uwu", vib=0.03, curva=0.7) * 0.8
+    x = mix(x, chispas(0.6, 6, 5000, 9000, 0.25, semilla=301))
+    return sala(x, 0.6, 0.2)
+
+
+@ef("sombra_nube_muere", -6)
+def _():
+    """Lunito al morir: bostezo que baja y se apaga en polvo de estrellas."""
+    x = voz(480, 180, 0.9, "aou", vib=0.02, curva=1.4) * 0.8
+    x = mix(x, chispas(1.2, 14, 3000, 10000, 0.35, semilla=302))
+    return sala(x, 1.0, 0.3)
+
+
+@ef("sombra_chillido", -5)
+def _():
+    """Sombrajo: chillido agudo y áspero de diablillo, en tres golpes."""
+    partes = []
+    for k, (f0, f1) in enumerate(((1400, 2200), (1900, 1200), (2300, 900))):
+        v = voz(f0, f1, 0.14, "iai", ronco=0.5)
+        partes.append(np.pad(v, (int(k * 0.11 * SR), 0)))
+    x = mix(mix(*partes), crepitar(0.4, 200, 0.2, semilla=303))
+    return sala(x, 0.5, 0.15, oscuro=0.6)
+
+
+@ef("sombra_rezo", -6)
+def _():
+    """Heraldo: rezo grave en coro, como un canto al revés, con un zumbido."""
+    n, t = T(2.2)
+    x = coro(65.4, 2.2, 0.7, vocal="o") + coro(98.0, 2.2, 0.5, vocal="u") * 0.7 + coro(61.7, 2.2, 0.5, vocal="o") * 0.5
+    x = x[:n] if len(x) >= n else np.pad(x, (0, n - len(x)))
+    x = x * (0.6 + 0.4 * np.sin(2 * np.pi * 0.9 * t) ** 2)
+    x += soplido(2.2, 300, 120, 0.6, 0.3, semilla=304) * 0.3
+    return sala(x, 2.0, 0.45, oscuro=0.85)
+
+
+@ef("sombra_susurro", -7)
+def _():
+    """Doliente: susurro ronco, sílabas sin voz, que se arrastra."""
+    n, t = T(1.6)
+    x = np.zeros(n)
+    for k, (c0, c1) in enumerate(((2200, 3200), (1800, 2600), (2600, 3800), (1500, 2400))):
+        i = int((0.05 + k * 0.36) * SR)
+        sil = soplido(0.3, c0, c1, 0.5, 0.6, semilla=305 + k)
+        x[i:i + len(sil)] += sil[: n - i] * (0.8 if k % 2 else 1.0)
+    return sala(x, 1.4, 0.4, oscuro=0.6)
+
+
+@ef("sombra_cruje", -5)
+def _():
+    """Acechador: crujido de huesos del cuello, chasquidos secos que se juntan."""
+    n, t = T(0.7)
+    x = np.zeros(n)
+    for k, ti in enumerate((0.0, 0.08, 0.13, 0.22, 0.27, 0.41, 0.46)):
+        g = golpe_seco(900 + 300 * (k % 3), 300, 0.05, 0.9, 4500)
+        i = int(ti * SR)
+        x[i:i + len(g)] += g[: n - i] * (0.6 + 0.4 * (k % 2))
+    x = mix(x, crepitar(0.6, 80, 0.3, semilla=311))
+    return sala(x, 0.6, 0.2)
+
+
+@ef("sombra_grunido", -4)
+def _():
+    """Gruñido grave y húmedo (Acechador, Engendro)."""
+    n, t = T(1.3)
+    x = voz(70, 55, 1.3, "oaou", vib=0.08, ronco=0.9, curva=1.2)
+    x = x * (0.7 + 0.3 * np.sin(2 * np.pi * 23 * t))
+    x += paso_bajo(ruido(n, 312), 400) * 0.4 * np.sin(np.pi * t / 1.3)
+    return sala(x, 1.0, 0.3, oscuro=0.8)
+
+
+@ef("sombra_latido", -4)
+def _():
+    """Ojo del Abismo: latido doble, grave y húmedo."""
+    n, t = T(1.0)
+    x = np.zeros(n)
+    for ti, v in ((0.0, 1.0), (0.22, 0.7)):
+        g = golpe_seco(70, 40, 0.25, 0.3, 400)
+        i = int(ti * SR)
+        x[i:i + len(g)] += g[: n - i] * v
+    x = mix(x, burbujas(0.8, 5, 150, 400, semilla=313) * 0.15)
+    return sala(x, 0.8, 0.25, oscuro=0.9)
+
+
+@ef("sombra_roca", -4)
+def _():
+    """Gólem Abismal: rocas que se arrastran y crujen, con un retumbo."""
+    n, t = T(1.4)
+    x = paso_bajo(ruido(n, 314), 300) * 0.8 * (0.5 + 0.5 * np.sin(np.pi * t / 1.4))
+    x = mix(x, crepitar(1.4, 60, 0.6, semilla=315))
+    g = golpe_seco(60, 35, 0.5, 0.5, 300)
+    x[: len(g)] += g * 0.8
+    return sala(x, 1.2, 0.3, oscuro=0.85)
+
+
+@ef("sombra_grito", -3)
+def _():
+    """Engendro del Velo: alarido de muchas gargantas, desafinado."""
+    partes = []
+    for k, (f0, f1) in enumerate(((180, 120), (240, 150), (320, 210), (150, 95))):
+        partes.append(voz(f0, f1, 1.3, "aeao", vib=0.05 + 0.02 * k, ronco=0.6))
+    x = mix(mix(*partes), soplido(1.3, 3000, 600, 0.7, 0.5, semilla=316) * 0.4)
+    return sala(x, 1.5, 0.4, oscuro=0.7)
+
+
+@ef("sombra_muerte", -4)
+def _():
+    """Muerte de la Sombra: un suspiro que se va hacia adentro, con un golpe sordo."""
+    n, t = T(1.4)
+    x = soplido(1.4, 200, 3000, 0.7, 0.9, semilla=317, curva=0.6)[::-1] * 0.9
+    x = mix(x, voz(160, 60, 1.2, "aou", ronco=0.7) * 0.5)
+    g = golpe_seco(80, 40, 0.3, 0.4, 500)
+    x[-len(g):] += g * 0.7
+    return sala(x, 1.4, 0.35, oscuro=0.85)
+
+
 # ------------------------------------------------------------------ main
 if __name__ == "__main__":
     nombres = sys.argv[1:] or list(EF)

@@ -208,7 +208,7 @@ func _process(delta: float) -> void:
 	var ko: bool = str(m.get("_estado")) == "ko"
 	if ko and not _muerto:
 		_muerto = true
-		_estallar(m.global_position + Vector3.UP * alto * 0.5, alto)
+		_al_morir()
 		for h in get_children():
 			if h is CPUParticles3D:
 				(h as CPUParticles3D).emitting = false
@@ -220,7 +220,7 @@ func _process(delta: float) -> void:
 	var modelo: Node3D = m.get("_modelo")
 	if modelo != _modelo_cuerpo:
 		_modelo_cuerpo = modelo
-		_cuerpo = CuerpoHielo.new()
+		_cuerpo = _nuevo_cuerpo()
 		if not _cuerpo.preparar(m, tipo, modelo):
 			_cuerpo = null                                    # modelo liviano (calidad 3): no se anima
 	if _cuerpo != null:
@@ -233,11 +233,12 @@ func _process(delta: float) -> void:
 				_estallar(m.global_position + Vector3.UP * 0.05, 0.35, 6)
 			_en_suelo = abajo
 	if _muerto:
+		_muerte(delta)
 		return
 	_destello = maxf(0.0, _destello - delta * 4.0)
 	# luces vivas
 	if _luz != null and _luz.visible:
-		var e := _luz_base
+		var e := _luz_viva(_luz_base)
 		match tipo:
 			"espectro":                                       # farol que titila como llama de almas
 				e *= 0.75 + 0.25 * sin(_t * 11.0) * sin(_t * 4.3 + 1.0) + randf() * 0.12
@@ -258,8 +259,35 @@ func _process(delta: float) -> void:
 				_brotar_puntas()
 			elif tipo == "golem" and _calidad < 3:
 				_estallar(m.global_position + Vector3.UP * 0.1, 0.6, 10)
+			else:
+				_al_pisar()
 	else:
 		_cada = minf(_cada, 0.05)
+
+
+## Ganchos para los hijos (vida_sombra.gd): el cuerpo, la muerte, cada paso y la luz.
+func _nuevo_cuerpo() -> CuerpoHielo:
+	return CuerpoHielo.new()
+
+
+func _al_morir() -> void:
+	_estallar(m.global_position + Vector3.UP * alto * 0.5, alto)
+
+
+func _muerte(_delta: float) -> void:
+	pass
+
+
+func _al_pisar() -> void:
+	pass
+
+
+func _luz_viva(e: float) -> float:
+	return e
+
+
+func _tonos() -> Array:
+	return TONOS.get(tipo, TONOS["flota"])
 
 
 ## Cuando el golpe llega: el Errante hace brotar un anillo de puntas delante; el Gólem y el Escarchito levantan
@@ -499,7 +527,7 @@ func _estallar(donde: Vector3, tam: float, cantidad := 0) -> void:
 	var padre := m.get_parent() if m != null and m.get_parent() != null else get_parent()
 	if padre == null:
 		return
-	var c: Array = TONOS.get(tipo, TONOS["flota"])
+	var c: Array = _tonos()
 	var n := cantidad if cantidad > 0 else int(clampf(tam * 14.0, 12.0, 60.0))
 	var p := _particulas(n, 0.9, c[0], clampf(tam * 0.08, 0.05, 0.22))
 	p.preprocess = 0.0

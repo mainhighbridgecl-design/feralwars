@@ -188,6 +188,12 @@ def main():
         if que == "centro" and hielo:
             rh = random.Random(6100 + SEM)
             salida += list(_minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, rh, E, OX, OZ, hielo))
+    # los minijefes de la Sombra (Ojo del Abismo, Gólem Abismal, Engendro del Velo; dic 2026), al final, con su azar
+    sombra = [(m["id"], "c_sombra") for m in lista if m.get("sombra") and m["rango"] != "normal"]
+    for que, (T, celda, lejos_de, mazmorras, jefes, E, OX, OZ, SEM) in nuevos_mj:
+        if que == "centro" and sombra:
+            rs = random.Random(6200 + SEM)
+            salida += list(_minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, rs, E, OX, OZ, sombra))
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump({"nota": "Campamentos extra para farmear (herramientas/campamentos.py). Se suman a los de mundo/indice.json.",
                    "monstruos": salida}, f, ensure_ascii=False, indent=1)

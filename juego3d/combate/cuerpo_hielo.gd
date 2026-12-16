@@ -43,6 +43,7 @@ var _rng := RandomNumberGenerator.new()
 var _w_tcarga := 0.0               # ataque a distancia (tiro_hielo.gd): carga y disparo
 var _w_tiro := 0.0
 const CARGA_TIRO := {"caramb": 0.48, "llama": 0.67, "fila": 0.54, "tela": 0.6, "penasco": 0.62, "rayo": 0.69}
+var _dt := 0.0                     # el delta del cuadro (para los hijos)
 var golpe_ahora := false           # vida_hielo.gd lo lee: true en el cuadro en que el golpe llega al suelo
 var _golpe_antes := 0.0
 
@@ -86,6 +87,7 @@ func vivir(delta: float) -> void:
 	if m == null or not is_instance_valid(m):
 		return
 	_t += delta
+	_dt = delta
 	_rot.clear()
 	_pos.clear()
 	_esc.clear()
@@ -121,12 +123,34 @@ func vivir(delta: float) -> void:
 	var tiro := m.get_node_or_null("TiroHielo")         # mientras lanza a distancia no hace acciones de espera
 	var ocupado := (tiro != null and float(tiro.get("progreso")) >= 0.0) or _w_andar > 0.3 or _w_carga > 0.05 or _w_golpe > 0.05 or _w_esp > 0.05 or ko
 	# pasos: una zancada cada `paso` bloques
-	var paso := maxf(0.35, alto * (0.32 if tipo in ["puntas", "golem", "vigia"] else 0.5))
-	if tipo in ["arana", "cria"]:
-		paso = maxf(0.25, alto * 0.45)
+	var paso := _largo_paso()
 	_fase += delta * (vel / paso) * PI * (1.0 if andando else 0.35 * _w_andar)
 	_mirar(delta, ocupado)
 	_acciones(delta, ocupado)
+	_cuerpo_tipo()
+	_tiro(delta)
+	_aplicar()
+
+
+## Largo de una zancada (bloques). Los hijos (cuerpo_sombra.gd) la cambian para sus tipos.
+func _largo_paso() -> float:
+	if tipo in ["arana", "cria"]:
+		return maxf(0.25, alto * 0.45)
+	return maxf(0.35, alto * (0.32 if tipo in ["puntas", "golem", "vigia"] else 0.5))
+
+
+## Las acciones de espera del tipo (nombre -> duración). Los hijos agregan las suyas.
+func _lista_acciones() -> Dictionary:
+	return ACCIONES.get(tipo, {})
+
+
+## Fracción del lanzamiento a distancia que es carga, por tipo de tiro.
+func _carga_tiro(que: String) -> float:
+	return float(CARGA_TIRO.get(que, 0.5))
+
+
+## Mueve las piezas según el tipo (cada cuadro). Los hijos la reemplazan para sus tipos.
+func _cuerpo_tipo() -> void:
 	match tipo:
 		"rebote":
 			_escarchito()
@@ -142,8 +166,6 @@ func vivir(delta: float) -> void:
 			_golem()
 		"vigia":
 			_vigia()
-	_tiro(delta)
-	_aplicar()
 
 
 # ------------------------------------------------------------------ capas
@@ -204,7 +226,7 @@ func _acciones(delta: float, ocupado: bool) -> void:
 		return
 	_espera -= delta
 	if _espera <= 0.0:
-		var lista: Dictionary = ACCIONES.get(tipo, {})
+		var lista: Dictionary = _lista_acciones()
 		if lista.is_empty():
 			return
 		var nombres: Array = lista.keys()
@@ -590,7 +612,7 @@ func _tiro(delta: float) -> void:
 		p = float(tiro.get("progreso"))
 		que = str(tiro.get("tipo"))
 		sale = tiro.get("disparo") == true
-	var cf: float = float(CARGA_TIRO.get(que, 0.5))
+	var cf: float = _carga_tiro(que)
 	var c := 0.0
 	if p >= 0.0:
 		c = smoothstep(0.0, cf, p) * (1.0 - smoothstep(cf, minf(1.0, cf + 0.3), p))
@@ -602,6 +624,11 @@ func _tiro(delta: float) -> void:
 	var tg := _w_tiro
 	if tc < 0.001 and tg < 0.001:
 		return
+	_pose_tiro(tc, tg)
+
+
+## Pose del ataque a distancia: tc = carga (0..1), tg = disparo (1 al salir, baja solo).
+func _pose_tiro(tc: float, tg: float) -> void:
 	match tipo:
 		"flota":                                        # carámbanos: apuntan al frente y salen de a uno
 			_o("nucleo", Vector3(0, alto * 0.05 * tc, -alto * 0.08 * tc - alto * 0.06 * tg))

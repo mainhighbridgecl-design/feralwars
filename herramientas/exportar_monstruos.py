@@ -32,7 +32,8 @@ ex = _cargar("exportar_3d", "exportar_3d.py")
 md = _cargar("monstruos_diseno", "monstruos_diseno.py")
 mj = _cargar("minijefes_monturas", "minijefes_monturas.py")
 mn = _cargar("minijefes_nuevos", "minijefes_nuevos.py")          # águila, hiena, armadillo, cangrejo ermitaño, pantera
-mh3 = _cargar("monstruos_hielo_3d", "monstruos_hielo_3d.py")    # los 8 de hielo del Glaciar (c_glaciar); modelos: ese script
+mh3 = _cargar("monstruos_hielo_3d", "monstruos_hielo_3d.py")
+mo3 = _cargar("monstruos_oscuridad_3d", "monstruos_oscuridad_3d.py")  # los 8 de la Sombra (c_sombra); modelos: ese script    # los 8 de hielo del Glaciar (c_glaciar); modelos: ese script
 
 # id, nombre, función del diseño, zona, nivel (1..50), rango ("normal" | "minijefe" | "jefe"), agresivo, velocidad (bloques/s)
 MONSTRUOS = [
@@ -187,6 +188,21 @@ def main():
             d["especial"] = especial
         if mid in mh3.DISTANCIA:
             d["distancia"] = mh3.DISTANCIA[mid]                  # ataque a distancia (tiro_hielo.gd)
+        d.update(stats(nivel, rango))
+        datos.append(d)
+    # Monstruos de la Sombra (diseños de monstruos_oscuridad.py, modelos de monstruos_oscuridad_3d.py): "sombra" dice qué
+    # cuerpo vivo les pone juego3d/combate/cuerpo_sombra.gd y qué efectos vida_sombra.gd.
+    for (mid, nombre, nivel, rango, agresivo, vel, tipo, especial) in mo3.OSCURIDAD:
+        alto, radio = mo3.medidas_de(mid)
+        r = min(radio, 2.4)
+        d = {"id": mid, "nombre": nombre, "zona": "c_sombra", "zonas": ["c_sombra"], "nivel": nivel, "rango": rango,
+             "agresivo": agresivo, "velocidad": vel, "alto": round(alto, 3), "radio": round(r, 3),
+             "alcance": round(max(1.2, r + 0.9), 2), "enfriamiento": 1.3 if mid == "sombrajo" else (1.6 if rango == "normal" else 2.0),
+             "reaparece": REAPARECE[rango] * (3 if mid == "engendro_velo" else 1), "sombra": tipo}
+        if especial:
+            d["especial"] = especial
+        if mid in mo3.DISTANCIA:
+            d["distancia"] = mo3.DISTANCIA[mid]
         d.update(stats(nivel, rango))
         datos.append(d)
     ruta = os.path.join(RAIZ, "juego", "datos", "monstruos.json")

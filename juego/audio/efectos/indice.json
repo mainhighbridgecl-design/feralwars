@@ -105,6 +105,17 @@
   "perro_olfatear": -12,
   "disparo_pistola": -6,
   "disparo_rifle": -4,
-  "cambio_arma": -8
+  "cambio_arma": -8,
+  "sombra_nube": -8,
+  "sombra_nube_muere": -6,
+  "sombra_chillido": -5,
+  "sombra_rezo": -6,
+  "sombra_susurro": -7,
+  "sombra_cruje": -5,
+  "sombra_grunido": -4,
+  "sombra_latido": -4,
+  "sombra_roca": -4,
+  "sombra_grito": -3,
+  "sombra_muerte": -4
  }
 }
