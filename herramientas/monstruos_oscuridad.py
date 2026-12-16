@@ -302,12 +302,34 @@ def ojo_abismo():
             return ROJO[1]                                                            # venas
         return (64, 40, 84) if h(x, y, z, 6) > 0.5 else (52, 32, 70)
     bola(m, 0, 26, 0, 8.5, 8.5, 8.5, globo)
-    for k in range(6):                                                                # tentáculos que cuelgan
-        a = math.tau * k / 6
-        b = (math.cos(a) * 3, 14, math.sin(a) * 3)
+    PULPO = [(40, 22, 58), (56, 30, 80), (30, 16, 44), (72, 40, 100)]
+    for k in range(11):                                                               # muchos tentáculos grandes y gordos
+        a = math.tau * k / 11 + 0.15
+        sube = k % 4 == 1                                                             # algunos se alzan por los lados
+        b = (math.cos(a) * 4.5, 15.5, math.sin(a) * 4.5)
         pieza(m, "tent%d" % k, b)
-        pts = curva(b, (math.cos(a) * 7, 7, math.sin(a) * 7), (math.cos(a + 0.6) * 4, 0.5, math.sin(a + 0.6) * 4), 12)
-        tubo(m, pts, [1.4 - i * 0.1 for i in range(len(pts))], lambda x, y, z: VIOLETA[3] if h(x, y, z, 8) > 0.75 else SOMBRA[1])
+        largo = 1.0 + (k % 3) * 0.18
+        if sube:
+            p1 = (math.cos(a) * 15, 18, math.sin(a) * 15)
+            p2 = (math.cos(a + 0.5) * 19, 30 + (k % 2) * 4, math.sin(a + 0.5) * 19)
+        else:
+            p1 = (math.cos(a) * 11 * largo, 8, math.sin(a) * 11 * largo)
+            p2 = (math.cos(a + 0.7) * 15 * largo, 0.8, math.sin(a + 0.7) * 15 * largo)
+        pts = curva(b, p1, p2, 22)
+        n = len(pts)
+        radios = [3.2 * (1 - i / n) ** 0.8 + 0.5 for i in range(n)]
+        lado = (math.cos(a + math.pi), 0, math.sin(a + math.pi))                      # las ventosas miran hacia adentro
+
+        def piel(x, y, z, a=a):
+            return PULPO[3] if h(x, y, z, 70) > 0.9 else PULPO[int(h(x, y, z, 71) * 2.99)]
+        tubo(m, pts, radios, piel)
+        for i in range(3, n - 2, 2):                                                  # ventosas violetas en hilera
+            p, r = pts[i], radios[i]
+            for t in (-0.5, 0.5):
+                q = (p[0] + lado[0] * r * 0.85 + t * lado[2] * r * 0.6, p[1] - r * 0.5 * (0 if sube else 1),
+                     p[2] + lado[2] * r * 0.85 - t * lado[0] * r * 0.6)
+                bola(m, q[0], q[1], q[2], max(0.5, r * 0.35), max(0.5, r * 0.35), max(0.5, r * 0.35),
+                     lambda x, y, z: VIOLETA[1] if h(x, y, z, 72) > 0.4 else VIOLETA[2])
     pieza(m, "fuera")
     for _ in range(30):
         m.put(rnd.uniform(-14, 14), rnd.uniform(10, 46), rnd.uniform(-14, 14), VIOLETA[2])
@@ -735,7 +757,7 @@ MONSTRUOS = [
     ("Linterna Hueca", "farol roto que flota · tirador", "Se queda lejos y escupe fuego de sombra", linterna_hueca),
     ("Doliente", "segador de almas · tirador", "Orbes de pena que ciegan · guadaña", doliente_segador),
     ("Acechador del Umbral", "sin cara, boca en el pecho", "Garras de sombra salen bajo tus pies", acechador),
-    ("Ojo del Abismo", "minijefe · ojo en una jaula de costillas", "Rayo de abismo · tentáculos", ojo_abismo),
+    ("Ojo del Abismo", "minijefe · ojo en jaula, muchos tentáculos", "Rayo de abismo · latigazos de tentáculos", ojo_abismo),
     ("Gólem Abismal", "minijefe · rocas que flotan unidas por el abismo", "Tira orbes de vacío en arco", golem_abismal),
     ("Engendro del Velo", "minijefe · masa de brazos y bocas", "Manos del abismo bajo el jugador", engendro_velo),
 ]
