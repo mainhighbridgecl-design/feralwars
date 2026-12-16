@@ -19,7 +19,9 @@ cualquier personaje forja desde el menú las piezas de su raza para cada tramo d
 - Usables: poción de vida por tramo (cura un % de la vida máxima, más por tramo) y pergamino de regreso (a la base).
 - Cartas: una por monstruo (todos con la misma probabilidad, PROB_CARTA). Se ponen en las ranuras de las piezas
   (según la rareza: RANURAS) que digan en "pieza" ("cualquiera" = en cualquier slot). Las de jefe valen una sola vez
-  en todo el equipo; sacar una carta de una pieza la rompe. Efectos (claves de "efectos"):
+  en todo el equipo; sacar una carta de una pieza cuesta oro (SACAR_CARTA_ORO x tramo de la carta) y la carta vuelve
+  a la bolsa. Además de la probabilidad, cada monstruo tiene una barra de carta: cada derrota con botín la llena un
+  poco (BARRA_CARTA: derrotas para llenarla según el rango) y al llenarse entrega la carta. Efectos (claves de "efectos"):
     stats {stat: n}          puntos de stat
     vida, mana, velocidad, vel_ataque, poder, danio, recibido, critico_danio   % (recibido es negativo)
     salto                    bloques
@@ -33,6 +35,9 @@ cualquier personaje forja desde el menú las piezas de su raza para cada tramo d
     duracion {estado: mult}  los estados sobre ti duran mult
     regeneracion             multiplica la regeneración de vida
     quemado_doble            tus quemaduras duran el doble
+- Refinado (REFINADO): cada pieza sube de +1 a +10 con oro y comunes de su tramo (desde +6 también una esencia). Cada
+  nivel suma un 10% a sus bonos. Los primeros niveles siempre salen; desde +5 puede fallar, y al fallar la pieza baja
+  un nivel (nunca se rompe). En las piezas se guarda como "+N" después del id: "id|+3|carta".
 - Monturas (MONTURAS): las mismas para todas las razas y los dos bandos. Se crean con materiales de montura que solo
   sueltan los minijefes y jefes (cada uno el suyo, MATERIALES_MONTURA; las versiones fuertes del continente central
   sueltan el del monstruo en que se basan). Salen en "monturas", "materiales_montura" y "botin_montura".
@@ -118,6 +123,17 @@ MONTURAS_ESPECIALES = {"dragon_especial": "dragon_esmeralda"}
 
 PROB_CARTA = 0.0001                          # 0,01% por derrota, igual para todos (también minijefes y jefes)
 RANURAS = {"normal": 1, "superior": 1, "epico": 2, "legendario": 3}
+SACAR_CARTA_ORO = 50                         # oro por tramo de la carta para sacarla de una pieza sin romperla
+BARRA_CARTA = {"normal": 500, "minijefe": 60, "jefe": 15}   # derrotas con botín para llenar la barra de carta
+REFINADO = {
+    "max": 10,
+    "exito": [1, 1, 1, 1, 0.9, 0.75, 0.6, 0.45, 0.3, 0.2],   # probabilidad de subir a +1, +2, ... +10
+    "bono_por_nivel": 0.1,                   # cada nivel suma este tanto de cada bono de la pieza (redondeado)
+    "oro_por_nivel": 10,                     # oro = oro_por_nivel x nivel al que sube x tramo de la pieza
+    "comun_por_nivel": 2,                    # comun_a del tramo de la pieza = comun_por_nivel x nivel al que sube
+    "esencia_desde": 6,                      # desde este nivel también pide 1 esencia del tramo
+    "falla_baja": 1,                         # niveles que baja la pieza si falla (sin bajar de +0)
+}
 
 # monstruo -> (pieza, efectos, texto)
 CARTAS = {
@@ -296,6 +312,9 @@ def main():
         "cartas": cartas,
         "prob_carta": PROB_CARTA,
         "ranuras": RANURAS,
+        "sacar_carta_oro": SACAR_CARTA_ORO,
+        "barra_carta": BARRA_CARTA,
+        "refinado": REFINADO,
         "materiales_montura": materiales_montura,
         "botin_montura": dict(BOTIN_MONTURA, por_monstruo={mid: v[0] for mid, v in MATERIALES_MONTURA.items()}),
         "monturas": monturas,

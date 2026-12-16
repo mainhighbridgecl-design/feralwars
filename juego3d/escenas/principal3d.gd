@@ -205,6 +205,7 @@ func _ready() -> void:
 			hud.avisar_botin("+%d de oro" % ganado, Color(1.0, 0.85, 0.35), hud.ICONO_ORO)
 		_guardar_local())
 	Red.mercado_aviso.connect(_al_aviso_mercado)
+	Red.refinado.connect(_al_refinar)
 	# ciclo de día y noche (40 min, solo visual: no da ventaja a ningún bando); maneja el cielo, la luz y el ícono del HUD
 	var ciclo := preload("res://juego3d/ambiente/ciclo_dia_noche.gd").new()
 	ciclo.name = "CicloDiaNoche"
@@ -393,9 +394,20 @@ func _al_aviso_mercado(d: Dictionary) -> void:
 	match str(d.get("accion", "")):
 		"vendiste": texto = "Vendiste %s por %d de oro" % [nombre, int(d.get("oro", 0))]
 		"compraste": texto = "Compraste %s" % nombre
+		"carta_sacada": texto = "Sacaste %s de la pieza por %d de oro" % [nombre, int(d.get("oro", 0))]
 	hud.avisar_botin(texto, Color(1.0, 0.85, 0.35), Progresion.icono(cosa) if cosa != "" else null)
 	if str(d.get("accion", "")) == "vendiste":
 		Son.ef("moneda")
+
+
+## Resultado del refinado (en línea lo manda el servidor; sin conexión, Red).
+func _al_refinar(d: Dictionary) -> void:
+	var n := int(d.get("nivel", 0))
+	if bool(d.get("ok", false)):
+		hud.avisar_botin("¡Refinado a +%d!" % n, Color(1.0, 0.85, 0.35), null)
+		Son.ef("botin_epico")
+	else:
+		hud.avisar_botin("El refinado falló: la pieza quedó en +%d" % n, Color(0.9, 0.45, 0.4), null)
 
 
 ## Perdió contra un monstruo: queda KO un momento y vuelve a la base de su bando con la vida llena.
@@ -449,7 +461,7 @@ func _al_ganar_exp(cantidad: int) -> void:
 
 ## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
 func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
-	if motivo not in ["compra", "mercado", "aventura", "reinicio", "reconexion"]:   # compras del Battleground y del mercado también llegan por aquí; reconexion: volvió a entrar y sigue con lo que tenía el servidor
+	if motivo not in ["compra", "mercado", "aventura", "reinicio", "reconexion", "refinado", "carta"]:   # compras del Battleground y del mercado también llegan por aquí; reconexion: volvió a entrar y sigue con lo que tenía el servidor
 		push_warning("El servidor corrigió el progreso: " + motivo)
 	Red.progreso.desde_diccionario(d)
 	Red.progreso.cambio.emit()

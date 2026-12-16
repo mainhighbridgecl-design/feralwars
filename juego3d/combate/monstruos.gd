@@ -269,6 +269,9 @@ func _soltar_botin(d: Dictionary) -> void:
 	# carta del monstruo: la misma probabilidad para todos (también minijefes y jefes)
 	if randf() < float(f.get("prob_carta", 0.0001)) and not Progresion.carta("carta_" + str(d.get("id", ""))).is_empty():
 		_sumar(sale, "carta_" + str(d["id"]), 1)
+	# barra de carta (como Ragnarok Origin): cada derrota con botín la llena un poco; llena, entrega la carta
+	if Red.progreso.sumar_barra(str(d.get("id", "")), rango):
+		_sumar(sale, "carta_" + str(d["id"]), 1)
 	for id in sale:
 		var entro := Red.progreso.recibir_cosa(id, int(sale[id]))
 		botin.emit(id, "%d" % entro if entro > 0 else "lleno")

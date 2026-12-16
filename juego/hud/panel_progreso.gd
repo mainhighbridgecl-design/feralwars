@@ -74,6 +74,8 @@ var _forjado := ""                  # la última pieza forjada (para ofrecer Equ
 var _ranura := -1                   # ranura de carta tocada en la ficha del objeto (-1 ninguna)
 var _donde := ""                    # forja: material del que se muestra "Dónde conseguirlo" ("" = cerrado)
 var _donde_pagina := 0
+var _libro := false                 # forja: ventana "Libro de monstruos" abierta (los del tramo mostrado)
+var _libro_pagina := 0
 var _carta_elegida := ""            # carta de la bolsa tocada para ponerla (se ve su efecto antes de Poner)
 var _seleccion := ""                # id de la habilidad mostrada en la ficha
 var _rama_vista := 0                # pestaña Habilidades: la rama que se ve (0..2)
@@ -1417,6 +1419,7 @@ func _prueba() -> Dictionary:
 
 func _armar_equipo() -> void:
 	var p := progreso
+	_refrescar_seleccion()
 	# --- izquierda: el personaje en 3D con lo puesto, girando dentro de un arco, y los 5 slots alrededor
 	var arco := Panel.new()
 	var ea := StyleBoxFlat.new()
@@ -1594,7 +1597,30 @@ func _casilla(id: String, tam: Vector2, slot := "", indice := -1) -> TextureButt
 		sello.size = tam
 		sello.mouse_filter = MOUSE_FILTER_IGNORE
 		b.add_child(sello)
+		var refino := Progresion.refinado_de(id)
+		if refino > 0:                       # refinado: "+N" en la esquina de arriba
+			b.tooltip_text = Progresion.nombre_pieza(id)
+			var lr := _etiqueta("+%d" % refino, maxi(16, int(tam.y * 0.22)), DORADO)
+			lr.position = Vector2(tam.x * 0.55, 2)
+			lr.size = Vector2(tam.x * 0.42, tam.y * 0.3)
+			lr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			lr.mouse_filter = MOUSE_FILTER_IGNORE
+			lr.name = "Refinado"
+			b.add_child(lr)
 	return b
+
+
+## La pieza elegida puede haber cambiado (refinado o carta sacada por el servidor): se vuelve a leer de su lugar.
+func _refrescar_seleccion() -> void:
+	if _sel_objeto.is_empty():
+		return
+	var de := str(_sel_objeto.get("de", ""))
+	var clave = _sel_objeto.get("slot", "") if de == "equipo" else _sel_objeto.get("indice", -1)
+	var ahora := progreso._pieza_en(de, clave)
+	if ahora == "":
+		_sel_objeto = {}
+	elif Progresion.base_de(ahora) == Progresion.base_de(str(_sel_objeto.get("id", ""))):
+		_sel_objeto["id"] = ahora
 
 
 func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
@@ -1613,13 +1639,13 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 		caja.add_child(l)
 		return
 	var rareza := str(o.get("rareza", "normal"))
-	var n := _etiqueta(str(o["nombre"]), 34, COLOR_RAREZA[rareza])
+	var n := _etiqueta(Progresion.nombre_pieza(id), 34, COLOR_RAREZA[rareza])
 	n.position = Vector2(30, 16)
 	caja.add_child(n)
 	var d := _etiqueta("%s · %s · pide nivel %d" % [NOMBRE_RAREZA[rareza], NOMBRE_SLOT.get(str(o["slot"]), ""), int(o.get("nivel", 1))], 24, GRIS)
 	d.position = Vector2(30, 62)
 	caja.add_child(d)
-	var bonos := _texto_bonos(o.get("bonos", {}))
+	var bonos := _texto_bonos(Progresion.bonos_de(id))
 	if o.has("texto_pvp"):                     # equipo de batalla: lo que da contra jugadores
 		bonos += "   ·   " + str(o["texto_pvp"])
 	var lb := _etiqueta(bonos if bonos != "" else "Sin bonos", 28, CREMA)
@@ -1628,17 +1654,20 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 	_cartas_ficha(caja, tam, id)
 	# comparación con lo que lleva puesto en ese slot
 	if _sel_objeto.get("de") == "inventario":
-		var puesto := Progresion.objeto(str(progreso.equipo.get(str(o["slot"]), "")))
+		var pieza_puesta := str(progreso.equipo.get(str(o["slot"]), ""))
+		var puesto := Progresion.objeto(pieza_puesta)
 		var dif := {}
-		for s in o.get("bonos", {}):
-			dif[s] = int(dif.get(s, 0)) + int(o["bonos"][s])
-		for s in puesto.get("bonos", {}):
-			dif[s] = int(dif.get(s, 0)) - int(puesto["bonos"][s])
+		var mio := Progresion.bonos_de(id)
+		var suyo := Progresion.bonos_de(pieza_puesta) if not puesto.is_empty() else {}
+		for s in mio:
+			dif[s] = int(dif.get(s, 0)) + int(mio[s])
+		for s in suyo:
+			dif[s] = int(dif.get(s, 0)) - int(suyo[s])
 		var partes := []
 		for s in Progresion.STATS:
 			if int(dif.get(s, 0)) != 0:
 				partes.append("%s %+d" % [Progresion.NOMBRE_STAT[s], int(dif[s])])
-		var txt := ("Comparado con %s: " % puesto["nombre"] if not puesto.is_empty() else "Comparado con nada puesto: ") + \
+		var txt := ("Comparado con %s: " % Progresion.nombre_pieza(pieza_puesta) if not puesto.is_empty() else "Comparado con nada puesto: ") + \
 				(", ".join(partes) if not partes.is_empty() else "igual")
 		var lc := _etiqueta(txt, 22, VERDE if not partes.is_empty() else GRIS)
 		lc.position = Vector2(30, 146)
@@ -1647,6 +1676,7 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 		caja.add_child(lc)
 	# botones
 	var der := tam.x - 470
+	_refinado_ficha(caja, Vector2(der, 112), id)
 	if _sel_objeto.get("de") == "inventario":
 		var motivo := progreso.motivo_no_equipar(id)
 		if motivo == "":
@@ -2135,9 +2165,9 @@ func _armar_forja() -> void:
 	for i in tramos.size():
 		var tr: Dictionary = tramos[i]
 		var t := int(tr["tramo"])
-		var b := _boton("%s %d–%d" % [tr["nombre"], int(tr["desde"]), int(tr["hasta"])], 19)
-		b.position = Vector2(i * 194, 0)
-		b.size = Vector2(186, 66)
+		var b := _boton("%s %d–%d" % [tr["nombre"], int(tr["desde"]), int(tr["hasta"])], 17)
+		b.position = Vector2(i * 168, 0)
+		b.size = Vector2(162, 66)
 		b.name = "Tramo_%d" % t
 		var activo := t == _tramo
 		b.add_theme_stylebox_override("normal", _estilo(1.35 if activo else 0.8))
@@ -2146,8 +2176,20 @@ func _armar_forja() -> void:
 			_tramo = t
 			_sel_forja = ""
 			_forjado = ""
+			_libro_pagina = 0
 			_redibujar())
 		_contenido.add_child(b)
+	var bl := _boton("Libro de monstruos", 19)
+	bl.position = Vector2(tramos.size() * 168 + 4, 0)
+	bl.size = Vector2(_contenido.size.x - tramos.size() * 168 - 4, 66)
+	bl.name = "LibroMonstruos"
+	bl.tooltip_text = "Qué suelta cada monstruo del tramo y cómo va tu barra de carta"
+	bl.add_theme_color_override("font_color", DORADO)
+	bl.pressed.connect(func() -> void:
+		_libro = true
+		_donde = ""
+		_redibujar())
+	_contenido.add_child(bl)
 	# --- izquierda: una sola pieza por parte del cuerpo en el tramo, la normal (la forja no hace otras rarezas:
 	# las superiores, épicas y legendarias salen de los monstruos)
 	var piezas := {}
@@ -2213,6 +2255,8 @@ func _armar_forja() -> void:
 	_bolsa(Vector2(0, 684), Vector2(_contenido.size.x, _contenido.size.y - 684))
 	if _donde != "":
 		_ventana_donde()
+	elif _libro:
+		_ventana_libro()
 
 
 func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
@@ -2328,18 +2372,24 @@ func _cartas_ficha(caja: Control, tam: Vector2, pieza: String) -> void:
 		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		caja.add_child(lt)
 		lt.size = Vector2(tam.x - 820, 40)
-		var bs := _boton("Sacar (se rompe)", 20)
+		var k := _ranura
+		var costo := Progresion.costo_sacar_carta(pieza, k)
+		var bs := _boton("Sacar (%d oro)" % costo, 20)
 		bs.position = Vector2(tam.x - 780, y2)
 		bs.size = Vector2(260, 56)
 		bs.name = "SacarCarta"
-		bs.add_theme_color_override("font_color", ROJO)
-		var k := _ranura
+		bs.tooltip_text = "La carta vuelve a tu bolsa"
+		bs.disabled = Red.oro < costo or Red.en_batalla
+		bs.add_theme_color_override("font_color", DORADO)
 		bs.pressed.connect(func() -> void:
-			if progreso.sacar_carta(de, clave, k):
-				_sel_objeto["id"] = progreso._pieza_en(de, clave)
+			if Red.sacar_carta(de, clave, k):
 				_ranura = -1
 				_redibujar())
 		caja.add_child(bs)
+		if Red.oro < costo:
+			var lo := _etiqueta("Te falta oro", 18, ROJO)
+			lo.position = Vector2(tam.x - 780, y2 + 58)
+			caja.add_child(lo)
 		return
 	# ranura vacía: cartas de la bolsa que caben en esta pieza
 	var opciones := []
@@ -2388,6 +2438,45 @@ func _cartas_ficha(caja: Control, tam: Vector2, pieza: String) -> void:
 				Son.ef("botin_epico")
 				_redibujar())
 		caja.add_child(bp)
+
+
+## Refinar la pieza elegida: botón y lo que cuesta (oro, comunes y, desde +6, una esencia del tramo de la pieza).
+func _refinado_ficha(caja: Control, pos: Vector2, pieza: String) -> void:
+	var de := str(_sel_objeto.get("de", ""))
+	var clave = _sel_objeto.get("slot", "") if de == "equipo" else _sel_objeto.get("indice", -1)
+	var actual := Progresion.refinado_de(pieza)
+	if actual >= Progresion.refinado_max():
+		var lm := _etiqueta("Refinado al máximo (+%d)" % actual, 22, DORADO)
+		lm.position = pos + Vector2(0, 20)
+		caja.add_child(lm)
+		return
+	var c := Progresion.costo_refinar(pieza)
+	var motivo := progreso.motivo_no_refinar(pieza)
+	var sin_oro: bool = Red.oro < int(c["oro"])
+	var br := _boton("Refinar a +%d" % (actual + 1), 26)
+	br.position = pos
+	br.size = Vector2(220, 86)
+	br.name = "BotonRefinar"
+	br.disabled = motivo != "" or sin_oro or Red.en_batalla
+	br.add_theme_color_override("font_color", DORADO)
+	br.tooltip_text = "Si falla, la pieza baja un nivel (nunca se rompe)"
+	br.pressed.connect(func() -> void:
+		if Red.refinar(de, clave):
+			_redibujar())
+	caja.add_child(br)
+	var partes := ["%d oro" % int(c["oro"])]
+	for id in c["materiales"]:
+		partes.append("%d %s" % [int(c["materiales"][id]), str(Progresion.cosa(str(id)).get("nombre", id))])
+	var falta := "Te falta oro" if sin_oro else motivo
+	var txt := ", ".join(partes) + "\n" + ("%d%% de éxito" % roundi(float(c["prob"]) * 100.0)) \
+			+ ("  ·  " + falta if falta != "" else "")
+	var lc := _etiqueta(txt, 17, ROJO if falta != "" else GRIS)
+	lc.position = pos + Vector2(232, 0)
+	lc.size = Vector2(232, 86)
+	lc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lc.name = "CostoRefinar"
+	caja.add_child(lc)
 
 
 ## Nombre de un material que se puede tocar (subrayado): abre "Dónde conseguirlo".
@@ -2589,6 +2678,180 @@ func _ventana_donde() -> void:
 		b.disabled = _donde_pagina >= paginas - 1
 		b.pressed.connect(func() -> void:
 			_donde_pagina += 1
+			_redibujar())
+		fondo.add_child(b)
+
+
+## Monstruos de un tramo (los que viven en alguna zona), por nivel y rango: [{id, nombre, nivel, rango, zonas}].
+static func monstruos_del_tramo(tramo: int) -> Array:
+	_datos_monstruos()
+	var orden := ["normal", "minijefe", "jefe"]
+	var r := []
+	for m in _monstruos_cache:
+		if (m.get("zonas", []) as Array).is_empty() or Progresion.tramo_de_nivel(int(m.get("nivel", 1))) != tramo:
+			continue
+		var zonas := []
+		for z in m.get("zonas", []):
+			var nz: String = _zonas_cache.get(str(z), str(z))
+			if not nz in zonas:
+				zonas.append(nz)
+		r.append({"id": str(m["id"]), "nombre": str(m.get("nombre", m["id"])), "nivel": int(m.get("nivel", 1)),
+			"rango": str(m.get("rango", "normal")), "modelo": str(m.get("modelo", m["id"])), "zonas": zonas})
+	r.sort_custom(func(a, b): return a["nivel"] < b["nivel"] if a["nivel"] != b["nivel"] \
+			else orden.find(a["rango"]) < orden.find(b["rango"]))
+	return r
+
+
+## Botín de un monstruo por derrota (mismas reglas que juego3d/combate/monstruos.gd): "Común 60% · Esencia 2% ...".
+static func texto_botin(m: Dictionary) -> String:
+	var f := Progresion.forja()
+	var rango := str(m.get("rango", "normal"))
+	var b: Dictionary = f.get("botin", {}).get(rango, f.get("botin", {}).get("normal", {}))
+	var u: Dictionary = f.get("botin_usables", {}).get(rango, {})
+	var partes := []
+	var com := float(b.get("comun", 0.0))
+	var extra := float(b.get("comun_extra", 0.0))
+	if com > 0.0 or extra > 0.0:
+		partes.append("Comunes %s" % _texto_prob(1.0 - (1.0 - com) * (1.0 - extra)))
+	for par in [["esencia", "Esencia"], ["nucleo", "Núcleo"]]:
+		if float(b.get(par[0], 0.0)) > 0.0:
+			partes.append("%s %s" % [par[1], _texto_prob(float(b[par[0]]))])
+	for par in [["pocion", "Poción"], ["pergamino", "Pergamino"]]:
+		if float(u.get(par[0], 0.0)) > 0.0:
+			partes.append("%s %s" % [par[1], _texto_prob(float(u[par[0]]))])
+	var bm: Dictionary = f.get("botin_montura", {})
+	var mat := str(bm.get("por_monstruo", {}).get(str(m.get("modelo", m.get("id", ""))), ""))
+	if mat != "" and float(bm.get("prob", {}).get(rango, 0.0)) > 0.0:
+		partes.append("%s %s" % [str(Progresion.cosa(mat).get("nombre", mat)), _texto_prob(float(bm["prob"][rango]))])
+	return "  ·  ".join(partes)
+
+
+const LIBRO_POR_PAGINA := 5
+
+
+## Ventana "Libro de monstruos" sobre la forja: los monstruos del tramo mostrado, qué sueltan por derrota y cómo va
+## la barra de su carta (al llenarse, la carta es tuya).
+func _ventana_libro() -> void:
+	var lista := monstruos_del_tramo(_tramo)
+	var fondo := Panel.new()
+	fondo.name = "VentanaLibro"
+	var est := _estilo(1.5).duplicate()
+	if est is StyleBoxFlat:
+		(est as StyleBoxFlat).bg_color.a = 1.0
+	fondo.add_theme_stylebox_override("panel", est)
+	fondo.position = Vector2(150, 60)
+	fondo.size = Vector2(1260, 720)
+	fondo.mouse_filter = MOUSE_FILTER_STOP
+	var tapa := ColorRect.new()
+	tapa.color = Color("0c1230") if TemaUI.oscuro else Color("ecd6a4")
+	tapa.position = fondo.position + Vector2(6, 6)
+	tapa.size = fondo.size - Vector2(12, 12)
+	tapa.mouse_filter = MOUSE_FILTER_STOP
+	_contenido.add_child(tapa)
+	_contenido.add_child(fondo)
+	var tramos: Array = Progresion.forja().get("tramos", [])
+	var nombre_tramo := ""
+	for tr in tramos:
+		if int(tr["tramo"]) == _tramo:
+			nombre_tramo = "%s %d–%d" % [tr["nombre"], int(tr["desde"]), int(tr["hasta"])]
+	var t := _etiqueta("Libro de monstruos: %s" % nombre_tramo, 30, DORADO)
+	t.position = Vector2(30, 18)
+	fondo.add_child(t)
+	var st := _etiqueta("Lo que suelta cada uno por derrota. La carta sale al %s o al llenar su barra." \
+			% _texto_prob(float(Progresion.forja().get("prob_carta", 0.0001))), 19, GRIS)
+	st.position = Vector2(30, 64)
+	fondo.add_child(st)
+	var bc := _boton("Cerrar", 24)
+	bc.position = Vector2(fondo.size.x - 200, 16)
+	bc.size = Vector2(180, 64)
+	bc.name = "CerrarLibro"
+	bc.pressed.connect(func() -> void:
+		_libro = false
+		_redibujar())
+	fondo.add_child(bc)
+	if lista.is_empty():
+		var l := _etiqueta("No hay monstruos en este tramo por ahora.", 24, GRIS)
+		l.position = Vector2(30, 120)
+		fondo.add_child(l)
+		return
+	var paginas := ceili(lista.size() / float(LIBRO_POR_PAGINA))
+	_libro_pagina = clampi(_libro_pagina, 0, paginas - 1)
+	var y := 104.0
+	for i in range(_libro_pagina * LIBRO_POR_PAGINA, mini(lista.size(), (_libro_pagina + 1) * LIBRO_POR_PAGINA)):
+		var m: Dictionary = lista[i]
+		var fila := Panel.new()
+		fila.add_theme_stylebox_override("panel", _estilo(0.9))
+		fila.position = Vector2(24, y)
+		fila.size = Vector2(fondo.size.x - 48, 100)
+		fila.mouse_filter = MOUSE_FILTER_IGNORE
+		fila.name = "Libro_" + str(m["id"])
+		fondo.add_child(fila)
+		var n := _etiqueta("%s  ·  Nv %d%s" % [m["nombre"], m["nivel"], NOMBRE_RANGO.get(m["rango"], "")], 24,
+			DORADO if m["rango"] != "normal" else CREMA)
+		n.position = Vector2(18, 4)
+		fila.add_child(n)
+		var lb := _etiqueta(texto_botin(m), 18, CREMA)
+		lb.position = Vector2(18, 38)
+		lb.clip_text = true
+		fila.add_child(lb)
+		lb.size = Vector2(fila.size.x - 470, 28)
+		var z := _etiqueta("Vive en: " + ", ".join(m["zonas"]), 17, GRIS)
+		z.position = Vector2(18, 68)
+		z.clip_text = true
+		fila.add_child(z)
+		z.size = Vector2(fila.size.x - 470, 26)
+		# carta y barra
+		var cid := "carta_" + str(m["id"])
+		var c := Progresion.carta(cid)
+		var mid := str(m["id"])
+		if not c.is_empty():
+			var total := Progresion.derrotas_barra(str(m["rango"]))
+			var avance := progreso.barra(mid)
+			var lc := _etiqueta(str(c.get("nombre", cid)), 18, _tinta(Color(str(c.get("color", "#ffffff")))))
+			lc.position = Vector2(fila.size.x - 440, 4)
+			lc.size = Vector2(210, 26)
+			lc.clip_text = true
+			lc.tooltip_text = str(c.get("texto", ""))
+			fila.add_child(lc)
+			var lpct := _etiqueta("Barra %d%%" % int(floor(avance * 100.0)), 18, VERDE if avance >= 0.75 else GRIS)
+			lpct.position = Vector2(fila.size.x - 440, 30)
+			fila.add_child(lpct)
+			_medidor(fila, Vector2(fila.size.x - 440, 60), 210, int(round(avance * total)), total)
+			var lt := _etiqueta("de %d derrotas" % total, 15, GRIS)
+			lt.position = Vector2(fila.size.x - 440, 70)
+			fila.add_child(lt)
+		var bm := _boton("Marcar", 22)
+		bm.position = Vector2(fila.size.x - 210, 18)
+		bm.size = Vector2(186, 64)
+		bm.name = "MarcarLibro_" + mid
+		bm.disabled = not _puntos_cache.has(mid)
+		bm.pressed.connect(func() -> void:
+			_libro = false
+			_marcar_monstruo(mid, str(m["nombre"])))
+		fila.add_child(bm)
+		y += 106.0
+	if paginas > 1:
+		var a := _boton("◀", 24)
+		a.position = Vector2(fondo.size.x / 2 - 120, fondo.size.y - 70)
+		a.size = Vector2(64, 56)
+		a.name = "LibroAnterior"
+		a.disabled = _libro_pagina <= 0
+		a.pressed.connect(func() -> void:
+			_libro_pagina -= 1
+			_redibujar())
+		fondo.add_child(a)
+		var lp := _etiqueta("%d / %d" % [_libro_pagina + 1, paginas], 22, CREMA)
+		lp.position = Vector2(fondo.size.x / 2 - 50, fondo.size.y - 58)
+		lp.size = Vector2(100, 34)
+		lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		fondo.add_child(lp)
+		var b := _boton("▶", 24)
+		b.position = Vector2(fondo.size.x / 2 + 56, fondo.size.y - 70)
+		b.size = Vector2(64, 56)
+		b.name = "LibroSiguiente"
+		b.disabled = _libro_pagina >= paginas - 1
+		b.pressed.connect(func() -> void:
+			_libro_pagina += 1
 			_redibujar())
 		fondo.add_child(b)
 

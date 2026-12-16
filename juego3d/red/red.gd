@@ -36,6 +36,7 @@ signal monedas_bg(n: int)
 signal oro_cambio(oro: int, ganado: int)
 signal mercado_lista(lista: Array)
 signal mercado_aviso(datos: Dictionary)    # {texto, accion, cosa, n, oro}
+signal refinado(datos: Dictionary)         # {ok, nivel}: salió (o no) el refinado de una pieza
 # chat, party y gremio
 signal chat_msg(datos: Dictionary)          # {canal, id, nombre, bando, texto}
 signal banco(datos: Dictionary)
@@ -84,6 +85,9 @@ const OP_MERCADO_LISTA := 37
 const OP_ORO := 38
 const OP_MERCADO_AVISO := 39
 const OP_REINICIAR_STATS := 46     # pide devolver los puntos de stat a cambio de oro (vuelve OP_PROGRESO_SERVIDOR "reinicio")
+const OP_REFINAR := 47             # pide refinar una pieza (vuelve OP_PROGRESO_SERVIDOR "refinado" y OP_REFINADO)
+const OP_SACAR_CARTA := 48         # pide sacar una carta sin romperla, pagando oro (vuelve OP_PROGRESO_SERVIDOR "carta")
+const OP_REFINADO := 49            # resultado del refinado: {ok, nivel}
 const OP_CHAT := 40
 const OP_SOCIAL_ACCION := 41
 const OP_CHAT_MSG := 42
@@ -626,6 +630,50 @@ func reiniciar_stats() -> bool:
 	return true
 
 
+## Refinar la pieza de `de` ("equipo": clave = slot; "inventario": clave = índice). En línea lo cobra y sortea el
+## servidor (la pieza nueva llega por progreso_servidor y el resultado por la señal refinado); sin conexión, aquí.
+## Devuelve false si no alcanza el oro o faltan materiales.
+func refinar(de: String, clave) -> bool:
+	if progreso == null:
+		return false
+	var pieza := progreso._pieza_en(de, clave)
+	if pieza == "" or progreso.motivo_no_refinar(pieza) != "":
+		return false
+	var costo := int(Progresion.costo_refinar(pieza)["oro"])
+	if oro < costo:
+		return false
+	if en_mundo and not sin_conexion:
+		enviar_progreso()                 # primero lo último que tengo, para que el servidor vea la pieza y los materiales
+		_enviar_dato(OP_REFINAR, {"de": de, "clave": clave, "pieza": pieza})
+	else:
+		var r := progreso.refinar(de, clave)
+		if r.is_empty():
+			return false
+		sumar_oro_local(-costo)
+		refinado.emit(r)
+	return true
+
+
+## Sacar la carta n de una pieza sin romperla: cuesta oro (Progresion.costo_sacar_carta) y la carta vuelve a la bolsa.
+func sacar_carta(de: String, clave, n: int) -> bool:
+	if progreso == null:
+		return false
+	var pieza := progreso._pieza_en(de, clave)
+	var costo := Progresion.costo_sacar_carta(pieza, n)
+	if pieza == "" or costo <= 0 or oro < costo:
+		return false
+	if en_mundo and not sin_conexion:
+		enviar_progreso()
+		_enviar_dato(OP_SACAR_CARTA, {"de": de, "clave": clave, "pieza": pieza, "n": n})
+	else:
+		var cs := Progresion.cartas_de(pieza)
+		if not progreso.sacar_carta(de, clave, n):
+			return false
+		sumar_oro_local(-costo)
+		mercado_aviso.emit({"accion": "carta_sacada", "cosa": str(cs[n]), "n": 1, "oro": costo})
+	return true
+
+
 func mercado_ver() -> void:
 	_enviar_dato(OP_MERCADO_VER, {})
 
@@ -803,6 +851,9 @@ func _recibir(m: Dictionary) -> void:
 		OP_MERCADO_AVISO:
 			if datos is Dictionary:
 				mercado_aviso.emit(datos)
+		OP_REFINADO:
+			if datos is Dictionary:
+				refinado.emit(datos)
 		OP_CHAT_MSG:
 			if datos is Dictionary:
 				chat_msg.emit(datos)

@@ -121,6 +121,8 @@ var inventario: Array = []          # ids de objetos guardados
 var bolsa := {}                     # materiales y usables: id -> cantidad
 var monturas: Array = []            # monturas creadas (ids de forja.json "monturas"), las mismas para todas las razas
 var montura := ""                   # la elegida para montar (G / botón de montura); "" = ninguna
+var barras := {}                    # barra de carta por monstruo: id -> 0..999 (al llegar a BARRA_LLENA da la carta)
+const BARRA_LLENA := 1000
 
 
 ## raza_juego: "gato_maine_coon" o "maine_coon".
@@ -332,9 +334,13 @@ func stats_totales() -> Dictionary:
 	for slot in equipo:
 		var o := objeto(str(equipo[slot]))
 		var b: Dictionary = o.get("bonos", {})
+		var r := refinado_de(str(equipo[slot]))
+		var suma := {}
 		for s in b:
 			var k: String = STAT_VIEJA.get(s, s)             # equipo con stats de antes: la nueva más parecida
-			t[k] = int(t.get(k, 0)) + int(b[s])
+			suma[k] = int(suma.get(k, 0)) + int(b[s])
+		for k in suma:
+			t[k] = int(t.get(k, 0)) + bono_refinado(int(suma[k]), r)
 	var ef := efectos_cartas()
 	for s in ef["stats"]:
 		var k: String = STAT_VIEJA.get(s, s)
@@ -554,7 +560,7 @@ static func icono(id: String) -> Texture2D:
 
 # ------------------------------------------------------------------ cartas
 
-## Pieza con cartas: "id|carta_a|carta_b" -> "id" y ["carta_a", "carta_b"].
+## Pieza con refinado y cartas: "id|+3|carta_a|carta_b" -> "id", 3 y ["carta_a", "carta_b"].
 static func base_de(pieza: String) -> String:
 	return pieza.get_slice("|", 0)
 
@@ -562,7 +568,149 @@ static func base_de(pieza: String) -> String:
 static func cartas_de(pieza: String) -> Array:
 	var r := Array(pieza.split("|"))
 	r.remove_at(0)
-	return r.filter(func(c): return c != "")
+	return r.filter(func(c): return c != "" and not str(c).begins_with("+"))
+
+
+## Nivel de refinado de una pieza (0 si no tiene).
+static func refinado_de(pieza: String) -> int:
+	var partes := pieza.split("|")
+	for i in range(1, partes.size()):
+		if partes[i].begins_with("+") and partes[i].substr(1).is_valid_int():
+			return clampi(int(partes[i].substr(1)), 0, refinado_max())
+	return 0
+
+
+## Arma la pieza: "id", "id|+3", "id|+3|carta_a" (el refinado siempre antes de las cartas; igual en el servidor).
+static func armar_pieza(base: String, refino: int, cartas: Array) -> String:
+	var partes := [base]
+	if refino > 0:
+		partes.append("+%d" % refino)
+	for c in cartas:
+		partes.append(str(c))
+	return "|".join(partes)
+
+
+## Nombre para mostrar: "Casco de cuero +3".
+static func nombre_pieza(pieza: String) -> String:
+	var n := str(objeto(pieza).get("nombre", base_de(pieza)))
+	var r := refinado_de(pieza)
+	return n + (" +%d" % r if r > 0 else "")
+
+
+# ------------------------------------------------------------------ refinado (forja.json "refinado")
+
+static func refinado_datos() -> Dictionary:
+	return forja().get("refinado", {})
+
+
+static func refinado_max() -> int:
+	return int(refinado_datos().get("max", 10))
+
+
+## Bono de una stat con refinado (el servidor hace lo mismo en P.bono_refinado): cada nivel suma bono_por_nivel del
+## bono, redondeado; solo a los positivos.
+static func bono_refinado(b: int, refino: int) -> int:
+	if refino <= 0 or b <= 0:
+		return b
+	return b + int(floor(b * float(refinado_datos().get("bono_por_nivel", 0.1)) * refino + 0.5))
+
+
+## Bonos de una pieza con su refinado ({stat: n}, con las stats de antes pasadas a las nuevas si está refinada).
+static func bonos_de(pieza: String) -> Dictionary:
+	var b: Dictionary = objeto(pieza).get("bonos", {})
+	var r := refinado_de(pieza)
+	if r <= 0:
+		return b
+	var suma := {}
+	for s in b:
+		var k: String = STAT_VIEJA.get(s, s)
+		suma[k] = int(suma.get(k, 0)) + int(b[s])
+	for k in suma:
+		suma[k] = bono_refinado(int(suma[k]), r)
+	return suma
+
+
+## Tramo de una pieza: el suyo, o el de su nivel (equipo viejo y de batalla).
+static func tramo_pieza(pieza: String) -> int:
+	var o := objeto(pieza)
+	if o.has("tramo"):
+		return int(o["tramo"])
+	return clampi(1 + (maxi(1, int(o.get("nivel", 1))) - 1) / 10, 1, 8)
+
+
+## Costo de subir la pieza un nivel: {oro, materiales: {id: n}, prob}.
+static func costo_refinar(pieza: String) -> Dictionary:
+	var d := refinado_datos()
+	var t := tramo_pieza(pieza)
+	var destino := refinado_de(pieza) + 1
+	var mats := {"mat_%d_a" % t: int(d.get("comun_por_nivel", 2)) * destino}
+	if destino >= int(d.get("esencia_desde", 6)):
+		mats["mat_%d_esencia" % t] = 1
+	var exito: Array = d.get("exito", [])
+	var prob := float(exito[destino - 1]) if destino - 1 < exito.size() else 0.0
+	return {"oro": int(d.get("oro_por_nivel", 10)) * destino * t, "materiales": mats, "prob": prob}
+
+
+## "" si se puede refinar (oro aparte: lo ve el panel con Red.oro); si no, el motivo para la UI.
+func motivo_no_refinar(pieza: String) -> String:
+	if objeto(pieza).is_empty():
+		return "No se puede."
+	if refinado_de(pieza) >= refinado_max():
+		return "Ya está en +%d." % refinado_max()
+	var c := costo_refinar(pieza)
+	for id in c["materiales"]:
+		if cuantos(str(id)) < int(c["materiales"][id]):
+			return "Te faltan materiales."
+	return ""
+
+
+## Refinado sin conexión (en línea lo hace el servidor: Red.refinar). Gasta los materiales (el oro lo gasta Red) y
+## sortea. Devuelve {ok, nivel} o {} si no se pudo.
+func refinar(de: String, clave) -> Dictionary:
+	var pieza := _pieza_en(de, clave)
+	if pieza == "" or motivo_no_refinar(pieza) != "":
+		return {}
+	var c := costo_refinar(pieza)
+	for id in c["materiales"]:
+		_gastar(str(id), int(c["materiales"][id]))
+	var antes := refinado_de(pieza)
+	var ok := randf() < float(c["prob"])
+	var r := antes + 1 if ok else maxi(0, antes - int(refinado_datos().get("falla_baja", 1)))
+	_poner_pieza(de, clave, armar_pieza(base_de(pieza), r, cartas_de(pieza)))
+	return {"ok": ok, "nivel": r}
+
+
+## Oro para sacar la carta n de una pieza sin romperla (sacar_carta_oro x tramo de la carta).
+static func costo_sacar_carta(pieza: String, n: int) -> int:
+	var cs := cartas_de(pieza)
+	if n < 0 or n >= cs.size():
+		return 0
+	return int(forja().get("sacar_carta_oro", 50)) * int(carta(str(cs[n])).get("tramo", 1))
+
+
+# ------------------------------------------------------------------ barras de carta
+
+## Derrotas con botín para llenar la barra de ese rango.
+static func derrotas_barra(rango: String) -> int:
+	return maxi(1, int(forja().get("barra_carta", {}).get(rango, 500)))
+
+
+## Suma una derrota a la barra del monstruo. Devuelve true si se llenó (y vuelve a 0: la carta la entrega quien llama).
+func sumar_barra(monstruo: String, rango: String) -> bool:
+	if carta("carta_" + monstruo).is_empty():
+		return false
+	var paso := int(round(float(BARRA_LLENA) / derrotas_barra(rango)))
+	var v := int(barras.get(monstruo, 0)) + maxi(1, paso)
+	if v >= BARRA_LLENA:
+		barras.erase(monstruo)
+		return true
+	barras[monstruo] = v
+	return false
+
+
+## 0..1 de la barra de carta de un monstruo.
+func barra(monstruo: String) -> float:
+	return float(barras.get(monstruo, 0)) / BARRA_LLENA
 
 
 static func ranuras(pieza: String) -> int:
@@ -599,14 +747,19 @@ func poner_carta(de: String, clave, id: String) -> bool:
 	return true
 
 
-## Saca (y rompe) la carta n de una pieza.
+## Saca la carta n de una pieza y la devuelve a la bolsa (sin conexión: el oro lo gasta Red; en línea lo hace el
+## servidor). false si no se pudo (no hay carta o no cabe en la bolsa).
 func sacar_carta(de: String, clave, n: int) -> bool:
 	var pieza := _pieza_en(de, clave)
 	var cs := cartas_de(pieza)
 	if pieza == "" or n < 0 or n >= cs.size():
 		return false
+	var id := str(cs[n])
+	if cuantos(id) >= int(forja().get("pila_max", 999)):
+		return false
 	cs.remove_at(n)
-	_poner_pieza(de, clave, "|".join([base_de(pieza)] + cs))
+	_poner_pieza(de, clave, armar_pieza(base_de(pieza), refinado_de(pieza), cs))
+	recibir_cosa(id, 1)
 	return true
 
 
@@ -1058,7 +1211,7 @@ func a_diccionario() -> Dictionary:
 		"stats": stats.duplicate(), "rangos": rangos.duplicate(),
 		"activas": activas.duplicate(), "pasivas": pasivas.duplicate(),
 		"equipo": equipo.duplicate(), "inventario": inventario.duplicate(), "bolsa": bolsa.duplicate(),
-		"monturas": monturas.duplicate(), "montura": montura,
+		"monturas": monturas.duplicate(), "montura": montura, "barras": barras.duplicate(),
 	}
 
 
@@ -1117,11 +1270,18 @@ func desde_diccionario(d: Dictionary) -> void:
 	montura = str(d.get("montura", ""))
 	if not montura in monturas:
 		montura = "" if monturas.is_empty() else str(monturas[0])
+	barras = {}
+	var ba = d.get("barras", {})
+	if ba is Dictionary:                # vacía puede llegar del servidor como lista
+		for id in ba:
+			var v := int(ba[id])
+			if v > 0 and v < BARRA_LLENA and not carta("carta_" + str(id)).is_empty():
+				barras[str(id)] = v
 
 
-## Deja solo las cartas que existen y caben en la pieza.
+## Deja el refinado y solo las cartas que existen y caben en la pieza.
 static func _limpiar_cartas(pieza: String) -> String:
-	var r := base_de(pieza)
+	var r := armar_pieza(base_de(pieza), refinado_de(pieza), [])
 	for c in cartas_de(pieza):
 		if motivo_no_carta(r, str(c)) == "":
 			r += "|" + str(c)

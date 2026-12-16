@@ -273,7 +273,8 @@ local FORJA = leer_json("datos/forja.json")
 for _, o in ipairs(FORJA.piezas or {}) do
   local razas = {}
   for _, r in ipairs(o.razas or {}) do razas[r] = true end
-  OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {}, rareza = o.rareza or "normal" }
+  OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {}, rareza = o.rareza or "normal",
+                    tramo = o.tramo }
 end
 local COSAS = {}
 for _, c in ipairs(FORJA.materiales or {}) do COSAS[c.id] = true end
@@ -283,9 +284,18 @@ local PILA_MAX = FORJA.pila_max or 999
 local CARTAS = {}
 for _, c in ipairs(FORJA.cartas or {}) do
   COSAS[c.id] = true
-  CARTAS[c.id] = { pieza = c.pieza, jefe = c.jefe, efectos = c.efectos or {} }
+  CARTAS[c.id] = { pieza = c.pieza, jefe = c.jefe, efectos = c.efectos or {}, tramo = c.tramo or 1 }
 end
 local RANURAS = FORJA.ranuras or {}
+-- refinado (+1..+max, en la pieza como "+N": "id|+3|carta"), sacar cartas pagando y barras de carta
+-- (en P: el cuerpo principal ya está en el tope de 200 variables locales de Lua)
+P.OP_REFINAR, P.OP_SACAR_CARTA, P.OP_REFINADO = 47, 48, 49   -- refinar / sacar una carta sin romperla (uno -> mundo)
+                                                             -- y el resultado del refinado (mundo -> uno)
+P.REFINADO = FORJA.refinado or { max = 10, exito = {}, bono_por_nivel = 0.1, oro_por_nivel = 10,
+                                 comun_por_nivel = 2, esencia_desde = 6, falla_baja = 1 }
+P.REFINO_MAX = P.REFINADO.max or 10
+P.SACAR_CARTA_ORO = FORJA.sacar_carta_oro or 50
+P.BARRA_LLENA = 1000                        -- la barra de carta va de 0 a 999; al llegar a 1000 entrega la carta
 -- monturas (las mismas para todos): MONTURAS[id] = {nivel}; sus materiales van a la bolsa como los demás
 local MONTURAS = {}
 for _, m in ipairs(FORJA.monturas or {}) do
@@ -322,21 +332,45 @@ for _, c in ipairs(FORJA.materiales_montura or {}) do TIPO_COSA[c.id] = "materia
 local MERCADO = leer_json("datos/mercado.json")
 local SISTEMA = "00000000-0000-0000-0000-000000000000"
 
--- "id|carta_a|carta_b" -> "id", {"carta_a", "carta_b"}
+-- "id|+3|carta_a|carta_b" -> "id", {"carta_a", "carta_b"}, 3 (refinado; 0 si no tiene). Un segundo "+N" queda
+-- entre las cartas (y la pieza no vale).
 local function partir_pieza(pieza)
-  local base, cartas = nil, {}
+  local base, cartas, refino = nil, {}, 0
   for parte in string.gmatch(pieza, "[^|]+") do
-    if base == nil then base = parte else table.insert(cartas, parte) end
+    local n = string.match(parte, "^%+([1-9]%d?)$")
+    if base == nil then
+      base = parte
+    elseif n and refino == 0 then
+      refino = tonumber(n)
+    else
+      table.insert(cartas, parte)
+    end
   end
-  return base or "", cartas
+  return base or "", cartas, refino
+end
+
+-- Arma la pieza: "id", "id|+3", "id|+3|carta_a|carta_b" (el refinado siempre antes de las cartas).
+function P.armar_pieza(base, refino, cartas)
+  local partes = { base }
+  if refino and refino > 0 then table.insert(partes, "+" .. refino) end
+  for _, c in ipairs(cartas or {}) do table.insert(partes, c) end
+  return table.concat(partes, "|")
+end
+
+-- Bono de una stat con el refinado (el cliente hace lo mismo en Progresion.bono_refinado): cada nivel suma
+-- bono_por_nivel del bono, redondeado; solo a los bonos positivos.
+function P.bono_refinado(b, refino)
+  if refino <= 0 or b <= 0 then return b end
+  return b + math.floor(b * (P.REFINADO.bono_por_nivel or 0.1) * refino + 0.5)
 end
 
 -- La pieza existe y sus cartas son válidas: devuelve el objeto, o nil.
 local function pieza_valida(pieza)
   if type(pieza) ~= "string" then return nil end
-  local base, cartas = partir_pieza(pieza)
+  local base, cartas, refino = partir_pieza(pieza)
   local o = OBJETOS[base]
   if not o or #cartas > (RANURAS[o.rareza] or 1) then return nil end
+  if refino > P.REFINO_MAX then return nil end
   local vistas = {}
   for _, id in ipairs(cartas) do
     local c = CARTAS[id]
@@ -632,9 +666,14 @@ local function validar_progreso(pr, raza, base)
     end
   end
   local montura = (type(pr.montura) == "string" and ya[pr.montura]) and pr.montura or ""
+  -- barras de carta {monstruo: 0..999}: las que no valgan se dejan fuera (no se rechaza el progreso por eso)
+  local barras = {}
+  for id, n in pairs(type(pr.barras) == "table" and pr.barras or {}) do
+    if type(id) == "string" and CARTAS["carta_" .. id] and entero(n, 1, P.BARRA_LLENA - 1) then barras[id] = n end
+  end
   return { nivel = nivel, exp = exp, puntos_stat = puntos_stat, puntos_habilidad = puntos_habilidad,
            stats = st, rangos = rangos, activas = activas, pasivas = pasivas, equipo = equipo, inventario = inventario,
-           bolsa = bolsa, monturas = monturas, montura = montura }
+           bolsa = bolsa, monturas = monturas, montura = montura, barras = barras }
 end
 
 -- Suma experiencia en el servidor (sube niveles y da los puntos). Devuelve los niveles subidos.
@@ -673,8 +712,8 @@ end
 function P.pieza_rescatada(id)
   if type(id) ~= "string" then return nil end
   if pieza_valida(id) then return id end
-  local base = partir_pieza(id)
-  if OBJETOS[base] then return base end
+  local base, _, refino = partir_pieza(id)
+  if OBJETOS[base] then return P.armar_pieza(base, math.min(math.max(refino, 0), P.REFINO_MAX), {}) end
   return nil
 end
 
@@ -1100,7 +1139,10 @@ local function stat(pr, s)
   local v = pr.stats[s] or 0
   for _, id in pairs(pr.equipo or {}) do
     local o = OBJETOS[(partir_pieza(id))]
-    if o then v = v + bono_stat(o.bonos, s) end
+    if o then
+      local _, _, refino = partir_pieza(id)
+      v = v + P.bono_refinado(bono_stat(o.bonos, s), refino)
+    end
   end
   for _, e in ipairs(efectos_puestos(pr)) do         -- cartas con puntos de stat
     if type(e.stats) == "table" then v = v + bono_stat(e.stats, s) end
@@ -2210,6 +2252,145 @@ local function reiniciar_stats(dispatcher, j)
   mercado_aviso(dispatcher, j, "Reiniciaste tus atributos por " .. costo .. " de oro")
 end
 
+-- ------------------------------------------------------------------ refinado y cartas (Forja)
+
+-- Tramo de una pieza: el suyo (forja.json) o el de su nivel (equipo viejo y de batalla).
+function P.tramo_pieza(o)
+  if o.tramo then return o.tramo end
+  return math.max(1, math.min(8, 1 + math.floor(((o.nivel or 1) - 1) / 10)))
+end
+
+-- Costo de refinar de `refino` a refino+1: oro y {material: n}.
+function P.costo_refinar(o, refino)
+  local t, destino = P.tramo_pieza(o), refino + 1
+  local mats = { ["mat_" .. t .. "_a"] = (P.REFINADO.comun_por_nivel or 2) * destino }
+  if destino >= (P.REFINADO.esencia_desde or 6) then mats["mat_" .. t .. "_esencia"] = 1 end
+  return (P.REFINADO.oro_por_nivel or 10) * destino * t, mats
+end
+
+-- La pieza en {de = "equipo", clave = slot} o {de = "inventario", clave = índice desde 0}, si es la que el cliente
+-- dice (d.pieza): devuelve la pieza y una función para dejar otra en su lugar.
+function P.pieza_en(pr, d)
+  if type(d.pieza) ~= "string" then return nil end
+  if d.de == "equipo" and type(d.clave) == "string" and type(pr.equipo) == "table" then
+    if pr.equipo[d.clave] ~= d.pieza then return nil end
+    return d.pieza, function(nueva) pr.equipo[d.clave] = nueva end
+  elseif d.de == "inventario" and type(d.clave) == "number" and type(pr.inventario) == "table" then
+    local i = math.floor(d.clave) + 1
+    if pr.inventario[i] ~= d.pieza then return nil end
+    return d.pieza, function(nueva) pr.inventario[i] = nueva end
+  end
+  return nil
+end
+
+-- Tras cambiar la bolsa o una pieza en el servidor: el cliente recibe el progreso (y descarta lo que mandó antes).
+function P.progreso_cambiado(dispatcher, j, motivo, gastado)
+  j.revision_bolsa = (j.revision_bolsa or 0) + 1
+  dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = j.progreso, motivo = motivo,
+    revision_bolsa = j.revision_bolsa }), { j.presencia })
+  dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro or 0, ganado = -gastado }), { j.presencia })
+end
+
+-- Refinar (P.OP_REFINAR {de, clave, pieza}): cobra oro y materiales y sortea (forja.json "refinado"). Si sale, la
+-- pieza sube un nivel; si no, baja falla_baja (sin bajar de +0). Nunca se rompe. Responde P.OP_REFINADO {ok, nivel}.
+function P.refinar(dispatcher, id_yo, j, d)
+  local pr = j.progreso
+  if type(pr) ~= "table" then return end
+  local pieza, poner = P.pieza_en(pr, d)
+  local o = pieza and pieza_valida(pieza)
+  if not o then
+    progreso_al_cliente(dispatcher, j)
+    return
+  end
+  local base, cartas, refino = partir_pieza(pieza)
+  if refino >= P.REFINO_MAX then
+    mercado_aviso(dispatcher, j, "Esa pieza ya está en +" .. P.REFINO_MAX)
+    return
+  end
+  local oro, mats = P.costo_refinar(o, refino)
+  if (j.oro or 0) < oro then
+    mercado_aviso(dispatcher, j, "No te alcanza el oro para refinar (" .. oro .. ")")
+    return
+  end
+  pr.bolsa = type(pr.bolsa) == "table" and pr.bolsa or {}
+  for id, n in pairs(mats) do
+    if (pr.bolsa[id] or 0) < n then
+      mercado_aviso(dispatcher, j, "Te faltan materiales para refinar")
+      return
+    end
+  end
+  j.oro = j.oro - oro
+  for id, n in pairs(mats) do
+    pr.bolsa[id] = pr.bolsa[id] - n
+    if pr.bolsa[id] <= 0 then pr.bolsa[id] = nil end
+  end
+  local destino = refino + 1
+  local ok = math.random() < (tonumber((P.REFINADO.exito or {})[destino]) or 0)
+  local nivel = ok and destino or math.max(0, refino - (P.REFINADO.falla_baja or 1))
+  poner(P.armar_pieza(base, nivel, cartas))
+  P.progreso_cambiado(dispatcher, j, "refinado", oro)
+  dispatcher.broadcast_message(P.OP_REFINADO, nk.json_encode({ ok = ok, nivel = nivel }), { j.presencia })
+  guardar_personajes({ { user_id = id_yo, value = valor_guardable(j) } })
+end
+
+-- Sacar una carta sin romperla (P.OP_SACAR_CARTA {de, clave, pieza, n desde 0}): cuesta sacar_carta_oro x tramo de la
+-- carta; la carta vuelve a la bolsa.
+function P.sacar_carta(dispatcher, id_yo, j, d)
+  local pr = j.progreso
+  if type(pr) ~= "table" then return end
+  local pieza, poner = P.pieza_en(pr, d)
+  if not pieza or not pieza_valida(pieza) or type(d.n) ~= "number" then
+    progreso_al_cliente(dispatcher, j)
+    return
+  end
+  local base, cartas, refino = partir_pieza(pieza)
+  local k = math.floor(d.n) + 1
+  local carta = cartas[k]
+  if not carta or not CARTAS[carta] then return end
+  local oro = P.SACAR_CARTA_ORO * (CARTAS[carta].tramo or 1)
+  if (j.oro or 0) < oro then
+    mercado_aviso(dispatcher, j, "No te alcanza el oro para sacar la carta (" .. oro .. ")")
+    return
+  end
+  pr.bolsa = type(pr.bolsa) == "table" and pr.bolsa or {}
+  if (pr.bolsa[carta] or 0) + 1 > PILA_MAX then
+    mercado_aviso(dispatcher, j, "No cabe otra carta igual en la bolsa")
+    return
+  end
+  j.oro = j.oro - oro
+  table.remove(cartas, k)
+  poner(P.armar_pieza(base, refino, cartas))
+  pr.bolsa[carta] = (pr.bolsa[carta] or 0) + 1
+  P.progreso_cambiado(dispatcher, j, "carta", oro)
+  mercado_aviso(dispatcher, j, "", "carta_sacada", { cosa = carta, n = 1 }, oro)
+  guardar_personajes({ { user_id = id_yo, value = valor_guardable(j) } })
+end
+
+-- Antitrampa del refinado (solo lo sube el servidor): las piezas refinadas que manda el cliente, contadas por pieza
+-- y nivel, tienen que estar en lo que el servidor ya tenía (pueden faltar: vendidas, en el mercado, rescatadas).
+function P.refinados_ok(nuevo, previo)
+  local cuenta = {}
+  local function contar(pr, signo)
+    for _, lista in ipairs({ pr.equipo or {}, pr.inventario or {} }) do
+      for _, pieza in pairs(lista) do
+        if type(pieza) == "string" then
+          local base, _, refino = partir_pieza(pieza)
+          if refino > 0 then
+            local k = base .. "+" .. refino
+            cuenta[k] = (cuenta[k] or 0) + signo
+          end
+        end
+      end
+    end
+  end
+  contar(previo or {}, 1)
+  contar(nuevo, -1)
+  for k, n in pairs(cuenta) do
+    if n < 0 then return false, k end
+  end
+  return true
+end
+
 -- ¿Cabe esta cosa en el progreso? (pieza -> inventario; si no -> bolsa)
 local function cabe(pr, p)
   if p.de == "inventario" then return #pr.inventario < INVENTARIO_MAX end
@@ -3205,6 +3386,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         if yo.revision_bolsa and datos.revision_bolsa~=yo.revision_bolsa then
           dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR,nk.json_encode({progreso=yo.progreso,
             motivo="mercado",revision_bolsa=yo.revision_bolsa}),{yo.presencia})
+        elseif limpio and not P.refinados_ok(limpio, yo.progreso) then
+          nk.logger_info("progreso rechazado (" .. msg.sender.user_id .. "): refinado que el servidor no dio")
+          dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = yo.progreso,
+            motivo = "refinado no válido", revision_bolsa = yo.revision_bolsa }), { yo.presencia })
         elseif limpio then
           yo.progreso = limpio
         else
@@ -3233,6 +3418,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         exp_monstruo(state, yo, datos, dispatcher)
       elseif msg.op_code == OP_REINICIAR_STATS and not state.bg then
         reiniciar_stats(dispatcher, yo)
+      elseif msg.op_code == P.OP_REFINAR and not state.bg then
+        P.refinar(dispatcher, msg.sender.user_id, yo, datos)
+      elseif msg.op_code == P.OP_SACAR_CARTA and not state.bg then
+        P.sacar_carta(dispatcher, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_USAR and type(datos.id) == "string" then
         usar(state, yo, datos.id)
       elseif msg.op_code == OP_BG_COLA and state.colas and type(datos.modo) == "string" then
