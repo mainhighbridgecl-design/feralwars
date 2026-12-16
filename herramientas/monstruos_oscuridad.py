@@ -271,6 +271,7 @@ def acechador():
 # rojas; el iris, magenta encendido con la pupila en rendija. Debajo le cuelgan seis tentáculos. Te sigue con la mirada
 # y te dispara un rayo de abismo.
 def ojo_abismo():
+    VIOLETA = [(255, 200, 170), (255, 40, 40), (220, 24, 30), (150, 12, 20), (90, 6, 12)]   # aquí el brillo es el rojo del sello
     m = nuevo()
     je.ESC = 1.4
     rnd = random.Random(44)
@@ -295,11 +296,11 @@ def ojo_abismo():
             if abs(x) < 0.9 and d < 4.6:
                 return NEGRO                                                          # pupila en rendija
             if d < 3.6:
-                return VIOLETA[0] if d < 1.6 else (240, 80, 200)
+                return (255, 220, 190) if d < 1.6 else (255, 40, 40)
             if d < 4.8:
-                return (180, 40, 160)
-        if h(x, y, z, 13) > 0.9:
-            return ROJO[1]                                                            # venas
+                return (170, 14, 22)
+        if h(x, y, z, 13) > 0.86:
+            return (255, 40, 40)                                                            # venas
         return (64, 40, 84) if h(x, y, z, 6) > 0.5 else (52, 32, 70)
     bola(m, 0, 26, 0, 8.5, 8.5, 8.5, globo)
     PULPO = [(40, 22, 58), (56, 30, 80), (30, 16, 44), (72, 40, 100)]
@@ -532,6 +533,7 @@ def umbrito():
 # se estira hacia adelante con dedos que parecen ramas (te chupa el alma); con la otra lleva una guadaña negra con el
 # filo violeta. Donde pasa se apaga la luz. Lanza orbes de pena que ciegan.
 def doliente_segador():
+    VIOLETA = [(255, 200, 170), (255, 40, 40), (220, 24, 30), (150, 12, 20), (90, 6, 12)]   # aquí el brillo es el rojo del sello
     m = nuevo()
     je.ESC = 1.4
     rnd = random.Random(33)
@@ -539,7 +541,7 @@ def doliente_segador():
 
     def tunica(x, y, z):
         if h(x, y, z, 17) > 0.95:
-            return (86, 60, 110)                                                      # moho violeta
+            return (120, 10, 20)                                                      # manchas de sangre seca
         if h(x, y, z, 18) > 0.93:
             return (60, 58, 66)                                                       # polvo gris
         return TUN[int(h(x, y, z, 3) * 3.99)]
@@ -580,7 +582,7 @@ def doliente_segador():
         b = (math.sin(a) * 4.4, 31.5 - abs(math.sin(a)) * 1.2, 4.6 + math.cos(a) * 1.4)
         m.put(b[0], b[1], b[2], TUN[3]); m.put(b[0], b[1] - 1 - (k % 3), b[2], TUN[0])
     bola(m, 0, 34.5, 3.6, 3.2, 3.8, 2.6, (2, 2, 4))                                  # el vacío
-    m.put(-1.1, 35.6, 5.0, (210, 255, 250)); m.put(1.0, 35.4, 5.0, (210, 255, 250))   # dos puntitos al fondo
+    m.put(-1.1, 35.6, 5.0, (255, 40, 40)); m.put(1.0, 35.4, 5.0, (255, 40, 40))   # dos puntitos al fondo
     for x in range(-2, 3):                                                            # mandíbula de hueso que asoma
         m.put(x, 32.0, 5.4, HUESO[1])
         if x % 2 == 0:
@@ -623,10 +625,10 @@ def doliente_segador():
     for _ in range(140):                                                              # humo negro que se le cae y se arrastra
         a, r = rnd.uniform(0, math.tau), rnd.uniform(5, 14)
         y = rnd.uniform(0, 12) * rnd.random()
-        m.put(math.cos(a) * r, y, math.sin(a) * r - 4, TUN[3] if rnd.random() < 0.6 else (60, 40, 80))
+        m.put(math.cos(a) * r, y, math.sin(a) * r - 4, TUN[3] if rnd.random() < 0.7 else (110, 10, 18))
     for _ in range(40):                                                               # motas de alma que le giran alrededor
         a = rnd.uniform(0, math.tau); r = rnd.uniform(7, 12)
-        m.put(math.cos(a) * r, rnd.uniform(16, 42), math.sin(a) * r, (190, 255, 245) if rnd.random() < 0.3 else VIOLETA[2])
+        m.put(math.cos(a) * r, rnd.uniform(16, 42), math.sin(a) * r, (255, 40, 40) if rnd.random() < 0.5 else (150, 12, 20))
     return m
 
 
@@ -638,6 +640,7 @@ def doliente_segador():
 # corona de esquirlas que flotan. De la espalda le salen crestas de obsidiana como una cordillera. El suelo se le
 # agrieta en violeta. Muy lento y muy pesado.
 def golem_abismal():
+    VIOLETA = [(255, 200, 170), (255, 40, 40), (220, 24, 30), (150, 12, 20), (90, 6, 12)]   # aquí el brillo es el rojo del sello
     m = nuevo()
     je.ESC = 1.5
     rnd = random.Random(77)
@@ -693,7 +696,7 @@ def golem_abismal():
     for k in range(64):                                                               # anillo de luz que gira (el disco)
         a = math.tau * k / 64
         r = 5.2 + (k % 2) * 0.6
-        m.put(math.cos(a) * r, 32.5 + math.sin(a) * r * 0.45, 5.5 + math.sin(a) * 1.2, VIOLETA[0] if k % 3 == 0 else (240, 90, 220))
+        m.put(math.cos(a) * r, 32.5 + math.sin(a) * r * 0.45, 5.5 + math.sin(a) * 1.2, (255, 200, 170) if k % 3 == 0 else (255, 40, 40))
     for (a, b) in (((-3.5, 31, 5), (-1.8, 32, 4.5)), ((3.5, 31, 5), (1.8, 32, 4.5)), ((0, 37.5, 5), (0, 35.5, 4.6)), ((0, 26, 5), (0, 29.5, 4.6))):
         energia(a, b, 0.4)                                                            # hilos que lo sujetan
     for k in range(7):                                                                # crestas de obsidiana en la espalda
@@ -736,8 +739,30 @@ def golem_abismal():
             cono(m, (mano[0] + sx * math.sin(a) * 2.4, mano[1] - 1.5, mano[2] + math.cos(a) * 2.4),
                  (mano[0] + sx * math.sin(a) * 3.8, mano[1] - 6.5, mano[2] + 2 + math.cos(a) * 3.4), 1.1,
                  lambda xx, yy, zz, yb=mano[1] - 5: VIOLETA[1] if yy < yb else OBSIDIANA[3], r1=0.2)
+    SANGRE = [(255, 40, 40), (220, 24, 30), (170, 14, 22)]
+
+    def chorro(x, y, z, largo, pieza_de):
+        """Un hilo de sangre que chorrea hacia abajo y termina en una gota."""
+        pieza(m, pieza_de)
+        for t in range(int(largo / 0.6)):
+            m.put(x + math.sin(t * 0.9) * 0.15, y - t * 0.6, z, SANGRE[0] if t % 3 else SANGRE[1])
+        bola(m, x, y - largo - 0.4, z, 0.6, 0.8, 0.6, SANGRE[1])
+    for (x, y, z, largo) in ((-3.2, 30.2, 7.2, 6), (2.6, 29.8, 7.0, 8), (0, 28.4, 6.6, 5), (-6.2, 31.4, 7.4, 4),
+                             (5.8, 31.2, 7.4, 6), (-1.4, 38.6, 7.6, 3), (3.0, 39.0, 7.6, 4)):
+        chorro(x, y, z, largo, "torso")                                               # le chorrea del pecho y del agujero
+    chorro(-1.8, 44.4, 9.4, 3, "cabeza"); chorro(1.8, 44.4, 9.4, 4.5, "cabeza")         # lágrimas de sangre de la rendija
+    for sx in (-1, 1):
+        for g in range(4):                                                            # gotea de las garras
+            a = math.radians(-45 + g * 30)
+            chorro(sx * 17.5 + sx * math.sin(a) * 3.8, 3.6, 9 + math.cos(a) * 3.4, 2.2, "brazo_i" if sx < 0 else "brazo_d")
+        chorro(sx * 16.6, 26, 5.8, 4, "brazo_i" if sx < 0 else "brazo_d")              # por las rendijas del brazo
+        chorro(sx * 8.4, 10.4, 5.4, 4, "pierna_i" if sx < 0 else "pierna_d")
     pieza(m, "suelo")
-    for k in range(10):                                                               # grietas violetas en el suelo
+    for k in range(7):                                                                # charcos de sangre en el suelo
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(3, 14)
+        bola(m, math.cos(a) * r, 0.1, math.sin(a) * r, rnd.uniform(1.4, 3.0), 0.3, rnd.uniform(1.4, 3.0),
+             lambda x, y, z: SANGRE[2] if h(x, y, z, 62) > 0.4 else SANGRE[1])
+    for k in range(10):                                                               # grietas rojas en el suelo
         a = math.tau * k / 10 + rnd.uniform(-0.2, 0.2)
         r0 = rnd.uniform(4, 8)
         for t in range(int(rnd.uniform(8, 16))):
