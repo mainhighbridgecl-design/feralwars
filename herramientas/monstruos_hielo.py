@@ -685,7 +685,6 @@ def con_tamano(nombre, fn, alto_gato):
     return escalar(m, TAMANO[nombre] * alto_gato / (max(ys) - min(ys) + 1))
 
 
-# El Espectro Helado (espectro_ventisca) queda guardado (lo pidió el diseño, 16 dic 2026).
 # Escarchito, Espectro Helado y Gólem de Glaciar son las bases que se repiten (con cambios) en los otros
 # elementos: no cambiarlos sin avisar.
 def cristalito():
@@ -698,6 +697,7 @@ MONSTRUOS = [
     ("Cristarácnido", "araña de hielo negro · emboscada", "Se entierra en la nieve y salta encima", cristalido),
     ("Cristalito", "cría de Cristarácnido · en enjambre", "Salen en montón del nido de la madre", cristalito),
     ("Errante Glacial", "hombre de hielo · mago", "Camina y el suelo revienta en puntas de hielo", errante_glacial),
+    ("Espectro Helado", "fantasma de hielo · mago", "Flota sobre puntas de hielo; su farol te roba el calor", espectro_ventisca),
     ("Vigía Sin Rostro", "gigante de hielo negro · raro", "Camina hacia ti sin parar; si te agarra, te congela", vigia_sin_rostro),
     ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
 ]
@@ -734,7 +734,7 @@ def main():
     img.alpha_composite(capa)
     d = ImageDraw.Draw(img)
     d.text((W // 2, 60), "Monstruos de las Cumbres Heladas", font=f_t, fill=(220, 240, 255), anchor="mm")
-    d.text((W // 2, 112), "7 CRIATURAS ORIGINALES  ·  TODOS A LA MISMA ESCALA QUE EL GATO  ·  DISEÑO PARA APROBAR",
+    d.text((W // 2, 112), "8 CRIATURAS ORIGINALES  ·  TODOS A LA MISMA ESCALA QUE EL GATO  ·  DISEÑO PARA APROBAR",
            font=f_e, fill=(130, 210, 255), anchor="mm")
     suelo = H - 190
     x = 40 + sep * esc
