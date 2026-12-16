@@ -90,42 +90,85 @@ def carambalo():
     return m
 
 
-# ============================================================================= 4. Espectro de Ventisca (fantasma de nieve)
-# Una figura encapuchada hecha de ventisca, sin piernas: de la cintura para abajo es un remolino de nieve. Bajo la
-# capucha solo se ven dos luces frías. Lleva un farol con una llama azul que te va congelando si te quedas cerca.
+# ============================================================================= 4. Espectro de Ventisca (sombrío)
+# Una figura alta y flaca que flota, envuelta en un manto negro azulado rígido de escarcha, roto en jirones que se
+# deshacen en niebla helada. Bajo la capucha no hay cara: solo oscuridad y dos puntos de luz fría muy pequeños.
+# Del borde de la capucha y de las mangas cuelgan carámbanos. Las manos son huesudas, de hielo, con dedos largos como
+# agujas; con una sostiene un farol congelado donde late una llama pálida que tiene una carita atrapada adentro (un
+# alma que se robó). Donde pasa, el aire se congela. Te va robando el calor si te quedas cerca.
 def espectro_ventisca():
     m = nuevo()
-    MANTO = [(196, 214, 236), (170, 190, 222), (150, 170, 206)]
-    manto = lambda x, y, z: MANTO[int(h(x, y, z) * 2.99)]
+    je.ESC = 1.4
     rnd = random.Random(5)
-    for y in range(4, 22):                                                            # manto que se deshace abajo
-        r = 3.5 + (22 - y) * 0.28
-        for k in range(int(r * 7)):
-            a = math.tau * k / (r * 7)
-            if y < 9 and h(k, y, 0, 3) > 0.55:
-                continue                                                              # flecos rotos
-            m.put(math.cos(a) * r, y, math.sin(a) * r * 0.85, manto(a, y, k))
-    for k in range(60):                                                               # remolino de nieve en vez de piernas
-        a = k * 0.55
-        r = 1 + k * 0.1
-        m.put(math.cos(a) * r, 4 - k * 0.06, math.sin(a) * r, BLANCO if k % 2 else HIELO[1])
-    bola(m, 0, 24, 0, 4.5, 4.5, 4.2, manto)                                           # capucha
-    cono(m, (0, 27, -2), (0, 31, -6), 2.0, manto)                                     # punta de la capucha
-    bola(m, 0, 23.5, 2.6, 3.0, 3.2, 1.6, (14, 18, 34))                                # hueco oscuro de la cara
-    for sx in (-1, 1):
-        m.box(sx * 1.3 - 0.5, 24, 4.0, 1, 2, 1, HIELO[1]); m.put(sx * 1.3 - 0.5, 25, 4.2, BLANCO)
-    for sx, lleva in ((-1, False), (1, True)):                                        # brazos de manga larga
-        mano = (sx * 8, 15, 5)
-        tubo(m, [(sx * 4, 20, 0), (sx * 7, 17, 3), mano], [1.8, 1.6, 1.4], manto)
-        if lleva:                                                                     # farol con llama azul
-            tubo(m, [mano, (mano[0], mano[1] - 3, mano[2])], [0.4, 0.4], (90, 100, 130))
-            for y in range(int(mano[1]) - 9, int(mano[1]) - 3):
-                for x in (-2, 2):
-                    for z in (-2, 2):
-                        m.put(mano[0] + x * 0.8, y, mano[2] + z * 0.8, (90, 100, 130))
-            bola(m, mano[0], mano[1] - 6, mano[2], 1.4, 2.2, 1.4, lambda x, y, z: BLANCO if y > mano[1] - 6 else HIELO[2])
-    for _ in range(30):
-        m.put(rnd.uniform(-9, 9), rnd.uniform(2, 28), rnd.uniform(-8, 8), BLANCO)
+    MANTO = [(26, 32, 50), (18, 22, 36), (36, 44, 66), (12, 14, 24)]
+
+    def manto(x, y, z):
+        if h(x, y, z, 6) > 0.9:
+            return (110, 140, 180)                                                    # escarcha pegada al manto
+        return MANTO[int(h(x, y, z) * 3.99)]
+
+    # manto largo que cae en pliegues y se rompe en jirones abajo
+    for y in range(3, 30):
+        r = 3.4 + (30 - y) * 0.24
+        n = int(r * 8)
+        for k in range(n):
+            a = math.tau * k / n
+            pliegue = math.sin(a * 6) * 0.5
+            if y < 11 and h(k, y // 2, 0, 3) > 0.45 - (11 - y) * 0.04:
+                continue                                                              # jirones rotos
+            col = manto(a * 10, y, k)
+            if y < 13 and h(k, y, 1) > 0.7:
+                col = (150, 180, 214)                                                 # bordes escarchados
+            m.put(math.cos(a) * (r + pliegue), y, math.sin(a) * (r + pliegue) * 0.85, col)
+    for _ in range(70):                                                               # niebla helada que se cae del manto
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(3, 10)
+        m.put(math.cos(a) * r, rnd.uniform(0, 6) * rnd.random(), math.sin(a) * r, NIEVE[2] if rnd.random() < 0.6 else HIELO[2])
+    # hombros angostos y capucha alta y puntiaguda, inclinada hacia adelante
+    bola(m, 0, 29, 0, 5, 2.6, 4, manto)
+    bola(m, 0, 33.5, 1.2, 4.2, 4.6, 4.2, manto)
+    cono(m, (0, 36, -1), (0, 42, -5), 2.4, manto)
+    bola(m, 0, 33, 3.6, 2.9, 3.4, 1.6, (2, 3, 8))                                     # vacío: ni una cara
+    m.put(-1.2, 33.6, 5.0, (200, 250, 255)); m.put(1.2, 33.6, 5.0, (200, 250, 255))   # dos puntitos de luz fría
+    for k in range(9):                                                                # carámbanos del borde de la capucha
+        a = math.radians(-70 + k * 17.5)
+        b = (math.sin(a) * 3.8, 30.5, 2.2 + math.cos(a) * 3.4)
+        cristal(m, b, (b[0], b[1] - 2 - (k % 3) * 1.2, b[2]), 0.5)
+    # brazos: mangas anchas con carámbanos, manos de hielo huesudas con dedos de aguja
+    for sx, lleva in ((-1, False), (1, True)):
+        codo = (sx * 7, 23, 3)
+        mano = (sx * 8, 17, 8) if lleva else (sx * 9, 21, 7)
+        tubo(m, [(sx * 4, 28, 0), codo], [2.0, 2.2], manto)
+        tubo(m, [codo, (codo[0] + sx * 0.5, codo[1] - 2, codo[2] + 2)], [2.6, 2.6], manto)   # boca de la manga
+        for k in range(4):
+            cristal(m, (codo[0] + sx * (k - 1.5) * 0.9, codo[1] - 3.5, codo[2] + 2.5), (codo[0] + sx * (k - 1.5) * 0.9, codo[1] - 6.5 - k % 2, codo[2] + 2.5), 0.4)
+        tubo(m, [(codo[0], codo[1] - 1.5, codo[2] + 2), mano], [0.8, 0.7], HIELO[1])  # antebrazo de hielo, flaco
+        for g in range(4):                                                            # dedos largos como agujas
+            a = math.radians(-30 + g * 22)
+            punta = (mano[0] + sx * math.sin(a) * 1.5, mano[1] - (3.5 if lleva else 1), mano[2] + 2.8 + math.cos(a))
+            if not lleva:
+                punta = (mano[0] + sx * (1.5 + g * 0.4), mano[1] + 1.5 - g * 0.8, mano[2] + 3.5)
+            cono(m, mano, punta, 0.4, lambda x, y, z, p=punta: BLANCO if math.dist((x, y, z), p) < 0.8 else HIELO[1], r1=0.2)
+        if lleva:                                                                     # farol congelado con un alma adentro
+            cadena = (mano[0], mano[1] - 3, mano[2] + 1)
+            tubo(m, [mano, cadena], [0.3, 0.3], (90, 100, 120))
+            cy = cadena[1] - 4.5
+            for y in range(int(cy - 3), int(cy + 4)):
+                for dx in (-2.2, 2.2):
+                    for dz in (-2.2, 2.2):
+                        m.put(cadena[0] + dx, y, cadena[2] + dz, (60, 66, 84))
+            for dx in range(-2, 3):
+                for dz in range(-2, 3):
+                    m.put(cadena[0] + dx, cy + 4, cadena[2] + dz, (60, 66, 84))
+                    m.put(cadena[0] + dx, cy - 3, cadena[2] + dz, (60, 66, 84))
+            bola(m, cadena[0], cy, cadena[2], 1.7, 2.6, 1.7, lambda x, y, z: (230, 255, 255) if y > cy else (130, 220, 250))
+            m.put(cadena[0] - 0.6, cy + 0.6, cadena[2] + 1.8, (20, 40, 70))            # la carita del alma atrapada
+            m.put(cadena[0] + 0.6, cy + 0.6, cadena[2] + 1.8, (20, 40, 70))
+            m.put(cadena[0], cy - 0.6, cadena[2] + 1.8, (20, 40, 70))
+            for k in range(3):
+                cristal(m, (cadena[0] - 1 + k, cy - 3, cadena[2]), (cadena[0] - 1 + k, cy - 5.5 - k % 2, cadena[2]), 0.4)
+    for _ in range(26):                                                               # copos que se arremolinan alrededor
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(6, 12)
+        m.put(math.cos(a) * r, rnd.uniform(8, 40), math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
     return m
 
 
@@ -237,45 +280,6 @@ def cristalido(cria=False):
     for _ in range(160):
         a, r = rnd.uniform(0, math.tau), 12 * math.sqrt(rnd.random())
         m.put(math.cos(a) * r, 0, math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
-    return m
-
-
-# ============================================================================= 4. Espectro de Ventisca (fantasma de nieve)
-# Una figura encapuchada hecha de ventisca, sin piernas: de la cintura para abajo es un remolino de nieve. Bajo la
-# capucha solo se ven dos luces frías. Lleva un farol con una llama azul que te va congelando si te quedas cerca.
-def espectro_ventisca():
-    m = nuevo()
-    MANTO = [(196, 214, 236), (170, 190, 222), (150, 170, 206)]
-    manto = lambda x, y, z: MANTO[int(h(x, y, z) * 2.99)]
-    rnd = random.Random(5)
-    for y in range(4, 22):                                                            # manto que se deshace abajo
-        r = 3.5 + (22 - y) * 0.28
-        for k in range(int(r * 7)):
-            a = math.tau * k / (r * 7)
-            if y < 9 and h(k, y, 0, 3) > 0.55:
-                continue                                                              # flecos rotos
-            m.put(math.cos(a) * r, y, math.sin(a) * r * 0.85, manto(a, y, k))
-    for k in range(60):                                                               # remolino de nieve en vez de piernas
-        a = k * 0.55
-        r = 1 + k * 0.1
-        m.put(math.cos(a) * r, 4 - k * 0.06, math.sin(a) * r, BLANCO if k % 2 else HIELO[1])
-    bola(m, 0, 24, 0, 4.5, 4.5, 4.2, manto)                                           # capucha
-    cono(m, (0, 27, -2), (0, 31, -6), 2.0, manto)                                     # punta de la capucha
-    bola(m, 0, 23.5, 2.6, 3.0, 3.2, 1.6, (14, 18, 34))                                # hueco oscuro de la cara
-    for sx in (-1, 1):
-        m.box(sx * 1.3 - 0.5, 24, 4.0, 1, 2, 1, HIELO[1]); m.put(sx * 1.3 - 0.5, 25, 4.2, BLANCO)
-    for sx, lleva in ((-1, False), (1, True)):                                        # brazos de manga larga
-        mano = (sx * 8, 15, 5)
-        tubo(m, [(sx * 4, 20, 0), (sx * 7, 17, 3), mano], [1.8, 1.6, 1.4], manto)
-        if lleva:                                                                     # farol con llama azul
-            tubo(m, [mano, (mano[0], mano[1] - 3, mano[2])], [0.4, 0.4], (90, 100, 130))
-            for y in range(int(mano[1]) - 9, int(mano[1]) - 3):
-                for x in (-2, 2):
-                    for z in (-2, 2):
-                        m.put(mano[0] + x * 0.8, y, mano[2] + z * 0.8, (90, 100, 130))
-            bola(m, mano[0], mano[1] - 6, mano[2], 1.4, 2.2, 1.4, lambda x, y, z: BLANCO if y > mano[1] - 6 else HIELO[2])
-    for _ in range(30):
-        m.put(rnd.uniform(-9, 9), rnd.uniform(2, 28), rnd.uniform(-8, 8), BLANCO)
     return m
 
 
