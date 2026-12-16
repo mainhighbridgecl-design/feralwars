@@ -399,6 +399,36 @@ def vigia_sin_rostro():
 
 # La Sierpe Gélida (sierpe_gelida) quedó fuera de la lista; se guarda por si sirve en otra zona.
 # La Medusa de Aurora (medusa_aurora) gustó, pero no como monstruo de hielo: queda guardada para otro elemento.
+# Altura de cada uno respecto al Maine Coon (la pidió el diseño: 16 dic 2026).
+TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristálido": 0.5, "Espectro de Ventisca": 1.5,
+          "Gólem de Glaciar": 2.5, "Vigía Sin Rostro": 4.0}
+
+
+def escalar(m, f):
+    """Agranda (o achica) el modelo entero por f, muestreando el original (sin huecos)."""
+    if abs(f - 1.0) < 0.02:
+        return m
+    viejo = m.v
+    xs = [k[0] for k in viejo]; ys = [k[1] for k in viejo]; zs = [k[2] for k in viejo]
+    y0 = min(ys)
+    nuevo_v = {}
+    for x in range(math.floor(min(xs) * f), math.ceil((max(xs) + 1) * f)):
+        for y in range(0, math.ceil((max(ys) - y0 + 1) * f)):
+            for z in range(math.floor(min(zs) * f), math.ceil((max(zs) + 1) * f)):
+                c = viejo.get((math.floor(x / f), math.floor(y / f) + y0, math.floor(z / f)))
+                if c is not None:
+                    nuevo_v[(x, y, z)] = c
+    m.v = nuevo_v
+    return m
+
+
+def con_tamano(nombre, fn, alto_gato):
+    """El monstruo a la altura de TAMANO (en Maine Coons)."""
+    m = fn()
+    ys = [k[1] for k in m.v]
+    return escalar(m, TAMANO[nombre] * alto_gato / (max(ys) - min(ys) + 1))
+
+
 # Escarchito, Espectro de Ventisca y Gólem de Glaciar son las bases que se repiten (con cambios) en los otros
 # elementos: no cambiarlos sin avisar.
 MONSTRUOS = [
@@ -412,53 +442,56 @@ MONSTRUOS = [
 
 
 def main():
+    """Todos en fila, de menor a mayor, a la MISMA escala que el Maine Coon (los tamaños de TAMANO)."""
     carpeta = os.path.join(RAIZ, "referencias", "monstruos")
     os.makedirs(carpeta, exist_ok=True)
     f_t = je._fuente("cardo/Cardo-Bold.ttf", 52)
     f_e = je._fuente("montserrat/Montserrat[wght].ttf", 20)
-    f_n = je._fuente("cardo/Cardo-Bold.ttf", 34)
-    f_c = je._fuente("crimsontext/CrimsonText-Italic.ttf", 23)
-    ref = je.vx.render(je.md.maine_coon(), seed=3)
-    CW, CH, COLS = 620, 560, 3
-    W, H = CW * COLS, 170 + CH * 2
+    f_n = je._fuente("cardo/Cardo-Bold.ttf", 30)
+    f_c = je._fuente("crimsontext/CrimsonText-Italic.ttf", 22)
+    gato_m = je.md.maine_coon()
+    ys = [k[1] for k in gato_m.v]
+    alto_gato = max(ys) - min(ys) + 1
+    figs = [("Maine Coon", "el gato de referencia", "1 gato", je.vx.render(gato_m, seed=3))]
+    for nombre, tipo, hace, fn in sorted(MONSTRUOS, key=lambda t: TAMANO[t[0]]):
+        m = con_tamano(nombre, fn, alto_gato)
+        je.girar(m, -70)                                       # tres cuartos con la cara hacia el que mira
+        figs.append((nombre, tipo, ("%.2g gatos" % TAMANO[nombre]).replace(".", ","), je.vx.render(m, seed=3)))
+    sep = 70
+    alto = max(f.height for *_, f in figs)
+    ancho = sum(max(f.width, 320) for *_, f in figs) + sep * (len(figs) + 1)
+    esc = min(1.0, 2600 / ancho, 900 / alto)
+    W, H = int(ancho * esc) + 80, int(alto * esc) + 380
     img = je._fondo(W, H, (120, 210, 255), (6, 12, 30))
     rnd = random.Random(2)
     capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
-    for _ in range(700):
+    for _ in range(900):
         x, y, r = rnd.uniform(0, W), rnd.uniform(0, H), rnd.choice((1.5, 2, 2.5, 3))
         d.ellipse((x - r, y - r, x + r, y + r), fill=(235, 245, 255, rnd.randint(50, 170)))
     img.alpha_composite(capa)
     d = ImageDraw.Draw(img)
-    d.text((W // 2, 62), "Monstruos de las Cumbres Heladas", font=f_t, fill=(220, 240, 255), anchor="mm")
-    d.text((W // 2, 116), "6 CRIATURAS ORIGINALES  ·  DISEÑO PARA APROBAR",
+    d.text((W // 2, 60), "Monstruos de las Cumbres Heladas", font=f_t, fill=(220, 240, 255), anchor="mm")
+    d.text((W // 2, 112), "6 CRIATURAS ORIGINALES  ·  TODOS A LA MISMA ESCALA QUE EL GATO  ·  DISEÑO PARA APROBAR",
            font=f_e, fill=(130, 210, 255), anchor="mm")
-    esc = 1.0
-    figs = []
-    for nombre, tipo, hace, fn in MONSTRUOS:
-        m = fn()
-        je.girar(m, -70)                                       # tres cuartos con la cara hacia el que mira
-        figs.append(je.vx.render(m, seed=3))
-    esc = min(1.0, min(min((CW - 160) / f.width, (CH - 190) / f.height) for f in figs), (CH - 190) / ref.height)
-    for i, ((nombre, tipo, hace, _), fig) in enumerate(zip(MONSTRUOS, figs)):
-        cx, cy = (i % COLS) * CW, 160 + (i // COLS) * CH
-        suelo = cy + CH - 140
+    suelo = H - 190
+    x = 40 + sep * esc
+    for nombre, tipo, tam, fig in figs:
         f2 = fig.resize((max(1, int(fig.width * esc)), max(1, int(fig.height * esc))), Image.LANCZOS)
+        if nombre == "Maine Coon":
+            f2.putalpha(f2.getchannel("A").point(lambda v: int(v * 0.75)))
+        w = max(f2.width, int(f_n.getlength(nombre)) + 10)
+        cx = x + w / 2
         som = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(som).ellipse((cx + CW / 2 - f2.width * 0.5, suelo - 16, cx + CW / 2 + f2.width * 0.5, suelo + 16), fill=(0, 0, 0, 110))
+        ImageDraw.Draw(som).ellipse((cx - f2.width * 0.5, suelo - 14, cx + f2.width * 0.5, suelo + 14), fill=(0, 0, 0, 110))
         img.alpha_composite(som.filter(ImageFilter.GaussianBlur(8)))
-        pos = (int(cx + CW / 2 - f2.width / 2), suelo - f2.height)
+        pos = (int(cx - f2.width / 2), suelo - f2.height)
         img.alpha_composite(f2, pos)
         img.alpha_composite(je._brillo(f2, W, H, pos))
         d = ImageDraw.Draw(img)
-        d.text((cx + CW / 2, suelo + 36), nombre, font=f_n, fill=(232, 244, 255), anchor="mm")
-        d.text((cx + CW / 2, suelo + 72), tipo, font=f_e, fill=(130, 210, 255), anchor="mm")
-        d.text((cx + CW / 2, suelo + 104), hace, font=f_c, fill=(220, 224, 232), anchor="mm")
-    # una sola referencia de tamaño, arriba a la izquierda, a la misma escala que los monstruos
-    k = min(1.0, 130 / (ref.height * esc))
-    r2 = ref.resize((max(1, int(ref.width * esc * k)), max(1, int(ref.height * esc * k))), Image.LANCZOS)
-    img.alpha_composite(r2, (40, 18))
-    d.text((40 + r2.width + 14, 18 + r2.height - 30), "Maine Coon (a escala %d%%)" % round(k * 100), font=f_c, fill=(200, 210, 225))
+        d.text((cx, suelo + 34), nombre, font=f_n, fill=(232, 244, 255) if nombre != "Maine Coon" else (200, 210, 225), anchor="mm")
+        d.text((cx, suelo + 68), tam, font=f_e, fill=(255, 220, 120), anchor="mm")
+        x += w + sep * esc
     img.convert("RGB").save(os.path.join(carpeta, "hielo_diseno.png"))
     print("ok hielo_diseno", img.size)
 
