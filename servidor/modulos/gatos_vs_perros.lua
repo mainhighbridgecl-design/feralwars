@@ -108,6 +108,10 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
     cliente -> bg     OP_BG_CRISTAL {bando}  su ataque básico le pegó al cristal de ese bando
   Equipo de batalla: bonos normales y "pvp" {danio, reduccion} que solo cuentan entre jugadores (en golpe_pvp()).
 
+- Santuarios elementales (servidor/modulos/santuarios.lua, juego/datos/santuarios.json): mazmorras de grupo como las
+  del WoW. Ops 80 (cliente -> mundo) y 81 (mundo -> uno); la explicación está en santuarios.lua. Mientras está
+  adentro, j.santuario = su grupo y j.casa = su posición del mundo (la que se guarda).
+
 - Oro y mercado (juego/datos/mercado.json, herramientas/mercado.py). El oro (oro del personaje) lo da el servidor al
   validar cada derrota de monstruo (OP_EXP_MONSTRUO). Mercado entre jugadores, uno solo para todos, en la partida
   del mundo; las publicaciones se guardan (colección "mercado", del sistema) y se cargan al crear la partida.
@@ -2936,6 +2940,7 @@ end
 local M = {}
 local aventura_datos = leer_json("datos/aventura.json")
 local aventura = require("aventura").crear(aventura_datos,TICKS,MONSTRUOS)
+P.santuarios = require("santuarios").crear(leer_json("datos/santuarios.json"), TICKS)   -- en P: el archivo ya llega al tope de 200 locales
 local fauna = require("fauna_astra").crear(INDICE, leer_json("datos/campamentos.json"),
   leer_json("datos/monstruos.json"), TICKS, aventura_datos.sucesos)
 P.curacion_dada = function(state, id, j, cantidad) fauna.curacion(state, id, j, cantidad) end
@@ -3094,6 +3099,7 @@ function M.match_leave(_, _, _, state, presences)
     if j and j.presencia and j.presencia.session_id ~= pr.session_id then j = nil end
     if j then
       aventura.desconectar(state,pr.user_id)
+      P.santuarios.desconectar(state,pr.user_id)
       table.insert(lista, { user_id = pr.user_id, value = valor_guardable(j) })
       state.jugadores[pr.user_id] = nil
       if state.colas then cola_salir(state, pr.user_id) end
@@ -3167,6 +3173,54 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     notificar(j,{premio=texto})
     return true
   end
+  -- Santuarios (santuarios.lua): experiencia siempre; oro, materiales y pieza si no lo sacó esta semana.
+  -- Devuelve lo que ganó {exp, oro, items = {{id, n}}, pieza} para el aviso del cliente.
+  local function premiar_santuario(j, p)
+    local pr = j.progreso
+    local r = { exp = 0, oro = 0, items = {} }
+    local extra = 0
+    for _, e in ipairs(efectos_puestos(pr)) do extra = extra + (tonumber(e.exp) or 0) end
+    r.exp = math.floor((p.exp or 0) * (1 + extra / 100) + 0.5)
+    if r.exp > 0 and sumar_exp(pr, r.exp) > 0 then
+      P.guardar_seguro({ { user_id = j.presencia.user_id, value = valor_guardable(j) } })
+    end
+    if (p.oro or 0) > 0 then
+      j.oro = (j.oro or 0) + p.oro
+      r.oro = p.oro
+    end
+    pr.bolsa = type(pr.bolsa) == "table" and pr.bolsa or {}
+    for id, n in pairs(p.items or {}) do
+      if COSAS[id] then
+        local antes = pr.bolsa[id] or 0
+        pr.bolsa[id] = math.min(PILA_MAX, antes + n)
+        if pr.bolsa[id] > antes then table.insert(r.items, { id = id, n = pr.bolsa[id] - antes }) end
+      end
+    end
+    if p.pieza then
+      local opciones = {}
+      for _, pieza in ipairs(FORJA.piezas) do
+        local o = OBJETOS[pieza.id]
+        if o and pieza.tramo == p.pieza.tramo and o.rareza == p.pieza.rareza and o.razas[raza_corta(j.raza)] then
+          opciones[#opciones + 1] = pieza
+        end
+      end
+      if #opciones > 0 and #pr.inventario < INVENTARIO_MAX then
+        local pieza = opciones[math.random(#opciones)]
+        table.insert(pr.inventario, pieza.id)
+        r.pieza = pieza.id
+      else
+        j.oro = (j.oro or 0) + 200
+        r.oro = r.oro + 200
+      end
+    end
+    dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = pr, motivo = "santuario" }), { j.presencia })
+    dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro or 0, ganado = r.oro }), { j.presencia })
+    return r
+  end
+  local function enviar_santuario(j, d)
+    dispatcher.broadcast_message(81, nk.json_encode(d), { j.presencia })
+  end
+  local ahora_s = math.floor(nk.time() / 1000)
   for _, msg in ipairs(messages) do
     local yo = state.jugadores[msg.sender.user_id]
     if yo and yo.presencia and yo.presencia.session_id ~= msg.sender.session_id then yo = nil end   -- sesión vieja
@@ -3179,7 +3233,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         -- El mundo y el recinto nunca comparten movimiento, combate ni interacciones.
       elseif msg.op_code == OP_MOVER and yo.ko == 0 then
         if type(datos.x) == "number" and type(datos.y) == "number" and type(datos.z) == "number" then
-          if aventura.movimiento(state,yo,datos) then
+          local valido
+          if yo.santuario then valido = P.santuarios.movimiento(state, yo, datos)
+          else valido = aventura.movimiento(state, yo, datos) end
+          if valido then
             yo.x, yo.y, yo.z = datos.x, datos.y, datos.z
           end
           yo.a = tonumber(datos.a) or 0
@@ -3223,7 +3280,14 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           end
           aventura.accion(state,msg.sender.user_id,datos,notificar,recompensar,limite)
         end
-      elseif (msg.op_code == 70 or msg.op_code == 71 or msg.op_code == 77) and not state.bg and not yo.incursion then
+      elseif msg.op_code == 80 and not state.bg and type(datos.op) == "string" then
+        local limite = 0
+        if datos.op == "impacto" then
+          limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso)))
+        end
+        P.santuarios.accion(state, msg.sender.user_id, datos, enviar_santuario, premiar_santuario, limite, ahora_s)
+      elseif (msg.op_code == 70 or msg.op_code == 71 or msg.op_code == 77) and not state.bg and not yo.incursion
+          and not yo.santuario then
         local limite = 0
         if msg.op_code == 71 then limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso))) end
         fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen,reparto,f)
@@ -3332,6 +3396,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   end
   publicar_avances()
   aventura.tick(state,notificar,math.floor(nk.time()/1000))
+  P.santuarios.tick(state, enviar_santuario)
   fauna.actualizar(state, function(j,datos)
     dispatcher.broadcast_message(72, nk.json_encode(datos), {j.presencia})
   end)
