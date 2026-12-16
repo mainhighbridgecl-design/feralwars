@@ -932,15 +932,139 @@ def lunito():
     return m
 
 
+# ============================================================================= 3c. Heraldo Cabrío (distancia pura; reemplaza a la Marioneta)
+# El sacerdote del abismo. Flaco, altísimo, flota sobre un sello de cinco puntas que arde en rojo en el suelo.
+# En vez de cabeza tiene un cráneo de macho cabrío, largo y pelado, con cuernos enormes enroscados, las cuencas
+# vacías con un puntito rojo al fondo y los dientes al aire. Detrás del cráneo, una corona de clavos oxidados como un
+# sol negro. Túnica negra con forros rojo sangre, rota en jirones abajo; por la abertura del pecho se le ven las
+# costillas. Brazos largos y grises, de dedos larguísimos: en cada mano una vela negra que arde con fuego negro de centro
+# rojo. Del cinto le cuelgan cadenas con ganchos. No camina: se desliza, rezando. Desde lejos te marca un sello en el
+# suelo y de ahí sale una columna de fuego negro.
+def heraldo_cabrio():
+    m = nuevo()
+    je.ESC = 1.35
+    rnd = random.Random(666)
+    NEGRO_T = [(16, 10, 14), (26, 16, 22), (10, 6, 10), (40, 22, 30)]
+    tunica = lambda x, y, z: NEGRO_T[int(h(x, y, z, 40) * 3.99)]
+    SANGRE = [(120, 10, 24), (86, 6, 18), (150, 20, 30)]
+    sangre = lambda x, y, z: SANGRE[int(h(x, y, z, 41) * 2.99)]
+    HUESO_V = [(214, 204, 182), (184, 172, 150), (150, 138, 118), (110, 100, 86)]
+    hueso = lambda x, y, z: HUESO_V[int(h(x, y, z, 42) * 2.99)]
+    GRIS = [(120, 124, 130), (98, 102, 108), (140, 142, 146)]
+    piel = lambda x, y, z: GRIS[int(h(x, y, z, 43) * 2.99)]
+    Y0 = 2.5                                                                          # flota sobre el sello
+    pieza(m, "cuerpo", (0, Y0 + 22, 0))
+    pieza(m, "faldon", (0, Y0 + 12, 0))
+    for y in range(int(Y0), int(Y0 + 25)):                                             # túnica larga, rota abajo
+        pieza(m, "faldon" if y < Y0 + 12 else "cuerpo")
+        r = 3.4 + (Y0 + 25 - y) * 0.2
+        n = int(r * 8)
+        for k in range(n):
+            a = math.tau * k / n
+            if y < Y0 + 6 and h(k, y, 0, 44) > 0.5 - (Y0 + 6 - y) * 0.06:
+                continue                                                              # jirones
+            frente = math.cos(a - math.pi / 2)                                        # 1 = adelante (+Z)
+            if frente > 0.93 and y > Y0 + 6:
+                col = sangre(a, y, k)                                                 # la abertura forrada en rojo
+            else:
+                col = tunica(a * 9, y, k)
+            m.put(math.cos(a) * r, y, math.sin(a) * r * 0.85, col)
+    pieza(m, "cuerpo")
+    for y in range(int(Y0 + 22), int(Y0 + 29)):                                        # costillas a la vista en el pecho
+        for x in range(-2, 3):
+            m.put(x, y, 3.2, hueso(x, y, 0) if y % 2 == 0 else (30, 10, 16))
+    bola(m, 0, Y0 + 29.5, -0.5, 5.6, 2.8, 4.0, tunica)                                # hombros huesudos con capa
+    for sx in (-1, 1):
+        cono(m, (sx * 5, Y0 + 30.5, -0.5), (sx * 7.4, Y0 + 33.5, -1.5), 1.2, (54, 40, 40), r1=0.2)   # púas de los hombros
+    for k in range(18):                                                               # cinto con cadenas y ganchos
+        a = math.tau * k / 18
+        m.put(math.cos(a) * 3.9, Y0 + 20.5, math.sin(a) * 3.4, (70, 62, 66))
+    for i, (sx, largo) in enumerate(((-1, 9), (1, 12), (-0.4, 7))):
+        pieza(m, "cadena%d" % i, (sx * 3.6, Y0 + 20, 2.4))
+        for k in range(largo):
+            y = Y0 + 19.4 - k * 1.2
+            if k % 2:
+                m.box(sx * 3.6 - 0.4, y, 2.6, 0.8, 1.2, 0.5, (88, 80, 84))
+            else:
+                m.box(sx * 3.6 - 0.6, y, 2.4, 1.2, 0.8, 0.9, (66, 60, 64))
+        b = (sx * 3.6, Y0 + 19.4 - largo * 1.2, 2.6)                                  # gancho
+        tubo(m, curva(b, (b[0], b[1] - 2.4, b[2] + 1.5), (b[0], b[1] - 1, b[2] + 2.6), 6), [0.5] * 7, (110, 96, 92))
+    pieza(m, "cabeza", (0, Y0 + 31, 0.5))
+    CR = (0, Y0 + 34.5, 2.6)
+    bola(m, CR[0], CR[1], CR[2], 2.6, 2.6, 3.0, hueso)                                # cráneo de macho cabrío
+    tubo(m, [(0, CR[1] - 0.3, CR[2] + 1.5), (0, CR[1] - 1.8, CR[2] + 6.4)], [2.0, 1.2], hueso)   # hocico largo
+    for sx in (-1, 1):
+        bola(m, sx * 1.3, CR[1] + 0.4, CR[2] + 2.2, 0.9, 1.0, 0.6, NEGRO)             # cuencas vacías
+        m.put(sx * 1.3, CR[1] + 0.3, CR[2] + 2.9, ROJO[0])                            # el puntito rojo al fondo
+        m.put(sx * 0.4, CR[1] - 1.6, CR[2] + 6.3, NEGRO)                              # fosas
+    for k in range(6):                                                                # dientes al aire
+        m.put(-1.0 + k * 0.4, CR[1] - 2.4 - (k % 2) * 0.4, CR[2] + 5.4 - k * 0.1, HUESO_V[0])
+    for sx in (-1, 1):                                                                # cuernos enormes enroscados
+        pts = []
+        for t in range(30):
+            u = t / 29
+            ang = u * math.pi * 1.7
+            r = 4.2 * (1 - u * 0.45)
+            pts.append((sx * (2.0 + u * 4.0 + math.sin(ang) * 0.6 * r * 0.3), CR[1] + 1.6 + math.sin(ang) * r,
+                        CR[2] - 1.0 - math.cos(ang) * r + r))
+        tubo(m, pts, [1.5 - i * 0.045 for i in range(30)],
+             lambda x, y, z: (40, 30, 26) if h(x, y, z, 45) > 0.75 else ((150, 130, 104) if (int(y * 2) % 2) else (120, 104, 84)))
+    pieza(m, "halo", (0, CR[1], -2))
+    for k in range(16):                                                               # corona de clavos oxidados (sol negro)
+        a = math.tau * k / 16
+        b = (math.cos(a) * 3.0, CR[1] + math.sin(a) * 3.0, -2.0)
+        cono(m, b, (math.cos(a) * (7.5 + (k % 2) * 2), CR[1] + math.sin(a) * (7.5 + (k % 2) * 2), -2.6), 0.55,
+             lambda x, y, z: (110, 50, 30) if h(x, y, z, 46) > 0.6 else (70, 34, 24), r1=0.15)
+    for k in range(28):
+        a = math.tau * k / 28
+        m.put(math.cos(a) * 3.0, CR[1] + math.sin(a) * 3.0, -2.0, (60, 30, 22))
+    for sx, alza in ((-1, True), (1, False)):                                         # brazos largos con velas negras
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 4.6, Y0 + 29, 0))
+        if alza:
+            codo, mano = (sx * 8, Y0 + 25, 3), (sx * 8.5, Y0 + 31, 6.5)                # una vela alzada
+        else:
+            codo, mano = (sx * 7, Y0 + 22, 2), (sx * 7.5, Y0 + 15, 5)                  # la otra abajo
+        tubo(m, [(sx * 4.6, Y0 + 29, 0), codo], [1.8, 1.6], tunica)                    # manga
+        tubo(m, [codo, mano], [0.6, 0.5], piel)
+        for g in range(4):                                                            # dedos larguísimos
+            m.box(mano[0] - 0.3 + (g - 1.5) * 0.5, mano[1] - 2.6, mano[2] + 0.3, 0.4, 2.8, 0.4, GRIS[1])
+        vela = (mano[0], mano[1] + 0.4, mano[2] + 0.6)
+        tubo(m, [vela, (vela[0], vela[1] + 3.6, vela[2])], [0.7, 0.7], (14, 10, 14))  # vela negra
+        for d in range(4):                                                            # cera roja que chorrea
+            m.put(vela[0] + (d - 1.5) * 0.4, vela[1] + 3.0 - d * 0.7, vela[2] + 0.7, SANGRE[0])
+        bola(m, vela[0], vela[1] + 4.8, vela[2], 0.8, 1.4, 0.8, lambda x, y, z, yy=vela[1] + 4.8: (255, 60, 50) if y < yy else (10, 4, 12))
+        cono(m, (vela[0], vela[1] + 5.4, vela[2]), (vela[0] + 0.3, vela[1] + 7.4, vela[2]), 0.6, (20, 6, 24), r1=0.1)   # fuego negro
+    pieza(m, "suelo")
+    SELLO = (255, 40, 40)
+    for k in range(120):                                                              # el sello de cinco puntas que arde
+        a = math.tau * k / 120
+        m.put(math.cos(a) * 10, 0, math.sin(a) * 10, SELLO if k % 3 else ROJO[2])
+        m.put(math.cos(a) * 8.6, 0, math.sin(a) * 8.6, ROJO[1])
+    puntas = [(math.cos(math.pi / 2 + math.tau * k / 5) * 8.6, math.sin(math.pi / 2 + math.tau * k / 5) * 8.6) for k in range(5)]
+    for k in range(5):                                                                # la estrella (de punta a punta salteada)
+        a, b = puntas[k], puntas[(k + 2) % 5]
+        for t in range(40):
+            u = t / 39
+            m.put(a[0] + (b[0] - a[0]) * u, 0, a[1] + (b[1] - a[1]) * u, SELLO)
+    for k in range(12):                                                               # runas entre los círculos
+        a = math.tau * k / 12
+        m.put(math.cos(a) * 9.3, 0, math.sin(a) * 9.3, (255, 160, 120))
+    pieza(m, "fuera")
+    for _ in range(30):                                                               # brasas que suben del sello
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(3, 10)
+        m.put(math.cos(a) * r, rnd.uniform(1, 18), math.sin(a) * r, (255, 80, 40) if rnd.random() < 0.6 else (60, 10, 14))
+    return m
+
+
 # Altura de cada uno respecto al Maine Coon (propuesta; la decide el usuario).
-TAMANO = {"Lunito": 0.45, "Sombrajo": 0.65, "Marioneta Sin Dueño": 1.0, "Doliente": 1.8, "Acechador del Umbral": 2.4,
+TAMANO = {"Lunito": 0.45, "Sombrajo": 0.65, "Heraldo Cabrío": 1.4, "Doliente": 1.8, "Acechador del Umbral": 2.4,
           "Ojo del Abismo": 3.2, "Gólem Abismal": 3.8, "Engendro del Velo": 4.2}
 
-# Guardados sin usar (primeras versiones): brea_ojosa, umbrito, linterna_hueca, doliente (la que llora), coloso_obsidiana.
+# Guardados sin usar (primeras versiones): brea_ojosa, umbrito, linterna_hueca, marioneta, doliente (la que llora), coloso_obsidiana.
 MONSTRUOS = [
     ("Lunito", "nubecita dormilona · el tierno de la zona", "Flota; un cabezazo si lo molestan", lunito),
     ("Sombrajo", "diablillo de sombra · rápido, en grupo", "Zarpazos con garras larguísimas", sombrajo),
-    ("Marioneta Sin Dueño", "muñeca rota que cuelga de hilos · tiradora", "Ladea la cabeza y te lanza agujas negras", marioneta),
+    ("Heraldo Cabrío", "sacerdote del abismo · tirador", "Sello en el suelo y columna de fuego negro", heraldo_cabrio),
     ("Doliente", "segador de almas · tirador", "Orbes de pena que ciegan · guadaña", doliente_segador),
     ("Acechador del Umbral", "sin cara, boca en el pecho", "Garras de sombra salen bajo tus pies", acechador),
     ("Ojo del Abismo", "minijefe · ojo en jaula, muchos tentáculos", "Rayo de abismo · latigazos de tentáculos", ojo_abismo),
