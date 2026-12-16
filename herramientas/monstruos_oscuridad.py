@@ -859,13 +859,86 @@ def marioneta():
     return m
 
 
+# ============================================================================= 1c. Lunito (el tierno de la Sombra; reemplaza al Umbrito)
+# Una nubecita de noche, chiquita y esponjosa, color índigo, con estrellitas que le brillan adentro. Duerme siempre:
+# lleva un gorro de dormir a rayas, caído hacia un lado, con una estrella de pompón. Ojazos brillosos, cachetes rosados
+# y una sonrisa con un colmillito violeta (es de la oscuridad, pero no muerde fuerte). Bracitos de nube. Flota un
+# poquito sobre el suelo y deja caer polvito de estrellas. Solo ataca si lo molestan: un cabezazo.
+def lunito():
+    m = nuevo()
+    je.ESC = 1.4
+    rnd = random.Random(17)
+    Y0 = 3.0
+
+    def nube(x, y, z):
+        if h(x, y, z, 30) > 0.985:
+            return (255, 246, 200)                                                    # estrellitas adentro
+        if y > Y0 + 10.5:
+            return (104, 94, 186)                                                     # arriba más claro
+        return (72, 62, 150) if y > Y0 + 4 else (56, 46, 122)
+    pieza(m, "cuerpo", (0, Y0, 0))
+    bola(m, 0, Y0 + 6.6, 0.8, 6.6, 5.2, 5.8, nube)                                    # el cuerpo (la cara va aquí)
+    for (x, y, z, r) in ((-5.6, 5.0, -0.2, 3.4), (5.6, 5.0, -0.2, 3.4), (-3.4, 10.6, -0.8, 3.6), (1.4, 12.0, -1.0, 3.8),
+                         (5.0, 10.0, -0.8, 2.8), (-6.4, 8.6, -1.2, 2.6), (0, 3.0, 0, 4.4)):
+        bola(m, x, Y0 + y, z, r, r * 0.92, r, nube)                                    # los bultitos de nube
+
+    def pintar(x, y, col):
+        """Pinta la piel que da al frente en la celda (x, y) del dibujo (todos los vóxeles que le tocan)."""
+        e = je.ESC
+        for X in range(math.floor(x * e), max(math.floor(x * e) + 1, math.floor((x + 1) * e))):
+            for Y in range(math.floor((y + Y0) * e), max(math.floor((y + Y0) * e) + 1, math.floor((y + Y0 + 1) * e))):
+                zs = [k[2] for k in m.v if k[0] == X and k[1] == Y]
+                if zs:
+                    m.v[(X, Y, max(zs))] = col
+    pieza(m, "ojos", (0, Y0 + 7.5, 6))
+    for sx in (-1, 1):                                                                # ojazos brillosos (3 x 4)
+        cx = 1 if sx > 0 else -4
+        for x in range(0, 3):
+            for y in range(5, 9):
+                if x in (0, 2) and y in (5, 8):
+                    continue
+                pintar(cx + x, y, (20, 12, 46))
+        pintar(cx, 7, BLANCO)                                                         # brillito
+        pintar(cx + 2, 5, (190, 170, 255))                                            # reflejo
+    pieza(m, "cuerpo")
+    pintar(-6, 4, (244, 140, 200)); pintar(4, 4, (244, 140, 200))                     # cachetes
+    for x, y in ((-2, 3), (-1, 2), (0, 2), (1, 3)):                                   # sonrisa
+        pintar(x, y, (26, 14, 56))
+    pintar(0, 1, (220, 180, 255))                                                     # colmillito violeta
+    for sx in (-1, 1):                                                                # bracitos de nube
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 7.4, Y0 + 4.2, 1))
+        bola(m, sx * 8.8, Y0 + 3.0, 1.8, 1.9, 1.7, 1.9, nube)
+    pieza(m, "gorro", (1.0, Y0 + 14.2, -0.8))
+    pts = curva((1.0, Y0 + 14.2, -0.8), (3.0, Y0 + 20.0, -1.4), (8.4, Y0 + 18.4, -1.0), 16)   # gorro de dormir caído
+    def raya(x, y, z):
+        i = min(range(len(pts)), key=lambda k: (pts[k][0] - x) ** 2 + (pts[k][1] - y) ** 2 + (pts[k][2] - z) ** 2)
+        return (120, 88, 196) if (i // 3) % 2 == 0 else (204, 182, 246)
+    for i, p in enumerate(pts):
+        r = 3.2 * (1 - i / 17) + 0.4
+        bola(m, p[0], p[1], p[2], r, r, r, raya)                                     # a rayas
+    for k in range(24):                                                               # borde peludito del gorro
+        a = math.tau * k / 24
+        m.put(1.0 + math.cos(a) * 3.6, Y0 + 14.0 + math.sin(a * 3) * 0.3, -0.8 + math.sin(a) * 3.3, (236, 228, 250))
+    for (dx, dy) in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1), (2, 0), (0, 2), (-2, 0), (0, -2)):
+        if abs(dx) + abs(dy) <= 2 and not (abs(dx) == 1 and abs(dy) == 1 and (dx + dy) == 0):
+            m.put(9.2 + dx * 0.6, Y0 + 17.6 + dy * 0.6, -1.0, (255, 230, 120))        # estrella de pompón
+    pieza(m, "suelo")
+    for _ in range(50):                                                               # su sombrita (flota)
+        a, r = rnd.uniform(0, math.tau), 6.5 * math.sqrt(rnd.random())
+        m.put(math.cos(a) * r, 0, math.sin(a) * r, (36, 28, 70))
+    pieza(m, "fuera")
+    for _ in range(10):                                                               # polvito de estrellas que cae
+        m.put(rnd.uniform(-6, 6), rnd.uniform(0.5, 2.5), rnd.uniform(-4, 4), (255, 244, 190))
+    return m
+
+
 # Altura de cada uno respecto al Maine Coon (propuesta; la decide el usuario).
-TAMANO = {"Umbrito": 0.45, "Sombrajo": 0.65, "Marioneta Sin Dueño": 1.0, "Doliente": 1.8, "Acechador del Umbral": 2.4,
+TAMANO = {"Lunito": 0.45, "Sombrajo": 0.65, "Marioneta Sin Dueño": 1.0, "Doliente": 1.8, "Acechador del Umbral": 2.4,
           "Ojo del Abismo": 3.2, "Gólem Abismal": 3.8, "Engendro del Velo": 4.2}
 
-# Guardados sin usar (primeras versiones): brea_ojosa, linterna_hueca, doliente (la que llora), coloso_obsidiana.
+# Guardados sin usar (primeras versiones): brea_ojosa, umbrito, linterna_hueca, doliente (la que llora), coloso_obsidiana.
 MONSTRUOS = [
-    ("Umbrito", "bolita de sombra · el tierno de la zona", "Rebota; no ataca si no lo molestan", umbrito),
+    ("Lunito", "nubecita dormilona · el tierno de la zona", "Flota; un cabezazo si lo molestan", lunito),
     ("Sombrajo", "diablillo de sombra · rápido, en grupo", "Zarpazos con garras larguísimas", sombrajo),
     ("Marioneta Sin Dueño", "muñeca rota que cuelga de hilos · tiradora", "Ladea la cabeza y te lanza agujas negras", marioneta),
     ("Doliente", "segador de almas · tirador", "Orbes de pena que ciegan · guadaña", doliente_segador),
