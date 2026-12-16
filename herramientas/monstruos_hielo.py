@@ -207,19 +207,7 @@ def espectro_ventisca():
     for _ in range(26):                                                               # copos que se arremolinan alrededor
         a, r = rnd.uniform(0, math.tau), rnd.uniform(6, 12)
         m.put(math.cos(a) * r, rnd.uniform(8, 40), math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
-    # el espectro flota más alto (para que se vea sobre las puntas): se sube todo lo dibujado hasta acá
-    sube = round(12 * je.ESC)
-    viejo = m.v
-    nuevo_v = je.VoxConPartes()
-    for (x, y, z), c in viejo.items():
-        nuevo_v.parte = viejo.partes.get((x, y, z), "cuerpo")
-        nuevo_v[(x, y + sube, z)] = c
-    nuevo_v.parte = "cuerpo"
-    m.v = nuevo_v
-    for _ in range(60):                                                               # estela de niebla helada entre él y el suelo
-        a, r = rnd.uniform(0, math.tau), rnd.uniform(1, 6)
-        m.put(math.cos(a) * r, rnd.uniform(1, 12), math.sin(a) * r, NIEVE[2] if rnd.random() < 0.6 else HIELO[2])
-    _rastro_puntas(m, rnd)
+    # solo el espectro, sin puntas de hielo abajo (las puntas son del Errante Glacial)
     return m
 
 
@@ -697,7 +685,7 @@ MONSTRUOS = [
     ("Cristarácnido", "araña de hielo negro · emboscada", "Se entierra en la nieve y salta encima", cristalido),
     ("Cristalito", "cría de Cristarácnido · en enjambre", "Salen en montón del nido de la madre", cristalito),
     ("Errante Glacial", "hombre de hielo · mago", "Camina y el suelo revienta en puntas de hielo", errante_glacial),
-    ("Espectro Helado", "fantasma de hielo · mago", "Flota sobre puntas de hielo; su farol te roba el calor", espectro_ventisca),
+    ("Espectro Helado", "fantasma de hielo · mago", "Flota sin hacer ruido; su farol te roba el calor", espectro_ventisca),
     ("Vigía Sin Rostro", "gigante de hielo negro · raro", "Camina hacia ti sin parar; si te agarra, te congela", vigia_sin_rostro),
     ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
 ]
