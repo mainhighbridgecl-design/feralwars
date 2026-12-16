@@ -165,13 +165,16 @@ def arcangel_guerrera():
         return f
 
     # --------------------------------------------------------------- piernas: grebas, rodilleras y escarpes
-    pieza(m, "piernas", (0, 50, 0))
     for sx, adelante in ((-1, 3.0), (1, -1.0)):           # contrapposto: la izquierda adelanta un poco
         cad = (sx * 6.5, 50, 0)
         rod = (sx * 7.5, 28, 2 + adelante)
         tob = (sx * 7.5, 7, adelante * 0.6)
-        # muslo con la malla celeste y la greba de mármol
+        lado = "d" if sx > 0 else "i"
+        # muslo (pieza pierna_*, gira en la cadera) con la malla celeste
+        pieza(m, "pierna_" + lado, cad)
         je.tubo(m, [cad, rod], [6.2, 4.6], lambda x, y, z: CELESTE[3] if h(x, y, z, 4) > 0.5 else CELESTE[4], paso=0.5)
+        # greba, rodillera y escarpe (pieza canilla_*, gira en la rodilla: dobla la pierna al caminar)
+        pieza(m, "canilla_" + lado, rod)
         je.tubo(m, [rod, tob], [4.4, 3.0], lambda x, y, z: marmol(x, y, z), paso=0.5)
         # filigrana: una línea de oro por delante de la greba y aros en el tobillo
         for i in range(30):
@@ -231,10 +234,13 @@ def arcangel_guerrera():
         if d < 3.4 and int(math.degrees(math.atan2(s, t - 0.42)) / 30) % 2 == 0:
             return ORO[1]
         return CELESTE[3] if h(t * 50, s * 10, 1, 3) > 0.25 else CELESTE[4]
+    pieza(m, "tabardo", (0, 54, 8.2))                        # se mece al caminar
     hoja(m, (0, 54, 8.2), (0, -1, 0.12), (1, 0, 0), 44, 5.4, tabardo, grosor=1.0,
          perfil=lambda t: 1.0 - 0.15 * t + (0.25 if t > 0.94 else 0), normal=(0, 0, 1))
+    pieza(m, "capa", (0, 54, -8.0))
     hoja(m, (0, 54, -8.0), (0, -1, -0.2), (1, 0, 0), 50, 7.5, tabardo, grosor=1.0,
          perfil=lambda t: 1.0 + 0.2 * t, normal=(0, 0, -1))
+    pieza(m, "cuerpo")
 
     # --------------------------------------------------------------- torso: cintura, peto con filigrana, gola
     def peto(x, y, z, u):
@@ -279,7 +285,17 @@ def arcangel_guerrera():
                 return MARMOL[0] if u[1] > 0.1 else MARMOL[1]
             caparazon(m, (c[0] + sx * capa * 1.0, c[1] + dy, c[2]), r, lama, grosor=1.6,
                       solo_si=lambda x, y, z, u: u[1] > -0.7)
-        lleno(m, (c[0] + sx * 3.5, c[1] + 4.5, c[2] + 3.5), (1.8, 1.8, 1.2), lambda x, y, z, u: CELESTE[1])
+        # medallón del sol en la cara de afuera de la hombrera
+        def medallon(i, j, k):
+            d = math.hypot(i, j)
+            if d > 4.6:
+                return None
+            relieve = 1.4 if d < 1.6 else (1.0 if d < 2.8 else (0.6 if int(math.degrees(math.atan2(j, i)) / 30) % 2 == 0 else 0.2))
+            if not (-0.8 <= k <= relieve):
+                return None
+            return CELESTE[1] if d < 1.6 else (LUZ[2] if d < 2.8 else (ORO[1] if d > 4 else ORO[2]))
+        afuera = (sx, 0.25, 0.15)
+        placa_local(m, (c[0] + sx * 9.0, c[1] + 0.5, c[2] + 1.0), norm(cruz((0, 1, 0), afuera)), (0, 1, 0), 7, medallon)
         for k in range(6):                                   # rayos de sol hacia arriba y afuera
             a = math.radians(15 + k * 22)
             base = (c[0] + sx * math.cos(a) * 5, c[1] + 4 + math.sin(a) * 3, c[2] - 2 + k * 0.4)
@@ -294,6 +310,7 @@ def arcangel_guerrera():
     pieza(m, "brazo_d", (14, 76, 0))
     hom_d, codo_d, mano_d = (14, 75, 0), (21, 64, 7), (19, 62, 17)
     je.tubo(m, [hom_d, codo_d], [4.0, 3.4], lambda x, y, z: CELESTE[3])
+    pieza(m, "antebrazo_d", codo_d)
     je.tubo(m, [codo_d, mano_d], [3.4, 3.0], brazal)
     caparazon(m, codo_d, (3.8, 3.8, 3.8), lambda x, y, z, u: ORO[2], grosor=1.4)
     je.cono(m, codo_d, suma(codo_d, (2, -1, -5)), 1.3, lambda x, y, z: ORO[1])
@@ -301,7 +318,7 @@ def arcangel_guerrera():
     # la Espada del Cénit: puño, guarda de alas y hoja de luz cristalina, apuntando arriba y adelante
     pieza(m, "espada", mano_d)
     eje = norm((0.28, 1.0, 0.55))
-    lado = norm(cruz(eje, (0, 0, 1)))
+    lado = lado_espada = norm(cruz(eje, (0, 0, 1)))
     je.tubo(m, [suma(mano_d, eje, -7), suma(mano_d, eje, 4)], [1.0, 1.0],
             lambda x, y, z: ORO[3] if (x + y + z) % 2 else ORO[2])
     lleno(m, suma(mano_d, eje, -8.5), (1.8, 1.8, 1.8), lambda x, y, z, u: CELESTE[1])
@@ -327,6 +344,7 @@ def arcangel_guerrera():
     pieza(m, "brazo_i", (-14, 76, 0))
     hom_i, codo_i, mano_i = (-14, 75, 0), (-22, 64, 4), (-20, 60, 12)
     je.tubo(m, [hom_i, codo_i], [4.0, 3.4], lambda x, y, z: CELESTE[3])
+    pieza(m, "antebrazo_i", codo_i)
     je.tubo(m, [codo_i, mano_i], [3.4, 3.0], brazal)
     caparazon(m, codo_i, (3.8, 3.8, 3.8), lambda x, y, z, u: ORO[2], grosor=1.4)
     lleno(m, mano_i, (3.2, 3.4, 3.2), lambda x, y, z, u: ORO[3])
@@ -336,6 +354,7 @@ def arcangel_guerrera():
     ancho_e = norm(cruz((0, 1, 0), frente))
 
     def escudo(i, j, k):
+        i, j = i / 1.3, j / 1.3                              # escudo grande: 27 x 48 vóxeles
         # cometa: ancho arriba con hombros redondeados, punta abajo; combado (los bordes van más atrás)
         if j > 11:
             w = 10.5 - (j - 11) ** 2 * 0.35
@@ -343,31 +362,34 @@ def arcangel_guerrera():
             w = 10.5 * max(0.0, (j + 21) / 32) ** 0.75
         if abs(i) > w or j < -21 or w <= 0:
             return None
-        atras = 0.035 * i * i
+        atras = 0.012 * i * i
         borde = abs(i) > w - 1.5 or j > 14.5 or j < -19
         d = math.hypot(i, j - 1.5)
         ang = math.degrees(math.atan2(j - 1.5, i)) % 360
+        # dibujo plano y fuerte (los relieves escalonados se ven como rayas en la vista): borde de oro, banda celeste,
+        # sol grande de oro con rayos en punta sobre el mármol y la gema al centro
+        rayo = 6.0 < d < 10.5 and abs(((ang + 15) % 30) - 15) < 15 * (1 - (d - 6.0) / 4.5)
         if borde:
             relieve, col = 1.0, (ORO[1] if (round(i) + round(j)) % 5 else LUZ[2])
+        elif abs(i) > w - 3.0 or j > 12.5:
+            relieve, col = 0.6, CELESTE[3]
         elif d < 2.2:
-            relieve, col = 2.0, CELESTE[1]                  # gema del centro
-        elif d < 3.4:
-            relieve, col = 1.6, LUZ[2]
-        elif d < 4.6:
-            relieve, col = 1.2, ORO[1]
-        elif 5.2 < d < 9.5 and int(ang / 15) % 2 == 0:
-            relieve, col = 0.8, ORO[2] if d < 8 else ORO[1]  # rayos del sol en relieve
-        elif abs(i) < 0.7 or abs(j - 1.5) < 0.7:
-            relieve, col = 0.4, ORO[3]                      # cruz grabada
+            relieve, col = 1.6, CELESTE[1]
+        elif d < 3.2:
+            relieve, col = 1.2, LUZ[1]
+        elif d < 6.0:
+            relieve, col = 1.0, ORO[1] if d < 5.2 else ORO[3]
+        elif rayo:
+            relieve, col = 0.8, ORO[1]
         else:
-            relieve, col = 0.0, MARMOL[0] if (abs(i) + abs(j)) % 9 < 7 else MARMOL[1]
+            relieve, col = 0.4, MARMOL[0]
         kk = k + atras
-        if 0.0 - 1.0 <= kk <= relieve * 0.8:
-            return col if kk > -0.4 else MARMOL[3]
-        if -2.0 <= kk < -1.0:
+        if -0.6 <= kk <= relieve * 0.8:
+            return col
+        if -1.8 <= kk < -0.6:
             return ORO[3]
         return None
-    placa_local(m, cen, ancho_e, (0, 1, 0), 26, escudo)
+    placa_local(m, (cen[0] - 2, cen[1] - 2, cen[2] + 2), ancho_e, (0, 1, 0), 34, escudo)
 
     # --------------------------------------------------------------- cabeza: yelmo sin rostro con visor en T de luz
     pieza(m, "cabeza", (0, 84, 0))
@@ -439,13 +461,27 @@ def arcangel_guerrera():
         ala(m, sx, rnd)
 
     # --------------------------------------------------------------- plumas sueltas y motas (partículas en el juego)
+    # (en el juego son partículas: plumas que caen girando, motas de luz que suben y chispas en el filo)
     pieza(m, "fuera")
-    for k in range(0):
+    for k in range(0):                                       # (las plumas que caen van como partícula en el juego)
+        lado = -1 if k % 2 else 1
+        b = (lado * rnd.uniform(26, 62), rnd.uniform(30, 92), rnd.uniform(-30, -10))
+        d = norm((rnd.uniform(-0.6, 0.6), -1, rnd.uniform(-0.3, 0.3)))
+        hoja(m, b, d, norm(cruz(d, (0, 0, 1))), rnd.uniform(6, 9), 1.6,
+             lambda t, s: ORO[1] if t > 0.82 else (PLUMA[3] if s < -0.6 else PLUMA[0]), grosor=0.5, normal=(0, 0, 1))
+    for k in range(70):                                      # motas de luz alrededor del cuerpo y de las alas
         a = rnd.uniform(0, math.tau)
-        r = rnd.uniform(18, 34)
-        b = (math.cos(a) * r, rnd.uniform(4, 40), math.sin(a) * r * 0.7)
-        hoja(m, b, norm((rnd.uniform(-1, 1), -0.4, rnd.uniform(-1, 1))), (0, 1, 0.3), 5, 1.1,
-             lambda t, s: PLUMA[0] if t < 0.8 else ORO[1], grosor=0.5)
+        r = rnd.uniform(10, 40)
+        q = (math.cos(a) * r, rnd.uniform(6, 120), math.sin(a) * r * 0.6)
+        col = LUZ[0] if k % 3 == 0 else (LUZ[2] if k % 3 == 1 else CELESTE[0])
+        punto(m, q, col)
+        if k % 4 == 0:                                       # destello en cruz
+            for dd in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)):
+                punto(m, suma(q, dd), LUZ[1])
+    for k in range(16):                                      # chispas que suelta el filo de la espada
+        t = rnd.uniform(0.2, 1.0)
+        q = suma(suma(guarda, eje, 4 + t * 46), lado_espada, rnd.choice((-1, 1)) * rnd.uniform(3.5, 6))
+        punto(m, q, LUZ[0] if k % 2 else CELESTE[0])
     pieza(m, "suelo")
     anillo(m, (0, 0.2, 0), 21.0, (1, 0, 0), (0, 0, 1), lambda a, d: ORO[1], grosor=0.4, ancho=1.0)
     anillo(m, (0, 0.2, 0), 17.0, (1, 0, 0), (0, 0, 1), lambda a, d: ORO[2], grosor=0.4, ancho=0.6)
@@ -619,6 +655,29 @@ def main():
     salida = os.path.join(carpeta, "solar_arcangel.png")
     img.convert("RGB").save(salida)
     print("ok", salida, img.size)
+    # de cerca: busto y armas, sin las alas para que se vea el detalle (tres cuartos y de frente)
+    cerca = []
+    for giro in (-70, -45):
+        m = arcangel_guerrera()
+        for k in [k for k, p in m.v.partes.items() if p.startswith("ala") or p == "fuera"]:
+            del m.v[k]
+        je.girar(m, giro)
+        cerca.append(je.vx.render(m, seed=3))
+    Wc = sum(f.width for f in cerca) + 3 * sep
+    Hc = max(f.height for f in cerca) + 220
+    img2 = je._fondo(Wc, Hc, (255, 214, 130), (24, 14, 40))
+    d = ImageDraw.Draw(img2)
+    d.text((Wc // 2, 56), "Arcángel Guerrera  ·  de cerca", font=f_t, fill=(255, 244, 214), anchor="mm")
+    d.text((Wc // 2, 104), "SIN LAS ALAS PARA VER LA ARMADURA, EL YELMO, LA ESPADA Y EL ESCUDO", font=f_e, fill=(255, 210, 120), anchor="mm")
+    x = sep
+    for f in cerca:
+        pos = (x, Hc - 60 - f.height)
+        img2.alpha_composite(f, pos)
+        img2.alpha_composite(je._brillo(f, Wc, Hc, pos))
+        x += f.width + sep
+    salida2 = os.path.join(carpeta, "solar_arcangel_cerca.png")
+    img2.convert("RGB").save(salida2)
+    print("ok", salida2, img2.size)
 
 
 if __name__ == "__main__":
