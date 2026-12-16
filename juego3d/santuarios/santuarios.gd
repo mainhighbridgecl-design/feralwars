@@ -4,8 +4,12 @@ extends CanvasLayer
 ##   - Arma el Círculo de los Elementos (circulo.gd) cuando el jugador se acerca, y apaga los monstruos de su explanada.
 ##   - Junto a un portal muestra "Entrar"; la ventana dice los jefes, las dificultades (nivel que piden) y cuánto
 ##     botín queda esta semana en cada una.
-##   - Adentro: la sala del grupo (sala.gd) con su jefe (jefe_santuario.gd); la vida la lleva el servidor. Arriba:
-##     santuario, dificultad, jefe n/3 y Salir. Avisa el botín de cada jefe y al terminar vuelve al Círculo.
+##   - Adentro, del tamaño de una mazmorra del WoW (sala.gd arma el plano): fase "tramo" n, los grupos de esbirros
+##     (esbirro.gd) del recorrido hasta el jefe n; al limpiarlos se abre su arena y empieza la fase "jefe" n
+##     (jefe_santuario.gd, que se presenta cuando alguien llega); al caer se abre la salida y sigue el tramo n + 1.
+##     Las vidas las lleva el servidor; cada monstruo lo mueve el cliente del jugador que está más cerca (l /
+##     local_ai). Los esbirros solo existen cerca del jugador (CERCA_ESBIRRO). Arriba: santuario, dificultad, jefe
+##     n/3 o el tramo, y Salir. Avisa el botín de cada jefe y al terminar vuelve al Círculo.
 ##   - La sala es otro lugar: al entrar la pantalla funde a negro, el mundo (terreno, clima, sol) se esconde, la
 ##     cámara usa el cielo de la sala y los botones de las expediciones se apagan; al salir vuelve todo.
 ##   - Sin servidor (pruebas): se juega igual en local, sin botín.
@@ -13,6 +17,7 @@ extends CanvasLayer
 const Circulo := preload("res://juego3d/santuarios/circulo.gd")
 const Sala := preload("res://juego3d/santuarios/sala.gd")
 const Jefe := preload("res://juego3d/santuarios/jefe_santuario.gd")
+const Esbirro := preload("res://juego3d/santuarios/esbirro.gd")
 const HUD := preload("res://juego/hud/hud.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const CERCA := 110.0                 # a esta distancia del centro se arma el Círculo
@@ -26,6 +31,13 @@ var monstruos: Node
 var circulo: Node3D = null
 var sala: Node3D = null
 var estado := {}
+var jefe: Node3D = null              # el de la fase "jefe"
+var esbirros := {}                   # i (1..n) -> esbirro de la fase "tramo" (solo los que están cerca)
+var _presentado := false
+var _revisar_en := 0.0             # el jefe de la fase ya hizo su entrada
+const CERCA_ESBIRRO := 48.0          # a esta distancia aparece un esbirro
+const LEJOS_ESBIRRO := 62.0          # y a esta se borra (si no está peleando)
+var _instancia := ""                 # santuario|dificultad|lugar: cambia = otra sala
 
 var _datos := {}
 var _capa := Control.new()
@@ -284,13 +296,7 @@ func _entrar_en(indice: int, dif: String) -> void:
 		return
 	# sin servidor: en local, sin botín
 	_local = true
-	var s: Dictionary = _datos.santuarios[indice - 1]
-	var d: Dictionary = _datos.dificultades[dif]
-	var jefe: Dictionary = s.jefes[0]
-	var vm := int(float(jefe.vida) * float(d.vida))
-	_ver_sala({"v": 1, "s": indice, "dif": dif, "sala": 1, "hp": vm, "maximo": vm, "gen": 1,
-		"cx": float(_datos.salas.x), "cz": float(_datos.salas.z), "x": float(_datos.salas.x),
-		"z": float(_datos.salas.z) - 5.0, "local_ai": true, "miembros": 1})
+	_aplicar(_local_tramo(indice, dif, 1, 1))
 
 
 # ------------------------------------------------------------------ red
@@ -314,16 +320,17 @@ func _recibir(d: Dictionary) -> void:
 		Son.ef("victoria_jefe")
 	if d.has("especial"):
 		var e: Dictionary = d.especial
-		if sala != null and is_instance_valid(sala.enemigo) and int(e.gen) == int(estado.get("gen", -1)):
-			sala.enemigo.lanzar_especial(int(e.k), Vector3(float(e.x), sala.global_position.y, float(e.z)))
+		if sala != null and is_instance_valid(jefe) and int(e.gen) == int(estado.get("gen", -1)):
+			jefe.lanzar_especial(int(e.k), Vector3(float(e.x), sala.global_position.y, float(e.z)))
 	if d.has("golpe"):
 		var g: Dictionary = d.golpe
-		if sala != null and is_instance_valid(sala.enemigo) and int(g.gen) == int(estado.get("gen", -1)):
-			sala.enemigo.golpe_remoto()
+		var m = _monstruo(int(g.get("i", 0)))
+		if sala != null and is_instance_valid(m) and int(g.gen) == int(estado.get("gen", -1)):
+			m.golpe_remoto()
 	if d.has("salida"):
 		_cerrar()
 	elif d.has("sala") and not Red.en_batalla and not juego.jugador.ko:
-		_ver_sala(d)
+		_aplicar(d)
 
 
 func _avisar_botin(d: Dictionary) -> void:
@@ -350,71 +357,183 @@ func _aviso(t: String) -> void:
 
 # ------------------------------------------------------------------ la sala
 
-func _ver_sala(d: Dictionary) -> void:
+## El monstruo i de la fase: 0 el jefe, 1..n un esbirro.
+func _monstruo(i: int) -> Node3D:
+	if i == 0:
+		return jefe if is_instance_valid(jefe) else null
+	var m = esbirros.get(i)
+	return m if is_instance_valid(m) else null
+
+
+func _aplicar(d: Dictionary) -> void:
 	if not estado.is_empty() and int(d.gen) < int(estado.gen):
 		return
-	var nueva := sala == null or int(estado.get("gen", -1)) != int(d.gen)
-	estado = d
 	var s: Dictionary = _datos.santuarios[int(d.s) - 1]
 	var j = juego.jugador
 	var n := int(d.sala)
-	if nueva:
+	var fase := str(d.get("fase", "tramo"))
+	var clave := "%s|%s|%s|%s" % [d.s, d.dif, d.cx, d.cz]
+	var nueva_sala := sala == null or clave != _instancia
+	var nueva_fase := nueva_sala or int(estado.get("gen", -1)) != int(d.gen)
+	estado = d
+	if nueva_sala:
+		_instancia = clave
 		if not j.has_meta("regreso_santuario"):
 			j.set_meta("regreso_santuario", j.global_position)
 			if j.montura != "":
 				j.desmontar()
 		if sala != null:
 			sala.free()
+		jefe = null
+		esbirros.clear()
 		sala = Sala.new()
 		juego.add_child(sala)
 		sala.global_position = Vector3(float(d.cx), float(_datos.salas.y), float(d.cz))
-		sala.construir(s, n)
+		sala.construir(s)
 		_aislar(true)
 		juego.camara.environment = sala.ambiente
 		_fundido()
-		if n == 1:
-			juego.aviso_region.mostrar(str(s.nombre), str(_datos.dificultades[str(d.dif)].nombre))
+		juego.aviso_region.mostrar(str(s.nombre), str(_datos.dificultades[str(d.dif)].nombre))
 		if juego.lanzador:
 			juego.lanzador.mundo = sala
-		j.colocar(sala.global_position + Vector3(0, 0, Sala.RADIO - 4))
+		j.colocar(sala.global_position + sala.inicio(fase, n))
 		if juego.camara.objetivo == j:
 			juego.camara.global_position = juego.camara._destino()
+		if is_instance_valid(juego.hud.minimapa):
+			juego.hud.minimapa.sala = sala.foco
 		_cerrar_ventana()
 		_entrar.hide()
-		var ficha := _ficha(s, n, str(d.dif))
-		var m := Jefe.new()
-		sala.enemigo = m
-		m.mundo = sala
-		m.jugador = j
-		m.capa = monstruos.capa
-		sala.add_child(m)
-		m.preparar(ficha, Vector3(float(d.x), sala.global_position.y, float(d.z)))
-		m.presentar()
-		if juego.hud.get("astra") != null:
-			juego.hud.astra.enfocar(m, 0)
-		if is_instance_valid(juego.hud.minimapa):
-			juego.hud.minimapa.sala = sala
-		if _local:
-			m.derrotado.connect(_derrota_local)
-		else:
-			m.impacto_sala = _impacto.bind(int(d.gen))
-			m.al_especial = _especial.bind(int(d.gen))
-			m.al_golpe = _golpe.bind(int(d.gen))
 		_enviar_pos = 0.0
+	# puertas: E<k> (entrada a la arena k) abierta si el tramo k ya se limpió; S<k> (salida) si el jefe k cayó
+	for k in range(1, s.jefes.size() + 1):
+		sala.poner_puerta("E%d" % k, k < n or (k == n and fase == "jefe"), not nueva_sala)
+		sala.poner_puerta("S%d" % k, k < n, not nueva_sala)
+	if nueva_fase:
+		_nueva_fase(d, s, n, fase, nueva_sala)
+	# texto de arriba
 	var dif: Dictionary = _datos.dificultades[str(d.dif)]
-	var texto := "%s  ·  %s  ·  Jefe %d / %d" % [str(s.nombre), str(dif.nombre), n, s.jefes.size()]
-	if d.get("espera") != null and float(d.espera) > 0.0:
-		texto += "  ·  Siguiente en %d s" % ceili(float(d.espera))
-	elif bool(d.get("fin", false)):
-		texto += "  ·  ¡Completado!"
+	var texto := "%s  ·  %s  ·  " % [str(s.nombre), str(dif.nombre)]
+	if bool(d.get("fin", false)):
+		texto += "¡Completado!"
+	elif fase == "tramo":
+		var quedan := 0
+		for e in d.get("esbirros", []):
+			if int(e.hp) > 0:
+				quedan += 1
+		texto += "Camino al jefe %d  ·  Esbirros: %d" % [n, quedan]
+	else:
+		texto += "Jefe %d / %d" % [n, s.jefes.size()]
 	_barra.text = texto + "    ·    Salir"
 	_barra.show()
-	var rival = sala.enemigo
-	if not _local and is_instance_valid(rival):
-		var era_replica: bool = rival.replica
-		rival.aplicar_red(d)
-		if (nueva or era_replica) and not rival.replica and rival.vida > 0:
-			rival._empezar_caza()
+	_revisar_esbirros()
+	if _local:
+		return
+	# vidas, posiciones y quién mueve cada monstruo (el servidor)
+	if is_instance_valid(jefe) and fase == "jefe":
+		var era_replica: bool = jefe.replica
+		jefe.aplicar_red(d)
+		if era_replica and not jefe.replica and jefe.vida > 0 and _cerca(jefe, 14.0):
+			jefe._empezar_caza()
+	if fase == "tramo":
+		var lista: Array = d.get("esbirros", [])
+		for i in esbirros:
+			var m = esbirros[i]
+			if is_instance_valid(m) and i - 1 < lista.size():
+				var e: Dictionary = lista[i - 1]
+				m.aplicar_red({"gen": d.gen, "hp": e.hp, "x": e.x, "z": e.z, "local_ai": bool(e.get("l", false))})
+
+
+func _cerca(m: Node3D, r: float) -> bool:
+	return m.global_position.distance_to(juego.jugador.global_position) < r
+
+
+## Cambió la fase: se van los monstruos que quedaban vivos y aparecen los nuevos (los esbirros, al acercarse).
+func _nueva_fase(d: Dictionary, s: Dictionary, n: int, fase: String, nueva_sala: bool) -> void:
+	if is_instance_valid(jefe) and jefe.vida > 0:
+		jefe.queue_free()
+	for m in esbirros.values():
+		if is_instance_valid(m) and m.vida > 0:
+			m.queue_free()
+	jefe = null
+	esbirros.clear()
+	sala.enemigo = null
+	sala.foco.enemigo = null
+	_presentado = false
+	var gen := int(d.gen)
+	if fase == "jefe" and not bool(d.get("fin", false)):
+		var m := Jefe.new()
+		_preparar(m)
+		m.preparar(_ficha(s, n, str(d.dif)), Vector3(float(d.x), sala.global_position.y, float(d.z)))
+		jefe = m
+		sala.enemigo = m
+		sala.foco.enemigo = m
+		if _local:
+			m.derrotado.connect(_derrota_local.bind(0))
+		else:
+			m.impacto_sala = _impacto.bind(0, gen)
+			m.al_especial = _especial.bind(gen)
+			m.al_golpe = _golpe.bind(0, gen)
+		if not nueva_sala:
+			_aviso("¡Se abrió la arena de %s!" % str(s.jefes[n - 1].nombre))
+	elif fase == "tramo" and not nueva_sala:
+		_aviso("¡Se abrió la salida! Sigue el camino hacia el jefe %d" % n)
+
+
+## Esbirros que existen: los vivos a menos de CERCA_ESBIRRO del jugador; se borran los que quedan lejos sin pelear.
+## El jefe hace su entrada cuando el jugador llega a su arena.
+func _revisar_esbirros() -> void:
+	if sala == null or estado.is_empty():
+		return
+	var j: Node3D = juego.jugador
+	var n := int(estado.sala)
+	if str(estado.get("fase", "")) == "jefe" and is_instance_valid(jefe) and not _presentado:
+		var a: Dictionary = sala.plano.arenas[n - 1]
+		var c := sala.global_position + Vector3(float(a.x), 0, float(a.z))
+		if Vector2(j.global_position.x - c.x, j.global_position.z - c.z).length() < float(a.r) + 2.0:
+			_presentado = true
+			jefe.presentar()
+			if juego.hud.get("astra") != null:
+				juego.hud.astra.enfocar(jefe, 0)
+	if str(estado.get("fase", "")) != "tramo":
+		return
+	var s: Dictionary = _datos.santuarios[int(estado.s) - 1]
+	var tramo: Dictionary = s.plano.tramos[n - 1]
+	var lista: Array = estado.get("esbirros", [])
+	var gen := int(estado.gen)
+	for k in lista.size():
+		var i := k + 1
+		var e: Dictionary = lista[k]
+		var pos := Vector3(float(e.x), sala.global_position.y, float(e.z))
+		var dist := Vector2(pos.x - j.global_position.x, pos.z - j.global_position.z).length()
+		var m = esbirros.get(i)
+		if is_instance_valid(m):
+			if dist > LEJOS_ESBIRRO and m.vida > 0 and m.get("_estado") != "caza":
+				m.queue_free()
+				esbirros.erase(i)
+			continue
+		esbirros.erase(i)
+		if int(e.hp) <= 0 or dist > CERCA_ESBIRRO:
+			continue
+		var nuevo := Esbirro.new()
+		_preparar(nuevo)
+		var ficha := _ficha_esbirro(str(e.tipo), tramo, str(estado.dif))
+		ficha.vida = int(e.maximo)
+		nuevo.preparar(ficha, pos)
+		nuevo.vida = float(e.hp)
+		esbirros[i] = nuevo
+		if _local:
+			nuevo.derrotado.connect(_derrota_local.bind(i))
+		else:
+			nuevo.impacto_sala = _impacto.bind(i, gen)
+			nuevo.al_golpe = _golpe.bind(i, gen)
+			nuevo.aplicar_red({"gen": gen, "hp": e.hp, "x": e.x, "z": e.z, "local_ai": bool(e.get("l", false))})
+
+
+func _preparar(m: Node3D) -> void:
+	m.mundo = sala
+	m.jugador = juego.jugador
+	m.capa = monstruos.capa
+	sala.add_child(m)
 
 
 ## Lo que necesita monstruo3d de un jefe del santuario, con la dificultad aplicada.
@@ -431,11 +550,25 @@ func _ficha(s: Dictionary, n: int, dif: String) -> Dictionary:
 		"exp": int(j.exp), "elemento": str(s.elemento), "especial_cada": float(j.especial_cada)}
 
 
-func _impacto(danio: int, gen: int) -> void:
+## Un esbirro: el modelo y el tono del monstruo de monstruos.json, con la fuerza del tramo y la dificultad.
+func _ficha_esbirro(tipo: String, tramo: Dictionary, dif: String) -> Dictionary:
+	var base: Dictionary = monstruos._datos.get(tipo, {}).duplicate()
+	var d: Dictionary = _datos.dificultades[dif]
+	base.nivel = int(tramo.nivel)
+	base.vida = int(round(float(tramo.vida) * float(d.vida)))
+	base.ataque = int(round(float(tramo.ataque) * float(d.ataque)))
+	base.exp = int(tramo.exp)
+	base.agresivo = true
+	base.rango = "normal"
+	base.escala = float(base.get("escala", 1.0)) * 1.25
+	return base
+
+
+func _impacto(danio: int, i: int, gen: int) -> void:
 	if estado.is_empty() or gen != int(estado.gen) or juego.jugador.ko:
 		return
 	_secuencia += 1
-	Red.santuario_enviar("impacto", {"gen": gen, "dano": danio, "seq": _secuencia})
+	Red.santuario_enviar("impacto", {"gen": gen, "i": i, "dano": danio, "seq": _secuencia})
 
 
 func _especial(k: int, x: float, z: float, gen: int) -> void:
@@ -443,28 +576,56 @@ func _especial(k: int, x: float, z: float, gen: int) -> void:
 		Red.santuario_enviar("especial", {"gen": gen, "k": k, "x": x, "z": z})
 
 
-func _golpe(gen: int) -> void:
+func _golpe(i: int, gen: int) -> void:
 	if gen == int(estado.get("gen", -1)):
-		Red.santuario_enviar("golpe", {"gen": gen})
+		Red.santuario_enviar("golpe", {"gen": gen, "i": i})
 
 
-func _derrota_local(_m: Node3D) -> void:
-	await get_tree().create_timer(3.0).timeout
+# ------------------------------------------------------------------ sin servidor (pruebas)
+
+func _local_tramo(indice: int, dif: String, n: int, gen: int) -> Dictionary:
+	var s: Dictionary = _datos.santuarios[indice - 1]
+	var t: Dictionary = s.plano.tramos[n - 1]
+	var vida := int(float(t.vida) * float(_datos.dificultades[dif].vida))
+	var lista := []
+	for e in t.esbirros:
+		lista.append({"tipo": e.tipo, "hp": vida, "maximo": vida, "x": float(_datos.salas.x) + float(e.x),
+			"z": float(_datos.salas.z) + float(e.z), "l": true})
+	return {"v": 1, "s": indice, "dif": dif, "sala": n, "fase": "tramo", "gen": gen, "esbirros": lista,
+		"cx": float(_datos.salas.x), "cz": float(_datos.salas.z), "local_ai": true, "miembros": 1}
+
+
+func _local_jefe(indice: int, dif: String, n: int, gen: int) -> Dictionary:
+	var s: Dictionary = _datos.santuarios[indice - 1]
+	var vm := int(float(s.jefes[n - 1].vida) * float(_datos.dificultades[dif].vida))
+	var a: Dictionary = s.plano.arenas[n - 1]
+	return {"v": 1, "s": indice, "dif": dif, "sala": n, "fase": "jefe", "hp": vm, "maximo": vm, "gen": gen,
+		"cx": float(_datos.salas.x), "cz": float(_datos.salas.z), "x": float(_datos.salas.x) + float(a.x),
+		"z": float(_datos.salas.z) + float(a.z), "local_ai": true, "miembros": 1}
+
+
+func _derrota_local(_m: Node3D, i: int) -> void:
+	await get_tree().create_timer(1.5).timeout
 	if sala == null or estado.is_empty():
 		return
 	var s: Dictionary = _datos.santuarios[int(estado.s) - 1]
-	if int(estado.sala) >= s.jefes.size():
-		juego.aviso_region.mostrar("¡Santuario completado!", str(s.nombre))
-		await get_tree().create_timer(4.0).timeout
-		_cerrar()
+	var n := int(estado.sala)
+	if i == 0:
+		if n >= s.jefes.size():
+			juego.aviso_region.mostrar("¡Santuario completado!", str(s.nombre))
+			await get_tree().create_timer(4.0).timeout
+			_cerrar()
+			return
+		_aplicar(_local_tramo(int(estado.s), str(estado.dif), n + 1, int(estado.gen) + 1))
 		return
-	var d := estado.duplicate()
-	d.sala = int(d.sala) + 1
-	d.gen = int(d.gen) + 1
-	var jefe: Dictionary = s.jefes[int(d.sala) - 1]
-	d.hp = int(float(jefe.vida) * float(_datos.dificultades[str(d.dif)].vida))
-	d.maximo = d.hp
-	_ver_sala(d)
+	var lista: Array = estado.get("esbirros", [])
+	if i - 1 < lista.size():
+		lista[i - 1].hp = 0
+	for e in lista:
+		if int(e.hp) > 0:
+			_aplicar(estado)
+			return
+	_aplicar(_local_jefe(int(estado.s), str(estado.dif), n, int(estado.gen) + 1))
 
 
 func _salir() -> void:
@@ -484,12 +645,15 @@ func _cerrar() -> void:
 				if juego.camara.objetivo == j:
 					juego.camara.global_position = juego.camara._destino()
 			j.remove_meta("regreso_santuario")
-		if is_instance_valid(juego.hud.minimapa) and juego.hud.minimapa.get("sala") == sala:
+		if is_instance_valid(juego.hud.minimapa):
 			juego.hud.minimapa.sala = null
 		_aislar(false)
 		sala.free()
 		sala = null
 		_fundido()
+	jefe = null
+	esbirros.clear()
+	_instancia = ""
 	estado = {}
 	_local = false
 	_barra.hide()
@@ -504,15 +668,23 @@ func _limites() -> void:
 		return
 	_barra.visible = not is_instance_valid(juego.hud.panel_progreso) and not is_instance_valid(juego.hud.mapa_completo)
 	var pos: Vector3 = j.global_position - sala.global_position
-	var r := Sala.RADIO - 0.8
-	if Vector2(pos.x, pos.z).length() > r + 1.5 or pos.y < -2.0 or pos.y > 16.0:
-		var plano := Vector2(pos.x, pos.z).limit_length(r)
-		j.colocar(sala.global_position + Vector3(plano.x, 0, plano.y))
-	if not _local and Red.en_mundo and _t >= _enviar_pos and is_instance_valid(sala.enemigo):
+	if pos.y < -2.0 or pos.y > 16.0 or not (sala.pisable(pos.x, pos.z) or sala.pisable(pos.x + 1, pos.z)
+			or sala.pisable(pos.x - 1, pos.z) or sala.pisable(pos.x, pos.z + 1) or sala.pisable(pos.x, pos.z - 1)):
+		# se cayó o se salió: vuelve al comienzo de donde va el grupo
+		j.colocar(sala.global_position + sala.inicio(str(estado.get("fase", "tramo")), int(estado.get("sala", 1))))
+	sala.foco.global_position = j.global_position
+	if not _local and Red.en_mundo and _t >= _enviar_pos:
 		_enviar_pos = _t + 0.18
-		var m = sala.enemigo
-		if not m.replica and m.vida > 0:
-			Red.santuario_enviar("posicion", {"gen": estado.gen, "x": m.global_position.x, "z": m.global_position.z})
+		var l := []
+		for i in [0] + esbirros.keys():
+			var m = _monstruo(i)
+			if m != null and not m.replica and m.vida > 0:
+				l.append({"i": i, "x": snappedf(m.global_position.x, 0.01), "z": snappedf(m.global_position.z, 0.01)})
+		if not l.is_empty():
+			Red.santuario_enviar("posicion", {"gen": estado.gen, "l": l})
+	if _t >= _revisar_en:
+		_revisar_en = _t + 0.3
+		_revisar_esbirros()
 
 
 func _process(delta: float) -> void:
