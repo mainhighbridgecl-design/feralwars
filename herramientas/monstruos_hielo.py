@@ -711,7 +711,8 @@ def main():
     alto = max(f.height for *_, f in figs)
     ancho = sum(max(f.width, 320) for *_, f in figs) + sep * (len(figs) + 1)
     esc = min(1.0, 2600 / ancho, 900 / alto)
-    W, H = int(ancho * esc) + 80, int(alto * esc) + 380
+    anchos = [max(int(f.width * esc), int(f_n.getlength(n)) + 10) for n, _, _, f in figs]
+    W, H = sum(anchos) + int(sep * esc) * (len(figs) + 1) + 80, int(alto * esc) + 380
     img = je._fondo(W, H, (120, 210, 255), (6, 12, 30))
     rnd = random.Random(2)
     capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
