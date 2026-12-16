@@ -753,15 +753,121 @@ def golem_abismal():
     return m
 
 
+# ============================================================================= 3b. Marioneta Sin Dueño (distancia pura; reemplaza a la Linterna Hueca)
+# Una muñeca de porcelana rota que flota colgando de hilos que suben hasta perderse en la oscuridad, como si alguien
+# invisible la manejara desde arriba. La cabeza es enorme y está trizada; le falta un pedazo y adentro solo hay negro.
+# Los ojos son dos huecos negros con un puntito rojo al fondo, y le chorrean lágrimas negras. La boca, cosida de oreja a
+# oreja en una sonrisa. Pelo negro largo y lacio. Vestido negro de encaje hecho jirones. Brazos y piernas de porcelana
+# con articulaciones de bola que cuelgan sueltos; le falta un zapato. Ladea la cabeza y te lanza agujas negras.
+def marioneta():
+    m = nuevo()
+    je.ESC = 1.35
+    rnd = random.Random(91)
+    PORC = [(238, 232, 226), (222, 214, 208), (204, 196, 192)]
+    porcelana = lambda x, y, z: PORC[int(h(x, y, z, 12) * 2.99)]
+    ENC = [(18, 14, 22), (30, 24, 36), (12, 10, 16), (54, 40, 66)]
+    encaje = lambda x, y, z: ENC[3] if h(x, y, z, 14) > 0.92 else ENC[int(h(x, y, z, 15) * 2.99)]
+    HILO = (120, 112, 140)
+    Y0 = 9                                                                            # flota: los pies no tocan el suelo
+    for sx in (-1, 1):                                                                # piernas que cuelgan sueltas
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 1.6, Y0 + 9, 0))
+        rod = (sx * 1.9, Y0 + 4.6, 0.6 + (0.8 if sx > 0 else 0))
+        tubo(m, [(sx * 1.6, Y0 + 9, 0), rod], [0.9, 0.75], porcelana)
+        bola(m, rod[0], rod[1], rod[2], 0.95, 0.95, 0.95, PORC[2])                    # rodilla de bola
+        pie = (sx * 2.0, Y0 + 0.4, rod[2] - 0.4)
+        tubo(m, [rod, pie], [0.7, 0.6], porcelana)
+        if sx < 0:
+            bola(m, pie[0], pie[1], pie[2] + 0.6, 0.9, 0.7, 1.4, (10, 8, 12))         # un zapato negro; el otro le falta
+    pieza(m, "cuerpo", (0, Y0 + 12, 0))
+    for y in range(int(Y0 + 7), int(Y0 + 15)):                                         # vestido: falda de jirones
+        r = 1.6 + (Y0 + 15 - y) * 0.55
+        n = int(r * 9)
+        for k in range(n):
+            a = math.tau * k / n
+            if y < Y0 + 9 and h(k, y, 0, 16) > 0.55:
+                continue
+            m.put(math.cos(a) * r, y, math.sin(a) * r, encaje(a * 7, y, k))
+    tubo(m, [(0, Y0 + 14, 0), (0, Y0 + 19, 0.2)], [2.0, 2.2], encaje)                   # torso de encaje
+    for k in range(10):                                                               # cuello de encaje blanco sucio
+        a = math.tau * k / 10
+        m.put(math.cos(a) * 2.2, Y0 + 19.5, math.sin(a) * 2.2 + 0.2, (170, 160, 150) if k % 2 else (120, 112, 104))
+    m.box(-0.5, Y0 + 17, 2.0, 1, 1, 1, ROJO[2])                                       # lazo rojo oscuro
+    pieza(m, "cabeza", (0, Y0 + 20, 0.3))
+    CAB = (0, Y0 + 25, 0.6)
+    bola(m, CAB[0], CAB[1], CAB[2], 5.4, 5.6, 5.0, porcelana)                          # cabeza enorme de porcelana
+    def pintar(x, y, col):
+        """Pinta la porcelana que da al frente en (x, y) (medidas del dibujo): la cara queda pegada a la cabeza."""
+        X, Y = math.floor(x * je.ESC), math.floor(y * je.ESC)
+        zs = [k[2] for k in m.v if k[0] == X and k[1] == Y]
+        if zs:
+            m.v[(X, Y, max(zs))] = col
+    PELO = [(14, 10, 16), (24, 18, 28), (8, 6, 10)]
+    pelo = lambda x, y, z: PELO[int(h(x, y, z, 17) * 2.99)]
+    bola(m, CAB[0], CAB[1] + 2.4, CAB[2] - 1.4, 5.5, 4.0, 4.4, pelo)                  # casco de pelo (atrás y arriba)
+    for k in range(18):                                                               # pelo largo y lacio que cae por detrás
+        a = math.radians(-100 + k * (200 / 17))
+        base = (math.sin(a) * 5.0, CAB[1] + 2.0, CAB[2] - 1.6 - math.cos(a) * 3.0)
+        largo = rnd.uniform(10, 16)
+        tubo(m, [base, (base[0] * 1.15, base[1] - largo * 0.5, base[2] - 1.0), (base[0] * 1.1, base[1] - largo, base[2] - 0.6)],
+             [0.8, 0.7, 0.5], pelo)
+    for x in range(-4, 5):                                                            # flequillo recto
+        m.box(x * 0.9 - 0.5, CAB[1] + 3.4, 4.0 - abs(x) * 0.25, 1, 1.6 + (x % 2) * 0.6, 1, PELO[x % 2])
+    # la cara, pintada sobre la porcelana
+    for (cx, cy) in ((3.2, CAB[1] + 1.6), (3.6, CAB[1] + 0.8), (2.8, CAB[1] + 0.8), (3.2, CAB[1]), (3.6, CAB[1] + 1.6)):
+        pintar(cx, cy, NEGRO)                                                         # el pedazo que le falta
+    for t in range(9):                                                                # grietas
+        pintar(2.4 - t * 0.5, CAB[1] + 1.8 - t * 0.6 + (t % 2) * 0.3, (60, 54, 62))
+    for sx in (-1, 1):                                                                # ojos: huecos negros con un puntito rojo
+        ox = sx * 1.9
+        for x in (-0.6, 0.4):
+            for y in (-0.6, 0.4, 1.2):
+                pintar(ox + x, CAB[1] + 0.4 + y, NEGRO)
+        pintar(ox, CAB[1] + 0.6, ROJO[0])
+        for y in range(5):                                                            # lágrimas negras que chorrean
+            pintar(ox + (0.4 if sx > 0 else -0.4), CAB[1] - 0.8 - y * 0.75, NEGRO if y % 2 == 0 else (50, 16, 60))
+    for x in range(-4, 5):                                                            # boca cosida de oreja a oreja
+        y = CAB[1] - 2.8 + (x * x) * 0.08
+        pintar(x * 0.8, y, (110, 14, 30))
+        if x % 2 == 0:                                                                # puntadas
+            pintar(x * 0.8, y + 0.75, (30, 20, 30)); pintar(x * 0.8, y - 0.75, (30, 20, 30))
+    for sx in (-1, 1):                                                                # brazos de porcelana que cuelgan
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 2.4, Y0 + 18.4, 0.2))
+        codo = (sx * 3.6, Y0 + 14.6, 1.0)
+        mano = (sx * 4.2, Y0 + 10.6, 1.8)
+        tubo(m, [(sx * 2.4, Y0 + 18.4, 0.2), codo], [0.7, 0.6], porcelana)
+        bola(m, codo[0], codo[1], codo[2], 0.8, 0.8, 0.8, PORC[2])                    # codo de bola
+        tubo(m, [codo, mano], [0.55, 0.5], porcelana)
+        bola(m, mano[0], mano[1], mano[2], 0.8, 1.0, 0.6, porcelana)
+        for g in range(3):                                                            # agujas negras entre los dedos
+            cono(m, (mano[0], mano[1] - 0.5, mano[2]), (mano[0] + sx * (g - 1) * 0.8, mano[1] - 5.5, mano[2] + 1.5 + g * 0.4),
+                 0.3, lambda x, y, z: VIOLETA[2] if h(x, y, z, 19) > 0.7 else (20, 18, 26), r1=0.1)
+    pieza(m, "hilos", (0, Y0 + 40, 0))
+    for p in ((-4.2, Y0 + 11.4, 1.8), (4.2, Y0 + 11.4, 1.8), (0, CAB[1] + 5.8, -1), (1.9, Y0 + 4.6, 1.4)):
+        tope = (p[0] * 0.6 + rnd.uniform(-1, 1), Y0 + 44, p[2] * 0.5)                 # hilos que suben a la oscuridad
+        for t in range(int((tope[1] - p[1]) / 0.6)):
+            u = t * 0.6 / (tope[1] - p[1])
+            q = (p[0] + (tope[0] - p[0]) * u, p[1] + (tope[1] - p[1]) * u, p[2] + (tope[2] - p[2]) * u)
+            if u < 0.85 or h(t, 0, 0, 20) > 0.5:
+                m.put(q[0], q[1], q[2], HILO if u < 0.5 else (96, 86, 116))
+    pieza(m, "suelo")
+    for _ in range(60):                                                               # su sombra en el suelo
+        a, r = rnd.uniform(0, math.tau), 5 * math.sqrt(rnd.random())
+        m.put(math.cos(a) * r, 0, math.sin(a) * r, SOMBRA[3])
+    pieza(m, "fuera")
+    for _ in range(16):                                                               # motas de sombra que caen de los hilos
+        m.put(rnd.uniform(-6, 6), rnd.uniform(12, 50), rnd.uniform(-4, 4), VIOLETA[3])
+    return m
+
+
 # Altura de cada uno respecto al Maine Coon (propuesta; la decide el usuario).
-TAMANO = {"Umbrito": 0.45, "Sombrajo": 0.65, "Linterna Hueca": 0.75, "Doliente": 1.8, "Acechador del Umbral": 2.4,
+TAMANO = {"Umbrito": 0.45, "Sombrajo": 0.65, "Marioneta Sin Dueño": 1.0, "Doliente": 1.8, "Acechador del Umbral": 2.4,
           "Ojo del Abismo": 3.2, "Gólem Abismal": 3.8, "Engendro del Velo": 4.2}
 
-# Guardados sin usar (primeras versiones): brea_ojosa, doliente (la que llora), coloso_obsidiana.
+# Guardados sin usar (primeras versiones): brea_ojosa, linterna_hueca, doliente (la que llora), coloso_obsidiana.
 MONSTRUOS = [
     ("Umbrito", "bolita de sombra · el tierno de la zona", "Rebota; no ataca si no lo molestan", umbrito),
     ("Sombrajo", "diablillo de sombra · rápido, en grupo", "Zarpazos con garras larguísimas", sombrajo),
-    ("Linterna Hueca", "farol roto que flota · tirador", "Se queda lejos y escupe fuego de sombra", linterna_hueca),
+    ("Marioneta Sin Dueño", "muñeca rota que cuelga de hilos · tiradora", "Ladea la cabeza y te lanza agujas negras", marioneta),
     ("Doliente", "segador de almas · tirador", "Orbes de pena que ciegan · guadaña", doliente_segador),
     ("Acechador del Umbral", "sin cara, boca en el pecho", "Garras de sombra salen bajo tus pies", acechador),
     ("Ojo del Abismo", "minijefe · ojo en jaula, muchos tentáculos", "Rayo de abismo · latigazos de tentáculos", ojo_abismo),
