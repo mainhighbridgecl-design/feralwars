@@ -315,6 +315,89 @@ def sierpe_gelida():
     return m
 
 
+# ============================================================================= 6c. Vigía Sin Rostro (el gigante que da miedo)
+# Un gigante flaco y encorvado, el doble de alto que un gato, hecho de piedra negra congelada. No tiene cara: donde
+# debería estar hay una máscara de hielo rajada con una sola rendija vertical de luz fría. Detrás de la cabeza le
+# crece un halo roto de carámbanos negros. Los brazos son larguísimos y llegan al suelo, terminan en garras de hielo
+# que arrastra dejando surcos. Por el pecho abierto se le ven costillas de hielo y un corazón pálido que late lento.
+# De los hombros le cuelgan cadenas de hielo. No corre: camina hacia ti sin parar, y si te agarra te congela.
+def vigia_sin_rostro():
+    m = nuevo()
+    rnd = random.Random(55)
+    PIEDRA = [(30, 34, 46), (22, 26, 36), (40, 46, 60)]
+    piedra = lambda x, y, z: (HIELO[3] if h(x, y, z, 4) > 0.94 else PIEDRA[int(h(x, y, z) * 2.99)])
+    NEGRO_H = [(24, 40, 70), (14, 26, 50), (40, 70, 110)]                           # hielo negro del halo
+
+    def hielo_negro(punta):
+        return lambda x, y, z: (HIELO[2] if math.dist((x, y, z), punta) < 1.6 else NEGRO_H[int(h(x, y, z) * 2.99)])
+
+    # piernas largas y flacas, rodillas hacia adelante
+    for sx, ad in ((-1, 2.0), (1, -1.5)):
+        tubo(m, [(sx * 3.5, 26, 0), (sx * 4, 15, ad + 3), (sx * 4.2, 3, ad), (sx * 4.2, 1, ad + 1)], [2.4, 1.9, 1.6, 1.6], piedra)
+        bola(m, sx * 4.2, 1, ad + 2, 2.2, 1.2, 3.2, PIEDRA[1])
+        for g in (-1, 1):
+            cristal(m, (sx * 4.2 + g, 0.8, ad + 4.5), (sx * 4.2 + g * 1.4, 0.4, ad + 7), 0.6)
+    # torso encorvado hacia adelante, con el pecho abierto
+    tubo(m, [(0, 26, -1), (0, 34, 0), (0, 41, 3)], [4.6, 5.2, 4.8], piedra, )
+    for y in range(29, 39):                                                           # hueco del pecho: costillas de hielo
+        for x in range(-3, 4):
+            m.put(x, y, 5.0 + (y - 29) * 0.3, (8, 10, 18))
+    for k in range(4):
+        y = 30 + k * 2.2
+        tubo(m, [(-4, y, 4.2 + k * 0.6), (0, y - 0.6, 6.6 + k * 0.6), (4, y, 4.2 + k * 0.6)], [0.6, 0.5, 0.6], HIELO[1])
+    bola(m, 0, 33.5, 5.4, 1.7, 1.9, 1.3, lambda x, y, z: BLANCO if math.dist((x, y), (0, 34)) < 0.9 else (200, 230, 255))   # corazón pálido
+    # hombros altos y huesudos con cadenas de hielo colgando
+    for sx in (-1, 1):
+        bola(m, sx * 6, 41, 2, 3.2, 2.6, 3, piedra)
+        for k in range(10):                                                           # cadena: eslabones alternados
+            y = 39 - k * 1.6
+            if k % 2:
+                m.box(sx * 7.2 - 0.5, y, 1, 1, 1.4, 1, HIELO[2])
+            else:
+                m.box(sx * 7.2 - 1, y, 0.5, 2, 1, 1, HIELO[1])
+    # brazos larguísimos que llegan al suelo, con garras de hielo
+    for sx in (-1, 1):
+        codo = (sx * 9, 30, 5)
+        mano = (sx * 9.5, 5, 9)
+        tubo(m, [(sx * 6.5, 40, 2), codo, mano], [1.9, 1.5, 1.4], piedra)
+        bola(m, *codo, 2, 2, 2, PIEDRA[2])
+        for g in range(4):                                                            # dedos larguísimos de hielo
+            a = math.radians(-50 + g * 33)
+            cristal(m, mano, (mano[0] + math.sin(a) * 3.2 * sx, 0.5, mano[2] + 3 + math.cos(a) * 2.5), 0.7)
+        for k in range(7):                                                            # surcos que va dejando
+            m.put(mano[0] - sx * 0.5 + (k % 2), 0, mano[2] - 3 - k * 1.6, HIELO[1])
+    # cuello y cabeza colgando hacia adelante
+    tubo(m, [(0, 42, 3), (0, 45, 6)], [2.4, 2.4], piedra)
+    bola(m, 0, 46.5, 8, 4.4, 5.2, 4.2, piedra)
+    # máscara de hielo rajada, sin cara, con una sola rendija vertical de luz
+    for y in range(42, 52):
+        for x in range(-4, 5):
+            d = (x / 4.4) ** 2 + ((y - 46.8) / 5.3) ** 2
+            if d <= 1:
+                z = 12.0 - d * 2.2
+                raja = abs(x - (y - 47) * 0.35 - 1.5) < 0.5 and y > 44
+                m.put(x, y, z, (120, 150, 190) if raja else (HIELO[1] if h(x, y, z) > 0.3 else HIELO[2]))
+    for y in range(44, 50):                                                           # la rendija de luz fría
+        m.put(0, y, 12.6, BLANCO if 46 <= y <= 47 else (190, 250, 255))
+    # halo roto de carámbanos negros detrás de la cabeza
+    for k in range(13):
+        a = math.radians(-160 + k * 26)
+        if k in (4, 9):
+            continue                                                                  # huecos: el halo está roto
+        b = (math.cos(a) * 6.5, 47 + math.sin(a) * 6.5, 4)
+        largo = 6 + (k % 3) * 3
+        punta = (math.cos(a) * (6.5 + largo), 47 + math.sin(a) * (6.5 + largo), 2)
+        cono(m, b, punta, 1.2, hielo_negro(punta), r1=0.4)
+    # jirones de niebla helada que lo envuelven
+    for _ in range(90):
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(5, 12)
+        m.put(math.cos(a) * r, rnd.uniform(0, 8) * rnd.random(), math.sin(a) * r, NIEVE[1] if rnd.random() < 0.6 else HIELO[1])
+    for _ in range(20):
+        m.put(rnd.uniform(-10, 10), rnd.uniform(20, 55), rnd.uniform(-6, 10), HIELO[1])
+    return m
+
+
+# La Sierpe Gélida (sierpe_gelida) quedó fuera de la lista; se guarda por si sirve en otra zona.
 # La Medusa de Aurora (medusa_aurora) gustó, pero no como monstruo de hielo: queda guardada para otro elemento.
 # Escarchito, Espectro de Ventisca y Gólem de Glaciar son las bases que se repiten (con cambios) en los otros
 # elementos: no cambiarlos sin avisar.
@@ -323,7 +406,7 @@ MONSTRUOS = [
     ("Carámbalo", "racimo de carámbanos · tirador", "Flota lejos y dispara carámbanos", carambalo),
     ("Cristálido", "araña de cristal · emboscada", "Se entierra en la nieve y salta encima", cristalido),
     ("Espectro de Ventisca", "fantasma de nieve · mago", "Su farol te va congelando si te quedas cerca", espectro_ventisca),
-    ("Sierpe Gélida", "serpiente de cristal · acecha", "Nada bajo la nieve y sale a morder", sierpe_gelida),
+    ("Vigía Sin Rostro", "gigante de hielo negro · raro", "Camina hacia ti sin parar; si te agarra, te congela", vigia_sin_rostro),
     ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
 ]
 
