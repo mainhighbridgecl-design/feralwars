@@ -176,27 +176,38 @@ def espectro_ventisca():
             for x in range(-4, 5):
                 if h(x, 0, z, 12) > 0.35:
                     m.put(x, 0, z, (60, 80, 118) if h(x, 0, z, 13) > 0.4 else HIELO[3])
+        # adelante: las más grandes, en abanico, brotando delante de él hacia donde va
+        for k in range(5):
+            a = math.radians(-50 + k * 25)
+            for fila, (dist, alto, r) in enumerate(((10, 30, 4.6), (16, 23, 3.8))):
+                x, z = math.sin(a) * dist, 3 + math.cos(a) * dist
+                b = (x + rnd.uniform(-0.6, 0.6), 0, z + rnd.uniform(-0.6, 0.6))
+                al = alto - abs(k - 2) * 2.5 + rnd.uniform(-1.5, 1.5)
+                cristal(m, b, (b[0] + math.sin(a) * 4, al, b[2] + math.cos(a) * 3), r)
+                cristal(m, (b[0] - 2.5, 0, b[2] - 1), (b[0] - 4, al * 0.45, b[2] - 0.5), 2.0)
+                cristal(m, (b[0] + 2.5, 0, b[2] + 0.5), (b[0] + 4.5, al * 0.4, b[2] + 1.5), 1.8)
+        # a los lados y detrás: grandes al lado de él y más chicas y quebradas mientras más atrás
         for lado in (-1, 1):
-            for k in range(9):                                                        # dos hileras de puntas, de adelante hacia atrás
-                z = 4 - k * 4.2 + rnd.uniform(-1, 1)
-                t = k / 8.0                                                           # 0 = recién salida (al lado), 1 = la más vieja
-                alto = 13 - t * 9 + rnd.uniform(-1.5, 1.5)
-                x = lado * (6.5 + rnd.uniform(-0.8, 0.8))
+            for k in range(8):
+                z = 2 - k * 4.2 + rnd.uniform(-1, 1)
+                t = k / 7.0
+                alto = 24 - t * 14 + rnd.uniform(-1.5, 1.5)
+                x = lado * (8 + rnd.uniform(-0.8, 0.8))
                 base = (x, 0, z)
-                punta = (x + lado * (2.5 + t * 2), alto, z - 1.5)                    # inclinadas hacia afuera y atrás
-                cristal(m, base, punta, 1.6 - t * 0.6)
-                if k % 2 == 0:                                                        # puntas chicas alrededor de cada grande
-                    cristal(m, (x - lado * 1.5, 0, z + 1.2), (x - lado * 0.5, alto * 0.5, z + 0.5), 0.8)
-                    cristal(m, (x + lado * 1.2, 0, z - 1.5), (x + lado * 3, alto * 0.45, z - 2.5), 0.7)
-                if t > 0.6:                                                           # las viejas se quiebran: trozos en el suelo
+                punta = (x + lado * (3 + t * 2), alto, z - 1.5)                       # inclinadas hacia afuera y atrás
+                cristal(m, base, punta, 3.8 - t * 1.6)
+                if k % 2 == 0:
+                    cristal(m, (x - lado * 2.6, 0, z + 1.2), (x - lado * 1, alto * 0.5, z + 0.5), 1.8)
+                    cristal(m, (x + lado * 2.2, 0, z - 1.5), (x + lado * 4.5, alto * 0.45, z - 2.5), 1.6)
+                if t > 0.6:
                     for _ in range(3):
                         m.put(x + rnd.uniform(-2, 2), 0.5, z + rnd.uniform(-2, 2), HIELO[1])
     return m
 
 
 # Cómo se ve el rastro del Espectro Helado en el juego (para cuando pase a 3D):
-#   mientras se mueve, cada 0,3 s brotan del suelo 2 puntas de hielo, una a cada lado de él (a 1 bloque), y 1 o 2
-#   chicas al lado de cada una. Salen rápido desde el suelo (0,15 s), inclinadas hacia afuera, con un crujido y polvo
+#   mientras se mueve, cada 0,3 s brotan del suelo puntas de hielo: las más grandes (hasta 2 bloques de alto y bien anchas) DELANTE de él,
+#   en abanico hacia donde va, y otras a cada lado (a 1 bloque), con 1 o 2 chicas al lado de cada una. Salen rápido desde el suelo (0,15 s), inclinadas hacia afuera, con un crujido y polvo
 #   de escarcha; se quedan 2 s y después se quiebran en trozos que se derriten. Queda escarcha en el suelo del camino.
 #   Los jugadores que tocan una punta al salir reciben un poco de daño y quedan lentos (20%) por 1 s.
 RASTRO_ESPECTRO = {"cada": 0.3, "puntas_por_lado": 1, "chicas": 2, "sale_en": 0.15, "dura": 2.0, "lento_pct": 20, "lento_s": 1.0}
@@ -228,7 +239,7 @@ def golem_glaciar():
     return m
 
 
-# ============================================================================= 3. Cristálido (araña de hielo negro, la diabólica)
+# ============================================================================= 3. Cristarácnido (araña de hielo negro, la diabólica; antes Cristálido)
 # Una araña de hielo negro con venas rojas que brillan por dentro, como si tuviera sangre helada. El abdomen es un
 # bulbo de hielo oscuro cubierto de púas blancas y azules, con una grieta roja en forma de marca. Tiene ocho ojos
 # rojos en dos filas, colmillos de hielo enormes y patas largas y quebradas, con codos de púas y puntas de cristal.
@@ -556,7 +567,7 @@ def vigia_sin_rostro():
 # La Sierpe Gélida (sierpe_gelida) quedó fuera de la lista; se guarda por si sirve en otra zona.
 # La Medusa de Aurora (medusa_aurora) gustó, pero no como monstruo de hielo: queda guardada para otro elemento.
 # Altura de cada uno respecto al Maine Coon (la pidió el diseño: 16 dic 2026).
-TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristálido": 1.8, "Cristalito": 0.35, "Espectro Helado": 1.5,
+TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristarácnido": 1.8, "Cristalito": 0.35, "Espectro Helado": 1.5,
           "Gólem de Glaciar": 2.5, "Vigía Sin Rostro": 4.0}
 
 
@@ -594,8 +605,8 @@ def cristalito():
 MONSTRUOS = [
     ("Escarchito", "aguanieve viva · débil, salen muchos", "Al morir se parte en dos chiquitos", escarchito),
     ("Carámbalo", "racimo de carámbanos · tirador", "Flota lejos y dispara carámbanos", carambalo),
-    ("Cristálido", "araña de cristal · emboscada", "Se entierra en la nieve y salta encima", cristalido),
-    ("Cristalito", "cría de Cristálido · en enjambre", "Salen en montón del nido de la madre", cristalito),
+    ("Cristarácnido", "araña de hielo negro · emboscada", "Se entierra en la nieve y salta encima", cristalido),
+    ("Cristalito", "cría de Cristarácnido · en enjambre", "Salen en montón del nido de la madre", cristalito),
     ("Espectro Helado", "fantasma de hielo · mago", "Congela el suelo al pasar; su farol te roba el calor", espectro_ventisca),
     ("Vigía Sin Rostro", "gigante de hielo negro · raro", "Camina hacia ti sin parar; si te agarra, te congela", vigia_sin_rostro),
     ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
