@@ -98,6 +98,8 @@ const VIDA_ANIMAL := preload("res://juego3d/combate/vida_animal.gd")
 var _vida: RefCounted = null      # minijefes animales con partes: parpadean, orejas, cola, ruidos (vida_animal.gd)
 const VIDA_HIELO := preload("res://juego3d/combate/vida_hielo.gd")
 var _hielo: Node3D = null         # monstruos de hielo del Glaciar: escarcha, luces, puntas, estallido (vida_hielo.gd)
+const TIRO_HIELO := preload("res://juego3d/combate/tiro_hielo.gd")
+var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos; tiro_hielo.gd)
 
 
 func preparar(d: Dictionary, punto: Vector3) -> void:
@@ -144,6 +146,10 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 		_hielo = VIDA_HIELO.new()
 		_hielo.preparar(self, str(d["hielo"]), calidad_actual)
 		add_child(_hielo)
+	if d.has("distancia") and not replica:
+		_tiro = TIRO_HIELO.new()
+		_tiro.preparar(self, d["distancia"], calidad_actual)
+		add_child(_tiro)
 	_angulo = randf() * TAU
 	_modelo.rotation.y = _angulo
 	_pos_previa = punto
@@ -239,6 +245,8 @@ func poner_calidad(n: int) -> void:
 		_luz_jefe.visible = n < 3
 	if _hielo != null and is_instance_valid(_hielo):
 		_hielo.poner_calidad(n)
+	if _tiro != null and is_instance_valid(_tiro):
+		_tiro.poner_calidad(n)
 
 
 func _exit_tree() -> void:
@@ -450,6 +458,9 @@ func _process(delta: float) -> void:
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
 	if _especial != null and _especial.ocupado():
 		return                                        # el especial mueve al monstruo mientras dura
+	if _tiro != null and _tiro.ocupado():
+		_animar(false)
+		return                                        # quieto mientras lanza su ataque a distancia
 	var jug_ok: bool = jugador != null and is_instance_valid(jugador) and not (jugador.get("ko") == true) \
 			and not (jugador.get("invisible") == true)
 	var dist_jug := _plano(jugador.global_position - global_position).length() if jug_ok else INF
@@ -467,6 +478,8 @@ func _process(delta: float) -> void:
 	match _estado:
 		"caza":
 			if _especial != null and _t_telegr < 0.0 and _especial.intentar(dist_jug):
+				return
+			if _tiro != null and _t_telegr < 0.0 and puede_atacar_estados and _alcanza_altura() and _tiro.intentar(dist_jug):
 				return
 			if dist_jug <= float(datos["alcance"]):
 				_mirar(_plano(jugador.global_position - global_position))
@@ -486,6 +499,14 @@ func _process(delta: float) -> void:
 				return
 			_sin_alcance = 0.0
 			objetivo = jugador.global_position
+			if _tiro != null:                             # los de distancia: se alejan o esperan a buena distancia
+				var huir: Vector3 = _tiro.retirada(dist_jug)
+				if huir != Vector3.ZERO:
+					objetivo = huir
+				elif _tiro.en_puesto(dist_jug):
+					_mirar(_plano(jugador.global_position - global_position))
+					_animar(false)
+					return
 		"vuelta":
 			objetivo = origen
 			rapidez *= 1.6

@@ -40,6 +40,9 @@ var _mira := Vector2.ZERO          # hacia dónde mira la cabeza / el ojo (giro,
 var _mira_meta := Vector2.ZERO
 var _t_mira := 1.5
 var _rng := RandomNumberGenerator.new()
+var _w_tcarga := 0.0               # ataque a distancia (tiro_hielo.gd): carga y disparo
+var _w_tiro := 0.0
+const CARGA_TIRO := {"caramb": 0.48, "llama": 0.67, "fila": 0.54, "tela": 0.6, "penasco": 0.62, "rayo": 0.69}
 var golpe_ahora := false           # vida_hielo.gd lo lee: true en el cuadro en que el golpe llega al suelo
 var _golpe_antes := 0.0
 
@@ -115,7 +118,8 @@ func vivir(delta: float) -> void:
 	_w_esp = lerpf(_w_esp, esp, clampf(delta * 8.0, 0.0, 1.0))
 	golpe_ahora = _golpe_antes < 0.5 and golpe >= 0.5
 	_golpe_antes = golpe
-	var ocupado := _w_andar > 0.3 or _w_carga > 0.05 or _w_golpe > 0.05 or _w_esp > 0.05 or ko
+	var tiro := m.get_node_or_null("TiroHielo")         # mientras lanza a distancia no hace acciones de espera
+	var ocupado := (tiro != null and float(tiro.get("progreso")) >= 0.0) or _w_andar > 0.3 or _w_carga > 0.05 or _w_golpe > 0.05 or _w_esp > 0.05 or ko
 	# pasos: una zancada cada `paso` bloques
 	var paso := maxf(0.35, alto * (0.32 if tipo in ["puntas", "golem", "vigia"] else 0.5))
 	if tipo in ["arana", "cria"]:
@@ -138,6 +142,7 @@ func vivir(delta: float) -> void:
 			_golem()
 		"vigia":
 			_vigia()
+	_tiro(delta)
 	_aplicar()
 
 
@@ -572,3 +577,65 @@ func _vigia() -> void:
 	_o("torso", Vector3(0, -alto * 0.15 * _w_ko, 0))
 	_o("halo", Vector3(0, -alto * 0.12 * _w_ko, 0))
 	_r("halo", Vector3(0.8 * _w_ko, 0, 0))
+
+
+# ------------------------------------------------------------------ ataque a distancia (tiro_hielo.gd)
+
+func _tiro(delta: float) -> void:
+	var tiro := m.get_node_or_null("TiroHielo")
+	var p := -1.0
+	var que := ""
+	var sale := false
+	if tiro != null:
+		p = float(tiro.get("progreso"))
+		que = str(tiro.get("tipo"))
+		sale = tiro.get("disparo") == true
+	var cf: float = float(CARGA_TIRO.get(que, 0.5))
+	var c := 0.0
+	if p >= 0.0:
+		c = smoothstep(0.0, cf, p) * (1.0 - smoothstep(cf, minf(1.0, cf + 0.3), p))
+	_w_tcarga = lerpf(_w_tcarga, c, clampf(delta * 12.0, 0.0, 1.0))
+	if sale:
+		_w_tiro = 1.0
+	_w_tiro = maxf(0.0, _w_tiro - delta * (5.0 if que == "caramb" else 2.5))
+	var tc := _w_tcarga
+	var tg := _w_tiro
+	if tc < 0.001 and tg < 0.001:
+		return
+	match tipo:
+		"flota":                                        # carámbanos: apuntan al frente y salen de a uno
+			_o("nucleo", Vector3(0, alto * 0.05 * tc, -alto * 0.08 * tc - alto * 0.06 * tg))
+			for i in 10:
+				var n := "caramb_c" if i == 9 else "caramb%d" % i
+				_r(n, Vector3(-1.15 * tc, 0, sin(_t * 30.0 + float(i)) * 0.06 * tc))
+			_s("ojo", Vector3(1.0 + tc * 0.15, 1.0 + tc * 0.15 - tg * 0.3, 1.0))
+		"espectro":                                     # alza el farol y lo empuja hacia adelante
+			_r("brazo_d", Vector3(-1.5 * tc - 0.4 * tg, 0.25 * tc, 0))
+			_r("farol", Vector3(1.3 * tc, 0, 0))
+			_r("cabeza", Vector3(-0.15 * tc + 0.15 * tg, 0.2 * tc, 0))
+			_r("cuerpo", Vector3(-0.1 * tc + 0.18 * tg, 0, 0))
+			_o("cuerpo", Vector3(0, alto * 0.05 * tc, 0))
+		"puntas":                                       # puños arriba y al suelo: sale la fila
+			_r("brazo_i", Vector3(-2.6 * tc - 1.0 * tg, 0, 0.3 * tc))
+			_r("brazo_d", Vector3(-2.6 * tc - 1.0 * tg, 0, -0.3 * tc))
+			_r("torso", Vector3(-0.2 * tc + 0.45 * tg, 0, 0))
+			_r("cabeza", Vector3(-0.15 * tc + 0.25 * tg, 0, 0))
+		"arana", "cria":                                # se encabrita, abre los colmillos y escupe
+			_r("cuerpo", Vector3(-0.3 * tc + 0.25 * tg, 0, 0))
+			_o("cuerpo", Vector3(0, alto * 0.06 * tc, alto * 0.06 * tg))
+			_r("abdomen", Vector3(0.25 * tc, 0, 0))
+			_r("queli_i", Vector3(-0.3 * tc + 0.4 * tg, 0, -0.45 * tc))
+			_r("queli_d", Vector3(-0.3 * tc + 0.4 * tg, 0, 0.45 * tc))
+			for lado in ["i", "d"]:
+				_pata("pata_%s0" % lado, 0.5 * tc, 0.0)
+		"golem":                                        # arranca el peñasco y lo lanza por arriba
+			_r("brazo_d", Vector3(-2.7 * tc - 0.9 * tg, 0, 0.2 * tc))
+			_r("torso", Vector3(-0.2 * tc + 0.35 * tg, -0.3 * tc + 0.3 * tg, 0))
+			_r("brazo_i", Vector3(-0.4 * tc, 0, -0.3 * tc))
+			_r("cabeza", Vector3(-0.2 * tc + 0.2 * tg, 0, 0))
+		"vigia":                                        # se encorva y mira: el rayo sale de la rendija
+			_r("torso", Vector3(0.2 * tc - 0.15 * tg, 0, 0))
+			_r("cabeza", Vector3(0.15 * tc - 0.25 * tg, 0, sin(_t * 40.0) * 0.03 * tc))
+			_r("brazo_i", Vector3(-0.2 * tc, 0, -0.35 * tc))
+			_r("brazo_d", Vector3(-0.2 * tc, 0, 0.35 * tc))
+			_r("halo", Vector3(0, 0, _t * 2.0 * tc))

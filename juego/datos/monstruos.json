@@ -1386,6 +1386,14 @@
    "enfriamiento": 1.6,
    "reaparece": 25,
    "hielo": "flota",
+   "distancia": {
+    "tipo": "caramb",
+    "alcance": 7.0,
+    "minimo": 1.5,
+    "lejos": 5.0,
+    "cada": 2.8,
+    "mult": 1.0
+   },
    "vida": 4530,
    "ataque": 388,
    "exp": 3157
@@ -1407,6 +1415,14 @@
    "enfriamiento": 1.6,
    "reaparece": 25,
    "hielo": "espectro",
+   "distancia": {
+    "tipo": "llama",
+    "alcance": 8.0,
+    "minimo": 2.0,
+    "lejos": 5.5,
+    "cada": 3.4,
+    "mult": 1.0
+   },
    "vida": 4740,
    "ataque": 406,
    "exp": 3426
@@ -1428,6 +1444,13 @@
    "enfriamiento": 1.6,
    "reaparece": 25,
    "hielo": "puntas",
+   "distancia": {
+    "tipo": "fila",
+    "alcance": 6.5,
+    "minimo": 2.5,
+    "cada": 6.0,
+    "mult": 1.0
+   },
    "vida": 4880,
    "ataque": 418,
    "exp": 3610
@@ -1450,6 +1473,13 @@
    "reaparece": 120,
    "hielo": "arana",
    "especial": "salto",
+   "distancia": {
+    "tipo": "tela",
+    "alcance": 7.0,
+    "minimo": 3.0,
+    "cada": 7.0,
+    "mult": 1.0
+   },
    "vida": 20360,
    "ataque": 567,
    "exp": 19483
@@ -1472,6 +1502,13 @@
    "reaparece": 120,
    "hielo": "golem",
    "especial": "embestida",
+   "distancia": {
+    "tipo": "penasco",
+    "alcance": 9.0,
+    "minimo": 3.5,
+    "cada": 8.0,
+    "mult": 1.0
+   },
    "vida": 20920,
    "ataque": 582,
    "exp": 20467
@@ -1494,6 +1531,13 @@
    "reaparece": 360,
    "hielo": "vigia",
    "especial": "aullido",
+   "distancia": {
+    "tipo": "rayo",
+    "alcance": 10.0,
+    "minimo": 3.0,
+    "cada": 7.0,
+    "mult": 1.0
+   },
    "vida": 21760,
    "ataque": 606,
    "exp": 21988

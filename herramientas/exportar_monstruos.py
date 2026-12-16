@@ -185,6 +185,8 @@ def main():
              "reaparece": REAPARECE[rango] * (3 if mid == "vigia_sin_rostro" else 1), "hielo": efecto}
         if especial:
             d["especial"] = especial
+        if mid in mh3.DISTANCIA:
+            d["distancia"] = mh3.DISTANCIA[mid]                  # ataque a distancia (tiro_hielo.gd)
         d.update(stats(nivel, rango))
         datos.append(d)
     ruta = os.path.join(RAIZ, "juego", "datos", "monstruos.json")

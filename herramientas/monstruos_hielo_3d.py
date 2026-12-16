@@ -43,6 +43,16 @@ HIELO = [
     ("golem_glaciar", "Gólem de Glaciar", 73, "minijefe", True, 1.6, "golem", "embestida"),
     ("vigia_sin_rostro", "Vigía Sin Rostro", 76, "minijefe", True, 1.4, "vigia", "aullido"),
 ]
+# Ataques a distancia (fichas aprobadas, 16 dic 2026; juego3d/combate/tiro_hielo.gd). alcance/minimo/lejos en bloques,
+# cada = segundos entre tiros, mult = daño respecto al ataque normal. "lejos" > 0: se queda a esa distancia (distancia pura).
+DISTANCIA = {
+    "carambalo": {"tipo": "caramb", "alcance": 7.0, "minimo": 1.5, "lejos": 5.0, "cada": 2.8, "mult": 1.0},
+    "espectro_helado": {"tipo": "llama", "alcance": 8.0, "minimo": 2.0, "lejos": 5.5, "cada": 3.4, "mult": 1.0},
+    "errante_glacial": {"tipo": "fila", "alcance": 6.5, "minimo": 2.5, "cada": 6.0, "mult": 1.0},
+    "cristaracnido": {"tipo": "tela", "alcance": 7.0, "minimo": 3.0, "cada": 7.0, "mult": 1.0},
+    "golem_glaciar": {"tipo": "penasco", "alcance": 9.0, "minimo": 3.5, "cada": 8.0, "mult": 1.0},
+    "vigia_sin_rostro": {"tipo": "rayo", "alcance": 10.0, "minimo": 3.0, "cada": 7.0, "mult": 1.0},
+}
 # Cómo se mueve cada pose: inclinación hacia adelante (grados), balanceo de lado, estirado vertical, empuje adelante
 # (vóxeles) y giro. "carga" se echa atrás y se encoge; "golpe" se lanza adelante; "especial" exagera la carga.
 POSES = {
