@@ -5,9 +5,13 @@ Datos: juego/datos/santuarios.json (herramientas/santuarios.py). Cliente: juego3
 - Se entra por un portal del Círculo de los Elementos (hay que estar a menos de CERCA_PORTAL de él), eligiendo
   la dificultad (normal, heroica, mítica: cada una pide más nivel). El grupo es la party (o uno solo) y entran
   hasta salas.max_grupo. Cada grupo tiene su propia sala, lejos del mapa (una copia privada).
-- Tres jefes en orden. La vida del jefe la lleva el servidor (como en las expediciones): los golpes llegan con
-  "impacto" y un tope por golpe según los stats. El que mueve al jefe (dueño) manda su posición y sus ataques
-  especiales, que se reenvían al resto del grupo (cada cliente se aplica a sí mismo el daño si quedó adentro).
+- Tres jefes en orden, como en el WoW se camina de uno al siguiente: tres arenas en fila (hacia -z, cada salas.sep)
+  unidas por dos pasillos. Fases: "jefe" (el jefe n en su arena) y "pasillo" (al caer el jefe n se abre la puerta
+  del pasillo n, con sus esbirros; al caer todos aparece el jefe n + 1 y se abre su arena).
+  La vida del jefe y de los esbirros la lleva el servidor: los golpes llegan con "impacto" (i = 0 el jefe, 1..n un
+  esbirro) y un tope por golpe según los stats. El que mueve a los monstruos (dueño) manda sus posiciones, el golpe
+  normal y los especiales del jefe, que se reenvían al resto (cada cliente se aplica a sí mismo el daño si quedó a
+  su alcance). Los esbirros dan experiencia a todos los del grupo que están adentro.
 - Al caer un jefe, todos los del grupo que están en la sala ganan su experiencia. El botín (oro, materiales del
   tramo y, en el último jefe, una pieza de equipo) se da una vez por semana por jefe y dificultad: queda anotado en
   el almacenamiento ("santuarios"/"botin" de cada jugador). La semana empieza el miércoles 12:00 UTC.
@@ -15,14 +19,15 @@ Datos: juego/datos/santuarios.json (herramientas/santuarios.py). Cliente: juego3
   cliente -> mundo (op 80)  {op = "bloqueos"}                 pide qué botín ya sacó esta semana
                             {op = "entrar", s, dif}           s = 1..6 (orden de santuarios.json)
                             {op = "salir"}
-                            {op = "impacto", gen, dano, seq}  le pegó al jefe
-                            {op = "posicion", gen, x, z}      (el dueño) dónde está el jefe
+                            {op = "impacto", gen, i, dano, seq}  le pegó al jefe (i = 0) o al esbirro i
+                            {op = "posicion", gen, l = {{i, x, z}}}  (el dueño) dónde están el jefe y los esbirros
                             {op = "especial", gen, k, x, z}   (el dueño) el jefe lanzó su ataque especial k
-                            {op = "golpe", gen}               (el dueño) el jefe empezó su golpe normal: los demás
+                            {op = "golpe", gen, i}            (el dueño) el jefe o un esbirro empezó su golpe: los demás
                                                               lo ven y se lo aplican si están a su alcance
-  mundo -> uno (op 81)      {v = 1, s, dif, sala, hp, maximo, gen, cx, cz, x, z, local_ai, miembros, espera}
+  mundo -> uno (op 81)      {v = 1, s, dif, sala, fase, hp, maximo, gen, cx, cz, x, z, local_ai, miembros, fin,
+                             esbirros = {{tipo, hp, maximo, x, z}}}   (sala = el jefe que toca o el pasillo tras él)
                             {aviso}  {salida = true}  {completo = true}
-                            {botin = {textos}, jefe, bloqueado}  {especial = {k, x, z, gen}}  {golpe = {gen, x, z}}
+                            {botin = {textos}, jefe, bloqueado}  {especial = {k, x, z, gen}}  {golpe = {gen, i}}
                             {bloqueos = {"s|dif|n", ...}, fin_semana}
 ]]
 local nk = require("nakama")
@@ -79,20 +84,38 @@ function S.crear(c, tps)
       value = j.santuario_botin, permission_read = 1, permission_write = 0 } })
   end
 
+  local function arena_z(g, n)
+    return g.cz - (n - 1) * SALAS.sep
+  end
+  local function gente(g)
+    return 1 + 0.5 * (math.max(1, contar(g.miembros)) - 1)
+  end
   local function iniciar(g, n, tick)
     local san = c.santuarios[g.s]
     local jefe = san.jefes[n]
     local d = c.dificultades[g.dif]
-    local gente = math.max(1, contar(g.miembros))
     g.gen = (g.gen or 0) + 1
-    g.sala, g.siguiente = n, nil
-    g.maximo = math.floor(jefe.vida * d.vida * (1 + 0.5 * (gente - 1)))
+    g.sala, g.fase, g.esbirros = n, "jefe", nil
+    g.maximo = math.floor(jefe.vida * d.vida * gente(g))
     g.hp = g.maximo
-    g.x, g.z, g.mov = g.cx, g.cz - 5, tick
+    g.x, g.z, g.mov = g.cx, arena_z(g, n) - 3, tick
     g.velocidad = jefe.velocidad or 2.5
     g.ultimo = tick
     g.especial = 0
     for _, m in pairs(g.miembros) do m.golpes = 0 end
+  end
+  -- el pasillo tras el jefe n: sus esbirros con la fuerza del santuario y la dificultad
+  local function iniciar_pasillo(g, n, tick)
+    local p = c.santuarios[g.s].pasillos[n]
+    local d = c.dificultades[g.dif]
+    g.gen = (g.gen or 0) + 1
+    g.sala, g.fase = n, "pasillo"
+    g.ultimo = tick
+    g.esbirros = {}
+    local vida = math.floor(p.vida * d.vida * gente(g))
+    for k, e in ipairs(p.esbirros) do
+      g.esbirros[k] = { tipo = e.tipo, hp = vida, maximo = vida, x = g.cx + e.x, z = g.cz + e.z, mov = tick }
+    end
   end
 
   local function avisar(s, g, emit)
@@ -108,15 +131,30 @@ function S.crear(c, tps)
     for uid in pairs(g.miembros) do
       local j = s.jugadores[uid]
       if j and j.santuario == g.clave then
-        emit(j, { v = 1, s = g.s, dif = g.dif, sala = g.sala, hp = g.hp, maximo = g.maximo, gen = g.gen,
-          cx = g.cx, cz = g.cz, x = g.x, z = g.z, local_ai = uid == g.dueno, miembros = n,
-          espera = g.siguiente and math.max(0, (g.siguiente - s.tick) / tps) or nil, fin = g.fin and true or nil })
+        local es = nil
+        if g.esbirros then
+          es = {}
+          for k, e in ipairs(g.esbirros) do es[k] = { tipo = e.tipo, hp = e.hp, maximo = e.maximo, x = e.x, z = e.z } end
+        end
+        emit(j, { v = 1, s = g.s, dif = g.dif, sala = g.sala, fase = g.fase, hp = g.hp, maximo = g.maximo, gen = g.gen,
+          cx = g.cx, cz = g.cz, x = g.x, z = g.z, local_ai = uid == g.dueno, miembros = n, esbirros = es,
+          fin = g.fin and true or nil })
       end
     end
   end
 
+  -- al entrar (o volver a entrar): al comienzo de donde va el grupo
   local function situar(j, g)
-    j.x, j.y, j.z = g.cx, SALAS.y, g.cz + R - 4
+    if g.fase == "pasillo" then
+      j.x, j.y, j.z = g.cx, SALAS.y, arena_z(g, g.sala) - R + 1
+    else
+      j.x, j.y, j.z = g.cx, SALAS.y, arena_z(g, g.sala) + R - 4
+    end
+  end
+  -- dentro de las arenas y los pasillos (un rectángulo que los cubre a todos)
+  local function adentro(g, x, z, margen)
+    local n = #c.santuarios[g.s].jefes
+    return math.abs(x - g.cx) <= R + margen and z <= g.cz + R + margen and z >= arena_z(g, n) - R - margen
   end
 
   local function salir(s, id, emit)
@@ -136,8 +174,7 @@ function S.crear(c, tps)
   -- Dentro de la sala solo valen posiciones de la sala de su grupo.
   function api.movimiento(s, j, d)
     local g = datos(s).grupos[j.santuario]
-    return g ~= nil and math.abs(d.x - g.cx) <= R + 1 and math.abs(d.z - g.cz) <= R + 1
-      and d.y >= SALAS.y - 2 and d.y <= SALAS.y + 16
+    return g ~= nil and adentro(g, d.x, d.z, 1) and d.y >= SALAS.y - 2 and d.y <= SALAS.y + 16
   end
 
   function api.desconectar(s, id)
@@ -235,30 +272,44 @@ function S.crear(c, tps)
       return
     end
     local g = j.santuario and a.grupos[j.santuario]
-    if not g or not g.miembros[id] or d.gen ~= g.gen or g.hp <= 0 then return end
+    if not g or not g.miembros[id] or d.gen ~= g.gen or g.fin then return end
+    -- el monstruo i de la fase: 0 el jefe, 1..n los esbirros del pasillo
+    local function monstruo(i)
+      if g.fase == "jefe" then return i == 0 and g or nil end
+      return type(i) == "number" and g.esbirros and g.esbirros[i] or nil
+    end
     if d.op == "posicion" then
-      if g.dueno ~= id or type(d.x) ~= "number" or type(d.z) ~= "number" or g.mov >= s.tick then return end
-      local paso = g.velocidad * 1.8 * math.min(1, (s.tick - g.mov) / tps) + 0.6
-      if math.abs(d.x - g.cx) <= R and math.abs(d.z - g.cz) <= R and (d.x - g.x) ^ 2 + (d.z - g.z) ^ 2 <= paso * paso then
-        g.x, g.z, g.mov = d.x, d.z, s.tick
+      if g.dueno ~= id or type(d.l) ~= "table" then return end
+      for _, e in ipairs(d.l) do
+        local m = type(e) == "table" and monstruo(e.i)
+        if m and m.hp > 0 and type(e.x) == "number" and type(e.z) == "number" and (m.mov or 0) < s.tick then
+          local paso = (g.velocidad or 3) * 1.8 * math.min(1, (s.tick - (m.mov or 0)) / tps) + 0.6
+          if adentro(g, e.x, e.z, 0) and (e.x - m.x) ^ 2 + (e.z - m.z) ^ 2 <= paso * paso then
+            m.x, m.z, m.mov = e.x, e.z, s.tick
+          end
+        end
       end
       return
     end
     if d.op == "golpe" then
-      if g.dueno ~= id or s.tick - (g.golpe or 0) < tps then return end
-      g.golpe = s.tick
+      local i = type(d.i) == "number" and math.floor(d.i) or 0
+      local m = monstruo(i)
+      if g.dueno ~= id or not m or m.hp <= 0 then return end
+      g.golpes_t = g.golpes_t or {}
+      if s.tick - (g.golpes_t[i] or -99) < tps then return end
+      g.golpes_t[i] = s.tick
       for uid in pairs(g.miembros) do
         local o = s.jugadores[uid]
         if uid ~= id and o and o.santuario == g.clave then
-          emit(o, { golpe = { gen = g.gen, x = g.x, z = g.z } })
+          emit(o, { golpe = { gen = g.gen, i = i } })
         end
       end
       return
     end
     if d.op == "especial" then
-      if g.dueno ~= id or type(d.x) ~= "number" or type(d.z) ~= "number" or type(d.k) ~= "number" then return end
+      if g.fase ~= "jefe" or g.hp <= 0 or g.dueno ~= id or type(d.x) ~= "number" or type(d.z) ~= "number" or type(d.k) ~= "number" then return end
       if s.tick - (g.especial or 0) < 2 * tps then return end
-      if math.abs(d.x - g.cx) > R + 1 or math.abs(d.z - g.cz) > R + 1 then return end
+      if not adentro(g, d.x, d.z, 1) then return end
       g.especial = s.tick
       for uid in pairs(g.miembros) do
         local o = s.jugadores[uid]
@@ -268,20 +319,35 @@ function S.crear(c, tps)
       end
       return
     end
-    if d.op ~= "impacto" or g.siguiente or (j.x - g.x) ^ 2 + (j.z - g.z) ^ 2 > 26 ^ 2 then return end
+    local objetivo = d.op == "impacto" and monstruo(type(d.i) == "number" and math.floor(d.i) or 0)
+    if not objetivo or objetivo.hp <= 0 or (j.x - objetivo.x) ^ 2 + (j.z - objetivo.z) ^ 2 > 26 ^ 2 then return end
     local m = g.miembros[id]
     if type(d.seq) ~= "number" or d.seq <= m.seq or d.seq ~= math.floor(d.seq) then return end
     if type(d.dano) ~= "number" or not (d.dano >= 1 and d.dano <= (limite or 0)) then return end
     if m.tick ~= s.tick then m.tick, m.n = s.tick, 0 end
     if m.n >= 16 then return end
     m.n, m.seq, m.golpes = m.n + 1, d.seq, m.golpes + 1
-    g.hp = math.max(0, g.hp - math.floor(d.dano))
+    objetivo.hp = math.max(0, objetivo.hp - math.floor(d.dano))
     g.ultimo = s.tick
-    if g.hp > 0 then return end
-    premiar_todos(s, g, emit, premiar, ahora)
+    if objetivo.hp > 0 then return end
     local san = c.santuarios[g.s]
+    if g.fase == "pasillo" then
+      -- un esbirro menos: experiencia para el grupo; sin esbirros, el jefe siguiente
+      local p = san.pasillos[g.sala]
+      for uid in pairs(g.miembros) do
+        local o = s.jugadores[uid]
+        if o and o.santuario == g.clave then premiar(o, { exp = p.exp }) end
+      end
+      for _, e in ipairs(g.esbirros) do
+        if e.hp > 0 then avisar(s, g, emit); return end
+      end
+      iniciar(g, g.sala + 1, s.tick)
+      avisar(s, g, emit)
+      return
+    end
+    premiar_todos(s, g, emit, premiar, ahora)
     if g.sala < #san.jefes then
-      g.siguiente = s.tick + 6 * tps                   -- un respiro antes del siguiente jefe
+      iniciar_pasillo(g, g.sala, s.tick)               -- se abre la puerta: a caminar al siguiente
     else
       g.fin = s.tick + 12 * tps                        -- terminado: todos salen al rato
       for uid in pairs(g.miembros) do
@@ -296,14 +362,7 @@ function S.crear(c, tps)
     if s.bg or not s.santuarios then return end
     local a = s.santuarios
     for k, g in pairs(a.grupos) do
-      if g.siguiente and s.tick >= g.siguiente then
-        iniciar(g, g.sala + 1, s.tick)
-        for uid in pairs(g.miembros) do
-          local o = s.jugadores[uid]
-          if o and o.santuario == k then situar(o, g) end
-        end
-        avisar(s, g, emit)
-      elseif s.tick % 2 == 0 then
+      if s.tick % 2 == 0 then
         avisar(s, g, emit)
       end
       if s.tick % tps == 0 then

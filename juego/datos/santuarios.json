@@ -14,6 +14,9 @@
   "y": 32,
   "paso": 96,
   "radio": 15,
+  "pasillo": 16,
+  "ancho": 7,
+  "sep": 46,
   "max_grupo": 5
  },
  "semana": {
@@ -137,6 +140,64 @@
      "ultimo": true,
      "especial_texto": "Carga en línea recta que parte el suelo"
     }
+   ],
+   "pasillos": [
+    {
+     "nivel": 31,
+     "vida": 4580,
+     "ataque": 235,
+     "exp": 1937,
+     "esbirros": [
+      {
+       "tipo": "caiman",
+       "x": -1.8,
+       "z": -18.5
+      },
+      {
+       "tipo": "sapo_venenoso",
+       "x": 1.8,
+       "z": -20.5
+      },
+      {
+       "tipo": "caiman",
+       "x": -1.5,
+       "z": -24.5
+      },
+      {
+       "tipo": "sapo_venenoso",
+       "x": 1.6,
+       "z": -27.5
+      }
+     ]
+    },
+    {
+     "nivel": 33,
+     "vida": 4860,
+     "ataque": 250,
+     "exp": 2139,
+     "esbirros": [
+      {
+       "tipo": "sapo_venenoso",
+       "x": -1.8,
+       "z": -64.5
+      },
+      {
+       "tipo": "caiman",
+       "x": 1.8,
+       "z": -66.5
+      },
+      {
+       "tipo": "sapo_venenoso",
+       "x": -1.5,
+       "z": -70.5
+      },
+      {
+       "tipo": "caiman",
+       "x": 1.6,
+       "z": -73.5
+      }
+     ]
+    }
    ]
   },
   {
@@ -213,6 +274,64 @@
      "especial_cada": 7.0,
      "ultimo": true,
      "especial_texto": "Se hunde y sale bajo tus pies desde el remolino"
+    }
+   ],
+   "pasillos": [
+    {
+     "nivel": 41,
+     "vida": 5980,
+     "ataque": 307,
+     "exp": 3041,
+     "esbirros": [
+      {
+       "tipo": "oso_glacial",
+       "x": -1.8,
+       "z": -18.5
+      },
+      {
+       "tipo": "cabra_hielo",
+       "x": 1.8,
+       "z": -20.5
+      },
+      {
+       "tipo": "oso_glacial",
+       "x": -1.5,
+       "z": -24.5
+      },
+      {
+       "tipo": "cabra_hielo",
+       "x": 1.6,
+       "z": -27.5
+      }
+     ]
+    },
+    {
+     "nivel": 43,
+     "vida": 6260,
+     "ataque": 322,
+     "exp": 3291,
+     "esbirros": [
+      {
+       "tipo": "cabra_hielo",
+       "x": -1.8,
+       "z": -64.5
+      },
+      {
+       "tipo": "oso_glacial",
+       "x": 1.8,
+       "z": -66.5
+      },
+      {
+       "tipo": "cabra_hielo",
+       "x": -1.5,
+       "z": -70.5
+      },
+      {
+       "tipo": "oso_glacial",
+       "x": 1.6,
+       "z": -73.5
+      }
+     ]
     }
    ]
   },
@@ -291,6 +410,64 @@
      "ultimo": true,
      "especial_texto": "Toca sus tambores"
     }
+   ],
+   "pasillos": [
+    {
+     "nivel": 51,
+     "vida": 7380,
+     "ataque": 379,
+     "exp": 4385,
+     "esbirros": [
+      {
+       "tipo": "carnero_rayo",
+       "x": -1.8,
+       "z": -18.5
+      },
+      {
+       "tipo": "gaviota_tormenta",
+       "x": 1.8,
+       "z": -20.5
+      },
+      {
+       "tipo": "carnero_rayo",
+       "x": -1.5,
+       "z": -24.5
+      },
+      {
+       "tipo": "gaviota_tormenta",
+       "x": 1.6,
+       "z": -27.5
+      }
+     ]
+    },
+    {
+     "nivel": 53,
+     "vida": 7660,
+     "ataque": 394,
+     "exp": 4683,
+     "esbirros": [
+      {
+       "tipo": "gaviota_tormenta",
+       "x": -1.8,
+       "z": -64.5
+      },
+      {
+       "tipo": "carnero_rayo",
+       "x": 1.8,
+       "z": -66.5
+      },
+      {
+       "tipo": "gaviota_tormenta",
+       "x": -1.5,
+       "z": -70.5
+      },
+      {
+       "tipo": "carnero_rayo",
+       "x": 1.6,
+       "z": -73.5
+      }
+     ]
+    }
    ]
   },
   {
@@ -367,6 +544,64 @@
      "especial_cada": 7.0,
      "ultimo": true,
      "especial_texto": "Aliento de magma"
+    }
+   ],
+   "pasillos": [
+    {
+     "nivel": 61,
+     "vida": 8780,
+     "ataque": 451,
+     "exp": 5969,
+     "esbirros": [
+      {
+       "tipo": "escorpion_magma",
+       "x": -1.8,
+       "z": -18.5
+      },
+      {
+       "tipo": "salamandra_ignea",
+       "x": 1.8,
+       "z": -20.5
+      },
+      {
+       "tipo": "escorpion_magma",
+       "x": -1.5,
+       "z": -24.5
+      },
+      {
+       "tipo": "salamandra_ignea",
+       "x": 1.6,
+       "z": -27.5
+      }
+     ]
+    },
+    {
+     "nivel": 63,
+     "vida": 9060,
+     "ataque": 466,
+     "exp": 6315,
+     "esbirros": [
+      {
+       "tipo": "salamandra_ignea",
+       "x": -1.8,
+       "z": -64.5
+      },
+      {
+       "tipo": "escorpion_magma",
+       "x": 1.8,
+       "z": -66.5
+      },
+      {
+       "tipo": "salamandra_ignea",
+       "x": -1.5,
+       "z": -70.5
+      },
+      {
+       "tipo": "escorpion_magma",
+       "x": 1.6,
+       "z": -73.5
+      }
+     ]
     }
    ]
   },
@@ -445,6 +680,64 @@
      "ultimo": true,
      "especial_texto": "Se encabrita y su cuerno de cristal lanza un rayo que cruza la arena"
     }
+   ],
+   "pasillos": [
+    {
+     "nivel": 71,
+     "vida": 10180,
+     "ataque": 523,
+     "exp": 7793,
+     "esbirros": [
+      {
+       "tipo": "escorpion_desierto",
+       "x": -1.8,
+       "z": -18.5
+      },
+      {
+       "tipo": "rata_desierto",
+       "x": 1.8,
+       "z": -20.5
+      },
+      {
+       "tipo": "escorpion_desierto",
+       "x": -1.5,
+       "z": -24.5
+      },
+      {
+       "tipo": "rata_desierto",
+       "x": 1.6,
+       "z": -27.5
+      }
+     ]
+    },
+    {
+     "nivel": 73,
+     "vida": 10460,
+     "ataque": 538,
+     "exp": 8187,
+     "esbirros": [
+      {
+       "tipo": "rata_desierto",
+       "x": -1.8,
+       "z": -64.5
+      },
+      {
+       "tipo": "escorpion_desierto",
+       "x": 1.8,
+       "z": -66.5
+      },
+      {
+       "tipo": "rata_desierto",
+       "x": -1.5,
+       "z": -70.5
+      },
+      {
+       "tipo": "escorpion_desierto",
+       "x": 1.6,
+       "z": -73.5
+      }
+     ]
+    }
    ]
   },
   {
@@ -521,6 +814,64 @@
      "especial_cada": 7.0,
      "ultimo": true,
      "especial_texto": "Guadaña de luna"
+    }
+   ],
+   "pasillos": [
+    {
+     "nivel": 80,
+     "vida": 11440,
+     "ataque": 588,
+     "exp": 9640,
+     "esbirros": [
+      {
+       "tipo": "murcielago_sombrio",
+       "x": -1.8,
+       "z": -18.5
+      },
+      {
+       "tipo": "cuervo_sombras",
+       "x": 1.8,
+       "z": -20.5
+      },
+      {
+       "tipo": "murcielago_sombrio",
+       "x": -1.5,
+       "z": -24.5
+      },
+      {
+       "tipo": "cuervo_sombras",
+       "x": 1.6,
+       "z": -27.5
+      }
+     ]
+    },
+    {
+     "nivel": 80,
+     "vida": 11440,
+     "ataque": 588,
+     "exp": 9640,
+     "esbirros": [
+      {
+       "tipo": "cuervo_sombras",
+       "x": -1.8,
+       "z": -64.5
+      },
+      {
+       "tipo": "murcielago_sombrio",
+       "x": 1.8,
+       "z": -66.5
+      },
+      {
+       "tipo": "cuervo_sombras",
+       "x": -1.5,
+       "z": -70.5
+      },
+      {
+       "tipo": "murcielago_sombrio",
+       "x": 1.6,
+       "z": -73.5
+      }
+     ]
     }
    ]
   }
