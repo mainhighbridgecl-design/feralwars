@@ -31,8 +31,50 @@ const PALETA := {
 var enemigo: Node3D
 var ambiente: Environment          # el cielo propio de la sala (santuarios.gd se lo pone a la cámara)
 var elemento := "fuego"
-var _brillos: Array[MeshInstance3D] = []
 var _t := 0.0
+## Baldosas que se encienden bajo el jefe: un círculo fijo donde está y ondas que salen de cada paso, de adentro
+## hacia afuera (shader sobre el suelo; las ondas se anotan en _process al moverse el jefe).
+const ONDAS := 8
+const PASO_ONDA := 1.1             # bloques que camina el jefe entre una onda y la siguiente
+var _mat_suelo: ShaderMaterial
+var _ondas := PackedVector4Array()   # x, z (locales), momento en que nació, fuerza
+var _onda_i := 0
+var _ultimo_paso := Vector3.INF
+
+const SH_SUELO := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec3 color : source_color = vec3(1.0, 0.6, 0.2);
+uniform vec2 jefe = vec2(0.0);
+uniform float radio_jefe = 2.5;
+uniform float tiempo = 0.0;
+uniform float radio_sala = 15.0;
+uniform vec4 ondas[8];
+varying vec3 local;
+void vertex() { local = VERTEX; }
+void fragment() {
+	vec2 p = local.xz;
+	vec2 celda = floor(p + 0.5);
+	vec2 dentro = abs(p - celda);
+	float baldosa = 1.0 - smoothstep(0.40, 0.47, max(dentro.x, dentro.y));
+	float fuera = 1.0 - smoothstep(radio_sala - 0.5, radio_sala + 0.3, length(celda));
+	float luz = 0.0;
+	float dj = length(celda - jefe);
+	luz += (1.0 - smoothstep(radio_jefe * 0.6, radio_jefe + 0.6, dj)) * (0.55 + 0.15 * sin(tiempo * 4.0 - dj * 1.5));
+	for (int i = 0; i < 8; i++) {
+		vec4 o = ondas[i];
+		float edad = tiempo - o.z;
+		if (o.w <= 0.0 || edad < 0.0 || edad > 1.6) continue;
+		float r = radio_jefe * 0.5 + edad * 6.5;
+		float d = length(celda - o.xy);
+		float anillo = 1.0 - smoothstep(0.0, 1.1, abs(d - r));
+		luz += anillo * o.w * (1.0 - edad / 1.6);
+	}
+	luz = clamp(luz, 0.0, 1.4) * baldosa * fuera;
+	ALBEDO = color * luz;
+	ALPHA = 1.0;
+}
+"""
 
 
 func celda_de(p: Vector3) -> Vector2i:
@@ -108,8 +150,50 @@ func construir(s: Dictionary, numero: int) -> void:
 		l2.light_color = brillo
 		add_child(l2)
 	_motas(brillo)
+	_brillo_suelo(brillo)
 	_cielo(brillo)
 	_islas(fondo, piedra, brillo)
+
+
+func _brillo_suelo(brillo: Color) -> void:
+	var sh := Shader.new()
+	sh.code = SH_SUELO
+	_mat_suelo = ShaderMaterial.new()
+	_mat_suelo.shader = sh
+	_mat_suelo.set_shader_parameter("color", brillo)
+	_mat_suelo.set_shader_parameter("radio_sala", float(RADIO))
+	_ondas.resize(ONDAS)
+	_mat_suelo.set_shader_parameter("ondas", _ondas)
+	var plano := MeshInstance3D.new()
+	var m := PlaneMesh.new()
+	m.size = Vector2.ONE * (2 * RADIO + 2)
+	plano.mesh = m
+	plano.material_override = _mat_suelo
+	plano.position.y = 0.025
+	plano.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(plano)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _mat_suelo == null:
+		return
+	_mat_suelo.set_shader_parameter("tiempo", _t)
+	var vivo: bool = is_instance_valid(enemigo) and float(enemigo.get("vida")) > 0.0
+	if not vivo:
+		_mat_suelo.set_shader_parameter("radio_jefe", 0.0)
+		return
+	var p := to_local(enemigo.global_position)
+	var r := float(enemigo.get("radio")) if enemigo.get("radio") != null else 1.5
+	_mat_suelo.set_shader_parameter("jefe", Vector2(p.x, p.z))
+	_mat_suelo.set_shader_parameter("radio_jefe", r)
+	if _ultimo_paso == Vector3.INF:
+		_ultimo_paso = p
+	if Vector2(p.x - _ultimo_paso.x, p.z - _ultimo_paso.z).length() >= PASO_ONDA:
+		_ultimo_paso = p
+		_ondas[_onda_i] = Vector4(p.x, p.z, _t, 1.0)
+		_onda_i = (_onda_i + 1) % ONDAS
+		_mat_suelo.set_shader_parameter("ondas", _ondas)
 
 
 ## Cielo, niebla y luz propios: así la sala es otro lugar, no un rincón del mapa.
