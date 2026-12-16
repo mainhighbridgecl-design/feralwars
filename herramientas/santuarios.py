@@ -6,9 +6,9 @@ servidor/modulos/santuarios.lua).
 - Un lugar nuevo en el continente central, el Círculo de los Elementos, con un portal por elemento.
 - Seis santuarios, uno por elemento, escalonados del nivel 30 al 80. Cada uno tiene los tres jefes
   elementales de su elemento (juego/datos/jefes_elementales.json): dos en el camino y el último.
-- Como en el WoW, se camina de un jefe al siguiente: tres arenas en fila unidas por dos pasillos. Al caer un jefe
-  se abre la puerta al pasillo, donde esperan esbirros del elemento (monstruos de monstruos.json con la fuerza del
-  santuario); al limpiarlos se abre la puerta de la arena siguiente y aparece su jefe.
+- Del tamaño de una mazmorra del WoW (plano(), abajo): unos 600 bloques de recorrido, con salas, pasillos y curvas.
+  Antes de cada jefe hay un tramo con 5 grupos de esbirros del elemento (monstruos de monstruos.json con la fuerza
+  del santuario); al limpiarlo se abre la arena del jefe, y al caer el jefe se abre el tramo siguiente.
 - Tres dificultades: Normal, Heroica y Mítica. Cada una pide más nivel y hace a los jefes más duros.
 - Botín: cada jefe da su botín una vez por semana por dificultad (se reinicia el miércoles a las
   09:00 de Chile). Se puede volver a entrar, pero sin botín; la experiencia sí se gana siempre.
@@ -32,11 +32,8 @@ LUGAR = {"nombre": "Círculo de los Elementos", "x": 1273, "y": 21, "z": 292, "m
          "radio_portales": 13.5}
 
 # Las salas de cada grupo: lejos del mapa (las expediciones usan z = -1024).
-# Cada grupo: arena 1 en (x, z), las otras hacia -z cada "sep" (2 radios + el largo del pasillo). Coordenadas de los
-# esbirros: relativas al centro de la arena 1.
-RADIO, PASILLO, ANCHO = 15, 16, 7
-SALAS = {"x": -3072, "z": -3072, "y": 32, "paso": 96, "radio": RADIO, "pasillo": PASILLO, "ancho": ANCHO,
-         "sep": 2 * RADIO + PASILLO, "max_grupo": 5}
+# Cada grupo tiene su santuario lejos del mapa, en (x, z) + su plano; los grupos van uno al lado del otro cada "paso".
+SALAS = {"x": -3072, "z": -3072, "y": 32, "paso": 480, "max_grupo": 5}
 
 # Reinicio semanal: miércoles 12:00 UTC (09:00 en Chile).
 SEMANA = {"desde": 6 * 86400 + 12 * 3600, "largo": 7 * 86400}
@@ -75,21 +72,110 @@ ESBIRROS = {
     "electrico": ["gaviota_tormenta", "carnero_rayo"], "fuego": ["salamandra_ignea", "escorpion_magma"],
     "luz": ["rata_desierto", "escorpion_desierto"], "oscuridad": ["cuervo_sombras", "murcielago_sombrio"],
 }
-# dónde esperan en el pasillo (x, z respecto del centro del pasillo; z negativa = más adelante)
-LUGARES = [(-1.8, 4.5), (1.8, 2.5), (-1.5, -1.5), (1.6, -4.5)]
+
+# ------------------------------------------------------------------ el plano (del tamaño de una mazmorra del WoW)
+# Recorrido: sala de entrada -> tramo 1 (salas y pasillos con curvas, con grupos de esbirros) -> arena del jefe 1 ->
+# tramo 2 -> arena 2 -> tramo 3 -> arena del jefe final. Unos 600 bloques de punta a punta.
+# Coordenadas locales (bloques) desde el centro de la sala de entrada; "adelante" es -z.
+# Piezas: {"t": "rect", x0, z0, x1, z1} o {"t": "circ", x, z, r}; "clase": entrada, sala, pasillo, arena.
+# Puertas: "E<n>" (entrada a la arena n: se abre al limpiar el tramo n) y "S<n>" (salida: se abre al caer el jefe n);
+#   {x, z, eje ("x": la reja cruza de oeste a este), ancho}.
+ANCHO_PASILLO = 7
+DIRS = {"N": (0, -1), "E": (1, 0), "O": (-1, 0)}
+RADIO_ARENA = [22, 22, 26]
 
 
-def pasillos(elemento, nivel):
-    out = []
+def plano(semilla):
+    import random
+    rnd = random.Random(semilla)
+    piezas, puertas, arenas, tramos = [], [], [], []
+
+    def rect(cx, cz, w, d, clase):
+        piezas.append({"t": "rect", "x0": round(cx - w / 2, 2), "z0": round(cz - d / 2, 2),
+                       "x1": round(cx + w / 2, 2), "z1": round(cz + d / 2, 2), "clase": clase})
+
+    def pasillo(p, dire, largo):
+        dx, dz = DIRS[dire]
+        fin = (p[0] + dx * largo, p[1] + dz * largo)
+        cx, cz = (p[0] + fin[0]) / 2, (p[1] + fin[1]) / 2
+        if dx:
+            rect(cx, cz, abs(fin[0] - p[0]) + 1, ANCHO_PASILLO, "pasillo")
+        else:
+            rect(cx, cz, ANCHO_PASILLO, abs(fin[1] - p[1]) + 1, "pasillo")
+        return fin
+
+    def sala(p, dire, w, d, sale):
+        """Sala que se entra yendo hacia dire (w: ancho de costado, d: largo); sale hacia "sale". Devuelve (centro, salida)."""
+        dx, dz = DIRS[dire]
+        c = (p[0] + dx * d / 2, p[1] + dz * d / 2)
+        if dx:
+            rect(c[0], c[1], d, w, "sala")
+            mitad = {"N": w / 2, "E": d / 2, "O": d / 2}
+        else:
+            rect(c[0], c[1], w, d, "sala")
+            mitad = {"N": d / 2, "E": w / 2, "O": w / 2}
+        sx, sz = DIRS[sale]
+        return c, (c[0] + sx * mitad[sale], c[1] + sz * mitad[sale])
+
+    # sala de entrada
+    rect(0, 0, 22, 22, "entrada")
+    p = (0, -11)
+    lado = rnd.choice(["E", "O"])
+    for n in range(1, 4):
+        grupos_en = []              # centros (x, z, w, d) donde va un grupo
+        inicio = (p[0], p[1] + 3) if n == 1 else (p[0], p[1] + 4)
+        p = pasillo(p, "N", rnd.randint(16, 22))
+        c, p = sala(p, "N", rnd.randint(22, 28), rnd.randint(20, 24), lado)
+        grupos_en.append(c)
+        p = pasillo(p, lado, rnd.randint(22, 30))
+        c, p = sala(p, lado, rnd.randint(20, 24), rnd.randint(22, 28), "N")
+        grupos_en.append(c)
+        mid = pasillo(p, "N", rnd.randint(24, 30))
+        grupos_en.append(((p[0] + mid[0]) / 2, (p[1] + mid[1]) / 2))        # uno en el pasillo largo
+        p = mid
+        vuelta = "O" if lado == "E" else "E"
+        c, p = sala(p, "N", rnd.randint(24, 30), rnd.randint(22, 26), vuelta)
+        grupos_en.append(c)
+        p = pasillo(p, vuelta, rnd.randint(18, 26))
+        c, p = sala(p, vuelta, rnd.randint(20, 24), rnd.randint(20, 24), "N")
+        grupos_en.append(c)
+        p = pasillo(p, "N", rnd.randint(14, 18))
+        # arena del jefe n
+        r = RADIO_ARENA[n - 1]
+        centro = (p[0], p[1] - r)
+        piezas.append({"t": "circ", "x": centro[0], "z": centro[1], "r": r, "clase": "arena", "jefe": n})
+        puertas.append({"id": "E%d" % n, "x": p[0], "z": p[1] + 0.5, "eje": "x", "ancho": ANCHO_PASILLO})
+        arenas.append({"x": centro[0], "z": centro[1], "r": r, "entrada": {"x": p[0], "z": p[1] - 3}})
+        tramos.append({"inicio": {"x": inicio[0], "z": inicio[1]}, "grupos": grupos_en})
+        p = (centro[0], centro[1] - r)
+        if n < 3:
+            puertas.append({"id": "S%d" % n, "x": p[0], "z": p[1] - 0.5, "eje": "x", "ancho": ANCHO_PASILLO})
+        lado = vuelta
+    xs = [q.get("x0", q.get("x", 0) - q.get("r", 0)) for q in piezas]
+    xe = [q.get("x1", q.get("x", 0) + q.get("r", 0)) for q in piezas]
+    zs = [q.get("z0", q.get("z", 0) - q.get("r", 0)) for q in piezas]
+    ze = [q.get("z1", q.get("z", 0) + q.get("r", 0)) for q in piezas]
+    caja = {"x0": min(xs), "z0": min(zs), "x1": max(xe), "z1": max(ze)}
+    return {"piezas": piezas, "puertas": puertas, "arenas": arenas, "tramos": tramos, "caja": caja}
+
+
+def poblar(tramos, elemento, nivel, semilla):
+    """Los grupos de esbirros de cada tramo, con la fuerza del santuario (un poco más que el jefe anterior)."""
+    import random
+    rnd = random.Random(semilla * 7 + 1)
     tipos = ESBIRROS[elemento]
-    for n in range(1, 3):                                  # pasillo 1: entre los jefes 1 y 2; pasillo 2: entre 2 y 3
-        nv = min(NIVEL_MAX, nivel + 2 * n - 1)
-        centro = -(n - 1) * SALAS["sep"] - RADIO - PASILLO / 2
-        puntos = [{"tipo": tipos[(k + n) % len(tipos)], "x": x, "z": round(centro + z, 2)}
-                  for k, (x, z) in enumerate(LUGARES)]
-        out.append({"nivel": nv, "vida": int(round((120 + 70 * nv) * 2.0)), "ataque": int(round((10 + 6 * nv) * 1.2)),
-                    "exp": int(round((20 + 12 * nv + 0.6 * nv * nv) * 2.0)), "esbirros": puntos})
-    return out
+    for n, t in enumerate(tramos, start=1):
+        nv = min(NIVEL_MAX, nivel + 2 * (n - 1))
+        t.update({"nivel": nv, "vida": int(round((120 + 70 * nv) * 2.0)), "ataque": int(round((10 + 6 * nv) * 1.2)),
+                  "exp": int(round((20 + 12 * nv + 0.6 * nv * nv) * 2.0))})
+        esb = []
+        for g, (gx, gz) in enumerate(t.pop("grupos")):
+            cuantos = 3 if g < 4 else 4
+            for k in range(cuantos):
+                a = k * 2 * math.pi / cuantos + rnd.random() * 0.5
+                esb.append({"tipo": tipos[(k + g) % len(tipos)], "grupo": g + 1,
+                            "x": round(gx + math.cos(a) * 2.2, 2), "z": round(gz + math.sin(a) * 2.2, 2)})
+        t["esbirros"] = esb
 
 
 def stats_jefe(nivel, ultimo):
@@ -124,6 +210,8 @@ def main():
                 "especial_texto": (j.get("habilidades") or [ESPECIAL[elemento]])[0].split(":")[0].strip(),
             })
         c = jefes[ids[0]]["color"]
+        pl = plano(i + 11)
+        poblar(pl["tramos"], elemento, nivel, i + 11)
         lista.append({
             "id": elemento, "nombre": nombre, "elemento": elemento,
             "nombre_elemento": jefes[ids[0]]["nombre_elemento"], "nivel": nivel, "tramo": tramo,
@@ -134,7 +222,7 @@ def main():
                        "angulo": round(angulo, 4)},
             "materiales": ["mat_%d_a" % tramo, "mat_%d_b" % tramo],
             "esencia": "mat_%d_esencia" % tramo, "nucleo": "mat_%d_nucleo" % tramo,
-            "jefes": salas, "pasillos": pasillos(elemento, nivel),
+            "jefes": salas, "plano": pl,
         })
     datos = {
         "_nota": "Generado por herramientas/santuarios.py. Mazmorras de grupo (como las del WoW): "
