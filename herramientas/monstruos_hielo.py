@@ -16,6 +16,7 @@ je = importlib.util.module_from_spec(_s)
 with contextlib.redirect_stdout(io.StringIO()):
     _s.loader.exec_module(je)
 from PIL import Image, ImageDraw, ImageFilter
+mezcla = je.mezcla
 
 bola, tubo, cono, curva, h = je.bola, je.tubo, je.cono, je.curva, je.h
 HIELO = [(250, 255, 255), (206, 246, 255), (134, 220, 252), (76, 170, 236), (40, 110, 200)]
@@ -182,42 +183,72 @@ def cristalido():
     return m
 
 
-# ============================================================================= 6. Campana Gélida (campana de hielo viva)
-# Una campana de hielo que flota, con una cara tallada en el bronce helado y un badajo que es un cristal con ojo.
-# Cuando dobla, la onda aturde a los que están cerca y llama a otros monstruos. Hay que callarla primero.
-def campana_gelida():
+# ============================================================================= 6. Medusa de Aurora (la más bonita de la zona)
+# Una medusa de hielo transparente que flota en el aire. Adentro le late un núcleo que cambia de color como la aurora
+# boreal, y de la campana le cuelgan cintas largas de luz (verde, celeste, violeta y rosado) que ondulan. Cura a los
+# otros monstruos con su luz, y sus cintas dejan quieto al que las toca.
+AURORA = [(120, 255, 190), (90, 230, 255), (150, 150, 255), (220, 130, 255), (255, 140, 210)]
+
+
+def medusa_aurora():
     m = nuevo()
-    BRONCE = [(122, 150, 170), (100, 126, 150), (146, 176, 196)]                       # bronce cubierto de escarcha
-    for y in range(6, 24):                                                            # cuerpo de la campana (cáscara)
-        t = (24 - y) / 18.0
-        r = 4 + t * t * 6.5 + (1.2 if y < 8 else 0)
-        for k in range(int(r * 7)):
-            a = math.tau * k / (r * 7)
-            for dr in (0, -1):
-                col = HIELO[1] if y < 8 else BRONCE[int(h(a, y, k) * 2.99)]
-                m.put(math.cos(a) * (r + dr), y, math.sin(a) * (r + dr), col)
-    bola(m, 0, 24, 0, 4.2, 2.2, 4.2, BRONCE[2])                                        # corona
-    tubo(m, [(0, 25, 0), (0, 29, 0)], [1.2, 1.2], HIELO[2])                            # asa de hielo
-    for a in range(0, 360, 30):
-        m.put(math.cos(math.radians(a)) * 2.4, 29, math.sin(math.radians(a)) * 2.4, HIELO[1])
-    for k in range(10):                                                               # carámbanos colgando del borde
-        a = math.tau * k / 10
-        b = (math.cos(a) * 11.2, 6, math.sin(a) * 11.2)
-        cristal(m, b, (b[0], 6 - 2 - (k % 3) * 1.5, b[2]), 0.8)
-    # cara tallada al frente: ojos enojados encendidos y boca que es una grieta
+    je.ESC = 1.25
+    rnd = random.Random(31)
+    CY = 22                                                                           # altura de la campana (flota)
+
+    def campana(x, y, z):
+        d = math.hypot(x, z)
+        if (round(math.atan2(z, x) * 8 / math.pi) % 2 == 0) and y > CY + 1:
+            return AURORA[int((y - CY) / 2) % 5]                                      # nervaduras de aurora
+        return HIELO[2] if h(x, y, z) > 0.35 else HIELO[1]
+
+    for y in range(CY, CY + 9):                                                       # campana: cáscara de hielo
+        t = (y - CY) / 9.0
+        r = 9.5 * math.sqrt(max(0.0, 1 - t * t))
+        for k in range(max(8, int(r * 7))):
+            a = math.tau * k / max(8, int(r * 7))
+            m.put(math.cos(a) * r, y, math.sin(a) * r, campana(math.cos(a) * r, y, math.sin(a) * r))
+    for x in range(-9, 10):                                                           # tapa de arriba
+        for z in range(-9, 10):
+            if x * x + z * z < 12:
+                m.put(x, CY + 9, z, AURORA[1] if x * x + z * z < 4 else HIELO[1])
+    # núcleo de aurora adentro: bandas de colores que suben
+    for y in range(CY + 1, CY + 7):
+        col = AURORA[(y - CY - 1) % len(AURORA)]
+        bola(m, 0, y, 0, 4.2 - abs(y - CY - 4) * 0.5, 0.6, 4.2 - abs(y - CY - 4) * 0.5, col)
+    # borde con volantes ondulados (faldón)
+    for k in range(64):
+        a = math.tau * k / 64
+        ond = math.sin(a * 8) * 1.2
+        for dr in range(3):
+            r = 9.5 + dr * 0.8
+            m.put(math.cos(a) * r, CY - dr * 0.7 + ond * 0.4, math.sin(a) * r, AURORA[(k // 8) % 5] if dr == 2 else HIELO[1])
+    # carita tierna al frente
     for sx in (-1, 1):
-        m.box(sx * 2.6 - 1, 15, 8.4, 2, 2, 1, HIELO[0]); m.put(sx * 2.6 - (1 if sx < 0 else 0), 17.2, 8.2, (40, 60, 100))
-    for k in range(6):
-        m.put(-2.5 + k, 11 + (k % 2) * 0.8, 9.0, (30, 44, 80))
-    # badajo: un cristal con un ojo, colgando adentro
-    tubo(m, [(0, 22, 0), (0, 9, 0)], [0.5, 0.5], HIELO[3])
-    bola(m, 0, 6, 0, 2.4, 3, 2.4, lambda x, y, z: HIELO[0] if z > 1.2 and abs(y - 6) < 1 else HIELO[2])
-    for k in range(3):                                                                # ondas del toque
-        r = 13 + k * 3
-        for j in range(int(r * 6)):
-            a = math.tau * j / (r * 6)
-            if (j // 3) % 2 == 0:
-                m.put(math.cos(a) * r, 3 + k, math.sin(a) * r, HIELO[1] if k < 2 else BLANCO)
+        m.box(sx * 2.6 - 1, CY + 3, 9.0, 2, 2, 1, (30, 40, 90))
+        m.put(sx * 2.6 - (1 if sx < 0 else 0), CY + 4, 9.2, BLANCO)
+        m.put(sx * 4.6 - 0.5, CY + 2, 8.6, AURORA[4])                                 # mejillas rosadas
+    m.box(-1, CY + 1.5, 9.2, 2, 1, 1, (30, 40, 90))
+    # cintas de luz que cuelgan y ondulan (de colores de aurora, más oscuras abajo)
+    for k in range(10):
+        a = math.tau * k / 10 + 0.15
+        col = AURORA[k % 5]
+        r0 = 6 + (k % 2) * 2.5
+        largo = 15 + (k % 3) * 3
+        for i in range(int(largo * 2)):
+            t = i / (largo * 2)
+            y = CY - 1 - t * largo
+            off = math.sin(t * 7 + k) * 2.2 * t
+            px, pz = math.cos(a) * (r0 + off), math.sin(a) * (r0 + off)
+            c = mezcla(col, (60, 80, 160), t * 0.7)
+            m.put(px, y, pz, c)
+            m.put(px + math.cos(a + math.pi / 2) * 0.7, y, pz + math.sin(a + math.pi / 2) * 0.7, c)
+    for k in range(5):                                                                # brazos orales de cristal al centro
+        a = math.tau * k / 5
+        cristal(m, (math.cos(a) * 1.5, CY, math.sin(a) * 1.5), (math.cos(a) * 3, CY - 10 - k % 2 * 2, math.sin(a) * 3), 1.0)
+    for _ in range(46):                                                               # chispitas de colores alrededor
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(11, 16)
+        m.put(math.cos(a) * r, rnd.uniform(4, 34), math.sin(a) * r, rnd.choice(AURORA + [BLANCO]))
     return m
 
 
@@ -228,7 +259,7 @@ MONSTRUOS = [
     ("Carámbalo", "racimo de carámbanos · tirador", "Flota lejos y dispara carámbanos", carambalo),
     ("Cristálido", "araña de cristal · emboscada", "Se entierra en la nieve y salta encima", cristalido),
     ("Espectro de Ventisca", "fantasma de nieve · mago", "Su farol te va congelando si te quedas cerca", espectro_ventisca),
-    ("Campana Gélida", "campana viva · control", "Su toque aturde y llama a otros monstruos", campana_gelida),
+    ("Medusa de Aurora", "medusa de luz · apoyo", "Cura a los otros y sus cintas te dejan quieto", medusa_aurora),
     ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
 ]
 
