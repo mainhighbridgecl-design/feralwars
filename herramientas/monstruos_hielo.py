@@ -169,36 +169,37 @@ def espectro_ventisca():
     for _ in range(26):                                                               # copos que se arremolinan alrededor
         a, r = rnd.uniform(0, math.tau), rnd.uniform(6, 12)
         m.put(math.cos(a) * r, rnd.uniform(8, 40), math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
-    # rastro al caminar: flota y el suelo se congela bajo él; detrás va quedando una franja de hielo oscuro que se
-    # quiebra en placas, con grietas que brillan y astillas que se levantan (en el juego: placas que aparecen bajo él
-    # y se quiebran y derriten unos segundos después; ver RASTRO_ESPECTRO)
+    # rastro al caminar: a su paso salen PUNTAS DE HIELO del suelo, a los dos lados y detrás de él. Las de al lado
+    # (recién salidas) son altas y filosas, inclinadas hacia afuera; las de atrás se van achicando y quebrando.
     with je.en_parte(m, "rastro"):
-        for z in range(-34, 8):
-            t = (8 - z) / 42.0                                                        # 0 bajo él, 1 al final del rastro
-            ancho = 7 - t * 2.5
-            for x in range(int(-ancho), int(ancho) + 1):
-                if t > 0.55 and h(x, 0, z, 11) < (t - 0.55) * 1.6:
-                    continue                                                          # el final del rastro ya se va derritiendo
-                placa = (math.floor((x + 20) / 3.5) * 7 + math.floor((z + 40) / 3.5)) % 5
-                grieta = (abs((x + 20) % 3.5) < 0.6) or (abs((z + 40) % 3.5) < 0.6)
-                if grieta:
-                    col = (170, 240, 255) if t < 0.5 else HIELO[2]                    # grietas que brillan (más cerca, más)
-                else:
-                    col = [(44, 60, 92), (56, 76, 112), (36, 48, 76), (70, 96, 136), (50, 66, 100)][placa]
-                m.put(x, 0, z, col)
-        for k in range(16):                                                           # astillas de hielo que se levantan al quebrarse
-            z = rnd.uniform(-30, 2)
-            x = rnd.uniform(-5, 5)
-            alto = rnd.uniform(1.5, 4.5) * (1 - (2 - z) / 40)
-            cristal(m, (x, 0, z), (x + rnd.uniform(-1, 1), alto, z - rnd.uniform(0, 1.5)), 0.6)
+        for z in range(-30, 6):                                                       # escarcha bajo el camino
+            for x in range(-4, 5):
+                if h(x, 0, z, 12) > 0.35:
+                    m.put(x, 0, z, (60, 80, 118) if h(x, 0, z, 13) > 0.4 else HIELO[3])
+        for lado in (-1, 1):
+            for k in range(9):                                                        # dos hileras de puntas, de adelante hacia atrás
+                z = 4 - k * 4.2 + rnd.uniform(-1, 1)
+                t = k / 8.0                                                           # 0 = recién salida (al lado), 1 = la más vieja
+                alto = 13 - t * 9 + rnd.uniform(-1.5, 1.5)
+                x = lado * (6.5 + rnd.uniform(-0.8, 0.8))
+                base = (x, 0, z)
+                punta = (x + lado * (2.5 + t * 2), alto, z - 1.5)                    # inclinadas hacia afuera y atrás
+                cristal(m, base, punta, 1.6 - t * 0.6)
+                if k % 2 == 0:                                                        # puntas chicas alrededor de cada grande
+                    cristal(m, (x - lado * 1.5, 0, z + 1.2), (x - lado * 0.5, alto * 0.5, z + 0.5), 0.8)
+                    cristal(m, (x + lado * 1.2, 0, z - 1.5), (x + lado * 3, alto * 0.45, z - 2.5), 0.7)
+                if t > 0.6:                                                           # las viejas se quiebran: trozos en el suelo
+                    for _ in range(3):
+                        m.put(x + rnd.uniform(-2, 2), 0.5, z + rnd.uniform(-2, 2), HIELO[1])
     return m
 
 
 # Cómo se ve el rastro del Espectro Helado en el juego (para cuando pase a 3D):
-#   cada 0,25 s deja bajo él una placa de hielo oscuro de 1,2 bloques con grietas que brillan; la placa dura 2,5 s,
-#   a los 1,5 s se quiebra (las grietas se abren y saltan 3-4 astillas) y en el último segundo se derrite.
-#   Los jugadores que pisan el rastro quedan lentos (20%) mientras están encima.
-RASTRO_ESPECTRO = {"cada": 0.25, "ancho_bloques": 1.2, "dura": 2.5, "se_quiebra": 1.5, "lento_pct": 20}
+#   mientras se mueve, cada 0,3 s brotan del suelo 2 puntas de hielo, una a cada lado de él (a 1 bloque), y 1 o 2
+#   chicas al lado de cada una. Salen rápido desde el suelo (0,15 s), inclinadas hacia afuera, con un crujido y polvo
+#   de escarcha; se quedan 2 s y después se quiebran en trozos que se derriten. Queda escarcha en el suelo del camino.
+#   Los jugadores que tocan una punta al salir reciben un poco de daño y quedan lentos (20%) por 1 s.
+RASTRO_ESPECTRO = {"cada": 0.3, "puntas_por_lado": 1, "chicas": 2, "sale_en": 0.15, "dura": 2.0, "lento_pct": 20, "lento_s": 1.0}
 
 
 # ============================================================================= 5. Gólem de Glaciar (el tanque)
