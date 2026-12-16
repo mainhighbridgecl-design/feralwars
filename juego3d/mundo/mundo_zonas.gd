@@ -18,6 +18,8 @@ signal region_cambiada(nombre: String, nivel: String, bando: String)
 
 const Capital := preload("res://juego3d/mundo/capital.gd")
 const Praderas := preload("res://juego3d/mundo/praderas.gd")
+## Círculo de los Elementos (santuarios): su explanada se aplana al leer las partes del mapa que toca.
+const Circulo := preload("res://juego3d/santuarios/circulo.gd")
 var _praderas: Dictionary = {}
 var _en_capital := false
 var _sedes := {}
@@ -116,6 +118,10 @@ func _ready() -> void:
 				parte.faccion = bando
 				_sedes[bando] = pos
 				break
+	var area_circulo := Circulo.area()
+	for parte in _partes:
+		if (parte.rect as Rect2i).intersects(area_circulo):
+			parte.circulo = true
 	inicio = Vector2i(int(d["inicio"]["x"]), int(d["inicio"]["z"]))
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://juego3d/materiales/cubo_mundo.gdshader")
@@ -301,6 +307,8 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 			push_warning("Mapa editado, regenerar con herramientas/praderas.py: "+str(z.archivo))
 	if z.has("sede"):
 		Capital.urbanizar(d,z.sede,z.faccion,not arboles.is_empty())
+	if z.has("circulo"):
+		Circulo.urbanizar(d,z.rect)
 	var cubos: Array = d["cubos"]
 	var ocupado := {}
 	var columnas := {}

@@ -10,7 +10,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 
 const float ANCHO_BORDE = 0.045;
-const float TAU = 6.28318530718;
+// TAU ya viene en el lenguaje de shaders de Godot 4 (definirla otra vez no compila).
 
 uniform int calidad = 0;
 // --- animación de la parte
