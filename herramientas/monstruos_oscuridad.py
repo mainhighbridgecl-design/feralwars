@@ -1,0 +1,833 @@
+"""Monstruos de la zona de oscuridad (c_sombra, Nv 70-79): DISEÑO para aprobar (dic 2026).
+
+Ocho criaturas originales de sombra, abismo y obsidiana (no animales), con el mismo concepto que las de hielo
+(herramientas/monstruos_hielo.py): mezcla de cuerpo a cuerpo y de distancia, tres minijefes, y cada una ya dividida
+en piezas con su pivote (pieza()) para animarla viva en el juego. Modelos nuevos: no reutilizan los de hielo.
+El frente mira a +Z.
+
+Uso: python3 herramientas/monstruos_oscuridad.py   ->  referencias/monstruos/oscuridad_diseno.png
+"""
+import importlib.util, io, contextlib, math, os, random, sys
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ = os.path.dirname(AQUI)
+sys.argv = sys.argv[:1]
+_s = importlib.util.spec_from_file_location("monstruos_hielo", os.path.join(AQUI, "monstruos_hielo.py"))
+mh = importlib.util.module_from_spec(_s)
+with contextlib.redirect_stdout(io.StringIO()):
+    _s.loader.exec_module(mh)
+je = mh.je
+from PIL import Image, ImageDraw, ImageFilter
+
+bola, tubo, cono, curva, h = je.bola, je.tubo, je.cono, je.curva, je.h
+nuevo, pieza, escalar = mh.nuevo, mh.pieza, mh.escalar
+
+SOMBRA = [(22, 14, 34), (32, 20, 48), (46, 28, 66), (14, 8, 22)]
+VIOLETA = [(250, 225, 255), (222, 150, 255), (176, 86, 244), (112, 44, 186), (70, 24, 120)]
+ROJO = [(255, 90, 90), (220, 30, 60), (130, 10, 36)]
+HUESO = [(236, 228, 214), (200, 190, 174), (150, 140, 128)]
+OBSIDIANA = [(14, 12, 20), (26, 22, 36), (40, 34, 56), (58, 50, 80)]
+NEGRO, BLANCO = (8, 6, 12), (255, 255, 255)
+
+
+def sombra_fn(semilla=0, brillo=0.94):
+    """Sombra espesa con reflejos violeta."""
+    def f(x, y, z):
+        if h(x, y, z, 40 + semilla) > brillo:
+            return VIOLETA[3]
+        return SOMBRA[int(h(x, y, z, semilla) * 3.99)]
+    return f
+
+
+def amatista(m, base, punta, r):
+    def f(x, y, z):
+        d = math.dist((x, y, z), punta)
+        return VIOLETA[0] if d < r * 0.9 else (VIOLETA[1] if d < r * 2.2 else VIOLETA[2] if h(x, y, z, 5) > 0.35 else VIOLETA[3])
+    cono(m, base, punta, r, f, r1=0.4)
+
+
+def ojo_brillante(m, x, y, z, r, iris=VIOLETA[1], pupila=NEGRO):
+    bola(m, x, y, z, r, r, r * 0.6, lambda a, b, c: iris if math.dist((a, b), (x, y)) > r * 0.35 else pupila)
+    m.put(x - r * 0.3, y + r * 0.3, z + r * 0.55, BLANCO)
+
+
+# ============================================================================= 1. Brea Ojosa (cuerpo a cuerpo)
+# Un charco de brea viva que se junta en un montículo y gotea hacia arriba, lleno de ojos de distintos tamaños que
+# miran cada uno para su lado. Una boca torcida con dientes de hueso. Lenta, pegajosa: donde pasa deja manchas negras.
+def brea_ojosa():
+    m = nuevo()
+    rnd = random.Random(3)
+    brea = sombra_fn(1, 0.9)
+    pieza(m, "cuerpo", (0, 0, 0))
+    bola(m, 0, 6, 0, 8.5, 6.5, 8, brea)
+    bola(m, 0, 1.6, 0, 11, 1.8, 10, brea)                                          # la base que se desparrama
+    for _ in range(9):                                                                # gotas que suben y caen
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(2, 6)
+        b = (math.cos(a) * r, 10 + rnd.uniform(-1, 1), math.sin(a) * r * 0.9)
+        tubo(m, [b, (b[0] * 1.1, b[1] + rnd.uniform(2, 5), b[2] * 1.1)], [1.2, 0.5], brea)
+        bola(m, b[0] * 1.1, b[1] + rnd.uniform(4, 6), b[2] * 1.1, 0.9, 1.1, 0.9, SOMBRA[2])
+    pieza(m, "ojos", (0, 7, 6))
+    for (x, y, z, r, col) in ((-3.2, 8.5, 6.6, 2.0, VIOLETA[1]), (2.6, 9.4, 6.0, 1.6, ROJO[0]), (0.2, 11.6, 4.2, 1.2, VIOLETA[1]),
+                              (5.4, 6.6, 5.2, 1.3, VIOLETA[2]), (-6.0, 5.6, 4.6, 1.1, ROJO[0]), (-1.0, 5.4, 7.6, 0.9, VIOLETA[0]),
+                              (4.0, 11.0, 2.2, 0.9, ROJO[1])):
+        ojo_brillante(m, x, y, z, r, col)
+    pieza(m, "cuerpo")
+    for x in range(-4, 5):                                                            # boca torcida con dientes
+        y = 3.4 + abs(x) * 0.25 + (0.5 if x > 1 else 0)
+        m.put(x, y, 7.9, ROJO[2])
+        if x % 2 == 0:
+            m.put(x, y + 1, 7.9, HUESO[0]); m.put(x + 0.5, y - 1, 7.9, HUESO[1])
+    pieza(m, "suelo")
+    for _ in range(40):                                                               # manchas negras alrededor
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(11, 15)
+        m.put(math.cos(a) * r, 0, math.sin(a) * r, SOMBRA[3])
+    return m
+
+
+# ============================================================================= 2. Linterna Hueca (distancia pura)
+# Un farol de hierro negro, roto, que flota solo. Adentro arde una llama violeta con la cara de alguien que grita.
+# Del fondo le cuelgan cadenas cortadas que se mecen. Se queda lejos y escupe bolas de fuego de sombra.
+def linterna_hueca():
+    m = nuevo()
+    je.ESC = 1.2
+    rnd = random.Random(8)
+    HIERRO = [(34, 30, 40), (50, 44, 58), (22, 20, 28)]
+    hierro = lambda x, y, z: HIERRO[int(h(x, y, z, 2) * 2.99)]
+    pieza(m, "nucleo", (0, 20, 0))
+    for y in (10, 11, 25, 26):                                                        # aros de arriba y abajo
+        for k in range(36):
+            a = math.tau * k / 36
+            m.put(math.cos(a) * 5.2, y, math.sin(a) * 5.2, hierro(k, y, 0))
+    for k in range(6):                                                                # barrotes (dos rotos)
+        a = math.tau * k / 6
+        alto = 26 if k not in (1, 4) else 18
+        tubo(m, [(math.cos(a) * 5, 10, math.sin(a) * 5), (math.cos(a) * 5, alto, math.sin(a) * 5)], [0.7, 0.7], hierro)
+    cono(m, (0, 26, 0), (0, 31, 0), 5.5, hierro, r1=1.0)                              # techito
+    tubo(m, [(0, 31, 0), (0, 33.5, 0)], [0.9, 0.9], hierro)
+    for k in range(12):                                                               # gancho
+        a = math.pi * k / 11
+        m.put(math.cos(a) * 1.8, 34 + math.sin(a) * 1.8, 0, HIERRO[1])
+    for _ in range(14):                                                               # vidrios rotos violeta
+        a = rnd.uniform(0, math.tau); y = rnd.uniform(11, 24)
+        if h(a * 10, y, 0, 9) > 0.4:
+            m.box(math.cos(a) * 4.6 - 1, y, math.sin(a) * 4.6 - 1, 2, 2, 1, VIOLETA[3])
+    bola(m, 0, 9.4, 0, 5.4, 1.2, 5.4, hierro)                                        # fondo
+    pieza(m, "llama", (0, 12, 0))
+    bola(m, 0, 16, 0, 3.4, 5.5, 3.4, lambda x, y, z: VIOLETA[0] if math.dist((x, z), (0, 0)) < 1.6 else VIOLETA[1] if y < 18 else VIOLETA[2])
+    cono(m, (0, 19, 0), (0.6, 25, 0), 2.4, VIOLETA[2], r1=0.3)
+    for sx in (-1, 1):                                                                # la cara que grita
+        m.box(sx * 1.2 - 0.5, 17, 3.0, 1, 1.4, 1, VIOLETA[4])
+    m.box(-0.6, 14, 3.1, 1.2, 2.2, 1, VIOLETA[4])
+    for i in range(3):
+        pieza(m, "cadena%d" % i, (math.cos(i * 2.1) * 3, 9, math.sin(i * 2.1) * 3))
+        b = (math.cos(i * 2.1) * 3, 9, math.sin(i * 2.1) * 3)
+        for k in range(5 + i):
+            if k % 2:
+                m.box(b[0] - 0.5, b[1] - 1.4 - k * 1.4, b[2], 1, 1.4, 0.6, HIERRO[1])
+            else:
+                m.box(b[0] - 0.8, b[1] - 1.4 - k * 1.4, b[2] - 0.3, 1.6, 1, 1, HIERRO[0])
+    pieza(m, "fuera")
+    for _ in range(18):                                                               # chispas de sombra (partículas en el juego)
+        m.put(rnd.uniform(-7, 7), rnd.uniform(14, 36), rnd.uniform(-7, 7), VIOLETA[2])
+    return m
+
+
+# ============================================================================= 3. Sombrajo (cuerpo a cuerpo, rápido)
+# Un diablillo de sombra encorvado, flaco y nervioso, con cuernos torcidos, una sonrisa enorme de dientes que brillan
+# y ojos rojos. Brazos larguísimos con garras que arrastra por el suelo; cola con punta de flecha. Ataca en grupo.
+def sombrajo():
+    m = nuevo()
+    je.ESC = 1.3
+    rnd = random.Random(21)
+    piel = sombra_fn(4, 0.95)
+    for sx in (-1, 1):                                                                # patas flacas, rodilla hacia atrás
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 2.2, 9, 0))
+        tubo(m, [(sx * 2.2, 9, 0), (sx * 2.6, 5, -2), (sx * 2.6, 1, 0.5)], [1.3, 1.0, 0.9], piel)
+        for g in (-1, 0, 1):
+            cono(m, (sx * 2.6, 0.6, 1), (sx * 2.6 + g * 0.9, 0.3, 3.2), 0.5, HUESO[1], r1=0.2)
+    pieza(m, "torso", (0, 9, 0))
+    tubo(m, [(0, 9, 0), (0, 13, 1.2), (0, 16, 3.2)], [2.6, 3.0, 2.6], piel)              # espalda encorvada
+    for k in range(5):                                                                # púas en el lomo
+        cono(m, (0, 11 + k * 1.3, -1.6 + k * 0.9), (0, 13.5 + k * 1.4, -3.6 + k * 0.6), 0.6, SOMBRA[2], r1=0.2)
+    pieza(m, "cola", (0, 9.5, -1.5))
+    pts = curva((0, 9.5, -1.5), (0, 6, -9), (0, 12, -13), 10)
+    tubo(m, pts, [1.0 - i * 0.07 for i in range(len(pts))], piel)
+    cono(m, (0, 12, -13), (0, 13.5, -15.5), 1.4, ROJO[1], r1=0.2)
+    pieza(m, "cabeza", (0, 16.5, 3.5))
+    bola(m, 0, 18.5, 5, 3.6, 3.2, 3.4, piel)
+    for sx in (-1, 1):                                                                # cuernos torcidos
+        tubo(m, curva((sx * 2.2, 21, 4), (sx * 5, 24, 3), (sx * 4, 27, 0.5), 8), [0.9 - i * 0.09 for i in range(9)], HUESO[2])
+        m.box(sx * 1.6 - 0.6, 19.4, 7.9, 1.4, 1, 1, ROJO[0])                          # ojos rojos rasgados
+    for x in range(-3, 4):                                                            # sonrisa enorme
+        y = 16.4 + (x * x) * 0.12
+        m.put(x, y, 8.0, ROJO[2])
+        m.put(x, y + 0.8, 8.1, HUESO[0] if x % 2 else VIOLETA[0])
+    for sx in (-1, 1):                                                                # brazos larguísimos con garras
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 2.8, 15, 2.6))
+        mano = (sx * 5.5, 1.5, 6)
+        tubo(m, [(sx * 2.8, 15, 2.6), (sx * 5.5, 9, 3), mano], [1.0, 0.8, 0.8], piel)
+        for g in range(3):
+            a = math.radians(-30 + g * 30)
+            cono(m, mano, (mano[0] + sx * math.sin(a) * 2.5, 0.2, mano[2] + 2 + math.cos(a)), 0.5,
+                 lambda x, y, z: VIOLETA[1] if y < 0.8 else HUESO[0], r1=0.15)
+    return m
+
+
+# ============================================================================= 4. Doliente (distancia pura)
+# Una figura alta que flota, cubierta por un velo larguísimo negro y violeta que se arrastra y se deshace en humo.
+# Con las dos manos huesudas se tapa la cara; entre los dedos le corren lágrimas negras que brillan. Llora sin parar,
+# y su llanto lanza orbes de pena que ciegan al que tocan.
+def doliente():
+    m = nuevo()
+    je.ESC = 1.35
+    rnd = random.Random(31)
+    VELO = [(26, 16, 40), (40, 24, 60), (18, 10, 28), (60, 34, 88)]
+    velo = lambda x, y, z: (VIOLETA[3] if h(x, y, z, 7) > 0.93 else VELO[int(h(x, y, z, 3) * 3.99)])
+    pieza(m, "cuerpo", (0, 26, 0))
+    bola(m, 0, 26, 0, 4.2, 2.6, 3.4, velo)                                           # hombros caídos
+    pieza(m, "faldon", (0, 13, 0))
+    pieza(m, "manto", (0, 26, 0))
+    for y in range(2, 27):                                                            # velo largo que se deshace
+        pieza(m, "faldon" if y < 13 else "manto")
+        r = 3.2 + (27 - y) * 0.27
+        n = int(r * 8)
+        for k in range(n):
+            a = math.tau * k / n
+            if y < 10 and h(k, y // 2, 1, 4) > 0.42 - (10 - y) * 0.05:
+                continue
+            pl = math.sin(a * 7) * 0.6
+            m.put(math.cos(a) * (r + pl), y, math.sin(a) * (r + pl) * 0.8, velo(a * 9, y, k))
+    pieza(m, "cabeza", (0, 28, 0))
+    bola(m, 0, 31, 0.4, 3.6, 4.4, 3.4, velo)                                         # cabeza velada, gacha
+    cono(m, (0, 34, -0.5), (0, 37, -2.5), 2.2, velo, r1=0.5)
+    for y in range(26, 34):                                                           # lágrimas negras que brillan
+        for x in (-1.4, 1.2):
+            if h(x, y, 0, 11) > 0.35:
+                m.put(x, y - 4 + (y - 26) * 0.2, 4.0, VIOLETA[2] if y % 3 == 0 else NEGRO)
+    for sx in (-1, 1):                                                                # brazos que suben a taparse la cara
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 3.6, 26, 0.5))
+        codo = (sx * 5, 22, 3.5)
+        mano = (sx * 1.6, 30, 4.2)
+        tubo(m, [(sx * 3.6, 26, 0.5), codo], [1.6, 1.8], velo)                         # manga
+        tubo(m, [codo, mano], [0.7, 0.6], HUESO[1])                                    # antebrazo de hueso
+        bola(m, mano[0], mano[1], mano[2], 1.4, 1.8, 0.8, HUESO[0])                    # mano sobre la cara
+        for g in range(4):
+            m.box(mano[0] - 0.4 + sx * (g - 1.5) * 0.7, mano[1] + 1.2, mano[2] + 0.4, 0.5, 2.6, 0.5, HUESO[0])
+    pieza(m, "cuerpo")
+    for k in range(9):                                                                # rosario de cuentas violeta
+        a = math.radians(200 + k * 16)
+        m.put(math.cos(a) * 3.0, 24 - abs(k - 4) * 0.6, 3.0 + math.sin(a) * 0.4, VIOLETA[1] if k % 3 else HUESO[0])
+    pieza(m, "fuera")
+    for _ in range(60):                                                               # humo que se cae del velo
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(4, 11)
+        m.put(math.cos(a) * r, rnd.uniform(0, 5) * rnd.random(), math.sin(a) * r, VELO[3])
+    return m
+
+
+# ============================================================================= 5. Acechador del Umbral (cuerpo a cuerpo + garras desde el suelo)
+# Alto, flaquísimo y encorvado, con cuatro brazos (dos largos de garra y dos cortos pegados al pecho). No tiene cara:
+# la cabeza es un domo liso; la boca está en el pecho, vertical, llena de dientes y con luz roja adentro.
+# Patas de rodilla invertida. Clava las garras en el suelo y le salen garras de sombra bajo los pies del jugador.
+def acechador():
+    m = nuevo()
+    je.ESC = 1.3
+    piel = sombra_fn(6, 0.96)
+    for sx in (-1, 1):                                                                # patas de rodilla invertida
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 3, 24, 0))
+        tubo(m, [(sx * 3, 24, 0), (sx * 3.6, 15, 3.5), (sx * 3.6, 7, -2.5), (sx * 3.4, 1, 0.5)], [2.0, 1.5, 1.2, 1.0], piel)
+        for g in (-1, 0, 1):
+            cono(m, (sx * 3.4, 0.8, 1), (sx * 3.4 + g * 1.0, 0.3, 4), 0.6, HUESO[1], r1=0.2)
+    pieza(m, "torso", (0, 24, 0))
+    tubo(m, [(0, 24, -0.5), (0, 31, 0.5), (0, 38, 3.5), (0, 42, 7)], [3.2, 3.8, 3.6, 2.6], piel)   # tronco encorvado
+    for k in range(7):                                                                # espinazo de púas
+        cono(m, (0, 28 + k * 2, -2.8 + k * 1.0), (0, 30 + k * 2.4, -6.5 + k * 0.9), 0.8, SOMBRA[2], r1=0.2)
+    for y in range(28, 38):                                                           # boca vertical en el pecho
+        ancho = 1.6 * math.sin((y - 28) / 10 * math.pi)
+        for x in range(-2, 3):
+            if abs(x) <= ancho:
+                m.put(x, y, 3.7 + (y - 28) * 0.3, ROJO[2] if abs(x) < ancho * 0.5 else ROJO[1])
+        if y % 2 == 0:
+            m.put(-ancho - 0.6, y, 4.0 + (y - 28) * 0.3, HUESO[0]); m.put(ancho + 0.2, y, 4.0 + (y - 28) * 0.3, HUESO[0])
+    pieza(m, "cabeza", (0, 42, 7))
+    bola(m, 0, 45, 9, 3.0, 3.6, 3.4, lambda x, y, z: SOMBRA[2] if h(x, y, z, 3) > 0.7 else SOMBRA[1])   # domo sin cara
+    for sx in (-1, 1):                                                                # brazos largos con garras
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 3.6, 39, 4))
+        codo = (sx * 7, 30, 6)
+        mano = (sx * 7.5, 18, 9)
+        tubo(m, [(sx * 3.6, 39, 4), codo, mano], [1.4, 1.1, 1.0], piel)
+        for g in range(4):
+            a = math.radians(-45 + g * 30)
+            cono(m, mano, (mano[0] + sx * math.sin(a) * 2, mano[1] - 5.5, mano[2] + 1.5 + math.cos(a)), 0.55,
+                 lambda x, y, z, ym=mano[1]: VIOLETA[1] if y < ym - 4 else HUESO[0], r1=0.15)
+        pieza(m, "brazo2_i" if sx < 0 else "brazo2_d", (sx * 2.8, 33, 4.5))            # brazos cortos del pecho
+        tubo(m, [(sx * 2.8, 33, 4.5), (sx * 4.5, 30, 7), (sx * 2.5, 28, 8)], [0.8, 0.7, 0.6], piel)
+        for g in range(3):
+            cono(m, (sx * 2.5, 28, 8), (sx * (2.0 - g * 0.6), 26.5, 9.5), 0.35, HUESO[0], r1=0.12)
+    return m
+
+
+# ============================================================================= 6. Ojo del Abismo (minijefe, rayo)
+# Un ojo gigante que flota, metido en una jaula de costillas negras. El blanco del ojo es violeta oscuro con venas
+# rojas; el iris, magenta encendido con la pupila en rendija. Debajo le cuelgan seis tentáculos. Te sigue con la mirada
+# y te dispara un rayo de abismo.
+def ojo_abismo():
+    m = nuevo()
+    je.ESC = 1.4
+    rnd = random.Random(44)
+    COST = [(20, 16, 28), (34, 28, 44), (12, 10, 18)]
+    costilla = lambda x, y, z: (VIOLETA[4] if h(x, y, z, 5) > 0.92 else COST[int(h(x, y, z, 2) * 2.99)])
+    pieza(m, "nucleo", (0, 26, 0))
+    for k in range(8):                                                                # jaula de costillas
+        a = math.tau * k / 8 + 0.2
+        if k == 2:
+            continue                                                                  # el hueco por donde mira
+        pts = curva((math.cos(a) * 3, 15, math.sin(a) * 3), (math.cos(a) * 13, 26, math.sin(a) * 13),
+                    (math.cos(a) * 3, 37, math.sin(a) * 3), 14)
+        tubo(m, pts, [1.4] * len(pts), costilla)
+        cono(m, pts[7], (math.cos(a) * 16, 27, math.sin(a) * 16), 1.1, costilla, r1=0.2)   # púa
+    bola(m, 0, 15, 0, 4, 2, 4, costilla); bola(m, 0, 37, 0, 4, 2, 4, costilla)
+    cono(m, (0, 38, 0), (0, 45, -1), 2.4, costilla, r1=0.3)
+    pieza(m, "ojo", (0, 26, 0))
+
+    def globo(x, y, z):
+        d = math.dist((x, y), (0, 26))                                                # el iris mira a +z
+        if z > 6:
+            if abs(x) < 0.9 and d < 4.6:
+                return NEGRO                                                          # pupila en rendija
+            if d < 3.6:
+                return VIOLETA[0] if d < 1.6 else (240, 80, 200)
+            if d < 4.8:
+                return (180, 40, 160)
+        if h(x, y, z, 13) > 0.9:
+            return ROJO[1]                                                            # venas
+        return (64, 40, 84) if h(x, y, z, 6) > 0.5 else (52, 32, 70)
+    bola(m, 0, 26, 0, 8.5, 8.5, 8.5, globo)
+    for k in range(6):                                                                # tentáculos que cuelgan
+        a = math.tau * k / 6
+        b = (math.cos(a) * 3, 14, math.sin(a) * 3)
+        pieza(m, "tent%d" % k, b)
+        pts = curva(b, (math.cos(a) * 7, 7, math.sin(a) * 7), (math.cos(a + 0.6) * 4, 0.5, math.sin(a + 0.6) * 4), 12)
+        tubo(m, pts, [1.4 - i * 0.1 for i in range(len(pts))], lambda x, y, z: VIOLETA[3] if h(x, y, z, 8) > 0.75 else SOMBRA[1])
+    pieza(m, "fuera")
+    for _ in range(30):
+        m.put(rnd.uniform(-14, 14), rnd.uniform(10, 46), rnd.uniform(-14, 14), VIOLETA[2])
+    return m
+
+
+# ============================================================================= 7. Coloso de Obsidiana (minijefe, orbe en arco)
+# Un gigante de bloques de obsidiana con runas violetas que laten. Tiene el pecho abierto y adentro gira un orbe de
+# vacío. Los brazos llevan grilletes con cadenas rotas; en la espalda le crecen racimos de amatista. Cabeza chica,
+# con cuernos y un visor de luz. Arranca pedazos del vacío y los tira en arco.
+def coloso_obsidiana():
+    m = nuevo()
+    je.ESC = 1.3
+    rnd = random.Random(52)
+
+    def obs(x, y, z):
+        if h(x, y, z, 23) > 0.95:
+            return VIOLETA[1]                                                         # runas que laten
+        f = (math.floor(x / 3) * 5 + math.floor(y / 3) * 3 + math.floor(z / 3) * 7) % 4
+        return OBSIDIANA[f]
+
+    for sx in (-1, 1):                                                                # piernas de bloques
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 6, 17, 0))
+        bola(m, sx * 6, 10, 0, 4.6, 7, 4.6, obs)
+        bola(m, sx * 6.4, 2.4, 1.2, 5, 2.6, 6, obs)
+    pieza(m, "torso", (0, 18, 0))
+    bola(m, 0, 20, -0.5, 9, 4.5, 6, obs)                                              # cadera
+    bola(m, 0, 30, 0, 12, 9, 8, obs)                                                  # pecho
+    for y in range(26, 35):                                                           # pecho abierto: el hueco
+        for x in range(-4, 5):
+            if (x / 4.5) ** 2 + ((y - 30.5) / 4.6) ** 2 < 1:
+                m.put(x, y, 7.6, NEGRO)
+    bola(m, 0, 30.5, 6.6, 2.8, 2.8, 2.0, lambda x, y, z: VIOLETA[0] if math.dist((x, y), (0, 30.5)) < 1.2 else (30, 6, 50))   # orbe de vacío
+    for k in range(20):
+        a = math.tau * k / 20
+        m.put(math.cos(a) * 3.8, 30.5 + math.sin(a) * 3.8, 7.8, VIOLETA[2])
+    for sx in (-1, 1):                                                                # hombros
+        bola(m, sx * 12, 35, 0, 5.2, 4.4, 5, obs)
+    for k in range(6):                                                                # racimos de amatista en la espalda
+        b = ((k - 2.5) * 3.4, 33 + (k % 2) * 3, -6.5)
+        for j in range(3):
+            amatista(m, b, (b[0] + (j - 1) * 2.5, b[1] + 8 + rnd.uniform(-1, 3), b[2] - 5 - j), 1.3)
+    pieza(m, "cabeza", (0, 38, 2))
+    bola(m, 0, 41, 3, 4, 3.6, 4, obs)
+    m.box(-2.6, 41.2, 6.8, 5.2, 1, 1, VIOLETA[1])                                     # visor de luz
+    for sx in (-1, 1):
+        tubo(m, curva((sx * 3, 43, 2), (sx * 7, 46, 1), (sx * 6.5, 50, -2), 8), [1.4 - i * 0.14 for i in range(9)], OBSIDIANA[3])
+    for sx in (-1, 1):                                                                # brazos con grilletes y cadenas
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 13, 36, 1))
+        tubo(m, [(sx * 14, 34, 1), (sx * 17, 24, 4), (sx * 17.5, 14, 7)], [4, 3.6, 3.4], obs)
+        bola(m, sx * 17.5, 10, 8, 4.4, 4.4, 4.4, obs)                                 # puño
+        for k in range(24):                                                           # grillete
+            a = math.tau * k / 24
+            m.put(sx * 17.4 + math.cos(a) * 4, 17, 6.4 + math.sin(a) * 4, (90, 84, 110))
+        for k in range(7):                                                            # cadena rota que cuelga
+            y = 15.5 - k * 1.5
+            if k % 2:
+                m.box(sx * 21 - 0.5, y, 6.5, 1, 1.5, 0.7, (80, 74, 96))
+            else:
+                m.box(sx * 21 - 0.9, y, 6.2, 1.8, 1, 1.2, (100, 94, 120))
+    pieza(m, "suelo")
+    for _ in range(140):
+        a, r = rnd.uniform(0, math.tau), 18 * math.sqrt(rnd.random())
+        m.put(math.cos(a) * r, 0, math.sin(a) * r, SOMBRA[0] if rnd.random() < 0.7 else VIOLETA[3])
+    return m
+
+
+# ============================================================================= 8. Engendro del Velo (minijefe, manos del abismo)
+# Una masa enorme de sombra que se arrastra apoyada en dos brazos larguísimos. De la espalda le brotan muchos brazos
+# chicos que manotean hacia arriba. Corona de cuernos; una boca enorme de lado a lado y una docena de ojos rojos.
+# Hace salir manos del abismo bajo el jugador.
+def engendro_velo():
+    m = nuevo()
+    je.ESC = 1.25
+    rnd = random.Random(66)
+    piel = sombra_fn(9, 0.93)
+    for sx in (-1, 1):                                                                # patas cortas y gruesas
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 7, 14, -6))
+        tubo(m, [(sx * 7, 14, -6), (sx * 8.5, 7, -4), (sx * 8.5, 1, -2)], [4, 3.4, 3], piel)
+        for g in (-1, 0, 1):
+            cono(m, (sx * 8.5, 1, 0), (sx * 8.5 + g * 1.6, 0.3, 3.4), 0.9, HUESO[1], r1=0.25)
+    pieza(m, "torso", (0, 16, -4))
+    bola(m, 0, 20, -6, 11, 9, 10, piel)                                               # masa del cuerpo
+    bola(m, 0, 27, 1, 9.5, 8, 8, piel)                                                # pecho echado adelante
+    pieza(m, "espalda", (0, 28, -8))
+    for k in range(9):                                                                # brazos chicos que manotean
+        a = rnd.uniform(-1.2, 1.2)
+        b = (math.sin(a) * 8, 26 + rnd.uniform(0, 4), -10 + rnd.uniform(-2, 2))
+        p1 = (b[0] * 1.3, b[1] + rnd.uniform(6, 10), b[2] - rnd.uniform(2, 4))
+        p2 = (p1[0] * 1.15 + rnd.uniform(-2, 2), p1[1] + rnd.uniform(4, 7), p1[2] + rnd.uniform(-2, 2))
+        tubo(m, [b, p1, p2], [1.3, 1.0, 0.8], piel)
+        for g in range(3):
+            cono(m, p2, (p2[0] + (g - 1) * 1.2, p2[1] + 2.4, p2[2] + 0.6), 0.4,
+                 lambda x, y, z, yy=p2[1]: VIOLETA[1] if y > yy + 1.6 else SOMBRA[2], r1=0.12)
+    pieza(m, "cabeza", (0, 30, 6))
+    bola(m, 0, 32, 10, 7, 6, 5.5, piel)
+    for k in range(7):                                                                # corona de cuernos
+        a = math.radians(-70 + k * 23)
+        tubo(m, curva((math.sin(a) * 5.5, 37, 9 - abs(k - 3) * 0.6), (math.sin(a) * 8, 42, 8), (math.sin(a) * 7, 46 + (3 - abs(k - 3)), 5), 8),
+             [1.2 - i * 0.12 for i in range(9)], HUESO[2] if k % 2 else HUESO[1])
+    for x in range(-6, 7):                                                            # boca enorme de lado a lado
+        y = 29 + abs(x) * 0.35
+        for dy in (0, 1, 2):
+            m.put(x, y - dy, 14.8, ROJO[2] if dy == 1 else NEGRO)
+        if x % 2 == 0:
+            cono(m, (x, y + 0.5, 15), (x, y - 1.8, 15.3), 0.5, HUESO[0], r1=0.15)
+            cono(m, (x + 1, y - 2.6, 15), (x + 1, y - 0.6, 15.3), 0.45, HUESO[0], r1=0.15)
+    for (x, y) in ((-4.5, 35), (-2, 36.2), (1, 36.4), (4, 35.2), (-5.5, 33), (5.6, 33.2), (-3, 33.6), (2.6, 34), (0, 34.2),
+                   (-6.4, 36.4), (6.2, 36.6), (-0.6, 37.8)):
+        m.box(x - 0.5, y, 13.8 - abs(x) * 0.2, 1, 1, 1, ROJO[0])                     # una docena de ojos rojos
+    for sx in (-1, 1):                                                                # brazos larguísimos de apoyo
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 9, 28, 2))
+        codo = (sx * 15, 18, 6)
+        mano = (sx * 14, 1.5, 12)
+        tubo(m, [(sx * 9, 28, 2), codo, mano], [3.4, 2.8, 2.6], piel)
+        for g in range(4):
+            a = math.radians(-50 + g * 33)
+            cono(m, mano, (mano[0] + sx * math.sin(a) * 4, 0.3, mano[2] + 3 + math.cos(a) * 2), 0.9,
+                 lambda x, y, z: VIOLETA[1] if y < 1 else HUESO[0], r1=0.2)
+    pieza(m, "suelo")
+    for _ in range(120):                                                              # la sombra que deja en el suelo
+        a, r = rnd.uniform(0, math.tau), 20 * math.sqrt(rnd.random())
+        m.put(math.cos(a) * r, 0, math.sin(a) * r, SOMBRA[3])
+    return m
+
+
+# ============================================================================= 1b. Umbrito (el tierno: el "Poring" de la sombra)
+# El primer monstruo de cada zona es el tierno (como el Escarchito en el hielo). Una bolita de sombra blanda, violeta
+# oscuro y brillante como gelatina, con ojazos enormes y brillosos, cachetes rosados y una sonrisita. Tiene dos
+# alitas de murciélago chiquititas en vez de orejas (las agita cuando está contento) y arriba un mechón de humo violeta
+# que se le enrosca. Rebota. No ataca si no lo molestan.
+def umbrito():
+    m = nuevo()
+    rnd = random.Random(7)
+    PIEL = [(92, 54, 150), (74, 42, 126), (110, 68, 176), (60, 34, 104)]
+
+    def piel(x, y, z):
+        if math.dist((x, y, z), (-3, 11, 4)) < 2.2:
+            return (236, 214, 255)                                                    # el brillo de gelatina
+        if math.dist((x, y, z), (-3.5, 10.2, 4.6)) < 3.4:
+            return (170, 128, 226)
+        if y < 3:
+            return PIEL[3]                                                            # más oscuro abajo
+        return PIEL[2] if y > 9 else (PIEL[0] if h(x, y, z, 1) > 0.15 else PIEL[1])   # liso, como gelatina
+    pieza(m, "cuerpo", (0, 0, 0))
+    bola(m, 0, 6.6, 0, 7.6, 6.8, 7.2, piel)
+    bola(m, 0, 2.2, 0, 8.2, 2.4, 7.8, piel)                                         # base blandita
+    pieza(m, "ojos", (0, 7.5, 6.5))
+    def pintar(x, y, col):
+        """Pinta el vóxel de la piel que da al frente en (x, y) (así la cara queda pegada a la bolita)."""
+        X, Y = math.floor(x), math.floor(y)
+        zs = [k[2] for k in m.v if k[0] == X and k[1] == Y]
+        if zs:
+            m.v[(X, Y, max(zs))] = col
+    for sx in (-1, 1):                                                                # ojazos: grandes, oscuros y brillosos
+        cx = 3 if sx > 0 else -4
+        for x in range(0, 3):
+            for y in range(5, 10):
+                if (x in (0, 2)) and y in (5, 9):
+                    continue                                                          # esquinas redondeadas
+                pintar(cx + x, y, (36, 14, 62))
+        pintar(cx, 8, BLANCO); pintar(cx, 7, BLANCO); pintar(cx + 1, 8, BLANCO)       # brillito grande
+        pintar(cx + 2, 6, (200, 170, 255))                                            # brillito chico
+    pieza(m, "cuerpo")
+    for sx in (-1, 1):                                                                # cachetes rosados
+        for x in (0, 1):
+            pintar((6 if sx > 0 else -7) + x, 4, (240, 130, 200))
+    for x, y in ((-2, 3), (-1, 2), (0, 2), (1, 3)):                                   # sonrisita
+        pintar(x, y, (40, 16, 60))
+    for sx in (-1, 1):                                                                # alitas de murciélago
+        pieza(m, "oreja_i" if sx < 0 else "oreja_d", (sx * 5.2, 11, 0))
+        for i in range(5):
+            for j in range(4 - i // 2):
+                y = 11 + j + i * 0.6
+                col = (150, 90, 210) if (i + j) % 3 else (50, 28, 84)
+                m.put(sx * (5.2 + i), y, -0.5 + (i % 2) * 0.5, col)
+        for i in range(3):                                                            # la "punta" de cada dedo del ala
+            m.put(sx * (6.0 + i * 1.6), 14 + i * 0.4 - (i % 2), -0.5, (50, 28, 84))
+    pieza(m, "mechon", (0, 13, 0))
+    pts = curva((0, 13, 0), (2.4, 16.5, -1), (-0.6, 19, 0.6), 10)                     # mechón de humo que se enrosca
+    tubo(m, pts, [1.6 - i * 0.12 for i in range(len(pts))], lambda x, y, z: (200, 150, 255) if y > 16.5 else (140, 90, 220))
+    pieza(m, "suelo")
+    for _ in range(26):                                                               # sombrita que deja
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(7, 10)
+        m.put(math.cos(a) * r, 0, math.sin(a) * r * 0.9, (40, 22, 64))
+    return m
+
+
+# ============================================================================= 4b. Doliente (rediseño: segador de almas, estilo dementor)
+# Una aparición alta que flota, envuelta en una túnica podrida hecha jirones que flamean hacia atrás como si siempre
+# hubiera viento; los jirones se deshacen en humo negro. La capucha es enorme y profunda: adentro no hay cara, solo
+# oscuridad, dos puntitos de luz muy al fondo y una mandíbula de hueso que asoma. Una mano larguísima, gris y podrida,
+# se estira hacia adelante con dedos que parecen ramas (te chupa el alma); con la otra lleva una guadaña negra con el
+# filo violeta. Donde pasa se apaga la luz. Lanza orbes de pena que ciegan.
+def doliente_segador():
+    m = nuevo()
+    je.ESC = 1.4
+    rnd = random.Random(33)
+    TUN = [(22, 18, 28), (32, 26, 40), (14, 12, 20), (44, 36, 54)]
+
+    def tunica(x, y, z):
+        if h(x, y, z, 17) > 0.95:
+            return (86, 60, 110)                                                      # moho violeta
+        if h(x, y, z, 18) > 0.93:
+            return (60, 58, 66)                                                       # polvo gris
+        return TUN[int(h(x, y, z, 3) * 3.99)]
+    PODRIDO = [(110, 112, 104), (84, 86, 80), (132, 130, 120), (64, 66, 62)]
+    podrido = lambda x, y, z: PODRIDO[int(h(x, y, z, 6) * 3.99)]
+    pieza(m, "cuerpo", (0, 30, 0))
+    bola(m, 0, 30, -0.5, 5.2, 3.4, 4.0, tunica)                                      # hombros huesudos, encorvado
+    bola(m, 0, 26, -1, 4.4, 4.0, 3.4, tunica)
+    pieza(m, "manto", (0, 30, 0))
+    for y in range(14, 31):                                                           # túnica: cae y se ensancha
+        r = 3.6 + (31 - y) * 0.23
+        n = int(r * 8)
+        for k in range(n):
+            a = math.tau * k / n
+            pl = math.sin(a * 6 + y * 0.2) * 0.5
+            m.put(math.cos(a) * (r + pl), y, math.sin(a) * (r + pl) * 0.85 - (31 - y) * 0.12, tunica(a * 9, y, k))
+    pieza(m, "faldon", (0, 14, -2))
+    for k in range(26):                                                               # jirones que flamean hacia atrás
+        a = math.tau * k / 26
+        if math.cos(a - math.pi / 2) > 0.55 and k % 2:
+            continue                                                                  # adelante, menos jirones
+        b = (math.cos(a) * 6.6, 14, math.sin(a) * 5.6 - 2)
+        largo = rnd.uniform(8, 16)
+        atras = (b[0] * 1.3 + rnd.uniform(-2, 2), rnd.uniform(1, 6), b[2] - largo * 0.8 - 3)
+        medio = (b[0] * 1.15, b[1] - 4, (b[2] + atras[2]) / 2 + rnd.uniform(-1, 2))
+        pts = curva(b, medio, atras, 12)
+        for i, p in enumerate(pts):
+            if i > 8 and h(k, i, 0, 21) > 0.55:
+                continue                                                              # se deshacen en la punta
+            ancho = 1.1 - i * 0.06
+            for t in (-1, 0, 1):
+                m.put(p[0] + t * ancho * math.sin(a), p[1], p[2] - t * ancho * math.cos(a) * 0.3, tunica(p[0], p[1], k * 3 + t))
+    pieza(m, "cabeza", (0, 32, 0))
+    bola(m, 0, 35, 0.8, 4.8, 5.2, 4.6, tunica)                                       # capucha enorme
+    cono(m, (0, 38, -1), (0, 41, -5.5), 3.0, tunica, r1=0.6)                          # punta caída hacia atrás
+    for k in range(14):                                                               # borde deshilachado de la capucha
+        a = math.radians(-80 + k * 12.3)
+        b = (math.sin(a) * 4.4, 31.5 - abs(math.sin(a)) * 1.2, 4.6 + math.cos(a) * 1.4)
+        m.put(b[0], b[1], b[2], TUN[3]); m.put(b[0], b[1] - 1 - (k % 3), b[2], TUN[0])
+    bola(m, 0, 34.5, 3.6, 3.2, 3.8, 2.6, (2, 2, 4))                                  # el vacío
+    m.put(-1.1, 35.6, 5.0, (210, 255, 250)); m.put(1.0, 35.4, 5.0, (210, 255, 250))   # dos puntitos al fondo
+    for x in range(-2, 3):                                                            # mandíbula de hueso que asoma
+        m.put(x, 32.0, 5.4, HUESO[1])
+        if x % 2 == 0:
+            m.put(x, 32.8, 5.5, HUESO[0])
+    # brazo izquierdo: se estira hacia adelante con la mano podrida de dedos larguísimos
+    pieza(m, "brazo_i", (-4.4, 30, 0.5))
+    codo = (-6.6, 28, 6)
+    mano = (-5.4, 28.5, 13)
+    tubo(m, [(-4.4, 30, 0.5), codo, (codo[0] + 0.4, codo[1], codo[2] + 2.5)], [2.0, 2.4, 2.6], tunica)   # manga ancha
+    for k in range(6):                                                                # jirones que cuelgan de la manga
+        cono(m, (codo[0] - 1.5 + k * 0.6, codo[1] - 1.5, codo[2] + 2), (codo[0] - 2 + k * 0.8, codo[1] - 6 - k % 3, codo[2] + 0.5), 0.5, TUN[k % 4], r1=0.2)
+    tubo(m, [(codo[0] + 0.4, codo[1], codo[2] + 2.5), mano], [0.8, 0.7], podrido)
+    bola(m, mano[0], mano[1], mano[2], 1.3, 0.8, 1.2, podrido)
+    for g in range(5):                                                                # dedos-rama de tres falanges
+        a = math.radians(-50 + g * 25)
+        p1 = (mano[0] + math.sin(a) * 2.2, mano[1] + 0.3 - abs(g - 2) * 0.2, mano[2] + 1 + math.cos(a) * 1.6)
+        p2 = (p1[0] + math.sin(a) * 1.6, p1[1] - 0.8, p1[2] + 1.8)
+        p3 = (p2[0] + math.sin(a) * 0.8, p2[1] - 1.6, p2[2] + 1.0)
+        tubo(m, [mano, p1, p2, p3], [0.45, 0.4, 0.32, 0.2], podrido)
+        m.put(*p3, (40, 36, 40))                                                      # uña negra
+    # brazo derecho: sostiene la guadaña
+    pieza(m, "brazo_d", (4.4, 30, 0.5))
+    codo = (7, 24, 3)
+    mano = (7.4, 20, 6)
+    tubo(m, [(4.4, 30, 0.5), codo, (codo[0], codo[1] - 1.5, codo[2] + 1.5)], [2.0, 2.4, 2.6], tunica)
+    tubo(m, [(codo[0], codo[1] - 1.5, codo[2] + 1.5), mano], [0.8, 0.7], podrido)
+    bola(m, mano[0], mano[1], mano[2], 1.2, 1.2, 1.1, podrido)
+    pieza(m, "guadana", mano)
+    MAD = [(30, 22, 26), (44, 32, 36), (20, 14, 18)]
+    asta_a, asta_b = (7.4, 3, 7.5), (7.4, 44, 3)
+    tubo(m, curva(asta_a, (7.8, 24, 7.6), asta_b, 20), [0.7] * 21, lambda x, y, z: (VIOLETA[2] if h(x, y, z, 30) > 0.9 else MAD[int(h(x, y, z, 31) * 2.99)]))
+    hoja = curva(asta_b, (7.4, 49, -8), (7.4, 37, -19), 26)                           # hoja curva hacia atrás
+    for i, p in enumerate(hoja):
+        ancho = 3.6 * math.sin(i / 26 * math.pi) + 0.4
+        for t in range(int(ancho * 2) + 1):
+            q = (p[0], p[1] - t * 0.5, p[2] + t * 0.15)
+            filo = t == 0
+            m.put(*q, VIOLETA[1] if filo else ((70, 68, 80) if h(i, t, 0, 7) > 0.5 else (50, 48, 60)))
+    pieza(m, "fuera")
+    for _ in range(140):                                                              # humo negro que se le cae y se arrastra
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(5, 14)
+        y = rnd.uniform(0, 12) * rnd.random()
+        m.put(math.cos(a) * r, y, math.sin(a) * r - 4, TUN[3] if rnd.random() < 0.6 else (60, 40, 80))
+    for _ in range(40):                                                               # motas de alma que le giran alrededor
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(7, 12)
+        m.put(math.cos(a) * r, rnd.uniform(16, 42), math.sin(a) * r, (190, 255, 245) if rnd.random() < 0.3 else VIOLETA[2])
+    return m
+
+
+# ============================================================================= 7b. Gólem Abismal (rediseño del gólem de oscuridad)
+# Un gólem hecho de rocas de obsidiana que NO se tocan: cada pedazo flota separado de los otros y los une energía del
+# abismo (hilos y cadenas de luz violeta) que se ve por las rendijas. En el pecho, entre las placas, gira un agujero
+# negro con un anillo de luz. Los hombros son enormes, con púas de obsidiana; los antebrazos llevan grilletes de
+# energía y terminan en garras. La cabeza es un monolito hundido entre los hombros con una sola rendija de luz y una
+# corona de esquirlas que flotan. De la espalda le salen crestas de obsidiana como una cordillera. El suelo se le
+# agrieta en violeta. Muy lento y muy pesado.
+def golem_abismal():
+    m = nuevo()
+    je.ESC = 1.5
+    rnd = random.Random(77)
+
+    def obs(x, y, z):
+        if h(x, y, z, 23) > 0.995:
+            return VIOLETA[2]                                                         # vetas que brillan
+        f = (math.floor(x / 3) * 5 + math.floor(y / 3) * 3 + math.floor(z / 3) * 7) % 4
+        return [OBSIDIANA[1], OBSIDIANA[2], (34, 30, 52), (52, 46, 74)][f]            # facetas de obsidiana
+
+    def bloque(cx, cy, cz, rx, ry, rz, fn=None, p=3.0):
+        """Bloque de piedra de cantos gastados (superelipsoide) con los filos mordidos."""
+        e = je.ESC
+        fn = fn or obs
+        cx, cy, cz, rx, ry, rz = cx * e, cy * e, cz * e, rx * e, ry * e, rz * e
+        for x in range(math.floor(cx - rx), math.ceil(cx + rx) + 1):
+            for y in range(math.floor(cy - ry), math.ceil(cy + ry) + 1):
+                for z in range(math.floor(cz - rz), math.ceil(cz + rz) + 1):
+                    d = abs((x - cx) / rx) ** p + abs((y - cy) / ry) ** p + abs((z - cz) / rz) ** p
+                    if d <= 1 - 0.18 * h(x // 2, y // 2, z // 2, 60):
+                        m.v[(x, y, z)] = fn(x / e, y / e, z / e)
+
+    def roca(c, r, esc=(1, 1, 1)):
+        """Pedazo irregular: dos o tres bloques apretados y torcidos."""
+        for i in range(3):
+            o = (rnd.uniform(-0.3, 0.3) * r, rnd.uniform(-0.25, 0.25) * r, rnd.uniform(-0.3, 0.3) * r)
+            k = rnd.uniform(0.65, 0.9)
+            bloque(c[0] + o[0], c[1] + o[1], c[2] + o[2], r * k * esc[0], r * k * esc[1], r * k * esc[2])
+
+    def energia(a, b, r=0.45):
+        tubo(m, [a, b], [r, r], lambda x, y, z: VIOLETA[0] if h(x, y, z, 50) > 0.6 else VIOLETA[2])
+
+    def runa(cx, cy, z, tam):
+        for (dx, dy) in ((0, 0), (0, 1), (0, 2), (1, 2), (-1, 1)):
+            m.put(cx + dx * tam * 0.5, cy + dy * tam * 0.5, z, VIOLETA[0] if dy % 2 else VIOLETA[1])
+
+    for sx in (-1, 1):                                                                # piernas: tres pedazos que flotan
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 7, 18, 0))
+        roca((sx * 7.5, 14, 0.5), 4.6, (1, 1.1, 1))                                   # muslo
+        roca((sx * 7.8, 6.6, 1.5), 4.0, (1, 1.0, 1))                                  # canilla
+        bloque(sx * 7.8, 1.8, 2.5, 4.6, 1.8, 6.0, p=4)                               # pie losa
+        for g in (-1, 0, 1):
+            cono(m, (sx * 7.8 + g * 2.2, 1.2, 7), (sx * 7.8 + g * 2.8, 0.5, 10.5), 1.0, OBSIDIANA[3], r1=0.2)
+        energia((sx * 7.5, 10.4, 0.8), (sx * 7.8, 9.6, 1.4)); energia((sx * 7.8, 3.6, 2), (sx * 7.8, 2.9, 2.2))
+    pieza(m, "torso", (0, 20, 0))
+    roca((0, 21.5, -0.5), 6.5, (1.4, 0.7, 1.0))                                       # cadera
+    energia((-3, 24.5, 0), (-3, 26.5, 0)); energia((3, 24.5, 0), (3, 26.5, 0))
+    # pecho: placas separadas alrededor del agujero negro
+    for (cx, cy, rx, ry) in ((-7.4, 34.5, 5, 4.6), (7.4, 34.5, 5, 4.6), (-6.2, 27.8, 4.6, 3), (6.2, 27.8, 4.6, 3), (0, 40.6, 7, 2.6)):
+        bloque(cx, cy, 2, rx, ry, 5.2)
+    bloque(0, 32, -3.5, 10, 8, 4.6)                                                   # espalda maciza
+    bola(m, 0, 32.5, 4.5, 3.8, 3.8, 2.8, lambda x, y, z: (250, 240, 255) if math.dist((x, y), (0, 32.5)) < 1.0 else (6, 0, 12))   # agujero negro
+    for k in range(64):                                                               # anillo de luz que gira (el disco)
+        a = math.tau * k / 64
+        r = 5.2 + (k % 2) * 0.6
+        m.put(math.cos(a) * r, 32.5 + math.sin(a) * r * 0.45, 5.5 + math.sin(a) * 1.2, VIOLETA[0] if k % 3 == 0 else (240, 90, 220))
+    for (a, b) in (((-3.5, 31, 5), (-1.8, 32, 4.5)), ((3.5, 31, 5), (1.8, 32, 4.5)), ((0, 37.5, 5), (0, 35.5, 4.6)), ((0, 26, 5), (0, 29.5, 4.6))):
+        energia(a, b, 0.4)                                                            # hilos que lo sujetan
+    for k in range(7):                                                                # crestas de obsidiana en la espalda
+        x = (k - 3) * 2.8
+        cono(m, (x, 36 - abs(k - 3) * 1.5, -6), (x * 1.2, 48 - abs(k - 3) * 3, -11), 2.0 - abs(k - 3) * 0.2,
+             lambda xx, yy, zz, top=48 - abs(k - 3) * 3: VIOLETA[2] if yy > top - 1.5 else OBSIDIANA[2], r1=0.3)
+    for sx in (-1, 1):                                                                # hombreras enormes con púas
+        roca((sx * 13.5, 40, 0), 5.6, (1.1, 0.9, 1.1))
+        for j in range(3):
+            cono(m, (sx * (12 + j * 1.8), 44, -1 + j), (sx * (14 + j * 3.2), 52 - j * 2.5, -3 + j * 0.5), 1.5,
+                 lambda xx, yy, zz: VIOLETA[1] if yy > 48 else OBSIDIANA[3], r1=0.25)
+    pieza(m, "cabeza", (0, 41, 4))
+    bloque(0, 44.5, 5.5, 4.2, 5.0, 4.0, p=4)                                         # monolito hundido
+    bloque(0, 40.2, 7.2, 3.2, 1.5, 2.6, p=4)                                         # mandíbula
+    for sx in (-1, 1):
+        cono(m, (sx * 3.6, 46, 5), (sx * 6.5, 49, 3), 1.2, OBSIDIANA[3], r1=0.3)      # cuernos cortos
+    m.box(-3.2, 45, 9.4, 6.4, 1.2, 1, VIOLETA[0])                                     # rendija de luz
+    m.box(-1.6, 45, 9.8, 3.2, 1.2, 1, BLANCO)
+    pieza(m, "corona", (0, 52, 4))
+    for k in range(9):                                                                # esquirlas que flotan sobre la cabeza
+        a = math.radians(-160 + k * 40)
+        b = (math.cos(a) * 5, 51 + math.sin(a) * 1.5, 4 + math.sin(a) * 3)
+        cono(m, b, (b[0] * 1.2, b[1] + 3 + (k % 3), b[2] - 0.5), 0.9, lambda xx, yy, zz: VIOLETA[1] if yy > 53 else OBSIDIANA[3], r1=0.2)
+    for sx in (-1, 1):                                                                # brazos: tres pedazos + garras
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 14, 38, 1))
+        roca((sx * 16, 31, 2), 4.0, (0.9, 1.2, 0.9))                                  # brazo
+        energia((sx * 14.6, 36, 1.5), (sx * 15.4, 34.5, 1.8))
+        energia((sx * 16.4, 26.4, 3), (sx * 16.8, 24.6, 3.6))
+        roca((sx * 17.5, 18.5, 5), 5.2, (1.0, 1.25, 1.0))                             # antebrazo macizo
+        for k in range(30):                                                           # grillete de energía (muñeca)
+            a = math.tau * k / 30
+            m.put(sx * 17.5 + math.cos(a) * 4.0, 13.5, 6 + math.sin(a) * 4.0, VIOLETA[1] if k % 2 else VIOLETA[3])
+        for k in range(6):                                                            # cadena de luz rota que cuelga
+            m.box(sx * 22.6 - 0.5, 19 - k * 1.6, 5, 1, 1.2, 1, VIOLETA[2] if k % 2 else VIOLETA[1])
+        runa(sx * 17.5 - 1, 16, 10.3, 2.4)
+        mano = (sx * 17.5, 10, 7)
+        bloque(mano[0], mano[1], mano[2], 3.4, 2.6, 3.4)
+        for g in range(4):                                                            # garras de obsidiana
+            a = math.radians(-45 + g * 30)
+            cono(m, (mano[0] + sx * math.sin(a) * 2.4, mano[1] - 1.5, mano[2] + math.cos(a) * 2.4),
+                 (mano[0] + sx * math.sin(a) * 3.8, mano[1] - 6.5, mano[2] + 2 + math.cos(a) * 3.4), 1.1,
+                 lambda xx, yy, zz, yb=mano[1] - 5: VIOLETA[1] if yy < yb else OBSIDIANA[3], r1=0.2)
+    pieza(m, "suelo")
+    for k in range(10):                                                               # grietas violetas en el suelo
+        a = math.tau * k / 10 + rnd.uniform(-0.2, 0.2)
+        r0 = rnd.uniform(4, 8)
+        for t in range(int(rnd.uniform(8, 16))):
+            r = r0 + t * 0.9
+            m.put(math.cos(a + math.sin(t * 0.7) * 0.15) * r, 0, math.sin(a + math.sin(t * 0.7) * 0.15) * r, VIOLETA[2] if t % 3 else VIOLETA[1])
+    for _ in range(120):
+        a, r = rnd.uniform(0, math.tau), 20 * math.sqrt(rnd.random())
+        m.put(math.cos(a) * r, 0, math.sin(a) * r, OBSIDIANA[0])
+    pieza(m, "fuera")
+    for _ in range(8):                                                                # esquirlas y motas del abismo alrededor
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(16, 24)
+        m.put(math.cos(a) * r, rnd.uniform(6, 50), math.sin(a) * r, VIOLETA[2] if rnd.random() < 0.6 else OBSIDIANA[3])
+    return m
+
+
+# Altura de cada uno respecto al Maine Coon (propuesta; la decide el usuario).
+TAMANO = {"Umbrito": 0.45, "Sombrajo": 0.65, "Linterna Hueca": 0.75, "Doliente": 1.8, "Acechador del Umbral": 2.4,
+          "Ojo del Abismo": 3.2, "Gólem Abismal": 3.8, "Engendro del Velo": 4.2}
+
+# Guardados sin usar (primeras versiones): brea_ojosa, doliente (la que llora), coloso_obsidiana.
+MONSTRUOS = [
+    ("Umbrito", "bolita de sombra · el tierno de la zona", "Rebota; no ataca si no lo molestan", umbrito),
+    ("Sombrajo", "diablillo de sombra · rápido, en grupo", "Zarpazos con garras larguísimas", sombrajo),
+    ("Linterna Hueca", "farol roto que flota · tirador", "Se queda lejos y escupe fuego de sombra", linterna_hueca),
+    ("Doliente", "segador de almas · tirador", "Orbes de pena que ciegan · guadaña", doliente_segador),
+    ("Acechador del Umbral", "sin cara, boca en el pecho", "Garras de sombra salen bajo tus pies", acechador),
+    ("Ojo del Abismo", "minijefe · ojo en una jaula de costillas", "Rayo de abismo · tentáculos", ojo_abismo),
+    ("Gólem Abismal", "minijefe · rocas que flotan unidas por el abismo", "Tira orbes de vacío en arco", golem_abismal),
+    ("Engendro del Velo", "minijefe · masa de brazos y bocas", "Manos del abismo bajo el jugador", engendro_velo),
+]
+
+
+def con_tamano(nombre, fn, alto_gato):
+    m = fn()
+    ys = [k[1] for k in m.v]
+    return escalar(m, TAMANO[nombre] * alto_gato / (max(ys) - min(ys) + 1))
+
+
+def main():
+    """Todos en fila, de menor a mayor, a la MISMA escala que el Maine Coon."""
+    carpeta = os.path.join(RAIZ, "referencias", "monstruos")
+    os.makedirs(carpeta, exist_ok=True)
+    f_t = je._fuente("cardo/Cardo-Bold.ttf", 52)
+    f_e = je._fuente("montserrat/Montserrat[wght].ttf", 20)
+    f_n = je._fuente("cardo/Cardo-Bold.ttf", 30)
+    f_c = je._fuente("crimsontext/CrimsonText-Italic.ttf", 22)
+    gato_m = je.md.maine_coon()
+    ys = [k[1] for k in gato_m.v]
+    alto_gato = max(ys) - min(ys) + 1
+    figs = [("Maine Coon", "el gato de referencia", "1 gato", je.vx.render(gato_m, seed=3), "")]
+    for nombre, tipo, hace, fn in sorted(MONSTRUOS, key=lambda t: TAMANO[t[0]]):
+        m = con_tamano(nombre, fn, alto_gato)
+        je.girar(m, -70)
+        figs.append((nombre, tipo, ("%.2g gatos" % TAMANO[nombre]).replace(".", ","), je.vx.render(m, seed=3), hace))
+    sep = 70
+    alto = max(f.height for *_, f, _ in figs)
+    ancho = sum(max(f.width, 320) for *_, f, _ in figs) + sep * (len(figs) + 1)
+    esc = min(1.0, 2600 / ancho, 900 / alto)
+    anchos = [max(int(f.width * esc), int(f_n.getlength(n)) + 10, int(f_c.getlength(hc)) + 10, int(f_e.getlength(t)) + 10)
+              for n, t, _, f, hc in figs]
+    W, H = sum(anchos) + int(sep * esc) * (len(figs) + 1) + 80, int(alto * esc) + 400
+    img = je._fondo(W, H, (150, 90, 220), (6, 2, 14))
+    rnd = random.Random(2)
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    for _ in range(500):
+        x, y, r = rnd.uniform(0, W), rnd.uniform(0, H), rnd.choice((1.5, 2, 2.5))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(200, 140, 255, rnd.randint(40, 140)))
+    img.alpha_composite(capa)
+    d = ImageDraw.Draw(img)
+    d.text((W // 2, 60), "Monstruos de la Sombra", font=f_t, fill=(235, 215, 255), anchor="mm")
+    d.text((W // 2, 112), "8 CRIATURAS ORIGINALES  ·  ZONA DE SOMBRA NV 70-79  ·  TODOS A LA MISMA ESCALA QUE EL GATO  ·  DISEÑO PARA APROBAR",
+           font=f_e, fill=(200, 150, 255), anchor="mm")
+    suelo = H - 210
+    x = 40 + sep * esc
+    for (nombre, tipo, tam, fig, hace), w in zip(figs, anchos):
+        f2 = fig.resize((max(1, int(fig.width * esc)), max(1, int(fig.height * esc))), Image.LANCZOS)
+        if nombre == "Maine Coon":
+            f2.putalpha(f2.getchannel("A").point(lambda v: int(v * 0.75)))
+        cx = x + w / 2
+        som = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(som).ellipse((cx - f2.width * 0.5, suelo - 14, cx + f2.width * 0.5, suelo + 14), fill=(0, 0, 0, 120))
+        img.alpha_composite(som.filter(ImageFilter.GaussianBlur(8)))
+        img.alpha_composite(f2, (int(cx - f2.width / 2), suelo - f2.height))
+        d.text((cx, suelo + 40), nombre, font=f_n, fill=(240, 225, 255), anchor="mm")
+        d.text((cx, suelo + 78), tipo, font=f_e, fill=(190, 150, 240), anchor="mm")
+        d.text((cx, suelo + 108), hace, font=f_c, fill=(220, 200, 245), anchor="mm")
+        d.text((cx, suelo + 140), tam, font=f_e, fill=(255, 140, 160), anchor="mm")
+        x += w + sep * esc
+    ruta = os.path.join(carpeta, "oscuridad_diseno.png")
+    img.convert("RGB").save(ruta)
+    print(ruta, img.size)
+    detalle(carpeta)
+
+
+def detalle(carpeta):
+    """Cada uno de cerca (no a escala), para ver los detalles."""
+    f_n = je._fuente("cardo/Cardo-Bold.ttf", 34)
+    f_e = je._fuente("montserrat/Montserrat[wght].ttf", 19)
+    f_c = je._fuente("crimsontext/CrimsonText-Italic.ttf", 22)
+    CW, CH = 620, 700
+    W, H = CW * 4, CH * 2
+    img = je._fondo(W, H, (150, 90, 220), (6, 2, 14))
+    d = ImageDraw.Draw(img)
+    for i, (nombre, tipo, hace, fn) in enumerate(sorted(MONSTRUOS, key=lambda t: TAMANO[t[0]])):
+        m = fn()
+        je.girar(m, -70)
+        fig = je.vx.render(m, seed=3)
+        k = min((CW - 60) / fig.width, (CH - 190) / fig.height)
+        f2 = fig.resize((max(1, int(fig.width * k)), max(1, int(fig.height * k))), Image.LANCZOS)
+        cx, y0 = (i % 4) * CW + CW // 2, (i // 4) * CH
+        img.alpha_composite(f2, (int(cx - f2.width / 2), y0 + CH - 170 - f2.height))
+        d.text((cx, y0 + CH - 130), nombre, font=f_n, fill=(240, 225, 255), anchor="mm")
+        d.text((cx, y0 + CH - 92), tipo, font=f_e, fill=(190, 150, 240), anchor="mm")
+        d.text((cx, y0 + CH - 62), hace, font=f_c, fill=(220, 200, 245), anchor="mm")
+    ruta = os.path.join(carpeta, "oscuridad_detalle.png")
+    img.convert("RGB").save(ruta)
+    print(ruta, img.size)
+
+
+if __name__ == "__main__":
+    main()
