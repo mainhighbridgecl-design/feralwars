@@ -1326,6 +1326,185 @@
    "vida": 16440,
    "ataque": 458,
    "exp": 13267
+  },
+  {
+   "id": "cristalito",
+   "nombre": "Cristalito",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 60,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 3.4,
+   "alto": 0.667,
+   "radio": 0.542,
+   "alcance": 1.44,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "cuadros": true,
+   "hielo": "cria",
+   "vida": 4320,
+   "ataque": 370,
+   "exp": 2900
+  },
+  {
+   "id": "escarchito",
+   "nombre": "Escarchito",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 61,
+   "rango": "normal",
+   "agresivo": false,
+   "velocidad": 2.2,
+   "alto": 0.792,
+   "radio": 0.479,
+   "alcance": 1.38,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "cuadros": true,
+   "hielo": "rebote",
+   "vida": 4390,
+   "ataque": 376,
+   "exp": 2985
+  },
+  {
+   "id": "carambalo",
+   "nombre": "Carámbalo",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 63,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.0,
+   "alto": 1.25,
+   "radio": 0.312,
+   "alcance": 1.21,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "cuadros": true,
+   "hielo": "flota",
+   "vida": 4530,
+   "ataque": 388,
+   "exp": 3157
+  },
+  {
+   "id": "espectro_helado",
+   "nombre": "Espectro Helado",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 66,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.2,
+   "alto": 2.75,
+   "radio": 0.729,
+   "alcance": 1.63,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "cuadros": true,
+   "hielo": "espectro",
+   "vida": 4740,
+   "ataque": 406,
+   "exp": 3426
+  },
+  {
+   "id": "errante_glacial",
+   "nombre": "Errante Glacial",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 68,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 1.8,
+   "alto": 4.042,
+   "radio": 1.042,
+   "alcance": 1.94,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "cuadros": true,
+   "hielo": "puntas",
+   "vida": 4880,
+   "ataque": 418,
+   "exp": 3610
+  },
+  {
+   "id": "cristaracnido",
+   "nombre": "Cristarácnido",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 71,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 3.0,
+   "alto": 5.5,
+   "radio": 2.2,
+   "alcance": 3.1,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "cuadros": true,
+   "hielo": "arana",
+   "especial": "salto",
+   "vida": 20360,
+   "ataque": 567,
+   "exp": 19483
+  },
+  {
+   "id": "golem_glaciar",
+   "nombre": "Gólem de Glaciar",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 73,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 1.6,
+   "alto": 6.417,
+   "radio": 2.2,
+   "alcance": 3.1,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "cuadros": true,
+   "hielo": "golem",
+   "especial": "embestida",
+   "vida": 20920,
+   "ataque": 582,
+   "exp": 20467
+  },
+  {
+   "id": "vigia_sin_rostro",
+   "nombre": "Vigía Sin Rostro",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 76,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 1.4,
+   "alto": 7.917,
+   "radio": 1.833,
+   "alcance": 2.73,
+   "enfriamiento": 2.0,
+   "reaparece": 360,
+   "cuadros": true,
+   "hielo": "vigia",
+   "especial": "aullido",
+   "vida": 21760,
+   "ataque": 606,
+   "exp": 21988
   }
  ]
 }

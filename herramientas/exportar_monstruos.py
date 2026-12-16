@@ -32,6 +32,7 @@ ex = _cargar("exportar_3d", "exportar_3d.py")
 md = _cargar("monstruos_diseno", "monstruos_diseno.py")
 mj = _cargar("minijefes_monturas", "minijefes_monturas.py")
 mn = _cargar("minijefes_nuevos", "minijefes_nuevos.py")          # águila, hiena, armadillo, cangrejo ermitaño, pantera
+mh3 = _cargar("monstruos_hielo_3d", "monstruos_hielo_3d.py")    # los 8 de hielo del Glaciar (c_glaciar); modelos: ese script
 
 # id, nombre, función del diseño, zona, nivel (1..50), rango ("normal" | "minijefe" | "jefe"), agresivo, velocidad (bloques/s)
 MONSTRUOS = [
@@ -173,6 +174,18 @@ def main():
              "radio": round(radio, 3), "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 2.0,
              "reaparece": REAPARECE["minijefe"], "escala": escala, "cuadros": True, "especial": especial}
         d.update(stats(nivel, "minijefe"))
+        datos.append(d)
+    # Monstruos de hielo del Glaciar (diseños de monstruos_hielo.py, modelos y poses de monstruos_hielo_3d.py):
+    # "hielo" dice qué efecto vivo les pone juego3d/combate/vida_hielo.gd (partículas, luces, puntas, flotar...).
+    for (mid, nombre, nivel, rango, agresivo, vel, efecto, especial) in mh3.HIELO:
+        alto, radio = mh3.medidas_de(mid)
+        d = {"id": mid, "nombre": nombre, "zona": "c_glaciar", "zonas": ["c_glaciar"], "nivel": nivel, "rango": rango,
+             "agresivo": agresivo, "velocidad": vel, "alto": round(alto, 3), "radio": round(min(radio, 2.2), 3),
+             "alcance": round(max(1.2, min(radio, 2.2) + 0.9), 2), "enfriamiento": 1.6 if rango == "normal" else 2.0,
+             "reaparece": REAPARECE[rango] * (3 if mid == "vigia_sin_rostro" else 1), "cuadros": True, "hielo": efecto}
+        if especial:
+            d["especial"] = especial
+        d.update(stats(nivel, rango))
         datos.append(d)
     ruta = os.path.join(RAIZ, "juego", "datos", "monstruos.json")
     with open(ruta, "w", encoding="utf-8") as f:

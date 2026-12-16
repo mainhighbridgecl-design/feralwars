@@ -2747,152 +2747,152 @@
    "z": 527.21
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "cristalito",
    "x": 987.99,
    "z": -1.06
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "cristalito",
    "x": 987.7,
    "z": 4.23
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "cristalito",
    "x": 990.76,
    "z": 4.04
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "escarchito",
    "x": 970.49,
    "z": 7.18
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "escarchito",
    "x": 963.66,
    "z": 8.12
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "escarchito",
    "x": 969.95,
    "z": 4.46
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "carambalo",
    "x": 1049.0,
    "z": 25.54
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "carambalo",
    "x": 1057.49,
    "z": 30.92
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "carambalo",
    "x": 1060.83,
    "z": 38.16
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "espectro_helado",
    "x": 981.99,
    "z": 41.37
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "espectro_helado",
    "x": 981.96,
    "z": 46.22
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "espectro_helado",
    "x": 985.97,
    "z": 37.13
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "errante_glacial",
    "x": 1076.24,
    "z": 45.65
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "errante_glacial",
    "x": 1071.68,
    "z": 45.89
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "errante_glacial",
    "x": 1078.23,
    "z": 44.11
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "cristalito",
    "x": 945.63,
    "z": 96.92
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "cristalito",
    "x": 949.38,
    "z": 91.49
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "cristalito",
    "x": 952.31,
    "z": 94.01
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "escarchito",
    "x": 1012.15,
    "z": 91.37
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "escarchito",
    "x": 1015.72,
    "z": 87.95
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "escarchito",
    "x": 1006.88,
    "z": 91.99
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "carambalo",
    "x": 994.07,
    "z": 109.74
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "carambalo",
    "x": 987.85,
    "z": 104.32
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "carambalo",
    "x": 991.03,
    "z": 106.91
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "espectro_helado",
    "x": 899.13,
    "z": 122.28
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "espectro_helado",
    "x": 904.08,
    "z": 114.88
   },
   {
-   "tipo": "cabra_hielo",
+   "tipo": "espectro_helado",
    "x": 904.22,
    "z": 113.32
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "errante_glacial",
    "x": 1051.32,
    "z": 130.21
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "errante_glacial",
    "x": 1049.04,
    "z": 136.03
   },
   {
-   "tipo": "oso_glacial",
+   "tipo": "errante_glacial",
    "x": 1053.66,
    "z": 133.3
   },
@@ -5740,6 +5740,21 @@
    "tipo": "pantera_selva",
    "x": 994.5,
    "z": 220.5
+  },
+  {
+   "tipo": "cristaracnido",
+   "x": 1033.5,
+   "z": 55.5
+  },
+  {
+   "tipo": "golem_glaciar",
+   "x": 988.5,
+   "z": 133.5
+  },
+  {
+   "tipo": "vigia_sin_rostro",
+   "x": 928.5,
+   "z": 109.5
   }
  ]
 }

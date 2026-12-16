@@ -188,9 +188,14 @@ def golem_glaciar():
     return m
 
 
+SIN_RASTRO = False      # monstruos_hielo_3d.py lo pone en True: en el juego las puntas son un efecto (vida_hielo.gd)
+
+
 def _rastro_puntas(m, rnd):
     """Rastro al caminar: a su paso salen PUNTAS DE HIELO del suelo (las más grandes delante, a los lados grandes,
     detrás más chicas y quebradas). Lo usan el Espectro Helado (guardado) y el Errante Glacial."""
+    if SIN_RASTRO:
+        return
     # rastro al caminar: a su paso salen PUNTAS DE HIELO del suelo, a los dos lados y detrás de él. Las de al lado
     # (recién salidas) son altas y filosas, inclinadas hacia afuera; las de atrás se van achicando y quebrando.
     with je.en_parte(m, "rastro"):

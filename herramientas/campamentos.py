@@ -182,6 +182,12 @@ def main():
     for que, (T, celda, lejos_de, mazmorras, jefes, E, OX, OZ, SEM) in nuevos_mj:
         rn = random.Random(5300 + SEM)
         salida += list(_minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, rn, E, OX, OZ, lista_nuevos))
+    # los minijefes de hielo del Glaciar (Cristarácnido, Gólem de Glaciar, Vigía Sin Rostro; dic 2026), con su azar
+    hielo = [(m["id"], "c_glaciar") for m in lista if m.get("hielo") and m["rango"] != "normal"]
+    for que, (T, celda, lejos_de, mazmorras, jefes, E, OX, OZ, SEM) in nuevos_mj:
+        if que == "centro" and hielo:
+            rh = random.Random(6100 + SEM)
+            salida += list(_minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, rh, E, OX, OZ, hielo))
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump({"nota": "Campamentos extra para farmear (herramientas/campamentos.py). Se suman a los de mundo/indice.json.",
                    "monstruos": salida}, f, ensure_ascii=False, indent=1)

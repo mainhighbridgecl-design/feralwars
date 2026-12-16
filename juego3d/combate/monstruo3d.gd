@@ -96,6 +96,8 @@ var mult_furia := 1.0             # furia del lobo alfa: más rápido y ataca m�
 var _especial: Node = null
 const VIDA_ANIMAL := preload("res://juego3d/combate/vida_animal.gd")
 var _vida: RefCounted = null      # minijefes animales con partes: parpadean, orejas, cola, ruidos (vida_animal.gd)
+const VIDA_HIELO := preload("res://juego3d/combate/vida_hielo.gd")
+var _hielo: Node3D = null         # monstruos de hielo del Glaciar: escarcha, luces, puntas, estallido (vida_hielo.gd)
 
 
 func preparar(d: Dictionary, punto: Vector3) -> void:
@@ -138,6 +140,10 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 		_especial.name = "Especial"
 		_especial.preparar(self, str(d["especial"]))
 		add_child(_especial)
+	if d.has("hielo"):
+		_hielo = VIDA_HIELO.new()
+		_hielo.preparar(self, str(d["hielo"]), calidad_actual)
+		add_child(_hielo)
 	_angulo = randf() * TAU
 	_modelo.rotation.y = _angulo
 	_pos_previa = punto
@@ -231,6 +237,8 @@ func poner_calidad(n: int) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if _luz_jefe != null and is_instance_valid(_luz_jefe):
 		_luz_jefe.visible = n < 3
+	if _hielo != null and is_instance_valid(_hielo):
+		_hielo.poner_calidad(n)
 
 
 func _exit_tree() -> void:
