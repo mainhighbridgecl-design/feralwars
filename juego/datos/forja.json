@@ -21720,6 +21720,32 @@
   "epico": 2,
   "legendario": 3
  },
+ "sacar_carta_oro": 50,
+ "barra_carta": {
+  "normal": 500,
+  "minijefe": 60,
+  "jefe": 15
+ },
+ "refinado": {
+  "max": 10,
+  "exito": [
+   1,
+   1,
+   1,
+   1,
+   0.9,
+   0.75,
+   0.6,
+   0.45,
+   0.3,
+   0.2
+  ],
+  "bono_por_nivel": 0.1,
+  "oro_por_nivel": 10,
+  "comun_por_nivel": 2,
+  "esencia_desde": 6,
+  "falla_baja": 1
+ },
  "materiales_montura": [
   {
    "id": "mon_pluma_buho",
