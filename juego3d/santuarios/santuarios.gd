@@ -15,7 +15,7 @@ const HUD := preload("res://juego/hud/hud.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const CERCA := 110.0                 # a esta distancia del centro se arma el Círculo
 const LEJOS := 140.0                 # y a esta se borra
-const SIN_MONSTRUOS := 34.0          # puntos de monstruos apagados alrededor del centro
+const SIN_MONSTRUOS := 40.0          # puntos de monstruos apagados alrededor del centro
 const ESCALA_JEFE := 1.4             # tamaño de los jefes en la arena (el último, más grande)
 const ESCALA_ULTIMO := 1.7
 
