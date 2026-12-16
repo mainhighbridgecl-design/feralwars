@@ -303,23 +303,20 @@ def ojo_abismo():
         return (64, 40, 84) if h(x, y, z, 6) > 0.5 else (52, 32, 70)
     bola(m, 0, 26, 0, 8.5, 8.5, 8.5, globo)
     PULPO = [(40, 22, 58), (56, 30, 80), (30, 16, 44), (72, 40, 100)]
-    # muchos tentáculos grandes y gordos que salen por los LADOS (y algunos por abajo) y se abren como los de un alien:
-    # primero hacia afuera, después se arquean y caen. Ninguno sale por delante: el ojo queda a la vista.
-    TENT = [(-150, 28, 0), (-115, 22, 0), (-80, 27, 0), (-55, 19, 0), (55, 19, 0), (80, 27, 0), (115, 22, 0),
-            (150, 28, 0), (180, 21, 0), (-100, 14, 1), (100, 14, 1)]          # (ángulo desde el frente, altura, ¿de abajo?)
-    for k, (ang, alt, abajo) in enumerate(TENT):
+    # muchos tentáculos grandes y gordos que salen por los COSTADOS del ojo y se quedan en el aire, ondulando hacia
+    # afuera como los de un alien (ninguno sale por abajo ni toca el suelo; ninguno sale por delante: el ojo se ve).
+    TENT = [(-70, 31), (-90, 25), (-110, 19), (-130, 28), (-150, 22), (70, 31), (90, 25), (110, 19), (130, 28),
+            (150, 22), (180, 27)]                                                     # (ángulo desde el frente, altura)
+    for k, (ang, alt) in enumerate(TENT):
         a = math.radians(90 - ang)                                                    # 0° = frente (+Z)
         dx, dz = math.cos(a), math.sin(a)
-        rb = 9.5 if not abajo else 6.0
-        b = (dx * rb, alt, dz * rb)
+        b = (dx * 9.5, alt, dz * 9.5)
         pieza(m, "tent%d" % k, b)
-        if abajo:
-            p1 = (dx * 16, alt - 4, dz * 16)
-            p2 = (dx * 21, 1.0, dz * 21 + 2)
-        else:
-            alcance = 21 + (k % 3) * 2.5
-            p1 = (dx * (alcance * 0.75), alt + 5 + (k % 2) * 3, dz * (alcance * 0.75))   # hacia afuera y un poco arriba
-            p2 = (dx * alcance + dz * 3, max(2.0, alt - 14 - (k % 3) * 3), dz * alcance - dx * 3)   # y cae curvándose
+        alcance = 19 + (k % 3) * 3
+        ola = 4.5 if k % 2 else -4.5                                                  # unos ondulan hacia arriba, otros hacia abajo
+        p1 = (dx * alcance * 0.55, alt + ola, dz * alcance * 0.55)
+        p2 = (dx * alcance, alt - ola * 0.6 + 1.5, dz * alcance)
+        abajo = 0
         largo = 1.0
         pts = curva(b, p1, p2, 22)
         n = len(pts)
@@ -336,6 +333,10 @@ def ojo_abismo():
                 q = (p[0] + t * dz * r * 0.9, p[1] - r * 0.8, p[2] - t * dx * r * 0.9)     # por debajo, en dos hileras
                 bola(m, q[0], q[1], q[2], max(0.5, r * 0.35), max(0.5, r * 0.35), max(0.5, r * 0.35),
                      lambda x, y, z: VIOLETA[1] if h(x, y, z, 72) > 0.4 else VIOLETA[2])
+    pieza(m, "suelo")
+    for _ in range(90):                                                               # su sombra en el suelo: flota alto
+        a, r = rnd.uniform(0, math.tau), 9 * math.sqrt(rnd.random())
+        m.put(math.cos(a) * r, 0, math.sin(a) * r, SOMBRA[3])
     pieza(m, "fuera")
     for _ in range(30):
         m.put(rnd.uniform(-14, 14), rnd.uniform(10, 46), rnd.uniform(-14, 14), VIOLETA[2])
