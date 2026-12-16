@@ -644,8 +644,8 @@ def vigia_sin_rostro():
 # La Sierpe Gélida (sierpe_gelida) quedó fuera de la lista; se guarda por si sirve en otra zona.
 # La Medusa de Aurora (medusa_aurora) gustó, pero no como monstruo de hielo: queda guardada para otro elemento.
 # Altura de cada uno respecto al Maine Coon (la pidió el diseño: 16 dic 2026).
-TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristarácnido": 1.8, "Cristalito": 0.35, "Errante Glacial": 1.5, "Espectro Helado": 1.5,
-          "Gólem de Glaciar": 2.5, "Vigía Sin Rostro": 4.0}
+TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristarácnido": 3.0, "Cristalito": 0.35, "Errante Glacial": 2.2,
+          "Espectro Helado": 1.5, "Gólem de Glaciar": 3.5, "Vigía Sin Rostro": 4.3}
 
 
 def escalar(m, f):
