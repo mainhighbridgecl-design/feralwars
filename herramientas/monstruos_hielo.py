@@ -90,100 +90,101 @@ def carambalo():
     return m
 
 
-# ============================================================================= 5. Gólem de Glaciar (bloques de hielo, el que da miedo)
-# Una mole hecha de bloques de hielo macizo apilados como un glaciar roto, encorvada hacia adelante. En el pecho se le
-# abre una boca enorme y dentada, con carámbanos como colmillos arriba y abajo y un fondo azul oscuro que brilla, como
-# si se tragara a la gente. Dentro de los bloques del cuerpo se ven siluetas oscuras atrapadas en el hielo. La cabeza
-# es un bloque chico hundido entre los hombros, con dos rendijas de luz fría y grietas. Los brazos cuelgan hasta el
-# suelo y terminan en puños que son pedazos de glaciar con púas. Por las uniones de los bloques sale vaho helado.
+# ============================================================================= 5. Gólem de Glaciar (glaciar vivo, irregular)
+# Nada de cajas: es un pedazo de glaciar que se levantó. El cuerpo son peñascos de hielo viejo, redondeados por el
+# viento y desparejos, más oscuros por dentro y blancos de escarcha arriba. De todas partes le brotan racimos de
+# cristales de hielo afilados: del pecho, de la espalda (como una cordillera), de los hombros y de los antebrazos.
+# Entre los peñascos tiene gemas de hielo incrustadas que brillan (celestes y una violeta en el pecho, su corazón).
+# Encorvado y asimétrico: el brazo derecho es más grande y arrastra un puño de peñasco con cristales. La cabeza es
+# un peñasco chico, hundido, con dos ojos de luz fría en una grieta. El vaho le sale por las rajas.
 def golem_glaciar():
     m = nuevo()
     je.ESC = 1.3
     rnd = random.Random(71)
-    OSCURO = [(20, 40, 80), (14, 28, 60)]
+    GEMA = [(200, 250, 255), (110, 220, 255), (60, 160, 240)]
+    CORAZON = [(240, 220, 255), (190, 150, 255), (130, 90, 230)]
 
-    def bloque(x0, y0, z0, w, hh, d, oscuro=False, atrapado=False):
-        """Un bloque de hielo: filos blancos, caras celestes con vetas y, si oscuro, el corazón azul profundo."""
-        x0, y0, z0 = round(x0), round(y0), round(z0)
-        for x in range(x0, x0 + w):
-            for y in range(y0, y0 + hh):
-                for z in range(z0, z0 + d):
-                    ex = x in (x0, x0 + w - 1); ey = y in (y0, y0 + hh - 1); ez = z in (z0, z0 + d - 1)
-                    if not (ex or ey or ez):
-                        continue                                                      # hueco por dentro: solo la cáscara
-                    filo = (ex + ey + ez) >= 2
-                    # hielo viejo y profundo: casi negro azulado, con filos celestes gastados y grietas que brillan
-                    if filo:
-                        col = HIELO[2] if h(x, y, z, 41) > 0.35 else HIELO[3]
-                    elif h(x, y, z, 42) > 0.9:
-                        col = (150, 235, 255)                                         # grietas que brillan
-                    elif oscuro:
-                        col = OSCURO[1] if h(x, y, z, 43) > 0.4 else (8, 16, 36)
-                    else:
-                        col = HIELO[4] if h(x, y, z, 43) > 0.5 else OSCURO[0]
-                    m.put(x, y, z, col)
-        if atrapado:                                                                  # silueta de alguien atrapado en el hielo
-            cx, cz = x0 + w // 2, z0 + d - 1
-            for (dx, dy) in ((0, 1), (0, 2), (0, 3), (-1, 2), (1, 2), (0, 4), (-1, 0), (1, 0), (-1, 5), (0, 5), (1, 5), (0, 6)):
-                if y0 < y0 + dy + 1 < y0 + hh:
-                    m.put(cx + dx, y0 + 1 + dy, cz, OSCURO[1])
+    def roca(x, y, z):
+        """Hielo de glaciar: escarcha blanca arriba, azul profundo abajo y por dentro, vetas y grietas que brillan."""
+        n = h(x, y, z, 51)
+        if h(x, y, z, 52) > 0.95:
+            return (160, 238, 255)                                                     # grieta que brilla
+        if n > 0.93 or (y > 44 and n > 0.6):
+            return NIEVE[0]                                                            # escarcha pegada (más arriba)
+        ruido = h(math.floor(x / 3.5), math.floor(y / 3.5), math.floor(z / 3.5), 53)
+        return [HIELO[3], HIELO[4], HIELO[4], (24, 60, 130), (16, 40, 96)][int(ruido * 4.99)]
 
-    # piernas: columnas de bloques, anchas y cortas
-    for sx in (-1, 1):                                                                 # piernas cortas y gruesas, separadas
-        bloque(sx * 7 - 4.5, 0, -2.5, 9, 6, 9)
-        bloque(sx * 7 - 4, 6, -2, 8, 10, 8, oscuro=True)
-    # cadera y torso: bloques desparejos que se van echando hacia adelante (encorvado, como si se te viniera encima)
-    bloque(-9, 16, -4, 18, 6, 9)
-    bloque(-11, 22, -4, 22, 12, 11, oscuro=True, atrapado=True)
-    bloque(-10, 34, -1, 20, 7, 11, atrapado=True)
-    bloque(-12, 40, 1, 24, 6, 11)                                                     # lomo alto, encorvado hacia adelante
-    bloque(-7, 25, -8, 14, 13, 4, atrapado=True)                                      # espalda
-    # la boca del pecho: enorme, abierta, con el fondo que brilla y colmillos de carámbano que salen hacia afuera
-    FRENTE = 6
-    for x in range(-9, 10):
-        for y in range(22, 35):
-            d = (x / 9.0) ** 2 + ((y - 28.5) / 6.0) ** 2
-            if d <= 1:
-                col = (2, 4, 10) if d > 0.45 else ((120, 230, 255) if d < 0.12 else (40, 140, 220))   # garganta que brilla
-                m.put(x, y, FRENTE, col)
-                m.put(x, y, FRENTE - 1, (2, 4, 10))
-            elif d <= 1.3:
-                m.put(x, y, FRENTE, HIELO[1] if h(x, y, 0, 5) > 0.3 else BLANCO)      # labio de hielo roto
-    for k in range(8):
-        x = -7.5 + k * 2.1
-        cristal(m, (x, 34, FRENTE + 0.5), (x + 0.3, 29 - (k % 2) * 2, FRENTE + 3), 1.2)   # colmillos de arriba
-        cristal(m, (x + 1, 22.5, FRENTE + 0.5), (x + 1.2, 26.5 + (k % 2) * 1.5, FRENTE + 2.5), 1.0)   # de abajo
-    # hombros: bloques enormes, cada uno con una sola esquirla gigante y torcida hacia afuera (nada de almenas)
-    for sx in (-1, 1):
-        bloque(sx * 15 - 5, 38, -2, 10, 8, 10)
-        cristal(m, (sx * 15, 46, 1), (sx * 25, 58, -4), 3.0)
-        cristal(m, (sx * 13, 46, -1), (sx * 17, 52, -8), 1.6)
-    cristal(m, (-3, 46, 3), (-6, 60, -6), 2.6)                                         # dos esquirlas quebradas en el lomo,
-    cristal(m, (4, 46, 2), (9, 54, -5), 2.0)                                           # desparejas
-    # cabeza: bloque chico hundido entre los hombros, muy adelante y bajo, con dos rendijas de luz fría
-    bloque(-4.5, 39, 9, 9, 7, 7, oscuro=True)
-    for sx in (-1, 1):
-        m.box(sx * 2.4 - (2.5 if sx < 0 else 0), 41, 15.6, 2.5, 2, 1, (150, 235, 255))  # rendijas de luz fría
-        m.put(sx * 2.4 - (1 if sx < 0 else -1), 42, 15.8, BLANCO)
-    for k in range(5):                                                                # grieta que le cruza la cara
-        m.put(-2 + k, 44.5 - k * 0.6, 15.6, (170, 240, 255))
-    # brazos: cadenas de bloques que cuelgan hasta el suelo, y puños de glaciar con púas
-    for sx in (-1, 1):
-        bloque(sx * 17 - 3.5, 26, 0, 7, 10, 7, oscuro=True)                            # brazo
-        bloque(sx * 18 - 3.5, 15, 2, 7, 11, 7)                                         # antebrazo
-        bloque(sx * 18.5 - 5.5, 2, 2, 11, 13, 11, atrapado=True)                       # puño enorme
-        for k in range(6):
-            a = math.tau * k / 6
-            cristal(m, (sx * 18.5 + math.cos(a) * 5, 8 + (k % 3) * 2, 7.5 + math.sin(a) * 5),
-                    (sx * 18.5 + math.cos(a) * 9, 9 + (k % 3) * 2.5, 7.5 + math.sin(a) * 9), 1.3)
-    # vaho helado saliendo de las uniones y de la boca, y el suelo rajado a sus pies
+    def penasco(c, r, achata=(1, 1, 1)):
+        """Un peñasco irregular: varias bolas desparejas pegadas (no una esfera perfecta)."""
+        bola(m, *c, r * achata[0], r * achata[1], r * achata[2], roca)
+        for _ in range(3):
+            d = (rnd.uniform(-1, 1) * r * 0.55, rnd.uniform(-0.6, 0.8) * r * 0.5, rnd.uniform(-1, 1) * r * 0.55)
+            rr = r * rnd.uniform(0.5, 0.75)
+            bola(m, c[0] + d[0], c[1] + d[1], c[2] + d[2], rr, rr * 0.9, rr, roca)
+
+    def racimo(c, hacia, n, largo, r):
+        """Racimo de cristales que brota de un punto, abiertos en abanico alrededor de la dirección `hacia`."""
+        L = math.sqrt(sum(v * v for v in hacia)) or 1
+        hx, hy, hz = (v / L for v in hacia)
+        for k in range(n):
+            j = (rnd.uniform(-0.55, 0.55), rnd.uniform(-0.35, 0.45), rnd.uniform(-0.55, 0.55))
+            dx, dy, dz = hx + j[0], hy + j[1], hz + j[2]
+            LL = math.sqrt(dx * dx + dy * dy + dz * dz) or 1
+            la = largo * rnd.uniform(0.75, 1.2) * (1.35 if k == 0 else 1) * 1.25
+            cristal(m, c, (c[0] + dx / LL * la, c[1] + dy / LL * la, c[2] + dz / LL * la), r * rnd.uniform(0.85, 1.15) * (1.4 if k == 0 else 1) * 1.3)
+
+    def gema(c, r, cols):
+        bola(m, *c, r, r * 1.2, r, lambda x, y, z: cols[0] if (y - c[1]) > r * 0.3 else (cols[1] if (x - c[0]) > 0 else cols[2]))
+
+    # piernas: dos pilares de peñascos, gruesos y cortos, una más adelantada
+    for sx, ad in ((-1, 2), (1, -2)):
+        penasco((sx * 7, 4, ad), 5.2, (1.1, 0.9, 1.1))
+        penasco((sx * 6.5, 12, ad * 0.5), 5.6)
+    # cadera y torso: peñascos grandes desparejos, encorvado hacia adelante
+    penasco((0, 20, -1), 9, (1.1, 0.8, 0.9))
+    penasco((0, 30, 2), 11.5, (1.15, 0.95, 0.9))
+    penasco((-3, 39, 5), 9.5, (1.2, 0.8, 0.95))                                        # joroba hacia adelante
+    # hombros desparejos: el derecho más alto y grande
+    penasco((-13, 38, 3), 6.5)
+    penasco((14, 41, 4), 8.0)
+    # cabeza: peñasco chico hundido entre los hombros, muy adelante, con una grieta con dos ojos de luz fría
+    penasco((0, 40, 13), 5.0, (1.0, 0.85, 1.0))
+    for sx in (-1, 1):                                                                 # ojos rasgados y enojados, bajo una ceja de hielo
+        for k in range(3):
+            m.put(sx * (1.2 + k), 40 + k * 0.5, 18.2, (190, 250, 255) if k else BLANCO)
+        cono(m, (sx * 1, 42, 17.5), (sx * 5, 44.5, 16), 1.0, HIELO[1])                  # ceja de cristal, hacia arriba y afuera
+    for x in range(-2, 3):                                                             # boca: una raja oscura con colmillitos
+        m.put(x, 37.6, 18, (6, 12, 30))
+    for x in (-1.5, 1.5):
+        m.put(x, 37, 18.2, BLANCO)
+    racimo((0, 44, 12), (0, 1, -0.4), 3, 6, 1.0)                                        # cristalitos sobre la cabeza
+    # brazos: el izquierdo normal, el derecho enorme, que arrastra un puño de peñasco
+    tubo(m, [(-14, 36, 4), (-17, 27, 7), (-18, 18, 10)], [4.2, 3.6, 3.4], roca)
+    penasco((-18, 15, 11), 5.0)
+    tubo(m, [(15, 38, 5), (20, 28, 8), (21, 15, 11)], [5.2, 4.6, 4.4], roca)
+    penasco((21, 8, 12), 7.5)                                                           # puño enorme, casi en el suelo
+    # gemas incrustadas por distintas partes, y el corazón violeta en el pecho
+    gema((0, 31, 12.5), 2.6, CORAZON)
+    for c in ((-8, 24, 9), (9, 34, 10), (-12, 40, 8), (16, 44, 9), (-17, 25, 11), (20, 22, 13), (4, 18, 8), (-6, 12, 6), (11, 26, 10), (-3, 22, 9), (22, 33, 9)):
+        gema(c, rnd.uniform(1.3, 2.0), GEMA)
+    # racimos de cristales que le brotan: pecho, espalda (cordillera), hombros, antebrazos, puño y piernas
+    racimo((5, 32, 10), (1, 0.4, 1), 4, 9, 1.4)                                         # pecho
+    racimo((-6, 27, 9), (-0.8, 0.2, 1), 3, 7, 1.1)
+    for k, (x, y, z) in enumerate(((-6, 44, -4), (2, 46, -5), (8, 44, -3), (-2, 40, -8), (5, 37, -9), (-9, 36, -6))):
+        racimo((x, y, z), (x * 0.15, 1, -0.9), 3, 9 + (k % 3) * 3, 1.6)                 # cordillera de la espalda
+    racimo((-14, 43, 2), (-0.6, 1, -0.2), 4, 9, 1.4)                                    # hombro izquierdo
+    racimo((16, 47, 3), (0.5, 1, -0.3), 5, 13, 1.8)                                     # hombro derecho, el más grande
+    racimo((-18, 22, 9), (-1, 0.3, 0.3), 3, 6, 1.0)                                     # antebrazo izquierdo
+    racimo((22, 18, 10), (1, 0.6, 0), 4, 8, 1.3)                                        # antebrazo derecho
+    racimo((21, 12, 17), (0.3, 0.5, 1), 4, 7, 1.3)                                      # puño
+    racimo((-9, 13, 2), (-1, 0.5, 0.2), 2, 5, 0.9)                                      # pierna
+    # vaho helado por las rajas y escarcha en el suelo
     for _ in range(50):
-        p = rnd.choice(((-12, 38, 4), (12, 38, 4), (-18, 15, 6), (18, 15, 6)))
-        m.put(p[0] + rnd.uniform(-3, 3), p[1] + rnd.uniform(-2, 6), p[2] + rnd.uniform(0, 6), NIEVE[2] if rnd.random() < 0.6 else HIELO[1])
-    for k in range(10):
-        a = math.tau * k / 10
-        for t in range(10, 26, 2):
-            m.put(math.cos(a + t * 0.04) * t, 0, math.sin(a + t * 0.04) * t * 0.8, (170, 240, 255) if t % 4 else HIELO[3])
+        p = rnd.choice(((0, 34, 12), (-12, 40, 6), (15, 44, 6), (21, 12, 14)))
+        m.put(p[0] + rnd.uniform(-3, 3), p[1] + rnd.uniform(0, 6), p[2] + rnd.uniform(0, 4), NIEVE[2] if rnd.random() < 0.6 else HIELO[1])
+    for _ in range(220):
+        a, r = rnd.uniform(0, math.tau), 20 * math.sqrt(rnd.random())
+        m.put(math.cos(a) * r, 0, math.sin(a) * r * 0.8, HIELO[1] if rnd.random() < 0.5 else BLANCO)
     return m
 
 
