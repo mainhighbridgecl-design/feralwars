@@ -169,6 +169,18 @@ def espectro_ventisca():
     for _ in range(26):                                                               # copos que se arremolinan alrededor
         a, r = rnd.uniform(0, math.tau), rnd.uniform(6, 12)
         m.put(math.cos(a) * r, rnd.uniform(8, 40), math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
+    # el espectro flota más alto (para que se vea sobre las puntas): se sube todo lo dibujado hasta acá
+    sube = round(12 * je.ESC)
+    viejo = m.v
+    nuevo_v = je.VoxConPartes()
+    for (x, y, z), c in viejo.items():
+        nuevo_v.parte = viejo.partes.get((x, y, z), "cuerpo")
+        nuevo_v[(x, y + sube, z)] = c
+    nuevo_v.parte = "cuerpo"
+    m.v = nuevo_v
+    for _ in range(60):                                                               # estela de niebla helada entre él y el suelo
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(1, 6)
+        m.put(math.cos(a) * r, rnd.uniform(1, 12), math.sin(a) * r, NIEVE[2] if rnd.random() < 0.6 else HIELO[2])
     # rastro al caminar: a su paso salen PUNTAS DE HIELO del suelo, a los dos lados y detrás de él. Las de al lado
     # (recién salidas) son altas y filosas, inclinadas hacia afuera; las de atrás se van achicando y quebrando.
     with je.en_parte(m, "rastro"):
