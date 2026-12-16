@@ -90,7 +90,7 @@ def carambalo():
     return m
 
 
-# ============================================================================= 4. Espectro de Ventisca (sombrío)
+# ============================================================================= 4. Espectro Helado (sombrío; antes Espectro de Ventisca)
 # Una figura alta y flaca que flota, envuelta en un manto negro azulado rígido de escarcha, roto en jirones que se
 # deshacen en niebla helada. Bajo la capucha no hay cara: solo oscuridad y dos puntos de luz fría muy pequeños.
 # Del borde de la capucha y de las mangas cuelgan carámbanos. Las manos son huesudas, de hielo, con dedos largos como
@@ -169,7 +169,36 @@ def espectro_ventisca():
     for _ in range(26):                                                               # copos que se arremolinan alrededor
         a, r = rnd.uniform(0, math.tau), rnd.uniform(6, 12)
         m.put(math.cos(a) * r, rnd.uniform(8, 40), math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
+    # rastro al caminar: flota y el suelo se congela bajo él; detrás va quedando una franja de hielo oscuro que se
+    # quiebra en placas, con grietas que brillan y astillas que se levantan (en el juego: placas que aparecen bajo él
+    # y se quiebran y derriten unos segundos después; ver RASTRO_ESPECTRO)
+    with je.en_parte(m, "rastro"):
+        for z in range(-34, 8):
+            t = (8 - z) / 42.0                                                        # 0 bajo él, 1 al final del rastro
+            ancho = 7 - t * 2.5
+            for x in range(int(-ancho), int(ancho) + 1):
+                if t > 0.55 and h(x, 0, z, 11) < (t - 0.55) * 1.6:
+                    continue                                                          # el final del rastro ya se va derritiendo
+                placa = (math.floor((x + 20) / 3.5) * 7 + math.floor((z + 40) / 3.5)) % 5
+                grieta = (abs((x + 20) % 3.5) < 0.6) or (abs((z + 40) % 3.5) < 0.6)
+                if grieta:
+                    col = (170, 240, 255) if t < 0.5 else HIELO[2]                    # grietas que brillan (más cerca, más)
+                else:
+                    col = [(44, 60, 92), (56, 76, 112), (36, 48, 76), (70, 96, 136), (50, 66, 100)][placa]
+                m.put(x, 0, z, col)
+        for k in range(16):                                                           # astillas de hielo que se levantan al quebrarse
+            z = rnd.uniform(-30, 2)
+            x = rnd.uniform(-5, 5)
+            alto = rnd.uniform(1.5, 4.5) * (1 - (2 - z) / 40)
+            cristal(m, (x, 0, z), (x + rnd.uniform(-1, 1), alto, z - rnd.uniform(0, 1.5)), 0.6)
     return m
+
+
+# Cómo se ve el rastro del Espectro Helado en el juego (para cuando pase a 3D):
+#   cada 0,25 s deja bajo él una placa de hielo oscuro de 1,2 bloques con grietas que brillan; la placa dura 2,5 s,
+#   a los 1,5 s se quiebra (las grietas se abren y saltan 3-4 astillas) y en el último segundo se derrite.
+#   Los jugadores que pisan el rastro quedan lentos (20%) mientras están encima.
+RASTRO_ESPECTRO = {"cada": 0.25, "ancho_bloques": 1.2, "dura": 2.5, "se_quiebra": 1.5, "lento_pct": 20}
 
 
 # ============================================================================= 5. Gólem de Glaciar (el tanque)
@@ -526,7 +555,7 @@ def vigia_sin_rostro():
 # La Sierpe Gélida (sierpe_gelida) quedó fuera de la lista; se guarda por si sirve en otra zona.
 # La Medusa de Aurora (medusa_aurora) gustó, pero no como monstruo de hielo: queda guardada para otro elemento.
 # Altura de cada uno respecto al Maine Coon (la pidió el diseño: 16 dic 2026).
-TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristálido": 1.8, "Cristalito": 0.35, "Espectro de Ventisca": 1.5,
+TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristálido": 1.8, "Cristalito": 0.35, "Espectro Helado": 1.5,
           "Gólem de Glaciar": 2.5, "Vigía Sin Rostro": 4.0}
 
 
@@ -555,7 +584,7 @@ def con_tamano(nombre, fn, alto_gato):
     return escalar(m, TAMANO[nombre] * alto_gato / (max(ys) - min(ys) + 1))
 
 
-# Escarchito, Espectro de Ventisca y Gólem de Glaciar son las bases que se repiten (con cambios) en los otros
+# Escarchito, Espectro Helado y Gólem de Glaciar son las bases que se repiten (con cambios) en los otros
 # elementos: no cambiarlos sin avisar.
 def cristalito():
     return cristalido(cria=True)
@@ -566,7 +595,7 @@ MONSTRUOS = [
     ("Carámbalo", "racimo de carámbanos · tirador", "Flota lejos y dispara carámbanos", carambalo),
     ("Cristálido", "araña de cristal · emboscada", "Se entierra en la nieve y salta encima", cristalido),
     ("Cristalito", "cría de Cristálido · en enjambre", "Salen en montón del nido de la madre", cristalito),
-    ("Espectro de Ventisca", "fantasma de nieve · mago", "Su farol te va congelando si te quedas cerca", espectro_ventisca),
+    ("Espectro Helado", "fantasma de hielo · mago", "Congela el suelo al pasar; su farol te roba el calor", espectro_ventisca),
     ("Vigía Sin Rostro", "gigante de hielo negro · raro", "Camina hacia ti sin parar; si te agarra, te congela", vigia_sin_rostro),
     ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
 ]
