@@ -10,6 +10,7 @@ import importlib.util, io, contextlib, math, os, random, sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
+sys_args = sys.argv[1:]
 sys.argv = sys.argv[:1]
 _s = importlib.util.spec_from_file_location("jefes_elementales", os.path.join(AQUI, "jefes_elementales.py"))
 je = importlib.util.module_from_spec(_s)
@@ -499,7 +500,274 @@ def arcangel_guerrera():
     return m
 
 
-def ala(m, sx, rnd, raiz=None, esc=1.0, giro=0.0, inclina=28.0):
+# ----------------------------------------------------------------------------- el Heraldo del Cénit
+# El mensajero del sol en su punto más alto: un ser enorme (4,4 gatos) que FLOTA, sin pies, envuelto en un manto
+# blanco de pliegues que se deshace en luz hacia el suelo. Seis alas de sol (blancas en la raíz y doradas en la punta):
+# el par alto, alzado; el del medio, abierto; el de abajo, caído junto al manto (como un serafín). Rostro: una máscara
+# de oro serena, de ojos cerrados, bajo un velo blanco y una corona de rayos. Detrás, la Rueda del Cénit: un sol
+# con 32 rayos y dos aros que se cruzan (un astrolabio). En la derecha, el Estandarte del Cénit (lanza alta con punta
+# alada y un estandarte con el sol); en la izquierda, alzada, una esfera de sol con sus anillos: con ella ataca de lejos.
+
+def heraldo_del_cenit():
+    m = nuevo()
+    rnd = random.Random(11)
+    TELA = [(255, 254, 250), (244, 240, 232), (226, 220, 208), (200, 192, 180)]
+
+    def tela(x, y, z):
+        return TELA[0] if h(x // 4, y // 5, z // 4, 5) > 0.5 else TELA[1]
+
+    # --------------------------------------------------------------- manto: cono de pliegues que se deshace en luz
+    pieza(m, "manto", (0, 78, 0))
+    for y in range(12, 80):
+        t = (80 - y) / 68.0                                  # 0 arriba (cintura), 1 abajo (ruedo)
+        r0 = 11.5 + 16 * t ** 1.3
+        pasos = int(r0 * 7.5)
+        for k in range(pasos):
+            a = math.tau * k / pasos
+            pl = 1.0 + 0.09 * math.sin(a * 11 + t * 2.0) * (0.3 + t)        # pliegues
+            r = r0 * pl
+            # bordado: dos líneas de oro al frente, una greca en el ruedo y una banda celeste
+            frente = abs(math.sin(a)) > 0.985 and math.sin(a) > 0
+            if y < 18:
+                col = ORO[1] if (k + y) % 4 else LUZ[2]
+            elif y < 21:
+                col = CELESTE[2]
+            elif frente or (abs(abs(a - math.pi / 2) - 0.32) < 0.03):
+                col = ORO[1]
+            else:
+                sombra = math.sin(a * 11 + t * 2.0) < -0.4
+                col = TELA[2] if sombra else tela(math.cos(a) * r, y, math.sin(a) * r)
+            for g in (0, 1):
+                punto(m, (math.cos(a) * (r - g), y, math.sin(a) * (r - g) * 0.8), col)
+    # el ruedo se deshace en luz: hilos que bajan al suelo
+    for k in range(40):
+        a = math.tau * k / 40 + rnd.uniform(-0.05, 0.05)
+        r = 27.0 * rnd.uniform(0.95, 1.05)
+        largo = rnd.uniform(4, 11)
+        for i in range(int(largo)):
+            col = LUZ[1] if i < largo * 0.5 else (LUZ[2] if i % 2 else ORO[0])
+            punto(m, (math.cos(a) * r, 11 - i, math.sin(a) * r * 0.8), col)
+
+    # --------------------------------------------------------------- torso: coraza de oro con el sol, estola y cinto
+    pieza(m, "cuerpo", (0, 80, 0))
+
+    def coraza(x, y, z, u):
+        if u[2] > 0.3:
+            d = math.hypot(x, y - 98)
+            if d < 2.6:
+                return LUZ[0]
+            if d < 4.2:
+                return LUZ[2]
+            if d < 9.5 and abs(((math.degrees(math.atan2(y - 98, x)) + 11.25) % 22.5) - 11.25) < 11.25 * (1 - (d - 4.2) / 5.3):
+                return ORO[1]                                # rayos del sol grabado
+            if d < 9.5:
+                return ORO[3]
+        if abs(u[1]) > 0.8:
+            return ORO[2]
+        return ORO[2] if h(x // 3, y // 3, z // 3, 2) > 0.5 else ORO[1]
+    caparazon(m, (0, 96, 0), (13.0, 16.0, 9.5), coraza, grosor=2.6, solo_si=lambda x, y, z, u: y > 80)
+    lleno(m, (0, 82, 0), (12.5, 3.0, 9.5), lambda x, y, z, u: ORO[3] if (x + z) % 3 else ORO[1])        # cinto
+    for sx in (-1, 1):                                       # estola celeste cruzada con flecos de oro
+        for i in range(36):
+            t = i / 35
+            y = 110 - t * 46
+            x = sx * (6 + math.sin(t * 2.2) * 2)
+            for w in range(-2, 3):
+                col = ORO[1] if abs(w) == 2 else (CELESTE[2] if (i // 4) % 2 else CELESTE[3])
+                punto(m, (x + w, y, 10.5 - t * 0.5 + (0 if y > 80 else 3 * (80 - y) / 30)), col)
+        je.cono(m, (sx * 6, 64, 14), (sx * 6, 58, 15), 1.2, lambda x, y, z: ORO[1])
+    # cuello alto de tela
+    je.tubo(m, [(0, 110, 0), (0, 116, 0)], [7.0, 6.2], lambda x, y, z: TELA[1])
+
+    # --------------------------------------------------------------- hombreras de sol (rayos hacia arriba)
+    for sx in (-1, 1):
+        lado = "d" if sx > 0 else "i"
+        pieza(m, "hombro_" + lado, (sx * 15, 108, 0))
+        c = (sx * 16, 108, 0)
+        caparazon(m, c, (8.5, 6.0, 8.0), lambda x, y, z, u: ORO[1] if u[1] > 0.35 else ORO[2], grosor=2.0,
+                  solo_si=lambda x, y, z, u: u[1] > -0.5)
+        for k in range(7):
+            a = math.radians(10 + k * 22)
+            b = (c[0] + sx * math.cos(a) * 6, c[1] + 3 + math.sin(a) * 4, c[2] - 1)
+            L = 11 if k % 2 == 0 else 7
+            je.cono(m, b, (b[0] + sx * math.cos(a) * L, b[1] + math.sin(a) * L + 2, b[2] - 2), 1.6 if k % 2 == 0 else 1.1,
+                    lambda x, y, z: LUZ[2] if k % 2 == 0 else ORO[1], r1=0.3)
+
+    # --------------------------------------------------------------- brazos con mangas anchas
+    def manga(hom, codo, mano, lado):
+        pieza(m, "brazo_" + lado, hom)
+        je.tubo(m, [hom, codo], [5.0, 5.4], lambda x, y, z: tela(x, y, z))
+        pieza(m, "antebrazo_" + lado, codo)
+        # manga acampanada con el borde de oro
+        eje = norm(V(mano, codo))
+        for i in range(14):
+            t = i / 13
+            cen = suma(codo, V(mano, codo), t * 0.85)
+            r = 5.4 + t * 3.0
+            anillo(m, cen, r, norm(cruz(eje, (0, 1, 0.001))), norm(cruz(eje, cruz(eje, (0, 1, 0.001)))),
+                   lambda a, d, t=t: ORO[1] if t > 0.86 else (TELA[0] if math.sin(a * 6) > -0.3 else TELA[2]),
+                   grosor=0.5, ancho=1.2)
+        lleno(m, mano, (3.0, 3.4, 3.0), lambda x, y, z, u: ORO[2])               # guante de oro
+    # derecha (+x): sostiene el estandarte a su lado
+    manga((16, 104, 0), (25, 90, 6), (25, 80, 12), "d")
+    # izquierda (-x): alza la esfera de sol hacia adelante
+    manga((-16, 104, 0), (-27, 100, 10), (-26, 112, 20), "i")
+
+    # --------------------------------------------------------------- el Estandarte del Cénit (lanza alta)
+    pieza(m, "lanza", (25, 80, 12))
+    base, punta = (27, 24, 13), (27, 192, 13)
+    je.tubo(m, [base, punta], [1.1, 1.1], lambda x, y, z: ORO[2] if y % 9 else ORO[0])
+    je.cono(m, base, (27, 16, 13), 1.8, lambda x, y, z: ORO[1])
+    for yy in (60, 120):
+        lleno(m, (27, yy, 13), (2.0, 1.6, 2.0), lambda x, y, z, u: ORO[1])
+    # punta alada de luz
+    je.cono(m, (27, 192, 13), (27, 212, 13), 2.6, lambda x, y, z: LUZ[0] if y > 200 else LUZ[2], r1=0.3)
+    for sx in (-1, 1):
+        for k in range(4):
+            je.cono(m, (27 + sx * 1.5, 190 - k * 1.5, 13), (27 + sx * (7 + k * 1.4), 197 - k * 4.5, 12), 1.0,
+                    lambda x, y, z, k=k: ORO[1] if k % 2 == 0 else LUZ[2], r1=0.3)
+    je.tubo(m, [(13, 182, 13), (41, 182, 13)], [1.0, 1.0], lambda x, y, z: ORO[2])          # travesaño
+    for sx in (-1, 1):
+        lleno(m, (27 + sx * 14, 182, 13), (1.6, 1.6, 1.6), lambda x, y, z, u: LUZ[2])
+    pieza(m, "estandarte", (27, 182, 13))
+
+    def bandera(i, j, k):
+        # 26 de ancho, cuelga del travesaño 52 hacia abajo, con cola de golondrina; dibujo a escala 1,4
+        if i < -13 or i > 13 or j > 0 or j < -52:
+            return None
+        if j < -40 and abs(abs(i) - 6.5) > 6.5 - (-40 - j) * 0.55:
+            return None                                      # cola de golondrina (dos puntas)
+        if abs(k) > 1.0:
+            return None
+        i, j = i / 1.4, j / 1.4
+        d = math.hypot(i, j + 16)
+        if abs(i) > 7.6 or j > -1.6:
+            return ORO[1]
+        if d < 2.4:
+            return LUZ[0]
+        if d < 4.2:
+            return LUZ[2]
+        if d < 8.5 and abs(((math.degrees(math.atan2(j + 16, i)) + 15) % 30) - 15) < 15 * (1 - (d - 4.2) / 4.3):
+            return ORO[1]
+        if j < -30 and j > -32:
+            return ORO[2]
+        return CELESTE[3] if (abs(i) > 6 or j < -26) else TELA[0]
+    placa_local(m, (27, 182, 14), (1, 0, 0.0), (0, 1, 0), 54, bandera)
+
+    # --------------------------------------------------------------- la esfera de sol en la mano izquierda
+    pieza(m, "orbe", (-26, 118, 22))
+    oc = (-26, 120, 22)
+    lleno(m, oc, (4.6, 4.6, 4.6), lambda x, y, z, u: LUZ[0] if math.dist((x, y, z), oc) < 3 else LUZ[2])
+    anillo(m, oc, 8.0, (1, 0, 0), norm((0, 0.4, 1)), lambda a, d: ORO[1], grosor=0.5, ancho=0.8)
+    anillo(m, oc, 7.0, norm((0, 1, 0.3)), (0, 0, 1), lambda a, d: ORO[2], grosor=0.5, ancho=0.6)
+    for k in range(12):
+        a = math.tau * k / 12
+        punto(m, (oc[0] + math.cos(a) * 10.5, oc[1] + math.sin(a) * 10.5, oc[2]), LUZ[2])
+
+    # --------------------------------------------------------------- cabeza: máscara de oro bajo el velo, corona
+    pieza(m, "cabeza", (0, 116, 0))
+    hc = (0, 126, 1)
+
+    def mascara(x, y, z, u):
+        rx, ry = x - hc[0], y - hc[1]
+        if abs(ry - 1.5) < 0.6 and 1.2 < abs(rx) < 4.0:
+            return ORO[4]                                    # ojos cerrados (dos rayas)
+        if abs(ry - 2.6) < 0.5 and 1.4 < abs(rx) < 3.6 and u[2] > 0.5:
+            return ORO[3]                                    # párpados
+        if abs(rx) < 0.8 and -3.5 < ry < 1.0:
+            return ORO[0]                                    # nariz
+        if abs(ry + 4.5) < 0.5 and abs(rx) < 1.8:
+            return ORO[3]                                    # labios cerrados
+        if abs(ry - 6) < 0.5 and abs(rx) < 3.0:
+            return LUZ[2]                                    # la marca del sol en la frente
+        return ORO[1] if u[2] > 0.6 else ORO[2]
+    lleno(m, hc, (5.6, 7.4, 5.8), lambda x, y, z, u: ORO[3])
+    caparazon(m, (hc[0], hc[1], hc[2] + 0.6), (6.2, 8.2, 6.0), mascara, grosor=1.8)
+    # (la máscara es serena: oro liso, ojos cerrados, nariz recta y labios cerrados; nada de huecos oscuros)
+    lleno(m, (0, 134, 0.5), (1.6, 1.6, 1.0), lambda x, y, z, u: LUZ[0])          # la gema de la frente
+
+    def velo(x, y, z, u):
+        if u[2] > 0.45 and y < 133:
+            return None                                      # abierto por delante: se ve la máscara
+        return TELA[0] if u[1] > 0.3 else (TELA[1] if h(x // 3, y // 3, z // 3, 7) > 0.4 else TELA[2])
+    caparazon(m, (0, 127, -0.5), (8.4, 10.4, 8.4), velo, grosor=1.6, solo_si=lambda x, y, z, u: y > 118 or u[2] < -0.2)
+    # el velo cae por la espalda hasta la cintura
+    pieza(m, "velo", (0, 122, -7))
+    for k in range(11):
+        sx = (k - 5) / 5
+        pts = je.curva((sx * 7, 124, -6), (sx * 10, 104, -12), (sx * 9, 84, -11), 14)
+        je.tubo(m, pts, [1.8] * len(pts), lambda x, y, z: TELA[0] if (k % 2) else TELA[1], paso=0.6)
+    # corona de rayos
+    pieza(m, "corona", (0, 136, 0))
+    for k in range(11):
+        a = math.radians(180 * k / 10)
+        b = (math.cos(a) * 7.5, 134 + math.sin(a) * 2.5, math.sin(a) * 2.0 - 1)
+        L = 9 if k % 2 == 0 else 6
+        je.cono(m, b, (b[0] * 1.5, b[1] + L, b[2] - 1.5), 1.3 if k % 2 == 0 else 0.9,
+                lambda x, y, z, k=k: LUZ[2] if k % 2 == 0 else ORO[1], r1=0.3)
+    anillo(m, (0, 134, -0.5), 7.8, (1, 0, 0), (0, 0, 1), lambda a, d: ORO[1], grosor=1.0, ancho=1.2)
+
+    # --------------------------------------------------------------- la Rueda del Cénit (halo-astrolabio)
+    pieza(m, "halo", (0, 128, -18))
+    hc2 = (0, 128, -18)
+    anillo(m, hc2, 25.0, (1, 0, 0), (0, 1, 0), lambda a, d: ORO[1] if int(a * 40) % 4 else LUZ[2], grosor=1.0, ancho=2.0)
+    anillo(m, hc2, 20.5, (1, 0, 0), (0, 1, 0), lambda a, d: ORO[2], grosor=0.6, ancho=0.8)
+    for k in range(16):                                      # runas entre los dos aros
+        a = math.tau * (k + 0.5) / 16
+        for t in (-1, 0, 1):
+            punto(m, (hc2[0] + math.cos(a) * (22.7 + t * 0.6), hc2[1] + math.sin(a) * (22.7 + t * 0.6), hc2[2]),
+                  CELESTE[1] if t == 0 else LUZ[2])
+    for k in range(32):                                      # 32 rayos: largos y cortos
+        a = math.tau * k / 32
+        L = 12 if k % 4 == 0 else (7 if k % 2 == 0 else 4)
+        b = (hc2[0] + math.cos(a) * 26, hc2[1] + math.sin(a) * 26, hc2[2])
+        je.cono(m, b, (hc2[0] + math.cos(a) * (26 + L), hc2[1] + math.sin(a) * (26 + L), hc2[2]),
+                1.4 if k % 4 == 0 else 0.9, lambda x, y, z, k=k: LUZ[2] if k % 4 == 0 else ORO[1], r1=0.2)
+    # dos aros que se cruzan (el astrolabio): inclinados
+    anillo(m, hc2, 17.0, norm((1, 0.35, 0)), norm((0, 0.2, 1)), lambda a, d: ORO[1], grosor=0.6, ancho=0.9)
+    anillo(m, hc2, 15.0, norm((1, -0.4, 0)), norm((0, 0.3, 1)), lambda a, d: ORO[2], grosor=0.6, ancho=0.7)
+
+    # --------------------------------------------------------------- seis alas de sol
+    for sx in (-1, 1):
+        lado = "d" if sx > 0 else "i"
+        pieza(m, "ala_baja_" + lado, (sx * 7, 92, -11))
+        ala(m, sx, rnd, raiz=(sx * 7, 92, -11), esc=0.85, giro=-100, inclina=18, tema="oro")
+        pieza(m, "ala_media_" + lado, (sx * 7, 100, -11))
+        ala(m, sx, rnd, raiz=(sx * 7, 100, -11), esc=0.95, giro=-42, inclina=32, tema="oro")
+        pieza(m, "ala_" + lado, (sx * 7, 108, -10))
+        ala(m, sx, rnd, raiz=(sx * 7, 108, -10), esc=1.12, giro=4, inclina=26, tema="oro")
+
+    # --------------------------------------------------------------- motas de luz (partículas en el juego)
+    pieza(m, "fuera")
+    for k in range(110):
+        a = rnd.uniform(0, math.tau)
+        r = rnd.uniform(12, 55)
+        q = (math.cos(a) * r, rnd.uniform(4, 170), math.sin(a) * r * 0.6)
+        punto(m, q, LUZ[0] if k % 3 == 0 else (LUZ[2] if k % 3 == 1 else ORO[0]))
+        if k % 5 == 0:
+            for dd in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)):
+                punto(m, suma(q, dd), LUZ[1])
+
+    # --------------------------------------------------------------- el sello del sol en el suelo (flota sobre él)
+    pieza(m, "suelo")
+    anillo(m, (0, 0.2, 0), 30.0, (1, 0, 0), (0, 0, 1), lambda a, d: ORO[1], grosor=0.4, ancho=1.4)
+    anillo(m, (0, 0.2, 0), 24.0, (1, 0, 0), (0, 0, 1), lambda a, d: ORO[2], grosor=0.4, ancho=0.8)
+    for k in range(16):
+        a = math.tau * k / 16
+        for rr in range(18, 30):
+            if abs(((math.degrees(a) + 11.25) % 22.5) - 11.25) < 1 and rr < 24:
+                pass
+        b = (math.cos(a) * 24, 0, math.sin(a) * 24)
+        for i in range(7):
+            punto(m, (math.cos(a) * (24 + i), 0, math.sin(a) * (24 + i)), LUZ[2] if k % 2 == 0 else ORO[1])
+    pieza(m, "cuerpo")
+    return m
+
+
+PLUMA_ORO = [(255, 250, 230), (255, 240, 196), (252, 222, 150), (238, 192, 96), (206, 150, 60)]
+
+
+def ala(m, sx, rnd, raiz=None, esc=1.0, giro=0.0, inclina=28.0, tema="blanco"):
     """Un ala abierta y alzada, como en los escudos de armas. Se arma en el plano del ala (u hacia afuera, v hacia
     arriba, desde el hombro) y se lleva al cuerpo inclinada hacia atrás (INCLINA). Hueso en tres tramos (hombro,
     codo, muñeca, punta); primarias largas que salen de la mano en abanico (de hacia arriba a hacia afuera),
@@ -537,7 +805,24 @@ def ala(m, sx, rnd, raiz=None, esc=1.0, giro=0.0, inclina=28.0):
 
         claro, medio = (PLUMA[0], PLUMA[1]) if tono else (PLUMA[1], PLUMA[2])
 
+        def col_oro(t, s):
+            """Plumas de sol (Heraldo): blancas en la raíz y doradas hacia la punta, con el filo de luz."""
+            fuera = s > 0.7 if sx > 0 else s < -0.7
+            dentro = s < -0.66 if sx > 0 else s > 0.66
+            if tipo == "primaria" and t > 0.9:
+                return LUZ[1]                                   # punta encendida
+            if tipo == "primaria" and fuera and t > 0.3:
+                return LUZ[2]
+            if dentro:
+                return (206, 160, 92)
+            if abs(s) < 0.09 and t < 0.86:
+                return ORO[2]
+            k = min(4, int(t * 4.2 + (0 if tono else 0.5)))
+            return PLUMA_ORO[k if tipo != "cobertora" else min(k, 2)]
+
         def col(t, s):
+            if tema == "oro":
+                return col_oro(t, s)
             fuera = s > 0.7 if sx > 0 else s < -0.7             # borde de ataque de la pluma
             dentro = s < -0.66 if sx > 0 else s > 0.66          # borde que queda bajo la pluma vecina: sombra
             if tipo == "primaria":
@@ -602,7 +887,8 @@ def ala(m, sx, rnd, raiz=None, esc=1.0, giro=0.0, inclina=28.0):
 
 # ----------------------------------------------------------------------------- vista para aprobar
 
-def main():
+def laminas(titulo, fn, archivo, cerca_sin=("ala", "fuera"), texto_cerca="SIN LAS ALAS PARA VER EL DETALLE"):
+    """Las dos láminas de la skill: a escala del gato (tres cuartos, de frente, de espalda) y de cerca."""
     carpeta = os.path.join(RAIZ, "referencias", "monstruos")
     os.makedirs(carpeta, exist_ok=True)
     f_t = je._fuente("cardo/Cardo-Bold.ttf", 56)
@@ -613,10 +899,11 @@ def main():
     alto_gato = max(ys) - min(ys) + 1
     figs = [("Maine Coon", "1 gato", je.vx.render(gato, seed=3))]
     for giro, nombre in ((-70, "tres cuartos"), (-45, "de frente"), (135, "de espalda")):
-        m = arcangel_guerrera()
+        m = fn()
         if giro == -70:
             ys = [k[1] for k in m.v if m.v.partes.get(k) != "fuera"]
-            print("vóxeles", len(m.v), "alto", max(ys) - min(ys) + 1, "=", round((max(ys) - min(ys) + 1) / alto_gato, 2), "gatos")
+            print(titulo, "vóxeles", len(m.v), "alto", max(ys) - min(ys) + 1, "=",
+                  round((max(ys) - min(ys) + 1) / alto_gato, 2), "gatos")
         je.girar(m, giro)
         figs.append((nombre, "", je.vx.render(m, seed=3)))
     sep = 60
@@ -633,7 +920,7 @@ def main():
         d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 246, 220, rnd.randint(40, 160)))
     img.alpha_composite(capa)
     d = ImageDraw.Draw(img)
-    d.text((W // 2, 58), "Arcángel Guerrera", font=f_t, fill=(255, 244, 214), anchor="mm")
+    d.text((W // 2, 58), titulo, font=f_t, fill=(255, 244, 214), anchor="mm")
     d.text((W // 2, 108), "SANTUARIO SOLAR  ·  NUEVO DISEÑO, DIRECTO A SU TAMAÑO  ·  A LA MISMA ESCALA QUE EL GATO",
            font=f_e, fill=(255, 210, 120), anchor="mm")
     suelo = H - 120
@@ -652,14 +939,13 @@ def main():
         if tam:
             d.text((cx, suelo + 70), tam, font=f_e, fill=(255, 220, 120), anchor="mm")
         x += f2.width + sep
-    salida = os.path.join(carpeta, "solar_arcangel.png")
+    salida = os.path.join(carpeta, archivo + ".png")
     img.convert("RGB").save(salida)
     print("ok", salida, img.size)
-    # de cerca: busto y armas, sin las alas para que se vea el detalle (tres cuartos y de frente)
     cerca = []
     for giro in (-70, -45):
-        m = arcangel_guerrera()
-        for k in [k for k, p in m.v.partes.items() if p.startswith("ala") or p == "fuera"]:
+        m = fn()
+        for k in [k for k, p in m.v.partes.items() if any(p.startswith(c) for c in cerca_sin)]:
             del m.v[k]
         je.girar(m, giro)
         cerca.append(je.vx.render(m, seed=3))
@@ -667,17 +953,33 @@ def main():
     Hc = max(f.height for f in cerca) + 220
     img2 = je._fondo(Wc, Hc, (255, 214, 130), (24, 14, 40))
     d = ImageDraw.Draw(img2)
-    d.text((Wc // 2, 56), "Arcángel Guerrera  ·  de cerca", font=f_t, fill=(255, 244, 214), anchor="mm")
-    d.text((Wc // 2, 104), "SIN LAS ALAS PARA VER LA ARMADURA, EL YELMO, LA ESPADA Y EL ESCUDO", font=f_e, fill=(255, 210, 120), anchor="mm")
+    d.text((Wc // 2, 56), titulo + "  ·  de cerca", font=f_t, fill=(255, 244, 214), anchor="mm")
+    d.text((Wc // 2, 104), texto_cerca, font=f_e, fill=(255, 210, 120), anchor="mm")
     x = sep
     for f in cerca:
         pos = (x, Hc - 60 - f.height)
         img2.alpha_composite(f, pos)
         img2.alpha_composite(je._brillo(f, Wc, Hc, pos))
         x += f.width + sep
-    salida2 = os.path.join(carpeta, "solar_arcangel_cerca.png")
+    salida2 = os.path.join(carpeta, archivo + "_cerca.png")
     img2.convert("RGB").save(salida2)
     print("ok", salida2, img2.size)
+
+
+MONSTRUOS = {
+    "arcangel": ("Arcángel Guerrera", lambda: arcangel_guerrera(), "solar_arcangel",
+                 "SIN LAS ALAS PARA VER LA ARMADURA, EL YELMO, LA ESPADA Y EL ESCUDO"),
+    "heraldo": ("Heraldo del Cénit", lambda: heraldo_del_cenit(), "solar_heraldo",
+                "SIN LAS ALAS PARA VER LA MÁSCARA, EL MANTO, EL ESTANDARTE Y EL SOL EN LA MANO"),
+}
+
+
+def main():
+    """python3 monstruos_solar.py [arcangel] [heraldo]   (sin nada: todos)"""
+    pedidos = [a for a in sys_args if a in MONSTRUOS] or list(MONSTRUOS)
+    for k in pedidos:
+        titulo, fn, archivo, texto = MONSTRUOS[k]
+        laminas(titulo, fn, archivo, texto_cerca=texto)
 
 
 if __name__ == "__main__":
