@@ -1,0 +1,528 @@
+{
+ "_nota": "Generado por herramientas/santuarios.py. Mazmorras de grupo (como las del WoW): 3 jefes por santuario, 3 dificultades, botín una vez por semana por jefe y dificultad.",
+ "lugar": {
+  "nombre": "Círculo de los Elementos",
+  "x": 1273,
+  "y": 21,
+  "z": 292,
+  "medio": 7,
+  "radio_portales": 13.5
+ },
+ "salas": {
+  "x": -3072,
+  "z": -3072,
+  "y": 32,
+  "paso": 96,
+  "radio": 15,
+  "max_grupo": 5
+ },
+ "semana": {
+  "desde": 561600,
+  "largo": 604800
+ },
+ "nivel_max": 80,
+ "dificultades": {
+  "normal": {
+   "nombre": "Normal",
+   "nivel": 0,
+   "vida": 1.0,
+   "ataque": 1.0,
+   "oro": 1.0,
+   "rareza": "superior",
+   "materiales": 2,
+   "esencia": 0,
+   "texto": "Para conocer el santuario."
+  },
+  "heroica": {
+   "nombre": "Heroica",
+   "nivel": 5,
+   "vida": 2.2,
+   "ataque": 1.35,
+   "oro": 1.8,
+   "rareza": "epico",
+   "materiales": 4,
+   "esencia": 1,
+   "texto": "Más vida y más daño. Mejor botín."
+  },
+  "mitica": {
+   "nombre": "Mítica",
+   "nivel": 10,
+   "vida": 4.0,
+   "ataque": 1.7,
+   "oro": 3.0,
+   "rareza": "legendario",
+   "materiales": 6,
+   "esencia": 2,
+   "texto": "Para grupos fuertes. El mejor botín."
+  }
+ },
+ "orden_dificultades": [
+  "normal",
+  "heroica",
+  "mitica"
+ ],
+ "santuarios": [
+  {
+   "id": "naturaleza",
+   "nombre": "Santuario del Bosque Antiguo",
+   "elemento": "naturaleza",
+   "nombre_elemento": "Naturaleza",
+   "nivel": 30,
+   "tramo": 3,
+   "color": "96c85a",
+   "especial": "Espinas del bosque",
+   "portal": {
+    "x": 1273.5,
+    "z": 279.0,
+    "angulo": -1.5708
+   },
+   "materiales": [
+    "mat_3_a",
+    "mat_3_b"
+   ],
+   "esencia": "mat_3_esencia",
+   "nucleo": "mat_3_nucleo",
+   "jefes": [
+    {
+     "id": "floravora",
+     "nombre": "Floravora",
+     "titulo": "la Reina Carnívora",
+     "nivel": 30,
+     "vida": 21756,
+     "ataque": 323,
+     "exp": 11040,
+     "oro": 450,
+     "alto": 4.071,
+     "radio": 1.893,
+     "alcance": 3.49,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Muerde con su boca gigante y traga al que atrapa"
+    },
+    {
+     "id": "musgarra",
+     "nombre": "Musgarra",
+     "titulo": "el Oso del Bosque Muerto",
+     "nivel": 32,
+     "vida": 23128,
+     "ataque": 343,
+     "exp": 12221,
+     "oro": 480,
+     "alto": 4.714,
+     "radio": 2.286,
+     "alcance": 3.89,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Zarpazo con garras de hueso que parte el suelo"
+    },
+    {
+     "id": "petrok",
+     "nombre": "Pétrok",
+     "titulo": "el Rinoceronte Monolito",
+     "nivel": 34,
+     "vida": 35000,
+     "ataque": 364,
+     "exp": 22432,
+     "oro": 1020,
+     "alto": 3.357,
+     "radio": 2.429,
+     "alcance": 4.03,
+     "velocidad": 2.4,
+     "enfriamiento": 2.2,
+     "especial_cada": 7.0,
+     "ultimo": true,
+     "especial_texto": "Carga en línea recta que parte el suelo"
+    }
+   ]
+  },
+  {
+   "id": "agua",
+   "nombre": "Santuario de las Mareas Heladas",
+   "elemento": "agua",
+   "nombre_elemento": "Agua (y hielo)",
+   "nivel": 40,
+   "tramo": 4,
+   "color": "46b4ff",
+   "especial": "Lanzas de hielo",
+   "portal": {
+    "x": 1285.19,
+    "z": 285.75,
+    "angulo": -0.5236
+   },
+   "materiales": [
+    "mat_4_a",
+    "mat_4_b"
+   ],
+   "esencia": "mat_4_esencia",
+   "nucleo": "mat_4_nucleo",
+   "jefes": [
+    {
+     "id": "nerelia",
+     "nombre": "Nerelia",
+     "titulo": "la Medusa Abisal",
+     "nivel": 40,
+     "vida": 28616,
+     "ataque": 425,
+     "exp": 17520,
+     "oro": 600,
+     "alto": 3.357,
+     "radio": 1.643,
+     "alcance": 3.24,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Sus tentáculos paralizan al que los toca"
+    },
+    {
+     "id": "glaciarca",
+     "nombre": "Glaciarca",
+     "titulo": "el Mamut de la Ventisca",
+     "nivel": 42,
+     "vida": 29988,
+     "ataque": 445,
+     "exp": 18989,
+     "oro": 630,
+     "alto": 3.643,
+     "radio": 2.714,
+     "alcance": 4.31,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Pisotón"
+    },
+    {
+     "id": "abisalia",
+     "nombre": "Abisalia",
+     "titulo": "el Leviatán del Abismo",
+     "nivel": 44,
+     "vida": 44800,
+     "ataque": 466,
+     "exp": 34192,
+     "oro": 1320,
+     "alto": 3.786,
+     "radio": 1.929,
+     "alcance": 3.53,
+     "velocidad": 2.4,
+     "enfriamiento": 2.2,
+     "especial_cada": 7.0,
+     "ultimo": true,
+     "especial_texto": "Se hunde y sale bajo tus pies desde el remolino"
+    }
+   ]
+  },
+  {
+   "id": "electrico",
+   "nombre": "Santuario de la Tormenta",
+   "elemento": "electrico",
+   "nombre_elemento": "Eléctrico",
+   "nivel": 50,
+   "tramo": 5,
+   "color": "ffe23c",
+   "especial": "Descarga del trueno",
+   "portal": {
+    "x": 1285.19,
+    "z": 299.25,
+    "angulo": 0.5236
+   },
+   "materiales": [
+    "mat_5_a",
+    "mat_5_b"
+   ],
+   "esencia": "mat_5_esencia",
+   "nucleo": "mat_5_nucleo",
+   "jefes": [
+    {
+     "id": "voltacornio",
+     "nombre": "Voltacornio",
+     "titulo": "el Escarabajo del Trueno",
+     "nivel": 50,
+     "vida": 35476,
+     "ataque": 527,
+     "exp": 25440,
+     "oro": 750,
+     "alto": 3.786,
+     "radio": 1.893,
+     "alcance": 3.49,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Embestida de cuerno cargado que lanza lejos"
+    },
+    {
+     "id": "fulgora",
+     "nombre": "Fulgora",
+     "titulo": "la Anguila de la Tormenta",
+     "nivel": 52,
+     "vida": 36848,
+     "ataque": 547,
+     "exp": 27197,
+     "oro": 780,
+     "alto": 5.357,
+     "radio": 1.75,
+     "alcance": 3.35,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Se enrosca en su columna y la descarga en todo el anillo"
+    },
+    {
+     "id": "raiju",
+     "nombre": "Raijú",
+     "titulo": "el Gato del Trueno",
+     "nivel": 54,
+     "vida": 54600,
+     "ataque": 568,
+     "exp": 48352,
+     "oro": 1620,
+     "alto": 4.286,
+     "radio": 1.821,
+     "alcance": 3.42,
+     "velocidad": 2.4,
+     "enfriamiento": 2.2,
+     "especial_cada": 7.0,
+     "ultimo": true,
+     "especial_texto": "Toca sus tambores"
+    }
+   ]
+  },
+  {
+   "id": "fuego",
+   "nombre": "Templo de las Nueve Llamas",
+   "elemento": "fuego",
+   "nombre_elemento": "Fuego",
+   "nivel": 60,
+   "tramo": 6,
+   "color": "ff7828",
+   "especial": "Lluvia de brasas",
+   "portal": {
+    "x": 1273.5,
+    "z": 306.0,
+    "angulo": 1.5708
+   },
+   "materiales": [
+    "mat_6_a",
+    "mat_6_b"
+   ],
+   "esencia": "mat_6_esencia",
+   "nucleo": "mat_6_nucleo",
+   "jefes": [
+    {
+     "id": "kyubira",
+     "nombre": "Kyubira",
+     "titulo": "la Kitsune de las Nueve Llamas",
+     "nivel": 60,
+     "vida": 42336,
+     "ataque": 629,
+     "exp": 34800,
+     "oro": 900,
+     "alto": 3.786,
+     "radio": 1.893,
+     "alcance": 3.49,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Cada una de sus nueve colas lanza una llama distinta"
+    },
+    {
+     "id": "solenne",
+     "nombre": "Solenne",
+     "titulo": "el Fénix del Alba Roja",
+     "nivel": 62,
+     "vida": 43708,
+     "ataque": 649,
+     "exp": 36845,
+     "oro": 930,
+     "alto": 3.857,
+     "radio": 2.607,
+     "alcance": 4.21,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Barrido de alas"
+    },
+    {
+     "id": "ignarok",
+     "nombre": "Ignarok",
+     "titulo": "el Dragón de Magma",
+     "nivel": 64,
+     "vida": 64400,
+     "ataque": 670,
+     "exp": 64912,
+     "oro": 1920,
+     "alto": 3.429,
+     "radio": 2.857,
+     "alcance": 4.46,
+     "velocidad": 2.4,
+     "enfriamiento": 2.2,
+     "especial_cada": 7.0,
+     "ultimo": true,
+     "especial_texto": "Aliento de magma"
+    }
+   ]
+  },
+  {
+   "id": "luz",
+   "nombre": "Santuario del Alba",
+   "elemento": "luz",
+   "nombre_elemento": "Luz",
+   "nivel": 70,
+   "tramo": 7,
+   "color": "ffd682",
+   "especial": "Juicio del alba",
+   "portal": {
+    "x": 1261.81,
+    "z": 299.25,
+    "angulo": 2.618
+   },
+   "materiales": [
+    "mat_7_a",
+    "mat_7_b"
+   ],
+   "esencia": "mat_7_esencia",
+   "nucleo": "mat_7_nucleo",
+   "jefes": [
+    {
+     "id": "lysandra",
+     "nombre": "Lysandra",
+     "titulo": "la Mantis Orquídea del Alba",
+     "nivel": 70,
+     "vida": 49196,
+     "ataque": 731,
+     "exp": 45600,
+     "oro": 1050,
+     "alto": 4.0,
+     "radio": 1.536,
+     "alcance": 3.14,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Guadañas de cristal que cortan en cruz"
+    },
+    {
+     "id": "ofaniel",
+     "nombre": "Ofaniel",
+     "titulo": "el Ángel de los Mil Ojos",
+     "nivel": 72,
+     "vida": 50568,
+     "ataque": 751,
+     "exp": 47933,
+     "oro": 1080,
+     "alto": 3.929,
+     "radio": 1.643,
+     "alcance": 3.24,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Los anillos giran"
+    },
+    {
+     "id": "kirion",
+     "nombre": "Kirion",
+     "titulo": "el Kirin de la Aurora",
+     "nivel": 74,
+     "vida": 74200,
+     "ataque": 772,
+     "exp": 83872,
+     "oro": 2220,
+     "alto": 6.5,
+     "radio": 2.143,
+     "alcance": 3.74,
+     "velocidad": 2.4,
+     "enfriamiento": 2.2,
+     "especial_cada": 7.0,
+     "ultimo": true,
+     "especial_texto": "Se encabrita y su cuerno de cristal lanza un rayo que cruza la arena"
+    }
+   ]
+  },
+  {
+   "id": "oscuridad",
+   "nombre": "Santuario del Vacío",
+   "elemento": "oscuridad",
+   "nombre_elemento": "Oscuridad",
+   "nivel": 80,
+   "tramo": 8,
+   "color": "c86eff",
+   "especial": "Pozo del vacío",
+   "portal": {
+    "x": 1261.81,
+    "z": 285.75,
+    "angulo": 3.6652
+   },
+   "materiales": [
+    "mat_8_a",
+    "mat_8_b"
+   ],
+   "esencia": "mat_8_esencia",
+   "nucleo": "mat_8_nucleo",
+   "jefes": [
+    {
+     "id": "umbrahyd",
+     "nombre": "Umbrahyd",
+     "titulo": "la Hidra de Sombra",
+     "nivel": 80,
+     "vida": 56056,
+     "ataque": 833,
+     "exp": 57840,
+     "oro": 1200,
+     "alto": 5.643,
+     "radio": 2.643,
+     "alcance": 4.24,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Siete cabezas atacan a la vez en abanico"
+    },
+    {
+     "id": "mortcervo",
+     "nombre": "Mortcervo",
+     "titulo": "el Ciervo Cráneo del Vacío",
+     "nivel": 80,
+     "vida": 56056,
+     "ataque": 833,
+     "exp": 57840,
+     "oro": 1200,
+     "alto": 4.714,
+     "radio": 1.821,
+     "alcance": 3.42,
+     "velocidad": 2.6,
+     "enfriamiento": 2.2,
+     "especial_cada": 8.5,
+     "ultimo": false,
+     "especial_texto": "Embestida de cornamenta que lanza a todos por el aire"
+    },
+    {
+     "id": "septimora",
+     "nombre": "Septimora",
+     "titulo": "la Parca de las Siete Vidas",
+     "nivel": 80,
+     "vida": 80080,
+     "ataque": 833,
+     "exp": 96400,
+     "oro": 2400,
+     "alto": 4.286,
+     "radio": 1.75,
+     "alcance": 3.35,
+     "velocidad": 2.4,
+     "enfriamiento": 2.2,
+     "especial_cada": 7.0,
+     "ultimo": true,
+     "especial_texto": "Guadaña de luna"
+    }
+   ]
+  }
+ ]
+}
