@@ -213,31 +213,27 @@ def cristalido():
         tubo(m, [(sx * 1.8, 10, 7.5), (sx * 2.2, 8, 9.5)], [1.4, 1.2], NEGRO_H[1])
         cono(m, (sx * 2.2, 8, 9.5), (sx * 1.2, 3.5, 11.5), 1.1, punta_hielo((sx * 1.2, 3.5, 11.5), 0.9), r1=0.3)
         m.put(sx * 1.4, 4.6, 11.4, ROJO[0])                                         # gota roja en la punta
-    # ocho patas largas y quebradas: muslo que sube, codo con púa, pierna de cristal hasta el suelo
-    for k in range(8):
-        lado = -1 if k < 4 else 1
-        i = k % 4
-        ang = math.radians(-50 + i * 34)
-        base = (lado * 4.5, 11, 3.5 - i * 2.2)
-        rodilla = (lado * (11 + i * 0.5), 21 - abs(i - 1.5) * 1.2, base[2] + math.sin(ang) * 6 + 2)
-        pie = (lado * (17 + i), 0, base[2] + math.sin(ang) * 12 + 1)
-        tubo(m, [base, rodilla], [1.5, 1.2], hielo_negro)
-        bola(m, *rodilla, 1.6, 1.6, 1.6, NEGRO_H[3])
-        pua(rodilla, (rodilla[0] + lado * 2, rodilla[1] + 4.5, rodilla[2] - 1), 0.8)  # púa del codo
-        cono(m, rodilla, pie, 1.3, lambda x, y, z, p=pie: BLANCO if math.dist((x, y, z), p) < 2 else
-             (HIELO[1] if h(x, y, z, 2) > 0.55 else HIELO[2] if h(x, y, z, 2) > 0.2 else HIELO[3]), r1=0.35)   # pierna de hielo puro
-        for t in (0.35, 0.65):                                                        # anillos rojos en la pierna
-            c = tuple(rodilla[j] + (pie[j] - rodilla[j]) * t for j in range(3))
-            m.put(*c, ROJO[1])
-    # telaraña de escarcha en el suelo, con hilos que brillan
-    for k in range(8):
-        a = math.tau * k / 8 + 0.2
-        for t in range(10, 26):
-            m.put(math.cos(a) * t, 0, math.sin(a) * t * 0.9, HIELO[1] if t % 5 else BLANCO)
-    for r in (14, 21):
-        for k in range(int(r * 4)):
-            a = math.tau * k / (r * 4)
-            m.put(math.cos(a) * r, 0, math.sin(a) * r * 0.9, HIELO[2])
+    # ocho patas largas y quebradas, bien abiertas en abanico (cuatro por lado, cada una con su ángulo): muslo negro que
+    # sube alto, codo con púa, y la pierna de hielo puro que baja hasta el suelo lejos del cuerpo
+    for lado in (-1, 1):
+        for i, ang in enumerate((35, 72, 108, 145)):                                # grados desde el frente (+z)
+            a = math.radians(ang)
+            d = (lado * math.sin(a), math.cos(a))                                     # dirección en el suelo
+            base = (lado * 4.2, 11, 3 - i * 1.6)
+            rodilla = (base[0] + d[0] * 9, 21 - abs(i - 1.5) * 1.0, base[2] + d[1] * 9)
+            pie = (base[0] + d[0] * 18, 0, base[2] + d[1] * 18)
+            tubo(m, [base, rodilla], [1.8, 1.4], hielo_negro)
+            bola(m, *rodilla, 2.0, 2.0, 2.0, NEGRO_H[3])
+            pua(rodilla, (rodilla[0] + d[0] * 1.5, rodilla[1] + 4.5, rodilla[2] + d[1] * 1.5), 0.7)   # púa del codo
+            cono(m, rodilla, pie, 1.6, lambda x, y, z, p=pie: BLANCO if math.dist((x, y, z), p) < 2 else
+                 (HIELO[1] if h(x, y, z, 2) > 0.55 else HIELO[2] if h(x, y, z, 2) > 0.2 else HIELO[3]), r1=0.4)   # pierna de hielo puro
+            for t in (0.35, 0.65):                                                    # anillos rojos en la pierna
+                c = tuple(rodilla[j] + (pie[j] - rodilla[j]) * t for j in range(3))
+                m.put(*c, ROJO[1])
+    # escarcha en el suelo bajo la araña (sin anillos de telaraña: tapaban las patas)
+    for _ in range(160):
+        a, r = rnd.uniform(0, math.tau), 12 * math.sqrt(rnd.random())
+        m.put(math.cos(a) * r, 0, math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
     return m
 
 
