@@ -1056,20 +1056,251 @@ def heraldo_cabrio():
     return m
 
 
+# ============================================================================= 2b. Sombrajo (rediseño): diablillo que corre en cuatro patas
+# Un diablillo del tamaño de un perro chico que corre en cuatro patas como una araña con forma de hombre. La piel es
+# carbón agrietado con brasas violeta-rojas en las grietas. No tiene ojos donde deberían estar: en la frente le brillan
+# siete ojitos rojos en racimo. La boca se le abre de lado a lado y hacia los costados, con mandíbulas partidas y dientes
+# como agujas. El espinazo le sobresale en una cresta de huesos; alitas de murciélago rotas; una cola larga como látigo
+# con púas. Garras larguísimas. Andan en manada y chillan.
+def sombrajo_v2():
+    m = nuevo()
+    je.ESC = 1.45
+    rnd = random.Random(23)
+
+    def carbon(x, y, z):
+        v = h(x * 3.1, y * 3.1, z * 3.1, 50)
+        if v > 0.985:
+            return (255, 80, 110) if h(x, y, z, 51) > 0.5 else (190, 60, 220)          # brasas en las grietas
+        if v > 0.93:
+            return (80, 16, 34)
+        return [(26, 20, 26), (36, 28, 34), (18, 14, 18)][int(h(x, y, z, 52) * 2.99)]
+    HUESO_S = [(200, 190, 170), (160, 150, 132)]
+    for sx in (-1, 1):                                                                # patas de atrás, flexionadas
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 2.6, 8, -4))
+        tubo(m, [(sx * 2.6, 8, -4), (sx * 4.4, 9.5, -7), (sx * 4.2, 4, -8), (sx * 4.0, 0.8, -6)], [1.5, 1.2, 0.9, 0.8], carbon)
+        for g in (-1, 0, 1):
+            cono(m, (sx * 4.0, 0.8, -5.5), (sx * 4.0 + g * 0.9, 0.2, -3.4), 0.45, HUESO_S[0], r1=0.12)
+    pieza(m, "torso", (0, 8.5, -2))
+    tubo(m, [(0, 8.5, -4.5), (0, 10, -1), (0, 10.8, 2.5)], [2.6, 2.9, 2.5], carbon)     # cuerpo bajo, encorvado
+    for k in range(9):                                                                # cresta de huesos del espinazo
+        z = -5 + k * 0.95
+        cono(m, (0, 11.6 + math.sin(k / 8 * math.pi) * 1.2, z), (0, 13.4 + math.sin(k / 8 * math.pi) * 1.2, z - 1.0),
+             0.45 + (k % 2) * 0.15, [(80, 70, 66), (60, 52, 50)][k % 2], r1=0.1)
+    for sx in (-1, 1):                                                                # alitas de murciélago rotas
+        pieza(m, "ala_i" if sx < 0 else "ala_d", (sx * 1.8, 12, -1))
+        tubo(m, [(sx * 1.8, 12, -1), (sx * 5, 15.5, -2.5), (sx * 8, 14, -4)], [0.45, 0.4, 0.3], (40, 30, 36))
+        for i in range(4):
+            dedo = (sx * (5 + i * 1.0), 15.4 - i * 0.6, -2.5 - i * 0.5)
+            fin = (sx * (5.5 + i * 1.4), 10 + i * 0.2, -3 - i * 0.6)
+            tubo(m, [dedo, fin], [0.25, 0.2], (40, 30, 36))
+            for t in range(8):                                                        # membrana con agujeros
+                u = t / 7
+                p = (dedo[0] + (fin[0] - dedo[0]) * u - sx * 0.7, dedo[1] + (fin[1] - dedo[1]) * u, dedo[2] + (fin[2] - dedo[2]) * u)
+                if h(i, t, 0, 53) > 0.3:
+                    m.put(p[0], p[1], p[2], (70, 30, 50))
+    pieza(m, "cola", (0, 9, -5.5))
+    pts = curva((0, 9, -5.5), (0, 13, -12), (3, 7, -17), 14)                            # cola látigo con púas
+    tubo(m, pts, [0.9 - i * 0.045 for i in range(15)], carbon)
+    for i in range(2, 14, 3):
+        cono(m, pts[i], (pts[i][0], pts[i][1] + 1.2, pts[i][2] - 0.4), 0.3, HUESO_S[1], r1=0.1)
+    cono(m, pts[-1], (4.2, 6, -19), 0.9, (150, 30, 50), r1=0.15)
+    pieza(m, "cabeza", (0, 10.5, 3))
+    bola(m, 0, 11.4, 6.4, 3.4, 3.0, 3.6, carbon)                                      # cabezota
+    for sx in (-1, 1):                                                                # cuernos torcidos hacia atrás
+        tubo(m, curva((sx * 1.8, 13.6, 5.4), (sx * 3.6, 16, 4.0), (sx * 3.0, 17.4, 1.6), 7), [0.8 - i * 0.08 for i in range(8)], (190, 180, 160))
+    for (x, y) in ((0, 13.4), (-0.9, 13.0), (0.9, 13.0), (-1.6, 12.4), (1.6, 12.4), (-0.5, 14.0), (0.5, 14.0)):
+        m.put(x, y, 9.6 - abs(x) * 0.6, ROJO[0])                                      # siete ojitos en racimo
+    for x10 in range(-30, 31, 5):                                                     # sonrisa de oreja a oreja con agujas
+        x = x10 / 10
+        z = 9.4 - x * x * 0.35
+        m.put(x, 10.2 - x * x * 0.05, z, (40, 4, 14))
+        m.put(x, 10.9 - x * x * 0.05, z, (230, 222, 205))
+        m.put(x, 9.5 - x * x * 0.05, z, (230, 222, 205))
+    for sx in (-1, 1):                                                                # brazos de adelante con garras
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 2.4, 9.5, 2))
+        codo = (sx * 5, 8.5, 3.5)
+        mano = (sx * 4.4, 0.8, 5.5)
+        tubo(m, [(sx * 2.4, 9.5, 2), codo, mano], [1.1, 0.9, 0.8], carbon)
+        for g in range(4):
+            a = math.radians(-40 + g * 27)
+            cono(m, mano, (mano[0] + sx * math.sin(a) * 2.6, 0.2, mano[2] + 2.2 + math.cos(a) * 0.8), 0.4,
+                 lambda x, y, z: (200, 60, 230) if y < 0.6 else HUESO_S[0], r1=0.1)
+    pieza(m, "fuera")
+    for _ in range(10):                                                               # chispas de brasa
+        m.put(rnd.uniform(-4, 4), rnd.uniform(9, 16), rnd.uniform(-6, 4), (255, 90, 120))
+    return m
+
+
+# ============================================================================= 5b. Acechador del Umbral (rediseño)
+# Altísimo y consumido, camina en pezuñas con las rodillas al revés. El cuello se le dobla hacia atrás y la cabeza es
+# una máscara lisa de porcelana gris, sin cara, rajada al medio. La boca verdadera está en el pecho: se abre vertical
+# como una flor, con hileras de dientes y una lengua larga que cuelga. Cuatro brazos: dos larguísimos que se arrastran,
+# con dedos como hoces; dos chicos que se le abren el pecho. Le cuelgan tiras de piel y le gotea sombra.
+# Clava las hoces en el suelo y te salen garras de sombra bajo los pies.
+def acechador_v2():
+    m = nuevo()
+    je.ESC = 1.3
+    rnd = random.Random(29)
+
+    def piel(x, y, z):
+        v = h(x, y, z, 54)
+        if v > 0.95:
+            return (120, 30, 60)                                                      # carne viva en las grietas
+        return [(34, 28, 38), (46, 38, 52), (26, 20, 30), (58, 48, 64)][int(h(x, y, z, 55) * 3.99)]
+    HUESO_A = [(210, 200, 182), (170, 160, 142)]
+    for sx in (-1, 1):                                                                # patas de rodilla al revés con pezuña
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 3, 24, -1))
+        tubo(m, [(sx * 3, 24, -1), (sx * 3.6, 16, 3.6), (sx * 3.4, 8, -3), (sx * 3.2, 1.6, 0)], [2.0, 1.4, 1.1, 1.0], piel)
+        bola(m, sx * 3.2, 1.0, 0.6, 1.4, 1.1, 1.9, (20, 16, 20))                       # pezuña partida
+        m.box(sx * 3.2 - 0.2, 0, 1, 0.4, 2, 1.6, (8, 6, 10))
+    pieza(m, "torso", (0, 24, -1))
+    tubo(m, [(0, 24, -1.5), (0, 31, -0.5), (0, 38, 1.5), (0, 43, 3)], [3.0, 3.8, 3.9, 3.0], piel)   # tronco consumido
+    for y in range(26, 37, 2):                                                        # costillas marcadas a los lados
+        for sx in (-1, 1):
+            tubo(m, [(sx * 1.2, y, 3.0), (sx * 3.8, y - 0.6, 1.2), (sx * 3.4, y - 1, -2.2)], [0.4, 0.4, 0.35], HUESO_A[1])
+    for k in range(8):                                                                # espinazo de púas
+        cono(m, (0, 27 + k * 2, -3.2 + k * 0.6), (0, 29 + k * 2.4, -7.5 + k * 0.6), 0.8, HUESO_A[k % 2], r1=0.2)
+    pieza(m, "boca", (0, 32, 4))
+    for y in range(26, 40):                                                           # la boca del pecho, vertical
+        t = (y - 26) / 13
+        ancho = 2.6 * math.sin(t * math.pi)
+        for x in range(-3, 4):
+            if abs(x) <= ancho:
+                z = 3.6 + math.sin(t * math.pi) * 0.8
+                m.put(x, y, z, (40, 4, 14) if abs(x) < ancho * 0.45 else (150, 20, 44))
+        for sx in (-1, 1):                                                            # labios abiertos como pétalos
+            m.put(sx * (ancho + 0.8), y, 4.0 + math.sin(t * math.pi) * 1.2, (120, 30, 60))
+        if y % 2 == 0:
+            for sx in (-1, 1):                                                        # dos hileras de dientes
+                cono(m, (sx * (ancho + 0.4), y, 4.6), (sx * (ancho * 0.2), y - 0.3, 5.0), 0.35, HUESO_A[0], r1=0.08)
+    pts = curva((0, 28, 4.6), (0.6, 22, 7), (-0.4, 15, 6), 12)                        # lengua larga que cuelga
+    tubo(m, pts, [0.9 - i * 0.05 for i in range(13)], (170, 50, 80))
+    pieza(m, "cabeza", (0, 43, 3))
+    tubo(m, [(0, 43, 3), (0, 45.5, 1.5)], [1.6, 1.4], piel)                            # cuello doblado hacia atrás
+    bola(m, 0, 47.5, 0.2, 3.0, 3.8, 2.8, lambda x, y, z: (150, 146, 140) if h(x, y, z, 56) > 0.2 else (128, 124, 120))   # máscara lisa
+    for t in range(12):                                                               # la raja al medio
+        m.put(0.3 * math.sin(t), 44.5 + t * 0.55, 3.0 - abs(t - 6) * 0.12, (14, 8, 12))
+    for sx in (-1, 1):                                                                # brazos largos con dedos-hoz
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 3.8, 40, 2))
+        codo = (sx * 8, 30, 4)
+        mano = (sx * 8.6, 15, 7)
+        tubo(m, [(sx * 3.8, 40, 2), codo, mano], [1.5, 1.2, 1.0], piel)
+        for g in range(3):
+            pts = curva(mano, (mano[0] + sx * (g - 1) * 1.4, mano[1] - 6, mano[2] + 3), (mano[0] + sx * (g - 1) * 2.2, mano[1] - 12, mano[2] + 1), 12)
+            tubo(m, pts, [0.6 - i * 0.04 for i in range(13)], lambda x, y, z: (200, 60, 230) if y < mano[1] - 10 else HUESO_A[0])
+        for k in range(3):                                                            # tiras de piel que cuelgan
+            b = (codo[0] + sx * 0.6, codo[1] - k * 2.5, codo[2] - 0.8)
+            tubo(m, [b, (b[0], b[1] - 4 - k, b[2] - 0.5)], [0.4, 0.2], (60, 40, 56))
+        pieza(m, "brazo2_i" if sx < 0 else "brazo2_d", (sx * 3, 36, 3.5))             # bracitos que abren el pecho
+        tubo(m, [(sx * 3, 36, 3.5), (sx * 5, 33, 6), (sx * 3.6, 31, 5.2)], [0.7, 0.6, 0.5], piel)
+        for g in range(3):
+            cono(m, (sx * 3.6, 31, 5.2), (sx * (3.2 - g * 0.3), 29.6 + g * 1.2, 4.6), 0.3, HUESO_A[0], r1=0.1)
+    pieza(m, "fuera")
+    for _ in range(40):                                                               # sombra que gotea
+        m.put(rnd.uniform(-9, 9), rnd.uniform(0, 30) * rnd.random(), rnd.uniform(-4, 8), (30, 20, 40))
+    return m
+
+
+# ============================================================================= 8b. Engendro del Velo (rediseño, minijefe)
+# Una cabeza gigante tapada por un velo negro, que se arrastra apoyada en cuatro brazos humanos larguísimos. El velo
+# está rasgado al frente y por el hueco se ve una boca redonda enorme, como de lamprea, con anillos de dientes que van
+# hacia adentro y un brillo rojo al fondo. Alrededor de la boca, una docena de ojos rojos asoman por los agujeros del
+# velo. Cuernos negros le atraviesan el velo como una corona. De la espalda le brotan brazos flacos que manotean hacia
+# arriba como si quisieran salir. El velo arrastra por el suelo. Hace salir manos del abismo bajo el jugador.
+def engendro_v2():
+    m = nuevo()
+    je.ESC = 1.2
+    rnd = random.Random(61)
+    VELO = [(16, 12, 18), (26, 20, 28), (10, 8, 12), (36, 28, 40)]
+    velo = lambda x, y, z: (60, 40, 70) if h(x, y, z, 57) > 0.96 else VELO[int(h(x, y, z, 58) * 3.99)]
+    CARNE = [(74, 70, 82), (58, 54, 66), (92, 86, 98)]                                # carne gris azulada, de muerto
+    carne = lambda x, y, z: CARNE[int(h(x, y, z, 59) * 2.99)]
+    HUESO_E = [(220, 210, 190), (180, 168, 150)]
+    for (sx, sz, nombre) in ((-1, 1, "brazo_i"), (1, 1, "brazo_d"), (-1, -1, "pierna_i"), (1, -1, "pierna_d")):
+        b = (sx * 10, 26, sz * 6 - 2)                                                  # cuatro brazos humanos larguísimos
+        pieza(m, nombre, b)
+        codo = (sx * 19, 30, sz * 11 - 2)
+        mano = (sx * 18, 1.5, sz * 15 - 1)
+        tubo(m, [b, codo, mano], [2.2, 1.7, 1.4], carne)
+        bola(m, codo[0], codo[1], codo[2], 2.0, 2.0, 2.0, carne)
+        for g in range(5):                                                            # dedos abiertos en el suelo
+            a = math.radians(-70 + g * 35) + (0 if sz > 0 else math.pi)
+            p = (mano[0] + math.sin(a) * 3.6 * sx, 0.6, mano[2] + math.cos(a) * 3.6)
+            tubo(m, [mano, p], [0.9, 0.6], carne)
+            m.put(p[0], 0.4, p[2], (60, 50, 50))
+    pieza(m, "torso", (0, 20, 0))
+    bola(m, 0, 26, -2, 13, 11, 13, velo)                                              # la cabeza gigante bajo el velo
+    for y in range(4, 20):                                                            # el velo que cae y arrastra
+        r = 13.5 + (20 - y) * 0.35
+        n = int(r * 7)
+        for k in range(n):
+            a = math.tau * k / n
+            if math.cos(a - math.pi / 2) > 0.7:
+                continue                                                              # adelante no cae (está rasgado)
+            if y < 8 and h(k, y, 0, 60) > 0.55:
+                continue
+            m.put(math.cos(a) * r, y, math.sin(a) * r * 0.9 - 2, velo(a * 9, y, k))
+    pieza(m, "cabeza", (0, 24, 8))
+    for anillo in range(5):                                                           # boca de lamprea con anillos de dientes
+        r = 7.0 - anillo * 1.3
+        z = 10.8 - anillo * 1.2
+        n = int(r * 7)
+        for k in range(n):
+            a = math.tau * k / n
+            p = (math.cos(a) * r, 24 + math.sin(a) * r, z)
+            m.put(*p, (70, 8, 22) if anillo else (130, 40, 60))
+            if k % 2 == 0:
+                cono(m, p, (math.cos(a) * (r - 1.4), 24 + math.sin(a) * (r - 1.4), z - 0.8), 0.35, HUESO_E[anillo % 2], r1=0.08)
+    bola(m, 0, 24, 4.4, 2.2, 2.2, 1.0, lambda x, y, z: (255, 60, 50) if math.dist((x, y), (0, 24)) < 1.0 else (120, 10, 24))   # el brillo del fondo
+    for k in range(32):                                                               # borde rasgado del velo alrededor
+        a = math.tau * k / 32
+        r = 8.0 + h(k, 0, 0, 61) * 1.6
+        m.put(math.cos(a) * r, 24 + math.sin(a) * r, 11.4 - h(k, 1, 0, 61) * 0.8, VELO[3])
+    for k in range(12):                                                               # una docena de ojos rojos por los agujeros
+        a = math.tau * k / 12 + 0.13
+        r = 10 + (k % 3) * 0.9
+        p = (math.cos(a) * r, 24 + math.sin(a) * r * 0.85, 0)
+        z = math.sqrt(max(0.0, 13 ** 2 - p[0] ** 2 - (p[1] - 26) ** 2 * (13 / 11) ** 2)) - 2 + 0.6
+        m.box(p[0] - 0.6, p[1] - 0.6, z, 1.2, 1.2, 1, (10, 4, 8))
+        m.put(p[0], p[1], z + 0.6, ROJO[0])
+    for k in range(7):                                                                # cuernos que atraviesan el velo
+        a = math.radians(-72 + k * 24)
+        b = (math.sin(a) * 9, 34, math.cos(a) * 6 - 2)
+        tubo(m, curva(b, (b[0] * 1.3, 42, b[2] - 1), (b[0] * 1.1, 48 + (3 - abs(k - 3)) * 1.5, b[2] - 4), 9),
+             [1.6 - i * 0.15 for i in range(10)], lambda x, y, z: (14, 10, 14) if y < 44 else (40, 30, 34))
+    pieza(m, "espalda", (0, 32, -8))
+    for k in range(11):                                                               # brazos flacos que brotan y manotean
+        a = rnd.uniform(-1.3, 1.3)
+        b = (math.sin(a) * 9, 30 + rnd.uniform(0, 5), -9 + rnd.uniform(-3, 2))
+        p1 = (b[0] * 1.35, b[1] + rnd.uniform(7, 11), b[2] - rnd.uniform(2, 4))
+        p2 = (p1[0] * 1.1 + rnd.uniform(-2, 2), p1[1] + rnd.uniform(4, 7), p1[2] + rnd.uniform(-1, 2))
+        tubo(m, [b, p1, p2], [1.1, 0.8, 0.6], carne)
+        for g in range(4):
+            cono(m, p2, (p2[0] + (g - 1.5) * 0.9, p2[1] + 2.2, p2[2] + 0.4), 0.3, CARNE[1], r1=0.1)
+    pieza(m, "suelo")
+    for _ in range(140):                                                              # la mancha que deja el velo
+        a, r = rnd.uniform(0, math.tau), 22 * math.sqrt(rnd.random())
+        m.put(math.cos(a) * r, 0, math.sin(a) * r, SOMBRA[3])
+    pieza(m, "fuera")
+    for _ in range(20):
+        m.put(rnd.uniform(-18, 18), rnd.uniform(4, 40), rnd.uniform(-14, 14), (80, 20, 40))
+    return m
+
+
 # Altura de cada uno respecto al Maine Coon (propuesta; la decide el usuario).
 TAMANO = {"Lunito": 0.45, "Sombrajo": 0.65, "Heraldo Cabrío": 1.4, "Doliente": 1.8, "Acechador del Umbral": 2.4,
           "Ojo del Abismo": 3.2, "Gólem Abismal": 3.8, "Engendro del Velo": 4.2}
 
-# Guardados sin usar (primeras versiones): brea_ojosa, umbrito, linterna_hueca, marioneta, doliente (la que llora), coloso_obsidiana.
+# Guardados sin usar (primeras versiones): sombrajo, acechador, engendro_velo, brea_ojosa, umbrito, linterna_hueca, marioneta, doliente (la que llora), coloso_obsidiana.
 MONSTRUOS = [
     ("Lunito", "nubecita dormilona · el tierno de la zona", "Flota; un cabezazo si lo molestan", lunito),
-    ("Sombrajo", "diablillo de sombra · rápido, en grupo", "Zarpazos con garras larguísimas", sombrajo),
+    ("Sombrajo", "diablillo en cuatro patas · rápido, en manada", "Salta y desgarra con garras y dientes", sombrajo_v2),
     ("Heraldo Cabrío", "sacerdote del abismo · tirador", "Sello en el suelo y columna de fuego negro", heraldo_cabrio),
     ("Doliente", "segador de almas · tirador", "Orbes de pena que ciegan · guadaña", doliente_segador),
-    ("Acechador del Umbral", "sin cara, boca en el pecho", "Garras de sombra salen bajo tus pies", acechador),
+    ("Acechador del Umbral", "máscara sin cara, boca en el pecho", "Hoces y garras de sombra bajo tus pies", acechador_v2),
     ("Ojo del Abismo", "minijefe · ojo en jaula, muchos tentáculos", "Rayo de abismo · latigazos de tentáculos", ojo_abismo),
     ("Gólem Abismal", "minijefe · rocas que flotan unidas por el abismo", "Tira orbes de vacío en arco", golem_abismal),
-    ("Engendro del Velo", "minijefe · masa de brazos y bocas", "Manos del abismo bajo el jugador", engendro_velo),
+    ("Engendro del Velo", "minijefe · cabeza velada con boca de lamprea", "Manos del abismo bajo el jugador", engendro_v2),
 ]
 
 
