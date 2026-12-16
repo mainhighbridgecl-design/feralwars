@@ -164,12 +164,15 @@ NEGRO_H = [(18, 20, 30), (28, 30, 44), (10, 10, 16), (40, 46, 66)]
 ROJO = [(255, 60, 50), (200, 20, 30), (120, 10, 20)]
 
 
-def cristalido():
+def cristalido(cria=False):
+    """cria=True: las crías (Cristalitos), con menos púas, sin cresta y el hielo más claro."""
     m = nuevo()
     je.ESC = 1.5                                                                    # más vóxeles: más detalle
     rnd = random.Random(13)
 
     def hielo_negro(x, y, z):
+        if cria and h(x, y, z, 9) > 0.55:
+            return HIELO[3] if h(x, y, z, 4) > 0.5 else HIELO[2]                      # crías: medio transparentes
         if h(x, y, z, 7) > 0.96:
             return ROJO[1]                                                           # venas rojas
         if h(x, y, z, 3) > 0.9:
@@ -193,7 +196,7 @@ def cristalido():
             m.put(dx * (3.5 - abs(t - 0.5) * 6), 17.6 - t * 1.2, -12 + t * 8, ROJO[0])
     for k in range(5):
         m.put(0, 18.2 - k * 0.2, -12 + k * 2, ROJO[0])
-    for k in range(22):                                                              # púas de hielo en el abdomen
+    for k in range(6 if cria else 22):                                               # púas de hielo en el abdomen
         a = rnd.uniform(0, math.tau); el = rnd.uniform(0.15, 1.1)
         b = (math.cos(a) * 6.5 * math.cos(el), 12 + math.sin(el) * 6, -9 + math.sin(a) * 7.5 * math.cos(el))
         n = (b[0], b[1] - 12, b[2] + 9)
@@ -202,7 +205,7 @@ def cristalido():
     bola(m, 0, 9, -16.5, 2, 2, 1.6, ROJO[1])                                         # hileras (la seda)
     # cefalotórax y cabeza
     bola(m, 0, 11, 3, 5.6, 4.6, 6.0, hielo_negro)
-    for k in range(5):                                                               # cresta de púas sobre la cabeza
+    for k in range(0 if cria else 5):                                                # cresta de púas sobre la cabeza
         pua((0, 14.5, 0 + k * 1.6), (0, 19 + (2 - abs(k - 2)) * 1.5, -2 + k * 1.2), 0.9)
     # ocho ojos rojos en dos filas, que brillan
     for (x, y, z) in ((-1.4, 12.5, 8.6), (1.4, 12.5, 8.6), (-3.2, 13, 7.8), (3.2, 13, 7.8),
@@ -519,7 +522,7 @@ def vigia_sin_rostro():
 # La Sierpe Gélida (sierpe_gelida) quedó fuera de la lista; se guarda por si sirve en otra zona.
 # La Medusa de Aurora (medusa_aurora) gustó, pero no como monstruo de hielo: queda guardada para otro elemento.
 # Altura de cada uno respecto al Maine Coon (la pidió el diseño: 16 dic 2026).
-TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristálido": 1.1, "Espectro de Ventisca": 1.5,
+TAMANO = {"Escarchito": 0.43, "Carámbalo": 0.68, "Cristálido": 1.8, "Cristalito": 0.35, "Espectro de Ventisca": 1.5,
           "Gólem de Glaciar": 2.5, "Vigía Sin Rostro": 4.0}
 
 
@@ -550,10 +553,15 @@ def con_tamano(nombre, fn, alto_gato):
 
 # Escarchito, Espectro de Ventisca y Gólem de Glaciar son las bases que se repiten (con cambios) en los otros
 # elementos: no cambiarlos sin avisar.
+def cristalito():
+    return cristalido(cria=True)
+
+
 MONSTRUOS = [
     ("Escarchito", "aguanieve viva · débil, salen muchos", "Al morir se parte en dos chiquitos", escarchito),
     ("Carámbalo", "racimo de carámbanos · tirador", "Flota lejos y dispara carámbanos", carambalo),
     ("Cristálido", "araña de cristal · emboscada", "Se entierra en la nieve y salta encima", cristalido),
+    ("Cristalito", "cría de Cristálido · en enjambre", "Salen en montón del nido de la madre", cristalito),
     ("Espectro de Ventisca", "fantasma de nieve · mago", "Su farol te va congelando si te quedas cerca", espectro_ventisca),
     ("Vigía Sin Rostro", "gigante de hielo negro · raro", "Camina hacia ti sin parar; si te agarra, te congela", vigia_sin_rostro),
     ("Gólem de Glaciar", "roca y hielo · tanque", "Golpea el piso y suelta una onda de escarcha", golem_glaciar),
@@ -591,7 +599,7 @@ def main():
     img.alpha_composite(capa)
     d = ImageDraw.Draw(img)
     d.text((W // 2, 60), "Monstruos de las Cumbres Heladas", font=f_t, fill=(220, 240, 255), anchor="mm")
-    d.text((W // 2, 112), "6 CRIATURAS ORIGINALES  ·  TODOS A LA MISMA ESCALA QUE EL GATO  ·  DISEÑO PARA APROBAR",
+    d.text((W // 2, 112), "7 CRIATURAS ORIGINALES  ·  TODOS A LA MISMA ESCALA QUE EL GATO  ·  DISEÑO PARA APROBAR",
            font=f_e, fill=(130, 210, 255), anchor="mm")
     suelo = H - 190
     x = 40 + sep * esc
