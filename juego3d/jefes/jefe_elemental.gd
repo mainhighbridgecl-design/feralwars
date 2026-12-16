@@ -319,16 +319,21 @@ func _armar_aura() -> void:
 	add_child(_aura)
 
 
-## Jefes del mapa con tormenta propia (Borrascar): lluvia que cae en diagonal sobre su zona.
-const LLUVIA := {"fuente": "arriba", "cantidad": 260, "vida": 1.2, "vel": [5.0, 7.0], "dir": [0.25, -1, 0.1], "abre": 4.0,
-		"grav": [0, -6.0, 0], "tam": [0.012, 0.022], "luz": false, "turb": 0.0,
-		"colores": ["b4c8ff00", "c8d8ffa0", "a0b4f080", "a0b4f000"]}
+## Jefes del mapa de hielo (Nevaris): nevada que cae en remolinos y escarcha que sube del suelo congelado.
+const NEVADA := [
+	{"fuente": "arriba", "cantidad": 220, "vida": 4.0, "vel": [0.4, 0.9], "dir": [0.15, -1, 0.05], "abre": 20.0,
+		"grav": [0, -0.6, 0], "tam": [0.025, 0.05], "luz": false, "turb": 1.2,
+		"colores": ["ffffff00", "f4faffe0", "e4f2ffd0", "ffffff00"]},
+	{"fuente": "anillo", "cantidad": 90, "vida": 2.2, "vel": [0.2, 0.6], "dir": [0, 1, 0], "abre": 25.0,
+		"grav": [0, 0.3, 0], "tam": [0.06, 0.14], "luz": true, "turb": 0.8,
+		"colores": ["c8f0ff00", "aee6ff90", "78c8ff60", "4890ff00"]},
+]
 
 
 func _armar_particulas() -> void:
 	var cfgs: Array = PARTICULAS.get(elemento, []).duplicate()
-	if str(datos.get("tipo", "")) == "mapa" and elemento == "electrico":
-		cfgs.append(LLUVIA)
+	if str(datos.get("tipo", "")) == "mapa" and elemento == "agua":
+		cfgs.append_array(NEVADA)
 	for cfg in cfgs:
 		var gp := _crear_particulas(cfg)
 		if str(cfg["fuente"]) == "puntos":

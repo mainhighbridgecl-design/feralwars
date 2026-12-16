@@ -24,226 +24,282 @@ zigzag, sello, mezcla, degradado = je.zigzag, je.sello, je.mezcla, je.degradado
 RAYO_E, NUBE_E = je.RAYO_E, je.NUBE_E
 
 
-# ============================================================================= Borrascar, el Lobo Caballero de la Tempestad
-# Un lobo enorme con barda de guerra (armadura de caballo de batalla) de acero oscuro con bordes de cobre verde y
-# remaches de oro. Entre las placas le sale la tormenta: su melena y su cola son nubes negras con rayos adentro, y los
-# ojos brillan por las rendijas del yelmo. Cuatro pararrayos de cobre le giran alrededor, y sobre la cabeza le flota
-# una corona de nubes que suelta rayos. Pisa un sello de tormenta.
-ACERO = [(52, 56, 66), (40, 44, 52), (66, 72, 84), (30, 32, 40)]
-COBRE = [(96, 176, 150), (70, 140, 118), (130, 200, 172), (176, 116, 64)]   # verdín de cobre y cobre sin oxidar
-ORO_R = (236, 196, 92)
-PIEL = [(48, 46, 52), (38, 36, 42), (62, 58, 66)]
-OJO = (255, 244, 150)
+# ============================================================================= Nevaris, la Pantera Caballero de la Escarcha
+# Una pantera de las nieves enorme, de pie, con armadura de acero escarchado. En el pecho le late un corazón de hielo
+# que brilla, y sobre la cabeza lleva una corona de cristales de hielo que crecen hacia arriba y hacia atrás. La melena
+# es de carámbanos. En la mano derecha empuña un mandoble de hielo puro, largo como ella, y en la izquierda abierta le
+# gira una ventisca. Una capa congelada, rota abajo, le cae por la espalda; la cola gruesa de pantera se enrosca. Donde
+# pisa el suelo se congela: escarcha, pinchos de hielo que salen del piso y cristales que flotan a su alrededor.
+PELO_N = [(240, 242, 248), (222, 226, 236), (200, 206, 220)]
+MANCHA = [(72, 78, 94), (52, 58, 74)]
+ESCARCHA = [(112, 134, 176), (94, 114, 156), (78, 96, 138), (60, 74, 112)]      # acero azul acerado, escarchado en los filos
+FONDO_A = [(54, 64, 96), (40, 48, 76)]                                            # acero oscuro bajo las placas
+HIELO = [(250, 255, 255), (206, 246, 255), (134, 220, 252), (76, 170, 236), (40, 110, 200)]
+RUNA = (190, 160, 255)                                                            # runas violetas grabadas
 
 
-def _placa(x, y, z, borde, s=0):
-    """Acero con vetas: más claro arriba (luz) y un borde de cobre verde."""
+def _pelo(x, y, z):
+    """Pelaje blanco de pantera de las nieves con rosetas oscuras."""
+    gx, gy = math.floor(x / 4.0), math.floor(y / 4.0)
+    cx, cy = gx * 4 + 2 + (h(gx, gy, 1) - 0.5) * 1.6, gy * 4 + 2 + (h(gx, gy, 2) - 0.5) * 1.6
+    d = math.hypot(x - cx, y - cy)
+    if h(gx, gy, math.floor(z / 4.0)) > 0.6 and 1.1 < d < 1.8:
+        return MANCHA[int(h(x, y, z) * 1.99)]                     # anillo de la roseta
+    return PELO_N[int(h(x, y, z) * 2.99)]
+
+
+def _acero(x, y, z, borde=False, s=0):
     if borde:
-        return COBRE[int(h(x, y, z, s) * 2.99)]
-    if h(x, y, z, s + 7) > 0.93:
-        return ACERO[2]
-    return ACERO[int(h(x, y, z, s) * 1.99)]
+        return HIELO[1] if h(x, y, z, s) > 0.3 else PELO_N[0]       # filos escarchados, casi blancos
+    if h(x, y, z, s + 3) > 0.95:
+        return HIELO[2]
+    return ESCARCHA[int(h(x, y, z, s) * 2.2)]
 
 
-def lobo_tempestad():
+def _hielo(punta, largo_brillo=4.0):
+    def f(x, y, z):
+        d = math.dist((x, y, z), punta)
+        if d < largo_brillo * 0.4:
+            return HIELO[0]
+        if d < largo_brillo:
+            return HIELO[1]
+        return HIELO[2] if h(x, y, z, 5) > 0.35 else HIELO[3]
+    return f
+
+
+def _cristal(m, base, punta, r):
+    cono(m, base, punta, r, _hielo(punta, r * 2.2), r1=0.4)
+
+
+def pantera_escarcha():
     m = je.ModeloEscalado()
-    je.ESC = 1.4
-    rnd = random.Random(17)
+    je.ESC = 1.3
+    rnd = random.Random(29)
 
-    def pelaje(x, y, z):
-        return PIEL[int(h(x, y, z) * 2.99)]
+    # ---------------------------------------------------------------- piso congelado
+    sello(m, 30, HIELO[3], HIELO[1], 6, salto=2)
+    with en_parte(m, "suelo"):
+        for _ in range(380):                                                     # escarcha en manchas
+            a, r = rnd.uniform(0, math.tau), 24 * math.sqrt(rnd.random())
+            m.put(math.cos(a) * r, 0, math.sin(a) * r, HIELO[1] if rnd.random() < 0.4 else (226, 240, 252))
+        for i in range(9):                                                       # pinchos de hielo que salen del piso
+            a = math.tau * i / 9 + rnd.uniform(-0.15, 0.15)
+            r = rnd.uniform(19, 26)
+            b = (math.cos(a) * r, 0, math.sin(a) * r)
+            alto = rnd.uniform(5, 13)
+            _cristal(m, b, (b[0] * 1.15, alto, b[2] * 1.15), rnd.uniform(1.4, 2.6))
+            _cristal(m, b, (b[0] * 1.05 + rnd.uniform(-3, 3), alto * 0.6, b[2] * 1.05 + rnd.uniform(-3, 3)), 1.0)
 
-    # ---------------------------------------------------------------- piso: sello de tormenta y nubes bajas
-    sello(m, 30, RAYO_E[3], RAYO_E[1], 8, salto=3)
-    with en_parte(m, "nubes"):
-        for i in range(9):
-            a = math.tau * i / 9 + 0.2
-            je._nube(m, (math.cos(a) * 20, 2, math.sin(a) * 16), rnd.uniform(3.5, 5.5))
-
-    # ---------------------------------------------------------------- cuerpo con la barda
+    # ---------------------------------------------------------------- piernas con grebas y escarpes
     parte(m, "cuerpo")
-    # tronco del lobo (pecho alto, cadera más baja): plantado, una pata adelantada
-    bola(m, 0, 27, 6, 10.5, 10, 11, pelaje)
-    bola(m, 0, 25, -9, 9.5, 9, 10, pelaje)
-    # flanchards: placas a los costados, en bandas con borde de cobre
-    for sx in (-1, 1):
-        for k, (z0, z1) in enumerate(((10, 16), (2, 10), (-6, 2), (-14, -6))):
-            for z in range(z0, z1):
-                for y in range(21, 33):
-                    r = 10.2 + (0.6 if k % 2 == 0 else 0.0)
-                    ry = (y - 26) / 9.5
-                    if abs(ry) > 1:
-                        continue
-                    x = sx * r * math.sqrt(max(0.0, 1 - ry * ry)) * (1.0 if z > -2 else 0.92)
-                    borde = z in (z0, z1 - 1) or y in (21, 22)
-                    m.put(x, y, z, _placa(x, y, z, borde, k))
-                    m.put(x - sx, y, z, ACERO[3])
-            m.put(sx * 10.6, 23, (z0 + z1) / 2, ORO_R)                    # remache de oro abajo de cada placa
-    # silla y gualdrapa: una tela roja oscura que cuelga a los costados bajo la armadura (estandarte del caballero)
-    for sx in (-1, 1):
-        for z in range(-8, 6):
-            for y in range(12, 19):
-                ondula = math.sin(z * 0.7 + y * 0.3) * 0.6
-                m.put(sx * (9.6 + ondula), y, z, (120, 26, 34) if (y + z) % 5 else (156, 40, 44))
-            m.put(sx * 9.6, 12, z, ORO_R if z % 2 else (190, 150, 60))      # fleco dorado
-    # placa del lomo (crupera) con una cresta de cobre a lo largo
-    for z in range(-18, 14):
-        for x in range(-6, 7):
-            y = 34.5 - (x * x) / 14 + (0.8 if z > 0 else 0)
-            m.put(x, y, z, _placa(x, y, z, abs(x) >= 5, 3))
-        if z % 3 == 0:
-            cono(m, (0, 35.5, z), (0, 39 + (2 if -4 < z < 8 else 0), z - 1.5), 0.9, COBRE[2])   # cresta de aletas
-    # peto (peytral): placa redonda en el pecho con el emblema del rayo
-    for y in range(17, 34):
-        for x in range(-9, 10):
-            d = (x / 9.0) ** 2 + ((y - 25.5) / 8.5) ** 2
-            if d <= 1:
-                z = 16.5 - d * 3
-                m.put(x, y, z, _placa(x, y, z, d > 0.82, 5))
-    zigzag(m, (-2, 31, 17), (2, 20, 17), OJO, rnd, 4, 0.6, 1.4)                 # emblema: rayo de oro brillante
-    for a in range(0, 360, 30):
-        m.put(math.cos(math.radians(a)) * 7.6, 25.5 + math.sin(math.radians(a)) * 7.2, 15.2, ORO_R)
+    for sx, adelante in ((-1, 3.0), (1, -2.0)):                                 # una pierna adelantada: postura firme
+        x = sx * 6
+        tubo(m, [(x, 26, 0), (x * 1.05, 14, adelante + 1.5), (x * 1.05, 3, adelante)], [5.0, 4.0, 3.6], _pelo)
+        for y in range(2, 24):                                                    # greba y quijote (placas)
+            t = y / 24.0
+            r = 3.9 + t * 1.3
+            cz = adelante + (1.5 - abs(y - 14) * 0.1)
+            for k in range(22):
+                a = math.tau * k / 22
+                px, pz = x * 1.05 + math.cos(a) * r, cz + math.sin(a) * r
+                m.put(px, y, pz, _acero(px, y, pz, y in (2, 12, 13, 23) or k == 5, 1))
+        bola(m, x * 1.05, 13, adelante + 5.4, 3.0, 2.6, 2.0, lambda xx, yy, zz: HIELO[2] if yy > 13.5 else ESCARCHA[0])  # rodillera
+        _cristal(m, (x * 1.05, 14, adelante + 6.5), (x * 1.05, 18, adelante + 10), 1.1)
+        bola(m, x * 1.05, 1.5, adelante + 3, 4.0, 1.8, 6.0, lambda xx, yy, zz: _acero(xx, yy, zz, yy > 2.6, 2))  # escarpe
+        for g in (-2, 0, 2):
+            cono(m, (x * 1.05 + g, 1.5, adelante + 8.4), (x * 1.05 + g, 0.5, adelante + 10.6), 0.8, HIELO[1])   # garras de hielo
+    # faldar: escarcelas en abanico sobre la cadera
+    for k in range(9):
+        a = math.radians(-100 + k * 25)
+        for y in range(20, 28):
+            r = 9.5 + (28 - y) * 0.35
+            for w in range(-2, 3):
+                aa = a + w * 0.045
+                px, pz = math.sin(aa) * r, math.cos(aa) * r * 0.8
+                m.put(px, y, pz, _acero(px, y, pz, y == 20 or abs(w) == 2, 4))
 
-    # ---------------------------------------------------------------- patas: grebas de acero, garras de cobre
-    PATAS = [(-1, 12, 0.0), (1, 12, 4.0), (-1, -12, 0.0), (1, -12, 0.0)]       # la delantera derecha adelantada
-    for sx, zz, adelanta in PATAS:
-        z0 = zz + adelanta
-        tubo(m, [(sx * 7, 22, zz), (sx * 8, 13, z0 + 1), (sx * 8.2, 5, z0 + 2), (sx * 8.2, 1.5, z0 + 3)],
-             [4.6, 3.8, 3.2, 3.2], pelaje)
-        for y in range(3, 15):                                                 # greba: cilindro de placas
-            for k in range(20):
-                a = math.tau * k / 20
-                t = (y - 3) / 12
-                cz = z0 + 2 - t * 1.0
-                m.put(sx * 8.2 + math.cos(a) * 3.9, y, cz + math.sin(a) * 3.9,
-                      _placa(a, y, cz, y in (3, 4, 14) or k in (0, 10), 9))
-        bola(m, sx * 8.2, 13.5, z0 + 3.5, 3.2, 2.6, 2.6, lambda x, y, z: COBRE[0] if y > 13.5 else ACERO[2])   # rodillera
-        cono(m, (sx * 8.2, 15, z0 + 4), (sx * 8.2, 17, z0 + 8), 1.2, COBRE[2])                              # púa de la rodillera
-        bola(m, sx * 8.2, 1.6, z0 + 5, 4, 1.8, 4.6, ACERO[1])                                                # pie
-        for g in (-2.4, 0, 2.4):
-            tubo(m, [(sx * 8.2 + g, 2, z0 + 8.6), (sx * 8.2 + g * 1.1, 0.6, z0 + 11)], [0.9, 0.4], COBRE[3])   # garras de cobre
-
-    # ---------------------------------------------------------------- melena de tormenta (sale entre las placas)
-    with en_parte(m, "melena"):
-        for i in range(18):
-            a = rnd.uniform(-1.3, 1.3)
-            y = rnd.uniform(34, 48)
-            c = (math.sin(a) * 9, y, 16 - abs(math.sin(a)) * 5 + rnd.uniform(-4, 1))
-            r = rnd.uniform(2.8, 4.6)
-            bola(m, *c, r, r * 0.8, r, lambda x, yy, z, cy=c[1]: NUBE_E[4] if yy < cy - 1 else (NUBE_E[0] if h(x, yy, z) > 0.4 else NUBE_E[1]))
-        for i in range(7):                                                     # rayos adentro de la melena
-            a = rnd.uniform(-1.0, 1.0)
-            p0 = (math.sin(a) * 8, rnd.uniform(36, 46), 14)
-            zigzag(m, p0, (p0[0] * 1.5, p0[1] + rnd.uniform(4, 8), p0[2] - rnd.uniform(4, 9)), RAYO_E[1], rnd, 3, 0.5, 1.2)
-
-    # ---------------------------------------------------------------- cuello con crinet (placas superpuestas)
-    with en_parte(m, "cuello"):
-        tubo(m, [(0, 32, 12), (0, 40, 19), (0, 45, 24)], [7.5, 6.6, 6.2], pelaje)
-        for k in range(5):
-            cy, cz = 36 + k * 2.0, 13 + k * 2.4
-            for a in range(-80, 81, 8):
-                r = 7.4 - k * 0.25
-                x, y = math.sin(math.radians(a)) * r, cy + math.cos(math.radians(a)) * r * 0.85
-                m.put(x, y, cz, _placa(x, y, cz, k == 4 or abs(a) > 70, 11))
-                m.put(x * 0.92, y - 0.5, cz + 1, ACERO[3])
-
-    # ---------------------------------------------------------------- cabeza con el yelmo (testera) y la boca abierta
-    parte(m, "cabeza")
-    HY, HZ = 47, 28
-    bola(m, 0, HY, HZ, 8.2, 7.4, 8.0, pelaje)
-    # hocico largo de lobo, boca entreabierta con colmillos
-    tubo(m, [(0, HY - 1, HZ + 4), (0, HY - 2, HZ + 11), (0, HY - 2.5, HZ + 14)], [4.4, 3.4, 2.8], pelaje)
-    tubo(m, [(0, HY - 6, HZ + 4), (0, HY - 7.5, HZ + 10), (0, HY - 8, HZ + 12.5)], [3.2, 2.4, 1.8], PIEL[1])    # mandíbula
-    tubo(m, [(0, HY - 4.6, HZ + 5), (0, HY - 5.4, HZ + 11)], [2.2, 1.4], (110, 24, 40))                        # boca
-    for sx in (-1, 1):
-        for zc in (HZ + 12, HZ + 9.5):
-            cono(m, (sx * 1.6, HY - 3.6, zc), (sx * 1.4, HY - 6.2, zc + 0.4), 0.7, (240, 236, 220))           # colmillos de arriba
-        cono(m, (sx * 1.4, HY - 7, HZ + 11), (sx * 1.3, HY - 4.8, HZ + 11.6), 0.6, (240, 236, 220))         # de abajo
-    zigzag(m, (0, HY - 5, HZ + 10), (0, HY - 9, HZ + 17), RAYO_E[1], rnd, 3, 0.6, 0.8)                       # chispa en la boca
-    bola(m, 0, HY - 2, HZ + 14.8, 1.4, 1.1, 0.9, (20, 18, 22))                                                 # nariz
-    # testera: placa que cubre la frente y el lomo del hocico, con una cresta y dos rendijas para los ojos
-    for z in range(int(HZ - 5), int(HZ + 13)):
-        t = (z - (HZ - 5)) / 18.0
-        ancho = 6.2 - t * 3.2
-        for x in range(-7, 8):
+    # ---------------------------------------------------------------- torso: coraza con el corazón de hielo
+    bola(m, 0, 35, 0, 10.5, 10, 7.8, _pelo)
+    for y in range(26, 46):
+        for x in range(-11, 12):
+            t = (y - 26) / 20.0
+            ancho = 8.6 + t * 3.2
             if abs(x) > ancho:
                 continue
-            y = HY + 5.4 - t * 6.2 - (x * x) / 14.0
-            borde = abs(x) >= ancho - 1 or z in (int(HZ - 5), int(HZ + 12))
-            m.put(x, y, z, _placa(x, y, z, borde, 13))
-            m.put(x, y - 1, z, ACERO[3])
-    for sx in (-1, 1):                                                         # carrilleras a los costados de la cara
-        for z in range(int(HZ - 3), int(HZ + 5)):
-            for y in range(int(HY - 5), int(HY + 3)):
-                m.put(sx * 7.2, y, z, _placa(sx, y, z, y == HY - 5 or z == HZ - 3, 15))
-    with en_parte(m, "ojo"):
-        for sx in (-1, 1):
-            m.box(sx * 3.2 - 1, HY + 1.5, HZ + 6.2, 3, 1, 1, OJO)               # rendija del yelmo con el ojo encendido
-            m.put(sx * 3.2 - (0 if sx > 0 else 0), HY + 1.5, HZ + 6.8, (255, 255, 255))
-    # cuerno-pararrayos de cobre en la frente, y las orejas que salen por aberturas del yelmo
-    cono(m, (0, HY + 5, HZ + 3), (0, HY + 13, HZ + 8), 1.6, lambda x, y, z: OJO if y > HY + 11.5 else COBRE[0])
-    for k in range(3):
-        for a in range(0, 360, 40):
-            m.put(math.cos(math.radians(a)) * 1.8, HY + 6.5 + k * 1.8, HZ + 4 + k * 1.1, ORO_R)              # anillos de oro
+            z = 7.8 - (x / ancho) ** 2 * 4.2 + math.sin(t * math.pi) * 1.4
+            borde = abs(x) >= ancho - 1 or y in (26, 45)
+            m.put(x, y, z, _acero(x, y, z, borde, 6))
+            m.put(x, y, z - 1, FONDO_A[0])
+        if y % 4 == 0:                                                             # costillas de la coraza
+            for x in range(-6, 7):
+                m.put(x, y, 7.8 - (x / 9) ** 2 * 4.2 + 1.6, ESCARCHA[3])
+    # corazón de hielo en el pecho, con runas a su alrededor
+    bola(m, 0, 37, 10, 3.2, 3.6, 2.4, lambda x, y, z: HIELO[0] if math.dist((x, y, z), (0, 37.5, 11.5)) < 1.8 else HIELO[2])
+    for k in range(8):
+        a = math.tau * k / 8
+        _cristal(m, (math.cos(a) * 3.4, 37 + math.sin(a) * 3.8, 9.6), (math.cos(a) * 6, 37 + math.sin(a) * 6.5, 9.4), 0.8)
+    for k in range(16):
+        a = math.tau * k / 16
+        m.put(math.cos(a) * 7.0, 37 + math.sin(a) * 7.0, 9.0 - abs(math.cos(a)) * 2.6, RUNA if k % 2 else HIELO[1])
+    # hombreras enormes con tres cristales cada una
     for sx in (-1, 1):
-        tubo(m, [(sx * 4, HY + 4, HZ - 2), (sx * 6.5, HY + 10, HZ - 4), (sx * 7.5, HY + 14, HZ - 6)], [2.6, 1.6, 0.6], PIEL[2])
-        tubo(m, [(sx * 4.4, HY + 5, HZ - 1.4), (sx * 6.6, HY + 9.4, HZ - 3.2)], [1.2, 0.6], (140, 70, 70))
-        cono(m, (sx * 6.5, HY + 3, HZ - 4), (sx * 12, HY + 6, HZ - 12), 1.4, COBRE[1])                         # alas del yelmo, hacia atrás
+        bola(m, sx * 12, 44, 0, 6.2, 4.6, 6.4, lambda x, y, z: _acero(x, y, z, y < 41.5, 8))
+        for k in range(3):
+            _cristal(m, (sx * (11 + k * 2), 47, -2 + k * 2), (sx * (15 + k * 4), 55 - k * 2, -4 + k * 1.5), 1.6 - k * 0.3)
 
-    # ---------------------------------------------------------------- cola de nube con rayos
+    # ---------------------------------------------------------------- capa congelada (por la espalda, rota abajo)
+    with en_parte(m, "tunica"):
+        for y in range(6, 46):
+            t = (46 - y) / 40.0
+            ancho = 11 + t * 7
+            for xx in range(int(-ancho), int(ancho) + 1):
+                corte = h(xx, 0, 0, 9) * 7 * t
+                if y < 6 + corte:
+                    continue
+                z = -8.5 - t * 5 - math.cos(xx * 0.5) * 0.8
+                col = (36, 44, 92) if (xx + y) % 9 else (50, 60, 120)          # índigo profundo
+                if y < 10 + corte or abs(xx) >= int(ancho):
+                    col = HIELO[1] if h(xx, y, z) > 0.4 else (226, 240, 252)    # borde congelado
+                m.put(xx, y, z, col)
+                if y < 9 + corte and h(xx, y, 3) > 0.55:
+                    _cristal(m, (xx, y, z), (xx, y - 3 - h(xx, y, 4) * 3, z - 0.5), 0.6)   # carámbanos colgando
+
+    # ---------------------------------------------------------------- cola de pantera
     with en_parte(m, "cola"):
-        pts = curva((0, 28, -18), (0, 40, -30), (0, 30, -42), 12)
+        pts = curva((0, 22, -8), (6, 8, -22), (16, 6, -10), 14)
+        pts += curva((16, 6, -10), (24, 5, -2), (22, 12, 4), 8)[1:]
         for i, p in enumerate(pts):
-            r = 4.8 - i * 0.22
-            bola(m, *p, r, r * 0.85, r, lambda x, y, z, cy=p[1]: NUBE_E[3] if y > cy + r * 0.3 else NUBE_E[int(h(x, y, z) * 1.99)])
-        for i in range(4):
-            p = pts[rnd.randint(2, 11)]
-            zigzag(m, p, (p[0] + rnd.uniform(-6, 6), p[1] - rnd.uniform(4, 9), p[2] - rnd.uniform(1, 5)), RAYO_E[0], rnd, 3, 0.5, 1)
+            r = 3.6 - i * 0.06
+            bola(m, *p, r, r, r, _pelo)
+        _cristal(m, pts[-1], (pts[-1][0] - 1, pts[-1][1] + 5, pts[-1][2] + 2), 1.4)
 
-    # ---------------------------------------------------------------- corona de nubes que flota sobre la cabeza
+    # ---------------------------------------------------------------- brazo derecho con el mandoble de hielo
+    with en_parte(m, "brazo_d"):
+        hombro, codo, mano = (13, 42, 1), (16, 32, 6), (14, 26, 14)
+        tubo(m, [hombro, codo, mano], [4.2, 3.6, 3.2], _pelo)
+        for p, r in ((codo, 3.9), (mano, 3.6)):                                    # codal y guantelete
+            bola(m, *p, r, r, r, lambda x, y, z: _acero(x, y, z, h(x, y, z) > 0.8, 10))
+        # mandoble: empuñadura en la mano, hoja de hielo larga hacia abajo y adelante, punta cerca del piso
+        dir_ = (0.05, -0.62, 0.78)
+        n = math.sqrt(sum(c * c for c in dir_)); dir_ = tuple(c / n for c in dir_)
+        pom = tuple(mano[j] - dir_[j] * 6 for j in range(3))
+        bola(m, *pom, 1.6, 1.6, 1.6, HIELO[1])                                     # pomo
+        tubo(m, [pom, mano], [0.9, 0.9], (40, 50, 90))                              # puño envuelto
+        guarda = tuple(mano[j] + dir_[j] * 2.2 for j in range(3))
+        for sxx in (-1, 1):                                                         # guarda: dos cristales en cruz
+            _cristal(m, guarda, (guarda[0] + sxx * 7, guarda[1] + 2.5, guarda[2] - 0.5), 1.3)
+        bola(m, *guarda, 1.6, 1.6, 1.6, RUNA)
+        punta = tuple(guarda[j] + dir_[j] * 34 for j in range(3))
+        L = 34
+        for k in range(int(L * 2.5)):                                               # hoja ancha que se afina, filo brillante
+            t = k / (L * 2.5)
+            c = tuple(guarda[j] + dir_[j] * L * t for j in range(3))
+            ancho = 3.0 * (1 - t) + 0.5
+            for w in range(-int(ancho * 2), int(ancho * 2) + 1):
+                ww = w / 2.0
+                p = (c[0] + ww, c[1], c[2])
+                filo = abs(ww) > ancho - 0.8
+                nucleo = abs(ww) < 0.6
+                m.put(*p, HIELO[0] if (filo or t > 0.9) else (HIELO[3] if nucleo else HIELO[2] if h(*p, 7) > 0.3 else HIELO[1]))
+                m.put(p[0], p[1] - 0.6, p[2] + 0.5, HIELO[3] if nucleo else HIELO[2])
+            if k % 9 == 4:
+                m.put(c[0], c[1] + 0.5, c[2] - 0.4, RUNA)                          # runas a lo largo de la hoja
+        for k in range(5):                                                          # escarcha que gotea del filo
+            t = 0.3 + k * 0.13
+            c = tuple(guarda[j] + dir_[j] * L * t for j in range(3))
+            _cristal(m, (c[0] + 2.4, c[1], c[2]), (c[0] + 3, c[1] - 2.5, c[2] + 0.5), 0.6)
+
+    # ---------------------------------------------------------------- brazo izquierdo: mano abierta con una ventisca
+    with en_parte(m, "brazo_i"):
+        hombro, codo, mano = (-13, 42, 1), (-17, 34, 5), (-19, 30, 12)
+        tubo(m, [hombro, codo, mano], [4.2, 3.6, 3.2], _pelo)
+        for p, r in ((codo, 3.9), (mano, 3.4)):
+            bola(m, *p, r, r, r, lambda x, y, z: _acero(x, y, z, h(x, y, z) > 0.8, 12))
+        for g in range(4):                                                         # dedos abiertos hacia arriba, con garras
+            gx = mano[0] - 2 + g * 1.3
+            tubo(m, [(gx, mano[1] + 2, mano[2] + 1), (gx, mano[1] + 5, mano[2] + 2.5)], [0.8, 0.6], ESCARCHA[0])
+            cono(m, (gx, mano[1] + 5, mano[2] + 2.5), (gx, mano[1] + 6.8, mano[2] + 3.2), 0.5, HIELO[0])
+    with en_parte(m, "orbita"):                                                    # gira sobre sí misma, en la mano
+        c = (-19, 40, 14)
+        bola(m, *c, 2.2, 2.2, 2.2, lambda x, y, z: HIELO[0] if math.dist((x, y, z), c) < 1.2 else HIELO[1])
+        for k in range(70):                                                        # espiral de copos
+            a = k * 0.42
+            r = 2.5 + k * 0.08
+            m.put(c[0] + math.cos(a) * r, c[1] - 3 + k * 0.1, c[2] + math.sin(a) * r, HIELO[1] if k % 3 else PELO_N[0])
+
+    # ---------------------------------------------------------------- cuello y cabeza de pantera, con melena de carámbanos
+    with en_parte(m, "melena"):
+        for k in range(24):
+            a = math.radians(-150 + k * 300 / 23)                                   # alrededor de la cabeza, por detrás
+            base = (math.sin(a) * 7.5, 50 + math.cos(a) * 1.5, -1 + math.cos(a) * 3)
+            largo = 7 + h(k, 0, 0, 3) * 5
+            _cristal(m, base, (base[0] * 1.9, base[1] - largo * 0.7, base[2] - largo * 0.8), 1.4)
+    parte(m, "cabeza")
+    tubo(m, [(0, 44, 1), (0, 49, 3)], [6.2, 5.8], _pelo)
+    HY, HZ = 54, 5
+    bola(m, 0, HY, HZ, 7.4, 6.8, 6.8, _pelo)
+    bola(m, 0, HY - 2.4, HZ + 6, 4.2, 3.0, 3.2, PELO_N[0])                          # hocico ancho de felino
+    bola(m, 0, HY - 0.6, HZ + 8.6, 1.5, 1.0, 0.8, (70, 64, 80))                     # nariz
+    m.box(-1, HY - 2, HZ + 8.6, 2, 1, 1, MANCHA[1])
+    tubo(m, [(0, HY - 4.8, HZ + 4), (0, HY - 5.6, HZ + 7.4)], [1.6, 1.1], (70, 20, 40))   # boca entreabierta
+    for sx in (-1, 1):
+        cono(m, (sx * 1.8, HY - 3.6, HZ + 8.2), (sx * 1.6, HY - 7.2, HZ + 8.6), 0.7, HIELO[0])   # colmillos de hielo
+        cono(m, (sx * 1.8, HY - 6.6, HZ + 7.4), (sx * 1.7, HY - 4.8, HZ + 7.8), 0.55, (240, 240, 236))
+        for b in range(3):                                                          # bigotes de escarcha
+            for t in range(8):
+                m.put(sx * (3.5 + t), HY - 2.4 + b * 0.9 - t * 0.12 * (b - 1), HZ + 8.2 - t * 0.3, HIELO[1])
+    # máscara de guerra en la frente: placa con pico hacia el hocico y marcas violetas
+    for z in range(HZ, HZ + 8):
+        for x in range(-6, 7):
+            t = (z - HZ) / 8.0
+            if abs(x) > 6 - t * 4.5:
+                continue
+            y = HY + 5.2 - t * 3.6 - (x * x) / 16.0
+            m.put(x, y, z, _acero(x, y, z, abs(x) >= 5 - t * 4.5, 14))
+    for sx in (-1, 1):
+        tubo(m, [(sx * 2.2, HY + 4.4, HZ + 6.6), (sx * 4.8, HY + 3.2, HZ + 4.4)], [0.45, 0.45], RUNA)
+    with en_parte(m, "ojo"):
+        for sx in (-1, 1):                                                          # ojos de hielo rasgados, con llama fría
+            x = 2.4 if sx > 0 else -5.4
+            m.box(x, HY + 0.8, HZ + 6.4, 3, 2, 1, HIELO[2])
+            m.box(x + (1 if sx > 0 else 1), HY + 0.8, HZ + 6.9, 1, 2, 1, PELO_N[0])
+            cono(m, (sx * 4.6, HY + 1.8, HZ + 6), (sx * 9.5, HY + 3.4, HZ - 1), 0.6, HIELO[1])   # estela de luz fría
+    for sx in (-1, 1):                                                              # orejas redondas de pantera
+        bola(m, sx * 5.0, HY + 6.0, HZ - 1, 2.0, 2.4, 1.2, _pelo)
+        bola(m, sx * 5.0, HY + 6.0, HZ - 0.2, 1.1, 1.4, 0.5, MANCHA[1])
+    # corona de cristales de hielo: un aro de plata con cristales que crecen hacia arriba y hacia atrás
+    for k in range(28):
+        a = math.tau * k / 28
+        m.put(math.cos(a) * 6.6, HY + 4.2 + math.sin(a * 2) * 0.3, HZ - 0.5 + math.sin(a) * 5.6, PELO_N[0] if k % 2 else HIELO[1])
+    for k, (ang, alto, atras, r) in enumerate(((0, 16, 4, 2.2), (-22, 13, 6, 1.8), (22, 13, 6, 1.8), (-44, 10, 8, 1.5),
+                                               (44, 10, 8, 1.5), (-66, 7, 9, 1.2), (66, 7, 9, 1.2))):
+        a = math.radians(ang)
+        b = (math.sin(a) * 6.0, HY + 4.5, HZ + 1.5 + math.cos(a) * 3.5 - 3)
+        _cristal(m, b, (b[0] * 1.6, b[1] + alto, b[2] - atras), r)
+    _cristal(m, (0, HY + 5.5, HZ + 4), (0, HY + 9, HZ + 8), 1.2)                   # cristal central sobre la frente
+
+    # ---------------------------------------------------------------- cristales que flotan y copos
     with en_parte(m, "flotantes"):
-        CY, CZ = HY + 22, HZ - 2
-        for i in range(8):
-            a = math.tau * i / 8
-            je._nube(m, (math.cos(a) * 7, CY + math.sin(i * 2.1) * 1.2, CZ + math.sin(a) * 6), 2.8)
-        for i in range(4):
-            a = math.tau * i / 4 + 0.4
-            p0 = (math.cos(a) * 7, CY - 1, CZ + math.sin(a) * 6)
-            zigzag(m, p0, (p0[0] * 0.4, HY + 9, p0[2] * 0.3 + HZ * 0.7), RAYO_E[1], rnd, 4, 0.5, 1.4)
-
-    # ---------------------------------------------------------------- cuatro pararrayos de cobre que le giran alrededor
-    with en_parte(m, "orbita"):
-        for i in range(4):
-            a = math.tau * i / 4 + math.pi / 4
-            cx, cz, base = math.cos(a) * 22, math.sin(a) * 18 - 2, 22 + (i % 2) * 6
-            tubo(m, [(cx, base, cz), (cx, base + 14, cz)], [1.0, 0.7], lambda x, y, z: COBRE[0] if int(y) % 4 else ORO_R)
-            cono(m, (cx, base + 14, cz), (cx, base + 18, cz), 1.2, OJO)
-            for k in range(2):                                                 # bobinas
-                for b in range(0, 360, 30):
-                    m.put(cx + math.cos(math.radians(b)) * 1.8, base + 4 + k * 5, cz + math.sin(math.radians(b)) * 1.8, COBRE[3])
-            zigzag(m, (cx, base + 18, cz), (cx * 0.55, base + 10, cz * 0.55), RAYO_E[1], rnd, 4, 0.5, 1.6)   # arco hacia el lobo
-
-    # ---------------------------------------------------------------- rayos sueltos y chispas en el aire
-    with en_parte(m, "arcos"):
-        for i in range(10):
-            a = rnd.uniform(0, math.tau); r = rnd.uniform(14, 26)
-            p0 = (math.cos(a) * r, rnd.uniform(6, 50), math.sin(a) * r * 0.8)
-            zigzag(m, p0, (p0[0] + rnd.uniform(-3, 3), p0[1] + rnd.uniform(2, 5), p0[2]), RAYO_E[0], rnd, 2, 0.5, 1)
+        for i in range(6):
+            a = math.tau * i / 6 + 0.5
+            c = (math.cos(a) * 26, 34 + math.sin(i * 1.7) * 10, math.sin(a) * 22)
+            _cristal(m, (c[0], c[1] - 2.5, c[2]), (c[0], c[1] + 3.5, c[2]), 1.3)
+            _cristal(m, (c[0], c[1] - 2.5, c[2]), (c[0], c[1] - 5.5, c[2]), 1.0)
     parte(m, "cuerpo")
-    je.girar(m, 28)                                                            # tres cuartos: se lucen la cara, el peto y el costado
+    je.girar(m, 25)                                                                 # tres cuartos: la espada hacia el que mira
     return m
 
 
 # ============================================================================= lista y láminas
 # (id, nombre, zona, elemento para los efectos, función, habilidades, color de luz, color de fondo)
 JEFES = [
-    ("borrascar", "Borrascar, el Lobo Caballero de la Tempestad", "Cumbres de la Tormenta", "electrico",
-     lobo_tempestad,
-     ["Carga de caballero: embiste en línea y cada placa suelta un rayo a los lados",
-      "Llama a la tormenta: los cuatro pararrayos giran y caen rayos donde marcan",
-      "Aullido del trueno: la corona estalla y aturde a todos cerca",
-      "Con poca vida se le cae la barda: más rápido, pero recibe más daño"],
-     (255, 226, 60), (6, 8, 28)),
+    ("nevaris", "Nevaris, la Pantera Caballero de la Escarcha", "Cumbres Heladas", "agua",
+     pantera_escarcha,
+     ["Tajo glacial: un barrido del mandoble que congela el suelo en abanico",
+      "Clava la espada: brotan pinchos de hielo en línea hasta el más lejano",
+      "Ventisca: la mano izquierda suelta un remolino que te deja lento y te va congelando",
+      "Corazón helado: con poca vida el pecho estalla y todo el campo se vuelve escarcha"],
+     (120, 210, 255), (6, 12, 30)),
 ]
 
 
@@ -256,7 +312,7 @@ def lamina(jid, nombre, zona, fn, habilidades, luz, oscuro, carpeta, ref):
     W, H = 1600, 1000
     img = je._fondo(W, H, luz, oscuro)
     suelo = 830
-    # nubarrones arriba y lluvia en diagonal: la zona del jefe es un pico con tormenta permanente
+    # nubarrones arriba y nevada: la zona del jefe es un pico con ventisca permanente
     capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
     rnd = random.Random(4)
@@ -266,9 +322,9 @@ def lamina(jid, nombre, zona, fn, habilidades, luz, oscuro, carpeta, ref):
     img.alpha_composite(capa.filter(ImageFilter.GaussianBlur(24)))
     capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
-    for _ in range(420):
-        x, y = rnd.uniform(-200, W), rnd.uniform(0, H)
-        d.line((x, y, x + 9, y + 34), fill=(180, 200, 255, rnd.randint(30, 80)), width=1)
+    for _ in range(520):                                          # nevada
+        x, y, r = rnd.uniform(0, W), rnd.uniform(0, H), rnd.choice((1.5, 2, 2.5, 3.5))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(235, 245, 255, rnd.randint(60, 200)))
     img.alpha_composite(capa)
     # silueta de montañas
     capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -283,11 +339,11 @@ def lamina(jid, nombre, zona, fn, habilidades, luz, oscuro, carpeta, ref):
     som = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(som).ellipse((560 - jefe.width * 0.55, suelo - 40, 560 + jefe.width * 0.55, suelo + 40), fill=(0, 0, 0, 130))
     img.alpha_composite(som.filter(ImageFilter.GaussianBlur(10)))
-    je._efectos(img, "Eléctrico", luz, (60, 140, 1100, suelo), (560, suelo - jefe.height * 0.62), 7)
+    je._efectos(img, "Agua", luz, (60, 140, 1100, suelo), (560, suelo - jefe.height * 0.62), 7)
     je._particulas(img, (190, 230, 255), 60, 9, (80, 120, 1040, suelo))
     halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     a = jefe.getchannel("A").point(lambda v: 255 if v > 0 else 0)
-    tinte = Image.new("RGBA", jefe.size, (120, 170, 255, 0))
+    tinte = Image.new("RGBA", jefe.size, (150, 220, 255, 0))
     tinte.putalpha(a.point(lambda v: v // 2))
     halo.alpha_composite(tinte, (560 - jefe.width // 2, suelo - jefe.height))
     img.alpha_composite(halo.filter(ImageFilter.GaussianBlur(28)))
@@ -303,7 +359,7 @@ def lamina(jid, nombre, zona, fn, habilidades, luz, oscuro, carpeta, ref):
     f_c = je._fuente("crimsontext/CrimsonText-Italic.ttf", 24)
     d.text((1220 + sombra.width // 2, suelo + 26), "Maine Coon a escala", font=f_c, fill=(220, 220, 220), anchor="mm")
     d.text((60, 50), nombre, font=f_t, fill=mezcla(luz, (255, 255, 255), 0.55))
-    d.text((62, 120), ("JEFE DEL MAPA  ·  " + zona + "  ·  ELÉCTRICO").upper(), font=f_e, fill=luz)
+    d.text((62, 120), ("JEFE DEL MAPA  ·  " + zona + "  ·  HIELO").upper(), font=f_e, fill=luz)
     px, py = 1180, 140
     caja = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(caja).rounded_rectangle((px - 20, py - 20, W - 40, py + 360), 18, fill=(0, 0, 0, 120), outline=luz + (170,), width=2)
