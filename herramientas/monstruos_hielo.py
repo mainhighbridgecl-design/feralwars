@@ -241,7 +241,7 @@ def errante_glacial():
     m = nuevo()
     je.ESC = 1.4
     rnd = random.Random(61)
-    sube = 12                                                                          # se ve por encima de las puntas
+    sube = 7                                                                           # se ve por encima de las puntas
 
     def hielo(x, y, z):
         if h(x, y, z, 21) > 0.95:
@@ -285,6 +285,19 @@ def errante_glacial():
     for _ in range(50):                                                                # escarcha que le cae del cuerpo
         a, r = rnd.uniform(0, math.tau), rnd.uniform(1, 6)
         m.put(math.cos(a) * r, rnd.uniform(1, Y), math.sin(a) * r, NIEVE[2] if rnd.random() < 0.6 else HIELO[2])
+    # los pies fundidos a las puntas: el hielo del suelo le sube por las piernas y lo une a ellas
+    for sx in (-1, 1):
+        px, pz = sx * 3.8, 1.2
+        cono(m, (px, 0, pz), (px, Y + 2, pz), 3.4, lambda x, y, z: HIELO[2] if h(x, y, z, 31) > 0.4 else HIELO[3], r1=2.4)   # columna bajo el pie
+        for k in range(7):                                                             # puntas que trepan por la pierna
+            a = math.tau * k / 7 + sx
+            b = (px + math.cos(a) * 3.2, 0, pz + math.sin(a) * 3.2)
+            alto = Y + 4 + (k % 3) * 2.5
+            cristal(m, b, (px + math.cos(a) * 2.2, alto, pz + math.sin(a) * 2.2), 1.6)
+        for k in range(5):                                                             # esquirlas pegadas a la canilla
+            a = math.tau * k / 5
+            cristal(m, (px + math.cos(a) * 2, Y + 2 + k, pz + math.sin(a) * 2), (px + math.cos(a) * 3.6, Y + 6 + k, pz + math.sin(a) * 3.6), 0.8)
+    bola(m, 0, 2, 1, 9, 3, 6, lambda x, y, z: HIELO[3] if h(x, y, z, 33) > 0.5 else HIELO[2])               # base de hielo que une las dos
     _rastro_puntas(m, rnd)
     return m
 
