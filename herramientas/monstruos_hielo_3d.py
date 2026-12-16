@@ -3,11 +3,13 @@
 python3 herramientas/monstruos_hielo_3d.py
 
 Toma los diseños aprobados de herramientas/monstruos_hielo.py (a su tamaño en gatos, TAMANO) y escribe para cada uno:
-  arte3d/monstruos/<id>/modelo.glb + camina1, camina2, carga, golpe, especial (.glb)   las poses que alterna el juego
-  arte3d/monstruos_bajo/<id>/modelo.glb                                               el modelo liviano (lejos, celular)
-Las poses se hacen inclinando y estirando el modelo entero (muestreo inverso con numpy: sin agujeros).
-Los efectos vivos (partículas, luces, puntas de hielo al caminar, flotar, rebotar) los hace el juego:
-juego3d/combate/vida_hielo.gd, según "hielo" en juego/datos/monstruos.json (exportar_monstruos.py escribe sus datos).
+  arte3d/monstruos/<id>/modelo.glb        el modelo POR PIEZAS: un nodo por pieza (cuerpo, cabeza, brazos, patas,
+                                          carámbanos...), colgado de su pieza madre (PADRES) y con el origen en su
+                                          punto de giro (los pivotes que marca pieza() en el diseño)
+  arte3d/monstruos_bajo/<id>/modelo.glb   el modelo liviano de una pieza (lejos, celular: no se anima)
+El juego mueve las piezas (respira, mira, acciones de espera, pasos, ataques) en juego3d/combate/vida_hielo.gd según
+"hielo" en juego/datos/monstruos.json (exportar_monstruos.py escribe sus datos), con las fichas aprobadas.
+posar() queda para las vistas previas (ya no se exportan poses enteras).
 1 vóxel = 1/24 de bloque, como los personajes y el resto de los monstruos: el Maine Coon mide lo mismo que en el juego.
 """
 import importlib.util, io, contextlib, math, os, sys
@@ -54,8 +56,9 @@ POSES = {
 FLOTAN = {"carambalo", "espectro_helado"}          # no se inclinan tanto: se mecen
 
 
-def voxeles_de(nombre):
-    """El diseño a su tamaño, apoyado en y = 0 y SIN el rastro de puntas (en el juego son un efecto aparte)."""
+def modelo_de(nombre):
+    """El diseño a su tamaño, apoyado en y = 0, SIN el rastro de puntas (en el juego son un efecto aparte) ni lo que
+    es partícula ("fuera"). Devuelve (vóxeles, pieza de cada vóxel, pivotes)."""
     mh.SIN_RASTRO = True
     gato = mh.je.md.maine_coon()
     ys = [k[1] for k in gato.v]
@@ -63,8 +66,22 @@ def voxeles_de(nombre):
     fn = dict((n, f) for n, _, _, f in mh.MONSTRUOS)[nombre]
     m = mh.con_tamano(nombre, fn, alto_gato)
     mh.SIN_RASTRO = False
-    y0 = min(k[1] for k in m.v)
-    return {(x, y - y0, z): c for (x, y, z), c in m.v.items()}
+    piezas = getattr(m.v, "partes", {})
+    fuera = {"fuera", "rastro"}
+    y0 = min(k[1] for k, c in m.v.items() if piezas.get(k, "cuerpo") not in fuera)
+    vox, de = {}, {}
+    for (x, y, z), c in m.v.items():
+        p = piezas.get((x, y, z), "cuerpo")
+        if p in fuera:
+            continue
+        vox[(x, y - y0, z)] = c
+        de[(x, y - y0, z)] = p
+    piv = {n: (p[0], p[1] - y0, p[2]) for n, p in getattr(m, "pivotes", {}).items()}
+    return vox, de, piv
+
+
+def voxeles_de(nombre):
+    return modelo_de(nombre)[0]
 
 
 def posar(vox, pose, flota=False):
@@ -113,6 +130,113 @@ def posar(vox, pose, flota=False):
 GRUESO = {"cristaracnido": 3, "golem_glaciar": 2, "vigia_sin_rostro": 2}
 
 
+def mitad_piezas(vox, de, k=2):
+    """Como mitad(), pero cada pieza por separado (una celda gruesa no mezcla piezas)."""
+    if k <= 1:
+        return vox, de
+    por = {}
+    for p, c in vox.items():
+        por.setdefault(de[p], {})[p] = c
+    out, out_de = {}, {}
+    for nombre, v in por.items():
+        for p, c in mitad(v, k).items():
+            if p not in out:
+                out[p] = c
+                out_de[p] = nombre
+    return out, out_de
+
+
+# De qué pieza cuelga cada una (las que faltan cuelgan de la raíz: "suelo", las piernas y las patas, para que los pies
+# no se despeguen cuando el cuerpo sube y baja).
+PADRES = {
+    "escarchito": {"cristal": "cuerpo", "ojos": "cuerpo"},
+    "carambalo": dict({"ojo": "nucleo", "caramb_c": "nucleo"}, **{"caramb%d" % i: "nucleo" for i in range(9)}),
+    "espectro_helado": {"manto": "cuerpo", "faldon": "manto", "cabeza": "cuerpo", "brazo_i": "cuerpo",
+                        "brazo_d": "cuerpo", "farol": "brazo_d"},
+    "errante_glacial": {"cabeza": "torso", "brazo_i": "torso", "brazo_d": "torso"},
+    "cristaracnido": {"abdomen": "cuerpo", "queli_i": "cuerpo", "queli_d": "cuerpo"},
+    "cristalito": {"abdomen": "cuerpo", "queli_i": "cuerpo", "queli_d": "cuerpo"},
+    "golem_glaciar": {"cabeza": "torso", "brazo_i": "torso", "brazo_d": "torso"},
+    "vigia_sin_rostro": {"cabeza": "torso", "halo": "cabeza", "brazo_i": "torso", "brazo_d": "torso",
+                         "cadena_i": "torso", "cadena_d": "torso"},
+}
+
+
+def glb_piezas(ruta, nombre, vox, de, piv, centro, k, padres):
+    """Un .glb con un nodo por pieza: su malla con el origen en el pivote y colgado de su madre."""
+    import json, struct
+    import numpy as np
+    esc = ex.VOXEL * k
+    por = {}
+    for p, c in vox.items():
+        por.setdefault(de[p], {})[p] = c
+    nombres = sorted(por, key=lambda n: (n != "cuerpo" and n != "torso" and n != "nucleo", n))
+    # pivote en metros (las coordenadas del modelo que arma ex.malla con este centro)
+    def en_metros(p):
+        return np.array([(p[0] - centro[0]) * ex.VOXEL, p[1] * ex.VOXEL, (p[2] - centro[1]) * ex.VOXEL], np.float32)
+    pm = {n: (en_metros(piv[n]) if n in piv else np.zeros(3, np.float32)) for n in nombres}
+    bufs, vistas, accesos, mallas, nodos = [], [], [], [], []
+    desplaz = 0
+
+    def agregar(arr, tipo, comp, objetivo, minmax=False, normalizado=False):
+        nonlocal desplaz
+        datos = arr.tobytes()
+        relleno = (-len(datos)) % 4
+        vistas.append({"buffer": 0, "byteOffset": desplaz, "byteLength": len(datos), "target": objetivo})
+        acc = {"bufferView": len(vistas) - 1, "componentType": comp, "count": int(arr.shape[0]), "type": tipo}
+        if normalizado:
+            acc["normalized"] = True
+        if minmax:
+            acc["min"] = [float(v) for v in arr.min(axis=0)]
+            acc["max"] = [float(v) for v in arr.max(axis=0)]
+        accesos.append(acc)
+        bufs.append(datos + b"\0" * relleno)
+        desplaz += len(datos) + relleno
+        return len(accesos) - 1
+
+    indice = {}
+    caras = 0
+    for n in nombres:
+        P, N, T, C, I = ex.malla(por[n], (centro[0] / k, centro[1] / k), escala=esc)
+        P = (P - pm[n]).astype(np.float32)
+        caras += len(I) // 6
+        a = [agregar(P, "VEC3", 5126, 34962, True), agregar(N, "VEC3", 5126, 34962), agregar(T, "VEC2", 5126, 34962),
+             agregar(np.round(C * 255).astype(np.uint8), "VEC4", 5121, 34962, normalizado=True),
+             agregar(I, "SCALAR", 5125, 34963)]
+        mallas.append({"name": n, "primitives": [{"attributes": {"POSITION": a[0], "NORMAL": a[1], "TEXCOORD_0": a[2],
+                                                                "COLOR_0": a[3]}, "indices": a[4], "material": 0}]})
+        madre = padres.get(n)
+        if madre not in por:
+            madre = None
+        t = pm[n] - (pm[madre] if madre else 0)
+        indice[n] = len(nodos) + 1
+        nodos.append({"name": n, "mesh": len(mallas) - 1, "translation": [float(v) for v in t], "_madre": madre})
+    raiz_hijos = []
+    for n, nd in zip(nombres, nodos):
+        madre = nd.pop("_madre")
+        if madre:
+            nodos[indice[madre] - 1].setdefault("children", []).append(indice[n])
+        else:
+            raiz_hijos.append(indice[n])
+    binario = b"".join(bufs)
+    gltf = {
+        "asset": {"version": "2.0", "generator": "gatos-vs-perros monstruos_hielo_3d.py"},
+        "scene": 0, "scenes": [{"nodes": [0]}],
+        "nodes": [{"name": nombre, "children": raiz_hijos}] + nodos,
+        "meshes": mallas,
+        "materials": [{"name": "voxel", "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 1}}],
+        "buffers": [{"byteLength": len(binario)}],
+        "bufferViews": vistas, "accessors": accesos,
+    }
+    js = json.dumps(gltf, separators=(",", ":")).encode()
+    js += b" " * ((-len(js)) % 4)
+    with open(ruta, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(binario)))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A) + js)
+        f.write(struct.pack("<II", len(binario), 0x004E4942) + binario)
+    return caras, nombres
+
+
 def mitad(vox, k=2):
     """Cada k x k x k vóxeles = 1 (el color que más hay; los brillantes se conservan)."""
     from collections import Counter
@@ -138,26 +262,24 @@ def medidas(vox):
 def exportar():
     datos = {}
     for mid, nombre, *_ in HIELO:
-        base = voxeles_de(nombre)
+        base, de, piv = modelo_de(nombre)
         alto, radio, centro = medidas(base)
         carpeta = os.path.join(RAIZ, "arte3d", "monstruos", mid)
         os.makedirs(carpeta, exist_ok=True)
-        caras = 0
+        for pose in POSES:                                         # las poses enteras de antes ya no se usan
+            viejo = os.path.join(carpeta, pose + ".glb")
+            if pose != "quieto" and os.path.exists(viejo):
+                os.remove(viejo)
         k = GRUESO.get(mid, 1)
-        for pose in POSES:
-            v = posar(base, pose, mid in FLOTAN)
-            if k > 1:
-                v = mitad(v, k)
-            P, N, T, C, I = ex.malla(v, (centro[0] / k, centro[1] / k), escala=ex.VOXEL * k)
-            ex.escribir_glb(os.path.join(carpeta, ("modelo" if pose == "quieto" else pose) + ".glb"), mid, P, N, T, C, I)
-            caras = max(caras, len(I) // 6)
+        v, d = mitad_piezas(base, de, k)
+        caras, piezas = glb_piezas(os.path.join(carpeta, "modelo.glb"), mid, v, d, piv, centro, k, PADRES.get(mid, {}))
         bajo = os.path.join(RAIZ, "arte3d", "monstruos_bajo", mid)
         os.makedirs(bajo, exist_ok=True)
         kb = k * 2
         P, N, T, C, I = ex.malla(mitad(base, kb), (centro[0] / kb, centro[1] / kb), escala=ex.VOXEL * kb)
         ex.escribir_glb(os.path.join(bajo, "modelo.glb"), mid, P, N, T, C, I)
         datos[mid] = (alto, radio)
-        print("ok", mid, "alto", round(alto, 2), "radio", round(radio, 2), "caras", caras, "liviano", len(I) // 6)
+        print("ok", mid, "alto", round(alto, 2), "radio", round(radio, 2), "caras", caras, "liviano", len(I) // 6, "piezas", piezas)
     return datos
 
 

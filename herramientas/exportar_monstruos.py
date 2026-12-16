@@ -182,7 +182,7 @@ def main():
         d = {"id": mid, "nombre": nombre, "zona": "c_glaciar", "zonas": ["c_glaciar"], "nivel": nivel, "rango": rango,
              "agresivo": agresivo, "velocidad": vel, "alto": round(alto, 3), "radio": round(min(radio, 2.2), 3),
              "alcance": round(max(1.2, min(radio, 2.2) + 0.9), 2), "enfriamiento": 1.6 if rango == "normal" else 2.0,
-             "reaparece": REAPARECE[rango] * (3 if mid == "vigia_sin_rostro" else 1), "cuadros": True, "hielo": efecto}
+             "reaparece": REAPARECE[rango] * (3 if mid == "vigia_sin_rostro" else 1), "hielo": efecto}
         if especial:
             d["especial"] = especial
         d.update(stats(nivel, rango))

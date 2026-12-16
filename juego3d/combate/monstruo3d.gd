@@ -548,6 +548,8 @@ func _mirar(dir: Vector3) -> void:
 ## Saltitos al caminar (los de una pieza; los de varias poses además cambian de pose, ver _elegir_cuadro).
 func _animar(moviendo: bool) -> void:
 	_andando = moviendo
+	if _hielo != null:                                    # los de hielo dan pasos de verdad (cuerpo_hielo.gd)
+		return
 	var salto := absf(sin(_t * 9.0)) * 0.12 if moviendo else 0.0
 	_modelo.position.y = maxf(_modelo.position.y, salto)
 

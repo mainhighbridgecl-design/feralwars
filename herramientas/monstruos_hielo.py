@@ -26,7 +26,18 @@ NEGRO, BLANCO = (24, 22, 30), (255, 255, 255)
 
 def nuevo():
     je.ESC = 1.0
-    return je.ModeloEscalado()
+    m = je.ModeloEscalado()
+    m.pivotes = {}
+    return m
+
+
+def pieza(m, nombre, pivote=None):
+    """Lo que se dibuje desde aquí es de la pieza `nombre` (se anima sola en el juego: vida_hielo.gd), que gira
+    alrededor de `pivote` (en las medidas del dibujo, antes de ESC). "suelo" = queda en el suelo; "fuera" = no se
+    exporta (copos y niebla sueltos: en el juego son partículas)."""
+    je.parte(m, nombre)
+    if pivote is not None:
+        m.pivotes[nombre] = tuple(c * je.ESC for c in pivote)
 
 
 def ojo(m, x, y, z, col=NEGRO, brillo=True, alto=2):
@@ -51,14 +62,19 @@ def escarchito():
         if h(x, y, z, 2) > 0.93:
             return HIELO[0]                                                          # trocitos de hielo adentro
         return HIELO[2] if y > 6 + h(x, y, z) * 2 else HIELO[3]
+    pieza(m, "cuerpo", (0, 0, 0))
     bola(m, 0, 6, 0, 8, 6.5, 7.5, gel)
     bola(m, 0, 1.2, 0, 9.5, 1.4, 9, lambda x, y, z: HIELO[3])                          # base aplastada
     bola(m, -2.5, 9.5, 2, 2.2, 1.6, 2.2, HIELO[0])                                    # brillo
+    pieza(m, "cristal", (0, 12, -1))
     cristal(m, (0, 12, -1), (1, 18, -2), 1.6)
+    pieza(m, "ojos", (0, 7, 7.2))
     for sx in (-1, 1):
         m.box(sx * 2.6 - 1, 7, 7.2, 2, 2, 1, NEGRO); m.put(sx * 2.6 - 1, 8, 7.4, BLANCO)
+    pieza(m, "cuerpo")
     m.box(-1.5, 4.5, 7.4, 3, 1, 1, (30, 50, 90))                                     # sonrisa pícara
     m.put(2, 5.5, 7.2, (30, 50, 90))
+    pieza(m, "suelo")
     for k in range(8):                                                                # charquito congelado
         a = math.tau * k / 8
         m.put(math.cos(a) * 11, 0, math.sin(a) * 10, HIELO[1])
@@ -70,21 +86,27 @@ def escarchito():
 # Dispara carámbanos desde lejos y se queda flotando fuera de alcance.
 def carambalo():
     m = nuevo()
+    pieza(m, "nucleo", (0, 22, 0))
     bola(m, 0, 22, 0, 6.5, 5, 6.5, lambda x, y, z: HIELO[1] if h(x, y, z) > 0.4 else HIELO[2])
     for k in range(9):                                                                # carámbanos colgando hacia abajo
         a = math.tau * k / 9
         r = 4.5 + (k % 2) * 1.5
         b = (math.cos(a) * r, 20, math.sin(a) * r)
+        pieza(m, "caramb%d" % k, b)
         cristal(m, b, (b[0] * 1.1, 6 + (k % 3) * 3, b[2] * 1.1), 1.5)
+    pieza(m, "caramb_c", (0, 18, 0))
     cristal(m, (0, 18, 0), (0, 2, 0), 2.2)
+    pieza(m, "nucleo")
     for k in range(6):                                                                # corona de puntas arriba
         a = math.tau * k / 6 + 0.3
         cristal(m, (math.cos(a) * 4, 26, math.sin(a) * 4), (math.cos(a) * 7, 31, math.sin(a) * 7), 1.0)
     # el ojo: blanco, iris azul oscuro y pupila rasgada vertical
+    pieza(m, "ojo", (0, 22.5, 5.6))
     bola(m, 0, 22.5, 5.6, 3.4, 3.4, 1.2, BLANCO)
     bola(m, 0, 22.5, 6.4, 2.0, 2.4, 0.6, HIELO[4])
     m.box(-0.5, 21, 7, 1, 3, 1, NEGRO)
     m.put(-1.2, 23.8, 7, BLANCO)
+    pieza(m, "nucleo")
     for k in range(10):                                                               # párpado de escarcha arriba
         m.put(-3.5 + k * 0.75, 25.6 - abs(k - 4.5) * 0.25, 6, NIEVE[0])
     return m
@@ -138,9 +160,11 @@ def golem_glaciar():
 
     # piernas: dos pilares de peñascos, gruesos y cortos, una más adelantada
     for sx, ad in ((-1, 2), (1, -2)):
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 6.8, 16, ad * 0.5))
         penasco((sx * 7, 4, ad), 5.2, (1.1, 0.9, 1.1))
         penasco((sx * 6.5, 12, ad * 0.5), 5.6)
     # cadera y torso: peñascos grandes desparejos, encorvado hacia adelante
+    pieza(m, "torso", (0, 18, 0))
     penasco((0, 20, -1), 9, (1.1, 0.8, 0.9))
     penasco((0, 30, 2), 11.5, (1.15, 0.95, 0.9))
     penasco((-3, 39, 5), 9.5, (1.2, 0.8, 0.95))                                        # joroba hacia adelante
@@ -148,6 +172,7 @@ def golem_glaciar():
     penasco((-13, 38, 3), 6.5)
     penasco((14, 41, 4), 8.0)
     # cabeza: peñasco chico hundido entre los hombros, muy adelante, con una grieta con dos ojos de luz fría
+    pieza(m, "cabeza", (0, 38, 9))
     penasco((0, 40, 13), 5.0, (1.0, 0.85, 1.0))
     for sx in (-1, 1):                                                                 # ojos rasgados y enojados, bajo una ceja de hielo
         for k in range(3):
@@ -158,15 +183,21 @@ def golem_glaciar():
     for x in (-1.5, 1.5):
         m.put(x, 37, 18.2, BLANCO)
     racimo((0, 44, 12), (0, 1, -0.4), 3, 6, 1.0)                                        # cristalitos sobre la cabeza
+    pieza(m, "torso")
     # brazos: el izquierdo normal, el derecho enorme, que arrastra un puño de peñasco
+    pieza(m, "brazo_i", (-13, 38, 3))
     tubo(m, [(-14, 36, 4), (-17, 27, 7), (-18, 18, 10)], [4.2, 3.6, 3.4], roca)
     penasco((-18, 15, 11), 5.0)
+    pieza(m, "brazo_d", (15, 40, 4))
     tubo(m, [(15, 38, 5), (20, 28, 8), (21, 15, 11)], [5.2, 4.6, 4.4], roca)
     penasco((21, 8, 12), 7.5)                                                           # puño enorme, casi en el suelo
     # gemas incrustadas por distintas partes, y el corazón violeta en el pecho
+    pieza(m, "torso")
     gema((0, 31, 12.5), 2.6, CORAZON)
     for c in ((-8, 24, 9), (9, 34, 10), (-12, 40, 8), (16, 44, 9), (-17, 25, 11), (20, 22, 13), (4, 18, 8), (-6, 12, 6), (11, 26, 10), (-3, 22, 9), (22, 33, 9)):
+        pieza(m, "brazo_i" if c[0] < -14 else "brazo_d" if c[0] > 17 else "pierna_i" if c[1] < 15 else "torso")
         gema(c, rnd.uniform(1.3, 2.0), GEMA)
+    pieza(m, "torso")
     # racimos de cristales que le brotan: pecho, espalda (cordillera), hombros, antebrazos, puño y piernas
     racimo((5, 32, 10), (1, 0.4, 1), 4, 9, 1.4)                                         # pecho
     racimo((-6, 27, 9), (-0.8, 0.2, 1), 3, 7, 1.1)
@@ -174,14 +205,19 @@ def golem_glaciar():
         racimo((x, y, z), (x * 0.15, 1, -0.9), 3, 9 + (k % 3) * 3, 1.6)                 # cordillera de la espalda
     racimo((-14, 43, 2), (-0.6, 1, -0.2), 4, 9, 1.4)                                    # hombro izquierdo
     racimo((16, 47, 3), (0.5, 1, -0.3), 5, 13, 1.8)                                     # hombro derecho, el más grande
+    pieza(m, "brazo_i")
     racimo((-18, 22, 9), (-1, 0.3, 0.3), 3, 6, 1.0)                                     # antebrazo izquierdo
+    pieza(m, "brazo_d")
     racimo((22, 18, 10), (1, 0.6, 0), 4, 8, 1.3)                                        # antebrazo derecho
     racimo((21, 12, 17), (0.3, 0.5, 1), 4, 7, 1.3)                                      # puño
+    pieza(m, "pierna_i")
     racimo((-9, 13, 2), (-1, 0.5, 0.2), 2, 5, 0.9)                                      # pierna
     # vaho helado por las rajas y escarcha en el suelo
+    pieza(m, "fuera")                                                                  # vaho: en el juego es partícula
     for _ in range(50):
         p = rnd.choice(((0, 34, 12), (-12, 40, 6), (15, 44, 6), (21, 12, 14)))
         m.put(p[0] + rnd.uniform(-3, 3), p[1] + rnd.uniform(0, 6), p[2] + rnd.uniform(0, 4), NIEVE[2] if rnd.random() < 0.6 else HIELO[1])
+    pieza(m, "suelo")
     for _ in range(220):
         a, r = rnd.uniform(0, math.tau), 20 * math.sqrt(rnd.random())
         m.put(math.cos(a) * r, 0, math.sin(a) * r * 0.8, HIELO[1] if rnd.random() < 0.5 else BLANCO)
@@ -249,7 +285,10 @@ def espectro_ventisca():
         return MANTO[int(h(x, y, z) * 3.99)]
 
     # manto largo que cae en pliegues y se rompe en jirones abajo
+    pieza(m, "faldon", (0, 14, 0))
+    pieza(m, "manto", (0, 29, 0))
     for y in range(3, 30):
+        pieza(m, "faldon" if y < 14 else "manto")
         r = 3.4 + (30 - y) * 0.24
         n = int(r * 8)
         for k in range(n):
@@ -261,11 +300,14 @@ def espectro_ventisca():
             if y < 13 and h(k, y, 1) > 0.7:
                 col = (150, 180, 214)                                                 # bordes escarchados
             m.put(math.cos(a) * (r + pliegue), y, math.sin(a) * (r + pliegue) * 0.85, col)
+    pieza(m, "fuera")
     for _ in range(70):                                                               # niebla helada que se cae del manto
         a, r = rnd.uniform(0, math.tau), rnd.uniform(3, 10)
         m.put(math.cos(a) * r, rnd.uniform(0, 6) * rnd.random(), math.sin(a) * r, NIEVE[2] if rnd.random() < 0.6 else HIELO[2])
     # hombros angostos y capucha alta y puntiaguda, inclinada hacia adelante
+    pieza(m, "cuerpo", (0, 29, 0))
     bola(m, 0, 29, 0, 5, 2.6, 4, manto)
+    pieza(m, "cabeza", (0, 31, 0))
     bola(m, 0, 33.5, 1.2, 4.2, 4.6, 4.2, manto)
     cono(m, (0, 36, -1), (0, 42, -5), 2.4, manto)
     bola(m, 0, 33, 3.6, 2.9, 3.4, 1.6, (2, 3, 8))                                     # vacío: ni una cara
@@ -276,6 +318,7 @@ def espectro_ventisca():
         cristal(m, b, (b[0], b[1] - 2 - (k % 3) * 1.2, b[2]), 0.5)
     # brazos: mangas anchas con carámbanos, manos de hielo huesudas con dedos de aguja
     for sx, lleva in ((-1, False), (1, True)):
+        pieza(m, "brazo_d" if lleva else "brazo_i", (sx * 4, 28, 0))
         codo = (sx * 7, 23, 3)
         mano = (sx * 8, 17, 8) if lleva else (sx * 9, 21, 7)
         tubo(m, [(sx * 4, 28, 0), codo], [2.0, 2.2], manto)
@@ -290,6 +333,7 @@ def espectro_ventisca():
                 punta = (mano[0] + sx * (1.5 + g * 0.4), mano[1] + 1.5 - g * 0.8, mano[2] + 3.5)
             cono(m, mano, punta, 0.4, lambda x, y, z, p=punta: BLANCO if math.dist((x, y, z), p) < 0.8 else HIELO[1], r1=0.2)
         if lleva:                                                                     # farol congelado con un alma adentro
+            pieza(m, "farol", mano)
             cadena = (mano[0], mano[1] - 3, mano[2] + 1)
             tubo(m, [mano, cadena], [0.3, 0.3], (90, 100, 120))
             cy = cadena[1] - 4.5
@@ -307,6 +351,7 @@ def espectro_ventisca():
             m.put(cadena[0], cy - 0.6, cadena[2] + 1.8, (20, 40, 70))
             for k in range(3):
                 cristal(m, (cadena[0] - 1 + k, cy - 3, cadena[2]), (cadena[0] - 1 + k, cy - 5.5 - k % 2, cadena[2]), 0.4)
+    pieza(m, "fuera")
     for _ in range(26):                                                               # copos que se arremolinan alrededor
         a, r = rnd.uniform(0, math.tau), rnd.uniform(6, 12)
         m.put(math.cos(a) * r, rnd.uniform(8, 40), math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
@@ -343,8 +388,10 @@ def errante_glacial():
 
     Y = sube
     for sx in (-1, 1):                                                                 # piernas de bloques de hielo
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 3.4, Y + 19, 0))
         tubo(m, [(sx * 3.4, Y + 18, 0), (sx * 3.8, Y + 9, 1.2), (sx * 3.8, Y + 1, 0.5)], [2.6, 2.2, 2.2], hielo)
         bola(m, sx * 3.8, Y + 0.8, 1.6, 2.4, 1.2, 3.2, HIELO[2])
+    pieza(m, "torso", (0, Y + 20, 0))
     bola(m, 0, Y + 21, 0, 6, 4, 4, hielo)                                              # cadera
     bola(m, 0, Y + 29, 0, 8, 7, 5.2, hielo)                                            # pecho ancho
     bola(m, 0, Y + 29.5, 4.4, 2.4, 2.6, 1.4, lambda x, y, z: BLANCO if math.dist((x, y), (0, Y + 30)) < 1.2 else (150, 230, 255))   # núcleo
@@ -359,12 +406,14 @@ def errante_glacial():
     for k in range(5):                                                                 # esquirlas en la espalda
         cristal(m, ((k - 2) * 2.4, Y + 32, -4), ((k - 2) * 3.4, Y + 40 + (2 - abs(k - 2)) * 1.5, -9), 1.3)
     for sx, alto in ((-1, 1), (1, 0)):                                                 # brazos; uno algo levantado
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 8, Y + 32, 0))
         codo = (sx * 10, Y + 25 + alto * 3, 2)
         mano = (sx * 11, Y + 17 + alto * 8, 5 + alto * 3)
         tubo(m, [(sx * 8, Y + 32, 0), codo, mano], [2.2, 1.9, 1.7], hielo)
         for g in range(4):                                                             # dedos de carámbano
             a = math.radians(-35 + g * 23)
             cristal(m, mano, (mano[0] + sx * math.sin(a) * 2.2, mano[1] - 4.5, mano[2] + 1 + math.cos(a)), 0.6)
+    pieza(m, "cabeza", (0, Y + 34, 0))
     tubo(m, [(0, Y + 34, 0), (0, Y + 36, 0.6)], [2.4, 2.4], hielo)                     # cuello
     bola(m, 0, Y + 39.5, 0.8, 3.6, 4.2, 3.6, hielo)                                    # cabeza tallada, sin boca
     for sx in (-1, 1):
@@ -373,11 +422,13 @@ def errante_glacial():
     for k in range(5):                                                                 # corona de esquirlas que le nacen de la cabeza
         a = math.radians(-60 + k * 30)
         cristal(m, (math.sin(a) * 2.6, Y + 42, 0), (math.sin(a) * 5, Y + 48 - abs(k - 2) * 1.5, -2), 0.9)
+    pieza(m, "fuera")
     for _ in range(50):                                                                # escarcha que le cae del cuerpo
         a, r = rnd.uniform(0, math.tau), rnd.uniform(1, 6)
         m.put(math.cos(a) * r, rnd.uniform(1, Y), math.sin(a) * r, NIEVE[2] if rnd.random() < 0.6 else HIELO[2])
     # los pies fundidos a las puntas: el hielo del suelo le sube por las piernas y lo une a ellas
     for sx in (-1, 1):
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d")
         px, pz = sx * 3.8, 1.2
         cono(m, (px, 0, pz), (px, Y + 2, pz), 3.4, lambda x, y, z: HIELO[2] if h(x, y, z, 31) > 0.4 else HIELO[3], r1=2.4)   # columna bajo el pie
         for k in range(7):                                                             # puntas que trepan por la pierna
@@ -388,6 +439,7 @@ def errante_glacial():
         for k in range(5):                                                             # esquirlas pegadas a la canilla
             a = math.tau * k / 5
             cristal(m, (px + math.cos(a) * 2, Y + 2 + k, pz + math.sin(a) * 2), (px + math.cos(a) * 3.6, Y + 6 + k, pz + math.sin(a) * 3.6), 0.8)
+    pieza(m, "suelo")
     bola(m, 0, 2, 1, 9, 3, 6, lambda x, y, z: HIELO[3] if h(x, y, z, 33) > 0.5 else HIELO[2])               # base de hielo que une las dos
     _rastro_puntas(m, rnd)
     return m
@@ -427,6 +479,7 @@ def cristalido(cria=False):
         cono(m, base, punta, r, punta_hielo(punta, r), r1=0.35)
 
     # abdomen: bulbo grande de hielo negro detrás, con púas y la marca roja
+    pieza(m, "abdomen", (0, 12, -2))
     bola(m, 0, 12, -9, 7.5, 6.5, 8.5, hielo_negro)
     for k in range(9):                                                               # grieta roja en forma de marca
         t = k / 8
@@ -442,6 +495,7 @@ def cristalido(cria=False):
         pua(b, (b[0] + n[0] / L * 6, b[1] + n[1] / L * 6 + 1, b[2] + n[2] / L * 6), 1.0)
     bola(m, 0, 9, -16.5, 2, 2, 1.6, ROJO[1])                                         # hileras (la seda)
     # cefalotórax y cabeza
+    pieza(m, "cuerpo", (0, 11, 2))
     bola(m, 0, 11, 3, 5.6, 4.6, 6.0, hielo_negro)
     for k in range(0 if cria else 5):                                                # cresta de púas sobre la cabeza
         pua((0, 14.5, 0 + k * 1.6), (0, 19 + (2 - abs(k - 2)) * 1.5, -2 + k * 1.2), 0.9)
@@ -451,6 +505,7 @@ def cristalido(cria=False):
         m.box(x - 0.6, y, z, 1.2, 1.2, 1, ROJO[0])
     # quelíceros: dos colmillos de hielo enormes, curvos, que brillan
     for sx in (-1, 1):
+        pieza(m, "queli_i" if sx < 0 else "queli_d", (sx * 1.8, 10, 7.5))
         tubo(m, [(sx * 1.8, 10, 7.5), (sx * 2.2, 8, 9.5)], [1.4, 1.2], NEGRO_H[1])
         cono(m, (sx * 2.2, 8, 9.5), (sx * 1.2, 3.5, 11.5), 1.1, punta_hielo((sx * 1.2, 3.5, 11.5), 0.9), r1=0.3)
         m.put(sx * 1.4, 4.6, 11.4, ROJO[0])                                         # gota roja en la punta
@@ -461,6 +516,7 @@ def cristalido(cria=False):
             a = math.radians(ang)
             d = (lado * math.sin(a), math.cos(a))                                     # dirección en el suelo
             base = (lado * 4.2, 11, 3 - i * 1.6)
+            pieza(m, "pata_%s%d" % ("i" if lado < 0 else "d", i), base)
             rodilla = (base[0] + d[0] * 9, 21 - abs(i - 1.5) * 1.0, base[2] + d[1] * 9)
             pie = (base[0] + d[0] * 18, 0, base[2] + d[1] * 18)
             tubo(m, [base, rodilla], [1.8, 1.4], hielo_negro)
@@ -472,6 +528,7 @@ def cristalido(cria=False):
                 c = tuple(rodilla[j] + (pie[j] - rodilla[j]) * t for j in range(3))
                 m.put(*c, ROJO[1])
     # escarcha en el suelo bajo la araña (sin anillos de telaraña: tapaban las patas)
+    pieza(m, "suelo")
     for _ in range(160):
         a, r = rnd.uniform(0, math.tau), 12 * math.sqrt(rnd.random())
         m.put(math.cos(a) * r, 0, math.sin(a) * r, HIELO[1] if rnd.random() < 0.5 else BLANCO)
@@ -628,11 +685,13 @@ def vigia_sin_rostro():
 
     # piernas largas y flacas, rodillas hacia adelante
     for sx, ad in ((-1, 2.0), (1, -1.5)):
+        pieza(m, "pierna_i" if sx < 0 else "pierna_d", (sx * 3.5, 26, 0))
         tubo(m, [(sx * 3.5, 26, 0), (sx * 4, 15, ad + 3), (sx * 4.2, 3, ad), (sx * 4.2, 1, ad + 1)], [2.4, 1.9, 1.6, 1.6], piedra)
         bola(m, sx * 4.2, 1, ad + 2, 2.2, 1.2, 3.2, PIEDRA[1])
         for g in (-1, 1):
             cristal(m, (sx * 4.2 + g, 0.8, ad + 4.5), (sx * 4.2 + g * 1.4, 0.4, ad + 7), 0.6)
     # torso encorvado hacia adelante, con el pecho abierto
+    pieza(m, "torso", (0, 25, -1))
     tubo(m, [(0, 26, -1), (0, 34, 0), (0, 41, 3)], [4.6, 5.2, 4.8], piedra, )
     for y in range(29, 39):                                                           # hueco del pecho: costillas de hielo
         for x in range(-3, 4):
@@ -643,7 +702,9 @@ def vigia_sin_rostro():
     bola(m, 0, 33.5, 5.4, 1.7, 1.9, 1.3, lambda x, y, z: BLANCO if math.dist((x, y), (0, 34)) < 0.9 else (200, 230, 255))   # corazón pálido
     # hombros altos y huesudos con cadenas de hielo colgando
     for sx in (-1, 1):
+        pieza(m, "torso")
         bola(m, sx * 6, 41, 2, 3.2, 2.6, 3, piedra)
+        pieza(m, "cadena_i" if sx < 0 else "cadena_d", (sx * 7.2, 40, 1))
         for k in range(10):                                                           # cadena: eslabones alternados
             y = 39 - k * 1.6
             if k % 2:
@@ -652,6 +713,7 @@ def vigia_sin_rostro():
                 m.box(sx * 7.2 - 1, y, 0.5, 2, 1, 1, HIELO[1])
     # brazos larguísimos que llegan al suelo, con garras de hielo
     for sx in (-1, 1):
+        pieza(m, "brazo_i" if sx < 0 else "brazo_d", (sx * 6.5, 40, 2))
         codo = (sx * 9, 30, 5)
         mano = (sx * 9.5, 5, 9)
         tubo(m, [(sx * 6.5, 40, 2), codo, mano], [1.9, 1.5, 1.4], piedra)
@@ -659,9 +721,11 @@ def vigia_sin_rostro():
         for g in range(4):                                                            # dedos larguísimos de hielo
             a = math.radians(-50 + g * 33)
             cristal(m, mano, (mano[0] + math.sin(a) * 3.2 * sx, 0.5, mano[2] + 3 + math.cos(a) * 2.5), 0.7)
+        pieza(m, "suelo")
         for k in range(7):                                                            # surcos que va dejando
             m.put(mano[0] - sx * 0.5 + (k % 2), 0, mano[2] - 3 - k * 1.6, HIELO[1])
     # cuello y cabeza colgando hacia adelante
+    pieza(m, "cabeza", (0, 42, 3))
     tubo(m, [(0, 42, 3), (0, 45, 6)], [2.4, 2.4], piedra)
     bola(m, 0, 46.5, 8, 4.4, 5.2, 4.2, piedra)
     # máscara de hielo rajada, sin cara, con una sola rendija vertical de luz
@@ -675,6 +739,7 @@ def vigia_sin_rostro():
     for y in range(44, 50):                                                           # la rendija de luz fría
         m.put(0, y, 12.6, BLANCO if 46 <= y <= 47 else (190, 250, 255))
     # halo roto de carámbanos negros detrás de la cabeza
+    pieza(m, "halo", (0, 47, 4))
     for k in range(13):
         a = math.radians(-160 + k * 26)
         if k in (4, 9):
@@ -684,6 +749,7 @@ def vigia_sin_rostro():
         punta = (math.cos(a) * (6.5 + largo), 47 + math.sin(a) * (6.5 + largo), 2)
         cono(m, b, punta, 1.2, hielo_negro(punta), r1=0.4)
     # jirones de niebla helada que lo envuelven
+    pieza(m, "fuera")
     for _ in range(90):
         a, r = rnd.uniform(0, math.tau), rnd.uniform(5, 12)
         m.put(math.cos(a) * r, rnd.uniform(0, 8) * rnd.random(), math.sin(a) * r, NIEVE[1] if rnd.random() < 0.6 else HIELO[1])
@@ -713,6 +779,15 @@ def escalar(m, f):
                 c = viejo.get((math.floor(x / f), math.floor(y / f) + y0, math.floor(z / f)))
                 if c is not None:
                     nuevo_v[(x, y, z)] = c
+    piezas = getattr(viejo, "partes", None)
+    if piezas is not None:
+        con = je.VoxConPartes()
+        for k, c in nuevo_v.items():
+            con.parte = piezas.get((math.floor(k[0] / f), math.floor(k[1] / f) + y0, math.floor(k[2] / f)), "cuerpo")
+            con[k] = c
+        nuevo_v = con
+    if getattr(m, "pivotes", None):
+        m.pivotes = {n: (p[0] * f, (p[1] - y0) * f, p[2] * f) for n, p in m.pivotes.items()}
     m.v = nuevo_v
     return m
 

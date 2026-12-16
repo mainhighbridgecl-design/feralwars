@@ -14,6 +14,7 @@ extends Node3D
 ## Calidad (monstruo3d.poner_calidad la pasa): 0-1 todo · 2 sin luces · 3 casi nada (solo puntas y estallido).
 
 const Estados := preload("res://juego3d/habilidades/estados.gd")
+const CuerpoHielo := preload("res://juego3d/combate/cuerpo_hielo.gd")
 
 ## Colores de cada tipo: [principal, brillo, luz]
 const TONOS := {
@@ -56,6 +57,9 @@ var _cada := 0.0
 var _lado := 1.0
 var _muerto := false
 var _en_suelo := true
+var _cuerpo: CuerpoHielo = null    # cuerpo_hielo.gd
+var _destello := 0.0
+var _modelo_cuerpo: Node3D = null
 var _calidad := 2
 
 
@@ -211,31 +215,26 @@ func _process(delta: float) -> void:
 		if _luz != null:
 			_luz.visible = false
 	_actualizar_puntas(delta)
+	var andando: bool = m.get("_andando") == true
+	# el cuerpo por piezas (cuerpo_hielo.gd): respira, mira, acciones de espera, pasos, ataque, muerte
+	var modelo: Node3D = m.get("_modelo")
+	if modelo != _modelo_cuerpo:
+		_modelo_cuerpo = modelo
+		_cuerpo = CuerpoHielo.new()
+		if not _cuerpo.preparar(m, tipo, modelo):
+			_cuerpo = null                                    # modelo liviano (calidad 3): no se anima
+	if _cuerpo != null:
+		_cuerpo.vivir(delta)
+		if _cuerpo.golpe_ahora and _calidad < 3 and not _muerto:
+			_al_golpear()
+		if tipo == "rebote" and andando:                      # nieve al caer de cada saltito
+			var abajo := absf(sin(_cuerpo._fase)) < 0.15
+			if abajo and not _en_suelo:
+				_estallar(m.global_position + Vector3.UP * 0.05, 0.35, 6)
+			_en_suelo = abajo
 	if _muerto:
 		return
-	var andando: bool = m.get("_andando") == true
-	var cuadro: Node3D = _cuadro_visible()
-	match tipo:
-		"flota":
-			if cuadro != null:
-				cuadro.position.y = 0.12 + sin(_t * 2.1 + _fase) * 0.09
-				cuadro.rotation.y = sin(_t * 0.7 + _fase) * 0.35
-		"espectro":
-			if cuadro != null:
-				cuadro.position.y = 0.2 + sin(_t * 1.6 + _fase) * 0.14
-				cuadro.rotation.z = sin(_t * 1.1 + _fase) * 0.04
-		"rebote":
-			if cuadro != null:
-				var ritmo := 7.5 if andando else 3.0
-				var s := absf(sin(_t * ritmo + _fase))
-				var alza := s * (0.22 if andando else 0.05)
-				cuadro.position.y = alza
-				var aplasta := 1.0 - smoothstep(0.0, 0.35, s)     # en el suelo se aplasta
-				cuadro.scale = Vector3(1.0 + aplasta * 0.18, 1.0 - aplasta * 0.22 + s * 0.08, 1.0 + aplasta * 0.18)
-				var abajo := s < 0.12
-				if abajo and not _en_suelo and andando:
-					_estallar(m.global_position + Vector3.UP * 0.05, 0.35, 6)
-				_en_suelo = abajo
+	_destello = maxf(0.0, _destello - delta * 4.0)
 	# luces vivas
 	if _luz != null and _luz.visible:
 		var e := _luz_base
@@ -249,7 +248,7 @@ func _process(delta: float) -> void:
 				e *= 0.6 + 0.4 * (0.5 + 0.5 * sin(_t * 0.8 + _fase)) + (0.5 if randf() < 0.01 else 0.0)
 			"arana", "cria":
 				e *= 0.8 + 0.2 * sin(_t * 3.0 + _fase)
-		_luz.light_energy = e
+		_luz.light_energy = e + _destello * _luz_base
 	# Errante: puntas al caminar · Gólem: polvo de nieve en cada paso
 	if andando:
 		_cada -= delta
@@ -263,12 +262,27 @@ func _process(delta: float) -> void:
 		_cada = minf(_cada, 0.05)
 
 
-func _cuadro_visible() -> Node3D:
-	var cuadros: Dictionary = m.get("_cuadros")
-	var nombre: String = str(m.get("_cuadro"))
-	if cuadros.has(nombre):
-		return cuadros[nombre] as Node3D
-	return null                       # modelo ligero (calidad 3): queda quieto
+## Cuando el golpe llega: el Errante hace brotar un anillo de puntas delante; el Gólem y el Escarchito levantan
+## nieve; el farol del Espectro destella.
+func _al_golpear() -> void:
+	var adelante: Vector3 = m._adelante()
+	adelante.y = 0.0
+	adelante = adelante.normalized() if adelante.length_squared() > 0.001 else Vector3.FORWARD
+	var donde: Vector3 = m.global_position + adelante * (radio + alto * 0.25)
+	match tipo:
+		"puntas":
+			var padre := m.get_parent()
+			if padre != null:
+				for i in 7:
+					var a := TAU * float(i) / 7.0
+					var p := donde + Vector3(cos(a), 0, sin(a)) * alto * 0.18
+					_poner_punta(padre, p, alto * 0.28 * randf_range(0.8, 1.2), alto * 0.07, adelante)
+			_frenar_si_pisa(donde, alto * 0.3)
+		"golem", "rebote", "arana", "cria", "vigia":
+			_estallar(donde + Vector3.UP * 0.1, maxf(0.4, radio * 0.6), 14)
+		"espectro":
+			if _luz != null:
+				_destello = 3.0
 
 
 # ------------------------------------------------------------------ puntas del Errante
