@@ -457,7 +457,11 @@ def arcangel_guerrera():
 
     # --------------------------------------------------------------- las alas, pluma por pluma
     for sx in (-1, 1):
-        pieza(m, "ala_%s" % ("d" if sx > 0 else "i"), (sx * 6, 78, -9))
+        lado = "d" if sx > 0 else "i"
+        # cuatro alas de ángel: el par grande alzado y el par de abajo, más chico, que se abre hacia abajo y afuera
+        pieza(m, "ala_baja_" + lado, (sx * 6, 68, -10))
+        ala(m, sx, rnd, raiz=(sx * 6, 68, -10), esc=0.74, giro=-58, inclina=36)
+        pieza(m, "ala_" + lado, (sx * 6, 78, -9))
         ala(m, sx, rnd)
 
     # --------------------------------------------------------------- plumas sueltas y motas (partículas en el juego)
@@ -495,7 +499,7 @@ def arcangel_guerrera():
     return m
 
 
-def ala(m, sx, rnd):
+def ala(m, sx, rnd, raiz=None, esc=1.0, giro=0.0, inclina=28.0):
     """Un ala abierta y alzada, como en los escudos de armas. Se arma en el plano del ala (u hacia afuera, v hacia
     arriba, desde el hombro) y se lleva al cuerpo inclinada hacia atrás (INCLINA). Hueso en tres tramos (hombro,
     codo, muñeca, punta); primarias largas que salen de la mano en abanico (de hacia arriba a hacia afuera),
@@ -503,12 +507,14 @@ def ala(m, sx, rnd):
     cobertoras redondeadas que tapan las raíces, como escamas. Cada pluma es una lámina blanca con su borde en
     sombra (para que se lea sola), su raquis y la punta de oro; las primarias, con un filo celeste que brilla.
     Las capas se escalonan en profundidad: cobertoras adelante, luego secundarias y primarias."""
-    INCLINA = math.radians(28)
-    raiz = (sx * 7, 79, -8)
+    INCLINA = math.radians(inclina)
+    raiz = raiz or (sx * 7, 79, -8)
+    G = math.radians(giro)
 
     def a3(u, v, prof=0.0):
-        """del plano del ala al cuerpo: prof > 0 = más hacia adelante (encima)."""
-        x = raiz[0] + sx * u * math.cos(INCLINA) - sx * prof * math.sin(INCLINA) * 0.0
+        """del plano del ala al cuerpo (girada "giro" grados y a escala "esc"): prof > 0 = más adelante (encima)."""
+        u, v = (u * math.cos(G) - v * math.sin(G)) * esc, (u * math.sin(G) + v * math.cos(G)) * esc
+        x = raiz[0] + sx * u * math.cos(INCLINA)
         z = raiz[2] - u * math.sin(INCLINA) + prof
         return (x, raiz[1] + v, z)
 
@@ -519,10 +525,12 @@ def ala(m, sx, rnd):
         return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 
     def dir3(ang):
+        ang += G
         u, v = math.cos(ang), math.sin(ang)
         return norm((sx * u * math.cos(INCLINA), v, -u * math.sin(INCLINA)))
 
     def pluma(p2, ang_deg, largo, ancho, tipo, prof, tono):
+        largo, ancho = largo * esc, ancho * (0.55 + 0.45 * esc)
         base = a3(p2[0], p2[1], prof)
         dire = dir3(math.radians(ang_deg))
         lado = norm(cruz(dire, normal))
@@ -533,20 +541,18 @@ def ala(m, sx, rnd):
             fuera = s > 0.7 if sx > 0 else s < -0.7             # borde de ataque de la pluma
             dentro = s < -0.66 if sx > 0 else s > 0.66          # borde que queda bajo la pluma vecina: sombra
             if tipo == "primaria":
-                if t > 0.84:
-                    return ORO[0] if t > 0.93 else ORO[1]       # punta de oro
-                if fuera and t > 0.2:
-                    return CELESTE[0] if t < 0.5 else CELESTE[1]   # filo celeste que brilla
-            elif tipo in ("secundaria", "terciaria"):
                 if t > 0.9:
-                    return ORO[1]
-            elif t > 0.84:
-                return ORO[2]
+                    return ORO[0]                               # apenas la punta de oro pálido
+                if fuera and 0.3 < t < 0.85:
+                    return CELESTE[0]                           # un filo de luz celeste muy suave
+            elif tipo in ("secundaria", "terciaria"):
+                if t > 0.93:
+                    return ORO[0]
             if dentro:
-                return (178, 166, 152)
+                return (196, 186, 176)                          # sombra suave entre plumas
             if abs(s) < 0.09 and t < 0.84:
-                return ORO[3] if tipo == "primaria" else PLUMA[3]     # raquis
-            return claro if t < 0.55 else medio
+                return PLUMA[2]                                 # raquis
+            return claro if t < 0.6 else medio
 
         def perfil(t):
             if tipo == "cobertora":
@@ -588,16 +594,10 @@ def ala(m, sx, rnd):
                 p2 = (p2[0], p2[1] - baja)
                 ang = ang0 + (ang1 - ang0) * t
                 pluma(p2, ang, largo, ancho, "cobertora", prof, (i + fila) % 2 == 0)
-    # el hueso: borde de ataque de mármol con una vena de oro, nudillos de oro y una garra de luz en la mano
+    # el hueso: borde de ataque blanco y redondeado
     pts = [a3(*hombro, 2.6), a3(*codo, 2.6), a3(*muneca, 2.6), a3(*mano, 2.4)]
-    je.tubo(m, pts, [3.4, 2.8, 2.4, 1.4], lambda x, y, z: PLUMA[0], paso=0.5)
-    for k in range(len(pts) - 1):
-        for i in range(24):
-            q = suma(pts[k], V(pts[k + 1], pts[k]), i / 23)
-            punto(m, suma(q, normal, 2.6 - k * 0.3), ORO[1])
-    for c, r in ((pts[1], 3.0), (pts[2], 2.6)):
-        lleno(m, c, (r, r, r), lambda x, y, z, u: ORO[1] if u[1] > 0 else ORO[2])
-    je.cono(m, pts[2], suma(pts[2], (sx * 2, 7, 1)), 1.3, lambda x, y, z: LUZ[2], r1=0.3)
+    je.tubo(m, pts, [3.4 * esc, 2.8 * esc, 2.4 * esc, 1.4 * esc], lambda x, y, z: PLUMA[0], paso=0.5)
+    # (alas de ángel: el hueso queda blanco y suave, sin vena, nudillos ni garra)
 
 
 # ----------------------------------------------------------------------------- vista para aprobar
