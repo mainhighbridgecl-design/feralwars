@@ -104,6 +104,24 @@ class Modelo:
         R = _rot(rot)
         self._caras([R @ np.array(p) + np.array(c) for p in loc], col, mat)
 
+    def placa(self, c, tam, col, rot=(0, 0, 0), borde=(10, 16, 46), ahusa=(1.0, 1.0), corre=(0.0, 0.0), mat="Armadura",
+              grueso_borde=0.7, eje=2):
+        """Placa de armadura con un borde oscuro detrás (como las del dragón): se separa de lo que tiene abajo y se lee
+        sola. eje = cuál de los tres tamaños es el grosor (0 x, 1 y, 2 z); el borde va hacia atrás en ese eje."""
+        self.bloque(c, tam, col, rot=rot, ahusa=ahusa, corre=corre, mat=mat)
+        if borde is not None:
+            t2 = [v + 1.1 for v in tam]
+            t2[eje] = tam[eje]
+            off = [0.0, 0.0, 0.0]
+            off[eje] = -grueso_borde
+            R = _rot(rot)
+            v = R @ np.array(off)
+            centro = np.array(self.piezas[self.actual]["pivote"], float)
+            if np.dot(v, np.array(c, float) - centro) > 0:     # el borde va hacia adentro del cuerpo, nunca afuera
+                v = -v
+            c2 = np.array(c) + v
+            self.bloque(tuple(c2), tuple(t2), borde, rot=rot, ahusa=ahusa, corre=corre)
+
     def viga(self, a, b, ancho, grosor, col, punta=1.0, arriba=(0, 1, 0), mat="Armadura", punta_g=None):
         """Bloque que va de a a b (huesos, hojas, garras, rayos). ancho sobre el eje 'lado', grosor sobre el otro;
         la punta se escala por 'punta' (0 = filo)."""
