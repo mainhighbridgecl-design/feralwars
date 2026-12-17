@@ -764,6 +764,242 @@ def heraldo_del_cenit():
     return m
 
 
+# ----------------------------------------------------------------------------- el León del Alba
+# Reemplaza al Escarabajo del Alba. El león del sol de los escudos antiguos: un león de pelaje blanco dorado con una
+# melena que es un sol entero (mechones de oro y una corona de rayos de luz alrededor de la cabeza, con un aro de
+# oro detrás). Diadema de oro en la frente con la gema del alba, ojos de luz pura y la boca entreabierta con luz
+# adentro (ruge luz). Barda ceremonial: peto de oro con el sol grabado, hombreras con medallón y una gualdrapa
+# celeste con ribete de oro sobre el lomo. Rayas de luz en los flancos, garras y brazaletes de oro, y la cola que
+# termina en una llama de sol. Pisa sobre un sello solar.
+PIEL = [(255, 251, 240), (247, 238, 216), (232, 216, 186), (208, 188, 154)]
+
+
+def leon_del_alba():
+    m = nuevo()
+    rnd = random.Random(23)
+
+    def piel(x, y, z, u):
+        if u[1] < -0.55:
+            return PIEL[2]                                   # panza en sombra
+        if abs(u[0]) > 0.55 and math.sin(z * 0.42 + y * 0.18) > 0.86 and y > 38:
+            return ORO[1]                                    # rayas de luz en los flancos
+        return PIEL[0] if h(x // 4, y // 4, z // 4, 7) > 0.45 else PIEL[1]
+
+    # --------------------------------------------------------------- cuerpo
+    pieza(m, "cuerpo", (0, 50, 0))
+    lleno(m, (0, 50, -28), (14.5, 15.5, 17.0), piel)        # cuartos traseros
+    lleno(m, (0, 47, -4), (14.0, 14.0, 20.0), piel)          # vientre
+    lleno(m, (0, 52, 21), (16.5, 18.5, 16.0), piel)          # pecho
+    # gualdrapa celeste con ribete de oro y medallón del sol en el lomo
+    def gualdrapa(x, y, z, u):
+        if u[1] < 0.66:
+            return ORO[1] if (x + z) % 4 else LUZ[2]
+        d = math.hypot(x, z + 6)
+        if d < 2.2:
+            return LUZ[0]
+        if d < 5.5:
+            return ORO[1] if abs(((math.degrees(math.atan2(z + 6, x)) + 15) % 30) - 15) < 9 else ORO[3]
+        if d < 6.6:
+            return ORO[2]
+        return CELESTE[2] if h(x // 3, 0, z // 3, 4) > 0.5 else CELESTE[3]
+    caparazon(m, (0, 47.5, -6), (15.0, 15.0, 21.5), gualdrapa, grosor=1.6, solo_si=lambda x, y, z, u: u[1] > 0.58)
+    for sx in (-1, 1):                                       # flecos de oro de la gualdrapa
+        for k in range(12):
+            z = -22 + k * 3
+            for i in range(4):
+                punto(m, (sx * 12.6 + sx * i * 0.25, 57 - i, z), ORO[1] if i < 3 else LUZ[2])
+
+    # peto de oro con el sol grabado
+    def peto(x, y, z, u):
+        d = math.hypot(x, y - 41)
+        if d < 2.4:
+            return LUZ[0]
+        if d < 4.0:
+            return LUZ[2]
+        if d < 9.0 and abs(((math.degrees(math.atan2(y - 41, x)) + 11.25) % 22.5) - 11.25) < 11.25 * (1 - (d - 4.0) / 5.0):
+            return ORO[1]
+        if d < 9.0:
+            return ORO[3]
+        if abs(u[0]) > 0.62 or y < 34:
+            return ORO[1]                                    # ribete
+        return ORO[2]
+    caparazon(m, (0, 52, 21), (17.4, 19.4, 16.9), peto, grosor=1.6,
+              solo_si=lambda x, y, z, u: u[2] > 0.5 and y < 54 and y > 32)
+    # hombreras con medallón
+    for sx in (-1, 1):
+        c = (sx * 14.5, 52, 23)
+        def hombrera(x, y, z, u, sx=sx, c=c):
+            d = math.hypot(y - c[1], z - c[2])
+            if d < 2.0:
+                return LUZ[0]
+            if d < 3.4:
+                return ORO[0]
+            return ORO[1] if d > 6.2 else ORO[2]
+        caparazon(m, c, (5.5, 8.0, 8.0), hombrera, grosor=1.6, solo_si=lambda x, y, z, u, sx=sx: u[0] * sx > 0.15)
+
+    # --------------------------------------------------------------- patas (zarpas con garras de oro)
+    def zarpa(c, lado):
+        lleno(m, c, (6.8, 4.2, 7.8), lambda x, y, z, u: PIEL[1] if u[1] > -0.3 else PIEL[2])
+        for k in (-1, 0, 1):
+            je.cono(m, (c[0] + k * 3.2, c[1] - 0.5, c[2] + 6.2), (c[0] + k * 3.5, c[1] - 3.6, c[2] + 10.0), 1.0,
+                    lambda x, y, z: ORO[1], r1=0.3)
+        lleno(m, (c[0], c[1] + 5.0, c[2] - 1), (6.4, 1.4, 6.4), lambda x, y, z, u: ORO[1] if (x + y + z) % 3 else LUZ[2])
+
+    for sx in (-1, 1):
+        lado = "d" if sx > 0 else "i"
+        pieza(m, "pata_d" + lado, (sx * 11, 46, 24))           # delanteras
+        je.tubo(m, [(sx * 11, 46, 24), (sx * 11, 20, 27)], [8.2, 6.4], lambda x, y, z: piel(x, y, z, (0, 0, 0)))
+        je.tubo(m, [(sx * 11, 20, 27), (sx * 11, 7, 28)], [6.4, 5.6], lambda x, y, z: piel(x, y, z, (0, 0, 0)))
+        lleno(m, (sx * 11, 15, 27.5), (7.0, 2.0, 7.0), lambda x, y, z, u: ORO[2] if u[1] > -0.2 else ORO[3])  # brazalete
+        zarpa((sx * 11, 4, 30), lado)
+        pieza(m, "pata_t" + lado, (sx * 11.5, 46, -30))        # traseras
+        lleno(m, (sx * 11.5, 40, -30), (8.5, 15.0, 12.5), piel)                                           # muslo
+        je.tubo(m, [(sx * 11.5, 30, -34), (sx * 11.5, 15, -39)], [7.0, 5.6], lambda x, y, z: piel(x, y, z, (0, 0, 0)))
+        je.tubo(m, [(sx * 11.5, 15, -39), (sx * 11.5, 7, -34)], [5.6, 5.6], lambda x, y, z: piel(x, y, z, (0, 0, 0)))
+        zarpa((sx * 11.5, 4, -31), lado)
+
+    # --------------------------------------------------------------- cola con llama de sol
+    pieza(m, "cola", (0, 54, -44))
+    pts = [(0, 54, -44), (3, 44, -54), (7, 30, -58), (10, 17, -54), (12, 12, -44)]
+    je.tubo(m, pts, [3.6, 3.0, 2.7, 2.5, 2.4], lambda x, y, z: PIEL[1] if y % 7 else ORO[1])
+    lleno(m, (12, 13, -42), (3.4, 2.0, 3.4), lambda x, y, z, u: ORO[2])
+    lleno(m, (12, 16, -41), (4.4, 4.6, 4.4), lambda x, y, z, u: LUZ[1] if u[1] > 0 else LUZ[2])
+    for k in range(7):
+        a = math.tau * k / 7
+        je.cono(m, (12 + math.cos(a) * 2.5, 17, -41 + math.sin(a) * 2.5),
+                (12 + math.cos(a) * 5.5, 27 + (k % 2) * 4, -40 + math.sin(a) * 5.5), 2.0,
+                lambda x, y, z: LUZ[0] if y > 24 else (LUZ[2] if y > 20 else ORO[1]), r1=0.3)
+
+    # --------------------------------------------------------------- cabeza (alta, orgullosa)
+    HY, HZ = 77, 48                                          # centro del cráneo
+    pieza(m, "cabeza", (0, 64, 32))
+    je.tubo(m, [(0, 56, 26), (0, 70, 40)], [11.5, 10.0], lambda x, y, z: PIEL[1])      # cuello
+    lleno(m, (0, HY, HZ), (12.5, 11.5, 11.5), lambda x, y, z, u: PIEL[0] if u[1] > -0.2 else PIEL[1])
+    lleno(m, (0, HY - 6.5, HZ + 10.5), (7.8, 6.0, 8.0), lambda x, y, z, u: PIEL[0] if u[1] > 0.1 else PIEL[1])   # hocico
+    for sx in (-1, 1):                                       # cachetes anchos (bigoteras)
+        lleno(m, (sx * 5.6, HY - 7.5, HZ + 9.5), (5.2, 4.8, 5.6), lambda x, y, z, u: PIEL[0])
+        for k in range(3):                                   # bigotes de luz
+            je.cono(m, (sx * 8.5, HY - 6 - k * 1.5, HZ + 11), (sx * 15, HY - 5 - k * 3, HZ + 10), 0.6,
+                    lambda x, y, z: LUZ[1], r1=0.3)
+    # puente de la nariz y nariz chica y oscura
+    lleno(m, (0, HY - 2, HZ + 10.5), (3.0, 3.0, 3.2), lambda x, y, z, u: PIEL[0])
+    lleno(m, (0, HY - 3.6, HZ + 16.2), (2.4, 1.4, 1.2), lambda x, y, z, u: ORO[4])
+    punto(m, (0, HY - 5.5, HZ + 16.6), ORO[5])
+    # boca abierta rugiendo luz
+    lleno(m, (0, HY - 10.6, HZ + 12.6), (4.4, 1.4, 3.2), lambda x, y, z, u: LUZ[0] if u[2] > 0.3 else LUZ[2])
+    pieza(m, "mandibula", (0, HY - 9, HZ + 2))
+    lleno(m, (0, HY - 13.6, HZ + 9.6), (5.4, 2.6, 6.0), lambda x, y, z, u: PIEL[1] if u[1] < 0.4 else PIEL[2])
+    for sx in (-1, 1):                                       # colmillos de oro arriba y abajo
+        je.cono(m, (sx * 3.0, HY - 9.4, HZ + 15.0), (sx * 3.0, HY - 12.4, HZ + 15.2), 0.9, lambda x, y, z: ORO[0], r1=0.3)
+        je.cono(m, (sx * 2.2, HY - 12.0, HZ + 14.4), (sx * 2.2, HY - 10.0, HZ + 14.6), 0.7, lambda x, y, z: ORO[0], r1=0.3)
+    pieza(m, "cabeza")
+    # ceño de oro (diadema) y la gema del alba en la frente
+    lleno(m, (0, HY + 6.0, HZ + 7.6), (9.2, 1.4, 2.6), lambda x, y, z, u: ORO[1] if (x % 3) else ORO[2])
+    for sx in (-1, 1):
+        je.cono(m, (sx * 7, HY + 6.5, HZ + 6.5), (sx * 11, HY + 10, HZ + 3.5), 1.2, lambda x, y, z: ORO[1], r1=0.4)
+    lleno(m, (0, HY + 8.5, HZ + 7.4), (2.4, 2.8, 1.6), lambda x, y, z, u: ORO[2])
+    lleno(m, (0, HY + 8.5, HZ + 8.2), (1.4, 1.8, 1.2), lambda x, y, z, u: LUZ[0])
+    def pintar(x, y, col, hondo=0):
+        """Pinta el vóxel más adelantado de la columna (x, y): la cara queda pegada a la piel."""
+        # se pinta mirando como la cámara (desde adelante y arriba): así la cara se lee en la vista isométrica
+        d = norm((0, -0.6, -1.0))
+        p = [x + 0.5, y + 0.5 - d[1] * 30, HZ + 0.5 - d[2] * 30]
+        for _ in range(240):
+            k = (math.floor(p[0]), math.floor(p[1]), math.floor(p[2]))
+            if k in m.v:
+                m.v[k] = col
+                return
+            p = [p[0], p[1] + d[1] * 0.25, p[2] + d[2] * 0.25]
+    for sx in (-1, 1):                                       # ojos de luz, grandes, rasgados y fieros
+        for i in range(7):
+            x = sx * (3 + i)
+            mitad = 1 if i in (0, 6) else 2
+            yc = round(HY - 3.0 + i * 0.3)                # suben hacia afuera: mirada fiera
+            for dy in range(-mitad + 1, mitad + 1):
+                centro = 1 <= i <= 4 and dy == (1 if mitad == 2 else 0)
+                pintar(x, yc + dy, LUZ[0] if centro else LUZ[3])     # ámbar encendido con el centro blanco
+            pintar(x, yc + mitad + 1, ORO[5])                 # contorno oscuro (blanco sobre blanco no se ve)
+            pintar(x, yc - mitad, ORO[5])
+            if i == 0:                                        # lagrimal oscuro de león, baja hacia el hocico
+                for k in range(1, 5):
+                    pintar(x, yc - mitad - k, ORO[4])
+            if i == 6:
+                pintar(sx * 10, yc + 2, ORO[5])
+    for sx in (-1, 1):
+        lleno(m, (sx * 8.5, HY + 9.5, HZ - 2), (3.2, 3.8, 2.2), lambda x, y, z, u: ORO[3] if u[2] > 0.5 else PIEL[0])  # orejas
+
+    # --------------------------------------------------------------- melena: mechones de oro y una corona de rayos
+    pieza(m, "melena", (0, 70, 34))
+    C = (0, HY - 2, 37)
+    for x in range(-26, 27):
+        for y in range(C[1] - 28, C[1] + 28):
+            for z in range(C[2] - 12, C[2] + 14):
+                dx, dy = x + 0.5 - C[0], y + 0.5 - C[1]
+                a = math.atan2(dy, dx)
+                rr = math.hypot(dx, dy)
+                R = 21.0 + 2.8 * math.cos(a * 13) + (2.0 if dy < 0 else 0)
+                if rr > R:
+                    continue
+                q = rr / R
+                gz = 7.5 * math.sqrt(max(0.0, 1 - q * q)) + 1.2
+                dz = z + 0.5 - (C[2] - 3 + 6 * q)              # la melena se abre hacia adelante en el borde
+                if abs(dz) > gz:
+                    continue
+                if (x, y, z) in m.v and q < 0.62:
+                    continue                                 # no tapar la cara
+                mech = math.cos(a * 13 + q * 4) > 0.15
+                surco = math.cos(a * 13 + q * 4) < -0.75
+                if surco:
+                    col = ORO[4]                             # surco oscuro entre mechones: se leen solos
+                elif q > 0.85:
+                    col = ORO[1] if mech else ORO[2]
+                elif q > 0.55:
+                    col = ORO[2] if mech else ORO[3]
+                else:
+                    col = ORO[3] if mech else ORO[4]
+                m.v[(x, y, z)] = col
+    # babero de melena sobre el pecho
+    lleno(m, (0, 57, 37), (12.5, 9.5, 5.5), lambda x, y, z, u: ORO[2] if math.cos(math.atan2(y - 57, x) * 9) > 0 else ORO[3])
+    for k in range(9):                                       # mechones que caen
+        x = -10 + k * 2.5
+        je.cono(m, (x, 50, 38), (x * 0.8, 42 - (k % 3) * 2, 39.5), 1.8, lambda x, y, z: ORO[2] if y > 46 else ORO[1], r1=0.4)
+    # corona de rayos: hojas planas de oro que se encienden hacia la punta (no hacia abajo: ahí está el pecho)
+    n = 22
+    for k in range(n):
+        a = math.radians(-32 + 244 * k / (n - 1))
+        largo = k % 2 == 0
+        d = (math.cos(a), math.sin(a), -0.12)
+        lado = (-math.sin(a), math.cos(a), 0)
+        b = suma((C[0], C[1], C[2] - 4), d, 19.0)
+        hoja(m, b, d, lado, 13.0 if largo else 8.5, 3.6 if largo else 2.6,
+             lambda t, s: ORO[3] if abs(s) > 0.75 and t < 0.6 else (LUZ[0] if t > 0.7 else (LUZ[2] if t > 0.4 else ORO[1])),
+             grosor=1.0, perfil=lambda t: (1 - t) ** 0.85)
+    # aro de oro detrás de la melena, con cuentas de luz
+    for i in range(460):
+        a = math.radians(-40 + 260 * i / 459)
+        for dr in (0, 0.5, 1.0, 1.5):
+            r = 26.0 + dr
+            col = LUZ[0] if i % 30 < 3 else (ORO[1] if dr < 1 else ORO[3])
+            punto(m, (C[0] + math.cos(a) * r, C[1] + math.sin(a) * r, C[2] - 9), col)
+
+    # --------------------------------------------------------------- motas de luz y sello solar
+    pieza(m, "fuera")
+    for _ in range(70):
+        a = rnd.uniform(0, math.tau)
+        r = rnd.uniform(26, 44)
+        punto(m, (math.cos(a) * r, C[1] + math.sin(a) * r, C[2] + rnd.uniform(-10, 6)), rnd.choice(LUZ[:3]))
+    for _ in range(30):
+        punto(m, (12 + rnd.uniform(-7, 7), rnd.uniform(24, 40), -40 + rnd.uniform(-7, 7)), rnd.choice(LUZ[:3]))
+    pieza(m, "suelo")
+    for r, col in ((40, ORO[2]), (37.5, ORO[3])):
+        anillo(m, (0, 0, -3), r, (1, 0, 0), (0, 0, 1), lambda a, d, col=col: col, grosor=0.4, ancho=0.8)
+    for k in range(24):
+        a = math.tau * k / 24
+        for i in range(5 if k % 2 else 9):
+            punto(m, (math.cos(a) * (35 - i), 0.2, -3 + math.sin(a) * (35 - i)), ORO[3] if i < 6 else ORO[1])
+    return m
+
+
 PLUMA_ORO = [(255, 250, 230), (255, 240, 196), (252, 222, 150), (238, 192, 96), (206, 150, 60)]
 
 
@@ -971,6 +1207,8 @@ MONSTRUOS = {
                  "SIN LAS ALAS PARA VER LA ARMADURA, EL YELMO, LA ESPADA Y EL ESCUDO"),
     "heraldo": ("Heraldo del Cénit", lambda: heraldo_del_cenit(), "solar_heraldo",
                 "SIN LAS ALAS PARA VER LA MÁSCARA, EL MANTO, EL ESTANDARTE Y EL SOL EN LA MANO"),
+    "leon": ("León del Alba", lambda: leon_del_alba(), "solar_leon",
+             "LA CARA, LA DIADEMA, LA MELENA DE SOL Y LA BARDA"),
 }
 
 
