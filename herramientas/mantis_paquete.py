@@ -14,6 +14,7 @@ import os, shutil, sys, tempfile, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mantis_elementos as me
+import mantis_hembras as mh                                    # registra las hembras de elemento en me.MANTIS
 from grifo_paquete import FUNC_COLORES
 
 # luz de la hoz, color de las partículas y su brillo (Color html de Godot)
@@ -40,6 +41,20 @@ MAGIA = {
     "tierra": "Las hoces tienen hilos de jade y llamas verdes, de la punta saltan brasas verdes, y donde pega queda una "
               "explosión de llamas verdes. Las alas tienen venas verdes y de ámbar.",
 }
+HEMBRA = ("Como la hembra de la mantis orquídea real, lleva un pétalo en el muslo de cada pata y una corona de cinco "
+          "pétalos con una gema que brilla. Sus efectos son más fuertes que los del macho: %s alrededor de las hoces, "
+          "%s sobre los rayos de las alas, de la punta de las hoces saltan pétalos de %s y donde pega se abre en el "
+          "suelo una flor de %s junto a %s. La luz y las partículas de las hoces también son más grandes y más "
+          "fuertes. El visor de este paquete ya está ajustado a su tamaño (cámara, saltos y piso de las marchas).")
+MAGIA.update({
+    "hembra_fuego": HEMBRA % ("más llamas", "llamitas", "fuego", "fuego", "la explosión de llamas y brasas"),
+    "hembra_luz": HEMBRA % ("más hilos, rayos y destellos de luz", "destellos", "luz", "luz", "el pilar de luz"),
+    "hembra_oscuridad": HEMBRA % ("más llamas moradas", "llamitas moradas", "llama morada", "llama morada",
+                                  "la explosión de llamas moradas"),
+    "hembra_hielo": HEMBRA % ("más copos de nieve", "copos", "escarcha", "hielo", "el estallido de nieve"),
+    "hembra_tierra": HEMBRA % ("más llamas verdes", "llamitas verdes", "llama verde", "llama verde",
+                               "la explosión de llamas verdes"),
+})
 
 
 def sonido(original, el):
@@ -53,10 +68,19 @@ def sonido(original, el):
         assert quitar in gd
         gd = gd.replace(quitar, " # esta mantis no brilla: sin luz ni partículas en las hoces\n", 1)
     else:
-        luz, polvo, brillo = COLORES[el]
-        for viejo, nuevo in (('Color("448cff")', 'Color("%s")' % luz), ('Color("b7faff")', 'Color("%s")' % polvo),
-                             ('Color("68caff")', 'Color("%s")' % brillo)):
-            assert gd.count(viejo) == 1
+        luz, polvo, brillo = COLORES[me.MANTIS[el].get("elemento", el)]
+        cambios = [('Color("448cff")', 'Color("%s")' % luz), ('Color("b7faff")', 'Color("%s")' % polvo),
+                   ('Color("68caff")', 'Color("%s")' % brillo)]
+        if el.startswith("hembra_"):                           # la hembra: más luz y más partículas, como pétalos
+            cambios += [("luz.omni_range = 1.28", "luz.omni_range = 1.9"),
+                        ("luces[j].light_energy = 1.14*fuerza*fuerza", "luces[j].light_energy = 1.6*fuerza*fuerza"),
+                        ("polvo.amount = 24", "polvo.amount = 44"),
+                        ("polvo.lifetime = 0.28", "polvo.lifetime = 0.42"),
+                        ("polvo.initial_velocity_max = 2.25", "polvo.initial_velocity_max = 2.9"),
+                        ("polvo.scale_amount_max = 1.3", "polvo.scale_amount_max = 1.7"),
+                        ("forma.size = Vector3(0.026,0.052,0.026)", "forma.size = Vector3(0.062,0.012,0.044)")]
+        for viejo, nuevo in cambios:
+            assert gd.count(viejo) == 1, viejo
             gd = gd.replace(viejo, nuevo)
     return gd
 
@@ -118,12 +142,20 @@ def visor_escalado(gd, k):
 
 
 def carpeta(el):
+    if el.startswith("hembra_"):
+        return "Mantis_Hembra_" + el[7:].capitalize()
     return "Mantis_" + el.capitalize()
+
+
+def archivo(el):
+    if el.startswith("hembra_"):
+        return mh.archivo(el[7:])
+    return me.archivo(el)
 
 
 def armar(original, carpeta_glb, el, salida):
     cfg = me.MANTIS[el]
-    glb = me.archivo(el)
+    glb = archivo(el)
     tmp = tempfile.mkdtemp()
     dest = os.path.join(tmp, carpeta(el))
     os.makedirs(dest)
