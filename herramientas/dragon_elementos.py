@@ -267,7 +267,7 @@ ELEMENTOS = {
         "texto": "dragón de oscuridad: armadura negra con violeta, alas de sangre oscura, cuernos y garras de hueso con "
                  "la punta roja, todo lo que brillaba ahora es rojo fuerte con violeta, las descargas ahora son zarcillos "
                  "curvos de sombra y los rayos ahora son el ojo del abismo con espinas en el pecho y una guadaña de hueso "
-                 "con el filo rojo en la punta de la cola; su aliento es una llama morada y oscura, con lenguas negras de sombra",
+                 "con el filo rojo en la punta de la cola; su aliento es la misma llamarada del dragón de fuego, pero morada",
     },
     "hielo": {
         "nodo": "Dragon_de_Hielo", "archivo": "Dragon_Hielo_Vivo.glb", "carpeta": "Hielo",
@@ -296,8 +296,8 @@ ELEMENTOS = {
         "texto": "dragón de hielo: armadura de escarcha blanca sobre un cuerpo azul acero, alas de escarcha, garras y "
                  "cuernos de cristal, todo lo que brillaba ahora es frío (blanco y celeste), las descargas ahora son vetas "
                  "rectas de escarcha y el aliento un haz helado, y los rayos ahora son un copo de nieve en el pecho y un "
-                 "racimo de cristales en la punta de la cola; su aliento es aliento de hielo: un chorro helado con esquirlas, "
-                 "cristales, copos de nieve y vaho frío",
+                 "racimo de cristales en la punta de la cola; su aliento es aliento helado: bruma fría con copos de nieve, "
+                 "hilos de viento que se enroscan y destellos de escarcha (sin bloques de hielo)",
     },
     "tierra": {
         "nodo": "Dragon_de_Tierra", "archivo": "Dragon_Tierra_Vivo.glb", "carpeta": "Tierra",

@@ -7,6 +7,7 @@
   3. Descargas: las cadenas en zigzag (rayos) se suavizan y quedan como hilos y haces de luz (mismas piezas, mismas
      animaciones; solo cambia la forma del recorrido).
   4. Los dos rayos (el emblema del pecho y la punta de la cola) se cambian por destellos de luz de cuatro puntas.
+  5. El aliento pasa a rayos de luz (alientos.py, "luz"); en vuelo baja hasta el suelo.
 
 Uso: python3 herramientas/dragon_luz.py <Dragon_Trueno_Vivo.glb> <salida.glb>
 """
@@ -382,6 +383,8 @@ def main(entrada, salida):
     n = recolorear(g, datos)
     idx = materiales(g)
     h = hilos_de_luz(g, datos)
+    import alientos
+    alientos.aplicar(g, datos, "luz", agregar_geometria)
     emblemas(g, datos, idx)
     for nodo in g["nodes"]:
         if nodo.get("name") == "Dragon_del_Trueno":
