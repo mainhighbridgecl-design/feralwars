@@ -18,6 +18,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bloques_3d import Modelo, _lin
 import dragon_luz as dl
+import alientos
 
 # ---------------------------------------------------------------------------- grupos de descargas del dragón
 GRUPOS = {
@@ -237,7 +238,7 @@ ELEMENTOS = {
         "texto": "dragón de fuego: armadura de obsidiana sobre un cuerpo carmesí, alas de fuego, garras y cuernos de "
                  "obsidiana con la punta de brasa, todo lo que brillaba ahora es fuego (naranja, amarillo y rojo), las "
                  "descargas ahora son lenguas de fuego onduladas y los rayos ahora son una llama en el pecho y una antorcha "
-                 "en la punta de la cola",
+                 "en la punta de la cola; su aliento es una llamarada de fuego potente (centro amarillo, naranja y rojo)",
     },
     "oscuridad": {
         "nodo": "Dragon_de_Oscuridad", "archivo": "Dragon_Oscuridad_Vivo.glb", "carpeta": "Oscuridad",
@@ -266,7 +267,7 @@ ELEMENTOS = {
         "texto": "dragón de oscuridad: armadura negra con violeta, alas de sangre oscura, cuernos y garras de hueso con "
                  "la punta roja, todo lo que brillaba ahora es rojo fuerte con violeta, las descargas ahora son zarcillos "
                  "curvos de sombra y los rayos ahora son el ojo del abismo con espinas en el pecho y una guadaña de hueso "
-                 "con el filo rojo en la punta de la cola",
+                 "con el filo rojo en la punta de la cola; su aliento es una llama morada y oscura, con lenguas negras de sombra",
     },
     "hielo": {
         "nodo": "Dragon_de_Hielo", "archivo": "Dragon_Hielo_Vivo.glb", "carpeta": "Hielo",
@@ -295,7 +296,8 @@ ELEMENTOS = {
         "texto": "dragón de hielo: armadura de escarcha blanca sobre un cuerpo azul acero, alas de escarcha, garras y "
                  "cuernos de cristal, todo lo que brillaba ahora es frío (blanco y celeste), las descargas ahora son vetas "
                  "rectas de escarcha y el aliento un haz helado, y los rayos ahora son un copo de nieve en el pecho y un "
-                 "racimo de cristales en la punta de la cola",
+                 "racimo de cristales en la punta de la cola; su aliento es aliento de hielo: un chorro helado con esquirlas, "
+                 "cristales, copos de nieve y vaho frío",
     },
     "tierra": {
         "nodo": "Dragon_de_Tierra", "archivo": "Dragon_Tierra_Vivo.glb", "carpeta": "Tierra",
@@ -324,7 +326,7 @@ ELEMENTOS = {
         "texto": "dragón de tierra: armadura de piedra arenisca sobre un cuerpo de tierra, alas de musgo, garras y cuernos "
                  "de ámbar, todo lo que brillaba ahora es jade y ámbar, las descargas se quedan quebradas como grietas de "
                  "energía de la tierra, y los rayos ahora son una gema de jade engastada en piedra en el pecho y una maza "
-                 "de roca con cristales en la punta de la cola",
+                 "de roca con cristales en la punta de la cola; su aliento es una llama verde con trozos de roca",
     },
     "luz": {
         "nodo": "Dragon_de_Luz", "archivo": "Dragon_Luz_Vivo.glb", "carpeta": "Luz",
@@ -412,6 +414,9 @@ def convertir(entrada, salida, el):
             nP, nN = dl.suavizar(Pq.astype(np.float64), v)
             datos[q["attributes"]["POSITION"]] = nP
             datos[q["attributes"]["NORMAL"]] = nN
+    # --- 4b. el aliento del elemento (llamarada / llama morada / llama verde / aliento de hielo)
+    if el in alientos.COLORES:
+        alientos.aplicar(g, datos, el, dl.agregar_geometria)
     # --- 5. emblemas del elemento
     mat_idx = {"Armadura": mats.index("Armadura"), "Destello": idx_destello}
     ev = np.array([0, 1.0, 0]) - n_pecho * n_pecho[1]
