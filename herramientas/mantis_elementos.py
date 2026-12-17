@@ -14,7 +14,8 @@ filo: mantis_paquete.py les cambia el color en cada elemento (y en la normal no 
 
 Por elemento: colores por zona (cuerpo, alas, hoces, ojos), brillos, rayos suavizados en hilos, llamas/luz/copos
 alrededor de las hoces, chispas del elemento y el impacto del elemento. La normal: mantis verde, nada brilla (ojos con
-un reflejo suave), sin rayos ni chispas, y el impacto es polvo con piedritas.
+un reflejo suave), sin rayos ni chispas, y el impacto es polvo con piedritas. La hembra: igual que la normal pero x1,4
+y con los colores de la mantis orquídea (blanco perla, rosado, fucsia y morado).
 
 Uso: python3 herramientas/mantis_elementos.py <Mantis_Animado.glb> <carpeta de salida> [elementos]
 """
@@ -62,6 +63,23 @@ MANTIS = {
         "hoz": {"P0": (60, 96, 32), "P1": (88, 132, 46), "P2": (120, 170, 64), "F": (196, 206, 120), "G": (236, 236, 190)},
         "ojos": {"Z": (170, 186, 80), "J": (40, 30, 14)},
         "escombro": {"E": (120, 100, 72)},
+    },
+    "hembra": {
+        "nombre": "Mantis Hembra", "escala": 1.4,
+        "texto": "mantis hembra sin elemento, más grande que la normal (x1,4) y con los colores de la mantis orquídea "
+                 "real (Hymenopus coronatus), cuya hembra mide más del doble que el macho: cuerpo rosado y blanco perla "
+                 "con fucsia y lila, articulaciones moradas, alas rosa pálido con venas moradas, hoces que van del "
+                 "morado al fucsia y al rosado con el borde de espinas blanco, y ojos rosa pálido con la pupila morada; "
+                 "nada brilla",
+        "cuerpo": _paleta((64, 22, 78), (118, 44, 140), (196, 120, 214), (222, 74, 168), (246, 156, 208),
+                          (252, 204, 230), (255, 230, 242), (255, 244, 250), (255, 255, 255), (190, 110, 176)),
+        "alas": {"P0": (236, 150, 204), "P1": (246, 186, 222), "P2": (252, 216, 236), "P3": (255, 234, 246),
+                 "F": (170, 70, 170)},
+        "hoz": {"P0": (176, 76, 186), "P1": (230, 96, 180), "P2": (250, 180, 220), "F": (255, 244, 250),
+                "G": (255, 255, 255)},
+        "ojos": {"Z": (250, 200, 226), "J": (70, 24, 70)},
+        "escombro": {"E": (120, 100, 72)},
+        "venas": (124, 52, 140), "borde_ojo": (236, 160, 206), "reflejo": ((255, 214, 236), 1.3),
     },
     "fuego": {
         "nombre": "Mantis de Fuego", "texto": "mantis de fuego: cuerpo carmesí y obsidiana con oro de brasa, alas de "
@@ -125,7 +143,8 @@ ADORNOS = ("IrisD0", "IrisD1", "IrisI0", "IrisI1", "FiloD0", "FiloD1", "FiloI0",
            "AlaD0", "AlaD1", "AlaI0", "AlaI1")                    # se suavizan sus primitivas que brillan
 QUITAR_NORMAL = ("IrisD0", "IrisD1", "IrisI0", "IrisI1", "FiloD0", "FiloD1", "FiloI0", "FiloI1", "CoronaD", "CoronaI",
                  "Vena") + tuple("Chispa%s%d" % (l, i) for l in "DI" for i in range(8))
-# la mantis normal: polvo y piedritas (sin plumas como el grifo)
+SIN_ELEMENTO = ("normal", "hembra")                            # nada brilla
+# la mantis normal y la hembra: polvo y piedritas (sin plumas como el grifo)
 gf.FX.setdefault("mantis_normal", {"tipo": "polvo", "polvo": ((176, 152, 116), 0.15), "roca": True})
 gf.SEMILLAS.setdefault("mantis_normal", 5)
 
@@ -150,20 +169,23 @@ def recolorear(g, datos, el):
 
 
 def brillos(g, el):
-    if el != "normal":
+    if el not in SIN_ELEMENTO:
         ge.brillos(g, el)
         return
-    for m in g["materials"]:                                    # nada brilla: venas de las alas y borde del ojo oscuros
-        if m["name"] in ("Relampago", "Azul"):
-            lin = list(_lin((52, 70, 30)))
+    cfg = MANTIS[el]
+    venas = cfg.get("venas", (52, 70, 30))
+    reflejo, fuerza = cfg.get("reflejo", ((236, 226, 140), 1.3))
+    for m in g["materials"]:                                    # nada brilla: venas de las alas y borde del ojo
+        if m["name"] in ("Relampago", "Azul"):            # Relampago queda solo en el borde del ojo
+            lin = list(_lin(cfg.get("borde_ojo", venas) if m["name"] == "Relampago" else venas))
             m["pbrMetallicRoughness"] = {"baseColorFactor": lin + [1], "metallicFactor": 0.1, "roughnessFactor": 0.6}
             m.pop("emissiveFactor", None)
             m.pop("extensions", None)
         elif m["name"] == "Ojo":                                # el reflejo del ojo, apenas
-            lin = list(_lin((236, 226, 140)))
+            lin = list(_lin(reflejo))
             m["pbrMetallicRoughness"] = {"baseColorFactor": lin + [1], "metallicFactor": 0, "roughnessFactor": 0.25}
             m["emissiveFactor"] = lin
-            m["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": 1.3}}
+            m["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": fuerza}}
 
 
 def _sin_indices(datos, p):
@@ -176,7 +198,7 @@ def _sin_indices(datos, p):
 def adornos(g, datos, el):
     """Suaviza los rayos (cadenas de cajas) de las alas, los filos y las coronas; en la normal los quita."""
     mats = [m["name"] for m in g["materials"]]
-    if el == "normal":
+    if el in SIN_ELEMENTO:
         for n in g["nodes"]:
             if n.get("name") in QUITAR_NORMAL and "mesh" in n:
                 del n["mesh"]                                  # el nodo queda (sus pistas y el sonido.gd lo usan)
@@ -238,12 +260,12 @@ def _alrededor_de_la_hoz(m, rnd, el, puntos):
 
 
 def efectos(g, datos, el):
-    fx = "mantis_normal" if el == "normal" else el
+    fx = "mantis_normal" if el in SIN_ELEMENTO else el
     idx = gf.materiales(g, fx)
     mats = [m["name"] for m in g["materials"]]
     obs = mats.index("Obsidiana")
     semilla = gf.SEMILLAS[fx]
-    impacto = impacto_polvo if el == "normal" else gf.HACER[gf.FX[el]["tipo"]][2]
+    impacto = impacto_polvo if el in SIN_ELEMENTO else gf.HACER[gf.FX[el]["tipo"]][2]
     for k, nm in enumerate(("Impacto0", "Impacto1")):            # estallidos en el suelo (quedan los escombros)
         malla = next(x for x in g["meshes"] if x["name"] == nm)
         mo = Modelo("tmp")
@@ -252,7 +274,7 @@ def efectos(g, datos, el):
         impacto(mo, random.Random(semilla * 100 + k), fx)
         malla["primitives"] = [p for p in malla["primitives"] if p.get("material") == obs]
         dl.agregar_geometria(g, datos, malla, mo, idx)
-    if el == "normal":
+    if el in SIN_ELEMENTO:
         return
     for lado in "DI":
         for i in range(8):                                     # chispas que saltan de la punta de cada hoz
@@ -278,12 +300,34 @@ def efectos(g, datos, el):
         dl.agregar_geometria(g, datos, corona, mo, idx)
 
 
+def escalar(g, datos, s):
+    """Agranda todo x s sin dejar una escala en la raíz: vértices, posiciones de los nodos y pistas de traslación
+    (los saltos y las marchas también avanzan x s, como corresponde a un bicho más grande). Los giros y las escalas
+    de las pistas no cambian."""
+    for i in {p["attributes"]["POSITION"] for m in g["meshes"] for p in m["primitives"]}:
+        datos[i] = datos[i] * s
+    for n in g["nodes"]:
+        if "translation" in n:
+            n["translation"] = [float(x) * s for x in n["translation"]]
+    usos = {}
+    for an in g["animations"]:
+        for ch in an["channels"]:
+            usos.setdefault(an["samplers"][ch["sampler"]]["output"], set()).add(ch["target"]["path"])
+    for i, caminos in usos.items():
+        if caminos == {"translation"}:
+            datos[i] = datos[i] * s
+        else:
+            assert "translation" not in caminos, "salida compartida entre traslación y otra cosa"
+
+
 def convertir(entrada, salida, el):
     g, datos = dl.cargar(entrada)
     recolorear(g, datos, el)
     brillos(g, el)
     adornos(g, datos, el)
     efectos(g, datos, el)
+    if MANTIS[el].get("escala"):
+        escalar(g, datos, MANTIS[el]["escala"])
     g["nodes"][g["scenes"][0]["nodes"][0]]["name"] = MANTIS[el]["nombre"].replace(" ", "_")
     g["asset"]["generator"] = "gatos-vs-perros mantis_elementos.py (%s)" % el
     dl.guardar(salida, g, datos)
@@ -291,7 +335,7 @@ def convertir(entrada, salida, el):
 
 
 def archivo(el):
-    return "Mantis_Normal_Animado.glb" if el == "normal" else "Mantis_%s_Animado.glb" % el.capitalize()
+    return "Mantis_%s_Animado.glb" % el.capitalize()
 
 
 if __name__ == "__main__":
