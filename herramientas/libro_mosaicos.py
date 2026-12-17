@@ -224,6 +224,135 @@ def perro(L, cx, base, alto, col, ojo=ORO_CLARO, mirando=1, oscuro=None, collar=
         L.elipse(hx, hy + 26 * s, 4.5 * s, 4.5 * s, collar)
 
 
+def alce(L, cx, base, alto, mirando=1):
+    """Alce gigante guerrero, de frente: cornamenta de palas, yelmo, hombreras, peto y faldón de placas,
+    capa verde musgo y un hacha de dos filos alzada. No es de ningún bando: es uno de los otros pueblos."""
+    s = alto / 112.0
+    m = mirando
+    X = lambda dx: cx + dx * s * m
+    Y = lambda dy: base - dy * s
+    P = lambda pts: [(X(a), Y(b)) for a, b in pts]
+    PIEL, PIEL_O, PIEL_C = (112, 70, 40), (66, 40, 24), (150, 100, 62)
+    ACERO, ACERO_O, ACERO_C = (150, 156, 168), (86, 90, 104), (205, 210, 222)
+    HUESO, HUESO_O = (226, 206, 160), (160, 136, 96)
+    CAPA, CAPA_O = (44, 84, 58), (26, 52, 36)
+    # capa que cae detrás de los hombros
+    L.poly(P([(-26, 72), (26, 72), (36, 40), (40, 6), (22, 12), (0, 4), (-22, 12), (-40, 6), (-36, 40)]), CAPA)
+    L.poly(P([(-30, 60), (-36, 40), (-40, 6), (-28, 9), (-26, 40)]), CAPA_O)
+    L.poly(P([(30, 60), (36, 40), (40, 6), (28, 9), (26, 40)]), CAPA_O)
+    # piernas con grebas y pezuñas
+    for lado in (-1, 1):
+        L.poly(P([(lado * 3, 40), (lado * 17, 40), (lado * 16, 4), (lado * 5, 4)]), PIEL)
+        L.poly(P([(lado * 4, 24), (lado * 17, 24), (lado * 16, 6), (lado * 5, 6)]), ACERO)
+        L.poly(P([(lado * 4, 24), (lado * 17, 24), (lado * 17, 21), (lado * 4, 21)]), ORO)
+        L.linea(P([(lado * 10.5, 21), (lado * 10.5, 7)]), ACERO_O, 2 * s)
+        L.poly(P([(lado * 3, 6), (lado * 18, 6), (lado * 19, 0), (lado * 2, 0)]), NEGRO)
+        L.linea(P([(lado * 10.5, 5), (lado * 10.5, 0)]), PIEL_O, 1.6 * s)
+    # faldón de placas
+    L.poly(P([(-24, 48), (24, 48), (27, 30), (-27, 30)]), (84, 52, 30))
+    for i in range(5):
+        x0 = -27 + i * 10.8
+        L.poly(P([(x0 + 1, 46), (x0 + 10, 46), (x0 + 10.5, 31), (x0 + 0.5, 31)]), ACERO if i % 2 == 0 else ACERO_O)
+        L.linea(P([(x0 + 0.8, 31.5), (x0 + 10.2, 31.5)]), ORO, 1.8 * s)
+    # cinturón
+    L.poly(P([(-25, 51), (25, 51), (25, 46), (-25, 46)]), (60, 36, 22))
+    L.poly(P([(-4, 52), (4, 52), (4, 45), (-4, 45)]), ORO)
+    # torso: pelaje y peto
+    L.poly(P([(-24, 72), (24, 72), (22, 50), (-22, 50)]), PIEL)
+    L.poly(P([(-17, 70), (17, 70), (15, 52), (0, 49), (-15, 52)]), ACERO)
+    L.poly(P([(0, 70), (17, 70), (15, 52), (0, 49)]), ACERO_O)
+    L.linea(P([(-17, 70), (-15, 52), (0, 49), (15, 52), (17, 70)]), ORO, 2.4 * s)
+    # brazo izquierdo colgando, puño cerrado con guantelete
+    L.poly(P([(-24, 72), (-32, 70), (-36, 50), (-30, 46), (-25, 56)]), PIEL)
+    L.poly(P([(-36, 52), (-29, 48), (-31, 40), (-38, 42)]), ACERO)
+    L.elipse(X(-34), Y(39), 5 * s, 4.5 * s, ACERO_O)
+    # brazo derecho alzado con el hacha
+    L.linea(P([(24, 68), (40, 72), (47, 82)]), PIEL, 10 * s)
+    L.poly(P([(41, 74), (47, 79), (50, 86), (44, 84)]), ACERO)
+    # hacha: mango largo y dos filos en media luna
+    L.linea(P([(40, 56), (52, 110)]), (90, 56, 28), 3.6 * s)
+    L.linea(P([(42.8, 68.6), (43.6, 72.2)]), ORO, 4.2 * s)
+    hx, hy = 50.6, 103.5
+    for lado in (-1, 1):
+        L.poly(P([(hx, hy + 5), (hx + lado * 6, hy + 8), (hx + lado * 15, hy + 13), (hx + lado * 13, hy + 2),
+                  (hx + lado * 15, hy - 9), (hx + lado * 6, hy - 4), (hx, hy - 4)]), ACERO)
+        L.linea(P([(hx + lado * 15, hy + 13), (hx + lado * 13, hy + 2), (hx + lado * 15, hy - 9)]), ACERO_C, 2.2 * s)
+    L.elipse(X(hx), Y(hy + 0.5), 3 * s, 4 * s, ORO)
+    # hombreras
+    for lado in (-1, 1):
+        L.elipse(X(lado * 25), Y(70), 11 * s, 7.5 * s, ORO_OSCURO)
+        L.elipse(X(lado * 25), Y(70.6), 9.8 * s, 6.4 * s, ACERO)
+        L.elipse(X(lado * 23), Y(72), 4 * s, 2.4 * s, ACERO_C)
+    # cuello y papada (la "campana" del alce)
+    L.poly(P([(-9, 80), (9, 80), (10, 70), (-10, 70)]), PIEL)
+    # cornamenta de palas con puntas
+    for lado in (-1, 1):
+        pala = [(lado * 7, 88), (lado * 16, 90), (lado * 26, 91), (lado * 38, 93), (lado * 42, 100),
+                (lado * 38, 101), (lado * 36, 108), (lado * 33, 101), (lado * 30, 106), (lado * 27, 100),
+                (lado * 24, 104), (lado * 21, 98), (lado * 17, 100), (lado * 14, 95), (lado * 8, 93)]
+        L.poly(P(pala), HUESO)
+        L.poly(P([(lado * 9, 89), (lado * 26, 91), (lado * 36, 94), (lado * 26, 94), (lado * 12, 92)]), HUESO_O)
+        # púa de abajo hacia adelante
+        L.poly(P([(lado * 12, 89), (lado * 19, 84), (lado * 16, 89)]), HUESO)
+    # orejas
+    for lado in (-1, 1):
+        L.poly(P([(lado * 7, 86), (lado * 19, 88), (lado * 22, 85), (lado * 10, 82)]), PIEL_O)
+    # cabeza larga de frente: frente ancha, hocico que cae y nariz abultada
+    # campana bajo el hocico
+    L.poly(P([(-3.5, 60), (3.5, 60), (2.6, 50), (0, 46), (-2.6, 50)]), PIEL_O)
+    L.poly(P([(-9, 90), (9, 90), (10, 83), (7.5, 74), (6.5, 67), (8.5, 62), (6.5, 56.5), (-6.5, 56.5), (-8.5, 62),
+              (-6.5, 67), (-7.5, 74), (-10, 83)]), PIEL)
+    L.poly(P([(-3, 88), (3, 88), (2.4, 67), (-2.4, 67)]), PIEL_C)
+    L.poly(P([(-6.8, 66), (6.8, 66), (8.6, 62), (6.6, 56.5), (-6.6, 56.5), (-8.6, 62)]), PIEL_O)
+    L.elipse(X(-3.6), Y(60.5), 1.6 * s, 2.2 * s, NEGRO)
+    L.elipse(X(3.6), Y(60.5), 1.6 * s, 2.2 * s, NEGRO)
+    # yelmo: frontal de acero con borde de oro y una gema verde
+    L.poly(P([(-8.5, 89.5), (8.5, 89.5), (8, 83.5), (0, 81), (-8, 83.5)]), ACERO)
+    L.linea(P([(-8, 83.5), (0, 81), (8, 83.5)]), ORO, 1.8 * s)
+    L.poly(P([(-2.4, 94), (2.4, 94), (1.6, 89), (-1.6, 89)]), ACERO_O)
+    L.elipse(X(0), Y(86), 1.8 * s, 1.8 * s, (70, 200, 120))
+    # ojos fieros bajo el yelmo
+    for lado in (-1, 1):
+        L.poly(P([(lado * 2.6, 81), (lado * 8.6, 82.4), (lado * 7.8, 78.4), (lado * 3.2, 78.6)]), (255, 214, 90))
+        L.elipse(X(lado * 5.8), Y(80.2), 1.1 * s, 1.3 * s, NEGRO)
+
+
+def caido(L, cx, base, largo):
+    """Un guerrero caído boca abajo, con el yelmo puesto (no se sabe de qué pueblo era), la espada rota a un lado
+    y el escudo volcado."""
+    s = largo / 100.0
+    X = lambda dx: cx + dx * s
+    Y = lambda dy: base - dy * s
+    P = lambda pts: [(X(a), Y(b)) for a, b in pts]
+    ACERO, ACERO_O = (170, 176, 190), (104, 110, 126)
+    TELA, TELA_O = (176, 40, 40), (104, 24, 28)
+    # capa desparramada en el suelo
+    L.poly(P([(-26, 12), (8, 16), (30, 8), (34, 0), (-10, -2), (-34, 2)]), TELA_O)
+    # piernas
+    L.poly(P([(14, 10), (44, 9), (50, 3), (46, 0), (14, 2)]), (120, 124, 138))
+    L.poly(P([(14, 4), (40, 14), (46, 12), (44, 7), (16, -1)]), (96, 100, 116))
+    L.poly(P([(44, 9), (52, 8), (52, 2), (46, 1)]), NEGRO)
+    L.poly(P([(40, 14), (47, 16), (48, 11), (44, 9)]), NEGRO)
+    # torso con cota y tabardo
+    L.poly(P([(-18, 14), (16, 15), (18, 2), (-18, 0)]), ACERO)
+    L.poly(P([(-10, 14), (8, 15), (9, 2), (-10, 1)]), TELA)
+    L.linea(P([(-18, 14), (16, 15)]), ORO_OSCURO, 2.2 * s)
+    # brazo estirado hacia la espada
+    L.linea(P([(-14, 12), (-30, 20), (-40, 18)]), ACERO_O, 6 * s)
+    L.elipse(X(-42), Y(18), 3.6 * s, 3 * s, ACERO_O)
+    # yelmo cerrado, ladeado sobre el suelo
+    L.elipse(X(-25), Y(8), 10 * s, 8.5 * s, ACERO)
+    L.poly(P([(-33, 9), (-17, 10), (-17, 7.5), (-33, 6.5)]), NEGRO)
+    L.linea(P([(-25, 16.5), (-22, 23), (-17, 25)]), (150, 34, 34), 3 * s)
+    # espada rota y escudo volcado
+    L.linea(P([(-46, 18), (-56, 30)]), (205, 210, 222), 3 * s)
+    L.linea(P([(-62, 4), (-74, 10)]), (205, 210, 222), 3 * s)
+    L.linea(P([(-44.5, 15), (-49, 21)]), ORO, 4 * s)
+    L.elipse(X(58), Y(6), 13 * s, 6 * s, ACERO_O)
+    L.elipse(X(58), Y(6.5), 10.5 * s, 4.6 * s, (96, 70, 46))
+    L.elipse(X(58), Y(6.5), 2.6 * s, 1.6 * s, ORO_OSCURO)
+
+
 def estandarte(L, x, y_suelo, alto, col, emblema, rnd):
     """Asta con bandera de cola de golondrina y el emblema del bando (huella o colmillo)."""
     L.linea([(x, y_suelo), (x, y_suelo - alto)], ORO_OSCURO, 7)
@@ -351,7 +480,8 @@ def lamina_prologo(rnd):
 
 
 def lamina_guerra(rnd):
-    """La Guerra de los Tres Siglos: cielo de sangre, gatos contra perros, espadas cruzadas."""
+    """La Guerra de los Tres Siglos: cielo de sangre, gatos contra perros, espadas cruzadas, y en medio un alce
+    gigante de otro pueblo con su hacha alzada sobre un guerrero caído (otras razas también pelearon)."""
     L = Lienzo()
     L.degradado((120, 24, 24), (230, 120, 50), 0, 820)
     L.resplandor(450, 640, 420, (120, 50, 10), 0.9)
@@ -364,8 +494,8 @@ def lamina_guerra(rnd):
         x, y = rnd.uniform(80, 820), rnd.uniform(1050, 1150)
         L.linea([(x - 16, y), (x + 16, y + rnd.uniform(-6, 6))], CREMA, 6)
     # estandartes
-    estandarte(L, 110, 900, 380, NARANJA, "huella", rnd)
-    estandarte(L, 700, 900, 380, AZUL, "colmillo", rnd)
+    estandarte(L, 76, 900, 380, NARANJA, "huella", rnd)
+    estandarte(L, 734, 900, 380, AZUL, "colmillo", rnd)
     # los dos ejércitos (filas de siluetas)
     for i in range(5):
         figura(L, gato, 80 + i * 56, 990 + (i % 2) * 22, 120 - i * 8, (60, 34, 36), ojo=(255, 190, 60), mirando=1,
@@ -373,13 +503,17 @@ def lamina_guerra(rnd):
         figura(L, perro, 830 - i * 56, 992 + (i % 2) * 22, 124 - i * 8, (40, 38, 60), ojo=(255, 230, 120), mirando=-1,
                oscuro=(24, 22, 40), grosor=3)
     # los dos campeones al centro, espadas cruzadas sobre ellos
-    espada(L, 250, 640, 640, 230, 18)
-    espada(L, 650, 640, 260, 230, 18)
-    L.resplandor(450, 440, 110, (255, 220, 120), 1.0)
-    figura(L, capa, 250, 1150 - 280 * 0.82, 280, (150, 30, 30), lado=1)
-    figura(L, gato, 250, 1150, 280, NARANJA, ojo=ORO_CLARO, mirando=1, oscuro=(140, 64, 20), collar=ORO)
-    figura(L, capa, 660, 1150 - 280 * 0.86, 280, (30, 40, 110), lado=-1)
-    figura(L, perro, 660, 1150, 280, AZUL, ojo=ORO_CLARO, mirando=-1, oscuro=(28, 56, 120), collar=ORO)
+    espada(L, 330, 400, 570, 150, 14)
+    espada(L, 570, 400, 330, 150, 14)
+    L.resplandor(450, 275, 90, (255, 220, 120), 1.0)
+    # el alce gigante de otro pueblo, con el hacha alzada sobre un guerrero caído
+    L.resplandor(450, 760, 300, (90, 40, 10), 0.7)
+    figura(L, alce, 440, 1092, 540, grosor=6)
+    figura(L, caido, 440, 1138, 270, grosor=4)
+    figura(L, capa, 196, 1150 - 240 * 0.82, 240, (150, 30, 30), lado=1)
+    figura(L, gato, 196, 1150, 240, NARANJA, ojo=ORO_CLARO, mirando=1, oscuro=(140, 64, 20), collar=ORO)
+    figura(L, capa, 722, 1150 - 240 * 0.86, 240, (30, 40, 110), lado=-1)
+    figura(L, perro, 722, 1150, 240, AZUL, ojo=ORO_CLARO, mirando=-1, oscuro=(28, 56, 120), collar=ORO)
     marco(L, rnd)
     return L.img
 
@@ -583,8 +717,15 @@ LAMINAS = {
 
 # ---------------------------------------------------------------- de pintura a mosaico
 
-def mosaico(img, rnd, paso=13, paso_borde=6, junta=1.7):
-    """Pasa una pintura a teselas: Voronoi con más teselas en los bordes, color medio, esmalte y juntas."""
+# zonas de teselas finas por lámina (la cara del alce y el guerrero caído de la guerra)
+FINAS = {
+    "guerra": [(330, 600, 560, 860, 6.5), (300, 1050, 620, 1150, 7)],
+}
+
+
+def mosaico(img, rnd, paso=13, paso_borde=6, junta=1.7, finas=()):
+    """Pasa una pintura a teselas: Voronoi con más teselas en los bordes, color medio, esmalte y juntas.
+    finas: zonas (x0, y0, x1, y1, paso) con teselas más chicas, para caras y detalles que deben leerse."""
     a = np.asarray(img).astype(np.float32)
     h, w, _ = a.shape
     gris = a.mean(axis=2)
@@ -600,6 +741,10 @@ def mosaico(img, rnd, paso=13, paso_borde=6, junta=1.7):
         for x in np.arange(paso_borde / 2, w, paso_borde):
             if borde[int(y), int(x)] > 40:
                 pts.append((x + rnd.uniform(-2, 2), y + rnd.uniform(-2, 2)))
+    for x0, y0, x1, y1, pf in finas:
+        for y in np.arange(y0 + pf / 2, y1, pf):
+            for x in np.arange(x0 + pf / 2, x1, pf):
+                pts.append((x + rnd.uniform(-pf * .3, pf * .3), y + rnd.uniform(-pf * .3, pf * .3)))
     pts = np.array(pts)
     yy, xx = np.mgrid[0:h, 0:w]
     pix = np.stack([xx.ravel(), yy.ravel()], 1).astype(np.float32)
@@ -725,7 +870,7 @@ def main():
             continue
         rnd = np.random.default_rng(1000 + i)
         pintura = LAMINAS[nombre](rnd)
-        img = envejecer(mosaico(pintura, rnd), rnd)
+        img = envejecer(mosaico(pintura, rnd, finas=FINAS.get(nombre, ())), rnd)
         img.save(os.path.join(SALIDA, nombre + ".jpg"), quality=90)
         print("lámina", nombre)
     if "papel" in pedidos:
