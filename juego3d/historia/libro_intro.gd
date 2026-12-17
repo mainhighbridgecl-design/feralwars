@@ -217,6 +217,8 @@ func _armar_libro() -> void:
 		mi.material_override = mat
 		add_child(mi)
 		_hojas.append({"nodo": mi, "mat": mat, "giro": 0.0})
+	# la altura de cada hoja depende de cuántas hay: se pone cuando ya están todas
+	for j in n:
 		_poner_giro(j, 0.0)
 	# tapa: tabla rígida con la portada arriba y la guarda abajo
 	_tapa = Node3D.new()
