@@ -57,6 +57,7 @@ class Modelo:
         self.materiales = {"Armadura": {"emisivo": None}}
         self.anims = []
         self.actual = None
+        self.bisel = 0.3          # ancho del bisel de los cantos, en medidas del diseño
 
     # ------------------------------------------------------------------ piezas y materiales
     def pieza(self, nombre, pivote=None, padre=None):
@@ -70,29 +71,81 @@ class Modelo:
         """Material que brilla solo (rayos, ojos, gemas)."""
         self.materiales[nombre] = {"emisivo": color, "fuerza": fuerza}
 
-    def _caras(self, esquinas, col, mat):
-        """esquinas: 8 puntos (abajo 0-3, arriba 4-7, en el mismo orden). Seis caras planas."""
+    def _caras(self, esquinas, col, mat, bisel=None):
+        """esquinas: 8 puntos (abajo 0-3, arriba 4-7, en el mismo orden). Sólido de seis caras con los CANTOS
+        BISELADOS (como el Dragón del Trueno: 6 caras + 12 biseles + 8 triángulos de esquina = 26 caras planas).
+        El bisel agarra la luz en los bordes y suaviza el bloque. Si dos esquinas coinciden (punta = 0) sale una
+        punta de verdad (pirámide)."""
         E = np.asarray(esquinas, dtype=float)
         cen = E.mean(axis=0)
+        b = self.bisel if bisel is None else bisel
         caras = ((0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0))
         dest = self.piezas[self.actual]["mats"].setdefault(mat, [[], [], []])
-        for k, f in enumerate(caras):
-            q = E[list(f)]
-            n = np.cross(q[1] - q[0], q[2] - q[0]) + np.cross(q[2] - q[0], q[3] - q[0])
+
+        def poligono(pts):
+            pts = [np.asarray(p, float) for p in pts]
+            # quitar puntos repetidos seguidos
+            limpio = []
+            for p in pts:
+                if not limpio or np.linalg.norm(p - limpio[-1]) > 1e-6:
+                    limpio.append(p)
+            if len(limpio) > 1 and np.linalg.norm(limpio[0] - limpio[-1]) < 1e-6:
+                limpio.pop()
+            if len(limpio) < 3:
+                return
+            n = np.zeros(3)
+            for i in range(len(limpio)):                     # normal de Newell
+                a, c = limpio[i], limpio[(i + 1) % len(limpio)]
+                n += np.array([(a[1] - c[1]) * (a[2] + c[2]), (a[2] - c[2]) * (a[0] + c[0]), (a[0] - c[0]) * (a[1] + c[1])])
             ln = np.linalg.norm(n)
             if ln < 1e-9:
-                continue
-            n = n / ln
-            if np.dot(n, q.mean(axis=0) - cen) < 0:          # que mire hacia afuera
-                q, n = q[::-1], -n
-            c = col
-            for tri in ((0, 1, 2), (0, 2, 3)):
-                for i in tri:
-                    dest[0].append(q[i])
+                return
+            n /= ln
+            pc = np.mean(limpio, axis=0)
+            if np.dot(n, pc - cen) < 0:                      # que mire hacia afuera
+                limpio, n = limpio[::-1], -n
+            for i in range(1, len(limpio) - 1):
+                for q in (limpio[0], limpio[i], limpio[i + 1]):
+                    dest[0].append(q)
                     dest[1].append(n)
-                    dest[2].append(c)
+                    dest[2].append(col)
 
-    def bloque(self, c, tam, col, rot=(0, 0, 0), ahusa=(1.0, 1.0), corre=(0.0, 0.0), base=(1.0, 1.0), mat="Armadura"):
+        if not b or b <= 0:
+            for f in caras:
+                poligono([E[i] for i in f])
+            return
+
+        def unit(v):
+            l = np.linalg.norm(v)
+            return v / l if l > 1e-9 else np.zeros(3)
+
+        # cuánto entra el bisel en cada cara (nunca más que una fracción del canto más corto de la cara)
+        hunde = {}
+        for fi, f in enumerate(caras):
+            largos = [np.linalg.norm(E[f[(k + 1) % 4]] - E[f[k]]) for k in range(4)]
+            largos = [x for x in largos if x > 1e-6]
+            bf = 0.0 if len(largos) < 3 else min(b, 0.24 * min(largos))
+            for k, c in enumerate(f):
+                sig, ant = f[(k + 1) % 4], f[(k - 1) % 4]
+                hunde[(fi, c)] = E[c] + bf * (unit(E[sig] - E[c]) + unit(E[ant] - E[c]))
+        for fi, f in enumerate(caras):                        # caras achicadas
+            poligono([hunde[(fi, c)] for c in f])
+        vistos = set()
+        for fi, f in enumerate(caras):                        # biseles de los cantos
+            for k in range(4):
+                c1, c2 = f[k], f[(k + 1) % 4]
+                clave = tuple(sorted((c1, c2)))
+                if clave in vistos:
+                    continue
+                vistos.add(clave)
+                gi = next(g for g, h2 in enumerate(caras) if g != fi and c1 in h2 and c2 in h2)
+                poligono([hunde[(fi, c1)], hunde[(fi, c2)], hunde[(gi, c2)], hunde[(gi, c1)]])
+        for c in range(8):                                    # triángulos de las esquinas
+            fs = [fi for fi, f in enumerate(caras) if c in f]
+            poligono([hunde[(fi, c)] for fi in fs])
+
+    def bloque(self, c, tam, col, rot=(0, 0, 0), ahusa=(1.0, 1.0), corre=(0.0, 0.0), base=(1.0, 1.0), mat="Armadura",
+               bisel=None):
         """Caja de centro c y tamaño (ancho x, alto y, largo z). ahusa = escala de la tapa de arriba (x, z); corre =
         corrimiento de la tapa (x, z): así salen cuñas y pirámides truncadas. base = escala de la cara de abajo."""
         hx, hy, hz = tam[0] / 2, tam[1] / 2, tam[2] / 2
@@ -102,7 +155,7 @@ class Modelo:
             for px, pz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                 loc.append((px * hx * sx + dx, y, pz * hz * sz + dz))
         R = _rot(rot)
-        self._caras([R @ np.array(p) + np.array(c) for p in loc], col, mat)
+        self._caras([R @ np.array(p) + np.array(c) for p in loc], col, mat, bisel)
 
     def placa(self, c, tam, col, rot=(0, 0, 0), borde=(10, 16, 46), ahusa=(1.0, 1.0), corre=(0.0, 0.0), mat="Armadura",
               grueso_borde=0.7, eje=2):
@@ -122,7 +175,7 @@ class Modelo:
             c2 = np.array(c) + v
             self.bloque(tuple(c2), tuple(t2), borde, rot=rot, ahusa=ahusa, corre=corre)
 
-    def viga(self, a, b, ancho, grosor, col, punta=1.0, arriba=(0, 1, 0), mat="Armadura", punta_g=None):
+    def viga(self, a, b, ancho, grosor, col, punta=1.0, arriba=(0, 1, 0), mat="Armadura", punta_g=None, bisel=None):
         """Bloque que va de a a b (huesos, hojas, garras, rayos). ancho sobre el eje 'lado', grosor sobre el otro;
         la punta se escala por 'punta' (0 = filo)."""
         a, b = np.asarray(a, float), np.asarray(b, float)
@@ -138,7 +191,18 @@ class Modelo:
         for p, s, sg in ((a, 1.0, 1.0), (b, punta, pg)):
             for px, pz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                 E.append(p + lado * px * ancho / 2 * s + nor * pz * grosor / 2 * sg)
-        self._caras(E, col, mat)
+        self._caras(E, col, mat, bisel)
+
+    def cuerno(self, puntos, ancho, grosor, cols, arriba=(0, 1, 0), mat="Armadura", final=0.0):
+        """Cuerno, púa curva o garra: tramos ahusados por una línea de puntos que terminan en PUNTA de verdad
+        (como los cuernos del dragón). cols = un color o una lista (uno por tramo)."""
+        n = len(puntos) - 1
+        for i in range(n):
+            w0 = ancho * (1 - i / n) + ancho * final * (i / n)
+            w1 = ancho * (1 - (i + 1) / n) + ancho * final * ((i + 1) / n)
+            col = cols[i % len(cols)] if isinstance(cols, list) else cols
+            self.viga(puntos[i], puntos[i + 1], w0, grosor * w0 / ancho, col, punta=(w1 / w0) if w0 > 1e-6 else 0.0,
+                      arriba=arriba, mat=mat)
 
     # ------------------------------------------------------------------ animación
     def animacion(self, nombre, dur, fn, fps=30):
