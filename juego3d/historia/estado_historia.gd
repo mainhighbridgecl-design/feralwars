@@ -63,7 +63,7 @@ static func bando() -> String:
 	return b if datos().get("bandos", {}).has(b) else "gatos"
 
 
-## Cambia {nombre}, {sabio}, {capitan}, {Capitan}, {a_capitan}, {capital} y {garras} por los del bando.
+## Cambia {nombre}, {sabio}, {capitan}, {Capitan}, {a_capitan}, {capital}, {garras} y {Garras} por los del bando.
 static func texto(t: String) -> String:
 	var r: Node = Engine.get_main_loop().root.get_node_or_null("Red")
 	var nom := "viajero"
@@ -79,5 +79,7 @@ static func texto(t: String) -> String:
 	t = t.replace("{capitan}", trato)
 	t = t.replace("{a_capitan}", str(cap.get("a_trato", "")))
 	t = t.replace("{capital}", str(b.get("capital", "")))
-	t = t.replace("{garras}", str(b.get("garras", "garras")))
+	var garras := str(b.get("garras", "garras"))
+	t = t.replace("{Garras}", garras.substr(0, 1).to_upper() + garras.substr(1))
+	t = t.replace("{garras}", garras)
 	return t

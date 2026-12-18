@@ -337,7 +337,7 @@ func _armar_ui() -> void:
 	var bh := 92.0 if _celular else 56.0
 	_boton.offset_left = -bw * 0.5
 	_boton.offset_right = bw * 0.5
-	_boton.offset_top = -(400.0 if _celular else 250.0)
+	_boton.offset_top = -(400.0 if _celular else 370.0)
 	_boton.offset_bottom = _boton.offset_top + bh
 	_boton.pressed.connect(_hablar)
 	_boton.visible = false
@@ -408,7 +408,7 @@ func _actualizar() -> void:
 		_seguimiento.visible = false
 		return
 	_seguimiento.visible = E.visto()
-	_seg_titulo.text = str(m.get("titulo", ""))
+	_seg_titulo.text = E.texto(str(m.get("titulo", "")))
 	_seg_objetivo.text = "◆  " + E.texto(str(m.get("objetivo", "")))
 
 
@@ -441,10 +441,10 @@ func _avanzar() -> void:
 		if juego != null and juego.get("hud") != null:
 			juego.hud.poner_marcador(null, false)
 	elif str(ahora.get("titulo", "")) != str(antes.get("titulo", "")):
-		_cartelito("NUEVA MISIÓN", str(ahora.get("titulo", "")))
+		_cartelito("NUEVA MISIÓN", E.texto(str(ahora.get("titulo", ""))))
 		_marcar_objetivo()
 	else:
-		_cartelito(str(ahora.get("titulo", "")).to_upper(), E.texto(str(ahora.get("objetivo", ""))))
+		_cartelito(E.texto(str(ahora.get("titulo", ""))).to_upper(), E.texto(str(ahora.get("objetivo", ""))))
 		_marcar_objetivo()
 	_actualizar()
 

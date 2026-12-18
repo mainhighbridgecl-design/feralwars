@@ -78,7 +78,7 @@
 		"perros": {
 			"capital": "Bastión del Alba",
 			"sabio": {
-				"nombre": "Bruno",
+				"nombre": "Baltasar",
 				"titulo": "el Brujo de los Libros",
 				"raza": "perro_labrador",
 				"sexo": "macho"
@@ -121,7 +121,7 @@
 		},
 		{
 			"id": "capitan",
-			"titulo": "Garras jóvenes",
+			"titulo": "{Garras} jóvenes",
 			"objetivo": "Habla con {capitan}",
 			"con": "capitan",
 			"dialogo": [
