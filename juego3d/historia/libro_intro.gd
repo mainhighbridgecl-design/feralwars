@@ -12,8 +12,8 @@ const HUD := preload("res://juego/hud/hud.gd")
 const SHADER := preload("res://juego3d/historia/pagina_curva.gdshader")
 const MUNDO := "res://juego3d/escenas/principal3d.tscn"
 const ENTRADA := "res://juego3d/escenas/entrada.tscn"
-# Música del libro: "libro" (estilo Chrono Cross) o "libro_tactics" (marcha estilo táctico).
-const MUSICA_LIBRO := "libro_tactics"
+# Música del libro: "libro" (estilo Chrono Cross), "libro_tactics" (marcha) o "libro_epica" (orquesta y coro).
+const MUSICA_LIBRO := "libro_epica"
 const DIR := "res://juego3d/historia/laminas/"
 const F_TITULO := "res://juego/fuentes/Cardo-Bold.ttf"
 const F_TEXTO := "res://juego/fuentes/CrimsonText-SemiBold.ttf"
