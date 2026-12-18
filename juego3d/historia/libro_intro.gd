@@ -87,7 +87,7 @@ func _ready() -> void:
 	var t := create_tween()
 	t.tween_property(_negro, "color:a", 0.0, 1.4)
 	if has_node("/root/Sonido"):
-		get_node("/root/Sonido").parar_musica()
+		get_node("/root/Sonido").musica("libro")
 
 
 # ------------------------------------------------------------------ escena
