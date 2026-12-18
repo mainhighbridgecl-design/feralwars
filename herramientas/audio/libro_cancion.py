@@ -58,7 +58,8 @@ def acorde(nombre, octava):
 
 
 class Pista:
-    def __init__(self, canal, programa, nombre, vol=100, pan=64):
+    def __init__(self, canal, programa, nombre, vol=100, pan=64, rev=92):
+        self.rev = rev
         self.canal = canal
         self.programa = programa
         self.nombre = nombre
@@ -85,7 +86,7 @@ class Pista:
             tr.append(mido.Message("program_change", channel=self.canal, program=self.programa, time=0))
         tr.append(mido.Message("control_change", channel=self.canal, control=7, value=self.vol, time=0))
         tr.append(mido.Message("control_change", channel=self.canal, control=10, value=self.pan, time=0))
-        tr.append(mido.Message("control_change", channel=self.canal, control=91, value=92, time=0))   # reverb
+        tr.append(mido.Message("control_change", channel=self.canal, control=91, value=self.rev, time=0))   # reverb
         tr.append(mido.Message("control_change", channel=self.canal, control=93, value=28, time=0))   # chorus
         ahora = 0
         for tk, tipo, a, b in sorted(self.ev, key=lambda e: (e[0], e[1])):
