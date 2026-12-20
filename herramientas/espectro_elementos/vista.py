@@ -1,0 +1,192 @@
+"""Renderiza un GLB por piezas (como el del Espectro) en una pose de animación, sin Godot."""
+import sys, os, ctypes, math, subprocess, tempfile, numpy as np, cv2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from glb import leer, acc
+def _compilar():
+    so = os.path.join(tempfile.gettempdir(), 'feral_rast.so')
+    if not os.path.exists(so):
+        subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC',
+                               os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rast.c'), '-o', so])
+    return so
+_lib = ctypes.CDLL(_compilar())
+_lib.raster.argtypes = [ctypes.c_int]*3 + [ctypes.c_void_p]*5
+
+def q2m(q):
+    x, y, z, w = q
+    return np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)],
+                     [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)],
+                     [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
+
+def slerp(a, b, f):
+    a = np.asarray(a, float); b = np.asarray(b, float)
+    d = float(np.dot(a, b))
+    if d < 0: b = -b; d = -d
+    if d > 0.9995:
+        r = a + f*(b-a); return r/np.linalg.norm(r)
+    th = math.acos(d); s = math.sin(th)
+    return (math.sin((1-f)*th)*a + math.sin(f*th)*b)/s
+
+def srgb2lin(c):
+    c = np.asarray(c, float)
+    return np.where(c <= 0.04045, c/12.92, ((c+0.055)/1.055)**2.4)
+
+class Escena:
+    def __init__(self, ruta=None, jb=None):
+        self.j, self.b = jb if jb else leer(ruta)
+        j, b = self.j, self.b
+        self.nodos = j['nodes']
+        self.padre = {}
+        for i, n in enumerate(self.nodos):
+            for c in n.get('children', []): self.padre[c] = i
+        self.prims = {}
+        for mi, me in enumerate(j['meshes']):
+            L = []
+            for p in me['primitives']:
+                P = acc(j, b, p['attributes']['POSITION']).astype(np.float64)
+                idx = acc(j, b, p['indices']).reshape(-1) if 'indices' in p else np.arange(len(P))
+                C = acc(j, b, p['attributes']['COLOR_0'])[:, :3].astype(np.float64) if 'COLOR_0' in p['attributes'] else None
+                L.append((P, idx.reshape(-1, 3), C, p.get('material')))
+            self.prims[mi] = L
+        self.anims = {}
+        for a in j.get('animations', []):
+            chs = []
+            for ch in a['channels']:
+                s = a['samplers'][ch['sampler']]
+                T = acc(j, b, s['input']).reshape(-1)
+                V = acc(j, b, s['output']).astype(np.float64)
+                chs.append((ch['target']['node'], ch['target']['path'], T, V, s.get('interpolation', 'LINEAR')))
+            self.anims[a['name']] = (chs, max(c[2][-1] for c in chs))
+
+    def duracion(self, nombre):
+        return self.anims[nombre][1]
+
+    def pose(self, nombre=None, t=0.0):
+        loc = {}
+        for i, n in enumerate(self.nodos):
+            loc[i] = [np.array(n.get('translation', [0, 0, 0]), float),
+                      np.array(n.get('rotation', [0, 0, 0, 1]), float),
+                      np.array(n.get('scale', [1, 1, 1]), float)]
+        if nombre:
+            chs, dur = self.anims[nombre]
+            for nodo, path, T, V, interp in chs:
+                k = int(np.searchsorted(T, t, side='right')) - 1
+                if k < 0: v = V[0]
+                elif k >= len(T)-1: v = V[-1]
+                else:
+                    f = (t - T[k])/(T[k+1]-T[k])
+                    if interp == 'STEP': v = V[k]
+                    elif path == 'rotation': v = slerp(V[k], V[k+1], f)
+                    else: v = V[k] + f*(V[k+1]-V[k])
+                ix = {'translation': 0, 'rotation': 1, 'scale': 2}[path]
+                loc[nodo][ix] = np.array(v, float)
+        mundo = {}
+        def M(i):
+            if i in mundo: return mundo[i]
+            t_, r, s = loc[i]
+            m = np.eye(4); m[:3, :3] = q2m(r)*s[None, :]; m[:3, 3] = t_
+            if i in self.padre: m = M(self.padre[i]) @ m
+            mundo[i] = m; return m
+        for i in range(len(self.nodos)): M(i)
+        return mundo
+
+    def triangulos(self, mundo, ocultar=()):
+        Ps, Cs, Es = [], [], []
+        mats = self.j['materials']
+        for i, n in enumerate(self.nodos):
+            if 'mesh' not in n or n['name'] in ocultar: continue
+            m = mundo[i]
+            if abs(np.linalg.det(m[:3, :3])) < 1e-9: continue
+            for P, idx, C, mat in self.prims[n['mesh']]:
+                W = P @ m[:3, :3].T + m[:3, 3]
+                md = mats[mat] if mat is not None else {}
+                pb = md.get('pbrMetallicRoughness', {})
+                base = np.array(pb.get('baseColorFactor', [1, 1, 1, 1])[:3])
+                em = np.array(md.get('emissiveFactor', [0, 0, 0]))*md.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.0)
+                col = (C if C is not None else np.ones((len(P), 3)))*base
+                tri = W[idx]
+                Ps.append(tri); Cs.append(col[idx].mean(1)); Es.append(np.repeat(em[None, :], len(idx), 0))
+        if not Ps: return np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros((0, 3))
+        return np.concatenate(Ps), np.concatenate(Cs), np.concatenate(Es)
+
+def camara(giro=-0.22, altura=0.31, distancia=3.15, foco=(0, 0.84, 0)):
+    foco = np.array(foco, float)
+    pos = foco + distancia*np.array([math.sin(giro)*math.cos(altura), math.sin(altura), math.cos(giro)*math.cos(altura)])
+    f = foco - pos; f /= np.linalg.norm(f)
+    r = np.cross(f, [0, 1, 0]); r /= np.linalg.norm(r)
+    u = np.cross(r, f)
+    return pos, r, u, f
+
+def _dir_luz(rx, ry):
+    rx, ry = math.radians(rx), math.radians(ry)
+    Rx = np.array([[1, 0, 0], [0, math.cos(rx), -math.sin(rx)], [0, math.sin(rx), math.cos(rx)]])
+    Ry = np.array([[math.cos(ry), 0, math.sin(ry)], [0, 1, 0], [-math.sin(ry), 0, math.cos(ry)]])
+    return (Ry @ Rx) @ np.array([0, 0, -1.0])
+
+LUCES = [(_dir_luz(-47, 36), srgb2lin([0xee/255, 0xf4/255, 1.0])*1.36),
+         (_dir_luz(-24, -146), srgb2lin([0x70/255, 0x9d/255, 1.0])*2.9)]
+AMBIENTE = srgb2lin([0xba/255, 0xcf/255, 0xee/255])*0.65
+
+def fondo(W, H, c1=(0x46, 0x58, 0x77), c2=(0x2a, 0x36, 0x4c)):
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.sqrt(((xx-W/2)/(W*0.7))**2 + ((yy-H*0.42)/(H*0.8))**2)
+    d = np.clip(d, 0, 1)[..., None]
+    c1 = np.array(c1, np.float32)[None, None, ::-1]; c2 = np.array(c2, np.float32)[None, None, ::-1]
+    return (c1*(1-d) + c2*d).astype(np.uint8)
+
+def render(esc, mundo, W=640, H=720, cam=None, fov=44.0, ss=2, ocultar=(), bg=None, brillo=1.0, sombra=True):
+    pos, r, u, f = cam if cam is not None else camara()
+    tri, col, em = esc.triangulos(mundo, ocultar)
+    WW, HH = W*ss, H*ss
+    img = np.zeros((HH, WW, 3), np.float32); emi = np.zeros((HH, WW, 3), np.float32)
+    zb = np.full((HH, WW), 1e9, np.float32)
+    if len(tri):
+        n = np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0]); nl = np.linalg.norm(n, axis=1, keepdims=True); n = n/np.maximum(nl, 1e-12)
+        cen = tri.mean(1); vista = pos[None, :] - cen
+        n = np.where((np.sum(n*vista, 1) < 0)[:, None], -n, n)  # doble cara: la normal mira a la cámara
+        luz = np.repeat(AMBIENTE[None, :], len(tri), 0)
+        for d, c in LUCES:
+            luz = luz + np.clip(-(n @ d), 0, None)[:, None]*c[None, :]
+        lit = col*luz*0.62
+        rel = tri - pos[None, None, :]
+        zc = rel @ f; xc = rel @ r; yc = rel @ u
+        foc = (HH/2)/math.tan(math.radians(fov)/2)
+        sx = WW/2 + xc/np.maximum(zc, 1e-6)*foc; sy = HH/2 - yc/np.maximum(zc, 1e-6)*foc
+        T = np.stack([sx, sy, zc], -1).astype(np.float32).reshape(-1)
+        C = np.concatenate([lit, em], 1).astype(np.float32).reshape(-1)
+        _lib.raster(WW, HH, len(tri), T.ctypes.data, C.ctypes.data, zb.ctypes.data, img.ctypes.data, emi.ctypes.data)
+    mask = (zb < 1e8).astype(np.float32)
+    # color final: iluminado + emisión (recortada) ; mapeo tonal simple
+    e_vis = emi*0.22
+    lin = img + e_vis
+    lin = lin/(1+lin*0.35)*1.25*brillo
+    srgb = np.where(lin <= 0.0031308, lin*12.92, 1.055*np.power(np.clip(lin, 0, None), 1/2.4)-0.055)
+    srgb = np.clip(srgb, 0, 1)
+    if bg is None: bg = fondo(WW, HH)
+    base = bg.astype(np.float32)/255.0
+    base = base[..., ::-1]  # a RGB
+    # sombra suave: elipse bajo el cuerpo (proyección del centro de masa al suelo)
+    if sombra and len(tri):
+        P = tri.reshape(-1, 3)
+        sel = P[:, 1] > 0.2
+        if sel.any():
+            c = np.median(P[sel], 0); c[1] = 0.0
+            rad = float(np.percentile(np.linalg.norm((P[sel] - c)[:, [0, 2]], axis=1), 60))*0.6
+            foc = (HH/2)/math.tan(math.radians(fov)/2)
+            ang = np.linspace(0, 2*math.pi, 48)
+            ring = c[None, :] + np.stack([np.cos(ang)*rad, np.zeros_like(ang), np.sin(ang)*rad], 1)
+            rel = ring - pos; zc = rel @ f; xc = rel @ r; yc = rel @ u
+            pts = np.stack([WW/2 + xc/zc*foc, HH/2 - yc/zc*foc], 1).astype(np.int32)
+            sh = np.zeros((HH, WW), np.float32)
+            cv2.fillPoly(sh, [pts], 1.0)
+            sh = cv2.resize(sh, (WW//4, HH//4), interpolation=cv2.INTER_AREA)
+            sh = cv2.GaussianBlur(sh, (0, 0), 5)
+            sh = cv2.resize(sh, (WW, HH))*0.30
+            base = base*(1-sh[..., None])
+    out = base*(1-mask[..., None]) + srgb*mask[..., None]
+    # resplandor (bloom) a un cuarto de tamaño
+    q = cv2.resize(emi*mask[..., None], (WW//4, HH//4), interpolation=cv2.INTER_AREA)
+    g1 = cv2.GaussianBlur(q, (0, 0), 2.0*ss); g2 = cv2.GaussianBlur(q, (0, 0), 7.0*ss)
+    glow = cv2.resize(g1*0.10 + g2*0.07, (WW, HH))
+    out = 1 - (1-out)*(1-np.clip(glow, 0, 1)*brillo)
+    out = cv2.resize(out, (W, H), interpolation=cv2.INTER_AREA)
+    return (np.clip(out, 0, 1)*255).astype(np.uint8)  # RGB

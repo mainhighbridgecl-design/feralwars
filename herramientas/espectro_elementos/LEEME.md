@@ -1,0 +1,34 @@
+# Espectro por elemento
+
+Genera las versiones por elemento del **Espectro de Tormenta** (modelo GLB por piezas con 15 clips, hecho fuera de este repo) sin tocar la geometría del cuerpo ni las animaciones.
+
+| Elemento | Nombre | Orbe | Estado del toque |
+|---|---|---|---|
+| Eléctrico (original) | Espectro de Tormenta | Orbe de tormenta | Congelado |
+| Fuego | Espectro de Brasas | Orbe de brasas | Calcinado |
+| Agua | Espectro de la Marea | Orbe de la marea | Ahogado |
+| Hielo | Espectro de Escarcha | Orbe de escarcha | Congelado |
+| Naturaleza | Espectro del Bosque | Orbe de esporas | Enraizado |
+| Luz | Espectro del Alba | Orbe solar | Cegado |
+| Oscuridad | Espectro Carmesí | Orbe de sangre | Encadenado |
+| Sin elemento | Espectro Pálido | Orbe de almas | Paralizado |
+
+## Uso
+
+```
+python3 elementos.py <carpeta con Espectro.glb y Demo.glb> <salida> [Elemento ...]   # modelos
+python3 sonidos.py <carpeta audio original> <salida> [Elemento ...]                  # 15 sonidos por elemento
+python3 validar.py <carpeta con los GLB originales> <salida>/*.glb                   # nodos y animaciones intactos
+python3 laminas.py <carpeta GLB originales> <carpeta variantes>                       # láminas de vista previa
+python3 video.py <carpeta variantes> <salida> Elemento ...                            # escenas del video (sin sonido)
+```
+
+## Cómo funciona
+
+- **Cuerpo**: el original usa solo 8 tonos de morado en los colores de vértice; se cambian por la paleta de 8 tonos del elemento (`ELEMENTOS[...]['cuerpo']`), de oscuro a claro.
+- **Materiales**: `Relampago`, `Azul`, `Ojo` y `Vital` toman los colores del elemento; `Umbria` cambia metal y aspereza.
+- **Efectos**: los rayos del original son cadenas de cajas de 24 vértices. `separar()` recupera cada segmento y `componentes()` agrupa las ramas; `estilizar()` rehace cada rama con el estilo del elemento (llamas, chorro con gotas, agujas, tallo con hojas, haz con destellos, rayo rojo con espinas, niebla). Se aplica a Rayo, Choque, Foco, Canal, Orbe y a las venas del Núcleo, así los efectos salen en el mismo lugar y momento.
+- **Prisión del toque**: Hielo deja la escarcha original; los demás recolorean las púas con un degradado y un material nuevo `Prision`, o las cambian por hebras en espiral (`helices()`).
+- **Gato de prueba** (`Blanco` en Demo.glb): no se recolorea y recibe una copia del material original (`Gato`).
+- **Sonidos**: la banda grave del original (el cuerpo fantasmal) se conserva; la aguda (chisporroteo) se cambia por la capa del elemento modulada con la misma envolvente, para que cada golpe siga sincronizado con la animación.
+- `vista.py` + `rast.c` dibujan el GLB en cualquier pose sin Godot (rasterizador en C compilado al vuelo).
