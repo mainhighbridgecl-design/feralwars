@@ -17,6 +17,8 @@ const Son := preload("res://juego3d/audio/son.gd")
 signal region_cambiada(nombre: String, nivel: String, bando: String)
 
 const Capital := preload("res://juego3d/mundo/capital.gd")
+## Ciudades grandes (Miraluna y Bastión del Alba): plano en juego/datos/ciudades.json.
+const Ciudad := preload("res://juego3d/mundo/ciudad_grande.gd")
 const Praderas := preload("res://juego3d/mundo/praderas.gd")
 ## Círculo de los Elementos (santuarios): su explanada se aplana al leer las partes del mapa que toca.
 const Circulo := preload("res://juego3d/santuarios/circulo.gd")
@@ -112,6 +114,15 @@ func _ready() -> void:
 			continue
 		var a: Dictionary = d.aparicion[bando]
 		var pos := Vector3i(int(a.x),int(a.y),int(a.z))
+		if _ciudad_grande(bando):
+			# La ciudad grande toca varias partes del mapa: cada una escribe su pedazo de suelo.
+			_sedes[bando] = pos
+			var area := Ciudad.area(bando,pos)
+			for parte in _partes:
+				if (parte.rect as Rect2i).intersects(area):
+					parte.sede = pos
+					parte.faccion = bando
+			continue
 		for parte in _partes:
 			if parte.rect.has_point(Vector2i(pos.x,pos.z)):
 				parte.sede = pos
@@ -294,6 +305,11 @@ func _cargar_zona(z: Dictionary) -> void:
 	_juntar_zona(z, _leer_zona(z))
 
 
+## ¿Este bando usa la ciudad grande? Solo en el mundo con praderas (el estilo actual) y si su plano existe.
+func _ciudad_grande(bando) -> bool:
+	return not _praderas.is_empty() and Ciudad.tiene(str(bando))
+
+
 ## Lee el archivo de una zona y arma sus tablas propias (sin tocar las del mundo: se puede correr en otro hilo).
 func _leer_zona(z: Dictionary) -> Dictionary:
 	var texto := FileAccess.get_file_as_string(_carpeta.path_join(str(z.archivo)))
@@ -306,7 +322,10 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 		else:
 			push_warning("Mapa editado, regenerar con herramientas/praderas.py: "+str(z.archivo))
 	if z.has("sede"):
-		Capital.urbanizar(d,z.sede,z.faccion,not arboles.is_empty())
+		if _ciudad_grande(z.faccion):
+			Ciudad.urbanizar_ciudad(d,z.rect,z.sede,z.faccion,arboles)
+		else:
+			Capital.urbanizar(d,z.sede,z.faccion,not arboles.is_empty())
 	if z.has("circulo"):
 		Circulo.urbanizar(d,z.rect)
 	var cubos: Array = d["cubos"]
@@ -466,15 +485,26 @@ func _actualizar_capital(centro: Vector2i) -> void:
 	_ultimo_centro = centro
 	for bando in _sedes:
 		var pos: Vector3i = _sedes[bando]
-		var distancia := (_trozo_de(Vector2i(pos.x,pos.z))-centro).abs()
-		if maxi(distancia.x,distancia.y)<=RADIO:
+		var grande := _ciudad_grande(bando)
+		var medio := Ciudad.centro(bando,pos) if grande else Vector2i(pos.x,pos.z)
+		var distancia := (_trozo_de(medio)-centro).abs()
+		# La ciudad grande se arma antes (es más ancha) y se suelta un trozo más lejos, para no rearmarla en el borde.
+		var alcance := RADIO
+		if grande:
+			alcance = 6 if is_instance_valid(capital) and capital.bando_actual==bando else 5
+		if maxi(distancia.x,distancia.y)<=alcance:
 			if is_instance_valid(capital) and capital.bando_actual!=bando:
 				capital.queue_free()
 				capital = null
 			if not is_instance_valid(capital):
-				capital = Capital.new()
-				add_child(capital)
-				capital.position = Vector3(pos)+Vector3(0.5,0,0.5)
+				if grande:
+					capital = Ciudad.new()
+					add_child(capital)
+					capital.position = Vector3(medio.x,pos.y,medio.y)
+				else:
+					capital = Capital.new()
+					add_child(capital)
+					capital.position = Vector3(pos)+Vector3(0.5,0,0.5)
 				capital.construir(bando)
 			return
 	if is_instance_valid(capital):
@@ -827,8 +857,11 @@ func _revisar_region(c: Vector2i) -> void:
 	var r := zona_en(c)
 	var dentro := false
 	if is_instance_valid(capital):
-		var delta := (c-celda_de(capital.global_position)).abs()
-		dentro = maxi(delta.x,delta.y)<=13
+		if capital.has_method("adentro"):
+			dentro = capital.call("adentro",c)
+		else:
+			var delta := (c-celda_de(capital.global_position)).abs()
+			dentro = maxi(delta.x,delta.y)<=13
 	if r == region_actual and dentro==_en_capital:
 		return
 	var cambio := r!=region_actual

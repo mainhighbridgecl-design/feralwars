@@ -33,6 +33,9 @@ func configurar(indice: Dictionary, aventura: Dictionary) -> void:
 	for p in aventura.puertas+aventura.puestos:
 		reservar(p,2)
 	reservar({"x":486,"z":517},10)
+	# Las ciudades grandes: nada de matas sobre calles, plazas ni jardines.
+	for celda in preload("res://juego3d/mundo/ciudad_grande.gd").reservas(indice):
+		reservas[celda] = true
 
 # Una baldosa completa de 3 x 3 bajo cada grupo. Se excluyen las capas
 # enterradas, los caminos de tierra, el agua, la lava y los objetos existentes.

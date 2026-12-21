@@ -110,8 +110,8 @@
   {
    "nombre": "Bruno",
    "tipo": "mercader",
-   "x": 2281,
-   "z": 466,
+   "x": 2249,
+   "z": 442,
    "modelo": "perro_beagle"
   },
   {
@@ -153,8 +153,8 @@
    "nombre": "Bosque de los Bigotes",
    "tipo": "recurso",
    "item": "mat_1_a",
-   "x": 188,
-   "z": 513
+   "x": 116,
+   "z": 465
   },
   {
    "nombre": "Bosque de los Bigotes",
@@ -307,8 +307,8 @@
    "nombre": "Prados del Hueso",
    "tipo": "recurso",
    "item": "mat_1_b",
-   "x": 2203,
-   "z": 468
+   "x": 2149,
+   "z": 546
   },
   {
    "nombre": "Glaciar Bigote Blanco",
@@ -456,8 +456,8 @@
    "tipo": "ardilla_bellotera",
    "clima": "noche",
    "zona": "bosque",
-   "x": 221,
-   "z": 540
+   "x": 266,
+   "z": 609
   },
   {
    "tipo": "cocodrilo",
