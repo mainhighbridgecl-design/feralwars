@@ -1,0 +1,661 @@
+extends Node3D
+## La historia en el mundo: el sabio del bando (con su atril y el libro abierto) y el capitán en la
+## capital, la llegada después del libro de la intro y la cadena de misiones del capítulo 1
+## (juego/datos/historia.json, "misiones"). El progreso se guarda por personaje (estado_historia.gd).
+## Hablar: PC tecla T (o clic sobre el aviso); celular, el botón «Hablar».
+
+const E := preload("res://juego3d/historia/estado_historia.gd")
+const HUD := preload("res://juego/hud/hud.gd")
+const Razas := preload("res://juego3d/jugador/razas.gd")
+const Bases := preload("res://juego3d/red/bases.gd")
+const Dialogo := preload("res://juego3d/historia/dialogo_historia.gd")
+const F_TITULO := "res://juego/fuentes/Cardo-Bold.ttf"
+const F_TEXTO := "res://juego/fuentes/CrimsonText-SemiBold.ttf"
+const DIR := "res://juego3d/historia/laminas/"
+const DISTANCIA_HABLAR := 3.0
+
+## Lugares en la plaza (coordenadas locales de la capital: centro de la plaza = 0,0; +z hacia el sur).
+## sabio, atril, punto del jugador en la llegada, capitán (al lado del muñeco de práctica).
+const LUGARES := {
+	"gatos": {"sabio": Vector2(0, -6.6), "atril": Vector2(0, -5.55), "llegada": Vector2(0, -3.9), "capitan": Vector2(2.4, 8.6)},
+	"perros": {"sabio": Vector2(0, -6.6), "atril": Vector2(0, -5.55), "llegada": Vector2(0, -3.9), "capitan": Vector2(9.2, 1.4)},
+}
+
+var juego: Node          # principal3d (jugador, camara, hud, muneco, mundo)
+var _celular := false
+var _bando := "gatos"
+var _datos := {}
+var _misiones: Array = []
+var _capital: Node3D
+var _listo := false
+var _npcs := {}          # "sabio" / "capitan" -> {raiz, modelo, aviso, nombre, titulo, base_y}
+var _dialogo: Dialogo
+var _escena := false     # hay una escena (llegada o diálogo): el jugador no se mueve
+var _cam: Camera3D
+var _cam_desde := Transform3D()
+var _cam_hasta := Transform3D()
+var _cam_t := 1.0
+var _cam_dur := 1.0
+var _ui: CanvasLayer
+var _seguimiento: PanelContainer
+var _seg_titulo: Label
+var _seg_objetivo: Label
+var _boton: Button
+var _cartel: PanelContainer
+var _cartel_titulo: Label
+var _cartel_texto: Label
+var _negro: ColorRect
+var _cerca := ""
+var _ocultos: Array = []   # otras capas de interfaz escondidas durante una escena
+var _t := 0.0
+
+
+func _ready() -> void:
+	_celular = HUD.tactil()
+	_datos = E.datos()
+	_misiones = _datos.get("misiones", [])
+	_bando = E.bando()
+	_dialogo = Dialogo.new()
+	_dialogo.celular = _celular
+	add_child(_dialogo)
+	_cam = Camera3D.new()
+	_cam.fov = 50
+	add_child(_cam)
+	_armar_ui()
+	if juego != null and juego.get("muneco") != null:
+		juego.muneco.derribado.connect(_al_derribar_muneco)
+	if E.recien_leido:
+		_negro.color.a = 1.0
+
+
+func _paso() -> int:
+	return E.paso()
+
+
+func _mision() -> Dictionary:
+	var p := _paso()
+	return _misiones[p] if p < _misiones.size() else {}
+
+
+# ------------------------------------------------------------------ lugar y personajes
+
+func _buscar_capital() -> void:
+	var mundo: Node = juego.mundo
+	var c = mundo.get("capital")
+	if c is Node3D and is_instance_valid(c) and str(c.get("bando_actual")) == _bando:
+		_capital = c
+		_armar_personajes()
+		_listo = true
+		_actualizar()
+		if E.recien_leido:
+			E.recien_leido = false
+			_llegada()
+
+
+func _global(local: Vector2) -> Vector3:
+	return _capital.to_global(Vector3(local.x, 0, local.y))
+
+
+func _armar_personajes() -> void:
+	var b: Dictionary = _datos.get("bandos", {}).get(_bando, {})
+	var lug: Dictionary = LUGARES[_bando]
+	for quien in ["sabio", "capitan"]:
+		var d: Dictionary = b.get(quien, {})
+		var raiz := Node3D.new()
+		raiz.name = "Historia_" + quien
+		_capital.add_child(raiz)
+		var pos: Vector2 = lug[quien]
+		raiz.position = Vector3(pos.x, 0, pos.y)
+		var modelo := Node3D.new()
+		raiz.add_child(modelo)
+		Razas.cargar_modelos(str(d.get("raza", "gato_esfinge")), modelo, str(d.get("sexo", "macho")), {})
+		var nombre := Label3D.new()
+		nombre.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		nombre.font = load(F_TITULO)
+		nombre.text = "%s\n%s" % [d.get("nombre", ""), d.get("titulo", "")]
+		nombre.modulate = Color("ffdf91")
+		nombre.outline_modulate = Color(0.12, 0.05, 0.02)
+		nombre.font_size = 44
+		nombre.outline_size = 12
+		nombre.pixel_size = 0.0065
+		nombre.position.y = 2.55
+		nombre.visibility_range_end = 11.0
+		raiz.add_child(nombre)
+		var aviso := Label3D.new()
+		aviso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		aviso.font = load(F_TITULO)
+		aviso.text = "!"
+		aviso.font_size = 150
+		aviso.outline_size = 26
+		aviso.pixel_size = 0.0075
+		aviso.modulate = Color("ffc93c")
+		aviso.outline_modulate = Color(0.25, 0.08, 0.0)
+		aviso.no_depth_test = true
+		aviso.position.y = 3.35
+		raiz.add_child(aviso)
+		_npcs[quien] = {"raiz": raiz, "modelo": modelo, "aviso": aviso, "nombre": str(d.get("nombre", "")), "titulo": str(d.get("titulo", ""))}
+		if quien == "sabio":
+			_baston(modelo)
+		else:
+			_estandarte(raiz)
+	# el atril con el libro abierto, entre el sabio y la plaza
+	var atril := _atril()
+	_capital.add_child(atril)
+	var pa: Vector2 = lug["atril"]
+	atril.position = Vector3(pa.x, 0, pa.y)
+	# el sabio mira hacia la plaza; el capitán, hacia el muñeco
+	(_npcs["sabio"]["raiz"] as Node3D).rotation.y = 0.0
+	var celda: Vector2i = Bases.muneco(_bando)
+	var m := _capital.to_local(Vector3(celda.x + 0.5, 0, celda.y + 0.5))
+	var rc: Node3D = _npcs["capitan"]["raiz"]
+	rc.rotation.y = atan2(m.x - rc.position.x, m.z - rc.position.z)
+
+
+func _mat(color: String, brillo := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(color)
+	m.roughness = 0.6
+	if brillo > 0.0:
+		m.emission_enabled = true
+		m.emission = Color(color)
+		m.emission_energy_multiplier = brillo
+	return m
+
+
+func _caja(padre: Node3D, tam: Vector3, pos: Vector3, mat: Material, giro := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = tam
+	mi.mesh = b
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees = giro
+	padre.add_child(mi)
+	return mi
+
+
+## Bastón del sabio con una esquirla de la Amatista que late.
+func _baston(modelo: Node3D) -> void:
+	var b := Node3D.new()
+	b.name = "Baston"
+	b.position = Vector3(0.52, 0, 0.12)
+	modelo.get_parent().add_child(b)
+	var palo := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.045
+	c.bottom_radius = 0.055
+	c.height = 2.3
+	palo.mesh = c
+	palo.material_override = _mat("5a3a22")
+	palo.position.y = 1.15
+	b.add_child(palo)
+	for i in 3:
+		var garra := _caja(b, Vector3(0.05, 0.3, 0.05), Vector3(cos(i * TAU / 3.0) * 0.09, 2.35, sin(i * TAU / 3.0) * 0.09), _mat("c9a24a"))
+		garra.rotation_degrees = Vector3(sin(i * TAU / 3.0) * 25.0, 0, -cos(i * TAU / 3.0) * 25.0)
+	var cr := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0
+	cm.bottom_radius = 0.11
+	cm.height = 0.4
+	cm.radial_segments = 6
+	cr.mesh = cm
+	cr.material_override = _mat("8c4dff", 2.2)
+	cr.position.y = 2.5
+	cr.name = "Cristal"
+	b.add_child(cr)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color("a56bff")
+	luz.light_energy = 1.4
+	luz.omni_range = 4.0
+	luz.position.y = 2.5
+	luz.name = "Luz"
+	b.add_child(luz)
+
+
+## Estandarte del bando junto al capitán.
+func _estandarte(raiz: Node3D) -> void:
+	var tela := "833ea4" if _bando == "gatos" else "bb302d"
+	var e := Node3D.new()
+	e.position = Vector3(-0.85, 0, -0.35)
+	raiz.add_child(e)
+	_caja(e, Vector3(0.08, 3.2, 0.08), Vector3(0, 1.6, 0), _mat("4a3020"))
+	_caja(e, Vector3(0.9, 0.06, 0.06), Vector3(0.0, 3.05, 0), _mat("c9a24a"))
+	_caja(e, Vector3(0.8, 1.2, 0.03), Vector3(0, 2.38, 0.04), _mat(tela))
+	_caja(e, Vector3(0.3, 0.3, 0.04), Vector3(0, 2.45, 0.06), _mat("edac48", 0.4), Vector3(0, 0, 45))
+
+
+func _atril() -> Node3D:
+	var a := Node3D.new()
+	a.name = "Historia_atril"
+	var madera := _mat("4b2c17")
+	var oro := _mat("c9a24a")
+	_caja(a, Vector3(0.7, 0.08, 0.5), Vector3(0, 0.04, 0), madera)
+	_caja(a, Vector3(0.14, 1.0, 0.14), Vector3(0, 0.55, 0), madera)
+	_caja(a, Vector3(0.24, 0.06, 0.24), Vector3(0, 1.05, 0), oro)
+	var tabla := Node3D.new()
+	tabla.position = Vector3(0, 1.14, 0)
+	tabla.rotation_degrees = Vector3(28, 0, 0)    # inclinada hacia la plaza (+z)
+	a.add_child(tabla)
+	_caja(tabla, Vector3(0.82, 0.04, 0.56), Vector3.ZERO, madera)
+	_caja(tabla, Vector3(0.84, 0.05, 0.04), Vector3(0, 0.03, 0.28), oro)
+	# el libro abierto: lámina a la izquierda y texto a la derecha
+	for lado in [-1, 1]:
+		var hoja := MeshInstance3D.new()
+		var pl := PlaneMesh.new()
+		pl.size = Vector2(0.36, 0.5)
+		hoja.mesh = pl
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(DIR + ("presente.jpg" if lado == -1 else "papel.jpg"))
+		m.roughness = 0.85
+		hoja.material_override = m
+		hoja.position = Vector3(lado * 0.185, 0.03 + 0.012, 0)
+		hoja.rotation_degrees = Vector3(0, 0, -lado * 6)
+		tabla.add_child(hoja)
+	var vela := OmniLight3D.new()
+	vela.light_color = Color("ffb070")
+	vela.light_energy = 0.8
+	vela.omni_range = 2.5
+	vela.position = Vector3(0, 0.5, 0.1)
+	tabla.add_child(vela)
+	return a
+
+
+# ------------------------------------------------------------------ interfaz
+
+func _armar_ui() -> void:
+	_ui = CanvasLayer.new()
+	_ui.layer = 5
+	add_child(_ui)
+	var raiz := Control.new()
+	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
+	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(raiz)
+	# seguimiento de la misión (derecha, a media altura)
+	_seguimiento = PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.06, 0.035, 0.02, 0.74)
+	st.border_color = Color("c9984a")
+	st.border_width_left = 4
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 18
+	st.content_margin_right = 18
+	st.content_margin_top = 10
+	st.content_margin_bottom = 12
+	_seguimiento.add_theme_stylebox_override("panel", st)
+	if _celular:
+		# celular: a la izquierda, bajo los avisos y sobre el joystick (a la derecha están los botones)
+		_seguimiento.offset_left = 24.0
+		_seguimiento.offset_right = 24.0 + 420.0
+		_seguimiento.offset_top = 545.0
+	else:
+		# PC: a la derecha, bajo el minimapa
+		_seguimiento.anchor_left = 1.0
+		_seguimiento.anchor_right = 1.0
+		_seguimiento.offset_left = -350.0
+		_seguimiento.offset_right = -20.0
+		_seguimiento.offset_top = 470.0
+	_seguimiento.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(_seguimiento)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	_seguimiento.add_child(v)
+	_seg_titulo = Label.new()
+	_seg_titulo.add_theme_font_override("font", load(F_TITULO))
+	_seg_titulo.add_theme_font_size_override("font_size", 27 if _celular else 21)
+	_seg_titulo.add_theme_color_override("font_color", Color("ffcf6a"))
+	_seg_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_seg_titulo)
+	_seg_objetivo = Label.new()
+	_seg_objetivo.add_theme_font_override("font", load(F_TEXTO))
+	_seg_objetivo.add_theme_font_size_override("font_size", 28 if _celular else 22)
+	_seg_objetivo.add_theme_color_override("font_color", Color("f3e6cc"))
+	_seg_objetivo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_seg_objetivo)
+	_seguimiento.visible = false
+	# botón / aviso para hablar
+	_boton = Button.new()
+	_boton.focus_mode = Control.FOCUS_NONE
+	_boton.add_theme_font_override("font", load(F_TITULO))
+	_boton.add_theme_font_size_override("font_size", 32 if _celular else 22)
+	for estado in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("5e140e") if estado == "normal" else Color("82221a")
+		sb.border_color = Color("e8bb70")
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(40 if _celular else 12)
+		sb.content_margin_left = 28
+		sb.content_margin_right = 28
+		sb.shadow_color = Color(0, 0, 0, 0.5)
+		sb.shadow_size = 8
+		_boton.add_theme_stylebox_override(estado, sb)
+	_boton.add_theme_color_override("font_color", Color("ffe6b0"))
+	_boton.anchor_left = 0.5
+	_boton.anchor_right = 0.5
+	_boton.anchor_top = 1.0
+	_boton.anchor_bottom = 1.0
+	var bw := 380.0 if _celular else 360.0
+	var bh := 92.0 if _celular else 56.0
+	_boton.offset_left = -bw * 0.5
+	_boton.offset_right = bw * 0.5
+	_boton.offset_top = -(400.0 if _celular else 370.0)
+	_boton.offset_bottom = _boton.offset_top + bh
+	_boton.pressed.connect(_hablar)
+	_boton.visible = false
+	raiz.add_child(_boton)
+	# cartel de misión nueva / cumplida (arriba al centro)
+	_cartel = PanelContainer.new()
+	var sc := StyleBoxFlat.new()
+	sc.bg_color = Color(0.05, 0.03, 0.02, 0.82)
+	sc.border_color = Color("e0b25a")
+	sc.border_width_top = 3
+	sc.border_width_bottom = 3
+	sc.content_margin_left = 60
+	sc.content_margin_right = 60
+	sc.content_margin_top = 12
+	sc.content_margin_bottom = 14
+	_cartel.add_theme_stylebox_override("panel", sc)
+	_cartel.anchor_left = 0.5
+	_cartel.anchor_right = 0.5
+	_cartel.offset_top = 150.0 if _celular else 120.0
+	_cartel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_cartel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(_cartel)
+	var vc := VBoxContainer.new()
+	vc.alignment = BoxContainer.ALIGNMENT_CENTER
+	_cartel.add_child(vc)
+	_cartel_titulo = Label.new()
+	_cartel_titulo.add_theme_font_override("font", load(F_TITULO))
+	_cartel_titulo.add_theme_font_size_override("font_size", 24 if _celular else 19)
+	_cartel_titulo.add_theme_color_override("font_color", Color("e0b25a"))
+	_cartel_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vc.add_child(_cartel_titulo)
+	_cartel_texto = Label.new()
+	_cartel_texto.add_theme_font_override("font", load(F_TITULO))
+	_cartel_texto.add_theme_font_size_override("font_size", 42 if _celular else 34)
+	_cartel_texto.add_theme_color_override("font_color", Color("fff1d2"))
+	_cartel_texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vc.add_child(_cartel_texto)
+	_cartel.modulate.a = 0.0
+	_negro = ColorRect.new()
+	_negro.color = Color(0, 0, 0, 0)
+	_negro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_negro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(_negro)
+
+
+func _cartelito(arriba: String, texto: String) -> void:
+	_cartel_titulo.text = arriba
+	_cartel_texto.text = texto
+	_cartel.reset_size()
+	_cartel.offset_left = -_cartel.size.x * 0.5
+	_cartel.offset_right = _cartel.size.x * 0.5
+	var t := create_tween()
+	t.tween_property(_cartel, "modulate:a", 1.0, 0.4)
+	t.tween_interval(3.2)
+	t.tween_property(_cartel, "modulate:a", 0.0, 0.8)
+	if has_node("/root/Sonido"):
+		get_node("/root/Sonido").efecto("ui_confirmar", null, -4.0)
+
+
+## Seguimiento, avisos (!, ?) sobre los personajes y marcador del mapa según el paso.
+func _actualizar() -> void:
+	var m := _mision()
+	for quien in _npcs:
+		var av: Label3D = _npcs[quien]["aviso"]
+		av.visible = not m.is_empty() and str(m.get("con", "")) == quien
+		av.text = "?" if _paso() > 0 and str(m.get("id", "")).begins_with("volver") else "!"
+	if m.is_empty() or _escena:
+		_seguimiento.visible = false
+		return
+	_seguimiento.visible = E.visto()
+	_seg_titulo.text = E.texto(str(m.get("titulo", "")))
+	_seg_objetivo.text = "◆  " + E.texto(str(m.get("objetivo", "")))
+
+
+func _marcar_objetivo() -> void:
+	if juego == null or juego.get("hud") == null:
+		return
+	var m := _mision()
+	var hud: Node = juego.hud
+	if m.is_empty():
+		hud.poner_marcador(null, false)
+		return
+	var p := Vector3.ZERO
+	match str(m.get("con", "")):
+		"muneco":
+			var c: Vector2i = Bases.muneco(_bando)
+			hud.poner_marcador(Vector2(c.x, c.y), false)
+			return
+		_:
+			if _npcs.has(str(m.get("con", ""))):
+				p = (_npcs[str(m["con"])]["raiz"] as Node3D).global_position
+	hud.poner_marcador(Vector2(floorf(p.x), floorf(p.z)), false)
+
+
+func _avanzar() -> void:
+	var antes := _mision()
+	E.poner_paso(_paso() + 1)
+	var ahora := _mision()
+	if ahora.is_empty():
+		_cartelito("CAPÍTULO 1 COMPLETADO", "La llamada de la Amatista")
+		if juego != null and juego.get("hud") != null:
+			juego.hud.poner_marcador(null, false)
+	elif str(ahora.get("titulo", "")) != str(antes.get("titulo", "")):
+		_cartelito("NUEVA MISIÓN", E.texto(str(ahora.get("titulo", ""))))
+		_marcar_objetivo()
+	else:
+		_cartelito(E.texto(str(ahora.get("titulo", ""))).to_upper(), E.texto(str(ahora.get("objetivo", ""))))
+		_marcar_objetivo()
+	_actualizar()
+
+
+func _al_derribar_muneco() -> void:
+	if str(_mision().get("con", "")) == "muneco":
+		_avanzar()
+
+
+# ------------------------------------------------------------------ hablar
+
+func _lineas(dialogo: Array) -> Array:
+	var r: Array = []
+	for l in dialogo:
+		var quien := str(l[0])
+		var nom := str(_npcs.get(quien, {}).get("nombre", quien))
+		r.append([nom, E.texto(str(l[1]))])
+	return r
+
+
+func _hablar() -> void:
+	if _cerca == "" or _escena or _dialogo.abierto():
+		return
+	var m := _mision()
+	var lineas: Array
+	var cuenta := false
+	if not m.is_empty() and str(m.get("con", "")) == _cerca and m.has("dialogo"):
+		lineas = _lineas(m["dialogo"])
+		cuenta = true
+	else:
+		var charla: Dictionary = _datos.get("charla", {})
+		var cual := "despues" if m.is_empty() else "durante"
+		lineas = _lineas([[_cerca, str(charla.get(_cerca, {}).get(cual, "..."))]])
+	await _conversar(_cerca, lineas)
+	if cuenta:
+		_avanzar()
+
+
+## Conversación con cámara de cine: el personaje mira al que habla, el que habla al personaje.
+func _conversar(quien: String, lineas: Array) -> void:
+	_entrar_escena()
+	var npc: Node3D = _npcs[quien]["raiz"]
+	var j: Node3D = juego.jugador
+	juego.jugador.mirar_a(npc.global_position, 999.0)
+	_mirar_npc(quien, j.global_position)
+	_cam_a(_toma_conversacion(npc.global_position, j.global_position), 0.9)
+	_dialogo.abrir(lineas)
+	await _dialogo.terminado
+	_salir_escena()
+
+
+func _mirar_npc(quien: String, punto: Vector3) -> void:
+	var raiz: Node3D = _npcs[quien]["raiz"]
+	var l: Vector3 = (raiz.get_parent() as Node3D).to_local(punto) - raiz.position
+	if quien == "sabio":
+		return            # el sabio se queda tras su atril
+	var t := create_tween()
+	t.tween_property(raiz, "rotation:y", atan2(l.x, l.z), 0.4)
+
+
+func _toma_conversacion(npc: Vector3, jug: Vector3) -> Transform3D:
+	var d := (npc - jug)
+	d.y = 0
+	d = d.normalized()
+	var lado := d.cross(Vector3.UP).normalized()
+	# por encima del hombro, del lado que da a la plaza (más abierto que el de las casas)
+	var centro := _capital.global_position if is_instance_valid(_capital) else jug
+	var a := jug - d * 1.7 + lado * 1.35 + Vector3.UP * 1.75
+	var b := jug - d * 1.7 - lado * 1.35 + Vector3.UP * 1.75
+	var t := Transform3D()
+	t.origin = a if a.distance_to(centro) <= b.distance_to(centro) else b
+	return t.looking_at(npc.lerp(jug, 0.3) + Vector3.UP * 1.15, Vector3.UP)
+
+
+func _entrar_escena() -> void:
+	_escena = true
+	_boton.visible = false
+	_seguimiento.visible = false
+	var j = juego.jugador
+	j.entrada = Vector2.ZERO
+	j.velocity = Vector3.ZERO
+	j.control_externo = true
+	juego.hud.visible = false
+	_ocultos.clear()
+	for n in juego.find_children("*", "CanvasLayer", true, false):
+		var c := n as CanvasLayer
+		if c.visible and c != juego.hud and c != _ui and c != _dialogo:
+			c.visible = false
+			_ocultos.append(c)
+	_cam.global_transform = juego.camara.global_transform
+	_cam.fov = juego.camara.fov
+	_cam.make_current()
+
+
+func _salir_escena() -> void:
+	var j = juego.jugador
+	_cam_a(juego.camara.global_transform, 0.6)
+	await get_tree().create_timer(0.6).timeout
+	juego.camara.make_current()
+	j.control_externo = false
+	juego.hud.visible = true
+	for c in _ocultos:
+		if is_instance_valid(c):
+			(c as CanvasLayer).visible = true
+	_ocultos.clear()
+	_escena = false
+	_actualizar()
+
+
+func _cam_a(destino: Transform3D, dur: float) -> void:
+	_cam_desde = _cam.global_transform
+	_cam_hasta = destino
+	_cam_t = 0.0
+	_cam_dur = dur
+
+
+## Después del libro: el personaje aparece frente al sabio, que cierra la crónica.
+func _llegada() -> void:
+	var lug: Dictionary = LUGARES[_bando]
+	var j = juego.jugador
+	var pos := _global(lug["llegada"])
+	pos.y = juego.jugador.global_position.y if absf(juego.jugador.global_position.y - pos.y) < 3.0 else pos.y
+	j.colocar(pos)
+	var sabio: Node3D = _npcs["sabio"]["raiz"]
+	_entrar_escena()
+	j.mirar_a(sabio.global_position, 999.0)
+	_dialogo.franjas(true)
+	# primero el libro sobre el atril, de cerca, como en la intro; después se abre la toma
+	var atril := _global(lug["atril"]) + Vector3.UP * 1.2
+	var hacia: Vector3 = (j.global_position as Vector3) - atril
+	hacia.y = 0
+	hacia = hacia.normalized()
+	var t0 := Transform3D()
+	t0.origin = atril + hacia * 0.7 + Vector3.UP * 0.55
+	t0 = t0.looking_at(atril + Vector3.UP * 0.02, Vector3.UP)
+	_cam.global_transform = t0
+	_cam_desde = t0
+	_cam_hasta = t0
+	_cam_t = 1.0
+	var t := create_tween()
+	t.tween_property(_negro, "color:a", 0.0, 1.6)
+	await get_tree().create_timer(1.2).timeout
+	_cam_a(_toma_conversacion(sabio.global_position, j.global_position), 3.2)
+	await get_tree().create_timer(3.0).timeout
+	var m := _mision()
+	if str(m.get("con", "")) == "sabio" and m.has("dialogo"):
+		_dialogo.abrir(_lineas(m["dialogo"]))
+		await _dialogo.terminado
+		await _salir_escena()
+		_avanzar()
+	else:
+		_dialogo.franjas(false)
+		_salir_escena()
+
+
+# ------------------------------------------------------------------ cada cuadro
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if _escena or _cerca == "":
+		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_T:
+		get_viewport().set_input_as_handled()
+		_hablar()
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if juego == null:
+		return
+	if not _listo:
+		_buscar_capital()
+		if E.recien_leido:
+			_negro.color.a = 1.0
+		return
+	if not is_instance_valid(_capital):
+		_listo = false
+		_npcs.clear()
+		return
+	# cámara de las escenas
+	if _cam_t < 1.0:
+		_cam_t = minf(_cam_t + delta / maxf(_cam_dur, 0.01), 1.0)
+		var s := smoothstep(0.0, 1.0, _cam_t)
+		_cam.global_transform = _cam_desde.interpolate_with(_cam_hasta, s)
+	# personajes vivos: respiran, el aviso flota, el cristal late
+	for quien in _npcs:
+		var n: Dictionary = _npcs[quien]
+		var mod: Node3D = n["modelo"]
+		mod.scale = Vector3(1.0, 1.0 + sin(_t * 2.1 + (1.0 if quien == "sabio" else 0.0)) * 0.012, 1.0)
+		var av: Label3D = n["aviso"]
+		av.position.y = 3.35 + sin(_t * 3.0) * 0.1
+		av.scale = Vector3.ONE * (1.0 + sin(_t * 6.0) * 0.06)
+	var b: Node3D = _npcs["sabio"]["raiz"].get_node_or_null("Baston")
+	if b:
+		var luz: OmniLight3D = b.get_node("Luz")
+		luz.light_energy = 1.1 + sin(_t * 1.6) * 0.5
+	# ¿cerca de alguien para hablar?
+	if _escena:
+		return
+	var j: Node3D = juego.jugador
+	var cerca := ""
+	var mejor := DISTANCIA_HABLAR
+	for quien in _npcs:
+		var d := (_npcs[quien]["raiz"] as Node3D).global_position.distance_to(j.global_position)
+		if d < mejor:
+			mejor = d
+			cerca = quien
+	if cerca != _cerca:
+		_cerca = cerca
+		if cerca == "":
+			_boton.visible = false
+		else:
+			var nom := str(_npcs[cerca]["nombre"])
+			_boton.text = ("Hablar con %s" % nom) if _celular else ("[T]  Hablar con %s" % nom)
+			_boton.visible = E.visto()
