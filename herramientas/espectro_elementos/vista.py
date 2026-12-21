@@ -1,15 +1,17 @@
 """Renderiza un GLB por piezas (como el del Espectro) en una pose de animación, sin Godot."""
-import sys, os, ctypes, math, subprocess, tempfile, numpy as np, cv2
+import sys, os, ctypes, math, subprocess, tempfile, hashlib, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glb import leer, acc
 def _compilar():
-    so = os.path.join(tempfile.gettempdir(), 'feral_rast.so')
+    fuente = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rast.c')
+    h = hashlib.md5(open(fuente, 'rb').read()).hexdigest()[:10]
+    so = os.path.join(tempfile.gettempdir(), f'feral_rast_{h}.so')
     if not os.path.exists(so):
-        subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC',
-                               os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rast.c'), '-o', so])
+        subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', fuente, '-o', so])
     return so
 _lib = ctypes.CDLL(_compilar())
 _lib.raster.argtypes = [ctypes.c_int]*3 + [ctypes.c_void_p]*5
+_lib.raster_alfa.argtypes = [ctypes.c_int]*3 + [ctypes.c_void_p]*7
 
 def q2m(q):
     x, y, z, w = q
@@ -90,7 +92,7 @@ class Escena:
         return mundo
 
     def triangulos(self, mundo, ocultar=()):
-        Ps, Cs, Es = [], [], []
+        Ps, Cs, Es, As = [], [], [], []
         mats = self.j['materials']
         for i, n in enumerate(self.nodos):
             if 'mesh' not in n or n['name'] in ocultar: continue
@@ -104,9 +106,10 @@ class Escena:
                 em = np.array(md.get('emissiveFactor', [0, 0, 0]))*md.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.0)
                 col = (C if C is not None else np.ones((len(P), 3)))*base
                 tri = W[idx]
-                Ps.append(tri); Cs.append(col[idx].mean(1)); Es.append(np.repeat(em[None, :], len(idx), 0))
-        if not Ps: return np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros((0, 3))
-        return np.concatenate(Ps), np.concatenate(Cs), np.concatenate(Es)
+                alfa = float(pb.get('baseColorFactor', [1, 1, 1, 1])[3]) if md.get('alphaMode') == 'BLEND' else 1.0
+                Ps.append(tri); Cs.append(col[idx].mean(1)); Es.append(np.repeat(em[None, :], len(idx), 0)); As.append(np.full(len(idx), alfa))
+        if not Ps: return np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0)
+        return np.concatenate(Ps), np.concatenate(Cs), np.concatenate(Es), np.concatenate(As)
 
 def camara(giro=-0.22, altura=0.31, distancia=3.15, foco=(0, 0.84, 0)):
     foco = np.array(foco, float)
@@ -135,10 +138,11 @@ def fondo(W, H, c1=(0x46, 0x58, 0x77), c2=(0x2a, 0x36, 0x4c)):
 
 def render(esc, mundo, W=640, H=720, cam=None, fov=44.0, ss=2, ocultar=(), bg=None, brillo=1.0, sombra=True):
     pos, r, u, f = cam if cam is not None else camara()
-    tri, col, em = esc.triangulos(mundo, ocultar)
+    tri, col, em, alf = esc.triangulos(mundo, ocultar)
     WW, HH = W*ss, H*ss
     img = np.zeros((HH, WW, 3), np.float32); emi = np.zeros((HH, WW, 3), np.float32)
     zb = np.full((HH, WW), 1e9, np.float32)
+    imt = np.zeros((HH, WW, 3), np.float32); cob = np.zeros((HH, WW), np.float32)
     if len(tri):
         n = np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0]); nl = np.linalg.norm(n, axis=1, keepdims=True); n = n/np.maximum(nl, 1e-12)
         cen = tri.mean(1); vista = pos[None, :] - cen
@@ -151,9 +155,17 @@ def render(esc, mundo, W=640, H=720, cam=None, fov=44.0, ss=2, ocultar=(), bg=No
         zc = rel @ f; xc = rel @ r; yc = rel @ u
         foc = (HH/2)/math.tan(math.radians(fov)/2)
         sx = WW/2 + xc/np.maximum(zc, 1e-6)*foc; sy = HH/2 - yc/np.maximum(zc, 1e-6)*foc
-        T = np.stack([sx, sy, zc], -1).astype(np.float32).reshape(-1)
-        C = np.concatenate([lit, em], 1).astype(np.float32).reshape(-1)
-        _lib.raster(WW, HH, len(tri), T.ctypes.data, C.ctypes.data, zb.ctypes.data, img.ctypes.data, emi.ctypes.data)
+        T3 = np.stack([sx, sy, zc], -1).astype(np.float32)
+        op = alf >= 0.999
+        lit2 = lit + np.where(op[:, None], 0.0, em*0.22)
+        C2 = np.concatenate([lit2, em], 1).astype(np.float32)
+        T = np.ascontiguousarray(T3[op]).reshape(-1); C = np.ascontiguousarray(C2[op]).reshape(-1)
+        _lib.raster(WW, HH, int(op.sum()), T.ctypes.data, C.ctypes.data, zb.ctypes.data, img.ctypes.data, emi.ctypes.data)
+        if (~op).any():
+            orden = np.argsort(-T3[~op][:, :, 2].mean(1))
+            Tt = np.ascontiguousarray(T3[~op][orden]).reshape(-1); Ct = np.ascontiguousarray(C2[~op][orden]).reshape(-1)
+            At = np.ascontiguousarray(alf[~op][orden].astype(np.float32))
+            _lib.raster_alfa(WW, HH, len(At), Tt.ctypes.data, Ct.ctypes.data, At.ctypes.data, zb.ctypes.data, imt.ctypes.data, emi.ctypes.data, cob.ctypes.data)
     mask = (zb < 1e8).astype(np.float32)
     # color final: iluminado + emisión (recortada) ; mapeo tonal simple
     e_vis = emi*0.22
@@ -183,8 +195,13 @@ def render(esc, mundo, W=640, H=720, cam=None, fov=44.0, ss=2, ocultar=(), bg=No
             sh = cv2.resize(sh, (WW, HH))*0.30
             base = base*(1-sh[..., None])
     out = base*(1-mask[..., None]) + srgb*mask[..., None]
+    if cob.max() > 0:
+        lt = imt/np.maximum(cob[..., None], 1e-6)
+        lt = lt/(1+lt*0.35)*1.25*brillo
+        st = np.where(lt <= 0.0031308, lt*12.92, 1.055*np.power(np.clip(lt, 0, None), 1/2.4)-0.055)
+        out = out*(1-cob[..., None]) + np.clip(st, 0, 1)*cob[..., None]
     # resplandor (bloom) a un cuarto de tamaño
-    q = cv2.resize(emi*mask[..., None], (WW//4, HH//4), interpolation=cv2.INTER_AREA)
+    q = cv2.resize(emi*np.maximum(mask, cob)[..., None], (WW//4, HH//4), interpolation=cv2.INTER_AREA)
     g1 = cv2.GaussianBlur(q, (0, 0), 2.0*ss); g2 = cv2.GaussianBlur(q, (0, 0), 7.0*ss)
     glow = cv2.resize(g1*0.10 + g2*0.07, (WW, HH))
     out = 1 - (1-out)*(1-np.clip(glow, 0, 1)*brillo)

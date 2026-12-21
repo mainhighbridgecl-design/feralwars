@@ -1,5 +1,21 @@
 # Espectro por elemento
 
+> **Versión 2 (la buena): `espectro2.py`.** La primera versión (`elementos.py`) solo recoloreaba y el usuario la rechazó:
+> "todo parece rayo", "los pintaste nomás". En la v2 cada espectro está HECHO de su elemento:
+> lava en las grietas y llamas (Fuego), cuerpo mojado que gotea y charco (Agua), cristales, carámbanos y escarcha (Hielo),
+> corteza, musgo, ramas, hojas, flores y enredaderas (Naturaleza), halo, rayos de sol y oro (Luz),
+> cuernos, grietas rojas, sangre, cadenas y sello (Oscuridad), jirones fantasmales y ectoplasma (Sin elemento).
+> Los efectos (orbe, golpe, drenaje, foco, prisión, esquirlas) ya no siguen los trazos del rayo.
+>
+> ```
+> python3 espectro2.py <carpeta con Espectro.glb y Demo.glb> <salida> [Elemento ...]
+> VARIANTES=<salida> python3 cerca.py Fuego cerca_fuego.png        # 6 vistas de un elemento
+> VARIANTES=<salida> ORIGINAL=<carpeta original> python3 laminas2.py  # frente, de cerca y ataques
+> VARIANTES=<salida> SALIDA=<carpeta> python3 video2.py Fuego Agua    # video corto de habilidades
+> ```
+> Nodos nuevos que agrega: `Suelo` (adorno bajo el espectro), `Goteo_<pieza>` (puntas de donde caen gotas/hojas/nieve)
+> y `Gota0..N` (lo que cae; lo mueve el script en Godot). Los nodos y clips originales quedan iguales (validar.py).
+
 Genera las versiones por elemento del **Espectro de Tormenta** (modelo GLB por piezas con 15 clips, hecho fuera de este repo) sin tocar la geometría del cuerpo ni las animaciones.
 
 | Elemento | Nombre | Orbe | Estado del toque |

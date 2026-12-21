@@ -25,10 +25,14 @@ def validar(ruta, ref=None):
             if ci!=co: errs.append(('anim',a['name']))
     if ref:
         jr,br=leer(ref)
-        assert [n['name'] for n in jr['nodes']]==[n['name'] for n in j['nodes']], 'nodos distintos'
-        for x,y in zip(jr['nodes'],j['nodes']):
-            for k in ('translation','rotation','scale','children','mesh'):
+        nr=len(jr['nodes'])
+        assert [n['name'] for n in jr['nodes']]==[n['name'] for n in j['nodes'][:nr]], 'nodos distintos'
+        for x,y in zip(jr['nodes'],j['nodes'][:nr]):
+            for k in ('translation','rotation','scale','mesh'):
                 if x.get(k)!=y.get(k): errs.append(('nodo',x['name'],k))
+            if y.get('children',[])[:len(x.get('children',[]))]!=x.get('children',[]): errs.append(('hijos',x['name']))
+        for y in j['nodes'][nr:]:
+            if not (y['name'].startswith('Goteo_') or y['name'].startswith('Gota') or y['name']=='Suelo'): errs.append(('nodo-extra',y['name']))
         for a,b2 in zip(jr['animations'],j['animations']):
             if a['name']!=b2['name'] or len(a['channels'])!=len(b2['channels']): errs.append(('anim-dif',a['name']))
             for s1,s2 in zip(a['samplers'],b2['samplers']):
