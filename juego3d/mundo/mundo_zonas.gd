@@ -22,6 +22,10 @@ const Ciudad := preload("res://juego3d/mundo/ciudad_grande.gd")
 const Praderas := preload("res://juego3d/mundo/praderas.gd")
 ## Círculo de los Elementos (santuarios): su explanada se aplana al leer las partes del mapa que toca.
 const Circulo := preload("res://juego3d/santuarios/circulo.gd")
+## Castillos reales (El Gran Guardián de los perros y La Gran Esfinge de los gatos): su podio se escribe al leer las partes del mapa que toca y el
+## castillo se arma cuando el jugador se acerca (juego/datos/castillos.json).
+const Castillo := preload("res://juego3d/mundo/castillo_real.gd")
+var castillos := {}                  # bando -> castillo armado
 var _praderas: Dictionary = {}
 var _en_capital := false
 var _sedes := {}
@@ -133,6 +137,12 @@ func _ready() -> void:
 	for parte in _partes:
 		if (parte.rect as Rect2i).intersects(area_circulo):
 			parte.circulo = true
+	if not _praderas.is_empty():
+		for b in Castillo.bandos():
+			var area_castillo := Castillo.area(b)
+			for parte in _partes:
+				if (parte.rect as Rect2i).intersects(area_castillo):
+					parte.castillo = true
 	inicio = Vector2i(int(d["inicio"]["x"]), int(d["inicio"]["z"]))
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://juego3d/materiales/cubo_mundo.gdshader")
@@ -328,6 +338,8 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 			Capital.urbanizar(d,z.sede,z.faccion,not arboles.is_empty())
 	if z.has("circulo"):
 		Circulo.urbanizar(d,z.rect)
+	if z.has("castillo"):
+		Castillo.urbanizar(d,z.rect,arboles)
 	var cubos: Array = d["cubos"]
 	var ocupado := {}
 	var columnas := {}
@@ -483,6 +495,7 @@ func _actualizar_capital(centro: Vector2i) -> void:
 	if centro==_ultimo_centro:
 		return
 	_ultimo_centro = centro
+	_actualizar_castillos(centro)
 	for bando in _sedes:
 		var pos: Vector3i = _sedes[bando]
 		var grande := _ciudad_grande(bando)
@@ -510,6 +523,26 @@ func _actualizar_capital(centro: Vector2i) -> void:
 	if is_instance_valid(capital):
 		capital.queue_free()
 		capital = null
+
+
+## Arma el castillo real de cada bando cuando el trozo del jugador queda cerca y lo suelta al alejarse.
+func _actualizar_castillos(centro: Vector2i) -> void:
+	if _praderas.is_empty():
+		return
+	var aqui := Vector2((centro.x + 0.5) * TROZO, (centro.y + 0.5) * TROZO)
+	for b in Castillo.bandos():
+		var c := Castillo.centro(b)
+		var d := aqui.distance_to(Vector2(c.x, c.z))
+		var armado: bool = castillos.has(b) and is_instance_valid(castillos[b])
+		if d < Castillo.CERCA and not armado:
+			var nuevo = Castillo.new()
+			add_child(nuevo)
+			nuevo.position = c
+			nuevo.construir(b)
+			castillos[b] = nuevo
+		elif d > Castillo.LEJOS and armado:
+			castillos[b].queue_free()
+			castillos.erase(b)
 
 
 func _actualizar_cola(centro: Vector2i) -> void:

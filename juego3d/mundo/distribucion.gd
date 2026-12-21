@@ -36,6 +36,9 @@ func configurar(indice: Dictionary, aventura: Dictionary) -> void:
 	# Las ciudades grandes: nada de matas sobre calles, plazas ni jardines.
 	for celda in preload("res://juego3d/mundo/ciudad_grande.gd").reservas(indice):
 		reservas[celda] = true
+	# Los castillos reales: nada de matas en el podio ni alrededor.
+	for celda in preload("res://juego3d/mundo/castillo_real.gd").reservas():
+		reservas[celda] = true
 
 # Una baldosa completa de 3 x 3 bajo cada grupo. Se excluyen las capas
 # enterradas, los caminos de tierra, el agua, la lava y los objetos existentes.

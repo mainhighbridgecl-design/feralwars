@@ -132,14 +132,14 @@
    "nombre": "Nora",
    "tipo": "mercader",
    "modelo": "gato_angora",
-   "x": 172,
+   "x": 156,
    "z": 345
   },
   {
    "nombre": "Pueblo Tejado",
    "tipo": "recurso",
    "item": "mat_2_a",
-   "x": 189,
+   "x": 156,
    "z": 282
   },
   {
@@ -279,7 +279,7 @@
    "nombre": "Teo",
    "tipo": "mercader",
    "modelo": "perro_beagle",
-   "x": 2227,
+   "x": 2172,
    "z": 199
   },
   {
