@@ -52,7 +52,20 @@ func _ready():
 	assert(hud.colmillos != null and not hud.get_node("Raiz/PanelJugador").visible)
 	assert(hud.nombre.get_parent() == hud._ficha_colmillos)
 	var cfg: Dictionary = Controles.COLMILLOS_CELULAR if celular else Controles.COLMILLOS_PC
-	assert(hud.colmillos.position == cfg.pos)
+	if celular:
+		assert(hud.colmillos.position == cfg.pos)
+	else:
+		# PC: abajo al centro, con el ataque y las habilidades alrededor, sin tocarse entre sí
+		await cuadros(2)
+		var pantalla := get_viewport().get_visible_rect()
+		var rc: Rect2 = hud.colmillos.get_global_rect()
+		assert(absf(rc.position.x + 300.0 * hud.colmillos.scale.x - pantalla.size.x / 2.0) < 2.0)
+		var botones: Array = [hud.boton_ataque] + hud.slots_activas
+		for a in botones:
+			assert(pantalla.encloses(a.get_global_rect()), str(a.name))
+			for b in botones:
+				if a != b:
+					assert(not a.get_global_rect().intersects(b.get_global_rect()), str(a.name, b.name))
 	var p := Progresion.nueva("gato_maine_coon")
 	p.nivel = 20
 	var foto := preload("res://arte/personajes/gato_maine_coon/gato_maine_coon_frente_izq_quieto.png")

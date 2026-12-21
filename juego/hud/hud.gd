@@ -383,7 +383,7 @@ func _process(_delta: float) -> void:
 var _barra_carga: Panel = null
 var _relleno_carga: ColorRect = null
 var _texto_carga: Label = null
-const CARGA_PC := {"ancho": 420.0, "alto": 34.0, "abajo": 290.0, "letra": 20}
+const CARGA_PC := {"ancho": 420.0, "alto": 34.0, "abajo": 400.0, "letra": 20}  # sobre los colmillos y su arco
 const CARGA_CELULAR := {"ancho": 520.0, "alto": 46.0, "abajo": 300.0, "letra": 26}
 
 
@@ -513,6 +513,9 @@ func _armar_progreso() -> void:
 ## PC: barra de acción estilo MMO abajo al centro (ataque · 4 habilidades), compacta, con la tecla de cada una en
 ## una pastilla. En celular se queda el botón grande de ataque con las habilidades alrededor, cómodo para el pulgar.
 func _layout_pc() -> void:
+	if COLMILLOS_PC.get("abajo_centro", false):
+		_layout_pc_colmillos()
+		return
 	const ALTO := 66.0
 	const ATAQUE := 80.0
 	const SEP := 8.0
@@ -1035,7 +1038,8 @@ const ColmillosLuna := preload("res://juego/hud/colmillos_luna.gd")
 ## Lugar y tamaño de los Colmillos de Luna, por separado para PC y para celular: cambiar uno no mueve el otro.
 ## pos: esquina de arriba a la izquierda del dibujo (600 x 420) dentro de Raiz; escala: tamaño en pantalla;
 ## nombre: dónde va el nombre (y la clase bajo él); bajo: dónde empiezan los avisos de botín.
-const COLMILLOS_PC := {"pos": Vector2(-78, -10), "escala": 0.78, "nombre": Vector2(300, 24), "bajo": 300.0}
+const COLMILLOS_PC := {"abajo_centro": true, "escala": 0.8, "abajo": 14.0, "nombre": Vector2(24, 16), "bajo": 96.0,
+		"radio": 184.0, "angulos": [250.0, 305.0, 0.0, 55.0, 110.0]}
 const COLMILLOS_CELULAR := {"pos": Vector2(-86, -13), "escala": 0.85, "nombre": Vector2(330, 26), "bajo": 322.0}
 var colmillos: Control = null
 var _ficha_colmillos: Control = null
@@ -1059,19 +1063,97 @@ func _armar_colmillos() -> void:
 	colmillos.set_script(ColmillosLuna)
 	colmillos.name = "ColmillosLuna"
 	_ficha_colmillos.add_child(colmillos)
-	colmillos.position = c.pos
 	colmillos.scale = Vector2.ONE * float(c.escala)
+	if c.get("abajo_centro", false):
+		# PC: abajo al centro, con la barra de habilidades alrededor (ver _layout_pc_colmillos)
+		_ficha_colmillos.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		colmillos.anchor_left = 0.5
+		colmillos.anchor_right = 0.5
+		colmillos.anchor_top = 1.0
+		colmillos.anchor_bottom = 1.0
+		var s := float(c.escala)
+		colmillos.offset_left = -ColmillosLuna.CENTRO.x * s
+		colmillos.offset_right = colmillos.offset_left + ColmillosLuna.TAM.x
+		colmillos.offset_top = -float(c.abajo) - COLMILLOS_BASE * s
+		colmillos.offset_bottom = colmillos.offset_top + ColmillosLuna.TAM.y
+	else:
+		colmillos.position = c.pos
 	colmillos.retrato_tocado.connect(abrir_progreso)
 	ficha.visible = false
 	nombre.reparent(_ficha_colmillos, false)
 	clase.reparent(_ficha_colmillos, false)
-	boton_progreso.reparent(_ficha_colmillos, false)
-	boton_progreso.position = c.pos + (ColmillosLuna.CENTRO + Vector2(72, -72)) * float(c.escala)
+	if c.get("abajo_centro", false):
+		boton_progreso.reparent(colmillos, false)
+		boton_progreso.scale = Vector2.ONE / float(c.escala)
+		boton_progreso.position = ColmillosLuna.CENTRO + Vector2(60, -84)
+	else:
+		boton_progreso.reparent(_ficha_colmillos, false)
+		boton_progreso.position = c.pos + (ColmillosLuna.CENTRO + Vector2(72, -72)) * float(c.escala)
 	_colocar_nombre_colmillos()
 	colmillos.poner_vida(int(barra_vida.value), int(barra_vida.max_value))
 	colmillos.poner_mana(int(barra_mana.value), int(barra_mana.max_value))
 	colmillos.poner_exp(int(barra_exp.value), int(barra_exp.max_value))
 	colmillos.poner_retrato($Raiz/PanelJugador/Retrato.texture)
+
+
+const COLMILLOS_BASE := 382.0       # px del dibujo desde arriba hasta la base de los colmillos
+
+
+## PC con los colmillos abajo al centro: el ataque y las 4 habilidades en un arco alrededor de ellos
+## (de abajo a la izquierda, por arriba, hasta abajo a la derecha). Solo PC: el celular no cambia.
+func _layout_pc_colmillos() -> void:
+	const ALTO := 72.0
+	const ATAQUE := 88.0
+	const ANCHO_ARCO := 86.0
+	var c: Dictionary = COLMILLOS_PC
+	var s := float(c.escala)
+	var centro_y := -float(c.abajo) - (COLMILLOS_BASE - ColmillosLuna.CENTRO.y) * s
+	var piezas: Array = [[boton_ataque, ATAQUE, "Clic"]]
+	for i in slots_activas.size():
+		piezas.append([slots_activas[i], ALTO, str(i + 1)])
+	var angulos: Array = c.angulos
+	for k in piezas.size():
+		var n: Control = piezas[k][0]
+		var w: float = piezas[k][1]
+		var a := deg_to_rad(float(angulos[k]))
+		var r := float(c.radio) + (w - ALTO) / 2.0
+		var p := Vector2(sin(a) * r, centro_y - cos(a) * r)
+		n.anchor_left = 0.5
+		n.anchor_right = 0.5
+		n.anchor_top = 1.0
+		n.anchor_bottom = 1.0
+		n.offset_left = p.x - w / 2.0
+		n.offset_right = p.x + w / 2.0
+		n.offset_top = p.y - w / 2.0
+		n.offset_bottom = p.y + w / 2.0
+		n.pivot_offset = Vector2(w, w) / 2.0
+		if n is TextureRect:
+			(n as TextureRect).expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			(n as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		n.add_child(_tecla(piezas[k][2], Vector2(w, w), n == boton_ataque))
+	# arco de fondo que une las habilidades alrededor de los colmillos
+	var arco := Control.new()
+	arco.name = "ArcoHabilidades"
+	arco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arco.anchor_left = 0.5
+	arco.anchor_right = 0.5
+	arco.anchor_top = 1.0
+	arco.anchor_bottom = 1.0
+	arco.offset_top = centro_y
+	arco.offset_bottom = centro_y
+	var desde := deg_to_rad(float(angulos[0]) - 90.0)
+	var hasta := deg_to_rad(float(angulos[angulos.size() - 1]) - 90.0 + 360.0)
+	var radio := float(c.radio)
+	arco.draw.connect(func() -> void:
+		arco.draw_arc(Vector2.ZERO, radio, desde, hasta, 96, Color("0f1a2cd9"), ANCHO_ARCO, true)
+		for fin in [desde, hasta]:
+			arco.draw_circle(Vector2(cos(fin), sin(fin)) * radio, ANCHO_ARCO / 2.0, Color("0f1a2cd9"))
+		for borde in [radio - ANCHO_ARCO / 2.0, radio + ANCHO_ARCO / 2.0]:
+			arco.draw_arc(Vector2.ZERO, borde, desde, hasta, 96, Color("c9a86a"), 2.5, true)
+		for fin in [desde, hasta]:
+			arco.draw_arc(Vector2(cos(fin), sin(fin)) * radio, ANCHO_ARCO / 2.0, fin, fin + (PI if fin == hasta else -PI), 24, Color("c9a86a"), 2.5, true))
+	$Raiz.add_child(arco)
+	$Raiz.move_child(arco, 0)
 
 
 ## Nombre arriba y la clase debajo, a la derecha del colmillo del maná.
