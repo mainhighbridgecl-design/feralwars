@@ -1039,7 +1039,7 @@ const ColmillosLuna := preload("res://juego/hud/colmillos_luna.gd")
 ## pos: esquina de arriba a la izquierda del dibujo (600 x 420) dentro de Raiz; escala: tamaño en pantalla;
 ## nombre: dónde va el nombre (y la clase bajo él); bajo: dónde empiezan los avisos de botín.
 const COLMILLOS_PC := {"abajo_centro": true, "escala": 0.8, "abajo": 14.0, "nombre": Vector2(24, 16), "bajo": 96.0,
-		"radio": 184.0, "angulos": [250.0, 305.0, 0.0, 55.0, 110.0]}
+		"radio": 184.0, "angulos": [250.0, 305.0, 0.0, 55.0, 110.0], "orejas": false}
 const COLMILLOS_CELULAR := {"pos": Vector2(-86, -13), "escala": 0.85, "nombre": Vector2(330, 26), "bajo": 322.0}
 var colmillos: Control = null
 var _ficha_colmillos: Control = null
@@ -1062,6 +1062,7 @@ func _armar_colmillos() -> void:
 	colmillos = Control.new()
 	colmillos.set_script(ColmillosLuna)
 	colmillos.name = "ColmillosLuna"
+	colmillos.orejas = c.get("orejas", true)
 	_ficha_colmillos.add_child(colmillos)
 	colmillos.scale = Vector2.ONE * float(c.escala)
 	if c.get("abajo_centro", false):
@@ -1097,6 +1098,10 @@ func _armar_colmillos() -> void:
 
 
 const COLMILLOS_BASE := 382.0       # px del dibujo desde arriba hasta la base de los colmillos
+## Arco de habilidades de PC: arte hecho para radio 184 y ángulos 250/305/0/55/110 (COLMILLOS_PC).
+const ARCO_HABILIDADES := preload("res://arte/hud/colmillos/arco_habilidades.png")
+const ARCO_TAM := Vector2(580, 390)
+const ARCO_CENTRO := Vector2(290, 244)  # centro de los colmillos dentro del arte
 
 
 ## PC con los colmillos abajo al centro: el ataque y las 4 habilidades en un arco alrededor de ellos
@@ -1104,7 +1109,6 @@ const COLMILLOS_BASE := 382.0       # px del dibujo desde arriba hasta la base d
 func _layout_pc_colmillos() -> void:
 	const ALTO := 72.0
 	const ATAQUE := 88.0
-	const ANCHO_ARCO := 86.0
 	var c: Dictionary = COLMILLOS_PC
 	var s := float(c.escala)
 	var centro_y := -float(c.abajo) - (COLMILLOS_BASE - ColmillosLuna.CENTRO.y) * s
@@ -1116,7 +1120,7 @@ func _layout_pc_colmillos() -> void:
 		var n: Control = piezas[k][0]
 		var w: float = piezas[k][1]
 		var a := deg_to_rad(float(angulos[k]))
-		var r := float(c.radio) + (w - ALTO) / 2.0
+		var r := float(c.radio)
 		var p := Vector2(sin(a) * r, centro_y - cos(a) * r)
 		n.anchor_left = 0.5
 		n.anchor_right = 0.5
@@ -1131,27 +1135,21 @@ func _layout_pc_colmillos() -> void:
 			(n as TextureRect).expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			(n as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		n.add_child(_tecla(piezas[k][2], Vector2(w, w), n == boton_ataque))
-	# arco de fondo que une las habilidades alrededor de los colmillos
-	var arco := Control.new()
+	# arco de piedra con engastes dorados donde va cada habilidad (arte al doble, se muestra a la mitad)
+	var arco := TextureRect.new()
 	arco.name = "ArcoHabilidades"
+	arco.texture = ARCO_HABILIDADES
 	arco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arco.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	arco.stretch_mode = TextureRect.STRETCH_SCALE
 	arco.anchor_left = 0.5
 	arco.anchor_right = 0.5
 	arco.anchor_top = 1.0
 	arco.anchor_bottom = 1.0
-	arco.offset_top = centro_y
-	arco.offset_bottom = centro_y
-	var desde := deg_to_rad(float(angulos[0]) - 90.0)
-	var hasta := deg_to_rad(float(angulos[angulos.size() - 1]) - 90.0 + 360.0)
-	var radio := float(c.radio)
-	arco.draw.connect(func() -> void:
-		arco.draw_arc(Vector2.ZERO, radio, desde, hasta, 96, Color("0f1a2cd9"), ANCHO_ARCO, true)
-		for fin in [desde, hasta]:
-			arco.draw_circle(Vector2(cos(fin), sin(fin)) * radio, ANCHO_ARCO / 2.0, Color("0f1a2cd9"))
-		for borde in [radio - ANCHO_ARCO / 2.0, radio + ANCHO_ARCO / 2.0]:
-			arco.draw_arc(Vector2.ZERO, borde, desde, hasta, 96, Color("c9a86a"), 2.5, true)
-		for fin in [desde, hasta]:
-			arco.draw_arc(Vector2(cos(fin), sin(fin)) * radio, ANCHO_ARCO / 2.0, fin, fin + (PI if fin == hasta else -PI), 24, Color("c9a86a"), 2.5, true))
+	arco.offset_left = -ARCO_CENTRO.x
+	arco.offset_right = ARCO_TAM.x - ARCO_CENTRO.x
+	arco.offset_top = centro_y - ARCO_CENTRO.y
+	arco.offset_bottom = arco.offset_top + ARCO_TAM.y
 	$Raiz.add_child(arco)
 	$Raiz.move_child(arco, 0)
 

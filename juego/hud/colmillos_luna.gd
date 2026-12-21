@@ -19,6 +19,7 @@ const CURA_MINIMA := 0.03         # subir menos que esto (regeneración) no enci
 const TINTA := Color(0.08, 0.06, 0.08)
 
 var bando := "gato"
+var orejas := true                # false: el medallón va liso, sin orejas de gato ni de perro
 var _mat: ShaderMaterial
 var _mat_exp: ShaderMaterial
 var _frente: TextureRect
@@ -52,7 +53,7 @@ func _ready() -> void:
 	_mat.set_shader_parameter("halo", load(ARTE + "halo.png"))
 	liquido.material = _mat
 	add_child(liquido)
-	_frente = _capa(load(ARTE + "frente_%s.png" % bando))
+	_frente = _capa(load(_arte_frente()))
 	_retrato = TextureRect.new()
 	_retrato.name = "Retrato"
 	_retrato.position = CENTRO - Vector2(RM, RM)
@@ -122,7 +123,11 @@ func poner_bando(raza: String) -> void:
 		return
 	bando = b
 	if _frente != null:
-		_frente.texture = load(ARTE + "frente_%s.png" % bando)
+		_frente.texture = load(_arte_frente())
+
+
+func _arte_frente() -> String:
+	return ARTE + ("frente_%s.png" % bando if orejas else "frente_liso.png")
 
 
 func poner_retrato(tex: Texture2D) -> void:

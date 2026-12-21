@@ -119,6 +119,7 @@ func _ready():
 	# bando perro: orejas de perro
 	hud.colmillos.poner_bando("perro_husky")
 	assert(hud.colmillos.bando == "perro")
+	assert(hud.colmillos._frente.texture.resource_path.ends_with("frente_liso.png") != celular)
 	hud.poner_mana(325, 500)
 	await cuadros(40)
 	await foto_de(carpeta, pre + "6_perro")
