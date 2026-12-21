@@ -48,3 +48,13 @@ python3 video.py <carpeta variantes> <salida> Elemento ...                      
 - **Gato de prueba** (`Blanco` en Demo.glb): no se recolorea y recibe una copia del material original (`Gato`).
 - **Sonidos**: la banda grave del original (el cuerpo fantasmal) se conserva; la aguda (chisporroteo) se cambia por la capa del elemento modulada con la misma envolvente, para que cada golpe siga sincronizado con la animación.
 - `vista.py` + `rast.c` dibujan el GLB en cualquier pose sin Godot (rasterizador en C compilado al vuelo).
+
+## v3: efectos con partículas (21 dic 2026)
+
+El usuario dijo que los efectos se veían "planos, muy 3D" al lado del original: eran cajas y esferas sólidas. Ahora todo lo que es energía (fuego, humo, chispas, salpicaduras, niebla, nieve, hojas, polen, destellos, almas) son **partículas**: sprites con textura suave, aditivas (brillan) o con transparencia (humo, agua, hojas), con brillo (bloom) y luces de punto que iluminan el cuerpo. Las mallas quedan solo para lo sólido (lava, cristales, raíces, cadenas, aureola, prisión de hielo).
+
+- `texturas.py`: las 10 texturas de partícula (suave, llama, humo, chispa, gota, copo, hoja, estrella, anillo, burbuja), 128 px. `python3 texturas.py <carpeta>` las guarda como PNG (las mismas irán al juego).
+- `vfx.py`: `efectos_de(elemento, anclas)` da los emisores, luces y halos de cada elemento. Cada emisor imita un CPUParticles3D de Godot (nodo al que sigue, punto local, si está siempre o solo mientras el nodo es visible, textura, aditivo, cantidad, vida, una_vez/explosión, forma esfera/caja/anillo/punto, dirección y apertura, velocidad, gravedad, amortiguación, tamaño con curva, rampa de color, giro, turbulencia). `canal=True` hace que las partículas corran del extremo del haz del drenaje hacia la mano. `Simulador` los simula igual para el video (azar repetible por partícula). `exportar()` da el JSON que leerá el script del juego.
+- Nodos nuevos: `Goteo_<pieza>` (puntas de donde caen gotas de lava, agua, sangre, ectoplasma, nieve, hojas o motas de luz: ya no hay nodos `Gota`, son partículas) y `Suelo`. Los `Flujo*` del drenaje son una esferita del material Vital + halo y estela.
+- `vista.render(..., particulas=, planos=, luces=)`: composición lineal (HDR), opacos → translúcidos → planos (ondas en el agua, sello del suelo) → partículas con alfa (de lejos a cerca) → partículas aditivas → bloom en 3 escalas → tono. `rast.c` tiene `sprites()` y `quads()`.
+- `prueba_vfx.py <Elemento>`: lámina de 6 momentos para revisar. `video3.py Elemento ...` escenas del video (1280×720, 30 fps; ~3 min por elemento con 2 procesos), `video3.py audio` el sonido recortado igual. Variable `ESPECTRO` = carpeta base (src/Godot original, v3/ modelos, salida/audio_*).

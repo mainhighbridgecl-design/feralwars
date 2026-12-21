@@ -169,62 +169,31 @@ def cadena(m, p0, p1, tam, mat):
 # ------------------------------------------------------------------ elemento: FUEGO
 def cuerpo_fuego(ctx, rnd, mallas):
     # llamas sobre la capucha
+    # las llamas son partículas (vfx.py); en la malla quedan brasas encendidas en la capucha y los hombros
     P, N = ctx.caras(['Capucha'], ny_min=0.45, y_min=1.36)
-    for k in elegir(P, 13, rnd, 0.045):
-        alto = 0.09 + 0.15*max(0.0, 1 - abs(P[k][0])/0.32)*rnd.uniform(0.7, 1.15)
-        llama(mallas['Capucha'], P[k] - ARRIBA*0.012, alto, 0.07, rnd)
-    # hombros
-    P, N = ctx.caras(['Pecho'] + MANTOS[:2] + MANTOS[7:9], ny_min=0.55, y_min=1.12, absx_min=0.16)
-    for k in elegir(P, 12, rnd, 0.06):
-        llama(mallas['Pecho'], P[k] - ARRIBA*0.01, rnd.uniform(0.06, 0.13), 0.055, rnd)
-    # puntas del manto
+    for k in elegir(P, 10, rnd, 0.05):
+        mallas['Capucha'].add('LavaBlanca', cubo(P[k] + N[k]*0.004, rnd.uniform(0.025, 0.04), rot_azar(rnd)))
     for nm in MANTOS:
-        t = ctx.punta(nm)
-        llama(mallas[nm], t, rnd.uniform(0.05, 0.09), 0.03, rnd)
+        mallas[nm].add('Lava', cubo(ctx.punta(nm), rnd.uniform(0.02, 0.03), rot_azar(rnd)))
     # lava que cuelga de garras y colas
     for nm in GARRAS + VELOS_PUNTA:
         lagrima(mallas[nm], ctx.punta(nm), 'Lava', rnd.uniform(0.011, 0.016), rnd.uniform(0.03, 0.05))
 
 def rayo_fuego(m, rnd):
-    for _ in range(3):
-        d = geo._n(rnd.normal(size=3))
-        llama(m, d*0.012, rnd.uniform(0.05, 0.09), 0.026, rnd, arriba=d, chispas=1)
+    pass
 
 def choque_fuego(m, rnd):
-    for k in range(14):
-        a = 2*math.pi*k/14 + rnd.uniform(-0.15, 0.15)
-        d = np.array([math.cos(a), math.sin(a), rnd.uniform(-0.25, 0.25)])
-        llama(m, d*0.04, rnd.uniform(0.16, 0.33), 0.07, rnd, arriba=d, chispas=2)
-    for _ in range(10):
-        d = geo._n(rnd.normal(size=3)); m.add('Humo', cubo(d*rnd.uniform(0.2, 0.34), rnd.uniform(0.04, 0.07), rot_azar(rnd)))
-    m.add('LlamaAmarilla', esfera((0, 0, 0), 0.09, 1))
+    pass
 
 def orbe_fuego(m, rnd):
-    for _ in range(34):
-        d = geo._n(rnd.normal(size=3))
-        m.add('LlamaNaranja' if rnd.random() < 0.6 else 'LlamaRoja', cubo(d*rnd.uniform(0.07, 0.12), rnd.uniform(0.04, 0.065), rot_azar(rnd)))
-    for i in range(16):
-        f = i/15
-        c = np.array([rnd.uniform(-1, 1)*0.04*f, rnd.uniform(-1, 1)*0.04*f, -0.1 - 0.36*f])
-        m.add('LlamaNaranja' if f < 0.5 else 'LlamaRoja', cubo(c, 0.07*(1 - 0.75*f), rot_azar(rnd)))
-    for _ in range(6):
-        m.add('LlamaAmarilla', cubo(np.array([rnd.uniform(-0.1, 0.1), rnd.uniform(-0.1, 0.1), rnd.uniform(-0.45, -0.1)]), 0.015, rot_azar(rnd)))
+    m.add('LavaBlanca', esfera((0, 0, 0), 0.06, 1))
 
 def canal_fuego(m, rnd, k):
-    fase = k*2.1
-    for i in range(26):
-        f = i/25; y = 0.64*f
-        c = np.array([math.sin(fase + f*9)*0.025, y, math.cos(fase + f*9)*0.025])
-        mat = ('LlamaAmarilla', 'LlamaNaranja', 'LlamaRoja')[int(rnd.integers(3))]
-        m.add(mat, cubo(c, rnd.uniform(0.024, 0.04), rot_azar(rnd)))
+    if k == 0:
+        m.add('LlamaNaranja', caja((0, 0.32, 0), (0, 1, 0), 0.64, 0.012, 0.012))
 
 def foco_fuego(m, rnd):
-    for _ in range(12):
-        d = geo._n(rnd.normal(size=3)); d[2] *= 0.4
-        m.add('LlamaAmarilla' if rnd.random() < 0.5 else 'LlamaNaranja', cubo(d*0.04, 0.04, rot_azar(rnd)))
-    for k in range(6):
-        a = 2*math.pi*k/6
-        llama(m, np.array([math.cos(a), math.sin(a), 0])*0.05, 0.07, 0.03, rnd, arriba=np.array([math.cos(a), math.sin(a), 0.2]))
+    m.add('LavaBlanca', esfera((0, 0, 0), 0.03, 1))
 
 def prision_fuego(m, rnd):
     # charco de lava y rocas alrededor
@@ -235,18 +204,11 @@ def prision_fuego(m, rnd):
     for k in range(10):
         a = 2*math.pi*k/10; r = rnd.uniform(0.05, 0.25)
         m.add('Lava', caja(np.array([math.cos(a)*r, 0.012, math.sin(a)*r]), (1, 0, 0), rnd.uniform(0.1, 0.18), rnd.uniform(0.1, 0.18), 0.02))
-    # columnas de fuego
-    for k in range(8):
-        a = 2*math.pi*k/8 + rnd.uniform(-0.2, 0.2); r = rnd.uniform(0.22, 0.3)
-        llama(m, np.array([math.cos(a)*r, 0.03, math.sin(a)*r]), rnd.uniform(0.4, 0.78), 0.09, rnd, chispas=2)
+    # las columnas de fuego son partículas (vfx.py)
 
 def nucleo_fuego(m, rnd):
-    for k in range(8):
-        a = 2*math.pi*k/8 + rnd.uniform(-0.2, 0.2)
-        d = np.array([math.cos(a), math.sin(a), rnd.uniform(-0.1, 0.3)])
-        llama(m, d*0.05, rnd.uniform(0.05, 0.1), 0.03, rnd, arriba=d, chispas=0)
+    pass
 
-# ------------------------------------------------------------------ ayudas comunes
 def disco(m, c, r, mat, rnd, lados=22, alto=0.006, color=None, irregular=0.18):
     c = np.asarray(c, float)
     rs = [r*(1 + rnd.uniform(-irregular, irregular)) for _ in range(lados)]
@@ -402,22 +364,11 @@ def rayo_agua(m, rnd):
         m.add('Agua', gota(c, 0.011, 0.028, abajo=-geo._n(np.array([-math.sin(a), 0.2, math.cos(a)]))))
 
 def choque_agua(m, rnd):
-    for k in range(16):
-        a = 2*math.pi*k/16 + rnd.uniform(-0.1, 0.1)
-        d = np.array([math.cos(a), math.sin(a), rnd.uniform(-0.2, 0.2)])
-        for i in range(4):
-            f = (i + 1)/4
-            m.add('Agua', gota(d*(0.08 + 0.28*f), 0.03*(1.1 - 0.6*f), 0.07*(1.1 - 0.5*f), abajo=-d))
-    m.add('Agua', esfera((0, 0, 0), 0.12, 1))
-    m.add('Espuma', anillo((0, 0, 0), (0, 0, 1), 0.2, 0.03, n=20))
+    pass
 
 def orbe_agua(m, rnd):
     m.add('Agua', esfera((0, 0, 0), 0.13, 1))
-    m.add('AguaBrillo', anillo((0, 0, 0), (0.3, 1, 0.2), 0.16, 0.018, n=18))
-    for i in range(10):
-        f = i/9
-        c = np.array([rnd.uniform(-1, 1)*0.05*f, rnd.uniform(-1, 1)*0.05*f, -0.12 - 0.34*f])
-        m.add('Agua', gota(c, 0.035*(1 - 0.6*f), 0.08*(1 - 0.5*f), abajo=(0, 0, 1)))
+    m.add('AguaBrillo', anillo((0, 0, 0), (0.3, 1, 0.2), 0.16, 0.012, n=18))
 
 def canal_agua(m, rnd, k):
     fase = k*2.1
@@ -428,16 +379,10 @@ def canal_agua(m, rnd, k):
         if prev is not None:
             m.add('Agua', caja((prev + c)/2, c - prev, np.linalg.norm(c - prev)*1.15, 0.03, 0.03))
         prev = c
-    for _ in range(6):
-        m.add('Agua', gota(np.array([rnd.uniform(-0.05, 0.05), rnd.uniform(0.05, 0.6), rnd.uniform(-0.05, 0.05)]), 0.012, 0.03))
+
 
 def foco_agua(m, rnd):
-    for r_, n_ in ((0.06, 10), (0.1, 14)):
-        for k in range(n_):
-            a = 2*math.pi*k/n_
-            c = np.array([math.cos(a)*r_, math.sin(a)*r_, 0])
-            m.add('Agua', gota(c, 0.013, 0.03, abajo=(-math.sin(a), math.cos(a), 0)))
-    burbuja(m, (0, 0, 0), 0.04)
+    burbuja(m, (0, 0, 0), 0.035)
 
 def prision_agua(m, rnd):
     for h in range(4):
@@ -449,12 +394,10 @@ def prision_agua(m, rnd):
             r = 0.34 - 0.1*f
             c = np.array([math.cos(a)*r, 0.02 + 0.78*f, math.sin(a)*r])
             if prev is not None:
-                m.add('Agua', caja((prev + c)/2, c - prev, np.linalg.norm(c - prev)*1.1, 0.07*(1 - 0.4*f), 0.025))
+                m.add('Agua', caja((prev + c)/2, c - prev, np.linalg.norm(c - prev)*1.1, 0.045*(1 - 0.4*f), 0.012))
             prev = c
     m.add('Espuma', anillo((0, 0.03, 0), (0, 1, 0), 0.34, 0.05, n=22, alto=0.05))
-    for _ in range(14):
-        a = rnd.uniform(0, 6.3); r = rnd.uniform(0.15, 0.4)
-        m.add('Agua', gota(np.array([math.cos(a)*r, rnd.uniform(0.1, 0.9), math.sin(a)*r]), 0.016, 0.04))
+
 
 def nucleo_agua(m, rnd):
     for _ in range(10):
@@ -587,24 +530,14 @@ def rayo_naturaleza(m, rnd):
     hojita(m, e*0.06, e, 0.04, geo._n(np.cross(e, rnd.normal(size=3))), 'Hoja', hex2lin('#86b83a'))
 
 def choque_naturaleza(m, rnd):
-    colores = ['#f06aa0', '#ffffff', '#ffd23a']
-    for k in range(22):
-        a = 2*math.pi*k/22 + rnd.uniform(-0.1, 0.1); r = rnd.uniform(0.1, 0.36)
-        d = np.array([math.cos(a), math.sin(a), rnd.uniform(-0.3, 0.3)])
-        col = VERDES[k % len(VERDES)] if k % 3 else colores[k % 3]
-        hojita(m, d*r, d, rnd.uniform(0.06, 0.1), geo._n(np.cross(d, rnd.normal(size=3))), 'Hoja', hex2lin(col))
-    for _ in range(10):
-        m.add('Polen', cubo(geo._n(rnd.normal(size=3))*rnd.uniform(0.05, 0.3), 0.014, rot_azar(rnd)))
+    pass
 
 def orbe_naturaleza(m, rnd):
     m.add('Hoja', esfera((0, 0, 0), 0.1, 1), hex2lin('#3f7a1c'))
     for _ in range(14):
         d = geo._n(rnd.normal(size=3))
         m.add('Corteza', prisma(d*0.085, d, 0.03, 0.014, lados=5, punta=0.06), hex2lin('#5a3d1e'))
-    for i in range(8):
-        f = i/7
-        e = geo._n(rnd.normal(size=3))
-        hojita(m, np.array([rnd.uniform(-0.06, 0.06), rnd.uniform(-0.06, 0.06), -0.13 - 0.32*f]), e, 0.06*(1 - 0.4*f), geo._n(np.cross(e, rnd.normal(size=3))), 'Hoja', hex2lin(VERDES[i % len(VERDES)]))
+
 
 def canal_naturaleza(m, rnd, k):
     fase = k*2.1; prev = None
@@ -685,13 +618,7 @@ def rayo_luz(m, rnd):
     estrella(m, geo._n(rnd.normal(size=3))*0.05, geo._n(rnd.normal(size=3)), 0.05, 'Destello', puntas=4, g=0.006)
 
 def choque_luz(m, rnd):
-    for k in range(16):
-        a = 2*math.pi*k/16
-        d = np.array([math.cos(a), math.sin(a), 0])
-        L = 0.36 if k % 2 == 0 else 0.22
-        m.add('Destello', caja(d*(0.06 + L/2), d, L, 0.022, 0.022, ref=(0, 0, 1)))
-    m.add('Oro', anillo((0, 0, 0), (0, 0, 1), 0.2, 0.03, n=24))
-    m.add('OroBlanco', esfera((0, 0, 0), 0.08, 1))
+    m.add('Oro', anillo((0, 0, 0), (0, 0, 1), 0.2, 0.02, n=24))
 
 def orbe_luz(m, rnd):
     m.add('OroBlanco', esfera((0, 0, 0), 0.1, 1))
@@ -769,15 +696,7 @@ def rayo_oscuridad(m, rnd):
         m.add('Grieta', cubo(geo._n(rnd.normal(size=3))*rnd.uniform(0.04, 0.1), 0.012, rot_azar(rnd)))
 
 def choque_oscuridad(m, rnd):
-    for k in range(18):
-        a = 2*math.pi*k/18 + rnd.uniform(-0.12, 0.12)
-        d = np.array([math.cos(a), math.sin(a), rnd.uniform(-0.25, 0.25)])
-        for i in range(3):
-            f = (i + 1)/3
-            m.add('Sangre', gota(d*(0.07 + 0.27*f), 0.03*(1.1 - 0.6*f), 0.07*(1.1 - 0.5*f), abajo=-d))
-        if k % 2 == 0:
-            m.add('Obsidiana', bipiramide(d*0.2, d, 0.08, 0.03, 0.025, lados=4))
-    m.add('Grieta', esfera((0, 0, 0), 0.07, 1))
+    pass
 
 def orbe_oscuridad(m, rnd):
     m.add('Obsidiana', esfera((0, 0, 0), 0.12, 1))
@@ -785,9 +704,7 @@ def orbe_oscuridad(m, rnd):
         d = geo._n(rnd.normal(size=3))
         e = geo._n(np.cross(d, rnd.normal(size=3)))
         m.add('Grieta', caja(d*0.12, e, 0.09, 0.016, 0.016))
-    for i in range(8):
-        f = i/7
-        m.add('Sangre', gota(np.array([rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05), -0.14 - 0.32*f]), 0.025*(1 - 0.5*f), 0.06*(1 - 0.4*f), abajo=(0, 0, 1)))
+
 
 def canal_oscuridad(m, rnd, k):
     fase = k*2.1
@@ -830,6 +747,8 @@ def suelo_oscuridad(m, rnd):
     sello(m, (0, 0.004, 0), 0.68, 'Grieta', rnd, puntas=5)
 
 # ------------------------------------------------------------------ SIN ELEMENTO
+GOTAS_NODOS = False   # v3: las gotas que caen son partículas (vfx.py), no nodos
+
 def cuerpo_neutro(ctx, rnd, mallas):
     # ectoplasma que gotea
     for nm in GARRAS[::2] + VELOS_PUNTA[::2]:
@@ -868,7 +787,7 @@ def mano(m, base, arriba, tam, rnd, mat='Alma'):
     m.add(mat, caja(palma + u*tam*0.3 + arriba*0.02, geo._n(arriba + u), tam*0.28, tam*0.08, tam*0.08, ref=v))
 
 def esquirla_neutro(m, rnd, tam):
-    m.add('Alma', esfera((0, 0, 0), tam*0.9, 1))
+    m.add('AlmaClara', esfera((0, 0, 0), tam*0.38, 1))
 
 def rayo_neutro(m, rnd):
     d = geo._n(rnd.normal(size=3))
@@ -876,31 +795,16 @@ def rayo_neutro(m, rnd):
         bocanada(m, d*(0.03 + 0.025*i), 0.015 + 0.01*i, 'Niebla', rnd)
 
 def choque_neutro(m, rnd):
-    for k in range(16):
-        a = 2*math.pi*k/16
-        d = np.array([math.cos(a), math.sin(a), rnd.uniform(-0.2, 0.2)])
-        for i in range(3):
-            bocanada(m, d*(0.1 + 0.1*i), 0.05 + 0.02*i, 'Niebla', rnd)
-    m.add('AlmaClara', esfera((0, 0, 0), 0.07, 1))
+    pass
 
 def orbe_neutro(m, rnd):
-    m.add('Niebla', esfera((0, 0, 0), 0.13, 1))
-    for i in range(10):
-        f = i/9
-        bocanada(m, np.array([rnd.uniform(-0.04, 0.04)*f, rnd.uniform(-0.04, 0.04)*f, -0.12 - 0.34*f]), 0.07*(1 - 0.5*f), 'Niebla', rnd)
+    m.add('AlmaClara', esfera((0, 0, 0), 0.06, 1))
 
 def canal_neutro(m, rnd, k):
-    fase = k*2.1
-    for i in range(16):
-        f = i/15
-        c = np.array([math.sin(fase + f*7)*0.03, 0.64*f, math.cos(fase + f*7)*0.03])
-        bocanada(m, c, rnd.uniform(0.03, 0.05), 'Niebla', rnd)
-    m.add('Alma', caja((0, 0.32, 0), (0, 1, 0), 0.64, 0.012, 0.012))
+    if k == 0:
+        m.add('Alma', caja((0, 0.32, 0), (0, 1, 0), 0.64, 0.01, 0.01))
 
 def foco_neutro(m, rnd):
-    for i in range(12):
-        a = i*0.7; r = 0.02 + 0.007*i
-        bocanada(m, np.array([math.cos(a)*r, math.sin(a)*r, 0]), 0.02 + 0.002*i, 'Niebla', rnd)
     m.add('AlmaClara', esfera((0, 0, 0), 0.025, 1))
 
 def prision_neutro(m, rnd):
@@ -908,9 +812,7 @@ def prision_neutro(m, rnd):
         a = 2*math.pi*k/7 + rnd.uniform(-0.15, 0.15); r = rnd.uniform(0.26, 0.34)
         base = np.array([math.cos(a)*r, 0.0, math.sin(a)*r])
         mano(m, base, np.array([-math.cos(a)*0.45, 1, -math.sin(a)*0.45]), rnd.uniform(0.2, 0.3), rnd)
-    for _ in range(8):
-        a = rnd.uniform(0, 6.3); r = rnd.uniform(0.1, 0.4)
-        nube(m, np.array([math.cos(a)*r, 0.04, math.sin(a)*r]), rnd.uniform(0.08, 0.14), 'Niebla', rnd, aplastar=0.35)
+
 
 def nucleo_neutro(m, rnd):
     for _ in range(8):
@@ -1106,6 +1008,10 @@ def variante(origen, destino, elem, cfg=None, semilla=11):
         elif nm == 'Orbe': efectos[nm] = Malla(); cfg['orbe_fn'](efectos[nm], r)
         elif nm.startswith('Canal'): efectos[nm] = Malla(); cfg['canal'](efectos[nm], r, int(nm[-1]))
         elif nm.startswith('Foco'): efectos[nm] = Malla(); cfg['foco'](efectos[nm], r)
+        elif nm.startswith('Flujo'):
+            i = ctx.idx(nm)
+            P = np.concatenate([p[0] for p in ctx.esc.prims[ctx.j['nodes'][i]['mesh']]])
+            efectos[nm] = Malla(); efectos[nm].add('Vital', esfera(P.mean(0), float(np.ptp(P, 0).max())*0.22, 1))
         elif nm == 'Escarcha' and cfg.get('prision'): efectos[nm] = Malla(); cfg['prision'](efectos[nm], r)
         elif nm == 'Nucleo': efectos[nm] = Malla(); cfg['nucleo'](efectos[nm], r)
         elif nm.startswith('Esquirla') and cfg.get('esquirla'):
@@ -1136,6 +1042,8 @@ def variante(origen, destino, elem, cfg=None, semilla=11):
                     continue
             if nombre == 'Escarcha' and cfg.get('prision'):
                 continue     # la escarcha original se cambia entera por la prisión del elemento
+            if nombre.startswith('Flujo'):
+                continue     # el flujo vital es una esfera chica + partículas
             if nombre.startswith('Esquirla') and cfg.get('esquirla'):
                 continue     # la esquirla morada se cambia por la del elemento
             # 2) cuerpo: recolorear y separar las caras que brillan
@@ -1208,8 +1116,9 @@ def variante(origen, destino, elem, cfg=None, semilla=11):
         elif gt['forma'] == 'mota':
             gm.add(gt['mat'], cubo((0, 0, 0), gt['r']))
         prs = [primitiva(w, P_, N_, I_, idx_mat[mn], C_) for mn, (P_, N_, I_, C_) in gm.materiales().items()]
-        j['meshes'].append({'name': 'Gota', 'primitives': prs}); mg = len(j['meshes']) - 1
-        for k in range(gt['n']):
+        if GOTAS_NODOS:
+            j['meshes'].append({'name': 'Gota', 'primitives': prs}); mg = len(j['meshes']) - 1
+        for k in range(gt['n'] if GOTAS_NODOS else 0):
             t = puntas[k % len(puntas)]
             caida = rnd0.uniform(0.05, 0.6) if gt['caida'] == 'gota' else rnd0.uniform(0.05, 0.5)
             lado = np.array([rnd0.uniform(-0.06, 0.06), 0, rnd0.uniform(-0.06, 0.06)]) if gt['caida'] in ('hoja', 'nieve', 'sube') else np.zeros(3)

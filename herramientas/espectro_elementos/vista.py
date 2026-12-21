@@ -136,25 +136,43 @@ def fondo(W, H, c1=(0x46, 0x58, 0x77), c2=(0x2a, 0x36, 0x4c)):
     c1 = np.array(c1, np.float32)[None, None, ::-1]; c2 = np.array(c2, np.float32)[None, None, ::-1]
     return (c1*(1-d) + c2*d).astype(np.uint8)
 
-def render(esc, mundo, W=640, H=720, cam=None, fov=44.0, ss=2, ocultar=(), bg=None, brillo=1.0, sombra=True):
+_lib.sprites.argtypes = [ctypes.c_int]*3 + [ctypes.c_void_p]*6 + [ctypes.c_int]
+_lib.quads.argtypes = [ctypes.c_int]*3 + [ctypes.c_void_p]*6 + [ctypes.c_int]
+_TEX = None
+def _texturas():
+    global _TEX
+    if _TEX is None:
+        import texturas
+        _TEX = texturas.para_c(64)
+    return _TEX
+
+def render(esc, mundo, W=640, H=720, cam=None, fov=44.0, ss=2, ocultar=(), bg=None, brillo=1.0, sombra=True,
+           particulas=None, planos=None, luces=(), glow=1.0):
     pos, r, u, f = cam if cam is not None else camara()
     tri, col, em, alf = esc.triangulos(mundo, ocultar)
     WW, HH = W*ss, H*ss
     img = np.zeros((HH, WW, 3), np.float32); emi = np.zeros((HH, WW, 3), np.float32)
     zb = np.full((HH, WW), 1e9, np.float32)
     imt = np.zeros((HH, WW, 3), np.float32); cob = np.zeros((HH, WW), np.float32)
+    suma = np.zeros((HH, WW, 3), np.float32)
+    foc = (HH/2)/math.tan(math.radians(fov)/2)
+    def proj(P):
+        rel = P - pos; zc = rel @ f; xc = rel @ r; yc = rel @ u
+        zc2 = np.maximum(zc, 1e-6)
+        return WW/2 + xc/zc2*foc, HH/2 - yc/zc2*foc, zc
     if len(tri):
         n = np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0]); nl = np.linalg.norm(n, axis=1, keepdims=True); n = n/np.maximum(nl, 1e-12)
         cen = tri.mean(1); vista = pos[None, :] - cen
-        n = np.where((np.sum(n*vista, 1) < 0)[:, None], -n, n)  # doble cara: la normal mira a la cámara
+        n = np.where((np.sum(n*vista, 1) < 0)[:, None], -n, n)
         luz = np.repeat(AMBIENTE[None, :], len(tri), 0)
         for d, c in LUCES:
             luz = luz + np.clip(-(n @ d), 0, None)[:, None]*c[None, :]
+        for lp, lc, le, la in luces:
+            dv = np.asarray(lp)[None, :] - cen; dist = np.linalg.norm(dv, axis=1); l = dv/np.maximum(dist, 1e-6)[:, None]
+            att = np.clip(1 - dist/la, 0, 1)**2
+            luz = luz + (np.clip(np.sum(n*l, 1), 0, None)*att*le)[:, None]*np.asarray(lc)[None, :]
         lit = col*luz*0.62
-        rel = tri - pos[None, None, :]
-        zc = rel @ f; xc = rel @ r; yc = rel @ u
-        foc = (HH/2)/math.tan(math.radians(fov)/2)
-        sx = WW/2 + xc/np.maximum(zc, 1e-6)*foc; sy = HH/2 - yc/np.maximum(zc, 1e-6)*foc
+        sx, sy, zc = proj(tri.reshape(-1, 3)); sx = sx.reshape(-1, 3); sy = sy.reshape(-1, 3); zc = zc.reshape(-1, 3)
         T3 = np.stack([sx, sy, zc], -1).astype(np.float32)
         op = alf >= 0.999
         lit2 = lit + np.where(op[:, None], 0.0, em*0.22)
@@ -166,44 +184,52 @@ def render(esc, mundo, W=640, H=720, cam=None, fov=44.0, ss=2, ocultar=(), bg=No
             Tt = np.ascontiguousarray(T3[~op][orden]).reshape(-1); Ct = np.ascontiguousarray(C2[~op][orden]).reshape(-1)
             At = np.ascontiguousarray(alf[~op][orden].astype(np.float32))
             _lib.raster_alfa(WW, HH, len(At), Tt.ctypes.data, Ct.ctypes.data, At.ctypes.data, zb.ctypes.data, imt.ctypes.data, emi.ctypes.data, cob.ctypes.data)
-    mask = (zb < 1e8).astype(np.float32)
-    # color final: iluminado + emisión (recortada) ; mapeo tonal simple
-    e_vis = emi*0.22
-    lin = img + e_vis
-    lin = lin/(1+lin*0.35)*1.25*brillo
-    srgb = np.where(lin <= 0.0031308, lin*12.92, 1.055*np.power(np.clip(lin, 0, None), 1/2.4)-0.055)
-    srgb = np.clip(srgb, 0, 1)
+    TEX = _texturas(); TS = TEX.shape[1]
+    if planos:
+        Q = []
+        for esq, tex, colr, aditivo in planos:
+            sx, sy, zc = proj(np.asarray(esq, float))
+            uv = [(0, 0), (1, 0), (1, 1), (0, 1)]
+            fila = []
+            for k in range(4): fila += [sx[k], sy[k], zc[k], uv[k][0], uv[k][1]]
+            Q.append(fila + [tex] + list(colr) + [1.0 if aditivo else 0.0])
+        Q = np.ascontiguousarray(np.array(Q, np.float32)).reshape(-1)
+        _lib.quads(WW, HH, len(planos), Q.ctypes.data, zb.ctypes.data, suma.ctypes.data, imt.ctypes.data, cob.ctypes.data, TEX.ctypes.data, TS)
+    if particulas is not None and len(particulas['pos']):
+        P = particulas
+        sx, sy, zc = proj(P['pos'])
+        rad = P['tam']*0.5/np.maximum(zc, 1e-3)*foc
+        S = np.stack([sx, sy, zc, rad, P['rot'], P['tex'], P['col'][:, 0], P['col'][:, 1], P['col'][:, 2], P['col'][:, 3],
+                      P['add'].astype(np.float32), P['suave']], 1).astype(np.float32)
+        ok = (zc > 0.05) & (P['col'][:, 3] > 0.002)
+        S = S[ok]; add = P['add'][ok]
+        mezcla = S[~add]; mezcla = mezcla[np.argsort(-mezcla[:, 2])]
+        S = np.ascontiguousarray(np.concatenate([mezcla, S[add]]))
+        _lib.sprites(WW, HH, len(S), S.ctypes.data, zb.ctypes.data, suma.ctypes.data, imt.ctypes.data, cob.ctypes.data, TEX.ctypes.data, TS)
+    mask = (zb < 1e8)
     if bg is None: bg = fondo(WW, HH)
-    base = bg.astype(np.float32)/255.0
-    base = base[..., ::-1]  # a RGB
-    # sombra suave: elipse bajo el cuerpo (proyección del centro de masa al suelo)
+    fondo_lin = srgb2lin(bg[..., ::-1].astype(np.float32)/255.0).astype(np.float32)/1.25
     if sombra and len(tri):
-        P = tri.reshape(-1, 3)
-        sel = P[:, 1] > 0.2
+        Pp = tri.reshape(-1, 3); sel = Pp[:, 1] > 0.2
         if sel.any():
-            c = np.median(P[sel], 0); c[1] = 0.0
-            rad = float(np.percentile(np.linalg.norm((P[sel] - c)[:, [0, 2]], axis=1), 60))*0.6
-            foc = (HH/2)/math.tan(math.radians(fov)/2)
+            c = np.median(Pp[sel], 0); c[1] = 0.0
+            rad = float(np.percentile(np.linalg.norm((Pp[sel] - c)[:, [0, 2]], axis=1), 60))*0.6
             ang = np.linspace(0, 2*math.pi, 48)
             ring = c[None, :] + np.stack([np.cos(ang)*rad, np.zeros_like(ang), np.sin(ang)*rad], 1)
-            rel = ring - pos; zc = rel @ f; xc = rel @ r; yc = rel @ u
-            pts = np.stack([WW/2 + xc/zc*foc, HH/2 - yc/zc*foc], 1).astype(np.int32)
-            sh = np.zeros((HH, WW), np.float32)
-            cv2.fillPoly(sh, [pts], 1.0)
-            sh = cv2.resize(sh, (WW//4, HH//4), interpolation=cv2.INTER_AREA)
-            sh = cv2.GaussianBlur(sh, (0, 0), 5)
+            qx, qy, _ = proj(ring)
+            pts = np.stack([qx, qy], 1).astype(np.int32)
+            sh = np.zeros((HH, WW), np.float32); cv2.fillPoly(sh, [pts], 1.0)
+            sh = cv2.resize(sh, (WW//4, HH//4), interpolation=cv2.INTER_AREA); sh = cv2.GaussianBlur(sh, (0, 0), 5)
             sh = cv2.resize(sh, (WW, HH))*0.30
-            base = base*(1-sh[..., None])
-    out = base*(1-mask[..., None]) + srgb*mask[..., None]
-    if cob.max() > 0:
-        lt = imt/np.maximum(cob[..., None], 1e-6)
-        lt = lt/(1+lt*0.35)*1.25*brillo
-        st = np.where(lt <= 0.0031308, lt*12.92, 1.055*np.power(np.clip(lt, 0, None), 1/2.4)-0.055)
-        out = out*(1-cob[..., None]) + np.clip(st, 0, 1)*cob[..., None]
-    # resplandor (bloom) a un cuarto de tamaño
-    q = cv2.resize(emi*np.maximum(mask, cob)[..., None], (WW//4, HH//4), interpolation=cv2.INTER_AREA)
-    g1 = cv2.GaussianBlur(q, (0, 0), 2.0*ss); g2 = cv2.GaussianBlur(q, (0, 0), 7.0*ss)
-    glow = cv2.resize(g1*0.10 + g2*0.07, (WW, HH))
-    out = 1 - (1-out)*(1-np.clip(glow, 0, 1)*brillo)
-    out = cv2.resize(out, (W, H), interpolation=cv2.INTER_AREA)
-    return (np.clip(out, 0, 1)*255).astype(np.uint8)  # RGB
+            fondo_lin = fondo_lin*(1 - sh[..., None])
+    lin = np.where(mask[..., None], img + emi*0.22, fondo_lin)
+    lin = lin*(1 - cob[..., None]) + imt
+    lin = lin + suma
+    fuente = emi*np.maximum(mask, cob)[..., None]*0.22 + suma*0.55
+    q = cv2.resize(fuente, (WW//4, HH//4), interpolation=cv2.INTER_AREA)
+    g1 = cv2.GaussianBlur(q, (0, 0), 2.0*ss); g2 = cv2.GaussianBlur(q, (0, 0), 7.0*ss); g3 = cv2.GaussianBlur(q, (0, 0), 16.0*ss)
+    lin = lin + cv2.resize(g1*0.55 + g2*0.45 + g3*0.3, (WW, HH))*glow
+    lin = lin/(1 + lin*0.35)*1.25*brillo
+    out = np.where(lin <= 0.0031308, lin*12.92, 1.055*np.power(np.clip(lin, 0, None), 1/2.4) - 0.055)
+    out = cv2.resize(np.clip(out, 0, 1).astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)
+    return (np.clip(out, 0, 1)*255).astype(np.uint8)
