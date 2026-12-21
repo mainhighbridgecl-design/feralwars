@@ -100,7 +100,7 @@ def toque(base):
     return nivel(y, base)
 
 def burbuja_abisal(base):
-    D = 3.9; y = np.zeros(int(D*SR))
+    D = 6.2; y = np.zeros(int(D*SR))
     # cuerpo del espectro: el original con los tiempos nuevos del clip (carga estirada, lanzamiento comprimido)
     nudos = [(0.0, 0.0), (0.3, 0.3), (1.25, 2.2), (1.45, 2.42), (2.15, 2.62), (3.0, 3.5)]
     partes = []
@@ -119,10 +119,22 @@ def burbuja_abisal(base):
         tt += 0.12 - 0.08*(tt - 0.35)/1.9
     poner(y, barrido(500, 1400, 0.14)*env(int(0.14*SR), 0.05, 0.1), 2.28, 0.25)                     # aprieta
     poner(y, soplo(0.24, 400, 3200)*2.2, 2.4, 0.9)                                                  # la lanza
-    poner(y, np.sin(2*np.pi*60*np.arange(int(0.25*SR))/SR)*env(int(0.25*SR), 0.002, 0.08), 2.62, 1.2)
-    poner(y, chapoteo(1.0, 4200), 2.62, 1.2)                                                        # revienta en el objetivo
-    for t0 in np.arange(2.75, 3.7, 0.06):
-        poner(y, gotita(), t0 + rng.uniform(0, 0.04), 0.15)
+    T_EN, T_RO = 2.62, 2.62 + 2.5
+    poner(y, np.sin(2*np.pi*60*np.arange(int(0.2*SR))/SR)*env(int(0.2*SR), 0.002, 0.06), T_EN, 0.9)    # llega y lo envuelve
+    poner(y, chapoteo(0.45, 3000, False), T_EN, 0.6)
+    poner(y, barrido(160, 520, 0.22, lambda u: u**0.6)*env(int(0.22*SR), 0.005, 0.09), T_EN + 0.02, 0.8)
+    n = int((T_RO - T_EN - 0.1)*SR)                                                                # encerrado bajo el agua
+    amb = pasa(ruido(n), 380)*0.5*np.sin(np.pi*np.linspace(0, 1, n))**0.4
+    poner(y, amb, T_EN + 0.1, 0.6)
+    for t0 in np.arange(T_EN + 0.15, T_RO - 0.05, 1/9):
+        poner(y, burbujita(), t0 + rng.uniform(-0.04, 0.04), 0.2)
+    poner(y, pasa(ruido(int(0.004*SR)), 3000, 'high')*4, T_RO, 0.5)                                # revienta
+    poner(y, pasa(ruido(int(0.12*SR)), 2000, 'high')*env(int(0.12*SR), 0.001, 0.03), T_RO, 0.8)
+    poner(y, chapoteo(0.7), T_RO + 0.01, 0.9)
+    poner(y, np.sin(2*np.pi*85*np.arange(int(0.2*SR))/SR)*env(int(0.2*SR), 0.002, 0.05), T_RO + 0.29, 0.9)   # cae
+    poner(y, chapoteo(0.3, 3000, False), T_RO + 0.29, 0.45)
+    for t0 in np.arange(T_RO + 0.15, D - 0.1, 0.17):                                               # queda mojado: gotea
+        poner(y, gotita(), t0 + rng.uniform(0, 0.08), 0.18)
     return nivel(y, base)
 
 def canon(base):

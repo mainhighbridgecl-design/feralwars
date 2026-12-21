@@ -3,7 +3,8 @@
 - Toque de la muerte: se acerca, toca y encierra al objetivo en una burbuja de agua que lo levanta y lo deja
   aturdido unos 2 s en el aire; la burbuja revienta, el objetivo cae y queda «Mojado».
 - Burbuja abisal (antes Orbe de la marea): carga una burbuja con las dos manos adelante, la burbuja crece y crece,
-  y la lanza a gran velocidad; revienta en un salpicón enorme y deja «Mojado».
+  la lanza a gran velocidad y, al llegar, envuelve al objetivo y lo deja encerrado y aturdido en el aire 2,5 s;
+  después revienta, el objetivo cae y queda «Mojado».
 - Cañón de marea (antes Drenaje vital): rayo de agua gordo y largo, estilo «kamehameha».
 
 Parte de los GLB v4 del agua (mismas piezas) y cambia solo esos tres clips; los otros 12 quedan idénticos.
@@ -25,6 +26,12 @@ ALZA = 0.45            # cuánto levanta al objetivo
 NUDOS_ORBE = [(0.0, 0.0), (0.3, 0.3), (1.25, 2.2), (1.45, 2.42), (2.15, 2.62), (3.0, 3.5)]
 T_SUELTA, T_LLEGA = 2.42, 2.62
 R_ORBE = 0.42
+# la burbuja abisal ahora encierra: al llegar envuelve al objetivo y lo deja aturdido en el aire 2,5 s
+DUR_ENCIERRO = 2.5
+T_ENCIERRA = T_LLEGA
+T_REVIENTA_O = T_ENCIERRA + DUR_ENCIERRO
+T_ORBE_FIN = 5.75
+T_CAE = 0.29           # lo que tarda en caer al suelo después de reventar
 # cañón de marea (el clip del drenaje con un rayo gordo)
 T_DISPARA, T_CORTA = 0.95, 4.8
 LARGO = 3.2            # largo de referencia del chorro (el real llega justo al objetivo: no lo atraviesa)
@@ -51,6 +58,44 @@ def empuje(t):
             incl = 18*(1 - suave((v - 1)/0.5))
     return dz, dy, incl
 
+def alto_encierro(t, t_in, t_out, sube=ALZA):
+    """Altura del objetivo encerrado: sube, flota meciéndose, cae al reventar y rebota un poco."""
+    if t < t_in + 0.05: return 0.0
+    if t < t_out:
+        y = sube*sale((t - t_in - 0.05)/0.45)
+        return y + 0.03*math.sin(2*math.pi*1.6*(t - t_in - 0.5))*suave((t - t_in - 0.33)/0.3)
+    y0 = alto_encierro(t_out - 1e-6, t_in, t_out, sube)
+    u = t - t_out; y = y0 - 0.5*9.8*u*u
+    if y > 0: return y
+    tc = math.sqrt(2*y0/9.8); v = 9.8*tc*0.25; u2 = u - tc
+    return max(0.0, v*u2 - 0.5*9.8*u2*u2)
+
+def radio_encierro(t, t_in, t_out, r0=0.002):
+    """Radio de la burbuja que encierra: crece (desde r0), se asienta, se hincha y revienta."""
+    if t < t_in: return 0.002
+    if t < t_in + 0.15: return max(0.002, r0 + (R_PRISION*1.12 - r0)*sale((t - t_in)/0.15))
+    if t < t_in + 0.35: return R_PRISION*(1.12 - 0.12*suave((t - t_in - 0.15)/0.2))
+    if t < t_out - 0.08: return R_PRISION
+    if t < t_out: return R_PRISION*(1 + 0.14*suave((t - (t_out - 0.08))/0.08))
+    return 0.002
+
+def gato_encerrado(bl, t, t_in, t_out, t_fin_clip):
+    """Pose del objetivo de prueba (Blanco) encerrado: sube, forcejea, cae y se aplasta al tocar el suelo."""
+    tc = min(t, t_fin_clip)
+    p = muestrear(bl['translation'], tc); p[1] += alto_encierro(t, t_in, t_out)
+    q = muestrear(bl['rotation'], tc)
+    if t_in + 0.13 < t < t_out:
+        f = suave((t - t_in - 0.13)/0.3)*(1 - suave((t - (t_out - 0.1))/0.1))
+        q = q_mul(q, q_eje([0, 0, 1], math.radians(9)*f*math.sin(2*math.pi*1.3*t)))
+        q = q_mul(q, q_eje([1, 0, 0], math.radians(6)*f*math.sin(2*math.pi*0.9*t + 1)))
+        q = q_mul(q, q_eje([0, 1, 0], math.radians(25)*f*math.sin(2*math.pi*0.35*(t - t_in - 0.13))))
+    s = muestrear(bl['scale'], tc)
+    u = t - (t_out + T_CAE)
+    if 0 <= u < 0.18:
+        k = math.sin(math.pi*u/0.18)*0.12
+        s = s*np.array([1 + k*0.6, 1 - k, 1 + k*0.6])
+    return p, q, s
+
 NOMBRE_ORBE = 'Burbuja_abisal'
 NOMBRE_RAYO = 'Canon_de_marea'
 
@@ -59,7 +104,7 @@ NOMBRE_RAYO = 'Canon_de_marea'
 # velocidad normal mientras carga y dispara. Puede ir hacia atrás, adelante o a los lados (por ejemplo, retroceder si
 # el oponente se le acerca), siempre mirando al oponente: la burbuja se lanza hacia donde está y el chorro lo sigue.
 MOVIMIENTO = {
-    NOMBRE_ORBE: [(0.0, 0.3, 1.0), (0.3, 2.42, 0.5), (2.42, 3.5, 1.0)],      # (desde, hasta, factor)
+    NOMBRE_ORBE: [(0.0, 0.3, 1.0), (0.3, 2.42, 0.5), (2.42, T_ORBE_FIN, 1.0)],      # (desde, hasta, factor)
     NOMBRE_RAYO: [(0.0, 5.6, 1.0)],
 }
 
@@ -262,24 +307,8 @@ def construir(entrada, salida):
         nuevos.append(dict(c, T=T, V=V))
 
     tt = tiempos(T_TOQUE)
-    def alto_gato(t):
-        if t < 1.32: return 0.0
-        if t < T_REVIENTA:
-            sube = ALZA*sale((t - 1.32)/0.45)
-            return sube + 0.03*math.sin(2*math.pi*1.6*(t - 1.77))*suave((t - 1.6)/0.3)
-        y0 = ALZA + 0.03*math.sin(2*math.pi*1.6*(T_REVIENTA - 1.77))
-        u = t - T_REVIENTA
-        y = y0 - 0.5*9.8*u*u
-        if y > 0: return y
-        tc = math.sqrt(2*y0/9.8); v = 9.8*tc*0.25; u2 = u - tc      # rebotito
-        return max(0.0, v*u2 - 0.5*9.8*u2*u2)
-    def radio_prision(t):
-        if t < T_BURBUJA: return 0.002
-        if t < 1.42: return max(0.002, R_PRISION*1.12*sale((t - T_BURBUJA)/0.15))
-        if t < 1.62: return R_PRISION*(1.12 - 0.12*suave((t - 1.42)/0.2))
-        if t < 3.24: return R_PRISION
-        if t < T_REVIENTA: return R_PRISION*(1 + 0.14*suave((t - 3.24)/0.08))
-        return 0.002
+    alto_gato = lambda t: alto_encierro(t, T_BURBUJA, T_REVIENTA)
+    radio_prision = lambda t: radio_encierro(t, T_BURBUJA, T_REVIENTA)
     tr = np.array([[0.0, 0.47 + alto_gato(t), 0.94] for t in tt])
     sc = []
     for t in tt:
@@ -293,20 +322,8 @@ def construir(entrada, salida):
         ib = idx['Blanco']
         trb, rob, scb = [], [], []
         for t in tt:
-            p = muestrear(bl['translation'], min(t, 2.6)); p[1] += alto_gato(t); trb.append(p)
-            q = muestrear(bl['rotation'], min(t, 2.6))
-            if 1.4 < t < T_REVIENTA:      # forcejea dentro de la burbuja
-                f = suave((t - 1.4)/0.3)*(1 - suave((t - (T_REVIENTA - 0.1))/0.1))
-                q = q_mul(q, q_eje([0, 0, 1], math.radians(9)*f*math.sin(2*math.pi*1.3*t)))
-                q = q_mul(q, q_eje([1, 0, 0], math.radians(6)*f*math.sin(2*math.pi*0.9*t + 1)))
-                q = q_mul(q, q_eje([0, 1, 0], math.radians(25)*f*math.sin(2*math.pi*0.35*(t - 1.4))))
-            rob.append(q)
-            s = muestrear(bl['scale'], min(t, 2.6))
-            u = t - 3.6
-            if 0 <= u < 0.18:              # aplasta un poco al caer
-                k = math.sin(math.pi*u/0.18)*0.12
-                s = s*np.array([1 + k*0.6, 1 - k, 1 + k*0.6])
-            scb.append(s)
+            p, q, s_ = gato_encerrado(bl, t, T_BURBUJA, T_REVIENTA, 2.6)
+            trb.append(p); rob.append(q); scb.append(s_)
         nuevos += [dict(nodo=ib, path='translation', T=tt, V=np.array(trb), interp='LINEAR'),
                    dict(nodo=ib, path='rotation', T=tt, V=np.array(rob), interp='LINEAR'),
                    dict(nodo=ib, path='scale', T=tt, V=np.array(scb), interp='LINEAR')]
@@ -336,16 +353,30 @@ def construir(entrada, salida):
         return c0 + (c1 - c0)*u**1.4
     nuevos = []
     io = idx['Orbe']; iv = idx['Vuelo']
+    to = tiempos(T_ORBE_FIN)
+    fin_o = NUDOS_ORBE[-1][1]                  # aquí termina el clip del orbe; después sigue la espera (Idle)
+    bl_o = {}
     for c in ob:
+        nm = nombres[c['nodo']]
         if c['nodo'] == io and c['path'] in ('translation', 'scale'): continue
         if c['nodo'] == iv and c['path'] == 'translation': continue
         T = rem(c['T'])
-        nuevos.append(dict(c, T=T))
+        if demo and nm == 'Blanco':
+            bl_o[c['path']] = dict(c, T=T); continue
+        if quieto(nm):
+            T2 = np.append(T, T_ORBE_FIN); V2 = np.vstack([c['V'], c['V'][-1:]])
+        else:
+            ci = idl[(c['nodo'], c['path'])]
+            sel = (ci['T'] > 1e-6) & (ci['T'] <= T_ORBE_FIN - fin_o + 1e-6)
+            T2 = np.concatenate([T, ci['T'][sel] + fin_o]); V2 = np.vstack([c['V'], ci['V'][sel]])
+            if T2[-1] < T_ORBE_FIN - 1e-6:
+                T2 = np.append(T2, T_ORBE_FIN); V2 = np.vstack([V2, muestrear(ci, T_ORBE_FIN - fin_o)[None]])
+        nuevos.append(dict(c, T=T2, V=V2))
     trv, tro, sco = [], [], []
     cv = [c for c in ob if c['nodo'] == iv and c['path'] == 'translation'][0]
+    cvi = idl[(iv, 'translation')]
     for t in to:
-        t0 = float(np.interp(t, n_, o_))
-        p = muestrear(cv, t0)
+        p = muestrear(cv, float(np.interp(t, n_, o_))) if t <= fin_o else muestrear(cvi, t - fin_o)
         if 0.35 < t < T_SUELTA:          # tiembla de esfuerzo mientras carga, cada vez más
             a = 0.002 + 0.01*suave((t - 0.35)/1.85)
             p = p + np.array([a*math.sin(2*math.pi*17*t), a*0.7*math.sin(2*math.pi*23*t + 1), 0.03*suave((t - 0.35)/1.85)])
@@ -363,6 +394,24 @@ def construir(entrada, salida):
     nuevos += [dict(nodo=iv, path='translation', T=to, V=np.array(trv), interp='LINEAR'),
                dict(nodo=io, path='translation', T=to, V=np.array(tro), interp='LINEAR'),
                dict(nodo=io, path='scale', T=to, V=np.array(sco), interp='LINEAR')]
+    # al llegar, la burbuja envuelve al objetivo y lo deja encerrado y aturdido (nodo Burbuja, el mismo del toque)
+    trb_, scb_ = [], []
+    for t in to:
+        trb_.append([0.0, 0.47 + alto_encierro(t, T_ENCIERRA, T_REVIENTA_O), Z_OBJETIVO])
+        r = radio_encierro(t, T_ENCIERRA, T_REVIENTA_O, R_ORBE*0.86)
+        w = 0.035*math.sin(2*math.pi*2.7*t)*(1.0 if T_ENCIERRA + 0.18 < t < T_REVIENTA_O else 0.0)
+        scb_.append([r*(1 + w), r*(1 - w), r*(1 + w)] if r > 0.01 else [r, r, r])
+    nuevos += [dict(nodo=n_burbuja, path='translation', T=to, V=np.array(trb_), interp='LINEAR'),
+               dict(nodo=n_burbuja, path='scale', T=to, V=np.array(scb_), interp='LINEAR')]
+    if demo:
+        trb, rob, scb = [], [], []
+        for t in to:
+            p, q, s_ = gato_encerrado(bl_o, t, T_ENCIERRA, T_REVIENTA_O, fin_o)
+            trb.append(p); rob.append(q); scb.append(s_)
+        ib = idx['Blanco']
+        nuevos += [dict(nodo=ib, path='translation', T=to, V=np.array(trb), interp='LINEAR'),
+                   dict(nodo=ib, path='rotation', T=to, V=np.array(rob), interp='LINEAR'),
+                   dict(nodo=ib, path='scale', T=to, V=np.array(scb), interp='LINEAR')]
     j['animations'][anims['Orbe_de_tormenta']] = escribir(ax, NOMBRE_ORBE, nuevos)
 
     # ================================================================ CAÑÓN DE MAREA (clip del drenaje con rayo gordo)

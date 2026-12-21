@@ -1002,6 +1002,8 @@ D_GOLPE = 1.5            # distancia del inicio del chorro al objetivo
 
 def efectos_marea(A):
     """Cuerpo y espera igual que la v3 del agua; ataques nuevos (marea.py hace los clips y nodos)."""
+    import marea as MA
+    T_EN, T_RO, T_CAE = MA.T_ENCIERRA, MA.T_REVIENTA_O, MA.T_CAE
     d = _efectos_v3('Agua', A)
     def fuera(nodo): return nodo in ('Orbe', 'Choque', 'Escarcha') or nodo.startswith(('Canal', 'Foco', 'Flujo'))
     E = [e for e in d['emisores'] if not fuera(e['nodo'])]
@@ -1053,9 +1055,10 @@ def efectos_marea(A):
     L += [luz(nombre='burbuja_luz', nodo='Burbuja', siempre=False, umbral=0.05, color=[0.3, 0.8, 1.0], energia=2.4, alcance=1.8, parpadeo=0.15)]
     # aturdido: estrellitas que giran sobre la cabeza del objetivo mientras está en la burbuja
     if 'cabeza_objetivo' in A:
-        E += [emisor(nombre='aturdido_estrellas', nodo=A['cabeza_objetivo'][0], pos=A['cabeza_objetivo'][1], clip=TOQUE_M, ventana=[1.55, 3.3],
-                     local=True, gira=7.0, tex='estrella', cantidad=7, vida=0.5, forma='anillo', anillo=[0.15, 0.0], vel=[0, 0],
-                     tam=[0.13, 0.17], rampa=[[0, [2.6, 2.3, 1.0, 0.0]], [0.2, [2.6, 2.3, 1.0, 0.95]], [0.8, [2.6, 2.3, 1.0, 0.95]], [1, [2.6, 2.3, 1.0, 0.0]]])]
+        for clip, v in ((TOQUE_M, [1.55, 3.3]), (ORBE_M, [T_EN + 0.3, T_RO - 0.02])):
+            E += [emisor(nombre='aturdido_estrellas', nodo=A['cabeza_objetivo'][0], pos=A['cabeza_objetivo'][1], clip=clip, ventana=v,
+                         local=True, gira=7.0, tex='estrella', cantidad=7, vida=0.5, forma='anillo', anillo=[0.15, 0.0], vel=[0, 0],
+                         tam=[0.13, 0.17], rampa=[[0, [2.6, 2.3, 1.0, 0.0]], [0.2, [2.6, 2.3, 1.0, 0.95]], [0.8, [2.6, 2.3, 1.0, 0.95]], [1, [2.6, 2.3, 1.0, 0.0]]])]
     # revienta: salpicón grande, aro de agua, espuma y destello
     pop = dict(nodo='Burbuja', siempre=False, al_apagar=True, umbral=0.2)
     E += [emisor(nombre='revienta_gotas', **pop, tex='gota', add=False, cantidad=170, vida=0.85, forma='esfera', radio=0.45, vel=[0.2, 0.8],
@@ -1074,12 +1077,13 @@ def efectos_marea(A):
     # cae al suelo y queda «Mojado»: gotea un rato
     if 'cuerpo_objetivo' in A:
         ob = dict(nodo=A['cuerpo_objetivo'][0])
-        E += [emisor(nombre='cae_charco', **ob, pos=[0, 0.01, 0], clip=TOQUE_M, ventana=[3.58, 3.7], siempre=True, una_vez=True, plano=True, tex='onda',
-                     add=False, cantidad=2, vida=0.7, forma='punto', vel=[0, 0], tam=[0.5, 0.7], curva=[[0, 0.5], [1, 2.6]], rampa=anillo_r),
-              emisor(nombre='cae_salpica', **ob, pos=[0, 0.03, 0], clip=TOQUE_M, ventana=[3.58, 3.7], siempre=True, una_vez=True, tex='gota', add=False,
-                     cantidad=40, vida=0.6, forma='anillo', anillo=[0.2, 0.0], dir=[0, 1, 0], abre=45, vel=[0.8, 1.6], grav=[0, -7, 0], tam=[0.03, 0.06],
-                     rampa=gota, alinear=True, estira=0.8, est_max=3.5, rot0=False)]
-        for clip, t0 in ((TOQUE_M, 3.32), (ORBE_M, 2.64)):
+        for clip, tc in ((TOQUE_M, 3.58), (ORBE_M, T_RO + T_CAE - 0.02)):
+            E += [emisor(nombre='cae_charco', **ob, pos=[0, 0.01, 0], clip=clip, ventana=[tc, tc + 0.12], siempre=True, una_vez=True, plano=True,
+                         tex='onda', add=False, cantidad=2, vida=0.7, forma='punto', vel=[0, 0], tam=[0.5, 0.7], curva=[[0, 0.5], [1, 2.6]], rampa=anillo_r),
+                  emisor(nombre='cae_salpica', **ob, pos=[0, 0.03, 0], clip=clip, ventana=[tc, tc + 0.12], siempre=True, una_vez=True, tex='gota',
+                         add=False, cantidad=40, vida=0.6, forma='anillo', anillo=[0.2, 0.0], dir=[0, 1, 0], abre=45, vel=[0.8, 1.6], grav=[0, -7, 0],
+                         tam=[0.03, 0.06], rampa=gota, alinear=True, estira=0.8, est_max=3.5, rot0=False)]
+        for clip, t0 in ((TOQUE_M, 3.32), (ORBE_M, T_RO)):
             E += [emisor(nombre='mojado_gotea', **ob, pos=[0, 0.42, 0], clip=clip, ventana=[t0, 9.0], siempre=True, tex='gota', add=False,
                          cantidad=12, vida=0.6, forma='caja', caja=[0.16, 0.3, 0.12], vel=[0, 0.05], grav=[0, -5, 0], tam=[0.03, 0.045], rampa=gota, rot0=False),
                   emisor(nombre='mojado_brillo', **ob, pos=[0, 0.42, 0], clip=clip, ventana=[t0, 9.0], siempre=True, tex='estrella', cantidad=6, vida=0.5,
@@ -1126,11 +1130,11 @@ def efectos_marea(A):
     # impacto de la burbuja abisal (Choque del clip): salpicón enorme
     E += [emisor(nombre='impacto_onda_suelo', **golpe, pos=[0, -0.565, 0.12], sin_escala=True, plano=True, tex='onda', add=False, cantidad=3, vida=0.8,
                  forma='punto', vel=[0, 0], tam=[0.5, 0.9], curva=[[0, 0.4], [1, 4.0]], rampa=anillo_r),
-          emisor(nombre='impacto_salpicon_grande', **golpe, clip=ORBE_M, tex='gota', add=False, cantidad=200, vida=1.0, forma='esfera', radio=0.2, abre=180,
+          emisor(nombre='impacto_salpicon_grande', **golpe, clip=ORBE_M, tex='gota', add=False, cantidad=70, vida=1.0, forma='esfera', radio=0.2, abre=180,
                  vel=[1.6, 3.8], amort=1.0, grav=[0, -7, 0], tam=[0.05, 0.09], rampa=gota, alinear=True, estira=0.9, est_max=4, rot0=False),
-          emisor(nombre='impacto_ola', **golpe, clip=ORBE_M, tex='chorro', add=False, cantidad=34, vida=0.7, forma='esfera', radio=0.2, abre=180,
+          emisor(nombre='impacto_ola', **golpe, clip=ORBE_M, tex='chorro', add=False, cantidad=12, vida=0.7, forma='esfera', radio=0.2, abre=180,
                  vel=[1.0, 2.4], amort=2.5, tam=[0.24, 0.4], curva=CRECE, rampa=agua, alinear=True, estira=0.5, est_max=2.5),
-          emisor(nombre='impacto_niebla', **golpe, clip=ORBE_M, tex='humo', add=False, cantidad=26, vida=1.2, forma='esfera', radio=0.2, abre=180,
+          emisor(nombre='impacto_niebla', **golpe, clip=ORBE_M, tex='humo', add=False, cantidad=10, vida=1.2, forma='esfera', radio=0.2, abre=180,
                  vel=[0.4, 1.0], amort=2.0, tam=[0.4, 0.65], curva=CRECE, rampa=AGUA_NIEBLA_R)]
 
     # ============================ CAÑÓN DE MAREA: bola que se carga entre las manos y chorro gordo y largo

@@ -107,6 +107,8 @@ class Juego:
             a = math.atan2(fdir[0], fdir[2]); b = -math.asin(max(-1.0, min(1.0, fdir[1])))
             out[io] = m4(rot_y(a) @ rot_x(b) @ m[io][:3, :3], pos)
         out[ic] = m4(m[ic][:3, :3], hit)
+        ib = self.idx['Burbuja']
+        out[ib] = m4(rot_y(self.yaw(t)) @ m[ib][:3, :3], self.C(t) + np.array([0, m[ib][1, 3], 0]))
 
     def _chorro(self, m, out, t):
         """El chorro sale de las manos, apunta al pecho del oponente y llega justo hasta él."""
@@ -124,11 +126,12 @@ class Juego:
         out[ipu] = Mch @ m4(np.eye(3), np.array([0, L, 0]))
 
 def escena_orbe():
-    ts, Ss, Cs = simular(3.5, (0, 0, 0), (0.35, 0, 3.3),
-                         [(0.3, 2.42, ATRAS_LADO, V_NORMAL*0.5), (2.42, 3.6, DERECHA, V_NORMAL)], (0.25, 1.95), False)
-    return dict(clip=marea.NOMBRE_ORBE, t0=0.0, t1=3.5, sim=(ts, Ss, Cs, (0.25, 1.95)),
-                cam=camara(giro=-0.95, altura=0.5, distancia=6.0, foco=(0.35, 0.6, 1.2)),
-                etq='BURBUJA ABISAL  ·  carga mirando al oponente y retrocede', sub='mientras la carga se mueve a la mitad de su velocidad')
+    ts, Ss, Cs = simular(5.9, (0, 0, 0), (0.35, 0, 3.3),
+                         [(0.3, 2.42, ATRAS_LADO, V_NORMAL*0.5), (2.6, 3.4, DERECHA, V_NORMAL*0.6)], (0.25, 1.95), False)
+    return dict(clip=marea.NOMBRE_ORBE, t0=0.0, t1=5.9, sim=(ts, Ss, Cs, (0.25, 1.95)),
+                cam=camara(giro=-0.95, altura=0.42, distancia=5.6, foco=(0.35, 0.75, 1.3)),
+                etq='BURBUJA ABISAL  ·  la carga, la lanza y te encierra',
+                sub='aturdido 2,5 s dentro de la burbuja  ·  deja «Mojado»: más daño eléctrico, menos de fuego')
 
 def escena_rayo():
     ts, Ss, Cs = simular(5.8, (0, 0, 0), (-0.25, 0, 3.6),
