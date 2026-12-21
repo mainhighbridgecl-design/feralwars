@@ -1,0 +1,191 @@
+{
+	"libro": {
+		"titulo": "Crónica de las Bestias",
+		"subtitulo": "Libro primero",
+		"epigrafe": "Cuentan los viejos del clan que el cielo nunca se había roto.",
+		"ex_libris": "Este libro pertenece a la biblioteca de {capital}",
+		"paginas": [
+			{
+				"lamina": "prologo",
+				"pie": "El mundo antes de la Herida",
+				"titulo": "Prólogo",
+				"texto": "Hubo un tiempo en que el mundo ardía de costa a costa. Colmillo contra garra, aullido contra bufido, los pueblos de las bestias pelearon durante trescientos años sin que nadie recordara ya quién había mordido primero.\n\nLuego vino la paz, firmada con sangre seca. Los cachorros de la guerra envejecieron sin volver a desenvainar, y sus bisnietos crecieron creyendo que las batallas eran cuentos para asustar a los gatitos.\n\nHasta la noche en que cayó la estrella.",
+				"narra": "Acércate, {nombre}. Esta historia la conocen todos, pero pocos la entienden."
+			},
+			{
+				"lamina": "guerra",
+				"pie": "Garra contra colmillo",
+				"titulo": "La Guerra de los Tres Siglos",
+				"texto": "La guerra duró trescientos años y no la ganó nadie.\n\nEl Reino de los Gatos luchó desde las sombras: emboscadas en la noche, asesinos que caminaban sin ruido, magos que leían el destino en los ojos de la luna. El Reino de los Perros respondió con manadas que avanzaban como una sola bestia, lealtad sin quiebre y una fuerza que derribaba murallas.\n\nY no estaban solos. Otras razas, cuyos nombres hoy casi nadie se atreve a decir, pelearon también, cada una con sus propias razones. Los campos se llenaron de huesos y los ríos cambiaron de color.",
+				"narra": "Generaciones enteras nacieron y murieron sin conocer un solo día de paz."
+			},
+			{
+				"lamina": "reparto",
+				"pie": "Las huellas del tratado",
+				"titulo": "El Reparto",
+				"texto": "Al final no hubo vencedores, solo cansancio. Los líderes de todas las facciones se reunieron por primera vez sin armas y firmaron el Reparto.\n\nEl mundo se dividió en partes iguales y cada pueblo recibió su tierra. Los gatos tomaron la suya, y los perros la suya, al otro lado del mar. Hasta el último palmo quedó con dueño: no hubo territorio neutral ni rincón sin reclamar.\n\nLa regla era simple: lo que es tuyo es tuyo, lo que es mío es mío, y nadie cruza la frontera del otro.",
+				"narra": "Fíjate en las huellas: cada pueblo selló el tratado con su propia pata."
+			},
+			{
+				"lamina": "paz",
+				"pie": "Cien años sin desenvainar",
+				"titulo": "Cien años de paz",
+				"texto": "Durante cien años el Reparto se cumplió. Las fortalezas de la frontera se volvieron mercados, y por los pasos que antes cruzaban ejércitos empezaron a pasar caravanas.\n\nGatos y perros se miraban con desconfianza, pero comerciaban y, de vez en cuando, peleaban juntos contra las fieras que nunca respetaron ningún tratado: el lince salvaje, el lobo alfa, el jabalí bravo.\n\nLas academias de guerra se llenaron de polvo. Pero en los archivos reales nadie borró los mapas de batalla, y los viejos generales todavía miraban el mar y se preguntaban cuánto iba a durar.",
+				"narra": "Yo era un cachorro entonces. Creí, como todos, que la paz sería para siempre."
+			},
+			{
+				"lamina": "estrella",
+				"pie": "La noche en que se rompió el cielo",
+				"titulo": "La Herida del Cielo",
+				"texto": "En el año cien de la paz, cayó una estrella.\n\nFue de noche y todos lo vieron. Una luz más brillante que la luna cruzó el cielo arrastrando una cola de fuego violeta. Donde pasó, el cielo se rompió: quedó una grieta de luz entre las estrellas, como si alguien hubiera rasgado la noche con una garra.\n\nPor la herida se veía otro cielo, violeta y dorado, lleno de estrellas que no eran de este mundo. Después vino el golpe, y la tierra entera tembló.",
+				"narra": "Todavía recuerdo ese temblor. Esa noche nadie en el reino durmió."
+			},
+			{
+				"lamina": "astrava",
+				"pie": "Astrava y la Amatista Caída",
+				"titulo": "Astrava",
+				"texto": "Durante tres días el mar hirvió donde cayó. Al cuarto amanecer se alzaba una tierra nueva, la isla de Astrava, y en su centro, clavado como un colmillo, la Amatista Caída: una roca gigante de cristal morado que todavía late con luz astral.\n\nDesde entonces siguen naciendo tierras nuevas, y con ellas llegaron los monstruos: bestias de fuego vivo, de hielo y de tormenta, y cosas peores que no obedecen a ningún clan.\n\nEstas tierras no aparecen en el Reparto. Son las primeras tierras sin dueño de la historia.",
+				"narra": "Los sabios de todos los reinos creemos lo mismo: la grieta es la causa."
+			},
+			{
+				"lamina": "presente",
+				"pie": "Los reinos se preparan",
+				"titulo": "Los reinos se preparan",
+				"texto": "Hoy, todos los reinos se preparan para la guerra que nadie quería volver a ver.\n\nEn la isla de los gatos, los consejos de la noche se reúnen en secreto y los espías ya cruzan el mar disfrazados de mercaderes. Al otro lado, en la isla de los perros, suenan otra vez los cuernos y los capitanes eligen a los primeros que van a desembarcar.\n\nLo que no es de nadie, dicen ahora los reyes, es del primero que lo tome. Y el que domine Astrava tendrá la Amatista Caída.\n\nElige tu bando. Afila tus garras. Las tierras nuevas esperan.",
+				"narra": "Y así termina el libro primero. Lo que viene después, {nombre}, todavía no está escrito."
+			}
+		]
+	},
+	"bandos": {
+		"gatos": {
+			"capital": "Miraluna",
+			"sabio": {
+				"nombre": "Ankhar",
+				"titulo": "el Sabio de la Luna",
+				"raza": "gato_esfinge",
+				"sexo": "macho"
+			},
+			"capitan": {
+				"nombre": "Garra",
+				"titulo": "Capitana de Miraluna",
+				"trato": "la capitana Garra",
+				"a_trato": "a ver a la capitana Garra",
+				"raza": "gato_maine_coon",
+				"sexo": "hembra"
+			},
+			"garras": "garras"
+		},
+		"perros": {
+			"capital": "Bastión del Alba",
+			"sabio": {
+				"nombre": "Baltasar",
+				"titulo": "el Brujo de los Libros",
+				"raza": "perro_labrador",
+				"sexo": "macho"
+			},
+			"capitan": {
+				"nombre": "Colmillo",
+				"titulo": "Capitán del Alba",
+				"trato": "el capitán Colmillo",
+				"a_trato": "a ver al capitán Colmillo",
+				"raza": "perro_mastin_tibetano",
+				"sexo": "macho"
+			},
+			"garras": "colmillos"
+		}
+	},
+	"misiones": [
+		{
+			"id": "escuchar",
+			"titulo": "La crónica del sabio",
+			"objetivo": "Escucha a {sabio}",
+			"con": "sabio",
+			"dialogo": [
+				[
+					"sabio",
+					"...y así termina el libro primero. Lo que viene después, {nombre}, todavía no está escrito."
+				],
+				[
+					"sabio",
+					"Te llamé porque la Herida brilla más cada noche, y {capital} necesita {garras} jóvenes."
+				],
+				[
+					"sabio",
+					"Pero nadie cruza el mar sin saber pelear. {Capitan} entrena a los nuevos junto al muñeco de práctica."
+				],
+				[
+					"sabio",
+					"Ve {a_capitan} y dile que vienes de mi parte. Yo te espero aquí, con el libro abierto."
+				]
+			]
+		},
+		{
+			"id": "capitan",
+			"titulo": "{Garras} jóvenes",
+			"objetivo": "Habla con {capitan}",
+			"con": "capitan",
+			"dialogo": [
+				[
+					"capitan",
+					"¿Te manda el viejo {sabio}? Siempre con sus cuentos..."
+				],
+				[
+					"capitan",
+					"Los cuentos no detienen a un monstruo. Muéstrame esas {garras}: derriba el muñeco de práctica."
+				]
+			]
+		},
+		{
+			"id": "muneco",
+			"titulo": "Primera prueba",
+			"objetivo": "Derriba el muñeco de práctica",
+			"con": "muneco"
+		},
+		{
+			"id": "volver_capitan",
+			"titulo": "Primera prueba",
+			"objetivo": "Vuelve con {capitan}",
+			"con": "capitan",
+			"dialogo": [
+				[
+					"capitan",
+					"Nada mal para alguien que recién abre los ojos."
+				],
+				[
+					"capitan",
+					"Vuelve con {sabio}. Dice que tiene algo para ti, y cuando el viejo dice eso, es en serio."
+				]
+			]
+		},
+		{
+			"id": "volver_sabio",
+			"titulo": "La llamada de la Amatista",
+			"objetivo": "Vuelve con {sabio}",
+			"con": "sabio",
+			"dialogo": [
+				[
+					"sabio",
+					"Ya lo veo en tus ojos: {capitan} quedó conforme."
+				],
+				[
+					"sabio",
+					"La Amatista llama a quien la escucha. Cuando estés listo, iremos más allá de la frontera."
+				],
+				[
+					"sabio",
+					"Por ahora, explora tu isla y hazte fuerte. El libro segundo lo vamos a escribir juntos."
+				]
+			]
+		}
+	],
+	"charla": {
+		"sabio": {
+			"durante": "Las páginas no se escriben solas, {nombre}. Ve, que {capitan} te espera.",
+			"despues": "Cada noche leo la crónica otra vez. Ahora tu nombre también está en ella."
+		},
+		"capitan": {
+			"durante": "Menos charla y más zarpazos, {nombre}. Primero cumple lo que te pidieron.",
+			"despues": "Con {garras} como las tuyas, {capital} duerme tranquila."
+		}
+	}
+}

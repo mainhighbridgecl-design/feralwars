@@ -11,6 +11,8 @@ const Razas := preload("res://juego3d/jugador/razas.gd")
 const Google := preload("res://juego3d/red/google.gd")
 const FondoEntrada := preload("res://juego3d/escenas/fondo_entrada.gd")
 const MUNDO := "res://juego3d/escenas/principal3d.tscn"
+const LIBRO := "res://juego3d/historia/libro_intro.tscn"
+const HistoriaE := preload("res://juego3d/historia/estado_historia.gd")
 const CREMA := Color(0.98, 0.92, 0.78)
 const OSCURO := Color(0.12, 0.08, 0.1)
 const DORADO := Color(1.0, 0.8, 0.32)
@@ -1160,6 +1162,10 @@ func crear_personaje() -> void:
 
 func _al_mundo(m: Label) -> void:
 	_ocupado(true)
+	if not HistoriaE.visto():
+		# la primera vez el personaje lee el libro de la intro; el libro entra al mundo solo
+		get_tree().change_scene_to_file(LIBRO)
+		return
 	m.text = "Entrando al mundo…"
 	var err: String = await Red.unirse_mundo()
 	if err != "":
