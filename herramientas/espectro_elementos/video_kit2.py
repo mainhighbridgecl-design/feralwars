@@ -189,9 +189,15 @@ def leer_wav(nombre):
         return np.frombuffer(wv.readframes(wv.getnframes()), np.int16).astype(np.float64)/32768
 
 def audio(salida):
-    SR = SN.SR; trozos = []
-    for fe in ESCENAS:
-        e = fe(); n = int(round((e['t1'] - e['t0'])*FPS))*SR//FPS
+    x = np.concatenate([audio_escena(fe()) for fe in ESCENAS])
+    with wave.open(salida, 'wb') as wv:
+        wv.setnchannels(1); wv.setsampwidth(2); wv.setframerate(SN.SR); wv.writeframes((x*32767).astype(np.int16).tobytes())
+
+def audio_escena(e):
+    """Sonido de una escena (el del clip, más los golpes de los gatos en la cúpula), del largo exacto del video."""
+    SR = SN.SR
+    if True:
+        n = int(round((e['t1'] - e['t0'])*FPS))*SR//FPS
         y = np.zeros(n)
         SN.poner(y, leer_wav(e['clip']), -e['t0'], 1.0)
         if e['clip'] == marea.NOMBRE_CUPULA:
@@ -205,10 +211,7 @@ def audio(salida):
                 SN.poner(y, np.sin(2*np.pi*(80 + 6*k)*np.arange(m)/SR)*SN.env(m, 0.002, 0.06), tc + 0.01*k, 0.55)
                 SN.poner(y, SN.chapoteo(0.3, 3000, False), tc + 0.01*k, 0.3)
         f = np.ones(n); m = int(0.01*SR); f[:m] = np.linspace(0, 1, m); f[-m:] = np.linspace(1, 0, m)
-        trozos.append(np.clip(y*f, -1, 1))
-    x = np.concatenate(trozos)
-    with wave.open(salida, 'wb') as wv:
-        wv.setnchannels(1); wv.setsampwidth(2); wv.setframerate(SR); wv.writeframes((x*32767).astype(np.int16).tobytes())
+        return np.clip(y*f, -1, 1)
 
 
 if __name__ == '__main__':

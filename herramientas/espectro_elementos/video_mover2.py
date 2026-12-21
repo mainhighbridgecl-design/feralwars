@@ -139,8 +139,8 @@ def escena_rayo():
                           (3.5, 4.75, IZQUIERDA, V_NORMAL)], (0.0, 0.95), True)
     return dict(clip=marea.NOMBRE_RAYO, t0=0.0, t1=5.8, sim=(ts, Ss, Cs, (0.0, 0.95)),
                 cam=camara(giro=-1.0, altura=0.55, distancia=7.0, foco=(0.35, 0.5, 1.8)),
-                etq='CAÑÓN DE MAREA  ·  se mueve a velocidad normal mientras carga y dispara',
-                sub='atrás, a los lados y adelante, siempre mirando al oponente; el chorro lo sigue y lo empuja')
+                etq='CAÑÓN DE MAREA  ·  chorro de agua gordo que empuja hacia atrás',
+                sub='no atraviesa al oponente: lo empuja; se mueve a velocidad normal mientras dispara, mirándolo')
 
 ESCENAS = [escena_orbe, escena_rayo]
 
@@ -150,6 +150,7 @@ def preparar(e):
     ts, Ss, Cs, gc = e['sim']
     col = Juego(esc_b, e['clip'], ts, Ss, Cs, gc)
     sim = vfx.Simulador(col, vfx.efectos_de('Agua', A, version=5), fps=FPS); sim.fijar(e['clip'])
+    sim.suelo = -0.01                 # el piso del juego tapa lo que cae bajo el suelo
     return esc_b, col, sim
 
 def cuadro(esc_b, sim, col, e, t, w=W, h=H):
