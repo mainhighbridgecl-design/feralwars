@@ -96,6 +96,11 @@ def anclas_cuerpo(ctx):
         'suelo': (ctx.nombres[ctx.j['scenes'][0]['nodes'][0]], [0.0, 0.02, 0.0]),
         'cuerpo': ('Vuelo', [0.0, 0.0, 0.0]),
     }
+    for lado in 'DI':
+        for k in range(4):
+            nm = f'{lado}Garra{k}'; i = ctx.idx(nm)
+            P = np.concatenate([q[0] for q in ctx.esc.prims[ctx.j['nodes'][i]['mesh']]])
+            A[f'garra_{lado}{k}'] = (nm, [float(x) for x in P[np.argmax(np.linalg.norm(P, axis=1))]])
     if 'Blanco' in ctx.nombres:
         A['cabeza_objetivo'] = ('Blanco', [0.0, 0.86, 0.0])
         A['cuerpo_objetivo'] = ('Blanco', [0.0, 0.0, 0.0])
@@ -808,7 +813,8 @@ class Simulador:
             c = self._centro(h, M)
             f = 1.0
             if h.get('curva_t'): f *= float(tramo(h['curva_t'], t))
-            if h.get('con_nodo'): f *= min(1.0, self.escala(t, h['nodo']))
+            if h.get('con_nodo') == 'libre': f *= self.escala(t, h['nodo'])
+            elif h.get('con_nodo'): f *= min(1.0, self.escala(t, h['nodo']))
             if f <= 0.003: continue
             pul = 1 + h['pulso']*math.sin(t*5.3 + hi)
             col = np.array(h['color'], float); col[3] *= pul*min(1.0, f*1.5)
@@ -823,6 +829,9 @@ class Simulador:
         if P['pos']:
             out = {k: np.array(v, float) for k, v in P.items()}
             out['add'] = out['add'].astype(bool)
+            if getattr(self, 'suelo', None) is not None:       # el piso del juego tapa lo que cae bajo el suelo
+                ok = out['pos'][:, 1] > self.suelo
+                out = {k: x[ok] for k, x in out.items()}
         else:
             out = dict(pos=np.zeros((0, 3)), tam=np.zeros(0), rot=np.zeros(0), tex=np.zeros(0), col=np.zeros((0, 4)), add=np.zeros(0, bool),
                        suave=np.zeros(0), dir=np.zeros((0, 3)), estira=np.zeros(0))
@@ -837,7 +846,8 @@ class Simulador:
             c = R @ np.asarray(l['pos'], float) + M[:3, 3]
             e = l['energia']*(1 + l['parpadeo']*(0.6*math.sin(t*23 + li) + 0.4*math.sin(t*37 + 2*li)))
             if l.get('curva_t'): e *= float(tramo(l['curva_t'], t))
-            if l.get('con_nodo'): e *= min(1.0, self.escala(t, l['nodo']))
+            if l.get('con_nodo') == 'libre': e *= self.escala(t, l['nodo'])
+            elif l.get('con_nodo'): e *= min(1.0, self.escala(t, l['nodo']))
             if e > 0.01: out.append((c, np.asarray(l['color'], float), e, l['alcance']))
         return out
 
@@ -890,6 +900,9 @@ class Simulador:
         elif forma == 'anillo':
             a = r[0]*2*math.pi
             off = np.stack([np.cos(a)*e['anillo'][0]*(0.85 + 0.15*r[1]), r[2]*e['anillo'][1], np.sin(a)*e['anillo'][0]*(0.85 + 0.15*r[1])], 1)
+        elif forma == 'superficie':          # sobre la superficie de una esfera
+            zz = r[0]*2 - 1; ph_ = r[1]*2*math.pi; rr_ = np.sqrt(np.clip(1 - zz*zz, 0, 1))
+            off = np.stack([rr_*np.cos(ph_), zz, rr_*np.sin(ph_)], 1)*e['radio']
         elif forma == 'disco':
             a = r[0]*2*math.pi; rr = np.sqrt(r[1])*e['radio']
             off = np.stack([np.cos(a)*rr, np.zeros(m), np.sin(a)*rr], 1)
@@ -980,6 +993,7 @@ class Simulador:
                 ex, ez = R[:, 0], R[:, 2]
             for i in range(m):
                 s = tam[i]/2; a = rot[i]
+                if e.get('plano_nodo'): ex, ez = Rs[i][:, 0], Rs[i][:, 2]          # plano del nodo cuando nació
                 u = (math.cos(a)*ex + math.sin(a)*ez)*s; v = (-math.sin(a)*ex + math.cos(a)*ez)*s
                 c = pos[i]
                 planos.append(([c - u - v, c + u - v, c + u + v, c - u + v], TEX[e['tex']], list(col[i]), e['add']))
@@ -996,9 +1010,11 @@ def exportar(defs):
 
 # ------------------------------------------------------------------ Espectro de la Marea v5: habilidades propias
 TOQUE_M = 'Toque_de_la_muerte'
-LANZAS_M = 'Lanzas_de_marea'
 ORBE_M = 'Burbuja_abisal'
 RAYO_M = 'Canon_de_marea'
+GARRA_D, GARRA_I = 'Garrazo_derecho', 'Garrazo_izquierdo'
+REFL_M = 'Reflujo'
+CUP_M = 'Cupula_de_marea'
 D_GOLPE = 1.5            # distancia del inicio del chorro al objetivo
 
 def efectos_marea(A):
@@ -1010,6 +1026,14 @@ def efectos_marea(A):
     E = [e for e in d['emisores'] if not fuera(e['nodo'])]
     H = [h for h in d['halos'] if not fuera(h['nodo'])]
     L = [l for l in d['luces'] if not fuera(l['nodo'])]
+    # lo del cuerpo solo mientras el cuerpo está (al deshacerse en agua se apaga); lo del charco, con el charco
+    def del_cuerpo(nd):
+        return nd in ('Pecho', 'Vuelo', 'Nucleo', 'Capucha') or nd.startswith(('Goteo_', 'Velo', 'Manto', 'Esquirla', 'DPalma', 'IPalma',
+                                                                                 'DGarra', 'IGarra', 'D0', 'D1', 'I0', 'I1'))
+    for x in E + H + L:
+        if x.get('clip') or not x['siempre']: continue
+        if del_cuerpo(x['nodo']): x['siempre'] = False; x['umbral'] = 0.3
+        elif x['nodo'] == A['suelo'][0]: x['nodo'] = 'Suelo'; x['siempre'] = False; x['umbral'] = 0.3
     P = PAL['Agua']
     agua = [[0, [0.06, 0.32, 0.85, 0.0]], [0.15, [0.08, 0.4, 0.95, 0.72]], [0.75, [0.14, 0.52, 1.0, 0.55]], [1, [0.3, 0.7, 1.0, 0.0]]]
     agua_suave = [[0, [0.1, 0.45, 1.0, 0.0]], [0.2, [0.12, 0.5, 1.0, 0.35]], [1, [0.3, 0.7, 1.0, 0.0]]]
@@ -1020,24 +1044,17 @@ def efectos_marea(A):
     anillo_r = [[0, [0.85, 0.97, 1.0, 0.85]], [1, [0.85, 0.97, 1.0, 0.0]]]
     mano_d = dict(nodo=A['mano_d'][0], pos=A['mano_d'][1]); mano_i = dict(nodo=A['mano_i'][0], pos=A['mano_i'][1])
 
-    # ============================ TOQUE: toca y encierra en una burbuja que lo levanta 2 s
-    E += [emisor(nombre='carga_atrae', **mano_d, clip=LANZAS_M, ventana=[0.5, 1.22], tex='trazo', cantidad=60, vida=0.42, forma='esfera', radio=0.36,
-                 vel=[0, 0], vel_radial=[-0.9, -0.75], tam=[0.05, 0.08], rampa=r_add(P['nucleo']), alinear=True, estira=2.2, est_max=5),
-          emisor(nombre='carga_bola', **mano_d, clip=LANZAS_M, ventana=[0.55, 1.25], local=True, gira=11.0, tex='chorro', add=False, cantidad=34, vida=0.4,
-                 forma='anillo', anillo=[0.11, 0.06], vel=[0.0, 0.05], tam=[0.08, 0.11], rampa=agua, alinear=True, estira=0.5, est_max=2.5)]
-    H += [halo(nombre='carga_brillo', **mano_d, clip=LANZAS_M, ventana=[0.5, 1.35], tam=0.65, color=P['medio'] + [0.75], pulso=0.2,
-               curva_t=[[0.5, 0.0], [1.15, 1.0], [1.25, 1.5], [1.35, 0.0]])]
-    L += [luz(**mano_d, clip=LANZAS_M, ventana=[0.5, 1.35], color=P['luz'], energia=1.6, alcance=1.3, curva_t=[[0.5, 0.0], [1.2, 1.0], [1.35, 0.0]])]
-    golpe = dict(nodo='Choque', siempre=False, una_vez=True, umbral=0.25)
+    # ============================ BURBUJA ABISAL: el golpe al llegar (Choque) y la burbuja que encierra
+    golpe = dict(nodo='Choque', siempre=False, una_vez=True, umbral=0.25, clip=ORBE_M)
     E += [emisor(nombre='impacto_destello', **golpe, tex='destello', cantidad=2, vida=0.3, forma='punto', vel=[0, 0], tam=[1.1, 1.3],
                  curva=[[0, 0.5], [0.15, 1.0], [1, 1.2]], rampa=r_flash(P['nucleo']), rot0=False),
           emisor(nombre='impacto_onda', **golpe, tex='onda', cantidad=1, vida=0.35, forma='punto', vel=[0, 0], tam=[0.3, 0.3],
                  curva=[[0, 0.3], [1, 4.0]], rampa=[[0, P['medio'] + [1.0]], [1, P['medio'] + [0.0]]], rot0=False),
-          emisor(nombre='impacto_salpicon', **golpe, clip=ORBE_M, tex='gota', add=False, cantidad=120, vida=0.9, forma='esfera', radio=0.05, abre=180,
+          emisor(nombre='impacto_salpicon', **golpe, tex='gota', add=False, cantidad=120, vida=0.9, forma='esfera', radio=0.05, abre=180,
                  vel=[1.4, 3.2], amort=1.2, grav=[0, -7, 0], tam=[0.04, 0.08], rampa=gota, alinear=True, estira=0.9, est_max=4, rot0=False),
-          emisor(nombre='impacto_espuma', **golpe, clip=ORBE_M, tex='chorro', add=False, cantidad=26, vida=0.75, forma='esfera', radio=0.06, abre=180,
+          emisor(nombre='impacto_espuma', **golpe, tex='chorro', add=False, cantidad=26, vida=0.75, forma='esfera', radio=0.06, abre=180,
                  vel=[0.6, 1.6], amort=3.0, tam=[0.2, 0.36], curva=CRECE, rampa=espuma, alinear=True, estira=0.6, est_max=2.2)]
-    L += [luz(nodo='Choque', siempre=False, umbral=0.25, color=P['luz'], energia=3.2, alcance=2.3)]
+    L += [luz(nodo='Choque', siempre=False, umbral=0.25, clip=ORBE_M, color=P['luz'], energia=3.2, alcance=2.3)]
     # la burbuja (nodo Burbuja, escala = radio): borde, brillo, agua que gira adentro, burbujitas que suben, gotas que caen
     bu = dict(nodo='Burbuja', siempre=False, umbral=0.05)
     H += [halo(nombre='burbuja_borde', **bu, con_nodo=True, tex='burbuja', add=False, tam=2.12, color=[0.85, 0.97, 1.0, 0.9], pulso=0.03),
@@ -1078,7 +1095,7 @@ def efectos_marea(A):
     # cae al suelo y queda «Mojado»: gotea un rato
     if 'cuerpo_objetivo' in A:
         ob = dict(nodo=A['cuerpo_objetivo'][0])
-        for clip, tc in ((ORBE_M, T_RO + T_CAE - 0.02), (LANZAS_M, MA.T_ATERRIZA - 0.02)):
+        for clip, tc in ((ORBE_M, T_RO + T_CAE - 0.02),):
             E += [emisor(nombre='cae_charco', **ob, pos=[0, 0.01, 0], clip=clip, ventana=[tc, tc + 0.12], siempre=True, una_vez=True, plano=True,
                          tex='onda', add=False, cantidad=2, vida=0.7, forma='punto', vel=[0, 0], tam=[0.5, 0.7], curva=[[0, 0.5], [1, 2.6]], rampa=anillo_r),
                   emisor(nombre='cae_salpica', **ob, pos=[0, 0.03, 0], clip=clip, ventana=[tc, tc + 0.12], siempre=True, una_vez=True, tex='gota',
@@ -1090,64 +1107,6 @@ def efectos_marea(A):
                   emisor(nombre='mojado_brillo', **ob, pos=[0, 0.42, 0], clip=clip, ventana=[t0, 9.0], siempre=True, tex='estrella', cantidad=6, vida=0.5,
                          forma='caja', caja=[0.18, 0.32, 0.14], vel=[0, 0], tam=[0.06, 0.1], curva=POP,
                          rampa=[[0, [0.6, 1.4, 2.0, 0]], [0.3, [0.6, 1.4, 2.0, 0.8]], [1, [0.4, 1.0, 1.6, 0]]])]
-
-    # ============================ LANZAS DE MAREA: clava la mano, la ola corre bajo el suelo y brotan púas de agua
-    E += [emisor(nombre='clava_charco', nodo='Choque', siempre=False, una_vez=True, umbral=0.25, clip=LANZAS_M, pos=[0, -0.05, 0], sin_escala=True,
-                 plano=True, tex='onda', add=False, cantidad=2, vida=0.6, forma='punto', vel=[0, 0], tam=[0.4, 0.6], curva=[[0, 0.4], [1, 2.8]],
-                 rampa=anillo_r),
-          emisor(nombre='clava_salpica', nodo='Choque', siempre=False, una_vez=True, umbral=0.25, clip=LANZAS_M, pos=[0, -0.04, 0], sin_escala=True,
-                 tex='gota', add=False, cantidad=60, vida=0.6, forma='anillo', anillo=[0.12, 0.0], dir=[0, 1, 0], abre=50, vel=[1.0, 2.2],
-                 grav=[0, -7, 0], tam=[0.03, 0.06], rampa=gota, alinear=True, estira=0.8, est_max=3.5, rot0=False)]
-    ola = dict(nodo='Ola', siempre=False, umbral=0.5)
-    E += [emisor(nombre='ola_gotas', **ola, tex='gota', add=False, cantidad=90, vida=0.5, forma='esfera', radio=0.1, dir=[0, 1, 0], abre=35,
-                 vel=[0.8, 1.6], grav=[0, -7, 0], tam=[0.03, 0.06], rampa=gota, alinear=True, estira=0.8, est_max=3.5, rot0=False),
-          emisor(nombre='ola_espuma', **ola, tex='chorro', add=False, cantidad=36, vida=0.5, forma='esfera', radio=0.08, dir=[0, 1, 0], abre=60,
-                 vel=[0.1, 0.4], tam=[0.12, 0.22], curva=CRECE, rampa=espuma),
-          emisor(nombre='ola_brillo', **ola, tex='suave', cantidad=40, vida=0.3, forma='esfera', radio=0.05, vel=[0, 0.1], tam=[0.2, 0.3],
-                 rampa=r_add([0.2, 0.9, 1.4], 0.7)),
-          emisor(nombre='ola_surco', **ola, plano=True, tex='onda', add=False, cantidad=14, vida=0.55, forma='punto', vel=[0, 0], tam=[0.25, 0.35],
-                 curva=[[0, 0.4], [1, 1.8]], rampa=anillo_r)]
-    # aviso: el suelo burbujea donde van a brotar (se ve venir)
-    lz = dict(nodo='Lanzas', siempre=True, clip=LANZAS_M)
-    E += [emisor(nombre='aviso_anillos', **lz, ventana=[MA.T_CLAVA + 0.05, MA.T_BROTA], pos=[0, 0.012, 0], plano=True, tex='onda', add=False,
-                 cantidad=4, vida=0.3, forma='punto', vel=[0, 0], tam=[1.2, 1.2], curva=[[0, 1.0], [1, 0.35]],
-                 rampa=[[0, [0.85, 0.97, 1.0, 0.0]], [0.3, [0.85, 0.97, 1.0, 0.8]], [1, [0.85, 0.97, 1.0, 0.0]]]),
-          emisor(nombre='aviso_burbujas', **lz, ventana=[MA.T_CLAVA + 0.05, MA.T_BROTA + 0.05], tex='burbuja', add=False, cantidad=40, vida=0.4,
-                 forma='disco', radio=0.38, vel=[0.3, 0.7], tam=[0.04, 0.08], curva=SUBE_BAJA, rampa=burbujas)]
-    H += [halo(nombre='aviso_brillo', **lz, ventana=[MA.T_CLAVA, MA.T_CAEN + 0.2], pos=[0, 0.015, 0], plano=True, tex='suave', tam=1.2,
-               color=[0.08, 0.5, 1.1, 0.35], pulso=0.2, curva_t=[[MA.T_CLAVA, 0.2], [MA.T_BROTA, 1.0], [MA.T_CAEN, 0.8], [MA.T_CAEN + 0.2, 0.0]]),
-          halo(nombre='lanzas_remolino', **lz, ventana=[MA.T_BROTA - 0.1, MA.T_CAEN + 0.15], pos=[0, 0.018, 0], plano=True, tex='remolino', add=False,
-               tam=1.3, color=[0.8, 0.95, 1.0, 0.6], pulso=0.05, gira=-4.0, curva_t=[[MA.T_BROTA - 0.1, 0.3], [MA.T_BROTA, 1.0], [MA.T_CAEN + 0.15, 0.6]])]
-    L += [luz(nodo='Lanzas', pos=[0, 0.5, 0], clip=LANZAS_M, ventana=[MA.T_CLAVA, MA.T_CAEN + 0.25], color=[0.3, 0.85, 1.0], energia=2.2, alcance=2.0,
-              parpadeo=0.2, curva_t=[[MA.T_CLAVA, 0.15], [MA.T_BROTA, 1.0], [MA.T_CAEN, 0.8], [MA.T_CAEN + 0.25, 0.0]])]
-    # brotan: estallido hacia arriba (cuando aparece la lanza del centro)
-    brota = dict(nodo='Lanza0', siempre=False, una_vez=True, umbral=0.05)
-    E += [emisor(nombre='brota_chorro', **brota, tex='gota', add=False, cantidad=150, vida=0.9, forma='disco', radio=0.3, dir=[0, 1, 0], abre=35,
-                 vel=[2.4, 4.6], amort=0.6, grav=[0, -7, 0], tam=[0.04, 0.08], rampa=gota, alinear=True, estira=0.9, est_max=4.5, rot0=False),
-          emisor(nombre='brota_espuma', **brota, tex='chorro', add=False, cantidad=12, vida=0.6, forma='disco', radio=0.3, dir=[0, 1, 0], abre=50,
-                 vel=[0.8, 2.2], amort=2.5, tam=[0.16, 0.26], curva=CRECE, rampa=espuma, alinear=True, estira=0.4, est_max=2.2),
-          emisor(nombre='brota_anillo', **brota, pos=[0, 0.01, 0], sin_escala=True, plano=True, tex='onda', add=False, cantidad=2, vida=0.55,
-                 forma='punto', vel=[0, 0], tam=[0.8, 0.9], curva=[[0, 0.5], [1, 3.2]], rampa=anillo_r),
-          emisor(nombre='brota_destello', **brota, pos=[0, 0.3, 0], sin_escala=True, tex='suave', cantidad=1, vida=0.2, forma='punto', vel=[0, 0],
-                 tam=[1.1, 1.1], rampa=r_flash([0.2, 0.9, 1.6])),
-          emisor(nombre='brota_niebla', **brota, tex='humo', add=False, cantidad=14, vida=1.0, forma='disco', radio=0.35, vel=[0.2, 0.5], amort=1.5,
-                 tam=[0.35, 0.55], curva=CRECE, rampa=AGUA_NIEBLA_R)]
-    # mientras están arriba: el agua corre por las púas y gotea
-    for k in (0, 2, 5):
-        E += [emisor(nombre='lanza_rocio', nodo=f'Lanza{k}', siempre=False, umbral=0.05, pos=[0, 0.6, 0], tex='gota', add=False, cantidad=26, vida=0.45,
-                     forma='esfera', radio=0.08, abre=180, vel=[0.3, 0.8], grav=[0, -6, 0], tam=[0.03, 0.05], rampa=gota, rot0=False),
-              emisor(nombre='lanza_brillo', nodo=f'Lanza{k}', siempre=False, umbral=0.05, pos=[0, 0.4, 0], tex='trazo', cantidad=16, vida=0.3,
-                     forma='esfera', radio=0.05, dir=[0, 1, 0], abre=10, vel=[1.2, 1.8], tam=[0.05, 0.08], rampa=r_add([0.5, 1.6, 2.2], 0.8),
-                     alinear=True, estira=1.0, est_max=5)]
-    # se deshacen en agua
-    cae = dict(nodo='Lanza0', siempre=False, al_apagar=True, umbral=0.05)
-    E += [emisor(nombre='deshace_gotas', **cae, pos=[0, 0.02, 0], sin_escala=True, tex='gota', add=False, cantidad=110, vida=0.7, forma='disco',
-                 radio=0.35, dir=[0, 1, 0], abre=70, vel=[0.6, 1.6], vel_radial=[0.5, 1.2], grav=[0, -7, 0], tam=[0.04, 0.07], rampa=gota,
-                 alinear=True, estira=0.8, est_max=3.5, rot0=False),
-          emisor(nombre='deshace_charco', **cae, pos=[0, 0.01, 0], sin_escala=True, plano=True, tex='onda', add=False, cantidad=2, vida=0.7,
-                 forma='punto', vel=[0, 0], tam=[0.7, 0.9], curva=[[0, 0.5], [1, 3.0]], rampa=anillo_r),
-          emisor(nombre='deshace_espuma', **cae, pos=[0, 0.05, 0], sin_escala=True, tex='chorro', add=False, cantidad=20, vida=0.6, forma='disco',
-                 radio=0.3, vel=[0.1, 0.3], vel_radial=[0.4, 0.9], amort=2.0, tam=[0.2, 0.32], curva=CRECE, rampa=espuma)]
 
     # ============================ BURBUJA ABISAL: la carga con las dos manos, crece y crece, la lanza rapidísimo
     orb = dict(nodo='Orbe', siempre=False, umbral=0.02)
@@ -1187,13 +1146,13 @@ def efectos_marea(A):
           emisor(nombre='orbe_estela_niebla', **orb, clip=ORBE_M, ventana=[2.42, 2.66], tex='humo', add=False, cantidad=60, vida=0.7, forma='esfera',
                  radio=0.2, abre=180, vel=[0.05, 0.2], tam=[0.25, 0.4], curva=CRECE, rampa=AGUA_NIEBLA_R)]
     # impacto de la burbuja abisal (Choque del clip): salpicón enorme
-    E += [emisor(nombre='impacto_onda_suelo', **golpe, clip=ORBE_M, pos=[0, -0.565, 0.12], sin_escala=True, plano=True, tex='onda', add=False, cantidad=3, vida=0.8,
+    E += [emisor(nombre='impacto_onda_suelo', **golpe, pos=[0, -0.565, 0.12], sin_escala=True, plano=True, tex='onda', add=False, cantidad=3, vida=0.8,
                  forma='punto', vel=[0, 0], tam=[0.5, 0.9], curva=[[0, 0.4], [1, 4.0]], rampa=anillo_r),
-          emisor(nombre='impacto_salpicon_grande', **golpe, clip=ORBE_M, tex='gota', add=False, cantidad=70, vida=1.0, forma='esfera', radio=0.2, abre=180,
+          emisor(nombre='impacto_salpicon_grande', **golpe, tex='gota', add=False, cantidad=70, vida=1.0, forma='esfera', radio=0.2, abre=180,
                  vel=[1.6, 3.8], amort=1.0, grav=[0, -7, 0], tam=[0.05, 0.09], rampa=gota, alinear=True, estira=0.9, est_max=4, rot0=False),
-          emisor(nombre='impacto_ola', **golpe, clip=ORBE_M, tex='chorro', add=False, cantidad=12, vida=0.7, forma='esfera', radio=0.2, abre=180,
+          emisor(nombre='impacto_ola', **golpe, tex='chorro', add=False, cantidad=12, vida=0.7, forma='esfera', radio=0.2, abre=180,
                  vel=[1.0, 2.4], amort=2.5, tam=[0.24, 0.4], curva=CRECE, rampa=agua, alinear=True, estira=0.5, est_max=2.5),
-          emisor(nombre='impacto_niebla', **golpe, clip=ORBE_M, tex='humo', add=False, cantidad=10, vida=1.2, forma='esfera', radio=0.2, abre=180,
+          emisor(nombre='impacto_niebla', **golpe, tex='humo', add=False, cantidad=10, vida=1.2, forma='esfera', radio=0.2, abre=180,
                  vel=[0.4, 1.0], amort=2.0, tam=[0.4, 0.65], curva=CRECE, rampa=AGUA_NIEBLA_R)]
 
     # ============================ CAÑÓN DE MAREA: bola que se carga entre las manos y chorro gordo y largo
@@ -1257,4 +1216,200 @@ def efectos_marea(A):
                color=[0.2, 0.9, 1.4, 0.6], pulso=0.3)]
     L += [luz(nodo='Chorro', siempre=False, umbral=0.5, pos=[0, 0.25, 0], color=[0.3, 0.8, 1.0], energia=2.6, alcance=2.0, parpadeo=0.2),
           luz(nodo='ChorroPunta', siempre=False, umbral=0.5, pos=[0, 0, 0], color=[0.3, 0.85, 1.0], energia=3.0, alcance=2.0, parpadeo=0.25)]
+    kit_nuevo(A, MA, P, E, L, H, dict(agua=agua, agua_suave=agua_suave, espuma=espuma, gota=gota, burbujas=burbujas, anillo_r=anillo_r,
+                                       mano_d=mano_d, mano_i=mano_i))
     return dict(emisores=E, luces=L, halos=H)
+
+
+def kit_nuevo(A, MA, P, E, L, H, k_):
+    """Garrazo (básico, con cada mano), Reflujo (se deshace en agua y sale de otro charco) y Cúpula de marea."""
+    agua, agua_suave, espuma, gota, burbujas, anillo_r = (k_[x] for x in ('agua', 'agua_suave', 'espuma', 'gota', 'burbujas', 'anillo_r'))
+    # ============================ GARRAZO: estelas de agua en las cuatro garras y tres tajos de agua al pegar
+    for lado, clip, sg in (('D', GARRA_D, 1.0), ('I', GARRA_I, -1.0)):
+        for k in range(4):
+            gk = dict(nodo=A[f'garra_{lado}{k}'][0], pos=A[f'garra_{lado}{k}'][1], clip=clip, ventana=[0.37, 0.58])
+            E += [emisor(nombre='garra_estela', **gk, tex='trazo', cantidad=70, vida=0.17, forma='punto', vel=[0, 0], tam=[0.07, 0.09],
+                         curva=[[0, 1.0], [1, 0.25]], rampa=r_add([0.35, 1.4, 2.2], 0.9), rot0=False),
+                  emisor(nombre='garra_estela_agua', **gk, tex='chorro', add=False, cantidad=40, vida=0.24, forma='esfera', radio=0.015,
+                         vel=[0.0, 0.08], tam=[0.12, 0.16], curva=[[0, 1.0], [1, 0.35]], rampa=agua, rot0=False)]
+        mano = k_['mano_d'] if lado == 'D' else k_['mano_i']
+        H += [halo(nombre='garra_carga', **mano, clip=clip, ventana=[0.12, 0.5], tam=0.6, color=P['medio'] + [0.75], pulso=0.2,
+                   curva_t=[[0.12, 0.0], [0.34, 1.0], [0.45, 1.35], [0.5, 0.0]])]
+        L += [luz(**mano, clip=clip, ventana=[0.12, 0.5], color=P['luz'], energia=1.4, alcance=1.2, curva_t=[[0.12, 0.0], [0.36, 1.0], [0.5, 0.0]])]
+        E += [emisor(nombre='garra_carga_agua', **mano, clip=clip, ventana=[0.14, 0.4], tex='trazo', cantidad=34, vida=0.3, forma='esfera', radio=0.32,
+                     vel=[0, 0], vel_radial=[-1.1, -0.85], tam=[0.04, 0.06], rampa=r_add([0.3, 1.2, 1.9], 0.85), alinear=True, estira=1.0, est_max=5),
+              emisor(nombre='garra_carga_gotas', **mano, clip=clip, ventana=[0.14, 0.4], tex='chorro', add=False, cantidad=18, vida=0.32, forma='esfera',
+                     radio=0.28, vel=[0, 0], vel_radial=[-0.9, -0.7], tam=[0.07, 0.11], rampa=agua, alinear=True, estira=0.5, est_max=3)]
+        E += [emisor(nombre='garra_gotas', **mano, clip=clip, ventana=[0.42, 0.58], tex='gota', add=False, cantidad=40, vida=0.55,
+                     forma='esfera', radio=0.12, abre=180, vel=[0.5, 1.4], grav=[0, -7, 0], tam=[0.03, 0.05], rampa=gota, rot0=False)]
+        gg = dict(nodo='GolpeGarra', siempre=False, una_vez=True, umbral=0.5, clip=clip)
+        dt = [0.75*sg, -0.55, 0.35]
+        E += [emisor(nombre='garra_salpicon', **gg, tex='gota', add=False, cantidad=70, vida=0.6, forma='esfera', radio=0.08, dir=dt, dir_mundo=False,
+                     abre=70, vel=[1.2, 3.0], grav=[0, -7, 0], tam=[0.035, 0.065], rampa=gota, alinear=True, estira=0.9, est_max=4, rot0=False),
+              emisor(nombre='garra_espuma', **gg, tex='chorro', add=False, cantidad=12, vida=0.45, forma='esfera', radio=0.06, dir=dt, dir_mundo=False,
+                     abre=80, vel=[0.6, 1.4], amort=3.0, tam=[0.16, 0.26], curva=CRECE, rampa=espuma, alinear=True, estira=0.5, est_max=2.2),
+              emisor(nombre='garra_onda', **gg, tex='onda', add=False, cantidad=1, vida=0.28, forma='punto', vel=[0, 0], tam=[0.3, 0.3],
+                     curva=[[0, 0.4], [1, 1.8]], rampa=anillo_r, rot0=False),
+              emisor(nombre='garra_destello', **gg, tex='suave', cantidad=1, vida=0.16, forma='punto', vel=[0, 0], tam=[0.8, 0.8],
+                     rampa=r_flash([0.3, 1.2, 1.9]))]
+        for dy in (-0.09, 0.0, 0.09):       # las tres marcas de las garras: tajos de agua que cruzan
+            E += [emisor(nombre='garra_tajo', **gg, pos=[0, dy, 0], tex='trazo', cantidad=1, vida=0.2, forma='punto', dir=dt, dir_mundo=False,
+                         abre=0, vel=[2.6, 2.6], amort=9.0, tam=[0.11, 0.11], rampa=r_add([0.5, 1.6, 2.3], 0.95), alinear=True, estira=7.0,
+                         est_max=10, rot0=False)]
+        L += [luz(nodo='GolpeGarra', siempre=False, umbral=0.5, clip=clip, color=P['luz'], energia=2.2, alcance=1.8)]
+
+    # ============================ REFLUJO: se derrite en un charco y se vuelve a formar desde otro charco
+    su = dict(nodo=A['suelo'][0], clip=REFL_M)
+    fd0, fd1 = MA.T_FUNDE
+    E += [emisor(nombre='funde_chorros', nodo='Vuelo', clip=REFL_M, ventana=[fd0, fd1], tex='chorro', add=False, cantidad=60, vida=0.3,
+                 forma='superficie', radio=0.36, dir=[0, -1, 0], abre=30, vel=[0.4, 0.9], vel_radial=[0.2, 0.5], grav=[0, -5, 0], tam=[0.12, 0.2],
+                 rampa=agua, alinear=True, estira=0.6, est_max=2.5),
+          emisor(nombre='funde_gotas', nodo='Vuelo', clip=REFL_M, ventana=[fd0 + 0.05, fd1], tex='gota', add=False, cantidad=60, vida=0.5,
+                 forma='esfera', radio=0.4, vel=[0.1, 0.3], vel_radial=[0.6, 1.3], grav=[0, -7, 0], tam=[0.03, 0.06], rampa=gota, alinear=True,
+                 estira=0.8, est_max=3.5, rot0=False)]
+    cae = dict(**su, ventana=[fd1 - 0.04, fd1], una_vez=True, siempre=True)
+    E += [emisor(nombre='funde_salpica', **cae, pos=[0, 0.03, 0], tex='gota', add=False, cantidad=90, vida=0.7, forma='anillo', anillo=[0.45, 0.0],
+                 dir=[0, 1, 0], abre=55, vel=[1.2, 2.6], grav=[0, -7, 0], tam=[0.035, 0.065], rampa=gota, alinear=True, estira=0.8, est_max=3.5,
+                 rot0=False),
+          emisor(nombre='funde_ondas', **cae, pos=[0, 0.012, 0], plano=True, tex='onda', add=False, cantidad=2, vida=0.7, forma='punto', vel=[0, 0],
+                 tam=[0.9, 1.1], curva=[[0, 0.6], [1, 3.0]], rampa=anillo_r),
+          emisor(nombre='funde_espuma', **cae, pos=[0, 0.05, 0], tex='chorro', add=False, cantidad=20, vida=0.6, forma='anillo', anillo=[0.5, 0.0],
+                 vel=[0.05, 0.2], vel_radial=[0.6, 1.2], amort=2.5, tam=[0.2, 0.32], curva=CRECE, rampa=espuma),
+          emisor(nombre='desaparece_burbujas', **su, ventana=[MA.T_DESAPARECE, MA.T_DESAPARECE + 0.04], una_vez=True, siempre=True, pos=[0, 0.03, 0],
+                 tex='burbuja', add=False, cantidad=26, vida=0.6, forma='disco', radio=0.55, dir=[0, 1, 0], abre=15, vel=[0.5, 1.2], tam=[0.05, 0.1],
+                 curva=SUBE_BAJA, rampa=burbujas)]
+    H += [halo(nombre='funde_brillo', **su, ventana=[fd0, MA.T_SALTO - 0.06], pos=[0, 0.015, 0], plano=True, tex='suave', tam=1.8,
+               color=[0.08, 0.5, 1.1, 0.45], pulso=0.15, curva_t=[[fd0, 0.0], [fd1, 1.0], [MA.T_SALTO - 0.06, 0.4]])]
+    # el charco viejo queda en el mundo (partículas sueltas que nacen justo antes del salto) y se seca
+    vj = dict(**su, ventana=[MA.T_SALTO - 0.055, MA.T_SALTO - 0.025], una_vez=True, siempre=True)
+    E += [emisor(nombre='charco_viejo', **vj, pos=[0, 0.008, 0], plano=True, tex='charco', add=False, cantidad=1, vida=1.7, forma='punto', vel=[0, 0],
+                 tam=[1.95, 1.95], curva=[[0, 1.0], [1, 0.72]], rampa=[[0, [0.45, 0.82, 1.0, 0.85]], [0.5, [0.45, 0.82, 1.0, 0.6]], [1, [0.45, 0.82, 1.0, 0.0]]],
+                 rot0=False),
+          emisor(nombre='charco_viejo_borde', **vj, pos=[0, 0.01, 0], plano=True, tex='onda', add=False, cantidad=1, vida=0.9, forma='punto', vel=[0, 0],
+                 tam=[1.7, 1.7], curva=[[0, 1.0], [1, 1.25]], rampa=[[0, [0.8, 0.95, 1.0, 0.3]], [1, [0.8, 0.95, 1.0, 0.0]]], rot0=False),
+          emisor(nombre='charco_viejo_brillo', **vj, pos=[0, 0.012, 0], plano=True, tex='suave', cantidad=1, vida=1.2, forma='punto', vel=[0, 0],
+                 tam=[1.6, 1.6], rampa=[[0, [0.1, 0.5, 1.0, 0.5]], [1, [0.05, 0.3, 0.8, 0.0]]], rot0=False),
+          emisor(nombre='charco_viejo_burbujas', **vj, pos=[0, 0.02, 0], tex='burbuja', add=False, cantidad=18, vida=1.3, forma='disco', radio=0.75,
+                 vel=[0.05, 0.15], tam=[0.04, 0.08], curva=SUBE_BAJA, rampa=burbujas),
+          emisor(nombre='charco_viejo_ondas', **vj, pos=[0, 0.013, 0], plano=True, tex='onda', add=False, cantidad=3, vida=1.1, forma='disco', radio=0.5,
+                 vel=[0, 0], tam=[0.3, 0.5], curva=[[0, 0.5], [1, 2.4]], rampa=anillo_r)]
+    # llega: el agua corre por el suelo hacia el charco nuevo, burbujea, sube una columna y se forma
+    va = [MA.T_SALTO + 0.02, MA.T_FORMA[0] + 0.02]; vc = [MA.T_FORMA[0] - 0.04, MA.T_FORMA[1]]
+    E += [emisor(nombre='llega_converge', **su, ventana=va, siempre=True, pos=[0, 0.05, 0], tex='chorro', add=False, cantidad=80, vida=0.42,
+                 forma='anillo', anillo=[1.25, 0.04], vel=[0, 0.05], vel_radial=[-2.6, -2.0], tam=[0.12, 0.2], rampa=agua, alinear=True, estira=0.6,
+                 est_max=2.5),
+          emisor(nombre='llega_converge_brillo', **su, ventana=va, siempre=True, pos=[0, 0.06, 0], tex='trazo', cantidad=50, vida=0.4, forma='anillo',
+                 anillo=[1.25, 0.04], vel=[0, 0.05], vel_radial=[-2.8, -2.2], tam=[0.05, 0.08], rampa=r_add([0.3, 1.2, 1.9], 0.85), alinear=True,
+                 estira=1.0, est_max=5),
+          emisor(nombre='llega_burbujas', **su, ventana=[MA.T_SALTO + 0.05, MA.T_FORMA[0] + 0.1], siempre=True, pos=[0, 0.02, 0], tex='burbuja',
+                 add=False, cantidad=30, vida=0.5, forma='disco', radio=0.6, vel=[0.3, 0.7], tam=[0.05, 0.09], curva=SUBE_BAJA, rampa=burbujas),
+          emisor(nombre='llega_columna', **su, ventana=vc, siempre=True, pos=[0, 0.03, 0], tex='chorro', add=False, cantidad=110, vida=0.42,
+                 forma='disco', radio=0.32, dir=[0, 1, 0], abre=12, vel=[2.2, 3.4], amort=1.5, tam=[0.16, 0.26], rampa=agua, alinear=True,
+                 estira=0.5, est_max=2.8),
+          emisor(nombre='llega_columna_brillo', **su, ventana=vc, siempre=True, pos=[0, 0.03, 0], tex='trazo', cantidad=60, vida=0.35, forma='disco',
+                 radio=0.28, dir=[0, 1, 0], abre=8, vel=[2.8, 3.8], amort=1.2, tam=[0.05, 0.08], rampa=r_add([0.4, 1.4, 2.1], 0.9), alinear=True,
+                 estira=1.0, est_max=6),
+          emisor(nombre='llega_rocio', **su, ventana=[MA.T_FORMA[0] - 0.02, MA.T_FORMA[1] - 0.05], siempre=True, pos=[0, 0.05, 0], tex='gota',
+                 add=False, cantidad=60, vida=0.7, forma='disco', radio=0.35, dir=[0, 1, 0], abre=28, vel=[1.4, 2.8], grav=[0, -7, 0],
+                 tam=[0.03, 0.06], rampa=gota, alinear=True, estira=0.8, est_max=3.5, rot0=False)]
+    tf = MA.T_FORMA[1]
+    fo = dict(clip=REFL_M, ventana=[tf, tf + 0.03], una_vez=True, siempre=True)
+    E += [emisor(nombre='llega_forma_gotas', nodo='Vuelo', **fo, tex='gota', add=False, cantidad=90, vida=0.7, forma='esfera', radio=0.35,
+                 vel=[0.1, 0.4], vel_radial=[1.3, 2.6], grav=[0, -7, 0], tam=[0.035, 0.065], rampa=gota, alinear=True, estira=0.8, est_max=3.5,
+                 rot0=False),
+          emisor(nombre='llega_forma_anillo', nodo=A['suelo'][0], **fo, pos=[0, 0.012, 0], plano=True, tex='onda', add=False, cantidad=2, vida=0.7,
+                 forma='punto', vel=[0, 0], tam=[1.0, 1.2], curva=[[0, 0.6], [1, 2.8]], rampa=anillo_r),
+          emisor(nombre='llega_forma_destello', nodo='Vuelo', **fo, tex='suave', cantidad=1, vida=0.22, forma='punto', vel=[0, 0], tam=[1.6, 1.6],
+                 rampa=r_flash([0.3, 1.1, 1.8]))]
+    H += [halo(nombre='llega_brillo', **su, ventana=[MA.T_SALTO, 1.5], pos=[0, 0.015, 0], plano=True, tex='suave', tam=1.9, color=[0.08, 0.5, 1.1, 0.5],
+               pulso=0.15, curva_t=[[MA.T_SALTO, 0.0], [0.8, 1.0], [1.22, 1.0], [1.5, 0.0]])]
+    L += [luz(**su, pos=[0, 0.35, 0], ventana=[MA.T_SALTO, 1.5], color=[0.3, 0.8, 1.0], energia=2.4, alcance=2.0, parpadeo=0.15,
+              curva_t=[[MA.T_SALTO, 0.0], [0.85, 1.0], [1.25, 1.2], [1.5, 0.0]])]
+
+    # ============================ CÚPULA DE MAREA: agua que corre por la cúpula, ondas donde le pegan, revienta y empuja
+    R = MA.R_CUPULA; Hc = MA.H_CUPULA
+    cp = dict(nodo='Cupula', siempre=False, umbral=0.05)
+    H += [halo(nombre='cupula_borde', **cp, con_nodo='libre', tex='burbuja', add=False, tam=2.12*R, color=[0.85, 0.97, 1.0, 0.85], pulso=0.03),
+          halo(nombre='cupula_aro', **cp, con_nodo='libre', tex='anillo', tam=2.05*R, color=[0.15, 0.7, 1.1, 0.5], pulso=0.12),
+          halo(nombre='cupula_luz', **cp, con_nodo='libre', tex='suave', tam=2.6*R, color=[0.05, 0.35, 0.8, 0.3], pulso=0.1)]
+    E += [emisor(nombre='cupula_corriente', **cp, local=True, gira=1.6, tex='chorro', add=False, cantidad=110, vida=0.8, forma='superficie',
+                 radio=R*0.99, vel=[0, 0], tam=[0.24, 0.36], rampa=agua_suave, alinear=True, estira=0.5, est_max=2.4),
+          emisor(nombre='cupula_brillos', **cp, local=True, gira=1.6, tex='trazo', cantidad=44, vida=0.55, forma='superficie', radio=R, vel=[0, 0],
+                 tam=[0.12, 0.2], rampa=r_add([0.4, 1.3, 1.9], 0.7), alinear=True, estira=1.0, est_max=4),
+          emisor(nombre='cupula_destellos', **cp, local=True, tex='estrella', cantidad=14, vida=0.45, forma='superficie', radio=R, vel=[0, 0],
+                 tam=[0.16, 0.26], curva=POP, rampa=[[0, [1.6, 2.2, 2.6, 0]], [0.3, [1.6, 2.2, 2.6, 0.9]], [1, [1.0, 1.6, 2.2, 0]]]),
+          emisor(nombre='cupula_burbujitas', **cp, local=True, pos=[0, -0.75, 0], tex='burbuja', add=False, cantidad=26, vida=1.4, forma='disco',
+                 radio=0.7, vel=[0.5, 0.9], tam=[0.05, 0.1], curva=SUBE_BAJA, rampa=burbujas, turb=0.04)]
+    cb = dict(nodo='Cupula', siempre=False, umbral=0.9)
+    rb = math.sqrt(max(0.0, R*R - Hc*Hc))
+    E += [emisor(nombre='cupula_base_espuma', **cb, pos=[0, -Hc + 0.03, 0], sin_escala=True, tex='chorro', add=False, cantidad=30, vida=0.6,
+                 forma='anillo', anillo=[rb + 0.05, 0.0], vel=[0.05, 0.15], vel_radial=[0.1, 0.3], tam=[0.14, 0.22], curva=CRECE, rampa=espuma),
+          emisor(nombre='cupula_base_ondas', **cb, pos=[0, -Hc + 0.012, 0], sin_escala=True, plano=True, tex='onda', add=False, cantidad=4, vida=1.2,
+                 forma='punto', vel=[0, 0], tam=[0.8, 0.9], curva=[[0, 0.7], [1, 2.6]],
+                 rampa=[[0, [0.85, 0.97, 1.0, 0.0]], [0.15, [0.85, 0.97, 1.0, 0.5]], [1, [0.85, 0.97, 1.0, 0.0]]])]
+    L += [luz(**cp, color=[0.3, 0.8, 1.0], energia=2.4, alcance=2.6, parpadeo=0.1)]
+    # sale: el agua sube del suelo y el núcleo infla la cúpula
+    sc = dict(nodo=A['suelo'][0], clip=CUP_M, ventana=[0.05, MA.T_CRECE_C[1]], siempre=True)
+    E += [emisor(nombre='cupula_sube_agua', **sc, pos=[0, 0.04, 0], tex='chorro', add=False, cantidad=70, vida=0.45, forma='anillo', anillo=[0.95, 0.03],
+                 dir=[0, 1, 0], abre=15, vel=[1.6, 2.6], vel_radial=[-0.8, -0.4], amort=1.2, tam=[0.14, 0.22], rampa=agua, alinear=True, estira=0.5,
+                 est_max=2.6),
+          emisor(nombre='cupula_sube_brillo', **sc, pos=[0, 0.05, 0], tex='trazo', cantidad=40, vida=0.4, forma='anillo', anillo=[0.95, 0.03],
+                 dir=[0, 1, 0], abre=12, vel=[2.0, 3.0], vel_radial=[-0.8, -0.4], tam=[0.05, 0.08], rampa=r_add([0.4, 1.4, 2.1], 0.9), alinear=True,
+                 estira=1.0, est_max=6),
+          emisor(nombre='cupula_nace', **cp, una_vez=True, tex='gota', add=False, cantidad=50, vida=0.5, forma='esfera', radio=0.1, abre=180,
+                 vel=[0.8, 1.8], grav=[0, -6, 0], tam=[0.035, 0.06], rampa=gota, alinear=True, estira=0.8, est_max=3.5, rot0=False),
+          emisor(nombre='cupula_nace_onda', **cp, una_vez=True, sin_escala=True, pos=[0, -Hc + 0.012, 0], plano=True, tex='onda', add=False,
+                 cantidad=2, vida=0.6, forma='punto', vel=[0, 0], tam=[0.6, 0.8], curva=[[0, 0.6], [1, 3.4]], rampa=anillo_r)]
+    H += [halo(nombre='cupula_nucleo', nodo='Nucleo', clip=CUP_M, ventana=[0.15, 0.75], tex='destello', tam=1.4, color=[0.6, 1.5, 2.2, 0.8],
+               pulso=0.2, curva_t=[[0.15, 0.0], [0.35, 1.0], [0.6, 0.6], [0.75, 0.0]])]
+    # donde le pegan: onda sobre la cúpula, aro de luz, gotas y destello
+    for k in range(len(MA.ASEDIO)):
+        ok_ = dict(nodo=f'OndaCupula{k}', siempre=False, una_vez=True, umbral=0.5, clip=CUP_M)
+        E += [emisor(nombre='cupula_golpe_onda', **ok_, plano=True, plano_nodo=True, tex='onda', add=False, cantidad=2, vida=0.5, forma='punto',
+                     vel=[0, 0], tam=[0.35, 0.45], curva=[[0, 0.4], [1, 2.2]], rampa=[[0, [0.85, 0.97, 1.0, 0.95]], [1, [0.85, 0.97, 1.0, 0.0]]],
+                     rot0=False),
+              emisor(nombre='cupula_golpe_aro', **ok_, plano=True, plano_nodo=True, tex='anillo', cantidad=1, vida=0.35, forma='punto', vel=[0, 0],
+                     tam=[0.3, 0.3], curva=[[0, 0.5], [1, 2.6]], rampa=[[0, [0.3, 1.2, 1.9, 0.9]], [1, [0.1, 0.6, 1.2, 0.0]]], rot0=False),
+              emisor(nombre='cupula_golpe_gotas', **ok_, tex='gota', add=False, cantidad=40, vida=0.55, forma='esfera', radio=0.05, dir=[0, 1, 0],
+                     dir_mundo=False, abre=55, vel=[1.0, 2.2], grav=[0, -7, 0], tam=[0.03, 0.055], rampa=gota, alinear=True, estira=0.8, est_max=3.5,
+                     rot0=False),
+              emisor(nombre='cupula_golpe_destello', **ok_, tex='suave', cantidad=1, vida=0.18, forma='punto', vel=[0, 0], tam=[0.7, 0.7],
+                     rampa=r_flash([0.3, 1.2, 1.9]))]
+        L += [luz(nodo=f'OndaCupula{k}', siempre=False, umbral=0.5, clip=CUP_M, color=[0.3, 0.85, 1.0], energia=1.8, alcance=1.4)]
+    # se hincha (junta agua) y revienta: gotas, ola por el suelo, aro gigante, destello y niebla
+    E += [emisor(nombre='cupula_carga', nodo='Cupula', clip=CUP_M, ventana=[MA.T_HINCHA_C - 0.05, MA.T_REVIENTA_C], siempre=True, tex='trazo',
+                 cantidad=70, vida=0.35, forma='superficie', radio=R*1.5, vel=[0, 0], vel_radial=[-2.4, -1.9], tam=[0.06, 0.09],
+                 rampa=r_add([0.3, 1.2, 1.9], 0.85), alinear=True, estira=1.0, est_max=5)]
+    H += [halo(nombre='cupula_carga_luz', nodo='Cupula', clip=CUP_M, ventana=[MA.T_HINCHA_C - 0.1, MA.T_SE_VA_C], tex='suave', tam=2.6*R,
+               color=[0.15, 0.7, 1.3, 0.45], pulso=0.25, curva_t=[[MA.T_HINCHA_C - 0.1, 0.0], [MA.T_REVIENTA_C, 1.2], [MA.T_SE_VA_C, 0.0]])]
+    rv = dict(nodo='Cupula', siempre=False, al_apagar=True, umbral=0.05)
+    E += [emisor(nombre='cupula_revienta_gotas', **rv, tex='gota', add=False, cantidad=280, vida=1.1, forma='superficie', radio=R*1.3, vel=[0.3, 1.2],
+                 vel_radial=[3.2, 6.0], amort=0.7, grav=[0, -8, 0], tam=[0.045, 0.09], rampa=gota, alinear=True, estira=0.9, est_max=4.5, rot0=False),
+          emisor(nombre='cupula_revienta_ola', **rv, pos=[0, -Hc + 0.06, 0], sin_escala=True, tex='chorro', add=False, cantidad=60, vida=0.75,
+                 forma='anillo', anillo=[1.1, 0.04], vel=[0.1, 0.5], vel_radial=[3.5, 5.0], amort=1.8, tam=[0.22, 0.36], curva=CRECE, rampa=agua_suave,
+                 alinear=True, estira=0.5, est_max=2.4),
+          emisor(nombre='cupula_revienta_anillo', **rv, pos=[0, -Hc + 0.012, 0], sin_escala=True, plano=True, tex='onda', add=False, cantidad=3,
+                 vida=0.95, forma='punto', vel=[0, 0], tam=[1.4, 1.8], curva=[[0, 0.7], [1, 4.2]], rampa=anillo_r),
+          emisor(nombre='cupula_revienta_onda', **rv, tex='onda', add=False, cantidad=1, vida=0.35, forma='punto', vel=[0, 0], tam=[2.4, 2.4],
+                 curva=[[0, 0.9], [1, 2.4]], rampa=anillo_r, rot0=False),
+          emisor(nombre='cupula_revienta_destello', **rv, tex='suave', cantidad=1, vida=0.28, forma='punto', vel=[0, 0], tam=[3.2, 3.2],
+                 rampa=r_flash([0.5, 1.5, 2.2])),
+          emisor(nombre='cupula_revienta_niebla', **rv, tex='humo', add=False, cantidad=14, vida=1.2, forma='superficie', radio=R*1.2,
+                 vel=[0.05, 0.2], vel_radial=[0.8, 1.6], amort=1.6, tam=[0.5, 0.85], curva=CRECE, rampa=AGUA_NIEBLA_R),
+          emisor(nombre='cupula_revienta_espuma', **rv, tex='chorro', add=False, cantidad=24, vida=0.6, forma='superficie', radio=R*1.3,
+                 vel=[0.1, 0.4], vel_radial=[1.5, 2.8], amort=2.2, tam=[0.2, 0.32], curva=CRECE, rampa=agua, alinear=True, estira=0.5, est_max=2.2)]
+    L += [luz(nodo='Cupula', clip=CUP_M, ventana=[MA.T_REVIENTA_C, MA.T_REVIENTA_C + 0.35], color=[0.4, 0.9, 1.0], energia=5.0, alcance=4.0,
+              curva_t=[[MA.T_REVIENTA_C, 0.3], [MA.T_SE_VA_C, 1.0], [MA.T_REVIENTA_C + 0.35, 0.0]])]
+    # demostración: los gatos empujados salen mojados, gotean en el aire y salpican al caer
+    if 'cuerpo_objetivo' in A:
+        tc = MA.T_REVIENTA_C + MA.T_VUELO_C
+        for nb in ('Blanco', 'Blanco1', 'Blanco2'):
+            E += [emisor(nombre='empujado_gotas', nodo=nb, pos=[0, 0.45, 0], clip=CUP_M, ventana=[MA.T_REVIENTA_C + 0.02, tc], siempre=True,
+                         tex='gota', add=False, cantidad=30, vida=0.5, forma='caja', caja=[0.18, 0.3, 0.14], vel=[0, 0.1], grav=[0, -6, 0],
+                         tam=[0.03, 0.05], rampa=gota, rot0=False),
+                  emisor(nombre='empujado_cae_charco', nodo=nb, pos=[0, 0.01, 0], clip=CUP_M, ventana=[tc, tc + 0.1], siempre=True, una_vez=True,
+                         plano=True, tex='onda', add=False, cantidad=2, vida=0.7, forma='punto', vel=[0, 0], tam=[0.5, 0.7], curva=[[0, 0.5], [1, 2.6]],
+                         rampa=anillo_r),
+                  emisor(nombre='empujado_cae_salpica', nodo=nb, pos=[0, 0.03, 0], clip=CUP_M, ventana=[tc, tc + 0.1], siempre=True, una_vez=True,
+                         tex='gota', add=False, cantidad=40, vida=0.6, forma='anillo', anillo=[0.2, 0.0], dir=[0, 1, 0], abre=45, vel=[0.8, 1.6],
+                         grav=[0, -7, 0], tam=[0.03, 0.06], rampa=gota, alinear=True, estira=0.8, est_max=3.5, rot0=False)]

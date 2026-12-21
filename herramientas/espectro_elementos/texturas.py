@@ -1,9 +1,8 @@
-import sys
 """Texturas de partículas (blanco con alfa; el color lo pone cada partícula)."""
 import numpy as np, math
 from PIL import Image
 NOMBRES = ['suave', 'llama', 'humo', 'chispa', 'gota', 'copo', 'hoja', 'estrella', 'anillo', 'burbuja',
-           'trazo', 'onda', 'remolino', 'runas', 'escarcha', 'cristal', 'destello', 'chorro', 'cuadricula']
+           'trazo', 'onda', 'remolino', 'runas', 'escarcha', 'cristal', 'destello', 'chorro', 'cuadricula', 'charco']
 
 def _malla(n):
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
@@ -186,6 +185,13 @@ def textura(nombre, n=128):
         u = (x + 1)/2*4; v = (y + 1)/2*4
         du = np.abs(u - np.round(u)); dv = np.abs(v - np.round(v))
         a = np.clip(1 - np.minimum(du, dv)/0.05, 0, 1)**1.5
+    elif nombre == 'charco':
+        # charco de agua con el borde irregular: adentro translúcido, el borde más marcado (como el del espectro)
+        th = np.arctan2(y, x)
+        R = 0.8 + 0.07*np.sin(5*th + 1.0) + 0.05*np.sin(9*th + 2.3) + 0.03*np.sin(14*th + 0.4)
+        d = r/R
+        a = np.clip((1 - d)/0.06, 0, 1)*(0.55 + 0.45*np.clip((d - 0.72)/0.28, 0, 1))
+        rgb = rgb*(0.82 + 0.18*np.clip((d - 0.78)/0.22, 0, 1))[..., None]
     return np.concatenate([rgb, a[..., None]], -1).astype(np.float32)
 
 def guardar(carpeta, n=128):
@@ -199,9 +205,8 @@ def para_c(n=128):
     return np.ascontiguousarray(np.stack([textura(nm, n) for nm in NOMBRES]).astype(np.float32))
 
 if __name__ == '__main__':
-    carpeta = sys.argv[1] if len(sys.argv) > 1 else '/tmp/espectro/tex'
-    guardar(carpeta)
-    ims = [Image.open(f'{carpeta}/{nm}.png') for nm in NOMBRES]
+    guardar('/tmp/espectro/tex')
+    ims = [Image.open(f'/tmp/espectro/tex/{nm}.png') for nm in NOMBRES]
     o = Image.new('RGBA', (128*9, 256), (40, 50, 70, 255))
     for k, i in enumerate(ims): o.alpha_composite(i, (128*(k % 9), 128*(k//9)))
-    o.save(f'{carpeta}/todas.png')
+    o.save('/tmp/espectro/tex/todas.png')

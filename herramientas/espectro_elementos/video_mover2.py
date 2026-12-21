@@ -146,7 +146,7 @@ ESCENAS = [escena_orbe, escena_rayo]
 
 def preparar(e):
     CTX = E2.Ctx(f'{BASE}/src/Godot/Demo.glb'); A = vfx.anclas_cuerpo(CTX)
-    esc_b = Escena(f'{BASE}/v5/Demo_Agua.glb')
+    esc_b = Escena(f'{BASE}/v6/Demo_Agua.glb')
     ts, Ss, Cs, gc = e['sim']
     col = Juego(esc_b, e['clip'], ts, Ss, Cs, gc)
     sim = vfx.Simulador(col, vfx.efectos_de('Agua', A, version=5), fps=FPS); sim.fijar(e['clip'])
