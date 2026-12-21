@@ -22,6 +22,16 @@ CAM_LANZAS = camara(giro=-1.25, altura=0.22, distancia=4.6, foco=(0, 0.7, 1.0))
 SEGMENTOS = [('Lanzas_de_marea', 0.3, 3.05, CAM_LANZAS, 'LANZAS DE MAREA  ·  clava la mano y brotan púas de agua bajo el oponente',
               'lo levantan en el aire; antes el suelo burbujea donde van a salir, así se puede esquivar')]
 
+def piso():
+    """Baldosas de 1 m (en losas de 4 m), igual que en video_mover2."""
+    out = []; y = 0.002
+    for i in range(-3, 3):
+        for k in range(-3, 3):
+            x0, z0 = i*4.0, k*4.0
+            esq = [np.array([x0, y, z0]), np.array([x0 + 4, y, z0]), np.array([x0 + 4, y, z0 + 4]), np.array([x0, y, z0 + 4])]
+            out.append((esq, vfx.TEX['cuadricula'], [0.7, 0.82, 1.0, 0.16], False))
+    return out
+
 def escena(salida, cuales=None):
     CTX = E2.Ctx(f'{BASE}/src/Godot/Demo.glb'); A = vfx.anclas_cuerpo(CTX)
     esc = Escena(f'{BASE}/v5/Demo_Agua.glb')
@@ -37,7 +47,7 @@ def escena(salida, cuales=None):
         for k in range(n):
             t = t0 + k/FPS
             P, planos = sim.particulas(t)
-            im = Image.fromarray(render(esc, esc.pose(an, t), W=W, H=H, cam=cam, particulas=P, planos=planos, luces=sim.luces(t)))
+            im = Image.fromarray(render(esc, esc.pose(an, t), W=W, H=H, cam=cam, particulas=P, planos=piso() + planos, luces=sim.luces(t)))
             d = ImageDraw.Draw(im)
             d.text((40, 34), 'Espectro de la Marea', font=f1, fill=(240, 243, 250))
             d.text((42, 80), 'AGUA', font=f2, fill=(47, 224, 208))
