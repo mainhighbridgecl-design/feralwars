@@ -17,6 +17,12 @@ var _actual := -1
 var _maximo := -1
 var _panel: Control
 var _linea: ColorRect
+## Placa del rival nueva (juego/hud/placa_rival.gd): tamaño propio en PC y en celular.
+const PlacaRival := preload("res://juego/hud/placa_rival.gd")
+const PLACA_PC := {"escala": 0.86}
+const PLACA_CELULAR := {"escala": 1.1}
+var placa: Control = null
+var _alto_panel := 92.0
 
 func _placa(padre: Control, pos: Vector2, tam: Vector2) -> Panel:
 	var placa := Panel.new()
@@ -94,7 +100,26 @@ func _ready() -> void:
 		marca.color = Color("0b172dab")
 		marca.mouse_filter = MOUSE_FILTER_IGNORE
 		_panel.add_child(marca)
+	_armar_placa()
 	set_process(false)
+
+
+## La barra plana del rival queda escondida y en su lugar va la placa con medallón, líquido y estados.
+func _armar_placa() -> void:
+	var c: Dictionary = PLACA_CELULAR if hud.tactil() else PLACA_PC
+	var e := float(c.escala)
+	for h in _panel.get_children():
+		(h as CanvasItem).visible = false
+	_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	placa = Control.new()
+	placa.set_script(PlacaRival)
+	placa.name = "PlacaRival"
+	placa.scale = Vector2(e, e)
+	_panel.add_child(placa)
+	var ancho: float = PlacaRival.TAM.x * e
+	_alto_panel = PlacaRival.TAM.y * e
+	_panel.offset_left = -ancho / 2.0
+	_panel.offset_right = ancho / 2.0
 
 func _zona_segura() -> void:
 	var segura := DisplayServer.get_display_safe_area()
@@ -158,7 +183,7 @@ func enfocar(o: Node, _danio: int) -> void:
 	_fijo = o.get_parent().get_script() == preload("res://juego3d/astra/caverna.gd")
 	var arriba := 98.0 if _fijo else 26.0
 	_panel.offset_top = arriba
-	_panel.offset_bottom = arriba+92
+	_panel.offset_bottom = arriba+_alto_panel
 	if o!=objetivo:
 		if _caida:
 			_caida.kill()
@@ -169,6 +194,10 @@ func enfocar(o: Node, _danio: int) -> void:
 		salud.value = o.vida
 		vida_anterior.max_value = o.vida_max
 		vida_anterior.value = o.vida
+		if placa != null:
+			var prog = hud.get("progreso")
+			placa.nivel_jugador = int(prog.nivel) if prog != null else 0
+			placa.poner_objetivo(o)
 	objetivo = o
 	_tiempo = 4.0
 	_panel.show()
@@ -193,6 +222,8 @@ func _process(delta: float) -> void:
 			_caida.tween_property(vida_anterior,"value",salud.value,0.32).set_delay(0.12)
 		else:
 			vida_anterior.value = salud.value
+	if placa != null:
+		placa.actualizar(objetivo)
 	var texto := "%d%%" % ceili(salud.ratio*100.0)
 	if porcentaje.text!=texto:
 		porcentaje.text = texto

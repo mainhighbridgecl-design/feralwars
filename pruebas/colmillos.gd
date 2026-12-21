@@ -140,6 +140,28 @@ func _ready():
 		hud.colmillos._detalle = 0.01
 		await cuadros(2)
 		assert(not hud.colmillos._panel_detalle.visible and hud.colmillos.texto_vida.text == "1.820")
+	# placa del rival: nombre, rango, nivel, vida con herida dorada, escudo y estados
+	var placa: Control = hud.astra.placa
+	assert(placa != null and placa.nombre.text == str(jefe.datos.nombre) and placa.rango.text == "JEFE")
+	jefe.vida = jefe.vida_max * 0.63
+	await cuadros(3)
+	assert(placa.porcentaje.text == "63%")
+	jefe.vida = jefe.vida_max * 0.41
+	await cuadros(1)
+	assert(placa._rastro > 0.6)
+	await foto_de(carpeta, pre + "8_rival_golpe")
+	await cuadros(60)
+	var est := Estados.de(jefe)
+	est.aplicar("quemado", 6.0, 120.0)
+	est.aplicar("congelado", 4.0)
+	est.aplicar("marcado", 5.0, 15.0)
+	est.escudo(jefe.vida_max * 0.12, 8.0)
+	await cuadros(5)
+	assert(placa._estados.get_child_count() == 3)
+	await foto_de(carpeta, pre + "9_rival_estados")
+	jefe.vida = jefe.vida_max * 0.14
+	await cuadros(40)
+	await foto_de(carpeta, pre + "10_rival_baja")
 	if carpeta != "" and OS.get_environment("VIDEO") == "1":
 		hud.poner_vida(2100, 2400)
 		await cuadros(30)
