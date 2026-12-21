@@ -99,6 +99,28 @@ def toque(base):
         poner(y, gotita(), t + rng.uniform(0, 0.08), 0.18)
     return nivel(y, base)
 
+def lanzas(base):
+    """Lanzas de marea: brazo, mano que se clava, ola bajo el suelo, burbujeo de aviso, estallido de púas, caída."""
+    D = 3.2; y = np.zeros(int(D*SR))
+    T_CLAVA, T_BROTA, T_CAEN, T_ATERRIZA = 1.27, 1.53, 1.95, 1.55 + 2*math.sqrt(2*9.8*0.75)/9.8
+    poner(y, pasa(base, 1000), 0.0, 0.8)                                                            # la voz y el brazo del espectro
+    poner(y, np.sin(2*np.pi*55*np.arange(int(0.3*SR))/SR)*env(int(0.3*SR), 0.002, 0.09), T_CLAVA, 1.3)   # clava la mano
+    poner(y, chapoteo(0.45, 3000), T_CLAVA, 0.8)
+    poner(y, soplo(T_BROTA - T_CLAVA + 0.05, 300, 1400)*1.6, T_CLAVA, 0.6)                          # la ola corre bajo el suelo
+    for t0 in np.arange(T_CLAVA + 0.06, T_BROTA, 0.03):                                             # el suelo burbujea (aviso)
+        poner(y, burbujita(rng.uniform(300, 700)), t0 + rng.uniform(0, 0.02), 0.25)
+    poner(y, np.sin(2*np.pi*48*np.arange(int(0.35*SR))/SR)*env(int(0.35*SR), 0.002, 0.12), T_BROTA, 1.4)  # brotan las púas
+    poner(y, chapoteo(0.9, 5000), T_BROTA, 1.3)
+    poner(y, soplo(0.3, 600, 3500)*1.5, T_BROTA, 0.7)
+    n = int((T_CAEN - T_BROTA)*SR)
+    poner(y, banda(ruido(n), 250, 1200)*env(n, 0.02, 0.4), T_BROTA + 0.05, 0.35)                     # agua que corre por las púas
+    poner(y, chapoteo(0.6, 3500), T_CAEN + 0.03, 0.8)                                               # se deshacen en agua
+    poner(y, np.sin(2*np.pi*85*np.arange(int(0.2*SR))/SR)*env(int(0.2*SR), 0.002, 0.05), T_ATERRIZA, 0.9)   # cae el oponente
+    poner(y, chapoteo(0.35, 3000, False), T_ATERRIZA, 0.5)
+    for t0 in np.arange(T_ATERRIZA + 0.1, D - 0.1, 0.15):
+        poner(y, gotita(), t0 + rng.uniform(0, 0.06), 0.15)
+    return nivel(y, base)
+
 def burbuja_abisal(base):
     D = 6.2; y = np.zeros(int(D*SR))
     # cuerpo del espectro: el original con los tiempos nuevos del clip (carga estirada, lanzamiento comprimido)
@@ -161,7 +183,7 @@ def canon(base):
 if __name__ == '__main__':
     ent, sal = sys.argv[1], sys.argv[2]
     os.makedirs(sal, exist_ok=True)
-    escribir(os.path.join(sal, 'Toque_de_la_muerte.wav'), toque(leer(os.path.join(ent, 'Toque_de_la_muerte.wav'))))
+    escribir(os.path.join(sal, 'Lanzas_de_marea.wav'), lanzas(leer(os.path.join(ent, 'Toque_de_la_muerte.wav'))))
     escribir(os.path.join(sal, 'Burbuja_abisal.wav'), burbuja_abisal(leer(os.path.join(ent, 'Orbe_de_tormenta.wav'))))
     escribir(os.path.join(sal, 'Canon_de_marea.wav'), canon(leer(os.path.join(ent, 'Drenaje_vital.wav'))))
     for f in sorted(os.listdir(sal)):

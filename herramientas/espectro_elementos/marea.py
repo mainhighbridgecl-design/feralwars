@@ -1,7 +1,7 @@
 """Espectro de la Marea v5: habilidades propias del agua (pedido del usuario, 21 dic 2026).
 
-- Toque de la muerte: se acerca, toca y encierra al objetivo en una burbuja de agua que lo levanta y lo deja
-  aturdido unos 2 s en el aire; la burbuja revienta, el objetivo cae y queda «Mojado».
+- Lanzas de marea (reemplaza al toque de la muerte): clava la mano en el suelo, una ola corre bajo tierra hasta el
+  oponente y de ahí brotan púas de agua que lo levantan; caen deshechas en agua y el oponente cae.
 - Burbuja abisal (antes Orbe de la marea): carga una burbuja con las dos manos adelante, la burbuja crece y crece,
   la lanza a gran velocidad y, al llegar, envuelve al objetivo y lo deja encerrado y aturdido en el aire 2,5 s;
   después revienta, el objetivo cae y queda «Mojado».
@@ -98,6 +98,21 @@ def gato_encerrado(bl, t, t_in, t_out, t_fin_clip):
 
 NOMBRE_ORBE = 'Burbuja_abisal'
 NOMBRE_RAYO = 'Canon_de_marea'
+# Lanzas de marea (reemplaza al toque, elegido por el usuario): clava la mano en el suelo y bajo el oponente salen
+# púas de agua que lo levantan
+NOMBRE_LANZAS = 'Lanzas_de_marea'
+T_LANZAS = 3.0
+T_CLAVA = 1.27          # la mano entra al suelo
+T_BROTA = 1.53          # brotan las lanzas bajo el oponente (la ola tarda 0,26 s en llegar)
+T_CAEN = 1.95           # las lanzas se deshacen en agua
+Z_LANZAS = 2.0          # dónde está el oponente
+MANO_SUELO = np.array([-0.16, 0.06, 0.8])     # donde clava la mano
+SUBE_LANZA = 0.75       # cuánto sube el oponente
+V_LANZA = math.sqrt(2*9.8*SUBE_LANZA)
+T_ATERRIZA = T_BROTA + 0.02 + 2*V_LANZA/9.8
+LANZAS = [(0.0, 0.0, 0.0, 0.15, 0.95, 0.0)] + [(0.33 + 0.05*((k*7) % 3)/2, k*math.pi/4 + 0.2*((k*5) % 3 - 1), 0.012*k + 0.02,
+                                                   0.088 + 0.012*(k % 3), 0.46 + 0.08*((k*3) % 4), math.radians(13 + 4*(k % 3)))
+                                                  for k in range(8)]    # (radio, ángulo, retraso, grosor, alto, inclinación)
 
 # Movimiento mientras ataca (lo aplica el código del juego): factor de la velocidad normal del espectro.
 # Pedido del usuario: mientras carga la burbuja abisal se mueve más lento; con el cañón de marea se mueve a su
@@ -173,6 +188,51 @@ def cilindro(r=1.0, nu=28, nv=16):
             I += [a, c, a + 1, a + 1, c, c + 1]
     return np.array(P), np.array(N), np.array(I)
 
+
+def cono(nu=18, nv=10, onda=0.0, semilla=0):
+    """Púa de agua: cono a lo largo de +Y (base r=1 en y=0, punta en y=1), con el borde un poco ondulado."""
+    rg = np.random.default_rng(semilla); fase = rg.uniform(0, 6.28, 3)
+    P, N, I = [], [], []
+    for i in range(nv + 1):
+        y = i/nv; r = (1 - y)**0.9
+        for k in range(nu + 1):
+            ph = 2*math.pi*k/nu
+            rr = r*(1 + onda*math.sin(3*ph + fase[0] + 6*y)*(1 - y))
+            P.append([rr*math.cos(ph + 0.6*y), y, rr*math.sin(ph + 0.6*y)])
+            n = np.array([math.cos(ph + 0.6*y), 0.9, math.sin(ph + 0.6*y)]); N.append(n/np.linalg.norm(n))
+    for i in range(nv):
+        for k in range(nu):
+            a = i*(nu + 1) + k; c = a + nu + 1
+            I += [a, c, a + 1, a + 1, c, c + 1]
+    return np.array(P), np.array(N), np.array(I)
+
+def trs(t, q, s):
+    M = np.eye(4); x, y, z, w = q
+    R = np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
+    M[:3, :3] = R*np.asarray(s, float); M[:3, 3] = t; return M
+
+def q_de_m(R):
+    """Cuaternión (x, y, z, w) de una matriz de giro."""
+    tr = R[0, 0] + R[1, 1] + R[2, 2]
+    if tr > 0:
+        s = math.sqrt(tr + 1.0)*2; return np.array([(R[2, 1] - R[1, 2])/s, (R[0, 2] - R[2, 0])/s, (R[1, 0] - R[0, 1])/s, 0.25*s])
+    i = int(np.argmax([R[0, 0], R[1, 1], R[2, 2]]))
+    if i == 0:
+        s = math.sqrt(1 + R[0, 0] - R[1, 1] - R[2, 2])*2; return np.array([0.25*s, (R[0, 1] + R[1, 0])/s, (R[0, 2] + R[2, 0])/s, (R[2, 1] - R[1, 2])/s])
+    if i == 1:
+        s = math.sqrt(1 + R[1, 1] - R[0, 0] - R[2, 2])*2; return np.array([(R[0, 1] + R[1, 0])/s, 0.25*s, (R[1, 2] + R[2, 1])/s, (R[0, 2] - R[2, 0])/s])
+    s = math.sqrt(1 + R[2, 2] - R[0, 0] - R[1, 1])*2; return np.array([(R[0, 2] + R[2, 0])/s, (R[1, 2] + R[2, 1])/s, 0.25*s, (R[1, 0] - R[0, 1])/s])
+
+def arco(a, b):
+    """Giro más corto que lleva la dirección a a la dirección b (cuaternión)."""
+    a = a/np.linalg.norm(a); b = b/np.linalg.norm(b); c = float(np.dot(a, b))
+    if c > 0.99999: return np.array([0, 0, 0, 1.0])
+    eje = np.cross(a, b); n = np.linalg.norm(eje)
+    if n < 1e-8: return np.array([1.0, 0, 0, 0])
+    return q_eje(eje, math.atan2(n, c))
+
+def q_a_m(q):
+    return trs(np.zeros(3), q, (1, 1, 1))[:3, :3]
 
 # ------------------------------------------------------------------ cuaterniones y curvas
 def q_mul(a, b):
@@ -258,6 +318,8 @@ def construir(entrada, salida):
     m_burbuja = material('Burbuja', (0.55, 0.88, 1.0, 0.14), (0.1, 0.42, 0.62), 0.55)
     m_chorro = material('AguaChorro', (0.1, 0.48, 1.0, 0.42), (0.04, 0.4, 0.9), 1.2)
     m_nucleo = material('NucleoChorro', (0.75, 0.96, 1.0, 1.0), (0.55, 0.9, 1.0), 3.2, alfa=False)
+    m_lanza = material('Lanza', (0.1, 0.46, 1.0, 0.62), (0.04, 0.3, 0.85), 1.0)
+    m_lanza_n = material('LanzaNucleo', (0.45, 0.85, 1.0, 1.0), (0.25, 0.7, 1.0), 1.5, alfa=False)
 
     # --- mallas nuevas
     def malla(nombre, prims):
@@ -279,6 +341,19 @@ def construir(entrada, salida):
     n_chorro = nodo('Chorro', raiz, None, (0, 0.9, 0.7))
     n_malla = nodo('ChorroMalla', n_chorro, me_chorro, (0, 0, 0), (GROSOR, LARGO, GROSOR))
     n_punta = nodo('ChorroPunta', n_chorro, None, (0, LARGO, 0), (1, 1, 1))
+    Pn, Nn, In = cono(10, 6)
+    Pn = Pn*np.array([0.42, 0.96, 0.42])          # núcleo brillante, más fino que el agua de afuera
+    me_lanza = [malla(f'Lanza{k}', [ax.primitiva(*cono(onda=0.12, semilla=k), m_lanza), ax.primitiva(Pn, Nn, In, m_lanza_n)])
+                for k in range(len(LANZAS))]
+    n_lanzas = nodo('Lanzas', raiz, None, (0, 0, Z_LANZAS), (1, 1, 1))
+    n_lanza = []
+    for k, (rad, ang, ret, gro, alto, inc) in enumerate(LANZAS):
+        p = (rad*math.cos(ang), 0.0, rad*math.sin(ang))
+        i_ = nodo(f'Lanza{k}', n_lanzas, me_lanza[k], p)
+        if inc:
+            j['nodes'][i_]['rotation'] = [float(x) for x in q_eje([math.sin(ang), 0, -math.cos(ang)], -inc)]
+        n_lanza.append(i_)
+    n_ola = nodo('Ola', raiz, None, MANO_SUELO)
     # el orbe ahora es la burbuja (radio 1: la escala del nodo es el radio)
     j['nodes'][idx['Orbe']]['mesh'] = me_burbuja
     # el agua ya no drena: sin mallas en canales, focos y flujos
@@ -288,46 +363,125 @@ def construir(entrada, salida):
     anims = {a['name']: k for k, a in enumerate(j['animations'])}
     tiempos = lambda d: np.round(np.arange(0, d + 1e-9, 1.0/FPS), 6)
 
-    # ================================================================ TOQUE: burbuja que encierra y levanta
+    # ================================================================ LANZAS DE MAREA (reemplaza al toque)
     tq = canales(j, b, j['animations'][anims['Toque_de_la_muerte']])
     idl = {(c['nodo'], c['path']): c for c in canales(j, b, j['animations'][anims['Idle_loop']])}
     quieto = lambda nm: nm in ('Orbe', 'Escarcha', 'Choque', 'Blanco') or nm.startswith(('Canal', 'Foco', 'Flujo'))
+    tqd = {(c['nodo'], c['path']): c for c in tq}
+    iV, iP, iD0, iD1, iDP = (idx[k] for k in ('Vuelo', 'Pecho', 'D0', 'D1', 'DPalma'))
+    propios = {(iV, 'translation'), (iP, 'rotation'), (iD0, 'rotation'), (iD1, 'translation'), (iD1, 'rotation'),
+               (iDP, 'translation'), (iDP, 'rotation'), (idx['Choque'], 'translation')}
     nuevos = []
     for c in tq:
         nm = nombres[c['nodo']]
         if demo and nm == 'Blanco': continue
+        if (c['nodo'], c['path']) in propios: continue
         if quieto(nm):
-            T = np.append(c['T'], T_TOQUE); V = np.vstack([c['V'], c['V'][-1:]])
+            T = np.append(c['T'], T_LANZAS); V = np.vstack([c['V'], c['V'][-1:]])
         else:
             ci = idl[(c['nodo'], c['path'])]
-            sel = (ci['T'] > 1e-6) & (ci['T'] <= T_TOQUE - 2.6 + 1e-6)
+            sel = (ci['T'] > 1e-6) & (ci['T'] <= T_LANZAS - 2.6 + 1e-6)
             T = np.concatenate([c['T'], ci['T'][sel] + 2.6]); V = np.vstack([c['V'], ci['V'][sel]])
-            if T[-1] < T_TOQUE - 1e-6:
-                T = np.append(T, T_TOQUE); V = np.vstack([V, muestrear(ci, T_TOQUE - 2.6)[None]])
+            if T[-1] < T_LANZAS - 1e-6:
+                T = np.append(T, T_LANZAS); V = np.vstack([V, muestrear(ci, T_LANZAS - 2.6)[None]])
         nuevos.append(dict(c, T=T, V=V))
-
-    tt = tiempos(T_TOQUE)
-    alto_gato = lambda t: alto_encierro(t, T_BURBUJA, T_REVIENTA)
-    radio_prision = lambda t: radio_encierro(t, T_BURBUJA, T_REVIENTA)
-    tr = np.array([[0.0, 0.47 + alto_gato(t), 0.94] for t in tt])
-    sc = []
+    def reposo(i, path):
+        n_ = j['nodes'][i]
+        return np.array(n_.get(path, [0, 0, 0] if path == 'translation' else ([0, 0, 0, 1] if path == 'rotation' else [1, 1, 1])), float)
+    def samp(i, path, t):
+        c = tqd.get((i, path))
+        if c is None: return reposo(i, path)
+        if t <= 2.6: return muestrear(c, t)
+        ci = idl.get((i, path))
+        return muestrear(ci, t - 2.6) if ci is not None else c['V'][-1].copy()
+    def w_clava(t):
+        if t < 0.85: return 0.0
+        if t < T_CLAVA: return suave((t - 0.85)/(T_CLAVA - 0.85))**1.4
+        if t < 1.5: return 1.0
+        if t < 1.95: return 1 - suave((t - 1.5)/0.45)
+        return 0.0
+    c_palma = np.concatenate([q[0] for q in esc.prims[j['nodes'][iDP]['mesh']]]).mean(0)
+    tt = tiempos(T_LANZAS)
+    cl = {k: [] for k in ('V', 'P', 'D0', 'D1t', 'D1r', 'DPt', 'DPr')}
     for t in tt:
-        r = radio_prision(t)
-        w = 0.035*math.sin(2*math.pi*2.7*t)*(1.0 if 1.45 < t < T_REVIENTA else 0.0)
-        sc.append([r*(1 + w), r*(1 - w), r*(1 + w)] if r > 0.01 else [r, r, r])
-    nuevos += [dict(nodo=n_burbuja, path='translation', T=tt, V=tr, interp='LINEAR'),
-               dict(nodo=n_burbuja, path='scale', T=tt, V=np.array(sc), interp='LINEAR')]
-    if demo:
-        bl = {c['path']: c for c in tq if nombres[c['nodo']] == 'Blanco'}
-        ib = idx['Blanco']
-        trb, rob, scb = [], [], []
+        w = w_clava(t)
+        tV = samp(iV, 'translation', t) + np.array([0.0, -0.3*w, 0.06*w])           # baja y se va adelante
+        qP = q_mul(samp(iP, 'rotation', t), q_eje([1, 0, 0], math.radians(24)*w))  # se inclina hacia el suelo
+        WP = trs(tV, samp(iV, 'rotation', t), samp(iV, 'scale', t)) @ trs(samp(iP, 'translation', t), qP, samp(iP, 'scale', t))
+        p = samp(iD0, 'translation', t)
+        tD1, qD1 = samp(iD1, 'translation', t), samp(iD1, 'rotation', t)
+        tDP, qDP = samp(iDP, 'translation', t), samp(iDP, 'rotation', t)
+        palma = (trs(tDP, qDP, samp(iDP, 'scale', t)) @ np.append(c_palma, 1))[:3]
+        palma_m = (WP @ np.append(palma, 1))[:3]
+        quiere = palma_m + w*(MANO_SUELO - palma_m)
+        quiere_l = (np.linalg.inv(WP) @ np.append(quiere, 1))[:3]
+        v0 = palma - p; v1 = quiere_l - p
+        qR = arco(v0, v1) if w > 1e-4 else np.array([0, 0, 0, 1.0])
+        R = q_a_m(qR); k = float(np.clip(np.linalg.norm(v1)/np.linalg.norm(v0), 1.0, 1.3)) if w > 1e-4 else 1.0
+        cl['V'].append(tV); cl['P'].append(qP)
+        cl['D0'].append(q_mul(qR, samp(iD0, 'rotation', t)))
+        cl['D1t'].append(p + R @ (tD1 - p)*(1 + (k - 1)*0.5)); cl['D1r'].append(q_mul(qR, qD1))
+        cl['DPt'].append(p + R @ (tDP - p)*k); cl['DPr'].append(q_mul(qR, qDP))
+    A_ = lambda x: np.array(x)
+    nuevos += [dict(nodo=iV, path='translation', T=tt, V=A_(cl['V']), interp='LINEAR'),
+               dict(nodo=iP, path='rotation', T=tt, V=A_(cl['P']), interp='LINEAR'),
+               dict(nodo=iD0, path='rotation', T=tt, V=A_(cl['D0']), interp='LINEAR'),
+               dict(nodo=iD1, path='translation', T=tt, V=A_(cl['D1t']), interp='LINEAR'),
+               dict(nodo=iD1, path='rotation', T=tt, V=A_(cl['D1r']), interp='LINEAR'),
+               dict(nodo=iDP, path='translation', T=tt, V=A_(cl['DPt']), interp='LINEAR'),
+               dict(nodo=iDP, path='rotation', T=tt, V=A_(cl['DPr']), interp='LINEAR'),
+               dict(nodo=idx['Choque'], path='translation', T=np.array([0.0, T_LANZAS]), V=A_([MANO_SUELO, MANO_SUELO]), interp='LINEAR')]
+    # la ola corre bajo el suelo de la mano al oponente
+    destino = np.array([0.0, 0.02, Z_LANZAS])
+    tr_o, sc_o = [], []
+    for t in tt:
+        u = float(np.clip((t - T_CLAVA)/(T_BROTA - T_CLAVA), 0, 1))
+        tr_o.append(MANO_SUELO*(1 - u) + destino*u)
+        sc_o.append([1, 1, 1] if T_CLAVA <= t <= T_BROTA else [0.002]*3)
+    nuevos += [dict(nodo=n_ola, path='translation', T=tt, V=A_(tr_o), interp='LINEAR'),
+               dict(nodo=n_ola, path='scale', T=tt, V=A_(sc_o), interp='STEP')]
+    # las lanzas brotan, sostienen al oponente en el aire y se deshacen en agua
+    for k, (rad, ang, ret, gro, alto, inc) in enumerate(LANZAS):
+        sc = []
         for t in tt:
-            p, q, s_ = gato_encerrado(bl, t, T_BURBUJA, T_REVIENTA, 2.6)
-            trb.append(p); rob.append(q); scb.append(s_)
-        nuevos += [dict(nodo=ib, path='translation', T=tt, V=np.array(trb), interp='LINEAR'),
-                   dict(nodo=ib, path='rotation', T=tt, V=np.array(rob), interp='LINEAR'),
-                   dict(nodo=ib, path='scale', T=tt, V=np.array(scb), interp='LINEAR')]
-    j['animations'][anims['Toque_de_la_muerte']] = escribir(ax, 'Toque_de_la_muerte', nuevos)
+            t0 = T_BROTA + ret; t1 = T_CAEN + ret*0.5
+            if t < t0: s_ = [0.002]*3
+            elif t < t0 + 0.12:
+                u = sale((t - t0)/0.12); s_ = [gro*(1.25 - 0.25*u), alto*1.12*u + 0.002, gro*(1.25 - 0.25*u)]
+            elif t < t0 + 0.22:
+                u = suave((t - t0 - 0.12)/0.1); s_ = [gro, alto*(1.12 - 0.12*u), gro]
+            elif t < t1:
+                ww = 1 + 0.03*math.sin(2*math.pi*6*t + k)
+                s_ = [gro*ww, alto*(2 - ww), gro*ww]
+            elif t < t1 + 0.15:
+                u = suave((t - t1)/0.15); s_ = [gro*(1 + 0.8*u), alto*(1 - 0.95*u), gro*(1 + 0.8*u)]
+            else: s_ = [0.002]*3
+            sc.append(s_)
+        nuevos.append(dict(nodo=n_lanza[k], path='scale', T=tt, V=A_(sc), interp='LINEAR'))
+    if demo:        # el oponente: lo levantan las lanzas, da una vuelta hacia atrás y cae
+        ib = idx['Blanco']; trb, rob, scb = [], [], []
+        t_sale = T_BROTA + 0.02
+        for t in tt:
+            u = t - t_sale
+            y = max(0.0, V_LANZA*u - 0.5*9.8*u*u) if 0 <= u <= 2*V_LANZA/9.8 else 0.0
+            trb.append([0.0, y, Z_LANZAS])
+            q = np.array([0, 0, 0, 1.0])
+            if 0 <= u <= 2*V_LANZA/9.8:
+                f = math.sin(math.pi*u/(2*V_LANZA/9.8))
+                q = q_mul(q_eje([1, 0, 0], math.radians(32)*f), q_eje([0, 1, 0], math.radians(40)*u/(2*V_LANZA/9.8)))
+            elif u > 2*V_LANZA/9.8:
+                q = q_eje([0, 1, 0], math.radians(40))
+            rob.append(q)
+            ua = t - T_ATERRIZA; s_ = np.ones(3)
+            if 0 <= ua < 0.18:
+                kk = math.sin(math.pi*ua/0.18)*0.14; s_ = np.array([1 + kk*0.6, 1 - kk, 1 + kk*0.6])
+            elif -0.05 < t - (T_BROTA - 0.12) < 0.12:          # se encoge al sentir el suelo burbujear
+                kk = math.sin(math.pi*(t - (T_BROTA - 0.12) + 0.05)/0.17)*0.06; s_ = np.array([1 + kk*0.5, 1 - kk, 1 + kk*0.5])
+            scb.append(s_)
+        nuevos += [dict(nodo=ib, path='translation', T=tt, V=A_(trb), interp='LINEAR'),
+                   dict(nodo=ib, path='rotation', T=tt, V=A_(rob), interp='LINEAR'),
+                   dict(nodo=ib, path='scale', T=tt, V=A_(scb), interp='LINEAR')]
+    j['animations'][anims['Toque_de_la_muerte']] = escribir(ax, NOMBRE_LANZAS, nuevos)
 
     # ================================================================ BURBUJA ABISAL (clip del orbe con otros tiempos)
     ob = canales(j, b, j['animations'][anims['Orbe_de_tormenta']])
@@ -512,7 +666,7 @@ def validar(original, nuevo):
             s1 = a['samplers'][c1['sampler']]; s2 = b_['samplers'][c2['sampler']]
             for q in ('input', 'output'):
                 assert np.array_equal(np.asarray(glb.acc(jo, bo, s1[q])), np.asarray(glb.acc(jn, bn, s2[q]))), (nombre, q)
-    assert set(an) == (set(ao) - otros) | {'Toque_de_la_muerte', NOMBRE_ORBE, NOMBRE_RAYO}
+    assert set(an) == (set(ao) - otros) | {NOMBRE_LANZAS, NOMBRE_ORBE, NOMBRE_RAYO}
     return True
 
 

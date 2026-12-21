@@ -86,3 +86,6 @@ Pedido del usuario: "no todos van a tener la misma habilidad". Solo cambia el ag
 
 ### Burbuja abisal que encierra (21 dic 2026, pedido del usuario: "unir el ataque 2 y el 1")
 La burbuja que se carga y se lanza ahora, al llegar, envuelve al objetivo y lo deja encerrado y aturdido en el aire 2,5 s (`DUR_ENCIERRO`); después revienta, cae y queda «Mojado». El clip `Burbuja_abisal` dura 5,75 s (después de 3,5 s sigue la espera) y usa el nodo `Burbuja` del toque. Funciones comunes: `alto_encierro`, `radio_encierro`, `gato_encerrado`. El primer ataque (el toque) se va a cambiar por otro: falta que el usuario elija cuál.
+
+### Lanzas de marea: reemplaza al toque (21 dic 2026, elegida por el usuario)
+El primer ataque ya no es el toque: el espectro se inclina, clava la mano en el suelo (el brazo gira desde el hombro hasta `MANO_SUELO`, el cuerpo baja y se inclina), una ola corre bajo el suelo (nodo `Ola`) hasta el oponente, el suelo burbujea donde van a salir (aviso para poder esquivar) y brotan 9 púas de agua (`Lanzas` > `Lanza0..8`, malla `cono`) que lo lanzan 0,75 m hacia arriba; las púas se deshacen en agua y el oponente cae. Clip `Lanzas_de_marea` (3 s, sale del clip del toque). En el juego las púas tienen que salir donde está el oponente.

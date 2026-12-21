@@ -18,9 +18,9 @@ CAM_TOQUE = camara(giro=-1.18, altura=0.31, distancia=3.15, foco=(0, 0.9, 0.5))
 CAM_LADO = camara(giro=-1.42, altura=0.16, distancia=4.3, foco=(0, 0.84, 1.2))
 CAM_RAYO = camara(giro=-1.42, altura=0.18, distancia=5.4, foco=(0, 0.8, 2.0))
 MOJADO = '«Mojado»: recibe más daño eléctrico y menos daño de fuego'
-SEGMENTOS = [('Toque_de_la_muerte', 0.55, 4.4, CAM_TOQUE, 'TOQUE DE LA MUERTE  ·  lo encierra en una burbuja: aturdido 2 s', MOJADO),
-             ('Burbuja_abisal', 0.25, 3.45, CAM_LADO, 'BURBUJA ABISAL  ·  la carga, crece y la lanza', MOJADO),
-             ('Canon_de_marea', 0.1, 5.75, CAM_RAYO, 'CAÑÓN DE MAREA', 'chorro gordo: no atraviesa, empuja al objetivo hacia atrás y lo tira')]
+CAM_LANZAS = camara(giro=-1.25, altura=0.22, distancia=4.6, foco=(0, 0.7, 1.0))
+SEGMENTOS = [('Lanzas_de_marea', 0.3, 3.05, CAM_LANZAS, 'LANZAS DE MAREA  ·  clava la mano y brotan púas de agua bajo el oponente',
+              'lo levantan en el aire; antes el suelo burbujea donde van a salir, así se puede esquivar')]
 
 def escena(salida, cuales=None):
     CTX = E2.Ctx(f'{BASE}/src/Godot/Demo.glb'); A = vfx.anclas_cuerpo(CTX)
