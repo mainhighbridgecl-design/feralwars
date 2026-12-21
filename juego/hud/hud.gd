@@ -94,6 +94,7 @@ func _ready() -> void:
 	$Raiz.add_child(astra)
 	astra.poner_vida(int(barra_vida.value), int(barra_vida.max_value))
 	_pulir_ficha()
+	_armar_colmillos()
 	$Raiz.modulate.a = OPACIDAD
 
 
@@ -468,6 +469,11 @@ func sacudir_slot(i: int) -> void:
 	t.tween_property(s, "position", base, 0.035)
 	s.modulate = Color(1.0, 0.6, 0.6)
 	t.parallel().tween_property(s, "modulate", Color.WHITE, 0.25)
+	# si lo que faltó fue maná, el colmillo del maná parpadea rojo
+	if colmillos != null and progreso != null and i < progreso.activas.size() and progreso.activas[i] != "":
+		var costo := Lanzador.costo_mana(float(progreso.habilidad(progreso.activas[i]).get("mana", 0)), progreso.nivel)
+		if barra_mana.value < costo:
+			colmillos.avisar_sin_mana()
 
 
 func _armar_progreso() -> void:
@@ -595,6 +601,8 @@ func _tecla(texto: String, tam: Vector2, es_ataque: bool) -> Control:
 func poner_progreso(p: Progresion, retrato: Texture2D, raza_clase: String, raza_juego := "", sexo_juego := "macho", cara_juego := {}) -> void:
 	progreso = p
 	_raza_juego = raza_juego
+	if colmillos != null and raza_juego != "":
+		colmillos.poner_bando(raza_juego)
 	_sexo_juego = sexo_juego
 	_cara_juego = cara_juego
 	_retrato_tex = retrato
@@ -694,6 +702,8 @@ func poner_jugador(n: String, c: String) -> void:
 	clase.text = texto
 	clase.size = Vector2(_ancho(texto, tam) + 2, clase.size.y)
 	clase.position.x = BORDE_DERECHO - clase.size.x
+	if colmillos != null:
+		_colocar_nombre_colmillos()
 
 
 # ------------------------------------------------------------------ ficha del jugador (retrato, vida, maná, experiencia)
@@ -816,6 +826,8 @@ func _pulir_ficha() -> void:
 
 ## Nivel en la insignia del retrato.
 func poner_nivel(nivel: int) -> void:
+	if colmillos != null:
+		colmillos.poner_nivel(nivel)
 	if _insignia_nivel == null:
 		return
 	_insignia_nivel.text = "Nv %d" % nivel
@@ -832,6 +844,8 @@ func _ancho(t: String, tam: int) -> float:
 
 func poner_retrato(tex: Texture2D) -> void:
 	$Raiz/PanelJugador/Retrato.texture = tex
+	if colmillos != null:
+		colmillos.poner_retrato(tex)
 
 
 var _vida_antes := -1
@@ -848,17 +862,23 @@ func poner_vida(actual: int, maximo: int) -> void:
 	_vida_antes = actual
 	barra_vida.value = actual
 	texto_vida.text = "%s / %s" % [_miles(actual), _miles(maximo)]
+	if colmillos != null:
+		colmillos.poner_vida(actual, maximo)
 
 
 func poner_mana(actual: int, maximo: int) -> void:
 	barra_mana.max_value = maximo
 	astra.mana.text = "%d / %d" % [actual, maximo]
 	barra_mana.value = actual
+	if colmillos != null:
+		colmillos.poner_mana(actual, maximo)
 
 
 func poner_exp(actual: int, maximo: int) -> void:
 	barra_exp.max_value = maximo
 	barra_exp.value = actual
+	if colmillos != null:
+		colmillos.poner_exp(actual, maximo)
 	if _texto_exp != null:
 		_texto_exp.text = "EXP %d%%" % floori(100.0 * actual / maxi(maximo, 1))
 
@@ -891,7 +911,7 @@ func avisar_botin(texto: String, color: Color, icono: Texture2D = null) -> void:
 	if _botin == null:
 		_botin = VBoxContainer.new()
 		_botin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_botin.position = Vector2(20, 176)          # bajo la ficha del jugador (el reloj pasó a la derecha)
+		_botin.position = Vector2(20, _bajo_ficha())  # bajo la ficha del jugador (el reloj pasó a la derecha)
 		_botin.add_theme_constant_override("separation", 2)
 		$Raiz.add_child(_botin)
 	var l := Label.new()
@@ -994,6 +1014,9 @@ func poner_retrato_equipo(raza: String, rarezas: Dictionary, sexo := "macho", ca
 		cuadros[i].visible = i == 0
 	ret.texture = _vp_retrato.get_texture()
 	_vp_retrato.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if colmillos != null:
+		colmillos.poner_bando(raza)
+		colmillos.poner_retrato(ret.texture)
 
 
 ## 1812 -> "1.812" (separador de miles como en la referencia).
@@ -1004,3 +1027,60 @@ static func _miles(n: int) -> String:
 		r = "." + s.substr(s.length() - 3) + r
 		s = s.substr(0, s.length() - 3)
 	return ("-" if n < 0 else "") + s + r
+
+
+# ------------------------------------------------------------------ Colmillos de Luna (vida y maná, dic 2026)
+
+const ColmillosLuna := preload("res://juego/hud/colmillos_luna.gd")
+## Lugar y tamaño de los Colmillos de Luna, por separado para PC y para celular: cambiar uno no mueve el otro.
+## pos: esquina de arriba a la izquierda del dibujo (600 x 420) dentro de Raiz; escala: tamaño en pantalla;
+## nombre: dónde va el nombre (y la clase bajo él); bajo: dónde empiezan los avisos de botín.
+const COLMILLOS_PC := {"pos": Vector2(-78, -10), "escala": 0.78, "nombre": Vector2(300, 24), "bajo": 300.0}
+const COLMILLOS_CELULAR := {"pos": Vector2(-86, -13), "escala": 0.85, "nombre": Vector2(330, 26), "bajo": 322.0}
+var colmillos: Control = null
+var _ficha_colmillos: Control = null
+
+
+func _colmillos_cfg() -> Dictionary:
+	return COLMILLOS_CELULAR if tactil() else COLMILLOS_PC
+
+
+## Reemplaza la ficha de barras planas por los Colmillos de Luna. La ficha vieja queda escondida y sigue
+## recibiendo los valores, así que el resto del juego no cambia.
+func _armar_colmillos() -> void:
+	var c := _colmillos_cfg()
+	var ficha: Control = $Raiz/PanelJugador
+	_ficha_colmillos = Control.new()
+	_ficha_colmillos.name = "FichaColmillos"
+	_ficha_colmillos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Raiz.add_child(_ficha_colmillos)
+	$Raiz.move_child(_ficha_colmillos, ficha.get_index())
+	colmillos = Control.new()
+	colmillos.set_script(ColmillosLuna)
+	colmillos.name = "ColmillosLuna"
+	_ficha_colmillos.add_child(colmillos)
+	colmillos.position = c.pos
+	colmillos.scale = Vector2.ONE * float(c.escala)
+	colmillos.retrato_tocado.connect(abrir_progreso)
+	ficha.visible = false
+	nombre.reparent(_ficha_colmillos, false)
+	clase.reparent(_ficha_colmillos, false)
+	boton_progreso.reparent(_ficha_colmillos, false)
+	boton_progreso.position = c.pos + (ColmillosLuna.CENTRO + Vector2(72, -72)) * float(c.escala)
+	_colocar_nombre_colmillos()
+	colmillos.poner_vida(int(barra_vida.value), int(barra_vida.max_value))
+	colmillos.poner_mana(int(barra_mana.value), int(barra_mana.max_value))
+	colmillos.poner_exp(int(barra_exp.value), int(barra_exp.max_value))
+	colmillos.poner_retrato($Raiz/PanelJugador/Retrato.texture)
+
+
+## Nombre arriba y la clase debajo, a la derecha del colmillo del maná.
+func _colocar_nombre_colmillos() -> void:
+	var c := _colmillos_cfg()
+	nombre.position = c.nombre
+	clase.position = c.nombre + Vector2(2, nombre.size.y + 2)
+
+
+## Dónde empieza lo que va bajo la ficha del jugador (avisos de botín).
+func _bajo_ficha() -> float:
+	return float(_colmillos_cfg().bajo) if colmillos != null else 176.0

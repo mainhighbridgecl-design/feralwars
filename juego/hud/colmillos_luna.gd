@@ -1,0 +1,191 @@
+extends Control
+## Vida y maná «Colmillos de Luna» (dic 2026): dos colmillos de cristal abrazan el retrato. La vida sube por
+## el colmillo izquierdo y el maná por el derecho; el anillo morado alrededor del retrato es la experiencia.
+## El líquido se mueve en colmillos_luna.gdshader; aquí solo se le pasan los valores y los avisos:
+## golpe (franja dorada que se vacía lento), curación (brillo verde), vida baja (late rojo) y sin maná.
+## El dibujo mide 600 x 420; hud.gd lo coloca y escala distinto en PC y en celular.
+
+signal retrato_tocado
+
+const TAM := Vector2(600, 420)
+const CENTRO := Vector2(300, 205)
+const RM := 92.0                  # radio del retrato
+const ARTE := "res://arte/hud/colmillos/"
+const SHADER := preload("res://juego/hud/colmillos_luna.gdshader")
+const SHADER_RETRATO := preload("res://juego/hud/colmillos_retrato.gdshader")
+const SHADER_EXP := preload("res://juego/hud/colmillos_exp.gdshader")
+const VIDA_BAJA := 0.25           # bajo esta parte de la vida el colmillo late rojo
+const CURA_MINIMA := 0.03         # subir menos que esto (regeneración) no enciende el brillo de curación
+const TINTA := Color(0.08, 0.06, 0.08)
+
+var bando := "gato"
+var _mat: ShaderMaterial
+var _mat_exp: ShaderMaterial
+var _frente: TextureRect
+var _retrato: TextureRect
+var texto_vida: Label
+var texto_mana: Label
+var texto_nivel: Label
+var _vida := -1.0
+var _mana := -1.0
+var _rastro := 0.0
+var _tw_rastro: Tween
+var _golpe := 0.0
+var _cura := 0.0
+var _baja := 0.0
+var _sin_mana := 0.0
+
+
+func _ready() -> void:
+	size = TAM
+	custom_minimum_size = TAM
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_capa(load(ARTE + "vainas.png"))
+	var liquido := ColorRect.new()
+	liquido.name = "Liquido"
+	liquido.size = TAM
+	liquido.mouse_filter = MOUSE_FILTER_IGNORE
+	_mat = ShaderMaterial.new()
+	_mat.shader = SHADER
+	_mat.set_shader_parameter("datos", load(ARTE + "datos.png"))
+	_mat.set_shader_parameter("luz", load(ARTE + "luz.png"))
+	_mat.set_shader_parameter("halo", load(ARTE + "halo.png"))
+	liquido.material = _mat
+	add_child(liquido)
+	_frente = _capa(load(ARTE + "frente_%s.png" % bando))
+	_retrato = TextureRect.new()
+	_retrato.name = "Retrato"
+	_retrato.position = CENTRO - Vector2(RM, RM)
+	_retrato.size = Vector2(RM, RM) * 2.0
+	_retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_retrato.stretch_mode = TextureRect.STRETCH_SCALE
+	_retrato.texture = _textura_vacia()
+	var mr := ShaderMaterial.new()
+	mr.shader = SHADER_RETRATO
+	_retrato.material = mr
+	_retrato.mouse_filter = MOUSE_FILTER_STOP
+	_retrato.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			retrato_tocado.emit())
+	add_child(_retrato)
+	var anillo := ColorRect.new()
+	anillo.name = "AnilloExp"
+	var lado := 208.0
+	anillo.position = CENTRO - Vector2(lado, lado) / 2.0
+	anillo.size = Vector2(lado, lado)
+	anillo.mouse_filter = MOUSE_FILTER_IGNORE
+	_mat_exp = ShaderMaterial.new()
+	_mat_exp.shader = SHADER_EXP
+	_mat_exp.set_shader_parameter("lado", lado)
+	anillo.material = _mat_exp
+	add_child(anillo)
+	_capa(load(ARTE + "broche.png"))
+	texto_nivel = _rotulo(CENTRO + Vector2(-48, RM + 6), Vector2(96, 30), 21, Color("ffd678"))
+	texto_vida = _rotulo(Vector2(100, 326), Vector2(140, 38), 29, Color("fff3db"))
+	texto_mana = _rotulo(Vector2(360, 326), Vector2(140, 38), 29, Color("fff3db"))
+
+
+func _capa(tex: Texture2D) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = tex
+	r.size = TAM
+	r.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(r)
+	return r
+
+
+func _rotulo(pos: Vector2, tam: Vector2, letra: int, color: Color) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = tam
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", letra)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", TINTA)
+	l.add_theme_constant_override("outline_size", 6)
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(l)
+	return l
+
+
+static func _textura_vacia() -> Texture2D:
+	var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	return ImageTexture.create_from_image(img)
+
+
+## "gato_..." o "perro_...": orejas de gato o de perro sobre el retrato.
+func poner_bando(raza: String) -> void:
+	var b := "perro" if raza.begins_with("perro") else "gato"
+	if b == bando:
+		return
+	bando = b
+	if _frente != null:
+		_frente.texture = load(ARTE + "frente_%s.png" % bando)
+
+
+func poner_retrato(tex: Texture2D) -> void:
+	if _retrato != null and tex != null:
+		_retrato.texture = tex
+
+
+func poner_vida(actual: int, maximo: int) -> void:
+	var f := clampf(float(actual) / maxi(maximo, 1), 0.0, 1.0)
+	texto_vida.text = _miles(actual)
+	if _vida >= 0.0 and f < _vida - 0.0005:
+		# golpe: baja de una vez y la herida queda dorada un momento antes de vaciarse
+		_golpe = 1.0
+		_rastro = maxf(_rastro, _vida)
+		if _tw_rastro != null:
+			_tw_rastro.kill()
+		_tw_rastro = create_tween()
+		_tw_rastro.tween_interval(0.35)
+		_tw_rastro.tween_property(self, "_rastro", f, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	elif _vida >= 0.0 and f - _vida >= CURA_MINIMA:
+		_cura = 1.0
+		_rastro = minf(_rastro, f)
+	_vida = f
+
+
+func poner_mana(actual: int, maximo: int) -> void:
+	_mana = clampf(float(actual) / maxi(maximo, 1), 0.0, 1.0)
+	texto_mana.text = _miles(actual)
+
+
+func poner_exp(actual: int, maximo: int) -> void:
+	_mat_exp.set_shader_parameter("lleno", clampf(float(actual) / maxi(maximo, 1), 0.0, 1.0))
+
+
+func poner_nivel(nivel: int) -> void:
+	texto_nivel.text = "Nv %d" % nivel
+
+
+## Se intentó una habilidad sin maná suficiente: el colmillo del maná parpadea rojo.
+func avisar_sin_mana() -> void:
+	_sin_mana = 1.0
+
+
+func _process(delta: float) -> void:
+	_golpe = maxf(0.0, _golpe - delta * 3.0)
+	_cura = maxf(0.0, _cura - delta * 1.4)
+	_sin_mana = maxf(0.0, _sin_mana - delta * 1.6)
+	var objetivo := 1.0 if _vida > 0.0 and _vida < VIDA_BAJA else 0.0
+	_baja = move_toward(_baja, objetivo, delta * 2.5)
+	_mat.set_shader_parameter("vida", maxf(_vida, 0.0))
+	_mat.set_shader_parameter("mana", maxf(_mana, 0.0))
+	_mat.set_shader_parameter("rastro", _rastro if _rastro > _vida else 0.0)
+	_mat.set_shader_parameter("golpe", _golpe)
+	_mat.set_shader_parameter("cura", _cura)
+	_mat.set_shader_parameter("baja", _baja)
+	_mat.set_shader_parameter("sin_mana", _sin_mana)
+
+
+## 1812 -> "1.812"
+static func _miles(n: int) -> String:
+	var s := str(absi(n))
+	var r := ""
+	while s.length() > 3:
+		r = "." + s.substr(s.length() - 3) + r
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + r
