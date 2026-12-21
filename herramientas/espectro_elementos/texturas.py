@@ -3,7 +3,7 @@ import sys
 import numpy as np, math
 from PIL import Image
 NOMBRES = ['suave', 'llama', 'humo', 'chispa', 'gota', 'copo', 'hoja', 'estrella', 'anillo', 'burbuja',
-           'trazo', 'onda', 'remolino', 'runas', 'escarcha', 'cristal', 'destello', 'chorro']
+           'trazo', 'onda', 'remolino', 'runas', 'escarcha', 'cristal', 'destello', 'chorro', 'cuadricula']
 
 def _malla(n):
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
@@ -181,6 +181,11 @@ def textura(nombre, n=128):
         g = np.clip(0.82 + 0.4*brillo, 0, 1)
         rgb = np.stack([g, g, g], -1)
         a = np.clip(a + 0.3*brillo*(borde < 1), 0, 1)
+    elif nombre == 'cuadricula':
+        # piso de referencia para ver el movimiento: 4 x 4 baldosas con líneas finas
+        u = (x + 1)/2*4; v = (y + 1)/2*4
+        du = np.abs(u - np.round(u)); dv = np.abs(v - np.round(v))
+        a = np.clip(1 - np.minimum(du, dv)/0.05, 0, 1)**1.5
     return np.concatenate([rgb, a[..., None]], -1).astype(np.float32)
 
 def guardar(carpeta, n=128):
