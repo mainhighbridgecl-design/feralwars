@@ -56,7 +56,8 @@ NOMBRE_RAYO = 'Canon_de_marea'
 
 # Movimiento mientras ataca (lo aplica el código del juego): factor de la velocidad normal del espectro.
 # Pedido del usuario: mientras carga la burbuja abisal se mueve más lento; con el cañón de marea se mueve a su
-# velocidad normal mientras carga y dispara (el chorro sigue al objetivo y lo empuja).
+# velocidad normal mientras carga y dispara. Puede ir hacia atrás, adelante o a los lados (por ejemplo, retroceder si
+# el oponente se le acerca), siempre mirando al oponente: la burbuja se lanza hacia donde está y el chorro lo sigue.
 MOVIMIENTO = {
     NOMBRE_ORBE: [(0.0, 0.3, 1.0), (0.3, 2.42, 0.5), (2.42, 3.5, 1.0)],      # (desde, hasta, factor)
     NOMBRE_RAYO: [(0.0, 5.6, 1.0)],
