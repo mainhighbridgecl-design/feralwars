@@ -119,11 +119,27 @@ func _ready():
 	# bando perro: orejas de perro
 	hud.colmillos.poner_bando("perro_husky")
 	assert(hud.colmillos.bando == "perro")
-	assert(hud.colmillos._frente.texture.resource_path.ends_with("frente_liso.png") != celular)
+	assert(hud.colmillos._frente.texture.resource_path.ends_with("frente_liso.png"))
 	hud.poner_mana(325, 500)
 	await cuadros(40)
 	await foto_de(carpeta, pre + "6_perro")
 	hud.colmillos.poner_bando("gato_maine_coon")
+	# celular: tocar el colmillo de la vida muestra "actual / máximo" y vuelve solo al número
+	var toque: Control = hud.colmillos.get_node_or_null("ToqueVida")
+	assert((toque != null) == celular)
+	if celular:
+		for pulsado in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = pulsado
+			e.position = toque.get_global_rect().get_center()
+			get_viewport().push_input(e, true)
+		await cuadros(2)
+		assert(hud.colmillos._panel_detalle.visible and hud.colmillos.texto_detalle.text.contains("1.820 / 2.400"), hud.colmillos.texto_detalle.text)
+		await foto_de(carpeta, pre + "7_detalle")
+		hud.colmillos._detalle = 0.01
+		await cuadros(2)
+		assert(not hud.colmillos._panel_detalle.visible and hud.colmillos.texto_vida.text == "1.820")
 	if carpeta != "" and OS.get_environment("VIDEO") == "1":
 		hud.poner_vida(2100, 2400)
 		await cuadros(30)

@@ -20,6 +20,15 @@ const TINTA := Color(0.08, 0.06, 0.08)
 
 var bando := "gato"
 var orejas := true                # false: el medallón va liso, sin orejas de gato ni de perro
+var detalle_al_tocar := false     # celular: tocar un colmillo muestra "actual / máximo" unos segundos
+const DETALLE_SEGUNDOS := 3.0
+var _max_vida := 1
+var _max_mana := 1
+var _vida_n := 0
+var _mana_n := 0
+var _detalle := 0.0
+var _panel_detalle: PanelContainer = null
+var texto_detalle: Label = null
 var _mat: ShaderMaterial
 var _mat_exp: ShaderMaterial
 var _frente: TextureRect
@@ -84,6 +93,40 @@ func _ready() -> void:
 	texto_nivel = _rotulo(CENTRO + Vector2(-48, RM + 6), Vector2(96, 30), 21, Color("ffd678"))
 	texto_vida = _rotulo(Vector2(100, 326), Vector2(140, 38), 29, Color("fff3db"))
 	texto_mana = _rotulo(Vector2(360, 326), Vector2(140, 38), 29, Color("fff3db"))
+	if detalle_al_tocar:
+		# cuadrito con "Vida actual / máximo" y "Maná actual / máximo", a la derecha del retrato
+		_panel_detalle = PanelContainer.new()
+		_panel_detalle.name = "Detalle"
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color("0f1a2ce6")
+		st.border_color = Color("c9a86a")
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(12)
+		st.content_margin_left = 14
+		st.content_margin_right = 14
+		st.content_margin_top = 6
+		st.content_margin_bottom = 6
+		_panel_detalle.add_theme_stylebox_override("panel", st)
+		_panel_detalle.position = Vector2(492, 140)
+		_panel_detalle.mouse_filter = MOUSE_FILTER_IGNORE
+		texto_detalle = Label.new()
+		texto_detalle.add_theme_font_size_override("font_size", 28)
+		texto_detalle.add_theme_color_override("font_color", Color("fff3db"))
+		texto_detalle.mouse_filter = MOUSE_FILTER_IGNORE
+		_panel_detalle.add_child(texto_detalle)
+		_panel_detalle.visible = false
+		add_child(_panel_detalle)
+		# zonas de toque sobre cada colmillo (grandes, para el pulgar)
+		for zona in [Rect2(110, 40, 105, 350), Rect2(385, 40, 105, 350)]:
+			var z := Control.new()
+			z.name = "ToqueVida" if zona.position.x < CENTRO.x else "ToqueMana"
+			z.position = zona.position
+			z.size = zona.size
+			z.mouse_filter = MOUSE_FILTER_STOP
+			z.gui_input.connect(func(e: InputEvent) -> void:
+				if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+					mostrar_detalle())
+			add_child(z)
 
 
 func _capa(tex: Texture2D) -> TextureRect:
@@ -137,7 +180,9 @@ func poner_retrato(tex: Texture2D) -> void:
 
 func poner_vida(actual: int, maximo: int) -> void:
 	var f := clampf(float(actual) / maxi(maximo, 1), 0.0, 1.0)
-	texto_vida.text = _miles(actual)
+	_vida_n = actual
+	_max_vida = maximo
+	_textos()
 	if _vida >= 0.0 and f < _vida - 0.0005:
 		# golpe: baja de una vez y la herida queda dorada un momento antes de vaciarse
 		_golpe = 1.0
@@ -155,7 +200,23 @@ func poner_vida(actual: int, maximo: int) -> void:
 
 func poner_mana(actual: int, maximo: int) -> void:
 	_mana = clampf(float(actual) / maxi(maximo, 1), 0.0, 1.0)
-	texto_mana.text = _miles(actual)
+	_mana_n = actual
+	_max_mana = maximo
+	_textos()
+
+
+## Muestra "actual / máximo" de la vida y el maná unos segundos (al tocar un colmillo en celular).
+func mostrar_detalle() -> void:
+	_detalle = DETALLE_SEGUNDOS
+	_textos()
+
+
+func _textos() -> void:
+	texto_vida.text = _miles(_vida_n)
+	texto_mana.text = _miles(_mana_n)
+	if _panel_detalle != null:
+		_panel_detalle.visible = _detalle > 0.0
+		texto_detalle.text = "Vida  %s / %s\nManá  %s / %s" % [_miles(_vida_n), _miles(_max_vida), _miles(_mana_n), _miles(_max_mana)]
 
 
 func poner_exp(actual: int, maximo: int) -> void:
@@ -172,6 +233,10 @@ func avisar_sin_mana() -> void:
 
 
 func _process(delta: float) -> void:
+	if _detalle > 0.0:
+		_detalle -= delta
+		if _detalle <= 0.0:
+			_textos()
 	_golpe = maxf(0.0, _golpe - delta * 3.0)
 	_cura = maxf(0.0, _cura - delta * 1.4)
 	_sin_mana = maxf(0.0, _sin_mana - delta * 1.6)

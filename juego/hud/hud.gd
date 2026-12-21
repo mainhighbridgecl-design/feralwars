@@ -1040,7 +1040,8 @@ const ColmillosLuna := preload("res://juego/hud/colmillos_luna.gd")
 ## nombre: dónde va el nombre (y la clase bajo él); bajo: dónde empiezan los avisos de botín.
 const COLMILLOS_PC := {"abajo_centro": true, "escala": 0.8, "abajo": 14.0, "nombre": Vector2(24, 16), "bajo": 96.0,
 		"radio": 184.0, "angulos": [250.0, 305.0, 0.0, 55.0, 110.0], "orejas": false}
-const COLMILLOS_CELULAR := {"pos": Vector2(-86, -13), "escala": 0.85, "nombre": Vector2(330, 26), "bajo": 322.0}
+const COLMILLOS_CELULAR := {"pos": Vector2(-92, -15), "escala": 0.9, "nombre": Vector2(348, 26), "bajo": 340.0,
+		"orejas": false, "detalle_al_tocar": true}
 var colmillos: Control = null
 var _ficha_colmillos: Control = null
 
@@ -1063,6 +1064,7 @@ func _armar_colmillos() -> void:
 	colmillos.set_script(ColmillosLuna)
 	colmillos.name = "ColmillosLuna"
 	colmillos.orejas = c.get("orejas", true)
+	colmillos.detalle_al_tocar = c.get("detalle_al_tocar", false)
 	_ficha_colmillos.add_child(colmillos)
 	colmillos.scale = Vector2.ONE * float(c.escala)
 	if c.get("abajo_centro", false):
