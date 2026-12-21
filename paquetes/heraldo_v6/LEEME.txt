@@ -1,0 +1,9 @@
+FERAL WARS   /   Heraldo Cabrío V6
+
+Los ojos conservan el contorno inclinado. En reposo emiten luz roja y dejan dos estelas breves. Al lanzar los tres hechizos, las estelas se alargan y el brillo violeta alcanza su máximo en un instante propio de cada ataque. Los ojos se apagan al morir y vuelven a encenderse al reconstruirse. Las estelas están animadas en ambos GLB. Actor.tscn añade dos luces locales para iluminar la máscara.
+
+Importa Godot/project.godot en Godot 4.8 y pulsa F5. Arrastra para girar la cámara y utiliza la rueda para acercar la vista. En el menú elige Sello del abismo, Fuego negro o Liturgia para ver la carga de la gema. Puedes pausar y girar el modelo.
+
+La mano derecha ahora tiene el pulgar en el lado de la gema y cuatro falanges que envuelven el mango. La mano se abre al desarmarse el Heraldo y se cierra al reconstruirse. La corona de obsidiana, el halo y las 42 partículas forman parte del GLB. La escena Actor.tscn añade audio y la luz violeta dinámica mediante sonido.gd. El video utiliza las poses de la escena con iluminación externa.
+
+Heraldo.glb contiene el personaje independiente. Demo.glb incluye el objetivo de prueba a 2,04 m de distancia. El movimiento del brazo y la orientación del cetro se mantienen para ese objetivo fijo. La caída por piezas se conserva. Esta versión no modifica la lógica de combate ni el mundo del juego.

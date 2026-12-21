@@ -2,8 +2,8 @@
 (mob, minijefe, jefe, jefe elemental o sin rol todavía), para decidir cuáles son jefes y cuáles mobs.
 
 Junta: juego/datos/monstruos.json (con su tinte si reusan un modelo), juego/datos/jefes_elementales.json (todas sus
-piezas menos el suelo, el sello y el aliento), los 8 espectros por elemento (con sus partículas en reposo) y los modelos de prueba
-de arte3d/pruebas. Dibuja cada uno con el visor de herramientas/espectro_elementos (sin Godot).
+piezas menos el suelo, el sello y el aliento), los 8 espectros por elemento (con sus partículas en reposo), los paquetes
+que mandó el usuario (paquetes/) y los modelos de prueba de arte3d/pruebas. Dibuja cada uno con el visor de herramientas/espectro_elementos (sin Godot).
 
 python3 herramientas/lamina_criaturas.py [salida.jpg]
 """
@@ -74,6 +74,11 @@ def lista():
     def prueba(ruta, nombre, detalle):
         pruebas.append(dict(clave='p_' + os.path.basename(ruta)[:-4], nombre=nombre, rol='sin_rol', detalle=detalle, tipo='glb', rutas=[ruta],
                             anim='Idle_loop'))
+    for ruta, nombre, rol, detalle in (                       # paquetes que mandó el usuario (paquetes/), antes de entrar al juego
+            (os.path.join(REPO, 'paquetes/heraldo_v6/Godot/Heraldo.glb'), 'Heraldo Cabrío V6', 'mob', 'versión nueva · aún no está en el juego'),):
+        if os.path.exists(ruta):
+            pruebas.append(dict(clave='q_' + nombre.replace(' ', '_'), nombre=nombre, rol=rol, detalle=detalle, tipo='glb', rutas=[ruta],
+                                anim='Idle_loop'))
     P = os.path.join(REPO, 'arte3d/pruebas')
     for el in ('Trueno', 'Fuego', 'Hielo', 'Oscuridad', 'Tierra', 'Luz'):
         r = f'{P}/dragones_elementos/Dragon_{el}_Vivo.glb' if el != 'Luz' else f'{P}/dragon_luz/Dragon_Luz_Vivo.glb'
@@ -90,7 +95,7 @@ def lista():
             (f'ANIMALES Y BESTIAS  ·  en el juego, por zona', animales),
             (f'JEFES ELEMENTALES  ·  en el juego, todavía sin lugar en el mapa', jefes),
             (f'ESPECTROS POR ELEMENTO  ·  paquete de prueba de Godot', espectros),
-            (f'MODELOS DE PRUEBA  ·  todavía fuera del juego', pruebas)]
+            (f'MODELOS NUEVOS Y DE PRUEBA  ·  todavía fuera del juego', pruebas)]
 
 
 def unir(escenas):

@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource path="res://visor.gd" type="Script" id="1"]
+[ext_resource path="res://Muestra.tscn" type="PackedScene" id="2"]
+
+[node name="Visor" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Heraldo" parent="." instance=ExtResource("2")]
+
+[node name="Camara" type="Camera3D" parent="."]
+fov = 44.0
+current = true
