@@ -188,19 +188,33 @@ def render(esc, mundo, W=640, H=720, cam=None, fov=44.0, ss=2, ocultar=(), bg=No
     if planos:
         Q = []
         for esq, tex, colr, aditivo in planos:
-            sx, sy, zc = proj(np.asarray(esq, float))
-            uv = [(0, 0), (1, 0), (1, 1), (0, 1)]
-            fila = []
-            for k in range(4): fila += [sx[k], sy[k], zc[k], uv[k][0], uv[k][1]]
-            Q.append(fila + [tex] + list(colr) + [1.0 if aditivo else 0.0])
+            E = np.asarray(esq, float)
+            lado = max(np.linalg.norm(E[1] - E[0]), np.linalg.norm(E[3] - E[0]))
+            nd = 1 if lado < 0.25 else 6        # los grandes se parten para que la textura no se deforme
+            for i in range(nd):
+                for k in range(nd):
+                    us = [i/nd, (i + 1)/nd, (i + 1)/nd, i/nd]; vs = [k/nd, k/nd, (k + 1)/nd, (k + 1)/nd]
+                    pts = np.array([E[0]*(1 - a)*(1 - b) + E[1]*a*(1 - b) + E[2]*a*b + E[3]*(1 - a)*b for a, b in zip(us, vs)])
+                    sx, sy, zc = proj(pts)
+                    fila = []
+                    for m in range(4): fila += [sx[m], sy[m], zc[m], us[m], vs[m]]
+                    Q.append(fila + [tex] + list(colr) + [1.0 if aditivo else 0.0])
         Q = np.ascontiguousarray(np.array(Q, np.float32)).reshape(-1)
-        _lib.quads(WW, HH, len(planos), Q.ctypes.data, zb.ctypes.data, suma.ctypes.data, imt.ctypes.data, cob.ctypes.data, TEX.ctypes.data, TS)
+        _lib.quads(WW, HH, len(Q)//26, Q.ctypes.data, zb.ctypes.data, suma.ctypes.data, imt.ctypes.data, cob.ctypes.data, TEX.ctypes.data, TS)
     if particulas is not None and len(particulas['pos']):
         P = particulas
         sx, sy, zc = proj(P['pos'])
         rad = P['tam']*0.5/np.maximum(zc, 1e-3)*foc
-        S = np.stack([sx, sy, zc, rad, P['rot'], P['tex'], P['col'][:, 0], P['col'][:, 1], P['col'][:, 2], P['col'][:, 3],
-                      P['add'].astype(np.float32), P['suave']], 1).astype(np.float32)
+        rot = np.asarray(P['rot'], float).copy()
+        est = np.ones(len(rot)) if 'estira' not in P else np.asarray(P['estira'], float)
+        if 'dir' in P:
+            al = est > 1.001
+            if al.any():
+                d = np.asarray(P['dir'], float)[al]
+                sx2, sy2, _ = proj(P['pos'][al] + d*0.05)
+                rot[al] = np.arctan2(sy2 - sy[al], sx2 - sx[al])
+        S = np.stack([sx, sy, zc, rad, rot, P['tex'], P['col'][:, 0], P['col'][:, 1], P['col'][:, 2], P['col'][:, 3],
+                      P['add'].astype(np.float32), P['suave'], est], 1).astype(np.float32)
         ok = (zc > 0.05) & (P['col'][:, 3] > 0.002)
         S = S[ok]; add = P['add'][ok]
         mezcla = S[~add]; mezcla = mezcla[np.argsort(-mezcla[:, 2])]

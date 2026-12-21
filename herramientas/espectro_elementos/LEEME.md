@@ -58,3 +58,17 @@ El usuario dijo que los efectos se veían "planos, muy 3D" al lado del original:
 - Nodos nuevos: `Goteo_<pieza>` (puntas de donde caen gotas de lava, agua, sangre, ectoplasma, nieve, hojas o motas de luz: ya no hay nodos `Gota`, son partículas) y `Suelo`. Los `Flujo*` del drenaje son una esferita del material Vital + halo y estela.
 - `vista.render(..., particulas=, planos=, luces=)`: composición lineal (HDR), opacos → translúcidos → planos (ondas en el agua, sello del suelo) → partículas con alfa (de lejos a cerca) → partículas aditivas → bloom en 3 escalas → tono. `rast.c` tiene `sprites()` y `quads()`.
 - `prueba_vfx.py <Elemento>`: lámina de 6 momentos para revisar. `video3.py Elemento ...` escenas del video (1280×720, 30 fps; ~3 min por elemento con 2 procesos), `video3.py audio` el sonido recortado igual. Variable `ESPECTRO` = carpeta base (src/Godot original, v3/ modelos, salida/audio_*).
+
+## v4: toque de la muerte, orbe y drenaje nuevos para los seis que no son fuego (21 dic 2026)
+
+El usuario aprobó el fuego ("el espectro de magma lo dejaste muy bien") y dijo que en los demás el toque de la muerte era "muy básico". El fuego quedó igual (`_efectos_v3`). Para Agua, Hielo, Naturaleza, Luz, Oscuridad y Sin elemento, `efectos_de` quita los efectos de ataque de la v3 y pone `_comun()` + `ataques_<elemento>()` con fases:
+
+1. **Carga** (solo en el clip del toque, 0,5–1,22 s): la energía se junta en la mano que toca (`DPalma`): estelas que vuelan hacia la palma (`vel_radial` negativo), brillo y luz que crecen (`curva_t`), y algo propio (bola de agua que gira, escarcha, hojas, estrellas, humo negro, niebla).
+2. **Impacto** (`Choque`, `una_vez`): destello con rayos, núcleo, onda en el aire, chispas alargadas y onda en el suelo (`sin_escala` para bajar al piso sin que la escala del nodo la achique), más el estallido del elemento (salpicón y espuma, esquirlas de hielo, hojas y pétalos, rayos de luz, humo negro con sangre, almas).
+3. **Prisión** (`Escarcha`, mientras se ve): columna que gira (`local` + `gira`: el emisor rota y las partículas giran con él, como un CPUParticles3D con coordenadas locales que rota): torbellino de agua azul con capa que brilla, ventisca blanca con cristales, enredaderas de luz verde con hojas, pilar de luz que cae del cielo, llamas negras y carmesí con humo, fuego fatuo azul con almas. Sello en el suelo que gira (`runas`, `remolino`, `escarcha`) y luz.
+4. **Liberación** (`al_apagar`, umbral 0,9: cuando la prisión empieza a encogerse): estalla en gotas, esquirlas, hojas, motas de luz, humo o almas.
+5. **Orbe**: esfera que gira (agua, cristales, hojas, rayos, brasas con llamas oscuras, fuego fatuo) + estela. **Drenaje**: núcleo brillante que corre por el haz, partículas del elemento y algo que sale del objetivo.
+
+Campos nuevos del emisor: `clip`, `ventana`, `al_apagar`, `sin_escala`, `vel_radial`, `vel_tangente`, `acel_radial`, `local`, `gira`, `alinear` + `estira`/`est_max` (estelas alargadas en la dirección del movimiento; en Godot: `particle_flag_align_y` con billboard Y fijo), forma `disco`. Halos y luces: `clip`, `ventana`, `curva_t`, `con_nodo` (crecen con la escala del nodo). Texturas nuevas: trazo, onda, remolino, runas, escarcha, cristal, destello, chorro (18 en total, 128 px).
+
+`prueba_toque.py <Elemento>`: lámina de 9 momentos (carga, golpe, prisión, liberación, orbe, impacto del orbe, drenaje). `video4.py` igual que video3 pero con los modelos v4 y el toque hasta 2,95 s para que se vea la liberación.

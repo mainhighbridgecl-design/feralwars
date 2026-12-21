@@ -367,7 +367,7 @@ def choque_agua(m, rnd):
     pass
 
 def orbe_agua(m, rnd):
-    m.add('Agua', esfera((0, 0, 0), 0.13, 1))
+    m.add('Agua', esfera((0, 0, 0), 0.08, 1))
     m.add('AguaBrillo', anillo((0, 0, 0), (0.3, 1, 0.2), 0.16, 0.012, n=18))
 
 def canal_agua(m, rnd, k):
@@ -385,18 +385,7 @@ def foco_agua(m, rnd):
     burbuja(m, (0, 0, 0), 0.035)
 
 def prision_agua(m, rnd):
-    for h in range(4):
-        fase = h*math.pi/2
-        prev = None
-        for i in range(30):
-            f = i/29
-            a = fase + f*2*math.pi*1.3
-            r = 0.34 - 0.1*f
-            c = np.array([math.cos(a)*r, 0.02 + 0.78*f, math.sin(a)*r])
-            if prev is not None:
-                m.add('Agua', caja((prev + c)/2, c - prev, np.linalg.norm(c - prev)*1.1, 0.045*(1 - 0.4*f), 0.012))
-            prev = c
-    m.add('Espuma', anillo((0, 0.03, 0), (0, 1, 0), 0.34, 0.05, n=22, alto=0.05))
+    pass     # v4: el torbellino es de partículas (vfx.py)
 
 
 def nucleo_agua(m, rnd):
@@ -798,7 +787,7 @@ def choque_neutro(m, rnd):
     pass
 
 def orbe_neutro(m, rnd):
-    m.add('AlmaClara', esfera((0, 0, 0), 0.06, 1))
+    m.add('AlmaClara', esfera((0, 0, 0), 0.035, 1))
 
 def canal_neutro(m, rnd, k):
     if k == 0:

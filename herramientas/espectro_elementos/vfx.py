@@ -34,19 +34,24 @@ def ortonormal(M):
 
 # ------------------------------------------------------------------ definición de emisores
 def emisor(**kw):
-    d = dict(nodo='Pecho', pos=[0, 0, 0], siempre=True, tex='suave', add=True, cantidad=20, vida=1.0, una_vez=False,
+    d = dict(nodo='Pecho', pos=[0, 0, 0], siempre=True, tex='suave', add=True, cantidad=20, vida=1.0, una_vez=False, al_apagar=False,
+             clip=None, ventana=None, sin_escala=False,
              forma='esfera', radio=0.05, caja=[0.1, 0.1, 0.1], anillo=[0.3, 0.02], dir=[0, 1, 0], dir_mundo=True, abre=20.0,
-             vel=[0.2, 0.4], grav=[0, 0, 0], amort=0.0, tam=[0.1, 0.1], curva=[[0, 1], [1, 1]], rampa=[[0, [1, 1, 1, 1]], [1, [1, 1, 1, 0]]],
-             giro=[0, 0], rot0=True, turb=0.0, suave=0.05, variacion=0.0, plano=False, canal=False, umbral=0.1, nombre='')
+             vel=[0.2, 0.4], vel_radial=[0, 0], vel_tangente=[0, 0], grav=[0, 0, 0], amort=0.0, acel_radial=0.0,
+             local=False, gira=0.0, tam=[0.1, 0.1], curva=[[0, 1], [1, 1]], rampa=[[0, [1, 1, 1, 1]], [1, [1, 1, 1, 0]]],
+             giro=[0, 0], rot0=True, alinear=False, estira=1.0, est_max=4.0,
+             turb=0.0, suave=0.05, variacion=0.0, plano=False, canal=False, umbral=0.1, nombre='')
     d.update(kw)
     return d
 
 def luz(**kw):
-    d = dict(nodo='Nucleo', pos=[0, 0, 0], color=[1, 1, 1], energia=1.0, alcance=1.5, parpadeo=0.0, siempre=True, umbral=0.1)
+    d = dict(nodo='Nucleo', pos=[0, 0, 0], color=[1, 1, 1], energia=1.0, alcance=1.5, parpadeo=0.0, siempre=True, umbral=0.1,
+             clip=None, ventana=None, curva_t=None, con_nodo=False, sin_escala=False)
     d.update(kw); return d
 
 def halo(**kw):
-    d = dict(nodo='Nucleo', pos=[0, 0, 0], tex='suave', tam=0.4, color=[1, 1, 1, 0.5], add=True, pulso=0.15, siempre=True, umbral=0.1, plano=False, gira=0.0)
+    d = dict(nodo='Nucleo', pos=[0, 0, 0], tex='suave', tam=0.4, color=[1, 1, 1, 0.5], add=True, pulso=0.15, siempre=True, umbral=0.1, plano=False, gira=0.0,
+             clip=None, ventana=None, curva_t=None, con_nodo=False, sin_escala=False)
     d.update(kw); return d
 
 # rampas de color (aditivas usan valores > 1 para que brillen)
@@ -97,8 +102,8 @@ def anclas_cuerpo(ctx):
         A[f'velo{k}'] = (nm, [float(x) for x in P[np.argmax(np.linalg.norm(P, axis=1))]])
     return A
 
-def efectos_de(elem, A):
-    """Emisores, luces y halos de cada elemento. A = anclas del cuerpo."""
+def _efectos_v3(elem, A):
+    """Emisores, luces y halos de la v3 (el fuego se queda así; los ataques de los demás se cambian en efectos_de)."""
     def en(nombre): return dict(nodo=A[nombre][0], pos=A[nombre][1])
     E, L, H = [], [], []
     mano = [en('mano_d'), en('mano_i')]
@@ -346,13 +351,416 @@ def efectos_de(elem, A):
             H += [halo(nodo=f'Esquirla{k}', siempre=False, umbral=0.2, tam=0.14, color=[1.2, 1.5, 2.0, 0.6], pulso=0.25)]
     return dict(emisores=E, luces=L, halos=H)
 
+# ------------------------------------------------------------------ ataques nuevos (todos menos el fuego)
+# Cada ataque tiene fases: CARGA en la mano que toca (antes del golpe), IMPACTO (Choque), PRISIÓN alrededor del objetivo
+# (Escarcha, con remolino que gira y sello en el suelo), LIBERACIÓN (la prisión estalla al irse), ORBE y DRENAJE.
+PAL = {
+    'Agua': dict(nucleo=[0.7, 1.9, 2.4], medio=[0.12, 0.8, 1.3], alfa=[0.55, 0.86, 1.0], luz=[0.25, 0.8, 1.0]),
+    'Hielo': dict(nucleo=[1.9, 2.4, 3.0], medio=[0.7, 1.5, 2.6], alfa=[0.86, 0.94, 1.0], luz=[0.55, 0.85, 1.0]),
+    'Naturaleza': dict(nucleo=[1.5, 2.6, 0.6], medio=[0.45, 1.6, 0.25], alfa=[0.35, 0.62, 0.2], luz=[0.5, 1.0, 0.25]),
+    'Luz': dict(nucleo=[3.4, 3.0, 2.1], medio=[2.6, 1.8, 0.6], alfa=[1.0, 0.9, 0.6], luz=[1.0, 0.85, 0.5]),
+    'Oscuridad': dict(nucleo=[3.2, 0.3, 0.18], medio=[1.8, 0.06, 0.05], alfa=[0.03, 0.01, 0.015], luz=[1.0, 0.1, 0.08]),
+    'Sin_elemento': dict(nucleo=[1.7, 2.0, 2.6], medio=[0.9, 1.2, 1.9], alfa=[0.8, 0.86, 0.93], luz=[0.8, 0.9, 1.0]),
+}
+def _m(c, f): return [x*f for x in c]
+def r_add(c, a=1.0):
+    return [[0, c + [0.0]], [0.08, c + [a]], [0.55, _m(c, 0.8) + [a*0.7]], [1, _m(c, 0.5) + [0.0]]]
+def r_flash(c):
+    return [[0, _m(c, 1.4) + [1.0]], [0.25, c + [0.9]], [1, _m(c, 0.6) + [0.0]]]
+def r_alfa(c, a=0.5, fin=None):
+    return [[0, c + [0.0]], [0.15, c + [a]], [0.7, (fin or c) + [a*0.7]], [1, (fin or c) + [0.0]]]
+TOQUE = 'Toque_de_la_muerte'
+POP = [[0, 0.2], [0.25, 1.0], [1, 0.1]]
+
+def _comun(elem, A, E, L, H):
+    """Lo que comparten los seis: carga en la mano, destello del golpe, onda, chispas, luz, sello del suelo, focos."""
+    P = PAL[elem]
+    mano = dict(nodo=A['mano_d'][0], pos=A['mano_d'][1])
+    # CARGA: la energía del elemento se junta en la mano que va a tocar
+    E += [emisor(nombre='carga_atrae', **mano, clip=TOQUE, ventana=[0.5, 1.22], tex='trazo', cantidad=60, vida=0.42, forma='esfera', radio=0.36,
+                 vel=[0, 0], vel_radial=[-0.9, -0.75], tam=[0.05, 0.08], rampa=r_add(P['nucleo']), alinear=True, estira=2.2, est_max=5)]
+    H += [halo(nombre='carga_brillo', **mano, clip=TOQUE, ventana=[0.5, 1.35], tam=0.65, color=P['medio'] + [0.75], pulso=0.2,
+               curva_t=[[0.5, 0.0], [1.15, 1.0], [1.25, 1.5], [1.35, 0.0]])]
+    L += [luz(**mano, clip=TOQUE, ventana=[0.5, 1.35], color=P['luz'], energia=1.6, alcance=1.3, curva_t=[[0.5, 0.0], [1.2, 1.0], [1.35, 0.0]])]
+    # IMPACTO
+    golpe = dict(nodo='Choque', siempre=False, una_vez=True, umbral=0.25)
+    E += [emisor(nombre='impacto_destello', **golpe, tex='destello', cantidad=2, vida=0.3, forma='punto', vel=[0, 0], tam=[1.1, 1.3],
+                 curva=[[0, 0.5], [0.15, 1.0], [1, 1.2]], rampa=r_flash(P['nucleo']), rot0=False),
+          emisor(nombre='impacto_nucleo', **golpe, tex='suave', cantidad=1, vida=0.4, forma='punto', vel=[0, 0], tam=[0.9, 0.9],
+                 curva=[[0, 0.4], [0.2, 1.0], [1, 1.3]], rampa=r_flash(P['medio'])),
+          emisor(nombre='impacto_onda', **golpe, tex='onda', cantidad=1, vida=0.35, forma='punto', vel=[0, 0], tam=[0.3, 0.3],
+                 curva=[[0, 0.3], [1, 4.0]], rampa=[[0, P['medio'] + [1.0]], [1, P['medio'] + [0.0]]], rot0=False),
+          emisor(nombre='impacto_chispas', **golpe, tex='trazo', cantidad=44, vida=0.45, forma='esfera', radio=0.04, abre=180, vel=[2.0, 4.5],
+                 amort=3.0, tam=[0.05, 0.08], rampa=r_add(P['nucleo']), alinear=True, estira=1.4, est_max=7),
+          emisor(nombre='impacto_onda_suelo', **golpe, pos=[0, -0.565, 0.12], sin_escala=True, plano=True, tex='onda', cantidad=1, vida=0.55,
+                 forma='punto', vel=[0, 0], tam=[0.4, 0.4], curva=[[0, 0.3], [1, 4.5]], rampa=[[0, P['medio'] + [0.9]], [1, P['medio'] + [0.0]]])]
+    L += [luz(nodo='Choque', siempre=False, umbral=0.25, color=P['luz'], energia=3.2, alcance=2.3)]
+    # PRISIÓN: sello en el suelo y brillo que crecen con la prisión
+    H += [halo(nombre='prision_sello_brillo', nodo='Escarcha', pos=[0, 0.012, 0], siempre=False, plano=True, con_nodo=True, tam=1.8, tex='suave',
+               color=_m(P['medio'], 0.6) + [0.45], pulso=0.2)]
+    L += [luz(nodo='Escarcha', pos=[0, 0.4, 0], siempre=False, con_nodo=True, color=P['luz'], energia=2.2, alcance=2.0, parpadeo=0.2)]
+    # DRENAJE: núcleo brillante que corre por el haz y brillo en las manos
+    for k in 'ID':
+        E += [emisor(nombre='drenaje_nucleo', nodo=f'Canal{k}0', siempre=False, canal=True, tex='trazo', cantidad=46, vida=0.42, forma='esfera', radio=0.015,
+                     tam=[0.06, 0.09], rampa=r_add(P['nucleo']), alinear=True, estira=1.2, est_max=6)]
+        H += [halo(nombre='drenaje_foco', nodo=f'Foco{k}', siempre=False, con_nodo=True, tam=0.5, color=P['medio'] + [0.6], pulso=0.25)]
+        L += [luz(nodo=f'Foco{k}', siempre=False, con_nodo=True, color=P['luz'], energia=1.0, alcance=1.0)]
+    H += [halo(nombre='orbe_aura', nodo='Orbe', siempre=False, con_nodo=True, tam=0.75, color=P['medio'] + [0.55], pulso=0.2)]
+    L += [luz(nodo='Orbe', siempre=False, con_nodo=True, color=P['luz'], energia=2.2, alcance=1.9, parpadeo=0.15)]
+
+def ataques_agua(A, E, L, H):
+    P = PAL['Agua']
+    agua = [[0, [0.06, 0.32, 0.85, 0.0]], [0.15, [0.08, 0.4, 0.95, 0.72]], [0.75, [0.14, 0.52, 1.0, 0.55]], [1, [0.3, 0.7, 1.0, 0.0]]]
+    agua_brillo = [[0, [0.1, 0.6, 1.1, 0.0]], [0.15, [0.15, 0.75, 1.3, 0.32]], [1, [0.1, 0.5, 1.0, 0.0]]]
+    espuma = [[0, [0.85, 0.96, 1.0, 0.0]], [0.15, [0.85, 0.96, 1.0, 0.7]], [1, [0.9, 0.97, 1.0, 0.0]]]
+    gota = [[0, [0.12, 0.42, 0.95, 0.95]], [0.85, [0.15, 0.48, 1.0, 0.85]], [1, [0.2, 0.55, 1.0, 0.0]]]
+    mano = dict(nodo=A['mano_d'][0], pos=A['mano_d'][1])
+    # carga: una bola de agua que gira en la palma
+    E += [emisor(nombre='carga_bola', **mano, clip=TOQUE, ventana=[0.55, 1.25], local=True, gira=11.0, tex='chorro', add=False, cantidad=30, vida=0.4,
+                 forma='anillo', anillo=[0.1, 0.06], vel=[0.0, 0.05], tam=[0.07, 0.1], rampa=agua, alinear=True, estira=0.5, est_max=2.5)]
+    # impacto: corona de salpicaduras, espuma y gotas
+    golpe = dict(nodo='Choque', siempre=False, una_vez=True, umbral=0.25)
+    E += [emisor(nombre='impacto_salpicon', **golpe, tex='gota', add=False, cantidad=120, vida=0.9, forma='esfera', radio=0.05, abre=180, vel=[1.4, 3.2],
+                 amort=1.2, grav=[0, -7, 0], tam=[0.04, 0.08], rampa=gota, alinear=True, estira=0.9, est_max=4, rot0=False),
+          emisor(nombre='impacto_espuma', **golpe, tex='chorro', add=False, cantidad=26, vida=0.75, forma='esfera', radio=0.06, abre=180, vel=[0.6, 1.6],
+                 amort=3.0, tam=[0.2, 0.36], curva=CRECE, rampa=espuma, alinear=True, estira=0.6, est_max=2.2)]
+    # prisión: torbellino de agua que gira alrededor del objetivo
+    pr = dict(nodo='Escarcha', siempre=False, umbral=0.1)
+    E += [emisor(nombre='prision_torbellino', **pr, local=True, gira=7.5, tex='chorro', add=False, cantidad=210, vida=1.0, forma='anillo', anillo=[0.27, 0.05],
+                 dir=[0, 1, 0], abre=8, vel=[0.55, 0.85], vel_radial=[0.04, 0.14], tam=[0.18, 0.28], curva=[[0, 0.6], [0.3, 1.0], [1, 1.2]], rampa=agua,
+                 alinear=True, estira=0.25, est_max=2.5),
+          emisor(nombre='prision_torbellino_brillo', **pr, local=True, gira=7.5, tex='chorro', cantidad=100, vida=0.9, forma='anillo', anillo=[0.29, 0.05],
+                 dir=[0, 1, 0], abre=8, vel=[0.55, 0.85], vel_radial=[0.04, 0.14], tam=[0.16, 0.24], curva=[[0, 0.6], [0.3, 1.0], [1, 1.2]], rampa=agua_brillo,
+                 alinear=True, estira=0.25, est_max=2.5),
+          emisor(nombre='prision_espuma', **pr, local=True, gira=7.5, tex='chorro', add=False, cantidad=40, vida=0.6, forma='anillo', anillo=[0.32, 0.06],
+                 vel=[0.05, 0.15], tam=[0.1, 0.16], rampa=[[0, [0.85, 0.96, 1.0, 0.0]], [0.2, [0.85, 0.96, 1.0, 0.6]], [1, [0.9, 0.97, 1.0, 0.0]]],
+                 alinear=True, estira=0.3, est_max=2.2),
+          emisor(nombre='prision_brillo', **pr, local=True, gira=7.5, tex='trazo', cantidad=70, vida=0.55, forma='anillo', anillo=[0.31, 0.7], abre=10,
+                 vel=[0.2, 0.5], tam=[0.06, 0.1], rampa=r_add(P['nucleo'], 0.8), alinear=True, estira=1.0, est_max=5),
+          emisor(nombre='prision_burbujas', **pr, pos=[0, 0.08, 0], tex='burbuja', add=False, cantidad=26, vida=1.2, forma='caja', caja=[0.12, 0.05, 0.12],
+                 vel=[0.3, 0.5], tam=[0.03, 0.06], curva=SUBE_BAJA, rampa=[[0, [0.8, 0.96, 1.0, 0]], [0.15, [0.8, 0.96, 1.0, 0.85]], [1, [0.8, 0.96, 1.0, 0]]], turb=0.05),
+          emisor(nombre='prision_gotas', **pr, tex='gota', add=False, cantidad=46, vida=0.7, forma='anillo', anillo=[0.3, 0.75], vel=[0.3, 0.8],
+                 vel_tangente=[1.0, 1.6], grav=[0, -6, 0], tam=[0.03, 0.05], rampa=gota, alinear=True, estira=0.8, est_max=3.5, rot0=False),
+          emisor(nombre='prision_ondas', **pr, pos=[0, 0.01, 0], plano=True, tex='onda', add=False, cantidad=5, vida=1.1, forma='punto', vel=[0, 0],
+                 tam=[0.35, 0.45], curva=[[0, 0.4], [1, 2.6]], rampa=[[0, [0.85, 0.96, 1.0, 0.75]], [1, [0.85, 0.96, 1.0, 0.0]]])]
+    H += [halo(nombre='prision_remolino', nodo='Escarcha', pos=[0, 0.015, 0], siempre=False, plano=True, con_nodo=True, tex='remolino', add=False, tam=1.25,
+               color=[0.8, 0.95, 1.0, 0.7], pulso=0.05, gira=-3.0),
+          halo(nombre='prision_remolino_brillo', nodo='Escarcha', pos=[0, 0.02, 0], siempre=False, plano=True, con_nodo=True, tex='remolino', tam=1.3,
+               color=[0.15, 0.7, 1.0, 0.5], pulso=0.15, gira=-3.0)]
+    # liberación: la columna se rompe en un salpicón
+    fin = dict(nodo='Escarcha', siempre=False, al_apagar=True, umbral=0.9)
+    E += [emisor(nombre='liberacion_salpicon', **fin, pos=[0, 0.3, 0], tex='gota', add=False, cantidad=130, vida=0.85, forma='anillo', anillo=[0.25, 0.6],
+                 vel=[0.5, 1.5], vel_radial=[1.0, 2.2], grav=[0, -7, 0], tam=[0.04, 0.07], rampa=gota, alinear=True, estira=0.9, est_max=4, rot0=False),
+          emisor(nombre='liberacion_espuma', **fin, pos=[0, 0.3, 0], tex='chorro', add=False, cantidad=22, vida=0.8, forma='anillo', anillo=[0.25, 0.5],
+                 vel=[0.2, 0.5], vel_radial=[0.6, 1.2], amort=2.5, tam=[0.25, 0.4], curva=CRECE, rampa=espuma)]
+    # orbe: esfera de agua que gira y suelta gotas
+    ob = dict(nodo='Orbe', siempre=False, umbral=0.1)
+    E += [emisor(nombre='orbe_esfera', **ob, local=True, gira=14.0, tex='chorro', add=False, cantidad=80, vida=0.35, forma='esfera', radio=0.13, vel=[0, 0],
+                 tam=[0.12, 0.17], rampa=agua, alinear=True, estira=0.6, est_max=2.5),
+          emisor(nombre='orbe_esfera_brillo', **ob, local=True, gira=14.0, tex='chorro', cantidad=40, vida=0.35, forma='esfera', radio=0.14, vel=[0, 0],
+                 tam=[0.11, 0.15], rampa=agua_brillo, alinear=True, estira=0.6, est_max=2.5),
+          emisor(nombre='orbe_brillos', **ob, local=True, gira=14.0, tex='trazo', cantidad=36, vida=0.3, forma='esfera', radio=0.13, vel=[0, 0],
+                 tam=[0.05, 0.08], rampa=r_add(P['nucleo'], 0.9), alinear=True, estira=0.8, est_max=4),
+          emisor(nombre='orbe_estela', **ob, tex='gota', add=False, cantidad=60, vida=0.5, forma='esfera', radio=0.11, abre=180,
+                 vel=[0.1, 0.4], grav=[0, -2.5, 0], tam=[0.03, 0.06], rampa=gota, rot0=False),
+          emisor(nombre='orbe_niebla', **ob, tex='humo', add=False, cantidad=26, vida=0.7, forma='esfera', radio=0.1, abre=180,
+                 vel=[0.05, 0.15], tam=[0.2, 0.32], curva=CRECE, rampa=AGUA_NIEBLA_R)]
+    # drenaje: chorro de agua y gotas que salen del objetivo
+    for k in 'ID':
+        E += [emisor(nombre='drenaje_agua', nodo=f'Canal{k}0', siempre=False, canal=True, tex='chorro', add=False, cantidad=60, vida=0.55, forma='esfera',
+                     radio=0.03, tam=[0.06, 0.1], rampa=agua, alinear=True, estira=0.5, est_max=2.5),
+              emisor(nombre='drenaje_gotas', nodo=f'Canal{k}0', siempre=False, canal=True, tex='gota', add=False, cantidad=40, vida=0.6, forma='esfera',
+                     radio=0.04, tam=[0.03, 0.05], rampa=gota, rot0=False),
+              emisor(nombre='drenaje_origen', nodo=f'Canal{k}0', pos=[0, 0.64, 0], siempre=False, tex='gota', add=False, cantidad=24, vida=0.4, forma='esfera',
+                     radio=0.08, abre=180, vel=[0.3, 0.7], grav=[0, -3, 0], tam=[0.03, 0.05], rampa=gota, rot0=False),
+              emisor(nombre='foco_agua', nodo=f'Foco{k}', siempre=False, local=True, gira=10.0, tex='chorro', add=False, cantidad=20, vida=0.35, forma='anillo',
+                     anillo=[0.08, 0.02], vel=[0, 0], tam=[0.05, 0.08], rampa=agua, alinear=True, estira=0.5, est_max=2.2)]
+
+def ataques_hielo(A, E, L, H):
+    P = PAL['Hielo']
+    blanco = [0.88, 0.95, 1.0]
+    mano = dict(nodo=A['mano_d'][0], pos=A['mano_d'][1])
+    E += [emisor(nombre='carga_escarcha', **mano, clip=TOQUE, ventana=[0.55, 1.25], local=True, gira=6.0, tex='cristal', add=False, cantidad=24, vida=0.45,
+                 forma='esfera', radio=0.12, vel=[0, 0.03], tam=[0.05, 0.08], curva=POP, rampa=r_alfa(blanco, 0.9), alinear=True, estira=0.6, est_max=2.5),
+          emisor(nombre='carga_vaho', **mano, clip=TOQUE, ventana=[0.55, 1.25], tex='humo', add=False, cantidad=12, vida=0.6, forma='esfera', radio=0.08,
+                 vel=[0.03, 0.08], tam=[0.12, 0.2], curva=CRECE, rampa=NIEBLA_FRIA_R)]
+    golpe = dict(nodo='Choque', siempre=False, una_vez=True, umbral=0.25)
+    E += [emisor(nombre='impacto_esquirlas', **golpe, tex='cristal', add=False, cantidad=64, vida=0.8, forma='esfera', radio=0.05, abre=180, vel=[1.5, 3.5],
+                 amort=1.5, grav=[0, -4, 0], tam=[0.06, 0.12], rampa=r_alfa(blanco, 0.95), alinear=True, estira=0.5, est_max=2.5),
+          emisor(nombre='impacto_destellos', **golpe, tex='estrella', cantidad=24, vida=0.55, forma='esfera', radio=0.15, vel=[0.3, 1.0], amort=3,
+                 tam=[0.1, 0.18], curva=POP, rampa=HIELO_BRILLO_R),
+          emisor(nombre='impacto_nube', **golpe, tex='humo', add=False, cantidad=22, vida=1.1, forma='esfera', radio=0.06, abre=180, vel=[0.4, 1.1],
+                 amort=2.2, tam=[0.28, 0.48], curva=CRECE, rampa=NIEBLA_FRIA_R)]
+    pr = dict(nodo='Escarcha', siempre=False, umbral=0.1)
+    E += [emisor(nombre='prision_niebla_giro', **pr, local=True, gira=2.5, tex='humo', add=False, cantidad=34, vida=1.6, forma='anillo', anillo=[0.32, 0.05],
+                 vel=[0.08, 0.2], vel_radial=[0.1, 0.25], tam=[0.3, 0.5], curva=CRECE, rampa=NIEBLA_FRIA_R, suave=0.15),
+          emisor(nombre='prision_copos_giro', **pr, local=True, gira=4.0, tex='copo', add=False, cantidad=34, vida=1.2, forma='anillo', anillo=[0.4, 0.85],
+                 vel=[0.05, 0.2], tam=[0.04, 0.07], rampa=NIEVE_R, giro=[-3, 3]),
+          emisor(nombre='prision_destellos', **pr, pos=[0, 0.42, 0], tex='estrella', cantidad=30, vida=0.5, forma='caja', caja=[0.26, 0.4, 0.26], vel=[0, 0.02],
+                 tam=[0.09, 0.17], curva=POP, rampa=HIELO_BRILLO_R),
+          emisor(nombre='prision_vaho', **pr, pos=[0, 0.75, 0], tex='humo', add=False, cantidad=12, vida=1.4, forma='esfera', radio=0.12, vel=[0.15, 0.3],
+                 tam=[0.2, 0.35], curva=CRECE, rampa=NIEBLA_FRIA_R),
+          emisor(nombre='prision_ventisca', **pr, local=True, gira=6.5, tex='trazo', add=False, cantidad=90, vida=0.6, forma='anillo', anillo=[0.4, 0.95],
+                 vel=[0.1, 0.3], tam=[0.07, 0.11], rampa=r_alfa([0.9, 0.96, 1.0], 0.75), alinear=True, estira=1.0, est_max=6),
+          emisor(nombre='prision_ventisca_brillo', **pr, local=True, gira=6.5, tex='trazo', cantidad=50, vida=0.5, forma='anillo', anillo=[0.36, 0.9],
+                 vel=[0.1, 0.3], tam=[0.06, 0.09], rampa=r_add([0.6, 1.2, 2.2], 0.8), alinear=True, estira=1.0, est_max=6),
+          emisor(nombre='prision_aura', **pr, pos=[0, 0.4, 0], local=True, tex='suave', cantidad=16, vida=0.8, forma='caja', caja=[0.22, 0.35, 0.22],
+                 vel=[0.02, 0.06], tam=[0.5, 0.7], rampa=r_add([0.3, 0.7, 1.6], 0.3))]
+    H += [halo(nombre='prision_escarcha', nodo='Escarcha', pos=[0, 0.014, 0], siempre=False, plano=True, con_nodo=True, tex='escarcha', add=False, tam=1.7,
+               color=[0.85, 0.95, 1.0, 0.85], pulso=0.0),
+          halo(nombre='prision_escarcha_brillo', nodo='Escarcha', pos=[0, 0.018, 0], siempre=False, plano=True, con_nodo=True, tex='escarcha', tam=1.75,
+               color=[0.3, 0.65, 1.2, 0.4], pulso=0.2)]
+    fin = dict(nodo='Escarcha', siempre=False, al_apagar=True, umbral=0.9)
+    E += [emisor(nombre='liberacion_esquirlas', **fin, pos=[0, 0.35, 0], tex='cristal', add=False, cantidad=100, vida=0.9, forma='caja', caja=[0.22, 0.35, 0.22],
+                 vel=[0.4, 1.2], vel_radial=[1.2, 2.6], grav=[0, -6, 0], tam=[0.06, 0.12], rampa=r_alfa(blanco, 0.95), alinear=True, estira=0.5, est_max=2.5),
+          emisor(nombre='liberacion_polvo', **fin, pos=[0, 0.3, 0], tex='humo', add=False, cantidad=20, vida=1.0, forma='caja', caja=[0.2, 0.3, 0.2],
+                 vel=[0.1, 0.3], vel_radial=[0.4, 0.9], amort=2.0, tam=[0.3, 0.5], curva=CRECE, rampa=NIEBLA_FRIA_R),
+          emisor(nombre='liberacion_brillos', **fin, pos=[0, 0.35, 0], tex='estrella', cantidad=24, vida=0.5, forma='caja', caja=[0.25, 0.35, 0.25],
+                 vel=[0.2, 0.6], tam=[0.1, 0.18], curva=POP, rampa=HIELO_BRILLO_R)]
+    ob = dict(nodo='Orbe', siempre=False, umbral=0.1)
+    E += [emisor(nombre='orbe_cristales', **ob, local=True, gira=9.0, tex='cristal', add=False, cantidad=34, vida=0.5, forma='esfera', radio=0.13, vel=[0, 0],
+                 tam=[0.06, 0.1], curva=POP, rampa=r_alfa(blanco, 0.95), alinear=True, estira=0.5, est_max=2.5),
+          emisor(nombre='orbe_escarcha', **ob, tex='suave', cantidad=60, vida=0.45, forma='esfera', radio=0.09, abre=180, vel=[0.02, 0.12],
+                 tam=[0.08, 0.14], curva=[[0, 1], [1, 0.2]], rampa=[[0, [1.2, 1.8, 2.4, 0.6]], [1, [0.6, 1.0, 1.6, 0]]]),
+          emisor(nombre='orbe_copos', **ob, tex='copo', add=False, cantidad=30, vida=0.8, forma='esfera', radio=0.1, abre=180, vel=[0.05, 0.2],
+                 tam=[0.04, 0.07], rampa=NIEVE_R, giro=[-3, 3]),
+          emisor(nombre='orbe_vaho', **ob, tex='humo', add=False, cantidad=20, vida=0.7, forma='esfera', radio=0.1, abre=180, vel=[0.03, 0.1],
+                 tam=[0.18, 0.3], curva=CRECE, rampa=NIEBLA_FRIA_R)]
+    for k in 'ID':
+        E += [emisor(nombre='drenaje_hielo', nodo=f'Canal{k}0', siempre=False, canal=True, tex='suave', cantidad=60, vida=0.6, forma='esfera', radio=0.03,
+                     tam=[0.06, 0.1], rampa=[[0, [1.2, 1.8, 2.4, 0.7]], [1, [0.8, 1.3, 2.0, 0.2]]]),
+              emisor(nombre='drenaje_cristales', nodo=f'Canal{k}0', siempre=False, canal=True, tex='cristal', add=False, cantidad=30, vida=0.6, forma='esfera',
+                     radio=0.05, tam=[0.04, 0.07], rampa=r_alfa(blanco, 0.9), alinear=True, estira=0.5, est_max=2.5),
+              emisor(nombre='drenaje_origen', nodo=f'Canal{k}0', pos=[0, 0.64, 0], siempre=False, tex='copo', add=False, cantidad=16, vida=0.5, forma='esfera',
+                     radio=0.08, abre=180, vel=[0.2, 0.5], tam=[0.04, 0.06], rampa=NIEVE_R, giro=[-3, 3]),
+              emisor(nombre='foco_hielo', nodo=f'Foco{k}', siempre=False, tex='copo', add=False, cantidad=12, vida=0.5, forma='esfera', radio=0.06, abre=180,
+                     vel=[0.05, 0.12], tam=[0.05, 0.08], rampa=NIEVE_R, giro=[-3, 3])]
+
+def ataques_naturaleza(A, E, L, H):
+    P = PAL['Naturaleza']
+    mano = dict(nodo=A['mano_d'][0], pos=A['mano_d'][1])
+    E += [emisor(nombre='carga_hojas', **mano, clip=TOQUE, ventana=[0.55, 1.25], local=True, gira=8.0, tex='hoja', add=False, cantidad=22, vida=0.5,
+                 forma='anillo', anillo=[0.16, 0.08], vel=[0, 0.05], vel_radial=[-0.25, -0.15], tam=[0.05, 0.08], rampa=HOJA_R, giro=[-4, 4], variacion=0.3)]
+    golpe = dict(nodo='Choque', siempre=False, una_vez=True, umbral=0.25)
+    E += [emisor(nombre='impacto_hojas', **golpe, tex='hoja', add=False, cantidad=64, vida=1.1, forma='esfera', radio=0.06, abre=180, vel=[1.0, 2.6],
+                 amort=2.2, grav=[0, -0.8, 0], tam=[0.07, 0.12], rampa=HOJA_R, giro=[-8, 8], variacion=0.3),
+          emisor(nombre='impacto_petalos', **golpe, tex='hoja', add=False, cantidad=30, vida=1.1, forma='esfera', radio=0.06, abre=180, vel=[0.8, 2.0],
+                 amort=2.2, grav=[0, -0.6, 0], tam=[0.05, 0.08], rampa=PETALO_R, giro=[-8, 8]),
+          emisor(nombre='impacto_esporas', **golpe, tex='suave', cantidad=50, vida=0.9, forma='esfera', radio=0.06, abre=180, vel=[0.5, 1.8],
+                 amort=2.0, tam=[0.035, 0.06], rampa=POLEN_R)]
+    pr = dict(nodo='Escarcha', siempre=False, umbral=0.1)
+    E += [emisor(nombre='prision_hojas_giro', **pr, local=True, gira=4.5, tex='hoja', add=False, cantidad=90, vida=1.5, forma='anillo', anillo=[0.34, 0.1],
+                 vel=[0.55, 0.9], vel_radial=[0.0, 0.1], tam=[0.08, 0.13], rampa=HOJA_R, giro=[-5, 5], variacion=0.3),
+          emisor(nombre='prision_enredadera', **pr, local=True, gira=3.2, tex='trazo', cantidad=90, vida=0.9, forma='anillo', anillo=[0.3, 0.0],
+                 vel=[0.95, 1.35], tam=[0.07, 0.1], rampa=r_add([0.5, 1.8, 0.35], 0.9), alinear=True, estira=1.2, est_max=6),
+          emisor(nombre='prision_aura', **pr, pos=[0, 0.4, 0], local=True, tex='suave', cantidad=16, vida=0.9, forma='caja', caja=[0.22, 0.35, 0.22],
+                 vel=[0.03, 0.08], tam=[0.5, 0.7], rampa=r_add([0.25, 0.9, 0.15], 0.3)),
+          emisor(nombre='prision_petalos_giro', **pr, local=True, gira=3.5, tex='hoja', add=False, cantidad=20, vida=1.3, forma='anillo', anillo=[0.36, 0.3],
+                 vel=[0.2, 0.4], tam=[0.04, 0.07], rampa=PETALO_R, giro=[-5, 5]),
+          emisor(nombre='prision_esporas', **pr, tex='suave', cantidad=44, vida=1.3, forma='anillo', anillo=[0.3, 0.45], vel=[0.25, 0.5], tam=[0.03, 0.05],
+                 rampa=POLEN_R, turb=0.08),
+          emisor(nombre='prision_brotes', **pr, pos=[0, 0.02, 0], tex='trazo', cantidad=26, vida=0.6, forma='anillo', anillo=[0.32, 0.0], vel=[0.6, 1.0],
+                 tam=[0.05, 0.08], rampa=r_add(P['medio'], 0.8), alinear=True, estira=1.0, est_max=5)]
+    H += [halo(nombre='prision_runas', nodo='Escarcha', pos=[0, 0.014, 0], siempre=False, plano=True, con_nodo=True, tex='runas', tam=1.45,
+               color=[0.4, 1.5, 0.3, 0.8], pulso=0.15, gira=0.6)]
+    fin = dict(nodo='Escarcha', siempre=False, al_apagar=True, umbral=0.9)
+    E += [emisor(nombre='liberacion_hojas', **fin, pos=[0, 0.35, 0], tex='hoja', add=False, cantidad=70, vida=1.2, forma='caja', caja=[0.25, 0.35, 0.25],
+                 vel=[0.4, 1.0], vel_radial=[0.8, 1.8], amort=1.5, grav=[0, -0.8, 0], tam=[0.07, 0.11], rampa=HOJA_R, giro=[-8, 8], variacion=0.3),
+          emisor(nombre='liberacion_petalos', **fin, pos=[0, 0.35, 0], tex='hoja', add=False, cantidad=30, vida=1.2, forma='caja', caja=[0.25, 0.35, 0.25],
+                 vel=[0.3, 0.8], vel_radial=[0.6, 1.4], amort=1.5, grav=[0, -0.6, 0], tam=[0.05, 0.08], rampa=PETALO_R, giro=[-8, 8]),
+          emisor(nombre='liberacion_esporas', **fin, pos=[0, 0.35, 0], tex='suave', cantidad=40, vida=1.0, forma='caja', caja=[0.25, 0.35, 0.25],
+                 vel=[0.2, 0.6], vel_radial=[0.3, 0.8], amort=1.5, tam=[0.035, 0.06], rampa=POLEN_R)]
+    ob = dict(nodo='Orbe', siempre=False, umbral=0.1)
+    E += [emisor(nombre='orbe_hojas_giro', **ob, local=True, gira=8.0, tex='hoja', add=False, cantidad=34, vida=0.5, forma='esfera', radio=0.15, vel=[0, 0],
+                 tam=[0.06, 0.1], rampa=HOJA_R, giro=[-4, 4], variacion=0.3),
+          emisor(nombre='orbe_hojas', **ob, tex='hoja', add=False, cantidad=30, vida=0.7, forma='esfera', radio=0.1, abre=180, vel=[0.1, 0.35],
+                 tam=[0.06, 0.1], rampa=HOJA_R, giro=[-4, 4], variacion=0.25),
+          emisor(nombre='orbe_polen', **ob, tex='suave', cantidad=40, vida=0.6, forma='esfera', radio=0.1, abre=180, vel=[0.05, 0.2],
+                 tam=[0.03, 0.05], rampa=POLEN_R)]
+    for k in 'ID':
+        E += [emisor(nombre='drenaje_polen', nodo=f'Canal{k}0', siempre=False, canal=True, tex='suave', cantidad=60, vida=0.6, forma='esfera', radio=0.03,
+                     tam=[0.035, 0.06], rampa=POLEN_R),
+              emisor(nombre='drenaje_hojas', nodo=f'Canal{k}0', siempre=False, canal=True, tex='hoja', add=False, cantidad=24, vida=0.6, forma='esfera',
+                     radio=0.05, tam=[0.04, 0.07], rampa=HOJA_R, giro=[-5, 5], variacion=0.3),
+              emisor(nombre='drenaje_origen', nodo=f'Canal{k}0', pos=[0, 0.64, 0], siempre=False, tex='hoja', add=False, cantidad=14, vida=0.5, forma='esfera',
+                     radio=0.08, abre=180, vel=[0.2, 0.5], tam=[0.05, 0.08], rampa=PETALO_R, giro=[-5, 5]),
+              emisor(nombre='foco_petalos', nodo=f'Foco{k}', siempre=False, tex='hoja', add=False, cantidad=12, vida=0.6, forma='esfera', radio=0.06, abre=180,
+                     vel=[0.05, 0.15], tam=[0.04, 0.06], rampa=PETALO_R, giro=[-4, 4])]
+
+def ataques_luz(A, E, L, H):
+    P = PAL['Luz']
+    mano = dict(nodo=A['mano_d'][0], pos=A['mano_d'][1])
+    E += [emisor(nombre='carga_estrellas', **mano, clip=TOQUE, ventana=[0.55, 1.25], tex='estrella', cantidad=16, vida=0.4, forma='esfera', radio=0.16,
+                 vel=[0, 0.02], tam=[0.08, 0.14], curva=POP, rampa=LUZ_ESTRELLA_R)]
+    golpe = dict(nodo='Choque', siempre=False, una_vez=True, umbral=0.25)
+    E += [emisor(nombre='impacto_rayos', **golpe, tex='trazo', cantidad=34, vida=0.4, forma='esfera', radio=0.04, abre=180, vel=[3.0, 6.0], amort=4.0,
+                 tam=[0.08, 0.12], rampa=r_add(P['nucleo']), alinear=True, estira=1.5, est_max=9),
+          emisor(nombre='impacto_motas', **golpe, tex='suave', cantidad=60, vida=0.9, forma='esfera', radio=0.05, abre=180, vel=[0.5, 1.6], amort=2.0,
+                 tam=[0.04, 0.08], rampa=LUZ_MOTA_R),
+          emisor(nombre='impacto_estrellas', **golpe, tex='estrella', cantidad=22, vida=0.6, forma='esfera', radio=0.2, vel=[0.2, 0.8], amort=3.0,
+                 tam=[0.1, 0.2], curva=POP, rampa=LUZ_ESTRELLA_R)]
+    pr = dict(nodo='Escarcha', siempre=False, umbral=0.1)
+    E += [emisor(nombre='prision_pilar', **pr, pos=[0, 1.7, 0], local=True, tex='trazo', cantidad=56, vida=0.45, forma='disco', radio=0.3, dir=[0, -1, 0], abre=2,
+                 vel=[2.6, 4.0], tam=[0.07, 0.11], rampa=r_add(P['nucleo'], 0.9), alinear=True, estira=1.1, est_max=9),
+          emisor(nombre='prision_columna', **pr, pos=[0, 0.7, 0], local=True, tex='suave', cantidad=18, vida=0.8, forma='caja', caja=[0.16, 0.6, 0.16],
+                 vel=[0.05, 0.1], tam=[0.45, 0.65], rampa=r_add(P['medio'], 0.22)),
+          emisor(nombre='prision_motas', **pr, local=True, gira=2.0, tex='suave', cantidad=60, vida=1.2, forma='anillo', anillo=[0.28, 0.1], abre=5,
+                 vel=[0.5, 0.9], tam=[0.05, 0.09], rampa=LUZ_MOTA_R),
+          emisor(nombre='prision_estrellas', **pr, pos=[0, 0.45, 0], tex='estrella', cantidad=18, vida=0.6, forma='caja', caja=[0.3, 0.45, 0.3], vel=[0, 0.05],
+                 tam=[0.1, 0.18], curva=POP, rampa=LUZ_ESTRELLA_R)]
+    H += [halo(nombre='prision_runas', nodo='Escarcha', pos=[0, 0.014, 0], siempre=False, plano=True, con_nodo=True, tex='runas', tam=1.55,
+               color=[1.7, 1.25, 0.45, 0.9], pulso=0.1, gira=0.8)]
+    fin = dict(nodo='Escarcha', siempre=False, al_apagar=True, umbral=0.9)
+    E += [emisor(nombre='liberacion_destello', **fin, pos=[0, 0.4, 0], tex='destello', cantidad=2, vida=0.35, forma='punto', vel=[0, 0], tam=[1.3, 1.5],
+                 curva=[[0, 0.5], [0.15, 1.0], [1, 1.2]], rampa=r_flash(P['nucleo']), rot0=False),
+          emisor(nombre='liberacion_motas', **fin, pos=[0, 0.4, 0], tex='suave', cantidad=80, vida=1.0, forma='caja', caja=[0.25, 0.4, 0.25],
+                 vel=[0.3, 0.8], vel_radial=[0.6, 1.6], amort=2.0, tam=[0.04, 0.08], rampa=LUZ_MOTA_R),
+          emisor(nombre='liberacion_rayos', **fin, pos=[0, 0.4, 0], tex='trazo', cantidad=24, vida=0.4, forma='esfera', radio=0.05, abre=180, vel=[3.0, 5.0],
+                 amort=4.0, tam=[0.08, 0.12], rampa=r_add(P['nucleo']), alinear=True, estira=1.5, est_max=9)]
+    ob = dict(nodo='Orbe', siempre=False, umbral=0.1)
+    H += [halo(nombre='orbe_destello', nodo='Orbe', siempre=False, con_nodo=True, tex='destello', tam=1.1, color=P['nucleo'] + [0.8], pulso=0.25)]
+    E += [emisor(nombre='orbe_rayos', **ob, local=True, gira=6.0, tex='trazo', cantidad=24, vida=0.25, forma='esfera', radio=0.04, vel=[0, 0],
+                 vel_radial=[0.6, 1.0], tam=[0.06, 0.09], rampa=r_add(P['nucleo'], 0.9), alinear=True, estira=2.0, est_max=6),
+          emisor(nombre='orbe_estela', **ob, tex='suave', cantidad=60, vida=0.5, forma='esfera', radio=0.06, abre=180, vel=[0.02, 0.1],
+                 tam=[0.1, 0.18], curva=[[0, 1], [1, 0.2]], rampa=LUZ_MOTA_R),
+          emisor(nombre='orbe_estrellas', **ob, tex='estrella', cantidad=16, vida=0.4, forma='esfera', radio=0.12, vel=[0, 0.05], tam=[0.08, 0.14],
+                 rampa=LUZ_ESTRELLA_R)]
+    for k in 'ID':
+        E += [emisor(nombre='drenaje_luz', nodo=f'Canal{k}0', siempre=False, canal=True, tex='suave', cantidad=60, vida=0.5, forma='esfera', radio=0.03,
+                     tam=[0.05, 0.09], rampa=LUZ_MOTA_R),
+              emisor(nombre='drenaje_origen', nodo=f'Canal{k}0', pos=[0, 0.64, 0], siempre=False, tex='estrella', cantidad=12, vida=0.4, forma='esfera',
+                     radio=0.1, vel=[0, 0.05], tam=[0.08, 0.14], curva=POP, rampa=LUZ_ESTRELLA_R)]
+
+def ataques_oscuridad(A, E, L, H):
+    P = PAL['Oscuridad']
+    LLAMA_OSCURA = [[0, [1.8, 0.1, 0.05, 0.0]], [0.1, [2.8, 0.14, 0.07, 0.85]], [0.45, [1.3, 0.03, 0.02, 0.55]], [1, [0.25, 0.0, 0.0, 0.0]]]
+    LLAMA_NEGRA = [[0, [0.03, 0.0, 0.01, 0.0]], [0.12, [0.03, 0.0, 0.01, 0.9]], [0.7, [0.05, 0.0, 0.02, 0.7]], [1, [0.08, 0.01, 0.02, 0.0]]]
+    mano = dict(nodo=A['mano_d'][0], pos=A['mano_d'][1])
+    E += [emisor(nombre='carga_humo', **mano, clip=TOQUE, ventana=[0.55, 1.25], tex='humo', add=False, cantidad=16, vida=0.45, forma='esfera', radio=0.3,
+                 vel=[0, 0], vel_radial=[-0.6, -0.5], tam=[0.18, 0.28], curva=[[0, 1.2], [1, 0.4]], rampa=HUMO_NEGRO_R)]
+    golpe = dict(nodo='Choque', siempre=False, una_vez=True, umbral=0.25)
+    E += [emisor(nombre='impacto_humo', **golpe, tex='humo', add=False, cantidad=26, vida=1.2, forma='esfera', radio=0.08, abre=180, vel=[0.6, 1.6],
+                 amort=2.5, tam=[0.3, 0.55], curva=CRECE, rampa=HUMO_NEGRO_R, suave=0.15),
+          emisor(nombre='impacto_sangre', **golpe, tex='gota', add=False, cantidad=70, vida=0.85, forma='esfera', radio=0.06, abre=180, vel=[1.2, 3.0],
+                 amort=1.0, grav=[0, -7, 0], tam=[0.04, 0.08], rampa=SANGRE_R, alinear=True, estira=0.9, est_max=4, rot0=False),
+          emisor(nombre='impacto_brasas', **golpe, tex='chispa', cantidad=44, vida=0.8, forma='esfera', radio=0.05, abre=180, vel=[1.2, 2.8],
+                 amort=1.5, tam=[0.03, 0.06], rampa=ROJO_BRASA_R)]
+    pr = dict(nodo='Escarcha', siempre=False, umbral=0.1)
+    E += [emisor(nombre='prision_llamas_negras', **pr, tex='llama', add=False, cantidad=120, vida=0.8, forma='anillo', anillo=[0.31, 0.05], abre=8,
+                 vel=[0.9, 1.6], grav=[0, 0.8, 0], tam=[0.2, 0.34], curva=LLAMA_C, rampa=LLAMA_NEGRA, giro=[-1, 1], turb=0.05),
+          emisor(nombre='prision_llamas_oscuras', **pr, tex='llama', cantidad=100, vida=0.7, forma='anillo', anillo=[0.28, 0.05], abre=8,
+                 vel=[0.85, 1.45], grav=[0, 0.8, 0], tam=[0.15, 0.26], curva=LLAMA_C, rampa=LLAMA_OSCURA, giro=[-1, 1], turb=0.05),
+          emisor(nombre='prision_humo_giro', **pr, local=True, gira=3.5, tex='humo', add=False, cantidad=60, vida=1.3, forma='anillo', anillo=[0.3, 0.3],
+                 vel=[0.35, 0.6], vel_radial=[0.05, 0.15], tam=[0.32, 0.5], curva=CRECE, rampa=[[0, [0.02, 0.0, 0.01, 0.0]], [0.25, [0.03, 0.0, 0.01, 0.7]],
+                 [1, [0.05, 0.01, 0.02, 0.0]]], suave=0.12),
+          emisor(nombre='prision_brasas_giro', **pr, local=True, gira=4.5, tex='chispa', cantidad=64, vida=1.0, forma='anillo', anillo=[0.35, 0.5],
+                 vel=[0.3, 0.7], tam=[0.03, 0.06], rampa=ROJO_BRASA_R),
+          emisor(nombre='prision_zarcillos', **pr, local=True, gira=2.5, tex='trazo', cantidad=34, vida=0.6, forma='anillo', anillo=[0.28, 0.0],
+                 vel=[0.8, 1.2], tam=[0.08, 0.12], rampa=r_add(P['medio'], 0.9), alinear=True, estira=1.0, est_max=5)]
+    H += [halo(nombre='prision_runas', nodo='Escarcha', pos=[0, 0.014, 0], siempre=False, plano=True, con_nodo=True, tex='runas', tam=1.5,
+               color=[1.7, 0.08, 0.06, 0.95], pulso=0.25, gira=-0.7)]
+    fin = dict(nodo='Escarcha', siempre=False, al_apagar=True, umbral=0.9)
+    E += [emisor(nombre='liberacion_humo', **fin, pos=[0, 0.35, 0], tex='humo', add=False, cantidad=26, vida=1.1, forma='caja', caja=[0.22, 0.35, 0.22],
+                 vel=[0.2, 0.5], vel_radial=[0.6, 1.2], amort=2.0, tam=[0.3, 0.5], curva=CRECE, rampa=HUMO_NEGRO_R),
+          emisor(nombre='liberacion_brasas', **fin, pos=[0, 0.35, 0], tex='chispa', cantidad=60, vida=0.9, forma='caja', caja=[0.22, 0.35, 0.22],
+                 vel=[0.3, 0.9], vel_radial=[0.8, 2.0], amort=1.5, tam=[0.03, 0.06], rampa=ROJO_BRASA_R),
+          emisor(nombre='liberacion_sangre', **fin, pos=[0, 0.4, 0], tex='gota', add=False, cantidad=40, vida=0.8, forma='caja', caja=[0.2, 0.3, 0.2],
+                 vel=[0.4, 1.0], vel_radial=[0.8, 1.8], grav=[0, -7, 0], tam=[0.04, 0.07], rampa=SANGRE_R, alinear=True, estira=0.9, est_max=4, rot0=False)]
+    ob = dict(nodo='Orbe', siempre=False, umbral=0.1)
+    E += [emisor(nombre='orbe_brasas_giro', **ob, local=True, gira=10.0, tex='chispa', cantidad=44, vida=0.4, forma='esfera', radio=0.14, vel=[0, 0],
+                 tam=[0.03, 0.06], rampa=ROJO_BRASA_R),
+          emisor(nombre='orbe_llamas_oscuras', **ob, tex='llama', cantidad=70, vida=0.35, forma='esfera', radio=0.08, abre=180, vel=[0.05, 0.2],
+                 grav=[0, 0.8, 0], tam=[0.13, 0.22], curva=LLAMA_C, rampa=LLAMA_OSCURA, giro=[-2, 2]),
+          emisor(nombre='orbe_humo', **ob, tex='humo', add=False, cantidad=40, vida=0.75, forma='esfera', radio=0.1, abre=180, vel=[0.03, 0.12],
+                 tam=[0.24, 0.4], curva=CRECE, rampa=HUMO_NEGRO_R),
+          emisor(nombre='orbe_estela', **ob, tex='trazo', cantidad=30, vida=0.35, forma='esfera', radio=0.08, vel=[0, 0.02], tam=[0.06, 0.1],
+                 rampa=r_add(P['medio'], 0.8))]
+    for k in 'ID':
+        E += [emisor(nombre='drenaje_almas', nodo=f'Canal{k}0', siempre=False, canal=True, tex='chispa', cantidad=64, vida=0.55, forma='esfera', radio=0.035,
+                     tam=[0.04, 0.07], rampa=ROJO_BRASA_R),
+              emisor(nombre='drenaje_humo', nodo=f'Canal{k}0', siempre=False, canal=True, tex='humo', add=False, cantidad=24, vida=0.6, forma='esfera', radio=0.04,
+                     tam=[0.1, 0.16], rampa=HUMO_NEGRO_R),
+              emisor(nombre='drenaje_origen', nodo=f'Canal{k}0', pos=[0, 0.64, 0], siempre=False, tex='gota', add=False, cantidad=14, vida=0.45, forma='esfera',
+                     radio=0.08, abre=180, vel=[0.3, 0.6], grav=[0, -4, 0], tam=[0.03, 0.05], rampa=SANGRE_R, rot0=False)]
+
+def ataques_neutro(A, E, L, H):
+    P = PAL['Sin_elemento']
+    FATUO = [[0, [0.15, 0.32, 1.0, 0.0]], [0.1, [0.25, 0.48, 1.25, 0.6]], [0.5, [0.14, 0.3, 0.9, 0.42]], [1, [0.05, 0.08, 0.3, 0.0]]]
+    mano = dict(nodo=A['mano_d'][0], pos=A['mano_d'][1])
+    E += [emisor(nombre='carga_niebla', **mano, clip=TOQUE, ventana=[0.55, 1.25], tex='humo', add=False, cantidad=14, vida=0.45, forma='esfera', radio=0.28,
+                 vel=[0, 0], vel_radial=[-0.55, -0.45], tam=[0.16, 0.26], curva=[[0, 1.2], [1, 0.4]], rampa=NIEBLA_R)]
+    golpe = dict(nodo='Choque', siempre=False, una_vez=True, umbral=0.25)
+    E += [emisor(nombre='impacto_almas', **golpe, tex='trazo', cantidad=40, vida=0.8, forma='esfera', radio=0.05, abre=180, vel=[0.8, 2.2], amort=2.0,
+                 tam=[0.06, 0.1], rampa=ALMA_R, alinear=True, estira=1.4, est_max=5),
+          emisor(nombre='impacto_motas', **golpe, tex='suave', cantidad=34, vida=0.9, forma='esfera', radio=0.05, abre=180, vel=[0.6, 1.6], amort=2.0,
+                 tam=[0.05, 0.09], rampa=ALMA_R),
+          emisor(nombre='impacto_niebla', **golpe, tex='humo', add=False, cantidad=26, vida=1.1, forma='esfera', radio=0.08, abre=180, vel=[0.5, 1.4],
+                 amort=2.0, tam=[0.3, 0.5], curva=CRECE, rampa=NIEBLA_R)]
+    pr = dict(nodo='Escarcha', siempre=False, umbral=0.1)
+    E += [emisor(nombre='prision_fuego_fatuo', **pr, tex='llama', cantidad=100, vida=0.85, forma='anillo', anillo=[0.31, 0.05], abre=8,
+                 vel=[0.9, 1.55], grav=[0, 0.7, 0], tam=[0.17, 0.3], curva=LLAMA_C, rampa=FATUO, giro=[-1, 1], turb=0.06),
+          emisor(nombre='prision_almas_giro', **pr, local=True, gira=5.0, tex='trazo', cantidad=46, vida=1.0, forma='anillo', anillo=[0.3, 0.7],
+                 vel=[0.15, 0.3], tam=[0.05, 0.09], rampa=ALMA_R, alinear=True, estira=0.8, est_max=4),
+          emisor(nombre='prision_niebla_giro', **pr, local=True, gira=2.5, tex='humo', add=False, cantidad=32, vida=1.6, forma='anillo', anillo=[0.3, 0.1],
+                 vel=[0.15, 0.3], vel_radial=[0.05, 0.1], tam=[0.3, 0.5], curva=CRECE, rampa=NIEBLA_R, suave=0.12),
+          emisor(nombre='prision_espiritus', **pr, tex='trazo', cantidad=26, vida=0.5, forma='anillo', anillo=[0.25, 0.2], vel=[0.8, 1.3],
+                 tam=[0.05, 0.08], rampa=ALMA_R, alinear=True, estira=1.2, est_max=6)]
+    H += [halo(nombre='prision_runas', nodo='Escarcha', pos=[0, 0.014, 0], siempre=False, plano=True, con_nodo=True, tex='runas', tam=1.45,
+               color=[0.9, 1.1, 1.6, 0.75], pulso=0.15, gira=0.5)]
+    fin = dict(nodo='Escarcha', siempre=False, al_apagar=True, umbral=0.9)
+    E += [emisor(nombre='liberacion_almas', **fin, pos=[0, 0.35, 0], tex='trazo', cantidad=50, vida=0.9, forma='caja', caja=[0.22, 0.35, 0.22],
+                 vel=[0.3, 0.8], vel_radial=[0.8, 1.8], amort=2.0, tam=[0.06, 0.1], rampa=ALMA_R, alinear=True, estira=1.4, est_max=5),
+          emisor(nombre='liberacion_niebla', **fin, pos=[0, 0.3, 0], tex='humo', add=False, cantidad=22, vida=1.1, forma='caja', caja=[0.2, 0.3, 0.2],
+                 vel=[0.1, 0.3], vel_radial=[0.4, 0.9], amort=2.0, tam=[0.3, 0.5], curva=CRECE, rampa=NIEBLA_R)]
+    ob = dict(nodo='Orbe', siempre=False, umbral=0.1)
+    E += [emisor(nombre='orbe_fatuo', **ob, tex='llama', cantidad=70, vida=0.35, forma='esfera', radio=0.07, abre=180, vel=[0.05, 0.2],
+                 grav=[0, 0.8, 0], tam=[0.12, 0.2], curva=LLAMA_C, rampa=FATUO, giro=[-2, 2]),
+          emisor(nombre='orbe_almas_giro', **ob, local=True, gira=9.0, tex='trazo', cantidad=34, vida=0.45, forma='esfera', radio=0.14, vel=[0, 0],
+                 tam=[0.05, 0.08], rampa=ALMA_R, alinear=True, estira=0.8, est_max=4),
+          emisor(nombre='orbe_niebla', **ob, tex='humo', add=False, cantidad=34, vida=0.7, forma='esfera', radio=0.1, abre=180, vel=[0.03, 0.12],
+                 tam=[0.2, 0.32], curva=CRECE, rampa=NIEBLA_R),
+          emisor(nombre='orbe_almas', **ob, tex='suave', cantidad=30, vida=0.5, forma='esfera', radio=0.08, abre=180, vel=[0.05, 0.2],
+                 tam=[0.05, 0.09], rampa=ALMA_R)]
+    for k in 'ID':
+        E += [emisor(nombre='drenaje_almas', nodo=f'Canal{k}0', siempre=False, canal=True, tex='suave', cantidad=56, vida=0.6, forma='esfera', radio=0.035,
+                     tam=[0.05, 0.09], rampa=ALMA_R),
+              emisor(nombre='drenaje_origen', nodo=f'Canal{k}0', pos=[0, 0.64, 0], siempre=False, tex='humo', add=False, cantidad=12, vida=0.5, forma='esfera',
+                     radio=0.08, abre=180, vel=[0.1, 0.3], tam=[0.14, 0.22], curva=CRECE, rampa=NIEBLA_R),
+              emisor(nombre='foco_niebla', nodo=f'Foco{k}', siempre=False, tex='humo', add=False, cantidad=12, vida=0.6, forma='esfera', radio=0.05, abre=180,
+                     vel=[0.03, 0.1], tam=[0.12, 0.2], curva=CRECE, rampa=NIEBLA_R)]
+
+ATAQUES = {'Agua': ataques_agua, 'Hielo': ataques_hielo, 'Naturaleza': ataques_naturaleza, 'Luz': ataques_luz,
+           'Oscuridad': ataques_oscuridad, 'Sin_elemento': ataques_neutro}
+
+def efectos_de(elem, A):
+    """Emisores, luces y halos de cada elemento. A = anclas del cuerpo (anclas_cuerpo)."""
+    d = _efectos_v3(elem, A)
+    if elem in ATAQUES:
+        def es_ataque(nodo): return nodo in ('Orbe', 'Choque', 'Escarcha') or nodo.startswith(('Canal', 'Foco'))
+        d['emisores'] = [e for e in d['emisores'] if not es_ataque(e['nodo'])]
+        d['halos'] = [h for h in d['halos'] if not es_ataque(h['nodo'])]
+        d['luces'] = [l for l in d['luces'] if not es_ataque(l['nodo'])]
+        _comun(elem, A, d['emisores'], d['luces'], d['halos'])
+        ATAQUES[elem](A, d['emisores'], d['luces'], d['halos'])
+    return d
+
 # ------------------------------------------------------------------ simulación (para el video)
+def _ry(a):
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
 class Simulador:
+    """Simula los emisores como lo hará CPUParticles3D en Godot (azar repetible por partícula)."""
     def __init__(self, esc, defs, fps=30):
         self.esc = esc; self.defs = defs; self.fps = fps
         self.nombres = [n['name'] for n in esc.nodos]
+        self.idx = {n: i for i, n in enumerate(self.nombres)}
         self.cache = {}
         self.anim = None
+
+    def fijar(self, anim):
+        if anim != self.anim:
+            self.anim = anim; self.cache = {}
 
     def mundo(self, t):
         k = int(round(t*self.fps*2))      # cada medio cuadro
@@ -362,63 +770,88 @@ class Simulador:
         return self.cache[clave]
 
     def nodo(self, t, nombre):
-        return self.mundo(t)[self.nombres.index(nombre)]
+        return self.mundo(t)[self.idx[nombre]]
+
+    def escala(self, t, nombre):
+        return float(np.linalg.norm(self.nodo(t, nombre)[:3, :3], axis=0).mean())
 
     def visible(self, t, nombre, umbral):
-        M = self.nodo(t, nombre)
-        return float(np.linalg.norm(M[:3, :3], axis=0).min()) > umbral
+        return float(np.linalg.norm(self.nodo(t, nombre)[:3, :3], axis=0).min()) > umbral
 
-    def fijar(self, anim):
-        if anim != self.anim:
-            self.anim = anim; self.cache = {}
+    def en_ventana(self, d, t):
+        if d.get('clip') and d['clip'] != self.anim: return False
+        v = d.get('ventana')
+        return v is None or (v[0] <= t <= v[1])
+
+    def activo(self, d, t):
+        return self.en_ventana(d, t) and (d['siempre'] or self.visible(t, d['nodo'], d['umbral']))
+
+    def _centro(self, d, M):
+        if d.get('sin_escala'):
+            R, _ = ortonormal(M); return R @ np.asarray(d['pos'], float) + M[:3, 3]
+        return M[:3, :3] @ np.asarray(d['pos'], float) + M[:3, 3]
 
     def particulas(self, t):
-        P = dict(pos=[], tam=[], rot=[], tex=[], col=[], add=[], suave=[])
+        P = dict(pos=[], tam=[], rot=[], tex=[], col=[], add=[], suave=[], dir=[], estira=[])
         planos = []
         for ei, e in enumerate(self.defs['emisores']):
             self._emisor(ei, e, t, P, planos)
         for hi, h in enumerate(self.defs['halos']):
-            if not h['siempre'] and not self.visible(t, h['nodo'], h['umbral']): continue
-            M = self.nodo(t, h['nodo']); R, _ = ortonormal(M)
-            c = M[:3, :3] @ np.asarray(h['pos'], float) + M[:3, 3] if np.linalg.norm(M[:3, :3]) > 1e-6 else M[:3, 3]
+            if not self.activo(h, t): continue
+            M = self.nodo(t, h['nodo'])
+            c = self._centro(h, M)
+            f = 1.0
+            if h.get('curva_t'): f *= float(tramo(h['curva_t'], t))
+            if h.get('con_nodo'): f *= min(1.0, self.escala(t, h['nodo']))
+            if f <= 0.003: continue
             pul = 1 + h['pulso']*math.sin(t*5.3 + hi)
-            col = np.array(h['color'], float); col[3] *= pul
+            col = np.array(h['color'], float); col[3] *= pul*min(1.0, f*1.5)
+            tam = h['tam']*pul*f
             if h['plano']:
-                s = h['tam']/2*pul; a = t*h['gira']
+                s = tam/2; a = t*h['gira']
                 u = np.array([math.cos(a), 0, math.sin(a)])*s; v = np.array([-math.sin(a), 0, math.cos(a)])*s
                 planos.append(([c - u - v, c + u - v, c + u + v, c - u + v], TEX[h['tex']], list(col), h['add']))
             else:
-                P['pos'].append(c); P['tam'].append(h['tam']*pul); P['rot'].append(0.0); P['tex'].append(TEX[h['tex']])
-                P['col'].append(col); P['add'].append(h['add']); P['suave'].append(0.1)
+                P['pos'].append(c); P['tam'].append(tam); P['rot'].append(0.0); P['tex'].append(TEX[h['tex']])
+                P['col'].append(col); P['add'].append(h['add']); P['suave'].append(0.1); P['dir'].append(np.zeros(3)); P['estira'].append(1.0)
         if P['pos']:
-            out = dict(pos=np.array(P['pos'], float), tam=np.array(P['tam'], float), rot=np.array(P['rot'], float),
-                       tex=np.array(P['tex'], float), col=np.array(P['col'], float), add=np.array(P['add'], bool), suave=np.array(P['suave'], float))
+            out = {k: np.array(v, float) for k, v in P.items()}
+            out['add'] = out['add'].astype(bool)
         else:
-            out = dict(pos=np.zeros((0, 3)), tam=np.zeros(0), rot=np.zeros(0), tex=np.zeros(0), col=np.zeros((0, 4)), add=np.zeros(0, bool), suave=np.zeros(0))
+            out = dict(pos=np.zeros((0, 3)), tam=np.zeros(0), rot=np.zeros(0), tex=np.zeros(0), col=np.zeros((0, 4)), add=np.zeros(0, bool),
+                       suave=np.zeros(0), dir=np.zeros((0, 3)), estira=np.zeros(0))
         return out, planos
 
     def luces(self, t):
         out = []
         for li, l in enumerate(self.defs['luces']):
-            if not l['siempre'] and not self.visible(t, l['nodo'], l['umbral']): continue
-            M = self.nodo(t, l['nodo']); R, _ = ortonormal(M)
+            if not self.activo(l, t): continue
+            M = self.nodo(t, l['nodo'])
+            R, _ = ortonormal(M)
             c = R @ np.asarray(l['pos'], float) + M[:3, 3]
             e = l['energia']*(1 + l['parpadeo']*(0.6*math.sin(t*23 + li) + 0.4*math.sin(t*37 + 2*li)))
-            out.append((c, np.asarray(l['color'], float), e, l['alcance']))
+            if l.get('curva_t'): e *= float(tramo(l['curva_t'], t))
+            if l.get('con_nodo'): e *= min(1.0, self.escala(t, l['nodo']))
+            if e > 0.01: out.append((c, np.asarray(l['color'], float), e, l['alcance']))
         return out
+
+    def _borde(self, e, t):
+        """Momento del último encendido (una_vez) o apagado (al_apagar) del nodo dentro de la vida."""
+        paso = 1.0/self.fps
+        k = 0
+        while k*paso <= e['vida'] + paso:
+            ta = t - k*paso; tb = ta - paso
+            if tb < 0: return None
+            va = self.visible(ta, e['nodo'], e['umbral']); vb = self.visible(tb, e['nodo'], e['umbral'])
+            if e['una_vez'] and va and not vb: return ta if self.en_ventana(e, ta) else None
+            if e['al_apagar'] and vb and not va: return tb if self.en_ventana(e, tb) else None
+            k += 1
+        return None
 
     def _emisor(self, ei, e, t, P, planos):
         vida = e['vida']; n = e['cantidad']; dte = vida/n
-        if e['una_vez']:
-            # buscar el último encendido (de apagado a visible) dentro de la vida
-            paso = 1.0/self.fps
-            te = None
-            k = 0
-            while k*paso <= vida + paso:
-                ta = t - k*paso; tb = ta - paso
-                if self.visible(ta, e['nodo'], e['umbral']) and not self.visible(tb, e['nodo'], e['umbral']):
-                    te = ta; break
-                k += 1
+        if e['una_vez'] or e['al_apagar']:
+            te = self._borde(e, t)
             if te is None: return
             ks = np.arange(n) + int(round(te*1000))*1000
             tk = np.full(n, te)
@@ -431,60 +864,91 @@ class Simulador:
         ok = (edad >= 0) & (edad < vida)
         if not ok.any(): return
         ks = ks[ok]; tk = tk[ok]; edad = edad[ok]
-        if not e['siempre']:
-            vis = np.array([self.visible(x, e['nodo'], e['umbral']) for x in tk])
-            if not vis.any(): return
-            ks = ks[vis]; tk = tk[vis]; edad = edad[vis]
+        if not (e['una_vez'] or e['al_apagar']):
+            act = np.array([self.activo(e, x) for x in tk])
+            if not act.any(): return
+            ks = ks[act]; tk = tk[act]; edad = edad[act]
         m = len(ks)
-        r = [azar(ks, ei + 1, s) for s in range(12)]
-        # transformación del emisor en el momento de nacer
-        origen = np.zeros((m, 3)); Rs = np.zeros((m, 3, 3)); fines = np.zeros((m, 3))
-        for i in range(m):
-            M = self.nodo(tk[i], e['nodo'])
-            R, esc = ortonormal(M)
-            Rs[i] = R
-            origen[i] = M[:3, :3] @ np.asarray(e['pos'], float) + M[:3, 3] if not e['canal'] else M[:3, 3]
-            if e['canal']:
-                fines[i] = M[:3, :3] @ np.array([0, 0.64, 0]) + M[:3, 3]
-        # forma de emisión (local del emisor)
-        if e['forma'] == 'esfera':
+        r = [azar(ks, ei + 1, s) for s in range(14)]
+        # forma de emisión (en el espacio del emisor)
+        forma = e['forma']
+        if forma == 'esfera':
             d = np.stack([r[0]*2 - 1, r[1]*2 - 1, r[2]*2 - 1], 1)
             d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
             off = d*(r[3]**(1/3))[:, None]*e['radio']
-        elif e['forma'] == 'caja':
+        elif forma == 'caja':
             off = (np.stack([r[0], r[1], r[2]], 1)*2 - 1)*np.asarray(e['caja'], float)
-        elif e['forma'] == 'anillo':
+        elif forma == 'anillo':
             a = r[0]*2*math.pi
             off = np.stack([np.cos(a)*e['anillo'][0]*(0.85 + 0.15*r[1]), r[2]*e['anillo'][1], np.sin(a)*e['anillo'][0]*(0.85 + 0.15*r[1])], 1)
+        elif forma == 'disco':
+            a = r[0]*2*math.pi; rr = np.sqrt(r[1])*e['radio']
+            off = np.stack([np.cos(a)*rr, np.zeros(m), np.sin(a)*rr], 1)
         else:
             off = np.zeros((m, 3))
+        nrm = np.linalg.norm(off, axis=1, keepdims=True)
+        u_off = np.where(nrm > 1e-6, off/np.maximum(nrm, 1e-9), 0.0)
+        h_off = off*np.array([1, 0, 1]); hn = np.linalg.norm(h_off, axis=1, keepdims=True)
+        tang = np.where(hn > 1e-6, np.stack([-h_off[:, 2], np.zeros(m), h_off[:, 0]], 1)/np.maximum(hn, 1e-9), 0.0)
         # dirección con apertura
         ab = math.radians(e['abre'])
         cth = 1 - r[4]*(1 - math.cos(ab)); sth = np.sqrt(np.clip(1 - cth*cth, 0, 1)); ph = r[5]*2*math.pi
         d0 = np.asarray(e['dir'], float); d0 = d0/max(np.linalg.norm(d0), 1e-9)
         a1 = np.cross(d0, [0, 1, 0] if abs(d0[1]) < 0.9 else [1, 0, 0]); a1 /= np.linalg.norm(a1); a2 = np.cross(d0, a1)
         vdir = d0[None, :]*cth[:, None] + (a1[None, :]*np.cos(ph)[:, None] + a2[None, :]*np.sin(ph)[:, None])*sth[:, None]
-        vel = (e['vel'][0] + (e['vel'][1] - e['vel'][0])*r[6])[:, None]*vdir
-        if e['canal']:
-            f = edad/vida
-            base = fines + (origen - fines)*f[:, None]
-            lado = np.einsum('nij,nj->ni', Rs, off)
-            pos = base + lado*(1 - 0.5*f)[:, None]
-        else:
-            off_w = np.einsum('nij,nj->ni', Rs, off)
-            vel_w = vel if e['dir_mundo'] else np.einsum('nij,nj->ni', Rs, vel)
-            k = e['amort']
-            ia = edad if k <= 0 else (1 - np.exp(-k*edad))/k
-            pos = origen + off_w + vel_w*ia[:, None] + 0.5*np.asarray(e['grav'], float)[None, :]*(edad**2)[:, None]
+        v0 = (e['vel'][0] + (e['vel'][1] - e['vel'][0])*r[6])[:, None]*vdir
+        vr = e['vel_radial'][0] + (e['vel_radial'][1] - e['vel_radial'][0])*r[12]
+        vt = e['vel_tangente'][0] + (e['vel_tangente'][1] - e['vel_tangente'][0])*r[13]
+        v_loc = u_off*vr[:, None] + tang*vt[:, None]          # siempre en el espacio del emisor
+        grav = np.asarray(e['grav'], float)
+        pos0 = np.asarray(e['pos'], float)
+        # cómo estaba el emisor al nacer cada partícula
+        Rs = np.zeros((m, 3, 3)); org = np.zeros((m, 3)); fines = np.zeros((m, 3))
+        for i in range(m):
+            M = self.nodo(tk[i], e['nodo'])
+            R, _ = ortonormal(M); Rs[i] = R
+            if e['canal']:
+                org[i] = M[:3, 3]; fines[i] = M[:3, :3] @ np.array([0, 0.64, 0]) + M[:3, 3]
+            else:
+                org[i] = self._centro(e, M)
+        k = e['amort']
+
+        def posicion(tt, ed):
+            ed = np.maximum(ed, 0.0)
+            ia = ed if k <= 0 else (1 - np.exp(-k*ed))/k
+            if e['canal']:
+                f = ed/vida
+                base = fines + (org - fines)*f[:, None]
+                return base + np.einsum('nij,nj->ni', Rs, off)*(1 - 0.5*f)[:, None]
+            if e['local']:
+                M = self.nodo(tt, e['nodo'])
+                vel = v0 + v_loc
+                pl = pos0[None, :] + off + vel*ia[:, None] + 0.5*(grav[None, :] + e['acel_radial']*u_off)*(ed**2)[:, None]
+                if e['gira']: pl = pl @ _ry(e['gira']*tt).T
+                return pl @ M[:3, :3].T + M[:3, 3]
+            v0w = v0 if e['dir_mundo'] else np.einsum('nij,nj->ni', Rs, v0)
+            vw = v0w + np.einsum('nij,nj->ni', Rs, v_loc)
+            acc = grav[None, :] + e['acel_radial']*np.einsum('nij,nj->ni', Rs, u_off)
+            return org + np.einsum('nij,nj->ni', Rs, off) + vw*ia[:, None] + 0.5*acc*(ed**2)[:, None]
+
+        pos = posicion(t, edad)
         if e['turb'] > 0:
             ft = e['turb']*edad
             pos = pos + np.stack([np.sin(edad*3.1 + r[7]*6.3), np.sin(edad*2.3 + r[8]*6.3)*0.6, np.sin(edad*2.7 + r[9]*6.3)], 1)*ft[:, None]
         x = edad/vida
         tam = (e['tam'][0] + (e['tam'][1] - e['tam'][0])*r[10])*tramo(e['curva'], x)
+        if e['local']: tam = tam*min(1.0, self.escala(t, e['nodo']))
         col = tramo(e['rampa'], x)
         if e['variacion'] > 0:
             col[:, :3] *= (1 - e['variacion'] + 2*e['variacion']*r[11])[:, None]
         rot = (r[11]*6.283 if e['rot0'] else 0.0) + (e['giro'][0] + (e['giro'][1] - e['giro'][0])*r[9])*edad
+        dirs = np.zeros((m, 3)); est = np.ones(m)
+        if e['alinear']:
+            dtt = 1.0/(self.fps*2)
+            p2 = posicion(t - dtt, edad - dtt)
+            dv = pos - p2; vel = np.linalg.norm(dv, axis=1)/dtt
+            dirs = dv/np.maximum(np.linalg.norm(dv, axis=1, keepdims=True), 1e-9)
+            est = np.clip(1 + vel*e['estira'], 1, e['est_max'])
         if e['plano']:
             for i in range(m):
                 s = tam[i]/2; a = rot[i]
@@ -494,6 +958,8 @@ class Simulador:
             return
         P['pos'] += list(pos); P['tam'] += list(tam); P['rot'] += list(rot); P['tex'] += [TEX[e['tex']]]*m
         P['col'] += list(col); P['add'] += [e['add']]*m; P['suave'] += [e['suave']]*m
+        P['dir'] += list(dirs); P['estira'] += list(est)
+
 
 def exportar(defs):
     """Lo que leerá el script de Godot (mismos nombres de campo)."""

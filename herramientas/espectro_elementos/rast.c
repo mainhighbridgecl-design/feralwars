@@ -74,11 +74,12 @@ static inline void muestra(const float* T,int TS,float u,float v,float* o){
 }
 void sprites(int W,int H,int n,const float* S,const float* Z,float* ADD,float* IMT,float* COB,const float* TEX,int TS){
   for(int i=0;i<n;i++){
-    const float* s=S+i*12;
+    const float* s=S+i*13;
     float sx=s[0],sy=s[1],z=s[2],rad=s[3],rot=s[4]; int tex=(int)s[5];
-    float cr=s[6],cg=s[7],cb=s[8],ca=s[9]; int add=s[10]>0.5f; float suave=s[11];
+    float cr=s[6],cg=s[7],cb=s[8],ca=s[9]; int add=s[10]>0.5f; float suave=s[11]; float est=s[12]; if(est<1.0f) est=1.0f;
     if(z<=0||rad<0.5f||ca<=0.001f) continue;
-    int x0=(int)floorf(sx-rad*1.42f),x1=(int)ceilf(sx+rad*1.42f),y0=(int)floorf(sy-rad*1.42f),y1=(int)ceilf(sy+rad*1.42f);
+    float ext=rad*est*1.42f;
+    int x0=(int)floorf(sx-ext),x1=(int)ceilf(sx+ext),y0=(int)floorf(sy-ext),y1=(int)ceilf(sy+ext);
     if(x1<0||y1<0||x0>=W||y0>=H) continue;
     if(x0<0)x0=0; if(y0<0)y0=0; if(x1>W-1)x1=W-1; if(y1>H-1)y1=H-1;
     float cs=cosf(rot),sn=sinf(rot); const float* T=TEX+(size_t)tex*TS*TS*4;
@@ -86,7 +87,7 @@ void sprites(int W,int H,int n,const float* S,const float* Z,float* ADD,float* I
       float dy=(y+0.5f-sy)/rad;
       for(int x=x0;x<=x1;x++){
         float dx=(x+0.5f-sx)/rad;
-        float u= cs*dx+sn*dy, v= -sn*dx+cs*dy;   // giro en pantalla
+        float u= (cs*dx+sn*dy)/est, v= -sn*dx+cs*dy;   // giro en pantalla; u se estira a lo largo del movimiento
         if(u<-1||u>1||v<-1||v>1) continue;
         int k=y*W+x;
         float f=1.0f;

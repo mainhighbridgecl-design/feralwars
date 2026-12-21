@@ -2,7 +2,8 @@ import sys
 """Texturas de partículas (blanco con alfa; el color lo pone cada partícula)."""
 import numpy as np, math
 from PIL import Image
-NOMBRES = ['suave', 'llama', 'humo', 'chispa', 'gota', 'copo', 'hoja', 'estrella', 'anillo', 'burbuja']
+NOMBRES = ['suave', 'llama', 'humo', 'chispa', 'gota', 'copo', 'hoja', 'estrella', 'anillo', 'burbuja',
+           'trazo', 'onda', 'remolino', 'runas', 'escarcha', 'cristal', 'destello', 'chorro']
 
 def _malla(n):
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
@@ -94,6 +95,92 @@ def textura(nombre, n=128):
         a = np.clip(np.exp(-((r - 0.82)/0.08)**2) + 0.12*(r < 0.85), 0, 1)
         a += 0.7*np.exp(-(((x + 0.32)/0.13)**2 + ((y - 0.35)/0.1)**2))
         a = np.clip(a, 0, 1)*(r < 1)
+    elif nombre == 'trazo':
+        # estela alargada a lo largo de x (se alinea con la velocidad): núcleo fino y brillante
+        a = np.exp(-(y/0.16)**2)*np.clip(1 - np.abs(x), 0, 1)**1.3*0.7 + np.exp(-(y/0.05)**2)*np.clip(1 - np.abs(x), 0, 1)**2.5
+        a = np.clip(a, 0, 1)
+    elif nombre == 'onda':
+        # onda expansiva suave, con borde exterior marcado y algo de ruido
+        ru = 0.8 + 0.2*_ruido(n, 12, 21)
+        a = (np.exp(-((r - 0.78)/0.1)**2) + 0.25*np.exp(-((r - 0.6)/0.22)**2))*ru*(r < 1)
+        a = np.clip(a, 0, 1)
+    elif nombre == 'remolino':
+        # remolino de agua visto desde arriba: brazos en espiral que se afinan hacia el centro
+        th = np.arctan2(y, x)
+        brazos = 0.5 + 0.5*np.sin(3*th + 10*r)
+        a = brazos**3*np.clip((r - 0.08)/0.2, 0, 1)*np.clip((1 - r)/0.25, 0, 1)
+        a = a*(0.7 + 0.3*_ruido(n, 10, 33)) + 0.25*np.exp(-((r - 0.9)/0.06)**2)
+        a = np.clip(a, 0, 1)*(r < 1)
+    elif nombre == 'runas':
+        # círculo mágico: dos anillos, marcas, ocho círculos chicos y arcos interiores
+        th = np.arctan2(y, x)
+        a = np.exp(-((r - 0.94)/0.018)**2) + np.exp(-((r - 0.82)/0.014)**2) + 0.7*np.exp(-((r - 0.5)/0.014)**2)
+        marcas = (np.abs(((th/(2*math.pi)*36) % 1) - 0.5) < 0.12)*(r > 0.84)*(r < 0.92)
+        a += marcas*0.9
+        for k in range(8):
+            c = k*math.pi/4 + math.pi/8
+            cx, cy = 0.66*math.cos(c), 0.66*math.sin(c)
+            d = np.sqrt((x - cx)**2 + (y - cy)**2)
+            a += np.exp(-((d - 0.07)/0.013)**2) + 0.9*np.exp(-(d/0.025)**2)
+        for k in range(4):
+            c = k*math.pi/2
+            ux, uy = math.cos(c), math.sin(c)
+            par = x*ux + y*uy; per = -x*uy + y*ux
+            a += 0.8*np.exp(-(per/0.012)**2)*(par > 0.5)*(par < 0.82)
+        for k in range(3):
+            c0 = k*2*math.pi/3
+            dth = np.angle(np.exp(1j*(th - c0)))
+            a += 0.8*np.exp(-((r - 0.32)/0.012)**2)*(np.abs(dth) < 0.8)
+        a += 0.35*np.exp(-(r/0.12)**2)
+        a = np.clip(a, 0, 1)*(r < 1)
+    elif nombre == 'escarcha':
+        # escarcha que se extiende por el suelo: ramas con ramitas, más tenue en el borde
+        rg = np.random.default_rng(5)
+        a = np.zeros_like(r)
+        for k in range(9):
+            c = k*2*math.pi/9 + rg.uniform(-0.15, 0.15)
+            ux, uy = math.cos(c), math.sin(c)
+            par = x*ux + y*uy; per = -x*uy + y*ux
+            a = np.maximum(a, np.exp(-(per/0.016)**2)*(par > 0)*(par < 0.95)*np.clip(1 - par, 0, 1)**0.5)
+            for s_ in np.linspace(0.18, 0.8, 5):
+                for sg in (1, -1):
+                    c2 = c + sg*rg.uniform(0.5, 0.9)
+                    bx, by = math.cos(c2), math.sin(c2)
+                    px = x - ux*s_; py = y - uy*s_
+                    p2 = px*bx + py*by; q2 = -px*by + py*bx
+                    lg = 0.22*(1 - s_*0.7)
+                    a = np.maximum(a, 0.8*np.exp(-(q2/0.012)**2)*(p2 > 0)*(p2 < lg))
+        a = a*np.clip((1 - r)/0.3, 0, 1) + 0.18*np.exp(-(r/0.5)**2)*_ruido(n, 20, 9)
+        a = np.clip(a, 0, 1)*(r < 1)
+    elif nombre == 'cristal':
+        # esquirla de hielo alargada en x, con una cara más clara
+        d = np.abs(x)/0.95 + np.abs(y)/0.3
+        a = np.clip((1 - d)*8, 0, 1)
+        cara = np.where(y > 0, 1.0, 0.72)
+        filo = np.exp(-(y/0.02)**2)*(np.abs(x) < 0.9)
+        g = np.clip(cara + 0.3*filo, 0, 1)
+        rgb = np.stack([g, g, g], -1)
+    elif nombre == 'destello':
+        # destello fuerte: núcleo, halo y rayos largos (más largo el horizontal)
+        a = np.exp(-(r/0.08)**2) + 0.45*np.exp(-(r/0.35)**2)
+        a += np.exp(-(y/0.02)**2)*np.clip(1 - np.abs(x), 0, 1)**2
+        a += 0.6*np.exp(-(x/0.02)**2)*np.clip(1 - np.abs(y)*1.4, 0, 1)**2
+        for th in (math.pi/4, 3*math.pi/4):
+            ux, uy = math.cos(th), math.sin(th)
+            par = x*ux + y*uy; per = -x*uy + y*ux
+            a += 0.25*np.exp(-(per/0.015)**2)*np.clip(1 - np.abs(par)*2, 0, 1)**2
+        a = np.clip(a, 0, 1)
+    elif nombre == 'chorro':
+        # mancha de agua que corre a lo largo de x: borde irregular, vetas y brillo arriba
+        ru = _ruido(n, 7, 41)
+        borde = (x/0.95)**2 + (y/0.5)**2
+        a = np.clip((1 - borde)*3, 0, 1)*(0.55 + 0.45*ru)
+        vetas = 0.5 + 0.5*np.sin(y*22 + ru*4)
+        a = a*(0.7 + 0.3*vetas)
+        brillo = np.exp(-((y - 0.22)/0.07)**2)*np.clip(1 - np.abs(x)/0.8, 0, 1)
+        g = np.clip(0.82 + 0.4*brillo, 0, 1)
+        rgb = np.stack([g, g, g], -1)
+        a = np.clip(a + 0.3*brillo*(borde < 1), 0, 1)
     return np.concatenate([rgb, a[..., None]], -1).astype(np.float32)
 
 def guardar(carpeta, n=128):
@@ -103,13 +190,13 @@ def guardar(carpeta, n=128):
         t = textura(nm, n)
         Image.fromarray((np.clip(t, 0, 1)*255).astype(np.uint8), 'RGBA').save(os.path.join(carpeta, f'{nm}.png'))
 
-def para_c(n=64):
+def para_c(n=128):
     return np.ascontiguousarray(np.stack([textura(nm, n) for nm in NOMBRES]).astype(np.float32))
 
 if __name__ == '__main__':
     carpeta = sys.argv[1] if len(sys.argv) > 1 else '/tmp/espectro/tex'
     guardar(carpeta)
     ims = [Image.open(f'{carpeta}/{nm}.png') for nm in NOMBRES]
-    o = Image.new('RGBA', (128*len(ims), 128), (40, 50, 70, 255))
-    for k, i in enumerate(ims): o.alpha_composite(i, (128*k, 0))
+    o = Image.new('RGBA', (128*9, 256), (40, 50, 70, 255))
+    for k, i in enumerate(ims): o.alpha_composite(i, (128*(k % 9), 128*(k//9)))
     o.save(f'{carpeta}/todas.png')
