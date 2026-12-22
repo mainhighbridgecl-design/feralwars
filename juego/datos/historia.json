@@ -73,7 +73,14 @@
 				"raza": "gato_maine_coon",
 				"sexo": "hembra"
 			},
-			"garras": "garras"
+			"garras": "garras",
+			"oficios": {
+				"herrero": "Nara",
+				"mercado": "Milo",
+				"establo": "Suri",
+				"maestro": "Tao",
+				"mercader": "Lina"
+			}
 		},
 		"perros": {
 			"capital": "Bastión del Alba",
@@ -91,7 +98,14 @@
 				"raza": "perro_mastin_tibetano",
 				"sexo": "macho"
 			},
-			"garras": "colmillos"
+			"garras": "colmillos",
+			"oficios": {
+				"herrero": "Borin",
+				"mercado": "Ayla",
+				"establo": "Roco",
+				"maestro": "Vera",
+				"mercader": "Bruno"
+			}
 		}
 	},
 	"misiones": [
@@ -133,13 +147,17 @@
 					"capitan",
 					"Los cuentos no detienen a un monstruo. Muéstrame esas {garras}: derriba el muñeco de práctica."
 				]
-			]
+			],
+			"pista_pc": "Muévete con W A S D o las flechas. Espacio salta; Q y E giran la cámara.",
+			"pista_cel": "Muévete con el joystick y salta con el botón de salto."
 		},
 		{
 			"id": "muneco",
 			"titulo": "Primera prueba",
 			"objetivo": "Derriba el muñeco de práctica",
-			"con": "muneco"
+			"con": "muneco",
+			"pista_pc": "Haz clic para atacar. Las teclas 1 a 4 lanzan tus habilidades.",
+			"pista_cel": "Toca el botón de ataque. Los botones pequeños lanzan tus habilidades."
 		},
 		{
 			"id": "volver_capitan",
@@ -153,9 +171,146 @@
 				],
 				[
 					"capitan",
-					"Vuelve con {sabio}. Dice que tiene algo para ti, y cuando el viejo dice eso, es en serio."
+					"Pero el muñeco no devuelve los golpes. Fuera de {capital} hay bestias de verdad."
+				],
+				[
+					"capitan",
+					"Caza tres. Cada una te da experiencia, oro y a veces materiales para forjar."
+				],
+				[
+					"capitan",
+					"Y no vuelvas con las patas vacías: junta cobre y cuero. Sin equipo, la primera fiera seria te come."
 				]
 			]
+		},
+		{
+			"id": "cazar",
+			"titulo": "La primera cacería",
+			"objetivo": "Derrota monstruos fuera de la ciudad",
+			"con": "campo",
+			"meta": {
+				"tipo": "cazar",
+				"n": 3
+			},
+			"pista_pc": "Sigue el marcador del mapa. Los ratones y las ardillas no atacan si no los molestas.",
+			"pista_cel": "Sigue el marcador. Ratones y ardillas no atacan si no los molestas."
+		},
+		{
+			"id": "materiales",
+			"titulo": "La primera cacería",
+			"objetivo": "Reúne materiales de cobre",
+			"con": "recurso",
+			"meta": {
+				"tipo": "materiales",
+				"cosas": {
+					"mat_1_a": 6,
+					"mat_1_b": 2
+				}
+			},
+			"pista_pc": "Los monstruos los sueltan. También puedes recogerlos en los puntos de recurso del mapa.",
+			"pista_cel": "Los sueltan los monstruos y los puntos de recurso del mapa."
+		},
+		{
+			"id": "forjar",
+			"titulo": "Manos a la forja",
+			"objetivo": "Forja una pieza de cobre con {herrero}",
+			"con": "forja",
+			"meta": {
+				"tipo": "forjar"
+			},
+			"pista_pc": "Habla con {herrero} en la Forja de la plaza, o abre la Forja con la tecla U.",
+			"pista_cel": "Acércate a {herrero} en la Forja de la plaza y toca su botón."
+		},
+		{
+			"id": "equipar",
+			"titulo": "Manos a la forja",
+			"objetivo": "Ponte la pieza que forjaste",
+			"con": "",
+			"meta": {
+				"tipo": "equipar"
+			},
+			"pista_pc": "Abre tu Equipo con la tecla I y toca la pieza para ponértela.",
+			"pista_cel": "Toca tu retrato, entra a Equipo y toca la pieza para ponértela."
+		},
+		{
+			"id": "refinar",
+			"titulo": "Manos a la forja",
+			"objetivo": "Refina tu pieza a +1",
+			"con": "forja",
+			"meta": {
+				"tipo": "refinar"
+			},
+			"pista_pc": "En la Forja, elige la pieza y refínala. El +1 cuesta 10 de oro y 2 Pepitas de cobre.",
+			"pista_cel": "Elige la pieza en la Forja. El +1 cuesta 10 de oro y 2 Pepitas de cobre."
+		},
+		{
+			"id": "atributo",
+			"titulo": "Más fuerte cada día",
+			"objetivo": "Reparte un punto de atributo",
+			"objetivo_falta": "Sube de nivel cazando monstruos",
+			"con": "",
+			"meta": {
+				"tipo": "atributo"
+			},
+			"pista_pc": "Cada nivel te da un punto. Ábrelos con la tecla C y súmalo donde quieras.",
+			"pista_cel": "Cada nivel te da un punto. Toca tu retrato, entra a Atributos y súmalo."
+		},
+		{
+			"id": "habilidad",
+			"titulo": "Más fuerte cada día",
+			"objetivo": "Aprende una habilidad y ponla en tu barra",
+			"con": "habilidades",
+			"meta": {
+				"tipo": "habilidad"
+			},
+			"pista_pc": "{maestro} enseña en la plaza, o abre Habilidades con la tecla K. Se lanzan con 1 a 4.",
+			"pista_cel": "Acércate a {maestro} en la plaza. Después la lanzas con los botones de habilidad."
+		},
+		{
+			"id": "pocion",
+			"titulo": "La ciudad y sus oficios",
+			"objetivo": "Compra una poción a {mercader}",
+			"con": "mercader",
+			"meta": {
+				"tipo": "pocion"
+			},
+			"pista_pc": "{mercader} vende pociones de vida por 12 de oro. De noche duerme hasta las 6.",
+			"pista_cel": "{mercader} vende pociones de vida por 12 de oro. De noche duerme hasta las 6."
+		},
+		{
+			"id": "mercado",
+			"titulo": "La ciudad y sus oficios",
+			"objetivo": "Visita el Mercado de {mercado}",
+			"con": "mercado",
+			"meta": {
+				"tipo": "pestana",
+				"n": 6
+			},
+			"pista_pc": "Ahí compras y vendes con otros jugadores. También se abre con la tecla L.",
+			"pista_cel": "Ahí compras y vendes con otros jugadores."
+		},
+		{
+			"id": "montura",
+			"titulo": "La ciudad y sus oficios",
+			"objetivo": "Pregunta a {establo} por tu primera montura",
+			"con": "monturas",
+			"meta": {
+				"tipo": "pestana",
+				"n": 7
+			},
+			"pista_pc": "El Lince pide nivel 10 y 6 Plumas de Búho, que suelta el Búho, un minijefe. Tecla N.",
+			"pista_cel": "El Lince pide nivel 10 y 6 Plumas de Búho, que suelta el Búho, un minijefe."
+		},
+		{
+			"id": "mapa",
+			"titulo": "La ciudad y sus oficios",
+			"objetivo": "Abre el mapa",
+			"con": "",
+			"meta": {
+				"tipo": "mapa"
+			},
+			"pista_pc": "Tecla M. Ahí ves mercaderes, recursos, mazmorras y eventos.",
+			"pista_cel": "Toca el minimapa. Ahí ves mercaderes, recursos, mazmorras y eventos."
 		},
 		{
 			"id": "volver_sabio",
@@ -165,22 +320,30 @@
 			"dialogo": [
 				[
 					"sabio",
-					"Ya lo veo en tus ojos: {capitan} quedó conforme."
+					"Ya lo veo en tus ojos, {nombre}: cazas, forjas y te haces más fuerte cada día."
 				],
 				[
 					"sabio",
-					"La Amatista llama a quien la escucha. Cuando estés listo, iremos más allá de la frontera."
+					"Lo que viene es más duro. Los minijefes y los jefes guardan esencias para piezas épicas, y cartas que dan poderes."
 				],
 				[
 					"sabio",
-					"Por ahora, explora tu isla y hazte fuerte. El libro segundo lo vamos a escribir juntos."
+					"Cuando seas fuerte, busca las mazmorras, los santuarios elementales y los eventos de tormenta y de noche."
+				],
+				[
+					"sabio",
+					"Y si buscas pelea con los otros reinos, la pestaña Batalla te lleva al campo de batalla."
+				],
+				[
+					"sabio",
+					"La Amatista llama a quien la escucha. Explora tu isla y hazte fuerte. El libro segundo lo vamos a escribir juntos."
 				]
 			]
 		}
 	],
 	"charla": {
 		"sabio": {
-			"durante": "Las páginas no se escriben solas, {nombre}. Ve, que {capitan} te espera.",
+			"durante": "Las páginas no se escriben solas, {nombre}. Tu misión te dice qué sigue.",
 			"despues": "Cada noche leo la crónica otra vez. Ahora tu nombre también está en ella."
 		},
 		"capitan": {
