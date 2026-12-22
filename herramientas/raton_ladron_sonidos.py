@@ -214,9 +214,9 @@ JUEGO = {                                                          # nombre: (c√
     'raton_risa': (lambda: hacer('Risa', a(1.15)), -11), 'raton_olfatea': (lambda: hacer('Olfatear'), -15), 'raton_manos': (lambda: hacer('Frotar_manos'), -15),
     'raton_moneda': (lambda: hacer('Contar_moneda'), -13), 'raton_bigotes': (lambda: hacer('Limpiar_bigotes'), -16), 'raton_voltereta': (lambda: hacer('Voltereta'), -11),
     'raton_golpazo': (lambda: hacer('Impacto_fuerte'), -9),
-    'raton_herido_1': (lambda: corto(.26, (0, chillido([(0, 3000), (.2, 3700), (1, 2100)], .19, vib=.03, ronco=.3, sem=4), .95), (.01, cascabel(.5, 3, 3), .6)), -8),
-    'raton_herido_2': (lambda: corto(.24, (0, chillido([(0, 2700), (.15, 3400), (.5, 2900), (1, 1900)], .17, vib=.04, ronco=.4, sem=14), .95), (.02, saco(.6, 4), .7)), -8),
-    'raton_herido_3': (lambda: corto(.28, (0, chillido([(0, 3300), (.3, 2600), (.55, 3500), (1, 2300)], .21, vib=.03, ronco=.25, sem=24), .95), (.015, cascabel(.5, 9, 3), .5)), -8),
+    'raton_herido_1': (lambda: corto(.26, (0, chillido([(0, 3000), (.2, 3700), (1, 2100)], .19, vib=.03, ronco=.3, sem=4), .95), (.01, cascabel(.5, 3, 3), .6)), -11),
+    'raton_herido_2': (lambda: corto(.24, (0, chillido([(0, 2700), (.15, 3400), (.5, 2900), (1, 1900)], .17, vib=.04, ronco=.4, sem=14), .95), (.02, saco(.6, 4), .7)), -11),
+    'raton_herido_3': (lambda: corto(.28, (0, chillido([(0, 3300), (.3, 2600), (.55, 3500), (1, 2300)], .21, vib=.03, ronco=.25, sem=24), .95), (.015, cascabel(.5, 9, 3), .5)), -11),
     'raton_paso': (lambda: corto(.34, (0, cascabel(.8, 3, 3), .9), (0, patita(1, 3), .5), (.17, cascabel(.7, 4, 3), .8), (.17, patita(1, 4), .5)), -20)}
 def para_el_juego():
     import json
