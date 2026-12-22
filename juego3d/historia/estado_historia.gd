@@ -8,7 +8,8 @@ extends RefCounted
 const ARCHIVO := "user://historia.cfg"
 const DATOS := "res://juego/datos/historia.json"
 ## Versión 1: 5 misiones (sabio, capitán, muñeco, capitán, sabio). Versión 2: 16, con el tutorial adentro.
-const VERSION := 2
+## Versión 3: 17, con premios y la misión de la carta después de refinar (índice 9).
+const VERSION := 3
 
 ## La escena del libro pone esto en true: el mundo abre con la llegada junto al sabio.
 static var recien_leido := false
@@ -52,11 +53,15 @@ static func marcar_visto() -> void:
 static func paso() -> int:
 	var cfg := _cfg()
 	var p := int(cfg.get_value(clave(), "paso", 0))
-	if int(cfg.get_value(clave(), "version", 1)) < VERSION:
+	var v := int(cfg.get_value(clave(), "version", 1))
+	if v < VERSION:
 		# en la versión 1 el paso 4 era volver con el sabio y el 5, el capítulo terminado: los dos siguen con
 		# la cacería, la primera misión nueva (los pasos 0 a 3 son los mismos)
-		if p >= 4:
+		if v < 2 and p >= 4:
 			p = 4
+		# versión 3: la misión de la carta entró en el índice 9; las de después corren un lugar
+		elif v == 2 and p >= 9:
+			p += 1
 		cfg.set_value(clave(), "paso", p)
 		cfg.set_value(clave(), "version", VERSION)
 		cfg.save(ARCHIVO)
