@@ -466,11 +466,11 @@ def estelas(m, e, ine):
     ESTELAS['EstelaA'] = estela(m, e, ine, 'EstelaA', T_(_plumazo(), T_PLU), .325, .545, al(-1.09, -.36), 10, 1.0, mat='Pelo', mat2='Magia', dura=.24, cols=(R.V3, R.V0), adorno=noche)
     ESTELAS['EstelaB'] = estela(m, e, ine, 'EstelaB', T_(_murci(), T_MUR), .53, .74, al(-1.09, -.40), 9, .95, mat='Pelo', mat2='Magia', dura=.24, cols=(R.V3, R.V0), adorno=noche)
 def clips(e, R):
-    E_['e'] = e; II, GG, PG = ('I', 'I'), ('G', 'G'), ('I', 'G')
+    E_['e'] = e; II, GG, PG = ('I', 'I'), ('G', 'G'), ('I', 'G'); import buho_hechicero_aire as aire_
     return [('Idle_loop', T_IDLE, p_idle, None, 30, 'I'), ('Guardia_loop', T_GUA, p_guardia, None, 30, 'G'), ('Vigilar_loop', T_VIG, p_vigilar, None, 30, 'I'), ('Leer', T_LEE, _leer(), fx_leer, 30, II), ('Dormitar', T_DOR, _dormitar(), fx_dormitar, 30, II), ('Escribir', T_ESC, _escribir(), fx_escribir, 30, II), ('Encender_vela', T_VEL, _vela(), fx_vela, 30, II), ('Acicalarse', T_ACI, _acicalar(), fx_acicalar, 30, II),
             ('Caminar_loop', T_CAM, p_caminar, None, 30, '-'), ('Correr_loop', T_COR, p_correr, None, 60, '-'), ('Volar_loop', T_VUE, p_volar, fx_volar, 30, '-'), ('Sorpresa', T_SOR, _sorpresa(), fx_sorpresa, 30, PG),
             ('Plumazo', T_PLU, _plumazo(), fx_plumazo, 60, GG), ('Aletazo', T_ALE, _aletazo(), fx_aletazo, 60, GG), ('Luna', T_LUN, _luna(), fx_luna, 60, GG), ('Tres_lunas', T_TRE, _tres(), fx_tres, 30, GG), ('Murcielagos', T_MUR, _murci(), fx_murci, 30, GG), ('Mordisco', T_MOR, _mordisco(), fx_mordisco, 60, GG), ('Paginas', T_PAG, _paginas(), fx_paginas, 30, GG), ('Picada', T_PIC, _picada(), fx_picada, 30, GG), ('Eclipse', T_ECL, _eclipse(), fx_eclipse, 30, GG),
-            ('Parada', T_PAR, _parada(), fx_parada, 30, GG), ('Desaparecer', T_DES, _desaparecer(), fx_desaparecer, 30, ('G', '-')), ('Aparecer', T_APA, _aparecer(), fx_aparecer, 30, ('-', 'I')), ('Enfurecerse', T_FUR, _furia(), fx_furia, 30, GG), ('Impacto', T_IMP, _impacto(), fx_impacto, 60, GG), ('Impacto_fuerte', T_FUE, _fuerte(), fx_fuerte, 30, GG), ('Aturdido_loop', T_ATU, p_aturdido, fx_aturdido, 30, '-'), ('Victoria', T_VIC, _victoria(), fx_victoria, 30, II), ('Muerte', T_MUE, _muerte(), fx_muerte, 30, ('G', '-')), ('Derrotado_loop', T_DER, p_derrotado, fx_derrotado, 30, '-')]
+            ('Parada', T_PAR, _parada(), fx_parada, 30, GG), ('Desaparecer', T_DES, _desaparecer(), fx_desaparecer, 30, ('G', '-')), ('Aparecer', T_APA, _aparecer(), fx_aparecer, 30, ('-', 'I')), ('Enfurecerse', T_FUR, _furia(), fx_furia, 30, GG), ('Impacto', T_IMP, _impacto(), fx_impacto, 60, GG), ('Impacto_fuerte', T_FUE, _fuerte(), fx_fuerte, 30, GG), ('Aturdido_loop', T_ATU, p_aturdido, fx_aturdido, 30, '-'), ('Victoria', T_VIC, _victoria(), fx_victoria, 30, II), ('Muerte', T_MUE, _muerte(), fx_muerte, 30, ('G', '-')), ('Derrotado_loop', T_DER, p_derrotado, fx_derrotado, 30, '-')] + aire_.clips_aire(e, R)
 
 _G = {}
 def _hornea(nombres):
@@ -482,7 +482,8 @@ def _hornea(nombres):
 def animar(m, R, escala, solo=None):
     e = esqueleto(m, R); E_['e'] = e
     if solo is None or {'Plumazo', 'Murcielagos'} & set(solo): estelas(m, e, inercia(m, e, R)); e = esqueleto(m, R)
-    todos = [(q[0], q[1]) for q in clips(e, R)]; _G.update(m=m, R=R, escala=escala, base={}); R0 = {n: z for n, T, z, fps in _hornea(['Idle_loop', 'Guardia_loop'])}; ine = inercia(m, e, R)
+    if solo is None or 'Rasante' in solo: import buho_hechicero_aire as aire_; E_['e'] = e; aire_.estelas_aire(m, e, inercia(m, e, R)); e = esqueleto(m, R)
+    todos = [(q[0], q[1]) for q in clips(e, R)]; _G.update(m=m, R=R, escala=escala, base={}); R0 = {n: z for n, T, z, fps in _hornea(['Idle_loop', 'Guardia_loop', 'Flotar_loop'])}; ine = inercia(m, e, R)
     for n, z in R0.items(): _G['base'][n[0]] = {k: {**q, **({'t': q['t']/escala} if 't' in q else {})} for k, q in z[0].items() if k in ine.sueltas}
     m.clips.clear(); falta = [(n, T) for n, T in todos if solo is None or n in solo or n in R0]; g = [[], []]; w = [0, 0]
     for n, T in sorted(falta, key=lambda q: -q[1]): i = w.index(min(w)); g[i].append(n); w[i] += T + (1.2 if not n.endswith('_loop') else 4.0)

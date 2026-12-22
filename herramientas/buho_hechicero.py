@@ -586,6 +586,36 @@ def efectos(m):
     m.loft([q(1.0, 0), q(.985, .030), q(.958, 0)], E0, 'Luna', tapas=(False, False), jit=0, jit_p=0); m.loft([q(.915, 0), q(.908, .014), q(.896, 0)], V0, 'Magia', tapas=(False, False), jit=0, jit_p=0)
     for k in range(24): a = 2*math.pi*k/24; d = V(math.sin(a), 0, math.cos(a)); chispita(m, o + d*(1.045 if k % 2 else 1.03) + Y*.012, Y, .034 if k % 2 else .018, 'Brillo' if k % 2 else 'Chispa', giro_=math.pi/2 - a, col=G0 if k % 2 else O0, largo=1.0)
     esc('Escudo'); [aro(m, o, Z, r, g, c, mt, n=28, n2=4) for r, g, c, mt in ((.42, .016, E0, 'Luna'), (.34, .008, O0, 'Chispa'))]; estrella(m, o, .33, .012, E1, 'Luna', 8, .40)                                    # barrera del atlas
+def efectos_aire(m):
+    """Lo que tira desde el aire: plumas daga, rayo de luna y estrellas que caen sobre marcas en el piso."""
+    o = V(0, 1.10, 0); esc = lambda n, p=o, pa=NOMBRE: m.pieza(n, p, pa, .002)
+    for i in range(15):                                           # sus propias plumas: vuelan con el cañón por delante (+z), por un lado noche con estrellas y por el otro barradas
+        esc(f'Daga{i}'); az = random.Random(700 + i); us = [0, .06, .16, .30, .46, .62, .76, .87, .95, 1.0]; g_ = lambda u: curva([(0, .10), (.10, .55), (.28, .92), (.55, 1.0), (.80, .86), (.92, .58), (1, .05)], u); ct = lambda u: o + Z*(.03 - .52*u) + Y*.045*u*u
+        def sec(u): p = ct(u); w = .092*g_(u); return np.array([p + X*w*.80, p + Y*.011*min(1, g_(u)*1.6), p - X*w, p - Y*.011*min(1, g_(u)*1.6)])
+        def col(u, k, q, nn):
+            u = float(u)
+            if u > .90: return G0
+            return noche(i*5, u) if k in (0, 1) else (mz(P2, P1, .3) if int(u*8 + .001) % 2 else mz(P4, P3, .5))
+        m.loft([sec(u) for u in us], col, jit=.04, jit_p=.03); m.tubo([o + Z*.24, o + Z*.17, o + Z*.03, ct(.5) + Y*.012, ct(.93) + Y*.010], [0, .015, .013, .009, .003], lambda u, k, q, nn: E0 if u < .30 else O0, 'Luna', n=5, jit=0)
+        for _ in range(4): u = az.uniform(.22, .84); chispita(m, ct(u) + X*.092*g_(u)*az.uniform(-.55, .45) + Y*.013, Y, az.choice((.009, .013, .018)), 'Brillo' if az.random() < .6 else 'Chispa', az.uniform(0, 1.5))
+    for i in range(5): esc(f'Filo{i}'); m.tubo([o, o - Z*.12, o - Z*.45, o - Z*1.0], [0, .022, .015, 0], (V0, E1)[i % 2], ('Magia', 'Luna')[i % 2], n=4, jit=0)                                                                                              # la raya que deja lo que va rápido
+    # el rayo: mide 1 de largo hacia +z y se estira hasta donde pega; dos hebras se le enroscan al revés
+    esc('Rayo'); q = lambda z, k: ovalo(o + Z*z, X, Y, k, k, n=9, p=2, fase=.5); m.loft([q(0, .020), q(.03, .075), q(.5, .085), q(.985, .105), q(1.0, .06)], E0, 'Brillo', jit=0, jit_p=0)
+    esc('Rayo2')
+    for h_, (col, mt, r0) in enumerate(((V0, 'Magia', .150), (E1, 'Luna', .135), (V0, 'Magia', .150))): m.tubo([o + Z*(k/30) + (X*math.cos(2*math.pi*(k/30*2.6 + h_/3)) + Y*math.sin(2*math.pi*(k/30*2.6 + h_/3)))*r0*min(1, .25 + k/8) for k in range(31)], [.006 + .020*math.sin(math.pi*min(1, k/30*1.05))**.5 for k in range(31)], col, mt, n=4, jit=0)
+    for i in range(8):                                            # lo que deja quemado: una corona chica de luz de luna
+        esc(f'Quema{i}')
+        for k in range(7): a = 2*math.pi*(k + .3*(i % 3))/7; d = V(math.sin(a), 0, math.cos(a)); L = (.30, .17, .23)[(k + i) % 3]; m.mechon(o + d*.07, uni(Y + d*.42), L, .040, .024, (E1, V0)[k % 2], G0, arriba=d, dobla=d*.25, quilla=1, mat=('Luna', 'Magia')[k % 2], jit=0, jit_p=0)
+    for i in range(7):                                            # estrella que cae: punta de dos estrellas cruzadas y una cola larga
+        g = i == 6; esc(f'Astro{i}'); r_ = .20
+        for eje in (X, Y): estrella(m, o, r_, .050, O0 if eje is X else G0, 'Chispa' if eje is X else 'Brillo', 5, .46, eje=eje)
+        for k in range(6): a = 2*math.pi*k/6; d = X*math.cos(a) + Y*math.sin(a); L = (1.15, .70, .92)[k % 3]; m.tubo([o + d*.075 - Z*.05, o + d*.062 - Z*(.05 + L*.35), o + d*.012 - Z*L], [.010, .026, 0], (O0, V0, E1)[k % 3], ('Chispa', 'Magia', 'Luna')[k % 3], n=4, jit=0)
+        esc(f'Marca{i}'); aro(m, o, Y, 1.0, .017, V0, 'Magia', n=34, n2=4, arriba=Z); aro(m, o, Y, .80, .009, E1, 'Luna', n=30, n2=4, arriba=Z); P_ = [o + V(math.sin(2*math.pi*k/5), 0, math.cos(2*math.pi*k/5))*.78 for k in range(5)]                                                                       # aviso en el piso: ahí va a caer
+        for k in range(5): m.tubo([P_[k], P_[(k + 2) % 5]], [.010]*2, V0, 'Magia', n=4, jit=0)
+        for k in range(10): a = 2*math.pi*k/10; d = V(math.sin(a), 0, math.cos(a)); chispita(m, o + d*.90 + Y*.008, Y, .030, 'Brillo' if k % 2 else 'Chispa', giro_=math.pi/2 - a, col=G0 if k % 2 else O0, largo=1.0)
+        esc(f'Crater{i}')                                         # y lo que levanta al caer
+        for k in range(11):
+            a = 2*math.pi*(k + .25*(i % 2))/11; d = V(math.sin(a), 0, math.cos(a)); L = (.95, .55, .75)[(k + i) % 3]; m.mechon(o + d*.16 - Y*.03, uni(Y*(.95 if k % 2 else .55) + d), L, .105, .055, (V1, O1, E1)[k % 3], (V0, G0, G0)[k % 3], arriba=d*-1 + Y, dobla=Y*-.18, quilla=.9, mat=('Magia', 'Chispa', 'Luna')[k % 3], perfil=((0, .55), (.25, 1), (.6, .6), (1, 0)), jit=0, jit_p=0)
 def efectos_de(m): return [n for n in m.orden if m.piezas[n]['escala'] < .5 and not n.startswith(('Equis', 'Fria', 'Murci', 'Sinhueso'))] + [n for n in m.orden if n.startswith('Murci')]
 
 
@@ -599,7 +629,7 @@ def construir(con_clips=True, escala=ESCALA, solo=None):
     for sg in (1, -1): ala(m, sg); pierna(m, sg)
     faldon(m); faja(m); baston(m)
     for k in LIBROS: libro(m, k)
-    efectos(m)
+    efectos(m); efectos_aire(m)
     m.hornear_luz(sin_mats=LUCES, sin_piezas=[n for n in m.orden if m.piezas[n]['escala'] < .5 or n.startswith(('Parpado', 'Murci'))], dist=.42, minimo=.42, suelo=0.0)
     if con_clips:
         from buho_hechicero_clips import animar

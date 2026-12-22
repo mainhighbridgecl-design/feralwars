@@ -21,7 +21,7 @@ def hacia(a, b, k):
     s = math.sin(t); return (math.sin((1 - k)*t)*a + math.sin(k*t)*b)/s
 
 LA = (-1.00, 1.66, -.46, -72, 0, 5, .05, 0, 0, 0); LB = (-.66, 1.06, .92, 146, -28, 0, .93, 0, 0, 0); LC = (.86, 2.08, .22, 150, -6, 0, .62, .8, 0, 0)          # dónde esperan: x, y, z, giro, cabeceo, ladeo, abre, aletea, hojas, rígido
-PROPIO = dict(nina=1.0, lustre=1.0, sombrero=(0, 0, 0), velas=(1, 1, 1, 1, 1), fria=0.0, perla=(1, 0), alaD=(0, 0, -1, -.1, .5), alaI=(0, 0, -1, -.1, .5), libA=LA, libB=LB, libC=LC, ojolib=(0, 0, .25), tic=(0, 1), garganta=0.0, cara_b=(0, 0, 1), rueda=0.0, libre=(0, 0, 1, 1, 0, 1, 0), tamL=(1, 1, 1), tela=(.50, 62), mundo=0.0, lengua=0.0)
+PROPIO = dict(nina=1.0, lustre=1.0, sombrero=(0, 0, 0), velas=(1, 1, 1, 1, 1), fria=0.0, perla=(1, 0), alaD=(0, 0, -1, -.1, .5), alaI=(0, 0, -1, -.1, .5), libA=LA, libB=LB, libC=LC, ojolib=(0, 0, .25), tic=(0, 1), garganta=0.0, cara_b=(0, 0, 1), rueda=0.0, libre=(0, 0, 1, 1, 0, 1, 0), tamL=(1, 1, 1), tela=(.50, 62), mundo=0.0, lengua=0.0, tamB=1.0)
 AT = dict(cadera=-.040, giro=-.030, torso=0.0, cabeza=.045, manoD=.030, manoI=.045, alaD=.03, alaI=.03, sombrero=.02)
 
 
@@ -56,7 +56,7 @@ def extras(R):
         # el bastón: gira en la mano para que la pluma muestre su cara; con «libre» flota solo donde se le pide
         A = W['ManoD'] @ eje_giro(e.ma['D']['n'], math.radians(v('arma'))); a0, b0 = e.ma['D']['a'], Z_; ej, bw = A @ a0, A @ b0; dc = W[e.raiz] @ uni(p['cara_b']); dc = dc - ej*np.dot(dc, ej)
         if np.linalg.norm(dc) > .12: g = math.atan2(np.dot(np.cross(bw, dc), ej), np.dot(bw, dc)); e.g_b = g if e.g_b is None else e.g_b + ((g - e.g_b + math.pi) % TAU - math.pi)*.14
-        g = (e.g_b or 0.0) + math.radians(v('rueda')); poner('Baston', eje_giro(e.ma['D']['n'], math.radians(v('arma'))) @ eje_giro(a0, g)); k = v('libre')
+        g = (e.g_b or 0.0) + math.radians(v('rueda')); poner('Baston', eje_giro(e.ma['D']['n'], math.radians(v('arma'))) @ eje_giro(a0, g), e=v('tamB')); k = v('libre')
         if k > .001: R0 = I3 if v('mundo') > .5 else W[e.raiz]; ax = uni(R0 @ np.array(p['libre'][4:7], float)); q = np.cross(ax, R0 @ uni(p['cara_b'])); R1 = M_(ax, np.cross(R0 @ uni(p['cara_b']), ax)) @ M_(a0, np.cross(Z_, a0)).T @ eje_giro(a0, math.radians(v('rueda'))); e.suelto('Baston', mz(pos['Baston'], (0 if v('mundo') > .5 else pos[e.raiz]) + R0 @ np.array(p['libre'][1:4], float), k), mezcla_giro(W['Baston'], R1, k), o, W, pos)
         poner('Perla', giro(x=12, y=v('perla', 1), z=8), (0, 0, .012*math.sin(math.radians(v('perla', 1)))), max(.002, v('perla')))
         for n in e.m.orden:                                       # lo demás va quieto en su madre: después lo mueven los resortes
@@ -124,7 +124,7 @@ class Libros:
         if ini: s.q, s.uq, s.xq = x + ej*LL, np.zeros(3), x.copy()
         ux = (x - s.xq)/dt
         for i in range(n):
-            s.uq = s.uq + (V(0, -bipedo.G_, 0) - (s.uq - vi*.5)*1.6)*h; q = s.q + s.uq*h; c_ = s.xq + ux*h*(i + 1); d = uni(q - c_); co = float(np.dot(d, ej)); lm = 1.75
+            s.uq = s.uq + (V(0, -bipedo.G_, 0) + ej*5.5 - (s.uq - vi*.5)*1.6)*h; q = s.q + s.uq*h; c_ = s.xq + ux*h*(i + 1); d = uni(q - c_); co = float(np.dot(d, ej)); lm = 1.75
             if co < math.cos(lm): d = ej*math.cos(lm) + uni(d - ej*co)*math.sin(lm)
             q = c_ + d*LL; s.uq = np.clip((q - s.q)/h, -12, 12); s.q = q
         s.xq = x.copy(); RL = lleva(ej, uni(s.q - x)); o['Lengua'] = dict(r=B_.T @ RL @ B_); W['Lengua'], pos['Lengua'] = RL @ B_, x
