@@ -10,8 +10,10 @@ alcanza: por la forma y por el parpadeo se siguen leyendo como rayos. Acá se bo
   hielo      cristales de hielo en el lomo y las patas, copos que caen alrededor
   tierra     rocas, cristales verdes y hojas en el lomo, enredaderas en las patas, hojas y piedras que orbitan
 
-y en las mordidas y el salto, un estallido y un soplo del elemento. También se rehacen las PISTAS de los efectos (suaves,
-sin parpadeo). Las pistas del cuerpo no se tocan.
+y en las mordidas y el salto, un estallido y un soplo del elemento; en el zarpazo, una estela detrás de la garra.
+Las PISTAS de los efectos se calculan desde el movimiento (arana_movimiento.py): lo de los pies va pegado a la punta de cada
+pata y se aviva al pisar, lo de la boca sigue a los colmillos, los estallidos salen donde y cuando pega, y el fuego queda
+derecho y se inclina con la velocidad. Todo suave, sin parpadeo.
 """
 import math, os, random, sys
 import numpy as np
@@ -21,6 +23,7 @@ import dragon_luz as dl
 import grifo_efectos as gf
 from bloques_3d import Modelo, _lin
 from alientos import _u, _perp
+from arana_esqueleto import cuaternio, matriz, paso_suave
 
 LLAMA = ("fuego", "oscuridad")
 # seis caras de cada cristal en tonos bien distintos (con un solo color o con brillo se ven planos, como hojas)
@@ -31,6 +34,7 @@ PUNTA = {"fuego": ((235, 26, 4), 1.5), "oscuridad": ((96, 6, 176), 1.2)}
 PIEDRA = ((142, 116, 82), (170, 146, 108), (112, 92, 66))
 HOJA = ((74, 150, 44), (112, 186, 58), (50, 112, 36))
 N_AURA = 16
+HALO = (0.0, 0.43, 0.02)
 FPS = 30
 
 
@@ -72,6 +76,17 @@ def _llama(mo, rnd, el, p, r, H, n=12, arriba=(0, 1, 0)):
             w0 = anchos[k]
             mo.viga(pts[k], pts[k + 1], w0, w0 * 0.75, gf._c(el, capas[k]), punta=anchos[k + 1] / w0, arriba=lado,
                     mat=capas[k])
+
+
+def _lengua3(mo, rnd, el, b, d, L, w, capas=("Fx_centro", "Fx_media", "Fx_borde"), curva=0.10):
+    """Una lengua de fuego suelta con degradé: clara al nacer, viva al medio y oscura en la punta."""
+    b, d = np.asarray(b, float), _u(np.asarray(d, float))
+    c = _perp(d, rnd)
+    k = c * L * curva
+    pts = [b, b + d * L * .26 + k, b + d * L * .60 - k * .8, b + d * L + k * .9]
+    anchos = [w * .7, w, w * .55, 0.0]
+    for i in range(3):
+        mo.viga(pts[i], pts[i + 1], anchos[i], anchos[i] * .75, gf._c(el, capas[i]), punta=anchos[i + 1] / anchos[i], arriba=c, mat=capas[i])
 
 
 def _cristal(mo, el, p, d, L, w, mat="Cristal"):
@@ -229,8 +244,19 @@ def rodilla(mo, rnd, el):
 # ---------------------------------------------------------------------------- estallidos, soplo, pisadas, partículas
 def estallido(mo, rnd, el):
     """Radio ~0,1 y alto ~0,14 (las pistas lo agrandan hasta x2)."""
-    gf.HACER[gf.FX[el]["tipo"]][2](mo, rnd, el, 0.7, 0.9)
-    _escalar(mo, 0.14)
+    if gf.FX[el]["tipo"] == "llama":                           # corona de lenguas que se abre, alta al medio
+        for i in range(34):
+            f = i / 34
+            a, e = i * 2.39996 + rnd.uniform(-.2, .2), math.radians(14 + 66 * f + rnd.uniform(-6, 6))
+            d = np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)])
+            L = (.085 + .065 * f) * rnd.uniform(.75, 1.12)
+            _lengua3(mo, rnd, el, d * [.02, 0, .02], d + [0, .18, 0], L, L * .21)
+        for i in range(12):
+            d = gf._dir(rnd, (0, 1.0, 0))
+            gf._chispa(mo, rnd, d * rnd.uniform(.07, .15) + [0, .015, 0], .0055, gf._c(el, "Fx_media"), "Fx_media")
+    else:
+        gf.HACER[gf.FX[el]["tipo"]][2](mo, rnd, el, 0.7, 0.9)
+        _escalar(mo, 0.14)
     if el == "tierra":
         for k in range(9):
             d = gf._dir(rnd, (0, 0.8, 0))
@@ -249,8 +275,18 @@ def soplo(mo, rnd, el):
             capa = "Fx_centro" if k % 3 else "Fx_media"
             gf._copo_fx(mo, rnd, (math.cos(a) * q, math.sin(a) * q, z), 0.007 + 0.014 * z / 0.3, gf._c(el, capa), capa)
         return
-    gf.HACER[gf.FX[el]["tipo"]][0](mo, rnd, el)
-    _escalar(mo, 0.1)
+    if gf.FX[el]["tipo"] == "llama":                           # lenguas hacia adelante: claras en la boca, oscuras al final
+        for i in range(46):
+            z = .24 * (i / 46) ** .9
+            a = i * 2.39996 + rnd.uniform(-.3, .3)
+            q = (.004 + .030 * z / .24) * rnd.random() ** .5
+            lado = np.array([math.cos(a), math.sin(a), 0])
+            capas = ("Fx_centro", "Fx_media", "Fx_borde") if z < .13 else ("Fx_media", "Fx_media", "Fx_borde")
+            L = rnd.uniform(.055, .095) * (.8 + .5 * z / .24)
+            _lengua3(mo, rnd, el, lado * q + [0, 0, z], lado * (.12 + .30 * z / .24) + [0, .06, 1], L, L * .23, capas)
+    else:
+        gf.HACER[gf.FX[el]["tipo"]][0](mo, rnd, el)
+        _escalar(mo, 0.1)
     if el == "tierra":
         for k in range(12):
             z = rnd.uniform(0.05, 0.3)
@@ -335,30 +371,6 @@ def halo(mo, rnd, el):
 
 
 # ---------------------------------------------------------------------------- pistas
-def _suave(x, seg, lazo):
-    """Media corrida (Hann) de una curva a FPS; en los ciclos da la vuelta."""
-    m = max(1, int(seg * FPS / 2))
-    k = np.hanning(2 * m + 3)[1:-1]
-    k /= k.sum()
-    x = np.asarray(x, float)
-    y = x.reshape(len(x), -1)
-    if lazo:
-        base = y[:-1]
-        ext = base[np.arange(-m, len(base) + m) % len(base)]
-        out = np.stack([np.convolve(ext[:, c], k, "valid") for c in range(y.shape[1])], 1)
-        out = np.vstack([out, out[:1]])
-    else:
-        ext = np.vstack([np.repeat(y[:1], m, 0), y, np.repeat(y[-1:], m, 0)])
-        out = np.stack([np.convolve(ext[:, c], k, "valid") for c in range(y.shape[1])], 1)
-    return out.reshape(x.shape)
-
-
-def _girar(q, v):
-    u, w = q[:, :3], q[:, 3:4]
-    t = 2 * np.cross(u, v)
-    return v + w * t + np.cross(u, t)
-
-
 def _qmul(a, b):
     ax, ay, az, aw = np.moveaxis(np.asarray(a, float), -1, 0)
     bx, by, bz, bw = np.moveaxis(np.asarray(b, float), -1, 0)
@@ -372,156 +384,305 @@ def _eje(ang, eje):
     return np.stack([s * eje[0], s * eje[1], s * eje[2], np.cos(ang / 2)], -1)
 
 
+def _pulso(t, en, sube, dura, baja):
+    """Sube hasta en, aguanta y baja. Suave en las puntas."""
+    return paso_suave((t - (en - sube)) / sube) * (1 - paso_suave((t - (en + dura)) / baja))
+
+
+def _lento(x, seg, lazo):
+    """Sigue a x con atraso (seg), dando la vuelta en los ciclos."""
+    k = 1 - math.exp(-1 / (FPS * seg))
+    y = np.array(x, float)
+    v = y[0].copy() if y.ndim > 1 else float(y[0])
+    for _ in range(3 if lazo else 1):
+        for i in range(len(y)):
+            v = v + (x[i] - v) * k
+            y[i] = v
+    return y
+
+
+def _renace(u, esc, lazo):
+    """Apaga la partícula en el cuadro en que vuelve a empezar (si no, se la ve cruzar la escena de una punta a la otra)."""
+    esc = np.array(esc, float)
+    k = np.nonzero(np.diff(u) < -.5)[0]
+    esc[k] = esc[k + 1] = 0
+    if lazo:
+        esc[0] = esc[-1] = min(esc[0], esc[-1])
+    return esc
+
+
 class _Anim:
-    def __init__(self, g, datos, an):
-        self.g, self.datos, self.an = g, datos, an
+    """Las pistas de una acción. t va a 30 por segundo; lo que va pegado al cuerpo (fino=True) a 60, como el esqueleto."""
+
+    def __init__(self, g, datos, an, A):
+        self.g, self.datos, self.an, self.A = g, datos, an, A
         self.nodo = {n["name"]: i for i, n in enumerate(g["nodes"])}
-        self.dur = max(float(datos[s["input"]].max()) for s in an["samplers"])
-        self.n = max(2, int(round(self.dur * FPS)) + 1)
-        self.t = np.linspace(0, self.dur, self.n)
-        self.lazo = an["name"].endswith("_loop")
+        self.dur, self.lazo = A.dur, A.lazo
+        self.n = (A.n - 1) // 2 + 1
+        self.t = A.t[::2]
         self.inp = dl.nuevo_acc(g, datos, self.t.astype(np.float32).reshape(-1, 1), "SCALAR")
         self.canal = {(c["target"]["node"], c["target"]["path"]): c for c in an["channels"]}
-        nombre = an["name"]
-        x = np.clip((self.t - 0.5) / 1.1, 0, 1)
-        self.vida = 1 - x * x * (3 - 2 * x) if nombre == "Muerte" else (
-            np.zeros(self.n) if nombre.startswith("Derrotada") else (
-                (lambda y: y * y * (3 - 2 * y))(np.clip((self.t - 0.7) / 1.2, 0, 1)) if nombre == "Revivir"
-                else np.ones(self.n)))
+        t = self.t
+        self.vida = (1 - paso_suave((t - .42) / .95) if A.nombre == "Muerte" else np.zeros(self.n) if A.nombre == "Derrotada"
+                     else paso_suave((t - 1.02) / .5) if A.nombre == "Revivir" else np.ones(self.n))
+        # viento: hacia dónde se inclina el fuego (la velocidad del cuerpo, con atraso)
+        v = np.gradient(A.pos, 1 / 60, axis=0)
+        if A.lazo:
+            v[0] = v[-1] = (A.pos[1] - A.pos[-2]) * 30
+        self.v = _lento((v + A.avance)[::2], .07, A.lazo)
 
-    def leer(self, nombre, camino):
-        c = self.canal.get((self.nodo[nombre], camino))
-        nd = self.g["nodes"][self.nodo[nombre]]
-        if c is None:
-            v = nd.get(camino, {"translation": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]}[camino])
-            return np.tile(np.asarray(v, float), (self.n, 1))
-        s = self.an["samplers"][c["sampler"]]
-        ti, o = self.datos[s["input"]][:, 0].astype(float), self.datos[s["output"]].astype(float).copy()
-        if camino == "rotation":
-            for i in range(1, len(o)):
-                if np.dot(o[i], o[i - 1]) < 0:
-                    o[i] = -o[i]
-        r = np.stack([np.interp(self.t, ti, o[:, k]) for k in range(o.shape[1])], 1)
-        return r / np.linalg.norm(r, axis=1, keepdims=True) if camino == "rotation" else r
-
-    def poner(self, nombre, camino, v):
+    def poner(self, nombre, camino, v, fino=False):
         v = np.asarray(v, float)
         if camino == "scale":
             v = np.maximum(np.repeat(v.reshape(-1, 1), 3, 1) if v.ndim == 1 else v, 0.001)
+        if camino == "rotation":
+            v = v.copy()
+            for i in range(1, len(v)):
+                if np.dot(v[i], v[i - 1]) < 0:
+                    v[i] = -v[i]
+        assert len(v) == (self.A.n if fino else self.n), (nombre, camino)
         out = dl.nuevo_acc(self.g, self.datos, v.astype(np.float32), "VEC4" if camino == "rotation" else "VEC3")
-        self.an["samplers"].append({"input": self.inp, "output": out, "interpolation": "LINEAR"})
-        i = len(self.an["samplers"]) - 1
+        self.an["samplers"].append({"input": self.A.ent if fino else self.inp, "output": out, "interpolation": "LINEAR"})
         c = self.canal.get((self.nodo[nombre], camino))
         if c is None:
             c = {"target": {"node": self.nodo[nombre], "path": camino}}
             self.an["channels"].append(c)
             self.canal[(self.nodo[nombre], camino)] = c
-        c["sampler"] = i
+        c["sampler"] = len(self.an["samplers"]) - 1
 
     def onda(self, hz, fase):
         """Seno que cierra justo en la duración (los ciclos no saltan)."""
         return np.sin(math.tau * max(1, round(hz * self.dur)) * self.t / self.dur + fase)
 
     def fuego(self, i, base):
-        """Escala de una llama viva: sube y baja, y se angosta al estirarse. Sin saltos."""
-        s = 1 + 0.16 * self.onda(2.1, i * 1.7) + 0.09 * self.onda(3.7, i * 2.9)
-        return np.stack([base * (1.12 - 0.2 * (s - 0.8)), base * s, base * (1.12 - 0.2 * (s - 0.8))], 1)
+        """Escala de una llama viva: sube y baja, y se angosta al estirarse. Sin saltos. Al subir la araña se aplasta y al
+        caer se estira."""
+        s = (1 + 0.16 * self.onda(2.1, i * 1.7) + 0.09 * self.onda(3.7, i * 2.9)) * np.clip(1 - .10 * self.v[:, 1], .72, 1.28)
+        ancho = base * (1.12 - 0.2 * (s - 0.8))
+        return np.stack([ancho, base * s, ancho], 1)
 
-    def vaiven(self, i, grados):
+    def vaiven(self, i, grados, viento=0.0):
         a = math.radians(grados)
-        return _qmul(_eje(a * self.onda(1.3, i * 2.1), (1, 0, 0)), _eje(a * self.onda(1.7, i * 1.3), (0, 0, 1)))
+        k = math.radians(15) * viento
+        lim = math.radians(34)
+        x = a * self.onda(1.3, i * 2.1) - lim * np.tanh(k * self.v[:, 2] / lim)
+        z = a * self.onda(1.7, i * 1.3) + lim * np.tanh(k * self.v[:, 0] / lim)
+        return _qmul(_eje(x, (1, 0, 0)), _eje(z, (0, 0, 1)))
 
 
-def pistas(g, datos, el, extremos):
+def _pisadas(A, i):
+    """Cuánto pisa la pata (0 en el aire, 1 en el piso) y el chispazo de cada pisada, que se apaga solo."""
+    y = A.patas[i][0][3][:, 1]
+    c = 1 - paso_suave(y / .05)
+    e, v, armada = np.zeros(len(y)), 0.0, False
+    for _ in range(2 if A.lazo else 1):
+        for k in range(len(y)):
+            if c[k] < .3:
+                armada = True
+            elif armada and c[k] > .7:
+                v, armada = 1.0, False
+            v *= math.exp(-1 / (60 * .17))
+            e[k] = v
+    return c, e
+
+
+FUERZA = {"mordida": 1.0, "caida": 1.0, "zarpa": .75, "aura": .75, "despegue": .45, "polvo": .25}
+TAMANO = {"mordida": 1.45, "caida": 1.75, "zarpa": 1.15, "despegue": .95, "polvo": .70}
+CAE = {"llama": (.9, -.35), "luz": (.7, .25), "nieve": (.7, .9), "tierra": (1.15, 5.2)}   # empuje y gravedad de las chispas
+
+
+def _punto(A, te, tipo, pata):
+    """Dónde ocurre el golpe."""
+    k = int(round(te * 60))
+    adelante = A.R[k] @ np.array([0, 0, 1.0])
+    if tipo == "mordida":
+        p = A.boca[k] + adelante * .05
+    elif tipo == "zarpa":
+        p = A.patas[pata][0][3][k].copy()
+    elif tipo == "caida":
+        p = A.pos[k] + adelante * [.26, 0, .26]
+        p[1] = .015
+    elif tipo == "despegue":
+        p = np.mean([A.patas[i][0][3][max(0, k - 3)] for i in (4, 5, 6, 7)], 0)
+        p[1] = .01
+    else:
+        p = A.pos[k] * [1, 0, 1] + [0, .01, 0]
+    return np.maximum(p, [-9, .01, -9])
+
+
+def pistas(g, datos, el, hechas):
     rnd0 = random.Random(77)
     azar = [[rnd0.random() for _ in range(6)] for _ in range(N_AURA)]
     llama = el in LLAMA
+    tipo_fx = "tierra" if el == "tierra" else gf.FX[el]["tipo"]
     for an in g["animations"]:
-        A = _Anim(g, datos, an)
-        # --- fuerza del ataque: los rayos grandes y los de los colmillos del original dicen cuándo pega
-        golpe = np.zeros(A.n)
-        for i in range(10, 14):
-            golpe = np.maximum(golpe, np.clip(A.leer("Arco%d" % i, "scale")[:, 1] / 2.5, 0, 1))
-        golpe = np.maximum(golpe, np.clip((A.leer("Arco0", "scale")[:, 1] - 0.9) / 1.4, 0, 1))
-        golpe = _suave(golpe, 0.24, A.lazo)
-        # --- arcos
-        for i in range(14):
+        A = hechas[an["name"].replace("_loop", "")]
+        P = _Anim(g, datos, an, A)
+        t, n = P.t, P.n
+        fijos = [ev for ev in A.golpes if ev[1] in TAMANO]
+        golpe = np.zeros(n)
+        for te, tipo, _ in A.golpes:
+            golpe = np.maximum(golpe, FUERZA[tipo] * (_pulso(t, te, .25, .20, .45) if tipo == "aura" else _pulso(t, te, .12, .06, .45)))
+        # --- entre los colmillos: sigue a la boca
+        lado = A.R[:, :, 0]
+        for i in range(2):
             nm = "Arco%d" % i
-            T, R, S = A.leer(nm, "translation"), A.leer(nm, "rotation"), A.leer(nm, "scale")
-            fin = T + _girar(R, np.stack([0 * S[:, 1], 0.12 * S[:, 1], 0 * S[:, 1]], 1))
-            if i < 2:
-                p = _suave((T + fin) / 2, 0.2, A.lazo)
-                e = (0.8 + 0.75 * golpe) * A.vida
-            elif i < 10:
-                p, e = T, 0.4 * A.vida * (S[:, 1].max() > 0.01)
+            P.poner(nm, "translation", A.boca + lado * (.016 if i == 0 else -.016) + [0, .008 * i, 0], True)
+            e = (.72 + .10 * i + .80 * golpe) * P.vida
+            if llama:
+                P.poner(nm, "scale", P.fuego(i, e))
+                P.poner(nm, "rotation", P.vaiven(i, 7, 1.0))
             else:
-                visible = S[:, 1] > 0.05
-                p = T.copy()
-                if visible.any():                              # quieto antes y después: no cruza la escena al aparecer
-                    ti = A.t[visible]
-                    p = np.stack([np.interp(A.t, ti, T[visible, k]) for k in range(3)], 1)
-                p = _suave(p, 0.15, A.lazo)
-                fuerza = np.clip(S[:, 1] / 2.5, 0, 1)
-                ancho = max(1, int(0.07 * FPS))
-                fuerza = np.max([np.roll(fuerza, k) for k in range(-ancho, ancho + 1)], 0) if visible.any() else fuerza
-                e = _suave(fuerza, 0.16, A.lazo) * (1.5 if i < 12 else (0.0 if an["name"] == "Victoria" else 1.35)) * A.vida
-            A.poner(nm, "translation", p)
-            if i < 10 and llama:
-                A.poner(nm, "scale", A.fuego(i, e))
-                A.poner(nm, "rotation", A.vaiven(i, 7))
+                P.poner(nm, "scale", e)
+                P.poner(nm, "rotation", _eje((1 if i else -1) * math.tau * max(1, round(.35 * A.dur)) * t / A.dur, (0, 1, 0)))
+        # --- en la punta de cada pata: se achica en el aire y se aviva al pisar
+        for i in range(8):
+            nm = "Arco%d" % (i + 2)
+            c, e = _pisadas(A, i)
+            P.poner(nm, "translation", A.patas[i][0][3], True)
+            s = (.23 + .15 * c + .24 * e)[::2] * P.vida
+            if llama:
+                P.poner(nm, "scale", P.fuego(i + 2, s))
+                P.poner(nm, "rotation", P.vaiven(i + 2, 7, 1.0))
             else:
-                A.poner(nm, "scale", e)
-                gira = 0 if i >= 2 else 1                      # lo que flota entre los colmillos gira despacio
-                A.poner(nm, "rotation", _eje(gira * math.tau * max(1, round(0.35 * A.dur)) * A.t / A.dur, (0, 1, 0)))
-        # --- lomo: siempre encendido, crece en los ataques
+                P.poner(nm, "scale", s)
+                P.poner(nm, "rotation", np.tile([0, math.sin(i * .7), 0, math.cos(i * .7)], (n, 1)))
+        # --- estallidos donde pega
+        for j, nm in enumerate(("Arco10", "Arco11")):
+            ev = fijos[j % len(fijos)] if fijos else None
+            if ev is None:
+                P.poner(nm, "translation", np.zeros((n, 3)))
+                P.poner(nm, "scale", np.zeros(n))
+                P.poner(nm, "rotation", np.tile([0, 0, 0, 1.0], (n, 1)))
+                continue
+            te, tipo, pata = ev
+            solo = len(fijos) == 1 and j == 1                  # con un solo golpe, el segundo estallido lo acompaña
+            p = _punto(A, te, tipo, pata) + (np.array([.03, .01, -.04]) if solo else 0)
+            s = TAMANO[tipo] * (.72 if solo else 1) * _pulso(t, te + (.045 if solo else 0), .055, .05, .30)
+            ancho = 1.2 if tipo in ("caida", "despegue", "polvo") else .95
+            P.poner(nm, "translation", np.tile(p, (n, 1)))
+            P.poner(nm, "scale", np.stack([s * ancho, s * (.85 if ancho > 1 else 1.05), s * ancho], 1) * P.vida[:, None])
+            P.poner(nm, "rotation", np.tile([0, math.sin(j * .8), 0, math.cos(j * .8)], (n, 1)))
+        # --- el soplo de la mordida, o la estela de la garra
+        soplos = [ev for ev in fijos if ev[1] in ("mordida", "caida", "zarpa")]
+        for j, nm in enumerate(("Arco12", "Arco13")):
+            if not soplos:
+                P.poner(nm, "translation", np.zeros((n, 3)))
+                P.poner(nm, "scale", np.zeros(n))
+                P.poner(nm, "rotation", np.tile([0, 0, 0, 1.0], (n, 1)))
+                continue
+            te, tipo, pata = soplos[j % len(soplos)]
+            if tipo == "zarpa":                                # detrás de la garra, hacia donde venía
+                tip = A.patas[pata][0][3]
+                v = np.gradient(tip, 1 / 60, axis=0)
+                v = np.stack([np.convolve(np.pad(v[:, c], 3, mode="edge"), np.ones(7) / 7, "valid") for c in range(3)], 1)
+                atras = -v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
+                P.poner(nm, "translation", np.roll(tip, 2 * j, 0), True)
+                s = (1.15 - .3 * j) * _pulso(t, te - .015, .085, .02, .13)
+            elif tipo == "caida":                              # dos llamaradas en V que salen del piso
+                k = int(round(te * 60))
+                M = A.R[k] * 1.0
+                atras = np.tile(M @ np.array([(.62, -.62)[j], .55, .62]), (A.n, 1))
+                P.poner(nm, "translation", np.tile(_punto(A, te, tipo, pata) + [0, .02, 0], (n, 1)))
+                s = 1.5 * _pulso(t, te + .05, .085, .06, .28)
+            else:
+                abre = 0 if len(soplos) > 1 else (7, -7)[j]
+                M = A.R @ matriz(np.array([9.0, abre, 0]))
+                atras = M[:, :, 2]
+                atras = atras * [1, .5, 1] + [0, -.04, 0]
+                P.poner(nm, "translation", A.boca + A.R[:, :, 2] * .02, True)
+                s = 1.35 * _pulso(t, te + .03, .075, .09, .24)
+            d = atras[::2] / np.linalg.norm(atras[::2], axis=1, keepdims=True)
+            rumbo, cab = np.degrees(np.arctan2(d[:, 0], d[:, 2])), -np.degrees(np.arcsin(np.clip(d[:, 1], -1, 1)))
+            P.poner(nm, "rotation", cuaternio(matriz(np.stack([cab, np.degrees(np.unwrap(np.radians(rumbo))), 0 * cab], 1))))
+            P.poner(nm, "scale", s * P.vida)
+        # --- chispas: saltan de los golpes; si no hay golpes, caen de a poco de los colmillos
+        empuje, grav = CAE[tipo_fx]
+        for i in range(14):
+            nm = "Chispa%d" % i
+            r = random.Random(900 + i)
+            a, w, h = r.uniform(0, math.tau), r.uniform(.35, 1.0), r.uniform(.6, 1.3)
+            vel = np.array([math.cos(a) * w, h, math.sin(a) * w]) * empuje
+            if fijos:
+                te, tipo, pata = fijos[i % len(fijos)]
+                p0, nace, vida = _punto(A, te, tipo, pata), te - .01 + .012 * (i % 5), r.uniform(.42, .68)
+                tau = np.clip(t - nace, 0, vida)
+                u = tau / vida
+                s = 1.25 * TAMANO[tipo] ** .5 * np.where((t > nace) & (t < nace + vida), np.minimum(1, u / .12) * (1 - u) ** .6, 0)
+                P.poner(nm, "scale", s * P.vida)
+                p0 = np.tile(p0, (n, 1))
+            else:
+                c = max(1, round(.65 * A.dur))
+                f = (c * t / A.dur + i / 14) % 1.0
+                per = A.dur / c
+                nace = (np.round((t - f * per) * 60)).astype(int) % (A.n - 1)
+                p0 = A.boca[nace]
+                tau = f * per
+                vel = vel * [.16, .20, .16]
+                s = _renace(f, .62 * np.sin(math.pi * np.clip(f / .85, 0, 1)) ** .7, A.lazo)
+                P.poner(nm, "scale", s * P.vida)
+            tau = tau[:, None]
+            p = p0 + vel * tau * (1 - .35 * tau) - np.array([0, .5 * grav * (1 if fijos else .35), 0]) * tau ** 2
+            p[:, 1] = np.maximum(p[:, 1], .012)
+            P.poner(nm, "translation", p)
+            P.poner(nm, "rotation", _eje(tau[:, 0] * (9 if el == "tierra" else 3) * (1 if i % 2 else -1), _u(np.array([r.random() - .5, 1, r.random() - .5]))))
+        # --- lomo: siempre encendido, crece en los ataques; el fuego sube derecho aunque la araña se incline
+        Rw = np.einsum("nij,njk->nik", A.R, A.Ra)[::2]
+        giro = np.degrees(np.stack([np.arcsin(np.clip(-Rw[:, 1, 2], -1, 1)), np.arctan2(Rw[:, 1, 0], Rw[:, 1, 1])], 1))
+        derecho = cuaternio(np.transpose(matriz(np.stack([.75 * giro[:, 0], 0 * giro[:, 0], .75 * giro[:, 1]], 1)), (0, 2, 1)))
         for i in range(9):
             nm = "Corona%02d" % i
-            e = (1 + 0.3 * golpe) * A.vida
+            e = (1 + .3 * golpe) * P.vida
             if llama:
-                A.poner(nm, "scale", A.fuego(i + 20, e))
-                A.poner(nm, "rotation", A.vaiven(i + 20, 6))
+                P.poner(nm, "scale", P.fuego(i + 20, e))
+                P.poner(nm, "rotation", _qmul(derecho, P.vaiven(i + 20, 6, 1.0)))
             else:
-                late = 0.12 if el == "luz" else 0.02
-                A.poner(nm, "scale", e * (1 + late * A.onda(0.8, i * 1.4)))
+                late = .12 if el == "luz" else .02
+                P.poner(nm, "scale", e * (1 + late * P.onda(.8, i * 1.4)))
         # --- rodillas: el efecto queda derecho aunque la pata gire
         for i in range(8):
             nm = "Rodilla%d" % i
-            q = A.leer("Pata%d_1" % i, "rotation") * np.array([-1, -1, -1, 1])
-            e = (1 + 0.25 * golpe) * A.vida
+            q = cuaternio(np.transpose(A.patas[i][1][1][::2], (0, 2, 1)))
+            e = (1 + .25 * golpe) * P.vida
             if llama:
-                A.poner(nm, "scale", A.fuego(i + 40, e))
-                q = _qmul(q, A.vaiven(i + 40, 8))
+                P.poner(nm, "scale", P.fuego(i + 40, e))
+                q = _qmul(q, P.vaiven(i + 40, 8, 1.3))
             else:
-                A.poner(nm, "scale", e * (1 + (0.25 if el == "luz" else 0.02) * A.onda(1.1, i * 0.9)))
-            A.poner(nm, "rotation", q)
-        if el == "luz":
-            A.poner("Halo", "rotation", _eje(math.tau * max(1, round(0.12 * A.dur)) * A.t / A.dur, (0, 1, 0)))
-            A.poner("Halo", "scale", (1 + 0.2 * golpe + 0.03 * A.onda(0.7, 0)) * A.vida)
+                P.poner(nm, "scale", e * (1 + (.25 if el == "luz" else .02) * P.onda(1.1, i * .9)))
+            P.poner(nm, "rotation", q)
+        if el == "luz":                                        # el halo flota: se queda horizontal y sigue al cuerpo con atraso
+            P.poner("Halo", "rotation", _qmul(derecho, _eje(math.tau * max(1, round(.12 * A.dur)) * t / A.dur, (0, 1, 0))))
+            P.poner("Halo", "scale", (1 + .2 * golpe + .03 * P.onda(.7, 0)) * P.vida)
+            atraso = np.clip(-.028 * (P.v - A.avance), -.04, .04)
+            P.poner("Halo", "translation", np.array(HALO) + atraso)
         # --- partículas alrededor
         for i in range(N_AURA):
             r = azar[i]
             nm = "Mota%02d" % i
-            ritmo = {"fuego": 0.75, "oscuridad": 0.6, "luz": 0.4, "hielo": 0.4, "tierra": 0.35}[el]
+            ritmo = {"fuego": .75, "oscuridad": .6, "luz": .4, "hielo": .4, "tierra": .35}[el]
             c = max(1, round(ritmo * A.dur))
-            u = (c * A.t / A.dur + i / N_AURA + 0.03 * r[0]) % 1.0
-            a = math.tau * (i * 0.381966 + r[1] * 0.1)
+            u = (c * t / A.dur + i / N_AURA + .03 * r[0]) % 1.0
+            a = math.tau * (i * .381966 + r[1] * .1)
             if llama or el == "luz":                           # suben desde el lomo
-                rad = (0.06 + 0.16 * r[2]) * (1 - 0.35 * u) if llama else 0.16 + 0.14 * r[2]
-                y = 0.12 + (0.42 if llama else 0.3) * u * (0.7 + 0.5 * r[3])
-                a = a + 0.7 * u + 0.2 * np.sin(math.tau * u * 1.5)
+                rad = (.06 + .16 * r[2]) * (1 - .35 * u) if llama else .16 + .14 * r[2]
+                y = .12 + (.42 if llama else .3) * u * (.7 + .5 * r[3])
+                a = a + .7 * u + .2 * np.sin(math.tau * u * 1.5)
             elif el == "hielo":                                # caen alrededor
-                rad, y, a = 0.2 + 0.2 * r[2], 0.42 - 0.6 * u, a + 1.6 * u
+                rad, y, a = .2 + .2 * r[2], .42 - .6 * u, a + 1.6 * u
             else:                                              # orbitan
-                rad, y = 0.32 + 0.07 * r[2], 0.1 + 0.16 * (r[3] - 0.3) + 0.03 * np.sin(math.tau * u * 2)
+                rad, y = .32 + .07 * r[2], .1 + .16 * (r[3] - .3) + .03 * np.sin(math.tau * u * 2)
                 a = a + math.tau * (u - i / N_AURA)
-            esc = np.sin(math.pi * u) ** 0.6 if el != "tierra" else np.ones(A.n)
-            A.poner(nm, "translation", np.stack([np.cos(a) * rad, y * np.ones(A.n), np.sin(a) * rad], 1))
-            A.poner(nm, "scale", np.maximum(esc, 0) * (1 + 0.5 * golpe) * A.vida)
+            esc = _renace(u, np.sin(math.pi * u) ** .6, A.lazo) if el != "tierra" else np.ones(n)
+            q = np.stack([np.cos(a) * rad, y * np.ones(n), np.sin(a) * rad], 1)
+            if el != "tierra":                                 # se quedan atrás cuando la araña avanza
+                q = q - P.v * np.clip([.10, .05, .10], 0, 1) * (u if llama or el == "luz" else .6 * np.ones(n))[:, None]
+            P.poner(nm, "translation", q)
+            P.poner(nm, "scale", np.maximum(esc, 0) * (1 + .5 * golpe) * P.vida)
             if not llama:
-                A.poner(nm, "rotation", _eje(math.tau * u * (2 if el == "tierra" else 1), _u(np.array(r[3:6]) - 0.5)))
+                P.poner(nm, "rotation", _eje(math.tau * u * (2 if el == "tierra" else 1), _u(np.array(r[3:6]) - .5)))
 
 
-def aplicar(g, datos, el, idx):
+def aplicar(g, datos, el, idx, hechas):
     mats = [m["name"] for m in g["materials"]]
     idx = dict(idx, Relampago=mats.index("Relampago"), Amatista=mats.index("Amatista"))
     if el in PUNTA:
@@ -570,5 +731,5 @@ def aplicar(g, datos, el, idx):
     for i in range(N_AURA):
         nuevo("Mota%02d" % i, "Abdomen", (0, 0.3, 0), mota, i, 1.0)
     if el == "luz":
-        nuevo("Halo", "Abdomen", (0, 0.43, 0.02), halo)
-    pistas(g, datos, el, None)
+        nuevo("Halo", "Abdomen", HALO, halo)
+    pistas(g, datos, el, hechas)

@@ -14,11 +14,14 @@ Efectos (escala 0,001 cuando no se ven):
 El sonido.gd del paquete pone dos luces por código (Ojos 4bcfff y Carga 7dccff, la de Carga sigue la escala de las
 Corona): arana_paquete.py les cambia el color en cada elemento y en la normal no las pone.
 
+Todas llevan la animación rehecha con esqueleto (arana_esqueleto.py y arana_movimiento.py): las 25 acciones con los mismos
+nombres.
+
 Por elemento: colores, brillos, el EMBLEMA del elemento en el abdomen en vez de la runa del rayo (llama, sol, ojo del
 abismo, copo, gema; con el marco de arriba y de abajo como el original; en la de luz y la de hielo, con un borde
-oscuro para que se lea sobre el cuerpo claro) y, en vez de TODA la electricidad, los efectos de arana_efectos.py. La normal: colores de tarántula
-(negra con bandas anaranjadas en las patas), ojos negros con un reflejo, manchas claras en el abdomen (chevrones y
-puntos, como la araña de jardín) y sin rayos ni chispas.
+oscuro para que se lea sobre el cuerpo claro) y, en vez de TODA la electricidad, los efectos de arana_efectos.py.
+La normal: colores de tarántula (negra con bandas anaranjadas en las patas), ojos negros con un reflejo, manchas claras
+en el abdomen (chevrones y puntos, como la araña de jardín) y sin rayos ni chispas.
 
 Uso: python3 herramientas/arana_elementos.py <Voltiarana.glb> <carpeta de salida> [elementos]
 """
@@ -30,6 +33,7 @@ import dragon_luz as dl
 import grifo_elementos as ge
 import grifo_efectos as gf
 import arana_efectos as ef
+import arana_movimiento as mv
 from bloques_3d import Modelo, _lin
 
 # los 10 colores de la Voltiaraña (sRGB) y su papel
@@ -291,6 +295,7 @@ def limpiar(g, datos):
 
 def convertir(entrada, salida, el):
     g, datos = dl.cargar(entrada)
+    hechas = mv.aplicar(g, datos)                              # las 25 acciones con el esqueleto nuevo
     recolorear(g, datos, el)
     brillos(g, el)
     mats = [m["name"] for m in g["materials"]]
@@ -299,7 +304,7 @@ def convertir(entrada, salida, el):
         quitar_efectos(g)
     else:
         idx.update(gf.materiales(g, el))
-        ef.aplicar(g, datos, el, idx)
+        ef.aplicar(g, datos, el, idx, hechas)
     emblema(g, datos, el, idx)
     g["nodes"][g["scenes"][0]["nodes"][0]]["name"] = ARANAS[el]["nombre"].replace(" ", "_").replace("ñ", "n")
     g["asset"]["generator"] = "gatos-vs-perros arana_elementos.py (%s)" % el
