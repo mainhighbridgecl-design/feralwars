@@ -63,6 +63,10 @@ class Escena:
         return self.anims[nombre][1]
 
     def pose(self, nombre=None, t=0.0):
+        return self.componer(self.locales(nombre, t))
+
+    def locales(self, nombre=None, t=0.0):
+        """Corrimiento, giro y escala de cada nodo respecto de su padre (para mezclar dos clips antes de componer)."""
         loc = {}
         for i, n in enumerate(self.nodos):
             loc[i] = [np.array(n.get('translation', [0, 0, 0]), float),
@@ -81,6 +85,9 @@ class Escena:
                     else: v = V[k] + f*(V[k+1]-V[k])
                 ix = {'translation': 0, 'rotation': 1, 'scale': 2}[path]
                 loc[nodo][ix] = np.array(v, float)
+        return loc
+
+    def componer(self, loc):
         mundo = {}
         def M(i):
             if i in mundo: return mundo[i]

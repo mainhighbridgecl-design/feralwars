@@ -89,7 +89,7 @@ def lista():
             prueba(f'{P}/{carp}/{fam}_{"Normal_" if fam != "Mantis_Hembra" else ""}{cola}.glb', nom, 'modelo de prueba')
         for el in ('Fuego', 'Hielo', 'Oscuridad', 'Tierra', 'Luz'):
             prueba(f'{P}/{carp}/{fam}_{el}_{cola}.glb', f'{nom} de {NOMBRE_ELEMENTO[el]}', 'modelo de prueba')
-    prueba(f'{P}/leon_bloques/Leon_del_Alba.glb', 'León del Alba', 'modelo de prueba (Luz)')
+    prueba(f'{P}/leon_alba/Leon_del_Alba.glb', 'León del Alba', 'modelo nuevo (Luz)')
     pruebas = [x for x in pruebas if os.path.exists(x['rutas'][0])]
     return [(f'MOBS DE ZONA (no animales)  ·  en el juego', no_animales),
             (f'ANIMALES Y BESTIAS  ·  en el juego, por zona', animales),
@@ -121,8 +121,8 @@ def foto(c):
     salida = os.path.join(CACHE, c['clave'] + '.png')
     if os.path.exists(salida): return salida
     esc = unir([Escena(r) for r in c['rutas']])
-    for mi, L in esc.prims.items():          # colores de vértice en bytes normalizados (0-255, en sRGB): a lineal
-        esc.prims[mi] = [(Pp, idx, C if C is None or C.max() <= 1.0 else srgb2lin(C/(65535.0 if C.max() > 255 else 255.0)), mat)
+    for mi, L in esc.prims.items():          # colores en bytes (0-255, en sRGB): a lineal; los decimales vienen lineales y pueden pasar apenas de 1
+        esc.prims[mi] = [(Pp, idx, C if C is None or C.max() <= 1.5 else srgb2lin(C/(65535.0 if C.max() > 255 else 255.0)), mat)
                          for Pp, idx, C, mat in L]
     if c.get('tinte'):
         t = np.array(c['tinte'], float)
