@@ -439,6 +439,8 @@ func _paso(accion: String, delta: float) -> void:
 					_pegar(_en(0, 1.0), 0.80, 0.19, "", _en(0, 5.0))
 		"picada":
 			_acomodar(0.56, 1.46)
+			var pecho := (esq.global_transform * esq.get_bone_global_pose(_pecho)).origin.y - m.global_position.y
+			sube = maxf(0.0, pecho - esq.get_bone_global_rest(_pecho).origin.y * float(m._escala)) if _t < 1.52 else 0.0      # el nombre y la barra saltan con él
 			if _pasa(1.52):
 				var c := _en(0, 1.35)
 				_reventar(c, 1.1)
