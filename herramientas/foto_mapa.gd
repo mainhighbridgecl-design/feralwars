@@ -25,7 +25,7 @@ const DATOS := "res://arte/hud/plano_mundo.json"
 const FONDO := Color(0.2, 0.35, 0.62)
 const MAR_MAPA := Color(0.247, 0.537, 0.573)   # color medio del agua de las fotos: el mapa pinta así el mar de fuera
 const ALTO_MIN := -2.0
-const ALTO_MAX := 60.0
+const ALTO_MAX := 140.0
 
 
 func _initialize() -> void:
@@ -56,6 +56,13 @@ func _correr() -> void:
 		elif n is Node3D and not n is Camera3D:
 			(n as Node3D).visible = false
 			n.process_mode = Node.PROCESS_MODE_DISABLED
+	# luz de mediodía fija: el ciclo de día y noche sigue el reloj y de noche la foto sale oscura
+	var ciclo := esc.get_node_or_null("CicloDiaNoche")
+	if ciclo:
+		ciclo._fase_fija = 0.3
+		for i in 30:
+			ciclo._actualizar()
+		ciclo.process_mode = Node.PROCESS_MODE_DISABLED
 	var sol := esc.get_node_or_null("Sol") as DirectionalLight3D
 	if sol:
 		sol.directional_shadow_max_distance = 260.0

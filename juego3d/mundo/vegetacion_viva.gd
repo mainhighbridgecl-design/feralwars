@@ -48,7 +48,7 @@ func sembrar(pasto: Dictionary, grupos: Array, mundo) -> void:
 		if indice<0:
 			continue
 		var zona: Dictionary = mundo.zonas[indice]
-		if zona.bando=="arena" or zona.id in ["c_glaciar","c_volcan","c_desierto"]:
+		if zona.bando=="arena" or zona.id in ["c_glaciar","c_volcan","c_desierto","c_canon","c_crater"]:
 			continue
 		rng.seed = hash(Vector3i(c.x,391,c.y))
 		var cerca := false
@@ -57,7 +57,8 @@ func sembrar(pasto: Dictionary, grupos: Array, mundo) -> void:
 			var vecino: Vector2i = c+d*3
 			if mundo._arboles.has(vecino):
 				cerca = true
-				cerezo = mundo._arboles[vecino].get("especie",0)==3
+				var arbol: Dictionary = mundo._arboles[vecino]
+				cerezo = arbol.get("especie",0)==3 or (arbol.get("especie",0)==0 and arbol.alto!=8 and not arbol.get("nieve",false) and cerezal(zona.id,vecino.x,vecino.y))
 				break
 		var claro := false
 		for centro in Distribucion.CLAROS:

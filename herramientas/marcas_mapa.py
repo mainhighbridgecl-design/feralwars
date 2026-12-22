@@ -54,13 +54,20 @@ def main():
 def recolorear_mar():
     from PIL import Image
     import numpy as np
-    fondo = np.array([36, 91, 173])          # como sale el fondo de foto_mapa.gd
-    agua = [63, 137, 146]                    # MAR_MAPA de foto_mapa.gd
+    fondos = [np.array([36, 91, 173]), np.array([48, 89, 160])]   # como sale el fondo de foto_mapa.gd
+    agua = np.array([63, 137, 146])                                 # MAR_MAPA de foto_mapa.gd
     for p in sorted(glob.glob(os.path.join(RAIZ, "arte", "hud", "plano", "*.webp"))):
         a = np.asarray(Image.open(p).convert("RGB")).copy()
-        m = np.abs(a.astype(int) - fondo).sum(axis=2) < 12
-        if m.any():
+        b = a.astype(int)
+        m = np.zeros(a.shape[:2], bool)
+        for fondo in fondos:
+            m |= np.abs(b - fondo).sum(axis=2) < 12
+        # el mar de dentro de las zonas sale azul marino con luz de mediodía: al mismo tono, con su oleaje
+        r, g, bl = b[..., 0], b[..., 1], b[..., 2]
+        mar = ~m & (r < 45) & (g >= 45) & (g < 100) & (bl > g + 25) & (bl < 150)
+        if m.any() or mar.any():
             a[m] = agua
+            a[mar] = np.clip(agua + (b[mar] - [24, 72, 127]) * 0.8, 0, 255)
             Image.fromarray(a).save(p, "WEBP", quality=88)
 
 

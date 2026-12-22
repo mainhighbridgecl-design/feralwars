@@ -4,9 +4,9 @@
    "tipo": "mazmorra",
    "nombre": "Pirámide del Faraón Gato",
    "nivel": 62,
-   "x": 1426,
-   "y": 24,
-   "z": 544,
+   "x": 1435,
+   "y": 9,
+   "z": 643,
    "salas": [
     "rata_desierto",
     "escorpion_desierto",
@@ -18,9 +18,9 @@
    "tipo": "mazmorra",
    "nombre": "Cueva de Hielo Eterno",
    "nivel": 68,
-   "x": 964,
+   "x": 1057,
    "y": 30,
-   "z": 40,
+   "z": 157,
    "salas": [
     "cabra_hielo",
     "oso_glacial",
@@ -32,9 +32,9 @@
    "tipo": "mazmorra",
    "nombre": "Cripta del Primer Rey",
    "nivel": 55,
-   "x": 1174,
-   "y": 21,
-   "z": 274,
+   "x": 1147,
+   "y": 24,
+   "z": 382,
    "salas": [
     "rata_ruinas",
     "murcielago_cripta",
@@ -46,9 +46,9 @@
    "tipo": "mazmorra",
    "nombre": "Nido del Dragón Esmeralda",
    "nivel": 65,
-   "x": 904,
-   "y": 33,
-   "z": 508,
+   "x": 940,
+   "y": 15,
+   "z": 454,
    "salas": [
     "sapo_venenoso",
     "caiman",
@@ -60,9 +60,9 @@
    "tipo": "mazmorra",
    "nombre": "Abismo de las Sombras",
    "nivel": 80,
-   "x": 1192,
-   "y": 9,
-   "z": -50,
+   "x": 1246,
+   "y": 30,
+   "z": -68,
    "salas": [
     "cuervo_sombras",
     "murcielago_sombrio",
@@ -74,9 +74,9 @@
    "tipo": "mazmorra",
    "nombre": "Torre del Rayo",
    "nivel": 70,
-   "x": 1420,
+   "x": 1507,
    "y": 27,
-   "z": 61,
+   "z": 112,
    "salas": [
     "gaviota_tormenta",
     "murcielago_electrico",
@@ -88,9 +88,9 @@
    "tipo": "mazmorra",
    "nombre": "Corazón del Volcán",
    "nivel": 80,
-   "x": 1174,
-   "y": 27,
-   "z": 610,
+   "x": 1255,
+   "y": 54,
+   "z": 589,
    "salas": [
     "salamandra_ignea",
     "escorpion_magma",
@@ -313,142 +313,142 @@
   {
    "nombre": "Glaciar Bigote Blanco",
    "tipo": "torre",
-   "x": 949,
-   "z": 37
+   "x": 1024,
+   "z": -16
   },
   {
    "nombre": "Glaciar Bigote Blanco",
    "tipo": "recurso",
    "item": "mat_7_a",
-   "x": 956,
-   "z": 34
+   "x": 998,
+   "z": 14
   },
   {
    "nombre": "Glaciar Bigote Blanco",
    "tipo": "recurso",
    "item": "mat_7_b",
-   "x": 943,
-   "z": 37
+   "x": 1024,
+   "z": -28
   },
   {
    "nombre": "Valle de las Sombras",
    "tipo": "torre",
-   "x": 1157,
-   "z": 10
+   "x": 1280,
+   "z": -38
   },
   {
    "nombre": "Valle de las Sombras",
    "tipo": "recurso",
    "item": "mat_8_a",
-   "x": 1239,
-   "z": -18
+   "x": 1310,
+   "z": -68
   },
   {
    "nombre": "Valle de las Sombras",
    "tipo": "recurso",
    "item": "mat_8_b",
-   "x": 1169,
-   "z": -40
+   "x": 1264,
+   "z": -38
   },
   {
    "nombre": "Cumbres de la Tormenta",
    "tipo": "torre",
-   "x": 1458,
-   "z": 156
+   "x": 1480,
+   "z": 250
   },
   {
    "nombre": "Cumbres de la Tormenta",
    "tipo": "recurso",
    "item": "mat_8_a",
-   "x": 1468,
-   "z": 93
+   "x": 1460,
+   "z": 256
   },
   {
    "nombre": "Cumbres de la Tormenta",
    "tipo": "recurso",
    "item": "mat_8_b",
-   "x": 1416,
-   "z": 97
+   "x": 1504,
+   "z": 280
   },
   {
    "nombre": "Selva Esmeralda",
    "tipo": "torre",
-   "x": 839,
-   "z": 481
+   "x": 934,
+   "z": 182
   },
   {
    "nombre": "Selva Esmeralda",
    "tipo": "recurso",
    "item": "mat_7_a",
-   "x": 915,
-   "z": 407
+   "x": 944,
+   "z": 190
   },
   {
    "nombre": "Selva Esmeralda",
    "tipo": "recurso",
    "item": "mat_7_b",
-   "x": 842,
-   "z": 440
+   "x": 922,
+   "z": 182
   },
   {
    "nombre": "Ruinas del Primer Rey",
    "tipo": "torre",
-   "x": 1144,
-   "z": 289
+   "x": 1082,
+   "z": 418
   },
   {
    "nombre": "Ruinas del Primer Rey",
    "tipo": "recurso",
    "item": "mat_6_a",
-   "x": 1221,
-   "z": 209
+   "x": 1054,
+   "z": 422
   },
   {
    "nombre": "Ruinas del Primer Rey",
    "tipo": "recurso",
    "item": "mat_6_b",
-   "x": 1111,
-   "z": 216
+   "x": 1082,
+   "z": 398
   },
   {
    "nombre": "Volcán Carbón",
    "tipo": "torre",
-   "x": 1129,
-   "z": 613
+   "x": 1226,
+   "z": 760
   },
   {
    "nombre": "Volcán Carbón",
    "tipo": "recurso",
    "item": "mat_8_a",
-   "x": 1210,
-   "z": 517
+   "x": 1204,
+   "z": 728
   },
   {
    "nombre": "Volcán Carbón",
    "tipo": "recurso",
    "item": "mat_8_b",
-   "x": 1106,
-   "z": 557
+   "x": 1228,
+   "z": 746
   },
   {
    "nombre": "Desierto de los Arenales",
    "tipo": "torre",
-   "x": 1444,
-   "z": 593
+   "x": 1478,
+   "z": 512
   },
   {
    "nombre": "Desierto de los Arenales",
    "tipo": "recurso",
    "item": "mat_7_a",
-   "x": 1483,
-   "z": 526
+   "x": 1466,
+   "z": 518
   },
   {
    "nombre": "Desierto de los Arenales",
    "tipo": "recurso",
    "item": "mat_7_b",
-   "x": 1414,
-   "z": 527
+   "x": 1486,
+   "z": 524
   }
  ],
  "sucesos": [
@@ -484,22 +484,22 @@
    "tipo": "buho_nival",
    "clima": "nieve",
    "zona": "c_glaciar",
-   "x": 955,
-   "z": 44
+   "x": 836,
+   "z": 94
   },
   {
    "tipo": "mapache_espectral",
    "clima": "noche",
    "zona": "c_sombra",
-   "x": 1226,
-   "z": 46
+   "x": 1178,
+   "z": -92
   },
   {
    "tipo": "carnero_rayo",
    "clima": "tormenta",
    "zona": "c_tormenta",
-   "x": 1506,
-   "z": 186
+   "x": 1538,
+   "z": 326
   }
  ]
 }
