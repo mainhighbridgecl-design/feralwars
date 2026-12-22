@@ -1,16 +1,16 @@
 """Ataques extra para los dragones hechos desde el Dragón del Trueno (se prueban primero en el Trueno y después se pasan
 a los 6, que comparten cuerpo).
 
-Coletazo_giratorio (1,5 s), rehecho como lo pidió el usuario: "primero el dragón tiene que salir hacia adelante
+Coletazo_giratorio (2,35 s; versión 3, más lenta para que se vea el golpe), rehecho como lo pidió el usuario: "primero el dragón tiene que salir hacia adelante
 golpeando, tiene que avanzar, y la cola tiene que tratar de no doblarse tanto para que pegue directamente con la cola".
 
-  0,00-0,30  carga: se agacha, se tuerce 25° al revés y la cola se empieza a enderezar
-  0,30-0,50  embestida: sale hacia adelante (30 cm) con las garras delanteras estiradas y la boca abierta, las
+  0,00-0,40  carga: se agacha, se tuerce 25° al revés y la cola se empieza a enderezar
+  0,40-0,70  embestida: sale hacia adelante (30 cm) con las garras delanteras estiradas y la boca abierta, las
              traseras empujan desde el suelo
-  0,50-1,00  vuelta en el aire mientras sigue avanzando (hasta 45 cm): la cola va RECTA como un garrote (cada
+  0,70-1,75  vuelta en el aire (frena cuando la cola pasa por delante, para que se lea el golpe) mientras sigue avanzando (hasta 45 cm): la cola va RECTA como un garrote (cada
              segmento se alinea con el anterior), levantada a la altura de la cadera; al acelerar queda un poco atrás
              y al pegar se adelanta, pero sin doblarse
-  1,00-1,50  cae 45 cm más adelante, se hunde, se pasa unos grados y vuelve; la cola recupera su curva y ondea
+  1,75-2,35  cae 45 cm más adelante, se hunde, se pasa unos grados y vuelve; la cola recupera su curva y ondea
 El juego tiene que mover al dragón AVANCE metros hacia adelante al terminar (el clip termina con el cuerpo adelantado).
 El golpe (la cola pasa por delante) y el avance quedan guardados en asset.extras del GLB.
 Las descargas del cuerpo (las del Coletazo original) se encienden en la carga y se apagan al caer.
@@ -28,7 +28,7 @@ from dragon_movimiento import qmul, qx, ypr, matriz, suave, PATAS, COLA
 RAIZ = dm.RAIZ
 NOMBRE = 'Coletazo_giratorio'
 # tiempos (s): carga, embestida hacia adelante, vuelta en el aire, caída
-T_CARGA, T_EMB, T_GIRO, LARGO = 0.30, 0.50, 1.00, 1.50
+T_CARGA, T_EMB, T_GIRO, LARGO = 0.40, 0.70, 1.75, 2.35
 AVANCE = 0.45            # metros que avanza (el juego tiene que mover al dragón esto al terminar)
 GIRO_INI, GIRO_FIN = -25.0, 360.0
 GOLPE, BARRIDO = None, None   # los calcula calcular(): cuándo la cola pasa por delante
@@ -49,6 +49,17 @@ def _rapido(u):
     return 1 - (1 - u) ** 2.2
 
 
+_U = np.linspace(0, 1, 2001)
+# velocidad del giro: arranca, FRENA cuando la cola pasa por delante (para que se vea el golpe) y vuelve a acelerar
+_V = np.sin(np.pi * _U) * (1 - 0.72 * np.exp(-((_U - 0.52) / 0.14) ** 2))
+_F = np.concatenate([[0], np.cumsum((_V[1:] + _V[:-1]) / 2)])
+_F /= _F[-1]
+
+
+def _vuelta(u):
+    return float(np.interp(_c(u), _U, _F))
+
+
 def pose(t):
     """yaw, avance, alto extra, cabeceo, alabeo (grados y metros)."""
     if t < T_CARGA:
@@ -62,9 +73,9 @@ def pose(t):
         return yaw, z, y, 8.0 - 12.0 * u, 0.0
     if t < T_GIRO:
         u = (t - T_EMB) / (T_GIRO - T_EMB)
-        yaw = GIRO_INI + 15.0 + (GIRO_FIN - GIRO_INI - 15.0) * (u ** 1.15 * (3 - 2 * u ** 1.15)) if u < 1 else GIRO_FIN
+        yaw = GIRO_INI + 15.0 + (GIRO_FIN - GIRO_INI - 15.0) * _vuelta(u)
         z = 0.27 + (AVANCE - 0.27) * _ease(u)
-        y = 0.045 * (1 - u) - 0.035 * u + 0.11 * math.sin(math.pi * u)
+        y = 0.045 * (1 - u) - 0.035 * u + 0.10 * math.sin(math.pi * u)
         return yaw, z, y, -4.0 * (1 - u) + 3.0 * math.sin(math.pi * u), -12.0 * math.sin(math.pi * u)
     v = (t - T_GIRO) / (LARGO - T_GIRO)
     yaw = GIRO_FIN + 8.0 * math.sin(math.pi * _c(v * 1.4)) * (1 - v)
@@ -90,8 +101,8 @@ def recta(t):
     if t < T_CARGA:
         return 0.55 * _ease(t / T_CARGA)
     if t < T_GIRO:
-        return 0.55 + 0.37 * _ease((t - T_CARGA) / 0.15)
-    return 0.92 * (1 - _ease((t - T_GIRO) / 0.30))
+        return 0.55 + 0.37 * _ease((t - T_CARGA) / 0.25)
+    return 0.92 * (1 - _ease((t - T_GIRO) / 0.40))
 
 
 def retraso_cola(t):
