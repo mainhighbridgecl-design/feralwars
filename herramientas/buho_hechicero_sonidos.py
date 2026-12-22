@@ -13,6 +13,7 @@ from sinte import SR, ruido, paso_bajo, paso_alto, paso_banda, campana as campan
 from raton_ladron_sonidos import N_, env, tin, tela, zum, caida, chillido, cruje, Pista, escribir
 from erizo_espadachin_sonidos import habla
 import buho_hechicero_clips as bc
+import buho_hechicero_aire as ba
 
 TAU = 2*math.pi
 TALLA = 1.02                                                       # pecho grande: vocales más graves que las del erizo
@@ -165,14 +166,75 @@ def s_muerte(P):
     P.pon(3.52, chisme(.22, 1250, 26)).pon(3.80, tapa(.22, 520, 27)).pon(4.06, suspiro(.80, .42, 104, 28))
 def s_derrotado(P): P.pon(.30, SALA(campanita(frec(nota('E6')), .8)*.12, .3)).pon(1.55, SALA(campanita(frec(nota('B5')), .8)*.10, .3)).pon(2.60, SALA(campanita(frec(nota('G5')), .8)*.09, .3)).pon(.9, suspiro(.9, .20, 98, 5)).pon(2.2, chisme(.05, 1200, 6))
 
+# ------------------------------------------------------------------ en el aire
+def viento(seg, v=1.0, sem=1, f=(420, 1500), forma=((0, 0), (.3, .7), (.6, 1), (1, 0))):
+    """El aire que corta la pluma: crece y se va."""
+    n = N_(seg); u = np.linspace(0, 1, n); return ef.soplido(seg, f[0], f[1], 1.0, .45, sem)[:n]*np.interp(u, [q[0] for q in forma], [q[1] for q in forma])*1.5*v
+def silba(seg, f0, f1, v=1.0, sem=1, curva_=1.4):
+    """Algo que cae silbando: la nota baja (o sube) mientras se acerca."""
+    n = N_(seg); u = np.linspace(0, 1, n); g = f0*(f1/f0)**(u**curva_); ph = TAU*np.cumsum(g)/SR; return ((np.sin(ph) + .30*np.sin(2*ph + .4))*(.75 + .25*np.sin(TAU*31*np.arange(n)/SR))*.13 + paso_banda(ruido(n, sem), 1500, 5200)*.10)*np.clip(u/.12, 0, 1)*np.clip((1 - u)/.05, 0, 1)*(.35 + .65*u)*v
+def vibra(v=1.0, f=236, hz=11, seg=.75):
+    """La pluma clavada, temblando."""
+    n = N_(seg); t = np.arange(n)/SR; k = np.exp(-t*4.5); g = f*(1 + .050*np.sin(TAU*hz*t)*k); ph = TAU*np.cumsum(g)/SR; return (np.sin(ph) + .5*np.sin(2.76*ph) + .22*np.sin(5.4*ph))*(.45 + .55*np.abs(np.cos(TAU*hz*t)))*k*np.minimum(t/.003, 1)*.20*v
+def clava(v=1.0, sem=1, f=900): return ef.mix(ef.golpe_seco(f, f*.36, .045, 1.2, 7200)*.42, ef.golpe_seco(190, 80, .08, .4, 1500)*.30, tin(2500 + 260*(sem % 5), 26, .32, sem, .18)*.6)*v                                                                     # un cuchillo de pluma que entra en el piso
+def tabla(v=1.0, sem=1): return ef.mix(ef.golpe_seco(330, 170, .07, .5, 2600)*.50, perla(('E5', 'B5'), .55, .03, .6), garra(.8, sem))*v                                    # las patas sobre la pluma
+def timbal(m, v=1.0, seg=.9): f = frec(nota(m)); n = N_(seg); t = np.arange(n)/SR; return (np.sin(TAU*np.cumsum(f*(1 + .10*np.exp(-t*26)))/SR) + .45*np.sin(TAU*f*1.504*t) + .25*np.sin(TAU*f*1.99*t))*np.exp(-t*5)*np.minimum(t/.003, 1)*.62*v
+
+def s_flotar(P):
+    T = ba.T_FLO; P.pon(.0, zumbido(1.2, 164.8, .50, 1)).pon(1.2, zumbido(1.2, 164.8, .50, 2)).pon(.10, viento(1.3, .30, 3, (260, 620))).pon(1.30, viento(1.2, .26, 4, (300, 560))).pon(.55, tunica(.34, .26, 5)).pon(1.70, tunica(.30, .22, 6)); [P.pon(T*(i + .3)/7 % T, campanita(frec(nota('E7') + (0, 7, 3, 10, 5, 12, 7)[i]), .45)*.050) for i in range(7)]
+def s_despegar(P):
+    P.pon(.04, tunica(.22, .6, 3)).pon(.12, mm(.26, (112, 124, 140), .40, 4)).pon(.32, zum(.16, 700, 2600, .9)).pon(.45, toca(1.0, 5)).pon(.46, ef.golpe_seco(240, 100, .10, .7, 2400)*.45).pon(.47, perla(('E5', 'B5', 'E6'), .8, .035)).pon(.54, plumas(.26, 1.8, 6)).pon(.55, garra(1.2, 7))
+    P.pon(.86, tabla(1.25, 8)).pon(.90, estallido(.40, 120, 9)).pon(.94, viento(.62, 1.5, 10, (340, 2600), ((0, 0), (.45, 1), (1, 0)))).pon(.96, SALA(hu(.52, 300, .95, 11, 1.32, 1.6), .28)).pon(.96, estrellitas(9, .75, 12, .045)).pon(1.36, tunica(.26, .6, 13))
+def s_rasante(P):
+    a, b = ba.G_RAS; P.pon(.05, viento(.42, .9, 3, (300, 1300))).pon(.10, tunica(.26, .7, 4)).pon(.22, hu(.22, 330, .55, 5, 1.2))
+    for i, g in enumerate((a, b)):
+        P.pon(g - .46, viento(.92, 2.1, 6 + i, (420, 4200), ((0, 0), (.30, .5), (.50, 1), (.62, .55), (1, 0)))).pon(g - .40, raspa(.86, 1.15, 8 + i, (1800, 6800))).pon(g - .30, silba(.30, 520, 1150, .75, 9 + i, 1.0)).pon(g - .06, hu(.24, (370, 420)[i], .85, 10 + i, .84, 2.0)).pon(g, estallido(.80, 104, 12 + i)).pon(g, tinta(.85, 13 + i)).pon(g + .005, ef.golpe_seco(280, 90, .13, 1.1, 4600)*.62).pon(g + .05, silba(.34, 1050, 480, .55, 14 + i, .8)); [P.pon(g + .16 + .07*k, glup(.32, 15 + k + 4*i, 1)) for k in range(3)]
+    P.pon(1.44, tunica(.30, .9, 20)).pon(1.50, toca(.9, 21)).pon(1.52, tin(3100, 20, .5, 22, .35)).pon(1.54, viento(.40, 1.0, 23, (700, 2200))).pon(2.62, viento(.52, 1.0, 24, (300, 1900))).pon(2.66, plumas(.30, 1.0, 25)).pon(2.72, SALA(ja_(3, 320, .15, .60, 26), .22)).pon(3.10, tunica(.28, .6, 27)).pon(3.16, estrellitas(6, .5, 28, .05, baja=True))
+def s_lanza(P):
+    G = ba.G_LAN; P.pon(.06, tunica(.20, .6, 3)).pon(.30, tabla(.6, 4)).pon(.34, plumas(.24, 1.6, 5)); [P.pon(.34 + (k + .55)/2.15, plumas(.26, (1.1, 1.0, .9, .8)[k], 6 + k)) for k in range(4)]; P.pon(.44, zum(.24, 600, 2100, .8)).pon(.62, perla(('E5', 'G5', 'B5'), .8, .05)).pon(.66, zumbido(.30, 329.6, .9, 7))
+    P.pon(G - .14, hu(.26, 400, .95, 8, .80, 2.0)).pon(G - .13, zum(.14, 900, 6200, 1.4, .8, .8, 9)).pon(G, estallido(1.20, 92, 10)).pon(G, tinta(1.1, 11)).pon(G + .004, clava(1.3, 12, 1100)).pon(G + .02, vibra(1.25)).pon(G + .04, crash(.7)[:N_(.9)]*.30); [P.pon(G + .24 + .08*k, glup(.40, 13 + k, 2)) for k in range(4)]; P.pon(G + .36, ef.golpe_seco(150, 58, .22, .7, 1500)*.55).pon(G + .36, perla(('B5', 'E6'), .55, .04))
+    P.pon(1.58, silba(.13, 1100, 1750, 1.5, 18, 1.0)).pon(1.72, silba(.12, 1500, 1050, 1.4, 19, 1.0)).pon(1.70, tapa(.55, 300, 20)).pon(1.74, aire_gira(.38, 1.2, 4, 21)).pon(2.12, tabla(1.2, 22)).pon(2.14, tunica(.24, .7, 23)).pon(2.30, mm(.26, (118, 132, 120), .34, 24))
+def s_lluvia_plumas(P):
+    P.pon(.06, plumas(.30, .9, 3)).pon(.14, tunica(.20, .5, 4)).pon(.30, dice(.16, [(0, 104), (1, 124)], [(0, 'm'), (1, 'u')], sem=5), .45).pon(.46, plumas(.26, 1.5, 6)).pon(.42, estrellitas(6, .7, 7, .035))
+    for k, g in enumerate(ba.G_LLP):
+        P.pon(g - .13, plumas(.32, 2.0, 8 + k, (260, 1700))).pon(g - .05, hu(.17, 360 + 34*k, .78, 9 + k, .86, 2.0)).pon(g - .02, ef.golpe_seco(230, 82, .13, .9, 2600)*.60)
+        for j in range(5): t = g - .045 + .014*j; P.pon(t, zum(.19, 2400 + 260*j, 6400, .42, .35, .75, 20 + 5*k + j)).pon(t + ba.VUELA_P, clava(.95 - .05*j, 20 + 5*k + j, 820 + 95*((j*3) % 5))).pon(t + ba.VUELA_P + .01, campanita(frec(nota('E6') + (0, 7, 3, 10, 14)[j] + (0, 3, 5)[k]), .30)*.085)
+    P.pon(1.86, plumas(.30, .6, 40)).pon(2.30, tunica(.24, .5, 41)).pon(2.44, estrellitas(6, .4, 42, .03, baja=True))
+def s_rayo(P):
+    a, b = ba.G_RAY; n = N_(a - .34 + .04); u = np.linspace(0, 1, n); t = np.arange(n)/SR; co = acorde_coro(('E4', 'B4', 'E5'), a - .30, .85)[:n]; P.pon(.06, tunica(.24, .6, 3)).pon(.16, plumas(.32, 1.1, 4)).pon(.36, estrellitas(12, 1.0, 5, .055)).pon(.34, co*u[:len(co)]**1.4).pon(.34, sum(g*np.sin(TAU*np.cumsum(f*(1 + .5*u**2))/SR + j) for j, (f, g) in enumerate(((82.4, .7), (123.5, .5), (164.8, .3))))*u**1.8*.20)
+    P.pon(a - .16, silba(.16, 700, 2600, 1.2, 6, 1.0)).pon(a - .06, SALA(hu(1.10, 430, .72, 7, 1.10, 2.0), .3)); m = N_(b - a + .10); t = np.arange(m)/SR; w = np.clip(t/.02, 0, 1)*np.clip((b - a + .10 - t)/.14, 0, 1); f = 164.8*(1 + .12*t/(b - a)); ph = TAU*np.cumsum(f)/SR
+    haz = (sum(np.sin(q*ph + q)*g for q, g in ((1, .55), (1.005, .45), (2, .40), (3.01, .26), (4, .18), (6.02, .10)))*(.72 + .28*np.sin(TAU*17*t))*.30 + paso_banda(ruido(m, 8), 900, 6400)*(.65 + .35*np.sin(TAU*23*t))*.26 + paso_bajo(ruido(m, 9), 240)*.95)*w; P.pon(a, haz).pon(a, estallido(1.15, 96, 10)).pon(a, cristal(.9, 11, 'E6')).pon(a, ef.crepitar(b - a, 130, .34, 12)); [P.pon(a + (b - a)*(i + .35)/8, ef.mix(prende(.62, 13 + i), campanita(frec(nota('E6') + (0, 3, 7, 10, 12, 10, 7, 14)[i]), .4)*.12)) for i in range(8)]
+    P.pon(b, zum(.36, 3600, 500, .9, .7, .1, 22)).pon(b + .10, SALA(campanita(frec(nota('B6')), 1.0)*.26, .3)).pon(b + .06, tunica(.26, .6, 23)).pon(3.10, ef.soplido(.30, 900, 2400, .8, .4, 24)*1.1).pon(3.38, mm(.34, (128, 140, 112), .46, 25))
+def s_bombazo(P):
+    a, b, c = ba.G_BOM; P.pon(.08, tunica(.20, .5, 3)).pon(.16, aja(.42, 132, 4)).pon(.44, chisme(.40, 1300, 5)).pon(.46, silba(.40, 180, 520, 1.6, 6, .8)).pon(.46, grunido(.50, .48, 60, 7)).pon(.50, cruje(.34, 620, 1150, 2.2, 8)).pon(.92, grunido(.26, .75, 82, 9)).pon(1.02, glup(.8, 10, 3))
+    P.pon(a - .16, silba(.16, 1500, 420, 1.7, 11, 1.0)).pon(a - .14, zum(.15, 500, 2600, 1.0)).pon(a, estallido(1.60, 84, 12)).pon(a, timbal('E2', 1.1, .8)).pon(a, mordisco(1.9, 13)).pon(a, ef.golpe_seco(120, 44, .30, .8, 1700)*.75).pon(a + .03, dice(.20, [(0, 176), (.3, 210), (1, 140)], [(0, 'u'), (1, 'i')], ronco=.4, sem=14), .50); [P.pon(a + .08 + .07*k, hoja(.50, 15 + k, .20)) for k in range(4)]
+    for g, v in ((b, 1.25), (c, 1.05)): P.pon(g - .09, grunido(.14, .8, 96, 20)).pon(g, mordisco(v, 21)).pon(g + .01, ef.golpe_seco(180, 62, .12, .8, 2200)*.45)
+    P.pon(1.84, glup(1.2, 22, 4)).pon(1.90, ef.golpe_seco(140, 70, .12, .3, 700)*.35).pon(2.02, habla(.46, [(0, 74), (.3, 92), (1, 58)], [(0, 'o'), (.35, 'a'), (1, 'o')], [(0, 0), (.08, 1), (.7, .85), (1, 0)], ronco=1.0, aire=.25, v=1.05, sem=23, talla=.80)); [P.pon(2.08 + k/4.6, plumas(.16, .75, 24 + k)) for k in range(3)]
+    P.pon(2.30, dice(.30, [(0, 150), (.4, 168), (1, 112)], [(0, 'u'), (.5, 'a'), (1, 'e')], ronco=.55, sem=27), .55).pon(2.52, silba(.26, 520, 260, .8, 28, 1.0)).pon(2.78, chisme(.34, 1450, 29)).pon(2.84, tapa(.35, 420, 30))
+def s_lluvia_estrellas(P):
+    G = ba.G_EST; P.pon(.08, plumas(.36, .9, 3)).pon(.20, suspiro(.44, .55, 138, 4)).pon(.60, viento(.36, 1.0, 5, (300, 2400))).pon(.92, plumas(.40, 1.8, 6)).pon(.94, estallido(.42, 108, 7)).pon(.94, SALA(acorde_coro(('E4', 'B4', 'E5', 'G5'), 1.25, .52), .35, 1.2)).pon(.96, SALA(ulula(.66, 330, 8), .32)).pon(.98, SALA(campanazo('E4', .40, 2.4), .3)).pon(.95, estrellitas(14, .8, 9, .062)); n = N_(3.3); t = np.arange(n)/SR; P.pon(1.10, sum(g*np.sin(TAU*f*t + j)*(1 + .35*np.sin(TAU*w*t + j)) for j, (f, g, w) in enumerate(((82.4, .6, 1.3), (123.5, .4, 1.9), (164.8, .25, 2.7))))*np.sin(math.pi*t/3.3)**.7*.065)
+    for i in range(6): P.pon(1.10 + .15*i, campanita(frec(nota('B5') + (0, 1, 3, 5, 8, 10)[i]), .5)*.13).pon(1.10 + .15*i, ef.golpe_seco(300, 200, .04, .2, 1500)*.18)
+    # cada estrella que cae toca su nota: seis pasos y el acorde grande
+    for i, (g, bajo, al) in enumerate(zip(G[:6], ('E2', 'B2', 'G2', 'D3', 'B2', 'F#3'), (('E5', 'B5'), ('G5', 'D6'), ('B5', 'E6'), ('D6', 'A6'), ('E6', 'B6'), ('F#6', 'B6')))): P.pon(g - ba.CAE, silba(ba.CAE, 2700 + 120*i, 820 + 60*i, .55, 10 + i, 1.3)).pon(g - .05, zum(.12, 700, 3600, .55, sem=16 + i)).pon(g, estallido(.90, 112, 22 + i)).pon(g, timbal(bajo, 1.20)).pon(g, SALA(suma(*[(0, campanita(frec(nota(m)), .9)*.36, 1) for m in al]), .25)).pon(g + .01, cristal(.42, 28 + i, al[0]))
+    g = G[6]; P.pon(3.96, platillo_inverso(.56, 1.0)*.70).pon(4.10, hu(.36, 300, .75, 40, 1.40, 1.8)).pon(g - .62, silba(.62, 3200, 420, 1.1, 41, 1.6)).pon(g - .12, zum(.14, 500, 5200, 1.2)); P.pon(g, estallido(1.75, 80, 42)).pon(g, timbal('E2', 1.5, 1.2)).pon(g, SALA(acorde_coro(('E3', 'B3', 'E4', 'G#4', 'B4', 'E5'), 1.05, 1.05), .4, 1.4)).pon(g, SALA(suma(*[(.012*k, campanita(frec(nota(m)), 1.3)*.28, 1) for k, m in enumerate(('E5', 'G#5', 'B5', 'E6', 'G#6'))]), .35, 1.2)).pon(g + .02, crash(1.2)[:N_(1.1)]*.55).pon(g + .12, estrellitas(12, .7, 43, .05, baja=True)).pon(5.02, tunica(.30, .5, 44)).pon(5.08, mm(.40, (136, 122, 104), .42, 45))
+def s_impacto_aire(P): dano(P, 1.05, .02, 3); P.pon(.03, uh(1.0, 200, 4, .24)).pon(.06, plumas(.28, 1.0, 5)).pon(.10, viento(.30, .7, 6)).pon(.26, dice(.44, [(0, 150), (.25, 190), (.5, 140), (.75, 180), (1, 132)], [(0, 'u'), (.25, 'o'), (.5, 'u'), (.75, 'o'), (1, 'u')], sem=7), .50); [P.pon(.22 + .16*k, tabla(.42 - .08*k, 8 + k)) for k in range(3)]; P.pon(.62, tunica(.20, .5, 12))
+def s_derribado(P):
+    dano(P, 1.3, .02, 5); P.pon(.04, dice(.50, [(0, 250), (.15, 300), (1, 150)], [(0, 'a'), (.3, 'a'), (1, 'u')], ronco=.55, sem=6, vib=.04, vib_hz=9), 1.0).pon(.10, aire_gira(.46, 1.5, 3, 7)).pon(.14, plumas(.40, 1.3, 8)).pon(.575, caida(1.8, 84)).pon(.58, ef.golpe_seco(90, 36, .34, .7, 1200)*.75).pon(.59, tunica(.30, 1.0, 9)).pon(.60, plumas(.34, 1.0, 10)).pon(.64, tapa(.45, 420, 11)).pon(.66, tin(3400, 16, .6, 12, .4)).pon(.68, uh(.55, 150, 13, .20))
+    P.pon(.74, silba(.36, 2300, 760, 1.0, 14, 1.4)).pon(1.11, ef.mix(ef.golpe_seco(760, 420, .06, .9, 5200)*.85, ef.golpe_seco(210, 96, .09, .4, 1500)*.5, tin(2900, 14, .8, 15, .45))).pon(1.13, uh(.80, 225, 16, .18)).pon(1.20, tabla(.4, 17)); [P.pon(1.26 + .15*i, campanita(frec(nota('B6') + (0, 3, 7, 10)[i % 4]), .4)*(.15 - .012*i)) for i in range(8)]; P.pon(1.30, dice(.80, [(0, 118), (.3, 146), (.6, 104), (1, 120)], [(0, 'u'), (.5, 'o'), (1, 'u')], [(0, 0), (.2, 1), (.8, .7), (1, 0)], vib=.05, vib_hz=4, sem=18), .48).pon(1.76, toca(.9, 19))
+    P.pon(2.42, dice(.30, [(0, 98), (1, 132)], [(0, 'n'), (.5, 'a'), (1, 'm')], ronco=.8, sem=20), .62).pon(2.50, toca(.7, 21)).pon(2.56, tunica(.34, .9, 22)).pon(2.84, garra(1.2, 23)).pon(2.96, plumas(.26, .8, 24)).pon(3.06, mm(.30, (110, 98, 90), .50, 25, .7)).pon(3.14, zumbido(.34, 164.8, .6, 26))
+def s_aterrizar(P): P.pon(.08, tunica(.20, .5, 3)).pon(.28, tabla(.55, 4)).pon(.32, plumas(.28, 1.6, 5)).pon(.46, viento(.56, .8, 6, (900, 320), ((0, 0), (.2, 1), (1, 0)))).pon(.52, aire_gira(.34, .7, 2, 7)).pon(.80, tapa(.35, 360, 8)).pon(.82, perla(('B5', 'E5'), .7, .05)).pon(1.03, garra(1.6, 9)).pon(1.04, ef.golpe_seco(170, 70, .10, .6, 1700)*.50).pon(1.05, tunica(.26, .9, 10)).pon(1.08, toca(1.0, 11)).pon(1.22, hu(.22, 300, .40, 12, .90)).pon(1.30, plumas(.24, .5, 13))
+
 SON = dict(Idle=s_idle, Guardia=s_guardia, Vigilar=s_vigilar, Leer=s_leer, Dormitar=s_dormitar, Escribir=s_escribir, Encender_vela=s_vela, Acicalarse=s_acicalar, Caminar=s_caminar, Correr=s_correr, Volar=s_volar, Sorpresa=s_sorpresa, Plumazo=s_plumazo, Aletazo=s_aletazo, Luna=s_luna, Tres_lunas=s_tres,
-           Murcielagos=s_murci, Mordisco=s_mordisco, Paginas=s_paginas, Picada=s_picada, Eclipse=s_eclipse, Parada=s_parada, Desaparecer=s_desaparecer, Aparecer=s_aparecer, Enfurecerse=s_furia, Impacto=s_impacto, Impacto_fuerte=s_fuerte, Aturdido=s_aturdido, Victoria=s_victoria, Muerte=s_muerte, Derrotado=s_derrotado)
+           Murcielagos=s_murci, Mordisco=s_mordisco, Paginas=s_paginas, Picada=s_picada, Eclipse=s_eclipse, Parada=s_parada, Desaparecer=s_desaparecer, Aparecer=s_aparecer, Enfurecerse=s_furia, Impacto=s_impacto, Impacto_fuerte=s_fuerte, Aturdido=s_aturdido, Victoria=s_victoria, Muerte=s_muerte, Derrotado=s_derrotado,
+           Flotar=s_flotar, Despegar=s_despegar, Rasante=s_rasante, Lanza_pluma=s_lanza, Lluvia_de_plumas=s_lluvia_plumas, Rayo_de_luna=s_rayo, Bombazo=s_bombazo, Lluvia_de_estrellas=s_lluvia_estrellas, Impacto_aire=s_impacto_aire, Derribado=s_derribado, Aterrizar=s_aterrizar)
 DUR = dict(Idle=bc.T_IDLE, Guardia=bc.T_GUA, Vigilar=bc.T_VIG, Leer=bc.T_LEE, Dormitar=bc.T_DOR, Escribir=bc.T_ESC, Encender_vela=bc.T_VEL, Acicalarse=bc.T_ACI, Caminar=bc.T_CAM, Correr=bc.T_COR, Volar=bc.T_VUE, Sorpresa=bc.T_SOR, Plumazo=bc.T_PLU, Aletazo=bc.T_ALE, Luna=bc.T_LUN, Tres_lunas=bc.T_TRE,
-           Murcielagos=bc.T_MUR, Mordisco=bc.T_MOR, Paginas=bc.T_PAG, Picada=bc.T_PIC, Eclipse=bc.T_ECL, Parada=bc.T_PAR, Desaparecer=bc.T_DES, Aparecer=bc.T_APA, Enfurecerse=bc.T_FUR, Impacto=bc.T_IMP, Impacto_fuerte=bc.T_FUE, Aturdido=bc.T_ATU, Victoria=bc.T_VIC, Muerte=bc.T_MUE, Derrotado=bc.T_DER)
-BUCLES = ('Idle', 'Guardia', 'Vigilar', 'Caminar', 'Correr', 'Volar', 'Aturdido', 'Derrotado')
-BAJOS = dict(Idle=.24, Guardia=.20, Vigilar=.34, Caminar=.42, Correr=.50, Volar=.30, Aturdido=.36, Derrotado=.12)         # tope de los bucles: acompañan, no molestan
+           Murcielagos=bc.T_MUR, Mordisco=bc.T_MOR, Paginas=bc.T_PAG, Picada=bc.T_PIC, Eclipse=bc.T_ECL, Parada=bc.T_PAR, Desaparecer=bc.T_DES, Aparecer=bc.T_APA, Enfurecerse=bc.T_FUR, Impacto=bc.T_IMP, Impacto_fuerte=bc.T_FUE, Aturdido=bc.T_ATU, Victoria=bc.T_VIC, Muerte=bc.T_MUE, Derrotado=bc.T_DER,
+           Flotar=ba.T_FLO, Despegar=ba.T_DSP, Rasante=ba.T_RAS, Lanza_pluma=ba.T_LAN, Lluvia_de_plumas=ba.T_LLP, Rayo_de_luna=ba.T_RAY, Bombazo=ba.T_BOM, Lluvia_de_estrellas=ba.T_EST, Impacto_aire=ba.T_IAI, Derribado=ba.T_DRB, Aterrizar=ba.T_ATE)
+BUCLES = ('Idle', 'Guardia', 'Vigilar', 'Caminar', 'Correr', 'Volar', 'Aturdido', 'Derrotado', 'Flotar')
+BAJOS = dict(Idle=.24, Guardia=.20, Vigilar=.34, Caminar=.42, Correr=.50, Volar=.30, Aturdido=.36, Derrotado=.12, Flotar=.26)         # tope de los bucles: acompañan, no molestan
 # Sonoridad pareja: las gracias por debajo de los golpes (medido con ebur128; en dB)
-GANA = dict(Tres_lunas=-3, Aparecer=-3, Sorpresa=-1.5, Paginas=-2.5, Luna=-.5, Escribir=-4, Aletazo=.5, Enfurecerse=2, Murcielagos=.5, Plumazo=2.5, Mordisco=2.5, Victoria=-1, Picada=3, Dormitar=-1.5, Eclipse=4, Impacto_fuerte=3, Parada=4, Muerte=2, Leer=2, Encender_vela=2, Idle=2.5, Guardia=3.5, Caminar=4)
+GANA = dict(Tres_lunas=-3, Aparecer=-3, Sorpresa=-1.5, Paginas=-2.5, Luna=-.5, Escribir=-4, Aletazo=.5, Enfurecerse=2, Murcielagos=.5, Plumazo=2.5, Mordisco=2.5, Victoria=-1, Picada=3, Dormitar=-1.5, Eclipse=4, Impacto_fuerte=3, Parada=4, Muerte=2, Leer=2, Encender_vela=2, Idle=2.5, Guardia=3.5, Caminar=4,
+            Lanza_pluma=7, Bombazo=7, Lluvia_de_estrellas=4.5, Rasante=5, Rayo_de_luna=2.5, Lluvia_de_plumas=1.5, Derribado=2.5, Despegar=-1.5, Flotar=2)
 
 def hacer(n, reloj=lambda t: t):
     if 'e' not in bc.E_: import types, buho_hechicero as BH; bc.E_['e'] = types.SimpleNamespace(R=BH)                           # para la runa basta con el dibujo
