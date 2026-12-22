@@ -211,12 +211,12 @@ local ALCANCE_RAZA = {
 -- dos armas (dagas, puños, hachas): 2 golpes por ataque al mismo ritmo, cada uno con el 60% del daño
 local DOS_ARMAS = { gato_negro = true, siames = true, rottweiler = true }
 -- Beagle: el arma cambia de forma con la rama de la última habilidad (el cliente manda "ma" en OP_MOVER;
--- juego3d/combate/ataque_basico.gd). "" = escopeta (4,5 y ×1,5 de daño), pistolas (7,5, dos armas), rifle (13, ×2,3 y
--- 1,8 veces más lento). Alcance con el margen de los proyectiles.
+-- juego3d/combate/ataque_basico.gd). "" = escopeta (4,5 y ×1,35 de daño), pistolas (7,5, dos armas), rifle (13, ×2,3 y
+-- 2 veces más lento). Alcance con el margen de los proyectiles.
 local MODOS_BEAGLE = { [""] = true, pistolas = true, rifle = true }
 local ALCANCE_BEAGLE = { [""] = 6.0, pistolas = 9.0, rifle = 14.5 }
-local MULT_BEAGLE = { [""] = 1.5, rifle = 2.3 }
-local CADENCIA_BEAGLE = { rifle = 1.8 }
+local MULT_BEAGLE = { [""] = 1.35, rifle = 2.3 }
+local CADENCIA_BEAGLE = { rifle = 2.0 }
 -- ritmo del ataque básico: enfriamiento_golpe() según la agilidad
 local TICKS_KO = 3 * TICKS
 local TICKS_GUARDAR = 10 * TICKS

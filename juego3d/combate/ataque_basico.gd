@@ -6,9 +6,9 @@ extends RefCounted
 ## A distancia, con un proyectil de vóxeles que vuela y hace el daño al llegar:
 ##   arco (Mau) 9 bloques: flecha.
 ##   BEAGLE: arma que cambia de forma con la rama de la última habilidad (jugador3d.modo_arma):
-##     escopeta (id "ballesta") 4,5 bloques, ×1,5 de daño y los perdigones abren en cono (todos los del cono, igual);
+##     escopeta (id "ballesta") 4,5 bloques, ×1,35 de daño al blanco principal; los demás del cono reciben 65% del golpe;
 ##     dos Desert Eagle ("pistolas") 7,5 bloques, una bala por mano (dos armas: 2 × 60%), ritmo normal;
-##     fusil de francotirador ("rifle") 13 bloques, ×2,3 de daño pero ataca 1,8 veces más lento.
+##     fusil de francotirador ("rifle") 13 bloques, ×2,3 de daño pero ataca 2 veces más lento.
 ##   bastón 8: Esfinge bolita de fuego del color de su orbe; Angora rayito de luz.
 ##   tótem 7 (Golden): espíritu verde.   báculo 7 (Labrador brujo): orbe de sombra morado con centro verde.
 ## Sin arma equipada todos atacan con ZARPAZO: cuerpo a cuerpo (1,6 bloques), tres rasguños blancos.
@@ -30,8 +30,8 @@ const ARMA := {
 	"zarpazo": "zarpazo", "zarpazo_doble": "zarpazo_doble",
 }
 ## Escopeta y fusil del Beagle: cuánto más pegan y cuánto más lento atacan (el servidor usa lo mismo).
-const MULT_DANIO := {"ballesta": 1.5, "rifle": 2.3}
-const CADENCIA := {"rifle": 1.8}
+const MULT_DANIO := {"ballesta": 1.35, "rifle": 2.3}
+const CADENCIA := {"rifle": 2.0}
 const ZARPAZO := "zarpazo"
 const ZARPAZO_DOBLE := "zarpazo_doble"     # los de dos armas rasguñan con una mano y luego con la otra
 const ALCANCE_CUERPO := 1.6

@@ -833,7 +833,7 @@ const PASIVAS_ALCANCE := {"mau_egipcio__ojo_de_cazador": 2.0}
 
 func alcance_ataque() -> float:
 	var a := Ataque.alcance(raza_ataque())
-	if progreso != null:
+	if progreso != null and Ataque.arma(raza_ataque()) == "arco":
 		var ids: Array = [str(progreso.pasiva_raza().get("id", ""))] + Array(progreso.pasivas)
 		for id in ids:
 			a += float(PASIVAS_ALCANCE.get(str(id), 0.0))
@@ -940,9 +940,9 @@ func _avanzar_ataque(delta: float) -> void:
 
 
 ## Escopeta (Beagle): los perdigones abren en cono; todos los enemigos dentro del alcance y del cono reciben el
-## mismo daño que el objetivo.
+## 65% del daño del objetivo principal.
 const CONO_ESCOPETA := 0.82        # coseno del medio ángulo: unos 35° a cada lado
-const ESCOPETA_OTROS := 1.0
+const ESCOPETA_OTROS := 0.65
 
 
 func _perdigones_cono(principal: Node3D, danio: int) -> void:
