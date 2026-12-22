@@ -164,6 +164,7 @@ func _actualizar() -> void:
 	var es_dia := s.y >= 0.0
 	hora_mundo = fposmod(fase * 24.0 + 6.0, 24.0)
 	Engine.set_meta("noche", not es_dia)       # para las pasivas y cartas de noche (Gato de la noche)
+	Engine.set_meta("dia", dia)                # 0 de noche .. 1 de día, gradual (la ardilla: cuánta luz le rebota del suelo)
 	var alba := smoothstep(-0.25,0.25,s.dot(_salida))
 	_material.set_shader_parameter("alba",alba)
 	var color_aurora := Color(1.0,0.53,0.31).lerp(Color(1.0,0.67,0.74),alba)

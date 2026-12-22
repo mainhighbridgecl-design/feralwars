@@ -354,7 +354,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_escudo_nodo):
 		_escudo_nodo.rotation.y += delta * 0.8
 	# el hielo sigue al objetivo, el derribo inclina su modelo
-	if _visual.has("derribado") and _visual_obj != null:
+	if _visual.has("derribado") and _visual_obj != null and not _actua_solo():
 		_visual_obj.rotation.z = lerp_angle(_visual_obj.rotation.z, PI / 2.2, clampf(12.0 * delta, 0.0, 1.0))
 	if cambio:
 		_sincronizar_objetivo()
@@ -390,6 +390,12 @@ func _sincronizar_objetivo() -> void:
 		objetivo.set("mult_danio_estados", mult_danio_hecho())
 	if "mult_cadencia_estados" in objetivo:
 		objetivo.set("mult_cadencia_estados", mult_cadencia())
+
+
+## Criaturas con animaciones propias para aturdirse y caerse (la ardilla: "cae_sola" en su kit): no hay que tumbarlas ni ponerles estrellitas.
+func _actua_solo() -> bool:
+	var k = objetivo.get("_kit") if is_instance_valid(objetivo) else null
+	return k != null and is_instance_valid(k) and k.get("cae_sola") == true
 
 
 func _nodo_visual() -> Node3D:
@@ -428,7 +434,8 @@ func _crear_visual(tipo: String) -> void:
 			n = Node3D.new()
 			n.position.y = _alto - 1.9
 			add_child(n)
-			n.add_child(Estrellas.new())
+			if not _actua_solo():
+				n.add_child(Estrellas.new())
 		"derribado":
 			n = Node3D.new()
 			add_child(n)
