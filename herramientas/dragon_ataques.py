@@ -208,8 +208,12 @@ def agregar(tiempos, pistas, entrada, salida):
 
 if __name__ == '__main__':
     lista = dm.DRAGONES if sys.argv[1:] == ['--todos'] else dm.DRAGONES[:1]
-    t, pistas, err = calcular(os.path.join(RAIZ, dm.DRAGONES[0]))
+    t, pistas, err = calcular(os.path.join(RAIZ, dm.DRAGONES[0]))  # el cálculo no usa el clip nuevo, sirve igual
     print('%s: %d cuadros, error máx. de los pies en el suelo %.1f mm' % (NOMBRE, len(t), err * 1000))
     for d in lista:
+        jj, _ = dm.leer(os.path.join(RAIZ, d))
+        if any(a['name'] == NOMBRE for a in jj['animations']):
+            print('  ya lo tiene', d)
+            continue
         agregar(t, pistas, os.path.join(RAIZ, d), os.path.join(RAIZ, d))
         print('  agregado a', d)
