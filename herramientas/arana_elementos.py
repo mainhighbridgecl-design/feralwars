@@ -16,20 +16,20 @@ Corona): arana_paquete.py les cambia el color en cada elemento y en la normal no
 
 Por elemento: colores, brillos, el EMBLEMA del elemento en el abdomen en vez de la runa del rayo (llama, sol, ojo del
 abismo, copo, gema; con el marco de arriba y de abajo como el original; en la de luz y la de hielo, con un borde
-oscuro para que se lea sobre el cuerpo claro), los rayos del lomo suavizados con chispas del
-elemento, y los rayos y chispas de los ataques cambiados por llamas, luz o copos. La normal: colores de tarántula
+oscuro para que se lea sobre el cuerpo claro) y, en vez de TODA la electricidad, los efectos de arana_efectos.py. La normal: colores de tarántula
 (negra con bandas anaranjadas en las patas), ojos negros con un reflejo, manchas claras en el abdomen (chevrones y
 puntos, como la araña de jardín) y sin rayos ni chispas.
 
 Uso: python3 herramientas/arana_elementos.py <Voltiarana.glb> <carpeta de salida> [elementos]
 """
-import math, os, random, sys
+import math, os, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dragon_luz as dl
 import grifo_elementos as ge
 import grifo_efectos as gf
+import arana_efectos as ef
 from bloques_3d import Modelo, _lin
 
 # los 10 colores de la Voltiaraña (sRGB) y su papel
@@ -55,7 +55,7 @@ ARANAS = {
     },
     "fuego": {
         "nombre": "Araña de Fuego", "emblema": "llama",
-        "texto": "araña de fuego: obsidiana y carmesí, púas y bandas de brasa, líneas de fuego en las patas, una llama "
+        "texto": "araña de fuego: obsidiana y carmesí, púas y bandas de brasa, lomo, rodillas y pisadas en llamas, una llama "
                  "encendida en el abdomen, ojos y veneno de brasa",
         "colores": _pal((12, 8, 8), (28, 16, 14), (48, 28, 24), (96, 14, 10), (160, 28, 16), (214, 64, 22),
                         (255, 160, 40), (255, 214, 120), (190, 90, 20), (255, 120, 20)),
@@ -63,7 +63,7 @@ ARANAS = {
     },
     "luz": {
         "nombre": "Araña de Luz", "emblema": "sol",
-        "texto": "araña de luz: blanca y marfil con oro, líneas de luz dorada en las patas, un sol encendido en el "
+        "texto": "araña de luz: blanca y marfil con oro, corona de rayos y halo de oro sobre el lomo, estrellas, un sol encendido en el "
                  "abdomen y ojos blancos",
         "colores": _pal((96, 70, 36), (150, 116, 64), (198, 162, 98), (236, 208, 146), (250, 246, 236),
                         (255, 255, 250), (226, 170, 60), (255, 226, 140), (176, 120, 40), (255, 200, 90)),
@@ -72,7 +72,7 @@ ARANAS = {
     },
     "oscuridad": {
         "nombre": "Araña de la Oscuridad", "emblema": "ojo",
-        "texto": "araña de la oscuridad: negra y violeta con púas y bandas rojas, líneas moradas en las patas, el ojo "
+        "texto": "araña de la oscuridad: negra y violeta con púas y bandas rojas, lomo y rodillas de llama morada, ojos rojos en las patas, el ojo "
                  "del abismo en rojo en el abdomen, ojos y veneno rojos y llama morada",
         "colores": _pal((6, 4, 8), (14, 10, 18), (24, 18, 30), (20, 8, 24), (44, 14, 52), (78, 24, 92),
                         (200, 24, 36), (255, 64, 64), (120, 12, 24), (255, 30, 40)),
@@ -80,7 +80,7 @@ ARANAS = {
     },
     "hielo": {
         "nombre": "Araña de Hielo", "emblema": "copo",
-        "texto": "araña de hielo: azul profundo con escarcha blanca, púas de hielo, líneas celestes en las patas, un "
+        "texto": "araña de hielo: azul profundo con escarcha blanca, púas de hielo, cristales de hielo en el lomo y las patas, un "
                  "copo de nieve en el abdomen y copos en vez de chispas",
         "colores": _pal((22, 40, 74), (40, 74, 122), (66, 114, 172), (110, 172, 226), (170, 210, 240),
                         (212, 234, 252), (168, 226, 255), (240, 252, 255), (84, 146, 206), (110, 220, 255)),
@@ -89,8 +89,8 @@ ARANAS = {
     },
     "tierra": {
         "nombre": "Araña de Tierra", "emblema": "gema",
-        "texto": "araña de tierra: café de arenisca y verde musgo con púas de ámbar, líneas de ámbar en las patas, una "
-                 "gema verde en el abdomen y llama verde",
+        "texto": "araña de tierra: café de arenisca y verde musgo con púas de ámbar, rocas, cristales y hojas en el lomo, enredaderas en las patas, una "
+                 "gema verde en el abdomen",
         "colores": _pal((30, 22, 12), (52, 38, 22), (78, 58, 34), (40, 64, 26), (74, 112, 44), (112, 152, 64),
                         (214, 140, 32), (250, 196, 80), (150, 94, 28), (80, 230, 90)),
         "oro": ((60, 255, 20), 2.5), "ion": ((255, 100, 10), 2.2),
@@ -263,109 +263,30 @@ def emblema(g, datos, el, idx):
     dl.agregar_geometria(g, datos, abd, mo, idx)
 
 
-# ---------------------------------------------------------------------------- efectos
-def _particula(mo, rnd, el, p, k, escala=1.0):
-    tipo = gf.FX[el]["tipo"]
-    d = gf._dir(rnd)
-    if tipo == "llama":
-        capa = ("Fx_media", "Fx_borde", "Fx_centro")[k % 3]
-        gf._lengua(mo, rnd, p, d, rnd.uniform(0.022, 0.04) * escala, rnd.uniform(0.006, 0.01) * escala,
-                   gf._c(el, capa), capa)
-    elif tipo == "luz":
-        if k % 2 == 0:
-            gf._destello(mo, rnd, p, rnd.uniform(0.008, 0.014) * escala, gf._c(el, "Fx_centro"), "Fx_centro")
-        else:
-            gf._haz(mo, rnd, p, p + d * rnd.uniform(0.02, 0.035) * escala, 0.0032 * escala, gf._c(el, "Fx_media"),
-                    "Fx_media")
-    else:
-        capa = "Fx_centro" if k % 3 else "Fx_media"
-        gf._copo_fx(mo, rnd, p, rnd.uniform(0.009, 0.015) * escala, gf._c(el, capa), capa)
-
-
-def _chorro(mo, rnd, el, ramas):
-    """Lo que reemplaza a un rayo de 12 cm hacia +Y: llamas que suben, un rayo de luz o una ráfaga de copos."""
-    tipo = gf.FX[el]["tipo"]
-    if tipo == "llama":
-        for k in range(5):
-            y = 0.012 + 0.022 * k
-            capa = ("Fx_media", "Fx_borde", "Fx_centro")[k % 3]
-            d = np.array([rnd.uniform(-0.35, 0.35), 1.0, rnd.uniform(-0.35, 0.35)])
-            gf._lengua(mo, rnd, (rnd.uniform(-0.004, 0.004), y, rnd.uniform(-0.004, 0.004)), d / np.linalg.norm(d),
-                       rnd.uniform(0.03, 0.05), rnd.uniform(0.008, 0.013), gf._c(el, capa), capa)
-        if ramas:
-            for k in range(3):
-                d = gf._dir(rnd, (0, 1.0, 0))
-                gf._lengua(mo, rnd, (0, 0.04 + 0.025 * k, 0), d, 0.03, 0.008, gf._c(el, "Fx_borde"), "Fx_borde")
-    elif tipo == "luz":
-        gf._haz(mo, rnd, (0, 0, 0), (0, 0.122, 0), 0.0045, gf._c(el, "Fx_centro"), "Fx_centro")
-        gf._haz(mo, rnd, (0, 0.01, 0), (0, 0.11, 0), 0.009, gf._c(el, "Fx_media"), "Fx_media")
-        gf._destello(mo, rnd, (0, 0.122, 0), 0.016, gf._c(el, "Fx_centro"), "Fx_centro")
-        if ramas:
-            for k in range(3):
-                p = np.array([0, 0.03 + 0.03 * k, 0])
-                gf._haz(mo, rnd, p, p + gf._dir(rnd, (0, 0.6, 0)) * 0.035, 0.003, gf._c(el, "Fx_media"), "Fx_media")
-    else:
-        for k in range(5):
-            capa = "Fx_centro" if k % 2 else "Fx_media"
-            gf._copo_fx(mo, rnd, (rnd.uniform(-0.01, 0.01), 0.012 + 0.026 * k, rnd.uniform(-0.01, 0.01)),
-                        rnd.uniform(0.011, 0.018), gf._c(el, capa), capa)
-        gf._haz(mo, rnd, (0, 0, 0), (0, 0.11, 0), 0.003, gf._c(el, "Fx_media"), "Fx_media")
-        if ramas:
-            for k in range(3):
-                gf._copo_fx(mo, rnd, gf._dir(rnd) * 0.02 + np.array([0, 0.05 + 0.02 * k, 0]), 0.01,
-                            gf._c(el, "Fx_centro"), "Fx_centro")
-
-
-def efectos(g, datos, el, idx):
-    mats = [m["name"] for m in g["materials"]]
-    semilla = gf.SEMILLAS[el]
-    for i, nm in enumerate(ARCOS):                             # rayos de los colmillos, las patas y los ataques
-        malla = next(x for x in g["meshes"] if x["name"] == nm)
-        ramas = any(mats[p.get("material", 0)] == "Azul" for p in malla["primitives"])
-        mo = Modelo("tmp")
-        mo.bisel = 0.0
-        mo.pieza(nm, (0, 0, 0))
-        _chorro(mo, random.Random(semilla * 100 + i), el, ramas)
-        malla["primitives"] = []
-        dl.agregar_geometria(g, datos, malla, mo, idx)
-    for i, nm in enumerate(CHISPAS):                           # chispitas: brasas, destellos o copos
-        malla = next(x for x in g["meshes"] if x["name"] == nm)
-        mo = Modelo("tmp")
-        mo.bisel = 0.0
-        mo.pieza(nm, (0, 0, 0))
-        rnd = random.Random(semilla * 1000 + i)
-        tipo = gf.FX[el]["tipo"]
-        capa = "Fx_centro" if i % 2 else "Fx_media"
-        if tipo == "llama":
-            gf._chispa(mo, rnd, (0, 0, 0), 0.006, gf._c(el, capa), capa)
-            gf._lengua(mo, rnd, (0, -0.002, 0), (0, 1.0, 0), 0.016, 0.005, gf._c(el, "Fx_media"), "Fx_media")
-        elif tipo == "luz":
-            gf._destello(mo, rnd, (0, 0, 0), 0.011, gf._c(el, "Fx_centro"), "Fx_centro")
-        else:
-            gf._copo_fx(mo, rnd, (0, 0, 0), 0.012, gf._c(el, capa), capa)
-        malla["primitives"] = []
-        dl.agregar_geometria(g, datos, malla, mo, idx)
-    for i, nm in enumerate(CORONAS):                           # descargas del lomo: hilos suavizados y chispas
-        malla = next(x for x in g["meshes"] if x["name"] == nm)
-        pts = []
-        for p in malla["primitives"]:
-            if mats[p.get("material", 0)] == "Relampago":
-                Q, N = dl.suavizar(_sin_indices(datos, p), ge.VUELTAS[el])
-                ge._poner(g, datos, p, Q, N)
-                pts += list(Q.reshape(-1, 36, 3).mean(1)[::2])
-        mo = Modelo("tmp")
-        mo.bisel = 0.0
-        mo.pieza(nm, (0, 0, 0))
-        rnd = random.Random(semilla * 10 + i)
-        for k, p in enumerate(pts):
-            _particula(mo, rnd, el, np.asarray(p), k)
-        dl.agregar_geometria(g, datos, malla, mo, idx)
-
-
+# ---------------------------------------------------------------------------- la normal, sin efectos
 def quitar_efectos(g):
     for n in g["nodes"]:
         if n.get("name", "") in ARCOS + CHISPAS + CORONAS and "mesh" in n:
             del n["mesh"]                                      # el nodo queda: sus pistas y el sonido.gd lo usan
+
+
+def limpiar(g, datos):
+    """Saca los accesorios que ya nadie usa (la geometría y las pistas de los rayos viejos)."""
+    listas = [(p["attributes"], k) for m in g["meshes"] for p in m["primitives"] for k in p["attributes"]] + \
+             [(p, "indices") for m in g["meshes"] for p in m["primitives"] if "indices" in p]
+    for an in g["animations"]:
+        usados = sorted({c["sampler"] for c in an["channels"]})
+        nuevo = {v: i for i, v in enumerate(usados)}
+        an["samplers"] = [an["samplers"][i] for i in usados]
+        for c in an["channels"]:
+            c["sampler"] = nuevo[c["sampler"]]
+        listas += [(s, k) for s in an["samplers"] for k in ("input", "output")]
+    vivos = sorted({d[k] for d, k in listas})
+    nuevo = {v: i for i, v in enumerate(vivos)}
+    for d, k in listas:
+        d[k] = nuevo[d[k]]
+    g["accessors"] = [g["accessors"][i] for i in vivos]
+    return [datos[i] for i in vivos]
 
 
 def convertir(entrada, salida, el):
@@ -378,10 +299,11 @@ def convertir(entrada, salida, el):
         quitar_efectos(g)
     else:
         idx.update(gf.materiales(g, el))
-        efectos(g, datos, el, idx)
+        ef.aplicar(g, datos, el, idx)
     emblema(g, datos, el, idx)
     g["nodes"][g["scenes"][0]["nodes"][0]]["name"] = ARANAS[el]["nombre"].replace(" ", "_").replace("ñ", "n")
     g["asset"]["generator"] = "gatos-vs-perros arana_elementos.py (%s)" % el
+    datos = limpiar(g, datos)
     dl.guardar(salida, g, datos)
     return salida
 

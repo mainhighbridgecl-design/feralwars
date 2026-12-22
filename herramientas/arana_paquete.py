@@ -25,22 +25,17 @@ LUCES = {   # luz de los ojos y luz del lomo (Color html de Godot)
 MAGIA = {
     "normal": "No brilla nada: no tiene los rayos de los colmillos, de las patas ni del lomo, ni las chispas, y el "
               "sonido.gd no le pone luces.",
-    "fuego": "Entre los colmillos y en las patas de adelante arden llamitas; en los ataques salen llamaradas y brasas en "
-             "vez de rayos y chispas, y sobre el lomo, entre las púas, saltan lenguas de fuego. La llama del abdomen y "
-             "las líneas de las patas brillan, y las luces de los ojos y del lomo son anaranjadas.",
-    "luz": "Entre los colmillos y en las patas de adelante hay rayos de luz; en los ataques salen rayos y destellos en "
-           "vez de rayos eléctricos y chispas, y sobre el lomo, entre las púas, saltan destellos. El sol del abdomen y "
-           "las líneas de las patas brillan, y las luces de los ojos y del lomo son doradas.",
-    "oscuridad": "Entre los colmillos y en las patas de adelante arden llamas moradas; en los ataques salen llamaradas "
-                 "moradas y brasas en vez de rayos y chispas, y sobre el lomo, entre las púas, saltan lenguas moradas. "
-                 "El ojo del abismo del abdomen brilla rojo, las líneas de las patas moradas, la luz de los ojos es "
-                 "roja y la del lomo morada.",
-    "hielo": "Entre los colmillos y en las patas de adelante hay ráfagas de copos de nieve; en los ataques sale aliento "
-             "helado con copos en vez de rayos y chispas, y sobre el lomo, entre las púas, saltan copos. El copo del "
-             "abdomen y las líneas de las patas brillan, y las luces de los ojos y del lomo son celestes.",
-    "tierra": "Entre los colmillos y en las patas de adelante arden llamas verdes; en los ataques salen llamaradas verdes "
-              "y brasas en vez de rayos y chispas, y sobre el lomo, entre las púas, saltan lenguas verdes. La gema del "
-              "abdomen brilla verde, las líneas de las patas de ámbar, y las luces de los ojos y del lomo son verdes.",
+    "fuego": "No tiene electricidad: el lomo arde entero, hay fogatas en las rodillas, bajo las patas y entre los "
+             "colmillos, lenguas de fuego en las patas y brasas que suben. Al morder y al saltar suelta un estallido y una "
+             "llamarada. Las llamas se mecen, no parpadean.",
+    "luz": "No tiene electricidad: del lomo sale una corona de rayos de luz con un halo de oro que gira encima, estrellas que "
+           "titilan alrededor y un sol bajo cada pata. Al morder y al saltar suelta un estallido y un haz de luz.",
+    "oscuridad": "No tiene electricidad: el lomo, las rodillas y las pisadas arden en llama morada, tiene ojos rojos en las patas "
+                 "y suben brasas moradas y rojas. Al morder y al saltar suelta un estallido y una llamarada morada.",
+    "hielo": "No tiene electricidad: le crecen cristales de hielo en el lomo, las patas y las pisadas, y caen copos de nieve "
+             "alrededor. Al morder y al saltar suelta un estallido y un soplo de copos.",
+    "tierra": "No tiene electricidad: lleva rocas, cristales verdes y hojas en el lomo, enredaderas en las patas, y hojas y piedras "
+              "que giran a su alrededor. Al morder y al saltar suelta rocas, hojas, cristales y llama verde.",
 }
 LUCES_ORIGINAL = ''' for punto in ["Ojos","Carga"]:
   var luz := OmniLight3D.new()
@@ -89,11 +84,20 @@ def leeme(original, el):
                               "El GLB contiene mallas, movimientos por segmentos y los efectos del elemento.")
         resto = resto.replace("La electricidad es visual.", "Los efectos son visuales.")
     return (cfg["nombre"].upper() + "   /   Feral Wars\n\n"
-            "Es el mismo modelo de la Voltiaraña V2 (las mismas 71 piezas y las mismas 25 acciones, con los mismos "
-            "nombres y las mismas curvas), convertida en " + cfg["texto"] + ".\n\n" + MAGIA[el] + "\n"
+            "Es el mismo modelo de la Voltiaraña V2 (el mismo cuerpo y las mismas 25 acciones, con los mismos nombres "
+            "y las mismas curvas del cuerpo), convertida en " + cfg["texto"] + ".\n\n" + MAGIA[el] + "\n"
             "Los sonidos son los mismos 25 de la Voltiaraña." +
             ("" if el == "normal" else " Los colores de lo que brilla están pensados para verse igual en el visor "
              "(renderer Mobile) y en el juego (renderer Compatibility).") + "\n\n" + resto)
+
+
+def visor(gd):
+    """Con llamas, halo o cristales sobre el lomo la araña es más alta: la cámara un poco más atrás y más arriba."""
+    for viejo, nuevo in (("var distancia := 1.44", "var distancia := 1.9"), (" distancia = 1.44", " distancia = 1.9"),
+                         ("distancia = 1.85", "distancia = 2.3"), ("0.4 if actual==17 else 0.25", "0.5 if actual==17 else 0.38")):
+        assert gd.count(viejo) == 1, viejo
+        gd = gd.replace(viejo, nuevo)
+    return gd
 
 
 def carpeta(el):
@@ -110,6 +114,9 @@ def armar(original, carpeta_glb, el, salida):
     shutil.copytree(os.path.join(original, "audio"), os.path.join(dest, "audio"))
     for f in ("Visor.tscn", "visor.gd"):
         shutil.copy(os.path.join(original, f), os.path.join(dest, f))
+    if el != "normal":
+        gd = open(os.path.join(original, "visor.gd"), encoding="utf-8").read()
+        open(os.path.join(dest, "visor.gd"), "w", encoding="utf-8").write(visor(gd))
     proyecto = open(os.path.join(original, "project.godot"), encoding="utf-8").read()
     assert 'config/name="Voltiaraña"' in proyecto
     open(os.path.join(dest, "project.godot"), "w", encoding="utf-8").write(
