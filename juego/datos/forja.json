@@ -20818,7 +20818,7 @@
    "id": "carta_buho",
    "tipo": "carta",
    "monstruo": "buho",
-   "nombre": "Carta de Búho",
+   "nombre": "Carta de Búho hechicero",
    "tramo": 1,
    "nivel": 10,
    "rango": "minijefe",
@@ -21777,7 +21777,7 @@
    "monstruo": "buho",
    "tramo": 1,
    "color": "#c9a26b",
-   "texto": "Material de montura. Lo suelta Búho."
+   "texto": "Material de montura. Lo suelta Búho hechicero."
   },
   {
    "id": "mon_cresta_gallo",
