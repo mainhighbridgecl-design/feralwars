@@ -118,19 +118,9 @@ func _process(delta: float) -> void:
 func lanzar_especial(k: int, donde: Vector3) -> void:
 	if _estado == "ko":
 		return
-	donde.y = global_position.y
-	var centros: Array[Vector3] = []
-	var radio := RADIO_CIRCULO
-	match k:
-		1:
-			centros = [global_position]
-			radio = RADIO_ONDA
-		2:
-			for i in 3:
-				var a := randf() * TAU / 3.0 + i * TAU / 3.0
-				centros.append(donde + Vector3(cos(a), 0, sin(a)) * 2.6)
-		_:
-			centros = [donde]
+	donde.y = mundo.superficie(mundo.celda_de(donde)) if mundo != null else global_position.y
+	var centros := preload("res://juego3d/combate/geometria_combate.gd").centros_santuario(k, donde)
+	var radio := RADIO_ONDA if k == 1 else RADIO_CIRCULO
 	if jefe != null:
 		jefe.poner_furia(maxf(jefe.furia, 0.8))
 		jefe.encarar(donde)

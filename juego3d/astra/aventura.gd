@@ -150,7 +150,9 @@ func _tutorial() -> void:
 		_pasar(2)
 	elif paso == 2 and is_instance_valid(juego.hud.panel_progreso):
 		_pasar(3)
-	guia.visible = paso < 4
+	# la guía vieja (moverse, saltar, equipo, mapa) ahora es parte de las misiones de la historia
+	# (juego/datos/historia.json): el botón queda escondido
+	guia.visible = false
 	guia.text = ["1 · Avanza 4 bloques  /  Omitir","2 · Toca para saltar","3 · Revisa tu equipo","4 · Abre el mapa",""][paso]
 
 func _marcar() -> void:

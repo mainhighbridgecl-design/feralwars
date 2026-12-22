@@ -90,6 +90,7 @@ const OP_REFINAR := 47             # pide refinar una pieza (vuelve OP_PROGRESO_
 const OP_SACAR_CARTA := 48         # pide sacar una carta sin romperla, pagando oro (vuelve OP_PROGRESO_SERVIDOR "carta")
 const OP_REFINADO := 49            # resultado del refinado: {ok, nivel}
 const OP_BOTIN := 50               # botín de una derrota sorteado por el servidor: {cosas, llenas, bolsa, barras, revision_bolsa}
+const OP_PREMIO_MISION := 52      # cumplí la misión i de la historia: el servidor paga su premio una vez (vuelve OP_PROGRESO_SERVIDOR "mision" y OP_ORO)
 const OP_CHAT := 40
 const OP_SOCIAL_ACCION := 41
 const OP_CHAT_MSG := 42
@@ -581,6 +582,16 @@ func apoyo_habilidad(id: String, objetivo_id: String) -> void:
 
 
 ## Manda el progreso al servidor (al subir de nivel, al gastar puntos y al salir). El servidor lo valida.
+## Misión i (desde 0) de la historia cumplida: en línea el servidor paga su premio (juego/datos/historia.json).
+## Devuelve false si no hay conexión (entonces el premio lo da quien llama).
+func premio_mision(i: int) -> bool:
+	if not en_mundo or sin_conexion:
+		return false
+	enviar_progreso()
+	_enviar_dato(OP_PREMIO_MISION, {"i": i})
+	return true
+
+
 func enviar_progreso() -> void:
 	if progreso != null:
 		personaje["progreso"] = progreso.a_diccionario()

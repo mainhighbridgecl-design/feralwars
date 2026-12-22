@@ -7,6 +7,7 @@ extends Node3D
 ## El protocolo de fauna se activa tras la primera respuesta del servidor compatible.
 
 signal botin(id: String, resultado: String)   # material o usable que soltó un monstruo: cuántos entraron ("2") o "lleno"
+signal derrota(tipo: String)                   # el jugador derrotó un monstruo y le tocó premio (misiones de la historia)
 
 
 const Monstruo := preload("res://juego3d/combate/monstruo3d.gd")
@@ -148,6 +149,7 @@ func _premio_fauna(d: Dictionary) -> void:
 	if int(_premios.get(i, -1)) >= int(d.gen):
 		return
 	_premios[i] = int(d.gen)
+	derrota.emit(str(d.tipo))
 	if not d.has("exp"):
 		_recompensa(_datos[d.tipo])
 		return
@@ -220,6 +222,7 @@ func _al_derrotar(idx: int, de_bot := false, quien: Node3D = null) -> void:
 	if Red.progreso != null and not de_bot:          # lo que derrota un bot no da experiencia ni botín
 		Red.exp_monstruo(str(d["id"]))          # en línea el servidor valida y suma la misma exp
 		_recompensa(d, quien)
+		derrota.emit(str(d["id"]))
 
 
 func _recompensa(d: Dictionary, quien: Node3D = null) -> void:
