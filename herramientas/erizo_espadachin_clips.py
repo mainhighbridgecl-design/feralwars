@@ -7,6 +7,7 @@ mueven por inercia. Los gestos salen y vuelven a Idle; los ataques, a la guardia
 import math, random
 import numpy as np
 from prismas import *
+import bipedo
 from bipedo import *
 from bipedo import _une
 from raton_ladron_clips import pie_ciclo, aire, parpadeo, Vuela, humo, polvo, estallido, brillo
@@ -477,34 +478,7 @@ def fx_derrotado(t, W, pos): return FIN['fx']
 
 # ------------------------------------------------------------------------------ estelas: salen del recorrido de verdad de la hoja
 ESTELAS = {}
-def estela(m, e, ine, nom, f, t0, t1, bordes, K, ancho, mat='Tajo', dura=.13, monta=.62, barre=.55):
-    """Corre el clip, junta por dónde pasó la punta entre t0 y t1 y la borda con K puntadas con punta que se montan una sobre otra: juntas son
-    una medialuna; al apagarse, cada una se afina hasta quedar en hebra. bordes(W, pos) -> (filo, adentro). Cada puntada se modela en su propio
-    marco (x adentro, y grosor, z a lo largo) para poder adelgazarla sin acortarla."""
-    ine.reinicia(); dt = 1/240; pts = []
-    for i in range(120): ine.paso(f(0.0), dt)
-    for i in range(int(round(t1/dt)) + 1):
-        o, W, pos = ine.paso(f(i*dt), dt)
-        if i*dt >= t0 - 1e-6: pts.append((i*dt, *(q.copy() for q in bordes(W, pos))))
-    S = np.concatenate([[0], np.cumsum([np.linalg.norm(b[1] - a[1]) for a, b in zip(pts[:-1], pts[1:])])]); S /= S[-1]; tt = np.array([q[0] for q in pts]); A = np.array([q[1] for q in pts]); B = np.array([q[2] for q in pts])
-    en = lambda M, u: np.array([np.interp(u, S, M[:, k]) for k in range(3)]); pf = lambda u: max(.05, math.sin(math.pi*min(1, u**.80))**.75); L = []
-    def marco(u): p, q = en(A, u), en(B, u); d = uni(en(A, min(1, u + .02)) - en(A, max(0, u - .02))); ad = uni(q - p - d*np.dot(q - p, d)); return p, d, ad, np.linalg.norm(q - p)
-    for i in range(K):
-        u0, u1 = max(0, (i - monta)/K), min(1, (i + 1 + monta)/K); um = (u0 + u1)/2; p, d, ad, w = marco(um); c = p + ad*w*ancho*pf(um)*.25; F = np.array([ad, np.cross(d, ad), d]).T; n = f'{nom}{i}'; m.pieza(n, c, e.raiz, .002)
-        for an, gr, mt in ((1.0, .012, mat), (.24, .020, 'Brillo')):
-            sec = []
-            for k in range(9):
-                s = k/8; p, d, ad, w = marco(mz(u0, u1, s)); g = max(.02, math.sin(math.pi*s**.85))**.80; w = w*ancho*pf(um)*g*an; nn = np.cross(d, ad); fi = p + ad*(1 - g)*w*.4
-                sec.append(c + (np.array([fi - ad*.02*g, fi + ad*w*.30 - d*w*barre*.2 + nn*gr*g, fi + ad*w - d*w*barre, fi + ad*w*.30 - d*w*barre*.2 - nn*gr*g]) - c) @ F)
-            m.loft(sec, V(1, 1, 1), mt, jit=0, jit_p=0)
-        L.append((n, c, F, float(np.interp((i + .5)/K, S, tt)), float(np.interp(min(1, (i + 1)/K), S, tt))))
-    def fx(t):
-        d = {}
-        for n, c, F, tm, tf in L:
-            u = (t - tm)/(tf - tm + dura)
-            if 0 < u < 1: k = max(0, (t - tf - .015)/(dura - .015)); g = min(1, (t - tm)/.018 + .3); d[n] = (c, F, np.array([g*max(.02, 1 - k**1.15), g*max(.10, 1 - k**2), g**.5*(1 - .40*k**2)]))
-        return d
-    ESTELAS[nom] = fx
+def estela(m, e, ine, nom, *a, **k): ESTELAS[nom] = bipedo.estela(m, e, ine, nom, *a, **k)
 def fx_tajo(t, W, pos): return junta(ESTELAS['EstelaA'](t), ESTELAS['EstelaB'](t), estallido(t, G_TA1 + .005, V(-.05, 1.02, 1.55), .85, .21, .1), estallido(t, G_TA2 + .01, V(.05, 1.10, 1.55), .85, .21, .7), polvo(t, G_TA1 - .02, V(.17, .05, .32), 4, .8))
 def fx_giro(t, W, pos): return junta(ESTELAS['Vuelta'](t), {k: v for k, v in polvo(t, .42, V(0, .05, 0), 6, 1.0, .46, abre=.80).items()})
 def estelas(m, e, ine):

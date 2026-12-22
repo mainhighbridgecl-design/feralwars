@@ -379,7 +379,7 @@ class Modelo:
 
     def _pesos(s, n, P, ix):
         """Huesos y pesos de los puntos P de la pieza n. Las rígidas siguen a su pieza; las blandas (capas, plumas) reparten entre las que dice su función."""
-        J = np.zeros((len(P), 4), np.uint8); W = np.zeros((len(P), 4)); J[:, 0] = ix[n]; W[:, 0] = 1
+        J = np.zeros((len(P), 4), np.uint8 if len(ix) < 256 else np.uint16); W = np.zeros((len(P), 4)); J[:, 0] = ix[n]; W[:, 0] = 1          # con más de 255 huesos no caben en un byte
         if n in s.blandas:
             B, w = s.blandas[n](np.asarray(P, float)/s.escala); B = np.array([ix[b] for b in B]); w = np.asarray(w, float); k = np.argsort(-w, 1)[:, :4]; q = np.take_along_axis(w, k, 1); J[:, :k.shape[1]] = B[k]; W[:, :k.shape[1]] = q; W /= W.sum(1, keepdims=True); J[W < 1e-6] = 0
         W8 = np.floor(W*255 + .5).astype(int); W8[:, 0] += 255 - W8.sum(1); return J, W8.astype(np.uint8)
@@ -437,7 +437,7 @@ class Modelo:
                 if not I: continue
                 tri += len(I); I = np.array(I, np.uint32 if b > 65535 else np.uint16).reshape(-1)
                 pr.append(dict(attributes=dict(POSITION=dato(np.concatenate(P).astype(np.float32), 'VEC3', 5126, 34962, True), NORMAL=dato(np.concatenate(N).astype(np.float32), 'VEC3', 5126, 34962), COLOR_0=dato(color8(np.concatenate(C)), 'VEC4', 5121, 34962, norm=True),
-                                               JOINTS_0=dato(np.concatenate(J), 'VEC4', 5121, 34962), WEIGHTS_0=dato(np.concatenate(W), 'VEC4', 5121, 34962, norm=True)), indices=dato(I, 'SCALAR', 5125 if I.dtype == np.uint32 else 5123, 34963), material=im[mt]))
+                                               JOINTS_0=dato(np.concatenate(J), 'VEC4', 5121 if J[0].dtype == np.uint8 else 5123, 34962), WEIGHTS_0=dato(np.concatenate(W), 'VEC4', 5121, 34962, norm=True)), indices=dato(I, 'SCALAR', 5125 if I.dtype == np.uint32 else 5123, 34963), material=im[mt]))
             if pr: nodos.append(dict(name=nom, mesh=len(mallas), skin=0)); mallas.append(dict(name=nom, primitives=pr))
         if piel:
             ib = np.tile(np.eye(4, dtype=np.float32), (len(s.orden), 1, 1))
@@ -553,10 +553,10 @@ class Modelo:
             nodos.append(d)
         mallas = []
         for nom, p, nr, co, jo, ind in mallas_:
-            jj = np.zeros((len(p), 4), np.uint8); jj[:, 0] = jo; ww = np.zeros((len(p), 4), np.uint8); ww[:, 0] = 255
+            jj = np.zeros((len(p), 4), np.uint8 if np.max(jo) < 256 else np.uint16); jj[:, 0] = jo; ww = np.zeros((len(p), 4), np.uint8); ww[:, 0] = 255
             for n in s.blandas:                                                   # la tela reparte su peso entre varios huesos
                 if n in ix and (jo == ix[n]).any(): k = np.where(jo == ix[n])[0]; jj[k], ww[k] = s._pesos(n, p[k], ix)
-            at = dict(POSITION=dato(p, 'VEC3', 5126, 34962, True), NORMAL=dato(nr, 'VEC3', 5126, 34962), COLOR_0=dato(co, 'VEC4', 5121, 34962, norm=True), JOINTS_0=dato(jj, 'VEC4', 5121, 34962), WEIGHTS_0=dato(ww, 'VEC4', 5121, 34962, norm=True))
+            at = dict(POSITION=dato(p, 'VEC3', 5126, 34962, True), NORMAL=dato(nr, 'VEC3', 5126, 34962), COLOR_0=dato(co, 'VEC4', 5121, 34962, norm=True), JOINTS_0=dato(jj, 'VEC4', 5121 if jj.dtype == np.uint8 else 5123, 34962), WEIGHTS_0=dato(ww, 'VEC4', 5121, 34962, norm=True))
             nodos.append(dict(name=nom, mesh=len(mallas), skin=0)); mallas.append(dict(name=nom, primitives=[dict(attributes=at, indices=dato(ind.reshape(-1), 'SCALAR', 5125, 34963), material=0)]))
         ib = np.tile(np.eye(4, dtype=np.float32), (len(orden), 1, 1))
         for n in orden: ib[ix[n], 3, :3] = -np.asarray(s.piezas[n]['pivote'], np.float32)      # por columnas, como pide glTF

@@ -17,7 +17,7 @@ from raton_ladron_huesos import TAU, I3, Y1, G_, seno, campana, ps, tramo, cuat_
 
 CUERPO = dict(raiz=(0, 0, 0), raiz_g=(0, 0, 0), cadera=(0, 0, 0), giro=(0, 0, 0), torso=(0, 0, 0), cabeza=(0, 0, 0), suelta=0.0, boca=0.0, nariz=0.0, olfatea=0.0, bigoteD=(0, 0, 0), bigoteI=(0, 0, 0), orejaD=(0, 0, 0), orejaI=(0, 0, 0),
               mirada=(0, 0), parpadoD=.3, parpadoI=.3, cenoD=0.0, cenoI=0.0, cejaD=0.0, cejaI=0.0, ojo=1.0, respira=.3, pieD=pie(), pieI=pie(), manoD=mano((.4, .7, .2), (0, 1, 0), (0, 0, 1)), manoI=mano((-.4, .7, .2), (0, 1, 0), (0, 0, 1)), arma=0.0, tam=1.0,
-              hombroD=(0, 0), hombroI=(0, 0), viento=0.0, vuela=0.0, equis=0.0, feliz=0.0)
+              hombroD=(0, 0), hombroI=(0, 0), viento=0.0, vuela=0.0, equis=0.0, feliz=0.0, vuelta=0.0)
 
 def posturas(base, atraso, alzan=('pieD', 'pieI')):
     """con(postura, **cambios), mas(postura, **sumas) y claves([(segundo, postura)]) para un juego de números propio."""
@@ -90,7 +90,7 @@ class Bipedo:
         Rr = giro(*p['raiz_g']); poner(r_, Rr, p['raiz'] + s.centro - Rr @ s.centro); R0, r0 = W[r_], pos[r_]
         poner('Cadera', giro(*p['giro']), p['cadera'], f('tam')); poner('Torso', giro(*p['torso'])); b = f('respira'); poner('Pecho', e=(1 + .026*b, 1 + .012*b, 1 + .040*b))
         # ---- cabeza: mira en absoluto; el cuello pone la mitad
-        Rt = W['Torso']; Rh = mezcla_giro(R0 @ giro(*p['cabeza']), Rt @ giro(*p['cabeza']), f('suelta')); Rc = mezcla_giro(Rt, Rh, .45); poner('Cuello', Rt.T @ Rc); poner('Cabeza', Rc.T @ Rh)
+        Rt = W['Torso']; Rh = mezcla_giro(R0 @ giro(*p['cabeza']), Rt @ giro(*p['cabeza']), f('suelta')); Rc = mezcla_giro(Rt, Rh, .45); poner('Cuello', Rt.T @ Rc); Rh = Rh @ ry(math.radians(f('vuelta'))) if f('vuelta') else Rh; poner('Cabeza', Rc.T @ Rh)          # vuelta: la cabeza sola, sin tope (los búhos la dan casi entera)
         poner('Mandibula', giro(x=f('boca'))); ol = f('olfatea'); fa = f('vuela'); poner('Nariz', giro(x=f('nariz') - 9*ol*math.sin(TAU*fa*2)), (0, .010*ol*math.sin(TAU*fa*2), .004*ol*math.sin(TAU*fa*2 + .8)))
         for l, sg in (('D', 1), ('I', -1)):
             x, y, z = p['bigote' + l]; poner('Bigote' + l, giro(x=x, y=-sg*(y + 5*ol*math.sin(TAU*fa*2 + .6)), z=sg*(z + 4*ol*math.sin(TAU*fa*2 + 1.4)))); a, ab, gi = p['oreja' + l]; poner('Oreja' + l, giro(x=a, y=sg*gi, z=-sg*ab))
@@ -130,21 +130,25 @@ class Bipedo:
 # ------------------------------------------------------------------------------ inercia
 class Cadena:
     """Pluma o cola: cada tramo busca su lugar con un resorte, más flojo hacia la punta. hz: del primero al último; peso: cuánto la tira la gravedad."""
-    def __init__(s, e, nombres, punta, hz=(4.2, 2.6), amortigua=.24, aire=1.6, peso=0.0, tope=.60, base=.40):
+    def __init__(s, e, nombres, punta, hz=(4.2, 2.6), amortigua=.24, aire=1.6, peso=0.0, tope=.60, base=.40, choca=None):
+        """choca(W, pos) -> [(centro, giro, radios)]: elipsoides que no puede atravesar (una barba y la panza)."""
         s.e, s.n = e, nombres; P = [e.P[n] for n in nombres] + [np.asarray(punta, float)]; s.L = [float(np.linalg.norm(b - a)) for a, b in zip(P[:-1], P[1:])]; s.d0 = [uni(b - a) for a, b in zip(P[:-1], P[1:])]; k = len(nombres)
-        s.hz = [mz(hz[0], hz[1], i/max(1, k - 1)) for i in range(k)]; s.ze, s.aire, s.peso, s.tope, s.base = amortigua, aire, peso, tope, base; s.reinicia()
+        s.hz = [mz(hz[0], hz[1], i/max(1, k - 1)) for i in range(k)]; s.ze, s.aire, s.peso, s.tope, s.base, s.choca = amortigua, aire, peso, tope, base, choca; s.reinicia()
     def reinicia(s): s.q = None
     def paso(s, o, W, pos, vi, n_, h, piv):
         e, K = s.e, len(s.n); A = W[e.padre[s.n[0]]]; x0 = piv(s.n[0]); Wt, X_ = [], [x0]
         for i, n in enumerate(s.n): A = A @ o.get(n, {}).get('r', I3); Wt.append(A); X_.append(X_[-1] + A @ (s.d0[i]*s.L[i]))
         if s.q is None: s.q = [x.copy() for x in X_[1:]]; s.a = [x.copy() for x in X_[1:]]; s.u = [np.zeros(3)]*K
-        dt = n_*h; ut = [np.clip((X_[i + 1] - s.a[i])/dt, -30, 30) for i in range(K)]; s.a = [x.copy() for x in X_[1:]]; G = np.array([0, -G_*s.peso, 0])
+        dt = n_*h; ch = s.choca(W, pos) if s.choca else (); ut = [np.clip((X_[i + 1] - s.a[i])/dt, -30, 30) for i in range(K)]; s.a = [x.copy() for x in X_[1:]]; G = np.array([0, -G_*s.peso, 0])
         for _ in range(n_):
             ant = x0; du = uni(Wt[0] @ s.d0[0])
             for i in range(K):
                 L = s.L[i]; om = TAU*s.hz[i]; q, u = s.q[i], s.u[i]; u = u + ((X_[i + 1] - q)*om*om + (ut[i] - u)*2*s.ze*om + (vi - u)*s.aire + G)*h; q2 = q + u*h; de = uni(Wt[i] @ s.d0[i]) if i == 0 else uni(lleva(Wt[i - 1] @ s.d0[i - 1], du) @ (Wt[i] @ s.d0[i])); d = uni(q2 - ant); co = float(np.dot(d, de)); lm = s.tope if i else s.base
                 if co < math.cos(lm): d = de*math.cos(lm) + uni(d - de*co)*math.sin(lm)
                 q2 = ant + d*L
+                for c, Rc, r_ in ch:
+                    z = Rc.T @ (q2 - c)/r_; g = float(np.linalg.norm(z))
+                    if g < 1: q2 = c + Rc @ (z/max(g, 1e-6)*r_); d = uni(q2 - ant); q2 = ant + d*L
                 if q2[1] < .03: q2[1] = .03; d = uni(q2 - ant); q2 = ant + d*L
                 s.u[i] = np.clip((q2 - q)/h, -40, 40); s.q[i] = q2; du = d; ant = q2
         ant = x0
@@ -194,6 +198,37 @@ class Inercia:
 def punta(m, P, n):
     """Hacia dónde está el bulto de una pieza, desde su pivote: sirve de vector para los resortes."""
     V_ = np.concatenate([f[0] for f in m.piezas[n]['caras']]) - P[n]; d = np.linalg.norm(V_, axis=1); return V_[d > np.percentile(d, 70)].mean(0)
+
+def estela(m, e, ine, nom, f, t0, t1, bordes, K, ancho, mat='Tajo', mat2='Brillo', dura=.13, monta=.62, barre=.55, cols=None, adorno=None):
+    """Corre el clip, junta por dónde pasó la punta entre t0 y t1 y la borda con K puntadas con punta que se montan una sobre otra: juntas son
+    una medialuna; al apagarse, cada una se afina hasta quedar en hebra. bordes(W, pos) -> (filo, adentro). Cada puntada se modela en su propio
+    marco (x adentro, y grosor, z a lo largo) para poder adelgazarla sin acortarla. cols: color de la puntada y de su filo; adorno(m, i, secciones):
+    para pegarle algo encima (estrellas, gotas)."""
+    ine.reinicia(); dt = 1/240; pts = []
+    for i in range(120): ine.paso(f(0.0), dt)
+    for i in range(int(round(t1/dt)) + 1):
+        o, W, pos = ine.paso(f(i*dt), dt)
+        if i*dt >= t0 - 1e-6: pts.append((i*dt, *(q.copy() for q in bordes(W, pos))))
+    S = np.concatenate([[0], np.cumsum([np.linalg.norm(b[1] - a[1]) for a, b in zip(pts[:-1], pts[1:])])]); S /= S[-1]; tt = np.array([q[0] for q in pts]); A = np.array([q[1] for q in pts]); B = np.array([q[2] for q in pts])
+    en = lambda M, u: np.array([np.interp(u, S, M[:, k]) for k in range(3)]); pf = lambda u: max(.05, math.sin(math.pi*min(1, u**.80))**.75); L = []
+    def marco(u): p, q = en(A, u), en(B, u); d = uni(en(A, min(1, u + .02)) - en(A, max(0, u - .02))); ad = uni(q - p - d*np.dot(q - p, d)); return p, d, ad, np.linalg.norm(q - p)
+    for i in range(K):
+        u0, u1 = max(0, (i - monta)/K), min(1, (i + 1 + monta)/K); um = (u0 + u1)/2; p, d, ad, w = marco(um); c = p + ad*w*ancho*pf(um)*.25; F = np.array([ad, np.cross(d, ad), d]).T; n = f'{nom}{i}'; m.pieza(n, c, e.raiz, .002)
+        for an, gr, mt, co in ((1.0, .012, mat, V(1, 1, 1) if cols is None else cols[0]), (.24, .020, mat2, V(1, 1, 1) if cols is None else cols[1])):
+            sec = []
+            for k in range(9):
+                s = k/8; p, d, ad, w = marco(mz(u0, u1, s)); g = max(.02, math.sin(math.pi*s**.85))**.80; w = w*ancho*pf(um)*g*an; nn = np.cross(d, ad); fi = p + ad*(1 - g)*w*.4
+                sec.append(c + (np.array([fi - ad*.02*g, fi + ad*w*.30 - d*w*barre*.2 + nn*gr*g, fi + ad*w - d*w*barre, fi + ad*w*.30 - d*w*barre*.2 - nn*gr*g]) - c) @ F)
+            m.loft(sec, co, mt, jit=0, jit_p=0)
+            if adorno and an == 1.0: adorno(m, i, sec)
+        L.append((n, c, F, float(np.interp((i + .5)/K, S, tt)), float(np.interp(min(1, (i + 1)/K), S, tt))))
+    def fx(t):
+        d = {}
+        for n, c, F, tm, tf in L:
+            u = (t - tm)/(tf - tm + dura)
+            if 0 < u < 1: k = max(0, (t - tf - .015)/(dura - .015)); g = min(1, (t - tm)/.018 + .3); d[n] = (c, F, np.array([g*max(.02, 1 - k**1.15), g*max(.10, 1 - k**2), g**.5*(1 - .40*k**2)]))
+        return d
+    return fx
 
 def _une(a, b, k, claves=('r', 't')):
     """Mezcla dos estados de una pieza."""
