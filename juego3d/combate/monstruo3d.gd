@@ -106,7 +106,8 @@ var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos
 # Los comunes, que se ven de a muchos, parten de criatura_comun.gd (la ardilla es anterior y trae lo suyo).
 const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron": "res://juego3d/combate/raton_ladron.gd",
 		"ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd", "mapache": "res://juego3d/combate/ardilla_bellotera.gd",
-		"buho": "res://juego3d/combate/buho_hechicero.gd", "cangrejo": "res://juego3d/combate/cangrejo_boxeador.gd"}
+		"buho": "res://juego3d/combate/buho_hechicero.gd", "cangrejo": "res://juego3d/combate/cangrejo_boxeador.gd",
+		"cangrejo_maestro": "res://juego3d/combate/cangrejo_maestro.gd"}
 var _kit: Node = null
 var renacido := false             # reaparece en su lugar después de derrotado (monstruos.gd): el kit puede hacer su entrada
 
@@ -229,7 +230,7 @@ func _poner_modelo(ruta: String, es_bajo: bool) -> void:
 
 
 ## Las variantes del centro usan el modelo de otro monstruo ("modelo" en monstruos.json: también decide qué material sueltan). "malla": se ven
-## con otro, porque el de su base cambió (el Búho del Rey y el nival siguen siendo el búho de cajas).
+## con otro, porque el de su base cambió (el Búho del Rey y el nival siguen siendo el búho de cajas) o porque tienen el suyo (Cangrejo gigante).
 func _id_modelo() -> String:
 	return str(datos.get("malla", datos.get("modelo", datos.get("id", ""))))
 

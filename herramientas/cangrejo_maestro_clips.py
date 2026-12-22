@@ -85,10 +85,10 @@ def p_camina(t):
     """Pasea con las manos atrás: pasos lentos, la panza va de un lado a otro y los ojos ni se mueven."""
     u = t/T_CAM; a, b = _marcha(u, S_CAM), _marcha(u + .5, S_CAM); s, c = seno(u, 1, -.21), math.cos(TAU*2*(u - .21))
     return mas(dict(MANOS_ATRAS, pies=dict(D=pie(x=.030, z=.010 + a[0], y=a[1], talon=a[2], giro_=9), I=pie(x=-.030, z=.010 + b[0], y=b[1], talon=b[2], giro_=-9)), respira=.5 + .4*seno(t, T_CAM*2), patas=dict(onda=7, fase=u)), cad=(-.020*s, -.006 + .009*c, 0), cadg=(0, 6*seno(u, 1, .04), -2.4*s), torso=(1.0*c, -9*seno(u, 1, .04), 4.4*s))
-T_COR, S_COR = .40, .32
+T_COR, S_COR = .36, .21
 def p_corre(t):
     """Los pasitos del maestro: las piernas van a mil y de la cintura para arriba no se mueve nada, con las manos atrás."""
-    u = t/T_COR; a, b = _marcha(u, S_COR, .48, .060, 22, 6), _marcha(u + .5, S_COR, .48, .060, 22, 6); c = math.cos(TAU*2*(u - .2))
+    u = t/T_COR; a, b = _marcha(u, S_COR, .48, .055, 20, 5), _marcha(u + .5, S_COR, .48, .055, 20, 5); c = math.cos(TAU*2*(u - .2))
     return mas(con(MANOS_ATRAS, cad=(0, -.062, .010), torso=(9, 0, 0), pies=dict(D=pie(x=.0, z=.0 + a[0], y=a[1], talon=a[2], giro_=4), I=pie(x=.0, z=.0 + b[0], y=b[1], talon=b[2], giro_=-4)), viento=2.6, tallos=((8, 0), (8, 0)), patas=dict(onda=12, fase=u), respira=.6, **cara_(.48, .45, 6, (-.016, 2))), cad=(0, .006*c, 0), torso=(0, 0, 1.0*seno(u)))
 T_ACA = 4.0
 def p_acaricia(t):
@@ -212,7 +212,8 @@ def p_guardia2(t):
     """En serio: las dos manos arriba, las cejas juntas y todo el peso en los pies."""
     s, r = seno(t, 1.2), seno(t, 2.4); h = .5 - .5*math.cos(TAU*t/1.2); b = parpadea(t, 1.7); a, c = GS['parp']
     return mas(dict(GS, respira=.5 + .5*s, parp=(a + (1 - a)*b, c + (1 - c)*b), patas=dict(onda=7, fase=t/1.2)), cad=(.014*r, -.006 + .012*h, .008*s), torso=(1.0*s, -3*r, 3*r), D=(.004*s, .010*seno(t, 1.2, .15), .012*s), I=(0, .010*seno(t, 1.2, .3), .008*s), pies=dict(D=dict(talon=5*h), I=dict(talon=5*h)))
-def p_corre2(t): return K.p_corre(t*K.T_COR/.62)          # la carrera de costado del alumno, con el peso de un gigante
+T_COR2 = .80
+def p_corre2(t): return K.p_corre(t*K.T_COR/T_COR2)          # la carrera de costado del alumno, con el peso de un gigante
 
 # ------------------------------------------------------------------------------ cuando le pegan
 PEGADO_M = con(PEGADO, torso=(-15, 8, 7), brazos=dict(D=golpe((.420, .700, .300), do=(.80, .45, .10), codo=(.5, -1, 0)), I=golpe((-.420, .720, .200), do=(-.80, .10, .60), codo=(.5, -1, 0))))
@@ -258,7 +259,7 @@ def clips():
     """Se arma recién acá para que K.PARA_JUEGO ya esté puesto."""
     una_ = [('Guardia_una_loop', T_GU, p_guardia), ('Lateral_una_loop', T_LAT, _lateral(GM, T_LAT, A_LAT)), ('Retrocede_una_loop', T_RET, _retro(GM, T_RET, A_RET)), ('Palmazo', T_PAL, p_palmazo), ('Gancho_una', T_GAN, p_gancho_una), ('Uppercut_una', T_UPU, p_upper_una),
             ('Pulgada', T_PUL, p_pulgada), ('Esquiva_una', T_ESQ, p_esquiva), ('Contra_una', T_CON, p_contra), ('Para', T_PAR, p_para), ('Arpon_una', K.T_ARPON, _entre(GM, p_arpon_una, K.T_ARPON)), ('Perla_una', K.T_PERLA, p_perla_una)]
-    dos = [('Se_pone_serio', T_SER, p_serio), ('Guardia_loop', T_G2, p_guardia2), ('Lateral_loop', T_LAT, _lateral(GS, T_LAT, A_LAT)), ('Retrocede_loop', T_RET, _retro(GS, T_RET, A_RET)), ('Correr_serio_loop', .62, p_corre2)]
+    dos = [('Se_pone_serio', T_SER, p_serio), ('Guardia_loop', T_G2, p_guardia2), ('Lateral_loop', T_LAT, _lateral(GS, T_LAT, A_LAT)), ('Retrocede_loop', T_RET, _retro(GS, T_RET, A_RET)), ('Correr_serio_loop', T_COR2, p_corre2)]
     dos += [(n, T, _entre(GS, f, T)) for n, T, f in (('Uno_dos', K.T_UNO, K.p_unodos), ('Gancho', K.T_GANCHO, K.p_gancho), ('Uppercut', K.T_UPPER, K.p_uppercut), ('Combo', K.T_COMBO, K.p_combo), ('Pendulo', K.T_ROLIDO, K.p_rolido), ('Cubre', K.T_CUBRE, K.p_cubre), ('Contragolpe', K.T_CONTRA, K.p_contra), ('Gancho_arpon', K.T_ARPON, K.p_arpon), ('Perla_de_marea', K.T_PERLA, K.p_perla), ('Uppercut_de_fuego', K.T_FUEGO, K.p_fuego))]
     return [('Idle_loop', T_IDLE, p_idle), ('Caminar_loop', T_CAM, p_camina), ('Correr_loop', T_COR, p_corre), ('Acaricia', T_ACA, p_acaricia), ('Lustra', T_LUS, p_lustra), ('Dormita', T_DOR, p_dormita), ('Ensena', T_ENS, p_ensena), ('Mira', T_MIRA, p_mira), ('Te_vio', T_VIO, p_te_vio)] + una_ + dos + [
             ('Golpe', T_GOL, p_golpe), ('Golpe_fuerte', T_FUE, p_golpe_fuerte), ('Aturdido_loop', K.T_ATUR, K.p_aturdido), ('Victoria', T_VICT, p_victoria), ('Burla', T_BUR, p_burla), ('Muerte', T_MUERTE, p_muerte), ('Sale', T_SALE, p_sale)]

@@ -26,6 +26,9 @@ const DUELE_CADA := 0.28             # segundos entre un respingo y otro
 # --- lo que define a cada criatura (se llena en _init)
 var v_camina := 1.0                  # bloques/s a los que el paso de Caminar calza con el suelo
 var v_corre := 2.5                   # lo mismo para Correr
+var desde_corre := 0.0               # bloques/s a los que deja de caminar y corre (0 = lo saca de las dos de arriba)
+var corre_con := "Correr"            # el clip con que corre
+var espera_pelea := ["Idle", 1.6]    # quieto en plena pelea: clip y velocidad (al acecho respira rápido)
 var gestos := {}                     # quieto y tranquilo: clip -> [qué tan seguido, sonido]
 var golpes := {}                     # su golpe normal: clip -> [segundo en que pega, qué tan seguido, sonido]
 var contacto_voz := CONTACTO         # a cuántos segundos está el golpe en esos sonidos
@@ -354,12 +357,12 @@ func _soltar() -> void:
 ## Lo que hace con las piernas cuando no está en otra cosa.
 func _andar(delta: float) -> void:
 	if _v > 0.3:
-		var limite := sqrt(v_camina * v_corre) * 1.35
+		var limite := desde_corre if desde_corre > 0.0 else sqrt(v_camina * v_corre) * 1.35
 		_corre = _v > (limite * 0.85 if _corre else limite)
 		if _corre:
-			_tocar("Correr", 0.12, clampf(_v / v_corre, 0.75, 2.0))
+			_tocar(corre_con, 0.12, clampf(_v / v_corre, 0.75, 2.0))
 			_zancada += delta * anim.speed_scale
-			if paso_sonido != "" and _zancada > anim.get_animation("Correr").length * 2.0:      # cascabelea una zancada sí y una no
+			if paso_sonido != "" and _zancada > anim.get_animation(corre_con).length * 2.0:      # cascabelea una zancada sí y una no
 				_zancada = 0.0
 				_sonar(paso_sonido, 0.0, 1.0, 10.0)
 		else:
@@ -368,7 +371,7 @@ func _andar(delta: float) -> void:
 		return
 	_corre = false
 	if _en_pelea():
-		_tocar("Idle", 0.14, 1.6)                          # al acecho: respira rápido
+		_tocar(str(espera_pelea[0]), 0.14, float(espera_pelea[1]))
 		return
 	_tocar("Idle", 0.22, 1.0)
 	_descanso -= delta

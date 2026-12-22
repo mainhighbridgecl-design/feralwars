@@ -6,7 +6,7 @@ import os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lamina_personaje import *
 NV = nivel_de('cangrejo_gigante')
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ANTES = os.path.join(RAIZ, 'arte3d/monstruos/cangrejo_gigante/modelo.glb'); GATO = os.path.join(RAIZ, 'arte3d/personajes/gato_maine_coon/quieto.glb')
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ANTES = os.path.join(RAIZ, 'arte3d/monstruos/cangrejo_antiguo/modelo.glb'); GATO = os.path.join(RAIZ, 'arte3d/personajes/gato_maine_coon/quieto.glb')
 ESCALA = 2.0          # cuánto más grande que el alumno
 
 def posar():
