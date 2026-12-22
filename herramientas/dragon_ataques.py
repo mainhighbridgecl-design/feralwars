@@ -1,16 +1,17 @@
 """Ataques extra para los dragones hechos desde el Dragón del Trueno (se prueban primero en el Trueno y después se pasan
 a los 6, que comparten cuerpo).
 
-Coletazo_giratorio (2,35 s; versión 3, más lenta para que se vea el golpe), rehecho como lo pidió el usuario: "primero el dragón tiene que salir hacia adelante
+Coletazo_giratorio (2,35 s, versión 4), rehecho como lo pidió el usuario (más lento, avanza en el aire, cola casi recta con algo de vida): "primero el dragón tiene que salir hacia adelante
 golpeando, tiene que avanzar, y la cola tiene que tratar de no doblarse tanto para que pegue directamente con la cola".
 
   0,00-0,40  carga: se agacha, se tuerce 25° al revés y la cola se empieza a enderezar
-  0,40-0,70  embestida: sale hacia adelante (30 cm) con las garras delanteras estiradas y la boca abierta, las
+  0,40-0,70  embestida: sale hacia adelante (28 cm) con las garras delanteras estiradas y la boca abierta, las
              traseras empujan desde el suelo
-  0,70-1,75  vuelta en el aire (frena cuando la cola pasa por delante, para que se lea el golpe) mientras sigue avanzando (hasta 45 cm): la cola va RECTA como un garrote (cada
-             segmento se alinea con el anterior), levantada a la altura de la cadera; al acelerar queda un poco atrás
-             y al pegar se adelanta, pero sin doblarse
-  1,75-2,35  cae 45 cm más adelante, se hunde, se pasa unos grados y vuelve; la cola recupera su curva y ondea
+  0,70-1,75  salto y vuelta en el aire SIN DEJAR DE AVANZAR (de 25 cm a 1 m, sube 15 cm); frena la vuelta cuando la
+             cola pasa por delante, para que se lea el golpe. La cola va casi recta (cada segmento se acerca a la
+             dirección del anterior, 80 %), a la altura de la cadera, pero no tiesa: lleva una onda leve que corre
+             hacia la punta. Al acelerar queda un poco atrás y al pegar se adelanta
+  1,75-2,35  cae 1 m más adelante, se hunde, se pasa unos grados y vuelve; la cola recupera su curva y ondea
 El juego tiene que mover al dragón AVANCE metros hacia adelante al terminar (el clip termina con el cuerpo adelantado).
 El golpe (la cola pasa por delante) y el avance quedan guardados en asset.extras del GLB.
 Las descargas del cuerpo (las del Coletazo original) se encienden en la carga y se apagan al caer.
@@ -29,7 +30,7 @@ RAIZ = dm.RAIZ
 NOMBRE = 'Coletazo_giratorio'
 # tiempos (s): carga, embestida hacia adelante, vuelta en el aire, caída
 T_CARGA, T_EMB, T_GIRO, LARGO = 0.40, 0.70, 1.75, 2.35
-AVANCE = 0.45            # metros que avanza (el juego tiene que mover al dragón esto al terminar)
+AVANCE = 1.00            # metros que avanza (el juego tiene que mover al dragón esto al terminar)
 GIRO_INI, GIRO_FIN = -25.0, 360.0
 GOLPE, BARRIDO = None, None   # los calcula calcular(): cuándo la cola pasa por delante
 
@@ -68,14 +69,14 @@ def pose(t):
     if t < T_EMB:
         u = (t - T_CARGA) / (T_EMB - T_CARGA)
         yaw = GIRO_INI + 15.0 * _ease(u)
-        z = -0.03 + 0.30 * _rapido(u)
+        z = -0.03 + 0.28 * u ** 1.3
         y = -0.045 + 0.09 * math.sin(0.5 * math.pi * u)
         return yaw, z, y, 8.0 - 12.0 * u, 0.0
     if t < T_GIRO:
         u = (t - T_EMB) / (T_GIRO - T_EMB)
         yaw = GIRO_INI + 15.0 + (GIRO_FIN - GIRO_INI - 15.0) * _vuelta(u)
-        z = 0.27 + (AVANCE - 0.27) * _ease(u)
-        y = 0.045 * (1 - u) - 0.035 * u + 0.10 * math.sin(math.pi * u)
+        z = 0.25 + (AVANCE - 0.25) * (1 - (1 - u) ** 1.4)      # sigue avanzando en el aire, sin frenar de golpe
+        y = 0.045 * (1 - u) - 0.035 * u + 0.15 * math.sin(math.pi * u)
         return yaw, z, y, -4.0 * (1 - u) + 3.0 * math.sin(math.pi * u), -12.0 * math.sin(math.pi * u)
     v = (t - T_GIRO) / (LARGO - T_GIRO)
     yaw = GIRO_FIN + 8.0 * math.sin(math.pi * _c(v * 1.4)) * (1 - v)
@@ -101,8 +102,8 @@ def recta(t):
     if t < T_CARGA:
         return 0.55 * _ease(t / T_CARGA)
     if t < T_GIRO:
-        return 0.55 + 0.37 * _ease((t - T_CARGA) / 0.25)
-    return 0.92 * (1 - _ease((t - T_GIRO) / 0.40))
+        return 0.50 + 0.30 * _ease((t - T_CARGA) / 0.25)
+    return 0.80 * (1 - _ease((t - T_GIRO) / 0.40))
 
 
 def retraso_cola(t):
@@ -246,6 +247,13 @@ def calcular(trueno):
                 Rp = M[:3, :3]
                 Rl = Rp.T @ dm.qmat(al) @ Rp
                 q = qmul(rot_a_q(Rl), q)
+                Mi = M @ matriz(esq.T[c], q)
+            if t < T_GIRO:
+                # la cola no queda tiesa: una onda leve que corre hacia la punta (más en la punta que en la base)
+                r = i / (len(COLA) - 1)
+                vida = (0.25 + 0.75 * r) * (0.6 + 0.4 * s)
+                q = qmul(ypr(4.5 * vida * math.sin(2 * math.pi * 1.6 * t - 0.7 * i),
+                             3.0 * vida * math.sin(2 * math.pi * 1.1 * t - 0.6 * i + 1.0), 0), q)
                 Mi = M @ matriz(esq.T[c], q)
             pon(c, 'rotation', k, q)
             M = Mi
