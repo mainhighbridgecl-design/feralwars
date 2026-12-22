@@ -1,4 +1,4 @@
-"""Lámina de diseño del Cangrejo boxeador: retrato, vistas, detalles, cómo pelea y cómo descansa, y expresiones.
+"""Lámina de diseño del Cangrejo boxeador: retrato, vistas, su equipo, sus técnicas de boxeo y sus expresiones.
 
 Uso: python3 herramientas/cangrejo_lamina.py [salida.jpg]
 """
@@ -18,19 +18,19 @@ def con_gato(F, w, h, clip, giro, altura, dist, foco, gato=(-1.5, 0, 0), vuelta=
     return st.dibujar(T, camara(giro=math.radians(giro), altura=math.radians(altura), distancia=dist, foco=foco), fov=fov, amb=taller(giro, clave), centro=(gato[0]/2, .8, 0), radio=2.4, vineta=.12)
 
 def diseno(salida, ss=3):
-    F = Foto(posar(), radio=1.30, ss=ss); V = Foto(ANTES, dict(ganancia=1.0, emision=.22), ss=ss); L = Lamina(2400, 2532, 'Nv 15', 'CANGREJO BOXEADOR', 'nuevo diseño, hecho desde cero'); fin = lambda x: 2380 - x
-    L.panel(20, 140, 1000, 1000, F(1000, 1000, 'retrato', 0, -24, 13, 3.92, (.085, .405, .08)))
-    L.panel(752, 874, 240, 240, V(240, 240, None, 0, -30, 10, 4.0, (0, .36, 0), clave=30), borde=7); L.pastilla(764, 884, 'antes', 26)
+    F = Foto(posar(), radio=1.45, ss=ss); V = Foto(ANTES, dict(ganancia=1.0, emision=.22), ss=ss); L = Lamina(2400, 2532, 'Nv 15', 'CANGREJO BOXEADOR', 'boxeador de verdad'); fin = lambda x: 2380 - x
+    L.panel(20, 140, 1000, 1000, F(1000, 1000, 'retrato', 0, -20, 11, 3.75, (.05, .655, .10)))
+    L.panel(764, 884, 240, 240, V(240, 240, None, 0, -30, 10, 4.0, (0, .36, 0), clave=30), borde=7); L.pastilla(776, 894, 'antes', 26)
     x = [1040, 1493, 1946]; w = 434
-    for i, (g, a, d, fo, tx) in enumerate(((0, 4, 3.75, (0, .52, 0), 'de frente'), (-88, 5, 3.75, (0, .50, .06), 'de perfil'))): L.panel(x[i], 140, w, 490, F(w, 490, 'frente', 0, g, a, d, fo), tx)
-    L.panel(x[2], 140, w, 490, con_gato(F, w, 490, 'frente', -14, 7, 7.0, (-.60, .98, 0), gato=(-1.40, 0, 0)), 'al lado de tu gato')
-    for i, (c, g, a, d, fo, tx) in enumerate((('retrato', -24, 3, 1.12, (-.42, .60, .42), 'Diestra, la buenaza'), ('retrato', -30, 3, 1.12, (.50, .66, .55), 'Zurda, la brava'), ('frente', 4, 8, 1.02, (.030, .885, .06), 'su entrenador'))): L.panel(x[i], 650, w, 490, F(w, 490, c, 0, g, a, d, fo, clave=30), tx)
+    for i, (c, g, a, d, fo, tx) in enumerate((('guardia', 0, 6, 3.95, (.02, .655, .05), 'en guardia'), ('guardia', -88, 6, 3.95, (0, .655, .10), 'de perfil'))): L.panel(x[i], 140, w, 490, F(w, 490, c, 0, g, a, d, fo), tx)
+    L.panel(x[2], 140, w, 490, con_gato(F, w, 490, 'guardia', -8, 7, 7.0, (-.62, .98, 0), gato=(-1.42, 0, 0)), 'al lado de tu gato')
+    for i, (c, g, a, d, fo, tx) in enumerate((('abierto', 4, 4, 1.45, (.74, .90, .24), 'guantes de cuero'), ('abierto', -30, 9, 1.98, (0, .345, .08), 'short de raso y botas'), ('guardia', 178, 16, 2.75, (.02, .84, -.10), 'la cuenta de sus nocauts'))): L.panel(x[i], 650, w, 490, F(w, 490, c, 0, g, a, d, fo, clave=30), tx)
     w = 575; x = [20, 615, 1210, 1805]
-    for i, (c, g, a, d, fo, tx, kl) in enumerate((('frente', 180, 36, 1.90, (0, .47, -.12), 'lleva la cuenta de sus nocauts', 25), ('retrato', -44, 9, 1.42, (-.42, .155, .20), 'siete botines y una bota ajena', 30), ('frente', -6, 2, 1.18, (.0, .345, .35), 'protector bucal y cinturón de vieira', 30), ('salta', -10, 6, 3.95, (0, .70, .05), 'salta la cuerda con un alga', 38))): L.panel(x[i], 1160, w, 460, F(w, 460, c, 0, g, a, d, fo, clave=kl), tx)
-    w = 459; A = (('jab', -32, 20, 4.30, (.13, .40, .46), '¡jab!'), ('gancho', 22, 4, 3.60, (.03, .60, .10), 'gancho'), ('cubre', -14, 8, 3.35, (0, .45, .10), 'se cubre'), ('esquina', -26, 13, 3.85, (0, .44, .12), 'descansa en su esquina'), ('toalla', -18, 18, 4.10, (0, .40, .14), 'nocaut: vuela la toalla'))
-    for i, (c, g, a, d, fo, tx) in enumerate(A): q = 20 + i*(w + 21); k = w if i < 4 else fin(q); L.panel(q, 1640, k, 460, F(k, 460, c, 0, g, a, d, fo), tx, tam=28)
-    w = 376; ca = (('contento', 'contento'), ('estudia', 'te estudia'), ('furioso', 'furioso'), ('sorpresa', '¡sorpresa!'), ('mareado', 'mareado'), ('nocaut', 'fuera de combate'))
-    for i, (n, tx) in enumerate(ca): q = 20 + i*(w + 21); k = w if i < 5 else fin(q); L.panel(q, 2120, k, 392, F(k, 392, n, 0, -9, 4, 2.40, (0, .64, .10)), tx, tam=28)
+    A = (('jab', 'jab', -66, 9, 3.75, (0, .72, .46)), ('directo', 'directo', 62, 9, 3.75, (0, .72, .48)), ('gancho', 'gancho', 24, 14, 3.45, (-.02, .72, .24)), ('uppercut', 'uppercut', 50, 7, 3.75, (0, .83, .20)),
+         ('higado', 'gancho al hígado', 50, 12, 3.45, (.02, .60, .30)), ('esquiva', 'esquiva', -6, 7, 3.40, (-.05, .66, .06)), ('pendulo', 'péndulo: pasa por abajo', -26, 11, 3.40, (.05, .58, .14)), ('cerrada', 'guardia cerrada', -6, 7, 3.40, (0, .68, .08)))
+    for i, (c, tx, g, a, d, fo) in enumerate(A): L.panel(x[i % 4], 1160 + 480*(i//4), w, 460, F(w, 460, c, 0, g, a, d, fo, clave=30 if g > 0 else 38), tx)
+    w = 376; ca = (('contento', 'contento'), ('estudia', 'te estudia'), ('furioso', 'furioso'), ('sorpresa', '¡sorpresa!'), ('mareado', 'mareado'), ('nocaut', 'nocaut'))
+    for i, (n, tx) in enumerate(ca): q = 20 + i*(w + 21); k = w if i < 5 else fin(q); L.panel(q, 2120, k, 392, F(k, 392, n, 0, -14, 5, 2.15, (.0, 1.00, .12)), tx, tam=28)
     L.guardar(salida)
 
 if __name__ == '__main__':
