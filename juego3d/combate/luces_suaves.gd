@@ -10,6 +10,10 @@ const TEX := {
 	"destello": preload("res://arte/efectos/destello.png"), "trazo": preload("res://arte/efectos/trazo.png"),
 	"onda": preload("res://arte/efectos/onda.png"), "anillo": preload("res://arte/efectos/anillo.png"),
 	"runas": preload("res://arte/efectos/runas.png"),
+	"fogata": preload("res://arte/efectos/fogata.png"), "gotita": preload("res://arte/efectos/gotita.png"),
+	"salpica": preload("res://arte/efectos/salpica.png"), "salpica2": preload("res://arte/efectos/salpica2.png"),
+	"burbuja": preload("res://arte/efectos/burbuja.png"), "carril": preload("res://arte/efectos/carril.png"),
+	"chorro": preload("res://arte/efectos/chorro.png"), "mancha": preload("res://arte/efectos/mancha.png"),
 }
 const PARTICULA := preload("res://juego3d/materiales/particula_luz.gdshader")
 const PLANO := preload("res://juego3d/materiales/plano_luz.gdshader")
@@ -28,6 +32,13 @@ const ORO := [[0.0, Color(1.0, 0.85, 0.45, 0.0)], [0.18, Color(1.0, 0.82, 0.40, 
 const CHISPA := [[0.0, Color(1.0, 0.95, 0.75, 1.0)], [0.4, Color(1.0, 0.66, 0.20, 1.0)], [1.0, Color(0.8, 0.12, 0.02, 0.0)]]
 const POLVO := [[0.0, Color(0.72, 0.60, 0.48, 0.0)], [0.12, Color(0.72, 0.60, 0.48, 0.42)], [1.0, Color(0.74, 0.64, 0.54, 0.0)]]
 const HUMO := [[0.0, Color(0.16, 0.11, 0.10, 0.0)], [0.2, Color(0.17, 0.12, 0.11, 0.36)], [1.0, Color(0.30, 0.25, 0.24, 0.0)]]
+## Agua (con tapa 1: es pintura). gotita, chorro y salpica ya traen su color, celeste con el borde de espuma: la rampa solo las tiñe apenas
+const AGUA := [[0.0, Color(1, 1, 1, 0.0)], [0.08, Color(1, 1, 1, 0.95)], [0.6, Color(0.92, 0.98, 1.0, 0.85)], [1.0, Color(1, 1, 1, 0.0)]]
+const ESPUMA := [[0.0, Color(0.90, 0.98, 1.0, 0.0)], [0.12, Color(0.90, 0.98, 1.0, 0.80)], [1.0, Color(0.96, 1.0, 1.0, 0.0)]]
+const GOTA := [[0.0, Color(1, 1, 1, 1.0)], [0.85, Color(1, 1, 1, 0.9)], [1.0, Color(1, 1, 1, 0.0)]]
+const BURBUJA := [[0.0, Color(0.86, 0.97, 1.0, 0.0)], [0.15, Color(0.86, 0.97, 1.0, 0.9)], [0.9, Color(0.86, 0.97, 1.0, 0.8)], [1.0, Color(1, 1, 1, 0.0)]]
+const NIEBLA := [[0.0, Color(0.78, 0.92, 1.0, 0.0)], [0.25, Color(0.78, 0.92, 1.0, 0.30)], [1.0, Color(0.9, 0.97, 1.0, 0.0)]]
+const LUZ_AGUA := [[0.0, Color(0.5, 0.9, 1.0, 0.0)], [0.2, Color(0.55, 0.92, 1.0, 0.95)], [1.0, Color(0.15, 0.55, 1.0, 0.0)]]
 
 static var _mats := {}
 static var _curvas := {}
@@ -76,13 +87,14 @@ static func mat_particula(tex: String, tapa: float) -> ShaderMaterial:
 	return _mats[k]
 
 
-static func mat_larga(tex: String, largo: float) -> ShaderMaterial:
-	var k := "l_%s_%.1f" % [tex, largo]
+static func mat_larga(tex: String, largo: float, tapa := 0.35) -> ShaderMaterial:
+	var k := "l_%s_%.1f_%.2f" % [tex, largo, tapa]
 	if not _mats.has(k):
 		var m := ShaderMaterial.new()
 		m.shader = LARGA
 		m.set_shader_parameter("textura", TEX[tex])
 		m.set_shader_parameter("largo", largo)
+		m.set_shader_parameter("tapa", tapa)
 		_mats[k] = m
 	return _mats[k]
 
@@ -173,7 +185,7 @@ static func soltar(padre: Node, pos: Vector3, d: Dictionary) -> Chorro:
 	p.mesh = quad()
 	var larga := float(d.get("larga", 0.0))
 	if larga > 0.0:
-		p.material_override = mat_larga(str(d.get("tex", "trazo")), larga)
+		p.material_override = mat_larga(str(d.get("tex", "trazo")), larga, float(d.get("tapa", 0.35)))
 		p.particle_flag_align_y = true
 	else:
 		p.material_override = mat_particula(str(d.get("tex", "suave")), float(d.get("tapa", 0.8 if str(d.get("tex", "")) == "llama" else 0.45)))
@@ -305,6 +317,44 @@ static func franja(padre: Node, desde: Vector3, hasta: Vector3, ancho: float, du
 	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
 		mi.scale = Vector3(ancho, 1.0, largo * minf(1.0, 0.25 + f * 1.4))
 		_alfa(m, color, color.a * minf(1.0, f * 5.0) * (0.75 + 0.25 * sin(f * 26.0)) * minf(1.0, (1.0 - f) * 8.0))
+	return a
+
+
+## Piso mojado, quemado...: aparece de golpe y se va secando.
+static func mancha(padre: Node, pos: Vector3, r: float, dur: float, color: Color) -> Node3D:
+	var m := _mat_plano("mancha", color, false, 1.0)
+	var a := Kit.animado(padre, pos, dur)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _piso()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.rotation.y = randf() * TAU
+	a.add_child(mi)
+	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
+		var k := r * (0.55 + 0.45 * minf(1.0, f * 14.0))
+		mi.scale = Vector3(k, 1.0, k)
+		_alfa(m, color, color.a * minf(1.0, f * 20.0) * (1.0 - smoothstep(0.45, 1.0, f)))
+	mi.scale = Vector3(r * 0.5, 1.0, r * 0.5)
+	return a
+
+
+## Aro parado en el aire, de frente a `dir`: lo que deja atrás algo que pasa muy rápido.
+static func aro(padre: Node, pos: Vector3, dir: Vector3, r0: float, r1: float, dur: float, color: Color, tex := "onda", tapa := 0.35) -> Node3D:
+	var m := _mat_plano(tex, color, false, tapa)
+	var a := Kit.animado(padre, pos, dur)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _piso()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(mi)
+	var y := dir.normalized()
+	var x := y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).normalized()
+	var base := Basis(x, y, x.cross(y))
+	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
+		var r := lerpf(r0, r1, 1.0 - pow(1.0 - f, 2.2))
+		mi.basis = base * Basis.from_scale(Vector3(r, 1.0, r))
+		_alfa(m, color, color.a * pow(1.0 - f, 1.5))
+	mi.basis = base * Basis.from_scale(Vector3(r0, 1.0, r0))
 	return a
 
 
@@ -448,10 +498,11 @@ class Cinta extends MeshInstance3D:
 	func limpiar() -> void:
 		_p.clear()
 
-	func agregar(a: Vector3, b := Vector3.INF) -> void:
+	## hace: hace cuántos segundos pasó por ahí (para meter puntos intermedios de algo que gira muy rápido).
+	func agregar(a: Vector3, b := Vector3.INF, hace := 0.0) -> void:
 		if not sigue:
 			return
-		_p.append([_t, a, b, color])
+		_p.append([_t - hace, a, b, color])
 
 	func _process(dt: float) -> void:
 		_t += dt

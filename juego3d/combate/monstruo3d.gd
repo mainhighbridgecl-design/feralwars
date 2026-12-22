@@ -105,7 +105,8 @@ var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos
 # ataques. Usan facetado.gdshader en vez del de vóxeles y no llevan los saltitos ni las inclinaciones de los demás.
 # Los comunes, que se ven de a muchos, parten de criatura_comun.gd (la ardilla es anterior y trae lo suyo).
 const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron": "res://juego3d/combate/raton_ladron.gd",
-		"ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd", "mapache": "res://juego3d/combate/ardilla_bellotera.gd"}
+		"ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd", "mapache": "res://juego3d/combate/ardilla_bellotera.gd",
+		"cangrejo": "res://juego3d/combate/cangrejo_boxeador.gd"}
 var _kit: Node = null
 var renacido := false             # reaparece en su lugar después de derrotado (monstruos.gd): el kit puede hacer su entrada
 
@@ -823,7 +824,8 @@ func _actualizar_barra() -> void:
 	_nombre.visible = visible_
 	if not visible_:
 		return
-	var arriba := _en_pantalla(float(datos["alto"]) * ALTO_BLOQUE_PX + 24.0)
+	var sube = _kit.get("sube") if _kit != null else null      # saltó: el nombre y la barra van con él
+	var arriba := _en_pantalla((float(datos["alto"]) + (float(sube) if sube != null else 0.0)) * ALTO_BLOQUE_PX + 24.0)
 	_barra.value = vida
 	_barra.position = arriba - Vector2(_barra.texture_under.get_width() * _barra.scale.x / 2.0, 0)
 	_nombre.position = arriba - Vector2(_nombre.size.x / 2.0, _nombre.size.y + 2.0)

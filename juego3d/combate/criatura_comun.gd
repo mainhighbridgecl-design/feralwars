@@ -42,6 +42,7 @@ var modelo: Node3D = null
 var anim: AnimationPlayer = null
 var esq: Skeleton3D = null
 var oculto := false                  # desapareció por un rato: sin nombre ni barra (lo mira monstruo3d.gd)
+var sube := 0.0                      # cuánto se levantó del piso saltando (bloques): el nombre y la barra suben con él
 
 var _calidad := 1
 var _pieles: Array[MeshInstance3D] = []      # de la entera a la liviana
@@ -345,6 +346,7 @@ func _soltar() -> void:
 	_nombre = ""
 	_pega = INF
 	oculto = false
+	sube = 0.0
 
 
 ## Lo que hace con las piernas cuando no está en otra cosa.

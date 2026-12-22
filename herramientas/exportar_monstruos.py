@@ -49,7 +49,7 @@ MONSTRUOS = [
     ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 17, "normal", True, 3.0),
     ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 18, "normal", True, 1.2),
     ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 19, "jefe", True, 2.0),
-    ("cangrejo", "Cangrejo", md.cangrejo, "puerto", 13, "normal", True, 2.2),
+    ("cangrejo", "Cangrejo boxeador", md.cangrejo, "puerto", 13, "normal", True, 2.2),
     ("gaviota", "Gaviota", md.gaviota, "puerto", 15, "normal", True, 3.0),
     ("pulpo", "Pulpo", md.pulpo, "puerto", 17, "jefe", True, 1.8),
     ("cabra_montes", "Cabra montés", md.cabra_montes, "montana", 17, "normal", True, 2.8),
@@ -68,6 +68,7 @@ CON_KIT = {
     "raton_ladron": 0.86,                                   # herramientas/raton_ladron_juego.py
     "ardilla_bellotera": (1.15, 0.4, 9.0),                  # herramientas/ardilla_juego.py
     "mapache": (1.15, 0.42, 9.0),                           # herramientas/mapache_juego.py (Mapache Chatarrero; lo mueve ardilla_bellotera.gd)
+    "cangrejo": (1.3, 0.45, 9.0),                           # herramientas/cangrejo_juego.py (Cangrejo boxeador)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -75,8 +76,8 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
                "montana": "p_picos", "fort": "p_fort"}
 
 # Variantes que guardan su propio modelo porque el de su base cambió: el espectral sigue siendo el mapache de cajas de antes
-# (arte3d/monstruos/mapache_espectral/), ahora que el mapache es el Chatarrero.
-MODELO_PROPIO = {"mapache_espectral": "mapache_espectral"}
+# (arte3d/monstruos/mapache_espectral/), ahora que el mapache es el Chatarrero; y el gigante, el cangrejo de cajas.
+MODELO_PROPIO = {"mapache_espectral": "mapache_espectral", "cangrejo_gigante": "cangrejo_gigante"}
 
 # continente central: id, nombre, modelo (de otro monstruo), zona, nivel, rango, agresivo, velocidad, escala, tinte
 CENTRO = [

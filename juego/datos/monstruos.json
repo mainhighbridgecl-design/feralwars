@@ -259,7 +259,7 @@
   },
   {
    "id": "cangrejo",
-   "nombre": "Cangrejo",
+   "nombre": "Cangrejo boxeador",
    "zona": "puerto",
    "zonas": [
     "puerto",
@@ -269,11 +269,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.2,
-   "alto": 0.667,
-   "radio": 0.583,
+   "alto": 1.3,
+   "radio": 0.45,
    "alcance": 1.48,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "cangrejo",
    "vida": 1030,
    "ataque": 88,
    "exp": 277
@@ -483,7 +485,7 @@
    "alcance": 1.72,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "modelo": "cangrejo",
+   "modelo": "cangrejo_gigante",
    "escala": 1.4,
    "tinte": [
     1.2,

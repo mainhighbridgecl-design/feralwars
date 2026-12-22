@@ -10,6 +10,7 @@ import math, os, subprocess, sys
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lamina_personaje import *
+NV = nivel_de('cangrejo')
 from vista import slerp
 from prismas import *
 from actor import ks, suave, lim, campana, vuela
@@ -121,7 +122,7 @@ class Rodaje:
             if not os.path.exists(r): f(r)
         s.ring, s.saco = Escena(RING), Escena(SACO); s.ixs = {n['name']: k for k, n in enumerate(s.saco.nodos)}; s.T = s.R = None
         if s.e['texto']: s.R = pastilla(f"{sum(1 for q in ESCENAS[:i + 1] if q['texto']):02d}", s.e['texto'])
-        T = Image.new('RGBA', (1000, 74), (242, 238, 252, 0)); d = ImageDraw.Draw(T); f = letra(48, 900); d.text((2, 4), 'Nv 15', font=f, fill=(*ORO, 255)); d.text((2 + d.textlength('Nv 15', font=f) + 26, 4), 'CANGREJO BOXEADOR', font=f, fill=(*CLARO, 255)); s.T = np.array(T); s.N = {}
+        T = Image.new('RGBA', (1000, 74), (242, 238, 252, 0)); d = ImageDraw.Draw(T); f = letra(48, 900); d.text((2, 4), NV, font=f, fill=(*ORO, 255)); d.text((2 + d.textlength(NV, font=f) + 26, 4), 'CANGREJO BOXEADOR', font=f, fill=(*CLARO, 255)); s.T = np.array(T); s.N = {}
 
     def _loc(s, e, t): t = t % e['rep'] if e.get('rep') and t < 2*e['rep'] else t; d = s.a.duracion(e['clip']); return s.a.locales(e['clip'], t % d if e['clip'].endswith('_loop') else min(d, max(0, t)))
     def pose(s, t):
@@ -192,7 +193,7 @@ if __name__ == '__main__':
         o.save(a[1], quality=88)
     elif a[0] == 'acciones':
         Q = [(0, 1.32), (2, 1.07), (3, .215), (4, .50), (5, .47), (6, .66), (7, .47), (8, 2.07), (9, 1.80), (10, .32), (11, .43), (12, .98), (13, .20), (15, .20), (16, .95), (17, .62), (18, 3.02), (19, 1.6), (20, .66), (22, .30), (23, .9), (24, 1.80), (25, .56), (25, 2.45), (26, 3.35)]
-        L = Lamina(2400, 1604, 'Nv 15', 'CANGREJO BOXEADOR', 'así boxea'); w, h = 456, 274; tx = {0: 'sale de la arena', 2: '¡suena la campana!', 9: 'la combinación completa', 10: 'esquiva', 13: 'avanza', 15: 'corre de lado', 22: 'le pegan fuerte', 25: '¡campeón!'}
+        L = Lamina(2400, 1604, NV, 'CANGREJO BOXEADOR', 'así boxea'); w, h = 456, 274; tx = {0: 'sale de la arena', 2: '¡suena la campana!', 9: 'la combinación completa', 10: 'esquiva', 13: 'avanza', 15: 'corre de lado', 22: 'le pegan fuerte', 25: '¡campeón!'}
         for k, (i, t) in enumerate(Q):
             r = Rodaje(i); r.R = None; r.e = dict(r.e, titulo=False, apaga=None); n = 'su cinturón' if k == 23 else tx.get(i, r.e['texto'][0].lower() + r.e['texto'][1:]); im = Image.fromarray(r.cuadro(t)); L.panel(20 + (k % 5)*(w + 20), 140 + (k//5)*(h + 18), w, h, im.crop((40, 0, 1240, 720)), n, tam=26)
         L.guardar(a[1] if len(a) > 1 else os.path.join(RAIZ, 'referencias/monstruos/cangrejo_boxeador_acciones.jpg'))
