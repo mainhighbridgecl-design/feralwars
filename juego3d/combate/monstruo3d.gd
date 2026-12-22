@@ -592,6 +592,8 @@ func _caminar(objetivo: Vector3, rapidez: float, delta: float) -> void:
 		var h0: float = mundo.superficie(c0)
 		var h1: float = mundo.superficie(c1)
 		if absf(h1 - h0) > SUBE_MAX or mundo.es_agua_o_lava(c1):
+			if _kit != null and _kit.has_method("sin_paso") and _kit.sin_paso(objetivo, rapidez * delta):
+				return                                        # el que sabe volar pasa igual
 			_destino = global_position                    # no puede pasar: busca otro lado
 			if _estado == "caza":
 				_estado = "vuelta"

@@ -12,7 +12,7 @@ extends "res://pruebas/raton_ladron.gd"
 ## Fotos: graba_godot.py fotos pruebas/buho_hechicero.tscn 1280x720 FOTOS=/carpeta "TOMAS=luna:0.8:-60:10:7,aire/rasante:1.0:60:10:9"
 ##   (animación o acción : segundos : giro : altura : distancia de la cámara [: calidad [: distancia del jugador]]; aire/ = empieza flotando).
 ## Con MUNDO=1 todo pasa en uno de los lugares del mapa donde vive (LUGAR = 1, 2, 3...). HORA = 0..1 (0.25 = mediodía).
-## Video: graba_godot.py video pruebas/buho_hechicero.tscn salida.avi 960x540 PELEA=60 [MUNDO=1]   el gato pelea solo (PELEA = segundos).
+## Video: graba_godot.py video pruebas/buho_hechicero.tscn salida.avi 960x540 PELEA=60 [MUNDO=1] [AZAR=3]   el gato pelea solo (PELEA = segundos).
 
 const TIERRA := ["luna", "tres", "murcielagos", "mordisco", "paginas", "picada", "eclipse", "esfuma"]
 const ARRIBA := ["rasante", "lanza", "plumas", "rayo", "bombazo", "estrellas"]
@@ -30,7 +30,19 @@ var _linea := ""
 var _filmando := false
 
 
+## El claro, con una meseta y un río que la prueba prende cuando los necesita.
+class Cerros extends Claro:
+	var meseta := 999                                       # desde qué z el piso está 3,6 más alto (más de lo que se puede subir caminando)
+	var rio := 999                                          # desde qué x hay cuatro bloques de agua
+	func superficie(c: Vector2i) -> float:
+		return 3.6 if c.y >= meseta else 0.0
+	func es_agua_o_lava(c: Vector2i) -> bool:
+		return super(c) or (c.x >= rio and c.x < rio + 4)
+
+
 func _init() -> void:
+	if OS.get_environment("MUNDO") == "":
+		arena = Cerros.new()
 	quien = "buho"
 	dist = 7.0
 
@@ -282,7 +294,7 @@ func _comprobar_vuelo(kit) -> void:
 		kit._hacer("rayo", 0.15)
 		await _espera(0.5)
 		if como == "golpes":
-			for i in 4:
+			for i in 5:
 				raton.recibir_golpe(int(raton.vida_max * 0.05))
 				await _espera(0.1)
 		else:
@@ -342,6 +354,17 @@ func _comprobar_vuelo(kit) -> void:
 			clips.append(kit._clip)
 		return not is_instance_valid(raton))
 	_ok(clips == ["Derribado", "Muerte"] and t > 2.5 and t < 5.0, "%s y desaparece a los %.1f s" % [str(clips), t])
+	raton = _otro()
+	kit = raton._kit
+	_acomodar(3.2)
+	await _espera(0.3)
+	kit._hacer("picada")
+	await _espera(0.95)
+	var salto: float = kit.sube
+	raton.recibir_golpe(int(raton.vida_max) + 1)
+	await _espera(0.3)
+	_ok(salto > 1.0 and kit._clip == "Derribado" and kit.sube == 0.0, "en pleno salto de la picada (a %.1f bloques) también cae primero (%s)" % [salto, kit._clip])
+	raton.free()
 	print("muere en tierra, reaparece y lo encuentra:")
 	raton = _otro()
 	kit = raton._kit
@@ -356,6 +379,38 @@ func _comprobar_vuelo(kit) -> void:
 	raton = _otro(Vector3.ZERO, {}, true)
 	kit = raton._kit
 	_ok(kit._clip == "Aparecer", "vuelve con su entrada (%s)" % kit._clip)
+
+	print("barrancos y agua:")
+	raton.free()
+	raton = _otro()
+	kit = raton._kit
+	arena.meseta = 5
+	var tierra := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	forma.shape = BoxShape3D.new()
+	forma.shape.size = Vector3(40, 3.6, 20)
+	tierra.add_child(forma)
+	tierra.position = Vector3(0, 1.8, 15)
+	arena.add_child(tierra)
+	_acomodar(8.0)
+	var vio_volar := [false]
+	t = await _hasta(26.0, func() -> bool:
+		vio_volar[0] = vio_volar[0] or kit._volando
+		return vio_volar[0] and not kit._volando and raton.global_position.z > 5.0)
+	await _espera(0.4)
+	_ok(t > 0.0 and absf(raton.global_position.y - 3.6) < 0.1 and raton._estado == "caza", "el jugador está arriba de un barranco: lo sigue volando y aterriza al lado a los %.1f s" % t)
+	actor.set("invisible", true)
+	t = await _hasta(14.0, func() -> bool: return raton._estado == "paseo")
+	actor.set("invisible", false)
+	_ok(t > 0.0 and raton.global_position.length() < 1.5 and absf(raton.global_position.y) < 0.1, "y después baja solo a su casa (%.1f s)" % t)
+	arena.meseta = 999
+	tierra.free()
+	arena.rio = 3
+	_acomodar(3.0)
+	actor.colocar(Vector3(9, 0, 0))
+	t = await _hasta(20.0, func() -> bool: return raton._estado != "caza")
+	_ok(t > 2.0 and raton.global_position.x < 3.0, "si hay agua en el medio, lo mira un rato desde la orilla y se vuelve (%.1f s)" % t)
+	arena.rio = 999
 
 	print("pelea entera contra un jugador que se queda quieto, 120 segundos (y por la mitad de la vida, enfurecido):")
 	for media in [false, true]:
@@ -430,6 +485,9 @@ func _filmar(s: float) -> void:
 	var lado := Vector3.ZERO
 	var pega := 0.0
 	var foco := centro + Vector3(0, 1.3, 0)
+	var giro := -0.72
+	if OS.get_environment("AZAR") != "":
+		seed(int(OS.get_environment("AZAR")))
 	while t < s:
 		await ultimo.listo
 		if not is_instance_valid(raton):
@@ -438,6 +496,9 @@ func _filmar(s: float) -> void:
 		t += dt
 		pega -= dt
 		var d: Vector3 = kit._plano(raton.global_position - actor.global_position)
+		if OS.get_environment("LINEA") != "" and kit._clip != _linea:
+			_linea = kit._clip
+			print("%6.2f %s (%d %%)" % [t, kit._clip, int(100.0 * raton.vida / raton.vida_max)])
 		if kit._nombre != vio:
 			vio = kit._nombre
 			corre = randf() < 0.62
@@ -455,7 +516,9 @@ func _filmar(s: float) -> void:
 			actor.atacar()
 		var quiere: Vector3 = raton.global_position.lerp(actor.global_position, 0.45) + Vector3(0, 1.4, 0)
 		foco = foco.lerp(quiere, 1.0 - exp(-3.0 * dt))
-		_mirar(foco, ang + 0.35 * sin(t * 0.12), 0.30, 8.5)
+		if d.length() > 1.2:                                    # del lado del gato y un poco al costado: a él se le ve la cara
+			giro = lerp_angle(giro, atan2(-d.x, -d.z) - 0.72, 1.0 - exp(-1.3 * dt))
+		_mirar(foco, giro, 0.27, 7.8)
 	get_tree().quit()
 
 
