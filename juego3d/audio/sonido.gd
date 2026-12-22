@@ -123,23 +123,24 @@ func jefe_suelta(n: Node) -> void:
 
 # ------------------------------------------------------------------ efectos
 
-## pos: Vector3 para sonido en el mundo (se oye más fuerte cerca de la cámara), o null para 2D.
-func efecto(nombre: String, pos: Variant = null, vol_db := 0.0, tono := 1.0, variar := 0.06) -> void:
+## pos: Vector3 para sonido en el mundo (se oye más fuerte cerca de la cámara), o null para 2D. Devuelve la voz del mundo que quedó sonando (o
+## null), por si hay que cortarla antes: para terminarla se emite su `finished`.
+func efecto(nombre: String, pos: Variant = null, vol_db := 0.0, tono := 1.0, variar := 0.06) -> AudioStreamPlayer3D:
 	var base := nombre
 	if VARIANTES.has(nombre):
 		nombre = "%s_%d" % [nombre, randi_range(1, int(VARIANTES[nombre]))]
 	var ahora := Time.get_ticks_msec() / 1000.0
 	if ahora - float(_ultimo.get(base, -1.0)) < ANTI_REPETIR:
-		return
+		return null
 	_ultimo[base] = ahora
 	var st := _stream(RUTA_EFECTO % nombre)
 	if st == null:
-		return
+		return null
 	var db := float(_vol_db.get(nombre, _vol_db.get(base, 0.0))) + vol_db
 	var t := tono * randf_range(1.0 - variar, 1.0 + variar)
 	if pos is Vector3:
 		if _voces3d >= VOCES_3D:
-			return
+			return null
 		var p := AudioStreamPlayer3D.new()
 		p.stream = st
 		p.bus = "Efectos"
@@ -155,12 +156,13 @@ func efecto(nombre: String, pos: Variant = null, vol_db := 0.0, tono := 1.0, var
 			_voces3d -= 1
 			p.queue_free())
 		p.play()
-	else:
-		var v := _voz_libre()
-		v.stream = st
-		v.volume_db = db
-		v.pitch_scale = t
-		v.play()
+		return p
+	var v := _voz_libre()
+	v.stream = st
+	v.volume_db = db
+	v.pitch_scale = t
+	v.play()
+	return null
 
 
 func _voz_libre() -> AudioStreamPlayer:
