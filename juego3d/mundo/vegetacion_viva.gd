@@ -57,7 +57,8 @@ func sembrar(pasto: Dictionary, grupos: Array, mundo) -> void:
 			var vecino: Vector2i = c+d*3
 			if mundo._arboles.has(vecino):
 				cerca = true
-				cerezo = mundo._arboles[vecino].get("especie",0)==3
+				var arbol: Dictionary = mundo._arboles[vecino]
+				cerezo = arbol.get("especie",0)==3 or (arbol.get("especie",0)==0 and arbol.alto!=8 and not arbol.get("nieve",false) and cerezal(zona.id,vecino.x,vecino.y))
 				break
 		var claro := false
 		for centro in Distribucion.CLAROS:
