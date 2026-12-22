@@ -40,6 +40,7 @@ func correr() -> void:
 	for m in d["monstruos"]:
 		if not solo.is_empty() and str(m["id"]) not in solo:
 			continue
+		vp.size = Vector2i.ONE * (TAM * 2 if m.has("kit") else TAM)      # su caja cuenta piezas escondidas (estrellas, humo): se dibuja más grande y se recorta
 		var raiz := Node3D.new()
 		vp.add_child(raiz)
 		var mat := ShaderMaterial.new()

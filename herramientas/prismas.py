@@ -468,13 +468,14 @@ class Modelo:
             c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[0], 3]
         return tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(ju[f2[:, 0]], 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3)
 
-    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None):
+    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None):
         """El modelo para el juego: una sola malla con esqueleto (cada pieza es un hueso), para dibujarlo de una vez en el celular.
 
         El color de cada cara va en COLOR_0 (bytes sRGB, ya con la base del material) y el alfa dice de qué es: 1 = pelo o piel, 0.8 =
         metal, menos de 0.55 = brilla (alfa/0.4 = fuerza). Lo pinta juego3d/materiales/facetado.gdshader.
         fuera: piezas que no van (efectos sueltos). sin_malla: van solo como hueso (puntos de donde salen efectos). bajo: parte de los
-        triángulos que se queda la segunda malla, «PielBaja», para los celulares viejos (0 = sin ella).
+        triángulos que se queda la segunda malla, «PielBaja», para los celulares viejos (0 = sin ella); o varias, {'PielMedia': .33, 'PielBaja': .10};
+        con {'_': .33, 'Pluma': 1} cada pieza se queda con la parte que se le diga. ve: qué caras se ven alguna vez (aligerar.caras_vistas).
         Para los monstruos comunes, que se ven de a muchos: sueltas = piezas que van en otra malla, «PielEfectos» (humo, estelas, monedas: el juego
         la muestra solo en los clips que la usan); niveles = [(nombre de la malla, triángulos, {pieza: peso}, tono)], en vez de `bajo`: mallas cada vez
         más livianas para cuando está lejos (peso 0 = esa pieza no va; más de 1 = conserva más detalle); ralear = (giro en radianes, lugar en
@@ -483,7 +484,8 @@ class Modelo:
         def armar(NN):
             P, N, C, J, I = [], [], [], [], []
             for n in NN:
-                for p, nor, c, mt in s.piezas[n]['caras']:
+                for k_, (p, nor, c, mt) in enumerate(s.piezas[n]['caras']):
+                    if ve is not None and not ve[n][k_]: continue
                     q = s.mats[mt]
                     if q['emis'] is not None: col = srgb(np.array(q['emis'])); al = min(.54, .4*q['fuerza'])
                     else: col = np.clip(np.asarray(color8([(*c, 1.0)])[0][:3], float)/255*srgb(np.array(q['base'])), 0, 1); al = .8 if q['met'] > .2 else 1.0
@@ -494,18 +496,20 @@ class Modelo:
         P, N, C, J, I = armar([n for n in orden if n not in sin_malla and n not in sueltas]); mallas_ = [('Piel', P, N, C, J, I)]
         for nom, total, peso, *tono in niveles or []: mallas_.append((nom, *s._aligerar(P, N, C, J, I, total, {ix[n]: w for n, w in peso.items() if n in ix}, *tono)))
         if sueltas: mallas_.append(('PielEfectos', *armar([n for n in orden if n in sueltas])))
-        if bajo > 0 and niveles is None:
+        for nom_, parte in ([] if niveles is not None else bajo.items() if isinstance(bajo, dict) else [('PielBaja', bajo)] if bajo > 0 else []):
             import fast_simplification as fs
             Q = [[], [], [], [], []]; b = 0
-            for j in np.unique(J):                                                   # pieza por pieza: se suelda, se simplifica y cada cara toma el color de la cara vieja más cercana
+            for j in np.unique(J):                                                   # pieza por pieza: se suelda, se simplifica y cada cara toma el color que gana entre las caras viejas que le quedan cerca
                 t = I[J[I[:, 0]] == j]; u, inv = np.unique(np.round(P[t.reshape(-1)], 4), axis=0, return_inverse=True); f = inv.reshape(-1, 3).astype(np.int32); f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
-                v2, f2 = (u.astype(np.float32), f) if len(f) < 24 else fs.simplify(u.astype(np.float32), f, 1 - bajo)
+                pa_ = parte.get(orden[j], parte['_']) if isinstance(parte, dict) else parte; v2, f2 = (u.astype(np.float32), f) if len(f) < 24 or pa_ >= 1 else fs.simplify(u.astype(np.float32), f, 1 - pa_)
                 if not len(f2): continue
                 ce = P[t].mean(1); tri = v2[f2]; nn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); la = np.linalg.norm(nn, axis=1); ok = la > 1e-9; tri, nn = tri[ok], nn[ok]/la[ok, None]; cm = tri.mean(1)
-                k = np.argmin(((cm[:, None] - ce[None])**2).sum(-1) + .02*(1 - (nn[:, None]*N[t[:, 0]][None]).sum(-1)), 1); m3 = len(tri)*3
+                nv = N[t[:, 0]]; cv = C[t[:, 0]].astype(np.int64); cl = (cv[:, 0]//20)*169 + (cv[:, 1]//20)*13 + cv[:, 2]//20; k = np.zeros(len(tri), int); m3 = len(tri)*3; W_ = np.array([[1/3, 1/3, 1/3], [.6, .2, .2], [.2, .6, .2], [.2, .2, .6], [.45, .45, .1], [.1, .45, .45], [.45, .1, .45]])
+                for i_ in range(len(tri)):                                                # siete puntos votan: gana el color más repetido (así no aparece un manchón por una cara chica de al lado)
+                    q_ = W_ @ tri[i_]; d_ = ((q_[:, None] - ce[None])**2).sum(-1) + .02*(1 - nv @ nn[i_]) - .05*np.minimum(0, (ce - cm[i_]) @ nn[i_]); g_ = d_.argmin(1); u_, c_ = np.unique(cl[g_], return_counts=True); g_ = g_[cl[g_] == u_[c_.argmax()]]; k[i_] = g_[d_[:, g_].min(0).argmin()]
                 for d, x in zip(Q, (tri.reshape(-1, 3), np.repeat(nn, 3, 0), np.repeat(C[t[k, 0]], 3, 0), np.full(m3, j), np.arange(b, b + m3).reshape(-1, 3))): d.append(x)
                 b += m3
-            P2, N2, C2, J2, I2 = (np.concatenate(q) for q in Q); mallas_.append(('PielBaja', P2.astype(np.float32), N2.astype(np.float32), C2, J2, I2.astype(np.uint32)))
+            P2, N2, C2, J2, I2 = (np.concatenate(q) for q in Q); mallas_.append((nom_, P2.astype(np.float32), N2.astype(np.float32), C2, J2, I2.astype(np.uint32)))
         buf = bytearray(); bv, ac = [], []
         def dato(a, tipo, comp, objetivo=None, mm=False, norm=False):
             while len(buf) % 4: buf.append(0)

@@ -103,8 +103,9 @@ const TIRO_HIELO := preload("res://juego3d/combate/tiro_hielo.gd")
 var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos; tiro_hielo.gd)
 # Criaturas facetadas con esqueleto y animaciones propias ("kit" en los datos): un solo script hace su cuerpo, sus efectos y sus
 # ataques. Usan facetado.gdshader en vez del de vóxeles y no llevan los saltitos ni las inclinaciones de los demás.
-# Los comunes, que se ven de a muchos, parten de criatura_comun.gd.
-const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron": "res://juego3d/combate/raton_ladron.gd"}
+# Los comunes, que se ven de a muchos, parten de criatura_comun.gd (la ardilla es anterior y trae lo suyo).
+const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron": "res://juego3d/combate/raton_ladron.gd",
+		"ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd"}
 var _kit: Node = null
 var renacido := false             # reaparece en su lugar después de derrotado (monstruos.gd): el kit puede hacer su entrada
 
@@ -322,6 +323,8 @@ func aplicar_red(d: Dictionary) -> void:
 func recibir_golpe(danio: int, de_bot := false) -> void:
 	if esperando_red:
 		return
+	if _estado != "ko" and _kit != null and _kit.has_method("al_recibir"):
+		danio = _kit.al_recibir(danio, de_bot)            # la ardilla a veces se tapa con la cola
 	if generacion >= 0:
 		if not de_bot and _estado != "ko":
 			if impacto_sala.is_valid():

@@ -637,4 +637,5 @@ static func texto(padre: Node, pos: Vector3, t: String, color: Color, tam := 64,
 	a.paso = func(n: Animado, f: float, _dt: float) -> void:
 		l.position.y = 0.8 * ease(f, 0.4)
 		l.modulate.a = clampf((1.0 - f) * 2.0, 0.0, 1.0)
+		l.outline_modulate.a = l.modulate.a              # si no, al irse queda el borde solo y se lee negro
 	return a
