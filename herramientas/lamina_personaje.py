@@ -21,7 +21,7 @@ def taller(cam=0.0, clave=38.0, alto=46.0, cuadricula=False):
     """cam: hacia dónde mira la cámara, en grados. clave: de qué lado viene la luz."""
     return dict(clave=(dire(cam + clave, alto), hx('fff4e2')*1.92), relleno=(dire(cam - 50, 18), hx('9fb4ff')*.36), contraluz=(dire(cam + 190, 30), hx('bcd2ff')*.62), amb=(hx('b4c4ee')*.66, hx('8a96c6')*.38), borde=hx('dfe8ff')*.22,
                 cielo=(hx('35495e'),)*4, lejos=hx('35495e'), sol=(dire(cam + 180, -60), np.zeros(3)), nubes=0.0, estrellas=0.0,
-                piso=dict(piedra=hx('5f7ca8')*.62, junta=hx('7d97d0')*.70 if cuadricula else hx('5f7ca8')*.62, oro=hx('5f7ca8'), emblema=0.0, reflejo=.02, niebla=15.0 if cuadricula else 60.0, baldosa=.62 if cuadricula else 500.0))
+                piso=dict(piedra=hx('5f7ca8')*.62, junta=hx('708bc4')*.66 if cuadricula else hx('5f7ca8')*.62, oro=hx('5f7ca8'), emblema=0.0, reflejo=.02, niebla=15.0 if cuadricula else 60.0, baldosa=.62 if cuadricula else 500.0))
 
 
 class Lamina:
@@ -45,4 +45,4 @@ class Foto:
     """Saca fotos de un .glb: foto(clip, segundo, giro, altura, distancia, foco) en grados y bloques."""
     def __init__(s, ruta, luz=LUZ_JUEGO, radio=1.15, ss=3): s.e = Escena(ruta) if isinstance(ruta, str) else ruta; s.luz, s.radio, s.ss = luz, radio, ss
     def __call__(s, w, h, clip, t, giro, altura, dist, foco, fov=26, clave=38, alto=46, centro=(0, .5, 0), sin=(), antes=None):
-        st = Estudio(w, h, ss=s.ss, R=3072); T = st.triangulos(s.e, s.e.pose(clip, t), ocultar=sin, **s.luz); return st.dibujar(T, camara(giro=math.radians(giro), altura=math.radians(altura), distancia=dist, foco=foco), fov=fov, amb=taller(giro, clave, alto), centro=centro, radio=s.radio, vineta=.12)
+        st = Estudio(w, h, ss=s.ss, R=3072); T = st.sobre_piso(st.triangulos(s.e, s.e.pose(clip, t), ocultar=sin, **s.luz)); return st.dibujar(T, camara(giro=math.radians(giro), altura=math.radians(altura), distancia=dist, foco=foco), fov=fov, amb=taller(giro, clave, alto), centro=centro, radio=s.radio, vineta=.12)

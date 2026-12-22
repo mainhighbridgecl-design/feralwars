@@ -32,5 +32,19 @@ def diseno(salida):
     for i, n in enumerate(ca): L.panel(20 + i*(w + 21), 1640, w if i < 5 else 2380 - (20 + 5*(w + 21)), 392, F(w, 392, n, .05, -14, 2, 1.62, (.01, .70, .05)), ('contenta', 'sospecha de ti', 'enojada', '¡susto!', 'mareada', 'fuera de combate')[i], tam=28)
     L.guardar(salida)
 
+#          clip            t    giro alt dist  foco                 rótulo
+ACCIONES = [('Vigila', 2.70, -14, 3, 3.0, (0, .60, 0), 'Te clava los ojos'), ('Roe', 1.42, -24, 4, 3.5, (0, .68, -.05), 'Roe y la favorita mira'), ('Carino', 2.62, -16, 3, 2.7, (.02, .60, 0), 'Le da un beso a su bellota'),
+            ('Esconde', 4.62, -40, 6, 3.6, (0, .52, .10), 'La entierra y silba'), ('Mariquita', 1.95, -10, 2, 1.75, (.0, .70, .05), 'Una mariquita en la nariz'),
+            ('Despensa', 2.40, -22, 3, 3.5, (0, .72, 0), 'Saca una bellota de la cola'), ('Rie', .52, -20, 3, 2.9, (0, .60, 0), 'Se ríe de ti'), ('Duerme_loop', 1.9, -20, 8, 2.9, (.08, .42, 0), 'Duerme tapada con la cola'), ('Caminar_loop', .66, -58, 5, 3.3, (0, .62, -.08), 'Camina a saltitos'), ('Correr_loop', .20, -66, 6, 3.7, (0, .42, -.12), 'Corre con ella en la boca'),
+            ('Te_vio', .30, -14, 0, 4.0, (0, .92, 0), '¡Te vio!'), ('Bellotazo', .67, -52, 9, 4.2, (0, .40, .46), 'Bellotazo'), ('Resorterazo', .90, 34, 4, 3.4, (0, .62, .05), 'Resorterazo'), ('Rafaga', 1.30, -10, 1, 2.9, (0, .66, 0), 'Se llena los cachetes...'), ('Rafaga', 1.98, -46, 4, 4.0, (0, .55, .42), '...y los dispara'),
+            ('Coletazo', .60, -14, 14, 4.7, (0, .40, 0), 'Coletazo'), ('Rueda', .86, -52, 8, 3.3, (0, .46, 0), 'Rueda como bellota'), ('Escudo', 1.36, 22, 5, 3.5, (0, .62, .1), 'Paraguas de cola'), ('Lluvia', 1.74, -14, 12, 4.6, (0, .62, .1), 'Lluvia de bellotas'), ('Se_esconde', 1.95, -30, 6, 3.7, (0, .48, .22), 'Se esconde... casi'),
+            ('Voltereta', .36, -54, 5, 3.8, (0, .72, 0), 'Voltereta'), ('Golpe_fuerte', .92, -24, 6, 3.0, (.08, .36, -.15), 'Le pegan fuerte'), ('Aturdida_loop', 1.0, -10, 3, 2.9, (0, .64, 0), 'Ve estrellitas'), ('Baila', .95, -8, 3, 3.3, (0, .62, 0), 'Baila cuando gana'), ('Derrotada_loop', .55, -50, 13, 2.8, (-.02, .24, -.20), 'Bandera blanca')]
+def acciones(salida, glb):
+    F = Foto(glb, radio=1.7); L = Lamina(2400, 2536, 'Nv 3', 'ARDILLA BELLOTERA', 'así se mueve (29 animaciones)')
+    for i, (c, t, g, a, d, fo, tx) in enumerate(ACCIONES): L.panel(20 + (i % 5)*473, 140 + (i//5)*477, 468 if i % 5 == 4 else 456, 457, F(468 if i % 5 == 4 else 456, 457, c, t, g, a, d, fo, clave=30 if g > 0 else 38), tx, tam=27)
+    L.guardar(salida)
+
 if __name__ == '__main__':
-    a = sys.argv[1:]; que = a[0] if a else 'diseno'; diseno(a[1] if len(a) > 1 else os.path.join(RAIZ, 'referencias/monstruos/ardilla_bellotera.jpg'))
+    a = sys.argv[1:]; que = a[0] if a else 'diseno'
+    if que == 'acciones': acciones(a[1] if len(a) > 1 else os.path.join(RAIZ, 'referencias/monstruos/ardilla_bellotera_acciones.jpg'), a[2] if len(a) > 2 else GLB)
+    else: diseno(a[1] if len(a) > 1 else os.path.join(RAIZ, 'referencias/monstruos/ardilla_bellotera.jpg'))

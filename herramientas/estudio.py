@@ -160,6 +160,20 @@ class Estudio:
             T.append(P @ m[:3, :3].T + m[:3, 3]); C.append(c*ganancia if tinte is None else c*ganancia*tinte); E.append(e*emision); M.append(me)
         return np.concatenate(T), np.concatenate(C), np.concatenate(E), np.concatenate(M)
 
+    @staticmethod
+    def sobre_piso(tris, y=0.0):
+        """Corta lo que queda bajo el piso (lo enterrado no se ve)."""
+        T, C, E, M = tris; b = T[:, :, 1] < y; n = b.sum(1)
+        if not n.any(): return tris
+        sal = [(T[n == 0], C[n == 0], E[n == 0], M[n == 0])]
+        for k in (1, 2):
+            q = np.where(n == k)[0]
+            if not len(q): continue
+            i = np.argmax(b[q] if k == 1 else ~b[q], 1); r = np.arange(len(q)); A, B, D = T[q][r, i], T[q][r, (i + 1) % 3], T[q][r, (i + 2) % 3]          # A: el vértice distinto a los otros dos
+            c = lambda P, Q: P + (Q - P)*((y - P[:, 1])/(Q[:, 1] - P[:, 1]))[:, None]; ab, ad = c(A, B), c(A, D)
+            for t in ([np.stack([A, ab, ad], 1)] if k == 2 else [np.stack([ab, B, D], 1), np.stack([ab, D, ad], 1)]): sal.append((t, C[q], E[q], M[q]))
+        return tuple(np.concatenate(x) for x in zip(*sal))
+
     def dibujar(s, tris, cam, fov=32.0, amb=ALBA, luces=(), particulas=None, planos=None, glow=1.0, corre=(0, 0), centro=(0, 1.8, 0), radio=5.2, brillo=1.0, emblema=None, vineta=.55):
         L_ = _lib(); W, H, R = s.W*s.ss, s.H*s.ss, s.R; f32 = lambda a: np.ascontiguousarray(np.asarray(a, np.float32)); ptr = lambda a: a.ctypes.data
         if isinstance(tris, list): tris = tuple(np.concatenate(q) for q in zip(*tris))

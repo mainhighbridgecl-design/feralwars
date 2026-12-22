@@ -43,14 +43,23 @@ def lugar(en, p=(0, 0, 0), g=(0, 0, 0), s=1.0): return dict(en=en, p=p, g=g, s=s
 def palma(s, dedos, cara):
     """Giro de una mano: hacia dónde apuntan los dedos y hacia dónde mira la palma. s = 1 (D) o -1 (I)."""
     f = uni(dedos); p = np.asarray(cara, float); p = uni(p - f*np.dot(f, p)); A = np.column_stack([f, p, np.cross(f, p)]); B = np.column_stack([Z_, -s*X_, np.cross(Z_, -s*X_)]); return A @ B.T
+def _lista(L):
+    L = [(1.0, L)] if isinstance(L, dict) else [q for q in L if q[0] > 1e-4]; t = sum(q[0] for q in L); return [(w/t, q) for w, q in L]
+def cadena(t, A, *pasos):
+    """Pasa de un lugar (o una mano) a otro: cadena(t, A, (desde, hasta, B), (desde, hasta, C)...)."""
+    for a, b, B in reversed(pasos):
+        if t >= b: return B if isinstance(B, dict) else B
+        if t > a:
+            i = [q[2] is B for q in pasos].index(True); ant = pasos[i - 1][2] if i else A; w = suave((t - a)/(b - a)); return [(q[0]*(1 - w), q[1]) for q in _lista(ant)] + [(q[0]*w, q[1]) for q in _lista(B)]
+    return A
 def mat(g): return g if isinstance(g, np.ndarray) and g.shape == (3, 3) else giro(*g)
 
 CONV = 13.0          # los ojos apuntan hacia los lados: esto los hace mirar al frente
 BASE = dict(raiz=(0, 0, 0), girar=(0, 0, 0), eje=(0, .42, 0), aplasta=1.0, cad=(0, 0, 0), cadg=(0, 0, 0), pecho=(0, 0, 0), cab=(0, 0, 0), cabp=(0, 0, 0), respira=.3, hombros=((0, 0, 0), (0, 0, 0)),
             pies=dict(D=pie(), I=pie()), manos=None, bellota=None, honda=None, tiro=None, mira=(0, 0), parp=(0, 0), ceno=(0, 0), bajo=(0, 0), feliz=(0, 0), abre=1.0, pup=1.0, equis=0.0, mareo=0.0,
-            cejas=((0, 0), (0, 0)), boca=0.0, lengua=0.0, cach=(1, 1), orejas=((0, 0), (0, 0)), cola=dict(), esponja=1.0, colaf=1.0, gorro=(0, 0, 0, 0), gorrog=(0, 0, 0), casco=None, gusano=0.0, bandera=0.0, bicho=None,
-            carita='A', fx={}, viento=0.0, suelto=0.0)
-COLA0 = dict(sube=0.0, lado=0.0, ladea=0.0, enrolla=0.0, tuerce=0.0, onda=5.0, fase=0.0, punta=0.0)
+            cejas=((0, 0), (0, 0)), boca=0.0, lengua=0.0, cach=(1, 1), orejas=((0, 0), (0, 0)), cola=dict(), esponja=1.0, colaf=1.0, gorro=(0, 0, 0, 0), gorrog=(0, 0, 0), gorros=1.0, casco=None, gusano=0.0, bandera=0.0, bicho=None,
+            carita='A', fx={}, viento=0.0, ritmo=dict(gusano=6.0, bandera=11.0, lengua=9.0, mareo=7.5))          # ritmo: vueltas por segundo en radianes (en los bucles, que calcen)
+COLA0 = dict(sube=0.0, lado=0.0, ladea=0.0, enrolla=0.0, tuerce=0.0, onda=5.0, fase=0.0, punta=0.0, forma=None, peso=1.0, en='Cadera')
 
 def con(b=None, **k): p = dict(BASE if b is None else b); p.update(k); return p
 
@@ -62,6 +71,7 @@ class Actor:
         s.nc = len([n for n in m.orden if n.startswith('Cola') and n[4:].isdigit()]); s.fx = [n for n in m.orden if n.startswith('Fx')]
         s.vcola = [P[f'Cola{i + 1}'] - P[f'Cola{i}'] for i in range(s.nc - 1)]; s.vcola.append(m.punta_cola - P[f'Cola{s.nc - 1}'])
         s.bola = {l: V(g*.112, 0, .095) for l, g in (('D', 1), ('I', -1))}; s.taco = {l: V(g*.104, 0, -.070) for l, g in (('D', 1), ('I', -1))}
+        P['cola'] = P[f'Cola{s.nc - 1}'].copy(); s.ant = {}
         s.palma = {l: P['Mano' + l] + V(-g*.003, 0, .029) for l, g in (('D', 1), ('I', -1))}          # centro de la palma en reposo
 
     @staticmethod
@@ -77,14 +87,15 @@ class Actor:
         W, pos, P = s.W, s.pos, s.P
         if en == 'mundo': return np.eye(3), lambda p: np.asarray(p, float)
         if en == 'bellota': return s.bR, lambda p: s.bp + s.bR @ np.asarray(p, float)
-        n = dict(pecho='Pecho', cabeza='Cabeza', cadera='Cadera', cuerpo='Cuerpo', D='ManoD', I='ManoI', gorro='Gorro').get(en, en); R, o, q = W[n], pos[n], P[n]
+        n = dict(pecho='Pecho', cabeza='Cabeza', cadera='Cadera', cuerpo='Cuerpo', D='ManoD', I='ManoI', gorro='Gorro').get(en, en); q = P[n]
+        if n in W: R, o = W[n], pos[n]
+        else: R, o = s.ant.get(n) or (W['Pecho'], pos['Pecho'] + W['Pecho'] @ (q - P['Pecho']))
         if en in 'DI': c = s.palma[en]; return R, lambda p: o + R @ (c - q + np.asarray(p, float))          # medido desde el centro de la palma
         return R, lambda p: o + R @ (np.asarray(p, float) - q)
 
     def _lugar(s, L):
         """Mezcla de uno o varios lugares: devuelve (punto, giro, escala)."""
-        if isinstance(L, dict): L = [(1.0, L)]
-        L = [q for q in L if q[0] > 1e-4]; tot = sum(q[0] for q in L); p = np.zeros(3); R = None; e = 0.0; ac = 0.0
+        L = _lista(L); tot = 1.0; p = np.zeros(3); R = None; e = 0.0; ac = 0.0
         for w, l in L:
             Rw, f = s._en(l['en']); w = w/tot; p = p + f(l['p'])*w; e += l['s']*w; Rl = Rw @ mat(l['g']); ac += w; R = Rl if R is None else mezcla_giro(R, Rl, w/ac)
         return p, R, e
@@ -98,26 +109,23 @@ class Actor:
         R = mat(p['girar']); ej = np.asarray(p['eje'], float); W['Cuerpo'] = R; pos['Cuerpo'] = np.asarray(p['raiz'], float) + ej - R @ ej; k = p['aplasta']; s.sq = np.array([k**-.5, k, k**-.5]); S['Cuerpo'] = s.sq
         s._pon('Cadera', giro(*p['cadg']), p['cad']); s._pon('Pecho', giro(*p['pecho'])); s._pon('Cabeza', giro(*p['cab']), p['cabp']); b = p['respira']
         s._pon('Panza', np.eye(3)); s._pon('Torso', np.eye(3)); S['Panza'] = np.array([1 + .022*b, 1 + .010*b, 1 + .034*b]); S['Torso'] = np.array([1 + .026*b, 1 + .014*b, 1 + .040*b])
-        s._pon('Mandibula', giro(x=p['boca'])); s._pon('Lengua', giro(x=8*math.sin(t*9))); S['Lengua'] = np.ones(3)*max(.002, p['lengua'])
+        s._pon('Mandibula', giro(x=p['boca'])); s._pon('Lengua', giro(x=8*math.sin(t*p['ritmo']['lengua']))); S['Lengua'] = np.ones(3)*max(.002, p['lengua'])
         for i, l in enumerate('DI'): s._pon('Cachete' + l, np.eye(3)); c = p['cach'][i]; S['Cachete' + l] = np.array([c, 1 + (c - 1)*.8, c])
-        s._ojos(p, t); s._piernas(p); s.bp = s.bR = None
+        s._ojos(p, t); s._piernas(p)
         # ---- bellota y brazos: si la bellota no depende de las manos se ubica antes y las manos la buscan
-        B = p['bellota']; B = [(1.0, B)] if isinstance(B, dict) else B; libre = all(l['en'] not in ('D', 'I', 'cola') for _, l in B)
-        if libre: s.bp, s.bR, s.bs = s._lugar(B)
-        for l in ('D', 'I'):
-            if p['manos'][l]['en'] == 'bellota' and s.bp is None: s._brazo(p, 'I' if l == 'D' else 'D'); s.bp, s.bR, s.bs = s._lugar(B)
-        for l in ('D', 'I'):
-            if 'Mano' + l not in W: s._brazo(p, l)
-        s.B = B
-        if s.bp is None and all(l['en'] != 'cola' for _, l in B): s.bp, s.bR, s.bs = s._lugar(B)
+        # las manos la buscan a ella y a veces ella depende de las manos o de la cola: para eso vale el lugar del instante anterior
+        s.B = B = _lista(p['bellota']); s.bp, s.bR, s.bs = s._lugar(B)
+        for l in 'DI': s._brazo(p, l); s.ant['Mano' + l] = (W['Mano' + l], pos['Mano' + l])
+        if any(l['en'] in ('D', 'I') for _, l in B): s.bp, s.bR, s.bs = s._lugar(B)
         s._honda(p)
         # ---- casco y lo que lleva puesto
         h = s.m.casco; dx = p['gorro']; s._pon('Gorro', giro(*p['gorrog']), h['e']*(dx[3]) + np.array(dx[:3], float))
+        S['Gorro'] = np.ones(3)*p['gorros']
         if p['casco'] is not None: q, Rq, e = s._lugar(p['casco']); W['Gorro'], pos['Gorro'] = Rq, q
         for n in ('Pluma', 'Bufanda', 'HojaA', 'HojaB', 'Bandolera', 'Nuez', 'TapaNuez') + tuple(n for n in s.m.orden if n.startswith('Falda')): s._pon(n, np.eye(3))
         for i, l in enumerate('DI'):
             g_ = 1 if l == 'D' else -1; a, o = p['orejas'][i]; s._pon('Oreja' + l, giro(x=-a, z=-g_*o)); q = s.m.ojo[l]; dy, an = p['cejas'][i]; s._pon('Ceja' + l, eje_giro(q['ceja'], g_*math.radians(an)), q['alt']*dy)
-        g = p['gusano']; s._pon('Gusano', giro(z=14*math.sin(t*6), y=20*math.sin(t*3.3))); S['Gusano'] = np.array([1, 1, 1])*max(.002, g); s._pon('Banderita', giro(z=26*math.sin(t*11))); S['Banderita'] = np.ones(3)*max(.002, p['bandera'])
+        g = p['gusano']; s._pon('Gusano', giro(z=14*math.sin(t*p['ritmo']['gusano']), y=16*math.sin(t*p['ritmo']['gusano'] + 1.1))); S['Gusano'] = np.array([1, 1, 1])*max(.002, g); s._pon('Banderita', np.eye(3)); W['Banderita'] = rz(math.radians(24*math.sin(t*p['ritmo']['bandera']))) @ lleva(W['Gusano'] @ s.m.asta, Y_) @ W['Gusano']; S['Banderita'] = np.ones(3)*max(.002, p['bandera'])
         for c in 'ABC': S['Cara' + c] = np.ones(3)*(1.0 if p['carita'] == c else .002)
         return s
 
@@ -125,10 +133,10 @@ class Actor:
         W, S = s.W, s.S; mx, my = p['mira']
         for i, l in enumerate('DI'):
             q = s.m.ojo[l]; g = q['s']; G = lambda a: eje_giro(q['S'], -math.radians(a)); a = p['abre']; s._pon('Ojo' + l, np.eye(3)); S['Ojo' + l] = np.array([a, s.alto*a, a]); mm = p['mira'] if np.ndim(p['mira'][0]) == 0 else p['mira'][i]
-            s._pon('Globo' + l, giro(y=lim(mm[0] - g*CONV, -34, 34)) @ G(lim(mm[1], -26, 26))); s._pon('Pupila' + l, np.eye(3)); S['Pupila' + l] = np.ones(3)*p['pup']; f = p['feliz'][i]
+            s._pon('Globo' + l, giro(y=lim(mm[0] - g*CONV, -46, 46)) @ G(lim(mm[1], -26, 26))); s._pon('Pupila' + l, np.eye(3)); S['Pupila' + l] = np.ones(3)*p['pup']; f = p['feliz'][i]
             up = s.ang['arriba'] + (-40 - s.ang['arriba'])*p['parp'][i]; lo = s.ang['abajo'] + (26 - s.ang['abajo'])*p['bajo'][i]*.55; up = up*(1 - f) - 74*f; lo = min(lo, up - 1)
             s._pon('Parpado' + l, eje_giro(q['e'], g*math.radians(p['ceno'][i]*(1 - f))) @ G(up)); s._pon('Bajo' + l, G(max(lo, -76*f - (42*p['parp'][i] + 60*(1 - p['parp'][i]))*(1 - f)))); s._pon('Risa' + l, np.eye(3)); S['Risa' + l] = np.ones(3)*max(.002, lim(f*2.5 - 1.5))
-            s._pon('Equis' + l, np.eye(3)); S['Equis' + l] = np.ones(3)*max(.002, p['equis']); s._pon('Mareo' + l, eje_giro(q['e'], g*t*7.5)); S['Mareo' + l] = np.ones(3)*max(.002, p['mareo'])
+            s._pon('Equis' + l, np.eye(3)); S['Equis' + l] = np.ones(3)*max(.002, p['equis']); s._pon('Mareo' + l, eje_giro(q['e'], g*t*p['ritmo']['mareo'])); S['Mareo' + l] = np.ones(3)*max(.002, p['mareo'])
 
     def _piernas(s, p):
         P, W, pos = s.P, s.W, s.pos
@@ -141,12 +149,15 @@ class Actor:
             W['Muslo' + l] = s._marco(E - H, lat) @ s._marco(v1, X_).T; pos['Muslo' + l] = H; W['Pantorrilla' + l] = s._marco(F - E, lat) @ s._marco(v2, X_).T; pos['Pantorrilla' + l] = E; W['Pie' + l] = Rf; pos['Pie' + l] = F
 
     def _brazo(s, p, l):
-        P, W, pos = s.P, s.W, s.pos; g = 1 if l == 'D' else -1; q = p['manos'][l]; Rw, f = s._en(q['en']); T = f(q['p']); Hr = pos['Pecho'] + W['Pecho'] @ (P['Brazo' + l] - P['Pecho'] + np.asarray(p['hombros'][0 if l == 'D' else 1], float))
+        P, W, pos = s.P, s.W, s.pos; g = 1 if l == 'D' else -1; Q = _lista(p['manos'][l]); T, c = np.zeros(3), np.zeros(3)
+        for w, q in Q: T = T + s._en(q['en'])[1](q['p'])*w; c = c + np.asarray(q['codo'], float)*w
+        Hr = pos['Pecho'] + W['Pecho'] @ (P['Brazo' + l] - P['Pecho'] + np.asarray(p['hombros'][0 if l == 'D' else 1], float))
         v1, v2 = P['Antebrazo' + l] - P['Brazo' + l], P['Mano' + l] - P['Antebrazo' + l]; la, lb = np.linalg.norm(v1), np.linalg.norm(v2); fal = np.linalg.norm(T - Hr) - (la + lb)*.94
-        H = Hr + uni(T - Hr)*lim(fal*.6, 0, .034)          # el hombro acompaña cuando la mano va lejos
-        c = q['codo']; E, F = s._dos(H, T, la, lb, W['Pecho'] @ np.array([g*c[0], c[1], c[2]])); lat = W['Pecho'] @ X_
-        W['Brazo' + l] = s._marco(E - H, lat) @ s._marco(v1, X_).T; pos['Brazo' + l] = H; Rb = s._marco(F - E, lat) @ s._marco(v2, X_).T; W['Antebrazo' + l] = Rb; pos['Antebrazo' + l] = E
-        W['Mano' + l] = (Rb if q['g'] is None else Rw @ mat(q['g'])) @ giro(*q['gl']); pos['Mano' + l] = F
+        H = Hr + uni(T - Hr)*lim(fal*.6, 0, .040)          # el hombro acompaña cuando la mano va lejos
+        E, F = s._dos(H, T, la, lb, W['Pecho'] @ np.array([g*c[0], c[1], c[2]])); lat = W['Pecho'] @ X_
+        W['Brazo' + l] = s._marco(E - H, lat) @ s._marco(v1, X_).T; pos['Brazo' + l] = H; Rb = s._marco(F - E, lat) @ s._marco(v2, X_).T; W['Antebrazo' + l] = Rb; pos['Antebrazo' + l] = E; R, ac = None, 0.0
+        for w, q in Q: Ri = (Rb if q['g'] is None else s._en(q['en'])[0] @ mat(q['g'])) @ giro(*q['gl']); ac += w; R = Ri if R is None else mezcla_giro(R, Ri, w/ac)
+        W['Mano' + l] = R; pos['Mano' + l] = F
 
     def _honda(s, p):
         W, pos, P, h = s.W, s.pos, s.P, s.m.honda
@@ -166,7 +177,10 @@ class Actor:
         for i in range(n):
             k = i/(n - 1); en = c['enrolla']; en = en(k) if callable(en) else en; tu = c['tuerce']; tu = tu(k) if callable(tu) else tu; on = c['onda']*(.35 + k)
             if i: A = A @ giro(x=en + on*.30*math.sin(TAU*(2*c['fase'] - k*.7)) + (c['punta'] if i >= n - 2 else 0), y=tu + on*math.sin(TAU*(c['fase'] - k*.62)))
-            Rs.append(A); x = x + A @ s.vcola[i]; pts.append(x)
+            B = A
+            if c['forma'] is not None and c['peso'] > 0:          # forma exacta: (rumbo, altura) en grados de cada tramo; rumbo 0 = atrás, + = hacia la izquierda (I)
+                yw, el = c['forma'](k); v = s.vcola[i]; el0 = math.degrees(math.atan2(v[1], -v[2])); w_ = on*math.sin(TAU*(c['fase'] - k*.62)); F_ = (s.W[c['en']] if c['en'] else np.eye(3)) @ giro(y=yw + w_) @ giro(x=el - el0); B = mezcla_giro(A, F_, c['peso'])
+            Rs.append(B); x = x + B @ s.vcola[i]; pts.append(x)
         return pts, Rs
 
 
@@ -179,7 +193,7 @@ class Resortes:
             q = np.concatenate([f[0] for f in m.piezas[n]['caras']]) - P[n]; d = np.linalg.norm(q, axis=1); L.append((n, q[d > np.percentile(d, 65)].mean(0), hz, ze, tope, aire, peso, r))
         n, v, hz, ze, tope, aire, peso, r = zip(*L); v = np.array(v, float); om = TAU*np.array(hz, float)
         s.g = dict(n=n, v=v, L=np.linalg.norm(v, axis=1), k=om**2, c=2*np.array(ze)*om, lim=np.radians(tope), aire=np.array(aire, float), peso=np.array(peso, float), r=np.array(r, float)); s.hz, s.ze = cola; s.reinicia()
-    def reinicia(s): s.g['q'] = None; s.cq = None; s.r1 = {}
+    def reinicia(s): s.a.ant = {}; s.g['q'] = None; s.cq = None; s.r1 = {}
 
     def _paso(s, g, Wp, x, R, viento, dt):
         Wt = np.einsum('nij,njk->nik', Wp, R); d = np.einsum('nij,nj->ni', Wt, g['v']); qt = x + d
@@ -205,13 +219,15 @@ class Resortes:
         X, Rs = e._cola(p, t); n = e.nc; f_ = max(.02, p['colaf']); esp = p['esponja']; G = np.array([0, -9.0, 0])
         if s.cq is None: s.cq = [x.copy() for x in X[1:]]; s.c0 = [x.copy() for x in X[1:]]; s.cu = [np.zeros(3)]*n
         ut = [(X[i + 1] - s.c0[i])/dt for i in range(n)]; s.c0 = [x.copy() for x in X[1:]]
+        cc = pos['Cabeza'] + W['Cabeza'] @ (e.m.cabeza_c - P['Cabeza']); rc = p.get('choque', .30)          # la cola no atraviesa la cabeza
         for _ in range(ny):
             ant = X[0]; du = uni(Rs[0] @ e.vcola[0])
             for i in range(n):
-                k = i/(n - 1); om = TAU*(s.hz*(1 - .42*k)); q, u = s.cq[i], s.cu[i]; L = float(np.linalg.norm(e.vcola[i])); r = .135*esp*(1 - .35*abs(k - .5)*2)
+                k = i/(n - 1); om = TAU*(s.hz*(1 - .42*k)); q, u = s.cq[i], s.cu[i]; L = float(np.linalg.norm(e.vcola[i])); r = .135*esp*(1 - .35*abs(k - .5)*2)*p['cola'].get('suelo', 1.0)
                 u = u + ((X[i + 1] - q)*om*om*f_ + (ut[i] - u)*2*s.ze*om*math.sqrt(f_) + (vi - u)*(.8 + 3*(1 - f_)) + G*(1 - f_)*1.4)*h; q2 = q + u*h; d = uni(q2 - ant); co = float(np.dot(d, du)); lm = .95
                 if co < math.cos(lm): ej = uni(d - du*co); d = du*math.cos(lm) + ej*math.sin(lm)
-                q2 = ant + d*L
+                q2 = ant + d*L; w = q2 - cc; dw = float(np.linalg.norm(w))
+                if dw < rc: q2 = cc + w/max(dw, 1e-6)*rc; q2 = ant + uni(q2 - ant)*L
                 if q2[1] < r: y = max(-L*.98, min(L*.98, r - ant[1])); ho = np.array([d[0], 0, d[2]]); hn = np.linalg.norm(ho); q2 = ant + np.array([0, y, 0]) + (ho/hn if hn > 1e-6 else np.array([0, 0, -1.0]))*math.sqrt(L*L - y*y); s.cu[i] = (q2 - q)/h*np.array([.8, 0, .8])
                 else: s.cu[i] = (q2 - q)/h
                 s.cq[i] = q2; du = uni(q2 - ant); ant = q2
@@ -219,8 +235,8 @@ class Resortes:
         for i in range(n): nm = f'Cola{i}'; W[nm] = lleva(Rs[i] @ e.vcola[i], s.cq[i] - ant) @ Rs[i]; pos[nm] = ant; S[nm] = np.ones(3)*(1 + (esp - 1)*(.55 + .45*math.sin(math.pi*min(1, (i + 1)/n)))); ant = s.cq[i]
         e._pon('Cartel', np.eye(3)); S['Cartel'] = 1/S['Cola4']
         # ---- la bellota que sostiene con la cola se ubica recién ahora
-        W['cola'], pos['cola'], P['cola'] = W[f'Cola{n - 1}'], pos[f'Cola{n - 1}'], P[f'Cola{n - 1}']
-        if e.bp is None or any(l['en'] == 'cola' for _, l in e.B): e.bp, e.bR, e.bs = e._lugar(e.B)
+        W['cola'], pos['cola'] = W[f'Cola{n - 1}'], pos[f'Cola{n - 1}']; e.ant['cola'] = (W['cola'], pos['cola'])
+        if any(l['en'] == 'cola' for _, l in e.B): e.bp, e.bR, e.bs = e._lugar(e.B)
         W['Bellota'], pos['Bellota'] = e.bR, e.bp; S['Bellota'] = np.ones(3)*max(.002, e.bs)
         for c in 'ABC': e._pon('Cara' + c, np.eye(3))
         # ---- casco: salta un poco cuando el cuerpo frena de golpe; panza y cachetes rebotan
@@ -259,6 +275,30 @@ class Resortes:
         return o
 
 
+def _sin_viajes(out, piezas, bucle, salto=.45):
+    """Los efectos aparecen y se van en su sitio: mientras están escondidos esperan donde van a salir (si no, el motor los hace viajar
+    desde su escondite entre un cuadro y otro). Si uno se reutiliza en otro lugar, se esconde en el cambio."""
+    N = len(out) - (1 if bucle else 0); ve = lambda o: float(np.max(o.get('s', 1.0))) > .004
+    for n in piezas:
+        F = [dict(out[i][n]) for i in range(N)]; vis = [ve(o) for o in F]
+        if not any(vis): continue
+        for i in range(N - (0 if bucle else 1)):
+            j = (i + 1) % N
+            if vis[i] and vis[j] and np.linalg.norm(np.asarray(F[i]['t']) - F[j]['t']) > salto: F[i]['s'] = .002; F[j]['s'] = .002
+        V_ = [ve(o) for o in F]; G = [dict(o) for o in F]
+        for i in range(N):
+            if 't' in F[i] and vis[i]: continue
+            a = b = None
+            for q in range(1, N):
+                j, k = i + q, i - q
+                if a is None and (bucle or j < N) and vis[j % N]: a = (q, j % N)
+                if b is None and (bucle or k >= 0) and vis[k % N]: b = (q, k % N)
+                if a or b: break
+            c = a or b
+            if c: G[i]['t'], G[i]['r'] = F[c[1]]['t'], F[c[1]]['r']
+        for i in range(N): out[i][n] = G[i]
+    if bucle: out[-1] = out[0]
+
 def hornear(m, res, nombre, T, f, fps=30, sub=4):
     """Simula el clip entero (los bucles, varias vueltas para que calcen) y lo deja listo para escribir."""
     k = max(2, int(round(T*fps))); dt = T/k/sub; res.reinicia(); out = []
@@ -275,7 +315,8 @@ def hornear(m, res, nombre, T, f, fps=30, sub=4):
         for i in range(k*sub):
             u = (i + 1)/(k*sub)*T; o = res.paso(f(u), u, dt)
             if (i + 1) % sub == 0: out.append(o)
-    m.clip(nombre, T, lambda t: out[min(k, int(round(t/T*k)))], fps)
+    _sin_viajes(out, res.a.fx, bucle=nombre.endswith('_loop')); Tr = k/fps          # la duración calza justo con los cuadros
+    m.clip(nombre, Tr, lambda t: out[min(k, int(round(t/Tr*k)))], fps)
 
 
 # ------------------------------------------------------------------------------ efectos facetados
@@ -304,3 +345,7 @@ def vuela(t, t0, p0, v0, g=9.0, rebota=.42, piso=.05, giro_=(500, 200, 0), roce=
             if v[1] < -.35: v = np.array([v[0]*roce, -v[1]*rebota, v[2]*roce]); w *= .6
             else: v = np.array([v[0]*(1 - 3.5*h), 0.0, v[2]*(1 - 3.5*h)]); w = min(w, math.hypot(v[0], v[2])*1.6)
     return x, giro(giro_[0]*a, giro_[1]*a, giro_[2]*a)
+
+def cae(t, t0, p0, v0, final=(0, 0, 0), piso=.05, tarda=.9, **k):
+    """Como vuela(), pero al ir frenando se acomoda en el giro "final". Devuelve (posición, giro)."""
+    x, R = vuela(max(t, t0 + 1e-4), t0, p0, v0, piso=piso, **k); return x, mezcla_giro(R, mat(final), sube(t, t0 + tarda*.45, t0 + tarda))

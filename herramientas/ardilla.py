@@ -148,9 +148,11 @@ def piernas(m):
         m.pieza('Pie' + l, tob, 'Pantorrilla' + l)
         m.loft([ovalo(V(s*x, y, z), X*s, Y, w, a, b, n=8, p=2.4) for z, x, y, w, a, b in ((-.076, .103, .032, .017, .015, .019), (-.058, .103, .036, .032, .029, .032), (-.012, .105, .036, .037, .031, .033), (.048, .110, .031, .042, .026, .029), (.104, .115, .026, .047, .021, .024), (.134, .117, .023, .040, .015, .020))],
                lambda u, k, c, n: G0 if n[1] > .55 else (G1 if n[1] > -.4 else G2))
+        for x, z, r, ap in ((.112, .088, .026, .80), (.104, -.036, .021, 1.05)): m.gema(V(s*x, .0055, z), -Y, r, .0040, ROSA, 'Pelo', n=8, h2=.006, arriba=Z, aplana=ap)          # almohadillas
         for i in range(4):          # dedos con uñita
             f = (i - 1.5)/1.5; p0 = V(s*.117 + s*.034*f, .021, .124 - .010*abs(f)); d = uni(V(s*.20*f, -.04, 1))
             m.hueso(p0, p0 + d*.052, [(0, .011, .013, .012), (.45, .0135, .0145, .0135), (.85, .011, .011, .011), (1.0, .005, .006, .006)], [G0, G1], n=6, p=2.2)
+            m.gema(p0 + d*.026 - V(0, .0125, 0), -Y, .0095, .0024, ROSA, 'Pelo', n=6, h2=.004, arriba=Z)
             m.mechon(p0 + d*.046 + V(0, .001, 0), uni(d + V(0, -.25, 0)), .022, .0056, .0060, G2, OJO, perfil=((0, 1), (1, 0)))
 
 def brazos(m):
@@ -269,7 +271,7 @@ def color_cabeza(u, k, c, n):
     return mz(R3, R1, min(1, max(0, .45 + .5*n[1] + 1.2*z)))
 
 def cabeza(m):
-    m.pieza('Cabeza', (0, .528, .012), 'Pecho')
+    m.cabeza_c = HC + V(0, .02, 0); m.pieza('Cabeza', (0, .528, .012), 'Pecho')
     m.loft([ovalo(HC + V(0, dy, z), X, Y, w, a, b, n=16, p=2.15) for z, w, a, b, dy in CRANEO], color_cabeza)
     # hocico: por abajo es el paladar
     m.loft([ovalo(HC + V(0, y, z), X, Y, w, a, b, n=10, p=2.2) for z, y, w, a, b in ((.130, -.052, .094, .064, .056), (.182, -.054, .080, .056, .048), (.214, -.056, .056, .044, .036), (.230, -.056, .030, .027, .022))], lambda u, k, c, n: BOCA if n[1] < -.72 and abs(c[0]) < .05 else mz(C1, C0, .5 + .5*n[1]))
@@ -308,7 +310,7 @@ def ojos(m):
             return BLANCO*(.80 + .20*min(1, max(0, .7 - 1.6*y))) if a > 38.4 else (I3 if a > 32.5 else mz(I1, I0, min(1, max(0, -y*2.6))) if y < 0 else mz(I1, I2, min(1, y*2.9)))
         m.pieza('Ojo' + l, c, 'Cabeza')          # los dos brillos quedan quietos, como el reflejo del cielo
         for a, b, r in ((-15, 21, .0150), (16, -15, .0068)): d = uni(e + S*math.tan(math.radians(a)) + N*math.tan(math.radians(b))); m.gema(c + d*RO*1.010, d, r, .0012, C0, 'Brillo', n=7, h2=.002, arriba=N)
-        m.pieza('Globo' + l, c, 'Ojo' + l); casquete((88, 62, 40, 37, 31, 20), RO, pinta)
+        m.pieza('Globo' + l, c, 'Ojo' + l); casquete((106, 84, 62, 40, 37, 31, 20), RO, pinta)
         m.pieza('Pupila' + l, c + e*RO*1.010, 'Globo' + l); casquete((20.5, 13, 6), RO*1.010, NEGRO)
         def tapa(r, lado, col):          # párpado: cuarto de esfera con el borde en 0 grados
             pt = lambda th, ph: c + (S*math.cos(th) + (e*math.cos(ph) + N*math.sin(ph))*math.sin(th))*r; TH = np.radians(np.linspace(6, 174, 10)); PH = np.radians((0, 21, 42, 63, 86, 116, 150))*lado
@@ -439,8 +441,8 @@ def bandolera(m):
     m.tubo([q(u) for u in (0, .22, .44, .66, .84)], [.0085, .0098, .0090, .0100, .0092], lambda u, k_, x, n_: rgb('#b9e05a') if int(u*4) % 2 else rgb('#d9f28a'), n=7); h = q(1.0); m.gema(h, uni(s + n*.4), .0145, .0140, rgb('#d9f28a'), 'Pelo', n=8, h2=.012, arriba=n)
     for t in (1, -1): m.gema(h + n*.0095 + s*.0055 + d*t*.0066, uni(n + s*.3), .0066, .0040, BLANCO, 'Pelo', n=7); m.gema(h + n*.0130 + s*.0052 + d*t*.0058, uni(n + s*.2), .0034, .0022, NEGRO, 'Pelo', n=5)
     m.tubo([h + n*.0128 - s*.0035 + d*x + s*y for x, y in ((-.0060, .0010), (0, -.0020), (.0060, .0010))], [.0012, .0018, .0012], T1, n=4, jit=0)
-    f = q(.70) + n*.010; m.pieza('Banderita', f, 'Gusano', escala=.002); m.tubo([f - s*.012, f + s*.056], [.0024, .0020], K1, n=4); A = f + s*.054          # la bandera blanca
-    for sg in (1, -1): Q = np.array([A, A - s*.030, A - s*.027 + d*.036 + n*.004, A - s*.003 + d*.040 - n*.003]); nn = uni(Modelo._normal(Q)); m.cara(Q if sg > 0 else Q[::-1], nn*sg, BLANCO, 'Pelo')
+    f = q(.70) + n*.010; m.asta = s; m.pieza('Banderita', f, 'Gusano', escala=.002); m.tubo([f - s*.016, f + s*.062, f + s*.128], [.0036, .0032, .0026], K1, n=5); A = f + s*.126          # la bandera blanca
+    for sg in (1, -1): [(lambda Q: (lambda nn: m.cara(Q if sg > 0 else Q[::-1], nn*sg, BLANCO, 'Pelo'))(uni(Modelo._normal(Q))))(np.array([A + d*x0 + n*z0, A - s*.066 + d*x0 + n*z0, A - s*.064 + d*x1 + n*z1, A - s*.002 + d*x1 + n*z1])) for x0, z0, x1, z1 in ((0, 0, .030, .008), (.030, .008, .060, -.003), (.060, -.003, .088, .006))]
 
 def cinturon(m):
     m.en('Cadera'); y0 = .268; trenza(m, V(0, y0, .002), .180, .168, 8, .0092, (L0, L2), n=26, dy=lambda a: -.006*math.cos(a), lado=4)
@@ -503,8 +505,8 @@ def efectos(m):
     for i in range(3): chico(f'FxZeta{i}'); m.caja(o + V(0, .034, 0), X, Y, Z, (.034, .0085, .008), BLANCO); m.caja(o - V(0, .034, 0), X, Y, Z, (.034, .0085, .008), BLANCO); d = uni(V(.052, .060, 0)); m.caja(o, d, uni(np.cross(Z, d)), Z, (.040, .0085, .0078), BLANCO)
     chico('FxGota'); m.loft([ovalo(o + V(0, y, 0), X, Z, r, r, n=7, p=2) for y, r in ((-.026, .006), (-.018, .016), (-.004, .018), (.014, .010), (.036, .001))], [A1, A0, BLANCO], 'Nuez', jit=0)
     for i in range(FX['Arco']):          # barrido: tramos de un aro que aparecen uno tras otro
-        chico(f'FxArco{i}'); w = .5 + .5*(i/(FX['Arco'] - 1)); a0, a1 = TAU*.030, TAU*.094; Q = []
-        for j in range(5): a = mz(a0, a1, j/4); d = V(math.sin(a), 0, math.cos(a)); f = w*math.sin(math.pi*(.22 + .56*j/4)); Q.append(np.array([o + d*(.80 + .055*f), o + d*.80 + V(0, .020*f, 0), o + d*(.80 - .055*f), o + d*.80 - V(0, .020*f, 0)]))
+        chico(f'FxArco{i}'); w = 1.0; a0, a1 = TAU*.004, TAU*.121; Q = []
+        for j in range(7): a = mz(a0, a1, j/6); d = V(math.sin(a), 0, math.cos(a)); f = w*math.sin(math.pi*(.16 + .68*j/6)); Q.append(np.array([o + d*(.98 + .070*f), o + d*.95 + V(0, .022*f, 0), o + d*(.98 - .115*f), o + d*.95 - V(0, .022*f, 0)]))
         m.loft(Q, C0, 'Brillo' if i % 3 != 1 else 'FxNaranja', jit=0, jit_p=0)
 
 
