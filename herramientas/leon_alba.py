@@ -2,7 +2,7 @@
 
 El amanecer sale en su melena: blanca de luz junto a la cara, oro, naranja, coral y, en lo más hondo, el violeta de la
 noche que se va. Cuerpo de león de verdad (pecho hondo, cintura recogida, músculos por secciones), zarpas de cinco dedos
-con garras de oro, medio sol de rayos flotando sobre los hombros y vetas de luz en hombros y ancas. La melena sigue por el lomo
+con garras de oro, medio sol de rayos flotando sobre los hombros y vetas de luz en las patas. La melena sigue por el lomo
 y todo el cuerpo de atrás lleva pelaje en capas (al usuario no le gustaron las piezas de metal ahí: solo pelo). Los ojos son una
 luz blanca sin pupila; al atacar los tapa la pieza «Furia», roja.
 
@@ -207,11 +207,19 @@ def pelo_ancas(m):
     az = m.az; fl = []; z0 = -3.4
     for sg in (1, -1):
         l = 'D' if sg > 0 else 'I'
-        for ro, g0, g1, n_, L in ((.64, 96, 262, 7, .36), (.88, 72, 256, 10, .40)):          # medialunas de pelo
-            for k in range(n_):
-                g = g0 + (g1 - g0)*k/(n_ - 1); q = en_anca(m, sg, ro, g)
-                if q: a = math.radians(g); fl.append(('Grupa', q, V(sg*.08, -.62 - .10*math.sin(a), -.80 + .10*math.cos(a)), L, .122, .060, mz(P3, P2, .55), mz(P1, P0, .3)))
-        for y, xs, L, cc in ((1.92, (.10, .30, .48), .38, (P2, P1)), (1.74, (.20, .38, .55), .40, (P3, P1)), (1.54, (.12, .30, .47, .64), .42, (mz(P3, M1, .3), P1)), (1.35, (.22, .39, .55, .70), .42, (mz(P3, M2, .35), mz(P1, M1, .5))), (1.17, (.32, .47, .62, .76), .40, (mz(P3, M2, .75), M1)), (1.00, (.38, .52, .66, .79), .36, (mz(M2, M3, .35), mz(M1, M2, .3))), (.84, (.46, .59, .72), .30, (M3, M2))):
+        for k in range(10):                                        # borde de arriba y de atrás del anca
+            g = 72 + 184*k/9; q = en_anca(m, sg, .88, g); a = math.radians(g)
+            if q: fl.append(('Grupa', q, V(sg*.08, -.62 - .10*math.sin(a), -.80 + .10*math.cos(a)), .40, .122, .060, mz(P3, P2, .55), mz(P1, P0, .3)))
+        TR = ('Costillas', 'Panza', 'Grupa', 'MusloTrasera' + l)
+        for f, y in enumerate((1.98, 1.79, 1.60, 1.41, 1.22, 1.05)):          # costado, anca y muslo: mechones largos en filas parejas
+            u = f/5; Zs = [-.02 - .19*k - .095*(f % 2) for k in range(11)]; H = {pz: m.pegar([pz], [(sg*1.9, y, z) for z in Zs], [(-sg, 0, 0)]*11) for pz in TR}
+            for k, z in enumerate(Zs):
+                op = [(abs(h[k][0][0]), pz, h[k]) for pz, h in H.items() if h[k] and abs(h[k][0][0]) > .34]
+                if not op: continue
+                _, pz, q = max(op, key=lambda w: w[0])
+                if (y < 1.12 and (z < -1.40 or not pz.startswith('Muslo'))) or (y > 1.70 and z > -.75): continue
+                n = uni(q[1]*.6 + V(sg*.6, .05, 0)); fl.append((pz, (q[0], n), V(sg*.03, -.72, -.70), .48 - .06*u, .128, .058, mz(P3, M2, .10), mz(P1, M1, .20), .11))
+        for y, xs, L, cc in ((1.92, (.10, .30, .48), .38, (P2, P1)), (1.74, (.20, .38, .55), .40, (P3, P1)), (1.54, (.12, .30, .47, .64), .42, (mz(P3, M1, .3), P1)), (1.35, (.22, .39, .55, .70), .42, (mz(P3, M2, .20), mz(P1, M1, .30))), (1.17, (.32, .47, .62, .76), .40, (mz(P3, M2, .30), mz(P1, M1, .45))), (1.00, (.38, .52, .66, .79), .36, (mz(P3, M2, .40), mz(P1, M1, .55))), (.84, (.46, .59, .72), .30, (mz(P3, M2, .50), mz(P1, M1, .65)))):
             for x in xs:
                 q = m.pegar(['Grupa', 'MusloTrasera' + l], [(sg*x, y, z0)], [(0, 0, 1)])[0]
                 if q and q[0][2] < -1.05: fl.append((('Grupa' if y > 1.30 else 'MusloTrasera' + l), (q[0], uni(q[1] + V(sg*.25*x, .1, -.35))), V(sg*(.04 + .20*x), -1, -.05), L, .112, .062, cc[0], cc[1]))
@@ -219,8 +227,8 @@ def pelo_ancas(m):
     for j, (n_, r, t, L) in enumerate(((11, .245, .02, .44), (9, .160, .08, .42))):
         for k in range(n_):
             a = 2*math.pi*(k + .5*j)/n_ + math.pi/2; o = S*math.cos(a) + N*math.sin(a); fl.append(('Grupa' if j == 0 else 'Cola0', (c + dq*t + o*r, uni(o - dq*.25)), dq + o*.10 - Y*.12, L, .112, .058, mz(P3, P2, .4), P1))
-    for pz, (p, n), d, L, w, t, c0, c1 in fl:
-        d = uni(d - n*np.dot(d, n)); m.en(pz); m.mechon(p - n*.045, d + n*.18, L*(1 + az.uniform(-.07, .09)), w, t, c0, c1, arriba=n, dobla=-n*.12, quilla=.35, jit_p=.05)
+    for pz, (p, n), d, L, w, t, c0, c1, *al in fl:
+        al = al[0] if al else .18; d = uni(d - n*np.dot(d, n)); m.en(pz); m.mechon(p - n*.045, d + n*al, L*(1 + az.uniform(-.07, .09)), w, t, c0, c1, arriba=n, dobla=-n*al*.62, quilla=.35, jit_p=.05)
 
 
 # ------------------------------------------------------------------------------ cabeza
@@ -434,21 +442,6 @@ def sol_del_pecho(m):
         a = 2*math.pi*k/12 + math.pi/2; o = X*math.cos(a) + U*math.sin(a); L = .20 if k % 2 == 0 else .125
         m.mechon(c + o*.140, o, L, .040 if k % 2 == 0 else .030, .026, O1, O0, arriba=F, mat='Oro', perfil=((0, .8), (.25, 1), (1, 0)))
 
-def sol_chico(m, pieza, c, F, r):
-    F = uni(F); S, N = marco(F, Y); m.en(pieza)
-    an = lambda q, z, n=10: np.array([c + (S*math.cos(a) + N*math.sin(a))*q*r + F*z*r for a in (2*math.pi*k/n for k in range(n))])
-    m.loft([an(1.0, -.5), an(1.12, 0), an(1.06, .28), an(.78, .34), an(.70, .14)], [O3, O1, O0, O1], 'Oro')
-    m.loft([an(.66, .02, 8), an(.62, .26, 8), an(.30, .46, 8)], M0, 'Alba', jit=0, jit_p=0)
-    for k in range(10):
-        a = 2*math.pi*k/10 + math.pi/2; o = S*math.cos(a) + N*math.sin(a); L = r*(1.05 if k % 2 == 0 else .62)
-        m.mechon(c + o*r*.98 - F*r*.10, o - F*.25, L, r*.26, r*.17, O1, O0, arriba=F, mat='Oro', perfil=((0, .8), (.25, 1), (1, 0)))
-
-def soles_ancas(m):
-    for sg in (1, -1):
-        pz = 'Grupa'; q = m.pegar([pz], [(sg*1.5, 1.56, -.98)], [(-sg, 0, 0)])[0]
-        sol_chico(m, pz, q[0] + q[1]*.012, q[1], .112)
-
-
 def collar(m):
     m.en('SolPecho')
     for sg in (1, -1):
@@ -483,17 +476,13 @@ def medio_sol(m):
 
 
 def marcas(m):
-    """Vetas de luz pegadas al pelaje: rayos que nacen de la cadera, rayas en el costado y en los brazos."""
+    """Vetas de luz pegadas al pelaje: en los brazos y en la canilla de atrás."""
     pf = lambda u: max(0.02, math.sin(math.pi*u**.75))**.8
     for sg in (1, -1):
         l = 'D' if sg > 0 else 'I'; d = (-sg, 0, 0)
         def raya(pz, pts, ancho, mat='Sol', al=.016):
             P = [curva([(k/(len(pts) - 1), V(sg*1.4, *q)) for k, q in enumerate(pts)], u) for u in np.linspace(0, 1, 5*(len(pts) - 1) + 1)]
             m.en(pz); m.trazo(m.pegar([pz], P, [d]*len(P)), ancho, al, M1, mat, pf)
-        an = 'MusloTrasera' + l
-        for g, r0, r1, w in ((-62, .24, .50, .024), (-90, .25, .60, .030), (-118, .24, .50, .024), (-34, .23, .40, .018), (-146, .23, .40, .018)):          # rayos que salen del sol del anca
-            a = math.radians(g); raya('Grupa', [(1.56 + math.sin(a)*r, -.98 + math.cos(a)*r) for r in (r0*1.18, (r0 + r1)*.59, r1*1.18)], w)
-        for pz, pts, w in (('Panza', ((1.92, -.20), (1.66, -.33), (1.32, -.24)), .034), ('Panza', ((1.88, -.36), (1.66, -.47), (1.40, -.40)), .026), ('Costillas', ((1.94, -.02), (1.66, -.13), (1.30, -.04)), .030)): raya(pz, pts, w)
         for pts, w in ((((.88, .44), (.84, .56), (.74, .66)), .020), (((.78, .50), (.74, .60), (.65, .68)), .016)): raya('TibiaFrente' + l, pts, w)
         raya('TibiaTrasera' + l, ((.92, -.70), (.80, -.86), (.66, -1.06)), .018)
 
@@ -542,7 +531,7 @@ def construir(con_clips=True):
     flecos_patas(m); cola(m); cabeza(m); diadema(m)
     acortar_hocico(m, ['Cabeza', 'Mandibula'], HC[2] + .34, .82)
     escalar(m, ['Cabeza', 'Mandibula', 'OjoD', 'OjoI', 'FuriaD', 'FuriaI', 'ParpadoD', 'ParpadoI', 'OrejaD', 'OrejaI'], h_(0, -.02, -.10), 1.13)
-    marcas(m); soles_ancas(m); brazaletes(m); estirar_tronco(m)
+    marcas(m); brazaletes(m); estirar_tronco(m)
     pelo_ancas(m); manto(m)
     melena(m); sol_del_pecho(m); collar(m); medio_sol(m); estirar_patas(m)
     m.hornear_luz(sin_piezas=[n for n in m.orden if n.startswith(('Rayo', 'Parpado'))], sin_mats=('Sol', 'Alba', 'Ojo', 'OjoBorde', 'Furia', 'FuriaNucleo'))
