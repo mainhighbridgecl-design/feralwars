@@ -9,7 +9,7 @@ Los colores son los del cangrejo arcoíris: caparazón azul, patas naranjas y ca
 Medidas en bloques; y arriba, +z adelante; "D" = +x, su brazo izquierdo (el del jab). La pose de reposo es parado derecho con los brazos
 doblados. Las piezas Fx van escondidas en escala 0.002.
 
-Uso: python3 herramientas/cangrejo.py [salida.glb]   (por defecto arte3d/pruebas/cangrejo/Cangrejo_boxeador.glb)
+Uso: python3 herramientas/cangrejo.py [salida.glb [Clip,Clip]]   (por defecto arte3d/pruebas/cangrejo/Cangrejo_boxeador.glb)
 """
 import math, os, sys
 import numpy as np
@@ -197,6 +197,7 @@ def ojos(m):
             return I3 if a > 31.5 else mz(I1, I0, min(1, max(0, -y*2.6))) if y < 0 else mz(I1, I2, min(1, y*2.9))
         m.pieza('Ojo' + l, c, 'Tallo2' + l)
         for a, b_, r in ((-15, 21, .0168), (16, -15, .0075)): d = uni(e + S*math.tan(math.radians(a)) + N*math.tan(math.radians(b_))); m.gema(c + d*RO*1.010, d, r, .0014, BLANCO, 'Brillo', n=7, h2=.002, arriba=N)
+        casquete((176, 164, 148, 130, 112, 97), RO*1.115, lambda u, k, x, n_: mz(MORADO2 if tinta else O2, MORADO if tinta else O1, min(1, max(0, .5 + .6*float(n_[1])))), cierra=False)          # la nuca del ojo tapa el revés de los párpados
         m.pieza('Globo' + l, c, 'Ojo' + l); casquete((124, 104, 84, 62, 39, 36, 30, 19), RO, pinta)
         m.pieza('Pupila' + l, c + e*RO*1.010, 'Globo' + l); casquete((19.5, 12, 6), RO*1.010, NEGRO)
         c0, c1 = (MORADO2, MORADO) if tinta else (O2, O1)
@@ -296,7 +297,7 @@ def piernas(m):
         m.pieza('Muslo' + l, H, 'Cadera'); m.hueso(H, R, [(-.12, .058, .060, .060), (.15, .074, .078, .078), (.50, .072, .076, .076), (.85, .058, .062, .060), (1.04, .052, .056, .054), (1.14, .036, .038, .036)], tono, n=11, p=2.2)
         m.pieza('Canilla' + l, R, 'Muslo' + l); m.hueso(R, T, [(-.16, .036, .038, .038), (.02, .056, .060, .058), (.20, .060, .062, .066), (.45, .054, .054, .062), (.75, .042, .042, .046), (1.0, .036, .036, .038)], tono, n=11, p=2.2)
         d = uni(T - R); m.loft([ovalo(R + V(0, .004, .010) + Z*z, X, Y, r, r*1.05, n=9, p=2.1) for z, r in ((.022, .040), (.044, .040), (.058, .028), (.064, .012))], [O1, B1], jit=.03)          # rodilla
-        f = uni(V(s*math.sin(math.radians(PUNTA)), 0, math.cos(math.radians(PUNTA)))); S = np.cross(Y, f); pie = V(T[0], -SUBE, T[2]); m.pie[l] = dict(f=f, S=S, pie=pie, bola=pie + f*.088*KB, taco=pie - f*.056*KB)
+        f = uni(V(s*math.sin(math.radians(PUNTA)), 0, math.cos(math.radians(PUNTA)))); S = np.cross(Y, f); pie = V(T[0], -SUBE, T[2]); m.pie[l] = dict(f=f, S=S, pie=pie, bola=pie + f*.120*KB, taco=pie - f*.056*KB)
         # caña alta, con cordones cruzados por delante
         c = lambda y: mz(R, T, (R[1] - y)/(R[1] - T[1])); q = lambda y, rx_, rz_, n=13: ovalo(c(y), S, f, rx_, rz_, n=n, p=2.2)
         m.loft([q(.044, .048, .055), q(.070, .0525, .059), q(.104, .0570, .0620), q(.144, .0630, .0660), q(.180, .0675, .0700), q(.188, .0610, .0640)], lambda u, k, x, n: mz(W1, W0, min(1, max(0, .45 + .5*n[1] + .35*n[2]))), jit=.025)
@@ -412,4 +413,5 @@ def gesto(m, mira=(0, 0), parp=(0, 0), ceno=(0, 0), bajo=(0, 0), feliz=(0, 0), a
     o['Mandibula'] = dict(r=giro(x=boca)); o['Lengua'] = dict(s=max(.002, lengua)); return o
 
 if __name__ == '__main__':
-    sal = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, 'arte3d/pruebas/cangrejo/Cangrejo_boxeador.glb'); os.makedirs(os.path.dirname(sal), exist_ok=True); m = construir(); m.hornear_luz(); print(m.escribir(sal))
+    sal = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, 'arte3d/pruebas/cangrejo/Cangrejo_boxeador.glb'); os.makedirs(os.path.dirname(sal), exist_ok=True); m = construir(); m.hornear_luz()
+    import cangrejo_clips; cangrejo_clips.animar(m, set(sys.argv[2].split(',')) if len(sys.argv) > 2 else None); print(m.escribir(sal))

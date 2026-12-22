@@ -2,6 +2,7 @@
 
     python3 herramientas/revisa_glb.py modelo.glb                      bucles, piso y caras al revés
     python3 herramientas/revisa_glb.py modelo.glb piso Muerte 1.5,2.4  qué piezas se meten en el piso en esos segundos
+    python3 herramientas/revisa_glb.py modelo.glb saltos [grados 60]   piezas que giran o se corren de golpe entre dos cuadros (codo que se da vuelta, ojo que tirita)
     python3 herramientas/revisa_glb.py modelo.glb tira Clip salida.jpg [cuadros] [giro altura distancia foco_y] [t0 t1]
     python3 herramientas/revisa_glb.py modelo.glb cerca Clip:segundo:giro:altura:distancia:foco_y salida.jpg
 
@@ -35,6 +36,23 @@ def clips(e):
         mal += len(av); print(f'  {c:18s}{d:5.2f} s   cierre {dif:.4f}   piso {y:+.3f}   {"; ".join(av)}')
     return mal
 
+def saltos(e, grados=60.0, parte=.17):
+    """Entre un cuadro y el siguiente, a 30 por segundo: qué pieza gira más de «grados» o se corre más de «parte» del alto del personaje.
+    Un puño que pega puede pasarse; un codo o una canilla que giran 170 grados son un brazo que se dio vuelta."""
+    m0 = e.pose(None, 0); y = [float((p[0] @ m0[i][1, :3] + m0[i][1, 3]).max()) for i, n in enumerate(e.nodos) if 'mesh' in n and not n['name'].startswith(OCULTO) for p in e.prims[n['mesh']]]; alto = max(y)
+    for c, (_, d) in e.anims.items():
+        A, L = e.pose(c, 0), []
+        for k in range(1, int(round(d*30)) + 1):
+            B = e.pose(c, min(d, k/30))
+            for i, n in enumerate(e.nodos):
+                if 'mesh' not in n or n['name'].startswith(OCULTO): continue
+                a, b = A[i], B[i]; na, nb = np.linalg.norm(a[:3, :3], axis=0), np.linalg.norm(b[:3, :3], axis=0)
+                if min(na.min(), nb.min()) < .01: continue
+                g = math.degrees(math.acos(max(-1, min(1, (np.trace((a[:3, :3]/na).T @ (b[:3, :3]/nb)) - 1)/2)))); s_ = float(np.linalg.norm(a[:3, 3] - b[:3, 3]))/alto
+                if g > grados or s_ > parte: L.append((g, s_, n['name'], round((k - 1)/30, 2)))
+            A = B
+        L.sort(reverse=True); print(f'  {c:18s}' + ('; '.join(f'{n} a los {t} s: {g:.0f}°, {s_*100:.0f} % del alto' for g, s_, n, t in L[:5]) + (f'  (y {len(L) - 5} más)' if len(L) > 5 else '') if L else 'parejo'))
+
 def reves(e):
     st = Estudio(700, 700, ss=1); L = st._pieza(e); W = H = 700; C = Counter(); tot = 0; idle = next((c for c in e.anims if c.lower().startswith('idle')), None); m = e.pose(idle, .4) if idle else e.pose(None, 0); T, nom = [], []
     for i, P, *_ in L:
@@ -64,6 +82,7 @@ if __name__ == '__main__':
     if q == 'piso':
         V = nubes(e)
         for t in map(float, a[3].split(',')): print(t, bajos(e, V, a[2], t)[:8])
+    elif q == 'saltos': print(os.path.basename(a[0])); saltos(e, float(a[2]) if len(a) > 2 else 60.0)
     elif q == 'tira':
         x = list(map(float, a[4:])); tira(e, a[2], a[3], int(x[0]) if x else 10, tuple(x[1:5]) if len(x) >= 5 else (-1.25, .10, 9.5, 1.55), tuple(x[5:7]) if len(x) >= 7 else None)
     elif q == 'cerca':
