@@ -31,15 +31,15 @@ def main(salida, leon, antes=None):
     foto(1580, 580, 820, 570, 'Rugido', 1.14, dict(giro=-.74, altura=-.02, distancia=6.0, foco=(.05, 2.50, 1.35)), alba(145, 4), luces=[((0, 2.3, 2.3), (1, .75, .40), 1.2, 1.6)], texto='rugiendo')
     v = dict(altura=.10, distancia=13.4)
     foto(0, 1160, 593, 600, 'Idle_loop', 0, dict(giro=0, foco=(0, 2.35, 0), **v), alba(200, 5, -30), texto='de frente')
-    foto(602, 1160, 1195, 600, 'Idle_loop', 0, dict(giro=-math.pi/2, foco=(0, 2.35, .75), **v), alba(60, 5, -60), con_gato=((-.2, 0, 4.25), 0.0), texto='de lado, a escala con el Maine Coon')
+    foto(602, 1160, 1195, 600, 'Idle_loop', 0, dict(giro=-math.pi/2, foco=(0, 2.35, .30), **v), alba(60, 5, -60), con_gato=((-.2, 0, 3.9), 0.0), texto='de lado, a escala con el Maine Coon')
     foto(1806, 1160, 594, 600, 'Idle_loop', 0, dict(giro=2.62, foco=(0, 2.35, -.3), altura=.24, distancia=13.6), alba(330, 5, 190), texto='de atrás')
-    acc = [('Caminar_loop', .36, 'camina', -1.0, (0, 1.95, .05), 13.4), ('Correr_loop', .235, 'corre', -1.15, (0, 1.80, -.05), 14.6), ('Zarpazo_D', .435, 'zarpazo', -.66, (0, 1.95, .45), 11.6), ('Salto_de_caza', .72, 'salto de caza', -1.12, (0, 2.45, -.05), 14.8),
-           ('Rugido', 1.14, 'rugido del alba', -.52, (0, 2.20, .55), 13.0)]
+    acc = [('Caminar_loop', .13, 'camina', -1.0, (0, 1.95, -.15), 14.0), ('Correr_loop', .23, 'corre', -1.12, (0, 1.90, -.20), 15.2), ('Zarpazo_D', .435, 'zarpazo', -.66, (0, 1.95, .30), 12.4), ('Salto_de_caza', .72, 'salto de caza', -1.10, (0, 2.55, -.20), 15.4),
+           ('Rugido', 1.14, 'rugido del alba', -.52, (0, 2.20, .45), 13.6)]
     for i, (c, t, tx, g, fo, di) in enumerate(acc): foto(i*481, 1770, 476 if i < 4 else W - 4*481, 560, c, t, dict(giro=g, altura=.09, distancia=di, foco=fo), alba(math.degrees(g) + 180 + 14, 5, math.degrees(g) + 22), texto=tx)
-    if antes:
-        st = Estudio(330, 300); ev = Escena(antes); im = Image.fromarray(st.dibujar(st.triangulos(ev, poner(ev.pose('Idle_loop', 0), .60)), camara(giro=0, altura=.06, distancia=13.4, foco=(0, 2.35, 0)), fov=30, amb=ESTUDIO_LISO, vineta=.3))
-        o.paste(im, (24, 826)); d.rectangle((22, 824, 355, 1127), outline=(247, 236, 214), width=2); d.rounded_rectangle((34, 1082, 118, 1116), radius=8, fill=(20, 16, 36)); d.text((46, 1085), 'antes', font=F(FM, 22, 600), fill=(247, 236, 214))
-    d.text((44, 30), 'León del Alba', font=F(FC, 86), fill=(255, 246, 226)); d.text((50, 134), 'LUZ  ·  rehecho desde cero', font=F(FM, 28, 600), fill=(255, 206, 120))
+    if antes:                                  # la versión anterior, a la misma escala, para comparar el cuerpo
+        st = Estudio(392, 250); ev = Escena(antes); im = Image.fromarray(st.dibujar(st.triangulos(ev, poner(ev.pose('Idle_loop', 0))), camara(giro=-math.pi/2, altura=.06, distancia=13.4*250/600*1.62, foco=(0, 2.05, .05)), fov=30, amb=ESTUDIO_LISO, vineta=.3))
+        x, y = 602 + 1195 - 392 - 18, 1160 + 18; o.paste(im, (x, y)); d.rectangle((x - 2, y - 2, x + 393, y + 251), outline=(247, 236, 214), width=2); d.rounded_rectangle((x + 10, y + 206, x + 94, y + 240), radius=8, fill=(20, 16, 36)); d.text((x + 22, y + 209), 'antes', font=F(FM, 22, 600), fill=(247, 236, 214))
+    d.text((44, 30), 'León del Alba', font=F(FC, 86), fill=(255, 246, 226)); d.text((50, 134), 'LUZ  ·  versión 2, con más cuerpo', font=F(FM, 28, 600), fill=(255, 206, 120))
     o.save(salida, quality=93); print(o.size, salida)
 
 if __name__ == '__main__':

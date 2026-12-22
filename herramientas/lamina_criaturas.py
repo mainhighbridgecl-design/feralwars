@@ -71,9 +71,9 @@ def lista():
     espectros = [dict(clave='e_' + str(k), nombre=n, rol='sin_rol', detalle=dt + ' · aún no está en el mundo', tipo='espectro', rutas=[r],
                       efectos=ef) for k, (n, dt, r, ef) in enumerate(esp)]
     pruebas = []
-    def prueba(ruta, nombre, detalle):
+    def prueba(ruta, nombre, detalle, **k):
         pruebas.append(dict(clave='p_' + os.path.basename(ruta)[:-4], nombre=nombre, rol='sin_rol', detalle=detalle, tipo='glb', rutas=[ruta],
-                            anim='Idle_loop'))
+                            anim='Idle_loop', **k))
     for ruta, nombre, rol, detalle in (                       # paquetes que mandó el usuario (paquetes/), antes de entrar al juego
             (os.path.join(REPO, 'paquetes/heraldo_v6/Godot/Heraldo.glb'), 'Heraldo Cabrío V6', 'mob', 'versión nueva · aún no está en el juego'),):
         if os.path.exists(ruta):
@@ -89,7 +89,7 @@ def lista():
             prueba(f'{P}/{carp}/{fam}_{"Normal_" if fam != "Mantis_Hembra" else ""}{cola}.glb', nom, 'modelo de prueba')
         for el in ('Fuego', 'Hielo', 'Oscuridad', 'Tierra', 'Luz'):
             prueba(f'{P}/{carp}/{fam}_{el}_{cola}.glb', f'{nom} de {NOMBRE_ELEMENTO[el]}', 'modelo de prueba')
-    prueba(f'{P}/leon_alba/Leon_del_Alba.glb', 'León del Alba', 'modelo nuevo (Luz)')
+    prueba(f'{P}/leon_alba/Leon_del_Alba.glb', 'León del Alba', 'modelo nuevo (Luz)', luz_juego=True)
     pruebas = [x for x in pruebas if os.path.exists(x['rutas'][0])]
     return [(f'MOBS DE ZONA (no animales)  ·  en el juego', no_animales),
             (f'ANIMALES Y BESTIAS  ·  en el juego, por zona', animales),
@@ -131,6 +131,10 @@ def foto(c):
         for m in esc.j.get('materials', []):
             pb = m.get('pbrMetallicRoughness', {})
             if 'baseColorFactor' in pb: pb['baseColorFactor'] = [*list(np.clip(np.array(pb['baseColorFactor'][:3])*t, 0, 1)), pb['baseColorFactor'][3]]
+    if c.get('luz_juego'):                   # materiales medidos para la luz de Godot: el color va a la mitad y el brillo entero; acá se compensa
+        for m in esc.j.get('materials', []):
+            pb = m.get('pbrMetallicRoughness', {}); f = pb.get('baseColorFactor', [1, 1, 1, 1]); pb['baseColorFactor'] = [*(q*2 for q in f[:3]), f[3]]
+            m['emissiveFactor'] = [q*4.5 for q in m.get('emissiveFactor', [0, 0, 0])]
     anim = c.get('anim') if c.get('anim') in esc.anims else ('Idle_loop' if 'Idle_loop' in esc.anims else None)
     t0 = 1.2 if c['tipo'] == 'espectro' else 0.0
     mundo = esc.pose(anim, t0)

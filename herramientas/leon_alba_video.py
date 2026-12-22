@@ -16,10 +16,9 @@ from vfx import emisor, luz, halo
 from vista import slerp
 from video_mover import F, FC, FM
 from leon_alba_lamina import LEON, RAIZ, LUZ_JUEGO
-from leon_alba_clips import FASE_CAM, FASE_COR, T_CAM, T_COR
+from leon_alba_clips import FASE_CAM, FASE_COR, FASE_CAM as FASE_ACE, T_CAM, T_COR, T_ACE, V_CAM, V_COR, V_ACE, GOLPES_RUG, T_MUE_RODILLAS, T_MUE_CAE, T_MUE_CABEZA
 W, H, FPS = 1280, 720, 30
 OUT = os.environ.get('LEON_VIDEO', '/tmp/leon/video'); RUTA = os.environ.get('LEON', LEON); GATOS = os.path.join(RAIZ, 'arte3d/personajes/gato_maine_coon')
-V_CAM, V_COR, V_ACE = .86, 8.8, .37                       # velocidad del piso en que las zarpas no patinan
 def suave(u): u = min(1.0, max(0.0, u)); return u*u*(3 - 2*u)
 def sale(u): u = min(1.0, max(0.0, u)); return 1 - (1 - u)**3
 def mz(a, b, f): return a + (b - a)*f
@@ -89,11 +88,11 @@ def t_quieto():
     return dict(dur=4.0, etq='quieto', titulo=True, tramos=[(0, 'Idle_loop', 0)], amb=alba(sol_a(-.46, 7), 8, -64), cam=lambda t: cama(t, 4.0, (-.98, .015, 9.0, (0, 1.95, .35)), (-.46, .05, 11.2, (.10, 2.30, 0)), lambda u: suave(.12 + .88*lin(u))), defs=juntar(comunes()))
 
 def t_vigila():
-    return dict(dur=3.2, etq='vigila', tramos=[(0, 'Vigilar_loop', 1.62)], amb=alba(sol_a(-.30, -13), 6, -50), cam=lambda t: cama(t, 3.2, (-.36, .02, 5.7, (.10, 2.40, 1.1)), (-.22, .03, 5.0, (.06, 2.44, 1.15)), lin), defs=juntar(comunes(26)))
+    return dict(dur=3.3, etq='vigila', tramos=[(0, 'Vigilar_loop', 2.0)], amb=alba(sol_a(-.30, -13), 6, -50), cam=lambda t: cama(t, 3.2, (-.36, .02, 5.7, (.10, 2.40, 1.1)), (-.22, .03, 5.0, (.06, 2.44, 1.15)), lin), defs=juntar(comunes(26)))
 
 def t_sacude():
-    a, L, h = comunes(); a += [emisor(nombre='polvo_oro', nodo='Cuello', ventana=[.18, 1.35], cantidad=70, vida=1.0, forma='superficie', radio=1.05, vel_radial=[.6, 2.2], vel_tangente=[-1.5, 1.5], vel=[0, .4], grav=[0, -.8, 0], amort=1.6, tex='destello', tam=[.05, .13], rampa=ORO, giro=[-2, 2])]
-    return dict(dur=2.1, etq='sacude la melena', tramos=[(0, 'Idle_loop', 3.8), (.12, 'Sacudir_melena', 0)], amb=alba(sol_a(-.62, 14), 7, -70), cam=lambda t: cama(t, 2.1, (-.70, .04, 7.9, (.0, 2.12, .55)), (-.58, .05, 7.5, (.0, 2.16, .6)), lin), defs=juntar((a, L, h)))
+    a, L, h = comunes(); a += [emisor(nombre='polvo_oro', nodo='Cuello', ventana=[.42, 1.75], cantidad=70, vida=1.0, forma='superficie', radio=1.05, vel_radial=[.6, 2.2], vel_tangente=[-1.5, 1.5], vel=[0, .4], grav=[0, -.8, 0], amort=1.6, tex='destello', tam=[.05, .13], rampa=ORO, giro=[-2, 2])]
+    return dict(dur=2.4, etq='sacude la melena', tramos=[(0, 'Sacudir_melena', 0)], amb=alba(sol_a(-.62, 14), 7, -70), cam=lambda t: cama(t, 2.4, (-.70, .04, 9.0, (.0, 1.95, .45)), (-.58, .05, 8.5, (.0, 2.0, .5)), lin), defs=juntar((a, L, h)))
 
 def pisadas(fases, T, dur, **k):
     E = []
@@ -106,14 +105,14 @@ def pisadas(fases, T, dur, **k):
 
 def t_camina():
     T = 2*T_CAM; a, L, h = comunes()
-    return dict(dur=T, etq='camina', tramos=[(0, 'Caminar_loop', 0)], lugar=lambda t: (0, 0, V_CAM*t), sigue=True, amb=alba(sol_a(-1.02, 15), 6, -96), cam=lambda t: cama(t, T, (-1.14, .06, 11.0, (0, 1.78, .12)), (-.90, .05, 10.6, (0, 1.80, .2)), lin), defs=juntar((a + pisadas(FASE_CAM, T_CAM, T, n=4, v=(.2, .6), tam=(.18, .34), alfa=.20), L, h)))
+    return dict(dur=T, etq='camina', tramos=[(0, 'Caminar_loop', 0)], lugar=lambda t: (0, 0, V_CAM*t), sigue=True, amb=alba(sol_a(-1.02, 15), 6, -96), cam=lambda t: cama(t, T, (-1.18, .055, 12.0, (0, 1.80, -.10)), (-.88, .05, 11.4, (0, 1.82, .05)), lin), defs=juntar((a + pisadas(FASE_CAM, T_CAM, T, n=4, v=(.2, .6), tam=(.18, .34), alfa=.20), L, h)))
 
 def t_corre():
-    T = 4*T_COR; a, L, h = comunes(80); a[0].update(vida=1.4, turb=.35, caja=[1.5, 1.2, 2.0]); a[1].update(cantidad=34, vida=.8)
+    T = 5*T_COR; a, L, h = comunes(80); a[0].update(vida=1.4, turb=.35, caja=[1.5, 1.2, 2.0]); a[1].update(cantidad=34, vida=.8)
     a += pisadas(FASE_COR, T_COR, T, n=9, v=(.5, 1.6), tam=(.35, .75), alfa=.40, dir=(0, .8, 1.0), vel=(1.2, 3.2)) + [emisor(nombre='viento', nodo='Leon_del_Alba', pos=[0, 1.6, 5.0], forma='caja', caja=[2.6, 1.5, 1.5], cantidad=22, vida=.8, vel=[.3, .6], dir=[0, 0, -1], tex='trazo', alinear=True, estira=0, tam=[.05, .09], rampa=[[0, [1.6, 1.2, .8, 0]], [.3, [1.6, 1.2, .8, .4]], [1, [1.6, 1.0, .6, 0]]])]
-    return dict(dur=T, etq='corre', tramos=[(0, 'Correr_loop', 0)], lugar=lambda t: (0, 0, V_COR*t), sigue=True, amb=alba(sol_a(-1.05, 16), 6, -96), cam=lambda t: cama(t, T, (-1.42, .05, 11.4, (0, 1.62, .15)), (-.72, .035, 10.4, (0, 1.72, .3))), defs=juntar((a, L, h)))
+    return dict(dur=T, etq='corre', tramos=[(0, 'Correr_loop', 0)], lugar=lambda t: (0, 0, V_COR*t), sigue=True, amb=alba(sol_a(-1.05, 16), 6, -96), cam=lambda t: cama(t, T, (-1.44, .05, 12.4, (0, 1.72, -.10)), (-.72, .035, 11.0, (0, 1.80, .2))), defs=juntar((a, L, h)))
 
-G1, G2 = .25 + .42, 1.12 + .42
+G1, G2 = .25 + .42, 1.20 + .42
 def t_zarpazos():
     def gato(t):
         p = np.array([.0, 0, 3.05]); inc = rol = y = 0; tin = 1.0; g = math.pi
@@ -123,10 +122,10 @@ def t_zarpazos():
                 p = p + np.array([sg*(.42 if tg == G1 else .75), 0, .26 if tg == G1 else .55])*sale(u/.30); y = max(y, .26*math.sin(math.pi*min(1, u/.32))); r = math.exp(-max(0, u - .08)*6)*sale(u/.06); inc -= .42*r; rol -= sg*.50*r; g += sg*.35*r
                 if u < .07: tin = 2.6
         p[1] = y; return 'quieto', p, RY(g) @ RZ(rol) @ RX(inc), tin
-    return dict(dur=2.6, etq='zarpazos, con cada mano', tramos=[(0, 'Idle_loop', 0), (.25, 'Zarpazo_D', 0), (1.12, 'Zarpazo_I', 0), (2.04, 'Idle_loop', 0)], gato=gato, amb=alba(sol_a(-.98, 17), 6, -84), tiembla=lambda t: temblor(t, G1, .28, .075) + temblor(t, G2, .32, .10),
-                cam=lambda t: cama(t, 2.6, (-1.04, .075, 9.6, (0, 1.62, 1.15)), (-.92, .07, 9.2, (0, 1.62, 1.25)), lin), defs=juntar(comunes(), golpe(G1, (.10, 1.05, 2.72), (-.9, .35, .5)), golpe(G2, (-.35, 1.05, 2.95), (.9, .35, .5), 42, 1.15), ([polvo(G1 + .02, pos=(-.2, .05, 3.2), n=9, r=.3), polvo(G2 + .30, pos=(.3, .05, 3.8), n=12, r=.35, alfa=.4)], [], [])))
+    return dict(dur=2.8, etq='zarpazos, con cada mano', tramos=[(0, 'Idle_loop', 0), (.25, 'Zarpazo_D', 0), (1.20, 'Zarpazo_I', 0), (2.18, 'Idle_loop', 0)], gato=gato, amb=alba(sol_a(-.98, 17), 6, -84), tiembla=lambda t: temblor(t, G1, .28, .075) + temblor(t, G2, .32, .10),
+                cam=lambda t: cama(t, 2.8, (-1.06, .075, 10.6, (0, 1.70, .95)), (-.94, .07, 10.2, (0, 1.70, 1.05)), lin), defs=juntar(comunes(), golpe(G1, (.10, 1.05, 2.72), (-.9, .35, .5)), golpe(G2, (-.35, 1.05, 2.95), (.9, .35, .5), 42, 1.15), ([polvo(G1 + .02, pos=(-.2, .05, 3.2), n=9, r=.3), polvo(G2 + .30, pos=(.3, .05, 3.8), n=12, r=.35, alfa=.4)], [], [])))
 
-TS = 1.45; TGS = TS + .92
+TS = 1.60; TGS = TS + .92
 def t_salto():
     def lugar(t):
         z = -3.3 - V_ACE*(TS - t) if t < TS else -3.3; return (0, 0, z + 3.3*sum(((lambda k: k*(2 - k)*.5 + k*.5)(lin((t - TS - .46)/.46)),)))
@@ -140,8 +139,8 @@ def t_salto():
     e, L, h = golpe(TGS, (0, .95, 2.45), (0, .5, 1), 46, 1.25)
     e += [polvo(TS + .47, pos=(0, .05, -1.0), n=16, r=.55, v=(.8, 2.0), tam=(.35, .8), alfa=.42), polvo(TGS + .02, pos=(0, .05, 1.5), n=26, r=.8, v=(1.6, 3.6), tam=(.45, 1.0), alfa=.46, vida=.95),
           emisor(nombre='onda', nodo='Leon_del_Alba', pos=[0, .04, 1.5], ventana=[TGS, TGS + .05], una_vez=True, tex='onda', plano=True, cantidad=1, vida=.5, radio=0, vel=[0, 0], tam=[6.0, 6.0], curva=[[0, .15], [.4, .75], [1, 1]], rampa=[[0, [2.4, 1.6, .6, .8]], [1, [1.8, .8, .2, 0]]])]
-    return dict(dur=3.5, etq='acecha y salta', tramos=[(0, 'Acechar_loop', .55), (TS, 'Salto_de_caza', 0), (TS + 1.5, 'Idle_loop', 0)], lugar=lugar, gato=gato, amb=alba(sol_a(-1.16, 18), 6, -100), tiembla=lambda t: temblor(t, TGS, .42, .15),
-                cam=lambda t: cama(t, 3.5, (-1.24, .085, 12.6, (0, 1.75, -1.0)), (-1.10, .07, 12.0, (0, 1.75, 1.45)), lambda u: suave((u - .30)/.50)), defs=juntar(comunes(), (e, L, h)))
+    return dict(dur=3.7, etq='acecha y salta', tramos=[(0, 'Acechar_loop', .55), (TS, 'Salto_de_caza', 0), (TS + 1.55, 'Idle_loop', 0)], lugar=lugar, gato=gato, amb=alba(sol_a(-1.16, 18), 6, -100), tiembla=lambda t: temblor(t, TGS, .42, .15),
+                cam=lambda t: cama(t, 3.7, (-1.24, .085, 13.0, (0, 1.75, -1.2)), (-1.10, .07, 12.6, (0, 1.80, 1.25)), lambda u: suave((u - .32)/.46)), defs=juntar(comunes(), (e, L, h)))
 
 def t_rugido():
     def gato(t):
@@ -152,13 +151,17 @@ def t_rugido():
         emisor(nombre='polvo_suelo', nodo='Leon_del_Alba', pos=[0, .06, 1.4], ventana=[.92, 2.0], tex='humo', add=False, cantidad=34, vida=.95, forma='anillo', anillo=[1.5, .05], vel_radial=[2.2, 4.6], vel=[.1, .5], amort=1.5, tam=[.4, .9], curva=CRECE, rampa=polvo_r(.30), giro=[-1, 1], suave=.25)]
     h += [halo(nodo='FxFulgor', sin_escala=True, tam=3.0, color=[2.8, 1.5, .45, .13], ventana=[.84, 2.6], curva_t=env, pulso=.12), halo(nodo='FxFulgor', sin_escala=True, tex='destello', tam=2.6, color=[3, 2.1, .9, .16], ventana=[.84, 2.6], curva_t=env, pulso=.2)]
     L += [luz(nodo='FxFulgor', sin_escala=True, pos=[0, 0, .9], color=[1, .72, .36], energia=1.9, alcance=6.5, ventana=[.84, 2.6], curva_t=env, parpadeo=.12)]
-    return dict(dur=3.2, etq='rugido del alba', tramos=[(0, 'Rugido', 0), (3.0, 'Idle_loop', 0)], gato=gato, amb=alba(sol_a(-.60, 14), 8, -66), tiembla=lambda t: .05*np.interp(t, *zip(*env))*np.array([math.sin(t*77), math.sin(t*93 + 1), math.sin(t*61 + 2)]) + temblor(t, .86, .3, .09),
-                cam=lambda t: cama(t, 3.2, (-.66, .035, 11.8, (.1, 2.0, 1.5)), (-.56, .045, 11.2, (.2, 2.15, 1.85)), lambda u: suave(u*1.15)), brillo=lambda t: 1 + .06*float(np.interp(t, *zip(*env))), defs=juntar((a, L, h)))
+    return dict(dur=3.4, etq='rugido del alba', tramos=[(0, 'Rugido', 0), (3.2, 'Idle_loop', 0)], gato=gato, amb=alba(sol_a(-.60, 14), 8, -66), tiembla=lambda t: .05*np.interp(t, *zip(*env))*np.array([math.sin(t*77), math.sin(t*93 + 1), math.sin(t*61 + 2)]) + temblor(t, .86, .3, .09),
+                cam=lambda t: cama(t, 3.4, (-.66, .035, 12.4, (.1, 2.0, 1.5)), (-.56, .045, 11.7, (.2, 2.15, 1.80)), lambda u: suave(u*1.15)), brillo=lambda t: 1 + .06*float(np.interp(t, *zip(*env))), defs=juntar((a, L, h)))
 
 def t_muerte():
-    a, L, h = comunes(20); a += [polvo(1.46, pos=(-.35, .05, .5), n=26, r=.9, v=(1.2, 2.8), tam=(.45, 1.0), alfa=.44, vida=1.0), emisor(nombre='alma', nodo='Lomo', ventana=[1.35, 2.7], cantidad=90, vida=1.7, forma='caja', caja=[.7, .8, 1.4], vel=[.5, 1.5], abre=16, turb=.45, tex='destello', tam=[.06, .16], rampa=ORO, giro=[-1.5, 1.5])]
-    L[0].update(curva_t=[[0, 1], [1.4, .8], [2.2, .15]]); h[0].update(curva_t=[[0, 1], [1.4, .8], [2.2, .15]])
-    return dict(dur=2.9, etq='muerte', tramos=[(0, 'Muerte', 0)], amb=alba(sol_a(.72, -14), 5, 76), tiembla=lambda t: temblor(t, 1.45, .35, .09), cam=lambda t: cama(t, 2.9, (.86, .10, 11.4, (-.05, 1.85, .2)), (.66, .20, 9.8, (.1, 1.05, .35))), defs=juntar((a, L, h)))
+    a, L, h = comunes(20); a[0].update(ventana=[-9, 2.0])
+    a += [polvo(T_MUE_RODILLAS, pos=(-.1, .05, 1.0), n=14, r=.55, v=(.7, 1.7), tam=(.30, .65), alfa=.34), polvo(T_MUE_CAE, pos=(-.55, .05, .2), n=30, r=1.0, v=(1.3, 3.0), tam=(.45, 1.0), alfa=.44, vida=1.0), polvo(T_MUE_CABEZA, pos=(-.6, .05, 1.9), n=10, r=.35, v=(.6, 1.5), tam=(.28, .55), alfa=.32),
+          emisor(nombre='alma', nodo='Lomo', ventana=[1.9, 3.5], cantidad=90, vida=1.8, forma='caja', caja=[.7, .8, 1.5], vel=[.4, 1.3], abre=16, turb=.45, tex='destello', tam=[.06, .16], rampa=ORO, giro=[-1.5, 1.5])]
+    for i in range(0, 17, 2):                              # cada rayo que toca el piso suelta un poco de luz
+        t = .98 + .038*((i*7) % 17) + .72; a.append(emisor(nombre='brasa_rayo', nodo=f'Rayo{i}', sin_escala=True, ventana=[t, t + .05], una_vez=True, cantidad=6, vida=.7, radio=.10, vel=[.3, 1.1], abre=70, grav=[0, -1.2, 0], amort=1.5, tex='destello', tam=[.05, .13], rampa=ORO))
+    ap = [[0, 1], [1.05, .9], [1.9, .25], [3.0, .08]]; L[0].update(curva_t=ap); h[0].update(curva_t=ap); L[1].update(curva_t=[[0, 1], [2.0, .8], [3.3, .45]]); h[1].update(curva_t=[[0, 1], [2.0, .7], [3.3, .3]])
+    return dict(dur=4.1, etq='muerte', tramos=[(0, 'Muerte', 0)], amb=alba(sol_a(.80, -15), 5, 84), tiembla=lambda t: temblor(t, T_MUE_RODILLAS, .22, .05) + temblor(t, T_MUE_CAE, .38, .11), cam=lambda t: cama(t, 4.1, (.92, .085, 12.4, (-.05, 1.85, .1)), (.72, .17, 10.6, (.05, 1.05, .15)), lambda u: suave((u - .10)/.62)), defs=juntar((a, L, h)))
 
 def t_final():
     return dict(dur=2.9, etq=None, titulo=True, tramos=[(0, 'Idle_loop', .4)], amb=alba(sol_a(-.52, 5), 9, -66), cam=lambda t: cama(t, 2.9, (-.62, -.02, 10.2, (.05, 2.25, .2)), (-.50, -.03, 9.2, (.05, 2.35, .25)), lin), apaga=.55, defs=juntar(comunes(44)))
@@ -225,7 +228,7 @@ def sonido_toma(i, y, t0):
         for q in np.arange(.35, e['dur'] - .6, 2.0): p(aliento(.85, 800), q, .10); p(aliento(.95, 500), q + .95, .085)
     if i == 0: p(brillo_(), .25, .10); p(fx('hab_luz', .8), .15, .22)
     if i == 1: p(fx('animal_pantera', .62), .75, .32)
-    if i == 2: p(fx('perro_sacudir', .72), .20, .75); p(brillo_(1.2, (1760, 2349, 2637)), .5, .05)
+    if i == 2: p(fx('perro_sacudir', .66), .30, .75); p(brillo_(1.2, (1760, 2349, 2637)), .7, .05); p(aliento(.5, 1100), 1.75, .16)
     if i in (3, 4):
         F_, T, g = (FASE_CAM, T_CAM, .55) if i == 3 else (FASE_COR, T_COR, 1.0); n = 0
         for c in range(5):
@@ -239,11 +242,15 @@ def sonido_toma(i, y, t0):
         p(fx('aterrizar'), G2 + .32, .5)
     if i == 6:
         p(fx('animal_pantera', .55), .15, .36); [p(fx(f'paso_piedra_{q%3 + 1}', .7), .10 + .5*q, .28) for q in range(3)]
-        p(fx('salto', .7), TS + .44, .7); p(SN.soplo(.5, 300, 1500), TS + .46, .6); p(fx('lince_rugido', .66), TS + .42, .6); p(fx('impacto_critico', .85), TGS, .8); p(fx('impacto_contundente', .8), TGS, .9); p(pum(48, .5, .16), TGS, 1.1); p(fx('gato_herido'), TGS + .06, .36); p(fx('aterrizar', .9), TGS + .52, .6)
+        p(fx('salto', .7), TS + .46, .7); p(SN.soplo(.5, 300, 1500), TS + .46, .6); p(fx('lince_rugido', .66), TS + .42, .6); p(fx('impacto_critico', .85), TGS, .8); p(fx('impacto_contundente', .8), TGS, .9); p(pum(48, .5, .16), TGS, 1.1); p(fx('gato_herido'), TGS + .06, .36); p(fx('aterrizar', .9), TGS + .52, .6)
     if i == 7:
         p(aliento(.75, 1500), .10, .26); p(fx('jefe_rugido', .92), .84, 1.0); p(fx('animal_pantera', .50), .86, .55); p(fx('hab_luz', .75), .86, .40); p(pum(42, .9, .35), .86, 1.0); n = int(1.6*SR); p(SN.pasa(SN.ruido(n), 160)*np.sin(np.pi*np.linspace(0, 1, n))**.5, .86, .9); p(SN.soplo(1.5, 500, 1100), .9, .45)
     if i == 8:
-        p(fx('monstruo_herido', .6), .05, .7); p(fx('monstruo_muere', .62), .15, .65); p(pum(50, .5, .14), 1.45, 1.0); p(fx('aterrizar', .6), 1.44, .9); p(fx('impacto_contundente', .7), 1.45, .45); p(aliento(1.0, 420), 1.55, .13); p(brillo_(1.5, (2349, 1760, 1480, 1174.7)), 1.6, .09)
+        p(fx('monstruo_herido', .6), .04, .7); p(fx('animal_pantera', .56), .10, .55); p(fx('paso_piedra_2', .7), .38, .5); p(fx('paso_piedra_1', .7), .64, .5); p(aliento(.35, 900), .66, .16)
+        p(pum(62, .35, .09), T_MUE_RODILLAS, .75); p(fx('aterrizar', .7), T_MUE_RODILLAS - .01, .6); p(fx('monstruo_muere', .60), T_MUE_RODILLAS + .10, .55)
+        p(pum(46, .6, .16), T_MUE_CAE, 1.1); p(fx('aterrizar', .55), T_MUE_CAE - .01, .95); p(fx('impacto_contundente', .65), T_MUE_CAE, .42); p(pum(70, .25, .07), T_MUE_CABEZA, .5); p(fx('aterrizar', .8), T_MUE_CABEZA, .4)
+        for q in range(0, 17, 2): p(brillo_(.5, (1760 + 110*(q % 7), 2640 + 90*(q % 5))), .98 + .038*((q*7) % 17) + .72, .030)
+        p(aliento(.9, 520), 2.15, .15); p(aliento(1.0, 340), 2.95, .10); p(brillo_(1.6, (2349, 1760, 1480, 1174.7)), 2.75, .07)
     if i == 9: p(brillo_(1.8), .15, .10); p(fx('animal_pantera', .58), .9, .26)
 
 def sonido(salida):
