@@ -142,6 +142,11 @@
   "ardilla_pega_chica": -8,
   "ardilla_cola": -5,
   "ardilla_tapa": -6,
-  "ardilla_cae": -8
+  "ardilla_cae": -8,
+  "mapache_pega": -5,
+  "mapache_pega_chica": -8,
+  "mapache_cola": -5,
+  "mapache_tapa": -6,
+  "mapache_cae": -8
  }
 }
