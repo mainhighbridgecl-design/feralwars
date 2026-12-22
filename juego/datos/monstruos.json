@@ -68,7 +68,7 @@
   },
   {
    "id": "buho",
-   "nombre": "Búho",
+   "nombre": "Búho hechicero",
    "zona": "bosque",
    "zonas": [
     "bosque",
@@ -78,11 +78,13 @@
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 2.2,
-   "alto": 1.667,
-   "radio": 0.5,
-   "alcance": 1.4,
+   "alto": 2.75,
+   "radio": 0.6,
+   "alcance": 2.1,
    "enfriamiento": 2.0,
    "reaparece": 120,
+   "impulso": 9.0,
+   "kit": "buho",
    "vida": 3280,
    "ataque": 91,
    "exp": 1000
@@ -625,6 +627,7 @@
     1.1,
     0.7
    ],
+   "malla": "buho_antiguo",
    "vida": 11680,
    "ataque": 325,
    "exp": 7300
@@ -895,6 +898,7 @@
     1.05,
     1.3
    ],
+   "malla": "buho_antiguo",
    "vida": 60480,
    "ataque": 629,
    "exp": 58000

@@ -30,6 +30,7 @@ var _vivos := {}                  # índice del punto -> monstruo
 var _vuelve_en := {}              # índice del punto -> segundos que faltan para reaparecer
 var _renacen := {}                # los que ya cumplieron su espera: al aparecer pueden hacer su entrada (monstruo3d.renacido)
 var _modelos := []                # comunes con esqueleto: pesan más que los de vóxeles, así que se cargan con el mundo (no al cruzarse con el primero)
+var _pesados := {}                # élites y jefes con esqueleto: tipo -> su modelo (null mientras se carga en otro hilo)
 var _t := 0.0
 
 
@@ -190,7 +191,18 @@ func _process(delta: float) -> void:
 				_vivos.erase(idx)
 		elif d < CERCA and not _vuelve_en.has(idx) and activos.get(idx,true):
 			_aparecer(idx)
+		elif d >= CERCA:
+			_adelantar(str(p["tipo"]))
 	_sincronizar(delta)
+
+
+## Los élites y jefes con esqueleto pesan más: su modelo se va cargando en otro hilo mientras el jugador se acerca, para que no haya un tirón
+## cuando aparecen. Queda cargado hasta salir del mundo.
+func _adelantar(tipo: String) -> void:
+	var ficha: Dictionary = _datos[tipo]
+	if ficha.has("kit") and str(ficha["rango"]) != "normal" and not _pesados.has(tipo):
+		_pesados[tipo] = null
+		ResourceLoader.load_threaded_request("res://arte3d/monstruos/%s/modelo.glb" % tipo)
 
 
 func _aparecer(idx: int) -> void:
@@ -204,6 +216,8 @@ func _aparecer(idx: int) -> void:
 	m.capa = capa
 	add_child(m)
 	var ficha: Dictionary = _datos[str(p["tipo"])]
+	if _pesados.has(ficha.id) and _pesados[ficha.id] == null:
+		_pesados[ficha.id] = ResourceLoader.load_threaded_get("res://arte3d/monstruos/%s/modelo.glb" % str(ficha.id))
 	if p.has("clima"):
 		ficha = ficha.duplicate()
 		ficha["modelo"] = ficha.get("modelo",ficha.id)
