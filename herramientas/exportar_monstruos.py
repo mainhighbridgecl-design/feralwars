@@ -107,6 +107,15 @@ CENTRO = [
 # y especial; "especial": su ataque especial (juego3d/combate/especial_animal.gd).
 ESPECIAL = {"lince_salvaje": "salto", "lobo_alfa": "aullido", "jabali_bravo": "embestida"}
 
+# Criaturas facetadas con esqueleto y animaciones propias (modelos hechos con herramientas/prismas.py; este script solo escribe
+# sus datos). "kit" dice qué script las mueve y qué ataques tienen (KITS en juego3d/combate/monstruo3d.gd). Para que una
+# deje de ser jefe basta con cambiar su rango acá (y correr esto y campamentos.py).
+# id, nombre, zona, nivel, rango, velocidad, alto (hasta la punta del halo), radio, alcance del golpe normal, impulso (lo más rápido
+# que se mueve al saltar o embestir, en bloques por segundo: el servidor lo deja moverse hasta eso; fauna_astra.lua)
+FACETADOS = [
+    ("leon_alba", "León del Alba", "c_desierto", 65, "jefe", 3.8, 5.0, 1.3, 2.9, 20.0),     # leon_alba_juego.py · leon_alba.gd
+]
+
 # cuánto pesa cada rango sobre la base del nivel
 MULT = {"normal": (1.0, 1.0, 1.0), "minijefe": (4.0, 1.3, 5.0), "jefe": (14.0, 1.7, 20.0)}
 REAPARECE = {"normal": 25, "minijefe": 120, "jefe": 600}     # segundos
@@ -203,6 +212,12 @@ def main():
             d["especial"] = especial
         if mid in mo3.DISTANCIA:
             d["distancia"] = mo3.DISTANCIA[mid]
+        d.update(stats(nivel, rango))
+        datos.append(d)
+    for (mid, nombre, zona, nivel, rango, vel, alto, radio, alcance, impulso) in FACETADOS:
+        d = {"id": mid, "nombre": nombre, "zona": zona, "zonas": [zona], "nivel": nivel, "rango": rango, "agresivo": True,
+             "velocidad": vel, "alto": alto, "radio": radio, "alcance": alcance, "enfriamiento": 1.6 if rango == "normal" else 2.0,
+             "reaparece": REAPARECE[rango], "kit": mid, "impulso": impulso}
         d.update(stats(nivel, rango))
         datos.append(d)
     ruta = os.path.join(RAIZ, "juego", "datos", "monstruos.json")

@@ -101,6 +101,10 @@ const VIDA_SOMBRA := preload("res://juego3d/combate/vida_sombra.gd")
 var _hielo: Node3D = null         # monstruos de hielo del Glaciar: escarcha, luces, puntas, estallido (vida_hielo.gd)
 const TIRO_HIELO := preload("res://juego3d/combate/tiro_hielo.gd")
 var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos; tiro_hielo.gd)
+# Criaturas facetadas con esqueleto y animaciones propias ("kit" en los datos): un solo script hace su cuerpo, sus efectos y sus
+# ataques. Usan facetado.gdshader en vez del de vóxeles y no llevan los saltitos ni las inclinaciones de los demás.
+const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd"}
+var _kit: Node = null
 
 
 func preparar(d: Dictionary, punto: Vector3) -> void:
@@ -113,7 +117,7 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 	_destino = punto
 	add_to_group("objetivo_combate")
 	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://juego3d/materiales/voxel.gdshader")
+	_mat.shader = load("res://juego3d/materiales/%s.gdshader" % ("facetado" if d.has("kit") else "voxel"))
 	if d.has("tinte"):                                    # variantes del continente central: otro tono
 		var t: Array = d["tinte"]
 		_mat.set_shader_parameter("luz_calida", Color(float(t[0]), float(t[1]), float(t[2])))
@@ -138,7 +142,12 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 		_luz_jefe.omni_range = float(d.get("radio", 1.5)) * 6.0 + 6.0
 		_luz_jefe.shadow_enabled = false
 		add_child(_luz_jefe)
-	if d.has("especial"):
+	if KITS.has(d.get("kit", "")):
+		_kit = load(KITS[d["kit"]]).new()
+		_kit.preparar(self, str(d["kit"]))
+		_especial = _kit                                  # la caza le pregunta a él qué ataque usar
+		add_child(_kit)
+	elif d.has("especial"):
 		_especial = EspecialAnimal.new()
 		_especial.name = "Especial"
 		_especial.preparar(self, str(d["especial"]))
@@ -250,6 +259,8 @@ func poner_calidad(n: int) -> void:
 		_luz_jefe.visible = n < 3
 	if _hielo != null and is_instance_valid(_hielo):
 		_hielo.poner_calidad(n)
+	if _kit != null and is_instance_valid(_kit) and _kit.is_inside_tree():
+		_kit.poner_calidad(n)
 	if _tiro != null and is_instance_valid(_tiro):
 		_tiro.poner_calidad(n)
 
@@ -358,12 +369,13 @@ func _caer() -> void:
 		Son.ef("victoria_jefe")
 		Son.jefe_suelta(self)
 	remove_from_group("objetivo_combate")
-	_modelo.rotation.z = PI / 2.0                       # tumbado de lado
-	var soporte := Node3D.new()
-	soporte.position.y = float(datos["alto"]) - 1.9
-	add_child(soporte)
-	_estrellas = Estrellas.new()
-	soporte.add_child(_estrellas)
+	if _kit == null:                                      # los de kit caen con su propia animación
+		_modelo.rotation.z = PI / 2.0                       # tumbado de lado
+		var soporte := Node3D.new()
+		soporte.position.y = float(datos["alto"]) - 1.9
+		add_child(soporte)
+		_estrellas = Estrellas.new()
+		soporte.add_child(_estrellas)
 	derrotado.emit(self)
 
 
@@ -373,6 +385,8 @@ func _atacar() -> void:
 	_t_telegr = 0.0
 	_dur_telegr = 0.75 if _es_jefe() else 0.45
 	_golpe_pendiente = true
+	if _kit != null:
+		_kit.al_atacar(_dur_telegr * CONTACTO)
 	if not _aviso:
 		_aviso = Aviso.new()
 		add_child(_aviso)
@@ -394,7 +408,8 @@ func _golpear() -> void:
 		return
 	var base := float(datos["ataque"])
 	var danio := int(round(randf_range(base * 0.85, base * 1.15) * mult_danio_estados))
-	_modelo.position += _adelante() * 0.25              # embestida corta
+	if _kit == null:
+		_modelo.position += _adelante() * 0.25              # embestida corta
 	Son.ef("blandir_punos", global_position, -4.0, _tono_voz())
 	if fallo_estados > 0.0 and randf() < fallo_estados:
 		return
@@ -463,6 +478,10 @@ func _process(delta: float) -> void:
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
 	if _especial != null and _especial.ocupado():
 		return                                        # el especial mueve al monstruo mientras dura
+	if _kit != null and _t_telegr >= 0.0 and _estado == "caza":
+		if jugador != null and is_instance_valid(jugador):
+			_mirar(_plano(jugador.global_position - global_position))
+		return                                        # pega plantado, sin patinar (el paso adelante lo da el kit)
 	if _tiro != null and _tiro.ocupado():
 		_animar(false)
 		return                                        # quieto mientras lanza su ataque a distancia
@@ -574,7 +593,7 @@ func _mirar(dir: Vector3) -> void:
 ## Saltitos al caminar (los de una pieza; los de varias poses además cambian de pose, ver _elegir_cuadro).
 func _animar(moviendo: bool) -> void:
 	_andando = moviendo
-	if _hielo != null:                                    # los de hielo dan pasos de verdad (cuerpo_hielo.gd)
+	if _hielo != null or _kit != null:                    # los de hielo dan pasos de verdad (cuerpo_hielo.gd); los de kit, también
 		return
 	var salto := absf(sin(_t * 9.0)) * 0.12 if moviendo else 0.0
 	_modelo.position.y = maxf(_modelo.position.y, salto)
@@ -612,6 +631,9 @@ func _animar_vida(delta: float) -> void:
 		_vida.vivir(delta, _cuadros[_cuadro], _andando, self, _estado == "ko" or (_cuadro == "especial" and _vida.especie in ["armadillo", "cangrejo"]))
 	_actualizar_telegr(delta)
 	_actualizar_flash(delta)
+	if _kit != null:                                      # respira, se inclina y pega con sus animaciones
+		_pos_previa = global_position
+		return
 	if not _anim_activa or _estado == "ko":
 		var escala := _pivote.scale
 		if escala != Vector3.ONE:
@@ -661,12 +683,13 @@ func _actualizar_telegr(delta: float) -> void:
 			if _es_jefe():
 				b = maxf(b * 0.45, 0.13)
 			_mat.set_shader_parameter("brillo_extra", b)
-		var vuelo := _id_modelo() in ["buho","cuervo","gaviota","murcielago"]
-		var fuerza := 1.0 if _es_jefe() else 0.6
-		_modelo.rotation.x = fuerza*(-0.17*carga+0.25*golpe)
-		_modelo.rotation.z = fuerza*(0.08*carga-0.11*golpe)
-		var dz := -carga * 0.18 + golpe * 0.28           # atrás al cargar, adelante al golpear
-		_pivote.position = _pivote.position.lerp(_adelante() * dz + Vector3.UP*(0.52*carga if vuelo else 0.12*golpe), clampf(delta * 18.0, 0.0, 1.0))
+		if _kit == null:
+			var vuelo := _id_modelo() in ["buho","cuervo","gaviota","murcielago"]
+			var fuerza := 1.0 if _es_jefe() else 0.6
+			_modelo.rotation.x = fuerza*(-0.17*carga+0.25*golpe)
+			_modelo.rotation.z = fuerza*(0.08*carga-0.11*golpe)
+			var dz := -carga * 0.18 + golpe * 0.28           # atrás al cargar, adelante al golpear
+			_pivote.position = _pivote.position.lerp(_adelante() * dz + Vector3.UP*(0.52*carga if vuelo else 0.12*golpe), clampf(delta * 18.0, 0.0, 1.0))
 		if _luz_telegr == null and calidad_actual < 2:
 			_luz_telegr = _crear_luz_telegr()             # solo mientras avisa: una luz por monstruo pesa mucho
 		if _luz_telegr != null:

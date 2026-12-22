@@ -179,10 +179,7 @@ static func _ataque(lz) -> float:
 static func modo_para(jugador: Node3D, obj: Node3D) -> String:
 	if obj == null:
 		return "ninjato"
-	var v := obj.global_position - jugador.global_position
-	v.y = 0.0
-	var radio = obj.get("radio")
-	var d := v.length() - (float(radio) if radio != null else 0.0)
+	var d := preload("res://juego3d/combate/geometria_combate.gd").distancia_objetivo(jugador.global_position, obj, true)
 	return "ninjato" if d <= ALCANCE_NINJATO + 0.2 else "shuriken"
 
 

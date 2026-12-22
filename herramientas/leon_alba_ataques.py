@@ -12,6 +12,7 @@ juego los pone el script.
 """
 from leon_alba_clips import *
 
+PARA_JUEGO = False                                  # en el juego la lanza que sale es otra pieza: la de la espalda se esconde hasta que vuelve a crecer
 POS_R = dict(FD=.13, FI=-.11, TD=-.20, TI=.12)          # dónde descansa cada zarpa
 def arco(t, a, b): k = (t - a)/(b - a); return math.sin(math.pi*k) if 0 < k < 1 else 0.0
 def ps(t, a, b): return suave((t - a)/(b - a))
@@ -96,7 +97,8 @@ def _lanzas(t):
             ap = uni(L['blanco'] + np.array([0, .3, 0]) - alto); fl = np.array([0, .05*math.sin(TAU*1.3*t + i), 0]); x = casa*(1 - u) + (alto + fl)*u + np.array([0, .55*math.sin(math.pi*u), 0])*.5; R = mezcla_giro(Rc, lleva(e.dir_rayo[n], ap), suave((t - ta - .22)/.42)); esc = 1 + .22*u; ts = L['sale']
             if t > ts - .13: x = x - ap*.38*suave((t - ts + .13)/.12)*(1 - min(1, max(0, (t - ts)/.05)))
             if t > ts: v = min(1, (t - ts)/VUELO); ini = alto - ap*.38; fin = L['blanco'] - ap*CLAVADA[i]; x = ini + (fin - ini)*v**1.6; R = lleva(e.dir_rayo[n], ap) @ np.eye(3)
-            if t > L['cae']:
+            if PARA_JUEGO and t > ts: x, R = casa, Rc; esc = 0.0
+            elif t > L['cae']:
                 q = t - L['cae']; x = fin; R = giro(z=3*math.sin(q*70)*math.exp(-q*9), x=3*math.sin(q*61)*math.exp(-q*9)) @ R; esc = 1.22*(1 - suave((q - .34)/.12))
             tr = 2.62 + .045*abs(i - 8)
             if t > L['cae'] + .50: x, R = casa, Rc; esc = curva(((0, 0), (.14, 1.28), (.26, .94), (.36, 1.0)), t - tr) if t > tr else 0.0

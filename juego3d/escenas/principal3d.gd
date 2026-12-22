@@ -354,6 +354,11 @@ func usar_cosa(id: String) -> void:
 	if c.is_empty() or Red.progreso == null or not is_instance_valid(jugador) or jugador.ko:
 		return
 	match str(c.get("efecto", "")):
+		"bendicion":
+			if Red.en_mundo and not Red.en_batalla:
+				Red.bendicion_enviar("usar", {"id": id})
+			else:
+				hud.avisar_botin("Las bendiciones se usan en el mundo conectado", Color(0.85, 0.85, 0.85))
 		"curar":
 			if Time.get_ticks_msec() < _espera_pocion:
 				hud.avisar_botin("Espera %d s para otra poción" % ceili((_espera_pocion - Time.get_ticks_msec()) / 1000.0), Color(0.85, 0.85, 0.85))

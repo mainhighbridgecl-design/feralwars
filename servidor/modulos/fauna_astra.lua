@@ -108,7 +108,7 @@ function F.crear(indice, extra, fichas, ticks, eventos)
     return p
   end
   local api = { rango_de = rango_de }
-  function api.recibir(st, id, j, op, d, limite, premiar)
+  function api.recibir(st, id, j, op, d, limite, premiar, registrar_normal)
     if st.bg or not j.x or not j.z then return end
     st.fauna = st.fauna or {}
     local t = st.tick
@@ -139,7 +139,9 @@ function F.crear(indice, extra, fichas, ticks, eventos)
               end
               if f.dueno == id and entrada.gen == f.gen and type(entrada.x) == "number"
                   and type(entrada.z) == "number" and distancia(entrada,p) <= 18^2 then
-                local paso = (datos.velocidad or 3) * 1.8 * math.min(1,(t-(f.mov or t-2))/ticks) + 0.45
+                -- "impulso": lo más rápido que van los que saltan o embisten (León del Alba); los demás, según su velocidad
+                local rapidez = math.max((datos.velocidad or 3) * 1.8, datos.impulso or 0)
+                local paso = rapidez * math.min(1,(t-(f.mov or t-2))/ticks) + 0.45
                 if distancia(entrada,f) <= paso^2 then
                   f.x, f.z, f.mov = entrada.x, entrada.z, t
                 end
@@ -160,6 +162,7 @@ function F.crear(indice, extra, fichas, ticks, eventos)
       f.dueno, f.foco, f.ultimo = id, t+ticks*3, t
       local p = participante(f, id)
       p.d = p.d + quita
+      if registrar_normal and rango_de(d.i) == "normal" then registrar_normal(j) end
       f.primero = f.primero or id
       if f.hp == 0 then
         local tipo = puntos[d.i+1].tipo
@@ -184,20 +187,36 @@ function F.crear(indice, extra, fichas, ticks, eventos)
       f.aguante[id] = t
       local p = participante(f, id)
       p.r = p.r + math.floor(d.d)
+      if registrar_normal and rango_de(d.i) == "normal" then registrar_normal(j) end
     end
   end
 
   -- Curación que dio un jugador (a sí mismo o a un aliado) mientras pelea con minijefes o jefes cercanos.
-  function api.curacion(st, id, j, cantidad)
+  function api.curacion(st, id, j, cantidad, registrar_normal)
     if st.bg or not st.fauna or not j or not j.cerca or not j.x or not j.z or not (cantidad and cantidad > 0) then
       return
     end
     for i in pairs(j.cerca) do
       local f = st.fauna[i]
-      if f and f.hp > 0 and f.part and next(f.part) and activo(st,i) and rango_de(i) ~= "normal"
-          and distancia(j,f) <= 30^2 then
-        local p = participante(f, id)
-        p.c = p.c + math.floor(cantidad)
+      if f and f.hp > 0 and f.part and next(f.part) and activo(st,i) and distancia(j,f) <= 30^2 then
+        if rango_de(i) ~= "normal" then
+          local p = participante(f, id)
+          p.c = p.c + math.floor(cantidad)
+        elseif registrar_normal and j.ko == 0 then
+          -- Curar cuenta en la pelea normal solo para el participante o su party.
+          local en_grupo = f.part[id] ~= nil
+          if not en_grupo and j.party then
+            for uid in pairs(f.part) do
+              local miembro = st.jugadores[uid]
+              if miembro and miembro.party == j.party then en_grupo = true break end
+            end
+          end
+          if en_grupo then
+            local p = participante(f, id)
+            p.c = p.c + math.floor(cantidad)
+            registrar_normal(j)
+          end
+        end
       end
     end
   end

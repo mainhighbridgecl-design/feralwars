@@ -16,6 +16,7 @@ const CartasCombate := preload("res://juego3d/combate/cartas_combate.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
+const Geometria := preload("res://juego3d/combate/geometria_combate.gd")
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
@@ -852,11 +853,17 @@ func frente_modelo() -> Vector3:
 const CONO_FRONTAL := 0.5          # coseno del medio ángulo: 60° a cada lado (cono de 120°)
 
 
-func delante(o: Node3D, alcance: float) -> bool:
+func _distancia_basica(o: Node3D, forzar_cuerpo := false) -> float:
+	var cuerpo := forzar_cuerpo or not Ataque.a_distancia(raza_ataque())
+	if not forzar_cuerpo and Ataque.arma(raza_ataque()) == "ninja":
+		cuerpo = Ninja.modo_para(self, o) == "ninjato"
+	return Geometria.distancia_objetivo(global_position, o, cuerpo)
+
+
+func delante(o: Node3D, alcance: float, forzar_cuerpo := false) -> bool:
 	var v := o.global_position - global_position
 	v.y = 0.0
-	var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
-	if d > alcance:
+	if _distancia_basica(o, forzar_cuerpo) > alcance:
 		return false
 	return v.length() < 0.35 or v.normalized().dot(frente_modelo()) >= CONO_FRONTAL
 
@@ -873,9 +880,7 @@ func elegir_objetivo() -> Node3D:
 	for o in get_tree().get_nodes_in_group("objetivo_combate"):
 		if o.get("ko") == true or (o.get("invisible") == true and o.get("visto") != true):
 			continue                                   # a un jugador invisible no se le apunta
-		var v: Vector3 = (o as Node3D).global_position - global_position
-		v.y = 0.0
-		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
+		var d := _distancia_basica(o as Node3D)
 		if d > alcance:
 			continue
 		if delante(o, alcance) and d <= d_cono:
@@ -912,6 +917,9 @@ func _avanzar_ataque(delta: float) -> void:
 		return
 	Son.arma(Ataque.arma(raza_ataque()), global_position + Vector3(0, 1, 0))
 	if Ataque.a_distancia(raza_ataque()) or modo_ninja == "shuriken":
+		# El blanco puede haberse alejado durante la preparación.
+		if not _vivo(mejor) or Geometria.distancia_objetivo(global_position, mejor, false) > alcance_ataque() + 0.6:
+			mejor = null
 		var desde := global_position + Vector3(0, 1.0, 0) + Vector3(sin(_angulo), 0, cos(_angulo)) * 0.45
 		var hasta := punto_ataque + Vector3(0, 0.9, 0)
 		if mejor != null and is_instance_valid(mejor):
@@ -945,7 +953,7 @@ func _perdigones_cono(principal: Node3D, danio: int) -> void:
 			continue
 		var v: Vector3 = (o as Node3D).global_position - global_position
 		v.y = 0.0
-		if v.length() > alcance or v.length() < 0.01 or v.normalized().dot(f) < CONO_ESCOPETA:
+		if Geometria.distancia_objetivo(global_position, o as Node3D, false) > alcance or v.length() < 0.01 or v.normalized().dot(f) < CONO_ESCOPETA:
 			continue
 		var d := maxi(1, int(round(danio * ESCOPETA_OTROS)))
 		var obj := o as Node3D
@@ -961,7 +969,7 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 		if not a_distancia:
 			Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return
-	if not a_distancia and not delante(mejor, (Ninja.ALCANCE_NINJATO if modo_ninja == "ninjato" else alcance_ataque()) + 0.6):
+	if not a_distancia and not delante(mejor, (Ninja.ALCANCE_NINJATO if modo_ninja == "ninjato" else alcance_ataque()) + 0.6, true):
 		Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return                                         # quedó detrás o lejos: el golpe falla al aire
 	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza_ataque()), mejor.global_position + Vector3(0, 1, 0))

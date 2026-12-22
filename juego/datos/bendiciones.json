@@ -1,0 +1,17 @@
+{
+ "minutos_diarios": 90,
+ "minutos_maximos": 180,
+ "reinicio_hora_utc": 5,
+ "ventana_combate_segundos": 3,
+ "modos": {
+  "ninguna": {"nombre": "Sin bendición", "exp": 1, "botin": 1, "cartas": 1},
+  "experiencia": {"nombre": "Experiencia", "exp": 2, "botin": 1, "cartas": 1},
+  "farmeo": {"nombre": "Farmeo", "exp": 1, "botin": 2, "cartas": 1},
+  "equilibrado": {"nombre": "Equilibrado", "exp": 1.5, "botin": 1.5, "cartas": 1},
+  "cartas": {"nombre": "Cazador de cartas", "exp": 1, "botin": 1, "cartas": 1.25}
+ },
+ "consumibles": {"bendicion_15": 15, "bendicion_30": 30},
+ "mision_diaria": {"derrotas": 30, "objeto": "bendicion_15"},
+ "logro_semanal": {"derrotas": 200, "objeto": "bendicion_30"},
+ "eventos": []
+}
