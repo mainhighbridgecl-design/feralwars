@@ -2,6 +2,9 @@ extends Node3D
 ## La historia en el mundo: el sabio del bando (con su atril y el libro abierto) y el capitán en la
 ## capital, la llegada después del libro de la intro y la cadena de misiones del capítulo 1
 ## (juego/datos/historia.json, "misiones"). El progreso se guarda por personaje (estado_historia.gd).
+## Desde la versión 2 la cadena es también el tutorial: moverse, pelear, cazar, juntar materiales, forjar, equipar,
+## refinar, atributos, habilidades, pociones, mercado, monturas y mapa. Las misiones con "meta" se cumplen solas
+## cuando el jugador hace lo que piden (se revisa unas veces por segundo); las otras, hablando.
 ## Hablar: PC tecla T (o clic sobre el aviso); celular, el botón «Hablar».
 
 const E := preload("res://juego3d/historia/estado_historia.gd")
@@ -13,12 +16,17 @@ const F_TITULO := "res://juego/fuentes/Cardo-Bold.ttf"
 const F_TEXTO := "res://juego/fuentes/CrimsonText-SemiBold.ttf"
 const DIR := "res://juego3d/historia/laminas/"
 const DISTANCIA_HABLAR := 3.0
+## "con" de las misiones que llevan a un oficio de la plaza -> índice en capital.gd OFICIOS (y en capital.vecinos).
+const OFICIO := {"forja": 0, "mercado": 1, "monturas": 2, "habilidades": 3}
+const REVISAR_CADA := 0.3
 
 ## Lugares en la plaza (coordenadas locales de la capital: centro de la plaza = 0,0; +z hacia el sur).
 ## sabio, atril, punto del jugador en la llegada, capitán (al lado del muñeco de práctica).
 const LUGARES := {
 	"gatos": {"sabio": Vector2(0, -6.6), "atril": Vector2(0, -5.55), "llegada": Vector2(0, -3.9), "capitan": Vector2(2.4, 8.6)},
-	"perros": {"sabio": Vector2(0, -6.6), "atril": Vector2(0, -5.55), "llegada": Vector2(0, -3.9), "capitan": Vector2(9.2, 1.4)},
+	# Bastión del Alba tiene la Torre del Alba en el centro (radio 9, con su sólido): el sabio y el capitán van
+	# en el anillo de la plaza, fuera de la torre
+	"perros": {"sabio": Vector2(0, -15.6), "atril": Vector2(0, -14.55), "llegada": Vector2(0, -12.9), "capitan": Vector2(21.0, 16.0)},
 }
 
 var juego: Node          # principal3d (jugador, camara, hud, muneco, mundo)
@@ -40,6 +48,10 @@ var _ui: CanvasLayer
 var _seguimiento: PanelContainer
 var _seg_titulo: Label
 var _seg_objetivo: Label
+var _seg_pista: Label
+var _p := -1               # paso actual (se lee una vez del archivo y se lleva aquí)
+var _revisar := 0.0
+var _avisos_oficio := {}   # índice del oficio -> Label3D "!" sobre el vecino de la plaza
 var _boton: Button
 var _cartel: PanelContainer
 var _cartel_titulo: Label
@@ -64,12 +76,18 @@ func _ready() -> void:
 	_armar_ui()
 	if juego != null and juego.get("muneco") != null:
 		juego.muneco.derribado.connect(_al_derribar_muneco)
+	if juego != null:
+		var mons: Node = juego.get_node_or_null("Monstruos")
+		if mons != null and mons.has_signal("derrota"):
+			mons.derrota.connect(_al_derrotar_monstruo)
 	if E.recien_leido:
 		_negro.color.a = 1.0
 
 
 func _paso() -> int:
-	return E.paso()
+	if _p < 0:
+		_p = E.paso()
+	return _p
 
 
 func _mision() -> Dictionary:
@@ -301,16 +319,22 @@ func _armar_ui() -> void:
 	_seguimiento.add_child(v)
 	_seg_titulo = Label.new()
 	_seg_titulo.add_theme_font_override("font", load(F_TITULO))
-	_seg_titulo.add_theme_font_size_override("font_size", 27 if _celular else 21)
+	_seg_titulo.add_theme_font_size_override("font_size", 25 if _celular else 21)
 	_seg_titulo.add_theme_color_override("font_color", Color("ffcf6a"))
 	_seg_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_seg_titulo)
 	_seg_objetivo = Label.new()
 	_seg_objetivo.add_theme_font_override("font", load(F_TEXTO))
-	_seg_objetivo.add_theme_font_size_override("font_size", 28 if _celular else 22)
+	_seg_objetivo.add_theme_font_size_override("font_size", 26 if _celular else 22)
 	_seg_objetivo.add_theme_color_override("font_color", Color("f3e6cc"))
 	_seg_objetivo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_seg_objetivo)
+	_seg_pista = Label.new()
+	_seg_pista.add_theme_font_override("font", load(F_TEXTO))
+	_seg_pista.add_theme_font_size_override("font_size", 18 if _celular else 17)
+	_seg_pista.add_theme_color_override("font_color", Color("cdb894"))
+	_seg_pista.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_seg_pista)
 	_seguimiento.visible = false
 	# botón / aviso para hablar
 	_boton = Button.new()
@@ -404,12 +428,207 @@ func _actualizar() -> void:
 		var av: Label3D = _npcs[quien]["aviso"]
 		av.visible = not m.is_empty() and str(m.get("con", "")) == quien
 		av.text = "?" if _paso() > 0 and str(m.get("id", "")).begins_with("volver") else "!"
+	_poner_avisos_oficio(m)
 	if m.is_empty() or _escena:
 		_seguimiento.visible = false
 		return
 	_seguimiento.visible = E.visto()
 	_seg_titulo.text = E.texto(str(m.get("titulo", "")))
-	_seg_objetivo.text = "◆  " + E.texto(str(m.get("objetivo", "")))
+	_seg_objetivo.text = _texto_objetivo(m)
+	var pista := E.texto(str(m.get("pista_cel" if _celular else "pista_pc", "")))
+	var premio := _texto_premio(m.get("premio", {}))
+	if premio != "":
+		pista = ("Premio: " + premio) if pista == "" else ("%s\nPremio: %s" % [pista, premio])
+	_seg_pista.text = pista
+	_seg_pista.visible = pista != ""
+
+
+## "60 de experiencia · 10 de oro · 2 Poción de vida I" (juego/datos/historia.json, "premio").
+static func _texto_premio(p) -> String:
+	if not p is Dictionary:
+		return ""
+	var partes: Array = []
+	if int(p.get("exp", 0)) > 0:
+		partes.append("%d de experiencia" % int(p["exp"]))
+	if int(p.get("oro", 0)) > 0:
+		partes.append("%d de oro" % int(p["oro"]))
+	var cosas: Dictionary = p.get("cosas", {})
+	for id in cosas:
+		partes.append("%d %s" % [int(cosas[id]), str(Progresion.cosa(str(id)).get("nombre", id))])
+	return " · ".join(partes)
+
+
+## Paga el premio de la misión i (desde 0): en línea lo da el servidor (una sola vez por personaje); sin conexión,
+## aquí. Avisa lo que ganó con los avisos de botín del HUD.
+func _dar_premio(i: int, m: Dictionary) -> void:
+	var p: Dictionary = m.get("premio", {}) if m.get("premio") is Dictionary else {}
+	if p.is_empty() or Red.progreso == null:
+		return
+	var en_linea: bool = Red.premio_mision(i)
+	var exp := int(p.get("exp", 0))
+	var oro := int(p.get("oro", 0))
+	var cosas: Dictionary = p.get("cosas", {})
+	if not en_linea:
+		if exp > 0:
+			Red.progreso.sumar_exp(exp)
+		if oro > 0:
+			Red.sumar_oro_local(oro)
+		for id in cosas:
+			Red.progreso.recibir_cosa(str(id), int(cosas[id]))
+	var hud: Node = juego.get("hud") if juego != null else null
+	if hud == null or not hud.has_method("avisar_botin"):
+		return
+	var dorado := Color("ffd58e")
+	if exp > 0:
+		hud.avisar_botin("Premio · +%d de experiencia" % exp, dorado)
+	if oro > 0:
+		hud.avisar_botin("Premio · +%d de oro" % oro, dorado, load("res://arte/hud/icono_moneda.png"))
+	for id in cosas:
+		hud.avisar_botin("Premio · %d %s" % [int(cosas[id]), str(Progresion.cosa(str(id)).get("nombre", id))],
+			dorado, Progresion.icono(str(id)))
+
+
+## El objetivo con su avance: "Derrota monstruos  1 / 3", una línea por material, etc.
+func _texto_objetivo(m: Dictionary) -> String:
+	var meta: Dictionary = m.get("meta", {})
+	var obj := E.texto(str(m.get("objetivo", "")))
+	var pj: Progresion = Red.progreso
+	match str(meta.get("tipo", "")):
+		"cazar":
+			return "◆  %s   %d / %d" % [obj, mini(E.cuenta(), int(meta.get("n", 1))), int(meta.get("n", 1))]
+		"materiales":
+			# una línea por material (el objetivo general ya lo dijo el cartel de misión nueva)
+			var lineas := []
+			var cosas: Dictionary = meta.get("cosas", {})
+			for id in cosas:
+				var tiene := pj.cuantos(str(id)) if pj != null else 0
+				lineas.append("◆  %s   %d / %d" % [str(Progresion.cosa(str(id)).get("nombre", id)), mini(tiene, int(cosas[id])), int(cosas[id])])
+			return "\n".join(lineas)
+		"atributo":
+			if pj != null and pj.puntos_stat <= 0 and pj.puntos_puestos() <= 0 and m.has("objetivo_falta"):
+				return "◆  " + E.texto(str(m["objetivo_falta"]))
+	return "◆  " + obj
+
+
+## Todas las piezas que tiene (inventario y puestas).
+func _piezas(pj: Progresion) -> Array:
+	var r: Array = pj.inventario.duplicate()
+	for slot in pj.equipo:
+		if str(pj.equipo[slot]) != "":
+			r.append(str(pj.equipo[slot]))
+	return r
+
+
+func _pociones(pj: Progresion) -> int:
+	var n := 0
+	for id in pj.bolsa:
+		if str(id).begins_with("pocion_"):
+			n += int(pj.bolsa[id])
+	return n
+
+
+## ¿Ya hizo lo que pide la misión? Solo las que tienen "meta" (las otras se cumplen hablando o con el muñeco).
+func _cumplida(m: Dictionary) -> bool:
+	var meta: Dictionary = m.get("meta", {})
+	var pj: Progresion = Red.progreso
+	if meta.is_empty() or pj == null:
+		return false
+	var hud: Node = juego.get("hud") if juego != null else null
+	match str(meta.get("tipo", "")):
+		"cazar":
+			return E.cuenta() >= int(meta.get("n", 1))
+		"materiales":
+			var cosas: Dictionary = meta.get("cosas", {})
+			for id in cosas:
+				if pj.cuantos(str(id)) < int(cosas[id]):
+					return false
+			return true
+		"forjar":
+			for pieza in _piezas(pj):
+				var o := Progresion.objeto(Progresion.base_de(str(pieza)))
+				if o.has("receta") and str(o.get("rareza", "normal")) == "normal":
+					return true
+			return false
+		"equipar":
+			for slot in pj.equipo:
+				if str(pj.equipo[slot]) != "":
+					return true
+			return false
+		"refinar":
+			for pieza in _piezas(pj):
+				if Progresion.refinado_de(str(pieza)) > 0:
+					return true
+			return false
+		"carta":
+			for pieza in _piezas(pj):
+				if not Progresion.cartas_de(str(pieza)).is_empty():
+					return true
+			return false
+		"atributo":
+			return pj.puntos_puestos() > 0
+		"habilidad":
+			for a in pj.activas:
+				if str(a) != "":
+					return true
+			return false
+		"pocion":
+			if E.base() < 0:
+				E.poner_base(_pociones(pj))
+				return false
+			return _pociones(pj) > E.base()
+		"pestana":
+			return hud != null and is_instance_valid(hud.get("panel_progreso")) \
+				and int(hud.panel_progreso.get("_pestana")) == int(meta.get("n", -1))
+		"mapa":
+			return hud != null and hud.get("mapa_completo") != null
+	return false
+
+
+func _revisar_meta() -> void:
+	var m := _mision()
+	if m.is_empty() or not m.has("meta") or not E.visto():
+		return
+	if _cumplida(m):
+		_avanzar()
+	elif _seguimiento.visible:
+		_seg_objetivo.text = _texto_objetivo(m)
+
+
+func _al_derrotar_monstruo(_tipo: String) -> void:
+	var m := _mision()
+	if str(m.get("meta", {}).get("tipo", "")) == "cazar":
+		E.poner_cuenta(E.cuenta() + 1)
+		_revisar = 0.0
+
+
+## "!" sobre el vecino de la plaza (Forja, Mercado, Monturas, Habilidades) cuando la misión lleva a él.
+func _poner_avisos_oficio(m: Dictionary) -> void:
+	if not is_instance_valid(_capital):
+		return
+	var vecinos = _capital.get("vecinos")
+	if not vecinos is Array:
+		return
+	var cual := int(OFICIO.get(str(m.get("con", "")), -1))
+	for i in (vecinos as Array).size():
+		var v: Node3D = vecinos[i]
+		if not is_instance_valid(v):
+			continue
+		if i == cual and not _avisos_oficio.has(i):
+			var av := Label3D.new()
+			av.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			av.font = load(F_TITULO)
+			av.text = "!"
+			av.font_size = 150
+			av.outline_size = 26
+			av.pixel_size = 0.0075
+			av.modulate = Color("ffc93c")
+			av.outline_modulate = Color(0.25, 0.08, 0.0)
+			av.no_depth_test = true
+			av.position.y = 3.2
+			v.add_child(av)
+			_avisos_oficio[i] = av
+		if _avisos_oficio.has(i):
+			(_avisos_oficio[i] as Label3D).visible = i == cual and not _escena
 
 
 func _marcar_objetivo() -> void:
@@ -421,20 +640,64 @@ func _marcar_objetivo() -> void:
 		hud.poner_marcador(null, false)
 		return
 	var p := Vector3.ZERO
-	match str(m.get("con", "")):
+	var con := str(m.get("con", ""))
+	match con:
 		"muneco":
 			var c: Vector2i = Bases.muneco(_bando)
 			hud.poner_marcador(Vector2(c.x, c.y), false)
 			return
+		"campo", "recurso", "mercader":
+			var lugar = _lugar_cercano(con)
+			hud.poner_marcador(lugar, false)
+			return
+		"":
+			hud.poner_marcador(null, false)
+			return
 		_:
-			if _npcs.has(str(m.get("con", ""))):
-				p = (_npcs[str(m["con"])]["raiz"] as Node3D).global_position
+			if OFICIO.has(con) and is_instance_valid(_capital) and _capital.get("vecinos") is Array:
+				var vs: Array = _capital.get("vecinos")
+				if int(OFICIO[con]) < vs.size():
+					p = (vs[int(OFICIO[con])] as Node3D).global_position
+			elif _npcs.has(con):
+				p = (_npcs[con]["raiz"] as Node3D).global_position
 	hud.poner_marcador(Vector2(floorf(p.x), floorf(p.z)), false)
+
+
+## Celda del lugar más cercano al jugador: "campo" = monstruos de nivel bajo (hasta 3), "recurso" = punto de
+## recurso de cobre, "mercader" = mercader de pociones. null si no hay.
+func _lugar_cercano(con: String):
+	var pj := Vector2(juego.jugador.global_position.x, juego.jugador.global_position.z)
+	var mejor = null
+	var menor := INF
+	var lista: Array = []
+	if con == "campo":
+		var mons: Node = juego.get_node_or_null("Monstruos")
+		if mons != null:
+			for p in mons.get("_puntos"):
+				var d: Dictionary = mons.get("_datos").get(str(p["tipo"]), {})
+				if int(d.get("nivel", 99)) <= 3 and str(d.get("rango", "normal")) == "normal" and not p.has("clima"):
+					lista.append(Vector2(float(p["x"]), float(p["z"])))
+	else:
+		var av: Node = juego.get("aventura")
+		if av != null:
+			for p in av.datos.get("puestos", []):
+				if con == "recurso" and str(p.get("tipo", "")) == "recurso" and str(p.get("item", "")).begins_with("mat_1_"):
+					lista.append(Vector2(float(p["x"]), float(p["z"])))
+				elif con == "mercader" and str(p.get("tipo", "")) == "mercader":
+					lista.append(Vector2(float(p["x"]), float(p["z"])))
+	for l in lista:
+		var d := pj.distance_to(l)
+		if d < menor:
+			menor = d
+			mejor = Vector2(floorf(l.x), floorf(l.y))
+	return mejor
 
 
 func _avanzar() -> void:
 	var antes := _mision()
-	E.poner_paso(_paso() + 1)
+	_dar_premio(_paso(), antes)
+	_p = _paso() + 1
+	E.poner_paso(_p)
 	var ahora := _mision()
 	if ahora.is_empty():
 		_cartelito("CAPÍTULO 1 COMPLETADO", "La llamada de la Amatista")
@@ -551,6 +814,7 @@ func _salir_escena() -> void:
 			(c as CanvasLayer).visible = true
 	_ocultos.clear()
 	_escena = false
+	_cerca = ""          # que se vuelva a mirar quién está cerca (si no, el botón «Hablar» queda escondido)
 	_actualizar()
 
 
@@ -622,7 +886,12 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_capital):
 		_listo = false
 		_npcs.clear()
+		_avisos_oficio.clear()
 		return
+	_revisar -= delta
+	if _revisar <= 0.0 and not _escena and not _dialogo.abierto():
+		_revisar = REVISAR_CADA
+		_revisar_meta()
 	# cámara de las escenas
 	if _cam_t < 1.0:
 		_cam_t = minf(_cam_t + delta / maxf(_cam_dur, 0.01), 1.0)
@@ -636,6 +905,10 @@ func _process(delta: float) -> void:
 		var av: Label3D = n["aviso"]
 		av.position.y = 3.35 + sin(_t * 3.0) * 0.1
 		av.scale = Vector3.ONE * (1.0 + sin(_t * 6.0) * 0.06)
+	for i in _avisos_oficio:
+		var ao: Label3D = _avisos_oficio[i]
+		if is_instance_valid(ao):
+			ao.position.y = 3.2 + sin(_t * 3.0) * 0.1
 	var b: Node3D = _npcs["sabio"]["raiz"].get_node_or_null("Baston")
 	if b:
 		var luz: OmniLight3D = b.get_node("Luz")
