@@ -20,6 +20,7 @@ enum { NADA, GESTO, DOLOR, GOLPE, ACCION, MUERTE }      # qué tan importante es
 const PIEL_ENTERA := [0.22, 0.24, 0.42, 9.0]
 const PIEL_MEDIA := [0.070, 0.075, 0.10, 0.15]
 const DESPUES := 1.15                # velocidad con que termina el gesto de un golpe, ya dado
+const CONTACTO := 0.2475             # segundos hasta que llega el daño del golpe normal (0,45 s de aviso x 0,55 en monstruo3d.gd)
 const DUELE_CADA := 0.28             # segundos entre un respingo y otro
 
 # --- lo que define a cada criatura (se llena en _init)
@@ -27,6 +28,7 @@ var v_camina := 1.0                  # bloques/s a los que el paso de Caminar ca
 var v_corre := 2.5                   # lo mismo para Correr
 var gestos := {}                     # quieto y tranquilo: clip -> [qué tan seguido, sonido]
 var golpes := {}                     # su golpe normal: clip -> [segundo en que pega, qué tan seguido, sonido]
+var contacto_voz := CONTACTO         # a cuántos segundos está el golpe en esos sonidos
 var acciones := {}                   # nombre -> [clip, velocidad, segundos del clip que queda plantado, sonido]
 var con_efectos := []                # clips que mueven piezas de PielEfectos
 var voz := {}                        # "herido", "alerta", "muere" -> nombres de sus sonidos (los usa monstruo3d.gd)
@@ -166,7 +168,7 @@ func al_atacar(contacto: float) -> void:
 	_ultimo = clip
 	var g: Array = golpes[clip]
 	var ritmo := float(g[0]) / maxf(0.05, contacto)
-	_una_vez(clip, GOLPE, 0.06, ritmo, float(g[0]) + 0.12, str(g[2]), 0.0, clampf(0.2475 / maxf(0.05, contacto), 0.72, 1.0))
+	_una_vez(clip, GOLPE, 0.06, ritmo, float(g[0]) + 0.12, str(g[2]), 0.0, clampf(contacto_voz / maxf(0.05, contacto), 0.72, 1.0))
 	_pega = float(g[0])
 
 

@@ -53,6 +53,7 @@ var sol: DirectionalLight3D = null
 var ambiente: WorldEnvironment = null
 var actor: CharacterBody3D = null
 var raton: Node3D = null
+var quien := "raton_ladron"           # las pruebas de otras criaturas parten de esta y lo cambian (buho_hechicero.gd)
 var ficha := {}
 var solo := false
 var calidad := 0
@@ -85,7 +86,7 @@ func _ready() -> void:
 	letrero.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.1))
 	capa.add_child(letrero)
 	for f in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos:
-		if f.id == "raton_ladron":
+		if f.id == quien:
 			ficha = f
 	actor = Actor.instantiate()
 	arena.add_child(actor)
@@ -137,7 +138,7 @@ func _mundo_real() -> void:
 	add_child(arena)
 	var k := maxi(1, int(OS.get_environment("LUGAR")))
 	for p in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json")).monstruos:
-		if p.tipo == "raton_ladron":
+		if p.tipo == quien:
 			centro = Vector3(p.x, 0, p.z)
 			k -= 1
 			if k == 0:

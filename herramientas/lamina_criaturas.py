@@ -47,7 +47,7 @@ def lista():
     mons = json.load(open(os.path.join(REPO, 'juego/datos/monstruos.json'), encoding='utf-8'))['monstruos']
     rol = lambda m: {'normal': 'mob'}.get(m['rango'], m['rango'])
     def mon(m):
-        mod = m.get('modelo', m['id'])
+        mod = m.get('malla', m.get('modelo', m['id']))
         return dict(clave='m_' + m['id'], nombre=m['nombre'], rol=rol(m), detalle=f"Nv {m['nivel']} · {zon.get(m['zona'], m['zona'])}",
                     tipo='glb', rutas=[os.path.join(REPO, 'arte3d/monstruos', mod, 'modelo.glb')], tinte=m.get('tinte'))
     orden = lambda m: (ORDEN_ZONAS.index(m['zona']) if m['zona'] in ORDEN_ZONAS else 99, m['nivel'])

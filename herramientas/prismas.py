@@ -205,6 +205,7 @@ class Modelo:
     def __init__(s, nombre, semilla=7):
         s.nombre = nombre; s.piezas = {}; s.orden = []; s.mats = {}; s.clips = []; s.az = random.Random(semilla); s.act = None
         s.jit, s.jit_p = 0.035, 0.05        # variación de tono por cara y por forma
+        s.blandas, s.escala = {}, 1.0       # piezas que se doblan como tela: nombre -> f(puntos en reposo) -> [(pieza, peso de cada punto)...]
 
     # -------------------------------------------------------------- materiales y piezas
     def material(s, nombre, base=(1, 1, 1), emis=None, fuerza=1.0, met=0.0, rug=0.75, alfa=1.0):
@@ -376,8 +377,18 @@ class Modelo:
     def reposo(s, n):
         p = s.piezas[n]; return p['pivote'] - (s.piezas[p['padre']]['pivote'] if p['padre'] else 0)
 
+    def _pesos(s, n, P, ix):
+        """Huesos y pesos de los puntos P de la pieza n. Las rígidas siguen a su pieza; las blandas (capas, plumas) reparten entre las que dice su función."""
+        J = np.zeros((len(P), 4), np.uint8 if len(ix) < 256 else np.uint16); W = np.zeros((len(P), 4)); J[:, 0] = ix[n]; W[:, 0] = 1          # con más de 255 huesos no caben en un byte
+        if n in s.blandas:
+            B, w = s.blandas[n](np.asarray(P, float)/s.escala); B = np.array([ix[b] for b in B]); w = np.asarray(w, float); k = np.argsort(-w, 1)[:, :4]; q = np.take_along_axis(w, k, 1); J[:, :k.shape[1]] = B[k]; W[:, :k.shape[1]] = q; W /= W.sum(1, keepdims=True); J[W < 1e-6] = 0
+        W8 = np.floor(W*255 + .5).astype(int); W8[:, 0] += 255 - W8.sum(1); return J, W8.astype(np.uint8)
+
     # -------------------------------------------------------------- glb
-    def escribir(s, ruta):
+    def escribir(s, ruta, piel=False, sueltas=()):
+        """piel: en vez de una malla por pieza, una sola con esqueleto (cada pieza es un hueso) y una superficie por material. Hace falta si hay piezas
+        blandas, y de paso Godot 4.7 no tuerce lo que se estira y gira a la vez. sueltas: piezas que van en otra malla, «PielEfectos» (humo, estelas),
+        para que no hagan sombra ni les toque la simplificación automática de Godot."""
         buf = bytearray(); bv, ac = [], []
         def dato(a, tipo, comp, objetivo=None, mm=False, norm=False):
             while len(buf) % 4: buf.append(0)
@@ -399,7 +410,7 @@ class Modelo:
             if hijos: d['children'] = hijos
             if q['escala'] != 1.0: d['scale'] = [q['escala']]*3
             pr = []
-            for mt in dict.fromkeys(f[3] for f in q['caras']):
+            for mt in dict.fromkeys(f[3] for f in q['caras']) if not piel else ():
                 P, N, C, I = [], [], [], []
                 for p, nor, c, m2 in q['caras']:
                     if m2 != mt: continue
@@ -411,6 +422,27 @@ class Modelo:
                                                COLOR_0=dato(color8(C), 'VEC4', 5121, 34962, norm=True)), indices=dato(I, 'SCALAR', 5125 if I.dtype == np.uint32 else 5123, 34963), material=im[mt]))
             if pr: d['mesh'] = len(mallas); mallas.append(dict(name=n, primitives=pr))
             nodos.append(d)
+        extra = {}
+        mallas = [] if piel else mallas; tri = 0 if piel else tri
+        for nom, NN in ((('Piel', [n for n in s.orden if n not in sueltas]), ('PielEfectos', [n for n in s.orden if n in sueltas])) if piel else ()):
+            pr = []
+            for mt in s.mats:
+                P, N, C, I, J, W, b = [], [], [], [], [], [], 0
+                for n in NN:
+                    Q = [f for f in s.piezas[n]['caras'] if f[3] == mt]
+                    if not Q: continue
+                    p = np.concatenate([f[0] for f in Q]); j, w = s._pesos(n, p, ix); P.append(p); J.append(j); W.append(w)
+                    for f in Q:
+                        k = len(f[0]); N.append(np.repeat(f[1][None], k, 0)); C.append(np.repeat(np.array([[*f[2], 1.0]]), k, 0)); I += [(b, b + a, b + a + 1) for a in range(1, k - 1)]; b += k
+                if not I: continue
+                tri += len(I); I = np.array(I, np.uint32 if b > 65535 else np.uint16).reshape(-1)
+                pr.append(dict(attributes=dict(POSITION=dato(np.concatenate(P).astype(np.float32), 'VEC3', 5126, 34962, True), NORMAL=dato(np.concatenate(N).astype(np.float32), 'VEC3', 5126, 34962), COLOR_0=dato(color8(np.concatenate(C)), 'VEC4', 5121, 34962, norm=True),
+                                               JOINTS_0=dato(np.concatenate(J), 'VEC4', 5121 if J[0].dtype == np.uint8 else 5123, 34962), WEIGHTS_0=dato(np.concatenate(W), 'VEC4', 5121, 34962, norm=True)), indices=dato(I, 'SCALAR', 5125 if I.dtype == np.uint32 else 5123, 34963), material=im[mt]))
+            if pr: nodos.append(dict(name=nom, mesh=len(mallas), skin=0)); mallas.append(dict(name=nom, primitives=pr))
+        if piel:
+            ib = np.tile(np.eye(4, dtype=np.float32), (len(s.orden), 1, 1))
+            for n in s.orden: ib[ix[n], 3, :3] = -np.asarray(s.piezas[n]['pivote'], np.float32)
+            extra['skins'] = [dict(joints=list(range(len(s.orden))), inverseBindMatrices=dato(ib.reshape(-1, 16), 'MAT4', 5126), skeleton=ix[s.orden[0]])]
         anims = []
         for nombre, dur, pose, fps in s.clips:
             k = max(2, int(round(dur*fps)) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; it = dato(ts.astype(np.float32), 'SCALAR', 5126, mm=True); ch, sa = [], []
@@ -426,8 +458,8 @@ class Modelo:
                     sa.append(dict(input=it, output=dato(A.astype(np.float32), tipo, 5126), interpolation='LINEAR')); ch.append(dict(sampler=len(sa) - 1, target=dict(node=ix[n], path=path)))
             if ch: anims.append(dict(name=nombre, channels=ch, samplers=sa))
         while len(buf) % 4: buf.append(0)
-        g = dict(asset=dict(version='2.0', generator='prismas.py'), scene=0, scenes=[dict(nodes=[ix[n] for n in s.orden if not s.piezas[n]['padre']])], nodes=nodos, meshes=mallas, materials=mats,
-                 accessors=ac, bufferViews=bv, buffers=[dict(byteLength=len(buf))], extensionsUsed=['KHR_materials_emissive_strength'])
+        g = dict(asset=dict(version='2.0', generator='prismas.py'), scene=0, scenes=[dict(nodes=[ix[n] for n in s.orden if not s.piezas[n]['padre']] + list(range(len(s.orden), len(nodos))))], nodes=nodos, meshes=mallas, materials=mats,
+                 accessors=ac, bufferViews=bv, buffers=[dict(byteLength=len(buf))], extensionsUsed=['KHR_materials_emissive_strength'], **extra)
         if anims: g['animations'] = anims
         js = json.dumps(g, separators=(',', ':'), ensure_ascii=False).encode(); js += b' '*(-len(js) % 4)
         os.makedirs(os.path.dirname(os.path.abspath(ruta)), exist_ok=True)
@@ -468,7 +500,7 @@ class Modelo:
             c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[0], 3]
         return tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(ju[f2[:, 0]], 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3)
 
-    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None):
+    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None, efectos=None):
         """El modelo para el juego: una sola malla con esqueleto (cada pieza es un hueso), para dibujarlo de una vez en el celular.
 
         El color de cada cara va en COLOR_0 (bytes sRGB, ya con la base del material) y el alfa dice de qué es: 1 = pelo o piel, 0.8 =
@@ -479,7 +511,8 @@ class Modelo:
         Para los monstruos comunes, que se ven de a muchos: sueltas = piezas que van en otra malla, «PielEfectos» (humo, estelas, monedas: el juego
         la muestra solo en los clips que la usan); niveles = [(nombre de la malla, triángulos, {pieza: peso}, tono)], en vez de `bajo`: mallas cada vez
         más livianas para cuando está lejos (peso 0 = esa pieza no va; más de 1 = conserva más detalle); ralear = (giro en radianes, lugar en
-        bloques, escala): borra las claves de animación que sobran, sin apartarse más que eso."""
+        bloques, escala), o una función pieza -> eso: borra las claves de animación que sobran, sin apartarse más que eso (y las de un efecto mientras no
+        se ve). efectos = (triángulos, {pieza: peso}, tono): aligera también la malla de los efectos."""
         orden = [n for n in s.orden if n not in fuera]; ix = {n: i for i, n in enumerate(orden)}; lin = lambda c: np.asarray(c, float); srgb = lambda c: np.where(lin(c) <= .0031308, lin(c)*12.92, 1.055*np.maximum(lin(c), 1e-9)**(1/2.4) - .055)
         def armar(NN):
             P, N, C, J, I = [], [], [], [], []
@@ -495,7 +528,10 @@ class Modelo:
             return np.array(P, np.float32), np.array(N, np.float32), np.round(np.array(C)*255).astype(np.uint8), np.array(J), np.array(I, np.uint32)
         P, N, C, J, I = armar([n for n in orden if n not in sin_malla and n not in sueltas]); mallas_ = [('Piel', P, N, C, J, I)]
         for nom, total, peso, *tono in niveles or []: mallas_.append((nom, *s._aligerar(P, N, C, J, I, total, {ix[n]: w for n, w in peso.items() if n in ix}, *tono)))
-        if sueltas: mallas_.append(('PielEfectos', *armar([n for n in orden if n in sueltas])))
+        if sueltas:
+            q = armar([n for n in orden if n in sueltas])
+            if efectos: q = s._aligerar(*q, efectos[0], {ix[n]: w for n, w in efectos[1].items() if n in ix}, *efectos[2:])
+            mallas_.append(('PielEfectos', *q))
         for nom_, parte in ([] if niveles is not None else bajo.items() if isinstance(bajo, dict) else [('PielBaja', bajo)] if bajo > 0 else []):
             import fast_simplification as fs
             Q = [[], [], [], [], []]; b = 0
@@ -525,8 +561,10 @@ class Modelo:
             nodos.append(d)
         mallas = []
         for nom, p, nr, co, jo, ind in mallas_:
-            jj = np.zeros((len(p), 4), np.uint8); jj[:, 0] = jo; ww = np.zeros((len(p), 4), np.uint8); ww[:, 0] = 255
-            at = dict(POSITION=dato(p, 'VEC3', 5126, 34962, True), NORMAL=dato(nr, 'VEC3', 5126, 34962), COLOR_0=dato(co, 'VEC4', 5121, 34962, norm=True), JOINTS_0=dato(jj, 'VEC4', 5121, 34962), WEIGHTS_0=dato(ww, 'VEC4', 5121, 34962, norm=True))
+            jj = np.zeros((len(p), 4), np.uint8 if np.max(jo) < 256 else np.uint16); jj[:, 0] = jo; ww = np.zeros((len(p), 4), np.uint8); ww[:, 0] = 255
+            for n in s.blandas:                                                   # la tela reparte su peso entre varios huesos
+                if n in ix and (jo == ix[n]).any(): k = np.where(jo == ix[n])[0]; jj[k], ww[k] = s._pesos(n, p[k], ix)
+            at = dict(POSITION=dato(p, 'VEC3', 5126, 34962, True), NORMAL=dato(nr, 'VEC3', 5126, 34962), COLOR_0=dato(co, 'VEC4', 5121, 34962, norm=True), JOINTS_0=dato(jj, 'VEC4', 5121 if jj.dtype == np.uint8 else 5123, 34962), WEIGHTS_0=dato(ww, 'VEC4', 5121, 34962, norm=True))
             nodos.append(dict(name=nom, mesh=len(mallas), skin=0)); mallas.append(dict(name=nom, primitives=[dict(attributes=at, indices=dato(ind.reshape(-1), 'SCALAR', 5125, 34963), material=0)]))
         ib = np.tile(np.eye(4, dtype=np.float32), (len(orden), 1, 1))
         for n in orden: ib[ix[n], 3, :3] = -np.asarray(s.piezas[n]['pivote'], np.float32)      # por columnas, como pide glTF
@@ -537,12 +575,16 @@ class Modelo:
                 r0 = s.reposo(n); e0 = np.ones(3)*s.piezas[n]['escala']; Q = [cuat(p[n]['r']) if n in p and 'r' in p[n] else np.array([0, 0, 0, 1.0]) for p in pp]
                 for i in range(1, k):
                     if np.dot(Q[i], Q[i - 1]) < 0: Q[i] = -Q[i]
-                X = [r0 + (np.asarray(p[n]['t']) if n in p and 't' in p[n] else 0) for p in pp]; E = [np.asarray(p[n]['s'], float)*np.ones(3) if n in p and 's' in p[n] else e0 for p in pp]
+                X = [r0 + (np.asarray(p[n]['t']) if n in p and 't' in p[n] else 0) for p in pp]; E = [np.asarray(p[n]['s'], float)*np.ones(3) if n in p and 's' in p[n] else e0 for p in pp]; ra = ralear(n) if callable(ralear) else ralear
+                if ra is not None and n in sueltas:                                    # mientras no se ve, se queda esperando donde va a aparecer (o donde se apagó)
+                    ve_ = np.abs(np.array(E)).max(1) > .012; ve_[:-1] |= ve_[1:].copy(); ve_[1:] |= ve_[:-1].copy(); de = np.where(ve_)[0]
+                    if not len(de): Q = [np.array([0, 0, 0, 1.0])]*k; X = [r0]*k
+                    else: j_ = [int(i if ve_[i] else de[min(np.searchsorted(de, i), len(de) - 1)]) for i in range(k)]; Q = [Q[i] for i in j_]; X = [X[i] for i in j_]
                 for path, A, rep, tipo in (('rotation', Q, np.array([0, 0, 0, 1.0]), 'VEC4'), ('translation', X, r0, 'VEC3'), ('scale', E, e0, 'VEC3')):
-                    A = np.array(A); tol = 1e-5 if ralear is None else ralear[('rotation', 'translation', 'scale').index(path)]*(.5 if path == 'rotation' else 1)
+                    A = np.array(A); tol = 1e-5 if ra is None else ra[('rotation', 'translation', 'scale').index(path)]*(.5 if path == 'rotation' else 1)
                     if np.abs(A - rep).max() < tol: continue
                     if np.abs(A - A[0]).max() < tol: ti, A = dato(np.zeros(1, np.float32), 'SCALAR', 5126, mm=True), A[:1]
-                    elif ralear is None: ti = it
+                    elif ra is None: ti = it
                     else:
                         q = _claves_utiles(A, tol)
                         if q not in tiempos: tiempos[q] = dato(ts[list(q)].astype(np.float32), 'SCALAR', 5126, mm=True)

@@ -11,10 +11,10 @@ static func _s() -> Node:
 
 
 ## Efecto: pos Vector3 = en el mundo (3D); null = de interfaz (2D).
-static func ef(nombre: String, pos: Variant = null, vol_db := 0.0, tono := 1.0) -> void:
+## variar: cuánto cambia el tono al azar cada vez (0 = exacto, para los largos que van calzados con una animación).
+static func ef(nombre: String, pos: Variant = null, vol_db := 0.0, tono := 1.0, variar := 0.06) -> AudioStreamPlayer3D:
 	var s := _s()
-	if s:
-		s.efecto(nombre, pos, vol_db, tono)
+	return s.efecto(nombre, pos, vol_db, tono, variar) if s else null
 
 
 static func musica(nombre: String) -> void:

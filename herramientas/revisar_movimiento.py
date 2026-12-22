@@ -1,7 +1,8 @@
 """Revisa las animaciones de un .glb por piezas sin abrir Godot, y avisa lo que a simple vista se escapa:
 
   calce     cuánto difieren el primer y el último cuadro de cada bucle (tiene que dar 0)
-  vuelve    qué pieza queda más lejos de Idle al terminar cada acción (si no da casi 0, pega un salto al volver)
+  empalme   de qué bucle sale y a cuál llega cada acción (Idle, Guardia, Flotar...), y cuánto le falta para calzar justo: si no da casi 0,
+            pega un salto; dice qué pieza. Solo cuenta lo que se ve: las piezas escondidas (achicadas a casi nada) no molestan
   tirones   las piezas con el cambio de velocidad más brusco y en qué segundo (sirve para comparar entre acciones: una que se sale
             mucho del resto casi siempre es un giro que pasó por cero o una cola que se dio vuelta)
   pies      en las marchas, a qué velocidad va el pie apoyado (lo que tiene que avanzar el cuerpo) y cuánto patina
@@ -47,10 +48,15 @@ class Glb:
 def revisar(f, pies=(), piso=.02, sin=(), solo=()):
     G = Glb(f); I = None; quieto = next((n for n in G.clips if n.replace('_loop', '') == 'Idle'), None); ve = [i for i in range(len(G.N)) if not G.nom[i].startswith(tuple(sin) or ('\0',))]
     if quieto: I = G.mundo(quieto)[1][0]
+    bases = {n.replace('_loop', ''): G.mundo(n)[1][0] for n in G.clips if n.endswith('_loop')}; ve_ = lambda X: np.linalg.norm(X[:, 1] - X[:, 0], axis=-1) > .0017
+    def cerca(X):
+        L = []
+        for b, Y in bases.items(): d = (np.linalg.norm(X - Y, axis=-1).max(-1)*(ve_(X) | ve_(Y)))[ve]; i = int(d.argmax()); L.append((float(np.minimum(d, .3).mean()), b, float(d[i]), G.nom[ve[i]]))
+        return min(L)[1:]                                                                                              # la base es la que calza en más piezas; lo que sobra suele ser una chispa que quedó en el aire
     for n in solo or G.clips:
         t, P = G.mundo(n); dt = t[1] - t[0]; bu = n.endswith('_loop'); Q = np.concatenate([P, P[1:3]]) if bu else P; ac = np.linalg.norm(np.diff(Q, 2, axis=0), axis=-1).max(-1)/dt**2; L = sorted(((float(ac[:, i].max()), G.nom[i], float(t[min(len(t) - 1, int(ac[:, i].argmax()) + 1)])) for i in ve), reverse=True)[:3]; r = '%-18s %5.2f s ' % (n.replace('_loop', ''), t[-1])
         if bu: r += 'calce %.4f ' % np.linalg.norm(P[0] - P[-1], axis=-1).max()
-        elif I is not None: d = np.linalg.norm(P[-1] - I, axis=-1).max(-1); i = max(ve, key=lambda k: d[k]); r += 'vuelve %.3f (%s) ' % (d[i], G.nom[i])
+        elif I is not None: (b0, d0, n0), (b1, d1, n1) = cerca(P[0]), cerca(P[-1]); r += '%s %.3f%s -> %s %.3f%s ' % (b0, d0, ' (%s)' % n0 if d0 > .01 else '', b1, d1, ' (%s)' % n1 if d1 > .01 else '')
         for p in pies if bu else ():
             X = P[:, G.nom.index(p), 0]; v = np.diff(X, axis=0)/dt; a = (X[:-1, 1] < piso) & (X[1:, 1] < piso)
             if a.sum() > 2: m = np.median(v[a][:, [0, 2]], axis=0); r += '%s %.2f m/s patina %.2f ' % (p, -m[1] if abs(m[1]) > abs(m[0]) else -m[0], np.percentile(np.linalg.norm(v[a][:, [0, 2]] - m, axis=1), 90))
