@@ -14,6 +14,8 @@
     patas = {'FD': pata(...), 'FI', 'TD', 'TI'}      F delantera, T trasera; D es +x
     cola = (sube, lados, onda, fase)                 cola_fuerza = 1 firme, 0 floja
     melena = (amplitud, fase, abre)                  rayos = (abre, sube, escala, inclina)
+    cadera = (x, y, z)                               corre la cadera y deja que el cuerpo gire alrededor (para pararse en dos patas); reemplaza a cuerpo
+    libre = función(inercia, dt, o, W, pos)          último retoque con todo ya resuelto en el mundo (rayos que vuelan, luz que apunta)
 Los clips no traen desplazamiento: al león lo mueve el juego.
 """
 import math
@@ -77,9 +79,12 @@ class Esqueleto:
             o[n] = dict(r=R); pa = s.padre[n]; d = P[n] - (P[pa] if pa else 0)
             if dt is not None: dt = np.asarray(dt, float); o[n]['t'] = dt; d = d + dt
             W[n] = W[pa] @ R; pos[n] = pos[pa] + W[pa] @ d
-        rz = p.get('raiz'); poner('Leon_del_Alba', rz[1] if rz else np.eye(3), rz[0] if rz else None)          # raiz = (corrimiento, matriz de giro)
+        cu = p['cuerpo']; rz = p.get('raiz'); poner('Leon_del_Alba', rz[1] if rz else np.eye(3), rz[0] if rz else None)          # raiz = (corrimiento, matriz de giro)
         g = p['grupa']; ci = p['cintura'] if p['cintura'] is not None else tuple(q*.5 for q in g); gr = g if p['cintura'] is not None else ci
-        poner('Lomo', giro(*p['giro']), p['cuerpo']); poner('Cintura', giro(*ci)); poner('Grupa', giro(*gr)); poner('Cuello', giro(*p['cuello'])); poner('Cabeza', giro(*p['cabeza'])); poner('Mandibula', giro(x=p['boca']))
+        if p.get('cadera') is not None:
+            R1 = giro(*p['giro']); R2 = R1 @ giro(*ci); R3 = R2 @ giro(*gr); h = (P['MusloTraseraD'] + P['MusloTraseraI'])/2
+            cu = h + np.asarray(p['cadera'], float) - (P['Lomo'] + R1 @ (P['Cintura'] - P['Lomo']) + R2 @ (P['Grupa'] - P['Cintura']) + R3 @ (h - P['Grupa']))
+        poner('Lomo', giro(*p['giro']), cu); poner('Cintura', giro(*ci)); poner('Grupa', giro(*gr)); poner('Cuello', giro(*p['cuello'])); poner('Cabeza', giro(*p['cabeza'])); poner('Mandibula', giro(x=p['boca']))
         # ---- patas
         R0, r0 = (np.eye(3), np.zeros(3)) if p['mundo'] else (W['Leon_del_Alba'], pos['Leon_del_Alba']); X_ = np.array([1.0, 0, 0])
         for l, sg in (('D', 1), ('I', -1)):
@@ -205,6 +210,7 @@ class Inercia:
                 d = uni(q2 - ant); co = float(np.dot(d, du)); lm = .62 if i else .9
                 if co < math.cos(lm): ej = uni(d - du*co); d = du*math.cos(lm) + ej*math.sin(lm)                       # no se dobla más de lo que da el hueso
                 q2 = ant + d*L
+                if i == 8: r = r*(.4 + .6*p.get('llama', 1.0))
                 if q2[1] < r:                                                    # apoya en el piso
                     y = max(-L*.98, min(L*.98, r - ant[1])); ho = np.array([d[0], 0, d[2]]); hn = np.linalg.norm(ho); q2 = ant + np.array([0, y, 0]) + (ho/hn if hn > 1e-6 else np.array([0, 0, -1.0]))*math.sqrt(L*L - y*y); s.cu[i] = (q2 - q)/h*np.array([.75, 0, .75])
                 else: s.cu[i] = (q2 - q)/h
@@ -217,6 +223,7 @@ class Inercia:
         for _ in range(n_): s.pv += (-om*om*s.py - 2*.30*om*s.pv - .55*float(np.clip(ac, -60, 60)))*h; s.py = float(np.clip(s.py + s.pv*h, -.050, .040))
         o['Panza'] = dict(t=(0, s.py*.7, 0), s=(e.panza[0] - s.py*.5, e.panza[1] - s.py*.6, 1.0))
         if p['caen']: s._caen(p, t, dt, o, W, pos)
+        if p.get('libre'): p['libre'](s, dt, o, W, pos)
         return o
 
     def _caen(s, p, t, dt, o, W, pos):
@@ -427,7 +434,8 @@ CLIPS = [('Idle_loop', T_IDLE, p_idle), ('Vigilar_loop', T_VIG, p_vigilar), ('Sa
          ('Zarpazo_D', T_ZAR, lambda t: p_zarpazo(t, 1)), ('Zarpazo_I', T_ZAR, lambda t: p_zarpazo(t, -1)), ('Salto_de_caza', T_SAL, p_salto), ('Rugido', T_RUG, p_rugido), ('Muerte', T_MUE, p_muerte)]
 
 def animar(m, solo=None):
+    from leon_alba_ataques import ATAQUES
     e = Esqueleto(m); ine = Inercia(e)
-    for n, T, f in CLIPS:
-        if solo is None or n in solo: hornear(m, e, ine, n, T, f, 60 if n in ('Correr_loop', 'Zarpazo_D', 'Zarpazo_I', 'Salto_de_caza') else 30)
+    for n, T, f, *fps in [*CLIPS, *ATAQUES]:
+        if solo is None or n in solo: hornear(m, e, ine, n, T, f, fps[0] if fps else 60 if n in ('Correr_loop', 'Zarpazo_D', 'Zarpazo_I', 'Salto_de_caza') else 30)
     return e

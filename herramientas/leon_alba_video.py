@@ -1,4 +1,4 @@
-"""Video del León del Alba con sus 11 animaciones, en su escenario del amanecer (1280x720, 30 cuadros).
+"""Video del León del Alba con sus 11 primeras animaciones (los ataques nuevos: leon_alba_ataques_video.py), en su escenario del amanecer (1280x720, 30 cuadros).
 
     python3 herramientas/leon_alba_video.py prueba 5 0.67,1.53      hoja con cuadros sueltos de una toma, a tamaño real
     python3 herramientas/leon_alba_video.py 0 2 4 6 8                dibuja esas tomas (una por archivo; se pueden correr dos a la vez)
@@ -43,6 +43,12 @@ class Toma:
 
 class Sim(vfx.Simulador):
     suelo = -.01
+    def nodo(s, t, n):
+        """Pieza en el instante exacto (entre dos posturas), para que lo que se mueve rápido no suelte partículas a montones. defs['nodos'] agrega puntos sueltos del mundo."""
+        v = s.defs.get('nodos', {}).get(n)
+        if v: return v(t)
+        if not s.defs.get('nodos'): return super().nodo(t, n)
+        k = t*s.fps*2; a = math.floor(k + 1e-6); f = k - a; i = s.idx[n]; A = s.mundo(a/(s.fps*2))[i]; return A if f < 1e-3 else A*(1 - f) + s.mundo((a + 1)/(s.fps*2))[i]*f
     def mundo(s, t):                                       # deja mirar antes del comienzo, así la toma empieza con partículas
         k = int(round(t*s.fps*2)); c = (s.anim, k)
         if c not in s.cache: s.cache[c] = s.esc.pose(s.anim, k/(s.fps*2))
@@ -221,6 +227,10 @@ def rotulo(texto, f, col, pad=(16, 9), fondo=(20, 16, 36, 205)):
     if fondo: d.rounded_rectangle((0, 0, w - 1, h - 1), radius=11, fill=fondo)
     d.text((pad[0], pad[1]), texto, font=f, fill=col); return np.array(im)
 
+def rotulo2(nombre, que_hace):
+    a, b = rotulo(nombre, F(FC, 36), (255, 240, 208, 255), (0, 0), None), rotulo(que_hace, F(FM, 20, 500), (236, 224, 214, 255), (0, 0), None); w, h = max(a.shape[1], b.shape[1]) + 36, a.shape[0] + b.shape[0] + 15
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); ImageDraw.Draw(im).rounded_rectangle((0, 0, w - 1, h - 1), radius=14, fill=(20, 16, 36, 205)); im.alpha_composite(Image.fromarray(a), (18, 4)); im.alpha_composite(Image.fromarray(b), (18, 5 + a.shape[0])); return np.array(im)
+
 def pegar(U, R, x, y, alfa):
     if alfa <= .003: return
     h, w = R.shape[:2]; q = U[y:y + h, x:x + w].astype(np.float32); a = R[..., 3:].astype(np.float32)/255*alfa; U[y:y + h, x:x + w] = (q*(1 - a) + R[..., :3]*a + .5).astype(np.uint8)
@@ -228,8 +238,8 @@ def pegar(U, R, x, y, alfa):
 class Rodaje:
     def __init__(s, i):
         s.leon = Escena(RUTA); s.e = TOMAS[i](); s.toma = Toma(s.leon, s.e); s.sim = Sim(s.toma, s.e['defs'], fps=FPS); s.sim.fijar('toma'); s.st = Estudio(W, H); s.g = {}; s.mir = Mirada(s.toma, s.sim)
-        s.T1, s.T2 = rotulo('León del Alba', F(FC, 66), (255, 246, 226, 255), (0, 0), None), rotulo('LUZ', F(FM, 22, 700), (255, 206, 120, 255), (0, 0), None)
-        s.R = rotulo(s.e['etq'], F(FM, 25, 600), (247, 236, 214, 255)) if s.e['etq'] else None
+        s.T1, s.T2 = rotulo('León del Alba', F(FC, 66), (255, 246, 226, 255), (0, 0), None), rotulo(s.e.get('sub', 'LUZ'), F(FM, 22, 700), (255, 206, 120, 255), (0, 0), None)
+        s.R = (rotulo2(s.e['etq'], s.e['des']) if s.e.get('des') else rotulo(s.e['etq'], F(FM, 25, 600), (247, 236, 214, 255))) if s.e['etq'] else None
     def cuadro(s, t):
         e = s.e; m = s.toma.pose(None, t); off = np.array(s.toma.lugar(t), float) if e.get('sigue') else np.zeros(3); Q = M4(np.eye(3), -off)
         T = [s.st.triangulos(s.leon, {i: Q @ v for i, v in m.items()}, **LUZ_JUEGO)]
@@ -237,13 +247,19 @@ class Rodaje:
             pose, p, R, tin = e['gato'](t)
             if pose not in s.g: s.g[pose] = Escena(f'{GATOS}/{pose}.glb')
             g = s.g[pose]; T.append(s.st.triangulos(g, {i: M4(R, p) @ v for i, v in g.pose().items()}, tinte=tin))
-        P, pl = s.sim.particulas(t); q, Lm = s.mir.en(t); P = con_mirada(P, q); P['pos'] = P['pos'] - off; pl = [([np.asarray(q) - off for q in esq], tx, c, ad) for esq, tx, c, ad in pl]; L = [(c - off, *r) for c, *r in [*s.sim.luces(t), *Lm]]
+        for raza, pose, Mg, tin in e['gatos'](t, s.sim) if 'gatos' in e else ():                       # varias víctimas, puestas en el mundo
+            k = (raza, pose)
+            if k not in s.g: s.g[k] = Escena(f'{RAIZ}/arte3d/personajes/{raza}/{pose}.glb')
+            T.append(s.st.triangulos(s.g[k], {i: Q @ Mg @ v for i, v in s.g[k].pose().items()}, tinte=tin))
+        P, pl = s.sim.particulas(t); q, Lm = s.mir.en(t); P = con_mirada(P, q)
+        if 'extra' in e: q, lx, px = e['extra'](t, s.sim); P = con_mirada(P, q); Lm = [*Lm, *lx]; pl = [*px, *pl]
+        P['pos'] = P['pos'] - off; pl = [([np.asarray(q) - off for q in esq], tx, c, ad) for esq, tx, c, ad in pl]; L = [(c - off, *r) for c, *r in [*s.sim.luces(t), *Lm]]
         cam = camara(**e['cam'](t)); tb = e['tiembla'](t) if 'tiembla' in e else 0; cam = (cam[0] + tb, *cam[1:]) if 'tiembla' in e else cam
-        lu = np.array(s.toma.lugar(t)) - off; U = s.st.dibujar(T, cam, fov=30, amb=e['amb'], luces=L, particulas=P, planos=pl, corre=(off[0], off[2]), centro=(lu[0], 1.8, lu[2] + (.9 if 'gato' in e else 0)), radio=6.4 if 'gato' in e else 5.2, brillo=e['brillo'](t) if 'brillo' in e else 1.0, emblema=0 if e.get('sigue') else None)
+        lu = np.array(s.toma.lugar(t)) - off; U = s.st.dibujar(T, cam, fov=30, amb=e['amb'], luces=L, particulas=P, planos=pl, corre=(off[0], off[2]), centro=(lu[0], 1.8, lu[2] + e.get('sombra', (.9, 6.4) if 'gato' in e else (0, 5.2))[0]), radio=e.get('sombra', (.9, 6.4) if 'gato' in e else (0, 5.2))[1], brillo=e['brillo'](t) if 'brillo' in e else 1.0, emblema=0 if e.get('sigue') else None)
         if e.get('titulo'): a = suave((t - .25)/.6)*(1 if e.get('apaga') else 1 - suave((t - e['dur'] + .55)/.45)); pegar(U, s.T1, W - 54 - s.T1.shape[1], 34, a); pegar(U, s.T2, W - 56 - s.T2.shape[1], 118, a)
-        if s.R is not None: pegar(U, s.R, 44, H - 44 - s.R.shape[0], suave((t - .08)/.2)*(1 - suave((t - e['dur'] + .16)/.14)))
+        if s.R is not None: pegar(U, s.R, 32 if e.get('des') else 44, H - (26 if e.get('des') else 44) - s.R.shape[0], suave((t - .08)/.2)*(1 - suave((t - e['dur'] + .16)/.14)))
         if s.e is not None and e.get('apaga') and t > e['dur'] - e['apaga']: U = cv2.convertScaleAbs(U, alpha=max(0, 1 - (t - e['dur'] + e['apaga'])/(e['apaga'] - 1/FPS)))
-        if e['etq'] == 'quieto' and t < .5: U = cv2.convertScaleAbs(U, alpha=suave((t + 1/FPS)/.5))
+        if (e['etq'] == 'quieto' or e.get('abre')) and t < .5: U = cv2.convertScaleAbs(U, alpha=suave((t + 1/FPS)/.5))
         return U
 
 def n_cuadros(e): return int(round(e['dur']*FPS))

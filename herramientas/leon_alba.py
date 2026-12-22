@@ -6,6 +6,9 @@ con garras de oro, medio sol de rayos flotando sobre los hombros y vetas de luz 
 y todo el cuerpo de atrás lleva pelaje en capas (al usuario no le gustaron las piezas de metal ahí: solo pelo). Los ojos son una
 luz blanca sin pupila; al atacar los tapa la pieza «Furia», roja.
 
+Animaciones: leon_alba_clips.py (las 11 primeras) y leon_alba_ataques.py (los seis ataques nuevos). Videos: leon_alba_video.py y
+leon_alba_ataques_video.py.
+
 Uso: python3 herramientas/leon_alba.py [salida.glb]   (por defecto arte3d/pruebas/leon_alba/Leon_del_Alba.glb)
 """
 import math, os, sys
@@ -223,6 +226,12 @@ def pelo_ancas(m):
             for x in xs:
                 q = m.pegar(['Grupa', 'MusloTrasera' + l], [(sg*x, y, z0)], [(0, 0, 1)])[0]
                 if q and q[0][2] < -1.05: fl.append((('Grupa' if y > 1.30 else 'MusloTrasera' + l), (q[0], uni(q[1] + V(sg*.25*x, .1, -.35))), V(sg*(.04 + .20*x), -1, -.05), L, .112, .062, cc[0], cc[1]))
+    for sg in (1, -1):                                                # brazo: se asoma por la melena al correr
+        l = 'D' if sg > 0 else 'I'
+        for f, y in enumerate((2.02, 1.87, 1.70, 1.53, 1.36, 1.19, 1.03)):
+            Zs = [1.02 - .175*k - .0875*(f % 2) for k in range(5)]
+            for z, q in zip(Zs, m.pegar(['MusloFrente' + l], [(sg*1.9, y, z) for z in Zs], [(-sg, 0, 0)]*5)):
+                if q: fl.append(('MusloFrente' + l, (q[0], uni(q[1]*.6 + V(sg*.6, .05, 0))), V(sg*.03, -.90, -.42), .40, .112, .054, mz(P3, M2, .10), mz(P1, M1, .20), .10))
     c = COLA[0] + V(0, 0, -.36); dq = uni(COLA[1] - COLA[0]); S, N = marco(dq, Y)          # collar de pelo que tapa la raíz de la cola
     for j, (n_, r, t, L) in enumerate(((11, .245, .02, .44), (9, .160, .08, .42))):
         for k in range(n_):
@@ -518,6 +527,10 @@ def efectos(m):
         S, N = marco(F, Y)
         for k in range(n):
             a = 2*math.pi*k/n; o = S*math.cos(a) + N*math.sin(a); m.mechon(c + o*r, o + F*abre, L*(1 if k % 2 == 0 else .55), w, w*.45, col, arriba=F, mat=mat, quilla=1, perfil=((0, 0), (.25, 1), (1, 0)), jit=0, jit_p=0)
+    for sg in (1, -1):                       # rayo de cada ojo: largo 1 hacia +z; el clip lo estira hasta el piso
+        l = 'D' if sg > 0 else 'I'; q0 = m.piezas['Ojo' + l]['pivote'].copy(); m.pieza('FxMirada' + l, q0, 'Cabeza', .002)
+        ci = lambda z, r: np.array([q0 + V(r*math.cos(a), r*math.sin(a), z) for a in (2*math.pi*k/8 for k in range(8))])
+        m.loft([ci(0, .5), ci(.04, 1.0), ci(.96, 1.0), ci(1.0, 1.5)], P0, 'FuriaNucleo', jit=0, jit_p=0)
     b2 = b + Z*.22
     for i in range(4):
         m.pieza(f'FxOnda{i}', b2, 'Cabeza', .002); aro(b2, 1.0, Z, 48, .020, .014, 'Alba' if i % 2 == 0 else 'Sol', M1, tramos=8); puas(b2, 1.06, Z, 16, .26, .026, 'Sol', M1, .35)
