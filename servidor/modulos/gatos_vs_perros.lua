@@ -306,6 +306,9 @@ P.SACAR_CARTA_ORO = FORJA.sacar_carta_oro or 50
 P.BARRA_LLENA = 1000                        -- la barra de carta va de 0 a 999; al llegar a 1000 entrega la carta
 P.OP_BENDICION = 82
 P.OP_BENDICION_ESTADO = 83
+P.OP_CADAVER = 84
+P.OP_CADAVER_ESTADO = 85
+P.cadaveres = require("cadaveres").crear(TICKS)
 P.OP_BOTIN = 50                             -- botín de una derrota, sorteado aquí (mundo -> uno)
 -- monturas (las mismas para todos): MONTURAS[id] = {nivel}; sus materiales van a la bolsa como los demás
 local MONTURAS = {}
@@ -931,7 +934,7 @@ function P.huella(v)
 end
 
 function P.huella_jugador(j)
-  return P.huella({ j.progreso, j.oro or 0, j.monedas_bg or 0, j.gremio or "", j.bendiciones or {} })
+  return P.huella({ j.progreso, j.oro or 0, j.monedas_bg or 0, j.gremio or "", j.bendiciones or {}, j.mascota_recolecta == true })
 end
 
 -- Guarda sin tumbar la partida si la base de datos falla (un error en match_loop cierra el mundo para todos y se
@@ -1233,7 +1236,7 @@ local function oro_de(m)
   return math.random(math.max(1, math.ceil(n / 2)), math.max(1, n))
 end
 
-local function exp_monstruo(state, yo, datos, dispatcher, parte, con_oro, rango, bonus)
+local function exp_monstruo(state, yo, datos, dispatcher, parte, con_oro, rango, bonus, cadaver)
   parte = parte or 1
   if con_oro == nil then con_oro = true end
   local m = MONSTRUOS[datos.monstruo]
@@ -1273,7 +1276,7 @@ local function exp_monstruo(state, yo, datos, dispatcher, parte, con_oro, rango,
     yo.oro = (yo.oro or 0) + oro
     dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = yo.oro, ganado = oro }), { yo.presencia })
   end
-  if con_oro and dispatcher then P.soltar_botin(dispatcher, yo, m, rango or m.rango, bonus) end   -- con el oro va el botín
+  if con_oro and dispatcher then P.soltar_botin(dispatcher, yo, m, rango or m.rango, bonus, state, cadaver) end   -- con el oro va el botín
   return exp
 end
 
@@ -2438,7 +2441,7 @@ end
 -- forja.json "botin", "botin_usables", "botin_montura", "prob_carta" y "barra_carta"): lo sortea el servidor, lo
 -- pone en la bolsa (tope pila_max) y manda P.OP_BOTIN {cosas = [{id, n}], llenas = [ids], bolsa = {id: total},
 -- barras = {monstruo: 0..999}, revision_bolsa}. rango: el del reparto (los de un suceso de clima son jefes).
-function P.soltar_botin(dispatcher, j, m, rango, bonus)
+function P.soltar_botin(dispatcher, j, m, rango, bonus, state, cadaver)
   local pr = j.progreso
   if type(pr) ~= "table" or not m or not m.id then return end
   local tramos = #(FORJA.tramos or {})
@@ -2485,26 +2488,47 @@ function P.soltar_botin(dispatcher, j, m, rango, bonus)
       pr.barras[m.id] = v
     end
   end
-  pr.bolsa = type(pr.bolsa) == "table" and pr.bolsa or {}
-  local cosas, llenas, totales = {}, {}, {}
+  local cosecha = {}
   for _, id in ipairs(orden) do
     if COSAS[id] then
       local cantidad = require("bendiciones").cantidad(id, sale[id], bonus and bonus.botin or 1, r)
-      local entra = math.min(cantidad, PILA_MAX - (pr.bolsa[id] or 0))
-      if entra > 0 then
-        pr.bolsa[id] = (pr.bolsa[id] or 0) + entra
-        cosas[#cosas + 1] = { id = id, n = entra }
-      else
-        llenas[#llenas + 1] = id
-      end
-      totales[id] = pr.bolsa[id] or 0
+      if cantidad > 0 then cosecha[#cosecha+1] = {id=id,n=cantidad} end
     end
   end
-  j.revision_bolsa = (j.revision_bolsa or 0) + 1
-  if j.presencia then
-    dispatcher.broadcast_message(P.OP_BOTIN, nk.json_encode({ cosas = cosas, llenas = llenas, bolsa = totales,
-      barras = { [m.id] = pr.barras and pr.barras[m.id] or 0 }, revision_bolsa = j.revision_bolsa }), { j.presencia })
+  -- Avanza la barra garantizada al derrotar, no al recoger. Se sincroniza aunque no haya objetos.
+  if cadaver and j.cadaveres_v1 then
+    P.cadaveres.depositar(state,j,cadaver,cosecha)
+    j.revision_bolsa = (j.revision_bolsa or 0) + 1
+    dispatcher.broadcast_message(P.OP_BOTIN,nk.json_encode({cosas={},llenas={},bolsa={},
+      barras={[m.id]=pr.barras and pr.barras[m.id] or 0},revision_bolsa=j.revision_bolsa}),{j.presencia})
+  else
+    P.entregar_cadaver(dispatcher,j,cosecha,m.id)
   end
+end
+
+-- Entrega una sola vez y conserva lo que no cabe hasta que expire el cadáver.
+function P.entregar_cadaver(dispatcher,j,cosecha,monstruo)
+  local pr=j.progreso
+  pr.bolsa=type(pr.bolsa)=="table" and pr.bolsa or {}
+  local cosas,llenas,totales,restante={},{},{},{}
+  for _,c in ipairs(cosecha) do
+    local id=c.id
+    local entra=math.min(c.n,math.max(0,PILA_MAX-(pr.bolsa[id] or 0)))
+    if entra>0 then
+      pr.bolsa[id]=(pr.bolsa[id] or 0)+entra
+      cosas[#cosas+1]={id=id,n=entra}
+    end
+    if entra<c.n then
+      llenas[#llenas+1]=id
+      restante[#restante+1]={id=id,n=c.n-entra}
+    end
+    totales[id]=pr.bolsa[id] or 0
+  end
+  j.revision_bolsa=(j.revision_bolsa or 0)+1
+  local d={cosas=cosas,llenas=llenas,bolsa=totales,revision_bolsa=j.revision_bolsa}
+  if monstruo then d.barras={[monstruo]=pr.barras and pr.barras[monstruo] or 0} end
+  if j.presencia then dispatcher.broadcast_message(P.OP_BOTIN,nk.json_encode(d),{j.presencia}) end
+  return restante
 end
 
 -- Cuántas de cada cosa tiene un progreso: las de la bolsa y las cartas puestas en piezas.
@@ -3267,6 +3291,30 @@ local aventura = require("aventura").crear(aventura_datos,TICKS,MONSTRUOS)
 P.santuarios = require("santuarios").crear(leer_json("datos/santuarios.json"), TICKS)   -- en P: el archivo ya llega al tope de 200 locales
 local fauna = require("fauna_astra").crear(INDICE, leer_json("datos/campamentos.json"),
   leer_json("datos/monstruos.json"), TICKS, aventura_datos.sucesos)
+function P.enviar_cadaveres(dispatcher,state,j,aviso)
+  if not state.bg and j.presencia and j.cadaveres_v1 then
+    dispatcher.broadcast_message(P.OP_CADAVER_ESTADO,nk.json_encode({lista=P.cadaveres.vista(state,j),
+      mascota=j.mascota_recolecta==true,aviso=aviso}),{j.presencia})
+  end
+end
+function P.recoger_cadaver(dispatcher,state,j,id,auto)
+  local ok,aviso=P.cadaveres.recoger(state,j,id,auto,function(o,cosas)
+    return P.entregar_cadaver(dispatcher,o,cosas)
+  end)
+  if not auto or ok then P.enviar_cadaveres(dispatcher,state,j,aviso) end
+end
+function P.accion_cadaver(dispatcher,state,j,d)
+  if state.bg or j.sede or j.incursion or j.santuario then return end
+  j.cadaveres_v1=true -- con clientes anteriores, el botín conserva la entrega directa
+  if d.op=="mascota" and type(d.activa)=="boolean" then
+    j.mascota_recolecta=d.activa
+  elseif d.op=="recoger" then
+    P.recoger_cadaver(dispatcher,state,j,d.id,false)
+    return
+  elseif d.op~="estado" then return end
+  P.enviar_cadaveres(dispatcher,state,j)
+end
+
 function P.registrar_bendicion(state, j)
   if not state.bg and not j.sede and not j.incursion and not j.santuario and j.ko == 0 then
     P.bendiciones.tocar(j, state.tick, math.floor(nk.time()/1000))
@@ -3394,7 +3442,7 @@ function P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
     local j = state.jugadores[id]
     local participante = reparto.rango == "normal" and f.part and f.part[id] ~= nil
     local bonus = j and P.bendiciones.rates(j, state.tick, ahora, participante)
-    local exp = j and exp_monstruo(state, j, { monstruo = tipo }, dispatcher, r.parte, r.botin, reparto.rango, bonus)
+    local exp = j and exp_monstruo(state, j, { monstruo = tipo }, dispatcher, r.parte, r.botin, reparto.rango, bonus, {i=i,gen=gen,tipo=tipo,x=f.x,z=f.z})
     if exp then
       if participante then
         P.bendiciones.derrota(j, ahora)
@@ -3454,6 +3502,7 @@ function M.match_join(_, dispatcher, _, state, presences)
       state.echar = state.echar or {}
       table.insert(state.echar, viejo.presencia)
       viejo.presencia = pr
+      viejo.cadaveres_v1 = false
       viejo.sede = nil  -- La nueva conexión vuelve a las coordenadas del mundo.
       P.bendiciones.actualizar(viejo, state.tick, math.floor(nk.time()/1000), false)
       P.enviar_bendicion(dispatcher, state, viejo, nil, true)
@@ -3484,6 +3533,7 @@ function M.match_join(_, dispatcher, _, state, presences)
         vida = 0, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
         oro = tonumber(p.oro) or 0, gremio = p.gremio,
         bendiciones = P.bendiciones.cargar(p.bendiciones, math.floor(nk.time()/1000)),
+        mascota_recolecta = p.mascota_recolecta == true,
         historia = math.max(0, math.floor(tonumber(p.historia) or 0)),     -- misiones de la historia ya cobradas
       }
       state.jugadores[pr.user_id].vida = P.vm_de(state.jugadores[pr.user_id])     -- entra con la vida llena
@@ -3515,7 +3565,7 @@ valor_guardable = function(j)
   return { nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = sexo_valido(j.sexo),
            ojos = opcion(j.ojos, OJOS_N), boca = opcion(j.boca, BOCAS_N), nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
            monedas_bg = j.monedas_bg or 0, oro = j.oro or 0, gremio = j.gremio, historia = j.historia or 0,
-    bendiciones = j.bendiciones }
+    bendiciones = j.bendiciones, mascota_recolecta=j.mascota_recolecta==true }
 end
 
 function M.match_leave(_, _, _, state, presences)
@@ -3729,6 +3779,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen,reparto,f)
           P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
         end, function(o) P.registrar_bendicion(state, o) end)
+      elseif msg.op_code == P.OP_CADAVER and type(datos.op) == "string" then
+        P.accion_cadaver(dispatcher,state,yo,datos)
       elseif msg.op_code == P.OP_BENDICION and type(datos.op) == "string" then
         P.accion_bendicion(dispatcher, state, yo, datos)
       elseif msg.op_code == OP_EXP_MONSTRUO and not yo.cerca and type(datos.monstruo) == "string" and not state.bg then
@@ -3805,7 +3857,17 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     if not state.bg then
       P.bendiciones.actualizar(j, state.tick, math.floor(nk.time()/1000),
         not j.sede and not j.incursion and not j.santuario and j.ko == 0)
-      if tick % TICKS == 0 then P.enviar_bendicion(dispatcher, state, j) end
+      if tick % TICKS == 0 then
+        P.enviar_bendicion(dispatcher, state, j)
+        P.cadaveres.limpiar(state)
+        local objetivo=j.cadaveres_v1 and P.cadaveres.objetivo(state,j)
+        if objetivo and tick >= (j.mascota_espera or 0) then
+          j.mascota_espera=tick+TICKS*2
+          P.recoger_cadaver(dispatcher,state,j,objetivo,true)
+        else
+          P.enviar_cadaveres(dispatcher,state,j)
+        end
+      end
     end
     j.cupo_estados = math.min(12, (j.cupo_estados or 12) + 0.8)
     j.cupo_efectos = math.min(20, (j.cupo_efectos or 20) + 1.5)

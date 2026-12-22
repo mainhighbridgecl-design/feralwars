@@ -17,7 +17,7 @@ def literal(x):
 
 if __name__ == '__main__':
     raiz = Path('juego/datos')
-    nombres = 'aventura battleground campamentos equipo forja habilidades mercado monstruos mundo/indice'.split()
+    nombres = 'aventura battleground campamentos equipo forja habilidades mercado monstruos mundo/indice historia bendiciones santuarios'.split()
     datos = {(raiz / (k + '.json')).relative_to('juego').as_posix(): json.loads((raiz / (k + '.json')).read_text('utf8'))
              for k in nombres}
     with tempfile.TemporaryDirectory() as tmp:

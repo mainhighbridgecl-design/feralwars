@@ -10,6 +10,8 @@ signal botin(id: String, resultado: String)   # material o usable que soltó un 
 signal derrota(tipo: String)                   # el jugador derrotó un monstruo y le tocó premio (misiones de la historia)
 
 
+const Recoleccion := preload("res://juego3d/combate/recoleccion.gd")
+var recoleccion: Node3D
 const Monstruo := preload("res://juego3d/combate/monstruo3d.gd")
 const RUTA_INDICE := "res://juego/datos/mundo/indice.json"
 const RUTA_DATOS := "res://juego/datos/monstruos.json"
@@ -51,6 +53,16 @@ func _ready() -> void:
 						_sectores[sector] = []
 					_sectores[sector].append(_puntos.size())
 					_puntos.append(p)
+
+	if jugador != null and mundo != null and capa != null:
+		recoleccion = Recoleccion.new()
+		recoleccion.mundo = mundo
+		recoleccion.jugador = jugador
+		recoleccion.capa = capa
+		recoleccion.fichas = _datos
+		recoleccion.vivos = _vivos
+		recoleccion.botin_local.connect(func(id, resultado): botin.emit(id, resultado))
+		add_child(recoleccion)
 
 
 var activos := {}
@@ -232,7 +244,7 @@ func _recompensa(d: Dictionary, quien: Node3D = null) -> void:
 	Red.progreso.sumar_exp(int(round(int(d["exp"]) * (1.0 + float(Red.progreso.efectos_cartas()["exp"]) / 100.0))))
 	if not Red.en_mundo:
 		_soltar_oro_local(d)                 # en línea el oro lo da el servidor (con la experiencia)
-	_soltar_botin(d)
+	_soltar_botin(d, quien)
 
 
 ## En línea el botín lo sortea el servidor (P.soltar_botin, con el oro) y llega por Red.botin_servidor.
@@ -246,8 +258,8 @@ func _botin_del_servidor(cosas: Array, llenas: Array) -> void:
 
 ## Botín (juego/datos/forja.json, herramientas/forja.py): materiales del tramo del monstruo y a veces usables.
 ## Ya no se suelta equipo listo: se forja con los materiales. Solo sin conexión: en línea lo sortea el servidor.
-func _soltar_botin(d: Dictionary) -> void:
-	if Red.en_mundo:
+func _soltar_botin(d: Dictionary, quien: Node3D = null) -> void:
+	if not Red.sin_conexion:
 		return
 	var f := Progresion.forja()
 	var rango := str(d.get("rango", "normal"))
@@ -287,6 +299,9 @@ func _soltar_botin(d: Dictionary) -> void:
 	# barra de carta (como Ragnarok Origin): cada derrota con botín la llena un poco; llena, entrega la carta
 	if Red.progreso.sumar_barra(str(d.get("id", "")), rango):
 		_sumar(sale, "carta_" + str(d["id"]), 1)
+	if is_instance_valid(quien) and is_instance_valid(recoleccion):
+		recoleccion.depositar_local(d, quien.global_position, sale)
+		return
 	for id in sale:
 		var entro := Red.progreso.recibir_cosa(id, int(sale[id]))
 		botin.emit(id, "%d" % entro if entro > 0 else "lleno")

@@ -8,7 +8,14 @@ signal sede(datos: Dictionary)
 ## Santuarios elementales (servidor/modulos/santuarios.lua): lo que manda el servidor (op 81).
 signal santuario(datos: Dictionary)
 signal bendicion_estado(datos: Dictionary)
+signal cadaveres_estado(datos: Dictionary)
 var bendicion_actual: Dictionary = {}
+
+func cadaveres_enviar(op: String, detalles := {}) -> void:
+	if en_mundo and not en_batalla:
+		var d := {"op": op}
+		d.merge(detalles)
+		_enviar_dato(84, d)
 
 func bendicion_enviar(op: String, detalles := {}) -> void:
 	if en_mundo and not en_batalla:
@@ -47,14 +54,16 @@ func danio_fauna(i: int, gen: int, dano: int) -> void:
 func _recibir(m: Dictionary) -> void:
 	var md: Dictionary = m.get("match_data", {})
 	var op := int(md.get("op_code", 0))
-	if op != 72 and op != 73 and op != 75 and op != 78 and op != 81 and op != 83:
+	if op != 72 and op != 73 and op != 75 and op != 78 and op != 81 and op != 83 and op != 85:
 		super._recibir(m)
 		return
 	if str(md.get("match_id", "")) != partida_id or en_batalla or not en_mundo:
 		return
 	var datos = JSON.parse_string(Marshalls.base64_to_utf8(str(md.get("data", ""))))
 	if datos is Dictionary:
-		if op == 83:
+		if op == 85:
+			cadaveres_estado.emit(datos)
+		elif op == 83:
 			bendicion_actual = datos
 			bendicion_estado.emit(datos)
 		elif op == 81:

@@ -253,3 +253,35 @@ for id, d in pairs(por) do if d.ultimo then ultimo = id end end
 assert(ultimo and por[ultimo].botin, "minijefe: último golpe")
 assert(not por.dani, "minijefe: dani no participó")
 print("REPARTO (partida del mundo y party) OK")
+
+-- Protocolo real del cadáver: habilitar clientes compatibles y matar con carta garantizada.
+paso({{"ana",84,{op="estado"}},{"bea",84,{op="estado"}}})
+i,p=punto("normal")
+local ana,bea=st.jugadores.ana,st.jugadores.bea
+ana.progreso.barras=ana.progreso.barras or {}
+local carta="carta_"..p.tipo
+ana.progreso.barras[p.tipo]=999
+local antes=ana.progreso.bolsa[carta] or 0
+st.fauna[i]=nil
+por=pelear(i,p,{"ana","bea"},{ana=1},nil)
+assert(por.ana.botin and not por.bea and (ana.progreso.bolsa[carta] or 0)==antes,"la carta está en el cadáver")
+local cad
+for id,c in pairs(st.cadaveres or {}) do
+  if c.i==i and c.duenos["ana:ana"] then cad=id end
+end
+assert(cad,"se creó el cadáver en el match")
+paso({{"bea",84,{op="recoger",id=cad}}})
+assert((ana.progreso.bolsa[carta] or 0)==antes and st.cadaveres[cad],"otro jugador no recoge")
+paso({{"ana",84,{op="recoger",id=cad}}})
+assert((ana.progreso.bolsa[carta] or 0)>antes and not st.cadaveres[cad],"registro entrega una sola vez")
+local nuevo=ana.progreso.bolsa[carta]
+paso({{"ana",84,{op="recoger",id=cad}}})
+assert(ana.progreso.bolsa[carta]==nuevo,"registro repetido no duplica")
+paso({{"ana",84,{op="mascota",activa=true}}})
+ana.progreso.barras[p.tipo]=999
+st.fauna[i]=nil
+por=pelear(i,p,{"ana","bea"},{ana=1},nil)
+assert((ana.progreso.bolsa[carta] or 0)==nuevo)
+for _=1,40 do paso({}) end
+assert((ana.progreso.bolsa[carta] or 0)>nuevo,"la mascota recoge automáticamente por el match")
+print("CADAVERES (match real: muerte, propiedad, registro y mascota) OK")
