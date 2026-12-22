@@ -4,6 +4,10 @@ El sello es el cascabel de gato que lleva de cinturón: suena bajito en cada pas
 corte: lo que sobra al final sigue sonando al principio.
 
 Uso: python3 herramientas/raton_ladron_sonidos.py <carpeta de salida> [Clip ...]
+     python3 herramientas/raton_ladron_sonidos.py --juego          los que usa el juego: juego/audio/efectos/raton_*.ogg y su volumen en indice.json
+
+En el juego los golpes van más rápido que en la animación suelta (el daño llega a los 0,2475 s del aviso, ver CONTACTO en monstruo3d.gd): acá se
+corren los sonidos igual que juego3d/combate/raton_ladron.gd corre la animación.
 """
 import math, os, sys, wave
 import numpy as np
@@ -71,9 +75,9 @@ def beso(f, seg=.12, v=1.0): return chillido([(0, f*.85), (.3, f), (1, f*.96)], 
 
 
 class Pista:
-    def __init__(s, seg, bucle): s.n = N_(seg); s.b = bucle; s.x = np.zeros(s.n if bucle else s.n + N_(.02))
+    def __init__(s, seg, bucle, reloj=lambda t: t): s.reloj = reloj; s.n = N_(reloj(seg)); s.b = bucle; s.x = np.zeros(s.n if bucle else s.n + N_(.02))
     def pon(s, t, x, v=1.0):
-        j = N_(t)
+        j = N_(s.reloj(t))
         if s.b: np.add.at(s.x, (j + np.arange(len(x))) % s.n, x*v)
         else: k = min(len(x), len(s.x) - j); s.x[j:j + max(0, k)] += x[:max(0, k)]*v
         return s
@@ -186,13 +190,42 @@ DUR = dict(Idle=rc.T_IDLE, Vigilar=rc.T_VIG, Caminar=rc.T_CAM, Correr=rc.T_COR, 
 BUCLES = ('Idle', 'Vigilar', 'Caminar', 'Correr', 'Acechar', 'Aturdido', 'Derrotado')
 BAJOS = dict(Idle=.42, Vigilar=.45, Caminar=.42, Correr=.55, Acechar=.32, Aturdido=.42, Derrotado=.14)          # tope de los bucles: acompañan, no molestan
 
-def hacer(n):
-    b = n in BUCLES; P = Pista(DUR[n], b); SON[n](P); x = P.x; pico = np.abs(x).max(); tope = BAJOS.get(n, .88); x = x*(tope/pico) if b or pico > tope else x*min(tope/pico, 1.6)
+def hacer(n, reloj=lambda t: t):
+    b = n in BUCLES; P = Pista(DUR[n], b, reloj); SON[n](P); x = P.x; pico = np.abs(x).max(); tope = BAJOS.get(n, .88); x = x*(tope/pico) if b or pico > tope else x*min(tope/pico, 1.6)
     if not b: k = N_(.05); x[-k:] *= np.linspace(1, 0, k)**1.5
     return x
 def escribir(x, ruta):
     with wave.open(ruta, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1)*32767).astype('<i2').tobytes())
 
+
+# ------------------------------------------------------------------ los del juego
+CONTACTO = .2475; DESPUES = 1.15                                  # segundo en que llega el daño y velocidad con que termina el gesto
+def golpe_en(c): return lambda t: t*CONTACTO/c if t <= c else CONTACTO + (t - c)/DESPUES
+def a(r): return lambda t: t/r
+def corto(seg, *capas):
+    P = Pista(seg, False)
+    for t, x, v in capas: P.pon(t, x, v)
+    x = P.x*min(.85/np.abs(P.x).max(), 1.6); k = N_(.04); x[-k:] *= np.linspace(1, 0, k)**1.5; return x
+JUEGO = {                                                          # nombre: (cómo se hace, volumen en dB)
+    'raton_punalada': (lambda: hacer('Punalada', golpe_en(.34)), -8), 'raton_tajo': (lambda: hacer('Tajo_doble', golpe_en(.31)), -8),
+    'raton_robar': (lambda: hacer('Robar', golpe_en(.40)), -8), 'raton_giro': (lambda: hacer('Giro_de_saco', golpe_en(.52)), -8),
+    'raton_trampa': (lambda: hacer('Trampa'), -7), 'raton_bomba': (lambda: hacer('Bomba_de_humo'), -6), 'raton_aparece': (lambda: hacer('Aparecer', a(1.15)), -9),
+    'raton_alerta': (lambda: hacer('Sorpresa', a(1.5)), -8), 'raton_muere': (lambda: hacer('Muerte', a(1.15)), -6), 'raton_victoria': (lambda: hacer('Victoria'), -8),
+    'raton_risa': (lambda: hacer('Risa', a(1.15)), -11), 'raton_olfatea': (lambda: hacer('Olfatear'), -15), 'raton_manos': (lambda: hacer('Frotar_manos'), -15),
+    'raton_moneda': (lambda: hacer('Contar_moneda'), -13), 'raton_bigotes': (lambda: hacer('Limpiar_bigotes'), -16), 'raton_voltereta': (lambda: hacer('Voltereta'), -11),
+    'raton_golpazo': (lambda: hacer('Impacto_fuerte'), -9),
+    'raton_herido_1': (lambda: corto(.26, (0, chillido([(0, 3000), (.2, 3700), (1, 2100)], .19, vib=.03, ronco=.3, sem=4), .95), (.01, cascabel(.5, 3, 3), .6)), -8),
+    'raton_herido_2': (lambda: corto(.24, (0, chillido([(0, 2700), (.15, 3400), (.5, 2900), (1, 1900)], .17, vib=.04, ronco=.4, sem=14), .95), (.02, saco(.6, 4), .7)), -8),
+    'raton_herido_3': (lambda: corto(.28, (0, chillido([(0, 3300), (.3, 2600), (.55, 3500), (1, 2300)], .21, vib=.03, ronco=.25, sem=24), .95), (.015, cascabel(.5, 9, 3), .5)), -8),
+    'raton_paso': (lambda: corto(.34, (0, cascabel(.8, 3, 3), .9), (0, patita(1, 3), .5), (.17, cascabel(.7, 4, 3), .8), (.17, patita(1, 4), .5)), -20)}
+def para_el_juego():
+    import json
+    from sinte import guardar
+    base = os.path.join(os.path.dirname(AQUI), 'juego', 'audio', 'efectos'); ind = os.path.join(base, 'indice.json'); d = json.load(open(ind, encoding='utf-8'))
+    for n, (f, db) in JUEGO.items(): x = f(); guardar(x, os.path.join(base, n + '.ogg')); d['volumen_db'][n] = db; print('%-18s %.2f s  pico %.2f  %d dB' % (n, len(x)/SR, np.abs(x).max(), db))
+    with open(ind, 'w', encoding='utf-8') as f: json.dump(d, f, ensure_ascii=False, indent=1)
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--juego': para_el_juego(); sys.exit()
     sal = sys.argv[1]; os.makedirs(sal, exist_ok=True)
     for n in sys.argv[2:] or SON: x = hacer(n); escribir(x, os.path.join(sal, n + '.wav')); print('%-16s %.2f s  pico %.2f  rms %.3f' % (n, len(x)/SR, np.abs(x).max(), float(np.sqrt((x**2).mean()))))
