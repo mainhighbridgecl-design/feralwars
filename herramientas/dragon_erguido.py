@@ -9,7 +9,7 @@ Encima del clip Aliento (ya con el aliento largo de dragon_aliento_largo.py):
 Las patas traseras quedan clavadas en el suelo (IK). Los efectos del aliento no se tocan (van en la cabeza).
 
 Uso: python3 herramientas/dragon_erguido.py [glb ...]   (sin argumentos: el Dragón del Trueno);  --todos: los seis
-     --agachado: en vez de pararse, se agacha en cuatro patas (pecho abajo, delanteras abiertas, cuello estirado)
+     Deja dos clips: Aliento (en cuatro patas, agachado) y Aliento_de_pie (en dos patas, aleteando).
 """
 import math, os, sys
 import numpy as np
@@ -19,6 +19,9 @@ import dragon_movimiento as dm
 
 CLIP = 'Aliento'
 MODO = 'pie'             # 'pie': se para en dos patas;  'agachado': en cuatro patas, agachado hacia adelante
+ALETEO = True            # de pie: aletea para mantener el equilibrio
+VEL_ALETEO = 1.35        # el aleteo de Suspendido_loop, un poco más rápido
+BOTE = 0.8               # cuánto sube y baja el cuerpo con cada aletazo (del de Suspendido_loop)
 AGACHA = 7.0             # grados que baja el pecho en el modo agachado
 ALZA = 58.0               # grados que se levanta el tórax
 SUBE = (0.08, 0.68)       # se levanta entre estos segundos
@@ -40,6 +43,10 @@ def suave(u):
 def campana(u):
     u = min(max(u, 0.0), 1.0)
     return math.sin(math.pi * u) ** 2
+
+
+def qinv(q):
+    return np.array([-q[0], -q[1], -q[2], q[3]])
 
 
 def slerp(a, b, u):
@@ -108,6 +115,12 @@ def hacer(j, b):
         patas[k].apoyo = ap[k]
     cadera = np.mean([esq.T['Brazo_Trasera_D'], esq.T['Brazo_Trasera_I']], axis=0)
     alas_arriba = {a: esq.valor('Despegue', a, 'rotation', 0.40) for a in ALAS}
+    Ls = esq.largo('Suspendido_loop')
+    media_susp = {a: esq.media('Suspendido_loop', a) for a in ALAS}
+    y_susp = float(np.mean([esq.valor('Suspendido_loop', 'Torax', 'translation', x)[1] for x in np.linspace(0, Ls, 90)]))
+
+    def fase_aleteo(tau):
+        return ((tau - SUBE[0]) * VEL_ALETEO) % Ls
     cola = dm.COLA
     pesos = np.array([0.02, 0.02, 0.06, 0.004, 0.08])
     d_prev = {k: np.zeros(5) for k in patas}
@@ -160,6 +173,10 @@ def hacer(j, b):
         qb = np.array(esq.valor(CLIP, 'Torax', 'rotation', t), float)
         q = dm.qmul(dm.ypr(0, -th, 0), qb)
         sube_y = np.array([0, 0.03 * w, 0]) if MODO == 'pie' else np.array([0, -0.05 * w, 0.03 * w])
+        if MODO == 'pie' and ALETEO:
+            # cada aletazo lo sostiene: el cuerpo sube y baja con el aleteo (como al quedarse en el aire)
+            dy = esq.valor('Suspendido_loop', 'Torax', 'translation', fase_aleteo(tau))[1] - y_susp
+            sube_y = sube_y + np.array([0, BOTE * dy * w, 0])
         Tn = Tb + dm.qmat(qb) @ cadera - dm.qmat(q) @ cadera + sube_y
         pose[('Torax', 'translation')] = Tn
         pose[('Torax', 'rotation')] = q
@@ -222,7 +239,11 @@ def hacer(j, b):
                 if a not in abrir:
                     abrir[a] = abrir_ala(a, pose, t, q)
                 ab = dm.qmul(slerp(np.array([0, 0, 0, 1.0]), abrir[a], w), ab)
-                ab = dm.qmul(dm.ypr(0, 0, -lado * 4.0 * w * math.sin(2 * math.pi * 1.3 * tau)), ab)
+                if not ALETEO:
+                    ab = dm.qmul(dm.ypr(0, 0, -lado * 4.0 * w * math.sin(2 * math.pi * 1.3 * tau)), ab)
+            if MODO == 'pie' and ALETEO:
+                dq = dm.qmul(esq.valor('Suspendido_loop', a, 'rotation', fase_aleteo(tau)), qinv(media_susp[a]))
+                ab = dm.qmul(slerp(np.array([0, 0, 0, 1.0]), dq, w), ab)
             pose[(a, 'rotation')] = ab
         # ---------------------------------------------------------------- cuello y cabeza
         qc = np.array(esq.valor(CLIP, 'Cuello', 'rotation', t), float)
@@ -299,8 +320,9 @@ def aplicar(ruta):
     ex = j.setdefault('asset', {}).setdefault('extras', {})
     if not ex.get('aliento_largo'):
         sys.exit('%s: primero el aliento largo (dragon_aliento_largo.py)' % ruta)
-    if ex.get('aliento_de_pie'):
-        sys.exit('%s ya tiene el aliento de pie; vuelve el archivo a como estaba antes para rehacerlo' % ruta)
+    clips_hechos = ex.setdefault('aliento_de_pie', {})
+    if CLIP in clips_hechos:
+        sys.exit('%s: %s ya está hecho; vuelve el archivo a como estaba antes para rehacerlo' % (ruta, CLIP))
     esq = dm.Esqueleto(j, b)
     L = esq.largo(CLIP)
     T, pistas, err, pegas = hacer(j, b)
@@ -337,24 +359,47 @@ def aplicar(ruta):
                          'interpolation': 'LINEAR'})
         an['channels'].append({'sampler': len(nuevos_s) - 1, 'target': {'node': idx[nm], 'path': path}})
     an['samplers'] = nuevos_s
-    ex['aliento_de_pie'] = {'modo': MODO, 'alza_grados': ALZA if MODO == 'pie' else -AGACHA, 'largo_clip': round(float(T[-1]), 2)}
+    clips_hechos[CLIP] = {'modo': MODO, 'aleteo': ALETEO and MODO == 'pie', 'largo_clip': round(float(T[-1]), 2)}
     nb = dm.compactar(j, b)
     dm.escribir(ruta, j, nb)
     return T[-1], err, pegas
 
 
+def copiar_clip(ruta, de, a):
+    """Agrega el clip `a` como copia de `de` (mismas pistas), si no está."""
+    import copy
+    j, b = dm.leer(ruta)
+    if any(x['name'] == a for x in j['animations']):
+        return
+    nuevo = copy.deepcopy(next(x for x in j['animations'] if x['name'] == de))
+    nuevo['name'] = a
+    j['animations'].append(nuevo)
+    dm.escribir(ruta, j, b)
+
+
+def ambos(ruta):
+    """Las dos formas de lanzar el aliento en tierra:
+    Aliento         -> en cuatro patas, agachado hacia adelante (modo agachado)
+    Aliento_de_pie  -> de pie en dos patas, aleteando para mantener el equilibrio (modo pie)"""
+    global CLIP, MODO
+    copiar_clip(ruta, 'Aliento', 'Aliento_de_pie')
+    res = []
+    for clip, modo in (('Aliento', 'agachado'), ('Aliento_de_pie', 'pie')):
+        CLIP, MODO = clip, modo
+        res.append((clip, modo) + tuple(aplicar(ruta)))
+    return res
+
+
 if __name__ == '__main__':
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    if '--agachado' in sys.argv:
-        MODO = 'agachado'
     if '--todos' in sys.argv:
         args = [os.path.join(raiz, d) for d in DRAGONES]
     elif not args:
         args = [os.path.join(raiz, DRAGONES[0])]
     for r in args:
-        Lf, err, pegas = aplicar(r)
-        ys = [p[0] for p in pegas]
-        an = [p[1] for p in pegas]
-        print('%s: Aliento de pie, clip %.2f s, error máx. de las patas traseras %.1f mm, boca a %.2f-%.2f m del suelo, '
-              'chorro %.0f-%.0f° hacia abajo' % (os.path.basename(r), Lf, err * 1000, min(ys), max(ys), min(an), max(an)))
+        for clip, modo, Lf, err, pegas in ambos(r):
+            ys = [p[0] for p in pegas]
+            an = [p[1] for p in pegas]
+            print('%s: %s (%s), clip %.2f s, error máx. de las patas %.1f mm, boca a %.2f-%.2f m del suelo, '
+                  'chorro %.0f-%.0f° hacia abajo' % (os.path.basename(r), clip, modo, Lf, err * 1000, min(ys), max(ys), min(an), max(an)))
