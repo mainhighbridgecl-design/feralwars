@@ -49,7 +49,7 @@ MONSTRUOS = [
     ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 17, "normal", True, 3.0),
     ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 18, "normal", True, 1.2),
     ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 19, "jefe", True, 2.0),
-    ("cangrejo", "Cangrejo", md.cangrejo, "puerto", 13, "normal", True, 2.2),
+    ("cangrejo", "Cangrejo boxeador", md.cangrejo, "puerto", 13, "normal", True, 2.2),
     ("gaviota", "Gaviota", md.gaviota, "puerto", 15, "normal", True, 3.0),
     ("pulpo", "Pulpo", md.pulpo, "puerto", 17, "jefe", True, 1.8),
     ("cabra_montes", "Cabra montés", md.cabra_montes, "montana", 17, "normal", True, 2.8),
@@ -69,6 +69,7 @@ CON_KIT = {
     "ardilla_bellotera": (1.15, 0.4, 9.0),                  # herramientas/ardilla_juego.py
     "mapache": (1.15, 0.42, 9.0),                           # herramientas/mapache_juego.py (Mapache Chatarrero; lo mueve ardilla_bellotera.gd)
     "buho": (2.75, 0.6, 9.0, 2.1),                          # herramientas/buho_hechicero_juego.py (el Búho hechicero, primer élite)
+    "cangrejo": (1.3, 0.45, 9.0),                           # herramientas/cangrejo_juego.py (Cangrejo boxeador)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -79,7 +80,8 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
 # (arte3d/monstruos/mapache_espectral/), ahora que el mapache es el Chatarrero.
 MODELO_PROPIO = {"mapache_espectral": "mapache_espectral"}
 # Lo mismo sin cambiar qué sueltan: "modelo" sigue diciendo de quién es variante (de ahí sale su material) y "malla" con qué se ve.
-MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo"}      # el búho de cajas de antes
+MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",      # el búho de cajas de antes
+                "cangrejo_gigante": "cangrejo_gigante"}                            # y el cangrejo de cajas
 
 # continente central: id, nombre, modelo (de otro monstruo), zona, nivel, rango, agresivo, velocidad, escala, tinte
 CENTRO = [

@@ -7,6 +7,8 @@ extends SceneTree
 
 const TAM := 512
 const SALIDA := "res://servidor/web/img/monstruos"
+## Los que parados no se lucen (el cangrejo se tapa la cara con los guantes): [animación, segundo, giro]
+const POSES := {"cangrejo": ["Te_vio", 0.40, -0.42]}
 
 
 func _initialize() -> void:
@@ -54,7 +56,8 @@ func correr() -> void:
 		var ruta := "res://arte3d/monstruos/%s/modelo.glb" % str(m.get("malla", m.get("modelo", m["id"])))
 		var n: Node3D = (load(ruta) as PackedScene).instantiate()
 		raiz.add_child(n)
-		raiz.rotation.y = -0.6                      # de tres cuartos, mirando hacia la izquierda
+		var pose: Array = POSES.get(str(m["id"]), ["Idle", 0.6, -0.6])
+		raiz.rotation.y = float(pose[2])            # de tres cuartos, mirando hacia la izquierda
 		var caja := AABB()
 		var primera := true
 		if m.has("kit"):                            # los facetados: la piel entera, parados como en el juego
@@ -63,8 +66,8 @@ func correr() -> void:
 					mi.free()
 			var anim := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-			anim.play("Idle")
-			anim.advance(0.6)
+			anim.play(str(pose[0]))
+			anim.advance(float(pose[1]))
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = mat
 			var a: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()

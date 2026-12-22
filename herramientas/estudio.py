@@ -132,7 +132,7 @@ ESTUDIO_LISO = dict(clave=(dire(-34, 50), hx('fff4e4')*1.7), relleno=(dire(70, 2
 
 
 class Estudio:
-    def __init__(s, W, H, ss=2, R=2048): s.W, s.H, s.ss, s.R = W, H, ss, R; s.cache = {}
+    def __init__(s, W, H, ss=2, R=2048): s.W, s.H, s.ss, s.R = W, H, ss, R; s.cache = {}; s.sin_sombra = None          # lo que brilla más que esto no hace sombra (estelas, estrellas)
 
     def _pieza(s, esc):
         """Triángulos de cada pieza en su espacio (una vez por escena)."""
@@ -184,7 +184,7 @@ class Estudio:
         # mapa de sombras desde la luz clave
         d = amb['clave'][0]; a1 = np.cross([0, 1, 0], d); a1 /= np.linalg.norm(a1); a2 = np.cross(d, a1); c = np.asarray(centro, float); k = R/(2*radio)
         MM = np.array([[*(a1*k), R/2 - np.dot(a1, c)*k], [*(a2*k), R/2 - np.dot(a2, c)*k], [*(-d), 60 + np.dot(d, c)]]); q = T.reshape(-1, 3) @ MM[:, :3].T + MM[:, 3]
-        SM = np.full((R, R), 1e9, np.float32); Q = f32(q.reshape(-1, 9)); L_.mapa(R, len(Q), ptr(Q), ptr(SM))
+        SM = np.full((R, R), 1e9, np.float32); Q = f32(q.reshape(-1, 9) if s.sin_sombra is None else q.reshape(-1, 9)[E.max(1) < s.sin_sombra]); L_.mapa(R, len(Q), ptr(Q), ptr(SM))
         luz = f32(np.concatenate([d, amb['clave'][1], amb['relleno'][0], amb['relleno'][1], amb['contraluz'][0], amb['contraluz'][1], amb['amb'][0], amb['amb'][1], amb['borde']]))
         env = f32(np.concatenate([*amb['cielo'], amb['sol'][0], amb['sol'][1], [amb['nubes'], amb['estrellas']], amb['lejos']])); g = amb['piso']
         gr = f32(np.concatenate([g['piedra'], g['junta'], g['oro'], [corre[0], corre[1], g['emblema'] if emblema is None else emblema, g['reflejo'], g['niebla'], g['baldosa']]]))

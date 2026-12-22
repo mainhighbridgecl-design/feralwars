@@ -17,6 +17,10 @@ LUZ_JUEGO = dict(ganancia=2.0, emision=1.0)
 
 def letra(t, peso=600): f = ImageFont.truetype(MONT, t); f.set_variation_by_axes([peso]); return f
 
+def nivel_de(mid):
+    """«Nv 13»: el nivel que tiene hoy ese monstruo en el juego (juego/datos/monstruos.json), para los rótulos."""
+    import json, os
+    d = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'juego/datos/monstruos.json'), encoding='utf-8')); d = d if isinstance(d, list) else d['monstruos']; return f"Nv {next(x['nivel'] for x in d if x['id'] == mid)}"
 def taller(cam=0.0, clave=38.0, alto=46.0, cuadricula=False):
     """cam: hacia dónde mira la cámara, en grados. clave: de qué lado viene la luz."""
     return dict(clave=(dire(cam + clave, alto), hx('fff4e2')*1.92), relleno=(dire(cam - 50, 18), hx('9fb4ff')*.36), contraluz=(dire(cam + 190, 30), hx('bcd2ff')*.62), amb=(hx('b4c4ee')*.66, hx('8a96c6')*.38), borde=hx('dfe8ff')*.22,
@@ -45,4 +49,4 @@ class Foto:
     """Saca fotos de un .glb: foto(clip, segundo, giro, altura, distancia, foco) en grados y bloques."""
     def __init__(s, ruta, luz=LUZ_JUEGO, radio=1.15, ss=3): s.e = Escena(ruta) if isinstance(ruta, str) else ruta; s.luz, s.radio, s.ss = luz, radio, ss
     def __call__(s, w, h, clip, t, giro, altura, dist, foco, fov=26, clave=38, alto=46, centro=(0, .5, 0), sin=(), antes=None):
-        st = Estudio(w, h, ss=s.ss, R=3072); T = st.sobre_piso(st.triangulos(s.e, s.e.pose(clip, t), ocultar=sin, **s.luz)); return st.dibujar(T, camara(giro=math.radians(giro), altura=math.radians(altura), distancia=dist, foco=foco), fov=fov, amb=taller(giro, clave, alto), centro=centro, radio=s.radio, vineta=.12)
+        st = Estudio(w, h, ss=s.ss, R=3072); st.sin_sombra = .6; T = st.sobre_piso(st.triangulos(s.e, s.e.pose(clip, t), ocultar=sin, **s.luz)); return st.dibujar(T, camara(giro=math.radians(giro), altura=math.radians(altura), distancia=dist, foco=foco), fov=fov, amb=taller(giro, clave, alto), centro=centro, radio=s.radio, vineta=.12)
