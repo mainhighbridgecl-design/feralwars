@@ -177,12 +177,28 @@ def hacer(j, b):
             for nn, qq in zip(p.n, qs):
                 pose[(nn, 'rotation')] = qq
         # ---------------------------------------------------------------- patas delanteras encogidas, garras afuera
-        garra = w * (1.0 + 0.12 * math.sin(2 * math.pi * 1.6 * tau))
+        # al subir se encogen; al cargar aprietan las garras; al disparar abren los brazos, dan zarpazos al aire
+        # (una y otra, alternadas), abren y cierran las garras y tiemblan con el retroceso del chorro
+        f_fu = suave((tau - 1.0) / 0.3) * (1 - suave((tau - 3.15) / 0.3))
+        aprieta = campana((tau - 0.62) / 0.55)
         for k in ('DD', 'DI'):
             p = patas[k]
             q0 = [np.array(esq.valor(CLIP, n, 'rotation', t), float) for n in p.n]
             lado = 1 if k == 'DD' else -1
-            d = np.array([-1.15, 1.55, -0.6, -0.4, lado * 0.12]) * garra
+            recog = np.array([-1.15, 1.55, -0.6, -0.4, lado * 0.12])
+            abierta = np.array([-0.85, 0.95, -0.25, -0.1, lado * 0.38])
+            d = recog * (1 - f_fu) + abierta * f_fu
+            d = d + np.array([0.2, 0.15, -0.3, -0.5, 0.0]) * aprieta
+            ph = 2 * math.pi * 1.25 * (tau - 1.1) + (0.0 if k == 'DD' else math.pi)
+            zarpa = max(0.0, math.sin(ph)) ** 2
+            d = d + f_fu * np.array([-0.40 * zarpa + 0.12 * math.sin(ph + 0.6),
+                                     -0.50 * zarpa + 0.15 * math.cos(ph),
+                                     0.28 * math.sin(ph - 0.8),
+                                     0.50 * math.sin(ph - 1.4),
+                                     lado * 0.14 * math.sin(ph + 1.0)])
+            d = d + f_fu * np.array([0.05 * math.sin(2 * math.pi * 9 * tau + lado), 0.04 * math.sin(2 * math.pi * 11 * tau),
+                                     0.03 * math.sin(2 * math.pi * 13 * tau + 2 * lado), 0.0, 0.0])
+            d = d * w * (1.0 + 0.08 * math.sin(2 * math.pi * 1.6 * tau) * (1 - f_fu))
             qs = [dm.qmul(dm.qx(d[0]), dm.qmul(dm.qz(d[4]), q0[0])), dm.qmul(dm.qx(d[1]), q0[1]),
                   dm.qmul(dm.qx(d[2]), q0[2]), dm.qmul(dm.qx(d[3]), q0[3])]
             for nn, qq in zip(p.n, qs):
