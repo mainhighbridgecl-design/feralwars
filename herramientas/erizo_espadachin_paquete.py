@@ -11,7 +11,7 @@ import erizo_espadachin_clips as ec
 
 AVANCE = {'Caminar': .39, 'Correr': 1.70, 'Rodar': 3.10}                     # m/s, medido con revisar_movimiento.py --pies PieD,PieI --piso 0.06
 #          acción, segundos, bucle, qué hace
-ACCIONES = [('Idle', ec.T_IDLE, 'bucle', 'quieto, en jarra: mira de reojo y se acomoda la capa'), ('Vigilar', ec.T_VIG, 'bucle', 'la mano de visera y la aguja al hombro'), ('Atusar_bigote', ec.T_ATU_B, '', 'se enrosca el bigote y le brilla'),
+ACCIONES = [('Idle', ec.T_IDLE, 'bucle', 'quieto, en jarra: mira de reojo y se acomoda la capa'), ('Vigilar', ec.T_VIG, 'bucle', 'la aguja al hombro y la mano en la perilla: estudia el horizonte'), ('Atusar_bigote', ec.T_ATU_B, '', 'se enrosca el bigote y le brilla'),
             ('Pulir_aguja', ec.T_PUL, '', 'le echa vaho a la aguja, la pule y se mira en ella'), ('Zurcir_capa', ec.T_ZUR, '', 'remienda la capa con la espada'), ('Practicar', ec.T_PRA, '', 'estocadas al aire hasta que tropieza y disimula'), ('Saludo', ec.T_SAL, '', 'se saca el dedal y hace la reverencia antes del duelo'),
             ('Caminar', ec.T_CAM, 'bucle', 'desfila'), ('Correr', ec.T_COR, 'bucle', 'carga con la aguja por delante'), ('Sorpresa', ec.T_SOR, '', 'te vio: se le paran las púas y desenvaina; termina en Guardia'), ('Guardia', ec.T_GUA, 'bucle', 'en guardia, dando saltitos'),
             ('Estocada', ec.T_EST, '', 'pega a los %.2f s' % ec.G_EST), ('Triple_estocada', ec.T_TRI, '', 'cara, pies y medio: pega a los %.2f, %.2f y %.2f s' % (ec.G_TR1, ec.G_TR2, ec.G_TR3)), ('Tajo_doble', ec.T_TAJ, '', 'pega a los %.2f y %.2f s' % (ec.G_TA1, ec.G_TA2)),
@@ -151,6 +151,7 @@ const AVANCE = {%s}                       # metros por segundo: las marchas son 
 const RIVAL = {%s}                        # a qué distancia se para el rival y en qué segundos recibe
 const RUEDO = 0.70
 const PISO = 0.012
+const SALE = 1.46                                                       # desde dónde rueda: así choca de cara a la cámara
 var giro := 0.55
 var altura := 0.14
 var distancia := 1.75
@@ -299,18 +300,18 @@ func _preparar(a: String, sigue := false) -> void:
 	if AVANCE.has(a) or a == "Hacerse_bola" or (a == "Salir_de_bola" and venia):
 		foco_va = Vector3(0, 0.40, 0)
 		if a == "Hacerse_bola":                                                 # el rival lo espera al final de la vuelta
-			vuelta = 0.0
-			erizo.position = _en_ruedo(0.0)
-			erizo.rotation.y = PI / 2
-			muneco.position = _en_ruedo(-0.61)
-			muneco.rotation = Vector3(0, -0.61 - PI / 2, 0)
+			vuelta = SALE
+			erizo.position = _en_ruedo(vuelta)
+			erizo.rotation.y = vuelta + PI / 2
+			muneco.position = _en_ruedo(SALE - 0.61)
+			muneco.rotation = Vector3(0, SALE - 0.61 - PI / 2 + 0.75, 0)
 	elif not sigue:
 		var d: float = RIVAL[a][0] if muneco.visible else 0.0
 		erizo.position = Vector3(0, PISO, 0.28 if a == "Salir_de_bola" else -d * 0.40)
 		erizo.rotation.y = 0.0
 		origen = erizo.position
 		muneco.position = erizo.position + Vector3(0, 0, d)
-		muneco.rotation = Vector3(0, PI, 0)
+		muneco.rotation = Vector3(0, PI + 0.84, 0)                              # de medio lado: que se le vea la cara
 		foco_va = Vector3(0, 0.24, 0) if a in ["Muerte", "Derrotado", "Impacto_fuerte"] else (Vector3(0.12, 0.52, 0) if a == "Victoria" else Vector3(0, 0.46, 0))
 
 func elegir(i: int) -> void:
@@ -338,7 +339,7 @@ func _process(delta: float) -> void:
 		vuelta += AVANCE[sonando] / RUEDO * paso
 		erizo.position = _en_ruedo(vuelta)
 		erizo.rotation.y = vuelta + PI / 2
-		if sonando == "Rodar" and ACCIONES[actual] == "Hacerse_bola" and vuelta > TAU - 1.15:          # llegó hasta el rival
+		if sonando == "Rodar" and ACCIONES[actual] == "Hacerse_bola" and vuelta > SALE + TAU - 1.15:          # llegó hasta el rival
 			_preparar("Salir_de_bola", true)
 			erizo.reproducir("Salir_de_bola", 0.0)
 	elif anim.current_animation == sonando:
@@ -405,7 +406,7 @@ LEEME = '''FERAL WARS   /   107   Erizo espadachín
 
 Se crió en un costurero y de ahí salió armado caballero. La espada es una aguja de coser con su hebra roja en el ojo; el casco, un dedal con una pluma; el escudo, un botón de abrigo mordido por un gato; la banda del pecho, una cinta de medir; y en la cadera lleva un alfiletero de tomate. Sus propias púas le rompen la capa, así que la remienda con la espada.
 
-Descomprime el paquete, importa Erizo_Espadachin/project.godot en Godot (4.7 o más nuevo) y pulsa F5. Arrastra para girar y usa la rueda para acercarte. Elige una acción en el menú y pulsa Espacio para repetirla. En los ataques aparece Don Tomate, su rival de práctica; el botón "Sin rival" lo saca. Al caminar, correr y rodar da vueltas al ruedo.
+Descomprime el paquete, importa Erizo_Espadachin/project.godot en Godot (4.7 o más nuevo) y pulsa F5. Arrastra para girar y usa la rueda para acercarte. Elige una acción en el menú y pulsa Espacio para repetirla. En los ataques aparece Don Tomate, su rival de práctica; el botón "Sin rival" lo saca y "Lento" muestra todo a un cuarto de velocidad. Al caminar, correr y rodar da vueltas al ruedo.
 
 Erizo_Espadachin.glb trae el modelo y las 30 animaciones, con sus efectos adentro (estelas, chispas, alfileres, púas, polvo). Actor.tscn le suma los sonidos: mantén la carpeta audio junto a sonido.gd. Para lanzar una acción usa reproducir("Estocada") en la instancia del actor; también guarda los efectos que hayan quedado a medias. Costurero.glb es solo el escenario.
 

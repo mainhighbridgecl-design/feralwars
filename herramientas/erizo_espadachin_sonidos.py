@@ -141,10 +141,13 @@ DUR = dict(Idle=ec.T_IDLE, Guardia=ec.T_GUA, Vigilar=ec.T_VIG, Caminar=ec.T_CAM,
 BUCLES = ('Idle', 'Guardia', 'Vigilar', 'Caminar', 'Correr', 'Rodar', 'Aturdido', 'Derrotado')
 BAJOS = dict(Idle=.34, Guardia=.20, Vigilar=.40, Caminar=.42, Correr=.52, Rodar=.58, Aturdido=.42, Derrotado=.12)          # tope de los bucles: acompañan, no molestan
 
+# Sonoridad pareja: las gracias por debajo de los golpes (medido con ebur128; en dB). Lo que sube pasa por un tope suave: engorda el golpe sin recortar la punta.
+GANA = dict(Atusar_bigote=-5.5, Vigilar=-5, Pulir_aguja=-3.5, Practicar=-2.5, Aturdido=-3.5, Victoria=-.5, Idle=1.5, Guardia=3, Caminar=1.5, Correr=2, Rodar=1, Estocada=3, Triple_estocada=3, Tajo_doble=1.5, Golpe_de_boton=5, Salir_de_bola=4, Lanzar_alfileres=2, Ole=3.5, Impacto=1, Impacto_fuerte=3, Muerte=2, Aparecer=2, Zurcir_capa=1.5)
+
 def hacer(n, reloj=lambda t: t):
     b = n in BUCLES; P = Pista(DUR[n], b, reloj); SON[n](P); x = P.x; pico = np.abs(x).max(); tope = BAJOS.get(n, .88); x = x*(tope/pico) if b or pico > tope else x*min(tope/pico, 1.6)
     if not b: k = N_(.05); x[-k:] *= np.linspace(1, 0, k)**1.5
-    return x
+    g = GANA.get(n, 0); x = x*10**(g/20); return .88*np.tanh(x/.88) if g > 0 and not b else x
 
 if __name__ == '__main__':
     sal = sys.argv[1]; os.makedirs(sal, exist_ok=True)

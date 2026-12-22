@@ -140,7 +140,7 @@ T_VIG = 4.6
 def p_vigilar(t):
     """La aguja al hombro y la mano en la perilla: estudia el horizonte con cara de sospecha."""
     T = T_VIG; k = curva([(0, 0), (.60, 1), (4.0, 1), (4.6, 0)], t); b = aire(t, 1.5333); par = parpadeo(t, .30, 2.30, 4.25); lado = curva([(0, 0), (.65, -1), (1.65, -1), (2.25, .1), (2.65, 1), (3.70, 1), (4.6, 0)], t); ac = math.sin(TAU*t*1.9)*tramo(t, .75, 3.85, .2, .2)
-    q = con(P0(), cadera=(0, -.018, 0), torso=(1, 0, 0), cabeza=(-1, 0, 0), manoD=mano((.420, .900, .290), (.30, .62, -.72), (.0, .72, .60), 1.0, polo=(.9, -.7, -.3)), manoI=pinza((-.020, 1.190, .575), (.55, .55, -.20), (.42, .72, .25), 'C', .62, (1, -.55, 0)), escudo=(-.42, -.10, .90), parpadoD=.52, parpadoI=.30, cenoD=8, cenoI=-4, cejaD=-.02, cejaI=.17)
+    q = con(P0(), cadera=(0, -.018, 0), torso=(1, 0, 0), cabeza=(-1, 0, 0), manoD=mano((.420, .900, .290), (.30, .62, -.72), (.0, .72, .60), 1.0, polo=(.9, -.7, -.3)), manoI=pinza((-.020, 1.190, .575), (.55, .55, -.20), (.42, .72, .25), 'C', .62, (1, -.55, 0)), escudo=(-.34, -.94, .02), parpadoD=.52, parpadoI=.30, cenoD=8, cenoI=-4, cejaD=-.02, cejaI=.17)
     p = mezcla(P0(), q, k); mas(p, cadera=(-.030*lado*k, .008*b, 0), giro=(0, 7*lado, -2.5*lado), torso=(-1.2*b, 12*lado, -4*lado), cabeza=(2*b, 30*lado, 5*lado), mirada=(8*lado, 0), respira=b*.9 - .2, parpadoD=par*.45, parpadoI=par*.6, olfatea=.30*k*(abs(lado) > .9), vuela=t*4, manoI=(0, .016*ac*k, .006*ac*k, *[0]*14), boca=0, erizar=(.05*b, .05*b)); return p
 
 T_SOR = 1.35
