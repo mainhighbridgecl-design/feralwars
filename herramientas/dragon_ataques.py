@@ -1,7 +1,7 @@
 """Ataques extra para los dragones hechos desde el Dragón del Trueno (se prueban primero en el Trueno y después se pasan
 a los 6, que comparten cuerpo).
 
-Coletazo_giratorio (2,35 s, versión 4), rehecho como lo pidió el usuario (más lento, avanza en el aire, cola casi recta con algo de vida): "primero el dragón tiene que salir hacia adelante
+Coletazo_giratorio (2,35 s, versión 5: la punta de la cola se queda atrás con el viento al girar), rehecho como lo pidió el usuario (más lento, avanza en el aire, cola casi recta con algo de vida): "primero el dragón tiene que salir hacia adelante
 golpeando, tiene que avanzar, y la cola tiene que tratar de no doblarse tanto para que pegue directamente con la cola".
 
   0,00-0,40  carga: se agacha, se tuerce 25° al revés y la cola se empieza a enderezar
@@ -118,6 +118,30 @@ def retraso_cola(t):
     return 0.0
 
 
+def viento_punta():
+    """La punta de la cola contra el aire: un resorte amortiguado que se va hacia atrás según la velocidad del giro
+    (más rápido, más atrás) y rebota cuando el giro frena. Devuelve el ángulo (grados) en función del tiempo."""
+    dt = 1.0 / 600
+    ts = np.arange(0, LARGO + dt, dt)
+    yaw = np.array([pose(t)[0] for t in ts])
+    w = np.gradient(yaw, dt)                       # grados por segundo
+    th, v = 0.0, 0.0
+    f0, zeta, a = 3.8, 0.18, 0.024                 # 4,2 Hz, poco amortiguado, 0,024 s de arrastre
+    k, c = (2 * math.pi * f0) ** 2, 2 * zeta * (2 * math.pi * f0)
+    out = []
+    for wi in w:
+        eq = -a * wi
+        acc_ = -k * (th - eq) - c * v
+        v += acc_ * dt
+        th += v * dt
+        out.append(th)
+    out = np.array(out)
+    return lambda t: float(np.interp(t, ts, out)), lambda t: float(np.interp(t, ts, np.abs(w)))
+
+
+PESO_PUNTA = [0, 0, 0, 0, 0.15, 0.30, 0.50, 0.75, 1.0]   # la base no se mueve con el viento, la punta sí
+
+
 def _alinear(a, b):
     """Cuaternión que lleva la dirección a a la b."""
     a = a / np.linalg.norm(a)
@@ -175,6 +199,7 @@ def calcular(trueno):
     d_prev = {k: np.zeros(5) for k in patas}
     err_max = 0.0
     golpe, barrido = None, []
+    punta, giro_v = viento_punta()
     for k, t in enumerate(tiempos):
         yaw, z, dy, cab, bal = pose(t)
         q_tor = ypr(yaw, cab, bal)
@@ -254,6 +279,12 @@ def calcular(trueno):
                 vida = (0.25 + 0.75 * r) * (0.6 + 0.4 * s)
                 q = qmul(ypr(4.5 * vida * math.sin(2 * math.pi * 1.6 * t - 0.7 * i),
                              3.0 * vida * math.sin(2 * math.pi * 1.1 * t - 0.6 * i + 1.0), 0), q)
+            # viento: la punta se queda atrás al girar, flamea y rebota cuando el giro frena
+            pp = PESO_PUNTA[i]
+            if pp:
+                fl = 3.5 * pp * min(1.0, giro_v(t) / 400.0) * math.sin(2 * math.pi * 7.0 * t - 0.9 * i)
+                q = qmul(ypr(pp * punta(t - 0.012 * i) + fl, 0, 0), q)
+            if t < T_GIRO or pp:
                 Mi = M @ matriz(esq.T[c], q)
             pon(c, 'rotation', k, q)
             M = Mi
