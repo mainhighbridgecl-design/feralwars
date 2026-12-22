@@ -176,7 +176,7 @@
     "pantano",
     "p_cienaga"
    ],
-   "nivel": 20,
+   "nivel": 15,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.0,
@@ -185,9 +185,9 @@
    "alcance": 1.21,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 1520,
-   "ataque": 130,
-   "exp": 500
+   "vida": 1170,
+   "ataque": 100,
+   "exp": 335
   },
   {
    "id": "pulga_gigante",
@@ -197,7 +197,7 @@
     "pantano",
     "p_cienaga"
    ],
-   "nivel": 24,
+   "nivel": 17,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 3.0,
@@ -206,9 +206,9 @@
    "alcance": 1.3,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 1800,
-   "ataque": 154,
-   "exp": 654
+   "vida": 1310,
+   "ataque": 112,
+   "exp": 397
   },
   {
    "id": "caracol_barro",
@@ -218,7 +218,7 @@
     "pantano",
     "p_cienaga"
    ],
-   "nivel": 27,
+   "nivel": 18,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 1.2,
@@ -227,9 +227,9 @@
    "alcance": 1.27,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 2010,
-   "ataque": 172,
-   "exp": 781
+   "vida": 1380,
+   "ataque": 118,
+   "exp": 430
   },
   {
    "id": "cocodrilo",
@@ -239,7 +239,7 @@
     "pantano",
     "p_cienaga"
    ],
-   "nivel": 30,
+   "nivel": 19,
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
@@ -248,9 +248,9 @@
    "alcance": 2.77,
    "enfriamiento": 2.0,
    "reaparece": 600,
-   "vida": 31080,
-   "ataque": 323,
-   "exp": 18400
+   "vida": 20300,
+   "ataque": 211,
+   "exp": 9292
   },
   {
    "id": "cangrejo",
@@ -260,7 +260,7 @@
     "puerto",
     "p_puerto"
    ],
-   "nivel": 15,
+   "nivel": 13,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.2,
@@ -269,9 +269,9 @@
    "alcance": 1.48,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 1170,
-   "ataque": 100,
-   "exp": 335
+   "vida": 1030,
+   "ataque": 88,
+   "exp": 277
   },
   {
    "id": "gaviota",
@@ -281,7 +281,7 @@
     "puerto",
     "p_puerto"
    ],
-   "nivel": 20,
+   "nivel": 15,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 3.0,
@@ -290,9 +290,9 @@
    "alcance": 1.38,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 1520,
-   "ataque": 130,
-   "exp": 500
+   "vida": 1170,
+   "ataque": 100,
+   "exp": 335
   },
   {
    "id": "pulpo",
@@ -302,7 +302,7 @@
     "puerto",
     "p_puerto"
    ],
-   "nivel": 25,
+   "nivel": 17,
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 1.8,
@@ -311,9 +311,9 @@
    "alcance": 1.69,
    "enfriamiento": 2.0,
    "reaparece": 600,
-   "vida": 26180,
-   "ataque": 272,
-   "exp": 13900
+   "vida": 18340,
+   "ataque": 190,
+   "exp": 7948
   },
   {
    "id": "cabra_montes",
@@ -323,7 +323,7 @@
     "montana",
     "p_picos"
    ],
-   "nivel": 30,
+   "nivel": 17,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.8,
@@ -332,9 +332,9 @@
    "alcance": 1.46,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 2220,
-   "ataque": 190,
-   "exp": 920
+   "vida": 1310,
+   "ataque": 112,
+   "exp": 397
   },
   {
    "id": "oso_nieves",
@@ -344,7 +344,7 @@
     "montana",
     "p_picos"
    ],
-   "nivel": 35,
+   "nivel": 19,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.2,
@@ -353,9 +353,9 @@
    "alcance": 1.52,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 2570,
-   "ataque": 220,
-   "exp": 1175
+   "vida": 1450,
+   "ataque": 124,
+   "exp": 465
   },
   {
    "id": "dragon_esmeralda",
@@ -365,7 +365,7 @@
     "montana",
     "p_picos"
    ],
-   "nivel": 40,
+   "nivel": 20,
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
@@ -374,9 +374,9 @@
    "alcance": 3.42,
    "enfriamiento": 2.0,
    "reaparece": 600,
-   "vida": 40880,
-   "ataque": 425,
-   "exp": 29200
+   "vida": 21280,
+   "ataque": 221,
+   "exp": 10000
   },
   {
    "id": "escorpion",
@@ -386,7 +386,7 @@
     "fort",
     "p_fort"
    ],
-   "nivel": 40,
+   "nivel": 18,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.4,
@@ -395,9 +395,9 @@
    "alcance": 1.44,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 2920,
-   "ataque": 250,
-   "exp": 1460
+   "vida": 1380,
+   "ataque": 118,
+   "exp": 430
   },
   {
    "id": "murcielago",
@@ -407,7 +407,7 @@
     "fort",
     "p_fort"
    ],
-   "nivel": 44,
+   "nivel": 19,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 3.2,
@@ -416,9 +416,9 @@
    "alcance": 1.48,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 3200,
-   "ataque": 274,
-   "exp": 1710
+   "vida": 1450,
+   "ataque": 124,
+   "exp": 465
   },
   {
    "id": "salamandra_lava",
@@ -428,7 +428,7 @@
     "fort",
     "p_fort"
    ],
-   "nivel": 47,
+   "nivel": 20,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.6,
@@ -437,9 +437,9 @@
    "alcance": 1.61,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 3410,
-   "ataque": 292,
-   "exp": 1909
+   "vida": 1520,
+   "ataque": 130,
+   "exp": 500
   },
   {
    "id": "dragon_fuego",
@@ -449,7 +449,7 @@
     "fort",
     "p_fort"
    ],
-   "nivel": 50,
+   "nivel": 20,
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
@@ -458,9 +458,9 @@
    "alcance": 3.07,
    "enfriamiento": 2.0,
    "reaparece": 600,
-   "vida": 50680,
-   "ataque": 527,
-   "exp": 42400
+   "vida": 21280,
+   "ataque": 221,
+   "exp": 10000
   },
   {
    "id": "cangrejo_gigante",
@@ -1169,7 +1169,7 @@
     "pantano",
     "p_cienaga"
    ],
-   "nivel": 22,
+   "nivel": 18,
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 2.6,
@@ -1181,9 +1181,9 @@
    "escala": 1.7,
    "cuadros": true,
    "especial": "embestida",
-   "vida": 6640,
-   "ataque": 185,
-   "exp": 2872
+   "vida": 5520,
+   "ataque": 153,
+   "exp": 2152
   },
   {
    "id": "lobo_alfa",
@@ -1193,7 +1193,7 @@
     "montana",
     "p_picos"
    ],
-   "nivel": 33,
+   "nivel": 19,
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 3.0,
@@ -1205,9 +1205,9 @@
    "escala": 1.6,
    "cuadros": true,
    "especial": "aullido",
-   "vida": 9720,
-   "ataque": 270,
-   "exp": 5347
+   "vida": 5800,
+   "ataque": 161,
+   "exp": 2323
   },
   {
    "id": "aguila_cumbres",
@@ -1217,7 +1217,7 @@
     "montana",
     "p_picos"
    ],
-   "nivel": 38,
+   "nivel": 20,
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 3.4,
@@ -1229,9 +1229,9 @@
    "escala": 1.7,
    "cuadros": true,
    "especial": "picado",
-   "vida": 11120,
-   "ataque": 309,
-   "exp": 6712
+   "vida": 6080,
+   "ataque": 169,
+   "exp": 2500
   },
   {
    "id": "hiena_carronera",
@@ -1241,7 +1241,7 @@
     "fort",
     "p_fort"
    ],
-   "nivel": 43,
+   "nivel": 19,
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 3.0,
@@ -1253,9 +1253,9 @@
    "escala": 1.6,
    "cuadros": true,
    "especial": "risa",
-   "vida": 12520,
-   "ataque": 348,
-   "exp": 8227
+   "vida": 5800,
+   "ataque": 161,
+   "exp": 2323
   },
   {
    "id": "armadillo_acorazado",
@@ -1265,7 +1265,7 @@
     "fort",
     "p_fort"
    ],
-   "nivel": 48,
+   "nivel": 20,
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 2.4,
@@ -1277,9 +1277,9 @@
    "escala": 1.75,
    "cuadros": true,
    "especial": "rodar",
-   "vida": 13920,
-   "ataque": 387,
-   "exp": 9892
+   "vida": 6080,
+   "ataque": 169,
+   "exp": 2500
   },
   {
    "id": "cangrejo_ermitano",

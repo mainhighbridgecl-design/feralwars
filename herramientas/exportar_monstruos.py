@@ -35,7 +35,7 @@ mn = _cargar("minijefes_nuevos", "minijefes_nuevos.py")          # águila, hien
 mh3 = _cargar("monstruos_hielo_3d", "monstruos_hielo_3d.py")
 mo3 = _cargar("monstruos_oscuridad_3d", "monstruos_oscuridad_3d.py")  # los 8 de la Sombra (c_sombra); modelos: ese script    # los 8 de hielo del Glaciar (c_glaciar); modelos: ese script
 
-# id, nombre, función del diseño, zona, nivel (1..50), rango ("normal" | "minijefe" | "jefe"), agresivo, velocidad (bloques/s)
+# id, nombre, función del diseño, zona, nivel (1..20: dic 2026, en las islas iniciales no pasan del 20), rango ("normal" | "minijefe" | "jefe"), agresivo, velocidad (bloques/s)
 MONSTRUOS = [
     ("raton_ladron", "Ratón ladrón", md.raton_ladron, "bosque", 1, "normal", False, 2.6),
     ("ardilla_bellotera", "Ardilla bellotera", md.ardilla_bellotera, "bosque", 3, "normal", False, 2.8),
@@ -45,20 +45,20 @@ MONSTRUOS = [
     ("rata_granero", "Rata de granero", md.rata_granero, "pueblo", 8, "normal", True, 2.6),
     ("mapache", "Mapache", md.mapache, "pueblo", 12, "normal", True, 2.4),
     ("gallo_bravo", "Gallo bravo", md.gallo_bravo, "pueblo", 15, "minijefe", True, 2.6),
-    ("sapo", "Sapo", md.sapo, "pantano", 20, "normal", True, 2.0),
-    ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 24, "normal", True, 3.0),
-    ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 27, "normal", True, 1.2),
-    ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 30, "jefe", True, 2.0),
-    ("cangrejo", "Cangrejo", md.cangrejo, "puerto", 15, "normal", True, 2.2),
-    ("gaviota", "Gaviota", md.gaviota, "puerto", 20, "normal", True, 3.0),
-    ("pulpo", "Pulpo", md.pulpo, "puerto", 25, "jefe", True, 1.8),
-    ("cabra_montes", "Cabra montés", md.cabra_montes, "montana", 30, "normal", True, 2.8),
-    ("oso_nieves", "Oso de las nieves", md.oso_nieves, "montana", 35, "normal", True, 2.2),
-    ("dragon_esmeralda", "Dragón Esmeralda", None, "montana", 40, "jefe", True, 2.0),
-    ("escorpion", "Escorpión", md.escorpion, "fort", 40, "normal", True, 2.4),
-    ("murcielago", "Murciélago", md.murcielago, "fort", 44, "normal", True, 3.2),
-    ("salamandra_lava", "Salamandra de lava", md.salamandra_lava, "fort", 47, "normal", True, 2.6),
-    ("dragon_fuego", "Dragón de Fuego", md.dragon_fuego, "fort", 50, "jefe", True, 2.0),
+    ("sapo", "Sapo", md.sapo, "pantano", 15, "normal", True, 2.0),
+    ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 17, "normal", True, 3.0),
+    ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 18, "normal", True, 1.2),
+    ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 19, "jefe", True, 2.0),
+    ("cangrejo", "Cangrejo", md.cangrejo, "puerto", 13, "normal", True, 2.2),
+    ("gaviota", "Gaviota", md.gaviota, "puerto", 15, "normal", True, 3.0),
+    ("pulpo", "Pulpo", md.pulpo, "puerto", 17, "jefe", True, 1.8),
+    ("cabra_montes", "Cabra montés", md.cabra_montes, "montana", 17, "normal", True, 2.8),
+    ("oso_nieves", "Oso de las nieves", md.oso_nieves, "montana", 19, "normal", True, 2.2),
+    ("dragon_esmeralda", "Dragón Esmeralda", None, "montana", 20, "jefe", True, 2.0),
+    ("escorpion", "Escorpión", md.escorpion, "fort", 18, "normal", True, 2.4),
+    ("murcielago", "Murciélago", md.murcielago, "fort", 19, "normal", True, 3.2),
+    ("salamandra_lava", "Salamandra de lava", md.salamandra_lava, "fort", 20, "normal", True, 2.6),
+    ("dragon_fuego", "Dragón de Fuego", md.dragon_fuego, "fort", 20, "jefe", True, 2.0),
 ]
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -168,7 +168,7 @@ def main():
              "escala": escala, "cuadros": True, "especial": ESPECIAL[mid]}
         d.update(stats(nivel, "minijefe"))
         datos.append(d)
-    for (mid, nombre, base, zona, nivel, vel, escala, especial) in mn.NUEVOS:     # Nv 38–57, entre el lobo y el búho
+    for (mid, nombre, base, zona, nivel, vel, escala, especial) in mn.NUEVOS:     # isla Nv 19–20; continente Nv 53–57
         alto, radio = mn.medidas(base, escala)
         d = {"id": mid, "nombre": nombre, "zona": zona, "zonas": [zona] + ([EQUIVALENTE[zona]] if zona in EQUIVALENTE else []),
              "nivel": nivel, "rango": "minijefe", "agresivo": True, "velocidad": vel, "alto": round(alto, 3),
