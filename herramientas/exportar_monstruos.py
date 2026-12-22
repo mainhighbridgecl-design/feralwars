@@ -72,38 +72,38 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
 # continente central: id, nombre, modelo (de otro monstruo), zona, nivel, rango, agresivo, velocidad, escala, tinte
 CENTRO = [
     # pasos (istmos y puentes) Nv 50–55
-    ("cangrejo_gigante", "Cangrejo gigante", "cangrejo", "c_paso_oeste", 50, "normal", True, 2.2, 1.4, (1.2, 0.85, 0.75)),
-    ("gaviota_marina", "Gaviota marina", "gaviota", "c_paso_este", 52, "normal", True, 3.0, 1.3, (0.9, 0.95, 1.15)),
+    ("cangrejo_gigante", "Cangrejo gigante", "cangrejo", "c_paso_oeste", 20, "normal", True, 2.2, 1.4, (1.2, 0.85, 0.75)),
+    ("gaviota_marina", "Gaviota marina", "gaviota", "c_paso_este", 24, "normal", True, 3.0, 1.3, (0.9, 0.95, 1.15)),
     # Ruinas del Primer Rey Nv 50–60
-    ("rata_ruinas", "Rata de las ruinas", "rata_granero", "c_ruinas", 51, "normal", True, 2.6, 1.3, (0.95, 0.95, 0.8)),
-    ("murcielago_cripta", "Murciélago de la cripta", "murcielago", "c_ruinas", 54, "normal", True, 3.2, 1.25, (0.9, 0.85, 1.0)),
-    ("escorpion_antiguo", "Escorpión antiguo", "escorpion", "c_ruinas", 57, "normal", True, 2.4, 1.3, (1.1, 1.05, 0.8)),
-    ("buho_del_rey", "Búho del Rey", "buho", "c_ruinas", 60, "minijefe", True, 2.2, 1.5, (1.2, 1.1, 0.7)),
+    ("rata_ruinas", "Rata de las ruinas", "rata_granero", "c_ruinas", 22, "normal", True, 2.6, 1.3, (0.95, 0.95, 0.8)),
+    ("murcielago_cripta", "Murciélago de la cripta", "murcielago", "c_ruinas", 28, "normal", True, 3.2, 1.25, (0.9, 0.85, 1.0)),
+    ("escorpion_antiguo", "Escorpión antiguo", "escorpion", "c_ruinas", 34, "normal", True, 2.4, 1.3, (1.1, 1.05, 0.8)),
+    ("buho_del_rey", "Búho del Rey", "buho", "c_ruinas", 40, "minijefe", True, 2.2, 1.5, (1.2, 1.1, 0.7)),
     # Selva Esmeralda Nv 55–65
-    ("sapo_venenoso", "Sapo venenoso", "sapo", "c_selva", 55, "normal", True, 2.0, 1.3, (0.8, 1.2, 0.8)),
-    ("pulga_selva", "Pulga de la selva", "pulga_gigante", "c_selva", 58, "normal", True, 3.0, 1.3, (0.85, 1.15, 0.85)),
-    ("caiman", "Caimán de la selva", "cocodrilo", "c_selva", 61, "normal", True, 2.0, 1.2, (0.9, 1.1, 0.85)),
-    ("dragon_esmeralda_anciano", "Dragón Esmeralda Anciano", "dragon_esmeralda", "c_selva", 65, "jefe", True, 2.0, 1.35, (0.85, 1.2, 0.9)),
+    ("sapo_venenoso", "Sapo venenoso", "sapo", "c_selva", 30, "normal", True, 2.0, 1.3, (0.8, 1.2, 0.8)),
+    ("pulga_selva", "Pulga de la selva", "pulga_gigante", "c_selva", 36, "normal", True, 3.0, 1.3, (0.85, 1.15, 0.85)),
+    ("caiman", "Caimán de la selva", "cocodrilo", "c_selva", 42, "normal", True, 2.0, 1.2, (0.9, 1.1, 0.85)),
+    ("dragon_esmeralda_anciano", "Dragón Esmeralda Anciano", "dragon_esmeralda", "c_selva", 50, "jefe", True, 2.0, 1.35, (0.85, 1.2, 0.9)),
     # Desierto de los Arenales Nv 55–65
-    ("rata_desierto", "Rata del desierto", "rata_granero", "c_desierto", 55, "normal", True, 2.8, 1.25, (1.2, 1.05, 0.75)),
-    ("escorpion_desierto", "Escorpión del desierto", "escorpion", "c_desierto", 59, "normal", True, 2.4, 1.3, (1.25, 1.1, 0.7)),
-    ("lagarto_arena", "Lagarto de arena", "salamandra_lava", "c_desierto", 63, "minijefe", True, 2.6, 1.4, (1.2, 1.1, 0.75)),
+    ("rata_desierto", "Rata del desierto", "rata_granero", "c_desierto", 30, "normal", True, 2.8, 1.25, (1.2, 1.05, 0.75)),
+    ("escorpion_desierto", "Escorpión del desierto", "escorpion", "c_desierto", 38, "normal", True, 2.4, 1.3, (1.25, 1.1, 0.7)),
+    ("lagarto_arena", "Lagarto de arena", "salamandra_lava", "c_desierto", 46, "minijefe", True, 2.6, 1.4, (1.2, 1.1, 0.75)),
     # Glaciar Bigote Blanco Nv 60–70
-    ("cabra_hielo", "Cabra de hielo", "cabra_montes", "c_glaciar", 60, "normal", True, 2.8, 1.25, (0.85, 1.0, 1.25)),
-    ("oso_glacial", "Oso glacial", "oso_nieves", "c_glaciar", 64, "normal", True, 2.2, 1.3, (0.85, 1.0, 1.3)),
-    ("buho_nival", "Búho nival", "buho", "c_glaciar", 70, "jefe", True, 2.2, 1.8, (0.9, 1.05, 1.3)),
+    ("cabra_hielo", "Cabra de hielo", "cabra_montes", "c_glaciar", 40, "normal", True, 2.8, 1.25, (0.85, 1.0, 1.25)),
+    ("oso_glacial", "Oso glacial", "oso_nieves", "c_glaciar", 48, "normal", True, 2.2, 1.3, (0.85, 1.0, 1.3)),
+    ("buho_nival", "Búho nival", "buho", "c_glaciar", 60, "jefe", True, 2.2, 1.8, (0.9, 1.05, 1.3)),
     # Cumbres de la Tormenta Nv 60–70
-    ("gaviota_tormenta", "Gaviota de la tormenta", "gaviota", "c_tormenta", 61, "normal", True, 3.2, 1.3, (0.8, 0.85, 1.1)),
-    ("carnero_rayo", "Carnero del rayo", "cabra_montes", "c_tormenta", 65, "normal", True, 2.8, 1.35, (1.15, 1.1, 0.7)),
-    ("murcielago_electrico", "Murciélago eléctrico", "murcielago", "c_tormenta", 69, "minijefe", True, 3.2, 1.6, (1.2, 1.15, 0.6)),
+    ("gaviota_tormenta", "Gaviota de la tormenta", "gaviota", "c_tormenta", 42, "normal", True, 3.2, 1.3, (0.8, 0.85, 1.1)),
+    ("carnero_rayo", "Carnero del rayo", "cabra_montes", "c_tormenta", 50, "normal", True, 2.8, 1.35, (1.15, 1.1, 0.7)),
+    ("murcielago_electrico", "Murciélago eléctrico", "murcielago", "c_tormenta", 58, "minijefe", True, 3.2, 1.6, (1.2, 1.15, 0.6)),
     # Volcán Carbón Nv 70–80
-    ("salamandra_ignea", "Salamandra ígnea", "salamandra_lava", "c_volcan", 71, "normal", True, 2.6, 1.3, (1.3, 0.85, 0.6)),
-    ("escorpion_magma", "Escorpión de magma", "escorpion", "c_volcan", 75, "normal", True, 2.4, 1.35, (1.3, 0.75, 0.55)),
+    ("salamandra_ignea", "Salamandra ígnea", "salamandra_lava", "c_volcan", 62, "normal", True, 2.6, 1.3, (1.3, 0.85, 0.6)),
+    ("escorpion_magma", "Escorpión de magma", "escorpion", "c_volcan", 70, "normal", True, 2.4, 1.35, (1.3, 0.75, 0.55)),
     ("dragon_fuego_anciano", "Dragón de Fuego Anciano", "dragon_fuego", "c_volcan", 80, "jefe", True, 2.0, 1.35, (1.3, 0.8, 0.6)),
     # Valle de las Sombras Nv 70–80
-    ("murcielago_sombrio", "Murciélago sombrío", "murcielago", "c_sombra", 71, "normal", True, 3.2, 1.3, (0.8, 0.6, 1.15)),
-    ("cuervo_sombras", "Cuervo de las sombras", "cuervo", "c_sombra", 74, "normal", True, 2.8, 1.5, (0.8, 0.6, 1.2)),
-    ("mapache_espectral", "Mapache espectral", "mapache", "c_sombra", 78, "minijefe", True, 2.4, 1.6, (0.75, 0.75, 1.25)),
+    ("murcielago_sombrio", "Murciélago sombrío", "murcielago", "c_sombra", 62, "normal", True, 3.2, 1.3, (0.8, 0.6, 1.15)),
+    ("cuervo_sombras", "Cuervo de las sombras", "cuervo", "c_sombra", 68, "normal", True, 2.8, 1.5, (0.8, 0.6, 1.2)),
+    ("mapache_espectral", "Mapache espectral", "mapache", "c_sombra", 76, "minijefe", True, 2.4, 1.6, (0.75, 0.75, 1.25)),
 ]
 
 # Minijefes basados en las monturas (Lince salvaje, Lobo alfa, Jabalí bravo): sus modelos y cuadros de animación los
@@ -117,7 +117,7 @@ ESPECIAL = {"lince_salvaje": "salto", "lobo_alfa": "aullido", "jabali_bravo": "e
 # id, nombre, zona, nivel, rango, velocidad, alto (hasta la punta del halo), radio, alcance del golpe normal, impulso (lo más rápido
 # que se mueve al saltar o embestir, en bloques por segundo: el servidor lo deja moverse hasta eso; fauna_astra.lua)
 FACETADOS = [
-    ("leon_alba", "León del Alba", "c_desierto", 65, "jefe", 3.8, 5.0, 1.3, 2.9, 20.0),     # leon_alba_juego.py · leon_alba.gd
+    ("leon_alba", "León del Alba", "c_desierto", 50, "jefe", 3.8, 5.0, 1.3, 2.9, 20.0),     # leon_alba_juego.py · leon_alba.gd
 ]
 
 # cuánto pesa cada rango sobre la base del nivel

@@ -30,14 +30,14 @@ mo = _cargar("monstruos_oscuridad", "monstruos_oscuridad.py")
 
 # id, nombre del diseño, nivel, rango, agresivo, velocidad (bloques/s), tipo de cuerpo (cuerpo_sombra.gd), especial
 OSCURIDAD = [
-    ("lunito", "Lunito", 70, "normal", False, 2.0, "nube", ""),
-    ("sombrajo", "Sombrajo", 72, "normal", True, 3.6, "diablillo", ""),
-    ("heraldo_cabrio", "Heraldo Cabrío", 74, "normal", True, 1.8, "heraldo", ""),
-    ("doliente", "Doliente", 75, "normal", True, 2.2, "segador", ""),
-    ("acechador_umbral", "Acechador del Umbral", 76, "normal", True, 2.6, "acechador", ""),
-    ("ojo_abismo", "Ojo del Abismo", 77, "minijefe", True, 1.6, "ojo", "aullido"),
-    ("golem_abismal", "Gólem Abismal", 78, "minijefe", True, 1.4, "golem_abismo", "embestida"),
-    ("engendro_velo", "Engendro del Velo", 79, "minijefe", True, 1.8, "engendro", "salto"),
+    ("lunito", "Lunito", 60, "normal", False, 2.0, "nube", ""),
+    ("sombrajo", "Sombrajo", 64, "normal", True, 3.6, "diablillo", ""),
+    ("heraldo_cabrio", "Heraldo Cabrío", 68, "normal", True, 1.8, "heraldo", ""),
+    ("doliente", "Doliente", 70, "normal", True, 2.2, "segador", ""),
+    ("acechador_umbral", "Acechador del Umbral", 72, "normal", True, 2.6, "acechador", ""),
+    ("ojo_abismo", "Ojo del Abismo", 74, "minijefe", True, 1.6, "ojo", "aullido"),
+    ("golem_abismal", "Gólem Abismal", 76, "minijefe", True, 1.4, "golem_abismo", "embestida"),
+    ("engendro_velo", "Engendro del Velo", 78, "minijefe", True, 1.8, "engendro", "salto"),
 ]
 
 # Ataques a distancia (tiro_hielo.gd). "lejos" > 0: distancia pura, se queda a esa distancia.
