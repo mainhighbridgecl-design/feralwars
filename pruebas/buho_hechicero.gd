@@ -12,7 +12,7 @@ extends "res://pruebas/raton_ladron.gd"
 ## Fotos: graba_godot.py fotos pruebas/buho_hechicero.tscn 1280x720 FOTOS=/carpeta "TOMAS=luna:0.8:-60:10:7,aire/rasante:1.0:60:10:9"
 ##   (animación o acción : segundos : giro : altura : distancia de la cámara [: calidad [: distancia del jugador]]; aire/ = empieza flotando).
 ## Con MUNDO=1 todo pasa en uno de los lugares del mapa donde vive (LUGAR = 1, 2, 3...). HORA = 0..1 (0.25 = mediodía).
-## Video: graba_godot.py video pruebas/buho_hechicero.tscn salida.avi 960x540 PELEA=60 [MUNDO=1]   el gato pelea solo (PELEA = segundos).
+## Video: graba_godot.py video pruebas/buho_hechicero.tscn salida.avi 960x540 PELEA=60 [MUNDO=1] [AZAR=3]   el gato pelea solo (PELEA = segundos).
 
 const TIERRA := ["luna", "tres", "murcielagos", "mordisco", "paginas", "picada", "eclipse", "esfuma"]
 const ARRIBA := ["rasante", "lanza", "plumas", "rayo", "bombazo", "estrellas"]
@@ -282,7 +282,7 @@ func _comprobar_vuelo(kit) -> void:
 		kit._hacer("rayo", 0.15)
 		await _espera(0.5)
 		if como == "golpes":
-			for i in 4:
+			for i in 5:
 				raton.recibir_golpe(int(raton.vida_max * 0.05))
 				await _espera(0.1)
 		else:
@@ -430,6 +430,8 @@ func _filmar(s: float) -> void:
 	var lado := Vector3.ZERO
 	var pega := 0.0
 	var foco := centro + Vector3(0, 1.3, 0)
+	if OS.get_environment("AZAR") != "":
+		seed(int(OS.get_environment("AZAR")))
 	while t < s:
 		await ultimo.listo
 		if not is_instance_valid(raton):
@@ -438,6 +440,9 @@ func _filmar(s: float) -> void:
 		t += dt
 		pega -= dt
 		var d: Vector3 = kit._plano(raton.global_position - actor.global_position)
+		if OS.get_environment("LINEA") != "" and kit._clip != _linea:
+			_linea = kit._clip
+			print("%6.2f %s (%d %%)" % [t, kit._clip, int(100.0 * raton.vida / raton.vida_max)])
 		if kit._nombre != vio:
 			vio = kit._nombre
 			corre = randf() < 0.62

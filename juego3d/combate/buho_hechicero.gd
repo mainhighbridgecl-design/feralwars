@@ -28,13 +28,13 @@ const PLAN := {
 }
 ## En tierra: [distancia mínima, máxima, segundos para repetirlo, qué tan seguido lo elige, con qué parte de la vida se le desbloquea]
 const TIERRA := {
-	"luna": [2.4, 7.0, 7.0, 3.0, 1.0], "tres": [2.4, 6.5, 14.0, 2.0, 0.9], "murcielagos": [2.4, 6.0, 13.0, 2.4, 1.0],
+	"luna": [1.4, 7.0, 9.0, 2.6, 1.0], "tres": [1.4, 6.5, 16.0, 2.0, 0.9], "murcielagos": [1.6, 6.0, 15.0, 2.2, 1.0],
 	"mordisco": [0.0, 2.9, 8.0, 2.6, 1.0], "paginas": [1.2, 5.2, 14.0, 2.0, 1.0], "picada": [1.6, 5.0, 11.0, 2.2, 1.0],
 	"esfuma": [0.0, 2.6, 17.0, 1.4, 0.85], "eclipse": [0.0, 5.5, 32.0, 2.4, 0.5],
 }
-const AIRE := ["rasante", "lanza", "plumas", "rayo", "bombazo"]      # y "estrellas", para cerrar cuando está enfurecido
+const AIRE := ["rasante", "lanza", "plumas", "rayo", "bombazo"]      # y "estrellas" cuando está enfurecido
 const PUESTO := 3.05                 # a cuánto del jugador se queda flotando
-const AGUANTA := 0.18                # qué parte de su vida hay que sacarle mientras vuela para botarlo
+const AGUANTA := 0.20                # qué parte de su vida hay que sacarle mientras vuela para botarlo
 
 const MURCI_T := 0.70                # sale uno cada 0,06
 const PLUMAS_T := [0.925, 1.265, 1.605]      # cuándo se clava cada tanda
@@ -632,25 +632,25 @@ func _flotar(delta: float) -> void:
 		_hacer("aterriza", 0.15)
 	elif lejos < 5.4 and lejos > 1.0:
 		_quedan -= 1
-		_hacer("estrellas" if _furioso and _quedan == 0 else _del_aire(), 0.15)
+		_hacer("estrellas" if _furioso and _quedan == 2 else _del_aire(), 0.15)      # la segunda: después puede que ya lo hayan botado
 
 
 func _del_aire() -> String:
 	if _bolsa.is_empty():
 		_bolsa = AIRE.duplicate()
 		_bolsa.shuffle()
-		if _bolsa[0] == _anterior:                              # que no salga dos veces seguidas el mismo
-			_bolsa.reverse()
 	for k in _bolsa.size():
 		var cual: String = _bolsa[k]
+		if cual == _anterior:                                   # que no salga dos veces seguidas el mismo
+			continue
 		if cual == "rasante" and not (_celda_ok(m.global_position + _frente() * 2.6, m.global_position) and _celda_ok(m.global_position + _frente() * 5.2, m.global_position)):
 			continue                                            # hay un muro o agua por donde pasaría
 		_bolsa.remove_at(k)
 		_anterior = cual
 		return cual
 	_bolsa.clear()
-	_anterior = "plumas"
-	return "plumas"
+	_anterior = "plumas" if _anterior != "plumas" else "rayo"
+	return _anterior
 
 
 ## Lo botaron de su pluma: cae, la pluma le cae encima y queda un rato sentado.
@@ -764,7 +764,7 @@ func _doler(cuanto: float, primera: bool) -> void:
 	_saco += cuanto
 	if _saco > float(m.vida_max) * AGUANTA and not _botar:
 		_botar = true
-		if _nombre in ["lanza", "plumas", "rayo", "bombazo", "estrellas"] and _tragado == null:      # en el rasante está lejos: espera a que vuelva
+		if _nombre in ["lanza", "plumas", "rayo", "bombazo"] and _tragado == null:      # el rasante y las estrellas los termina, y recién ahí se cae
 			_caerse()
 			return
 	if _que == NADA and _reloj - _dolio > 1.4 and _respira_aire > 0.25:
