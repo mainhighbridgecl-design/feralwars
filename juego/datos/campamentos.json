@@ -5775,6 +5775,16 @@
    "tipo": "leon_alba",
    "x": 1513.5,
    "z": 673.5
+  },
+  {
+   "tipo": "cangrejo_gigante",
+   "x": 577.5,
+   "z": 269.5
+  },
+  {
+   "tipo": "cangrejo_gigante",
+   "x": 2125.5,
+   "z": 499.5
   }
  ]
 }

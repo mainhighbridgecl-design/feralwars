@@ -19,7 +19,7 @@ NOMBRES = dict(Golpe='Impacto', Golpe_fuerte='Impacto_fuerte')          # como l
 
 if __name__ == '__main__':
     a = sys.argv[1:]; ruta = a[0] if a else os.path.join(CARPETA, 'modelo.glb'); K.PARA_JUEGO = True; os.makedirs(os.path.dirname(ruta), exist_ok=True)
-    m = L.construir(); m.hornear_luz(); C.animar(m, set(a[1].split(',')) if len(a) > 1 else None, [(NOMBRES.get(n, n), T, f) for n, T, f in C.clips()]); fx = [n for n in m.orden if n.startswith('Fx')]
+    m = L.construir(); m.hornear_luz(sin_piezas=[n for n in m.orden if n.startswith('Fx')]); C.animar(m, set(a[1].split(',')) if len(a) > 1 else None, [(NOMBRES.get(n, n), T, f) for n, T, f in C.clips()]); fx = [n for n in m.orden if n.startswith('Fx')]
     usan, vistas = [], set()          # qué clips muestran piezas de «PielEfectos» (la lista con_efectos de cangrejo_maestro.gd), y cuáles
     for n, T, f, fps in m.clips:
         v = {q for k in range(int(T*fps) + 1) for q in fx if float(np.max(np.abs(np.asarray(f(k/fps).get(q, {}).get('s', 1.0), float)))) > .05}; vistas |= v

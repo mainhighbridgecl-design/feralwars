@@ -7,8 +7,8 @@ extends SceneTree
 
 const TAM := 512
 const SALIDA := "res://servidor/web/img/monstruos"
-## Los que parados no se lucen (el cangrejo se tapa la cara con los guantes): [animación, segundo, giro]
-const POSES := {"cangrejo": ["Te_vio", 0.40, -0.42]}
+## Los que parados no se lucen (el cangrejo se tapa la cara con los guantes; su maestro los esconde en la espalda): [animación, segundo, giro]
+const POSES := {"cangrejo": ["Te_vio", 0.40, -0.42], "cangrejo_gigante": ["Guardia_una", 0.6, -0.5]}
 
 
 func _initialize() -> void:

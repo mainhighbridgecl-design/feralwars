@@ -208,9 +208,9 @@ def construir():
     finally: L.ETAPAS, L.piel = antes
     m.piezas['Protector']['caras'] = []; m.nombre = 'Cangrejo_gigante'          # el maestro ya no usa protector bucal
     m.pieza('FxMoco', (0, 0, 0), 'Cangrejo', escala=.002); al = np.radians(np.linspace(-88, 88, 9)); an = lambda a: ovalo(V(0, .090*math.sin(a), 0), X, Z, .090*math.cos(a), .090*math.cos(a), n=14, p=2)          # la burbuja de cuando se duerme
-    m.loft([an(a) for a in al], [rgb('#7fc6ea'), rgb('#bfe8fb'), rgb('#e6f8ff')], 'Nuez', jit=0, jit_p=0); m.gema(V(-.034, .040, .068), uni(V(-.45, .55, 1)), .020, .006, L.BLANCO, 'Brillo', n=8); m.gema(V(.030, -.034, .074), uni(V(.4, -.4, 1)), .009, .003, L.BLANCO, 'Brillo', n=6)
+    m.loft([an(a) for a in al], lambda u, k, c, n: mz(rgb('#8fd3f2'), rgb('#ffffff'), min(1, max(0, .35 + .5*float(n[1]) + .75*(1 - abs(float(n[2])))**2))), 'Pelo', jit=0, jit_p=0); m.gema(V(-.034, .040, .068), uni(V(-.45, .55, 1)), .022, .006, L.BLANCO, 'Brillo', n=8); m.gema(V(.030, -.034, .074), uni(V(.4, -.4, 1)), .010, .003, L.BLANCO, 'Brillo', n=6)
     return m
 
 if __name__ == '__main__':
-    sal = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, 'arte3d/pruebas/cangrejo/Cangrejo_gigante.glb'); os.makedirs(os.path.dirname(sal), exist_ok=True); m = construir(); m.hornear_luz()
+    sal = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, 'arte3d/pruebas/cangrejo/Cangrejo_gigante.glb'); os.makedirs(os.path.dirname(sal), exist_ok=True); m = construir(); m.hornear_luz(sin_piezas=[n for n in m.orden if n.startswith('Fx')])
     import cangrejo_maestro_clips; cangrejo_maestro_clips.animar(m, set(sys.argv[2].split(',')) if len(sys.argv) > 2 else None); print(m.escribir(sal))

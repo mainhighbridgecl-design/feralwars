@@ -704,6 +704,8 @@ func _al_hombro(d := 2.0, corre := 0.0) -> void:
 ## En las escenas nadie hace nada que no diga el guion.
 func _nada() -> void:
 	actor.entrada = Vector2.ZERO
+	if actor._ocio != null:                                # peleando no se sienta a lamerse
+		actor._ocio.animar(0.0, false, actor)
 	leon._enfriamiento = 99.0
 	_quieto_kit(leon._kit)
 

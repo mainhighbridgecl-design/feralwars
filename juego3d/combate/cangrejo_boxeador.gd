@@ -127,6 +127,7 @@ var _prox_saludo := 0.0
 var _luego := ""                                       # lo que hace después de saludar
 var _ganchos := 0                                      # los que le quedan por practicar
 var _contesta := false                                 # cuando termina de practicar, contesta
+var _globo = null                                      # lo que está diciendo
 
 
 func _init() -> void:
@@ -660,10 +661,13 @@ func practica(ma: Node3D, contesta: bool) -> void:
 		m._espera = maxf(float(m._espera), 3.0)
 
 
-## Globo de historieta sobre su cabeza.
-func _dice(texto: String, grito := false, dura := 1.4) -> void:
-	if _tam > 0.03 and _calidad < 3:
-		Globo.decir(_mundo(), m, alto * float(m._escala) + 0.22, texto, grito, dura, 1.0 if talla <= 1.0 else 1.25)
+## Globo de historieta sobre su cabeza (arriba del nombre y la barra).
+func _dice(texto: String, grito := false, dura := 1.4, parado := 1.0) -> void:      # parado: qué parte de su altura tiene ahora
+	if _globo != null and is_instance_valid(_globo):       # uno a la vez
+		_globo.queue_free()
+	_globo = null
+	if _tam > 0.03:
+		_globo = Globo.decir(_mundo(), m, alto * float(m._escala) * parado + (0.58 if parado >= 1.0 else 0.15), texto, grito, dura, 1.0 if talla <= 1.0 else 1.12)
 
 
 # ------------------------------------------------------------------ de cerca

@@ -94,7 +94,7 @@ def main():
             lista.append({
                 "id": mid, "nombre": m["nombre"], "nivel": int(m["nivel"]), "rango": RANGO.get(m["rango"], m["rango"]),
                 "vida": int(m["vida"]), "ataque": int(m["ataque"]), "exp": int(m["exp"]),
-                "agresivo": bool(m.get("agresivo", False)), "reaparece": int(m.get("reaparece", 30)),
+                "agresivo": bool(m.get("agresivo", False)) and zid not in m.get("visita", []), "reaparece": int(m.get("reaparece", 30)),
                 "velocidad": float(m.get("velocidad", 2.0)), "img": "/img/monstruos/%s.webp" % mid,
                 "botin": botin(m), "puntos": puntos.get(zid, {}).get(mid, []),
             })

@@ -476,7 +476,9 @@
    "nombre": "Cangrejo gigante",
    "zona": "c_paso_oeste",
    "zonas": [
-    "c_paso_oeste"
+    "c_paso_oeste",
+    "puerto",
+    "p_puerto"
    ],
    "nivel": 20,
    "rango": "normal",
@@ -492,6 +494,10 @@
    "malla": "cangrejo_gigante",
    "impulso": 9.0,
    "kit": "cangrejo_maestro",
+   "visita": [
+    "puerto",
+    "p_puerto"
+   ],
    "vida": 1520,
    "ataque": 130,
    "exp": 500
