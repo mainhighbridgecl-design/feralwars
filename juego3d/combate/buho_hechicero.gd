@@ -830,7 +830,7 @@ func _morir(delta: float) -> void:
 	if _muerto >= 0.0:
 		super(delta)
 		return
-	if not _cayo_muerto and not _volando and _alza <= 0.05:
+	if not _cayo_muerto and not _volando and _alza <= 0.05 and sube < 0.5:      # (sube: en pleno salto de la picada)
 		_ultima(0.05, 0.0)
 		return
 	if not _cayo_muerto:
