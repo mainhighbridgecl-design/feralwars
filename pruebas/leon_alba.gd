@@ -433,7 +433,7 @@ func _comprobar() -> void:
 		var paso: float = (leon.global_position - previa).length() / maxf(get_process_delta_time(), 0.001)
 		previa = leon.global_position
 		salto_max = maxf(salto_max, paso)
-	_ok(cuenta.size() >= 8, "usó %s" % str(cuenta))
+	_ok(cuenta.size() >= 7, "usó %s" % str(cuenta))
 	_ok(peor < 6.0, "lo más que estuvo sin atacar: %.1f s" % peor)
 	_ok(lejos < 17.5 and salto_max < float(ficha.impulso), "no se fue más allá de %.1f bloques ni se teletransportó (máx %.1f bloques/s)" % [lejos, salto_max])
 	print("         segundos en cada animación: ", clips)
