@@ -1,8 +1,10 @@
-"""León del Alba, rehecho desde cero al nivel de los modelos de Astra (Mantis, Grifo, Dragón, Heraldo).
+"""León del Alba, rehecho desde cero al nivel de los modelos de Astra (Mantis, Grifo, Dragón, Heraldo). Versión 3.
 
 El amanecer sale en su melena: blanca de luz junto a la cara, oro, naranja, coral y, en lo más hondo, el violeta de la
 noche que se va. Cuerpo de león de verdad (pecho hondo, cintura recogida, músculos por secciones), zarpas de cinco dedos
-con garras de oro, medio sol de rayos flotando sobre los hombros y vetas de luz en hombros y ancas.
+con garras de oro, medio sol de rayos flotando sobre los hombros y vetas de luz en hombros y ancas. La melena sigue por el lomo
+y todo el cuerpo de atrás lleva pelaje en capas (al usuario no le gustaron las piezas de metal ahí: solo pelo). Los ojos son una
+luz blanca sin pupila; al atacar los tapa la pieza «Furia», roja.
 
 Uso: python3 herramientas/leon_alba.py [salida.glb]   (por defecto arte3d/pruebas/leon_alba/Leon_del_Alba.glb)
 """
@@ -30,12 +32,14 @@ def materiales(m):
     m.material('Oro', (0.5, 0.5, 0.5), met=0.35, rug=0.38)
     m.material('Sol', (0.02, 0.008, 0.001), emis=(1.0, 0.40, 0.040), fuerza=1.12, rug=0.7)
     m.material('Alba', (0.03, 0.024, 0.014), emis=(1.0, 0.68, 0.34), fuerza=1.15, rug=0.7)
-    m.material('Ojo', (0.06, 0.028, 0.003), emis=(1.0, 0.42, 0.03), fuerza=1.0, rug=0.4)
+    m.material('Ojo', (0.03, 0.03, 0.03), emis=(1.0, 0.95, 0.86), fuerza=1.15, rug=0.7)           # luz blanca
+    m.material('OjoBorde', (0.03, 0.03, 0.03), emis=(0.80, 0.72, 0.58), fuerza=1.0, rug=0.7); m.material('FuriaNucleo', (0.03, 0.01, 0.01), emis=(1.0, 0.50, 0.42), fuerza=1.2, rug=0.7)
+    m.material('Furia', (0.02, 0.0, 0.002), emis=(1.0, 0.03, 0.05), fuerza=1.15, rug=0.7)         # la misma luz cuando ataca
 
 
 # ------------------------------------------------------------------------------ cuerpo
 #           z     cy    ancho  arriba abajo ancho_abajo
-CUERPO = [(-1.64, 1.60, 0.16, 0.16, 0.18, 0.12), (-1.54, 1.60, 0.39, 0.35, 0.42, 0.31), (-1.30, 1.58, 0.60, 0.53, 0.60, 0.50), (-0.98, 1.56, 0.660, 0.585, 0.65, 0.54),
+CUERPO = [(-1.64, 1.72, 0.15, 0.13, 0.18, 0.11), (-1.54, 1.68, 0.34, 0.33, 0.42, 0.27), (-1.30, 1.61, 0.54, 0.51, 0.62, 0.45), (-0.98, 1.56, 0.660, 0.585, 0.65, 0.54),
           (-0.64, 1.54, 0.625, 0.550, 0.66, 0.51), (-0.30, 1.53, 0.645, 0.550, 0.73, 0.53), (0.06, 1.53, 0.690, 0.572, 0.79, 0.55), (0.42, 1.54, 0.725, 0.625, 0.82, 0.56),
           (0.78, 1.56, 0.730, 0.685, 0.83, 0.54), (1.08, 1.60, 0.600, 0.610, 0.72, 0.43), (1.28, 1.64, 0.330, 0.410, 0.45, 0.27)]
 
@@ -64,12 +68,8 @@ def cuerpo(m):
 
 def tramo_cuerpo(z): return 'Costillas' if z > -0.10 else ('Panza' if z > -0.52 else 'Grupa')
 
-def espinazo(m):
-    """Placas de oro que se superponen por el espinazo, cada una con su filo de luz, y fleco del vientre."""
-    for k, z in enumerate((0.30, 0.06, -0.18, -0.42, -0.66, -0.90, -1.14)):
-        m.en(tramo_cuerpo(z)); y = seccion_cuerpo(z)[:, 1].max(); w = 0.165 - 0.007*k; pf = ((0, .62), (.30, 1), (.68, .74), (1, 0))
-        m.mechon((0, y + 0.012, z + 0.16), (0, 0.13, -1), 0.42, w, 0.080, O2, O0 if k % 2 else O1, arriba=Y, dobla=(0, -0.17, 0), perfil=pf, quilla=0.2, mat='Oro')
-        m.mechon((0, y + 0.022, z + 0.10), (0, 0.13, -1), 0.32, w*.16, 0.092, M1, M0, arriba=Y, dobla=(0, -0.14, 0), perfil=((0, 0), (.3, .9), (.68, .74), (1, 0)), quilla=0, mat='Sol', jit=0, jit_p=0)
+def vientre(m):
+    """Fleco del vientre."""
     # fleco del vientre: dos filas por lado, más largo adelante
     for z in (0.42, 0.22, 0.02, -0.18, -0.38, -0.60, -0.82):
         m.en(tramo_cuerpo(z)); q = seccion_cuerpo(z); y = q[:, 1].min()
@@ -130,6 +130,7 @@ def pata_trasera(m, sg):
     m.loft([q(.80, -.16), q(1.0, .0), q(.97, .14), q(.82, .250), q(.60, .315), q(.30, .345)], lambda u, k, cc, n: mz(P1, P2, .75) if u > .75 else (mz(mz(P2, P3, .35), P1, .30*max(0, n[1])) if n[1] > -.6 else P3))
     m.en('MusloTrasera' + l)
     m.hueso(H + V(sg*0.04, 0.10, 0.0), R, gordo(1.12, [(0, .20, .28, .28), (.16, .30, .40, .39), (.40, .315, .415, .40), (.64, .285, .365, .375), (.86, .215, .255, .28), (1, .170, .195, .215)]), pel(P2, P3), lado=(1, 0, 0), n=12)
+    m.hueso(V(sg*.53, 1.44, -1.34), V(sg*.590, .80, -1.10), [(0, .16, .20, .18), (.28, .235, .26, .23), (.62, .190, .20, .18), (.88, .125, .13, .12), (1, .07, .08, .07)], pel(P2, P3), lado=(1, 0, 0), n=10)
     m.pieza('TibiaTrasera' + l, R, 'MusloTrasera' + l)
     m.hueso(R + V(0, 0.07, 0.03), K, gordo(1.24, [(0, .150, .185, .195), (.18, .202, .222, .238), (.45, .175, .188, .208), (.78, .128, .142, .148), (1, .118, .134, .138)]), pel(P3, P3), lado=(1, 0, 0))
     m.pieza('CanaTrasera' + l, K, 'TibiaTrasera' + l)
@@ -148,21 +149,23 @@ def flecos_patas(m):
                 q = m.pegar([pz], [(sg*1.6, y, z)], [(-sg, 0, 0)])[0]
                 if q: m.en(pz); m.mechon(q[0] - V(sg*hunde, 0, 0), uni(V(sg*.10, -.52, -1)), L, w, .055, mz(P3, P2, .55), mz(P2, P1, .4), arriba=(sg, .25, 0), dobla=(-sg*.20, -.12, 0), quilla=.3)
         fila('MusloFrente' + l, ((1.70, 0.50, .40), (1.50, 0.44, .44), (1.30, 0.42, .42), (1.13, 0.44, .34)), .150)
-        # nalga: dos filas que salen del filo de atrás (las de abajo van con el muslo)
-        for x, y, z, L in ((.64, 1.62, -1.30, .50), (.67, 1.42, -1.34, .54), (.67, 1.22, -1.28, .52), (.64, 1.05, -1.10, .44), (.38, 1.52, -1.36, .46), (.40, 1.32, -1.38, .48), (.42, 1.14, -1.28, .46)):
-            m.en('Grupa' if y > 1.25 else 'MusloTrasera' + l); m.mechon((sg*x, y, z), (sg*.16, -.62, -1), L, .150, .062, mz(P3, P2, .5), mz(P2, P1, .5), arriba=(sg, .35, -.2), dobla=(-sg*.14, -.10, 0), quilla=.35)
 
 
 # ------------------------------------------------------------------------------ cola
-COLA = [V(0, 1.66, -1.46), V(0, 1.58, -1.70), V(0.02, 1.38, -1.88), V(0.05, 1.12, -2.00), V(0.10, 0.88, -2.14), V(0.16, 0.74, -2.34), V(0.22, 0.74, -2.58), V(0.27, 0.88, -2.79), V(0.30, 1.10, -2.92)]
+COLA = [V(0, 1.85, -1.42), V(0, 1.87, -1.70), V(0.02, 1.71, -1.95), V(0.05, 1.43, -2.11), V(0.10, 1.11, -2.22), V(0.16, 0.87, -2.38), V(0.22, 0.79, -2.60), V(0.27, 0.89, -2.82), V(0.30, 1.11, -2.96)]
 
 def cola(m):
-    pa = 'Grupa'
+    """Cola peluda: mechones en anillos que se superponen, más largos por el lomo, del color del cuerpo en la raíz y del amanecer
+    hacia la punta, que es una llama."""
+    tonos = [(P3, P1), (P3, P1), (mz(P3, M1, .3), P1), (mz(P3, M1, .6), mz(P1, M0, .6)), (mz(M2, M1, .6), M0), (M2, M1), (mz(M2, M3, .5), M1), (M3, M2)]; pa = 'Grupa'; Nd = V(0, 1, 0); q = lambda p, S, N, r: ovalo(p, S, N, r, r, n=8, p=2.4, fase=0.5); az = m.az
     for i in range(8):
-        a, b = COLA[i], COLA[i + 1]; r = 0.115 - 0.0075*i; d = uni(b - a)
+        a, b = COLA[i], COLA[i + 1]; r = 0.138 - 0.0085*i; d = uni(b - a); Nd = uni(Nd - d*np.dot(Nd, d)); S = np.cross(d, Nd); c0, c1 = tonos[i]
         m.pieza(f'Cola{i}', a, pa); pa = f'Cola{i}'
-        S, N = marco(d, (0, 1, 0.3)); q = lambda p, f: ovalo(p, S, N, r*f, r*f, n=8, p=2.4, fase=0.5)
-        m.loft([q(a - d*0.05, 0.86), q(a + d*0.03, 1.06), q(mz(a, b, 0.6), 0.98), q(b + d*0.02, 0.90)], lambda u, k, c, n: mz(P2, P3, 0.5 + 0.3*(i % 2)) if n[1] > -0.4 else P1)
+        m.loft([q(a - d*0.05, S, Nd, r*.80), q(a + d*0.03, S, Nd, r*.96), q(mz(a, b, 0.6), S, Nd, r*.90), q(b + d*0.02, S, Nd, r*.82)], mz(c0, P4, .20))
+        for j, t0 in enumerate((.00, .50)):
+            for k in range(6):
+                g = 2*math.pi*(k + .5*j)/6 + math.pi/2; o = S*math.cos(g) + Nd*math.sin(g); arr = max(0, float(np.dot(o, Nd)))
+                m.mechon(mz(a, b, t0) + o*r*.66, d + o*(.15 + .17*arr), (.40 - .012*i)*(1 + .40*arr)*(1 + az.uniform(-.08, .10)), r*.74, r*.40, mz(c0, P4, .08), c1, arriba=o, dobla=-o*.10 - Y*.05, quilla=.3, jit_p=.05)
     m.pieza('Mecha', COLA[8], pa); c = COLA[8]; d = uni(COLA[8] - COLA[7])
     # la punta es una llama de amanecer
     S, N = marco(d, (0, 0, -1))
@@ -170,14 +173,62 @@ def cola(m):
         for i in range(n):
             a = 2*math.pi*(i + 0.5*(anillo % 2))/n; o = S*math.cos(a) + N*math.sin(a)
             m.mechon(c + o*0.05 - d*0.06 + d*0.05*anillo, d*1.0 + o*ab, L*(0.90 + 0.18*((i*7) % 5)/4), w, 0.055, cc[0], cc[1], arriba=o, dobla=-o*ab*0.40 + V(0, 0.14, 0.05), punta=('Alba', M0) if anillo == 4 else None)
-    for i in (2, 4, 6):                      # anillos de luz en la cola
-        a, b = COLA[i], COLA[i + 1]; m.en(f'Cola{i}'); r = 0.115 - 0.0075*i; d = uni(b - a); S, N = marco(d, (0, 1, 0.3)); q = lambda p, f: ovalo(p, S, N, r*f, r*f, n=8, p=2.4, fase=0.5)
-        m.loft([q(mz(a, b, .36), .98), q(mz(a, b, .40), 1.14), q(mz(a, b, .52), 1.14), q(mz(a, b, .56), .98)], M1, 'Sol', jit=0, jit_p=0)
+
+
+# ------------------------------------------------------------------------------ pelaje del lomo, las ancas y el trasero (con el tronco ya estirado)
+def tramo_lomo(z): return 'Costillas' if z > -0.10 else ('Panza' if z > -0.74 else 'Grupa')
+TRONCO = ['Costillas', 'Panza', 'Grupa']
+
+def manto(m):
+    """La melena sigue por el lomo: mechones anchos en filas ordenadas, encendidos junto al espinazo y del color del cuerpo hacia los
+    costados, que se aclaran hasta la raíz de la cola. Va en cinco piezas para que ondee."""
+    az = m.az; tonos = [M6, M5, M4, mz(M3, M4, .3), M3, mz(M2, M3, .3), M2, mz(M2, P2, .5), mz(P2, M1, .3), P2]; F = 10; paso_ = 19.0; filas = []
+    for k in range(F):                                             # primero se busca la piel de todas las filas, después se peina
+        u = k/(F - 1); z = .10 - 1.96*u; A = curva([(0, 84), (.35, 82), (.60, 72), (.80, 56), (1, 34)], u)
+        an = [q for j in range(6) for q in ((j*paso_, -j*paso_) if j else (0,))] if k % 2 == 0 else [q for j in range(5) for q in ((j + .5)*paso_, -(j + .5)*paso_)]; an = [g for g in an if abs(g) <= A]
+        O = [V(math.sin(math.radians(g)), math.cos(math.radians(g)), 0) for g in an]; filas.append((k, u, z, A, list(zip(an, O, m.pegar(TRONCO, [V(0, 1.55, z) + o*1.9 for o in O], [-o for o in O])))))
+    for k, u, z, A, L_ in filas:
+        pz = f'Manto{min(4, k//2)}'; c0, c1 = tonos[k], mz(tonos[k], tonos[min(F - 1, k + 1)], .8)
+        if pz not in m.piezas: m.pieza(pz, (0, max(q[0][1] for _, _, q in L_ if q) - .05, z), {'Costillas': 'Lomo', 'Panza': 'Cintura', 'Grupa': 'Grupa'}[tramo_lomo(z)])
+        m.en(pz)
+        for g, o, q in L_:
+            if not q: continue
+            n = uni(q[1]*.35 + o*.65); d = V(o[0]*.34, -.30*abs(o[0]), -1); d = uni(d - n*np.dot(d, n)); L = (.66 - .16*u)*(1 + az.uniform(-.05, .07)); w = .150 - .024*u; f = suave((abs(g)/84 - .22)/.62)*suave(u*2.2)
+            m.mechon(q[0] - n*.05, d + n*.22, L, w, .074, mz(mz(c0, c1, .15), mz(P3, P2, .35), f), mz(c1, mz(P2, P1, .5), f), arriba=n, dobla=-n*.13 - Y*.10*abs(g)/84, quilla=.35, jit_p=.05)
+
+ANCA = V(.475, 1.545, -1.39); ANCA_R = V(.345, .53, .57)
+def en_anca(m, sg, ro, g):
+    """Punto y normal en la cúpula del anca: ro de 0 (el centro) a 1 (el borde), g en grados (0 adelante, 90 arriba, 180 atrás)."""
+    a = math.radians(g); e = V(sg*math.sqrt(max(0, 1 - ro*ro)), ro*math.sin(a), ro*math.cos(a)); c = ANCA*V(sg, 1, 1); n = uni(e/ANCA_R); return m.pegar(['Grupa'], [c + e*ANCA_R + n*.9], [-n])[0]
+
+def pelo_ancas(m):
+    """Pelo del anca y del trasero: capas que siguen la redondez del muslo hacia atrás y abajo, todas del color del cuerpo, y una falda
+    más larga por atrás de la pata, con las puntas apenas doradas."""
+    az = m.az; fl = []; z0 = -3.4
+    for sg in (1, -1):
+        l = 'D' if sg > 0 else 'I'
+        for ro, g0, g1, n_, L in ((.64, 96, 262, 7, .36), (.88, 72, 256, 10, .40)):          # medialunas de pelo
+            for k in range(n_):
+                g = g0 + (g1 - g0)*k/(n_ - 1); q = en_anca(m, sg, ro, g)
+                if q: a = math.radians(g); fl.append(('Grupa', q, V(sg*.08, -.62 - .10*math.sin(a), -.80 + .10*math.cos(a)), L, .122, .060, mz(P3, P2, .55), mz(P1, P0, .3)))
+        for y, xs, L, cc in ((1.92, (.10, .30, .48), .38, (P2, P1)), (1.74, (.20, .38, .55), .40, (P3, P1)), (1.54, (.12, .30, .47, .64), .42, (mz(P3, M1, .3), P1)), (1.35, (.22, .39, .55, .70), .42, (mz(P3, M2, .35), mz(P1, M1, .5))), (1.17, (.32, .47, .62, .76), .40, (mz(P3, M2, .75), M1)), (1.00, (.38, .52, .66, .79), .36, (mz(M2, M3, .35), mz(M1, M2, .3))), (.84, (.46, .59, .72), .30, (M3, M2))):
+            for x in xs:
+                q = m.pegar(['Grupa', 'MusloTrasera' + l], [(sg*x, y, z0)], [(0, 0, 1)])[0]
+                if q and q[0][2] < -1.05: fl.append((('Grupa' if y > 1.30 else 'MusloTrasera' + l), (q[0], uni(q[1] + V(sg*.25*x, .1, -.35))), V(sg*(.04 + .20*x), -1, -.05), L, .112, .062, cc[0], cc[1]))
+    c = COLA[0] + V(0, 0, -.36); dq = uni(COLA[1] - COLA[0]); S, N = marco(dq, Y)          # collar de pelo que tapa la raíz de la cola
+    for j, (n_, r, t, L) in enumerate(((11, .245, .02, .44), (9, .160, .08, .42))):
+        for k in range(n_):
+            a = 2*math.pi*(k + .5*j)/n_ + math.pi/2; o = S*math.cos(a) + N*math.sin(a); fl.append(('Grupa' if j == 0 else 'Cola0', (c + dq*t + o*r, uni(o - dq*.25)), dq + o*.10 - Y*.12, L, .112, .058, mz(P3, P2, .4), P1))
+    for pz, (p, n), d, L, w, t, c0, c1 in fl:
+        d = uni(d - n*np.dot(d, n)); m.en(pz); m.mechon(p - n*.045, d + n*.18, L*(1 + az.uniform(-.07, .09)), w, t, c0, c1, arriba=n, dobla=-n*.12, quilla=.35, jit_p=.05)
 
 
 # ------------------------------------------------------------------------------ cabeza
 HC = V(0, 2.22, 1.66)            # centro del cráneo
 def h_(x, y, z): return HC + V(x, y, z)
+
+# ojo «guerrero» (lo eligió el usuario entre cuatro): redondo por abajo y cortado arriba por la línea de la ceja. Puntos de la luz: x hacia afuera, y hacia arriba
+OJO = np.array([(-.104*math.cos(2*math.pi*k/14), min(.092*math.sin(2*math.pi*k/14), .026 - .26*.104*math.cos(2*math.pi*k/14))) for k in range(14)]); OJO_MARCO = .026
 
 def cabeza(m):
     m.parpados = {}
@@ -212,22 +263,19 @@ def cabeza(m):
         m.loft([biselada(h_(sg*.325, -.015, .06), S, U, .05, .105, .4), biselada(h_(sg*.318, -.030, .20), S, U, .062, .115, .4), biselada(h_(sg*.262, -.075, .40), S, U, .055, .085, .4), biselada(h_(sg*.210, -.110, .53), S, U, .030, .050, .4)], [P2, P1, P1, P0])
         # quijada
         m.loft([ovalo(h_(sg*.255, -.19, -.16), X, Y, .09, .15, .13, n=8), ovalo(h_(sg*.270, -.20, .02), X, Y, .115, .19, .16, n=8), ovalo(h_(sg*.235, -.215, .22), X, Y, .09, .13, .12, n=8), ovalo(h_(sg*.195, -.215, .34), X, Y, .05, .07, .07, n=8)], [P3, P2, P1])
-        # cuenca del ojo, ojo y párpado
-        F = uni(V(sg*.50, .06, .86)); La = uni(V(sg*.86, .30, -.50)); La = uni(La - F*np.dot(La, F)); Ua = np.cross(F, La)*sg; c = h_(sg*.212, .078, .318)
-        al = lambda a, b_, z, dx=0.: np.array([c + La*(x*a + dx) + Ua*(y*b_) + F*z for x, y in ((-1.0, -.42), (-.45, .62), (.25, .98), (1.0, .55), (.52, -.42), (-.25, -.86))])
-        m.loft([al(.122, .078, -.10), al(.122, .078, .030), al(.108, .066, .038)], LINEA, jit=.01)
-        m.pieza('Ojo' + l, c, 'Cabeza')
-        m.loft([al(.090, .052, .030), al(.090, .052, .050), al(.066, .036, .056)], P0, 'Ojo', jit=0, jit_p=0)
-        pu = lambda r, z: np.array([c - La*.006 + (La*math.cos(q) + Ua*math.sin(q))*r + F*z for q in (2*math.pi*k/8 for k in range(8))])
-        m.loft([pu(.027, .048), pu(.027, .062), pu(.018, .065)], LINEA*.35, jit=0)
-        m.gema(c + La*.010 + Ua*.018 + F*.067, F, .010, .006, P0, 'Alba', n=4)
+        # ojo: marco oscuro y, adentro, una luz sin pupila con el borde más suave; «Furia» es la misma luz cuando ataca
+        F = uni(V(sg*.50, .04, .86)); La = uni(V(sg*.86, .02, -.50)); La = uni(La - F*np.dot(La, F)); Ua = np.cross(F, La)*sg; c = h_(sg*.212, .078, .318); cp = (OJO.max(0) + OJO.min(0))/2
+        fo = lambda k, mas, z: np.array([c + La*x + Ua*y + F*z for x, y in (cp + (OJO - cp)*(k + mas/np.maximum(1e-6, np.linalg.norm(OJO - cp, axis=1)))[:, None])])
+        m.loft([fo(1, OJO_MARCO, -.10), fo(1, OJO_MARCO, .022), fo(1, OJO_MARCO*.35, .040)], LINEA*.30, jit=.01)
+        m.pieza('Ojo' + l, c, 'Cabeza'); m.loft([fo(1, 0, .024), fo(1, 0, .046), fo(.80, 0, .060)], P0, 'OjoBorde', jit=0, jit_p=0); m.loft([fo(.80, 0, .050), fo(.74, 0, .066), fo(.40, 0, .076)], P0, 'Ojo', jit=0, jit_p=0)
+        m.pieza('Furia' + l, c, 'Cabeza', escala=.002); m.loft([fo(1, .010, .026), fo(1, .010, .054), fo(.78, 0, .074)], P0, 'Furia', jit=0, jit_p=0); m.loft([fo(.46, 0, .064), fo(.42, 0, .080), fo(.20, 0, .086)], P0, 'FuriaNucleo', jit=0, jit_p=0)
         # párpado: tapa el ojo desde arriba; escondido mientras está abierto. Su nodo va girado como el ojo para cerrar parejo
-        pv = c + Ua*.080; Rp = np.column_stack([La*sg, Ua, F]); m.pieza('Parpado' + l, pv, 'Cabeza', escala=.002); m.parpados[l] = Rp; lo = lambda Q: np.array([pv + Rp.T @ (q_ - pv) for q_ in Q])
-        m.loft([lo(al(.117, .076, .030)), lo(al(.117, .076, .072)), lo(al(.086, .050, .084))], [P3, P2, P1], jit=.01)
+        pv = c + Ua*(OJO[:, 1].max() + OJO_MARCO*.8); Rp = np.column_stack([La*sg, Ua, F]); m.pieza('Parpado' + l, pv, 'Cabeza', escala=.002); m.parpados[l] = Rp; lo = lambda Q: np.array([pv + Rp.T @ (w_ - pv) for w_ in Q])
+        m.loft([lo(fo(1, OJO_MARCO*.8, .030)), lo(fo(1, OJO_MARCO*.8, .080)), lo(fo(.72, 0, .094))], [P3, P2, P1], jit=.01)
         m.en('Cabeza')
-        # ceja: gruesa y caída hacia el centro (la mirada)
-        a, e = h_(sg*.070, .146, .385), h_(sg*.316, .222, .165); d = uni(e - a); S, N = marco(d, V(sg*.35, .75, .56)); lb = float(np.linalg.norm(e - a))
-        m.loft([biselada(a + d*(u*lb), S, N, w_, t_, .45) for u, w_, t_ in ((-.10, .010, .006), (.06, .040, .016), (.26, .062, .021), (.56, .062, .031), (.84, .042, .025), (1.04, .012, .008))], [P1, P1, P2, P3])
+        # ceja: gruesa, sobre el ojo
+        a, e = h_(sg*.070, .150, .385), h_(sg*.316, .205, .165); d = uni(e - a); S, N = marco(d, V(sg*.35, .75, .56)); lb = float(np.linalg.norm(e - a))
+        m.loft([biselada(a + d*(u*lb), S, N, w_, t_, .45) for u, w_, t_ in ((-.10, .010, .006), (.06, .036, .018), (.26, .052, .024), (.56, .052, .034), (.84, .038, .027), (1.04, .012, .008))], [P1, P1, P2, P3])
         # blanco bajo el ojo y línea oscura del lagrimal
         m.mechon(h_(sg*.128, .010, .405), (sg*.62, .02, -.42), .205, .036, .022, P0, P0, arriba=(sg*.5, .3, 1), quilla=.2)
         m.mechon(h_(sg*.128, .052, .398), (sg*.02, -.42, .80), .185, .013, .012, LINEA, LINEA, arriba=(sg, .5, 0), quilla=.2, jit_p=0)
@@ -489,14 +537,15 @@ def efectos(m):
 
 
 def construir(con_clips=True):
-    m = Modelo('Leon_del_Alba'); materiales(m); cuerpo(m); espinazo(m)
+    m = Modelo('Leon_del_Alba'); materiales(m); cuerpo(m); vientre(m)
     for sg in (1, -1): pata_delantera(m, sg); pata_trasera(m, sg)
     flecos_patas(m); cola(m); cabeza(m); diadema(m)
     acortar_hocico(m, ['Cabeza', 'Mandibula'], HC[2] + .34, .82)
-    escalar(m, ['Cabeza', 'Mandibula', 'OjoD', 'OjoI', 'ParpadoD', 'ParpadoI', 'OrejaD', 'OrejaI'], h_(0, -.02, -.10), 1.13)
+    escalar(m, ['Cabeza', 'Mandibula', 'OjoD', 'OjoI', 'FuriaD', 'FuriaI', 'ParpadoD', 'ParpadoI', 'OrejaD', 'OrejaI'], h_(0, -.02, -.10), 1.13)
     marcas(m); soles_ancas(m); brazaletes(m); estirar_tronco(m)
+    pelo_ancas(m); manto(m)
     melena(m); sol_del_pecho(m); collar(m); medio_sol(m); estirar_patas(m)
-    m.hornear_luz(sin_piezas=[n for n in m.orden if n.startswith(('Rayo', 'Parpado'))], sin_mats=('Sol', 'Alba', 'Ojo'))
+    m.hornear_luz(sin_piezas=[n for n in m.orden if n.startswith(('Rayo', 'Parpado'))], sin_mats=('Sol', 'Alba', 'Ojo', 'OjoBorde', 'Furia', 'FuriaNucleo'))
     efectos(m)
     if con_clips:
         from leon_alba_clips import animar

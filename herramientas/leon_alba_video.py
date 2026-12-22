@@ -58,6 +58,10 @@ CRECE = [[0, .35], [.3, .85], [1, 1.55]]
 def comunes(n=34):
     E = [emisor(nombre='motas', nodo='Leon_del_Alba', pos=[0, 1.7, .1], forma='caja', caja=[1.9, 1.3, 2.3], cantidad=n, vida=3.0, vel=[.10, .36], abre=40, turb=.22, tam=[.045, .11], tex='destello', rampa=ORO, giro=[-1, 1]),
          emisor(nombre='brasas', nodo='Mecha', pos=[0, .30, 0], radio=.13, cantidad=13, vida=.95, vel=[.35, .9], abre=25, turb=.28, tam=[.035, .085], tex='suave', rampa=BRASA)]
+    for l, sg in (('D', 1), ('I', -1)):
+        k = dict(pos=[sg*.13, .05, 0], radio=.03, dir=[sg*.5, .55, -1], abre=26, turb=.35, tex='destello', giro=[-2, 2]); at = [float(x) for x in ATAQUE*3.2]
+        E += [emisor(nombre='chispa_ojo' + l, nodo='Ojo' + l, cantidad=9, vida=.95, vel=[.5, 1.3], tam=[.035, .085], rampa=[[0, [2.6, 2.6, 2.5, 0]], [.15, [2.6, 2.6, 2.5, .9]], [1, [1.8, 1.7, 1.5, 0]]], **k),
+              emisor(nombre='chispa_furia' + l, nodo='Furia' + l, siempre=False, cantidad=26, vida=.70, vel=[1.2, 3.2], tam=[.05, .13], umbral=.25, rampa=[[0, at + [0]], [.12, at + [.95]], [.6, at + [.7]], [1, [x*.5 for x in at] + [0]]], **k)]
     L = [luz(nodo='SolPecho', color=[1, .72, .36], energia=1.2, alcance=2.5, parpadeo=.05), luz(nodo='Mecha', color=[1, .46, .16], energia=.8, alcance=1.8, parpadeo=.12)]
     HL = [halo(nodo='SolPecho', tam=1.5, color=[2.2, 1.6, .7, .20], pulso=.10), halo(nodo='Mecha', pos=[0, .3, 0], tam=1.5, color=[2.2, .8, .2, .15], pulso=.12)]
     return E, L, HL
@@ -77,6 +81,45 @@ def golpe(t, pos, dir, n=34, fuerza=1.0):
 def juntar(*g): return dict(emisores=[x for q in g for x in q[0]], luces=[x for q in g for x in q[1]], halos=[x for q in g for x in q[2]])
 
 
+# ------------------------------------------------------------------------------ la mirada: luz blanca con estela, que ataca en rojo
+BLANCO, ATAQUE = np.array([1.0, .98, .94]), np.array(eval(os.environ.get('LEON_ATAQUE', '(1.0, .018, .030)')))
+class Mirada:
+    """Cada ojo deja una cinta de luz: los puntos por donde pasó, empujados hacia atrás y hacia arriba, que corren por encima de la
+    melena (nunca por dentro) y se afinan. El tamaño de las piezas Ojo, Furia y Parpado del clip manda el brillo y el color."""
+    N = 96; MEL = ((0, .40), (.22, .60), (.41, .84), (.65, 1.07), (.93, 1.21), (1.27, 1.26), (1.6, 1.16), (3.0, 1.10))          # radio de la melena detrás del ojo
+    def __init__(s, toma, sim): s.sim = sim; ix = {n['name']: i for i, n in enumerate(toma.nodos)}; s.cab = ix['Cabeza']; s.o = [(sg, ix['Ojo' + l], ix['Furia' + l], ix['Parpado' + l]) for l, sg in (('D', 1), ('I', -1))]
+    @staticmethod
+    def _m(sim, t):
+        k = t*sim.fps*2; a = math.floor(k); return sim.mundo(a/(sim.fps*2)), sim.mundo((a + 1)/(sim.fps*2)), k - a
+    def _nodo(s, i, t): a, b, f = s._m(s.sim, t); return a[i]*(1 - f) + b[i]*f
+    def en(s, t):
+        """Sprites y luces de este instante."""
+        P = {k: [] for k in ('pos', 'tam', 'rot', 'tex', 'col', 'add', 'suave', 'dir', 'estira')}; L = []; H = s._nodo(s.cab, t); Hi = np.linalg.inv(H)
+        vel = float(np.linalg.norm((s._nodo(s.cab, t) - s._nodo(s.cab, t - .05))[:3, 3]))/.05
+        def pon(p, tam, col, add, tex='suave', su=.02): P['pos'].append(p); P['tam'].append(tam); P['rot'].append(0.0); P['tex'].append(vfx.TEX[tex]); P['col'].append(col); P['add'].append(add); P['suave'].append(su); P['dir'].append(np.zeros(3)); P['estira'].append(1.0)
+        for sg, io, ifu, ipa in s.o:
+            e = lambda m, i: float(np.linalg.norm(m[:3, 0]))
+            mo = s._nodo(io, t); fu = min(1.25, e(s._nodo(ifu, t), 0)); fu = 0 if fu < .02 else fu; pa = float(np.linalg.norm(s._nodo(ipa, t)[:3, 1])); lu = min(1.2, e(mo, 0))*(1 - suave((pa - .15)/.6)); f = min(1, fu)
+            if lu < .02 and fu < .02: continue
+            brillo = lu*(1 + .55*fu); dura = min((.62 + .16*f), 2.4/max(vel, .1)); esq = np.array([sg*.105, .022, -.022]); cen = (mo @ np.array([sg*.036, .002, .070, 1.0]))[:3]
+            f2 = suave(f*1.15); col = BLANCO*(1 - f2) + ATAQUE*f2; pasoa = 1/s.N
+            for j in range(s.N, -1, -1):
+                a = j/s.N; ed = a*dura; mh = s._nodo(io, t - ed); R = mh[:3, :3]/max(1e-6, e(mh, 0)); p = mh[:3, 3] + R @ esq + s._nodo(s.cab, t - ed)[:3, :3] @ (np.array([sg*.42, .58 + .16*f, -1.0])*(1.55 + .85*f)*ed) + np.array([0, .5*ed*ed, 0])
+                q = (Hi @ np.append(p, 1))[:3] - np.array([0, .06, 0]); d = .30 - q[2]; r = math.hypot(q[0], q[1]); on = math.sin(11*t - 9*a + sg*.8)*a; Rm = float(np.interp(d, *zip(*s.MEL))) + .030*on
+                if d > 0 and r < Rm: k = Rm/max(r, 1e-3); q[0], q[1] = q[0]*k, q[1]*k
+                q[1] += .055*on; p = H[:3, :3] @ (q + np.array([0, .06, 0])) + H[:3, 3]; g = (.066 + .040*f)*(1 - a)**.80*(.22 + .78*suave(a/.16)) + .003; af = (1 - a)**1.7; hot = max(0, 1 - a/.22)*f2
+                pon(p, g*4.2, [*(col*(1.3 + .7*f2)), .030*af*brillo], True); pon(p, g*1.75, [*col, min(1, .55*af*lu)], False); pon(p, g*.95, [*(col*(1 - .6*hot) + np.array([1, .80, .72])*.6*hot)*(1.6 - .3*f2), .13*af*brillo], True)
+            pon(cen, .30 + .26*fu, [*(col*(1.4 + .6*f2)), .12*brillo + .08*fu], True, su=.10); pon(cen, .75 + .75*fu, [*(col*1.3), .05*brillo + .06*fu], True, su=.25)
+            pon(cen, (.62 + .80*fu)*(1 + .10*math.sin(17*t + sg)), [*(col*2.0), .06*lu + .20*fu], True, tex='destello', su=.08)
+            L.append((cen + H[:3, :3] @ np.array([sg*.10, .02, .16]), col, (.22 + .75*fu)*lu, .9 + .7*fu))
+        return {k: np.array(v, float) for k, v in P.items()}, L
+
+def con_mirada(P, q):
+    """Suma los sprites de la mirada a los de la toma."""
+    if not len(q['pos']): return P
+    out = {k: (np.concatenate([np.asarray(P[k], float).reshape(len(P['pos']), *np.shape(q[k])[1:]), q[k]]) if P is not None and len(P['pos']) else q[k]) for k in q}; out['add'] = out['add'].astype(bool); return out
+
+
 # ------------------------------------------------------------------------------ las tomas
 def sol_a(g, d=0): return 180 + math.degrees(g) + d         # el sol "d" grados a la izquierda de lo que mira la cámara
 def cama(t, T, a, b, f=suave): u = f(t/T); return dict(giro=mz(a[0], b[0], u), altura=mz(a[1], b[1], u), distancia=mz(a[2], b[2], u), foco=np.array(a[3], float)*(1 - u) + np.array(b[3], float)*u)
@@ -86,6 +129,9 @@ def temblor(t, t0, dur, amp):
 
 def t_quieto():
     return dict(dur=4.0, etq='quieto', titulo=True, tramos=[(0, 'Idle_loop', 0)], amb=alba(sol_a(-.46, 7), 8, -64), cam=lambda t: cama(t, 4.0, (-.98, .015, 9.0, (0, 1.95, .35)), (-.46, .05, 11.2, (.10, 2.30, 0)), lambda u: suave(.12 + .88*lin(u))), defs=juntar(comunes()))
+
+def t_atras():
+    a, L, h = comunes(26); return dict(dur=4.4, etq='lomo, ancas y cola', tramos=[(0, 'Idle_loop', 3.0)], amb=alba(sol_a(2.95, 24), 7, 118), cam=lambda t: cama(t, 4.4, (2.02, .36, 9.0, (.0, 1.75, -.55)), (3.62, .20, 7.6, (.0, 1.72, -.95)), lambda u: suave(.06 + .94*lin(u))), defs=juntar((a, L, h)))
 
 def t_vigila():
     return dict(dur=3.3, etq='vigila', tramos=[(0, 'Vigilar_loop', 2.0)], amb=alba(sol_a(-.30, -13), 6, -50), cam=lambda t: cama(t, 3.2, (-.36, .02, 5.7, (.10, 2.40, 1.1)), (-.22, .03, 5.0, (.06, 2.44, 1.15)), lin), defs=juntar(comunes(26)))
@@ -149,10 +195,10 @@ def t_rugido():
     a, L, h = comunes(); a += [emisor(nombre='estallido', nodo='Cuello', ventana=[.88, 2.15], cantidad=130, vida=1.15, forma='superficie', radio=1.1, vel_radial=[1.4, 4.2], amort=1.5, turb=.4, tex='destello', tam=[.06, .17], rampa=ORO, giro=[-2, 2]),
         emisor(nombre='soplo', nodo='FxFulgor', ventana=[.88, 2.2], sin_escala=True, radio=.18, cantidad=46, vida=.55, vel=[6, 12], dir=[0, -.03, 1], abre=20, tex='trazo', alinear=True, estira=.05, est_max=7, tam=[.10, .20], rampa=[[0, [2.8, 2.0, 1.0, 0]], [.2, [2.8, 2.0, 1.0, .55]], [1, [2.2, 1.0, .3, 0]]]),
         emisor(nombre='polvo_suelo', nodo='Leon_del_Alba', pos=[0, .06, 1.4], ventana=[.92, 2.0], tex='humo', add=False, cantidad=34, vida=.95, forma='anillo', anillo=[1.5, .05], vel_radial=[2.2, 4.6], vel=[.1, .5], amort=1.5, tam=[.4, .9], curva=CRECE, rampa=polvo_r(.30), giro=[-1, 1], suave=.25)]
-    h += [halo(nodo='FxFulgor', sin_escala=True, tam=3.0, color=[2.8, 1.5, .45, .13], ventana=[.84, 2.6], curva_t=env, pulso=.12), halo(nodo='FxFulgor', sin_escala=True, tex='destello', tam=2.6, color=[3, 2.1, .9, .16], ventana=[.84, 2.6], curva_t=env, pulso=.2)]
-    L += [luz(nodo='FxFulgor', sin_escala=True, pos=[0, 0, .9], color=[1, .72, .36], energia=1.9, alcance=6.5, ventana=[.84, 2.6], curva_t=env, parpadeo=.12)]
+    h += [halo(nodo='FxFulgor', sin_escala=True, tam=3.0, color=[2.8, 1.5, .45, .085], ventana=[.84, 2.6], curva_t=env, pulso=.12), halo(nodo='FxFulgor', sin_escala=True, tex='destello', tam=2.6, color=[3, 2.1, .9, .12], ventana=[.84, 2.6], curva_t=env, pulso=.2)]
+    L += [luz(nodo='FxFulgor', sin_escala=True, pos=[0, 0, .9], color=[1, .72, .36], energia=1.25, alcance=6.5, ventana=[.84, 2.6], curva_t=env, parpadeo=.12)]
     return dict(dur=3.4, etq='rugido del alba', tramos=[(0, 'Rugido', 0), (3.2, 'Idle_loop', 0)], gato=gato, amb=alba(sol_a(-.60, 14), 8, -66), tiembla=lambda t: .05*np.interp(t, *zip(*env))*np.array([math.sin(t*77), math.sin(t*93 + 1), math.sin(t*61 + 2)]) + temblor(t, .86, .3, .09),
-                cam=lambda t: cama(t, 3.4, (-.66, .035, 12.4, (.1, 2.0, 1.5)), (-.56, .045, 11.7, (.2, 2.15, 1.80)), lambda u: suave(u*1.15)), brillo=lambda t: 1 + .06*float(np.interp(t, *zip(*env))), defs=juntar((a, L, h)))
+                cam=lambda t: cama(t, 3.4, (-.62, .010, 6.3, (.02, 2.42, 1.15)), (-.56, .045, 11.9, (.2, 2.12, 1.75)), lambda u: .05*lin(u/.36) + .95*suave((u - .335)/.25)), brillo=lambda t: 1 + .06*float(np.interp(t, *zip(*env))), defs=juntar((a, L, h)))
 
 def t_muerte():
     a, L, h = comunes(20); a[0].update(ventana=[-9, 2.0])
@@ -166,7 +212,7 @@ def t_muerte():
 def t_final():
     return dict(dur=2.9, etq=None, titulo=True, tramos=[(0, 'Idle_loop', .4)], amb=alba(sol_a(-.52, 5), 9, -66), cam=lambda t: cama(t, 2.9, (-.62, -.02, 10.2, (.05, 2.25, .2)), (-.50, -.03, 9.2, (.05, 2.35, .25)), lin), apaga=.55, defs=juntar(comunes(44)))
 
-TOMAS = [t_quieto, t_vigila, t_sacude, t_camina, t_corre, t_zarpazos, t_salto, t_rugido, t_muerte, t_final]
+TOMAS = [t_quieto, t_vigila, t_sacude, t_camina, t_corre, t_zarpazos, t_salto, t_rugido, t_muerte, t_final, t_atras]; ORDEN = [0, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 
 # ------------------------------------------------------------------------------ dibujo
@@ -181,7 +227,7 @@ def pegar(U, R, x, y, alfa):
 
 class Rodaje:
     def __init__(s, i):
-        s.leon = Escena(RUTA); s.e = TOMAS[i](); s.toma = Toma(s.leon, s.e); s.sim = Sim(s.toma, s.e['defs'], fps=FPS); s.sim.fijar('toma'); s.st = Estudio(W, H); s.g = {}
+        s.leon = Escena(RUTA); s.e = TOMAS[i](); s.toma = Toma(s.leon, s.e); s.sim = Sim(s.toma, s.e['defs'], fps=FPS); s.sim.fijar('toma'); s.st = Estudio(W, H); s.g = {}; s.mir = Mirada(s.toma, s.sim)
         s.T1, s.T2 = rotulo('León del Alba', F(FC, 66), (255, 246, 226, 255), (0, 0), None), rotulo('LUZ', F(FM, 22, 700), (255, 206, 120, 255), (0, 0), None)
         s.R = rotulo(s.e['etq'], F(FM, 25, 600), (247, 236, 214, 255)) if s.e['etq'] else None
     def cuadro(s, t):
@@ -191,7 +237,7 @@ class Rodaje:
             pose, p, R, tin = e['gato'](t)
             if pose not in s.g: s.g[pose] = Escena(f'{GATOS}/{pose}.glb')
             g = s.g[pose]; T.append(s.st.triangulos(g, {i: M4(R, p) @ v for i, v in g.pose().items()}, tinte=tin))
-        P, pl = s.sim.particulas(t); P['pos'] = P['pos'] - off; pl = [([np.asarray(q) - off for q in esq], tx, c, ad) for esq, tx, c, ad in pl]; L = [(c - off, *r) for c, *r in s.sim.luces(t)]
+        P, pl = s.sim.particulas(t); q, Lm = s.mir.en(t); P = con_mirada(P, q); P['pos'] = P['pos'] - off; pl = [([np.asarray(q) - off for q in esq], tx, c, ad) for esq, tx, c, ad in pl]; L = [(c - off, *r) for c, *r in [*s.sim.luces(t), *Lm]]
         cam = camara(**e['cam'](t)); tb = e['tiembla'](t) if 'tiembla' in e else 0; cam = (cam[0] + tb, *cam[1:]) if 'tiembla' in e else cam
         lu = np.array(s.toma.lugar(t)) - off; U = s.st.dibujar(T, cam, fov=30, amb=e['amb'], luces=L, particulas=P, planos=pl, corre=(off[0], off[2]), centro=(lu[0], 1.8, lu[2] + (.9 if 'gato' in e else 0)), radio=6.4 if 'gato' in e else 5.2, brillo=e['brillo'](t) if 'brillo' in e else 1.0, emblema=0 if e.get('sigue') else None)
         if e.get('titulo'): a = suave((t - .25)/.6)*(1 if e.get('apaga') else 1 - suave((t - e['dur'] + .55)/.45)); pegar(U, s.T1, W - 54 - s.T1.shape[1], 34, a); pegar(U, s.T2, W - 56 - s.T2.shape[1], 118, a)
@@ -224,10 +270,11 @@ def brillo_(d=1.6, notas=(1174.7, 1480, 1760, 2349)):
 
 def sonido_toma(i, y, t0):
     e = TOMAS[i](); p = lambda x, t, g: SN.poner(y, x, t0 + t, g); k = e['etq']
-    if i in (0, 1, 9):
+    if i in (0, 1, 9, 10):
         for q in np.arange(.35, e['dur'] - .6, 2.0): p(aliento(.85, 800), q, .10); p(aliento(.95, 500), q + .95, .085)
     if i == 0: p(brillo_(), .25, .10); p(fx('hab_luz', .8), .15, .22)
     if i == 1: p(fx('animal_pantera', .62), .75, .32)
+    if i == 10: p(brillo_(1.6, (1480, 1760, 2349)), .5, .06); p(fx('perro_sacudir', .55), 2.0, .16)
     if i == 2: p(fx('perro_sacudir', .66), .30, .75); p(brillo_(1.2, (1760, 2349, 2637)), .7, .05); p(aliento(.5, 1100), 1.75, .16)
     if i in (3, 4):
         F_, T, g = (FASE_CAM, T_CAM, .55) if i == 3 else (FASE_COR, T_COR, 1.0); n = 0
@@ -244,7 +291,7 @@ def sonido_toma(i, y, t0):
         p(fx('animal_pantera', .55), .15, .36); [p(fx(f'paso_piedra_{q%3 + 1}', .7), .10 + .5*q, .28) for q in range(3)]
         p(fx('salto', .7), TS + .46, .7); p(SN.soplo(.5, 300, 1500), TS + .46, .6); p(fx('lince_rugido', .66), TS + .42, .6); p(fx('impacto_critico', .85), TGS, .8); p(fx('impacto_contundente', .8), TGS, .9); p(pum(48, .5, .16), TGS, 1.1); p(fx('gato_herido'), TGS + .06, .36); p(fx('aterrizar', .9), TGS + .52, .6)
     if i == 7:
-        p(aliento(.75, 1500), .10, .26); p(fx('jefe_rugido', .92), .84, 1.0); p(fx('animal_pantera', .50), .86, .55); p(fx('hab_luz', .75), .86, .40); p(pum(42, .9, .35), .86, 1.0); n = int(1.6*SR); p(SN.pasa(SN.ruido(n), 160)*np.sin(np.pi*np.linspace(0, 1, n))**.5, .86, .9); p(SN.soplo(1.5, 500, 1100), .9, .45)
+        p(brillo_(.9, (880, 1320, 1760)), .74, .12); p(aliento(.75, 1500), .10, .26); p(fx('jefe_rugido', .92), .84, 1.0); p(fx('animal_pantera', .50), .86, .55); p(fx('hab_luz', .75), .86, .40); p(pum(42, .9, .35), .86, 1.0); n = int(1.6*SR); p(SN.pasa(SN.ruido(n), 160)*np.sin(np.pi*np.linspace(0, 1, n))**.5, .86, .9); p(SN.soplo(1.5, 500, 1100), .9, .45)
     if i == 8:
         p(fx('monstruo_herido', .6), .04, .7); p(fx('animal_pantera', .56), .10, .55); p(fx('paso_piedra_2', .7), .38, .5); p(fx('paso_piedra_1', .7), .64, .5); p(aliento(.35, 900), .66, .16)
         p(pum(62, .35, .09), T_MUE_RODILLAS, .75); p(fx('aterrizar', .7), T_MUE_RODILLAS - .01, .6); p(fx('monstruo_muere', .60), T_MUE_RODILLAS + .10, .55)
@@ -254,15 +301,15 @@ def sonido_toma(i, y, t0):
     if i == 9: p(brillo_(1.8), .15, .10); p(fx('animal_pantera', .58), .9, .26)
 
 def sonido(salida):
-    d = [n_cuadros(f())/FPS for f in TOMAS]; T = sum(d); y = np.zeros(int(round(T*SR))); t0 = 0
-    for i, q in enumerate(d): sonido_toma(i, y, t0); t0 += q
+    d = [n_cuadros(TOMAS[i]())/FPS for i in ORDEN]; T = sum(d); y = np.zeros(int(round(T*SR))); t0 = 0
+    for i, q in zip(ORDEN, d): sonido_toma(i, y, t0); t0 += q
     pk = np.percentile(np.abs(y), 99.9) + 1e-9; y = np.tanh(y/pk*.85)*.86
     n = len(y); t = np.arange(n)/SR; f = np.zeros(n)                                 # fondo: acorde cálido y viento
     for k, (hz, g) in enumerate(((73.4, .5), (110, .42), (146.8, .36), (220, .22), (293.7, .16), (370, .12))): f += g*np.sin(2*np.pi*hz*t + 1.5*np.sin(2*np.pi*(.07 + .013*k)*t))*(.75 + .25*np.sin(2*np.pi*(.05 + .017*k)*t + k))
     f = f*.030 + SN.pasa(SN.ruido(n), 420)*.018*(.7 + .3*np.sin(2*np.pi*.11*t)); f *= np.minimum(1, t/1.2)*np.minimum(1, (T - t)/.9); y = np.clip(y*np.minimum(1, (T - t)/.4) + f, -1, 1); SN.escribir(salida, y)
 
 def junta(salida):
-    with open(f'{OUT}/lista.txt', 'w') as f: f.writelines(f"file '{OUT}/toma_{i}.mp4'\n" for i in range(len(TOMAS)))
+    with open(f'{OUT}/lista.txt', 'w') as f: f.writelines(f"file '{OUT}/toma_{i}.mp4'\n" for i in ORDEN)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{OUT}/lista.txt', '-c', 'copy', f'{OUT}/solo.mp4'], check=True); sonido(f'{OUT}/sonido.wav')
     tmp = salida.replace('.mp4', '.tmp.mp4'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{OUT}/solo.mp4', '-i', f'{OUT}/sonido.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-shortest', tmp], check=True); os.replace(tmp, salida); print(salida)
 

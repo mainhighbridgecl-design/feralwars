@@ -33,7 +33,7 @@ def pata(x=0.0, y=0.0, z=0.0, talon=0.0, giro_=0.0, cana=0.0, dedos=None, inclin
 
 POSTURA = dict(FD=pata(.01, 0, .13), FI=pata(-.01, 0, -.11), TD=pata(.02, 0, -.20, 8), TI=pata(-.02, 0, .12))
 BASE = dict(cuerpo=(0, -.05, 0), giro=(0, 0, 0), grupa=(0, 0, 0), cintura=None, cuello=(-5, 0, 0), cabeza=(4, 0, 0), boca=0.0, patas=POSTURA, hombros=dict(D=(0, 0), I=(0, 0)), respira=0.3,
-            cola=(0, 0, 6, 0), cola_fuerza=1.0, melena=(1.6, 0, 0), rayos=(0, 0, 1.0, 0), arco=1.0, orejas=(0, 0), parpado=0.0, motas=1.0, fx={}, mundo=False, caen=None, viento=0.0)
+            cola=(0, 0, 6, 0), cola_fuerza=1.0, melena=(1.6, 0, 0), rayos=(0, 0, 1.0, 0), arco=1.0, orejas=(0, 0), parpado=0.0, mirada=1.0, furia=0.0, motas=1.0, fx={}, mundo=False, caen=None, viento=0.0)
 
 def con(**k):
     p = dict(BASE); p.update(k); return p
@@ -133,6 +133,8 @@ class Esqueleto:
         o['OrejaD'] = dict(r=giro(y=p['orejas'][0], x=-abs(p['orejas'][0])*.3)); o['OrejaI'] = dict(r=giro(y=-p['orejas'][1], x=-abs(p['orejas'][1])*.3))
         e = min(1, p['parpado'])
         for l in 'DI': o['Parpado' + l] = dict(r=s.m.parpados[l], s=.002 if e < .04 else (1, e, 1))
+        # ---- ojos: luz blanca que late apenas; «Furia» la tapa cuando ataca
+        for l in 'DI': o['Ojo' + l] = dict(s=max(.002, p['mirada']*(1 + .035*math.sin(TAU*(3*t/T + .1))))); o['Furia' + l] = dict(s=max(.002, p['furia']))
         # ---- motas de luz que suben alrededor (vueltas enteras: calzan en el bucle)
         for i, n in enumerate(s.motas):
             u = (t/T + i*.618) % 1.0; a = TAU*(i*.382) + u*1.2; f = p['motas']*math.sin(math.pi*u)
@@ -154,10 +156,10 @@ class Inercia:
         s.e = e; P, m = e.P, e.m
         def punta(n):
             V_ = np.concatenate([f[0] for f in m.piezas[n]['caras']]) - P[n]; d = np.linalg.norm(V_, axis=1); v = V_[d > np.percentile(d, 70)].mean(0); return v
-        L = [(n, punta(n), (3.3 - .20*int(n[6])), .30, 30, 3.2, 3.5, .10) for n in e.mel] + [('Pechera', punta('Pechera'), 2.6, .32, 26, 3.0, 3.0, .10), ('OrejaD', punta('OrejaD'), 7.0, .34, 32, .5, .5, .05), ('OrejaI', punta('OrejaI'), 7.0, .34, 32, .5, .5, .05)]
+        L = [(n, punta(n), (3.3 - .20*int(n[6])), .30, 30, 3.2, 3.5, .10) for n in e.mel] + [(n, punta(n), 3.2 - .12*int(n[5]), .30, 9, 2.4, .8, .06) for n in m.orden if n.startswith('Manto')] + [('Pechera', punta('Pechera'), 2.6, .32, 26, 3.0, 3.0, .10), ('OrejaD', punta('OrejaD'), 7.0, .34, 32, .5, .5, .05), ('OrejaI', punta('OrejaI'), 7.0, .34, 32, .5, .5, .05)]
         s.gr = s._grupo(L); s.ra = s._grupo([(n, e.dir_rayo[n]*1.0, 1.7 + .13*(i % 4), .30, 10, 1.0, 0, .05) for i, n in enumerate(e.rayos)]); s.hal = s._grupo([('Rayos', np.array([0, 1.2, -.7]), 1.5, .42, 15, 1.2, 0, .05)])
         nn = [f'Cola{i}' for i in range(8)] + ['Mecha']; s.cola = []
-        for i, n in enumerate(nn): v = (P[nn[i + 1]] - P[n]) if i < 8 else punta('Mecha')*.8; s.cola.append((n, v, 4.6 - .30*i, .55, .115 - .007*i if i < 8 else .15))
+        for i, n in enumerate(nn): v = (P[nn[i + 1]] - P[n]) if i < 8 else punta('Mecha')*.8; s.cola.append((n, v, 4.6 - .30*i, .55, .165 - .009*i if i < 8 else .30))
         s.reinicia()
 
     @staticmethod
@@ -338,7 +340,7 @@ def p_acechar(t):
     """Acecha: la panza casi en el piso, las paletas asoman por encima del lomo, la cabeza quieta y clavada en la presa."""
     u = t/T_ACE; q = {k: paso(u - f, A_ACE, .15 if k[0] == 'F' else .10, AP_ACE, k[0] == 'T', 20, 66 if k[0] == 'F' else 42) for k, f in FASE_CAM.items()}; a, a2 = (lambda f: seno(u, 1, f)), (lambda f: seno(u*2, 1, f))
     return con(patas=q, cuerpo=(.030*a(.02), -.47 + .012*a2(.05), .05), giro=(3.5, 2.0*a(.1), 2.2*a(.05)), cintura=(-1.5, -2.6*a(.06), -1.6*a(0)), grupa=(-2.5, -3.4*a(.02), -3.8*a(-.06)), cuello=(25 - .8*a2(.05), -2.0*a(.1), -2.2*a(.05)), cabeza=(-26 + .5*a2(.05), 0, 0),
-               boca=4 + 3*campana(t, 1.2, .5), hombros={l: (lambda h: (h[0] + .075, h[1]))(paleta(u - FASE_CAM['F' + l], AP_ACE, .13, .13, .7)) for l in 'DI'}, respira=.4 + .3*a(.2), cola=(-9, 0, 4, u), melena=(1.0, u*2, -3), rayos=(-.05, -.12, .94, 0), orejas=(20 + 8*a2(.1), 20 + 8*a2(.3)), viento=V_ACE)
+               boca=4 + 3*campana(t, 1.2, .5), mirada=1.12, hombros={l: (lambda h: (h[0] + .075, h[1]))(paleta(u - FASE_CAM['F' + l], AP_ACE, .13, .13, .7)) for l in 'DI'}, respira=.4 + .3*a(.2), cola=(-9, 0, 4, u), melena=(1.0, u*2, -3), rayos=(-.05, -.12, .94, 0), orejas=(20 + 8*a2(.1), 20 + 8*a2(.3)), viento=V_ACE)
 
 T_ZAR, T_ZAR_GOLPE = .98, .42
 def p_zarpazo(t, sg=1):
@@ -355,7 +357,7 @@ def p_zarpazo(t, sg=1):
     return con(patas=q, cuerpo=(-sg*c((0, 0), (.26, .13), (.42, .04), (.60, -.03), (.98, 0)), -.05 + c((0, 0), (.19, -.08), (.31, .05), (.44, -.10), (.60, -.09), (.98, 0)), c((0, 0), (.25, -.20), (.42, .20), (.55, .25), (.98, 0))), giro=(c((0, 0), (.27, -11), (.44, 8), (.60, 5), (.98, 0)), gi(.03), -sg*c((0, 0), (.27, -7), (.44, 8), (.60, 4), (.98, 0))),
                cintura=(c((0, 0), (.25, 5), (.42, -5), (.98, 0)), -gi(0)*.36, 0), grupa=(c((0, 0), (.24, 5), (.40, -5), (.98, 0)), -gi(-.02)*.32, sg*c((0, 0), (.26, 5), (.44, -6), (.98, 0))), cuello=(c((0, -6), (.27, -13), (.44, 7), (.60, 4), (.98, -6)), -gi(.05)*.42, 0),
                cabeza=(c((0, 5), (.27, 9), (.45, -6), (.98, 5)), -gi(.08)*.50, -sg*c((0, 0), (.28, 7), (.46, -10), (.98, 0))), boca=b, hombros={A[1]: (c((0, 0), (.27, .10), (.42, .03), (.60, -.02), (.98, 0)), c((0, 0), (.27, -.10), (.42, .19), (.55, .17), (.98, 0))), B[1]: (c((0, 0), (.27, .07), (.45, .06), (.98, 0)), 0)},
-               respira=c((0, .3), (.25, 1), (.45, 0), (.98, .3)), cola=(5, -gi(.10)*.7, 6, t/T_ZAR), melena=(1.8, t/T_ZAR*2, 3*f), orejas=(18 + 10*f, 18 + 10*f), rayos=(.12*f, 0, 1, 0), fx=fx)
+               respira=c((0, .3), (.25, 1), (.45, 0), (.98, .3)), cola=(5, -gi(.10)*.7, 6, t/T_ZAR), melena=(1.8, t/T_ZAR*2, 3*f), orejas=(18 + 10*f, 18 + 10*f), rayos=(.12*f, 0, 1, 0), furia=c((0, 0), (.10, .20), (.27, .90), (.40, 1.18), (.56, 1.0), (.80, .30), (.98, 0)), fx=fx)
 
 T_SAL, T_SAL_GOLPE = 1.55, .92
 def p_salto(t):
@@ -372,7 +374,7 @@ def p_salto(t):
     return con(patas=q, cuerpo=(0, -.05 - .50*ag + alt + c((0, 0), (.44, 0), (.53, .22), (.64, .06), (.78, 0), (.89, 0), (.99, -.36), (1.16, -.20), (1.34, -.02), (1.55, 0)), c((0, 0), (.36, -.24), (.52, .18), (.92, .22), (1.12, .10), (1.55, 0))), giro=(c((0, 0), (.36, 6), (.52, -18), (.72, -3), (.92, 17), (1.04, 9), (1.22, -2), (1.55, 0)), 0, 0),
                cintura=(c((0, 0), (.34, 4), (.53, 7), (.74, 8), (.92, -3), (1.06, -12), (1.27, -2), (1.55, 0)), 3.5*me, 0), grupa=(c((0, 0), (.34, 6), (.54, 9), (.76, 9), (.95, -5), (1.10, -14), (1.31, -2), (1.55, 0)), 5*me, 4*me), cuello=(c((0, -6), (.34, 20), (.54, 2), (.74, 9), (.96, 2), (1.08, 14), (1.28, -9), (1.55, -6)), 0, 0),
                cabeza=(c((0, 5), (.34, -24), (.54, 4), (.74, -5), (.96, -4), (1.10, 8), (1.55, 5)), 0, 0), boca=c((0, 2), (.36, 7), (.62, 28), (.88, 38), (1.02, 12), (1.55, 2)), hombros={l: (c((0, 0), (.36, .17), (.54, .0), (.92, -.03), (1.0, .17), (1.18, .06), (1.55, 0)), c((0, 0), (.36, -.06), (.56, .10), (.76, .20), (.95, .08), (1.55, 0))) for l in 'DI'},
-               respira=c((0, .3), (.40, 1), (.62, .2), (.98, -.4), (1.25, .9), (1.55, .3)), cola=(c((0, 0), (.36, 9), (.50, 24), (.66, 6), (.96, 18), (1.55, 2)), 0, 5, t/T_SAL), melena=(2 + 2*ex, t/T_SAL*2, c((0, 0), (.36, -3), (.7, -5), (.98, 6), (1.2, 2), (1.55, 0))), orejas=(24, 24), rayos=(.10*ex + .2*imp, -.10*ex, 1, 0),
+               respira=c((0, .3), (.40, 1), (.62, .2), (.98, -.4), (1.25, .9), (1.55, .3)), cola=(c((0, 0), (.36, 9), (.50, 24), (.66, 6), (.96, 18), (1.55, 2)), 0, 5, t/T_SAL), melena=(2 + 2*ex, t/T_SAL*2, c((0, 0), (.36, -3), (.7, -5), (.98, 6), (1.2, 2), (1.55, 0))), orejas=(24, 24), rayos=(.10*ex + .2*imp, -.10*ex, 1, 0), furia=c((0, 0), (.15, .30), (.38, .85), (.52, 1.08), (.94, 1.22), (1.14, .80), (1.44, 0), (1.55, 0)),
                viento=c((0, 0), (.46, 0), (.56, 6), (.86, 6), (.95, 0), (1.55, 0)))
 
 T_RUG, T_RUG_GOLPE = 3.2, .86
@@ -390,7 +392,7 @@ def p_rugido(t):
     if 0 < k < 1: e = .30 + 3.4*sale_(k); fx['FxSuelo'] = dict(s=(e, max(.02, 1.2*(1 - k)), e), r=giro(y=35*sale_(k)))
     return con(patas=q, cuerpo=(.006*v, -.05 + .06*a - .11*r - .02*em2 + .004*v, -.15*a + .11*r + .045*em2), giro=(-9*a + 1.0*r + 1.6*em2 + .5*v, 0, 0), cintura=(4*a - 4.0*em2 + 1.5*r, 0, .3*v), grupa=(3*a - 3.0*em2 + 1.0*r, 0, .4*v), cuello=(-6 - 14*a - 4*r - 3.5*em + .8*v, 3*math.sin(TAU*.55*t)*r, 0), cabeza=(5 + 14*a - 15*r - 3.5*em + 1.0*v, 4*math.sin(TAU*.55*t + .6)*r, .8*v),
                boca=2 + 4*a + 30*r + 8*em*r + 1.4*v, hombros=dict(D=(.05*a - .03*r + .03*em2, -.04*a + .04*r), I=(.05*a - .03*r + .03*em2, -.04*a + .04*r)), respira=1.5*a - .5*r - .9*em2 + .3*(1 - min(1, a + r)), cola=(5*a + 14*r, 0, 6, t/T_RUG*2), melena=(1.8 + 1.8*r, t/T_RUG*3, -4*a + 11*r + 4*em + 1.0*v),
-               rayos=(-.10*a + .85*r + .22*em, .05*r, 1 + .10*r, 0), orejas=(28*r + 10*a, 28*r + 10*a), parpado=.60*a + .35*r, fx=fx)
+               rayos=(-.10*a + .85*r + .22*em, .05*r, 1 + .10*r, 0), orejas=(28*r + 10*a, 28*r + 10*a), parpado=1.05*a*(1 - ps(.72, .84)), furia=c((0, 0), (.45, .15), (.78, .70), (.92, 1.22), (2.10, 1.12), (2.70, .35), (3.08, 0), (3.2, 0)) + .10*em, fx=fx)
 
 T_MUE = 3.8; T_MUE_RODILLAS, T_MUE_CAE, T_MUE_CABEZA = 1.06, 1.62, 1.80
 ALTO_CUERPO = 1.72
@@ -416,6 +418,7 @@ def p_muerte(t):
                cuello=(c((0, -6), (.17, -30), (.46, 2), (.80, 15), (1.02, 6), (1.12, -4), (1.32, 6), (1.62, -4), (2.0, 8), (2.9, 11)), c((0, 0), (.20, -9), (.52, 9), (.82, -5), (1.30, 4), (1.58, 17), (1.80, -13), (1.90, -6), (2.02, -11)), c((0, 0), (.2, 8), (.55, -8), (1.0, 4), (1.6, -6), (1.85, 2))),
                cabeza=(c((0, 5), (.15, -14), (.44, 10), (.80, 16), (1.06, 4), (1.16, -10), (1.36, 8), (1.66, -6), (1.95, 6), (2.9, 9)), c((0, 0), (.24, -10), (.58, 9), (.9, -5), (1.62, 15), (1.84, -10), (1.94, -3), (2.08, -7)), c((0, 0), (.22, 14), (.58, -12), (1.0, 5), (1.64, -8), (1.88, 3))),
                boca=c((0, 2), (.13, 30), (.50, 12), (.95, 17), (1.08, 8), (1.45, 20), (1.64, 27), (1.84, 9), (2.35, 17), (2.95, 9)), parpado=c((0, 0), (.10, .9), (.34, .35), (.80, .55), (1.06, .85), (1.35, .55), (1.62, 1), (1.95, .55), (2.45, .62), (3.0, 1)), orejas=(28*(1 - .6*ps(1.9, 2.6)), 28*(1 - .6*ps(1.9, 2.6))),
+               mirada=c((0, 1), (.12, 1.30), (.34, .85), (.80, .75), (1.06, 1.05), (1.22, .55), (1.62, .95), (1.76, .35), (1.96, .62), (2.35, .42), (2.80, .16), (3.05, 0))*(1 - .30*ps(.9, 1.1)*max(0, math.sin(TAU*7.3*t)*math.sin(TAU*4.1*t + 1))),
                hombros=dict(D=(c((0, 0), (.18, .06), (.8, .04), (1.04, .17), (1.3, .08), (1.7, -.03), (2.0, 0)), 0), I=(c((0, 0), (.5, .08), (.8, .04), (1.06, .17), (1.3, .10), (1.62, .10), (1.8, .03)), 0)), respira=aire_, cola=(c((0, 0), (.18, 14), (.6, -4), (1.2, 0)), c((0, 0), (.3, -9), (.7, 8), (1.2, 0)), 6*(1 - ps(1.0, 1.7)), t/T_MUE*3),
                cola_fuerza=1 - .955*ps(1.10, 1.75), llama=1 - .30*ps(1.9, 3.2), melena=(1.6*(1 - ps(1.2, 2.0)), t/T_MUE*3, -3*ps(.8, 1.2)), rayos=(-.05*ps(.3, 1.0), -.06*ps(.6, 1.1), 1, 0), arco=max(.002, 1 - ps(1.05, 1.85)*(1.0) + .12*ar(1.05, 1.85)*math.sin(TAU*9*t)), motas=1 - ps(1.4, 2.4), caen=(.98, .038, 2.75))
 
