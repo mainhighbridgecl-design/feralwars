@@ -14,7 +14,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path
 import efectos as ef
 from sinte import SR, ruido, paso_bajo, paso_alto, paso_banda, campana as campanita, coro, platillo_inverso, crash, frec, nota
 from raton_ladron_sonidos import N_, env, tin, tela, zum, caida, chillido, cruje, Pista, escribir
-from erizo_espadachin_sonidos import habla
+from voces import habla
 import buho_hechicero_clips as bc
 import buho_hechicero_aire as ba
 
