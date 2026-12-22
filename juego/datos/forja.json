@@ -454,6 +454,28 @@
    "nombre": "Pergamino de regreso",
    "texto": "Te lleva a la base de tu bando.",
    "color": "#d9c48a"
+  },
+  {
+   "id": "bendicion_15",
+   "tipo": "usable",
+   "efecto": "bendicion",
+   "valor": 15,
+   "espera": 0.0,
+   "tramo": 0,
+   "nombre": "Esencia de aventura (15 min)",
+   "texto": "Añade 15 min a tu reserva de bendición (máximo 180 min).",
+   "color": "#e7c477"
+  },
+  {
+   "id": "bendicion_30",
+   "tipo": "usable",
+   "efecto": "bendicion",
+   "valor": 30,
+   "espera": 0.0,
+   "tramo": 0,
+   "nombre": "Esencia de aventura (30 min)",
+   "texto": "Añade 30 min a tu reserva de bendición (máximo 180 min).",
+   "color": "#e7c477"
   }
  ],
  "piezas": [
