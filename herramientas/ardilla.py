@@ -522,4 +522,5 @@ def construir(con_clips=True, solo=None):
     return m
 
 if __name__ == '__main__':
-    ruta = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, 'arte3d/pruebas/ardilla/Ardilla_bellotera.glb'); m = construir(); print(m.escribir(ruta), ruta)
+    # python3 herramientas/ardilla.py [salida.glb] [Clip1,Clip2]     sin clips arma los 29 (unos 100 s); con dos o tres, 10 s
+    ruta = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, 'arte3d/pruebas/ardilla/Ardilla_bellotera.glb'); m = construir(True, set(sys.argv[2].split(',')) if len(sys.argv) > 2 else None); print(m.escribir(ruta), ruta)
