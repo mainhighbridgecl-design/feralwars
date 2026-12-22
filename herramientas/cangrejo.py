@@ -47,6 +47,11 @@ def materiales(m):
     m.material('FxSol', (0.03, 0.02, 0.01), emis=(1.0, 0.74, 0.16), fuerza=1.0, rug=0.7)
     m.material('FxNaranja', (0.03, 0.02, 0.01), emis=(1.0, 0.42, 0.10), fuerza=1.0, rug=0.7)
     m.material('FxRojo', (0.03, 0.01, 0.01), emis=(1.0, 0.10, 0.07), fuerza=1.0, rug=0.7)
+    m.material('FxPerla', (0.42, 0.50, 0.56), emis=(0.26, 0.52, 0.72), fuerza=1.0, rug=0.25)
+    m.material('FxNacar', (0.56, 0.42, 0.52), emis=(0.62, 0.42, 0.62), fuerza=1.0, rug=0.25)
+    m.material('FxAgua', (0.01, 0.02, 0.03), emis=(0.10, 0.66, 1.0), fuerza=1.0, rug=0.7)
+    m.material('FxOro', (0.05, 0.02, 0.01), emis=(1.0, 0.30, 0.03), fuerza=1.0, rug=0.7)
+    m.material('FxAmbar', (0.05, 0.03, 0.01), emis=(1.0, 0.62, 0.14), fuerza=1.0, rug=0.7)
 
 # ------------------------------------------------------------------------------ tronco: espalda ancha, cintura angosta
 #          y     ancho adelante atrás  corrimiento z
@@ -383,6 +388,25 @@ def efectos(m):
         for k_ in range(5): a = TAU*(k_ + .3)/5; r = .105 + .020*(k_ % 2); p = V(math.cos(a)*r, math.sin(a)*r, 0); m.mechon(p, V(0, 0, -1), .34 + .12*((k_*3) % 5)/5, .0105, .0105, C0, C0, arriba=uni(p), mat='Brillo' if k_ % 2 else 'FxSol', quilla=1.0, perfil=((0, .1), (.12, 1.0), (.5, .7), (1, 0)), jit=0, jit_p=0)
     for i in range(8): chico(f'FxPolvo{i}'); m.loft([ovalo(O + Y*y, X, Z, r, r, n=7, p=2) for y, r in ((-.056, .014), (-.036, .046), (.002, .060), (.036, .044), (.055, .014))], mz(rgb('#f3e7cf'), rgb('#d9c39c'), .5*(i % 2)), jit=.05)
     for i in range(3): chico(f'FxBurbuja{i}'); m.loft([ovalo(O + Y*y, X, Z, r, r, n=9, p=2) for y, r in ((-.040, .006), (-.028, .028), (0, .040), (.028, .028), (.040, .006))], [S0, Q0, BLANCO], 'Nuez', jit=0); m.gema(V(-.016, .018, .032), uni(V(-.4, .5, 1)), .0085, .003, BLANCO, 'Brillo', n=6)
+    # ---- lo que tira con sus especiales: la perla de marea (con su remolino de agua) y el arpón de luz
+    chico('FxPerla'); n = 14; rr = .190; al = np.radians(np.linspace(-88, 88, 9))
+    for i in range(8):
+        for k in range(n):
+            q = np.array([V(math.cos(a)*math.cos(b)*rr, math.sin(a)*rr, math.cos(a)*math.sin(b)*rr) for a, b in ((al[i], TAU*(k + .5*(i % 2))/n), (al[i], TAU*(k + 1 + .5*(i % 2))/n), (al[i + 1], TAU*(k + 1 + .5*((i + 1) % 2))/n), (al[i + 1], TAU*(k + .5*((i + 1) % 2))/n))]); nn = uni(q.mean(0)); q = q if np.dot(Modelo._normal(q), nn) > 0 else q[::-1]
+            m.cara(q, nn, C0, 'FxPerla' if (i*3 + k*2) % 5 else 'FxNacar')
+    m.gema(V(-.075, .105, .125), uni(V(-.6, .8, 1)), .036, .010, BLANCO, 'Brillo', n=7)
+    chico('FxRemolino')
+    for i in range(3):          # tres cintas de agua que la envuelven
+        P = []
+        for u in np.linspace(0, 1, 17): a = TAU*(i/3 + .62*u); h = (u - .5)*.30; r = math.sqrt(max(.01, .262**2 - (h*.9)**2)); P.append(V(math.cos(a)*r, h, math.sin(a)*r))
+        m.tubo(P, [.0215*math.sin(math.pi*min(1, u*1.02 + .02))**.7 + .001 for u in np.linspace(0, 1, 17)], C0, 'FxAgua', n=4, arriba=Y, aplana=.45, jit=0, jit_p=0)
+    chico('FxArpon')          # el gancho hecho lanza: hoja en cruz, cuatro garfios de pinza y un asta con dos hilos enroscados; apunta a +z
+    for A_, B_ in ((X, Y), (Y, X)):          # tres capas: borde al rojo, medio ámbar y centro blanco (cada una más angosta y más gruesa que la de afuera)
+        for mt, P_ in (('FxOro', ((.08, .020, .014), (.22, .185, .022), (.34, .205, .024), (.62, .130, .020), (1.16, .002, .002))), ('FxAmbar', ((.10, .012, .020), (.25, .132, .030), (.35, .146, .032), (.62, .090, .027), (1.13, .002, .002))), ('Brillo', ((.16, .008, .024), (.30, .072, .040), (.60, .046, .035), (1.10, .002, .002)))): m.loft([ovalo(V(0, 0, z), A_, B_, w, g, n=6, p=1.35) for z, w, g in P_], C0, mt, jit=0, jit_p=0)
+        for s_ in (1, -1):
+            for mt, an, gr, l_ in (('FxOro', .070, .034, .46), ('FxAmbar', .042, .044, .38)): m.mechon(A_*s_*.150 + Z*.30, uni(A_*s_*.95 - Z*.30), l_, an, gr, C0, C0, arriba=B_, dobla=(A_*-s_*.42 - Z*1.10)*(l_/.46), mat=mt, perfil=((0, .95), (.35, 1.0), (.7, .62), (1, .03)), quilla=.95, jit=0, jit_p=0)
+    m.tubo([V(0, 0, z) for z in (.24, -.2, -.7, -1.30)], (.044, .040, .028, .002), C0, 'Brillo', n=6, jit=0, jit_p=0)
+    for h in (0, math.pi): m.tubo([V(math.cos(a)*r, math.sin(a)*r, .14 - 1.25*u) for u in np.linspace(0, 1, 26) for a, r in ((8.5*u + h, .052 + .030*math.sin(math.pi*u)),)], [.0165*(1 - u)**.6 + .0008 for u in np.linspace(0, 1, 26)], C0, 'FxOro', n=4, jit=0, jit_p=0)
     for i in range(6): chico(f'FxGota{i}'); m.loft([ovalo(O + Y*y, X, Z, r, r, n=7, p=2) for y, r in ((-.026, .006), (-.018, .016), (-.004, .018), (.014, .010), (.036, .001))], [Q1, Q0, BLANCO], 'Nuez', jit=0)
 
 ETAPAS = [materiales, torso, caparazon, cara, ojos, brazos, patitas, piernas, short]

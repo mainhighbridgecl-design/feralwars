@@ -2,7 +2,8 @@
 import numpy as np, math
 from PIL import Image
 NOMBRES = ['suave', 'llama', 'humo', 'chispa', 'gota', 'copo', 'hoja', 'estrella', 'anillo', 'burbuja',
-           'trazo', 'onda', 'remolino', 'runas', 'escarcha', 'cristal', 'destello', 'chorro', 'cuadricula', 'charco']
+           'trazo', 'onda', 'remolino', 'runas', 'escarcha', 'cristal', 'destello', 'chorro', 'cuadricula', 'charco',
+           'gotita', 'salpica', 'fogata', 'lengua', 'salpica2']          # las nuevas van siempre al final: el resto usa el número
 
 def _malla(n):
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
@@ -15,6 +16,11 @@ def _ruido(n, esc, semilla):
     from PIL import Image as I
     im = I.fromarray((g*255).astype(np.uint8)).resize((n, n), I.BICUBIC)
     return np.asarray(im, np.float32)/255
+
+def _nube(n, semilla, escalas=(4, 8, 16, 32)):
+    """Ruido en varias escalas, de 0 a 1."""
+    s = sum(_ruido(n, e, semilla + k)*.55**k for k, e in enumerate(escalas)); s = (s - s.min())/(s.max() - s.min()); return s
+def _paso(a, b, x): t = np.clip((x - a)/(b - a), 0, 1); return t*t*(3 - 2*t)
 
 def textura(nombre, n=128):
     x, y = _malla(n); r = np.sqrt(x*x + y*y)
@@ -192,6 +198,24 @@ def textura(nombre, n=128):
         d = r/R
         a = np.clip((1 - d)/0.06, 0, 1)*(0.55 + 0.45*np.clip((d - 0.72)/0.28, 0, 1))
         rgb = rgb*(0.82 + 0.18*np.clip((d - 0.78)/0.22, 0, 1))[..., None]
+    elif nombre == 'gotita':
+        # gota redonda y brillante: sirve en cualquier dirección y se puede estirar
+        a = _paso(.74, .56, r)*(.62 + .38*_paso(.25, .62, r)); luz_ = np.exp(-(((x + .20)/.15)**2 + ((y - .24)/.13)**2)); fondo = _paso(.30, .62, r)*np.clip(-(y*.8 - x*.5), 0, 1)
+        g = np.clip(.66 + .50*luz_ + .45*fondo, 0, 1); rgb = np.stack([g, g, g], -1); a = np.clip(a + .5*luz_*(r < .6), 0, 1)
+    elif nombre in ('salpica', 'salpica2'):
+        # manotazo de agua: mancha rota con huecos, el borde claro y gotas sueltas alrededor (dos dibujos, para que no se repita)
+        k_ = 0 if nombre == 'salpica' else 40; q, q2 = _nube(n, 21 + k_, (3, 6, 12, 24)), _nube(n, 93 + k_, (5, 11, 21)); xx, yy = x + .55*(q - .5), y*(1.12 if k_ else .92) + .55*(q2 - .5); d = 1 - np.sqrt(xx*xx + yy*yy)/.62 + .62*(q2 - .52); cuerpo = _paso(.0, .10, d); borde = cuerpo*_paso(.34, .06, d)
+        a = cuerpo*(.46 + .26*q) + .40*borde; gs = np.zeros((n, n), np.float32); al = np.random.default_rng(8 + k_)
+        for k in range(15): t = al.uniform(0, 2*math.pi); ra = al.uniform(.55, .90); c = al.uniform(.018, .055); gs = np.maximum(gs, _paso(c*1.4, c*.7, np.sqrt((x - math.cos(t)*ra)**2 + (y - math.sin(t)*ra)**2)))
+        a = np.clip(np.maximum(a, gs*.9), 0, 1)*_paso(1.0, .93, r); g = np.clip(.66 + .40*borde + .34*gs + .18*(q - .5), 0, 1); rgb = np.stack([g, g, g], -1)
+    elif nombre == 'fogata':
+        # bocanada de fuego: redonda abajo, deshilachada arriba, sin bordes duros
+        q1, q2 = _nube(n, 51, (4, 8, 16)), _nube(n, 67, (4, 9, 18)); xx, yy = x + .42*(q1 - .5), y + .42*(q2 - .5); ar = np.clip((yy + .35)/1.2, 0, 1); d = np.sqrt((xx/(.66 - .30*ar))**2 + ((yy + .12)/.80)**2)
+        a = np.clip(1.08 - d, 0, 1)**1.25*(.58 + .42*_nube(n, 83, (5, 11, 22)))*_paso(1.0, .84, r); a = np.clip(a*1.15, 0, 1); c = np.clip(1 - d*1.35, 0, 1); rgb = np.stack([np.ones_like(a), .80 + .20*c, .62 + .38*c], -1)
+    elif nombre == 'lengua':
+        # lengua de fuego que corre a lo largo de x: cabeza a la derecha, cola deshilachada a la izquierda
+        q1 = _nube(n, 31, (4, 9, 18)); u = (x + 1)/2; yy = y + .34*(q1 - .5)*(1 - u) + .07*np.sin(u*9); an = .40*np.sqrt(np.clip(1 - ((u - .72)/.28)**2, 0, 1))*(u > .72) + .40*np.clip(u/.72, 0, 1)**.85*(u <= .72); d = np.abs(yy)/np.maximum(an, 1e-3)
+        a = np.clip(1.15 - d, 0, 1)**1.3*_paso(0, .35, u)*(.60 + .40*_nube(n, 37, (6, 12, 24)))*_paso(1.0, .9, r); c = np.clip(1 - d*1.5, 0, 1)*u; rgb = np.stack([np.ones_like(a), .80 + .20*c, .60 + .40*c], -1)
     return np.concatenate([rgb, a[..., None]], -1).astype(np.float32)
 
 def guardar(carpeta, n=128):
