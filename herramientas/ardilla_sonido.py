@@ -1,6 +1,7 @@
 """Sonido del video de la Ardilla bellotera: efectos propios (sintetizados) para cada acción y una música traviesa que acompaña.
 
 Lo usa ardilla_video.py junta. También sirve para sacar un efecto suelto: python3 herramientas/ardilla_sonido.py efecto salida.wav nombre
+Para el juego: python3 herramientas/ardilla_sonido.py juego   (un .ogg por animación en juego/audio/efectos/ardilla_*.ogg)
 """
 import math, os, subprocess, sys
 import numpy as np
@@ -8,6 +9,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI); sys
 from sinte import *
 from efectos import mix, T, sen, barrido, soplido, golpe_seco, metalico, chispas, crepitar, voz
 PUL = .40          # 150 pulsos por minuto: el mismo del baile
+JUEGO = False      # True: sin los golpes en el muñeco ni los que recibe (esos los pone el juego cuando pasan de verdad)
 
 
 # ------------------------------------------------------------------------------ voces y ruiditos de la ardilla
@@ -66,7 +68,7 @@ def tada(): return pico(mix(metal(frec(nota('G5')), .10, .7)*.8, np.concatenate(
 
 # ------------------------------------------------------------------------------ qué suena en cada escena
 def efectos(Z, i, t0, dur):
-    p = lambda x, t, v=.5, pan=0.0, rev=.16: Z.poner(x, t0 + t, v, pan, rev); r = np.random.default_rng(100 + i)
+    p = lambda x, t, v=.5, pan=0.0, rev=.16: Z.poner(x, t0 + t, v, pan, rev); g = (lambda *a: None) if JUEGO else p; r = np.random.default_rng(100 + i)
     if i == 0: p(fuu(.10, 900, 2600), 1.0, .12, -.2); p(chillido(1050, 1400, .12), 2.20, .10); p(chillido(1300, 1150, .20), 2.36, .10); p(fuu(.10, 900, 2600), 3.16, .12, .2)
     if i == 1: p(boing(220, 520), .13, .30); [p(fuu(.09, 1200, 3200), a, .20, q) for a, q in ((.36, -.4), (1.02, .4), (1.58, 0))]; p(chillido(700, 560, .28), 2.22, .16); p(chillido(620, 520, .16), 2.60, .12)
     if i == 2:
@@ -94,32 +96,32 @@ def efectos(Z, i, t0, dur):
     if i == 13:
         p(fuu(.20, 500, 1700), .04, .22); p(chillido(1700, 2050, .16, .5), .20, .14, .2); p(fuu(.26, 400, 1600), .27, .34); p(chillido(1900, 1300, .16), .42, .12, .2); p(fuu(.20, 700, 3400, .75), .44, .55); p(pum(170, 40, .55), .60, 1.0, .2, .25); p(cachetada(), .60, .5, .2); p(tin(1760, .6), .61, .22, .2, .3); p(crepitar(.2, 500, .8), .60, .3, .2); p(globo(.18, 900, 500), .63, .14, .4); p(fuu(.24, 500, 2000), 1.0, .28); p(resorte(160, .6), 1.14, .22, .4); p(paso_(0), 1.28, .3)
     if i == 14:
-        p(fuu(.22, 500, 1700), .04, .20); p(pop(460), .24, .22); p(estira(.36, 130, 330), .33, .20); p(estira(.24, 325, 345), .70, .10); p(suelta(), .945, .80, 0, .2); p(fuu(.24, 1400, 4200, .3), .95, .34, -.3); p(cachetada(), 1.185, .55, -.5); p(madera(520, .16), 1.185, .6, -.5); p(tin(1976, .6), 1.19, .24, -.5, .3); p(globo(.16, 1000, 560), 1.22, .14, -.5); p(resorte(190, .6), 1.22, .20, -.5); [p(chillido(1250, 1650, .11), 1.26 + .13*q, .20) for q in range(2)]
+        p(fuu(.22, 500, 1700), .04, .20); p(pop(460), .24, .22); p(estira(.36, 130, 330), .33, .20); p(estira(.24, 325, 345), .70, .10); p(suelta(), .945, .80, 0, .2); p(fuu(.24, 1400, 4200, .3), .95, .34, -.3); g(cachetada(), 1.185, .55, -.5); g(madera(520, .16), 1.185, .6, -.5); g(tin(1976, .6), 1.19, .24, -.5, .3); g(globo(.16, 1000, 560), 1.22, .14, -.5); g(resorte(190, .6), 1.22, .20, -.5); [g(chillido(1250, 1650, .11), 1.26 + .13*q, .20) for q in range(2)]
     if i == 15:
         p(fuu(.22, 500, 1700), .03, .18); [(p(pop(300 + 75*q, .08), a - .01, .40), p(globo(.10, 380 + 90*q, 560 + 110*q), a + .02, .13)) for q, a in enumerate((.36, .53, .70, .87))]; p(globo(.30, 700, 1350), .99, .16); p(aspira(.30, 420, 640), 1.0, .20)
-        for q in range(6): a = 1.36 + .135*q; p(pop(620 - 35*q, .07), a, .60, -.1); p(golpe_seco(260, 120, .08, .9, 3500), a, .38, -.1); p(fuu(.16, 1500, 3800, .3), a + .01, .18, .2); p(madera(560 + 60*(q % 3), .10), a + .25, .42, .5); p(golpe_seco(200, 100, .08, .5, 1800), a + .25, .28, .5)
-        p(resorte(170, .7), 2.32, .16, .5); p(pico(paso_banda(ruido(int(.22*SR)), 400, 2200)*env(int(.22*SR), .01, .06)), 2.32, .34); p(chillido(560, 420, .16), 2.33, .22); p(madera(1900, .05), 2.72, .10); [p(ras(.09, 900), 2.66 + .13*q, .10) for q in range(2)]; p(chillido(1100, 1350, .16), 2.86, .14)
-    if i == 16: p(estira(.24, 110, 210), .04, .12); p(fuu(.30, 400, 2600, .6), .33, .60, -.4); p(fuu(.28, 500, 3200, .4), .50, .55, .4); [(p(cachetada(), a, .55, q), p(pum(160, 70, .22), a, .42, q), p(resorte(170 + 40*(q > 0), .6), a + .04, .20, q)) for a, q in ((.470, -.6), (.570, .6))]; p(ras(.22, 900), .80, .22); p(chillido(900, 1150, .14), .98, .14)
+        for q in range(6): a = 1.36 + .135*q; p(pop(620 - 35*q, .07), a, .60, -.1); p(golpe_seco(260, 120, .08, .9, 3500), a, .38, -.1); p(fuu(.16, 1500, 3800, .3), a + .01, .18, .2); g(madera(560 + 60*(q % 3), .10), a + .25, .42, .5); g(golpe_seco(200, 100, .08, .5, 1800), a + .25, .28, .5)
+        g(resorte(170, .7), 2.32, .16, .5); p(pico(paso_banda(ruido(int(.22*SR)), 400, 2200)*env(int(.22*SR), .01, .06)), 2.32, .34); p(chillido(560, 420, .16), 2.33, .22); p(madera(1900, .05), 2.72, .10); [p(ras(.09, 900), 2.66 + .13*q, .10) for q in range(2)]; p(chillido(1100, 1350, .16), 2.86, .14)
+    if i == 16: p(estira(.24, 110, 210), .04, .12); p(fuu(.30, 400, 2600, .6), .33, .60, -.4); p(fuu(.28, 500, 3200, .4), .50, .55, .4); [(g(cachetada(), a, .55, q), g(pum(160, 70, .22), a, .42, q), g(resorte(170 + 40*(q > 0), .6), a + .04, .20, q)) for a, q in ((.470, -.6), (.570, .6))]; p(ras(.22, 900), .80, .22); p(chillido(900, 1150, .14), .98, .14)
     if i == 17:
         p(boing(240, 560), .08, .28); n = int(1.05*SR); t = np.arange(n)/SR; p(pico(paso_bajo(ruido(n), 260)*(.35 + .65*np.abs(np.sin(np.pi*5.2*t)))*np.minimum(t/.08, 1)*np.minimum((1.05 - t)/.12, 1)), .20, .34); [p(pum(120, 62, .10, 700), .36 + .192*q, .26) for q in range(5)]; p(tobogan(520, 1250, 1.0, .06, 5.2), .22, .06); p(fuu(.26, 600, 2400), 1.12, .28); p(paso_(0, 140), 1.41, .5); p(tada(), 1.44, .30, 0, .3); p(chillido(900, 700, .3, .5), 1.66, .08)
     if i == 18:
-        p(fuu(.28, 450, 1600), .03, .34); [(p(golpe_seco(230, 120, .12, .5, 1200), a, .55), p(madera(700 + 90*q, .10), a, .34, (-.2, .2, 0)[q]), p(tin(1760 + 200*q, .5), a + .01, .12, 0, .3), p(chillido(900, 800, .07), a + .03, .10), p(madera(820, .08), a + .78, .12, (-.6, .5, .1)[q])) for q, a in enumerate((.62, .98, 1.34))]; p(chillido(850, 1180, .22), 1.78, .16); p(fuu(.16, 900, 3600, .7), 2.18, .50); p(cachetada(), 2.32, .18); p(chillido(1250, 1550, .20, .3), 2.46, .18)
+        p(fuu(.28, 450, 1600), .03, .34); [(g(golpe_seco(230, 120, .12, .5, 1200), a, .55), g(madera(700 + 90*q, .10), a, .34, (-.2, .2, 0)[q]), g(tin(1760 + 200*q, .5), a + .01, .12, 0, .3), g(chillido(900, 800, .07), a + .03, .10), g(madera(820, .08), a + .78, .12, (-.6, .5, .1)[q])) for q, a in enumerate((.62, .98, 1.34))]; p(chillido(850, 1180, .22), 1.78, .16); p(fuu(.16, 900, 3600, .7), 2.18, .50); p(cachetada(), 2.32, .18); p(chillido(1250, 1550, .20, .3), 2.46, .18)
     if i == 19:
         p(hojas(.80, 12.8), .24, .34, 0, .08); [(p(pop(440 + 60*q, .07), .38 + .095*q, .30), p(tobogan(700 + 50*q, 1900, .26), .39 + .095*q, .035)) for q in range(6)]; p(chillido(1200, 1500, .16), 1.12, .14)
-        for q, a in enumerate((1.50, 1.62, 1.72, 1.84, 1.95)): s_ = math.sin(TAU_*(q/5 + .07)); p(tobogan(1700 - 90*q, 700, .30), a - .30, .045, s_*.7); p(madera(620 + 70*q, .11), a, .50, s_*.7); p(golpe_seco(200, 90, .10, .6, 1500), a, .34, s_*.7); p(madera(760 + 60*q, .08), a + .30, .16, s_*.8)
+        for q, a in enumerate((1.50, 1.62, 1.72, 1.84, 1.95)): s_ = math.sin(TAU_*(q/5 + .07)); g(tobogan(1700 - 90*q, 700, .30), a - .30, .045, s_*.7); g(madera(620 + 70*q, .11), a, .50, s_*.7); g(golpe_seco(200, 90, .10, .6, 1500), a, .34, s_*.7); g(madera(760 + 60*q, .08), a + .30, .16, s_*.8)
         p(tobogan(1900, 520, .42), 1.70, .07); p(coco(), 2.12, 1.0, 0, .3); p(tin(1568, .8), 2.13, .20, 0, .4); p(chillido(900, 480, .30), 2.20, .22); p(risita(3, .16, 1100), 2.80, .22)
     if i == 20:
         [p(ras(.07, 1600 + 500*(q % 2)), .20 + q/14, .36, .18*(-1)**q, .08) for q in range(7)]; p(fuu(.24, 500, 2200), .68, .34); p(pum(140, 55, .26, 900), .93, .60); p(ras(.24, 1100), .94, .40); n = int(1.7*SR); p(hojas(1.8, 11), 1.10, .085); [p(madera(1500, .03), 1.30 + .062*q, .045) for q in range(22)]; p(chillido(620, 560, .20, .7), 1.62, .08); p(chillido(640, 540, .24, .7), 2.30, .08)
     if i == 21: p(hojas(.28, 16), .02, .20); [p(pum(110, 70, .06, 800), .04 + .045*q, .10 + .035*q) for q in range(6)]; p(pop(260, .13), .30, .80, 0, .25); p(fuu(.34, 500, 2800), .31, .45); p(ras(.2, 1200), .31, .30); p(tobogan(600, 1300, .34), .34, .09); p(paso_(0, 140), .77, .5); p(pum(120, 60, .14), .77, .32); p(hojas(.40, 15), .94, .24); p(tada(), 1.34, .26, 0, .3)
     if i == 22: p(paso_(0, 150), .16, .3); p(fuu(.44, 450, 2600, .4), .19, .50); p(tobogan(480, 1500, .28, .0), .19, .13); p(tobogan(1500, 560, .26, .0), .46, .11); p(paso_(1, 140), .71, .55); p(pum(120, 58, .16), .71, .36)
-    if i == 23: p(cachetada(), .0, .80, -.2, .2); p(pum(180, 70, .20), .0, .45); p(tin(1480, .5), .01, .16, -.2, .3); p(chillido(1700, 900, .20), .03, .34); p(pop(480), .05, .20, .2); p(madera(760, .1), .58, .22, .5); p(gruñe(.28), .42, .16)
+    if i == 23: g(cachetada(), .0, .80, -.2, .2); g(pum(180, 70, .20), .0, .45); g(tin(1480, .5), .01, .16, -.2, .3); p(chillido(1700, 900, .20), .03, .34); p(pop(480), .05, .20, .2); p(madera(760, .1), .58, .22, .5); p(gruñe(.28), .42, .16)
     if i == 24:
-        p(cachetada(), .0, .9, 0, .2); p(pum(190, 45, .5), .0, .85); p(tin(1318, .7), .01, .20, 0, .35); p(chillido(1900, 800, .34), .04, .42); p(fuu(.3, 1600, 500), .08, .28); p(pum(130, 48, .34, 900), .40, .80); p(globo(.12, 700, 420), .41, .16); [p(madera(620 + 45*int(r.integers(0, 8)), .09), a, .26*(1 - .4*a), float(r.uniform(-.7, .7))) for a in (.46, .52, .57, .63, .71, .78, .86, .95, 1.06, 1.2)]
+        g(cachetada(), .0, .9, 0, .2); g(pum(190, 45, .5), .0, .85); g(tin(1318, .7), .01, .20, 0, .35); p(chillido(1900, 800, .34), .04, .42); p(fuu(.3, 1600, 500), .08, .28); p(pum(130, 48, .34, 900), .40, .80); p(globo(.12, 700, 420), .41, .16); [p(madera(620 + 45*int(r.integers(0, 8)), .09), a, .26*(1 - .4*a), float(r.uniform(-.7, .7))) for a in (.46, .52, .57, .63, .71, .78, .86, .95, 1.06, 1.2)]
         [p(pajaro(q % 3), .56 + .15*q, .05, .5*math.sin(q*2)) for q in range(4)]; p(pop(330, .10), 1.20, .34); p(chillido(700, 1050, .16), 1.30, .14); p(gruñe(.40), 1.52, .30); p(boing(230, 520), 2.06, .24); p(paso_(0, 150), 2.30, .45)
     if i == 25: [p(pajaro(q % 3), .06 + .20*q, .09, .6*math.sin(2*np.pi*.83*(.06 + .2*q)), .3) for q in range(12)]; p(tobogan(420, 520, 2.3, .13, 1.25), .02, .06); p(chillido(620, 480, .5, .6), .5, .09); p(chillido(560, 640, .5, .6), 1.5, .08)
     if i == 26: p(fuu(.30, 500, 2400), 1.62, .22); p(paso_(0), 1.94, .3); p(boing(260, 620, .15), 3.17, .28); p(paso_(0, 140), 3.44, .5); p(brillitos(('C6', 'E6', 'G6', 'C7')), 3.44, .34, 0, .35); p(chillido(1300, 1750, .24, .3), 3.50, .26); [p(chillido(1150 + 60*(q % 2), 1350, .09), .4*q + .20, .09) for q in range(1, 4)]
     if i == 27:
-        p(cachetada(), 0, .9, 0, .2); p(pum(190, 45, .5), 0, .85); p(chillido(1900, 900, .30), .03, .40); p(tobogan(980, 430, .86, .10, 6.8), .16, .17); [p(paso_(q % 2, 160), .20 + .13*q, .22) for q in range(5)]; p(pop(420), .76, .24); p(tobogan(700, 1250, .28), .78, .07); p(fuu(.26, 1400, 500), .92, .26); p(pum(125, 42, .60, 900), 1.16, 1.0, 0, .25); p(crepitar(.25, 400, .8), 1.16, .24)
+        g(cachetada(), 0, .9, 0, .2); g(pum(190, 45, .5), 0, .85); p(chillido(1900, 900, .30), .03, .40); p(tobogan(980, 430, .86, .10, 6.8), .16, .17); [p(paso_(q % 2, 160), .20 + .13*q, .22) for q in range(5)]; p(pop(420), .76, .24); p(tobogan(700, 1250, .28), .78, .07); p(fuu(.26, 1400, 500), .92, .26); p(pum(125, 42, .60, 900), 1.16, 1.0, 0, .25); p(crepitar(.25, 400, .8), 1.16, .24)
         [p(madera(600 + 45*int(r.integers(0, 9)), .09), a, .30*(1 - .22*a), float(r.uniform(-.8, .8))) for a in (1.20, 1.25, 1.31, 1.36, 1.43, 1.50, 1.58, 1.66, 1.75, 1.87, 2.0, 2.16)]; p(madera(380, .2), 1.62, .44, .5); p(madera(400, .2), 2.02, .28, .55); p(madera(410, .2), 2.26, .16, .6); p(zumbido(.95, 190), 1.40, .07, -.3); p(triste(), 1.72, .21, 0, .3); p(pop(700, .06), 2.40, .20); p(pop(900, .05), 2.62, .16)
     if i == 28: [p(hojas(.12, 9), .18 + .24*q, .05 + .0*q, .1) for q in range(12)]; p(silbido([('G5', 0, .34), ('C6', .40, .34), ('E6', .80, .34), ('D6', 1.20, .22), ('C6', 1.46, .80)]), .30, .14, .1, .45); p(chillido(1700, 1900, .08), .20, .06, .1); p(chillido(1800, 1700, .08), .34, .05, .1)
 TAU_ = 2*math.pi
@@ -171,6 +173,37 @@ def junta(salida):
     f = f'{A.OUT}/lista.txt'; open(f, 'w').writelines(f"file '{A.OUT}/escena_{i:02d}.mp4'\n" for i in range(len(A.ESCENAS)))
     x = pista(A.ESCENAS, A.FPS); w = f'{A.OUT}/sonido.wav'; guardar(x, w); tmp = salida.replace('.mp4', '.tmp.mp4'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f, '-i', w, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', tmp], check=True); os.replace(tmp, salida); print(salida, round(x.shape[1]/SR, 2), 's')
 
+# ------------------------------------------------------------------------------ para el juego
+CON_SONIDO = dict(Vigila=1, Roe=2, Carino=3, Esconde=4, Mariquita=5, Despensa=6, Rie=7, Duerme=8, Te_vio=12, Bellotazo=13, Resorterazo=14, Rafaga=15, Coletazo=16, Rueda=17, Escudo=18, Lluvia=19, Se_esconde=20, Sale=21, Voltereta=22, Golpe=23, Golpe_fuerte=24, Aturdida=25, Baila=26, Muerte=27)
+FUERTE = ('Bellotazo', 'Resorterazo', 'Rafaga', 'Coletazo', 'Rueda', 'Escudo', 'Lluvia', 'Sale', 'Golpe_fuerte', 'Muerte', 'Baila', 'Te_vio')
+def sueltos():
+    """Los que el juego pone cuando pasan: la bellota que pega o cae, el rebote en la cola y la cola que viene bajo la tierra."""
+    def junto(*q):
+        y = np.zeros(int(1.6*SR))
+        for x, t, v in q: a = int(t*SR); n = min(len(x), len(y) - a); y[a:a + n] += x[:n]*v
+        return y
+    n, t = T(1.2); tierra = pico(paso_bajo(ruido(n), 240)*(.6 + .4*np.sin(2*np.pi*2.5*t)))*.55
+    for k in range(9): x = ras(.085, 1300 + 420*(k % 3)); a = int(k*.1333*SR); tierra[a:a + len(x)] += x[:n - a]*.40
+    f = int(.05*SR); tierra[:f] = tierra[:f]*np.linspace(0, 1, f) + tierra[-f:]*np.linspace(1, 0, f)*0; tierra[-f:] *= np.linspace(1, .35, f); tierra[:f] += 0
+    return dict(pega=junto((cachetada(), 0, .55), (madera(520, .16), 0, .6), (tin(1976, .5), .005, .20), (globo(.14, 1000, 560), .035, .12)), pega_chica=junto((madera(600, .10), 0, .6), (golpe_seco(200, 100, .08, .5, 1800), 0, .4)),
+                cae=junto((madera(660, .11), 0, .6), (golpe_seco(200, 90, .10, .6, 1500), 0, .4), (madera(800, .08), .26, .18)), tapa=junto((golpe_seco(230, 120, .12, .5, 1200), 0, .6), (madera(740, .10), 0, .4), (tin(1860, .4), .01, .14), (chillido(900, 800, .07), .03, .12)),
+                cola=junto((cachetada(), 0, .6), (pum(160, 70, .22), 0, .5), (resorte(190, .5), .04, .14)), contenta=junto((chillido(1250, 1650, .11), 0, .4), (chillido(1250, 1650, .11), .13, .4)), tierra=tierra)
+
+def para_juego(carpeta):
+    """Un .ogg por animación, calzado con sus movimientos (juego3d/combate/ardilla_bellotera.gd lo larga junto con el clip), y los golpes sueltos."""
+    global JUEGO
+    import ardilla_video as A
+    JUEGO = True; hechos = {}; ir = respuesta_sala(.5, .4, 9)
+    for clip, i in CON_SONIDO.items():
+        e = A.ESCENAS[i]; dur = 4.2 if clip == 'Baila' else float(e['dur']); Z = Mezcla(dur + .5, False); efectos(Z, i, 0.0, dur)
+        if clip == 'Baila': tramo(Z, 0, 4.0, 'baile', .80)
+        y = Z.seco.sum(0)*.5 + np.sum([signal.oaconvolve(Z.envio[c], ir[c])[:Z.n] for c in range(2)], 0)*.30; hechos[clip.lower()] = (y, .90 if clip in FUERTE else .62)
+    for n, y in sueltos().items(): hechos[n] = (y, .85)
+    for n, (y, v) in hechos.items():
+        y = paso_alto(y, 45); u = np.nonzero(np.abs(y) > np.abs(y).max()*10**(-52/20))[0]; y = y[:u[-1] + 1]; f = min(int(.03*SR), len(y)); y = y.copy(); y[-f:] *= np.linspace(1, 0, f); y = np.tanh(y/np.abs(y).max()*1.6)/np.tanh(1.6)*v; guardar(y, os.path.join(carpeta, f'ardilla_{n}.ogg'), calidad=3); hechos[n] = round(len(y)/SR, 2)
+    return hechos
+
 if __name__ == '__main__':
     if sys.argv[1:2] == ['pista']: import ardilla_video as A; guardar(pista(A.ESCENAS, A.FPS), sys.argv[2])
+    elif sys.argv[1:2] == ['juego']: print(para_juego(os.path.join(os.path.dirname(AQUI), 'juego/audio/efectos')))
     elif sys.argv[1:2] == ['efecto']: guardar(globals()[sys.argv[3]](*[float(q) for q in sys.argv[4:]])*.8, sys.argv[2])

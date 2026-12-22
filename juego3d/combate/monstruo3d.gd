@@ -103,7 +103,7 @@ const TIRO_HIELO := preload("res://juego3d/combate/tiro_hielo.gd")
 var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos; tiro_hielo.gd)
 # Criaturas facetadas con esqueleto y animaciones propias ("kit" en los datos): un solo script hace su cuerpo, sus efectos y sus
 # ataques. Usan facetado.gdshader en vez del de vóxeles y no llevan los saltitos ni las inclinaciones de los demás.
-const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd"}
+const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd"}
 var _kit: Node = null
 
 
@@ -320,6 +320,8 @@ func aplicar_red(d: Dictionary) -> void:
 func recibir_golpe(danio: int, de_bot := false) -> void:
 	if esperando_red:
 		return
+	if _estado != "ko" and _kit != null and _kit.has_method("al_recibir"):
+		danio = _kit.al_recibir(danio, de_bot)            # la ardilla a veces se tapa con la cola
 	if generacion >= 0:
 		if not de_bot and _estado != "ko":
 			if impacto_sala.is_valid():
@@ -355,7 +357,7 @@ func _aplicar_dano(danio: int, de_bot: bool) -> void:
 	if vida <= 0.0:
 		_caer()
 	else:
-		if randf() < 0.5:
+		if randf() < 0.5 and not _voz_propia():
 			Son.ef("monstruo_herido", global_position, 0.0, _tono_voz())
 		_empezar_caza()
 
@@ -364,7 +366,8 @@ func _caer() -> void:
 	_terminar_telegr()
 	_estado = "ko"
 	_t_ko = TIEMPO_KO
-	Son.ef("monstruo_muere", global_position)
+	if not _voz_propia():
+		Son.ef("monstruo_muere", global_position)
 	if _es_jefe():
 		Son.ef("victoria_jefe")
 		Son.jefe_suelta(self)
@@ -429,8 +432,13 @@ func _empezar_caza() -> void:
 	if _es_jefe():
 		Son.ef("jefe_rugido", global_position)
 		Son.jefe_caza(self)
-	else:
+	elif not _voz_propia():
 		Son.ef("monstruo_alerta", global_position, 0.0, _tono_voz())
+
+
+## Las criaturas con "kit" pueden traer sus propios sonidos (la ardilla chilla, se ríe, estornuda).
+func _voz_propia() -> bool:
+	return _kit != null and _kit.get("voz_propia") == true
 
 
 func _es_jefe() -> bool:

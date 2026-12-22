@@ -129,6 +129,8 @@ def construir(vox_orig, mid, f):
 def main():
     total_hd = 0
     for (mid, nombre, fn, zona, nivel, rango, agresivo, vel) in em.MONSTRUOS:
+        if mid in em.REHECHOS:   # ya tiene modelo facetado (ardilla_juego.py)
+            continue
         m = em.modelo(mid, fn)   # el mismo diseño vóxel que ya existe
         P, N, T, C, I = construir(m.v, mid, F)
         carpeta = os.path.join(RAIZ, "arte3d", "monstruos", mid)

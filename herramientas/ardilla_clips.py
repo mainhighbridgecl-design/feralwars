@@ -9,6 +9,8 @@ from prismas import *
 from actor import *
 import actor
 
+PARA_JUEGO = False          # True (ardilla_juego.py): los disparos, las bellotas que llueven y los golpes de práctica los pone el juego, no el clip
+
 #            pieza      Hz  freno tope aire peso piso
 CUELGA = [('OrejaD', 7.5, .30, 38, 1.0, .3, .04), ('OrejaI', 7.2, .30, 38, 1.0, .3, .04), ('Pluma', 4.6, .26, 34, 2.4, .6, .03), ('HojaA', 3.0, .28, 46, 3.0, 1.6, .02), ('HojaB', 3.4, .28, 46, 3.0, 1.6, .02),
           ('Nuez', 2.8, .22, 34, .8, 2.6, .03), ('Cartel', 3.6, .30, 30, 3.4, .8, .02)] + [(f'Falda{i}', 3.4 + .25*i, .28, 50, 2.6, 1.4, .012) for i in range(5)]
@@ -308,6 +310,7 @@ def p_resorterazo(t):
     elif 0 <= tv < 1: z = .36 + 2.0*tv; q = V(-.030, .575 + .03*math.sin(math.pi*tv), z); fx = {'FxBel0': dict(p=q, g=(0, 0, 900*tv), s=.95), 'FxEstela': dict(p=q - V(0, 0, .05), s=np.array([1.2, 1.2, 1.35])*lim(tv*5)*1.0)}
     elif 1 <= tv < 3.2: q = V(-.030, .575, 2.36); fx = {**estrella(t, 1.185, q, 0, 1.7, .28), **estrella(t, 1.21, q + V(.16, .14, 0), 1, .8, .25), **polvo(t, 1.185, q, 0, 6, .30, .8, .5, .0)}
     if .94 < t < 1.12 and isinstance(fx, dict): fx.update(polvo(t, .94, (-.03, .58, .44), 0, 0)); fx.update(estrella(t, .94, (-.03, .575, .46), 2, .9, .14))
+    if PARA_JUEGO and t >= .945: fx = estrella(t, .94, (-.03, .575, .46), 2, .9, .14)
     I = cadena(t, M_HONDA, (.02, .32, A['manos']['I']), (1.34, 1.66, M_HONDA)); D = cadena(t, M_ABRAZO, (.10, .24, mu), (.27, .40, A['manos']['D'])) if t < .94 else cadena(t, A['manos']['D'], (.94, 1.00, suel), (1.10, 1.22, fest), (1.40, 1.66, M_ABRAZO))
     m = lambda a, b: tuple(np.asarray(a, float)*(1 - en) + np.asarray(b, float)*en); oj = pulso(t, .40, .52, .95, 1.02); P_ = {l: {k: (QUIETA['pies'][l][k]*(1 - en) + A['pies'][l][k]*en if k != 'en' else 'mundo') for k in QUIETA['pies'][l]} for l in 'DI'}
     return q_(manos=dict(D=D, I=I), bellota=cadena(t, ABRAZO, (.02, .30, EN_COLA), (1.36, 1.68, ABRAZO)), tiro=(lim(max(0, tir)*3) if t < .945 else 0.0, lugar('D', (-.022, 0, .026))) if t < .945 else None, pies=P_, cad=m(QUIETA['cad'], (.004, -.018 - .006*te, -.020*lim(tir) - .030*ret)), cadg=m(QUIETA['cadg'], (2 - 5*ret, 20, 2)), pecho=m(QUIETA['pecho'], (1 - 4*lim(tir) - 10*ret + .5*te, 23, -3)),
@@ -336,8 +339,8 @@ def p_rafaga(t):
             if a - .20 < t < a + .02: l = 'D' if q > 0 else 'I'; o[f'FxBel{i}'] = dict(p=e.pos['Mano' + l] + e.W['Mano' + l] @ V(-q*.045, 0, .050), g=e.W['Mano' + l], s=.95*lim((t - a + .20)*20))
         for i in range(RAF_N):
             u = (t - RAF0 - RAF1*i)/.26
-            if 0 <= u < 1: d = V(.10*math.sin(i*2.4), .03*math.cos(i*1.7), 0); q = V(0, .575, .40) + V(d[0]*u, d[1]*u + .04*math.sin(math.pi*u), 2.0*u); o[f'FxBel{i}'] = dict(p=q, g=(700*u, 0, 300*u + 60*i), s=.95*lim((1 - u)*8)); o['FxEstela'] = dict(p=q - V(0, 0, .04), s=np.array([1.0, 1.0, .80])*lim(u*5)*lim((1 - u)*6))
-            o.update(estrella(t, RAF0 + RAF1*i, V(0, .575, .42), i % 2, .75, .11)); o.update(estrella(t, RAF0 + RAF1*i + .25, V(.10*math.sin(i*2.4), .575, 2.42), 2, 1.15, .13))
+            if 0 <= u < 1 and not PARA_JUEGO: d = V(.10*math.sin(i*2.4), .03*math.cos(i*1.7), 0); q = V(0, .575, .40) + V(d[0]*u, d[1]*u + .04*math.sin(math.pi*u), 2.0*u); o[f'FxBel{i}'] = dict(p=q, g=(700*u, 0, 300*u + 60*i), s=.95*lim((1 - u)*8)); o['FxEstela'] = dict(p=q - V(0, 0, .04), s=np.array([1.0, 1.0, .80])*lim(u*5)*lim((1 - u)*6))
+            o.update(estrella(t, RAF0 + RAF1*i, V(0, .575, .42), i % 2, .75, .11)); o.update({} if PARA_JUEGO else estrella(t, RAF0 + RAF1*i + .25, V(.10*math.sin(i*2.4), .575, 2.42), 2, 1.15, .13))
         o.update(polvo(t, fin + .15, b + V(0, 0, .06), 0, 3, .22, .75, .45, .10, dire=(0, .25, 1)))
         u = t - fin - .24
         if 0 < u < .42: o['FxMiga0'] = dict(p=V(b[0], max(.012, b[1] - .02 - 4.5*u*u), b[2] + .03 + .10*u), g=(500*u, 0, 0), s=1.5)
@@ -382,6 +385,7 @@ def p_escudo(t):
         r = vuela(t, a, N1, ((-1.1, 1.3, .2)[i], 1.9, (1.0, .5, 1.6)[i]), giro_=(600, 100, 200))
         if r is not None and t < a + 1.3: fx[f'FxBel{i}'] = dict(p=r[0], g=r[1], s=lim((a + 1.3 - t)*6))
         fx.update(estrella(t, a, N1 + V(0, .03, .06), i, .95, .22))
+    if PARA_JUEGO: fx = {}
     return q_(pies=dict(D=pie(.030*en + .016, 0, .024, 0, 18), I=pie(-.030*en - .022, 0, -.014, 0, -22)), aplasta=1 - .06*en - .07*g, cad=(.010*(1 - en) + .020*es, -.010 - .058*en - .016*g, .020*en), cadg=(9*en, -5*(1 - en), 3 + 5*es), pecho=(15*en + 5*g - 5*or_, 6 - 6*en + 8*es, -4 - 7*es), cab=(8*en + 6*g - 9*es - 7*or_, -4 + 20*es, 5 - 14*es), cabp=(0, -.018*en, .008*en),
               manos=dict(D=cadena(t, M_ABRAZO, (.06, .28, M2['D']), (2.30, 2.55, M_ABRAZO)), I=cadena(t, M_HONDA, (.08, .30, agarra('I', (-.125, .395, .205), (.5, .3, .9), (.7, 0, -.7))), (2.28, 2.52, M_HONDA))), bellota=cadena(t, ABRAZO, (.06, .28, lugar('pecho', (.035, .372, .198), (-4, 0, 4))), (2.28, 2.55, ABRAZO)), carita='B' if .2 < t < 2.2 else 'A',
               parp=(en*(.94 - .70*es) - .1*or_, en*.94), bajo=(en*(.5 + .1*es), en*.5), feliz=(1.0 if t > 2.44 and t < 2.8 else 0.0,)*2, mira=(10*es, 6*es), ceno=(-8*en*(1 - es), -8*en*(1 - es)), cejas=((.012*en + .012*es, -12*en), (.012*en, -12*en)), orejas=((26*en - 16*es, 14*en), (26*en, 14*en)), boca=6*g + 14*or_, lengua=0,
@@ -393,6 +397,7 @@ def p_lluvia(t):
     """Lluvia de bellotas: sacude la cola, salen volando, se afirma el casco y caen alrededor. La última le cae a ella."""
     ag = pulso(t, .04, .24, .98, 1.14); f = 6.4; sh = math.sin(TAU*f*t)*pulso(t, .26, .36, .92, 1.0); mir = pulso(t, 1.04, 1.18, 1.42, 1.50); ta = pulso(t, 1.42, 1.54, 2.24, 2.44); toc = campana(t, 2.15, .09); ay = pulso(t, 2.14, 2.20, 2.62, 2.78); ri = pulso(t, 2.66, 2.80, 3.06, 3.24); fx = {}
     for i, tc in enumerate(LLU):
+        if PARA_JUEGO and i < 5: continue
         ts = .38 + .095*i; fin_ = sitio_lluvia(i) + V(0, .05, 0) if i < 5 else V(.02, 1.02, .06); p0 = V(.05*math.sin(i*2.1), .86, -.36); u = (t - ts)/(tc - ts); H = 2.55 - .06*i
         if 0 <= u < 1: q = p0*(1 - u) + fin_*u; q[1] += (H - 1.0)*4*u*(1 - u); fx[f'FxBel{i}'] = dict(p=q, g=(700*u, 90*i, 260*u), s=1.25*lim(u*12))
         elif u >= 1:
@@ -542,12 +547,32 @@ def p_derrotada(t):
     cp, cR, hp, hR, bp, bR, B = pon_tirada(T_MUE); d = acostada(t, pata=.5*campana(t, .62, .07) + .7*campana(t, .80, .07) + .4*campana(t, .96, .06)); d.update(bellota=lugar('mundo', bp, bR), honda=lugar('mundo', hp, hR), casco=lugar('mundo', cp, cR), gusano=1.0, bandera=1.0, bicho=vuelo_final(T_MUE), fx=B); return con(QUIETA, **{k_: v for k_, v in d.items() if k_ in BASE or k_ == 'choque'})
 
 
+# ------------------------------------------------------------------------------ solo para el juego
+T_GUA = 1.2
+def p_guardia(t):
+    """En guardia: agazapada, rebota en las patas, protege la bellota con el cuerpo y no te saca la resortera de encima."""
+    a = TAU*t/T_GUA; s1, c2 = math.sin(a), math.cos(2*a)
+    return q_(pies=dict(D=pie(.030, 0, -.055, 5 + 5*max(0, s1), 26), I=pie(-.026, 0, .060, 5 + 5*max(0, -s1), -10)), aplasta=1 + .014*c2, cad=(.012*s1, -.036 + .009*c2, .004), cadg=(9, 12 + 2*s1, 2*s1), pecho=(13 + 1.5*c2, 12, -3 - 2*s1), cab=(-8 - 1.5*c2, -22 - 2*s1, 5 + 2*s1), ceno=(24, 24), bajo=(.32, .32), parp=(.10, .10), cejas=((-.008, 22),)*2, boca=8 + 2*c2,
+              orejas=((26 + 5*c2, 12), (26 - 5*c2, 12)), cach=(1.04, 1.04), esponja=1.16, cola=dict(onda=6, fase=t/T_GUA, sube=9 + 3*c2, lado=7*s1), colaf=1.2, respira=.5 + .4*c2, manos=dict(D=M_ABRAZO, I=agarra('I', (-.120, .432 + .008*c2, .318), (.05, .06, 1), (1, 0, 0), 'cuerpo', (1, -.4, 0))), ritmo=dict(gusano=TAU*2/T_GUA, bandera=TAU/T_GUA, lengua=TAU/T_GUA, mareo=TAU/T_GUA))
+
+T_ALE = 1.2
+def rumbo_de(v): return math.degrees(math.atan2(v[0], -v[2])), math.degrees(math.atan2(v[1], math.hypot(v[0], v[2])))
+def p_aleta(t):
+    """Aleta de tiburón: va por debajo de la tierra y lo único que se le ve es la cola, que viene derecho hacia ti."""
+    a = TAU*t/T_ALE; p = dict(p_se_esconde(T_HOY)); fx = {'FxMonte': dict(p=HOYO2, s=np.array([1.75 + .08*math.sin(2*a), 1.50 + .16*math.sin(2*a + 1), 1.95]))}
+    for i in range(5):          # terrones que salta a los lados
+        u = (3*t/T_ALE + i/5) % 1.0; h = .40*u; g = 1 if i % 2 else -1; fx[f'FxTierra{i}'] = dict(p=HOYO2 + V(g*(.10 + (.35 + .12*(i % 3))*h), max(.02, .05 + 1.55*h - 4.6*h*h), .02 - .95*h), g=(u*500, i*70, u*200*g), s=(.95 + .25*(i % 3))*lim(u*9)*lim((1 - u)*6))
+    for i in range(4): u = (2*t/T_ALE + i/4) % 1.0; g = 1 if i % 2 else -1; fx[f'FxPolvo{i}'] = dict(p=HOYO2 + V(g*(.07 + .10*u), .05 + .12*u, -.12 - .60*u), g=(40*i, 90*u, 0), s=(.35 + .75*u)*lim(u*8)*lim((1 - u)*2.5))
+    p.update(cola=dict(forma=lambda k: rumbo_de(V(.42*math.sin(a - 2.0*k)*(.25 + k), 1.0, -.10 - .80*k*k)), peso=1.0, en=None, onda=0), colaf=2.6, esponja=1.04, choque=0.0, fx=fx, viento=1.2, ritmo=dict(gusano=TAU/T_ALE, bandera=TAU/T_ALE, lengua=TAU/T_ALE, mareo=TAU/T_ALE)); return p
+
 CLIPS = [('Idle_loop', T_IDLE, p_idle), ('Vigila', T_VIG, p_vigila), ('Roe', T_ROE, p_roe), ('Carino', T_CAR, p_carino), ('Rie', T_RIE, p_rie), ('Duerme_loop', T_DOR, p_duerme),
          ('Esconde', T_ESC, p_esconde), ('Mariquita', T_MAR, p_mariquita), ('Despensa', T_DES, p_despensa),
          ('Caminar_loop', T_CAM, p_caminar), ('Correr_loop', T_COR, p_correr), ('Retrocede_loop', T_RET, p_retrocede),
          ('Te_vio', T_VIO, p_te_vio), ('Bellotazo', T_BEL, p_bellotazo), ('Resorterazo', T_RES, p_resorterazo),
          ('Rafaga', T_RAF, p_rafaga), ('Coletazo', T_COL, p_coletazo), ('Rueda', T_RUE, p_rueda), ('Escudo', T_ESD, p_escudo), ('Lluvia', T_LLU, p_lluvia),
          ('Se_esconde', T_HOY, p_se_esconde), ('Sale', T_SAL, p_sale), ('Voltereta', T_VOL, p_voltereta), ('Golpe', T_GOL, p_golpe), ('Golpe_fuerte', T_FUE, p_golpe_fuerte), ('Aturdida_loop', T_ATU, p_aturdida), ('Baila', T_BAI, p_baila), ('Muerte', T_MUE, p_muerte), ('Derrotada_loop', T_DRR, p_derrotada)]
+
+CLIPS_JUEGO = CLIPS + [('Guardia_loop', T_GUA, p_guardia), ('Aleta_loop', T_ALE, p_aleta)]
 
 def animar(m, solo=None, lista=None):
     prep(m); a = Actor(m); r = Resortes(a, CUELGA)

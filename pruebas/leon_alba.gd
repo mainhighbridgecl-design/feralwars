@@ -73,6 +73,23 @@ var arrastra := false
 var fallos := 0
 
 
+## Las pruebas de otras criaturas heredan de esta (pruebas/ardilla.gd) y cambian esto.
+func _id() -> String:
+	return "leon_alba"
+
+
+func _tonos_suelo() -> Array:
+	return [Color(0.86, 0.72, 0.47), Color(0.78, 0.62, 0.38)]
+
+
+## En qué punto del mapa se prueba con MUNDO=1.
+func _donde() -> Vector3:
+	for p in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/campamentos.json")).monstruos:
+		if p.tipo == _id():
+			return Vector3(p.x, 0, p.z)
+	return Vector3.ZERO
+
+
 func _ready() -> void:
 	seed(7)
 	_luz()
@@ -95,7 +112,7 @@ func _ready() -> void:
 	letrero.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.1))
 	capa.add_child(letrero)
 	for f in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos:
-		if f.id == "leon_alba":
+		if f.id == _id():
 			ficha = f
 	actor = Actor.instantiate()
 	arena.add_child(actor)
@@ -144,9 +161,7 @@ func _luz() -> void:
 func _mundo_real() -> void:
 	arena = load("res://juego3d/mundo/mundo_zonas.gd").new()
 	add_child(arena)
-	for p in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/campamentos.json")).monstruos:
-		if p.tipo == "leon_alba":
-			centro = Vector3(p.x, 0, p.z)
+	centro = _donde()
 	arena.preparar(arena.celda_de(centro))
 	while not arena._pendientes.is_empty():
 		arena._armar_trozo(arena._pendientes.pop_front())
@@ -183,7 +198,7 @@ func _suelo() -> void:
 	azar.seed = 3
 	for x in range(-15, 15):
 		for z in range(-15, 15):
-			st.set_color(Color(0.86, 0.72, 0.47).lerp(Color(0.78, 0.62, 0.38), azar.randf()))
+			st.set_color((_tonos_suelo()[0] as Color).lerp(_tonos_suelo()[1], azar.randf()))
 			st.set_normal(Vector3.UP)
 			for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
 				st.add_vertex(Vector3((x + q[0]) * 3.0, 0, (z + q[1]) * 3.0))
