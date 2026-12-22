@@ -59,11 +59,11 @@ GLOW = {OJO_AGUILA, OJO_HIENA, OJO_ARMADILLO, OJO_CANGREJO, OJO_PANTERA, LAVA, L
 
 # id, nombre, función, zona, nivel, velocidad, escala en el juego, especial
 NUEVOS = [
-    ("aguila_cumbres", "Águila de las Cumbres", "aguila", "montana", 38, 3.4, 1.7, "picado"),
-    ("hiena_carronera", "Hiena Carroñera", "hiena", "fort", 43, 3.0, 1.6, "risa"),
-    ("armadillo_acorazado", "Armadillo Acorazado", "armadillo", "fort", 48, 2.4, 1.75, "rodar"),
-    ("cangrejo_ermitano", "Cangrejo Ermitaño Colosal", "cangrejo", "c_paso_oeste", 53, 2.0, 1.8, "caparazon"),
-    ("pantera_selva", "Pantera de la Selva", "pantera", "c_selva", 57, 3.4, 1.6, "acecho"),
+    ("aguila_cumbres", "Águila de las Cumbres", "aguila", "montana", 20, 3.4, 1.7, "picado"),
+    ("hiena_carronera", "Hiena Carroñera", "hiena", "fort", 19, 3.0, 1.6, "risa"),
+    ("armadillo_acorazado", "Armadillo Acorazado", "armadillo", "fort", 20, 2.4, 1.75, "rodar"),
+    ("cangrejo_ermitano", "Cangrejo Ermitaño Colosal", "cangrejo", "c_paso_oeste", 26, 2.0, 1.8, "caparazon"),
+    ("pantera_selva", "Pantera de la Selva", "pantera", "c_selva", 34, 3.4, 1.6, "acecho"),
 ]
 
 

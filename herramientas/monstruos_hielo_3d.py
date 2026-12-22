@@ -34,14 +34,14 @@ mh = _cargar("monstruos_hielo", "monstruos_hielo.py")
 
 # id, nombre del diseño, nivel, rango, agresivo, velocidad (bloques/s), efecto vivo (vida_hielo.gd), especial
 HIELO = [
-    ("cristalito", "Cristalito", 60, "normal", True, 3.4, "cria", ""),
-    ("escarchito", "Escarchito", 61, "normal", False, 2.2, "rebote", ""),
-    ("carambalo", "Carámbalo", 63, "normal", True, 2.0, "flota", ""),
-    ("espectro_helado", "Espectro Helado", 66, "normal", True, 2.2, "espectro", ""),
-    ("errante_glacial", "Errante Glacial", 68, "normal", True, 1.8, "puntas", ""),
-    ("cristaracnido", "Cristarácnido", 71, "minijefe", True, 3.0, "arana", "salto"),
-    ("golem_glaciar", "Gólem de Glaciar", 73, "minijefe", True, 1.6, "golem", "embestida"),
-    ("vigia_sin_rostro", "Vigía Sin Rostro", 76, "minijefe", True, 1.4, "vigia", "aullido"),
+    ("cristalito", "Cristalito", 40, "normal", True, 3.4, "cria", ""),
+    ("escarchito", "Escarchito", 42, "normal", False, 2.2, "rebote", ""),
+    ("carambalo", "Carámbalo", 46, "normal", True, 2.0, "flota", ""),
+    ("espectro_helado", "Espectro Helado", 52, "normal", True, 2.2, "espectro", ""),
+    ("errante_glacial", "Errante Glacial", 56, "normal", True, 1.8, "puntas", ""),
+    ("cristaracnido", "Cristarácnido", 62, "minijefe", True, 3.0, "arana", "salto"),
+    ("golem_glaciar", "Gólem de Glaciar", 66, "minijefe", True, 1.6, "golem", "embestida"),
+    ("vigia_sin_rostro", "Vigía Sin Rostro", 72, "minijefe", True, 1.4, "vigia", "aullido"),
 ]
 # Ataques a distancia (fichas aprobadas, 16 dic 2026; juego3d/combate/tiro_hielo.gd). alcance/minimo/lejos en bloques,
 # cada = segundos entre tiros, mult = daño respecto al ataque normal. "lejos" > 0: se queda a esa distancia (distancia pura).

@@ -56,8 +56,8 @@ GLOW = {OJO_LINCE, OJO_LOBO, OJO_JABALI}
 # escala con la que se ve en el juego (el modelo es del tamaño de la montura; el minijefe es más grande)
 MINIJEFES = [
     ("lince_salvaje", "Lince salvaje", "lince", "bosque", 12, 3.2, 1.55),
-    ("jabali_bravo", "Jabalí bravo", "jabali", "pantano", 22, 2.6, 1.7),
-    ("lobo_alfa", "Lobo alfa", "lobo", "montana", 33, 3.0, 1.6),
+    ("jabali_bravo", "Jabalí bravo", "jabali", "pantano", 18, 2.6, 1.7),
+    ("lobo_alfa", "Lobo alfa", "lobo", "montana", 19, 3.0, 1.6),
 ]
 
 
