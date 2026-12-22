@@ -116,8 +116,8 @@ def gorro(m):
         return mz(LATA2, LATA0, max(0, float(np.dot(n, uni(V(-.4, .7, .6))))))
     Y_ = [(-.016, R*.96), (-.010, R*1.02), (-.004, R)] + [(y, R*(1.0 if i % 2 else .975)) for i, y in enumerate(np.linspace(.004, .104, 13))] + [(.110, R*1.02), (.116, R*.98)]
     m.loft([anillo(y, r) for y, r in Y_], pinta, 'Nuez', tapas=(False, False), jit=.02)
-    m.loft([anillo(y, r) for y, r in ((.112, R*.94), (.108, R*.80), (.110, R*.40), (.111, .004))], lambda u, k, x, n: mz(LATA1, LATA0, .5), 'Nuez', tapas=(False, False), jit=.01)
-    m.loft([anillo(y, r) for y, r in ((-.016, R*.96), (-.012, R*.90), (.000, R*.88))], LATA3, tapas=(False, False), jit=0)          # adentro, oscuro
+    m.loft([anillo(y, r) for y, r in ((.104, R*.95), (.112, R*.95), (.114, R*.78), (.111, R*.70), (.111, R*.30))], lambda u, k, x, n: mz(LATA1, LATA0, .5), 'Nuez', tapas=(True, True), jit=.01)          # tapa con su borde
+    m.loft([anillo(y, r) for y, r in ((-.016, R*.955), (-.010, R*.93), (.004, R*.92), (.100, R*.92))], LATA3, tapas=(False, True), jit=0, hueco=True)          # adentro, oscuro
     t = c + e*.113 + N*.040 + S*.020; m.tubo([t + (S*math.cos(a)*.030 + N*math.sin(a)*.020) + e*.004 for a in np.linspace(0, TAU, 12)], [.0050]*12, LATA1, 'Nuez', n=4, tapas=(False, False))          # anilla
     m.gema(t - N*.026, e, .010, .003, LATA2, 'Nuez', n=6)
     for g, L in ((.6, .052), (2.0, .046), (3.9, .058)): q = c + e*(.030 + .02*math.sin(g)) + (S*math.cos(g) + N*math.sin(g))*R*.99; m.mechon(q, uni(e*-.2 + (S*math.cos(g) + N*math.sin(g))), L*.5, .014, .003, ROJO, ROJO2, arriba=e, dobla=e*-.3)          # jirones de etiqueta
@@ -197,11 +197,27 @@ A.bellota_chica = bellota_chica
 A.L0, A.L1, A.L2 = rgb('#a5774d'), rgb('#7a5233'), rgb('#4f331f')
 
 
+def clips_del_mapache():
+    """Los clips de la ardilla con los puntos de la cara del mapache: su nariz y su boca quedan más adelante y más abajo (hocico largo)."""
+    import ardilla_clips as K
+    if getattr(K, 'es_mapache', False): return K
+    K.MASTICA = K.lugar('cabeza', (0, .550, .344), (4, 0, 0))
+    def parcha(fn, cambios):
+        s = inspect.getsource(fn)
+        for a, b in cambios: assert a in s, (fn.__name__, a); s = s.replace(a, b)
+        exec(compile(s, K.__file__, 'exec'), K.__dict__)
+    parcha(K.vuelo_mariquita, [("lugar('cabeza', (0, .668, .272)", "lugar('cabeza', (0, .652, .298)"), ("V(0, .66, .30)", "V(0, .64, .32)")])          # la mosca se para en SU nariz
+    parcha(K.p_mariquita, [("(0, .60, .34)", "(0, .59, .36)"), ("(0, .62, .36)", "(0, .61, .38)")])          # el estornudo sale de ahí
+    parcha(K.p_duerme, [("F(V(.022, .640, .275))", "F(V(.020, .626, .298))")])          # el globito
+    parcha(K.p_correr, [("bellota=lugar('cabeza', (0, .556 + .006*math.sin(TAU*u), .322)", "bellota=lugar('cabeza', (0, .550 + .006*math.sin(TAU*u), .344)")])
+    K.CLIPS = [(n, T, K.__dict__[f.__name__]) for n, T, f in K.CLIPS]          # que la lista use las funciones nuevas
+    K.es_mapache = True; return K
+
+
 def construir(con_clips=True, solo=None):
     m = A.construir(False)
     m.nombre = 'Mapache_chatarrero'
-    if con_clips:
-        import ardilla_clips; ardilla_clips.animar(m, solo)
+    if con_clips: clips_del_mapache().animar(m, solo)
     return m
 
 
