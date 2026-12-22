@@ -701,6 +701,7 @@ var _dura_escena := 1.0
 func _toma_de(s: float, hacer := Callable()) -> void:
 	_dura_escena = s
 	_t_escena = 0.0
+	_seguir(0.0, true)                                       # la cámara ya en su lugar: si no, sale un cuadro con la de la toma anterior
 	await _rodar(s, func(t: float) -> void:
 		_t_escena = t
 		if hacer.is_valid():
