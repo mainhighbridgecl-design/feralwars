@@ -1,4 +1,4 @@
-"""Lo que hace el Cangrejo boxeador: 29 acciones, con técnica de boxeo de verdad.
+"""Lo que hace el Cangrejo boxeador: 36 acciones, con técnica de boxeo de verdad.
 
 Cómo pega: el golpe nace en el pie, sigue la cadera, después el tronco y el hombro, y el puño llega último y acelerando (cangrejo_actor.sec con
 la forma "g"). La muñeca siempre derecha, la otra mano no abandona la guardia y los ojos no se despegan del rival. Entre golpe y golpe
@@ -237,6 +237,15 @@ def p_victoria(t):
         return o
     return con(mas(dict(p, raiz=(0, y, 0)), cadg=(0, gi, 0), torso=(0, .4*gi, .3*gi), I=(.030*bs, .012*bs, -.045*bs)), fx=fx)
 
+T_SALUDA, SALUDA_GRITA = 3.20, .58
+FIRME = _simetrica(((.272, .640, .440), (0, .75, .65), (1, -.55, 0), (-.95, .26, .12)), cadg=(0, 0, 0), torso=(-5, 0, 0), cad=(0, .0, 0), pies=dict(D=pie(x=-.015, z=.010, giro_=8), I=pie(x=.015, z=.0, giro_=-8)), abre=(1.14, 1.14), parp=(-.26, -.26), ceno=(-6, -6), pup=1.10, cejas=((.022, -12), (.022, -12)), tallos=((-8, 4), (-8, 4)), boca=2, ve=(0, 1.95, 2.4))
+def p_saluda(t):
+    """Ve a su maestro (el Cangrejo gigante): da un salto, se cuadra, junta los guantes, grita «¡Master!» y se inclina hasta abajo."""
+    BA = con(FIRME, cadg=(16, 0, 0), torso=(30, 0, 0), cad=(0, -.035, -.060), tallos=((26, 0), (26, 0)), parp=(1, 1), abre=(1, 1), boca=0, ve=(0, .3, 1.5)); FE = con(FIRME, torso=(-3, 0, 4), feliz=(1, 1), boca=13)
+    y = max(0, .13*4*((t - .06)/.30)*(1 - (t - .06)/.30)) if .06 < t < .36 else 0; p = sec(t, (0, G), (.12, SUSTO, 'd'), (.34, SUSTO), (.52, FIRME, 'r'), (1.12, FIRME), (1.44, BA), (2.06, BA), (2.42, FE, 'r'), (2.86, FE), (3.20, G), antes={})
+    gr = campana(t, .68, .12) + .9*campana(t, .93, .13); w = pulso(t, 2.36, 2.46, 2.78, 2.90); h = abs(math.sin(TAU*1.7*t))*w; k = campana(t, .545, .05)
+    return con(mas(dict(p, raiz=(0, y, 0), boca=p.get('boca', 0) + 21*gr, guantes=dict(D=(1 - .16*k, 1 + .10*k), I=(1 - .16*k, 1 + .10*k)), patas=dict(onda=16*w, fase=t*3)), torso=(-5*gr, 0, 0), cad=(0, .022*h, 0), pies=dict(D=dict(talon=16*h), I=dict(talon=16*h))), fx=todo(polvito(t, .36, 'D', 0, .5), polvito(t, .36, 'I', 3, .5)))
+
 # ------------------------------------------------------------------------------ cuando le pegan
 PEGADO = g_(cadg=(-4, -10, 0), torso=(-17, 8, 8), cad=(-.010, -.035, -.055), brazos=dict(D=golpe((.330, .740, .380), do=(.80, .45, .10), codo=(.4, -1, 0)), I=golpe((-.330, .760, .200), do=(-.80, .10, .60), codo=(.4, -1, 0))), parp=(1, .95), ceno=(16, 16), cejas=((-.012, -12), (-.012, -12)), boca=14, tallos=((-34, 10), (-30, 14)), ve=(-.4, 1.6, 2.0), fija=.0)
 T_GOLPE = .62
@@ -349,7 +358,7 @@ def p_fuego(t):
 # ------------------------------------------------------------------------------ la lista
 CLIPS = [('Idle_loop', T_IDLE, p_idle), ('Jab', T_JAB, p_jab), ('Uno_dos', T_UNO, p_unodos), ('Gancho', T_GANCHO, p_gancho), ('Uppercut', T_UPPER, p_uppercut), ('Higado', T_HIGADO, p_higado), ('Combo', T_COMBO, p_combo), ('Contragolpe', T_CONTRA, p_contra), ('Pendulo', T_ROLIDO, p_rolido),
          ('Esquivas', T_ESQ, p_esquivas), ('Esquiva_D', T_ESQD, p_esq_i), ('Esquiva_I', T_ESQD, p_esq_d), ('Cubre', T_CUBRE, p_cubre), ('Caminar_loop', T_CAM, p_camina), ('Retrocede_loop', T_CAM, p_retro), ('Lateral_loop', T_LAT, p_lateral), ('Correr_loop', T_COR, p_corre), ('Cambio_de_pies', T_ALI, p_ali),
-         ('Te_vio', T_VIO, p_te_vio), ('Cuerda_loop', T_CUERDA, p_cuerda), ('Sombra', T_SOMBRA, p_sombra), ('Esquina_loop', T_ESQUINA, p_esquina), ('Provoca', T_PROV, p_provoca), ('Afloja', T_CUELLO, p_cuello), ('Victoria', T_VICT, p_victoria),
+         ('Te_vio', T_VIO, p_te_vio), ('Cuerda_loop', T_CUERDA, p_cuerda), ('Sombra', T_SOMBRA, p_sombra), ('Esquina_loop', T_ESQUINA, p_esquina), ('Provoca', T_PROV, p_provoca), ('Afloja', T_CUELLO, p_cuello), ('Victoria', T_VICT, p_victoria), ('Saluda', T_SALUDA, p_saluda),
          ('Golpe', T_GOLPE, p_golpe), ('Golpe_fuerte', T_FUERTE, p_golpe_fuerte), ('Aturdido_loop', T_ATUR, p_aturdido), ('Cuenta', T_CUENTA, p_cuenta), ('Muerte', T_MUERTE, p_muerte), ('Nocaut_loop', T_TIRADO, p_tirado), ('Sale', T_SALE, p_sale),
          ('Gancho_arpon', T_ARPON, p_arpon), ('Perla_de_marea', T_PERLA, p_perla), ('Uppercut_de_fuego', T_FUEGO, p_fuego)]
 def animar(m, solo=None):
