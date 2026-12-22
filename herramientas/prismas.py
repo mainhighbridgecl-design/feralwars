@@ -377,3 +377,79 @@ class Modelo:
         with open(ruta, 'wb') as f:
             f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(buf))); f.write(struct.pack('<II', len(js), 0x4E4F534A)); f.write(js); f.write(struct.pack('<II', len(buf), 0x004E4942)); f.write(buf)
         return dict(nodos=len(nodos), triangulos=tri, clips=len(anims), kb=(28 + len(js) + len(buf))//1024)
+
+    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30):
+        """El modelo para el juego: una sola malla con esqueleto (cada pieza es un hueso), para dibujarlo de una vez en el celular.
+
+        El color de cada cara va en COLOR_0 (bytes sRGB, ya con la base del material) y el alfa dice de qué es: 1 = pelo o piel, 0.8 =
+        metal, menos de 0.55 = brilla (alfa/0.4 = fuerza). Lo pinta juego3d/materiales/facetado.gdshader.
+        fuera: piezas que no van (efectos sueltos). sin_malla: van solo como hueso (puntos de donde salen efectos). bajo: parte de los
+        triángulos que se queda la segunda malla, «PielBaja», para los celulares viejos (0 = sin ella)."""
+        orden = [n for n in s.orden if n not in fuera]; ix = {n: i for i, n in enumerate(orden)}; lin = lambda c: np.asarray(c, float); srgb = lambda c: np.where(lin(c) <= .0031308, lin(c)*12.92, 1.055*np.maximum(lin(c), 1e-9)**(1/2.4) - .055)
+        P, N, C, J, I = [], [], [], [], []
+        for n in orden:
+            if n in sin_malla: continue
+            for p, nor, c, mt in s.piezas[n]['caras']:
+                q = s.mats[mt]
+                if q['emis'] is not None: col = srgb(np.array(q['emis'])); al = min(.54, .4*q['fuerza'])
+                else: col = np.clip(np.asarray(color8([(*c, 1.0)])[0][:3], float)/255*srgb(np.array(q['base'])), 0, 1); al = .8 if q['met'] > .2 else 1.0
+                b = len(P)
+                for x in p: P.append(x); N.append(nor); C.append((*col, al)); J.append(ix[n])
+                for a in range(1, len(p) - 1): I.append((b, b + a, b + a + 1))
+        P, N, C, J, I = np.array(P, np.float32), np.array(N, np.float32), np.round(np.array(C)*255).astype(np.uint8), np.array(J), np.array(I, np.uint32); mallas_ = [('Piel', P, N, C, J, I)]
+        if bajo > 0:
+            import fast_simplification as fs
+            Q = [[], [], [], [], []]; b = 0
+            for j in np.unique(J):                                                   # pieza por pieza: se suelda, se simplifica y cada cara toma el color de la cara vieja más cercana
+                t = I[J[I[:, 0]] == j]; u, inv = np.unique(np.round(P[t.reshape(-1)], 4), axis=0, return_inverse=True); f = inv.reshape(-1, 3).astype(np.int32); f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+                v2, f2 = (u.astype(np.float32), f) if len(f) < 24 else fs.simplify(u.astype(np.float32), f, 1 - bajo)
+                if not len(f2): continue
+                ce = P[t].mean(1); tri = v2[f2]; nn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); la = np.linalg.norm(nn, axis=1); ok = la > 1e-9; tri, nn = tri[ok], nn[ok]/la[ok, None]; cm = tri.mean(1)
+                k = np.argmin(((cm[:, None] - ce[None])**2).sum(-1) + .02*(1 - (nn[:, None]*N[t[:, 0]][None]).sum(-1)), 1); m3 = len(tri)*3
+                for d, x in zip(Q, (tri.reshape(-1, 3), np.repeat(nn, 3, 0), np.repeat(C[t[k, 0]], 3, 0), np.full(m3, j), np.arange(b, b + m3).reshape(-1, 3))): d.append(x)
+                b += m3
+            P2, N2, C2, J2, I2 = (np.concatenate(q) for q in Q); mallas_.append(('PielBaja', P2.astype(np.float32), N2.astype(np.float32), C2, J2, I2.astype(np.uint32)))
+        buf = bytearray(); bv, ac = [], []
+        def dato(a, tipo, comp, objetivo=None, mm=False, norm=False):
+            while len(buf) % 4: buf.append(0)
+            a = np.ascontiguousarray(a); bv.append(dict(buffer=0, byteOffset=len(buf), byteLength=a.nbytes, **({'target': objetivo} if objetivo else {}))); buf.extend(a.tobytes()); d = dict(bufferView=len(bv) - 1, componentType=comp, count=len(a), type=tipo)
+            if norm: d['normalized'] = True
+            if mm: d['min'] = [float(x) for x in np.atleast_1d(a.min(0))]; d['max'] = [float(x) for x in np.atleast_1d(a.max(0))]
+            ac.append(d); return len(ac) - 1
+        nodos = []
+        for n in orden:
+            q = s.piezas[n]; d = dict(name=n, translation=[float(x) for x in s.reposo(n)]); hijos = [ix[h] for h in orden if s.piezas[h]['padre'] == n]
+            if hijos: d['children'] = hijos
+            if q['escala'] != 1.0: d['scale'] = [q['escala']]*3
+            nodos.append(d)
+        mallas = []
+        for nom, p, nr, co, jo, ind in mallas_:
+            jj = np.zeros((len(p), 4), np.uint8); jj[:, 0] = jo; ww = np.zeros((len(p), 4), np.uint8); ww[:, 0] = 255
+            at = dict(POSITION=dato(p, 'VEC3', 5126, 34962, True), NORMAL=dato(nr, 'VEC3', 5126, 34962), COLOR_0=dato(co, 'VEC4', 5121, 34962, norm=True), JOINTS_0=dato(jj, 'VEC4', 5121, 34962), WEIGHTS_0=dato(ww, 'VEC4', 5121, 34962, norm=True))
+            nodos.append(dict(name=nom, mesh=len(mallas), skin=0)); mallas.append(dict(name=nom, primitives=[dict(attributes=at, indices=dato(ind.reshape(-1), 'SCALAR', 5125, 34963), material=0)]))
+        ib = np.tile(np.eye(4, dtype=np.float32), (len(orden), 1, 1))
+        for n in orden: ib[ix[n], 3, :3] = -np.asarray(s.piezas[n]['pivote'], np.float32)      # por columnas, como pide glTF
+        piel = dict(joints=list(range(len(orden))), inverseBindMatrices=dato(ib.reshape(-1, 16), 'MAT4', 5126), skeleton=ix[orden[0]]); anims = []
+        for nombre, dur, pose, f0 in s.clips:
+            k = max(2, int(round(dur*fps)) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; it = dato(ts.astype(np.float32), 'SCALAR', 5126, mm=True); ch, sa = [], []
+            for n in orden:
+                r0 = s.reposo(n); e0 = np.ones(3)*s.piezas[n]['escala']; Q = [cuat(p[n]['r']) if n in p and 'r' in p[n] else np.array([0, 0, 0, 1.0]) for p in pp]
+                for i in range(1, k):
+                    if np.dot(Q[i], Q[i - 1]) < 0: Q[i] = -Q[i]
+                X = [r0 + (np.asarray(p[n]['t']) if n in p and 't' in p[n] else 0) for p in pp]; E = [np.asarray(p[n]['s'], float)*np.ones(3) if n in p and 's' in p[n] else e0 for p in pp]
+                for path, A, rep, tipo in (('rotation', Q, np.array([0, 0, 0, 1.0]), 'VEC4'), ('translation', X, r0, 'VEC3'), ('scale', E, e0, 'VEC3')):
+                    A = np.array(A)
+                    if np.abs(A - rep).max() < 1e-5: continue
+                    if np.abs(A - A[0]).max() < 1e-5: ti, A = dato(np.zeros(1, np.float32), 'SCALAR', 5126, mm=True), A[:1]
+                    else: ti = it
+                    sa.append(dict(input=ti, output=dato(A.astype(np.float32), tipo, 5126), interpolation='LINEAR')); ch.append(dict(sampler=len(sa) - 1, target=dict(node=ix[n], path=path)))
+            if ch: anims.append(dict(name=nombre, channels=ch, samplers=sa))
+        while len(buf) % 4: buf.append(0)
+        raiz = [ix[n] for n in orden if not s.piezas[n]['padre']] + list(range(len(orden), len(nodos)))
+        g = dict(asset=dict(version='2.0', generator='prismas.py'), scene=0, scenes=[dict(nodes=raiz)], nodes=nodos, meshes=mallas, skins=[piel], materials=[dict(name='Facetado', pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=.8))],
+                 accessors=ac, bufferViews=bv, buffers=[dict(byteLength=len(buf))])
+        if anims: g['animations'] = anims
+        js = json.dumps(g, separators=(',', ':'), ensure_ascii=False).encode(); js += b' '*(-len(js) % 4); os.makedirs(os.path.dirname(os.path.abspath(ruta)), exist_ok=True)
+        with open(ruta, 'wb') as f:
+            f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(buf))); f.write(struct.pack('<II', len(js), 0x4E4F534A)); f.write(js); f.write(struct.pack('<II', len(buf), 0x004E4942)); f.write(buf)
+        return dict(huesos=len(orden), triangulos=[len(q[5]) for q in mallas_], vertices=[len(q[1]) for q in mallas_], clips=len(anims), kb=(28 + len(js) + len(buf))//1024)

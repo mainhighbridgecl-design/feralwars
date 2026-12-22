@@ -463,7 +463,7 @@ func _crear_visual(tipo: String) -> void:
 		"petrificado":
 			# estatua: copia opaca gris del modelo en la pose del momento, un poco más grande para taparlo
 			n = Node3D.new()
-			if _visual_obj != null and _visual_obj != objetivo:
+			if _visual_obj != null and _visual_obj != objetivo and objetivo.get("_kit") == null:     # los de kit se vuelven piedra solos
 				var est := Kit.silueta(_visual_obj, PIEDRA)
 				var piedra := Kit.mat(PIEDRA)              # opaca: estatua, no fantasma
 				for mi in est.get_children():

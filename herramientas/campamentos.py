@@ -17,6 +17,13 @@ herramientas/minijefes_monturas.py): uno de cada uno por isla, en su zona y lejo
 así que los campamentos de antes quedan en el mismo lugar.
 
 Si cuenta-a vuelve a generar un continente, hay que correr esto otra vez para que los campamentos sigan en el suelo.
+
+    python3 herramientas/campamentos.py --agrega
+
+Solo pone, al final del archivo, los jefes con modelo propio ("kit" en monstruos.json) que todavía no están, en el lugar más
+abierto y parejo de su zona (necesitan espacio para saltar y correr). No mueve ningún punto de los que ya había: los índices
+de la red siguen siendo los mismos. Correr esto (y no el sorteo completo) cuando se suma un jefe: el mapa cambió desde el último
+sorteo (ciudades y castillos), así que repetirlo movería cientos de campamentos.
 """
 import contextlib, importlib.util, io, json, math, os, random
 
@@ -112,6 +119,67 @@ def _minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, r,
         print(f"{k:14s} minijefe {mid} en la celda {c}")
 
 
+ARENA = 6               # celdas (18 bloques) de terreno parejo alrededor de un jefe con ataques de salto y embestida
+LEJOS_CAMINO = 8        # celdas entre un jefe con ataques propios y el camino más cercano
+
+
+def agregar_jefes():
+    """Suma al final del archivo los jefes con "kit" que falten (ver arriba)."""
+    gm = _generador()
+    E = gm.E
+    lista = json.load(open(DATOS, encoding="utf-8"))["monstruos"]
+    rangos = {m["id"]: m["rango"] for m in lista}
+    datos = json.load(open(SALIDA, encoding="utf-8"))
+    salida = datos["monstruos"]
+    existentes = json.load(open(INDICE, encoding="utf-8"))["monstruos"]
+    faltan = [m for m in lista if m.get("kit") and m["rango"] != "normal" and all(p["tipo"] != m["id"] for p in salida)]
+    if not faltan:
+        print("no falta ningún jefe")
+        return
+    S = gm._centro(gm.SALIDA)
+    if S["origen"] is None:
+        S["origen"] = gm._origen("centro")
+    with contextlib.redirect_stdout(io.StringIO()):
+        armar, validar, monstruos, _est = gm.generar(S)
+        armar()
+        validar()
+    T = {}
+    for f in (validar, monstruos):
+        T.update(zip(f.__code__.co_freevars, (c.cell_contents for c in f.__closure__)))
+    OX, OZ, VIS, alto = T["OX"], T["OZ"], T["VISIBLES"], T["HB"]
+    celda = lambda x, z: (int((x - OX) // E), int((z - OZ) // E))
+    mazmorras = [c for (c, _t, _n, _v) in T["MAZMORRAS"]]
+    lejos_de = [c for c in (T["APAR_G"], T["APAR_P"], T["MUNECO"], T["PUEBLO"]) if c]
+    caminos = [(x, z) for z, x in zip(*T["camino"].nonzero())]
+    disco = [(dx, dz) for dx in range(-ARENA, ARENA + 1) for dz in range(-ARENA, ARENA + 1) if dx * dx + dz * dz <= ARENA * ARENA]
+    for m in faltan:
+        todos = existentes + salida
+        comunes = [celda(p["x"], p["z"]) for p in todos if rangos.get(p["tipo"]) == "normal"]
+        jefes = [celda(p["x"], p["z"]) for p in todos if rangos.get(p["tipo"]) != "normal"]
+        mejor = None
+        for c in sorted(VIS):
+            if (T["zona_de_celda"](*c) != m["zona"] or T["camino"][c[1], c[0]] or T["puente"][c[1], c[0]] or T["lava"][c[1], c[0]]
+                    or any(abs(c[0] - a) + abs(c[1] - b) <= LEJOS_BASE for (a, b) in lejos_de)
+                    or any(abs(c[0] - a) + abs(c[1] - b) < LEJOS_MAZMORRA + 4 for (a, b) in mazmorras)
+                    or any(math.hypot(c[0] - a, c[1] - b) < LEJOS_JEFE + 4 for (a, b) in jefes)
+                    or any(math.hypot(c[0] - a, c[1] - b) < LEJOS_MINIJEFE for (a, b) in comunes)
+                    or any(math.hypot(c[0] - a, c[1] - b) < LEJOS_CAMINO for (a, b) in caminos)):       # que no ataque al que va de paso
+                continue
+            h = alto[c[1], c[0]]
+            libre = sum({0: 1.0, 1: 0.7}.get(abs(int(alto[c[1] + dz, c[0] + dx]) - int(h)), 0.0) for (dx, dz) in disco
+                        if (c[0] + dx, c[1] + dz) in VIS and not T["lava"][c[1] + dz, c[0] + dx])
+            if mejor is None or libre > mejor[0]:
+                mejor = (libre, c)
+        if mejor is None:
+            print("sin lugar para", m["id"], "en", m["zona"])
+            continue
+        c = mejor[1]
+        salida.append({"tipo": m["id"], "x": round(c[0] * E + E / 2.0 + OX, 2), "z": round(c[1] * E + E / 2.0 + OZ, 2)})
+        print(m["id"], "en", salida[-1], "· terreno parejo alrededor: %d %%" % round(100.0 * mejor[0] / len(disco)))
+    with open(SALIDA, "w", encoding="utf-8") as f:
+        json.dump(datos, f, ensure_ascii=False, indent=1)
+
+
 def main():
     gm = _generador()
     E = gm.E
@@ -204,4 +272,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    agregar_jefes() if "--agrega" in sys.argv[1:] else main()

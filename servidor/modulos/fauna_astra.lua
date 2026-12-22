@@ -139,7 +139,9 @@ function F.crear(indice, extra, fichas, ticks, eventos)
               end
               if f.dueno == id and entrada.gen == f.gen and type(entrada.x) == "number"
                   and type(entrada.z) == "number" and distancia(entrada,p) <= 18^2 then
-                local paso = (datos.velocidad or 3) * 1.8 * math.min(1,(t-(f.mov or t-2))/ticks) + 0.45
+                -- "impulso": lo más rápido que van los que saltan o embisten (León del Alba); los demás, según su velocidad
+                local rapidez = math.max((datos.velocidad or 3) * 1.8, datos.impulso or 0)
+                local paso = rapidez * math.min(1,(t-(f.mov or t-2))/ticks) + 0.45
                 if distancia(entrada,f) <= paso^2 then
                   f.x, f.z, f.mov = entrada.x, entrada.z, t
                 end

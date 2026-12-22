@@ -6,7 +6,7 @@ const TONOS := {
 	"carnero_rayo":"fff453","dragon_fuego_anciano":"ff5726",
 	"lince_salvaje":"c4ff56","lobo_alfa":"ff9628","jabali_bravo":"ff462e",
 	"aguila_cumbres":"ffbe28","hiena_carronera":"ffd63c","armadillo_acorazado":"ff7832",
-	"cangrejo_ermitano":"78f0ff","pantera_selva":"96ff5a"
+	"cangrejo_ermitano":"78f0ff","pantera_selva":"96ff5a","leon_alba":"ffb23c"
 }
 var material := ShaderMaterial.new()
 var fragmentos: MultiMeshInstance3D

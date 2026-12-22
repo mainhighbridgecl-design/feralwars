@@ -48,4 +48,16 @@ assert(s.fauna[0].hp==100 and s.fauna[0].gen==26)
 s.bg={}
 golpe("a",70,26)
 assert(s.fauna[0].hp==100)
+-- "impulso": los que saltan o embisten (León del Alba) se mueven más rápido que su paso; el servidor los sigue
+for _,impulso in ipairs({false,20}) do
+  local rapida = fauna.crear({monstruos={{tipo="leon",x=0,z=0}}},{},
+    {monstruos={{id="leon",vida=100,velocidad=3.8,reaparece=2,impulso=impulso or nil}}},10)
+  local c = {x=1,z=0,ko=0}
+  local m = {tick=2,jugadores={c=c}}
+  for k=0,6 do                                              -- 8,8 bloques en 0,8 s, con una consulta cada 0,2 s
+    m.tick = 2+k*2
+    rapida.recibir(m,"c",c,70,{v=1,n=1,zona={{i=0,tipo="leon",gen=2,x=math.min(8.8,k*2.2),z=0}}},0,premio)
+  end
+  assert((m.fauna[0].x==8.8)==(impulso==20))
+end
 print("FAUNA OK")

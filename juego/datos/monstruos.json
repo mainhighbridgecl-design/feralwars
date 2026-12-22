@@ -1756,6 +1756,28 @@
    "vida": 22600,
    "ataque": 629,
    "exp": 23563
+  },
+  {
+   "id": "leon_alba",
+   "nombre": "León del Alba",
+   "zona": "c_desierto",
+   "zonas": [
+    "c_desierto"
+   ],
+   "nivel": 65,
+   "rango": "jefe",
+   "agresivo": true,
+   "velocidad": 3.8,
+   "alto": 5.0,
+   "radio": 1.3,
+   "alcance": 2.9,
+   "enfriamiento": 2.0,
+   "reaparece": 600,
+   "kit": "leon_alba",
+   "impulso": 20.0,
+   "vida": 65380,
+   "ataque": 680,
+   "exp": 66700
   }
  ]
 }

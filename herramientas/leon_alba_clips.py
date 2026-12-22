@@ -342,6 +342,25 @@ def p_correr(t):
                boca=12 + 7*math.cos(TAU*(u - .10)), hombros={l: paleta(u - FASE_COR['F' + l], AP_COR, .10, .19, .6) for l in 'DI'}, respira=.5 - .5*fl, cola=(13 - .80*(gx + cx + gr), 0, 4, u), melena=(3.0, u*2, -5 + 4*math.sin(TAU*(u + .2))),
                rayos=(.04 + .04*fl, -.16, .96, 24 + 3*ca), orejas=(28, 28), viento=V_COR)
 
+T_TRO, A_TRO, AP_TRO = .60, .50, .44; V_TRO = 2*A_TRO/(AP_TRO*T_TRO)
+FASE_TRO = dict(FD=0.0, TI=.03, FI=.50, TD=.53)
+def p_trotar(t):
+    """Trota: va de a dos patas cruzadas, rebota poco y lleva la cabeza baja y quieta, mirando a la presa."""
+    u = t/T_TRO; q = {k: paso(u - f, A_TRO*(1 if k[0] == 'F' else .98), .26 if k[0] == 'F' else .19, AP_TRO, k[0] == 'T', 34, 82 if k[0] == 'F' else 60) for k, f in FASE_TRO.items()}
+    for k in q: q[k] = sumar(q[k], x=(-.10 if k[1] == 'D' else .10), z=.04)
+    a, a2 = (lambda f: seno(u, 1, f)), (lambda f: seno(u*2, 1, f))
+    return con(patas=q, cuerpo=(.022*a(.05), -.150 + .042*a2(.10), .015*a2(.3)), giro=(2 + 1.3*a2(.05), 2.2*a(.10), 1.6*a(.02)), cintura=(-1.0*a2(-.02), -2.8*a(.06), -1.4*a(-.04)), grupa=(-1.2*a2(-.08), -3.6*a(.02), -3.4*a(-.08)),
+               cuello=(19 + 2.2*a2(.30), -1.6*a(.04), 0), cabeza=(-17 - 2.4*a2(.40), -1.0*a(-.02), 0), boca=9 + 4*a2(.15), hombros={l: paleta(u - FASE_TRO['F' + l], AP_TRO, .095, .16) for l in 'DI'},
+               respira=.5 + .5*a2(.2), cola=(7, 6*a(-.25), 6, u), melena=(2.5, u*2, -2 + 2*a2(.35)), rayos=(.02 + .02*a2(.2), -.07, .98, 9 + 2*a2(.3)), orejas=(16, 16), viento=V_TRO)
+
+T_GUA = 2.8
+def p_guardia(t):
+    """En guardia, entre un ataque y otro: agazapado, carga el peso de un hombro al otro, gruñe con los ojos encendidos y azota la cola."""
+    u = t/T_GUA; a, a2 = (lambda f: seno(u, 1, f)), (lambda f: seno(u*2, 1, f)); d, i = max(0, a(0)), max(0, -a(0))
+    q = dict(FD=pata(.10, 0, .20, 5*i), FI=pata(-.10, 0, .02, 5*d), TD=pata(.08, 0, -.26, 12), TI=pata(-.08, 0, .06, 8))
+    return con(patas=q, cuerpo=(.055*a(0), -.27 - .020*a2(.1), -.05 + .02*a2(.2)), giro=(5 + .8*a2(.1), 1.5*a(.05), -1.6*a(0)), cintura=(-2, -1.5*a(0), 0), grupa=(-3, -2*a(-.05), 1.8*a(-.05)), cuello=(21 + 1.5*a2(.2), -2.5*a(.02), 0), cabeza=(-17 - 1.2*a2(.25), -1.5*a(.0), 1.5*a(.1)),
+               boca=11 + 5*a2(.15), hombros=dict(D=(.13 + .05*d - .02*i, -.03), I=(.13 + .05*i - .02*d, -.03)), respira=.5 + .6*a2(0), cola=(3, 20*a2(-.1), 9, u*2), melena=(2.0, u*2, 4 + 1.5*a2(.1)), orejas=(24 + 2*a2(.3), 24 - 2*a2(.3)), rayos=(.04 + .03*a2(.1), -.03, 1, 5), furia=.50 + .10*a2(.1))
+
 T_ACE, A_ACE, AP_ACE = 2.2, .36, .70; V_ACE = 2*A_ACE/(AP_ACE*T_ACE)
 def p_acechar(t):
     """Acecha: la panza casi en el piso, las paletas asoman por encima del lomo, la cabeza quieta y clavada en la presa."""
@@ -430,12 +449,12 @@ def p_muerte(t):
                cola_fuerza=1 - .955*ps(1.10, 1.75), llama=1 - .30*ps(1.9, 3.2), melena=(1.6*(1 - ps(1.2, 2.0)), t/T_MUE*3, -3*ps(.8, 1.2)), rayos=(-.05*ps(.3, 1.0), -.06*ps(.6, 1.1), 1, 0), arco=max(.002, 1 - ps(1.05, 1.85)*(1.0) + .12*ar(1.05, 1.85)*math.sin(TAU*9*t)), motas=1 - ps(1.4, 2.4), caen=(.98, .038, 2.75))
 
 
-CLIPS = [('Idle_loop', T_IDLE, p_idle), ('Vigilar_loop', T_VIG, p_vigilar), ('Sacudir_melena', T_SAC, p_sacudir), ('Caminar_loop', T_CAM, p_caminar), ('Correr_loop', T_COR, p_correr), ('Acechar_loop', T_ACE, p_acechar),
+CLIPS = [('Idle_loop', T_IDLE, p_idle), ('Vigilar_loop', T_VIG, p_vigilar), ('Sacudir_melena', T_SAC, p_sacudir), ('Caminar_loop', T_CAM, p_caminar), ('Correr_loop', T_COR, p_correr), ('Trotar_loop', T_TRO, p_trotar), ('Guardia_loop', T_GUA, p_guardia), ('Acechar_loop', T_ACE, p_acechar),
          ('Zarpazo_D', T_ZAR, lambda t: p_zarpazo(t, 1)), ('Zarpazo_I', T_ZAR, lambda t: p_zarpazo(t, -1)), ('Salto_de_caza', T_SAL, p_salto), ('Rugido', T_RUG, p_rugido), ('Muerte', T_MUE, p_muerte)]
 
 def animar(m, solo=None):
     from leon_alba_ataques import ATAQUES
     e = Esqueleto(m); ine = Inercia(e)
     for n, T, f, *fps in [*CLIPS, *ATAQUES]:
-        if solo is None or n in solo: hornear(m, e, ine, n, T, f, fps[0] if fps else 60 if n in ('Correr_loop', 'Zarpazo_D', 'Zarpazo_I', 'Salto_de_caza') else 30)
+        if solo is None or n in solo: hornear(m, e, ine, n, T, f, fps[0] if fps else 60 if n in ('Correr_loop', 'Trotar_loop', 'Zarpazo_D', 'Zarpazo_I', 'Salto_de_caza') else 30)
     return e
