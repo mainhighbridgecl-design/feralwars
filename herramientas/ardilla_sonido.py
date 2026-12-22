@@ -3,7 +3,7 @@
 Lo usa ardilla_video.py junta. También sirve para sacar un efecto suelto: python3 herramientas/ardilla_sonido.py efecto salida.wav nombre
 Para el juego: python3 herramientas/ardilla_sonido.py juego   (un .ogg por animación en juego/audio/efectos/ardilla_*.ogg)
 """
-import math, os, subprocess, sys
+import json, math, os, subprocess, sys
 import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI); sys.path.insert(0, os.path.join(AQUI, 'audio'))
 from sinte import *
@@ -189,6 +189,8 @@ def sueltos():
                 cae=junto((madera(660, .11), 0, .6), (golpe_seco(200, 90, .10, .6, 1500), 0, .4), (madera(800, .08), .26, .18)), tapa=junto((golpe_seco(230, 120, .12, .5, 1200), 0, .6), (madera(740, .10), 0, .4), (tin(1860, .4), .01, .14), (chillido(900, 800, .07), .03, .12)),
                 cola=junto((cachetada(), 0, .6), (pum(160, 70, .22), 0, .5), (resorte(190, .5), .04, .14)), contenta=junto((chillido(1250, 1650, .11), 0, .4), (chillido(1250, 1650, .11), .13, .4)), tierra=tierra)
 
+SUELTOS_DB = dict(pega=-5, pega_chica=-8, cola=-5, tapa=-6, cae=-8)          # los que van por Son.ef: su volumen en indice.json
+
 def para_juego(carpeta):
     """Un .ogg por animación, calzado con sus movimientos (juego3d/combate/ardilla_bellotera.gd lo larga junto con el clip), y los golpes sueltos."""
     global JUEGO
@@ -201,7 +203,10 @@ def para_juego(carpeta):
     for n, y in sueltos().items(): hechos[n] = (y, .85)
     for n, (y, v) in hechos.items():
         y = paso_alto(y, 45); u = np.nonzero(np.abs(y) > np.abs(y).max()*10**(-52/20))[0]; y = y[:u[-1] + 1]; f = min(int(.03*SR), len(y)); y = y.copy(); y[-f:] *= np.linspace(1, 0, f); y = np.tanh(y/np.abs(y).max()*1.6)/np.tanh(1.6)*v; guardar(y, os.path.join(carpeta, f'ardilla_{n}.ogg'), calidad=3); hechos[n] = round(len(y)/SR, 2)
-    return hechos
+    volumenes(os.path.join(carpeta, 'indice.json')); return hechos
+
+def volumenes(ind):
+    d = json.load(open(ind, encoding='utf-8')); d['volumen_db'].update({f'ardilla_{n}': v for n, v in SUELTOS_DB.items()}); open(ind, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=1))
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['pista']: import ardilla_video as A; guardar(pista(A.ESCENAS, A.FPS), sys.argv[2])

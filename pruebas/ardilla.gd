@@ -395,8 +395,38 @@ func _comprobar() -> void:
 	actor.ko = true
 	await _espera_cuadros(6)
 	_ok(kit._gracia == "Baila" and vecina._kit._gracia == "Baila", "baila (%s) y la de al lado también (%s)" % [kit._gracia, vecina._kit._gracia])
+	var otra_mas := _otra(Vector3(-1.5, 0, 0), 0.0)            # una tercera que venía peleando y se entera un poco después
+	await _espera_cuadros(20)
+	otra_mas._kit._festejar(true)
+	await _espera_cuadros(60)
+	var corridas := []
+	var suenan := 0
+	for k in [kit, vecina._kit, otra_mas._kit]:
+		corridas.append(k.anim.current_animation_position)
+		suenan += 1 if not k._muda else 0
+	_ok(corridas.max() - corridas.min() < 0.08 and suenan == 1, "las tres al mismo compás (%s) y con una sola música (%d)" % [str(corridas), suenan])
 	actor.ko = false
 	_sin_otras()
+	print("pasa cerca el Ratón ladrón:")
+	_nuevo_leon()
+	kit = leon._kit
+	actor.colocar(_piso(centro + Vector3(0, 0, 12.0)))
+	leon._espera = 99.0
+	kit._dejar_gracia()
+	kit._desconfia = 99.0
+	kit._descanso = 99.0
+	var raton := _criatura("raton_ladron", Vector3(-3.0, 0, 0.5), 1.5)
+	var vio := ""
+	for i in 90:
+		await get_tree().process_frame
+		if vio == "" and kit._objetivo != null:
+			vio = kit._gracia
+	var al_raton: Vector3 = raton.global_position - leon.global_position
+	var falta := absf(wrapf(atan2(al_raton.x, al_raton.z) - leon._modelo.rotation.y, -PI, PI))
+	_ok(vio != "" and (falta < 0.6 or vio == "Se_esconde"), "lo ve (%s) y se da vuelta hacia él (le faltan %.1f°)" % [vio, rad_to_deg(falta)])
+	raton.free()
+	await _espera_cuadros(200)
+	_ok(kit._objetivo == null or not is_instance_valid(kit._objetivo) or kit._gracia != "", "si el ratón desaparece, sigue con lo suyo (%s)" % kit._gracia)
 	print("como la ven los demás jugadores (réplica):")
 	_nuevo_leon()
 	kit = leon._kit
@@ -514,6 +544,23 @@ func _otra(p: Vector3, giro: float) -> Node3D:
 	return o
 
 
+## Otro monstruo cualquiera para la escena.
+func _criatura(id: String, p: Vector3, giro: float) -> Node3D:
+	for f in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos:
+		if f.id == id:
+			var o := Monstruo.new()
+			arena.add_child(o)
+			o.mundo = arena
+			o.jugador = actor
+			o.capa = control
+			o.preparar(f, _piso(centro + p))
+			o._angulo = giro
+			o._modelo.rotation.y = giro
+			o._espera = 99.0
+			return o
+	return null
+
+
 func _sin_otras() -> void:
 	for o in otras:
 		if is_instance_valid(o):
@@ -624,7 +671,7 @@ func _camara(foco: Vector3, giro: float, altura: float, d: float, giro2 := INF, 
 
 
 ## Pegada al hombro del gato: él queda de borde y ella se ve grande. lado > 0 = por el hombro derecho.
-func _sobre_hombro(lado := 0.62, atras := 0.55, alto := 1.16, ancho := 36.0) -> void:
+func _sobre_hombro(lado := 1.2, atras := 0.55, alto := 1.3, ancho := 36.0) -> void:
 	_desde_el_jugador(false)
 	fija = {"lado": lado, "atras": atras, "alto": alto, "fov": ancho}
 
@@ -638,7 +685,7 @@ func _seguir(dt: float, _corte_ := false) -> void:
 		d.y = 0.0
 		d = d.normalized()
 		var der := Vector3(-d.z, 0, d.x)
-		var ve_a: Vector3 = leon.global_position + Vector3(0, 0.66, 0) - der * 0.12 * signf(fija.lado)
+		var ve_a: Vector3 = leon.global_position + Vector3(0, 0.66, 0) - der * 0.30 * signf(fija.lado)
 		fija["foco"] = ve_a if not fija.has("foco") else (fija.foco as Vector3).lerp(ve_a, 1.0 - exp(-7.0 * dt))
 		cam.position = actor.global_position + der * float(fija.lado) - d * float(fija.atras) + Vector3(0, float(fija.alto), 0)
 		cam.look_at(fija.foco)
@@ -699,13 +746,16 @@ func _escenas() -> void:
 	# te sigue con la mirada: el gato le da vuelta alrededor
 	_escena("Te sigue con la mirada", Vector3(0, 0, 0), 0.0)
 	_gato(-52.0, 2.5)
-	_sobre_hombro(0.62, 0.62, 1.2, 38.0)
-	await _toma_de(3.7, func(t: float) -> void:
+	leon._kit.anim.seek(3.15, true)
+	leon._kit._atenta = 1.0
+	leon._kit._yaw = -0.8
+	_sobre_hombro()
+	await _toma_de(3.35, func(t: float) -> void:
 		leon._kit._desconfia = 99.0
 		var v: Vector3 = actor.global_position - leon.global_position
 		v.y = 0.0
 		var r := v.length()
-		_andar((v.normalized().rotated(Vector3.UP, PI * 0.5) + v.normalized() * (2.5 - r) * 2.0).normalized() * (0.62 if t > 0.55 and t < 3.0 else 0.0))
+		_andar((v.normalized().rotated(Vector3.UP, PI * 0.5) + v.normalized() * (2.5 - r) * 2.0).normalized() * (0.66 if t > 0.35 and t < 2.75 else 0.0))
 		actor._angulo = atan2(-v.x, -v.z)
 		actor.modelo.rotation.y = actor._angulo)
 	# desconfía y se esconde... casi
@@ -718,6 +768,27 @@ func _escenas() -> void:
 		_andar(-hombro.global_basis.z * (1.0 if (t > 0.2 and t < 0.72) or (t > 2.4 and t < 2.55) else 0.0))
 		if t > 0.85 and k._gracia == "" and t < 1.4:
 			k._empezar_gracia("Se_esconde", 0.1, ["Sale"]))
+	# el Ratón ladrón pasa por ahí
+	_escena("Si pasa el Ratón ladrón, cuida su bellota", Vector3(0.25, 0, -0.55), 5.0)
+	leon._kit._empezar_gracia("Carino", 0.0)
+	leon._kit._tg = 0.6
+	leon._kit.anim.seek(0.6, true)
+	var raton := _criatura("raton_ladron", Vector3(-3.0, 0, 0.40), 1.5)
+	raton._espera = 0.0
+	raton._destino = _piso(centro + Vector3(4.6, 0, 0.40))
+	_gato(180.0, 14.0)
+	_camara(Vector3(0.05, 0.60, -0.1), -8.0, 15.0, 3.3, 10.0, 2.9)
+	var avisado := [false]
+	await _toma_de(4.7, func(t: float) -> void:
+		var k = leon._kit
+		k._desconfia = 99.0
+		k._t_ladron = 99.0
+		if t > 1.2 and not avisado[0]:
+			avisado[0] = true
+			k._dejar_gracia()
+			k._objetivo = raton
+			k._empezar_gracia("Te_vio", 0.06, ["Vigila"], true))
+	raton.free()
 	# durmiendo
 	_escena("Está durmiendo: despacito...", Vector3(0, 0, 0.4), 25.0)
 	leon._kit._empezar_gracia("Duerme", 0.0)
@@ -755,7 +826,7 @@ func _escenas() -> void:
 	# resortera, por encima del hombro del gato
 	_escena("Resorterazo", Vector3(0, 0, -1.2), 0.0, true)
 	_gato(0.0, 1.7)
-	_sobre_hombro(0.66, 0.5, 1.12, 36.0)
+	_sobre_hombro()
 	leon._kit._empezar("resorterazo")
 	await _toma_de(4.0, func(_t: float) -> void:
 		var k = leon._kit
@@ -767,7 +838,7 @@ func _escenas() -> void:
 	# cachetes: se los llena de cerca y los escupe vistos por el jugador
 	_escena("Ráfaga de cachetes", Vector3(0.95, 0, 0.1), -14.0, true)
 	_gato(-2.0, 2.7, centro + Vector3(-0.2, 0, -4))
-	_sobre_hombro(0.70, 0.35, 1.05, 34.0)
+	_sobre_hombro(1.2, 0.35, 1.15, 34.0)
 	leon._kit._empezar("rafaga")
 	await _toma_de(1.35, func(_t: float) -> void:
 		actor.entrada = Vector2.ZERO
@@ -811,7 +882,7 @@ func _escenas() -> void:
 	# para atrás, disparando
 	_escena("Voltereta", Vector3(0, 0, 0.9), 0.0, true)
 	_gato(0.0, 2.1)
-	_camara(Vector3(0, 0.75, 0.25), 74.0, 8.0, 5.0, 62.0, 4.7)
+	_camara(Vector3(0, 0.75, 0.1), 74.0, 8.0, 4.6, 62.0, 4.2)
 	leon._kit._empezar("voltereta")
 	await _toma_de(2.7, func(_t: float) -> void:
 		leon._kit._pausa = 99.0
@@ -853,7 +924,10 @@ func _escenas() -> void:
 	# un golpe fuerte
 	_escena("Un golpe fuerte la manda a volar", Vector3(0, 0, 0.3), 0.0, true)
 	_gato(0.0, 1.6)
-	_camara(Vector3(0, 0.62, -0.1), 56.0, 9.0, 4.2, 34.0, 3.1)
+	_camara(Vector3(0, 0.62, -0.3), 64.0, 9.0, 4.2, 50.0, 3.7)
+	leon.vida_max = 180.0
+	leon.vida = 180.0
+	leon._kit._vida_antes = 180.0
 	var vuela := [false]
 	await _toma_de(3.0, func(t: float) -> void:
 		leon._kit._pausa = 99.0
@@ -861,12 +935,11 @@ func _escenas() -> void:
 		actor.entrada = Vector2.ZERO
 		if t > 0.3 and not vuela[0]:
 			vuela[0] = true
-			actor.atacar()
-			leon.recibir_golpe(130))
+			actor.atacar())
 	# la derrotan
 	_escena("", Vector3(0, 0, 0), -90.0, true)
 	_gato(-90.0, 1.35)
-	_camara(Vector3(0.22, 0.42, 0.05), 28.0, 11.0, 4.2, 56.0, 2.3)
+	_camara(Vector3(0.30, 0.42, 0.05), 28.0, 12.0, 4.2, 50.0, 2.0)
 	leon.vida = 20.0
 	leon._kit._vida_antes = 20.0
 	leon._kit._duele = 0.5
@@ -877,7 +950,6 @@ func _escenas() -> void:
 		if t > 0.35 and not fin[0]:
 			fin[0] = true
 			actor.atacar()
-			leon.recibir_golpe(400)
 		if t > 1.4 and t < 2.4:
 			_andar(Vector3(-1, 0, 0.3).normalized()))
 	# y si te ganan...

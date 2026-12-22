@@ -137,6 +137,11 @@
   "raton_herido_1": -11,
   "raton_herido_2": -11,
   "raton_herido_3": -11,
-  "raton_paso": -20
+  "raton_paso": -20,
+  "ardilla_pega": -5,
+  "ardilla_pega_chica": -8,
+  "ardilla_cola": -5,
+  "ardilla_tapa": -6,
+  "ardilla_cae": -8
  }
 }

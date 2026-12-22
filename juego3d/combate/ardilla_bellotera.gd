@@ -5,7 +5,8 @@ extends Node3D
 ## En calma (no es agresiva) pasea a saltitos y cada tanto hace una de sus gracias: roe, le hace cariño a su bellota, la entierra y se
 ## arrepiente, busca en la cola, se le para la mariquita en la nariz. A veces está durmiendo, sobre todo de noche: si te acercas se
 ## despierta de un salto. Te sigue con la mirada, y si te arrimas mucho desconfía: te clava los ojos, retrocede apuntándote o se
-## esconde (y se le ve la cola). Si a una le pegan, las de al lado se asustan; si te ganan, bailan todas.
+## esconde (y se le ve la cola). Si pasa cerca el Ratón ladrón (el del cartel de «Se busca» que lleva en la cola), abraza su bellota y no
+## le saca los ojos de encima. Si a una le pegan, las de al lado se asustan; si te ganan, bailan todas al mismo compás.
 ## Peleando:
 ##   bellotazo    el golpe normal (lo maneja monstruo3d.gd con su aviso): gira y pega con la cola como martillo
 ##   resorterazo  de lejos: apunta casi un segundo y dispara una bellota
@@ -28,6 +29,8 @@ const Luz := preload("res://juego3d/combate/luces_suaves.gd")
 const FACETADO := preload("res://juego3d/materiales/facetado.gdshader")
 const SUELTAS := "res://arte3d/monstruos/ardilla_bellotera/%s.glb"
 const VOZ := "res://juego/audio/efectos/ardilla_%s.ogg"
+const VOL := -3.5                    # para que suene a la par de los demás monstruos
+const LADRON := "raton_ladron"
 
 const AVISO := Color(1.0, 0.40, 0.10, 1.0)
 
@@ -93,7 +96,10 @@ var _gracia := ""                    # lo que hace en calma ("" = nada)
 var _tg := 0.0
 var _dura := 0.0
 var _siguen := []                    # gracias que vienen pegadas a esta
-var _te_mira := false                # esta gracia es para el jugador: se da vuelta hacia él
+var _te_mira := false                # esta gracia es para alguien: se da vuelta hacia él
+var _objetivo: Node3D = null         # para quién es, si no es para el jugador (el Ratón ladrón)
+var _t_ladron := 1.0                 # cada cuánto se fija si anda cerca
+var _muda := false                   # baila con la música de otra
 var _descanso := 3.0
 var _ultima_gracia := ""
 var _desconfia := 0.0                # segundos hasta poder volver a desconfiar del que se acerca
@@ -361,6 +367,11 @@ func _mirar_jugador() -> void:
 		m._mirar(_plano(j.global_position - m.global_position))
 
 
+## De quién se cuida ahora: del ladrón, si es por él, o del jugador.
+func _de_quien() -> Node3D:
+	return _objetivo if _objetivo != null and is_instance_valid(_objetivo) else _jugador()
+
+
 ## Un punto medido en el cuerpo (x al costado, y arriba, z adelante), en el mundo.
 func _en(p: Vector3) -> Vector3:
 	return modelo.global_transform * p
@@ -458,7 +469,7 @@ func _suena(clip: String, db := -7.0) -> void:
 		_voz.position.y = 0.6
 		add_child(_voz)
 	_voz.stream = load(ruta)
-	_voz.volume_db = db
+	_voz.volume_db = db + VOL
 	_voz.pitch_scale = maxf(0.05, anim.speed_scale)
 	_voz.play()
 
@@ -814,6 +825,14 @@ func _calma(delta: float) -> void:
 	if d < 2.9 and _desconfia <= 0.0:
 		_desconfiar()
 		return
+	_t_ladron -= delta
+	if _t_ladron <= 0.0:
+		_t_ladron = randf_range(0.7, 1.4)
+		var l := _ladron_cerca(7.5) if _lejos < 26.0 else null
+		if l != null:
+			_t_ladron = randf_range(16.0, 32.0)
+			_cuidarse_de(l)
+			return
 	var j := _jugador()
 	if d < 4.5 and _v < 0.15 and _por_atras(j):               # la tienes atrás: se da vuelta a mirarte
 		var a := atan2(j.global_position.x - m.global_position.x, j.global_position.z - m.global_position.z)
@@ -852,6 +871,7 @@ func _empezar_gracia(cual: String, mezcla := 0.22, siguen := [], a_ti := false) 
 	_ultima_gracia = cual
 	_siguen = siguen
 	_te_mira = a_ti
+	_muda = false
 	_tg = 0.0
 	_cerca = 0.0
 	_dura = float(GRACIAS[cual][0]) * (randf_range(0.8, 2.0) if cual == "Duerme" else 1.0)
@@ -866,6 +886,8 @@ func _dejar_gracia() -> void:
 	_gracia = ""
 	_siguen = []
 	_te_mira = false
+	_objetivo = null
+	_muda = false
 	_descanso = randf_range(3.0, 9.0)
 	_calla()
 
@@ -877,7 +899,9 @@ func _seguir_gracia(delta: float) -> void:
 		_dejar_gracia()
 		return
 	if _te_mira and _tg < _dura - 0.6:
-		_mirar_jugador()
+		var q := _de_quien()
+		if q != null:
+			m._mirar(_plano(q.global_position - m.global_position))
 	match _gracia:
 		"Duerme":
 			if int(_tg / 4.0) != int(t0 / 4.0):
@@ -890,9 +914,10 @@ func _seguir_gracia(delta: float) -> void:
 		"Baila":
 			if _tg >= 4.2 and t0 < 4.2 and _dura > 5.0:
 				_poner("Baila", 0.08)
-				_suena("Baila", -3.0)
+				if not _muda:
+					_suena("Baila", -3.0)
 		"Retrocede":
-			var j := _jugador()
+			var j := _de_quien()
 			if j != null:
 				var d := _plano(m.global_position - j.global_position)
 				if d.length() > 0.1 and d.length() < 4.0:
@@ -920,6 +945,29 @@ func _desconfiar() -> void:
 		_empezar_gracia("Te_vio", 0.05, ["Rie"], true)
 
 
+## El Ratón ladrón, si anda por ahí (y no está metido en su humo).
+func _ladron_cerca(r: float) -> Node3D:
+	if not m.is_inside_tree():
+		return null
+	for o in m.get_tree().get_nodes_in_group("monstruos"):
+		if is_instance_valid(o) and o != m and o.global_position.distance_to(m.global_position) < r and str(o.datos.get("id", "")) == LADRON \
+				and o._estado != "ko" and not (o._kit != null and o._kit.get("oculto") == true):
+			return o
+	return null
+
+
+## Anda cerca el ladrón: pega un salto y no le saca los ojos de encima, retrocede apuntándole o esconde la bellota detrás de la cola.
+func _cuidarse_de(quien: Node3D) -> void:
+	_objetivo = quien
+	var r := randf()
+	if r < 0.55:
+		_empezar_gracia("Te_vio", 0.06, ["Vigila"], true)
+	elif r < 0.8:
+		_empezar_gracia("Retrocede", 0.15, ["Vigila"], true)
+	else:
+		_empezar_gracia("Se_esconde", 0.10, ["Sale"])
+
+
 ## Las otras ardillas en calma que tiene cerca.
 func _vecinas(r: float) -> Array:
 	var lista := []
@@ -941,17 +989,35 @@ func _avisar_vecinas() -> void:
 			k._desconfia = randf_range(9.0, 15.0)
 
 
-## Le ganaron al jugador: bailan ella y las que estén cerca.
-func _festejar(con_todas: bool) -> void:
+## La que puso la música, si ya hay una bailando cerca.
+func _quien_baila(r: float) -> Node3D:
+	for o in m.get_tree().get_nodes_in_group("monstruos"):
+		if is_instance_valid(o) and o != m and o._kit != null and o._kit.has_method("_quien_baila") and o._kit._gracia == "Baila" and not o._kit._muda \
+				and o.global_position.distance_to(m.global_position) < r:
+			return o._kit
+	return null
+
+
+## Le ganaron al jugador: bailan ella y las que estén cerca, todas al mismo compás. La música la pone una sola.
+func _festejar(con_todas: bool, guia: Node3D = null) -> void:
 	if _ataque != "":
 		_cortar()
 	_bel = -1.0
 	m._terminar_telegr()
+	if con_todas and guia == null:
+		guia = _quien_baila(9.0)
+	if guia != null:
+		_tono = guia._tono
 	_empezar_gracia("Baila", 0.12)
-	if con_todas:
+	if guia != null:
+		_muda = true
+		_calla()
+		_tg = guia._tg
+		anim.seek(guia.anim.current_animation_position, true)
+	elif con_todas:
 		for k in _vecinas(9.0):
 			if k._gracia != "Duerme":
-				k._festejar(false)
+				k._festejar(false, self)
 
 
 # ------------------------------------------------------------------ le pegan
