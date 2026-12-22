@@ -215,7 +215,10 @@ class Pata:
         g = esq.j['nodes'][esq.idx['P_' + nombres[3]]]
         prim = esq.j['meshes'][g['mesh']]['primitives'][0]
         P = acc(esq.j, esq.b, prim['attributes']['POSITION'])
-        s.P = P
+        # la malla cuelga de P_<garra> con su propia escala (0,035): pasarla al marco de la garra
+        Mp = matriz(np.array(g.get('translation', [0, 0, 0]), float), np.array(g.get('rotation', [0, 0, 0, 1]), float))
+        Mp[:3, :3] = Mp[:3, :3] * np.array(g.get('scale', [1, 1, 1]), float)[None, :]
+        s.P = (Mp @ np.c_[P, np.ones(len(P))].T).T[:, :3]
         s.apoyo = None
 
     def cadena(s, d):
@@ -310,7 +313,7 @@ ANDARES = {
                          centro_del=-0.015, centro_tras=-0.01),
     'Correr_loop': dict(fase={'TD': 0.0, 'TI': 0.09, 'DD': 0.44, 'DI': 0.53}, apoyo=0.36, largo=0.42, alto=0.12,
                         dir=1, alto_cuerpo=None, galope=True, bote=0.028, cabeceo=7.5, balanceo=2.0, guinada=1.5,
-                        vaiven=0.006, cuello=(8.0, 18.0), cola=(5.0, 12.0, 1), alas=7.0, adelanto=0.03, bajar=0.05,
+                        vaiven=0.006, cuello=(8.0, 18.0), cola=(5.0, 12.0, 1), alas=7.0, adelanto=0.03, bajar=0.03,
                         centro_del=-0.03, centro_tras=-0.02),
     'Acecho_loop': dict(fase={'TI': 0.0, 'DI': 0.25, 'TD': 0.5, 'DD': 0.75}, apoyo=0.74, largo=0.20, alto=0.05,
                         dir=1, alto_cuerpo='clip', bote=0.005, bote_f=2, cabeceo=1.0, balanceo=3.2, guinada=2.8,
