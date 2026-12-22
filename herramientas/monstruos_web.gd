@@ -51,7 +51,7 @@ func correr() -> void:
 		if str(m["rango"]) != "normal":
 			mat.set_shader_parameter("brillo_extra", 0.35)
 			mat.set_shader_parameter("fuerza_rim", 0.75)
-		var ruta := "res://arte3d/monstruos/%s/modelo.glb" % str(m.get("modelo", m["id"]))
+		var ruta := "res://arte3d/monstruos/%s/modelo.glb" % str(m.get("malla", m.get("modelo", m["id"])))
 		var n: Node3D = (load(ruta) as PackedScene).instantiate()
 		raiz.add_child(n)
 		raiz.rotation.y = -0.6                      # de tres cuartos, mirando hacia la izquierda

@@ -4,6 +4,9 @@ Cuatro sellos: el ulular grave y con aire de un búho viejo («hu, huuu»), el p
 escalón con cada vela que se apaga: cuando llega abajo, revienta el eclipse. Al volar casi no suena, como los búhos de verdad.
 
 Uso: python3 herramientas/buho_hechicero_sonidos.py <carpeta de salida> [Clip ...]
+     python3 herramientas/buho_hechicero_sonidos.py --juego          los que usa el juego: juego/audio/efectos/buho_*.ogg y su volumen en indice.json
+
+En el juego cada ataque se prepara más lento de lo que pega (PLAN en juego3d/combate/buho_hechicero.gd): acá se corren los sonidos igual.
 """
 import math, os, sys
 import numpy as np
@@ -242,6 +245,40 @@ def hacer(n, reloj=lambda t: t):
     if not b: k = N_(.05); x[-k:] *= np.linspace(1, 0, k)**1.5
     g = GANA.get(n, 0); x = x*10**(g/20); return .88*np.tanh(x/.88) if g > 0 and not b else x
 
+
+# ------------------------------------------------------------------ los del juego
+# ataque: (desde y hasta qué segundo va más lento, a qué velocidad). Igual que PLAN en juego3d/combate/buho_hechicero.gd
+PLAN = dict(Luna=(0, .44, .60), Tres_lunas=(.20, .80, .62), Murcielagos=(0, .50, .75), Mordisco=(.04, .34, .36), Paginas=(0, .50, .75),
+            Rasante=(.08, .46, .55), Lanza_pluma=(.28, .90, .72), Lluvia_de_plumas=(.18, .60, .70), Bombazo=(.40, 1.12, .85))
+CONTACTO, DESPUES = .44, 1.15                                      # su golpe normal: cuándo llega el daño (dura_aviso x .55) y a qué velocidad termina
+def golpe_en(c): return lambda t: t*CONTACTO/c if t <= c else CONTACTO + (t - c)/DESPUES
+def preparado(n):
+    d, h, v = PLAN[n]; w = lambda t: t + max(0, min(t, h) - d)*(1/v - 1)
+    return lambda t: w(h) - (h - t) if h - .20 < t < h else w(t)            # lo que arranca justo antes del tirón va pegado a él
+def a(r): return lambda t: t/r
+def corto(seg, *capas):
+    P = Pista(seg, False)
+    for t, x, v in capas: P.pon(t, x, v)
+    x = P.x*min(.85/np.abs(P.x).max(), 1.6); k = N_(.04); x[-k:] *= np.linspace(1, 0, k)**1.5; return x
+def duele(sem, f): return lambda: corto(.42, (.0, ef.golpe_seco(240, 80, .12, 1.2, 3600), .45), (.01, uh(1.0, f, sem, .23), 1.0), (.03, plumas(.24, 1.0, sem + 1), .7), (.12, tapa(.3, 480 + 20*sem, sem), .6))
+JUEGO = {                                                          # nombre: (cómo se hace, volumen en dB)
+    'buho_plumazo': (lambda: hacer('Plumazo', golpe_en(bc.G_PLU)), -5), 'buho_aletazo': (lambda: hacer('Aletazo', golpe_en(bc.G_ALE)), -5),
+    **{'buho_' + k: (lambda n=n: hacer(n, preparado(n)), db) for k, n, db in (('luna', 'Luna', -5), ('tres_lunas', 'Tres_lunas', -4), ('murcielagos', 'Murcielagos', -5), ('mordisco', 'Mordisco', -4), ('paginas', 'Paginas', -5),
+        ('rasante', 'Rasante', -3), ('lanza', 'Lanza_pluma', -3), ('plumas', 'Lluvia_de_plumas', -3), ('bombazo', 'Bombazo', -2))},
+    **{'buho_' + k: (lambda n=n: hacer(n), db) for k, n, db in (('picada', 'Picada', -4), ('eclipse', 'Eclipse', -2), ('esfuma', 'Desaparecer', -6), ('aparece', 'Aparecer', -7), ('furia', 'Enfurecerse', -2), ('victoria', 'Victoria', -4),
+        ('despega', 'Despegar', -5), ('rayo', 'Rayo_de_luna', -4), ('estrellas', 'Lluvia_de_estrellas', -2), ('aterriza', 'Aterrizar', -6), ('derribado', 'Derribado', -3),
+        ('leer', 'Leer', -14), ('escribir', 'Escribir', -14), ('dormita', 'Dormitar', -15), ('vela', 'Encender_vela', -13), ('acicala', 'Acicalarse', -15))},
+    'buho_sorpresa': (lambda: hacer('Sorpresa', a(1.2)), -8), 'buho_muere': (lambda: hacer('Muerte', a(1.12)), -1), 'buho_se_queja': (lambda: hacer('Impacto_aire', a(1.25)), -9),
+    'buho_herido_1': (duele(4, 190), -9), 'buho_herido_2': (duele(5, 172), -9), 'buho_herido_3': (duele(6, 208), -9),
+    'buho_paso': (lambda: corto(.40, (0, garra(1.2, 6), .9), (.04, tunica(.20, .8, 8), .8), (.19, garra(1.2, 7), .9), (.23, tunica(.18, .7, 9), .7)), -19)}
+def para_el_juego():
+    import json
+    from sinte import guardar
+    base = os.path.join(os.path.dirname(AQUI), 'juego', 'audio', 'efectos'); ind = os.path.join(base, 'indice.json'); d = json.load(open(ind, encoding='utf-8'))
+    for n, (f, db) in JUEGO.items(): x = f(); guardar(x, os.path.join(base, n + '.ogg')); d['volumen_db'][n] = db; print('%-18s %.2f s  pico %.2f  rms %.3f  %d dB' % (n, len(x)/SR, np.abs(x).max(), float(np.sqrt((x**2).mean())), db))
+    with open(ind, 'w', encoding='utf-8') as f: json.dump(d, f, ensure_ascii=False, indent=1)
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--juego': para_el_juego(); sys.exit()
     sal = sys.argv[1]; os.makedirs(sal, exist_ok=True)
     for n in sys.argv[2:] or SON: x = hacer(n); escribir(x, os.path.join(sal, n + '.wav')); print('%-18s %.2f s  pico %.2f  rms %.3f' % (n, len(x)/SR, np.abs(x).max(), float(np.sqrt((x**2).mean()))))

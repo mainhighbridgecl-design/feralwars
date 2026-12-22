@@ -105,7 +105,8 @@ var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos
 # ataques. Usan facetado.gdshader en vez del de vóxeles y no llevan los saltitos ni las inclinaciones de los demás.
 # Los comunes, que se ven de a muchos, parten de criatura_comun.gd (la ardilla es anterior y trae lo suyo).
 const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron": "res://juego3d/combate/raton_ladron.gd",
-		"ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd", "mapache": "res://juego3d/combate/ardilla_bellotera.gd"}
+		"ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd", "mapache": "res://juego3d/combate/ardilla_bellotera.gd",
+		"buho": "res://juego3d/combate/buho_hechicero.gd"}
 var _kit: Node = null
 var renacido := false             # reaparece en su lugar después de derrotado (monstruos.gd): el kit puede hacer su entrada
 
@@ -132,7 +133,7 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 	add_child(_pivote)
 	# Elegir antes de instanciar evita mantener dos modelos hasta el fin del cuadro.
 	var ligero := "res://arte3d/monstruos_bajo/%s/modelo.glb" % _id_modelo()
-	if calidad_actual>=3 and ResourceLoader.exists(ligero):
+	if calidad_actual>=3 and not d.has("kit") and ResourceLoader.exists(ligero):      # los de kit traen su malla liviana adentro
 		_poner_modelo(ligero,true)
 	else:
 		_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % _id_modelo(),false)
@@ -227,9 +228,10 @@ func _poner_modelo(ruta: String, es_bajo: bool) -> void:
 	_pivote.add_child(_modelo)
 
 
-## Las variantes del centro usan el modelo de otro monstruo ("modelo" en monstruos.json).
+## Las variantes del centro usan el modelo de otro monstruo ("modelo" en monstruos.json: también decide qué material sueltan). "malla": se ven
+## con otro, porque el de su base cambió (el Búho del Rey y el nival siguen siendo el búho de cajas).
 func _id_modelo() -> String:
-	return str(datos.get("modelo", datos.get("id", "")))
+	return str(datos.get("malla", datos.get("modelo", datos.get("id", ""))))
 
 
 ## CalidadAuto lo llama (grupo "monstruos"). 0-1 = sombra y animación · 2 = sin sombra ·
@@ -251,7 +253,7 @@ func poner_calidad(n: int) -> void:
 	var ruta_bajo := "res://arte3d/monstruos_bajo/%s/modelo.glb" % _id_modelo()
 	if _modelo != null and is_instance_valid(_modelo):
 		var es_bajo: bool = _modelo.get_meta("es_bajo", false)
-		if n >= 3 and not es_bajo and ResourceLoader.exists(ruta_bajo):
+		if n >= 3 and not es_bajo and not datos.has("kit") and ResourceLoader.exists(ruta_bajo):
 			_poner_modelo(ruta_bajo, true)
 		elif n < 3 and es_bajo:
 			_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % _id_modelo(), false)
@@ -388,7 +390,8 @@ func _caer() -> void:
 func _atacar() -> void:
 	_enfriamiento = float(datos["enfriamiento"]) * mult_cadencia_estados / mult_furia
 	_t_telegr = 0.0
-	_dur_telegr = 0.75 if _es_jefe() else 0.45
+	var suyo = _kit.get("dura_aviso") if _kit != null else null
+	_dur_telegr = float(suyo) if suyo != null else (0.75 if _es_jefe() else 0.45)
 	_golpe_pendiente = true
 	if _kit != null:
 		_kit.al_atacar(_dur_telegr * CONTACTO)
@@ -567,7 +570,8 @@ func _process(delta: float) -> void:
 				_espera = randf_range(1.5, 4.0)
 				return
 			objetivo = _destino
-			rapidez *= 0.5
+			var paseo = _kit.get("v_paseo") if _kit != null else null      # los de kit pueden pasear a su propio paso
+			rapidez = float(paseo) * mult_estados if paseo != null else rapidez * 0.5
 	if not puede_mover_estados:
 		_animar(false)
 		return
@@ -702,7 +706,7 @@ func _actualizar_telegr(delta: float) -> void:
 				b *= 0.35                                 # los facetados son más claros: con todo el brillo no se ve el gesto
 			_mat.set_shader_parameter("brillo_extra", b)
 		if _kit == null:
-			var vuelo := _id_modelo() in ["buho","cuervo","gaviota","murcielago"]
+			var vuelo := _id_modelo() in ["buho_antiguo","cuervo","gaviota","murcielago"]
 			var fuerza := 1.0 if _es_jefe() else 0.6
 			_modelo.rotation.x = fuerza*(-0.17*carga+0.25*golpe)
 			_modelo.rotation.z = fuerza*(0.08*carga-0.11*golpe)
@@ -774,7 +778,7 @@ func _terminar_telegr() -> void:
 	if _mat != null:
 		_mat.set_shader_parameter("brillo_extra", 0.13 if _es_jefe() else 0.0)
 	_apagar_luz_ataque()
-	if _pivote != null:
+	if _pivote != null and _kit == null:                  # el pivote de los de kit es asunto suyo (el Búho hechicero lo usa para volar)
 		_pivote.position = Vector3.ZERO
 
 

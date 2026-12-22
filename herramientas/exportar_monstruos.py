@@ -40,7 +40,7 @@ MONSTRUOS = [
     ("raton_ladron", "Ratón ladrón", md.raton_ladron, "bosque", 1, "normal", False, 2.6),
     ("ardilla_bellotera", "Ardilla bellotera", md.ardilla_bellotera, "bosque", 3, "normal", False, 2.8),
     ("erizo", "Erizo", md.erizo, "bosque", 6, "normal", True, 1.8),
-    ("buho", "Búho", md.buho, "bosque", 10, "minijefe", True, 2.2),
+    ("buho", "Búho hechicero", md.buho, "bosque", 10, "minijefe", True, 2.2),
     ("cuervo", "Cuervo", md.cuervo, "pueblo", 5, "normal", True, 2.8),
     ("rata_granero", "Rata de granero", md.rata_granero, "pueblo", 8, "normal", True, 2.6),
     ("mapache", "Mapache Chatarrero", md.mapache, "pueblo", 12, "normal", True, 2.4),
@@ -62,12 +62,13 @@ MONSTRUOS = [
 ]
 
 # Los de la lista de arriba que ya tienen modelo facetado con animaciones propias ("kit": lo mueve juego3d/combate/<id>.gd): su modelo no sale de acá
-# ni de monstruos_hd.py. id: alto del modelo nuevo, o (alto, radio, impulso) si además cambia de ancho o tiene ataques que lo mueven rápido;
-# lo demás (vida, ataque, alcance) sigue igual.
+# ni de monstruos_hd.py. id: alto del modelo nuevo, o (alto, radio, impulso) si además cambia de ancho o tiene ataques que lo mueven rápido, y al
+# final el alcance de su golpe normal si pega de más lejos; lo demás (vida, ataque) sigue igual.
 CON_KIT = {
     "raton_ladron": 0.86,                                   # herramientas/raton_ladron_juego.py
     "ardilla_bellotera": (1.15, 0.4, 9.0),                  # herramientas/ardilla_juego.py
     "mapache": (1.15, 0.42, 9.0),                           # herramientas/mapache_juego.py (Mapache Chatarrero; lo mueve ardilla_bellotera.gd)
+    "buho": (2.75, 0.6, 9.0, 2.1),                          # herramientas/buho_hechicero_juego.py (el Búho hechicero, primer élite)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -77,6 +78,8 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
 # Variantes que guardan su propio modelo porque el de su base cambió: el espectral sigue siendo el mapache de cajas de antes
 # (arte3d/monstruos/mapache_espectral/), ahora que el mapache es el Chatarrero.
 MODELO_PROPIO = {"mapache_espectral": "mapache_espectral"}
+# Lo mismo sin cambiar qué sueltan: "modelo" sigue diciendo de quién es variante (de ahí sale su material) y "malla" con qué se ve.
+MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo"}      # el búho de cajas de antes
 
 # continente central: id, nombre, modelo (de otro monstruo), zona, nivel, rango, agresivo, velocidad, escala, tinte
 CENTRO = [
@@ -175,7 +178,9 @@ def main():
         if mid in CON_KIT:
             q = CON_KIT[mid]
             if isinstance(q, tuple):
-                d["alto"], d["radio"], d["impulso"] = q
+                d["alto"], d["radio"], d["impulso"] = q[:3]
+                if len(q) > 3:
+                    d["alcance"] = q[3]
             else:
                 d["alto"] = q
             d["kit"] = mid
@@ -187,6 +192,8 @@ def main():
              "velocidad": vel, "alto": round(alto, 3), "radio": round(radio, 3), "alcance": round(max(1.2, radio + 0.9), 2),
              "enfriamiento": 1.6 if rango == "normal" else 2.0, "reaparece": REAPARECE[rango],
              "modelo": MODELO_PROPIO.get(mid, base), "escala": escala, "tinte": list(tinte)}
+        if mid in MALLA_PROPIA:
+            d["malla"] = MALLA_PROPIA[mid]
         d.update(stats(nivel, rango))
         datos.append(d)
     for (mid, nombre, base, zona, nivel, vel, escala) in mj.MINIJEFES:
