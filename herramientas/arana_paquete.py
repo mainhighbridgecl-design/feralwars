@@ -56,12 +56,18 @@ LUCES_ORIGINAL = ''' for punto in ["Ojos","Carga"]:
 '''
 
 
-def sonido(original, el):
+def con_colores(original):
+    """El sonido.gd del original con _colores() agregado."""
     gd = open(os.path.join(original, "sonido.gd"), encoding="utf-8").read()
     if "_colores()" not in gd:
         assert "func _ready() -> void:\n" in gd and "\nfunc reproducir(" in gd
         gd = gd.replace("func _ready() -> void:\n", "func _ready() -> void:\n _colores()\n", 1)
         gd = gd.replace("\nfunc reproducir(", FUNC_COLORES.replace('"Obsidiana"', '"Amatista"') + "\nfunc reproducir(", 1)
+    return gd
+
+
+def sonido(original, el):
+    gd = con_colores(original)
     assert gd.count(LUCES_ORIGINAL) == 1
     if el == "normal":
         gd = gd.replace(LUCES_ORIGINAL, " # la araña normal no brilla: sin luces en los ojos ni en el lomo\n", 1)
@@ -72,24 +78,28 @@ def sonido(original, el):
     return gd
 
 
+def actualizar(texto, m):
+    """Pone en el LEEME los avances por ciclo y las duraciones de la animación nueva."""
+    cm = lambda k, e: ("%.2f" % (m[k][0] * m[k][1][e])).replace(".", ",")
+    viejo = "Caminar 0,23   Correr 0,34   Acechar 0,13   Retroceder -0,19   Pasos laterales ±0,17"
+    assert viejo in texto
+    texto = texto.replace(viejo, "Caminar %s   Correr %s (dos zancadas)   Acechar %s   Retroceder %s   Pasos laterales ±%s" % (
+        cm("Caminar", 2), cm("Correr", 2), cm("Acechar", 2), cm("Retroceder", 2), cm("Paso_D", 0)))
+    lineas = texto.split("\n")
+    for i, l in enumerate(lineas):
+        p = l.split()
+        if len(p) >= 4 and p[1] in m and p[3] == "s":
+            lineas[i] = l.replace(p[2], "%.2f" % m[p[1]][0])
+    return "\n".join(lineas)
+
+
 def leeme(original, el):
     cfg = ae.ARANAS[el]
     texto = open(os.path.join(original, "LEEME.txt"), encoding="utf-8").read()
     resto = texto[texto.index("Descomprime el paquete"):]
     resto = resto[:resto.index("Lomo.mp4")].rstrip() + "\n"          # los videos vienen solo con la Voltiaraña
     resto = resto.replace("Voltiarana/project.godot", "%s/project.godot" % carpeta(el))
-    m = movimiento(original)                                   # avances y duraciones de la animación nueva
-    cm = lambda k, e: ("%.2f" % (m[k][0] * m[k][1][e])).replace(".", ",")
-    viejo = "Caminar 0,23   Correr 0,34   Acechar 0,13   Retroceder -0,19   Pasos laterales ±0,17"
-    assert viejo in resto
-    resto = resto.replace(viejo, "Caminar %s   Correr %s (dos zancadas)   Acechar %s   Retroceder %s   Pasos laterales ±%s" % (
-        cm("Caminar", 2), cm("Correr", 2), cm("Acechar", 2), cm("Retroceder", 2), cm("Paso_D", 0)))
-    lineas = resto.split("\n")
-    for i, l in enumerate(lineas):
-        p = l.split()
-        if len(p) >= 4 and p[1] in m and p[3] == "s":
-            lineas[i] = l.replace(p[2], "%.2f" % m[p[1]][0])
-    resto = "\n".join(lineas)
+    resto = actualizar(resto, movimiento(original))
     if el == "normal":
         resto = resto.replace("El GLB contiene mallas, movimientos por segmentos, rayos y chispas. Actor.tscn añade "
                               "audio espacial e iluminación.",
