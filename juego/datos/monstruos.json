@@ -12,11 +12,12 @@
    "rango": "normal",
    "agresivo": false,
    "velocidad": 2.6,
-   "alto": 0.708,
+   "alto": 0.86,
    "radio": 0.417,
    "alcance": 1.32,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "kit": "raton_ladron",
    "vida": 190,
    "ataque": 16,
    "exp": 33

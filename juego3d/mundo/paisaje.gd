@@ -9,6 +9,19 @@ const PASTOS := {
 	"c_selva":Color("549160"), "c_sombra":Color("536679")
 }
 
+# Cerezales de Astrava: en estas zonas neutrales algunos parches de bosque
+# son cerezos con pétalos (el número es la parte de parches, de 100).
+const CEREZALES := {
+	"c_paso_oeste":38, "c_paso_este":38, "c_ruinas":45,
+	"c_crater":55, "c_espinazo":30, "c_islas":60
+}
+
+static func cerezal(zona: String, x: float, z: float) -> bool:
+	if not CEREZALES.has(zona):
+		return false
+	var parche := Vector2i(floori(x/24.0),floori(z/24.0))
+	return posmod(hash(Vector3i(parche.x,77,parche.y)),100)<int(CEREZALES[zona])
+
 func _init() -> void:
 	_cuerpo.free()
 	process_mode = Node.PROCESS_MODE_DISABLED
@@ -58,6 +71,8 @@ func plantar(pos: Vector3, zona: String, gatos: bool, alto: int, nieve: bool, es
 	felina = (gatos and variante<76 and zona!="montana") or alto==8 or zona=="c_sombra"
 	if especie!=0:
 		felina = especie==3
+	elif alto!=8 and cerezal(zona,pos.x,pos.z):
+		felina = true
 	if nieve:
 		felina = false
 	var escala := Vector3(1.0,alto/(5.7 if felina else 6.33),1.0)

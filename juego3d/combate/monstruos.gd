@@ -28,6 +28,8 @@ var _puntos: Array = []           # [{tipo, x, z}]
 var _sectores := {}               # Vector2i -> índices de aparición, sin duplicar datos
 var _vivos := {}                  # índice del punto -> monstruo
 var _vuelve_en := {}              # índice del punto -> segundos que faltan para reaparecer
+var _renacen := {}                # los que ya cumplieron su espera: al aparecer pueden hacer su entrada (monstruo3d.renacido)
+var _modelos := []                # comunes con esqueleto: pesan más que los de vóxeles, así que se cargan con el mundo (no al cruzarse con el primero)
 var _t := 0.0
 
 
@@ -39,6 +41,8 @@ func _ready() -> void:
 	if d is Dictionary:
 		for m in d.get("monstruos", []):
 			_datos[str(m["id"])] = m
+			if m.has("kit") and str(m["rango"]) == "normal":
+				_modelos.append(load("res://arte3d/monstruos/%s/modelo.glb" % str(m["id"])))
 	for ruta in [RUTA_INDICE, RUTA_CAMPAMENTOS]:
 		if not FileAccess.file_exists(ruta):
 			continue
@@ -167,6 +171,7 @@ func _process(delta: float) -> void:
 		_vuelve_en[k] -= delta
 		if _vuelve_en[k] <= 0.0:
 			_vuelve_en.erase(k)
+			_renacen[k] = true
 	_t -= delta
 	if _t > 0.0 or jugador == null or mundo == null:
 		_sincronizar(delta)
@@ -193,6 +198,7 @@ func _aparecer(idx: int) -> void:
 	var c := Vector2i(floori(float(p["x"])), floori(float(p["z"])))
 	var m := Monstruo.new()
 	m.indice_red = idx
+	m.renacido = _renacen.erase(idx)
 	m.mundo = mundo
 	m.jugador = jugador
 	m.capa = capa

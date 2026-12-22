@@ -169,6 +169,38 @@ def _lib():
 _lib.x = None
 
 
+def _claves_utiles(A, tol):
+    """Qué cuadros de una pista hacen falta para que unirlos con rectas no se aparte más que tol."""
+    queda, pila = {0, len(A) - 1}, [(0, len(A) - 1)]
+    while pila:
+        a, b = pila.pop()
+        if b - a < 2: continue
+        u = np.arange(a + 1, b); w = ((u - a)/(b - a))[:, None]; e = np.abs(A[u] - (A[a]*(1 - w) + A[b]*w)).max(1); k = int(e.argmax())
+        if e[k] > tol: queda.add(int(u[k])); pila += [(a, int(u[k])), (int(u[k]), b)]
+    return tuple(sorted(queda))
+
+
+_VE_C = r'''
+#include <math.h>
+#include <stdlib.h>
+/* qué triángulos se ven desde una dirección (z mayor = más cerca). Se saltea los que miran para el otro lado */
+void ver(int W,int n,const float*T,int*ve){ int m=W*W; float*Z=malloc(m*sizeof(float)); int*I=malloc(m*sizeof(int)); for(int i=0;i<m;i++){Z[i]=-1e30f;I[i]=-1;}
+  for(int t=0;t<n;t++){ const float*v=T+t*9; float ar=(v[3]-v[0])*(v[7]-v[1])-(v[6]-v[0])*(v[4]-v[1]); if(ar<=1e-7f) continue; float ia=1/ar;
+    float x0=fminf(v[0],fminf(v[3],v[6])),x1=fmaxf(v[0],fmaxf(v[3],v[6])),y0=fminf(v[1],fminf(v[4],v[7])),y1=fmaxf(v[1],fmaxf(v[4],v[7])); int a0=(int)x0,a1=(int)x1+1,b0=(int)y0,b1=(int)y1+1; if(a0<0)a0=0; if(b0<0)b0=0; if(a1>W)a1=W; if(b1>W)b1=W;
+    for(int y=b0;y<b1;y++) for(int x=a0;x<a1;x++){ float px=x+.5f,py=y+.5f; float a=((v[3]-px)*(v[7]-py)-(v[6]-px)*(v[4]-py))*ia,b=((v[6]-px)*(v[1]-py)-(v[0]-px)*(v[7]-py))*ia,c=1-a-b; if(a<-.02f||b<-.02f||c<-.02f) continue;
+      float z=a*v[2]+b*v[5]+c*v[8]; int k=y*W+x; if(z>Z[k]){Z[k]=z;I[k]=t;} } }
+  for(int i=0;i<m;i++) if(I[i]>=0) ve[I[i]]++; free(Z); free(I); }
+'''
+def _lib_ve():
+    if _lib_ve.x is None:
+        f = os.path.join(tempfile.gettempdir(), 'prismas_ve_' + hashlib.md5(_VE_C.encode()).hexdigest()[:10])
+        if not os.path.exists(f + '.so'):
+            open(f + '.c', 'w').write(_VE_C); subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', '-o', f + '.tmp.so', f + '.c', '-lm'], check=True); os.replace(f + '.tmp.so', f + '.so')
+        L = ctypes.CDLL(f + '.so'); L.ver.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]; _lib_ve.x = L
+    return _lib_ve.x
+_lib_ve.x = None
+
+
 class Modelo:
     def __init__(s, nombre, semilla=7):
         s.nombre = nombre; s.piezas = {}; s.orden = []; s.mats = {}; s.clips = []; s.az = random.Random(semilla); s.act = None
@@ -313,6 +345,31 @@ class Modelo:
             k = minimo + (1 - minimo)*float(a)**gama; f[2] = f[2]*k*(1 - (1 - tn)*(1 - k))
         return o
 
+    # -------------------------------------------------------------- caras que nunca se ven
+    def sacar_escondidas(s, fuera=(), por_clip=5, vistas=14, lado=900):
+        """Para el juego: borra las caras que no se ven desde ningún lado en ninguna animación (lo que queda metido adentro de otra pieza). Dibuja
+        el modelo en varios momentos de cada clip desde todo alrededor y se queda con las que aparecen aunque sea en un punto. Las caras vistas
+        por detrás no cuentan ni tapan (el juego no las dibuja). fuera: piezas que no se tocan ni tapan (efectos). Devuelve (antes, después)."""
+        N = [n for n in s.orden if n not in fuera]; T, D, J = [], [], []
+        for j, n in enumerate(N):
+            for k, f in enumerate(s.piezas[n]['caras']):
+                p = f[0] - s.piezas[n]['pivote']
+                for a in range(1, len(p) - 1): T.append((p[0], p[a], p[a + 1])); D.append(k); J.append(j)
+        T, D, J = np.array(T), np.array(D), np.array(J); ve = np.zeros(len(T), np.int32); L = _lib_ve(); g = math.pi*(3 - math.sqrt(5)); poses = []
+        for nom, dur, pose, _ in s.clips or [('', 1.0, lambda t: {}, 30)]:
+            poses += [pose(dur*(i + .5)/por_clip) for i in range(por_clip)]
+        for ip, o in enumerate(poses):
+            M = {None: (np.eye(3), np.zeros(3))}
+            for n in s.orden:
+                q = o.get(n, {}); R, x = M[s.piezas[n]['padre'] if s.piezas[n]['padre'] else None]; e = np.asarray(q['s'], float)*np.ones(3) if 's' in q else np.ones(3)*s.piezas[n]['escala']; M[n] = (R @ (np.asarray(q['r'], float) if 'r' in q else np.eye(3))*e, x + R @ (s.reposo(n) + (np.asarray(q['t'], float) if 't' in q else 0)))
+            A = np.array([M[n][0] for n in N]); B = np.array([M[n][1] for n in N]); W = np.einsum('tij,tvj->tvi', A[J], T) + B[J][:, None]; c = (W.min((0, 1)) + W.max((0, 1)))/2; r = np.linalg.norm(W - c, axis=2).max()*1.02
+            for i in range(vistas):
+                y = 1 - 1.75*(i + .5)/vistas; h = math.sqrt(max(0, 1 - y*y)); az = g*(i + ip*.37); d = np.array([h*math.cos(az), y, h*math.sin(az)]); S, U = marco(d, (0, 1, 0) if abs(y) < .95 else (1, 0, 0))
+                q = np.ascontiguousarray(np.stack([((W - c) @ S/r*.5 + .5)*lado, ((W - c) @ U/r*.5 + .5)*lado, (W - c) @ d], 2).astype(np.float32)); L.ver(lado, len(q), q.ctypes.data, ve.ctypes.data)
+        total = sum(len(s.piezas[n]['caras']) for n in N); queda = {(int(a), int(b)) for a, b in zip(J[ve > 0], D[ve > 0])}
+        for j, n in enumerate(N): s.piezas[n]['caras'] = [f for k, f in enumerate(s.piezas[n]['caras']) if (j, k) in queda]
+        return total, len(queda)
+
     # -------------------------------------------------------------- animaciones
     def clip(s, nombre, dur, pose, fps=30): s.clips.append((nombre, dur, pose, fps))
 
@@ -378,28 +435,68 @@ class Modelo:
             f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(buf))); f.write(struct.pack('<II', len(js), 0x4E4F534A)); f.write(js); f.write(struct.pack('<II', len(buf), 0x004E4942)); f.write(buf)
         return dict(nodos=len(nodos), triangulos=tri, clips=len(anims), kb=(28 + len(js) + len(buf))//1024)
 
-    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, ve=None):
+    def _aligerar(s, P, N, C, J, I, total, peso, tono=46):
+        """Una malla de unos `total` triángulos (pip install meshoptimizer). Se simplifica todo junto, así el detalle queda donde más se nota, sin
+        mezclar piezas ni zonas de distinto color. peso: cuánto cuidar cada pieza (2 = como si midiera el doble; 0 = no va). tono: cuánto tienen
+        que distinguirse dos colores (0-255) para que se respete el borde entre ellos."""
+        import meshoptimizer as mo
+        t = I[[peso.get(int(j), 1.0) > 0 for j in J[I[:, 0]]]]; j = J[t[:, 0]]; col = C[t[:, 0]].astype(int); zona = np.zeros(len(t), int); k = 0
+        for q in np.unique(j):                                                      # zonas de color: caras parecidas de una misma pieza (cada cara tiene un tono apenas distinto)
+            m = np.where(j == q)[0]; jefes = []
+            for f in m[np.argsort(-np.linalg.norm(np.cross(P[t[m, 1]] - P[t[m, 0]], P[t[m, 2]] - P[t[m, 0]]), axis=1))]:
+                d = [np.abs(col[f] - c).max() + 200*(col[f][3] != c[3]) for c, _ in jefes]
+                if d and min(d) < tono: zona[f] = jefes[int(np.argmin(d))][1]
+                else: jefes.append((col[f], k)); zona[f] = k; k += 1
+        v = P[t].reshape(-1, 3).astype(np.float64); u, inv = np.unique(np.concatenate([np.round(v, 4)*1e4, np.repeat(zona, 3)[:, None]], 1), axis=0, return_inverse=True); f = inv.reshape(-1, 3); ju = np.zeros(len(u), int); ju[f.reshape(-1)] = np.repeat(j, 3)
+        u = u[:, :3]/1e4; x = np.array([u[k]*peso.get(int(q), 1.0) + (100.0*q, 0, 0) for k, q in enumerate(ju)], np.float32)              # las piezas, lejos una de otra
+        ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); f = f[ok].astype(np.uint32); zf = zona[ok]; ce = u[f].mean(1); cf = C[t[ok][:, 0]]; nf = N[t[ok][:, 0]]
+        # cada pieza por separado, todas con el mismo error permitido: se busca el que deja la cuenta pedida
+        G = [(q, f[ju[f[:, 0]] == q].reshape(-1)) for q in np.unique(ju)]
+        def con(e):
+            R = []
+            for q, ind in G:
+                w = np.unique(ind); xx = x[w]; ii = np.searchsorted(w, ind).astype(np.uint32); sal = np.zeros(len(ii), np.uint32); n = mo.simplify(sal, ii, np.ascontiguousarray(xx - xx.mean(0)), target_index_count=0, target_error=float(e), options=mo.SIMPLIFY_ERROR_ABSOLUTE); R.append(w[sal[:n]].reshape(-1, 3))
+            return R
+        a, b = 1e-5, .2
+        for _ in range(26):
+            e = math.sqrt(a*b); R = con(e)
+            if sum(map(len, R)) > total: a = e
+            else: b = e
+        f2 = np.concatenate(con(b)); tri = u[f2]; nn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); la = np.linalg.norm(nn, axis=1); ok = la > 1e-10; f2, tri, nn = f2[ok], tri[ok], nn[ok]/la[ok, None]; cm = tri.mean(1); zu = np.zeros(len(u), int); zu[f.reshape(-1)] = np.repeat(zf, 3); c2 = np.zeros((len(f2), 4), np.uint8)
+        for q in np.unique(zu[f2[:, 0]]):                                           # el color: promedio de las caras viejas de su zona que tenía cerca y miraban para el mismo lado
+            m = np.where(zu[f2[:, 0]] == q)[0]; o = np.where(zf == q)[0]; d = ((cm[m][:, None] - ce[o][None])**2).sum(-1); r2 = (la[ok][m]*.5)[:, None] + 1e-7; w = np.exp(-d/r2)*np.clip((nn[m][:, None]*nf[o][None]).sum(-1) + .3, .02, None) + 1e-12
+            c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[0], 3]
+        return tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(ju[f2[:, 0]], 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3)
+
+    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None):
         """El modelo para el juego: una sola malla con esqueleto (cada pieza es un hueso), para dibujarlo de una vez en el celular.
 
         El color de cada cara va en COLOR_0 (bytes sRGB, ya con la base del material) y el alfa dice de qué es: 1 = pelo o piel, 0.8 =
         metal, menos de 0.55 = brilla (alfa/0.4 = fuerza). Lo pinta juego3d/materiales/facetado.gdshader.
         fuera: piezas que no van (efectos sueltos). sin_malla: van solo como hueso (puntos de donde salen efectos). bajo: parte de los
-        triángulos que se queda la segunda malla, «PielBaja», para los celulares viejos (0 = sin ella); o varias, {'PielMedia': .33,
-        'PielBaja': .10}; con {'_': .33, 'Pluma': 1} cada pieza se queda con la parte que se le diga. ve: qué caras se ven alguna vez (aligerar.caras_vistas); las demás no van."""
+        triángulos que se queda la segunda malla, «PielBaja», para los celulares viejos (0 = sin ella); o varias, {'PielMedia': .33, 'PielBaja': .10};
+        con {'_': .33, 'Pluma': 1} cada pieza se queda con la parte que se le diga. ve: qué caras se ven alguna vez (aligerar.caras_vistas).
+        Para los monstruos comunes, que se ven de a muchos: sueltas = piezas que van en otra malla, «PielEfectos» (humo, estelas, monedas: el juego
+        la muestra solo en los clips que la usan); niveles = [(nombre de la malla, triángulos, {pieza: peso}, tono)], en vez de `bajo`: mallas cada vez
+        más livianas para cuando está lejos (peso 0 = esa pieza no va; más de 1 = conserva más detalle); ralear = (giro en radianes, lugar en
+        bloques, escala): borra las claves de animación que sobran, sin apartarse más que eso."""
         orden = [n for n in s.orden if n not in fuera]; ix = {n: i for i, n in enumerate(orden)}; lin = lambda c: np.asarray(c, float); srgb = lambda c: np.where(lin(c) <= .0031308, lin(c)*12.92, 1.055*np.maximum(lin(c), 1e-9)**(1/2.4) - .055)
-        P, N, C, J, I = [], [], [], [], []
-        for n in orden:
-            if n in sin_malla: continue
-            for k_, (p, nor, c, mt) in enumerate(s.piezas[n]['caras']):
-                if ve is not None and not ve[n][k_]: continue
-                q = s.mats[mt]
-                if q['emis'] is not None: col = srgb(np.array(q['emis'])); al = min(.54, .4*q['fuerza'])
-                else: col = np.clip(np.asarray(color8([(*c, 1.0)])[0][:3], float)/255*srgb(np.array(q['base'])), 0, 1); al = .8 if q['met'] > .2 else 1.0
-                b = len(P)
-                for x in p: P.append(x); N.append(nor); C.append((*col, al)); J.append(ix[n])
-                for a in range(1, len(p) - 1): I.append((b, b + a, b + a + 1))
-        P, N, C, J, I = np.array(P, np.float32), np.array(N, np.float32), np.round(np.array(C)*255).astype(np.uint8), np.array(J), np.array(I, np.uint32); mallas_ = [('Piel', P, N, C, J, I)]
-        for nom_, parte in (bajo.items() if isinstance(bajo, dict) else [('PielBaja', bajo)] if bajo > 0 else []):
+        def armar(NN):
+            P, N, C, J, I = [], [], [], [], []
+            for n in NN:
+                for k_, (p, nor, c, mt) in enumerate(s.piezas[n]['caras']):
+                    if ve is not None and not ve[n][k_]: continue
+                    q = s.mats[mt]
+                    if q['emis'] is not None: col = srgb(np.array(q['emis'])); al = min(.54, .4*q['fuerza'])
+                    else: col = np.clip(np.asarray(color8([(*c, 1.0)])[0][:3], float)/255*srgb(np.array(q['base'])), 0, 1); al = .8 if q['met'] > .2 else 1.0
+                    b = len(P)
+                    for x in p: P.append(x); N.append(nor); C.append((*col, al)); J.append(ix[n])
+                    for a in range(1, len(p) - 1): I.append((b, b + a, b + a + 1))
+            return np.array(P, np.float32), np.array(N, np.float32), np.round(np.array(C)*255).astype(np.uint8), np.array(J), np.array(I, np.uint32)
+        P, N, C, J, I = armar([n for n in orden if n not in sin_malla and n not in sueltas]); mallas_ = [('Piel', P, N, C, J, I)]
+        for nom, total, peso, *tono in niveles or []: mallas_.append((nom, *s._aligerar(P, N, C, J, I, total, {ix[n]: w for n, w in peso.items() if n in ix}, *tono)))
+        if sueltas: mallas_.append(('PielEfectos', *armar([n for n in orden if n in sueltas])))
+        for nom_, parte in ([] if niveles is not None else bajo.items() if isinstance(bajo, dict) else [('PielBaja', bajo)] if bajo > 0 else []):
             import fast_simplification as fs
             Q = [[], [], [], [], []]; b = 0
             for j in np.unique(J):                                                   # pieza por pieza: se suelda, se simplifica y cada cara toma el color que gana entre las caras viejas que le quedan cerca
@@ -435,17 +532,21 @@ class Modelo:
         for n in orden: ib[ix[n], 3, :3] = -np.asarray(s.piezas[n]['pivote'], np.float32)      # por columnas, como pide glTF
         piel = dict(joints=list(range(len(orden))), inverseBindMatrices=dato(ib.reshape(-1, 16), 'MAT4', 5126), skeleton=ix[orden[0]]); anims = []
         for nombre, dur, pose, f0 in s.clips:
-            k = max(2, int(round(dur*fps)) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; it = dato(ts.astype(np.float32), 'SCALAR', 5126, mm=True); ch, sa = [], []
+            k = max(2, int(round(dur*fps)) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; it = dato(ts.astype(np.float32), 'SCALAR', 5126, mm=True); ch, sa = [], []; tiempos = {tuple(range(k)): it}
             for n in orden:
                 r0 = s.reposo(n); e0 = np.ones(3)*s.piezas[n]['escala']; Q = [cuat(p[n]['r']) if n in p and 'r' in p[n] else np.array([0, 0, 0, 1.0]) for p in pp]
                 for i in range(1, k):
                     if np.dot(Q[i], Q[i - 1]) < 0: Q[i] = -Q[i]
                 X = [r0 + (np.asarray(p[n]['t']) if n in p and 't' in p[n] else 0) for p in pp]; E = [np.asarray(p[n]['s'], float)*np.ones(3) if n in p and 's' in p[n] else e0 for p in pp]
                 for path, A, rep, tipo in (('rotation', Q, np.array([0, 0, 0, 1.0]), 'VEC4'), ('translation', X, r0, 'VEC3'), ('scale', E, e0, 'VEC3')):
-                    A = np.array(A)
-                    if np.abs(A - rep).max() < 1e-5: continue
-                    if np.abs(A - A[0]).max() < 1e-5: ti, A = dato(np.zeros(1, np.float32), 'SCALAR', 5126, mm=True), A[:1]
-                    else: ti = it
+                    A = np.array(A); tol = 1e-5 if ralear is None else ralear[('rotation', 'translation', 'scale').index(path)]*(.5 if path == 'rotation' else 1)
+                    if np.abs(A - rep).max() < tol: continue
+                    if np.abs(A - A[0]).max() < tol: ti, A = dato(np.zeros(1, np.float32), 'SCALAR', 5126, mm=True), A[:1]
+                    elif ralear is None: ti = it
+                    else:
+                        q = _claves_utiles(A, tol)
+                        if q not in tiempos: tiempos[q] = dato(ts[list(q)].astype(np.float32), 'SCALAR', 5126, mm=True)
+                        ti, A = tiempos[q], A[list(q)]
                     sa.append(dict(input=ti, output=dato(A.astype(np.float32), tipo, 5126), interpolation='LINEAR')); ch.append(dict(sampler=len(sa) - 1, target=dict(node=ix[n], path=path)))
             if ch: anims.append(dict(name=nombre, channels=ch, samplers=sa))
         while len(buf) % 4: buf.append(0)

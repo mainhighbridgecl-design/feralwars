@@ -2,7 +2,8 @@ extends SceneTree
 ## Retratos de los 47 monstruos para la web (servidor/web/img/monstruos/<id>.webp, fondo transparente), con su modelo
 ## de verdad (arte3d/monstruos/<modelo>/modelo.glb), el tono de las variantes del continente ("tinte") y el brillo de
 ## los jefes, igual que en el juego (juego3d/combate/monstruo3d.gd).
-##   xvfb-run -a godot --path . --rendering-driver opengl3 -s herramientas/monstruos_web.gd
+##   xvfb-run -a godot --path . --rendering-driver opengl3 -s herramientas/monstruos_web.gd                     (todos)
+##   xvfb-run -a godot --path . --rendering-driver opengl3 -s herramientas/monstruos_web.gd -- raton_ladron     (solo esos)
 
 const TAM := 512
 const SALIDA := "res://servidor/web/img/monstruos"
@@ -35,11 +36,14 @@ func correr() -> void:
 	amb.environment.ambient_light_color = Color(0.85, 0.82, 0.88)
 	amb.environment.ambient_light_energy = 0.8
 	vp.add_child(amb)
+	var solo := OS.get_cmdline_user_args()
 	for m in d["monstruos"]:
+		if not solo.is_empty() and str(m["id"]) not in solo:
+			continue
 		var raiz := Node3D.new()
 		vp.add_child(raiz)
 		var mat := ShaderMaterial.new()
-		mat.shader = load("res://juego3d/materiales/voxel.gdshader")
+		mat.shader = load("res://juego3d/materiales/%s.gdshader" % ("facetado" if m.has("kit") else "voxel"))
 		if m.has("tinte"):
 			var t: Array = m["tinte"]
 			mat.set_shader_parameter("luz_calida", Color(float(t[0]), float(t[1]), float(t[2])))
@@ -52,6 +56,14 @@ func correr() -> void:
 		raiz.rotation.y = -0.6                      # de tres cuartos, mirando hacia la izquierda
 		var caja := AABB()
 		var primera := true
+		if m.has("kit"):                            # los facetados: la piel entera, parados como en el juego
+			for mi in n.find_children("Piel*", "MeshInstance3D", true, false):
+				if mi.name != "Piel":
+					mi.free()
+			var anim := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+			anim.play("Idle")
+			anim.advance(0.6)
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = mat
 			var a: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()

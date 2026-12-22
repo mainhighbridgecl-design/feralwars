@@ -106,7 +106,7 @@ func _verificar() -> void:
 	for parte in mundo._partes:
 		var tablas := mundo._leer_zona(parte)
 		if tablas.ocupado.is_empty():
-			assert(parte.id.begins_with("c_paso_este") and tablas.losas.is_empty())
+			assert(parte.id.begins_with("c_") and tablas.losas.is_empty())
 			continue
 		total += tablas.arboles.size()
 		for centro in tablas.arboles:

@@ -253,6 +253,12 @@ def main():
     usables.append({"id": "pergamino_regreso", "tipo": "usable", "efecto": "regreso", "valor": 0, "espera": 3.0,
                     "tramo": 0, "nombre": "Pergamino de regreso", "texto": "Te lleva a la base de tu bando.",
                     "color": "#d9c48a"})
+    for minutos in (15, 30):
+        usables.append({"id": f"bendicion_{minutos}", "tipo": "usable", "efecto": "bendicion",
+                        "valor": minutos, "espera": 0.0, "tramo": 0,
+                        "nombre": f"Esencia de aventura ({minutos} min)",
+                        "texto": f"Añade {minutos} min a tu reserva de bendición (máximo 180 min).",
+                        "color": "#e7c477"})
 
     piezas = []
     for t in range(1, TRAMOS + 1):

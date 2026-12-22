@@ -623,8 +623,25 @@ func _camara(foco: Vector3, giro: float, altura: float, d: float, giro2 := INF, 
 	fija = {"foco": foco, "g": giro, "g2": giro if giro2 == INF else giro2, "alt": altura, "d": d, "d2": d if d2 == INF else d2}
 
 
-func _seguir(_dt: float, _corte_ := false) -> void:
+## Pegada al hombro del gato: él queda de borde y ella se ve grande. lado > 0 = por el hombro derecho.
+func _sobre_hombro(lado := 0.62, atras := 0.55, alto := 1.16, ancho := 36.0) -> void:
+	_desde_el_jugador(false)
+	fija = {"lado": lado, "atras": atras, "alto": alto, "fov": ancho}
+
+
+func _seguir(dt: float, _corte_ := false) -> void:
 	if fija.is_empty():
+		return
+	cam.fov = float(fija.get("fov", 50.0))
+	if fija.has("lado"):
+		var d: Vector3 = leon.global_position - actor.global_position
+		d.y = 0.0
+		d = d.normalized()
+		var der := Vector3(-d.z, 0, d.x)
+		var ve_a: Vector3 = leon.global_position + Vector3(0, 0.66, 0) - der * 0.12 * signf(fija.lado)
+		fija["foco"] = ve_a if not fija.has("foco") else (fija.foco as Vector3).lerp(ve_a, 1.0 - exp(-7.0 * dt))
+		cam.position = actor.global_position + der * float(fija.lado) - d * float(fija.atras) + Vector3(0, float(fija.alto), 0)
+		cam.look_at(fija.foco)
 		return
 	var f := clampf(_t_escena / maxf(0.1, _dura_escena), 0.0, 1.0)
 	f = f * f * (3.0 - 2.0 * f)
@@ -644,12 +661,12 @@ func _toma_de(s: float, hacer := Callable()) -> void:
 
 
 ## Desde la cámara de verdad del juego, atrás del gato y mirando hacia donde mira él.
-func _al_hombro() -> void:
+func _al_hombro(d := 2.0) -> void:
 	fija = {}
 	_desde_el_jugador()
 	hombro.mirar_giro = actor._angulo + PI
 	hombro.mirar_incl = hombro.INCL_DETRAS
-	hombro.dist_detras = 2.3
+	hombro.dist_detras = d
 	hombro._seguir_detras(1.0)
 
 
@@ -679,22 +696,27 @@ func _escenas() -> void:
 	_camara(Vector3(0.1, 0.62, 0), 34.0, 9.0, 4.9, 12.0, 3.7)
 	await _toma_de(4.8)
 	_sin_otras()
-	# te sigue con la mirada
+	# te sigue con la mirada: el gato le da vuelta alrededor
 	_escena("Te sigue con la mirada", Vector3(0, 0, 0), 0.0)
-	_gato(-62.0, 3.1, centro + Vector3(4, 0, 1.45))
-	_camara(Vector3(0.0, 0.66, 0.1), 10.0, 17.0, 3.7, -6.0, 3.3)
-	await _toma_de(3.4, func(t: float) -> void:
+	_gato(-52.0, 2.5)
+	_sobre_hombro(0.62, 0.62, 1.2, 38.0)
+	await _toma_de(3.7, func(t: float) -> void:
 		leon._kit._desconfia = 99.0
-		_andar(Vector3(1, 0, 0.02).normalized() * (0.75 if t > 0.25 and t < 2.7 else 0.0)))
+		var v: Vector3 = actor.global_position - leon.global_position
+		v.y = 0.0
+		var r := v.length()
+		_andar((v.normalized().rotated(Vector3.UP, PI * 0.5) + v.normalized() * (2.5 - r) * 2.0).normalized() * (0.62 if t > 0.55 and t < 3.0 else 0.0))
+		actor._angulo = atan2(-v.x, -v.z)
+		actor.modelo.rotation.y = actor._angulo)
 	# desconfía y se esconde... casi
-	_escena("Si te acercas mucho, se esconde... casi", Vector3(1.1, 0, 0.1), -12.0)
-	_gato(-6.0, 4.2, centro + Vector3(-0.45, 0, 0))
-	_al_hombro()
-	await _toma_de(6.2, func(t: float) -> void:
+	_escena("Si te acercas mucho, se esconde... casi", Vector3(0.95, 0, 0.1), -14.0)
+	_gato(-4.0, 3.5, centro + Vector3(-0.35, 0, 0))
+	_al_hombro(1.9)
+	await _toma_de(5.9, func(t: float) -> void:
 		var k = leon._kit
 		k._desconfia = 99.0
-		_andar(-hombro.global_basis.z * (1.0 if (t > 0.2 and t < 0.75) or (t > 2.4 and t < 2.6) else 0.0))
-		if t > 0.9 and k._gracia == "" and t < 1.4:
+		_andar(-hombro.global_basis.z * (1.0 if (t > 0.2 and t < 0.72) or (t > 2.4 and t < 2.55) else 0.0))
+		if t > 0.85 and k._gracia == "" and t < 1.4:
 			k._empezar_gracia("Se_esconde", 0.1, ["Sale"]))
 	# durmiendo
 	_escena("Está durmiendo: despacito...", Vector3(0, 0, 0.4), 25.0)
@@ -730,26 +752,31 @@ func _escenas() -> void:
 				o._kit._dejar_gracia()
 				o._kit._susto_en = randf_range(0.10, 0.30))
 	_sin_otras()
-	# resortera, desde la cámara del jugador
-	_escena("Resorterazo", Vector3(1.05, 0, 0.0), -14.0, true)
-	_gato(-2.0, 3.0, centro + Vector3(-0.15, 0, -4))
-	_al_hombro()
+	# resortera, por encima del hombro del gato
+	_escena("Resorterazo", Vector3(0, 0, -1.2), 0.0, true)
+	_gato(0.0, 1.7)
+	_sobre_hombro(0.66, 0.5, 1.12, 36.0)
 	leon._kit._empezar("resorterazo")
-	await _toma_de(4.1, func(_t: float) -> void:
+	await _toma_de(4.0, func(_t: float) -> void:
 		var k = leon._kit
 		actor.entrada = Vector2.ZERO
 		k._pausa = 99.0
 		leon._enfriamiento = 99.0
 		if k._ataque == "" and k._gracia == "" and k._ultima_gracia != "Rie":
 			k._empezar_gracia("Rie", 0.12, [], true))
-	# cachetes
-	_escena("Ráfaga de cachetes", Vector3(1.0, 0, 0.1), -14.0, true)
-	_gato(-2.0, 2.9, centro + Vector3(-0.15, 0, -4))
-	_al_hombro()
+	# cachetes: se los llena de cerca y los escupe vistos por el jugador
+	_escena("Ráfaga de cachetes", Vector3(0.95, 0, 0.1), -14.0, true)
+	_gato(-2.0, 2.7, centro + Vector3(-0.2, 0, -4))
+	_sobre_hombro(0.70, 0.35, 1.05, 34.0)
 	leon._kit._empezar("rafaga")
-	await _toma_de(2.85, func(t: float) -> void:
+	await _toma_de(1.35, func(_t: float) -> void:
+		actor.entrada = Vector2.ZERO
+		leon._kit._pausa = 99.0)
+	_gato(-2.0, 2.7, centro + Vector3(-0.2, 0, -4))
+	_al_hombro(2.0)
+	await _toma_de(1.6, func(t: float) -> void:
 		leon._kit._pausa = 99.0
-		_andar(-hombro.global_basis.x * (1.0 if t > 1.3 and t < 2.3 else 0.0)))
+		_andar(-hombro.global_basis.x * (1.0 if t > 0.12 and t < 1.0 else 0.0)))
 	# martillazo
 	_escena("Bellotazo", Vector3(0, 0, 0), 0.0, true)
 	_gato(0.0, 1.15)
@@ -773,7 +800,7 @@ func _escenas() -> void:
 	_escena("Si le pegas seguido, se tapa con la cola", Vector3(0, 0, 0), 0.0, true)
 	_aguanta(leon)
 	_gato(0.0, 1.35)
-	_camara(Vector3(0, 0.8, 0.55), 62.0, 8.0, 4.3, 52.0, 3.9)
+	_camara(Vector3(0, 0.8, 0.7), 66.0, 8.0, 4.1, 56.0, 5.0)
 	leon._kit._empezar("escudo")
 	await _toma_de(2.8, func(t: float) -> void:
 		leon._kit._pausa = 99.0
@@ -781,6 +808,15 @@ func _escenas() -> void:
 		actor.entrada = Vector2.ZERO
 		if t > 0.25 and t < 1.7:
 			actor.atacar())
+	# para atrás, disparando
+	_escena("Voltereta", Vector3(0, 0, 0.9), 0.0, true)
+	_gato(0.0, 2.1)
+	_camara(Vector3(0, 0.75, 0.25), 74.0, 8.0, 5.0, 62.0, 4.7)
+	leon._kit._empezar("voltereta")
+	await _toma_de(2.7, func(_t: float) -> void:
+		leon._kit._pausa = 99.0
+		leon._enfriamiento = 9.0
+		actor.entrada = Vector2.ZERO)
 	# rueda
 	_escena("Rueda como bellota", Vector3(0, 0, -1.6), 0.0, true)
 	_gato(0.0, 2.6)
@@ -814,6 +850,19 @@ func _escenas() -> void:
 		leon._kit._pausa = 99.0
 		leon._enfriamiento = 9.0
 		_andar(Vector3(0.57, 0, 0.82) * (0.5 if t > 1.75 and t < 2.05 else 0.0)))
+	# un golpe fuerte
+	_escena("Un golpe fuerte la manda a volar", Vector3(0, 0, 0.3), 0.0, true)
+	_gato(0.0, 1.6)
+	_camara(Vector3(0, 0.62, -0.1), 56.0, 9.0, 4.2, 34.0, 3.1)
+	var vuela := [false]
+	await _toma_de(3.0, func(t: float) -> void:
+		leon._kit._pausa = 99.0
+		leon._enfriamiento = 9.0
+		actor.entrada = Vector2.ZERO
+		if t > 0.3 and not vuela[0]:
+			vuela[0] = true
+			actor.atacar()
+			leon.recibir_golpe(130))
 	# la derrotan
 	_escena("", Vector3(0, 0, 0), -90.0, true)
 	_gato(-90.0, 1.35)

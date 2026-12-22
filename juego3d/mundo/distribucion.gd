@@ -14,7 +14,12 @@ const BIOMAS := {
 	"c_tormenta":[BASALTO,CUARZO,RIO,HELECHO],
 	"c_ruinas":[MUSGO,MATA,OTONO,LUNAR,MUSGO,RIO],
 	"c_volcan":[BASALTO,BASALTO,LAJAS,CUARZO],
-	"c_desierto":[LAJAS,LAJAS,RIO,RETAMA]
+	"c_desierto":[LAJAS,LAJAS,RIO,RETAMA],
+	# Astrava con relieve: el cráter de la Amatista y las tierras nuevas del norte y del sur
+	"c_crater":[HELECHO,MUSGO,BASALTO,LUNAR,MUSGO],
+	"c_espinazo":[BASALTO,CUARZO,RIO,MUSGO,MATA],
+	"c_canon":[LAJAS,LAJAS,RIO,RETAMA],
+	"c_islas":[MATA,MATA,RIO,BAYAS,AZALEA]
 }
 const CLAROS := [Vector2i(253,478),Vector2i(2224,484)]
 var reservas := {}
@@ -127,7 +132,7 @@ func grupos(rect: Rect2i, cubos: Array, losas: Array, mundo, pasto := {}, pisos 
 			if pareja:
 				var paso := Vector3.RIGHT.rotated(Vector3.UP,giro)
 				var otro := RIO if id>=MATA else MATA
-				if zona in ["c_volcan","c_glaciar","c_desierto"]:
+				if zona in ["c_volcan","c_glaciar","c_desierto","c_canon"]:
 					otro = RIO
 				salida.append([otro,pos+paso*0.89,0.46,giro+1.2,false])
 				pos -= paso*0.45

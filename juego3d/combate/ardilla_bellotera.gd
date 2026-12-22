@@ -63,7 +63,7 @@ var modelo: Node3D = null
 var anim: AnimationPlayer = null
 var esq: Skeleton3D = null
 var mat: ShaderMaterial = null
-var voz_propia := true               # monstruo3d.gd no le pone los gruñidos de los demás
+var voz := {"herido": [""], "alerta": [""], "muere": [""]}      # sin los gruñidos de los demás: cada animación trae su sonido
 var cae_sola := true                 # estados.gd no la tumba de lado ni le pone estrellitas: tiene sus animaciones
 var _calidad := 1
 var _hueso := {}                     # nombre -> índice en el esqueleto
@@ -138,7 +138,13 @@ func _ready() -> void:
 	_antes = m.global_position
 	_vida_antes = float(m.vida)
 	_montar()
-	if not m.replica and m._estado == "paseo" and randf() < (0.45 if _es_de_noche() else 0.10):
+	_malla("bellota")                                        # que no se carguen en pleno disparo
+	_malla("estrella")
+	if anim == null:
+		return
+	if m.renacido:                                           # reapareció: estaba escondida detrás de su cola
+		_empezar_gracia("Sale", 0.0)
+	elif not m.replica and m._estado == "paseo" and randf() < (0.45 if _es_de_noche() else 0.10):
 		_empezar_gracia("Duerme", 0.0)
 		_tg = randf() * 4.0
 

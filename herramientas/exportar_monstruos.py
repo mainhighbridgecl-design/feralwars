@@ -61,6 +61,14 @@ MONSTRUOS = [
     ("dragon_fuego", "Dragón de Fuego", md.dragon_fuego, "fort", 50, "jefe", True, 2.0),
 ]
 
+# Los de la lista de arriba que ya tienen modelo facetado con animaciones propias ("kit": lo mueve juego3d/combate/<id>.gd): su modelo no sale de acá
+# ni de monstruos_hd.py. id: alto del modelo nuevo, o (alto, radio, impulso) si además cambia de ancho o tiene ataques que lo mueven rápido;
+# lo demás (vida, ataque, alcance) sigue igual.
+CON_KIT = {
+    "raton_ladron": 0.86,                                   # herramientas/raton_ladron_juego.py
+    "ardilla_bellotera": (1.15, 0.4, 9.0),                  # herramientas/ardilla_juego.py
+}
+
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
 EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga", "puerto": "p_puerto",
                "montana": "p_picos", "fort": "p_fort"}
@@ -116,12 +124,6 @@ FACETADOS = [
     ("leon_alba", "León del Alba", "c_desierto", 65, "jefe", 3.8, 5.0, 1.3, 2.9, 20.0),     # leon_alba_juego.py · leon_alba.gd
 ]
 
-# Los que nacieron de cajas y ya tienen modelo facetado: siguen en MONSTRUOS (mismo lugar, nivel y zonas), pero su modelo lo hace otro
-# script y acá solo cambian las medidas. id: (alto hasta la punta de la cola, radio, impulso)
-REHECHOS = {
-    "ardilla_bellotera": (1.15, 0.4, 9.0),                                                # ardilla_juego.py · ardilla_bellotera.gd
-}
-
 # cuánto pesa cada rango sobre la base del nivel
 MULT = {"normal": (1.0, 1.0, 1.0), "minijefe": (4.0, 1.3, 5.0), "jefe": (14.0, 1.7, 20.0)}
 REAPARECE = {"normal": 25, "minijefe": 120, "jefe": 600}     # segundos
@@ -153,7 +155,7 @@ def main():
         alto = (max(ys) - y0 + 1) * ex.VOXEL
         radio = max(max(xs) - min(xs) + 1, max(zs) - min(zs) + 1) * ex.VOXEL / 2.0
         medidas[mid] = (alto, radio)
-        if not solo_datos and mid not in REHECHOS:
+        if not solo_datos and mid not in CON_KIT:
             vox = {(x, y - y0, z): c for (x, y, z), c in m.v.items()} if y0 else m.v
             centro = ((min(xs) + max(xs) + 1) / 2.0, (min(zs) + max(zs) + 1) / 2.0)
             P, N, T, C, I = ex.malla(vox, centro)
@@ -165,8 +167,12 @@ def main():
              "agresivo": agresivo, "velocidad": vel, "alto": round(alto, 3), "radio": round(radio, 3),
              "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 1.6 if rango == "normal" else 2.0,
              "reaparece": REAPARECE[rango]}
-        if mid in REHECHOS:
-            d["alto"], d["radio"], d["impulso"] = REHECHOS[mid]
+        if mid in CON_KIT:
+            q = CON_KIT[mid]
+            if isinstance(q, tuple):
+                d["alto"], d["radio"], d["impulso"] = q
+            else:
+                d["alto"] = q
             d["kit"] = mid
         d.update(stats(nivel, rango))
         datos.append(d)
