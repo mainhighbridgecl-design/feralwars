@@ -95,6 +95,9 @@ func _ready() -> void:
 	astra.poner_vida(int(barra_vida.value), int(barra_vida.max_value))
 	_pulir_ficha()
 	_armar_colmillos()
+	var bendiciones := preload("res://juego3d/hud/bendiciones.gd").new()
+	bendiciones.name = "Bendiciones"
+	$Raiz.add_child(bendiciones)
 	$Raiz.modulate.a = OPACIDAD
 
 
