@@ -99,7 +99,7 @@ def efectos(Z, i, t0, dur):
         p(fuu(.22, 500, 1700), .03, .18); [(p(pop(300 + 75*q, .08), a - .01, .40), p(globo(.10, 380 + 90*q, 560 + 110*q), a + .02, .13)) for q, a in enumerate((.36, .53, .70, .87))]; p(globo(.30, 700, 1350), .99, .16); p(aspira(.30, 420, 640), 1.0, .20)
         for q in range(6): a = 1.36 + .135*q; p(pop(620 - 35*q, .07), a, .60, -.1); p(golpe_seco(260, 120, .08, .9, 3500), a, .38, -.1); p(fuu(.16, 1500, 3800, .3), a + .01, .18, .2); p(madera(560 + 60*(q % 3), .10), a + .25, .42, .5); p(golpe_seco(200, 100, .08, .5, 1800), a + .25, .28, .5)
         p(resorte(170, .7), 2.32, .16, .5); p(pico(paso_banda(ruido(int(.22*SR)), 400, 2200)*env(int(.22*SR), .01, .06)), 2.32, .34); p(chillido(560, 420, .16), 2.33, .22); p(madera(1900, .05), 2.72, .10); [p(ras(.09, 900), 2.66 + .13*q, .10) for q in range(2)]; p(chillido(1100, 1350, .16), 2.86, .14)
-    if i == 16: p(estira(.24, 110, 210), .04, .12); p(fuu(.30, 400, 2600, .6), .33, .60, -.4); p(fuu(.28, 500, 3200, .4), .50, .55, .4); [(p(cachetada(), a, .55, q), p(pum(160, 70, .22), a, .42, q), p(resorte(170 + 40*(q > 0), .6), a + .04, .20, q)) for a, q in ((.535, .6), (.655, -.6))]; p(ras(.22, 900), .80, .22); p(chillido(900, 1150, .14), .98, .14)
+    if i == 16: p(estira(.24, 110, 210), .04, .12); p(fuu(.30, 400, 2600, .6), .33, .60, -.4); p(fuu(.28, 500, 3200, .4), .50, .55, .4); [(p(cachetada(), a, .55, q), p(pum(160, 70, .22), a, .42, q), p(resorte(170 + 40*(q > 0), .6), a + .04, .20, q)) for a, q in ((.470, -.6), (.570, .6))]; p(ras(.22, 900), .80, .22); p(chillido(900, 1150, .14), .98, .14)
     if i == 17:
         p(boing(240, 560), .08, .28); n = int(1.05*SR); t = np.arange(n)/SR; p(pico(paso_bajo(ruido(n), 260)*(.35 + .65*np.abs(np.sin(np.pi*5.2*t)))*np.minimum(t/.08, 1)*np.minimum((1.05 - t)/.12, 1)), .20, .34); [p(pum(120, 62, .10, 700), .36 + .192*q, .26) for q in range(5)]; p(tobogan(520, 1250, 1.0, .06, 5.2), .22, .06); p(fuu(.26, 600, 2400), 1.12, .28); p(paso_(0, 140), 1.41, .5); p(tada(), 1.44, .30, 0, .3); p(chillido(900, 700, .3, .5), 1.66, .08)
     if i == 18:
@@ -164,12 +164,12 @@ def pista(ESC, FPS):
     ir = respuesta_sala(1.1, .5, 9); out = []
     for Z, q in ((S, 1.0), (M, 1.0)):
         moj = np.array([signal.oaconvolve(Z.envio[c], ir[c])[:Z.n] for c in range(2)]); out.append((Z.seco + moj*.9)*q)
-    sfx, mus = out; e = paso_bajo(np.abs(sfx).max(0), 6); du = 1/(1 + np.clip(e, 0, 1)*2.2); x = sfx*.92 + mus*du*.92; n = int(total*SR); x = x[:, :n]; t = np.arange(n)/SR; x = x*np.minimum(1, (total - t)/.7).clip(0, 1); return dominar(paso_alto(x, 35), -17.5, .92)
+    sfx, mus = out; e = paso_bajo(np.abs(sfx).max(0), 6); du = 1/(1 + np.clip(e, 0, 1)*2.2); x = sfx*.92 + mus*du*.92; n = int(total*SR); x = x[:, :n]; t = np.arange(n)/SR; x = x*np.minimum(1, (total - t)/.7).clip(0, 1); return dominar(paso_alto(x, 35), -17.5, .84)
 
 def junta(salida):
     import ardilla_video as A
-    f = f'{A.OUT}/lista.txt'; open(f, 'w').writelines(f"file '{A.OUT}/escena_{i:02d}.mp4'\n" for i in range(len(A.ESCENAS))); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f, '-c', 'copy', f'{A.OUT}/solo.mp4'], check=True)
-    x = pista(A.ESCENAS, A.FPS); w = f'{A.OUT}/sonido.wav'; guardar(x, w); tmp = salida.replace('.mp4', '.tmp.mp4'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{A.OUT}/solo.mp4', '-i', w, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', tmp], check=True); os.replace(tmp, salida); print(salida, round(x.shape[1]/SR, 2), 's')
+    f = f'{A.OUT}/lista.txt'; open(f, 'w').writelines(f"file '{A.OUT}/escena_{i:02d}.mp4'\n" for i in range(len(A.ESCENAS)))
+    x = pista(A.ESCENAS, A.FPS); w = f'{A.OUT}/sonido.wav'; guardar(x, w); tmp = salida.replace('.mp4', '.tmp.mp4'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f, '-i', w, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', tmp], check=True); os.replace(tmp, salida); print(salida, round(x.shape[1]/SR, 2), 's')
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['pista']: import ardilla_video as A; guardar(pista(A.ESCENAS, A.FPS), sys.argv[2])

@@ -278,11 +278,20 @@ def p_te_vio(t):
 
 EN_PUNTA = lugar('cola', (0, 1.072, -.504), (0, 0, 0))          # en la mera punta de la cola, para pegar con ella
 T_BEL, T_BEL_GOLPE = 1.55, .60
+def estela(i, u, c, g, r=1.0, grueso=2.2, punta=0):
+    """Un tramo de la estela de la cola (u de 0 a 1): nace entero y después se recoge hacia donde iba la punta (0 = comienzo del tramo, 1 = final)."""
+    if not 0 <= u < 1: return {}
+    k = 1 - lim((u - .35)/.65)**1.4; a = TAU*(.121 if punta else .004); R = g if isinstance(g, np.ndarray) else giro(*g); e = V(math.sin(a), 0, math.cos(a))*.96
+    return {f'FxArco{i}': dict(p=np.asarray(c, float) + R @ (e*r*(1 - k)), g=R, s=np.array([r*k, grueso*k, r*k]))}
+
 def p_bellotazo(t):
     """Bellotazo: le pasa la bellota a la cola (la bellota se asusta), salta, gira en el aire y la deja caer como un martillo."""
     an = pulso(t, .04, .24, .27, .36); s1 = lim((t - .27)/.29); s2 = lim((t - .98)/.26); y = .24*math.sin(math.pi*s1) + .11*math.sin(math.pi*s2); gy = float(ks(t, (0, 0), (.24, -34, 'd'), (.30, -24), (.55, 180, 's'), (.98, 180), (1.26, 360, 's'))); imp = campana(t, .635, .085); ab = pulso(t, .52, .60, .98, 1.12); tm = temb(t, 21)*math.exp(-9*max(0, t - .60))*(t > .59); at = pulso(t, .44, .58, 1.02, 1.16)
     el = float(ks(t, (.0, 88), (.24, 58, 'd'), (.44, 112), (.50, 116), (.60, -4, 'a'), (.67, 15, 'd'), (.76, 0, 'a'), (.98, 4), (1.18, 84), (1.55, 84))); w = pulso(t, .06, .22, 1.16, 1.36); fz = float(ks(t, (0, 1.3), (.40, 3.5), (.52, 7), (.72, 7), (.95, 2.5), (1.3, 1.3)))
     base = {}; G = V(0, .10, 1.12); base.update(estrella(t, .60, G + V(0, .12, .05), 0, 2.0, .30)); base.update(estrella(t, .63, G + V(.22, .22, 0), 1, .85, .26)); base.update(estrella(t, .66, G + V(-.21, .17, .05), 2, .8, .26)); base.update(polvo(t, .605, G - V(0, .09, 0), 0, 6, .44, 1.0))
+    for i, (e0, ton) in enumerate(((82, .5515), (41, .5760), (2, .5945))):          # la estela del martillazo: el arco por donde bajó la punta
+        u = (t - ton)/.17
+        base.update(estela(i, u, (0, .20, .14), giro(-e0, 0, 0) @ giro(0, 0, 90), 1.0, 3.2, 0))
     P_ = lambda s: pie(s*.016, y, 0, 34*math.sin(math.pi*s1)*(s1 < 1) + 30*math.sin(math.pi*s2) + 14*an, s*13, en='cuerpo'); L = lambda q: pie(q['x'], q['y']*0 + .02*math.sin(math.pi*s1) + .015*math.sin(math.pi*s2), q['z'], q['talon'], q['giro'], en='cuerpo')
     return q_(raiz=(0, y, 0), girar=(0, gy, 0), aplasta=1 - .09*campana(t, .20, .10) + .08*math.sin(math.pi*s1) - .17*imp - .10*campana(t, 1.28, .08), pies=dict(D=L(P_(1)), I=L(P_(-1))), manos=dict(D=cadena(t, M_ABRAZO, (.06, .20, agarra('D', (.235, .430, .080), (.4, .3, 1), (-.4, -1, 0))), (1.18, 1.38, M_ABRAZO)), I=cadena(t, M_HONDA, (.10, .26, agarra('I', (-.250, .440, .060), (-.4, .3, 1), (1, 0, 0))), (1.15, 1.40, M_HONDA))),
               bellota=cadena(t, ABRAZO, (.03, .20, EN_COLA), (.26, .40, EN_PUNTA), (1.12, 1.36, ABRAZO)), carita='B' if .12 < t < .595 else ('C' if .595 <= t < 1.30 else 'A'), cad=(0, -.010 - .035*an - .050*ab, -.012*an), cadg=(6*an + 20*ab, -5*an + 12*at, 0), pecho=(10*an + 17*ab + 1.5*tm, 6*(1 - at) + 34*at, -4*(1 - at) - 4*at), cab=(6*an - 18*ab + 2*tm, -4 + 62*at, 5 + 4*tm),
@@ -345,7 +354,7 @@ def p_coletazo(t):
     an = pulso(t, .02, .26, .32, .44); gi = pulso(t, .34, .42, .72, .88); y0 = giro_col(t); de = campana(t, .86, .12); w = pulso(t, .14, .34, .84, 1.12); fx = {}
     for i in range(8):          # el barrido se enciende por donde va pasando la punta
         ang = -30 + 45*i; tt = next((q/200 for q in range(66, 150) if giro_col(q/200) > ang + 20), 9); u = (t - tt)/.27
-        if 0 <= u < 1: fx[f'FxArco{i}'] = dict(p=(0, .27 + .05*math.sin(i*1.9), 0), g=(0, ang + 180 - 22, 0), s=np.array([.98 + .14*u, 2.2*(1 - u)**.7, .98 + .14*u])*(1.0 if u < .8 else (1 - u)*5))
+        fx.update(estela(i, u, (0, .27 + .05*math.sin(i*1.9), 0), (0, ang + 180 - 22, 0), 1.02, 2.2, 1))
     fx.update(polvo(t, .40, (0, 0, 0), 0, 6, .52, .80, .50))
     tl = 30*gi; P_ = lambda s: pie(s*.018, .010*gi, s*.012*(1 - gi), tl*(1 if s > 0 else .6), s*14, en='cuerpo')
     return q_(girar=(0, y0, 0), pies=dict(D=P_(1), I=P_(-1)), aplasta=1 - .07*an - .06*gi - .08*de, cad=(0, -.010 - .030*an - .035*gi - .020*de, 0), cadg=(4*gi, -5 - 14*an + 10*gi, 6*gi - 5*de), pecho=(8*an + 9*gi, 6 - 26*an + 22*gi, -4 + 9*gi - 6*de), cab=(-4*gi, -4 + 30*an + 24*gi, 5 - 8*gi + 8*de),
