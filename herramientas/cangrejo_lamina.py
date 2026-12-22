@@ -5,7 +5,8 @@ Uso: python3 herramientas/cangrejo_lamina.py [salida.jpg]
 import os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lamina_personaje import *
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ANTES = os.path.join(RAIZ, 'arte3d/monstruos/cangrejo/modelo.glb'); GATO = os.path.join(RAIZ, 'arte3d/personajes/gato_maine_coon/quieto.glb')
+NV = nivel_de('cangrejo')
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ANTES = os.path.join(RAIZ, 'arte3d/monstruos/cangrejo_gigante/modelo.glb'); GATO = os.path.join(RAIZ, 'arte3d/personajes/gato_maine_coon/quieto.glb')
 
 def posar():
     import cangrejo, cangrejo_poses
@@ -18,7 +19,7 @@ def con_gato(F, w, h, clip, giro, altura, dist, foco, gato=(-1.5, 0, 0), vuelta=
     return st.dibujar(T, camara(giro=math.radians(giro), altura=math.radians(altura), distancia=dist, foco=foco), fov=fov, amb=taller(giro, clave), centro=(gato[0]/2, .8, 0), radio=2.4, vineta=.12)
 
 def diseno(salida, ss=3):
-    F = Foto(posar(), radio=1.45, ss=ss); V = Foto(ANTES, dict(ganancia=1.0, emision=.22), ss=ss); L = Lamina(2400, 2532, 'Nv 15', 'CANGREJO BOXEADOR', 'boxeador de verdad'); fin = lambda x: 2380 - x
+    F = Foto(posar(), radio=1.45, ss=ss); V = Foto(ANTES, dict(ganancia=1.0, emision=.22), ss=ss); L = Lamina(2400, 2532, NV, 'CANGREJO BOXEADOR', 'boxeador de verdad'); fin = lambda x: 2380 - x
     L.panel(20, 140, 1000, 1000, F(1000, 1000, 'retrato', 0, -20, 11, 3.75, (.05, .655, .10)))
     L.panel(764, 884, 240, 240, V(240, 240, None, 0, -30, 10, 4.0, (0, .36, 0), clave=30), borde=7); L.pastilla(776, 894, 'antes', 26)
     x = [1040, 1493, 1946]; w = 434

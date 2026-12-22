@@ -12,6 +12,7 @@ import math, os, subprocess, sys
 import numpy as np, cv2
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI)
 from lamina_personaje import *
+NV = nivel_de('cangrejo')
 import cangrejo_video as CV
 from cangrejo_video import C, RING, hacer_ring, GENTE, VIEJO, MR, ks
 import leon_alba_video as LV, leon_alba_ataques_video as LA
@@ -243,7 +244,7 @@ def ambiente(P, tf, o):
 def rotulo(nombre, hace):
     """El nombre del ataque en grande, arriba a la izquierda, con el nivel y qué hace."""
     f0, f1, f2 = letra(20, 800), letra(46, 900), letra(21, 600); d = ImageDraw.Draw(Image.new('L', (4, 4))); w = int(max(d.textlength(nombre.upper(), font=f1), d.textlength(hace, font=f2), 330)) + 54; h = 126; k = 3; R = Image.new('RGBA', (w, h), (12, 15, 36, 0)); ma = Image.new('L', (w*k, h*k), 0); ImageDraw.Draw(ma).rounded_rectangle((0, 0, w*k - 1, h*k - 1), 18*k, fill=132); R.putalpha(ma.resize((w, h), Image.LANCZOS)); d = ImageDraw.Draw(R)
-    d.rounded_rectangle((13, 18, 19, h - 18), 3, fill=(*ORO, 255)); d.text((33, 11), 'Nv 15', font=f0, fill=(*ORO, 255)); d.text((33 + d.textlength('Nv 15', font=f0) + 12, 11), 'CANGREJO BOXEADOR', font=f0, fill=(214, 220, 246, 255)); d.text((31, 31), nombre.upper(), font=f1, fill=(255, 255, 255, 255)); d.text((33, 89), hace, font=f2, fill=(230, 234, 252, 255)); return np.array(R)
+    d.rounded_rectangle((13, 18, 19, h - 18), 3, fill=(*ORO, 255)); d.text((33, 11), NV, font=f0, fill=(*ORO, 255)); d.text((33 + d.textlength(NV, font=f0) + 12, 11), 'CANGREJO BOXEADOR', font=f0, fill=(214, 220, 246, 255)); d.text((31, 31), nombre.upper(), font=f1, fill=(255, 255, 255, 255)); d.text((33, 89), hace, font=f2, fill=(230, 234, 252, 255)); return np.array(R)
 class Sim(LV.Sim):
     def base(s, t, n): k = t*s.fps*2; a = math.floor(k + 1e-6); f = k - a; i = s.idx[n]; A = s.mundo(a/(s.fps*2))[i]; return A if f < 1e-3 else A*(1 - f) + s.mundo((a + 1)/(s.fps*2))[i]*f
     def _borde(s, e, t):          # con cámara lenta el reloj no cae justo en los cuadros: lo que estalla una vez nace cuando se abre su ventana
@@ -292,7 +293,7 @@ if __name__ == '__main__':
     elif a[0] == 'rodar': [rodar(int(i)) for i in (a[1:] or range(len(TOMAS)))]
     elif a[0] == 'lamina':
         Q = [(0, (1.24, 1.34, 1.95, 2.82), ('carga el gancho', 'lo suelta', 'vuela como lanza', 'atraviesa la fila')), (1, (.95, 1.24, 1.80, 2.46), ('junta el agua', 'se hace perla', 'la empuja', 'revienta')), (2, (.64, .84, 1.14, 1.80), ('raspa el guante', 'se le prende', 'pega y sube', 'girando entre llamas'))]; w, h = 580, 348
-        L = Lamina(2400, 1248, 'Nv 15', 'CANGREJO BOXEADOR', 'ataques especiales')
+        L = Lamina(2400, 1248, NV, 'CANGREJO BOXEADOR', 'ataques especiales')
         for f, (i, T_, tx) in enumerate(Q):
             r = Rodaje(i)
             for c, (t, n) in enumerate(zip(T_, tx)): im = Image.fromarray(r.cuadro(t, False)); q = 720*w/h; x = (1280 - q)/2; L.panel(20 + c*(w + 13), 140 + f*(h + 22), w, h, im.crop((int(x), 0, int(x + q), 720)), n, tam=27)
