@@ -44,7 +44,7 @@ def mmm(a=118, b=88, seg=.55, c=None): return habla([('m', seg*.45, a, (a + b)/2
 def dice(tx, k=1.0): return habla([(f, s, a*k, b*k) for f, s, a, b in tx], .82, .26, .8)          # el viejo, en frases cortas
 ASI = [('a', .15, 105, 120), ('s', .09, 110, 110), ('i', .26, 128, 88)]
 BIEN = [('b', .045, 100, 104), ('i', .06, 106, 112), ('e', .13, 116, 112), ('n', .09, 108, 100), ('_', .03, 100, 100), ('e', .14, 104, 100), ('C', .09, 100, 100), ('o', .26, 96, 74)]
-BUENO = [('b', .045, 104, 106), ('u', .07, 108, 112), ('e', .15, 114, 106), ('n', .08, 102, 98), ('o', .34, 96, 70)]
+BUENO = [('b', .05, 104, 106), ('u', .055, 108, 112), ('e', .14, 116, 110), ('n', .10, 106, 102), ('o', .26, 98, 76)]
 SERIO = [('a', .10, 118, 126), ('o', .11, 128, 134), ('r', .05, 130, 130), ('a', .09, 130, 128), ('e', .08, 126, 124), ('n', .06, 122, 122), ('s', .09, 120, 120), ('e', .17, 146, 138), ('r', .05, 130, 126), ('i', .07, 122, 116), ('o', .30, 110, 78)]
 def ronca(k): n = int(.95*SR); t = np.arange(n)/SR; return pico((paso_banda(ruido(n), 220, 1500)*.8 + .5*signal.sawtooth(2*np.pi*(56 + 4*k)*t))*(.55 + .45*signal.sawtooth(2*np.pi*27*t, .4))*np.sin(np.pi*t/.95)**1.3)
 def roce(seg, hz, f=2600): n = int(seg*SR); t = np.arange(n)/SR; return pico(paso_banda(ruido(n), f*.5, f*1.7)*(.25 + .75*np.abs(np.sin(np.pi*hz*t)))*np.minimum(1, np.minimum(t/.05, (seg - t)/.08)))

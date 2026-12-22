@@ -85,6 +85,9 @@ MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",   
 # Variantes del continente con modelo facetado y animaciones propias: (alto en el juego, radio, impulso, alcance de su golpe normal, kit, cuánto se
 # agranda el modelo). La vida, el ataque y lo que suelta siguen saliendo de su nivel y de su base; el tinte no va: trae sus colores.
 CENTRO_KIT = {"cangrejo_gigante": (2.6, 0.8, 9.0, 2.5, "cangrejo_maestro", 2.0)}   # herramientas/cangrejo_maestro_juego.py (el maestro del boxeador)
+# Zonas donde hay alguno suelto sin ser un monstruo de ahí (los pone SUELTOS, en campamentos.py). Van en "zonas" porque el servidor solo da la
+# experiencia ahí, y en "visita" para que los sorteos de campamentos no lo repartan por esas zonas.
+VISITA = {"cangrejo_gigante": ["puerto", "p_puerto"]}                              # el maestro, entre sus alumnos
 
 # continente central: id, nombre, modelo (de otro monstruo), zona, nivel, rango, agresivo, velocidad, escala, tinte
 CENTRO = [
@@ -202,6 +205,9 @@ def main():
         if mid in CENTRO_KIT:
             d["alto"], d["radio"], d["impulso"], d["alcance"], d["kit"], d["escala"] = CENTRO_KIT[mid]
             del d["tinte"]
+        if mid in VISITA:
+            d["zonas"] += VISITA[mid]
+            d["visita"] = VISITA[mid]
         d.update(stats(nivel, rango))
         datos.append(d)
     for (mid, nombre, base, zona, nivel, vel, escala) in mj.MINIJEFES:

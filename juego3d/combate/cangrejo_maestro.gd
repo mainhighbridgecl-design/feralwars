@@ -7,6 +7,7 @@ extends "res://juego3d/combate/cangrejo_boxeador.gd"
 ##   desvía       si le pegan seguido lo para con una mano, bostezando
 ##   alumnos      si uno lo saluda lo mira con una ceja alzada y asiente. Cada tanto muestra un gancho en cámara lenta y todos lo practican
 ##   pierde       no lo noquean: se arrodilla y te reconoce
+##   puertos      entre sus alumnos es tranquilo: solo pelea si le pegas
 ## Mismo nivel, vida, daño y experiencia que tuvo siempre el Cangrejo gigante. Los segundos son los de herramientas/cangrejo_maestro_clips.py;
 ## los sonidos, de cangrejo_maestro_sonido.py (y los de su alumno, más graves).
 
@@ -86,6 +87,18 @@ func preparar(monstruo: Node3D, k: String) -> void:
 	super(monstruo, k)
 	alto = 1.3                                             # lo que mide su modelo, igual que su alumno; el doble se lo da "escala"
 	_prox_clase = randf_range(6.0, 16.0)
+	if _de_visita():                                       # en los puertos, entre sus alumnos, no busca pelea: pelea si le pegas
+		m.datos = m.datos.duplicate()
+		m.datos["agresivo"] = false
+
+
+## ¿Está en una zona donde solo hay uno suelto? ("visita" en monstruos.json)
+func _de_visita() -> bool:
+	var w = m.mundo
+	if w == null or not w.has_method("zona_en") or not (w.get("zonas") is Array):
+		return false
+	var z: int = w.zona_en(w.celda_de(m.global_position))
+	return z >= 0 and z < w.zonas.size() and str(w.zonas[z].get("id", "")) in (m.datos.get("visita", []) as Array)
 
 
 func _poner_manos(dos: bool) -> void:
@@ -127,7 +140,7 @@ func _vivir(delta: float) -> void:
 	if _muerto >= 0.0:
 		var t := _muerto * r_muerte
 		if t >= 2.02 and t - delta * r_muerte < 2.02:
-			_dice("Bien hecho.", false, 1.3)
+			_dice("Bien hecho.", false, 1.3, 0.80)               # de rodillas, y ya sin nombre ni barra
 		return
 	var f := float(m.vida) / maxf(1.0, float(m.vida_max))
 	if _serio and f > SERIO + 0.1 and m._estado != "caza":
@@ -213,7 +226,7 @@ func _ponerse_serio() -> void:
 	if _t > 1.1:
 		_mirar_jugador()
 	if _pasa(0.70):
-		_dice("Bueno...", false, 0.9)
+		_dice("Bueno...", false, 0.5)
 	if not _pasa(SERIO_PISA):
 		return
 	_poner_manos(true)

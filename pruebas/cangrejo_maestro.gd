@@ -5,7 +5,7 @@ extends "res://pruebas/cangrejo.gd"
 ##   A  aparece un alumno y lo saluda      E  da clase a los que tenga cerca      G  un gesto tras otro      P  pelea solo (sí / no)      C  calidad
 ##   WASD  mueve al gato · Espacio salta · arrastrar con el mouse = girar la cámara · rueda = acercar / alejar
 ##
-## Sin mirar: graba_godot.py corre pruebas/cangrejo_maestro.tscn PRUEBA=1
+## Sin mirar: graba_godot.py corre pruebas/cangrejo_maestro.tscn PRUEBA=1     (y PRUEBA=puertos MUNDO=1: en sus lugares del mapa)
 ## Fotos: graba_godot.py fotos pruebas/cangrejo_maestro.tscn 1280x720 FOTOS=/carpeta "TOMAS=pulgada:1.3:-70:8:8:2.2"
 ## Video: graba_godot.py video pruebas/cangrejo_maestro.tscn salida.avi 1280x720 PELICULA=1 MUNDO=1
 
@@ -100,6 +100,9 @@ func _globos() -> Array:
 
 
 func _comprobar() -> void:
+	if OS.get_environment("PRUEBA") == "puertos":
+		await _en_los_puertos()
+		return
 	var kit = leon._kit
 	del_mundo = arena.get_children().filter(func(c: Node) -> bool: return c != leon and c != actor)
 	_mirar(centro + Vector3(0, 1.2, 1.5), -1.1, 0.3, 9.0)
@@ -457,6 +460,349 @@ func _los_alumnos() -> void:
 	_ok(b._kit._clip != "Saluda", "mientras él pelea, nadie lo saluda (%s)" % b._kit._clip)
 
 
+## PRUEBA=puertos MUNDO=1: con el mapa y el repartidor de monstruos del juego, en los dos puertos donde está con sus alumnos.
+func _en_los_puertos() -> void:
+	leon.free()
+	for q in [["Puerto Sardina", Vector3(577.5, 0, 269.5), true], ["Puerto Hocico", Vector3(2125.5, 0, 499.5), true], ["Colinas del Paso Oeste", Vector3.ZERO, false]]:
+		var puerto: bool = q[2]
+		centro = q[1]
+		if not puerto:                                     # uno cualquiera de los de allá
+			for p in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json")).monstruos:
+				if p.tipo == "cangrejo_gigante":
+					centro = Vector3(p.x, 0, p.z)
+					break
+		print("%s (%.0f, %.0f):" % [q[0], centro.x, centro.z])
+		arena.preparar(arena.celda_de(centro))
+		while not arena._pendientes.is_empty():
+			arena._armar_trozo(arena._pendientes.pop_front())
+		centro = _piso(centro)
+		actor.colocar(_piso(centro + Vector3(0, 0, -17)))
+		_mirar(centro + Vector3(0, 1.0, 0), PI, 0.5, 15.0)
+		var rep: Node3D = load("res://juego3d/combate/monstruos.gd").new()
+		rep.mundo = arena
+		rep.jugador = actor
+		rep.capa = control
+		add_child(rep)
+		await _espera(1.5)
+		leon = null
+		var cerca := 0
+		for o in rep._vivos.values():
+			if o.datos.id == "cangrejo_gigante" and (leon == null or o.origen.distance_to(centro) < leon.origen.distance_to(centro)):
+				leon = o
+		if leon == null:
+			_ok(false, "aparece")
+			continue
+		for o in rep._vivos.values():
+			cerca += 1 if o.datos.id == "cangrejo" and o.origen.distance_to(leon.origen) < 9.0 else 0
+		_ok(leon.origen.distance_to(centro) < 1.0 and bool(leon.datos.agresivo) != puerto and (cerca >= 3 or not puerto),
+				"aparece en su lugar, %s, con %d alumnos cerca" % ["tranquilo" if puerto else "bravo", cerca])
+		if puerto:
+			var dijo := {}
+			await _espera(75.0, func(_t: float) -> void:
+				for c in rep.get_children():
+					if c.get_script() != null and str(c.get_script().resource_path).ends_with("globo_texto.gd"):
+						dijo[c._letra.text] = int(dijo.get(c._letra.text, 0)) + (0 if c.has_meta("visto") else 1)
+						c.set_meta("visto", true))
+			_ok(dijo.has("¡Master!") and dijo.has("...") and dijo.has("Así."), "en 75 s: %s" % str(dijo))
+			_ok(leon.global_position.distance_to(leon.origen) < 8.0, "no se aleja de su lugar (%.1f)" % leon.global_position.distance_to(leon.origen))
+		var bravo := [false, 0.0]
+		await _espera(9.0, func(t: float) -> void:
+			var d: Vector3 = actor.global_position - leon.global_position
+			if Vector2(d.x, d.z).length() > 4.0 or t < 0.1:      # el gato se le queda al lado
+				actor.colocar(_piso(leon.global_position + Vector3(0, 0, -3.2)))
+			if leon._estado == "caza" and not bravo[0]:
+				bravo[0] = true
+				bravo[1] = t)
+		_ok(bravo[0] != puerto, "con el gato al lado %s" % ("sigue en lo suyo" if puerto else "pelea a los %.1f s" % bravo[1]))
+		if puerto:
+			var pudo := [false]
+			leon.recibir_golpe(30)
+			await _espera(6.0, func(_t: float) -> void: pudo[0] = pudo[0] or leon._kit._que >= leon._kit.GOLPE)
+			_ok(leon._estado == "caza" and pudo[0], "si le pega, pelea")
+		rep.free()
+	print("OK los puertos" if fallos == 0 else "FALLARON %d comprobaciones" % fallos)
+	get_tree().quit(1 if fallos > 0 else 0)
+
+
 func _quieto_solo(k: Node3D) -> void:
 	k._pausa = 99.0
 	leon._enfriamiento = 99.0
+
+
+# ------------------------------------------------------------------ película
+
+func _pelicula() -> void:
+	if OS.get_environment("LUGARES") != "":                # qué tan bueno es cada lugar para ponerlo con sus alumnos
+		await _lugares()
+		return
+	await super()
+
+
+## Donde de verdad está en Puerto Sardina.
+func _donde() -> Vector3:
+	var q := (OS.get_environment("PUNTO") if OS.get_environment("PUNTO") != "" else "577.5:269.5").split(":")
+	return Vector3(float(q[0]), 0, float(q[1]))
+
+
+func _escenas() -> void:
+	Son.zona("puerto")
+	var solo_ := OS.get_environment("SOLO")
+	for q in TOMAS_M:
+		if solo_ == "" or q in solo_.split(","):
+			await call("_toma_" + q)
+
+
+func _escena(texto: String, p: Vector3, giro: float, pelea := false) -> void:
+	super(texto, p, giro, pelea)
+	if not pelea:
+		leon.jugador = null
+	else:
+		leon._kit._tocar("Guardia_una", 0.0)
+
+
+## Un alumno que entrena por su cuenta.
+func _entrena(d: Vector3, giro: float, clip: String, s: float) -> Node3D:
+	var o := _alumno(d, deg_to_rad(giro))
+	_gesto(o, clip, s, false)
+	return o
+
+
+## Llega un alumno, lo ve y lo saluda.
+func _toma_saludo() -> void:
+	_escena("Cangrejo gigante · Nv %d\nEl maestro del Cangrejo boxeador" % int(ficha.nivel), Vector3(-0.6, 0, 0.3), 186.0)
+	_entrena(Vector3(-3.9, 0, 2.2), 170.0, "Cuerda", 0.55)
+	_entrena(Vector3(3.4, 0, 3.2), 190.0, "Sombra", 0.0)
+	var a := _alumno(Vector3(4.3, 0, -2.7), deg_to_rad(280.0))
+	_gato(180.0, 16.0)
+	_camara(Vector3(0.6, 1.55, -0.6), 196.0, 5.0, 7.4, 186.0, 6.2, Vector3(0.5, 1.50, -0.8))
+	var ya := [false]
+	await _toma_de(4.5, func(t: float) -> void:
+		if t < 1.15:                                       # viene caminando
+			a.global_position = _piso(centro + Vector3(4.3 - 1.75 * t, 0, -2.7 + 0.20 * t))
+			a._kit._antes = a.global_position - Vector3(-0.058, 0, 0)
+		elif not ya[0]:
+			ya[0] = true
+			a._kit._maestro = weakref(leon._kit)
+			a._kit._v = 0.0
+			a._kit._ensaya("Saluda", "cangrejo_saluda", 0.0)
+			a._kit._luego = "")
+
+
+## Y él lo mira, desde donde está el alumno.
+func _toma_mirada() -> void:
+	_escena("Y él lo mira… con cara de maestro", Vector3(-0.6, 0, 0.3), 200.0)
+	var a := _alumno(Vector3(1.5, 0, -2.4), deg_to_rad(322.0))
+	_gesto(a, "Saluda", 1.75, false)
+	a._kit._maestro = weakref(leon._kit)
+	a._kit._de_cara = true
+	_gato(180.0, 16.0)
+	_camara(Vector3(-0.25, 1.75, -0.3), 150.0, -5.0, 5.6, 158.0, 3.7, Vector3(-0.42, 2.28, 0.0), 46.0)      # por detrás del alumno, y se acerca a la cara
+	leon._kit._alumno = weakref(a._kit)
+	leon._kit._una_vez("Mira", leon._kit.GESTO, 0.0, 1.0, 0.0, "")
+	leon._kit._t = 0.30
+	leon._kit.anim.seek(0.30, true)
+	leon._kit._sonar("maestro_mira", 0.0)
+	await _toma_de(3.9)
+
+
+## Da clase.
+func _toma_clase() -> void:
+	_escena("Da clase: muestra el gancho y todos lo practican", Vector3(0, 0, 1.2), 180.0)
+	for q in [[-2.0, -1.6, 36.0], [0.0, -2.3, 0.0], [1.9, -1.3, 324.0]]:      # contesta el más cercano, que no le tapa la cara al maestro
+		_alumno(Vector3(q[0], 0, q[1]), deg_to_rad(q[2]))
+	_gato(180.0, 16.0)
+	_camara(Vector3(0, 1.1, -0.4), 232.0, 13.0, 7.6, 208.0, 7.0)
+	leon._kit._alumno = weakref(otros[1]._kit)
+	_gesto(leon, "Ensena", 1.05, false)
+	leon._kit._sonar("maestro_ensena", 0.0)
+	await _toma_de(6.2)
+
+
+## Se queda dormido.
+func _toma_siesta() -> void:
+	_escena("Y a veces se queda dormido parado", Vector3.ZERO, 180.0)
+	_entrena(Vector3(3.2, 0, 2.6), 200.0, "Sombra", 1.0)
+	_gato(180.0, 16.0)
+	_camara(Vector3(0, 1.75, 0), 196.0, 2.0, 4.6, 188.0, 3.7)
+	_gesto(leon, "Dormita", 1.9, false)
+	await _toma_de(4.1, func(t: float) -> void:
+		if t > 0.02 and t < 0.06:
+			leon._kit._sonar("maestro_dormita", 3.0))
+
+
+func _toma_te_vio() -> void:
+	_escena("Si te acercas, abre un ojo y te llama", Vector3.ZERO, 180.0, true)
+	leon._kit._tocar("Idle", 0.0)
+	_gato(180.0, 5.2)
+	_al_hombro(2.0, 0.27)
+	leon._kit._hacer("sorpresa", 0.0)
+	await _toma_de(2.0, func(_t: float) -> void: _nada())
+
+
+## Pelea con una mano, y para lo que le tiran bostezando.
+func _toma_una_mano() -> void:
+	_escena("Pelea con UNA sola mano", Vector3.ZERO, 180.0, true)
+	_aguanta(leon)
+	_gato(180.0, 2.3)
+	_camara(Vector3(0, 1.25, -1.1), 126.0, 6.0, 6.2, 112.0, 5.8)
+	var todos: Dictionary = leon._kit.golpes
+	var ya := [0]
+	await _toma_de(4.9, func(t: float) -> void:
+		_nada()
+		for q in [[0.10, "Palmazo"], [1.25, "Gancho_una"]]:
+			if t >= q[0] and ya[0] == (0 if q[1] == "Palmazo" else 1):
+				ya[0] += 1
+				leon._kit.golpes = {q[1]: todos[q[1]]}
+				leon._atacar()
+				leon._kit.golpes = todos
+		if t > 2.7 and ya[0] == 2:
+			ya[0] = 3
+			rotulo.text = "Y lo que le tiran lo para bostezando"
+			leon._kit._hacer("cubre", 0.08)
+		if t > 2.75 and t < 4.4:
+			actor.atacar())
+
+
+func _toma_pulgada() -> void:
+	_escena("El golpe de una pulgada", Vector3.ZERO, 180.0, true)
+	_gato(180.0, 2.2)
+	_camara(Vector3(0, 1.20, -1.5), 118.0, 6.0, 6.0, 106.0, 8.2, Vector3(0, 1.1, -3.4))
+	_empezar("pulgada")
+	await _toma_de(3.0, func(_t: float) -> void: _nada())
+
+
+func _toma_pulgada_yo() -> void:
+	_escena("Si te apoya el guante, sal del círculo", Vector3.ZERO, 180.0, true)
+	_gato(180.0, 2.3)
+	_al_hombro(1.9, 0.28)
+	_empezar("pulgada")
+	await _toma_de(2.5, func(t: float) -> void:
+		_nada()
+		_andar(Vector3(0.25, 0, -1).normalized() * (1.0 if t > 0.95 and t < 1.7 else 0.0)))
+
+
+func _toma_serio() -> void:
+	_escena("Con media vida, saca la otra", Vector3.ZERO, 180.0, true)
+	_gato(180.0, 3.0)
+	_camara(Vector3(0, 1.35, -0.1), 200.0, 3.0, 6.2, 188.0, 4.9)
+	leon.vida = leon.vida_max * 0.48
+	leon._kit._vida = leon.vida
+	leon._kit._hacer("serio", 0.0)
+	await _toma_de(2.6, func(_t: float) -> void: _nada())
+
+
+func _toma_arpones_yo() -> void:
+	_escena("Y ahora tira de a tres: párate entre las franjas", Vector3.ZERO, 180.0, true)
+	_manos(true)
+	_gato(180.0, 6.4)
+	_al_hombro(1.9, 0.16)
+	_empezar("arpon")
+	await _toma_de(2.7, func(t: float) -> void:
+		_nada()
+		_andar(Vector3(1, 0, 0) * (1.0 if t > 1.25 and t < 1.75 else 0.0)))
+
+
+func _toma_fuego() -> void:
+	_escena("Uppercut de fuego, tamaño maestro", Vector3.ZERO, 180.0, true)
+	_manos(true)
+	_gato(180.0, 2.1)
+	_camara(Vector3(0, 1.5, -0.6), 122.0, 5.0, 7.0, 108.0, 9.0, Vector3(0, 2.5, -0.6))
+	_empezar("fuego")
+	await _toma_de(2.8, func(_t: float) -> void: _nada())
+
+
+func _toma_pierde() -> void:
+	_escena("Y si lo derrotas, te reconoce", Vector3.ZERO, 180.0, true)
+	_manos(true)
+	_gato(180.0, 2.4)
+	_camara(Vector3(0, 1.20, -1.0), 122.0, 6.0, 6.0, 134.0, 5.0, Vector3(0, 1.05, -0.8))
+	leon.vida = 20.0
+	leon._kit._vida = 20.0
+	await _toma_de(4.0, func(t: float) -> void:
+		actor.entrada = Vector2.ZERO
+		if leon._estado != "ko":
+			_nada()
+			leon.vida = minf(leon.vida, 20.0)
+			if t > 0.1:
+				actor.atacar())
+
+
+func _lugares() -> void:
+	guion = OS.get_environment("GUION")
+	RenderingServer.render_loop_enabled = false
+	letrero.hide()
+	var puntos := []
+	for f in ["res://juego/datos/mundo/indice.json", "res://juego/datos/campamentos.json"]:
+		for p in JSON.parse_string(FileAccess.get_file_as_string(f)).monstruos:
+			if p.tipo == "cangrejo":
+				puntos.append(Vector3(p.x, 0, p.z))
+	var n := 0
+	var lugares: Array = Array(OS.get_environment("LUGARES").split(","))
+	if lugares[0] == "busca":                              # LUGARES=busca,x0,x1: los mejores entre esas dos x
+		lugares = _busca(puntos, float(lugares[1]), float(lugares[2]))
+	for q in lugares:
+		var c := Vector3(float(q.split(":")[0]), 0, float(q.split(":")[1]))
+		arena.preparar(arena.celda_de(c))
+		while not arena._pendientes.is_empty():
+			arena._armar_trozo(arena._pendientes.pop_front())
+		c = _piso(c)
+		var parejo := 0
+		var agua := 0
+		for x in range(-7, 8):
+			for z in range(-7, 8):
+				var r := c + Vector3(x, 0, z)
+				if arena.es_agua_o_lava(arena.celda_de(r)):
+					agua += 1
+				elif absf(_piso(r).y - c.y) < 0.6:
+					parejo += 1
+		var cerca := []
+		for p in puntos:
+			var v: Vector3 = _piso(p)
+			if Vector2(v.x - c.x, v.z - c.z).length() < 9.0:
+				cerca.append("%.1f (alto %.1f)" % [Vector2(v.x - c.x, v.z - c.z).length(), v.y - c.y])
+		print("%s  parejo %d de 225, agua %d, alto %.1f, alumnos a %s" % [q, parejo, agua, c.y, str(cerca)])
+		centro = c
+		leon.global_position = c
+		leon._modelo.rotation.y = 0.0
+		_mirar(c + Vector3(0, 1, 0), 0.0, 0.62, 19.0)
+		await _espera(0.1)
+		await _sacar("%s/lugar_%02d.jpg" % [guion, n])
+		n += 1
+
+
+## Prueba alrededor de cada alumno y se queda con los más parejos, sin agua cerca y con tres alumnos a mano.
+func _busca(puntos: Array, x0: float, x1: float) -> Array:
+	var lista := []
+	for p in puntos:
+		if p.x < x0 or p.x > x1:
+			continue
+		arena.preparar(arena.celda_de(p))
+		for dx in range(-6, 7, 2):
+			for dz in range(-6, 7, 2):
+				var c := _piso(Vector3(roundf(p.x) + dx, 0, roundf(p.z) + dz))
+				if arena.es_agua_o_lava(arena.celda_de(c)):
+					continue
+				var nota := 0.0
+				for x in range(-6, 7):
+					for z in range(-6, 7):
+						var r := c + Vector3(x, 0, z)
+						nota += 1.0 if not arena.es_agua_o_lava(arena.celda_de(r)) and absf(_piso(r).y - c.y) < 0.6 else 0.0
+				var a := 0
+				var pegado := false
+				for q in puntos:
+					var v: Vector3 = _piso(q)
+					var d := Vector2(v.x - c.x, v.z - c.z).length()
+					a += 1 if d < 7.5 and absf(v.y - c.y) < 1.6 else 0
+					pegado = pegado or d < 2.3
+				if a >= 2 and not pegado:
+					lista.append([nota + 22.0 * a, "%.0f:%.0f" % [c.x, c.z], c])
+	lista.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var r := []
+	var ya := []
+	for q in lista:
+		if ya.all(func(v: Vector3) -> bool: return v.distance_to(q[2]) > 9.0):
+			ya.append(q[2])
+			r.append(q[1])
+		if r.size() >= 8:
+			break
+	return r

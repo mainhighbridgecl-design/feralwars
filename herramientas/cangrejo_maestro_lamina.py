@@ -16,7 +16,7 @@ def posar():
         import cangrejo as L, cangrejo_clips as K
         m = L.construir(); m.hornear_luz(); K.animar(m, {'Saluda', 'Idle_loop'}); m.escribir(b)          # primero el alumno: el maestro cambia los colores
         import cangrejo_maestro as CM, cangrejo_maestro_clips as KM
-        m = CM.construir(); m.hornear_luz(); KM.poner(m); KM.animar(m, {'Mira', 'Se_pone_serio', 'Perla_una', 'Dormita', 'Lustra', 'Muerte', 'Pulgada', 'Gancho_una', 'Uppercut_una'}); m.escribir(a)
+        m = CM.construir(); m.hornear_luz(sin_piezas=[n for n in m.orden if n.startswith('Fx')]); KM.poner(m); KM.animar(m, {'Mira', 'Se_pone_serio', 'Perla_una', 'Dormita', 'Lustra', 'Muerte', 'Pulgada', 'Gancho_una', 'Uppercut_una'}); m.escribir(a)
     return a, b
 
 _E = {}
