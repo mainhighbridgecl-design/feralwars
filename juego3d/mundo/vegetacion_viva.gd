@@ -48,7 +48,7 @@ func sembrar(pasto: Dictionary, grupos: Array, mundo) -> void:
 		if indice<0:
 			continue
 		var zona: Dictionary = mundo.zonas[indice]
-		if zona.bando=="arena" or zona.id in ["c_glaciar","c_volcan","c_desierto"]:
+		if zona.bando=="arena" or zona.id in ["c_glaciar","c_volcan","c_desierto","c_canon","c_crater"]:
 			continue
 		rng.seed = hash(Vector3i(c.x,391,c.y))
 		var cerca := false

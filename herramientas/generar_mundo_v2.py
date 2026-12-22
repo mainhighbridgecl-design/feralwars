@@ -63,12 +63,18 @@ def generar(S):
     AJ = S["ajenas"](N) if S.get("ajenas") else np.zeros((N, N), bool)
     isla &= ~AJ
     zz, xx = np.mgrid[0:N, 0:N]
+    if S.get("tierra_fina"):            # forma dada celda por celda (Astrava con relieve: herramientas/astrava_relieve.py)
+        isla = S["tierra_fina"](xx, zz) & ~AJ
     CENT = {k: (cx * F + 1, cz * F + 1) for k, ((cx, cz), *_r) in REG.items()}
     jit = (suave(23, 30) - 0.5) * 24
     dist = {k: np.hypot(xx - cx + jit, zz - cz - jit) for k, (cx, cz) in CENT.items()}
     claves = list(REG)
     region = np.array(claves)[np.argmin(np.stack([dist[k] for k in claves]), 0)]     # [z, x] -> clave
     bioma = np.array([BIO[k] for k in claves])[np.argmin(np.stack([dist[k] for k in claves]), 0)]
+    if S.get("regiones"):               # región dada celda por celda (en vez de la más cercana a cada centro)
+        _r = S["regiones"](xx, zz)
+        region = np.where(_r == "", region, _r)
+        bioma = np.array([BIO[k] for k in region.ravel()]).reshape(region.shape)
 
     nA, nB, nC, nD = suave(31, 30), suave(32, 12), suave(33, 6), suave(34, 4)
 
@@ -81,7 +87,8 @@ def generar(S):
         _rc = random.Random(300 + SEM)
         _tierra = np.argwhere(isla & (ndimage.distance_transform_edt(isla) > 6))
         _alto_bioma = {"montana": 1.6, "nieve": 1.6, "volcan": 1.4, "tormenta": 1.5, "ruinas": 0.9, "selva": 1.1,
-                       "bosque": 0.65, "pradera": 0.6, "costa": 0.55, "pantano": 0.4, "desierto": 0.6, "sombra": 1.0}
+                       "bosque": 0.65, "pradera": 0.6, "costa": 0.55, "pantano": 0.4, "desierto": 0.6, "sombra": 1.0,
+                       "cordillera": 1.6, "canon": 0.7, "amatista": 0.8}
         CERROS = list(CERROS)
         for _i in range(S["colinas"]):
             _z, _x = _tierra[_rc.randrange(len(_tierra))]
@@ -95,6 +102,9 @@ def generar(S):
     dmar = ndimage.distance_transform_edt(isla)
     alt = np.minimum(alt, 1.5 + dmar * 1.1)                   # costa con acantilados cortos, como la referencia
     H = np.where(isla, np.clip(np.round(alt), 1, 16), 0).astype(int)
+    REL = dict(fijo=np.zeros((N, N), bool), cristal=np.zeros((N, N), bool), lava=np.zeros((N, N), bool), agua=np.zeros((N, N), bool))
+    if S.get("relieve"):                # rasgos grandes del relieve (montañas, mesetas, cráter, cañón...), más altos que 16
+        H, REL = S["relieve"](H, xx, zz, isla, region)
 
     # ------------------------------------------------------------------ río con valle
     rio = np.zeros((N, N), bool)
@@ -126,6 +136,7 @@ def generar(S):
         pozas = isla & (bioma == "pantano") & (nD > 0.62) & (H <= 2) & ~rio
     else:
         pozas = isla & (bioma == "pantano") & (nD > 0.74) & (H <= 2) & ~rio
+    pozas |= REL["agua"]
     H[pozas] = 1
 
     # ------------------------------------------------------------------ Pantano Pulga: el mapa de referencia, tal cual
@@ -261,7 +272,7 @@ def generar(S):
     lava = isla & (bioma == "volcan") & ~rio & ((np.abs(nC - 0.5) < 0.035) | (nD > 0.86))
     if CAST:
         lava &= np.hypot(xx - CAST[0], zz - CAST[1]) > 17
-    lava |= CRATER
+    lava |= CRATER | REL["lava"]
 
     # ------------------------------------------------------------------ caminos (A*, escalones de 1 cubo)
     # APAR_G: la base del bando de este continente (gatos: campamento del bosque; perros: Prados del Hueso)
@@ -323,6 +334,14 @@ def generar(S):
     NODOS = {k: libre_nodo(v) for k, v in NODOS.items()}
 
 
+    CERCA_MZ = np.zeros((N, N), bool)          # alrededor de las entradas de mazmorra (centro): los caminos no las cruzan
+    if S.get("pendiente_camino"):
+        for (_c, _t, _n, _v) in MAZMORRAS:
+            CERCA_MZ |= np.hypot(xx - _c[0], zz - _c[1]) < 6.5
+    for _k, _c in list(NODOS.items()):         # que ningún nodo quede pegado a una mazmorra
+        CERCA_MZ[_c[1], _c[0]] = False
+
+
     def astar(a, b):
         ab = {a: 0}
         prev = {}
@@ -341,7 +360,8 @@ def generar(S):
                     continue                            # dentro de la referencia se camina por su propio terreno
                 if prohibido[z, x] and CAST and np.hypot(x - CAST[0], z - CAST[1]) > 3 and not (abs(x - CAST[0]) <= 1 and z > CAST[1]):
                     continue
-                costo = 1 + 2.5 * abs(int(H[z, x]) - int(H[c[1], c[0]])) + (3 if rio[z, x] else 0) + (2 if pozas[z, x] else 0)
+                costo = 1 + 2.5 * abs(int(H[z, x]) - int(H[c[1], c[0]])) + (3 if rio[z, x] else 0) + (2 if pozas[z, x] else 0) \
+                    + (40 if CERCA_MZ[z, x] else 0)
                 ng = g + costo
                 if ng < ab.get(n_, 1e18):
                     ab[n_] = ng
@@ -357,13 +377,15 @@ def generar(S):
         ruta = astar(NODOS[u], NODOS[v])
         hs = [int(H[z, x]) if not rio[z, x] else 2 for (x, z) in ruta]
         fijo = [bool(REFM[z, x]) for (x, z) in ruta]    # la referencia no se toca
-        for _ in range(4):
+        pend = S.get("pendiente_camino", 1)             # cubos por celda que sube o baja un camino (centro: medio cubo)
+        for _ in range(4 if pend >= 1 else 12):
             for i in range(1, len(hs)):                 # escalones de máximo 1 cubo
                 if not fijo[i]:
-                    hs[i] = max(min(hs[i], hs[i - 1] + 1), hs[i - 1] - 1)
+                    hs[i] = max(min(hs[i], hs[i - 1] + pend), hs[i - 1] - pend)
             for i in range(len(hs) - 2, -1, -1):
                 if not fijo[i]:
-                    hs[i] = max(min(hs[i], hs[i + 1] + 1), hs[i + 1] - 1)
+                    hs[i] = max(min(hs[i], hs[i + 1] + pend), hs[i + 1] - pend)
+        hs = [int(round(h_)) for h_ in hs]
         for (x, z), h in zip(ruta, hs):
             if REFM[z, x]:
                 continue
@@ -386,8 +408,15 @@ def generar(S):
              # biomas del continente central
              "desierto": [(226, 196, 130), (234, 206, 142)], "selva": [(46, 140, 84), (56, 152, 92)],
              "ruinas": [(150, 150, 120), (162, 160, 128)], "sombra": [(70, 60, 92), (82, 68, 106)],
-             "tormenta": [(110, 130, 150), (122, 142, 162)]}
-    LADO_BIOMA = {"desierto": (196, 160, 100), "ruinas": (110, 108, 96), "sombra": (50, 42, 64), "tormenta": (80, 90, 104)}
+             "tormenta": [(110, 130, 150), (122, 142, 162)],
+             # Astrava con relieve: cráter de la Amatista, Espinazo del Titán y Cañón de la Cicatriz
+             "amatista": [(92, 76, 120), (102, 84, 132)], "cordillera": [(104, 156, 84), (116, 166, 92)],
+             "canon": [(206, 124, 76), (150, 140, 78)]}
+    LADO_BIOMA = {"desierto": (196, 160, 100), "ruinas": (110, 108, 96), "sombra": (50, 42, 64), "tormenta": (80, 90, 104),
+                  "amatista": (74, 60, 100), "canon": (178, 96, 62)}
+    ESTRATOS = {"canon": [(178, 96, 62), (198, 124, 82), (158, 80, 54), (210, 140, 92)],
+                "desierto": [(206, 152, 98), (186, 124, 84), (214, 170, 112)]}
+    CRISTAL_T, CRISTAL_L = (204, 150, 255), (150, 92, 232)
     MONTE = ("montana", "nieve")                    # biomas de montaña (lados de piedra, pinos, cumbre blanca)
     TIERRA, PIEDRA, PIEDRA_C, NIEVE = (128, 90, 58), (120, 116, 116), (150, 148, 146), (246, 248, 252)
     ARENA, CAMINO_C, AGUA, AGUA_C, POZA = (226, 206, 150), (198, 162, 108), (66, 140, 210), (110, 176, 232), (70, 100, 90)
@@ -427,14 +456,22 @@ def generar(S):
                 continue
             h = int(H[z, x])
             if pozas[z, x]:
-                poner(x, 0, z, POZA, 1)
+                poner(x, 0, z, (AGUA_C if (x + z) % 9 == 0 else AGUA) if REL["agua"][z, x] else POZA, 1)
+                continue
+            if REL["cristal"][z, x]:        # la Amatista Caída y sus esquirlas: cristal morado de arriba abajo
+                for y in range(h):
+                    poner(x, y, z, var(CRISTAL_L), 0, var(CRISTAL_T) if y == h - 1 else None)
+                if rnd.random() < 0.06 or (h >= 20 and rnd.random() < 0.3):
+                    luces.append((x * E + 1.5, h * E + 1, z * E + 1.5, 190, 120, 255, 5.0))
                 continue
             if camino[z, x]:
                 top = CAMINO_C
             elif lava[z, x]:
                 top = LAVA_C
-            elif (b_ == "montana" and h >= 11) or (b_ == "nieve" and h >= 6):
+            elif (b_ == "montana" and h >= 11) or (b_ == "nieve" and h >= 6) or (b_ == "cordillera" and h >= 22):
                 top = NIEVE
+            elif b_ == "cordillera" and h >= 13:
+                top = PIEDRA_C
             elif (b_ == "montana" and h >= 8) or (b_ == "nieve" and h >= 5 and (x * 5 + z * 3) % 7 == 0):
                 top = PIEDRA_C
             elif dmar[z, x] < 2.5 and h <= 2 and b_ not in ("volcan", "sombra"):
@@ -446,6 +483,8 @@ def generar(S):
             lado = PIEDRA if b_ in MONTE + ("volcan",) else LADO_BIOMA.get(b_, TIERRA)
             for y in range(h):
                 costado = PIEDRA if (h - y) > 3 else lado
+                if b_ in ESTRATOS and S.get("estratos"):
+                    costado = ESTRATOS[b_][(y // 2) % len(ESTRATOS[b_])]
                 if y == h - 1:          # como en la referencia: pasto (o camino, arena...) arriba y tierra o piedra a los lados
                     if lava[z, x]:
                         poner(x, y, z, var(top), 2)
@@ -904,8 +943,10 @@ def generar(S):
 
     # ---- árboles: tan tupidos como en la referencia (separados por 3 celdas, sobre suelo parejo)
     PROB = {"bosque": 0.5, "pradera": 0.12, "pantano": 0.22, "costa": 0.1, "montana": 0.25, "volcan": 0.07, "nieve": 0.2,
-            "selva": 0.6, "desierto": 0.05, "ruinas": 0.1, "sombra": 0.18, "tormenta": 0.12}
-    ARBOL_BIOMA = {"selva": "selva", "desierto": "cactus", "sombra": "sombra", "tormenta": "cristal"}
+            "selva": 0.6, "desierto": 0.05, "ruinas": 0.1, "sombra": 0.18, "tormenta": 0.12,
+            "amatista": 0.04, "cordillera": 0.22, "canon": 0.04}
+    ARBOL_BIOMA = {"selva": "selva", "desierto": "cactus", "sombra": "sombra", "tormenta": "cristal", "amatista": "cristal",
+                   "canon": "cactus"}
     celdas = [(x, z) for z in range(2, N - 2) for x in range(2, N - 2) if isla[z, x]]
     rnd.shuffle(celdas)
     for (x, z) in celdas:
@@ -923,7 +964,7 @@ def generar(S):
         if k == "volcan":
             arbol_seco(x, z)
             continue
-        if (k == "montana" and h >= 12) or (k == "nieve" and h >= 9):
+        if (k == "montana" and h >= 12) or (k == "nieve" and h >= 9) or (k == "cordillera" and h >= 18):
             continue
         if k in MONTE or h >= 7:
             t = "pino"
@@ -938,7 +979,8 @@ def generar(S):
     _d0 = len(deco)
     for (x, z) in celdas:
         k = BIO[region[z, x]]
-        if camino[z, x] or lava[z, x] or ocupado_obj[z, x] or rio[z, x] or pozas[z, x]:
+        k = {"amatista": "sombra", "canon": "desierto", "cordillera": "montana"}.get(k, k)     # adornos como sus parecidos
+        if camino[z, x] or lava[z, x] or ocupado_obj[z, x] or rio[z, x] or pozas[z, x] or REL["cristal"][z, x]:
             continue
         h = suelo(x, z)
         if (k == "montana" and h >= 11) or (k == "nieve" and h >= 6) or rnd.random() > 0.42:
@@ -1085,11 +1127,25 @@ def generar(S):
         agua = rio | pozas | REF_AGUA | puente
         fijo = FIJO | agua | lava | ~isla
         base = np.where(isla, H * float(E), 0.0)
-        masa = isla.astype(float)
+        masa = (isla & ~(REL["fijo"] & FIJO)).astype(float)     # las paredes de los rasgos grandes no se derraman al lado
         sig = 1.15
         hs = ndimage.gaussian_filter(base * masa, sig) / np.maximum(ndimage.gaussian_filter(masa, sig), 1e-6)
         HB = np.where(fijo, base, np.round(hs)).astype(int)
         HB = np.where(isla & ~fijo, np.maximum(HB, 2), HB)
+        if S.get("pendiente_camino"):   # caminos que suben paredes altas: escalones de 2 bloques como mucho entre sus celdas
+            cam_ = camino & ~fijo
+            mc = cam_.astype(float)          # el camino se suaviza solo con el camino (no con las paredes de al lado)
+            hc = ndimage.gaussian_filter(base * mc, sig) / np.maximum(ndimage.gaussian_filter(mc, sig), 1e-6)
+            HB = np.where(cam_, np.round(hc), HB).astype(int)
+            for _ in range(400):
+                antes = HB.copy()
+                for eje in (0, 1):
+                    for sentido in (-1, 1):
+                        vec = np.roll(HB, sentido, eje)
+                        par = cam_ & np.roll(cam_, sentido, eje)
+                        HB = np.where(par, np.clip(HB, vec - 2, vec + 2), HB)
+                if np.array_equal(antes, HB):
+                    break
         cambio = 0
         for z in range(N):
             for x in range(N):
@@ -1234,6 +1290,8 @@ def generar(S):
 
 
     def armar():
+        # paredes de los rasgos grandes (mesetas, cráter, agujas, cañón): no se suavizan, salvo al lado de los caminos
+        FIJO[:] |= (REL["fijo"] | REL["cristal"]) & ~camino
         terreno_fino()
         construir_puentes()
         salida = {k: {"cubos": [], "luces": [], "losas": []} for k in ZONAS}
@@ -1549,8 +1607,12 @@ PERROS = dict(
 # Se genera en una grilla más grande que el continente (x 49..211, z -29..133 del boceto) que también cubre los dos
 # estrechos y un poco de cada isla: así el istmo calza con la costa de cada isla y los puentes de piedra salen de ella.
 # Las celdas de las islas son "ajenas": no se escriben (solo el tablero de los puentes, que va sobre su agua).
-CX0, CZ0, CN = 49, -29, 162          # esquina y tamaño de la grilla del centro, en celdas del boceto (globales)
-DX_C, DZ_C = 82 - CX0, 0 - CZ0       # dónde empieza el continente central dentro de su grilla
+# Astrava con relieve (dic 2026, pedido de Rober sobre la propuesta del mapa): la grilla del centro crece hacia el norte y
+# el sur para que entren las tierras nuevas (Espinazo del Titán y Cañón de la Cicatriz). La forma, las regiones y los
+# rasgos grandes del relieve salen de herramientas/astrava_relieve.py; el estilo (terrazas, caminos, árboles, flores,
+# mazmorras, terreno fino) es el del generador de siempre.
+CX0, CZ0, CN = 49, -83, 230          # esquina y tamaño de la grilla del centro, en celdas del boceto (globales)
+FX0, FZ0 = CX0 * F, (CZ0 - 14) * F   # esquina de la grilla en celdas finas del mundo (147, -291)
 MAZMORRA_TIPO = ["cripta", "nido", "piramide", "cueva", "torre_rayo", "volcan", "abismo"]
 
 
@@ -1577,69 +1639,82 @@ def _columnas(carpeta, ids):
     return alto
 
 
-def _costa(alto, fila, lado):
-    """Columna de tierra más al este (lado="este") o más al oeste de una fila fina global, y su altura."""
-    xs = [x for (x, z), h in alto.items() if z == fila and h > 3]
-    x = max(xs) if lado == "este" else min(xs)
-    return x, alto[(x, fila)]
+def _astrava():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("astrava_relieve", os.path.join(RAIZ, "herramientas", "astrava_relieve.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _gc(fx, fz):
+    """Celda fina del mundo -> celda del boceto de la grilla del centro (la generación vuelve con c * 3 + 1)."""
+    return (int(round((fx - FX0 - 1) / F)), int(round((fz - FZ0 - 1) / F)))
+
+
+# zonas del centro: (nombre, nivel, centro en celdas finas del mundo, rectángulo en celdas finas del mundo x0, z0, ancho, largo).
+# El orden importa: una celda es de la primera zona cuyo rectángulo la tiene (el cráter va antes que las ruinas que lo rodean).
+ZONAS_CENTRO = {
+    "c_crater": ("Cráter de la Amatista", "Nv 70–80", (412, 122), (381, 69, 63, 66)),
+    "c_ruinas": ("Ruinas del Primer Rey", "Nv 50–60", (360, 142), (339, 30, 147, 144)),
+    "c_paso_oeste": ("Colinas del Paso Oeste", "Nv 50–55", (242, 100), (216, -111, 54, 387)),
+    "c_paso_este": ("Colinas del Paso Este", "Nv 50–55", (548, 92), (534, -111, 42, 387)),
+    "c_glaciar": ("Glaciar Bigote Blanco", "Nv 60–70", (352, 64), (270, -111, 108, 171)),
+    "c_sombra": ("Valle de las Sombras", "Nv 70–80", (414, -8), (378, -111, 69, 141)),
+    "c_tormenta": ("Cumbres de la Tormenta", "Nv 60–70", (482, 42), (447, -111, 87, 231)),
+    "c_selva": ("Selva Esmeralda", "Nv 55–65", (310, 108), (270, 60, 69, 216)),
+    "c_volcan": ("Volcán Carbón", "Nv 70–80", (440, 244), (339, 174, 108, 102)),
+    "c_desierto": ("Desierto de los Arenales", "Nv 55–65", (502, 182), (447, 120, 87, 156)),
+    "c_espinazo": ("Espinazo del Titán", "Capítulo 2 · Nv 80–90", (410, -134), (216, -291, 360, 180)),
+    "c_canon": ("Cañón de la Cicatriz", "Capítulo 2 · Nv 80–90", (408, 302), (216, 276, 360, 123)),
+}
 
 
 def _concepto_centro():
-    A = _archipielago()
-    tierra, zona, _p = A.armar()
-    land = np.zeros((CN, CN), bool)
-    for (gz, gx) in np.argwhere(tierra):
-        x, z = gx - CX0, gz - CZ0
-        if 0 <= x < CN and 0 <= z < CN:
-            land[z, x] = True
-    reg = {k: ((c[0] + DX_C, c[1] + DZ_C), n, nv, "war") for k, (c, n, nv, b, bio) in A.CENTRO.items()}
-    reg["c_paso_oeste"] = ((77 - CX0, 42 - CZ0), "Paso del Oeste", "Nv 50–55", "war")
-    reg["c_paso_este"] = ((187 - CX0, 36 - CZ0), "Paso del Este", "Nv 50–55", "war")
+    AR = _astrava()
+    zg, xg = np.mgrid[0:CN, 0:CN]
+    land = AR.tierra(xg * F + FX0 + 1.0, zg * F + FZ0 + 1.0)
+    reg = {k: (_gc(*c), n, nv, "war") for k, (n, nv, c, _r) in ZONAS_CENTRO.items()}
     return land, reg
 
 
 def _centro(carpeta):
-    """Especificación del continente central. Lee de `carpeta` las costas de las dos islas donde llegan los puentes."""
-    A = _archipielago()
-    gatos = _columnas(carpeta, ["pantano", "puerto", "fort"])
-    perros = _columnas(carpeta, ["p_puerto", "p_cienaga", "p_fort"])
-    puentes, (_x0, _x1, zg), (_y0, _y1, zp) = [], A.armar()[2][0], A.armar()[2][1]
-    # oeste: sale de la costa este de la isla de los gatos (sin tocarla) hacia el este
-    filas = [(zg - CZ0) * F, (zg - CZ0) * F + 1]
-    xs, hs = zip(*[_costa(gatos, (zg - 14) * F + i, "este") for i in range(2)])
-    puentes.append(dict(fila=filas[0], x=[x + 1 - CX0 * F for x in xs], h=list(hs), dir=1, nodo="puente_oeste"))
-    # este: sale de la costa oeste de la isla de los perros hacia el oeste
-    xs, hs = zip(*[_costa(perros, (zp - 14) * F + i, "oeste") for i in range(2)])
-    puentes.append(dict(fila=(zp - CZ0) * F, x=[x - 1 - CX0 * F for x in xs], h=list(hs), dir=-1, nodo="puente_este"))
-    c = {k: (v[0][0] + DX_C, v[0][1] + DZ_C) for k, v in A.CENTRO.items()}
-    fino = lambda k: (c[k][0] * F + 1, c[k][1] * F + 1)
-    cerros = [fino("c_glaciar") + (28, 12.0), (fino("c_glaciar")[0] - 24, fino("c_glaciar")[1] + 14, 12, 5.0),
-              fino("c_tormenta") + (24, 9.0), (fino("c_tormenta")[0] + 20, fino("c_tormenta")[1] + 24, 12, 5.0),
-              (fino("c_volcan")[0] - 18, fino("c_volcan")[1] + 4, 16, 9.0), fino("c_selva") + (14, 4.0), (fino("c_selva")[0] - 24, fino("c_selva")[1] - 30, 10, 3.0),
-              fino("c_ruinas") + (16, 3.0), fino("c_sombra") + (10, 2.0),
-              (fino("c_desierto")[0], fino("c_desierto")[1], 9, 2.0), (fino("c_desierto")[0] + 24, fino("c_desierto")[1] + 20, 8, 2.0),
-              (fino("c_desierto")[0] - 26, fino("c_desierto")[1] + 18, 8, 2.0)]
-    datos = {k: dict(nombre=n, nivel=nv, bando="neutral") for k, (cc, n, nv, b, bio) in A.CENTRO.items()}
-    datos["c_paso_oeste"] = dict(nombre="Paso del Oeste", nivel="Nv 50–55", bando="neutral")
-    datos["c_paso_este"] = dict(nombre="Paso del Este", nivel="Nv 50–55", bando="neutral")
-    bioma = {k: v[4] for k, v in A.CENTRO.items()}
-    bioma.update({"c_paso_oeste": "costa", "c_paso_este": "costa"})
+    """Especificación del continente central (Astrava con relieve y las tierras nuevas del norte y del sur)."""
+    AR = _astrava()
+    N = CN * F
+    datos = {k: dict(nombre=n, nivel=nv, bando="neutral") for k, (n, nv, c, r) in ZONAS_CENTRO.items()}
+    zonas = {k: ((r[0] - FX0) // F, (r[1] - FZ0) // F, r[2] // F, r[3] // F) for k, (n, nv, c, r) in ZONAS_CENTRO.items()}
+    mundo = lambda xx, zz: (xx + FX0 + 0.5, zz + FZ0 + 0.5)
+
+    def ajenas(N):
+        zz, xx = np.mgrid[0:N, 0:N]
+        fx, fz = xx + FX0, zz + FZ0
+        return (fx < 216) | (fx >= 576) | ((fx < 318) & (fz >= 344))      # las dos islas y las arenas del Battleground
+
+    def relieve(H, xx, zz, isla, region):
+        X, Z = mundo(xx, zz)
+        return AR.relieve(H, X, Z, isla, region)
+
+    vx, vz = AR.VOLCAN
     return dict(
-        id="centro", bando="neutral", semilla=200, colinas=230, origen=((CX0 - 0) * 9, (CZ0 - 14) * 9), concepto=_concepto_centro, n=CN,
-        bioma=bioma, roles={}, datos=datos, cerros=cerros, rio=[], lagos=[], base=None,
-        volcan=(fino("c_volcan")[0] - 18, fino("c_volcan")[1] + 4),
-        ajenas=lambda N: (np.mgrid[0:N, 0:N][1] < (72 - CX0) * F) | (np.mgrid[0:N, 0:N][1] >= (192 - CX0) * F),
-        mazmorras=[((mx + DX_C, mz + DZ_C), MAZMORRA_TIPO[i], nom, nv) for i, ((mx, mz), nom, nv) in enumerate(A.MAZMORRAS)],
-        nodos_zonas=["c_ruinas", "c_selva", "c_desierto", "c_glaciar", "c_tormenta", "c_volcan", "c_sombra"],
-        nodos={"istmo_oeste": (72 - CX0, 42 - CZ0), "istmo_este": (191 - CX0, 36 - CZ0)},
-        puentes=puentes,
-        aristas=[("c_ruinas", "c_glaciar"), ("c_ruinas", "c_sombra"), ("c_ruinas", "c_tormenta"), ("c_ruinas", "c_selva"),
-                 ("c_ruinas", "c_volcan"), ("c_ruinas", "c_desierto"), ("c_glaciar", "c_sombra"), ("c_sombra", "c_tormenta"),
-                 ("c_selva", "c_volcan"), ("c_volcan", "c_desierto"), ("c_glaciar", "c_selva"), ("c_tormenta", "c_desierto"),
-                 ("istmo_oeste", "c_selva"), ("puente_oeste", "c_selva"), ("istmo_este", "c_tormenta"), ("puente_este", "c_desierto")],
-        zonas={"c_glaciar": (33, 29, 38, 30), "c_sombra": (71, 29, 24, 30), "c_tormenta": (95, 29, 38, 58),
-               "c_selva": (33, 59, 32, 70), "c_ruinas": (65, 59, 30, 28), "c_volcan": (65, 87, 30, 42),
-               "c_desierto": (95, 87, 38, 42), "c_paso_oeste": (0, 29, 33, 100), "c_paso_este": (133, 29, 29, 100)},
+        id="centro", bando="neutral", semilla=200, colinas=300, pendiente_camino=0.5, origen=(FX0 * E, FZ0 * E), concepto=_concepto_centro, n=CN,
+        bioma=dict(AR.BIOMAS), roles={}, datos=datos, cerros=[], rio=[], lagos=[], base=None, estratos=True,
+        tierra_fina=lambda xx, zz: AR.tierra(*mundo(xx, zz)),
+        regiones=lambda xx, zz: AR.regiones(*mundo(xx, zz)),
+        relieve=relieve,
+        volcan=(int(vx - FX0), int(vz - FZ0)),
+        ajenas=ajenas,
+        mazmorras=[(_gc(*c), t, nom, nv) for (c, t, nom, nv) in AR.MAZMORRAS],
+        nodos_zonas=list(ZONAS_CENTRO),
+        nodos={"istmo_oeste": _gc(222, 96), "istmo_este": _gc(570, 78)},
+        puentes=[],
+        aristas=[("c_crater", "c_ruinas"), ("c_ruinas", "c_glaciar"), ("c_ruinas", "c_sombra"), ("c_ruinas", "c_tormenta"),
+                 ("c_ruinas", "c_selva"), ("c_ruinas", "c_volcan"), ("c_ruinas", "c_desierto"), ("c_glaciar", "c_sombra"),
+                 ("c_sombra", "c_tormenta"), ("c_selva", "c_volcan"), ("c_volcan", "c_desierto"), ("c_glaciar", "c_selva"),
+                 ("c_tormenta", "c_desierto"), ("istmo_oeste", "c_paso_oeste"), ("c_paso_oeste", "c_selva"),
+                 ("c_paso_oeste", "c_glaciar"), ("istmo_este", "c_paso_este"), ("c_paso_este", "c_desierto"),
+                 ("c_paso_este", "c_tormenta"), ("c_sombra", "c_espinazo"), ("c_volcan", "c_canon")],
+        zonas=zonas,
     )
 
 
@@ -1731,7 +1806,7 @@ def main():
         x0, z0 = S["origen"]
         lado = S.get("n", 72) * F * E
         dentro = lambda m: x0 <= m["x"] < x0 + lado and z0 <= m["z"] < z0 + lado and \
-            (que != "centro" or (72 - CX0) * 9 <= m["x"] - x0 < (192 - CX0) * 9)
+            (que != "centro" or 648 <= m["x"] < 1728)
         indice["monstruos"] = [m for m in indice["monstruos"] if not dentro(m)] + mons
         indice["zonas"] = [z_ for z_ in indice["zonas"] if z_["id"] not in zonas]
         # base de cada bando (la lee juego3d/red/bases.gd antes que las "aparicion" de las zonas: la Fortaleza de la

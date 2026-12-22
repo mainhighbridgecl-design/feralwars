@@ -58,7 +58,7 @@ func poner_calidad(n: int) -> void:
 	nieve.amount = [175, 115, 70, 32][_nivel]
 
 static func pronostico(zona: String, estacion: int, tramo: int) -> String:
-	if zona.begins_with("a_") or zona in ["c_volcan", "c_desierto"]:
+	if zona.begins_with("a_") or zona in ["c_volcan", "c_desierto", "c_canon"]:
 		return "despejado"
 	var prob := posmod(hash("%s:%d" % [zona, tramo]), 100)
 	if zona == "c_glaciar":
@@ -66,10 +66,10 @@ static func pronostico(zona: String, estacion: int, tramo: int) -> String:
 	if zona == "c_tormenta":
 		return "tormenta" if prob < 74 else "lluvia"
 	if prob < [30, 14, 46, 38][clampi(estacion, 0, 3)]:
-		if estacion == 3 or zona in ["p_picos", "montana"]:
+		if estacion == 3 or zona in ["p_picos", "montana", "c_espinazo"]:
 			return "nieve"
 		return "tormenta" if prob < 7 else "lluvia"
-	if prob >= 78 and zona in ["pantano", "p_cienaga", "c_sombra", "c_selva"]:
+	if prob >= 78 and zona in ["pantano", "p_cienaga", "c_sombra", "c_selva", "c_crater"]:
 		return "niebla"
 	return "despejado"
 

@@ -117,7 +117,8 @@ func _verificar() -> void:
 			for baldosa in ubicaciones:
 				var c: Vector2i = baldosa*3+Vector2i.ONE
 				assert(rect.has_point(c) and m.zonas[m.zona_en(c)].bando!="arena")
-				assert(m.superficie(c)==pasto[baldosa] and m.clase_en(c)==0)
+				# Las Islas Suspendidas flotan sobre el mar: superficie() mide la columna que nace en el suelo.
+				assert((m.superficie(c)==pasto[baldosa] or m.zonas[m.zona_en(c)].id=="c_islas") and m.clase_en(c)==0)
 			matas += ubicaciones.size()
 			m.Distribucion.colocar(lote,padre,grupos)
 			lote.free()
@@ -131,11 +132,11 @@ func _verificar() -> void:
 				claves[pos] = true
 				var celda := Vector2i(floori(pos.x/3),floori(pos.z/3))
 				assert(not m._distribucion.reservas.has(celda))
-				assert(m.superficie(c)==pos.y and m.clase_en(c)==0)
+				assert((m.superficie(c)==pos.y or z.id=="c_islas") and m.clase_en(c)==0)
 				if item[0]==5:
-					assert(z.id in ["c_sombra","c_ruinas"])
+					assert(z.id in ["c_sombra","c_ruinas","c_crater"])
 				if item[0]==4:
-					assert(z.id in ["montana","p_picos","c_glaciar","c_tormenta","c_volcan"])
+					assert(z.id in ["montana","p_picos","c_glaciar","c_tormenta","c_volcan","c_espinazo"])
 				for punto in m.Distribucion.CLAROS:
 					assert(c.distance_to(punto)>=6 and (not item[4] or c.distance_to(punto)>=33))
 				if item[4]:
