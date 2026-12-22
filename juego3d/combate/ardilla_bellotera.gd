@@ -27,8 +27,11 @@ const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const Luz := preload("res://juego3d/combate/luces_suaves.gd")
 const FACETADO := preload("res://juego3d/materiales/facetado.gdshader")
-const SUELTAS := "res://arte3d/monstruos/ardilla_bellotera/%s.glb"
-const VOZ := "res://juego/audio/efectos/ardilla_%s.ogg"
+## Lo mismo sirve para el Mapache Chatarrero ("kit": "mapache"): mismo esqueleto y animaciones, sus sueltas en arte3d/monstruos/mapache/
+## y su voz en juego/audio/efectos/mapache_*.ogg. preparar() elige las rutas según el kit.
+var SUELTAS := "res://arte3d/monstruos/ardilla_bellotera/%s.glb"
+var VOZ := "res://juego/audio/efectos/ardilla_%s.ogg"
+var _pre := "ardilla_"
 const VOL := -3.5                    # para que suene a la par de los demás monstruos
 const LADRON := "raton_ladron"
 
@@ -130,8 +133,12 @@ var _pantalla: VisibleOnScreenNotifier3D = null
 var _voz: AudioStreamPlayer3D = null
 
 
-func preparar(monstruo: Node3D, _kit: String) -> void:
+func preparar(monstruo: Node3D, kit: String) -> void:
 	m = monstruo
+	if kit != "" and kit != "ardilla_bellotera":
+		SUELTAS = "res://arte3d/monstruos/" + kit + "/%s.glb"
+		VOZ = "res://juego/audio/efectos/" + kit + "_%s.ogg"
+		_pre = kit + "_"
 	name = "Especial"
 	_tono = randf_range(0.95, 1.07)
 	_descanso = randf_range(0.5, 7.0)
@@ -396,11 +403,14 @@ func _poner(clip: String, mezcla := 0.15, rapidez := 1.0) -> void:
 
 ## Qué huesos no nombra cada animación (y otras sí): las estrellas, los ojos en X, la bandera... Si no se devuelven a su reposo al cambiar
 ## de animación, se quedan como los dejó la anterior. (El modo «deterministic» de Godot lo hace solo, pero mete la pose de reposo en cada mezcla.)
-static var _sueltos := {}
+static var _sueltos_de := {}                         # uno por especie (ardilla, mapache): sus esqueletos pueden no ser iguales
+var _sueltos := {}
 
 func _ver_sueltos() -> void:
-	if not _sueltos.is_empty():
+	if _sueltos_de.has(_pre):
+		_sueltos = _sueltos_de[_pre]
 		return
+	_sueltos_de[_pre] = _sueltos
 	var usa := {}
 	var todos := {}
 	for c in anim.get_animation_list():
@@ -481,7 +491,7 @@ func _calla() -> void:
 
 ## Un golpe suelto (ardilla_pega, ardilla_cae, ardilla_tapa, ardilla_cola...).
 func _son(nombre: String, pos: Vector3, db := 0.0, tono := 1.0) -> void:
-	Son.ef("ardilla_" + nombre, pos, db, tono)
+	Son.ef(_pre + nombre, pos, db, tono)
 
 
 func _sacudir(fuerza: float, dur: float) -> void:
@@ -524,12 +534,13 @@ func _alcanza(centro: Vector3, r: float) -> bool:
 static var _mallas := {}
 static var _mat_suelto: ShaderMaterial = null
 
-static func _malla(cual: String) -> Mesh:
-	if not _mallas.has(cual):
-		var n: Node = (load(SUELTAS % cual) as PackedScene).instantiate()
-		_mallas[cual] = (n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+func _malla(cual: String) -> Mesh:
+	var ruta := SUELTAS % cual
+	if not _mallas.has(ruta):
+		var n: Node = (load(ruta) as PackedScene).instantiate()
+		_mallas[ruta] = (n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 		n.free()
-	return _mallas[cual]
+	return _mallas[ruta]
 
 
 static func _material() -> ShaderMaterial:
@@ -975,6 +986,8 @@ func _vecinas(r: float) -> Array:
 		return lista
 	for o in m.get_tree().get_nodes_in_group("monstruos"):
 		if o == m or not is_instance_valid(o) or o.get("_kit") == null or o._estado != "paseo" or o.global_position.distance_to(m.global_position) > r:
+			continue
+		if str(o.datos.get("kit", "")) != str(m.datos.get("kit", "")):          # las ardillas con las ardillas, los mapaches con los mapaches
 			continue
 		if o._kit.has_method("_festejar"):
 			lista.append(o._kit)

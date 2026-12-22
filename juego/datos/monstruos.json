@@ -131,7 +131,7 @@
   },
   {
    "id": "mapache",
-   "nombre": "Mapache",
+   "nombre": "Mapache Chatarrero",
    "zona": "pueblo",
    "zonas": [
     "pueblo",
@@ -141,11 +141,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.4,
-   "alto": 0.958,
-   "radio": 0.396,
+   "alto": 1.15,
+   "radio": 0.42,
    "alcance": 1.3,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "mapache",
    "vida": 960,
    "ataque": 82,
    "exp": 250
@@ -1129,7 +1131,7 @@
    "alcance": 1.53,
    "enfriamiento": 2.0,
    "reaparece": 120,
-   "modelo": "mapache",
+   "modelo": "mapache_espectral",
    "escala": 1.6,
    "tinte": [
     0.75,

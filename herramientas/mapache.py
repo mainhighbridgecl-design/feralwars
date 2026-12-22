@@ -210,7 +210,9 @@ def clips_del_mapache():
     parcha(K.p_mariquita, [("(0, .60, .34)", "(0, .59, .36)"), ("(0, .62, .36)", "(0, .61, .38)")])          # el estornudo sale de ahí
     parcha(K.p_duerme, [("F(V(.022, .640, .275))", "F(V(.020, .626, .298))")])          # el globito
     parcha(K.p_correr, [("bellota=lugar('cabeza', (0, .556 + .006*math.sin(TAU*u), .322)", "bellota=lugar('cabeza', (0, .550 + .006*math.sin(TAU*u), .344)")])
-    K.CLIPS = [(n, T, K.__dict__[f.__name__]) for n, T, f in K.CLIPS]          # que la lista use las funciones nuevas
+    parcha(K.p_rafaga, [("V(0, .575, .40)", "V(0, .565, .43)"), ("V(0, .575, .42)", "V(0, .565, .45)")])          # las chapitas salen de su boca
+    K.CLIPS = [(n, T, K.__dict__[f.__name__]) for n, T, f in K.CLIPS]          # que las listas usen las funciones nuevas
+    K.CLIPS_JUEGO = [(n, T, K.__dict__[f.__name__]) for n, T, f in K.CLIPS_JUEGO]
     K.es_mapache = True; return K
 
 
