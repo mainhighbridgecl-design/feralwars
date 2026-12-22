@@ -529,7 +529,7 @@ def _runa():
     """La runa que escribe en el aire: una luna y una estrella, de un solo trazo cada una."""
     a = [V(math.cos(g)*.25 - .05, math.sin(g)*.27, 0) for g in (math.radians(62 + 236*i/6) for i in range(7))]; b = [V(.13 + .125*math.sin(4*math.pi*i/5), .02 + .125*math.cos(4*math.pi*i/5), 0) for i in range(6)]; return [(p, q) for p, q in zip(a[:-1], a[1:])] + [(p, q) for p, q in zip(b[:-1], b[1:])]
 RUNA = _runa()
-CORONA = (uni(V(-.62, .30, .78)), uni(V(.62, .30, .78)))                                                            # hacia dónde miran los dos planos de la corona
+CORONA = uni(V(-.332, .25, .911))                                                                                   # hacia dónde mira la corona: al que está adelante, un poco para arriba
 def efectos(m):
     o = V(0, 1.10, 0); az = random.Random(17); esc = lambda n, p=o, pa=NOMBRE: m.pieza(n, p, pa, .002)
     for i in range(3): esc(f'Luna{i}'); medialuna(m, o, .235, .040, E0, 'Luna', borde=G0); esc(f'Halo{i}'); medialuna(m, o - Z*.0, .285, .010, E1, 'Luna', hondo=.20)                                    # lunas que corta y lanza
@@ -550,7 +550,8 @@ def efectos(m):
     for i in range(3): esc(f'Destello{i}'); estrella(m, o, .150, .020, G0, 'Brillo', 4, .16)
     esc('Admira'); m.loft([ovalo(o + Y*y, X, Z, r, r, n=8, p=2.3, fase=.5) for y, r in ((-.05, .030), (-.03, .044), (.22, .066), (.25, .050))], rgb('#ff4a3a'), 'Alerta', jit=0); bola(m, o - Y*.130, .046, rgb('#ff4a3a'), 'Alerta', n=8, jit=0)
     for i, (p, q) in enumerate(RUNA): d = q - p; esc(f'Trazo{i}', o + p); m.tubo([o + p - d*.08, o + p + d*.25, o + p + d*.75, o + p + d*1.08], [.004, .020, .020, .004], V0, 'Magia', n=5, jit=0); m.tubo([o + p + d*.05 + Z*.012, o + p + d*.95 + Z*.012], [.007, .007], G0, 'Brillo', n=4, jit=0)          # la runa que escribe
-    for i in range(3): esc(f'Zeta{i}'); q = [(-.07, .08), (.07, .08), (-.07, -.08), (.07, -.08)]; m.tubo([o + V(x, y, 0) for x, y in q], [.014]*4, E0, 'Luna', n=4, jit=0)
+    for i in range(3):                                            # zeta: dos barras y una diagonal
+        esc(f'Zeta{i}'); dz = uni(V(.13, .15, 0)); [m.caja(o + V(0, y, 0), X, Y, Z, (.088, .021, .020), E0, 'Luna', b=.3, jit=0) for y in (.082, -.082)]; m.caja(o, dz, np.cross(Z, dz), Z, (.098, .021, .016), E1, 'Luna', b=.3, jit=0)
     esc('Burbuja'); bola(m, o + Y*.10, .10, mz(E0, T0, .4), 'Metal', n=12, filas=(-.96, -.75, -.4, 0, .4, .75, .96)); chispita(m, o + V(.045, .15, .080), uni(V(.45, .5, .8)), .022, 'Brillo')
     for i in range(4): esc(f'Vuelta{i}'); (estrella(m, o, .062, .022, O0, 'Chispa', 5, .45) if i % 2 else medialuna(m, o, .062, .018, E0, 'Luna'))                                                     # mareado: lunas y estrellas alrededor
     # el eclipse: círculo de runas en el piso, sol negro con corona, y la columna
@@ -566,10 +567,10 @@ def efectos(m):
     esc('SolNegro'); bola(m, o, .30, V4, n=18, filas=(-.98, -.88, -.66, -.35, 0, .35, .66, .88, .98), jit=0)
     for r_, col, mt in ((.326, G0, 'Brillo'), (.372, O0, 'Chispa')):                                                    # cáscaras vistas por dentro: desde donde se lo mire, el sol negro tiene un borde de luz
         m.loft([ovalo(o + Y*r_*t, X, Z, r_*math.sqrt(1 - t*t), r_*math.sqrt(1 - t*t), n=22, p=2) for t in (-.995, -.92, -.72, -.40, 0, .40, .72, .92, .995)], col, mt, hueco=True, jit=0, jit_p=0)
-    LR = (.46, .13, .24, .10, .33, .16, .58, .12, .20, .30, .11, .40, .15, .26)                                         # la corona: rayos finos y desparejos, en dos planos cruzados
-    for nom, n_, f0 in (('Corona', CORONA[0], 0), ('Corona2', CORONA[1], 5)):
-        esc(nom); S, N = marco(n_, Y)
-        for k in range(28): a = 2*math.pi*(k + .3*math.sin(k*2.4))/28; d = S*math.cos(a) + N*math.sin(a); L = LR[(k + f0) % 14]; m.mechon(o + d*.31, d, L, .013 + .020*L, .007, G0 if L > .22 else V0, (O0 if k % 2 else G0) if L > .22 else V0, arriba=n_, dobla=np.cross(n_, d)*.10, mat=('Brillo' if L > .3 else 'Chispa') if L > .22 else 'Magia', quilla=1, perfil=((0, .8), (.25, 1), (1, 0)), jit=0, jit_p=0)
+    LR = (.42, .13, .24, .10, .33, .16, .46, .12, .20, .30, .11, .38, .15, .26); S, N = marco(CORONA, Y)                 # la corona: rayos finos y desparejos; dos ruedas que giran al revés, siempre por fuera del disco
+    for nom, n_, k0 in (('Corona', 16, .92), ('Corona2', 24, .46)):
+        esc(nom)
+        for k in range(n_): a = 2*math.pi*(k + .3*math.sin(k*2.4))/n_; d = S*math.cos(a) + N*math.sin(a); L = LR[(k*(1 if k0 > .5 else 3)) % 14]*k0*(1.25 if k0 > .5 else 1) + .05; largo = k0 > .5; m.mechon(o + d*.415, d, L, .016 + .024*L, .007, G0 if largo else (V0 if k % 2 else O0), (O0 if k % 2 else G0) if largo else (V0 if k % 2 else O0), arriba=CORONA, dobla=np.cross(CORONA, d)*(.10 if largo else -.16), mat=('Brillo' if L > .3 else 'Chispa') if largo else ('Magia' if k % 2 else 'Chispa'), quilla=1, perfil=((0, .8), (.25, 1), (1, 0)), jit=0, jit_p=0)
     # la columna: llamaradas de noche que suben torciéndose, con estrellas pegadas, y adentro un fuego de luna que gira al revés
     az3 = random.Random(31); esc('Columna')
     for k in range(13):

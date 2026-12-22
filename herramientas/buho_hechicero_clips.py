@@ -37,7 +37,7 @@ def p_idle(t):
 
 T_GUA = 2.0
 def GU(**k): return con(cadera=(0, -.035, .02), giro=(4, -16, 0), torso=(8, -8, 0), cabeza=(-2, 14, 0), parpadoD=.10, parpadoI=.10, cenoD=15, cenoI=15, cejaD=-.02, cejaI=-.02, pieD=pie(.045, 0, .150, 0, 14), pieI=pie(-.060, 0, -.130, 0, -30), manoD=baston((.62, .94, .66), (.30, .84, .40), (-.20, -.50, .85), u=0), manoI=mano((-.62, 1.14, .52), (.10, .92, -.36), (-.24, .40, .88), .16, 'R', polo=(1, -.55, -.35)),
-                         alaD=(.34, .30, -1, -.45, .7), alaI=(.52, .30, -1, -.30, .6), libA=(-1.10, 1.95, .10, -60, 10, 22, .42, .35, 0, 0), libB=(-.86, 1.00, .98, 14, 0, -4, .86, .10, 0, 0), libC=(.98, 2.25, -.10, 30, 0, 0, .55, 1.0, 0, 0), ojolib=(0, 0, 0), nina=.80, **k)
+                         alaD=(.34, .30, -1, -.45, .7), alaI=(.52, .30, -1, -.30, .6), libA=(-1.10, 1.95, .10, -60, 10, 22, .42, .35, 0, 0), libB=(-1.42, 1.02, .22, 18, 0, -6, .86, .10, 0, 0), libC=(.98, 2.25, -.10, 30, 0, 0, .55, 1.0, 0, 0), ojolib=(0, 0, 0), nina=.80, **k)
 def p_guardia(t):
     """En combate: medio agachado, alas a medio abrir, los libros girando a su alrededor y la perla encendida."""
     T = T_GUA; a = TAU*t/T; b = .5 - .5*math.cos(a); w = math.sin(a); p = GU(); mas(p, cadera=(.012*w, -.016*b, .008*w), giro=(0, 1.5*w, 0), torso=(1.6*b, 0, 1.2*w), cabeza=(-1.6*b, -1.0*w, 1.5*w), respira=.8*b, manoD=(.010*w, .016*b, .012*w, .03*w, 0, .03*b, *[0]*11), manoI=(-.012*b, .030*b, .020*w, *[0]*14), alaD=(.05*b, 0, 0, 0, 0), alaI=(.07*b, 0, 0, 0, 0), perla=(.10*b, 360*t/T), parpadoD=.7*campana(t, 1.3, .10), parpadoI=.7*campana(t, 1.3, .10), ojolib=(.5*w, 0, 0)); return p
@@ -133,11 +133,11 @@ def _dorm_suma(p, t):
     k = tramo(t, 1.9, 3.95, .3, .05); r = math.sin(TAU*(t - 1.9)/1.02); mas(p, torso=(-2.2*r*k, 0, 0), respira=.9*r*k, cabeza=(-1.6*r*k, 0, 0), perla=(-.45*k, 360*t/T_DOR)); q = tramo(t, 2.7, 4.02, .5, .06)
     p['libC'] = p['libC']*(1 - q) + np.array((.30 + .05*math.sin(9*t), 1.96 - .16*campana(t, 3.55, .14) - .16*campana(t, 3.98, .12), .86, 186, 24, 0, .55, 1.0, 0, 0))*q; p['velas'] = p['velas']*(1 - .35*k)
 def fx_dormitar(t, W, pos):
-    n = pos['Pico'] + W['Cabeza'] @ V(.05, .02, .13); d = {}; k = (t - 2.0)/1.96
-    if 0 < k < 1: d['Burbuja'] = (n, W['Cabeza'] @ rz(-.4), (.25 + .75*(.5 + .5*math.sin(TAU*(t - 1.9)/1.02 - 1.2)))*suave(min(1, k*4))*1.25)
+    n = pos['Pico'] + W['Cabeza'] @ V(.030, -.055, .150); d = {}; k = (t - 2.0)/1.96
+    if 0 < k < 1: d['Burbuja'] = (n, W['Cabeza'] @ rz(-1.15), (.25 + .75*(.5 + .5*math.sin(TAU*(t - 1.9)/1.02 - 1.2)))*suave(min(1, k*4))*1.25)
     for i, t0 in enumerate((2.25, 2.80, 3.35)):
         u = (t - t0)/1.15
-        if 0 < u < 1: d[f'Zeta{i}'] = (pos['Cabeza'] + V(.42 + .22*u + .05*math.sin(6*u), .62 + .62*u, .30), rz(.35*math.sin(5*u)), nace(u, .2, .4)*(.8 + .7*u))
+        if 0 < u < 1: d[f'Zeta{i}'] = (pos['Cabeza'] + V(-.62 - .26*u + .06*math.sin(6*u), .42 + .80*u, .36), rz(.35*math.sin(5*u)), nace(u, .2, .4)*(1.3 + 1.0*u))
     return junta(d, estallido(t, 3.97, n + V(0, .08, .05), .42, .18), plumones(t, 4.05, pos['Pecho'] + V(0, .1, .3), 5, 1.4, 8, .7))
 
 T_ESC, T_TRAZO = 5.0, (.95, 2.95)
@@ -163,7 +163,7 @@ def fx_escribir(t, W, pos):
 
 T_VEL = 4.2
 def _vela():
-    a = B0(cabeza=(-15, 16, 7), mirada=(11, 15), cejaD=.22, cejaI=.10, parpadoD=.02, parpadoI=.10, cenoD=-4, cenoI=6); b = con(a, manoI=mano((-.40, 1.300, .560), (-.35, .30, -.85), (.30, .92, .20), .30, 'R', polo=(1, -.5, -.2)), alaI=(.10, .3, -1, -.3, .5), cabeza=(-13, 14, 6), parpadoD=.40, parpadoI=.40, cenoD=6, cenoI=6)
+    lb = (-1.22, 1.02, .12, 128, -8, 0, .38, .10, 0, 0); a = B0(cabeza=(-15, 16, 7), mirada=(11, 15), cejaD=.22, cejaI=.10, parpadoD=.02, parpadoI=.10, cenoD=-4, cenoI=6, libB=lb); b = con(a, manoI=mano((-.40, 1.300, .560), (-.35, .30, -.85), (.30, .92, .20), .30, 'R', polo=(1, -.5, -.2)), alaI=(.10, .3, -1, -.3, .5), cabeza=(-13, 14, 6), parpadoD=.40, parpadoI=.40, cenoD=6, cenoI=6)
     c = con(b, manoI=mano((-.36, 1.330, .600), (-.35, .30, -.85), (.42, .84, .34), 1.0, 'R', polo=(1, -.5, -.2), pulgar=1)); s = con(b, cabeza=(-4, 6, 0), parpadoD=-.05, parpadoI=-.05, cejaD=.30, cejaI=.30, ojo=1.08, nina=.45, sombrero=(.05, -5, 0), mirada=(9, 13)); d = B0(cabeza=(4, -2, 0), parpadoD=.98, parpadoI=.98, cenoD=-6, cenoI=-6, respira=.9)
     K = [(0, P0()), (.45, P0()), (.95, a), (1.45, a), (1.80, b), (2.02, b), (2.10, c), (2.20, s), (2.55, s), (3.05, d), (3.55, d), (T_VEL, P0())]
     def suma(p, t): p['velas'][0] = curva([(0, 1), (.30, 1), (.36, .3), (.44, .8), (.52, 0), (2.09, 0), (2.18, 2.5), (2.40, 2.1), (2.75, 1), (4.2, 1)], t); p['perla'][1] = 360*t/T_VEL
@@ -198,7 +198,7 @@ def p_correr(t):
     p['pieD'], p['pieI'] = (np.array(pie_ciclo(u + f, A_COR, .300, B_COR, 40, 6, sg*-.04, sg*6, 26)) for f, sg in ((0, 1), (.5, -1)))
     mas(p, cadera=(-.020*g, .235 - .040*reb, .02), giro=(8, 12*g2, -5*g), torso=(13 + 3*reb, -17*g2, 6*g), cabeza=(-2.4*math.cos(2*TAU*u - 1.6), 0, 2.5*g), respira=.3*reb, viento=3.6, boca=4*reb, perla=(0, 360*u))
     p['manoD'] = np.array(baston((.50, 1.28 + .03*reb, .30 + .03*g2), (.30, .72, -.62), (-.10, .10, .98), u=0, polo=(1, -.4, -.3))); p['manoI'] = np.array(mano((-.40, .985 + .03*reb, .46 - .03*g2), (-.2, .75, .6), (.60, -.60, .45), 1.0, 'R', polo=(1, -.2, -.5))); p['alaI'] = np.array((.10, .4, -1, -.6, .5)); p['alaD'] = np.array((.10, .4, -1, -.6, .5)); p['sombrero'] = np.array((.018 + .018*reb, -4, 0))
-    p['libA'] = np.array((-.95, 1.75, -1.10, -20, 0, 10, .35, .9, 0, 0)); p['libB'] = np.array((-.10, 2.05, -1.35, 10, 0, 0, .40, .9, 0, 0)); p['libC'] = np.array((.80, 1.80, -1.35, -20, 10, 0, .7, 1.4, 0, 0)); return p
+    p['libA'] = np.array((-.95, 1.75, -1.10, -20, 0, 10, .35, .9, 0, 0)); p['libB'] = np.array((-.32, 2.78, -1.00, 14, 0, 0, .40, .9, 0, 0)); p['libC'] = np.array((.80, 1.80, -1.35, -20, 10, 0, .7, 1.4, 0, 0)); return p
 
 T_VUE = 1.30
 def VO(z, y=1.16, x=1.10, ab=1.0, **k):
@@ -349,7 +349,7 @@ def fx_eclipse(t, W, pos):
     d = {}; n = sum(suave((t - tv)/.22) for tv in VELAS_T)/5; c = V(0, .025, Z_ECL); k = suave((t - .70)/.45)*(1 - suave((t - 4.35)/.45))
     if k > 0: lat = 1 + .05*math.sin(TAU*2.5*t)*n; d['Circulo'] = (c, ry(.5*t), k*1.12*lat); d['Circulo2'] = (c + V(0, .012, 0), ry(-.9*t - 1.6*n*t*.4), k*1.12*(.35 + .65*n))
     s = suave((t - 1.25)/.5)*(.42 + .58*n)*(1 - suave((t - G_ECL + .02)/.10)); tie = .012*math.sin(TAU*19*t)*n
-    if s > .01: x = SOL + V(tie, .05*math.sin(2*t), 0); q = 1 + .20*suave((t - 3.3)/.4); d['SolNegro'] = (x, I3, s*1.25*q); N1, N2 = E_['e'].R.CORONA; k_ = s*1.25*q*(.62 + .38*n); la = lambda f: 1 + .07*math.sin(f*t) + .5*suave((t - 3.35)/.40); d['Corona'] = (x, eje_giro(N1, .5*t), k_*la(13)); d['Corona2'] = (x, eje_giro(N2, -.4*t), k_*la(11))
+    if s > .01: x = SOL + V(tie, .05*math.sin(2*t), 0); q = 1 + .20*suave((t - 3.3)/.4); d['SolNegro'] = (x, I3, s*1.45*q); N1 = E_['e'].R.CORONA; k_ = s*1.45*q*(.66 + .34*n); la = lambda f: 1 + .07*math.sin(f*t) + .28*suave((t - 3.35)/.40); d['Corona'] = (x, eje_giro(N1, .5*t), k_*la(13)); d['Corona2'] = (x, eje_giro(N1, -.8*t), k_*la(11))
     u = (t - G_ECL)/1.05
     if 0 < u < 1: a = 1 - (1 - min(1, u*7))**3; f = 1 - suave((u - .55)/.45); w = 1.12*a*f*(1 + .05*math.sin(40*u)); d['Columna'] = (c, ry(-2.6*u), V(w, 1.02*a*(1 - .25*suave((u - .5)/.5)), w)); w = 1.05*a*f**.7*(1 + .08*math.sin(33*u + 1)); d['Columna2'] = (c, ry(4.2*u), V(w, 1.10*a, w))
     for i, tv in enumerate(VELAS_T): d.update(soplo(t, i, tv, pos))
@@ -400,9 +400,9 @@ def fx_impacto(t, W, pos): c = V(.06, 1.30, .74); return junta(estallido(t, .02,
 T_FUE = 2.60
 def _fuerte():
     v = con(GU(), **{**abiertas(.92, 1.62, .34, .8), 'manoD': con_baston(.86, 1.52, .40, (-.3, 1, .2))}, raiz=(0, .26, -.40), raiz_g=(-20, 0, 0), torso=(-12, 8, 0), cabeza=(14, 0, 0), parpadoD=.98, parpadoI=.98, boca=30, sombrero=(.16, -20, 8), pieD=pie(.03, .22, .34, 0, 14, -20, 0, .6), pieI=pie(-.03, .26, .28, 0, -14, -20, 0, .6), libA=(-1.5, 2.3, -.8, -60, 20, 50, .8, 1, 0, 0), libB=(-1.3, 1.6, .7, 100, 20, -40, .8, 1, 0, 0), libC=(1.4, 2.8, -.8, 30, 20, 30, .9, 1, 0, 0))
-    s = con(GU(), raiz=(0, -.345, -.42), torso=(-8, 0, 0), giro=(-10, 0, 0), cabeza=(14, 0, 0), sombrero=(-.12, 24, -5), parpadoD=1, parpadoI=1, boca=8, pieD=pie(.10, .345, .46, 0, 26, -26, -10), pieI=pie(-.10, .345, .42, 0, -26, -26, -10), manoD=baston((.80, .40, .10), (.10, 1, -.10), (.2, -.3, .9), u=NIB_SENT), manoI=mano((-.72, .72, -.05), (0, .4, .9), (-.5, -.75, .2), .1, 'R', polo=(1, .2, -.6)), alaI=(.45, .7, -1, -.2, .5), alaD=(.2, .6, -1, -.3, .5))
+    s = con(GU(), raiz=(0, -.345, -.42), torso=(-8, 0, 0), giro=(-10, 0, 0), cabeza=(14, 0, 0), sombrero=(-.050, 16, -7), parpadoD=1, parpadoI=1, boca=8, pieD=pie(.10, .345, .46, 0, 26, -26, -10), pieI=pie(-.10, .345, .42, 0, -26, -26, -10), manoD=baston((.80, .40, .10), (.10, 1, -.10), (.2, -.3, .9), u=NIB_SENT), manoI=mano((-.72, .72, -.05), (0, .4, .9), (-.5, -.75, .2), .1, 'R', polo=(1, .2, -.6)), alaI=(.45, .7, -1, -.2, .5), alaD=(.2, .6, -1, -.3, .5))
     l = con(s, manoI=mano((-.36, 1.62, .62), (-.6, .3, .7), (.50, .80, .10), .5, 'R', polo=(1, -.4, .1)), cabeza=(2, 0, 0)); m_ = con(l, sombrero=(.05, -12, 0), parpadoD=-.05, parpadoI=-.05, cejaD=.24, cejaI=.24, nina=.5, manoI=mano((-.40, 1.92, .58), (-.6, .3, .7), (.40, .88, .10), .5, 'R', polo=(1, -.4, .1))); p_ = con(GU(), cadera=(0, -.20, -.04), torso=(24, 0, 0), cabeza=(-8, 0, 0), raiz=(0, 0, -.12), parpadoD=.3, parpadoI=.3, cenoD=20, cenoI=20)
-    return claves([(0, G0()), (.10, con(v, raiz=(0, .12, -.16), raiz_g=(-12, 0, 0))), (.26, v), (.46, s), (.56, con(s, raiz=(0, -.31, -.42), sombrero=(-.09, 21, -5))), (.70, s), (1.05, s), (1.30, l), (1.48, m_), (1.80, m_), (2.15, p_), (T_FUE, G0())], atraso=dict(cadera=0, giro=0, cabeza=.02))
+    return claves([(0, G0()), (.10, con(v, raiz=(0, .12, -.16), raiz_g=(-12, 0, 0))), (.26, v), (.46, s), (.56, con(s, raiz=(0, -.31, -.42), sombrero=(-.030, 12, -5))), (.70, s), (1.05, s), (1.30, l), (1.48, m_), (1.80, m_), (2.15, p_), (T_FUE, G0())], atraso=dict(cadera=0, giro=0, cabeza=.02))
 NIB_SENT = -.20
 def fx_fuerte(t, W, pos): c = V(.04, 1.30, .74); return junta(estallido(t, .02, c, 1.25, .24, .3, nom='ChoqueV'), estallido(t, .025, c, .8, .2, .7), plumones(t, .04, c - V(0, 0, .2), 6, 1.5, 15, 1.7), {k: v for k, v in polvo(t, .46, V(0, .04, -.42), 6, 1.4, .55, abre=.8).items()})
 
