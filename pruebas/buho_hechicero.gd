@@ -354,6 +354,17 @@ func _comprobar_vuelo(kit) -> void:
 			clips.append(kit._clip)
 		return not is_instance_valid(raton))
 	_ok(clips == ["Derribado", "Muerte"] and t > 2.5 and t < 5.0, "%s y desaparece a los %.1f s" % [str(clips), t])
+	raton = _otro()
+	kit = raton._kit
+	_acomodar(3.2)
+	await _espera(0.3)
+	kit._hacer("picada")
+	await _espera(0.95)
+	var salto: float = kit.sube
+	raton.recibir_golpe(int(raton.vida_max) + 1)
+	await _espera(0.3)
+	_ok(salto > 1.0 and kit._clip == "Derribado" and kit.sube == 0.0, "en pleno salto de la picada (a %.1f bloques) también cae primero (%s)" % [salto, kit._clip])
+	raton.free()
 	print("muere en tierra, reaparece y lo encuentra:")
 	raton = _otro()
 	kit = raton._kit
@@ -474,6 +485,7 @@ func _filmar(s: float) -> void:
 	var lado := Vector3.ZERO
 	var pega := 0.0
 	var foco := centro + Vector3(0, 1.3, 0)
+	var giro := -0.72
 	if OS.get_environment("AZAR") != "":
 		seed(int(OS.get_environment("AZAR")))
 	while t < s:
@@ -504,7 +516,9 @@ func _filmar(s: float) -> void:
 			actor.atacar()
 		var quiere: Vector3 = raton.global_position.lerp(actor.global_position, 0.45) + Vector3(0, 1.4, 0)
 		foco = foco.lerp(quiere, 1.0 - exp(-3.0 * dt))
-		_mirar(foco, ang + 0.35 * sin(t * 0.12), 0.30, 8.5)
+		if d.length() > 1.2:                                    # del lado del gato y un poco al costado: a él se le ve la cara
+			giro = lerp_angle(giro, atan2(-d.x, -d.z) - 0.72, 1.0 - exp(-1.3 * dt))
+		_mirar(foco, giro, 0.27, 7.8)
 	get_tree().quit()
 
 
