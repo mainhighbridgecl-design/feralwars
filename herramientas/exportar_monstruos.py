@@ -81,7 +81,10 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
 MODELO_PROPIO = {"mapache_espectral": "mapache_espectral"}
 # Lo mismo sin cambiar qué sueltan: "modelo" sigue diciendo de quién es variante (de ahí sale su material) y "malla" con qué se ve.
 MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",      # el búho de cajas de antes
-                "cangrejo_gigante": "cangrejo_gigante"}                            # y el cangrejo de cajas
+                "cangrejo_gigante": "cangrejo_gigante"}                            # el suyo, facetado (ver CENTRO_KIT)
+# Variantes del continente con modelo facetado y animaciones propias: (alto en el juego, radio, impulso, alcance de su golpe normal, kit, cuánto se
+# agranda el modelo). La vida, el ataque y lo que suelta siguen saliendo de su nivel y de su base; el tinte no va: trae sus colores.
+CENTRO_KIT = {"cangrejo_gigante": (2.6, 0.8, 9.0, 2.5, "cangrejo_maestro", 2.0)}   # herramientas/cangrejo_maestro_juego.py (el maestro del boxeador)
 
 # continente central: id, nombre, modelo (de otro monstruo), zona, nivel, rango, agresivo, velocidad, escala, tinte
 CENTRO = [
@@ -196,6 +199,9 @@ def main():
              "modelo": MODELO_PROPIO.get(mid, base), "escala": escala, "tinte": list(tinte)}
         if mid in MALLA_PROPIA:
             d["malla"] = MALLA_PROPIA[mid]
+        if mid in CENTRO_KIT:
+            d["alto"], d["radio"], d["impulso"], d["alcance"], d["kit"], d["escala"] = CENTRO_KIT[mid]
+            del d["tinte"]
         d.update(stats(nivel, rango))
         datos.append(d)
     for (mid, nombre, base, zona, nivel, vel, escala) in mj.MINIJEFES:

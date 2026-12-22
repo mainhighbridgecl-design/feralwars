@@ -147,7 +147,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 
 func _empezar(cual: String) -> bool:
-	return leon._kit._empezar(cual) if leon._kit.ATAQUES.has(cual) else leon._kit._hacer(cual)
+	return leon._kit._empezar(cual) if leon._kit.ataques.has(cual) else leon._kit._hacer(cual)
 
 
 # ------------------------------------------------------------------ comprobación
@@ -472,7 +472,7 @@ func _comprobar() -> void:
 			if mi.visible:
 				ve_.append(str(mi.name))
 		_ok(ve_ == [q[2]], "calidad %d a %d bloques: %s" % [q[0], int(q[1]), str(ve_)])
-	print("el Cangrejo gigante sigue con el modelo de cajas:")
+	print("su maestro, el Cangrejo gigante, tiene su propio guion (lo comprueba pruebas/cangrejo_maestro.tscn):")
 	for f in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos:
 		if f.id == "cangrejo_gigante":
 			var g: Node3D = Monstruo.new()
@@ -482,7 +482,7 @@ func _comprobar() -> void:
 			g.capa = control
 			g.preparar(f, centro + Vector3(6, 0, 0))
 			await get_tree().process_frame
-			_ok(g._kit == null and g._modelo != null and g._modelo.find_children("*", "MeshInstance3D", true, false).size() >= 1, "carga y no usa el guion nuevo")
+			_ok(g._kit != null and g._kit.is_in_group("cangrejo_maestro") and not g._kit.is_in_group("cangrejo_alumno") and kit.is_in_group("cangrejo_alumno"), "carga, y cada uno sabe cuál es")
 			g.free()
 	print("OK Cangrejo boxeador" if fallos == 0 else "FALLARON %d comprobaciones" % fallos)
 	get_tree().quit(1 if fallos > 0 else 0)
