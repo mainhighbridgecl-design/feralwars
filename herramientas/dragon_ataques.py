@@ -1,19 +1,21 @@
 """Ataques extra para los dragones hechos desde el Dragón del Trueno (se prueban primero en el Trueno y después se pasan
 a los 6, que comparten cuerpo).
 
-Coletazo_giratorio (1,4 s): el dragón se agacha y se tuerce hacia atrás cargando las descargas, salta y da una vuelta
-entera en el aire con la cola estirada como un látigo (la cola se queda atrás al empezar el giro y después se adelanta
-de golpe), y cae con las patas abiertas, con un rebote y la cola que sigue el impulso. Golpea alrededor: la cola pasa
-por delante a los 0,68 s (GOLPE) y barre todo el círculo entre 0,50 s y 0,92 s (BARRIDO).
+Coletazo_giratorio (1,5 s), rehecho como lo pidió el usuario: "primero el dragón tiene que salir hacia adelante
+golpeando, tiene que avanzar, y la cola tiene que tratar de no doblarse tanto para que pegue directamente con la cola".
 
-  0,00-0,38  carga: se agacha, tuerce el cuerpo 30° al revés, la cabeza sigue mirando al frente, la cola se recoge
-  0,38-0,95  salto y giro de 390°: el cuerpo sube 15 cm y se inclina hacia la vuelta, patas recogidas, alas un poco
-             abiertas para equilibrar, el cuello se queda atrás y la cabeza busca al objetivo
-  0,95-1,40  caída: las patas pisan donde estaban, el cuerpo se hunde, se pasa unos grados y vuelve; la cola sigue
-             ondeando y se calma
+  0,00-0,30  carga: se agacha, se tuerce 25° al revés y la cola se empieza a enderezar
+  0,30-0,50  embestida: sale hacia adelante (30 cm) con las garras delanteras estiradas y la boca abierta, las
+             traseras empujan desde el suelo
+  0,50-1,00  vuelta en el aire mientras sigue avanzando (hasta 45 cm): la cola va RECTA como un garrote (cada
+             segmento se alinea con el anterior), levantada a la altura de la cadera; al acelerar queda un poco atrás
+             y al pegar se adelanta, pero sin doblarse
+  1,00-1,50  cae 45 cm más adelante, se hunde, se pasa unos grados y vuelve; la cola recupera su curva y ondea
+El juego tiene que mover al dragón AVANCE metros hacia adelante al terminar (el clip termina con el cuerpo adelantado).
+El golpe (la cola pasa por delante) y el avance quedan guardados en asset.extras del GLB.
 Las descargas del cuerpo (las del Coletazo original) se encienden en la carga y se apagan al caer.
 
-Uso: python3 herramientas/dragon_ataques.py              (solo el Dragón del Trueno)
+Uso: python3 herramientas/dragon_ataques.py [--rehacer]  (solo el Dragón del Trueno; --rehacer cambia el que ya tiene)
      python3 herramientas/dragon_ataques.py --todos      (los 6 dragones)
 """
 import math, os, sys
@@ -25,10 +27,11 @@ from dragon_movimiento import qmul, qx, ypr, matriz, suave, PATAS, COLA
 
 RAIZ = dm.RAIZ
 NOMBRE = 'Coletazo_giratorio'
-LARGO = 1.40
-T_CARGA, T_SALTO, T_CAIDA = 0.38, 0.95, 1.40
-GOLPE = 0.68
-BARRIDO = (0.50, 0.92)
+# tiempos (s): carga, embestida hacia adelante, vuelta en el aire, caída
+T_CARGA, T_EMB, T_GIRO, LARGO = 0.30, 0.50, 1.00, 1.50
+AVANCE = 0.45            # metros que avanza (el juego tiene que mover al dragón esto al terminar)
+GIRO_INI, GIRO_FIN = -25.0, 360.0
+GOLPE, BARRIDO = None, None   # los calcula calcular(): cuándo la cola pasa por delante
 
 
 def _c(u):
@@ -40,60 +43,90 @@ def _ease(u):
     return 0.5 - 0.5 * math.cos(math.pi * u)
 
 
+def _rapido(u):
+    """Arranca rápido y frena al final (para el empujón hacia adelante)."""
+    u = _c(u)
+    return 1 - (1 - u) ** 2.2
+
+
 def pose(t):
-    """Cuerpo en el tiempo t: yaw, alto extra, cabeceo, alabeo (grados y metros) y el peso del aire (0 suelo, 1 aire)."""
-    if t < T_CARGA:
-        u = t / T_CARGA
-        yaw = -30.0 * _ease(u)
-        dy = -0.04 * _ease(u)
-        cab = 6.0 * _ease(u)
-        bal = 0.0
-        u_giro = 0.0
-    elif t < T_SALTO:
-        u = (t - T_CARGA) / (T_SALTO - T_CARGA)
-        yaw = -30.0 + 390.0 * _ease(u)
-        dy = -0.04 * (1 - u) - 0.03 * u + 0.19 * math.sin(math.pi * u)
-        cab = 6.0 * (1 - u) + 3.0 * math.sin(math.pi * u)
-        bal = -11.0 * math.sin(math.pi * u)
-        u_giro = u
-    else:
-        v = (t - T_SALTO) / (T_CAIDA - T_SALTO)
-        yaw = 360.0 + 9.0 * math.sin(math.pi * _c(v * 1.4)) * (1 - v)
-        dy = -0.03 * (1 - suave(v)) - 0.015 * math.sin(math.pi * _c(v * 2)) * (1 - v)
-        cab = 7.0 * math.sin(math.pi * _c(v * 1.8)) * (1 - v)
-        bal = 0.0
-        u_giro = 1.0
-    if t < T_CARGA + 0.06:
-        aire = 0.0
-    elif t < T_CARGA + 0.14:
-        aire = suave((t - T_CARGA - 0.06) / 0.08)
-    elif t < T_SALTO - 0.08:
-        aire = 1.0
-    elif t < T_SALTO + 0.02:
-        aire = 1 - suave((t - (T_SALTO - 0.08)) / 0.10)
-    else:
-        aire = 0.0
-    return yaw, dy, cab, bal, aire, u_giro
-
-
-def cola(t, i):
-    r = i / (len(COLA) - 1)
-    amp = 0.3 + 0.7 * r
-    retraso = 0.05 * i
+    """yaw, avance, alto extra, cabeceo, alabeo (grados y metros)."""
     if t < T_CARGA:
         u = _ease(t / T_CARGA)
-        return 16.0 * amp * u, -2.0 * amp * u
-    if t < T_SALTO:
-        u = _c((t - T_CARGA) / (T_SALTO - T_CARGA) - retraso * 0.5)
-        yaw = 16.0 * amp * (1 - _ease(u / 0.25)) if u < 0.25 else 0.0
-        yaw += amp * (-30.0 * math.sin(math.pi * _c(u / 0.6)) + 34.0 * math.sin(math.pi * _c((u - 0.45) / 0.55)))
-        pit = 7.0 * amp * math.sin(math.pi * u)
-        return yaw, pit
-    v = (t - T_SALTO) / (T_CAIDA - T_SALTO)
-    ent = suave(_c(v / 0.15))
-    yaw = amp * 14.0 * math.exp(-3.2 * v) * math.sin(2 * math.pi * 1.4 * v - 0.5 * i) * ent
-    pit = -3.0 * amp * math.sin(math.pi * v) * (1 - v)
-    return yaw, pit
+        return GIRO_INI * u, -0.03 * u, -0.045 * u, 8.0 * u, 0.0
+    if t < T_EMB:
+        u = (t - T_CARGA) / (T_EMB - T_CARGA)
+        yaw = GIRO_INI + 15.0 * _ease(u)
+        z = -0.03 + 0.30 * _rapido(u)
+        y = -0.045 + 0.09 * math.sin(0.5 * math.pi * u)
+        return yaw, z, y, 8.0 - 12.0 * u, 0.0
+    if t < T_GIRO:
+        u = (t - T_EMB) / (T_GIRO - T_EMB)
+        yaw = GIRO_INI + 15.0 + (GIRO_FIN - GIRO_INI - 15.0) * (u ** 1.15 * (3 - 2 * u ** 1.15)) if u < 1 else GIRO_FIN
+        z = 0.27 + (AVANCE - 0.27) * _ease(u)
+        y = 0.045 * (1 - u) - 0.035 * u + 0.11 * math.sin(math.pi * u)
+        return yaw, z, y, -4.0 * (1 - u) + 3.0 * math.sin(math.pi * u), -12.0 * math.sin(math.pi * u)
+    v = (t - T_GIRO) / (LARGO - T_GIRO)
+    yaw = GIRO_FIN + 8.0 * math.sin(math.pi * _c(v * 1.4)) * (1 - v)
+    y = -0.035 * (1 - suave(v)) - 0.012 * math.sin(math.pi * _c(v * 2)) * (1 - v)
+    return yaw, AVANCE, y, 7.0 * math.sin(math.pi * _c(v * 1.8)) * (1 - v), 0.0
+
+
+def aire(t, delantera):
+    """0 = pie en el suelo, 1 = pie pegado al cuerpo. Las delanteras salen antes (golpean al avanzar)."""
+    a0, a1 = (T_CARGA + 0.02, T_CARGA + 0.10) if delantera else (T_EMB - 0.08, T_EMB + 0.02)
+    b0, b1 = T_GIRO - 0.10, T_GIRO + 0.01
+    if t < a0 or t >= b1:
+        return 0.0
+    if t < a1:
+        return suave((t - a0) / (a1 - a0))
+    if t < b0:
+        return 1.0
+    return 1 - suave((t - b0) / (b1 - b0))
+
+
+def recta(t):
+    """Cuánto se endereza la cola (0 = su curva de siempre, 1 = recta como un garrote)."""
+    if t < T_CARGA:
+        return 0.55 * _ease(t / T_CARGA)
+    if t < T_GIRO:
+        return 0.55 + 0.37 * _ease((t - T_CARGA) / 0.15)
+    return 0.92 * (1 - _ease((t - T_GIRO) / 0.30))
+
+
+def retraso_cola(t):
+    """Giro de toda la cola respecto del cuerpo (grados): atrás al acelerar, adelante de golpe al pegar."""
+    if t < T_CARGA:
+        return 14.0 * _ease(t / T_CARGA)
+    if t < T_EMB:
+        return 14.0 * (1 - _ease((t - T_CARGA) / (T_EMB - T_CARGA)))
+    if t < T_GIRO:
+        u = (t - T_EMB) / (T_GIRO - T_EMB)
+        return -18.0 * math.sin(math.pi * _c(u / 0.55)) + 16.0 * math.sin(math.pi * _c((u - 0.45) / 0.55))
+    return 0.0
+
+
+def _alinear(a, b):
+    """Cuaternión que lleva la dirección a a la b."""
+    a = a / np.linalg.norm(a)
+    b = b / np.linalg.norm(b)
+    c = np.cross(a, b)
+    d = float(np.dot(a, b))
+    if d < -0.9999:
+        return dm.qeje((0, 1, 0), math.pi)
+    q = np.array([c[0], c[1], c[2], 1 + d])
+    return q / np.linalg.norm(q)
+
+
+def _slerp_id(q, s):
+    """Mezcla entre la identidad y q."""
+    if q[3] < 0:
+        q = -q
+    ang = 2 * math.acos(min(1.0, q[3]))
+    if ang < 1e-8:
+        return np.array([0, 0, 0, 1.0])
+    eje = q[:3] / math.sin(ang / 2)
+    return dm.qeje(eje, ang * s)
 
 
 def calcular(trueno):
@@ -107,8 +140,7 @@ def calcular(trueno):
     alas = {a: esq.valor('Idle_loop', a, 'rotation', 0) for a in ('Ala_D', 'Ala_I', 'Abanico_D', 'Abanico_I')}
     t_tor = esq.valor('Idle_loop', 'Torax', 'translation', 0)
     Mtor0 = matriz(t_tor, esq.valor('Idle_loop', 'Torax', 'rotation', 0))
-    reposo, pitch_g = {}, {}
-    patas = {}
+    reposo, pitch_g, patas = {}, {}, {}
     for k, cad in PATAS.items():
         p = dm.Pata(esq, cad, base)
         M = Mtor0 @ p.cadena(np.zeros(5))
@@ -130,56 +162,102 @@ def calcular(trueno):
     pesos = np.array([0.02, 0.02, 0.06, 0.004, 0.08])
     d_prev = {k: np.zeros(5) for k in patas}
     err_max = 0.0
+    golpe, barrido = None, []
     for k, t in enumerate(tiempos):
-        yaw, dy, cab, bal, aire, u = pose(t)
+        yaw, z, dy, cab, bal = pose(t)
         q_tor = ypr(yaw, cab, bal)
-        tr = t_tor + np.array([0.0, dy, 0.0])
+        tr = t_tor + np.array([0.0, dy, z])
         pon('Torax', 'translation', k, tr)
         pon('Torax', 'rotation', k, q_tor)
         Mtor = matriz(tr, q_tor)
+        # ---------------------------------------------------------------- patas
         for nom, p in patas.items():
-            suelo = reposo[nom].copy()
-            # en el aire el pie va pegado al cuerpo: recogido 14 cm hacia arriba y 5 cm hacia el centro
+            delantera = nom[0] == 'D'
+            w = aire(t, delantera)
+            suelo = reposo[nom] + np.array([0.0, 0.0, 0.0 if t < T_EMB else AVANCE])
             loc = (np.linalg.inv(Mtor0) @ np.r_[reposo[nom], 1])[:3]
-            loc = loc + np.array([-0.03 * np.sign(loc[0]), 0.14, -0.05 * np.sign(loc[2])])
+            if delantera and t < T_EMB + 0.12:
+                # al salir, las delanteras se estiran hacia adelante con las garras (golpean)
+                g = math.sin(math.pi * _c((t - T_CARGA) / (T_EMB + 0.12 - T_CARGA)))
+                loc = loc + np.array([-0.02 * np.sign(loc[0]), 0.08 + 0.06 * g, -0.03 + 0.16 * g])
+            else:
+                loc = loc + np.array([-0.03 * np.sign(loc[0]), 0.13, -0.05 * np.sign(loc[2])])
             pegado = (Mtor @ np.r_[loc, 1])[:3]
-            obj = suelo * (1 - aire) + pegado * aire
-            pit = pitch_g[nom] + math.radians(35.0) * aire
+            obj = suelo * (1 - w) + pegado * w
+            pit = pitch_g[nom] + math.radians(35.0) * w
             d, err = dm.resolver(p, Mtor, obj, pit, d_prev[nom], pesos)
             d_prev[nom] = d
-            err_max = max(err_max, err if aire < 0.01 else 0.0)
+            if w < 0.01:
+                err_max = max(err_max, err)
             qs = [qmul(qx(d[0]), qmul(dm.qz(d[4]), p.q0[0])), qmul(qx(d[1]), p.q0[1]), qmul(qx(d[2]), p.q0[2]),
                   qmul(qx(d[3]), p.q0[3])]
             for nn, q in zip(p.n, qs):
                 pon(nn, 'rotation', k, q)
-        # cuello y cabeza: en la carga miran al frente; en el giro el cuello se queda atrás y la cabeza busca
+        # ---------------------------------------------------------------- cuello y cabeza
         if t < T_CARGA:
-            cy = -0.75 * yaw
-            hy = -0.25 * yaw
-            cp = 4.0 * _ease(t / T_CARGA)
-        elif t < T_SALTO:
-            cy = 22.0 * (1 - _ease(u / 0.3)) - 24.0 * math.sin(math.pi * u) + 6.0 * math.sin(math.pi * _c((u - 0.6) / 0.4))
-            hy = 7.5 * (1 - _ease(u / 0.3)) - 10.0 * math.sin(math.pi * u)
-            cp = 4.0 * (1 - u) - 6.0 * math.sin(math.pi * u)
+            u = _ease(t / T_CARGA)
+            cy, hy, cp = -0.75 * yaw, -0.25 * yaw, 6.0 * u
+        elif t < T_EMB:
+            u = (t - T_CARGA) / (T_EMB - T_CARGA)
+            cy, hy, cp = -0.75 * yaw, -0.25 * yaw, 6.0 + 8.0 * math.sin(math.pi * u)   # muerde el aire al avanzar
+        elif t < T_GIRO:
+            u = (t - T_EMB) / (T_GIRO - T_EMB)
+            cy = 7.5 * (1 - _ease(u / 0.3)) - 22.0 * math.sin(math.pi * u) + 6.0 * math.sin(math.pi * _c((u - 0.6) / 0.4))
+            hy = 2.5 * (1 - _ease(u / 0.3)) - 9.0 * math.sin(math.pi * u)
+            cp = 6.0 * (1 - u) - 6.0 * math.sin(math.pi * u)
         else:
-            v = (t - T_SALTO) / (T_CAIDA - T_SALTO)
-            cy = -10.0 * math.exp(-3 * v) * math.sin(math.pi * _c(v * 1.6))
+            v = (t - T_GIRO) / (LARGO - T_GIRO)
+            cy = -9.0 * math.exp(-3 * v) * math.sin(math.pi * _c(v * 1.6))
             hy = 0.5 * cy
             cp = 8.0 * math.sin(math.pi * _c(v * 1.5)) * (1 - v)
         pon('Cuello', 'rotation', k, qmul(ypr(cy, cp - 0.5 * cab, 0), base['Cuello']))
         pon('Cabeza', 'rotation', k, qmul(ypr(hy, -0.5 * cp - 0.3 * cab, -0.5 * bal), base['Cabeza']))
+        # ---------------------------------------------------------------- cola: se endereza como un garrote
+        s = recta(t)
+        lag = retraso_cola(t)
+        elev = math.radians(6.0 + 6.0 * s)
+        d_tor = qmat_v(ypr(lag, 0, 0), np.array([0.0, math.sin(elev), -math.cos(elev)]))
+        d_mundo = Mtor[:3, :3] @ d_tor
+        M = Mtor
         for i, c in enumerate(COLA):
-            cy2, cp2 = cola(t, i)
-            pon(c, 'rotation', k, qmul(ypr(cy2, cp2, 0), base[c]))
-        abre = 14.0 * math.sin(math.pi * u) if T_CARGA <= t < T_SALTO else 0.0
+            if t >= T_GIRO:
+                v = (t - T_GIRO) / (LARGO - T_GIRO)
+                r = i / (len(COLA) - 1)
+                ond = (0.3 + 0.7 * r) * 10.0 * math.exp(-3.0 * v) * math.sin(2 * math.pi * 1.3 * v - 0.5 * i) * suave(_c(v / 0.12))
+                q = qmul(ypr(ond, 0, 0), base[c])
+            else:
+                q = base[c].copy()
+            Mi = M @ matriz(esq.T[c], q)
+            if i + 1 < len(COLA) and s > 0:
+                sig = esq.T[COLA[i + 1]]
+                act = Mi[:3, :3] @ sig
+                al = _slerp_id(_alinear(act, d_mundo), s)
+                Rp = M[:3, :3]
+                Rl = Rp.T @ dm.qmat(al) @ Rp
+                q = qmul(rot_a_q(Rl), q)
+                Mi = M @ matriz(esq.T[c], q)
+            pon(c, 'rotation', k, q)
+            M = Mi
+        # dónde apunta la cola (para marcar el golpe): ángulo respecto del frente del dragón al empezar
+        ang = math.degrees(math.atan2(d_mundo[0], d_mundo[2]))
+        if T_EMB <= t < T_GIRO:
+            if abs(ang) < 60:
+                barrido.append(t)
+            if golpe is None and abs(ang) < 12:
+                golpe = t
+        # ---------------------------------------------------------------- alas
+        abre = 14.0 * math.sin(math.pi * _c((t - T_CARGA) / (T_GIRO - T_CARGA))) if T_CARGA <= t < T_GIRO else 0.0
         pon('Ala_D', 'rotation', k, qmul(ypr(0, 0, -abre), alas['Ala_D']))
         pon('Ala_I', 'rotation', k, qmul(ypr(0, 0, abre), alas['Ala_I']))
         pon('Abanico_D', 'rotation', k, qmul(ypr(0, 0, -0.6 * abre), alas['Abanico_D']))
         pon('Abanico_I', 'rotation', k, qmul(ypr(0, 0, 0.6 * abre), alas['Abanico_I']))
+    global GOLPE, BARRIDO
+    GOLPE = round(golpe, 2) if golpe else None
+    BARRIDO = (round(min(barrido), 2), round(max(barrido), 2)) if barrido else None
     # efectos: las descargas del Coletazo original, estiradas a los tiempos nuevos
     co = esq.anims['Coletazo']
     cuerpo = set(out.keys())
-    marcas_n = [0.0, T_CARGA, T_CAIDA - 0.40, LARGO]
+    marcas_n = [0.0, T_CARGA, T_GIRO, LARGO]
     marcas_v = [0.0, 0.25, 0.85, esq.largo('Coletazo')]
     for ch in co['channels']:
         nodo = j['nodes'][ch['target']['node']].get('name')
@@ -192,28 +270,57 @@ def calcular(trueno):
     return tiempos, out, err_max
 
 
-def agregar(tiempos, pistas, entrada, salida):
+def qmat_v(q, v):
+    return dm.qmat(q) @ v
+
+
+def rot_a_q(R):
+    tr = R[0, 0] + R[1, 1] + R[2, 2]
+    if tr > 0:
+        s = math.sqrt(tr + 1.0) * 2
+        q = [(R[2, 1] - R[1, 2]) / s, (R[0, 2] - R[2, 0]) / s, (R[1, 0] - R[0, 1]) / s, 0.25 * s]
+    elif R[0, 0] > R[1, 1] and R[0, 0] > R[2, 2]:
+        s = math.sqrt(1.0 + R[0, 0] - R[1, 1] - R[2, 2]) * 2
+        q = [0.25 * s, (R[0, 1] + R[1, 0]) / s, (R[0, 2] + R[2, 0]) / s, (R[2, 1] - R[1, 2]) / s]
+    elif R[1, 1] > R[2, 2]:
+        s = math.sqrt(1.0 + R[1, 1] - R[0, 0] - R[2, 2]) * 2
+        q = [(R[0, 1] + R[1, 0]) / s, 0.25 * s, (R[1, 2] + R[2, 1]) / s, (R[0, 2] - R[2, 0]) / s]
+    else:
+        s = math.sqrt(1.0 + R[2, 2] - R[0, 0] - R[1, 1]) * 2
+        q = [(R[0, 2] + R[2, 0]) / s, (R[1, 2] + R[2, 1]) / s, 0.25 * s, (R[1, 0] - R[0, 1]) / s]
+    q = np.array(q)
+    return q / np.linalg.norm(q)
+
+
+def agregar(tiempos, pistas, entrada, salida, rehacer=False):
     j, b = dm.leer(entrada)
     extras = j.setdefault('asset', {}).setdefault('extras', {})
-    if NOMBRE in extras.get('ataques_extra', []) or any(a['name'] == NOMBRE for a in j['animations']):
-        sys.exit('%s ya tiene %s' % (entrada, NOMBRE))
+    if any(a['name'] == NOMBRE for a in j['animations']):
+        if not rehacer:
+            sys.exit('%s ya tiene %s (usar --rehacer)' % (entrada, NOMBRE))
+        j['animations'] = [a for a in j['animations'] if a['name'] != NOMBRE]
     j['animations'].append({'name': NOMBRE, 'channels': [], 'samplers': []})
     idx = {n.get('name'): i for i, n in enumerate(j['nodes'])}
     dm.reemplazar(j, b, NOMBRE, tiempos, pistas, idx)
-    extras.setdefault('ataques_extra', []).append(NOMBRE)
-    extras['golpe_' + NOMBRE] = {'golpe': GOLPE, 'barrido': list(BARRIDO), 'alcance': 'círculo completo con la cola'}
+    if NOMBRE not in extras.setdefault('ataques_extra', []):
+        extras['ataques_extra'].append(NOMBRE)
+    extras['golpe_' + NOMBRE] = {'golpe': GOLPE, 'barrido_frente': list(BARRIDO) if BARRIDO else None,
+                                 'avance_m': AVANCE, 'alcance': 'la cola recta barre el círculo entero'}
     nb = dm.compactar(j, b)
     dm.escribir(salida, j, nb)
 
 
 if __name__ == '__main__':
-    lista = dm.DRAGONES if sys.argv[1:] == ['--todos'] else dm.DRAGONES[:1]
+    args = sys.argv[1:]
+    rehacer = '--rehacer' in args
+    lista = dm.DRAGONES if '--todos' in args else dm.DRAGONES[:1]
     t, pistas, err = calcular(os.path.join(RAIZ, dm.DRAGONES[0]))  # el cálculo no usa el clip nuevo, sirve igual
-    print('%s: %d cuadros, error máx. de los pies en el suelo %.1f mm' % (NOMBRE, len(t), err * 1000))
+    print('%s: %d cuadros, error máx. de los pies en el suelo %.1f mm, golpe %s s, cola por delante %s' % (
+        NOMBRE, len(t), err * 1000, GOLPE, BARRIDO))
     for d in lista:
         jj, _ = dm.leer(os.path.join(RAIZ, d))
-        if any(a['name'] == NOMBRE for a in jj['animations']):
+        if any(a['name'] == NOMBRE for a in jj['animations']) and not rehacer:
             print('  ya lo tiene', d)
             continue
-        agregar(t, pistas, os.path.join(RAIZ, d), os.path.join(RAIZ, d))
+        agregar(t, pistas, os.path.join(RAIZ, d), os.path.join(RAIZ, d), rehacer)
         print('  agregado a', d)
