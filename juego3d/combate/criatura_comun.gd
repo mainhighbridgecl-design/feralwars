@@ -543,6 +543,7 @@ func _morir(delta: float) -> void:
 		m._mat.set_shader_parameter("piedra", 0.0)
 		m._t_ko = cuanto_cae + 0.5
 		_una_vez("Muerte", MUERTE, 0.05, r_muerte)
+		_mirar_camara()
 		return
 	var antes := _muerto
 	_muerto += delta
@@ -578,6 +579,8 @@ func _mirar_camara() -> void:
 		nivel = 0
 	elif _tam > float(PIEL_MEDIA[_calidad]) * (0.9 if _nivel == 1 else 1.0):
 		nivel = 1
+	if _muerto >= 0.0:
+		nivel = mini(nivel, 1)                             # la liviana no tiene párpados: quedaría con los ojos abiertos
 	if nivel != _nivel:
 		_nivel = nivel
 		for i in _pieles.size():

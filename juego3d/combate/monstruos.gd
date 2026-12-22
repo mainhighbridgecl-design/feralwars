@@ -29,6 +29,7 @@ var _sectores := {}               # Vector2i -> índices de aparición, sin dupl
 var _vivos := {}                  # índice del punto -> monstruo
 var _vuelve_en := {}              # índice del punto -> segundos que faltan para reaparecer
 var _renacen := {}                # los que ya cumplieron su espera: al aparecer pueden hacer su entrada (monstruo3d.renacido)
+var _modelos := []                # comunes con esqueleto: pesan más que los de vóxeles, así que se cargan con el mundo (no al cruzarse con el primero)
 var _t := 0.0
 
 
@@ -40,6 +41,8 @@ func _ready() -> void:
 	if d is Dictionary:
 		for m in d.get("monstruos", []):
 			_datos[str(m["id"])] = m
+			if m.has("kit") and str(m["rango"]) == "normal":
+				_modelos.append(load("res://arte3d/monstruos/%s/modelo.glb" % str(m["id"])))
 	for ruta in [RUTA_INDICE, RUTA_CAMPAMENTOS]:
 		if not FileAccess.file_exists(ruta):
 			continue
