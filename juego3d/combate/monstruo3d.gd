@@ -103,8 +103,10 @@ const TIRO_HIELO := preload("res://juego3d/combate/tiro_hielo.gd")
 var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos; tiro_hielo.gd)
 # Criaturas facetadas con esqueleto y animaciones propias ("kit" en los datos): un solo script hace su cuerpo, sus efectos y sus
 # ataques. Usan facetado.gdshader en vez del de vóxeles y no llevan los saltitos ni las inclinaciones de los demás.
-const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd"}
+# Los comunes, que se ven de a muchos, parten de criatura_comun.gd.
+const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron": "res://juego3d/combate/raton_ladron.gd"}
 var _kit: Node = null
+var renacido := false             # reaparece en su lugar después de derrotado (monstruos.gd): el kit puede hacer su entrada
 
 
 func preparar(d: Dictionary, punto: Vector3) -> void:
@@ -356,7 +358,7 @@ func _aplicar_dano(danio: int, de_bot: bool) -> void:
 		_caer()
 	else:
 		if randf() < 0.5:
-			Son.ef("monstruo_herido", global_position, 0.0, _tono_voz())
+			_grito("herido", _tono_voz())
 		_empezar_caza()
 
 
@@ -364,7 +366,7 @@ func _caer() -> void:
 	_terminar_telegr()
 	_estado = "ko"
 	_t_ko = TIEMPO_KO
-	Son.ef("monstruo_muere", global_position)
+	_grito("muere")
 	if _es_jefe():
 		Son.ef("victoria_jefe")
 		Son.jefe_suelta(self)
@@ -430,7 +432,18 @@ func _empezar_caza() -> void:
 		Son.ef("jefe_rugido", global_position)
 		Son.jefe_caza(self)
 	else:
-		Son.ef("monstruo_alerta", global_position, 0.0, _tono_voz())
+		_grito("alerta", _tono_voz())
+
+
+## Su voz ("herido", "alerta" o "muere"). Las criaturas de kit pueden traer la suya ("voz" en el kit); si no, la de todos.
+func _grito(cual: String, tono := 1.0) -> void:
+	var propias = _kit.get("voz") if _kit != null else null
+	if propias is Dictionary and propias.has(cual):
+		var suya := str((propias[cual] as Array).pick_random())
+		if suya != "":
+			Son.ef(suya, global_position, 0.0, 0.85 if _es_jefe() else 1.0)
+	else:
+		Son.ef("monstruo_" + cual, global_position, 0.0, tono)
 
 
 func _es_jefe() -> bool:
@@ -682,6 +695,8 @@ func _actualizar_telegr(delta: float) -> void:
 			var b := carga * 0.55 + golpe * 1.6
 			if _es_jefe():
 				b = maxf(b * 0.45, 0.13)
+			elif _kit != null:
+				b *= 0.35                                 # los facetados son más claros: con todo el brillo no se ve el gesto
 			_mat.set_shader_parameter("brillo_extra", b)
 		if _kit == null:
 			var vuelo := _id_modelo() in ["buho","cuervo","gaviota","murcielago"]
@@ -694,7 +709,7 @@ func _actualizar_telegr(delta: float) -> void:
 			_luz_telegr = _crear_luz_telegr()             # solo mientras avisa: una luz por monstruo pesa mucho
 		if _luz_telegr != null:
 			var parpadeo := absf(sin(_t_telegr * TAU * 3.5)) if tt < 0.55 else 1.0
-			_luz_telegr.light_energy = clampf(carga + golpe, 0.0, 1.0) * parpadeo * (1.65 if _es_jefe() else 1.2)
+			_luz_telegr.light_energy = clampf(carga + golpe, 0.0, 1.0) * parpadeo * (1.65 if _es_jefe() else (1.2 if _kit == null else 0.5))
 	if _t_telegr >= 1.0:
 		_terminar_telegr()
 
@@ -800,7 +815,7 @@ func _actualizar_barra() -> void:
 	if _barra == null:
 		return
 	var cam := get_viewport().get_camera_3d()
-	var visible_ := cam != null and not cam.is_position_behind(global_position) and _estado != "ko"
+	var visible_: bool = cam != null and not cam.is_position_behind(global_position) and _estado != "ko" and not (_kit != null and _kit.get("oculto") == true)
 	_barra.visible = visible_
 	_nombre.visible = visible_
 	if not visible_:

@@ -28,6 +28,7 @@ var _puntos: Array = []           # [{tipo, x, z}]
 var _sectores := {}               # Vector2i -> índices de aparición, sin duplicar datos
 var _vivos := {}                  # índice del punto -> monstruo
 var _vuelve_en := {}              # índice del punto -> segundos que faltan para reaparecer
+var _renacen := {}                # los que ya cumplieron su espera: al aparecer pueden hacer su entrada (monstruo3d.renacido)
 var _t := 0.0
 
 
@@ -167,6 +168,7 @@ func _process(delta: float) -> void:
 		_vuelve_en[k] -= delta
 		if _vuelve_en[k] <= 0.0:
 			_vuelve_en.erase(k)
+			_renacen[k] = true
 	_t -= delta
 	if _t > 0.0 or jugador == null or mundo == null:
 		_sincronizar(delta)
@@ -193,6 +195,7 @@ func _aparecer(idx: int) -> void:
 	var c := Vector2i(floori(float(p["x"])), floori(float(p["z"])))
 	var m := Monstruo.new()
 	m.indice_red = idx
+	m.renacido = _renacen.erase(idx)
 	m.mundo = mundo
 	m.jugador = jugador
 	m.capa = capa

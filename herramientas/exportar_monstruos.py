@@ -61,6 +61,10 @@ MONSTRUOS = [
     ("dragon_fuego", "Dragón de Fuego", md.dragon_fuego, "fort", 50, "jefe", True, 2.0),
 ]
 
+# Los de la lista de arriba que ya tienen modelo facetado con animaciones propias ("kit": lo mueve juego3d/combate/<id>.gd): su modelo no sale de acá
+# ni de monstruos_hd.py. id: alto del modelo nuevo; lo demás (vida, ataque, radio, alcance) sigue igual.
+CON_KIT = {"raton_ladron": 0.86}                            # herramientas/raton_ladron_juego.py
+
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
 EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga", "puerto": "p_puerto",
                "montana": "p_picos", "fort": "p_fort"}
@@ -147,7 +151,7 @@ def main():
         alto = (max(ys) - y0 + 1) * ex.VOXEL
         radio = max(max(xs) - min(xs) + 1, max(zs) - min(zs) + 1) * ex.VOXEL / 2.0
         medidas[mid] = (alto, radio)
-        if not solo_datos:
+        if not solo_datos and mid not in CON_KIT:
             vox = {(x, y - y0, z): c for (x, y, z), c in m.v.items()} if y0 else m.v
             centro = ((min(xs) + max(xs) + 1) / 2.0, (min(zs) + max(zs) + 1) / 2.0)
             P, N, T, C, I = ex.malla(vox, centro)
@@ -159,6 +163,8 @@ def main():
              "agresivo": agresivo, "velocidad": vel, "alto": round(alto, 3), "radio": round(radio, 3),
              "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 1.6 if rango == "normal" else 2.0,
              "reaparece": REAPARECE[rango]}
+        if mid in CON_KIT:
+            d["alto"], d["kit"] = CON_KIT[mid], mid
         d.update(stats(nivel, rango))
         datos.append(d)
     for (mid, nombre, base, zona, nivel, rango, agresivo, vel, escala, tinte) in CENTRO:
