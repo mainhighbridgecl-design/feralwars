@@ -30,7 +30,19 @@ var _linea := ""
 var _filmando := false
 
 
+## El claro, con una meseta y un río que la prueba prende cuando los necesita.
+class Cerros extends Claro:
+	var meseta := 999                                       # desde qué z el piso está 3,6 más alto (más de lo que se puede subir caminando)
+	var rio := 999                                          # desde qué x hay cuatro bloques de agua
+	func superficie(c: Vector2i) -> float:
+		return 3.6 if c.y >= meseta else 0.0
+	func es_agua_o_lava(c: Vector2i) -> bool:
+		return super(c) or (c.x >= rio and c.x < rio + 4)
+
+
 func _init() -> void:
+	if OS.get_environment("MUNDO") == "":
+		arena = Cerros.new()
 	quien = "buho"
 	dist = 7.0
 
@@ -356,6 +368,38 @@ func _comprobar_vuelo(kit) -> void:
 	raton = _otro(Vector3.ZERO, {}, true)
 	kit = raton._kit
 	_ok(kit._clip == "Aparecer", "vuelve con su entrada (%s)" % kit._clip)
+
+	print("barrancos y agua:")
+	raton.free()
+	raton = _otro()
+	kit = raton._kit
+	arena.meseta = 5
+	var tierra := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	forma.shape = BoxShape3D.new()
+	forma.shape.size = Vector3(40, 3.6, 20)
+	tierra.add_child(forma)
+	tierra.position = Vector3(0, 1.8, 15)
+	arena.add_child(tierra)
+	_acomodar(8.0)
+	var vio_volar := [false]
+	t = await _hasta(26.0, func() -> bool:
+		vio_volar[0] = vio_volar[0] or kit._volando
+		return vio_volar[0] and not kit._volando and raton.global_position.z > 5.0)
+	await _espera(0.4)
+	_ok(t > 0.0 and absf(raton.global_position.y - 3.6) < 0.1 and raton._estado == "caza", "el jugador está arriba de un barranco: lo sigue volando y aterriza al lado a los %.1f s" % t)
+	actor.set("invisible", true)
+	t = await _hasta(14.0, func() -> bool: return raton._estado == "paseo")
+	actor.set("invisible", false)
+	_ok(t > 0.0 and raton.global_position.length() < 1.5 and absf(raton.global_position.y) < 0.1, "y después baja solo a su casa (%.1f s)" % t)
+	arena.meseta = 999
+	tierra.free()
+	arena.rio = 3
+	_acomodar(3.0)
+	actor.colocar(Vector3(9, 0, 0))
+	t = await _hasta(20.0, func() -> bool: return raton._estado != "caza")
+	_ok(t > 2.0 and raton.global_position.x < 3.0, "si hay agua en el medio, lo mira un rato desde la orilla y se vuelve (%.1f s)" % t)
+	arena.rio = 999
 
 	print("pelea entera contra un jugador que se queda quieto, 120 segundos (y por la mitad de la vida, enfurecido):")
 	for media in [false, true]:

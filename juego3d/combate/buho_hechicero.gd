@@ -68,6 +68,8 @@ var _bolsa := []                     # los del aire, mezclados: no repite ningun
 var _respira_aire := 0.0
 var _saco := 0.0                     # vida que le sacaron en este vuelo
 var _botar := false
+var _no_avanza := 0.0                # segundos flotando lejos sin poder acercarse
+var _no_llega := 0.0                 # se rindió: por estos segundos no lo vuelve a seguir por el aire
 var _furioso := false
 var _cayo_muerto := false
 
@@ -157,7 +159,28 @@ func _elegir_especial(dist: float) -> bool:
 	return _hacer(cual, 0.12)
 
 
+## Caminando no puede seguir (un escalón alto, el agua). De vuelta a su casa va volando bajito: pasa por encima. Persiguiendo a alguien,
+## despega y lo sigue por el aire: tirarlo por un barranco o saltar un desnivel no alcanza para que lo pierda.
+func sin_paso(objetivo: Vector3, paso: float) -> bool:
+	var d := _plano(objetivo - m.global_position)
+	if m._estado == "vuelta":
+		m.global_position += d.normalized() * minf(paso, d.length())
+		m.global_position.y = lerpf(m.global_position.y, _suelo(m.global_position), 0.15)
+		m._mirar(d)
+		return true
+	if m._estado != "caza" or _no_llega > 0.0 or m.replica or _que >= GOLPE or not m.puede_atacar_estados or d.length() > 11.0 or absf(objetivo.y - m.global_position.y) > 5.0:
+		return false
+	_quedan = 4 if _furioso else 3
+	return _hacer("despega", 0.12)
+
+
 # ------------------------------------------------------------------ ayudas
+
+## Por el aire pasa cualquier desnivel; sobre el agua no se mete, por si lo botan.
+func _aire_ok(p: Vector3) -> bool:
+	var c: Vector2i = m.mundo.celda_de(p)
+	return not m.mundo.es_agua_o_lava(c) and _plano(p - m.origen).length() < float(m.LARGO_CORREA) - 1.0 and absf(_suelo(p) - _piso) < 5.0
+
 
 ## De medidas del modelo (x a su izquierda, z adelante) al piso del mundo.
 func _en(x: float, z: float) -> Vector3:
@@ -216,6 +239,16 @@ func _estado_a(cual: String, s: float, valor: float, desde: Vector3) -> void:
 	var e: Estados = Estados.de(j) if j != null else null
 	if e != null:
 		e.aplicar(cual, s, valor, desde, m)
+
+
+## Lo empuja `bloques` hacia el otro lado de `desde`, pero nunca al agua, a un barranco ni tan lejos de su casa que después tenga que dejarlo.
+func _empujar(s: float, bloques: float, desde: Vector3) -> void:
+	var j := _jugador()
+	if j == null:
+		return
+	var a := j.global_position + _plano(j.global_position - desde).normalized() * bloques
+	if not m.mundo.es_agua_o_lava(m.mundo.celda_de(a)) and _plano(a - m.origen).length() < float(m.LARGO_CORREA) - 6.0 and _suelo(j.global_position) - _suelo(a) < 1.6:
+		_estado_a("empujado", s, bloques, desde)
 
 
 func _sacudir(fuerza: float, dur: float) -> void:
@@ -377,7 +410,7 @@ func _paso(accion: String, delta: float) -> void:
 				_sacudir(0.14, 0.4)
 				var j := _jugador()
 				if j != null and _plano(j.global_position - m.global_position).length() < 3.2:      # empuja, no daña
-					_estado_a("empujado", 0.35, 2.6, m.global_position)
+					_empujar(0.35, 2.6, m.global_position)
 		"luna":
 			if _t > 0.54 and _t < 1.16:
 				_pegar(_en(0, 1.05 + 5.0 * (_t - 0.54) / 0.62), 0.75, 1.1, "luna")
@@ -411,7 +444,7 @@ func _paso(accion: String, delta: float) -> void:
 				_reventar(c, 1.1)
 				_sacudir(0.14, 0.3)
 				if _pegar(c, 1.45, 1.35):
-					_estado_a("empujado", 0.3, 2.2, c - _dir)
+					_empujar(0.3, 2.2, c - _dir)
 		"eclipse":
 			_eclipse(delta)
 		"esfuma":
@@ -515,7 +548,7 @@ func _rasante() -> void:
 	if (_t > 0.74 and _t < 1.34) or (_t > 1.98 and _t < 2.56):
 		p.y = _suelo(p)
 		if _pegar(p, 1.20, 0.8 if vuelta else 1.0, "vuelta" if vuelta else "ida"):
-			_estado_a("empujado", 0.22, 1.4, p)
+			_empujar(0.22, 1.4, p)
 			_sacudir(0.10, 0.2)
 
 
@@ -526,7 +559,7 @@ func _rayo() -> void:
 		var u := smoothstep(0.0, 1.0, (_t - RAYO_0) / (RAYO_1 - RAYO_0))
 		var p := _en(0.42 * sin(TAU * 1.5 * u) * (1.0 - 0.4 * u), lerpf(1.75, 4.70, u))
 		if _pegar(p, 0.80, 1.4, "rayo"):
-			_estado_a("empujado", 0.25, 1.8, m.global_position)
+			_empujar(0.25, 1.8, m.global_position)
 		if _calidad < 2 and int(_t / 0.12) != int(_t0 / 0.12):
 			Luz.relampago(_mundo(), p + Vector3.UP * 0.8, LUNA, 2.4, 4.0, 0.16)
 
@@ -546,7 +579,7 @@ func _bombazo() -> void:
 	if _pasa(ESCUPE) and _tragado != null:
 		_escupir()
 		_nube(c + Vector3.UP * 0.9, 8, 1.2)
-		_estado_a("empujado", 0.35, 2.6, c - _dir * 1.5)
+		_empujar(0.35, 2.6, c - _dir * 1.5)
 
 
 func _tragar() -> void:
@@ -612,7 +645,7 @@ func _flotar(delta: float) -> void:
 	var j := _jugador()
 	var lejos := INF if j == null else _plano(j.global_position - m.global_position).length()
 	if m.replica or j == null or lejos > 11.0 or _plano(m.global_position - m.origen).length() > float(m.LARGO_CORREA) - 0.5 \
-			or absf(j.global_position.y - _piso) > 4.0:
+			or absf(j.global_position.y - _piso) > 5.0:
 		_hacer("aterriza", 0.15)
 		return
 	if _botar:
@@ -621,10 +654,18 @@ func _flotar(delta: float) -> void:
 	_mirar_jugador()
 	var falta := lejos - PUESTO * float(m._escala)
 	if absf(falta) > 0.35 and m.puede_mover_estados:
-		var p := m.global_position + _plano(j.global_position - m.global_position).normalized() * signf(falta) * minf(absf(falta), 3.2 * float(m.mult_estados) * delta)
-		if _celda_ok(p, m.global_position):
+		var p := m.global_position + _plano(j.global_position - m.global_position).normalized() * signf(falta) * minf(absf(falta), 3.6 * float(m.mult_estados) * delta)
+		if _aire_ok(p):
 			m.global_position.x = p.x
 			m.global_position.z = p.z
+			_no_avanza = 0.0
+		elif lejos >= 5.4:
+			_no_avanza += delta
+			if _no_avanza > 2.0:                               # del otro lado del agua: lo deja ir
+				_no_avanza = 0.0
+				_no_llega = 6.0
+				_hacer("aterriza", 0.15)
+				return
 	_respira_aire -= delta
 	if _respira_aire > 0.0 or not m.puede_atacar_estados:
 		return
@@ -678,6 +719,7 @@ func _elevar(delta: float) -> void:
 
 func _vivir(delta: float) -> void:
 	_pausa = maxf(0.0, _pausa - delta)
+	_no_llega = maxf(0.0, _no_llega - delta)
 	for k in _espera:
 		_espera[k] = maxf(0.0, float(_espera[k]) - delta)
 	if m._estado == "caza":
