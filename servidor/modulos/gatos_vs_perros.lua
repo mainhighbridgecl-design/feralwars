@@ -2377,6 +2377,34 @@ function P.sacar_carta(dispatcher, id_yo, j, d)
   guardar_personajes({ { user_id = id_yo, value = valor_guardable(j) } })
 end
 
+-- Premios de las misiones de la historia (juego/datos/historia.json, "misiones"[i].premio = {exp, oro, cosas = {id: n}}).
+-- El cliente avisa la misión que cumplió (P.OP_PREMIO_MISION {i}, desde 0) y aquí se paga una sola vez por personaje:
+-- j.historia = cuántas misiones ya cobró (se guarda con el personaje). Una misión anterior a j.historia no se vuelve a
+-- pagar (otro equipo, otra vez la cadena); saltarse misiones las pierde. Vuelve OP_PROGRESO_SERVIDOR "mision" y OP_ORO.
+P.OP_PREMIO_MISION = 52
+P.HISTORIA = leer_json("datos/historia.json")
+function P.premio_mision(dispatcher, id_yo, j, d)
+  local pr = j.progreso
+  local misiones = type(P.HISTORIA.misiones) == "table" and P.HISTORIA.misiones or {}
+  local i = math.floor(tonumber(d.i) or -1)
+  if type(pr) ~= "table" or i < (j.historia or 0) or i >= #misiones then return end
+  j.historia = i + 1
+  local premio = type(misiones[i + 1].premio) == "table" and misiones[i + 1].premio or {}
+  local oro = math.max(0, math.floor(tonumber(premio.oro) or 0))
+  local exp = math.max(0, math.floor(tonumber(premio.exp) or 0))
+  pr.bolsa = type(pr.bolsa) == "table" and pr.bolsa or {}
+  if type(premio.cosas) == "table" then
+    for id, n in pairs(premio.cosas) do
+      n = math.max(0, math.floor(tonumber(n) or 0))
+      if COSAS[id] and n > 0 then pr.bolsa[id] = math.min(PILA_MAX, (pr.bolsa[id] or 0) + n) end
+    end
+  end
+  j.oro = (j.oro or 0) + oro
+  if exp > 0 then sumar_exp(pr, exp) end
+  P.progreso_cambiado(dispatcher, j, "mision", -oro)
+  guardar_personajes({ { user_id = id_yo, value = valor_guardable(j) } })
+end
+
 -- Antitrampa del refinado (solo lo sube el servidor): las piezas refinadas que manda el cliente, contadas por pieza
 -- y nivel, tienen que estar en lo que el servidor ya tenía (pueden faltar: vendidas, en el mercado, rescatadas).
 function P.refinados_ok(nuevo, previo)
@@ -3347,6 +3375,7 @@ function M.match_join(_, dispatcher, _, state, presences)
         sexo = sexo_valido(p.sexo), ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), x = x, y = y, z = z, a = 0, m = false,
         vida = 0, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
         oro = tonumber(p.oro) or 0, gremio = p.gremio,
+        historia = math.max(0, math.floor(tonumber(p.historia) or 0)),     -- misiones de la historia ya cobradas
       }
       state.jugadores[pr.user_id].vida = P.vm_de(state.jugadores[pr.user_id])     -- entra con la vida llena
       state.jugadores[pr.user_id].huella = P.huella_jugador(state.jugadores[pr.user_id])
@@ -3375,7 +3404,7 @@ valor_guardable = function(j)
   local c = j.casa or j                       -- en el Battleground se guarda la posición del mundo, no la de la arena
   return { nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = sexo_valido(j.sexo),
            ojos = opcion(j.ojos, OJOS_N), boca = opcion(j.boca, BOCAS_N), nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
-           monedas_bg = j.monedas_bg or 0, oro = j.oro or 0, gremio = j.gremio }
+           monedas_bg = j.monedas_bg or 0, oro = j.oro or 0, gremio = j.gremio, historia = j.historia or 0 }
 end
 
 function M.match_leave(_, _, _, state, presences)
@@ -3597,6 +3626,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         P.refinar(dispatcher, msg.sender.user_id, yo, datos)
       elseif msg.op_code == P.OP_SACAR_CARTA and not state.bg then
         P.sacar_carta(dispatcher, msg.sender.user_id, yo, datos)
+      elseif msg.op_code == P.OP_PREMIO_MISION and not state.bg then
+        P.premio_mision(dispatcher, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_USAR and type(datos.id) == "string" then
         usar(state, yo, datos.id)
       elseif msg.op_code == OP_BG_COLA and state.colas and type(datos.modo) == "string" then

@@ -319,19 +319,19 @@ func _armar_ui() -> void:
 	_seguimiento.add_child(v)
 	_seg_titulo = Label.new()
 	_seg_titulo.add_theme_font_override("font", load(F_TITULO))
-	_seg_titulo.add_theme_font_size_override("font_size", 27 if _celular else 21)
+	_seg_titulo.add_theme_font_size_override("font_size", 25 if _celular else 21)
 	_seg_titulo.add_theme_color_override("font_color", Color("ffcf6a"))
 	_seg_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_seg_titulo)
 	_seg_objetivo = Label.new()
 	_seg_objetivo.add_theme_font_override("font", load(F_TEXTO))
-	_seg_objetivo.add_theme_font_size_override("font_size", 28 if _celular else 22)
+	_seg_objetivo.add_theme_font_size_override("font_size", 26 if _celular else 22)
 	_seg_objetivo.add_theme_color_override("font_color", Color("f3e6cc"))
 	_seg_objetivo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_seg_objetivo)
 	_seg_pista = Label.new()
 	_seg_pista.add_theme_font_override("font", load(F_TEXTO))
-	_seg_pista.add_theme_font_size_override("font_size", 19 if _celular else 17)
+	_seg_pista.add_theme_font_size_override("font_size", 18 if _celular else 17)
 	_seg_pista.add_theme_color_override("font_color", Color("cdb894"))
 	_seg_pista.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_seg_pista)
@@ -436,8 +436,56 @@ func _actualizar() -> void:
 	_seg_titulo.text = E.texto(str(m.get("titulo", "")))
 	_seg_objetivo.text = _texto_objetivo(m)
 	var pista := E.texto(str(m.get("pista_cel" if _celular else "pista_pc", "")))
+	var premio := _texto_premio(m.get("premio", {}))
+	if premio != "":
+		pista = ("Premio: " + premio) if pista == "" else ("%s\nPremio: %s" % [pista, premio])
 	_seg_pista.text = pista
 	_seg_pista.visible = pista != ""
+
+
+## "60 de experiencia · 10 de oro · 2 Poción de vida I" (juego/datos/historia.json, "premio").
+static func _texto_premio(p) -> String:
+	if not p is Dictionary:
+		return ""
+	var partes: Array = []
+	if int(p.get("exp", 0)) > 0:
+		partes.append("%d de experiencia" % int(p["exp"]))
+	if int(p.get("oro", 0)) > 0:
+		partes.append("%d de oro" % int(p["oro"]))
+	var cosas: Dictionary = p.get("cosas", {})
+	for id in cosas:
+		partes.append("%d %s" % [int(cosas[id]), str(Progresion.cosa(str(id)).get("nombre", id))])
+	return " · ".join(partes)
+
+
+## Paga el premio de la misión i (desde 0): en línea lo da el servidor (una sola vez por personaje); sin conexión,
+## aquí. Avisa lo que ganó con los avisos de botín del HUD.
+func _dar_premio(i: int, m: Dictionary) -> void:
+	var p: Dictionary = m.get("premio", {}) if m.get("premio") is Dictionary else {}
+	if p.is_empty() or Red.progreso == null:
+		return
+	var en_linea: bool = Red.premio_mision(i)
+	var exp := int(p.get("exp", 0))
+	var oro := int(p.get("oro", 0))
+	var cosas: Dictionary = p.get("cosas", {})
+	if not en_linea:
+		if exp > 0:
+			Red.progreso.sumar_exp(exp)
+		if oro > 0:
+			Red.sumar_oro_local(oro)
+		for id in cosas:
+			Red.progreso.recibir_cosa(str(id), int(cosas[id]))
+	var hud: Node = juego.get("hud") if juego != null else null
+	if hud == null or not hud.has_method("avisar_botin"):
+		return
+	var dorado := Color("ffd58e")
+	if exp > 0:
+		hud.avisar_botin("Premio · +%d de experiencia" % exp, dorado)
+	if oro > 0:
+		hud.avisar_botin("Premio · +%d de oro" % oro, dorado, load("res://arte/hud/icono_moneda.png"))
+	for id in cosas:
+		hud.avisar_botin("Premio · %d %s" % [int(cosas[id]), str(Progresion.cosa(str(id)).get("nombre", id))],
+			dorado, Progresion.icono(str(id)))
 
 
 ## El objetivo con su avance: "Derrota monstruos  1 / 3", una línea por material, etc.
@@ -509,6 +557,11 @@ func _cumplida(m: Dictionary) -> bool:
 		"refinar":
 			for pieza in _piezas(pj):
 				if Progresion.refinado_de(str(pieza)) > 0:
+					return true
+			return false
+		"carta":
+			for pieza in _piezas(pj):
+				if not Progresion.cartas_de(str(pieza)).is_empty():
 					return true
 			return false
 		"atributo":
@@ -642,6 +695,7 @@ func _lugar_cercano(con: String):
 
 func _avanzar() -> void:
 	var antes := _mision()
+	_dar_premio(_paso(), antes)
 	_p = _paso() + 1
 	E.poner_paso(_p)
 	var ahora := _mision()

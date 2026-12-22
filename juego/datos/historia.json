@@ -131,7 +131,12 @@
 					"sabio",
 					"Ve {a_capitan} y dile que vienes de mi parte. Yo te espero aquí, con el libro abierto."
 				]
-			]
+			],
+			"premio": {
+				"cosas": {
+					"pocion_1": 2
+				}
+			}
 		},
 		{
 			"id": "capitan",
@@ -149,7 +154,12 @@
 				]
 			],
 			"pista_pc": "Muévete con W A S D o las flechas. Espacio salta; Q y E giran la cámara.",
-			"pista_cel": "Muévete con el joystick y salta con el botón de salto."
+			"pista_cel": "Muévete con el joystick y salta con el botón de salto.",
+			"premio": {
+				"cosas": {
+					"pergamino_regreso": 1
+				}
+			}
 		},
 		{
 			"id": "muneco",
@@ -157,7 +167,10 @@
 			"objetivo": "Derriba el muñeco de práctica",
 			"con": "muneco",
 			"pista_pc": "Haz clic para atacar. Las teclas 1 a 4 lanzan tus habilidades.",
-			"pista_cel": "Toca el botón de ataque. Los botones pequeños lanzan tus habilidades."
+			"pista_cel": "Toca el botón de ataque. Los botones pequeños lanzan tus habilidades.",
+			"premio": {
+				"exp": 50
+			}
 		},
 		{
 			"id": "volver_capitan",
@@ -181,7 +194,13 @@
 					"capitan",
 					"Y no vuelvas con las patas vacías: junta cobre y cuero. Sin equipo, la primera fiera seria te come."
 				]
-			]
+			],
+			"premio": {
+				"cosas": {
+					"mat_1_a": 2,
+					"mat_1_b": 1
+				}
+			}
 		},
 		{
 			"id": "cazar",
@@ -193,7 +212,11 @@
 				"n": 3
 			},
 			"pista_pc": "Sigue el marcador del mapa. Los ratones y las ardillas no atacan si no los molestas.",
-			"pista_cel": "Sigue el marcador. Ratones y ardillas no atacan si no los molestas."
+			"pista_cel": "Sigue el marcador. Ratones y ardillas no atacan si no los molestas.",
+			"premio": {
+				"exp": 60,
+				"oro": 10
+			}
 		},
 		{
 			"id": "materiales",
@@ -208,7 +231,13 @@
 				}
 			},
 			"pista_pc": "Los monstruos los sueltan. También puedes recogerlos en los puntos de recurso del mapa.",
-			"pista_cel": "Los sueltan los monstruos y los puntos de recurso del mapa."
+			"pista_cel": "Los sueltan los monstruos y los puntos de recurso del mapa.",
+			"premio": {
+				"cosas": {
+					"mat_1_a": 2,
+					"mat_1_b": 1
+				}
+			}
 		},
 		{
 			"id": "forjar",
@@ -219,7 +248,10 @@
 				"tipo": "forjar"
 			},
 			"pista_pc": "Habla con {herrero} en la Forja de la plaza, o abre la Forja con la tecla U.",
-			"pista_cel": "Acércate a {herrero} en la Forja de la plaza y toca su botón."
+			"pista_cel": "Acércate a {herrero} en la Forja de la plaza y toca su botón.",
+			"premio": {
+				"oro": 15
+			}
 		},
 		{
 			"id": "equipar",
@@ -230,7 +262,10 @@
 				"tipo": "equipar"
 			},
 			"pista_pc": "Abre tu Equipo con la tecla I y toca la pieza para ponértela.",
-			"pista_cel": "Toca tu retrato, entra a Equipo y toca la pieza para ponértela."
+			"pista_cel": "Toca tu retrato, entra a Equipo y toca la pieza para ponértela.",
+			"premio": {
+				"exp": 40
+			}
 		},
 		{
 			"id": "refinar",
@@ -241,7 +276,27 @@
 				"tipo": "refinar"
 			},
 			"pista_pc": "En la Forja, elige la pieza y refínala. El +1 cuesta 10 de oro y 2 Pepitas de cobre.",
-			"pista_cel": "Elige la pieza en la Forja. El +1 cuesta 10 de oro y 2 Pepitas de cobre."
+			"pista_cel": "Elige la pieza en la Forja. El +1 cuesta 10 de oro y 2 Pepitas de cobre.",
+			"premio": {
+				"cosas": {
+					"carta_raton_ladron": 1
+				}
+			}
+		},
+		{
+			"id": "carta",
+			"titulo": "Manos a la forja",
+			"objetivo": "Pon la Carta de Ratón ladrón en tu pieza",
+			"con": "forja",
+			"meta": {
+				"tipo": "carta"
+			},
+			"pista_pc": "En la Forja, elige tu pieza y pon la carta en su ranura. Te da +5% de materiales.",
+			"pista_cel": "En la Forja, pon la carta en la ranura de tu pieza.",
+			"premio": {
+				"exp": 50,
+				"oro": 10
+			}
 		},
 		{
 			"id": "atributo",
@@ -253,7 +308,10 @@
 				"tipo": "atributo"
 			},
 			"pista_pc": "Cada nivel te da un punto. Ábrelos con la tecla C y súmalo donde quieras.",
-			"pista_cel": "Cada nivel te da un punto. Toca tu retrato, entra a Atributos y súmalo."
+			"pista_cel": "Cada nivel te da un punto. Toca tu retrato, entra a Atributos y súmalo.",
+			"premio": {
+				"oro": 15
+			}
 		},
 		{
 			"id": "habilidad",
@@ -264,7 +322,10 @@
 				"tipo": "habilidad"
 			},
 			"pista_pc": "{maestro} enseña en la plaza, o abre Habilidades con la tecla K. Se lanzan con 1 a 4.",
-			"pista_cel": "Acércate a {maestro} en la plaza. Después la lanzas con los botones de habilidad."
+			"pista_cel": "Acércate a {maestro} en la plaza. Después la lanzas con los botones de habilidad.",
+			"premio": {
+				"exp": 50
+			}
 		},
 		{
 			"id": "pocion",
@@ -275,7 +336,12 @@
 				"tipo": "pocion"
 			},
 			"pista_pc": "{mercader} vende pociones de vida por 12 de oro. De noche duerme hasta las 6.",
-			"pista_cel": "{mercader} vende pociones de vida por 12 de oro. De noche duerme hasta las 6."
+			"pista_cel": "{mercader} vende pociones de vida por 12 de oro. De noche duerme hasta las 6.",
+			"premio": {
+				"cosas": {
+					"pocion_1": 2
+				}
+			}
 		},
 		{
 			"id": "mercado",
@@ -287,7 +353,10 @@
 				"n": 6
 			},
 			"pista_pc": "Ahí compras y vendes con otros jugadores. También se abre con la tecla L.",
-			"pista_cel": "Ahí compras y vendes con otros jugadores."
+			"pista_cel": "Ahí compras y vendes con otros jugadores.",
+			"premio": {
+				"oro": 25
+			}
 		},
 		{
 			"id": "montura",
@@ -299,7 +368,12 @@
 				"n": 7
 			},
 			"pista_pc": "El Lince pide nivel 10 y 6 Plumas de Búho, que suelta el Búho, un minijefe. Tecla N.",
-			"pista_cel": "El Lince pide nivel 10 y 6 Plumas de Búho, que suelta el Búho, un minijefe."
+			"pista_cel": "El Lince pide nivel 10 y 6 Plumas de Búho, que suelta el Búho, un minijefe.",
+			"premio": {
+				"cosas": {
+					"mon_pluma_buho": 2
+				}
+			}
 		},
 		{
 			"id": "mapa",
@@ -310,7 +384,10 @@
 				"tipo": "mapa"
 			},
 			"pista_pc": "Tecla M. Ahí ves mercaderes, recursos, mazmorras y eventos.",
-			"pista_cel": "Toca el minimapa. Ahí ves mercaderes, recursos, mazmorras y eventos."
+			"pista_cel": "Toca el minimapa. Ahí ves mercaderes, recursos, mazmorras y eventos.",
+			"premio": {
+				"exp": 50
+			}
 		},
 		{
 			"id": "volver_sabio",
@@ -338,7 +415,14 @@
 					"sabio",
 					"La Amatista llama a quien la escucha. Explora tu isla y hazte fuerte. El libro segundo lo vamos a escribir juntos."
 				]
-			]
+			],
+			"premio": {
+				"exp": 100,
+				"oro": 50,
+				"cosas": {
+					"mat_1_esencia": 2
+				}
+			}
 		}
 	],
 	"charla": {
