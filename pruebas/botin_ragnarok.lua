@@ -130,7 +130,7 @@ paso(3, malo)
 assert(yo.progreso == antes, "+11 y +0 no valen")
 
 -- botín sorteado en el servidor: cada derrota validada (con su oro) saca materiales y suma la barra de carta
-local M = base.tipo                                   -- cabra_montes: normal, nivel 30 (tramo 3)
+local M = base.tipo                                   -- cabra_montes: normal, nivel 17 (tramo 2; dic 2026: las islas llegan hasta el nivel 20)
 local function matar(monstruo)
   yo.derrotas = {}
   paso(7, { monstruo = monstruo })
@@ -149,10 +149,10 @@ for _ = 1, 300 do
     vistos[c.id] = true
     assert(yo.progreso.bolsa[c.id] == (antes[c.id] or 0) + c.n and b.bolsa[c.id] == yo.progreso.bolsa[c.id],
       "lo que dice el mensaje es lo que entró: " .. c.id)
-    if c.id:match("^mat_3_") then n_mat = n_mat + c.n end
+    if c.id:match("^mat_2_") then n_mat = n_mat + c.n end
   end
 end
-assert(vistos.mat_3_a and vistos.mat_3_b and n_mat > 100, "materiales del tramo 3 (" .. n_mat .. ")")
+assert(vistos.mat_2_a and vistos.mat_2_b and n_mat > 100, "materiales del tramo 2 (" .. n_mat .. ")")
 assert(not vistos.mat_1_a, "solo del tramo del monstruo")
 -- un monstruo de otra zona no da exp, oro ni botín
 assert(matar("buho") == nil, "fuera de su zona no hay botín")
@@ -163,13 +163,13 @@ b = matar(M)
 assert(yo.progreso.bolsa["carta_" .. M] == cartas0 + 1 and yo.progreso.barras[M] == nil and b.barras[M] == 0,
   "barra llena da la carta")
 -- bolsa llena: no entra y se avisa
-yo.progreso.bolsa.mat_3_a, yo.progreso.bolsa.mat_3_b = 999, 999
+yo.progreso.bolsa.mat_2_a, yo.progreso.bolsa.mat_2_b = 999, 999
 local llena = false
 for _ = 1, 30 do
   b = matar(M)
-  for _, id in ipairs(b.llenas) do if id == "mat_3_a" or id == "mat_3_b" then llena = true end end
+  for _, id in ipairs(b.llenas) do if id == "mat_2_a" or id == "mat_2_b" then llena = true end end
 end
-assert(llena and yo.progreso.bolsa.mat_3_a == 999, "bolsa llena")
+assert(llena and yo.progreso.bolsa.mat_2_a == 999, "bolsa llena")
 
 -- antitrampa de la bolsa: el cliente no puede traer más materiales ni cartas que los que le dio el servidor
 local tramposo = copiar(yo.progreso)
@@ -186,10 +186,10 @@ assert(yo.progreso == antes and llegados[14].motivo == "botin no válido", "cart
 -- gastar (forjar, usar) o poner una carta de la bolsa en una pieza sí vale
 local legit = copiar(yo.progreso)
 legit.revision_bolsa = yo.revision_bolsa
-legit.bolsa.mat_3_a = 900
+legit.bolsa.mat_2_a = 900
 legit.bolsa.carta_cuervo = nil
 legit.equipo.casco = CASCO .. "|+10|carta_raton_ladron|carta_cuervo"
 paso(3, legit)
-assert(yo.progreso.bolsa.mat_3_a == 900 and yo.progreso.equipo.casco == CASCO .. "|+10|carta_raton_ladron|carta_cuervo",
+assert(yo.progreso.bolsa.mat_2_a == 900 and yo.progreso.equipo.casco == CASCO .. "|+10|carta_raton_ladron|carta_cuervo",
   "gastar y poner cartas vale")
 print("BOTIN RAGNAROK (refinado, cartas, barras y botín en el servidor) OK")
