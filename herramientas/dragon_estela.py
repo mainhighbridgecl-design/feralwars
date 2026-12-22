@@ -36,9 +36,39 @@ COLA = dm.COLA
 # colores del rayo (los mismos del aliento del Trueno) y el halo
 ESTILOS = {
     'trueno': {
-        'nucleo': 'Llama_centro', 'rama': 'Llama_media', 'borde': 'Llama_borde',
+        'tipo': 'rayo', 'nucleo': 'Llama_centro', 'rama': 'Llama_media', 'borde': 'Llama_borde',
         'halo': ([0.10, 0.75, 1.0], 0.20),
         'chispa': ([0.75, 1.0, 1.0], 6.0),
+    },
+    # fuego: lenguas de fuego que suben de donde pasó la cola, brasas que suben y se apagan, estallido de llamas
+    'fuego': {
+        'tipo': 'llama', 'nucleo': 'Llama_centro', 'rama': 'Llama_media', 'borde': 'Llama_borde',
+        'halo': ([1.0, 0.42, 0.05], 0.22),
+        'chispa': ([1.0, 0.55, 0.12], 6.0),
+    },
+    # oscuridad: la misma llamarada en morado, con humo oscuro que sube y se abre
+    'oscuridad': {
+        'tipo': 'llama', 'humo': ([0.16, 0.04, 0.30], 0.42), 'nucleo': 'Llama_centro', 'rama': 'Llama_media',
+        'borde': 'Llama_borde', 'halo': ([0.45, 0.12, 1.0], 0.22),
+        'chispa': ([0.62, 0.35, 1.0], 6.0),
+    },
+    # hielo: cristales de escarcha que brotan, bruma fría, copos que caen despacio y estallido de púas
+    'hielo': {
+        'tipo': 'hielo', 'nucleo': 'Llama_centro', 'rama': 'Llama_media', 'borde': 'Llama_borde',
+        'halo': ([0.62, 0.86, 1.0], 0.20),
+        'chispa': ([0.85, 0.95, 1.0], 4.0),
+    },
+    # tierra: llama verde con trozos de roca, polvo que se levanta y piedras que saltan y rebotan
+    'tierra': {
+        'tipo': 'llama', 'roca': 'Roca', 'polvo': ([0.42, 0.33, 0.20], 0.38), 'nucleo': 'Llama_centro',
+        'rama': 'Llama_media', 'borde': 'Llama_borde', 'halo': ([0.35, 1.0, 0.20], 0.20),
+        'chispa': ([0.72, 1.0, 0.35], 6.0),
+    },
+    # luz: rayos rectos dorados, destellos de cuatro puntas que flotan y un estallido de sol
+    'luz': {
+        'tipo': 'luz', 'nucleo': 'Llama_centro', 'rama': 'Llama_media', 'borde': 'Llama_borde',
+        'halo': ([1.0, 0.85, 0.45], 0.20),
+        'chispa': ([1.0, 0.92, 0.6], 6.0),
     },
 }
 
@@ -149,6 +179,234 @@ def anillo(m, c, est, rnd, r=0.25, n=28):
         p0 = c + np.array([math.cos(a), 0, math.sin(a)]) * r
         p1 = p0 + np.array([math.cos(a), 0.4, math.sin(a)]) * rnd.uniform(0.04, 0.09)
         m.polilinea(quebrado(p0, p1, rnd, 2, 0.015), 0.004, est['borde'])
+
+
+def _base(d):
+    d = np.asarray(d, float)
+    d = d / (np.linalg.norm(d) or 1)
+    ref = np.array([0, 1, 0]) if abs(d[1]) < 0.9 else np.array([1, 0, 0])
+    u = np.cross(d, ref)
+    u /= np.linalg.norm(u)
+    return d, u, np.cross(d, u)
+
+
+def lengua(m, p, rnd, est, alto, ancho, atras=None):
+    """Una lengua de fuego: sube ondulando y se afina; borde ancho, medio y núcleo más corto adentro."""
+    p = np.asarray(p, float)
+    atras = np.zeros(3) if atras is None else np.asarray(atras, float)
+    fase = rnd.uniform(0, 6.3)
+    for mat, f_alto, f_ancho in ((est['borde'], 1.0, 1.0), (est['rama'], 0.78, 0.62), (est['nucleo'], 0.5, 0.34)):
+        pts = []
+        n = 5
+        for i in range(n + 1):
+            u = i / n
+            off = np.array([math.sin(fase + u * 4.0) * 0.18, 0, math.cos(fase + u * 3.0) * 0.18]) * alto * u
+            pts.append(p + np.array([0, alto * f_alto * u, 0]) + atras * u * u + off)
+        for i in range(n):
+            r = ancho * f_ancho * (1 - 0.82 * i / n)
+            m.prisma(pts[i], pts[i + 1], r, mat)
+
+
+def llamas(m, a, b, rnd, est, v, mid=None):
+    """Tramo de fuego: lenguas que suben a lo largo del tramo, inclinadas hacia atrás del movimiento."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    atras = (a - b) * 0.5
+    n = 3 + (v % 2)
+    for k in range(n):
+        f = (k + rnd.uniform(0.1, 0.9)) / n
+        p = a + (b - a) * f + np.array([rnd.uniform(-0.015, 0.015), rnd.uniform(-0.02, 0.0), rnd.uniform(-0.015, 0.015)])
+        lengua(m, p, rnd, est, rnd.uniform(0.07, 0.15), rnd.uniform(0.012, 0.02), atras)
+    m.polilinea([a, b], 0.026, 'halo', afinar=False)
+    if est.get('roca') and v == 0:
+        for _ in range(rnd.randint(1, 2)):
+            c = a + (b - a) * rnd.random() + np.array([rnd.uniform(-0.02, 0.02), rnd.uniform(-0.03, 0.01), rnd.uniform(-0.02, 0.02)])
+            d = np.array([rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)])
+            m.prisma(c - d * 0.012, c + d * 0.012, rnd.uniform(0.010, 0.017), 'roca')
+    if est.get('humo') and v == 1:
+        for _ in range(2):
+            c = a + (b - a) * rnd.random() + np.array([0, rnd.uniform(0.04, 0.12), 0])
+            m.prisma(c - [0, 0.02, 0], c + [0, 0.02, 0], rnd.uniform(0.03, 0.05), 'humo')
+
+
+def cristales(m, a, b, rnd, est, v, mid=None):
+    """Tramo de hielo: hilo de escarcha, púas de cristal que brotan hacia afuera y bruma fría."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    m.polilinea(quebrado(a, b, rnd, 3, 0.012), 0.004, est['nucleo'], afinar=False)
+    for k in range(3 + (v % 2)):
+        p = a + (b - a) * rnd.random()
+        d = np.array([rnd.uniform(-1, 1), rnd.uniform(-0.2, 1.0), rnd.uniform(-1, 1)])
+        d /= np.linalg.norm(d)
+        L = rnd.uniform(0.04, 0.10)
+        m.polilinea([p, p + d * L * 0.6, p + d * L], rnd.uniform(0.006, 0.010), est['rama'])
+        m.polilinea([p, p + d * L * 0.45], 0.004, est['nucleo'], afinar=False)
+        if rnd.random() < 0.5:      # púa chica que sale de la grande
+            q = p + d * L * 0.5
+            e = d + np.array([rnd.uniform(-1, 1), rnd.uniform(-0.5, 0.5), rnd.uniform(-1, 1)])
+            e /= np.linalg.norm(e)
+            m.polilinea([q, q + e * L * 0.4], 0.004, est['borde'])
+    m.polilinea([a, b], 0.03, 'halo', afinar=False)
+
+
+def rayos_luz(m, a, b, rnd, est, v, mid=None):
+    """Tramo de luz: haz recto dorado, rayitos rectos que salen y un destello de cuatro puntas."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    m.polilinea([a, b], 0.005, est['nucleo'], afinar=False)
+    m.polilinea([a, b], 0.02, 'halo', afinar=False)
+    d, u, w = _base(b - a)
+    for k in range(2 + (v % 2)):
+        p = a + (b - a) * rnd.random()
+        dirr = u * rnd.uniform(-1, 1) + w * rnd.uniform(-1, 1) + np.array([0, rnd.uniform(0, 0.8), 0])
+        dirr /= np.linalg.norm(dirr)
+        m.polilinea([p, p + dirr * rnd.uniform(0.05, 0.11)], 0.004, est['rama'])
+    c = (a + b) / 2 + np.array([0, rnd.uniform(0.0, 0.04), 0])
+    destello4(m, c, rnd.uniform(0.03, 0.05), est)
+
+
+def destello4(m, c, r, est):
+    c = np.asarray(c, float)
+    for d in (np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0])):
+        m.prisma(c - d * r, c + d * r, r * 0.12, est['nucleo'])
+    m.prisma(c - [0, r * 0.2, 0], c + [0, r * 0.2, 0], r * 0.35, 'halo')
+
+
+TRAMO = {'rayo': None, 'llama': llamas, 'hielo': cristales, 'luz': rayos_luz}
+
+
+def bajada(m, c, suelo, rnd, est):
+    """Cada tanto, algo baja de la estela al suelo (o brota del suelo) según el elemento."""
+    t = est['tipo']
+    if t == 'rayo':
+        rayo(m, np.zeros(3), suelo - c, rnd, est, grosor=0.0045, amp=0.05, ramas=3)
+        for q in range(6):
+            ang = rnd.uniform(0, 2 * math.pi)
+            p0 = suelo - c
+            p1 = p0 + np.array([math.cos(ang), rnd.uniform(0.1, 0.6), math.sin(ang)]) * rnd.uniform(0.03, 0.07)
+            m.polilinea(quebrado(p0, p1, rnd, 2, 0.01), 0.003, est['borde'])
+        return
+    p0 = suelo - c
+    if t == 'llama':        # fuego que queda ardiendo en el suelo
+        for _ in range(4):
+            lengua(m, p0 + np.array([rnd.uniform(-0.06, 0.06), 0, rnd.uniform(-0.06, 0.06)]), rnd, est,
+                   rnd.uniform(0.08, 0.17), rnd.uniform(0.014, 0.022))
+        if est.get('roca'):
+            for _ in range(3):
+                q = p0 + np.array([rnd.uniform(-0.07, 0.07), 0.01, rnd.uniform(-0.07, 0.07)])
+                m.polilinea([q, q + np.array([rnd.uniform(-0.02, 0.02), rnd.uniform(0.05, 0.10), rnd.uniform(-0.02, 0.02)])],
+                            rnd.uniform(0.014, 0.022), 'roca')
+    elif t == 'hielo':      # púas de hielo que brotan del suelo
+        for _ in range(6):
+            q = p0 + np.array([rnd.uniform(-0.06, 0.06), 0, rnd.uniform(-0.06, 0.06)])
+            d = np.array([rnd.uniform(-0.4, 0.4), 1.0, rnd.uniform(-0.4, 0.4)])
+            d /= np.linalg.norm(d)
+            L = rnd.uniform(0.06, 0.14)
+            m.polilinea([q, q + d * L * 0.6, q + d * L], rnd.uniform(0.008, 0.013), est['rama'])
+            m.polilinea([q, q + d * L * 0.5], 0.004, est['nucleo'], afinar=False)
+        m.prisma(p0, p0 + [0, 0.01, 0], 0.08, 'halo')
+    else:                   # luz: columna de luz que baja
+        m.polilinea([np.zeros(3), p0], 0.006, est['nucleo'], afinar=False)
+        m.polilinea([np.zeros(3), p0], 0.03, 'halo', afinar=False)
+        destello4(m, p0 + [0, 0.02, 0], 0.07, est)
+
+
+def estallido(m, c, est, rnd):
+    """El golpe: estrella del elemento."""
+    t = est['tipo']
+    if t == 'rayo':
+        estrella(m, c, est, rnd)
+        return
+    c = np.asarray(c, float)
+    if t == 'llama':
+        for k in range(12):
+            a = 2 * math.pi * k / 12 + rnd.uniform(-0.2, 0.2)
+            el = rnd.uniform(-0.3, 0.9)
+            d = np.array([math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)])
+            L = 0.2 * rnd.uniform(0.6, 1.0)
+            pts = [c, c + d * L * 0.5 + [0, 0.03, 0], c + d * L + [0, 0.06, 0]]
+            for mat, r in ((est['borde'], 0.026), (est['rama'], 0.017), (est['nucleo'], 0.009)):
+                m.polilinea(pts, r, mat)
+        if est.get('roca'):
+            for _ in range(8):
+                d = np.array([rnd.uniform(-1, 1), rnd.uniform(-0.2, 1), rnd.uniform(-1, 1)])
+                d /= np.linalg.norm(d)
+                q = c + d * rnd.uniform(0.06, 0.16)
+                m.prisma(q - d * 0.015, q + d * 0.015, rnd.uniform(0.012, 0.02), 'roca')
+    elif t == 'hielo':
+        for k in range(14):
+            a = 2 * math.pi * k / 14 + rnd.uniform(-0.2, 0.2)
+            el = rnd.uniform(-0.5, 0.9)
+            d = np.array([math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)])
+            L = 0.2 * rnd.uniform(0.55, 1.0)
+            m.polilinea([c, c + d * L * 0.65, c + d * L], 0.011, est['rama'])
+            m.polilinea([c, c + d * L * 0.5], 0.005, est['nucleo'], afinar=False)
+    else:
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            el = rnd.uniform(-0.6, 0.9)
+            d = np.array([math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)])
+            m.polilinea([c, c + d * 0.22 * rnd.uniform(0.6, 1.0)], 0.007, est['nucleo'])
+        destello4(m, c, 0.12, est)
+    m.prisma(c - [0, 0.03, 0], c + [0, 0.03, 0], 0.04, 'halo')
+    m.prisma(c - [0, 0.02, 0], c + [0, 0.02, 0], 0.025, est['nucleo'])
+
+
+def aro(m, c, est, rnd, r=0.25, n=28):
+    """El anillo de choque en el suelo, con lo que sale del elemento."""
+    t = est['tipo']
+    if t == 'rayo':
+        anillo(m, c, est, rnd, r, n)
+        return
+    c = np.asarray(c, float)
+    pts = [c + np.array([math.cos(2 * math.pi * k / n) * r, 0.005, math.sin(2 * math.pi * k / n) * r]) for k in range(n + 1)]
+    m.polilinea(pts, 0.006, est['rama'], afinar=False)
+    m.polilinea(pts, 0.018, 'halo', afinar=False)
+    for k in range(0, n, 2):
+        a = 2 * math.pi * k / n
+        p0 = c + np.array([math.cos(a), 0, math.sin(a)]) * r
+        if t == 'llama':
+            lengua(m, p0, rnd, est, rnd.uniform(0.04, 0.08), 0.010)
+            if est.get('roca') and k % 4 == 0:
+                m.polilinea([p0, p0 + [0, rnd.uniform(0.03, 0.06), 0]], 0.012, 'roca')
+        elif t == 'hielo':
+            d = np.array([math.cos(a) * 0.4, 1.0, math.sin(a) * 0.4])
+            d /= np.linalg.norm(d)
+            m.polilinea([p0, p0 + d * rnd.uniform(0.04, 0.08)], 0.008, est['rama'])
+        else:
+            m.polilinea([p0, p0 + [0, rnd.uniform(0.04, 0.09), 0]], 0.004, est['nucleo'])
+
+
+# ----------------------------------------------------------------------------------------------- partículas
+# cómo vuela cada partícula: gravedad, roce, rebote, cuánto se estira con la velocidad y velocidad de salida
+PARTICULAS = {
+    'rayo': {'g': -7.5, 'roce': 0.995, 'rebote': 0.38, 'estira': 1.8, 'vel': (0.6, 1.8), 'vida': (0.35, 0.75)},
+    'llama': {'g': 1.6, 'roce': 0.985, 'rebote': 0.0, 'estira': 0.8, 'vel': (0.3, 0.9), 'vida': (0.45, 0.95)},
+    'hielo': {'g': -1.2, 'roce': 0.975, 'rebote': 0.0, 'estira': 0.0, 'vel': (0.3, 0.9), 'vida': (0.6, 1.1)},
+    'luz': {'g': 0.5, 'roce': 0.975, 'rebote': 0.0, 'estira': 0.0, 'vel': (0.3, 0.9), 'vida': (0.5, 1.0)},
+    'roca': {'g': -9.0, 'roce': 0.995, 'rebote': 0.32, 'estira': 0.0, 'vel': (0.8, 2.0), 'vida': (0.5, 0.9)},
+    'nube': {'g': 0.35, 'roce': 0.96, 'rebote': 0.0, 'estira': 0.0, 'vel': (0.1, 0.35), 'vida': (0.6, 1.0)},
+}
+
+
+def malla_particula(clase, est):
+    m = Malla()
+    if clase in ('rayo', 'llama'):
+        m.prisma([0, 0, -0.022 if clase == 'rayo' else -0.010], [0, 0, 0.022 if clase == 'rayo' else 0.010],
+                 0.0045 if clase == 'rayo' else 0.006, 'chispa')
+        m.prisma([0, 0, -0.012], [0, 0, 0.012], 0.010, 'halo')
+    elif clase == 'hielo':     # copo de seis puntas
+        for k in range(3):
+            a = math.pi * k / 3
+            d = np.array([math.cos(a), math.sin(a), 0]) * 0.016
+            m.prisma(-d, d, 0.0025, 'chispa')
+        m.prisma([0, 0, -0.002], [0, 0, 0.002], 0.008, 'halo')
+    elif clase == 'luz':       # destellito de cuatro puntas
+        for d in ([0.02, 0, 0], [0, 0.02, 0]):
+            m.prisma(-np.array(d), np.array(d), 0.003, 'chispa')
+        m.prisma([0, 0, -0.003], [0, 0, 0.003], 0.009, 'halo')
+    elif clase == 'roca':
+        m.prisma([0, 0, -0.011], [0, 0, 0.011], 0.011, 'roca')
+    else:                      # nube de humo o polvo
+        m.prisma([0, -0.03, 0], [0, 0.03, 0], 0.045, 'nube')
+    return m
 
 
 # ----------------------------------------------------------------------------------------------- glb
@@ -273,7 +531,7 @@ def hacer(ruta, elemento='trueno', semilla=7):
 
     # materiales: los del aliento del Trueno + un halo transparente sin luz
     col, alfa = est['halo']
-    j['materials'] = [m for m in j['materials'] if m.get('name') not in (PREFIJO + 'halo', PREFIJO + 'chispa')]
+    j['materials'] = [m for m in j['materials'] if m.get('name') not in (PREFIJO + 'halo', PREFIJO + 'chispa', PREFIJO + 'nube')]
     mats = {k: material(j, v if k != 'halo' else v) for k, v in
             [(est['nucleo'], est['nucleo']), (est['rama'], est['rama']), (est['borde'], est['borde'])]}
     j['materials'].append({'name': PREFIJO + 'halo', 'doubleSided': True, 'alphaMode': 'BLEND',
@@ -285,6 +543,16 @@ def hacer(ruta, elemento='trueno', semilla=7):
                            'pbrMetallicRoughness': {'baseColorFactor': cc + [1], 'metallicFactor': 0},
                            'emissiveFactor': cc, 'extensions': {'KHR_materials_emissive_strength': {'emissiveStrength': fz}}})
     mats['chispa'] = len(j['materials']) - 1
+    nube = est.get('humo') or est.get('polvo')
+    j['materials'] = [m for m in j['materials'] if m.get('name') != PREFIJO + 'nube']
+    if nube:
+        (nc, na) = nube
+        j['materials'].append({'name': PREFIJO + 'nube', 'doubleSided': True, 'alphaMode': 'BLEND',
+                               'pbrMetallicRoughness': {'baseColorFactor': nc + [na], 'metallicFactor': 0},
+                               'extensions': {'KHR_materials_unlit': {}}})
+        mats['nube'] = mats['humo'] = len(j['materials']) - 1
+    if est.get('roca'):
+        mats['roca'] = material(j, est['roca'])
     for e in ('KHR_materials_unlit', 'KHR_materials_emissive_strength'):
         if e not in j.setdefault('extensionsUsed', []):
             j['extensionsUsed'].append(e)
@@ -323,11 +591,14 @@ def hacer(ruta, elemento='trueno', semilla=7):
         variantes = []
         for v in range(3):
             m = Malla()
-            rayo(m, a - c, bb - c, rnd, est, grosor=0.0060, amp=0.038, ramas=2 + (v % 2))
-            # el borde de la cola: un segundo hilo más fino entre el medio de la cola y la punta
-            if v == 0 and k_tramo % 2 == 0:
-                mid = mids[i0] - c
-                m.polilinea(quebrado(mid, a - c, rnd, 4, 0.03), 0.0035, est['rama'], afinar=False)
+            if est['tipo'] == 'rayo':
+                rayo(m, a - c, bb - c, rnd, est, grosor=0.0060, amp=0.038, ramas=2 + (v % 2))
+                # el borde de la cola: un segundo hilo más fino entre el medio de la cola y la punta
+                if v == 0 and k_tramo % 2 == 0:
+                    mid = mids[i0] - c
+                    m.polilinea(quebrado(mid, a - c, rnd, 4, 0.03), 0.0035, est['rama'], afinar=False)
+            else:
+                TRAMO[est['tipo']](m, a - c, bb - c, rnd, est, v)
             variantes.append(agregar_malla(j, b, m, mats, '%stramo_%02d_%d' % (PREFIJO, k_tramo, v)))
         nodos = [nodo_nuevo('tramo_%02d_%d' % (k_tramo, v), variantes[v], c) for v in range(3)]
         # parpadeo: cada 1/30 s se muestra una de las formas; al apagarse aparece menos y se encoge
@@ -349,33 +620,39 @@ def hacer(ruta, elemento='trueno', semilla=7):
         if k_tramo % 5 == 2:
             m = Malla()
             suelo = np.array([c[0] + rnd.uniform(-0.12, 0.12), 0.0, c[2] + rnd.uniform(-0.12, 0.12)])
-            rayo(m, np.zeros(3), suelo - c, rnd, est, grosor=0.0045, amp=0.05, ramas=3)
-            for q in range(6):
-                ang = rnd.uniform(0, 2 * math.pi)
-                p0 = suelo - c
-                p1 = p0 + np.array([math.cos(ang), rnd.uniform(0.1, 0.6), math.sin(ang)]) * rnd.uniform(0.03, 0.07)
-                m.polilinea(quebrado(p0, p1, rnd, 2, 0.01), 0.003, est['borde'])
+            bajada(m, c, suelo, rnd, est)
             mi = agregar_malla(j, b, m, mats, PREFIJO + 'bajada_%02d' % k_tramo)
             nd = nodo_nuevo('bajada_%02d' % k_tramo, mi, c)
             vals = []
+            dura = 0.16 if est['tipo'] == 'rayo' else 0.45
             for t in tf:
                 e = t - tt - 0.03
-                on = 0 <= e <= 0.16 and int(e * 40) % 3 != 1
-                vals.append([1, 1, 1] if on else [0, 0, 0])
+                if est['tipo'] == 'rayo':
+                    on = 0 <= e <= dura and int(e * 40) % 3 != 1
+                    vals.append([1, 1, 1] if on else [0, 0, 0])
+                else:       # brota, se queda un momento y se apaga encogiéndose
+                    if e < 0 or e > dura:
+                        vals.append([0, 0, 0])
+                    else:
+                        u = e / dura
+                        sc = min(1.0, u / 0.15) * (1.0 if u < 0.6 else max(0.0, 1 - (u - 0.6) / 0.4))
+                        vals.append([sc, sc, sc])
             agregar_pista(j, b, anim, nd, 'scale', tf, vals, 'STEP')
         k_tramo += 1
         n_tramos += 1
 
     # ------------------------------------------------------------------ 2) chispas que saltan, caen y rebotan
-    m = Malla()
-    m.prisma([0, 0, -0.022], [0, 0, 0.022], 0.0045, 'chispa')
-    m.prisma([0, 0, -0.012], [0, 0, 0.012], 0.010, 'halo')
-    malla_chispa = agregar_malla(j, b, m, mats, PREFIJO + 'chispa')
+    clase0 = est['tipo']
+    clases = [clase0] + (['roca'] if est.get('roca') else []) + (['nube'] if (est.get('humo') or est.get('polvo')) else [])
+    mallas_p = {c: agregar_malla(j, b, malla_particula(c, est), mats, PREFIJO + 'particula_' + c) for c in clases}
 
-    def chispa(nombre, t_ini, p0, v0, vida, tam):
-        nd = nodo_nuevo(nombre, malla_chispa, p0)
+    def chispa(nombre, t_ini, p0, v0, vida, tam, clase=None):
+        clase = clase or clase0
+        F = PARTICULAS[clase]
+        nd = nodo_nuevo(nombre, mallas_p[clase], p0)
         tr, ro, sc = [], [], []
-        g = -7.5
+        g = F['g']
+        giro0 = rnd.uniform(0, 6.3)
         for t in tf:
             e = t - t_ini
             if e < 0 or e > vida:
@@ -387,20 +664,30 @@ def hacer(ruta, elemento='trueno', semilla=7):
             p = np.array(p0, float)
             v = np.array(v0, float)
             h = 1.0 / 240
-            for _ in range(int(e / h)):
+            for kk in range(int(e / h)):
                 v[1] += g * h
-                v *= 0.995
+                if clase in ('hielo', 'luz'):       # los copos y destellos se mecen al caer o flotar
+                    v[0] += math.sin(giro0 + kk * h * 7.0) * 1.2 * h
+                v *= F['roce']
                 p += v * h
                 if p[1] < 0.004 and v[1] < 0:
                     p[1] = 0.004
-                    v[1] = -v[1] * 0.38
+                    v[1] = -v[1] * F['rebote']
                     v[0] *= 0.6
                     v[2] *= 0.6
             u = e / vida
-            s = tam * (1 - u ** 1.6)
-            estirar = 1.0 + 1.8 * min(1.0, np.linalg.norm(v) / 3.0)
+            if clase == 'nube':
+                s = tam * (0.5 + 1.6 * u) * (1 - u ** 2)
+            elif clase == 'luz':
+                s = tam * (1 - u ** 1.6) * (0.6 + 0.4 * abs(math.sin(e * 18 + giro0)))
+            else:
+                s = tam * (1 - u ** 1.6)
+            estirar = 1.0 + F['estira'] * min(1.0, np.linalg.norm(v) / 3.0)
             tr.append(p.tolist())
-            ro.append(alinear_z(v if np.linalg.norm(v) > 1e-3 else np.array([0, 0, 1.0])).tolist())
+            if F['estira'] > 0:
+                ro.append(alinear_z(v if np.linalg.norm(v) > 1e-3 else np.array([0, 0, 1.0])).tolist())
+            else:
+                ro.append(dm.qmul(dm.qy(giro0 + e * 4.0), dm.qx(giro0 * 0.7 + e * 3.0)).tolist())
             sc.append([s, s, s * estirar])
         agregar_pista(j, b, anim, nd, 'translation', tf, tr)
         agregar_pista(j, b, anim, nd, 'rotation', tf, ro)
@@ -413,17 +700,24 @@ def hacer(ruta, elemento='trueno', semilla=7):
         p = tips[i]
         vt = vtips[i]
         for _ in range(2 if rnd.random() < 0.6 else 1):
+            clase = clase0
+            r_ = rnd.random()
+            if 'roca' in clases and r_ < 0.3:
+                clase = 'roca'
+            elif 'nube' in clases and r_ > 0.72:
+                clase = 'nube'
+            F = PARTICULAS[clase]
             dirr = np.array([rnd.uniform(-1, 1), rnd.uniform(0.2, 1.3), rnd.uniform(-1, 1)])
-            v0 = vt * 0.35 + dirr / np.linalg.norm(dirr) * rnd.uniform(0.6, 1.8)
+            v0 = vt * (0.35 if clase in ('rayo', 'roca') else 0.15) + dirr / np.linalg.norm(dirr) * rnd.uniform(*F['vel'])
             chispa('chispa_%03d' % n_ch, tt, p + np.array([rnd.uniform(-0.02, 0.02) for _ in range(3)]), v0,
-                   rnd.uniform(0.35, 0.75), rnd.uniform(0.7, 1.25))
+                   rnd.uniform(*F['vida']), rnd.uniform(0.7, 1.25), clase)
             n_ch += 1
 
     # ------------------------------------------------------------------ 3) el golpe: destello, anillo y lluvia
     ig = int(np.searchsorted(ts, golpe))
     pg = tips[ig]
     m = Malla()
-    estrella(m, np.zeros(3), est, rnd)
+    estallido(m, np.zeros(3), est, rnd)
     nd = nodo_nuevo('destello', agregar_malla(j, b, m, mats, PREFIJO + 'destello'), pg)
     vals, rot = [], []
     for t in tf:
@@ -437,7 +731,7 @@ def hacer(ruta, elemento='trueno', semilla=7):
     agregar_pista(j, b, anim, nd, 'scale', tf, vals)
     agregar_pista(j, b, anim, nd, 'rotation', tf, rot)
     m = Malla()
-    anillo(m, np.zeros(3), est, rnd)
+    aro(m, np.zeros(3), est, rnd)
     nd = nodo_nuevo('anillo', agregar_malla(j, b, m, mats, PREFIJO + 'anillo'), [pg[0], 0.01, pg[2]])
     vals = []
     for t in tf:
@@ -450,9 +744,16 @@ def hacer(ruta, elemento='trueno', semilla=7):
             vals.append([r, max(0.2, 1 - u), r])
     agregar_pista(j, b, anim, nd, 'scale', tf, vals)
     for q in range(34):
+        clase = clase0
+        if 'roca' in clases and q % 3 == 0:
+            clase = 'roca'
+        elif 'nube' in clases and q % 4 == 1:
+            clase = 'nube'
         dirr = np.array([rnd.uniform(-1, 1), rnd.uniform(0.3, 1.6), rnd.uniform(-1, 1)])
-        v0 = dirr / np.linalg.norm(dirr) * rnd.uniform(1.4, 3.2)
-        chispa('lluvia_%02d' % q, golpe + rnd.uniform(0, 0.04), pg, v0, rnd.uniform(0.45, 0.9), rnd.uniform(0.9, 1.5))
+        fuerza = (1.4, 3.2) if clase in ('rayo', 'roca') else (0.6, 1.6)
+        v0 = dirr / np.linalg.norm(dirr) * rnd.uniform(*fuerza)
+        chispa('lluvia_%02d' % q, golpe + rnd.uniform(0, 0.04), pg, v0, rnd.uniform(0.45, 0.9) * (1.3 if clase != 'rayo' else 1),
+               rnd.uniform(0.9, 1.5), clase)
         n_ch += 1
 
     j.setdefault('asset', {}).setdefault('extras', {})['estela_' + CLIP] = {
@@ -468,4 +769,4 @@ if __name__ == '__main__':
     else:
         ruta, el = os.path.join(dm.RAIZ, dm.DRAGONES[0]), 'trueno'
     n, c = hacer(ruta, el)
-    print('estela de %s: %d tramos de rayo, %d chispas, destello y anillo en el golpe -> %s' % (el, n, c, ruta))
+    print('estela de %s: %d tramos, %d partículas, destello y anillo en el golpe -> %s' % (el, n, c, ruta))
