@@ -9,6 +9,7 @@ Encima del clip Aliento (ya con el aliento largo de dragon_aliento_largo.py):
 Las patas traseras quedan clavadas en el suelo (IK). Los efectos del aliento no se tocan (van en la cabeza).
 
 Uso: python3 herramientas/dragon_erguido.py [glb ...]   (sin argumentos: el Dragón del Trueno);  --todos: los seis
+     --agachado: en vez de pararse, se agacha en cuatro patas (pecho abajo, delanteras abiertas, cuello estirado)
 """
 import math, os, sys
 import numpy as np
@@ -17,6 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dragon_movimiento as dm
 
 CLIP = 'Aliento'
+MODO = 'pie'             # 'pie': se para en dos patas;  'agachado': en cuatro patas, agachado hacia adelante
+AGACHA = 7.0             # grados que baja el pecho en el modo agachado
 ALZA = 58.0               # grados que se levanta el tórax
 SUBE = (0.08, 0.68)       # se levanta entre estos segundos
 BAJA = (3.34, 3.95)       # vuelve a las cuatro patas
@@ -150,13 +153,14 @@ def hacer(j, b):
         t = min(tau, L)
         w = suave((tau - SUBE[0]) / (SUBE[1] - SUBE[0])) * (1 - suave((tau - BAJA[0]) / (BAJA[1] - BAJA[0])))
         atras = ATRAS * campana((tau - 0.55) / (DISPARO[1] - 0.55)) * w
-        th = ALZA * w + atras
+        th = ALZA * w + atras if MODO == 'pie' else -AGACHA * w
         pose = {}
         # ---------------------------------------------------------------- tórax: gira hacia arriba sobre la cadera
         Tb = np.array(esq.valor(CLIP, 'Torax', 'translation', t), float)
         qb = np.array(esq.valor(CLIP, 'Torax', 'rotation', t), float)
         q = dm.qmul(dm.ypr(0, -th, 0), qb)
-        Tn = Tb + dm.qmat(qb) @ cadera - dm.qmat(q) @ cadera + np.array([0, 0.03 * w, 0])
+        sube_y = np.array([0, 0.03 * w, 0]) if MODO == 'pie' else np.array([0, -0.05 * w, 0.03 * w])
+        Tn = Tb + dm.qmat(qb) @ cadera - dm.qmat(q) @ cadera + sube_y
         pose[('Torax', 'translation')] = Tn
         pose[('Torax', 'rotation')] = q
         Mtor_b = dm.matriz(Tb, qb)
@@ -176,29 +180,35 @@ def hacer(j, b):
                   dm.qmul(dm.qx(d[2]), p.q0[2]), dm.qmul(dm.qx(d[3]), p.q0[3])]
             for nn, qq in zip(p.n, qs):
                 pose[(nn, 'rotation')] = qq
-        # ---------------------------------------------------------------- patas delanteras encogidas, garras afuera
-        # al subir se encogen; al cargar aprietan las garras; al disparar abren los brazos, dan zarpazos al aire
-        # (una y otra, alternadas), abren y cierran las garras y tiemblan con el retroceso del chorro
+        # ---------------------------------------------------------------- patas delanteras
         f_fu = suave((tau - 1.0) / 0.3) * (1 - suave((tau - 3.15) / 0.3))
         aprieta = campana((tau - 0.62) / 0.55)
         for k in ('DD', 'DI'):
             p = patas[k]
-            q0 = [np.array(esq.valor(CLIP, n, 'rotation', t), float) for n in p.n]
             lado = 1 if k == 'DD' else -1
-            recog = np.array([-1.15, 1.55, -0.6, -0.4, lado * 0.12])
-            abierta = np.array([-0.85, 0.95, -0.25, -0.1, lado * 0.38])
-            d = recog * (1 - f_fu) + abierta * f_fu
-            d = d + np.array([0.2, 0.15, -0.3, -0.5, 0.0]) * aprieta
-            ph = 2 * math.pi * 1.25 * (tau - 1.1) + (0.0 if k == 'DD' else math.pi)
-            zarpa = max(0.0, math.sin(ph)) ** 2
-            d = d + f_fu * np.array([-0.40 * zarpa + 0.12 * math.sin(ph + 0.6),
-                                     -0.50 * zarpa + 0.15 * math.cos(ph),
-                                     0.28 * math.sin(ph - 0.8),
-                                     0.50 * math.sin(ph - 1.4),
-                                     lado * 0.14 * math.sin(ph + 1.0)])
-            d = d + f_fu * np.array([0.05 * math.sin(2 * math.pi * 9 * tau + lado), 0.04 * math.sin(2 * math.pi * 11 * tau),
-                                     0.03 * math.sin(2 * math.pi * 13 * tau + 2 * lado), 0.0, 0.0])
-            d = d * w * (1.0 + 0.08 * math.sin(2 * math.pi * 1.6 * tau) * (1 - f_fu))
+            p.q0 = [np.array(esq.valor(CLIP, n, 'rotation', t), float) for n in p.n]
+            if MODO == 'pie':
+                # de pie: al subir se encogen, al cargar aprietan las garras y al disparar quedan firmes, abiertas
+                # hacia adelante y a los lados (pecho abierto), con la respiración y un temblor leve por el chorro
+                recog = np.array([-1.15, 1.55, -0.6, -0.4, lado * 0.12])
+                firme = np.array([-0.95, 0.95, -0.20, 0.35, lado * 0.28])
+                d = recog * (1 - f_fu) + firme * f_fu
+                d = d + np.array([0.2, 0.15, -0.3, -0.5, 0.0]) * aprieta
+                d = d + f_fu * np.array([0.04 * math.sin(2 * math.pi * 0.9 * tau), 0.03 * math.sin(2 * math.pi * 0.9 * tau - 0.6),
+                                         0.0, 0.0, 0.0])
+                d = d + f_fu * np.array([0.02 * math.sin(2 * math.pi * 9 * tau + lado), 0.02 * math.sin(2 * math.pi * 11 * tau),
+                                         0.015 * math.sin(2 * math.pi * 13 * tau + 2 * lado), 0.0, 0.0])
+                d = d * w
+            else:
+                # agachado: las delanteras se abren un poco y quedan clavadas en el suelo (IK)
+                Mg = Mtor_b @ p.cadena(np.zeros(5))
+                obj = (Mg @ np.r_[p.apoyo, 1])[:3] + np.array([lado * 0.08, 0.0, 0.06]) * w
+                fz = Mg[:3, 2]
+                pit = math.atan2(-fz[1], math.hypot(fz[0], fz[2]))
+                d, err = dm.resolver(p, Mtor, obj, pit, d_prev[k], pesos)
+                d_prev[k] = d
+                errores.append(err)
+            q0 = p.q0
             qs = [dm.qmul(dm.qx(d[0]), dm.qmul(dm.qz(d[4]), q0[0])), dm.qmul(dm.qx(d[1]), q0[1]),
                   dm.qmul(dm.qx(d[2]), q0[2]), dm.qmul(dm.qx(d[3]), q0[3])]
             for nn, qq in zip(p.n, qs):
@@ -207,8 +217,8 @@ def hacer(j, b):
         for a in ALAS:
             qa = np.array(esq.valor(CLIP, a, 'rotation', t), float)
             lado = 1 if a.endswith('D') else -1
-            ab = slerp(qa, alas_arriba[a], 0.85 * w)
-            if a.startswith('Ala'):
+            ab = slerp(qa, alas_arriba[a], (0.85 if MODO == 'pie' else 0.45) * w)
+            if a.startswith('Ala') and MODO == 'pie':
                 if a not in abrir:
                     abrir[a] = abrir_ala(a, pose, t, q)
                 ab = dm.qmul(slerp(np.array([0, 0, 0, 1.0]), abrir[a], w), ab)
@@ -218,11 +228,12 @@ def hacer(j, b):
         qc = np.array(esq.valor(CLIP, 'Cuello', 'rotation', t), float)
         qh = np.array(esq.valor(CLIP, 'Cabeza', 'rotation', t), float)
         # compensa parte del alzado (mira al cielo mientras carga)
-        comp = 0.45 * ALZA * w
+        comp = 0.45 * ALZA * w if MODO == 'pie' else 12.0 * w - 2.0 * ATRAS * campana((tau - 0.55) / (DISPARO[1] - 0.55)) * w
+        reparto = (0.35, 0.65) if MODO == 'pie' else (0.6, 0.4)
 
         def con_pitch(phi):
-            pose[('Cuello', 'rotation')] = dm.qmul(dm.ypr(0, comp + 0.35 * phi, 0), qc)
-            pose[('Cabeza', 'rotation')] = dm.qmul(dm.ypr(0, 0.65 * phi, 0), qh)
+            pose[('Cuello', 'rotation')] = dm.qmul(dm.ypr(0, comp + reparto[0] * phi, 0), qc)
+            pose[('Cabeza', 'rotation')] = dm.qmul(dm.ypr(0, reparto[1] * phi, 0), qh)
 
         def chorro():
             Mh = fk.M('Relampago0', t, pose)
@@ -261,7 +272,7 @@ def hacer(j, b):
             return min(fk.M(c, t, pose)[1, 3] for c in cola[1:] + ['Rayo_caudal'])
 
         g = giro_cola_prev
-        if w > 1e-3:
+        if w > 1e-3 and MODO == 'pie':
             lo, hi = -90.0, 90.0
             # el lado que sube la cola: el que deja el punto más bajo más alto
             sube = 1.0 if cola_con(20) > cola_con(-20) else -1.0
@@ -326,7 +337,7 @@ def aplicar(ruta):
                          'interpolation': 'LINEAR'})
         an['channels'].append({'sampler': len(nuevos_s) - 1, 'target': {'node': idx[nm], 'path': path}})
     an['samplers'] = nuevos_s
-    ex['aliento_de_pie'] = {'alza_grados': ALZA, 'largo_clip': round(float(T[-1]), 2)}
+    ex['aliento_de_pie'] = {'modo': MODO, 'alza_grados': ALZA if MODO == 'pie' else -AGACHA, 'largo_clip': round(float(T[-1]), 2)}
     nb = dm.compactar(j, b)
     dm.escribir(ruta, j, nb)
     return T[-1], err, pegas
@@ -335,6 +346,8 @@ def aplicar(ruta):
 if __name__ == '__main__':
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if '--agachado' in sys.argv:
+        MODO = 'agachado'
     if '--todos' in sys.argv:
         args = [os.path.join(raiz, d) for d in DRAGONES]
     elif not args:
