@@ -10,8 +10,8 @@ extends "res://pruebas/astarco.gd"
 
 const ORDEN: Array[String] = ["bastionte", "lumisan", "zarpamiel", "cromante", "astarco"]
 const SE_LLAMA := {"bastionte": "Bastionte", "lumisan": "Lumisán", "zarpamiel": "Zarpamiel", "cromante": "Cromante", "astarco": "Astarco"}
-const TALLA_DE := {"bastionte": 0.95, "lumisan": 0.92, "zarpamiel": 0.90, "cromante": 0.82, "astarco": 0.92}
-const SE_PARA := {"bastionte": 1.45, "lumisan": 3.4, "zarpamiel": 1.20, "cromante": 3.4, "astarco": 4.2}      # a qué distancia del ratón se para cada una
+const TALLA_DE := {"bastionte": 0.95, "lumisan": 0.92, "zarpamiel": 0.90, "cromante": 0.82, "astarco": 1.0}
+const SE_PARA := {"bastionte": 1.45, "lumisan": 3.4, "zarpamiel": 1.20, "cromante": 3.4, "astarco": 4.8}      # a qué distancia del ratón se para cada una
 
 var todas := {}
 var tintes: Array[Tween] = []                               # los colores que se le están yendo a alguien
@@ -97,7 +97,7 @@ func _sola(n: String, x: float, r: Array) -> Node3D:
 	m.global_position = _piso(centro + Vector3(x, 0, 0))
 	m.rotation.y = PI * 0.5
 	m.enemigo = rivales[0].n if not r.is_empty() else null
-	if n == "astarco": _con_flores(3)
+	if n == "astarco": _con_savia(3)
 	return m
 
 
@@ -165,14 +165,14 @@ const DICE := {
 	"lumisan": "Lumisán: chorrito\nUn globo de agua",
 	"zarpamiel": "Zarpamiel: arañazo\nUna mano y después la otra",
 	"cromante": "Cromante: escupo de pintura\nCada vez de otro color, y él se pone de ese color",
-	"astarco": "Astarco: flecha\nCada una que acierta le abre un copihue",
+	"astarco": "Astarco y Saeta: flecha\nCada una que acierta hace subir la savia por las astas",
 }
 const CAMARA := {
 	"bastionte": [[0.0, 146, 8, 3.7, 0.62, 44], [1.6, 152, 8, 3.7, 0.62, 44], [3.6, 172, 9, 3.6, 0.60, 44]],
 	"lumisan": [[0.0, 144, 7, 4.3, 0.66, 44], [1.6, 154, 7, 4.4, 0.64, 44], [4.0, 176, 9, 4.5, 0.62, 44]],
 	"zarpamiel": [[0.0, 146, 8, 2.9, 0.50, 44], [1.6, 154, 8, 3.0, 0.50, 44], [3.6, 174, 10, 3.1, 0.48, 44]],
 	"cromante": [[0.0, 144, 7, 4.2, 0.62, 44], [1.6, 154, 7, 4.3, 0.60, 44], [4.4, 176, 9, 4.4, 0.58, 44]],
-	"astarco": [[0.0, 146, 7, 4.9, 0.78, 44], [1.6, 156, 7, 5.0, 0.76, 44], [4.0, 174, 9, 5.1, 0.72, 44]],
+	"astarco": [[0.0, 146, 6, 6.4, 1.25, 45], [1.6, 156, 6, 6.6, 1.22, 45], [4.0, 174, 8, 6.7, 1.15, 45]],
 }
 
 
@@ -253,7 +253,7 @@ func _comprobar() -> void:
 		await _pasa(1.0)
 		_ok(si >= 7 and llegan.size() == si, "pidiéndolo todo el rato pega %d veces en 5 segundos, y llegan %d" % [si, llegan.size()])
 		_ok(llegan.all(func(q: Array) -> bool: return q[0] == m.BASICO and q[2] == rivales[0].n and q[3].length() < 0.8), "todos avisan con su nombre (%s), a quién le dio y dónde" % m.BASICO)
-		_ok(clips.size() == (1 if n == "astarco" else 2), "alterna: %s" % [clips.keys()])
+		_ok(clips.size() == 2, "alterna: %s" % [clips.keys()])
 		for c in clips: _ok(m.anim.get_animation(c).length < 0.95, "   %s dura %.2f s" % [c, m.anim.get_animation(c).length])
 		# después de otra cosa: espera a que termine, y se junta con ella
 		var otra: StringName = {"bastionte": &"pisoton", "lumisan": &"proyectil_agua", "zarpamiel": &"zarpazos", "cromante": &"brasa", "astarco": &"abanico"}[n]

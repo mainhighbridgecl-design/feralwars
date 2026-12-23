@@ -34,6 +34,7 @@ func _estatua(rutas: String, donde: Vector3, hacia := 90.0, talla := 1.0) -> Nod
 		for x in n.find_children("*", "MeshInstance3D", true, false):
 			x.material_override = m
 			x.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 6, 6))
+			if n.find_child("PielBaja", true, false): x.visible = ("Baja" in x.name) == (OS.get_environment("MALLA") == "baja")          # MALLA=baja muestra la liviana, la de los celulares
 	return g
 
 

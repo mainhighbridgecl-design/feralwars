@@ -1,4 +1,4 @@
-"""Los sonidos de Astarco y Saeta, todos sintetizados: la voz de él (de flauta, como braman los ciervos), los graznidos de ella, las alas, los cascos, el arco y las flores.
+"""Los sonidos de Astarco, Saeta y los polluelos, todos sintetizados: la voz de él (de flauta, como braman los ciervos), los graznidos de ella, los piídos de Pin y Pon, las alas, los cascos, el arco y las flores.
 
     python3 herramientas/astarco_sonido.py [nombre nombre...]          (en juego3d/mascotas/astarco/sonidos/*.ogg)
 """
@@ -30,6 +30,11 @@ def corta(x, c): return x*np.exp(-np.arange(len(x))/SR/c)          # sin la cola
 def toc(f=900, v=1.0): return pico(golpe_seco(f, f*.62, .030, .5, 4800))*v
 def ala(seg=.13, f=1.0): n, t = T(seg); return pico((paso_banda(ruido(n), 130*f, 1100*f)*1.3 + paso_banda(ruido(n), 1100*f, 3600*f)*.35)*np.sin(np.pi*np.clip(t/seg, 0, 1))**1.6)
 def casco(f, k): return en((pico(golpe_seco(f*2.6, f*1.7, .040, .35, 3200)), 0, .75), (pum(f, f*.55, .07, 800), 0, .65), (tin(1500 + 130*k, .03), .004, .07))
+# ------------------------------------------------------------------ los polluelos: piídos cortos y redondos, que suben y bajan
+def chip(f0, f1, f2, seg, cu=.38, aire=.05):
+    n, t = T(seg); u = t/seg; f = np.where(u < cu, f0 + (f1 - f0)*np.sin(np.clip(u/cu, 0, 1)*np.pi/2), f1 + (f2 - f1)*np.clip((u - cu)/(1 - cu), 0, 1)**1.3); e = np.minimum(t/.008, 1)*np.clip((1 - u)/.45, 0, 1)**1.2
+    return pico(sen(f) + .16*sen(2*f) + .05*sen(3*f) + aire*pico(paso_banda(ruido(n), 2500, 7000)))*e
+def alita(seg, hz=14, f=2.3): n = int(seg*hz); return en(*[(ala(.055, f), i/hz, .8 + .2*math.sin(i*1.7)) for i in range(n)])
 # ------------------------------------------------------------------ el arco: madera que cruje, cuerda que canta
 def cuerda(f, seg=.45, brillo=.5, baja=.96):          # una cuerda pellizcada
     n = int(seg*SR); L = max(2, int(SR/f)); b = np.random.default_rng(int(f)).uniform(-1, 1, L); b = b*(1 - .5*(1 - brillo)); y = np.zeros(n); d = b.copy(); i = 0
@@ -103,23 +108,45 @@ def palmadita(): return en((ala(.09, 1.4), 0, .8), (pum(210, 130, .05, 900), .03
 @son
 def duda(): return ci(330, 480, .28, 'uo', .01, 1.8)
 @son
-def dormir_loop():          # él sopla suave; ella hace un clic con el pico cada tanto
-    n, t = T(3.2); u = t/3.2; b = np.tile(ruido(n//2 + 1, 6), 2)[:n]; ai = pico(paso_banda(b, 240, 1500))*np.clip(np.sin(2*np.pi*(u - .02)), 0, 1)**1.4*.50 + pico(paso_banda(b, 700, 3000))*np.clip(np.sin(2*np.pi*(u - .52)), 0, 1)**2*.26
-    fl = pico(sen(np.full(n, 392.)*(1 + .008*np.sin(2*np.pi*4*u))))*np.clip(np.sin(2*np.pi*(u - .54)), 0, 1)**3*.14; x = ai + fl; a = int(2.7*SR); k = toc(820, .22); x[a:a + len(k)] += k; f = int(.04*SR); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); return x
+def dormir_loop():          # él sopla suave; ella hace un clic con el pico cada tanto; los chicos, un piído dormido
+    n, t = T(4.0); u = t/4.0; b = np.tile(ruido(n//2 + 1, 6), 2)[:n]; ai = pico(paso_banda(b, 240, 1500))*np.clip(np.sin(2*np.pi*(u - .02)), 0, 1)**1.4*.50 + pico(paso_banda(b, 700, 3000))*np.clip(np.sin(2*np.pi*(u - .52)), 0, 1)**2*.26
+    fl = pico(sen(np.full(n, 392.)*(1 + .008*np.sin(2*np.pi*4*u))))*np.clip(np.sin(2*np.pi*(u - .54)), 0, 1)**3*.14; x = ai + fl
+    for a_, k in ((3.3, toc(820, .20)), (1.85, chip(2300, 2700, 2200, .11)*.10), (2.02, chip(2500, 2800, 2300, .09)*.07)): a = int(a_*SR); x[a:a + len(k)] += k
+    f = int(.04*SR); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); return x
 @son
 def bostezo(): return en((ci(300, 520, .50, 'uoa', .01), 0, .8), (ci(520, 230, .60, 'aaou', .03), .46, .85))
 @son
 def afecto(): return sala(en((ci(320, 400, .34, 'uou', .02, 1, .5), .10, .6), (ci(380, 290, .42, 'ouu', .02, 1, .5), .70, .55), (fila(('D6', 'F#6', 'A6'), .16, camp), .45, .20), (en(*[(mari(q, .6), 0, .4) for q in ('D4', 'A4')]), .05, .5)), .6, .16)
 
-# --- el estornudo
+# --- los polluelos
 @son
-def ah_1(): return ci(380, 470, .24, 'a', .01, 1, .2, .3)
+def pio_1(): return chip(2700, 3900, 3000, .11)
 @son
-def ah_2(): return ci(430, 580, .30, 'a', .01, 1, .2, .35)
+def pio_2(): return chip(3000, 4300, 3300, .09)
 @son
-def ah_3(): return ci(480, 740, .30, 'a', .02, .8, .2, .4)
+def pio_3(): return en((chip(2900, 3900, 3300, .075), 0, .8), (chip(3100, 4500, 3400, .095), .095, 1.0))
 @son
-def achis(): n, t = T(.34); return sala(en((pico(paso_banda(ruido(n), 1700, 9500)*np.exp(-t/.055)), 0, 1.0), (ci(820, 260, .30, 'iu', .0, .5, .2, .2), 0, .75), (pum(160, 60, .16), .0, .55), (pico(paso_banda(ruido(n), 300, 1500)*np.exp(-t/.10)), .02, .45)), .5, .14)
+def pio_susto(): return en(*[(chip(3300 + 160*(i % 2), 4700, 3900, .065), .078*i, (1, .9, .75, .55)[i]) for i in range(4)])
+@son
+def pio_bravo(): return en((chip(2300, 3300, 2100, .15, .25, .25), 0, 1.0), (chip(2500, 3400, 2300, .12, .25, .25), .15, .8))
+@son
+def pio_mimo(): return en((chip(2300, 2900, 2500, .16, .5), 0, .7), (chip(2500, 3100, 2300, .22, .4), .17, .8))
+@son
+def bocado(): return en((toc(1250, .6), 0, .6), (glup(), .02, .55), (chip(3000, 3900, 3500, .06), .10, .30))
+@son
+def trago(): return en((glup(), 0, .7), (pop(300, .09), .16, .45), (chip(2600, 3300, 2700, .10), .30, .35))
+@son
+def acicala(): r = np.random.default_rng(5); return en(*[(pico(paso_banda(ruido(int(.026*SR), 20 + i), 2200, 7000)*env(int(.026*SR), .002, .007)), .038*i, r.uniform(.4, .8)) for i in range(11)], (toc(1500, .5), .0, .35), (toc(1350, .5), .43, .30))
+@son
+def lengueton(): n, t = T(.24); return en((pico(paso_banda(ruido(n), 500, 3600)*np.sin(np.pi*t/.24)**1.6*(.5 + .5*np.sin(2*np.pi*27*t))), 0, .75), (tobogan(260, 620, .16, .0), .03, .25), (glup(), .17, .40), (pop(620, .05), .20, .22))
+@son
+def sacude_chico(): n, t = T(.46); return en((pico(paso_banda(ruido(n), 1500, 6500)*np.abs(np.sin(np.pi*24*t))**1.3*np.sin(np.pi*t/.46)), 0, .8), (alita(.42, 22, 2.6), .02, .45))
+@son
+def aleteo_chico(): return en((alita(1.22, 14), 0, .9), *[(chip(2600 + 150*i, 3300 + 170*i, 3000 + 160*i, .07), .30*i + .10, .30) for i in range(4)])
+@son
+def caida_chico(): return en((tobogan(1900, 760, .27, .03, 11), 0, .55), (chip(3600, 4300, 2600, .20, .2), 0, .5))
+@son
+def pomf(): return en((pum(190, 88, .13, 900), 0, .8), (ala(.17, 1.1), .0, .7), (ala(.12, 1.6), .06, .4), (boing(300, 420, .12), .02, .16))
 
 # --- el arco
 @son
@@ -130,6 +157,30 @@ def tensa_corta(): return en((cruje(.26, 34, 92), 0, .8), (pico(sen(barrido(.26,
 def suelta(): return twang()
 @son
 def suelta_triple(): return en((twang(1.2, 0), 0, .9), (twang(1.1, 3), .022, .65), (twang(1.0, 6), .048, .60))
+@son
+def tensa_larga():          # la cuerda pesada: tres tirones y el temblor del final
+    y = np.zeros(int(1.04*SR))
+    for a_, d, f0 in ((.0, .24, 24), (.36, .22, 32), (.62, .22, 40)): x = en((cruje(d, f0, f0*2.4), 0, .9), (fuu(d, 260, 1200, .7), 0, .22)); i = int(a_*SR); y[i:i + len(x)] += x[:len(y) - i]
+    n, t = T(1.04); return pico(y + pico(sen(barrido(1.04, 98, 247, 1.1)*(1 + .010*np.sin(2*np.pi*22*t)*(t > .8)))*np.linspace(0, 1, n)**1.2)*.26)
+@son
+def suelta_pesada(): return sala(en((twang(1.7, 0), 0, .9), (cuerda(88, .7, .6), 0, .75), (pum(140, 34, .50, 1300), 0, .85), (fuu(.45, 300, 5000, .25), 0, .55), (camp('D5', .3), .02, .18)), .6, .14)
+@son
+def crece():          # lo que brota mientras tensa
+    seg = 1.0; n, t = T(seg); r = np.random.default_rng(12)
+    return en((pico((sen(barrido(seg, 98, 196, 1.4)) + .5*sen(barrido(seg, 147, 294, 1.4)))*np.linspace(.05, 1, n)*np.clip((seg - t)/.05, 0, 1)), 0, .32), *[(pop(r.uniform(320, 640), .06), .08 + .085*i, .25 + .03*i) for i in range(10)], (pico(paso_banda(ruido(n), 2400, 8000)*np.linspace(.1, 1, n)*(.6 + .4*np.abs(np.sin(2*np.pi*7*t)))*np.clip((seg - t)/.08, 0, 1)), 0, .16))
+@son
+def enreda():          # los tallos dan la vuelta silbando y aprietan
+    return sala(en(*[(fuu(.17, 500 + 120*i, 2600 + 260*i, .5), .045*i, .42) for i in range(5)], (tierra(.36, 44, .10), 0, .55), (cruje(.34, 60, 22, (420, 880, 1500)), .20, .55), (pum(170, 74, .16, 900), .36, .55), *[(pop(480 + 70*i, .05), .30 + .05*i, .28) for i in range(5)], (fila(('D5', 'A5', 'D6'), .06, mari), .34, .22)), .5, .12)
+@son
+def coz(): return sala(en((pum(170, 44, .30, 1600), 0, 1.0), (pum(150, 48, .22, 1200), .03, .7), (palma(), 0, .7), (toc(620), .0, .5), (toc(560), .03, .45), (tierra(.26, 40, .08), .02, .35), (corta(camp('A5', .2), .08), .01, .16)), .4, .10)
+@son
+def junta(): seg = .66; n, t = T(seg); return en((pico((sen(barrido(seg, 147, 294, 1.5)) + .5*sen(barrido(seg, 220, 440, 1.5)))*np.linspace(.05, 1, n)*np.clip((seg - t)/.05, 0, 1)), 0, .5), (fila(('D5', 'A5', 'D6', 'F#6', 'A6'), .10, camp), .08, .30), (fuu(.6, 400, 2600, .85), 0, .30))
+@son
+def viento(): n, t = T(.50); return pico(paso_banda(ruido(n), 260, 1900)*np.sin(np.pi*t/.50)**1.3*(.75 + .25*np.sin(2*np.pi*9*t)))
+@son
+def topetazo(): return sala(en((pum(132, 28, .70, 1500), 0, 1.0), (pum(210, 70, .16, 2600), 0, .6), (palma(), 0, .7), (toc(480), 0, .7), (toc(700), .018, .5), (toc(590), .05, .35), (tierra(.5, 50, .14), .02, .55), (fuu(.42, 380, 3600, .25), .02, .45), (bramido(.42, ((0, 300), (.3, 560), (1, 380)), .5), .03, .30), (camp('D5', .5), .02, .22), (camp('A5', .4), .05, .16)), .7, .16)
+@son
+def plumas(): r = np.random.default_rng(8); return en(*[(silbo(.17, r.uniform(1500, 2300), r.uniform(3200, 4400), 1), .092*i, r.uniform(.55, .85)) for i in range(10)], *[(ala(.10, 1.5), .092*i, .35) for i in range(10)])
 @son
 def clava(): return en((pum(230, 96, .11, 1500), 0, .85), (pico(paso_banda(ruido(int(.05*SR), 8), 1700, 7500)*env(int(.05*SR), .001, .012)), 0, .65), (toc(760), .002, .55), (corta(camp('A5', .16), .07), .004, .20), (ala(.10, 1.5), .02, .30))
 @son

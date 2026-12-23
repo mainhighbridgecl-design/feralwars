@@ -14,8 +14,8 @@ TIPO = {5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: 'u1'}; CUANTOS = dict(SCALA
 
 def abre(ruta): b = open(ruta, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n]), b[28 + n:]
 def lee(g, d, i): a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; k = CUANTOS[a['type']]; return np.frombuffer(d, TIPO[a['componentType']], a['count']*k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k)
-def simplifica(A, I, error, pesos=(.35, .55, .10, .30), menos=0, traba=None):
-    """A: atributos de la malla (nombre -> arreglo). pesos: cuánto cuidar normales, color, UV y huesos. traba: puntos que no se tocan (ojos, párpados). Devuelve los índices nuevos."""
+def simplifica(A, I, error, pesos=(.35, .55, .10, .30), menos=0, traba=None, poda=False):
+    """A: atributos de la malla (nombre -> arreglo). pesos: cuánto cuidar normales, color, UV y huesos. traba: puntos que no se tocan (ojos, párpados). poda: también saca las piezas sueltas más chicas que el error. Devuelve los índices nuevos."""
     P = np.ascontiguousarray(A['POSITION'].astype(np.float32)); n = len(P); at = [A['NORMAL']*1.0, A['COLOR_0'][:, :4]/255.0, A['TEXCOORD_0']*1.0, A['TEXCOORD_1']*1.0]; w = [pesos[0]]*3 + [pesos[1]]*3 + [8.0] + [pesos[2]]*2 + [pesos[2], .25]
     if 'JOINTS_0' in A and A['JOINTS_0'].max() > 0:          # los cuatro huesos, resumidos en un punto: así dos puntos que se mueven distinto no se juntan
         g = np.random.default_rng(1); M = g.uniform(-1, 1, (256, 4)); H = np.zeros((n, 4))
@@ -23,7 +23,7 @@ def simplifica(A, I, error, pesos=(.35, .55, .10, .30), menos=0, traba=None):
         at.append(H); w += [pesos[3]]*4
     V = np.ascontiguousarray(np.concatenate(at, 1).astype(np.float32)); w = np.array(w, np.float32); I = np.ascontiguousarray(I.astype(np.uint32)); out = np.zeros(len(I), np.uint32); traba = None if traba is None else np.ascontiguousarray(traba.astype(np.uint8)); p = lambda a: ctypes.c_void_p(a.ctypes.data); z = ctypes.c_size_t
     f = _mo.meshopt_simplifyWithAttributes; f.restype = z; f.argtypes = None          # se llama directo: la envoltura de Python pasa mal un argumento
-    k = f(p(out), p(I), z(len(I)), p(P), z(n), z(12), p(V), z(V.shape[1]*4), p(w), z(len(w)), None if traba is None else p(traba), z(menos*3), ctypes.c_float(error), ctypes.c_uint(mo.SIMPLIFY_ERROR_ABSOLUTE), None); return out[:k].copy()
+    k = f(p(out), p(I), z(len(I)), p(P), z(n), z(12), p(V), z(V.shape[1]*4), p(w), z(len(w)), None if traba is None else p(traba), z(menos*3), ctypes.c_float(error), ctypes.c_uint(mo.SIMPLIFY_ERROR_ABSOLUTE | (8 if poda else 0)), None); return out[:k].copy()
 def guarda(ruta, g, mallas, d0, quieto=False):
     """mallas: [(primitiva del json, atributos, índices)]. Reescribe solo las mallas; lo demás queda igual."""
     buf = bytearray(); bv, ac = [], []; usa = {}

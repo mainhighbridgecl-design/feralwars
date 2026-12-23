@@ -15,7 +15,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SAL = os.pat
 def plano(n): y, x = np.mgrid[-1:1:n*1j, -1:1:n*1j]; return x, -y
 
 def dibujitos(n=256):
-    """Parte de los dibujitos de Zarpamiel y cambia los suyos: 6 = plumón, 7 = pétalo, 14 = pluma larga, 15 = florcita."""
+    """Parte de los dibujitos de Zarpamiel y cambia los suyos: 6 = plumón, 7 = pétalo, 10 = nota de los piídos, 14 = pluma larga, 15 = florcita."""
     im = np.asarray(Image.open(os.path.join(RAIZ, 'juego3d/mascotas/zarpamiel/efectos/dibujitos.png')).convert('RGBA')).astype(float)/255; x, y = plano(n); un = np.ones_like(x); r = np.hypot(x, y); az = np.random.RandomState(3)
     def pone(k, lu, al): f, c = divmod(k, 4); im[f*n:(f + 1)*n, c*n:(c + 1)*n, :3] = np.clip(lu, 0, 1)[..., None]; im[f*n:(f + 1)*n, c*n:(c + 1)*n, 3] = np.clip(al, 0, 1)
     # plumón: un cañón curvo y muchas barbas finas, sueltas abajo
@@ -32,6 +32,9 @@ def dibujitos(n=256):
     # pluma larga de garza, con su cañón que asoma
     def plu(c): c.move_to(-.03, -.62); c.curve_to(-.30, -.40, -.30, .30, .02, .94); c.curve_to(.30, .40, .26, -.36, .03, -.62); c.close_path(); c.fill(); c.set_line_width(.045); c.move_to(0, -.97); c.line_to(0, -.5); c.stroke()
     a = lienzo(n, plu); ba = .5 + .5*np.sin((np.abs(x)*1.6 - y)*46); pone(14, .78 + .20*np.clip(y*.5 + .5, 0, 1) - .22*np.exp(-(x/.028)**2) - .10*ba*(np.abs(x) > .05), a*(1 - .55*((np.abs(y - .18 + np.abs(x)*.9) < .018) & (x > .04))))
+    # la nota de los piídos de los polluelos: una corchea gordita
+    def nota(c): c.save(); c.translate(-.26, -.52); c.rotate(.35); c.scale(1, .74); c.arc(0, 0, .30, 0, TAU); c.restore(); c.fill(); c.set_line_cap(1); c.set_line_width(.13); c.move_to(-.02, -.46); c.line_to(-.02, .62); c.stroke(); c.move_to(-.08, .74); c.curve_to(.10, .48, .52, .44, .50, .02); c.curve_to(.44, .24, .16, .24, -.02, .30); c.close_path(); c.fill()
+    a = lienzo(n, nota); pone(10, .86 + .14*np.clip(y, -1, 1), a)
     # florcita de cinco pétalos
     an = np.arctan2(x, y); R = .50 + .36*np.abs(np.cos(an*2.5)); al = np.clip((R - r)/.03, 0, 1); lu = .74 + .26*np.clip(r/.8, 0, 1) - .12*(np.abs(np.sin(an*2.5)) > .985); pone(15, np.where(r < .17, .55 + .2*np.clip((x + y), -1, 1), lu), al)
     Image.fromarray(b8(im)).save(os.path.join(SAL, 'dibujitos.png')); print('dibujitos', im.shape)

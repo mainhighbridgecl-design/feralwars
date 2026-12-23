@@ -211,15 +211,27 @@ def animar(m, solo=None):
         if solo and c not in solo: continue
         T, Q = poses(c); m.clip(c, T, lambda t, Q=Q, T=T: Q[min(len(Q) - 1, int(round(t/T*(len(Q) - 1))))], FPS)
     return m
-def malla(fresca=False):
-    """La malla tarda más de un minuto: se guarda en /tmp y se vuelve a hacer solo si cambió alguna de las herramientas que la dibujan."""
-    import hashlib, glob
-    k = hashlib.md5(b''.join(open(os.path.join(A.RAIZ, 'herramientas', f), 'rb').read() for f in ('astarco.py', 'saeta.py', 'arquero.py', 'carne.py', 'piel_suave.py'))).hexdigest()[:12]; f = f'/tmp/astarco_malla_{k}.pkl'
-    if os.path.exists(f) and not fresca: return pickle.load(open(f, 'rb'))
+def clase(n): return 'ojo_p' if n.endswith('_O') else 'pollo' if n.startswith('Pollo') else 'ojo' if 'Ojo' in n or 'Parpado' in n or n in ('Nariz', 'Lengua', 'Lengua_Punta') else 'garza' if n.startswith('G_') or n in ('Garza', 'Arco', 'Arco_A', 'Arco_B', 'Cuerda', 'Flecha') else 'nido' if n == 'Nido' else 'ciervo'
+def liviana(AT, I, tabla):
+    """La malla se separa en piezas sueltas (la piel, cada mechón, cada escama, cada ramita) y cada clase se simplifica a su medida. tabla: clase -> (error, ¿saca las muy chicas?)"""
     from aligera_piel import simplifica
-    m = A.construir(); P_, N_, C_, J_, W_, U_, V_, I_ = m._armar([n for n in m.orden if m.piezas[n]['caras']], A.IX); traba = np.isin(J_[:, 0], [i for n_, i in A.IX.items() if 'Ojo' in n_ or 'Parpado' in n_ or n_.endswith('_O')]) & (W_[:, 0] > 200); AT = dict(POSITION=P_, NORMAL=N_, COLOR_0=C_, JOINTS_0=J_, WEIGHTS_0=W_, TEXCOORD_0=U_, TEXCOORD_1=V_); out = []
-    for er in (.004, .018): q = simplifica(AT, I_.reshape(-1), er, traba=traba if er < .01 else traba & (A.IX['Ojo_R'] <= J_[:, 0]) & (J_[:, 0] <= A.IX['ParpadoBajo_L'])); u, inv = np.unique(q, return_inverse=True); out.append(tuple(x[u] for x in (P_, N_, C_, J_, W_, U_, V_)) + (inv.reshape(-1, 3).astype(np.uint32),))
-    [os.remove(x) for x in glob.glob('/tmp/astarco_malla_*.pkl')]; pickle.dump(out, open(f, 'wb')); return out
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    P, J, W = AT['POSITION'], AT['JOINTS_0'], AT['WEIGHTS_0']; ip = np.unique(np.round(P*1e5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); a = ip[I]; n = ip.max() + 1; nom = {i: h for h, i in A.IX.items()}; ks = ('ojo_p', 'pollo', 'ojo', 'garza', 'nido', 'ciervo')
+    nc, co = connected_components(coo_matrix((np.ones(len(a)*2), (np.r_[a[:, 0], a[:, 1]], np.r_[a[:, 1], a[:, 2]])), shape=(n, n)), directed=False); ct = co[a[:, 0]]; me = J[np.arange(len(J)), np.argmax(W, 1)]; K = np.array([ks.index(clase(nom[int(j)])) for j in me[I[:, 0]]]); M = np.zeros((nc, len(ks)), int); np.add.at(M, (ct, K), 1); cp = np.argmax(M, 1)[ct]
+    return np.concatenate([I[cp == i].reshape(-1) if tabla.get(k) is None else simplifica(AT, I[cp == i].reshape(-1), tabla[k][0], (.15, .35, .02, .20) if tabla[k][0] > .002 else (.35, .55, .10, .30), poda=tabla[k][1]) for i, k in enumerate(ks)])
+_malla = []
+def malla(fresca=False):
+    """[(la completa), (la de los celulares)]. Dibujarla tarda más de un minuto: se guarda en /tmp y se vuelve a hacer solo si cambió alguna de las herramientas que la dibujan. Aligerarla toma unos segundos."""
+    if _malla and not fresca: return _malla
+    import hashlib, glob
+    from aligera_piel import simplifica
+    k = hashlib.md5(b''.join(open(os.path.join(A.RAIZ, 'herramientas', f), 'rb').read() for f in ('astarco.py', 'saeta.py', 'arquero.py', 'carne.py', 'piel_suave.py'))).hexdigest()[:12]; f = f'/tmp/astarco_cruda_{k}.pkl'
+    if os.path.exists(f) and not fresca: cruda = pickle.load(open(f, 'rb'))
+    else: m = A.construir(); cruda = m._armar([n for n in m.orden if m.piezas[n]['caras']], A.IX); [os.remove(x) for x in glob.glob('/tmp/astarco_cruda_*.pkl')]; pickle.dump(cruda, open(f, 'wb'))
+    P_, N_, C_, J_, W_, U_, V_, I_ = cruda; traba = np.isin(J_[:, 0], [i for n_, i in A.IX.items() if 'Ojo' in n_ or 'Parpado' in n_ or n_.endswith('_O')]) & (W_[:, 0] > 200); AT = dict(POSITION=P_, NORMAL=N_, COLOR_0=C_, JOINTS_0=J_, WEIGHTS_0=W_, TEXCOORD_0=U_, TEXCOORD_1=V_); I_ = simplifica(AT, I_.reshape(-1), .004, traba=traba).reshape(-1, 3); _malla.clear()
+    for tb in (dict(ojo_p=(.0008, False)), dict(ojo_p=(.003, False), pollo=(.012, True), ojo=(.0015, False), garza=(.010, True), nido=(.038, True), ciervo=(.024, True))): u, inv = np.unique(liviana(AT, I_, tb), return_inverse=True); _malla.append(tuple(x[u] for x in (P_, N_, C_, J_, W_, U_, V_)) + (inv.reshape(-1, 3).astype(np.uint32),))
+    return _malla
 class Hecha(A.Esculpido):
     """Un modelo con la malla ya armada: solo pone huesos y clips."""
     ar = None
