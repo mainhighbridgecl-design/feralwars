@@ -59,8 +59,8 @@ class Peinado:
             if not len(m): continue
             def lee(Q):
                 d, u = dlin(Q, L); x = u*S[-1]; I = lambda M: np.stack([np.interp(x, S, M[:, j]) for j in range(3)], 1); v = Q - I(L); return x, np.arctan2((v*I(B)).sum(1), (v*I(A)).sum(1)), np.linalg.norm(v, axis=1)
-            xc, ac, rc = lee(c[m]); Rm = np.clip(rc, r*.6, r*1.5)
-            for j in range(3): x, a, _ = lee(P[T[m, j]]); da = (a - ac + math.pi) % TAU - math.pi; uv[m, j] = np.stack([x + i*.37, (ac + da)*Rm + i*.61], 1)
+            xc, ac, rc = lee(c[m]); rc = np.clip(rc, r*.6, r*1.5); bx = np.linspace(0, S[-1], 19); q = np.clip(np.searchsorted(bx, xc) - 1, 0, 17); med = np.array([np.median(rc[q == k]) if (q == k).any() else np.nan for k in range(18)]); ok = ~np.isnan(med); med = np.interp(np.arange(18), np.flatnonzero(ok), med[ok])          # el grosor de esa parte a lo largo: parejo para todos, así los triángulos vecinos comparten el dibujo
+            for j in range(3): x, a, _ = lee(P[T[m, j]]); da = (a - ac + math.pi) % TAU - math.pi; uv[m, j] = np.stack([x + i*.37, (ac + da)*np.interp(x, (bx[:-1] + bx[1:])/2, med) + i*.61], 1)
         return uv
 
 
@@ -90,7 +90,7 @@ def parpados(c, o, R, e, ab=OJ_C):
     for q in (1, -1):
         n, ax, ay = ejes_ojo(q, ab); cc = ab['c']*(q, 1, 1); r = ab['r']
         def f(P, n=n, ax=ax, ay=ay, cc=cc):
-            d = (np.asarray(P) - o) @ R/e - cc; l = np.linalg.norm(d, axis=-1); x, y, z = d @ ax, d @ ay, d @ n; k = 1 - (x/ab['a'])**2; g = np.minimum(ab['u']*k - y, y + ab['d']*k); g = np.where(z > 0, g, -.02); return np.maximum(np.maximum(l - r*1.19, r*.98 - l), np.maximum(g*.80, -z - r*.25))*e
+            d = (np.asarray(P) - o) @ R/e - cc; l = np.linalg.norm(d, axis=-1); x, y, z = d @ ax, d @ ay, d @ n; k = 1 - (x/ab['a'])**2; g = np.minimum(ab['u']*k - y, y + ab['d']*k); g = np.where(z > 0, g, -.02); return np.maximum(np.maximum(l - r*1.19, r*ab.get('dentro', .98) - l), np.maximum(g*.80, -z - r*.25))*e
         ce = o + R @ (cc*e); c.mete(f, ce - r*e*1.25, ce + r*e*1.25, .19*r*e)
 def craneo(c, o, R, e):
     L = en(o, R, e); h = lambda p, r, G=None, k=.035, par=False, resta=False: [c.huevo(L(np.array(p)*(q, 1, 1)), np.array(r)*e, R @ (np.eye(3) if G is None else (G if q > 0 else np.diag([-1., 1, 1]) @ G @ np.diag([-1., 1, 1]))), k*e, resta) for q in ((1, -1) if par else (1,))]
@@ -124,8 +124,8 @@ def cara(m, o, R, e):
     for q in (1, -1): c.huevo((q*.0190, -.0400, .3185), (.0088, .0062, .0120), rz(q*.5), k=.006, resta=True)
     P, T, N = c.malla(.0050); m.piel(o + (P*e) @ R.T, T, N @ R.T, lambda p, n: mzc((0, C['NE1']), (1, C['NE0']))(((n @ R)[:, 1]*.5 + .5)), alfa=.9, base=.62, uv2=lambda p, n: np.stack([np.zeros(len(p)), np.full(len(p), 7.0)], 1))
     orejas(m, L, G, e)
-def orejas(m, L, G, e, largo=.215):
-    for q in (1, -1):
+def orejas(m, L, G, e, largo=.215, lados=(1, -1)):
+    for q in lados:
         b = V(q*.074, .072, -.034); d = uni((q*.90, .34, -.26)); ab = uni((q*.16, -.34, .92)); la = uni(np.cross(d, ab)); F, D = [], []
         for u in np.linspace(0, 1, 13):
             w = .054*max(.0, math.sin(math.pi*min(1, .14 + .86*u**.80)))**.75*(1 - .25*u); p = b + d*largo*u + V(0, .040, -.012)*u*u; fi, di = [], []
@@ -165,14 +165,14 @@ def astas(m, o, R, e, viga, cand, r0=.0270, oro=(.10, .52)):
 
 
 # ------------------------------------------------------------------ mechones de pelo largo
-def mechones(m, L, c0, c1, w=.014, t=.006, n=9, nl=6, nor=None, alfa='Pelo', punta=.25):
-    """Cada mechón es una curva de puntos: ancho en el medio, en punta al final. L: [(puntos, ancho relativo)]"""
+def mechones(m, L, c0, c1, w=.014, t=.006, n=9, nl=6, nor=None, alfa='Pelo', punta=.25, pesos=None):
+    """Cada mechón es una curva de puntos: ancho en el medio, en punta al final. L: [(puntos, ancho relativo)]; pesos(i, línea) -> de qué huesos es el mechón i."""
     for i, (P, f) in enumerate(L):
         P = fina(P, n); g = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); secs = []; N0 = None; SS = []
         for k, p in enumerate(P):
             u = k/(n - 1); d = uni(P[min(k + 1, n - 1)] - P[max(k - 1, 0)]); ar = nor(p) if nor else Y; S, N0 = marco(d, ar); S = -S if SS and S @ SS[-1] < 0 else S; SS.append(S); a_ = w*f*(math.sin(math.pi*min(1, .16 + .84*u))**.7 if u < .995 else .04); b_ = t*f*(1 - .75*u); secs.append(np.array([p + S*a_*math.cos(a) + N0*b_*math.sin(a) for a in np.arange(nl)*TAU/nl]))
         q = np.random.default_rng(i*7 + 1).uniform(.90, 1.10); al = lambda Q, P=P: dlin(Q, P)[1]; la_ = riel(P, SS)
-        with m.con(suav=.9, grupo=f'me{id(L)}{i}', pliegue=100, par=lambda Q, al=al: 1 + .89*np.clip(al(Q), 0, 1), largo=lambda Q, al=al, g=g: al(Q)*g[-1], canta=lambda Q, i=i, la_=la_: .13*i + la_(Q), col=lambda Q, N, al=al, q=q: mzc((0, c0*q), (.55, mz(c0, c1, .6)*q), (1, c1*q))(al(Q)), nor=(nor(P[2]), .35) if nor else None): m.loft(secs, c0, alfa, (True, False), jit=0, jit_p=0)
+        with m.con(suav=.9, grupo=f'me{id(L)}{i}', pliegue=100, **(dict(peso=pesos(i, P)) if pesos else {}), par=lambda Q, al=al: 1 + .89*np.clip(al(Q), 0, 1), largo=lambda Q, al=al, g=g: al(Q)*g[-1], canta=lambda Q, i=i, la_=la_: .13*i + la_(Q), col=lambda Q, N, al=al, q=q: mzc((0, c0*q), (.55, mz(c0, c1, .6)*q), (1, c1*q))(al(Q)), nor=(nor(P[2]), .35) if nor else None): m.loft(secs, c0, alfa, (True, False), jit=0, jit_p=0)
 def tupido(m, c, base, d, largo, c0, c1, w=.020, dobla=(0, -.35, 0), jit=.18, semilla=3, sube=0.0, t=.006):
     """Mechoncitos cortos plantados en la piel de c. base: [(punto cercano a la piel)], d: hacia dónde crecen (vector o f(p, n))."""
     g = np.random.default_rng(semilla); P, N = c.apoya(np.asarray(base, float), sube)
@@ -186,21 +186,23 @@ def peinar(c, Q, holgura):
     Q = np.array(Q, float); h = np.asarray(holgura, float)*np.ones(len(Q))
     for _ in range(4): d = c(Q); q = d < h; Q[q] += c.normal(Q[q])*(h[q] - d[q])[:, None] if q.any() else 0
     return Q
-def barba(m, c, base, d, largo, c0, c1, w=.012, t=.006, semilla=3, suelta=.030):
+def barba(m, c, base, d, largo, c0, c1, w=.012, t=.006, semilla=3, suelta=.030, pesos=None):
     """Pelo largo del pecho: cada mechón nace en la piel, cae siguiéndola y se despega en la punta."""
     g = np.random.default_rng(semilla); P, N = c.apoya(np.asarray(base, float), -.003); M = []
     for p, n in zip(P, N):
         v = np.asarray(d(p, n) if callable(d) else d, float); v = uni(v - n*np.dot(v, n)*.8 + g.normal(0, .10, 3)); l = (largo(p) if callable(largo) else largo)*g.uniform(.80, 1.20); Q = [p, p + v*l*.35 + n*.010, p + v*l*.70 + n*.016 + g.normal(0, .004, 3), p + v*l + n*suelta*g.uniform(.3, 1)]; M.append((np.concatenate([[p], peinar(c, Q[1:], [.006, .010, .012])]), g.uniform(.85, 1.2)))
-    mechones(m, M, c0, c1, w=w, t=t, n=8, nl=5, nor=lambda p: Z)
+    mechones(m, M, c0, c1, w=w, t=t, n=8, nl=5, nor=lambda p: Z, pesos=pesos)
 
 
 # ------------------------------------------------------------------ pezuñas partidas, de charol, con pulsera de oro
-def pezuna(m, L, q, oro=True):
+def pezuna(m, L, q, oro=True, huesos=None):
+    if huesos: m.en(huesos[1])
     a, b = L[-2], L[-1]; d = uni(b - a); f = Z - d*np.dot(Z, d); f = uni(f) if np.linalg.norm(f) > .2 else uni(Y - d*np.dot(Y, d)); s = np.cross(f, d); en_piso = L[-1][1] < .10; al = b[1] + .002 if en_piso else .072; dd = V(0, -1, 0) if en_piso else d; ff = Z if en_piso else f; s = np.cross(ff, dd)
     for k in (1, -1):
         S = [ovalo(b + s*k*.0135 + dd*al*u + ff*z, s, ff, w, h1, h2, n=12, p=2.5) for u, z, w, h1, h2 in ((-.28, -.004, .0135, .020, .020), (.0, .000, .0150, .025, .023), (.35, .006, .0160, .031, .024), (.75, .011, .0168, .037, .025), (.97, .014, .0170, .041, .025), (1.0, .014, .0150, .038, .023))]
         with m.con(suav=.92, grupo=f'pez{id(L)}{k}', pliegue=50, par=7, col=lambda P, N: mzc((0, C['U1']), (.55, C['U0']), (1, C['U0']*1.6))(np.asarray(N)[:, 1]*.5 + .5)): m.loft(S, C['U0'], 'Marfil', (False, True), jit=0)
     if oro:
+        if huesos: m.en(huesos[0])
         p, dc = mz(L[-5], L[-4], .15), uni(L[-4] - L[-5]); S_, N_ = marco(dc, Z)
         with m.con(suav=.9, grupo=f'pul{id(L)}', par=11): m.loft([np.array([p + dc*h + (S_*math.cos(x) + N_*math.sin(x))*r for x in np.arange(18)*TAU/18]) for h, r in ((-.020, .0300), (-.019, .0350), (-.013, .0372), (0, .0345), (.013, .0372), (.019, .0350), (.020, .0300))], C['OR1'], 'Marfil', (False, False), jit=0)
         with m.con(suav=.3, par=11): m.gema(p + N_*.0365, N_, .0105, .0060, C['CO1'], 'Marfil', n=7)
@@ -529,22 +531,24 @@ def vestir_centauro(m, q):
 
 
 # ====================================================================================================== la garza arquera
-OJ_G = dict(c=V(.0275, .0110, .0350), n=uni((.86, .10, .46)), r=.0270, a=.0268, u=.0200, d=.0160, alza=.24)
+OJ_G = dict(c=V(.0275, .0110, .0350), n=uni((.86, .10, .46)), r=.0270, a=.0268, u=.0200, d=.0160, alza=.24, dentro=1.045)
 OJ_P = dict(c=V(.0235, .0080, .0290), n=uni((.66, .10, .74)), r=.0150, a=.0148, u=.0128, d=.0118, alza=.10)          # el del polluelo
 def craneo_g(c, o, R, e):
     L = en(o, R, e); h = lambda p, r, G=None, k=.02: c.huevo(L(p), np.array(r)*e, R @ (np.eye(3) if G is None else G), k*e)
     h((0, 0, 0), (.0440, .0450, .0700), k=.03); h((0, -.012, -.040), (.036, .040, .046), k=.03); c.tubo([L((0, .004, .030)), L((0, -.002, .070)), L((0, -.006, .098))], np.array([.038, .0275, .0200])*e, k=.030*e, n=8)
     for q in (1, -1): c.tubo([L((q*.016, .020, .078)), L((q*.0310, .0360, .052)), L((q*.0400, .0370, .014)), L((q*.032, .0290, -.024))], np.array([.004, .0090, .0085, .003])*e, k=.012*e, n=12); c.huevo(L(OJ_G['c']*(q, 1, 1) + OJ_G['n']*(q, 1, 1)*.007), np.array((.0295, .0285, .0285))*e, R, .006*e, True)
     parpados(c, o, R, e, OJ_G)
-def pico(m, o, R, e, largo=.275, abre=.0):
+def pico(m, o, R, e, largo=.275, abre=.0, huesos=None):
     """Pico de daga: dos mandíbulas, lomo oscuro, punta gris."""
     L = en(o, R, e); us = np.linspace(0, 1, 15); z0 = .062
     for nom, sg in (('arr', 1), ('aba', -1)):
+        if huesos: m.en(huesos[0 if sg > 0 else 1])
         S = []
         for u in us:
             w = .0205*(1 - u)**.80*(1 - .25*u*(1 - u)) + .0006; al = (.0165 if sg > 0 else .0105)*(1 - u)**.72 + .0004; c0 = V(0, -.0065 - .010*u*u + (0 if sg > 0 else -abre*u - .0004), z0 + largo*u*(1 if sg > 0 else .97)); S.append(np.array([L(c0 + V(w*math.cos(a), sg*al*abs(math.sin(a))**.80, 0)) for a in np.linspace(0, math.pi, 11)] + [L(c0 + V(x, -sg*.0006, 0)) for x in (-w*.5, 0, w*.5)]))
         def co(P, N, sg=sg): q = (np.asarray(P) - o) @ R/e; u = (q[:, 2] - z0)/largo; k = mzc((0, C['PI0']), (.35, C['PI0']*.98), (.75, C['PI1']), (1, C['G3']))(u); lo = np.exp(-(q[:, 0]/.0055)**2)*(sg > 0)*(1 - .3*u); return k*(1 - .72*lo[:, None]) + NEG*(.72*lo[:, None])
         with m.con(suav=.9, grupo='pic' + nom + f'{o[0]:.3f}', pliegue=60, par=7, col=co): m.loft(S, C['PI0'], 'Marfil', (True, True), jit=0)
+    if huesos: m.en(huesos[0])
     for q in (1, -1):
         with m.con(suav=.4, par=7): m.mechon(L((q*.0125, .0035, z0 + .032)), R @ V(q*.10, .02, 1), .030*e, .0026*e, .0012*e, NEG, NEG, arriba=R @ V(q, .4, 0), mat='Tela', jit_p=0)
 def penacho(m, P, w, c0, c1, gr, t=.0022, nb=22, perfil=((0, .35), (.12, .8), (.5, 1), (.85, .75), (1, .02)), nor=Y):
@@ -568,21 +572,23 @@ def cinta(m, P, w, col0, col1, gr, nor=X, oro=True, t=.0030, nb=26, punta=True, 
     if oro:
         G = (np.array(G1) + np.array(G2))/2; O = list(G[:, 0]) + list(G[-1, 1:4]) + list(G[::-1, 4])
         with m.con(suav=.85, grupo=gr + 'o', par=11): m.tubo(O, [.0030]*len(O), C['OR1'], 'Marfil', n=5, arriba=nor, jit=0)
-def plumaje(m, c, filas, gr, sube=.001, alza=.08, nb=6, salvo=None):
+def plumaje(m, c, filas, gr, sube=.001, alza=.08, nb=6, salvo=None, peso=None):
     """Plumitas en hileras, como tejas. filas: [(orígenes, direcciones de salida, hacia dónde caen, largo, ancho, (base, medio, punta))]"""
     for f, (O, D, cae, La, wi, co) in enumerate(filas):
         P, N = c.toca(np.asarray(O, float), np.asarray(D, float), .45, sube); g = np.random.default_rng(f + 40)
         for i, (p, n) in enumerate(zip(P, N)):
             if salvo is not None and salvo(p[None])[0] < .030: continue
-            v = np.asarray(cae(p, n) if callable(cae) else cae, float); v = uni(v - n*np.dot(v, n) + g.normal(0, .05, 3)); a, b, c_ = co(p, n) if callable(co) else co; l = La*g.uniform(.92, 1.08); pluma(m, p - v*l*.12, uni(v + n*alza), n, l, wi, a, b, c_, dobla=-n*alza*.55, gr=f'{gr}{f}_{i}', nb=nb)
-def ala(m, L_, capas, gr, n0):
+            v = np.asarray(cae(p, n) if callable(cae) else cae, float); v = uni(v - n*np.dot(v, n) + g.normal(0, .05, 3)); a, b, c_ = co(p, n) if callable(co) else co; l = La*g.uniform(.92, 1.08)
+            with m.con(**(dict(peso=peso(p)) if peso else {})): pluma(m, p - v*l*.12, uni(v + n*alza), n, l, wi, a, b, c_, dobla=-n*alza*.55, gr=f'{gr}{f}_{i}', nb=nb)
+def ala(m, L_, capas, gr, n0, peso=None):
     """Las plumas de un brazo-ala, colgadas de la línea L_ (hombro, codo, muñeca). capas: [(cuántas, de t0 a t1, largo(t), ancho, dirección(t), corre, (base, medio, punta), pt[, cuánto sube])]; n0: hacia dónde mira la cara de afuera."""
     P = fina(L_, 40)
     for f, K_ in enumerate(capas):
         (n, t0, t1, La, wi, di, corre, (a, b, c_), pt), alto = K_[:9], (K_[9] if len(K_) > 9 else 0)
         g = np.random.default_rng(f + 70)
         for i in range(n):
-            t = t0 + (t1 - t0)*(i + .5)/n; j = t*39; k = min(int(j), 38); p = mz(P[k], P[k + 1], j - k); d = uni(np.asarray(di(t), float) + g.normal(0, .025, 3)); eje = uni(P[min(k + 2, 39)] - P[max(k - 1, 0)]); nn = np.cross(eje, d); nn = nn if nn @ np.asarray(n0) > 0 else -nn; pluma(m, p + nn*(corre + .0022*(i % 2)) + V(0, alto, 0), d, uni(nn), La(t)*g.uniform(.95, 1.05), wi, a, b, c_, dobla=nn*-.06 + V(0, -.05, 0), gr=f'{gr}{f}_{i}', pt=pt, nb=10)
+            t = t0 + (t1 - t0)*(i + .5)/n; j = t*39; k = min(int(j), 38); p = mz(P[k], P[k + 1], j - k); d = uni(np.asarray(di(t), float) + g.normal(0, .025, 3)); eje = uni(P[min(k + 2, 39)] - P[max(k - 1, 0)]); nn = np.cross(eje, d); nn = nn if nn @ np.asarray(n0) > 0 else -nn
+            with m.con(**(dict(peso=peso(t)) if peso else {})): pluma(m, p + nn*(corre + .0022*(i % 2)) + V(0, alto, 0), d, uni(nn), La(t)*g.uniform(.95, 1.05), wi, a, b, c_, dobla=nn*-.06 + V(0, -.05, 0), gr=f'{gr}{f}_{i}', pt=pt, nb=10)
 def pata_g(m, L_, gr, r=.0150, anillos=((.56, 'CO1'),)):
     """Zanca de garza: caña con escamas en anillos y nudillos oscuros. L_: rodilla de plumas, talón, pie."""
     P = np.asarray(L_, float); Q = np.concatenate([[mz(P[i], P[i + 1], t) for t in np.linspace(0, 1, 26, endpoint=i == len(P) - 2)] for i in range(len(P) - 1)]); s = np.linspace(0, len(P) - 1, len(Q)); nudo = np.exp(-((s - 1)/.055)**2); R_ = r*(1.0 - .10*s) + r*.62*nudo + r*.045*np.sin(np.arange(len(Q))*2.4)

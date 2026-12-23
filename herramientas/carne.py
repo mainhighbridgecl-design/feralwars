@@ -95,6 +95,23 @@ def bordes(T):
     return [l for l in out if len(l) > 8]
 
 
+class Reparto:
+    """De qué huesos es cada punto de la piel. partes: [(Carne de esa parte, f(puntos) -> (huesos, pesos))]; donde dos partes se juntan, se mezclan en un ancho tau."""
+    def __init__(s, partes, tau=.020): s.p = partes; s.tau = tau; s.g = {}; s.h = list(dict.fromkeys(h for _, f in partes for h in f(np.zeros((1, 3)))[0])); s.ix = {h: i for i, h in enumerate(s.h)}
+    def calc(s, P):
+        P = np.asarray(P, float); D = np.array([c(P, False) for c, _ in s.p]); w = np.exp(-(D - D.min(0))/s.tau); w[w < .05] = 0; w = w/w.sum(0); W = np.zeros((len(P), len(s.h)))
+        for x, (_, f) in zip(w, s.p): H, y = f(P); np.add.at(W, (slice(None), [s.ix[h] for h in H]), x[:, None]*y)
+        return W
+    def lote(s, L):
+        """De una vez los puntos de muchas caras (de a una tardaría minutos)."""
+        L = [p for p in L if id(p) not in s.g]
+        if L:
+            W = s.calc(np.concatenate(L)); a = 0
+            for p in L: s.g[id(p)] = W[a:a + len(p)]; a += len(p)
+    def __call__(s, P): q = s.g.get(id(P)); return s.h, (s.calc(P) if q is None else q)
+    def fijo(s, p, a_todo=None): w = s.calc(np.asarray(p, float)[None]); return lambda P: (s.h, np.repeat(w, len(P), 0))
+
+
 class Esculpido(Suave):
     def __init__(s, *a, **k): super().__init__(*a, **k); s.pieles = []
     def con(s, **k):
@@ -121,6 +138,11 @@ class Esculpido(Suave):
             if np.linalg.norm(L[0] - L[-1]) < 1e-6 and np.linalg.norm(Q[-1] - L[0]) > 1e-6: Q = np.concatenate([Q, L[:1]])
             s.tubo(Q - (N[::cada] if len(Q) == len(N[::cada]) else 0)*mete, [r]*len(Q), col, mat, n=n, arriba=N[0], tapas=(False, False), **k)
     def _armar(s, nombres, ix):
+        lotes = {}
+        for n in nombres:
+            for q, x in zip(s.piezas[n]['caras'], s.piezas[n].get('ctx') or []):
+                if isinstance(x['peso'], Reparto): lotes.setdefault(id(x['peso']), (x['peso'], []))[1].append(q[0])
+        for r, L in lotes.values(): r.lote(L)
         P, N, C, J, W, U, V2, I = super()._armar(nombres, ix); A = [[P], [N], [C], [J], [W], [U], [V2], [I]]; b = len(P)
         for q in s.pieles:
             p, t, nn = q['P'], q['T'], q['N']; c = np.clip(np.asarray(q['col'](p, nn), float), 0, 1)*q['base']; luz = np.ones(len(p)) if q['luz'] is None else np.asarray(q['luz'], float); uv2 = np.zeros((len(p), 2)) if q['uv2'] is None else np.asarray(q['uv2'](p, nn) if callable(q['uv2']) else q['uv2'], float).copy()
@@ -140,8 +162,11 @@ class Esculpido(Suave):
         T = super()._tris(nombres, sin)
         if nombres is None or 'piel' in s.__dict__.get('_con_piel', ()): L = [q['P'][q['T']].astype(np.float32) for q in s.pieles]; T = np.ascontiguousarray(np.concatenate([T.reshape(-1, 3, 3), *L])) if L else T
         return T
-    def hornear(s, dist=.5, dirs=90, minimo=.36, gama=.85, tinte=(1.0, .94, .9), sin_mats=()):
-        """La luz de los rincones para todo: las caras de Suave y las pieles, mirando qué tapa a cada punto (todas las mallas juntas)."""
+    def hornear(s, dist=.5, dirs=90, minimo=.36, gama=.85, tinte=(1.0, .94, .9), sin_mats=(), fuera=(), claras=()):
+        """La luz de los rincones para todo: las caras de Suave y las pieles, mirando qué tapa a cada punto (todas las mallas juntas).
+        fuera: piezas que no hacen sombra ni la reciben (lo que aparece y desaparece); claras: la hacen pero no la reciben (párpados, ojos)."""
+        gua = {n: s.piezas[n]['caras'] for n in fuera}; col = [(f, np.array(f[2])) for n in claras for f in s.piezas[n]['caras']]
+        for n in fuera: s.piezas[n]['caras'] = []
         L = _lib(); base = [f for n in s.orden for f in s.piezas[n]['caras'] if f[3] not in sin_mats]; T = [np.array((f[0][0], f[0][a], f[0][a + 1])) for f in base for a in range(1, len(f[0]) - 1)]; T = np.array(T, np.float32).reshape(-1, 3, 3)
         T = np.ascontiguousarray(np.concatenate([T, *[q['P'][q['T']].astype(np.float32) for q in s.pieles]])); L.preparar(T.ctypes.data, len(T)); g = math.pi*(3 - math.sqrt(5)); D = []
         for i in range(dirs): y = 1 - 2*(i + .5)/dirs; r = math.sqrt(1 - y*y); D.append((r*math.cos(g*i), y, r*math.sin(g*i)))
@@ -152,3 +177,5 @@ class Esculpido(Suave):
             for f, k in zip(base, ao(np.array([f[0].mean(0) for f in base]), np.array([f[1] for f in base]))): f[2] = f[2]*k*(1 - (1 - tn)*(1 - k))
         for q in s.pieles: q['luz'] = ao(q['P'] + q['N']*.004, q['N'])
         L.soltar()
+        for n in fuera: s.piezas[n]['caras'] = gua[n]
+        for f, c in col: f[2] = c
