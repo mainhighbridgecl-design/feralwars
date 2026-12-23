@@ -1,6 +1,11 @@
 -- Nakama, Lua 5.1. Estado por partida, sin escrituras en el catálogo.
 -- 70 saludo/área, 71 daño solicitado, 72 instantánea, 73 recompensa confirmada,
--- 77 daño que el monstruo le hizo al cliente designado (para "quién aguantó más").
+-- 77 daño que el monstruo le hizo al cliente designado (para "quién aguantó más"),
+-- 84 el cliente designado empezó un ataque especial con su monstruo, 85 ese aviso a los demás que lo tienen cerca:
+--    {i, gen, a = cuál ("" = se lo cortaron, "+..." = algo que pasó en ese ataque), s = cuánto dura, x, z, p = {números}}.
+--    Cada juego lo dibuja igual, contra el que lo maneja ("de"); el daño sigue siendo solo de ese jugador.
+--    Mientras dura, el monstruo no cambia de víctima: a los golpes de otros los sigue recién cuando termina. Si otro
+--    jugador lo aturde (o congela, derriba…) manda "corta": le corta el ataque y pasa a manejarlo él.
 -- El servidor arbitra vida y reaparición. El cliente designado simula el
 -- desplazamiento con la malla de colisiones de Godot y el ataque contra sí mismo.
 --
@@ -13,8 +18,28 @@
 --             uno al azar entre el resto de los que participaron; experiencia para todos los que participaron.
 -- Un jugador con varios puestos recibe un solo botín (el reparto elige a quién, no multiplica el botín).
 local F = {}
+local ACTO_MAX = 8          -- segundos: lo más que un ataque especial le reserva el monstruo a quien lo maneja
+local ACTO_VEL = 14         -- bloques/s que puede moverse mientras lo hace (saltos, embestidas)
+local GRACIA = 6            -- ticks: el que lo acaba de perder por el golpe de otro y ya había empezado un ataque, lo recupera
 local function distancia(a,b)
   return (a.x-b.x)^2 + (a.z-b.z)^2
+end
+
+-- Pasa el monstruo a otro jugador (guarda quién lo tenía: ver GRACIA).
+local function pasar(f, id, t)
+  if f.dueno ~= id then f.antes, f.cambio, f.dueno = f.dueno, t, id end
+end
+
+-- Números de un aviso (dónde cae, por dónde sale, semilla del azar): hasta 8, de tamaño razonable.
+local function numeros(l)
+  if type(l) ~= "table" then return nil end
+  local r = {}
+  for k = 1, math.min(8, #l) do
+    local v = l[k]
+    if type(v) ~= "number" or v ~= v or v > 1e6 or v < -1e6 then return nil end
+    r[k] = v
+  end
+  return #r > 0 and r or nil
 end
 
 -- Jugador que más tiene de una cuenta (d, r o c), más de 0; empate: el que entró antes a la pelea.
@@ -108,7 +133,8 @@ function F.crear(indice, extra, fichas, ticks, eventos)
     return p
   end
   local api = { rango_de = rango_de }
-  function api.recibir(st, id, j, op, d, limite, premiar, registrar_normal)
+  -- avisar(presencias, datos): manda un ataque especial (op 85) a esos jugadores.
+  function api.recibir(st, id, j, op, d, limite, premiar, registrar_normal, avisar)
     if st.bg or not j.x or not j.z then return end
     st.fauna = st.fauna or {}
     local t = st.tick
@@ -134,13 +160,14 @@ function F.crear(indice, extra, fichas, ticks, eventos)
               local anterior = st.jugadores[f.dueno]
               if not anterior or not anterior.cerca or not anterior.cerca[i] or
                   anterior.consulta < t-ticks or anterior.ko > 0 or
-                  (distancia(j,f)+9 < distancia(anterior,f) and t > (f.foco or 0)) then
+                  (distancia(j,f)+9 < distancia(anterior,f) and t > (f.foco or 0) and t >= (f.acto or 0)) then
                 if j.ko == 0 then f.dueno = id end
               end
               if f.dueno == id and entrada.gen == f.gen and type(entrada.x) == "number"
                   and type(entrada.z) == "number" and distancia(entrada,p) <= 18^2 then
                 -- "impulso": lo más rápido que van los que saltan o embisten (León del Alba); los demás, según su velocidad
                 local rapidez = math.max((datos.velocidad or 3) * 1.8, datos.impulso or 0)
+                if t <= (f.acto or 0) then rapidez = math.max(rapidez, ACTO_VEL) end
                 local paso = rapidez * math.min(1,(t-(f.mov or t-2))/ticks) + 0.45
                 if distancia(entrada,f) <= paso^2 then
                   f.x, f.z, f.mov = entrada.x, entrada.z, t
@@ -159,7 +186,8 @@ function F.crear(indice, extra, fichas, ticks, eventos)
       j.golpes_fauna = j.golpes_fauna+1
       local quita = math.min(f.hp, math.floor(d.dano))
       f.hp = f.hp - quita
-      f.dueno, f.foco, f.ultimo = id, t+ticks*3, t
+      f.foco, f.ultimo = t+ticks*3, t
+      if t >= (f.acto or 0) then pasar(f, id, t) end          -- en pleno ataque especial no cambia de víctima
       local p = participante(f, id)
       p.d = p.d + quita
       if registrar_normal and rango_de(d.i) == "normal" then registrar_normal(j) end
@@ -188,6 +216,38 @@ function F.crear(indice, extra, fichas, ticks, eventos)
       local p = participante(f, id)
       p.r = p.r + math.floor(d.d)
       if registrar_normal and rango_de(d.i) == "normal" then registrar_normal(j) end
+    elseif op == 84 and avisar and j.cerca and j.cerca[d.i] and j.ko == 0 and j.consulta >= t-ticks then
+      local f, p = st.fauna[d.i], puntos[d.i+1]
+      if not f or not activo(st,d.i) or f.gen ~= d.gen or f.hp <= 0 or distancia(j,f) > 30^2 then return end
+      if type(d.a) ~= "string" or #d.a > 20 or d.a:find("[^%l%d_+]") then return end
+      if type(d.x) ~= "number" or type(d.z) ~= "number" or not (distancia(d,p) <= 18^2) then return end
+      local libre = t >= (f.acto or 0)
+      if d.corta then
+        if distancia(j,f) > 22^2 then return end
+        pasar(f, id, t)
+        f.antes, f.foco = nil, t+ticks*3
+      elseif f.dueno ~= id then
+        if not (libre and f.antes == id and t - f.cambio <= GRACIA) then return end
+        pasar(f, id, t)
+      end
+      local s = math.floor(t/ticks)
+      if f.actos_s ~= s then f.actos_s, f.actos_n = s, 0 end
+      if f.actos_n >= 10 then return end
+      f.actos_n = f.actos_n + 1
+      if d.a == "" then
+        f.acto = nil
+      elseif d.a:sub(1,1) ~= "+" then
+        local dura = type(d.s) == "number" and d.s > 0 and math.min(d.s, ACTO_MAX) or 0
+        f.acto = t + math.ceil(dura*ticks)
+      end
+      f.ultimo = t
+      local para = {}
+      for uid,o in pairs(st.jugadores) do
+        if uid ~= id and o.cerca and o.cerca[d.i] and o.consulta >= t-ticks then para[#para+1] = o.presencia end
+      end
+      if #para > 0 then
+        avisar(para, {i=d.i, gen=f.gen, a=d.a, x=d.x, z=d.z, p=numeros(d.p), de=id})
+      end
     end
   end
 

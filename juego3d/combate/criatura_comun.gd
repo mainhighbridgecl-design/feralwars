@@ -8,6 +8,10 @@ extends Node3D
 ##   - gira la cabeza hacia el jugador y se sacude cuando le pegan mientras corre o ataca
 ## Cada criatura llena sus tablas en _init() y, si tiene ataques propios, reemplaza _elegir_especial(), _paso() y _vivir() (ver
 ## raton_ladron.gd). El daño normal, la caza y las barras siguen siendo de monstruo3d.gd.
+## Sus acciones las ven todos: _hacer() las avisa y en los juegos de los demás (m.replica) acto_red() hace la misma, contra el jugador que lo
+## maneja. Ahí corre el mismo _paso(): quien escriba uno tiene que apuntar con _jugador() (nunca con m.jugador), no tocar a nadie si m.replica
+## (ni daño ni estados: ese jugador ya los recibe en su juego) y, si sigue con otra acción o sale por un lugar al azar, esperar el aviso
+## (_aguarda()). Lo que esa acción deja en sus cuentas (cada cuánto la repite) va en _visto(), por si después lo pasa a manejar este juego.
 ## Los modelos los escribe herramientas/prismas.py: escribir_juego(niveles=..., sueltas=...).
 
 const Estados := preload("res://juego3d/habilidades/estados.gd")
@@ -22,6 +26,7 @@ const PIEL_MEDIA := [0.070, 0.075, 0.10, 0.15]
 const DESPUES := 1.15                # velocidad con que termina el gesto de un golpe, ya dado
 const CONTACTO := 0.2475             # segundos hasta que llega el daño del golpe normal (0,45 s de aviso x 0,55 en monstruo3d.gd)
 const DUELE_CADA := 0.28             # segundos entre un respingo y otro
+const CADA_UNO := ["sorpresa", "gana", "burla"]      # acciones que no se avisan: no son ataques, y cada juego las hace por su cuenta
 
 # --- lo que define a cada criatura (se llena en _init)
 var v_camina := 1.0                  # bloques/s a los que el paso de Caminar calza con el suelo
@@ -89,6 +94,7 @@ var _muerto := -1.0
 var _giro := 0.0                     # hacia dónde mira la cabeza (radianes, respecto del cuerpo)
 var _sacudon := 0.0
 var _zancada := 0.0
+var _paciencia := 0.0                # en las copias: cuánto lleva esperando el aviso de lo que sigue
 
 
 func preparar(monstruo: Node3D, _kit: String) -> void:
@@ -153,6 +159,34 @@ func ocupado() -> bool:
 	return _que == ACCION and _t < _planta
 
 
+## ¿Está en una de las acciones que se avisan? (en las copias, mientras dura lo mueve ella y no la red)
+func en_acto() -> bool:
+	return _que == ACCION and _t < _planta and _nombre not in CADA_UNO
+
+
+## El juego que lo maneja empezó esta acción ("" = se la cortaron; "+algo" = pasó algo en medio): acá hace lo mismo.
+func acto_red(nombre: String, puntos: Array) -> void:
+	_pelea = _reloj
+	if nombre == "":
+		if _que == ACCION:
+			_soltar()
+		return
+	if anim == null or _muerto >= 0.0 or _estatua or not m.puede_atacar_estados or not acciones.has(nombre):
+		return
+	_antes = m.global_position
+	oculto = false
+	_visto(nombre, puntos)
+	if llega_de_golpe(nombre):
+		_mirar_jugador()
+		modelo.rotation.y = m._angulo
+	_hacer(nombre, 0.0 if llega_de_golpe(nombre) else 0.10)
+
+
+## Las acciones que lo hacen aparecer en otro lado: el cuerpo no se desliza hasta ahí.
+func llega_de_golpe(nombre: String) -> bool:
+	return nombre == "aparece"
+
+
 func intentar(dist: float) -> bool:
 	if anim == null or m.replica or _que >= GOLPE or not m.puede_mover_estados or not m.puede_atacar_estados:
 		return false
@@ -199,10 +233,26 @@ func _vivir(_delta: float) -> void:
 	pass
 
 
+## Vio que en el juego que lo maneja hizo esa acción: sus cuentas quedan como si la hubiera elegido él.
+func _visto(_accion: String, _puntos: Array) -> void:
+	pass
+
+
+## Lo que les manda a los demás para que la acción les salga igual (hasta 8 números).
+func _puntos_de(_accion: String) -> Array:
+	return []
+
+
+## Cuántos segundos dura la que acaba de empezar.
+func _dura() -> float:
+	return minf(_planta, _fin) / maxf(0.1, _ritmo)
+
+
 # ------------------------------------------------------------------ ayudas
 
+## A quién le hace lo que está haciendo: el jugador de este juego o, si al monstruo lo maneja otro, ese otro. null = no hay a quién.
 func _jugador() -> Node3D:
-	var j: Node3D = m.jugador
+	var j: Node3D = m.victima()
 	if j == null or not is_instance_valid(j) or j.get("ko") == true or j.get("invisible") == true:
 		return null
 	return j
@@ -240,17 +290,24 @@ func _mirar_jugador() -> void:
 
 ## Mira de frente al jugador aunque lo haya derrotado.
 func _encarar() -> void:
-	var j: Node3D = m.jugador
-	if j != null and is_instance_valid(j) and not m.replica:
+	var j: Node3D = m.victima()
+	if j != null and is_instance_valid(j) and (not m.replica or m.ajeno()):
 		m._mirar(_plano(j.global_position - m.global_position))
 
 
 func _en_pelea() -> bool:
-	return m._estado == "caza" and (not m.replica or _reloj - _pelea < 5.0)      # la copia que mueve otro jugador no sabe cuándo terminó
+	return _reloj - _pelea < 5.0 if m.replica else m._estado == "caza"      # la copia que mueve otro jugador no sabe cuándo terminó
 
 
 func _pasa(s: float) -> bool:
 	return _t0 < s and _t >= s
+
+
+## En las copias: la acción se queda en su segundo `s` hasta que llegue el aviso de lo que sigue. false = no llegó: que siga como pueda.
+func _aguarda(s: float, delta: float) -> bool:
+	_t = s
+	_paciencia += delta
+	return _paciencia < 1.5
 
 
 ## Suena si está cerca: los gestos de los que están lejos no le roban voces al resto.
@@ -278,11 +335,13 @@ func _sortear(tabla: Dictionary, cual: int, menos := "") -> String:
 	return str(tabla.keys()[0])
 
 
-## Daña al jugador si está en el círculo, igual que el golpe normal. mult: veces su ataque.
+## Daña al jugador si está en el círculo, igual que el golpe normal. mult: veces su ataque. En las copias solo dice si lo alcanzó.
 func _golpear_zona(centro: Vector3, r: float, mult := 1.0) -> bool:
 	var j := _jugador()
-	if m.replica or j == null or _plano(j.global_position - centro).length() > r or not m._alcanza_altura():
+	if j == null or _plano(j.global_position - centro).length() > r or not m._alcanza_altura():
 		return false
+	if m.replica:
+		return true
 	if float(m.fallo_estados) > 0.0 and randf() < float(m.fallo_estados):
 		return false
 	var base: float = float(m.datos["ataque"]) * mult * float(m.mult_danio_estados)
@@ -343,6 +402,9 @@ func _hacer(nombre: String, mezcla := 0.08) -> bool:
 	var a: Array = acciones[nombre]
 	_una_vez(str(a[0]), ACCION, mezcla, float(a[1]), float(a[2]), str(a[3]))
 	_nombre = nombre
+	_paciencia = 0.0
+	if nombre not in CADA_UNO:
+		m.avisar_acto(nombre, _dura(), _puntos_de(nombre))
 	return true
 
 
@@ -433,6 +495,8 @@ func _pensar(delta: float) -> void:
 	_estado = estado
 	if estatua or not m.puede_atacar_estados:              # congelado, aturdido, derribado...: pierde lo que estaba haciendo
 		if _que != NADA:
+			if en_acto():
+				m.le_cortaron()
 			_soltar()
 		if not estatua:
 			if _v > 0.8:
@@ -457,9 +521,6 @@ func _pensar(delta: float) -> void:
 		_ritmo = DESPUES
 		anim.speed_scale = _ritmo
 	if _que == ACCION:
-		if m.replica and _nombre not in ["aparece", "sorpresa"]:
-			_soltar()
-			return
 		if _nombre in ["sorpresa", "gana", "burla"]:
 			_encarar()
 		var n := _nombre
@@ -488,7 +549,7 @@ func _doler(cuanto: float, primera: bool) -> void:
 func _cambio(venia: String, ahora: String) -> void:
 	if ahora == "caza":
 		_pelea = _reloj
-		if venia == "paseo" and _que < GOLPE:
+		if venia == "paseo" and _que < GOLPE and not m.ajeno():      # (si ya venía peleando con otro, no se sorprende)
 			_hacer("sorpresa", 0.05)
 	elif venia == "caza" and ahora != "ko" and not m.replica and _que < GOLPE:      # vuelve a lo suyo
 		var j: Node3D = m.jugador
@@ -520,7 +581,7 @@ func _animar(delta: float) -> void:
 ## Mira al jugador si lo tiene cerca (menos en los gestos y golpes, que ya traen su mirada).
 func _girar_cabeza(delta: float) -> void:
 	var quiere := 0.0
-	if _que == NADA and _cabeza >= 0 and not (m.replica and _en_pelea()):      # si pelea con otro, no te mira a ti
+	if _que == NADA and _cabeza >= 0 and not (m.replica and _en_pelea() and not m.ajeno()):      # si pelea con otro, no te mira a ti
 		var j := _jugador()
 		if j != null:
 			var d := _plano(j.global_position - m.global_position)
