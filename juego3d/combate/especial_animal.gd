@@ -9,8 +9,8 @@ extends Node
 ##   rodar     (armadillo acorazado): se hace bola y rueda en línea recta dejando brasas; si choca, se aturde.
 ##   caparazon (cangrejo ermitaño): se mete en la caracola, junta agua y revienta en una ola que empuja.
 ##   acecho    (pantera de la selva): se pega al suelo y se oscurece, se acerca sin ruido y salta encima.
-## Solo corre en el cliente que maneja al monstruo (no en las réplicas). Los desplazamientos son cortos
-## (≤ velocidad × 1.8 bloques) para que el servidor los acepte en un segundo como mucho.
+## Lo decide y daña solo el juego que maneja al monstruo; en los de los demás (réplicas) acto_red() hace lo mismo, contra
+## ese jugador y sin tocar al que mira. Los desplazamientos son cortos para que el servidor los acepte.
 ## El monstruo pregunta intentar(dist) en la caza y ocupado() en cada cuadro.
 
 const Estados := preload("res://juego3d/habilidades/estados.gd")
@@ -51,6 +51,51 @@ func ocupado() -> bool:
 	return _fase != ""
 
 
+func en_acto() -> bool:
+	return _fase != ""
+
+
+## A quién se lo hace: el jugador de este juego o, si al monstruo lo maneja otro, ese otro.
+func _jugador() -> Node3D:
+	var j: Node3D = m.victima()
+	return j if j != null and is_instance_valid(j) else null
+
+
+## El juego que lo maneja empezó su especial ("" = se lo cortaron). p: adónde va.
+func acto_red(cual: String, p: Array) -> void:
+	if _fase != "":
+		_cortar()
+	if cual != tipo or p.size() < 2:
+		return
+	_arrancar(Vector3(float(p[0]), _suelo(Vector3(float(p[0]), 0, float(p[1]))), float(p[1])))
+
+
+## Empieza de verdad (elegido acá, o avisado por el juego que lo maneja), hacia `hasta`.
+func _arrancar(hasta: Vector3) -> void:
+	match tipo:
+		"salto", "picado", "acecho":
+			_arrancar_salto(hasta)
+		"aullido", "risa":
+			_empezar(1.6, 14.0 if tipo == "aullido" else 15.0)
+			m.cuadro_forzado = "especial"
+			Son.ef("lobo_aullido" if tipo == "aullido" else "animal_hiena", m.global_position, 0.0 if tipo == "aullido" else 2.0, 1.0)
+		"embestida", "rodar":
+			_arrancar_embestida(hasta)
+		"caparazon":
+			_empezar(CAPARAZON_ESCONDIDO, 12.0)
+			m.cuadro_forzado = "especial"
+			Son.ef("animal_cangrejo", m.global_position, 0.0, 0.8)
+			_marca = Kit.marca_suelo(_mundo_padre(), m.global_position + Vector3(0, 0.06, 0), RADIO_OLA,
+					Color(0.45, 0.85, 1.0, 0.45), CAPARAZON_ESCONDIDO, "circulo", true, 1.0)
+
+
+## Lo eligió este juego: lo empieza y se lo avisa a los demás. s: segundos en que no se lo puede llevar otro jugador.
+func _hacer(hasta: Vector3, s: float) -> bool:
+	_arrancar(hasta)
+	m.avisar_acto(tipo, s, [hasta.x, hasta.z])
+	return true
+
+
 func _mundo_padre() -> Node:
 	return m.get_parent() if m.get_parent() != null else m
 
@@ -66,7 +111,7 @@ func _process(delta: float) -> void:
 	_actualizar_furia(delta)
 	if _fase == "":
 		return
-	if m.get("_estado") == "ko" or m.replica:
+	if m.get("_estado") == "ko":
 		_cortar()
 		return
 	_t += delta
@@ -94,10 +139,7 @@ func intentar(dist: float) -> bool:
 		"aullido":
 			if m.vida > m.vida_max * 0.6 or dist > 7.0:
 				return false
-			_empezar(1.6, 14.0)
-			m.cuadro_forzado = "especial"
-			Son.ef("lobo_aullido", m.global_position, 0.0, 1.0)
-			return true
+			return _hacer(m.global_position, 1.6)
 		"embestida", "rodar":
 			if dist < 3.0 or dist > 9.0:
 				return false
@@ -113,19 +155,11 @@ func intentar(dist: float) -> bool:
 		"risa":
 			if m.vida > m.vida_max * 0.7 or dist > 7.0:
 				return false
-			_empezar(1.6, 15.0)
-			m.cuadro_forzado = "especial"
-			Son.ef("animal_hiena", m.global_position, 2.0, 1.0)
-			return true
+			return _hacer(m.global_position, 1.6)
 		"caparazon":
 			if dist > 4.5:
 				return false
-			_empezar(CAPARAZON_ESCONDIDO, 12.0)
-			m.cuadro_forzado = "especial"
-			Son.ef("animal_cangrejo", m.global_position, 0.0, 0.8)
-			_marca = Kit.marca_suelo(_mundo_padre(), m.global_position + Vector3(0, 0.06, 0), RADIO_OLA,
-					Color(0.45, 0.85, 1.0, 0.45), CAPARAZON_ESCONDIDO, "circulo", true, 1.0)
-			return true
+			return _hacer(m.global_position, CAPARAZON_ESCONDIDO + 0.5)
 	return false
 
 
@@ -165,12 +199,15 @@ func _plano(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
 
 
+## true = lo alcanzó. En las réplicas es todo lo que hace: el daño y los estados los recibe en su juego.
 func _golpear_zona(centro: Vector3, r: float, mult: float, estado := "", s := 0.0, valor := 0.0) -> bool:
-	var j: Node3D = m.jugador
-	if j == null or not is_instance_valid(j) or j.get("ko") == true:
+	var j := _jugador()
+	if j == null or j.get("ko") == true:
 		return false
 	if _plano(j.global_position - centro).length() > r or absf(j.global_position.y - centro.y) > 2.2:
 		return false
+	if m.replica:
+		return true
 	if m.fallo_estados > 0.0 and randf() < m.fallo_estados:
 		return false
 	var base: float = float(m.datos["ataque"]) * mult * m.mult_danio_estados
@@ -210,10 +247,15 @@ func _empezar_salto(j: Node3D) -> bool:
 	var hasta := m.global_position + d.normalized() * minf(d.length(), float(S["max"]))
 	if not _celda_ok(hasta, m.global_position) or _plano(hasta - m.origen).length() > m.LARGO_CORREA:
 		return false
+	return _hacer(Vector3(hasta.x, _suelo(hasta), hasta.z), float(S["aviso"]) + float(S["vuelo"]) + 0.4)
+
+
+func _arrancar_salto(hasta: Vector3) -> void:
+	var S := _salto()
 	_empezar(float(S["aviso"]), 9.0 if tipo == "salto" else 11.0)
-	_hasta = Vector3(hasta.x, _suelo(hasta), hasta.z)
+	_hasta = hasta
 	m.cuadro_forzado = str(S["pose_aviso"])
-	m._mirar(d)
+	m._mirar(_plano(hasta - m.global_position))
 	if str(S["sonido"]) != "":
 		Son.ef(str(S["sonido"]), m.global_position, 1.0)
 	var col: Color = _colores()[0]
@@ -222,7 +264,6 @@ func _empezar_salto(j: Node3D) -> bool:
 				float(S["aviso"]) + float(S["vuelo"]), "circulo", true, 1.2)
 	else:
 		_oscurecer()
-	return true
 
 
 func _paso_salto(delta: float) -> void:
@@ -231,8 +272,8 @@ func _paso_salto(delta: float) -> void:
 		"aviso":
 			if tipo == "acecho":
 				# se arrastra pegada al suelo hacia el jugador, despacio (y el salto sale desde más cerca)
-				var j: Node3D = m.jugador
-				if j != null and is_instance_valid(j):
+				var j := _jugador()
+				if j != null:
 					var d := _plano(j.global_position - m.global_position)
 					var nueva := m.global_position + d.normalized() * minf(d.length() - 2.0, 1.2 * delta) if d.length() > 2.5 else m.global_position
 					if nueva != m.global_position and _celda_ok(nueva, m.global_position) and _plano(nueva - m.origen).length() < m.LARGO_CORREA:
@@ -250,7 +291,8 @@ func _paso_salto(delta: float) -> void:
 					Kit.estallido(_mundo_padre(), m.global_position + Vector3(0, 0.3, 0), POLVO, 6, 2.0, 0.4, 0.14, 4.0, 0.3)
 			m._mirar(_hasta - m.global_position)
 			# se agacha y menea la cola: tiembla un poco mientras apunta
-			m._modelo.position.x = sin(_t * 70.0) * 0.03
+			if not m.replica or _t > 0.3:                         # (las réplicas primero se deslizan hasta su lugar: monstruo3d._ir_a)
+				m._modelo.position.x = sin(_t * 70.0) * 0.03
 			if _t >= float(S["aviso"]):
 				_fase = "accion"
 				_t = 0.0
@@ -297,7 +339,7 @@ func _aterrizar() -> void:
 	if m.calidad_actual < 2:
 		Kit.destello(padre, _hasta + Vector3(0, 0.4, 0), c[0], 2.2, 0.2)
 	if _golpear_zona(_hasta, r, float(S["mult"]), str(S["estado"]), float(S["s"]), 25.0):
-		Kit.corte_arco(padre, m.jugador.global_position, m._adelante(), 0.9, -0.9, 0.9, c, 0.3, 1.0, 3, 0.15, 0.6)
+		Kit.corte_arco(padre, m.victima().global_position, m._adelante(), 0.9, -0.9, 0.9, c, 0.3, 1.0, 3, 0.15, 0.6)
 
 
 ## Copia del modelo que se apaga en el lugar (estela de velocidad).
@@ -333,9 +375,9 @@ func _paso_aullido(delta: float) -> void:
 			Kit.anillo(padre, m.global_position, 0.4, RADIO_AULLIDO + 0.5, c, 0.6, 36, 0.24, 2, 0.2)
 			if tipo == "risa":
 				if _golpear_zona(m.global_position, RADIO_AULLIDO, 0.3, "aterrorizado", 1.5):
-					Kit.texto(padre, m.jugador.global_position + Vector3(0, 2.4, 0), "¡Aterrado!", c[0], 40, 0.8)
+					Kit.texto(padre, m.victima().global_position + Vector3(0, 2.4, 0), "¡Aterrado!", c[0], 40, 0.8)
 			elif _golpear_zona(m.global_position, RADIO_AULLIDO, 0.4, "frenado", 3.0, 35.0):
-				Kit.texto(padre, m.jugador.global_position + Vector3(0, 2.4, 0), "¡Frenado!", c[1], 40, 0.8)
+				Kit.texto(padre, m.victima().global_position + Vector3(0, 2.4, 0), "¡Frenado!", c[1], 40, 0.8)
 			_entrar_en_furia()
 	elif _fase == "accion" and _t >= 1.6:
 		_cortar()
@@ -376,8 +418,13 @@ func _empezar_embestida(j: Node3D) -> bool:
 	var d := _plano(j.global_position - m.global_position)
 	if d.length() < 0.1:
 		return false
+	return _hacer(m.global_position + d.normalized() * (EMBESTIDA_MAX if tipo == "embestida" else 6.0), 2.4)
+
+
+func _arrancar_embestida(hasta: Vector3) -> void:
+	var d := _plano(hasta - m.global_position)
 	_empezar(AVISO_EMBESTIDA, 10.0)
-	_hasta = m.global_position + d.normalized() * (EMBESTIDA_MAX if tipo == "embestida" else 6.0)
+	_hasta = hasta
 	m.cuadro_forzado = "carga"
 	m._mirar(d)
 	Son.ef("jabali_bufido" if tipo == "embestida" else "animal_armadillo", m.global_position)
@@ -387,7 +434,6 @@ func _empezar_embestida(j: Node3D) -> bool:
 	if _marca != null:
 		_marca.rotation.y = atan2(d.x, d.z)
 		_marca.scale = Vector3(ANCHO / EMBESTIDA_MAX * 2.0, 1, 1)
-	return true
 
 
 func _paso_embestida(delta: float) -> void:
@@ -431,7 +477,7 @@ func _paso_embestida(delta: float) -> void:
 					"empujado" if tipo == "embestida" else "derribado", 0.35 if tipo == "embestida" else 0.6, 3.0):
 				var c := _colores()
 				Son.ef("impacto_contundente", m.global_position, 0.0, 0.8)
-				Kit.estallido(padre, m.jugador.global_position + Vector3(0, 1, 0), c + POLVO, 16, 4.0, 0.4, 0.16, 6.0)
+				Kit.estallido(padre, m.victima().global_position + Vector3(0, 1, 0), c + POLVO, 16, 4.0, 0.4, 0.16, 6.0)
 				_fase = "final"
 				_t = 0.0
 				m.cuadro_forzado = "golpe"
@@ -468,7 +514,8 @@ func _paso_caparazon(delta: float) -> void:
 	match _fase:
 		"aviso":
 			# metido en la caracola: tiembla y el agua sube a su alrededor
-			m._modelo.position.x = sin(_t * 50.0) * 0.04 * (_t / CAPARAZON_ESCONDIDO)
+			if not m.replica or _t > 0.3:
+				m._modelo.position.x = sin(_t * 50.0) * 0.04 * (_t / CAPARAZON_ESCONDIDO)
 			if _cada <= 0.0 and m.calidad_actual < 3:
 				_cada = 0.12
 				Kit.chispas_suben(padre, m.global_position, [c[0], c[1]], 5, float(m.radio), 1.4, 0.6)

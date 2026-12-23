@@ -286,8 +286,13 @@ func _comprobar() -> void:
 	_ok(vistos.has("Correr") or vistos.has("Caminar"), "camina con sus animaciones: %s" % str(vistos.keys()))
 	leon.vida = leon.vida_max * 0.3
 	leon._estado = "caza"
-	await _espera(0.3)
-	_ok(kit._serio and kit._nombre == "", "la copia que mueve otro jugador también pelea con las dos cuando le queda poca vida")
+	leon.acto_red({"gen": leon.generacion, "a": "serio", "x": leon.global_position.x, "z": leon.global_position.z, "p": [0.0]}, actor)
+	await _espera(1.6)
+	_ok(kit._serio and kit._nombre == "serio", "cuando avisan que se puso serio, la copia hace la misma escena y sigue con las dos manos")
+	kit._soltar()
+	kit._poner_manos(false)
+	await _espera(6.4)
+	_ok(kit._serio and kit._nombre == "", "y si ese aviso no llegó, al rato también pelea con las dos")
 	leon.replica = false
 	print("qué malla se dibuja según la calidad y la distancia:")
 	for q in [[0, 5.0, "Piel"], [0, 18.0, "PielMedia"], [0, 60.0, "PielBaja"], [2, 12.0, "PielMedia"], [3, 26.0, "PielBaja"]]:

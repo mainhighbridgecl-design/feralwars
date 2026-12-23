@@ -52,6 +52,13 @@ func _vivir(delta: float) -> void:
 		_escapo = false
 
 
+func _visto(accion: String, _puntos: Array) -> void:
+	if accion == "trampa":
+		_trampa = randf_range(10.0, 16.0)
+	elif accion == "bomba":
+		_escapo = true
+
+
 func _elegir_especial(dist: float) -> bool:
 	if not _escapo and float(m.vida) < float(m.vida_max) * 0.4:
 		_escapo = true
@@ -64,7 +71,7 @@ func _elegir_especial(dist: float) -> bool:
 	return false
 
 
-func _paso(accion: String, _delta: float) -> void:
+func _paso(accion: String, delta: float) -> void:
 	match accion:
 		"trampa":
 			if _t < 0.45:
@@ -73,13 +80,15 @@ func _paso(accion: String, _delta: float) -> void:
 				_donde = m.global_position + _frente() * TRAMPA_ADELANTE * float(m._escala)
 				Luz.marca(_mundo(), Vector3(_donde.x, _suelo(_donde) + 0.05, _donde.z), TRAMPA_RADIO * 0.95, TRAMPA_CIERRA - 0.45, ROJO)
 			if _pasa(TRAMPA_CIERRA) and _golpear_zona(_donde, TRAMPA_RADIO):
-				golpe_visual(m.jugador.global_position)
+				golpe_visual(m.victima().global_position)
 		"bomba":
 			if _pasa(HUMO_SALE):
 				_nube(m.global_position + Vector3.UP * 0.35, 16, 1.25 * float(m._escala))
 			if _pasa(HUMO_TAPA):
 				oculto = true
 			if _t >= HUMO_FIN:
+				if m.replica and _aguarda(HUMO_FIN, delta):
+					return                                 # por dónde sale lo dice el que lo maneja
 				m.global_position = _salida()
 				_antes = m.global_position
 				_mirar_jugador()
@@ -91,6 +100,8 @@ func _paso(accion: String, _delta: float) -> void:
 ## Por dónde sale del humo: si puede, a la espalda del jugador; si no, donde haya lugar; y si no, donde estaba.
 func _salida() -> Vector3:
 	var j := _jugador()
+	if m.replica:                                          # no llegó el aviso: donde diga la red
+		return Vector3(m.destino_red.x, _suelo(m.destino_red), m.destino_red.z)
 	if j == null:
 		return m.global_position
 	var d := _plano(m.global_position - j.global_position)

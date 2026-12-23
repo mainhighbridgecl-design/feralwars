@@ -295,6 +295,81 @@ var _pred_hasta := 0                    # ms: hasta cuándo se respeta el daño 
 var destino_red := Vector3.ZERO
 var _celda_red := Vector2i(999999, 999999)
 var _altura_red := 0.0
+# Los ataques especiales los ve todo el que está cerca: el juego que maneja al monstruo avisa cada uno (avisar_acto → servidor → monstruos.gd)
+# y en los demás lo repite el mismo script que lo hace (acto_red), apuntado al jugador que lo maneja y sin tocar al que mira.
+var al_acto: Callable                   # (acto, segundos, puntos, corta): a dónde se avisa (monstruos.gd)
+const MEMORIA := 8.0                    # segundos que una copia recuerda contra quién pelea: hay cosas que vuelan después de terminado el ataque
+var _blanco: Node3D = null              # ese jugador, visto desde acá (jugador_remoto.gd)
+var _blanco_hasta := -1.0
+var _alcanza_en := 0.0                  # segundos que espera quieto, después de un ataque, a que la posición de la red llegue adonde terminó
+
+
+## Contra quién es lo que está haciendo: el jugador de este juego o, si lo maneja otro, ese otro. null = nadie a la vista.
+func victima() -> Node3D:
+	if ajeno():
+		return _blanco if is_instance_valid(_blanco) else null
+	return jugador
+
+
+## ¿Está peleando con otro jugador? (lo maneja él, y hace poco que avisó un ataque)
+func ajeno() -> bool:
+	return replica and _t < _blanco_hasta
+
+
+## Sigue en lo mismo aunque no lleguen avisos (el Búho flotando entre un ataque y otro).
+func recuerda(s: float) -> void:
+	_blanco_hasta = maxf(_blanco_hasta, _t + s)
+
+
+## Empezó un ataque especial: que lo vean los demás. dura: segundos en que ningún otro se lo puede llevar. puntos: números para que salga igual.
+## acto "" = se lo cortaron; "+algo" = algo que pasó en medio. corta: lo maneja otro, pero acá lo aturdieron: se lo corta y lo pasa a manejar este juego.
+func avisar_acto(acto: String, dura := 0.0, puntos := [], corta := false) -> void:
+	if al_acto.is_valid() and generacion >= 0 and replica == corta:
+		al_acto.call(acto, dura, puntos, corta)
+
+
+## Lo que hizo en este juego un aturdido (o un hielo, un derribo...) le cortó el ataque: se lo dice a los demás.
+func le_cortaron() -> void:
+	avisar_acto("", 0.0, [], replica)
+
+
+## El que lo maneja avisó: d = {gen, a, x, z, p}; de: ese jugador.
+func acto_red(d: Dictionary, de: Node3D) -> void:
+	if _estado == "ko" or esperando_red or int(d.get("gen", -1)) != generacion:
+		return
+	replica = true                                    # si lo avisa otro, es que ya no lo manejo yo
+	_terminar_telegr()
+	_blanco = de
+	_blanco_hasta = _t + MEMORIA
+	var acto := str(d.get("a", ""))
+	var puntos: Array = d.p if d.get("p") is Array else []
+	var quien: Node = _tiro if acto == "tiro" else _especial
+	var otro: Node = _especial if acto == "tiro" else _tiro      # los que tienen de los dos (salto y telaraña): empieza uno, se termina el otro
+	if otro != null and otro.en_acto() and not acto.begins_with("+"):
+		otro.acto_red("", [])
+	if quien == null:
+		return
+	if acto != "" and not acto.begins_with("+") and puede_atacar_estados:
+		_ir_a(float(d.x), float(d.z), quien.has_method("llega_de_golpe") and quien.llega_de_golpe(acto))
+	quien.acto_red(acto, puntos)
+
+
+## Lo pone donde estaba en el juego del que lo maneja; el cuerpo no salta: se desliza hasta ahí (_modelo.position vuelve sola a cero).
+func _ir_a(x: float, z: float, de_golpe: bool) -> void:
+	var falta := _plano(global_position - Vector3(x, 0, z))
+	destino_red = Vector3(x, global_position.y, z)
+	global_position = destino_red
+	if de_golpe or falta.length() > 4.0:
+		_modelo.position = Vector3.ZERO
+		global_position.y = mundo.superficie(mundo.celda_de(global_position))
+	else:
+		_modelo.position += falta
+
+
+## Con un ataque de estos, a las copias las mueve el ataque y no la red.
+func _en_acto() -> bool:
+	return (_especial != null and _especial.en_acto()) or (_tiro != null and _tiro.en_acto())
+
 
 func aplicar_red(d: Dictionary) -> void:
 	esperando_red = false
@@ -483,16 +558,29 @@ func _process(delta: float) -> void:
 	if esperando_red:
 		return
 	if replica:
+		if _en_acto():
+			_alcanza_en = 0.7
+			_animar(false)
+			return
 		var desplazamiento := _plano(destino_red - global_position)
+		if _alcanza_en > 0.0:
+			_alcanza_en -= delta
+			if desplazamiento.length_squared() > 0.8:
+				_animar(false)
+				return                                # la red viene atrás: que no retroceda para volver a avanzar
+			_alcanza_en = 0.0
 		var andando := desplazamiento.length_squared() > 0.001
+		var arriba: bool = _kit != null and _kit.get("en_el_aire") == true      # volando, la altura y hacia dónde mira son cosa suya
 		if andando:
-			_mirar(desplazamiento)
+			if not arriba:
+				_mirar(desplazamiento)
 			global_position += desplazamiento * (1.0 - exp(-14.0 * delta))
 		var celda: Vector2i = mundo.celda_de(global_position)
 		if celda != _celda_red:
 			_celda_red = celda
 			_altura_red = mundo.superficie(celda)
-		global_position.y = lerpf(global_position.y, _altura_red, minf(1.0, delta * 12.0))
+		if not arriba:
+			global_position.y = lerpf(global_position.y, _altura_red, minf(1.0, delta * 12.0))
 		_animar(andando)
 		return
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
@@ -798,9 +886,10 @@ func _adelante() -> Vector3:
 
 ## ¿Le llega el golpe en altura? (su cabeza + ALCANCE_ARRIBA hacia arriba, ALCANCE_ABAJO hacia abajo)
 func _alcanza_altura() -> bool:
-	if jugador == null or not is_instance_valid(jugador):
+	var v := victima()
+	if v == null or not is_instance_valid(v):
 		return false
-	var dy := jugador.global_position.y - global_position.y
+	var dy := v.global_position.y - global_position.y
 	var alto := float(datos.get("alto", 1.0)) * _escala
 	return dy <= alto + ALCANCE_ARRIBA and dy >= -ALCANCE_ABAJO
 

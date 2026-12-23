@@ -8,7 +8,8 @@ extends Node3D
 ##   penasco  Gólem de Glaciar tira un peñasco en arco; un círculo en el suelo marca dónde cae
 ##   rayo     Vigía Sin Rostro rayo de luz fría por la rendija; antes se marca la línea en el suelo
 ## Los que son de distancia "pura" (Carámbalo, Espectro) además se mantienen lejos (retirada()).
-## Todo el daño va al jugador local, como el golpe cuerpo a cuerpo (las réplicas no atacan).
+## Lo decide y daña solo el juego que maneja al monstruo (a su jugador). En los de los demás, acto_red() lo hace ver igual, contra
+## ese jugador; cada cosa que vuela recuerda a quién iba.
 ## El cuerpo (cuerpo_hielo.gd) lee `progreso` (0..1 del lanzamiento, < 0 apagado) y `disparo` para posar.
 
 const Estados := preload("res://juego3d/habilidades/estados.gd")
@@ -30,6 +31,8 @@ const TIEMPOS := {
 	"vacio": [1.0, 1.6, Color(1.0, 0.16, 0.16)],          # Gólem Abismal: orbe de vacío en arco
 	"manos": [1.0, 1.65, Color(1.0, 0.16, 0.16)],         # Engendro: manos del abismo bajo el jugador
 }
+## Segundos por bloque (y fijos) que tarda en llegar lo que tira: hasta que llega, no se lo puede llevar otro jugador.
+const LLEGA := {"caramb": [0.09, 0.4], "tela": [0.11, 0.0], "llama": [0.22, 0.0], "pena": [0.2, 0.0], "fila": [0.0, 0.6], "penasco": [0.0, 0.9], "vacio": [0.0, 0.9]}
 const ZONAS := {"sello": 1.4, "garras": 1.1, "manos": 1.0}   # radio de cada marca en el suelo
 
 var m: Node3D = null
@@ -80,6 +83,10 @@ func ocupado() -> bool:
 	return _t >= 0.0
 
 
+func en_acto() -> bool:
+	return _t >= 0.0
+
+
 ## Lo llama monstruo3d en la caza (como el especial). true = empezó a lanzar.
 func intentar(dist: float) -> bool:
 	if _t >= 0.0 or _enfriar > 0.0 or dist < minimo or dist > alcance:
@@ -89,9 +96,25 @@ func intentar(dist: float) -> bool:
 		return false
 	if m.get("puede_atacar_estados") == false:
 		return false
+	_arrancar(j.global_position)
+	var v: Array = LLEGA.get(tipo, [0.0, 0.0])
+	m.avisar_acto("tiro", maxf(_total, _carga + dist * float(v[0]) + float(v[1]) + 0.3), [_blanco.x, _blanco.z])
+	return true
+
+
+## El juego que lo maneja empezó a lanzar hacia p ("" = se lo cortaron): acá se ve lo mismo.
+func acto_red(acto: String, p: Array) -> void:
+	if _t >= 0.0:
+		_terminar()
+	if acto == "tiro" and p.size() >= 2:
+		_arrancar(Vector3(float(p[0]), m.global_position.y, float(p[1])))
+
+
+## Empieza de verdad (elegido acá, o avisado por el juego que lo maneja).
+func _arrancar(donde: Vector3) -> void:
 	_t = 0.0
 	_salidos = 0
-	_blanco = j.global_position
+	_blanco = donde
 	_dir = _plano(_blanco - m.global_position)
 	if _dir.length_squared() < 0.001:
 		_dir = Vector3.FORWARD
@@ -100,7 +123,6 @@ func intentar(dist: float) -> bool:
 	_poner_aviso()
 	_poner_marcas()
 	Son.ef("hab_cargar" if tipo in ["penasco", "rayo", "fila"] else "hab_hielo", m.global_position, -6.0, 1.1)
-	return true
 
 
 ## Para los de distancia pura: adónde retroceder si el jugador está muy cerca (Vector3.ZERO = no retrocede).
@@ -214,8 +236,12 @@ func _exit_tree() -> void:
 
 # ------------------------------------------------------------------ ayudas
 
+## A quién se lo tira: el jugador de este juego o, si al monstruo lo maneja otro, ese otro.
 func _jugador() -> Node3D:
-	var j: Node3D = m.get("jugador")
+	return _a_la_vista(m.victima())
+
+
+func _a_la_vista(j) -> Node3D:
 	if j == null or not is_instance_valid(j) or j.get("ko") == true or j.get("invisible") == true:
 		return null
 	return j
@@ -230,10 +256,10 @@ func _danio(factor: float) -> int:
 	return int(round(randf_range(base * 0.85, base * 1.15) * factor * mult * float(m.get("mult_danio_estados"))))
 
 
-## Daña al jugador local (si no esquivó) y aplica el estado.
-func _pegar(factor: float, estado: String, s: float, valor: float, desde: Vector3) -> void:
+## Daña al jugador local (si no esquivó) y aplica el estado. a: a quién alcanzó lo que voló (si es otro jugador, eso es cosa de su juego).
+func _pegar(factor: float, estado: String, s: float, valor: float, desde: Vector3, a: Node3D = null) -> void:
 	var j := _jugador()
-	if j == null or m.get("replica") == true:
+	if j == null or m.get("replica") == true or (a != null and a != j):
 		return
 	var fallo := float(m.get("fallo_estados"))
 	if fallo > 0.0 and randf() < fallo:
@@ -403,7 +429,7 @@ func _lanzar_recto(factor: float, vel: float, r_toque: float, estado: String, s:
 		rastro.initial_velocity_max = 0.3
 		nodo.add_child(rastro)
 	Son.ef("disparo_arco" if tipo == "caramb" else "hab_veneno", sale, -5.0, 1.3 if tipo == "caramb" else 0.8)
-	var datos_p := {"nodo": nodo, "dir": _dir, "vel": vel, "vida": 9.5 / vel, "r": r_toque, "factor": factor,
+	var datos_p := {"nodo": nodo, "a": _jugador(), "dir": _dir, "vel": vel, "vida": 9.5 / vel, "r": r_toque, "factor": factor,
 			"estado": estado, "s": s}
 	_proyectiles.append(datos_p)
 
@@ -425,7 +451,7 @@ func _physics_process(delta: float) -> void:
 		var dir: Vector3 = p["dir"]
 		var j: Node3D = null
 		if m != null and is_instance_valid(m):
-			j = _jugador()
+			j = _a_la_vista(p["a"])
 		if p.has("guia") and j != null:                    # la llama de almas gira hacia el jugador
 			var quiere := (j.global_position + Vector3.UP * 0.5 - n.global_position).normalized()
 			dir = dir.slerp(quiere, clampf(float(p["guia"]) * delta, 0.0, 1.0)).normalized()
@@ -434,7 +460,7 @@ func _physics_process(delta: float) -> void:
 		if j != null:
 			var d := j.global_position + Vector3.UP * 0.5 - n.global_position
 			if d.length() < float(p["r"]) + 0.35:
-				_pegar(float(p["factor"]), str(p["estado"]), float(p["s"]), float(p.get("valor", 0.0)), n.global_position)
+				_pegar(float(p["factor"]), str(p["estado"]), float(p["s"]), float(p.get("valor", 0.0)), n.global_position, j)
 				Son.ef("impacto_flecha" if tipo == "caramb" else "impacto_magia", n.global_position, -3.0)
 				fin = true
 		if vida <= 0.0:
@@ -487,7 +513,7 @@ func _lanzar_llama() -> void:
 	var sale := m.global_position + Vector3.UP * _altura() * 0.45 - lado * float(m.get("radio")) * 0.6 + _dir * 0.4
 	nodo.global_position = sale
 	Son.ef("lanzar_magia", sale, -4.0, 0.8)
-	_proyectiles.append({"nodo": nodo, "dir": _dir, "vel": 4.5, "vida": 3.5, "r": 0.5, "factor": 1.0,
+	_proyectiles.append({"nodo": nodo, "a": _jugador(), "dir": _dir, "vel": 4.5, "vida": 3.5, "r": 0.5, "factor": 1.0,
 			"estado": "congelado", "s": 0.6, "guia": 1.6})
 
 
@@ -635,10 +661,7 @@ func _poner_marcas() -> void:
 	_quitar_marcas()
 	if not ZONAS.has(tipo):
 		return
-	var j := _jugador()
-	if j == null:
-		return
-	var centro := Vector3(j.global_position.x, m.global_position.y, j.global_position.z)
+	var centro := Vector3(_blanco.x, m.global_position.y, _blanco.z)
 	_puntos.clear()
 	_puntos.append(centro)
 	if tipo == "manos":                                   # dos más, a los lados de por donde va a escapar
@@ -828,5 +851,5 @@ func _lanzar_pena() -> void:
 	var sale := m.global_position + Vector3.UP * _altura() * 0.6 + _dir * float(m.get("radio")) * 0.9
 	nodo.global_position = sale
 	Son.ef("hab_sombra", sale, -3.0, 0.9)
-	_proyectiles.append({"nodo": nodo, "dir": _dir, "vel": 5.0, "vida": 3.2, "r": 0.5, "factor": 0.9,
+	_proyectiles.append({"nodo": nodo, "a": _jugador(), "dir": _dir, "vel": 5.0, "vida": 3.2, "r": 0.5, "factor": 0.9,
 			"estado": "cegado", "s": 2.5, "valor": 60.0, "guia": 2.0})

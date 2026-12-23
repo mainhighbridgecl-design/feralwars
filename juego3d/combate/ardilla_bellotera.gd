@@ -18,8 +18,8 @@ extends Node3D
 ##                Si le pegas a la cola mientras viene, sale antes de tiempo y no pega
 ##   voltereta    de cerca: se tira para atrás dando una vuelta y dispara
 ##   escudo       si le pegan seguido: se tapa con la cola y recibe menos daño
-## Todo lo que pega se ve venir con tiempo de salir caminando. Solo ataca en el cliente que maneja al monstruo (como los demás); en los
-## otros se la ve caminar, hacer sus gracias y mirar.
+## Todo lo que pega se ve venir con tiempo de salir caminando. Solo decide y daña en el juego que maneja al monstruo; en los de los demás se
+## la ve hacer los mismos ataques contra ese jugador (acto_red), y caminar, hacer sus gracias y mirar por su cuenta.
 ## Los segundos de cada cosa son los de las animaciones (herramientas/ardilla_clips.py). Cada animación con sonido tiene su .ogg calzado
 ## (juego/audio/efectos/ardilla_<animación>.ogg): va a la misma velocidad que la animación, así nunca se desfasan.
 
@@ -55,6 +55,8 @@ const CLIPS := {
 	"resorterazo": "Resorterazo", "rafaga": "Rafaga", "coletazo": "Coletazo", "rueda": "Rueda", "lluvia": "Lluvia",
 	"aleta": "Se_esconde", "voltereta": "Voltereta", "escudo": "Escudo", "susto": "Te_vio", "caida": "Golpe_fuerte", "tumbada": "Golpe_fuerte",
 }
+## Segundos en que, mientras lo hace, no se la puede llevar otro jugador (los que no están son reacciones: no la retienen).
+const RETIENE := {"resorterazo": 2.2, "rafaga": 3.0, "coletazo": 1.7, "rueda": 2.4, "lluvia": 3.2, "aleta": 4.4, "voltereta": 1.0, "escudo": 2.9}
 ## Sus gracias en calma: cuánto dura y qué tan seguido la elige.
 const GRACIAS := {
 	"Vigila": [3.7, 2.0], "Roe": [4.4, 2.2], "Carino": [3.6, 2.0], "Esconde": [6.9, 1.4], "Mariquita": [5.0, 1.6], "Despensa": [4.1, 1.8],
@@ -94,6 +96,8 @@ var _desde := Vector3.ZERO
 var _hasta := Vector3.ZERO
 var _dir := Vector3.FORWARD
 var _marcas: Array[Vector3] = []
+var _azar := RandomNumberGenerator.new()      # el de las cosas que tienen que caer en el mismo lugar en todos los juegos
+var _acto_en := -99.0                # en las copias: cuándo avisaron el último ataque
 
 var _gracia := ""                    # lo que hace en calma ("" = nada)
 var _tg := 0.0
@@ -236,6 +240,27 @@ func ocupado() -> bool:
 	return _ataque != "" or _gracia != "" or _duele > 0.0
 
 
+## ¿Está en uno de sus ataques? (en las copias, mientras dura la mueve él y no la red)
+func en_acto() -> bool:
+	return _ataque != ""
+
+
+## El juego que la maneja empezó este ataque ("" = se lo cortaron): acá hace lo mismo, contra ese jugador y sin tocar al que mira.
+func acto_red(cual: String, p: Array) -> void:
+	_acto_en = _reloj
+	if cual == "":
+		_cortar()
+		return
+	if anim == null or not ATAQUES.has(cual) or p.size() < 6 or _estatua or _muerta >= 0.0 or not m.puede_atacar_estados:
+		return
+	_tono = clampf(float(p[0]), 0.9, 1.1)                    # la misma velocidad que allá: si no, termina a destiempo
+	_azar.seed = int(p[1])
+	_hasta = Vector3(float(p[4]), 0, float(p[5]))
+	_hasta.y = _suelo(_hasta)
+	_arrancar(cual, Vector3(float(p[2]), 0, float(p[3])))
+	_antes = m.global_position
+
+
 ## La caza pregunta si conviene un especial ahora. true = empezó uno.
 func intentar(dist: float) -> bool:
 	if ocupado() or _pausa > 0.0 or _bel >= 0.0 or anim == null or m.replica or not m.puede_mover_estados or not m.puede_atacar_estados:
@@ -314,8 +339,9 @@ func al_recibir(danio: int, _de_bot: bool) -> int:
 
 # ------------------------------------------------------------------ ayudas
 
+## A quién le hace lo que está haciendo: el jugador de este juego o, si al monstruo lo maneja otro y están peleando, ese otro.
 func _jugador() -> Node3D:
-	var j: Node3D = m.jugador
+	var j: Node3D = m.victima()
 	if j == null or not is_instance_valid(j) or j.get("ko") == true or j.get("invisible") == true:
 		return null
 	return j
@@ -505,8 +531,8 @@ func _sacudir(fuerza: float, dur: float) -> void:
 
 ## Le quita vida al jugador (mult: veces su ataque) y le pone un estado. true = le dolió (no lo esquivó ni lo tapó un escudo).
 func _danar(mult: float, estado := "", s := 0.0, valor := 0.0, desde := Vector3.INF) -> bool:
-	var j: Node3D = m.jugador
-	if m.replica or j == null or not is_instance_valid(j) or j.get("ko") == true or not j.has_method("recibir_danio"):
+	var j := _jugador()
+	if m.replica or j == null or not j.has_method("recibir_danio"):
 		return false
 	if float(m.fallo_estados) > 0.0 and randf() < float(m.fallo_estados):
 		return false
@@ -687,12 +713,9 @@ func _process(delta: float) -> void:
 		_morir(delta)
 	elif not _estatua:
 		if _ataque != "":
-			if m.replica:
-				_cortar()
-			else:
-				_t0 = _t
-				_t += delta * _ritmo * _tono
-				call("_" + _ataque, delta)
+			_t0 = _t
+			_t += delta * _ritmo * _tono
+			call("_" + _ataque, delta)
 		elif _bel >= 0.0:
 			_bellotazo(delta)
 		elif e != null and e.tiene("aturdido"):
@@ -730,7 +753,7 @@ func _mirar_lo_que_paso(e: Estados) -> void:
 		_estatua = estatua
 		mat.set_shader_parameter("piedra", 1.0 if estatua and e.tiene("petrificado") else 0.0)
 		if estatua:                                          # queda dura en la pose que tenía y pierde lo que estaba haciendo
-			_cortar()
+			_interrumpir()
 			_dejar_gracia()
 			_bel = -1.0
 			_duele = 0.0
@@ -754,12 +777,10 @@ func _mirar_lo_que_paso(e: Estados) -> void:
 	if quito > 0.5 and not _estatua:
 		_al_doler(quito / maxf(1.0, float(m.vida_max)))
 	if not m.puede_atacar_estados and not _estatua:           # la aturdieron o la derribaron: pierde lo que estaba haciendo
-		if e != null and e.tiene("derribado"):
-			if _ataque != "tumbada" and not m.replica:
-				_cortar()
-				_empezar("tumbada")
-		elif _ataque != "" and _ataque != "tumbada":
-			_cortar()
+		if _ataque != "" and _ataque != "tumbada":
+			_interrumpir()
+		if e != null and e.tiene("derribado") and _ataque != "tumbada" and not m.replica:
+			_empezar("tumbada")
 		_bel = -1.0
 		_dejar_gracia()
 	var j: Node3D = m.jugador
@@ -773,9 +794,11 @@ func _mirar_lo_que_paso(e: Estados) -> void:
 		_gano = false
 
 
-## ¿Está peleando? (a las que maneja otro jugador se les nota por la vida)
+## ¿Está peleando? (a las que maneja otro jugador se les nota por los ataques y por la vida)
 func _peleando() -> bool:
-	return m._estado == "caza" and not (m.replica and float(m.vida) >= float(m.vida_max))
+	if m.replica:
+		return _reloj - _acto_en < 6.0 or (m._estado == "caza" and float(m.vida) < float(m.vida_max))
+	return m._estado == "caza"
 
 
 ## Camina a saltitos o corre en cuatro patas con la bellota en la boca, según lo rápido que vaya; quieta, respira o se pone en guardia.
@@ -824,7 +847,7 @@ func _calma(delta: float) -> void:
 	_andar()
 	if m.replica:
 		_descanso -= delta
-		if _descanso <= 0.0 and _v < 0.1 and _lejos < 22.0:
+		if _descanso <= 0.0 and _v < 0.1 and _lejos < 22.0 and not _peleando():
 			_empezar_gracia(_elegir_gracia())
 		return
 	if _susto_en > 0.0:
@@ -1074,6 +1097,14 @@ func _empezar(cual: String) -> bool:
 		"voltereta":
 			if not _celda_ok(m.global_position - dir * 1.2, m.global_position) or not _celda_ok(m.global_position - dir * 2.3, m.global_position - dir * 1.2):
 				return false
+	_azar.seed = randi() % 100000
+	_arrancar(cual, dir)
+	m.avisar_acto(cual, float(RETIENE.get(cual, 0.0)), [_tono, _azar.seed, dir.x, dir.z, _hasta.x, _hasta.z])
+	return true
+
+
+## Empieza de verdad (elegido acá, o avisado por el juego que la maneja).
+func _arrancar(cual: String, dir: Vector3) -> void:
 	_dejar_gracia()
 	_duele = 0.0
 	_bel = -1.0
@@ -1092,7 +1123,13 @@ func _empezar(cual: String) -> bool:
 		_ultimo = cual
 	_poner(str(CLIPS[cual]), 0.05 if cual in ["susto", "caida", "tumbada"] else 0.12)
 	_suena(str(CLIPS[cual]), -2.0)
-	return true
+
+
+## Lo que le hizo un jugador (la congeló, la aturdió) le corta el ataque, en todos los juegos.
+func _interrumpir() -> void:
+	if RETIENE.has(_ataque):
+		m.le_cortaron()
+	_cortar()
 
 
 func _cortar() -> void:
@@ -1136,7 +1173,7 @@ func _susto(_delta: float) -> void:
 ## Le pegaron fuerte: sale volando, cae sentada con el casco en los ojos y se levanta furiosa.
 func _caida(delta: float) -> void:
 	if _t < 0.40:
-		var j: Node3D = m.jugador
+		var j: Node3D = m.victima()
 		if j != null and is_instance_valid(j):
 			var d := _plano(m.global_position - j.global_position)
 			if d.length() > 0.1:
@@ -1171,9 +1208,9 @@ func _escudo(_delta: float) -> void:
 	if _t < 0.5:
 		_mirar_jugador()
 	if _pasa(2.24) and _alcanza(m.global_position, 1.45):
-		if _danar(0.4, "empujado", 0.3, 2.0):
-			_son("cola", m.jugador.global_position, -2.0)
-			_estrella(m.jugador.global_position + Vector3(0, 0.9, 0), 1.1)
+		if _danar(0.4, "empujado", 0.3, 2.0) or m.replica:
+			_son("cola", m.victima().global_position, -2.0)
+			_estrella(m.victima().global_position + Vector3(0, 0.9, 0), 1.1)
 	if _t >= 2.85:
 		_terminar()
 
@@ -1235,8 +1272,8 @@ func _coletazo(_delta: float) -> void:
 		if _danar(0.9, "empujado", 0.35, 2.4):
 			_pego = true
 			_sacudir(0.07, 0.18)
-		_son("cola", m.jugador.global_position, 0.0)
-		_estrella(m.jugador.global_position + Vector3(0, 0.9, 0), 1.5)
+		_son("cola", m.victima().global_position, 0.0)
+		_estrella(m.victima().global_position + Vector3(0, 0.9, 0), 1.5)
 	if _t >= 1.25:
 		_terminar()
 
@@ -1261,8 +1298,8 @@ func _rueda(delta: float) -> void:
 			_pego = true
 			if _danar(1.0, "derribado", 0.7):
 				_sacudir(0.10, 0.22)
-			_son("cola", m.jugador.global_position, 1.0)
-			_estrella(m.jugador.global_position + Vector3(0, 0.7, 0), 1.7)
+			_son("cola", m.victima().global_position, 1.0)
+			_estrella(m.victima().global_position + Vector3(0, 0.7, 0), 1.7)
 	if _t >= 1.86:
 		_terminar()
 
@@ -1279,8 +1316,8 @@ func _lluvia(_delta: float) -> void:
 			var j := _jugador()
 			var c := j.global_position if j != null else m.global_position + _frente() * 2.5
 			if i > 0:                                         # la primera, justo encima; las demás, alrededor
-				var a := TAU * (i / 4.0 + 0.1) + randf_range(-0.4, 0.4)
-				c += Vector3(cos(a), 0, sin(a)) * randf_range(0.8, 1.7)
+				var a := TAU * (i / 4.0 + 0.1) + _azar.randf_range(-0.4, 0.4)
+				c += Vector3(cos(a), 0, sin(a)) * _azar.randf_range(0.8, 1.7)
 			c = _en_suelo(c)
 			_marcas.append(c)
 			var s: float = (float(LLUVIA_CAE[i]) - float(LLUVIA_SALE[i])) / _tono
@@ -1294,9 +1331,9 @@ func _lluvia(_delta: float) -> void:
 			_son("cae", c, 0.0, 0.85)
 			_estrella(c + Vector3(0, 0.12, 0), 1.0)
 			Luz.onda(_mundo(), c, 0.15, 0.95, 0.3, Color(1.0, 0.62, 0.24, 0.8))
-			if _alcanza(c, 0.72) and _danar(0.5):
+			if _alcanza(c, 0.72) and (_danar(0.5) or m.replica):
 				_pego = true
-				_son("pega", m.jugador.global_position + Vector3(0, 1, 0), -2.0)
+				_son("pega", m.victima().global_position + Vector3(0, 1, 0), -2.0)
 	if _t >= 3.2:
 		_terminar()
 
@@ -1338,8 +1375,8 @@ func _aleta(delta: float) -> void:
 					_pego = true
 					if _danar(1.1, "derribado", 0.6):
 						_sacudir(0.10, 0.22)
-					_son("cola", m.jugador.global_position, 1.0)
-					_estrella(m.jugador.global_position + Vector3(0, 0.9, 0), 1.7)
+					_son("cola", m.victima().global_position, 1.0)
+					_estrella(m.victima().global_position + Vector3(0, 0.9, 0), 1.7)
 			if _t >= 1.60:
 				_terminar()
 
@@ -1359,6 +1396,8 @@ func _voltereta(delta: float) -> void:
 		_mover(_desde.lerp(_hasta, clampf((_t - 0.19) / 0.52, 0.0, 1.0)), delta)
 	if _t >= 1.0:
 		_cortar()
+		if m.replica:                                         # si dispara, ya lo avisarán
+			return
 		var d := _dist_jugador()
 		if float(_espera["resorterazo"]) <= 1.5 and d >= 1.6 and d < 7.0:
 			_empezar("resorterazo")

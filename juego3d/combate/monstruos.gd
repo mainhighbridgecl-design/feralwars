@@ -18,6 +18,7 @@ const RUTA_CAMPAMENTOS := "res://juego/datos/campamentos.json"
 const CERCA := 40.0               # bloques: aparecen
 const LEJOS := 55.0               # bloques: se borran
 const REVISAR_CADA := 0.5
+const VE_ACTOS := 36.0            # bloques: más lejos que esto, los ataques especiales que hace contra otros no se dibujan
 
 var mundo: Node = null
 var jugador: Node3D = null
@@ -36,6 +37,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	Red.fauna.connect(_estado_fauna)
+	Red.acto_fauna.connect(_acto_visto)
 	Red.premio_fauna.connect(_premio_fauna)
 	Red.botin_servidor.connect(_botin_del_servidor)
 	var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_DATOS))
@@ -147,6 +149,28 @@ func _estado_fauna(datos: Dictionary) -> void:
 		if float(d.espera) > 0.0:
 			_vuelve_en[i] = float(d.espera)
 
+## Un ataque especial de un monstruo que maneja otro jugador: lo hace también acá, contra él (monstruo3d.acto_red).
+func _acto_visto(d: Dictionary) -> void:
+	if _partida != Red.partida_id or jugador == null:
+		return
+	var m = _vivos.get(int(d.get("i", -1)))
+	if is_instance_valid(m) and m.global_position.distance_to(jugador.global_position) < VE_ACTOS:
+		m.acto_red(d, _remoto(str(d.get("de", ""))))
+
+
+## Otro jugador del mundo, por su id (sincronia.gd los pone en estos grupos). null si no se lo ve.
+func _remoto(id: String) -> Node3D:
+	for g in ["aliado_combate", "objetivo_combate"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if n.has_method("es_jugador_red") and n.es_jugador_red() and str(n.id) == id:
+				return n
+	return null
+
+
+func _avisar_acto(acto: String, dura: float, puntos: Array, corta: bool, m: Node3D) -> void:
+	Red.avisar_acto(m.indice_red, m.generacion, acto, dura, m.global_position, puntos, corta)
+
+
 func _premio_fauna(d: Dictionary) -> void:
 	var i := int(d.i)
 	if i < 0 or i >= _puntos.size() or d.tipo != _puntos[i].tipo or Red.progreso == null:
@@ -214,6 +238,7 @@ func _aparecer(idx: int) -> void:
 	m.mundo = mundo
 	m.jugador = jugador
 	m.capa = capa
+	m.al_acto = _avisar_acto.bind(m)
 	add_child(m)
 	var ficha: Dictionary = _datos[str(p["tipo"])]
 	if _pesados.has(ficha.id) and _pesados[ficha.id] == null:

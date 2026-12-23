@@ -12,7 +12,7 @@ extends "res://juego3d/combate/criatura_comun.gd"
 ##   contra         cuando le pegan, a veces lo esquiva y contesta
 ##   cubre          si le pegan seguido cierra la guardia y recibe menos
 ##   maestro        si anda tranquilo y ve cerca a un Cangrejo gigante, lo saluda («¡Master!»), se inclina y le muestra lo que sabe
-## Todo lo que pega se ve venir con tiempo de salir caminando. Los ataques los hace solo el cliente que lo maneja (como los demás).
+## Todo lo que pega se ve venir con tiempo de salir caminando. Los decide y dañan solo en el juego que lo maneja; los demás los ven igual.
 ## Los segundos son los de las animaciones (herramientas/cangrejo_clips.py); los sonidos, de cangrejo_boxeador_sonido.py; el modelo y lo
 ## que tira, de cangrejo_juego.py. El Cangrejo gigante, su maestro, pelea con este mismo script agrandado (cangrejo_maestro.gd).
 
@@ -215,6 +215,30 @@ func _empezar(k: String) -> bool:
 	if k == "aparta":
 		_fin = 1.6                                         # el paso para atrás es un bucle corto: que dure lo que dura el salto
 	return true
+
+
+## Lo hizo en el juego que lo maneja: acá quedan las mismas cuentas.
+func _visto(accion: String, _puntos: Array) -> void:
+	_pego = false
+	if ataques.has(accion):
+		_ultimo_esp = accion
+		_espera_de[accion] = float(ataques[accion][2])
+		_pausa = randf_range(1.3, 2.6)
+	elif accion == "contra":
+		_prox_contra = randf_range(7.0, 11.0)
+	elif accion == "cubre":
+		_prox_cubre = randf_range(9.0, 13.0)
+
+
+func acto_red(nombre: String, puntos: Array) -> void:
+	super(nombre, puntos)
+	if nombre == "aparta" and _nombre == nombre:
+		_fin = 1.6
+
+
+## Se prepara más lento de lo que pega, y la perla tiene que llegar.
+func _dura() -> float:
+	return super() + (1.0 if _nombre == "perla" else 0.4)
 
 
 func _pedir_turno() -> void:
@@ -540,7 +564,7 @@ func _girar_cabeza(delta: float) -> void:
 
 ## Adónde van los ojos ahora: al jugador, si lo tiene cerca y no está en otra cosa.
 func _que_mira() -> Vector3:
-	if _que != NADA or (m.replica and _en_pelea()):
+	if _que != NADA or (m.replica and _en_pelea() and not m.ajeno()):
 		return Vector3.INF
 	var j := _jugador()
 	if j == null or _plano(j.global_position - m.global_position).length() > (12.0 if _en_pelea() else 6.5):
@@ -576,7 +600,7 @@ func _paso(accion: String, delta: float) -> void:
 
 ## Nadie lo molesta: ni pelea, ni vuelve corriendo a su lugar, ni está en medio de otra cosa.
 func _tranquilo() -> bool:
-	return m._estado == "paseo" and _que == NADA and not _estatua and m.puede_mover_estados
+	return m._estado == "paseo" and _que == NADA and not _estatua and m.puede_mover_estados and not _en_pelea()
 
 
 func _suyo() -> Node3D:
@@ -712,7 +736,7 @@ func _apartarse(delta: float) -> void:
 	if _t >= 1.25:
 		var q := _sigue
 		_sigue = ""
-		if q != "" and j != null and Engine.get_physics_frames() >= _turno:
+		if q != "" and j != null and not m.replica and Engine.get_physics_frames() >= _turno:
 			_pedir_turno()
 			_espera_de[q] = float(ataques[q][2]) * randf_range(0.85, 1.25)
 			_ultimo_esp = q

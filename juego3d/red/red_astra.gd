@@ -2,6 +2,8 @@ extends "res://juego3d/red/red.gd"
 ## Extiende el transporte existente y conserva los mensajes del protocolo base.
 signal fauna(datos: Dictionary)
 signal premio_fauna(datos: Dictionary)
+## El jugador que maneja a un monstruo compartido empezó con él un ataque especial, o se lo cortaron (op 85): {i, gen, a, x, z, p, de}.
+signal acto_fauna(datos: Dictionary)
 
 signal aventura(datos: Dictionary)
 signal sede(datos: Dictionary)
@@ -44,10 +46,21 @@ func golpear_fauna(i: int, gen: int, dano: int) -> void:
 func danio_fauna(i: int, gen: int, dano: int) -> void:
 	_enviar_dato(77, {"i": i, "gen": gen, "d": dano})
 
+## Un monstruo compartido que manejo yo empezó un ataque especial: el servidor se lo pasa a los que lo tienen cerca y así lo ven todos.
+## acto: cuál ("" = se lo cortaron; "+..." = algo que pasó en ese ataque). dura: segundos en que no se lo puede llevar otro. puntos: lo
+## que hace falta para que salga igual (dónde cae, el azar). corta: no lo manejo yo, pero lo aturdí: le corto el ataque y me lo quedo.
+func avisar_acto(i: int, gen: int, acto: String, dura: float, lugar: Vector3, puntos: Array, corta: bool) -> void:
+	var d := {"i": i, "gen": gen, "a": acto, "s": snappedf(dura, 0.1), "x": snappedf(lugar.x, 0.01), "z": snappedf(lugar.z, 0.01)}
+	if not puntos.is_empty():
+		d.p = puntos
+	if corta:
+		d.corta = true
+	_enviar_dato(84, d)
+
 func _recibir(m: Dictionary) -> void:
 	var md: Dictionary = m.get("match_data", {})
 	var op := int(md.get("op_code", 0))
-	if op != 72 and op != 73 and op != 75 and op != 78 and op != 81 and op != 83:
+	if op != 72 and op != 73 and op != 75 and op != 78 and op != 81 and op != 83 and op != 85:
 		super._recibir(m)
 		return
 	if str(md.get("match_id", "")) != partida_id or en_batalla or not en_mundo:
@@ -65,5 +78,7 @@ func _recibir(m: Dictionary) -> void:
 			aventura.emit(datos)
 		elif op == 72:
 			fauna.emit(datos)
+		elif op == 85:
+			acto_fauna.emit(datos)
 		else:
 			premio_fauna.emit(datos)
