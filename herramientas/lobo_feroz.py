@@ -60,6 +60,7 @@ def materiales(m):
     m.material('Tajo', (0.05, 0.08, 0.10), emis=(0.42, 0.80, 1.0), fuerza=1.15, rug=0.6)                             # el filo del hacha en el aire
     m.material('Alerta', (0.10, 0.02, 0.01), emis=(1.0, 0.035, 0.03), fuerza=1.05, rug=0.6)
     m.material('Nieve', (0.64, 0.65, 0.67), rug=0.9)                                                         # sin luz propia: así conserva el celeste de las sombras
+    m.material('Ventisca', (0.36, 0.42, 0.56), rug=0.9)                                                      # los lobos de nieve: más azules que la nieve, para que se les vea la cara
     m.material('Viento', (0.05, 0.08, 0.10), emis=(0.34, 0.62, 0.95), fuerza=1.0, rug=1.0, alfa=.22)                 # el soplido: deja ver a través
     m.material('Luna', (0.05, 0.08, 0.12), emis=(0.50, 0.78, 1.0), fuerza=1.15, rug=0.6)                             # el aullido y la manada
     m.material('Colmillo', (0.12, 0.12, 0.12), emis=(1.0, 0.97, 0.88), fuerza=1.1, rug=0.6)
