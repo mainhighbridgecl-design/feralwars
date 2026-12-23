@@ -97,6 +97,10 @@ def bordes(T):
 
 class Esculpido(Suave):
     def __init__(s, *a, **k): super().__init__(*a, **k); s.pieles = []
+    def con(s, **k):
+        """Lo que va casi liso, va liso del todo: así las caras comparten sus puntos y el modelo pesa la tercera parte."""
+        if k.get('suav', 0) >= .7: k = {**k, 'suav': 1.0, 'mezcla': 1.0}
+        return super().con(**k)
     def piel(s, P, T, N, col, alfa=1.0, uv=None, uv2=None, peso=None, base=.56, luz=None, horneada=False):
         """Suma una malla ya hecha. col(P, N) -> colores; uv y uv2: f(P, N) -> dos columnas, o un arreglo por esquina de triángulo (uv); luz: 0 a 1 por punto (rincones). horneada: la sombra va en el color (plumas)."""
         s.pieles.append(dict(P=P, T=T, N=N, col=col, alfa=alfa, uv=uv, uv2=uv2, peso=peso, base=base, luz=luz, pieza=s.act, horneada=horneada)); return s
