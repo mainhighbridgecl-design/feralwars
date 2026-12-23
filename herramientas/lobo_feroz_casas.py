@@ -142,10 +142,10 @@ class Pedazo:
         k = (t - s.t0)*120; i = min(len(s.S) - 2, int(k)); f = min(1, k - i); a, b = s.S[i], s.S[i + 1]; return mz(a[0], b[0], f), b[1]
 def temblor(t, i, k): return V(math.sin(t*47 + i*2.1), .5*math.sin(t*53 + i*1.3), math.sin(t*41 + i*.7))*.018*k, ry(.010*k*math.sin(t*44 + i)) @ rx(-.030*k + .012*k*math.sin(t*39 + i*1.7))
 def clips(m, tipo):
-    P = {n: m.piezas[n]['pivote'].copy() for n in m.orden}; az = random.Random(31); S = [n for n in m.orden if n not in ('Casa', 'Piso', 'Luz') and not n.startswith('Brizna')]; m.clip('Quieta_loop', 1.0, lambda t: {n: dict(r=I3) for n in S}, 10)
+    P = {n: m.piezas[n]['pivote'].copy() for n in m.orden}; az = random.Random(31); S = [n for n in m.orden if n not in ('Casa', 'Piso', 'Luz') and not n.startswith('Brizna')]; m.clip('Quieta_loop', 1.0, lambda t: {n: dict(r=I3) for n in S + ['Luz']}, 10); apaga = lambda t, a: dict(r=I3, s=max(.002, 1 - suave((t - a)/.16)))      # la lucecita de adentro se apaga cuando se van las paredes
     TT = 1.6 if tipo != 'ladrillos' else 3.0
     def tiembla(t):
-        k = suave(t/.35)*(1 - suave((t - TT + .45)/.45)); d = {}
+        k = suave(t/.35)*(1 - suave((t - TT + .45)/.45)); d = {'Luz': dict(r=I3)}
         for i, n in enumerate(S):
             x, R = temblor(t, i, k*(1.0 + .9*(P[n][1] > 1.6))); d[n] = dict(r=R, t=x + V(0, .06*k*max(0, math.sin(t*23 + i)) if n.startswith(('Techo', 'Cumb', 'Punta')) else 0, 0))
         return d
@@ -155,7 +155,7 @@ def clips(m, tipo):
         for i, n in enumerate(S):
             p = P[n]; alto = p[1]/3; t0 = .42 + .10*(1.3 - p[2])/2 + az.uniform(0, .10) - .10*n.startswith(('Techo', 'Punta', 'Cumb')); v = V(p[0]*az.uniform(1.6, 3.0) + az.uniform(-.9, .9), az.uniform(2.6, 5.4)*(.7 + .7*alto)/pesa**.5, -az.uniform(5.0, 9.5)/pesa + p[2]*.8); F[n] = Pedazo(p, t0, v, V(az.uniform(-7, 2), az.uniform(-4, 4), az.uniform(-5, 5)), .10 if n.startswith(('Pared', 'Techo')) else .07, az, T)
         def vuela(t):
-            d = {}
+            d = {'Luz': apaga(t, .44)}
             for i, n in enumerate(S):
                 f = F[n]
                 if t < f.t0: x, R = temblor(t, i, 1.5*suave(t/.3)); d[n] = dict(r=R, t=x)
@@ -170,7 +170,7 @@ def clips(m, tipo):
             if n == pri: F[n] = Pedazo(p, .25, V(.12, .1, .9), V(2.2, 0, 0), .10, az, T); continue
             t0 = .95 + .16*(1.3 - p[2])/2.6 + .10*(1.5 - p[1]) + az.uniform(0, .10) + (.10 if n.startswith(('Techo', 'Cumb', 'Chim')) else 0); q = uni(V(p[0], 0, p[2])) if r > .05 else V(0, 0, 1); v = q*az.uniform(.5, 1.7) + V(az.uniform(-.3, .3), az.uniform(-.2, .5), .5); piso = .10 + max(0, .62*(1 - r/1.7))*az.uniform(.4, 1) + (.42*(1 - min(1, abs(p[0])/1.6)) if n.startswith(('Techo', 'Cumb')) else 0); F[n] = Pedazo(p, t0, v, V(q[2]*az.uniform(.5, 2.4), az.uniform(-.8, .8), -q[0]*az.uniform(.5, 2.4)), piso, az, T, tumba=not n.startswith('Techo'))
         def cae(t):
-            d = {}
+            d = {'Luz': apaga(t, 1.02)}
             for i, n in enumerate(S):
                 f = F[n]
                 if t < f.t0: x, R = temblor(t, i, .55*suave((t - .55)/.3)); d[n] = dict(r=R, t=x)

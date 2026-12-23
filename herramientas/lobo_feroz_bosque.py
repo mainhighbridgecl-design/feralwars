@@ -73,14 +73,16 @@ def pino(m, o, h, az, K=6, n=9, nieve=.8):
         m.loft([an(az.uniform(.70, .82), hh*.20 + r*.030, .62), an(.42, hh*.52 + r*.034, .2), an(.12, hh*1.02 + r*.03, 0)], lambda u, k, cc, nn: mz(NI[2], NI[0], .5 + .5*nn[1]), 'Mate', (False, True), jit=.03) if az.random() < nieve else None
         for k in range(0, 2*N, 2):                                                                                     # terrones de nieve en las puntas
             if az.random() < nieve*.62: a, q = ang[k], R_[k]*az.uniform(.62, .86); bola(m, C + V(math.cos(a)*q, hh*.10 + ba[k]*.55 + r*.030, math.sin(a)*q), (r*.105, r*.050, r*.120), NI[0], 'Mate', n=6, filas=(-.8, 0, .8), jit=.03)
+SECTORES = 14                                                                                                  # los pinos van en mallas por sector: la cámara ve un octavo del bosque y lo demás ni se dibuja
+def sector(m, x, z): k = 'Pinos%02d' % (int(SECTORES*((math.atan2(x, z)/(2*math.pi)) % 1.0)) % SECTORES); m.pieza(k, (0, 0, 0)) if k not in m.piezas else m.en(k)
 def pinos(m):
-    az = random.Random(14); L = [(-9.4, -8.0, 9.0), (-12.4, -3.4, 10.4), (-13.2, 3.0, 8.6), (10.2, -10.4, 9.6), (13.2, -4.6, 11.0), (12.8, 2.6, 8.6), (-5.4, -14.5, 11.2), (6.9, -16.8, 10.4), (14.6, 7.6, 7.8), (-14.6, 8.0, 9.0)]; n = 0; m.pieza('Pinos', (0, 0, 0))
-    for x, z, h in L: pino(m, (x, alto(x, z), z), h, az, 11, 11)
+    az = random.Random(14); L = [(-9.4, -8.0, 9.0), (-12.4, -3.4, 10.4), (-13.2, 3.0, 8.6), (10.2, -10.4, 9.6), (13.2, -4.6, 11.0), (12.8, 2.6, 8.6), (-5.4, -14.5, 11.2), (6.9, -16.8, 10.4), (14.6, 7.6, 7.8), (-14.6, 8.0, 9.0)]; n = 0
+    for x, z, h in L: sector(m, x, z); pino(m, (x, alto(x, z), z), h, az, 11, 11)
     P = [(x, z) for x, z, _ in L] + [(-7.4, -7.6), (7.2, -6.4), (2.0, -13.5), (-1.5, -17), (-3.2, -22), (-2.4, -27), (0, -24)]
     while n < 84:
         a, r = az.uniform(0, 6.283), 15 + 34*az.random()**1.2; x, z = r*math.cos(a), r*math.sin(a)
         if camino(x, z) > .02 and abs(z) < 40 or any(math.hypot(x - p, z - q) < 2.9 for p, q in P) or (z > 9 and abs(x) < z*.75): continue
-        n += 1; P.append((x, z)); pino(m, (x, alto(x, z), z), az.uniform(6.5, 12.5), az, 8, 7)
+        n += 1; P.append((x, z)); sector(m, x, z); pino(m, (x, alto(x, z), z), az.uniform(6.5, 12.5), az, 8, 7)
 def cerros(m):
     az = random.Random(5); m.pieza('Cerros', (0, 0, 0))
     for i in range(30):

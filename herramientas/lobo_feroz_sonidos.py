@@ -189,6 +189,15 @@ def hacer(n, D):
     if n not in BUCLES: k = N_(.10); x = x.copy(); x[-k:] *= np.linspace(1, 0, k)**1.5
     return np.tanh(x*1.05)*.92 if np.abs(x).max() > .80 else x
 
+def casa(que, s=1):
+    """Lo que suena alrededor de él y no en sus animaciones: las casas de verdad del escenario y el leñador de paja cuando recibe."""
+    if que == 'Golpe_paja': return ef.mix(ef.golpe_seco(150 + 14*(s % 3), 58, .16, 1.0, 1700)*.55, paso_banda(ruido(N_(.24), s), 1300, 6200)*env(N_(.24), .004, .20)*.30, ef.golpe_seco(330, 180, .05, .8, 2600)*.25)
+    if que == 'Casa_paja': return suma((.30, pajas(1.1, 1.3, s), 1), (.34, bum(.40, 120, s)[:N_(.6)], 1), (.85, pajas(.9, .7, s + 1), 1), (1.40, pajas(.7, .35, s + 2), 1))
+    if que == 'Casa_palos': return suma((.30, palos(12, .35, 1.2, s), 1), (.33, astillas(1.2, s, 10), 1), (.33, bum(.45, 110, s)[:N_(.6)], 1), (1.05, palos(10, .55, .9, s + 1), 1), (1.55, palos(6, .5, .5, s + 2), 1))
+    if que == 'Casa_tiembla': return suma((0, ladrillos(10, 1.1, .45, s), 1), (.2, cruje_t(.9, .5, s), 1))
+    if que == 'Casa_cae': return suma((.25, ladrillos(1, .01, .8, s), 1), (.42, ladrillos(1, .01, .4, s + 1), 1), (.55, cruje_t(.60, .9, s), 1), (.95, ef.mix(ladrillos(16, .55, 1.4, s + 2), bum(.95, 74, s)), 1), (1.15, nieve(.9, 1.0, s), 1), (1.45, ladrillos(12, .7, 1.0, s + 3), 1), (1.60, bum(.6, 62, s + 1), 1), (2.10, ladrillos(5, .6, .55, s + 4), 1), (2.92, ef.mix(ladrillos(1, .01, .55, s + 5), ef.golpe_seco(900, 500, .05, .7, 5000)*.2), 1))
+CASAS = ('Casa_paja', 'Casa_palos', 'Casa_tiembla', 'Casa_cae', 'Golpe_paja')
+
 if __name__ == '__main__':
     sal = sys.argv[1]; os.makedirs(sal, exist_ok=True); D = duraciones()
-    for n in (sys.argv[2:] or SONIDOS): x = hacer(n, D); escribir(x, os.path.join(sal, n + '.wav')); print(f'{n:16s} {len(x)/SR:5.2f} s  pico {np.abs(x).max():.2f}')
+    for n in (sys.argv[2:] or [*SONIDOS, *CASAS]): x = np.tanh(casa(n)*.8) if n in CASAS else hacer(n, D); escribir(x, os.path.join(sal, n + '.wav')); print(f'{n:16s} {len(x)/SR:5.2f} s  pico {np.abs(x).max():.2f}')
