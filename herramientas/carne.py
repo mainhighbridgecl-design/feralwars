@@ -97,9 +97,9 @@ def bordes(T):
 
 class Esculpido(Suave):
     def __init__(s, *a, **k): super().__init__(*a, **k); s.pieles = []
-    def piel(s, P, T, N, col, alfa=1.0, uv=None, uv2=None, peso=None, base=.56, luz=None):
-        """Suma una malla ya hecha. col(P, N) -> colores; uv y uv2: f(P, N) -> dos columnas, o un arreglo por esquina de triángulo (uv); luz: 0 a 1 por punto (rincones)."""
-        s.pieles.append(dict(P=P, T=T, N=N, col=col, alfa=alfa, uv=uv, uv2=uv2, peso=peso, base=base, luz=luz, pieza=s.act)); return s
+    def piel(s, P, T, N, col, alfa=1.0, uv=None, uv2=None, peso=None, base=.56, luz=None, horneada=False):
+        """Suma una malla ya hecha. col(P, N) -> colores; uv y uv2: f(P, N) -> dos columnas, o un arreglo por esquina de triángulo (uv); luz: 0 a 1 por punto (rincones). horneada: la sombra va en el color (plumas)."""
+        s.pieles.append(dict(P=P, T=T, N=N, col=col, alfa=alfa, uv=uv, uv2=uv2, peso=peso, base=base, luz=luz, pieza=s.act, horneada=horneada)); return s
     def prenda(s, c, sube, region, h=.012, espesor=.006, caja=None, **k):
         """Ropa ajustada: la piel de c corrida «sube» hacia afuera (número o f(P)), solo donde region(P) > 0. Devuelve las orillas, alisadas, con su normal."""
         su = sube if callable(sube) else (lambda P: sube); F = lambda P: c(P) - su(P); P, T, N = c.malla(h, campo=F, caja=caja); r = region(P)
@@ -120,7 +120,7 @@ class Esculpido(Suave):
         P, N, C, J, W, U, V2, I = super()._armar(nombres, ix); A = [[P], [N], [C], [J], [W], [U], [V2], [I]]; b = len(P)
         for q in s.pieles:
             p, t, nn = q['P'], q['T'], q['N']; c = np.clip(np.asarray(q['col'](p, nn), float), 0, 1)*q['base']; luz = np.ones(len(p)) if q['luz'] is None else np.asarray(q['luz'], float); uv2 = np.zeros((len(p), 2)) if q['uv2'] is None else np.asarray(q['uv2'](p, nn) if callable(q['uv2']) else q['uv2'], float).copy()
-            if q['alfa'] < .97: c = c*luz[:, None]*(1 - (1 - np.array((1, .94, .9)))*(1 - luz[:, None]))          # en el pelo la sombra va aparte (UV2.x)
+            if q['alfa'] < .97 or q['horneada']: c = c*luz[:, None]*(1 - (1 - np.array((1, .94, .9)))*(1 - luz[:, None]))          # en el pelo la sombra va aparte (UV2.x)
             else: uv2[:, 0] = luz
             if q['peso'] is None: j = np.zeros((len(p), 4), int); j[:, 0] = ix[q['pieza']]; w = np.zeros((len(p), 4)); w[:, 0] = 1
             else:

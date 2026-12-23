@@ -90,11 +90,9 @@ void fragment() {
 			vec4 q = texture(pelo, vec2(UV.x * 1.1, UV.y * 5.0));
 			ALBEDO = c * mix(0.66, 1.22, q.r * 0.7 + q.b * 0.3);
 		}
-		if (grupo > 9.5 && grupo < 10.5) {                          // la tela: trama fina y un velo en el borde, como terciopelo
-			vec2 tr = UV * 190.0;
-			float hi = (0.5 + 0.5 * sin(tr.x)) * (0.5 + 0.5 * sin(tr.y));
-			float finura = clamp(0.35 / max(fwidth(tr.x) + fwidth(tr.y), 0.0001), 0.0, 1.0);
-			ALBEDO = c * mix(1.0, 0.92 + 0.16 * hi, finura);
+		if (grupo > 9.5 && grupo < 10.5) {                          // la tela: apenas una hebra y un velo en el borde, como terciopelo
+			vec4 q = texture(pelo, UV * vec2(5.0, 5.0));
+			ALBEDO = c * mix(0.90, 1.08, q.r * 0.6 + q.b * 0.4);
 			ROUGHNESS = 0.85;
 			SPECULAR = 0.10;
 		}
@@ -164,13 +162,14 @@ void fragment() {
 		if (grupo >= 1.0) { h = clamp(fract(grupo) / 0.9, 0.0, 1.0); m = grupo < 2.0 ? -1.0 : 1.0; }
 		float fino = clamp(0.0030 / max(fwidth(UV.y) * 2.0, 0.00001), 0.0, 1.0);
 		if (h > 0.30 && calidad < 3) {                              // la punta de cada mechón termina en hebras de distinto largo
-			float corta = mix(0.86, 0.62 + 0.36 * azar, fino);
+			float corta = mix(1.01, 0.62 + 0.38 * azar, fino);          // de lejos no se corta: el mechón ya termina en punta
 			if (h > corta) { discard; }
 		}
 		float hebra = mix(0.47, p.r, 0.35 + 0.65 * fino);
 		float claro = grupo >= 1.0 ? 0.0 : smoothstep(-0.0045, 0.0045, m + (azar - 0.5) * 0.026 * fino);
 		float luces = hebra * 0.72 + p.b * 0.28;
-		vec3 col = c * mix(vec3(0.66, 0.59, 0.55), vec3(1.24, 1.22, 1.16), smoothstep(0.05, 0.92, luces));
+		float blanco = smoothstep(0.42, 0.60, min(c.r, min(c.g, c.b)));      // en lo blanco la hebra es gris azulada y suave, no café
+		vec3 col = c * mix(mix(vec3(0.66, 0.59, 0.55), vec3(0.82, 0.85, 0.91), blanco), mix(vec3(1.24, 1.22, 1.16), vec3(1.06), blanco), smoothstep(0.05, 0.92, luces));
 		vec3 cre = mix(CRE0, CRE1, smoothstep(0.05, 0.80, luces));
 		col = mix(col, cre, claro) * sombra * (grupo >= 1.0 ? mix(0.76, 1.12, h) : 1.0);
 		ALBEDO = col;

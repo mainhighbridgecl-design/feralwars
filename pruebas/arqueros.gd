@@ -9,22 +9,32 @@ const PELO_N := preload("res://juego3d/mascotas/zarpamiel/pelo.png")
 func _id() -> String: return "arqueros"
 
 
-func _estatua(ruta: String, donde: Vector3, hacia := 90.0, talla := 1.0) -> Node3D:
-	var doc := GLTFDocument.new()
-	var est := GLTFState.new()
-	doc.append_from_file(ruta, est)
-	var n: Node3D = doc.generate_scene(est)
-	arena.add_child(n)
-	var m := ShaderMaterial.new()
-	m.shader = PIEL_N
-	m.set_shader_parameter("pelo", PELO_N)
-	for q in n.find_children("*", "MeshInstance3D", true, false):
-		q.material_override = m
-		q.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 6, 6))
-	n.global_position = _piso(donde)
-	n.rotation.y = deg_to_rad(hacia)
-	n.scale = Vector3.ONE * talla
-	return n
+## rutas: "a.glb" o varias piezas juntas: "ciervo.glb@0/0/0@0@1;garza.glb@x/y/z@giro@talla". Cada una en su lugar respecto del grupo.
+func _estatua(rutas: String, donde: Vector3, hacia := 90.0, talla := 1.0) -> Node3D:
+	var g := Node3D.new()
+	arena.add_child(g)
+	g.global_position = _piso(donde)
+	g.rotation.y = deg_to_rad(hacia)
+	g.scale = Vector3.ONE * talla
+	for r in rutas.split(";", false):
+		var q := r.split("@")
+		var doc := GLTFDocument.new()
+		var est := GLTFState.new()
+		doc.append_from_file(q[0], est)
+		var n: Node3D = doc.generate_scene(est)
+		g.add_child(n)
+		if q.size() > 1:
+			var p := q[1].split("/")
+			n.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+		if q.size() > 2: n.rotation.y = deg_to_rad(float(q[2]))
+		if q.size() > 3: n.scale = Vector3.ONE * float(q[3])
+		var m := ShaderMaterial.new()
+		m.shader = PIEL_N
+		m.set_shader_parameter("pelo", PELO_N)
+		for x in n.find_children("*", "MeshInstance3D", true, false):
+			x.material_override = m
+			x.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 6, 6))
+	return g
 
 
 func _fotos(carpeta: String, tomas: String) -> void:
@@ -33,7 +43,8 @@ func _fotos(carpeta: String, tomas: String) -> void:
 	sigue = false
 	ast.visible = false
 	_poner([-40, 0, 90], [-30, 0, 90], [])
-	var n := _estatua(OS.get_environment("MODELO"), centro, 90.0)
+	var ta := OS.get_environment("TALLA")
+	var n := _estatua(OS.get_environment("MODELO"), centro, 90.0, float(ta) if ta != "" else 1.0)
 	var k := 0
 	for toma in tomas.split(",", false):
 		var q := toma.split(":")
