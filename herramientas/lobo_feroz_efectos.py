@@ -108,7 +108,7 @@ def efectos(m):
     # el soplido: de largo 1 hacia +Z, con cintas que se enroscan
     for i in range(3):
         esc(m, f'Soplo{i}'); q3 = lambda z, r, n=16: np.array([o + Z*z + (X*math.cos(a) + Y*math.sin(a))*r for a in (2*math.pi*(k + .5)/n for k in range(n))]); R0 = lambda z: .045 + .40*z**.85
-        for f in (1.0, .72): m.loft([q3(z, R0(z)*f) for z in (0, .12, .30, .55, .80, 1.0)], U_, 'Viento', (False, False), jit=0, jit_p=0)
+        if i < 2: m.loft([q3(z, R0(z)*(1.0, .62)[i]) for z in (0, .12, .30, .55, .80, 1.0)], U_, 'Viento', (False, False), jit=0, jit_p=0)
         for k in range(4):
             f0 = 2*math.pi*k/4 + i; z0, z1 = .02 + .06*k, .80 + .06*k; P = []
             for s in np.linspace(0, 1, 22): z = mz(z0, z1, s); a = f0 + 6.5*z; P.append(o + Z*z + (X*math.cos(a) + Y*math.sin(a))*R0(z)*(.95 if k % 2 else .66))
@@ -131,8 +131,8 @@ def efectos(m):
     for i in range(5): lobo_nieve(m, f'Manada{i}', f'ManadaQ{i}', o, .62, az, melena=.75, cuerpo=True)
     fauces(m, o)
     # la luna del aullido
-    esc(m, 'LunaG'); m.loft([np.array([o + V(math.cos(a)*r, math.sin(a)*r, z) for a in np.linspace(0, 2*math.pi, 41)[:-1]]) for r, z in ((1.0, 0), (.985, .02), (.6, .05), (.1, .06))], U_, 'Luna', jit=0, jit_p=0)
-    for x, y, r in ((-.40, .34, .19), (.34, .36, .13), (.13, -.46, .22), (-.47, -.29, .12), (.55, -.08, .14), (-.06, .69, .10)): disco(m, o + V(x, y, .052), Z, r, .004, rgb('#c9ddf5'), 'Nieve', n=13)
+    esc(m, 'LunaG'); m.loft([np.array([o + V(math.cos(a)*r, math.sin(a)*r, z) for a in np.linspace(0, 2*math.pi, 41)[:-1]]) for r, z in ((1.0, 0), (.985, .02), (.6, .05), (.1, .06))], U_, 'LunaC', jit=0, jit_p=0)
+    for x, y, r in ((-.40, .34, .19), (.34, .36, .13), (.13, -.46, .22), (-.47, -.29, .12), (.55, -.08, .14), (-.06, .69, .10)): disco(m, o + V(x, y, .058), Z, r, .005, U_, 'Crater', n=13)
     for r in (1.22, 1.50): m.loft([np.array([o + V(math.cos(a)*q, math.sin(a)*q, -.06) for a in np.linspace(0, 2*math.pi, 41)[:-1]]) for q in (r, .3)], U_, 'Viento', (False, True), jit=0, jit_p=0)
     # la furia: brasas en los ojos y jirones de viento
     for l, sg in (('D', 1), ('I', -1)):
@@ -175,7 +175,7 @@ def libro(m, az):
             c = (.60, .36); ci = lambda r: [(c[0] + r*math.cos(a), c[1] + r*math.sin(a)) for a in np.linspace(0, 2*math.pi, 23)[:-1]]; placas.placa(m, f, region(ci(.33)), du=.2, dv=.2, grosor=.003, alza=.001, col=rgb('#ffd98a'), mat='Pelo', cara_interior=False); q = Polygon([(-a*.32, b*.32) for a, b in LOBO_AULLA]).buffer(0).intersection(Point(0, 0).buffer(.325)); q = max(q.geoms, key=lambda s: s.area) if q.geom_type != 'Polygon' else q; placas.placa(m, f, region([(c[0] + a, c[1] + b) for a, b in q.exterior.coords[:-1]]), du=.2, dv=.2, grosor=.003, alza=.004, col=F5, mat='Pelo', cara_interior=False)
         # tapa de afuera: título en oro (se ve cuando está cerrado)
         fo = lambda x, z, sg=sg: (o + V(sg*x, -.037, z), -Y)
-        if sg < 0: placas.placa(m, fo, franja([(.12, -.70), (1.08, -.70), (1.08, .70), (.12, .70), (.12, -.70)], .035), du=.5, dv=.5, grosor=.006, alza=.004, col=O1, mat='Metal', cara_interior=False); huella(m, lambda x, y: fo(.60 + x, y), .62, 'Metal', .006)
+        if sg < 0: placas.placa(m, fo, [(.10, -.72), (1.10, -.72), (1.10, .72), (.10, .72)], huecos=[[(.15, -.67), (1.05, -.67), (1.05, .67), (.15, .67)]], du=.5, dv=.5, grosor=.006, alza=.004, col=O1, mat='Metal', cara_interior=False); huella(m, lambda x, y: fo(.60 + x, y), .62, 'Metal', .006)
     m.en('LibroA'); m.tubo([o + V(0, -.02, z) for z in (-h - .05, 0, h + .05)], [.045]*3, T2, 'Pelo', n=8)
     for i in range(3): esc(m, f'Pagina{i}', o + Y*.05); M_ = [[(o + V(x*(w - .08), .05 + .10*math.sin(math.pi*x), z), Y) for z in (-h*.98, -h*.3, h*.3, h*.98)] for x in np.linspace(0, 1, 7)]; tela(m, M_, .006, PG, jit=.02)
     for i, (x, z, k) in enumerate(((.72, -.52, .95), (-.78, -.46, 1.15), (.92, .10, .70), (-.98, .14, .78))):          # pinos de cartón que se levantan

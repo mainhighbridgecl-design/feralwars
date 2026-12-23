@@ -97,7 +97,7 @@ class Capa:
 def esqueleto(m, R):
     import importlib; R.ropa_ = importlib.import_module('lobo_feroz_ropa'); R.trofeos = importlib.import_module('lobo_feroz_trofeos'); R.oveja = importlib.import_module('lobo_feroz_oveja'); bipedo.G_ = 9.8/R.ESCALA; bo = R.PLANTA - R.CORVEJON; C = R.trofeos.CASA; C['giro'] = {}
     for n in ('PostigoA', 'PostigoB'): e, nn, sg, ab = C[n]; z = -C['U']*sg; C['giro'][n] = math.atan2(float(np.dot(np.cross(e, z), C['V'])), float(np.dot(e, z)))                                # cuánto gira para cerrarse
-    e = Bipedo(m, R.NOMBRE, R.EJES_MANO, R.EJE_OJO, eje_arma=R.EJES['Hacha'][0], arma=None, centro=(0, 1.15, 0), planta=(0, bo[1], bo[2]), parpado=62, extras=extras(R), rodillas=.26, lado='I')
+    e = Bipedo(m, R.NOMBRE, R.EJES_MANO, R.EJE_OJO, eje_arma=R.EJES['Hacha'][0], arma=None, centro=(0, 1.15, 0), planta=(0, bo[1], bo[2]), parpado=62, extras=extras(R), rodillas=.26, lado='I', codos=15.0)
     e.agarre = {'I': R.EJES['Hacha'][3] - e.P['ManoI']}; e.agarre['D'] = e.agarre['I']*V(-1, 1, 1); e.R = R; e.tic = 0.0; return e
 
 def inercia(m, e, R):

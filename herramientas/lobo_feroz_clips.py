@@ -85,8 +85,8 @@ def copos(t, t0, c, n=8, dura=1.4, sem=4, v=1.0, base=0, sube=.45, e=1.0):
     """Copos que se sueltan y bajan meciéndose."""
     az = random.Random(sem); d = {}
     for i in range(n):
-        a, r, dl = az.uniform(0, TAU), az.uniform(.4, 1.0)*v, az.uniform(0, .10); u = (t - t0 - dl)/dura
-        if 0 < u < 1: q = 1 - (1 - min(1, u*3))**2; d[f'Copo{(base + i) % 14}'] = (np.asarray(c, float) + V(math.cos(a)*r*q + .08*math.sin(7*u + a), sube*q - .8*u*u, math.sin(a)*r*q), ry(a + 2*u) @ rx(1.6*u + a) @ rz(3*u), e*nace(u, .06, .25)*az.uniform(.8, 1.3))
+        a, r, dl, su = az.uniform(0, TAU), az.uniform(.4, 1.0)*v, az.uniform(0, .10), az.uniform(-.25, .35)*v; u = (t - t0 - dl)/dura
+        if 0 < u < 1: q = 1 - (1 - min(1, u*3))**2; d[f'Copo{(base + i) % 14}'] = (np.asarray(c, float) + V(math.cos(a)*r*q + .08*math.sin(7*u + a), (sube + su)*q - .8*u*u, math.sin(a)*r*q), ry(a + 2*u) @ rx(1.6*u + a) @ rz(3*u), e*nace(u, .06, .25)*az.uniform(.8, 1.3))
     return d
 def admira(t, t0, W, pos, dura=.75): u = (t - t0)/dura; return {'Admira': (en_cab(W, pos, 0, .92 + .06*math.sin(math.pi*min(1, u*3)), .10), rz(-.12), nace(u, .12, .2)*(1.45 + .5*campana(u, .12, .12)))} if 0 < u < 1 else {}
 def corazones(t, t0, c, n=3, dura=.9): return {f'Corazon{i}': (np.asarray(c, float) + V(.10*(i - 1) + .05*math.sin(6*u + i), .10 + .42*u, .06*i), ry(.6*math.sin(4*u + i)), nace(u, .15, .3)*(1.0 - .2*i)) for i in range(n) for u in ((t - t0 - .13*i)/dura,) if 0 < u < 1}
@@ -137,9 +137,13 @@ T_GUA = 2.2
 def p_guardia(t):
     """En combate: gruñe agachado, la zarpa enharinada abre y cierra las uñas y la cola va de lado a lado."""
     T = T_GUA; a = TAU*t/T; b = .5 - .5*math.cos(a); w = math.sin(a); p = GU(); mas(p, cadera=(.018*w, -.026*b, .010*w), giro=(0, 2.0*w, 0), torso=(2.0*b, 0, 1.2*w), cabeza=(-2.0*b, -2.2*w, 1.8*w), respira=1.1*b, manoD=(.014*w, .020*b, .016*b, .02*w, 0, .03*w, 0, .04*b, 0, .22*b, *[0]*7), melena=.10*b, cola=(3*b, 13*w, 5*w), boca=2.5*b, labio=(.15*b, .10*b), veleta=gira(t, T, 1, 24, 10), parpadoD=.6*campana(t, 1.50, .09), parpadoI=.6*campana(t, 1.50, .09))
-    merienda(p, t, T); mas(p, ovC=(2, 0, 0)); return p
-def P0(): return p_idle(0.0)
-def G0(): return p_guardia(0.0)
+    merienda(p, t, T); return p
+def _sola(p):
+    """La postura sin lo de Merienda: cada animación se lo vuelve a sumar (si no, quedaría dos veces y pega un saltito al empezar)."""
+    for k in ('ovT', 'ovC', 'ovO', 'ovG'): p[k][:] = 0
+    return p
+def P0(): return _sola(p_idle(0.0))
+def G0(): return _sola(p_guardia(0.0))
 
 # ------------------------------------------------------------------------------ caminar y correr
 T_CAM, A_CAM = 1.36, .30
@@ -175,7 +179,7 @@ def _toc():
     o = con(a, manoI=FR(-.62, 1.30, .60, (.35, -.30, .85), (.2, .8, -.3), .4), cadera=(.03, -.17, -.05), giro=(9, 4, 0), torso=(24, 10, 10), cabeza=(26, -14, 26), orejaD=(16, -10, 30), parpadoD=.62, parpadoI=.42, mirada=(5, -3), **PD(.13, .03, .12)); pw = lambda s: con(o, cadera=(0, -.12, -.04), torso=(20, 8, 0), giro=(7, 4, 0), cabeza=(6, 6, 6*s), **PD(-.02, .03, .03 + .03*s, (.42*s, -.80, .55), (-1, -.30*s, .5), .02), boca=5, parpadoD=.18, parpadoI=.18, cejaD=.18, cejaI=.18, cenoD=-12, cenoI=-12, mirada=(0, 2), orejaD=(-4, 0, 0))
     so = con(a, cabeza=(34, 12, 0), torso=(23, 13, 0), asoma=(.05, 0), boca=9, labio=(0, 0), panza=-.15, manoI=FR(-.62, 1.30, .60, (.35, -.30, .85), (.2, .8, -.3), .4), cenoD=6, cenoI=6); ai = con(so, panza=.55, boca=3, cabeza=(8, 14, 0), torso=(8, 13, 0), asoma=(0, .02), respira=2.0); mi = con(so, boca=2, asoma=(.02, 0), cabeza=(28, 14, 6), parpadoD=.05, parpadoI=.05, cejaD=.2, cejaI=.2); sh = B0(**LI, manoI=mano((-.930, 1.520, .560), (-.60, .35, .70), (-.55, .55, .60), .10, 'R', polo=(1.0, -.7, -.3), pulgar=.05), manoD=mano((.930, 1.520, .560), (.60, .35, .70), (.55, .55, .60), .10, 'R', polo=(1.0, -.7, -.3), pulgar=.05), hombroD=(12, 0), hombroI=(12, 0), cabeza=(2, 0, 9), cejaD=.16, cejaI=.16, cenoD=-8, cenoI=-8, parpadoD=.40, parpadoI=.40)
     def suma(p, t):
-        merienda(p, t, T_TOC, mira=.8*tramo(t, .9, 3.2, .2, .3)); p['post'][:] = 1 - ps(t, 1.10, 1.22)*(1 - ps(t, 2.55, 2.95)); p['ov'][0] = 1 - ps(t, 1.06, 1.18)*(1 - ps(t, 2.65, 3.05)); p['veleta'][0] = gira(t, T_TOC) + 900*ps(t, 4.10, 5.70); q = 1 - (1 - min(1, max(0, (t - 4.08)/.78)))**2.4
+        merienda(p, t, T_TOC, mira=.8*tramo(t, .9, 3.2, .2, .3)); p['post'][:] = 1 - ps(t, 1.10, 1.22)*(1 - ps(t, 2.55, 2.95)); p['ov'][0] = 1 - ps(t, 1.06, 1.18)*(1 - ps(t, 2.65, 3.05)); p['veleta'][0] = gira(t, T_TOC) + 720*ps(t, 4.10, 5.70); q = 1 - (1 - min(1, max(0, (t - 4.08)/.78)))**2.4
         if 0 < q < 1: a_ = math.atan2(.10, 1) + TAU*2*q; p['puerta'][:3] = (math.sin(a_), .10, math.cos(a_))
     return gesto([(.62, a), (1.00, k0), (1.10, k1), (1.22, k0), (1.34, k1), (1.46, k0), (1.58, k1), (1.78, a), (2.10, o), (2.52, con(o, cabeza=(27, -12, 30))), (2.80, pw(1)), (2.98, pw(-1)), (3.16, pw(1)), (3.34, pw(-1)), (3.66, ai), (3.90, ai), (4.06, so), (4.36, so), (4.52, mi), (4.80, mi), (5.06, sh), (5.26, sh)], T_TOC, suma=suma)
 def fx_toc(t, W, pos): e, R = E_['e'], E_['R']; c = pos['Puerta'] + W['Puerta'] @ (-R.trofeos.PUERTA['up']*.02 + R.trofeos.PUERTA['n']*.04); n = W['Puerta'] @ R.trofeos.PUERTA['n']; return junta(tocs(t, G_TOC, c, n), soplo(t, 4.04, 4.34, W, pos, .55, .32), copos(t, 4.10, c, 4, 1.0, 5, .4, 0, .2, .7))
@@ -220,12 +224,12 @@ def fx_cuento(t, W, pos):
 T_SIE = 8.2
 def _siesta():
     """Se pone el gorro de la abuela y se duerme apoyado en el hacha. Ronca tan fuerte que da vuelta la veleta y Merienda cierra los postigos. Hasta que se le resbala el mango."""
-    cp = B0(**LI, capucha=0, manoI=mano((-.420, 2.560, .160), (.60, .60, .20), (.40, -.40, .60), .5, 'R', polo=(1.0, .1, -.5)), cabeza=(6, -6, 0), parpadoD=.50, parpadoI=.50, cenoD=-6, cenoI=-6); ap = hacha((-.300, 1.835, .620), (-.03, -1, .03), (-.85, 0, .55), ug=-.60, uq=-.60, u2=-.72, d=(.55, -.15, .80), d2=(-.70, -.10, .70), polo=(1.0, -.5, -.3), polo2=(1.0, -.5, -.3)); s = B0(capucha=0, gorroK=1, **ap, cadera=(-.05, -.09, .10), giro=(10, -4, 0), torso=(17, -4, 0), cabeza=(24, -6, 12), parpadoD=1, parpadoI=1, cenoD=-6, cenoI=-6, orejaD=(20, 26, 0), orejaI=(16, 22, 0), pieD=pie(.120, 0, .02, 0, 22), pieI=pie(-.060, 0, -.12, 12, -12), cola=(-6, 0, 0))
+    cp = B0(**LI, capucha=0, manoI=mano((-.420, 2.560, .160), (.60, .60, .20), (.40, -.40, .60), .5, 'R', polo=(1.0, .1, -.5)), cabeza=(6, -6, 0), parpadoD=.50, parpadoI=.50, cenoD=-6, cenoI=-6); ap = hacha((-.300, 1.835, .620), (-.03, -1, .03), (-.85, 0, .55), ug=-.60, uq=-.60, u2=-.72, d=(.55, -.15, .80), d2=(-.70, -.10, .70), polo=(.45, -1.0, -.2), polo2=(.45, -1.0, -.2)); s = B0(capucha=0, gorroK=1, **ap, cadera=(-.05, -.09, .10), giro=(10, -4, 0), torso=(17, -4, 0), cabeza=(24, -6, 12), parpadoD=1, parpadoI=1, cenoD=-6, cenoI=-6, orejaD=(20, 26, 0), orejaI=(16, 22, 0), pieD=pie(.120, 0, .02, 0, 22), pieI=pie(-.060, 0, -.12, 12, -12), cola=(-6, 0, 0))
     y1 = con(cp, capucha=0, gorroK=1, manoI=FR(), boca=34, lengua=(.3, 0), cabeza=(-16, 0, 6), torso=(2, 0, 0), parpadoD=1, parpadoI=1, respira=2.4, orejaD=(-20, 10, 0), orejaI=(-20, 10, 0)); ax2 = hacha((-.700, 1.600, .760), (.40, -.90, .10), (-.80, -.3, .55), ug=-.60, uq=-.60, d=(.55, -.15, .80), polo=(1.0, -.5, -.3)); r = con(s, **{**ax2, 'manoD': mano((.300, 1.400, .900), (-.8, .4, .2), (-.2, -.6, .8), .3, 'R', polo=(1.0, -.3, -.3))}, cadera=(-.12, -.22, .22), torso=(30, 6, -10), giro=(16, 0, -10), cabeza=(34, 0, 20)); w = B0(capucha=0, gorroK=1, cadera=(0, .02, -.06), torso=(-6, 0, 0), giro=(-2, 0, 0), cabeza=(-8, 0, 0), ojo=1.06, parpadoD=-.12, parpadoI=-.12, cejaD=.30, cejaI=.30, cenoD=-6, cenoI=-6, melena=1.1, orejaD=(-8, 0, 0), orejaI=(-8, 0, 0), boca=16, cola=(44, 0, 0), manoD=mano((.880, 1.520, .660), (.3, .6, .6), (.35, .30, .9), .05, 'R', polo=(1.0, -.4, -.4), pulgar=.05))
     def suma(p, t):
         k = tramo(t, 2.0, 5.95, .6, .06); f = (t - 2.35)/1.20; q = f % 1.0; ent = suave(q/.46) if q < .46 else 1 - suave((q - .46)/.40); so = max(0, math.sin(math.pi*min(1, max(0, (q - .48)/.46)))) if f > 0 else 0; mas(p, torso=(-5*ent*k, 0, 0), respira=3.0*ent*k, panza=.55*ent*k, cabeza=(-6*ent*k, 0, 0), boca=(3 + 5*so)*k, labio=(.8*so*k*(.5 + .5*math.sin(t*70)),)*2, nariz=5*math.sin(t*60)*ent*k)
-        merienda(p, t, T_SIE); z = ps(t, 3.58, 3.70)*(1 - ps(t, 6.2, 6.5)); p['post'][:] = 1 - z; p['ov'][0] = 1 - ps(t, 3.52, 3.66)*(1 - ps(t, 6.35, 6.7)); gi = sum(ps(t, 2.35 + 1.2*i + .56, 2.35 + 1.2*i + 1.5) for i in range(3)); p['veleta'][0] = gira(t, T_SIE)*(1 - k) + 540*gi; p['gorroK'][0] = ps(t, .92, 1.00)*(1 - ps(t, 7.28, 7.36)); p['capucha'][0] = 1 - ps(t, .42, .60)*(1 - ps(t, 7.42, 7.62))
-    return gesto([(.50, con(cp, capucha=1, manoI=mano((-.360, 2.500, .200), (.60, .60, .20), (.40, -.40, .60), .8, 'R', polo=(1.0, .1, -.5)))), (.95, cp), (1.30, y1), (1.66, con(P0(), **LI, capucha=0, boca=14, cabeza=(-4, 0, 4), parpadoD=.8, parpadoI=.8)), (1.76, con(P0(), capucha=0, boca=8, parpadoD=.8, parpadoI=.8)), (2.22, s), (5.80, s), (6.02, r), (6.12, con(r, cadera=(-.14, -.27, .26), cabeza=(38, 0, 24))), (6.26, w), (6.60, con(w, **LI)), (6.82, con(w, **LI, cabeza=(-4, 44, 0), boca=5, melena=.6)), (7.08, con(w, **LI, cabeza=(-4, -44, 0), boca=0, melena=.3)), (7.32, con(cp, capucha=0, gorroK=1, parpadoD=.35, parpadoI=.35)), (7.58, con(cp, capucha=1))], T_SIE, suma=suma)
+        merienda(p, t, T_SIE); z = ps(t, 3.58, 3.70)*(1 - ps(t, 6.2, 6.5)); p['post'][:] = 1 - z; p['ov'][0] = 1 - ps(t, 3.52, 3.66)*(1 - ps(t, 6.35, 6.7)); gi = sum(ps(t, 2.35 + 1.2*i + .56, 2.35 + 1.2*i + 1.5) for i in range(3)); p['veleta'][0] = gira(t, T_SIE)*(1 - k) + 360*gi; p['gorroK'][0] = ps(t, .92, 1.00)*(1 - ps(t, 7.28, 7.36)); p['capucha'][0] = 1 - ps(t, .42, .60)*(1 - ps(t, 7.42, 7.62))
+    return gesto([(.32, con(P0(), **LI, manoI=FR(-1.180, 2.020, .560, (.30, .60, .60)), cabeza=(4, -3, 0))), (.50, con(cp, capucha=1, manoI=mano((-.360, 2.500, .200), (.60, .60, .20), (.40, -.40, .60), .8, 'R', polo=(1.0, .1, -.5)))), (.95, cp), (1.30, y1), (1.66, con(P0(), **LI, capucha=0, boca=14, cabeza=(-4, 0, 4), parpadoD=.8, parpadoI=.8)), (1.76, con(P0(), capucha=0, boca=8, parpadoD=.8, parpadoI=.8)), (2.22, s), (5.80, s), (6.02, r), (6.12, con(r, cadera=(-.14, -.27, .26), cabeza=(38, 0, 24))), (6.26, w), (6.60, con(w, **LI)), (6.82, con(w, **LI, cabeza=(-4, 44, 0), boca=5, melena=.6)), (7.08, con(w, **LI, cabeza=(-4, -44, 0), boca=0, melena=.3)), (7.32, con(cp, capucha=0, gorroK=1, parpadoD=.35, parpadoI=.35)), (7.54, con(cp, capucha=1)), (7.72, con(P0(), **LI, manoI=FR(-1.200, 2.000, .580, (-.10, .30, .85))))], T_SIE, suma=suma)
 def fx_siesta(t, W, pos):
     d = {}
     for i in range(3): s0 = 2.35 + 1.2*i + .56; d.update(soplo(t, s0, s0 + .42, W, pos, .75, .30, dire=W['Cabeza'] @ V(0, -.45, 1)))
@@ -249,7 +253,7 @@ def _rascar():
     H = lambda y, z=0: hacha((-.330, 2.560 + y, -.300 + z), (.22, -.96, -.16), (.10, .10, 1), ug=-.10, uq=0, d=(.40, .35, -.75), polo=(1.0, .55, -.2)); a = B0(**H(.06), cabeza=(-6, 8, 12), torso=(4, 6, 6), giro=(0, 8, -3), cadera=(-.08, -.02, 0), parpadoD=.60, parpadoI=.60, cenoD=-10, cenoI=-10, orejaD=(12, 18, 0), orejaI=(12, 18, 0), pieD=pie(.110, 0, .120, 20, 18), pieI=pie(-.020, 0, -.02, 0, -12)); g = con(a, feliz=1, boca=13, lengua=(.95, .75), cabeza=(-13, 10, 18), cejaD=.16, cejaI=.16); st = con(a, **H(.04), feliz=0, parpadoD=-.05, parpadoI=-.05, boca=6, lengua=(.5, .5), cabeza=(0, 0, 0), torso=(2, 0, 0), ojo=1.03, cejaD=.16, cejaI=.16, orejaD=(-4, 0, 0), orejaI=(-4, 0, 0)); co = B0(cabeza=(-4, 0, 0), torso=(-2, 0, 0), cenoD=16, cenoI=16, parpadoD=.42, parpadoI=.42, manoD=mano((.220, 1.900, .980), (-.4, .8, -.2), (-.65, .35, -.1), .85, 'R', polo=(1.0, -.6, .1)), boca=7)
     def suma(p, t):
         k = tramo(t, .95, 3.02, .25, .05); q = math.sin(TAU*t*3.1); y = .075*q*k; p['manoI'][1] += y; mas(p, torso=(1.5*q*k, 0, 1.2*q*k)); z = tramo(t, 1.35, 3.02, .15, .03)*(.5 + .5*math.sin(TAU*t*6.2)); p['pieD'][3] += 34*z; p['pieD'][1] += .05*z; p['cola'][1] += 24*math.sin(TAU*t*3.1)*k; merienda(p, t, T_RAS, mira=.9*tramo(t, 1.2, 3.4, .3, .3), contenta=float(1.5 < t < 3.6)); p['veleta'][0] = gira(t, T_RAS)
-    return claves([(0, P0()), (.50, con(a, **hacha((-.700, 2.350, .250), (-.20, .75, -.40), (-.6, .1, .7), ug=-.10, uq=0, d=(.20, .30, .75), polo=(1.0, -.1, -.4)))), (.90, a), (1.35, g), (2.98, g), (3.06, st), (3.42, st), (3.60, con(st, cabeza=(0, 30, 0), mirada=(6, 0))), (3.95, con(B0(), cabeza=(-2, 0, 0))), (4.18, co), (4.28, con(co, boca=0)), (4.38, co), (4.55, con(co, boca=0)), (T_RAS, P0())], suma=suma)
+    return claves([(0, P0()), (.50, con(a, **hacha((-.700, 2.350, .250), (-.20, .75, -.40), (-.6, .1, .7), ug=-.10, uq=0, d=(.20, .30, .75), polo=(1.0, -.1, -.4)))), (.90, a), (1.35, g), (2.98, g), (3.06, st), (3.42, st), (3.56, con(st, cabeza=(0, 30, 0), mirada=(6, 0))), (3.76, con(st, **hacha((-.860, 2.360, .300), (-.25, .72, -.30), (-.6, .1, .7), ug=-.10, uq=0, d=(.20, .30, .75), polo=(1.0, -.1, -.4)), cabeza=(0, 12, 0))), (4.00, con(B0(), cabeza=(-2, 0, 0))), (4.18, co), (4.28, con(co, boca=0)), (4.38, co), (4.55, con(co, boca=0)), (T_RAS, P0())], suma=suma)
 def fx_rascar(t, W, pos): d = {}; [d.update(polvo(t, 1.42 + .1613*2*i, V(.42, .04, .28), 2, .45, .3, base=2*(i % 5), abre=.3)) for i in range(5)]; return junta(d, brillo(t, 4.66, boca_(W, pos, .72, -.18), 0, .5, .25))
 
 T_OLF = 5.4
@@ -267,7 +271,7 @@ def fx_olfatear(t, W, pos):
 T_PAL = 4.8
 def _palillo():
     """Usa la punta del hacha de escarbadientes. Tenía un ladrillo."""
-    H = lambda dx=0, dy=0: hacha((-.560 + dx, 1.420 + dy, .930), (.36, .90, .22), (-1, .30, .30), ug=.30, uq=.30, u2=-.30, d=(.55, .10, .80), d2=(-.70, .10, .70), polo=(1.0, -.6, -.3), polo2=(1.0, -.6, -.3)); a = B0(**H(), cabeza=(-6, -18, -16), torso=(6, -4, 0), boca=26, labio=(.2, 1.0), parpadoD=.50, parpadoI=.20, cenoD=-4, cenoI=12, mirada=(-3, -7), lengua=(0, 0)); b = con(a, **H(.035, .040), cabeza=(-8, -20, -18)); y = con(a, **H(.10, -.10), cabeza=(-12, -6, -4), boca=33, parpadoD=.05, parpadoI=.05, cejaD=.2, cejaI=.2); m_ = B0(cabeza=(12, -30, 0), mirada=(-3, -6), cejaD=.16, cejaI=.04, parpadoD=.18, parpadoI=.40, cenoD=-2, cenoI=10); g = B0(cabeza=(0, 4, -4), labio=(1, 1), parpadoD=.34, parpadoI=.34, cejaD=.10, cejaI=.10)
+    H = lambda dx=0, dy=0: hacha((-.560 + dx, 1.420 + dy, .930), (.36, .90, .22), (-1, .30, .30), ug=.30, uq=.30, d=(.55, .10, .80), polo=(1.0, -.6, -.3)); a = B0(**H(), manoD=mano((.700, 1.190, .150), (.10, .55, -.80), (-.55, -.45, .55), .35, 'R', polo=(1.0, 0, -.55)), cabeza=(-6, -18, -16), torso=(6, -4, 0), boca=26, labio=(.2, 1.0), parpadoD=.50, parpadoI=.20, cenoD=-4, cenoI=12, mirada=(-3, -7), lengua=(0, 0)); b = con(a, **H(.035, .040), cabeza=(-8, -20, -18)); y = con(a, **H(.10, -.10), cabeza=(-12, -6, -4), boca=33, parpadoD=.05, parpadoI=.05, cejaD=.2, cejaI=.2); m_ = B0(cabeza=(12, -30, 0), mirada=(-3, -6), cejaD=.16, cejaI=.04, parpadoD=.18, parpadoI=.40, cenoD=-2, cenoI=10); g = B0(cabeza=(0, 4, -4), labio=(1, 1), parpadoD=.34, parpadoI=.34, cejaD=.10, cejaI=.10)
     def suma(p, t): merienda(p, t, T_PAL, mira=.6*tramo(t, .8, 3.0, .3, .3)); p['veleta'][0] = gira(t, T_PAL)
     K = [(0, P0()), (.60, a)]
     for i in range(4): K += [(.85 + .30*i, b), (1.00 + .30*i, a)]
@@ -290,9 +294,16 @@ def clips(e, R):
          ('Toc_toc', T_TOC, _toc(), fx_toc, 30, II), ('Para_despues', T_DES, _despues(), fx_despues, 30, II), ('Cuento', T_CUE, _cuento(), fx_cuento, 30, II), ('Siesta', T_SIE, _siesta(), fx_siesta, 30, II), ('Harina', T_HAR, _harina(), fx_harina, 30, II), ('Rascarse', T_RAS, _rascar(), fx_rascar, 30, II), ('Olfatear', T_OLF, _olfatear(), fx_olfatear, 30, II), ('Palillo', T_PAL, _palillo(), fx_palillo, 30, II)]
     try: import lobo_feroz_pelea as K; L += K.clips()
     except ImportError: pass
-    def con_humo(f, T):
-        h = humito(T); return (lambda t, W, pos: junta(h(t, W, pos), f(t, W, pos))) if f else h
-    return [(n, T, T_(f, T), con_humo(fx, T), fps, u) for n, T, f, fx, fps, u in L]
+    def con_humo(f, T, corta):
+        """El humo de la chimenea sigue siempre; lo demás se apaga antes de que termine la animación (corta): nada queda en el aire."""
+        h = humito(T)
+        if f is None: return h
+        def g(t, W, pos):
+            d = f(t, W, pos); k = 1 - suave((t - T + .20)/.15) if corta else 1.0
+            if k < 1: d = {n: (x, R, np.asarray(s, float)*k) for n, (x, R, s) in d.items()}
+            return junta(h(t, W, pos), d)
+        return g
+    return [(n, T, T_(f, T), con_humo(fx, T, not n.endswith('_loop') and n != 'Muerte'), fps, u) for n, T, f, fx, fps, u in L]
 
 class Tieso:
     """Para las estelas basta el esqueleto, sin tela ni pelo."""

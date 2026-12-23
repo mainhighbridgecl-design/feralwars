@@ -42,7 +42,7 @@ H0, H1, H2 = (rgb(c) for c in ('#fffaf0', '#f0e2c2', '#c9b288'))                
 U0, U1, U2 = (rgb(c) for c in ('#5b5f6e', '#2a2c38', '#101219'))                                                      # uñas, nariz y pupila
 K0, K1 = rgb('#d98f8b'), rgb('#9c5560')                                                                               # rosado de las orejas y las almohadillas
 BOCA, LENGUA, ENCIA = rgb('#4e0c1c'), rgb('#e8566c'), rgb('#a02a40')
-LUCES = ('Ojo', 'Iris', 'IrisLuz', 'Brillo', 'Luz', 'Fuego', 'Chispa', 'Sol', 'Tajo', 'Alerta', 'Viento', 'Luna', 'Colmillo')
+LUCES = ('Ojo', 'Iris', 'IrisLuz', 'Brillo', 'Luz', 'Fuego', 'Chispa', 'Sol', 'Tajo', 'Alerta', 'Viento', 'Luna', 'Colmillo', 'LunaC', 'Crater')
 
 
 def materiales(m):
@@ -63,6 +63,7 @@ def materiales(m):
     m.material('Viento', (0.05, 0.08, 0.10), emis=(0.34, 0.62, 0.95), fuerza=1.0, rug=1.0, alfa=.22)                 # el soplido: deja ver a través
     m.material('Luna', (0.05, 0.08, 0.12), emis=(0.50, 0.78, 1.0), fuerza=1.15, rug=0.6)                             # el aullido y la manada
     m.material('Colmillo', (0.12, 0.12, 0.12), emis=(1.0, 0.97, 0.88), fuerza=1.1, rug=0.6)
+    m.material('LunaC', (0.02, 0.02, 0.03), emis=(0.74, 0.82, 0.92), fuerza=1.0, rug=1.0); m.material('Crater', (0.02, 0.02, 0.03), emis=(0.40, 0.55, 0.80), fuerza=1.0, rug=1.0)                # la luna del aullido, para que se le vean las manchas
 
 
 # ------------------------------------------------------------------------------ pelo

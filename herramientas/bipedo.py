@@ -61,11 +61,13 @@ def mezcla(p, q, w): return {a: p[a]*(1 - w) + q[a]*w for a in p}
 
 # ------------------------------------------------------------------------------ esqueleto
 class Bipedo:
-    def __init__(s, m, raiz, ejes_mano, ejes_ojo, eje_arma=None, arma=None, centro=(0, .80, 0), planta=(0, -.135, .135), parpado=64, extras=None, rodillas=.30, lado='D', corva=False):
+    def __init__(s, m, raiz, ejes_mano, ejes_ojo, eje_arma=None, arma=None, centro=(0, .80, 0), planta=(0, -.135, .135), parpado=64, extras=None, rodillas=.30, lado='D', corva=False, codos=None):
         """ejes_mano, ejes_ojo: EJES_MANO y EJE_OJO del modelo; eje_arma: hacia dónde sale el arma de la mano D; centro: punto alrededor del que gira
         raiz_g; planta: del tobillo a la bola del pie; parpado: grados que baja el párpado para cerrarse; lado: la mano que lleva el arma; corva:
-        patas de ave, la articulación que se ve dobla hacia atrás."""
-        s.m, s.raiz, s.arma, s.centro, s.planta, s.par, s.extras, s.rod, s.ojos = m, raiz, arma, np.array(centro, float), np.array(planta, float), parpado, extras, rodillas, ejes_ojo; s.lado, s.corva = lado, corva
+        patas de ave, la articulación que se ve dobla hacia atrás; codos: a cuántos radianes por segundo puede girar como mucho un codo o una rodilla
+        alrededor de su línea (None: sin tope). Con tope nunca se dan vuelta de un cuadro a otro, y las rodillas doblan siempre hacia adelante de la
+        pata, también estirada hacia atrás en un galope."""
+        s.m, s.raiz, s.arma, s.centro, s.planta, s.par, s.extras, s.rod, s.ojos = m, raiz, arma, np.array(centro, float), np.array(planta, float), parpado, extras, rodillas, ejes_ojo; s.lado, s.corva = lado, corva; s.codos, s._mem, s._dt, s._apura = codos, {}, None, 0.0
         s.P = {n: m.piezas[n]['pivote'].copy() for n in m.orden}; s.padre = {n: m.piezas[n]['padre'] for n in m.orden}; P = s.P; s.br, s.pi, s.ma = {}, {}, {}
         for l, sg in (('D', 1), ('I', -1)):
             for dic, nn in ((s.br, ('Brazo', 'Antebrazo', 'Mano')), (s.pi, ('Muslo', 'Canilla', 'Pie'))):
@@ -78,6 +80,16 @@ class Bipedo:
         """Dos huesos de S a T; devuelve codo, punta y la normal del plano."""
         d = T - S; D = float(np.linalg.norm(d)); u = d/max(D, 1e-6); D = min(D, (a + b)*.9975); D = max(D, abs(a - b) + .03)
         x = (a*a - b*b + D*D)/(2*D); h = math.sqrt(max(0.0, a*a - x*x)); q = uni(polo - u*np.dot(polo, u)); return S + u*x + q*h, S + u*D, cruz(u, q)
+
+    def _codo(s, k, S, T, polo, M):
+        """Hacia dónde sale el codo (o la rodilla) k: busca el polo sin dar saltos. M: el giro de la pieza de la que cuelga, para que la memoria vaya con el cuerpo."""
+        d = uni(T - S); q = polo - d*np.dot(polo, d); n = float(np.linalg.norm(q)); r = n/max(1e-9, float(np.linalg.norm(polo))); h = q/n if n > 1e-6 else marco(d)[1]
+        if s._dt:
+            if k in s._mem:
+                h0 = M @ s._mem[k]; h0 = h0 - d*np.dot(h0, d)
+                if np.linalg.norm(h0) > 1e-3: h0 = uni(h0); fi = math.atan2(float(np.dot(cruz(h0, h), d)), float(np.dot(h0, h))); lim = s.codos*s._dt*(min(1.0, r*2.5) + 3*s._apura); fi = max(-lim, min(lim, fi*(1 - math.exp(-34*s._dt*(1 + 6*s._apura))))); h = h0*math.cos(fi) + cruz(d, h0)*math.sin(fi)
+            s._mem[k] = M.T @ h
+        return h
 
     def resolver(s, p):
         P, pad, o = s.P, s.padre, {}; W, pos = {None: I3}, {None: np.zeros(3)}
@@ -108,7 +120,7 @@ class Bipedo:
             T_ /= ac; B, m_ = s.br[l], s.ma[l]
             n = 'Hombro' + l; h0 = pos['Torso'] + W['Torso'] @ (P['Brazo' + l] - P['Torso']); v = W['Torso'].T @ (T_ - h0); re = (B['a'] + B['b']); su, ad = p['hombro' + l]          # la clavícula acompaña a la mano
             poner(n, giro(y=-sg*np.clip(v[2]/re*16 + ad, -30, 34), z=sg*np.clip((v[1]/re + .35)*17 + su, -14, 34)), (0, max(0, v[1])*.10, 0)); S = pos[n] + W[n] @ (P['Brazo' + l] - P[n])
-            polo = W['Torso'] @ (q[13:16]*V(sg, 1, 1)); E, F, N = s.dos(S, T_, B['a'], B['b'], polo); RA = M_(E - S, N) @ B['A'].T; RB = M_(F - E, N) @ B['B'].T
+            polo = W['Torso'] @ (q[13:16]*V(sg, 1, 1)); polo = s._codo('B' + l, S, T_, polo, W['Torso']) if s.codos else polo; E, F, N = s.dos(S, T_, B['a'], B['b'], polo); RA = M_(E - S, N) @ B['A'].T; RB = M_(F - E, N) @ B['B'].T
             poner('Brazo' + l, W[n].T @ RA); poner('Antebrazo' + l, RA.T @ RB); a, d = R_ @ uni(q[3:6]), R_ @ uni(q[6:9]); RM = M_(a, cruz(d, a)) @ m_['M'].T; poner('Mano' + l, RB.T @ RM)
             c, pu = float(q[9]), float(q[16]); ax = -sg*m_['s']; poner('Dedos' + l, eje_giro(ax, math.radians(82*c - 6))); poner('Puntas' + l, eje_giro(ax, math.radians(92*c - 4))); poner('Pulgar' + l, eje_giro(m_['d'], math.radians(sg*(46*pu - 6))) @ eje_giro(ax, math.radians(26*pu)))
         if s.arma: poner(s.arma, eje_giro(s.ma[s.lado]['n'], math.radians(f('arma'))))
@@ -117,7 +129,9 @@ class Bipedo:
             x, y, z, ta, gi, inc, de, su = p['pie' + l]; B = s.pi[l]; K0 = P['Pie' + l]; Ry = ry(math.radians(gi)); bo = s.planta; b_ = Ry @ bo; Rf = Ry @ rx(math.radians(ta)); T_ = r0 + R0 @ (K0 + np.array([x, y, z]) + b_ - Rf @ bo); RP = R0 @ Rf @ rx(math.radians(inc))
             S = pos['Cadera'] + W['Cadera'] @ (P['Muslo' + l] - P['Cadera'])
             if su > 0: T2 = pos['Cadera'] + W['Cadera'] @ (K0 + np.array([x, y, z]) - P['Cadera']); T_ = mz(T_, T2, su); RP = mezcla_giro(RP, W['Cadera'] @ Ry @ rx(math.radians(inc)), su)
-            polo = mezcla_giro(R0, W['Cadera'], .6) @ np.array([sg*(s.rod + .012*gi*sg*(-1 if s.corva else 1)), .10, -1.0 if s.corva else 1.0]); E, F, N = s.dos(S, T_, B['a'], B['b'], polo); RA = M_(E - S, N) @ B['A'].T; RB = M_(F - E, N) @ B['B'].T
+            Mp = mezcla_giro(R0, W['Cadera'], .6); polo = Mp @ np.array([sg*(s.rod + .012*gi*sg*(-1 if s.corva else 1)), .10, -1.0 if s.corva else 1.0])
+            if s.codos: polo = s._codo('P' + l, S, T_, cruz(uni(T_ - S), Mp[:, 0])*(-1 if s.corva else 1) + Mp @ np.array([sg*(s.rod + .012*gi*sg*(-1 if s.corva else 1)), .0, .0]), Mp)
+            E, F, N = s.dos(S, T_, B['a'], B['b'], polo); RA = M_(E - S, N) @ B['A'].T; RB = M_(F - E, N) @ B['B'].T
             poner('Muslo' + l, W['Cadera'].T @ RA); poner('Canilla' + l, RA.T @ RB); poner('Pie' + l, RB.T @ RP); poner('Garra' + l, rx(math.radians(-ta*.92 + de)))
         for l in 'DI': poner('Equis' + l, e=max(.002, f('equis'))); poner('Feliz' + l, e=max(.002, f('feliz')))
         if s.extras: s.extras(s, p, poner, o, W, pos)
@@ -167,6 +181,7 @@ class Inercia:
         n, v, hz, ze, lim, aire, peso, r = zip(*L); v = np.array(v, float); om = TAU*np.array(hz, float); pe = np.array(hz, float) == 0; ze = np.array(ze, float)
         return dict(n=n, v=v, L=np.linalg.norm(v, axis=1), k=om**2, c=np.where(pe, ze, 2*ze*om), pe=pe, lim=np.radians(lim), aire=np.array(aire, float), peso=np.array(peso, float), r=np.array(r, float), q=None, u=None, q0=None)
     def reinicia(s):
+        s.e._mem = {}
         for g in s.niv: g['q'] = None
         for c in s.cadenas: c.reinicia()
         for q in s.panos: q.reinicia()
@@ -184,7 +199,7 @@ class Inercia:
         g['u'] = np.clip((q2 - g['q'])/dt, -60, 60); g['u'][b] *= .7; g['q'] = q2; return lleva_n(d, w) @ Wt
 
     def paso(s, p, dt):
-        e = s.e; P, pad = e.P, e.padre; o, W, pos = e.resolver(p); vi = W[e.raiz] @ np.array([0, .10*abs(float(p['viento'][0])), -float(p['viento'][0])]); n_ = max(1, int(round(dt/s.DT))); h = dt/n_
+        e = s.e; P, pad = e.P, e.padre; e._dt = dt; o, W, pos = e.resolver(p); e._dt = None; vi = W[e.raiz] @ np.array([0, .10*abs(float(p['viento'][0])), -float(p['viento'][0])]); n_ = max(1, int(round(dt/s.DT))); h = dt/n_
         def piv(n): pa = pad[n]; return pos[pa] + W[pa] @ (P[n] - P[pa] + (np.asarray(o[n]['t'], float) if n in o and 't' in o[n] else 0))
         for g in s.niv:
             Wp = np.array([W[pad[n]] for n in g['n']]); x = np.array([piv(n) for n in g['n']]); R = np.array([o[n]['r'] if n in o else I3 for n in g['n']])
@@ -277,8 +292,9 @@ def hornear(m, e, ine, nombre, T, f, fps=30, fx=None, escala=1.0, sigue=False, l
         else: r = ine.paso(f(0.0), dt)
         out = [fin(0.0, r)]
         for i in range(k*sub):
-            t = (i + 1)/(k*sub)*T; r = ine.paso(f(t), dt)
+            t = (i + 1)/(k*sub)*T; e._apura = suave((t - T + .30)/.22) if llega else 0.0; r = ine.paso(f(t), dt)              # al final los codos se apuran: tienen que llegar a su lugar
             if (i + 1) % sub == 0: out.append(fin(t, r))
+        e._apura = 0.0
     if fx:                                                        # lo escondido espera quieto donde se va a encender: si no, entra volando desde su reposo
         for n in {n for o in out for n in o if n not in e.fijas}:
             on = [i for i, o in enumerate(out) if n in o]
