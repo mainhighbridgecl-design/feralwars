@@ -58,18 +58,25 @@ def capsula(a, b, ra, rb=None): """De a hasta b, con radio ra en a y rb en b."""
 
 
 class Pano:
-    def __init__(s, plano, gravedad=24.5, aire=5.0, freno=.9, roce=.35, piso=.012, iter=14, sub=2, doblez=.10, sesgo=.45, agarrados=None):
-        """agarrados: nudos fijos [(fila, columna)]; si no se dice, toda la fila 0. doblez y sesgo: qué tan dura es para doblarse y para deformarse en diagonal."""
-        P = np.asarray(plano, float); F, C = P.shape[:2]; s.F, s.C, s.n = F, C, F*C; s.k = lambda f, c: f*C + c; pares = []
+    def __init__(s, plano, gravedad=24.5, aire=5.0, freno=.9, roce=.35, piso=.012, iter=14, sub=2, doblez=.10, sesgo=.45, agarrados=None, corte=None):
+        """agarrados: nudos fijos [(fila, columna)]; si no se dice, toda la fila 0. doblez y sesgo: qué tan dura es para doblarse y para deformarse en diagonal.
+        corte = (columna, fila): un tajo entre la columna anterior y esa, desde esa fila hacia abajo (la cola de un gallo). Más arriba las dos columnas
+        van cosidas: en el molde están en el mismo lugar."""
+        P = np.asarray(plano, float); F, C = P.shape[:2]; s.F, s.C, s.n, s.corte = F, C, F*C, corte; s.k = lambda f, c: f*C + c; pares = []
         for f in range(F):
             for c in range(C):
                 for df, dc, k in ((0, 1, 1.0), (1, 0, 1.0), (1, 1, sesgo), (1, -1, sesgo), (0, 2, -doblez), (2, 0, -doblez)):      # las de doblez solo empujan (negativo): dejan estirar, no plegarse del todo
-                    if 0 <= f + df < F and 0 <= c + dc < C and not (f == 0 and df == 0): pares.append((s.k(f, c), s.k(f + df, c + dc), float(np.linalg.norm(P[f + df, c + dc] - P[f, c])), k))
+                    if 0 <= f + df < F and 0 <= c + dc < C and not (f == 0 and df == 0) and not s.separa(f, c, f + df, c + dc): pares.append((s.k(f, c), s.k(f + df, c + dc), float(np.linalg.norm(P[f + df, c + dc] - P[f, c])), k))
         pares.sort(key=lambda q: (q[0]//C, q[3])); s.ci = np.array([q[:2] for q in pares], np.int32).copy(); s.cl = np.array([q[2] for q in pares], np.float32); s.ck = np.array([q[3] for q in pares], np.float32)
         s.fijos = [(0, c) for c in range(C)] if agarrados is None else list(agarrados); s.w = np.ones(s.n, np.float32); s.w[[s.k(*q) for q in s.fijos]] = 0; t = []
         for f in range(F - 1):
-            for c in range(C - 1): a, b, d, e = s.k(f, c), s.k(f, c + 1), s.k(f + 1, c), s.k(f + 1, c + 1); t += [(a, d, b), (b, d, e)] if (f + c) % 2 else [(a, d, e), (a, e, b)]
+            for c in range(C - 1):
+                if corte and c == corte[0] - 1: continue
+                a, b, d, e = s.k(f, c), s.k(f, c + 1), s.k(f + 1, c), s.k(f + 1, c + 1); t += [(a, d, b), (b, d, e)] if (f + c) % 2 else [(a, d, e), (a, e, b)]
         s.tr = np.array(t, np.int32); s.g = np.array([0, -gravedad, 0], np.float32); s.aire, s.freno, s.roce, s.piso, s.iter, s.sub = aire, freno, roce, piso, iter, sub; s.x = None; s.e0 = None
+
+    def separa(s, f, c, f2, c2):
+        return s.corte is not None and (c < s.corte[0]) != (c2 < s.corte[0]) and max(f, f2) >= s.corte[1]
 
     def poner(s, puntos):
         s.x = np.ascontiguousarray(np.asarray(puntos, np.float32).reshape(-1, 3)).copy(); s.v = np.zeros_like(s.x); s.f0 = s.x.copy(); s.e0 = None
@@ -91,5 +98,7 @@ class Pano:
         X = s.malla() if X is None else X; D = {}
         for f in filas:
             for c in cols:
-                du = X[f, min(s.C - 1, c + 1)] - X[f, max(0, c - 1)]; dv = X[max(0, f - 1), c] - X[min(s.F - 1, f + 1), c]; dv = dv/max(1e-9, np.linalg.norm(dv)); du = du - dv*np.dot(du, dv); du = du/max(1e-9, np.linalg.norm(du)); D[f, c] = (X[f, c].copy(), np.column_stack([du, dv, np.cross(du, dv)]))
+                a, b = max(0, c - 1), min(s.C - 1, c + 1)
+                if s.corte: a, b = (max(a, s.corte[0]), b) if c >= s.corte[0] else (a, min(b, s.corte[0] - 1))
+                du = X[f, b] - X[f, a]; dv = X[max(0, f - 1), c] - X[min(s.F - 1, f + 1), c]; dv = dv/max(1e-9, np.linalg.norm(dv)); du = du - dv*np.dot(du, dv); du = du/max(1e-9, np.linalg.norm(du)); D[f, c] = (X[f, c].copy(), np.column_stack([du, dv, np.cross(du, dv)]))
         return D

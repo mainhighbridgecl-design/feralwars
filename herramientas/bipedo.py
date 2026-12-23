@@ -61,15 +61,16 @@ def mezcla(p, q, w): return {a: p[a]*(1 - w) + q[a]*w for a in p}
 
 # ------------------------------------------------------------------------------ esqueleto
 class Bipedo:
-    def __init__(s, m, raiz, ejes_mano, ejes_ojo, eje_arma=None, arma=None, centro=(0, .80, 0), planta=(0, -.135, .135), parpado=64, extras=None, rodillas=.30):
+    def __init__(s, m, raiz, ejes_mano, ejes_ojo, eje_arma=None, arma=None, centro=(0, .80, 0), planta=(0, -.135, .135), parpado=64, extras=None, rodillas=.30, lado='D', corva=False):
         """ejes_mano, ejes_ojo: EJES_MANO y EJE_OJO del modelo; eje_arma: hacia dónde sale el arma de la mano D; centro: punto alrededor del que gira
-        raiz_g; planta: del tobillo a la bola del pie; parpado: grados que baja el párpado para cerrarse."""
-        s.m, s.raiz, s.arma, s.centro, s.planta, s.par, s.extras, s.rod, s.ojos = m, raiz, arma, np.array(centro, float), np.array(planta, float), parpado, extras, rodillas, ejes_ojo
+        raiz_g; planta: del tobillo a la bola del pie; parpado: grados que baja el párpado para cerrarse; lado: la mano que lleva el arma; corva:
+        patas de ave, la articulación que se ve dobla hacia atrás."""
+        s.m, s.raiz, s.arma, s.centro, s.planta, s.par, s.extras, s.rod, s.ojos = m, raiz, arma, np.array(centro, float), np.array(planta, float), parpado, extras, rodillas, ejes_ojo; s.lado, s.corva = lado, corva
         s.P = {n: m.piezas[n]['pivote'].copy() for n in m.orden}; s.padre = {n: m.piezas[n]['padre'] for n in m.orden}; P = s.P; s.br, s.pi, s.ma = {}, {}, {}
         for l, sg in (('D', 1), ('I', -1)):
             for dic, nn in ((s.br, ('Brazo', 'Antebrazo', 'Mano')), (s.pi, ('Muslo', 'Canilla', 'Pie'))):
                 H, C, W = (P[n + l] for n in nn); u = uni(W - H); q = uni((C - H) - u*np.dot(C - H, u)); N = np.cross(u, q); dic[l] = dict(a=float(np.linalg.norm(C - H)), b=float(np.linalg.norm(W - C)), A=M_(C - H, N), B=M_(W - C, N))
-            d, n, t = ejes_mano[l]; a = uni(eje_arma) if l == 'D' and eje_arma is not None else t; s.ma[l] = dict(M=M_(a, np.cross(d, a)), n=n, d=d, s=t, sg=sg, a=a)
+            d, n, t = ejes_mano[l]; a = uni(eje_arma) if l == lado and eje_arma is not None else t; s.ma[l] = dict(M=M_(a, np.cross(d, a)), n=n, d=d, s=t, sg=sg, a=a)
         s.fijas = {n for n in m.orden if m.piezas[n]['escala'] > .5 or n.startswith(('Equis', 'Feliz'))}
 
     @staticmethod
@@ -110,13 +111,13 @@ class Bipedo:
             polo = W['Torso'] @ (q[13:16]*V(sg, 1, 1)); E, F, N = s.dos(S, T_, B['a'], B['b'], polo); RA = M_(E - S, N) @ B['A'].T; RB = M_(F - E, N) @ B['B'].T
             poner('Brazo' + l, W[n].T @ RA); poner('Antebrazo' + l, RA.T @ RB); a, d = R_ @ uni(q[3:6]), R_ @ uni(q[6:9]); RM = M_(a, np.cross(d, a)) @ m_['M'].T; poner('Mano' + l, RB.T @ RM)
             c, pu = float(q[9]), float(q[16]); ax = -sg*m_['s']; poner('Dedos' + l, eje_giro(ax, math.radians(82*c - 6))); poner('Puntas' + l, eje_giro(ax, math.radians(92*c - 4))); poner('Pulgar' + l, eje_giro(m_['d'], math.radians(sg*(46*pu - 6))) @ eje_giro(ax, math.radians(26*pu)))
-        if s.arma: poner(s.arma, eje_giro(s.ma['D']['n'], math.radians(f('arma'))))
+        if s.arma: poner(s.arma, eje_giro(s.ma[s.lado]['n'], math.radians(f('arma'))))
         # ---- piernas
         for l, sg in (('D', 1), ('I', -1)):
             x, y, z, ta, gi, inc, de, su = p['pie' + l]; B = s.pi[l]; K0 = P['Pie' + l]; Ry = ry(math.radians(gi)); bo = s.planta; b_ = Ry @ bo; Rf = Ry @ rx(math.radians(ta)); T_ = r0 + R0 @ (K0 + np.array([x, y, z]) + b_ - Rf @ bo); RP = R0 @ Rf @ rx(math.radians(inc))
             S = pos['Cadera'] + W['Cadera'] @ (P['Muslo' + l] - P['Cadera'])
             if su > 0: T2 = pos['Cadera'] + W['Cadera'] @ (K0 + np.array([x, y, z]) - P['Cadera']); T_ = mz(T_, T2, su); RP = mezcla_giro(RP, W['Cadera'] @ Ry @ rx(math.radians(inc)), su)
-            polo = mezcla_giro(R0, W['Cadera'], .6) @ np.array([sg*(s.rod + .012*gi*sg), .10, 1.0]); E, F, N = s.dos(S, T_, B['a'], B['b'], polo); RA = M_(E - S, N) @ B['A'].T; RB = M_(F - E, N) @ B['B'].T
+            polo = mezcla_giro(R0, W['Cadera'], .6) @ np.array([sg*(s.rod + .012*gi*sg*(-1 if s.corva else 1)), .10, -1.0 if s.corva else 1.0]); E, F, N = s.dos(S, T_, B['a'], B['b'], polo); RA = M_(E - S, N) @ B['A'].T; RB = M_(F - E, N) @ B['B'].T
             poner('Muslo' + l, W['Cadera'].T @ RA); poner('Canilla' + l, RA.T @ RB); poner('Pie' + l, RB.T @ RP); poner('Garra' + l, rx(math.radians(-ta*.92 + de)))
         for l in 'DI': poner('Equis' + l, e=max(.002, f('equis'))); poner('Feliz' + l, e=max(.002, f('feliz')))
         if s.extras: s.extras(s, p, poner, o, W, pos)
