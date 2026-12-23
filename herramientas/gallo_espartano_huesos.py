@@ -17,7 +17,7 @@ from pano import Pano
 from buho_hechicero_huesos import hacia
 Z_ = V(0, 0, 1)
 
-PROPIO = dict(casco=(1, 1), capacete=(0, 0, 0), golilla=0.0, cresta=(1, 0), llamas=(0,)*7, penacho=(0, 0), alaD=(0, 0, -1, -.1, .5), alaI=(0, 0, -1, -.1, .5), escudo=(.35, .10, 1.0), recto=0.0, escL=(0, 0, 1, 1, 0, 0, 1, 0), lanL=(0, 0, 1, 1, 0, 1, 0, 0), desliza=0.0, rueda=0.0, esp=0.0, espL=(0, 0, 1, 1, 0, 1, 0, 0), tapa=0.0, ojosH=(0, 0), cola=(0, 0, 0), tela=(.45, 78), barba=0.0, brasas=0.0, tamE=1.0, tamL=1.0)
+PROPIO = dict(casco=(1, 1), capacete=(0, 0, 0), golilla=0.0, cresta=(1, 0), llamas=(0,)*7, penacho=(0, 0), alaD=(0, 0, -1, -.1, .5), alaI=(0, 0, -1, -.1, .5), escudo=(.35, .10, 1.0), recto=0.0, escL=(0, 0, 1, 1, 0, 0, 1, 0), lanL=(0, 0, 1, 1, 0, 1, 0, 0), desliza=0.0, rueda=0.0, esp=0.0, espL=(0, 0, 1, 1, 0, 1, 0, 0), tapa=0.0, ojosH=(0, 0), cola=(0, 0, 0), tela=(.45, 78), barba=0.0, brasas=0.0, tamE=1.0, tamL=1.0, asoma=(0, 0), mundo=0.0)
 AT = dict(cadera=-.035, giro=-.028, torso=0.0, cabeza=.040, manoD=.030, manoI=.030, alaD=.05, alaI=.05, golilla=.05, casco=0.0, cola=.04, escudo=.03, arma=0.0)
 
 
@@ -34,7 +34,7 @@ def extras(R):
         def base(r, d1, b, fan=0.0):
             f = r - c0; f[1] = 0; f = uni(f); c = uni(-Y1 + f*.20 + atr*.16); d = hacia(c, d1, ab) if ab > .001 else c
             if abs(ab) < .999 and fan: d = uni(d + b*math.tan(math.radians(fan))*(1 - ab)*(1 - abs(np.dot(d, b))))
-            q = np.cross(d, b); m_ = float(np.linalg.norm(q)); n = sg*q - f*max(0, 1 - m_*1.7)*.9; return d, uni(n - d*np.dot(n, d))
+            q = cruz(d, b); m_ = float(np.linalg.norm(q)); n = sg*q - f*max(0, 1 - m_*1.7)*.9; return d, uni(n - d*np.dot(n, d))
         for n, tipo, i, hue in R.ALA[l]:
             r = pos[hue] + W[hue] @ (P[n] - P[hue])
             if tipo == 'T': d, nn = base(r, hacia(tr, -bT, .12 - .04*i), bT, -5 + 2*i)
@@ -45,6 +45,11 @@ def extras(R):
             r = pos[hue + l]; _, nn = base(r + b*.1, tr, b); br = br*V(sg, 1, 1); nn = nn - b*np.dot(nn, b); n0 = Z_ - br*np.dot(Z_, br); poner(f'Cob{l}{nom}', W[hue + l].T @ M_(b, nn) @ M_(br, n0).T)
     def f(e, p, poner, o, W, pos):
         v = lambda k, i=0: float(p[k][i]); R0, r0 = W[e.raiz], pos[e.raiz]
+        dz, dy = p['asoma']                                       # la cabeza de gallina: se queda atrás y se adelanta de golpe en cada paso
+        if abs(dz) + abs(dy) > 1e-4:
+            d = V(0, dy, dz); o['Cuello']['t'] = o['Cuello'].get('t', 0) + d; d = W['Pecho'] @ d; mio = {'Cuello'}
+            for n in e.m.orden:
+                if n in pos and (n in mio or e.padre[n] in mio): mio.add(n); pos[n] = pos[n] + d
         # casco, cresta, penacho y golilla
         x, y, z = p['capacete']; poner('Casco', giro(x, y, z)); poner('Nasal', rx(-math.radians(R.SUBE_N)*(1 - v('casco')))); a = rx(-math.radians(R.SUBE_C)*(1 - v('casco', 1)))
         for l in 'DI': poner('Carrillera' + l, a)
@@ -64,21 +69,22 @@ def extras(R):
         # faldar: cada tira se abre lo justo para no atravesar los muslos
         H = W['Cadera'].T; Mu = [(H @ (pos['Muslo' + l] - pos['Cadera']), H @ (pos['Canilla' + l] - pos['Cadera'])) for l in 'DI']; sm = e.R.SUBE
         for i in range(R.N_FALDA):
-            d = R.polar(360*i/R.N_FALDA); x0 = e.P[f'Falda{i}'] - e.P['Cadera']; an = AN_F; c_, s_ = np.cos(an), np.sin(an); v0 = uni(-Y1 + d*.20); ej = np.cross(Y1, d); dn = np.cross(ej, v0); D = v0*c_[:, None] - dn*s_[:, None]; X_ = x0 + D[:, None]*L_F[None, :, None]; mal = np.zeros(len(an), bool)
+            d = R.polar(360*i/R.N_FALDA); x0 = e.P[f'Falda{i}'] - e.P['Cadera']; an = AN_F; c_, s_ = np.cos(an), np.sin(an); v0 = uni(-Y1 + d*.20); ej = cruz(Y1, d); dn = cruz(ej, v0); D = v0*c_[:, None] - dn*s_[:, None]; X_ = x0 + D[:, None]*L_F[None, :, None]; mal = np.zeros(len(an), bool)
             for A, B_ in Mu: ab_ = B_ - A; tt = np.clip(((X_ - A) @ ab_)/np.dot(ab_, ab_), 0, 1); mal |= (np.linalg.norm(X_ - A - tt[..., None]*ab_, axis=2) < np.interp(tt, (0, .3, .6, 1), (.128, .146, .124, .084))).any(1)
             k = int(np.argmax(~mal)) if (~mal).any() else len(an) - 1; poner(f'Falda{i}', eje_giro(ej, -an[k]))
+        Rm, rm = (I3, np.zeros(3)) if v('mundo') > .5 else (R0, r0)          # lo suelto va en medidas del cuerpo, o del piso si está tendido
         # escudo: fijo al antebrazo, mira hacia donde se le pide
         A = W['AntebrazoD']; um = uni(R.MUNECA - R.CODO); u = A @ um; de = R0 @ uni(p['escudo']); de = de - u*np.dot(de, u); nm = R.EJE_E[2] - um*np.dot(R.EJE_E[2], um); RE = M_(u, de if np.linalg.norm(de) > .05 else A @ nm) @ M_(um, nm).T; cd = (e.P['AntebrazoD'] + e.P['ManoD'])/2 - e.P['Escudo']; cd = cd - um*np.dot(cd, um)
-        nw = RE @ R.EJE_E[2]; up = Y1 - nw*nw[1]; ue = RE @ R.EJE_E[1]; gi = math.atan2(float(np.dot(np.cross(ue, up), nw)), float(np.dot(ue, up)))*v('recto') if np.linalg.norm(up) > .1 else 0.0; RE = eje_giro(nw, gi) @ RE          # recto: el emblema derecho aunque el brazo cuelgue
+        nw = RE @ R.EJE_E[2]; up = Y1 - nw*nw[1]; ue = RE @ R.EJE_E[1]; gi = math.atan2(float(np.dot(cruz(ue, up), nw)), float(np.dot(ue, up)))*v('recto') if np.linalg.norm(up) > .1 else 0.0; RE = eje_giro(nw, gi) @ RE          # recto: el emblema derecho aunque el brazo cuelgue
         poner('Escudo', A.T @ RE, A.T @ (A @ cd - RE @ cd), e=v('tamE')); poner('Porpax', eje_giro(R.EJE_E[2], -gi)); k = v('escL')
-        if k > .001: q = p['escL']; n = uni(R0 @ uni(q[4:7])); s = R0 @ Y1; s = s - n*np.dot(s, n); s = uni(s) if np.linalg.norm(s) > .05 else marco(n)[0]; R1 = eje_giro(n, math.radians(float(q[7]))) @ M_(n, s) @ M_(R.EJE_E[2], R.EJE_E[1]).T; e.suelto('Escudo', mz(pos['Escudo'], r0 + R0 @ np.array(q[1:4], float), k), mezcla_giro(W['Escudo'], R1, k), o, W, pos); poner('Porpax')
+        if k > .001: q = p['escL']; n = uni(Rm @ uni(q[4:7])); s = Rm @ (Y1 if abs(uni(q[4:7])[1]) < .9 else -Z_); s = s - n*np.dot(s, n); s = uni(s) if np.linalg.norm(s) > .05 else marco(n)[0]; R1 = eje_giro(n, math.radians(float(q[7]))) @ M_(n, s) @ M_(R.EJE_E[2], R.EJE_E[1]).T; e.suelto('Escudo', mz(pos['Escudo'], rm + Rm @ np.array(q[1:4], float), k), mezcla_giro(W['Escudo'], R1, k), o, W, pos); poner('Porpax')
         # lanza y espada
         MI = e.ma['I']; a0 = MI['a']; GR = eje_giro(MI['n'], math.radians(v('arma'))); poner('Lanza', GR @ eje_giro(a0, math.radians(v('rueda'))), GR @ a0*v('desliza'), e=v('tamL')); k = v('lanL')
-        if k > .001: q = p['lanL']; ax = uni(R0 @ uni(q[4:7])); s = np.cross(ax, R0 @ Z_); s = s if np.linalg.norm(s) > .05 else np.cross(ax, R0 @ V(1, 0, 0)); R1 = M_(ax, np.cross(uni(s), ax)) @ M_(a0, np.cross(V(1, 0, 0), a0)).T @ eje_giro(a0, math.radians(float(q[7]))); e.suelto('Lanza', mz(pos['Lanza'], r0 + R0 @ np.array(q[1:4], float), k), mezcla_giro(W['Lanza'], R1, k), o, W, pos)
+        if k > .001: q = p['lanL']; ax = uni(Rm @ uni(q[4:7])); s = cruz(ax, Rm @ Z_); s = s if np.linalg.norm(s) > .05 else cruz(ax, Rm @ V(1, 0, 0)); R1 = M_(ax, cruz(uni(s), ax)) @ M_(a0, cruz(V(1, 0, 0), a0)).T @ eje_giro(a0, math.radians(float(q[7]))); e.suelto('Lanza', mz(pos['Lanza'], rm + Rm @ np.array(q[1:4], float), k), mezcla_giro(W['Lanza'], R1, k), o, W, pos)
         poner('Vaina'); poner('Espada'); d_, n_, s_, B = R.EJES['Espada']; k = v('esp')
         if k > .001: RM = W['ManoI']; aw, dw = RM @ a0, RM @ MI['d']; Rt = M_(aw, dw) @ M_(-d_, s_).T; gr = pos['ManoI'] + RM @ (R.EJES['Lanza'][3] - e.P['ManoI']); e.suelto('Espada', mz(pos['Espada'], gr + aw*.055, k), mezcla_giro(W['Espada'], Rt, k), o, W, pos)
         k = v('espL')
-        if k > .001: q = p['espL']; ax = uni(R0 @ uni(q[4:7])); s = np.cross(ax, R0 @ V(1, 0, 0)); s = s if np.linalg.norm(s) > .05 else R0 @ Z_; R1 = eje_giro(ax, math.radians(float(q[7]))) @ M_(ax, uni(s)) @ M_(-d_, s_).T; e.suelto('Espada', mz(pos['Espada'], r0 + R0 @ np.array(q[1:4], float), k), mezcla_giro(W['Espada'], R1, k), o, W, pos)
+        if k > .001: q = p['espL']; ax = uni(Rm @ uni(q[4:7])); s = cruz(ax, Rm @ V(1, 0, 0)); s = s if np.linalg.norm(s) > .05 else Rm @ Z_; R1 = eje_giro(ax, math.radians(float(q[7]))) @ M_(ax, uni(s)) @ M_(-d_, s_).T; e.suelto('Espada', mz(pos['Espada'], rm + Rm @ np.array(q[1:4], float), k), mezcla_giro(W['Espada'], R1, k), o, W, pos)
         poner('Cuna'); poner('Huevo'); poner('TapaH', rx(-math.radians(46*v('tapa')))); poner('OjosH', ry(math.radians(v('ojosH'))) @ rx(-math.radians(v('ojosH', 1))), (0, .020*v('tapa'), 0))
         for n in e.m.orden:                                       # lo demás va quieto en su madre: después lo mueven los resortes
             if n not in W and e.m.piezas[n]['escala'] > .5 and e.padre[n] in W: poner(n)

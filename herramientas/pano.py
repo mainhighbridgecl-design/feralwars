@@ -95,10 +95,8 @@ class Pano:
 
     def marcos(s, filas, cols, X=None):
         """{(fila, columna): (lugar, giro)}; el giro lleva los ejes (a lo ancho, hacia arriba, afuera) de cada nudo."""
-        X = s.malla() if X is None else X; D = {}
-        for f in filas:
-            for c in cols:
-                a, b = max(0, c - 1), min(s.C - 1, c + 1)
-                if s.corte: a, b = (max(a, s.corte[0]), b) if c >= s.corte[0] else (a, min(b, s.corte[0] - 1))
-                du = X[f, b] - X[f, a]; dv = X[max(0, f - 1), c] - X[min(s.F - 1, f + 1), c]; dv = dv/max(1e-9, np.linalg.norm(dv)); du = du - dv*np.dot(du, dv); du = du/max(1e-9, np.linalg.norm(du)); D[f, c] = (X[f, c].copy(), np.column_stack([du, dv, np.cross(du, dv)]))
-        return D
+        X = s.malla() if X is None else X; k = (tuple(filas), tuple(cols))
+        if getattr(s, '_ind', (None,))[0] != k:
+            Q = [(f, c, *((max(0, c - 1), min(s.C - 1, c + 1)) if not s.corte else (max(0, c - 1, s.corte[0]), min(s.C - 1, c + 1)) if c >= s.corte[0] else (max(0, c - 1), min(c + 1, s.corte[0] - 1)))) for f in filas for c in cols]; s._ind = (k, Q, *np.array(Q).T)
+        _, Q, f, c, a, b = s._ind; dv = X[np.maximum(0, f - 1), c] - X[np.minimum(s.F - 1, f + 1), c]; dv = dv/np.maximum(1e-9, np.sqrt((dv*dv).sum(1)))[:, None]; du = X[f, b] - X[f, a]; du = du - dv*(du*dv).sum(1)[:, None]; du = du/np.maximum(1e-9, np.sqrt((du*du).sum(1)))[:, None]; R = np.stack([du, dv, np.cross(du, dv)], 2); x = X[f, c]
+        return {(q[0], q[1]): (x[i], R[i]) for i, q in enumerate(Q)}

@@ -24,8 +24,16 @@ import numpy as np
 def V(x, y, z): return np.array((x, y, z), float)
 
 def uni(a):
-    a = np.asarray(a, float); n = float(np.linalg.norm(a))
+    a = np.asarray(a, float)
+    if a.shape == (3,): x, y, z = a.tolist(); n = math.sqrt(x*x + y*y + z*z)
+    else: n = float(np.linalg.norm(a))
     return a/n if n > 1e-9 else a
+
+def cruz(a, b):
+    """Producto cruz. Con dos vectores sueltos tarda la vigésima parte que np.cross, y animar son millones."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    if a.shape != (3,) or b.shape != (3,): return np.cross(a, b)
+    a0, a1, a2 = a.tolist(); b0, b1, b2 = b.tolist(); return np.array((a1*b2 - a2*b1, a2*b0 - a0*b2, a0*b1 - a1*b0))
 
 def mz(a, b, t): return np.asarray(a, float)*(1 - t) + np.asarray(b, float)*t
 

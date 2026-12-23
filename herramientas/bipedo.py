@@ -13,7 +13,7 @@ Feliz, Hombro, Brazo, Antebrazo, Mano, Dedos, Puntas, Pulgar, Muslo, Canilla, Pi
 import math
 import numpy as np
 from prismas import *
-from raton_ladron_huesos import TAU, I3, Y1, G_, seno, campana, ps, tramo, cuat_mat, mezcla_giro, lleva, M_, pie, mano, espejo, pendientes
+from raton_ladron_huesos import TAU, I3, Y1, G_, seno, campana, ps, tramo, cuat_mat, mezcla_giro, lleva, lleva_n, M_, pie, mano, espejo, pendientes
 
 CUERPO = dict(raiz=(0, 0, 0), raiz_g=(0, 0, 0), cadera=(0, 0, 0), giro=(0, 0, 0), torso=(0, 0, 0), cabeza=(0, 0, 0), suelta=0.0, boca=0.0, nariz=0.0, olfatea=0.0, bigoteD=(0, 0, 0), bigoteI=(0, 0, 0), orejaD=(0, 0, 0), orejaI=(0, 0, 0),
               mirada=(0, 0), parpadoD=.3, parpadoI=.3, cenoD=0.0, cenoI=0.0, cejaD=0.0, cejaI=0.0, ojo=1.0, respira=.3, pieD=pie(), pieI=pie(), manoD=mano((.4, .7, .2), (0, 1, 0), (0, 0, 1)), manoI=mano((-.4, .7, .2), (0, 1, 0), (0, 0, 1)), arma=0.0, tam=1.0,
@@ -35,7 +35,7 @@ def posturas(base, atraso, alzan=('pieD', 'pieI')):
         for a in ('manoD', 'manoI'):
             if C[a][1] is None: continue
             Q = []
-            for v in C[a][0]: q = cuat(M_(v[3:6], np.cross(v[6:9], v[3:6]))); Q.append(-q if Q and np.dot(q, Q[-1]) < 0 else q)
+            for v in C[a][0]: q = cuat(M_(v[3:6], cruz(v[6:9], v[3:6]))); Q.append(-q if Q and np.dot(q, Q[-1]) < 0 else q)
             GI[a] = (np.array(Q), pendientes(ts, np.array(Q)))
         T0, T1 = ts[0], ts[-1]; saltos = {}
         for a in alzan:                                           # cambiar de lugar un pie es dar un paso, no arrastrarlo
@@ -69,15 +69,15 @@ class Bipedo:
         s.P = {n: m.piezas[n]['pivote'].copy() for n in m.orden}; s.padre = {n: m.piezas[n]['padre'] for n in m.orden}; P = s.P; s.br, s.pi, s.ma = {}, {}, {}
         for l, sg in (('D', 1), ('I', -1)):
             for dic, nn in ((s.br, ('Brazo', 'Antebrazo', 'Mano')), (s.pi, ('Muslo', 'Canilla', 'Pie'))):
-                H, C, W = (P[n + l] for n in nn); u = uni(W - H); q = uni((C - H) - u*np.dot(C - H, u)); N = np.cross(u, q); dic[l] = dict(a=float(np.linalg.norm(C - H)), b=float(np.linalg.norm(W - C)), A=M_(C - H, N), B=M_(W - C, N))
-            d, n, t = ejes_mano[l]; a = uni(eje_arma) if l == lado and eje_arma is not None else t; s.ma[l] = dict(M=M_(a, np.cross(d, a)), n=n, d=d, s=t, sg=sg, a=a)
+                H, C, W = (P[n + l] for n in nn); u = uni(W - H); q = uni((C - H) - u*np.dot(C - H, u)); N = cruz(u, q); dic[l] = dict(a=float(np.linalg.norm(C - H)), b=float(np.linalg.norm(W - C)), A=M_(C - H, N), B=M_(W - C, N))
+            d, n, t = ejes_mano[l]; a = uni(eje_arma) if l == lado and eje_arma is not None else t; s.ma[l] = dict(M=M_(a, cruz(d, a)), n=n, d=d, s=t, sg=sg, a=a)
         s.fijas = {n for n in m.orden if m.piezas[n]['escala'] > .5 or n.startswith(('Equis', 'Feliz'))}
 
     @staticmethod
     def dos(S, T, a, b, polo):
         """Dos huesos de S a T; devuelve codo, punta y la normal del plano."""
         d = T - S; D = float(np.linalg.norm(d)); u = d/max(D, 1e-6); D = min(D, (a + b)*.9975); D = max(D, abs(a - b) + .03)
-        x = (a*a - b*b + D*D)/(2*D); h = math.sqrt(max(0.0, a*a - x*x)); q = uni(polo - u*np.dot(polo, u)); return S + u*x + q*h, S + u*D, np.cross(u, q)
+        x = (a*a - b*b + D*D)/(2*D); h = math.sqrt(max(0.0, a*a - x*x)); q = uni(polo - u*np.dot(polo, u)); return S + u*x + q*h, S + u*D, cruz(u, q)
 
     def resolver(s, p):
         P, pad, o = s.P, s.padre, {}; W, pos = {None: I3}, {None: np.zeros(3)}
@@ -109,7 +109,7 @@ class Bipedo:
             n = 'Hombro' + l; h0 = pos['Torso'] + W['Torso'] @ (P['Brazo' + l] - P['Torso']); v = W['Torso'].T @ (T_ - h0); re = (B['a'] + B['b']); su, ad = p['hombro' + l]          # la clavícula acompaña a la mano
             poner(n, giro(y=-sg*np.clip(v[2]/re*16 + ad, -30, 34), z=sg*np.clip((v[1]/re + .35)*17 + su, -14, 34)), (0, max(0, v[1])*.10, 0)); S = pos[n] + W[n] @ (P['Brazo' + l] - P[n])
             polo = W['Torso'] @ (q[13:16]*V(sg, 1, 1)); E, F, N = s.dos(S, T_, B['a'], B['b'], polo); RA = M_(E - S, N) @ B['A'].T; RB = M_(F - E, N) @ B['B'].T
-            poner('Brazo' + l, W[n].T @ RA); poner('Antebrazo' + l, RA.T @ RB); a, d = R_ @ uni(q[3:6]), R_ @ uni(q[6:9]); RM = M_(a, np.cross(d, a)) @ m_['M'].T; poner('Mano' + l, RB.T @ RM)
+            poner('Brazo' + l, W[n].T @ RA); poner('Antebrazo' + l, RA.T @ RB); a, d = R_ @ uni(q[3:6]), R_ @ uni(q[6:9]); RM = M_(a, cruz(d, a)) @ m_['M'].T; poner('Mano' + l, RB.T @ RM)
             c, pu = float(q[9]), float(q[16]); ax = -sg*m_['s']; poner('Dedos' + l, eje_giro(ax, math.radians(82*c - 6))); poner('Puntas' + l, eje_giro(ax, math.radians(92*c - 4))); poner('Pulgar' + l, eje_giro(m_['d'], math.radians(sg*(46*pu - 6))) @ eje_giro(ax, math.radians(26*pu)))
         if s.arma: poner(s.arma, eje_giro(s.ma[s.lado]['n'], math.radians(f('arma'))))
         # ---- piernas
@@ -181,7 +181,7 @@ class Inercia:
             ej = wn - dn*co[:, None]; ej /= np.maximum(1e-9, np.linalg.norm(ej, axis=1, keepdims=True)); wl = dn*np.cos(g['lim'])[:, None] + ej*np.sin(g['lim'])[:, None]; w[ma] = (wl*g['L'][:, None])[ma]
         q2 = x + w; b = q2[:, 1] < g['r']
         if b.any(): q2[b, 1] = g['r'][b]; w = q2 - x; w *= (g['L']/np.maximum(1e-9, np.linalg.norm(w, axis=1)))[:, None]; q2 = x + w
-        g['u'] = np.clip((q2 - g['q'])/dt, -60, 60); g['u'][b] *= .7; g['q'] = q2; return [lleva(d[i], w[i]) @ Wt[i] for i in range(len(w))]
+        g['u'] = np.clip((q2 - g['q'])/dt, -60, 60); g['u'][b] *= .7; g['q'] = q2; return lleva_n(d, w) @ Wt
 
     def paso(s, p, dt):
         e = s.e; P, pad = e.P, e.padre; o, W, pos = e.resolver(p); vi = W[e.raiz] @ np.array([0, .10*abs(float(p['viento'][0])), -float(p['viento'][0])]); n_ = max(1, int(round(dt/s.DT))); h = dt/n_
@@ -214,11 +214,11 @@ def estela(m, e, ine, nom, f, t0, t1, bordes, K, ancho, mat='Tajo', mat2='Brillo
     en = lambda M, u: np.array([np.interp(u, S, M[:, k]) for k in range(3)]); pf = lambda u: max(.05, math.sin(math.pi*min(1, u**.80))**.75); L = []
     def marco(u): p, q = en(A, u), en(B, u); d = uni(en(A, min(1, u + .02)) - en(A, max(0, u - .02))); ad = uni(q - p - d*np.dot(q - p, d)); return p, d, ad, np.linalg.norm(q - p)
     for i in range(K):
-        u0, u1 = max(0, (i - monta)/K), min(1, (i + 1 + monta)/K); um = (u0 + u1)/2; p, d, ad, w = marco(um); c = p + ad*w*ancho*pf(um)*.25; F = np.array([ad, np.cross(d, ad), d]).T; n = f'{nom}{i}'; m.pieza(n, c, e.raiz, .002)
+        u0, u1 = max(0, (i - monta)/K), min(1, (i + 1 + monta)/K); um = (u0 + u1)/2; p, d, ad, w = marco(um); c = p + ad*w*ancho*pf(um)*.25; F = np.array([ad, cruz(d, ad), d]).T; n = f'{nom}{i}'; m.pieza(n, c, e.raiz, .002)
         for an, gr, mt, co in ((1.0, .012, mat, V(1, 1, 1) if cols is None else cols[0]), (.24, .020, mat2, V(1, 1, 1) if cols is None else cols[1])):
             sec = []
             for k in range(9):
-                s = k/8; p, d, ad, w = marco(mz(u0, u1, s)); g = max(.02, math.sin(math.pi*s**.85))**.80; w = w*ancho*pf(um)*g*an; nn = np.cross(d, ad); fi = p + ad*(1 - g)*w*.4
+                s = k/8; p, d, ad, w = marco(mz(u0, u1, s)); g = max(.02, math.sin(math.pi*s**.85))**.80; w = w*ancho*pf(um)*g*an; nn = cruz(d, ad); fi = p + ad*(1 - g)*w*.4
                 sec.append(c + (np.array([fi - ad*.02*g, fi + ad*w*.30 - d*w*barre*.2 + nn*gr*g, fi + ad*w - d*w*barre, fi + ad*w*.30 - d*w*barre*.2 - nn*gr*g]) - c) @ F)
             m.loft(sec, co, mt, jit=0, jit_p=0)
             if adorno and an == 1.0: adorno(m, i, sec)

@@ -40,7 +40,7 @@ L0, L1, L2, L3 = (rgb(c) for c in ('#bd7a45', '#80482a', '#552c1b', '#2e1711')) 
 U0, U1, U2 = (rgb(c) for c in ('#6a5862', '#30252d', '#130e14'))                                                      # uñas y pupila
 A0, A1, A2 = (rgb(c) for c in ('#f1f6fb', '#a9b7c6', '#5a6876'))                                                      # acero de los espolones y la espada
 BOCA, LENGUA = rgb('#6a1626'), rgb('#ee6a80')
-LUCES = ('Ojo', 'Iris', 'IrisLuz', 'Brillo', 'Fuego', 'Chispa', 'Sol', 'Tajo', 'Alerta', 'Polvo')
+LUCES = ('Ojo', 'Iris', 'IrisLuz', 'Brillo', 'Fuego', 'Chispa', 'Sol', 'Tajo', 'Alerta', 'Polvo', 'Halo')
 
 
 def materiales(m):
@@ -57,6 +57,7 @@ def materiales(m):
     m.material('Tajo', (0.10, 0.05, 0.02), emis=(1.0, 0.22, 0.03), fuerza=1.2, rug=0.6)
     m.material('Alerta', (0.10, 0.02, 0.01), emis=(1.0, 0.035, 0.03), fuerza=1.05, rug=0.6)
     m.material('Polvo', (0.42, 0.42, 0.42), emis=(0.24, 0.19, 0.12), fuerza=1.0, rug=0.9)
+    m.material('Halo', (0.10, 0.06, 0.01), emis=(1.0, 0.42, 0.05), fuerza=1.0, rug=1.0, alfa=.24)           # resplandor que deja ver a través
 
 
 # ------------------------------------------------------------------------------ ayudas
@@ -853,6 +854,7 @@ def efectos(m):
         for k, (a, L, w) in enumerate(((.25, .34, .034), (.62, .24, .025), (-.12, .20, .020))): llama(m, o - n*.01, uni(V(sg*1.0, a, -.55)), L, w, onda=.14, fase=k*2.0 + sg, lado=Y)
     o = V(0, 1.30, -.9); esc('SolN', o)                                                                                # el sol que sale detrás de él
     q = lambda r, z, n=40: np.array([o + V(math.cos(a)*r, math.sin(a)*r, z) for a in (2*math.pi*k/n for k in range(n))]); m.loft([q(1.0, 0), q(.985, .02), q(.90, .05), q(.60, .10), q(.15, .12)], lambda u, k, c, n: B1_, 'Sol', jit=0, jit_p=0); m.loft([q(1.09, -.02), q(1.09, .0), q(1.03, .015), q(1.03, -.02)], B1_, 'Chispa', (False, False), jit=0)
+    for r, z in ((1.42, -.05), (1.95, -.08)): m.loft([q(r, z, 48), q(r*.98, z + .004, 48)], B1_, 'Halo', (False, True), jit=0, jit_p=0)
     esc('SolR', o)
     for k in range(32):
         a = 2*math.pi*k/32; L = (.95, .34, .60, .34)[k % 4]; d = V(math.cos(a), math.sin(a), 0); m.mechon(o + d*1.16 - Z*.02, d, L, .066 if k % 2 == 0 else .040, .014, B1_, B1_, arriba=Z, mat=('Chispa', 'Fuego', 'Chispa', 'Fuego')[k % 4], quilla=1, perfil=((0, .8), (.2, 1), (1, 0)), jit=0, jit_p=0)
@@ -860,9 +862,105 @@ def efectos(m):
         o = V(0, 2.0, .5); esc(f'Grito{i}', o); K_ = 15; q = lambda r, z: [o + V(math.sin(a)*r, math.cos(a)*r, z) for a in (2*math.pi*k/36 for k in range(36))]
         m.loft([np.array(q(.300, 0)), np.array(q(.312, .020)), np.array(q(.330, 0)), np.array(q(.312, -.020))][:3], B1_, 'Sol' if i == 0 else 'Chispa', (False, False), jit=0)
         for k in range(12): a = 2*math.pi*(k + .5*(i % 2))/12; d = V(math.sin(a), math.cos(a), 0); m.mechon(o + d*.345, d, .085, .020, .010, B1_, B1_, arriba=Z, mat='Chispa', quilla=1, perfil=((0, 1), (1, 0)), jit=0, jit_p=0)
+def destello(m, o, r, mats=('Sol', 'Chispa'), n=4, ancho=.13):
+    """Estrella de púas de luz hacia todos lados: se ve igual desde cualquier parte."""
+    for i, d in enumerate((X, -X, Y, -Y, Z, -Z)): m.mechon(o, d, r, r*ancho, r*ancho, V(1, 1, 1), V(1, 1, 1), arriba=marco(d, V(.3, .8, .5))[1], mat=mats[0], quilla=1, perfil=((0, 1), (.18, .62), (1, 0)), jit=0, jit_p=0)
+    for a in (1, -1):
+        for b in (1, -1):
+            for e in (1, -1): d = uni(V(a, b, e)); m.mechon(o, d, r*.52, r*ancho*.8, r*ancho*.8, V(1, 1, 1), V(1, 1, 1), arriba=marco(d, V(.3, .8, .5))[1], mat=mats[1], quilla=1, perfil=((0, 1), (1, 0)), jit=0, jit_p=0)
+def polvareda(m, c, r, a, b, az, n=9):
+    """Bocanada de polvo: muchas bolitas con algo de luz propia. Pocas y facetadas parecen piedras."""
+    co = lambda u, k, cc, nn: mz(b, a, .5 + .5*nn[1]); bola(m, c, r*.66, co, 'Polvo', n=8, filas=(-.92, -.45, .45, .92), jit=.02); g = math.pi*(3 - math.sqrt(5)); f = az.uniform(0, 6)
+    for k in range(n): y = 1 - 2*(k + .5)/n; h = math.sqrt(1 - y*y); d = V(h*math.cos(g*k + f), y*.85, h*math.sin(g*k + f)); bola(m, c + d*r*.60, r*az.uniform(.40, .58), co, 'Polvo', n=7, eje=d, filas=(-.85, -.1, .60, .95), jit=.02)
+def lambda_luz(m, f, k, mat='Sol', grosor=.014):
+    """La pata de gallina hecha luz, sobre la superficie f(x, y)."""
+    for L_ in PATA: placa(m, f, [(x*k, y*k - .01) for x, y in L_], du=9, dv=9, grosor=grosor, col=V(1, 1, 1), mat=mat, canto=V(1, 1, 1))
+def efectos_pelea(m):
+    esc = lambda n, p=V(0, 1.3, 0), pa=NOMBRE: m.pieza(n, p, pa, .002); U = V(1, 1, 1); az = random.Random(55); o = V(0, 1.3, 0); D1, D2 = rgb('#ecd2a6'), rgb('#b98f62')
+    for i in range(12): esc(f'Polvo{i}'); polvareda(m, o, .125, D1, D2, az)
+    # choques: púas de luz desparejas alrededor de un corazón blanco
+    for nom, R_, n_ in (('Choque', .52, 14), ('ChoqueV', .80, 20)):
+        esc(nom); bola(m, o, R_*.20, U, 'Sol', n=9, jit=0); g = math.pi*(3 - math.sqrt(5))
+        for k in range(n_): y = 1 - 2*(k + .5)/n_; h = math.sqrt(1 - y*y); d = V(h*math.cos(g*k), y, h*math.sin(g*k)); L = R_*(.55 + .45*((k*7) % 5)/4); m.mechon(o + d*R_*.12, d, L, R_*.085, R_*.085, U, U, arriba=marco(d, V(.3, .8, .5))[1], mat=('Sol', 'Chispa', 'Fuego')[k % 3], quilla=1, perfil=((0, .7), (.25, 1), (1, 0)), jit=0, jit_p=0)
+    for i in range(4): esc(f'Destello{i}'); destello(m, o, .20)
+    for i in range(14): esc(f'Esquirla{i}'); m.mechon(o - Z*.09, Z, .19*az.uniform(.7, 1.3), .016, .016, U, U, arriba=Y, mat=('Chispa', 'Sol', 'Fuego')[i % 3], quilla=1, perfil=((0, .2), (.35, 1), (1, 0)), jit=0, jit_p=0)
+    # ondas del suelo: una de luz con rayos, otra de polvo
+    q = lambda r, y, K=60: np.array([o + V(math.sin(2*math.pi*k/K)*r, y, math.cos(2*math.pi*k/K)*r) for k in range(K)]); esc('Onda'); m.loft([q(1.0, 0), q(.985, .045), q(.945, 0)], U, 'Sol', (False, False), jit=0, jit_p=0); m.loft([q(.935, 0), q(.925, .030), q(.890, 0)], U, 'Fuego', (False, False), jit=0, jit_p=0)
+    for k in range(28): a = 2*math.pi*k/28; d = V(math.sin(a), 0, math.cos(a)); m.mechon(o + d*1.0 + Y*.012, d, .20 if k % 2 else .11, .034, .016, U, U, arriba=Y, mat='Chispa', quilla=.6, perfil=((0, 1), (1, 0)), jit=0, jit_p=0)
+    esc('OndaP')
+    for k in range(20): a = 2*math.pi*k/20; d = V(math.sin(a), 0, math.cos(a)); bola(m, o + d*(1.0 + .05*(k % 3)) + Y*.03, (.13, .085 + .03*(k % 2), .11), D1 if k % 2 else D2, 'Polvo', n=7, jit=.05)
+    esc('Grieta')
+    for k in range(9):                                                                                                # el suelo que se parte
+        a = 2*math.pi*(k + az.uniform(-.25, .25))/9; p = o + V(0, .012, 0); L = az.uniform(.55, 1.05); P = [p]
+        for s_ in range(5): a += az.uniform(-.38, .38); p = p + V(math.sin(a), 0, math.cos(a))*L/5; P.append(p)
+        m.tubo(P, [.045, .040, .032, .024, .014, .001], U2, 'Pelo', n=4, aplana=.25, jit=0); m.tubo([x + Y*.006 for x in P[:5]], [.020, .018, .014, .009, .001], U, 'Fuego', n=4, aplana=.3, jit=0)
+    for i in range(12): esc(f'Plumon{i}'); a, b = ((K2, K1), (C2, C0), (T2, T1), (M1, K2))[i % 4]; m.mechon(o - Z*.085, Z, .17, .036, .012, a, b, arriba=Y, dobla=Y*.45, quilla=.5); m.tubo([o - Z*.10, o + Z*.05 + Y*.02], [.005, .003], W1, n=3)
+    for i in range(3): esc(f'Maiz{i}'); m.gema(o, Y, .030, .034, (O0, O1, S1)[i], 'Piel', n=6)
+    esc('Lagrima'); m.loft([ovalo(o + Y*y, X, Z, a, a, n=8) for y, a in ((-.030, .004), (-.020, .020), (.002, .024), (.024, .012), (.046, .001))], rgb('#e8fbff'), 'Brillo', jit=0)
+    for i in range(3):                                                                                                # zeta
+        esc(f'Zeta{i}'); [m.caja(o + V(0, y, 0), X, Y, Z, (.080, .017, .016), W0, 'Brillo', b=.3, jit=0) for y in (.075, -.075)]; dz = uni(V(.12, .14, 0)); m.caja(o, dz, np.cross(Z, dz), Z, (.092, .017, .014), W0, 'Brillo', b=.3, jit=0)
+    esc('Admira'); m.loft([ovalo(o + Y*y, X, Z, r, r, n=8, p=2.3, fase=.5) for y, r in ((-.05, .030), (-.03, .046), (.24, .070), (.27, .052))], U, 'Alerta', jit=0); bola(m, o - Y*.135, .048, U, 'Alerta', n=8, jit=0)
+    for i in range(5):                                                                                                # mareado: estrellas y pollitos dando vueltas
+        esc(f'Vuelta{i}')
+        if i % 2: estrella(m, o, .085, .030, U, 'Sol', 5, .45)
+        else:
+            bola(m, o, (.075, .070, .072), K1, 'Piel', n=10, jit=.03); m.mechon(o + Z*.066, Z, .040, .018, .014, rgb('#ff9a2a'), rgb('#e8701a'), arriba=Y, mat='Piel', quilla=.7); [m.gema(o + V(e*.030, .018, .062), uni(V(e*.4, .2, 1)), .013, .008, U2, 'Pelo', n=7) for e in (1, -1)]
+            for e in (1, -1): m.mechon(o + V(e*.060, 0, -.005), uni(V(e, .35, -.2)), .080, .034, .012, K1, K0, arriba=Y, quilla=.4)
+    # la punzada: la lanza hecha luz, y las rayas de la velocidad
+    esc('Punzada'); q2 = lambda z, r, n=8: np.array([o + Z*z + (X*math.cos(a) + Y*math.sin(a))*r for a in (2*math.pi*(k + .5)/n for k in range(n))]); m.loft([q2(-1.25, .002), q2(-.70, .055), q2(.05, .085), q2(.32, .060), q2(.62, .001)], U, 'Chispa', hueco=True, jit=0, jit_p=0); m.loft([q2(-1.0, .002), q2(-.5, .024), q2(.10, .044), q2(.34, .030), q2(.55, .001)], U, 'Sol', jit=0, jit_p=0)
+    for i in range(6): a = 2*math.pi*i/6 + .3; d = X*math.cos(a) + Y*math.sin(a); m.mechon(o + d*.16 - Z*(.95 - .12*(i % 3)), Z, .85, .014, .012, U, U, arriba=d, mat='Chispa' if i % 2 else 'Sol', quilla=1, perfil=((0, 0), (.6, 1), (1, 0)), jit=0, jit_p=0)
+    # marcas en el suelo: un aro rojo con la pata de gallina adentro
+    for i in range(7):
+        esc(f'Marca{i}'); K_ = 28; w = lambda r, y: np.array([o + V(math.sin(2*math.pi*k/K_)*r, y, math.cos(2*math.pi*k/K_)*r) for k in range(K_)]); m.loft([w(.50, 0), w(.50, .012), w(.455, .012), w(.455, 0)], U, 'Alerta', (False, False), jit=0, jit_p=0)
+        for L_ in PATA: placa(m, lambda x, z: (o + V(x*1.35, .008, -z*1.35), Y), L_, du=9, dv=9, grosor=.006, col=U, mat='Alerta', cara_interior=False)
+    for i in range(7): esc(f'Jab{i}'); jabalina(m, o, i)
+    # el rayo del escudo: a lo largo de Z, de largo 1; y el charco de sol donde pega
+    esc('Rayo'); q3 = lambda z, r, n=16: np.array([o + Z*z + (X*math.cos(a) + Y*math.sin(a))*r for a in (2*math.pi*(k + .5)/n for k in range(n))]); m.loft([q3(0, .27), q3(.15, .17), q3(.7, .18), q3(1.0, .25)], U, 'Sol', (False, False), jit=0, jit_p=0)
+    for r, mt in ((.30, 'Halo'), (.44, 'Halo')): m.loft([q3(0, r), q3(.15, r*.86), q3(.7, r*.92), q3(1.0, r*1.12)], U, mt, (False, False), jit=0, jit_p=0)
+    for k in range(3): P = [o + Z*s + (X*math.cos(2.1*k + 9*s) + Y*math.sin(2.1*k + 9*s))*(.33 - .05*math.sin(math.pi*s)) for s in np.linspace(0, 1, 25)]; m.tubo(P, [.004] + [.022]*23 + [.004], U, ('Chispa', 'Fuego', 'Chispa')[k], n=4, jit=0)                          # hilos de fuego que se enroscan
+    esc('Quema'); w = lambda r, y, K=26: np.array([o + V(math.sin(2*math.pi*k/K)*r*(1 + .10*math.sin(k*2.4)), y, math.cos(2*math.pi*k/K)*r*(1 + .10*math.sin(k*2.4))) for k in range(K)]); m.loft([w(.62, 0), w(.56, .030)], U, 'Chispa', (False, True), jit=0); m.loft([w(.40, .028), w(.34, .050)], U, 'Sol', (False, True), jit=0); m.loft([w(1.05, .004), w(1.0, .010)], U, 'Halo', (False, True), jit=0)
+    for k in range(9): a = 2*math.pi*k/9; d = V(math.sin(a), 0, math.cos(a)); llama(m, o + d*.50, uni(Y + d*.35), (.62, .42, .52)[k % 3], .085, fase=k*1.9, lado=V(d[2], 0, -d[0]))
+    for i in range(10): esc(f'Brasita{i}'); m.gema(o, Y, .026, .040, U, ('Chispa', 'Fuego', 'Sol')[i % 3], n=5, jit=0)
+    for i in range(6): esc(f'Flama{i}'); llama(m, o, Y, .55, .085, fase=i*1.3); llama(m, o + X*.05, uni(V(.35, 1, 0)), .32, .050, fase=i*2.1 + 1); llama(m, o - X*.05, uni(V(-.35, 1, .1)), .30, .050, fase=i*2.7 + 2)
+    for i in range(6):                                                                                                 # la falange fantasma: gallos de luz detrás de sus escudos
+        esc(f'Egida{i}'); aro(m, o, Z, .50, .019, U, 'Chispa', n=34, n2=4); aro(m, o, Z, .430, .008, U, 'Fuego', n=30, n2=4); lambda_luz(m, lambda x, y: (o + V(x, y, .01), Z), 1.12); disco(m, o - Z*.012, Z, .49, .004, U, 'Halo', n=30)
+        m.tubo([o + V(.46, .56, -.9), o + V(.46, .56, .75)], [.014, .014], U, 'Chispa', n=4, jit=0); m.mechon(o + V(.46, .56, .75), Z, .34, .055, .018, U, U, arriba=Y, mat='Sol', quilla=1, perfil=((0, .3), (.25, 1), (1, 0)), jit=0, jit_p=0)
+        h = o + V(0, .80, -.30); L_ = [(-.075, -.31), (-.180, -.21), (-.225, .0), (-.170, .165), (0, .235), (.170, .165), (.225, .0), (.180, -.21), (.075, -.31)]; m.tubo([h + V(x, y, .06*(1 - (x/.23)**2)) for x, y in L_], [.018]*9, U, 'Chispa', n=4, jit=0); m.loft([np.array([h + V(x*k, y*k, .03) for x, y in L_]) for k in (.99, .5, .05)], U, 'Halo', (False, True), jit=0, jit_p=0)
+        m.mechon(h + V(0, .15, .09), -Y, .30, .026, .014, U, U, arriba=Z, mat='Chispa', quilla=1, perfil=((0, .6), (.2, 1), (1, .1)), jit=0, jit_p=0)
+        for e in (1, -1): m.mechon(h + V(e*.036, .0, .10), uni(V(e, .24, -.15)), .125, .036, .014, U, U, arriba=Z, mat='Sol', quilla=1, perfil=((0, .35), (.4, 1), (1, 0)), jit=0, jit_p=0); m.tubo([h + V(e*.10, -.31, -.02), h + V(e*.28, -.38, -.06), h + V(e*.46, -.58, -.05)], [.013, .016, .010], U, 'Chispa', n=4, jit=0)
+        for k in range(15): a = math.radians(-84 + 12*k); d = V(math.sin(a), math.cos(a), 0); m.mechon(h + V(math.sin(a)*.215, .02 + math.cos(a)*.205, -.02), d, .235 + .035*math.cos(a), .034, .010, U, U, arriba=Z, mat='Fuego', quilla=1, perfil=((0, .62), (.75, 1), (1, .45)), jit=0, jit_p=0)          # el penacho atravesado
+        m.tubo([h + V(math.sin(a)*.265, .02 + math.cos(a)*.255, -.01) for a in np.radians(np.linspace(-88, 88, 15))], [.010]*15, U, 'Chispa', n=4, jit=0)
+    # la tortuga: un caparazón de escudos de luz
+    esc('Domo'); aro(m, o, Y, 1.0, .018, U, 'Sol', n=44, n2=4, arriba=Z); D_ = [(12, 9, .325, 0), (47, 6, .345, .5), (90, 1, .36, 0)]
+    for h, n_, r, f0 in D_:
+        for k in range(n_):
+            a, b = 2*math.pi*(k + f0)/n_, math.radians(h); n = V(math.sin(a)*math.cos(b), math.sin(b), math.cos(a)*math.cos(b)); s, u = (X, -Z) if h == 90 else (uni(np.cross(Y, n)), None); u = uni(np.cross(n, s)); p = o + n; f = lambda x, y, p=p, s=s, u=u, n=n: (p + s*x + u*y - n*(x*x + y*y)*.45, n); aro(m, p - n*r*r*.45, n, r, .014, U, 'Chispa', n=22, n2=4, arriba=u); lambda_luz(m, f, r*2.15, 'Sol', .010); m.loft([np.array([f(r*z*math.cos(g), r*z*math.sin(g))[0] for g in (2*math.pi*q_/18 for q_ in range(18))]) for z in (.98, .5, .05)], U, 'Halo', (False, True), jit=0, jit_p=0)
+    cascaron(m, o, esc)
+def jabalina(m, o, i):
+    """Las que llueven son las armas de los pollitos: fósforos, lápices, clavos y mondadientes. Punta hacia -Y."""
+    q = lambda y, r, n=7: np.array([o + V(math.cos(a)*r, y, math.sin(a)*r) for a in (2*math.pi*(k + .5)/n for k in range(n))]); t = i % 4
+    if t == 0: m.loft([q(.45, .030, 4), q(-.38, .030, 4)], L0, jit=.05); m.loft([q(-.35, .030), q(-.38, .052), q(-.45, .062), q(-.52, .050), q(-.56, .018)], R1, 'Piel', jit=.04); llama(m, o - Y*.42, Y, .42, .075, fase=i)
+    elif t == 1: m.loft([q(.42, .040, 6), q(-.34, .040, 6)], lambda u, k, c, n: O1 if k % 2 else S1, 'Piel', jit=.03); m.loft([q(-.34, .040, 6), q(-.48, .014, 6)], W1, jit=.03); m.loft([q(-.475, .015, 6), q(-.54, .001, 6)], U2, jit=0); m.loft([q(.52, .030), q(.50, .040), q(.42, .042)], C0, 'Piel', jit=.03)
+    elif t == 2: m.loft([q(.45, .070), q(.43, .072), q(.42, .026), q(-.36, .026), q(-.54, .001)], lambda u, k, c, n: A1 if k % 3 else A0, 'Metal', jit=.03)
+    else: m.loft([q(.46, .002), q(.40, .020), q(-.36, .022), q(-.55, .001)], S1, jit=.04); bola(m, o + Y*.20, (.060, .070, .060), O1, 'Piel', n=8, jit=.03)
+def cascaron(m, o, esc):
+    """El huevo gigante del que vuelve, pintado como un escudo: abajo, arriba y los pedazos."""
+    R_, H_ = 1.02, 1.42; b = V(0, H_*.92, 0); r = lambda y: math.sqrt(max(0, 1 - (y/(H_*1.05 if y > 0 else H_*.92))**2))*R_; K = 32; dz = lambda k: (.10 if k % 2 else -.07) + .04*math.sin(k*2.7); az = random.Random(7); pu = lambda x, y, d=0.0: b + V(math.sin(x/R_)*(r(y) + d), y, math.cos(x/R_)*(r(y) + d)); f = superficie(pu, b)
+    an = lambda y, zz=0, d=0.0: np.array([b + V(math.sin(a)*(r(y + zz*dz(k)) + d), y + zz*dz(k), math.cos(a)*(r(y + zz*dz(k)) + d)) for k, a in ((k, 2*math.pi*k/K) for k in range(K))]); ca = lambda u, k, c, n: mz(W1, W0, .45 + .5*n[1])
+    def pecas(L):
+        for _ in range(L[2]):
+            x, y, g = az.uniform(-3.2, 3.2), az.uniform(L[0], L[1]), az.uniform(.022, .060)
+            if y > .2 and abs(x) < .46 and .25 < y < 1.05 or -.60 < y < -.22: continue
+            placa(m, f, [(x + g*az.uniform(.75, 1.15)*math.cos(a)*R_/max(.3, r(y)), y + g*az.uniform(.75, 1.15)*math.sin(a)) for a in (2*math.pi*k/8 for k in range(8))], du=9, dv=9, grosor=.004, alza=.003, col=rgb('#d79f6c'), mat='Pelo', cara_interior=False, jit=.05)
+    esc('HuevoA', V(0, 0, 0)); m.loft([an(y) for y in (-H_*.915, -H_*.86, -H_*.70, -H_*.45, -H_*.18)] + [an(.10, 1)], ca, 'Piel', (True, False), jit=.012); m.loft([an(.10, 1, -.05), an(-H_*.2, 0, -.05), an(-H_*.6, 0, -.05)], W3, 'Pelo', (False, True), hueco=True, jit=.03); pecas((-1.15, -.05, 44)); C_ = 2*math.pi*R_
+    for y in (-.245, -.565): placa(m, f, franja([(-C_/2, y), (C_/2, y)], .034), du=C_/K, dv=.2, grosor=.006, alza=.004, col=O1, mat='Metal', cara_interior=False)
+    for i in range(12): w = C_/12; x0 = -C_/2 + w*(i + .08); k = w*.86; placa(m, f, franja([(x0, -.50), (x0, -.31), (x0 + k*.86, -.31), (x0 + k*.86, -.45), (x0 + k*.42, -.45), (x0 + k*.42, -.385)], .034, True), du=.12, dv=.2, grosor=.006, alza=.004, col=C1, mat='Pelo', cara_interior=False)                 # greca pintada
+    esc('HuevoB', b + Y*.10); m.loft([an(.10, 1)] + [an(y) for y in (H_*.35, H_*.62, H_*.84, H_*.97, H_*1.03, H_*1.045)], ca, 'Piel', (False, True), jit=.012); m.loft([an(H_*.8, 0, -.05), an(H_*.4, 0, -.05), an(.10, 1, -.05)], W3, 'Pelo', (True, False), hueco=True, jit=.03); pecas((.25, 1.25, 40))
+    for L_ in PATA: placa(m, f, [(x*1.75, y*1.75 + .64) for x, y in L_], du=.10, dv=.12, grosor=.006, alza=.004, col=lambda u, v, p, n, d: mz(C1, C2, .5 + .5*math.sin(u*31 + v*17)), mat='Pelo', cara_interior=False)
+    for i in range(9): esc(f'Trozo{i}'); q = [V(math.cos(a)*az.uniform(.10, .21), 0, math.sin(a)*az.uniform(.10, .21)) for a in (2*math.pi*k/6 for k in range(6))]; m.loft([np.array([o + x for x in q]), np.array([o + x*.96 + Y*.030 for x in q])], lambda u, k, c, n: W3 if n[1] < -.5 else mz(W1, W0, .7), 'Piel', jit=.04)
 def efectos_de(m): return [n for n in m.orden if m.piezas[n]['escala'] < .5]
 
-PARTES = dict(cuerpo=cuerpo, cabeza=cabeza, casco=casco, golilla=golilla, brazos=brazos, patas=patas, cola=cola, capa=capa, escudo=escudo, lanza=lanza, espada=espada, huevo=huevo, bolsa=bolsa, efectos=efectos)
+PARTES = dict(cuerpo=cuerpo, cabeza=cabeza, casco=casco, golilla=golilla, brazos=brazos, patas=patas, cola=cola, capa=capa, escudo=escudo, lanza=lanza, espada=espada, huevo=huevo, bolsa=bolsa, efectos=efectos, efectos_pelea=efectos_pelea)
 def armar(m, partes=None):
     ALTO[0] = 0.0; EJES.clear(); PUNTAS_H.clear(); CAPA.clear()
     for n, f in PARTES.items():
@@ -871,3 +969,15 @@ def armar(m, partes=None):
     for n in PUNTAS_H: PUNTAS_H[n] = PUNTAS_H[n] + S_
     for n, q in list(EJES.items()): EJES[n] = q + S_ if isinstance(q, np.ndarray) else (*q[:3], q[3] + S_)
     if CAPA: CAPA['malla'] = CAPA['malla'] + S_; CAPA['marcos'] = {k: (x + S_, R_) for k, (x, R_) in CAPA['marcos'].items()}; CAPA['sube'] = SUBE
+
+def construir(con_clips=True, escala=ESCALA, solo=None):
+    m = Modelo(NOMBRE, 5); materiales(m); armar(m); m.hornear_luz(sin_mats=LUCES, sin_piezas=efectos_de(m), dirs=90)
+    if con_clips: import gallo_espartano_clips as C; C.animar(m, sys.modules[__name__], escala, solo)
+    for q in m.piezas.values():
+        q['pivote'] = q['pivote']*escala
+        for f in q['caras']: f[0] = f[0]*escala
+    m.escala = escala; return m
+
+if __name__ == '__main__':
+    import gallo_espartano as G                                                                                        # el mismo módulo que ven los otros archivos, no __main__
+    sal = next((a for a in sys.argv[1:] if not a.startswith('--')), os.path.join(RAIZ, 'arte3d/pruebas/gallo/Gallo_Espartano.glb')); so = next((a[7:].split(',') for a in sys.argv if a.startswith('--solo=')), None); m = G.construir('--quieto' not in sys.argv, solo=so); print(m.escribir(sal, piel=True, sueltas=G.efectos_de(m)))
