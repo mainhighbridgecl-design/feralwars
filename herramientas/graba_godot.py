@@ -50,7 +50,7 @@ def corre(escena, modo, salida='', tam='1280x720', var=()):
     for x in T:
         if any(k in x for k in ('OpenGL API', 'Godot Engine v', 'xkbcomp', 'XKEYBOARD', 'keysym', 'Movie Maker', 'Done recording', '----')): continue
         ve.append(x)
-    print('\n'.join(ve[-60:])); return r.returncode
+    print('\n'.join(ve[-160:])); return r.returncode
 
 
 if __name__ == '__main__':

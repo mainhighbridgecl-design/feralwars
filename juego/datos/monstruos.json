@@ -476,25 +476,28 @@
    "nombre": "Cangrejo gigante",
    "zona": "c_paso_oeste",
    "zonas": [
-    "c_paso_oeste"
+    "c_paso_oeste",
+    "puerto",
+    "p_puerto"
    ],
    "nivel": 20,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.2,
-   "alto": 0.933,
-   "radio": 0.817,
-   "alcance": 1.72,
+   "alto": 2.6,
+   "radio": 0.8,
+   "alcance": 2.5,
    "enfriamiento": 1.6,
    "reaparece": 25,
    "modelo": "cangrejo",
-   "escala": 1.4,
-   "tinte": [
-    1.2,
-    0.85,
-    0.75
-   ],
+   "escala": 2.0,
    "malla": "cangrejo_gigante",
+   "impulso": 9.0,
+   "kit": "cangrejo_maestro",
+   "visita": [
+    "puerto",
+    "p_puerto"
+   ],
    "vida": 1520,
    "ataque": 130,
    "exp": 500

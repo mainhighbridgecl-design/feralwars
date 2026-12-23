@@ -1413,7 +1413,7 @@ def generar(S):
             return {"tipo": tipo, "x": round(c[0] * E + r.uniform(0.6, 2.4) + OX, 2), "z": round(c[1] * E + r.uniform(0.6, 2.4) + OZ, 2)}
 
         for k in ZONAS:
-            comunes = [m for m in lista if k in m.get("zonas", [m["zona"]]) and m["rango"] == "normal"]
+            comunes = [m for m in lista if k in m.get("zonas", [m["zona"]]) and k not in m.get("visita", []) and m["rango"] == "normal"]
             if not comunes:
                 continue
             cand = [c for c in VISIBLES if zona_de_celda(*c) == k and not camino[c[1], c[0]] and not puente[c[1], c[0]]

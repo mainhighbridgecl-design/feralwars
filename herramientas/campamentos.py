@@ -22,7 +22,7 @@ Si cuenta-a vuelve a generar un continente, hay que correr esto otra vez para qu
 
 Solo pone, al final del archivo, los jefes con modelo propio ("kit" en monstruos.json) que todavía no están, en el lugar más
 abierto y parejo de su zona (necesitan espacio para saltar y correr). No mueve ningún punto de los que ya había: los índices
-de la red siguen siendo los mismos. Correr esto (y no el sorteo completo) cuando se suma un jefe: el mapa cambió desde el último
+de la red siguen siendo los mismos. También pone los SUELTOS que falten. Correr esto (y no el sorteo completo) cuando se suma un jefe: el mapa cambió desde el último
 sorteo (ciudades y castillos), así que repetirlo movería cientos de campamentos.
 """
 import contextlib, importlib.util, io, json, math, os, random
@@ -41,6 +41,9 @@ LEJOS_BASE = 12         # celdas entre un campamento nuevo y una base, el muñec
 MINIMO = 4              # campamentos nuevos por zona, como mínimo (si caben)
 POR_CAMPAMENTO = 3
 LEJOS_MINIJEFE = 6      # celdas entre un minijefe de montura y cualquier otro monstruo (tiene espacio para pelear)
+# Puestos a mano: el Cangrejo gigante, el maestro, entre tres Cangrejos boxeadores de cada puerto, en terreno parejo (los buscó
+# pruebas/cangrejo_maestro.tscn con LUGARES=...). Sus zonas van en VISITA de exportar_monstruos.py.
+SUELTOS = [("cangrejo_gigante", 577.5, 269.5), ("cangrejo_gigante", 2125.5, 499.5)]
 
 
 def _generador():
@@ -132,6 +135,12 @@ def agregar_jefes():
     datos = json.load(open(SALIDA, encoding="utf-8"))
     salida = datos["monstruos"]
     existentes = json.load(open(INDICE, encoding="utf-8"))["monstruos"]
+    sueltos = [s for s in SUELTOS if all(p["tipo"] != s[0] or math.hypot(p["x"] - s[1], p["z"] - s[2]) > 1 for p in salida)]
+    salida += [{"tipo": t, "x": x, "z": z} for (t, x, z) in sueltos]
+    if sueltos:
+        with open(SALIDA, "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False, indent=1)
+        print("sueltos:", sueltos)
     faltan = [m for m in lista if m.get("kit") and m["rango"] != "normal" and all(p["tipo"] != m["id"] for p in salida)]
     if not faltan:
         print("no falta ningún jefe")
@@ -204,7 +213,7 @@ def main():
         ocupadas = [celda(p["x"], p["z"]) for p in existentes]                       # todo monstruo que ya hay
         jefes = [celda(p["x"], p["z"]) for p in existentes if rangos.get(p["tipo"]) != "normal"]
         for k in T["ZONAS"]:
-            comunes = sorted((m for m in lista if k in m.get("zonas", [m["zona"]]) and m["rango"] == "normal"), key=lambda m: m["nivel"])
+            comunes = sorted((m for m in lista if k in m.get("zonas", [m["zona"]]) and k not in m.get("visita", []) and m["rango"] == "normal"), key=lambda m: m["nivel"])
             if not comunes:
                 continue
             ids = {m["id"] for m in comunes}

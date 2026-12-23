@@ -95,7 +95,27 @@ HACE = {
 }
 
 
+def globos():
+    """Los globos de historieta (juego3d/combate/globo_texto.gd): uno redondo para hablar y uno con puntas para gritar. La punta de abajo es de
+    quien habla; el texto lo pone el juego, centrado en el óvalo."""
+    from PIL import ImageDraw
+    k, W, H = 4, 512, 320
+    for nombre, grito in (('globo_charla', False), ('globo_grito', True)):
+        im = Image.new('RGBA', (W*k, H*k), (255, 255, 255, 0)); d = ImageDraw.Draw(im); r = np.random.default_rng(5); n = 17; cx, cy = W/2, H*.40
+        largo = [1 + (.0 if i % 2 else r.uniform(.17, .27)) for i in range(2*n)]
+        for borde, col in ((13, (30, 26, 44, 255)), (0, (255, 255, 255, 255))):
+            a, b = (W*.385, H*.285) if grito else (W*.455, H*.350)
+            if grito:
+                P = [((cx + np.cos(np.pi*i/n)*(a*largo[i] + borde*(1.35 if i % 2 == 0 else .9)))*k, (cy + np.sin(np.pi*i/n)*(b*largo[i] + borde*(1.35 if i % 2 == 0 else .9)))*k) for i in range(2*n)]; d.polygon(P, fill=col)
+            else: d.ellipse(((cx - a - borde)*k, (cy - b - borde)*k, (cx + a + borde)*k, (cy + b + borde)*k), fill=col)
+            e = borde; d.polygon([((cx - 34 - e*1.1)*k, (cy + b*.55)*k), ((cx + 26 + e*1.1)*k, (cy + b*.55)*k), ((cx - 2)*k, (H - 18 + e*1.35)*k)], fill=col)
+        im.resize((W, H), Image.LANCZOS).save(DEST/f'{nombre}.png')
+    print('globos en', DEST)
+
+
 def main():
+    if '--globos' in sys.argv:
+        return globos()
     quiere = [a for a in sys.argv[1:] if not a.startswith('--')] or list(HACE)
     for k in quiere:
         im = Image.fromarray((HACE[k](128)*255 + .5).astype(np.uint8), 'RGBA')
