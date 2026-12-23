@@ -106,7 +106,7 @@ def ojos_r(m, o, R, e, iris, ab, borde, pest, huesos, cab, tono, larga=1.0):
         las = np.linspace(-1.12, 1.12, 17)
         for nom, k, sg in ((huesos[1], ab['u'], 1), (huesos[2], -ab['d'], -1)):
             if nom is None: continue
-            m.en(nom + l); F = [borde_(la, k) for la in las]; G_ = [[pt(la, f0 + sg*u) for la, f0 in zip(las, F)] for u in (0, .10, .28, .55, .90, 1.30)]; al = lambda P, cc=cc: np.clip(np.linalg.norm(np.asarray(P) - L(cc + ay*0), axis=1)*0 + 1, 0, 1)
+            m.en(nom + l); F = [borde_(la, k) for la in las]; G_ = [[pt(la, f0 + sg*u) for la, f0 in zip(las, F)] for u in (0, .12, .30, .52, .76, 1.02, 1.30, 1.60, 1.95)]; al = lambda P, cc=cc: np.clip(np.linalg.norm(np.asarray(P) - L(cc + ay*0), axis=1)*0 + 1, 0, 1)
             with m.con(suav=.95, grupo=f'pa{nom}{l}', par=7, col=lambda P, N: np.repeat(np.asarray(tono[0])[None], len(P), 0)): m.manto(G_, tono[0], mat='Tela', fuera=lambda p: L(cc), jit=0)
             ii = [i for i, la in enumerate(las) if abs(r*1.10*math.sin(la)) <= ab['a']*1.02]; bor = [L(cc + (np.asarray(pt(las[i], F[i]) - o) @ R/e - cc)*1.045) for i in ii]; mm = len(bor); x_ = np.linspace(0, 1, mm)
             gr = np.interp(x_, [0, .15, .6, 1], [.0014, .0024, .0038, .0034]) if sg > 0 else np.interp(x_, [0, .3, .8, 1], [.0010, .0016, .0021, .0026]); fin = [L(cc + ax*(ab['a'] + .012*z_) + ay*.0060*z_ + n*(r*.80))] if sg > 0 else []
@@ -170,7 +170,7 @@ def cuerpo_y_ropa(m, c, T_, CN, SB, W):
         t = .20 + .055*(k//2); z_ = 1 if k % 2 else -1; j = t*(len(CUE) - 1); i = int(j); cp = mz(np.array(CUE[i]), np.array(CUE[min(i + 1, len(CUE) - 1)]), j - i); r = uni(Z + X*z_*.42); p, nn = c.toca(cp, r, .2, .001)
         with m.con(peso=W.fijo(p)): pluma(m, p, uni(-Y + nn*.10), nn, .036, .0065, NEG*1.6, NEG, NEG, gr=f'la{k}', nb=5)
     # el carcaj con sus plumas
-    m.en('Garza'); a, b = H0 + s_*.150 - f*.030 + V(0, -.160, .055), H0 + s_*.196 - f*.055 + V(0, .085, -.060); d = uni(b - a); S_, N_ = marco(d, X); r = .054; ani = lambda t, f_: np.array([mz(a, b, t) + (S_*math.cos(x) + N_*math.sin(x))*r*f_ for x in np.arange(18)*TAU/18]); lb = np.linalg.norm(b - a)
+    m.en('Garza'); a, b = H0 + V(.120, -.150, -.078), H0 + V(.176, .105, -.128); d = uni(b - a); S_, N_ = marco(d, X); r = .054; ani = lambda t, f_: np.array([mz(a, b, t) + (S_*math.cos(x) + N_*math.sin(x))*r*f_ for x in np.arange(18)*TAU/18]); lb = np.linalg.norm(b - a)
     with m.con(suav=.92, grupo='car', pliegue=60, par=7, col=lambda P, N: mzc((0, rgb('#151a33')), (1, rgb('#2b3c74')))((np.asarray(P) - a) @ d/lb)): m.loft([ani(-.07, .25), ani(-.055, .60), ani(-.01, .82), ani(.10, .92), ani(.55, .98), ani(.98, 1.05), ani(1.0, 1.06), ani(1.0, .94), ani(.86, .90)], C['CU1'], 'Tela', (True, True), jit=0)
     for t_, g_ in ((.06, 1.02), (.94, 1.12)):
         with m.con(suav=.9, grupo=f'arg{t_}', par=11): m.loft([ani(t_ - .050, g_*.96), ani(t_ - .048, g_*1.02), ani(t_, g_*1.06), ani(t_ + .048, g_*1.02), ani(t_ + .050, g_*.96)], C['OR1'], 'Marfil', (False, False), jit=0)

@@ -162,7 +162,7 @@ void fragment() {
 		if (grupo >= 1.0) { h = clamp(fract(grupo) / 0.9, 0.0, 1.0); m = grupo < 2.0 ? -1.0 : 1.0; }
 		float fino = clamp(0.0030 / max(fwidth(UV.y) * 2.0, 0.00001), 0.0, 1.0);
 		if (h > 0.30 && calidad < 3) {                              // la punta de cada mechón termina en hebras de distinto largo
-			float corta = mix(1.01, 0.62 + 0.38 * azar, fino);          // de lejos no se corta: el mechón ya termina en punta
+			float corta = mix(1.01, 0.86 + 0.15 * azar, fino);          // de lejos no se corta: el mechón ya termina en punta
 			if (h > corta) { discard; }
 		}
 		float hebra = mix(0.47, p.r, 0.35 + 0.65 * fino);

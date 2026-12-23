@@ -96,10 +96,10 @@ def bordes(T):
 
 
 class Reparto:
-    """De qué huesos es cada punto de la piel. partes: [(Carne de esa parte, f(puntos) -> (huesos, pesos))]; donde dos partes se juntan, se mezclan en un ancho tau."""
-    def __init__(s, partes, tau=.020): s.p = partes; s.tau = tau; s.g = {}; s.h = list(dict.fromkeys(h for _, f in partes for h in f(np.zeros((1, 3)))[0])); s.ix = {h: i for i, h in enumerate(s.h)}
+    """De qué huesos es cada punto de la piel. partes: [(Carne de esa parte, f(puntos) -> (huesos, pesos)[, tau propio])]; donde dos partes se juntan, se mezclan en un ancho tau (el menor de las dos)."""
+    def __init__(s, partes, tau=.020): s.tau = np.array([q[2] if len(q) > 2 else tau for q in partes]); s.p = [q[:2] for q in partes]; s.g = {}; s.h = list(dict.fromkeys(h for _, f in s.p for h in f(np.zeros((1, 3)))[0])); s.ix = {h: i for i, h in enumerate(s.h)}
     def calc(s, P):
-        P = np.asarray(P, float); D = np.array([c(P, False) for c, _ in s.p]); w = np.exp(-(D - D.min(0))/s.tau); w[w < .05] = 0; w = w/w.sum(0); W = np.zeros((len(P), len(s.h)))
+        P = np.asarray(P, float); D = np.array([c(P, False) for c, _ in s.p]); w = np.exp(-(D - D.min(0))/np.minimum(s.tau[:, None], s.tau[D.argmin(0)][None])); w[w < .05] = 0; w = w/w.sum(0); W = np.zeros((len(P), len(s.h)))
         for x, (_, f) in zip(w, s.p): H, y = f(P); np.add.at(W, (slice(None), [s.ix[h] for h in H]), x[:, None]*y)
         return W
     def lote(s, L):

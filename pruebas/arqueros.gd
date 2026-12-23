@@ -1,6 +1,6 @@
 extends "res://pruebas/astarco.gd"
 ## Los diseños nuevos del arquero, parados en el mundo del juego, para elegir. Todavía sin animación.
-##   MODELO=/ruta.glb FOTOS=/carpeta "TOMAS=giro:altura:dist:y:fov:x:dueño(0, 1 o dónde: x/z)[:z de la mira],..." graba_godot.py fotos pruebas/arqueros.tscn 1200x900 MUNDO=1
+##   MODELO=/ruta.glb FOTOS=/carpeta "TOMAS=giro:altura:dist:y:fov:x:dueño(0, 1 o dónde: x/z):z de la mira:clip@segundo,..." graba_godot.py fotos pruebas/arqueros.tscn 1200x900 MUNDO=1
 
 const PIEL_N := preload("res://juego3d/mascotas/arquero/piel_arquero.gdshader")
 const PELO_N := preload("res://juego3d/mascotas/zarpamiel/pelo.png")
@@ -52,6 +52,11 @@ func _fotos(carpeta: String, tomas: String) -> void:
 		var lado := Vector3(-1.35, 0, -0.55)
 		if con and "/" in q[6]: lado = Vector3(float(q[6].get_slice("/", 0)), 0, float(q[6].get_slice("/", 1)))
 		actor.colocar(_piso(centro + (lado if con else Vector3(-40, 0, 0))))
+		if q.size() > 8 and "@" in q[8]:
+			for ap in n.find_children("*", "AnimationPlayer", true, false):
+				ap.play(q[8].get_slice("@", 0))
+				ap.seek(float(q[8].get_slice("@", 1)), true)
+				ap.pause()
 		actor._angulo = deg_to_rad(84)
 		actor.modelo.rotation.y = actor._angulo
 		for i in 6: await get_tree().process_frame

@@ -68,7 +68,7 @@ def piel(m, h):
     TR = Carne(); cuerpo(TR, []); KU = Carne().tubo(CUE, RCU, 0, n=30).tubo([(0, .92, .29), (0, 1.10, .42), (0, 1.34, .510)], [.085, .072, .052], .07, n=12); KH, KM = Carne(), Carne(); craneo_a(KH, KM); solo_ = Carne(); cuerpo(solo_, PA); cu = solo_.copia(); cu.tubo(CUE, RCU, .10, n=30); cu.tubo([(0, .92, .29), (0, 1.10, .42), (0, 1.34, .510)], [.085, .072, .052], .07, n=12); c = cu.copia(); craneo_a(c, KM2 := Carne()); c.L += [(f, lo, hi, .022, r) for f, lo, hi, k, r in KM2.L]
     ESP = [V(0, 1.0, z) for z in np.linspace(-.66, .34, 20)]; ft = tira(['Cadera', 'Cuerpo', 'Pecho'], ESP, [H['Cadera'][0], H['Pecho'][0]], (.13, .12))
     def tronco(P): P = np.asarray(P, float); h_, W = ft(P); p = .80*sm(.93, .80, P[:, 1])*np.exp(-((P[:, 2] + .09)/.24)**4)*(np.abs(P[:, 0]) < .2); return h_ + ['Panza'], np.concatenate([W*(1 - p[:, None]), p[:, None]], 1)
-    partes = [(TR, tronco), (KU, tira(['Pecho', 'Cuello_1', 'Cuello_2', 'Cuello_3', 'Cabeza'], CUE, [H[n][0] for n in ('Cuello_1', 'Cuello_2', 'Cuello_3', 'Cabeza')], (.070, .080, .075, .040))), (KH, solo('Cabeza')), (KM, solo('Mandibula'))]
+    partes = [(TR, tronco), (KU, tira(['Pecho', 'Cuello_1', 'Cuello_2', 'Cuello_3', 'Cabeza'], CUE, [H[n][0] for n in ('Cuello_1', 'Cuello_2', 'Cuello_3', 'Cabeza')], (.070, .080, .075, .040))), (KH, solo('Cabeza')), (KM, solo('Mandibula'), .0045)]
     for (q, Lp, Rp), (k, l) in zip(PA, (('Brazo', 'R'), ('Brazo', 'L'), ('Muslo', 'R'), ('Muslo', 'L'))): n = [f'{HOM[k]}_{l}'] + [f'{x}_{l}' for x in TRAMO[k]]; partes.append((Carne().tubo(Lp, Rp, 0, n=34), tira(n, Lp, [Lp[0]*.35 + Lp[1]*.65] + [H[x][0] for x in n[2:]], (.055, .048, .034, .022))))
     W = Reparto(partes, .024); P, T, N = malla_doble(c, h, [(HO + V(-.18, -.27, -.17), HO + V(.18, .17, .45), h*.48)])
     PI, PR = pintas_de(solo_); oj = [L(OJ_A['c']*(q, 1, 1)) for q in (1, -1)]; loc = lambda P: (np.asarray(P) - HO) @ HR/EC; esm = lambda P: KM(P) < KH(P); cerr = lambda P: abrir(P, -ABRE)
@@ -88,7 +88,7 @@ def piel(m, h):
 
 
 def cara_a(m, c):
-    G = lambda v: HR @ np.asarray(v, float); ojos_r(m, HO, HR, EC, 0, OJ_A, 'PES', 9, ('Ojo_', 'Parpado_', 'ParpadoBajo_'), 'Cabeza', [rgb('#f3dcb4'), rgb('#e2bd86')], .82); m.en('Nariz')
+    G = lambda v: HR @ np.asarray(v, float); ojos_r(m, HO, HR, EC, 0, OJ_A, 'PES', 9, ('Ojo_', 'Parpado_', 'ParpadoBajo_'), 'Cabeza', [rgb('#fbf0dc'), rgb('#e2bd86')], .82); m.en('Nariz')
     k = Carne(); k.huevo((0, -.0375, .3030), (.0330, .0225, .0165), k=0); k.huevo((0, -.0530, .3060), (.0120, .0160, .0110), k=.012); [k.huevo((q*.0190, -.0400, .3185), (.0088, .0062, .0120), rz(q*.5), k=.006, resta=True) for q in (1, -1)]; P, T, N = k.malla(.0050)
     m.piel(HO + (P*EC) @ HR.T, T, N @ HR.T, lambda p, n: mzc((0, C['NE1']), (1, C['NE0']))(((n @ HR)[:, 1]*.5 + .5)), alfa=.9, base=.62, uv2=lambda p, n: np.stack([np.zeros(len(p)), np.full(len(p), 7.0)], 1))
     for l, q in (('R', 1), ('L', -1)):
@@ -130,7 +130,7 @@ def pelo(m, d):
         f, l, _ = dat[i]; k = max(0, min(2, int(np.searchsorted(FCRIN, f)) - 1)); v = max(0, min(1, (f - FCRIN[k])/(FCRIN[k + 1] - FCRIN[k]))); r = raiz[i]; j = np.argsort(-r)[:2]; r = r[j]/r[j].sum(); hs = [W.h[x] for x in j] + [f'Crin_{l}_{k + 1}_1', f'Crin_{l}_{k + 2}_1', f'Crin_{l}_{k + 1}_2', f'Crin_{l}_{k + 2}_2']
         def f_(P): u = dlin(P, P_)[1]; a, b = sm(.03, .26, u), sm(.36, .76, u); return hs, np.stack([(1 - a)*r[0], (1 - a)*r[1], (a - a*b)*(1 - v), (a - a*b)*v, a*b*(1 - v), a*b*v], 1)
         return f_
-    mechones(m, M, mz(C['PE2'], C['PE1'], .65), C['PE0'], w=.0235, t=.0100, n=9, nl=5, nor=lambda p: uni(V(np.sign(p[0])*min(1, abs(p[0])*9), .45, -.25)), pesos=pm)
+    mechones(m, M, mz(C['PE2'], C['PE1'], .82), C['PE0'], w=.0235, t=.0100, n=9, nl=5, nor=lambda p: uni(V(np.sign(p[0])*min(1, abs(p[0])*9), .45, -.25)), pesos=pm)
     g = np.random.default_rng(31); B = [np.array(curva([(0, CUE[4] + V(0, -.03, .06)), (.5, CUE[3] + V(0, -.03, .08)), (1, CUE[2] + V(0, .03, .12))], t + g.uniform(-.03, .03))) + X*(x + g.uniform(-.010, .010)) for t in np.linspace(.03, .97, 13) for x in np.linspace(-.080, .080, 10)]; rb = {}
     def pb(i, P_):
         w = W.calc(P_[:1])[0]; j = np.argsort(-w)[:2]; r = w[j]/w[j].sum(); v = float(sm(1.52, 1.34, P_[0][1])); hs = [W.h[x] for x in j] + ['Barba_1', 'Barba_2']
