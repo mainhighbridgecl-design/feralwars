@@ -179,7 +179,7 @@ def fx_testudo(t, W, pos):
     d = polvo(t, .40, V(0, .05, 0), 6, 1.4, .5, abre=.8) if t < 1.2 else {}; k = suave((t - .55)/.30)*(1 - suave((t - 2.66)/.10)); p = .5 + .5*math.sin(TAU*1.6*t)
     if k > .01: d['Domo'] = (V(0, .02, .16), ry(.5*t), V(1.32, 1.72, 1.32)*(k*(1 + .02*p) if t < 2.2 else mz(1, .62, suave((t - 2.2)/.45))*k))
     for i, (g, x) in enumerate(((1.05, V(.5, 1.3, 1.15)), (1.42, V(-.7, 1.0, 1.05)), (1.66, V(.1, 1.75, .60)), (2.02, V(.9, .8, .75)))): d.update(junta(estallido(t, g, x, .50, .18, i), esquirlas(t, g, x, (0, .6, 1), 5, 5*(i % 2), .3, 1.8, sem=i)))
-    return junta(d, aro_(t, G_TES, V(0, .03, .1), 3.4, .60, .5, 'Onda', 1.6), aro_(t, G_TES + .02, V(0, .03, .1), 2.9, .75, .4, 'OndaP', 1.4), estallido(t, G_TES, V(0, 1.2, .35), 2.0, .28, .2, nom='ChoqueV'), esquirlas(t, G_TES, V(0, 1.2, .4), (0, 1, .6), 14, 0, .6, 4.2, sem=9), plumas(t, G_TES, V(0, 1.6, .2), 10, 1.0, 5, 1.8), grito(t, (G_TES, G_TES + .12, G_TES + .24), W, pos, 1.1, .5), grieta(t, G_TES, V(0, .015, .15), 1.5, .90))
+    return junta(d, aro_(t, G_TES, V(0, .03, .1), 3.4, .60, .5, 'Onda', 1.6), aro_(t, G_TES + .02, V(0, .03, .1), 2.9, .75, .4, 'OndaP', 1.4), estallido(t, G_TES, V(0, 1.2, .35), 2.0, .28, .2, nom='ChoqueV'), esquirlas(t, G_TES, V(0, 1.2, .4), (0, 1, .6), 14, 0, .6, 4.2, sem=9), plumas(t, G_TES, V(0, 1.6, .2), 10, .84, 5, 1.8), grito(t, (G_TES, G_TES + .12, G_TES + .24), W, pos, 1.1, .5), grieta(t, G_TES, V(0, .015, .15), 1.5, .90))
 
 T_CAN, G_CAN = 6.20, 3.80; PRENDE = tuple(1.10 + .34*i for i in range(7)); BARRE_T = (4.10, 5.30); R_RAYO = 3.3
 def rayo_ang(t): return mz(-46, 46, suave((t - BARRE_T[0])/(BARRE_T[1] - BARRE_T[0])))
@@ -206,7 +206,7 @@ def fx_canto(t, W, pos):
             t1 = t - .12 - .13*i
             if t1 > BARRE_T[0]: d[f'Flama{i}'] = (en(t1) + V(0, .02, 0), ry(i + 3*t), (1 - i/7)*k*(1 + .15*math.sin(17*t + i)))
         n = int((t - BARRE_T[0])/.30); d.update(esquirlas(t, BARRE_T[0] + .30*n - .001, en(BARRE_T[0] + .30*n), (0, 1.4, .3), 8, 0, .30, 1.8, sem=n))
-    if t > 5.42: d.update(humo(t, 5.45, pos['Cabeza'] + V(0, .45, 0), 6, .9, .7, .6, .3, nom='Polvo'))
+    if t > 5.42: d.update(humo(t, 5.45, pos['Cabeza'] + V(0, .45, 0), 6, .9, .60, .6, .3, nom='Polvo'))
     return d
 
 T_FUR, G_FUR = 2.70, (.42, .68, .94, 1.34)
@@ -223,7 +223,7 @@ def fx_furia(t, W, pos):
 # ------------------------------------------------------------------------------ cuando le pegan
 T_IMP = .62
 def _impacto(): h = GU(torso=(-8, 12, -4), giro=(-3, -20, -3), cadera=(.02, -.10, -.15), cabeza=(8, 22, -8), **{**escu((.380, 1.500, .440), (.20, .20, 1), (-1, .06, .20)), 'golilla': .6, 'parpadoD': .85, 'parpadoI': .85, 'boca': 14}, manoI=lanza((-.66, 1.98, -.22), (.30, -.05, 1), (-.10, 1, -.10), inv=True, polo=(1, -.2, -.6))); return claves([(0, G0()), (.07, h), (.17, con(h, cadera=(.02, -.12, -.17))), (.36, mezcla(h, G0(), .7)), (T_IMP, G0())], ritmo=.3)
-def fx_impacto(t, W, pos): c = centro_e(W, pos) + V(0, .05, .24); return junta(estallido(t, .02, c, .70, .20), esquirlas(t, .02, c, (0, .7, .6), 9, 0, .40, 2.2), aro3(t, .02, c, .9, .28), plumas(t, .04, V(0, 1.6, .2), 3, .9, 6, .9))
+def fx_impacto(t, W, pos): c = centro_e(W, pos) + V(0, .05, .24); return junta(estallido(t, .02, c, .70, .20), esquirlas(t, .02, c, (0, .7, .6), 9, 0, .40, 2.2), aro3(t, .02, c, .9, .28), plumas(t, .04, V(0, 1.6, .2), 3, .46, 6, .9))
 T_FUE = 3.00
 def _fuerte():
     """Sale despedido, cae sentado y el casco le queda girando como un trompo."""
@@ -252,12 +252,12 @@ def _victoria():
     return claves(K + [(2.30, ca), (2.55, h), (3.35, h), (3.70, B0(cabeza=(-6, 0, 0), torso=(-6, 0, 0), golilla=.3)), (4.10, B0(cabeza=(4, -30, 0), cejaI=.16, parpadoD=.5)), (T_VIC, P0())], suma=lambda p, t: mas(p, cabeza=(0, 2*math.sin(55*t)*tramo(t, 2.58, 3.30), 0)))
 def fx_victoria(t, W, pos): return junta(*[grito(t, (.66 + .42*i,), W, pos, .7, .36) for i in range(3)], *[brillo(t, .66 + .42*i, en_l(W, pos, 1.42), i, 1.0, .3) for i in range(3)], grito(t, (2.56, 2.74, 2.92), W, pos, 1.1, .6) if t > 2.4 else {}, plumas(t, 2.58, V(0, 1.8, 0), 8, 1.8, 5, 1.4))
 
-T_MUE = 5.60; Y_MUE = -.76; ESC_MUE = V(.52, .10, -.60)
+T_MUE = 5.60; Y_MUE = -.76; ESC_MUE = V(.69, .10, -.36)
 def _muerte():
     """Con el escudo o sobre el escudo: aguanta de pie lo que puede, saluda, y cae sobre él."""
     a = GU(torso=(-14, 8, 0), giro=(-8, -14, 0), cadera=(0, -.05, -.18), cabeza=(-18, 14, 0), boca=26, golilla=.7, parpadoD=.05, parpadoI=.05, ojo=1.05); b = GU(arma=0, manoI=baston(-.62, 1.355, .34, (-.04, 1, -.05)), torso=(28, 0, 4), giro=(8, -6, 2), cadera=(.02, -.20, -.06), cabeza=(26, 4, 6), golilla=.05, boca=12, parpadoD=.60, parpadoI=.60, cresta=(.5, 0), casco=(.55, .35), **escu((.80, 1.02, .16), (.9, .02, .4), (0, -.95, .3), polo=(1, -.1, -.5)))
     k = con(b, cadera=(0, -.50, -.02), torso=(20, 0, 0), giro=(6, 0, 0), cabeza=(14, 0, 0), pieD=pie(.04, 0, .30, 0, 8), pieI=pie(-.04, 0, -.40, 56, -14), casco=(0, 0), manoI=baston(-.56, 1.355, .36)); sa = con(k, cabeza=(-4, 0, 0), torso=(2, 0, 0), manoD=mano((.330, 1.720, .30), (-.2, .95, .1), (-.75, .60, .15), .06, 'R', polo=(1, -.1, .1)), cenoD=-6, cenoI=-6, cejaD=.14, cejaI=.14, parpadoD=.42, parpadoI=.42, boca=0, cresta=(.7, 0)); ti = con(sa, torso=(-12, 0, 0), giro=(-8, 0, 0), cabeza=(-20, 0, 6), parpadoD=.85, parpadoI=.85, cadera=(0, -.44, -.14), manoI=baston(-.70, 1.30, .22, (-.30, 1, -.10)))
-    BR = lambda sg, g: mano((sg*.98, 1.44, -.12), (0, .3, .9), (sg*.85, -.4, .1), g, 'T', polo=(1, 0, -.4)); LD = con(None, raiz=(.12, Y_MUE, -.34), raiz_g=(-88, -55, 0), giro=(0, 14, 0), torso=(-4, 6, 0), cabeza=(14, 34, 4), suelta=1.0, golilla=.25, boca=14, parpadoD=1, parpadoI=1, cresta=(.35, 0), cola=(-30, 26, 0), tela=(.4, 60), pieD=pie(.10, .06, .10, 0, 26, 14, 10, 1), pieI=pie(-.10, .10, .22, 0, -22, 8, 8, 1), casco=(0, 0), cejaD=.05, cejaI=.05, cenoD=-8, cenoI=-8, manoD=BR(1, .15), manoI=BR(-1, .15), alaD=(.8, .15, -1, 0, .5), alaI=(.8, .15, -1, 0, .5))
+    BR = lambda sg, g: mano((sg*.98, 1.44, -.12), (0, .3, .9), (sg*.85, -.4, .1), g, 'T', polo=(1, 0, -.4)); LD = con(None, raiz=(.12, Y_MUE, -.34), raiz_g=(-88, -55, 0), giro=(0, 14, 0), torso=(-4, 6, 0), cabeza=(14, 34, 4), suelta=1.0, golilla=.25, boca=14, parpadoD=1, parpadoI=1, cresta=(.35, 0), cola=(-30, 26, 0), tela=(.4, 60), pieD=pie(.10, .06, .10, 0, 26, 14, 10, 1), pieI=pie(-.10, .10, .22, 0, -22, 8, 8, 1), casco=(0, 0), cejaD=.05, cejaI=.05, cenoD=-8, cenoI=-8, manoD=mano((.300, 1.470, .640), (.25, .95, .10), (-.93, .30, -.10), .12, 'T', polo=(1, -.75, .10)), manoI=BR(-1, .15), alaD=(.10, 0, -1, -.1, .5), alaI=(.8, .15, -1, 0, .5))          # muere con la mano en el pecho, y así se ve el escudo que lo lleva
     ho = con(LD, raiz=(.12, Y_MUE + .10, -.33), cabeza=(24, 26, 4)); th = con(LD, manoI=mano((-.62, 1.66, .56), (-.1, 1, .1), (.55, .1, .8), 1.0, 'T', polo=(1, -.4, 0), pulgar=0), cabeza=(26, 24, 0), parpadoD=.55, parpadoI=.98); fi = con(LD, casco=(1, 1), cabeza=(14, 38, 6))
     return claves([(0, G0()), (.14, a), (.34, con(a, cadera=(.03, -.10, -.22), torso=(-8, 0, 6))), (.80, b), (1.35, k), (1.62, k), (2.10, sa), (2.70, sa), (3.05, ti), (3.45, LD), (3.58, ho), (3.72, LD), (4.10, LD), (4.40, th), (4.72, th), (4.95, LD), (5.08, fi), (T_MUE, fi)], suma=_muerte_suma, atraso=dict(raiz=0, raiz_g=0, cadera=0, escL=0, lanL=0, casco=0))
 def _muerte_suma(p, t):
@@ -290,4 +290,4 @@ def fx_aparecer(t, W, pos):
         for i in range(9):
             a = TAU*i/9; v = V(math.cos(a)*az.uniform(1.4, 2.8), az.uniform(1.6, 3.6), math.sin(a)*az.uniform(1.4, 2.8)); x = V(math.cos(a)*.9, .9, math.sin(a)*.9) + v*u - V(0, 5.2*u*u, 0); x[1] = max(.04, x[1]); d[f'Trozo{i}'] = (x, rx(8*min(u, .7) + i) @ rz(6*min(u, .7)), 1.5*(1 - suave((t - 2.4 - .03*i)/.3)))
         if t < 2.74: b = max(0, t - 2.52); d['Trozo8'] = (pos['Cabeza'] + W['Cabeza'] @ V(.10, .62, -.02) + V(1.4, 1.2, .3)*b - V(0, 6, 0)*b*b, W['Cabeza'] @ rx(.2) @ rz(.3 + 9*b), 1.35)          # un pedazo le queda de sombrero hasta que se sacude
-    return junta(d, polvo(t, .02, V(0, .06, 0), 7, 1.6, .55, abre=1.0) if t < 1 else polvo(t, 1.83, V(0, .06, 0), 8, 1.7, .6, abre=1.1), *[brillo(t, s + .05, V(.45*(-1)**i, 1.6 + .2*i, .85), i, .9, .3) for i, s in enumerate((.42, .78, 1.10))], estallido(t, g, V(0, 1.4, 0), 2.4, .30, .2, nom='ChoqueV'), aro_(t, g, V(0, .03, 0), 2.8, .55, .8), grito(t, (1.62, 1.78), W, pos, 1.0, .5) if t > 1.5 else {}, plumas(t, g + .05, V(0, 1.9, 0), 10, 1.8, 5, 1.7))
+    return junta(d, polvo(t, .02, V(0, .06, 0), 7, 1.6, .55, abre=1.0) if t < 1 else polvo(t, 1.83, V(0, .06, 0), 8, 1.7, .6, abre=1.1), *[brillo(t, s + .05, V(.45*(-1)**i, 1.6 + .2*i, .85), i, .9, .3) for i, s in enumerate((.42, .78, 1.10))], estallido(t, g, V(0, 1.4, 0), 2.4, .30, .2, nom='ChoqueV'), aro_(t, g, V(0, .03, 0), 2.8, .55, .8), grito(t, (1.62, 1.78), W, pos, 1.0, .5) if t > 1.5 else {}, plumas(t, g + .05, V(0, 1.9, 0), 10, 1.55, 5, 1.7))

@@ -58,6 +58,9 @@ def descanso(t, T=4.0):
     return con(aplasta=1 + .022*b, cuerpo=(0, 0, 3*math.sin(TAU*t/T)), cara=(4 - 10*r, g, 10*math.sin(TAU*t/T)*.5 + 12*r), cierra=1.0*(parpa(t, .3, 1.5, 2.8) > .4), alaD=(8 + 60*r, 20*r, 0), alaI=(10, 0, 0), arma_d=(-.06*math.sin(TAU*t/T), 1, .05), risa=1.0*(.55 < r))
 def marcha(t, T=.64):
     a = TAU*t/T; s = math.sin(a); h = abs(math.sin(a)); return con(sube=.040*h, cuerpo=(5, 5*s, 6*s), aplasta=.96 + .07*h, cara=(-6, -5*s, -4*s), alaD=(16 + 8*s, 12*s, 0), alaI=(16 - 4*s, 14, 0), arma_d=(.03*s, 1, .10), pataD=(34*s, 20*max(0, s)), pataI=(-34*s, 20*max(0, -s)), corre=.35, cola=8*s, escudo_d=(.62, .02, .60))
+def carga(t, T=.64):
+    """Llevan a su general sobre el escudo: las dos alas arriba, el paso corto y la cara de no llorar."""
+    a = TAU*t/T; s = math.sin(a); h = abs(math.sin(a)); return con(sube=.022*h - .012, cuerpo=(2, 0, 4*s), aplasta=.93 + .05*h, cara=(-4, 0, -3*s), alaD=(158, 16, 0), alaI=(158, 16, 0), arma_e=0.0, escudo_d=(.3, .2, -1), escudo_p=(-.13, -.17, -.17), pataD=(26*s, 16*max(0, s)), pataI=(-26*s, 16*max(0, -s)), lagrima=.55, cola=6*s)
 def carrera(t, T=.36):
     a = TAU*t/T; s = math.sin(a); h = abs(math.cos(a)); return con(sube=.060*h, cuerpo=(20, 7*s, 8*s), aplasta=.93 + .13*h, cara=(-18, -6*s, 4*s), alaD=(46 + 26*math.sin(2*a), -18, 0), alaI=(40, 6, 0), arma_d=(-.05, .62, .78), pataD=(58*s, 30*max(0, s)), pataI=(-58*s, 30*max(0, -s)), corre=.75, pico=14, escudo_d=(.8, .1, .3))
 def guardia(t, T=1.0): b = respiro(t, T); r = .6*math.sin(TAU*t*7/T); return G(sube=-.030 - .010*b, cara=(-6 + b, 1.2*r, 0), arma_d=(.05 + .008*r, .10 + .02*b, 1), cierra=1.0*(campana(t, .62, .06) > .4))
@@ -84,7 +87,7 @@ def _salto(): a = G(); b = G(aplasta=.74, sube=-.05, pataD=(0, 0), pataI=(0, 0))
 def lloro(t, T=.9): b = abs(math.sin(math.pi*2*t/T)); return con(aplasta=.90 + .05*b, cuerpo=(12, 0, 0), sube=-.03, cara=(14 - 8*b, 0, 5*math.sin(TAU*t/T)), cierra=1.0, pico=22*b + 8, alaD=(88 + 6*b, 62, 30), alaI=(6, 0, 0), escudo_d=(.9, .3, -.2), lagrima=.4 + .6*((2*t/T) % 1.0), casq=(0, 4*b, 0))
 def empuja(t, T=.8): a = TAU*t/T; s = math.sin(a); return con(raiz_r=(14, 0, 0), cuerpo=(10, 0, 5*s), aplasta=.94 + .04*abs(s), cara=(-16, 0, -4*s), alaD=(94, 74, 0), alaI=(94, 74, 0), arma_e=0.0, pataD=(40*s, 16*max(0, s)), pataI=(-40*s, 16*max(0, -s)), cierra=1.0*(abs(s) > .6), pico=8, escudo_d=(.2, .3, -1))
 
-CLIPS = dict(Firme_loop=(2.4, firme), Descanso_loop=(4.0, descanso), Marcha_loop=(.64, marcha), Carrera_loop=(.36, carrera), Guardia_loop=(1.0, guardia), Estocada=(.60, _estocada), Lanzar=(1.30, _lanzar), Au=(1.10, _au), Festejo_loop=(.72, festejo), Susto=(1.0, _susto), Tropiezo=(1.95, _tropiezo), Dormido_loop=(2.8, dormido), Saludo=(1.25, _saludo), Bola_loop=(.50, bola), Mareado_loop=(1.2, mareado), Techo_loop=(.90, techo), Salto=(.95, _salto), Lloro_loop=(.90, lloro), Empuja_loop=(.80, empuja))
+CLIPS = dict(Firme_loop=(2.4, firme), Descanso_loop=(4.0, descanso), Marcha_loop=(.64, marcha), Carga_loop=(.64, carga), Carrera_loop=(.36, carrera), Guardia_loop=(1.0, guardia), Estocada=(.60, _estocada), Lanzar=(1.30, _lanzar), Au=(1.10, _au), Festejo_loop=(.72, festejo), Susto=(1.0, _susto), Tropiezo=(1.95, _tropiezo), Dormido_loop=(2.8, dormido), Saludo=(1.25, _saludo), Bola_loop=(.50, bola), Mareado_loop=(1.2, mareado), Techo_loop=(.90, techo), Salto=(.95, _salto), Lloro_loop=(.90, lloro), Empuja_loop=(.80, empuja))
 
 def efectos(nombre, T, e):
     """Z del que duerme, polvo del que corre o cae, y la llama del fósforo cuando va en serio."""
