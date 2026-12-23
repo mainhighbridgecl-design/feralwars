@@ -88,7 +88,9 @@ class Suave(Modelo):
                 if len(t) < 2: continue
                 k = sel[t]; D = plano[k] @ plano[k].T; M = (D > co[t][:, None])*area[t][None]; S = M @ plano[k]; S /= np.maximum(1e-9, np.linalg.norm(S, axis=1, keepdims=True)); q = plano[k]*(1 - su[t][:, None]) + S*su[t][:, None]; N[k] = q/np.maximum(1e-9, np.linalg.norm(q, axis=1, keepdims=True))
                 if me[t].max() > 0: K = M/np.maximum(1e-9, M.sum(1, keepdims=True)); C[k, :3] = C0[k, :3]*(1 - me[t][:, None]) + (K @ C0[k, :3])*me[t][:, None]
-        for a, m, (n0, k) in luz: q = N[a:a + m]*(1 - k) + (n0(P[a:a + m]) if callable(n0) else np.asarray(n0, float))*k; N[a:a + m] = q/np.maximum(1e-9, np.linalg.norm(q, axis=1, keepdims=True))          # el pelo recibe la luz de la piel donde nace
+        for a, m, (n0, k) in luz:
+            n0 = n0(P[a:a + m]) if callable(n0) else np.asarray(n0, float)
+            if n0 is not None: q = N[a:a + m]*(1 - k) + n0*k; N[a:a + m] = q/np.maximum(1e-9, np.linalg.norm(q, axis=1, keepdims=True))          # el pelo recibe la luz de la piel donde nace
         W8 = np.floor(W*255 + .5).astype(int); W8[:, 0] += 255 - W8.sum(1)
         # puntos iguales en todo, una sola vez
         c8 = color8(C); T = np.concatenate([np.round(P*2e4), np.round(N*400), c8, J, W8, np.round(U*2000), np.round(V2*2e4)], 1).astype(np.int64); _, pri, inv = np.unique(T, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)

@@ -950,8 +950,9 @@ func _haz(b: Dictionary, modo: int, radio: float, delay: float, dur: float, de: 
 	b.hace.append([delay, delay + dur, func(t: float) -> void:
 		var p: Vector3 = de.call()
 		var d: Vector3 = a.call() - p
+		if d.length_squared() < 0.000004: d = Vector3.BACK * 0.002      # recién sale: todavía no tiene largo
 		var l := maxf(d.length(), 0.01)
-		d /= l
+		d /= d.length()
 		n.global_transform = Transform3D(Basis.looking_at(-d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT), p)
 		m.set_shader_parameter("largo", l)
 		m.set_shader_parameter("avance", clampf(t / llega, 0.0, 1.03))
