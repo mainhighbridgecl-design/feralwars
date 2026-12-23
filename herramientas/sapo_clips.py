@@ -37,7 +37,7 @@ def pata(x=0.0, y=0.0, z=0.0, suelto=0.0, dedos=0.0): return dict(x=x, y=y, z=z,
 def colita(alza=0.0, lado=0.0, onda=6.0, vel=.35, enrosca=0.0, punta=0.0): return dict(alza=alza, lado=lado, onda=onda, vel=vel, enrosca=enrosca, punta=punta)
 BASE = dict(cuerpo=(0, 0, 0), giro=(0, 0, 0), aplasta=1.0, raiz=(0, 0, 0), raizg=(0, 0, 0), cuello=(0, 0, 0), cabeza=(0, 0, 0), boca=0.0, buche=1.0, respira=.3,
             parp=(.16, .16), ceja=(4, 4), ojos=(0, 0), brazos=dict(D=brazo(), I=brazo()), patas=dict(D=pata(), I=pata()),
-            remo=None, pipa=None, brasa=0.0, mosca=None, sombrero=(0, 0, 0, 0), sombrero_mundo=None, fx={}, viento=0.0)
+            remo=None, pipa=None, brasa=0.0, mosca=None, pupila=(1.45, .55), sonrisa=(-.25, -.25), mejillas=1.0, puno=(.25, .25), panza=1.0, sombrero=(0, 0, 0, 0), sombrero_mundo=None, fx={}, viento=0.0)
 def con(b=None, **k): d = dict(BASE if b is None else b); d.update(k); return d
 
 def alinea(a, b):
@@ -83,9 +83,14 @@ class Sapo:
         a = q['aplasta']; b = q['respira']; esc['Cuerpo'] = np.array([1/math.sqrt(a) + .014*b, a, 1/math.sqrt(a) + .020*b])*max(.002, q.get('visible', 1.0))
         loc['Cuello'] = giro(*q['cuello']); loc['Cabeza'] = giro(*q['cabeza']); loc['Mandibula'] = giro(q['boca'], 0, 0)
         bu = q['buche']; esc['Buche'] = np.array([1 + .45*(bu - 1), 1 + .85*(bu - 1), 1 + .75*(bu - 1)])
+        pz = q['panza']*(1 + .030*q['respira']); esc['Panza'] = np.array([pz, 1 + .5*(pz - 1), pz*1.1 - .1])
+        son = q['sonrisa'] if isinstance(q['sonrisa'], tuple) else (q['sonrisa'],)*2; pu = q['puno'] if isinstance(q['puno'], tuple) else (q['puno'],)*2
+        pw, ph = q['pupila']
         for l, sg in (('D', 1), ('I', -1)):
             i = 0 if l == 'D' else 1
-            loc['Parpado' + l] = giro(100*lim(q['parp'][i], -.3, 1.05), 0, 0); loc['Ceja' + l] = giro(0, 0, -sg*q['ceja'][i]); loc['Ojo' + l] = giro(-q['ojos'][1], q['ojos'][0], 0)
+            loc['Comisura' + l] = giro(55*son[i], 0, 0); esc['Pupila' + l] = np.array([pw, ph, pw]); esc['Mejilla' + l] = np.ones(3)*q['mejillas']
+            loc['Dedos' + l] = giro(75*pu[i], 0, 0); loc['Pulgar' + l] = giro(0, 0, 30*pu[i]*(-1 if l == 'D' else 1))
+            loc['Parpado' + l] = eje_giro(s.m.ojo[l]['S'], math.radians(108*lim(q['parp'][i], -.3, 1.05))); loc['Ceja' + l] = giro(0, 0, -sg*q['ceja'][i]); loc['Ojo' + l] = giro(-q['ojos'][1], q['ojos'][0], 0)
             w = q['brazos'][l]
             loc['Brazo' + l] = giro(-w['adelante'], sg*w['gira'], sg*w['abre']); loc['Codo' + l] = giro(-w['codo'], 0, 0); loc['Mano' + l] = giro(-w['muneca'], 0, 0)
         sb = q['sombrero']; loc['Sombrero'] = giro(sb[0], sb[1], sb[2]); tras['Sombrero'] = V(0, sb[3], 0)
@@ -121,7 +126,7 @@ class Sapo:
 
 # ------------------------------------------------------------------------------ resortes de lo que cuelga
 CUELGA = [(f'Faldon{i}', 3.2 + .2*i, .30, 22, 1.3) for i in range(6)] + [('Panuelo', 3.0, .25, 35, 1.3), ('Boya', 2.2, .22, 45, 1.6), ('Frasco', 2.6, .22, 40, 1.5), ('Caracol', 2.5, .22, 35, 1.4),
-          ('Anzuelo', 3.0, .22, 40, 1.4), ('Flor', 4.0, .25, 22, .9)]
+          ('Anzuelo', 3.0, .22, 40, 1.4), ('Flor', 4.0, .25, 22, .9), ('Panza', 2.6, .18, 5, .5), ('CintaD', 3.6, .25, 40, 1.3), ('CintaI', 3.4, .25, 40, 1.3)] + [(f'Alga{i}', 2.4 + .3*i, .25, 45, 1.6) for i in range(4)]
 class Resortes:
     """Cada pieza que cuelga es un péndulo con resorte: la empujan la aceleración de su punto de giro y el viento."""
     def __init__(s): s.e = {n: [np.zeros(2), np.zeros(2)] for n, *_ in CUELGA}; s.ant = None
@@ -228,6 +233,51 @@ def HA(pitch, adelante, codo):
 def ojea(t, *K): return k1(t, *K)
 def cola_viva(t, k=1.0, **x): c = colita(onda=8*k, vel=.35); c.update(x); return c
 
+
+# ------------------------------------------------------------------------------ lo que siente: cara, cuerpo y signos
+CARAS = dict(
+    gruñon=dict(),
+    contento=dict(pupila=(1.05, 1.3), sonrisa=(.75, .75), ceja=(-8, -8), mejillas=1.2, parp=(.10, .10)),
+    feliz=dict(parp=(1.0, 1.0), sonrisa=(1.0, 1.0), ceja=(-14, -14), mejillas=1.4, buche=1.3, _fx=('FxFelizD', 'FxFelizI', 'FxRuborD', 'FxRuborI')),
+    enojado=dict(pupila=(1.45, .30), sonrisa=(-1.0, -1.0), ceja=(34, 34), mejillas=1.3, parp=(.22, .22), _fx=('FxVena',)),
+    triste=dict(pupila=(1.15, 1.4), sonrisa=(-1.0, -1.0), ceja=(-24, -24), parp=(.42, .42), mejillas=.9, cabeza=(4, 0, 0), _fx=('FxLagrimaD', 'FxLagrimaI', 'FxNube')),
+    asustado=dict(pupila=(.45, .50), sonrisa=(-.6, -.6), ceja=(-26, -26), parp=(-.30, -.30), boca=14, _fx=('FxSudorD', 'FxSudorI')),
+    asco=dict(pupila=(1.35, .40), sonrisa=(-.9, -.2), ceja=(10, 26), parp=(.55, .20), mejillas=1.2, boca=6),
+    enamorado=dict(pupila=(1.10, 1.45), sonrisa=(.9, .9), ceja=(-16, -16), mejillas=1.3, _fx=('FxRuborD', 'FxRuborI', 'FxCorazon0', 'FxCorazon1', 'FxCorazon2')),
+    sorpresa=dict(pupila=(.60, .60), parp=(-.30, -.30), ceja=(-28, -28), boca=26, sonrisa=(-.2, -.2)),
+    duda=dict(pupila=(1.0, 1.0), ceja=(-20, 18), sonrisa=(-.5, .3), parp=(.1, .35), _fx=('FxPregunta',)),
+    burlon=dict(parp=(1.0, .05), sonrisa=(1.0, .2), ceja=(-10, 14), mejillas=1.25, pupila=(1.0, 1.0)),
+    mareado=dict(parp=(.9, .9), sonrisa=(-.5, .5), _fx=('FxEspiralD', 'FxEspiralI')),
+    nocaut=dict(parp=(1.0, 1.0), sonrisa=(-1, -1), boca=26, _fx=('FxXD', 'FxXI')),
+    orgulloso=dict(pupila=(1.35, .60), sonrisa=(.6, .9), ceja=(-6, 10), parp=(.40, .40), mejillas=1.15, cabeza=(-10, 0, 0), panza=1.06),
+)
+def cara(nombre, u=1.0, t=0.0, **mas):
+    """Los parámetros de una emoción, mezclados con la cara de siempre en u (0 nada, 1 entera); incluye sus signos (fx)."""
+    if u <= 0: return dict(mas)
+    C_ = CARAS[nombre]; out = {}
+    for k, v in C_.items():
+        if k == '_fx': continue
+        b = BASE.get(k, 0.0) if k in BASE else (1.0 if k == 'buche' else 0.0)
+        if isinstance(v, tuple): out[k] = tuple(float(x)*u + float(y)*(1 - u) for x, y in zip(v, b if isinstance(b, tuple) else (b,)*len(v)))
+        else: out[k] = v*u + (b if not isinstance(b, tuple) else 0.0)*(1 - u)
+    fx = {}
+    for n in C_.get('_fx', ()):
+        g = (0, 0, 0); ss = u
+        if n.startswith(('FxCorazon', 'FxNota')): ss = u*(1 + .15*math.sin(t*9 + int(n[-1])))
+        if n == 'FxVena': ss = u*(1 + .25*abs(math.sin(t*12)))
+        if n.startswith('FxSudor'): ss = u*(1 + .05*math.sin(t*7))
+        if n.startswith('FxEspiral'): g = (0, 0, 0)
+        d = dict(en='Cabeza', g=g, s=ss)
+        if n.startswith(('FxCorazon', 'FxNota')): d['p'] = None
+        if n == 'FxNube': d = dict(en='Cabeza', g=(0, 20*math.sin(t*1.3), 0), s=u)
+        fx[n] = d
+    for k in list(fx):
+        if fx[k].get('p', 1) is None:
+            fx[k].pop('p'); i = int(k[-1]); fx[k]['g'] = (0, 0, 10*math.sin(t*4 + i))
+    out['fx'] = fx; out.update(mas); return out
+def con_cara(nombre, u, t, **k):
+    """con(...) con una emoción encima: los fx de la emoción se suman a los del clip, y lo que diga el clip manda."""
+    c = cara(nombre, u, t); fx = dict(c.pop('fx', {})); fx.update(k.pop('fx', {})); c.update(k); return con(fx=fx, **c)
 
 # ------------------------------------------------------------------------------ ayudas propias del sapo
 def zumba(t, c):
@@ -588,11 +638,167 @@ def p_derrotado(t):
     return q
 
 
-CLIPS = [('Idle_loop', T_IDLE, p_idle), ('Caza_mosca', T_MOS, p_caza_mosca), ('Fuma_pipa', T_FUM, p_fuma), ('Peaje', T_PEA, p_peaje), ('Se_moja', T_MOJ, p_moja), ('Croa', T_CRO, p_croa),
-         ('Rasca_panza', T_RAS, p_rasca), ('Duerme_loop', T_DOR, p_duerme), ('Caminar_loop', T_CAM, p_caminar), ('Saltar_loop', T_SAL, p_saltar), ('Te_vio', T_VIO, p_te_vio),
-         ('Remazo', T_RMZ, p_remazo), ('Bichero', T_GAN, p_gancho), ('Lenguetazo', T_LEN, p_lenguetazo), ('Lengua_y_remazo', T_LYR, p_lengua_remazo), ('Paletada_de_barro', T_PAL, p_paletada),
-         ('Salto_con_pertiga', T_PER, p_pertiga), ('Panzazo', T_PZ, p_panzazo), ('Croar', T_CRB, p_croar), ('Escupitajo', T_ESC, p_escupitajo), ('Humo_de_pipa', T_HUM, p_humo),
-         ('Golpe', T_GOL, p_golpe), ('Golpe_fuerte', T_FUE, p_golpe_fuerte), ('Aturdido_loop', T_ATU, p_aturdido), ('Festeja', T_FES, p_festeja), ('Muerte', T_MUE, p_muerte), ('Derrotado_loop', T_DER, p_derrotado)]
+def siente(q, nombre, u, t):
+    """Pone una emoción encima de una pose ya hecha (u de 0 a 1): mezcla la cara con la del clip y suma sus signos."""
+    if u <= .001: return q
+    q = dict(q); C_ = CARAS[nombre]
+    for k, v in C_.items():
+        if k == '_fx': continue
+        a = q.get(k, BASE.get(k, 1.0 if k in ('buche', 'mejillas', 'panza') else 0.0))
+        if isinstance(v, tuple):
+            a = a if isinstance(a, tuple) else (a,)*len(v); q[k] = tuple(float(x)*(1 - u) + float(y)*u for x, y in zip(a, v))
+        else: q[k] = float(a)*(1 - u) + v*u
+    fx = dict(q.get('fx', {})); fx.update(cara(nombre, u, t).get('fx', {})); q['fx'] = fx; return q
+def con_emo(f, *pasos):
+    """Clip con emociones: pasos = (nombre, función de t que da cuánto)."""
+    def g(t):
+        q = f(t)
+        for n, u in pasos: q = siente(q, n, u(t), t)
+        return q
+    g.__doc__ = f.__doc__; return g
+def notas(t, t0, c, n=3, dur=1.4):
+    o = {}
+    for i in range(n):
+        u = (t - t0 - .25*i)/dur
+        if 0 <= u <= 1: o[f'FxNota{i}'] = dict(en='Cabeza', p=tuple(np.asarray(c, float) + V(.10*math.sin(u*5 + i) + .05*i, .25*u, .02)), g=(0, 0, 15*math.sin(u*9)), s=math.sin(math.pi*u)*1.1)
+    return o
+def destello(t, t0, c, i=0, dur=.28, s=1.0):
+    u = (t - t0)/dur
+    if not 0 <= u <= 1: return {}
+    return {f'FxDestello{i}': dict(p=tuple(c), g=(0, 0, 40*u + 20*i), s=s*(.5 + 1.2*u)*(1 - u**2))}
+def arco_agua(t, a, b, c, g0, g1, s=1.0):
+    if not a <= t <= b: return {}
+    u = (t - a)/(b - a); return {'FxArco': dict(p=tuple(c), g=(0, mz(g0, g1, u), 0), s=np.array([s, s, s])*math.sin(math.pi*u)**.6)}
+
+# ------------------------------------------------------------------------------ espera con sentimientos
+T_PIE = 6.0
+def p_pierde_moneda(t):
+    """Pierde la moneda: la tira al aire feliz, se le cae y se va rodando... se asusta, la busca, se pone a llorar con un nubarrón encima;
+    de repente la ve entre sus patas, ¡la recoge y la abraza contra el cachete! Le salen corazones."""
+    mano = np.asarray(REF['mano_i'], float) + V(-.01, -.04, .05); suelo = V(-.30, .012, .30)
+    fx = {}
+    if t < .8: u = (t % .4)/.4; fx['FxMoneda0'] = dict(p=tuple(mano + V(0, .16*math.sin(math.pi*u), 0)), g=(720*u, 0, 0), s=1.0)
+    elif t < 1.25: u = sube(t, .8, 1.25); fx['FxMoneda0'] = dict(p=tuple(mz(mano + V(0, .10, 0), suelo, u) + V(0, .10*math.sin(math.pi*u) + .04*campana(u, .7, .1), 0)), g=(900*u, 0, 300*u), s=1.0)
+    elif t < 4.6: fx['FxMoneda0'] = dict(p=tuple(suelo + V(0, .010, 0)), g=(90, 30, 0), s=1.0)
+    elif t < 5.0: u = sube(t, 4.6, 5.0); fx['FxMoneda0'] = dict(p=tuple(mz(suelo + V(0, .01, 0), mano + V(.02, .22, 0), u)), g=(90 - 90*u, 0, 0), s=1.0)
+    else: fx['FxMoneda0'] = dict(en='Cabeza', p=tuple(REF['cabeza'] + V(-.17, -.04, .07)), g=(0, 90, 0), s=1.0)
+    tira = pulso(t, 0, .1, .7, .8); mira_ = pulso(t, 1.0, 1.2, 3.5, 3.7); llora = pulso(t, 2.0, 2.3, 3.4, 3.6); sol = llora*abs(math.sin(t*9))
+    ve = pulso(t, 3.5, 3.6, 4.1, 4.3); agacha = pulso(t, 4.2, 4.5, 4.8, 5.0); abraza = sube(t, 5.0, 5.3); salto = campana(t, 5.45, .12) + campana(t, 5.75, .12)
+    ik = None
+    if t < .8: ik = tuple(mano + V(.01, .04, -.05) + V(0, .03*(1 - abs(math.sin(math.pi*((t % .4)/.4)))), 0))
+    elif 4.2 < t < 5.0: ik = tuple(cerca(REF['mano_i'], suelo + V(.02, .05, -.02), agacha))
+    elif t >= 5.0: ik = tuple(cerca(suelo + V(.02, .20, -.02), REF['cabeza'] + V(-.16, -.09, .05), abraza))
+    q = con(respira=.5 + .4*sol, buche=1 + .3*sol, raiz=(0, .05*salto, 0), giro=(8*mira_ + 2*llora + 14*agacha, -20*mira_, 6*llora), cuerpo=(0, -.05*agacha, 0), cuello=(8*mira_ - 6*llora, -10*mira_, 0), cabeza=(10*mira_ - 8*llora - 6*ve, -16*mira_ + 10*ve, 8*abraza),
+            ojos=(-14*mira_, -16*mira_ + 10*ve), boca=6*tira + 8*sol + 16*ve, brazos=dict(D=brazo(), I=brazo(ik=ik, muneca=-30) if ik else brazo(adelante=-6*llora, codo=6)), fx=fx,
+            patas=dict(D=pata(y=.04*salto), I=pata(y=.04*salto)), mosca=dict(p=tuple(zumba(t, REF['cabeza']) + V(0, .10*llora, 0))))
+    q = siente(q, 'contento', tira, t); q = siente(q, 'asustado', pulso(t, .9, 1.1, 1.9, 2.1), t); q = siente(q, 'triste', llora, t); q = siente(q, 'sorpresa', ve, t)
+    q = siente(q, 'enamorado', sube(t, 5.0, 5.3), t)
+    if ve > 0: q['fx']['FxAviso'] = dict(p=tuple(REF['cabeza'] + V(0, .32, .05)), s=1.0*ve)
+    return q
+
+T_BUR = 2.8
+def p_se_burla(t):
+    """Se burla de ti: se pone de lado, guiña un ojo, saca la lengua moviéndola y se ríe a carcajadas con la panza que le rebota."""
+    gi = pulso(t, .1, .35, 2.3, 2.7); len_ = pulso(t, .5, .65, 1.4, 1.55); rie = pulso(t, 1.5, 1.6, 2.3, 2.6); r = rie*abs(math.sin(t*16))
+    fx = {}
+    if len_ > .02: fx['FxLengua'] = dict(en='Mandibula', p=tuple(REF['boca_r']), hasta=tuple(np.asarray(REF['boca'], float) + V(.03*math.sin(t*20), -.04, .09*len_)), s=1.0); fx['FxPunta'] = dict(p=tuple(np.asarray(REF['boca'], float) + V(.03*math.sin(t*20), -.04, .09*len_)), s=.5)
+    q = con(respira=.5 + .5*r, buche=1 + .5*r, panza=1 + .05*r, giro=(-4*rie, 25*gi, -6*rie), cuerpo=(0, .012*r, 0), cuello=(0, -15*gi, 0), cabeza=(-10*rie + 4*r, -10*gi, 10*gi), boca=14*len_ + 20*r,
+            brazos=dict(D=brazo(), I=brazo(ik=tuple(np.asarray(REF['cabeza'], float) + V(-.20, .00, .02)) if gi > .5 and rie < .5 else None, muneca=-30, adelante=20*r, codo=60*r)), puno=(.25, .0), fx=fx)
+    q = siente(q, 'burlon', gi*(1 - rie), t); q = siente(q, 'feliz', rie, t); return q
+
+# ------------------------------------------------------------------------------ ataques nuevos (con más efectos)
+T_COM = 2.6; T_COM_GOLPES = (.55, 1.12, 1.75)
+def p_combo(t):
+    """Combo de remo: un picotazo con el bichero, un paletazo de costado que deja un arco de agua, y un remazo final de arriba que revienta el pantano."""
+    g1, g2, g3 = T_COM_GOLPES
+    c1 = pulso(t, .05, .40, .46, .50); h1 = pulso(t, .46, g1, .66, .80)
+    c2 = pulso(t, .74, .95, 1.0, 1.02); h2 = pulso(t, 1.0, g2, 1.25, 1.40); lado = k1(t, (.7, 0), (1.0, -55, 'd'), (g2, 15, 'a'), (1.35, 40, 'd'), (1.5, 20))
+    c3 = pulso(t, 1.35, 1.62, 1.66, 1.68); h3 = pulso(t, 1.66, g3, 1.95, 2.3)
+    paso = .06*sube(t, .45, g1) + .06*sube(t, 1.0, g2) + .10*sube(t, 1.66, g3)
+    pit = 86*h1 - 10*c1 + 85*(h2 + c2)*(1 - h3 - c3)*(t > .74) - 40*c3 + 128*h3; a = 40 + 50*h1 + 40*(h2 + c2)*(t < 1.4) + 60*c3 + 80*h3; cd = 40 - 20*h1 + 50*c3 + 10*h3
+    b = -6*c1 + 12*h1 + 6*h2 - 10*c3 + 16*h3
+    fx = destello(t, g1, (.10, .48, 1.0), 0, s=.8); fx.update(destello(t, g2, (.05, .42, .95), 1, s=.9)); fx.update(destello(t, g3, (.12, .10, 1.0), 2, s=1.3))
+    fx.update(arco_agua(t, 1.0, 1.35, (0, .40, paso), -120, 60, .9)); fx.update(gotas(t, g3, (.12, .03, 1.0), n=10, fuerza=1.0)); fx.update(gotas(t, g2, (.05, .4, .95), n=4, fuerza=.5, i0=10))
+    for k in range(3): fx.update(chispas(t, g3, V(.12, .03, 1.0), 'FxChapo', 1, .7, .8, k, hacia=(.4*math.sin(k*2.1), 0, .3*math.cos(k*2.1)), s=1.2))
+    fx['FxOnda'] = dict(p=(.12, .01, 1.0), s=(.3 + 1.0*sube(t, g3, 2.3))*(1 - sube(t, 2.2, 2.4)) if g3 <= t < 2.4 else 0)
+    return con(respira=.9, buche=1 + .5*max(c1, c2, c3), raiz=(0, 0, paso), giro=(b, lado*.6 + 8*c3, 0), cuerpo=(0, -.02*c3, .06*max(h1, h3)), cuello=(-6*c3, lado*.3, 0), cabeza=(-6*c3 + 6*h3, lado*.2, 0), boca=8 + 18*max(h1, h2, h3),
+               brazos=guardia(a, cd, pit, .50, b), patas=dict(D=pata(z=.06*max(h1, h3)), I=pata(z=-.03*c3)), fx=fx, viento=.6*max(h2, h3))
+
+T_OLA = 2.8; T_OLA_GOLPE = .95; T_OLA_PEGA = 1.55; OLA_Z0, OLA_Z1 = .55, 1.95
+def p_ola(t):
+    """Ola del pantano: levanta el remo bien alto y lo azota plano contra el agua; sale una ola que avanza arrastrando renacuajos y nenúfares y revuelca a todos."""
+    c = pulso(t, .05, .70, .80, .85); g = pulso(t, .85, T_OLA_GOLPE, 1.4, 1.9); b = -10*c + 22*g
+    pit = -45*c + 125*g; a = 70*c + 80*g; cd = 50*c
+    fx = destello(t, T_OLA_GOLPE, (.12, .05, .75), 0, s=1.1); fx.update(gotas(t, T_OLA_GOLPE, (.12, .03, .75), n=10, fuerza=.9))
+    if T_OLA_GOLPE <= t < 2.4:
+        u = sube(t, T_OLA_GOLPE, 2.3); z = mz(OLA_Z0, OLA_Z1, u**.8)
+        fx['FxOla'] = dict(p=(.05, 0, z - .30), s=np.array([1.0 + .6*u, (.4 + 1.1*math.sin(math.pi*min(1, u*1.4)))*(1 - sube(u, .8, 1)), 1.0 + .3*u]))
+        for k in range(4):
+            v = (t - T_OLA_GOLPE - .18*k)/.7
+            if 0 <= v <= 1: fx[f'FxRenacuajo{k}'] = dict(p=(-.25 + .17*k, .02 + .35*math.sin(math.pi*v), z - .05 + .1*v), g=(-200*v, 60*k, 0), s=1.2)
+            v = (t - T_OLA_GOLPE - .1 - .2*k)/.8
+            if 0 <= v <= 1: fx[f'FxHoja{k}'] = dict(p=(-.30 + .2*k, .03 + .25*math.sin(math.pi*v), z + .05*v), g=(300*v, 90*k, 100*v), s=1.0)
+        for k in range(3): fx.update(gotas(t, T_OLA_GOLPE + .25*k, (0, .15, mz(OLA_Z0, OLA_Z1, sube(T_OLA_GOLPE + .25*k, T_OLA_GOLPE, 2.3)**.8)), n=3, fuerza=.6, i0=3*k + 1, hacia=(0, 0, .4)))
+    fx.update(destello(t, T_OLA_PEGA, (0, .35, 1.30), 1, s=.9))
+    return con(respira=.9, buche=1 + .9*c, giro=(b, 0, 0), cuerpo=(0, .03*c - .04*g, -.03*c + .06*g), cuello=(-12*c + 8*g, 0, 0), cabeza=(-12*c + 6*g, 0, 0), boca=6*c + 26*g, aplasta=1 - .05*g,
+               brazos=guardia(a, cd, pit, .62, b), patas=dict(D=pata(z=.08*g), I=pata(z=-.02*c)), fx=fx, viento=.5*g)
+
+T_MOL = 2.4; T_MOL_GOLPE = .95
+def p_molinete(t):
+    """Molinete: gira entero con el remo estirado como aspa de molino, salpicando agua en círculo... y queda tan mareado que se le ponen los ojos en espiral."""
+    c = pulso(t, .05, .30, .35, .40); gira = 540*sube(t, .35, 1.55)**1.1; g = pulso(t, .35, .5, 1.45, 1.6); mar = pulso(t, 1.6, 1.75, 2.2, 2.4)
+    fx = arco_agua(t, .5, 1.5, (0, .36, 0), gira - 60, gira + 60, 1.05) if False else {}
+    if .45 < t < 1.55: fx['FxArco'] = dict(p=(0, .36, 0), g=(0, gira - 90, 0), s=np.array([1.05, 1.05, 1.05])*g)
+    for k in range(4): fx.update(gotas(t, .55 + .25*k, (.6*math.sin(math.radians(90*k)), .36, .6*math.cos(math.radians(90*k))), n=3, fuerza=.5, i0=3*k, hacia=(.5*math.sin(math.radians(90*k)), 0, .5*math.cos(math.radians(90*k)))))
+    fx.update(destello(t, T_MOL_GOLPE, (0, .40, .95), 0, s=.8)); fx.update(destello(t, T_MOL_GOLPE + .25, (0, .40, -.95), 1, s=.8))
+    w = mar*math.sin(t*9)
+    q = con(respira=.9, buche=1 + .4*c, raizg=(0, gira, 0), giro=(6*g, 0, -8*g + 10*w), cuello=(-6*g, 0, 8*w), cabeza=(-4*g, 0, 14*w), boca=10*g + 10*mar, brazos=dict(D=brazo(adelante=85*g + 10*c, abre=20*g, codo=5, muneca=HA(90*g - 6*g, 85*g + 10*c, 5)), I=brazo(ik=('remo', .45))),
+            patas=dict(D=pata(y=.02*abs(math.sin(t*12))*g), I=pata(y=.02*abs(math.cos(t*12))*g)), fx=fx, viento=.9*g)
+    return siente(q, 'mareado', mar, t)
+
+T_BZT = 3.4; T_BZT_SALE = .95; T_BZT_ATRAPA = 1.55; T_BZT_REVIENTA = 2.75; BZT_Z = 1.25
+def p_burbuja(t):
+    """Burbuja trampa: infla el buche, sopla una burbuja de pantano que flota hasta el enemigo y lo encierra; él se ríe... y la burbuja revienta salpicando todo."""
+    inf = pulso(t, .1, .8, .9, 1.05); sop = pulso(t, .85, .95, 1.1, 1.3); rie = pulso(t, 1.7, 1.9, 2.7, 3.0); r = rie*abs(math.sin(t*15))
+    fx = {}
+    bo = np.asarray(REF['boca'], float) + V(0, 0, .05)
+    if .85 <= t < T_BZT_SALE: fx['FxBurbujota'] = dict(p=tuple(bo + V(0, 0, .04)), s=.25*sube(t, .85, T_BZT_SALE))
+    elif T_BZT_SALE <= t < T_BZT_ATRAPA: u = sube(t, T_BZT_SALE, T_BZT_ATRAPA); fx['FxBurbujota'] = dict(p=tuple(mz(bo + V(0, 0, .06), V(0, .46, BZT_Z), u) + V(0, .06*math.sin(math.pi*u), 0)), g=(0, 60*u, 0), s=.25 + .35*u)
+    elif T_BZT_ATRAPA <= t < T_BZT_REVIENTA: u = sube(t, T_BZT_ATRAPA, 1.8); w = math.sin(t*8); fx['FxBurbujota'] = dict(p=(0, .46 + .02*w, BZT_Z), g=(0, 30*t, 6*w), s=np.array([.60 + 1.55*u + .05*w, .60 + 1.75*u - .05*w, .60 + 1.55*u + .05*w]))
+    fx.update(gotas(t, T_BZT_REVIENTA, (0, .35, BZT_Z), n=12, fuerza=1.0, dur=.8)); fx.update(destello(t, T_BZT_REVIENTA, (0, .50, BZT_Z), 0, s=2.2)); fx.update(destello(t, T_BZT_REVIENTA + .06, (.15, .70, BZT_Z), 1, s=1.2))
+    for k in range(3): fx.update(chispas(t, T_BZT_REVIENTA, V(0, .30, BZT_Z), 'FxChapo', 1, .7, .7, k, hacia=(.4*math.sin(k*2.1), .1, .3*math.cos(k*2.1)), s=1.0))
+    for i in range(2):
+        v = (t - .3 - .3*i)/.6
+        if 0 <= v <= 1: fx[f'FxBurbuja{i}'] = dict(p=tuple(bo + V(.03*i, .05*v, .02)), s=.25*math.sin(math.pi*v))
+    q = con(respira=.3 + .6*inf + .4*r, buche=1 + 1.8*inf, panza=1 + .05*r, giro=(-8*inf + 8*sop - 4*rie, 0, 0), cuello=(-8*inf + 8*sop, 0, 0), cabeza=(-10*inf + 10*sop - 8*rie + 3*r, 0, 0), boca=4*inf + 16*sop + 18*r,
+            mejillas=1 + .6*inf, brazos=dict(D=brazo(adelante=12, codo=20, muneca=HA(0, 12, 20)), I=brazo(adelante=20*rie, abre=-20*rie, codo=70*rie, ik=tuple(np.asarray(REF['panza'], float) + V(0, .02*r, .02)) if rie > .5 else None, muneca=-30)), fx=fx)
+    q = siente(q, 'burlon', pulso(t, 1.2, 1.5, 1.7, 1.9), t); return siente(q, 'feliz', rie, t)
+
+
+CLIPS = [('Idle_loop', T_IDLE, p_idle),
+         ('Caza_mosca', T_MOS, con_emo(p_caza_mosca, ('contento', lambda t: .6*pulso(t, .3, .5, 1.1, 1.2)), ('enojado', lambda t: pulso(t, 1.6, 1.8, 3.3, 3.6)))),
+         ('Fuma_pipa', T_FUM, con_emo(p_fuma, ('feliz', lambda t: pulso(t, 1.75, 1.95, 3.3, 3.8)))),
+         ('Peaje', T_PEA, con_emo(p_peaje, ('enamorado', lambda t: pulso(t, 2.3, 2.5, 3.3, 3.6)))),
+         ('Pierde_moneda', T_PIE, p_pierde_moneda), ('Se_burla', T_BUR, p_se_burla),
+         ('Se_moja', T_MOJ, con_emo(p_moja, ('feliz', lambda t: pulso(t, 1.6, 1.9, 3.0, 3.4)))),
+         ('Croa', T_CRO, lambda t: (lambda q: dict(q, fx={**q['fx'], **notas(t, .6, REF['cabeza'] + V(.10, .16, .05))}))(siente(p_croa(t), 'contento', pulso(t, .5, .7, 2.2, 2.6), t))),
+         ('Rasca_panza', T_RAS, con_emo(p_rasca, ('feliz', lambda t: .9*pulso(t, .5, .8, 2.2, 2.6)))),
+         ('Duerme_loop', T_DOR, p_duerme), ('Caminar_loop', T_CAM, p_caminar), ('Saltar_loop', T_SAL, con_emo(p_saltar, ('enojado', lambda t: .5))),
+         ('Te_vio', T_VIO, con_emo(p_te_vio, ('sorpresa', lambda t: pulso(t, .06, .15, .45, .6)), ('enojado', lambda t: sube(t, .5, .8)))),
+         ('Remazo', T_RMZ, con_emo(p_remazo, ('enojado', lambda t: .9))), ('Bichero', T_GAN, con_emo(p_gancho, ('enojado', lambda t: .8), ('burlon', lambda t: pulso(t, 1.3, 1.5, 1.9, 2.1)))),
+         ('Lenguetazo', T_LEN, con_emo(p_lenguetazo, ('enojado', lambda t: .7))), ('Lengua_y_remazo', T_LYR, con_emo(p_lengua_remazo, ('enojado', lambda t: .9))),
+         ('Combo_de_remo', T_COM, con_emo(p_combo, ('enojado', lambda t: 1.0))), ('Ola_del_pantano', T_OLA, con_emo(p_ola, ('enojado', lambda t: 1.0 - pulso(t, 1.6, 1.9, 2.4, 2.8)), ('orgulloso', lambda t: pulso(t, 1.6, 1.9, 2.4, 2.8)))),
+         ('Molinete', T_MOL, con_emo(p_molinete, ('enojado', lambda t: pulso(t, 0, .1, 1.4, 1.6)))), ('Burbuja_trampa', T_BZT, p_burbuja),
+         ('Paletada_de_barro', T_PAL, con_emo(p_paletada, ('enojado', lambda t: .8))), ('Salto_con_pertiga', T_PER, con_emo(p_pertiga, ('enojado', lambda t: .8), ('orgulloso', lambda t: pulso(t, 2.0, 2.2, 2.6, 2.8)))),
+         ('Panzazo', T_PZ, con_emo(p_panzazo, ('enojado', lambda t: .9*(1 - sube(t, 1.8, 2.0))), ('mareado', lambda t: pulso(t, 2.3, 2.45, 2.85, 3.0)))),
+         ('Croar', T_CRB, con_emo(p_croar, ('enojado', lambda t: .9))), ('Escupitajo', T_ESC, con_emo(p_escupitajo, ('asco', lambda t: pulso(t, .1, .3, .75, .85)), ('burlon', lambda t: pulso(t, 1.4, 1.6, 2.1, 2.4)))),
+         ('Humo_de_pipa', T_HUM, con_emo(p_humo, ('enojado', lambda t: pulso(t, 1.1, 1.25, 1.75, 1.95)), ('asco', lambda t: pulso(t, 2.0, 2.1, 2.5, 2.7)))),
+         ('Golpe', T_GOL, con_emo(p_golpe, ('asustado', lambda t: pulso(t, 0, .06, .25, .7)))),
+         ('Golpe_fuerte', T_FUE, con_emo(p_golpe_fuerte, ('asustado', lambda t: pulso(t, 0, .1, .4, .8)), ('enojado', lambda t: pulso(t, 1.3, 1.6, 2.0, 2.2)))),
+         ('Aturdido_loop', T_ATU, con_emo(p_aturdido, ('mareado', lambda t: 1.0))),
+         ('Festeja', T_FES, lambda t: (lambda q: dict(q, fx={**q['fx'], **notas(t, .3, REF['cabeza'] + V(.10, .16, .05)), **notas(t, 1.6, REF['cabeza'] + V(-.12, .16, .05))}))(siente(siente(p_festeja(t), 'feliz', 1.0, t), 'enamorado', pulso(t, 2.4, 2.6, 3.0, 3.2), t))),
+         ('Muerte', T_MUE, con_emo(p_muerte, ('triste', lambda t: pulso(t, .05, .25, .7, .9)), ('nocaut', lambda t: sube(t, 1.4, 1.6)))),
+         ('Derrotado_loop', T_DER, con_emo(p_derrotado, ('nocaut', lambda t: 1.0)))]
 
 def animar(m, solo=None, lista=None):
     import sapo as S
