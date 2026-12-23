@@ -83,7 +83,7 @@ class Rata:
         loc, tras, esc = {}, {}, {}
         loc['Rata'] = giro(*q['raizg']); tras['Rata'] = np.asarray(q['raiz'], float)
         loc['Cuerpo'] = giro(*q['giro']); tras['Cuerpo'] = np.asarray(q['cuerpo'], float)
-        a = q['aplasta']; b = q['respira']; esc['Cuerpo'] = np.array([1/math.sqrt(a) + .014*b, a, 1/math.sqrt(a) + .020*b])
+        a = q['aplasta']; b = q['respira']; esc['Cuerpo'] = np.array([1/math.sqrt(a) + .014*b, a, 1/math.sqrt(a) + .020*b])*max(.002, q.get('visible', 1.0))
         loc['Cuello'] = giro(*q['cuello']); loc['Cabeza'] = giro(*q['cabeza']); loc['Mandibula'] = giro(q['boca'], 0, 0)
         nz = q['nariz']; tw = math.sin(t*TAU*9)*nz; loc['Nariz'] = giro(-4*tw, 0, 0); tras['Nariz'] = V(0, .002*tw, .003*abs(tw)); loc['Bigotes'] = giro(6*tw, 0, 0)
         for l, sg in (('D', 1), ('I', -1)):
@@ -159,9 +159,14 @@ def colocar(m, W, pos, d, base_pieza):
     return p, R
 
 def suelta(m, nombre, W, pos, o, d):
-    """Pone una pieza colgada de la raíz donde diga d (en el mundo)."""
+    """Pone una pieza colgada de la raíz donde diga d (en el mundo). Con hasta=punto (o 'horca', la punta de abajo del mango),
+    la pieza (que mide 1 hacia +y) se estira desde p hasta ese punto: así se dibuja la soga."""
     p, R = colocar(m, W, pos, d, nombre); Pc = m.piezas['Rata']['pivote']; base = m.piezas[nombre]['pivote']
     s = d.get('s', 1.0); s = np.ones(3)*max(.002, s) if np.isscalar(s) else np.asarray(s, float)
+    if 'hasta' in d:
+        if isinstance(d['hasta'], str): HP, HR = REF['_horca']; e = HP + HR @ (V(0, .015, 0) - V(0, m.horca['g'][1], 0))
+        else: e = np.asarray(d['hasta'], float)
+        L = float(np.linalg.norm(e - p)); R = alinea(V(0, 1, 0), e - p) if L > 1e-6 else np.eye(3); s = np.array([1.0, max(.002, L), 1.0])*(1 if d.get('s', 1.0) > .01 else .002)
     o[nombre] = dict(r=W['Rata'].T @ R, t=W['Rata'].T @ (p - pos['Rata']) - (base - Pc), s=s)
 
 
@@ -181,14 +186,16 @@ def hornear(m, nombre, T, f, fps=30, bucle=None):
             if nn in tras: d['t'] = tras[nn]
             if nn in esc: d['s'] = esc[nn]
             o[nn] = d
-        suelta(m, 'Horca', W, pos, o, q['horca'] if q['horca'] is not None else dict(en='ManoD'))
-        suelta(m, 'Mazorca', W, pos, o, q['mazorca'] if q['mazorca'] is not None else dict(en='Cuerpo'))
+        vis = max(.002, q.get('visible', 1.0))
+        hd = dict(q['horca'] if q['horca'] is not None else dict(en='ManoD')); hd.setdefault('s', vis if q.get('horca_visible') is None else q['horca_visible']); suelta(m, 'Horca', W, pos, o, hd)
+        HP, HR = colocar(m, W, pos, hd, 'Horca'); REF['_horca'] = (HP, HR)
+        md = dict(q['mazorca'] if q['mazorca'] is not None else dict(en='Cuerpo')); md.setdefault('s', vis); suelta(m, 'Mazorca', W, pos, o, md)
         pul = q['pulga']
         if pul is None:
             h = 'Sombrero'; base = m.piezas['Pulga']['pivote']
             if q['sombrero_mundo'] is None: pul = dict(en=h, g=(0, 30*math.sin(t*1.3), 0))
             else: P_, G_ = q['sombrero_mundo']; pul = dict(p=tuple(np.asarray(P_, float) + giro(*G_) @ (base - m.piezas[h]['pivote'])), g=G_)
-        suelta(m, 'Pulga', W, pos, o, pul)
+        pul = dict(pul); pul.setdefault('s', vis); suelta(m, 'Pulga', W, pos, o, pul)
         for nn, d in q['fx'].items():
             if nn in m.piezas: suelta(m, nn, W, pos, o, d)
         if q['sombrero_mundo'] is not None:          # el sombrero se cae: se pone en el mundo
@@ -457,6 +464,109 @@ def mz_ik_g(t):
     if t < 1.6: return tuple(np.asarray(c, float) + V(-.06, -.03, 0)*pulso(t, .95, 1.0, 1.45, 1.6))
     return cerca(c, a, sube(t, 1.6, 2.0))
 
+# ------------------------------------------------------------------------------ ataques con el tridente (los nuevos)
+def guardia(a=55, cd=20, pit=60):
+    """Tridente con las dos manos, en guardia: la derecha arriba del mango y la izquierda más abajo."""
+    return dict(D=brazo(adelante=a, codo=cd, muneca=HA(pit, a, cd)), I=brazo(ik=('horca', .62)))
+
+T_TRI = 2.3; T_TRI_GOLPES = (.58, 1.08, 1.62)
+def p_triple(t):
+    """Tres estocadas: pincha adelante, vuelve, pincha otra vez dando un paso, y la tercera la clava con todo el cuerpo (destello rojo)."""
+    g1, g2, g3 = T_TRI_GOLPES
+    c = pulso(t, .05, .42, .50, .55); h1 = pulso(t, .50, g1, .66, .80); r1 = pulso(t, .72, .90, .98, 1.02); h2 = pulso(t, .98, g2, 1.16, 1.30)
+    r3 = pulso(t, 1.22, 1.45, 1.52, 1.56); h3 = pulso(t, 1.52, g3, 1.85, 2.15); g = max(h1, h2, h3*1.2)
+    paso = .10*sube(t, .5, g1) + .10*sube(t, .98, g2) + .16*sube(t, 1.52, g3)
+    a = 50 + 42*g - 18*max(c, r1, r3); cd = 34*(1 - g) + 20*max(c, r1, r3); pit = 68 - 6*g
+    fx = {}
+    for i, gg in enumerate(T_TRI_GOLPES): fx.update(estrella(t, gg, (.13, .48 - .02*i, .98 + paso), i, .35, .08, .8 + .4*(i == 2)))
+    if t > g3 - .03: fx['FxTajo'] = dict(p=(0, .46, paso - .3), g=(0, 0, 90), s=np.array([.35, 1, .55])*math.sin(math.pi*sube(t, g3 - .03, g3 + .25)))
+    return con(respira=.8, raiz=(0, 0, paso), giro=(-8*max(c, r1, r3) + 14*g, 8*max(c, r1, r3) - 6*g, 0), cuerpo=(0, -.025*g, .10*g), cuello=(-10*g, -6*max(c, r1, r3), 0), cabeza=(4*g, 0, 0), boca=12 + 22*g, ceja=(30, 30),
+               parp=(.12,)*2, orejas=((-28, 8),)*2, brazos=dict(D=brazo(adelante=a, codo=cd, muneca=HA(pit, a, cd)), I=brazo(ik=('horca', .62))),
+               patas=dict(D=pata(z=.08*g), I=pata(z=-.03*g)), cola=colita(alza=8 + 14*g, onda=4, vel=2, punta=25*g), fx=fx)
+
+T_EMB = 2.6; T_EMB_GOLPE = 1.32; EMB_LARGO = 1.55
+def p_embestida(t):
+    """Embestida: se agacha, rasca el suelo con la pata como toro y los ojos se le encienden; sale disparada con el tridente adelante,
+    clava, y frena patinando entre polvo."""
+    c = pulso(t, .05, .40, .95, 1.0); rasca = pulso(t, .35, .45, .85, .95)*math.sin(t*26); corre = sube(t, .95, T_EMB_GOLPE); fren = sube(t, T_EMB_GOLPE, 1.85)
+    z = EMB_LARGO*corre**1.3 + .12*fren; aire = pulso(t, .95, 1.0, T_EMB_GOLPE - .04, T_EMB_GOLPE)
+    u = (t*6) % 1.0; w = math.sin(TAU*u)*aire
+    fx = nube(t, .45, (.08, .02, -.10), 'FxPolvo', 2, .5, .08, .10, .6)
+    if 1.0 < t < 1.85:
+        k = int((t - 1.0)/.12) % 4; t0 = 1.0 + .12*int((t - 1.0)/.12); fx[f'FxPolvo{k}'] = dict(p=(0, .05, mz(0, EMB_LARGO, sube(t0, .95, T_EMB_GOLPE))), g=(0, 40*k, 0), s=.6 + 2.0*(t - t0))
+    fx.update(nube(t, T_EMB_GOLPE, (0, .02, EMB_LARGO + .10), 'FxPolvo', 4, .7, .12, .25, 1.1))
+    if .98 < t < T_EMB_GOLPE + .1: fx['FxEstela'] = dict(p=(.12, .50, z + .78), s=np.array([1.4, 1.4, .3 + 1.2*sube(t, .98, 1.2)])*(1 - sube(t, T_EMB_GOLPE, T_EMB_GOLPE + .1)))
+    fx.update(estrella(t, T_EMB_GOLPE, (.12, .50, EMB_LARGO + .82), 0, .45, .10, 1.2))
+    a = 62 + 10*aire; cd = 18
+    return con(respira=.9, raiz=(0, .03*abs(w), z), giro=(16*c + 22*aire - 10*pulso(t, T_EMB_GOLPE, 1.4, 1.6, 2.0), 0, 0), cuerpo=(0, -.05*c, .04*aire), aplasta=1 - .05*c, cuello=(-22*c - 14*aire, 0, 0), cabeza=(-10*c - 6*aire, 0, 0),
+               boca=10 + 26*aire, ceja=(34, 34), parp=(-.1*c,)*2, ojos=(0, 0), orejas=((-35*(c + aire), 0),)*2, nariz=.6*c, brazos=dict(D=brazo(adelante=a, codo=cd, muneca=HA(48, a, cd)), I=brazo(ik=('horca', .62))),
+               patas=dict(D=pata(z=-.04*c + .10*rasca*c + (.12*w if aire else 0), y=.03*max(0.0, rasca)*c + .05*max(0.0, w), dedos=.5*abs(rasca)), I=pata(z=-.04*c - .12*w*(aire > 0), y=.05*max(0.0, -w))),
+               cola=colita(alza=12 + 20*aire, onda=4, vel=3, punta=-10*aire), fx=fx, viento=.9*aire)
+
+T_CAI = 3.0; T_CAI_GOLPE = 1.95; CAI_Z = 1.30
+def p_caida(t):
+    """Caída del cielo: se agacha, salta altísimo y desaparece; en el suelo, sobre el enemigo, aparece un círculo rojo... y cae desde arriba
+    con el tridente para abajo, clavándolo en el centro. Se levanta tranquila, arreglándose el sombrero."""
+    agacha = pulso(t, .05, .35, .40, .45); sube1 = sube(t, .42, .80); baja = sube(t, 1.62, T_CAI_GOLPE); fin = sube(t, 2.15, 2.8)
+    if t < 1.2: y = 2.6*sube1**.7; z = .30*sube1
+    elif t < 1.62: y = 2.6; z = CAI_Z
+    else: y = 2.6*(1 - baja**1.8); z = CAI_Z
+    vis = 1.0 - sube(t, .70, .78) + sube(t, 1.58, 1.62)
+    aire = pulso(t, .42, .5, 1.85, T_CAI_GOLPE)
+    pit = 160*sube(t, .5, .8) if t < 1.2 else (175 - 175*fin if t > T_CAI_GOLPE else 175)
+    fx = {}
+    fx['FxMarca'] = dict(p=(0, .0, CAI_Z), g=(0, t*60, 0), s=(.4 + .6*sube(t, .85, 1.2))*(1 + .10*math.sin(t*20))*(1 - sube(t, T_CAI_GOLPE, T_CAI_GOLPE + .1)) if .85 < t < T_CAI_GOLPE + .1 else 0)
+    fx['FxOnda'] = dict(p=(0, .01, CAI_Z), s=(.5 + 1.8*sube(t, T_CAI_GOLPE, 2.4))*(1 - sube(t, 2.3, 2.5)) if T_CAI_GOLPE <= t < 2.5 else 0)
+    fx.update(nube(t, T_CAI_GOLPE, (0, .02, CAI_Z), 'FxPolvo', 4, .8, .15, .35, 1.1)); fx.update(estrella(t, T_CAI_GOLPE, (0, .30, CAI_Z + .05), 0, .5, .15, 1.3))
+    fx.update(nube(t, .45, (0, .02, 0), 'FxPolvo', 2, .5, .10, .2, .7) if t < 1.0 else {})
+    a = 20 + 130*aire; cd = 10
+    return con(respira=.8, visible=vis, raiz=(0, y, z), giro=(-12*agacha + 10*aire, 0, 0), cuerpo=(0, -.06*agacha + .05*aire, 0), aplasta=1 - .07*agacha + .05*aire - .08*pulso(t, T_CAI_GOLPE, 2.0, 2.05, 2.2),
+               cuello=(-15*aire, 0, 0), cabeza=(-10*aire, 0, 0), boca=30*aire, ceja=(34, 34), orejas=((-30*aire, 0),)*2, sombrero=(0, 0, 0, .05*aire - .04*pulso(t, 2.3, 2.45, 2.6, 2.75)),
+               brazos=dict(D=brazo(adelante=a, codo=cd, muneca=HA(pit, a, cd)), I=brazo(ik=('horca', .62)) if t < 2.3 else brazo(ik=('pieza', 'Sombrero', (.0, -.01, .08), pulso(t, 2.3, 2.45, 2.6, 2.8)), muneca=-40)),
+               patas=PA(suelto=aire, dedos=aire), cola=colita(alza=20*aire, onda=6, vel=2, punta=40*aire), fx=fx, viento=.8*aire)
+
+T_REM = 2.4; T_REM_GOLPE = 1.62
+def p_remolino(t):
+    """Remolino: hace girar el tridente delante del cuerpo como un molino (un aro rojo zumba alrededor), cada vez más rápido,
+    y lo baja de golpe adelante contra el suelo."""
+    alza = sube(t, .1, .4); gira = pulso(t, .3, .5, 1.35, 1.45); baja = sube(t, 1.40, T_REM_GOLPE); vuelve = sube(t, 1.9, 2.35)
+    top = V(0, .56, .36); ang = 1500*sube(t, .3, 1.45)**1.2
+    hor = None; mid = V(0, .45 - REF['horca_g'][1], 0)          # el tridente gira por el medio del mango, no por la mano
+    if .25 < t < 1.40: G = (0, 0, ang); hor = dict(p=tuple(top - giro(*G) @ mid), g=G)
+    elif t >= 1.40 and t < 2.0: u = baja; G = (mz(0, 115, u), 0, 0); hor = dict(p=tuple(mz(top - mid, V(.10, .50, .45), u)), g=G)
+    fx = {}
+    if .45 < t < 1.42: fx['FxTajo'] = dict(p=(0, .56, .40), g=(90, 0, ang*1.1), s=np.array([.85, 1, .85])*gira)
+    fx.update(estrella(t, T_REM_GOLPE, (.10, .10, 1.0), 0, .45, .12, 1.1)); fx.update(nube(t, T_REM_GOLPE, (.1, .02, 1.0), 'FxPolvo', 4, .7, .12, .25, 1.0))
+    if hor is None: br = dict(D=brazo(adelante=40*(1 - vuelve), codo=20, muneca=HA(40*(1 - vuelve), 40*(1 - vuelve), 20)), I=brazo(ik=('horca', .62)))
+    else: br = dict(D=brazo(ik=('horca', .52), muneca=-20), I=brazo(ik=('horca', .38), muneca=-20))
+    w = math.sin(t*30)*gira
+    return con(respira=.8, giro=(-6*gira + 22*pulso(t, 1.40, T_REM_GOLPE, 1.8, 2.1), 0, 0), cuerpo=(0, .02*gira, .06*baja*(1 - vuelve)), cuello=(-14*gira + 6*baja, 0, 0), cabeza=(-14*gira + 2*w, 0, 0), boca=26*gira + 20*baja*(1 - vuelve),
+               ceja=(30, 30), orejas=((-20*gira, 15*gira),)*2, horca=hor, brazos=br, patas=dict(D=pata(z=.06*baja), I=pata(z=-.02*baja)), cola=colita(alza=12*gira, onda=10, vel=3, enrosca=30*gira), fx=fx, viento=.8*gira)
+
+T_LAN = 3.0; T_LAN_SUELTA = .95; T_LAN_GOLPE = 1.22; T_LAN_TIRA = 1.75; LAN_Z = 1.45
+def p_lanza(t):
+    """Lanzamiento: echa el tridente atrás como jabalina y lo tira; vuela girando apenas, se clava en el enemigo y queda temblando.
+    Tiene una soga atada a la muñeca: tira de un tirón y el tridente vuelve volando a su mano."""
+    c = pulso(t, .05, .70, .85, T_LAN_SUELTA); tira = pulso(t, T_LAN_TIRA - .05, T_LAN_TIRA + .05, 1.95, 2.3); vuelta = sube(t, T_LAN_TIRA, 2.15)
+    g = REF['horca_g']; hor = None; fx = {}
+    clav = V(.10, .55, LAN_Z)          # el mango queda clavado ahí (punta del centro en el enemigo)
+    if T_LAN_SUELTA <= t < T_LAN_TIRA:
+        u = sube(t, T_LAN_SUELTA, T_LAN_GOLPE); vib = math.sin((t - T_LAN_GOLPE)*45)*math.exp(-(t - T_LAN_GOLPE)*6)*(t > T_LAN_GOLPE)
+        p0 = V(.16, .62, .10); P = mz(p0, clav - V(0, 0, .55), u) + V(0, .10*math.sin(math.pi*u), 0)
+        hor = dict(p=tuple(P), g=(82 + 8*vib*0 - 6*math.sin(math.pi*u), 0, 6*vib))
+    elif t >= T_LAN_TIRA and vuelta < 1:
+        P = mz(clav - V(0, 0, .55), V(.16, .62, .10), vuelta**1.4) + V(0, .18*math.sin(math.pi*vuelta), 0); hor = dict(p=tuple(P), g=(82 - 60*vuelta, 0, 360*vuelta))
+    if hor is not None or t > T_LAN_SUELTA - .02:
+        fx['FxSoga'] = dict(en='ManoD', p=tuple(m_mano_d()), hasta='horca', s=1.0 if T_LAN_SUELTA - .02 < t < 2.12 else 0)
+    fx.update(estrella(t, T_LAN_GOLPE, (.10, .58, LAN_Z - .05), 0, .4, .1, 1.0))
+    a = mz(10, -40, c) + 120*pulso(t, T_LAN_SUELTA - .05, T_LAN_SUELTA + .05, 1.2, 1.5)
+    if hor is None and t < T_LAN_SUELTA: br = dict(D=brazo(adelante=a, abre=20*c, codo=40*c, muneca=HA(90*c, a, 40*c)), I=brazo(adelante=50*c, abre=-20*c, codo=30))
+    else: br = dict(D=brazo(adelante=mz(80, 20, sube(t, 1.3, 1.6)) - 50*tira + 40*sube(t, 2.0, 2.15), codo=30 + 30*tira, muneca=HA(90, 80, 30)*(t > 2.1) + 0), I=brazo(adelante=30 + 30*tira, abre=-10, codo=50 + 30*tira))
+    return con(respira=.8, giro=(-10*c + 18*pulso(t, T_LAN_SUELTA - .05, T_LAN_SUELTA + .05, 1.2, 1.5) - 14*tira, -30*c + 20*pulso(t, T_LAN_SUELTA - .05, T_LAN_SUELTA + .05, 1.2, 1.5), 0), cuerpo=(0, 0, -.04*c + .06*pulso(t, .9, 1.0, 1.2, 1.4) - .05*tira),
+               cuello=(-6*c, 20*c, 0), cabeza=(-4*c, 15*c, 0), boca=10 + 20*pulso(t, .9, 1.0, 1.3, 1.5) + 16*tira, ceja=(30, 30), orejas=((-20, 6),)*2, horca=hor, brazos=br,
+               patas=dict(D=pata(z=-.05*c + .06*pulso(t, .9, 1.0, 1.3, 1.6)), I=pata(z=.04*c)), cola=colita(alza=10 + 10*tira, onda=6, vel=2, punta=20*tira), fx=fx)
+def m_mano_d(): return REF['mano_d']
+
 T_GOL = .85
 def p_golpe(t):
     """Le pegan: se encoge, chilla con los ojos cerrados, se le aplastan las orejas y vuelve a la guardia."""
@@ -518,12 +628,12 @@ def p_derrotado(t):
 CLIPS = [('Idle_loop', T_IDLE, p_idle), ('Olfatea', T_OLF, p_olfatea), ('Rasca', T_RAS, p_rasca), ('Mazorca', T_MAZ, p_mazorca), ('Cascabel', T_CAS, p_cascabel), ('Ratonera', T_TRA, p_ratonera),
          ('Roe_horca', T_ROE, p_roe), ('Pulga', T_PUL, p_pulga), ('Duerme_loop', T_DOR, p_duerme), ('Caminar_loop', T_CAM, p_caminar), ('Correr_loop', T_COR, p_correr), ('Te_vio', T_VIO, p_te_vio),
          ('Horcazo', T_HOR, p_horcazo), ('Barrido', T_BAR, p_barrido), ('Mordisco', T_MOR, p_mordisco), ('Ratonerazo', T_RTZ, p_ratonerazo), ('Peste', T_PES, p_peste), ('Llamada', T_LLA, p_llamada),
-         ('Granos', T_GRA, p_granos), ('Golpe', T_GOL, p_golpe), ('Golpe_fuerte', T_FUE, p_golpe_fuerte), ('Aturdido_loop', T_ATU, p_aturdido), ('Festeja', T_FES, p_festeja), ('Muerte', T_MUE, p_muerte),
+         ('Granos', T_GRA, p_granos), ('Tres_estocadas', T_TRI, p_triple), ('Embestida', T_EMB, p_embestida), ('Caida_del_cielo', T_CAI, p_caida), ('Remolino', T_REM, p_remolino), ('Lanzamiento', T_LAN, p_lanza), ('Golpe', T_GOL, p_golpe), ('Golpe_fuerte', T_FUE, p_golpe_fuerte), ('Aturdido_loop', T_ATU, p_aturdido), ('Festeja', T_FES, p_festeja), ('Muerte', T_MUE, p_muerte),
          ('Derrotado_loop', T_DER, p_derrotado)]
 
 def animar(m, solo=None, lista=None):
     REF['pulga'] = m.piezas['Pulga']['pivote'].copy(); REF['boca'] = m.cabeza_c + V(0, -.066, .165); REF['nariz'] = m.cabeza_c + V(0, -.034, .190)
-    REF['mazorca'] = m.mazorca['c'].copy(); REF['mano_i'] = m.brazo['I']['W'].copy(); REF['oreja_i'] = m.oreja['I']['b'] + m.oreja['I']['d']*.03
+    REF['mazorca'] = m.mazorca['c'].copy(); REF['mano_i'] = m.brazo['I']['W'].copy(); REF['mano_d'] = m.brazo['D']['W'].copy(); REF['oreja_i'] = m.oreja['I']['b'] + m.oreja['I']['d']*.03
     REF['cascabel'] = m.piezas['Cascabel']['pivote'] + V(0, -.024, .008); REF['ratonera'] = m.piezas['Ratonera']['pivote'].copy(); REF['horca_g'] = m.horca['g'].copy()
     for n, T, f in (lista or CLIPS):
         if solo is None or n in solo: hornear(m, n, T, f)
