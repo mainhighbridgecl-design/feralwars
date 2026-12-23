@@ -11,6 +11,7 @@ col    f(puntos, normales) -> color por punto, en vez de un tono por cara.
 Para el sombreador (piel_lumisan.gdshader): UV = (largo: 0 en la nariz, 1 en la punta de la cola; canta: cuánto se enciende con el canto),
 UV2 = (vuela: cuánto ondea sola, en bloques; par: 0 el cuerpo, 1 a 3 su par de branquias). El alfa del color es el de facetado.gdshader:
 1 = piel, 0.9 = mojado (ojos), 0.8 = metal, menos de 0.55 = brilla.
+nor    (normal o f(puntos), cuánto): mezcla la luz de esas caras con la de un punto de la piel (mechones de pelo: si no, parecen hojas de plástico).
 ejes: hacia dónde mira cada hueso en reposo. Se modela sin giros; al escribir se le ponen los del esqueleto original, así todo lo que ya
 usaba ese esqueleto (enganches, animaciones ajenas) sigue sirviendo.
 """
@@ -20,7 +21,7 @@ from prismas import Modelo, color8, cuat, uni
 
 
 class Suave(Modelo):
-    BASE = dict(peso=None, suav=0.0, grupo=None, pliegue=70.0, col=None, canta=0.0, vuela=0.0, par=0, largo=0.0, mezcla=0.0)
+    BASE = dict(peso=None, suav=0.0, grupo=None, pliegue=70.0, col=None, canta=0.0, vuela=0.0, par=0, largo=0.0, mezcla=0.0, nor=None)
 
     def __init__(s, nombre, semilla=7): super().__init__(nombre, semilla); s.ctx = dict(s.BASE)
 
@@ -29,6 +30,12 @@ class Suave(Modelo):
         viejo = s.ctx; s.ctx = {**viejo, **k}
         try: yield s
         finally: s.ctx = viejo
+
+    def _tris(s, nombres=None, sin=()):          # pegar() se llama cientos de veces sobre las mismas piezas: se guardan sus triángulos mientras no cambien
+        if not nombres or len(nombres) > 2 or sin: return super()._tris(nombres, sin)
+        k = (tuple(nombres), tuple(len(s.piezas[n]['caras']) for n in nombres)); g = s.__dict__.setdefault('_guarda', {})
+        if k not in g: g.clear(); g[k] = super()._tris(nombres, sin)
+        return g[k]
 
     def cara(s, pts, nor, col, mat): super().cara(pts, nor, col, mat); q = s.piezas[s.act]; q.setdefault('ctx', []).append(s.ctx); q.setdefault('c0', []).append(np.linalg.norm(col))
 
@@ -51,7 +58,7 @@ class Suave(Modelo):
 
     # -------------------------------------------------------------- triángulos con todo puesto
     def _armar(s, nombres, ix):
-        P, N, C, J, W, U, V2, I = [], [], [], [], [], [], [], []; G = {}; b = 0
+        P, N, C, J, W, U, V2, I = [], [], [], [], [], [], [], []; G = {}; b = 0; luz = []
         for n in nombres:
             for (p, nor, c, mt), x, c0 in zip(s.piezas[n]['caras'], s.piezas[n].get('ctx') or [], s.piezas[n].get('c0') or []):
                 q = s.mats[mt]; m = len(p); nn = np.repeat(nor[None], m, 0)
@@ -68,6 +75,7 @@ class Suave(Modelo):
                     w /= np.maximum(1e-9, w.sum(1, keepdims=True)); j[w < 1e-4] = 0
                 P.append(p); N.append(nn); C.append(np.concatenate([cc, np.full((m, 1), al)], 1)); J.append(j); W.append(w)
                 if x['grupo'] is not None: G.setdefault(x['grupo'], []).append((b, m, x['suav'], x['pliegue'], x['mezcla']))
+                if x['nor'] is not None: luz.append((b, m, x['nor']))
                 if m == 4 and np.linalg.norm(p[0] - p[2]) > np.linalg.norm(p[1] - p[3]): I += [(b, b + 1, b + 3), (b + 1, b + 2, b + 3)]          # por la diagonal corta
                 else: I += [(b, b + a, b + a + 1) for a in range(1, m - 1)]
                 b += m
@@ -80,6 +88,7 @@ class Suave(Modelo):
                 if len(t) < 2: continue
                 k = sel[t]; D = plano[k] @ plano[k].T; M = (D > co[t][:, None])*area[t][None]; S = M @ plano[k]; S /= np.maximum(1e-9, np.linalg.norm(S, axis=1, keepdims=True)); q = plano[k]*(1 - su[t][:, None]) + S*su[t][:, None]; N[k] = q/np.maximum(1e-9, np.linalg.norm(q, axis=1, keepdims=True))
                 if me[t].max() > 0: K = M/np.maximum(1e-9, M.sum(1, keepdims=True)); C[k, :3] = C0[k, :3]*(1 - me[t][:, None]) + (K @ C0[k, :3])*me[t][:, None]
+        for a, m, (n0, k) in luz: q = N[a:a + m]*(1 - k) + (n0(P[a:a + m]) if callable(n0) else np.asarray(n0, float))*k; N[a:a + m] = q/np.maximum(1e-9, np.linalg.norm(q, axis=1, keepdims=True))          # el pelo recibe la luz de la piel donde nace
         W8 = np.floor(W*255 + .5).astype(int); W8[:, 0] += 255 - W8.sum(1)
         # puntos iguales en todo, una sola vez
         c8 = color8(C); T = np.concatenate([np.round(P*2e4), np.round(N*400), c8, J, W8, np.round(U*2000), np.round(V2*2e4)], 1).astype(np.int64); _, pri, inv = np.unique(T, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)

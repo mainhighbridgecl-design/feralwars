@@ -60,6 +60,7 @@ var ground_height := Callable()
 var _vivos: Array[Dictionary] = []
 var _azar := RandomNumberGenerator.new()
 var _serie := 0
+var dibujos: Texture2D = T_DIBUJOS                          # otra mascota que use estas mismas piezas puede traer los suyos
 static var _mallas := {}
 
 
@@ -896,7 +897,7 @@ func _part(b: Dictionary, celda: int, n: int, vida: float, delay: float, p: Dict
 		if p.has("alfa"): c.a = p.alfa
 		co.append(c)
 	var re: float = p.get("retardo", 0.0)
-	var m := _mat(S_PART, {"dibujo": T_DIBUJOS, "celda": float(celda), "vida": vida, "orden": orden, "centro": p.get("centro", en), "aparece": p.get("aparece", Vector2(0.08, 0.35)), "tapa": p.get("tapa", 0.8), "retardo": re})
+	var m := _mat(S_PART, {"dibujo": dibujos, "celda": float(celda), "vida": vida, "orden": orden, "centro": p.get("centro", en), "aparece": p.get("aparece", Vector2(0.08, 0.35)), "tapa": p.get("tapa", 0.8), "retardo": re})
 	for q in ["sortea", "arrastre", "gravedad", "crece", "larga", "gira", "ladeo", "remolino", "iman", "titila", "al_final"]:
 		if p.has(q): m.set_shader_parameter(q, p[q])
 	var g := _muchas(b, _cuadro(), tr, cu, co, m, vida + re, delay, p.get("capa", 7))
