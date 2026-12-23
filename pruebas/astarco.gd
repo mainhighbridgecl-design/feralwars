@@ -443,7 +443,7 @@ func _toma_basico() -> void:
 		cosas.call(t)
 		if t > 0.35 and t < 4.6: ast.basico()
 		if fmod(t, 0.7) > 0.5 and rivales[0].meta == Vector3.INF: rivales[0].va(_piso(centro + Vector3(1.2, 0, 0)), 0.8)
-		_camara((centro + Vector3(-0.60, 0, 0)).lerp(centro + Vector3(-2.65, 0, 0), smoothstep(2.1, 3.1, t)), t, [[0.0, 168, 7, 6.6, 1.15, 46], [2.0, 162, 7, 6.4, 1.15, 46], [3.1, 128, 4, 3.7, 1.80, 43], [5.2, 118, 3, 3.5, 1.85, 43]]))
+		_camara((centro + Vector3(-0.60, 0, 0)).lerp(centro + Vector3(-2.65, 0, 0), smoothstep(2.1, 3.1, t)), t, [[0.0, 168, 7, 6.6, 1.15, 46], [2.0, 162, 7, 6.4, 1.15, 46], [3.1, 162, 4, 3.9, 1.80, 43], [5.2, 154, 3, 3.6, 1.88, 43]]))
 
 
 func _toma_abanico() -> void:
@@ -456,7 +456,7 @@ func _toma_abanico() -> void:
 	var cosas := _una_vez([[0.20, func() -> void: ast.anima(&"abanico", 0.12)]])
 	await _rodar(2.9, func(t: float) -> void:
 		cosas.call(t)
-		_camara((centro + Vector3(-2.5, 0, 0)).lerp(centro + Vector3(-0.10, 0, 0), smoothstep(0.85, 1.20, t)), t, [[0.0, 130, 6, 3.5, 2.05, 45], [0.85, 138, 9, 3.2, 2.05, 45], [1.20, 204, 18, 6.8, 0.95, 48], [2.9, 200, 15, 6.6, 0.90, 48]]))
+		_camara((centro + Vector3(-2.5, 0, 0)).lerp(centro + Vector3(-0.10, 0, 0), smoothstep(0.85, 1.20, t)), t, [[0.0, 150, 6, 3.4, 2.05, 45], [0.85, 160, 8, 3.0, 2.08, 45], [1.20, 204, 18, 6.8, 0.95, 48], [2.9, 200, 15, 6.6, 0.90, 48]]))
 
 
 func _toma_lluvia() -> void:
@@ -487,7 +487,7 @@ func _toma_marca() -> void:
 			ast.basico()], [3.55, func() -> void: ast.basico()]])
 	await _rodar(4.7, func(t: float) -> void:
 		cosas.call(t)
-		_camara((centro + Vector3(-2.3, 0, 0)).lerp(centro + Vector3(0.4, 0, 0.3), smoothstep(0.85, 1.4, t)), t, [[0.0, 138, 4, 3.8, 1.95, 45], [0.85, 146, 5, 3.9, 1.90, 45], [1.4, 160, 10, 6.4, 1.20, 47], [4.7, 198, 17, 6.6, 0.95, 47]]))
+		_camara((centro + Vector3(-2.3, 0, 0)).lerp(centro + Vector3(0.4, 0, 0.3), smoothstep(0.85, 1.4, t)), t, [[0.0, 152, 4, 3.4, 2.00, 45], [0.85, 160, 5, 3.4, 2.00, 45], [1.4, 166, 10, 6.4, 1.20, 47], [4.7, 198, 17, 6.6, 0.95, 47]]))
 
 
 func _toma_raices() -> void:
@@ -500,7 +500,7 @@ func _toma_raices() -> void:
 	var cosas := _una_vez([[0.10, func() -> void: ast.anima(&"raices", 0.12)]])
 	await _rodar(4.3, func(t: float) -> void:
 		cosas.call(t)
-		_camara((centro + Vector3(-2.75, 0, 0)).lerp(centro + Vector3(0.95, 0, 0), smoothstep(1.52, 1.86, t)), t, [[0.0, 134, 5, 4.8, 1.55, 45], [1.0, 126, 4, 3.9, 1.75, 44], [1.52, 124, 4, 3.8, 1.75, 44], [1.86, 150, 12, 4.2, 0.80, 45], [4.3, 176, 13, 3.4, 0.66, 44]]))
+		_camara((centro + Vector3(-2.75, 0, 0)).lerp(centro + Vector3(0.95, 0, 0), smoothstep(1.52, 1.86, t)), t, [[0.0, 146, 5, 4.8, 1.55, 45], [1.0, 154, 4, 3.7, 1.80, 44], [1.52, 156, 4, 3.6, 1.80, 44], [1.86, 158, 12, 4.0, 0.80, 45], [4.3, 178, 13, 3.0, 0.62, 44]]))
 
 
 func _toma_brinco() -> void:
@@ -554,7 +554,9 @@ func _toma_vuelo() -> void:
 		for r in rivales: r.clip("Sorpresa", 0.1, 0.9)]])
 	await _rodar(3.6, func(t: float) -> void:
 		cosas.call(t)
-		_camara((centro + Vector3(-1.9, 0, 0)).lerp(centro + Vector3(0.55, 0, 0.05), smoothstep(0.45, 1.05, t)).lerp(centro + Vector3(-0.8, 0, 0), smoothstep(2.2, 3.1, t)), t, [[0.0, 142, 6, 5.4, 1.60, 46], [1.05, 166, 9, 6.6, 1.45, 48], [2.1, 172, 11, 6.6, 1.25, 48], [3.6, 158, 8, 6.8, 1.50, 47]]))
+		var g := ast.hueso("Garza") * Vector3(1, 0, 1) as Vector3 + Vector3(0, _piso(centro).y, 0)
+		var f := (centro + Vector3(-1.9, 0, 0)).lerp(g.lerp(centro + Vector3(1.9, 0, 0), 0.45), smoothstep(0.30, 0.80, t)).lerp(centro + Vector3(-1.4, 0, 0), smoothstep(2.3, 3.1, t))
+		_camara(f, t, [[0.0, 148, 5, 5.2, 1.75, 46], [0.55, 152, 3, 5.6, 2.00, 48], [1.1, 162, 3, 5.7, 1.75, 49], [2.0, 176, 6, 5.9, 1.65, 49], [2.9, 160, 5, 6.0, 1.75, 48], [3.6, 154, 5, 5.4, 1.70, 47]]))
 
 
 ## El León del Alba, de utilería: solo su modelo y sus animaciones.
@@ -606,7 +608,7 @@ func _toma_primavera() -> void:
 	await _rodar(7.0, func(t: float) -> void:
 		cosas.call(t)
 		var u := smoothstep(4.28, 4.62, t)
-		_camara((centro + Vector3(-3.0, 0, 0)).lerp(centro + Vector3(1.55, 0, 0), u), t, [[0.0, 232, 8, 7.6, 1.70, 52], [0.75, 228, 7, 7.0, 1.70, 52], [1.6, 148, 3, 4.2, 1.95, 46], [2.7, 138, 3, 4.6, 1.70, 46], [4.1, 122, 3, 4.0, 1.75, 45], [4.3, 128, 4, 4.4, 1.75, 46], [4.68, 182, 12, 9.6, 1.25, 50], [5.5, 180, 15, 9.2, 1.10, 50], [7.0, 172, 13, 8.8, 1.10, 50]]))
+		_camara((centro + Vector3(-3.0, 0, 0)).lerp(centro + Vector3(1.55, 0, 0), u), t, [[0.0, 232, 8, 7.6, 1.70, 52], [0.75, 228, 7, 7.0, 1.70, 52], [1.6, 156, 3, 4.0, 1.95, 46], [2.7, 150, 3, 4.6, 1.70, 46], [4.1, 140, 3, 4.0, 1.75, 45], [4.3, 146, 4, 4.4, 1.75, 46], [4.68, 182, 12, 9.6, 1.25, 50], [5.5, 180, 15, 9.2, 1.10, 50], [7.0, 172, 13, 8.8, 1.10, 50]]))
 	(j[0] as Node3D).queue_free()
 	pecho.queue_free()
 
@@ -627,15 +629,15 @@ func _companeros(l: Array) -> Dictionary:
 
 ## Los cinco juntos, con su dueño.
 func _toma_equipo() -> void:
-	_poner([-0.9, 1.75, 84], [0.35, 0.25, 90], [])
+	_poner([-0.9, 0.95, 58], [0.55, -0.30, 90], [])
 	_con_savia(8)
 	ast.mira_a = null
-	var c := _companeros([["bastionte", -0.75, -2.55, 100, 0.95], ["cromante", 1.15, -1.05, 96, 0.82], ["lumisan", 0.55, 3.75, 72, 0.92], ["zarpamiel", 1.35, 1.35, 84, 0.90]])
+	var c := _companeros([["bastionte", -0.55, -2.95, 102, 0.95], ["cromante", 0.95, -1.45, 97, 0.82], ["lumisan", -0.55, 3.85, 70, 0.92], ["zarpamiel", 0.95, 2.15, 80, 0.90]])
 	_dice("El equipo completo:\nsanador, luchador, arquera, mago y tanque")
 	var cosas := _una_vez([[0.30, func() -> void: c.bastionte.anima(&"victoria", 0.15)], [0.50, func() -> void: c.cromante.anima(&"victoria", 0.15)], [0.70, func() -> void: c.zarpamiel.anima(&"victoria", 0.15)], [0.60, func() -> void: ast.anima(&"victoria", 0.15)], [1.1, func() -> void: c.lumisan.anima(&"alegria", 0.2)]])
 	await _rodar(4.4, func(t: float) -> void:
 		cosas.call(t)
-		_camara(centro + Vector3(0, 0, 0.55), t, [[0.0, 95, 7, 7.6, 1.30, 44], [4.4, 87, 6, 8.2, 1.36, 44]]))
+		_camara(centro + Vector3(0, 0, 0.45), t, [[0.0, 96, 7, 7.0, 1.30, 45], [4.4, 88, 6, 7.4, 1.36, 45]]))
 	for m in c.values(): m.queue_free()
 
 

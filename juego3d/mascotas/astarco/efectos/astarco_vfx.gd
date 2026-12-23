@@ -574,7 +574,7 @@ func _despega() -> void:
 	_lluvia_salta()
 
 
-func _plumas() -> void:                                       # diez, una detrás de otra: salen de las alas, de donde estén en ese momento
+func _plumas() -> void:                                       # diez andanadas, una detrás de otra: salen de las dos alas, de donde estén en ese momento
 	var b := _nace()
 	b["rayo"] = true
 	var blancos: Array = []
@@ -582,21 +582,24 @@ func _plumas() -> void:                                       # diez, una detrá
 	blancos.append_array(_los_otros(4))
 	for k in 10:
 		var quien := [blancos[k % blancos.size()] if not blancos.is_empty() else null]
-		b.avisos.append([0.092 * k, func() -> void: _una_pluma(k, quien), false])
+		b.avisos.append([0.092 * k, func() -> void:
+			_una_pluma(k, quien)
+			if calidad < 2: _una_pluma(-1 - k, quien), false])
 	_fin(b)
 
 
+## k menor que 0: es de adorno, se clava al lado y no le avisa a nadie.
 func _una_pluma(k: int, quien: Array) -> void:
 	var b := _nace()
 	var es := _e()
-	var de: Vector3 = mago.hueso("G_Mano_R" if k % 2 == 0 else "G_Mano_L")
+	var de: Vector3 = mago.hueso("G_Mano_R" if (k if k >= 0 else -k) % 2 == 0 else "G_Mano_L")
 	var a: Vector3
-	var suelo: bool = _azar.randf() < 0.35 or not mago._vale(quien[0])      # algunas se clavan en el pasto, al lado
+	var suelo: bool = k < 0 or _azar.randf() < 0.25 or not mago._vale(quien[0])      # algunas se clavan en el pasto, al lado
 	if mago._vale(quien[0]): a = mago.punto(quien[0], 0.55)
 	else: a = _piso(mago.hueso("Garza") + _frente() * 0.8)
 	if suelo:
 		var g := _azar.randf() * TAU
-		a = _piso(a + Vector3(sin(g), 0, cos(g)) * _azar.randf_range(0.30, 0.75))
+		a = _piso(a + Vector3(sin(g), 0, cos(g)) * _azar.randf_range(0.25, 0.85))
 	var v := (a - de).normalized()
 	var d := clampf(de.distance_to(a) / 13.0, 0.10, 0.5)
 	var m := _mat(S_COSA, {"modo": 0, "brillo": 0.6, "luz_c": Color(0.70, 0.86, 1.0)})
@@ -605,16 +608,16 @@ func _una_pluma(k: int, quien: Array) -> void:
 		if mago._vale(quien[0]) and not quien[0] is Vector3 and not suelo: a = mago.punto(quien[0], 0.55)
 		var u := clampf(t / d, 0.0, 1.0)
 		var q := maxf(t - d, 0.0)
-		n.global_transform = Transform3D((Basis.looking_at(-v, Vector3.UP if absf(v.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.RIGHT, 0.3 * exp(-q * 8.0) * sin(q * 46.0)) * Basis(Vector3.BACK, minf(t, d) * 26.0)).scaled(Vector3.ONE * 0.46 * es * (1.0 - smoothstep(0.8, 1.1, q))), de.lerp(a, u))
+		n.global_transform = Transform3D((Basis.looking_at(-v, Vector3.UP if absf(v.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.RIGHT, 0.3 * exp(-q * 8.0) * sin(q * 46.0)) * Basis(Vector3.BACK, minf(t, d) * 26.0)).scaled(Vector3(0.80, 0.80, 0.62) * es * (1.0 - smoothstep(0.8, 1.1, q))), de.lerp(a, u))
 		m.set_shader_parameter("brillo", 0.6 if t < d else 1.0 * exp(-q * 6.0))])
-	_rastro(b, func(u: float) -> Vector3: return de.lerp(a, u), 0.0, d, 0.15 * es, 0.12, Color(0.55, 0.78, 1.0))
+	_rastro(b, func(u: float) -> Vector3: return de.lerp(a, u), 0.0, d, 0.26 * es, 0.15, Color(0.42, 0.70, 1.0))
 	_part(b, PLUMON, 2, 1.1, 0.0, {"en": de, "vel": Vector2(0.1, 0.5), "sube": Vector2(-0.2, 0.4), "tam": Vector2(0.10, 0.16) * es, "colores": PLUMAS_ALA, "gira": 0.7, "gravedad": 0.9, "ladeo": 0.28, "arrastre": 2.0, "tapa": 1.0})
 	b.avisos.append([d, func() -> void:
 		var c := _nace()
 		_da(c, a, v, 0.0, 0.62 if suelo else 0.85)
 		_fin(c)
-		mago.suena(&"clava_suelo" if suelo else &"clava", 0.5, a, randf_range(1.05, 1.35))
-		mago.avisa(&"vuelo", a, null if suelo else quien[0], k), false])
+		mago.suena(&"clava_suelo" if suelo else &"clava", 0.5 if k >= 0 else 0.25, a, randf_range(1.05, 1.35))
+		if k >= 0: mago.avisa(&"vuelo", a, null if suelo else quien[0], k), false])
 	_fin(b)
 
 
@@ -650,7 +653,7 @@ func _primavera_carga() -> void:
 	var l := _luz(b, 1.76, 0.0, _punta_flecha(), Color(1.0, 0.66, 0.34), 2.8, 5.0, 0.2)
 	b.hace.append([0.0, 1.72, func(t: float) -> void:
 		fl.global_position = _punta_flecha()
-		fl.scale = Vector3.ONE * _e() * (0.15 + 1.45 * smoothstep(0.4, 1.68, t)) * (0.92 + 0.08 * sin(t * 60.0))
+		fl.scale = Vector3.ONE * _e() * (0.12 + 0.98 * smoothstep(0.4, 1.68, t)) * (0.92 + 0.08 * sin(t * 60.0))
 		g.set_shader_parameter("fase", t * 6.0)
 		g.set_shader_parameter("fuerza", smoothstep(0.25, 1.0, t))
 		if l: l.global_position = _punta_flecha()])

@@ -499,12 +499,12 @@ func _apuntar(dt: float) -> void:
 			if ang > 0.001 and ang < 3.0: meta = Quaternion(va.cross(ir).normalized(), minf(ang, 0.95) * w)
 			baja = maxf(0.0, -asin(clampf(ir.y, -1.0, 1.0))) * w
 	_apunte = _apunte.slerp(meta, 1.0 - exp(-dt * 34.0))
-	_agacha = lerpf(_agacha, baja, 1.0 - exp(-dt * 16.0))
+	_agacha = lerpf(_agacha, baja, 1.0 - exp(-dt * (22.0 if baja > _agacha else (2.2 if ATAQUES.has(_clip) else 5.0))))      # baja rápido y sube despacio: si ella tira seguido, se queda agachado
 	if _apunte.get_angle() > 0.002 and _apunte.get_angle() < TAU - 0.002:
 		var madre := (esqueleto.global_basis * esqueleto.get_bone_global_pose(esqueleto.get_bone_parent(_h["G_Pecho"])).basis).orthonormalized().get_rotation_quaternion()
 		_pone("G_Pecho", (madre.inverse() * _apunte * madre * _de_la_animacion("G_Pecho")).normalized())
 	if _agacha > 0.01:
-		for q in [["Cuello_1", 0.55], ["Cuello_2", 0.50], ["Cabeza", -0.25]]:
+		for q in [["Cuello_1", 0.85], ["Cuello_2", 0.80], ["Cuello_3", 0.35], ["Cabeza", -0.45]]:
 			_pone(q[0], (_de_la_animacion(q[0]) * Quaternion(Vector3.RIGHT, _agacha * float(q[1]))).normalized())
 
 
