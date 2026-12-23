@@ -16,29 +16,33 @@ def chupa(seg=.8): return pico(fuu(seg, 200, 900))
 def moneda(): return pico(mix(tin(3200, .25), tin(4100, .18)*.6))
 def zumbido_(seg=1.0): return pico(zumbido(seg))
 
+def llanto(seg=1.2): return pico(np.concatenate([np.concatenate([voz(420 + 40*(k % 2), 320, .22, 'ua', ronco=.4), np.zeros(int(.06*SR))]) for k in range(int(seg/.28))]))
+def risa_sapo(n=5): return pico(np.concatenate([np.concatenate([croac(260 + 20*(k % 2), .09), np.zeros(int(.05*SR))]) for k in range(n)]))
 def efectos(Z, i, t0, dur):
     p = lambda x, t, v=.5, pan=0.0, rev=.16: Z.poner(x, t0 + t, v, pan, rev)
     golpe = lambda t, v=.6: (p(golpe_seco(200, 80, .2, .6, 2200), t, v), p(madera(500, .12), t, .3))
     if i == 0: p(zumbido_(2.6), .2, .08); p(chupa(.5), .8, .25); p(croac(170, .18), 2.2, .25)
-    elif i == 1: p(zumbido_(3.4), .1, .12); p(lengua(), 1.18, .55); p(fuu(.15, 2600, 900), 1.32, .2); p(croac(130, .2), 1.8, .35); p(croac(120, .2), 2.2, .3)
-    elif i == 2: p(fuu(.3, 300, 1600), .5, .35); p(croac(160, .15), .6, .3); golpe(.82, .7); p(chapuzon(), .82, .55)
-    elif i == 3: p(fuu(.2, 400, 1800), .5, .35); p(metalico(1300, .3, dec=8), .66, .45); golpe(.66, .4); p(croac(140, .2), 1.15, .45); p(ras(.2, 900), 1.2, .35)
-    elif i == 4: p(lengua(), .38, .65); p(cachetada(), .50, .5); p(boing(300, 900, .15), .62, .3)
-    elif i == 5: p(chapuzon(.6), .55, .4); p(fuu(.35, 300, 1800), .85, .45); p(croac(150, .2), .95, .35); p(chapuzon(1.0), 1.48, .7); golpe(1.48, .4)
-    elif i == 6: [p(chapuzon(.4), .1 + .2*k, .25) for k in range(2)]; p(madera(700, .1), .5, .45); p(fuu(.6, 400, 2200), .6, .35); p(croac(180, .2), 1.2, .4); golpe(1.42, .8); p(chapuzon(.8), 1.85, .5)
-    elif i == 7: p(croac(170, .2), .3, .35); p(fuu(.5, 300, 2400), .42, .45); p(soplido(.8, 2400, 300, .6, .3), 1.0, .15); p(chapuzon(1.2), 1.82, .9); p(pum(120, 40, .5), 1.82, .7); p(croac(110, .4), 2.4, .35)
-    elif i == 8: p(chupa(1.0), .15, .45); p(croac(95, .8, 1.0), 1.30, .95); p(soplido(.8, 200, 900, .9, .4), 1.32, .4)
-    elif i == 9: p(burbujas(6), .15, .4); p(fuu(.15, 900, 300), .85, .5); p(soplido(.3, 600, 1800, .6, .3), .9, .3); p(pop(), 1.30, .6); p(burbujas(8), 1.4, .35)
-    elif i == 10: p(chupa(1.0), .15, .45); p(soplido(.7, 300, 1400, .9, .5), 1.25, .6); [p(croac(220 + 20*k, .08), 2.05 + .15*k, .3) for k in range(3)]
-    elif i == 11: p(croac(140, .5, .8), .1, .5); p(madera(500, .12), 1.0, .4); p(chapuzon(.7), 1.45, .5); p(zumbido_(1.5), 1.8, .15)
-    elif i == 12: p(zumbido_(2.2), .1, .1)
+    elif i == 1: p(zumbido_(3.4), .1, .12); p(lengua(), 1.18, .55); p(fuu(.15, 2600, 900), 1.32, .2); p(croac(120, .25), 1.8, .45); p(croac(110, .25), 2.3, .4); p(golpe_seco(90, 50, .2, .3, 600), 2.6, .3)
+    elif i == 2: [p(moneda(), .2 + .4*k, .3) for k in range(2)]; [p(tin(3000 - 200*k, .15), .95 + .12*k, .3 - .05*k) for k in range(4)]; p(croac(300, .15), 1.0, .4); p(llanto(1.3), 2.1, .45); p(boing(500, 1200, .15), 3.55, .35); p(moneda(), 4.8, .5); p(risa_sapo(4), 5.1, .45); p(tada(), 5.2, .3)
+    elif i == 3: p(fuu(.2, 900, 2000), .5, .25); p(boing(700, 300, .3), .6, .35); p(risa_sapo(7), 1.5, .5)
+    elif i == 4: p(metalico(1300, .25, dec=8), .55, .45); golpe(.55, .4); p(soplido(.35, 400, 2600, .6, .4), .95, .45); golpe(1.12, .5); p(fuu(.3, 300, 1600), 1.4, .35); golpe(1.75, .8); p(chapuzon(1.1), 1.75, .7)
+    elif i == 5: p(fuu(.5, 300, 1800), .3, .35); p(croac(120, .2), .6, .4); p(chapuzon(1.3), .95, .9); p(pum(100, 40, .5), .95, .7); p(soplido(1.2, 300, 1400, .9, .5), 1.0, .5); [p(boing(800 + 100*k, 1400, .1), 1.2 + .18*k, .2) for k in range(4)]; golpe(1.55, .5)
+    elif i == 6: p(soplido(1.2, 300, 1800, .5, .4), .35, .45); golpe(.95, .5); golpe(1.20, .5); p(boing(400, 250, .6), 1.6, .35); p(croac(200, .3), 1.8, .3)
+    elif i == 7: p(chupa(.8), .1, .4); p(soplido(.5, 800, 300, .6, .3), .9, .4); p(burbujas(4), 1.0, .3); p(pop(), 1.55, .4); p(risa_sapo(5), 1.8, .4); p(pop(), 2.75, .9); p(chapuzon(.8), 2.75, .6)
+    elif i == 8: p(lengua(), .38, .65); p(cachetada(), .50, .5); p(boing(300, 900, .15), .62, .3)
+    elif i == 9: [p(chapuzon(.4), .1 + .2*k, .25) for k in range(2)]; p(madera(700, .1), .5, .45); p(fuu(.6, 400, 2200), .6, .35); p(croac(180, .2), 1.2, .4); golpe(1.42, .8); p(chapuzon(.8), 1.85, .5)
+    elif i == 10: p(croac(170, .2), .3, .35); p(fuu(.5, 300, 2400), .42, .45); p(soplido(.8, 2400, 300, .6, .3), 1.0, .15); p(chapuzon(1.2), 1.82, .9); p(pum(120, 40, .5), 1.82, .7); p(croac(110, .4), 2.4, .35)
+    elif i == 11: p(chupa(1.0), .15, .45); p(croac(95, .8, 1.0), 1.30, .95); p(soplido(.8, 200, 900, .9, .4), 1.32, .4)
+    elif i == 12: p(burbujas(6), .15, .4); p(fuu(.15, 900, 300), .85, .5); p(soplido(.3, 600, 1800, .6, .3), .9, .3); p(pop(), 1.30, .6); p(burbujas(8), 1.4, .35)
+    elif i == 13: p(llanto(.6), .1, .4); p(madera(500, .12), 1.0, .4); p(chapuzon(.7), 1.45, .5); p(zumbido_(1.5), 1.8, .15)
+    elif i == 14: p(zumbido_(2.2), .1, .1)
 A.efectos = efectos
 
 def pista(ESC, FPS):
     d = [round(e['dur']*FPS)/FPS for e in ESC]; t0 = np.concatenate([[0], np.cumsum(d)]); total = float(t0[-1]); S, M = Mezcla(total + .4, False), Mezcla(total + .4, False)
     for i in range(len(ESC)): efectos(S, i, float(t0[i]), d[i])
     s = lambda i, a=0.0: float(t0[i]) + a
-    tramo(M, 0, s(2, 0), 'paseo', .55); tramo(M, s(2, 0), s(11, 0), 'pelea', .50); tramo(M, s(11, 0), total, 'calma', .5)
+    tramo(M, 0, s(4, 0), 'paseo', .55); tramo(M, s(4, 0), s(13, 0), 'pelea', .50); tramo(M, s(13, 0), total, 'calma', .5)
     ir = respuesta_sala(1.0, .5, 9); out = []
     for Z in (S, M):
         moj = np.array([signal.oaconvolve(Z.envio[c], ir[c])[:Z.n] for c in range(2)]); out.append(Z.seco + moj*.9)
