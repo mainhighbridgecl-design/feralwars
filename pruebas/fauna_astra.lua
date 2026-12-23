@@ -1,5 +1,12 @@
 -- Desde la raíz: lua pruebas/fauna_astra.lua
-assert(loadfile("servidor/modulos/gatos_vs_perros.lua"))
+local servidor = assert(loadfile("servidor/modulos/gatos_vs_perros.lua"))
+-- El Lua de Nakama 3.30 no arranca si el cuerpo principal de un archivo pasa de 200 registros (las variables locales
+-- sueltas y lo que usa al llamar funciones). El Lua común aguanta 255 y no avisa: acá se cuentan (con Lua 5.4, que dice
+-- lo mismo). Si no pasa: poner lo nuevo en la tabla P, no en un "local" suelto.
+if _VERSION == "Lua 5.4" then
+  local registros = string.dump(servidor, true):byte(38)
+  assert(registros <= 200, "el servidor no arrancaría: su cuerpo principal usa "..registros.." registros y el tope es 200")
+end
 local fauna = dofile("servidor/modulos/fauna_astra.lua")
 local api = fauna.crear({monstruos={{tipo="raton",x=0,z=0}}},{monstruos={{tipo="raton",x=50,z=50}}},
   {monstruos={{id="raton",vida=100,velocidad=3,reaparece=2}}},10)

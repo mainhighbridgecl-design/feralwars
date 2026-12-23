@@ -193,10 +193,10 @@ local CHAT_LARGO, CHAT_ESPERA, CHAT_LOCAL = 140, 8, 30          -- letras, ticks
 local PARTY_MAX, GREMIO_MAX = 6, 50
 local OP_BG_COLA_ESTADO, OP_BG_LISTO, OP_BG_INICIO, OP_BG_ESTADO, OP_BG_FIN, OP_BG_MONEDAS, OP_BG_AVISO =
   30, 31, 32, 33, 34, 35, 36
-local MAX_DERROTAS_MINUTO = 25
+P.MAX_DERROTAS_MINUTO = 25
 
 local TICKS = 10
-local DANIO_MIN, DANIO_MAX = 60, 80          -- golpe a un cristal del Battleground
+P.DANIO_MIN, P.DANIO_MAX = 60, 80            -- golpe a un cristal del Battleground
 local ALCANCE = 2.2                          -- cuerpo a cuerpo: 1.6 del cliente + margen por la latencia
 -- alcance del ataque básico según el arma de la raza (juego3d/combate/ataque_basico.gd) + margen:
 -- a distancia el daño llega cuando llega el proyectil, así que el margen es mayor
@@ -213,10 +213,10 @@ local DOS_ARMAS = { gato_negro = true, siames = true, rottweiler = true }
 -- Beagle: el arma cambia de forma con la rama de la última habilidad (el cliente manda "ma" en OP_MOVER;
 -- juego3d/combate/ataque_basico.gd). "" = escopeta (4,5 y ×1,5 de daño), pistolas (7,5, dos armas), rifle (13, ×2,3 y
 -- 1,8 veces más lento). Alcance con el margen de los proyectiles.
-local MODOS_BEAGLE = { [""] = true, pistolas = true, rifle = true }
-local ALCANCE_BEAGLE = { [""] = 6.0, pistolas = 9.0, rifle = 14.5 }
-local MULT_BEAGLE = { [""] = 1.5, rifle = 2.3 }
-local CADENCIA_BEAGLE = { rifle = 1.8 }
+P.MODOS_BEAGLE = { [""] = true, pistolas = true, rifle = true }
+P.ALCANCE_BEAGLE = { [""] = 6.0, pistolas = 9.0, rifle = 14.5 }
+P.MULT_BEAGLE = { [""] = 1.5, rifle = 2.3 }
+P.CADENCIA_BEAGLE = { rifle = 1.8 }
 -- ritmo del ataque básico: enfriamiento_golpe() según la agilidad
 local TICKS_KO = 3 * TICKS
 local TICKS_GUARDAR = 10 * TICKS
@@ -226,7 +226,7 @@ local NIVEL_MAX = 80
 local RANGO_MAX = 5
 local INVENTARIO_MAX = 40
 local NIVEL_MAX_MUNECO = 3                   -- hasta aquí el cliente puede subir con el muñeco de práctica
-local EXP_POR_NIVEL_KO = 40                  -- experiencia por KO en PvP = 40 x nivel del derrotado
+P.EXP_POR_NIVEL_KO = 40                      -- experiencia por KO en PvP = 40 x nivel del derrotado
 -- las 6 stats (dic 2026); los progresos con las 7 de antes reciben todos sus puntos de vuelta (validar_progreso)
 local STATS = { "fuerza", "agilidad", "vitalidad", "inteligencia", "destreza", "suerte" }
 local ES_STAT = {}
@@ -1250,7 +1250,7 @@ local function exp_monstruo(state, yo, datos, dispatcher, parte, con_oro, rango,
   for _, t in ipairs(yo.derrotas) do
     if t > state.tick - 60 * TICKS then table.insert(recientes, t) end
   end
-  if #recientes >= MAX_DERROTAS_MINUTO then
+  if #recientes >= P.MAX_DERROTAS_MINUTO then
     yo.derrotas = recientes
     nk.logger_info("exp rechazada: demasiadas derrotas por minuto")
     return
@@ -1564,7 +1564,7 @@ function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, h
       return
     end
     if yo and yo.progreso.nivel < NIVEL_MAX then
-      local cantidad = EXP_POR_NIVEL_KO * otro.progreso.nivel
+      local cantidad = P.EXP_POR_NIVEL_KO * otro.progreso.nivel
       sumar_exp(yo.progreso, cantidad)
       dispatcher.broadcast_message(OP_EXP, nk.json_encode({ cantidad = cantidad, nivel = yo.progreso.nivel,
         exp = yo.progreso.exp }), { yo.presencia })
@@ -1804,22 +1804,22 @@ function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
   local rc = raza_corta(yo.raza)
   local alcance = ALCANCE_RAZA[rc] or ALCANCE
   local ma = yo.ma or ""
-  if rc == "beagle" then alcance = ALCANCE_BEAGLE[ma] or alcance end
+  if rc == "beagle" then alcance = P.ALCANCE_BEAGLE[ma] or alcance end
   if rc == "pastor_aleman" then                  -- Alcance: la lanza llega 1 bloque más (sube con el rango)
     alcance = alcance + P.mejora_pasiva(yo, "alcance")
   end
   if distancia2(yo, otro) > alcance * alcance or not delante(yo, otro) then return end
   if yo.enfriamiento <= 0 then
     yo.enfriamiento = enfriamiento_golpe(yo.progreso)
-    if rc == "beagle" and CADENCIA_BEAGLE[ma] then
-      yo.enfriamiento = math.floor(yo.enfriamiento * CADENCIA_BEAGLE[ma])
+    if rc == "beagle" and P.CADENCIA_BEAGLE[ma] then
+      yo.enfriamiento = math.floor(yo.enfriamiento * P.CADENCIA_BEAGLE[ma])
     end
     yo.segundo_golpe = (DOS_ARMAS[rc] or (rc == "beagle" and ma == "pistolas")) and 1 or 0
   else
     yo.segundo_golpe = 0                       -- dos armas: el 2.º golpe entra dentro del mismo enfriamiento
   end
   local tope = P.ataque_max(yo) * P.mult_tope(yo.progreso)
-  if rc == "beagle" then tope = tope * (MULT_BEAGLE[ma] or 1) end
+  if rc == "beagle" then tope = tope * (P.MULT_BEAGLE[ma] or 1) end
   local ejecuta = nil
   -- Pacto de sombra (Ninja): con el otro bajo 10% de vida, el golpe lo ejecuta
   local pacto = yo.lanzamientos and yo.lanzamientos["husky_siberiano__pacto_sombra"]
@@ -2052,7 +2052,7 @@ local function bg_cristal(dispatcher, state, yo, datos)
   local alcance = math.max(BG.modos.cristal.alcance or 3.5, (ALCANCE_RAZA[raza_corta(yo.raza)] or 0))
   if d2(yo.x, yo.z, c.x, c.z) > alcance * alcance then return end
   yo.enfriamiento = enfriamiento_golpe(yo.progreso)
-  bg.cristales[bando] = math.max(0, bg.cristales[bando] - math.random(DANIO_MIN, DANIO_MAX))
+  bg.cristales[bando] = math.max(0, bg.cristales[bando] - math.random(P.DANIO_MIN, P.DANIO_MAX))
   if bg.cristales[bando] <= 0 then
     bg_aviso(dispatcher, "¡Se rompió el cristal de " .. NOMBRE_BANDO[bando] .. "!")
     bg_fin(dispatcher, state, yo.bando)
@@ -3342,7 +3342,7 @@ function P.accion_bendicion(dispatcher, state, j, d)
   P.enviar_bendicion(dispatcher, state, j, aviso, true)
 end
 
-local PARTY_CERCA = 40          -- bloques del monstruo: los de la party que entran al reparto de un monstruo normal
+P.PARTY_CERCA = 40              -- bloques del monstruo: los de la party que entran al reparto de un monstruo normal
 
 -- Monstruo compartido derrotado: experiencia y botín según el reparto (fauna_astra.repartir) y, en los normales,
 -- según la party del que pegó primero. A cada uno le llega 73 {i, gen, tipo, exp, botin, ultimo, puestos}: suma esa
@@ -3368,7 +3368,7 @@ function P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
       for _, uid in ipairs(p.miembros) do
         local o = state.jugadores[uid]
         if uid ~= g and o and not o.sede and o.ko == 0 and o.party == jg.party and o.x and o.z
-            and (o.x - f.x) ^ 2 + (o.z - f.z) ^ 2 <= PARTY_CERCA ^ 2 then
+            and (o.x - f.x) ^ 2 + (o.z - f.z) ^ 2 <= P.PARTY_CERCA ^ 2 then
           cerca[#cerca + 1] = uid
         end
       end
@@ -3413,7 +3413,7 @@ function P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
       for id in pairs(f.part or {}) do
         local j = state.jugadores[id]
         if not premiados[id] and j and j.ko == 0 and j.party == ganador.party and j.x and j.z
-            and (j.x - f.x)^2 + (j.z - f.z)^2 <= PARTY_CERCA^2 then
+            and (j.x - f.x)^2 + (j.z - f.z)^2 <= P.PARTY_CERCA^2 then
           P.bendiciones.derrota(j, ahora)
           P.premios_bendicion(dispatcher, j, ahora)
         end
@@ -3669,7 +3669,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           yo.a = tonumber(datos.a) or 0
           if type(datos.g) == "number" then yo.g = math.floor(datos.g) end
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
-          if type(datos.ma) == "string" and MODOS_BEAGLE[datos.ma] then yo.ma = datos.ma end   -- forma del arma (Beagle)
+          if type(datos.ma) == "string" and P.MODOS_BEAGLE[datos.ma] then yo.ma = datos.ma end   -- forma del arma (Beagle)
           if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
           yo.iv = datos.iv == true              -- invisible: el otro bando no lo ve
