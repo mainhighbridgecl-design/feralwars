@@ -3,16 +3,29 @@ extends Node3D
 ##
 ##     var l := preload("res://lumisan/lumisan.gd").new()
 ##     add_child(l)
-##     l.anima(&"flotar")                 # cualquiera de sus 39 animaciones
+##     l.anima(&"flotar")                 # cualquiera de sus 41 animaciones
+##     l.enemigo = el_monstruo
+##     l.basico()                         # el ataque básico: escupe un globo de agua. Sin espera; se puede llamar todo el rato, y también mientras canta
+##     l.pega.connect(func(ataque, donde, a_quien, parte): ...)      # el agua llegó: el juego hace el daño
 ##     l.cantar(&"canto_verde")           # canta ENCIMA de lo que esté haciendo: mueve la boca, la garganta, las branquias y los ojos con cada nota
 ##     l.callar()
 ##     l.recarga(&"canto_verde", 0.4)     # 0 = recién usado, 1 = listo: la perla de ese par de branquias se apaga y se vuelve a encender
 ##
 ## Cantar no lo hace bailar ni lo frena: no toca la raíz, el tronco, las patas ni la cola. Puede nadar, caminar y pegar mientras canta.
 ## El frente es +Z y el ancla está en el suelo, como en el V9. Los huesos tienen los mismos nombres y ejes.
+## Llegó el agua de su ataque básico: dónde y a quién (el Node3D o Vector3 de «enemigo»).
+signal pega(ataque: StringName, donde: Vector3, a_quien: Variant, parte: int)
+
 const MODELO := preload("Lumisan_V10.glb")
 const PIEL := preload("piel_lumisan.gdshader")
 const Cantos := preload("cantos/cantos.gd")
+const Efectos := preload("efectos/lumisan_vfx.gd")
+const BASICO := &"chorrito"                               # así se llama su ataque básico cuando avisa con «pega»
+const ALCANCE_BASICO := 7.0                               # a cuántos bloques conviene que esté el enemigo para usarlo
+const CHORRITO: Array[StringName] = [&"chorrito_1", &"chorrito_2"]
+const SALE := 0.25                                        # en qué segundo sale el agua...
+const ENCADENA := 0.50                                    # ...y desde cuál puede tirar otra vez
+const OCUPADA: Array[StringName] = [&"ko", &"levantarse", &"aturdido", &"recuperar", &"dormir", &"despertar", &"proyectil_agua", &"chorro_agua", &"coletazo", &"sanar", &"regeneracion", &"manantial_arcano", &"purificar", &"escudo"]
 const PAR := {&"canto_morado": 1, &"canto_azul": 2, &"canto_verde": 3}
 const BUCLES: Array[StringName] = [&"flotar", &"volar", &"sprint", &"planeo", &"caminar", &"aturdido", &"dormir"]
 const NO_CANTA: Array[StringName] = [&"ko", &"dormir", &"aturdido", &"recibir_golpe", &"levantarse"]
@@ -22,6 +35,13 @@ const OJO := Vector3(0.70, 0.24, 0.68)                    # hacia dónde mira el
 var calidad := 0: set = poner_calidad
 var anim: AnimationPlayer
 var esqueleto: Skeleton3D
+## A quién le pega: un Node3D o un Vector3 del mundo. null = hacia adelante.
+var enemigo: Variant = null
+var fx: Node3D
+var con_sonido := true
+var con_efectos := true
+## Altura del suelo en (x, z), para que lo que salpica siga el terreno. Opcional.
+var ground_height := Callable(): set = _poner_suelo
 ## La punta de la boca: de ahí salen las notas y la burbuja.
 var boca := Node3D.new()
 ## El hueso de la cabeza, para los efectos que ya se enganchaban ahí.
@@ -43,6 +63,10 @@ var _i := 0
 var _listo := Vector3.ONE
 var _antes := Vector3.INF
 var _arrastre := Vector3.ZERO
+var _lado := 0
+var _tb := -1.0                                            # por dónde iba el ataque básico
+var _venia: StringName = &"flotar"
+var _sonidos := {}
 
 
 func _init() -> void:
@@ -76,6 +100,13 @@ func _ready() -> void:
 	cabeza.bone_name = "Cabeza"
 	cabeza.add_child(boca)
 	boca.position = (_h["Cabeza"][1] as Quaternion).inverse() * Vector3(0, -0.02, 0.72)
+	fx = Efectos.new()
+	fx.name = "LumisanVFX"
+	add_child(fx)
+	fx.mago = self
+	fx.ground_height = ground_height
+	anim.animation_finished.connect(func(c: StringName) -> void:
+		if CHORRITO.has(c): anima(_venia, 0.18))
 	poner_calidad(calidad)
 	anima(&"flotar")
 
@@ -88,8 +119,76 @@ func anima(nombre: StringName, mezcla := 0.15, desde := 0.0) -> void:
 		anim.seek(desde, true)
 
 
+## El ataque básico: escupe un globo de agua. No le corta el canto. Si todavía está ocupada, no hace nada y devuelve false.
+func basico() -> bool:
+	if not puede_atacar(): return false
+	var c := StringName(anim.current_animation)
+	if not CHORRITO.has(c): _venia = c if BUCLES.has(c) else &"flotar"
+	_lado = 1 - _lado
+	_tb = -1.0
+	anim.play(CHORRITO[_lado], 0.08)
+	anim.seek(0.0)
+	return true
+
+
+## Si puede tirar ahora mismo (no está en medio de otro ataque, ni en el suelo).
+func puede_atacar() -> bool:
+	var c := StringName(anim.current_animation)
+	if CHORRITO.has(c): return anim.current_animation_position >= ENCADENA
+	return not (OCUPADA.has(c) or OCUPADA.slice(0, 1).has(StringName(anim.assigned_animation)))
+
+
+func _atacar() -> void:
+	if not CHORRITO.has(StringName(anim.current_animation)):
+		_tb = -1.0
+		return
+	var p := anim.current_animation_position
+	if _tb < 0.08 and p >= 0.08: suena(&"chorrito", 0.60, null, randf_range(0.93, 1.08))
+	if _tb < SALE and p >= SALE and con_efectos: fx.efecto(&"chorrito")
+	_tb = p
+
+
+func avisa(ataque: StringName, donde: Vector3, a_quien: Variant, parte := 0) -> void:
+	pega.emit(ataque, donde, a_quien if _vale(a_quien) else null, parte)
+
+
+## Un Node3D, un Vector3 o nada, como lugar del mundo. alto: a qué altura apuntarle si es un nodo.
+func punto(q: Variant, alto := 0.55) -> Vector3:
+	if q is Vector3: return q
+	if is_instance_valid(q) and q is Node3D: return (q as Node3D).global_position + Vector3.UP * alto
+	return global_transform * Vector3(0, alto, 4.0)
+
+
+func _vale(q: Variant) -> bool: return q is Vector3 or (is_instance_valid(q) and q is Node3D)      # en ese orden: preguntarle qué es a algo ya borrado da error
+
+
+func _poner_suelo(f: Callable) -> void:
+	ground_height = f
+	if fx != null: fx.ground_height = f
+
+
+func suena(nombre: StringName, volumen := 0.7, donde: Variant = null, tono := 1.0) -> void:
+	if not con_sonido or not is_inside_tree(): return
+	if not _sonidos.has(nombre):
+		var ruta: String = (get_script() as Script).resource_path.get_base_dir() + "/sonidos/%s.ogg" % nombre
+		_sonidos[nombre] = load(ruta) if ResourceLoader.exists(ruta) else null
+	if _sonidos[nombre] == null: return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = _sonidos[nombre]
+	p.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
+	p.pitch_scale = tono
+	p.unit_size = 2.0
+	p.max_distance = 22.0
+	p.finished.connect(p.queue_free)
+	if donde is Vector3: p.top_level = true
+	add_child(p)
+	if donde is Vector3: p.global_position = donde
+	p.play()
+
+
 func poner_calidad(n: int) -> void:
 	calidad = n
+	if fx != null: fx.calidad = n
 	_mat.set_shader_parameter("calidad", n)
 	if _pieles.has("PielBaja"):
 		_pieles["Piel"].visible = n < 2
@@ -134,6 +233,7 @@ static func voz(canto: StringName, t: float) -> Vector2:
 
 
 func _process(dt: float) -> void:
+	_atacar()
 	var puede := _canto != &"" and not NO_CANTA.has(StringName(anim.current_animation))
 	if _canto != &"":
 		_t += dt

@@ -35,7 +35,7 @@ func _correr() -> void:
 	for c in lista:
 		if not b.anim.has_animation(c.nombre) or absf(b.anim.get_animation(c.nombre).length - float(c.duracion)) > 0.026:
 			mal.append(c.nombre)
-	_ok(mal.is_empty() and lista.size() == 30 and b.anim.get_animation_list().size() == 30, "30 animaciones con su duración %s" % [mal])
+	_ok(mal.is_empty() and lista.size() == 30 and b.anim.get_animation_list().size() == 32, "las 30 animaciones del V3 con su duración, y las dos cornadas nuevas %s" % [mal])
 	var huesos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pruebas/huesos_v3.json"))
 	mal = []
 	for n in huesos:

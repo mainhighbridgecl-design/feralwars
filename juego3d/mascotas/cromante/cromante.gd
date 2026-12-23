@@ -5,7 +5,8 @@ extends Node3D
 ##     add_child(c)
 ##     c.mira_a = jugador                    # un ojo cuida a su dueño...
 ##     c.enemigo = el_monstruo               # ...y el otro no le quita la vista al enemigo
-##     c.anima(&"brasa")                     # cualquiera de sus 32 animaciones; cambian de color, suenan y largan sus hechizos solas
+##     c.basico()                            # el ataque básico: ¡ptui!, un globo de pintura. Sin espera; se puede llamar todo el rato mientras se recargan los demás
+##     c.anima(&"brasa")                     # cualquiera de sus 34 animaciones; cambian de color, suenan y largan sus hechizos solas
 ##     c.pega.connect(func(hechizo, donde, a_quien, parte): ...)   # en ese instante el juego hace el daño
 ##
 ## Nace sin color: cada color se lo presta un elemento, y mirándolo se sabe qué va a tirar. Cada elemento que usa le prende una gema del sombrero; con las tres
@@ -14,7 +15,7 @@ extends Node3D
 signal evento(clip: StringName, que: StringName)
 signal termino(clip: StringName)
 ## Algo suyo llegó: qué hechizo, dónde, a quién (el Node3D o Vector3 de «enemigo» o «encadena») y qué parte es (el copo pega al ir y al volver;
-## la centella, 0 1 2 al saltar; el prisma, 0 a 4 mientras quema y 9 el estallido). Acá el juego hace el daño.
+## la centella, 0 1 2 al saltar; el prisma, 0 a 4 mientras quema y 9 el estallido; el escupo, 0). Acá el juego hace el daño.
 signal pega(hechizo: StringName, donde: Vector3, a_quien: Variant, parte: int)
 
 const MODELO := preload("Cromante.glb")
@@ -27,7 +28,12 @@ const T_CELDAS := preload("celdas.png")
 const SE_QUEDA: Array[StringName] = [&"ko"]                # termina y se queda así hasta que le pidan otra cosa
 const RATOS: Array[StringName] = [&"vigilancia", &"olfatear", &"curiosidad", &"antojo", &"estornudo"]
 const TRANQUILO := {&"idle": 1.0, &"caminar": 0.7, &"alegria": 0.4, &"afecto": 0.5, &"tristeza": 0.2, &"olfatear": 0.4}
-const APUNTA := {&"lenguetazo": [0.05, 0.20, 0.50, 0.80], &"brasa": [0.55, 0.75, 1.05, 1.3], &"copo": [0.5, 0.72, 1.35, 1.6], &"centella": [0.45, 0.68, 1.0, 1.2], &"prisma": [0.3, 0.7, 2.7, 3.1]}
+const BASICO := &"escupo"                                 # así se llama su ataque básico cuando avisa con «pega»
+const ALCANCE_BASICO := 7.0                                # a cuántos bloques conviene que esté el enemigo para usarlo
+const PINTURAS: Array[Color] = [Color(1.0, 0.30, 0.80), Color(0.46, 0.86, 0.18), Color(0.54, 0.34, 1.0), Color(1.0, 0.58, 0.10), Color(0.08, 0.80, 0.76)]      # de qué color escupe, en este orden: ninguno es de un elemento
+const ENCADENA := {&"escupo_1": 0.48, &"escupo_2": 0.48, &"lenguetazo": 0.84, &"brasa": 1.25, &"copo": 2.20, &"centella": 1.25, &"prisma": 3.05}      # desde qué segundo puede empezar otro ataque
+const NO_PUEDE: Array[StringName] = [&"ko", &"levantarse", &"aturdido", &"dormir", &"despertar"]
+const APUNTA := {&"escupo_1": [0.0, 0.10, 0.34, 0.62], &"escupo_2": [0.0, 0.10, 0.34, 0.62], &"lenguetazo": [0.05, 0.20, 0.50, 0.80], &"brasa": [0.55, 0.75, 1.05, 1.3], &"copo": [0.5, 0.72, 1.35, 1.6], &"centella": [0.45, 0.68, 1.0, 1.2], &"prisma": [0.3, 0.7, 2.7, 3.1]}
 const ELEMENTO := {&"brasa": &"fuego", &"copo": &"hielo", &"centella": &"rayo", &"prisma": &"prisma"}
 const GEMA := {&"fuego": 0, &"hielo": 1, &"rayo": 2}
 const LENGUA: Array[String] = ["Lengua_1", "Lengua_2", "Lengua_3", "Lengua_Punta"]
@@ -89,6 +95,8 @@ var _ojo_w := {"R": 0.0, "L": 0.0}
 var _tiron := {"R": 0.0, "L": 0.0}
 var _luz: OmniLight3D
 var _largo_lengua := 0.0
+var _pintura := -1
+var _lado := 0
 
 
 func _init() -> void:
@@ -146,6 +154,25 @@ func _poner_suelo(f: Callable) -> void:
 
 
 # ------------------------------------------------------------------ animar
+## El ataque básico: un globo de pintura, cada vez de otro color, y él se pone del color que escupe. Si todavía está ocupado, no hace nada y devuelve false.
+func basico() -> bool:
+	if not puede_atacar(): return false
+	_pintura = (_pintura + 1) % PINTURAS.size()
+	_lado = 1 - _lado
+	anima([&"escupo_1", &"escupo_2"][_lado], 0.08)
+	tinie(Colores.robado(pintura()), 0.22, -1.0)
+	return true
+
+
+## De qué color es el último globo que escupió.
+func pintura() -> Color: return PINTURAS[maxi(_pintura, 0)]
+
+
+## Si puede empezar un ataque ahora mismo (no está en medio de otro, ni en el suelo).
+func puede_atacar() -> bool:
+	return not NO_PUEDE.has(_clip) and not (ENCADENA.has(_clip) and _t < float(ENCADENA[_clip]))
+
+
 func anima(nombre: StringName, mezcla := 0.16) -> void:
 	if not anim.has_animation(nombre) or (anim.current_animation == nombre and Eventos.CLIPS[nombre].bucle):
 		return
@@ -191,7 +218,7 @@ func _sucede(de: float, a: float) -> void:
 			if str(e[1]).ends_with("_loop"):
 				_en_bucle(e[1], float(e[2]))
 			else:
-				suena(e[1], float(e[2]))
+				suena(e[1], float(e[2]), null, randf_range(0.93, 1.08) if e[1] == &"escupo" else 1.0)
 	for e in d.get("efectos", []):
 		if float(e[0]) > de and float(e[0]) <= a and con_efectos:
 			fx.efecto(e[1])
@@ -469,13 +496,14 @@ func _sonido(nombre: StringName) -> AudioStream:
 	return _sonidos[nombre]
 
 
-func suena(nombre: StringName, volumen := 0.7, donde: Variant = null) -> void:
+func suena(nombre: StringName, volumen := 0.7, donde: Variant = null, tono := 1.0) -> void:
 	var s := _sonido(nombre)
 	if s == null or not is_inside_tree() or not con_sonido:
 		return
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
+	p.pitch_scale = tono
 	p.unit_size = 2.0
 	p.max_distance = 22.0
 	p.finished.connect(p.queue_free)

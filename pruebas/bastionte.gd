@@ -295,14 +295,14 @@ func _comprobar() -> void:
 	var CL: Dictionary = Bastionte.Eventos.CLIPS
 	var salio := []
 	mascota.evento.connect(func(c: StringName, q: StringName) -> void: salio.append([c, q, mascota._t]))
-	_ok(mascota.anim.get_animation_list().size() == 30 and CL.size() == 30, "tiene sus 30 animaciones")
+	_ok(mascota.anim.get_animation_list().size() == 32 and CL.size() == 32, "tiene las 30 animaciones del V3 y las dos cornadas del ataque básico")
 	var viejo: Node3D = (load(V3) as PackedScene).instantiate()
 	arena.add_child(viejo)
 	var va: AnimationPlayer = viejo.find_children("*", "AnimationPlayer", true, false)[0]
 	var tarde := 0.0
 	var mal := []
 	for c in CL:
-		_ok(is_equal_approx(snappedf(mascota.anim.get_animation(c).length, 0.01), snappedf(float(CL[c].dura), 0.01)) and absf(va.get_animation(c).length - float(CL[c].dura)) < 0.02, "%s dura %.2f s, como en el V3" % [c, CL[c].dura]) if absf(mascota.anim.get_animation(c).length - float(CL[c].dura)) > 0.01 else null
+		if va.has_animation(c): _ok(is_equal_approx(snappedf(mascota.anim.get_animation(c).length, 0.01), snappedf(float(CL[c].dura), 0.01)) and absf(va.get_animation(c).length - float(CL[c].dura)) < 0.02, "%s dura %.2f s, como en el V3" % [c, CL[c].dura]) if absf(mascota.anim.get_animation(c).length - float(CL[c].dura)) > 0.01 else null
 		salio.clear()
 		mascota.vuelve = false
 		mascota.anima(c, 0.0)

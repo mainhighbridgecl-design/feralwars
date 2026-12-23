@@ -622,7 +622,7 @@ func _comprobar() -> void:
 	zar.mira_a = null
 	var CL: Dictionary = Zarpamiel.Eventos.CLIPS
 	for r in rivales: r.guarda(true)
-	_ok(zar.anim.get_animation_list().size() == 31 and CL.size() == 31, "tiene sus 31 animaciones")
+	_ok(zar.anim.get_animation_list().size() == 33 and CL.size() == 33, "tiene sus 33 animaciones")
 	var faltan := []
 	for c in CL:
 		for e in CL[c].get("sonidos", []):

@@ -1,11 +1,13 @@
 extends RefCounted
 ## Qué pasa en cada animación de Bastionte y en qué segundo. Sale de manifest.json, sonidos/eventos_juego.json y efectos/eventos_vfx.json del V3: los mismos
-## momentos, los mismos sonidos con el mismo volumen y los mismos efectos.
+## momentos, los mismos sonidos con el mismo volumen y los mismos efectos. Las dos cornadas del ataque básico son nuevas.
 const CLIPS := {
 	&"idle": {"dura": 3.0, "bucle": true, "eventos": [[1.3, &"parpadeo"], [2.12, &"orejas"]], "sonidos": [[0.0, &"respiracion_loop", 0.74]], "efectos": []},
 	&"vigilancia": {"dura": 2.5, "bucle": false, "eventos": [[0.55, &"alerta"]], "sonidos": [[0.0, &"respiracion_loop", 0.36], [0.55, &"vigilancia_resoplido", 0.73]], "efectos": []},
 	&"caminar": {"dura": 1.2, "bucle": true, "eventos": [[0.12, &"pisada"], [0.42, &"pisada"], [0.72, &"pisada"], [1.02, &"pisada"]], "sonidos": [[0.12, &"paso_piedra_1", 0.6], [0.42, &"paso_piedra_2", 0.6], [0.72, &"paso_piedra_1", 0.6], [1.02, &"paso_piedra_2", 0.6]], "efectos": []},
 	&"correr": {"dura": 0.6, "bucle": true, "eventos": [[0.055, &"pisada"], [0.135, &"pisada"], [0.29, &"pisada"], [0.37, &"pisada"], [0.49, &"impulso_vuelo"]], "sonidos": [[0.055, &"paso_carrera", 0.47], [0.135, &"paso_carrera", 0.47], [0.29, &"paso_carrera", 0.47], [0.37, &"paso_carrera", 0.47], [0.47, &"salto_impulso", 0.2]], "efectos": [[0.055, &"run_dust"], [0.135, &"run_dust"], [0.29, &"run_dust"], [0.37, &"run_dust"]]},
+	&"cornada_1": {"dura": 0.8, "bucle": false, "eventos": [[0.31, &"impacto_cuerno"]], "sonidos": [[0.19, &"cornada", 0.62]], "efectos": [[0.31, &"cornada"]]},
+	&"cornada_2": {"dura": 0.8, "bucle": false, "eventos": [[0.31, &"impacto_cuerno"]], "sonidos": [[0.19, &"cornada", 0.62]], "efectos": [[0.31, &"cornada"]]},
 	&"cuerno_barrido": {"dura": 1.3, "bucle": false, "eventos": [[0.55, &"impacto_cuerno"], [0.9, &"recuperacion"]], "sonidos": [[0.035, &"ataque_cuerno_prepara", 0.52], [0.55, &"ataque_cuerno_impacto", 0.91]], "efectos": [[0.55, &"horn_impact"]]},
 	&"cuerno_estocada": {"dura": 1.15, "bucle": false, "eventos": [[0.47, &"impacto_cuerno"]], "sonidos": [[0.035, &"ataque_cuerno_prepara", 0.52], [0.47, &"ataque_cuerno_impacto", 0.91]], "efectos": [[0.47, &"horn_impact"]]},
 	&"embestida": {"dura": 2.4, "bucle": false, "eventos": [[0.4, &"anticipacion"], [0.65, &"arranque"], [0.78, &"pisada"], [1.02, &"pisada"], [1.26, &"pisada"], [1.45, &"impacto_embestida"], [1.6, &"polvo"]], "sonidos": [[0.2, &"embestida_prepara", 0.75], [0.65, &"interceptar_desplazamiento", 0.4], [0.78, &"paso_carrera", 0.45], [1.02, &"paso_carrera", 0.45], [1.26, &"paso_carrera", 0.45], [1.45, &"embestida_impacto", 0.91]], "efectos": [[0.65, &"charge"], [1.45, &"horn_impact"]]},

@@ -66,8 +66,24 @@ func _en(l: Array[Vector3], u: float) -> Vector3:
 
 
 # ------------------------------------------------------------------ ZARPAZOS: derecha, izquierda y las dos en cruz
+func _aranazo_der() -> void: _aranazo(1.0)
+func _aranazo_izq() -> void: _aranazo(-1.0)
 func _zarpa_der() -> void: _zarpa(1.0, 0)
 func _zarpa_izq() -> void: _zarpa(-1.0, 1)
+
+
+## El ataque básico: tres rayas cortas y a otra cosa.
+func _aranazo(l: float) -> void:
+	var b := _nace()
+	b["rayo"] = true
+	var es := _e()
+	var a := _blanco(0.58)
+	_tajo(b, l, 0.44, 0.76, 0.36, 0.60, 0.0, 0.22)
+	_estelas(b, ["Garras_R" if l > 0.0 else "Garras_L"], 0.0, 0.10, 0.045 * es)
+	_marca(b, a, l * 0.52, 0.72, 0.045, 0.38)
+	_golpazo(b, a, 0.05, 0.58, (-_lado() * l + Vector3.DOWN * 0.40 + _frente() * 0.35).normalized())
+	_llega(b, 0.05, &"aranazo", a, 0, &"aranazo_1" if l > 0.0 else &"aranazo_2", 0.62)
+	_fin(b)
 
 
 func _zarpa(l: float, parte: int) -> void:

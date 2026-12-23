@@ -2,7 +2,7 @@
 
 El movimiento de cada hueso es el mismo (se lee de arte3d/pruebas/lumisan/Lumisan_V9.glb). Encima va lo que antes no existía: parpadea, mira hacia donde
 va, cierra los ojos al dormir y al cantar, sonríe con los ojos cuando está contento, bombea aire con la garganta (los ajolotes de verdad lo hacen todo el
-tiempo) y las puntas de las branquias, la cola y el colgante llegan tarde, con peso. Los tres gestos de canto son nuevos y siguen la regla del V9: solo
+tiempo) y las puntas de las branquias, la cola y el colgante llegan tarde, con peso. Los tres gestos de canto y los dos chorritos del ataque básico son nuevos y siguen la regla del V9: solo
 cabeza, mandíbula, garganta, ojos y branquias; ni un paso, ni un baile.
 
 Uso: python3 herramientas/lumisan_clips.py [salida.glb [clip,clip]]     (por defecto juego3d/mascotas/lumisan/Lumisan_V10.glb)
@@ -110,8 +110,18 @@ def ojos(a, b, la, mx, my):
 
 # ------------------------------------------------------------------ los tres gestos de canto (los pone el juego solo si está quieto)
 T_CANTO = .90
+# el ataque básico no venía en el V9: flota como en la espera, se le infla la garganta y escupe un globito de agua, una vez hacia cada lado
+T_CHORRITO, SALE_CHORRITO = .74, .25
+for _q in ('chorrito_1', 'chorrito_2'): VIEJO.clips[_q] = (T_CHORRITO, {})
+def largo_gesto(clip): return T_CHORRITO if clip.startswith('chorrito') else T_CANTO
+def escupe(clip, t):
+    q = 1 if clip.endswith('1') else -1; T = T_CHORRITO; K = lambda *k: curva([(0, 0), *k, (T, 0)], t); ai = pul(t, .0, .17, .20, .27); so = pul(t, .20, .25, .31, .46); cu = pul(t, .40, .50, .54, .68)          # cu: se saborea la gotita que le quedó
+    br = {i: .26*ai - .34*so*(1.0 if i != 2 else .8) + .10*cu*math.sin(t*46 + i) for i in (1, 2, 3)}
+    return dict(cab=(K((.18, -17), (.26, 13), (.34, 7), (.48, -6)), K((.18, -11*q), (.26, 7*q), (.46, 2*q)), K((.18, 11*q), (.26, -9*q), (.40, -5*q), (.54, 8*q))), boca=2*ai + 21*so + 5*cu, garg=1.75*ai - .5*so + .25*cu, br=br, lengua=.4*so + .9*cu, ojo=(1 + .10*ai - .92*so - .45*cu, 1 - .15*ai - .75*so - 1.1*cu),
+                cuerpo=(K((.18, -10), (.26, 8), (.40, -6), (.56, 2)), K((.18, -4*q), (.26, 4*q)), K((.18, 6*q), (.28, -5*q))), corre=(0, K((.18, .045), (.27, -.015), (.42, .020)), K((.18, -.110), (.26, .130), (.40, -.095), (.56, -.025))))
 def gesto(clip, t):
     """Toma aire, cierra los ojos y suelta la primera nota. Cada canto con su aire: Vida se inclina, Maná alza la cara, Viento sacude las plumas."""
+    if clip.startswith('chorrito'): return escupe(clip, t)
     ai = pul(t, .0, .30, .36, .52); so = pul(t, .38, .50, .70, T_CANTO); par = {'canto_verde': 3, 'canto_azul': 2, 'canto_morado': 1}[clip]; k = {'canto_verde': (-7, 9, 0), 'canto_azul': (-9, -13, 0), 'canto_morado': (-6, -4, 11)}[clip]
     cab = (k[0]*ai + k[1]*so, 0, k[2]*so*math.sin(t*15)); br = {}
     for i in (1, 2, 3): br[i] = (-.16*ai + (.34 if i == par else .05)*so)
@@ -136,7 +146,7 @@ BUCLES = {'flotar', 'volar', 'sprint', 'planeo', 'caminar', 'aturdido', 'dormir'
 
 def armar(clip):
     """Todas las poses de un clip: (duración, [pose por cuadro])."""
-    canto = clip.startswith('canto_'); T = T_CANTO if canto else VIEJO.clips[clip][0]; n = max(2, int(round(T*FPS)) + 1); ts = np.linspace(0, T, n); dt = ts[1]; bucle = clip in BUCLES
+    canto = clip.startswith(('canto_', 'chorrito')); T = largo_gesto(clip) if canto else VIEJO.clips[clip][0]; n = max(2, int(round(T*FPS)) + 1); ts = np.linspace(0, T, n); dt = ts[1]; bucle = clip in BUCLES
     B = [base('flotar' if canto else clip, float(t)) for t in ts]; H, PO = L.H, []; sube = SUBE.get(clip, 0.0)
     for t, (D, tr) in zip(ts, B):
         t = float(t)
@@ -149,6 +159,8 @@ def armar(clip):
                 for i in (1, 2, 3):
                     r = nu @ eje_giro((0, 1, 0), 0) @ eje_giro((0, 0, 1), s*g['br'][i]*(.8 if i < 3 else -.8)) @ nu.T
                     for h in (f'Gill_{l}_{i}', f'Gill_{l}_{i}_Punta'): D[h] = r @ D[h]
+            if 'cuerpo' in g:
+                q = giro(*(math.radians(x) for x in g['cuerpo'])); D = {h: q @ R for h, R in D.items()}; tr = np.asarray(tr, float); eje = V(0, .55, 0); tr = q @ (tr - eje) + eje + g['corre']          # gira alrededor de su panza, no de los pies
         PO.append((D, np.asarray(tr, float) + (0, sube, 0)))
     # lugares y direcciones en el mundo, para los resortes
     def lugares(D, tr):

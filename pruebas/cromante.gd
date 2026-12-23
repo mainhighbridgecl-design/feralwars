@@ -592,7 +592,7 @@ func _comprobar() -> void:
 	cromo.mira_a = null
 	var CL: Dictionary = Cromante.Eventos.CLIPS
 	for r in rivales: r.guarda(true)
-	_ok(cromo.anim.get_animation_list().size() == 32 and CL.size() == 32, "tiene sus 32 animaciones")
+	_ok(cromo.anim.get_animation_list().size() == 34 and CL.size() == 34, "tiene sus 34 animaciones")
 	var faltan := []
 	for c in CL:
 		for e in CL[c].get("sonidos", []):

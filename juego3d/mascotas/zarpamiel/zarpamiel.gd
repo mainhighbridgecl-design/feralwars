@@ -5,7 +5,8 @@ extends Node3D
 ##     add_child(z)
 ##     z.mira_a = jugador                    # Bufanda, la cobra, no le quita la vista a su dueño...
 ##     z.enemigo = el_monstruo               # ...y él, al enemigo
-##     z.anima(&"salto_zarpa")               # cualquiera de sus 31 animaciones; los ataques lo llevan hasta el enemigo solos
+##     z.basico()                            # el ataque básico: un arañazo, una mano y después la otra. Sin espera; se puede llamar todo el rato
+##     z.anima(&"salto_zarpa")               # cualquiera de sus 33 animaciones; los ataques lo llevan hasta el enemigo solos
 ##     z.pega.connect(func(ataque, donde, a_quien, parte): ...)    # en ese instante el juego hace el daño
 ##
 ## La franja del lomo es su jarro de rabia (furia, de 0 a 1): la llenan los golpes que recibe y los que da. Llena del todo, hierve, y puede soltar «furia»,
@@ -13,7 +14,7 @@ extends Node3D
 signal evento(clip: StringName, que: StringName)
 signal termino(clip: StringName)
 ## Un golpe suyo llegó: qué ataque, dónde, a quién (el Node3D o Vector3 de «enemigo») y qué parte es (zarpazos 0 1 2; salto_zarpa 0 a 4 mientras lo muele y 9 la
-## patada; molinete 0 1 2, a todos alrededor; excavada 0, sale por abajo; furia 0 a 9 las zarpas y 99 el remate, a todos). Acá el juego hace el daño.
+## patada; aranazo 0; molinete 0 1 2, a todos alrededor; excavada 0, sale por abajo; furia 0 a 9 las zarpas y 99 el remate, a todos). Acá el juego hace el daño.
 signal pega(ataque: StringName, donde: Vector3, a_quien: Variant, parte: int)
 ## La franja acaba de llenarse.
 signal furia_llena()
@@ -25,9 +26,14 @@ const Efectos := preload("efectos/zarpamiel_vfx.gd")
 const T_PELO := preload("pelo.png")
 const SE_QUEDA: Array[StringName] = [&"ko"]                # termina y se queda así hasta que le pidan otra cosa
 const RATOS: Array[StringName] = [&"vigilancia", &"olfatear", &"curiosidad", &"miel"]
-const ATAQUES: Array[StringName] = [&"zarpazos", &"salto_zarpa", &"molinete", &"excavada", &"furia"]
+const BASICO := &"aranazo"                                # así se llama su ataque básico cuando avisa con «pega»
+const ALCANCE_BASICO := 1.6                                # a cuántos bloques conviene que esté el enemigo para usarlo (él da el paso que falta)
+const ATAQUES: Array[StringName] = [&"aranazo_1", &"aranazo_2", &"zarpazos", &"salto_zarpa", &"molinete", &"excavada", &"furia"]
 const TRANQUILO := {&"idle": 1.0, &"caminar": 0.7, &"alegria": 0.4, &"afecto": 0.5, &"tristeza": 0.2, &"provoca": 0.8}
-const SIGUE := {&"zarpazos": 0.40, &"molinete": 0.90, &"salto_zarpa": 1.42, &"excavada": 1.22, &"furia": 2.60}      # hasta qué segundo persigue al enemigo: después del último golpe, que salga volando solo
+const ENCADENA := {&"aranazo_1": 0.42, &"aranazo_2": 0.42, &"zarpazos": 1.05, &"salto_zarpa": 2.15, &"molinete": 1.30, &"excavada": 2.05, &"furia": 3.35}      # desde qué segundo puede empezar otro ataque
+const NO_PUEDE: Array[StringName] = [&"ko", &"levantarse", &"aturdido", &"dormir", &"despertar", &"siesta"]
+const SIGUE := {&"aranazo_1": 0.22, &"aranazo_2": 0.22, &"zarpazos": 0.40, &"molinete": 0.90, &"salto_zarpa": 1.42, &"excavada": 1.22, &"furia": 2.60}      # hasta qué segundo persigue al enemigo: después del último golpe, que salga volando solo
+const LLEGA_CERCA := 1.22                                   # lo mismo para el arañazo, que va en cuatro patas y con la cabeza adelante
 const LLEGA := 1.0                                          # a cuánto del enemigo se planta para pegarle, por cada unidad de su tamaño
 
 ## Como en el juego: 0 completa, 3 la de los celulares viejos.
@@ -81,6 +87,7 @@ var _ojos_meta := Vector2.ZERO
 var _tiron := 0.0
 var _cobra := Vector2.ZERO
 var _luz: OmniLight3D
+var _lado := 0
 
 
 func _init() -> void:
@@ -150,6 +157,19 @@ func furia_lista() -> bool: return furia >= 1.0
 
 
 # ------------------------------------------------------------------ animar
+## El ataque básico: un arañazo, una mano y después la otra. Si todavía está ocupado, no hace nada y devuelve false.
+func basico() -> bool:
+	if not puede_atacar(): return false
+	_lado = 1 - _lado
+	anima([&"aranazo_1", &"aranazo_2"][_lado], 0.06)
+	return true
+
+
+## Si puede empezar un ataque ahora mismo (no está en medio de otro, ni en el suelo).
+func puede_atacar() -> bool:
+	return not NO_PUEDE.has(_clip) and not (ENCADENA.has(_clip) and _t < float(ENCADENA[_clip]))
+
+
 func anima(nombre: StringName, mezcla := 0.14) -> void:
 	if not anim.has_animation(nombre) or (anim.current_animation == nombre and Eventos.CLIPS[nombre].bucle):
 		return
@@ -189,7 +209,7 @@ func _sucede(de: float, a: float) -> void:
 			if str(e[1]).ends_with("_loop"):
 				_en_bucle(e[1], float(e[2]))
 			else:
-				suena(e[1], float(e[2]))
+				suena(e[1], float(e[2]), null, randf_range(0.95, 1.14) if _clip in [&"aranazo_1", &"aranazo_2"] else 1.0)
 	for e in d.get("efectos", []):
 		if float(e[0]) > de and float(e[0]) <= a and con_efectos:
 			fx.efecto(e[1])
@@ -253,6 +273,8 @@ func _viaja(dt: float) -> void:
 	var p := global_position
 	var hacia := f
 	match _clip:
+		&"aranazo_1", &"aranazo_2":                            # el paso que falta
+			p = _sale + f * clampf(lejos - LLEGA_CERCA * es, 0.0, 1.2) * smoothstep(0.03, 0.20, _t)
 		&"zarpazos":                                          # un paso largo, nada más
 			var u := smoothstep(0.10, 0.22, _t)
 			p = _sale + f * clampf(lejos - LLEGA * es, 0.0, 1.8) * u
@@ -309,6 +331,8 @@ func _pintar(dt: float) -> void:
 	var un := 0.0
 	var rabia := 0.55 + 0.45 * furia
 	match _clip:
+		&"aranazo_1", &"aranazo_2":
+			ga = 0.85 * rabia * _pul(t, 0.0, 0.07, 0.36, 0.60); er = 0.5; pu = 0.40
 		&"zarpazos":
 			ga = rabia * _pul(t, 0.02, 0.10, 0.90, 1.2); er = 0.7; pu = 0.36
 		&"salto_zarpa":
@@ -424,13 +448,14 @@ func _sonido(nombre: StringName) -> AudioStream:
 	return _sonidos[nombre]
 
 
-func suena(nombre: StringName, volumen := 0.7, donde: Variant = null) -> void:
+func suena(nombre: StringName, volumen := 0.7, donde: Variant = null, tono := 1.0) -> void:
 	var s := _sonido(nombre)
 	if s == null or not is_inside_tree() or not con_sonido:
 		return
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
+	p.pitch_scale = tono
 	p.unit_size = 2.0
 	p.max_distance = 22.0
 	p.finished.connect(p.queue_free)

@@ -3,7 +3,9 @@ extends Node3D
 ##
 ##     var b := preload("res://bastionte/bastionte.gd").new()
 ##     add_child(b)
-##     b.anima(&"escudo")                    # cualquiera de sus 30 animaciones; suenan y largan sus efectos solas
+##     b.basico()                            # el ataque básico: una cornada corta, un lado y después el otro. Sin espera; se puede llamar todo el rato
+##     b.pega.connect(func(ataque, donde, a_quien, parte): ...)      # la cornada llegó: el juego hace el daño
+##     b.anima(&"escudo")                    # cualquiera de sus 32 animaciones; suenan y largan sus efectos solas
 ##     b.evento.connect(func(clip, que): ...)   # «impacto_pisoton», «escudo_on»...: en ese instante el juego hace el daño o protege
 ##     b.mira_a = jugador                    # cuando está tranquilo lo sigue con la cabeza (y el vigía también)
 ##
@@ -11,6 +13,8 @@ extends Node3D
 ## el V3. Los 22 huesos de antes se llaman igual, tienen los mismos ejes y Rig_Cabeza sigue siendo un nodo al que se le puede enganchar algo.
 signal evento(clip: StringName, que: StringName)
 signal termino(clip: StringName)
+## Llegó la cornada del ataque básico: dónde y a quién (el Node3D o Vector3 de «enemigo»). Sus otros golpes avisan con «evento», como en el V3.
+signal pega(ataque: StringName, donde: Vector3, a_quien: Variant, parte: int)
 
 const MODELO := preload("Bastionte_V4.glb")
 const PIEL := preload("piel_bastionte.gdshader")
@@ -22,6 +26,10 @@ const T_RUIDO := preload("efectos/ruido.png")
 const EN_BUCLE := [&"respiracion_loop", &"aturdido_loop", &"dormir_loop"]
 const SE_QUEDA: Array[StringName] = [&"ko"]                # termina y se queda así hasta que le pidan otra cosa
 const RATOS: Array[StringName] = [&"vigilancia", &"olfatear", &"curiosidad"]
+const BASICO := &"cornada"                                # así se llama su ataque básico cuando avisa con «pega»
+const ALCANCE_BASICO := 1.7                                # a cuántos bloques conviene que esté el enemigo para usarlo
+const ENCADENA := {&"cornada_1": 0.54, &"cornada_2": 0.54, &"cuerno_barrido": 1.05, &"cuerno_estocada": 0.90, &"embestida": 2.05, &"pisoton": 1.20, &"provocacion": 1.65, &"escudo": 1.75, &"interceptar": 1.15}      # desde qué segundo puede empezar otro ataque
+const NO_PUEDE: Array[StringName] = [&"ko", &"levantarse", &"aturdido", &"dormir", &"despertar"]
 const TRANQUILO := {&"idle": 1.0, &"caminar": 0.65, &"alegria": 0.45, &"afecto": 0.55, &"tristeza": 0.25, &"miedo": 0.35}
 const PUNTA := Vector3(0, 0.397, 0.162)                    # la punta del cuerno, desde su hueso (bastionte.py)
 const PIE_CUERNO := Vector3(0, 0.21, 0.13)
@@ -36,6 +44,8 @@ var cabeza: BoneAttachment3D
 var fx: Node3D
 ## A quién sigue con la mirada cuando no está ocupado (null = a nadie).
 var mira_a: Node3D
+## A quién le pega con el ataque básico: un Node3D o un Vector3 del mundo. null = al que tenga adelante; lo decide el juego.
+var enemigo: Variant = null
 ## Que haga cosas solo mientras espera: olfatea, vigila, ladea la cabeza.
 var se_entretiene := true
 ## Al terminar una animación que no es de bucle, vuelve sola a la espera.
@@ -69,6 +79,7 @@ var _tiron := 0.0
 var _proa: MeshInstance3D
 var _estela: MeshInstance3D
 var _rastro: Array = []
+var _lado := 0
 
 
 func _init() -> void:
@@ -122,6 +133,26 @@ func _poner_suelo(f: Callable) -> void:
 
 
 # ------------------------------------------------------------------ animar
+## El ataque básico: una cornada corta, un lado y después el otro. Si todavía está ocupado, no hace nada y devuelve false.
+func basico() -> bool:
+	if not puede_atacar(): return false
+	_lado = 1 - _lado
+	anima([&"cornada_1", &"cornada_2"][_lado], 0.08)
+	return true
+
+
+## Si puede empezar un ataque ahora mismo (no está en medio de otro, ni en el suelo).
+func puede_atacar() -> bool:
+	return not NO_PUEDE.has(_clip) and not (ENCADENA.has(_clip) and _t < float(ENCADENA[_clip]))
+
+
+## Un Node3D, un Vector3 o nada, como lugar del mundo. alto: a qué altura apuntarle si es un nodo.
+func punto(q: Variant, alto := 0.55) -> Vector3:
+	if q is Vector3: return q
+	if is_instance_valid(q) and q is Node3D: return (q as Node3D).global_position + Vector3.UP * alto
+	return global_transform * Vector3(0, alto, 1.3)
+
+
 func anima(nombre: StringName, mezcla := 0.16) -> void:
 	if not anim.has_animation(nombre) or (anim.current_animation == nombre and Eventos.CLIPS[nombre].bucle):
 		return
@@ -163,7 +194,7 @@ func _sucede(de: float, a: float) -> void:
 			if e[1] in EN_BUCLE:
 				_en_bucle(e[1], float(e[2]))
 			else:
-				suena(e[1], float(e[2]))
+				suena(e[1], float(e[2]), randf_range(0.93, 1.08) if e[1] == &"cornada" else 1.0)
 	for e in d.get("efectos", []):
 		if float(e[0]) > de and float(e[0]) <= a and con_efectos:
 			_efecto(e[1])
@@ -172,6 +203,8 @@ func _sucede(de: float, a: float) -> void:
 			if e[1] == &"golpe_recibido" and _v.golpe_f < 0.5:
 				golpe_en(global_transform * Vector3(0, 0.70, 0.62))
 			evento.emit(_clip, e[1])
+			if e[1] == &"impacto_cuerno" and _clip in [&"cornada_1", &"cornada_2"]:
+				pega.emit(BASICO, punto(enemigo), enemigo if enemigo is Vector3 or is_instance_valid(enemigo) else null, 0)
 
 
 func _efecto(nombre: StringName) -> void:
@@ -181,6 +214,7 @@ func _efecto(nombre: StringName) -> void:
 			if not fx.stun_active():
 				_mareo()
 			return
+		&"cornada": fx.horn_side = 1.0 if _clip == &"cornada_1" else -1.0
 		&"horn_impact":
 			fx.horn_style = {&"cuerno_barrido": &"barrido", &"cuerno_estocada": &"estocada", &"embestida": &"embestida"}.get(_clip, &"")
 	fx.size_multiplier = global_basis.get_scale().x
@@ -239,6 +273,9 @@ func _pintar_oro(dt: float) -> void:
 	var ap := 0.0
 	var ola := Vector2(-1.0, 0.0)                          # por dónde va y con cuánta fuerza
 	match _clip:
+		&"cornada_1", &"cornada_2":
+			cu = 1.05 * _pul(t, 0.08, 0.27, 0.36, 0.62)
+			oro = 0.40 * _pul(t, 0.29, 0.33, 0.37, 0.62)
 		&"cuerno_barrido":
 			ola = Vector2(1.05 - 1.1 * smoothstep(0.02, 0.46, t), _pul(t, 0.02, 0.10, 0.40, 0.52))
 			cu = 1.35 * _pul(t, 0.20, 0.50, 0.60, 1.0)
@@ -387,6 +424,7 @@ func _mover_proa(_dt: float) -> void:
 	var pega := 0.0
 	if con_efectos and calidad < 3:
 		match _clip:
+			&"cornada_1", &"cornada_2": pega = 0.85 * _pul(_t, 0.19, 0.25, 0.36, 0.47)
 			&"cuerno_barrido": pega = _pul(_t, 0.34, 0.44, 0.62, 0.74)
 			&"cuerno_estocada": pega = _pul(_t, 0.30, 0.38, 0.52, 0.62)
 			&"embestida": pega = _pul(_t, 1.36, 1.42, 1.56, 1.70)
@@ -424,13 +462,14 @@ func _sonido(nombre: StringName) -> AudioStream:
 	return _sonidos[nombre]
 
 
-func suena(nombre: StringName, volumen := 0.7) -> void:
+func suena(nombre: StringName, volumen := 0.7, tono := 1.0) -> void:
 	var s := _sonido(nombre)
 	if s == null or not is_inside_tree():
 		return
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
+	p.pitch_scale = tono
 	p.unit_size = 2.0
 	p.max_distance = 22.0
 	p.finished.connect(p.queue_free)

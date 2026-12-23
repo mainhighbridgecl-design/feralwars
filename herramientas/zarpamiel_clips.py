@@ -1,5 +1,5 @@
-"""Lo que hace Zarpamiel: 31 animaciones. Las 23 de vida se llaman igual que las de Bastionte y Cromante, para que el juego maneje a todas las mascotas de
-la misma manera; las otras 8 son suyas: zarpazos, salto_zarpa (se le cuelga al enemigo), molinete, excavada, provoca, furia, siesta y miel.
+"""Lo que hace Zarpamiel: 33 animaciones. Las 23 de vida se llaman igual que las de Bastionte y Cromante, para que el juego maneje a todas las mascotas de
+la misma manera; las otras 10 son suyas: los dos arañazos del ataque básico, zarpazos, salto_zarpa (se le cuelga al enemigo), molinete, excavada, provoca, furia, siesta y miel.
 
 Cómo actúa: camina con los hombros, como dueño de casa. No conoce el miedo: en «miedo» la que tiembla es Bufanda. Ella siempre reacciona un poco después
 que él, y casi nunca está de acuerdo. Todo lo que cuelga llega tarde (el copete, el cuello de Bufanda, el jarro, la punta de la venda).
@@ -16,7 +16,8 @@ from zarpamiel import TAU, X, Y, Z
 
 FPS = 30; REP = {h: np.array(p, float) for h, (p, _) in C.H.items()}; s_ = math.sin
 DURA = dict(idle=4.0, vigilancia=3.2, caminar=.80, correr=.46, sprint=.38, salto=1.1, recibir_golpe=.7, ko=1.9, levantarse=1.8, aturdido=1.6, recuperar_aturdimiento=1.0, olfatear=1.6, recoger=1.1, victoria=2.4, alegria=2.0,
-            enojo=2.0, miedo=2.6, tristeza=2.4, curiosidad=2.0, sorpresa=1.3, dormir=3.2, despertar=1.8, afecto=2.2, zarpazos=1.3, salto_zarpa=2.5, molinete=1.6, excavada=2.4, provoca=2.2, furia=3.8, siesta=3.6, miel=4.4)
+            enojo=2.0, miedo=2.6, tristeza=2.4, curiosidad=2.0, sorpresa=1.3, dormir=3.2, despertar=1.8, afecto=2.2, zarpazos=1.3, salto_zarpa=2.5, molinete=1.6, excavada=2.4, provoca=2.2, furia=3.8, siesta=3.6, miel=4.4,
+            aranazo_1=.64, aranazo_2=.64)          # el ataque básico: un arañazo corto, una mano y después la otra
 BUCLES = {'idle', 'caminar', 'correr', 'sprint', 'aturdido', 'dormir'}
 BR, BL, MR, ML = 'Brazo_R', 'Brazo_L', 'Muslo_R', 'Muslo_L'
 
@@ -127,6 +128,11 @@ def vida(c, t, T):
         a = P(t, .20, .48, 1.65, 2.02); v.update(tor=[.020*a*s(t*7), .008*a, .055*a], gir=[-2*a, 0, 5*a*s(t*7)], cue=[-4*a, 7*a*s(t*7 + .4), 0], cab=[8*a, 9*a*s(t*7 + .8), 15*a*s(t*7 + .8)], par=[.92 - .42*a, 1 - 1.0*a], ladeo=.10 - .22*a, ceja=[.45*a, -.4*a], boca=4*a, ore=[a*(-4 + 10*s(t*7 + 1)), a*(-4 - 10*s(t*7 + 1))], alza=-9*a, lado=20*a*s(t*14), inf=.6*P(t, .5, .9, 1.1, 1.5), len=.35*P(t, 1.05, 1.15, 1.25, 1.40), cop=-.3*a)
         v['bu'] = [14*a, 10*a*s(t*7 + 2), 0]; v['bca'] = [4*a, 0, 14*a*s(t*7 + 2)]; v['bpar'] = -.55*a; v['balt'] = .15*a
     # ------------------------------------------------------------- lo suyo
+    elif c in ('aranazo_1', 'aranazo_2'):          # corto y rápido, en tres patas: carga el hombro, cruza la zarpa y ya está listo para la otra
+        q, H_, O_ = (1, BR, BL) if c == 'aranazo_1' else (-1, BL, BR); a = P(t, .0, .11, .40, .60); g_ = P(t, .16, .22, .30, .42); tw = q*k(t, (0, 0), (.12, 24), (.23, -26), (.33, -20), (.48, -5), (T, 0)); v.update(tor=[-.030*q*a, k(t, (0, 0), (.12, .030), (.23, -.004), (.36, .008), (T, 0)), k(t, (0, 0), (.12, -.050), (.23, .120), (.34, .095), (.50, .020), (T, 0))], gir=[k(t, (0, 0), (.12, -11), (.23, -3), (.34, -4), (T, 0)), 0, k(t, (0, 0), (.12, 7*q), (.24, -8*q), (.42, -2*q), (T, 0))],
+            pec=[3*g_, tw, 0], cad=[0, .30*tw, 0], cue=[4*g_, 0, 0], cab=[-3*a + 7*g_, -.72*tw, 5*q*g_], boca=5*a + 17*g_, par=[.92 - .10*a, 1 - .30*a], ladeo=.10 + .22*a, ceja=[-.2*a, .95*a], ore=[-16*a, -16*a], cop=.6*a, gar=1.0*P(t, .0, .08, .46, .62), inf=.5*a, alza=-10*a, lado=-.5*tw, nar=.5*g_)
+        p, r = camino(t, (0, (.10, -.27, .02), (0, 0, 0)), (.12, (.24, .17, -.04), (-98, -38*q, 0)), (.18, (.17, .12, .28), (-52, 8*q, 0)), (.24, (-.13, -.10, .32), (6, 66*q, 0)), (.33, (-.10, -.19, .25), (8, 44*q, 0)), (.50, (.08, -.25, .08), (0, 0, 0)), (T, (.10, -.27, .02), (0, 0, 0))); v['aire'][H_] = (P(t, .0, .07, .46, .62), p, r); v['man'] = [.5*a*(q > 0), .5*a*(q < 0), 0, 0]
+        v['bu'] = [-9*a + 20*g_, -.5*tw, 0]; v['bca'] = [5*a - 6*g_, .35*tw, 0]; v['bpar'] = .4*a; v['bcap'] = .75*a; v['bbo'] = 16*g_
     elif c == 'zarpazos':          # derecha, izquierda, y las dos en cruz
         a = P(t, .02, .16, .92, 1.22); hop = max(0, 1 - ((t - .62)/.115)**2)*.13 if .505 < t < .735 else 0; b = P(t, .70, .76, .86, 1.02); v['tor'] = [0, hop - .075*b, k(t, (0, 0), (.14, -.03), (.24, .07), (.32, .05), (.42, .10), (.58, .02), (.74, .13), (.95, .06), (1.3, 0))]; parado(v, a, 52 - 16*b)
         tw = k(t, (0, 0), (.13, 30), (.24, -30), (.30, -34), (.42, 30), (.50, 26), (.60, 0), (1.3, 0)); v['pec'] = [10*b, tw, 0]; v['cad'] = [0, .35*tw, 0]; v['cab'][1] -= .75*tw; v['cab'][0] += -8*P(t, .52, .60, .64, .72) + 6*b; v.update(boca=6*a + 16*P(t, .16, .22, .28, .36) + 14*P(t, .34, .40, .46, .54) + 22*P(t, .62, .72, .86, 1.0), par=[.92 - .10*a, 1 - .30*a], ladeo=.10 + .24*a, ceja=[-.2*a, 1.0*a], ore=[-18*a, -18*a], cop=.8*a, gar=1.0*P(t, .02, .10, .95, 1.2), inf=.6*a, alza=-14*a, lado=-.4*tw)

@@ -15,6 +15,7 @@ const S_RAYO := preload("rayo.gdshader")
 const S_HAZ := preload("haz.gdshader")
 const S_ESFERA := preload("esfera.gdshader")
 const S_MUDA := preload("muda.gdshader")
+const S_LIQUIDO := preload("liquido.gdshader")
 const T_DIBUJOS := preload("dibujitos.png")
 const T_MANCHAS := preload("manchas.png")
 const T_ESCARCHA := preload("escarcha.png")
@@ -161,6 +162,85 @@ func _presta(e: Dictionary) -> void:
 	_part(b, e.celda, 20, 0.50, 0.18, {"lista": l, "orden": 1.0, "retardo": 0.42, "riega": 0.10 * es, "vel": Vector2(0.10, 0.45), "sube": Vector2(0.25, 0.75), "tam": Vector2(0.085, 0.15) * es, "crece": Vector2(0.5, 1.0), "color": e.color, "varia": 0.35, "aparece": Vector2(0.15, 0.45), "tapa": 0.35, "gira": 0.4, "arrastre": 1.6})
 	_part(b, SUAVE, 22, 0.44, 0.16, {"lista": l, "orden": 1.0, "retardo": 0.42, "riega": 0.12 * es, "vel": Vector2(0.05, 0.25), "sube": Vector2(0.2, 0.7), "tam": Vector2(0.05, 0.10) * es, "color": e.claro, "titila": 0.3, "tapa": 0.1})
 	_fin(b)
+
+
+# ------------------------------------------------------------------ ESCUPO, el ataque básico: ¡ptui!, un globo de pintura, cada vez de otro color
+func _escupo() -> void:
+	var c: Color = mago.pintura()
+	var b := _globo(&"escupo", [c.darkened(0.45), c, c.lightened(0.62)], 0.0, 12.5, 0.150, &"plaf", 0.62)
+	_fin(b)
+
+
+## Un globo de líquido que sale de la boca, va en un arco bajo detrás del enemigo y le revienta encima. tonos: hondo, medio y claro. agua: 0 pintura, 1 agua.
+## Lo usan Cromante (pintura) y Lumisán (agua). Devuelve el estallido sin terminar, para que cada uno le sume lo suyo antes de _fin().
+func _globo(ataque: StringName, tonos: Array[Color], agua: float, rapidez: float, gr: float, sonido: StringName, volumen: float) -> Dictionary:
+	var b := _nace()
+	var es := _e()
+	var de := _boca()
+	var quien := _a_quien()
+	var lugar := [_blanco(0.58)]
+	var d := clampf(de.distance_to(lugar[0]) / rapidez, 0.10, 0.62)
+	var alto := 0.050 * de.distance_to(lugar[0])
+	var donde := func(u: float) -> Vector3:
+		if mago._vale(quien[0]) and not quien[0] is Vector3: lugar[0] = mago.punto(quien[0], 0.58)
+		return de.lerp(lugar[0], u) + Vector3.UP * alto * 4.0 * u * (1.0 - u)
+	var ca: Array[Vector3] = []
+	for i in 11: ca.append(donde.call(i / 10.0))
+	var va := (ca[1] - ca[0]).normalized()
+	# sale: un aro de aire, gotitas hacia adelante y una que se le cae
+	_part(b, ARO, 1, 0.22, 0.0, {"en": de + va * 0.10 * es, "tam": Vector2(0.50, 0.50) * es, "crece": Vector2(0.25, 1.0), "color": tonos[2], "aparece": Vector2(0.02, 0.2), "tapa": 0.4})
+	_goterones(b, de + va * 0.06 * es, 6, 0.0, tonos, agua, {"dir": va + Vector3.UP * 0.15, "abre": 0.42, "vel": Vector2(1.6, 4.2) * es, "tam": Vector2(0.018, 0.036) * es, "vida": 0.55})
+	# vuela, tiritando, y va goteando
+	var m := _liquido(tonos, agua, {"modo": 2, "semilla": _azar.randf() * 6.0, "cola": 0.42 + 0.10 * agua})
+	var n := _malla(b, _gota(), m, d, 0.0, Vector3.ZERO, 3)
+	b.hace.append([0.0, d, func(t: float) -> void:
+		var u := clampf(t / d, 0.0, 1.0)
+		var v: Vector3 = ((donde.call(minf(u + 0.03, 1.0)) as Vector3) - (donde.call(minf(u + 0.03, 1.0) - 0.06) as Vector3)).normalized()
+		var g := gr * es * (0.55 + 0.45 * minf(1.0, t * 14.0))
+		n.global_transform = Transform3D(Basis.looking_at(-v, Vector3.UP if absf(v.y) < 0.95 else Vector3.RIGHT).scaled(Vector3.ONE * g), donde.call(u))])
+	_part(b, GOTA, maxi(4, roundi(d * 34.0)), 0.42, 0.01, {"lista": ca, "orden": 1.0, "retardo": d, "riega": 0.05 * es, "vel": Vector2(0.1, 0.5), "sube": Vector2(-0.2, 0.5), "tam": Vector2(0.05, 0.10) * es, "colores": [tonos[1], tonos[1], tonos[2]], "gravedad": 5.0, "larga": 1.3, "aparece": Vector2(0.05, 0.6), "tapa": lerpf(1.0, 0.75, agua)})
+	b.avisos.append([d, func() -> void:
+		var p: Vector3 = donde.call(1.0)
+		var c := _nace()
+		_salpica(c, p, -va, tonos, agua, gr / 0.150)
+		_fin(c)
+		mago.suena(sonido, volumen, p, randf_range(0.92, 1.10))
+		mago.avisa(ataque, p, quien[0]), false])
+	return b
+
+
+## Revienta: la corona abierta hacia donde vino, goterones que caen y quedan aplastados, y la mancha en el suelo.
+func _salpica(b: Dictionary, p: Vector3, hacia: Vector3, tonos: Array[Color], agua: float, gr: float) -> void:
+	var pi := _piso(p)
+	var n := _malla(b, _corona_l(), _liquido(tonos, agua, {"modo": 1, "vida": 0.34, "corre": Vector2(0.05, 0.22) * gr, "alto": 0.33 * gr, "dedos": 9.0, "semilla": _azar.randf() * 9.0}), 0.34, 0.0, p + hacia * 0.10, 3)
+	var up := (hacia + Vector3.UP * 0.25).normalized()
+	var x := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
+	n.basis = Basis(x, up, x.cross(up)).rotated(up, _azar.randf() * TAU)
+	_part(b, DESTELLO, 1, 0.16, 0.0, {"en": p + hacia * 0.12, "tam": Vector2(0.95, 0.95) * gr, "crece": Vector2(0.5, 1.1), "color": tonos[2], "aparece": Vector2(0.04, 0.2), "tapa": 0.35})
+	_part(b, ARO, 1, 0.24, 0.0, {"en": p + hacia * 0.10, "tam": Vector2(0.95, 0.95) * gr, "crece": Vector2(0.2, 1.0), "color": tonos[1].lightened(0.25), "aparece": Vector2(0.02, 0.2), "tapa": 0.6})
+	_goterones(b, p + hacia * 0.08, 13, 0.0, tonos, agua, {"dir": hacia + Vector3.UP * 0.9, "abre": 0.95, "vel": Vector2(1.2, 3.3) * sqrt(gr), "tam": Vector2(0.024, 0.056) * gr, "vida": 1.15})
+	_part(b, GOTA, 12, 0.42, 0.0, {"en": p, "aro": 0.06, "vel": Vector2(1.0, 2.8), "sube": Vector2(0.4, 2.6), "tam": Vector2(0.06, 0.12) * gr, "colores": [tonos[1], tonos[2]], "gravedad": 8.5, "larga": 1.25, "aparece": Vector2(0.03, 0.7), "tapa": lerpf(1.0, 0.7, agua)})
+	if agua < 0.5: _suelo(b, 3, 0.52 * gr, 2.6, 0.20, pi, {"giro": _azar.randf() * TAU, "tinta": [tonos[1].lightened(0.30), tonos[1].lightened(0.22), tonos[1].lightened(0.12), tonos[1].lightened(0.40), tonos[1].lightened(0.22), tonos[1].lightened(0.30)]})
+	else:
+		_suelo(b, 1, 0.80 * gr, 0.50, 0.12, pi, {"corre": Vector2(0.10, 0.72) * gr, "tarda": 0.40, "ancho": 0.14, "color": tonos[1], "claro": tonos[2], "fuerza": 0.75})
+		_suelo(b, 1, 0.55 * gr, 0.46, 0.26, pi, {"corre": Vector2(0.06, 0.46) * gr, "tarda": 0.36, "ancho": 0.10, "color": tonos[1], "claro": tonos[2], "fuerza": 0.55})
+
+
+func _liquido(tonos: Array[Color], agua: float, p: Dictionary) -> ShaderMaterial:
+	var q := {"hondo": tonos[0], "medio": tonos[1], "claro": tonos[2], "agua": agua}
+	q.merge(p)
+	return _mat(S_LIQUIDO, q)
+
+
+## Gotas de verdad: vuelan, se estiran y quedan aplastadas en el suelo.
+func _goterones(b: Dictionary, en: Vector3, n: int, delay: float, tonos: Array[Color], agua: float, p: Dictionary) -> void:
+	var tr: Array[Transform3D] = []
+	var cu: Array[Color] = []
+	for i in _n(n):
+		var v := ((p.dir as Vector3).normalized() + Vector3(_azar.randf_range(-1, 1), _azar.randf_range(-1, 1), _azar.randf_range(-1, 1)) * float(p.abre)).normalized() * _azar.randf_range(p.vel.x, p.vel.y)
+		tr.append(Transform3D(Basis.from_scale(Vector3.ONE * _azar.randf_range(p.tam.x, p.tam.y)), v.normalized() * 0.03))
+		cu.append(Color(v.x, v.y, v.z, _azar.randf()))
+	_muchas(b, _bolita_l(), tr, cu, [], _liquido(tonos, agua, {"modo": 0, "vida": p.vida, "piso": _piso(en).y + 0.02}), p.vida, delay, 2).position = en
 
 
 # ------------------------------------------------------------------ BRASA: se le hincha la garganta y escupe un cometa de fuego
@@ -1044,6 +1124,11 @@ static func _gota() -> Mesh:
 		return [d * r * 0.95 + Vector3(0, 0, 0.85 - 4.6 * w), (d + Vector3(0, 0, 0.9 - w * 2.0)).normalized(), Vector2(u, w)])
 
 
+static func _corona_l() -> Mesh: return _rejilla("corona_l", 108, 16, func(u: float, w: float) -> Array: return [Vector3(sin(u * TAU), w, cos(u * TAU)), Vector3(sin(u * TAU), 0, cos(u * TAU)), Vector2(u, w)])
+static func _bolita_l() -> Mesh:
+	return _rejilla("bolita_l", 12, 8, func(u: float, w: float) -> Array:
+		var p := Vector3(sin(u * TAU) * sin(w * PI), cos(w * PI), cos(u * TAU) * sin(w * PI))
+		return [p, p, Vector2(u, w)])
 static func _tubo() -> Mesh: return _rejilla("tubo", 14, 96, func(u: float, w: float) -> Array: return [Vector3(sin(u * TAU), cos(u * TAU), w), Vector3(sin(u * TAU), cos(u * TAU), 0), Vector2(u, w)])
 static func _tubo_simple() -> Mesh: return _rejilla("tubo_simple", 8, 26, func(u: float, w: float) -> Array: return [Vector3(sin(u * TAU), cos(u * TAU), w), Vector3(sin(u * TAU), cos(u * TAU), 0), Vector2(u, w)])
 static func _cinta() -> Mesh: return _rejilla("cinta", 44, 1, func(u: float, w: float) -> Array: return [Vector3(w - 0.5, 0, u), Vector3.UP, Vector2(u, w)])

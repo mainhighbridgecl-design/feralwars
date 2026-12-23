@@ -25,6 +25,8 @@ const CLIPS := {
 	&"despertar": {"dura": 1.8, "bucle": false, "eventos": [[0.54, &"bostezo"]], "sonidos": [[0.24, &"bostezo", 0.65]]},
 	&"afecto": {"dura": 2.2, "bucle": false, "eventos": [[0.80, &"afecto"]], "sonidos": [[0.22, &"afecto", 0.65]], "efectos": [[0.75, &"carinio"]]},
 	# lo suyo
+	&"aranazo_1": {"dura": 0.64, "bucle": false, "eventos": [[0.21, &"golpe_1"]], "sonidos": [[0.13, &"zarpa_1", 0.42]], "efectos": [[0.16, &"aranazo_der"]]},
+	&"aranazo_2": {"dura": 0.64, "bucle": false, "eventos": [[0.21, &"golpe_1"]], "sonidos": [[0.13, &"zarpa_2", 0.42]], "efectos": [[0.16, &"aranazo_izq"]]},
 	&"zarpazos": {"dura": 1.3, "bucle": false, "eventos": [[0.22, &"golpe_1"], [0.40, &"golpe_2"], [0.72, &"golpe_3"]], "sonidos": [[0.02, &"garras", 0.45], [0.16, &"zarpa_1", 0.75], [0.34, &"zarpa_2", 0.75], [0.50, &"grunie_ataque", 0.65], [0.66, &"zarpa_3", 0.90]],
 		"efectos": [[0.17, &"zarpa_der"], [0.35, &"zarpa_izq"], [0.67, &"zarpa_cruz"]]},
 	&"salto_zarpa": {"dura": 2.5, "bucle": false, "eventos": [[0.32, &"salta"], [0.64, &"se_cuelga"], [1.44, &"suelta"], [1.93, &"aterrizaje"]], "sonidos": [[0.04, &"menea", 0.40], [0.29, &"grito_salto", 0.85], [0.64, &"se_cuelga", 0.80], [0.68, &"muele", 0.85], [1.43, &"patada", 0.80], [1.93, &"aterriza", 0.60]],

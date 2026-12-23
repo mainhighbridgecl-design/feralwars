@@ -1,4 +1,4 @@
-"""Lo que hace Bastionte: las 30 animaciones del V3, pasadas al cuerpo nuevo, más lo que les faltaba para que esté vivo.
+"""Lo que hace Bastionte: las 30 animaciones del V3, pasadas al cuerpo nuevo, más lo que les faltaba para que esté vivo, y las dos cornadas del ataque básico.
 
 El movimiento de cada hueso original es el mismo (se lee de arte3d/pruebas/bastionte/Bastionte_V3.glb) y los golpes caen en el mismo instante. Encima va lo
 que antes no existía: respira por el pecho y la panza, mira, parpadea con párpados de verdad, mueve las cejas de piedra, abre los ollares, las losas le
@@ -53,6 +53,9 @@ class Viejo:
             else: X_[k] = a*(1 - u) + b*u
         return X_
 VIEJO = Viejo()
+# el ataque básico (dos cornadas cortas, un lado y el otro) no venía en el V3: el cuerpo parte parado como en la espera y todo el golpe lo pone vida()
+CORNADA, T_CORNADA = .80, .31          # cuánto dura y cuándo pega
+for _q in ('cornada_1', 'cornada_2'): VIEJO.clips[_q] = (CORNADA, {k: (np.zeros(1), v[:1]) for k, (ts, v) in VIEJO.clips['idle'][1].items()})
 EJES = {n: VIEJO.rest[n][0] for n in VIEJO.huesos}          # hacia dónde mira cada hueso en reposo: los mismos ejes del V3
 
 
@@ -72,7 +75,7 @@ def entre(A, Bm, u):
 SEG = lambda n: VIEJO.clips[n][0]
 BUCLES = {'idle', 'caminar', 'correr', 'sprint', 'aturdido', 'dormir'}
 # cuándo traquetean las losas (segundo, fuerza): son los golpes y pisadas del V3
-SACUDE = {'cuerno_barrido': [(.55, .7)], 'cuerno_estocada': [(.47, .8)], 'embestida': [(.78, .35), (1.02, .4), (1.26, .45), (1.45, 1.3)], 'pisoton': [(.72, 1.6)], 'escudo': [(.50, .9), (1.62, .35)], 'interceptar': [(.69, 1.2)], 'recibir_golpe': [(.12, 1.2)], 'ko': [(.98, 1.5)],
+SACUDE = {'cornada_1': [(T_CORNADA, .55)], 'cornada_2': [(T_CORNADA, .55)], 'cuerno_barrido': [(.55, .7)], 'cuerno_estocada': [(.47, .8)], 'embestida': [(.78, .35), (1.02, .4), (1.26, .45), (1.45, 1.3)], 'pisoton': [(.72, 1.6)], 'escudo': [(.50, .9), (1.62, .35)], 'interceptar': [(.69, 1.2)], 'recibir_golpe': [(.12, 1.2)], 'ko': [(.98, 1.5)],
           'levantarse': [(1.30, .5)], 'victoria': [(.45, .5), (1.10, .9)], 'salto': [(.78, 1.1)], 'recuperar_aturdimiento': [(.14, .4), (.34, .4)], 'alegria': [(.70, .5), (1.52, .5)], 'enojo': [(.42, .5), (1.05, .7)], 'sorpresa': [(.64, .8)], 'caminar': [(.12, .16), (.42, .16), (.72, .16), (1.02, .16)]}
 
 # ------------------------------------------------------------------ lo que hace cada animación, encima del V3
@@ -88,6 +91,11 @@ def vida(c, t, T):
     elif c == 'caminar': v.update(cab=[1.5*s(2*w*t + .8), -2.5*s(w*t), 0], pec=[0, 3.6*s(w*t), 1.6*s(w*t + .4)], gru=[0, -3.6*s(w*t), -1.6*s(w*t + .4)], mira=[.10*s(w*t), 0], nar=.2, ojo=[1 - g(t, .96), 1.0], inf=.4 + .3*s(2*w*t))
     elif c in ('correr', 'sprint'):
         k = c == 'sprint'; v.update(ojo=[.80 if k else .94, .72 if k else .86], ladeo=.16 if k else .04, ceja=[-.10 if k else .15, .45 if k else .10], nar=.7 + .3*s(w*t), boca=3 if k else 11 + 3*s(w*t), len=0 if k else .96, lado=.45*s(w*t + 1), pec=[4*s(w*t), 0, 0], gru=[-5*s(w*t + .5), 0, 0], ore=[10, 10], inf=.5 + .5*s(w*t), cab=[-2 if k else -4, 0, 1.5*s(w*t)])
+    elif c in ('cornada_1', 'cornada_2'):          # baja la nariz hacia un costado y engancha para arriba, con todo el cuello; el cuerpo empuja sin despegar los pies
+        q = 1 if c == 'cornada_1' else -1; h = T_CORNADA; a = pul(t, .03, .16, .44, .72); K = lambda *k: curva([(0, 0), *k, (T, 0)], t)
+        v.update(ojo=[1 - .24*a - .72*g(t, h + .02, .04, .03, .10), 1 - .28*a], ladeo=.28*a, ceja=[-.30*a, .85*a], nar=.9*a, boca=5*pul(t, .22, .30, .38, .60), inf=.7*pul(t, .02, .18, .24, .36), ore=[7*a, 7*a], mira=[.22*q*pul(t, .20, .30, .40, .60), .10*pul(t, .20, .30, .40, .60)],
+            cue=[K((.18, 15), (h, -13), (.42, -10), (.60, -2)), q*K((.18, -13), (h, 13), (.44, 9), (.62, 1)), q*K((.18, 9), (h, -10), (.46, -5))], cab=[K((.18, 15), (h, -16), (.42, -11), (.60, 1)), q*K((.18, -9), (h, 12), (.44, 7)), q*K((.18, 12), (h, -16), (.46, -6))],
+            tor=[q*K((.18, -.020), (h, .026), (.50, .006)), K((.18, -.016), (h, .010), (.50, 0)), K((.18, -.055), (h, .140), (.42, .112), (.62, .020))], pec=[K((.18, 5), (h, -7), (.52, -1)), q*K((.18, -6), (h, 7), (.50, 1)), 0], gru=[K((.18, -4), (h, 5), (.52, 0)), q*K((.18, 4), (h, -5), (.50, 0)), 0])
     elif c == 'cuerno_barrido':
         a = pul(t, .05, .28, .60, 1.05); v.update(ojo=[1 - .26*a - .75*g(t, .58, .05, .04, .12), 1 - .30*a], ladeo=.30*a, ceja=[-.35*a, .9*a], mira=[curva([(0, 0), (.25, .45), (.45, -.35), (.7, -.45), (1.1, 0), (T, 0)], t), 0], nar=.9*a, boca=5*pul(t, .42, .52, .62, .85), pec=[0, curva([(0, 0), (.30, 7), (.55, -9), (.85, -3), (T, 0)], t), 0], gru=[0, curva([(0, 0), (.25, -4), (.55, 6), (.9, 1), (T, 0)], t), 0], inf=.8*pul(t, .05, .32, .44, .60))
     elif c == 'cuerno_estocada':
@@ -141,6 +149,7 @@ def vigia(c, t, T, W):
     elif c == 'vigilancia': k = pul(t, .03, .10, 2.1, 2.35); p['h'] = [-6*k, saltos([(0, 0), (.06, -62), (.86, 66), (1.70, 20), (2.15, 0)]), 0]; p['c'] = [-8*k, saltos([(0, 0), (.12, -26), (.92, 30), (2.1, 0)]), 0]; p['l'][1] = .020*k; p['cola'] = 20*k; p['ala'] = .35*guino(t, .10, .05, .02, .12) + .35*guino(t, .90, .05, .02, .12)
     elif c == 'caminar': p['h'] = [-3*s(2*w*t), saltos([(0, -8), (.22, 26), (.70, -30), (1.10, -8)]), 0]; p['c'] = [2*s(2*w*t + 1), 0, 4*s(w*t)]
     elif c in ('correr', 'sprint'): k = 1.0 if c == 'sprint' else .6; p.update(ala=.30*k + .10*s(w*t), al=12*s(w*t*(2 if c == 'correr' else 2)), cola=14*k); p['c'] = [18*k + 5*s(w*t), 0, 5*s(w*t + 1)]; p['h'] = [-16*k - 4*s(w*t), 0, 0]; p['l'] = [0, .010 + .010*s(w*t - .9), .004]
+    elif c in ('cornada_1', 'cornada_2'): h = T_CORNADA; k = pul(t, h - .04, h + .03, h + .08, h + .30); q = 1 if c == 'cornada_1' else -1; p.update(ala=.55*k, al=ale()*k, cola=18*k); p['l'] = [-.010*q*k, .026*k, 0]; p['c'] = [-10*pul(t, .04, .15, h - .05, h) + 12*k, 0, -9*q*k]; p['h'] = [-6*k, 14*q*k, 0]
     elif c in ('cuerno_barrido', 'cuerno_estocada'): h = .55 if c == 'cuerno_barrido' else .47; k = pul(t, h - .03, h + .04, h + .12, h + .40); p.update(ala=.75*k, al=ale()*k, cola=20*k); p['l'][1] = .035*k; p['c'] = [-12*pul(t, .05, .25, h - .05, h) + 16*k, 0, 0]; p['h'] = [-8*k, 18*s(t*7)*pul(t, .05, .2, h, h + .3), 0]
     elif c == 'embestida': a = pul(t, .30, .55, 1.40, 1.46); v = pul(t, 1.44, 1.54, 1.72, 2.06); p.update(ala=.22*a + 1.0*v, al=ale()*v + 6*s(t*40)*a, cola=18*a); p['c'] = [30*a - 18*v, 0, 0]; p['h'] = [-26*a, 0, 0]; p['l'] = [0, -.012*a + .150*v, .05*v]
     elif c == 'pisoton': a = pul(t, .12, .40, .62, .72); v = pul(t, .72, .84, .92, 1.24); p.update(ala=.35*a + 1.0*v, al=ale()*v, cola=16*v); p['l'][1] = .15*v - .010*a; p['c'] = [12*a, 0, 0]; p['h'] = [-14*a, saltos([(0, 0), (.95, 30), (1.25, 0)]), 0]

@@ -26,6 +26,8 @@ const CLIPS := {
 	&"despertar": {"dura": 1.8, "bucle": false, "eventos": [[0.56, &"bostezo"]], "sonidos": [[0.26, &"bostezo", 0.65]]},
 	&"afecto": {"dura": 2.2, "bucle": false, "eventos": [[0.80, &"afecto"]], "sonidos": [[0.25, &"afecto", 0.65]], "efectos": [[0.75, &"carinio"]], "colores": [[0.22, &"carino", 0.60, 0.0], [1.75, &"perla", 0.50, 1.0]]},
 	# lo suyo
+	&"escupo_1": {"dura": 0.72, "bucle": false, "eventos": [[0.25, &"sale_escupo"]], "sonidos": [[0.12, &"escupo", 0.60]], "efectos": [[0.25, &"escupo"]]},
+	&"escupo_2": {"dura": 0.72, "bucle": false, "eventos": [[0.25, &"sale_escupo"]], "sonidos": [[0.12, &"escupo", 0.60]], "efectos": [[0.25, &"escupo"]]},
 	&"lenguetazo": {"dura": 1.0, "bucle": false, "eventos": [[0.335, &"lengua_sale"], [0.40, &"toque_lengua"], [0.62, &"traga_color"]], "sonidos": [[0.10, &"apunta", 0.40], [0.315, &"lengua_sale", 0.75], [0.40, &"lengua_pega", 0.85], [0.46, &"lengua_vuelve", 0.55], [0.64, &"traga", 0.75]],
 		"efectos": [[0.32, &"lengua"], [0.40, &"chupa"]], "colores": [[0.62, &"robado", 0.34, -1.0]]},
 	&"brasa": {"dura": 1.5, "bucle": false, "eventos": [[0.60, &"gema_fuego"], [0.90, &"sale_brasa"]], "sonidos": [[0.06, &"tinte_fuego", 0.60], [0.30, &"infla", 0.65], [0.89, &"brasa_escupe", 0.85], [1.22, &"hipo", 0.40]], "efectos": [[0.06, &"presta_fuego"], [0.90, &"brasa"], [1.22, &"humito"]],

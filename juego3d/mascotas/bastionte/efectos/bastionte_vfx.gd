@@ -8,7 +8,7 @@ extends Node3D
 ## Lo nuevo es opcional: calidad (0 completa a 3 celulares viejos), ground_height (para que el suelo roto siga el relieve), horn_style (&"barrido",
 ## &"estocada" o &"embestida", para que horn_impact tenga la forma de ese golpe) y shield_hit() (la muralla recibe un golpe ahí donde le pegan).
 const EFFECTS: Array[StringName] = [
-	&"horn_impact", &"charge", &"stomp", &"taunt", &"shield", &"intercept",
+	&"cornada", &"horn_impact", &"charge", &"stomp", &"taunt", &"shield", &"intercept",
 	&"hit", &"ko", &"recover", &"loot_pickup", &"victory",
 	&"run_dust", &"landing", &"joy_sparkle", &"affection_sparkle", &"surprise",
 	&"sleep", &"anger", &"sadness", &"curiosity", &"fear"
@@ -63,6 +63,8 @@ var ground_height := Callable()
 var anchor: Node3D
 ## Qué golpe de cuerno es el próximo horn_impact (&"" = sirve para cualquiera).
 var horn_style: StringName = &""
+## Hacia qué lado engancha la próxima cornada del ataque básico (1 o -1).
+var horn_side := 1.0
 ## Una órbita de aturdimiento como máximo por componente/mascota.
 @export var stun_head_offset := Vector3(0, 1.27, 0.47)
 @export_range(0.12, 0.50, 0.01) var stun_orbit_radius: float = 0.28
@@ -317,6 +319,18 @@ func _horn_impact(b: Node3D, k: Array[Dictionary]) -> void:
 		_polvo(b, k, 12, 0.72, 0.02, {"en": Vector3(0, 0.12, 0.95), "aro": 0.25, "vel": Vector2(2.2, 4.6), "sube": Vector2(0.4, 1.6), "tam": Vector2(0.38, 0.62), "crece": Vector2(0.5, 1.45)})
 		_suelo(b, k, 0, 1.55, 1.25, 0.0, {"corre": Vector2(0.10, 1.35), "tarda": 0.32, "en": Vector3(0, 0, 0.95)})
 	_luz(b, k, 0.26, 0.0, pega, 2.4 if gr else 1.4, 3.0 if gr else 2.0)
+
+
+## El ataque básico: el cuerno engancha hacia arriba. Una medialuna parada, chispas que suben y un par de piedritas.
+func _cornada(b: Node3D, k: Array[Dictionary]) -> void:
+	var q := horn_side
+	var p := Vector3(0.10 * q, 0.80, 1.16)
+	_malla(b, k, _medialuna(), _mat(S_TAJO, {"forma": 0, "vida": 0.24}), 0.24, 0.0, Vector3(0.04 * q, 0.62, 0.52), Vector3(0.74, 0.80, 0.80), Vector3(-0.35, 0.0, q * 1.12))
+	_aro(b, k, 0.20, 0.0, p, 0.40, 0.0, ORO, MARFIL)
+	_dibujos(b, k, DESTELLO, 1, 0.18, 0.0, {"en": p, "tam": Vector2(0.82, 0.82), "crece": Vector2(0.55, 1.15), "color": MARFIL, "aparece": Vector2(0.05, 0.15), "tapa": 0.35})
+	_chispas(b, k, 9, 0.34, 0.0, {"en": p, "ancho": 0.10, "alto": 0.10, "dir": Vector3(0.45 * q, 1.0, 0.55), "abre": 0.75, "vel": Vector2(1.8, 4.6), "gravedad": 7.0, "arrastre": 2.4, "larga": 3.2})
+	_cascotes(b, k, 3, p, 0.05, Vector2(0.4, 1.4), Vector2(1.2, 2.6), Vector2(0.035, 0.075), 0.60, 0.0, false, Vector3(0.3 * q, 0, 1.0))
+	_polvo(b, k, 3, 0.34, 0.0, {"en": p, "aro": 0.05, "vel": Vector2(0.4, 1.0), "sube": Vector2(0.1, 0.7), "tam": Vector2(0.18, 0.28), "crece": Vector2(0.5, 1.3), "alfa": 0.55})
 
 
 ## Una esquirla, y un poco de oro que salta: ahí va a quedar otra grieta.
