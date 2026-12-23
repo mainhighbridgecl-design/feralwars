@@ -42,7 +42,7 @@ H0, H1, H2 = (rgb(c) for c in ('#fffaf0', '#f0e2c2', '#c9b288'))                
 U0, U1, U2 = (rgb(c) for c in ('#5b5f6e', '#2a2c38', '#101219'))                                                      # uñas, nariz y pupila
 K0, K1 = rgb('#d98f8b'), rgb('#9c5560')                                                                               # rosado de las orejas y las almohadillas
 BOCA, LENGUA, ENCIA = rgb('#4e0c1c'), rgb('#e8566c'), rgb('#a02a40')
-LUCES = ('Ojo', 'Iris', 'IrisLuz', 'Brillo', 'Luz', 'Fuego', 'Chispa', 'Sol', 'Tajo', 'Alerta', 'Nieve', 'Viento', 'Luna', 'Colmillo')
+LUCES = ('Ojo', 'Iris', 'IrisLuz', 'Brillo', 'Luz', 'Fuego', 'Chispa', 'Sol', 'Tajo', 'Alerta', 'Viento', 'Luna', 'Colmillo')
 
 
 def materiales(m):
@@ -59,7 +59,7 @@ def materiales(m):
     m.material('Sol', (0.12, 0.09, 0.02), emis=(1.0, 0.76, 0.22), fuerza=1.35, rug=0.6)
     m.material('Tajo', (0.05, 0.08, 0.10), emis=(0.42, 0.80, 1.0), fuerza=1.15, rug=0.6)                             # el filo del hacha en el aire
     m.material('Alerta', (0.10, 0.02, 0.01), emis=(1.0, 0.035, 0.03), fuerza=1.05, rug=0.6)
-    m.material('Nieve', (0.46, 0.47, 0.50), emis=(0.26, 0.32, 0.42), fuerza=1.0, rug=0.9)
+    m.material('Nieve', (0.64, 0.65, 0.67), rug=0.9)                                                         # sin luz propia: así conserva el celeste de las sombras
     m.material('Viento', (0.05, 0.08, 0.10), emis=(0.34, 0.62, 0.95), fuerza=1.0, rug=1.0, alfa=.22)                 # el soplido: deja ver a través
     m.material('Luna', (0.05, 0.08, 0.12), emis=(0.50, 0.78, 1.0), fuerza=1.15, rug=0.6)                             # el aullido y la manada
     m.material('Colmillo', (0.12, 0.12, 0.12), emis=(1.0, 0.97, 0.88), fuerza=1.1, rug=0.6)
@@ -375,7 +375,7 @@ def ropa(n, modulo='lobo_feroz_ropa'):
     return f
 PARTES = dict(cuerpo=cuerpo, cabeza=cabeza, orejas=lambda m: (oreja(m, 1), oreja(m, -1)), ojos=lambda m: [f(m, sg) for f in (ojo, equis, ceja) for sg in (1, -1)], cicatriz=cicatriz, pelusa=pelusa, caperuza=ropa('caperuza'), agranda=agranda, melena=melena, brazos=lambda m: (brazo(m, 1), brazo(m, -1)), patas=lambda m: (pierna(m, 1), pierna(m, -1)), cola=cola,
               baja=ropa('capucha_baja'), esclavina=ropa('esclavina'), lazo=ropa('lazo'), capa=ropa('capa'),
-              **{n: ropa(n, 'lobo_feroz_trofeos') for n in ('casa', 'paja', 'palos', 'munequera', 'cinto', 'disfraz', 'alforjas', 'puestos', 'hacha')}, oveja=ropa('oveja', 'lobo_feroz_oveja'))
+              **{n: ropa(n, 'lobo_feroz_trofeos') for n in ('casa', 'paja', 'palos', 'munequera', 'cinto', 'disfraz', 'alforjas', 'puestos', 'hacha')}, oveja=ropa('oveja', 'lobo_feroz_oveja'), efectos=ropa('efectos', 'lobo_feroz_efectos'))
 def armar(m, partes=None):
     for d in (EJES, EJES_MANO, EJE_OJO, MELENA): d.clear()
     for n, f in PARTES.items():

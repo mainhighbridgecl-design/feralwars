@@ -18,7 +18,7 @@ from pano import Pano
 Z_ = V(0, 0, 1); X_ = V(1, 0, 0)
 
 PROPIO = dict(capucha=1.0, melena=0.0, labio=(0, 0), lengua=(0, 0), panza=0.0, orejaE=1.0, desliza=0.0, rueda=0.0, tamH=1.0, hacL=(0, 0, 1, 1, 0, 1, 0, 0, 0, 1), hacB=0.0, cola=(0, 0, 0), tela=(.45, 80), asoma=(0, 0), mundo=0.0, veleta=0.0, post=(1, 1),
-              ov=1.0, ovT=(0, 0, 0), ovC=(0, 0, 0), ovO=(0, 0), ovG=0.0, ovH=0.0, ovF=(0, 0), ovW=0.0, ovE=1.0, ovL=(0, 0, 0, 0, 0, 0, 0), lentesK=0.0, gorroK=0.0, careK=0.0, casaE=1.0)
+              ov=1.0, ovT=(0, 0, 0), ovC=(0, 0, 0), ovO=(0, 0), ovG=0.0, ovH=0.0, ovF=(0, 0), ovW=0.0, ovE=1.0, ovL=(0, 0, 0, 0, 0, 0, 0), lentesK=0.0, gorroK=0.0, careK=0.0, casaE=1.0, puerta=(0, 0, 1, 0))
 AT = dict(cadera=-.035, giro=-.028, torso=0.0, cabeza=.040, manoD=.030, manoI=.030, melena=.05, cola=.04, arma=0.0, labio=.02)
 AN_F = np.radians(np.arange(0, 96, 3.0)); L_F = np.array([.12, .20, .28])
 
@@ -43,7 +43,9 @@ def extras(R):
         # las casas de los hombros: se inclinan cuando el brazo sube
         for l, sg, n in (('D', 1, 'PajaD'), ('I', -1, 'CasaI')):
             d = W['Hombro' + l].T @ uni(pos['Antebrazo' + l] - pos['Brazo' + l]); el = math.degrees(math.asin(max(-1, min(1, d[1])))); k = min(1, max(0, (el + 8)/70)); poner(n, rz(sg*math.radians(24*k)), (-sg*.045*k, .055*k, 0), e=v('casaE') if n == 'CasaI' else None)
-        poner('Letrero'); poner('VeletaP'); poner('Veleta', ry(math.radians(v('veleta')))); poner('PalosD'); poner('Puerta'); poner('Aldaba'); poner('Munequera')
+        poner('Letrero'); poner('VeletaP'); poner('Veleta', ry(math.radians(v('veleta')))); A = W['AntebrazoD']; d0 = uni(R.MUNECA - R.CODO); k = v('puerta', 3); an = 0.0
+        if abs(k) > .001: d = A @ d0; n0 = A @ R.trofeos.PUERTA['n']; n0 = n0 - d*np.dot(n0, d); n1 = R0 @ np.array(p['puerta'][:3], float); n1 = n1 - d*np.dot(n1, d); an = math.atan2(float(np.dot(cruz(n0, n1), d)), float(np.dot(n0, n1)))*k          # los palos giran en el antebrazo para mostrar la puerta
+        poner('PalosD', eje_giro(d0, an)); poner('Puerta'); poner('Aldaba'); poner('Munequera')
         for i, n in enumerate(('PostigoA', 'PostigoB')): _, _, sg, ab = CA_[n]; q = 1 - v('post', i); poner(n, eje_giro(CA_['V'], CA_['giro'][n]*q))
         # Merienda
         aO = v('ov'); poner('Ov', I3, OM @ (np.array(p['ovT'], float)*(1) + V(0, -.012*(1 - aO), -.165*(1 - aO))), e=v('ovE')); k = v('ovL'); Rm, rm = (I3, np.zeros(3)) if v('mundo') > .5 else (R0, r0)
