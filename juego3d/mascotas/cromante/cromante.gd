@@ -6,13 +6,16 @@ extends Node3D
 ##     c.mira_a = jugador                    # un ojo cuida a su dueño...
 ##     c.enemigo = el_monstruo               # ...y el otro no le quita la vista al enemigo
 ##     c.anima(&"brasa")                     # cualquiera de sus 32 animaciones; cambian de color, suenan y largan sus hechizos solas
-##     c.evento.connect(func(clip, que): ...)   # «impacto_brasa», «toque_lengua»...: en ese instante el juego hace el daño
+##     c.pega.connect(func(hechizo, donde, a_quien, parte): ...)   # en ese instante el juego hace el daño
 ##
 ## Nace sin color: cada color se lo presta un elemento, y mirándolo se sabe qué va a tirar. Cada elemento que usa le prende una gema del sombrero; con las tres
 ## prendidas (gemas_listas()) puede tirar «prisma», que las gasta.
 ## No decide nada del combate: ni daño, ni vida, ni a quién le pega. El frente es +Z y el ancla está en el suelo.
 signal evento(clip: StringName, que: StringName)
 signal termino(clip: StringName)
+## Algo suyo llegó: qué hechizo, dónde, a quién (el Node3D o Vector3 de «enemigo» o «encadena») y qué parte es (el copo pega al ir y al volver;
+## la centella, 0 1 2 al saltar; el prisma, 0 a 4 mientras quema y 9 el estallido). Acá el juego hace el daño.
+signal pega(hechizo: StringName, donde: Vector3, a_quien: Variant, parte: int)
 
 const MODELO := preload("Cromante.glb")
 const PIEL := preload("piel_cromante.gdshader")
@@ -24,7 +27,7 @@ const T_CELDAS := preload("celdas.png")
 const SE_QUEDA: Array[StringName] = [&"ko"]                # termina y se queda así hasta que le pidan otra cosa
 const RATOS: Array[StringName] = [&"vigilancia", &"olfatear", &"curiosidad", &"antojo", &"estornudo"]
 const TRANQUILO := {&"idle": 1.0, &"caminar": 0.7, &"alegria": 0.4, &"afecto": 0.5, &"tristeza": 0.2, &"olfatear": 0.4}
-const APUNTA := {&"lenguetazo": [0.05, 0.20, 0.50, 0.80], &"brasa": [0.55, 0.75, 1.05, 1.3], &"copo": [0.5, 0.72, 1.3, 1.5], &"centella": [0.45, 0.68, 1.0, 1.2], &"prisma": [0.3, 0.7, 2.7, 3.1]}
+const APUNTA := {&"lenguetazo": [0.05, 0.20, 0.50, 0.80], &"brasa": [0.55, 0.75, 1.05, 1.3], &"copo": [0.5, 0.72, 1.35, 1.6], &"centella": [0.45, 0.68, 1.0, 1.2], &"prisma": [0.3, 0.7, 2.7, 3.1]}
 const ELEMENTO := {&"brasa": &"fuego", &"copo": &"hielo", &"centella": &"rayo", &"prisma": &"prisma"}
 const GEMA := {&"fuego": 0, &"hielo": 1, &"rayo": 2}
 const LENGUA: Array[String] = ["Lengua_1", "Lengua_2", "Lengua_3", "Lengua_Punta"]
@@ -50,8 +53,10 @@ var con_sonido := true
 var con_efectos := true
 ## La luciérnaga. Sin ella el prisma se queda sin luz.
 var con_chispa := true
-## El color que le chupa al enemigo con la lengua (un nombre de colores.gd).
-var color_robado: StringName = &"hoja"
+## El color que le chupa al enemigo con la lengua: un Color cualquiera (el del monstruo) o un nombre de colores.gd.
+var color_robado: Variant = &"hoja"
+## De qué color queda cuando estornuda (&"" = al azar).
+var color_estornudo: StringName = &""
 ## Cuántos segundos le dura puesto el color del último hechizo.
 var dura_color := 2.4
 ## Altura del suelo en (x, z), para que lo que queda en el piso siga el terreno. Opcional.
@@ -144,6 +149,10 @@ func _poner_suelo(f: Callable) -> void:
 func anima(nombre: StringName, mezcla := 0.16) -> void:
 	if not anim.has_animation(nombre) or (anim.current_animation == nombre and Eventos.CLIPS[nombre].bucle):
 		return
+	if _clip == &"prisma" and nombre != &"prisma" and _t < 2.66:      # le cortaron el hechizo: el rayo se apaga ahí mismo y no gasta las gemas
+		fx.corta()
+		for q in get_children():
+			if q.has_meta("rayo"): q.queue_free()
 	_clip = nombre
 	_t = 0.0
 	anim.play(nombre, mezcla)
@@ -154,7 +163,7 @@ func anima(nombre: StringName, mezcla := 0.16) -> void:
 	if not Eventos.CLIPS[nombre].get("oculto", false) and _oculto:
 		_oculto = false
 	if Eventos.CLIPS[nombre].get("colores", []).is_empty() and _color != &"perla" and _vuelta < 0.0:
-		_vuelta = dura_color if GEMA.has(_color) else 0.35
+		_vuelta = dura_color if GEMA.has(_color) or str(_color).begins_with("robado_") else 0.35
 	_sucede(-0.0001, 0.0)
 
 
@@ -173,7 +182,8 @@ func _sucede(de: float, a: float) -> void:
 	for e in d.get("colores", []):
 		if float(e[0]) > de and float(e[0]) <= a:
 			var c: StringName = e[1]
-			if c == &"robado": c = color_robado
+			if c == &"robado": c = nombre_robado()
+			elif c == &"azar" and color_estornudo != &"": c = color_estornudo
 			elif c == &"azar": c = [&"alegria", &"hoja", &"carino", &"rayo", &"hielo", &"fuego", &"enojo"].filter(func(q: StringName) -> bool: return q != _color)[randi() % 6]
 			tinie(c, float(e[2]), float(e[3]))
 	for e in d.get("sonidos", []):
@@ -229,7 +239,11 @@ func _process(dt: float) -> void:
 	_luz.visible = con_chispa and calidad < 2
 	if _luz.visible:
 		_luz.global_position = hueso("Chispa_Luz")
-		_luz.light_energy = 0.55 * _v.luci * (1.0 - _v.camufla)
+		_luz.light_energy = 0.20 * _v.luci * (1.0 - _v.camufla)
+
+
+func avisa(hechizo: StringName, donde: Vector3, a_quien: Variant, parte := 0) -> void:
+	pega.emit(hechizo, donde, a_quien if _vale(a_quien) else null, parte)
 
 
 ## Dónde está un hueso, en el mundo.
@@ -240,7 +254,7 @@ func hueso(n: String, mas := Vector3.ZERO) -> Vector3:
 ## Un Node3D, un Vector3 o nada, como lugar del mundo. alto: a qué altura apuntarle si es un nodo.
 func punto(q: Variant, alto := 0.55) -> Vector3:
 	if q is Vector3: return q
-	if q is Node3D and is_instance_valid(q): return (q as Node3D).global_position + Vector3.UP * alto
+	if is_instance_valid(q) and q is Node3D: return (q as Node3D).global_position + Vector3.UP * alto
 	return global_transform * Vector3(0, alto, 4.0)
 
 
@@ -248,7 +262,7 @@ func punto(q: Variant, alto := 0.55) -> Vector3:
 
 ## Cambia de color. sentido: 1 nace en la punta de la cola y corre hacia la cabeza, -1 entra por la boca, 2 escurre de arriba abajo, 0 por todos lados.
 func tinie(c: StringName, dura := 0.5, sentido := 1.0) -> void:
-	if not Colores.TABLA.has(c) or (c == _color and _cambia > 0.5):
+	if not (Colores.TABLA.has(c) or str(c).begins_with("robado_")) or (c == _color and _cambia > 0.5):
 		_vuelta = -1.0
 		return
 	if _cambia > 0.5: _color_antes = _color
@@ -261,6 +275,7 @@ func tinie(c: StringName, dura := 0.5, sentido := 1.0) -> void:
 
 
 func color() -> StringName: return _color
+func nombre_robado() -> StringName: return Colores.robado(color_robado) if color_robado is Color else StringName(str(color_robado))
 
 
 func _filas() -> void:
@@ -331,7 +346,7 @@ func _pintar(dt: float) -> void:
 		&"afecto": lu = 1.0 + 0.6 * _pul(t, 0.4, 0.7, 1.5, 2.0)
 		&"alegria", &"victoria": lu = 1.0 + 0.5 * _pul(t, 0.2, 0.4, 1.4, 1.9) * (0.6 + 0.4 * sin(t * 22.0))
 		&"miedo": lu = 0.75 + 0.3 * sin(t * 43.0)
-	_v.camufla = move_toward(_v.camufla, 0.93 if _oculto else 0.0, dt / (0.55 if _oculto else 0.22))
+	_v.camufla = move_toward(_v.camufla, 0.97 if _oculto else 0.0, dt / (0.55 if _oculto else 0.22))
 	for q in [["brasa", br], ["bolsa", bo], ["prisma_luz", pr], ["luci", lu]]:
 		var k: float = 34.0 if float(q[1]) > float(_v[q[0]]) else 13.0
 		_v[q[0]] = lerpf(_v[q[0]], q[1], 1.0 - exp(-dt * k))
@@ -366,7 +381,7 @@ func _pone(n: String, q: Quaternion) -> void:
 	_puse[n] = q
 
 
-func _vale(q: Variant) -> bool: return q is Vector3 or (q is Node3D and is_instance_valid(q))
+func _vale(q: Variant) -> bool: return q is Vector3 or (is_instance_valid(q) and q is Node3D)      # en ese orden: preguntarle qué es a algo ya borrado da error
 
 
 func _mirar_a_los_dos(dt: float) -> void:
@@ -381,7 +396,11 @@ func _mirar_a_los_dos(dt: float) -> void:
 	var w := maxf(calma, fija)
 	var meta := Vector2.ZERO
 	if w > 0.0 and (pelea or cuida):
-		var d := global_basis.inverse() * (punto(enemigo) if pelea else mira_a.global_position + Vector3.UP * 0.9) - global_basis.inverse() * (global_transform * Vector3(0, 0.75, 0.5))
+		var yo := global_transform * Vector3(0, 0.75, 0.5)
+		var d := (punto(enemigo) if pelea else mira_a.global_position + Vector3.UP * 0.9) - yo
+		if pelea and cuida and fija < 0.05:                   # si tiene a los dos, la cabeza queda en el medio y cada ojo se ocupa del suyo
+			d = d.normalized() + (mira_a.global_position + Vector3.UP * 0.9 - yo).normalized() * 0.8 + global_basis.z.normalized() * 0.5
+		d = global_basis.inverse() * d
 		var lado := atan2(d.x, d.z)
 		if absf(lado) < 2.2:
 			meta = Vector2(clampf(lado, -0.95, 0.95), clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.45, 0.50)) * w
@@ -409,7 +428,8 @@ func _mirar_a_los_dos(dt: float) -> void:
 				var ojo := esqueleto.global_transform * esqueleto.get_bone_global_pose(_h["Torreta_" + l]).origin
 				var d := (ca.basis.inverse() * (punto(a_quien) - ojo)).normalized()
 				var ej := n0.cross(d)
-				_ojo_meta[l] = Quaternion(ej.normalized(), minf(n0.angle_to(d), TOPE_OJO)) if ej.length() > 0.001 else Quaternion.IDENTITY
+				var tope := TOPE_OJO if atan2(absf(d.x), d.z) < 0.78 else 0.18      # hacia afuera gira menos, para que la pupila no se le pierda de vista
+				_ojo_meta[l] = Quaternion(ej.normalized(), minf(n0.angle_to(d), tope)) if ej.length() > 0.001 else Quaternion.IDENTITY
 		_ojo_w[l] = lerpf(_ojo_w[l], peso, 1.0 - exp(-dt * 9.0))
 		_ojo_d[l] = (_ojo_d[l] as Quaternion).slerp(_ojo_meta[l], 1.0 - exp(-dt * 28.0))
 		if _ojo_w[l] > 0.004:
@@ -459,6 +479,7 @@ func suena(nombre: StringName, volumen := 0.7, donde: Variant = null) -> void:
 	p.unit_size = 2.0
 	p.max_distance = 22.0
 	p.finished.connect(p.queue_free)
+	if nombre == &"prisma_junta" or nombre == &"prisma_rayo": p.set_meta("rayo", true)
 	if donde is Vector3:
 		p.top_level = true
 	add_child(p)

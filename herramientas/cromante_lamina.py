@@ -1,7 +1,7 @@
 """Junta las fotos de Cromante en dos láminas: el diseño y las habilidades.
     python3 herramientas/graba_godot.py copia
-    python3 herramientas/graba_godot.py fotos pruebas/cromante.tscn 1600x1000 MUNDO=1 LAMINA=/carpeta PARTE=diseno
-    python3 herramientas/cromante_lamina.py /carpeta referencias/monstruos/cromante.jpg diseno"""
+    python3 herramientas/graba_godot.py fotos pruebas/cromante.tscn 1600x1000 MUNDO=1 LAMINA=/carpeta PARTE=diseno      (o PARTE=habilidades)
+    python3 herramientas/cromante_lamina.py /carpeta referencias/monstruos/cromante.jpg diseno      (o cromante_hechizos.jpg habilidades)"""
 import os, sys
 import lumisan_lamina as L
 L.FONDO, L.ROSA, L.CLARO, L.GRIS = '#1a1733', '#b9a4ff', '#f8f4ff', '#b4adcf'
@@ -23,6 +23,16 @@ def diseno(d, sal):
     l.fila([('gemas', 'Una gema por cada elemento', (.50, .56), 1.16), ('libro', 'Su libro de colores', (.50, .58), 1.0), ('frascos', 'Un frasco de cada color', (.50, .52), 1.0)], 470)
     l.titulo('Lo que siente se le nota en la piel')
     for g in ((('enojo', 'Enojo'), ('miedo', 'Miedo'), ('afecto', 'Cariño'), ('tristeza', 'Pena')), (('alegria', 'Alegría'), ('dormir', 'Duerme con el sombrero encima'), ('antojo', 'Casi se come a Chispa'), ('ko', 'Si cae, queda gris'))): l.fila([(n, t, (.53, .54), 1.30) for n, t in g], 430)
+    fin(l, sal)
+def habilidades(d, sal):
+    l = Lamina(d); cabeza(l, 'sus hechizos'); T = lambda t, s=None: l.titulo(t, s)
+    T('Lengüetazo', 'De cerca. Le roba el color al enemigo y se lo pone él.'); l.fila([('lengua_1', 'Le llega justo, a la distancia que esté', (.44, .54), 1.12), ('lengua_2', 'El enemigo queda gris', (.44, .54), 1.12)], 560)
+    T('Brasa', 'Fuego. Revienta en un lugar y el suelo sigue ardiendo.'); l.fila([('brasa_1', 'Toma aire y escupe fuego', (.50, .54), 1.15), ('brasa_2', 'Sale un cometa', (.48, .54), 1.12), ('brasa_3', 'Y revienta', (.50, .54), 1.12)], 520)
+    T('Copo', 'Hielo. Pega al ir y al volver, y los deja lentos.'); l.fila([('copo_1', 'Le crece en la cola', (.50, .50), 1.15), ('copo_2', 'Sale girando', (.48, .56), 1.15), ('copo_3', 'Y vuelve a su mano', (.50, .52), 1.15)], 520)
+    T('Centella', 'Rayo. Salta de un enemigo a otro.'); l.fila([('centella_1', 'Se para como un escorpión', (.50, .46), 1.08), ('centella_2', 'Y cae sobre todos', (.50, .50), 1.0)], 660, [.8, 1.2])
+    T('Prisma', 'Con las tres gemas del sombrero encendidas, los tres a la vez.'); l.fila([('prisma_1', 'Parte la luz en tres y la junta con las manos', (.50, .48), 1.08), ('prisma_2', 'El rayo', (.50, .52), 1.0)], 700, [.85, 1.15]); l.fila([('prisma_3', 'Y al final, revienta en pintura', (.46, .50), 1.0)], 860)
+    T('Y además'); l.fila([('camuflaje', 'Se esconde y deja la piel vacía', (.50, .52), 1.2), ('reaparecer', '¡Tará!', (.50, .50), 1.15), ('estornudo_2', 'Estornuda colores', (.48, .54), 1.15)], 500)
+    l.fila([('charco', 'Si cae, el color se le escurre', (.50, .55), 1.18), ('revive', 'y al levantarse le vuelve', (.50, .52), 1.18)], 560)
     fin(l, sal)
 def fin(l, sal): l.y += M - 24; l.im.crop((0, 0, W, l.y)).save(sal, quality=90); print(sal, W, l.y, os.path.getsize(sal)//1024, 'KB')
 if __name__ == '__main__': globals()[sys.argv[3] if len(sys.argv) > 3 else 'diseno'](*sys.argv[1:3])

@@ -77,7 +77,7 @@ vec3 pigmento(int i, vec4 d, vec3 perla, float sombra, float pan, float fuerte, 
 	}
 	if (modo[i].x > 0.001) {                                    // sin color: perla, con un arcoíris que solo asoma de costado
 		vec3 ir = tono(borde * 0.95 + L * 0.8 + az.r * 0.16 + arriba * 0.18);
-		vec3 op = mix(perla, perla * (0.62 + 0.62 * ir), (0.16 + 0.42 * borde) * (1.0 - 0.5 * fuerte));
+		vec3 op = mix(perla, perla * (0.50 + 0.78 * ir), (0.26 + 0.44 * borde) * (1.0 - 0.5 * fuerte)) * 0.88;
 		col = mix(col, op, modo[i].x);
 		luz = mix(luz, ir * (0.030 + 0.12 * borde * borde), modo[i].x);
 	} else { col *= sombra; }
@@ -190,13 +190,11 @@ void fragment() {
 	if (golpe_f > 0.001) { float d = distance(lugar, golpe) / 0.30; EMISSION += vec3(1.0, 0.95, 0.9) * golpe_f * exp(-d * d) * 0.8; }
 	if (brillo_extra > 0.001) { EMISSION += mix(c, vec3(1.0, 0.95, 0.90), 0.5) * brillo_extra * 0.5; }
 	if (flash_blanco > 0.001) { ALBEDO = mix(ALBEDO, vec3(1.0), flash_blanco * 0.55); EMISSION += vec3(1.0, 0.95, 0.95) * flash_blanco * 0.40; }
-	if (camufla > 0.001 && grupo < 2.9) {                      // se borra por celdas; queda el borde, como agua (los ojos y Chispa no saben esconderse)
+	if (camufla > 0.001 && !(a < 0.95 && abs(UV2.x - 0.92) < 0.009)) {      // se borra por celdas; queda el borde, como agua. Los ojos no saben esconderse
 		float az2 = texture(celdas, a > 0.95 ? q : vec2(suyo.z + suyo.x * 0.5, suyo.y) * 1.3).r;
-		if (a < 0.86 || a > 0.95 || UV2.y < 0.5) {
-			float queda = 1.02 - camufla * (1.02 - 0.05 - 0.40 * pow(borde, 2.5));
-			if (az2 > queda) { discard; }
-			EMISSION += vec3(0.75, 0.95, 0.90) * camufla * 0.30 * smoothstep(queda - 0.20, queda, az2);
-		}
+		float queda = 1.02 - camufla * (1.02 - 0.03 - 0.34 * pow(borde, 2.5));
+		if (az2 > queda) { discard; }
+		EMISSION += vec3(0.75, 0.95, 0.90) * camufla * 0.30 * smoothstep(queda - 0.20, queda, az2);
 	}
 	if (disuelve > 0.001) {
 		float azar = fract(sin(dot(floor(FRAGCOORD.xy * 0.5), vec2(12.9898, 78.233))) * 43758.5453);
