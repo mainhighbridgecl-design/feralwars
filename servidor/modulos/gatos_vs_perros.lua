@@ -3722,13 +3722,15 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso)))
         end
         P.santuarios.accion(state, msg.sender.user_id, datos, enviar_santuario, premiar_santuario, limite, ahora_s)
-      elseif (msg.op_code == 70 or msg.op_code == 71 or msg.op_code == 77) and not state.bg and not yo.incursion
-          and not yo.santuario then
+      elseif (msg.op_code == 70 or msg.op_code == 71 or msg.op_code == 77 or msg.op_code == 84) and not state.bg
+          and not yo.incursion and not yo.santuario then
         local limite = 0
         if msg.op_code == 71 then limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso))) end
         fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen,reparto,f)
           P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
-        end, function(o) P.registrar_bendicion(state, o) end)
+        end, function(o) P.registrar_bendicion(state, o) end, function(presencias, d)
+          dispatcher.broadcast_message(85, nk.json_encode(d), presencias)
+        end)
       elseif msg.op_code == P.OP_BENDICION and type(datos.op) == "string" then
         P.accion_bendicion(dispatcher, state, yo, datos)
       elseif msg.op_code == OP_EXP_MONSTRUO and not yo.cerca and type(datos.monstruo) == "string" and not state.bg then
