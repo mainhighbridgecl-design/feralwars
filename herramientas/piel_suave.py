@@ -61,7 +61,7 @@ class Suave(Modelo):
                     if x['col'] is not None: cc = x['col'](p, nn)*(np.linalg.norm(c)/max(1e-6, c0))          # la sombra horneada, sobre el color de cada punto
                     cc = np.clip(cc, 0, 1)*np.asarray(q['base'])
                 f = lambda v: np.asarray(v(p) if callable(v) else np.full(m, float(v)), float)
-                U.append(np.stack([f(x['largo']), f(x['canta'])], 1)); V2.append(np.stack([f(x['vuela']), np.full(m, float(x['par']))], 1))
+                U.append(np.stack([f(x['largo']), f(x['canta'])], 1)); V2.append(np.stack([f(x['vuela']), f(x['par'])], 1))
                 if x['peso'] is None: j = np.zeros((m, 4), int); w = np.zeros((m, 4)); j[:, 0] = ix[n]; w[:, 0] = 1
                 else:
                     B, w0 = x['peso'](p); B = np.array([ix[h] for h in B]); w0 = np.atleast_2d(np.asarray(w0, float)); k = np.argsort(-w0, 1)[:, :4]; j = np.zeros((m, 4), int); w = np.zeros((m, 4)); j[:, :k.shape[1]] = B[k]; w[:, :k.shape[1]] = np.take_along_axis(w0, k, 1)

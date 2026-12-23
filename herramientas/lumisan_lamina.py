@@ -8,7 +8,7 @@ F = '/usr/share/fonts/truetype/google-fonts/Poppins-%s.ttf'; W, M, E = 2400, 48,
 def letra(n, t): return ImageFont.truetype(F % n, t)
 
 class Lamina:
-    def __init__(s, carpeta): s.d = carpeta; s.im = Image.new('RGB', (W, 5200), FONDO); s.g = ImageDraw.Draw(s.im); s.y = M
+    def __init__(s, carpeta): s.d = carpeta; s.im = Image.new('RGB', (W, 9000), FONDO); s.g = ImageDraw.Draw(s.im); s.y = M
     def titulo(s, t, sub=None, tam=46): s.y += 26; s.g.text((M, s.y), t, font=letra('Bold', tam), fill=ROSA); s.y += int(tam*1.42); sub and s.g.text((M, s.y), sub, font=letra('Medium', 30), fill=GRIS); s.y += 54 if sub else 8
     def recorte(s, n, w, h, foco=(.5, .5), zoom=1.0):
         """Recorta w × h alrededor de foco (en partes de la foto)."""
