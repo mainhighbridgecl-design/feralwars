@@ -42,7 +42,7 @@ def _escena(a):
     import shinobi_video as V, shinobi_sonido as S
     glb, clip, t, dx = a; V.GLB = glb; G = V.guiones(V.tiempos())['ataques']; i = next(k for k, e in enumerate(G) if e['clip'] == clip); r = V.Rodaje('ataques', i); r.R = r.R.copy(); r.R[..., 3] = 0; im = r.cuadro(S.al_video(G[i])(t)); w = int(720*1.5); x = int((1280 - w)*(.5 + .5*dx)); return im[:, x:x + w]
 def ataques(salida, glb):
-    n = len(ATAQUES); f = (n + 3)//4; L = Lamina(2400, 140 + f*404 + 7, nivel_de('sapo'), NOMBRE, '17 ataques, casi todos con sus armas')
+    n = len(ATAQUES); f = (n + 3)//4; L = Lamina(2400, 140 + f*404 + 7, nivel_de('sapo'), NOMBRE, '17 ataques, la mayoría con sus armas')
     with mp.get_context('fork').Pool(4) as p: I = p.map(_escena, [(glb, c, t, dx) for c, t, dx, _ in ATAQUES], 1)
     for i, (im, q) in enumerate(zip(I, ATAQUES)): L.panel(20 + (i % 4)*594, 140 + (i//4)*404, 578, 385, im, q[3], tam=30)
     L.guardar(salida)
