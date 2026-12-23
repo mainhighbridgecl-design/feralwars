@@ -27,10 +27,8 @@ def extras(R):
     for l, sg in (('D', 1), ('I', -1)):
         for n, tipo, i, hue in R.ALA[l]:
             d = uni(R.CAE + V(-sg*(.12 - .04*i), 0, 0)) if tipo == 'T' else uni(R.CAE + V(sg*.012*i, 0, 0)) if tipo == 'S' else uni(R.CAE*math.cos(math.radians(9 + 10.4*i)) + V(sg, 0, 0)*math.sin(math.radians(9 + 10.4*i))); M0[n] = M_(d, Z_)
-    GG = {}                                                       # golilla: eje y ángulo hasta quedar abierta
-    def prepara(e):
-        for (j, i), (g, s) in R.GOLA.items():
-            n = f'Gola{j}_{i}'; q = [f[0] for f in e.m.piezas[n]['caras']]; P_ = np.concatenate(q); v = uni(P_[np.argmax(np.linalg.norm(P_ - e.P[n], axis=1))] - e.P[n]); k = (1 - math.cos(math.radians(g)))/2; d = R.polar(g); t = uni(d + Y1*(mz(-.42, .30, k) + .26*j)); a = np.cross(v, t); GG[n] = (uni(a), math.acos(float(np.clip(np.dot(v, t), -1, 1))))
+    GG = {}                                                       # golilla abierta: un disco de plumas que mira hacia adelante, como un sol
+    for (j, i), (g, v, n) in R.GOLA.items(): a = math.radians(g); c = math.cos(a); t = uni(V(math.sin(a), -c*(.80 if c > 0 else .34) + .17*(j - .7)*(1 - abs(c)*.5), .30*max(0, c) - .10 + .55*min(0, c))); GG[f'Gola{j}_{i}'] = M_(t, uni(V(0, .22, 1))) @ M_(v, n).T
     def ala(e, l, sg, p, poner, o, W, pos):
         P = e.P; R0 = W[e.raiz]; ab, tx, ty, tz, sig = (float(q) for q in p['ala' + l]); tr = R0 @ uni(V(sg*tx, ty, tz)); c0 = pos['Torso'].copy(); sh, el, wr = pos['Brazo' + l], pos['Antebrazo' + l], pos['Mano' + l]; hd = W['Mano' + l] @ e.ma[l]['d']; bT, bS = uni(el - sh), uni(wr - el); bP = uni(mz(hd, bS, sig)); atr = R0 @ V(0, 0, -1)
         def base(r, d1, b, fan=0.0):
@@ -47,16 +45,16 @@ def extras(R):
             r = pos[hue + l]; _, nn = base(r + b*.1, tr, b); br = br*V(sg, 1, 1); nn = nn - b*np.dot(nn, b); n0 = Z_ - br*np.dot(Z_, br); poner(f'Cob{l}{nom}', W[hue + l].T @ M_(b, nn) @ M_(br, n0).T)
     def f(e, p, poner, o, W, pos):
         v = lambda k, i=0: float(p[k][i]); R0, r0 = W[e.raiz], pos[e.raiz]
-        if not GG: prepara(e)
         # casco, cresta, penacho y golilla
         x, y, z = p['capacete']; poner('Casco', giro(x, y, z)); poner('Nasal', rx(-math.radians(R.SUBE_N)*(1 - v('casco')))); a = rx(-math.radians(R.SUBE_C)*(1 - v('casco', 1)))
         for l in 'DI': poner('Carrillera' + l, a)
         er, on = p['cresta']
-        for i in range(7): poner(f'Cresta{i}', rx(-math.radians((1 - er)*(26 + 7*i) + on*math.sin(i*1.3))), e=max(.5, .55 + .45*er) if er < 1 else 1.0); poner(f'CrestaF{i}', e=max(.002, v('llamas', i)))
+        for i in range(7): poner(f'Cresta{i}', rx(-math.radians((1 - er)*(26 + 7*i) + on*math.sin(i*1.3))), e=max(.5, .55 + .45*er) if er < 1 else 1.0); poner(f'CrestaF{i}', ry(.35*math.sin(e.tic*9 + i*2.1)), e=max(.002, v('llamas', i)*(1 + .16*math.sin(e.tic*13 + i*1.7))))
+        for l, sg in (('D', 1), ('I', -1)): poner('Brasa' + l, rx(.12*math.sin(e.tic*11 + sg)), e=max(.002, v('brasas')*(1 + .12*math.sin(e.tic*15 + sg*1.3))))
         ab, inc = p['penacho']
         for i in range(R.N_PEN): u = (i - (R.N_PEN - 1)/2)/((R.N_PEN - 1)/2); poner(f'Penacho{i}', eje_giro(Z_, math.radians(-ab*u)) @ rx(math.radians(inc)))
         g = v('golilla')
-        for n, (ej, an) in GG.items(): poner(n, eje_giro(ej, an*g*(1 + .10*math.sin(e.P[n][0]*40 + e.P[n][2]*23))))
+        for n, R1 in GG.items(): poner(n, mezcla_giro(I3, R1, min(1, g*(1 + .10*math.sin(e.P[n][0]*40 + e.P[n][2]*23)))), e=1 + .30*min(1, max(0, g)))
         for l, sg in (('D', 1), ('I', -1)): ala(e, l, sg, p, poner, o, W, pos); b = v('barba'); poner('Barba0' + l, rx(-math.radians(b))); poner('Barba1' + l)
         # cola: alza, abre en abanico y barre
         al, ab, ba = p['cola']; poner('Cola', giro(-al, ba, 0))
@@ -103,7 +101,7 @@ class Capa:
 def esqueleto(m, R):
     bipedo.G_ = 9.8/R.ESCALA; bo = R.PLANTA - R.TOBILLO
     e = Bipedo(m, R.NOMBRE, R.EJES_MANO, R.EJE_OJO, eje_arma=R.EJES['Lanza'][0], arma=None, centro=(0, 1.05, 0), planta=(0, bo[1], bo[2]), parpado=100, extras=extras(R), rodillas=.10, lado='I', corva=True)
-    e.agarre = R.EJES['Lanza'][3] - e.P['ManoI']; e.R = R; return e
+    e.agarre = R.EJES['Lanza'][3] - e.P['ManoI']; e.R = R; e.tic = 0.0; return e
 
 def inercia(m, e, R):
     P = e.P; pu = lambda n: punta(m, P, n); N1, N2 = [], []
