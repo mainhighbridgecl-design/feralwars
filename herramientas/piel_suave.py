@@ -113,22 +113,41 @@ class Suave(Modelo):
         for n in orden:
             M = np.eye(4); M[:3, :3] = E[n].T; M[:3, 3] = -E[n].T @ np.asarray(s.piezas[n]['pivote'], float); ib[ix[n]] = M.T
         piel = dict(joints=list(range(len(orden))), inverseBindMatrices=dato(ib.reshape(-1, 16), 'MAT4', 5126), skeleton=ix[orden[0]]); anims = []
+        # Primero se calculan todos los clips: lo que alguno mueve, lo llevan todos. Si a uno le faltara, ese hueso se quedaría como lo dejó la animación
+        # anterior (una boca abierta que no se cierra más). Y va corrido un pelo del reposo, porque al abrir un .glb en marcha (GLTFDocument) Godot borra las iguales.
+        ref, TODO, mueve = {}, [], set()
+        for n in orden:
+            pa = s.piezas[n]['padre']; Ap = E[pa] if pa else np.eye(3); ref[n] = dict(rotation=(cuat(Ap.T @ E[n]), ralear[0]*.5), translation=(Ap.T @ s.reposo(n), ralear[1]), scale=(np.ones(3)*s.piezas[n]['escala'], ralear[2]))
         for nombre, dur, pose, f0 in s.clips:
-            k = max(2, int(round(dur*fps)) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; ch, sa = [], []; tiempos = {}
+            k = max(2, int(round(dur*fps)) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; A_ = {}
             for n in orden:
                 pa = s.piezas[n]['padre']; Ap = E[pa] if pa else np.eye(3); r0 = s.reposo(n); e0 = np.ones(3)*s.piezas[n]['escala']
                 Q = np.array([cuat(Ap.T @ (p[n]['r'] if n in p and 'r' in p[n] else np.eye(3)) @ E[n]) for p in pp])
                 for i in range(1, k):
                     if np.dot(Q[i], Q[i - 1]) < 0: Q[i] = -Q[i]
-                X = np.array([Ap.T @ (r0 + (np.asarray(p[n]['t'], float) if n in p and 't' in p[n] else 0)) for p in pp]); S = np.array([np.asarray(p[n]['s'], float)*np.ones(3) if n in p and 's' in p[n] else e0 for p in pp]); q0 = cuat(Ap.T @ E[n])
-                for path, A, rep, tipo, tol in (('rotation', Q, q0, 'VEC4', ralear[0]*.5), ('translation', X, Ap.T @ r0, 'VEC3', ralear[1]), ('scale', S, e0, 'VEC3', ralear[2])):
-                    quieto = min(np.abs(A - rep).max(), np.abs(A + rep).max() if path == 'rotation' else 9) < tol
-                    if quieto and path != 'rotation': continue
-                    if np.abs(A - A[0]).max() < tol: q = (0,); A = A[:1]
-                    else: q = _claves_utiles(A, tol); A = A[list(q)]
+                X = np.array([Ap.T @ (r0 + (np.asarray(p[n]['t'], float) if n in p and 't' in p[n] else 0)) for p in pp]); S = np.array([np.asarray(p[n]['s'], float)*np.ones(3) if n in p and 's' in p[n] else e0 for p in pp])
+                for path, A in (('rotation', Q), ('translation', X), ('scale', S)):
+                    rep, tol = ref[n][path]; A_[n, path] = A
+                    if min(np.abs(A - rep).max(), np.abs(A + rep).max() if path == 'rotation' else 9) >= tol: mueve.add((n, path))
+            TODO.append((nombre, dur, ts, A_))
+        fijos, tipos = {}, dict(rotation='VEC4', translation='VEC3', scale='VEC3')
+        for nombre, dur, ts, A_ in TODO:
+            ch, sa, tiempos = [], [], {}
+            for n in orden:
+                for path in ('rotation', 'translation', 'scale'):
+                    if (n, path) not in mueve: continue
+                    rep, tol = ref[n][path]; A = A_[n, path]; quieto = min(np.abs(A - rep).max(), np.abs(A + rep).max() if path == 'rotation' else 9) < tol
+                    if quieto:
+                        if (n, path) not in fijos:
+                            c = np.asarray(rep, float) + (1.5e-4 if path != 'rotation' else 0)
+                            if path == 'rotation': c = np.asarray(rep, float).copy(); c[int(np.abs(c).argmin())] += 1.5e-4; c /= np.linalg.norm(c)
+                            fijos[n, path] = dato(c[None].astype(np.float32), tipos[path], 5126)
+                        q = (0,); sal = fijos[n, path]
+                    elif np.abs(A - A[0]).max() < tol: q = (0,); sal = dato(A[:1].astype(np.float32), tipos[path], 5126)
+                    else: q = _claves_utiles(A, tol); sal = dato(A[list(q)].astype(np.float32), tipos[path], 5126)
                     if q not in tiempos: tiempos[q] = dato(ts[list(q)].astype(np.float32), 'SCALAR', 5126, mm=True)
-                    sa.append(dict(input=tiempos[q], output=dato(A.astype(np.float32), tipo, 5126), interpolation='LINEAR')); ch.append(dict(sampler=len(sa) - 1, target=dict(node=ix[n], path=path)))
-            if not any(max(ac[x['input']]['max']) >= dur - 1e-4 for x in sa): ti = dato(np.array([0, dur], np.float32), 'SCALAR', 5126, mm=True); sa.append(dict(input=ti, output=dato(np.tile(cuat(E[orden[0]]), (2, 1)).astype(np.float32), 'VEC4', 5126), interpolation='LINEAR')); ch.append(dict(sampler=len(sa) - 1, target=dict(node=0, path='rotation')))
+                    sa.append(dict(input=tiempos[q], output=sal, interpolation='LINEAR')); ch.append(dict(sampler=len(sa) - 1, target=dict(node=ix[n], path=path)))
+            if not any(max(ac[x['input']]['max']) >= dur - 1e-4 for x in sa): ti = dato(np.array([0, dur], np.float32), 'SCALAR', 5126, mm=True); sa.append(dict(input=ti, output=dato(np.tile(cuat(E[orden[0]]), (2, 1)).astype(np.float32), 'VEC4', 5126), interpolation='LINEAR')); ch = [c for c in ch if c['target'] != dict(node=0, path='rotation')]; ch.append(dict(sampler=len(sa) - 1, target=dict(node=0, path='rotation')))
             anims.append(dict(name=nombre, channels=ch, samplers=sa))
         while len(buf) % 4: buf.append(0)
         g = dict(asset=dict(version='2.0', generator='piel_suave.py'), scene=0, scenes=[dict(nodes=[ix[n] for n in orden if not s.piezas[n]['padre']] + list(range(len(orden), len(nodos))))], nodes=nodos, meshes=mallas, skins=[piel],
