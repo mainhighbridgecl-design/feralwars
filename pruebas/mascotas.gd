@@ -10,7 +10,7 @@ extends Node
 const Principal := preload("res://juego3d/escenas/principal3d.tscn")
 const Catalogo := preload("res://juego3d/mascotas/catalogo.gd")
 const TODAS: Array[String] = ["bastionte", "lumisan", "zarpamiel", "cromante", "astarco"]
-const LUGAR := Vector3(234, 0, 598)
+var LUGAR := Vector3(234, 0, 598)                            # LUGAR=281:365 lo cambia; RAZA=perro_rottweiler, la del jugador
 
 var juego: Node = null
 var j: CharacterBody3D = null
@@ -24,9 +24,13 @@ var _marca := {}
 func _ready() -> void:
 	seed(5)
 	if OS.get_environment("CELULAR") != "": load("res://juego/hud/hud.gd").forzar_botones_celular = true
+	if OS.get_environment("LUGAR") != "":
+		var l := OS.get_environment("LUGAR").split_floats(":")
+		LUGAR = Vector3(l[0], 0, l[1])
 	Red.sin_conexion = true
 	Red.nombre = "Mishi"
-	Red.personaje = {"bando": "gatos", "raza": "gato_maine_coon", "sexo": "macho", "ojos": 0, "boca": 0, "nivel": 24, "x": LUGAR.x, "y": 0.0, "z": LUGAR.z,
+	var raza := OS.get_environment("RAZA") if OS.get_environment("RAZA") != "" else "gato_maine_coon"
+	Red.personaje = {"bando": raza.get_slice("_", 0) + "s", "raza": raza, "sexo": "macho", "ojos": 0, "boca": 0, "nivel": 24, "x": LUGAR.x, "y": 0.0, "z": LUGAR.z,
 			"progreso": {"nivel": 24, "stats": {"fuerza": 14, "vitalidad": 9}, "puntos_stat": 0}}
 	juego = Principal.instantiate()
 	add_child(juego)
@@ -162,8 +166,7 @@ func _fotos(carpeta: String) -> void:
 	for i in 120: await get_tree().process_frame
 	for id in TODAS:
 		if solo != "" and not solo.split(",").has(id): continue
-		for vista in [0, 1]:
-			juego.camara.poner_vista(vista, false)
+		for vista in [1]:
 			var p := LUGAR
 			p.y = juego.mundo.superficie(Vector2i(p.x, p.z))
 			j.colocar(p)
@@ -177,7 +180,7 @@ func _fotos(carpeta: String) -> void:
 			var o := _cercano()
 			o.vida_max = 9000000.0
 			o.vida = 9000000.0
-			_junto_a(o)
+			_junto_a(o, 3.4)
 			c.aparece()
 			c.carga = 1.0
 			var t := 0.0
@@ -212,6 +215,7 @@ func _comprobar() -> void:
 		if solo != "" and not solo.split(",").has(id): continue
 		print("== ", id)
 		await _una(id)
+	if solo == "" or solo.contains("otros"): await _otros()
 	print("%d fallos" % fallos)
 
 
@@ -327,6 +331,83 @@ func _una(id: String) -> void:
 	p.y = juego.mundo.superficie(Vector2i(p.x, p.z))
 	j.colocar(p)
 	await _segundos(1.5)
+
+
+## Lo que en línea hace sincronia.gd: los otros jugadores, por su id.
+class Otros extends Node:
+	var _remotos := {}
+
+
+## Otro jugador, enemigo, con su mascota: se la ve seguirlo, pelear y usar sus ataques, sin que le haga nada a nadie; y la mía le pega a él.
+func _otros() -> void:
+	print("== la mascota de otro jugador, y la mía contra él")
+	var con := Otros.new()
+	con.name = "Sincronia"
+	juego.add_child(con)
+	var capa := Control.new()
+	add_child(capa)
+	var d := {"id": "rex", "nombre": "Rex", "bando": "perros", "raza": "perro_rottweiler", "sexo": "macho", "x": j.global_position.x + 4.0, "y": j.global_position.y, "z": j.global_position.z,
+			"a": 0.0, "m": false, "vida": 2000, "vm": 2000, "ko": false, "eq": {}, "g": 0, "gd": 0.8, "gx": 0.0, "gz": 0.0, "mo": "", "ma": "", "pt": "cromante", "pe": ""}
+	var r = preload("res://juego3d/red/jugador_remoto.gd").new()
+	juego.add_child(r)
+	r.iniciar(d, "gatos", capa)
+	con._remotos["rex"] = r
+	var avisa := func(s: float, cada := Callable()) -> void:
+		var t := 0.0
+		while t < s:
+			if cada.is_valid(): cada.call()
+			r.actualizar(d)
+			Red.estado.emit([d])
+			await _segundos(0.1)
+			t += 0.1
+	Red.mascota_elegir("")
+	await avisa.call(3.0)
+	var a = ma._ajenas.get("rex")
+	ok(is_instance_valid(a) and a.id == "cromante" and (a.m.global_position - r.global_position).length() < 3.5, "la de Rex está a su lado")
+	if not is_instance_valid(a): return
+	var medio := Vector2(d.x, d.z)
+	var vuelta := [0.0]
+	await avisa.call(4.0, func() -> void:                   # da vueltas a unos metros
+		vuelta[0] += 0.16
+		d.x = medio.x - 2.0 + 2.0 * cos(vuelta[0])
+		d.z = medio.y + 2.0 * sin(vuelta[0])
+		d.y = juego.mundo.superficie(Vector2i(floori(d.x), floori(d.z)))
+		d.m = true)
+	d.m = false
+	await avisa.call(1.0)
+	ok((a.m.global_position - r.global_position).length() < 3.5, "lo sigue (a %.1f)" % (a.m.global_position - r.global_position).length())
+	j.vida = j.vida_max()
+	for o in _vivos(): o.queue_free()                       # que no se metan los ratones
+	await avisa.call(0.3)
+	var vida: float = j.vida
+	d.pe = "j" + Red.usuario_id
+	var hizo := {}
+	await avisa.call(3.0, func() -> void: hizo[a._clip()] = true)
+	ok(hizo.has(&"escupo_1") and hizo.has(&"escupo_2"), "pelea contra mí %s" % str(hizo.keys()))
+	Red.mascota_vista.emit({"que": "ataca", "id": "rex", "a": "prisma", "o": "j" + Red.usuario_id})
+	hizo.clear()
+	await avisa.call(1.0, func() -> void: hizo[a._clip()] = true)
+	ok(hizo.has(&"prisma"), "se ve su prisma")
+	await avisa.call(3.0)
+	var e: Estados = j.get_node_or_null("Estados")
+	ok(j.vida >= vida and (e == null or not e.tiene("elevado")), "y a mí no me hace nada: eso lo dice el servidor (vida %d de %d)" % [j.vida, vida])
+	# ahora la mía contra él
+	var c = await _lleva("zarpamiel")
+	await avisa.call(1.0)
+	ok(c.presa == null, "la mía no lo ataca sola")
+	j.recibir_golpe_pvp(40, r, true)
+	await avisa.call(6.0, func() -> void: j.vida = j.vida_max())
+	ok(c.presa == r and not golpes.is_empty(), "si me pega, sí: %s" % str(golpes))
+	var er: Estados = r.get_node_or_null("Estados")
+	print("     estados que le dejó: ", er.activos.keys() if er != null else [])
+	d.erase("pt")
+	await avisa.call(0.6)
+	ok(not ma._ajenas.has("rex"), "si la guarda, se va")
+	r.invisible = true
+	await avisa.call(1.0)
+	ok(c.presa == null, "si se hace invisible, la mía lo pierde")
+	r.queue_free()
+	con._remotos.clear()
 
 
 ## Provoca a los que atacan a su dueño, aguanta por él, se cruza cuando le pegan fuerte y levanta la muralla.
