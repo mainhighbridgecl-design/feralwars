@@ -281,8 +281,8 @@ func _chispazo(p: Vector3, col: Color, n: int, v: float, tam := 1.0) -> void:
 
 func _humareda(p: Vector3, s: float, v: Vector3, n: int, a := 0.21, tono := Color(0.74, 0.72, 0.74)) -> void:
 	for i in n:
-		var c := tono * claridad
-		c.a = a * azar.randf_range(0.7, 1.1)
+		var c := tono * lerpf(claridad, 1.0, 0.45)          # de noche, un humo oscuro parece mancha en el piso
+		c.a = a * azar.randf_range(0.7, 1.1) * (1.0 if claridad > 0.6 else 0.6)
 		var q := _pizca(p + _al() * s * 0.4 * azar.randf(), v * azar.randf_range(0.5, 1.1) + _al() * 0.18, azar.randf_range(0.55, 1.05), s * azar.randf_range(0.6, 0.9), s * azar.randf_range(1.5, 2.3), 8 + azar.randi() % 4, 1.0, 3, c)
 		q.vgiro = azar.randf_range(-1.2, 1.2)
 		q.freno = 2.0
@@ -316,7 +316,7 @@ func _nace(dt: float) -> void:
 		if not ve: continue
 		if n.begins_with("FxSoplo"):
 			_llamarada(p, 0.085 * s * (1.25 if s < 3.0 else 0.85), v * 0.55, 3 if s < 3.0 else 5, 1.0 if s < 3.0 else 2.2)
-			if azar.randf() < 0.16: _humareda(p + Vector3.UP * 0.12 * s, 0.09 * s, v * 0.35 + Vector3.UP * 0.7, 1, 0.10, Color(0.36, 0.32, 0.34))
+			if azar.randf() < 0.16 and claridad > 0.6: _humareda(p + Vector3.UP * 0.12 * s, 0.09 * s, v * 0.35 + Vector3.UP * 0.7, 1, 0.10, Color(0.36, 0.32, 0.34))
 			if azar.randf() < 0.45: _brasas(p, 0.08 * s, 1, 1.6, v.normalized() if v.length() > 0.5 else Vector3.UP)
 			luz_f += p * s
 			luz_n += s
@@ -577,7 +577,7 @@ func _cuadro(e: Dictionary, t: float, dt: float) -> void:
 	_nace(dt)
 	_corre(dt)
 	letra.modulate.a = smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(largo - 0.22, largo - 0.02, t))
-	titulo.modulate.a = smoothstep(0.15, 0.55, t) * (1.0 - smoothstep(minf(largo, 3.4) - 0.5, minf(largo, 3.4), t))
+	titulo.modulate.a = (smoothstep(0.15, 0.55, t) if e.has("abre") else 1.0) * (1.0 - smoothstep(minf(largo, 3.4) - 0.5, minf(largo, 3.4), t))
 	velo.color.a = maxf(1.0 - smoothstep(0.0, maxf(0.001, e.get("abre", 0.0)), t), smoothstep(largo - e.get("cierra", 0.0), largo - 0.03, t) if e.get("cierra", 0.0) > 0.0 else 0.0) if t < e.get("abre", 0.0) or e.get("cierra", 0.0) > 0.0 else 0.0
 
 
@@ -592,7 +592,17 @@ func _escena(e: Dictionary) -> void:
 
 ## Unos cuadros antes de que parta, para que las bolas ya traigan su estela.
 func _precalienta(e: Dictionary, t: float) -> void:
-	_cuadro(e, maxf(0.0, t), 1.0 / 30.0)
+	var ap: AnimationPlayer = relojes[0] if relojes.size() > 0 else null
+	if e.get("bucle", false) or ap == null or not ap.has_animation("Guardia_loop"):
+		_cuadro(e, t if e.get("bucle", false) else 0.0, 1.0 / 30.0)
+		return
+	ap.play("Guardia_loop")          # todos los clips parten en el mismo punto de la guardia: lo de antes es la guardia
+	ap.pause()
+	ap.seek(fposmod(t, ap.get_animation("Guardia_loop").length), true)
+	_nace(1.0 / 30.0)
+	_corre(1.0 / 30.0)
+	ap.play(e.clip)
+	ap.pause()
 
 
 func _cuadros(carpeta: String, cuales: String) -> void:

@@ -72,7 +72,7 @@ def guiones():
     def A(clip, comp, *cam, **k): return dict(clip=clip, dura=round(comp*CP, 4), cam=[C(*q) for q in cam], tabla=TB.DE[clip], tiembla=k.pop('tiembla', [[t, k.pop('a', .02)] for t in G[clip][:6]]), lugar=k.pop('lugar', AT), **k)
     def E(texto, clip, comp, *cam, **k): return dict(clip=clip, dura=round(comp*CP, 4), cam=[C(*q) for q in cam], texto=texto, lugar=k.pop('lugar', VI), **k)
     ataques = [
-        E('Hoy, función', 'Te_vio', 3, (0, -6, 5, 6.2, -1.25, 1.30, 0), (1.6, -10, 5, 4.8, -1.02, 1.42, 0), (2.0, -13, 5, 6.4, -1.2, 1.62, 0), (3.2, -20, 6, 6.8, -1.1, 1.62, .2), (4, -30, 6, 7.6, -.5, 1.40, .6), lugar=AT, titulo=True, titulo_abajo=True, abre=.45, tiembla=[[h('Te_vio', 2), .02]]),
+        E('Hoy, función', 'Te_vio', 3, (0, -6, 5, 6.2, -1.25, 1.30, 0), (1.6, -10, 5, 4.8, -1.02, 1.42, 0), (2.0, -13, 5, 6.4, -1.2, 1.62, 0), (3.2, -20, 6, 6.8, -1.1, 1.62, .2), (4, -30, 6, 7.6, -.5, 1.40, .6), lugar=AT, titulo=True, titulo_abajo=True, tiembla=[[h('Te_vio', 2), .02]]),
         A('Bola_caliente', 2, (0, -44, 7, 8.4, 0, 1.25, 1.7), (2.67, -54, 7, 7.8, 0, 1.12, 2.0)),
         A('Clavazo', 3, (0, -40, 6, 6.6, 0, 1.25, .6), (1.3, -50, 7, 5.6, 0, 1.05, .8), (4, -44, 7, 6.8, 0, 1.25, .6)),
         A('Cinco_al_hilo', 3, (0, -42, 7, 8.6, 0, 1.3, 1.6), (1.3, -52, 8, 8.0, 0, 1.15, 2.0), (4, -46, 7, 7.8, 0, 1.15, 1.7), a=.010),
@@ -93,7 +93,7 @@ def guiones():
         A('Gran_final', 8, (0, -8, 6, 7.0, 0, 1.6, 0), (2.6, -14, 7, 7.8, 0, 1.80, .2), (4.0, -20, 13, 10.6, 0, 1.45, .7), (5.6, -26, 18, 12.6, 0, 1.2, .9), (6.55, -28, 16, 12.0, 0, 1.2, .9), (7.4, -26, 11, 9.8, 0, 1.25, .9), (8.3, -20, 8, 7.0, 0, 1.5, .2), (9.2, -16, 6, 4.4, .12, 1.62, .1), (10.67, -12, 6, 4.2, .14, 1.62, .1), hora=NOCHE, claridad=.45, cierra=.6, estela=1.7, grueso=1.7, tiembla=[[h('Gran_final'), .05]])]
     g = [3.2, 0, 200]          # el gato que la mira
     vida = [
-        E('La reina del semáforo: donde lo planta, hay función', 'Idle_loop', 3, (0, 24, 5, 6.4, -.2, 1.45, 0), (2.0, 14, 5, 5.0, -.12, 1.45, 0), (4, 4, 4, 4.0, -.05, 1.60, 0), titulo=True, abre=.45, bucle=True),
+        E('La reina del semáforo: donde lo planta, hay función', 'Idle_loop', 3, (0, 24, 5, 6.4, -.2, 1.45, 0), (2.0, 14, 5, 5.0, -.12, 1.45, 0), (4, 4, 4, 4.0, -.05, 1.60, 0), titulo=True, bucle=True),
         E('Sale de paseo en su pelota y le lleva el semáforo la cola', 'Camina_loop', 2, (0, 44, 6, 6.6, -.1, 1.35, 0), (2.67, 60, 6, 6.0, -.1, 1.35, 0), bucle=True, avanza=1.178),
         E('Con apuro, las bolas la siguen en fila', 'Corre_loop', 2, (0, 52, 6, 7.2, 0, 1.25, -.4), (2.67, 74, 7, 6.8, 0, 1.25, -.5), bucle=True, avanza=2.945),
         E('Cuando ve público, no lo puede creer', 'Te_vio', 3, (0, -16, 7, 7.6, .45, 1.20, .6), (1.2, -10, 5, 5.2, .05, 1.60, .1), (2.0, -8, 4, 4.6, 0, 1.72, 0), (2.5, -12, 5, 6.2, .15, 1.65, .1), (4, -20, 7, 7.4, .45, 1.30, .5), gato=[1.30, 1.55, 216], tiembla=[[h('Te_vio', 2), .02]]),

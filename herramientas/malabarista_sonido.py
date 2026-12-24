@@ -256,15 +256,15 @@ def pista(video):
         L = LI.get(c, []); quieto = (I_[c][0], I_[c][-1 if c == 'Te_vio' else 0] + (0 if c == 'Te_vio' else 6*C8)) if c in ('Te_vio', 'Luz_roja') else None; ta = [(0, L[0][0])] + [(L[0][1], D)] if L else ([(0, quieto[0]), (quieto[1], D)] if quieto else [(0, D)])
         for x0, x1 in ta:          # mientras malabarea, un «tic» por corchea
             if x1 - x0 > .3: malabares(S, a + math.ceil(x0/C8 - .01)*C8, a + min(x1, D), .72)
-    musica(M, video, G, t0, d, I_); return cierra_(S, M, total, -18.8, 1.0 if video == 'ataques' else 1.12)
+    musica(M, video, G, t0, d, I_); return cierra_(S, M, total, -19.6, 1.0 if video == 'ataques' else 1.12)
 def cierra_(S, M, total, sonoridad=-16.5, mu=1.0):
     ir = respuesta_sala(.9, .45, 9); out = []
     for Z in (S, M): out.append(Z.seco + np.array([signal.oaconvolve(Z.envio[c], ir[c])[:Z.n] for c in range(2)])*.9)
     e = paso_bajo(np.abs(out[0]).max(0), 6); x = out[0] + mu*out[1]/(1 + np.clip(e, 0, 1)*1.1); n = int(total*SR); x = x[:, :n]; t = np.arange(n)/SR; x = paso_alto(x*np.minimum(1, (total - t)/.5).clip(0, 1)*np.minimum(1, t/.02), 62); gr, br, ai = paso_bajo(x, 210), paso_alto(x, 1100), paso_alto(x, 5200); return dominar(nivelar(x - gr*.42 + br*.42 - ai*.62), sonoridad, .80)          # que el organillo se oiga también en un teléfono
-def junta(video, salida, crf=23):
+def junta(video, salida, crf=28):
     import malabarista_video as V
     G = json.load(open(f'{V.OUT}/{video}.json'))['escenas']; l = f'{V.OUT}/{video}.txt'; open(l, 'w').writelines(f"file '{V.OUT}/{video}_{i:02d}.mp4'\n" for i in range(len(G))); w = f'{V.OUT}/{video}.wav'; x = pista(video); guardar(x, w); tmp = salida.replace('.mp4', '.tmp.mp4')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-i', w, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-pix_fmt', 'yuv420p', '-af', 'alimiter=limit=.80:level=0:attack=2:release=60', '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', '-shortest', tmp], check=True); os.replace(tmp, salida); print(salida, round(x.shape[1]/SR, 2), 's', round(os.path.getsize(salida)/1e6, 1), 'MB')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-i', w, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-pix_fmt', 'yuv420p', '-af', 'alimiter=limit=.66:level=0:attack=2:release=60', '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', '-shortest', tmp], check=True); os.replace(tmp, salida); print(salida, round(x.shape[1]/SR, 2), 's', round(os.path.getsize(salida)/1e6, 1), 'MB')
 def muestra(compases=6):
     total = compases*6*C8; S, M = Mezcla(total + .4, False), Mezcla(total + .4, False)
     for c in range(compases): organillo(M, c*6*C8, c if c < compases - 1 else 7)
