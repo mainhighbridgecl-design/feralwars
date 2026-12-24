@@ -12,7 +12,8 @@ signal mascota_vista(datos: Dictionary)
 signal canto_recibido(datos: Dictionary)
 var mascotas := {"tiene": [], "elegida": ""}
 var mascota_estado := {}               # va en cada movimiento: {pt: la mascota que llevo, pe: contra quién pelea}
-var es_de_mascota := false             # el golpe que se está mandando lo dio la mascota
+var es_de_mascota := false             # el golpe que se está mandando lo dio la mascota...
+var mascota_provoca := false           # ...y además atrae al monstruo hacia su dueño (Bastionte)
 var aguanto_mascota := -1               # el cuadro en que un golpe de un monstruo lo aguantó la mascota: ese no cuenta para mí
 
 signal aventura(datos: Dictionary)
@@ -53,6 +54,8 @@ func golpear_fauna(i: int, gen: int, dano: int) -> void:
 	var d := {"i": i, "gen": gen, "dano": dano}
 	if es_de_mascota:
 		d.m = true                     # cuenta para derrotarlo, no para los premios de los jefes
+		if mascota_provoca:
+			d.p = true
 	_enviar_dato(71, d)
 
 ## Un monstruo compartido me pegó: el servidor lo anota para "quién aguantó más" (minijefes y jefes).
@@ -79,9 +82,9 @@ func mascota_ataca(ataque: String, contra: String) -> void:
 func golpe_mascota(id: String, dano: int, ataque: String) -> void:
 	_enviar_dato(86, {"que": "golpe", "objetivo": id, "danio": dano, "a": ataque})
 
-## La mía cantó y les tocó a estos de mi grupo.
-func canto_mascota(ataque: String, quienes: Array, cura: float, mana: float, vel: float, limpia: bool) -> void:
-	_enviar_dato(86, {"que": "canto", "a": ataque, "para": quienes, "cura": cura, "mana": mana, "vel": vel, "limpia": limpia})
+## Un compás del canto de la mía (k: 0 el primero) les llegó a estos de mi grupo. Cuánto les da, lo dice el servidor.
+func canto_mascota(ataque: String, k: int, quienes: Array) -> void:
+	_enviar_dato(86, {"que": "canto", "a": ataque, "k": k, "para": quienes})
 
 func _enviar_dato(op: int, datos: Dictionary) -> void:
 	if op == OP_MOVER and not mascota_estado.is_empty():

@@ -41,7 +41,8 @@
    "radio": 2.5,
    "capturas": 3,
    "vuelve_sola": 30,
-   "texto": "Roba la bandera del otro equipo y llévala a la tuya. Gana el primero en 3 capturas."
+   "texto": "Roba la bandera del otro equipo y llévala a la tuya. Gana el primero en 3 capturas.",
+   "mascotas": false
   },
   "puntos": {
    "nombre": "Conquista de puntos",
@@ -85,7 +86,8 @@
    "captura": 5,
    "cada": 2,
    "meta": 150,
-   "texto": "Párate en los altares para tomarlos (solo tu equipo). Cada altar tuyo suma puntos. Gana el primero en 150."
+   "texto": "Párate en los altares para tomarlos (solo tu equipo). Cada altar tuyo suma puntos. Gana el primero en 150.",
+   "mascotas": false
   },
   "muerte": {
    "nombre": "Deathmatch por equipos",
@@ -103,7 +105,8 @@
     }
    },
    "meta": 30,
-   "texto": "Derrota a los del otro bando. Gana el primer equipo en 30 derrotas."
+   "texto": "Derrota a los del otro bando. Gana el primer equipo en 30 derrotas.",
+   "mascotas": false
   },
   "cristal": {
    "nombre": "Romper el cristal",
@@ -134,7 +137,8 @@
    },
    "vida": 8000,
    "alcance": 3.5,
-   "texto": "Defiende tu cristal y rompe el del otro equipo con tu ataque básico. Gana quien lo rompa primero."
+   "texto": "Defiende tu cristal y rompe el del otro equipo con tu ataque básico. Gana quien lo rompa primero.",
+   "mascotas": false
   }
  },
  "orden": [

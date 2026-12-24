@@ -3175,13 +3175,31 @@ function RPC.borrar_mi_cuenta(context, payload)
                       { collection = COLECCION, key = CLAVE_RANURAS, user_id = id },
                       { collection = COLECCION, key = "respaldo", user_id = id },
                       { collection = COLECCION, key = "respaldo_rescate", user_id = id },
-                      { collection = "mercado_pendiente", key = "oro", user_id = id } })
+                      { collection = "mercado_pendiente", key = "oro", user_id = id },
+                      { collection = "mascotas", key = "mias", user_id = id },
+                      { collection = "mascotas", key = "elegida", user_id = id } })
   nk.account_delete_id(id, false)
   nk.logger_info("cuenta borrada por su dueño: " .. id)
   return nk.json_encode({ ok = true })
 end
 
+-- Mascotas de una cuenta: verlas, regalarle una o quitársela. { id, dar = "zarpamiel" } · { id, quitar = "zarpamiel" } · { id }
+function RPC.admin_mascotas(context, payload)
+  solo_admin(context)
+  local d = nk.json_decode(payload)
+  if type(d.id) ~= "string" or d.id == "" then error("falta la cuenta") end
+  if d.dar or d.quitar then
+    if not P.mascotas.existe(d.dar or d.quitar) then error("esa mascota no existe") end
+    local bien
+    if d.dar then bien = P.mascotas.dar(d.id, d.dar, "regalo") else bien = P.mascotas.quitar(d.id, d.quitar) end
+    if not bien then error("no se pudo guardar; prueba de nuevo") end
+    a_partidas({ que = "mascotas", id = d.id })
+  end
+  return nk.json_encode(P.mascotas.resumen(d.id))
+end
+
 nk.register_rpc(RPC.borrar_mi_cuenta, "borrar_mi_cuenta")
+nk.register_rpc(RPC.admin_mascotas, "admin_mascotas")
 nk.register_rpc(RPC.personaje_borrar, "personaje_borrar")
 nk.register_rpc(RPC.admin_yo, "admin_yo")
 nk.register_rpc(RPC.admin_cuentas, "admin_cuentas")
@@ -3214,6 +3232,10 @@ local function senal(dispatcher, state, datos)
       { j.presencia })
     dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro or 0, ganado = 0 }), { j.presencia })
     dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = j.monedas_bg or 0 }), { j.presencia })
+    return "ok"
+  elseif datos.que == "mascotas" then            -- le dieron o le quitaron una: que lo sepa al tiro
+    if not j then return "" end
+    P.mascotas.entrar(dispatcher, datos.id, j)
     return "ok"
   elseif datos.que == "echar" then
     if datos.borrar and state.mercado then       -- borrar la cuenta: sus publicaciones salen del mercado
@@ -3267,6 +3289,11 @@ local aventura = require("aventura").crear(aventura_datos,TICKS,MONSTRUOS)
 P.santuarios = require("santuarios").crear(leer_json("datos/santuarios.json"), TICKS)   -- en P: el archivo ya llega al tope de 200 locales
 local fauna = require("fauna_astra").crear(INDICE, leer_json("datos/campamentos.json"),
   leer_json("datos/monstruos.json"), TICKS, aventura_datos.sucesos)
+-- mascotas.lua: de quién es cada una, cuál lleva y el techo de lo que hacen (ops 86 y 87)
+P.mascotas = require("mascotas").crear(leer_json("datos/mascotas.json"), TICKS, {
+  fuerza = function(j) return math.max(P.ataque_max(j), poder_de(j.progreso)) end,
+  vm = P.vm_de, dar_cura = P.dar_cura, golpe_pvp = P.golpe_pvp,
+  modo_con_mascotas = function(modo) return ((BG.modos or {})[modo] or {}).mascotas == true end })
 function P.registrar_bendicion(state, j)
   if not state.bg and not j.sede and not j.incursion and not j.santuario and j.ko == 0 then
     P.bendiciones.tocar(j, state.tick, math.floor(nk.time()/1000))
@@ -3457,6 +3484,7 @@ function M.match_join(_, dispatcher, _, state, presences)
       viejo.sede = nil  -- La nueva conexión vuelve a las coordenadas del mundo.
       P.bendiciones.actualizar(viejo, state.tick, math.floor(nk.time()/1000), false)
       P.enviar_bendicion(dispatcher, state, viejo, nil, true)
+      P.mascotas.entrar(dispatcher, pr.user_id, viejo)
       dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = viejo.progreso, motivo = "reconexion" }), { pr })
       dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = viejo.oro or 0, ganado = 0 }), { pr })
       dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = viejo.monedas_bg or 0 }), { pr })
@@ -3505,6 +3533,7 @@ function M.match_join(_, dispatcher, _, state, presences)
       end
       dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = tonumber(p.monedas_bg) or 0 }), { pr })
       P.enviar_bendicion(dispatcher, state, state.jugadores[pr.user_id], nil, true)
+      P.mascotas.entrar(dispatcher, pr.user_id, state.jugadores[pr.user_id])
     end
   end
   return state
@@ -3682,6 +3711,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           end
           -- vuela: solo si la montura en la que va es de las que vuelan
           yo.vu = datos.vu == true and yo.mo ~= nil and MONTURAS[yo.mo] ~= nil and MONTURAS[yo.mo].vuela
+          P.mascotas.mover(state, yo, datos)
         end
       elseif msg.op_code == OP_PROGRESO then
         local limpio, motivo = validar_progreso(datos, yo.raza, { nivel = yo.progreso.nivel, exp = yo.progreso.exp,
@@ -3726,11 +3756,14 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           and not yo.incursion and not yo.santuario then
         local limite = 0
         if msg.op_code == 71 then limite = math.ceil(12 * math.max(ataque_medio(yo.progreso), poder_de(yo.progreso))) end
+        if datos.m and not P.mascotas.permite(state, yo, datos.dano) then limite = 0 end      -- lo pegó su mascota
         fauna.recibir(state, msg.sender.user_id, yo, msg.op_code, datos, limite, function(tipo,i,gen,reparto,f)
           P.repartir_fauna(dispatcher, state, tipo, i, gen, reparto, f)
         end, function(o) P.registrar_bendicion(state, o) end, function(presencias, d)
           dispatcher.broadcast_message(85, nk.json_encode(d), presencias)
         end)
+      elseif msg.op_code == 86 then
+        P.mascotas.recibir(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == P.OP_BENDICION and type(datos.op) == "string" then
         P.accion_bendicion(dispatcher, state, yo, datos)
       elseif msg.op_code == OP_EXP_MONSTRUO and not yo.cerca and type(datos.monstruo) == "string" and not state.bg then
@@ -3839,6 +3872,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),
                             iv = j.ko == 0 and j.iv == true or nil,
                             as = P.tiene_pasiva(j, "aura_serena") and P.mejora_pasiva(j, "aura_serena") or nil,
+                            pt = not j.iv and j.pt or nil, pe = not j.iv and j.pt and j.pe or nil,      -- su mascota y contra quién pelea
                             vu = j.ko == 0 and j.vu == true })
     end
   end

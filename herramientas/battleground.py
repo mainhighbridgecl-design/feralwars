@@ -44,6 +44,7 @@ DURACION = 600              # segundos de partida (a los 10 min gana quien va ar
 PREPARACION = 10            # segundos al empezar sin daño (en la base)
 REAPARECE = 5               # segundos de KO
 RECOMPENSA = {"gana": 10, "empate": 6, "pierde": 4}
+CON_MASCOTAS = ()           # modos en que las mascotas entran a la batalla ("bandera", "puntos", "muerte", "cristal"); en los demás quedan afuera
 
 
 class Arena:
@@ -234,7 +235,7 @@ def main():
     for fn, clave in [(arena_bandera, "bandera"), (arena_puntos, "puntos"), (arena_muerte, "muerte"),
                       (arena_cristal, "cristal")]:
         a, reglas = fn()
-        modos[clave] = reglas
+        modos[clave] = dict(reglas, mascotas=clave in CON_MASCOTAS)
         z = a.zona()
         with open(os.path.join(MUNDO, a.id + ".json"), "w", encoding="utf-8") as f:
             json.dump(z, f, ensure_ascii=False, separators=(",", ":"))

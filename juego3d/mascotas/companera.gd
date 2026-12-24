@@ -851,8 +851,10 @@ func _dana(o: Node3D, p: float, a: Dictionary, parte: int) -> void:
 		if de_red: Red.golpe_mascota(str(o.id), final, str(a.id))
 		else:
 			Red.es_de_mascota = true                         # cuenta para derrotarlo, no para el premio al que más pegó
+			Red.mascota_provoca = str(a.id) == "provocacion"
 			o.recibir_golpe(final)
 			Red.es_de_mascota = false
+			Red.mascota_provoca = false
 		dio.emit(str(a.id), o, final)
 	for e in a.get("estados", []):
 		if e.has("parte") and int(e.parte) != parte: continue
@@ -980,20 +982,22 @@ func _canto(cual: String, h: Dictionary) -> void:
 	if h.has("velocidad"): _llega(0.0, 0.0, float(h.velocidad))
 
 
-func _pulso(_n: int) -> void:
+func _pulso(n: int) -> void:
 	if _canta.is_empty(): return
 	var h: Dictionary = _canta.h
-	_llega(float(h.get("cura_s", 0)), float(h.get("mana_s", 0)), float(h.get("velocidad", 0)))
+	_llega(float(h.get("cura_s", 0)), float(h.get("mana_s", 0)), float(h.get("velocidad", 0)), false, n)
 
 
 ## Le llega a cada uno de los que están adentro. A mi dueño se lo doy yo; a los de su grupo se los manda el servidor (mascotas.lua).
-func _llega(cura: float, mana: float, velocidad: float, limpia := false) -> void:
+func _llega(cura: float, mana: float, velocidad: float, limpia := false, n := 0) -> void:
 	var l := _adentro(float(_canta.h.radio))
 	for q in l:
 		_cantos.pulse_at(q.global_position, q)
 		if q == dueno and not ajena: recibe_canto(dueno, cura, mana, velocidad, limpia)
 	if not l.is_empty(): m.suena(StringName("pulso_" + {"canto_verde": "verde", "canto_azul": "azul", "canto_morado": "morado"}[_canta.cual]), 0.5)
-	if not ajena and l.size() > 1: Red.canto_mascota(str(_canta.h.id), l.slice(1).map(func(q: Node) -> String: return str(q.id)), cura, mana, velocidad, limpia)
+	if ajena: return
+	var de_red := l.filter(func(q: Node) -> bool: return q != dueno).map(func(q: Node) -> String: return str(q.id))
+	if not de_red.is_empty(): Red.canto_mascota(str(_canta.h.id), n, de_red)
 
 
 ## Lo que hace un canto en el jugador de este juego.

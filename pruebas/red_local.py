@@ -95,7 +95,7 @@ class Partida:
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp:
         raiz = Path('juego/datos')
-        archivos = [raiz/(k+'.json') for k in 'aventura battleground campamentos equipo forja habilidades mercado monstruos mundo/indice'.split()]
+        archivos = [raiz/(k+'.json') for k in 'aventura battleground campamentos equipo forja habilidades mascotas mercado monstruos mundo/indice'.split()]
         datos = {f.relative_to('juego').as_posix():json.loads(f.read_text(encoding='utf8')) for f in archivos}
         destino = Path(tmp)/'datos.lua'
         destino.write_text('return '+literal(datos), encoding='utf8')
