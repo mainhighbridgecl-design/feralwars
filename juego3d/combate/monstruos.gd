@@ -31,7 +31,7 @@ var _vivos := {}                  # índice del punto -> monstruo
 var _vuelve_en := {}              # índice del punto -> segundos que faltan para reaparecer
 var _renacen := {}                # los que ya cumplieron su espera: al aparecer pueden hacer su entrada (monstruo3d.renacido)
 var _modelos := []                # comunes con esqueleto: pesan más que los de vóxeles, así que se cargan con el mundo (no al cruzarse con el primero)
-var _pesados := {}                # élites y jefes con esqueleto: tipo -> su modelo (null mientras se carga en otro hilo)
+var _pesados := {}                # élites, jefes y los de muchas técnicas: tipo -> su modelo (null mientras se carga en otro hilo)
 var _t := 0.0
 
 
@@ -44,8 +44,8 @@ func _ready() -> void:
 	if d is Dictionary:
 		for m in d.get("monstruos", []):
 			_datos[str(m["id"])] = m
-			if m.has("kit") and str(m["rango"]) == "normal":
-				_modelos.append(load("res://arte3d/monstruos/%s/modelo.glb" % str(m["id"])))
+			if m.has("kit") and not _pesa(m):
+				_modelos.append(load(_ruta_modelo(m)))
 	for ruta in [RUTA_INDICE, RUTA_CAMPAMENTOS]:
 		if not FileAccess.file_exists(ruta):
 			continue
@@ -220,13 +220,23 @@ func _process(delta: float) -> void:
 	_sincronizar(delta)
 
 
+## El archivo del modelo de una ficha: algunos se ven con uno que no lleva su id ("malla" o "modelo"; igual que monstruo3d._id_modelo).
+static func _ruta_modelo(ficha: Dictionary) -> String:
+	return "res://arte3d/monstruos/%s/modelo.glb" % str(ficha.get("malla", ficha.get("modelo", ficha["id"])))
+
+
+## ¿Es de los que se cargan recién al acercarse? Los élites y jefes, y los que pelean con una tabla de técnicas aunque sean comunes.
+static func _pesa(ficha: Dictionary) -> bool:
+	return ficha.has("kit") and (str(ficha["rango"]) != "normal" or str(Monstruo.KITS.get(ficha["kit"], "")).ends_with("criatura_tecnica.gd"))
+
+
 ## Los élites y jefes con esqueleto pesan más: su modelo se va cargando en otro hilo mientras el jugador se acerca, para que no haya un tirón
 ## cuando aparecen. Queda cargado hasta salir del mundo.
 func _adelantar(tipo: String) -> void:
 	var ficha: Dictionary = _datos[tipo]
-	if ficha.has("kit") and str(ficha["rango"]) != "normal" and not _pesados.has(tipo):
+	if _pesa(ficha) and not _pesados.has(tipo):
 		_pesados[tipo] = null
-		ResourceLoader.load_threaded_request("res://arte3d/monstruos/%s/modelo.glb" % tipo)
+		ResourceLoader.load_threaded_request(_ruta_modelo(ficha))
 
 
 func _aparecer(idx: int) -> void:
@@ -242,7 +252,7 @@ func _aparecer(idx: int) -> void:
 	add_child(m)
 	var ficha: Dictionary = _datos[str(p["tipo"])]
 	if _pesados.has(ficha.id) and _pesados[ficha.id] == null:
-		_pesados[ficha.id] = ResourceLoader.load_threaded_get("res://arte3d/monstruos/%s/modelo.glb" % str(ficha.id))
+		_pesados[ficha.id] = ResourceLoader.load_threaded_get(_ruta_modelo(ficha))
 	if p.has("clima"):
 		ficha = ficha.duplicate()
 		ficha["modelo"] = ficha.get("modelo",ficha.id)

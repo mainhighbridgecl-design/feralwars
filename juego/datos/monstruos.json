@@ -177,7 +177,7 @@
   },
   {
    "id": "sapo",
-   "nombre": "Sapo",
+   "nombre": "Sapo Ninja",
    "zona": "pantano",
    "zonas": [
     "pantano",
@@ -186,12 +186,16 @@
    "nivel": 15,
    "rango": "normal",
    "agresivo": true,
-   "velocidad": 2.0,
-   "alto": 0.542,
-   "radio": 0.312,
-   "alcance": 1.21,
+   "velocidad": 2.6,
+   "alto": 1.5,
+   "radio": 0.5,
+   "alcance": 1.75,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "escala": 1.45,
+   "impulso": 14.0,
+   "kit": "sapo_ninja",
+   "malla": "sapo_ninja",
    "vida": 1170,
    "ataque": 100,
    "exp": 335
@@ -1161,7 +1165,7 @@
   },
   {
    "id": "lince_salvaje",
-   "nombre": "Lince salvaje",
+   "nombre": "Lince Comando",
    "zona": "bosque",
    "zonas": [
     "bosque",
@@ -1171,14 +1175,15 @@
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 3.2,
-   "alto": 2.325,
-   "radio": 1.324,
-   "alcance": 2.22,
+   "alto": 2.25,
+   "radio": 0.6,
+   "alcance": 1.9,
    "enfriamiento": 2.0,
    "reaparece": 120,
-   "escala": 1.55,
-   "cuadros": true,
-   "especial": "salto",
+   "escala": 1.4,
+   "impulso": 14.0,
+   "kit": "lince_comando",
+   "malla": "lince_comando",
    "vida": 3840,
    "ataque": 107,
    "exp": 1252
@@ -1800,6 +1805,31 @@
    "vida": 50680,
    "ataque": 527,
    "exp": 42400
+  },
+  {
+   "id": "halcon_piloto",
+   "zona": "bosque",
+   "zonas": [
+    "bosque",
+    "p_prado"
+   ],
+   "nivel": 11,
+   "rango": "normal",
+   "nombre": "Halcón Piloto",
+   "agresivo": true,
+   "velocidad": 3.0,
+   "alto": 1.75,
+   "radio": 0.5,
+   "alcance": 1.8,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "escala": 1.35,
+   "impulso": 14.0,
+   "kit": "halcon_piloto",
+   "malla": "halcon_piloto",
+   "vida": 890,
+   "ataque": 76,
+   "exp": 225
   }
  ]
 }

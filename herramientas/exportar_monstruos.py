@@ -45,7 +45,7 @@ MONSTRUOS = [
     ("rata_granero", "Rata de granero", md.rata_granero, "pueblo", 8, "normal", True, 2.6),
     ("mapache", "Mapache Chatarrero", md.mapache, "pueblo", 12, "normal", True, 2.4),
     ("gallo_bravo", "Gallo bravo", md.gallo_bravo, "pueblo", 15, "minijefe", True, 2.6),
-    ("sapo", "Sapo", md.sapo, "pantano", 15, "normal", True, 2.0),
+    ("sapo", "Sapo Ninja", md.sapo, "pantano", 15, "normal", True, 2.0),
     ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 17, "normal", True, 3.0),
     ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 18, "normal", True, 1.2),
     ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 19, "jefe", True, 2.0),
@@ -143,6 +143,25 @@ ESPECIAL = {"lince_salvaje": "salto", "lobo_alfa": "aullido", "jabali_bravo": "e
 FACETADOS = [
     ("leon_alba", "León del Alba", "c_desierto", 50, "jefe", 3.8, 5.0, 1.3, 2.9, 20.0),     # leon_alba_juego.py · leon_alba.gd
 ]
+
+# Los que pelean con una tabla de técnicas (juego/datos/ataques_monstruos.json, de herramientas/ataques_monstruos.py; los mueve criatura_tecnica.gd).
+# De la ficha de esa tabla salen su nombre, tamaño, velocidad e impulso. El Sapo Ninja y el Lince Comando reemplazan a dos de antes sin cambiarles el
+# id: conservan sus campamentos, lo que sueltan y su carta, y el modelo viejo sigue sirviendo al Sapo venenoso y a la montura.
+TECNICOS = {"sapo": "sapo_ninja", "lince_salvaje": "lince_comando"}
+# Los que no estaban: id, zona. En el mapa van solo donde dice SUELTOS (campamentos.py).
+TECNICOS_NUEVOS = [("halcon_piloto", "bosque")]                                    # el compañero de aire del lince, en su campamento
+
+
+def tecnico(d, cual):
+    f = json.load(open(os.path.join(RAIZ, "juego", "datos", "ataques_monstruos.json"), encoding="utf-8"))[cual]["ficha"]
+    assert not d or (d["nivel"], d["rango"]) == (f["nivel"], f["rango"]), "la tabla de %s está hecha para otro nivel o rango" % cual
+    for k in ("cuadros", "especial"):
+        d.pop(k, None)
+    for k in ("nombre", "nivel", "rango", "agresivo", "velocidad", "alto", "radio", "alcance", "enfriamiento", "reaparece", "escala", "impulso"):
+        d[k] = f[k]
+    d["kit"] = d["malla"] = cual
+    return d
+
 
 # cuánto pesa cada rango sobre la base del nivel
 MULT = {"normal": (1.0, 1.0, 1.0), "minijefe": (4.0, 1.3, 5.0), "jefe": (14.0, 1.7, 20.0)}
@@ -264,6 +283,16 @@ def main():
              "velocidad": vel, "alto": alto, "radio": radio, "alcance": alcance, "enfriamiento": 1.6 if rango == "normal" else 2.0,
              "reaparece": REAPARECE[rango], "kit": mid, "impulso": impulso}
         d.update(stats(nivel, rango))
+        datos.append(d)
+    for d in datos:
+        if d["id"] in TECNICOS:
+            st = {k: d.pop(k) for k in ("vida", "ataque", "exp")}
+            tecnico(d, TECNICOS[d["id"]]).update(st)
+    for (mid, zona) in TECNICOS_NUEVOS:
+        d = {"id": mid, "zona": zona, "zonas": [zona, EQUIVALENTE[zona]]}
+        f = json.load(open(os.path.join(RAIZ, "juego", "datos", "ataques_monstruos.json"), encoding="utf-8"))[mid]["ficha"]
+        d.update(nivel=f["nivel"], rango=f["rango"])
+        tecnico(d, mid).update(stats(d["nivel"], d["rango"]))
         datos.append(d)
     ruta = os.path.join(RAIZ, "juego", "datos", "monstruos.json")
     with open(ruta, "w", encoding="utf-8") as f:

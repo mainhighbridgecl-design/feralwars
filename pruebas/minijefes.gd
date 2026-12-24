@@ -1,5 +1,5 @@
 extends Node3D
-## Prueba de los minijefes de las monturas (lince salvaje, lobo alfa, jabalí bravo) en un prado plano:
+## Prueba de los minijefes de las monturas (lobo alfa y jabalí bravo; el lince es ahora el Lince Comando, ver tecnicas.gd) en un prado plano:
 ## caminan con sus poses, atacan (pose de carga y golpe) y hacen su especial (salto, aullido, embestida).
 ## Con FOTOGRAMAS=<carpeta> guarda cuadros PNG para mirar la animación.
 ## xvfb-run godot --path . --fixed-fps 30 res://pruebas/minijefes.tscn
@@ -55,13 +55,13 @@ func _ready() -> void:
 	var fichas := {}
 	for f in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos:
 		fichas[f.id] = f
-	for id in ["lince_salvaje", "lobo_alfa", "jabali_bravo"]:
+	for id in ["lobo_alfa", "jabali_bravo"]:
 		await _probar(fichas[id])
 	if fallos > 0:
 		print("FALLARON %d comprobaciones" % fallos)
 		get_tree().quit(1)
 		return
-	print("OK minijefes: poses al caminar, carga y golpe, salto, aullido con furia y embestida")
+	print("OK minijefes: poses al caminar, carga y golpe, aullido con furia y embestida")
 	get_tree().quit()
 
 

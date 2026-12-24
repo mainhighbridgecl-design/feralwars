@@ -29,7 +29,10 @@ const TODOS := {
 	"mapache": [["resorterazo", "rueda", "aleta", "lluvia"], 1.3],
 	"gaviota": [["grito", "bandada", "picada"], 1.4],
 	"leon_alba": [["rugido", "mordida", "coletazo", "salto", "embestida", "lanzas", "mirada", "caida", "aparta"], 2.6],
-	"lince_salvaje": [["salto"], 4.5], "jabali_bravo": [["embestida"], 4.0], "lobo_alfa": [["aullido"], 3.0], "aguila_cumbres": [["picado"], 4.5],
+	"sapo": [["triple_corte", "patada_giratoria", "corte_fantasma", "caida", "bumeran", "rueda", "torbellino", "lluvia", "kunai", "emboscada", "clones", "lenguetazo", "niebla", "croac", "sustitucion", "invocacion"], 2.0],
+	"lince_salvaje": [["combo", "baja_y_alta", "frontal", "codo", "defensa", "rodillazos", "cadera", "guadana", "llave", "barrida", "rodeado", "tacle", "salto", "furia"], 2.0],
+	"halcon_piloto": [["garras", "aletazos", "picoteo", "rafaga", "teledirigida", "picada", "desde_el_sol", "rasante", "tirabuzon", "frenada", "rizo", "agarra", "vendaval", "cabezazo", "tonel", "cortina", "eyeccion", "barrera"], 2.0],
+	"jabali_bravo": [["embestida"], 4.0], "lobo_alfa": [["aullido"], 3.0], "aguila_cumbres": [["picado"], 4.5],
 	"hiena_carronera": [["risa"], 3.0], "armadillo_acorazado": [["rodar"], 4.0], "cangrejo_ermitano": [["caparazon"], 2.5], "pantera_selva": [["acecho"], 5.0],
 	"cristaracnido": [["salto", "tiro"], 4.5], "golem_glaciar": [["embestida", "tiro"], 4.0], "vigia_sin_rostro": [["aullido", "tiro"], 4.0],
 	"ojo_abismo": [["aullido", "tiro"], 4.0], "golem_abismal": [["embestida", "tiro"], 4.0], "engendro_velo": [["salto", "tiro"], 4.5],
@@ -318,7 +321,7 @@ func _calmar() -> void:
 			continue
 		m._enfriamiento = 9999.0
 		if m._kit != null:
-			for v in ["_pausa", "_vuela_en", "_trampa", "_respira_aire", "_prox_contra", "_prox_cubre", "_descanso", "_prox_clase"]:
+			for v in ["_pausa", "_vuela_en", "_trampa", "_respira_aire", "_prox_contra", "_prox_cubre", "_descanso", "_prox_clase", "_respira"]:
 				if m._kit.get(v) != null:
 					m._kit.set(v, 9999.0)
 		elif m._especial != null and m._especial._fase == "":
@@ -654,6 +657,8 @@ func _uno(id: String, a: String) -> void:
 	var d := float(TODOS[id][1])
 	if a in LEJOS and kit != null:
 		d = 5.0 if id in ["leon_alba", "cangrejo_gigante"] else 4.0
+	if kit != null and kit.get("tabla") is Dictionary:       # los de técnicas: cada una desde el medio de lo que alcanza
+		d = clampf(lerpf(float(kit.ataques[a]["de"]), float(kit.ataques[a]["hasta"]), 0.5), 1.3, 5.5)
 	for j in juegos:                                        # todos a su lugar, sin perder lo que lleva hecho (volando, serio...)
 		j.m.global_position = Vector3(0, j.m.global_position.y, 0)
 		j.m.destino_red = j.m.global_position
@@ -687,7 +692,10 @@ func _uno(id: String, a: String) -> void:
 			var h := _haciendo(j.m)
 			if h != "" and (fue[j.n].is_empty() or fue[j.n][-1] != h):
 				fue[j.n].append(h)
-			camino[j.n].append([t, j.m.global_position])
+			var c: Vector3 = j.m.global_position            # donde se lo ve: en algunos ataques el clip lleva el cuerpo más allá de su lugar
+			if kit != null and kit.has_method("_corrido") and kit.ocupado():
+				c += j.m._kit._corrido()
+			camino[j.n].append([t, c])
 		if demora < 0.0 and not fue[1].is_empty():
 			demora = t
 		quieto = quieto + dt if _haciendo(j0.m) == "" and _haciendo(j1.m) == "" else 0.0
@@ -729,7 +737,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "oso_nieves": "osa", "gaviota": "bandada"}.get(id, "lluvia")
+	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "oso_nieves": "osa", "gaviota": "bandada", "lince_salvaje": "furia", "halcon_piloto": "barrera"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())

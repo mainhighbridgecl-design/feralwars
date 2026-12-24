@@ -5785,6 +5785,26 @@
    "tipo": "cangrejo_gigante",
    "x": 2125.5,
    "z": 499.5
+  },
+  {
+   "tipo": "halcon_piloto",
+   "x": 312.5,
+   "z": 436.5
+  },
+  {
+   "tipo": "halcon_piloto",
+   "x": 307.5,
+   "z": 430.5
+  },
+  {
+   "tipo": "halcon_piloto",
+   "x": 2182.5,
+   "z": 542.5
+  },
+  {
+   "tipo": "halcon_piloto",
+   "x": 2180.5,
+   "z": 548.5
   }
  ]
 }

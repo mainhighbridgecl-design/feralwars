@@ -56,7 +56,7 @@ func _ready():
 			m.mundo = sala
 			m.esperando_red = true
 			m.set_process(false)
-			m.preparar(fichas[["sapo","cuervo","rata_granero"][i%3]],Vector3((i%6-2.5)*2.25,0,(floori(i/6.0)-2.5)*2.25))
+			m.preparar(fichas[["erizo","cuervo","rata_granero"][i%3]],Vector3((i%6-2.5)*2.25,0,(floori(i/6.0)-2.5)*2.25))
 		print("Grupo us y bytes al crear ",[Time.get_ticks_usec()-inicio,OS.get_static_memory_usage()-mem])
 		for m in grupo.get_children():
 			assert(m._pivote.get_child_count()==1)
