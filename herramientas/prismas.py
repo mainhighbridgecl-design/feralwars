@@ -526,7 +526,7 @@ class Modelo:
         más livianas para cuando está lejos (peso 0 = esa pieza no va; más de 1 = conserva más detalle); ralear = (giro en radianes, lugar en
         bloques, escala), o una función pieza -> eso: borra las claves de animación que sobran, sin apartarse más que eso (y las de un efecto mientras no
         se ve). efectos = (triángulos, {pieza: peso}, tono): aligera también la malla de los efectos. velos: lo que deja ver a través (materiales con alfa) va
-        en otra malla, «PielVelos», con su color y su alfa tal cual (juego3d/materiales/velo.gdshader); si no, sale opaco. entera = lo mismo que efectos, pero para la malla de cerca («Piel»)."""
+        en otra malla, «PielVelos», con su color y su alfa tal cual (juego3d/materiales/velo_elite.gdshader); si no, sale opaco. entera = lo mismo que efectos, pero para la malla de cerca («Piel»)."""
         orden = [n for n in s.orden if n not in fuera]; ix = {n: i for i, n in enumerate(orden)}; lin = lambda c: np.asarray(c, float); srgb = lambda c: np.where(lin(c) <= .0031308, lin(c)*12.92, 1.055*np.maximum(lin(c), 1e-9)**(1/2.4) - .055)
         def armar(NN, velo=False):
             P, N, C, J, I = [], [], [], [], []

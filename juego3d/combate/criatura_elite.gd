@@ -13,7 +13,7 @@ extends "res://juego3d/combate/criatura_comun.gd"
 
 const Globo := preload("res://juego3d/combate/globo_texto.gd")
 const Marca := preload("res://juego3d/combate/marca_piso.gd")
-const VELO := preload("res://juego3d/materiales/velo.gdshader")
+const VELO := preload("res://juego3d/materiales/velo_elite.gdshader")
 const ROJO := Color(1.0, 0.30, 0.18, 0.95)
 
 # --- lo que define a cada uno (se llena en _init)

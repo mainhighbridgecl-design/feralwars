@@ -23,11 +23,13 @@ const TODOS := {
 	"raton_ladron": [["trampa", "bomba"], 1.2],
 	"buho": [["luna", "tres", "murcielagos", "mordisco", "paginas", "picada", "eclipse", "esfuma", "furia", "despega", "rasante", "lanza", "plumas", "rayo", "bombazo", "estrellas", "aterriza"], 3.0],
 	"oso_nieves": [["palmadas", "embestida", "panzazo", "engana", "llave", "losa", "roca", "montanazo", "puas", "avalancha", "sal", "aplauso", "ventisca", "abanico", "aurora", "osa", "rabieta"], 1.6],
+	"cocodrilo": [["mordida", "coletazo", "tunda", "sapazo", "giro", "panzazo", "ira", "fauces", "luciernagas", "burbuja", "marea", "sapos", "corona"], 2.6],
 	"cangrejo": [["combo", "pendulo", "contra", "cubre", "aparta", "arpon", "perla", "fuego"], 1.4],
 	"cangrejo_gigante": [["pulgada", "combo", "aparta", "arpon", "perla", "serio", "fuego", "pendulo", "arpon", "cubre", "contra"], 2.2],
 	"ardilla_bellotera": [["resorterazo", "rafaga", "coletazo", "rueda", "lluvia", "aleta", "voltereta", "escudo", "caida"], 1.3],
 	"mapache": [["resorterazo", "rueda", "aleta", "lluvia"], 1.3],
 	"gaviota": [["grito", "bandada", "picada"], 1.4],
+	"pulpo": [["abanico", "cachetadas", "pirueta", "andanada", "look", "falda", "peinazo", "espejazo", "devuelve", "salon", "beso", "hipnosis", "perfume", "autografo", "reflejos", "ovacion", "berrinche"], 2.4],
 	"leon_alba": [["rugido", "mordida", "coletazo", "salto", "embestida", "lanzas", "mirada", "caida", "aparta"], 2.6],
 	"erizo": [["alfileres", "bola", "erizarse"], 1.2],
 	"gallo_bravo": [["escudazo", "doble", "patada", "espolonazo", "jabalina", "volador", "lluvia", "falange", "testudo", "furia", "canto"], 2.4],
@@ -401,6 +403,8 @@ const SE_LLAMA := {
 	"oveja": "Disfraz de oveja", "soplare": "¡Soplaré y soplaré!",
 	"escudazo": "Escudazo", "doble": "Doble estocada", "patada": "¡Este es mi corral!", "espolonazo": "Espolonazo", "jabalina": "Jabalina", "volador": "Escudo volador",
 	"alfileres": "Alfileres", "bola": "Bola de púas", "erizarse": "Se eriza", "falange": "La falange", "testudo": "La tortuga", "canto": "El canto del alba",
+	"tunda": "Tunda", "sapazo": "Golf con el sapo", "giro": "Giro de la muerte", "panzazo": "Panzazo", "ira": "Rabieta real", "fauces": "Fauces de barro",
+	"luciernagas": "Luciérnagas", "burbuja": "Burbuja", "marea": "Ola de barro", "sapos": "Lluvia de sapos", "corona": "Corona gigante",
 }
 
 
@@ -735,7 +739,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola", "oso_nieves": "osa", "gaviota": "bandada"}.get(id, "lluvia")
+	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola", "oso_nieves": "osa", "gaviota": "bandada", "pulpo": "ovacion", "cocodrilo": "fauces"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())

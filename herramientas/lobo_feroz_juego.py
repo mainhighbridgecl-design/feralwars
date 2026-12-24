@@ -4,7 +4,7 @@ el id sigue siendo lobo_alfa, así la gente no pierde cartas ni misiones.
     python3 herramientas/lobo_feroz_juego.py [salida.glb] [--horno=/tmp/lobo.pkl]      hornea todo (minuto y medio) o lo toma ya horneado
 
 El modelo se diseña en lobo_feroz.py y los archivos que él llama, se anima en lobo_feroz_clips.py y lobo_feroz_pelea.py, y sus sonidos salen de
-lobo_feroz_sonidos.py --juego. Lo mueve y le pone los ataques juego3d/combate/lobo_feroz.gd; lo pintan facetado.gdshader y velo.gdshader.
+lobo_feroz_sonidos.py --juego. Lo mueve y le pone los ataques juego3d/combate/lobo_feroz.gd; lo pintan facetado.gdshader y velo_elite.gdshader.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
