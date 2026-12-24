@@ -209,7 +209,7 @@ func _parejo(c: Vector3, r: int) -> int:
 
 # ------------------------------------------------------------------ película: los tres en su zona, con el repartidor del juego
 
-const G := [212.0, 262.0, 225.0, 210.0, 292.0, 330.0, 300.0]      # hacia qué lado se filma cada cosa (los buscó EXPLORA=1)
+const G := [350.0, 384.0, 225.0, 210.0, 292.0, 330.0, 300.0]      # hacia qué lado se filma cada cosa (los buscó EXPLORA=1)
 
 var _pega_en := 0.0
 var _da_en := -1.0
@@ -237,6 +237,25 @@ func _pelicula() -> void:
 func _titulo(a: String, b: String) -> void:
 	rotulo.text = a
 	detalle.text = b
+
+
+var _dista := 9.0
+
+## Como la cámara del juego: si un árbol o el cerro tapan la pelea, se acerca.
+func _mirar(foco: Vector3, giro: float, altura: float, d: float) -> void:
+	var hacia := Vector3(sin(giro) * cos(altura), sin(altura), cos(giro) * cos(altura))
+	var libre := d
+	for c in [Vector3.ZERO, Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0), Vector3(0, 0.4, 0)]:
+		var q := PhysicsRayQueryParameters3D.create(foco + Vector3.UP * 0.4, foco + hacia * (d + 0.5) + Basis(Vector3.UP, giro) * c)
+		q.exclude = [(actor as CollisionObject3D).get_rid()] if (actor as Node) is CollisionObject3D else []
+		for o in (rep._vivos.values() if is_instance_valid(rep) else []):
+			if is_instance_valid(o) and (o as Node) is CollisionObject3D:
+				q.exclude += [(o as CollisionObject3D).get_rid()]
+		var h := get_world_3d().direct_space_state.intersect_ray(q)
+		if not h.is_empty():
+			libre = minf(libre, maxf(2.4, foco.distance_to(h["position"]) - 0.5))
+	_dista = libre if libre < _dista else lerpf(_dista, libre, 0.05)
+	super(foco, giro, altura, minf(_dista, d))
 
 
 func _elige(o: Node3D) -> void:
@@ -341,6 +360,15 @@ func _tranquilos(quienes: Array) -> void:
 		o.datos.agresivo = false
 
 
+## Los que taparían la toma: se guardan un momento.
+func _esconde(quienes: Array) -> void:
+	for o in quienes:
+		o.hide()
+		o._nombre.hide()
+		o._barra.hide()
+		o.process_mode = Node.PROCESS_MODE_DISABLED
+
+
 func _medio(quienes: Array) -> Vector3:
 	var r := Vector3.ZERO
 	for o in quienes:
@@ -374,7 +402,7 @@ func _bosque() -> void:
 	var l: Node3D = _los("lince_salvaje")[0]
 	_elige(l)
 	_titulo("El campamento del lince", "Un Lince Comando y dos Halcones Piloto, en cada isla")
-	await _presenta([l] + _los("halcon_piloto"), ["Armonica", "Lentes_de_aviador", "Saludo"], 4.6, G[0], G[1], 0.36, 9.0, 7.4)
+	await _presenta([l] + _los("halcon_piloto"), ["Armonica", "Lentes_de_aviador", "Saludo"], 4.8, G[0], G[1], 0.34, 8.6, 6.6)
 	_titulo("Lince Comando · Nv 12", "Minijefe: entra en el lugar del lince antiguo")
 	_tranquilos(_los("halcon_piloto"))
 	await _pelea_de(l, 5.0, G[2], 8.0, [74.0, 13.0, 7.4], 6.0)
@@ -383,7 +411,7 @@ func _bosque() -> void:
 func _halcon() -> void:
 	await _repartir(_puntos_de("halcon_piloto")[2], 26.0)
 	_titulo("Halcón Piloto · Nv 11", "Enemigo normal: cuida el campamento del lince")
-	_tranquilos(_los("lince_salvaje"))
+	_esconde(_los("lince_salvaje"))
 	await _pelea_de(_los("halcon_piloto")[0], 5.4, G[3], 7.0, [-70.0, 13.0, 8.0], 5.0)
 
 
@@ -400,7 +428,7 @@ func _pantano(donde: Vector3) -> void:
 func _cae() -> void:
 	await _repartir(_puntos_de("lince_salvaje")[1], 26.0)
 	var l: Node3D = _los("lince_salvaje")[0]
-	_tranquilos(_los("halcon_piloto"))
+	_esconde(_los("halcon_piloto"))
 	_frente_a(l, 2.0, G[2])
 	_titulo("Al caer", "Suelta lo mismo que el lince antiguo")
 	l.vida = l.vida_max * 0.05
