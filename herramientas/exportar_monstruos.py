@@ -51,7 +51,7 @@ MONSTRUOS = [
     ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 19, "jefe", True, 2.0),
     ("cangrejo", "Cangrejo boxeador", md.cangrejo, "puerto", 13, "normal", True, 2.2),
     ("gaviota", "Gaviota chillona", md.gaviota, "puerto", 15, "normal", True, 3.0),
-    ("pulpo", "Pulpo", md.pulpo, "puerto", 17, "jefe", True, 1.8),
+    ("pulpo", "Pulpo vanidoso", md.pulpo, "puerto", 17, "jefe", True, 1.8),
     ("cabra_montes", "Cabra montés", md.cabra_montes, "montana", 17, "normal", True, 2.8),
     ("oso_nieves", "Oso forzudo", md.oso_nieves, "montana", 19, "normal", True, 2.2),
     ("dragon_esmeralda", "Dragón Esmeralda", None, "montana", 20, "jefe", True, 2.0),
@@ -70,6 +70,7 @@ CON_KIT = {
     "mapache": (1.15, 0.42, 9.0),                           # herramientas/mapache_juego.py (Mapache Chatarrero; lo mueve ardilla_bellotera.gd)
     "buho": (2.75, 0.6, 9.0, 2.1),                          # herramientas/buho_hechicero_juego.py (el Búho hechicero, primer élite)
     "cangrejo": (1.3, 0.45, 9.0),                           # herramientas/cangrejo_juego.py (Cangrejo boxeador)
+    "pulpo": (2.9, 0.8, 9.0, 1.9),                          # herramientas/pulpo_juego.py (Pulpo vanidoso; el alto cuenta la peluca con su velero)
     "oso_nieves": (1.72, 0.625, 9.0),                       # herramientas/oso_juego.py (Oso forzudo; lo mueve oso_forzudo.gd)
     "gaviota": (1.06, 0.45, 9.0),                           # herramientas/gaviota_juego.py (Gaviota chillona)
 }

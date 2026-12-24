@@ -307,7 +307,7 @@
   },
   {
    "id": "pulpo",
-   "nombre": "Pulpo",
+   "nombre": "Pulpo vanidoso",
    "zona": "puerto",
    "zonas": [
     "puerto",
@@ -317,11 +317,13 @@
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 1.8,
-   "alto": 2.083,
-   "radio": 0.792,
-   "alcance": 1.69,
+   "alto": 2.9,
+   "radio": 0.8,
+   "alcance": 1.9,
    "enfriamiento": 2.0,
    "reaparece": 600,
+   "impulso": 9.0,
+   "kit": "pulpo",
    "vida": 18340,
    "ataque": 190,
    "exp": 7948

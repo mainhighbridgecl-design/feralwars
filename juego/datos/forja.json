@@ -20983,7 +20983,7 @@
    "id": "carta_pulpo",
    "tipo": "carta",
    "monstruo": "pulpo",
-   "nombre": "Carta de Pulpo",
+   "nombre": "Carta de Pulpo vanidoso",
    "tramo": 2,
    "nivel": 17,
    "rango": "jefe",
@@ -21797,7 +21797,7 @@
    "monstruo": "pulpo",
    "tramo": 2,
    "color": "#7a5cc2",
-   "texto": "Material de montura. Lo suelta Pulpo."
+   "texto": "Material de montura. Lo suelta Pulpo vanidoso."
   },
   {
    "id": "mon_escama_cocodrilo",
