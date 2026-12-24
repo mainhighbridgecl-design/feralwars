@@ -108,6 +108,11 @@ func _recibir(m: Dictionary) -> void:
 	if op != 72 and op != 73 and op != 75 and op != 78 and op != 81 and op != 83 and op != 85 and op != 87:
 		super._recibir(m)
 		return
+	if op == 87:                                             # cuáles tengo llega pegado a la entrada, antes de que en_mundo valga
+		var suyo = JSON.parse_string(Marshalls.base64_to_utf8(str(md.get("data", "")))) if str(md.get("match_id", "")) == partida_id else null
+		if suyo is Dictionary:
+			_de_mascotas(suyo)
+		return
 	if str(md.get("match_id", "")) != partida_id or en_batalla or not en_mundo:
 		return
 	var datos = JSON.parse_string(Marshalls.base64_to_utf8(str(md.get("data", ""))))
@@ -125,8 +130,6 @@ func _recibir(m: Dictionary) -> void:
 			fauna.emit(datos)
 		elif op == 85:
 			acto_fauna.emit(datos)
-		elif op == 87:
-			_de_mascotas(datos)
 		else:
 			premio_fauna.emit(datos)
 

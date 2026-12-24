@@ -216,6 +216,7 @@ func _comprobar() -> void:
 		print("== ", id)
 		await _una(id)
 	if solo == "" or solo.contains("otros"): await _otros()
+	if solo.contains("bichos"): await _bichos()
 	print("%d fallos" % fallos)
 
 
@@ -331,6 +332,59 @@ func _una(id: String) -> void:
 	p.y = juego.mundo.superficie(Vector2i(p.x, p.z))
 	j.colocar(p)
 	await _segundos(1.5)
+
+
+## Contra cada monstruo del juego: que ninguno se confunda cuando Bastionte lo provoca, y que las cinco puedan con todos (los errores salen en rojo).
+func _bichos() -> void:
+	print("== contra cada monstruo")
+	for o in _vivos(): o.queue_free()
+	ma.monstruos.set_process(false)
+	var todos: Array = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos
+	var con := OS.get_environment("CUAL")
+	var k := 0
+	for d in todos:
+		if con != "" and str(d.id) != con: continue
+		var p := LUGAR
+		p.y = juego.mundo.superficie(Vector2i(floori(p.x), floori(p.z)))
+		j.colocar(p)
+		var o = preload("res://juego3d/combate/monstruo3d.gd").new()
+		o.mundo = juego.mundo
+		o.jugador = j
+		o.capa = ma.monstruos.capa
+		ma.monstruos.add_child(o)
+		var f: Dictionary = d.duplicate()
+		o.preparar(f, Vector3(p.x + 3.5, juego.mundo.superficie(Vector2i(floori(p.x + 3.5), floori(p.z))), p.z))
+		o.vida_max = 9000000.0
+		o.vida = 9000000.0
+		var linea := "%s (%s)" % [d.id, d.get("rango", "normal")]
+		if str(d.get("rango", "normal")) == "normal" or not d.has("kit"):
+			var c = await _lleva("bastionte")
+			o._empezar_caza()
+			c.contra(o)
+			c._ultimo = o
+			c._ultimo_hasta = 1e9
+			await _segundos(1.0, func(_dt: float) -> void: _pelea(o))
+			var cuantos := [0, 0.0]
+			c._espera["provocacion"] = 99.0
+			c._protege({"id": "provocacion", "radio": 9.0, "dura": 12.0, "aguante": 1000000})
+			var antes: float = c._aguanta
+			await _segundos(12.0, func(dt: float) -> void:
+				_pelea(o)
+				if is_instance_valid(o) and o.jugador == c._senuelo: cuantos[1] += dt)
+			linea += " · provocado %.0f s, le quitó %.0f a Bastionte" % [cuantos[1], antes - c._aguanta]
+			c._aguanta = 0.0
+			await _segundos(1.0)
+			if is_instance_valid(o) and o.jugador != j: linea += " · FALLA: no volvió con su dueño"
+		var id := TODAS[k % 5] if OS.get_environment("CON") == "" else OS.get_environment("CON")
+		k += 1
+		await _lleva(id)
+		await _segundos(9.0, func(_dt: float) -> void: _pelea(o))
+		var suma := 0
+		for q in golpes: suma += golpes[q][1]
+		print("  ", linea, " · ", id, " ", suma)
+		if suma == 0 and is_instance_valid(o): print("     estado %s a %.1f de su dueño · presa %s · clip %s · trabada %.1f · monstruo en %s y %.1f · objetivo %s" % [o._estado, o.global_position.distance_to(j.global_position), str(ma.mia.presa), ma.mia._clip(), ma.mia._trabada, str(o.global_position.snapped(Vector3.ONE * 0.1)), o.radio, str(o.is_in_group("objetivo_combate"))])
+		if is_instance_valid(o): o.queue_free()
+		await _segundos(0.2)
 
 
 ## Lo que en línea hace sincronia.gd: los otros jugadores, por su id.

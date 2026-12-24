@@ -2,6 +2,9 @@ extends Label
 ## Separa impactos próximos sin usar el generador aleatorio de combate.
 const DURACION := 0.86
 
+## Mientras tenga color, los números salen así y más chicos: son los golpes de la mascota (juego3d/mascotas/companera.gd).
+static var de_mascota := Color(0, 0, 0, 0)
+
 static func crear(padre: Node, posicion: Vector2, valor: int, fuerte := false) -> void:
 	if valor<=0 or not is_instance_valid(padre) or not padre.is_inside_tree():
 		return
@@ -24,8 +27,9 @@ static func crear(padre: Node, posicion: Vector2, valor: int, fuerte := false) -
 func empezar(origen: Vector2, fuerte := false, carril := 0) -> void:
 	z_index = 4000
 	mouse_filter = MOUSE_FILTER_IGNORE
-	add_theme_font_size_override("font_size",58 if fuerte else 45)
-	add_theme_color_override("font_color",Color("ffcf62") if fuerte else Color("fff9e7"))
+	var suya := de_mascota.a > 0.0
+	add_theme_font_size_override("font_size",(46 if fuerte else 36) if suya else (58 if fuerte else 45))
+	add_theme_color_override("font_color",de_mascota if suya else (Color("ffcf62") if fuerte else Color("fff9e7")))
 	add_theme_color_override("font_outline_color",Color("1c1023"))
 	add_theme_constant_override("outline_size",10)
 	add_theme_color_override("font_shadow_color",Color("160e2080"))

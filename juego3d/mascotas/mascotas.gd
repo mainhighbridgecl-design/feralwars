@@ -208,7 +208,7 @@ func _canto_recibido(d: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ decir por la red contra quién
-func _a_texto(o: Node3D) -> String:
+func _a_texto(o: Variant) -> String:
 	if not is_instance_valid(o): return ""
 	if o.has_method("es_jugador_red") and o.es_jugador_red(): return "j" + str(o.id)
 	var i: Variant = o.get("indice_red")

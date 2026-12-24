@@ -12,6 +12,7 @@ signal empezo(ataque: String, contra: Node3D)
 
 const Catalogo := preload("catalogo.gd")
 const Elementos := preload("res://juego3d/combate/elementos.gd")
+const Numero := preload("res://juego/combate/numero_flotante.gd")
 const RUTA_CANTOS := "res://juego3d/mascotas/lumisan/cantos/cantos.gd"
 ## Las animaciones en que está atacando.
 const ATACANDO := {
@@ -86,7 +87,6 @@ var _duerme := false
 var _era_ko := false
 var _ultimo_control := {}                                   # jugador -> cuándo lo controló por última vez
 var _calidad := 0
-var _t_ajena := 0.0
 # Bastionte
 var _senuelo: Senuelo = null
 var _provocados: Array = []                                 # [monstruo, hasta]
@@ -129,6 +129,9 @@ class Senuelo extends Node3D:
 
 	func recibir_danio(n: int, quien: Node = null) -> void:
 		if is_instance_valid(de): de.aguanta_golpe(n, quien)
+
+	## No le entra ningún estado: a Bastionte no lo tumban, no lo congelan ni se lo llevan (estados.gd lo pregunta).
+	func mult_duracion_estado(_tipo: String) -> float: return 0.0
 
 
 static func radio_de(o: Node) -> float:
@@ -245,6 +248,7 @@ func _process(dt: float) -> void:
 	_golpazo = maxf(0.0, _golpazo - dt)
 	guarda(_debe_guardarse())
 	if guardada: return
+	if m.enemigo != null and not is_instance_valid(presa): _suelta_presa()      # desapareció del mundo de un cuadro a otro
 	_t_piso -= dt
 	if _t_piso <= 0.0: _mira_el_piso()
 	for b in _blancos.values(): b.pon()
@@ -852,7 +856,9 @@ func _dana(o: Node3D, p: float, a: Dictionary, parte: int) -> void:
 		else:
 			Red.es_de_mascota = true                         # cuenta para derrotarlo, no para el premio al que más pegó
 			Red.mascota_provoca = str(a.id) == "provocacion"
+			Numero.de_mascota = Catalogo.color(id).lerp(Color.WHITE, 0.35)      # se distingue de los de su dueño
 			o.recibir_golpe(final)
+			Numero.de_mascota = Color(0, 0, 0, 0)
 			Red.es_de_mascota = false
 			Red.mascota_provoca = false
 		dio.emit(str(a.id), o, final)
@@ -871,7 +877,10 @@ func _estado(o: Node3D, tipo: String, s: float, valor: float, de_red: bool) -> v
 		elif o.get("datos") is Dictionary and str(o.datos.get("rango", "normal")) == "jefe": s *= float(_reglas.get("control_jefe", 0.5))
 	if tipo in ["quemado", "veneno"]: valor = valor / 100.0 * fuerza()
 	var e := Estados.de(o)
-	if e != null: e.aplicar(tipo, s, valor, m.global_position, dueno)
+	if e == null: return
+	var ya: bool = e._visual.has(tipo)
+	e.aplicar(tipo, s, valor, m.global_position, dueno)
+	if tipo == "marcado" and not ya: e._quitar_visual(tipo)      # la marca de la mascota ya se dibuja sola: con la cruz de las habilidades encima no se vería nada
 
 
 static func _es_jugador(o: Node) -> bool: return o.has_method("es_jugador_red") and o.es_jugador_red()
@@ -886,7 +895,7 @@ func _provocables(r: float) -> Array:
 func _protege(a: Dictionary) -> void:
 	if a.has("escudo"):
 		var c := Catalogo.color(id)
-		Estados.de(dueno).escudo(dueno.vida_max() * float(a.escudo) / 100.0, float(a.dura), Color(1.0, 0.82, 0.35, 0.22), c.lerp(Color(1.0, 0.86, 0.45), 0.7))
+		Estados.de(dueno).escudo(dueno.vida_max() * float(a.escudo) / 100.0, float(a.dura), Color(1.0, 0.84, 0.45, 0.13), c.lerp(Color(1.0, 0.88, 0.55), 0.45))
 	if str(a.id) == "interceptar": return
 	_provoca_hasta = _ahora() + 0.8
 	_aguanta = maxf(_aguanta, dueno.vida_max() * float(a.get("aguante", 60)) / 100.0)
