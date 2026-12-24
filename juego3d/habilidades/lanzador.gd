@@ -464,8 +464,8 @@ func siete_vidas_usada() -> void:
 ## Derroté a un enemigo (monstruo, bot o jugador). Hijo del Nilo (Mau egipcio): recupero 2% de vida.
 ## Sigue el rastro (Beagle): si era el que marqué con Marcar presa, Marcar presa queda lista otra vez.
 func al_derrotar_enemigo(o: Node3D = null) -> void:
-	if jugador.get("vivo") != null and is_instance_valid(jugador.vivo):
-		jugador.vivo.siente("gana", o != null and o.get("rango") != null and str(o.get("rango")) != "normal")
+	if o != null and o.has_method("es_jugador_red") and jugador.get("vivo") != null and is_instance_valid(jugador.vivo):
+		jugador.vivo.siente("gana")                       # a otro jugador; lo de los monstruos se lo cuenta monstruo3d.gd a todos los que peleaban
 	if o != null and o == _marcado and _ahora() <= _marcado_hasta and _pasiva("sigue_el_rastro"):
 		enfriamientos.erase(MARCAR_PRESA)
 		_marcado = null

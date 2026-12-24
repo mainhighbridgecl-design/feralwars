@@ -179,6 +179,8 @@ func _apoyo_entrante(d: Dictionary) -> void:
 		return
 	lan.aplicar_apoyo(h.get("mecanica", {}), clampf(float(d.get("m", 1.0)), 1.0, 2.0),
 			{"de": str(d.get("de", "")), "du": float(d.get("du", 0.0)), "co": d.get("co", 0.0)})
+	if jugador.get("vivo") != null and is_instance_valid(jugador.vivo):
+		jugador.vivo.siente("mimo")                      # lo ayudó un amigo: cuando se calme la cosa, ronronea
 
 
 ## Cubro a un aliado (Cubrir aliado) y a él le pegó un monstruo: me llega su parte y la recibo como un golpe.

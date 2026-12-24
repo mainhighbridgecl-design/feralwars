@@ -304,6 +304,7 @@ func _vestir() -> void:
 
 func _ready() -> void:
 	add_to_group("astra_calidad")                          # CalidadAuto le avisa cuando cambia la calidad
+	add_to_group("personajes_vivos")                       # monstruo3d.gd le avisa cuando cae uno
 	_proxima = randf_range(5.0, 9.0)
 	_reloj = randf() * 10.0
 	_tocar(_clip_quieto(), 0.0)
@@ -684,16 +685,33 @@ func _golpeado(fuerte: float) -> void:
 			_hacer("Impacto", DOLOR, 0.04)
 
 
+## Cayó un monstruo (monstruo3d.gd, en todas las pantallas). Si estaba peleando ahí: se le pasa luego la tensión y, si era un jefe o minijefe, lo celebra.
+func vio_caer(m: Node3D, grande: bool) -> void:
+	if _quien == null or not is_instance_valid(_quien) or ko or not en_pelea() or not is_inside_tree() \
+			or global_position.distance_to(m.global_position) > (16.0 if grande else 4.5):
+		return
+	if enemigo_cerca == m:
+		enemigo_cerca = null
+	# el mismo dado en todas las pantallas: uno de cada tres
+	siente("gana", grande, 0.1 if posmod(hash([m.get("indice_red"), m.get("generacion"), str(_quien.get("nombre"))]), 3) == 0 else 0.9)
+	for o in get_tree().get_nodes_in_group("objetivo_combate"):
+		if o != m and o is Node3D and str(o.get("_estado")) == "caza" and (o as Node3D).global_position.distance_to(global_position) < 7.0:
+			return                                         # todavía hay otro encima
+	_pelea_hasta = minf(_pelea_hasta, _reloj + 0.9)
+
+
 ## Para lo que el juego sabe y él no: "gana" (derrotó a uno; fuerte = era un jefe o minijefe), "nivel", "mimo" (lo curó otro).
-func siente(que: String, fuerte := false) -> void:
+func siente(que: String, fuerte := false, dado := -1.0) -> void:
+	if _que == GESTO and _clip == "Baile" and _sigue != "":
+		_soltar(0.2)                                       # el baile pedido no termina solo
 	match que:
 		"nivel":
-			_pendientes = [["Victoria", _reloj + 6.0]]
+			_pendientes = [["Victoria", _reloj + 7.0]]
 		"gana":
-			if fuerte:
-				_pendientes = [["Orgullo", _reloj + 8.0], ["Baile", _reloj + 14.0]]
-			elif _pendientes.is_empty() and randf() < 0.30:
-				_pendientes = [["Orgullo" if vida < 0.8 * vida_max or randf() < 0.6 else "Risa", _reloj + 5.0]]
+			if fuerte:                                     # si justo subió de nivel, primero eso
+				_pendientes = _pendientes.filter(func(p: Array) -> bool: return p[0] == "Victoria") + [["Orgullo", _reloj + 10.0], ["Baile", _reloj + 15.0]]
+			elif _pendientes.is_empty() and (dado if dado >= 0.0 else randf()) < 0.34:
+				_pendientes = [["Orgullo" if vida < 0.8 * vida_max else "Risa", _reloj + 7.0]]
 		"mimo":
 			if _pendientes.is_empty():
 				_pendientes = [["Carino", _reloj + 6.0]]

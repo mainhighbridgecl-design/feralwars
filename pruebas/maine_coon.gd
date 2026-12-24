@@ -330,6 +330,22 @@ func _comprobar() -> void:
 	_ok(v._clip == "Aire", "lo mandan por el aire: %s" % v._clip)
 	await _espera(1.5)
 
+	print("cuando cae un monstruo:")
+	await _quieto(1.0)
+	muneco.global_position = actor.global_position + Vector3(0, 0, 1.6)
+	actor.atacar()
+	await _espera(0.9)
+	v.vio_caer(muneco, true)
+	sintio = await _lo_que_hace(8.5)
+	_ok(sintio.has("Orgullo") and sintio.has("Baile"), "si era un jefe, lo celebra apenas se calma: %s" % str(sintio))
+	await _quieto(1.0)
+	actor.atacar()
+	await _espera(0.9)
+	v.siente("gana", false, 0.1)
+	v._pelea_hasta = minf(v._pelea_hasta, v._reloj + 0.9)
+	sintio = await _lo_que_hace(4.0)
+	_ok(sintio.has("Risa"), "si era uno común y está entero, a veces se ríe: %s" % str(sintio))
+
 	print("solo, dos minutos:")
 	await _quieto(4.0)
 	var hizo := {}

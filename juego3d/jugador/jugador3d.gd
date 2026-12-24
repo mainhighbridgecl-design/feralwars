@@ -169,6 +169,7 @@ var _kit: Node3D:                 # estados.gd: el que se marea y se cae solo no
 
 
 func _ready() -> void:
+	add_to_group("jugador")                               # el de esta pantalla: los demás personajes con esqueleto también lo saludan
 	vida_cambiada.connect(func(_v: int, maximo: int): _max_visual = maximo)
 	_modelos = Razas.cargar_modelos(raza, modelo, sexo, cara)
 	_tomar_vivo()

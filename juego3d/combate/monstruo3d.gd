@@ -467,6 +467,8 @@ func _caer() -> void:
 		_estrellas = Estrellas.new()
 		soporte.add_child(_estrellas)
 	derrotado.emit(self)
+	if is_inside_tree():                                  # los personajes con esqueleto que peleaban cerca, en todas las pantallas
+		get_tree().call_group("personajes_vivos", "vio_caer", self, str(datos.get("rango", "normal")) != "normal")
 
 
 ## Empieza el ataque: primero el aviso (brillo, carga hacia atrás, luz naranja) y el golpe llega después.
