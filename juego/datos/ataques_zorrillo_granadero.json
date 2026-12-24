@@ -1,0 +1,1725 @@
+{
+ "aviso": "Propuesta: los números los decide wAr. El juego no lee este archivo. Nivel, rango y lugar están sin decidir.",
+ "falta": [
+  "pide «nube»: el Chispazo solo sale si quedó una nube de tufo en el suelo, y la revienta entera (a él también, si está adentro)",
+  "mina: que la Mina espere en el suelo hasta 12 s y salte recién cuando alguien la pisa",
+  "deja de fuego y de huevo: la nube que queda hoy es siempre verde y de veneno; el ají es una franja de fuego y el huevo un charco que frena",
+  "cubre: la Trinchera recibe menos daño solo por delante durante 5 s",
+  "tumba: tres golpes por la espalda cortan la Cola en alto",
+  "donde: las seis granadas de Todo el cinturón caen en lugares distintos y cada una deja un hueco",
+  "huye: el Salto cohete lo aleja 5 bloques"
+ ],
+ "tabla": [
+  {
+   "clip": "Granadazo",
+   "nombre": "Granadazo",
+   "danio": 0.7,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 12,
+   "radio": 0.7,
+   "aviso": 0.75,
+   "espera": 1.8,
+   "zona": 0,
+   "abre": 0,
+   "estados": [],
+   "vida": 1.0,
+   "esquiva": "un paso al lado",
+   "sirve": "El ataque básico: obliga a no caminar en línea recta."
+  },
+  {
+   "clip": "Bomba_de_tufo",
+   "nombre": "Bomba de tufo",
+   "danio": 0.3,
+   "extra": 0.8,
+   "golpes": 1,
+   "alcance": 10,
+   "radio": 2.0,
+   "aviso": 1.2,
+   "espera": 9,
+   "zona": 5,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "veneno",
+     "dura": 4,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "sal del círculo verde",
+   "sirve": "Deja una nube: te quita ese pedazo de piso."
+  },
+  {
+   "clip": "Chispazo",
+   "nombre": "Chispazo",
+   "danio": 1.3,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 12,
+   "radio": 2.2,
+   "aviso": 1.25,
+   "espera": 14,
+   "zona": 0,
+   "abre": 1.0,
+   "estados": [],
+   "vida": 1.0,
+   "esquiva": "no pises la nube cuando prende la mecha",
+   "sirve": "Prende la nube de tufo. Si lo atraes adentro, explota él."
+  },
+  {
+   "clip": "Bomba_de_cebolla",
+   "nombre": "Bomba de cebolla",
+   "danio": 0.3,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 10,
+   "radio": 1.8,
+   "aviso": 1.3,
+   "espera": 10,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "cegado",
+     "dura": 3,
+     "valor": 40
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "corre de lado, y ciego no gastes lo fuerte",
+   "sirve": "Tus golpes fallan más: te hace esperar."
+  },
+  {
+   "clip": "Huevo_podrido",
+   "nombre": "Huevo podrido",
+   "danio": 0.4,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 9,
+   "radio": 1.5,
+   "aviso": 1.1,
+   "espera": 8,
+   "zona": 4,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "frenado",
+     "dura": 2.5,
+     "valor": 45
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "rodea el charco",
+   "sirve": "Te frena para que no lo alcances."
+  },
+  {
+   "clip": "Aji_picante",
+   "nombre": "Granada de ají",
+   "danio": 0.5,
+   "extra": 0.6,
+   "golpes": 1,
+   "alcance": 9,
+   "radio": 1.2,
+   "aviso": 1.0,
+   "espera": 10,
+   "zona": 3,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "quemado",
+     "dura": 3,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "cruza la franja por la punta",
+   "sirve": "Una pared de fuego de 4 bloques entre él y tú."
+  },
+  {
+   "clip": "Rafaga_del_tambor",
+   "nombre": "Ráfaga del tambor",
+   "danio": 0.3,
+   "extra": 0,
+   "golpes": 6,
+   "alcance": 9,
+   "radio": 0.7,
+   "aviso": 0.8,
+   "espera": 12,
+   "zona": 0,
+   "abre": 2.2,
+   "estados": [],
+   "vida": 1.0,
+   "esquiva": "corre en círculo y pégale cuando recarga",
+   "sirve": "Vacía el tambor y queda sin balas: tu mejor momento."
+  },
+  {
+   "clip": "Mortero",
+   "nombre": "Mortero",
+   "danio": 0.9,
+   "extra": 0,
+   "golpes": 3,
+   "alcance": 14,
+   "radio": 1.6,
+   "aviso": 1.2,
+   "espera": 12,
+   "zona": 0,
+   "abre": 0.8,
+   "estados": [
+    {
+     "estado": "derribado",
+     "dura": 0.8,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "no pares: cae donde estabas",
+   "sirve": "Tres tiros que te persiguen, para el que se queda quieto."
+  },
+  {
+   "clip": "Mina",
+   "nombre": "Mina saltarina",
+   "danio": 0.2,
+   "extra": 0.6,
+   "golpes": 1,
+   "alcance": 6,
+   "radio": 1.0,
+   "aviso": 0.9,
+   "espera": 15,
+   "zona": 12,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "elevado",
+     "dura": 1.0,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "mira la luz roja y rodéala",
+   "sirve": "Te lanza al aire. Es el único que eleva."
+  },
+  {
+   "clip": "Patada_a_la_granada",
+   "nombre": "Patada a la granada",
+   "danio": 0.8,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 8,
+   "radio": 0.8,
+   "aviso": 0.8,
+   "espera": 9,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "empujado",
+     "dura": 0,
+     "valor": 2.5
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "sáltala",
+   "sirve": "Te aleja cuando ya estabas llegando."
+  },
+  {
+   "clip": "Boleadoras",
+   "nombre": "Boleadoras",
+   "danio": 0.2,
+   "extra": 0.6,
+   "golpes": 1,
+   "alcance": 8,
+   "radio": 0.7,
+   "aviso": 1.05,
+   "espera": 14,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "enredado",
+     "dura": 1.2,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "sáltalas: vienen a ras de piso",
+   "sirve": "Te amarra las patas y al final revienta."
+  },
+  {
+   "clip": "El_calcetin",
+   "nombre": "El calcetín",
+   "danio": 0.2,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 8,
+   "radio": 0.8,
+   "aviso": 1.3,
+   "espera": 14,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "debilitado",
+     "dura": 4,
+     "valor": 30
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "deja que caiga al piso",
+   "sirve": "Pegas menos mientras lo tengas encima."
+  },
+  {
+   "clip": "Culatazo",
+   "nombre": "Culatazo",
+   "danio": 0.8,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 1.6,
+   "radio": 0.8,
+   "aviso": 0.8,
+   "espera": 7,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "aturdido",
+     "dura": 0.6,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "retrocede cuando lo levanta",
+   "sirve": "De cerca también muerde."
+  },
+  {
+   "clip": "Coletazo",
+   "nombre": "Coletazo",
+   "danio": 0.5,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 2.2,
+   "radio": 2.2,
+   "aviso": 1.25,
+   "espera": 8,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "empujado",
+     "dura": 0,
+     "valor": 2
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "sal del círculo o salta",
+   "sirve": "Para cuando lo rodean varios."
+  },
+  {
+   "clip": "Salto_cohete",
+   "nombre": "Salto cohete",
+   "danio": 0.3,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 1.2,
+   "radio": 1.2,
+   "aviso": 0.9,
+   "espera": 12,
+   "zona": 0,
+   "abre": 0.6,
+   "estados": [
+    {
+     "estado": "cegado",
+     "dura": 1,
+     "valor": 30
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "sepárate cuando apunta al piso",
+   "sirve": "Se escapa 5 bloques hacia atrás."
+  },
+  {
+   "clip": "Trinchera",
+   "nombre": "Trinchera",
+   "danio": 0,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 0,
+   "radio": 0,
+   "aviso": 1.0,
+   "espera": 20,
+   "zona": 5,
+   "abre": 0,
+   "estados": [],
+   "vida": 1.0,
+   "esquiva": "rodéalo: solo se cubre por delante",
+   "sirve": "Recibe 60 % menos por delante durante 5 s."
+  },
+  {
+   "clip": "Cola_en_alto",
+   "nombre": "Cola en alto",
+   "danio": 0.6,
+   "extra": 1.0,
+   "golpes": 1,
+   "alcance": 8,
+   "radio": 2.8,
+   "aviso": 2.2,
+   "espera": 25,
+   "zona": 0,
+   "abre": 2.0,
+   "estados": [
+    {
+     "estado": "veneno",
+     "dura": 4,
+     "valor": 0
+    },
+    {
+     "estado": "cegado",
+     "dura": 3,
+     "valor": 50
+    },
+    {
+     "estado": "aterrorizado",
+     "dura": 0.8,
+     "valor": 0
+    }
+   ],
+   "vida": 0.5,
+   "esquiva": "corre a su espalda; tres golpes lo tumban",
+   "sirve": "El último aviso de un zorrillo. Asusta solo a 3 bloques."
+  },
+  {
+   "clip": "Todo_el_cinturon",
+   "nombre": "Todo el cinturón",
+   "danio": 0.7,
+   "extra": 0.4,
+   "golpes": 6,
+   "alcance": 10,
+   "radio": 1.5,
+   "aviso": 1.6,
+   "espera": 40,
+   "zona": 0,
+   "abre": 3.0,
+   "estados": [
+    {
+     "estado": "veneno",
+     "dura": 3,
+     "valor": 0
+    },
+    {
+     "estado": "cegado",
+     "dura": 2,
+     "valor": 40
+    },
+    {
+     "estado": "frenado",
+     "dura": 2,
+     "valor": 45
+    },
+    {
+     "estado": "quemado",
+     "dura": 2,
+     "valor": 0
+    }
+   ],
+   "vida": 0.3,
+   "esquiva": "elige bien el hueco: cada color pone lo suyo",
+   "sirve": "Tira las seis granadas a la vez y se queda sin nada."
+  }
+ ],
+ "tecnicas": {
+  "nombre": "Zorrillo Granadero",
+  "ficha": null,
+  "raiz": "Zorrillo",
+  "camina": 0.67,
+  "corre": 2.4,
+  "corre_desde": 1.7,
+  "respiro": [
+   0.45,
+   0.95
+  ],
+  "gestos": {
+   "Se_bana": 2,
+   "Colonia": 2.5,
+   "Puesto_guardado": 2,
+   "La_foto": 1.5,
+   "Limpia_a_Margarita": 2.5,
+   "Malabares": 2,
+   "El_calcetin_formado": 2,
+   "Estornudo": 2,
+   "Cuerpo_a_tierra": 1
+  },
+  "sorpresa": [
+   "Te_vio",
+   1.4,
+   2.6
+  ],
+  "gana": [
+   "Victoria",
+   1.0,
+   6.4
+  ],
+  "quieto": [
+   "Guardia",
+   1.0
+  ],
+  "cadera": 0.415,
+  "con_efectos": [
+   "Aji_picante",
+   "Aturdido",
+   "Bloqueo",
+   "Boleadoras",
+   "Bomba_de_cebolla",
+   "Bomba_de_tufo",
+   "Chispazo",
+   "Cola_en_alto",
+   "Coletazo",
+   "Colonia",
+   "Cuerpo_a_tierra",
+   "Culatazo",
+   "Derrotado",
+   "Duerme",
+   "El_calcetin",
+   "El_calcetin_formado",
+   "Estornudo",
+   "Impacto",
+   "Impacto_fuerte",
+   "Granadazo",
+   "Huevo_podrido",
+   "La_foto",
+   "Limpia_a_Margarita",
+   "Malabares",
+   "Mina",
+   "Mortero",
+   "Muerte",
+   "Patada_a_la_granada",
+   "Puesto_guardado",
+   "Rafaga_del_tambor",
+   "Recargar",
+   "Salto_cohete",
+   "Saludo",
+   "Se_bana",
+   "Te_vio",
+   "Todo_el_cinturon",
+   "Trinchera",
+   "Victoria"
+  ],
+  "ataques": {
+   "granadazo": {
+    "clip": "Granadazo",
+    "nombre": "Granadazo",
+    "golpes": [
+     {
+      "t": 1.02,
+      "mult": 0.35,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": []
+     },
+     {
+      "t": 2.12,
+      "mult": 0.35,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": [],
+      "reapunta": 1
+     }
+    ],
+    "z": 2.8,
+    "de": 2.4,
+    "hasta": 12,
+    "peso": 3,
+    "espera": 1.8,
+    "corta": 2.75,
+    "esquiva": "Un paso al lado.",
+    "grupo": "basico",
+    "vida": 1.0,
+    "entra": 0.6,
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.429
+     ],
+     [
+      0.9,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.067,
+      "golpe": 0,
+      "s": 0.7,
+      "va": [
+       0.067,
+       0.98
+      ]
+     },
+     {
+      "t": 1.417,
+      "golpe": 1,
+      "s": 0.7,
+      "va": [
+       1.417,
+       2.08
+      ]
+     }
+    ],
+    "aviso": 0.75,
+    "dura": 2.48,
+    "sin_mando": 0.0,
+    "total": 0.7
+   },
+   "tufo": {
+    "clip": "Bomba_de_tufo",
+    "nombre": "Bomba de tufo",
+    "golpes": [
+     {
+      "t": 1.95,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 2.0,
+      "estados": [
+       {
+        "tipo": "veneno",
+        "s": 4,
+        "valor": 0.8
+       }
+      ]
+     }
+    ],
+    "z": 2.8,
+    "de": 2.2,
+    "hasta": 10,
+    "peso": 2.6,
+    "espera": 9,
+    "corta": 3.0,
+    "esquiva": "Sal del círculo verde.",
+    "grupo": "granada",
+    "vida": 1.0,
+    "entra": 0.6,
+    "deja": {
+     "s": 5.0,
+     "r": 2.0,
+     "cada": 0.5,
+     "veneno": 0.13,
+     "freno": 0
+    },
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.694
+     ],
+     [
+      1.83,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.107,
+      "golpe": 0,
+      "s": 1.14,
+      "va": [
+       0.107,
+       1.91
+      ]
+     }
+    ],
+    "aviso": 1.2,
+    "dura": 2.25,
+    "sin_mando": 0.0,
+    "total": 0.3
+   },
+   "chispazo": {
+    "clip": "Chispazo",
+    "nombre": "Chispazo",
+    "golpes": [
+     {
+      "t": 1.8,
+      "mult": 1.3,
+      "forma": "zona",
+      "r": 2.2,
+      "estados": []
+     }
+    ],
+    "z": 2.6,
+    "de": 2.2,
+    "hasta": 12,
+    "peso": 5,
+    "espera": 14,
+    "corta": 3.4,
+    "esquiva": "No pises la nube cuando prende la mecha.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "pide": "nube",
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.487
+     ],
+     [
+      1.68,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.069,
+      "golpe": 0,
+      "s": 1.2,
+      "va": [
+       0.069,
+       1.76
+      ]
+     }
+    ],
+    "aviso": 1.25,
+    "dura": 2.85,
+    "sin_mando": 0.0,
+    "total": 1.3
+   },
+   "cebolla": {
+    "clip": "Bomba_de_cebolla",
+    "nombre": "Bomba de cebolla",
+    "golpes": [
+     {
+      "t": 2.16,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 1.8,
+      "estados": [
+       {
+        "tipo": "cegado",
+        "s": 3,
+        "valor": 40
+       }
+      ]
+     }
+    ],
+    "z": 2.6,
+    "de": 2.0,
+    "hasta": 10,
+    "peso": 2.4,
+    "espera": 10,
+    "corta": 3.2,
+    "esquiva": "Corre de lado, y ciego no gastes lo fuerte.",
+    "grupo": "granada",
+    "vida": 1.0,
+    "entra": 0.6,
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.729
+     ],
+     [
+      2.04,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.398,
+      "golpe": 0,
+      "s": 1.07,
+      "va": [
+       0.398,
+       2.12
+      ]
+     }
+    ],
+    "aviso": 1.3,
+    "dura": 2.34,
+    "sin_mando": 0.0,
+    "total": 0.3
+   },
+   "huevo": {
+    "clip": "Huevo_podrido",
+    "nombre": "Huevo podrido",
+    "golpes": [
+     {
+      "t": 1.82,
+      "mult": 0.4,
+      "forma": "zona",
+      "r": 1.5,
+      "estados": [
+       {
+        "tipo": "frenado",
+        "s": 2.5,
+        "valor": 45
+       }
+      ]
+     }
+    ],
+    "z": 2.5,
+    "de": 1.8,
+    "hasta": 9,
+    "peso": 2.4,
+    "espera": 8,
+    "corta": 2.9,
+    "esquiva": "Rodea el charco.",
+    "grupo": "granada",
+    "vida": 1.0,
+    "entra": 0.6,
+    "deja": {
+     "s": 4.0,
+     "r": 1.5,
+     "cada": 0.5,
+     "veneno": 0,
+     "freno": 45
+    },
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.735
+     ],
+     [
+      1.7,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.226,
+      "golpe": 0,
+      "s": 0.97,
+      "va": [
+       0.226,
+       1.78
+      ]
+     }
+    ],
+    "aviso": 1.1,
+    "dura": 2.18,
+    "sin_mando": 0.0,
+    "total": 0.4
+   },
+   "aji": {
+    "clip": "Aji_picante",
+    "nombre": "Granada de ají",
+    "golpes": [
+     {
+      "t": 1.1,
+      "mult": 0.5,
+      "forma": "zona",
+      "r": 1.2,
+      "estados": [
+       {
+        "tipo": "quemado",
+        "s": 3,
+        "valor": 0.6
+       }
+      ]
+     }
+    ],
+    "z": 1.7,
+    "de": 1.6,
+    "hasta": 9,
+    "peso": 2.2,
+    "espera": 10,
+    "corta": 2.4,
+    "esquiva": "Cruza la franja por la punta.",
+    "grupo": "granada",
+    "vida": 1.0,
+    "entra": 0.6,
+    "deja": {
+     "s": 3.0,
+     "r": 1.2,
+     "cada": 0.5,
+     "veneno": 0.1,
+     "freno": 0
+    },
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.114
+     ],
+     [
+      0.98,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.145,
+      "golpe": 0,
+      "s": 0.87,
+      "va": [
+       0.145,
+       1.06
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.3,
+    "sin_mando": 0.0,
+    "total": 0.5
+   },
+   "rafaga": {
+    "clip": "Rafaga_del_tambor",
+    "nombre": "Ráfaga del tambor",
+    "golpes": [
+     {
+      "t": 1.05,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": []
+     },
+     {
+      "t": 1.22,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": []
+     },
+     {
+      "t": 1.39,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": []
+     },
+     {
+      "t": 1.56,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": [],
+      "reapunta": 1
+     },
+     {
+      "t": 1.73,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": []
+     },
+     {
+      "t": 1.9,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": []
+     }
+    ],
+    "z": 2.9,
+    "de": 2.0,
+    "hasta": 9,
+    "peso": 2,
+    "espera": 12,
+    "corta": 5.2,
+    "esquiva": "Corre en círculo y pégale cuando recarga.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "abierto": [
+     2.7,
+     5.0
+    ],
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.368
+     ],
+     [
+      0.93,
+      1.0
+     ],
+     [
+      1.39,
+      0.23
+     ],
+     [
+      1.56,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.132,
+      "golpe": 0,
+      "s": 0.7,
+      "va": [
+       0.132,
+       1.01
+      ]
+     },
+     {
+      "t": 1.398,
+      "golpe": 3,
+      "s": 0.7,
+      "va": [
+       1.398,
+       1.52
+      ]
+     }
+    ],
+    "aviso": 0.8,
+    "dura": 5.52,
+    "sin_mando": 0.0,
+    "total": 1.8
+   },
+   "mortero": {
+    "clip": "Mortero",
+    "nombre": "Mortero",
+    "golpes": [
+     {
+      "t": 1.88,
+      "mult": 0.9,
+      "forma": "zona",
+      "r": 1.6,
+      "estados": []
+     },
+     {
+      "t": 2.42,
+      "mult": 0.9,
+      "forma": "zona",
+      "r": 1.6,
+      "estados": [],
+      "reapunta": 1
+     },
+     {
+      "t": 3.04,
+      "mult": 0.9,
+      "forma": "zona",
+      "r": 1.6,
+      "estados": [
+       {
+        "tipo": "derribado",
+        "s": 0.8,
+        "valor": 0
+       }
+      ],
+      "reapunta": 1
+     }
+    ],
+    "z": 3.0,
+    "de": 3.0,
+    "hasta": 14,
+    "peso": 2.4,
+    "espera": 12,
+    "corta": 4.4,
+    "esquiva": "No pares: cae donde estabas.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.63
+     ],
+     [
+      1.76,
+      1.0
+     ],
+     [
+      1.88,
+      0.52
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.32,
+      "golpe": 0,
+      "s": 1.0,
+      "va": [
+       0.32,
+       1.84
+      ]
+     },
+     {
+      "t": 1.898,
+      "golpe": 1,
+      "s": 1.0,
+      "va": [
+       1.898,
+       2.38
+      ]
+     },
+     {
+      "t": 2.518,
+      "golpe": 2,
+      "s": 1.0,
+      "va": [
+       2.518,
+       3.0
+      ]
+     }
+    ],
+    "aviso": 1.2,
+    "dura": 6.05,
+    "sin_mando": 0.8,
+    "total": 2.7
+   },
+   "mina": {
+    "clip": "Mina",
+    "nombre": "Mina saltarina",
+    "golpes": [
+     {
+      "t": 2.9,
+      "mult": 0.8,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": [
+       {
+        "tipo": "elevado",
+        "s": 1.0,
+        "valor": 1.6
+       }
+      ]
+     }
+    ],
+    "z": 1.8,
+    "de": 0,
+    "hasta": 6,
+    "peso": 1.8,
+    "espera": 15,
+    "corta": 4.4,
+    "esquiva": "Mira la luz roja y rodéala.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "mina": {
+     "s": 12,
+     "r": 1.0,
+     "avisa": 0.9
+    },
+    "estira": 2.0,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.655
+     ],
+     [
+      2.78,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 1.649,
+      "golpe": 0,
+      "s": 0.8,
+      "va": [
+       1.649,
+       2.86
+      ]
+     }
+    ],
+    "aviso": 1.8,
+    "dura": 3.3,
+    "sin_mando": 1.0,
+    "total": 0.8
+   },
+   "patada": {
+    "clip": "Patada_a_la_granada",
+    "nombre": "Patada a la granada",
+    "golpes": [
+     {
+      "t": 1.22,
+      "mult": 0.8,
+      "forma": "zona",
+      "r": 0.8,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.35,
+        "valor": 2.5
+       }
+      ],
+      "salta": 1
+     }
+    ],
+    "z": 2.45,
+    "de": 1.6,
+    "hasta": 8,
+    "peso": 2.4,
+    "espera": 9,
+    "corta": 1.9,
+    "esquiva": "Sáltala.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.618
+     ],
+     [
+      1.1,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.102,
+      "golpe": 0,
+      "s": 0.74,
+      "va": [
+       0.102,
+       1.18
+      ]
+     }
+    ],
+    "aviso": 0.8,
+    "dura": 1.48,
+    "sin_mando": 0.0,
+    "total": 0.8
+   },
+   "boleadoras": {
+    "clip": "Boleadoras",
+    "nombre": "Boleadoras",
+    "golpes": [
+     {
+      "t": 1.7,
+      "mult": 0.2,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": [
+       {
+        "tipo": "enredado",
+        "s": 1.2,
+        "valor": 0
+       }
+      ],
+      "salta": 1
+     },
+     {
+      "t": 3.05,
+      "mult": 0.6,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": [],
+      "si": 0
+     }
+    ],
+    "z": 2.6,
+    "de": 2.0,
+    "hasta": 8,
+    "peso": 2,
+    "espera": 14,
+    "corta": 3.6,
+    "esquiva": "Sáltalas: vienen a ras de piso.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.699
+     ],
+     [
+      1.58,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.589,
+      "golpe": 0,
+      "s": 0.7,
+      "va": [
+       0.589,
+       1.66
+      ]
+     }
+    ],
+    "aviso": 1.05,
+    "dura": 2.95,
+    "sin_mando": 0.0,
+    "total": 0.8
+   },
+   "calcetin": {
+    "clip": "El_calcetin",
+    "nombre": "El calcetín",
+    "golpes": [
+     {
+      "t": 2.1,
+      "mult": 0.2,
+      "forma": "zona",
+      "r": 0.8,
+      "estados": [
+       {
+        "tipo": "debilitado",
+        "s": 4,
+        "valor": 30
+       }
+      ]
+     }
+    ],
+    "z": 2.3,
+    "de": 1.8,
+    "hasta": 8,
+    "peso": 1.8,
+    "espera": 14,
+    "corta": 3.4,
+    "esquiva": "Deja que caiga al piso.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "estira": 2.8,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.678
+     ],
+     [
+      1.98,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.945,
+      "golpe": 0,
+      "s": 0.74,
+      "va": [
+       0.945,
+       2.06
+      ]
+     }
+    ],
+    "aviso": 1.3,
+    "dura": 2.6,
+    "sin_mando": 0.0,
+    "total": 0.2
+   },
+   "culatazo": {
+    "clip": "Culatazo",
+    "nombre": "Culatazo",
+    "golpes": [
+     {
+      "t": 0.8,
+      "mult": 0.8,
+      "forma": "zona",
+      "r": 0.8,
+      "estados": [
+       {
+        "tipo": "aturdido",
+        "s": 0.6,
+        "valor": 0
+       }
+      ]
+     }
+    ],
+    "z": 0.95,
+    "de": 0,
+    "hasta": 1.6,
+    "peso": 3,
+    "espera": 7,
+    "corta": 1.5,
+    "esquiva": "Retrocede cuando lo levanta.",
+    "vida": 1.0,
+    "entra": 0.5,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.68,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.063,
+      "golpe": 0,
+      "s": 0.74,
+      "va": [
+       0.063,
+       0.76
+      ]
+     }
+    ],
+    "aviso": 0.8,
+    "dura": 1.5,
+    "sin_mando": 0.6,
+    "total": 0.8
+   },
+   "coletazo": {
+    "clip": "Coletazo",
+    "nombre": "Coletazo",
+    "golpes": [
+     {
+      "t": 1.2,
+      "mult": 0.5,
+      "forma": "propio",
+      "r": 2.2,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.35,
+        "valor": 2
+       }
+      ]
+     }
+    ],
+    "z": 0.9,
+    "de": 0,
+    "hasta": 2.2,
+    "peso": 2.2,
+    "espera": 8,
+    "corta": 1.9,
+    "esquiva": "Sal del círculo o salta.",
+    "vida": 1.0,
+    "entra": 0.2,
+    "cuando": "atras",
+    "ritmos": [
+     [
+      0.0,
+      0.956
+     ],
+     [
+      1.08,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.331,
+      "golpe": 0,
+      "s": 0.9,
+      "va": [
+       0.331,
+       1.16
+      ]
+     }
+    ],
+    "aviso": 1.25,
+    "dura": 1.95,
+    "sin_mando": 0.0,
+    "total": 0.5
+   },
+   "salto_cohete": {
+    "clip": "Salto_cohete",
+    "nombre": "Salto cohete",
+    "golpes": [
+     {
+      "t": 0.96,
+      "mult": 0.3,
+      "forma": "propio",
+      "r": 1.2,
+      "estados": [
+       {
+        "tipo": "cegado",
+        "s": 1,
+        "valor": 30
+       }
+      ]
+     }
+    ],
+    "z": 0.4,
+    "de": 0,
+    "hasta": 1.6,
+    "peso": 2.4,
+    "espera": 12,
+    "corta": 2.4,
+    "esquiva": "Sepárate cuando apunta al piso.",
+    "vida": 1.0,
+    "entra": 0.1,
+    "huye": 5.0,
+    "ritmos": [
+     [
+      0.0,
+      1.077
+     ],
+     [
+      0.84,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.233,
+      "golpe": 0,
+      "s": 0.68,
+      "va": [
+       0.233,
+       0.92
+      ]
+     }
+    ],
+    "aviso": 0.9,
+    "dura": 2.34,
+    "sin_mando": 0.0,
+    "total": 0.3
+   },
+   "cola_en_alto": {
+    "clip": "Cola_en_alto",
+    "nombre": "Cola en alto",
+    "golpes": [
+     {
+      "t": 3.02,
+      "mult": 0.6,
+      "forma": "zona",
+      "r": 2.8,
+      "estados": [
+       {
+        "tipo": "veneno",
+        "s": 4,
+        "valor": 1.0
+       },
+       {
+        "tipo": "cegado",
+        "s": 3,
+        "valor": 50
+       }
+      ]
+     },
+     {
+      "t": 3.04,
+      "mult": 0,
+      "forma": "zona",
+      "r": 1.2,
+      "estados": [
+       {
+        "tipo": "aterrorizado",
+        "s": 0.8,
+        "valor": 2.0
+       }
+      ],
+      "si": 0
+     }
+    ],
+    "z": 2.1,
+    "de": 0,
+    "hasta": 8,
+    "peso": 5,
+    "espera": 25,
+    "corta": 5.0,
+    "esquiva": "Corre a su espalda; tres golpes lo tumban.",
+    "vida": 0.5,
+    "entra": 0.4,
+    "estira": 2.2,
+    "piezas": [
+     "Fx"
+    ],
+    "tumba": 3,
+    "ritmos": [
+     [
+      0.0,
+      1.394
+     ],
+     [
+      2.9,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 1.111,
+      "golpe": 0,
+      "s": 1.4,
+      "va": [
+       1.111,
+       2.98
+      ]
+     }
+    ],
+    "aviso": 2.2,
+    "dura": 4.18,
+    "sin_mando": 0.8,
+    "total": 0.6
+   },
+   "cinturon": {
+    "clip": "Todo_el_cinturon",
+    "nombre": "Todo el cinturón",
+    "golpes": [
+     {
+      "t": 2.3,
+      "mult": 0.7,
+      "forma": "zona",
+      "r": 1.5,
+      "estados": [],
+      "donde": [
+       -0.92,
+       2.25
+      ]
+     },
+     {
+      "t": 2.42,
+      "mult": 0.7,
+      "forma": "zona",
+      "r": 1.5,
+      "estados": [
+       {
+        "tipo": "veneno",
+        "s": 3,
+        "valor": 0.4
+       }
+      ],
+      "donde": [
+       0.92,
+       2.18
+      ]
+     },
+     {
+      "t": 2.54,
+      "mult": 0.7,
+      "forma": "zona",
+      "r": 1.5,
+      "estados": [
+       {
+        "tipo": "cegado",
+        "s": 2,
+        "valor": 40
+       }
+      ],
+      "donde": [
+       -0.98,
+       3.32
+      ]
+     },
+     {
+      "t": 2.6599999999999997,
+      "mult": 0.7,
+      "forma": "zona",
+      "r": 1.5,
+      "estados": [
+       {
+        "tipo": "frenado",
+        "s": 2,
+        "valor": 45
+       }
+      ],
+      "donde": [
+       0,
+       1.78
+      ]
+     },
+     {
+      "t": 2.78,
+      "mult": 0.7,
+      "forma": "zona",
+      "r": 1.5,
+      "estados": [
+       {
+        "tipo": "quemado",
+        "s": 2,
+        "valor": 0.4
+       }
+      ],
+      "donde": [
+       0.96,
+       3.3
+      ]
+     },
+     {
+      "t": 2.9,
+      "mult": 0.7,
+      "forma": "zona",
+      "r": 1.5,
+      "estados": [],
+      "donde": [
+       0,
+       3.8
+      ]
+     }
+    ],
+    "z": 2.6,
+    "de": 0,
+    "hasta": 10,
+    "peso": 6,
+    "espera": 40,
+    "corta": 6.6,
+    "esquiva": "Elige bien el hueco: cada color pone lo suyo.",
+    "vida": 0.3,
+    "entra": 0.4,
+    "abierto": [
+     3.4,
+     6.4
+    ],
+    "estira": 2.0,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.473
+     ],
+     [
+      2.18,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.928,
+      "golpe": 0,
+      "s": 0.97,
+      "va": [
+       0.928,
+       2.26
+      ]
+     }
+    ],
+    "aviso": 1.6,
+    "dura": 5.9,
+    "sin_mando": 0.0,
+    "total": 4.2
+   },
+   "trinchera": {
+    "clip": "Trinchera",
+    "nombre": "Trinchera",
+    "z": 2.9,
+    "de": 4.0,
+    "hasta": 12,
+    "peso": 1.2,
+    "espera": 20,
+    "aviso": 1.0,
+    "corta": 5.2,
+    "esquiva": "Rodéalo: solo se cubre por delante.",
+    "vida": 1.0,
+    "entra": 1.2,
+    "cubre": {
+     "s": 5,
+     "reduce": 0.6,
+     "media": 80
+    }
+   }
+  },
+  "aparte": {}
+ }
+}
