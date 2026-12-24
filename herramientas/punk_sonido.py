@@ -243,7 +243,7 @@ def pista(video):
         efectos(p, e['clip'], T_)
     musica(M, video, G, t0, d); ir = respuesta_sala(1.0, .42, 9); out = []
     for Z in (S, M): moj = np.array([signal.oaconvolve(Z.envio[c], ir[c])[:Z.n] for c in range(2)]); out.append(Z.seco + moj*.9)
-    sfx, mus = out; e = paso_bajo(np.abs(sfx).max(0), 6); du = 1/(1 + np.clip(e, 0, 1)*1.5); x = sfx*.95 + mus*du*(.90 if video == 'ataques' else 1.0); n = int(total*SR); x = x[:, :n]; t = np.arange(n)/SR; x = x*np.minimum(1, (total - t)/.7).clip(0, 1); x = ecualiza(x, (-4.0, 1.5, 1.8) if video == 'ataques' else (-2.0, 1.0, 5.0)); return dominar(nivelar(paso_alto(x, 35)), -17.0, .72)
+    sfx, mus = out; e = paso_bajo(np.abs(sfx).max(0), 6); du = 1/(1 + np.clip(e, 0, 1)*1.5); x = sfx*.95 + mus*du*(.90 if video == 'ataques' else 1.0); n = int(total*SR); x = x[:, :n]; t = np.arange(n)/SR; x = x*np.minimum(1, (total - t)/.7).clip(0, 1)*np.minimum(1, t/.06); x = ecualiza(x, (-4.0, 1.5, 1.8) if video == 'ataques' else (-2.0, 1.0, 5.0)); return dominar(nivelar(paso_alto(x, 35)), -17.0, .72)
 def junta(video, salida, crf=26):
     import punk_video as V
     G = V.guiones(V.tiempos())[video]; l = f'{V.OUT}/{video}.txt'; open(l, 'w').writelines(f"file '{V.OUT}/{video}_{i:02d}.mp4'\n" for i in range(len(G))); w = f'{V.OUT}/{video}.wav'; x = pista(video); guardar(x, w); tmp = salida.replace('.mp4', '.tmp.mp4')
