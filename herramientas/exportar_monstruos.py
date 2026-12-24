@@ -48,7 +48,7 @@ MONSTRUOS = [
     ("sapo", "Sapo", md.sapo, "pantano", 15, "normal", True, 2.0),
     ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 17, "normal", True, 3.0),
     ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 18, "normal", True, 1.2),
-    ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 19, "jefe", True, 2.0),
+    ("cocodrilo", "Cocodrilo tirano", md.cocodrilo, "pantano", 19, "jefe", True, 2.0),
     ("cangrejo", "Cangrejo boxeador", md.cangrejo, "puerto", 13, "normal", True, 2.2),
     ("gaviota", "Gaviota chillona", md.gaviota, "puerto", 15, "normal", True, 3.0),
     ("pulpo", "Pulpo vanidoso", md.pulpo, "puerto", 17, "jefe", True, 1.8),
@@ -73,6 +73,7 @@ CON_KIT = {
     "pulpo": (2.9, 0.8, 9.0, 1.9),                          # herramientas/pulpo_juego.py (Pulpo vanidoso; el alto cuenta la peluca con su velero)
     "oso_nieves": (1.72, 0.625, 9.0),                       # herramientas/oso_juego.py (Oso forzudo; lo mueve oso_forzudo.gd)
     "gaviota": (1.06, 0.45, 9.0),                           # herramientas/gaviota_juego.py (Gaviota chillona)
+    "cocodrilo": (2.45, 0.8, 9.0, 2.6),                     # herramientas/tirano_juego.py (el Cocodrilo tirano, jefe del Pantano Pulga)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -84,6 +85,7 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
 MODELO_PROPIO = {"mapache_espectral": "mapache_espectral"}
 # Lo mismo sin cambiar qué sueltan: "modelo" sigue diciendo de quién es variante (de ahí sale su material) y "malla" con qué se ve.
 MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",      # el búho de cajas de antes
+                "caiman": "cocodrilo_antiguo",                                     # y el cocodrilo de antes
                 "cangrejo_gigante": "cangrejo_gigante",                            # el suyo, facetado (ver CENTRO_KIT)
                 "oso_glacial": "oso_antiguo",                                      # el oso de cajas de antes
                 "gaviota_marina": "gaviota_antiguo", "gaviota_tormenta": "gaviota_antiguo"}       # la gaviota de cajas de antes

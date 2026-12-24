@@ -21039,7 +21039,7 @@
    "id": "carta_cocodrilo",
    "tipo": "carta",
    "monstruo": "cocodrilo",
-   "nombre": "Carta de Cocodrilo",
+   "nombre": "Carta de Cocodrilo tirano",
    "tramo": 2,
    "nivel": 19,
    "rango": "jefe",
@@ -21807,7 +21807,7 @@
    "monstruo": "cocodrilo",
    "tramo": 2,
    "color": "#5f8f45",
-   "texto": "Material de montura. Lo suelta Cocodrilo."
+   "texto": "Material de montura. Lo suelta Cocodrilo tirano."
   },
   {
    "id": "mon_escama_esmeralda",

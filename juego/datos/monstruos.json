@@ -240,7 +240,7 @@
   },
   {
    "id": "cocodrilo",
-   "nombre": "Cocodrilo",
+   "nombre": "Cocodrilo tirano",
    "zona": "pantano",
    "zonas": [
     "pantano",
@@ -250,11 +250,13 @@
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
-   "alto": 1.458,
-   "radio": 1.875,
-   "alcance": 2.77,
+   "alto": 2.45,
+   "radio": 0.8,
+   "alcance": 2.6,
    "enfriamiento": 2.0,
    "reaparece": 600,
+   "impulso": 9.0,
+   "kit": "cocodrilo",
    "vida": 20300,
    "ataque": 211,
    "exp": 9292
@@ -722,6 +724,7 @@
     1.1,
     0.85
    ],
+   "malla": "cocodrilo_antiguo",
    "vida": 3060,
    "ataque": 262,
    "exp": 1582

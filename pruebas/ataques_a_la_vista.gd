@@ -23,6 +23,7 @@ const TODOS := {
 	"raton_ladron": [["trampa", "bomba"], 1.2],
 	"buho": [["luna", "tres", "murcielagos", "mordisco", "paginas", "picada", "eclipse", "esfuma", "furia", "despega", "rasante", "lanza", "plumas", "rayo", "bombazo", "estrellas", "aterriza"], 3.0],
 	"oso_nieves": [["palmadas", "embestida", "panzazo", "engana", "llave", "losa", "roca", "montanazo", "puas", "avalancha", "sal", "aplauso", "ventisca", "abanico", "aurora", "osa", "rabieta"], 1.6],
+	"cocodrilo": [["mordida", "coletazo", "tunda", "sapazo", "giro", "panzazo", "ira", "fauces", "luciernagas", "burbuja", "marea", "sapos", "corona"], 2.6],
 	"cangrejo": [["combo", "pendulo", "contra", "cubre", "aparta", "arpon", "perla", "fuego"], 1.4],
 	"cangrejo_gigante": [["pulgada", "combo", "aparta", "arpon", "perla", "serio", "fuego", "pendulo", "arpon", "cubre", "contra"], 2.2],
 	"ardilla_bellotera": [["resorterazo", "rafaga", "coletazo", "rueda", "lluvia", "aleta", "voltereta", "escudo", "caida"], 1.3],
@@ -396,6 +397,8 @@ const SE_LLAMA := {
 	"rodar": "Rodada", "caparazon": "Caparazón", "acecho": "Acecho", "caramb": "Carámbanos", "tela": "Telaraña", "llama": "Llama de almas",
 	"pena": "Pena", "fila": "Púas de hielo", "penasco": "Peñasco", "vacio": "Orbe de vacío", "rayo_sangre": "Rayo de sangre", "sello": "Sello", "garras": "Garras",
 	"manos": "Manos del abismo",
+	"tunda": "Tunda", "sapazo": "Golf con el sapo", "giro": "Giro de la muerte", "panzazo": "Panzazo", "ira": "Rabieta real", "fauces": "Fauces de barro",
+	"luciernagas": "Luciérnagas", "burbuja": "Burbuja", "marea": "Ola de barro", "sapos": "Lluvia de sapos", "corona": "Corona gigante",
 }
 
 
@@ -730,7 +733,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "pulpo": "ovacion", "oso_nieves": "osa", "gaviota": "bandada"}.get(id, "lluvia")
+	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "pulpo": "ovacion", "oso_nieves": "osa", "gaviota": "bandada", "cocodrilo": "fauces"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())
