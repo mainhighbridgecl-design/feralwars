@@ -36,6 +36,7 @@ var gd := {}
 var bichos := {}
 var cuadros := 0
 var _dijo := ""
+var _otro: Resource = null
 
 class Ultimo extends Node:
 	var de: Node
@@ -46,6 +47,9 @@ func _enter_tree() -> void:
 		reloj = FileAccess.open(OS.get_environment("RELOJ"), FileAccess.READ_WRITE)
 	g = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("ESCENA")))
 	seed(int(g.get("semilla", 5)))
+	if g.has("modelo"):                                    # filmar con otro modelo (el de antes) sin tocar el juego: se hace pasar por el de verdad
+		_otro = load(str(g["modelo"]))
+		_otro.take_over_path("res://arte3d/vivos/gato_maine_coon/modelo.glb")
 
 func _process(d: float) -> void:
 	cuadros += 1
@@ -349,6 +353,7 @@ func _haz(c: Array) -> void:
 		"hab":
 			var id := "maine_coon__" + str(c[2])
 			j.lanzador.ejecutar(j, id, Red.progreso.habilidad(id)["mecanica"], false)
+		"gesto": j.vivo.habilidad("maine_coon__" + str(c[2]))   # solo el movimiento, sin las luces de la habilidad
 		"emo": j.vivo.emocion(str(c[2]))
 		"siente": j.vivo.siente(str(c[2]), c.size() > 3 and c[3])
 		"calma":

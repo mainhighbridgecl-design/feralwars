@@ -71,9 +71,9 @@ T_EMB = .74
 def _embestida():
     """El hombro del león por delante, la cabeza detrás y el mandoble volando a la espalda. El juego lo lleva cinco bloques en 0,4 s."""
     e_ = dict(espada((-.560, .960, -.260), (-.42, .34, -.84), (0, 0, 1), d=(-.1, -.8, .5), polo=(1.0, -.1, -.6)))
-    a = GU(cadera=(0, -.190, -.050), giro=(20, -48, 0), torso=(16, -22, 0), cabeza=(6, 0, 0), pieD=pie(.050, 0, .200, 0, 10), pieI=pie(-.085, 0, -.260, 30, -36), manoD=puño('D', (.100, 1.200, .560), (-.3, .9, .2), (-.8, -.2, .5)), **e_, grune=(1, 1), boca=12)
-    c1 = GU(cadera=(0, -.170, .060), giro=(30, -56, 0), torso=(14, -20, 0), cabeza=(8, 0, 4), pieD=pie(.050, .060, .420, 0, 10, -14), pieI=pie(-.080, .130, -.420, 0, -20, 56), manoD=puño('D', (.060, 1.150, .560), (-.3, .9, .2), (-.8, -.2, .5)), **e_, grune=(1, 1), boca=20, gola=.2, colaF=(0, 0, 0, 1), orejaD=(-26, 10, 0), orejaI=(-26, 10, 0), viento=2.2); c2 = con(c1, cadera=(0, -.130, .060), pieD=pie(.050, .150, -.380, 0, 10, 60), pieI=pie(-.080, .050, .400, 0, -20, -14))
-    g = GU(cadera=(0, -.160, .150), giro=(14, -44, 0), torso=(4, -34, 0), cabeza=(0, 0, 0), pieD=pie(.060, 0, .400, 0, 10), pieI=pie(-.085, 0, -.160, 30, -36), manoD=puño('D', (.120, 1.250, .660), (-.3, .9, .2), (-.8, -.2, .5)), **e_, grune=(1, 1), boca=22, gola=.4)
+    a = GU(cadera=(0, -.190, -.050), giro=(20, -48, 0), torso=(16, -22, 0), cabeza=(6, 0, 0), pieD=pie(.050, 0, .200, 0, 10), pieI=pie(-.085, 0, -.260, 30, -36), manoD=puño('D', (.100, 1.200, .560), (-.3, .9, .2), (-.8, -.2, .5)), **e_, grune=(1, 1), boca=12, tela=(.45, 46))
+    c1 = GU(cadera=(0, -.170, .060), giro=(30, -56, 0), torso=(14, -20, 0), cabeza=(8, 0, 4), pieD=pie(.050, .060, .420, 0, 10, -14), pieI=pie(-.080, .130, -.420, 0, -20, 56), manoD=puño('D', (.060, 1.150, .560), (-.3, .9, .2), (-.8, -.2, .5)), **e_, tela=(.45, 46), grune=(1, 1), boca=20, gola=.2, colaF=(0, 0, 0, 1), orejaD=(-26, 10, 0), orejaI=(-26, 10, 0), viento=2.2); c2 = con(c1, cadera=(0, -.130, .060), pieD=pie(.050, .150, -.380, 0, 10, 60), pieI=pie(-.080, .050, .400, 0, -20, -14))
+    g = GU(cadera=(0, -.160, .150), giro=(14, -44, 0), torso=(4, -34, 0), cabeza=(0, 0, 0), pieD=pie(.060, 0, .400, 0, 10), pieI=pie(-.085, 0, -.160, 30, -36), manoD=puño('D', (.120, 1.250, .660), (-.3, .9, .2), (-.8, -.2, .5)), **e_, tela=(.45, 46), grune=(1, 1), boca=22, gola=.4)
     return claves([(0, G0()), (.055, a), (.14, c1), (.25, c2), (.34, con(c1, pieD=pie(.055, .03, .420, 0, 10, -8))), (.41, g), (.50, g), (T_EMB, G0())])
 T_EST = .78
 def _estocada():

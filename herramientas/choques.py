@@ -4,7 +4,7 @@
 
 Cada pieza se llena de cubitos de 7 mm (adentro o afuera) y se le mide a cada cubito cuánto le falta para salir. Después, cuadro por cuadro, se pregunta por los
 puntos de la otra pieza: cuánto se hundieron y dónde. Así se encuentran los choques de las 59 animaciones en un minuto, sin mirar una por una.
-La misma cuenta sirve para lo que pasa en el juego de verdad (mezclas entre animaciones, pegar mientras corre): --juego=poses.json, que escribe pruebas/maine_coon.gd.
+--tela=Manta dice por dónde asoma el cuerpo a través de una capa. La misma cuenta sirve para lo que pasa en el juego de verdad (mezclas entre animaciones, pegar mientras corre): --juego=poses.json, que escribe pruebas/maine_coon.gd.
 """
 import ctypes, hashlib, json, os, subprocess, sys, tempfile, time
 import numpy as np
@@ -206,5 +206,17 @@ if __name__ == '__main__':
             z = [(max(v, key=lambda q: q[1]), nom, sum(q[1] > .02 for q in v)) for nom, v in r.items()]; z = [q for q in z if q[0][1] >= float(op.get('minimo', .03))]
             if z: print('%-34s %-22s' % (nota, clip), ' | '.join('%s %.1f cm (%s-%s, %.2f s) x%d' % (nom.replace('espada en ', 'E:').replace(' en el cuerpo', ''), p[1]*100, p[3], p[4], p[5], k) for p, nom, k in sorted(z, key=lambda q: -q[0][1])))
         mal = {k for r in R.values() for nom, v in r.items() if nom.startswith('espada') for k, d, *_ in v if d > .02}; mal2 = {k for r in R.values() for nom, v in r.items() if not nom.startswith(('espada', 'hombrera', 'cola')) for k, d, *_ in v if d > .03}; print('%d cuadros; con la espada adentro de algo (más de 2 cm): %d; con un brazo o una pierna adentro (más de 3 cm): %d. %.0f s' % (len(L), len(mal), len(mal2), time.time() - t0)); sys.exit()
+    if 'tela' in op:                                             # --tela=Manta: por dónde asoma el cuerpo a través de la capa. Cuenta puntos y no hondura: una chapa fina la cruza entera con 1 cm
+        EN = [n for n in ch.vis if n != op['tela'] and not n.startswith(('Hombr', 'Gola', 'Gorja', 'Nuca', 'Patilla', 'Nudo'))]; tot = 0
+        for nom, T, pose, _ in m.clips:
+            if so and nom.replace('_loop', '') not in so: continue
+            k = int(round(T*(20 if T < 1.5 else 10))); d = {}; mal = 0
+            for i in range(k + 1):
+                W, X = ch.mundo(pose(T*i/k)); s_ = 0
+                for h, q, b in ch.tapa(op['tela'], EN, W, X):
+                    if h > .010: d.setdefault(b, []).append((q, h, T*i/k)); s_ += q
+                mal += s_ > 25
+            tot += mal; print('%-18s %3d/%-3d ' % (nom.replace('_loop', ''), mal, k + 1), ' | '.join('%s %d puntos, %.1f cm (%.2f s) x%d' % (b, *(max(v)[0], max(v)[1]*100, max(v)[2]), len(v)) for b, v in sorted(d.items(), key=lambda q: -max(q[1])[0])[:4] if max(v)[0] > 8) or 'limpia', flush=True)
+        print('%d cuadros con algo a la vista. %.0f s' % (tot, time.time() - t0)); sys.exit()
     R = repaso(ch, [c for c in m.clips if so is None or c[0].replace('_loop', '') in so]); resumen(R); print('%.0f s' % (time.time() - t0))
     if 'json' in op: json.dump(R, open(op['json'], 'w'))

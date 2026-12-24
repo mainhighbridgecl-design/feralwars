@@ -12,3 +12,14 @@ La película se hace con el juego entero, sin servidor: nada de escenarios apart
 - Antes de filmar, un `override.cfg` en la raíz del proyecto con `[editor]` y `movie_writer/video_quality=0.94` (está fuera de git); borrarlo después.
 
 Cosas que hacen perder tiempo: el clima cambia cada 4 minutos de reloj (peli.gd lo deja fijo); en el Pantano Pulga una bruma verde tapa al jugador; dos Godot a la vez echan a perder el caché de shaders (cada uno lleva su XDG_DATA_HOME); la malla de lejos aparece un instante si la cámara salta.
+
+## Antes y ahora, lado a lado
+
+Sirve para mostrar un arreglo del modelo o de la animación.
+
+1. El .glb viejo se deja en `_prueba/antes/modelo.glb` (está fuera de git) y se importa. En el guion, `"modelo": "res://_prueba/antes/modelo.glb"` lo hace pasar por el del juego.
+2. `compara.py` escribe cada escena dos veces, `c_<escena>_a` y `c_<escena>_n`. La orden `gesto` hace el movimiento de una habilidad sin sus luces, que tapan justo lo que se quiere ver, y `proxima` aleja la próxima gracia para que se quede quieto. A 60 cuadros por segundo se ve a la mitad de la velocidad.
+3. `--write-movie` no hace caso de `--resolution`: el tamaño va en `override.cfg` (`[display]` y `window/size/window_width_override=640`, `window_height_override=720`).
+4. `filma2.sh c_hombro_a c_golpes_a ...`: dos colas, una con los viejos y otra con los nuevos. 1.200 cuadros por versión tardan 13 minutos.
+5. `lado.py escena 0.2,0.4,... salida.jpg` pone los dos arriba y abajo en esos segundos, para elegir dónde parar.
+6. `ab.py` tiene los rótulos y las pausas con su círculo (rojo donde se atravesaba, verde donde quedó) y `monta_ab.py salida.mp4` lo une.
