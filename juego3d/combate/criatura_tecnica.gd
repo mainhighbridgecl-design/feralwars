@@ -401,7 +401,9 @@ func _agarrar(j: Node3D) -> void:
 		return
 	_presa = j
 	_cuerpo = c
-	_cuerpo_base = c.transform
+	c.set_meta(&"en_manos", get_instance_id())             # si otro lo venía soltando, desde ahora lo ubica este
+	# Su lugar es siempre de pie y sobre sí mismo. Copiar el que tiene ahora lo dejaba corrido para siempre si otro lo estaba soltando.
+	_cuerpo_base = Transform3D(Basis(Vector3.UP, c.rotation.y).scaled(c.scale), Vector3.ZERO)
 	_cuerpo_desde = c.global_transform
 	_agarro = _t
 	_vuelve = -1.0
@@ -429,9 +431,10 @@ func _cuidar_agarre() -> void:
 func _llevar_presa(delta: float) -> void:
 	if _cuerpo == null:
 		return
-	if not is_instance_valid(_presa) or not is_instance_valid(_cuerpo):
+	if not is_instance_valid(_presa) or not is_instance_valid(_cuerpo) or _en_otras_manos():
 		_presa = null
 		_cuerpo = null
+		_vuelve = -1.0
 		return
 	if _vuelve >= 0.0:                                     # lo soltó: vuelve a su lugar
 		_vuelve += delta / 0.16
@@ -487,8 +490,14 @@ func _presa_suelta() -> void:
 			e.activos[cual]["hasta"] = e._ahora()
 
 
+## Entre tres soldados puede pasar que uno lo agarre mientras otro todavía lo está dejando en su lugar: manda el último.
+func _en_otras_manos() -> bool:
+	return int(_cuerpo.get_meta(&"en_manos", 0)) != get_instance_id()
+
+
 func _dejar_cuerpo() -> void:
-	if _cuerpo != null and is_instance_valid(_cuerpo):
+	if _cuerpo != null and is_instance_valid(_cuerpo) and not _en_otras_manos():
+		_cuerpo.remove_meta(&"en_manos")
 		_cuerpo.transform = _cuerpo_base
 		if _presa != null and is_instance_valid(_presa):
 			var e := Estados.si_hay(_presa)

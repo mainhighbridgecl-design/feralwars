@@ -468,10 +468,11 @@ class Modelo:
         return dict(nodos=len(nodos), triangulos=tri, clips=len(anims), kb=(28 + len(js) + len(buf))//1024)
 
     def _aligerar(s, P, N, C, J, I, total, peso, tono=46):
-        """Una malla de unos `total` triángulos (pip install meshoptimizer). Se simplifica todo junto, así el detalle queda donde más se nota, sin
+        """Una malla de unos `total` triángulos (con meshoptimizer si está instalado; si no, con simplifica.py, que no necesita nada). Se simplifica todo junto, así el detalle queda donde más se nota, sin
         mezclar piezas ni zonas de distinto color. peso: cuánto cuidar cada pieza (2 = como si midiera el doble; 0 = no va). tono: cuánto tienen
         que distinguirse dos colores (0-255) para que se respete el borde entre ellos."""
-        import meshoptimizer as mo
+        try: import meshoptimizer as mo
+        except ImportError: mo = None
         t = I[[peso.get(int(j), 1.0) > 0 for j in J[I[:, 0]]]]; j = J[t[:, 0]]; col = C[t[:, 0]].astype(int); zona = np.zeros(len(t), int); k = 0
         for q in np.unique(j):                                                      # zonas de color: caras parecidas de una misma pieza (cada cara tiene un tono apenas distinto)
             m = np.where(j == q)[0]; jefes = []
@@ -483,24 +484,30 @@ class Modelo:
         u = u[:, :3]/1e4; x = np.array([u[k]*peso.get(int(q), 1.0) + (100.0*q, 0, 0) for k, q in enumerate(ju)], np.float32)              # las piezas, lejos una de otra
         ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); f = f[ok].astype(np.uint32); zf = zona[ok]; ce = u[f].mean(1); cf = C[t[ok][:, 0]]; nf = N[t[ok][:, 0]]
         # cada pieza por separado, todas con el mismo error permitido: se busca el que deja la cuenta pedida
-        G = [(q, f[ju[f[:, 0]] == q].reshape(-1)) for q in np.unique(ju)]
-        def con(e):
-            R = []
-            for q, ind in G:
-                w = np.unique(ind); xx = x[w]; ii = np.searchsorted(w, ind).astype(np.uint32); sal = np.zeros(len(ii), np.uint32); n = mo.simplify(sal, ii, np.ascontiguousarray(xx - xx.mean(0)), target_index_count=0, target_error=float(e), options=mo.SIMPLIFY_ERROR_ABSOLUTE); R.append(w[sal[:n]].reshape(-1, 3))
-            return R
-        a, b = 1e-5, .2
-        for _ in range(26):
-            e = math.sqrt(a*b); R = con(e)
-            if sum(map(len, R)) > total: a = e
-            else: b = e
-        f2 = np.concatenate(con(b)); tri = u[f2]; nn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); la = np.linalg.norm(nn, axis=1); ok = la > 1e-10; f2, tri, nn = f2[ok], tri[ok], nn[ok]/la[ok, None]; cm = tri.mean(1); zu = np.zeros(len(u), int); zu[f.reshape(-1)] = np.repeat(zf, 3); c2 = np.zeros((len(f2), 4), np.uint8)
-        for q in np.unique(zu[f2[:, 0]]):                                           # el color: promedio de las caras viejas de su zona que tenía cerca y miraban para el mismo lado
-            m = np.where(zu[f2[:, 0]] == q)[0]; o = np.where(zf == q)[0]; d = ((cm[m][:, None] - ce[o][None])**2).sum(-1); r2 = (la[ok][m]*.5)[:, None] + 1e-7; w = np.exp(-d/r2)*np.clip((nn[m][:, None]*nf[o][None]).sum(-1) + .3, .02, None) + 1e-12
+        if mo is None:
+            import simplifica; cuales = np.unique(ju); Q_ = []
+            for q in cuales: m = ju[f[:, 0]] == q; w, iw = np.unique(u[f[m].reshape(-1)], axis=0, return_inverse=True); Q_.append((w*peso.get(int(q), 1.0), iw.reshape(-1, 3), zf[m]))
+            R = [(np.array(a_, float).reshape(-1, 3, 3)/peso.get(int(q), 1.0), np.array(b_, int), np.full(len(b_), q)) for q, (a_, b_) in zip(cuales, simplifica.simplificar(Q_, total)[0])]; tri, zt, jt = (np.concatenate(x_) for x_ in zip(*R))
+        else:
+            G = [(q, f[ju[f[:, 0]] == q].reshape(-1)) for q in np.unique(ju)]
+            def con(e):
+                R = []
+                for q, ind in G:
+                    w = np.unique(ind); xx = x[w]; ii = np.searchsorted(w, ind).astype(np.uint32); sal = np.zeros(len(ii), np.uint32); n = mo.simplify(sal, ii, np.ascontiguousarray(xx - xx.mean(0)), target_index_count=0, target_error=float(e), options=mo.SIMPLIFY_ERROR_ABSOLUTE); R.append(w[sal[:n]].reshape(-1, 3))
+                return R
+            a, b = 1e-5, .2
+            for _ in range(26):
+                e = math.sqrt(a*b); R = con(e)
+                if sum(map(len, R)) > total: a = e
+                else: b = e
+            f2 = np.concatenate(con(b)); tri = u[f2]; zu = np.zeros(len(u), int); zu[f.reshape(-1)] = np.repeat(zf, 3); zt, jt = zu[f2[:, 0]], ju[f2[:, 0]]
+        nn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); la = np.linalg.norm(nn, axis=1); ok = la > 1e-10; tri, nn, zt, jt = tri[ok], nn[ok]/la[ok, None], zt[ok], jt[ok]; cm = tri.mean(1); c2 = np.zeros((len(tri), 4), np.uint8)
+        for q in np.unique(zt):                                           # el color: promedio de las caras viejas de su zona que tenía cerca y miraban para el mismo lado
+            m = np.where(zt == q)[0]; o = np.where(zf == q)[0]; d = ((cm[m][:, None] - ce[o][None])**2).sum(-1); r2 = (la[ok][m]*.5)[:, None] + 1e-7; w = np.exp(-d/r2)*np.clip((nn[m][:, None]*nf[o][None]).sum(-1) + .3, .02, None) + 1e-12
             c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[0], 3]
-        return tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(ju[f2[:, 0]], 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3)
+        return tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(jt, 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3)
 
-    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None, efectos=None):
+    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None, efectos=None, entera=None):
         """El modelo para el juego: una sola malla con esqueleto (cada pieza es un hueso), para dibujarlo de una vez en el celular.
 
         El color de cada cara va en COLOR_0 (bytes sRGB, ya con la base del material) y el alfa dice de qué es: 1 = pelo o piel, 0.8 =
@@ -512,7 +519,8 @@ class Modelo:
         la muestra solo en los clips que la usan); niveles = [(nombre de la malla, triángulos, {pieza: peso}, tono)], en vez de `bajo`: mallas cada vez
         más livianas para cuando está lejos (peso 0 = esa pieza no va; más de 1 = conserva más detalle); ralear = (giro en radianes, lugar en
         bloques, escala), o una función pieza -> eso: borra las claves de animación que sobran, sin apartarse más que eso (y las de un efecto mientras no
-        se ve). efectos = (triángulos, {pieza: peso}, tono): aligera también la malla de los efectos."""
+        se ve). efectos = (triángulos, {pieza: peso}, tono): aligera también la malla de los efectos; entera = lo mismo para la
+        que se ve de cerca, si trae más triángulos de los que se notan."""
         orden = [n for n in s.orden if n not in fuera]; ix = {n: i for i, n in enumerate(orden)}; lin = lambda c: np.asarray(c, float); srgb = lambda c: np.where(lin(c) <= .0031308, lin(c)*12.92, 1.055*np.maximum(lin(c), 1e-9)**(1/2.4) - .055)
         def armar(NN):
             P, N, C, J, I = [], [], [], [], []
@@ -526,7 +534,7 @@ class Modelo:
                     for x in p: P.append(x); N.append(nor); C.append((*col, al)); J.append(ix[n])
                     for a in range(1, len(p) - 1): I.append((b, b + a, b + a + 1))
             return np.array(P, np.float32), np.array(N, np.float32), np.round(np.array(C)*255).astype(np.uint8), np.array(J), np.array(I, np.uint32)
-        P, N, C, J, I = armar([n for n in orden if n not in sin_malla and n not in sueltas]); mallas_ = [('Piel', P, N, C, J, I)]
+        P, N, C, J, I = armar([n for n in orden if n not in sin_malla and n not in sueltas]); mallas_ = [('Piel', *(s._aligerar(P, N, C, J, I, entera[0], {ix[n]: w for n, w in entera[1].items() if n in ix}, *entera[2:]) if entera else (P, N, C, J, I)))]
         for nom, total, peso, *tono in niveles or []: mallas_.append((nom, *s._aligerar(P, N, C, J, I, total, {ix[n]: w for n, w in peso.items() if n in ix}, *tono)))
         if sueltas:
             q = armar([n for n in orden if n in sueltas])

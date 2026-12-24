@@ -15,6 +15,12 @@ MODULO = dict(sapo_ninja='shinobi', lince_comando='comando', halcon_piloto='pilo
 NOMBRES = dict(Golpe='Impacto', Golpe_fuerte='Impacto_fuerte')          # como los busca criatura_comun.gd
 # lo que se mira de lejos es la cara: esas piezas conservan más detalle
 CARA = {f'{n}{l}': v for l in 'DI' for n, v in (('Globo', 1.6), ('Pupila', 2.0), ('Ojo', 1.8), ('Iris', 1.8), ('Parpado', 1.4), ('Ceja', 1.5))}
+# triángulos de la malla de cerca (None = todos) y de la de efectos: los clones del sapo son cuerpos enteros
+# (el halcón gasta casi todo en plumas: se le quitan a ellas para que el casco, la mirada del visor y las patas aguanten de lejos)
+HALCON = dict(CARA, Casco=2.2, Visera=2.6, Cabeza=2.0, Torax=.55, Cadera=.7, Paracaidas=.35, Mapa=.4, PolCuerpo=.5, PolCasco=.6, PolCabeza=.6, Mascarilla=1.6)
+HALCON.update({f'{n}{l}': v for l in 'DI' for n, v in (('Hud', 3.0), ('Parpado', 1.6), ('Pie', 1.8), ('Cana', 1.5), ('Pierna', .75), ('Mareo', .4))})
+HALCON.update({f'{n}{l}{k}': .6 for l in 'DI' for n in ('Pri', 'Sec', 'Ter', 'Mang') for k in range(12)}); HALCON.update({f'Dedo{l}{k}{t}': 1.4 for l in 'DI' for k in range(6) for t in 'ab'})
+LIVIANO = dict(sapo_ninja=(None, 24000), lince_comando=(None, 12000), halcon_piloto=(46000, 12000))
 CARA.update(Cabeza=1.3, Boina=1.2, Casco=1.2, Mascara=1.2)
 
 if __name__ == '__main__':
@@ -27,6 +33,5 @@ if __name__ == '__main__':
         if any(float(np.max(np.abs(np.asarray(f(k/15).get(q, {}).get('s', 0.0), float)))) > .05 for k in range(int(T*15) + 1) for q in fx): usan.append(n.replace('_loop', ''))
     print('con_efectos:', usan)
     if not prueba: hay, quedan = m.sacar_escondidas(fuera=fx, por_clip=4, vistas=14); print(f'caras que se ven: {quedan} de {hay}')
-    try: import meshoptimizer; niveles = [('PielMedia', 13000, CARA), ('PielBaja', 4500, CARA)]
-    except ImportError: niveles = []; print('OJO: sin las mallas livianas para celulares (falta meshoptimizer): sirve para probar, no para publicar')
-    print(m.escribir_juego(ruta, sueltas=fx, niveles=niveles, ralear=(.004, .0004, .004)), round(os.path.getsize(ruta)/1e6, 1), 'MB')
+    entera, fxs = LIVIANO[ident]; peso, media, baja = (HALCON, 15500, 6500) if ident == 'halcon_piloto' else (CARA, 13000, 4500); niveles = [('PielMedia', media, peso), ('PielBaja', baja, peso)]
+    print(m.escribir_juego(ruta, sueltas=fx, niveles=niveles, entera=entera and (entera, CARA, 26), efectos=(fxs, {}), ralear=(.004, .0004, .004)), round(os.path.getsize(ruta)/1e6, 1), 'MB')

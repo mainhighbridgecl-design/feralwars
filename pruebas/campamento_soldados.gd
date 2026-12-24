@@ -151,15 +151,17 @@ func _pelea_en_el_mapa(quienes: Array, dura: float) -> void:
 		n += int(usados[k])
 	_ok(n > dura / 7.0 and peor <= 2.1 and hundido < 1.2, "pelean %.0f s: %d ataques de %d tipos · sin mando %.0f%%, lo peor %.2f s seguidos · %.0f de vida por segundo · nadie atacando %.0f%% del tiempo%s" % [
 			t, n, usados.size(), 100.0 * sin / t, peor, (v0 - actor.vida) / t, 100.0 * quietos / t, " · reubicado %d veces" % bajo if bajo > 0 else ""])
+	for vez in 2:  # dos veces: la Sustitución del sapo aguanta un golpe fuerte, y es justo lo que tiene que hacer
+		for o in quienes:
+			if is_instance_valid(o) and o._estado != "ko":
+				o.recibir_golpe(int(o.vida_max * 3))
+		await _espera(1.6 if vez == 0 else 0.4)
+	_ok(quienes.all(func(o) -> bool: return not is_instance_valid(o) or o._estado == "ko"), "caen los %d" % quienes.size())
 	_limpiar()
 	await _espera(2.5)
 	var p: Vector3 = actor.modelo.position
-	_ok(p.length() < 0.6 and absf(actor.global_position.y - _piso(actor.global_position).y) < 0.3, "el gato queda en su lugar, en el suelo (%v)" % p)
-	for o in quienes:
-		if is_instance_valid(o):
-			o.recibir_golpe(int(o.vida_max * 3))
-	await _espera(0.4)
-	_ok(quienes.all(func(o) -> bool: return not is_instance_valid(o) or o._estado == "ko"), "caen los %d" % quienes.size())
+	_ok(p.length() < 0.6 and absf(actor.global_position.y - _piso(actor.global_position).y) < 0.3, "el gato queda en su lugar, en el suelo (corrido %.2f, a %.2f del piso, %s)" % [
+			p.length(), actor.global_position.y - _piso(actor.global_position).y, " ".join(PackedStringArray(Estados.de(actor).activos.keys())) if not Estados.de(actor).activos.is_empty() else "sin estados"])
 
 
 func _espera(s: float) -> void:
@@ -203,3 +205,217 @@ func _parejo(c: Vector3, r: int) -> int:
 			var p := c + Vector3(x, 0, z)
 			n += 1 if not arena.es_agua_o_lava(arena.celda_de(p)) and absf(_piso(p).y - c.y) < 0.6 else 0
 	return int(100.0 * n / float((2 * r + 1) * (2 * r + 1)))
+
+
+# ------------------------------------------------------------------ película: los tres en su zona, con el repartidor del juego
+
+const G := [212.0, 262.0, 225.0, 210.0, 292.0, 330.0, 300.0]      # hacia qué lado se filma cada cosa (los buscó EXPLORA=1)
+
+var _pega_en := 0.0
+var _da_en := -1.0
+
+
+func _pelicula() -> void:
+	guion = OS.get_environment("GUION")
+	if guion != "":
+		RenderingServer.render_loop_enabled = false
+	letrero.hide()
+	_textos()
+	suave = 1.6
+	leon.free()
+	seed(int(OS.get_environment("AZAR")) if OS.get_environment("AZAR") != "" else 5)
+	if OS.get_environment("EXPLORA") != "":
+		await _explora()
+		return
+	var cuales := OS.get_environment("SOLO").split("+", false)
+	var pantano := _puntos_de("sapo").filter(func(p: Vector3) -> bool: return p.distance_to(Vector3(376, 0, 388)) < 9.0)
+	for e in [["bosque", _bosque], ["halcon", _halcon], ["pantano", _pantano.bind(pantano[0])], ["cae", _cae]]:
+		if cuales.is_empty() or e[0] in cuales:
+			await e[1].call()
+
+
+func _titulo(a: String, b: String) -> void:
+	rotulo.text = a
+	detalle.text = b
+
+
+func _elige(o: Node3D) -> void:
+	leon = o
+	kit = o._kit
+	quien = TIPOS[o.datos.id]
+	tabla = kit.tabla
+
+
+## Pone al gato a `d` bloques de su rival, mirándolo.
+func _frente_a(o: Node3D, d: float, giro: float) -> void:
+	_elige(o)
+	actor.colocar(_piso(o.global_position + Vector3(sin(deg_to_rad(giro)), 0, cos(deg_to_rad(giro))) * d))
+	_encara(1.0)
+
+
+func _encara(k: float) -> void:
+	var v := leon.global_position - actor.global_position
+	actor._angulo = lerp_angle(actor._angulo, atan2(v.x, v.z), k)
+	if k >= 1.0:
+		actor.modelo.rotation.y = actor._angulo
+
+
+## El gato pelea como un jugador: se acerca, pega, se corre de costado cuando le marcan el suelo.
+func _juega(dt: float) -> void:
+	if actor._ocio != null:
+		actor._ocio.animar(0.0, false, actor)
+	var v := leon.global_position - actor.global_position
+	v.y = 0.0
+	actor.entrada = Vector2.ZERO
+	if leon._estado == "ko":
+		return
+	if kit.ocupado() and kit._fijo and v.length() < 6.0:
+		_andar(v.normalized().rotated(Vector3.UP, 1.75))
+	elif v.length() > 2.1:
+		_andar(v.normalized())
+	else:
+		_encara(1.0 - exp(-9.0 * dt))
+		_pega_en -= dt
+		if _pega_en <= 0.0:
+			_pega_en = 0.75
+			_da_en = 0.2
+			actor.atacar()
+	if _da_en > 0.0:
+		_da_en -= dt
+		if _da_en <= 0.0 and v.length() < 3.0:
+			leon.recibir_golpe(int(leon.vida_max * 0.035))
+
+
+## Filma `s` segundos; `camara` la mueve (sin ella, la de siempre: de costado, siguiendo a los dos).
+func _filma(s: float, juega: bool, camara := Callable()) -> void:
+	var t := 0.0
+	while t < s:
+		await ultimo.listo
+		var dt := get_process_delta_time()
+		t += dt
+		if juega:
+			_juega(dt)
+		else:
+			_de_pie()
+		_poner_fichas()
+		if camara.is_valid():
+			camara.call(t, dt)
+		else:
+			_seguir(dt)
+		cuadros += 1
+		if guion != "" and cuadros % 15 == 0:
+			await _sacar("%s/g_%03d.jpg" % [guion, cuadros / 15])
+
+
+var _tras := {}
+
+## Por encima del hombro del gato, mirando a su rival: como lo ve el que juega.
+func _al_hombro(_t: float, dt: float) -> void:
+	var v := leon.global_position - actor.global_position
+	v.y = 0.0
+	var giro := atan2(-v.x, -v.z) if v.length() > 0.7 else float(_tras.get("giro", 0.0))
+	var k := 1.0 - exp(-2.6 * dt)
+	if _tras.is_empty():
+		k = 1.0
+	_tras["giro"] = lerp_angle(float(_tras.get("giro", giro)), giro, k)
+	var foco := actor.global_position + Vector3(0, 1.45, 0) + v.limit_length(4.0) * 0.45
+	_tras["foco"] = (_tras.get("foco", foco) as Vector3).lerp(foco, 1.0 - exp(-5.0 * dt) if k < 1.0 else 1.0)
+	_mirar(_tras["foco"], float(_tras["giro"]) + 0.34, 0.30, 5.4)
+
+
+## Que cada uno haga un gesto suyo mientras no pasa nada.
+func _a_lo_suyo(quienes: Array, gestos: Array) -> void:
+	for i in quienes.size():
+		var o = quienes[i]
+		o._estado = "paseo"
+		o._destino = o.global_position
+		o._espera = 9.0
+		if o._kit.anim.has_animation(gestos[i]):
+			o._kit._una_vez(gestos[i], o._kit.GESTO, 0.0, 1.0)
+
+
+## Para que se entienda la toma, estos no se meten (en el juego sí: son agresivos).
+func _tranquilos(quienes: Array) -> void:
+	for o in quienes:
+		o.datos = o.datos.duplicate()
+		o.datos.agresivo = false
+
+
+func _medio(quienes: Array) -> Vector3:
+	var r := Vector3.ZERO
+	for o in quienes:
+		r += o.global_position / float(quienes.size())
+	return r
+
+
+## La presentación: todos tranquilos, cada uno en lo suyo, y la cámara dando la vuelta (g0 a g1 grados).
+func _presenta(quienes: Array, gestos: Array, s: float, g0: float, g1: float, alt_: float, d0: float, d1: float) -> void:
+	_a_lo_suyo(quienes, gestos)
+	for o in quienes:                                      # más o menos de cara a la cámara
+		o._angulo = deg_to_rad((g0 + g1) * 0.5) + randf_range(-0.5, 0.5)
+		o._modelo.rotation.y = o._angulo
+	var medio := _medio(quienes) + Vector3(0, 0.8, 0)
+	await _filma(s, false, func(t: float, _dt: float) -> void:
+		var k := smoothstep(0.0, 1.0, t / s)
+		_mirar(medio, deg_to_rad(lerpf(g0, g1, k)), alt_, lerpf(d0, d1, k)))
+
+
+func _pelea_de(o: Node3D, d: float, giro: float, hombro_s: float, lado: Array, lado_s: float) -> void:
+	_frente_a(o, d, giro)
+	_tras.clear()
+	await _filma(hombro_s, true, _al_hombro)
+	_toma(lado[0], lado[1], lado[2], 0.5, 1.4)
+	_seguir(0.0, true)
+	await _filma(lado_s, true)
+
+
+func _bosque() -> void:
+	await _repartir(_puntos_de("lince_salvaje")[1], 26.0)
+	var l: Node3D = _los("lince_salvaje")[0]
+	_elige(l)
+	_titulo("El campamento del lince", "Un Lince Comando y dos Halcones Piloto, en cada isla")
+	await _presenta([l] + _los("halcon_piloto"), ["Armonica", "Lentes_de_aviador", "Saludo"], 4.6, G[0], G[1], 0.36, 9.0, 7.4)
+	_titulo("Lince Comando · Nv 12", "Minijefe: entra en el lugar del lince antiguo")
+	_tranquilos(_los("halcon_piloto"))
+	await _pelea_de(l, 5.0, G[2], 8.0, [74.0, 13.0, 7.4], 6.0)
+
+
+func _halcon() -> void:
+	await _repartir(_puntos_de("halcon_piloto")[2], 26.0)
+	_titulo("Halcón Piloto · Nv 11", "Enemigo normal: cuida el campamento del lince")
+	_tranquilos(_los("lince_salvaje"))
+	await _pelea_de(_los("halcon_piloto")[0], 5.4, G[3], 7.0, [-70.0, 13.0, 8.0], 5.0)
+
+
+func _pantano(donde: Vector3) -> void:
+	await _repartir(donde, 26.0)
+	var s := _los("sapo", 9.5)
+	_elige(s[0])
+	_titulo("Pantano Pulga", "Los Sapos Ninja, donde vivían los sapos antiguos")
+	await _presenta(s, ["Espera_medita", "Espera_se_luce", "Espera_almuerzo", "Espera_medita", "Espera_se_luce", "Espera_almuerzo"], 4.4, G[4], G[5], 0.34, 8.6, 7.0)
+	_titulo("Sapo Ninja · Nv 15", "Andan de a tres")
+	await _pelea_de(s[0], 5.0, G[6], 8.0, [70.0, 15.0, 8.2], 5.0)
+
+
+func _cae() -> void:
+	await _repartir(_puntos_de("lince_salvaje")[1], 26.0)
+	var l: Node3D = _los("lince_salvaje")[0]
+	_tranquilos(_los("halcon_piloto"))
+	_frente_a(l, 2.0, G[2])
+	_titulo("Al caer", "Suelta lo mismo que el lince antiguo")
+	l.vida = l.vida_max * 0.05
+	kit._vida = l.vida
+	_toma(80.0, 10.0, 6.0, 0.6, 1.2)
+	_seguir(0.0, true)
+	await _filma(4.4, true)
+
+
+## Desde dónde se ve bien cada lugar: ocho lados de cada uno.
+func _explora() -> void:
+	for q in [["lince_gatos", _puntos_de("lince_salvaje")[0]], ["lince_perros", _puntos_de("lince_salvaje")[1]], ["sapos", Vector3(376, 0, 388)]]:
+		await _repartir(q[1], 26.0)
+		var todos_: Array = rep._vivos.values().filter(func(o) -> bool: return TIPOS.has(o.datos.id) and o.origen.distance_to(centro) < 9.5)
+		for k in 8:
+			_mirar(_medio(todos_) + Vector3(0, 0.8, 0), k * PI / 4.0, 0.36, 8.5)
+			await ultimo.listo
+			await _sacar("%s/%s_%03d.jpg" % [guion, q[0], k * 45])
