@@ -4,6 +4,8 @@ extends "res://pruebas/leon_alba.gd"
 ## Sin mirar: graba_godot.py corre pruebas/tecnicas.tscn PRUEBA=1 QUIEN=lince_comando
 ##   comprueba que cada ataque pega y pone el estado de la tabla, que se esquiva caminando desde que marca el suelo, que los agarres devuelven al
 ##   jugador a su lugar, que «elevado» sube y baja, que nadie queda sin mando más de 2 segundos y que pelea solo sin trabarse.
+## Los tres modelos no están en el repositorio mientras no entren al juego (pesan 48 MB sin aligerar): se arman con
+##   python3 herramientas/tecnicas_juego.py sapo_ninja|lince_comando|halcon_piloto
 ## Fotos: FOTOS=/carpeta "TOMAS=salto:0.4+1.2+1.8:-60:12:8,..." (ataque : en qué segundos, contando desde que empieza : giro : altura : distancia de la
 ##   cámara [: a cuánto está el jugador]). MUNDO=1 lo hace en la pradera del juego.
 
@@ -192,6 +194,7 @@ func _probar(id: String, esquiva := "", lejos := -1.0) -> Dictionary:
 		sin = 0.0 if manda else sin + dt
 		sin_max = maxf(sin_max, sin)
 	actor.entrada = Vector2.ZERO
+	kit._respira = 99.0                                    # que no ataque por su cuenta mientras se mira cómo quedó todo
 	await _espera_cuadros(130 if a.has("deja") else 25)
 	return {"pudo": pudo, "dur": t, "danio": (v0 - actor.vida) / float(ficha.ataque), "golpes": golpes, "estados": estados.keys(), "alto": alto_max, "sin": sin_max, "primero": primero, "fijo": fijo, "movio": movio}
 
