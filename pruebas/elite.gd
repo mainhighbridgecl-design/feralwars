@@ -14,6 +14,8 @@ extends "res://pruebas/raton_ladron.gd"
 ## Con MUNDO=1 todo pasa en uno de los lugares del mapa donde vive (LUGAR = 1, 2, 3...). HORA = 0..1 (0.25 = mediodía).
 ## Video: --write-movie salida.avi con PELEA=60 [MUNDO=1] [AZAR=3]   el gato pelea solo (PELEA = segundos).
 
+const Basico := preload("res://juego3d/combate/ataque_basico.gd")
+
 var titulo := ""
 ## ataque: [a qué distancia se prueba, cuánto le quita a uno que se queda quieto (veces su ataque), hacia dónde se esquiva (con el monstruo mirando a +Z), segundos corriendo, y si
 ## corrige la puntería varias veces, en qué segundos la deja fija]
@@ -134,6 +136,9 @@ func _comprobar() -> void:
 	_ok(kit != null and kit.anim != null and kit.esq != null and kit._pieles.size() == 3 and kit._efectos != null,
 			"tiene su script, su esqueleto (%d huesos), %d animaciones y %d mallas" % [kit.esq.get_bone_count(), kit.anim.get_animation_list().size(), raton._mallas.size()])
 	_que_no_falte(kit)
+	# Al que pelea con espada, garras o puños le alcanza hasta ALCANCE_CUERPO del borde del monstruo: parado donde él se detiene, tiene que poder pegarle.
+	var falta := float(ficha.alcance) - float(ficha.radio)
+	_ok(falta <= Basico.ALCANCE_CUERPO - 0.1, "el que pelea cuerpo a cuerpo lo alcanza sin acercarse más (queda a %.2f de su cuerpo; llega a %.2f)" % [falta, Basico.ALCANCE_CUERPO])
 
 	print("golpes normales, con el jugador quieto:")
 	var llega: float = kit.dura_aviso * raton.CONTACTO

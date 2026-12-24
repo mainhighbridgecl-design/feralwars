@@ -71,8 +71,8 @@ CON_KIT = {
     "erizo": (0.95, 0.36, 9.0),                             # herramientas/erizo_espadachin_juego.py (Erizo espadachín)
     "buho": (2.75, 0.6, 9.0, 2.1),                          # herramientas/buho_hechicero_juego.py (el Búho hechicero, primer élite)
     "cangrejo": (1.3, 0.45, 9.0),                           # herramientas/cangrejo_juego.py (Cangrejo boxeador)
-    "gallo_bravo": (3.66, 0.75, 9.0, 2.4),                  # herramientas/gallo_espartano_juego.py (el Gallo espartano y sus cinco pollitos)
-    "lobo_alfa": (3.66, 0.9, 9.0, 2.6),                     # herramientas/lobo_feroz_juego.py (el Lobo feroz; está en la lista de minijefes_monturas.py)
+    "gallo_bravo": (3.66, 1.0, 9.0, 2.4),                   # herramientas/gallo_espartano_juego.py (el Gallo espartano y sus cinco pollitos)
+    "lobo_alfa": (3.66, 1.2, 9.0, 2.6),                     # herramientas/lobo_feroz_juego.py (el Lobo feroz; está en la lista de minijefes_monturas.py)
     "oso_nieves": (1.72, 0.625, 9.0),                       # herramientas/oso_juego.py (Oso forzudo; lo mueve oso_forzudo.gd)
     "gaviota": (1.06, 0.45, 9.0),                           # herramientas/gaviota_juego.py (Gaviota chillona)
 }
