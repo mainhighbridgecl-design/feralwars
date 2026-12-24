@@ -425,6 +425,8 @@ func _fotos(carpeta: String, tomas: String) -> void:
 		var pasos := int(round(float(d[1]) * 60.0))
 		for i in maxi(1, pasos):
 			v._process(1.0 / 60.0)
+		if OS.get_environment("MALLA") != "":              # la de lejos, mirada de cerca
+			v._poner_nivel(int(OS.get_environment("MALLA")))
 		await ultimo.listo
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s/%02d.jpg" % [carpeta, n], 0.92)

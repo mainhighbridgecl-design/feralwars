@@ -482,17 +482,21 @@ class Modelo:
         permitido (correas, remaches, escamas). toscas: piezas (número de hueso) hechas de chapas sueltas, que si no nunca bajan de cierta cuenta: se
         rehacen por volumen, sin respetar bordes ni colores (para la malla de lejos)."""
         import meshoptimizer as mo
-        t = I[[peso.get(int(j), 1.0) > 0 for j in J[I[:, 0]]]]; j = J[t[:, 0]]; col = C[t[:, 0]].astype(int); zona = np.zeros(len(t), int); k = 0
+        t = I[[peso.get(int(j), 1.0) > 0 for j in J[I[:, 0]]]]; j = J[t[:, 0]]; col = C[t[:, 0]].astype(int); zona = np.zeros(len(t), int); k = 0; tinte = np.zeros(len(t), int)
         for q in np.unique(j):                                                      # zonas de color: caras parecidas de una misma pieza (cada cara tiene un tono apenas distinto)
-            m = np.where(j == q)[0]; jefes = []
+            m = np.where(j == q)[0]; jefes = []; tonos = []
             for f in m[np.argsort(-np.linalg.norm(np.cross(P[t[m, 1]] - P[t[m, 0]], P[t[m, 2]] - P[t[m, 0]]), axis=1))]:
-                if q in toscas and jefes: zona[f] = jefes[0][1]; continue
+                if q in toscas:                                                      # una sola zona, pero se recuerda de qué color era cada cara: después votan
+                    d = [np.abs(col[f] - c).max() + 200*(col[f][3] != c[3]) for c in tonos]
+                    if d and min(d) < 60: tinte[f] = int(np.argmin(d))
+                    else: tinte[f] = len(tonos); tonos.append(col[f])
+                    if jefes: zona[f] = jefes[0][1]; continue
                 d = [np.abs(col[f] - c).max() + 200*(col[f][3] != c[3]) for c, _ in jefes]
                 if d and min(d) < tono: zona[f] = jefes[int(np.argmin(d))][1]
                 else: jefes.append((col[f], k)); zona[f] = k; k += 1
         v = P[t].reshape(-1, 3).astype(np.float64); u, inv = np.unique(np.concatenate([np.round(v, 4)*1e4, np.repeat(zona, 3)[:, None]], 1), axis=0, return_inverse=True); f = inv.reshape(-1, 3); ju = np.zeros(len(u), int); ju[f.reshape(-1)] = np.repeat(j, 3)
         u = u[:, :3]/1e4; x = np.array([u[k]*peso.get(int(q), 1.0) + (100.0*q, 0, 0) for k, q in enumerate(ju)], np.float32)              # las piezas, lejos una de otra
-        ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); f = f[ok].astype(np.uint32); zf = zona[ok]; ce = u[f].mean(1); cf = C[t[ok][:, 0]]; nf = N[t[ok][:, 0]]
+        ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); f = f[ok].astype(np.uint32); zf = zona[ok]; tf = tinte[ok]; af = np.linalg.norm(np.cross(P[t[ok][:, 1]] - P[t[ok][:, 0]], P[t[ok][:, 2]] - P[t[ok][:, 0]]), axis=1); jt = j[ok]; ce = u[f].mean(1); cf = C[t[ok][:, 0]]; nf = N[t[ok][:, 0]]
         # cada pieza por separado, todas con el mismo error permitido: se busca el que deja la cuenta pedida
         G = [(q, f[ju[f[:, 0]] == q].reshape(-1)) for q in np.unique(ju)]
         def con(e):
@@ -510,6 +514,9 @@ class Modelo:
         f2 = np.concatenate(con(b)); tri = u[f2]; nn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); la = np.linalg.norm(nn, axis=1); ok = la > 1e-10; f2, tri, nn = f2[ok], tri[ok], nn[ok]/la[ok, None]; cm = tri.mean(1); zu = np.zeros(len(u), int); zu[f.reshape(-1)] = np.repeat(zf, 3); c2 = np.zeros((len(f2), 4), np.uint8)
         for q in np.unique(zu[f2[:, 0]]):                                           # el color: promedio de las caras viejas de su zona que tenía cerca y miraban para el mismo lado
             m = np.where(zu[f2[:, 0]] == q)[0]; o = np.where(zf == q)[0]; d = ((cm[m][:, None] - ce[o][None])**2).sum(-1); r2 = (la[ok][m]*.5)[:, None] + 1e-7; w = np.exp(-d/r2)*np.clip((nn[m][:, None]*nf[o][None]).sum(-1) + .3, .02, None) + 1e-12
+            if int(jt[o[0]]) in toscas:                                              # gana el color que más superficie tenía ahí: azul con ribete de oro sigue siendo azul, no beige
+                w = w*af[o][None]; uq = np.unique(tf[o]); v_ = np.stack([w[:, tf[o] == k_].sum(1) for k_ in uq], 1); g_ = uq[v_.argmax(1)]; w = w*(tf[o][None] == g_[:, None]) + 1e-15*(tf[o][None] == g_[:, None])
+                c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[(w > 0).argmax(1)], 3]; continue
             c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[0], 3] if len(np.unique(cf[o, 3])) == 1 else 255
         return tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(ju[f2[:, 0]], 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3)
 

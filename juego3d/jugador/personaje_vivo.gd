@@ -969,7 +969,10 @@ func _elegir_nivel() -> void:
 		else:
 			_tam = ALTO * global_basis.get_scale().y / maxf(0.1, 2.0 * cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov) * 0.5))
 		_se_ve = _se_ve and (cam.is_position_in_frustum(p) or cam.is_position_in_frustum(global_position) or cam.is_position_in_frustum(p + Vector3(0, 1.0, 0)))
-	var n := 0 if _tam > float(PIEL_ENTERA[_calidad]) else (1 if _tam > float(PIEL_MEDIA[_calidad]) else 2)
+	_poner_nivel(0 if _tam > float(PIEL_ENTERA[_calidad]) else (1 if _tam > float(PIEL_MEDIA[_calidad]) else 2))
+
+
+func _poner_nivel(n: int) -> void:
 	if n == _nivel:
 		return
 	_nivel = n

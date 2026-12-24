@@ -22,7 +22,7 @@ from prismas import color8
 SAL = os.path.join(A.RAIZ, 'arte3d', 'vivos', 'gato_maine_coon', 'modelo.glb')
 ROL = {'acero': 1, 'oro': 2, 'tela': 3, 'cuero': 4, 'hoja': 5, 'filo': 6}
 # ranura -> triángulos de cada malla (cerca, media, lejos)
-CUENTA = {'': (19600, 8600, 1900), 'armadura': (6000, 2300, 560), 'pantalones': (4700, 1750, 400), 'zapatos': (1150, 460, 130), 'casco': (2100, 860, 230), 'arma': (1700, 620, 200), 'sin_armadura': (3000, 1300, 330), 'sin_pantalones': (2300, 960, 260), 'sin_zapatos': (700, 320, 110), 'sin_casco': (1700, 760, 200),
+CUENTA = {'': (19600, 8600, 2500), 'armadura': (6000, 2300, 560), 'pantalones': (4700, 1750, 400), 'zapatos': (1150, 460, 170), 'casco': (2100, 860, 230), 'arma': (1700, 620, 200), 'sin_armadura': (3000, 1300, 330), 'sin_pantalones': (2300, 960, 260), 'sin_zapatos': (700, 320, 110), 'sin_casco': (1700, 760, 200),
           'armadura_epico': (432, 200, 110), 'casco_epico': (180, 90, 50), 'arma_epico': (108, 60, 36), 'armadura_legendario': (2300, 900, 330), 'casco_legendario': (900, 420, 180), 'zapatos_legendario': (252, 120, 60)}
 srgb = lambda c: np.where(np.asarray(c, float) <= .0031308, np.asarray(c, float)*12.92, 1.055*np.maximum(np.asarray(c, float), 1e-9)**(1/2.4) - .055)
 LUZ = np.array([.30, .59, .11])
@@ -58,7 +58,7 @@ def medio(P):
     return Q
 def lejos(P):
     """De lejos no hay bigotes ni dientes, y se agrandan los que hacen la silueta."""
-    Q = {**P, 'Dientes': 0, 'DientesB': 0, 'Arrugas': 0, 'Lengua1': .6, 'BigotesD': 0, 'BigotesI': 0, 'RuborD': 0, 'RuborI': 0, 'Copete': 1.5, 'OrejaD': 1.8, 'OrejaI': 1.8, 'Trenza0': .5, 'Trenza1': .5, 'Trenza2': .5}
+    Q = {**P, 'Dientes': 0, 'DientesB': 0, 'Arrugas': 0, 'Lengua1': .6, 'BigotesD': 0, 'BigotesI': 0, 'RuborD': 0, 'RuborI': 0, 'Copete': 1.5, 'OrejaD': 1.8, 'OrejaI': 1.8, **{n: 0 for n in ('Trenza0', 'Trenza1', 'Trenza2', 'NudoA0', 'NudoA1', 'NudoA', 'NudoB0', 'NudoB1', 'NudoB', 'Cinta', 'Cascabel', 'Sardina', 'Ovillo', 'Bolsa', 'ParpadoD', 'ParpadoI', 'ParpadoBD', 'ParpadoBI', 'FelizD', 'FelizI')}, 'Cabeza': 1.6, 'PupilaD': 0, 'PupilaI': 0, 'PupilaGD': 0, 'PupilaGI': 0, 'HocicoD': 1.9, 'HocicoI': 1.9, 'PieD': 1.7, 'PieI': 1.7, 'GarraD': 1.3, 'GarraI': 1.3}
     for i in range(9): Q[f'Cola{i}'] = 1.45
     for i in range(1, 9): Q[f'ColaE{i}'] = .7
     for n in ('Gola', 'Gorja'):
@@ -105,13 +105,23 @@ def main():
     med = {}
     for r in ROL.values(): q = sorted((l, a) for r_, l, a in todo if r_ == r); w = np.cumsum([a for _, a in q]); med[r] = q[int(np.searchsorted(w, w[-1]/2))][0]
     print('claridad media de cada rol', {k: round(med[r], 3) for k, r in ROL.items()}); P0 = pesos_cara(); PL = [P0, medio(P0), lejos(P0)]; mallas = []; cu = {}
-    TOSCAS = {'armadura': ('Pecho', 'Torso', 'HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'), 'pantalones': tuple(f'Faldon{i}' for i in range(6)) + ('Tabardo', 'Cinto', 'CanillaD', 'CanillaI', 'RodilleraD', 'RodilleraI', 'Cadera')}
+    TOSCAS = {'': tuple(f'{n}{i}' for n in ('Gola', 'Gorja') for i in range(8)) + tuple(f'Nuca{a}{i}' for a in 'AB' for i in range(5)) + ('PatillaD', 'PatillaI') + tuple(f'Cola{i}' for i in range(9)), 'zapatos': ('PieD', 'PieI', 'CanillaD', 'CanillaI'), 'armadura': ('Pecho', 'Torso', 'HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'), 'pantalones': tuple(f'Faldon{i}' for i in range(6)) + ('Tabardo', 'Cinto', 'RodilleraD', 'RodilleraI', 'Cadera')}
+    EJES = K_esqueleto(m)['ojos']
     for nivel in range(3):
         for s, cuenta in CUENTA.items():
             P, N, C, J, R = (np.array(x) for x in B[s]); I = np.array(B[s + '#I'], np.uint32); P, N = P.astype(np.float32), N.astype(np.float32); c8 = np.round(C*255).astype(np.uint8); esc = {1: 204, 0: 255}; al0 = c8[:, 3].copy(); c8[:, 3] = al0 - R*4                        # el rol, metido en el alfa (de a 4 no se confunde con otro material)
             cod = {(int(a) - int(r)*4): (int(a), int(r)) for a, r in zip(al0, R)}; pe = {ix[n]: w for n, w in PL[nivel].items() if n in ix}
             if cuenta[nivel] < len(I): p, nr, co, jo, ind = m._aligerar(P, N, c8, J, I, cuenta[nivel], pe, (40, 46, 60)[nivel], nivel > 0, {ix[n] for n in TOSCAS.get(s, ()) if n in ix} if nivel == 2 else ())
             else: p, nr, co, jo, ind = P, N, c8, J, I
+            if nivel == 2 and s == '':                                              # de lejos los ojos se perdían: van dibujados con diez triángulos cada uno
+                T = [(p, nr, co, jo)]
+                for c0, n0, s0, u0, R0 in EJES.values():
+                    c0, n0, s0, u0 = np.asarray(c0)*m.escala, *(np.asarray(v, float) for v in (n0, s0, u0)); R0 = R0*m.escala
+                    for a_, b_, h_, k_, tono in ((.60, .47, 1.02, 8, (255, 170, 42, 255)), (.17, .42, 1.05, 4, (14, 9, 8, 255))):
+                        an = np.arange(k_)*2*np.pi/k_ + (np.pi/8 if k_ == 8 else 0); bo = c0 + n0*R0*h_ + np.cos(an)[:, None]*s0*R0*a_ + np.sin(an)[:, None]*u0*R0*b_; bo = bo - u0*R0*.06; ce = c0 + n0*R0*(h_ + .04) - u0*R0*.06; tr = np.array([(ce, bo[q], bo[(q + 1) % k_]) for q in range(k_)])
+                        if np.cross(tr[0, 1] - tr[0, 0], tr[0, 2] - tr[0, 0]) @ n0 < 0: tr = tr[:, ::-1]
+                        T.append((tr.reshape(-1, 3).astype(np.float32), np.repeat([n0], 3*k_, 0).astype(np.float32), np.repeat([tono], 3*k_, 0).astype(np.uint8), np.full(3*k_, ix['Cabeza'])))
+                p, nr, co, jo = (np.concatenate(q) for q in zip(*T)); ind = np.arange(len(p), dtype=np.uint32).reshape(-1, 3)
             uv = np.zeros((len(p), 2), np.float32); al = np.array([cod.get(int(a), (min(cod, key=lambda q: abs(q - int(a))), 0))[0] for a in co[:, 3]]); ro = np.array([cod.get(int(a), (0, 0))[1] for a in co[:, 3]]); co = co.copy(); co[:, 3] = al; lum = co[:, :3]/255.0 @ LUZ
             for r in ROL.values(): k = ro == r; uv[k, 0] = r/8; uv[k, 1] = np.clip(lum[k]/med[r]/2.6, 0, 1)
             equipo = s in G.RANURAS; mallas.append((f"{s or 'cuerpo'}_{nivel}", p, nr, co, jo, ind, *((uv,) if equipo else ()))); cu.setdefault(s or 'cuerpo', []).append(len(ind))
