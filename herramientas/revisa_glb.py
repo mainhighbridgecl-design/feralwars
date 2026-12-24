@@ -30,7 +30,7 @@ def clips(e):
     V = nubes(e); mal = 0
     for c, (_, d) in e.anims.items():
         a, b = e.pose(c, 0), e.pose(c, d); dif, donde = max((float(np.abs(a[i] - b[i]).max()), e.nodos[i]['name']) for i in a); bucle = c.endswith('_loop')
-        y, pz, t = min((bajos(e, V, c, t)[0] + (round(float(t), 2),)) for t in np.arange(0, d + 1e-6, 1/30)); av = []
+        y, pz, t = min(((bajos(e, V, c, t) or [(0.0, 'nada a la vista')])[0] + (round(float(t), 2),)) for t in np.arange(0, d + 1e-6, 1/30)); av = []
         if bucle and dif > 2e-3: av.append(f'NO CIERRA ({donde})')
         if y < -.10: av.append(f'{pz} se mete {-y:.2f} en el piso a los {t} s')
         mal += len(av); print(f'  {c:18s}{d:5.2f} s   cierre {dif:.4f}   piso {y:+.3f}   {"; ".join(av)}')

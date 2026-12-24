@@ -14,7 +14,7 @@ const TINTA := Color(0.08, 0.06, 0.08)
 const ESTADOS := {
 	"quemado": ["Quemado", Color("ff8a3d")], "veneno": ["Veneno", Color("8be04e")], "maldito": ["Maldito", Color("b77cff")],
 	"congelado": ["Congelado", Color("8fd8ff")], "frenado": ["Frenado", Color("8fd8ff")], "aturdido": ["Aturdido", Color("ffe066")],
-	"derribado": ["Derribado", Color("ffe066")], "enredado": ["Enredado", Color("7fcf5a")], "petrificado": ["Piedra", Color("c9c9cf")],
+	"derribado": ["Derribado", Color("ffe066")], "elevado": ["Elevado", Color("bfe6ff")], "enredado": ["Enredado", Color("7fcf5a")], "petrificado": ["Piedra", Color("c9c9cf")],
 	"cegado": ["Cegado", Color("d7d7e6")], "debilitado": ["Débil", Color("b0b4c4")], "marcado": ["Marcado", Color("ff5c5c")],
 	"pulgas": ["Pulgas", Color("a3e05e")], "aterrorizado": ["Miedo", Color("c6a3ff")], "provocado": ["Provocado", Color("ff6a5c")],
 }

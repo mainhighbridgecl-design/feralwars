@@ -43,7 +43,10 @@ POR_CAMPAMENTO = 3
 LEJOS_MINIJEFE = 6      # celdas entre un minijefe de montura y cualquier otro monstruo (tiene espacio para pelear)
 # Puestos a mano: el Cangrejo gigante, el maestro, entre tres Cangrejos boxeadores de cada puerto, en terreno parejo (los buscó
 # pruebas/cangrejo_maestro.tscn con LUGARES=...). Sus zonas van en VISITA de exportar_monstruos.py.
-SUELTOS = [("cangrejo_gigante", 577.5, 269.5), ("cangrejo_gigante", 2125.5, 499.5)]
+SUELTOS = [("cangrejo_gigante", 577.5, 269.5), ("cangrejo_gigante", 2125.5, 499.5),
+           # dos Halcones Piloto cuidan el campamento de cada Lince Comando (los buscó pruebas/campamento_soldados.tscn con LUGARES=1)
+           ("halcon_piloto", 312.5, 436.5), ("halcon_piloto", 307.5, 430.5), ("halcon_piloto", 2182.5, 542.5), ("halcon_piloto", 2180.5, 548.5)]
+SOLO_SUELTOS = {"halcon_piloto"}         # comunes que viven solo donde se los puso: el sorteo no los reparte por su zona
 
 
 def _generador():
@@ -213,7 +216,8 @@ def main():
         ocupadas = [celda(p["x"], p["z"]) for p in existentes]                       # todo monstruo que ya hay
         jefes = [celda(p["x"], p["z"]) for p in existentes if rangos.get(p["tipo"]) != "normal"]
         for k in T["ZONAS"]:
-            comunes = sorted((m for m in lista if k in m.get("zonas", [m["zona"]]) and k not in m.get("visita", []) and m["rango"] == "normal"), key=lambda m: m["nivel"])
+            comunes = sorted((m for m in lista if k in m.get("zonas", [m["zona"]]) and k not in m.get("visita", []) and m["rango"] == "normal"
+                              and m["id"] not in SOLO_SUELTOS), key=lambda m: m["nivel"])
             if not comunes:
                 continue
             ids = {m["id"] for m in comunes}
@@ -282,4 +286,6 @@ def main():
 
 if __name__ == "__main__":
     import sys
+    if set(sys.argv[1:]) - {"--agrega"}:
+        sys.exit(__doc__)                    # un argumento que no conoce no puede terminar en el sorteo completo
     agregar_jefes() if "--agrega" in sys.argv[1:] else main()

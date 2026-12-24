@@ -83,6 +83,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 ## Deja al Conde quieto mirando al gato, y al gato a `d` bloques.
 func _acomodar(d: float) -> void:
 	var kit = raton._kit
+	var aguante := Estados.si_hay(actor)                  # cada prueba parte de cero: que el agarre de la anterior no lo deje «firme»
+	if aguante != null:
+		aguante.firme_hasta = 0.0
+		aguante._racha_desde = -1.0
 	raton.global_position = centro
 	raton.origen = centro
 	raton._destino = centro

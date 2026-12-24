@@ -144,6 +144,8 @@ func _acomodar(d: float, arriba := false) -> void:
 			quien_.add_child(e)
 		for q in e.activos.keys():
 			e.activos[q]["hasta"] = -1.0
+		e.firme_hasta = 0.0                                # cada prueba parte de cero: que el agarre de la anterior no lo deje «firme»
+		e._racha_desde = -1.0
 	raton.puede_atacar_estados = true
 	raton.puede_mover_estados = true
 	actor.entrada = Vector2.ZERO

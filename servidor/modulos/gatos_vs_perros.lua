@@ -1366,7 +1366,7 @@ end
 
 P.ESPERA_RESULTADO = 2 * TICKS
 P.TOPE_MULT = 5                          -- margen para mejoras de daño, marcas, Honor, corte limpio...
-P.ESTADOS_PVP = { frenado = true, congelado = true, aturdido = true, derribado = true, enredado = true,
+P.ESTADOS_PVP = { frenado = true, congelado = true, aturdido = true, derribado = true, elevado = true, enredado = true,
   quemado = true, veneno = true, cegado = true, provocado = true, empujado = true, atraido = true, debilitado = true,
   marcado = true, petrificado = true, maldito = true, pulgas = true, aterrorizado = true, eclipsado = true,
   revelar = true }                           -- revelar: deja a la vista al que estaba invisible

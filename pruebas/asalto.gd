@@ -49,7 +49,7 @@ func _ready():
 		m.jugador = objetivo
 		m.esperando_red = true
 		var punto := Vector3((i%6-2.5)*2.4,0,(floori(i/6.0)-1.5)*2.7)
-		m.preparar(fichas[["sapo","cuervo","rata_granero"][i%3]],punto)
+		m.preparar(fichas[["erizo","cuervo","rata_granero"][i%3]],punto)
 		m._fase = i*0.4
 	var todos := grupo.get_children()
 	objetivo.position = todos[8].position

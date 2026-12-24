@@ -8,6 +8,9 @@ class_name Estados
 ##   congelado          cubo de hielo translúcido alrededor; no se mueve ni ataca
 ##   aturdido           estrellitas girando sobre la cabeza; no se mueve ni ataca
 ##   derribado          se tumba de lado; no se mueve ni ataca
+##   elevado(valor bloques) lo mandan por el aire: su modelo sube `valor` bloques (1,4 si no se dice), flota y cae; no se mueve, no salta ni
+##                      ataca hasta que toca el suelo. Su cuerpo sigue abajo: los golpes le llegan igual. Con valor < 0 no lo sube: lo lleva
+##                      quien lo agarró (criatura_tecnica.gd). Al que no se puede derribar, tampoco lo levantan.
 ##   enredado           enredaderas de cubitos verdes en las piernas; no se mueve (sí ataca)
 ##   quemado / veneno   llamitas naranjas / burbujas verdes que suben; daño cada 0,5 s (valor = daño total)
 ##   cegado(valor %)    "?" sobre la cabeza; falla ese % de sus golpes
@@ -23,20 +26,33 @@ class_name Estados
 ##   aterrorizado       carita de fantasma encima; huye (se aleja de `desde` valor bloques) y no ataca
 ##   eclipsado          no ve el minimapa (lo consulta el HUD del jugador)
 ##
+## Aguante: los controles que ponen los MONSTRUOS a un jugador (CONTROL_TOTAL: los que le quitan el mando) no se encadenan sin fin. Desde el primero
+## corre una racha de RACHA_MAX segundos como mucho, aunque le peguen varios; cuando termina queda «firme» FIRME segundos: los golpes le
+## duelen, pero ninguno lo vuelve a aturdir, levantar ni derribar. Entre jugadores no se aplica: ahí todo dura lo que dice la habilidad.
+##
 ## PvP: un estado que el jugador le pone a otro jugador de la red se le manda (Red.estado_pvp) y él lo aplica en su
 ## juego con sus inmunidades y cartas (y los demás lo ven). Aquí queda la copia que se ve; el daño de quemado, veneno
 ## y maldito lo siguen contando estos tics, que le llegan como golpes (jugador_remoto.recibir_golpe).
 
 const SonE := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
-const BLOQUEAN_MOVER := ["congelado", "aturdido", "derribado", "enredado", "petrificado", "aterrorizado"]
-const BLOQUEAN_ATAQUE := ["congelado", "aturdido", "derribado", "petrificado", "aterrorizado"]
-const MALOS := ["frenado", "congelado", "aturdido", "derribado", "enredado", "quemado", "veneno", "cegado", "provocado",
+const BLOQUEAN_MOVER := ["congelado", "aturdido", "derribado", "elevado", "enredado", "petrificado", "aterrorizado"]
+const BLOQUEAN_ATAQUE := ["congelado", "aturdido", "derribado", "elevado", "petrificado", "aterrorizado"]
+const MALOS := ["frenado", "congelado", "aturdido", "derribado", "elevado", "enredado", "quemado", "veneno", "cegado", "provocado",
 		"debilitado", "marcado", "petrificado", "maldito", "pulgas", "aterrorizado", "eclipsado"]
-const INMUNE_A := ["frenado", "congelado", "aturdido", "derribado", "enredado", "empujado", "atraido", "petrificado",
+const INMUNE_A := ["frenado", "congelado", "aturdido", "derribado", "elevado", "enredado", "empujado", "atraido", "petrificado",
 		"aterrorizado"]
 ## Control de estado (pasiva Cazador de almas del Brujo: +10% de daño a quien tenga alguno).
-const CONTROL := ["aturdido", "congelado", "petrificado", "derribado", "enredado", "aterrorizado"]
+const CONTROL := ["aturdido", "congelado", "petrificado", "derribado", "elevado", "enredado", "aterrorizado"]
+## Los que le quitan el mando al jugador (ni se mueve ni ataca): entran en la regla del aguante. El enredado no: ahí todavía puede pelear.
+const CONTROL_TOTAL := ["aturdido", "congelado", "petrificado", "derribado", "elevado", "aterrorizado"]
+const RACHA_MAX := 2.0               # lo más que un jugador pasa sin mando de una vez, contando desde el primer control
+const RACHA_GRACIA := 0.25           # si entre un control y el siguiente pasa menos que esto, es la misma racha
+const FIRME := 3.0                   # al recuperarse, segundos en que los monstruos no lo pueden volver a controlar
+const NO_TUMBAN := ["derribado", "empujado", "elevado"]      # lo que no le entra al que está plantado (inderribable, Inamovible)
+const ELEVADO_ALTO := 1.4            # bloques que sube si no se dice cuántos
+const ELEVADO_SUBE := 0.20           # segundos de subida y de caída; en el medio flota
+const ELEVADO_CAE := 0.24
 const INMUNE_PETRIFICAR := 3.0       # al terminar una petrificación, no se puede volver a petrificar en 3 s
 const PIEDRA := Color(0.58, 0.58, 0.6)
 const COLORES_MALDICION := [Color(0.55, 0.25, 0.8), Color(0.4, 0.95, 0.45), Color(0.3, 0.12, 0.45)]
@@ -57,6 +73,11 @@ var _rot_base := Vector3.ZERO
 var _visual_obj: Node3D = null
 var _sin_petrificar_hasta := 0.0
 var _salto_maldicion := false
+var firme_hasta := 0.0               # hasta cuándo no lo controlan los monstruos (el HUD o un kit lo pueden mirar)
+var _racha_desde := -1.0             # cuándo empezó la racha de controles en curso (-1 = ninguna)
+var _racha_fin := 0.0                # cuándo se le pasa el último
+var _dijo_firme := -9.0
+var _aire := 0.0                     # a cuántos bloques del suelo va su modelo
 
 
 static func de(obj: Node3D) -> Estados:
@@ -105,12 +126,16 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 		return
 	if _de_la_red() and not desde_red:
 		Red.estado_pvp(str(objetivo.get("id")), tipo, s, valor)
-	if tipo in ["derribado", "empujado"] and objetivo.get("inderribable_hasta") != null and float(objetivo.get("inderribable_hasta")) > _ahora():
+	if tipo in NO_TUMBAN and objetivo.get("inderribable_hasta") != null and float(objetivo.get("inderribable_hasta")) > _ahora():
 		return
-	if tipo in ["derribado", "empujado"] and _inamovible():
+	if tipo in NO_TUMBAN and _inamovible():
 		return
 	if tipo in INMUNE_A and objetivo.get("inmune_hasta") != null and float(objetivo.get("inmune_hasta")) > _ahora():
 		return
+	if tipo in CONTROL_TOTAL and _lo_controla_un_monstruo(quien):
+		s = _aguantar(s)
+		if s <= 0.0:
+			return
 	if tipo == "petrificado":
 		if _ahora() < _sin_petrificar_hasta:
 			Kit.texto(get_tree().current_scene, global_position + Vector3(0, _alto + 0.6, 0), "Inmune", Color(0.8, 0.8, 0.85), 34, 0.6)
@@ -122,8 +147,18 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 					[PIEDRA, Color(0.45, 0.45, 0.48), Color(0.75, 0.75, 0.78)], 14, 2.5, 0.45, 0.14, 4.0)
 	var hasta := _ahora() + s
 	var d := {"hasta": hasta, "valor": valor, "desde": desde, "quien": quien, "t": 0.0, "dur": s}
+	if tipo in ["quemado", "veneno"] and _lo_controla_un_monstruo(quien) and quien.has_meta("sus_tics_duelen") and objetivo.has_method("recibir_tic"):
+		d["duele"] = true                                    # al jugador de este juego: solo el de los monstruos que lo piden (criatura_tecnica.gd)
 	if activos.has(tipo) and tipo in ["quemado", "veneno"]:
 		d["valor"] = valor + float(activos[tipo]["valor"]) * maxf(0.0, (float(activos[tipo]["hasta"]) - _ahora()) / float(activos[tipo]["dur"]))
+	if tipo == "elevado":
+		d["valor"] = ELEVADO_ALTO if valor == 0.0 else valor
+		d["de"] = _aire                                      # si ya iba por el aire, sigue desde ahí
+		if objetivo.has_method("desmontar"):
+			objetivo.desmontar()
+		if valor >= 0.0 and not activos.has("elevado"):
+			SonE.ef("salto", global_position + Vector3(0, 1, 0), 0.0, 1.25)
+			Kit.anillo(get_tree().current_scene, global_position, 0.3, 1.1, [Color(0.85, 0.95, 1.0, 0.8), Color(1, 1, 1, 0.7)], 0.35, 18, 0.13)
 	if tipo == "aturdido" and not activos.has("aturdido"):
 		SonE.ef("hab_aturdido", global_position + Vector3(0, 1.5, 0), -3.0)
 	if tipo == "maldito":
@@ -148,7 +183,47 @@ func quitar_malos() -> void:
 			_quitar_visual(t)
 			if t == "petrificado":
 				_fin_petrificado()
+	_racha_fin = minf(_racha_fin, _ahora())                # se los limpiaron: la racha termina ahí
 	_sincronizar_objetivo()
+
+
+## ¿Se lo está poniendo un monstruo a un jugador de este juego? (lo que llega por la red es de otro jugador)
+func _lo_controla_un_monstruo(quien: Node) -> bool:
+	return not desde_red and objetivo.has_method("mult_duracion_estado") and quien != null and is_instance_valid(quien) and quien.is_in_group("monstruos")
+
+
+## Cuánto de esos `s` segundos de control le entran de verdad: nada si está firme, y nunca más de lo que le queda a la racha.
+func _aguantar(s: float) -> float:
+	var ahora := _ahora()
+	_cerrar_racha()
+	if ahora < firme_hasta:
+		if ahora - _dijo_firme > 0.8:
+			_dijo_firme = ahora
+			Kit.texto(get_tree().current_scene, global_position + Vector3(0, _alto + 0.6, 0), "¡Firme!", Color(1.0, 0.88, 0.45), 40, 0.7)
+		return 0.0
+	if _racha_desde < 0.0:
+		_racha_desde = ahora
+		_racha_fin = ahora
+	s = minf(s, _racha_desde + RACHA_MAX - ahora)
+	if s < 0.08:
+		return 0.0
+	_racha_fin = maxf(_racha_fin, ahora + s)
+	return s
+
+
+## Se le pasó el último control: desde ahí, firme.
+func _cerrar_racha() -> void:
+	if _racha_desde >= 0.0 and _ahora() > _racha_fin + RACHA_GRACIA:
+		_racha_desde = -1.0
+		firme_hasta = _racha_fin + FIRME
+		if firme_hasta > _ahora() and is_inside_tree():
+			var a := Kit.aura(self, [Color(1.0, 0.84, 0.35), Color(1.0, 0.96, 0.75)], firme_hasta - _ahora(), 0.62, 0.5, 0.09, 0.075)
+			a.name = "Firme"
+
+
+## Sin mando de una vez: cuánto lleva la racha en curso (0 = manda él).
+func racha() -> float:
+	return _ahora() - _racha_desde if _racha_desde >= 0.0 and _ahora() < _racha_fin else 0.0
 
 
 func mult_velocidad() -> float:
@@ -339,6 +414,8 @@ func _process(delta: float) -> void:
 					var por_tick := float(d["valor"]) / maxf(1.0, float(d["dur"]) / 0.5)
 					if por_tick >= 1.0 and objetivo.has_method("recibir_golpe"):
 						objetivo.recibir_golpe(int(round(por_tick)))
+					elif por_tick >= 1.0 and bool(d.get("duele", false)):
+						objetivo.recibir_tic(int(round(por_tick)))
 			"empujado", "atraido", "aterrorizado":
 				var v: Vector3 = objetivo.global_position - Vector3(d["desde"])
 				v.y = 0.0
@@ -353,11 +430,54 @@ func _process(delta: float) -> void:
 			_escudo_nodo.queue_free()
 	if is_instance_valid(_escudo_nodo):
 		_escudo_nodo.rotation.y += delta * 0.8
+	_cerrar_racha()
+	_volar()
 	# el hielo sigue al objetivo, el derribo inclina su modelo
 	if _visual.has("derribado") and _visual_obj != null and not _actua_solo():
 		_visual_obj.rotation.z = lerp_angle(_visual_obj.rotation.z, PI / 2.2, clampf(12.0 * delta, 0.0, 1.0))
 	if cambio:
 		_sincronizar_objetivo()
+
+
+## Elevado: sube rápido, flota moviendo las patas en el aire y cae cada vez más rápido. Se escribe en cada cuadro porque el jugador
+## y los monstruos devuelven solos su modelo a su lugar.
+func _volar() -> void:
+	if not activos.has("elevado") or _visual_obj == null or not is_instance_valid(_visual_obj):
+		return
+	if objetivo.get("ko") == true:                            # cayó derrotado en el aire: al suelo, que ya se tumba solo
+		activos.erase("elevado")
+		_quitar_visual("elevado")
+		_sincronizar_objetivo()
+		return
+	var d: Dictionary = activos["elevado"]
+	if float(d["valor"]) < 0.0:
+		return                                                # lo lleva el que lo agarró
+	var dur := maxf(0.05, float(d["dur"]))
+	var t := dur - (float(d["hasta"]) - _ahora())
+	var sube := minf(ELEVADO_SUBE, dur * 0.4)
+	var cae := minf(ELEVADO_CAE, dur * 0.45)
+	var k := clampf(t / sube, 0.0, 1.0)
+	_aire = lerpf(float(d["de"]), float(d["valor"]), 1.0 - (1.0 - k) * (1.0 - k)) + 0.06 * sin(t * 7.0) * k
+	var c := clampf((t - (dur - cae)) / cae, 0.0, 1.0)
+	_aire = maxf(0.0, _aire * (1.0 - c * c))
+	_visual_obj.position.y = _aire
+	_visual_obj.rotation.x = (-0.38 + 0.16 * sin(t * 11.0)) * k * (1.0 - c)
+
+
+## Tocó el suelo.
+func _aterrizar() -> void:
+	_aire = 0.0
+	if _visual_obj == null or not is_instance_valid(_visual_obj) or objetivo.get("ko") == true:
+		return
+	_visual_obj.position.y = 0.0
+	_visual_obj.rotation.x = _rot_base.x
+	if not is_inside_tree():
+		return
+	if objetivo.has_method("mult_duracion_estado"):
+		_visual_obj.scale = Vector3(1.16, 0.78, 1.16)         # se aplasta al caer (jugador3d.gd lo devuelve a su tamaño)
+	SonE.ef("aterrizar", global_position, 0.0, 0.9)
+	Kit.estallido(get_tree().current_scene, global_position + Vector3(0, 0.15, 0),
+			[Color(0.8, 0.74, 0.62), Color(0.66, 0.58, 0.46)], 14, 2.4, 0.45, 0.13, 6.0, 0.35, true)
 
 
 ## Otro jugador conectado (no un bot): sus estados los aplica su juego.
@@ -439,6 +559,8 @@ func _crear_visual(tipo: String) -> void:
 		"derribado":
 			n = Node3D.new()
 			add_child(n)
+		"elevado":
+			n = Kit.aura(self, [Color(0.88, 0.96, 1.0), Color(0.7, 0.86, 1.0)], 600.0, 0.55, 0.5, 0.05, 0.09)      # el aire que lo sostiene
 		"enredado":
 			n = Node3D.new()
 			var verdes := [Color(0.28, 0.62, 0.25), Color(0.4, 0.75, 0.3), Color(0.2, 0.48, 0.2)]
@@ -516,6 +638,8 @@ func _quitar_visual(tipo: String) -> void:
 		_visual.erase(tipo)
 	if tipo == "derribado" and _visual_obj != null:
 		_visual_obj.rotation.z = _rot_base.z
+	if tipo == "elevado":
+		_aterrizar()
 
 
 ## Si el objetivo desaparece maldito (monstruo derrotado), la maldición alcanza a saltar (Contagio).

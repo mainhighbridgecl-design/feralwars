@@ -1049,6 +1049,20 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 		CartasCombate.tras_recibir(self)
 
 
+## Lo que va quitando el veneno (o el fuego) que le puso un monstruo. No es un golpe: no se esquiva ni lo tapa un escudo, pero la defensa lo baja
+## igual. Nunca lo derrota: lo deja en 1.
+func recibir_tic(danio: int) -> void:
+	if ko or danio <= 0:
+		return
+	if vida < 0.0:
+		vida = vida_max()
+	marcar_combate()
+	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])
+	vida = maxf(minf(vida, 1.0), vida - maxi(1, int(round(danio * (1.0 - red)))))
+	_sin_danio = 0.0
+	vida_cambiada.emit(int(vida), vida_max())
+
+
 ## Golpe de otro jugador (PvP): el que pegó ya calculó su daño con todo lo suyo, como contra un monstruo; aquí va
 ## lo mío, igual que contra un monstruo: cartas (esquivar, menos daño, espinas), esquivas, guardias, Iaidō, Kawarimi
 ## (solo golpes físicos), escudos, sin KO y mi reducción: defensa contra el ataque básico, resistencia contra las
