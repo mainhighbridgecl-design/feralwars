@@ -179,11 +179,30 @@ def duraciones():
     """Los segundos de cada animación, sin armar el modelo."""
     import re, gallo_espartano_pelea as K
     t = open(os.path.join(AQUI, 'gallo_espartano_clips.py'), encoding='utf8').read(); return {n.replace('_loop', ''): float(eval(T, {**vars(K), **vars(gc), 'K': K})) for n, T in re.findall(r"\('(\w+)', ((?:K\.)?T_\w+), ", t)}
-def hacer(n, D):
-    P = Pista(D[n] + COLA.get(n, 0), n in BUCLES); SONIDOS[n](P); P.x *= GANA.get(n, 1); x = P.x if n in SECO else SALA(P.x, .20 if n not in ('Canto', 'Testudo', 'Falange', 'Muerte') else .30)[:len(P.x)]
+def hacer(n, D, reloj=lambda t: t):
+    P = Pista(D[n] + COLA.get(n, 0), n in BUCLES, reloj); SONIDOS[n](P); P.x *= GANA.get(n, 1); x = P.x if n in SECO else SALA(P.x, .20 if n not in ('Canto', 'Testudo', 'Falange', 'Muerte') else .30)[:len(P.x)]
     if n not in BUCLES: k = N_(.10); x = x.copy(); x[-k:] *= np.linspace(1, 0, k)**1.5
     return np.tanh(x*1.05)*.92 if np.abs(x).max() > .80 else x
 
+# ------------------------------------------------------------------ los del juego
+def para_el_juego(solo=None):
+    """juego/audio/efectos/gallo_*.ogg. Los relojes son los de plan y dura_aviso en juego3d/combate/gallo_espartano.gd."""
+    from sonidos_juego import golpe_en, preparado, a, corto, guarda
+    import gallo_espartano_pelea as K
+    D = duraciones(); h = lambda n, r=lambda t: t: (lambda: hacer(n, D, r)); G = .506
+    duele = lambda sem, f: (lambda: corto(.42, (0, ef.golpe_seco(230, 80, .10, 1.1, 3400), .45), (.005, gong(.30, 205 + 9*sem, .4, 7, sem), .7), (.02, uf(1.0, f, sem, .22), 1.0), (.10, chapa(.5, sem), .7)))
+    guarda({'gallo_estocada': (h('Estocada', golpe_en(K.G_EST, G)), 'golpe'), 'gallo_barrido': (h('Barrido', golpe_en(K.G_BAR, G)), 'golpe'),
+            'gallo_escudazo': (h('Escudazo', preparado(0, .32, .34)), 'ataque'), 'gallo_doble': (h('Doble', preparado(0, .28, .42)), 'ataque'), 'gallo_patada': (h('Patada', preparado(.72, 1.02, .44)), 'ataque'),
+            'gallo_espolonazo': (h('Espolonazo', preparado(.34, .62, .50)), 'ataque'), 'gallo_falange': (h('Falange', preparado(.58, 1.04, .62)), 'ataque'), 'gallo_lluvia': (h('Lluvia'), 'ataque'),
+            'gallo_jabalina': (h('Jabalina', preparado(.10, .66, .60)), 'ataque'), 'gallo_volador': (h('Escudo_volador', preparado(0, .50, .55)), 'ataque'), 'gallo_testudo': (h('Testudo'), 'ataque'),
+            'gallo_canto': (h('Canto'), 'grande'), 'gallo_furia': (h('Furia'), 'grande'),
+            'gallo_alerta': (h('Alerta', a(1.2)), 'sorpresa'), 'gallo_aparece': (h('Aparecer', a(1.15)), 'entrada'), 'gallo_victoria': (h('Victoria'), 'gana'), 'gallo_descansa': (h('Descansar'), 'burla'), 'gallo_muere': (h('Muerte', a(1.10)), 'muere'),
+            **{'gallo_' + k: (h(n), 'gracia') for k, n in (('revista', 'Revista'), ('lustra', 'Lustrar'), ('escarba', 'Escarbar'), ('maiz', 'Maiz'), ('recluta', 'Recluta'), ('ejercicio', 'Ejercicio'), ('dibujo', 'Dibujo'), ('siesta', 'Siesta'))},
+            'gallo_herido_1': (duele(4, 150), 'herido'), 'gallo_herido_2': (duele(5, 136), 'herido'), 'gallo_herido_3': (duele(6, 164), 'herido'),
+            'gallo_tapa': (lambda: corto(.55, (0, gong(.9, 196, .8, 5.0, 3), .9), (0, acero(.4, 2500, 3, .5, 9), .7), (0, ef.golpe_seco(240, 90, .08, 1.0, 3400), .6)), 'tropa'),
+            'gallo_paso': (lambda: corto(.62, (0, paso_(1.0, 6, 1.2), .9), (.16, chapa(.7, 12), .8), (.36, paso_(1.0, 7, 1.2), .9), (.52, chapa(.7, 13), .7)), 'paso')}, solo)
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--juego': para_el_juego(sys.argv[2:]); sys.exit()
     sal = sys.argv[1]; os.makedirs(sal, exist_ok=True); D = duraciones()
     for n in (sys.argv[2:] or SONIDOS): x = hacer(n, D); escribir(x, os.path.join(sal, n + '.wav')); print(f'{n:16s} {len(x)/SR:5.2f} s  pico {np.abs(x).max():.2f}')

@@ -156,7 +156,7 @@
   },
   {
    "id": "gallo_bravo",
-   "nombre": "Gallo bravo",
+   "nombre": "Gallo espartano",
    "zona": "pueblo",
    "zonas": [
     "pueblo",
@@ -166,11 +166,13 @@
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 2.6,
-   "alto": 1.75,
-   "radio": 0.5,
-   "alcance": 1.4,
+   "alto": 3.66,
+   "radio": 0.75,
+   "alcance": 2.4,
    "enfriamiento": 2.0,
    "reaparece": 120,
+   "impulso": 9.0,
+   "kit": "gallo_bravo",
    "vida": 4680,
    "ataque": 130,
    "exp": 1675

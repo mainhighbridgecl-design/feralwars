@@ -10,7 +10,7 @@ extends "res://pruebas/raton_ladron.gd"
 ## Sin mirar (PRUEBA=1): cada ataque, cuánto quita y que se pueda esquivar; que lo corten bien; que muera bien; y que en total no quite más que
 ## el monstruo de antes. LINEA=1 cuenta la pelea paso a paso. SOLO=soplare,oveja prueba esos ataques nada más.
 ## Fotos: FOTOS=/carpeta TOMAS="soplare:5.6:-60:10:9,Idle:1:0:8:6"
-##   (animación o acción : segundos : giro : altura : distancia de la cámara [: calidad [: distancia del jugador]]).
+##   (animación o acción : segundos : giro : altura : distancia de la cámara [: calidad [: distancia del jugador]]). MIRA=0.6 mira más abajo.
 ## Con MUNDO=1 todo pasa en uno de los lugares del mapa donde vive (LUGAR = 1, 2, 3...). HORA = 0..1 (0.25 = mediodía).
 ## Video: --write-movie salida.avi con PELEA=60 [MUNDO=1] [AZAR=3]   el gato pelea solo (PELEA = segundos).
 
@@ -430,6 +430,8 @@ func _filmar(s: float) -> void:
 func _fotos(carpeta: String, tomas: String) -> void:
 	RenderingServer.render_loop_enabled = false            # solo dibuja los cuadros que se guardan
 	letrero.hide()
+	if OS.get_environment("MIRA") != "":
+		mira_a = float(OS.get_environment("MIRA"))
 	var n := 0
 	for toma in tomas.split(",", false):
 		var q := toma.split(":")

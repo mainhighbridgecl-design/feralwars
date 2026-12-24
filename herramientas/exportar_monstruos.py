@@ -44,7 +44,7 @@ MONSTRUOS = [
     ("cuervo", "Cuervo", md.cuervo, "pueblo", 5, "normal", True, 2.8),
     ("rata_granero", "Rata de granero", md.rata_granero, "pueblo", 8, "normal", True, 2.6),
     ("mapache", "Mapache Chatarrero", md.mapache, "pueblo", 12, "normal", True, 2.4),
-    ("gallo_bravo", "Gallo bravo", md.gallo_bravo, "pueblo", 15, "minijefe", True, 2.6),
+    ("gallo_bravo", "Gallo espartano", md.gallo_bravo, "pueblo", 15, "minijefe", True, 2.6),
     ("sapo", "Sapo", md.sapo, "pantano", 15, "normal", True, 2.0),
     ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 17, "normal", True, 3.0),
     ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 18, "normal", True, 1.2),
@@ -70,6 +70,7 @@ CON_KIT = {
     "mapache": (1.15, 0.42, 9.0),                           # herramientas/mapache_juego.py (Mapache Chatarrero; lo mueve ardilla_bellotera.gd)
     "buho": (2.75, 0.6, 9.0, 2.1),                          # herramientas/buho_hechicero_juego.py (el Búho hechicero, primer élite)
     "cangrejo": (1.3, 0.45, 9.0),                           # herramientas/cangrejo_juego.py (Cangrejo boxeador)
+    "gallo_bravo": (3.66, 0.75, 9.0, 2.4),                  # herramientas/gallo_espartano_juego.py (el Gallo espartano y sus cinco pollitos)
     "lobo_alfa": (3.66, 0.9, 9.0, 2.6),                     # herramientas/lobo_feroz_juego.py (el Lobo feroz; está en la lista de minijefes_monturas.py)
 }
 
