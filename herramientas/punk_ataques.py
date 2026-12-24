@@ -152,8 +152,8 @@ def _(IM):
 def monta(yaw=-62, x=0.0, z=0.0, y=0.0): """De lado sobre la patineta, que va hacia donde diga raiz."""; return dict(pD=pie(.150, .02, 14, 0, ALTO_T + .004, en='raiz'), pI=pie(-.155, -.03, -12, 0, ALTO_T + .004, en='raiz'), tabla=lugar('raiz', (0, ALTO_T, 0), (0, -yaw, 0)))
 @atq('Paseo', 4, (4,))
 def _(IM):
-    h = IM[0]; D = 2.9; t0 = desde('Paseo'); x1 = -.62; zf = 9.6
-    zt = lambda t: k1(t, (h + .22, 0), (h + .60, 1.3, 'a'), (3.05, 8.7, 'l'), (3.55, zf, 'd')); xt = lambda t: x1*sube(zt(t), .2, 2.4)
+    h = IM[0]; D = 2.9; t0 = desde('Paseo'); x1 = -.62; za, zf = (4.9, 5.4) if JUEGO else (8.7, 9.6)          # en el juego lo lleva seis bloques
+    zt = lambda t: k1(t, (h + .22, 0), (h + .60, 1.3, 'a'), (3.05, za, 'l'), (3.55, zf, 'd')); xt = lambda t: x1*sube(zt(t), .2, 2.4)
     P = gira_candado(.35, 1.05, .52, 2.5, (.10, 1.95, .05), u=(1, 0, 0), v=(0, 0, 1), f0=.1) + [(1.14, (.35, 1.75, -.55), 's')]
     K = une_k([(0, dict(c='serio')), (.10, dict(tabla=None)), (.34, dict(tabla=tabla(-.03, .10, 0), c='astuto', comis=(.9, .4)), 's', .28), (.36, dict(mD=mano((.240, 1.420, .060), 'raiz', (0, 1, .1), (-1, 0, 0), 'puno', codo=(1, .1, -.2))), 's', .24), (.55, dict(pI=pie(-.03, .20, -10, 0, ALTO_T + .004, arco=.10)), 's', .18), (.9, dict(c='concentra')), (1.12, dict(mD=mano((.330, 1.420, -.140), 'raiz', (0, .8, -.3), (-1, 0, 0), 'puno', codo=(1, .2, -.2)), tw=34), 's', .16), (h - .03, dict(mD=mano((.120, 1.100, .560), 'raiz', (-.1, .1, 1), (-1, 0, 0), 'puno', codo=(.9, -.3, -.3)), tw=-20), 'a', .17), (h + .05, dict(c='feliz', comis=(1, 1)))],
               [(.34, dict(candado=None)), (.346, dict(libre=1), 'p', .003), (.35, dict(libre=0, candado=lambda c: (c.espacio('raiz')[1](ks(c.q_t, *P)), I3, 1.0)), 'p', .003), (1.145, dict(candado=lugar('o:Cadera', (0, .62, .17))), 'a', .18), (.36, dict(largo=.60), 's', .2), (1.14, dict(largo=1.1)), (h, dict(largo=2.6), 'l', .15), (h + .02, dict(tensa=0)), (2.3, dict(largo=2.2)), (3.0, dict(largo=2.1)), (3.62, dict(libre=0)), (3.625, dict(libre=1), 'p', .003), (4.15, dict(largo=.55), 's', .45)],
@@ -166,7 +166,7 @@ def _(IM):
         z = zt(t); x = xt(t); o = dict(raiz=(x, .0, z))
         if t > 4.05: return o
         return o
-    zr = lambda t: max(D, k1(t, (h, D), (h + .62, D), (3.05, 8.7 - 2.0, 'l'), (3.62, zf + .9, 'd'))) if t > h else D
+    zr = lambda t: max(D, k1(t, (h, D), (h + .62, D), (3.05, za - 2.0, 'l'), (3.62, zf + .9, 'd'))) if t > h else D
     def xr(t, q):
         if t < 1.75: return {}
         z = zr(t); return dict(raiz=(-(x1*.8)*sube(z, D, D + 1.6)*(1 - 1.7*sube(t, 2.95, 3.35)), q['raiz'][1], -(z - D)))

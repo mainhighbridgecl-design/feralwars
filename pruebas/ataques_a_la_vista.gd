@@ -40,6 +40,7 @@ const TODOS := {
 	"sapo": [["triple_corte", "patada_giratoria", "corte_fantasma", "caida", "bumeran", "rueda", "torbellino", "lluvia", "kunai", "emboscada", "clones", "lenguetazo", "niebla", "croac", "sustitucion", "invocacion"], 2.0],
 	"lince_salvaje": [["combo", "baja_y_alta", "frontal", "codo", "defensa", "rodillazos", "cadera", "guadana", "llave", "barrida", "rodeado", "tacle", "salto", "furia"], 2.0],
 	"halcon_piloto": [["garras", "aletazos", "picoteo", "rafaga", "teledirigida", "picada", "desde_el_sol", "rasante", "tirabuzon", "frenada", "rizo", "agarra", "vendaval", "cabezazo", "tonel", "cortina", "eyeccion", "barrera"], 2.0],
+	"hiena_punk": [["candadazo", "vaiven", "rompehuesos", "pintura", "firma", "raya", "paseo", "tobillo", "palanca", "patineta", "derrape", "hoyo", "carcajada", "bombardeo", "remolino", "globo", "pogo", "obra"], 2.4],
 	"hiena_carronera": [["risa"], 3.0], "armadillo_acorazado": [["rodar"], 4.0], "cangrejo_ermitano": [["caparazon"], 2.5], "pantera_selva": [["acecho"], 5.0],
 	"cristaracnido": [["salto", "tiro"], 4.5], "golem_glaciar": [["embestida", "tiro"], 4.0], "vigia_sin_rostro": [["aullido", "tiro"], 4.0],
 	"ojo_abismo": [["aullido", "tiro"], 4.0], "golem_abismal": [["embestida", "tiro"], 4.0], "engendro_velo": [["salto", "tiro"], 4.5],

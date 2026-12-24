@@ -202,6 +202,7 @@ CARTAS = {
     "aguila_cumbres": ("casco", {"stats": {"suerte": 5}, "salto": 0.5}, "Ojo de rapaz: +5 Suerte y +0,5 bloques de salto"),
     "hiena_carronera": ("arma", {"proc": {"estado": "aterrorizado", "prob": 0.05, "dur": 1.0, "valor": 0}, "robo_vida": 0.03},
                         "5% de aterrorizar durante 1 s y robas el 3% del daño que haces como vida"),
+    "hiena_punk": ("zapatos", {"velocidad": 3, "esquivar": 0.04}, "Ruedas de patineta: +3% de velocidad de movimiento y esquivas el 4% de los golpes"),
     "armadillo_acorazado": ("pantalones", {"stats": {"vitalidad": 8}, "espinas": 0.04},
                             "+8 Vitalidad y devuelve el 4% del daño cuerpo a cuerpo recibido"),
     "cangrejo_ermitano": ("armadura", {"escudo": {"umbral": 0.35, "pct": 0.10, "espera": 60.0}},
