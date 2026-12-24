@@ -20786,7 +20786,7 @@
    "id": "carta_erizo",
    "tipo": "carta",
    "monstruo": "erizo",
-   "nombre": "Carta de Erizo",
+   "nombre": "Carta de Erizo espadachín",
    "tramo": 1,
    "nivel": 6,
    "rango": "normal",
@@ -20889,7 +20889,7 @@
    "id": "carta_gallo_bravo",
    "tipo": "carta",
    "monstruo": "gallo_bravo",
-   "nombre": "Carta de Gallo bravo",
+   "nombre": "Carta de Gallo espartano",
    "tramo": 2,
    "nivel": 15,
    "rango": "minijefe",
@@ -21060,7 +21060,7 @@
    "id": "carta_lobo_alfa",
    "tipo": "carta",
    "monstruo": "lobo_alfa",
-   "nombre": "Carta de Lobo alfa",
+   "nombre": "Carta de Lobo feroz",
    "tramo": 2,
    "nivel": 19,
    "rango": "minijefe",
@@ -21781,13 +21781,13 @@
   },
   {
    "id": "mon_cresta_gallo",
-   "nombre": "Cresta de Gallo bravo",
+   "nombre": "Cresta de Gallo espartano",
    "tipo": "material",
    "clase": "montura",
    "monstruo": "gallo_bravo",
    "tramo": 2,
    "color": "#e2513f",
-   "texto": "Material de montura. Lo suelta Gallo bravo."
+   "texto": "Material de montura. Lo suelta Gallo espartano."
   },
   {
    "id": "mon_tinta_pulpo",

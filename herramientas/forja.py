@@ -98,7 +98,7 @@ PILA_MAX = 999
 # monturas: material propio de cada minijefe y jefe -> (id, nombre, color)
 MATERIALES_MONTURA = {
     "buho": ("mon_pluma_buho", "Pluma de Búho", "#c9a26b"),
-    "gallo_bravo": ("mon_cresta_gallo", "Cresta de Gallo bravo", "#e2513f"),
+    "gallo_bravo": ("mon_cresta_gallo", "Cresta de Gallo espartano", "#e2513f"),
     "pulpo": ("mon_tinta_pulpo", "Tinta de Pulpo", "#7a5cc2"),
     "cocodrilo": ("mon_escama_cocodrilo", "Escama de Cocodrilo", "#5f8f45"),
     "dragon_esmeralda": ("mon_escama_esmeralda", "Escama esmeralda", "#3fd18a"),
