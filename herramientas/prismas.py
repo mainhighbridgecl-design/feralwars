@@ -508,7 +508,7 @@ class Modelo:
             c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[0], 3]
         return tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(ju[f2[:, 0]], 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3)
 
-    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None, efectos=None):
+    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None, efectos=None, velos=False, entera=None):
         """El modelo para el juego: una sola malla con esqueleto (cada pieza es un hueso), para dibujarlo de una vez en el celular.
 
         El color de cada cara va en COLOR_0 (bytes sRGB, ya con la base del material) y el alfa dice de qué es: 1 = pelo o piel, 0.8 =
@@ -520,15 +520,18 @@ class Modelo:
         la muestra solo en los clips que la usan); niveles = [(nombre de la malla, triángulos, {pieza: peso}, tono)], en vez de `bajo`: mallas cada vez
         más livianas para cuando está lejos (peso 0 = esa pieza no va; más de 1 = conserva más detalle); ralear = (giro en radianes, lugar en
         bloques, escala), o una función pieza -> eso: borra las claves de animación que sobran, sin apartarse más que eso (y las de un efecto mientras no
-        se ve). efectos = (triángulos, {pieza: peso}, tono): aligera también la malla de los efectos."""
+        se ve). efectos = (triángulos, {pieza: peso}, tono): aligera también la malla de los efectos. velos: lo que deja ver a través (materiales con alfa) va
+        en otra malla, «PielVelos», con su color y su alfa tal cual (juego3d/materiales/velo.gdshader); si no, sale opaco. entera = lo mismo que efectos, pero para la malla de cerca («Piel»)."""
         orden = [n for n in s.orden if n not in fuera]; ix = {n: i for i, n in enumerate(orden)}; lin = lambda c: np.asarray(c, float); srgb = lambda c: np.where(lin(c) <= .0031308, lin(c)*12.92, 1.055*np.maximum(lin(c), 1e-9)**(1/2.4) - .055)
-        def armar(NN):
+        def armar(NN, velo=False):
             P, N, C, J, I = [], [], [], [], []
             for n in NN:
                 for k_, (p, nor, c, mt) in enumerate(s.piezas[n]['caras']):
                     if ve is not None and not ve[n][k_]: continue
                     q = s.mats[mt]
-                    if q['emis'] is not None: col = srgb(np.array(q['emis'])); al = min(.54, .4*q['fuerza'])
+                    if velos and (q['alfa'] < 1) != velo: continue
+                    if velo: col = np.clip(srgb(np.array(q['emis'] or q['base'])*q['fuerza']), 0, 1); al = q['alfa']
+                    elif q['emis'] is not None: col = srgb(np.array(q['emis'])); al = min(.54, .4*q['fuerza'])
                     else: col = np.clip(np.asarray(color8([(*c, 1.0)])[0][:3], float)/255*srgb(np.array(q['base'])), 0, 1); al = .8 if q['met'] > .2 else 1.0
                     b = len(P)
                     for x in p: P.append(x); N.append(nor); C.append((*col, al)); J.append(ix[n])
@@ -536,10 +539,12 @@ class Modelo:
             return np.array(P, np.float32), np.array(N, np.float32), np.round(np.array(C)*255).astype(np.uint8), np.array(J), np.array(I, np.uint32)
         P, N, C, J, I = armar([n for n in orden if n not in sin_malla and n not in sueltas]); mallas_ = [('Piel', P, N, C, J, I)]
         for nom, total, peso, *tono in niveles or []: mallas_.append((nom, *s._aligerar(P, N, C, J, I, total, {ix[n]: w for n, w in peso.items() if n in ix}, *tono)))
+        if entera: mallas_[0] = ('Piel', *s._aligerar(P, N, C, J, I, entera[0], {ix[n]: w for n, w in entera[1].items() if n in ix}, *entera[2:]))
         if sueltas:
             q = armar([n for n in orden if n in sueltas])
             if efectos: q = s._aligerar(*q, efectos[0], {ix[n]: w for n, w in efectos[1].items() if n in ix}, *efectos[2:])
             mallas_.append(('PielEfectos', *q))
+        if velos and any(s.mats[f[3]]['alfa'] < 1 for n in orden for f in s.piezas[n]['caras']): mallas_.append(('PielVelos', *armar(orden, True)))
         for nom_, parte in ([] if niveles is not None else bajo.items() if isinstance(bajo, dict) else [('PielBaja', bajo)] if bajo > 0 else []):
             import fast_simplification as fs
             Q = [[], [], [], [], []]; b = 0
