@@ -107,7 +107,12 @@ var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos
 const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron": "res://juego3d/combate/raton_ladron.gd",
 		"ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd", "mapache": "res://juego3d/combate/ardilla_bellotera.gd",
 		"buho": "res://juego3d/combate/buho_hechicero.gd", "cangrejo": "res://juego3d/combate/cangrejo_boxeador.gd",
-		"cangrejo_maestro": "res://juego3d/combate/cangrejo_maestro.gd", "oso_nieves": "res://juego3d/combate/oso_forzudo.gd", "gaviota": "res://juego3d/combate/gaviota_chillona.gd",
+		"cangrejo_maestro": "res://juego3d/combate/cangrejo_maestro.gd", "lobo_alfa": "res://juego3d/combate/lobo_feroz.gd",
+		"gallo_bravo": "res://juego3d/combate/gallo_espartano.gd", "erizo": "res://juego3d/combate/erizo_espadachin.gd",
+		"oso_nieves": "res://juego3d/combate/oso_forzudo.gd", "gaviota": "res://juego3d/combate/gaviota_chillona.gd",
+		"pulpo": "res://juego3d/combate/pulpo_vanidoso.gd", "cocodrilo": "res://juego3d/combate/cocodrilo_tirano.gd",
+		"cabra_montes": "res://juego3d/combate/cabra_montanista.gd",
+		"murcielago": "res://juego3d/combate/murcielago_dramatico.gd",
 		"sapo_ninja": "res://juego3d/combate/criatura_tecnica.gd", "lince_comando": "res://juego3d/combate/criatura_tecnica.gd",
 		"halcon_piloto": "res://juego3d/combate/criatura_tecnica.gd"}
 var _kit: Node = null
@@ -799,7 +804,7 @@ func _actualizar_telegr(delta: float) -> void:
 				b *= 0.35                                 # los facetados son más claros: con todo el brillo no se ve el gesto
 			_mat.set_shader_parameter("brillo_extra", b)
 		if _kit == null:
-			var vuelo := _id_modelo() in ["buho_antiguo","cuervo","gaviota","gaviota_antiguo","murcielago"]
+			var vuelo := _id_modelo() in ["buho_antiguo","cuervo","gaviota","gaviota_antiguo","murcielago_antiguo"]
 			var fuerza := 1.0 if _es_jefe() else 0.6
 			_modelo.rotation.x = fuerza*(-0.17*carga+0.25*golpe)
 			_modelo.rotation.z = fuerza*(0.08*carga-0.11*golpe)

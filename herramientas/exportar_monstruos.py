@@ -39,24 +39,24 @@ mo3 = _cargar("monstruos_oscuridad_3d", "monstruos_oscuridad_3d.py")  # los 8 de
 MONSTRUOS = [
     ("raton_ladron", "Ratón ladrón", md.raton_ladron, "bosque", 1, "normal", False, 2.6),
     ("ardilla_bellotera", "Ardilla bellotera", md.ardilla_bellotera, "bosque", 3, "normal", False, 2.8),
-    ("erizo", "Erizo", md.erizo, "bosque", 6, "normal", True, 1.8),
+    ("erizo", "Erizo espadachín", md.erizo, "bosque", 6, "normal", True, 1.8),
     ("buho", "Búho hechicero", md.buho, "bosque", 10, "minijefe", True, 2.2),
     ("cuervo", "Cuervo", md.cuervo, "pueblo", 5, "normal", True, 2.8),
     ("rata_granero", "Rata de granero", md.rata_granero, "pueblo", 8, "normal", True, 2.6),
     ("mapache", "Mapache Chatarrero", md.mapache, "pueblo", 12, "normal", True, 2.4),
-    ("gallo_bravo", "Gallo bravo", md.gallo_bravo, "pueblo", 15, "minijefe", True, 2.6),
-    ("sapo", "Sapo", md.sapo, "pantano", 15, "normal", True, 2.0),
+    ("gallo_bravo", "Gallo espartano", md.gallo_bravo, "pueblo", 15, "minijefe", True, 2.6),
+    ("sapo", "Sapo Ninja", md.sapo, "pantano", 15, "normal", True, 2.0),
     ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 17, "normal", True, 3.0),
     ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 18, "normal", True, 1.2),
-    ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 19, "jefe", True, 2.0),
+    ("cocodrilo", "Cocodrilo tirano", md.cocodrilo, "pantano", 19, "jefe", True, 2.0),
     ("cangrejo", "Cangrejo boxeador", md.cangrejo, "puerto", 13, "normal", True, 2.2),
     ("gaviota", "Gaviota chillona", md.gaviota, "puerto", 15, "normal", True, 3.0),
-    ("pulpo", "Pulpo", md.pulpo, "puerto", 17, "jefe", True, 1.8),
-    ("cabra_montes", "Cabra montés", md.cabra_montes, "montana", 17, "normal", True, 2.8),
+    ("pulpo", "Pulpo vanidoso", md.pulpo, "puerto", 17, "jefe", True, 1.8),
+    ("cabra_montes", "Cabra montañista", md.cabra_montes, "montana", 17, "normal", True, 2.8),
     ("oso_nieves", "Oso forzudo", md.oso_nieves, "montana", 19, "normal", True, 2.2),
     ("dragon_esmeralda", "Dragón Esmeralda", None, "montana", 20, "jefe", True, 2.0),
     ("escorpion", "Escorpión", md.escorpion, "fort", 18, "normal", True, 2.4),
-    ("murcielago", "Murciélago", md.murcielago, "fort", 19, "normal", True, 3.2),
+    ("murcielago", "Murciélago dramático", md.murcielago, "fort", 19, "normal", True, 3.2),
     ("salamandra_lava", "Salamandra de lava", md.salamandra_lava, "fort", 20, "normal", True, 2.6),
     ("dragon_fuego", "Dragón de Fuego", md.dragon_fuego, "fort", 20, "jefe", True, 2.0),
 ]
@@ -68,10 +68,17 @@ CON_KIT = {
     "raton_ladron": 0.86,                                   # herramientas/raton_ladron_juego.py
     "ardilla_bellotera": (1.15, 0.4, 9.0),                  # herramientas/ardilla_juego.py
     "mapache": (1.15, 0.42, 9.0),                           # herramientas/mapache_juego.py (Mapache Chatarrero; lo mueve ardilla_bellotera.gd)
+    "erizo": (0.95, 0.36, 9.0),                             # herramientas/erizo_espadachin_juego.py (Erizo espadachín)
     "buho": (2.75, 0.6, 9.0, 2.1),                          # herramientas/buho_hechicero_juego.py (el Búho hechicero, primer élite)
     "cangrejo": (1.3, 0.45, 9.0),                           # herramientas/cangrejo_juego.py (Cangrejo boxeador)
+    "gallo_bravo": (3.66, 1.0, 9.0, 2.4),                   # herramientas/gallo_espartano_juego.py (el Gallo espartano y sus cinco pollitos)
+    "lobo_alfa": (3.66, 1.2, 9.0, 2.6),                     # herramientas/lobo_feroz_juego.py (el Lobo feroz; está en la lista de minijefes_monturas.py)
+    "pulpo": (2.9, 0.8, 9.0, 1.9),                          # herramientas/pulpo_juego.py (Pulpo vanidoso; el alto cuenta la peluca con su velero)
     "oso_nieves": (1.72, 0.625, 9.0),                       # herramientas/oso_juego.py (Oso forzudo; lo mueve oso_forzudo.gd)
     "gaviota": (1.06, 0.45, 9.0),                           # herramientas/gaviota_juego.py (Gaviota chillona)
+    "cocodrilo": (2.45, 0.8, 9.0, 2.6),                     # herramientas/tirano_juego.py (el Cocodrilo tirano, jefe del Pantano Pulga)
+    "cabra_montes": (1.07, 0.5, 9.0),                       # herramientas/cabra_juego.py (Cabra montañista)
+    "murcielago": (1.18, 0.583, 9.0),                       # herramientas/murcielago_juego.py (Murciélago dramático; lo mueve murcielago_dramatico.gd)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -83,9 +90,12 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
 MODELO_PROPIO = {"mapache_espectral": "mapache_espectral"}
 # Lo mismo sin cambiar qué sueltan: "modelo" sigue diciendo de quién es variante (de ahí sale su material) y "malla" con qué se ve.
 MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",      # el búho de cajas de antes
+                "caiman": "cocodrilo_antiguo",                                     # y el cocodrilo de antes
                 "cangrejo_gigante": "cangrejo_gigante",                            # el suyo, facetado (ver CENTRO_KIT)
                 "oso_glacial": "oso_antiguo",                                      # el oso de cajas de antes
-                "gaviota_marina": "gaviota_antiguo", "gaviota_tormenta": "gaviota_antiguo"}       # la gaviota de cajas de antes
+                "gaviota_marina": "gaviota_antiguo", "gaviota_tormenta": "gaviota_antiguo",       # la gaviota de cajas de antes
+                "cabra_hielo": "cabra_antigua", "carnero_rayo": "cabra_antigua",                  # la cabra de cajas de antes
+                "murcielago_cripta": "murcielago_antiguo", "murcielago_electrico": "murcielago_antiguo", "murcielago_sombrio": "murcielago_antiguo"}      # y el murciélago
 # Variantes del continente con modelo facetado y animaciones propias: (alto en el juego, radio, impulso, alcance de su golpe normal, kit, cuánto se
 # agranda el modelo). La vida, el ataque y lo que suelta siguen saliendo de su nivel y de su base; el tinte no va: trae sus colores.
 CENTRO_KIT = {"cangrejo_gigante": (2.6, 0.8, 9.0, 2.5, "cangrejo_maestro", 2.0)}   # herramientas/cangrejo_maestro_juego.py (el maestro del boxeador)
@@ -130,10 +140,10 @@ CENTRO = [
     ("mapache_espectral", "Mapache espectral", "mapache", "c_sombra", 76, "minijefe", True, 2.4, 1.6, (0.75, 0.75, 1.25)),
 ]
 
-# Minijefes basados en las monturas (Lince salvaje, Lobo alfa, Jabalí bravo): sus modelos y cuadros de animación los
+# Minijefes basados en las monturas (Lince salvaje, Lobo feroz, Jabalí bravo): sus modelos y cuadros de animación los
 # hace herramientas/minijefes_monturas.py (este script solo escribe sus datos). "cuadros": tiene camina1/2, carga, golpe
 # y especial; "especial": su ataque especial (juego3d/combate/especial_animal.gd).
-ESPECIAL = {"lince_salvaje": "salto", "lobo_alfa": "aullido", "jabali_bravo": "embestida"}
+ESPECIAL = {"lince_salvaje": "salto", "jabali_bravo": "embestida"}
 
 # Criaturas facetadas con esqueleto y animaciones propias (modelos hechos con herramientas/prismas.py; este script solo escribe
 # sus datos). "kit" dice qué script las mueve y qué ataques tienen (KITS en juego3d/combate/monstruo3d.gd). Para que una
@@ -143,6 +153,25 @@ ESPECIAL = {"lince_salvaje": "salto", "lobo_alfa": "aullido", "jabali_bravo": "e
 FACETADOS = [
     ("leon_alba", "León del Alba", "c_desierto", 50, "jefe", 3.8, 5.0, 1.3, 2.9, 20.0),     # leon_alba_juego.py · leon_alba.gd
 ]
+
+# Los que pelean con una tabla de técnicas (juego/datos/ataques_monstruos.json, de herramientas/ataques_monstruos.py; los mueve criatura_tecnica.gd).
+# De la ficha de esa tabla salen su nombre, tamaño, velocidad e impulso. El Sapo Ninja y el Lince Comando reemplazan a dos de antes sin cambiarles el
+# id: conservan sus campamentos, lo que sueltan y su carta, y el modelo viejo sigue sirviendo al Sapo venenoso y a la montura.
+TECNICOS = {"sapo": "sapo_ninja", "lince_salvaje": "lince_comando"}
+# Los que no estaban: id, zona. En el mapa van solo donde dice SUELTOS (campamentos.py).
+TECNICOS_NUEVOS = [("halcon_piloto", "bosque")]                                    # el compañero de aire del lince, en su campamento
+
+
+def tecnico(d, cual):
+    f = json.load(open(os.path.join(RAIZ, "juego", "datos", "ataques_monstruos.json"), encoding="utf-8"))[cual]["ficha"]
+    assert not d or (d["nivel"], d["rango"]) == (f["nivel"], f["rango"]), "la tabla de %s está hecha para otro nivel o rango" % cual
+    for k in ("cuadros", "especial"):
+        d.pop(k, None)
+    for k in ("nombre", "nivel", "rango", "agresivo", "velocidad", "alto", "radio", "alcance", "enfriamiento", "reaparece", "escala", "impulso"):
+        d[k] = f[k]
+    d["kit"] = d["malla"] = cual
+    return d
+
 
 # cuánto pesa cada rango sobre la base del nivel
 MULT = {"normal": (1.0, 1.0, 1.0), "minijefe": (4.0, 1.3, 5.0), "jefe": (14.0, 1.7, 20.0)}
@@ -219,7 +248,11 @@ def main():
         d = {"id": mid, "nombre": nombre, "zona": zona, "zonas": [zona, EQUIVALENTE[zona]], "nivel": nivel,
              "rango": "minijefe", "agresivo": True, "velocidad": vel, "alto": round(alto, 3), "radio": round(radio, 3),
              "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 2.0, "reaparece": REAPARECE["minijefe"],
-             "escala": escala, "cuadros": True, "especial": ESPECIAL[mid]}
+             "escala": escala, "cuadros": True, "especial": ESPECIAL.get(mid)}
+        if mid in CON_KIT:                                   # ya no es el de cajas: ni poses, ni escala, ni el especial de antes
+            d["alto"], d["radio"], d["impulso"], d["alcance"] = CON_KIT[mid]
+            d["kit"] = mid
+            del d["escala"], d["cuadros"], d["especial"]
         d.update(stats(nivel, "minijefe"))
         datos.append(d)
     for (mid, nombre, base, zona, nivel, vel, escala, especial) in mn.NUEVOS:     # isla Nv 19–20; continente Nv 53–57
@@ -264,6 +297,16 @@ def main():
              "velocidad": vel, "alto": alto, "radio": radio, "alcance": alcance, "enfriamiento": 1.6 if rango == "normal" else 2.0,
              "reaparece": REAPARECE[rango], "kit": mid, "impulso": impulso}
         d.update(stats(nivel, rango))
+        datos.append(d)
+    for d in datos:
+        if d["id"] in TECNICOS:
+            st = {k: d.pop(k) for k in ("vida", "ataque", "exp")}
+            tecnico(d, TECNICOS[d["id"]]).update(st)
+    for (mid, zona) in TECNICOS_NUEVOS:
+        d = {"id": mid, "zona": zona, "zonas": [zona, EQUIVALENTE[zona]]}
+        f = json.load(open(os.path.join(RAIZ, "juego", "datos", "ataques_monstruos.json"), encoding="utf-8"))[mid]["ficha"]
+        d.update(nivel=f["nivel"], rango=f["rango"])
+        tecnico(d, mid).update(stats(d["nivel"], d["rango"]))
         datos.append(d)
     ruta = os.path.join(RAIZ, "juego", "datos", "monstruos.json")
     with open(ruta, "w", encoding="utf-8") as f:

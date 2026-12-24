@@ -21,6 +21,7 @@ const CONTROLAN := ["aturdido", "derribado", "elevado"]
 
 static var _todas := {}
 
+var _quien := ""                      # su nombre en la tabla y en sus sonidos (en el mapa puede llamarse distinto: el Sapo Ninja es «sapo»)
 var tabla := {}
 var ataques := {}
 var escala := 1.0
@@ -60,6 +61,7 @@ func preparar(monstruo: Node3D, kit: String) -> void:
 	super(monstruo, kit)
 	if _todas.is_empty():
 		_todas = JSON.parse_string(FileAccess.get_file_as_string(TABLA))
+	_quien = kit
 	tabla = _todas[kit]
 	ataques = tabla["ataques"]
 	escala = float(m.datos.get("escala", 1.0))
@@ -179,7 +181,7 @@ func _hacer(nombre: String, mezcla := 0.08) -> bool:
 func _paso(accion: String, delta: float) -> void:
 	if not ataques.has(accion):
 		return
-	if _a.has("contra") and not _en_guardia():
+	if _a.has("contra") and not _en_guardia(delta):
 		return
 	_apuntar(delta)
 	var golpes: Array = _a["golpes"]
@@ -211,8 +213,9 @@ func _paso(accion: String, delta: float) -> void:
 		anim.speed_scale = ritmo
 
 
-## Defensa 360: espera con los brazos arriba; si no le pegan, los baja y sigue peleando.
-func _en_guardia() -> bool:
+## Defensa 360: espera con los brazos arriba; si no le pegan, los baja y sigue peleando. Que contesta lo decide el que lo maneja; las copias
+## esperan ese aviso un momento antes de bajar los brazos.
+func _en_guardia(delta: float) -> bool:
 	var c: Dictionary = _a["contra"]
 	var hasta := float(c["hasta"])
 	if _t < hasta and not _contesta:
@@ -220,6 +223,9 @@ func _en_guardia() -> bool:
 	if _contesta and _t < hasta:
 		_t = hasta
 		_que_suene(_nombre)
+	elif not _contesta and m.replica and _t >= hasta - 0.02 and _paciencia < 0.3:
+		_paciencia += delta
+		_t = hasta - 0.02
 	elif not _contesta and _pasa(hasta):
 		_soltar()
 		return false
@@ -385,6 +391,7 @@ func _tratar_de_agarrar() -> void:
 		_daniar(j, float(_a["golpes"][0]["mult"]))         # firme o inmune: le pega, pero no se lo lleva
 	else:
 		_sonar("blandir_punos", 0.0, 0.9)
+	m.avisar_acto("")                                      # que los demás no se queden esperando si lo agarró
 	_soltar()
 
 
@@ -394,7 +401,9 @@ func _agarrar(j: Node3D) -> void:
 		return
 	_presa = j
 	_cuerpo = c
-	_cuerpo_base = c.transform
+	c.set_meta(&"en_manos", get_instance_id())             # si otro lo venía soltando, desde ahora lo ubica este
+	# Su lugar es siempre de pie y sobre sí mismo. Copiar el que tiene ahora lo dejaba corrido para siempre si otro lo estaba soltando.
+	_cuerpo_base = Transform3D(Basis(Vector3.UP, c.rotation.y).scaled(c.scale), Vector3.ZERO)
 	_cuerpo_desde = c.global_transform
 	_agarro = _t
 	_vuelve = -1.0
@@ -422,9 +431,10 @@ func _cuidar_agarre() -> void:
 func _llevar_presa(delta: float) -> void:
 	if _cuerpo == null:
 		return
-	if not is_instance_valid(_presa) or not is_instance_valid(_cuerpo):
+	if not is_instance_valid(_presa) or not is_instance_valid(_cuerpo) or _en_otras_manos():
 		_presa = null
 		_cuerpo = null
+		_vuelve = -1.0
 		return
 	if _vuelve >= 0.0:                                     # lo soltó: vuelve a su lugar
 		_vuelve += delta / 0.16
@@ -480,8 +490,14 @@ func _presa_suelta() -> void:
 			e.activos[cual]["hasta"] = e._ahora()
 
 
+## Entre tres soldados puede pasar que uno lo agarre mientras otro todavía lo está dejando en su lugar: manda el último.
+func _en_otras_manos() -> bool:
+	return int(_cuerpo.get_meta(&"en_manos", 0)) != get_instance_id()
+
+
 func _dejar_cuerpo() -> void:
-	if _cuerpo != null and is_instance_valid(_cuerpo):
+	if _cuerpo != null and is_instance_valid(_cuerpo) and not _en_otras_manos():
+		_cuerpo.remove_meta(&"en_manos")
 		_cuerpo.transform = _cuerpo_base
 		if _presa != null and is_instance_valid(_presa):
 			var e := Estados.si_hay(_presa)
@@ -505,7 +521,18 @@ func acto_red(nombre: String, puntos: Array) -> void:
 			_t = maxf(_t, float(_a["agarre"]["t"]))
 			_agarrar(j)
 		return
+	if nombre == "+contesta":
+		_contesta = _a.has("contra")
+		return
 	super(nombre, puntos)
+
+
+## Le pegaron con los brazos arriba.
+func _contestar() -> void:
+	if _contesta or m.replica:
+		return
+	_contesta = true
+	m.avisar_acto("+contesta")
 
 
 # ------------------------------------------------------------------ cuando le pegan
@@ -518,7 +545,7 @@ func al_recibir(danio: int, de_bot := false) -> int:
 		_atras = 3.0
 	if _que == ACCION and not _a.is_empty():
 		if _a.has("contra") and _t >= float(_a["contra"]["desde"]) and _t < float(_a["contra"]["hasta"]):
-			_contesta = true
+			_contestar()
 			Son.ef("bloqueo", m.global_position, 0.0, 0.9)
 			Luz.destello(_mundo(), m.global_position + _frente() * 0.6 * escala + Vector3.UP * alto * 0.6 * escala, 1.0, 0.16, Color(1.0, 0.95, 0.8, 0.9))
 			return maxi(1, int(round(danio * (1.0 - float(_a["contra"]["reduce"])))))
@@ -537,8 +564,8 @@ func al_recibir(danio: int, de_bot := false) -> int:
 
 
 func _doler(cuanto: float, primera: bool) -> void:
-	if m.replica and _que == ACCION and _a.has("contra") and _t < float(_a["contra"]["hasta"]):
-		_contesta = true
+	if _que == ACCION and _a.has("contra") and _t >= float(_a["contra"]["desde"]) and _t < float(_a["contra"]["hasta"]):
+		_contestar()                                       # el golpe fue de otro jugador: acá solo se ve que le bajó la vida
 	super(cuanto, primera)
 
 
@@ -695,7 +722,7 @@ func _se_nota(_n: int, g: Dictionary, j: Node3D, ok: bool) -> void:
 	if not ok or j == null:
 		return
 	var p := j.global_position + Vector3.UP * 0.9
-	var son := str(m.datos["id"])
+	var son := _quien
 	if fuerte >= 0.7:
 		_sonar(son + "_golpazo", 0.0, 0.92 if fuerte >= 1.2 else 1.0)
 	elif fuerte > 0.0:
@@ -747,7 +774,7 @@ static func _tic_nube(_n: Node3D, _f: float, dt: float, quien: WeakRef, donde: V
 
 ## La pista de sonido del ataque entero (si el monstruo trae las suyas).
 func _que_suene(nombre: String) -> void:
-	var son := "%s_%s" % [str(m.datos["id"]), nombre]
+	var son := "%s_%s" % [_quien, nombre]
 	if not ResourceLoader.exists("res://juego/audio/efectos/%s.ogg" % son):
 		return
 	var cam := get_viewport().get_camera_3d()

@@ -3,7 +3,7 @@
 Cara: up, lo (abertura de los párpados en grados), ceno (enojo), ceja = (alto, giro), mira, pup (ancho, alto de la pupila), abre (tamaño del ojo), parp,
 feliz, equis, mareo, amor, llama, agua (lágrimas al borde), boca (grados), comis (-1 triste, 1 sonrisa), grun (hocico arriba), lengua, cach,
 ore = (hacia atrás, hacia afuera) por oreja, nariz (1 = olfatea).
-abraza = 1: sentado, la cola da la vuelta hasta la falda.   cola = (alto, lado, envuelve): alto 1 = parada entera, la señal de peligro; 0 = como siempre; -1 = arrastrando de pena. pelu = cuánto se le eriza.
+abraza = 1: sentado, la cola da la vuelta hasta la falda.   cola = (alto, lado, envuelve): alto 1 = parada entera, la señal de peligro; 0 = como siempre; -1 = arrastrando de pena. pelu = cuánto se le eriza.   ladea = 1: la cola entera hacia su derecha; -1: hacia su izquierda.
 flor = 1 fresca, 0 marchita; petalos = cuántos le quedan.   carga = qué le queda en la bandolera (5 números).   tam = giro del tambor en grados.
 Mechita: me = (alto, giros), mcab, mbD y mbI = brazos (al costado, adelante), mfeliz, mant (antenas: 1 paradas, -1 caídas).
 El Cabo Cascarón: pel, pcab, palD, palI, pfeliz, pceja, ppico, pcasco, como en el lince.
@@ -25,7 +25,7 @@ A_ = zorrillo.KA
 EMP = mano((0, -.036*A_, -.014*A_), 'Arma', (-.10, -.22, 1), (-1, 0, .05), 'agarra', codo=(.9, -.55, -.5)); FORE = mano((-.004, -.030*A_, .235*A_), 'Arma', (.30, .10, 1), (1, .10, -.2), 'agarra', codo=(-.75, -.9, .1)); BAJO_T = mano((-.018, -.090*A_, .150*A_), 'Arma', (.55, 0, .85), (.10, 1, 0), 'suave', codo=(-.75, -.9, .1))
 GUARDIA = dict(cad=(0, -.028, 0), cadg=(4, 0, 0), cin=(3, 0, 0), pec=(6, 0, 0), tw=46, cab=(-1, -3, 0), pD=pie(.135, -.120, 48), pI=pie(-.110, .130, 4), mD=EMP, mI=FORE, arma=APUNTA,
                up=(38, 38), lo=(38, 38), ceno=(7, 7), ceja=((-2, 8), (-2, 8)), mira=(0, 0), pup=(.92, .92), abre=1.0, parp=(0, 0), feliz=(0, 0), equis=0.0, mareo=0.0, amor=0.0, llama=0.0, agua=0.0, boca=0.0, comis=(0, 0), grun=0.0, lengua=0.0, cach=(.86, .86), ore=((0, 0), (0, 0)), nariz=0.0,
-               cola=(0, 0, 0), abraza=0.0, pelu=0.0, flor=1.0, petalos=9.0, carga=(1, 1, 1, 1, 1), tam=0.0, me=(0, 0, 0, 0), mcab=(0, 0, 0), mbD=(0, 0), mbI=(0, 0), mfeliz=0.0, mant=0.0,
+               cola=(0, 0, 0), ladea=0.0, abraza=0.0, pelu=0.0, flor=1.0, petalos=9.0, carga=(1, 1, 1, 1, 1), tam=0.0, me=(0, 0, 0, 0), mcab=(0, 0, 0), mbD=(0, 0), mbI=(0, 0), mfeliz=0.0, mant=0.0,
                pel=(0, 0, 0, 0), pcab=(0, 0, 0), palD=(0, 0), palI=(0, 0), pfeliz=0.0, pceja=0.0, ppico=0.0, pcasco=0.0, **{k: (NADAP if k in PISO else NADA) for k in OBJETOS if k not in ('casco', 'arma', 'mechita', 'mascarita')}, casco=None, mechita=None, mascarita=None)
 _c = lambda up, lo, ceno, al, an, pw=.92, ph=None, **k: dict(dict(up=up, lo=lo, ceno=ceno, ceja=(al, an), pup=(pw, pw if ph is None else ph), feliz=0, equis=0, mareo=0, amor=0, llama=0, agua=0, grun=0), **k)
 CARAS = dict(serio=_c(38, 38, 7, -2, 8), alerta=_c(50, 48, 4, 5, 6, .74), enojo=_c(30, 29, 18, -11, 20, .72, grun=.4), furia=_c(31, 28, 21, -12, 24, .6, llama=1, grun=1.0), concentra=_c(26, 25, 12, -7, 14, .70), sorpresa=_c(64, 58, 0, 14, -8, .78), susto=_c(68, 60, -4, 16, -18, .46), miedo=_c(54, 48, -12, 7, -26, .55), triste=_c(33, 48, -15, 3, -27, 1.28), llora=_c(23, 26, -17, 1, -31, 1.30, agua=1), emocion=_c(52, 52, -10, 9, -22, 1.45, agua=1),
@@ -44,6 +44,8 @@ def cara(c, q, t):
         o = c.m.oreja[l]; ba, fu = q['ore'][i]; pon('Oreja' + l, eje_giro(o['la'], math.radians(-ba)) @ eje_giro(o['fr'], math.radians(-g*fu)))
     v, la, en = (float(x) for x in q['cola']); K = ALTO if v > 0 else BAJA; pe = float(q['pelu'])
     for i in range(6): gi[f'Cola{i}'] = giro(K[i]*abs(v) + 1.6*math.sin(t*1.7 - i*.7), en*(.6 if i == 0 else 1.0)*24, la*(3 + 3.2*i) + 1.3*math.sin(t*2.3 - i*.8) + pe*2.2*math.sin(t*47 + i*1.9)*(v > .5))
+    lad = float(q['ladea'])
+    if abs(lad) > .01: gi['Cola0'] = mezcla_giro(gi['Cola0'], giro(0, 0, -84*(1 if lad > 0 else -1)), abs(lad))          # de espaldas en el piso la cola sale por un costado: si apunta derecho al suelo, salta de adelante a atrás
     ab = lim(float(q['abraza']))
     if ab > .001:
         for i, R in enumerate(c.m.abrazo): gi[f'Cola{i}'] = mezcla_giro(gi[f'Cola{i}'], R, ab)          # sentado, la cola da la vuelta y queda en la falda
@@ -80,5 +82,5 @@ def montar(m):
     m.raiz = 'Zorrillo'; m.objetos = dict(COSAS); p = m.piezas['MascaritaC']['pivote'].copy(); o = zorrillo.rumbo(98, 0)
     m.casa = dict({k: (NADAP if k in PISO else NADA) for k in COSAS}, casco=lugar('Cabeza', tuple(m.piezas['Casco']['pivote'])), arma=CUELGA, mechita=lugar('Casco', tuple(LOMO)), mascarita=lugar('raiz', (0, .4, 0), s=.002))
     m.cara, m.extra = cara, extra; m.tobillo, m.bola, m.taco, m.gpie = A_J[1], .090, .055, GPIE; m.apoya = ['Cadera', 'Cintura', 'Pecho', 'Cabeza', 'Casco', 'MusloD', 'MusloI', 'BrazoD', 'BrazoI', 'AntebrazoD', 'AntebrazoI', 'PiernaD', 'PiernaI', 'PieD', 'PieI']
-    m.cuelga = [(f'Cola{i}', 6.8 - .38*i, .62 - .03*i, 8.5 + 2.4*i, .20 + .10*i, .01) for i in range(6)] + [('Letrero', 2.6, .20, 55, .4, .30), ('PatillaD', 3.4, .30, 18, .5, .05), ('PatillaI', 3.2, .30, 18, .5, .05), ('BarbijoD', 2.5, .20, 60, .5, .30), ('BarbijoI', 2.3, .20, 60, .5, .30), ('Mascara', 2.9, .26, 26, .2, .05), ('JabonC', 2.5, .20, 48, .3, .30), ('Funda', 3.6, .30, 12, .2, .02), ('MascaritaC', 3.1, .26, 24, .2, .05)]
+    m.cuelga = [(f'Cola{i}', 4.2 - .22*i, 1.0, 8.5 + 1.6*i, .20 + .10*i, .01) for i in range(6)] + [('Letrero', 2.6, .20, 55, .4, .30), ('PatillaD', 3.4, .30, 18, .5, .05), ('PatillaI', 3.2, .30, 18, .5, .05), ('BarbijoD', 2.5, .20, 60, .5, .30), ('BarbijoI', 2.3, .20, 60, .5, .30), ('Mascara', 2.9, .26, 26, .2, .05), ('JabonC', 2.5, .20, 48, .3, .30), ('Funda', 3.6, .30, 12, .2, .02), ('MascaritaC', 3.1, .26, 24, .2, .05)]
     fam = lambda n: [n] + [k for h in m.orden if m.piezas[h]['padre'] == n for k in fam(h)]; m.familia = {'Pollo': fam('Pollo'), 'Mechita': fam('Mechita')}; m.rebota = []; m.salta = {}; m.dueno = {}; return m

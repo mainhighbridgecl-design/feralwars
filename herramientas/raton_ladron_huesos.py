@@ -32,11 +32,18 @@ def mezcla_giro(A, B, f):
     th = math.acos(d); return cuat_mat((math.sin((1 - f)*th)*a + math.sin(f*th)*b)/math.sin(th))
 def lleva(a, b):
     """Giro más corto que lleva la dirección a hasta b."""
-    a, b = a/np.linalg.norm(a), b/np.linalg.norm(b); v = np.cross(a, b); c = float(np.dot(a, b))
-    if c < -.9999: return eje_giro(marco(a)[0], math.pi)
-    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K/(1 + c)
+    a0, a1, a2 = np.asarray(a, float).tolist(); b0, b1, b2 = np.asarray(b, float).tolist(); m = max(1e-12, math.sqrt((a0*a0 + a1*a1 + a2*a2)*(b0*b0 + b1*b1 + b2*b2))); c = (a0*b0 + a1*b1 + a2*b2)/m
+    if c < -.9999: return eje_giro(marco(np.array((a0, a1, a2)))[0], math.pi)
+    x, y, z = (a1*b2 - a2*b1)/m, (a2*b0 - a0*b2)/m, (a0*b1 - a1*b0)/m; k = 1/(1 + c); return np.array(((c + k*x*x, k*x*y - z, k*x*z + y), (k*x*y + z, c + k*y*y, k*y*z - x), (k*x*z - y, k*y*z + x, c + k*z*z)))
+def lleva_n(A, B):
+    """Lo mismo para muchas direcciones a la vez: (n, 3) y (n, 3) -> (n, 3, 3)."""
+    m = np.maximum(1e-12, np.sqrt((A*A).sum(1)*(B*B).sum(1))); c = (A*B).sum(1)/m; x, y, z = (np.cross(A, B)/m[:, None]).T; mal = c < -.9999; k = 1/(1 + np.where(mal, 0, c)); R = np.empty((len(A), 3, 3))
+    R[:, 0, 0], R[:, 0, 1], R[:, 0, 2] = c + k*x*x, k*x*y - z, k*x*z + y; R[:, 1, 0], R[:, 1, 1], R[:, 1, 2] = k*x*y + z, c + k*y*y, k*y*z - x; R[:, 2, 0], R[:, 2, 1], R[:, 2, 2] = k*x*z - y, k*y*z + x, c + k*z*z
+    for i in np.nonzero(mal)[0]: R[i] = lleva(A[i], B[i])
+    return R
 def M_(d, n):
-    d = uni(d); n = uni(n - d*np.dot(n, d)); return np.column_stack([d, n, np.cross(d, n)])
+    d0, d1, d2 = np.asarray(d, float).tolist(); m = math.sqrt(d0*d0 + d1*d1 + d2*d2); m = m if m > 1e-9 else 1.0; d0, d1, d2 = d0/m, d1/m, d2/m; n0, n1, n2 = np.asarray(n, float).tolist(); q = n0*d0 + n1*d1 + n2*d2; n0, n1, n2 = n0 - d0*q, n1 - d1*q, n2 - d2*q; m = math.sqrt(n0*n0 + n1*n1 + n2*n2); m = m if m > 1e-9 else 1.0; n0, n1, n2 = n0/m, n1/m, n2/m
+    return np.array(((d0, n0, d1*n2 - d2*n1), (d1, n1, d2*n0 - d0*n2), (d2, n2, d0*n1 - d1*n0)))
 
 
 # ------------------------------------------------------------------------------ posturas
@@ -89,7 +96,7 @@ def claves(K, atraso=None, suma=None, ritmo=1.0):
         if C[a][1] is None: continue
         Q = []
         for v in C[a][0]:
-            q = cuat(M_(v[3:6], np.cross(v[6:9], v[3:6])))
+            q = cuat(M_(v[3:6], cruz(v[6:9], v[3:6])))
             Q.append(-q if Q and np.dot(q, Q[-1]) < 0 else q)
         GI[a] = (np.array(Q), pendientes(ts, np.array(Q)))
     T0, T1 = ts[0], ts[-1]; saltos = {}
@@ -118,8 +125,8 @@ class Esqueleto:
         s.m, s.R = m, R; s.P = {n: m.piezas[n]['pivote'].copy() for n in m.orden}; s.padre = {n: m.piezas[n]['padre'] for n in m.orden}; P = s.P; s.br, s.pi, s.ma = {}, {}, {}
         for l, sg in (('D', 1), ('I', -1)):
             for dic, nn in ((s.br, ('Brazo', 'Antebrazo', 'Mano')), (s.pi, ('Muslo', 'Canilla', 'Pie'))):
-                H, C, W = (P[n + l] for n in nn); u = uni(W - H); q = uni((C - H) - u*np.dot(C - H, u)); N = np.cross(u, q); dic[l] = dict(a=float(np.linalg.norm(C - H)), b=float(np.linalg.norm(W - C)), A=M_(C - H, N), B=M_(W - C, N))
-            d, n, t = R.EJES_MANO[l]; a = uni(t*.86 + d*.52) if l == 'D' else t; s.ma[l] = dict(M=M_(a, np.cross(d, a)), n=n, d=d, s=t, sg=sg)
+                H, C, W = (P[n + l] for n in nn); u = uni(W - H); q = uni((C - H) - u*np.dot(C - H, u)); N = cruz(u, q); dic[l] = dict(a=float(np.linalg.norm(C - H)), b=float(np.linalg.norm(W - C)), A=M_(C - H, N), B=M_(W - C, N))
+            d, n, t = R.EJES_MANO[l]; a = uni(t*.86 + d*.52) if l == 'D' else t; s.ma[l] = dict(M=M_(a, cruz(d, a)), n=n, d=d, s=t, sg=sg)
         s.L = [float(np.linalg.norm(b - a)) for a, b in zip(R.COLA[:-1], R.COLA[1:])]; s.dir0 = np.array([uni(b - a) for a, b in zip(R.COLA[:-1], R.COLA[1:])])
         s.fijas = {n for n in m.orden if m.piezas[n]['escala'] > .5 or n.startswith(('Equis', 'Feliz'))}; s.fun = None; s.formas = np.array([s.dir0] + [s._forma(f) for f in R.FORMAS_COLA])
 
@@ -137,7 +144,7 @@ class Esqueleto:
     def _dos(S, T, a, b, polo):
         """Dos huesos de S a T; devuelve codo, punta y la normal del plano."""
         d = T - S; D = float(np.linalg.norm(d)); u = d/max(D, 1e-6); D = min(D, (a + b)*.9975); D = max(D, abs(a - b) + .03)
-        x = (a*a - b*b + D*D)/(2*D); h = math.sqrt(max(0.0, a*a - x*x)); q = uni(polo - u*np.dot(polo, u)); return S + u*x + q*h, S + u*D, np.cross(u, q)
+        x = (a*a - b*b + D*D)/(2*D); h = math.sqrt(max(0.0, a*a - x*x)); q = uni(polo - u*np.dot(polo, u)); return S + u*x + q*h, S + u*D, cruz(u, q)
 
     def resolver(s, p):
         P, pad, o = s.P, s.padre, {}; W, pos = {None: I3}, {None: np.zeros(3)}
@@ -173,7 +180,7 @@ class Esqueleto:
             n = 'Hombro' + l; h0 = pos['Torso'] + W['Torso'] @ (P['Brazo' + l] - P['Torso']); v = W['Torso'].T @ (T_ - h0); re = (B['a'] + B['b']); su, ad = p['hombro' + l]
             poner(n, giro(y=-sg*np.clip(v[2]/re*16 + ad, -30, 34), z=sg*np.clip((v[1]/re + .35)*17 + su, -14, 34)), (0, max(0, v[1])*.10, 0)); S = pos[n] + W[n] @ (P['Brazo' + l] - P[n])
             polo = W['Torso'] @ (q[13:16]*V(sg, 1, 1)); E, F, N = s._dos(S, T_, B['a'], B['b'], polo); RA = M_(E - S, N) @ B['A'].T; RB = M_(F - E, N) @ B['B'].T
-            poner('Brazo' + l, W[n].T @ RA); poner('Antebrazo' + l, RA.T @ RB); a, d = R_ @ uni(q[3:6]), R_ @ uni(q[6:9]); RM = M_(a, np.cross(d, a)) @ m_['M'].T; poner('Mano' + l, RB.T @ RM)
+            poner('Brazo' + l, W[n].T @ RA); poner('Antebrazo' + l, RA.T @ RB); a, d = R_ @ uni(q[3:6]), R_ @ uni(q[6:9]); RM = M_(a, cruz(d, a)) @ m_['M'].T; poner('Mano' + l, RB.T @ RM)
             c, pu = float(q[9]), float(q[16]); ax = -sg*m_['s']; poner('Dedos' + l, eje_giro(ax, math.radians(82*c - 6))); poner('Puntas' + l, eje_giro(ax, math.radians(92*c - 4))); poner('Pulgar' + l, eje_giro(m_['d'], math.radians(sg*(46*pu - 6))) @ eje_giro(ax, math.radians(26*pu)))
         poner('Daga', eje_giro(s.ma['D']['n'], math.radians(f('daga'))))
         if f('funda') > 0 and s.fun:                              # guardada en el cinturón: ya no la lleva la mano sino la cadera
@@ -189,7 +196,7 @@ class Esqueleto:
         # ---- cola: forma pedida, onda que corre hacia la punta
         w = p['forma']/max(1e-6, p['forma'].sum()); D = np.einsum('k,kij->ij', w, s.formas); up, la, on, fa = p['cola']; Rc = W['Cadera']; ant = Rc
         for i in range(13):
-            k = i/12; d = uni(D[i]); Ri = ry(math.radians(la*(.3 + 1.0*k) + on*(.35 + .9*k)*math.sin(TAU*(fa - k*.72)))) @ eje_giro(uni(np.cross(d, V(0, 1, 0)) + 1e-9), math.radians(up*(.3 + .8*k) + on*.45*math.sin(TAU*(fa*1 - k*.55 + .2)))) @ lleva(s.dir0[i], d)
+            k = i/12; d = uni(D[i]); Ri = ry(math.radians(la*(.3 + 1.0*k) + on*(.35 + .9*k)*math.sin(TAU*(fa - k*.72)))) @ eje_giro(uni(cruz(d, V(0, 1, 0)) + 1e-9), math.radians(up*(.3 + .8*k) + on*.45*math.sin(TAU*(fa*1 - k*.55 + .2)))) @ lleva(s.dir0[i], d)
             Wn = Rc @ Ri; poner(f'Cola{i}', ant.T @ Wn); ant = Wn
         poner('Farol'); poner('Luciernaga', e=max(.05, f('luz')))
         for l, sg in (('D', 1), ('I', -1)): poner('AlaLuz' + l, giro(y=-sg*42*math.sin(TAU*fa*4)*min(1, f('luz')), z=sg*10*math.sin(TAU*fa*4 + .7)))

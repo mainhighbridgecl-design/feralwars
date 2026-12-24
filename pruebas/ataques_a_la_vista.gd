@@ -21,22 +21,32 @@ const PASO := 0.1                     # el servidor atiende diez veces por segun
 ## Todos los que tienen ataques especiales: [cuáles, a qué distancia se para el jugador]
 const TODOS := {
 	"raton_ladron": [["trampa", "bomba"], 1.2],
+	"cabra_montes": [["garfio", "salto"], 1.8],
 	"buho": [["luna", "tres", "murcielagos", "mordisco", "paginas", "picada", "eclipse", "esfuma", "furia", "despega", "rasante", "lanza", "plumas", "rayo", "bombazo", "estrellas", "aterriza"], 3.0],
 	"oso_nieves": [["palmadas", "embestida", "panzazo", "engana", "llave", "losa", "roca", "montanazo", "puas", "avalancha", "sal", "aplauso", "ventisca", "abanico", "aurora", "osa", "rabieta"], 1.6],
+	"cocodrilo": [["mordida", "coletazo", "tunda", "sapazo", "giro", "panzazo", "ira", "fauces", "luciernagas", "burbuja", "marea", "sapos", "corona"], 2.6],
+	"murcielago": [["estocadas", "ole", "taladro", "abrazo", "ataudazo", "caja", "finge", "rasante", "bandada", "sombra", "brindis", "serenata", "lampara", "lagrimas", "luna", "tocata", "rabieta"], 1.6],
 	"cangrejo": [["combo", "pendulo", "contra", "cubre", "aparta", "arpon", "perla", "fuego"], 1.4],
 	"cangrejo_gigante": [["pulgada", "combo", "aparta", "arpon", "perla", "serio", "fuego", "pendulo", "arpon", "cubre", "contra"], 2.2],
 	"ardilla_bellotera": [["resorterazo", "rafaga", "coletazo", "rueda", "lluvia", "aleta", "voltereta", "escudo", "caida"], 1.3],
 	"mapache": [["resorterazo", "rueda", "aleta", "lluvia"], 1.3],
 	"gaviota": [["grito", "bandada", "picada"], 1.4],
+	"pulpo": [["abanico", "cachetadas", "pirueta", "andanada", "look", "falda", "peinazo", "espejazo", "devuelve", "salon", "beso", "hipnosis", "perfume", "autografo", "reflejos", "ovacion", "berrinche"], 2.4],
 	"leon_alba": [["rugido", "mordida", "coletazo", "salto", "embestida", "lanzas", "mirada", "caida", "aparta"], 2.6],
-	"lince_salvaje": [["salto"], 4.5], "jabali_bravo": [["embestida"], 4.0], "lobo_alfa": [["aullido"], 3.0], "aguila_cumbres": [["picado"], 4.5],
+	"erizo": [["alfileres", "bola", "erizarse"], 1.2],
+	"gallo_bravo": [["escudazo", "doble", "patada", "espolonazo", "jabalina", "volador", "lluvia", "falange", "testudo", "furia", "canto"], 2.4],
+	"lobo_alfa": [["zarpazos", "comerte", "colmillos", "piedras", "oveja", "aullido", "furia", "soplare"], 2.8],
+	"jabali_bravo": [["embestida"], 4.0], "aguila_cumbres": [["picado"], 4.5],
+	"sapo": [["triple_corte", "patada_giratoria", "corte_fantasma", "caida", "bumeran", "rueda", "torbellino", "lluvia", "kunai", "emboscada", "clones", "lenguetazo", "niebla", "croac", "sustitucion", "invocacion"], 2.0],
+	"lince_salvaje": [["combo", "baja_y_alta", "frontal", "codo", "defensa", "rodillazos", "cadera", "guadana", "llave", "barrida", "rodeado", "tacle", "salto", "furia"], 2.0],
+	"halcon_piloto": [["garras", "aletazos", "picoteo", "rafaga", "teledirigida", "picada", "desde_el_sol", "rasante", "tirabuzon", "frenada", "rizo", "agarra", "vendaval", "cabezazo", "tonel", "cortina", "eyeccion", "barrera"], 2.0],
 	"hiena_carronera": [["risa"], 3.0], "armadillo_acorazado": [["rodar"], 4.0], "cangrejo_ermitano": [["caparazon"], 2.5], "pantera_selva": [["acecho"], 5.0],
 	"cristaracnido": [["salto", "tiro"], 4.5], "golem_glaciar": [["embestida", "tiro"], 4.0], "vigia_sin_rostro": [["aullido", "tiro"], 4.0],
 	"ojo_abismo": [["aullido", "tiro"], 4.0], "golem_abismal": [["embestida", "tiro"], 4.0], "engendro_velo": [["salto", "tiro"], 4.5],
 	"carambalo": [["tiro"], 4.0], "espectro_helado": [["tiro"], 4.0], "errante_glacial": [["tiro"], 4.0], "heraldo_cabrio": [["tiro"], 4.0],
 	"doliente": [["tiro"], 4.0], "acechador_umbral": [["tiro"], 4.0],
 }
-const LEJOS := ["arpon", "perla", "resorterazo", "rafaga", "rueda", "salto", "embestida", "lanzas", "mirada", "caida"]      # estos, desde más lejos
+const LEJOS := ["arpon", "perla", "resorterazo", "rafaga", "rueda", "salto", "embestida", "lanzas", "mirada", "caida", "jabalina", "volador", "alfileres", "bola"]      # estos, desde más lejos
 
 
 ## Un juego: su mundo, su cámara, su jugador, el otro jugador visto por la red y su copia del monstruo.
@@ -318,7 +328,7 @@ func _calmar() -> void:
 			continue
 		m._enfriamiento = 9999.0
 		if m._kit != null:
-			for v in ["_pausa", "_vuela_en", "_trampa", "_respira_aire", "_prox_contra", "_prox_cubre", "_descanso", "_prox_clase"]:
+			for v in ["_pausa", "_vuela_en", "_trampa", "_truco", "_respira_aire", "_prox_contra", "_prox_cubre", "_descanso", "_prox_clase", "_respira"]:
 				if m._kit.get(v) != null:
 					m._kit.set(v, 9999.0)
 		elif m._especial != null and m._especial._fase == "":
@@ -394,7 +404,12 @@ const SE_LLAMA := {
 	"lanzas": "Lanzas del alba", "mirada": "Mirada fulminante", "caida": "Caída del sol", "aullido": "Aullido", "picado": "Picada", "risa": "Risa",
 	"rodar": "Rodada", "caparazon": "Caparazón", "acecho": "Acecho", "caramb": "Carámbanos", "tela": "Telaraña", "llama": "Llama de almas",
 	"pena": "Pena", "fila": "Púas de hielo", "penasco": "Peñasco", "vacio": "Orbe de vacío", "rayo_sangre": "Rayo de sangre", "sello": "Sello", "garras": "Garras",
-	"manos": "Manos del abismo",
+	"manos": "Manos del abismo", "zarpazos": "Zarpazos", "comerte": "¡Para comerte mejor!", "colmillos": "Colmillos de hielo", "piedras": "Escupe las piedras",
+	"oveja": "Disfraz de oveja", "soplare": "¡Soplaré y soplaré!",
+	"escudazo": "Escudazo", "doble": "Doble estocada", "patada": "¡Este es mi corral!", "espolonazo": "Espolonazo", "jabalina": "Jabalina", "volador": "Escudo volador",
+	"alfileres": "Alfileres", "bola": "Bola de púas", "erizarse": "Se eriza", "falange": "La falange", "testudo": "La tortuga", "canto": "El canto del alba",
+	"tunda": "Tunda", "sapazo": "Golf con el sapo", "giro": "Giro de la muerte", "panzazo": "Panzazo", "ira": "Rabieta real", "fauces": "Fauces de barro",
+	"luciernagas": "Luciérnagas", "burbuja": "Burbuja", "marea": "Ola de barro", "sapos": "Lluvia de sapos", "corona": "Corona gigante",
 }
 
 
@@ -654,6 +669,8 @@ func _uno(id: String, a: String) -> void:
 	var d := float(TODOS[id][1])
 	if a in LEJOS and kit != null:
 		d = 5.0 if id in ["leon_alba", "cangrejo_gigante"] else 4.0
+	if kit != null and kit.get("tabla") is Dictionary:       # los de técnicas: cada una desde el medio de lo que alcanza
+		d = clampf(lerpf(float(kit.ataques[a]["de"]), float(kit.ataques[a]["hasta"]), 0.5), 1.3, 5.5)
 	for j in juegos:                                        # todos a su lugar, sin perder lo que lleva hecho (volando, serio...)
 		j.m.global_position = Vector3(0, j.m.global_position.y, 0)
 		j.m.destino_red = j.m.global_position
@@ -687,11 +704,16 @@ func _uno(id: String, a: String) -> void:
 			var h := _haciendo(j.m)
 			if h != "" and (fue[j.n].is_empty() or fue[j.n][-1] != h):
 				fue[j.n].append(h)
-			camino[j.n].append([t, j.m.global_position])
+			var c: Vector3 = j.m.global_position            # donde se lo ve: en algunos ataques el clip lleva el cuerpo más allá de su lugar
+			if kit != null and kit.has_method("_corrido") and kit.ocupado():
+				c += j.m._kit._corrido()
+			camino[j.n].append([t, c])
 		if demora < 0.0 and not fue[1].is_empty():
 			demora = t
 		quieto = quieto + dt if _haciendo(j0.m) == "" and _haciendo(j1.m) == "" else 0.0
 		toco = toco or not j1.yo.get_node("Estados").activos.is_empty() or Base.Estados.si_hay(j1.otro) != null
+		if a == "ole" and t < 0.5 and t + dt >= 0.5:         # este espera que le peguen
+			j0.m.recibir_golpe(50)
 		if t > 0.3:
 			_calmar()
 		await get_tree().process_frame
@@ -729,7 +751,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "oso_nieves": "osa", "gaviota": "bandada"}.get(id, "lluvia")
+	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola", "oso_nieves": "osa", "gaviota": "bandada", "pulpo": "ovacion", "cocodrilo": "fauces", "cabra_montes": "garfio", "murcielago": "tocata", "lince_salvaje": "furia", "halcon_piloto": "barrera"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())

@@ -1,0 +1,36 @@
+"""laminaposes.py [fotos] : la lámina de las 35 animaciones"""
+import sys; sys.path.insert(0, '/tmp/gallo')
+import guion as Q, cuadro, math
+import gallo_espartano_pelea as K
+from guion import B, Z, GG
+P = ['pelea', 'Guardia']; D = lambda g, d, y=1.6, x=.35, z=.8, a=.05: (g, a, d, x, y, z)
+def pe(t, cam, d=None, golpes=None, **k): return (t, cam, dict(dict(forma=P, de=B, t0=0.0, **({'zorro': Z(d)} if d else {}), **({'golpes': golpes} if golpes else {})), **k))
+# nombre, qué hace, acción, (segundo, cámara, extras)
+T = [('TRANQUILO', [('Idle', 'De guardia, casco abierto', (1.5, (.20, .04, 7.0, 0, 1.75, .1), {})), ('Caminar', 'Marcha de general', (.42, (-.80, .04, 7.6, 0, 1.75, -.3), dict(forma=['columna', 'Marcha']))), ('Revista', 'Pasa revista a su tropa', (4.6, (-.78, .09, 9.0, .1, 1.50, 1.2), dict(forma=['fila', 'Firme'], t0=0.0))),
+   ('Lustrar', 'Se mira en el escudo', (2.6, (.28, .03, 5.2, .15, 2.25, .2), {})), ('Dibujo', 'Su secreto: el dibujo «PAPÁ»', (4.1, (-1.18, .56, 2.05, .50, 2.02, .78, 36), dict(forma=['espian', 'Descanso']))), ('Maiz', 'Un maíz. Nadie lo está mirando', (2.45, (.75, .06, 6.0, 0, 1.05, .6), dict(t0=0.0))), ('Escarbar', 'Escarba, a ver qué sale', (1.25, (-1.15, .05, 6.6, 0, 1.55, .1), dict(t0=0.0))),
+   ('Recluta', 'El huevo que se destapa solo', (3.1, (-.55, .03, 5.0, -.15, 2.02, .2), {})), ('Siesta', 'Duerme parado en una pata', (4.2, (-.05, .04, 7.2, -.1, 1.90, .1), {})), ('Ejercicio', 'La kata de la lanza', (2.32, (-.10, .03, 8.0, .1, 1.95, .2), dict(forma=['columna', 'Guardia'], t0=0.0)))]),
+ ('EN COMBATE', [('Alerta', 'Te vio: se le cierra el casco', pe(1.02, (-.35, .02, 5.6, -.2, 2.0, .1))), ('Guardia', 'Detrás del escudo', pe(.5, D(-.30, 7.2, 1.7, -.2, .1))), ('Avanzar', 'Paso de falange', pe(.40, D(-.95, 7.4, 1.6, -.3, .1), forma=['columna', 'Guardia'])), ('Correr', 'A la carga', (.30, (-1.02, .03, 7.4, .1, 1.65, .35), dict(forma=['columna', 'Carrera']))), ('Descansar', 'Pasó el peligro', (1.55, (.05, .03, 6.0, 0, 2.0, .1), {}))]),
+ ('SUS ATAQUES', [('Estocada', 'La lanza por arriba del hombro', pe(.45, D(-.72, 8.0), 3.35, [[K.G_EST, 4.4, .5]])), ('Barrido', 'Barre las patas', pe(.66, D(-.62, 8.0, 1.5), 3.2, [[K.G_BAR, 1.5, 5]])), ('Escudazo', 'Con el escudo y todo el peso', pe(.47, D(-.62, 7.4, 1.6, .2, .6), 2.45, [[K.G_ESC, 6.4, -.6]])), ('Doble', 'Una arriba y otra más larga', pe(.91, D(-.85, 8.2, 1.5, .4, .9), 3.45, [[K.G_DOB[0], 3.8, .5], [K.G_DOB[1], 6, -.4]])), ('Patada', '«¡Este es... MI CORRAL!»', pe(1.17, (-1.0, .02, 8.2, -.02, 1.55, .55), 2.35, [[K.G_PAT, 10.5, .2, 1.38]])),
+   ('Espolonazo', 'Tres cortes en el aire', pe(1.23, (-.78, -.03, 9.2, -.05, 2.20, .35), 2.85, [[K.G_ESP[0], 3.6, 1.5], [K.G_ESP[1], 3.6, -1.5]])), ('Escudo_volador', 'Va y vuelve, con pasajero', pe(1.18, (-.36, .07, 10.6, 1.05, 1.62, 1.7), 4.3, [[K.G_VOL[0], 5.2, 2.5]])), ('Jabalina', 'Tira la lanza y saca la espada', pe(1.94, (-.84, .05, 8.6, .45, 1.65, 1.0), 3.05, [[K.G_JAB[0], 5.4, .8], [K.G_JAB[1], 4.6, -3]])), ('Falange', 'Seis gallos de luz a su lado', pe(1.98, (-.42, .07, 11.6, .1, 1.80, .5), None, [[g, 4.4, .5] for g in K.G_FAL], de=[0, -.6, 14], zorro=[.85, 2.62, 242])), ('Lluvia', '«¡Fuego!»: lápices, clavos y fósforos', pe(2.14, (-.44, .10, 9.4, .85, 1.75, 1.7), 3.6, [[K.G_LLU[0], 1.8, 1.2]])),
+   ('Testudo', 'La tortuga: un domo de escudos', pe(1.65, (-.36, .10, 8.4, .1, 1.35, .3), 3.1)), ('Testudo', '...que revienta hacia afuera', pe(2.80, (-.30, .11, 10.6, .2, 1.45, .6), 3.1, [[K.G_TES, 9, 1, 1.2]])), ('Furia', 'A media vida, arde', pe(1.62, (-.40, -.02, 7.4, -.45, 2.25, -.1), 3.3)), ('Canto', 'Se enciende punta por punta', (3.1, (-.10, -.02, 5.2, 0, 2.65, 0), dict(forma=['pelea', 'Firme'], de=[0, -.4, 6], luz=[[0, .36], [6, .36]], t0=0.0))), ('Canto', 'EL CANTO DEL ALBA', (4.45, (-.20, .0, 11.6, .10, 2.35, .4), dict(forma=['pelea', 'Firme'], de=[0, -.4, 6], zorro=[1.62, 2.70, 246], t0=0.0, luz=[[0, 1.1], [6, 1.1]])))]),
+ ('REACCIONES', [('Impacto', 'Le pegan', pe(.12, D(-.62, 7.4, 1.65, 0, .4), 3.0, None, molino=[[-.25, .9, -2]])), ('Impacto_fuerte', 'Cae sentado y el casco gira...', pe(.95, (-.52, .05, 6.4, -.35, 1.35, -.6))), ('Impacto_fuerte', '...y la tropa lo empuja', pe(1.98, (-.95, .05, 6.6, -.55, 1.30, -.85))), ('Aturdido', 'Ve pollitos', pe(1.1, (-.30, .03, 5.8, -.45, 2.15, -.35))), ('Muerte', 'Aguanta de pie y saluda...', pe(2.75, (.16, .06, 8.0, .10, 1.45, 0), de=[0, 0, 0])), ('Muerte', '...y cae sobre su escudo', pe(5.3, (.62, .42, 6.2, .30, .45, -.25), de=[0, 0, 0])), ('Derrotado', 'Los pollitos lo llevan en andas', (3.4, (.50, .10, 7.6, .02, 1.0, -.15), dict(forma=['velan', 'Lloro'], tropa='Derrotado', alto=[[0, 0], [1.2, 0], [1.8, .64]], t0=0.0))),
+   ('Aparecer', 'El huevo: tres sacudidas...', (1.18, (.10, .06, 8.2, 0, 1.35, 0), dict(forma=['velan', 'Firme'], t0=0.0))), ('Aparecer', '...y vuelve como vino al mundo', (1.70, (.02, .03, 8.8, 0, 1.75, 0), dict(forma=['velan', 'Firme'], t0=0.0))), ('Victoria', 'Con toda su tropa', (2.75, (-.05, .04, 8.8, 0, 1.80, .3), dict(forma=['curiosos', 'Festejo'], t0=0.0)))])]
+A = [q for _, L in T for q in L]
+def lamina():
+    from PIL import Image, ImageDraw
+    v = sys.argv; sys.argv = ['x', 'nada']; import lamina as LA; sys.argv = v
+    W, M, S, CO = 2400, 44, 18, 5; cw = (W - 2*M - (CO - 1)*S)//CO; ch = int(cw*.90); pie = 88; alto = ch + pie + 12; H = 250 + sum(78 + ((len(L) + CO - 1)//CO)*alto for _, L in T) + 60
+    o = Image.new('RGB', (W, H), LA.FO); LA.titulo(o, (W//2, 92), 'GALLO ESPARTANO', LA.F(LA.C9, 104), g=6, sombra=10); d = ImageDraw.Draw(o); d.text((W//2, 184), '35 animaciones · cada una con sus efectos y su sonido', font=LA.mo(34, 600), fill=LA.TX, anchor='mm'); y = 236; i = 0
+    for tit, L in T:
+        d = ImageDraw.Draw(o); d.text((M + 4, y + 34), tit, font=LA.F(LA.C9, 44), fill=LA.OR, anchor='lm'); x1 = M + 4 + d.textlength(tit, font=LA.F(LA.C9, 44)) + 24; d.line((x1, y + 36, W - M, y + 36), fill=(92, 62, 52), width=3); y += 78
+        for j, (n, t, _) in enumerate(L):
+            x = M + (j % CO)*(cw + S); yy = y + (j//CO)*alto; LA.caja(o, Image.open('/tmp/gallo/po/%02d.jpg' % i), x, yy, cw, ch, None, r=16); d = ImageDraw.Draw(o); d.text((x + 8, yy + ch + 6), n.replace('_', ' '), font=LA.mo(30, 800), fill=LA.OR); f = LA.mo(22, 600)
+            while d.textlength(t, font=f) > cw - 14: f = LA.mo(f.size - 1, 600)
+            d.text((x + 8, yy + ch + 45), t, font=f, fill=LA.TX); i += 1
+        y += ((len(L) + CO - 1)//CO)*alto
+    o = o.crop((0, 0, W, y + 24)); o.save('/tmp/gallo/Gallo_Espartano_4_Animaciones.jpg', quality=88); print(o.size)
+if __name__ == '__main__':
+    if 'algunas' in sys.argv:
+        import shutil; I = [int(x) for x in sys.argv[sys.argv.index('algunas') + 1].split(',')]; cuadro.fotos([(A[i][0],) + A[i][2] for i in I], D='/tmp/gallo/po2', res='912x820', procesos=1); [shutil.copy('/tmp/gallo/po2/%02d.jpg' % k, '/tmp/gallo/po/%02d.jpg' % i) for k, i in enumerate(I)]
+    if 'fotos' in sys.argv: cuadro.fotos([(a, t, c, e) for a, _, (t, c, e) in A], res='912x820', procesos=int(sys.argv[sys.argv.index('fotos') + 1]) if len(sys.argv) > sys.argv.index('fotos') + 1 else 1)
+    lamina(); print(len(A), [(i, q[0]) for i, q in enumerate(A) if q[0] in ('Recluta', 'Escudo_volador')])

@@ -214,6 +214,11 @@ func _sueltos() -> int:
 
 
 func _comprobar() -> void:
+	if OS.get_environment("FUEGO") != "":
+		await _quemaduras([["fuego", 1.2, 0.40, 2.5]])
+		print("fallos: %d" % fallos)
+		get_tree().quit(1 if fallos > 0 else 0)
+		return
 	var kit = leon._kit
 	del_mundo = arena.get_children().filter(func(c: Node) -> bool: return c != leon and c != actor)
 	_mirar(centro + Vector3(0, 0.6, 1.5), -1.1, 0.3, 7.0)
@@ -714,6 +719,8 @@ func _nada() -> void:
 func _escenas() -> void:
 	Son.zona("puerto")
 	var solo_ := OS.get_environment("SOLO")
+	if solo_ == "quema":                                     # su fuego, con lo que va quitando a la vista
+		await _toma_quema()
 	for q in TOMAS:
 		if solo_ == "" or q in solo_.split(","):
 			await call("_toma_" + q)
@@ -790,6 +797,16 @@ func _toma_fuego() -> void:
 	_camara(Vector3(0, 0.85, -0.4), 128.0, 5.0, 4.2, 112.0, 5.8, Vector3(0, 1.45, -0.5))
 	_empezar("fuego")
 	await _toma_de(2.5, func(_t: float) -> void: _nada())
+
+
+func _toma_quema() -> void:
+	_escena("Cangrejo boxeador · Uppercut de fuego", Vector3.ZERO, 180.0, true)
+	_gato(180.0, 1.2)
+	_camara(Vector3(0, 0.85, -0.6), 128.0, 7.0, 4.4, 108.0, 5.0, Vector3(0, 0.95, -0.9))
+	_empezar("fuego")
+	await _toma_de(4.4, func(_t: float) -> void:
+		_nada()
+		_marcador())
 
 
 func _toma_fuego_yo() -> void:
