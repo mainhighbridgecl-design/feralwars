@@ -2,7 +2,7 @@ extends SceneTree
 # Película del Gallo Espartano en su granja. <json>: gallo, granja, zorro, pollitos (carpeta), salida, prefijo, desde, hasta, cada, solo, guion = [{anim, t0, t1, vel, cam: [giro, altura, distancia, fx, fy, fz],
 # cam2, gira, corte, fijo, de: [x, z, giro], a, parejo, sigue, luego, mezcla, luz: [[t, k]...], alto: [[t, y]...], zorro: [x, z, giro], golpes: [[t, atrás, lado, tope]], molino: [[t0, t1, vueltas]], quema: t, tiembla: [[t, f]],
 # tropa: acción de los pollitos (si no, la misma), forma: [lugar, gesto] en el que ya están al cortar, sola: true = sin tropa, fov}]. 30 cuadros por segundo.
-const Tropa := preload("res://tropa_pollitos.gd")
+var Tropa: GDScript = load("res://tropa_pollitos.gd")                                   # la del proyecto de la película (en el del juego no está: por eso no va con preload)
 var ap: AnimationPlayer; var bicho: Node3D; var cam := Camera3D.new(); var luces := []; var base_l := []; var env: Environment; var cielo: ProceduralSkyMaterial; var tem := 0.0; var az := RandomNumberGenerator.new(); var tropa: Node3D; var zorro: Node3D; var z := {}; var rep := {}; var mats_z := []; var hollin := 0.0; var humos := []; var sk: Skeleton3D
 var rx := Vector2.ZERO; var rv := Vector2.ZERO; var hx := Vector2.ZERO; var hv := Vector2.ZERO; var tope := 0.55; var molino := 0.0; var reloj := 0.0
 func _init() -> void: correr.call_deferred()
