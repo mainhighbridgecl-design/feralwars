@@ -277,6 +277,23 @@
   "oso_herido_1": -14.0,
   "oso_herido_2": -14.0,
   "oso_herido_3": -11.0,
-  "oso_paso": -17.5
+  "oso_paso": -17.5,
+  "gaviota_anuncia": -13.0,
+  "gaviota_acicala": -15.0,
+  "gaviota_pisotea": -14.0,
+  "gaviota_ladea": -15.0,
+  "gaviota_rie": -11.0,
+  "gaviota_te_vio": -8.0,
+  "gaviota_picotazo": -8.0,
+  "gaviota_aletazo": -8.0,
+  "gaviota_grito": -5.0,
+  "gaviota_bandada": -6.0,
+  "gaviota_picada": -6.0,
+  "gaviota_baila": -9.0,
+  "gaviota_muere": -6.0,
+  "gaviota_herido_1": -10.0,
+  "gaviota_herido_2": -10.0,
+  "gaviota_herido_3": -10.0,
+  "gaviota_paso": -20.0
  }
 }

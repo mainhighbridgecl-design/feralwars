@@ -27,6 +27,7 @@ const TODOS := {
 	"cangrejo_gigante": [["pulgada", "combo", "aparta", "arpon", "perla", "serio", "fuego", "pendulo", "arpon", "cubre", "contra"], 2.2],
 	"ardilla_bellotera": [["resorterazo", "rafaga", "coletazo", "rueda", "lluvia", "aleta", "voltereta", "escudo", "caida"], 1.3],
 	"mapache": [["resorterazo", "rueda", "aleta", "lluvia"], 1.3],
+	"gaviota": [["grito", "bandada", "picada"], 1.4],
 	"leon_alba": [["rugido", "mordida", "coletazo", "salto", "embestida", "lanzas", "mirada", "caida", "aparta"], 2.6],
 	"lince_salvaje": [["salto"], 4.5], "jabali_bravo": [["embestida"], 4.0], "lobo_alfa": [["aullido"], 3.0], "aguila_cumbres": [["picado"], 4.5],
 	"hiena_carronera": [["risa"], 3.0], "armadillo_acorazado": [["rodar"], 4.0], "cangrejo_ermitano": [["caparazon"], 2.5], "pantera_selva": [["acecho"], 5.0],
@@ -728,7 +729,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "oso_nieves": "osa"}.get(id, "lluvia")
+	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "oso_nieves": "osa", "gaviota": "bandada"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())

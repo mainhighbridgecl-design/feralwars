@@ -284,7 +284,7 @@
   },
   {
    "id": "gaviota",
-   "nombre": "Gaviota",
+   "nombre": "Gaviota chillona",
    "zona": "puerto",
    "zonas": [
     "puerto",
@@ -294,11 +294,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 3.0,
-   "alto": 0.792,
-   "radio": 0.479,
+   "alto": 1.06,
+   "radio": 0.45,
    "alcance": 1.38,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "gaviota",
    "vida": 1170,
    "ataque": 100,
    "exp": 335
@@ -527,6 +529,7 @@
     0.95,
     1.15
    ],
+   "malla": "gaviota_antiguo",
    "vida": 1800,
    "ataque": 154,
    "exp": 654
@@ -935,6 +938,7 @@
     0.85,
     1.1
    ],
+   "malla": "gaviota_antiguo",
    "vida": 3060,
    "ataque": 262,
    "exp": 1582

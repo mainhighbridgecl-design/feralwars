@@ -107,7 +107,7 @@ var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos
 const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron": "res://juego3d/combate/raton_ladron.gd",
 		"ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd", "mapache": "res://juego3d/combate/ardilla_bellotera.gd",
 		"buho": "res://juego3d/combate/buho_hechicero.gd", "cangrejo": "res://juego3d/combate/cangrejo_boxeador.gd",
-		"cangrejo_maestro": "res://juego3d/combate/cangrejo_maestro.gd", "oso_nieves": "res://juego3d/combate/oso_forzudo.gd"}
+		"cangrejo_maestro": "res://juego3d/combate/cangrejo_maestro.gd", "oso_nieves": "res://juego3d/combate/oso_forzudo.gd", "gaviota": "res://juego3d/combate/gaviota_chillona.gd"}
 var _kit: Node = null
 var renacido := false             # reaparece en su lugar después de derrotado (monstruos.gd): el kit puede hacer su entrada
 
@@ -797,7 +797,7 @@ func _actualizar_telegr(delta: float) -> void:
 				b *= 0.35                                 # los facetados son más claros: con todo el brillo no se ve el gesto
 			_mat.set_shader_parameter("brillo_extra", b)
 		if _kit == null:
-			var vuelo := _id_modelo() in ["buho_antiguo","cuervo","gaviota","murcielago"]
+			var vuelo := _id_modelo() in ["buho_antiguo","cuervo","gaviota","gaviota_antiguo","murcielago"]
 			var fuerza := 1.0 if _es_jefe() else 0.6
 			_modelo.rotation.x = fuerza*(-0.17*carga+0.25*golpe)
 			_modelo.rotation.z = fuerza*(0.08*carga-0.11*golpe)
