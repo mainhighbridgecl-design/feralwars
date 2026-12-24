@@ -1,8 +1,8 @@
 """Sonidos del Lobo Feroz: uno por animación, sintetizados y puestos en los segundos exactos de cada gesto.
 
 Cinco sellos: la voz de caballero que se le quiebra en gruñido, la puerta («toc, toc, toc»), el cencerrito que le tintinea en la oreja, el soplido
-(que cada vez es más grande) y Merienda, que contesta «bee» desde su ventana. En «Soplaré» cada casa se rompe con su material, y el tercer soplido
-ruge.
+(que cada vez es más grande) y Merienda, que contesta «bee» desde su ventana. En «¡Soplaré!» se le entiende lo que dice (las sílabas salen de K.DICE, las
+mismas que mueven la boca) y el tercer soplido ruge.
 
 Uso: python3 herramientas/lobo_feroz_sonidos.py <carpeta de salida> [Clip ...]
 """
@@ -66,11 +66,6 @@ def sopla(seg, v=1.0, sem=1, f=(260, 1500), silba=.5, grave=1.0):
 def traga(seg, v=1.0, sem=1, f=(300, 2400)): n = N_(seg); u = np.linspace(0, 1, n); return ef.mix(paso_banda(ruido(n, sem), f[0], f[0]*3)*(1 - u)**.5*u**.7, paso_banda(ruido(n, sem + 1), f[1]*.6, f[1]*2)*u**1.6)*np.minimum(1, (1 - u)*14)*.85*v                       # se traga el aire
 def hachazo(v=1.0, sem=1): return ef.mix(ef.golpe_seco(230, 78, .16, 1.2, 3600)*1.0, ef.golpe_seco(1250, 520, .05, 1.4, 7600)*.55, hoja_h(.30, 380, sem), paso_banda(ruido(N_(.09), sem), 900, 5200)*np.exp(-np.arange(N_(.09))/700)*.50)*v                       # hoja contra tronco
 def astillas(v=1.0, sem=1, k=8): r = np.random.default_rng(sem); return suma(*[(r.uniform(0, .20), ef.golpe_seco(r.uniform(900, 2300), r.uniform(500, 900), .022, 1.2, 7000)*.26, r.uniform(.4, 1)) for _ in range(k)])*v
-def cruje_t(seg, v=1.0, sem=1):
-    """El tronco que se va: crujidos cada vez más seguidos."""
-    r = np.random.default_rng(sem); L, t, d = [], 0.0, .15
-    while t < seg: L.append((t, ef.mix(ef.golpe_seco(r.uniform(420, 900), r.uniform(180, 320), .040, 1.3, 5200)*.55, cruje(.07, r.uniform(260, 420), r.uniform(420, 700), .5, int(t*100))), .4 + .6*t/seg)); t += d; d = max(.022, d*.80)
-    return suma(*L)*v
 def piedra(v=1.0, sem=1): r = np.random.default_rng(sem); return ef.mix(ef.golpe_seco(r.uniform(165, 205), 66, .13, .9, 2200)*.85, ef.golpe_seco(r.uniform(1300, 1750), 760, .030, 1.1, 6500)*.50, ef.golpe_seco(r.uniform(520, 640), 300, .060, .9, 3600)*.55, nieve(.16, .55, sem))*v
 def chocan(k=3, v=1.0, sem=1, seg=.22): r = np.random.default_rng(sem); return suma(*[(r.uniform(0, seg), ef.golpe_seco(r.uniform(560, 900), r.uniform(330, 460), .030, .8, 3600)*.40, r.uniform(.5, 1)) for _ in range(k)])*v                     # las piedras adentro de la panza
 def clac(v=1.0, f=560, sem=1): return ef.mix(ef.golpe_seco(f, f*.33, .10, 1.6, 7000)*.85, ef.metalico(f*2.6, .30, (1, 1.8, 2.7), 13)*.14, paso_alto(ruido(N_(.014), sem), 2500)*np.exp(-np.arange(N_(.014))/100)*.9)*v
@@ -127,9 +122,13 @@ def s_zarpazos(P):
     a, b, c = K.G_ZAR; r = lambda v, s: ef.mix(corte(.16, .95, 700, 5200, s), *[retarda(paso_banda(ruido(N_(.07), s + i), 2200, 8200)*env(N_(.07), .004, .06)*.34, .05 + .018*i) for i in range(3)])*v; P.pon(.06, capa(.18, .45, 3)).pon(a - .09, r(1.0, 4)).pon(a - .05, ja(.80, 116, .18, 5)).pon(a, ef.golpe_seco(420, 130, .10, 1.4, 5200)*.66).pon(b - .09, r(1.05, 6)).pon(b - .05, ja(.85, 124, .18, 7)).pon(b, ef.golpe_seco(450, 140, .10, 1.4, 5200)*.70).pon(c - .10, zum(.14, 220, 900, .8)).pon(c - .06, ja(1.0, 100, .24, 8, 'o')).pon(c, ef.mix(puerta(1.5, 210, 4), aldaba(.65, 5), bum(.42, 100, 6)[:N_(.7)], astillas(.8, 5))).pon(1.30, capa(.18, .3, 6))
 def s_comerte(P):
     g = K.G_COM; P.pon(.30, ef.mix(boing(.46), cruje(.14, 300, 620, .4, 3))).pon(.38, mm(.34, (96, 128, 112), .34, 4)).pon(.80, ef.mix(retarda(boing(.42), .01), cruje(.12, 420, 820, .4, 4))).pon(.92, mm(.26, (100, 136, 150), .32, 5)).pon(1.20, traga(.62, .75, 5)).pon(1.24, grune(.62, .75, 50, 6)).pon(1.52, platillo_inverso(.34, .5)*.55).pon(g - .10, rugido(.26, 1.0, 124, 7)).pon(g, ef.mix(clac(1.3, 420, 4), clac(.7, 250, 5), bum(.85, 78, 5)[:N_(1.0)], hoja_h(.35, 520, 4))).pon(g + .03, nieve(.36, .5, 6)); [P.pon(t, mordisco(.55, 5 + i)) for i, t in enumerate((2.26, 2.46, 2.66))]; P.pon(2.78, glup(.7, 7, 3)).pon(2.88, mm(.20, (100, 122, 104), .30, 8))
-def s_arbol(P):
-    a, b = K.CORTA; g = K.G_ARB; e = K.EMPUJA; P.pon(.02, ef.mix(zum(.20, 260, 1300, .7), boing(.34), nieve(.30, .5, 3))).pon(a - .12, corte(.16, .95, 300, 2300, 4)).pon(a, hachazo(1.0, 4)).pon(a + .02, astillas(.8, 5)).pon(a + .06, nieve(.50, .35, 6, (1800, 7000))).pon(b - .12, corte(.16, .95, 300, 2300, 6)).pon(b - .03, ja(.7, 110, .2, 5)).pon(b, hachazo(1.12, 7)).pon(b + .02, astillas(.9, 8)).pon(b + .06, nieve(.50, .35, 9, (1800, 7000)))
-    P.pon(1.08, silabas([(0, .15, 132, [(0, 'a'), (.7, 'a'), (1, 'r')], 1.1), (.15, .13, 112, [(0, 'o'), (.7, 'o'), (1, 'l')], .9), (.28, .42, 150, [(0, 'u'), (.12, 'a'), (1, 'a')], 1.3)], .92, 40, ronco=.7)).pon(e, ef.golpe_seco(700, 380, .03, .7, 4200)*.34).pon(e + .10, cruje_t(g - e - .16, .95, 5)).pon(g - .52, zum(.54, 700, 180, 1.3, .9, .85, 6)).pon(g, ef.mix(bum(1.0, 70, 6), ef.golpe_seco(210, 60, .28, 1.2, 3200)*.7, hachazo(.75, 8), palos(8, .20, .7, 9), astillas(1.4, 9, 14))).pon(g + .02, nieve(.85, 1.2, 7)).pon(g + .18, ef.golpe_seco(150, 60, .14, .8, 1700)*.45).pon(2.56, mm(.36, (92, 116, 98), .30, 7)).pon(2.98, nieve(.40, .28, 8, (1500, 6000)))
+def escarcha(seg, v=1.0, sem=1, k=22): r = np.random.default_rng(sem); return suma(*[(seg*(i/k)**.62*r.uniform(.94, 1.06), ef.mix(tin(r.uniform(3300, 7600), r.uniform(20, 46), .16, sem + i, .30)*.50, ef.golpe_seco(r.uniform(2600, 5200), 1500, .010, .9, 9000)*.16), r.uniform(.35, 1)*(.4 + .6*i/k)) for i in range(k)])*v                       # el filo que se va congelando
+def brota(i, v=1.0, sem=1): r = np.random.default_rng(sem); f = 430*2**(i/9); return ef.mix(ef.golpe_seco(f, f*.40, .055, 1.2, 6000)*.62, paso_banda(ruido(N_(.12), sem), 1500, 8800)*env(N_(.12), .002, .10)*.42, tin(r.uniform(2300, 3100)*2**(i/16), 15, .30, sem, .35)*.42, ef.golpe_seco(120, 48, .09, .8, 900)*(.35 + .05*i))*v                       # un colmillo que sale del suelo
+def quiebra(seg=.9, v=1.0, sem=1, k=34): r = np.random.default_rng(sem); return ef.mix(paso_alto(ruido(N_(.20), sem), 2400)*env(N_(.20), .001, .18)*.55, paso_banda(ruido(N_(.32), sem + 1), 600, 3200)*env(N_(.32), .002, .28)*.45, suma(*[(seg*r.uniform(0, 1)**1.7, ef.mix(tin(r.uniform(2100, 6800), r.uniform(14, 34), .26, sem + i, .45)*.50, ef.golpe_seco(r.uniform(1300, 3400), 800, .014, .9, 8000)*.22), r.uniform(.3, 1)) for i in range(k)]))*v          # todo el hielo a la vez, y los pedazos que caen
+def s_colmillos(P):
+    g, C, q = K.G_COL, K.CORRE_H, K.SACA; P.pon(.06, capa(.22, .4, 3)).pon(.28, traga(.17, .55, 4)).pon(.46, sopla(.48, .78, 5, (420, 2600), .5, .35)).pon(.46, dice(.44, [(0, 92), (1, 80)], [(0, 'a'), (1, 'a')], ((0, 0), (.2, 1), (.7, .8), (1, 0)), aire=2.6, ronco=.9, v=.34, sem=5)).pon(.52, escarcha(.46, 1.15, 6)).pon(.95, ef.mix(tin(2100, 7, .9, 5, .5)*.75, hoja_h(.16, 520, 5))).pon(1.02, corte(.26, .55, 220, 800, 6)).pon(1.20, traga(.18, .45, 7)).pon(g - .17, ef.mix(corte(.18, 1.6, 300, 2700, 7), ja(1.0, 112, .26, 6)))
+    P.pon(g, ef.mix(hachazo(1.05, 6), bum(1.0, 66, 7), ef.golpe_seco(1900, 700, .05, 1.4, 9000)*.5)).pon(g + .02, nieve(.4, .8, 8)); [P.pon(t, brota(i, .80 + .05*i, 11 + i)) for i, t in enumerate(C)]; P.pon(g + .05, zum(.42, 180, 950, .9, .9, .6, 9)).pon(g + .12, rugido(.52, .85, 112, 9)).pon(C[-1] + .06, ef.mix(clac(1.15, 760, 6), clac(.8, 330, 7), bum(.55, 90, 8)[:N_(.8)], escarcha(.26, .9, 9, 12)))
+    P.pon(2.14, cruje(.22, 520, 900, .30, 5)).pon(2.30, escarcha(.34, .32, 12, 8)).pon(2.40, mm(.24, (98, 128, 116), .34, 7)).pon(q - .10, hoja_h(.40, 420, 8)).pon(q - .06, corte(.20, .7, 400, 2200, 9)).pon(q + .04, ef.mix(quiebra(.85, 1.55, 10), bum(1.0, 84, 11), ef.golpe_seco(900, 260, .07, 1.3, 7000)*.6)).pon(q + .05, nieve(.7, .9, 12)).pon(3.02, mm(.20, (112, 100, 92), .36, 8)).pon(3.34, corte(.20, .30, 260, 700, 9))
 def s_piedras(P):
     P.pon(.30, ef.mix(ef.golpe_seco(150, 70, .09, .6, 1600)*.5, chocan(3, .9, 3))).pon(.42, chocan(5, 1.0, 4)).pon(.54, chocan(4, .9, 5)).pon(.66, chocan(5, 1.0, 6)).pon(.62, ef.burbujas(.36, 7, 120, 420, 4)*.55).pon(.80, traga(.24, .45, 5)).pon(.78, mm(.24, (88, 110, 134), .40, 6))
     for i, g in enumerate(K.G_PIE): P.pon(g - .015, ef.mix(ef.golpe_seco(300 + 30*i, 120, .10, .8, 2600)*.65, dice(.15, [(0, 132 + 8*i), (1, 92)], [(0, 'o'), (1, 'u')], v=.70, sopla=1.2, sem=5 + i, ronco=1.0))).pon(g + .04, chillido([(0, 1300), (1, 620)], K.V_PIE - .10, aire=.5, sem=i), .07).pon(g + K.V_PIE, ef.mix(piedra(1.05 + .12*(i == 3), 5 + i), bum(.18, 120, i)[:N_(.4)])).pon(g + K.V_PIE + .17, piedra(.30, 11 + i))
@@ -144,15 +143,22 @@ def s_aullido(P):
     P.pon(3.10, cencerro(.30, 6)).pon(3.44, corte(.22, .34, 260, 700, 7)).pon(3.52, grune(.40, .55, 54, 9))
 def s_furia(P):
     g = K.G_FUR; P.pon(.08, grune(.56, .80, 48, 4)).pon(.30, traga(.30, .4, 4)).pon(.56, ef.mix(tela(.20, 5, (900, 6000))*1.6, paso_banda(ruido(N_(.12), 5), 1400, 6500)*env(N_(.12), .004, .10)*.35)).pon(.60, cencerro(.8, 5)).pon(g, ef.mix(bum(1.0, 80, 5), prende(1.0, 6), cuerno(('D2', 'G#2', 'D3'), 1.0, .5))).pon(g, rugido(1.22, 1.35, 116, 8)).pon(g + .02, sopla(1.25, .55, 7, (300, 1700), .4, 1.0)).pon(1.30, pisoton(.6, 6)).pon(2.06, grune(.42, .60, 52, 9)).pon(2.34, capa(.24, .4, 7)).pon(2.36, apaga(.32, 5)).pon(2.44, cencerro(.25, 8))
+SILABA = {'o': [(0, 'o'), (1, 'o')], 'la': [(0, 'l'), (.22, 'a'), (1, 'a')], 're': [(0, 'r'), (.18, 'e'), (1, 'e')], 'i': [(0, 'i'), (1, 'i')], 'bo': [(0, 'u'), (.22, 'o'), (1, 'o')], 'lar': [(0, 'l'), (.18, 'a'), (.74, 'a'), (1, 'r')], 'te': [(0, 'e'), (1, 'e')], 'a': [(0, 'a'), (1, 'a')]}
+TONO = (((104, 1.0), (112, 1.05), (140, 1.3)), ((112, .9), (114, 1.0), (124, 1.05), (156, 1.3)), ((118, .9), (128, 1.05), (152, 1.2), (130, .95), (140, 1.05), (188, 1.35)))
 def s_soplare(P):
-    (a0, a1), (b0, b1), (c0, c1) = K.SOPLOS; g = K.G_SOP; F = K.FFF; V_ = [(0, 'o'), (1, 'o')]; P.pon(.24, ef.mix(ef.golpe_seco(260, 110, .09, .8, 2600)*.45, nieve(.12, .3, 4))); [P.pon(.46 + .14*i, ef.mix(campanita(frec(nota(n)), 1.0)*.24, prende(.16, 5 + i))) for i, n in enumerate(('D5', 'A5', 'D6'))]
-    so = lambda t, f, v, s: P.pon(t - .06, ese(.09, 1.2*v, s)).pon(t, silabas([(0, .11, f, V_, 1.0), (.125, .11, f*1.08, [(0, 'l'), (.25, 'a'), (1, 'a')], 1.0), (.245, .24, f*1.34, [(0, 'r'), (.18, 'e'), (1, 'e')], 1.25)], v, s, ronco=.8)); so(.44, 104, .70, 50); P.pon(.80, traga(.33, .75, 5))
-    P.pon(a0, sopla(a1 - a0 + .08, .85, 5, (300, 1600), .8, .7)).pon(K.ROMPE[0], ef.mix(pajas(.70, 1.5, 4), ef.golpe_seco(420, 180, .07, .8, 3000)*.4)).pon(K.ROMPE[0] + .06, pajas(.8, .9, 6))
-    so(1.88, 112, .82, 60); P.pon(2.12, traga(.68, .95, 6)).pon(b0, sopla(b1 - b0 + .10, 1.10, 6, (260, 1700), .9, 1.0)).pon(K.ROMPE[1], ef.mix(palos(11, .42, 1.35, 5), astillas(1.2, 6, 10), ef.golpe_seco(300, 110, .10, 1.1, 4000)*.6)).pon(K.ROMPE[1] + .35, palos(5, .5, .55, 7))
-    P.pon(3.52, silabas([(0, .10, 118, [(0, 'i'), (1, 'u')], .9), (.10, .12, 124, [(0, 'a'), (1, 'a')], 1), (.22, .10, 120, [(0, 'a'), (1, 'a')], .9), (.33, .09, 128, [(0, 'e'), (1, 'e')], .9), (.42, .09, 134, [(0, 'r'), (.3, 'i'), (1, 'i')], .95), (.51, .10, 140, [(0, 'a'), (1, 'a')], 1), (.61, .28, 176, [(0, 'r'), (.18, 'e'), (1, 'e')], 1.3)], .95, 70, ronco=.9)).pon(4.10, traga(1.00, 1.55, 7, (220, 2600))).pon(4.15, platillo_inverso(.95, .7)*.75)
-    n = N_(1.0); t = np.arange(n)/SR; P.pon(4.12, paso_bajo(ruido(n, 9), 180)*np.linspace(.05, 1, n)**2*1.0).pon(4.84, ef.golpe_seco(900, 480, .04, .9, 5000)*.34)
-    P.pon(c0, sopla(c1 - c0 + .25, 1.45, 8, (220, 1900), 1.0, 1.4)).pon(c0 + .02, rugido(.95, 1.25, 96, 9, 'o')).pon(c0 + .02, cuerno(('D2', 'A2', 'D3', 'F3'), 1.3, .62)).pon(c0, bum(.8, 72, 6)[:N_(1.2)]).pon(K.ROMPE[2], ef.mix(ladrillos(14, .55, 1.4, 5), bum(.75, 96, 7)[:N_(.9)])).pon(K.ROMPE[2] + .5, ladrillos(6, .6, .6, 8)).pon(g, ef.mix(clac(1.2, 330, 5), clac(.8, 210, 6), bum(1.1, 66, 8))).pon(g + .02, nieve(.95, 1.2, 9))
-    P.pon(6.34, suspira(.5, .24, 104, 6)); [P.pon(6.60 + .155*i, suspira(.40 - .04*i, .13, 124 - 4*i, 12 + i)) for i in range(3)]; P.pon(F, habla(.26, [(0, 620), (1, 560)], [(0, 'u'), (1, 'u')], ((0, 0), (.2, 1), (1, 0)), aire=3.0, v=.12, talla=1.6)).pon(F, paso_banda(ruido(N_(.30), 4), 2400, 7000)*np.sin(math.pi*np.linspace(0, 1, N_(.30))**.6)*.17).pon(7.06, mm(.26, (110, 92, 84), .34, 9)).pon(7.40, corte(.20, .34, 260, 700, 10))
+    (a0, a1), (b0, b1), (c0, c1) = K.SOPLOS; g = K.G_SOP; F, B = K.FFF, K.LOBITO; P.pon(.24, ef.mix(ef.golpe_seco(260, 110, .09, .8, 2600)*.45, nieve(.12, .3, 4)))
+    for j, ((t0, L), T) in enumerate(zip(K.DICE, TONO)):                       # la frase, sílaba por sílaba
+        t = t0
+        for i, ((n, d, _), (f, v)) in enumerate(zip(L, T)):
+            if n == 'o': P.pon(t - .06, ese(.09, 1.1, 50 + j))
+            if n in ('la', 'te'): P.pon(t - .012, ef.golpe_seco(1500, 700, .012, .8, 6000)*.22)                    # la p y la t
+            P.pon(t, dice(d, [(0, f*1.02), (.3, f*1.16), (1, f*.88)], SILABA[n], sem=50 + 10*j + i, sopla=.30, ronco=.85)*v*(.78, .88, 1.05)[j]); t += d
+    P.pon(.84, traga(.30, .75, 5)); [P.pon(t, ef.mix(ef.golpe_seco(210 + 30*i, 90, .07, .8, 2200)*.30, tin(640 + 90*i, 12, .3, 4 + i, .3)*.16)) for i, t in enumerate((.50, 1.98, 3.72))]                     # el suelo avisa
+    P.pon(a0, sopla(a1 - a0 + .08, 1.75, 5, (300, 1600), .8, .7)).pon(a0, bum(.24, 118, 4)[:N_(.5)]).pon(a0 + .10, nieve(.42, .70, 6)); P.pon(2.32, traga(.50, .95, 6)).pon(b0, sopla(b1 - b0 + .10, 1.80, 6, (260, 1700), .9, 1.0)).pon(b0, bum(.48, 96, 5)[:N_(.7)]).pon(b0 + .10, nieve(.60, .7, 7))
+    P.pon(4.28, traga(1.00, 1.55, 7, (220, 2600))).pon(4.33, platillo_inverso(.95, .7)*.75); n = N_(1.0); t = np.arange(n)/SR; P.pon(4.30, paso_bajo(ruido(n, 9), 180)*np.linspace(.05, 1, n)**2*1.0).pon(5.04, ef.golpe_seco(900, 480, .04, .9, 5000)*.34)
+    P.pon(c0, sopla(c1 - c0 + .25, 1.45, 8, (220, 1900), 1.0, 1.4)).pon(c0 + .02, rugido(.95, 1.35, 96, 9, 'o')).pon(c0 + .02, cuerno(('D2', 'A2', 'D3', 'F3'), 1.3, .62)).pon(c0, bum(.8, 72, 6)[:N_(1.2)]).pon(c0 + .30, nieve(.9, .9, 8)).pon(g - .03, ef.mix(clac(1.3, 330, 5), clac(.9, 210, 6))).pon(g, bum(1.15, 62, 8)).pon(g + .02, nieve(.95, 1.3, 9)).pon(g + .02, quiebra(.5, .45, 12, 12))
+    P.pon(6.58, suspira(.5, .24, 104, 6)); [P.pon(6.86 + .19*i, suspira(.42 - .04*i, .15, 124 - 4*i, 12 + i)) for i in range(5)]; P.pon(F, habla(.26, [(0, 620), (1, 560)], [(0, 'u'), (1, 'u')], ((0, 0), (.2, 1), (1, 0)), aire=3.0, v=.22, talla=1.6)).pon(F, paso_banda(ruido(N_(.30), 4), 2400, 7000)*np.sin(math.pi*np.linspace(0, 1, N_(.30))**.6)*.34)
+    P.pon(F - .16, bee(.16, 660, .14, 6, 1.1)).pon(F + .10, aulla(.66, .26, 560, 9, 1.5)).pon(F + .06, sopla(.72, .30, 9, (900, 4200), 1.2, .1)); [P.pon(F + .10 + .125*i, pezuna(.75, 5 + i)) for i in range(6)]; P.pon(B, ef.mix(campanita(frec(nota('D7')), .8)*.30, ef.golpe_seco(820, 420, .035, .7, 4600)*.30)).pon(B + .06, mm(.18, (120, 196, 210), .40, 8)).pon(B + .30, bee(.22, 700, .28, 5, 1.2)).pon(9.52, mm(.26, (110, 92, 84), .36, 9)).pon(10.0, corte(.18, .34, 260, 700, 10))
 
 def dano(P, v, sem=3): P.pon(.012, ef.mix(ef.golpe_seco(250, 78, .16, 1.3, 4000)*.90, paso_banda(ruido(N_(.06), sem), 1000, 6000)*np.exp(-np.arange(N_(.06))/520)*.55, pajas(.22, .6, sem))*v)
 def s_impacto(P): dano(P, 1.0, 3); P.pon(.03, uf(.95, 124, 4, .24)).pon(.05, cencerro(.35, 5)).pon(.34, grune(.22, .35, 56, 6))
@@ -171,12 +177,12 @@ def s_aparecer(P):
 
 
 SONIDOS = dict(Idle=s_idle, Guardia=s_guardia, Caminar=s_caminar, Correr=s_correr, Avanzar=s_avanzar, Toc_toc=s_toc, Para_despues=s_despues, Cuento=s_cuento, Siesta=s_siesta, Harina=s_harina, Rascarse=s_rascar, Olfatear=s_olfatear, Palillo=s_palillo, Alerta=s_alerta, Descansar=s_descansar, Hachazo=s_hachazo, Barrido=s_barrido, Zarpazos=s_zarpazos, Comerte=s_comerte,
-               Arbol=s_arbol, Piedras=s_piedras, Oveja=s_oveja, Aullido=s_aullido, Furia=s_furia, Soplare=s_soplare, Impacto=s_impacto, Impacto_fuerte=s_fuerte, Aturdido=s_aturdido, Victoria=s_victoria, Muerte=s_muerte, Derrotado=s_derrotado, Aparecer=s_aparecer)
+               Colmillos=s_colmillos, Piedras=s_piedras, Oveja=s_oveja, Aullido=s_aullido, Furia=s_furia, Soplare=s_soplare, Impacto=s_impacto, Impacto_fuerte=s_fuerte, Aturdido=s_aturdido, Victoria=s_victoria, Muerte=s_muerte, Derrotado=s_derrotado, Aparecer=s_aparecer)
 BUCLES = ('Idle', 'Guardia', 'Caminar', 'Correr', 'Avanzar', 'Aturdido', 'Derrotado')
 SECO = ('Idle', 'Guardia', 'Caminar', 'Correr', 'Avanzar', 'Derrotado')
-GANA = dict(Idle=1.5, Guardia=1.7, Caminar=1.45, Avanzar=1.35, Derrotado=1.6, Aturdido=1.1, Correr=.80, Alerta=.72, Hachazo=.72, Barrido=.66, Zarpazos=.68, Comerte=.90, Arbol=.72, Piedras=.78, Oveja=.76, Aullido=.66, Furia=.46, Soplare=.66, Impacto=.78, Impacto_fuerte=.78, Victoria=.74, Muerte=.92, Aparecer=.86, Harina=.86, Siesta=.92)                                                                                                                                            # que ninguna quede perdida ni tape a las otras
-COLA = dict(Soplare=.8, Aullido=1.2, Furia=.5, Arbol=.5, Oveja=.3, Comerte=.4, Victoria=.6, Muerte=1.0, Aparecer=.4)                                      # segundos que sigue sonando después de la animación
-SALON = dict(Aullido=(.42, 2.2), Victoria=(.34, 1.8), Soplare=(.30, 1.4), Muerte=(.28, 1.2), Furia=(.28, 1.2), Arbol=(.28, 1.2))                             # el eco del cerro
+GANA = dict(Idle=1.5, Guardia=1.7, Caminar=1.45, Avanzar=1.35, Derrotado=1.6, Aturdido=1.1, Correr=.80, Alerta=.72, Hachazo=.72, Barrido=.66, Zarpazos=.68, Comerte=.90, Colmillos=.70, Piedras=.78, Oveja=.76, Aullido=.66, Furia=.46, Soplare=.66, Impacto=.78, Impacto_fuerte=.78, Victoria=.74, Muerte=.92, Aparecer=.86, Harina=.86, Siesta=.92)                                                                                                                                            # que ninguna quede perdida ni tape a las otras
+COLA = dict(Soplare=.8, Aullido=1.2, Furia=.5, Colmillos=.5, Oveja=.3, Comerte=.4, Victoria=.6, Muerte=1.0, Aparecer=.4)                                      # segundos que sigue sonando después de la animación
+SALON = dict(Aullido=(.42, 2.2), Victoria=(.34, 1.8), Soplare=(.30, 1.4), Muerte=(.28, 1.2), Furia=(.28, 1.2), Colmillos=(.28, 1.2))                             # el eco del cerro
 
 def duraciones():
     """Los segundos de cada animación, sin armar el modelo."""
@@ -189,15 +195,15 @@ def hacer(n, D):
     if n not in BUCLES: k = N_(.10); x = x.copy(); x[-k:] *= np.linspace(1, 0, k)**1.5
     return np.tanh(x*1.05)*.92 if np.abs(x).max() > .80 else x
 
-def casa(que, s=1):
-    """Lo que suena alrededor de él y no en sus animaciones: las casas de verdad del escenario y el leñador de paja cuando recibe."""
+def rival(que, s=1):
+    """Lo que suena del leñador de paja y no de las animaciones del lobo: cuando recibe, lo arrastran, vuela, se clava de cabeza y se cae."""
     if que == 'Golpe_paja': return ef.mix(ef.golpe_seco(150 + 14*(s % 3), 58, .16, 1.0, 1700)*.55, paso_banda(ruido(N_(.24), s), 1300, 6200)*env(N_(.24), .004, .20)*.30, ef.golpe_seco(330, 180, .05, .8, 2600)*.25)
-    if que == 'Casa_paja': return suma((.30, pajas(1.1, 1.3, s), 1), (.34, bum(.40, 120, s)[:N_(.6)], 1), (.85, pajas(.9, .7, s + 1), 1), (1.40, pajas(.7, .35, s + 2), 1))
-    if que == 'Casa_palos': return suma((.30, palos(12, .35, 1.2, s), 1), (.33, astillas(1.2, s, 10), 1), (.33, bum(.45, 110, s)[:N_(.6)], 1), (1.05, palos(10, .55, .9, s + 1), 1), (1.55, palos(6, .5, .5, s + 2), 1))
-    if que == 'Casa_tiembla': return suma((0, ladrillos(10, 1.1, .45, s), 1), (.2, cruje_t(.9, .5, s), 1))
-    if que == 'Casa_cae': return suma((.25, ladrillos(1, .01, .8, s), 1), (.42, ladrillos(1, .01, .4, s + 1), 1), (.55, cruje_t(.60, .9, s), 1), (.95, ef.mix(ladrillos(16, .55, 1.4, s + 2), bum(.95, 74, s)), 1), (1.15, nieve(.9, 1.0, s), 1), (1.45, ladrillos(12, .7, 1.0, s + 3), 1), (1.60, bum(.6, 62, s + 1), 1), (2.10, ladrillos(5, .6, .55, s + 4), 1), (2.92, ef.mix(ladrillos(1, .01, .55, s + 5), ef.golpe_seco(900, 500, .05, .7, 5000)*.2), 1))
-CASAS = ('Casa_paja', 'Casa_palos', 'Casa_tiembla', 'Casa_cae', 'Golpe_paja')
+    if que == 'Arrastra': n = N_(.75); u = np.linspace(0, 1, n); return ef.mix(paso_banda(ruido(n, s), 260, 1500)*np.minimum(1, u*14)*(1 - u)**.8*.62, paso_bajo(ruido(n, s + 1), 150)*np.minimum(1, u*14)*(1 - u)*1.1, cruje(.40, 210, 330, .30, s), pajas(.6, .5, s))
+    if que == 'Vuela': n = N_(1.05); t = np.arange(n)/SR; u = t/1.05; f = np.interp(u, [0, .42, 1], [520, 1150, 300]); return ef.mix(np.sin(TAU*np.cumsum(f*(1 + .012*np.sin(TAU*7*t)))/SR)*np.sin(math.pi*u**.8)*.17, zum(1.0, 240, 1100, .55, .9, .5, s), suma(*[(.10 + .34*i, zum(.22, 300, 1300, .55, .9, .5, s + i), 1) for i in range(3)]))       # «fiuuu»
+    if que == 'Clavado': return ef.mix(ef.golpe_seco(210, 64, .16, 1.1, 2200)*1.0, nieve(.60, 1.3, s), retarda(ef.golpe_seco(520, 300, .05, .8, 3400)*.45, .02), retarda(boing(.75), .05), pajas(.4, .8, s))
+    if que == 'Cae_tieso': return ef.mix(ef.golpe_seco(480, 200, .10, 1.0, 4200)*.75, ef.golpe_seco(170, 64, .16, .9, 1800)*.8, nieve(.45, 1.0, s), pajas(.5, 1.0, s), retarda(ef.golpe_seco(560, 260, .05, .8, 4200)*.30, .24))
+RIVAL = ('Golpe_paja', 'Arrastra', 'Vuela', 'Clavado', 'Cae_tieso')
 
 if __name__ == '__main__':
     sal = sys.argv[1]; os.makedirs(sal, exist_ok=True); D = duraciones()
-    for n in (sys.argv[2:] or [*SONIDOS, *CASAS]): x = np.tanh(casa(n)*.8) if n in CASAS else hacer(n, D); escribir(x, os.path.join(sal, n + '.wav')); print(f'{n:16s} {len(x)/SR:5.2f} s  pico {np.abs(x).max():.2f}')
+    for n in (sys.argv[2:] or [*SONIDOS, *RIVAL]): x = np.tanh(rival(n)*.8) if n in RIVAL else hacer(n, D); escribir(x, os.path.join(sal, n + '.wav')); print(f'{n:16s} {len(x)/SR:5.2f} s  pico {np.abs(x).max():.2f}')

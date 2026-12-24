@@ -2,7 +2,8 @@
 
 Todo cuento tiene un leñador, y este lobo se hizo uno para practicar: saco relleno, camisa a cuadros, barba de paja, gorro con orejeras, un hacha de
 palo y un blanco pintado en la panza, con zarpazos de otras tardes y un mordisco en el gorro. Piezas: Poste (clavado), Torso, Cabeza, OrejaD/I (las
-orejeras), BrazoD/I y Cola (la punta de la bufanda); el video las mueve con resortes.
+orejeras), BrazoD/I y Cola (la punta de la bufanda); el video las mueve con resortes. Escondidas: NieveC, NieveT, NieveD/I (la nieve que le queda encima
+después del soplido), Surco (de 1 m hacia +Z: por donde lo arrastró el viento), Monton (donde queda clavado de cabeza) y Puf0-7.
 
   python3 herramientas/lobo_feroz_rival.py [salida.glb]
 """
@@ -27,6 +28,9 @@ def armar(m):
     # ---- el poste, clavado en un tocón con nieve
     m.pieza('Poste', (0, 0, 0)); m.loft([ovalo(V(.01*math.sin(y*4), y, 0), X, Z, .062, .058, n=8, p=2.4, fase=.5) for y in (.10, .5, 1.0, 1.5, 1.98)], lambda u, k, c, n: MA[1 + (k % 2)], 'Pelo', jit=.06)
     m.loft([ovalo(V(0, y, 0), X, Z, r, r*.95, n=13, p=2.2, fase=.5) for y, r in ((-.06, .56), (.06, .43), (.30, .37), (.34, .34))], lambda u, k, c, n: MA[0] if n[1] > .7 else mz(MA[2], MA[3], .7*(k % 2)), 'Pelo', jit=.08); [aro(m, V(0, .343, 0), Y, r, .008, MA[1], 'Pelo', n=16, n2=4) for r in (.12, .21, .29)]
+    disco(m, V(0, -.062, 0), -Y, .505, .010, mz(MA[0], MA[1], .25), 'Pelo', n=26, col_canto=MA[3]); [aro(m, V(.03*k, -.074, .02*k), -Y, r, .011, MA[1] if k % 2 else MA[2], 'Pelo', n=24, n2=4) for k, r in enumerate((.09, .19, .29, .385, .465))]          # por abajo, que se le ve cuando vuela
+    for a, L_ in ((.6, .34), (2.4, .22), (3.9, .30), (5.3, .18)): u_ = V(math.cos(a), 0, math.sin(a)); m.tubo([V(0, -.077, 0) + u_*(.49 - L_*t) + V(-u_[2], 0, u_[0])*.02*math.sin(7*t) for t in (0, .35, .7, 1)], [.017, .012, .008, .001], NE, 'Pelo', n=4)
+    for a, r, k in ((1.2, .40, .10), (3.1, .33, .13), (4.6, .42, .09), (.1, .24, .07)): bola(m, V(math.cos(a)*r, -.085, math.sin(a)*r), (k, .035, k*.8), rgb('#eef3fb'), 'Pelo', n=8, jit=.03)
     for a, r in ((.4, .30), (2.3, .27), (4.1, .31)): bola(m, V(math.cos(a)*r, .355, math.sin(a)*r), (.15, .055, .12), BL*1.03, 'Pelo', n=9, jit=.03)
     for i in range(7): a = 2*math.pi*i/7 + .3; bola(m, V(math.cos(a)*.52, .02, math.sin(a)*.50), (az.uniform(.13, .20), .085, az.uniform(.11, .17)), rgb('#eef3fb'), 'Pelo', n=8, giro_=i, jit=.04)
     # ---- la panza: camisa a cuadros sobre arpillera
@@ -77,5 +81,35 @@ def armar(m):
     m.en('Torso'); L = [V(math.sin(g)*.205, 1.835 + .02*math.sin(2*g + .4), .02 + math.cos(g)*.195) for g in np.linspace(0, 2*math.pi, 21)]; m.tubo(L, [.062]*21, lambda u, k, c, n: VE[0] if int(u*22) % 4 == 0 else VE[1 + k % 2], 'Pelo', n=8, jit=.06)
     A = V(-.13, 1.80, .19); m.pieza('Cola', A, 'Torso'); w = uni(V(1, .1, .15)); m.loft([np.array([A + V(-.03*t, -.42*t, .10*math.sin(2.2*t)) + w*x + Z*z for x, z in ((.075, .020), (-.075, .020), (-.075, -.020), (.075, -.020))]) for t in np.linspace(0, 1, 7)], lambda u, k, c, n: VE[0] if int(u*9) % 3 == 0 else VE[1], 'Pelo', jit=.05); e_ = A + V(-.03, -.42, .10*math.sin(2.2)); [m.mechon(e_ + w*(x*.03), uni(V(.1*x, -1, .1)), .09, .012, .010, VE[1], VE[0], arriba=Z, quilla=.5) for x in (-2, -1, 0, 1, 2)]
 
+def nevado(m):
+    """Lo que le deja el soplido: la nieve encima, el surco por donde lo arrastró, el montón donde cae y la nieve que salta."""
+    az = random.Random(21); N0, N1 = rgb('#ffffff'), rgb('#cfe0f4'); ni = lambda c, r, ap=.55, n=9, g=0: bola(m, V(*c), (r, r*ap, r*az.uniform(.85, 1.1)), N0 if az.random() < .6 else N1, 'Pelo', n=n, giro_=g, jit=.03); X_ = lambda n, p, pa: m.pieza(n, p, pa, .002)
+    X_('NieveC', (0, 2.42, 0), 'Cabeza'); ni((0, 2.555, -.02), .21, .42, 11); ni((.16, 2.47, .06), .13, .5); ni((-.17, 2.48, -.02), .14, .5); ni((0, 2.30, .325), .085, .55); ni((0, 2.165, .355), .060, .7)
+    for i in range(7): x = -.18 + .06*i; ni((x, 1.93 + .05*abs(i - 3)/3, .30 - .05*abs(i - 3)/3), .055, .8, 7, i)
+    X_('NieveT', (0, 1.70, 0), 'Torso'); [ni((sg*.27, 1.70, .02), .16, .5) for sg in (1, -1)]; [ni((math.sin(a)*.40, y, .05 + math.cos(a)*.36), r, .7, 8, a) for a, y, r in ((.5, 1.20, .10), (-.6, 1.30, .11), (0, 1.03, .10), (.2, 1.42, .09), (-.25, 1.12, .08))]
+    for l, sg in (('D', 1), ('I', -1)): X_('Nieve' + l, (sg*.55, 1.65, .05), 'Brazo' + l); [ni((sg*x, 1.62 + (.10 if sg > 0 else -.10)*(x - .3) + .155, .12*(x - .3)), .10, .55, 8, x*9) for x in (.42, .58, .74)]
+    X_('Surco', (0, 0, 0), 'Poste'); cz = lambda z: math.sin(math.pi*z)**.6*(.060*math.sin(5.2*z + .6) + .030*math.sin(14*z)); W_ = lambda z, sg: (.37 + .055*math.sin(8*z + 1.7*sg) + .035*math.sin(21*z + 2*sg) + .05*z)*math.sqrt(max(.003, 1 - (1 - min(1, z/.12))**2))*math.sqrt(max(.003, 1 - (1 - min(1, (1 - z)/.09))**2)); zs = np.concatenate([np.linspace(0, .12, 7), np.linspace(.17, .91, 14), np.linspace(.925, 1, 6)])      # redondo donde empieza y donde despega, serpentea y se ensancha
+    S0, S1, S2 = rgb('#b9cbea'), rgb('#d2def4'), rgb('#e3ebf9'); m.loft([np.array([V(cz(z) + x*W_(z, -1 if x < 0 else 1), h_, z) for x, h_ in ((-1, .022), (-.72, .012), (-.25, .009), (.30, .009), (.75, .012), (1, .022))]) for z in zs], lambda u, k, c, n: mz(S0 if k in (0, 4) else S1, S2, .5 + .5*math.sin(31*u + 2*k)), 'Pelo', (False, False), jit=.025)
+    for sg in (1, -1):
+        for i in range(17): z = min(1, max(.004, (i + .5)/17 + az.uniform(-.025, .025))); r_ = az.uniform(.050, .095) if i % 3 else az.uniform(.11, .165); bola(m, V(cz(z) + sg*(W_(z, sg) + r_*az.uniform(.35, .85)), .012, z), (r_, r_*az.uniform(.50, .72), r_*.44), N0 if i % 3 == 0 else mz(N1, N0, az.uniform(.3, .9)), 'Pelo', n=8, giro_=i*1.3, jit=.04)
+        for i in range(7): z = az.uniform(.06, .97); r_ = az.uniform(.025, .050); bola(m, V(cz(z) + sg*(W_(z, sg) + az.uniform(.20, .42)), .008, z), (r_, r_*.7, r_*.40), N0, 'Pelo', n=6, giro_=i, jit=.04)          # y miguitas de nieve
+    X_('Monton', (0, 0, 0), 'Poste'); m.loft([ovalo(V(0, y, 0), X, Z, r, r*.94, n=15, p=2.1, fase=.5) for y, r in ((-.05, .98), (.05, .90), (.20, .70), (.33, .50), (.36, .40))], lambda u, k, c, n: mz(N1, N0, .5 + .5*n[1]), 'Pelo', jit=.04)
+    for i in range(13): a = 2*math.pi*i/13; r = az.uniform(.55, 1.0); ni((math.cos(a)*r, .30*(1 - r) + .06, math.sin(a)*r), az.uniform(.12, .24), .7, 8, i)
+    for i in range(8): X_(f'Puf{i}', (0, 0, 0), 'Poste'); bola(m, V(0, 0, 0), (.16, .15, .16), N0, 'Pelo', n=9, jit=.03); [bola(m, V(math.cos(a)*.13, math.sin(a*1.7)*.09, math.sin(a)*.13), (.10,)*3, N0 if j % 2 else N1, 'Pelo', n=7, giro_=j, jit=.04) for j, a in enumerate(np.linspace(0, 5.2, 6) + i)]
+
+D0_, G9 = 3.35, 9.8
+def viaje(K):
+    """Lo que le hace el soplido, segundo a segundo: lo arrastra, lo arrastra más, lo manda a volar, queda clavado de cabeza y se cae cuando le llega el lobito
+    de Merienda. Filas de 1/30 s: [segundo, metros delante del lobo, alto del pie, vuelta en grados]. Y los instantes: (despega, cae, lo toca)."""
+    (a0, _), (b0, _), (c0, _) = K.SOPLOS; g = K.G_SOP; T1, T2 = g + .02, g + 1.10; sal = lambda u: 1 - (1 - min(1, max(0, u)))**2.6; h = 1.20; L = []
+    des = D0_ + .85 + 1.25 + 1.10; v = (.95 - h + .5*G9*(T2 - T1)**2)/(T2 - T1); d_ca = des + 2.65
+    for i in range(int(12*30)):
+        t = i/30
+        if t < T1: L.append([t, D0_ + .85*sal((t - a0 - .10)/.75) + 1.25*sal((t - b0 - .10)/.85) + 1.10*min(1, max(0, (t - c0 - .10)/(g - c0 - .10)))**1.7, 0, 0])
+        elif t < T2: u = t - T1; th = math.radians(540*u/(T2 - T1)); y = h + v*u - .5*G9*u*u; d = des + (d_ca - des)*u/(T2 - T1); L.append([t, d - h*math.sin(th), y - h*math.cos(th), math.degrees(th)])
+        else:
+            u, w = t - T2, t - K.LOBITO - .04; th = 540 + 20*math.exp(-3.8*u)*math.sin(11*u); q = min(1, max(0, w/.66)); th += 79*q**2.3 - (5*math.exp(-5*(w - .66))*abs(math.sin(9*(w - .66))) if w > .66 else 0); r = math.radians(th); s_ = max(0, -math.sin(r)); L.append([t, d_ca - 2.15*math.sin(r), -2.15*math.cos(r) + .20*s_, th])
+    return [[round(q, 4) for q in f] for f in L], (T1, T2, K.LOBITO + .70)
+
 if __name__ == '__main__':
-    sal = next((a for a in sys.argv[1:] if not a.startswith('--')), os.path.join(RAIZ, 'arte3d/pruebas/lobo/Lenador_de_Paja.glb')); m = Modelo('Lenador_de_Paja', 9); armar(m); m.hornear_luz(dirs=70, dist=.7, minimo=.45); print(m.escribir(sal))
+    sal = next((a for a in sys.argv[1:] if not a.startswith('--')), os.path.join(RAIZ, 'arte3d/pruebas/lobo/Lenador_de_Paja.glb')); m = Modelo('Lenador_de_Paja', 9); armar(m); nevado(m); m.hornear_luz(dirs=70, dist=.7, minimo=.45, sin_piezas=[n for n in m.orden if m.piezas[n]['escala'] < .5]); print(m.escribir(sal))

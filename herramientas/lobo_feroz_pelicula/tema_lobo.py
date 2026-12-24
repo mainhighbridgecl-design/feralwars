@@ -131,9 +131,13 @@ def soplido(M, a, b, v=1.0, hitos=None):
     M.pon(h[3] - 1.2, platillo_inverso(1.2, .8), .50*v); c = h[3]; d = h[4] - c; M.pon(c, crash(1.0), .52*v); M.pon(c, bombo(1.0), .30*v); M.pon(c, timpani(73.4, 1.0), .42*v)
     for q, p in (('D2', 0), ('D3', -.3), ('A3', .3), ('D4', -.2), ('F4', .2), ('A4', 0), ('D5', .1)): M.pon(c, metal(F(q), d*.96, .95), .16*v, p); M.pon(c, coro(F(q)*(2 if q[-1] == '2' else 1), d, .9), .085*v, -p)
     for i, q in enumerate(('A4', 'D5', 'C#5', 'D5', 'E5', 'F5')): M.pon(c + i*d/6, metal(F(q), d/6*.95, .95), .24*v, -.1); M.pon(c + i*d/6, timpani((73.4, 73.4, 110)[i % 3], .9), .20*v)
+def lobito(M, a, b, v=1.0):
+    """El soplidito de Merienda: la tonada de él, dos octavas más arriba y en puntas de pie."""
+    L = ('D5', 'A5', 'F5', 'D5', 'E5', 'G5', 'C#6'); d = (b - a)/len(L)
+    for i, q in enumerate(L): M.pon(a + i*d, pizz(F(q), .22, .7), .20*v, .15 + .05*i); M.pon(a + i*d, marimba(F(q)*2, .18), .13*v, -.15 + .08*i)
 def plin(M, a, b, v=1.0): [M.pon(a + i*.17, pizz(F(q), .5, .8), .34*v, .1) for i, q in enumerate(('A4', 'D5'))]
 def derrumbe(M, a, b, v=1.0):
-    """La casa que se cae por un soplidito: escala que baja a los tropezones y ta-tán."""
+    """El que se cae por un soplidito: escala que baja a los tropezones y ta-tán."""
     L = ('D6', 'C6', 'A5', 'G5', 'F5', 'D5', 'C5', 'A4', 'G4', 'F4', 'D4', 'A3'); d = (b - a)*.66
     for i, q in enumerate(L): t = a + d*(i/len(L))**1.15; M.pon(t, marimba(F(q), .3), .34*v, .3 - .05*i); M.pon(t, pizz(F(q), .3, .7), .16*v, -.2)
     for t, c in ((a + d + .10, ('A2', 'E3', 'C#4', 'G4')), (a + d + .46, ('D2', 'D3', 'F#4', 'A4', 'D5'))): [M.pon(t, metal(F(q), .26 if c[0] == 'A2' else .8, .9), .15*v) for q in c]; [M.pon(t, pizz(F(q), .5, .9), .16*v) for q in c]; M.pon(t, timpani(110 if c[0] == 'A2' else 73.4, .95), .46*v)
@@ -149,7 +153,7 @@ def nana(M, a, b, v=1.0, T=.60):
         if p >= 3*(n - 1) - .01: break
         q.append((z, d)); p += d
     melodia(M, a, b, T, q + [('D5', 1), ('A5', 1), ('D6', 3)], lambda f_, d, ve: campana(f_, d + 1.0, ve), .27*v, 0, 1, .05, 0); melodia(M, a, b, T, q + [('D5', 3)], flauta, .070*v, 0, .95, -.2, 0, .5)
-PARTES = dict(paseo=paseo, pelea=pelea, portada=portada, misterio=misterio, sueno=sueno, mareo=mareo, manada=manada, galope=galope, soplido=soplido, plin=plin, derrumbe=derrumbe, nana=nana)
+PARTES = dict(lobito=lobito, paseo=paseo, pelea=pelea, portada=portada, misterio=misterio, sueno=sueno, mareo=mareo, manada=manada, galope=galope, soplido=soplido, plin=plin, derrumbe=derrumbe, nana=nana)
 def componer(L, total):
     """L: [(parte, desde, hasta, volumen[, {más}])] -> señal estéreo. Cada parte se apaga en 60 ms donde termina, para que no pise a la que sigue."""
     M = Mesa(total)

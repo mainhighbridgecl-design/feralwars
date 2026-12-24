@@ -17,7 +17,7 @@ def cartel(sub=SUB):
 SOLO = '--solo-audio' in sys.argv
 if '--cartel' in sys.argv:                                                                                             # para mirar los letreros sin armar nada
     fr = cv2.imread(sys.argv[sys.argv.index('--cartel') + 1]); fr = cv2.resize(fr, (W, H)); mz_ = lambda fr, y, c: fr.__setitem__(slice(y, y + c[0].shape[0]), (fr[y:y + c[0].shape[0]]*(1 - c[0]) + c[1]*c[0]).astype(np.uint8)); mz_(fr, H - 224, cartel()); a = fr.copy(); fr = cv2.resize(cv2.imread(sys.argv[sys.argv.index('--cartel') + 2]), (W, H)); mz_(fr, H - 104, titulo('05', G[4]['tit'])); cv2.imwrite(SAL, np.concatenate([a, fr], 1), [cv2.IMWRITE_JPEG_QUALITY, 90]); sys.exit()
-sale = None if SOLO else subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H), '-r', '30', '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', os.environ.get('CRF', '25'), '-pix_fmt', 'yuv420p', '/tmp/lobo/mudo.mp4'], stdin=subprocess.PIPE)
+sale = None if SOLO else subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H), '-r', '30', '-i', '-', '-c:v', 'libx264', '-preset', os.environ.get('PRE', 'slow'), '-tune', 'animation', '-crf', os.environ.get('CRF', '25'), '-pix_fmt', 'yuv420p', '/tmp/lobo/mudo.mp4'], stdin=subprocess.PIPE)
 def mezcla(fr, y, c, f): a, q = c; z = fr[y:y + a.shape[0]].astype(np.float32); fr[y:y + a.shape[0]] = (z*(1 - a*f) + q*a*f).astype(np.uint8)
 car = cartel(); son = []; ex = []; t = 0.0; k = 0; num = 0; ya = ''; ini = []
 for i, g in enumerate(G):
@@ -30,16 +30,11 @@ for i, g in enumerate(G):
         sig = G[i + 1] if i + 1 < len(G) else {}; sigue = sig.get('anim') == g['anim'] and abs(sig['t0'] - g['t1']) < 1e-6; corta = (sig.get('anim') == 'Impacto_fuerte'); son.append((t, g['anim'], g['t0'], g['t1'] - g['t0'] + (0 if sigue or corta else 1.4)))
     for q in g.get('golpes', []):
         if g['t0'] <= q[0] < g['t1'] and g.get('lena'): ex.append((t + q[0] - g['t0'], 'paja', min(1.0, abs(q[1])/6)))
-    for q in g.get('molino', []):
+    for q in ([] if 'ruidos' in g else g.get('molino', [])):
         if q[0] >= g['t0'] - .2 and q[0] < g['t1']: ex.append((t + max(0, q[0] - g['t0']), 'gira', .7))
     if g['anim'] == 'Impacto_fuerte': ex.append((t, 'topa', 1.0))
-    for nom, q in (g.get('casas') or {}).items():
-        if q is None: continue
-        for z in range(3, len(q) - 1, 2):
-            tc = t + float(q[z + 1]) - g['t0']
-            if q[z] == 'Vuela': ex.append((tc, 'vuela_' + nom, 1.0))
-            if q[z] == 'Tiembla': ex.append((tc, 'tiembla', 1.0))
-            if q[z] == 'Cae': ex.append((tc, 'cae', 1.0))
+    for q in g.get('ruidos', []):                                  # lo que le pasa al leñador con el soplido
+        if g['t0'] <= q[0] < g['t1']: ex.append((t + q[0] - g['t0'], q[1], q[2]))
     for j in range(0 if SOLO else n):
         fr = cv2.imread('/tmp/lobo/ev/g_%04d.jpg' % k); seg = t + j/30; f0 = min(1, (j + 1)/5) if nuevo else 1.0; mezcla(fr, H - 104, c, f0) if i != 1 else None
         if i == 1: f = min(1, j/14)*min(1, max(0, (n - j)/12)); mezcla(fr, H - 224, car, f)
@@ -55,9 +50,9 @@ from raton_ladron_sonidos import zum, env, N_
 from sinte import ruido, paso_banda, paso_bajo, marimba
 from buho_hechicero_sonidos import suma, estallido as bum
 from voces import habla
-DE = dict(paja='Golpe_paja', vuela_paja='Casa_paja', vuela_palos='Casa_palos', tiembla='Casa_tiembla', cae='Casa_cae')
 def extra(q, v, s):
-    if q in DE: return S.casa(DE[q], s)*((.4 + .6*v) if q == 'paja' else v)
+    if q == 'paja': return S.rival('Golpe_paja', s)*(.4 + .6*v)
+    if q in S.RIVAL: return S.rival(q, s)*v*1.35
     if q == 'gira': return zum(.7, 300, 1500, .7, .9, .5, s)*v
     if q == 'topa': return ef.mix(ef.golpe_seco(620, 260, .07, 1.2, 5200)*.6, S.palos(3, .10, .7, s))*v                                                                                                                              # el hacha de palo del leñador
     raise ValueError(q)
@@ -70,10 +65,10 @@ P = {}
 for s, g in ini: P.setdefault(g['tit'], s)
 aqui = lambda x: next(v for k_, v in P.items() if x in k_); en = lambda a, u: next(s + u - g['t0'] for s, g in ini if g['anim'] == a and g['t0'] <= u < g['t1'] + 1e-6)
 for s, v in ((aqui('siesta') + 1.0, .05), (en('Muerte', 5.2), .05)): x = buho(v, 5); j = int(s*sr); pista[j:j + len(x)] += x                                                                                                              # un búho, lejos
-cue, sie, ata, atu, fur, man, cor, vic, col = (aqui(x) for x in ('propio cuento', 'siesta', '¡Un leñador!', 'Tres chanchitos', 'Furia', 'manada', 'cuatro patas', 'Victoria', 'Colorín')); rug = en('Alerta', K.G_ALE); h1, h2, h3, h4, h5 = en('Soplare', .10), en('Soplare', 1.96), en('Soplare', 3.80), en('Soplare', K.SOPLOS[2][0]), en('Soplare', 6.55); cas = en('Soplare', 7.35); cae = en('Muerte', K.CAE)
+cue, sie, ata, atu, fur, man, cor, vic, col = (aqui(x) for x in ('propio cuento', 'siesta', '¡Un leñador!', 'Tres chanchitos', 'Furia', 'manada', 'cuatro patas', 'Victoria', 'Colorín')); rug = en('Alerta', K.G_ALE); h1, h2, h3, h4, h5 = en('Soplare', .10), en('Soplare', 1.98), en('Soplare', 3.64), en('Soplare', K.SOPLOS[2][0]), en('Soplare', guion.CAE_L - .05); lob, cai = en('Soplare', K.FFF + .06), en('Soplare', K.LOBITO + .02); cae = en('Muerte', K.CAE)
 V = dict(misterio=6.0, portada=1.55, paseo=2.30, sueno=3.0, pelea=1.25, mareo=2.5, furia=1.25, manada=1.45, galope=1.20, soplido=1.0, plin=2.2, derrumbe=1.35, victoria=2.2, nana=2.8)
 TEMAS = [('misterio', 0, K.G_APA, V['misterio']), ('portada', K.G_APA, aqui('caballero') - .02, V['portada']), ('paseo', aqui('caballero'), sie - .02, V['paseo']), ('sueno', sie, ata - .55, V['sueno']), ('pelea', rug, atu - .30, V['pelea']), ('mareo', atu + .02, fur - .05, V['mareo']), ('galope', fur + K.G_FUR, man - .05, V['furia']), ('manada', man, cor, V['manada']), ('galope', cor, h1 - .02, V['galope']),
-         ('soplido', h1, h5, V['soplido'], dict(hitos=[h1, h2, h3, h4, h5])), ('plin', en('Soplare', 6.98), cas, V['plin']), ('derrumbe', cas + .95, vic, V['derrumbe']), ('paseo', vic + .10, col - .06, V['victoria'], dict(mayor=True, T=.50)), ('nana', cae + .75, t, V['nana'], dict(T=.62))]
+         ('soplido', h1, h5, V['soplido'], dict(hitos=[h1, h2, h3, h4, h5])), ('lobito', lob, cai, V['plin']), ('derrumbe', cai, cai + (guion.TOCA - K.LOBITO - .12)/.66, V['derrumbe']), ('paseo', vic + .10, col - .06, V['victoria'], dict(mayor=True, T=.50)), ('nana', cae + .75, t, V['nana'], dict(T=.62))]
 mu = musica.componer(TEMAS, t + 6)[:n]
 if os.environ.get('TEMA'): z_ = mu/np.abs(mu).max()*.89; o = wave.open(os.environ['TEMA'], 'wb'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(44100); o.writeframes((z_*32767).astype(np.int16).tobytes()); o.close()      # la música sola, para guardarla
 mu = mu; mu = np.pad(mu, ((0, n - len(mu)), (0, 0))); e = np.abs(pista); b = N_(.05); e = np.convolve(e, np.ones(b)/b, 'same'); duck = 1/(1 + 3.2*np.clip(e, 0, .5)); y = np.stack([pista, pista], 1)*.94 + mu*duck[:, None]*float(os.environ.get('MUS', '.62'))

@@ -1,11 +1,14 @@
 """La pelea del Lobo Feroz: golpes, especiales y lo que le pasa cuando le pegan. Las posturas base y las ayudas están en lobo_feroz_clips.py.
 
 Los segundos en que pega cada ataque son los G_*; de ahí salen los efectos, los sonidos y, en el juego, el daño.
-Cada ataque es un pedazo del cuento: la puerta, los dientes para comerte mejor, el leñador, las piedras de la panza, el disfraz de oveja y los tres
-soplidos.
+
+REGLA (lo pidió Rober): los ataques tienen que ser relevantes al juego. Cada uno le hace algo al jugador, avisa antes dónde va a pegar, y lo que pega sale
+de él: el hacha, las zarpas, la puerta del brazo, los dientes, las piedras de la panza, el salto, la manada, el hielo y el soplido. Nada de casas ni de
+árboles que aparecen de la nada.
 """
 from lobo_feroz_clips import *
 from lobo_feroz_clips import ESTELAS, E_, _FI
+from lobo_feroz_efectos import TRAMOS, ABANICO, FILA
 
 def clavada(C, eje, filo, ug, u2=None, **k): return hacha(C, eje, filo, ug=ug, uq=1.02, u2=u2, **k)                    # el hacha pedida por donde quedó la cabeza (trabada en el suelo o en un tronco)
 def susto(p, t, t0, t1):
@@ -103,30 +106,47 @@ def fx_comerte(t, W, pos):
     return junta(d, tocs(t, (.36,), L[0], (.5, .8, .2)), brillo(t, .36, L[0], 0, .9, .3), brillo(t, .38, L[1], 1, .9, .3), brillo(t, .86, en_cab(W, pos, .20, .12, .42), 2, .9, .3), brillo(t, .88, en_cab(W, pos, -.20, .12, .42), 3, .9, .3), estallido(t, G_COM, x, .95, .20, .2, nom='ChoqueV'), aro_p(t, G_COM, x, 1.5, .36, 1), esquirlas(t, G_COM, x, (0, .6, .8), 14, 0, .50, 3.4), polvo(t, G_COM, V(.12, .05, 1.0), 6, 1.3, .55, abre=.6), aullo(t, (1.50, 1.62, 1.74), W, pos, .55, .34, 2) if t < G_COM else {}, brillo(t, 2.90, boca_(W, pos, .72, -.18), 0, .8, .3) if t > 2 else {})
 
 
-# ------------------------------------------------------------------------------ los especiales: el leñador, las piedras, la oveja y la manada
-T_ARB, G_ARB = 3.60, 2.14; CORTA, EMPUJA = (.56, .82), 1.46; P_ARB, D_ARB, E_ARB = V(1.28, 0, 1.42), uni(V(-.30, 0, 1)), .86
-def _arbol():
-    """Le brota un pino al lado. Dos hachazos, «¡árbol vaaa!», y lo empuja con una uña."""
-    CO = lambda dx=0, **k: GU(**{**dict(cadera=(.08, -.29, .20), giro=(12, 10, 0), torso=(25, 18, 0), cabeza=(16, 34, 0), boca=6, labio=(1, 1), parpadoD=.5, parpadoI=.5, melena=.35, pieD=pie(.240, 0, .460, 0, 24), pieI=pie(-.140, 0, -.280, 24, -34)), **clavada((.76 + dx, .50, 1.46), (.68, -.44, .54), (.80, .15, -.5), .06, -.38, d=(.75, .10, .40), d2=(-.45, .20, .60), polo=(1.0, -.2, -.5), polo2=(1.0, -.2, -.5)), **k}); w = GU(cadera=(-.04, -.16, -.03), giro=(8, -20, 0), torso=(12, -26, 0), cabeza=(8, 20, 0), melena=.3, boca=4, labio=(.6, .6), pieD=pie(.200, 0, .200, 0, 22), **hacha((-.640, 1.460, .480), (-.76, .46, .36), (.45, -.40, .75), ug=.15, u2=-.45, d=(.05, .25, .95), d2=(-.70, .05, .60), polo=(1.0, -.1, -.5), polo2=(1.0, -.3, -.4)))
-    HO = hacha((-1.120, 1.430, .400), (-.12, .74, -.64), (-.70, .42, .60), ug=.05, d=(.10, .60, .75), polo=(1.0, -.4, -.3)); v = lambda b, c=-16: GU(cadera=(.02, -.05, -.05), giro=(1, 2, 0), torso=(-2, 8, 0), cabeza=(c, 10, 0), boca=b, labio=(0, 0), melena=.2, cejaD=.14, cejaI=.14, cenoD=-4, cenoI=-4, parpadoD=.55, parpadoI=.55, pieD=pie(.200, 0, .200, 0, 22), manoD=palma('D', (.400, 2.110, .930), (-.10, .90, .42), (-1, .10, .25), .22, polo=(1.0, -.7, -.1)), **HO)
-    em = con(v(4, 2), torso=(17, -10, 0), giro=(7, 0, 0), cadera=(.06, -.14, .16), cabeza=(6, 36, 0), manoD=mano((1.060, 1.400, .930), (-1, .20, .1), (.12, .05, 1), .52, 'R', polo=(1.0, -.6, -.3), pulgar=.6), pieD=pie(.240, 0, .460, 0, 24), parpadoD=.30, parpadoI=.55, cejaD=.18, labio=(.6, 0)); mi = con(em, manoD=mano((.930, 1.420, .380), (-.6, .7, .2), (.30, .10, .9), .2, 'R', polo=(1.0, -.6, -.3)), torso=(6, 0, 0), cabeza=(-24, 16, 0), parpadoD=.05, parpadoI=.05); m2 = con(mi, cabeza=(6, 0, 0)); go = con(m2, cadera=(.02, -.16, -.03), torso=(12, 0, 0), cabeza=(10, 0, 0), parpadoD=.8, parpadoI=.8, orejaD=(24, 10, 0), orejaI=(24, 10, 0)); of = con(m2, cadera=(.01, -.05, -.02), torso=(0, 4, 0), cabeza=(-4, -4, 6), labio=(1, 1), parpadoD=.42, parpadoI=.42, cejaD=.12, cejaI=.12, cenoD=-2, cenoI=-2, manoD=mano((.620, 1.560, .640), (-.8, .5, .1), (-.45, .55, .60), .75, 'R', polo=(1.0, -.7, -.2), pulgar=.1))
-    def suma(p, t): vive(T_ARB)(p, t); susto(p, t, 1.55, 2.62); remece(p, t, CORTA[0], .8); remece(p, t, CORTA[1], .8); remece(p, t, G_ARB, 1.5); p['cadera'][1] += .07*math.sin(math.pi*min(1, max(0, (t - G_ARB - .03)/.20)))
-    return claves([(0, G0()), (.30, w), (.44, con(w, torso=(11, -32, 0))), (CORTA[0], CO()), (.62, CO()), (.73, w), (CORTA[1], CO(.07)), (.90, CO(.07)), (1.04, v(6, 0)), (1.12, v(34)), (1.24, v(26)), (1.34, v(38, -20)), (EMPUJA - .06, con(em, manoD=mano((1.020, 1.410, .800), (-1, .20, .1), (.12, .05, 1), .52, 'R', polo=(1.0, -.6, -.3), pulgar=.6))), (EMPUJA + .04, em), (1.62, em), (1.80, mi), (2.05, m2), (2.20, go), (2.50, of), (2.86, con(of, cabeza=(-2, 6, 4))), (T_ARB, G0())], suma=suma, atraso=dict(manoI=0, cabeza=.02))
-def ang_arbol(t):
-    u = (t - EMPUJA - .04)/(G_ARB - EMPUJA - .04)
-    if u <= 0: return -1.6*math.sin(40*max(0, t - CORTA[0]))*math.exp(-9*max(0, t - CORTA[0]))*(t > CORTA[0]) - 1.6*math.sin(40*max(0, t - CORTA[1]))*math.exp(-9*max(0, t - CORTA[1]))*(t > CORTA[1])
-    return 90*u**2.3 if u < 1 else 90 - 5.5*abs(math.sin(13*(t - G_ARB)))*math.exp(-6*(t - G_ARB))
-def fx_arbol(t, W, pos):
-    d = {}; k = suave((t - .02)/.20)*(1 + .10*campana(t, .24, .10)); ej = cruz(Y1, D_ARB); fin = suave((t - 2.95)/.30); R_ = eje_giro(ej, math.radians(ang_arbol(t))); x0 = P_ARB + V(0, .35*E_ARB, 0)
-    if fin < 1: d['Pino'] = (x0 - V(0, .55*fin, 0), R_ @ ry(1.1), E_ARB*k*V(1, 1, 1)*(1 - .5*fin)); d['Tocon'] = (P_ARB + V(0, .15*E_ARB*k - .4*fin, 0), I3, E_ARB*k)
-    m_ = tramo(t, .92, G_ARB + .04, .16, .06)
-    if m_ > .01: d['MarcaL'] = (P_ARB + V(0, .02, 0) + D_ARB*.30, lleva(Z_, D_ARB), V(1.75*m_, 1, 4.25*suave((t - .92)/.40)))
-    for i, g in enumerate(CORTA): x = P_ARB + V(-.15, .46, .04); d.update(junta(estallido(t, g, x, .60, .18, i), esquirlas(t, g, x, (-1.6, 1.6, .5), 8, 0, .46, 1.6, sem=i, nom='Astilla'), {f'{n}': q for n, q in copos(t, g + .02, P_ARB + V(0, 2.6, 0), 7, 1.0, 4 + i, 1.2, 7*i, .05).items()}))
-    if t > G_ARB - .02:
-        for i in range(5): x = P_ARB + D_ARB*(.9 + .85*i) + V(0, .06, 0); d.update(polvo(t, G_ARB + .015*i, x, 2 + (i > 2), 2.0, .70, (0, 2, 4, 6, 9)[i], abre=.55))
-        for i in range(3): x = P_ARB + D_ARB*(1.4 + 1.25*i); d.update(estallido(t, G_ARB + .01*i, x + V(0, .3, 0), .9 + .25*i, .22, i, nom=('Choque', 'ChoqueV', 'Destello0')[i]))
-        d.update(aro_(t, G_ARB, P_ARB + D_ARB*2.4 + V(0, .02, 0), 3.0, .50, .5, 'OndaP')); d.update(esquirlas(t, G_ARB, P_ARB + D_ARB*3.2, (0, 2.2, 1), 14, 0, .55, 3.2, sem=9)); d.update(copos(t, G_ARB, P_ARB + D_ARB*2.2 + V(0, .5, 0), 14, 1.2, 9, 2.2, 0, .5))
-    return junta(d, polvo(t, .02, P_ARB + V(0, .05, 0), 7, 1.3, .5, abre=.6) if t < .9 else {}, aullo(t, (1.10, 1.24, 1.36), W, pos, .60, .50), brillo(t, EMPUJA + .02, P_ARB + V(-.10, 1.42, -.18), 1, .7, .25))
+# ------------------------------------------------------------------------------ los especiales: el hielo, las piedras, la oveja y la manada
+T_COL, G_COL, SACA = 3.60, 1.50, 2.72; CORRE_H = tuple(G_COL + .05 + .046*i for i in range(len(FILA))); LARGO_H = FILA[-1][0]
+def _colmillos():
+    """Le echa el aliento al filo hasta que se escarcha, entierra el hacha y el suelo muerde: una fila de colmillos de hielo que corre hacia el rival y se
+    cierra encima. Cuando saca el hacha revienta todo, y él ni se da vuelta a mirar."""
+    HF = hacha((-.42, 1.20, .98), (.42, .26, .87), (.20, .90, -.36), ug=-.06, d=(.15, .10, .95), polo=(1.0, -.55, -.45)); CU = lambda c=.25: palma('D', (.330, 1.800, 1.240), (-.55, .45, .70), (-.80, -.30, -.10), c, polo=(1.0, -.6, -.2))
+    so = lambda pa, b, **k: GU(**{**dict(cadera=(-.01, -.11, -.05), giro=(6, -8, 0), torso=(12, -6, 0), cabeza=(15, -3, 3), boca=b, labio=(.05, .05), panza=pa, respira=pa, melena=.15, parpadoD=.46, parpadoI=.46, cenoD=4, cenoI=4, manoD=CU()), **HF, **k})
+    a = GU(cadera=(0, -.12, -.14), giro=(1, -22, 0), torso=(-2, -20, 0), cabeza=(0, 8, 0), **hacha((-.980, 2.300, -.320), (.22, .22, -.95), (.10, .97, .22), ug=.25, d=(.10, .20, .90), polo=(1.0, .10, -.60)), manoD=palma('D', (.300, 1.780, 1.060), (-.05, .85, .45), (0, -.40, 1), .05, polo=(1.0, -.8, -.1)), boca=10, melena=.5, labio=(1, 1), pieD=pie(.120, 0, .380, 0, 8)); ap = con(a, cadera=(0, .02, .05), giro=(2, -8, 0), torso=(-4, -4, 0), cabeza=(-2, 2, 0), **hacha((-.780, 2.480, .260), (.08, .98, .10), (.05, -.12, .99), ug=.10, u2=-.42, d=(.10, .10, .95), d2=(-.70, .10, .60), polo=(1.0, 0, -.40), polo2=(1.0, -.2, -.4)), pieD=pie(.120, 0, .420, 20, 8), pieI=pie(-.140, 0, -.240, 26, -30), boca=22)
+    me = GU(cadera=(0, -.18, .16), giro=(10, 2, 0), torso=(20, 4, 0), cabeza=(-4, -2, 0), asoma=(.03, 0), boca=30, labio=(1, 1), melena=.8, pieD=pie(.110, 0, .600, 0, 6), pieI=pie(-.140, 0, -.300, 24, -40), **hacha((-.420, 1.920, 1.060), (.14, .10, 1), (.02, -.98, .10), ug=.02, u2=-.48, d=(.20, .10, .95), d2=(-.70, -.10, .55), polo=(1.0, -.1, -.4), polo2=(1.0, -.3, -.4)))
+    C = V(-.04, .47, 2.06); K = lambda ej, ug=-.10, **k: con(GU(cadera=(0, -.32, .22), giro=(13, 6, 0), torso=(31, 8, 0), cabeza=(-8, -4, 0), asoma=(.06, -.02), boca=26, labio=(1, 1), melena=.9, cenoD=20, cenoI=20, pieD=pie(.110, 0, .680, 0, 6), pieI=pie(-.140, 0, -.320, 40, -40), cola=(46, 0, 0)), **clavada(C, ej, (0, -.88, -.46), ug, -.60, d=(.35, .10, .60), d2=(-.45, .10, .60), polo=(1.0, -.2, -.5), polo2=(1.0, -.2, -.5)), **k)
+    h = K((.11, -.45, .88)); em = K((.10, -.50, .86), cadera=(0, -.34, .26), torso=(33, 8, 0), cabeza=(-17, -4, 0), boca=44, melena=1.2, orejaD=(30, 8, 0), orejaI=(30, 8, 0), lengua=(.5, .1)); mi = K((.08, -.60, .79), cadera=(0, -.19, .04), torso=(16, 8, 0), cabeza=(-10, 2, 5), boca=5, melena=.5, parpadoD=.10, parpadoI=.10, cejaD=.12, cejaI=.12, cenoD=4, cenoI=4, labio=(1, 1), orejaD=(-6, 0, 0), orejaI=(-6, 0, 0)); ti = con(K((.06, -.70, .71), cadera=(0, -.24, -.06), torso=(20, 6, 0), giro=(6, 4, 0), cabeza=(4, -20, 0), boca=0, parpadoD=.55, parpadoI=.55, labio=(1, 1)), manoD=mano((.640, 1.260, .720), (-.8, .5, .1), (-.30, .10, .90), .45, 'R', polo=(1.0, -.5, -.3), pulgar=.2))
+    HO = hacha((-1.040, 1.400, .420), (-.16, .74, -.64), (-.70, .42, .60), ug=.05, d=(.10, .60, .75), polo=(1.0, -.4, -.3)); va = GU(cadera=(-.02, -.07, -.10), giro=(1, -10, 0), torso=(0, -10, 0), cabeza=(-3, -34, 5), boca=0, labio=(1, 1), melena=.25, parpadoD=.52, parpadoI=.52, cejaD=.10, cejaI=.10, cenoD=-2, cenoI=-2, orejaD=(18, 8, 0), orejaI=(18, 8, 0), manoD=mano((.620, 1.480, .640), (-.8, .5, .1), (-.35, .50, .70), .60, 'R', polo=(1.0, -.7, -.2), pulgar=.1), pieD=pie(.120, 0, .240, 0, 14), pieI=pie(-.140, 0, -.220, 0, -34), cola=(20, 0, 10), **HO)
+    def suma(p, t):
+        vive(T_COL)(p, t); susto(p, t, 1.38, 3.30); remece(p, t, G_COL, 1.6); q = tramo(t, G_COL + .06, 2.10, .06, .20); mas(p, cabeza=(0, 1.6*math.sin(61*t)*q, 0), cadera=(.007*math.sin(83*t)*q, 0, 0), boca=3*math.sin(47*t)*q); k = tramo(t, .46, .92, .06, .06); mas(p, cabeza=(1.2*math.sin(26*t)*k, 0, 0))
+    return claves([(0, G0()), (.30, so(.9, 3)), (.42, so(1.1, 4, cabeza=(3, -3, 3))), (.52, so(.4, 15)), (.92, so(-.35, 13, cabeza=(17, 3, 3))), (1.08, a), (1.15, con(a, cadera=(0, -.15, -.17), torso=(-5, -22, 0))), (1.38, ap), (1.455, me), (G_COL, h), (1.62, em), (2.06, em), (2.30, mi), (2.42, mi), (2.63, ti), (SACA + .06, con(va, cadera=(-.02, -.12, -.16), torso=(4, -8, 0))), (SACA + .20, va), (3.24, va), (T_COL, G0())], suma=suma, atraso=dict(cabeza=.02, manoD=0, manoI=0, giro=-.01, cadera=-.01))
+def pegado(n, W, pos, padre, e=1.0): E = E_['e']; return {n: (pos[padre] + W[padre] @ (E.P[n] - E.P[padre]), W[padre], max(.002, e))}
+def fx_colmillos(t, W, pos):
+    d = {}; k = ps(t, .50, .92)*(1 - suave((t - 3.05)/.30))
+    if k > .01: d.update(pegado('Escarcha', W, pos, 'Hacha', k*(1 + .12*campana(t, .94, .08))))
+    f = en_h(W, pos, .38, 0); dr = uni(f - boca_(W, pos, .84, -.14)) if t < 1.05 else Z_
+    if t < 1.2: d.update(soplo(t, .46, .92, W, pos, .80, .62, dire=dr)); d.update({f'Polvo{i}': (boca_(W, pos, .84, -.14) + dr*(.10 + .75*u) + V(.05*math.sin(9*u + i), .10*u, 0), ry(3*u + i), .42*nace(u, .25, .5)*(.5 + .8*u)) for i in range(5) for u in (((t - .48)*2.0 + i/5) % 1.0,) if .48 + .10*i < t < 1.0}); d.update(copos(t, .56, f, 6, .8, 7, .5, 0, .10, .8)); d.update(copos(t, .80, f, 6, .8, 8, .5, 6, .10, .8)); d.update(brillo(t, .94, en_h(W, pos, .50, .10), 0, 1.2, .3))
+    m_ = tramo(t, .70, G_COL + .10, .30, .12); X0 = X_HAC + V(.02, 0, 0)
+    if m_ > .01: d['MarcaL'] = (V(0, .02, 1.95), I3, V(1.55*m_, 1, (LARGO_H - 1.95 + .75)*suave((t - .70)/.45)))
+    if 'EstelaC' in ESTELAS: d.update(ESTELAS['EstelaC'](t))
+    L = suave((t - G_COL - .01)/(CORRE_H[-1] - G_COL + .04)); fin = suave((t - SACA - .10)/.35)
+    if t > G_COL and fin < 1: d['GrietaL'] = (V(0, .012, 1.80), I3, V(1 - fin, 1 - fin*.9, max(.01, (LARGO_H - 1.80 + .25)*L)))
+    r = random.Random(9)
+    for i, ((z, h), t0) in enumerate(zip(FILA, CORRE_H)):                      # nace de un tirón, se pasa un poco y queda; al sacar el hacha revienta de adelante hacia atrás
+        u = (t - t0)/.13; q = SACA + .02 + .022*(len(FILA) - 1 - i); g = r.uniform(-.10, .10)
+        if u > 0 and t < q + .05: k = (1 - (1 - min(1, u))**2.6)*(1 + .16*campana(t, t0 + .13, .07)) + .012*math.sin(60*t)*tramo(t, SACA - .30, SACA, .2, .02); d[f'Colm{i}'] = (V(.05*(-1)**i, 0, z), ry(g), V(.55 + .45*min(1, k), max(.02, k), .55 + .45*min(1, k))*(1 if t < q else max(.02, 1 - (t - q)/.05)))
+    if t < 2.4:
+        for i in range(0, len(FILA), 2): d.update(polvo(t, CORRE_H[i], V(0, .06, FILA[i][0]), 3, 1.3 + .10*i, .60, int(1.5*i), abre=.65))
+        d.update(estallido(t, G_COL, X0 + V(0, .12, 0), 1.25, .24, .3, nom='ChoqueV')); d.update(aro_(t, G_COL, X0, 2.2, .45, .35)); d.update(esquirlas(t, G_COL, X0, (0, 2.6, 1.2), 7, 0, .55, 2.6)); d.update(esquirlas(t, CORRE_H[-1], V(0, .3, LARGO_H), (0, 2.8, .2), 7, 7, .60, 2.4, sem=8)); d.update(estallido(t, CORRE_H[-1] + .07, V(0, 1.35, LARGO_H - .1), 1.3, .24, .1)); d.update(copos(t, CORRE_H[-1], V(0, 1.2, LARGO_H), 14, 1.2, 9, 1.4, 0, .5))
+    else:                                                                       # revienta
+        tr = SACA + .04; g_ = bipedo.G_
+        for i in range(14):
+            j = i % len(FILA); z, h = FILA[len(FILA) - 1 - j]; t1 = tr + .022*j; u = t - t1; a_, b_ = r.uniform(0, TAU), r.uniform(.8, 2.6); w = V(math.cos(a_)*b_, r.uniform(2.0, 4.6)*(.6 + .3*h), math.sin(a_)*b_ + .6); x = V(math.cos(a_)*.3, .35*h, z + math.sin(a_)*.2) + w*u - V(0, .5*g_*u*u, 0)
+            if 0 < u < .80 and x[1] > -.05: d[f'Trozo{i}'] = (V(x[0], max(.06, x[1]), x[2]), rx(9*u + a_) @ ry(7*u + i), (.8 + .55*h)*r.uniform(.8, 1.2)*(1 if u < .55 else suave((.80 - u)/.25)))
+        for i in range(4): z, h = FILA[7 - 2*i]; d.update(polvo(t, tr + .03*i, V(0, .25*h, z), 3, 1.6 + .5*h, .62, 3*i, abre=.80))
+        d.update(estallido(t, tr, V(0, 1.1, LARGO_H), 1.55, .20, .2, nom='ChoqueV')); d.update(estallido(t, tr + .05, V(0, .7, FILA[4][0]), 1.2, .18, .7)); d.update(aro_(t, tr, V(0, .03, LARGO_H), 3.0, .5, .5)); d.update(aro_(t, tr + .03, V(0, .03, FILA[4][0]), 2.4, .55, .4, 'OndaP')); d.update(esquirlas(t, tr, V(0, .9, LARGO_H), (0, 2.6, .4), 14, 0, .62, 3.8, sem=5)); d.update(copos(t, tr + .04, V(0, 1.4, LARGO_H - .6), 14, 1.1, 6, 2.4, 0, .5))
+    return d
 
 T_PIE = 3.10; G_PIE = (1.05, 1.30, 1.50, 1.68, 1.84); V_PIE = .56; X_PIE = [V(.05, 0, 3.00), V(-.95, 0, 3.55), V(.95, 0, 3.35), V(.15, 0, 4.30), V(-.30, 0, 2.35)]
 def _piedras():
@@ -214,24 +234,44 @@ def fx_furia(t, W, pos):
 
 
 # ------------------------------------------------------------------------------ el soplido
-T_SOP = 7.70; SOPLOS = ((1.15, 1.70), (2.85, 3.48), (5.15, 6.22)); G_SOP = 5.95; FFF = 6.80; ROMPE = (1.24, 2.96, 5.34); LUGAR_C = [V(-.80, 3.66, -.05), V(0, 3.92, -.05), V(.80, 3.66, -.05)]
+T_SOP = 10.20; SOPLOS = ((1.15, 1.70), (2.85, 3.48), (5.35, 6.42)); G_SOP = 6.15; FFF, LOBITO = 8.06, 8.86
+DICE = ((.44, (('o', .11, 9), ('la', .12, 24), ('re', .27, 17))), (1.84, (('i', .10, 5), ('o', .11, 9), ('la', .12, 24), ('re', .27, 17))), (3.48, (('i', .10, 5), ('bo', .14, 10), ('lar', .17, 24), ('te', .09, 14), ('a', .10, 20), ('re', .30, 17))))      # «¡soplaré… y soplaré… y volar te haré!»: cuándo empieza cada frase, y cada sílaba con lo que dura y cuánto abre la boca
 AP_ = lambda: hacha((-.300, 1.835, .620), (-.03, -1, .03), (-.85, 0, .55), ug=-.60, uq=-.60, u2=-.72, d=(.55, -.15, .80), d2=(-.70, -.10, .70), polo=(.45, -1.0, -.2), polo2=(.45, -1.0, -.2))
+def boca_dice(t):
+    """Cuánto abre la boca para decirlo."""
+    b = 0.0
+    for t0, L in DICE:
+        for _, d, a in L:
+            u = (t - t0)/d
+            if 0 < u < 1: b = max(b, a*math.sin(math.pi*u**.7)**.7)
+            t0 += d
+    return b
 def _soplare():
-    """«¡Soplaré… y soplaré… y tu casa derribaré!»: tres casas de luz cuentan los soplidos. Con el primero vuela la de paja, con el segundo la de palos, y
-    el tercero sale con cabeza de lobo. Queda sin aire; Merienda ayuda con un «fff»."""
-    AX = hacha(**HA_IDLE); LD = lambda x, y, z, d=(.15, .25, .95), a=(-.75, .60, .10), c=.18: mano((x, y, z), a, d, c, 'R', polo=(1.0, -.6, -.3), pulgar=.1); LI_ = lambda x, y, z, d=(-.15, .25, .95), a=(.75, .60, .10), c=.18: mano((x, y, z), a, d, c, 'R', polo=(1.0, -.6, -.3), pulgar=.1); PL = pie(.140, 0, .180, 0, 14); PI = pie(-.140, 0, -.140, 0, -24)
-    r = GU(cadera=(-.01, -.05, -.03), giro=(3, -4, 0), torso=(5, 0, 0), cabeza=(-6, 2, 0), labio=(1, 1), boca=0, melena=.30, parpadoD=.40, parpadoI=.40, cenoD=14, cenoI=14, manoD=LD(.820, 1.240, .420, (-.1, -.6, .8)), pieD=PL, pieI=PI, **AX); q = con(r, hacL=HL, manoI=FR(-.74, 1.34, .46)); lu = con(q, cabeza=(-30, 0, 0), torso=(-4, 0, 0), parpadoD=.25, parpadoI=.25, labio=(1, 1), cejaD=.08, cejaI=.08)
+    """«¡Soplaré… y soplaré… y VOLAR TE HARÉ!»: tres soplidos, cada uno más largo. El suelo avisa hasta dónde llega el que viene, los dos primeros empujan y
+    el tercero sale con cabeza de lobo y manda a volar al que alcance. Queda sin aire un buen rato (es el momento de pegarle), y Merienda manda su
+    propio soplidito."""
+    AX = hacha(**HA_IDLE); LD = lambda x, y, z, d=(.15, .25, .95), a=(-.75, .60, .10), c=.18, pu=.1: mano((x, y, z), a, d, c, 'R', polo=(1.0, -.6, -.3), pulgar=pu); LI_ = lambda x, y, z, d=(-.15, .25, .95), a=(.75, .60, .10), c=.18: mano((x, y, z), a, d, c, 'R', polo=(1.0, -.6, -.3), pulgar=.1); PL = pie(.140, 0, .180, 0, 14); PI = pie(-.140, 0, -.140, 0, -24)
+    r = GU(cadera=(-.01, -.05, -.03), giro=(3, -4, 0), torso=(5, 0, 0), cabeza=(-6, 2, 0), labio=(1, 1), boca=0, melena=.30, parpadoD=.40, parpadoI=.40, cenoD=14, cenoI=14, manoD=LD(.820, 1.240, .420, (-.1, -.6, .8)), pieD=PL, pieI=PI, **AX); q = con(r, hacL=HL, manoI=FR(-.74, 1.34, .46)); te = con(q, cadera=(0, -.08, .05), giro=(5, -10, 0), torso=(11, -12, 0), cabeza=(2, 2, -3), asoma=(.06, 0), manoD=LD(.160, 1.400, 1.200, (-.16, .10, 1), (-.10, 1, .05), .62, .75), parpadoD=.28, parpadoI=.40, cejaD=.12, cejaI=.04)
     i1 = con(q, cadera=(0, -.02, -.10), giro=(-1, -4, 0), torso=(-10, 0, 0), cabeza=(-16, 0, 0), boca=13, labio=(0, 0), panza=1.0, respira=2.2, cenoD=2, cenoI=2, cejaD=.12, cejaI=.12, hombroD=(12, 0), hombroI=(12, 0), manoD=palma('D', (.300, 1.380, .560), (-.80, .15, .20), (-.2, -.05, -1), .12, polo=(1.0, -.6, -.3)), manoI=LI_(-.86, 1.36, .32, (-.35, -.4, .8)))
     s1 = con(q, cadera=(0, -.17, .10), giro=(11, -4, 0), torso=(25, 0, 0), cabeza=(0, 0, 0), asoma=(.08, 0), boca=17, labio=(.15, .15), panza=0, respira=-.4, melena=.55, parpadoD=.50, parpadoI=.50, cenoD=12, cenoI=12, pieD=pie(.140, 0, .420, 0, 10), manoD=LD(.560, 1.760, 1.080, (-.05, .75, .60), (-.95, .10, .2), .22), manoI=LI_(-.98, 1.24, -.10, (-.45, -.6, -.3)), cola=(30, 0, 0), orejaD=(-20, 0, 0), orejaI=(-20, 0, 0)); i2 = con(i1, cadera=(0, .01, -.13), torso=(-14, 0, 0), cabeza=(-20, 0, 0), boca=17, panza=1.7, respira=2.8, hombroD=(16, 0), hombroI=(16, 0), manoI=palma('I', (-.300, 1.380, .560), (.80, .15, .20), (.2, -.05, -1), .12, polo=(1.0, -.6, -.3)))
     s2 = con(s1, cadera=(0, -.22, .16), torso=(29, 0, 0), boca=21, melena=.8, manoI=LI_(-.560, 1.760, 1.080, (.05, .75, .60), (.95, .10, .2), .22), pieD=pie(.140, 0, .520, 0, 8), pieI=pie(-.140, 0, -.200, 18, -30), orejaD=(-26, 0, 0), orejaI=(-26, 0, 0), cola=(36, 0, 0)); i3 = con(i2, cadera=(0, .075, -.15), giro=(-4, -4, 0), torso=(-19, 0, 0), cabeza=(-30, 0, 0), boca=24, panza=2.7, respira=3.6, parpadoD=.95, parpadoI=.95, melena=.3, hombroD=(22, 0), hombroI=(22, 0), manoD=LD(1.040, 1.740, .160, (.65, .55, .30), (-.4, .75, .4), .05), manoI=LI_(-1.040, 1.740, .160, (-.65, .55, .30), (.4, .75, .4), .05), pieD=pie(.140, 0, .180, 26, 14), pieI=pie(-.140, 0, -.140, 26, -24), capucha=0, orejaD=(8, 0, 0), orejaI=(8, 0, 0))
+    m2 = con(te, cadera=(0, -.06, .02), torso=(8, -4, 0), cabeza=(0, 6, 5), manoD=LD(.620, 1.560, 1.000, (.05, .55, .85), (-.60, .75, .10), .10), parpadoD=.45, parpadoI=.25, cejaD=.02, cejaI=.14); v1 = con(q, cadera=(0, -.09, .02), giro=(4, -8, 0), torso=(10, -8, 0), cabeza=(2, 4, 0), asoma=(.04, 0), manoD=palma('D', (.420, 1.400, 1.060), (-.10, .15, 1), (0, -1, .15), .04, polo=(1.0, -.6, -.2)), parpadoD=.20, parpadoI=.20, cejaD=.10, cejaI=.10); v2 = con(v1, cadera=(0, -.01, -.03), torso=(-2, 4, 0), cabeza=(-13, 12, 0), manoD=palma('D', (.900, 2.480, .760), (.40, .80, .35), (.45, -.55, .55), .02, polo=(1.0, -.5, -.3)))          # «y volar te haré»: la mano despega
     s3 = con(s2, cadera=(0, -.30, .30), giro=(15, -2, 0), torso=(33, 0, 0), cabeza=(-4, 0, 0), asoma=(.18, .02), boca=40, labio=(1, 1), panza=-.2, melena=1.25, capucha=0, cenoD=22, cenoI=22, parpadoD=.42, parpadoI=.42, pieD=pie(.160, 0, .760, 0, 6), pieI=pie(-.160, 0, -.320, 46, -38), manoD=LD(1.060, 1.360, -.060, (.55, -.35, -.55), (-.1, .6, -.7), .10), manoI=LI_(-1.060, 1.360, -.060, (-.55, -.35, -.55), (.1, .6, -.7), .10), cola=(52, 0, 0), orejaD=(-38, 0, 0), orejaI=(-38, 0, 0), lengua=(.7, 0)); en = con(s3, boca=12, cabeza=(8, 0, 0), torso=(36, 0, 0), panza=-.7, melena=.4, manoD=LD(.760, .980, .560, (0, -1, .1)), manoI=LI_(-.760, .980, .560, (0, -1, .1)), parpadoD=.8, parpadoI=.8, orejaD=(20, 20, 0), orejaI=(20, 20, 0), cola=(-6, 0, 0))
-    ca = con(P0(), cadera=(-.02, -.14, .02), torso=(18, 0, 0), cabeza=(14, 0, 0), capucha=0, boca=14, lengua=(.9, .5), parpadoD=.6, parpadoI=.6, hacL=HL); c2 = con(ca, hacL=(0, *HL[1:])); ex = con(B0(capucha=0, **AP_()), cadera=(-.05, -.20, .06), giro=(11, -4, 0), torso=(23, -4, 0), cabeza=(8, -30, 6), boca=16, lengua=(1.0, .85), panza=-.5, parpadoD=.46, parpadoI=.46, cenoD=-14, cenoI=-14, cejaD=.12, cejaI=.12, orejaD=(24, 26, 0), orejaI=(20, 24, 0), pieD=pie(.120, 0, .04, 0, 22), pieI=pie(-.060, 0, -.12, 12, -12), cola=(-8, 0, 0)); e2 = con(ex, cabeza=(-2, -42, 0), boca=0, lengua=(0, 0), parpadoD=.40, parpadoI=.40, cejaD=.02, cejaI=.14, cenoD=6, cenoI=2, labio=(.3, .3), capucha=1); vu = GU(torso=(14, -4, 0), cadera=(0, -.12, 0), cabeza=(0, 0, 0), melena=.2, **hacha((-.880, 1.460, .300), (-.35, -.80, -.30), (-.80, .1, .4), ug=.10, d=(-.2, .1, .95), polo=(1.0, -.2, -.5)))
+    ca = con(P0(), cadera=(-.02, -.14, .02), torso=(18, 0, 0), cabeza=(14, 0, 0), capucha=0, boca=14, lengua=(.9, .5), parpadoD=.6, parpadoI=.6, hacL=HL); c2 = con(ca, hacL=(0, *HL[1:])); ex = con(B0(capucha=0, **AP_()), cadera=(-.05, -.20, .06), giro=(11, -4, 0), torso=(23, -4, 0), cabeza=(8, -10, 6), boca=16, lengua=(1.0, .85), panza=-.5, parpadoD=.46, parpadoI=.46, cenoD=-14, cenoI=-14, cejaD=.12, cejaI=.12, orejaD=(24, 26, 0), orejaI=(20, 24, 0), pieD=pie(.120, 0, .04, 0, 22), pieI=pie(-.060, 0, -.12, 12, -12), cola=(-8, 0, 0)); oye = con(ex, cabeza=(4, -40, 4), boca=8, lengua=(.5, .4), parpadoD=.20, parpadoI=.20, orejaI=(-10, 0, 0)); mira = con(ex, cabeza=(-2, 4, 0), torso=(18, 0, 0), boca=5, lengua=(0, 0), parpadoD=.06, parpadoI=.06, cejaD=.20, cejaI=.20, orejaD=(-10, 0, 0), orejaI=(-10, 0, 0)); plop = con(mira, cabeza=(-4, 4, 0), boca=20, parpadoD=-.08, parpadoI=-.08, cejaD=.26, cejaI=.26, orejaD=(-26, 14, 0), orejaI=(-26, 14, 0)); e2 = con(ex, cabeza=(-2, -42, 0), boca=0, lengua=(0, 0), parpadoD=.40, parpadoI=.40, cejaD=.02, cejaI=.14, cenoD=6, cenoI=2, labio=(.3, .3), capucha=1, torso=(18, -4, 0)); vu = GU(torso=(14, -4, 0), cadera=(0, -.12, 0), cabeza=(0, 0, 0), melena=.2, **hacha((-.880, 1.460, .300), (-.35, -.80, -.30), (-.80, .1, .4), ug=.10, d=(-.2, .1, .95), polo=(1.0, -.2, -.5)))
     def suma(p, t):
-        vive(T_SOP, v=2)(p, t); susto(p, t, 4.86, 6.36)
+        vive(T_SOP, v=2)(p, t); susto(p, t, 5.06, 6.60); c0, c1 = SOPLOS[2]; p['boca'][0] += boca_dice(t)
         for (a, b), g in zip(SOPLOS, (1.0, 1.4, 2.4)): k = tramo(t, a, b, .05, .12); mas(p, cabeza=(0, .8*g*math.sin(57*t)*k, 0), torso=(.5*g*math.sin(71*t)*k, 0, 0), boca=1.5*g*math.sin(49*t)*k)
-        k = tramo(t, 3.95, 5.02, .5, .04); p['cadera'][0] += .012*math.sin(88*t)*k; p['panza'][0] += .10*math.sin(60*t)*k; k = tramo(t, 6.50, 7.05, .1, .1); mas(p, respira=1.6*math.sin(TAU*2.6*t)*k, boca=5*math.sin(TAU*2.6*t)*k, torso=(2.0*math.sin(TAU*2.6*t)*k, 0, 0)); k = campana(t, FFF - .10, .16); p['ovC'][0] -= 14*k; p['ovH'][0] = tramo(t, FFF - .02, FFF + .22, .03, .05); p['veleta'][0] += 720*ps(t, 1.15, 2.0) + 1080*ps(t, 2.85, 4.0) + 2160*ps(t, 5.15, 7.4)
-        if t > FFF - .25 and t < FFF + .35: p['ovC'][1] = -10
-    return claves([(0, G0()), (.28, r), (.38, q), (.52, lu), (.70, lu), (1.02, i1), (1.10, i1), (SOPLOS[0][0] + .06, s1), (SOPLOS[0][1], s1), (1.98, q), (2.52, i2), (2.76, i2), (SOPLOS[1][0] + .06, s2), (SOPLOS[1][1], s2), (3.74, con(q, torso=(10, 0, 0), panza=.1)), (4.10, i2), (4.86, i3), (5.06, con(i3, panza=3.0, cabeza=(-32, 0, 0))), (SOPLOS[2][0] + .07, s3), (6.16, s3), (6.32, en), (6.50, ca), (6.58, c2), (6.74, ex), (7.06, con(ex, cabeza=(8, -40, 4))), (7.20, e2), (7.38, vu), (T_SOP, G0())], suma=suma, atraso=dict(capucha=0, hacL=0, manoI=0, manoD=0, cabeza=.01))
+        k = tramo(t, 4.25, c0 - .13, .5, .04); p['cadera'][0] += .012*math.sin(88*t)*k; p['panza'][0] += .10*math.sin(60*t)*k; k = tramo(t, 6.86, FFF, .1, .1); mas(p, respira=1.6*math.sin(TAU*2.6*t)*k, boca=5*math.sin(TAU*2.6*t)*k, torso=(2.0*math.sin(TAU*2.6*t)*k, 0, 0)); k = campana(t, FFF - .10, .16); p['ovC'][0] -= 14*k; p['ovH'][0] = tramo(t, FFF - .02, FFF + .22, .03, .05); p['ovG'][0] = max(p['ovG'][0], float(LOBITO < t < T_SOP - .15)); p['veleta'][0] += 720*ps(t, 1.15, 2.0) + 1080*ps(t, 2.85, 4.0) + 2160*ps(t, c0, 7.9)
+        if FFF - .25 < t < FFF + .35: p['ovC'][1] = -10
+    return claves([(0, G0()), (.28, r), (.36, q), (.50, te), (.82, con(te, asoma=(.09, 0), cabeza=(4, 2, -3))), (1.02, i1), (1.10, i1), (SOPLOS[0][0] + .06, s1), (SOPLOS[0][1], s1), (1.96, m2), (2.34, con(m2, manoD=LD(.700, 1.660, .960, (.05, .75, .70), (-.60, .60, .10), .10))), (2.56, i2), (2.76, i2), (SOPLOS[1][0] + .06, s2), (SOPLOS[1][1], s2), (3.70, v1), (3.82, v1), (4.08, v2), (4.26, v2), (4.56, i2), (5.06, i3), (5.26, con(i3, panza=3.0, cabeza=(-32, 0, 0))), (SOPLOS[2][0] + .07, s3), (6.36, s3), (6.54, en), (6.74, ca), (6.82, c2), (7.12, ex), (7.92, con(ex, cabeza=(10, -8, 6))), (8.14, oye), (8.28, oye), (8.48, mira), (LOBITO - .03, mira), (LOBITO + .05, plop), (9.42, plop), (9.58, e2), (9.78, e2), (10.02, vu), (T_SOP, G0())], suma=suma, atraso=dict(capucha=0, hacL=0, manoI=0, manoD=0, cabeza=.01))
+def rafaga(t, t0, t1, W, pos, largo, ancho, dire, e0=.10, aros=.8):
+    """El soplido grande: un abanico de rayas finas que giran para los dos lados. Deja ver al que está adentro."""
+    if not t0 < t < t1 + .22: return {}
+    f = uni(np.array(dire, float)); c = boca_(W, pos, .84, -.14); k = suave((t - t0)/e0)*(1 - suave((t - t1)/.22)); d = {}; R0 = lleva(Z_, f)
+    for i in range(3): L = largo*(.30 + .70*suave((t - t0)/(e0*2.4)))*(1 + .05*math.sin(23*t + 2*i)); d[f'Rafaga{i}'] = (c - f*.05, R0 @ rz((13, -17, 9)[i]*(t - t0) + 1.7*i), V(ancho*(1 + .04*math.sin(31*t + i)), ancho*(1 + .04*math.cos(27*t + i)), L)*max(.002, k))
+    if aros:
+        for i in range(5): u = ((t - t0)*2.2 + i/5) % 1.0; d[f'Aro{i}'] = (c + f*largo*u, R0 @ rz(12*t + i*1.3), V(1, 1, .7)*(.10 + .80*u**.85)*ancho*k*aros*(1 if u < .75 else suave((1 - u)/.25)))
+    return d
 def aspira(t, t0, t1, W, pos, largo=2.6, ancho=1.0, n=14, sem=8):
     """El aire que se traga: aros que se achican hacia la boca y copos que van para adentro."""
     k = tramo(t, t0, t1, .18, .10)
@@ -248,21 +288,26 @@ def vuelan(t, t0, nom, n, x0, v, dura=1.1, abre=1.0, e=1.0, sem=2, g=2.2):
         if 0 < u < dura: x = np.asarray(x0, float) + o + w*u - V(0, .5*g*u*u, 0); x[1] = max(.08, x[1]); d[f'{nom}{i}'] = (x, rx(r1*u + i) @ ry(r2*u), e*az.uniform(.85, 1.2)*nace(u/dura, .06, .30))
     return d
 def fx_soplare(t, W, pos):
-    d = {}; f3 = V(0, -.10, 1)
-    for i in range(3):                                            # las casas de luz que cuentan
-        k = suave((t - .46 - .14*i)/.16)*(1 + .25*campana(t, .46 + .14*i + .16, .12))*(t < ROMPE[i] + .02); x = LUGAR_C[i] + V(0, .04*math.sin(2.2*t + i), 0)
-        if k > .01: q = tramo(t, SOPLOS[i][0], ROMPE[i] + .1, .03, .02); an = tramo(t, SOPLOS[i][0] - .5, SOPLOS[i][0], .1, .1); d[f'Casita{i}'] = (x + V(.05*math.sin(90*t)*q, 0, .12*q), rz(.10*math.sin(77*t)*q) @ rx(.35*q), 2.3*k*(1 + .10*math.sin(16*t)*an))
-        d.update(estallido(t, ROMPE[i], LUGAR_C[i], (1.0, 1.1, 1.5)[i], .24, i, nom='ChoqueV' if i == 2 else 'Choque')); d.update(brillo(t, .46 + .14*i, LUGAR_C[i], i, .9, .25))
-    d.update(aspira(t, .74, 1.12, W, pos, 2.0, .7, 8)); d.update(aspira(t, 2.02, 2.80, W, pos, 2.6, .95, 12)); d.update(aspira(t, 3.86, 5.10, W, pos, 3.6, 1.35, 14))
-    if t > 1.1: d.update(soplo(t, *SOPLOS[0], W, pos, 3.0, .95, dire=f3)) if t < 2.0 else d.update(soplo(t, *SOPLOS[1], W, pos, 4.0, 1.35, dire=f3)) if t < 3.8 else d.update(soplo(t, *SOPLOS[2], W, pos, 5.6, 1.9, dire=f3)) if t > 5.12 else None
-    d.update(vuelan(t, ROMPE[0], 'Paja', 7, LUGAR_C[0], (.5, .3, 3.6), 1.2, 1.2, 1.5)); d.update(vuelan(t, ROMPE[1], 'Palo', 7, LUGAR_C[1], (0, .2, 3.8), 1.3, 1.5, 1.3, 5)); d.update(vuelan(t, ROMPE[2], 'Ladrillo', 9, LUGAR_C[2], (-.5, .1, 3.8), 1.4, 1.8, 1.25, 7, 3.4))
-    for a, x, n, e, bs in ((SOPLOS[0][0] + .06, 2.2, 4, 1.3, 0), (SOPLOS[0][0] + .28, 2.9, 4, 1.4, 4), (SOPLOS[1][0] + .06, 2.4, 5, 1.6, 0), (SOPLOS[1][0] + .32, 3.6, 5, 1.8, 5), (SOPLOS[2][0] + .05, 2.2, 4, 2.0, 0), (SOPLOS[2][0] + .30, 3.4, 4, 2.3, 4), (G_SOP, 4.9, 4, 2.8, 8)): d.update(polvo(t, a, V(0, .08, x), n, e, .62, bs, abre=.7))
-    if t > 5.1: d.update(copos(t, SOPLOS[2][0] + .05, V(0, 1.3, 2.4), 14, 1.5, 6, 2.6, 0, .5)); d.update(aro_(t, SOPLOS[2][0] + .04, V(0, .03, .3), 3.0, .55, .5, 'OndaP')) if t < 5.8 else d.update(aro_(t, G_SOP, V(0, .03, 4.7), 3.0, .55, .5, 'OndaP')); d.update(aro_(t, G_SOP, V(0, .03, 4.7), 3.6, .50, .5)); d.update(estallido(t, G_SOP, V(0, 1.35, 4.95), 2.6, .28, .2, nom='ChoqueV')); d.update(esquirlas(t, G_SOP, V(0, 1.2, 4.9), (0, 1.6, .6), 14, 0, .6, 4.2)); d.update(grieta(t, G_SOP, V(0, .015, 4.8), 1.7, 1.2))
-    a, b = SOPLOS[2][0] + .06, G_SOP; u = (t - a)/(b - a)
-    if 0 < u < 1.42:
-        w = min(1, u); q = 1 - (1 - w)**1.8; x = V(0, mz(1.75, 1.42, q) + .05*math.sin(20*t), mz(1.35, 4.35, q)); k = mz(.55, 2.75, q)*(1 if u < 1.12 else 1 - suave((u - 1.12)/.30))*suave(u*9); ab = mz(8, 50, suave(u/.55)) if u < .87 else 50*(1 - suave((u - .87)/.13)); d['CabezaV'] = (x, rz(.05*math.sin(13*t)) @ rx(-.05), max(.004, k)); d['QuijadaV'] = (x + rz(.05*math.sin(13*t)) @ rx(-.05) @ V(0, -.12, .02)*k, rx(math.radians(ab) - .05), max(.004, k))
-    o = pos['Ov'] + W['Ov'] @ (V(0, 0, 0)); c_ = pos['OvCabeza'] + W['OvCabeza'] @ (E_['R'].oveja.OV['M'] @ V(0, .05, .10)); u = (t - FFF)/.42
+    d = {}; f3 = V(0, -.10, 1); (a0, a1), (b0, b1), (c0, c1) = SOPLOS; (_, L1), (_, L2), (_, L3) = TRAMOS
+    for i in range(3):                                            # el suelo avisa hasta dónde llega el soplido que viene
+        for j, (ta, tb) in enumerate(((.46, a0), (1.90, b0), (3.56, c0))):
+            if i <= j: k = suave((t - ta - .10*i)/.24)*(1 - suave((t - tb - .04 - .05*i)/.16)); d.update({f'MarcaV{i}': (V(0, .02, 0), I3, V(k, 1, k)*(1 + (.018*math.sin(15*t) if i == j else 0)))} if k > .02 else {})
+    d.update(aspira(t, .84, 1.12, W, pos, 2.0, .7, 8)); d.update(aspira(t, 2.36, 2.80, W, pos, 2.6, .95, 12)); d.update(aspira(t, 4.28, 5.30, W, pos, 3.6, 1.35, 14))
+    a, b = c0 + .06, G_SOP; u = (t - a)/(b - a); w = min(1, max(0, u)); q = 1 - (1 - w)**1.7; zc = mz(1.45, 4.55, q)
+    if t > 1.1: d.update(rafaga(t, a0, a1, W, pos, L1 + .2, 1.7, f3)) if t < 2.2 else d.update(rafaga(t, b0, b1, W, pos, L2 + .2, 2.5, f3)) if t < 4.2 else d.update(rafaga(t, c0, c1, W, pos, max(.6, zc - .75), .72*max(.6, zc - .75), f3, aros=0)) if t > c0 - .05 else None      # el tercero empuja a la cabeza de lobo, que va adelante
+    d.update(vuelan(t, a0 + .05, 'Trozo', 5, V(0, .9, 1.7), (0, .1, 4.2), .9, 1.1, .42)); d.update(vuelan(t, b0 + .05, 'Trozo', 8, V(0, .9, 1.8), (0, .3, 5.2), 1.0, 1.7, .50, 5)); d.update(vuelan(t, c0 + .06, 'Trozo', 14, V(0, 1.0, 1.8), (0, .7, 6.4), 1.1, 2.4, .75, 7, 3.0))
+    for a, x, n, e, bs in ((a0 + .06, 2.0, 4, 1.4, 0), (a0 + .24, 2.8, 4, 1.6, 4), (b0 + .06, 2.4, 5, 1.8, 0), (b0 + .30, 3.8, 5, 2.1, 5), (c0 + .05, 2.2, 4, 2.2, 0), (c0 + .32, 3.6, 4, 2.6, 4), (G_SOP, 4.9, 4, 3.2, 8)): d.update(polvo(t, a, V(0, .08, x), n, e, .62, bs, abre=.9))
+    if t > c0 - .05: d.update(copos(t, c0 + .05, V(0, 1.3, 2.6), 14, 1.5, 6, 2.8, 0, .5)); d.update(aro_(t, c0 + .04, V(0, .03, .3), 3.0, .55, .5, 'OndaP')) if t < c0 + .62 else d.update(aro_(t, G_SOP, V(0, .03, 4.9), 3.2, .55, .5, 'OndaP')); d.update(aro_(t, G_SOP, V(0, .03, 4.9), 3.8, .50, .5)); d.update(estallido(t, G_SOP, V(0, 1.35, 5.0), 2.2, .28, .2, nom='ChoqueV')); d.update(esquirlas(t, G_SOP, V(0, 1.2, 5.0), (0, 1.6, 1.6), 14, 0, .6, 4.2)); d.update(grieta(t, G_SOP, V(0, .015, 4.9), 1.7, 1.2))
+    if 0 < u < 1.26:                                              # la cabeza de lobo: sale de la boca, crece y se cierra de un mordisco
+        x = V(0, mz(1.75, 1.46, q) + .05*math.sin(20*t), zc); k = mz(.45, 3.0, q)*(1 if u < 1.07 else 1 - suave((u - 1.07)/.19))*suave(u*9); ab = mz(8, 46, suave(u/.55)) if u < .87 else 46*(1 - suave((u - .87)/.13)); sb = 14*suave(u/.6) if u < .87 else 14*(1 - suave((u - .87)/.13)); R_ = rz(.05*math.sin(13*t)) @ rx(-.02 - math.radians(sb)); d['CabezaV'] = (x, R_, max(.004, k)); d['QuijadaV'] = (x + R_ @ V(0, -.12, .02)*k, R_ @ rx(math.radians(ab)), max(.004, k))
+        for i in range(5): v = (t*2.6 + i/5) % 1.0; d[f'Aro{i}'] = (x + V(0, 0, (-.30 - 1.0*v)*k), rz(9*t + 1.3*i), V(1, 1, .7)*(.95 - .35*v)*k*.8*suave(v*5)*(1 if v < .7 else (1 - v)/.3))           # la melena que se lleva el viento
+    c_ = pos['OvCabeza'] + W['OvCabeza'] @ (E_['R'].oveja.OV['M'] @ V(0, .05, .10)); u = (t - FFF)/.42                    # Merienda sopla: a ella le sale un lobito
     if 0 < u < 1: dr = uni(W['OvCabeza'] @ (E_['R'].oveja.OV['M'] @ V(0, .1, 1))); d.update({f'Polvo{9 + i}': (c_ + dr*(.05 + (.35 + .10*i)*u) + V(0, .06*u, 0), ry(4*u + i), .26*nace(u, .15, .5)) for i in range(3)}); d['Aro0'] = (c_ + dr*(.10 + .30*u), lleva(Z_, dr), .30*nace(u, .2, .5))
+    u = (t - FFF - .03)/(LOBITO - FFF - .03)
+    if 0 < u < 1:
+        p0 = fijo('lobito', t, FFF + .04, c_); f = lambda w: mz(p0, V(0, .92, 7.05), w) + V(0, .30*abs(math.sin(3*math.pi*w)), 0); x = f(u); v = uni(f(min(1, u + .02)) - f(max(0, u - .02))); R_ = lleva(Z_, uni(v*V(1, .6, 1))); k = (.13 + .72*u)*suave(u/.10); d.update({f'Soplo{i}': (x - R_ @ Z_*.55*k, R_ @ ry(math.pi) @ rz(9*t + i), V(.80, .80, 2.6 - .5*i)*k) for i in (0, 2)}); d['Manada0'] = (x, R_, k); d['ManadaQ0'] = (x + R_ @ V(0, -.0744, .0124)*k, R_ @ rx(math.radians(14 + 14*math.sin(30*t))), k)
+        for i in range(3): w = u - .05 - .05*i; d[f'Copo{i}'] = (f(max(0, w)) + V(.04*(-1)**i, -.03, 0), ry(5*t + i), .5*suave(w*8)*(1 - .2*i)) if w > 0 else (x, I3, .002)
+    d.update(brillo(t, LOBITO, V(0, .92, 7.15), 0, 1.3, .3)); d.update(copos(t, LOBITO, V(0, .9, 7.1), 6, .8, 5, .5, 3, .15, .8))
     return d
 
 # ------------------------------------------------------------------------------ cuando le pegan
@@ -372,12 +417,13 @@ def fx_aparecer(t, W, pos):
 def clips():
     GG = ('G', 'G')
     return [('Alerta', T_ALE, _alerta(), fx_alerta, 30, ('I', 'G')), ('Descansar', T_DSC, _descansar(), fx_descansar, 30, ('G', 'I')), ('Hachazo', T_HAC, _hachazo(), fx_hachazo, 60, GG), ('Barrido', T_BAR, _barrido(), fx_barrido, 60, GG), ('Zarpazos', T_ZAR, _zarpazos(), fx_zarpazos, 60, GG), ('Comerte', T_COM, _comerte(), fx_comerte, 60, GG),
-            ('Arbol', T_ARB, _arbol(), fx_arbol, 60, GG), ('Piedras', T_PIE, _piedras(), fx_piedras, 60, GG), ('Oveja', T_OVE, _oveja(), fx_oveja, 60, GG), ('Aullido', T_AUL, _aullido(), fx_aullido, 60, GG), ('Furia', T_FUR, _furia(), fx_furia, 60, GG), ('Soplare', T_SOP, _soplare(), fx_soplare, 60, GG),
+            ('Colmillos', T_COL, _colmillos(), fx_colmillos, 60, GG), ('Piedras', T_PIE, _piedras(), fx_piedras, 60, GG), ('Oveja', T_OVE, _oveja(), fx_oveja, 60, GG), ('Aullido', T_AUL, _aullido(), fx_aullido, 60, GG), ('Furia', T_FUR, _furia(), fx_furia, 60, GG), ('Soplare', T_SOP, _soplare(), fx_soplare, 60, GG),
             ('Impacto', T_IMP, _impacto(), fx_impacto, 60, GG), ('Impacto_fuerte', T_FUE, _fuerte(), fx_fuerte, 60, GG), ('Aturdido_loop', T_ATU, p_aturdido, fx_aturdido, 30, '-'), ('Victoria', T_VIC, _victoria(), fx_victoria, 30, ('I', 'I')),
             ('Muerte', T_MUE, _muerte(), fx_muerte, 30, ('G', '-')), ('Derrotado_loop', T_DER, p_derrotado, fx_derrotado, 30, '-'), ('Aparecer', T_APA, _aparecer(), fx_aparecer, 60, ('-', 'I'))]
 def estelas(m, e, solo=None):
     ine = Tieso(e); q = lambda n: solo is None or n in solo; en = lambda f, u: (lambda W, pos: en_h(W, pos, f, u))
     if q('Hachazo'): ESTELAS['EstelaH'] = estela(m, e, ine, 'EstelaH', _hachazo(), .49, G_HAC + .004, lambda W, pos: (en_h(W, pos, .50, .10), en_h(W, pos, -.05, -.05)), 16, .95, dura=.15)
+    if q('Colmillos'): ESTELAS['EstelaC'] = estela(m, e, ine, 'EstelaC', _colmillos(), 1.34, G_COL + .004, lambda W, pos: (en_h(W, pos, .56, .16), en_h(W, pos, -.10, -.10)), 16, 1.15, dura=.17)
     if q('Barrido'): ESTELAS['EstelaB'] = estela(m, e, ine, 'EstelaB', _barrido(), .50, .80, lambda W, pos: (en_h(W, pos, .30, .40), en_h(W, pos, .10, -.22)), 20, .85, dura=.17)
     if q('Zarpazos'):
         U_ = lambda j: (lambda W, pos: (lambda c, n, d: (c + d*(.30 - .03*abs(j)) + cruz(n, d)*.115*j, c + d*.02 + cruz(n, d)*.115*j - V(0, 0, .16)))(*palma_c(W, pos, 'D')))

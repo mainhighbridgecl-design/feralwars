@@ -1,10 +1,5 @@
-"""Las tres casas de los chanchitos, para el video del Lobo Feroz: cada una es su propio .glb, armada con pedazos sueltos que salen volando con física.
-
-  Casa_paja.glb       Quieta_loop, Tiembla, Vuela
-  Casa_palos.glb      Quieta_loop, Tiembla, Vuela
-  Casa_ladrillos.glb  Quieta_loop, Tiembla (y aguanta), Cae (cuando sopla Merienda)
-
-La puerta mira a +Z, que es de donde viene el soplido. Medidas del mundo (metros).
+"""Las tres casas de los chanchitos, solo como fondo del claro donde se filma al Lobo Feroz tranquilo: Casa_paja.glb, Casa_palos.glb y
+Casa_ladrillos.glb. No participan en ningún ataque (así lo pidió Rober). La puerta mira a +Z. Medidas del mundo (metros).
 
   python3 herramientas/lobo_feroz_casas.py [carpeta de salida]
 """
@@ -14,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from prismas import *
 from placas import linea, franja, region, placa, ribete
 from raton_ladron import bola, aro, disco, cuerda
-from raton_ladron_huesos import mezcla_giro, lleva, TAU, I3
+from raton_ladron_huesos import TAU
 from lobo_feroz_bosque import NI, MA, PA, LA, TE, BL, NE, RO, X, Y, Z, materiales
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -123,61 +118,6 @@ def casa_ladrillos(m):
                 for z in (1, -1): m.caja(c + V(x*.135*q, y + .06, z*.135*q), X, Y, Z, (.128*q, .060, .128*q), mz(LA[az.randrange(4)], LA[1], .4), 'Mate', b=.18, jit=.05)
     m.loft([ovalo(c + Y*(1.0 + h), X, Z, r, r, n=9) for h, r in ((0, .15), (.16, .13))], NE, 'Mate')
 
-# ------------------------------------------------------------------------------ física de los pedazos
-G = 9.8
-class Pedazo:
-    """Un pedazo suelto: vuela, rebota, rueda y se acuesta."""
-    def __init__(s, x0, t0, v, w, piso, az, T, tumba=True):
-        s.t0, s.x0 = t0, np.asarray(x0, float); x, R = s.x0.copy(), I3.copy(); v, w = np.asarray(v, float).copy(), np.asarray(w, float).copy(); dt = 1/120; s.S = [(x.copy(), R.copy())]; b = 0
-        for i in range(int((T - t0)/dt) + 2):
-            v[1] -= G*dt; v *= 1 - .22*dt; x = x + v*dt; a = float(np.linalg.norm(w)); R = eje_giro(w/a, a*dt) @ R if a > 1e-4 else R
-            if x[1] < piso:
-                x[1] = piso; b += 1
-                if v[1] < -.6: v[1] *= -.28; v[0] *= .62; v[2] *= .62; w *= .55
-                else: v[1] = 0; v[0] *= 1 - 7*dt; v[2] *= 1 - 7*dt; w *= 1 - 9*dt
-                if tumba and b > 1: k = int(np.argmax(np.abs(R[1]))) if False else int(np.argmax([abs((R @ e)[1]) for e in np.eye(3)])); e = R @ np.eye(3)[k]; ob = Y*np.sign(e[1] if abs(e[1]) > 1e-3 else 1); R = mezcla_giro(R, lleva(e, ob) @ R, min(1, 7*dt))
-            s.S.append((x.copy(), R.copy()))
-    def __call__(s, t):
-        if t <= s.t0: return s.x0, I3
-        k = (t - s.t0)*120; i = min(len(s.S) - 2, int(k)); f = min(1, k - i); a, b = s.S[i], s.S[i + 1]; return mz(a[0], b[0], f), b[1]
-def temblor(t, i, k): return V(math.sin(t*47 + i*2.1), .5*math.sin(t*53 + i*1.3), math.sin(t*41 + i*.7))*.018*k, ry(.010*k*math.sin(t*44 + i)) @ rx(-.030*k + .012*k*math.sin(t*39 + i*1.7))
-def clips(m, tipo):
-    P = {n: m.piezas[n]['pivote'].copy() for n in m.orden}; az = random.Random(31); S = [n for n in m.orden if n not in ('Casa', 'Piso', 'Luz') and not n.startswith('Brizna')]; m.clip('Quieta_loop', 1.0, lambda t: {n: dict(r=I3) for n in S + ['Luz']}, 10); apaga = lambda t, a: dict(r=I3, s=max(.002, 1 - suave((t - a)/.16)))      # la lucecita de adentro se apaga cuando se van las paredes
-    TT = 1.6 if tipo != 'ladrillos' else 3.0
-    def tiembla(t):
-        k = suave(t/.35)*(1 - suave((t - TT + .45)/.45)); d = {'Luz': dict(r=I3)}
-        for i, n in enumerate(S):
-            x, R = temblor(t, i, k*(1.0 + .9*(P[n][1] > 1.6))); d[n] = dict(r=R, t=x + V(0, .06*k*max(0, math.sin(t*23 + i)) if n.startswith(('Techo', 'Cumb', 'Punta')) else 0, 0))
-        return d
-    m.clip('Tiembla', TT, tiembla, 30)
-    if tipo in ('paja', 'palos'):
-        T = 3.4; F = {}; pesa = .85 if tipo == 'paja' else 1.0
-        for i, n in enumerate(S):
-            p = P[n]; alto = p[1]/3; t0 = .42 + .10*(1.3 - p[2])/2 + az.uniform(0, .10) - .10*n.startswith(('Techo', 'Punta', 'Cumb')); v = V(p[0]*az.uniform(1.6, 3.0) + az.uniform(-.9, .9), az.uniform(2.6, 5.4)*(.7 + .7*alto)/pesa**.5, -az.uniform(5.0, 9.5)/pesa + p[2]*.8); F[n] = Pedazo(p, t0, v, V(az.uniform(-7, 2), az.uniform(-4, 4), az.uniform(-5, 5)), .10 if n.startswith(('Pared', 'Techo')) else .07, az, T)
-        def vuela(t):
-            d = {'Luz': apaga(t, .44)}
-            for i, n in enumerate(S):
-                f = F[n]
-                if t < f.t0: x, R = temblor(t, i, 1.5*suave(t/.3)); d[n] = dict(r=R, t=x)
-                else: x, R = f(t); d[n] = dict(r=R, t=x - P[n])
-            for i in range(26 if tipo == 'paja' else 0): u = (t - .42 - .02*(i % 9))/1.9; k = 'Brizna%d' % i; r = random.Random(i); d[k] = dict(r=ry(6*u + i) @ rx(7*u + i), t=V(r.uniform(-1.2, 1.2) + r.uniform(-2, 2)*u, r.uniform(-.9, 1.3) + 2.4*u - 2.6*u*u, -.6 - r.uniform(5, 11)*u), s=max(.002, suave(min(1, u*7))*(1 - suave((u - .7)/.3)))) if 0 < u < 1 else dict(r=I3, s=.002)
-            return d
-        m.clip('Vuela', T, vuela, 30)
-    else:
-        T = 3.6; F = {}; pri = min((n for n in S if n.startswith('Muro')), key=lambda n: abs(P[n][0] - .45) + abs(P[n][1] - .30)*1.2 + abs(P[n][2] - 1.22)*4)      # un ladrillo de abajo, adelante: con ese se viene todo
-        for i, n in enumerate(S):
-            p = P[n]; r = math.hypot(p[0], p[2])
-            if n == pri: F[n] = Pedazo(p, .25, V(.12, .1, .9), V(2.2, 0, 0), .10, az, T); continue
-            t0 = .95 + .16*(1.3 - p[2])/2.6 + .10*(1.5 - p[1]) + az.uniform(0, .10) + (.10 if n.startswith(('Techo', 'Cumb', 'Chim')) else 0); q = uni(V(p[0], 0, p[2])) if r > .05 else V(0, 0, 1); v = q*az.uniform(.5, 1.7) + V(az.uniform(-.3, .3), az.uniform(-.2, .5), .5); piso = .10 + max(0, .62*(1 - r/1.7))*az.uniform(.4, 1) + (.42*(1 - min(1, abs(p[0])/1.6)) if n.startswith(('Techo', 'Cumb')) else 0); F[n] = Pedazo(p, t0, v, V(q[2]*az.uniform(.5, 2.4), az.uniform(-.8, .8), -q[0]*az.uniform(.5, 2.4)), piso, az, T, tumba=not n.startswith('Techo'))
-        def cae(t):
-            d = {'Luz': apaga(t, 1.02)}
-            for i, n in enumerate(S):
-                f = F[n]
-                if t < f.t0: x, R = temblor(t, i, .55*suave((t - .55)/.3)); d[n] = dict(r=R, t=x)
-                else: x, R = f(t); d[n] = dict(r=R, t=x - P[n])
-            return d
-        m.clip('Cae', T, cae, 30)
-
 if __name__ == '__main__':
     d = next((a for a in sys.argv[1:] if not a.startswith('--')), os.path.join(RAIZ, 'arte3d/pruebas/lobo'))
-    for n, f in (('paja', casa_paja), ('palos', casa_palos), ('ladrillos', casa_ladrillos)): m = Modelo('Casa_' + n, 4); materiales(m); f(m); m.hornear_luz(sin_mats=('Ventana',), sin_piezas=('Luz',), dirs=48, dist=1.0, minimo=.45, suelo=0); clips(m, n); print(m.escribir(os.path.join(d, f'Casa_{n}.glb')))
+    for n, f in (('paja', casa_paja), ('palos', casa_palos), ('ladrillos', casa_ladrillos)): m = Modelo('Casa_' + n, 4); materiales(m); f(m); m.hornear_luz(sin_mats=('Ventana',), sin_piezas=('Luz',), dirs=48, dist=1.0, minimo=.45, suelo=0); print(m.escribir(os.path.join(d, f'Casa_{n}.glb')))
