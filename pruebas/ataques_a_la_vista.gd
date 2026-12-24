@@ -27,6 +27,7 @@ const TODOS := {
 	"ardilla_bellotera": [["resorterazo", "rafaga", "coletazo", "rueda", "lluvia", "aleta", "voltereta", "escudo", "caida"], 1.3],
 	"mapache": [["resorterazo", "rueda", "aleta", "lluvia"], 1.3],
 	"leon_alba": [["rugido", "mordida", "coletazo", "salto", "embestida", "lanzas", "mirada", "caida", "aparta"], 2.6],
+	"erizo": [["alfileres", "bola", "erizarse"], 1.2],
 	"gallo_bravo": [["escudazo", "doble", "patada", "espolonazo", "jabalina", "volador", "lluvia", "falange", "testudo", "furia", "canto"], 2.4],
 	"lobo_alfa": [["zarpazos", "comerte", "colmillos", "piedras", "oveja", "aullido", "furia", "soplare"], 2.8],
 	"lince_salvaje": [["salto"], 4.5], "jabali_bravo": [["embestida"], 4.0], "aguila_cumbres": [["picado"], 4.5],
@@ -36,7 +37,7 @@ const TODOS := {
 	"carambalo": [["tiro"], 4.0], "espectro_helado": [["tiro"], 4.0], "errante_glacial": [["tiro"], 4.0], "heraldo_cabrio": [["tiro"], 4.0],
 	"doliente": [["tiro"], 4.0], "acechador_umbral": [["tiro"], 4.0],
 }
-const LEJOS := ["arpon", "perla", "resorterazo", "rafaga", "rueda", "salto", "embestida", "lanzas", "mirada", "caida", "jabalina", "volador"]      # estos, desde más lejos
+const LEJOS := ["arpon", "perla", "resorterazo", "rafaga", "rueda", "salto", "embestida", "lanzas", "mirada", "caida", "jabalina", "volador", "alfileres", "bola"]      # estos, desde más lejos
 
 
 ## Un juego: su mundo, su cámara, su jugador, el otro jugador visto por la red y su copia del monstruo.
@@ -318,7 +319,7 @@ func _calmar() -> void:
 			continue
 		m._enfriamiento = 9999.0
 		if m._kit != null:
-			for v in ["_pausa", "_vuela_en", "_trampa", "_respira_aire", "_prox_contra", "_prox_cubre", "_descanso", "_prox_clase"]:
+			for v in ["_pausa", "_vuela_en", "_trampa", "_truco", "_respira_aire", "_prox_contra", "_prox_cubre", "_descanso", "_prox_clase"]:
 				if m._kit.get(v) != null:
 					m._kit.set(v, 9999.0)
 		elif m._especial != null and m._especial._fase == "":
@@ -397,7 +398,7 @@ const SE_LLAMA := {
 	"manos": "Manos del abismo", "zarpazos": "Zarpazos", "comerte": "¡Para comerte mejor!", "colmillos": "Colmillos de hielo", "piedras": "Escupe las piedras",
 	"oveja": "Disfraz de oveja", "soplare": "¡Soplaré y soplaré!",
 	"escudazo": "Escudazo", "doble": "Doble estocada", "patada": "¡Este es mi corral!", "espolonazo": "Espolonazo", "jabalina": "Jabalina", "volador": "Escudo volador",
-	"falange": "La falange", "testudo": "La tortuga", "canto": "El canto del alba",
+	"alfileres": "Alfileres", "bola": "Bola de púas", "erizarse": "Se eriza", "falange": "La falange", "testudo": "La tortuga", "canto": "El canto del alba",
 }
 
 
@@ -732,7 +733,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto"}.get(id, "lluvia")
+	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())

@@ -351,7 +351,7 @@ def fx_aparecer(t, W, pos):
     d.update(polvo(t, .165, V(0, .05, 0), 6, 1.25) if t < .60 else polvo(t, 1.00, V(0, .05, .02), 5, 1.0)); return d
 def _aparecer(): f = _salir(P0(), 1.05); return lambda t: f(max(0.0, t - .50))
 
-T_LAN = 1.25; G_LAN = .50
+T_LAN = 1.25; G_LAN = .50; LARGO_ALFILER = 3.4                    # hasta dónde vuelan (el juego usa más: erizo_espadachin_juego.py)
 def _lanzar():
     """Saca tres alfileres del tomate y los tira en abanico."""
     a = G0(); sa = con(a, manoI=mano((-.310, .755, .400), (.70, .30, .45), (.10, -.97, .15), .30, 'R', polo=(1, .1, -.3)), escudo=(-.85, .10, .50), cabeza=(15, -12, 0), mirada=(-6, -6), torso=(9, -6, -3)); s2 = con(sa, manoI=mano((-.310, .755, .400), (.70, .30, .45), (.10, -.97, .15), .85, 'R', polo=(1, .1, -.3)))
@@ -366,7 +366,7 @@ class FxLanzar:
             if t < G_LAN: o = W['ManoI'] @ uni(m_['s'] + m_['d']*(a/26)); d[f'Alfiler{i}'] = (g + o*.12, lleva(V(0, 0, 1), o), .72*ps(t, .20, .24)); continue
             if s.x is None: s.x = g + V(0, .02, .05)
             u = (t - G_LAN)/.36; o = uni(V(math.sin(math.radians(a)), -.10, math.cos(math.radians(a))))
-            if u < 1: d[f'Alfiler{i}'] = (s.x + o*(.25 + 3.4*u), lleva(V(0, 0, 1), o) @ rz(8*u), .80*(1 - ps(u, .85, 1)))
+            if u < 1: d[f'Alfiler{i}'] = (s.x + o*(.25 + LARGO_ALFILER*u), lleva(V(0, 0, 1), o) @ rz(8*u), .80*(1 - ps(u, .85, 1)))
         d.update(brillo(t, G_LAN - .01, g + V(0, .02, .12), 0, .9, .20)); return d
 
 T_OLE = 1.35

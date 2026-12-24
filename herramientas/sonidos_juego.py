@@ -15,7 +15,7 @@ from sinte import SR, guardar
 from raton_ladron_sonidos import N_, Pista
 
 BASE = os.path.join(os.path.dirname(AQUI), 'juego', 'audio', 'efectos')
-FUERTE = dict(golpe=-23.5, ataque=-22.5, grande=-20.5, muere=-21.5, sorpresa=-23.0, entrada=-25.0, gana=-25.0, burla=-27.0, gracia=-34.0, herido=-23.5, queja=-26.0, paso=-39.5, tropa=-30.0)      # medido en los del Búho hechicero
+FUERTE = dict(golpe=-23.5, chico=-25.5, ataque=-22.5, grande=-20.5, muere=-21.5, sorpresa=-23.0, entrada=-25.0, gana=-25.0, burla=-27.0, gracia=-34.0, herido=-23.5, queja=-26.0, paso=-39.5, tropa=-30.0)      # medido en los del Búho hechicero (chico: los golpes de los comunes, que se oyen de a varios; medido en el Ratón ladrón)
 
 
 def golpe_en(c, llega, despues=1.15):

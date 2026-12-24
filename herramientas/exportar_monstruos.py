@@ -39,7 +39,7 @@ mo3 = _cargar("monstruos_oscuridad_3d", "monstruos_oscuridad_3d.py")  # los 8 de
 MONSTRUOS = [
     ("raton_ladron", "Ratón ladrón", md.raton_ladron, "bosque", 1, "normal", False, 2.6),
     ("ardilla_bellotera", "Ardilla bellotera", md.ardilla_bellotera, "bosque", 3, "normal", False, 2.8),
-    ("erizo", "Erizo", md.erizo, "bosque", 6, "normal", True, 1.8),
+    ("erizo", "Erizo espadachín", md.erizo, "bosque", 6, "normal", True, 1.8),
     ("buho", "Búho hechicero", md.buho, "bosque", 10, "minijefe", True, 2.2),
     ("cuervo", "Cuervo", md.cuervo, "pueblo", 5, "normal", True, 2.8),
     ("rata_granero", "Rata de granero", md.rata_granero, "pueblo", 8, "normal", True, 2.6),
@@ -68,6 +68,7 @@ CON_KIT = {
     "raton_ladron": 0.86,                                   # herramientas/raton_ladron_juego.py
     "ardilla_bellotera": (1.15, 0.4, 9.0),                  # herramientas/ardilla_juego.py
     "mapache": (1.15, 0.42, 9.0),                           # herramientas/mapache_juego.py (Mapache Chatarrero; lo mueve ardilla_bellotera.gd)
+    "erizo": (0.95, 0.36, 9.0),                             # herramientas/erizo_espadachin_juego.py (Erizo espadachín)
     "buho": (2.75, 0.6, 9.0, 2.1),                          # herramientas/buho_hechicero_juego.py (el Búho hechicero, primer élite)
     "cangrejo": (1.3, 0.45, 9.0),                           # herramientas/cangrejo_juego.py (Cangrejo boxeador)
     "gallo_bravo": (3.66, 0.75, 9.0, 2.4),                  # herramientas/gallo_espartano_juego.py (el Gallo espartano y sus cinco pollitos)

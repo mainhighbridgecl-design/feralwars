@@ -141,6 +141,22 @@ def hacer(n, reloj=lambda t: t):
     if not b: k = N_(.05); x[-k:] *= np.linspace(1, 0, k)**1.5
     g = GANA.get(n, 0); x = x*10**(g/20); return .88*np.tanh(x/.88) if g > 0 and not b else x
 
+# ------------------------------------------------------------------ los del juego
+def para_el_juego(solo=None):
+    """juego/audio/efectos/erizo_*.ogg, con los relojes de juego3d/combate/erizo_espadachin.gd."""
+    from sonidos_juego import golpe_en, a, corto, guarda
+    h = lambda n, r=lambda t: t: (lambda: hacer(n, r)); G = .2475
+    duele = lambda sem, f: (lambda: corto(.34, (0, ef.golpe_seco(260, 95, .07, 1.0, 3400), .40), (.01, uf(1.0, f, sem), 1.0), (.03, puas(.14, 60, .5, sem), .8)))
+    rueda = lambda: corto(1.05, *[(.20*i, ef.golpe_seco(210 + 12*(i % 3), 92, .09, .8, 2600), .42) for i in range(5)], (0, puas(.98, 46, .75, 6), .9), (0, tela(1.0, 7, (300, 1900)), .8))
+    guarda({'erizo_estocada': (h('Estocada', golpe_en(ec.G_EST, G)), 'chico'), 'erizo_triple': (h('Triple_estocada', golpe_en(ec.G_TR1, G)), 'chico'), 'erizo_tajo': (h('Tajo_doble', golpe_en(ec.G_TA1, G)), 'chico'),
+            'erizo_boton': (h('Golpe_de_boton', golpe_en(ec.G_BOT, G)), 'chico'), 'erizo_giro': (h('Giro_de_capa', golpe_en(ec.G_GIR, G)), 'chico'),
+            'erizo_lanza': (h('Lanzar_alfileres', a(.85)), 'chico'), 'erizo_bola': (h('Hacerse_bola'), 'chico'), 'erizo_rueda': (rueda, 'chico'), 'erizo_sale': (h('Salir_de_bola'), 'chico'), 'erizo_eriza': (h('Erizarse'), 'golpe'),
+            'erizo_para': (h('Parada', a(1.1)), 'chico'), 'erizo_sorpresa': (h('Sorpresa', a(1.5)), 'sorpresa'), 'erizo_aparece': (h('Aparecer', a(1.1)), 'entrada'), 'erizo_victoria': (h('Victoria'), 'gana'), 'erizo_ole': (h('Ole'), 'burla'), 'erizo_muere': (h('Muerte', a(1.15)), 'muere'),
+            **{'erizo_' + k: (h(n), 'gracia') for k, n in (('vigila', 'Vigilar'), ('bigote', 'Atusar_bigote'), ('saluda', 'Saludo'), ('pule', 'Pulir_aguja'), ('practica', 'Practicar'), ('zurce', 'Zurcir_capa'))},
+            'erizo_herido_1': (duele(3, 330), 'herido'), 'erizo_herido_2': (duele(5, 300), 'herido'), 'erizo_herido_3': (duele(8, 362), 'herido'),
+            'erizo_paso': (lambda: corto(.36, (0, bota(1.0, 6), .8), (.008, espuela(1.0, 8), .9), (.18, bota(1.0, 7), .7), (.188, espuela(1.0, 9), .8)), 'paso')}, solo)
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--juego': para_el_juego(sys.argv[2:]); sys.exit()
     sal = sys.argv[1]; os.makedirs(sal, exist_ok=True)
     for n in sys.argv[2:] or SON: x = hacer(n); escribir(x, os.path.join(sal, n + '.wav')); print('%-18s %.2f s  pico %.2f  rms %.3f' % (n, len(x)/SR, np.abs(x).max(), float(np.sqrt((x**2).mean()))))

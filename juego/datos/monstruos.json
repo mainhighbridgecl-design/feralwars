@@ -47,7 +47,7 @@
   },
   {
    "id": "erizo",
-   "nombre": "Erizo",
+   "nombre": "Erizo espadachín",
    "zona": "bosque",
    "zonas": [
     "bosque",
@@ -57,11 +57,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 1.8,
-   "alto": 0.417,
-   "radio": 0.312,
+   "alto": 0.95,
+   "radio": 0.36,
    "alcance": 1.21,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "erizo",
    "vida": 540,
    "ataque": 46,
    "exp": 114
