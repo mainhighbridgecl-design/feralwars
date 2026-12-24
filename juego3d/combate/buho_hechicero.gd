@@ -72,6 +72,11 @@ var _no_avanza := 0.0                # segundos flotando lejos sin poder acercar
 var _no_llega := 0.0                 # se rindió: por estos segundos no lo vuelve a seguir por el aire
 var _furioso := false
 var _cayo_muerto := false
+var _lo_trago := false               # en las copias: avisaron que el grimorio agarró al jugador
+var _sin_noticias := 0.0             # en las copias: segundos flotando sin que llegue ningún aviso
+var en_el_aire: bool:                # lo mira monstruo3d.gd: la altura es cosa suya
+	get:
+		return _volando or _alza > 0.0
 
 ## Mientras vuela, el monstruo de verdad sube con él y su modelo baja lo mismo: así los golpes, los números, las flechas y su nombre
 ## quedan a su altura, y el que está al lado lo alcanza con la espada.
@@ -211,9 +216,10 @@ func _franja(a: Vector3, b: Vector3, ancho: float, segundos: float) -> void:
 
 
 ## Daña al jugador si está en el círculo (medido en el piso, aunque él esté volando). mult: veces su ataque. Con `otro`, en toda la franja.
+## En las copias se ve el golpe si lo alcanza, y nada más: devuelve false, así no lo empuja, ni lo aturde, ni le sacude la cámara al que mira.
 func _pegar(centro: Vector3, r: float, mult: float, clave := "", otro := Vector3.INF) -> bool:
 	var j := _jugador()
-	if m.replica or j == null or (clave != "" and _dados.has(clave)):
+	if j == null or (clave != "" and _dados.has(clave)):
 		return false
 	var cerca := centro
 	if otro != Vector3.INF:
@@ -223,6 +229,9 @@ func _pegar(centro: Vector3, r: float, mult: float, clave := "", otro := Vector3
 		return false
 	if clave != "":
 		_dados[clave] = true
+	if m.replica:
+		golpe_visual(j.global_position)
+		return false
 	if float(m.fallo_estados) > 0.0 and randf() < float(m.fallo_estados):
 		return false
 	var danio := maxi(1, int(round(float(m.datos["ataque"]) * mult * float(m.mult_danio_estados) * randf_range(0.9, 1.1))))
@@ -235,6 +244,8 @@ func _pegar(centro: Vector3, r: float, mult: float, clave := "", otro := Vector3
 
 
 func _estado_a(cual: String, s: float, valor: float, desde: Vector3) -> void:
+	if m.replica:
+		return
 	var j := _jugador()
 	var e: Estados = Estados.de(j) if j != null else null
 	if e != null:
@@ -244,7 +255,7 @@ func _estado_a(cual: String, s: float, valor: float, desde: Vector3) -> void:
 ## Lo empuja `bloques` hacia el otro lado de `desde`, pero nunca al agua, a un barranco ni tan lejos de su casa que después tenga que dejarlo.
 func _empujar(s: float, bloques: float, desde: Vector3) -> void:
 	var j := _jugador()
-	if j == null:
+	if j == null or m.replica:
 		return
 	var a := j.global_position + _plano(j.global_position - desde).normalized() * bloques
 	if not m.mundo.es_agua_o_lava(m.mundo.celda_de(a)) and _plano(a - m.origen).length() < float(m.LARGO_CORREA) - 6.0 and _suelo(j.global_position) - _suelo(a) < 1.6:
@@ -399,6 +410,48 @@ func _hacer(nombre: String, mezcla := 0.08) -> bool:
 	return true
 
 
+## El de tierra o el del aire que hizo en el juego que lo maneja. Si acá no estaba donde debía (recién llego, o me perdí algo), se pone.
+func _visto(accion: String, _puntos: Array) -> void:
+	_sin_noticias = 0.0
+	if TIERRA.has(accion):
+		_anterior = accion
+		_espera[accion] = float(TIERRA[accion][2])
+		_volando = false
+	elif accion in AIRE or accion == "estrellas":
+		_anterior = accion
+		_bolsa.erase(accion)
+		_quedan -= 1
+		if not _volando:
+			_piso = m.global_position.y - _alza
+			_volando = true
+			_botar = false
+			_saco = 0.0
+			_quedan = 1
+		_bajando = false
+	elif accion == "furia":
+		_furioso = true
+		m.mult_furia = 1.25
+		_vuela_en = minf(_vuela_en, 5.0)
+	elif accion == "despega":
+		_quedan = 4 if _furioso else 3
+
+
+func acto_red(nombre: String, puntos: Array) -> void:
+	if nombre == "+traga":
+		_lo_trago = _nombre == "bombazo"
+	elif nombre in ["aterriza", "derribado"] and not _volando:      # acá ya estaba en el piso
+		pass
+	else:
+		if nombre == "derribado":
+			_volando = false
+		super(nombre, puntos)
+
+
+## Lo que dura de verdad, contando que se prepara más lento de lo que pega.
+func _dura() -> float:
+	return _tarda(_nombre, 0.0, minf(_planta, _fin)) if PLAN.has(_nombre) else super()
+
+
 func _paso(accion: String, delta: float) -> void:
 	if PLAN.has(accion) and accion != "eclipse":
 		_preparar(accion)
@@ -426,7 +479,7 @@ func _paso(accion: String, delta: float) -> void:
 				if u > 0.15 and u < 1.0:
 					var s := 1.0 if i % 2 == 1 else -1.0
 					var x := lerpf(-0.80 + 0.40 * i, (i - 2) * 0.22, pow(u, 1.35)) + s * (0.62 - 0.10 * i) * sin(PI * u) * cos(2.2 * u)
-					if _pegar(_en(x, lerpf(1.5 - 0.06 * i, 5.2, pow(u, 1.35))), 0.55, 0.4, "murci%d" % i) and _dados.size() >= 3:
+					if (_pegar(_en(x, lerpf(1.5 - 0.06 * i, 5.2, pow(u, 1.35))), 0.55, 0.4, "murci%d" % i) or m.replica) and _dados.size() >= 3:
 						_dados.merge({"murci0": 1, "murci1": 1, "murci2": 1, "murci3": 1, "murci4": 1})      # tres mordiscos y basta
 		"mordisco":
 			if _pasa(0.46):
@@ -454,6 +507,8 @@ func _paso(accion: String, delta: float) -> void:
 				oculto = true
 				_nube(m.global_position + Vector3.UP * 0.8, 10, 1.6 * float(m._escala))
 			if _t >= 1.12:
+				if m.replica and _aguarda(1.12, delta):
+					return                                     # por dónde sale lo dice el que lo maneja
 				m.global_position = _salida()
 				_antes = m.global_position
 				_mirar_jugador()
@@ -574,6 +629,8 @@ func _bombazo() -> void:
 		_sacudir(0.22, 0.45)
 		if _pegar(c, 1.30, 1.0):
 			_tragar()
+	if _lo_trago and _tragado == null and _t >= float(MUERDE[0]) and _t < ESCUPE:
+		_esconder(_jugador())
 	for k in [1, 2]:
 		if _pasa(float(MUERDE[k])) and _tragado != null:
 			_pegar(_tragado.global_position, 3.0, 0.25)
@@ -593,20 +650,39 @@ func _tragar() -> void:
 	var cuerpo := j.get("modelo") as Node3D
 	if cuerpo == null or cuerpo == j or e == null or not e.tiene("aturdido"):      # es inmune: le pega, pero no se lo traga
 		return
-	_tragado = j
-	cuerpo.visible = false                                    # (en primera persona ya no se veía)
+	_esconder(j)
+	m.avisar_acto("+traga")
+
+
+## Mientras está adentro del grimorio no se lo ve (en primera persona ya no se veía).
+func _esconder(j: Node3D) -> void:
+	_lo_trago = false
+	var cuerpo := _cuerpo_de(j)
+	if cuerpo != null:
+		_tragado = j
+		cuerpo.visible = false
+
+
+## El modelo de un jugador: el de este juego o uno de la red.
+func _cuerpo_de(j: Node3D) -> Node3D:
+	for p in ["modelo", "_modelo"]:
+		if j != null and j.get(p) is Node3D:
+			return j.get(p)
+	return null
 
 
 ## Devuelve al jugador a la vista, pase lo que pase (lo escupió, lo derrotaron, se fue).
 func _escupir() -> void:
 	var j := _tragado
 	_tragado = null
+	_lo_trago = false
 	if j == null or not is_instance_valid(j):
 		return
-	var cuerpo := j.get("modelo") as Node3D
+	var cuerpo := _cuerpo_de(j)
 	var cam = j.get("camara")
 	if cuerpo != null and is_instance_valid(cuerpo):
-		cuerpo.visible = not (cam != null and is_instance_valid(cam) and cam.get("primera_persona") == true)
+		cuerpo.visible = not (cam != null and is_instance_valid(cam) and cam.get("primera_persona") == true) \
+				and not (j.has_method("oculto") and j.get("_enemigo") == true and j.oculto())      # uno de la red que se volvió invisible
 
 
 func _estrellas() -> void:
@@ -626,6 +702,8 @@ func _estrellas() -> void:
 ## Por dónde sale cuando se esfuma: lejos, para volver a tirar magia; si no hay lugar, donde estaba.
 func _salida() -> Vector3:
 	var j := _jugador()
+	if m.replica:                                              # no llegó el aviso: donde diga la red
+		return Vector3(m.destino_red.x, _suelo(m.destino_red), m.destino_red.z)
 	if j == null:
 		return m.global_position
 	var d := _plano(m.global_position - j.global_position)
@@ -644,9 +722,16 @@ func _salida() -> Vector3:
 ## Parado sobre su pluma, entre un ataque y otro: se queda a una distancia cómoda y elige el próximo.
 func _flotar(delta: float) -> void:
 	_tocar("Flotar", 0.18)
+	if m.replica:                                              # qué hace y adónde va lo dice el que lo maneja
+		m.recuerda(3.0)
+		_mirar_jugador()
+		_sin_noticias += delta
+		if _sin_noticias > 14.0:                               # el que lo manejaba se fue sin avisar
+			_hacer("aterriza", 0.15)
+		return
 	var j := _jugador()
 	var lejos := INF if j == null else _plano(j.global_position - m.global_position).length()
-	if m.replica or j == null or lejos > 11.0 or _plano(m.global_position - m.origen).length() > float(m.LARGO_CORREA) - 0.5 \
+	if j == null or lejos > 11.0 or m._estado != "caza" or _plano(m.global_position - m.origen).length() > float(m.LARGO_CORREA) - 0.5 \
 			or absf(j.global_position.y - _piso) > 5.0:
 		_hacer("aterriza", 0.15)
 		return
@@ -696,18 +781,20 @@ func _del_aire() -> String:
 	return _anterior
 
 
-## Lo botaron de su pluma: cae, la pluma le cae encima y queda un rato sentado.
+## Lo botaron de su pluma: cae, la pluma le cae encima y queda un rato sentado. En una copia (acá lo aturdieron), desde ahora lo maneja este juego.
 func _caerse() -> void:
 	_botar = false
 	_volando = false
 	_hacer("derribado", 0.10)
+	if m.replica:
+		m.avisar_acto("derribado", _dura(), [], true)
 
 
 ## Sube y baja al monstruo de verdad (y a su modelo lo mismo, al revés).
 func _elevar(delta: float) -> void:
 	var quiere := 0.0
 	if _volando and not _bajando and not (_nombre == "despega" and _t < 0.9):
-		var j: Node3D = m.jugador
+		var j: Node3D = m.victima()
 		quiere = clampf((j.global_position.y if j != null and is_instance_valid(j) else _piso) + 1.65 - _piso, 0.2, 1.6)
 	if _alza <= 0.0 and quiere <= 0.0:
 		return
@@ -731,9 +818,6 @@ func _vivir(delta: float) -> void:
 		_furioso = false                                       # volvió a su lugar: el próximo encuentro empieza de nuevo
 		m.mult_furia = 1.0
 		_vuela_en = 6.0
-	if _volando and m.replica:                                 # lo pasó a manejar otro jugador
-		_volando = false
-		_soltar()
 	_elevar(delta)
 	if _sale != Vector3.ZERO and _nombre != "rasante":         # se lo cortaron en pleno rasante: se queda donde estaba su cuerpo
 		_sale = _sale.move_toward(Vector3.ZERO, 5.5 * delta / _junta_en)
@@ -808,7 +892,7 @@ func _doler(cuanto: float, primera: bool) -> void:
 	_saco += cuanto
 	if _saco > float(m.vida_max) * AGUANTA and not _botar:
 		_botar = true
-		if _nombre in ["lanza", "plumas", "rayo", "bombazo"] and _tragado == null:      # el rasante y las estrellas los termina, y recién ahí se cae
+		if not m.replica and _nombre in ["lanza", "plumas", "rayo", "bombazo"] and _tragado == null:      # el rasante y las estrellas los termina, y recién ahí se cae
 			_caerse()
 			return
 	if _que == NADA and _reloj - _dolio > 1.4 and _respira_aire > 0.25:
@@ -822,6 +906,8 @@ func _cambio(venia: String, ahora: String) -> void:
 	if ahora == "caza" and venia == "paseo":
 		_vuela_en = minf(_vuela_en, 6.0)
 		_pausa = 1.2
+		if _volando:                                           # peleaba con otro y ahora le pegué yo
+			return
 	super(venia, ahora)
 
 

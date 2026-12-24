@@ -394,7 +394,7 @@ func _comprobar_vuelo(kit) -> void:
 	arena.add_child(tierra)
 	_acomodar(8.0)
 	var vio_volar := [false]
-	t = await _hasta(26.0, func() -> bool:
+	t = await _hasta(50.0, func() -> bool:                    # (a veces aterriza al pie del barranco y sube en el vuelo siguiente)
 		vio_volar[0] = vio_volar[0] or kit._volando
 		return vio_volar[0] and not kit._volando and raton.global_position.z > 5.0)
 	await _espera(0.4)

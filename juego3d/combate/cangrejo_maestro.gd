@@ -41,6 +41,7 @@ var _serio := false                                    # ya usa las dos manos
 var _golpe_en := Vector3.ZERO                          # dónde va a pegar la pulgada
 var _alumno: WeakRef = null                            # a quién está mirando
 var _prox_clase := 12.0
+var _a_media := 0.0                                    # en las copias: segundos con media vida sin que avisen que se puso serio
 
 
 func _init() -> void:
@@ -146,11 +147,25 @@ func _vivir(delta: float) -> void:
 	if _serio and f > SERIO + 0.1 and m._estado != "caza":
 		_poner_manos(false)
 	elif not _serio and f <= SERIO and m._estado == "caza":
-		if m.replica:
-			_poner_manos(true)
+		if m.replica:                                      # la escena la hacen todos cuando avisa el que lo maneja (_paso "serio")
+			_a_media += delta
+			if _a_media > 6.0 and _nombre != "serio":
+				_poner_manos(true)
 		elif _que < GOLPE and float(m._t_telegr) < 0.0 and m.puede_mover_estados and m.puede_atacar_estados and not _estatua:
 			_hacer("serio", 0.12)
 	_con_los_alumnos(delta)
+
+
+## Con cuántas manos pelea: de eso depende qué animación usa cada ataque.
+func _puntos_de(_accion: String) -> Array:
+	return [1.0 if _serio else 0.0]
+
+
+func _visto(accion: String, puntos: Array) -> void:
+	super(accion, puntos)
+	_a_media = 0.0
+	if not puntos.is_empty() and (float(puntos[0]) > 0.5) != _serio:
+		_poner_manos(not _serio)
 
 
 func _paso(accion: String, delta: float) -> void:
