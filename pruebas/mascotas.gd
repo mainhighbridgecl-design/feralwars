@@ -1,0 +1,370 @@
+extends Node
+## Las mascotas adentro del juego de verdad: el mapa, el jugador, los monstruos, los botones y la mascota que lo acompaña.
+## Abrir pruebas/mascotas.tscn y darle F6: parte en un campamento de ratones con todas las mascotas.
+##   F1 a F5 cambia de mascota · F6 ninguna · X su ataque fuerte · H la guarda o la llama · F7 le llena la carga
+##   F8 un jugador enemigo de mentira al lado · F9 deja al jugador con poca vida y poco maná · F10 lo desmaya o lo levanta
+##
+## Sin mirar (herramientas/graba_godot.py corre pruebas/mascotas.tscn PRUEBA=1 [SOLO=cromante]): lo sigue sin quedarse atrás ni hundirse, pelea
+## contra lo que él pelea, usa todos sus ataques, pega lo que dice la tabla, deja sus estados, provoca, cubre, canta y vuelve.
+
+const Principal := preload("res://juego3d/escenas/principal3d.tscn")
+const Catalogo := preload("res://juego3d/mascotas/catalogo.gd")
+const TODAS: Array[String] = ["bastionte", "lumisan", "zarpamiel", "cromante", "astarco"]
+const LUGAR := Vector3(234, 0, 598)
+
+var juego: Node = null
+var j: CharacterBody3D = null
+var ma: Node = null
+var fallos := 0
+var golpes := {}
+var hechos := {}
+var _marca := {}
+
+
+func _ready() -> void:
+	seed(5)
+	Red.sin_conexion = true
+	Red.nombre = "Mishi"
+	Red.personaje = {"bando": "gatos", "raza": "gato_maine_coon", "sexo": "macho", "ojos": 0, "boca": 0, "nivel": 24, "x": LUGAR.x, "y": 0.0, "z": LUGAR.z,
+			"progreso": {"nivel": 24, "stats": {"fuerza": 14, "vitalidad": 9}, "puntos_stat": 0}}
+	juego = Principal.instantiate()
+	add_child(juego)
+	get_tree().current_scene = self
+	j = juego.jugador
+	ma = juego.get_node("Mascotas")
+	juego.poner_bots(false)
+	for i in 20: await get_tree().process_frame
+	if OS.get_environment("PRUEBA") != "":
+		await _comprobar()
+		get_tree().quit()
+	elif OS.get_environment("FOTOS") != "":
+		await _fotos(OS.get_environment("FOTOS"))
+		get_tree().quit()
+
+
+func ok(si: bool, que: String) -> void:
+	if not si: fallos += 1
+	print("  %s %s" % ["bien " if si else "FALLA", que])
+
+
+func _segundos(s: float, cada := Callable()) -> void:
+	var t := 0.0
+	while t < s:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		t += dt
+		if cada.is_valid(): cada.call(dt)
+
+
+func _lleva(id: String) -> Node:
+	Red.mascota_elegir(id)
+	for i in 600:
+		await get_tree().process_frame
+		if is_instance_valid(ma.mia) and ma.mia.id == id: break
+		OS.delay_msec(5)
+	golpes = {}
+	hechos = {}
+	if is_instance_valid(ma.mia):
+		ma.mia.dio.connect(func(a: String, _o: Node3D, n: int) -> void:
+			var g: Array = golpes.get_or_add(a, [0, 0])
+			g[0] += 1
+			g[1] += n)
+		ma.mia.empezo.connect(func(a: String, _o: Node3D) -> void: hechos[a] = int(hechos.get(a, 0)) + 1)
+	return ma.mia
+
+
+func _vivos() -> Array:
+	return get_tree().get_nodes_in_group("monstruos").filter(func(o: Node) -> bool: return o.get("_estado") != "ko")
+
+
+## El monstruo de cerca que tenga el piso más parejo alrededor.
+func _cercano() -> Node3D:
+	var mejor: Node3D = null
+	var nota := INF
+	for o in _vivos():
+		if str(o.datos.rango) != "normal" or o.get("_kit") != null and str(o.datos.id) == "buho_hechicero": continue
+		var c := Vector2i(floori(o.global_position.x), floori(o.global_position.z))
+		var n: float = o.global_position.distance_to(j.global_position) * 0.15
+		for x in range(-5, 6):
+			for z in range(-5, 6): n += absf(juego.mundo.superficie(c + Vector2i(x, z)) - o.global_position.y)
+		if n < nota:
+			nota = n
+			mejor = o
+	return mejor
+
+
+func _junto_a(o: Node3D, lejos := 1.4) -> void:
+	var p := o.global_position + Vector3(0, 0, lejos + float(o.get("radio")))
+	p.y = juego.mundo.superficie(Vector2i(floori(p.x), floori(p.z)))
+	j.colocar(p)
+	j.reset_physics_interpolation()
+
+
+## Cada mascota caminando con su dueño y peleando, desde la cámara del juego: de arriba y desde atrás.
+func _foto(carpeta: String, nombre: String) -> void:
+	RenderingServer.force_draw()
+	get_viewport().get_texture().get_image().save_jpg(carpeta.path_join(nombre + ".jpg"), 0.9)
+
+
+func _fotos(carpeta: String) -> void:
+	RenderingServer.render_loop_enabled = false
+	var solo := OS.get_environment("SOLO")
+	var momentos := OS.get_environment("MOMENTOS").split_floats(",") if OS.get_environment("MOMENTOS") != "" else PackedFloat64Array([1.0, 2.0, 3.0, 4.5, 6.0])
+	for i in 120: await get_tree().process_frame
+	for id in TODAS:
+		if solo != "" and not solo.split(",").has(id): continue
+		for vista in [0, 1]:
+			juego.camara.poner_vista(vista, false)
+			var p := LUGAR
+			p.y = juego.mundo.superficie(Vector2i(p.x, p.z))
+			j.colocar(p)
+			var c = await _lleva(id)
+			j.entrada = Vector2(-0.4, 0.9)
+			await _segundos(1.6)
+			_foto(carpeta, "%s_%d_camina" % [id, vista])
+			j.entrada = Vector2.ZERO
+			await _segundos(1.2)
+			_foto(carpeta, "%s_%d_quieta" % [id, vista])
+			var o := _cercano()
+			o.vida_max = 9000000.0
+			o.vida = 9000000.0
+			_junto_a(o)
+			c.aparece()
+			c.carga = 1.0
+			var t := 0.0
+			for q in momentos:
+				await _segundos(q - t, func(_dt: float) -> void: _pelea(o))
+				t = q
+				_foto(carpeta, "%s_%d_pelea_%.1f" % [id, vista, q])
+			c.pide_fuerte()
+			for k in 5:
+				await _segundos(0.55, func(_dt: float) -> void: _pelea(o))
+				_foto(carpeta, "%s_%d_fuerte_%d" % [id, vista, k])
+
+
+## Camina hasta ese monstruo y le pega, como un jugador.
+func _pelea(o: Node3D) -> void:
+	if j.vida > 0.0: j.vida = j.vida_max()
+	j.entrada = Vector2.ZERO
+	if not is_instance_valid(o): return
+	var v := (o.global_position - j.global_position) * Vector3(1, 0, 1)
+	if v.length() > 1.3 + o.radio and j.camara != null:
+		var r: Vector3 = (j.camara.global_basis.x * Vector3(1, 0, 1)).normalized()
+		var b: Vector3 = (j.camara.global_basis.z * Vector3(1, 0, 1)).normalized()
+		j.entrada = Vector2(v.normalized().dot(r), v.normalized().dot(b))
+	j.atacar()
+
+
+func _comprobar() -> void:
+	var solo := OS.get_environment("SOLO")
+	for i in 90: await get_tree().process_frame
+	print("monstruos cerca: %d · fuerza del dueño %s" % [_vivos().size(), str(Red.progreso.valores().ataque_max)])
+	for id in TODAS:
+		if solo != "" and not solo.split(",").has(id): continue
+		print("== ", id)
+		await _una(id)
+	print("%d fallos" % fallos)
+
+
+func _una(id: String) -> void:
+	var d := Catalogo.datos(id)
+	j.vida = j.vida_max()
+	for o in _vivos(): o.vida = maxf(o.vida, 1.0)
+	var c = await _lleva(id)
+	ok(is_instance_valid(c), "aparece")
+	if not is_instance_valid(c): return
+	# lo sigue: corre 6 segundos dando una vuelta
+	var peor := 0.0
+	var hundida := 0.0
+	var camino := [0.0]
+	var antes: Vector3 = c.m.global_position
+	var saltos := [0]
+	await _segundos(1.0)
+	antes = c.m.global_position
+	var t := [0.0]
+	var medidas := [0.0, 0.0]
+	var previo := [antes]
+	await _segundos(7.0, func(dt: float) -> void:
+		t[0] += dt
+		j.vida = j.vida_max()
+		j.entrada = Vector2(0, -1).rotated(t[0] * 0.5) if t[0] < 5.0 else Vector2.ZERO
+		medidas[0] = maxf(medidas[0], (c.m.global_position - j.global_position).length())
+		var de_mas := absf(c.m.global_position.y - c._suelo(c.m.global_position.x, c.m.global_position.z))
+		if OS.get_environment("VER") != "" and (de_mas > 1.3 or (c.m.global_position - previo[0]).length() > 1.0):
+			print("     t %.2f %s y %.2f piso %.2f otro_piso %s aire %s · dueño %s · presa %s" % [t[0], c._clip(), c.m.global_position.y, c._suelo(c.m.global_position.x, c.m.global_position.z), c._otro_piso, c._en_aire, str(j.global_position.snapped(Vector3.ONE * 0.1)), str(c.presa)])
+		if not c.atacando(): medidas[1] = maxf(medidas[1], de_mas)
+		var paso: float = (c.m.global_position - previo[0]).length()
+		if paso > 1.5:
+			saltos[0] += 1
+			print("     salto de %.1f: dueño en %s, trabada %.1f" % [paso, str(j.global_position.snapped(Vector3.ONE * 0.1)), c._trabada])
+		camino[0] += paso
+		previo[0] = c.m.global_position)
+	peor = medidas[0]
+	hundida = medidas[1]
+	j.entrada = Vector2.ZERO
+	ok(camino[0] > 6.0 and peor < 5.5 and saltos[0] == 0, "lo sigue corriendo (anduvo %.1f, lo más lejos %.1f, saltos %d)" % [camino[0], peor, saltos[0]])
+	ok(hundida < 1.1, "pisa el suelo (%.2f)" % hundida)
+	ok((c.m.global_position - j.global_position).length() < 3.2, "se queda a su lado (%.1f)" % (c.m.global_position - j.global_position).length())
+	# pelea contra lo que él pelea
+	var o := _cercano()
+	ok(o != null, "hay con quién pelear")
+	if o == null: return
+	o.vida_max = 9000000.0
+	o.vida = 9000000.0
+	_junto_a(o)
+	var estados := {}
+	var antes_vida: float = o.vida
+	var dur := 60.0
+	golpes = {}
+	hechos = {}
+	var suyo := [0]
+	var cuenta := func(_o: Node, n: int) -> void: suyo[0] += n
+	j.golpe_dado.connect(cuenta)
+	var ratos := {}
+	await _segundos(dur, func(dt: float) -> void:
+		ratos[c._clip()] = snappedf(float(ratos.get(c._clip(), 0.0)) + dt, 0.01)
+		_pelea(o)
+		if is_instance_valid(o):
+			var e = o.get_node_or_null("Estados")
+			if e != null:
+				for k in e.activos: estados[k] = true
+			if o.vida < 1000000.0: o.vida = 9000000.0)
+	j.golpe_dado.disconnect(cuenta)
+	var suma := 0
+	for a in golpes: suma += golpes[a][1]
+	var fz: float = c.fuerza()
+	print("     fuerza %.0f · la mascota %.1f por segundo (%.1f %% de esa fuerza) · el dueño, solo con el básico, %.1f · golpes %s" % [fz, suma / dur, suma / dur / fz * 100.0, suyo[0] / dur, str(golpes)])
+	print("     empezó ", hechos, " · estados vistos ", estados.keys(), " · el monstruo ", o._estado if is_instance_valid(o) else "se fue", " · la mascota a ", snappedf((c.m.global_position - j.global_position).length(), 0.1))
+	print("     segundos en cada cosa ", ratos)
+	ok(suma > 0, "pega sola")
+	ok(golpes.has(str(d.basico.id)), "usa su ataque básico")
+	if id == "bastionte": await _tanque(c, o)
+	if id == "lumisan": await _sanador(c)
+	# el fuerte
+	c.carga = 1.0
+	c._quiere_fuerte = 0.0
+	var dijo: String = c.pide_fuerte()
+	golpes = {}
+	hechos = {}
+	await _segundos(6.0, func(_dt: float) -> void:
+		if j.vida > 0.0: j.vida = j.vida_max()
+		j.atacar())
+	ok(dijo == "" and hechos.has(str(d.fuerte.id)), "el ataque fuerte sale cuando se lo piden (%s) %s" % [d.fuerte.nombre, str(golpes.get(str(d.fuerte.id), []))])
+	ok(c.carga < 0.6, "y gasta la carga (%.2f)" % c.carga)
+	if c.carga >= 0.6: print("     clip %s · puede %s · mareada %.1f · presa %s a %.1f · guardada %s · trabada %.1f · dueño ko %s · a %.1f de él" % [c._clip(), c.m.puede_atacar(), c._mareada, str(c.presa), c._borde(c.presa) if c.presa != null else -1.0, c.guardada, c._trabada, j.ko, (c.m.global_position - j.global_position).length()])
+	# la guarda y la llama
+	ma.guarda_o_llama()
+	await _segundos(0.5)
+	ok(not is_instance_valid(ma.mia), "se guarda")
+	ma.guarda_o_llama()
+	await _segundos(1.0)
+	ok(is_instance_valid(ma.mia), "y vuelve")
+	c = ma.mia
+	# desmayo del dueño
+	j.poner_ko(true)
+	await _segundos(2.5)
+	var clip_ko: StringName = c._clip()
+	j.poner_ko(false)
+	j.vida = j.vida_max()
+	await _segundos(1.0)
+	ok(clip_ko in [&"tristeza", &"sorpresa"], "se pone triste si se desmaya (%s) y después %s" % [clip_ko, c._clip()])
+	# lejos: aparece a su lado
+	var p := LUGAR + Vector3(-70, 0, -40)
+	p.y = juego.mundo.superficie(Vector2i(p.x, p.z))
+	j.colocar(p)
+	await _segundos(0.6)
+	ok((c.m.global_position - j.global_position).length() < 4.0, "si se teletransporta, va con él")
+	p = LUGAR
+	p.y = juego.mundo.superficie(Vector2i(p.x, p.z))
+	j.colocar(p)
+	await _segundos(1.5)
+
+
+## Provoca a los que atacan a su dueño, aguanta por él, se cruza cuando le pegan fuerte y levanta la muralla.
+func _tanque(c: Node, o: Node3D) -> void:
+	var con: float = j.vida
+	j.recibir_danio(100, null)
+	var solo: float = con - j.vida
+	j.vida = j.vida_max()
+	con = j.vida
+	j.mascota = null
+	j.recibir_danio(100, null)
+	var sin: float = con - j.vida
+	j.mascota = c
+	j.vida = j.vida_max()
+	ok(absf(solo / sin - 0.85) < 0.06, "recibe su parte de los golpes (de %d le quedan %d)" % [sin, solo])
+	# provocar
+	_junto_a(o)
+	c._espera["provocacion"] = 0.0
+	c._entre = 0.0
+	var vio := [false, 0.0, false]
+	await _segundos(9.0, func(dt: float) -> void:
+		_pelea(o)
+		if is_instance_valid(o) and o.jugador == c._senuelo and c._senuelo != null:
+			vio[0] = true
+			vio[1] += dt)
+	ok(vio[0] and vio[1] > 1.0, "provoca al monstruo (lo tuvo encima %.1f s)" % vio[1])
+	c._aguanta = 0.0
+	await _segundos(5.0, func(_dt: float) -> void:
+		c._espera["provocacion"] = 5.0
+		if j.vida > 0.0: j.vida = j.vida_max())
+	ok(not is_instance_valid(o) or o.jugador == j, "y después vuelve con su dueño")
+	# le pegan fuerte: se cruza
+	c._espera["interceptar"] = 0.0
+	hechos = {}
+	var tuvo := [0.0]
+	for k in 10:
+		j.vida = j.vida_max()
+		if tuvo[0] == 0.0: j.recibir_danio(int(j.vida_max() * 0.35), o)
+		await _segundos(0.5, func(_dt: float) -> void:
+			var q: Estados = j.get_node_or_null("Estados")
+			if q != null: tuvo[0] = maxf(tuvo[0], q.escudo_resto))
+	var e: Estados = j.get_node_or_null("Estados")
+	ok(hechos.has("interceptar") and tuvo[0] > 0.0, "se cruza cuando le pegan fuerte y lo cubre (escudo %d) %s" % [tuvo[0], str(hechos)])
+	if e != null: e.escudo_resto = 0.0
+	# más de lo que aguanta: queda mareado y suelta a los que provocó
+	c._protege({"id": "provocacion", "radio": 6.0, "dura": 4.0, "aguante": 5})
+	c.aguanta_golpe(100000, o)
+	await _segundos(0.4)
+	ok(c._clip() == &"aturdido" and c._provocados.is_empty(), "si le pegan más de lo que aguanta, se marea (%s)" % c._clip())
+	await _segundos(4.0)
+	ok(c._mareada <= 0.0 and c._clip() != &"aturdido", "y se recupera (%s)" % c._clip())
+
+
+## Canta lo que hace falta: vida si le falta vida, maná si le falta maná.
+func _sanador(c: Node) -> void:
+	var lan = juego.lanzador
+	j.entrada = Vector2.ZERO
+	await _segundos(7.0, func(_dt: float) -> void: c._entre = 2.0)
+	for k in c._espera: c._espera[k] = 0.0
+	c._entre = 0.0
+	hechos = {}
+	j.vida = j.vida_max() * 0.5
+	var t0 := [j.vida, 0.0]
+	var reg: float = j.regenera_vida() if j.has_method("regenera_vida") else 0.0
+	await _segundos(7.5, func(_dt: float) -> void:
+		j._sin_danio = 0.0
+		if j.vida > t0[0] + 0.5: t0[1] += j.vida - t0[0]
+		j.vida = clampf(j.vida, j.vida_max() * 0.4, j.vida_max() * 0.7)
+		t0[0] = j.vida)
+	var curo: float = t0[1] / j.vida_max() * 100.0
+	ok(hechos.has("canto_verde") and curo > 8.0 and curo < 14.0, "canta por la vida: curó %.1f %% (%s, regenera %.1f)" % [curo, str(hechos), reg])
+	for k in c._espera: c._espera[k] = 0.0
+	c._entre = 0.0
+	hechos = {}
+	j.vida = j.vida_max()
+	lan.mana = lan.mana_max() * 0.3
+	await _segundos(7.5)
+	ok(hechos.has("canto_azul"), "canta por el maná: quedó en %.0f %% %s" % [lan.mana / lan.mana_max() * 100.0, str(hechos)])
+
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if not (ev is InputEventKey) or not ev.pressed or ev.echo: return
+	var k: int = ev.keycode
+	if k >= KEY_F1 and k <= KEY_F5: Red.mascota_elegir(TODAS[k - KEY_F1])
+	elif k == KEY_F6: Red.mascota_elegir("")
+	elif k == KEY_F7 and is_instance_valid(ma.mia): ma.mia.carga = 1.0
+	elif k == KEY_F9:
+		j.vida = j.vida_max() * 0.3
+		juego.lanzador.mana = juego.lanzador.mana_max() * 0.2
+	elif k == KEY_F10: j.poner_ko(not j.ko)

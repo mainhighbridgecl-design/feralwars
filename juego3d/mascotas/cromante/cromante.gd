@@ -59,6 +59,8 @@ var con_sonido := true
 var con_efectos := true
 ## La luciérnaga. Sin ella el prisma se queda sin luz.
 var con_chispa := true
+## Que cada elemento que usa le prenda su gema. Si es false, las prende el juego con prende().
+var gemas_solas := true
 ## El color que le chupa al enemigo con la lengua: un Color cualquiera (el del monstruo) o un nombre de colores.gd.
 var color_robado: Variant = &"hoja"
 ## De qué color queda cuando estornuda (&"" = al azar).
@@ -228,9 +230,8 @@ func _sucede(de: float, a: float) -> void:
 				&"golpe_recibido":
 					if _v.golpe_f < 0.5:
 						golpe_en(global_transform * Vector3(0, 0.62, 0.72))
-				&"gema_fuego": prende(&"fuego")
-				&"gema_hielo": prende(&"hielo")
-				&"gema_rayo": prende(&"rayo")
+				&"gema_fuego", &"gema_hielo", &"gema_rayo":
+					if gemas_solas: prende(StringName(str(e[1]).trim_prefix("gema_")))
 				&"gasta_gemas": apaga_gemas()
 				&"oculto": _oculto = true
 				&"visible": _oculto = false
@@ -501,6 +502,7 @@ func suena(nombre: StringName, volumen := 0.7, donde: Variant = null, tono := 1.
 	if s == null or not is_inside_tree() or not con_sonido:
 		return
 	var p := AudioStreamPlayer3D.new()
+	p.bus = &"Efectos"
 	p.stream = s
 	p.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
 	p.pitch_scale = tono
@@ -531,6 +533,7 @@ func _en_bucle(nombre: StringName, volumen: float) -> void:
 		s.loop_begin = 0
 		s.loop_end = int(s.get_length() * s.mix_rate)
 	_bucle = AudioStreamPlayer3D.new()
+	_bucle.bus = &"Efectos"
 	_bucle.stream = s
 	_bucle.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
 	_bucle.unit_size = 2.0

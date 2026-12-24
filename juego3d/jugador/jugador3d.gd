@@ -143,6 +143,7 @@ const REGENERA_EN_COMBATE := 0.5
 
 # habilidades y efectos de estado (juego3d/habilidades/): los escriben Lanzador y Estados
 var lanzador: Node = null         # Lanzador: maná, enfriamientos y mejoras activas
+var mascota: Node = null          # la que lo acompaña (juego3d/mascotas/companera.gd), o null
 var mult_estados := 1.0           # frenado
 var puede_mover_estados := true   # congelado, aturdido, derribado, enredado
 var puede_atacar_estados := true
@@ -1036,6 +1037,9 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 	var final := maxi(1, int(round(danio * (1.0 - red))))
 	if lanzador:
 		final = lanzador.repartir_cubierto(final)       # Cubrir aliado: su parte se la lleva el Pastor
+	if is_instance_valid(mascota):
+		final = mascota.cubre(final, de)                # Bastionte recibe su parte; las otras se enteran de quién fue
+	if lanzador:
 		if final >= vida and vida >= 1.0 and lanzador.usar_siete_vidas():
 			final = int(vida) - 1                          # Gato negro: Siete vidas
 	vida = maxf(0.0, vida - final)
@@ -1089,6 +1093,8 @@ func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejec
 	if not ejecuta and progreso != null:
 		var red := float(progreso.valores()["reduccion_golpes" if fisico else "reduccion_habilidades"])
 		final = maxi(1, int(round(danio * (1.0 - red * (1.0 - ignora)))))
+	if is_instance_valid(mascota):
+		final = mascota.cubre(final, de)
 	vida = maxf(1.0, vida - final)
 	_sin_danio = 0.0
 	Son.ef(sonido_voz("herido"), global_position + Vector3(0, 1, 0))

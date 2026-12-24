@@ -174,6 +174,7 @@ func suena(nombre: StringName, volumen := 0.7, donde: Variant = null, tono := 1.
 		_sonidos[nombre] = load(ruta) if ResourceLoader.exists(ruta) else null
 	if _sonidos[nombre] == null: return
 	var p := AudioStreamPlayer3D.new()
+	p.bus = &"Efectos"
 	p.stream = _sonidos[nombre]
 	p.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
 	p.pitch_scale = tono
