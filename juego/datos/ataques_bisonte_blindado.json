@@ -3,7 +3,7 @@
  "falta": [
   "cubre con aliados: el Muro protege a los monstruos que están detrás suyo (reciben 60 % menos durante 6 s); hoy nadie protege a otro",
   "provocado sobre el jugador: mientras dura el Bramido solo puede tener de blanco al bisonte; hoy ese estado no existe para jugadores",
-  "atraido desde lejos: que el Lazo de lana arrastre al jugador hasta él, y que se corte si alguien se cruza",
+  "atraido desde lejos: el estado ya existe; falta probar que el Lazo de lana arrastre desde 8 bloques y que el lazo dibujado se estire hasta el jugador",
   "deja en franja: la grieta del Rompesuelo frena a lo largo de una línea, no en un círculo",
   "choca: si la Embestida no encuentra a nadie y da con un muro o un árbol, juega Se_estrella y queda 2 s abierto",
   "lleva: la Topadora empuja al jugador con el escudo mientras corre",
