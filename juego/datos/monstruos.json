@@ -1202,7 +1202,7 @@
   },
   {
    "id": "lobo_alfa",
-   "nombre": "Lobo alfa",
+   "nombre": "Lobo feroz",
    "zona": "montana",
    "zonas": [
     "montana",
@@ -1212,14 +1212,13 @@
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 3.0,
-   "alto": 2.267,
-   "radio": 1.733,
-   "alcance": 2.63,
+   "alto": 3.66,
+   "radio": 0.9,
+   "alcance": 2.6,
    "enfriamiento": 2.0,
    "reaparece": 120,
-   "escala": 1.6,
-   "cuadros": true,
-   "especial": "aullido",
+   "impulso": 9.0,
+   "kit": "lobo_alfa",
    "vida": 5800,
    "ataque": 161,
    "exp": 2323

@@ -160,12 +160,19 @@ def zanco(u, x, z0, z1, apoyo, alto, sg):
     u %= 1.0
     if u < apoyo: k = u/apoyo; return mano((x, .115, mz(z0, z1, k)), (-sg, .05, .10), (0, -.10 - .30*k, 1), .10, 'R', polo=(.55, .45, -.90), pulgar=.1)
     k = (u - apoyo)/(1 - apoyo); q = k - .10*math.sin(TAU*k); y = .115 + alto*math.sin(math.pi*k**.9); return mano((x, y, mz(z1, z0, q)), (-sg, .05, .10), (0, -.95 + 1.35*k, .75), .30 + .30*math.sin(math.pi*k), 'R', polo=(.55, .45, -.90), pulgar=.3)
-def p_correr(t):
-    """Se acabó el caballero: corre en cuatro patas, con el hacha cruzada en los dientes y la capa volando. Merienda va feliz, con las orejas al viento."""
-    T = T_COR; u = t/T; a = TAU*u; e = math.sin(a + .4); p = GU(cadera=(0, -.345 + .085*math.sin(a + 1.9), -.18), giro=(47 + 9*e, 0, 0), torso=(27 - 17*e, 0, 0), cabeza=(-4 + 4*math.sin(a + 1.2), 0, 0), asoma=(.05, .06), hacB=1.0, boca=9, labio=(.8, .8), melena=.55, orejaD=(-34, 4, 0), orejaI=(-34, 4, 0), cola=(8 + 14*math.sin(a + 2.2), 5*math.sin(a), 12*math.sin(a + 3.0)), viento=7.5, tela=(.30, 70), parpadoD=.22, parpadoI=.22, veleta=20*math.sin(2*a), respira=.8*max(0, e))
-    p['pieD'][:] = pie_ciclo(u + .02, A_COR, .30, .36, 40, 10, .030, 6, 34); p['pieI'][:] = pie_ciclo(u + .13, A_COR, .30, .36, 40, 10, -.030, -6, 34)
-    p['pieD'][2] += .10; p['pieI'][2] += .10; p['manoD'][:] = zanco(u + .52, .330, 1.42, .56, .36, .34, 1); p['manoI'][:] = zanco(u + .64, -.330, 1.42, .56, .36, .34, -1)
+def galope(t, T, A, z0, z1, k=1.0):
+    """En cuatro patas, con el hacha cruzada en los dientes y la capa volando. A y z0-z1: cuánto alcanzan los pies y las manos; k: con cuánto brío."""
+    u = t/T; a = TAU*u; e = math.sin(a + .4); p = GU(cadera=(0, -.345 + .085*k*math.sin(a + 1.9), -.18), giro=(47 + 9*k*e, 0, 0), torso=(27 - 17*k*e, 0, 0), cabeza=(-4 + 4*math.sin(a + 1.2), 0, 0), asoma=(.05, .06), hacB=1.0, boca=9, labio=(.8, .8), melena=.55, orejaD=(-34, 4, 0), orejaI=(-34, 4, 0), cola=(8 + 14*math.sin(a + 2.2), 5*math.sin(a), 12*math.sin(a + 3.0)), viento=7.5*k, tela=(.30, 70), parpadoD=.22, parpadoI=.22, veleta=20*math.sin(2*a), respira=.8*max(0, e))
+    p['pieD'][:] = pie_ciclo(u + .02, A, .30*k, .36, 40, 10, .030, 6, 34); p['pieI'][:] = pie_ciclo(u + .13, A, .30*k, .36, 40, 10, -.030, -6, 34)
+    p['pieD'][2] += .10; p['pieI'][2] += .10; p['manoD'][:] = zanco(u + .52, .330, z0, z1, .36, .34*k, 1); p['manoI'][:] = zanco(u + .64, -.330, z0, z1, .36, .34*k, -1)
     mas(p, ovC=(-14 + 8*math.sin(a), 0, 0), ovT=(0, .018*math.sin(a + 2.4), .030), ovO=(52 + 16*math.sin(2*a), 52 + 16*math.sin(2*a + .8)), ovG=1.0); return p
+def p_correr(t):
+    """Se acabó el caballero: a todo galope. Merienda va feliz, con las orejas al viento."""
+    return galope(t, T_COR, A_COR, 1.42, .56)
+T_TRO = .66
+def p_trotar(t):
+    """El mismo galope, más corto: es el paso con que persigue en el juego (allá va a 3 bloques por segundo; el de la película, a 5,5)."""
+    return galope(t, T_TRO, .272, 1.257, .727, .68)
 T_AVA, A_AVA = 1.16, .21
 def p_avanzar(t):
     """Acecha: los pies van de a uno, la cabeza no se mueve y el hacha arrastra atrás."""
@@ -290,7 +297,7 @@ def clips(e, R):
     def T_(f, T):
         def g(t): e.tic = t; return f(t)
         return g
-    L = [('Idle_loop', T_IDLE, p_idle, None, 30, 'I'), ('Guardia_loop', T_GUA, p_guardia, None, 30, 'G'), ('Caminar_loop', T_CAM, p_caminar, None, 30, '-'), ('Correr_loop', T_COR, p_correr, None, 60, '-'), ('Avanzar_loop', T_AVA, p_avanzar, None, 30, '-'),
+    L = [('Idle_loop', T_IDLE, p_idle, None, 30, 'I'), ('Guardia_loop', T_GUA, p_guardia, None, 30, 'G'), ('Caminar_loop', T_CAM, p_caminar, None, 30, '-'), ('Correr_loop', T_COR, p_correr, None, 60, '-'), ('Trotar_loop', T_TRO, p_trotar, None, 60, '-'), ('Avanzar_loop', T_AVA, p_avanzar, None, 30, '-'),
          ('Toc_toc', T_TOC, _toc(), fx_toc, 30, II), ('Para_despues', T_DES, _despues(), fx_despues, 30, II), ('Cuento', T_CUE, _cuento(), fx_cuento, 30, II), ('Siesta', T_SIE, _siesta(), fx_siesta, 30, II), ('Harina', T_HAR, _harina(), fx_harina, 30, II), ('Rascarse', T_RAS, _rascar(), fx_rascar, 30, II), ('Olfatear', T_OLF, _olfatear(), fx_olfatear, 30, II), ('Palillo', T_PAL, _palillo(), fx_palillo, 30, II)]
     try: import lobo_feroz_pelea as K; L += K.clips()
     except ImportError: pass

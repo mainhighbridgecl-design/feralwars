@@ -6,7 +6,7 @@ extends Node3D
 ##   Arrastrar con el mouse = girar la cámara · rueda = acercar / alejar
 const VIDA := preload("res://juego3d/combate/vida_animal.gd")
 const LISTA := ["aguila_cumbres", "hiena_carronera", "armadillo_acorazado", "cangrejo_ermitano", "pantera_selva",
-	"lince_salvaje", "lobo_alfa", "jabali_bravo"]
+	"lince_salvaje", "jabali_bravo"]
 const POSES := ["quieto", "camina1", "camina2", "carga", "golpe", "especial"]
 
 var cam := Camera3D.new()

@@ -27,7 +27,8 @@ const TODOS := {
 	"ardilla_bellotera": [["resorterazo", "rafaga", "coletazo", "rueda", "lluvia", "aleta", "voltereta", "escudo", "caida"], 1.3],
 	"mapache": [["resorterazo", "rueda", "aleta", "lluvia"], 1.3],
 	"leon_alba": [["rugido", "mordida", "coletazo", "salto", "embestida", "lanzas", "mirada", "caida", "aparta"], 2.6],
-	"lince_salvaje": [["salto"], 4.5], "jabali_bravo": [["embestida"], 4.0], "lobo_alfa": [["aullido"], 3.0], "aguila_cumbres": [["picado"], 4.5],
+	"lobo_alfa": [["zarpazos", "comerte", "colmillos", "piedras", "oveja", "aullido", "furia", "soplare"], 2.8],
+	"lince_salvaje": [["salto"], 4.5], "jabali_bravo": [["embestida"], 4.0], "aguila_cumbres": [["picado"], 4.5],
 	"hiena_carronera": [["risa"], 3.0], "armadillo_acorazado": [["rodar"], 4.0], "cangrejo_ermitano": [["caparazon"], 2.5], "pantera_selva": [["acecho"], 5.0],
 	"cristaracnido": [["salto", "tiro"], 4.5], "golem_glaciar": [["embestida", "tiro"], 4.0], "vigia_sin_rostro": [["aullido", "tiro"], 4.0],
 	"ojo_abismo": [["aullido", "tiro"], 4.0], "golem_abismal": [["embestida", "tiro"], 4.0], "engendro_velo": [["salto", "tiro"], 4.5],
@@ -392,7 +393,8 @@ const SE_LLAMA := {
 	"lanzas": "Lanzas del alba", "mirada": "Mirada fulminante", "caida": "Caída del sol", "aullido": "Aullido", "picado": "Picada", "risa": "Risa",
 	"rodar": "Rodada", "caparazon": "Caparazón", "acecho": "Acecho", "caramb": "Carámbanos", "tela": "Telaraña", "llama": "Llama de almas",
 	"pena": "Pena", "fila": "Púas de hielo", "penasco": "Peñasco", "vacio": "Orbe de vacío", "rayo_sangre": "Rayo de sangre", "sello": "Sello", "garras": "Garras",
-	"manos": "Manos del abismo",
+	"manos": "Manos del abismo", "zarpazos": "Zarpazos", "comerte": "¡Para comerte mejor!", "colmillos": "Colmillos de hielo", "piedras": "Escupe las piedras",
+	"oveja": "Disfraz de oveja", "soplare": "¡Soplaré y soplaré!",
 }
 
 
@@ -727,7 +729,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon"}.get(id, "lluvia")
+	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())

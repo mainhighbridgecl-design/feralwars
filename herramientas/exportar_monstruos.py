@@ -70,6 +70,7 @@ CON_KIT = {
     "mapache": (1.15, 0.42, 9.0),                           # herramientas/mapache_juego.py (Mapache Chatarrero; lo mueve ardilla_bellotera.gd)
     "buho": (2.75, 0.6, 9.0, 2.1),                          # herramientas/buho_hechicero_juego.py (el Búho hechicero, primer élite)
     "cangrejo": (1.3, 0.45, 9.0),                           # herramientas/cangrejo_juego.py (Cangrejo boxeador)
+    "lobo_alfa": (3.66, 0.9, 9.0, 2.6),                     # herramientas/lobo_feroz_juego.py (el Lobo feroz; está en la lista de minijefes_monturas.py)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -126,10 +127,10 @@ CENTRO = [
     ("mapache_espectral", "Mapache espectral", "mapache", "c_sombra", 76, "minijefe", True, 2.4, 1.6, (0.75, 0.75, 1.25)),
 ]
 
-# Minijefes basados en las monturas (Lince salvaje, Lobo alfa, Jabalí bravo): sus modelos y cuadros de animación los
+# Minijefes basados en las monturas (Lince salvaje, Lobo feroz, Jabalí bravo): sus modelos y cuadros de animación los
 # hace herramientas/minijefes_monturas.py (este script solo escribe sus datos). "cuadros": tiene camina1/2, carga, golpe
 # y especial; "especial": su ataque especial (juego3d/combate/especial_animal.gd).
-ESPECIAL = {"lince_salvaje": "salto", "lobo_alfa": "aullido", "jabali_bravo": "embestida"}
+ESPECIAL = {"lince_salvaje": "salto", "jabali_bravo": "embestida"}
 
 # Criaturas facetadas con esqueleto y animaciones propias (modelos hechos con herramientas/prismas.py; este script solo escribe
 # sus datos). "kit" dice qué script las mueve y qué ataques tienen (KITS en juego3d/combate/monstruo3d.gd). Para que una
@@ -215,7 +216,11 @@ def main():
         d = {"id": mid, "nombre": nombre, "zona": zona, "zonas": [zona, EQUIVALENTE[zona]], "nivel": nivel,
              "rango": "minijefe", "agresivo": True, "velocidad": vel, "alto": round(alto, 3), "radio": round(radio, 3),
              "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 2.0, "reaparece": REAPARECE["minijefe"],
-             "escala": escala, "cuadros": True, "especial": ESPECIAL[mid]}
+             "escala": escala, "cuadros": True, "especial": ESPECIAL.get(mid)}
+        if mid in CON_KIT:                                   # ya no es el de cajas: ni poses, ni escala, ni el especial de antes
+            d["alto"], d["radio"], d["impulso"], d["alcance"] = CON_KIT[mid]
+            d["kit"] = mid
+            del d["escala"], d["cuadros"], d["especial"]
         d.update(stats(nivel, "minijefe"))
         datos.append(d)
     for (mid, nombre, base, zona, nivel, vel, escala, especial) in mn.NUEVOS:     # isla Nv 19–20; continente Nv 53–57

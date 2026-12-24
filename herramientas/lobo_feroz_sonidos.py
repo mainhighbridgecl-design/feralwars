@@ -5,6 +5,7 @@ Cinco sellos: la voz de caballero que se le quiebra en gruñido, la puerta («to
 mismas que mueven la boca) y el tercer soplido ruge.
 
 Uso: python3 herramientas/lobo_feroz_sonidos.py <carpeta de salida> [Clip ...]
+     python3 herramientas/lobo_feroz_sonidos.py --juego [nombre ...]      los que usa el juego: juego/audio/efectos/lobo_*.ogg y su volumen
 """
 import math, os, sys
 import numpy as np
@@ -190,8 +191,8 @@ def duraciones():
     for a in ('lobo_feroz_clips.py', 'lobo_feroz_pelea.py'):
         for n, T in re.findall(r"\('(\w+)', (T_\w+), ", open(os.path.join(AQUI, a), encoding='utf8').read()): D[n.replace('_loop', '')] = float(getattr(K, T, None) or getattr(lc, T))
     return D
-def hacer(n, D):
-    P = Pista(D[n] + COLA.get(n, 0), n in BUCLES); SONIDOS[n](P); P.x *= GANA.get(n, 1); x = P.x if n in SECO else SALA(P.x, *SALON.get(n, (.20, .9)))[:len(P.x)]
+def hacer(n, D, reloj=lambda t: t):
+    P = Pista(D[n] + COLA.get(n, 0), n in BUCLES, reloj); SONIDOS[n](P); P.x *= GANA.get(n, 1); x = P.x if n in SECO else SALA(P.x, *SALON.get(n, (.20, .9)))[:len(P.x)]
     if n not in BUCLES: k = N_(.10); x = x.copy(); x[-k:] *= np.linspace(1, 0, k)**1.5
     return np.tanh(x*1.05)*.92 if np.abs(x).max() > .80 else x
 
@@ -204,6 +205,21 @@ def rival(que, s=1):
     if que == 'Cae_tieso': return ef.mix(ef.golpe_seco(480, 200, .10, 1.0, 4200)*.75, ef.golpe_seco(170, 64, .16, .9, 1800)*.8, nieve(.45, 1.0, s), pajas(.5, 1.0, s), retarda(ef.golpe_seco(560, 260, .05, .8, 4200)*.30, .24))
 RIVAL = ('Golpe_paja', 'Arrastra', 'Vuela', 'Clavado', 'Cae_tieso')
 
+# ------------------------------------------------------------------ los del juego
+def para_el_juego(solo=None):
+    """juego/audio/efectos/lobo_*.ogg. Los relojes son los de plan y dura_aviso en juego3d/combate/lobo_feroz.gd."""
+    from sonidos_juego import golpe_en, preparado, a, corto, guarda
+    D = duraciones(); h = lambda n, r=lambda t: t: (lambda: hacer(n, D, r)); G = .5775
+    duele = lambda sem, f: (lambda: corto(.46, (0, ef.golpe_seco(210, 70, .12, 1.2, 3400), .50), (.01, uf(1.0, f, sem, .26), 1.0), (.03, capa(.24, .8, sem), .6), (.10, cencerro(.45, sem), .7)))
+    guarda({'lobo_hachazo': (h('Hachazo', golpe_en(K.G_HAC, G)), 'golpe'), 'lobo_barrido': (h('Barrido', golpe_en(K.G_BAR, G)), 'golpe'),
+            'lobo_zarpazos': (h('Zarpazos', preparado(0, .30, .45)), 'ataque'), 'lobo_comerte': (h('Comerte', preparado(1.20, 1.74, .58)), 'ataque'), 'lobo_colmillos': (h('Colmillos', preparado(.95, 1.38, .75)), 'ataque'),
+            'lobo_piedras': (h('Piedras'), 'ataque'), 'lobo_oveja': (h('Oveja', preparado(1.70, 2.12, .55)), 'ataque'), 'lobo_manada': (h('Aullido'), 'ataque'), 'lobo_furia': (h('Furia'), 'grande'), 'lobo_soplare': (h('Soplare'), 'grande'),
+            'lobo_alerta': (h('Alerta', a(1.2)), 'sorpresa'), 'lobo_aparece': (h('Aparecer', a(1.2)), 'entrada'), 'lobo_victoria': (h('Victoria'), 'gana'), 'lobo_descansa': (h('Descansar'), 'burla'), 'lobo_muere': (h('Muerte', a(1.12)), 'muere'),
+            **{'lobo_' + k: (h(n), 'gracia') for k, n in (('olfatea', 'Olfatear'), ('toc', 'Toc_toc'), ('despues', 'Para_despues'), ('rasca', 'Rascarse'), ('harina', 'Harina'), ('palillo', 'Palillo'), ('cuento', 'Cuento'), ('siesta', 'Siesta'))},
+            'lobo_herido_1': (duele(4, 112), 'herido'), 'lobo_herido_2': (duele(5, 100), 'herido'), 'lobo_herido_3': (duele(6, 124), 'herido'),
+            'lobo_paso': (lambda: corto(.62, (0, paso_n(1.0, 6, 1.2), .9), (.075, paso_n(.9, 7, 1.2), .8), (.34, paso_n(1.0, 8, 1.2), .9), (.42, paso_n(.9, 9, 1.2), .8), (.24, cencerro(.30, 5), .6)), 'paso')}, solo)
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--juego': para_el_juego(sys.argv[2:]); sys.exit()
     sal = sys.argv[1]; os.makedirs(sal, exist_ok=True); D = duraciones()
     for n in (sys.argv[2:] or [*SONIDOS, *RIVAL]): x = np.tanh(rival(n)*.8) if n in RIVAL else hacer(n, D); escribir(x, os.path.join(sal, n + '.wav')); print(f'{n:16s} {len(x)/SR:5.2f} s  pico {np.abs(x).max():.2f}')
