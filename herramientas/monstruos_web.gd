@@ -4,11 +4,13 @@ extends SceneTree
 ## los jefes, igual que en el juego (juego3d/combate/monstruo3d.gd).
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s herramientas/monstruos_web.gd                     (todos)
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s herramientas/monstruos_web.gd -- raton_ladron     (solo esos)
+## Con CARPETA=jefes ALTO=420 delante, los de la portada (servidor/web/img/jefes/: solo los que ya están ahí).
 
 const TAM := 512
-const SALIDA := "res://servidor/web/img/monstruos"
+const SALIDA := "res://servidor/web/img/"
 ## Los que parados no se lucen (el cangrejo se tapa la cara con los guantes; su maestro los esconde en la espalda): [animación, segundo, giro]
-const POSES := {"cangrejo": ["Te_vio", 0.40, -0.42], "cangrejo_gigante": ["Guardia_una", 0.6, -0.5],
+const POSES := {"cangrejo": ["Te_vio", 0.40, -0.42], "cangrejo_gigante": ["Guardia_una", 0.6, -0.5], "pulpo": ["Idle", 2.3, -0.35],
+		"cabra_montes": ["Idle", 1.5, -0.5],   # en 0,6 s de su Idle parpadea
 		"lince_salvaje": ["Te_vio", 1.0, -0.45], "halcon_piloto": ["Idle", 1.8, -0.45]}
 
 
@@ -17,7 +19,9 @@ func _initialize() -> void:
 
 
 func correr() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SALIDA))
+	var carpeta := SALIDA + (OS.get_environment("CARPETA") if OS.get_environment("CARPETA") != "" else "monstruos")
+	var hasta := int(OS.get_environment("ALTO")) if OS.get_environment("ALTO") != "" else 320
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(carpeta))
 	var d = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json"))
 	var vp := SubViewport.new()
 	vp.size = Vector2i(TAM, TAM)
@@ -85,9 +89,9 @@ func correr() -> void:
 		var usado := img.get_used_rect()
 		if usado.size.x > 0:
 			img = img.get_region(usado.grow(6).intersection(Rect2i(Vector2i.ZERO, img.get_size())))
-		var alto := mini(320, img.get_height())
+		var alto := mini(hasta, img.get_height())
 		img.resize(int(img.get_width() * float(alto) / img.get_height()), alto, Image.INTERPOLATE_LANCZOS)
-		img.save_webp(ProjectSettings.globalize_path(SALIDA.path_join(str(m["id"]) + ".webp")), true, 0.9)
+		img.save_webp(ProjectSettings.globalize_path(carpeta.path_join(str(m["id"]) + ".webp")), true, 0.9)
 		print("[monstruo] ", m["id"])
 		raiz.queue_free()
 		await process_frame

@@ -68,6 +68,7 @@ def caras_vistas(m, fuera=(), cada=.30, n_lados=26, W=440, siempre=()):
     for nombre, dur, pose, _ in m.clips:
         for t in np.linspace(0, dur, max(2, int(round(dur/cada)) + 1)):
             M = mundo(m, pose(float(t))); A = np.array([M[n][0] for n in nom]); o = np.array([M[n][1] for n in nom]); T = np.einsum('nij,nkj->nki', A[cu], P) + o[cu][:, None]; ve = np.abs(A[cu]).max((1, 2)) > .02          # lo escondido no tapa a nadie
+            if not ve.any(): continue                                                    # está todo escondido (adentro del huevo)
             q = T[ve].astype(np.float32); c = ((q.min((0, 1)) + q.max((0, 1)))/2).astype(np.float32); e = float(np.linalg.norm(q - c, axis=2).max())*1.02; s = V[ve].copy(); g += 1
             a = g*.7; R = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]); d = np.ascontiguousarray((D.reshape(-1, 3) @ R.T).reshape(-1, 9).astype(np.float32)); q = np.ascontiguousarray(q)
             L.mirar(len(q), q.ctypes.data, len(d), d.ctypes.data, c.ctypes.data, e, W, s.ctypes.data); V[ve] = s

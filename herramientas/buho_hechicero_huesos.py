@@ -35,7 +35,7 @@ def extras(R):
         def base(r, d0, d1, b, fan=0.0):
             f = r - c0; f[1] = 0; f = uni(f); c = uni(-Y1 + f*.17 + atr*.05) if d0 is None else d0; d = hacia(c, d1, ab) if ab > .001 else c
             if abs(ab) < .999 and fan: d = uni(d + b*math.tan(math.radians(fan))*(1 - ab)*(1 - abs(np.dot(d, b))))
-            q = np.cross(d, b); m_ = float(np.linalg.norm(q)); n = sg*q - f*max(0, 1 - m_*1.7)*.9; return d, uni(n - d*np.dot(n, d))
+            q = cruz(d, b); m_ = float(np.linalg.norm(q)); n = sg*q - f*max(0, 1 - m_*1.7)*.9; return d, uni(n - d*np.dot(n, d))
         for n, tipo, i, hue in R.ALA[l]:
             r = pos[hue] + W[hue] @ (P[n] - P[hue])
             if tipo == 'T': d, nn = base(r, None, hacia(tr, -bT, .11 - .05*i), bT, -4 + 2*i)
@@ -55,9 +55,9 @@ def extras(R):
         for l, sg in (('D', 1), ('I', -1)): ala(e, l, sg, p, poner, o, W, pos)
         # el bastón: gira en la mano para que la pluma muestre su cara; con «libre» flota solo donde se le pide
         A = W['ManoD'] @ eje_giro(e.ma['D']['n'], math.radians(v('arma'))); a0, b0 = e.ma['D']['a'], Z_; ej, bw = A @ a0, A @ b0; dc = W[e.raiz] @ uni(p['cara_b']); dc = dc - ej*np.dot(dc, ej)
-        if np.linalg.norm(dc) > .12: g = math.atan2(np.dot(np.cross(bw, dc), ej), np.dot(bw, dc)); e.g_b = g if e.g_b is None else e.g_b + ((g - e.g_b + math.pi) % TAU - math.pi)*.14
+        if np.linalg.norm(dc) > .12: g = math.atan2(np.dot(cruz(bw, dc), ej), np.dot(bw, dc)); e.g_b = g if e.g_b is None else e.g_b + ((g - e.g_b + math.pi) % TAU - math.pi)*.14
         g = (e.g_b or 0.0) + math.radians(v('rueda')); poner('Baston', eje_giro(e.ma['D']['n'], math.radians(v('arma'))) @ eje_giro(a0, g), e=v('tamB')); k = v('libre')
-        if k > .001: R0 = I3 if v('mundo') > .5 else W[e.raiz]; ax = uni(R0 @ np.array(p['libre'][4:7], float)); q = np.cross(ax, R0 @ uni(p['cara_b'])); R1 = M_(ax, np.cross(R0 @ uni(p['cara_b']), ax)) @ M_(a0, np.cross(Z_, a0)).T @ eje_giro(a0, math.radians(v('rueda'))); e.suelto('Baston', mz(pos['Baston'], (0 if v('mundo') > .5 else pos[e.raiz]) + R0 @ np.array(p['libre'][1:4], float), k), mezcla_giro(W['Baston'], R1, k), o, W, pos)
+        if k > .001: R0 = I3 if v('mundo') > .5 else W[e.raiz]; ax = uni(R0 @ np.array(p['libre'][4:7], float)); q = cruz(ax, R0 @ uni(p['cara_b'])); R1 = M_(ax, cruz(R0 @ uni(p['cara_b']), ax)) @ M_(a0, cruz(Z_, a0)).T @ eje_giro(a0, math.radians(v('rueda'))); e.suelto('Baston', mz(pos['Baston'], (0 if v('mundo') > .5 else pos[e.raiz]) + R0 @ np.array(p['libre'][1:4], float), k), mezcla_giro(W['Baston'], R1, k), o, W, pos)
         poner('Perla', giro(x=12, y=v('perla', 1), z=8), (0, 0, .012*math.sin(math.radians(v('perla', 1)))), max(.002, v('perla')))
         for n in e.m.orden:                                       # lo demás va quieto en su madre: después lo mueven los resortes
             if n not in W and e.m.piezas[n]['escala'] > .5 and e.padre[n] in W: poner(n)

@@ -137,7 +137,10 @@ func _mundo_real() -> void:
 	arena = load("res://juego3d/mundo/mundo_zonas.gd").new()
 	add_child(arena)
 	var k := maxi(1, int(OS.get_environment("LUGAR")))
-	for p in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json")).monstruos:
+	var puntos := []
+	for f in ["res://juego/datos/mundo/indice.json", "res://juego/datos/campamentos.json"]:
+		puntos += JSON.parse_string(FileAccess.get_file_as_string(f)).monstruos
+	for p in puntos:
 		if p.tipo == quien:
 			centro = Vector3(p.x, 0, p.z)
 			k -= 1

@@ -1,6 +1,6 @@
 extends Node3D
-## Prueba de los minijefes de las monturas (lobo alfa y jabalí bravo; el lince es ahora el Lince Comando, ver tecnicas.gd) en un prado plano:
-## caminan con sus poses, atacan (pose de carga y golpe) y hacen su especial (salto, aullido, embestida).
+## Prueba del minijefe que sigue siendo de cuadritos (jabalí bravo) en un prado plano: camina con sus poses, ataca (pose de carga y
+## golpe) y hace su especial (embestida). El lobo y el lince ya son otros: pruebas/lobo_feroz.tscn y pruebas/tecnicas.tscn.
 ## Con FOTOGRAMAS=<carpeta> guarda cuadros PNG para mirar la animación.
 ## xvfb-run godot --path . --fixed-fps 30 res://pruebas/minijefes.tscn
 const Actor := preload("res://juego3d/jugador/jugador3d.tscn")
@@ -55,13 +55,13 @@ func _ready() -> void:
 	var fichas := {}
 	for f in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos:
 		fichas[f.id] = f
-	for id in ["lobo_alfa", "jabali_bravo"]:
+	for id in ["jabali_bravo"]:
 		await _probar(fichas[id])
 	if fallos > 0:
 		print("FALLARON %d comprobaciones" % fallos)
 		get_tree().quit(1)
 		return
-	print("OK minijefes: poses al caminar, carga y golpe, aullido con furia y embestida")
+	print("OK minijefes: poses al caminar, carga y golpe, y embestida")
 	get_tree().quit()
 
 
@@ -148,33 +148,21 @@ func _probar(d: Dictionary) -> void:
 	m._especial._enfriamiento = 0.0
 	m._enfriamiento = 2.0
 	m.global_position = Vector3.ZERO
-	match str(d.especial):
-		"aullido":
-			m.vida = m.vida_max * 0.5
-			actor.colocar(Vector3(0, 0, 4.0))
-		_:
-			actor.colocar(Vector3(0, 0, 6.0))
+	actor.colocar(Vector3(0, 0, 6.0))
 	var inicio := m.global_position
 	var lejos := 0.0
 	var empezo := false
-	var frenado := false
 	vida0 = actor.vida
 	for k in 75:
-		_mirar(m, 0.0 if d.especial != "aullido" else 0.6, 9.5, 3.4)
+		_mirar(m, 0.0, 9.5, 3.4)
 		await _foto("%s: %s" % [d.nombre, d.especial])
 		empezo = empezo or m._especial.ocupado()
-		frenado = frenado or Estados.de(actor).tiene("frenado")
 		if m._especial.ocupado():                 # solo lo que avanza el especial (después vuelve a perseguir)
 			lejos = maxf(lejos, Vector2(m.global_position.x - inicio.x, m.global_position.z - inicio.z).length())
 	_ok(empezo, "no hizo su especial")
 	_ok(actor.vida < vida0, "el especial no hizo daño")
 	var tope := float(d.velocidad) * 1.8 + 0.45
-	match str(d.especial):
-		"salto", "embestida":
-			_ok(lejos > 2.0 and lejos <= tope, "desplazamiento del especial fuera de rango: %.2f" % lejos)
-		"aullido":
-			_ok(m.mult_furia > 1.0, "el lobo no entró en furia")
-			_ok(frenado, "el aullido no frenó")
+	_ok(lejos > 2.0 and lejos <= tope, "desplazamiento del especial fuera de rango: %.2f" % lejos)
 	print("%s: %s ok (se movió %.2f de %.2f permitidos)" % [d.id, d.especial, lejos, tope])
 	prado.queue_free()
 	await get_tree().process_frame

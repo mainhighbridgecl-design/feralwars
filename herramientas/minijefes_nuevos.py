@@ -851,7 +851,9 @@ def exportar():
         fn, peludo, piel, pestana = ANIMALES[base]
         rigs = {pose: rig(partes_de(base, pose), peludo, piel, pestana) for pose in CUADROS}
         exportar_rig(mid, rigs)
-    for mid, nombre, base, *_ in mj.MINIJEFES:                  # el lince, el lobo y el jabalí, ahora en partes
+    for mid, nombre, base, *_ in mj.MINIJEFES:                  # el lince y el jabalí, ahora en partes (el lobo ya es otro: lobo_feroz_juego.py)
+        if mid in mj.FACETADOS:
+            continue
         rigs = {pose: salvaje_rig(base, pose) for pose in CUADROS}
         exportar_rig(mid, rigs)
 

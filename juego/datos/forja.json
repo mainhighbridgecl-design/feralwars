@@ -20786,7 +20786,7 @@
    "id": "carta_erizo",
    "tipo": "carta",
    "monstruo": "erizo",
-   "nombre": "Carta de Erizo",
+   "nombre": "Carta de Erizo espadachín",
    "tramo": 1,
    "nivel": 6,
    "rango": "normal",
@@ -20889,7 +20889,7 @@
    "id": "carta_gallo_bravo",
    "tipo": "carta",
    "monstruo": "gallo_bravo",
-   "nombre": "Carta de Gallo bravo",
+   "nombre": "Carta de Gallo espartano",
    "tramo": 2,
    "nivel": 15,
    "rango": "minijefe",
@@ -20983,7 +20983,7 @@
    "id": "carta_pulpo",
    "tipo": "carta",
    "monstruo": "pulpo",
-   "nombre": "Carta de Pulpo",
+   "nombre": "Carta de Pulpo vanidoso",
    "tramo": 2,
    "nivel": 17,
    "rango": "jefe",
@@ -21023,7 +21023,7 @@
    "id": "carta_cabra_montes",
    "tipo": "carta",
    "monstruo": "cabra_montes",
-   "nombre": "Carta de Cabra montés",
+   "nombre": "Carta de Cabra montañista",
    "tramo": 2,
    "nivel": 17,
    "rango": "normal",
@@ -21039,7 +21039,7 @@
    "id": "carta_cocodrilo",
    "tipo": "carta",
    "monstruo": "cocodrilo",
-   "nombre": "Carta de Cocodrilo",
+   "nombre": "Carta de Cocodrilo tirano",
    "tramo": 2,
    "nivel": 19,
    "rango": "jefe",
@@ -21060,7 +21060,7 @@
    "id": "carta_lobo_alfa",
    "tipo": "carta",
    "monstruo": "lobo_alfa",
-   "nombre": "Carta de Lobo alfa",
+   "nombre": "Carta de Lobo feroz",
    "tramo": 2,
    "nivel": 19,
    "rango": "minijefe",
@@ -21174,7 +21174,7 @@
    "id": "carta_murcielago",
    "tipo": "carta",
    "monstruo": "murcielago",
-   "nombre": "Carta de Murciélago",
+   "nombre": "Carta de Murciélago dramático",
    "tramo": 2,
    "nivel": 19,
    "rango": "normal",
@@ -21781,13 +21781,13 @@
   },
   {
    "id": "mon_cresta_gallo",
-   "nombre": "Cresta de Gallo bravo",
+   "nombre": "Cresta de Gallo espartano",
    "tipo": "material",
    "clase": "montura",
    "monstruo": "gallo_bravo",
    "tramo": 2,
    "color": "#e2513f",
-   "texto": "Material de montura. Lo suelta Gallo bravo."
+   "texto": "Material de montura. Lo suelta Gallo espartano."
   },
   {
    "id": "mon_tinta_pulpo",
@@ -21797,7 +21797,7 @@
    "monstruo": "pulpo",
    "tramo": 2,
    "color": "#7a5cc2",
-   "texto": "Material de montura. Lo suelta Pulpo."
+   "texto": "Material de montura. Lo suelta Pulpo vanidoso."
   },
   {
    "id": "mon_escama_cocodrilo",
@@ -21807,7 +21807,7 @@
    "monstruo": "cocodrilo",
    "tramo": 2,
    "color": "#5f8f45",
-   "texto": "Material de montura. Lo suelta Cocodrilo."
+   "texto": "Material de montura. Lo suelta Cocodrilo tirano."
   },
   {
    "id": "mon_escama_esmeralda",

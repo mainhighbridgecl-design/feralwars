@@ -57,8 +57,9 @@ GLOW = {OJO_LINCE, OJO_LOBO, OJO_JABALI}
 MINIJEFES = [
     ("lince_salvaje", "Lince salvaje", "lince", "bosque", 12, 3.2, 1.55),
     ("jabali_bravo", "Jabalí bravo", "jabali", "pantano", 18, 2.6, 1.7),
-    ("lobo_alfa", "Lobo alfa", "lobo", "montana", 19, 3.0, 1.6),
+    ("lobo_alfa", "Lobo feroz", "lobo", "montana", 19, 3.0, 1.6),
 ]
+FACETADOS = {"lobo_alfa"}        # ya tienen modelo y animaciones propias (lobo_feroz_juego.py): de acá salen sus datos, pero no se vuelven a escribir de cajas
 
 
 # ------------------------------------------------------------------ piezas y poses
@@ -457,6 +458,8 @@ def exportar():
     ex = hd.ex
     hd.GLOW |= GLOW
     for mid, nombre, base, *_ in MINIJEFES:
+        if mid in FACETADOS:
+            continue
         quieto = cuadro(base, "quieto").v
         _v, centro = hd.normalizar(quieto)
         y0 = min(k[1] for k in quieto)

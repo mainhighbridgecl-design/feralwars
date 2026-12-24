@@ -1,136 +1,68 @@
-"""Quita triángulos de una malla cuidando su forma, sin instalar nada: lo usa prismas.py cuando no está meshoptimizer.
+"""Simplificador de mallas propio, para aligerar modelos sin instalar nada (solo hace falta gcc, como en aligerar.py).
 
-Cada vértice junta los planos de las caras que lo tocan; se juntan de a dos los vértices que menos se apartan de esos planos (cuádricas de Garland y
-Heckbert) hasta el error pedido, que es una distancia en las medidas de la malla. Las orillas y los bordes entre dos colores también son planos:
-así una boina no pierde el borde ni un ojo se mancha con el color de al lado. Una cara no puede darse vuelta.
+    import simplifica; simplifica.usar()          # si no está meshoptimizer, prismas.py usa este en su lugar
 
-    simplificar([(vértices, caras, zonas), ...], total)  ->  [(triángulos (k, 3, 3), zona de cada uno), ...]
+Junta puntos vecinos de a uno, siempre el que menos se nota (métrica cuadrática de error), hasta el error pedido en bloques. Respeta los bordes
+(ahí cambia el color o la pieza), no da vuelta caras y no inventa puntos: los que quedan son de los originales.
 """
-import heapq, math, os
-from multiprocessing import get_context
+import ctypes, hashlib, os, subprocess, sys, tempfile, types
+import numpy as np
+
+_C = r'''
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+typedef struct { double a00,a11,a22,a10,a20,a21,b0,b1,b2,c,w; } Q;
+typedef struct { unsigned a,b; float e; } E;
+static void plano(Q*q,double x,double y,double z,double d,double w){ q->a00+=w*x*x; q->a11+=w*y*y; q->a22+=w*z*z; q->a10+=w*x*y; q->a20+=w*x*z; q->a21+=w*y*z; q->b0+=w*x*d; q->b1+=w*y*d; q->b2+=w*z*d; q->c+=w*d*d; q->w+=w; }
+static void suma(Q*q,const Q*r){ double*x=(double*)q; const double*y=(const double*)r; for(int i=0;i<11;i++) x[i]+=y[i]; }
+static double error(const Q*q,const float*v){ double x=v[0],y=v[1],z=v[2]; double r=q->a00*x*x+q->a11*y*y+q->a22*z*z+2*(q->a10*x*y+q->a20*x*z+q->a21*y*z)+2*(q->b0*x+q->b1*y+q->b2*z)+q->c; return q->w>0?fabs(r)/q->w:0; }
+static void normal(const float*a,const float*b,const float*c,double*n){ double x1=b[0]-a[0],y1=b[1]-a[1],z1=b[2]-a[2],x2=c[0]-a[0],y2=c[1]-a[1],z2=c[2]-a[2]; n[0]=y1*z2-z1*y2; n[1]=z1*x2-x1*z2; n[2]=x1*y2-y1*x2; }
+static int cmp(const void*x,const void*y){ float a=((const E*)x)->e,b=((const E*)y)->e; return a<b?-1:a>b; }
+/* I: n índices (se reescribe); P: nv*3; limite: error máximo; devuelve cuántos índices quedan */
+int simplificar(unsigned*I,int n,const float*P,int nv,float limite){
+  Q*q=calloc(nv,sizeof(Q)); double lim2=(double)limite*limite; unsigned*ini=malloc((nv+1)*4),*ady=malloc((n+1)*4),*a_=malloc(nv*4); unsigned char*borde=malloc(nv),*tocado=malloc(nv); unsigned*sig=malloc(nv*4),*ant=malloc(nv*4); E*ed=malloc(sizeof(E)*(n+1)); int primera=1;
+  for(;;){
+    memset(ini,0,(nv+1)*4); for(int i=0;i<n;i++) ini[I[i]+1]++; for(int v=0;v<nv;v++) ini[v+1]+=ini[v]; unsigned*pos=malloc(nv*4); memcpy(pos,ini,nv*4); for(int i=0;i<n;i++) ady[pos[I[i]]++]=i; free(pos);
+    /* bordes: la arista a->b que no tiene su b->a. 0 = adentro, 1 = en un borde simple, 2 = esquina (no se mueve) */
+    memset(borde,0,nv); for(int v=0;v<nv;v++) sig[v]=ant[v]=~0u;
+    for(int i=0;i<n;i++){ unsigned a=I[i],b=I[i%3==2?i-2:i+1]; int hay=0; for(unsigned k=ini[b];k<ini[b+1]&&!hay;k++){ unsigned j=ady[k]; hay=I[j%3==2?j-2:j+1]==a; }
+      if(!hay){ borde[a]=(borde[a]&&sig[a]!=~0u)?2:(borde[a]==2?2:1); borde[b]=(borde[b]&&ant[b]!=~0u)?2:(borde[b]==2?2:1); if(sig[a]==~0u) sig[a]=b; if(ant[b]==~0u) ant[b]=a;
+        if(primera){ const float*x=P+a*3,*y=P+b*3; double u[3]={y[0]-x[0],y[1]-x[1],y[2]-x[2]},l=sqrt(u[0]*u[0]+u[1]*u[1]+u[2]*u[2]); if(l>1e-12){ int t=i-i%3; double m[3]; normal(P+I[t]*3,P+I[t+1]*3,P+I[t+2]*3,m); double c[3]={u[1]*m[2]-u[2]*m[1],u[2]*m[0]-u[0]*m[2],u[0]*m[1]-u[1]*m[0]},k=sqrt(c[0]*c[0]+c[1]*c[1]+c[2]*c[2]); if(k>1e-16){ for(int j=0;j<3;j++) c[j]/=k; double d=-(c[0]*x[0]+c[1]*x[1]+c[2]*x[2]); Q e; memset(&e,0,sizeof e); plano(&e,c[0],c[1],c[2],d,l*l*4); e.w*=.25; suma(q+a,&e); suma(q+b,&e); } } } } }
+    if(primera){ for(int t=0;t<n;t+=3){ double m[3]; const float*x=P+I[t]*3; normal(x,P+I[t+1]*3,P+I[t+2]*3,m); double k=sqrt(m[0]*m[0]+m[1]*m[1]+m[2]*m[2]); if(k<1e-16) continue; for(int j=0;j<3;j++) m[j]/=k; Q e; memset(&e,0,sizeof e); plano(&e,m[0],m[1],m[2],-(m[0]*x[0]+m[1]*x[1]+m[2]*x[2]),k*.5); for(int j=0;j<3;j++) suma(q+I[t+j],&e); } primera=0; }
+    int ne=0; for(int i=0;i<n;i++){ unsigned a=I[i],b=I[i%3==2?i-2:i+1]; int en_borde=(sig[a]==b||ant[a]==b||sig[b]==a||ant[b]==a); if(a>b&&!en_borde){ int hay=0; for(unsigned k=ini[b];k<ini[b+1]&&!hay;k++){ unsigned j=ady[k]; hay=I[j%3==2?j-2:j+1]==a; } if(hay) continue; }
+      int va=borde[a]==0||(borde[a]==1&&en_borde&&(sig[a]==b||ant[a]==b)),vb=borde[b]==0||(borde[b]==1&&en_borde&&(sig[b]==a||ant[b]==a)); if(!va&&!vb) continue; double ea=va?error(q+a,P+b*3):1e30,eb=vb?error(q+b,P+a*3):1e30; E x; if(ea<=eb){ x.a=a; x.b=b; x.e=ea; } else { x.a=b; x.b=a; x.e=eb; } if(x.e<=lim2) ed[ne++]=x; }
+    if(!ne) break; qsort(ed,ne,sizeof(E),cmp); for(int v=0;v<nv;v++) a_[v]=v; memset(tocado,0,nv); int hechos=0; float corte=ed[ne/3].e*1.5f+1e-14f;
+    for(int i=0;i<ne;i++){ unsigned a=ed[i].a,b=ed[i].b; if(ed[i].e>corte&&hechos) break; if(tocado[a]||tocado[b]) continue; int mal=0;
+      for(unsigned k=ini[a];k<ini[a+1]&&!mal;k++){ unsigned j=ady[k],t=j-j%3,x=a_[I[t+(j%3+1)%3]],y=a_[I[t+(j%3+2)%3]]; if(x==b||y==b||x==y) continue; double m[3],o[3]; normal(P+a*3,P+x*3,P+y*3,m); normal(P+b*3,P+x*3,P+y*3,o); double d=m[0]*o[0]+m[1]*o[1]+m[2]*o[2],l=sqrt((m[0]*m[0]+m[1]*m[1]+m[2]*m[2])*(o[0]*o[0]+o[1]*o[1]+o[2]*o[2])); mal=d<=.25*l; }
+      if(mal) continue; a_[a]=b; suma(q+b,q+a); tocado[a]=tocado[b]=1; hechos++; }
+    if(!hechos) break; int m=0; for(int t=0;t<n;t+=3){ unsigned a=a_[I[t]],b=a_[I[t+1]],c=a_[I[t+2]]; if(a!=b&&b!=c&&a!=c){ I[m]=a; I[m+1]=b; I[m+2]=c; m+=3; } } n=m; if(!n) break;
+  }
+  free(q); free(ini); free(ady); free(a_); free(borde); free(tocado); free(sig); free(ant); free(ed); return n; }
+'''
 
 
-def _plano(q, a, b, c, d, w):
-    q[0] += w*a*a; q[1] += w*a*b; q[2] += w*a*c; q[3] += w*a*d; q[4] += w*b*b; q[5] += w*b*c; q[6] += w*b*d; q[7] += w*c*c; q[8] += w*c*d; q[9] += w*d*d; q[10] += w
+def _lib():
+    f = os.path.join(tempfile.gettempdir(), 'simplifica_' + hashlib.md5(_C.encode()).hexdigest()[:10])
+    if not os.path.exists(f + '.so'):
+        open(f + '.c', 'w').write(_C); t = f'{f}.{os.getpid()}.so'; subprocess.run(['gcc', '-O2', '-shared', '-fPIC', '-o', t, f + '.c', '-lm'], check=True); os.replace(t, f + '.so')
+    L = ctypes.CDLL(f + '.so'); p, i = ctypes.c_void_p, ctypes.c_int; L.simplificar.argtypes = [p, i, p, i, ctypes.c_float]; L.simplificar.restype = i; return L
+
+SIMPLIFY_ERROR_ABSOLUTE = 4
+def simplify(destino, indices, puntos, target_index_count=0, target_error=.01, options=0):
+    """La misma llamada que hace prismas.py con meshoptimizer: escribe en `destino` y devuelve cuántos índices quedaron."""
+    P = np.ascontiguousarray(puntos, np.float32); I = np.ascontiguousarray(indices, np.uint32).copy(); n = simplify.lib.simplificar(I.ctypes.data, len(I), P.ctypes.data, len(P), float(target_error)); destino[:n] = I[:n]; return n
 
 
-def _error(q, x, y, z):
-    return q[0]*x*x + 2*q[1]*x*y + 2*q[2]*x*z + 2*q[3]*x + q[4]*y*y + 2*q[5]*y*z + 2*q[6]*y + q[7]*z*z + 2*q[8]*z + q[9]
+def usar():
+    """Que `import meshoptimizer` funcione aunque no esté instalado."""
+    try: import meshoptimizer
+    except ImportError:
+        if not hasattr(simplify, 'lib'): simplify.lib = _lib()
+        m = types.ModuleType('meshoptimizer'); m.simplify = simplify; m.SIMPLIFY_ERROR_ABSOLUTE = SIMPLIFY_ERROR_ABSOLUTE; sys.modules['meshoptimizer'] = m
 
 
-def _optimo(q):
-    a, b, c, d, e, f, g, h, i = q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8]
-    A, B, C = e*h - f*f, c*f - b*h, b*f - c*e; det = a*A + b*B + c*C; m = a + e + h
-    if abs(det) < 1e-4*m*m*m or det == 0: return None
-    D, E, F = a*h - c*c, b*c - a*f, a*e - b*b
-    return -(A*d + B*g + C*i)/det, -(B*d + D*g + E*i)/det, -(C*d + E*g + F*i)/det
-
-
-def _normal(p, q, r):
-    ux, uy, uz, vx, vy, vz = q[0] - p[0], q[1] - p[1], q[2] - p[2], r[0] - p[0], r[1] - p[1], r[2] - p[2]
-    return uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx
-
-
-class Malla:
-    """Una pieza. `hasta(e)` junta vértices mientras el error no pase de `e`; `pasos` guarda [error, caras que quedaban]."""
-
-    def __init__(s, V, F, Z):
-        s.P = [tuple(map(float, v)) for v in V]; s.F = {}; s.Z = {}; s.de = [set() for _ in s.P]; s.Q = [[0.0]*11 for _ in s.P]; s.vez = [0]*len(s.P); s.h = []; s.pasos = []; bordes = {}
-        vistas = set()
-        for k, (f, z) in enumerate(zip(F, Z)):
-            f = tuple(int(i) for i in f)
-            if len(set(f)) < 3 or tuple(sorted(f)) in vistas: continue
-            n = _normal(*(s.P[i] for i in f)); a = math.sqrt(n[0]**2 + n[1]**2 + n[2]**2)
-            if a < 1e-12: continue
-            vistas.add(tuple(sorted(f))); s.F[k] = f; s.Z[k] = int(z); n = tuple(x/a for x in n); d = -sum(x*y for x, y in zip(n, s.P[f[0]]))
-            for i in f: s.de[i].add(k); _plano(s.Q[i], *n, d, a*.5)
-            for i, j in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])): bordes.setdefault((min(i, j), max(i, j)), []).append((k, n))
-        s.lados = set(bordes)
-        for (i, j), L in bordes.items():
-            fuerza = 2.0 if len(L) != 2 else 1.0 if s.Z[L[0][0]] != s.Z[L[1][0]] else 0.0          # orilla, o borde entre dos colores
-            if not fuerza: continue
-            p, q = s.P[i], s.P[j]; e = [y - x for x, y in zip(p, q)]; l2 = sum(x*x for x in e)
-            for _, n in L:
-                m = (e[1]*n[2] - e[2]*n[1], e[2]*n[0] - e[0]*n[2], e[0]*n[1] - e[1]*n[0]); a = math.sqrt(sum(x*x for x in m))
-                if a < 1e-12: continue
-                m = tuple(x/a for x in m); d = -sum(x*y for x, y in zip(m, p))
-                for v in (i, j): _plano(s.Q[v], *m, d, l2*fuerza)
-        for i, j in s.lados: s._anota(i, j)
-        heapq.heapify(s.h)
-
-    def _anota(s, i, j, meter=False):
-        a, b = s.Q[i], s.Q[j]; q = [x + y for x, y in zip(a, b)]; p, r = s.P[i], s.P[j]; L2 = sum((x - y)**2 for x, y in zip(p, r)); C = [p, r, tuple((x + y)*.5 for x, y in zip(p, r))]; o = _optimo(q)
-        if o is not None and sum((x - y)**2 for x, y in zip(o, C[2])) < L2: C.append(o)
-        e, c = min((_error(q, *c), c) for c in C); it = (math.sqrt(max(0.0, e)/max(q[10], 1e-12)) + 1e-6*math.sqrt(L2), i, j, s.vez[i], s.vez[j], c)
-        heapq.heappush(s.h, it) if meter else s.h.append(it)
-
-    def _gira(s, i, j, c):
-        """¿Alguna cara que queda se daría vuelta o se aplastaría?"""
-        for v, w in ((i, j), (j, i)):
-            for k in s.de[v]:
-                f = s.F[k]
-                if w in f: continue
-                n = _normal(*(s.P[x] for x in f)); m = _normal(*(c if x == v else s.P[x] for x in f)); a, b = math.sqrt(sum(x*x for x in n)), math.sqrt(sum(x*x for x in m))
-                if b < 1e-12 or sum(x*y for x, y in zip(n, m)) < .30*a*b: return True
-        return False
-
-    def hasta(s, e, minimo=4):
-        while s.h and len(s.F) > minimo:
-            if s.h[0][0] > e: break
-            err, i, j, vi, vj, c = heapq.heappop(s.h)
-            if s.vez[i] != vi or s.vez[j] != vj or not s.de[i] or not s.de[j]: continue
-            juntas = s.de[i] & s.de[j]; vec = lambda v: {x for k in s.de[v] for x in s.F[k]} - {i, j}
-            if len(vec(i) & vec(j)) > len(juntas) or s._gira(i, j, c): continue              # se pellizcaría, o se daría vuelta
-            for k in juntas:
-                for x in s.F[k]: s.de[x].discard(k)
-                del s.F[k]
-            for k in list(s.de[j]): s.F[k] = tuple(i if x == j else x for x in s.F[k]); s.de[i].add(k)
-            s.de[j] = set(); s.P[i] = c; s.Q[i] = [x + y for x, y in zip(s.Q[i], s.Q[j])]; s.vez[i] += 1; s.vez[j] += 1
-            for x in vec(i): s._anota(i, x, True)
-            s.pasos.append((err, len(s.F)))
-        return s
-
-    def triangulos(s):
-        return [[s.P[x] for x in f] for f in s.F.values()], [s.Z[k] for k in s.F]
-
-
-def _mide(q):
-    m = Malla(*q); n = len(m.F); m.hasta(math.inf); peor, r = 0.0, [(0.0, n)]
-    for e, c in m.pasos: peor = max(peor, e); r.append((peor, c))
-    return r
-
-
-def _corta(q):
-    return Malla(*q[0]).hasta(q[1]).triangulos()
-
-
-def simplificar(piezas, total):
-    """Todas con el mismo error permitido: el más chico que deja `total` triángulos o menos entre todas."""
-    with get_context('fork').Pool(max(1, os.cpu_count() or 1)) as pool:
-        orden = sorted(range(len(piezas)), key=lambda k: -len(piezas[k][1])); G = pool.map(_mide, [piezas[k] for k in orden], chunksize=1)
-        def quedan(e):
-            n = 0
-            for r in G:
-                a, b = 0, len(r)
-                while b - a > 1:
-                    m = (a + b)//2
-                    if r[m][0] <= e: a = m
-                    else: b = m
-                n += r[a][1]
-            return n
-        E = sorted({x for r in G for x, _ in r}); a, b = 0, len(E) - 1
-        while a < b:
-            m = (a + b)//2
-            if quedan(E[m]) <= total: b = m
-            else: a = m + 1
-        R = [None]*len(piezas)
-        for k, r in zip(orden, pool.map(_corta, [(piezas[k], E[b]) for k in orden], chunksize=1)): R[k] = r
-    return R, E[b]
-
-
-if __name__ == '__main__':                                     # prueba: una esfera pierde caras sin apartarse de su radio
-    import numpy as np
-    n = 40; u, v = np.meshgrid(np.linspace(0, 2*np.pi, n, False), np.linspace(.02, np.pi - .02, n)); V = np.stack([np.sin(v)*np.cos(u), np.cos(v), np.sin(v)*np.sin(u)], -1).reshape(-1, 3)
-    F = [t for a in range(n - 1) for b in range(n) for t in ((a*n + b, a*n + (b + 1) % n, (a + 1)*n + b), (a*n + (b + 1) % n, (a + 1)*n + (b + 1) % n, (a + 1)*n + b))]
-    for total in (1500, 600, 200):
-        R, e = simplificar([(V, F, [0]*len(F))], total); T = np.array(R[0][0]); c = np.linalg.norm(T.mean(1), axis=1); print(len(F), '->', len(T), 'error', round(e, 4), 'radio de los vértices', np.linalg.norm(T.reshape(-1, 3), axis=1).min().round(3), np.linalg.norm(T.reshape(-1, 3), axis=1).max().round(3), 'centro de las caras', c.min().round(3))
+if __name__ == '__main__':                                                          # prueba: una esfera
+    usar(); import meshoptimizer as mo; k = 64; a = np.linspace(0, np.pi, k); b = np.linspace(0, 2*np.pi, k, endpoint=False); P = np.array([(np.sin(x)*np.cos(y), np.cos(x), np.sin(x)*np.sin(y)) for x in a for y in b], np.float32)
+    I = np.array([q for i in range(k - 1) for j in range(k) for q in ((i*k + j, i*k + (j + 1) % k, (i + 1)*k + j), (i*k + (j + 1) % k, (i + 1)*k + (j + 1) % k, (i + 1)*k + j))], np.uint32); u, v = np.unique(np.round(P, 5), axis=0, return_inverse=True); I = v.reshape(-1)[I]; I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])].reshape(-1).astype(np.uint32)
+    for e in (.001, .005, .02, .1): d = np.zeros(len(I), np.uint32); n = mo.simplify(d, I, u.astype(np.float32), 0, e, 4); print(e, len(I)//3, '->', n//3, 'radio mínimo', round(float(np.linalg.norm(u[d[:n]].reshape(-1, 3, 3).mean(1), axis=1).min()), 4))

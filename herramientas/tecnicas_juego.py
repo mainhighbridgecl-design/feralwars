@@ -9,6 +9,7 @@ tabla juego/datos/ataques_monstruos.json, y los pinta juego3d/materiales/facetad
 import importlib, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
+import simplifica; simplifica.usar()          # si no está meshoptimizer, aligera con el nuestro
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODULO = dict(sapo_ninja='shinobi', lince_comando='comando', halcon_piloto='piloto')

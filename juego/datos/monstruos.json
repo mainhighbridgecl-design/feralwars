@@ -47,7 +47,7 @@
   },
   {
    "id": "erizo",
-   "nombre": "Erizo",
+   "nombre": "Erizo espadachín",
    "zona": "bosque",
    "zonas": [
     "bosque",
@@ -57,11 +57,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 1.8,
-   "alto": 0.417,
-   "radio": 0.312,
+   "alto": 0.95,
+   "radio": 0.36,
    "alcance": 1.21,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "erizo",
    "vida": 540,
    "ataque": 46,
    "exp": 114
@@ -156,7 +158,7 @@
   },
   {
    "id": "gallo_bravo",
-   "nombre": "Gallo bravo",
+   "nombre": "Gallo espartano",
    "zona": "pueblo",
    "zonas": [
     "pueblo",
@@ -166,11 +168,13 @@
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 2.6,
-   "alto": 1.75,
-   "radio": 0.5,
-   "alcance": 1.4,
+   "alto": 3.66,
+   "radio": 1.0,
+   "alcance": 2.4,
    "enfriamiento": 2.0,
    "reaparece": 120,
+   "impulso": 9.0,
+   "kit": "gallo_bravo",
    "vida": 4680,
    "ataque": 130,
    "exp": 1675
@@ -244,7 +248,7 @@
   },
   {
    "id": "cocodrilo",
-   "nombre": "Cocodrilo",
+   "nombre": "Cocodrilo tirano",
    "zona": "pantano",
    "zonas": [
     "pantano",
@@ -254,11 +258,13 @@
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
-   "alto": 1.458,
-   "radio": 1.875,
-   "alcance": 2.77,
+   "alto": 2.45,
+   "radio": 0.8,
+   "alcance": 2.6,
    "enfriamiento": 2.0,
    "reaparece": 600,
+   "impulso": 9.0,
+   "kit": "cocodrilo",
    "vida": 20300,
    "ataque": 211,
    "exp": 9292
@@ -311,7 +317,7 @@
   },
   {
    "id": "pulpo",
-   "nombre": "Pulpo",
+   "nombre": "Pulpo vanidoso",
    "zona": "puerto",
    "zonas": [
     "puerto",
@@ -321,18 +327,20 @@
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 1.8,
-   "alto": 2.083,
-   "radio": 0.792,
-   "alcance": 1.69,
+   "alto": 2.9,
+   "radio": 0.8,
+   "alcance": 1.9,
    "enfriamiento": 2.0,
    "reaparece": 600,
+   "impulso": 9.0,
+   "kit": "pulpo",
    "vida": 18340,
    "ataque": 190,
    "exp": 7948
   },
   {
    "id": "cabra_montes",
-   "nombre": "Cabra montés",
+   "nombre": "Cabra montañista",
    "zona": "montana",
    "zonas": [
     "montana",
@@ -342,11 +350,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.8,
-   "alto": 1.208,
-   "radio": 0.562,
+   "alto": 1.07,
+   "radio": 0.5,
    "alcance": 1.46,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "cabra_montes",
    "vida": 1310,
    "ataque": 112,
    "exp": 397
@@ -418,7 +428,7 @@
   },
   {
    "id": "murcielago",
-   "nombre": "Murciélago",
+   "nombre": "Murciélago dramático",
    "zona": "fort",
    "zonas": [
     "fort",
@@ -428,11 +438,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 3.2,
-   "alto": 0.875,
+   "alto": 1.18,
    "radio": 0.583,
    "alcance": 1.48,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "murcielago",
    "vida": 1450,
    "ataque": 124,
    "exp": 465
@@ -588,6 +600,7 @@
     0.85,
     1.0
    ],
+   "malla": "murcielago_antiguo",
    "vida": 2080,
    "ataque": 178,
    "exp": 826
@@ -724,6 +737,7 @@
     1.1,
     0.85
    ],
+   "malla": "cocodrilo_antiguo",
    "vida": 3060,
    "ataque": 262,
    "exp": 1582
@@ -859,6 +873,7 @@
     1.0,
     1.25
    ],
+   "malla": "cabra_antigua",
    "vida": 2920,
    "ataque": 250,
    "exp": 1460
@@ -970,6 +985,7 @@
     1.1,
     0.7
    ],
+   "malla": "cabra_antigua",
    "vida": 3620,
    "ataque": 310,
    "exp": 2120
@@ -997,6 +1013,7 @@
     1.15,
     0.6
    ],
+   "malla": "murcielago_antiguo",
    "vida": 16720,
    "ataque": 465,
    "exp": 13672
@@ -1105,6 +1122,7 @@
     0.6,
     1.15
    ],
+   "malla": "murcielago_antiguo",
    "vida": 4460,
    "ataque": 382,
    "exp": 3070
@@ -1214,7 +1232,7 @@
   },
   {
    "id": "lobo_alfa",
-   "nombre": "Lobo alfa",
+   "nombre": "Lobo feroz",
    "zona": "montana",
    "zonas": [
     "montana",
@@ -1224,14 +1242,13 @@
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 3.0,
-   "alto": 2.267,
-   "radio": 1.733,
-   "alcance": 2.63,
+   "alto": 3.66,
+   "radio": 1.2,
+   "alcance": 2.6,
    "enfriamiento": 2.0,
    "reaparece": 120,
-   "escala": 1.6,
-   "cuadros": true,
-   "especial": "aullido",
+   "impulso": 9.0,
+   "kit": "lobo_alfa",
    "vida": 5800,
    "ataque": 161,
    "exp": 2323
