@@ -69,7 +69,7 @@ const PRECISION_POR_DESTREZA := 0.005
 ## habilidades, +15 de maná, resistencia (menos daño de habilidades) y estados mentales más cortos.
 ## 1% menos de duración por punto, tope 30%.
 const VIDA_POR_VITALIDAD := 40
-const ESTADOS_FISICOS := ["aturdido", "derribado", "congelado", "enredado", "frenado", "veneno", "quemado"]
+const ESTADOS_FISICOS := ["aturdido", "derribado", "elevado", "congelado", "enredado", "frenado", "veneno", "quemado"]
 const ESTADOS_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "provocado", "debilitado", "eclipsado"]
 const RESISTE_ESTADO_POR_PUNTO := 0.01
 const RESISTE_ESTADO_TOPE := 0.3

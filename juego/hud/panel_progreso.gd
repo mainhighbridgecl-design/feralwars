@@ -1138,7 +1138,7 @@ static func linea_rango(h: Dictionary, rango: int) -> String:
 
 
 const NOMBRE_ESTADO := {"atraido": "atrae", "aturdido": "aturde", "cegado": "ciega", "congelado": "congela",
-	"debilitado": "debilita", "derribado": "derriba", "eclipsado": "eclipsa", "empujado": "empuja",
+	"debilitado": "debilita", "derribado": "derriba", "eclipsado": "eclipsa", "elevado": "eleva", "empujado": "empuja",
 	"enredado": "enreda", "frenado": "frena", "marcado": "marca", "petrificado": "petrifica", "provocado": "provoca",
 	"pulgas": "pulgas", "quemado": "quema", "veneno": "envenena", "maldito": "maldice"}
 
