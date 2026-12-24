@@ -68,7 +68,7 @@ func _al_cambiar() -> void:
 	var id := toca()
 	if id != "": Catalogo.pide(id)
 	if is_instance_valid(mia) and mia.id != id: _despide()
-	if boton != null: boton.poner(id)
+	oculta = false                                          # recién elegida: que aparezca
 	_t = 0.0
 
 
@@ -85,7 +85,6 @@ func guarda_o_llama() -> void:
 	oculta = not oculta
 	if oculta: _despide()
 	_t = 0.0
-	if boton != null: boton.guardada = oculta
 
 
 func pide_fuerte() -> void:
@@ -120,11 +119,14 @@ func _process(dt: float) -> void:
 		_revisa_las_ajenas()
 	var va := is_instance_valid(mia) and not mia.guardada
 	Red.mascota_estado = {"pt": mia.id, "pe": _a_texto(mia.presa)} if va else {}
-	if boton != null and is_instance_valid(mia): boton.carga = mia.carga
+	if boton != null:
+		boton.guardada = oculta
+		if is_instance_valid(mia): boton.carga = mia.carga
 
 
 func _revisa_la_mia() -> void:
 	var id := toca()
+	if boton != null and boton.cual != id: boton.poner(id)      # también se va si donde entró no se permiten
 	if is_instance_valid(mia):
 		if id != mia.id: _despide()
 		return

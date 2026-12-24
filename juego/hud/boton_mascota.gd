@@ -15,6 +15,7 @@ var celular := false
 var carga := 0.0: set = _poner_carga
 var guardada := false: set = _poner_guardada
 
+var cual := ""
 var _cara: Texture2D = null
 var _color := Color.WHITE
 var _hace := -1.0
@@ -49,6 +50,7 @@ func _ready() -> void:
 
 
 func poner(id: String) -> void:
+	cual = id
 	visible = id != ""
 	if id == "": return
 	_cara = Catalogo.retrato(id)
@@ -65,6 +67,7 @@ func _poner_carga(v: float) -> void:
 
 
 func _poner_guardada(si: bool) -> void:
+	if si == guardada: return
 	guardada = si
 	queue_redraw()
 

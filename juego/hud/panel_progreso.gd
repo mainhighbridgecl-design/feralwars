@@ -56,7 +56,8 @@ var sexo_juego := "macho"          # "macho" o "hembra" (el mismo modelo, versi�
 var cara_juego := {}               # ojos y boca elegidos al crear el personaje (Razas.cara_de)
 var _sel_objeto := {}              # {id, de: "inventario"|"equipo", slot}
 
-var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas
+var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas, 8 mascotas
+var _mascotas: Control = null       # la pestaña Mascotas (pestana_mascotas.gd) mientras está a la vista
 var _sel_montura := ""              # montura mostrada en la pestaña Monturas ("" = la elegida o la primera)
 var _creada := ""                   # la última montura creada (para el aviso)
 var _tienda := 3                    # tienda del Battleground: 3..4 equipo de batalla (nv 50 y 70), 0 consumibles
@@ -104,12 +105,12 @@ static func aplicar_colores() -> void:
 		COLOR_RAREZA[r] = TemaUI.color_rareza(r)
 
 
-# índices de pestaña: 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas
+# índices de pestaña: 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas, 8 mascotas
 # (en pantalla van en otro orden; los índices se mantienen para quien abre una pestaña por número)
-const ORDEN_PESTANAS := [0, 1, 2, 4, 7, 6, 5, 3]
-const NOMBRES_PESTANA := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja", "Batalla", "Mercado", "Monturas"]
-const ICONOS_PESTANA := ["stats", "habilidades", "equipo", "opciones", "forja", "batalla", "mercado", "monturas"]
-const TECLAS_PESTANA := ["C", "K", "I", "O", "U", "B", "L", "N"]          # atajos en PC (hud.gd TECLAS_MENU)
+const ORDEN_PESTANAS := [0, 1, 2, 4, 7, 8, 6, 5, 3]
+const NOMBRES_PESTANA := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja", "Batalla", "Mercado", "Monturas", "Mascotas"]
+const ICONOS_PESTANA := ["stats", "habilidades", "equipo", "opciones", "forja", "batalla", "mercado", "monturas", "mascotas"]
+const TECLAS_PESTANA := ["C", "K", "I", "O", "U", "B", "L", "N", "P"]     # atajos en PC (hud.gd TECLAS_MENU)
 const X_CONTENIDO := 300.0          # el contenido (1560 x 830) empieza a la derecha de las pestañas
 const Y_CONTENIDO := 140.0
 
@@ -172,16 +173,16 @@ func _construir() -> void:
 		_marco_pergamino()
 
 	var en_pc := not OS.has_feature("mobile") and not OS.has_feature("web_android") and not OS.has_feature("web_ios")
-	_botones_pestana.resize(8)
-	_iconos_pestana.resize(8)
+	_botones_pestana.resize(NOMBRES_PESTANA.size())
+	_iconos_pestana.resize(NOMBRES_PESTANA.size())
 	for k in ORDEN_PESTANAS.size():
 		var i: int = ORDEN_PESTANAS[k]
 		var b := Button.new()
 		b.text = "Atributos" if i == 0 else NOMBRES_PESTANA[i]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
-		b.position = Vector2(_x_pestana(false), 118 + k * 104)
-		b.size = Vector2(236, 92)
+		b.position = Vector2(_x_pestana(false), 118 + k * 93)
+		b.size = Vector2(236, 84)
 		b.name = "Pestana_" + NOMBRES_PESTANA[i]
 		b.add_theme_font_override("font", TemaUI.fuente_titulo() if not TemaUI.oscuro else TemaUI.fuente_boton())
 		b.add_theme_font_size_override("font_size", 23 if not TemaUI.oscuro else 19)
@@ -190,7 +191,7 @@ func _construir() -> void:
 		var ic := TextureRect.new()
 		ic.texture = TemaUI.tex("icono_" + ICONOS_PESTANA[i])
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.position = Vector2(14, 28)
+		ic.position = Vector2(14, 24)
 		ic.size = Vector2(36, 36)
 		ic.mouse_filter = MOUSE_FILTER_IGNORE
 		b.add_child(ic)
@@ -199,7 +200,7 @@ func _construir() -> void:
 			tecla.text = TECLAS_PESTANA[i]
 			tecla.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			tecla.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			tecla.position = Vector2(200, 31)
+			tecla.position = Vector2(200, 28)
 			tecla.size = Vector2(28, 28)
 			tecla.name = "Tecla"
 			tecla.mouse_filter = MOUSE_FILTER_IGNORE
@@ -429,6 +430,9 @@ func _elegir_pestana(i: int) -> void:
 func _redibujar() -> void:
 	if not is_instance_valid(_contenido):
 		return
+	if _pestana == 8 and is_instance_valid(_mascotas) and _mascotas.get_parent() == _contenido:
+		_mascotas.refresca()                       # la mascota viva no se vuelve a armar por cada cambio
+		return
 	for c in _contenido.get_children():
 		_contenido.remove_child(c)
 		c.queue_free()
@@ -448,6 +452,10 @@ func _redibujar() -> void:
 		_armar_mercado()
 	elif _pestana == 7:
 		_armar_monturas()
+	elif _pestana == 8:
+		_mascotas = preload("res://juego/hud/pestana_mascotas.gd").new()
+		_mascotas.panel = self
+		_contenido.add_child(_mascotas)
 	else:
 		_armar_opciones()
 
@@ -2983,7 +2991,7 @@ func _estilo(brillo: float) -> StyleBox:
 
 
 ## Botones que hacen la acción principal de su ficha: van con el color fuerte de la piel.
-const PRINCIPALES := ["Equipar", "Forjar", "Crear", "Elegir", "Publicar", "Poner", "Usar", "Desbloquear", "Entrar a la cola"]
+const PRINCIPALES := ["Equipar", "Forjar", "Crear", "Elegir", "Llevar", "Publicar", "Poner", "Usar", "Desbloquear", "Entrar a la cola"]
 
 func _boton(t: String, tam: int) -> Button:
 	var b := Button.new()

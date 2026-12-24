@@ -23,6 +23,7 @@ var _marca := {}
 
 func _ready() -> void:
 	seed(5)
+	if OS.get_environment("CELULAR") != "": load("res://juego/hud/hud.gd").forzar_botones_celular = true
 	Red.sin_conexion = true
 	Red.nombre = "Mishi"
 	Red.personaje = {"bando": "gatos", "raza": "gato_maine_coon", "sexo": "macho", "ojos": 0, "boca": 0, "nivel": 24, "x": LUGAR.x, "y": 0.0, "z": LUGAR.z,
@@ -36,6 +37,9 @@ func _ready() -> void:
 	for i in 20: await get_tree().process_frame
 	if OS.get_environment("PRUEBA") != "":
 		await _comprobar()
+		get_tree().quit()
+	elif OS.get_environment("PANTALLAS") != "":
+		await _pantallas(OS.get_environment("PANTALLAS"))
 		get_tree().quit()
 	elif OS.get_environment("FOTOS") != "":
 		await _fotos(OS.get_environment("FOTOS"))
@@ -100,8 +104,52 @@ func _junto_a(o: Node3D, lejos := 1.4) -> void:
 	j.reset_physics_interpolation()
 
 
+## La pestaña Mascotas (teniéndolas y sin tenerlas, en las dos pieles) y el botón. PANTALLAS=/carpeta [CELULAR=1] [SOLO=astarco]
+func _pantallas(carpeta: String) -> void:
+	RenderingServer.render_loop_enabled = false
+	_de_dia()
+	for i in 60: await get_tree().process_frame
+	var hud = juego.hud
+	var solo := OS.get_environment("SOLO")
+	for id in TODAS:
+		if solo != "" and not solo.split(",").has(id): continue
+		var c = await _lleva(id)
+		c.carga = 1.0 if id != "cromante" else 0.6
+		await _segundos(1.0)
+		_foto(carpeta, "boton_" + id)
+	var oscuro := OS.get_environment("OSCURO") != ""
+	load("res://juego/hud/tema_ui.gd").poner(oscuro)
+	for tiene in [true, false]:
+		if not tiene: Red.mascotas = {"tiene": [], "elegida": ""}
+		hud.abrir_progreso(8)
+		await _segundos(0.6)
+		var p = hud.panel_progreso._mascotas
+		for id in TODAS:
+			if solo != "" and not solo.split(",").has(id): continue
+			p.viendo = id
+			p.refresca()
+			p._mira(id)
+			for i in 200:
+				await get_tree().process_frame
+				if p._m != null: break
+				OS.delay_msec(5)
+			await _segundos(1.3)
+			_foto(carpeta, "pestana_%s_%s" % ["suya" if tiene else "no", id])
+			if not tiene: break
+		hud.panel_progreso.cerrar_panel()
+		await _segundos(0.3)
+	load("res://juego/hud/tema_ui.gd").poner(false)
+
+
+func _de_dia() -> void:
+	var ciclo = juego.get_node("CicloDiaNoche")
+	ciclo._fase_fija = float(OS.get_environment("HORA")) if OS.get_environment("HORA") != "" else 0.2
+	for i in 40: ciclo._actualizar()
+
+
 ## Cada mascota caminando con su dueño y peleando, desde la cámara del juego: de arriba y desde atrás.
 func _foto(carpeta: String, nombre: String) -> void:
+	RenderingServer.force_draw()                            # dos veces: lo que se dibuja aparte (el visor) recién se ve en la segunda
 	RenderingServer.force_draw()
 	get_viewport().get_texture().get_image().save_jpg(carpeta.path_join(nombre + ".jpg"), 0.9)
 
@@ -110,6 +158,7 @@ func _fotos(carpeta: String) -> void:
 	RenderingServer.render_loop_enabled = false
 	var solo := OS.get_environment("SOLO")
 	var momentos := OS.get_environment("MOMENTOS").split_floats(",") if OS.get_environment("MOMENTOS") != "" else PackedFloat64Array([1.0, 2.0, 3.0, 4.5, 6.0])
+	_de_dia()
 	for i in 120: await get_tree().process_frame
 	for id in TODAS:
 		if solo != "" and not solo.split(",").has(id): continue
