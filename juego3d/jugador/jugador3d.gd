@@ -912,7 +912,7 @@ func _avanzar_ataque(delta: float) -> void:
 	if not _soltar_pendiente or _dur_ataque - _t_ataque < _dur_ataque * PREPARACION:
 		return
 	_soltar_pendiente = false
-	var mejor := _impacto
+	var mejor: Node3D = _impacto if is_instance_valid(_impacto) else null      # pudo irse del mapa a mitad del golpe
 	_impacto = null
 	if ko:
 		return

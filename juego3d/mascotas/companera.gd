@@ -75,6 +75,9 @@ var _t_ruta := 0.0
 var _trabada := 0.0
 var _lado := 1.0
 var _atras := false
+var _puesto := Vector3.INF                                  # peleando: adónde se corre para que su dueño la vea
+var _se_corre := 0.0
+var _corrida := 0.0                                         # hasta que pueda correrse de nuevo
 var _vy := 0.0
 var _en_aire := false
 var _otro_piso := false
@@ -260,6 +263,7 @@ func _process(dt: float) -> void:
 	if _t_mira <= 0.0:
 		_t_mira = 0.25
 		_elige_presa()
+		if presa != null and not ajena: _busca_puesto()
 	if presa != null: _pelea()
 	elif not ajena: _sin_pelea()
 	_anda(dt)
@@ -462,15 +466,45 @@ func _al_lado() -> Vector3:
 	return dueno.global_position + (f * -1.15 if _atras else f * float(s[0]) + Vector3(f.z, 0, -f.x) * float(s[1]) * _lado)
 
 
-## Si a ese costado hay una pared o un barranco, va del otro; si tampoco, atrás.
+## La derecha de la pantalla, por el suelo. La cámara va sobre el hombro derecho de su dueño: ahí es donde se la ve entera. ZERO para la de otro.
+func _derecha() -> Vector3:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() and not ajena else null
+	return (cam.global_basis.x * Vector3(1, 0, 1)).normalized() if cam != null else Vector3.ZERO
+
+
+## Del lado en que se la ve. Si a ese costado hay una pared o un barranco, va del otro; si tampoco, atrás.
 func _elige_lado() -> void:
 	var p0 := dueno.global_position
+	var de := Vector3(cos(_rumbo), 0, -sin(_rumbo)).dot(_derecha())
+	if absf(de) > 0.35: _lado = signf(de)
 	_atras = false
 	for k in 2:
 		var p := _al_lado()
 		if absf(_suelo(p.x, p.z, p0.y) - p0.y) < 1.3 and _libre(p0, p): return
 		_lado = -_lado
 	_atras = true
+
+
+## Peleando, a veces queda detrás de su dueño o de la cámara. Entonces se corre: las de lejos, al costado de él; las de cerca, a un costado del enemigo.
+func _busca_puesto() -> void:
+	var de := _derecha()
+	if de == Vector3.ZERO or _corrida > 0.0 or bool(_d.get("pegada", false)): return
+	var yo := m.global_position
+	var w := (dueno.global_position - presa.global_position) * Vector3(1, 0, 1)
+	var opciones := []
+	if float(_d.basico.max) > 4.0:
+		for s in [1.0, -1.0]: opciones.append(dueno.global_position + de * 2.3 * s - w.normalized() * 0.3)
+		if (((opciones[0] as Vector3) - yo) * Vector3(1, 0, 1)).length() < 2.7: return
+	else:
+		if w.length() < 0.3 or w.length() > 5.0 or absf(w.signed_angle_to((yo - presa.global_position) * Vector3(1, 0, 1), Vector3.UP)) > 0.6: return
+		for s in [1.0, -1.0]: opciones.append(presa.global_position + w.normalized().rotated(Vector3.UP, 1.2 * s) * (radio_de(presa) + float(_d.basico.max) * 0.72))
+		opciones.sort_custom(func(x: Vector3, y: Vector3) -> bool: return (x - y).dot(de) > 0.0)
+	for p: Vector3 in opciones:
+		if absf(_suelo(p.x, p.z, yo.y) - yo.y) < 1.3 and _libre(yo, p):
+			_puesto = p
+			_se_corre = 1.3
+			_corrida = 4.0
+			return
 
 
 func _anda(dt: float) -> void:
@@ -492,7 +526,14 @@ func _anda(dt: float) -> void:
 	var va_a_pegar := presa != null and not pegada
 	var tope := maxf(4.4, _vel_dueno.length() * 1.3 + 0.6)
 	var llega := 0.35
-	if va_a_pegar:
+	_se_corre = maxf(0.0, _se_corre - dt) if va_a_pegar else 0.0
+	_corrida = maxf(0.0, _corrida - dt)
+	if _se_corre > 0.0:
+		meta = _puesto
+		tope = maxf(tope, 6.0)
+		_parada = false
+		if ((meta - m.global_position) * Vector3(1, 0, 1)).length() < 0.4: _se_corre = 0.0
+	elif va_a_pegar:
 		var borde := _borde(presa)
 		var quiere := float(_d.basico.max) * 0.72
 		if borde > float(_d.basico.max) * 0.94:              # se acerca hasta donde le alcanza
@@ -529,7 +570,7 @@ func _anda(dt: float) -> void:
 	if _parada and _vel.length() < 0.15: _vel = Vector3.ZERO
 	_avanza(_vel, dt)
 	var r := _vel.length()
-	if presa != null and (r < 0.9 or pegada and atacando()): _mira_a(_pies(presa), dt, 9.0)
+	if presa != null and (r < 0.9 or pegada and atacando() or _se_corre > 0.0 and r < 2.0): _mira_a(_pies(presa), dt, 9.0)
 	elif r > 0.45: m.rotation.y = lerp_angle(m.rotation.y, atan2(_vel.x, _vel.z), 1.0 - exp(-8.0 * dt))
 	elif not _era_ko and _ahora() - _quieto_desde < 6.0: m.rotation.y = lerp_angle(m.rotation.y, _rumbo, 1.0 - exp(-2.0 * dt))
 	_al_paso(r)
@@ -690,6 +731,7 @@ func _pelea() -> void:
 	if _quiere_fuerte > 0.0 and lejos <= float(_d.fuerte.max):
 		_usa(_d.fuerte)
 		return
+	if _se_corre > 0.0: return
 	if _entre <= 0.0:
 		for h in _d.habilidades:
 			if _sirve(h, lejos):
@@ -932,6 +974,7 @@ func aguanta_golpe(n: int, quien: Node) -> void:
 	var hacia := ((quien as Node3D).global_position - m.global_position).normalized() if quien is Node3D else m.global_basis.z.normalized()
 	m.golpe_en(m.global_position + Vector3(0, 0.7, 0) + hacia * 0.7)
 	if m.has_method("suena"): m.suena(&"recibe_dano", 0.45)
+	if _aguanta <= 0.0 and atacando() and str(_haciendo.get("id", "")) == str(_d.fuerte.id): _aguanta = 1.0      # levantando la muralla no lo tumban: sería pedirla y que no salga
 	if _aguanta <= 0.0 and _mareada <= 0.0:
 		_libera()
 		_suelta_presa()

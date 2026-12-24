@@ -30,8 +30,9 @@ func _ready() -> void:
 	Red.sin_conexion = true
 	Red.nombre = "Mishi"
 	var raza := OS.get_environment("RAZA") if OS.get_environment("RAZA") != "" else "gato_maine_coon"
-	Red.personaje = {"bando": raza.get_slice("_", 0) + "s", "raza": raza, "sexo": "macho", "ojos": 0, "boca": 0, "nivel": 24, "x": LUGAR.x, "y": 0.0, "z": LUGAR.z,
-			"progreso": {"nivel": 24, "stats": {"fuerza": 14, "vitalidad": 9}, "puntos_stat": 0}}
+	var nivel := int(OS.get_environment("NIVEL")) if OS.get_environment("NIVEL") != "" else 24
+	Red.personaje = {"bando": raza.get_slice("_", 0) + "s", "raza": raza, "sexo": "macho", "ojos": 0, "boca": 0, "nivel": nivel, "x": LUGAR.x, "y": 0.0, "z": LUGAR.z,
+			"progreso": {"nivel": nivel, "stats": {"fuerza": 14, "vitalidad": 9}, "puntos_stat": 0}}
 	juego = Principal.instantiate()
 	add_child(juego)
 	get_tree().current_scene = self
@@ -39,6 +40,10 @@ func _ready() -> void:
 	ma = juego.get_node("Mascotas")
 	juego.poner_bots(false)
 	for i in 20: await get_tree().process_frame
+	await _corre()
+
+
+func _corre() -> void:
 	if OS.get_environment("PRUEBA") != "":
 		await _comprobar()
 		get_tree().quit()
@@ -48,6 +53,31 @@ func _ready() -> void:
 	elif OS.get_environment("FOTOS") != "":
 		await _fotos(OS.get_environment("FOTOS"))
 		get_tree().quit()
+
+
+## Los estados duran lo que dura el juego, no la máquina: la prueba corre mucho más rápido que el juego, y grabar, mucho más lento.
+class EstadosReloj extends Estados:
+	static var reloj := 0.0
+	func _ahora() -> float: return reloj
+
+
+func _con_reloj(o: Node3D) -> void:
+	var e := o.get_node_or_null("Estados")
+	if e is EstadosReloj: return
+	if e != null:
+		o.remove_child(e)
+		e.queue_free()
+	var n := EstadosReloj.new()
+	n.name = "Estados"
+	n.objetivo = o
+	o.add_child(n)
+
+
+func _process(dt: float) -> void:
+	if OS.get_environment("PRUEBA") == "": return
+	EstadosReloj.reloj += dt
+	for o in _vivos(): _con_reloj(o)
+	if j != null: _con_reloj(j)
 
 
 func ok(si: bool, que: String) -> void:
@@ -217,6 +247,7 @@ func _comprobar() -> void:
 		await _una(id)
 	if solo == "" or solo.contains("otros"): await _otros()
 	if solo.contains("bichos"): await _bichos()
+	if solo.contains("vueltas"): await _vueltas()
 	print("%d fallos" % fallos)
 
 
@@ -295,6 +326,11 @@ func _una(id: String) -> void:
 	if id == "bastionte": await _tanque(c, o)
 	if id == "lumisan": await _sanador(c)
 	# el fuerte
+	if not is_instance_valid(o) or o._estado == "vuelta":   # a fuerza de empujones se fue lejos de su campamento y se volvió
+		o = _cercano()
+		o.vida_max = 9000000.0
+		o.vida = 9000000.0
+		_junto_a(o)
 	c.carga = 1.0
 	c._quiere_fuerte = 0.0
 	var dijo: String = c.pide_fuerte()
@@ -387,6 +423,58 @@ func _bichos() -> void:
 		await _segundos(0.2)
 
 
+## Que con los empujones de la mascota los monstruos no se vuelvan a su campamento (y se curen) más seguido que peleando sin ella.
+func _vueltas() -> void:
+	print("== cuántas veces se vuelve el monstruo en medio de la pelea")
+	for o in _vivos(): o.queue_free()
+	ma.monstruos.set_process(false)
+	var todos: Array = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos.filter(func(d: Dictionary) -> bool: return str(d.get("rango", "normal")) == "normal" and int(d.nivel) < 30)
+	var sitios := [Vector2(0, 0), Vector2(9, -6), Vector2(-10, 5), Vector2(4, 12)]
+	for id in [""] + TODAS:
+		if OS.get_environment("CON") != "" and id != OS.get_environment("CON"): continue
+		if id == "": Red.mascota_elegir("")
+		else: await _lleva(id)
+		var veces := 0
+		var peleas := 0
+		var fuera := [0.0]
+		for k in 12:
+			var p := LUGAR + Vector3(sitios[k % 4].x, 0, sitios[k % 4].y)
+			p.y = juego.mundo.superficie(Vector2i(floori(p.x), floori(p.z)))
+			j.colocar(p)
+			var o = preload("res://juego3d/combate/monstruo3d.gd").new()
+			o.mundo = juego.mundo
+			o.jugador = j
+			o.capa = ma.monstruos.capa
+			ma.monstruos.add_child(o)
+			o.preparar(todos[k * todos.size() / 12].duplicate(), Vector3(p.x + 3.5, juego.mundo.superficie(Vector2i(floori(p.x + 3.5), floori(p.z))), p.z))
+			o.vida_max = 9000000.0
+			o.vida = 9000000.0
+			if is_instance_valid(ma.mia): ma.mia.aparece()
+			var antes := ["caza"]
+			var n := [0]
+			var rastro := [0.0, 0.0]
+			await _segundos(14.0, func(dt: float) -> void:
+				_pelea(o)
+				if not is_instance_valid(o): return
+				rastro[0] += dt
+				if OS.get_environment("VER") == "2" and rastro[0] >= rastro[1]:
+					rastro[1] += 0.5
+					print("      %4.1f %s mob %s %s · dueño %s · mascota %s %s · persigue %s · estados %s" % [rastro[0], o.datos.id, str((o.global_position - o.origen).snapped(Vector3.ONE * 0.1)), o._estado, str((j.global_position - o.origen).snapped(Vector3.ONE * 0.1)),
+							str((ma.mia.m.global_position - o.origen).snapped(Vector3.ONE * 0.1)) if is_instance_valid(ma.mia) else "", ma.mia._clip() if is_instance_valid(ma.mia) else "", "dueño" if o.jugador == j else "mascota", str(o.get_node("Estados").activos.keys()) if o.has_node("Estados") else ""])
+				if o._estado == "vuelta" and n[0] > 0: fuera[0] += dt
+				if o._estado == "vuelta" and antes[0] == "caza":
+					if true:
+						n[0] += 1
+						if OS.get_environment("VER") != "": print("      %s %s: a %.1f de su casa · persigue a %s, a %.1f y %.1f más arriba · viene de %s" % [id, o.datos.id, (o.origen - o.global_position).length(),
+								"su dueño" if o.jugador == j else "la mascota", ((o.jugador.global_position - o.global_position) * Vector3(1, 0, 1)).length(), o.jugador.global_position.y - o.global_position.y, antes[0]])
+				antes[0] = o._estado)
+			peleas += 1
+			if n[0] > 0: veces += 1
+			if is_instance_valid(o): o.queue_free()
+			await _segundos(0.1)
+		print("   %-10s se volvió en %d de %d peleas, %.0f s en total" % [id if id != "" else "(sin)", veces, peleas, fuera[0]])
+
+
 ## Lo que en línea hace sincronia.gd: los otros jugadores, por su id.
 class Otros extends Node:
 	var _remotos := {}
@@ -431,7 +519,8 @@ func _otros() -> void:
 	await avisa.call(1.0)
 	ok((a.m.global_position - r.global_position).length() < 3.5, "lo sigue (a %.1f)" % (a.m.global_position - r.global_position).length())
 	j.vida = j.vida_max()
-	for o in _vivos(): o.queue_free()                       # que no se metan los ratones
+	ma.monstruos.set_process(false)                         # que no se metan los ratones
+	for o in _vivos(): o.queue_free()
 	await avisa.call(0.3)
 	var vida: float = j.vida
 	d.pe = "j" + Red.usuario_id
@@ -451,7 +540,7 @@ func _otros() -> void:
 	ok(c.presa == null, "la mía no lo ataca sola")
 	j.recibir_golpe_pvp(40, r, true)
 	await avisa.call(6.0, func() -> void: j.vida = j.vida_max())
-	ok(c.presa == r and not golpes.is_empty(), "si me pega, sí: %s" % str(golpes))
+	ok(c.presa == r and not golpes.is_empty(), "si me pega, sí: %s (su presa: %s)" % [str(golpes), str(c.presa)])
 	var er: Estados = r.get_node_or_null("Estados")
 	print("     estados que le dejó: ", er.activos.keys() if er != null else [])
 	d.erase("pt")
@@ -462,6 +551,7 @@ func _otros() -> void:
 	ok(c.presa == null, "si se hace invisible, la mía lo pierde")
 	r.queue_free()
 	con._remotos.clear()
+	ma.monstruos.set_process(true)
 
 
 ## Provoca a los que atacan a su dueño, aguanta por él, se cruza cuando le pegan fuerte y levanta la muralla.
@@ -513,6 +603,22 @@ func _tanque(c: Node, o: Node3D) -> void:
 	ok(c._clip() == &"aturdido" and c._provocados.is_empty(), "si le pegan más de lo que aguanta, se marea (%s)" % c._clip())
 	await _segundos(4.0)
 	ok(c._mareada <= 0.0 and c._clip() != &"aturdido", "y se recupera (%s)" % c._clip())
+	# le piden la muralla y justo entonces lo muelen a golpes: igual tiene que salir
+	c.carga = 1.0
+	hechos = {}
+	c.pide_fuerte()
+	var le_dio := [false]
+	tuvo[0] = 0.0
+	await _segundos(4.0, func(_dt: float) -> void:
+		if j.vida > 0.0: j.vida = j.vida_max()
+		j.atacar()
+		if hechos.has("escudo") and not le_dio[0]:
+			le_dio[0] = true
+			c.aguanta_golpe(100000, o)
+		if e != null: tuvo[0] = maxf(tuvo[0], e.escudo_resto))
+	ok(le_dio[0] and tuvo[0] > j.vida_max() * 0.15, "aunque lo muelan mientras la levanta, la muralla sale (escudo %d)" % tuvo[0])
+	if e != null: e.escudo_resto = 0.0
+	await _segundos(3.0)
 
 
 ## Canta lo que hace falta: vida si le falta vida, maná si le falta maná.

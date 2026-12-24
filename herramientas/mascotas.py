@@ -30,7 +30,7 @@ REGLAS = dict(
 MASCOTAS = [
   dict(id='bastionte', nombre='Bastionte', animal='Rinoceronte bastión', rol='Tanque', venta='tienda', producto='mascota_bastionte', color='#b79bf0',
     texto='Una fortaleza con cuatro patas, y con un vigía en la torre. Se pone adelante, provoca a los monstruos y recibe parte de los golpes que van para ti.',
-    escala=0.92, sitio=[-1.5, 1.35], pasos=dict(caminar=0.9, correr=2.5, sprint=4.4), fisico=True, elemento='naturaleza',
+    escala=0.92, sitio=[-0.3, 1.9], pasos=dict(caminar=0.9, correr=2.5, sprint=4.4), fisico=True, elemento='naturaleza',
     cubre=15,                       # % de cada golpe que recibe él en vez de su dueño, si está cerca
     basico=h('cornada', 'Cornada', 'Un lado y después el otro, sin espera.', pct=5.5, max=1.0),
     habilidades=[
@@ -53,7 +53,7 @@ MASCOTAS = [
     fuerte=h('manantial_arcano', 'Gran canto', 'Cura 12 % de la vida de una vez, limpia los estados malos y sigue con el Canto de Vida.', 0, radio=6, max=99, dura=6.0, cura=12, cura_s=1, limpia=True, carga_s=60)),
   dict(id='zarpamiel', nombre='Zarpamiel', animal='Tejón de la miel', rol='Cuerpo a cuerpo', venta='tienda', producto='mascota_zarpamiel', color='#ffb648',
     texto='No le tiene miedo a nada. Mientras más pelea, más se le llena la franja de miel; cuando hierve, nadie lo para. Bufanda, su cobra, te cuida.',
-    escala=0.95, sitio=[-1.2, 1.15], pasos=dict(caminar=0.83, correr=2.2, sprint=3.9), fisico=True,
+    escala=0.95, sitio=[-0.2, 1.6], pasos=dict(caminar=0.83, correr=2.2, sprint=3.9), fisico=True,
     basico=h('aranazo', 'Arañazo', 'Una mano y después la otra, sin espera.', pct=9, max=1.2),
     habilidades=[
       h('salto_zarpa', 'Salto con garras', 'Salta, se cuelga, lo muele y lo manda lejos de una patada.', 11, {'*': 8, '9': 30}, min=1.6, max=6.0, estados=[('aturdido', 0.9, None, 0), ('derribado', 0.9, None, 9)]),
@@ -73,7 +73,7 @@ MASCOTAS = [
     fuerte=h('prisma', 'Prisma', 'Los tres elementos en un solo rayo, y al final revienta.', 0, {'*': 21, '9': 105}, max=8.0, radio=0.9, radio_parte={'9': 2.7}, estados=[('elevado', 0.9, 1.2, 9)], carga_s=35)),
   dict(id='astarco', nombre='Astarco y Saeta', animal='Gran ciervo y garza arquera', rol='Arquero', venta='pase', producto='', color='#ffd873',
     texto='Él lleva el nido en el lomo; ella dispara de pie sobre él, y sus dos polluelos miran. Cada ataque que acierta le sube la savia por las astas.',
-    escala=0.92, sitio=[-1.9, 1.75], pasos=dict(caminar=0.95, correr=3.4, sprint=7.4), fisico=True, elemento='naturaleza',
+    escala=0.92, sitio=[-0.4, 2.4], pasos=dict(caminar=0.95, correr=3.4, sprint=7.4), fisico=True, elemento='naturaleza',
     basico=h('flecha', 'Flecha', 'Una pluma tras otra, sin espera.', pct=9.3, max=8.0),
     habilidades=[
       h('coz', 'Coz', 'Al que se le pone atrás lo despide con las dos patas.', 10, 24, max=0.9, atras=True, estados=[('empujado', 0.4, 2.5)]),

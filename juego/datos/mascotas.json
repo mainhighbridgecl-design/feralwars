@@ -28,8 +28,8 @@
    "texto": "Una fortaleza con cuatro patas, y con un vigía en la torre. Se pone adelante, provoca a los monstruos y recibe parte de los golpes que van para ti.",
    "escala": 0.92,
    "sitio": [
-    -1.5,
-    1.35
+    -0.3,
+    1.9
    ],
    "pasos": {
     "caminar": 0.9,
@@ -261,8 +261,8 @@
    "texto": "No le tiene miedo a nada. Mientras más pelea, más se le llena la franja de miel; cuando hierve, nadie lo para. Bufanda, su cobra, te cuida.",
    "escala": 0.95,
    "sitio": [
-    -1.2,
-    1.15
+    -0.2,
+    1.6
    ],
    "pasos": {
     "caminar": 0.83,
@@ -519,8 +519,8 @@
    "texto": "Él lleva el nido en el lomo; ella dispara de pie sobre él, y sus dos polluelos miran. Cada ataque que acierta le sube la savia por las astas.",
    "escala": 0.92,
    "sitio": [
-    -1.9,
-    1.75
+    -0.4,
+    2.4
    ],
    "pasos": {
     "caminar": 0.95,
