@@ -179,7 +179,7 @@ def aros_en_cola(c, q, t):
     for i, (sg, fa, ap) in enumerate(SEG_ARO[:NAR]):
         e = float(q['enc'][i]); n = f'Aro{i}'
         if e > .001:
-            k = int(sg); u = sg - k; a = pos[f'Cola{k}']; b = pos[f'Cola{k + 1}'] if k + 1 < NCOLA else a + W[f'Cola{k}'] @ (COLA[k + 1] - COLA[k]); d = uni(b - a); p = a + (b - a)*u; r = CR[k] + (CR[k + 1] - CR[k])*u; x = W[f'Cola{k}'] @ X; x = uni(x - d*float(x @ d)); y_ = np.cross(d, x); an = float(q['vuelta'])*ap*t*TAU*1.25 + fa; w = x*math.cos(an) + y_*math.sin(an); eje = uni(d + w*.20 + np.cross(d, w)*.10); R = lleva(Y, eje) @ ry(-an*.86); P = p + w*(RAR - .0165 - r)
+            k = int(sg); u = sg - k; a = pos[f'Cola{k}']; b = pos[f'Cola{k + 1}'] if k + 1 < NCOLA else a + W[f'Cola{k}'] @ (COLA[k + 1] - COLA[k]); d = uni(b - a); p = a + (b - a)*u; r = CR[k] + (CR[k + 1] - CR[k])*u; x = W[f'Cola{k}'] @ X; x = uni(x - d*float(x @ d)); y_ = np.cross(d, x); an = float(q['vuelta'])*ap*t*TAU*1.25 + fa; w = x*math.cos(an) + y_*math.sin(an); eje = uni(d + w*.20 + np.cross(d, w)*.10); R = lleva(Y, eje) @ ry(-an*.86); P = p + w*(RAR - .0165 - r); baja = .015 - (P[1] - (RAR + .062*lla)*math.sqrt(max(0.0, 1 - float(eje[1])**2))); P = P + Y*min(max(0.0, baja), 2*(RAR - .0165 - r))          # con la cola cerca del piso, el aro sube por dentro en vez de enterrarse
             if e > .999: W[n], pos[n], S[n] = R, P, np.ones(3)*c.vis
             else: from leon_alba_clips import mezcla_giro; S[n] = S[n]*(1 - e) + np.ones(3)*e; W[n], pos[n] = mezcla_giro(W[n], R, e), pos[n]*(1 - e) + P*e
         c.W.pop(f'LlamaAro{i}', None); c.pon(f'LlamaAro{i}', ry(.25*math.sin(t*13 + i))); S[f'LlamaAro{i}'] = np.ones(3)*max(.002, lla*(1 + .07*math.sin(t*19 + 3*i)))
