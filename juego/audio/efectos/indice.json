@@ -434,6 +434,22 @@
   "tirano_herido_1": -10,
   "tirano_herido_2": -10,
   "tirano_herido_3": -10,
-  "tirano_paso": -17
+  "tirano_paso": -17,
+  "cabra_catalejo": -15,
+  "cabra_cumbre": -13,
+  "cabra_frio": -15,
+  "cabra_brujula": -15,
+  "cabra_alerta": -8,
+  "cabra_cabezazo": -8,
+  "cabra_gancho": -8,
+  "cabra_garfio": -6,
+  "cabra_salto": -5,
+  "cabra_burla": -11,
+  "cabra_victoria": -9,
+  "cabra_muere": -6,
+  "cabra_herido_1": -11,
+  "cabra_herido_2": -11,
+  "cabra_herido_3": -11,
+  "cabra_paso": -19
  }
 }

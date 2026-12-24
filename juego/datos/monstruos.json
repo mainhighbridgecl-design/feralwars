@@ -336,7 +336,7 @@
   },
   {
    "id": "cabra_montes",
-   "nombre": "Cabra montés",
+   "nombre": "Cabra montañista",
    "zona": "montana",
    "zonas": [
     "montana",
@@ -346,11 +346,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.8,
-   "alto": 1.208,
-   "radio": 0.562,
+   "alto": 1.07,
+   "radio": 0.5,
    "alcance": 1.46,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "cabra_montes",
    "vida": 1310,
    "ataque": 112,
    "exp": 397
@@ -864,6 +866,7 @@
     1.0,
     1.25
    ],
+   "malla": "cabra_antigua",
    "vida": 2920,
    "ataque": 250,
    "exp": 1460
@@ -975,6 +978,7 @@
     1.1,
     0.7
    ],
+   "malla": "cabra_antigua",
    "vida": 3620,
    "ataque": 310,
    "exp": 2120
