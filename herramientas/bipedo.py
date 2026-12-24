@@ -275,6 +275,8 @@ def hornear(m, e, ine, nombre, T, f, fps=30, fx=None, escala=1.0, sigue=False, l
         if sale and t < .22:
             k_ = 1 - suave(t/.22)
             for n in ine.sueltas: o[n] = _une(o[n], sale[n], k_)
+        for q in ine.panos:
+            if hasattr(q, 'corrige'): q.corrige(o, W, pos)            # la tela, después de mezclada, vuelve a quedar por fuera
         if fx:
             E = {}
             for n, (x, R, s_) in fx(t, W, pos).items():

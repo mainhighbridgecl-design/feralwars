@@ -209,17 +209,24 @@ def cola_viva(m):
 
 
 # ------------------------------------------------------------------------------ la mantita
-FM, CM, LM = 13, 13, .800; FHM, CHM = (0, 4, 8, 12), (0, 3, 6, 9, 12); MANTA = {}; U_M = np.linspace(0, 1, CM)
+FM, CM, LM = 13, 13, .800; FHM, CHM = (0, 3, 6, 9, 12), (0, 2, 4, 6, 8, 10, 12); MANTA = {}; U_M = np.linspace(0, 1, CM)
 def plano_manta(): return [[((u - .5)*(.98 + .22*f/(FM - 1)), -LM*f/(FM - 1)) for u in U_M] for f in range(FM)]
 def agarre_manta(): return np.array([V(.285*math.cos(math.pi*u), 1.425 - .015*math.sin(math.pi*u), .030 - .262*math.sin(math.pi*u)) + V(math.cos(math.pi*u), 0, -math.sin(math.pi*u))*.010*math.cos(u*2*math.pi*5) for u in U_M])
+def brazos_manta(W, pos):
+    """Los brazos como los siente la mantita, con armadura y todo: [(desde, hasta, radio, radio)]."""
+    L = []
+    for l, sg in (('D', 1), ('I', -1)):
+        L.append((pos['Brazo' + l], pos['Antebrazo' + l], .180, .150))
+        if 'Mano' + l in pos: x = pos['Mano' + l]; L += [(pos['Antebrazo' + l], x, .150, .125), (x, x + W['Mano' + l] @ V(sg*.075, -.135, .045), .125, .105)]
+    return L
+
 def choques_manta(P, W, pos):
     """Lo que la mantita no puede atravesar: espalda, caderas, hombreras, brazos y el comienzo de la cola."""
     from pano import elipsoide, capsula
     T, t0, K, k0 = W['Torso'], pos['Torso'], W['Cadera'], pos['Cadera']; a = lambda R, x, pv, c: x + R @ (np.asarray(c, float) - pv); b = lambda c, r: elipsoide(a(T, t0, P['Torso'], c), T, r)
     Q = [b(V(0, 1.250, .000), (.390, .27, .305)), b(V(0, 1.040, .000), (.345, .23, .288)), elipsoide(a(K, k0, P['Cadera'], V(0, .870, -.005)), K, (.325, .18, .292)), b(V(0, 1.480, .01), (.21, .12, .21))]          # un par de centímetros de más: la tela se dibuja recta entre hueso y hueso y si no, se le asoma el cinturón
-    for l, sg in (('D', 1), ('I', -1)):
-        Q.append(elipsoide(pos['Brazo' + l], T, (.225, .205, .225) if sg > 0 else (.205, .195, .215))); Q.append(capsula(pos['Brazo' + l], pos['Antebrazo' + l], .180, .150)); Q.append(capsula(pos['Muslo' + l], pos['Canilla' + l], .190, .150))
-        if 'Mano' + l in pos: Q.append(capsula(pos['Antebrazo' + l], pos['Mano' + l], .150, .120))
+    for l, sg in (('D', 1), ('I', -1)): Q.append(elipsoide(pos['Brazo' + l], T, (.225, .205, .225) if sg > 0 else (.205, .195, .215))); Q.append(capsula(pos['Muslo' + l], pos['Canilla' + l], .190, .150))
+    Q += [capsula(*q) for q in brazos_manta(W, pos)]
     if 'Cola0' in pos: Q += [capsula(pos['Cola0'], pos['Cola2'], .095, .145), capsula(pos['Cola2'], pos['Cola4'], .145, .175), capsula(pos['Cola4'], pos['Cola6'], .175, .180)]
     return Q
 
@@ -235,7 +242,7 @@ def manta_viva(m):
     """La mantita del boceto, dibujada sobre la forma en que cae sola; después se dobla entre 15 huesos."""
     from pano import Pano
     from scipy.spatial import cKDTree
-    P = {n: q['pivote'] for n, q in m.piezas.items()}; W = {n: np.eye(3) for n in P}; pa = Pano(plano_manta(), gravedad=13.0, aire=3.0, doblez=.12, roce=.2, freno=1.4); ag = agarre_manta(); ab = uni(-Y - Z*.30); pa.poner([[ag[c] + ab*LM*f/(FM - 1) - Z*.02 for c in range(CM)] for f in range(FM)]); ch = choques_manta(P, W, P)
+    P = {n: q['pivote'] for n, q in m.piezas.items()}; W = {n: np.eye(3) for n in P}; pa = Pano(plano_manta(), gravedad=13.0, aire=3.0, doblez=.12, roce=.2, freno=1.4); ag = agarre_manta(); ab = uni(-Y - Z*.30); pa.poner([[ag[c] + ab*LM*f/(FM - 1) - Z*.02 for c in range(CM)] for f in range(FM)]); ch = choques_manta(P, W, {n: x for n, x in P.items() if not n.startswith('Cola')})        # sin la cola: si no, queda colgada encima de ella y el molde sale doblado
     for i in range(300): pa.paso(ag, ch, 1/60, (0, 0, -.35))
     Q = pa.malla(); MANTA.update(malla=Q, marcos=pa.marcos(FHM, CHM)); C, F = 21, 16                                    # se dibuja más fina de lo que se simula
     def pt(v, u): x, y = min(CM - 1.001, max(0, v*(CM - 1))), min(FM - 1.001, max(0, u*(FM - 1))); i, j = int(y), int(x); a, b = y - i, x - j; cr = lambda A, t: A[0]*(-.5*t + t*t - .5*t**3) + A[1]*(1 - 2.5*t*t + 1.5*t**3) + A[2]*(.5*t + 2*t*t - 1.5*t**3) + A[3]*(-.5*t*t + .5*t**3); g = lambda q, n: min(n - 1, max(0, q)); return cr([cr([Q[g(i + di, FM), g(j + dj, CM)] for dj in (-1, 0, 1, 2)], b) for di in (-1, 0, 1, 2)], a)

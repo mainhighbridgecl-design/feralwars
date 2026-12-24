@@ -97,6 +97,18 @@ class Mantita:
         for (f, c), (x, R_) in s.p.marcos(s.R.FHM, s.R.CHM).items():
             if f: n = f'Manta{f}_{c}'; o[n] = dict(r=T.T @ R_ @ s.M0[f, c][1].T, t=T.T @ (x - t0) - (P[n] - P['Torso'])); W[n], pos[n] = T @ o[n]['r'], x
 
+    def corrige(s, o, W, pos):
+        """Al empezar y al terminar un clip la mantita viene mezclada con la del reposo, y un brazo que salió rápido hacia atrás ya la cruzó: se la deja siempre del lado de atrás del brazo."""
+        P, T, t0 = s.e.P, W['Torso'], pos['Torso']; at = -T[:, 2]; F, C = len(s.R.FHM) - 1, len(s.R.CHM); X = np.array([t0 + T @ (np.asarray(o[n]['t'], float) + P[n] - P['Torso']) for n in s.sueltas]); em = np.zeros(len(X))
+        for A, B, ra, rb in s.R.brazos_manta(W, pos):
+            d = B - A; dp = d - at*(d @ at); Y_ = X - A; Y_ = Y_ - np.outer(Y_ @ at, at); t = np.clip((Y_ @ dp)/max(1e-9, dp @ dp), 0, 1); r = ra + (rb - ra)*t; l = np.linalg.norm(Y_ - t[:, None]*dp, axis=1); q = l < r
+            if q.any(): falta = (A @ at + t*(d @ at) + np.sqrt(np.maximum(0, r*r - l*l)) - X @ at)*np.array([suave(max(0.0, (1 - a/b)/.30)) for a, b in zip(l, r)]); em = np.maximum(em, np.where(q, np.clip(falta, 0, .42), 0))
+        if em.max() < .004: return
+        q = em.reshape(F, C).copy()
+        for f in range(1, F): q[f] = np.maximum(q[f], .85*q[f - 1])                                                      # lo que cuelga más abajo se va con ella
+        z = np.zeros((F, 1)); q = np.maximum(q, .5*np.maximum(np.hstack([z, q[:, :-1]]), np.hstack([q[:, 1:], z])))
+        for n, x, k in zip(s.sueltas, X, q.reshape(-1)): x = x + at*k; o[n] = {**o[n], 't': T.T @ (x - t0) - (P[n] - P['Torso'])}; pos[n] = x
+
 
 def esqueleto(m, R):
     bipedo.G_ = 9.8/R.ESCALA; bo = R.PLANTA - R.TOBILLO; G, a, f, n = R._ejes_arma()
