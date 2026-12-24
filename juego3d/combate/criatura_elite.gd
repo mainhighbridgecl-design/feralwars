@@ -48,6 +48,8 @@ var _velos: MeshInstance3D = null
 var _voz: AudioStreamPlayer3D = null # el sonido de lo que está haciendo
 var _globo: Node3D = null            # lo que está gritando
 var _marcas := []                    # las marcas en el piso de lo que está por caer
+var _mat_fx: ShaderMaterial = null   # el de sus efectos: igual al suyo, pero lo que se le viene encima a la cámara se deshace (_despejar)
+var _cerca := 0.0
 static var _mat_velo: ShaderMaterial = null
 
 
@@ -59,6 +61,11 @@ func _montar() -> void:
 		for c in anim.get_animation_list():
 			if c not in sin_efectos:
 				con_efectos.append(c)
+	if _efectos != null:
+		_mat_fx = m._mat.duplicate() as ShaderMaterial
+		_mat_fx.set_shader_parameter("calidad", _calidad)
+		_efectos.material_override = _mat_fx
+	_cerca = 0.0
 	_velos = modelo.find_child("PielVelos", true, false) as MeshInstance3D
 	if _velos != null:
 		if _mat_velo == null:
@@ -68,6 +75,26 @@ func _montar() -> void:
 		_velos.extra_cull_margin = 1.6
 		_velos.lod_bias = 128.0
 		_velos.visible = false
+
+
+func poner_calidad(n: int) -> void:
+	super(n)
+	if _mat_fx != null:
+		_mat_fx.set_shader_parameter("calidad", _calidad)
+
+
+## La cámara va detrás del jugador, justo donde terminan los ataques largos: sin esto, los colmillos de hielo o un fogonazo tapan media pantalla.
+## Se borra lo que está más cerca que el propio jugador (hasta tres cuartos de lo que lo separa de la cámara).
+func _despejar() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if _efectos == null or not _efectos.visible or cam == null or m.jugador == null or not is_instance_valid(m.jugador):
+		return
+	var c := clampf(cam.global_position.distance_to(m.jugador.global_position + Vector3.UP * 1.3) * 0.75, 0.0, 2.6)
+	if absf(c - _cerca) > 0.1:
+		_cerca = c
+		_mat_fx.set_shader_parameter("cerca", c)
+		if _mat_velo != null:
+			_mat_velo.set_shader_parameter("cerca", c)
 
 
 func _exit_tree() -> void:
@@ -422,6 +449,7 @@ func _vivir(delta: float) -> void:
 		_furioso = false                                       # volvió a su lugar: el próximo encuentro empieza de nuevo
 		_debe_grande = false
 		m.mult_furia = 1.0
+	_despejar()
 
 
 func _tocar(clip: String, mezcla := 0.18, ritmo := 1.0) -> void:

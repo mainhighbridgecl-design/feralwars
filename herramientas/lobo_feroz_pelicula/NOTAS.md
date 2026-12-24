@@ -1,6 +1,7 @@
 # Lobo feroz (minijefe Nv 19, montaña y p_picos) — notas para seguir si se corta la conversación
 - Pedido (23-dic-2026): "El lince ya lo estoy haciendo, quiero que hagas el lobo alfa." Eligió «Lobo feroz (Recomendado)» y «Dos gatos» (3,66 m). El lince NO se toca.
 - Mismo listón que el gallo ("quiero que el diseño sea épico… tu diseño mejor hecho"). Primero póster y lámina, después animaciones, ataques, sonidos y video. Al juego y a main, solo con su sí.
+- YA ESTÁ EN EL JUEGO (lo pidió el 23-dic-2026 a las 22:15: "Ya, sube el lobo y todos los personajes que has hecho que no has subido a main"). Id: lobo_alfa. Modelo: herramientas/lobo_feroz_juego.py; pelea: juego3d/combate/lobo_feroz.gd (base criatura_elite.gd); prueba: pruebas/lobo_feroz.tscn.
 - El lobo de todos los cuentos, ya viejo: caperuza y moño de la nieta, gorro y lentes de la abuela, casa de paja (hombrera izquierda), puerta N.º 2 de la casa de palos (antebrazo izquierdo),
   casa de ladrillos al hombro derecho con Merienda adentro (la oveja que «guarda para después»), pata izquierda enharinada, piel de oveja de faldar, panza cosida con piedras, hacha del leñador.
 

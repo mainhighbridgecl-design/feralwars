@@ -1,5 +1,6 @@
 # Gallo espartano (minijefe Nv 15, pueblo y p_villa) — notas para seguir si se corta la conversación
 - Pedido (23-dic-2026): rehacer el gallo_bravo; eligió "Gallo espartano", "Dos gatos" (3,66 m) y main aprobado (ya pasado: 98ab4a2).
+- YA ESTÁ EN EL JUEGO (mismo pedido del 23-dic-2026 a las 22:15). Id: gallo_bravo. Modelo y pollitos: herramientas/gallo_espartano_juego.py; pelea: juego3d/combate/gallo_espartano.gd (base criatura_elite.gd) y tropa_pollitos.gd; prueba: pruebas/gallo_espartano.tscn.
 - "Quiero que el diseño del gallo sea épico... tu diseño mejor hecho, el que más detalles, más completo todo y mejor visualización".
 - Ya le conté el plan: casco corintio que sube (se ve la cara) y baja de golpe (ojos encendidos), cresta como penacho; cinco pollitos con casco de
   cáscara de huevo; ataque grande: la cresta se enciende punta por punta, canta, amanece y refleja el sol con el escudo como un rayo; muerte sobre el

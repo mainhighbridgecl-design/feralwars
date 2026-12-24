@@ -19,6 +19,7 @@ uniform float calor : hint_range(0.0, 1.0) = 0.0;           // envuelto en fuego
 uniform float disuelve : hint_range(0.0, 1.0) = 0.0;        // al morir se deshace en luz, de abajo hacia arriba
 uniform float piedra : hint_range(0.0, 1.0) = 0.0;          // petrificado: gris y sin luz
 uniform float piso = 0.0;                                   // altura del suelo donde murió
+uniform float cerca = 0.0;                                  // lo que queda a menos de estos bloques de la cámara se deshace en puntitos (0 = nada): los efectos que le saltan encima al jugador
 
 varying vec3 pos_mundo;
 varying float mira_arriba;
@@ -38,6 +39,12 @@ void vertex() {
 }
 
 void fragment() {
+	if (cerca > 0.0) {
+		float falta = length(VERTEX) / cerca;
+		if (falta < 1.0 && fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) > smoothstep(0.55, 1.0, falta)) {
+			discard;
+		}
+	}
 	float a = COLOR.a;
 	float rim = pow(1.0 - clamp(dot(normalize(VIEW), normalize(NORMAL)), 0.0, 1.0), 2.5);
 	METALLIC = 0.0;
