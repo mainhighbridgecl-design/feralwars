@@ -360,7 +360,7 @@ func _pintar(dt: float) -> void:
 	var llena := savia >= LLENA
 	var lat := 0.5 + 0.5 * sin(reloj * 2.6)
 	var sa := 1.10 * float(savia) / LLENA                       # la luz llega hasta donde llegó la savia
-	var sf := ((0.80 + 0.35 * lat) if llena else (0.42 + 0.10 * lat)) if savia > 0 else 0.0
+	var sf := ((1.05 + 0.40 * lat) if llena else (0.68 + 0.12 * lat)) if savia > 0 else 0.0
 	var cu := 0.55 + 0.25 * lat if llena else 0.22 + 0.06 * lat
 	var fl := (0.55 + 0.30 * lat) if llena else 0.0
 	var pu := 0.70 + 0.03 * sin(reloj * 0.9)

@@ -229,7 +229,8 @@ def malla(fresca=False):
     k = hashlib.md5(b''.join(open(os.path.join(A.RAIZ, 'herramientas', f), 'rb').read() for f in ('astarco.py', 'saeta.py', 'arquero.py', 'carne.py', 'piel_suave.py'))).hexdigest()[:12]; f = f'/tmp/astarco_cruda_{k}.pkl'
     if os.path.exists(f) and not fresca: cruda = pickle.load(open(f, 'rb'))
     else: m = A.construir(); cruda = m._armar([n for n in m.orden if m.piezas[n]['caras']], A.IX); [os.remove(x) for x in glob.glob('/tmp/astarco_cruda_*.pkl')]; pickle.dump(cruda, open(f, 'wb'))
-    P_, N_, C_, J_, W_, U_, V_, I_ = cruda; traba = np.isin(J_[:, 0], [i for n_, i in A.IX.items() if 'Ojo' in n_ or 'Parpado' in n_ or n_.endswith('_O')]) & (W_[:, 0] > 200); AT = dict(POSITION=P_, NORMAL=N_, COLOR_0=C_, JOINTS_0=J_, WEIGHTS_0=W_, TEXCOORD_0=U_, TEXCOORD_1=V_); I_ = simplifica(AT, I_.reshape(-1), .004, traba=traba).reshape(-1, 3); _malla.clear()
+    P_, N_, C_, J_, W_, U_, V_, I_ = cruda; V_ = V_.copy(); V_[(J_[:, 0] == A.IX['Nido']) & (abs(V_[:, 1] - 4) < .1), 1] = 4.3          # la madera del nido no es asta: la savia no la enciende
+    traba = np.isin(J_[:, 0], [i for n_, i in A.IX.items() if 'Ojo' in n_ or 'Parpado' in n_ or n_.endswith('_O')]) & (W_[:, 0] > 200); AT = dict(POSITION=P_, NORMAL=N_, COLOR_0=C_, JOINTS_0=J_, WEIGHTS_0=W_, TEXCOORD_0=U_, TEXCOORD_1=V_); I_ = simplifica(AT, I_.reshape(-1), .004, traba=traba).reshape(-1, 3); _malla.clear()
     for tb in (dict(ojo_p=(.0008, False)), dict(ojo_p=(.003, False), pollo=(.012, True), ojo=(.0015, False), garza=(.010, True), nido=(.038, True), ciervo=(.024, True))): u, inv = np.unique(liviana(AT, I_, tb), return_inverse=True); _malla.append(tuple(x[u] for x in (P_, N_, C_, J_, W_, U_, V_)) + (inv.reshape(-1, 3).astype(np.uint32),))
     return _malla
 class Hecha(A.Esculpido):

@@ -97,13 +97,13 @@ void fragment() {
 			SPECULAR = 0.10;
 		}
 		EMISSION = ALBEDO * mix(vec3(0.50, 0.44, 0.46), vec3(0.24, 0.23, 0.25), cielo) + (grupo > 9.5 && grupo < 10.5 ? c * 1.5 + vec3(0.10) : vec3(0.62, 0.66, 0.56)) * pow(borde, 3.5) * (calidad < 3 ? 0.07 : 0.0);
-		if (grupo > 3.5 && grupo < 4.5 && savia_f > 0.001) {      // la savia: sube por las vetas de la madera
+		if (grupo > 3.5 && grupo < 4.2 && savia_f > 0.001) {      // la savia: sube por las vetas de las astas y del arco (4.3 es la madera del nido)
 			vec4 q = texture(pelo, vec2(UV.x * 0.9, UV.y * 7.0));
 			float sube = smoothstep(savia + 0.02, savia - 0.10, L + (q.g - 0.5) * 0.10);
 			float punta = exp(-pow((L - savia) / 0.07, 2.0));
-			float v = smoothstep(0.42, 0.75, q.r) * sube + punta * 0.9;
+			float v = smoothstep(0.42, 0.75, q.r) * sube + punta * 1.15;
 			ALBEDO *= 1.0 - 0.6 * clamp(v * savia_f, 0.0, 1.0);
-			EMISSION += SAVIA * v * savia_f * 0.95 + SAVIA * sube * savia_f * 0.16;
+			EMISSION += SAVIA * v * savia_f * 0.95 + SAVIA * sube * min(savia_f, 1.0) * 0.30;
 		}
 	} else if (a < 0.85) {
 		ALBEDO = c;

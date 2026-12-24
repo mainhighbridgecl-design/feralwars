@@ -12,7 +12,7 @@ class Lamina:
     def titulo(s, t, sub=None, tam=46): s.y += 26; s.g.text((M, s.y), t, font=letra('Bold', tam), fill=ROSA); s.y += int(tam*1.42); sub and s.g.text((M, s.y), sub, font=letra('Medium', 30), fill=GRIS); s.y += 54 if sub else 8
     def recorte(s, n, w, h, foco=(.5, .5), zoom=1.0):
         """Recorta w × h alrededor de foco (en partes de la foto)."""
-        q = Image.open(os.path.join(s.d, n + '.png')).convert('RGB'); a, b = q.size; k = min(a/w, b/h)/zoom; cw, ch = w*k, h*k; x = min(max(foco[0]*a - cw/2, 0), a - cw); y = min(max(foco[1]*b - ch/2, 0), b - ch); s.marco = (x, y, k); return q.resize((w, h), Image.LANCZOS, box=(x, y, x + cw, y + ch))
+        q = Image.open(os.path.join(s.d, n + '.png')).convert('RGB'); a, b = q.size; k = min(a/w, b/h)/zoom; cw, ch = w*k, h*k; x = max(min(foco[0]*a - cw/2, a - cw), 0.0); y = max(min(foco[1]*b - ch/2, b - ch), 0.0); s.marco = (x, y, k); return q.resize((w, h), Image.LANCZOS, box=(x, y, min(x + cw, a), min(y + ch, b)))
     def pega(s, q, x, y, r=18):
         m = Image.new('L', (q.width*2, q.height*2), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, q.width*2 - 1, q.height*2 - 1), r*2, fill=255); s.im.paste(q, (x, y), m.resize(q.size, Image.LANCZOS))
     def fila(s, fotos, h, anchos=None):

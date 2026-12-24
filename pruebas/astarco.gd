@@ -302,6 +302,125 @@ func _fotos(carpeta: String, tomas: String) -> void:
 			n += 1
 
 
+# ------------------------------------------------------------------ láminas
+
+func _lamina(d: String) -> void:
+	RenderingServer.render_loop_enabled = false
+	letrero.hide()
+	ast.se_entretiene = false
+	ast.vuelve = false
+	ast.mira_a = null
+	await call("_lamina_" + (OS.get_environment("PARTE") if OS.get_environment("PARTE") != "" else "diseno"), d)
+
+
+## Con SOLO=nombre+nombre saca nada más que esas fotos.
+func _foto(ruta: String, foco: Vector3, giro: float, altura: float, d: float, y: float, campo: float, espera := 0.3) -> void:
+	var solo := OS.get_environment("SOLO")
+	await super(ruta if solo == "" or ruta.get_file() in solo.split("+") else "", foco, giro, altura, d, y, campo, espera)
+
+
+func _lamina_diseno(d: String) -> void:
+	_poner([0, 0, 90], [-30, 0, 90], [])
+	_con_savia(5)
+	await _foto(d + "/ahora", centro + Vector3(0.10, 0, 0), 146, 4, 5.5, 1.44, 40, 1.5)
+	await _foto(d + "/cara", centro + Vector3(0.40, 0, 0), 100, 3, 5.1, 1.46, 40, 0.6)
+	await _foto(d + "/lado", centro + Vector3(0.10, 0, 0), 178, 4, 5.4, 1.35, 40, 0.2)
+	await _foto(d + "/atras", centro + Vector3(-0.05, 0, 0), 224, 12, 5.3, 1.32, 40, 0.2)
+	_poner([-0.10, 1.05, 82], [0.35, -0.95, 88], [])
+	_con_savia(5)
+	await _foto(d + "/escala", centro + Vector3(0, 0, 0.15), 92, 5, 6.2, 1.34, 40, 1.5)
+	# la familia, de cerca
+	_poner([0, 0, 90], [-30, 0, 90], [])
+	_con_savia(3)
+	await _pasa(0.6)
+	await _foto(d + "/rostro", _h("Cabeza", Vector3(0, 0.08, 0.10)), 126, 3, 1.75, 0.0, 40, 0.42)
+	await _foto(d + "/saeta", _h("G_Cabeza") + Vector3(-0.02, -0.27, 0), 176, 4, 1.62, 0.0, 40, 0.1)
+	await _foto(d + "/nido", _h("Nido") + Vector3(0, 0.12, 0), 168, 13, 1.15, 0.0, 38, 0.1)
+	for q in [["comida", &"comida", 1.04, 160, 14, 2.5, 1.72, -0.10], ["vuelito", &"primer_vuelo", 1.62, 150, 8, 2.1, 1.72, -0.12], ["lame", &"lame", 1.16, 216, 14, 2.3, 1.68, 0.05]]:
+		_poner([0, 0, 90], [-30, 0, 90], [])
+		ast.anima(q[1], 0.0)
+		await _foto("%s/%s" % [d, q[0]], centro + Vector3(q[7], 0, 0), q[3], q[4], q[5], q[6], 39, q[2])
+	# la savia que sube por las astas
+	for q in [["savia_1", 0], ["savia_2", 3], ["savia_3", 6], ["savia_4", 8]]:
+		_poner([0, 0, 90], [-30, 0, 90], [])
+		_con_savia(q[1])
+		await _foto("%s/%s" % [d, q[0]], centro + Vector3(0.42, 0, 0), 126, 2, 2.6, 2.20, 40, 1.5)
+	# de cerca
+	_poner([0, 0, 90], [-30, 0, 90], [])
+	_con_savia(3)
+	await _pasa(0.6)
+	await _foto(d + "/pechera", _h("Pecho", Vector3(0, 0.16, 0.24)), 132, 6, 1.35, 0.0, 40, 0.1)
+	await _foto(d + "/montura", _h("Cuerpo", Vector3(0.18, -0.02, -0.04)), 176, 10, 1.45, 0.0, 40, 0.1)
+	await _foto(d + "/trenza", _h("Trenza_R_2", Vector3(0, 0.06, 0)), 168, 4, 0.85, 0.0, 40, 0.1)
+	await _foto(d + "/ala", _h("G_Ante_R", Vector3(0, -0.06, 0)), 186, 4, 1.05, 0.0, 40, 0.1)
+	await _foto(d + "/pintas", _h("Cadera", Vector3(0.10, 0.02, -0.02)), 206, 22, 1.35, 0.0, 40, 0.1)
+	ast.anima(&"flecha_1", 0.0)
+	await _pasa(0.34)
+	await _foto(d + "/arco", _h("Arco", Vector3(-0.06, 0.02, 0)), 164, 3, 1.55, 0.0, 40, 0.02)
+	# lo que sienten
+	for q in [[&"victoria", 1.10, 118, 0, 5.6, 1.85], [&"reverencia", 1.20, 124, 6, 4.9, 1.10], [&"enojo", 1.14, 122, 5, 4.6, 1.30], [&"miedo", 0.60, 134, 4, 4.2, 1.60], [&"alegria", 0.92, 124, 4, 4.7, 1.45], [&"tristeza", 1.35, 148, 8, 3.9, 1.45],
+			[&"afecto", 0.92, 148, 6, 2.7, 1.72], [&"sorpresa", 0.30, 128, 4, 4.6, 1.55], [&"acicala", 2.90, 156, 5, 2.2, 2.25], [&"dormir", 1.90, 138, 11, 3.9, 0.98], [&"ko", 2.20, 84, 13, 4.3, 0.72], [&"recuperar_aturdimiento", 0.32, 150, 8, 3.6, 1.75]]:
+		_poner([0, 0, 90], [-30, 0, 90], [])
+		_con_savia(3)
+		ast.anima(q[0], 0.0)
+		await _foto("%s/%s" % [d, q[0]], centro + Vector3({&"ko": 0.35, &"acicala": -0.15, &"dormir": 0.42, &"afecto": 0.22}.get(q[0], 0.08), 0, -0.45 if q[0] == &"ko" else 0.0), q[2], q[3], q[4], q[5], 41, q[1])
+	# el equipo: los cinco
+	_poner([-0.9, 0.95, 58], [0.55, -0.30, 90], [])
+	_con_savia(6)
+	var c := _companeros([["bastionte", -0.55, -2.95, 102, 0.95], ["cromante", 0.95, -1.45, 97, 0.82], ["lumisan", -0.55, 3.85, 70, 0.92], ["zarpamiel", 0.95, 2.15, 80, 0.90]])
+	await _foto(d + "/equipo", centro + Vector3(0, 0, 0.45), 92, 6, 7.5, 1.36, 45, 1.2)
+	for m in c.values(): m.queue_free()
+
+
+func _lamina_ataques(d: String) -> void:
+	var uno := [[2.6, 0, -90]]
+	var tres := [[2.6, 0, -90], [2.3, -1.45, -78], [2.3, 1.45, -102]]
+	var grupo := [[2.2, 0, -90], [1.3, 0.9, -110], [3.0, -0.8, -70], [1.5, -1.0, -60], [3.1, 0.8, -120]]
+	var trio := [[1.4, 0.4, -90], [2.2, -0.6, -80], [2.8, 0.6, -100]]
+	for q in [["flecha_1", &"flecha_1", 0.36, [-2.6, 0, 90], uno, 3, -2.45, 156, 4, 3.1, 1.92, 44], ["flecha_2", &"flecha_1", 0.50, [-2.6, 0, 90], uno, 3, -0.40, 166, 8, 6.2, 1.12, 46], ["flecha_3", &"flecha_1", 0.72, [-2.6, 0, 90], uno, 3, 2.10, 158, 8, 3.2, 0.62, 44],
+			["abanico_1", &"abanico", 0.78, [-2.7, 0, 90], tres, 4, -2.45, 156, 9, 2.9, 2.02, 45], ["abanico_2", &"abanico", 1.02, [-2.7, 0, 90], tres, 4, 0.05, 206, 17, 6.4, 0.95, 48],
+			["lluvia_1", &"lluvia", 1.06, [-3.1, 0, 90], grupo, 4, -2.8, 146, -5, 5.0, 2.40, 47], ["lluvia_2", &"lluvia", 2.05, [-3.1, 0, 90], grupo, 4, 0.95, 156, 15, 6.4, 1.05, 49],
+			["marca_1", &"marca", 0.30, [-2.6, 0, 90], uno, 5, -2.35, 158, 4, 3.2, 2.02, 45], ["marca_2", &"marca", 1.42, [-2.6, 0, 90], uno, 5, 1.95, 160, 7, 3.4, 0.86, 45],
+			["raices_1", &"raices", 1.36, [-3.0, 0, 90], [[1.6, 0, -90]], 5, -2.70, 156, 4, 3.8, 1.72, 44], ["raices_2", &"raices", 1.78, [-3.0, 0, 90], [[1.6, 0, -90]], 5, 1.45, 158, 13, 3.4, 0.66, 44], ["raices_3", &"raices", 2.75, [-3.0, 0, 90], [[1.6, 0, -90]], 5, 1.55, 168, 13, 2.6, 0.56, 42],
+			["brinco", &"brinco", 0.62, [0.9, 0, 90], [[2.35, 0, -90]], 5, 0.55, 162, 3, 6.0, 1.78, 48], ["coz", &"coz", 0.52, [0, 0, 90], [[-1.35, 0.1, 90]], 5, -0.75, 192, 4, 5.5, 1.45, 46],
+			["embestida_1", &"embestida", 0.72, [-7.2, 0, 90], [[1.8, 0, -90], [2.2, 0.75, -100], [2.4, -0.7, -80]], 7, -6.7, 134, 4, 4.4, 1.12, 45], ["embestida_2", &"embestida", 1.38, [-7.2, 0, 90], [[1.8, 0, -90], [2.2, 0.75, -100], [2.4, -0.7, -80]], 7, -1.9, 156, 5, 5.6, 1.10, 47], ["embestida_3", &"embestida", 1.82, [-7.2, 0, 90], [[1.8, 0, -90], [2.2, 0.75, -100], [2.4, -0.7, -80]], 7, 1.0, 164, 7, 5.6, 1.20, 48],
+			["vuelo_1", &"vuelo", 1.10, [-2.4, 0, 90], trio, 7, 0.10, 160, 4, 5.8, 1.72, 48], ["vuelo_2", &"vuelo", 1.62, [-2.4, 0, 90], trio, 7, 0.75, 172, 8, 6.0, 1.50, 47]]:
+		_poner(q[3], [-30, 0, 90], q[4])
+		seed(21)
+		_con_savia(q[5])
+		for r in rivales: r.ap.seek(0.4, true)
+		ast.enemigo = rivales[0].n
+		if q[1] in [&"abanico", &"vuelo"]: ast.otros = [rivales[2].n, rivales[1].n]
+		ast.anima(q[1], 0.0)
+		await _foto("%s/%s" % [d, q[0]], centro + Vector3(q[6], 0, 0), q[7], q[8], q[9], q[10], q[11], q[2])
+	# la flecha que dobla: con la marca puesta
+	_poner([-2.6, 0, 90], [-30, 0, 90], uno)
+	seed(5)
+	_con_savia(5)
+	ast.enemigo = rivales[0].n
+	ast.avisa(&"marca", ast.punto(ast.enemigo), ast.enemigo)
+	ast.fx._huella([ast.enemigo])
+	await _pasa(0.6)
+	ast.anima(&"flecha_1", 0.0)
+	await _foto(d + "/marca_3", centro + Vector3(-0.35, 0, 0), 192, 18, 6.4, 1.10, 46, 0.58)
+	# la primavera, contra un jefe
+	for q in [["primavera_1", 1.70, -3.15, 154, 3, 4.6, 1.72, 46], ["primavera_2", 2.36, 0.1, 172, 9, 7.6, 1.35, 50], ["primavera_3", 2.86, 1.7, 180, 13, 8.8, 1.10, 50], ["primavera_4", 3.34, 2.2, 160, 17, 6.6, 0.75, 49]]:
+		_poner([-3.4, 0, 90], [-30, 0, 90], [])
+		seed(21)
+		_con_savia(8)
+		var j := _jefe(centro + Vector3(4.6 if q[1] < 2.5 else 6.6, 0, 0), deg_to_rad(-90))
+		(j[1] as AnimationPlayer).play("Guardia" if q[1] < 2.5 else "Embestida_frena", 0.0)
+		(j[1] as AnimationPlayer).seek(0.0 if q[1] < 2.5 else 0.3, true)
+		var pecho := Node3D.new()
+		arena.add_child(pecho)
+		pecho.global_position = _piso(centro + Vector3(2.9, 0, 0)) + Vector3.UP * 0.35
+		ast.enemigo = pecho
+		ast.anima(&"primavera", 0.0)
+		await _foto("%s/%s" % [d, q[0]], centro + Vector3(q[2], 0, 0), q[3], q[4], q[5], q[6], q[7], q[1])
+		(j[0] as Node3D).queue_free()
+		pecho.queue_free()
+
+
 # ------------------------------------------------------------------ película
 
 func _pelicula() -> void:
