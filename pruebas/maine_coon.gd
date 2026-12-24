@@ -1,0 +1,356 @@
+extends "res://pruebas/raton_ladron.gd"
+## El Maine Coon con esqueleto (juego3d/jugador/personaje_vivo.gd), con el jugador, los golpes y las habilidades de verdad.
+## Abrir pruebas/maine_coon.tscn y darle F6.
+##   WASD corre · Espacio salta · clic izquierdo o J pega · 1 … 9, 0, U, I, O, P, L las quince habilidades · K se cae / se levanta · H le pegan
+##   F1 … F12 emociones · C calidad · T cambia la ropa (sin nada, normal, superior, épica, legendaria) · G gana una pelea · arrastrar = girar · rueda = acercar
+## Sin mirar: PRUEBA=1. Fotos: FOTOS=/carpeta TOMAS="Ataque1:0.3:35:10:3:S,..." (animación : segundo : giro : altura : distancia [: ropa : calidad : ojos : boca : alto de la mira]);
+## ropa: 0 nada · N normal · S superior · E épica · L legendaria, una letra para todo o una por parte (casco, armadura, pantalones, zapatos, arma).
+
+const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
+const Razas := preload("res://juego3d/jugador/razas.gd")
+const Lanza := preload("res://juego3d/habilidades/lanzador.gd")
+const Remoto := preload("res://juego3d/red/jugador_remoto.gd")
+const LETRA := {"N": "normal", "S": "superior", "E": "epico", "L": "legendario"}
+const HAB := ["tajo_giratorio", "embestida", "estocada_del_leon", "golpe_partidor", "corte_del_rey", "grito_de_guerra", "muro_de_acero", "golpe_de_pomo", "segundo_aliento", "fortaleza",
+	"rugido", "salto_aplastante", "tajo_doble", "torbellino_de_acero", "furia_del_bosque"]
+const EMOCION := ["Saludo", "Risa", "Orgullo", "Victoria", "Baile", "Carino", "Tristeza", "Enojo", "Se_lame", "Ovillo", "Se_peina", "Se_estira"]
+const TECLA := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_U, KEY_I, KEY_O, KEY_P, KEY_L]
+
+class Campo extends Claro:
+	func centro_celda(c: Vector2i) -> Vector3:
+		return Vector3(c.x + 0.5, 0.0, c.y + 0.5)
+
+var lanza: Node = null
+var muneco: Node3D = null            # el que recibe
+var _ropa := 2
+
+
+static func ropa(t: String) -> Dictionary:
+	var r := {}
+	for i in Vivo.RANURAS.size():
+		var l := t[0] if t.length() == 1 else t[i]
+		if LETRA.has(l):
+			r[Vivo.RANURAS[i]] = LETRA[l]
+	return r
+
+
+func _ready() -> void:
+	Vivo.activo = true
+	seed(7)
+	arena = Campo.new()
+	_luz()
+	_suelo()
+	add_child(cam)
+	ultimo.process_priority = 4000
+	add_child(ultimo)
+	cam.fov = 40
+	cam.make_current()
+	add_child(capa)
+	control.set_anchors_preset(Control.PRESET_FULL_RECT)
+	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	capa.add_child(control)
+	letrero.position = Vector2(24, 18)
+	letrero.add_theme_font_size_override("font_size", 20)
+	letrero.add_theme_constant_override("outline_size", 8)
+	letrero.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.1))
+	capa.add_child(letrero)
+	if OS.get_environment("FOTOS") != "":
+		await _fotos(OS.get_environment("FOTOS"), OS.get_environment("TOMAS"))
+		get_tree().quit()
+		return
+	actor = Actor.instantiate()
+	arena.add_child(actor)
+	actor.poner_raza("gato_maine_coon")
+	actor.camara = cam
+	actor.mundo = arena
+	actor.progreso = Progresion.nueva("gato_maine_coon")
+	actor.progreso.nivel = 40
+	actor.poner_equipo(ropa("S"))
+	actor.colocar(Vector3.ZERO)
+	actor.vida = float(actor.vida_max())
+	lanza = Lanza.new()
+	lanza.jugador = actor
+	lanza.progreso = actor.progreso
+	lanza.mundo = arena
+	actor.lanzador = lanza
+	add_child(lanza)
+	var e := EstadosReloj.new()
+	e.name = "Estados"
+	e.objetivo = actor
+	actor.add_child(e)
+	muneco = load("res://juego3d/combate/muneco3d.tscn").instantiate()
+	muneco.mundo = arena
+	arena.add_child(muneco)
+	muneco.colocar(Vector2i(0, 1))
+	muneco.global_position = Vector3(0, 0, 1.6)
+	if OS.get_environment("PRUEBA") != "":
+		await _comprobar()
+
+
+func _lanzar(h: String, con := true) -> void:
+	var id := "maine_coon__" + h
+	lanza.ejecutar(actor, id, actor.progreso.habilidad(id)["mecanica"], not con)
+
+
+func _process(delta: float) -> void:
+	EstadosReloj.reloj += delta
+	if actor == null or _automatico():
+		return
+	actor.entrada = Vector2(Input.get_axis("ui_left", "ui_right") + float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+			Input.get_axis("ui_up", "ui_down") + float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))).limit_length(1.0)
+	_mirar(actor.global_position + Vector3(0, 0.95, 0), ang, alt, dist)
+	letrero.text = "Maine Coon · %s · calidad %d · malla %d · %d cuadros por segundo\nWASD corre  Espacio salta  J pega  1-9 0 U I O P L habilidades  F1-F12 emociones  T ropa  C calidad  H le pegan  K se cae" % [
+			actor.vivo._clip, actor._calidad_visual, actor.vivo._nivel, Engine.get_frames_per_second()]
+
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and actor != null:
+		var k: int = ev.keycode
+		if k in TECLA:
+			_lanzar(HAB[TECLA.find(k)])
+		elif k >= KEY_F1 and k <= KEY_F12:
+			actor.vivo.emocion(EMOCION[k - KEY_F1])
+		match k:
+			KEY_SPACE:
+				actor.saltar()
+			KEY_J:
+				actor.atacar()
+			KEY_H:
+				actor.recibir_danio(int(actor.vida_max() * 0.08))
+			KEY_K:
+				actor.poner_ko(not actor.ko)
+				actor.vida = float(actor.vida_max())
+			KEY_G:
+				actor.vivo.siente("gana", true)
+			KEY_T:
+				_ropa = (_ropa + 1) % 5
+				actor.poner_equipo(ropa("0NSEL"[_ropa]))
+			KEY_C:
+				actor.poner_calidad_visual((actor._calidad_visual + 1) % 4)
+	elif ev is InputEventMouseButton:
+		if ev.button_index == MOUSE_BUTTON_LEFT:
+			arrastra = ev.pressed
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			dist = maxf(1.2, dist * 0.92)
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			dist = minf(20.0, dist * 1.08)
+	elif ev is InputEventMouseMotion and arrastra:
+		ang -= ev.relative.x * 0.008
+		alt = clampf(alt + ev.relative.y * 0.006, 0.02, 1.4)
+
+
+# ------------------------------------------------------------------ comprobación
+
+func _quieto(s := 0.5) -> void:
+	actor.entrada = Vector2.ZERO
+	actor.vida = float(actor.vida_max())
+	actor.vivo._pelea_hasta = -1.0
+	actor.vivo._pendientes.clear()
+	actor.vivo._vida_antes = -1.0
+	actor.vivo._en_pelea_antes = false
+	await _espera(s)
+
+
+func _cuantos() -> int:
+	return actor.modelo.get_children().filter(func(n: Node) -> bool: return n is Vivo and not n.is_queued_for_deletion()).size()
+
+
+func _comprobar() -> void:
+	_mirar(Vector3(0, 0.95, 0), 0.5, 0.2, 5.0)
+	await _espera(0.3)
+	var v: Vivo = actor.vivo
+	_ok(v != null and v.es_mio and v._quien == actor, "el jugador lleva el modelo con esqueleto (%d huesos)" % v._esq.get_bone_count())
+	var faltan := []
+	for c in v.HABILIDADES.values() + v.CON_EFECTOS + v.SUENA.keys() + v.ESTELAS.keys() + v.CON_CARA + ["Idle", "Libre", "Guardia", "Guardia_libre", "Caminar", "Caminar_libre", "Correr", "Correr_libre", "Aire", "Monta", "Monta_corre", "Sentado", "Zarpazo1", "Zarpazo2"]:
+		if not v._info.has(c) and not c in faltan:
+			faltan.append(c)
+	var mudos := []
+	for l in v.SUENA.values():
+		for x in l:
+			if not ResourceLoader.exists("res://juego/audio/efectos/%s.ogg" % x[0]) and not x[0] in mudos:
+				mudos.append(x[0])
+	_ok(faltan.is_empty() and mudos.is_empty(), "no falta ninguna animación %s ni sonido %s" % [faltan, mudos])
+
+	print("correr, frenar, saltar:")
+	actor.entrada = Vector2(0, -1)
+	await _espera(0.7)
+	_ok(v._clip == "Correr", "corre (%s) a %.1f bloques por segundo" % [v._clip, v.rapidez])
+	var antes: String = v._clip
+	actor.atacar()
+	await _espera(0.15)
+	_ok(v._clip.begins_with("Ataque") and v._piernas and v._ap2.current_animation == str(v._info["Correr"]["anim"]), "pega sin dejar de correr (%s, y las piernas %s)" % [v._clip, v._ap2.current_animation])
+	await _espera(1.0)
+	_ok(v._clip == "Correr" and not v._piernas, "y sigue corriendo (%s)" % v._clip)
+	actor.saltar()
+	await _espera(0.3)
+	_ok(v._clip in ["Salto", "Aire"], "salta (%s)" % v._clip)
+	await _espera(0.9)
+	actor.entrada = Vector2.ZERO
+	await _espera(0.4)
+	_ok(v._clip in ["Guardia", "Idle"], "frena (%s)" % v._clip)
+
+	print("la seguidilla:")
+	var vistos := []
+	actor.colocar(Vector3.ZERO)
+	await _espera(0.3)
+	for i in 6:
+		while actor._enfriamiento > 0.0:
+			await get_tree().process_frame
+		actor.atacar()
+		await _espera(0.1)
+		vistos.append(v._clip)
+	_ok(vistos.count("Ataque1") == 2 and vistos.count("Ataque2") == 2 and vistos.count("Ataque3") == 2, "tres golpes que se repiten: %s" % str(vistos))
+
+	print("habilidades:")
+	for h in HAB:
+		actor.colocar(Vector3.ZERO)
+		actor.modelo.rotation.y = 0.0
+		actor._angulo = 0.0
+		await _quieto(1.0)
+		_lanzar(h)
+		await _espera(0.12)
+		var clip: String = v._clip
+		await _espera(2.4)
+		_ok(clip == v.HABILIDADES[h] and v._que < v.GOLPE, "%-20s %-15s y vuelve a %s" % [h, clip, v._clip])
+	await _espera(9.0)
+	_ok(not v._furia.visible and get_tree().get_node_count_in_group("astra_pulso") == 0, "se le apaga la furia")
+
+	print("lo que le hacen:")
+	await _quieto(6.0)
+	v._quieto = 5.0
+	actor.recibir_danio(int(actor.vida_max() * 0.05))
+	await _espera(0.1)
+	_ok(v._clip == "Sorpresa", "si estaba tranquilo, se asusta (%s)" % v._clip)
+	await _espera(1.8)
+	actor.vida -= actor.vida_max() * 0.06
+	await _espera(0.1)
+	_ok(v._clip == "Impacto", "después, ya en pelea, acusa el golpe (%s)" % v._clip)
+	await _espera(0.8)
+	actor.vida -= actor.vida_max() * 0.42
+	await _espera(0.1)
+	_ok(v._clip == "Impacto_fuerte", "y uno de los grandes (%s)" % v._clip)
+	await _espera(6.6)
+	_ok(v._clip == "Enojo", "quedó mal parado: se enoja (%s)" % v._clip)
+	for q in [["aturdido", "Aturdido"], ["derribado", "Caido"]]:
+		await _quieto(2.5)
+		Estados.de(actor).aplicar(q[0], 1.6)
+		await _espera(1.2)
+		_ok(v._clip == q[1], "%s: %s" % q)
+		await _espera(1.4)
+	await _quieto(1.0)
+	actor.vida = actor.vida_max() * 0.15
+	v._vida_antes = -1.0
+	await _espera(0.5)
+	_ok(v._clip == "Herido", "con poca vida: %s" % v._clip)
+	actor.poner_ko(true)
+	await _espera(2.0)
+	_ok(v._clip == "Caido" and actor.modelo.rotation.x == 0.0, "cae: %s" % v._clip)
+	actor.poner_ko(false)
+	actor.vida = float(actor.vida_max())
+	await _espera(0.3)
+	_ok(v._clip == "Levanta", "se levanta: %s" % v._clip)
+	await _espera(2.4)
+	_ok(v._clip == "Tristeza", "y queda triste: %s" % v._clip)
+
+	print("solo, dos minutos:")
+	await _quieto(4.0)
+	var hizo := {}
+	await _espera(120.0, func(_t: float) -> void: hizo[v._clip] = true)
+	_ok(hizo.has("Sentado") and hizo.has("Dormido") and hizo.size() >= 6, "%s" % str(hizo.keys()))
+	actor.recibir_danio(5)
+	await _espera(0.2)
+	_ok(v._modo_ocio == 0 and v._clip != "Dormido", "lo despiertan a golpes: %s" % v._clip)
+
+	print("ropa:")
+	for t in ["0", "N", "S", "E", "L", "LESN0", "0L0E0", "00S0L"]:
+		actor.poner_equipo(ropa(t))
+		await _espera(0.2)
+		v = actor.vivo
+		var n := 0
+		for mi: MeshInstance3D in v._raiz.find_children("*", "MeshInstance3D", true, false):
+			n += 1 if mi.visible else 0
+		_ok(_cuantos() == 1 and n >= 5, "%-6s %d mallas a la vista" % [t, n])
+	actor.poner_equipo(ropa("SSSS0"))
+	await _quieto(0.6)
+	actor.atacar()
+	await _espera(0.1)
+	_ok(actor.vivo._clip.begins_with("Zarpazo"), "sin mandoble, a zarpazos (%s)" % actor.vivo._clip)
+	actor.poner_equipo(ropa("S"))
+
+	print("montado:")
+	actor.montar("lobo")
+	await _espera(0.4)
+	_ok(actor.vivo._clip == "Monta" and absf(actor.vivo.position.y - (0.542 + Vivo.SOBRE_SILLA)) < 0.06, "%s, a %.2f del suelo" % [actor.vivo._clip, actor.vivo.position.y])
+	actor.desmontar()
+
+	print("otro jugador:")
+	var r := Remoto.new()
+	arena.add_child(r)
+	r.iniciar({"id": "x", "nombre": "Michi", "raza": "gato_maine_coon", "sexo": "macho", "bando": "gatos", "nivel": 12, "x": 3.0, "y": 0.0, "z": 0.0, "a": 0.0, "vida": 100, "vm": 100, "eq": ropa("E"), "g": 0}, "gatos", control)
+	await _espera(0.4)
+	_ok(r.vivo != null and r.vivo._quien == r and not r.vivo.es_mio and r.vivo._clip == "Idle", "también lo lleva (%s)" % r.vivo._clip)
+	for i in 30:
+		r.actualizar({"x": 3.0 + i * 0.1, "y": 0.0, "z": 0.0, "a": PI / 2.0, "m": true, "vida": 100, "vm": 100, "eq": ropa("E"), "g": 1 if i > 20 else 0, "gd": 0.8})
+		await _espera(0.033)
+	_ok(r.vivo._clip.begins_with("Ataque") and r.vivo._piernas, "corre y pega (%s)" % r.vivo._clip)
+	r.actualizar({"x": 6.0, "y": 0.0, "z": 0.0, "a": PI / 2.0, "m": false, "vida": 0, "vm": 100, "ko": true, "eq": ropa("E"), "g": 1})
+	await _espera(1.6)
+	_ok(r.vivo._clip == "Caido", "cae (%s)" % r.vivo._clip)
+	r.queue_free()
+
+	print("las demás razas y la hembra, con sus vóxeles:")
+	for q in [["gato_maine_coon", "hembra"], ["gato_siames", "macho"], ["perro_rottweiler", "macho"]]:
+		actor.poner_raza(q[0], q[1])
+		actor.poner_equipo(ropa("S"))
+		await _espera(0.3)
+		_ok(actor.vivo == null and actor._modelos.size() >= 5 and actor._modelos[0].get_child_count() > 0, "%s %s" % q)
+	actor.poner_raza("gato_maine_coon")
+	await _espera(0.3)
+	_ok(actor.vivo != null and _cuantos() == 1, "y vuelve")
+
+	print("cuánto cuesta:")
+	var t0 := Time.get_ticks_usec()
+	for i in 20:
+		var n := Node3D.new()
+		add_child(n)
+		Razas.cargar_modelos_equipo("gato_maine_coon", n, ropa("S"))
+		n.queue_free()
+	print("  armar uno: %.1f ms" % ((Time.get_ticks_usec() - t0) / 20000.0))
+	v = actor.vivo
+	t0 = Time.get_ticks_usec()
+	for i in 600:
+		v._process(1.0 / 60.0)
+	print("  un cuadro: %.0f microsegundos" % ((Time.get_ticks_usec() - t0) / 600.0))
+	print("LISTO: %d fallas" % fallos)
+	get_tree().quit(1 if fallos > 0 else 0)
+
+
+## Cada toma, con su animación llevada a mano hasta el segundo pedido (a 60 cuadros por segundo, con todo lo que se le suma en el juego).
+func _fotos(carpeta: String, tomas: String) -> void:
+	var n := 0
+	for t in tomas.split(","):
+		var d := t.strip_edges().split(":")
+		var raiz := Node3D.new()
+		add_child(raiz)
+		var cuadros := Razas.cargar_modelos_equipo("gato_maine_coon", raiz, ropa(d[5] if d.size() > 5 else "S"), null, "macho",
+				{"ojos": int(d[7]) if d.size() > 7 else 0, "boca": int(d[8]) if d.size() > 8 else 0})
+		var v := Vivo.de(cuadros)
+		v.set_process(false)
+		v.poner_calidad(int(d[6]) if d.size() > 6 else 0)
+		_mirar(Vector3(0, float(d[9]) if d.size() > 9 else 0.95, 0), deg_to_rad(float(d[2])), deg_to_rad(float(d[3])), float(d[4]))
+		await get_tree().process_frame
+		if d[0] != "Idle":
+			v._que = v.NADA
+			v._hacer(d[0], v.GOLPE, 0.0)
+			if d[0] == "Furia":
+				v.furia(20.0)
+		var pasos := int(round(float(d[1]) * 60.0))
+		for i in maxi(1, pasos):
+			v._process(1.0 / 60.0)
+		await ultimo.listo
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/%02d.jpg" % [carpeta, n], 0.92)
+		print("foto ", n, " ", t, " nivel ", v._nivel, " tam %.3f" % v._tam)
+		n += 1
+		raiz.queue_free()
+		await get_tree().process_frame

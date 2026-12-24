@@ -136,6 +136,10 @@ static func cuadro_ataque(cuadro: int, lanza: bool, modelos: int) -> int:
 	return cuadro
 
 
+## Las razas que ya tienen su modelo con esqueleto (personaje_vivo.gd) salen con ese; estas funciones devuelven igual los cinco cuadros, vacíos.
+const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
+const ROPA_DE_FOTO := {"casco": "superior", "armadura": "superior", "pantalones": "superior", "zapatos": "superior", "arma": "superior"}
+
 static var _compartido: ShaderMaterial = null
 
 
@@ -151,6 +155,8 @@ static func material_compartido() -> ShaderMaterial:
 static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara := {}) -> Array[Node3D]:
 	var c := carpeta(raza, sexo)
 	cara = cara_de(cara)
+	if Vivo.tiene(raza, sexo):
+		return Vivo.montar(raza, padre, ROPA_DE_FOTO, cara)
 	var material := ShaderMaterial.new()
 	material.shader = load("res://juego3d/materiales/voxel.gdshader")
 	var lista: Array[Node3D] = []
@@ -174,6 +180,8 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara :=
 static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho", cara := {}, modo := "") -> Array[Node3D]:
 	var c := carpeta(raza, sexo)
 	cara = cara_de(cara)
+	if Vivo.tiene(raza, sexo):
+		return Vivo.montar(raza, padre, equipo, cara)
 	if equipo.has("casco"):
 		cara = _cara_con_casco(c, cara)
 	if material == null:

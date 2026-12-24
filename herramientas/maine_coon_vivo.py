@@ -387,43 +387,78 @@ def efectos(m):
     cor = [(.0, -.105), (.060, -.045), (.100, .010), (.098, .055), (.062, .080), (.022, .068), (.0, .038), (-.022, .068), (-.062, .080), (-.098, .055), (-.100, .010), (-.060, -.045)]
     for i in range(3): e(f'Corazon{i}'); m.loft([np.array([V(x*k, y*k, z) for x, y in cor]) for z, k in ((-.030, .55), (-.014, 1), (.014, 1), (.030, .55))], W, 'Amor', jit=0, jit_p=0)
     for i in range(3):
-        e(f'Nota{i}'); bola(m, V(0, -.070, 0), (.044, .034, .020), W, 'Sol', n=8, eje=uni(V(.35, 1, 0)), jit=0); m.tubo([V(.036, -.062, 0), V(.036, .090, 0)], [.0095, .0095], W, 'Sol', n=5, jit=0)
-        if i % 2 == 0: m.mechon(V(.036, .092, 0), V(.8, -.7, 0), .085, .022, .010, W, W, arriba=Z, mat='Sol', dobla=(0, -.5, 0), quilla=1, perfil=((0, 1), (.5, .8), (1, .1)), jit=0, jit_p=0)
-        else: m.tubo([V(.036, .086, 0), V(.120, .070, 0)], [.018, .018], W, 'Sol', n=4, jit=0); m.tubo([V(.120, -.078, 0), V(.120, .078, 0)], [.0095, .0095], W, 'Sol', n=5, jit=0); bola(m, V(.086, -.084, 0), (.044, .034, .020), W, 'Sol', n=8, eje=uni(V(.35, 1, 0)), jit=0)
+        e(f'Nota{i}'); bola(m, V(0, -.070, 0), (.044, .034, .020), W, 'OroLuz', n=8, eje=uni(V(.35, 1, 0)), jit=0); m.tubo([V(.036, -.062, 0), V(.036, .090, 0)], [.0095, .0095], W, 'OroLuz', n=5, jit=0)
+        if i % 2 == 0: m.mechon(V(.036, .092, 0), V(.8, -.7, 0), .085, .022, .010, W, W, arriba=Z, mat='OroLuz', dobla=(0, -.5, 0), quilla=1, perfil=((0, 1), (.5, .8), (1, .1)), jit=0, jit_p=0)
+        else: m.tubo([V(.036, .086, 0), V(.120, .070, 0)], [.018, .018], W, 'OroLuz', n=4, jit=0); m.tubo([V(.120, -.078, 0), V(.120, .078, 0)], [.0095, .0095], W, 'OroLuz', n=5, jit=0); bola(m, V(.086, -.084, 0), (.044, .034, .020), W, 'OroLuz', n=8, eje=uni(V(.35, 1, 0)), jit=0)
     e('Vena')                                                                                                          # la vena de la rabia
     for a in range(4): t = math.radians(45 + 90*a); r = lambda dx, dy: V(math.cos(t)*dx - math.sin(t)*dy, math.sin(t)*dx + math.cos(t)*dy, 0); m.tubo([r(.030, .085), r(.036, .036), r(.085, .030)], [.012, .019, .012], W, 'Rabia', n=6, jit=0)
     for i in range(3): e(f'Gota{i}'); m.loft([ovalo(V(0, y, 0), X, Z, r, r, n=8, p=2, fase=.5) for y, r in ((-.052, .012), (-.036, .036), (-.006, .044), (.030, .028), (.070, .004))], W, 'Agua', jit=0, jit_p=0)
-    e('Admira'); m.loft([ovalo(V(0, y, 0), X, Z, r, r*.7, n=7, p=2.4, fase=.5) for y, r in ((-.035, .016), (.020, .030), (.120, .046), (.150, .030))], W, 'Sol', jit=0, jit_p=0); bola(m, V(0, -.092, 0), (.028, .028, .022), W, 'Sol', n=8, jit=0)
+    e('Admira'); m.loft([ovalo(V(0, y, 0), X, Z, r, r*.7, n=7, p=2.4, fase=.5) for y, r in ((-.035, .016), (.020, .030), (.120, .046), (.150, .030))], W, 'OroLuz', jit=0, jit_p=0); bola(m, V(0, -.092, 0), (.028, .028, .022), W, 'OroLuz', n=8, jit=0)
     for i in range(3): e(f'Zeta{i}'); [m.tubo([V(*a, 0), V(*b, 0)], [.0125, .0125], W, 'Sueno', n=5, jit=0) for a, b in (((-.050, .055), (.050, .055)), ((.048, .052), (-.048, -.052)), ((-.050, -.055), (.050, -.055)))]
-    for i in range(6): e(f'Estrella{i}'); m.loft([np.array([V(math.cos(t)*r*k, math.sin(t)*r*k, z) for t, r in ((math.pi/2 + math.pi*j/5, .070 if j % 2 == 0 else .030) for j in range(10))]) for z, k in ((-.020, .2), (0, 1), (.020, .2))], W, 'Sol', jit=0, jit_p=0)
+    for i in range(6): e(f'Estrella{i}'); m.loft([np.array([V(math.cos(t)*r*k, math.sin(t)*r*k, z) for t, r in ((math.pi/2 + math.pi*j/5, .070 if j % 2 == 0 else .030) for j in range(10))]) for z, k in ((-.020, .2), (0, 1), (.020, .2))], W, 'OroLuz', jit=0, jit_p=0)
     for i in range(3):                                                                                                 # el destello del colmillo
         e(f'Destello{i}')
-        for gi in (I3_, np.array([[0, 0, 1.0], [0, 1, 0], [-1, 0, 0]])): m.loft([np.array([gi @ V(math.cos(t)*r*k, math.sin(t)*r*k, z) for t, r in ((math.pi*j/4, .105 if j % 2 == 0 else .018) for j in range(8))]) for z, k in ((-.010, .2), (0, 1), (.010, .2))], W, 'Sol', jit=0, jit_p=0)
+        for gi in (I3_, np.array([[0, 0, 1.0], [0, 1, 0], [-1, 0, 0]])): m.loft([np.array([gi @ V(math.cos(t)*r*k, math.sin(t)*r*k, z) for t, r in ((math.pi*j/4, .105 if j % 2 == 0 else .018) for j in range(8))]) for z, k in ((-.010, .2), (0, 1), (.010, .2))], W, 'Brillo', jit=0, jit_p=0)
     e('Nube'); az = random.Random(5); [bola(m, V(x, y, z), (r*1.1, r*.85, r), lambda u, k, c, n: mz(rgb('#59607a'), rgb('#a9b2cc'), .5 + .5*n[1]), 'Pelo', n=9, jit=.03) for x, y, z, r in ((-.150, 0, 0, .090), (-.050, .040, .02, .115), (.070, .035, -.02, .110), (.160, -.005, .01, .080), (.0, -.020, .05, .090))]
     for i in range(6): e(f'Lluvia{i}'); m.loft([ovalo(V(0, y, 0), X, Z, r, r, n=5, p=2, fase=.5) for y, r in ((-.040, .004), (-.020, .010), (.040, .002))], W, 'Agua', jit=0, jit_p=0)
     for i in range(8): e(f'Polvo{i}'); az = random.Random(20 + i); [bola(m, V(az.uniform(-.05, .05), az.uniform(-.02, .05), az.uniform(-.05, .05)), az.uniform(.040, .070), lambda u, k, c, n: mz(rgb('#a08a6c'), rgb('#efe0c2'), .5 + .5*n[1]), 'Pelo', n=7, jit=.03) for _ in range(3)]
     MC.ovillo_suelto(m, (0, 0, 0), .098); q = m.piezas['OvilloG']; q.update(padre=N0, escala=.002); q['caras'] = [f for f in q['caras'] if np.linalg.norm(f[0].mean(0)) < .125]                                                     # el ovillo con el que juega
-    for i in range(14): e(f'Hebra{i}'); m.tubo([V(0, 0, -.056), V(0, 0, .056)], [.0082, .0082], R1, 'Pelo', n=5, jit=.03)
-    for i in range(12): e(f'Llama{i}'); w = .060; [guedeja(m, V(x, 0, z), V(x*3, 1, z), V(-x*2, 1, 0), Z, L, w_, w_*.5, W, W, mat=mt, ese=es, jit=0, jit_p=0, perfil=((0, .3), (.14, .8), (.34, 1), (.56, .72), (.76, .38), (.90, .14), (1, 0))) for x, z, L, w_, mt, es in ((0, 0, .42, .056, 'Fuego', .8), (.030, .012, .30, .044, 'Chispa', -.8), (-.022, .022, .21, .034, 'Sol', .8))]
-    for i in range(12): e(f'Hoja{i}'); m.mechon(V(0, 0, -.075), Z, .150, .044, .009, W, W, arriba=Y, dobla=(0, -.2, 0), quilla=.9, mat='Hojas', perfil=((0, .12), (.3, .9), (.55, 1), (.85, .45), (1, 0)), jit=0, jit_p=0)
+    for i in range(10): e(f'Hebra{i}'); m.tubo([V(0, 0, -.078), V(0, 0, .078)], [.0082, .0082], R1, 'Pelo', n=5, jit=.03)
 I3_ = np.eye(3)
-EFECTOS = ('Corazon', 'Destello', 'Nota', 'Vena', 'Gota', 'Admira', 'Zeta', 'Estrella', 'Nube', 'Lluvia', 'Polvo', 'OvilloG', 'Hebra', 'Llama', 'Hoja')
+EFECTOS = ('Corazon', 'Destello', 'Nota', 'Vena', 'Gota', 'Admira', 'Zeta', 'Estrella', 'Nube', 'Lluvia', 'Polvo', 'OvilloG', 'Hebra')
 def efectos_de(m): return [n for n in m.orden if n.startswith(EFECTOS)]
+
+# ------------------------------------------------------------------------------ la Furia del bosque: melena, punta de la cola y filo en llamas
+def perfil_llama(x): return max(0.0, min(1.0, .35 + 3.4*x))*max(0.0, 1 - x)**.75
+def llama(sal, pieza, p, d0, d1, n0, L, w, capa, fase, ese):
+    """Una lengua de fuego pegada a una pieza. Cada punto sabe a qué altura está (u) y cuánto se aparta del medio (v): con eso el juego la alarga y la acorta sin moverle la malla."""
+    d0, d1 = uni(d0), uni(d1); K = 14; x = np.asarray(p, float).copy(); P, D = [x.copy()], [d0]; q = cruz(uni(cruz(d0, d1)) if np.linalg.norm(cruz(d0, d1)) > 1e-3 else marco(d0, n0)[0], uni(d0 + d1))
+    for i in range(K): u = (i + .5)/K; d = uni(mz(d0, d1, suave(min(1, u*1.15))) - q*ese*math.sin(math.pi*u)*(u - .45)*2.2); x = x + d*L/K; P.append(x.copy()); D.append(d)
+    secs, uv = [], []; N = np.asarray(n0, float)
+    for u in (0, .15, .34, .56, .78, 1): i = u*K; a = int(min(K - 1, i)); c = mz(P[a], P[a + 1], i - a); S, N = marco(D[min(K, a + 1)], N); f = perfil_llama(u); secs.append([c + S*w*f, c + N*w*.42*f, c - S*w*f, c - N*w*.42*f]); uv.append([(u, f), (u, 0), (u, -f), (u, 0)])
+    for i in range(len(secs) - 1):
+        for k in range(4):
+            j = (k + 1) % 4; T = [((i, k), (i, j), (i + 1, j))] + ([((i, k), (i + 1, j), (i + 1, k))] if i < len(secs) - 2 else [])
+            for t in T: q_ = np.array([secs[a][b] for a, b in t]); n = np.cross(q_[1] - q_[0], q_[2] - q_[0]); o = (secs[i][0] + secs[i][2])/2; t = t if np.dot(n, q_.mean(0) - o) > 0 else t[::-1]; sal.append((pieza, np.array([secs[a][b] for a, b in t]), np.array([uv[a][b] for a, b in t], float), capa, fase))
+
+def furia_viva():
+    az = random.Random(44); F = []; pf = lambda: az.uniform(0, 1)
+    for n, (g, d) in GOLA.items():                                                                                     # la gola, menos la del mentón, que le taparía la boca
+        fr = abs(((g + 180) % 360) - 180); alto = n[:4] == 'Gorj'
+        if fr < 60: continue
+        for capa, L, w in ((0, .46, .060), (1, .32, .044), (2, .20, .030)):
+            for j in range((3, 2, 2)[capa]): dg = polar(g + az.uniform(-19, 19)); r = (.40, .34, .30)[capa]; p = V(dg[0]*r, (1.50 if alto else 1.36) + az.uniform(-.05, .06), .01 + dg[2]*r*.95); llama(F, n, p, dg + Y*.35, Y*1.0 + dg*.35 + V(az.uniform(-.25, .25), 0, -.2), dg, L*az.uniform(.7, 1.25), w*az.uniform(.8, 1.15), capa, pf(), az.uniform(-.9, .9))
+    for p_ in 'AB':
+        for c in range(5):
+            for capa, L, w in ((0, .52, .062), (1, .36, .046), (2, .22, .032)):
+                for j in range((3, 2, 2)[capa]): d = polar(108 + 144*(c + az.uniform(.05, .95))/5); r = (.36, .31, .27)[capa]; y = (.20 if p_ == 'A' else .02) + az.uniform(-.07, .07); llama(F, f'Nuca{p_}{c}', h_(d[0]*r, y, -.05 + d[2]*r), d + Y*.55, Y*1.0 + d*.25 + V(az.uniform(-.25, .25), 0, -.25), d, L*az.uniform(.7, 1.25), w*az.uniform(.8, 1.15), capa, pf(), az.uniform(-.9, .9))
+    for capa, L, w in ((0, .42, .055), (1, .30, .040), (2, .18, .028)):
+        for j in range((4, 3, 2)[capa]): x = az.uniform(-.13, .13); llama(F, 'Copete', h_(x, .27, .02 - .05*j), V(x*2, 1, -.2), V(x, 1, -.35), Z, L*az.uniform(.75, 1.2), w, capa, pf(), az.uniform(-.9, .9))
+    f = curva_cola()
+    for i in (6, 7, 8):
+        for capa, L, w in ((0, .34, .050), (1, .24, .038), (2, .15, .026)):
+            for j in range((4, 3, 2)[capa]): u = (i + az.uniform(.1, .9))/N_COLA; t = az.uniform(0, 2*math.pi); d = uni(f(min(1, u + .02)) - f(max(0, u - .02))); S, N = marco(d, Z); e = S*math.cos(t) + N*math.sin(t); llama(F, f'Cola{i}', f(u) + e*.10, e + d*.5, d + e*.35, e, L*az.uniform(.75, 1.2), w, capa, pf(), az.uniform(-.8, .8))
+    G, a, fi, n = _ejes_arma()                                                                                         # el filo: las llamas corren hacia la punta
+    for capa, N_, L0, L1_, w, dz in ((0, 17, .14, .34, .044, -.020), (1, 14, .10, .24, .034, .002), (2, 11, .06, .15, .024, .020)):
+        for sg in (1, -1):
+            for i in range(N_): u = min(1.82, max(.34, .36 + 1.44*((i + az.uniform(-.4, .4))/(N_ - 1)))); an = .100 if u < 1.5 else max(.012, .100*(1.86 - u)/.36); llama(F, 'Mandoble', G + a*u + fi*sg*an*.86 + n*dz, fi*sg*.75 + a*.75, a*1.0 + fi*sg*az.uniform(.05, .35), n, az.uniform(L0, L1_), w*az.uniform(.8, 1.15), capa, pf(), sg*az.uniform(0, .9))
+        for j in (-1, 0, 1): llama(F, 'Mandoble', G + a*1.72 + fi*j*.02 + n*dz, a + fi*j*.4, a + fi*j*.1, n, L1_*(1.2 - .25*abs(j)), w, capa, pf(), .5*j)
+    return F
 
 
 # ------------------------------------------------------------------------------ armar todo
 def materiales_vivos(m):
     MC.materiales(m)
-    m.material('Amor', (.12, .02, .03), emis=(1.0, .16, .20), fuerza=1.0, rug=.6); m.material('Rabia', (.12, .02, .01), emis=(1.0, .07, .03), fuerza=1.1, rug=.6); m.material('Agua', (.05, .10, .14), emis=(.24, .62, 1.0), fuerza=1.0, rug=.4); m.material('Sueno', (.08, .10, .14), emis=(.55, .74, 1.0), fuerza=1.0, rug=.6)
+    m.material('Amor', (.12, .02, .03), emis=(1.0, .16, .20), fuerza=1.0, rug=.6); m.material('Rabia', (.12, .02, .01), emis=(1.0, .07, .03), fuerza=1.1, rug=.6); m.material('Agua', (.05, .10, .14), emis=(.24, .62, 1.0), fuerza=1.0, rug=.4); m.material('Sueno', (.03, .06, .14), emis=(.17, .44, 1.0), fuerza=1.0, rug=.6); m.material('OroLuz', (.12, .07, .01), emis=(1.0, .52, .045), fuerza=1.0, rug=.6)
     m.material('Cristal', (.62, .62, .62), rug=.25); m.material('Pluma', (.70, .70, .70), rug=.7); m.material('Aureola', (.12, .10, .04), emis=(1.0, .78, .26), fuerza=1.25, rug=.6)
 
 def armar(m):
     for d in (MC.EJES, MC.EJES_MANO, MC.EJE_OJO, EJE_COM): d.clear()
     MC.GESTO.clear(); viste(m, lambda n, c: 'pantalones' if n == 'Cadera' else 'armadura', MC.cuerpo, m); viste(m, 'armadura', MC.peto, m); cabeza_viva(m); [oreja(m, s) for s in (1, -1)]; [f(m, s) for f in (ojo_vivo, ceja) for s in (1, -1)]; cicatriz_viva(m); rayas(m); pelusa(m); bigotes_vivos(m); viste(m, 'sin_casco', copete, m)
     for s in (1, -1): viste(m, lambda n, c: 'armadura' if c[3] == 'Metal' else None, brazo, m, s); viste(m, 'armadura', hombrera, m, s); viste(m, lambda n, c: 'pantalones' if n[:-1] in ('Canilla', 'Rodillera') else 'zapatos' if n[:-1] == 'Pie' else None, pierna, m, s)
-    viste(m, 'pantalones', cinto, m); viste(m, 'pantalones', colgados, m); pelo_debajo(m); melena_viva(m); trenza_viva(m); cola_viva(m); manta_viva(m); viste(m, 'casco', casco, m); viste(m, 'arma', arma, m); epico(m); legendario(m); efectos(m)
+    viste(m, 'pantalones', cinto, m); viste(m, 'pantalones', colgados, m); pelo_debajo(m); melena_viva(m); trenza_viva(m); cola_viva(m); manta_viva(m); viste(m, 'casco', casco, m); viste(m, 'arma', arma, m); epico(m); legendario(m); efectos(m); m.extra = dict(fuego=furia_viva())
 
-LUCES_ = LUCES + ('Amor', 'Rabia', 'Agua', 'Sueno', 'Aureola')
+LUCES_ = LUCES + ('Amor', 'Rabia', 'Agua', 'Sueno', 'Aureola', 'OroLuz')
 def luz(m, dirs=90, dist=.75, minimo=.34, gama=.85, tinte=(1.0, .94, .9)):
     """La sombra de los rincones, según lo que lleve puesto: el cuerpo se sombrea sin la ropa y la ropa con el cuerpo debajo (si no, sin peto quedaría con el pecho negro)."""
     L = prismas_lib(); g = math.pi*(3 - math.sqrt(5)); D = []
@@ -450,7 +485,7 @@ def construir(con_clips=True, escala=ESCALA, solo=None, luz_=90):
     for q in m.piezas.values():
         q['pivote'] = q['pivote']*escala
         for f in q['caras']: f[0] = f[0]*escala
-    m.escala = escala; return m
+    m.extra['fuego'] = [(n, p*escala, uv, c, f) for n, p, uv, c, f in m.extra['fuego']]; m.escala = escala; return m
 
 def desviste(m, puesto):
     """Deja solo lo que se vería con esa ropa. puesto: {ranura: rareza}."""

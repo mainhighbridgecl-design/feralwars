@@ -166,6 +166,8 @@ class Efecto extends Node3D:
 
 	## Punta del arma en el mundo (el punto del arma más lejos del cuerpo) en el cuadro `cuadro`; sin arma, la mano.
 	static func punta(quien: Node3D, cuadro: int) -> Vector3:
+		if con_esqueleto(quien):
+			return quien.vivo.punta_arma()
 		var arma := arma_de(quien, cuadro)
 		var centro := quien.global_position + Vector3(0, 0.9, 0)
 		if arma == null:
@@ -183,6 +185,10 @@ class Efecto extends Node3D:
 		return caja.get_center().lerp(mejor, 0.75)
 
 
+	## ¿Su modelo es de los que tienen esqueleto? (personaje_vivo.gd: el arma se mueve de verdad y deja su propia estela)
+	static func con_esqueleto(quien) -> bool:
+		return is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)
+
 	## La malla del arma del cuadro (Razas.cargar_modelos_equipo la nombra "Arma").
 	static func arma_de(quien: Node3D, cuadro: int) -> MeshInstance3D:
 		var modelos = quien.get("_modelos")
@@ -198,6 +204,8 @@ class Efecto extends Node3D:
 		return mallas[0] if not mallas.is_empty() else null
 
 	func _ready() -> void:
+		if con_esqueleto(quien):
+			return                                  # su arma ya brilla y deja estela (personaje_vivo.gd); el resto lo dibuja recetas_leon.gd
 		_chispas = Kit.particulas(get_parent(), Vector3.ZERO, -2.0, 1.5)
 		_chispas.mantener = true
 		_luz = OmniLight3D.new()
@@ -235,6 +243,13 @@ class Efecto extends Node3D:
 		var fin := (veces - 1) * cada + en + DURA_GOLPE
 		if _t >= fin + 0.15:
 			_terminar()
+			return
+		if con_esqueleto(quien):
+			while _golpes_hechos < veces and _t >= _golpes_hechos * cada + en:
+				_golpes_hechos += 1
+				SonE.ef(str(SonE.BLANDIR.get(AtaqueE.arma(str(quien.get("raza"))), "blandir_punos")), quien.global_position + Vector3(0, 1, 0), -4.0)
+				if fuerte and quien.get("camara") != null and quien.camara.has_method("sacudir"):
+					quien.camara.sacudir(0.08, 0.28)
 			return
 		var visible_ := int(quien.get("cuadro_activo")) if quien.get("cuadro_activo") != null else 0
 		var tip := punta(quien, visible_)

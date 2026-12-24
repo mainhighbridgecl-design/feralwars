@@ -464,6 +464,8 @@ func siete_vidas_usada() -> void:
 ## Derroté a un enemigo (monstruo, bot o jugador). Hijo del Nilo (Mau egipcio): recupero 2% de vida.
 ## Sigue el rastro (Beagle): si era el que marqué con Marcar presa, Marcar presa queda lista otra vez.
 func al_derrotar_enemigo(o: Node3D = null) -> void:
+	if jugador.get("vivo") != null and is_instance_valid(jugador.vivo):
+		jugador.vivo.siente("gana", o != null and o.get("rango") != null and str(o.get("rango")) != "normal")
 	if o != null and o == _marcado and _ahora() <= _marcado_hasta and _pasiva("sigue_el_rastro"):
 		enfriamientos.erase(MARCAR_PRESA)
 		_marcado = null
@@ -943,6 +945,8 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 	_sonidos_al_lanzar(quien, id, mec)
 	# habilidades de arma: el personaje anima el golpe (o el lanzamiento) con el efecto en el arma, y la receta y el
 	# daño esperan al cuadro del golpe (golpe_arma.gd); las que mueven al personaje ya llegan a tiempo
+	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
+		quien.vivo.habilidad(id, GolpeArma.color(id, mec))      # el que tiene esqueleto hace el gesto de esa habilidad
 	var espera := GolpeArma.empezar(quien, id, mec, ctx)
 	if espera > 0.0:
 		_despues(espera, func() -> void:
@@ -964,7 +968,8 @@ func _pulso(ctx: Dictionary) -> void:
 
 
 func _mecanica(ctx: Dictionary) -> void:
-	_pulso(ctx)
+	if ctx["quien"].get("vivo") == null or not Recetas.RecetasLeon.tiene(str(ctx["id"])):
+		_pulso(ctx)                                    # las del Maine Coon con esqueleto ya traen su luz
 	var mec: Dictionary = ctx["mec"]
 	var quien: Node3D = ctx["quien"]
 	var forma := str(mec.get("forma", "propio"))

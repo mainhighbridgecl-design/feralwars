@@ -21,6 +21,7 @@ const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 const Montura := preload("res://juego3d/jugador/montura.gd")
+const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
 
 const VELOCIDAD := 3.0            # bloques por segundo
 const GRAVEDAD := 30.0
@@ -159,12 +160,18 @@ var montura := ""                 # id de la montura en la que va ("" = a pie); 
 var _montura: Montura = null
 var _combate_hasta := 0.0
 
+var vivo: Vivo = null             # el modelo con esqueleto, si su raza ya lo tiene (null: cuadros de vóxeles)
+var _kit: Node3D:                 # estados.gd: el que se marea y se cae solo no lleva estrellitas ni se tumba
+	get:
+		return vivo
+
 @onready var modelo: Node3D = $Modelo
 
 
 func _ready() -> void:
 	vida_cambiada.connect(func(_v: int, maximo: int): _max_visual = maximo)
 	_modelos = Razas.cargar_modelos(raza, modelo, sexo, cara)
+	_tomar_vivo()
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
 	# mirando hacia abajo-izquierda de la pantalla al empezar (como frente_izq)
@@ -182,9 +189,51 @@ func poner_raza(r: String, s := "macho", c := {}) -> void:
 	for m in _modelos:
 		m.queue_free()
 	_modelos = Razas.cargar_modelos(raza, modelo, sexo, cara)
+	_tomar_vivo()
 	poner_calidad_visual(_calidad_visual)
 	desmontar()
 	_ajustar_jinete()
+
+
+## El modelo con esqueleto que vino con los cuadros (si su raza lo tiene): se le dice quién lo maneja.
+func _tomar_vivo() -> void:
+	vivo = Vivo.de(_modelos)
+	if vivo != null:
+		vivo.es_mio = true
+		vivo.poner_quien(self)
+
+
+## Lo que su modelo con esqueleto necesita saber, en cada cuadro (personaje_vivo.gd).
+func contar_a(v: Vivo) -> void:
+	v.moviendo = _moviendo and not control_externo
+	v.rapidez = Vector2(velocity.x, velocity.z).length()
+	v.suelo = is_on_floor() or volando
+	v.vy = velocity.y
+	v.ko = ko
+	v.vida = vida
+	v.vida_max = float(_max_visual) if _max_visual > 0 else float(vida_max())
+	v.golpes = golpes
+	v.dur_ataque = _dur_ataque
+	v.montado = _montura != null
+	v.monta_corre = _moviendo
+	v.transform = _montura.asiento * Transform3D(Basis.IDENTITY, Vector3(0, Vivo.SOBRE_SILLA, 0)) if _montura != null else Transform3D.IDENTITY
+	v.preparando = pose_forzada >= 0 or (lanzador != null and lanzador.casteando())
+	v.control = control_externo
+	v.estados = Vivo.Estados.si_hay(self)
+	if _t_ataque > 0.0 and is_instance_valid(_impacto):
+		v.enemigo_cerca = _impacto
+	elif v.enemigo_cerca != null and (not v.en_pelea() or not _sigue_cerca(v.enemigo_cerca)):
+		v.enemigo_cerca = null
+
+
+func _sigue_cerca(o) -> bool:
+	return is_instance_valid(o) and _vivo(o) and global_position.distance_to((o as Node3D).global_position) < 7.0
+
+
+## Una pisada de su modelo con esqueleto.
+func pisar() -> void:
+	if is_on_floor() and _montura == null:
+		Son.ef(sonido_paso(), global_position, -4.0)
 
 
 var _efectos: Node3D = null
@@ -196,7 +245,9 @@ var _materiales_pose: Array[ShaderMaterial] = []
 
 func poner_calidad_visual(nivel: int) -> void:
 	_calidad_visual = clampi(nivel, 0, 3)
-	if _por_piezas and _calidad_visual<=1 and _esqueleto==null and not _modelos.is_empty():
+	if vivo != null:
+		vivo.poner_calidad(_calidad_visual)
+	if vivo == null and _por_piezas and _calidad_visual<=1 and _esqueleto==null and not _modelos.is_empty():
 		_esqueleto = Esqueleto.new()
 		_modelos[0].add_child(_esqueleto)
 		_esqueleto.preparar(raza)
@@ -227,6 +278,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 	_por_piezas = true
 	rarezas_equipo = rarezas.duplicate()
 	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo, cara, modo_arma)
+	_tomar_vivo()
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
 	_buscar_mat_arma()
@@ -301,7 +353,7 @@ func _aviso_arma(delta: float) -> void:
 
 ## Destello breve del color de la habilidad al lanzarla (golpe_arma.empezar lo llama).
 func destello_habilidad(color: Color = Color(1.0, 0.9, 0.6), fuerte := false) -> void:
-	if _calidad_visual >= 3:
+	if _calidad_visual >= 3 or vivo != null:           # el que tiene esqueleto ya hace su gesto, con su luz (recetas_leon.gd)
 		return
 	var escala := 1.6 if fuerte else 1.0
 	var flash := MeshInstance3D.new()
@@ -385,8 +437,8 @@ func poner_ko(valor: bool) -> void:
 		desmontar()
 	ko = valor
 	entrada = Vector2.ZERO
-	modelo.rotation.x = -PI / 2.0 if ko else 0.0
-	if ko and _estrellas == null:
+	modelo.rotation.x = -PI / 2.0 if ko and vivo == null else 0.0      # el que tiene esqueleto se cae solo
+	if ko and _estrellas == null and vivo == null:
 		_estrellas = Estrellas.new()
 		modelo.add_child(_estrellas)
 	elif not ko and _estrellas != null:
@@ -453,7 +505,7 @@ func _physics_process(delta: float) -> void:
 		elif en_suelo and not ko and puede_mover_estados:
 			velocity.y = sqrt(2.0 * GRAVEDAD * (altura_salto() + 0.12))
 			Son.ef("salto", global_position)
-			modelo.scale = Vector3(1.15, 0.72, 1.15)          # se encoge al despegar
+			modelo.scale = Vector3(1.15, 0.72, 1.15) if vivo == null else Vector3(1.05, 0.92, 1.05)          # se encoge al despegar
 			en_suelo = false
 	if _moviendo and Time.get_ticks_msec() / 1000.0 >= _mirada_fija_hasta:
 		if mira_con_camara():
@@ -541,9 +593,9 @@ func _animar_salto(delta: float) -> void:
 	var en_suelo := is_on_floor()
 	var meta := Vector3.ONE
 	if not en_suelo and velocity.y > 1.0 and not volando:
-		meta = Vector3(0.9, 1.14, 0.9)
+		meta = Vector3(0.9, 1.14, 0.9) if vivo == null else Vector3(0.97, 1.04, 0.97)
 	if en_suelo and _en_el_aire:
-		modelo.scale = Vector3(1.14, 0.8, 1.14)          # aterriza
+		modelo.scale = Vector3(1.14, 0.8, 1.14) if vivo == null else Vector3(1.05, 0.93, 1.05)          # aterriza
 		Son.ef("chapuzon" if sonido_paso() == "paso_agua" else "aterrizar", global_position)
 	_en_el_aire = not en_suelo
 	modelo.scale = modelo.scale.lerp(meta, clampf(10.0 * delta, 0.0, 1.0))
@@ -555,7 +607,7 @@ func _animar(delta: float) -> void:
 		if _t_paso >= TIEMPO_PASO:
 			_t_paso = 0.0
 			_paso = 1 - _paso
-			if is_on_floor() and _paso == 0 and _montura == null:
+			if is_on_floor() and _paso == 0 and _montura == null and vivo == null:
 				Son.ef(sonido_paso(), global_position, -4.0)
 	else:
 		_t_paso = 0.0
@@ -583,6 +635,9 @@ func _animar(delta: float) -> void:
 		else:
 			_esqueleto.reposo()
 	cuadro_activo = activo
+	if vivo != null:
+		_rumbo_visual = _angulo
+		return                                       # se anima solo con lo que le cuenta contar_a()
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
 	var ocioso := activo == 0 and not _moviendo and not ko and _montura == null and is_on_floor() \

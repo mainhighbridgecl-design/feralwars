@@ -12,6 +12,7 @@ const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 const Montura := preload("res://juego3d/jugador/montura.gd")
+const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
 const SUAVIZADO := 12.0
 const SALTO_DIRECTO := 6.0        # si quedó muy lejos (reaparición, teletransporte) se pone de una
 const TIEMPO_PASO := 0.16
@@ -59,6 +60,12 @@ var _sonar_golpe := false          # el sonido de su arma suena al bajarla      
 var _dur_ataque := 0.8
 var _equipo_txt := ""              # el equipo puesto que se ve (para rearmar el modelo solo si cambia)
 
+var vivo: Vivo = null              # el modelo con esqueleto, si su raza ya lo tiene (null: cuadros de vóxeles)
+var _ataques := 0                  # cuántos golpes suyos vimos: con eso su modelo sigue la seguidilla
+var _rapidez := 0.0                # a cuántos bloques por segundo se mueve lo que se ve
+var _kit: Node3D:                  # estados.gd: el que se marea y se cae solo no lleva estrellitas ni se tumba
+	get:
+		return vivo
 var _modelo := Node3D.new()
 var _modelos: Array[Node3D] = []
 var _destino := Vector3.ZERO
@@ -93,6 +100,7 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	add_child(_modelo)
 	if cargar_al_iniciar:
 		_modelos = Razas.cargar_modelos(raza, _modelo, sexo, cara)
+		_tomar_vivo()
 	_enemigo = bando != mi_bando
 	if _enemigo:
 		add_to_group("objetivo_combate")
@@ -115,6 +123,31 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	actualizar(d)
 
 
+func _tomar_vivo() -> void:
+	vivo = Vivo.de(_modelos)
+	if vivo != null:
+		vivo.poner_quien(self)
+		var cal = get_tree().current_scene.get("jugador") if is_inside_tree() and get_tree().current_scene != null else null
+		vivo.poner_calidad(int(cal.get("_calidad_visual")) if cal != null and cal.get("_calidad_visual") != null else 1)
+
+
+## Lo que su modelo con esqueleto necesita saber, en cada cuadro (personaje_vivo.gd).
+func contar_a(v: Vivo) -> void:
+	v.moviendo = _caminando and not ko
+	v.rapidez = _rapidez if _rapidez > 0.4 else 3.0
+	v.suelo = absf(_subida) < 1.6 or _montura != null
+	v.vy = _subida
+	v.ko = ko
+	v.vida = float(vida)
+	v.vida_max = float(vm)
+	v.golpes = _ataques
+	v.dur_ataque = _dur_ataque
+	v.montado = _montura != null
+	v.monta_corre = _caminando
+	v.transform = _montura.asiento * Transform3D(Basis.IDENTITY, Vector3(0, Vivo.SOBRE_SILLA, 0)) if _montura != null else Transform3D.IDENTITY
+	v.estados = Vivo.Estados.si_hay(self)
+
+
 func actualizar(d: Dictionary) -> void:
 	_poner_modo_arma(str(d.get("ma", "")))
 	_poner_equipo(d.get("eq", {}))
@@ -125,6 +158,7 @@ func actualizar(d: Dictionary) -> void:
 	_caminando = bool(d.get("m", false))
 	var g := int(d.get("g", 0))
 	if _golpes >= 0 and g > _golpes and not ko:
+		_ataques = g
 		_dur_ataque = clampf(float(d.get("gd", 0.8)), 0.2, 1.2)
 		_t_ataque = _dur_ataque
 		_sonar_golpe = true
@@ -180,6 +214,7 @@ func _poner_equipo(eq) -> void:
 	for m in _modelos:
 		m.queue_free()
 	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido(), sexo, cara, modo_arma)
+	_tomar_vivo()
 	_ajustar_jinete()
 
 
@@ -228,8 +263,8 @@ func poner_ko(valor: bool) -> void:
 	if valor:
 		Son.ef(("perro_" if raza.begins_with("perro_") else "gato_") + "ko", global_position + Vector3(0, 1, 0))
 	ko = valor
-	_modelo.rotation.x = -PI / 2.0 if ko else 0.0
-	if ko:
+	_modelo.rotation.x = -PI / 2.0 if ko and vivo == null else 0.0      # el que tiene esqueleto se cae solo
+	if ko and vivo == null:
 		_estrellas = Estrellas.new()
 		_modelo.add_child(_estrellas)
 	elif _estrellas != null:
@@ -276,7 +311,7 @@ func _process(delta: float) -> void:
 		if _t_paso >= TIEMPO_PASO:
 			_t_paso = 0.0
 			_paso = 1 - _paso
-			if _paso == 0:
+			if _paso == 0 and vivo == null:
 				Son.ef("paso_pasto", global_position, -8.0)
 	else:
 		_paso = 0
@@ -307,6 +342,11 @@ func _process(delta: float) -> void:
 	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		activo = Razas.cuadro_ataque(c_hab, _hab.size() > 4 and _hab[4] == true, _modelos.size())
 	cuadro_activo = activo
+	_rapidez = lerpf(_rapidez, Vector2(global_position.x - _xz_antes.x, global_position.z - _xz_antes.y).length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+	_xz_antes = Vector2(global_position.x, global_position.z)
+	if vivo != null and is_instance_valid(vivo):
+		_poner_etiqueta()
+		return                                       # se anima solo con lo que le cuenta contar_a()
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
 	var cam_o := get_viewport().get_camera_3d()
@@ -314,6 +354,19 @@ func _process(delta: float) -> void:
 	_pose_ociosa(delta, activo == 0 and not anda and not ko and _montura == null and _t_ataque <= 0.0 and c_hab < 0 and cerca)
 	if _montura != null and activo < _modelos.size():
 		_modelos[activo].transform = _montura.asiento   # sentado en la silla, con lo que se mueve la montura
+	_poner_etiqueta()
+
+
+var _xz_antes := Vector2.ZERO
+
+
+## Una pisada de su modelo con esqueleto.
+func pisar() -> void:
+	if _montura == null:
+		Son.ef("paso_pasto", global_position, -8.0)
+
+
+func _poner_etiqueta() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if _etiqueta != null and cam != null:
 		var p := cam.unproject_position(cabeza())

@@ -613,6 +613,9 @@ static func silueta(origen: Node3D, color: Color) -> Node3D:
 			continue
 		var c := MeshInstance3D.new()
 		c.mesh = (mi as MeshInstance3D).mesh
+		if (mi as MeshInstance3D).skin != null:            # con esqueleto: la copia sigue los mismos huesos
+			c.skin = (mi as MeshInstance3D).skin
+			c.skeleton = mi.get_node((mi as MeshInstance3D).skeleton).get_path()
 		c.material_override = m
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		raiz.add_child(c)

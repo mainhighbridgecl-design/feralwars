@@ -1,0 +1,103 @@
+// Personajes jugables facetados (juego3d/jugador/personaje_vivo.gd; los escribe herramientas/maine_coon_juego.py).
+// Igual que facetado.gdshader: el color de cada cara en el vértice y, en el alfa, de qué es (1 = pelo o piel · 0.8 = metal · menos de 0.55 = brilla).
+// Además, lo que se equipa trae en UV.x de qué está hecha cada cara (1 acero, 2 oro, 3 tela, 4 cuero, 5 hoja, 6 filo; en octavos) y en UV.y qué tan
+// clara es respecto de las demás de su clase: con eso se vuelve a pintar en los colores de cada rareza sin otra malla.
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+
+uniform int calidad = 0;
+uniform int rareza = 1;                                     // 0 normal · 1 superior (los colores del modelo) · 2 épico · 3 legendario
+uniform bool equipo = false;
+uniform vec3 luz_calida = vec3(1.0);
+uniform float fuerza_rim : hint_range(0.0, 1.5) = 0.34;
+uniform vec3 rim_color : source_color = vec3(1.0, 0.84, 0.58);
+uniform vec3 rebote : source_color = vec3(1.0, 0.88, 0.70);
+uniform float fuerza_rebote : hint_range(0.0, 1.0) = 0.72;
+uniform float brillo_extra : hint_range(0.0, 3.0) = 0.0;    // el arma, mientras se prepara el golpe
+uniform float flash_blanco : hint_range(0.0, 1.0) = 0.0;    // le pegaron
+uniform float fuerza_luz : hint_range(0.0, 3.0) = 1.0;
+uniform float calor : hint_range(0.0, 1.0) = 0.0;           // Furia del bosque
+uniform float piedra : hint_range(0.0, 1.0) = 0.0;          // petrificado
+uniform float hielo : hint_range(0.0, 1.0) = 0.0;           // congelado
+
+varying float mira_arriba;
+varying vec3 pos_mundo;
+
+// los dos tonos de cada material por rareza: el del medio y el de los cantos claros
+void tonos(int rol, out vec3 medio, out vec3 claro) {
+	if (rareza == 0) {                                      // hierro viejo, cuero y bronce sin brillo
+		if (rol == 1) { medio = vec3(0.255, 0.265, 0.285); claro = vec3(0.60, 0.62, 0.65); }
+		else if (rol == 2) { medio = vec3(0.35, 0.245, 0.145); claro = vec3(0.66, 0.51, 0.33); }
+		else if (rol == 3) { medio = vec3(0.105, 0.075, 0.052); claro = vec3(0.34, 0.26, 0.18); }
+		else if (rol == 5) { medio = vec3(0.60, 0.62, 0.64); claro = vec3(0.90, 0.91, 0.93); }
+		else { medio = vec3(0.70, 0.72, 0.75); claro = vec3(0.92, 0.94, 0.96); }
+	} else if (rareza == 2) {                               // acero morado de amatista
+		if (rol == 1) { medio = vec3(0.285, 0.145, 0.50); claro = vec3(0.70, 0.50, 0.98); }
+		else if (rol == 2) { medio = vec3(0.66, 0.44, 0.13); claro = vec3(1.0, 0.84, 0.40); }
+		else if (rol == 3) { medio = vec3(0.115, 0.035, 0.175); claro = vec3(0.46, 0.20, 0.66); }
+		else if (rol == 5) { medio = vec3(0.66, 0.50, 0.93); claro = vec3(0.97, 0.90, 1.0); }
+		else { medio = vec3(0.80, 0.38, 1.0); claro = vec3(0.96, 0.74, 1.0); }
+	} else {                                                // marfil y oro de rey, con tela carmesí
+		if (rol == 1) { medio = vec3(0.60, 0.565, 0.485); claro = vec3(1.0, 0.98, 0.91); }
+		else if (rol == 2) { medio = vec3(0.80, 0.54, 0.12); claro = vec3(1.0, 0.90, 0.44); }
+		else if (rol == 3) { medio = vec3(0.30, 0.030, 0.040); claro = vec3(0.82, 0.17, 0.12); }
+		else if (rol == 5) { medio = vec3(0.90, 0.72, 0.34); claro = vec3(1.0, 0.97, 0.82); }
+		else { medio = vec3(1.0, 0.72, 0.24); claro = vec3(1.0, 0.92, 0.62); }
+	}
+}
+
+void vertex() {
+	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	mira_arriba = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
+}
+
+void fragment() {
+	float a = COLOR.a;
+	vec3 col = COLOR.rgb;
+	int rol = equipo ? int(UV.x * 8.0 + 0.5) : 0;
+	if (equipo && rareza != 1 && rol > 0 && rol != 4) {
+		vec3 medio;
+		vec3 claro;
+		tonos(rol, medio, claro);
+		float k = UV.y * 2.6;
+		col = k < 1.0 ? medio * k : mix(medio, claro, clamp((k - 1.0) / 1.1, 0.0, 1.0));
+		if (rol == 6 && rareza == 0) {
+			a = 0.8;                                        // el filo de hierro no brilla solo
+		}
+	}
+	float rim = pow(1.0 - clamp(dot(normalize(VIEW), normalize(NORMAL)), 0.0, 1.0), 2.5);
+	METALLIC = 0.0;
+	SPECULAR = calidad >= 2 ? 0.15 : 0.4;
+	if (a < 0.55) {
+		ALBEDO = col * 0.17;
+		ROUGHNESS = 0.8;
+		EMISSION = col * (a / 0.4) * fuerza_luz;
+	} else {
+		ALBEDO = col * luz_calida;
+		ROUGHNESS = a < 0.9 ? 0.38 : 0.8;
+		METALLIC = a < 0.9 ? 0.35 : 0.0;
+		EMISSION = rim_color * rim * (calidad >= 3 ? 0.0 : fuerza_rim * 0.45) + ALBEDO * rebote * fuerza_rebote * mix(1.0, 0.33, smoothstep(-0.2, 0.9, mira_arriba));
+	}
+	if (calor > 0.001) {
+		EMISSION += vec3(1.0, 0.36, 0.06) * calor * (rim * 0.55 + 0.10);
+	}
+	if (brillo_extra > 0.001 && (rol == 5 || rol == 6)) {
+		EMISSION += col * brillo_extra * (rol == 6 ? 0.55 : 0.30);
+	}
+	if (flash_blanco > 0.001) {
+		ALBEDO = mix(ALBEDO, vec3(1.0), flash_blanco * 0.45);
+		EMISSION += vec3(1.0, 0.90, 0.82) * flash_blanco * 0.30;
+	}
+	if (hielo > 0.001) {
+		float g = dot(col, vec3(0.30, 0.55, 0.15));
+		ALBEDO = mix(ALBEDO, vec3(0.42, 0.72, 0.95) * (0.35 + 0.75 * g), hielo * 0.75);
+		EMISSION = mix(EMISSION, vec3(0.30, 0.62, 0.95) * (0.10 + rim * 0.7), hielo * 0.7);
+	}
+	if (piedra > 0.001) {
+		float g = dot(col, vec3(0.30, 0.55, 0.15));
+		ALBEDO = mix(ALBEDO, vec3(0.30, 0.295, 0.31) * (0.55 + 1.05 * g), piedra);
+		EMISSION = mix(EMISSION, ALBEDO * (0.30 + 0.35 * rim), piedra);
+		ROUGHNESS = mix(ROUGHNESS, 0.95, piedra);
+		METALLIC *= 1.0 - piedra;
+	}
+}

@@ -24,7 +24,7 @@ class Horneado:
 def hornear(modulo, ruta=None):
     t0 = time.time(); m = importlib.import_module(modulo).construir()
     for i, (n, T, pose, fps) in enumerate(m.clips): k = max(1, int(round(T*fps))); m.clips[i] = (n, T, Horneado([pose(T*j/k) for j in range(k + 1)], T), fps)
-    if ruta: import cloudpickle; cloudpickle.dump(dict(piezas=m.piezas, orden=m.orden, mats=m.mats, blandas=m.blandas, clips=m.clips, escala=m.escala, nombre=m.nombre), open(ruta, 'wb'))                                        # cloudpickle, porque las telas guardan funciones
+    if ruta: import cloudpickle; cloudpickle.dump(dict(piezas=m.piezas, orden=m.orden, mats=m.mats, blandas=m.blandas, clips=m.clips, escala=m.escala, nombre=m.nombre, extra=getattr(m, 'extra', None)), open(ruta, 'wb'))                                        # cloudpickle, porque las telas guardan funciones
     print(modulo, len(m.orden), 'piezas', len(m.clips), 'animaciones', '%.0f s' % (time.time() - t0), flush=True); return m
 
 
@@ -33,7 +33,7 @@ def cargar(ruta, modulo):
     if not ruta or not os.path.exists(ruta): return hornear(modulo, ruta)
     import cloudpickle; d = cloudpickle.load(open(ruta, 'rb')); m = prismas.Modelo(d['nombre'], 5)
     for k in ('piezas', 'orden', 'mats', 'blandas', 'clips', 'escala'): setattr(m, k, d[k])
-    return m
+    m.extra = d.get('extra'); return m
 
 
 def saca_clips(m, fuera):

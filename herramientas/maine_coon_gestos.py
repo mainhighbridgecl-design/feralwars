@@ -125,8 +125,8 @@ def fx_ovillo(t, W, pos):
         if t < .86: x = palma_c(W, pos, 'D') + V(0, .135, .02)*suave((t - .60)/.2)
         elif t < 3.10: A, B = (xd, xi) if i % 2 == 0 else (xi, xd); x = mz(A, B, u) + V(0, .62*4*u*(1 - u)*.5, 0)
         else: x = palma_c(W, pos, 'D') + V(0, .12, -.02)
-        s = suave((t - .60)/.10)*(1 - suave((t - 3.30)/.10)); d['OvilloG'] = (x, rz(-3.2*t) @ rx(2.1*t), 1.15*s); c = pos['Cinto'] + W['Cinto'] @ V(.250, -.02, .120); n = 14; X = [mz(c, x, k/n) - V(0, .30*4*(k/n)*(1 - k/n), 0) + V(.02*math.sin(k*1.3 + 5*t), 0, 0) for k in range(n + 1)]
-        for k in range(n): v = X[k + 1] - X[k]; L = np.linalg.norm(v); d[f'Hebra{k}'] = ((X[k] + X[k + 1])/2, lleva(Z_, v/L), min(1.6, L/.105)*s)
+        s = suave((t - .60)/.10)*(1 - suave((t - 3.30)/.10)); d['OvilloG'] = (x, rz(-3.2*t) @ rx(2.1*t), 1.15*s); c = pos['Cinto'] + W['Cinto'] @ V(.250, -.02, .120); n = 10; X = [mz(c, x, k/n) - V(0, .30*4*(k/n)*(1 - k/n), 0) + V(.02*math.sin(k*1.3 + 5*t), 0, 0) for k in range(n + 1)]
+        for k in range(n): v = X[k + 1] - X[k]; L = np.linalg.norm(v); d[f'Hebra{k}'] = ((X[k] + X[k + 1])/2, lleva(Z_, v/L), min(1.6, L/.150)*s)
     u = (t - 3.20)/.42
     if 0 < u < 1: d['Admira'] = (en_cab(W, pos, 0, .62, .05), rz(-.10), 1.25*nace(u, .15, .2))
     return junta(d, notas(t, 3.92, 4.45, W, pos, .42, .34))

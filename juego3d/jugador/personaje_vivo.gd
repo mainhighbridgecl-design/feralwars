@@ -1,0 +1,998 @@
+extends Node3D
+## Personaje jugable con esqueleto (Maine Coon; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
+## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
+##
+## Cómo entra al juego sin cambiarle nada al resto: razas.gd devuelve cinco nodos vacíos (los «cuadros» de siempre) y este va al lado. Quien lo maneja
+## (jugador3d.gd, jugador_remoto.gd) tiene contar_a(vivo), que en cada cuadro le dice cómo está. En los visores (retrato, selección de personaje, portada)
+## no hay quién le cuente: mira cuál de los cinco cuadros dejaron a la vista y hace lo que corresponde.
+##
+## El modelo y sus animaciones los escribe herramientas/maine_coon_juego.py: cada cosa que se pone es una malla (armadura_0, casco_0...; 0 de cerca, 2 de
+## lejos) sobre un mismo esqueleto. Las animaciones que terminan en _x2 están guardadas al doble de largo (Godot importa a 30 cuadros).
+
+const Son := preload("res://juego3d/audio/son.gd")
+const Estela := preload("res://juego3d/jugador/estela_arma.gd")
+const Estados := preload("res://juego3d/habilidades/estados.gd")
+
+const CARPETA := "res://arte3d/vivos/%s/"
+const RAZAS := ["gato_maine_coon"]
+const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
+const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
+## Con cuánto de la altura de la pantalla (0..1) se dibuja la malla entera y la media, según la calidad (0..3).
+const PIEL_ENTERA := [0.20, 0.24, 0.42, 9.0]
+const PIEL_MEDIA := [0.065, 0.075, 0.10, 0.12]
+const ALTO := 1.88                   # bloques, con las orejas
+const SOBRE_SILLA := 0.48            # del asiento (donde van los pies de los de vóxeles) a lo alto del lomo: ahí se sienta
+
+enum { NADA, GESTO, DOLOR, GOLPE, CONTROL, CAIDO }        # lo de más peso no lo corta lo de menos
+
+## Lo que hace cada habilidad: el clip y desde qué segundo la hoja deja estela.
+const HABILIDADES := {
+	"tajo_giratorio": "Tajo_giratorio", "embestida": "Embestida", "estocada_del_leon": "Estocada", "golpe_partidor": "Partidor",
+	"corte_del_rey": "Corte_del_rey", "grito_de_guerra": "Grito", "muro_de_acero": "Muro", "golpe_de_pomo": "Pomo",
+	"segundo_aliento": "Aliento", "fortaleza": "Fortaleza", "rugido": "Rugido", "salto_aplastante": "Aplastante",
+	"tajo_doble": "Tajo_doble", "torbellino_de_acero": "Torbellino", "furia_del_bosque": "Furia",
+}
+const ESTELAS := {
+	"Ataque1": [[0.21, 0.43]], "Ataque2": [[0.19, 0.44]], "Ataque3": [[0.19, 0.40]], "Tajo_giratorio": [[0.17, 0.58]], "Torbellino": [[0.18, 1.72]],
+	"Estocada": [[0.13, 0.25]], "Partidor": [[0.12, 0.25]], "Corte_del_rey": [[0.14, 0.40]], "Tajo_doble": [[0.11, 0.29], [0.33, 0.51]], "Aplastante": [[0.38, 0.53]],
+}
+const CON_EFECTOS := ["Aterriza", "Ataque3", "Partidor", "Aplastante", "Muro", "Fortaleza", "Aturdido", "Cae", "Caido", "Victoria", "Risa", "Enojo", "Tristeza",
+	"Sorpresa", "Carino", "Orgullo", "Baile", "Ovillo", "Se_peina", "Dormido"]
+## Los que muestran una emoción: ahí la cara elegida al crear el personaje casi no se suma.
+const CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Ovillo", "Se_lame", "Se_estira", "Dormido", "Se_duerme",
+	"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Aliento", "Grito", "Rugido", "Furia", "Herido"]
+const PIERNAS := ["Maine_Coon", "Cadera", "MusloD", "MusloI", "CanillaD", "CanillaI", "RodilleraD", "RodilleraI", "PieD", "PieI", "GarraD", "GarraI",
+	"Faldon0", "Faldon1", "Faldon2", "Faldon3", "Faldon4", "Faldon5", "Tabardo", "Ovillo", "Bolsa", "Sardina",
+	"Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8"]
+const V_CAMINA := 1.0                # bloques por segundo a los que el paso calza con el suelo
+const V_CORRE := 3.0
+## Lo que suena con cada animación: [nombre, en qué segundo, cada cuánto (1 = siempre)]. Los hace herramientas/maine_coon_sonidos.py, ya bajitos: los oye todo el rato.
+const SUENA := {
+	"Risa": [["mc_risa", 0.22]], "Enojo": [["mc_grunido", 0.10], ["mc_pisoton", 0.49], ["mc_pisoton", 0.93], ["mc_enojo", 1.22]],
+	"Tristeza": [["mc_triste", 0.95]], "Sorpresa": [["mc_susto", 0.03]], "Carino": [["mc_ronroneo", 0.45]], "Saludo": [["mc_hola", 0.25]],
+	"Orgullo": [["mc_mhm", 1.30], ["mc_destello", 1.60]], "Se_lame": [["mc_lame", 0.56]], "Ovillo": [["mc_ovillo", 0.80], ["mc_silba", 3.90]],
+	"Se_peina": [["mc_peina", 0.45]], "Se_estira": [["mc_bostezo", 0.55]], "Se_duerme": [["mc_bostezo", 0.05, 0.5]], "Victoria": [["mc_victoria", 0.30]], "Baile": [["mc_baile", 0.0]],
+	"Rugido": [["mc_rugido", 0.10]], "Grito": [["mc_grito", 0.08]], "Furia": [["mc_furia", 0.05]], "Aliento": [["mc_aliento", 0.12]], "Fortaleza": [["mc_pecho", 0.13]],
+	"Ataque1": [["mc_esfuerzo1", 0.21, 0.25]], "Ataque2": [["mc_esfuerzo1", 0.21, 0.25]], "Ataque3": [["mc_esfuerzo2", 0.20, 0.65]], "Zarpazo1": [["mc_esfuerzo1", 0.08, 0.35]],
+	"Partidor": [["mc_esfuerzo2", 0.08]], "Aplastante": [["mc_esfuerzo2", 0.36]], "Corte_del_rey": [["mc_esfuerzo2", 0.12]], "Estocada": [["mc_esfuerzo1", 0.14]], "Embestida": [["mc_esfuerzo2", 0.05]],
+	"Tajo_doble": [["mc_esfuerzo1", 0.12], ["mc_esfuerzo1", 0.33]], "Tajo_giratorio": [["mc_esfuerzo1", 0.16]], "Pomo": [["mc_esfuerzo1", 0.14]], "Despierta": [["mc_susto", 0.02]], "Levanta": [["mc_levanta", 0.10]],
+}
+
+# --- lo que le cuentan (contar_a) o deduce de los cuadros
+var moviendo := false
+var rapidez := 3.0                   # bloques por segundo
+var suelo := true
+var vy := 0.0
+var ko := false
+var vida := -1.0
+var vida_max := 1.0
+var golpes := 0                      # cuántos ataques básicos lleva: si sube, pega
+var dur_ataque := 0.8
+var montado := false
+var monta_corre := false
+var asiento := Transform3D.IDENTITY
+var preparando := false              # carga una habilidad o tensa: no se pone a hacer gracias
+var control := false                 # una habilidad lo está moviendo
+var estados: Node = null             # Estados.si_hay(quien)
+var es_mio := false                  # el que maneja este jugador
+var enemigo_cerca: Node3D = null     # a quién mira en la pelea
+
+var cae_sola := true                 # estados.gd: se marea y se cae con sus propias animaciones (ni estrellitas ni tumbarlo)
+var raza := ""
+var equipo := {}
+var cara := {}
+var con_arma := false
+
+var _quien: Node3D = null
+var _cuadros: Array[Node3D] = []
+var _raiz: Node3D
+var _esq: Skeleton3D
+var _ap: AnimationPlayer
+var _ap2: AnimationPlayer            # las piernas, cuando pega o lanza algo mientras corre
+var _info := {}                      # clip -> {anim, k, t}
+var _d := {}                         # datos.json
+var _mallas := [{}, {}, {}]          # por nivel: malla -> MeshInstance3D
+var _efectos: MeshInstance3D
+var _furia: MeshInstance3D
+var _mat_fuego: ShaderMaterial
+var _mats: Array[ShaderMaterial] = []
+var _mat_arma: ShaderMaterial
+var _luz: OmniLight3D
+var _estela: MeshInstance3D
+var _h := {}                         # hueso -> número
+var _calidad := 0
+var _nivel := -1
+var _tam := 1.0
+var _se_ve := true
+var _debe := 0.0
+var _cuadro := 0
+
+var _que := NADA
+var _clip := ""                      # el que manda ahora
+var _base := ""                      # quieto, corriendo... lo que haría si no hiciera otra cosa
+var _t := 0.0
+var _t0 := 0.0
+var _fin := 0.0
+var _ritmo := 1.0
+var _sigue := ""                     # qué viene después del clip en curso (Cae -> Caido)
+var _piernas := false
+var _suelta_piernas := 0.0
+var _color := Color(0.62, 0.86, 1.0)
+
+var _reloj := 0.0
+var _edad := 0.0
+var _golpes_vistos := -1
+var _pelea_hasta := -9.0
+var _vida_antes := -1.0
+var _vida_pelea := 1.0               # con cuánta vida empezó la última pelea (fracción)
+var _vida_minima := 1.0              # y hasta dónde llegó
+var _en_pelea_antes := false
+var _ko_antes := false
+var _aire := 0.0
+var _en_aire := false
+var _volando_de_un_golpe := false    # lo mandaron por el aire (estados.gd mueve el modelo)
+var _quieto := 0.0
+var _proxima := 6.0                  # cuándo le toca la próxima gracia
+var _ultima := ""
+var _modo_ocio := 0                  # 0 de pie, 1 sentado, 2 dormido
+var _pendientes: Array = []          # emociones que esperan a que esté quieto: [clip, vence]
+var _saludados := {}
+var _t_social := 0.0
+var _estatua := 0.0
+var _flash := 0.0
+var _sacudon := Vector3.ZERO
+var _mirada := Vector2.ZERO
+var _furia_hasta := -1.0
+var _fuego := 0.0
+var _animo_hasta := -1.0
+var _animo := 0.0
+var _calor := 0.0
+var _u_paso := 0.0
+var _pup := 0.0
+
+static var _cache := {}              # raza -> {escena, datos, piernas}
+
+## Mientras Rober no lo apruebe, en el juego siguen saliendo los modelos de siempre: las pruebas y los videos lo prenden (Vivo.activo = true).
+static var activo := false
+
+
+static func tiene(r: String, sexo := "macho") -> bool:
+	return activo and sexo != "hembra" and r in RAZAS and ResourceLoader.exists(CARPETA % r + "modelo.glb")
+
+
+## Lo arma como hijo de `padre` y devuelve los cinco cuadros vacíos que espera el resto del juego.
+static func montar(r: String, padre: Node3D, eq: Dictionary, c: Dictionary) -> Array[Node3D]:
+	var v := new()
+	v.name = "Vivo"
+	v._armar(r, eq, c)
+	padre.add_child(v)
+	var lista: Array[Node3D] = []
+	for i in 5:
+		var n := Node3D.new()
+		n.name = "Cuadro%d" % i
+		n.visible = i == 0
+		n.set_meta("vivo", v)
+		padre.add_child(n)
+		lista.append(n)
+	lista[0].tree_exiting.connect(v._se_van_los_cuadros)
+	v._cuadros = lista
+	return lista
+
+
+## El personaje vivo de una lista de modelos (null si es de los de vóxeles).
+static func de(lista: Array) -> Node3D:
+	if lista.is_empty() or not is_instance_valid(lista[0]) or not (lista[0] as Node).has_meta("vivo"):
+		return null
+	var v = (lista[0] as Node).get_meta("vivo")
+	return v if is_instance_valid(v) else null
+
+
+func _se_van_los_cuadros() -> void:
+	if _cuadros[0].is_queued_for_deletion():
+		queue_free()
+
+
+## Quién lo maneja: tiene que tener contar_a(vivo).
+func poner_quien(q: Node3D) -> void:
+	_quien = q
+	_golpes_vistos = -1
+	q.contar_a(self)
+	_vida_antes = vida
+	_ko_antes = ko
+	if ko:
+		_tocar("Caido", 0.0)
+		_que = CAIDO
+
+
+# ------------------------------------------------------------------ armarlo
+
+func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
+	raza = r
+	equipo = eq.duplicate()
+	cara = c
+	con_arma = equipo.has("arma")
+	if not _cache.has(r):
+		var txt := FileAccess.get_file_as_string(CARPETA % r + "datos.json")
+		_cache[r] = {"escena": load(CARPETA % r + "modelo.glb"), "datos": JSON.parse_string(txt), "piernas": AnimationLibrary.new()}
+	var g: Dictionary = _cache[r]
+	_d = g["datos"]
+	_raiz = (g["escena"] as PackedScene).instantiate()
+	add_child(_raiz)
+	_esq = _raiz.find_children("*", "Skeleton3D", true, false)[0]
+	_ap = _raiz.find_child("AnimationPlayer", true, false)
+	_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_ap2 = AnimationPlayer.new()
+	_ap2.name = "Piernas"
+	_ap2.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_ap.get_parent().add_child(_ap2)
+	_ap2.root_node = _ap2.get_path_to(_ap.get_node(_ap.root_node))
+	_ap2.add_animation_library("", g["piernas"])
+	for n in _ap.get_animation_list():
+		var s := String(n)
+		var x2 := s.ends_with("_x2")
+		_info[s.trim_suffix("_x2")] = {"anim": s, "k": 2.0 if x2 else 1.0, "t": _ap.get_animation(n).length / (2.0 if x2 else 1.0)}
+	for n in ["Cadera", "Torso", "Cuello", "Cabeza", "Mandoble", "ManoD", "ManoI", "ParpadoD", "ParpadoI", "ParpadoBD", "ParpadoBI", "PupilaGD", "PupilaGI", "ComisuraD", "ComisuraI",
+			"ColmilloD", "ColmilloI", "Mandibula", "Lengua0", "Lengua1", "CejaD", "CejaI", "AlaD", "AlaI", "AlaPD", "AlaPI"]:
+		_h[n] = _esq.find_bone(n)
+	_vestir()
+	_estela = Estela.new()
+	add_child(_estela)
+
+
+func _vestir() -> void:
+	var usa := {"cuerpo": -1}                               # malla -> rareza (-1 = el cuerpo)
+	for s in RANURAS:
+		if equipo.has(s):
+			var q: int = RAREZA.get(str(equipo[s]), 0)
+			usa[s] = q
+			if q >= 2:
+				usa["%s_%s" % [s, "epico" if q == 2 else "legendario"]] = -1
+		else:
+			usa["sin_" + s] = -1
+	var sh: Shader = load("res://juego3d/materiales/personaje.gdshader")
+	var cuerpo := ShaderMaterial.new()
+	cuerpo.shader = sh
+	_mats = [cuerpo]
+	var por := {}
+	for mi: MeshInstance3D in _raiz.find_children("*", "MeshInstance3D", true, false):
+		var n := String(mi.name)
+		var nivel := int(n.get_slice("_", n.get_slice_count("_") - 1))
+		var base := n.substr(0, n.length() - 2)
+		mi.lod_bias = 128.0                                # los niveles los elige este script
+		if base == "efectos":
+			_efectos = mi
+			mi.material_override = cuerpo
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.extra_cull_margin = 1.5
+			mi.visible = false
+			continue
+		if base == "furia":
+			_furia = mi
+			_mat_fuego = ShaderMaterial.new()
+			_mat_fuego.shader = load("res://juego3d/materiales/llamas_vivas.gdshader")
+			mi.material_override = _mat_fuego
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.extra_cull_margin = 0.8
+			mi.visible = false
+			continue
+		if not usa.has(base):
+			mi.free()
+			continue
+		if int(usa[base]) < 0:
+			mi.material_override = cuerpo
+		else:
+			if not por.has(base):
+				var m := ShaderMaterial.new()
+				m.shader = sh
+				m.set_shader_parameter("equipo", true)
+				m.set_shader_parameter("rareza", int(usa[base]))
+				por[base] = m
+				_mats.append(m)
+				if base == "arma":
+					_mat_arma = m
+			mi.material_override = por[base]
+		mi.extra_cull_margin = 0.6
+		mi.visible = false
+		_mallas[nivel][base] = mi
+	match int(usa.get("arma", 1)):
+		0: _color = Color(0.86, 0.90, 0.95)
+		1: _color = Color(0.55, 0.82, 1.0)
+		2: _color = Color(0.80, 0.50, 1.0)
+		3: _color = Color(1.0, 0.80, 0.36)
+
+
+func _ready() -> void:
+	add_to_group("astra_calidad")                          # CalidadAuto le avisa cuando cambia la calidad
+	_proxima = randf_range(5.0, 9.0)
+	_reloj = randf() * 10.0
+	_tocar(_clip_quieto(), 0.0)
+	_elegir_nivel()
+	_ap.advance(0.3 if get_viewport() is SubViewport else randf() * 2.0)
+	_retoques(0.0)
+
+
+func poner_calidad(n: int) -> void:
+	_calidad = clampi(n, 0 if es_mio or _quien == null else 1, 3)
+	for m in _mats:
+		m.set_shader_parameter("calidad", _calidad)
+	var sombra := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _calidad < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for d in _mallas:
+		for k in d:
+			(d[k] as MeshInstance3D).cast_shadow = sombra
+	_nivel = -1
+	_elegir_nivel()
+
+
+## Para el efecto de las habilidades de arma (golpe_arma.gd): dónde está la punta ahora.
+func punta_arma() -> Vector3:
+	if not con_arma:
+		var l := "ManoI"
+		return _esq.global_transform * (_esq.get_bone_global_pose(_h[l]) * _v(_d["palma"]["I"]))
+	return _tr_hoja() * (_v(_d["hoja"]["eje"]) * float(_d["hoja"]["punta"]))
+
+
+func _v(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+
+func _tr_hoja() -> Transform3D:
+	return _esq.global_transform * _esq.get_bone_global_pose(_h["Mandoble"])
+
+
+# ------------------------------------------------------------------ cada cuadro
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.1)
+	_reloj += delta
+	if _quien != null and is_instance_valid(_quien):
+		_quien.contar_a(self)
+	else:
+		_deducir()
+	_sentir(delta)
+	_decidir(delta)
+	_t0 = _t
+	_t += delta * _ritmo
+	_sonar_clip()
+	_acomodar(delta)
+	_cuadro += 1
+	_debe += delta
+	if _cuadro == 4 and _quien == null and get_viewport() is SubViewport \
+			and (get_viewport() as SubViewport).render_target_update_mode in [SubViewport.UPDATE_ONCE, SubViewport.UPDATE_DISABLED]:
+		set_process(false)                                 # es un retrato: ya se sacó la foto
+		return
+	if _cuadro % 8 == 0 or _nivel < 0:
+		_elegir_nivel()
+	var cada := 1 if _tam > 0.10 or es_mio else (2 if _tam > 0.04 else 4)
+	if not _se_ve and not es_mio:
+		_debe = minf(_debe, 0.6)
+		return
+	if (_cuadro + get_instance_id()) % cada != 0:
+		return
+	_avanzar(_debe)
+	_debe = 0.0
+
+
+## En un visor: el cuadro que dejaron a la vista dice qué hace.
+func _deducir() -> void:
+	if _cuadros.is_empty() or not is_instance_valid(_cuadros[0]):
+		return
+	var i := 0
+	for k in _cuadros.size():
+		if _cuadros[k].visible:
+			i = k
+	moviendo = i == 1 or i == 2
+	if i >= 3 and _que < GOLPE:
+		golpes += 1
+	if _golpes_vistos < 0:
+		_golpes_vistos = golpes
+	transform = _cuadros[i].transform
+
+
+## El tiempo pasa por los huesos: el cuerpo entero y, si pega mientras corre, las piernas aparte.
+func _avanzar(dt: float) -> void:
+	if _estatua > 0.0:
+		return
+	_ap.advance(dt)
+	if _piernas:
+		var qa := _esq.get_bone_pose_rotation(_h["Cadera"])
+		_ap2.advance(dt)
+		var qb := _esq.get_bone_pose_rotation(_h["Cadera"])
+		# el torso sigue apuntando a donde apunta el golpe, aunque la cadera vaya corriendo
+		_esq.set_bone_pose_rotation(_h["Torso"], (qb.inverse() * qa) * _esq.get_bone_pose_rotation(_h["Torso"]))
+		if _suelta_piernas > 0.0:
+			_suelta_piernas -= dt
+			if _suelta_piernas <= 0.0:
+				_piernas = false
+				_ap2.stop(true)
+	_retoques(dt)
+	_pasar_estela(dt)
+
+
+# ------------------------------------------------------------------ clips
+
+func _tocar(clip: String, mezcla := 0.16, ritmo := 1.0) -> void:
+	if not _info.has(clip):
+		return
+	var i: Dictionary = _info[clip]
+	_clip = clip
+	_ritmo = ritmo
+	_t = 0.0
+	_t0 = -0.0001
+	_fin = float(i["t"])
+	if _ap.current_animation == str(i["anim"]):
+		_ap.stop(true)                                     # el mismo golpe otra vez: desde el principio, mezclando
+	_ap.play(str(i["anim"]), mezcla, float(i["k"]) * ritmo)
+	if _efectos != null:
+		_efectos.visible = clip in CON_EFECTOS and _nivel < 2
+
+
+## La animación de las piernas de un clip: la misma, sin nada de la cintura para arriba.
+func _solo_piernas(clip: String) -> String:
+	var a := str(_info[clip]["anim"])
+	var lib: AnimationLibrary = _cache[raza]["piernas"]
+	if not lib.has_animation(a):
+		var o: Animation = _ap.get_animation(a).duplicate(true)
+		for i in range(o.get_track_count() - 1, -1, -1):
+			if not String(o.track_get_path(i).get_concatenated_subnames()) in PIERNAS:
+				o.remove_track(i)
+		lib.add_animation(a, o)
+	return a
+
+
+func _tocar_piernas(clip: String, mezcla: float, ritmo: float, desde := -1.0) -> void:
+	var a := _solo_piernas(clip)
+	var k := float(_info[clip]["k"])
+	_ap2.play(a, mezcla, k * ritmo)
+	if desde >= 0.0:
+		_ap2.seek(desde * k, false)
+
+
+## Una acción de una sola vez. que: cuánto pesa.
+func _hacer(clip: String, que: int, mezcla := 0.07, ritmo := 1.0, sigue := "") -> bool:
+	if not _info.has(clip) or que < _que:
+		return false
+	if _piernas and _suelta_piernas > 0.0:
+		_suelta_piernas = 0.0                              # venía soltándolas: que sigan corriendo
+	_que = que
+	_sigue = sigue
+	_modo_ocio = 0
+	_tocar(clip, mezcla, ritmo)
+	return true
+
+
+## Terminó (o se cortó): vuelve a lo que estaría haciendo.
+func _soltar(mezcla := 0.16) -> void:
+	_que = NADA
+	_sigue = ""
+	_base = ""
+	_elegir_base(mezcla)
+
+
+## ¿Las piernas van por su cuenta? Pega o lanza mientras corre (o en el aire).
+func _acomodar(_delta: float) -> void:
+	var puede := _que == GOLPE or _que == DOLOR
+	var corre := puede and (moviendo or _en_aire) and not ko and not montado and not _clip in ["Embestida", "Aplastante"]
+	if corre and (not _piernas or _suelta_piernas > 0.0):
+		var b := _clip_base()
+		if not _piernas:
+			_piernas = true
+			_tocar_piernas(_clip, 0.0, _ritmo, _t)         # arranca donde están y de ahí pasa a correr: sin saltos
+			_ap2.advance(0.0)
+		_suelta_piernas = 0.0
+		_tocar_piernas(b[0], 0.12, b[1])
+		_base = b[0]
+	elif _piernas and _suelta_piernas <= 0.0:
+		if corre:
+			var b := _clip_base()
+			if b[0] != _base:
+				_base = b[0]
+				_tocar_piernas(b[0], 0.12, b[1])
+			else:
+				_ap2.speed_scale = 1.0
+		elif puede:                                        # frenó en medio del golpe: las piernas vuelven a las del golpe
+			_tocar_piernas(_clip, 0.14, _ritmo, _t)
+			_suelta_piernas = 0.15
+
+
+# ------------------------------------------------------------------ qué le toca hacer
+
+func _clip_quieto() -> String:
+	return "Idle" if con_arma else "Libre"
+
+
+## [clip, velocidad] de lo que hace el cuerpo cuando no está en otra cosa.
+func _clip_base() -> Array:
+	if montado:
+		return ["Monta_corre", 1.0] if monta_corre else ["Monta", 1.0]
+	if _en_aire or _volando_de_un_golpe:
+		return ["Aire", 1.0]
+	if moviendo:
+		if rapidez < 1.75:
+			return ["Caminar" if con_arma else "Caminar_libre", clampf(rapidez / V_CAMINA, 0.6, 1.6)]
+		return ["Correr" if con_arma else "Correr_libre", clampf(rapidez / V_CORRE, 0.72, 1.5)]
+	if _modo_ocio == 1:
+		return ["Sentado", 1.0]
+	if _modo_ocio == 2:
+		return ["Dormido", 1.0]
+	if en_pelea():
+		return ["Guardia" if con_arma else "Guardia_libre", 1.0]
+	if vida > 0.0 and vida < 0.25 * vida_max:
+		return ["Herido" if con_arma else "Guardia_libre", 1.0]
+	return [_clip_quieto(), 1.0]
+
+
+func en_pelea() -> bool:
+	return _reloj < _pelea_hasta
+
+
+func _elegir_base(mezcla := 0.16) -> void:
+	var b := _clip_base()
+	if b[0] == _base and _clip == _base:
+		if absf(_ritmo - float(b[1])) > 0.03:              # el mismo paso, más rápido o más lento
+			_ritmo = float(b[1])
+			_ap.speed_scale = 1.0
+			_ap.play(str(_info[_clip]["anim"]), -1, float(_info[_clip]["k"]) * _ritmo)
+		return
+	var antes := _base
+	_base = b[0]
+	var pos := -1.0
+	if _piernas:                                           # sigue el paso que ya llevaban las piernas
+		if _ap2.current_animation == str(_info[_base]["anim"]):
+			pos = _ap2.current_animation_position / float(_info[_base]["k"])
+		_suelta_piernas = mezcla + 0.01
+	elif antes in ["Correr", "Caminar", "Correr_libre", "Caminar_libre"] and _base in ["Correr", "Caminar", "Correr_libre", "Caminar_libre"]:
+		pos = fmod(_t / float(_info[antes]["t"]), 1.0) * float(_info[_base]["t"])
+	_tocar(_base, mezcla, float(b[1]))
+	if pos >= 0.0:
+		_ap.seek(pos * float(_info[_base]["k"]), false)
+		_t = pos
+		_t0 = pos
+
+
+func _decidir(delta: float) -> void:
+	# el aire: un escalón no cuenta
+	_aire = 0.0 if suelo or montado else _aire + delta
+	var salta := not suelo and not montado and vy > 2.0 and _aire < 0.10
+	var estaba := _en_aire
+	_en_aire = not suelo and not montado and (_aire > 0.12 or vy > 2.0) and not ko
+	if ko:
+		if not _ko_antes:
+			_ko_antes = true
+			_que = NADA
+			_piernas = false
+			_ap2.stop(true)
+			_pendientes.clear()
+			_hacer("Cae", CAIDO, 0.08, 1.0, "Caido")
+	elif _ko_antes:
+		_ko_antes = false
+		_que = NADA
+		_vida_antes = vida
+		_hacer("Levanta", GESTO if moviendo else GOLPE, 0.10)
+		_pendientes = [["Tristeza", _reloj + 9.0]]
+	_controles()
+	if _que != NADA:
+		if _t >= _fin - 0.02 * _ritmo:
+			if _sigue != "" and (_que != CAIDO or ko):
+				_tocar(_sigue, 0.12)
+				_sigue = _clip if float(_info[_clip]["t"]) > 0.0 and _clip in ["Caido", "Aturdido", "Sentado", "Dormido", "Baile"] else ""
+			elif _que != CAIDO:
+				_soltar(0.18)
+		elif _que == GESTO and (moviendo or _en_aire or montado):
+			_soltar(0.12)
+		return
+	# en el suelo o en el aire, sin nada especial
+	if salta and not estaba:
+		_base = ""
+		_tocar("Salto", 0.05)
+		return
+	if _clip == "Salto":
+		if _en_aire and _t < _fin - 0.03:
+			return
+	if estaba and not _en_aire and not moviendo and not montado:
+		_base = ""
+		_tocar("Aterriza", 0.05)
+		return
+	if _clip == "Aterriza" and not moviendo and not _en_aire and _t < _fin - 0.05:
+		return
+	_ocio(delta)
+	if _que == NADA:
+		_elegir_base(0.12 if moviendo else 0.18)
+
+
+## Aturdido, congelado, derribado...: lo que le hacen los demás.
+func _controles() -> void:
+	var e = estados if estados != null and is_instance_valid(estados) else null
+	var duro: bool = e != null and (e.tiene("congelado") or e.tiene("petrificado"))
+	_estatua = 1.0 if duro else 0.0
+	for m in _mats:
+		m.set_shader_parameter("hielo", 1.0 if duro and e.tiene("congelado") else 0.0)
+		m.set_shader_parameter("piedra", 1.0 if duro and e.tiene("petrificado") else 0.0)
+	if ko or e == null:
+		_volando_de_un_golpe = false
+		if _que == CONTROL and not ko:
+			_soltar(0.2)
+		return
+	_volando_de_un_golpe = e.tiene("elevado")
+	var mareado: bool = e.tiene("aturdido") or e.tiene("aterrorizado")
+	var tumbado: bool = e.tiene("derribado")
+	if tumbado and _clip != "Cae" and _clip != "Caido":
+		_que = NADA
+		_hacer("Cae", CONTROL, 0.06, 1.35, "Caido")
+	elif mareado and not tumbado and _clip != "Aturdido":
+		_que = NADA
+		_hacer("Aturdido", CONTROL, 0.10, 1.0, "Aturdido")
+	elif not mareado and not tumbado and _que == CONTROL:
+		var caido := _clip == "Caido" or _clip == "Cae"
+		_soltar(0.2)
+		if caido and not moviendo:
+			_hacer("Levanta", DOLOR, 0.10, 1.4)
+
+
+# ------------------------------------------------------------------ lo que le pasa
+
+## Ataque básico: la seguidilla de tres, igual en todas las pantallas (sale de cuántos golpes lleva).
+func _pegar() -> void:
+	_pelea_hasta = _reloj + 5.0
+	var ritmo := 0.8 / maxf(0.15, dur_ataque)
+	if con_arma:
+		_estela.color = _color
+		_hacer("Ataque%d" % (posmod(golpes, 3) + 1), GOLPE, 0.06, ritmo)
+	else:
+		_hacer("Zarpazo%d" % (posmod(golpes, 2) + 1), GOLPE, 0.05, ritmo)
+
+
+## La llama lanzador.gd al lanzar cualquier habilidad, en todas las pantallas. id: "maine_coon__rugido".
+func habilidad(id: String, color := Color.WHITE) -> void:
+	var clip := str(HABILIDADES.get(id.get_slice("__", 1), ""))
+	if clip == "" or ko:
+		return
+	_pelea_hasta = _reloj + 5.0
+	_estela.color = _color.lerp(color, 0.85) if color != Color.WHITE else _color
+	_hacer(clip, GOLPE, 0.05)
+	if clip == "Furia":
+		furia(10.0)
+
+
+## Melena, cola y filo en llamas.
+func furia(segundos: float) -> void:
+	_furia_hasta = _reloj + segundos
+
+
+## El corazón encendido (Rugido): un resplandor cálido en el contorno.
+func encender(segundos: float, cuanto: float) -> void:
+	_animo_hasta = _reloj + segundos
+	_animo = cuanto
+
+
+## Le quitaron vida. fuerte: cuánto, respecto de toda la que tiene.
+func _golpeado(fuerte: float) -> void:
+	var tranquilo := not en_pelea()
+	_pelea_hasta = _reloj + 5.0
+	_flash = 1.0
+	var lado := -1.0 if randf() < 0.5 else 1.0
+	_sacudon = Vector3(-0.16 - 0.5 * minf(fuerte, 0.3), 0.14 * lado, 0.12 * lado) * (0.7 + 1.6 * minf(fuerte, 0.3))
+	if moviendo or _en_aire or montado:
+		return
+	if tranquilo and _quieto > 3.0 and _que <= GESTO:
+		_que = NADA
+		_hacer("Sorpresa", GESTO, 0.04)
+	elif _que < DOLOR:
+		if fuerte >= 0.16:
+			_hacer("Impacto_fuerte", DOLOR, 0.04)
+		elif fuerte >= 0.03:
+			_hacer("Impacto", DOLOR, 0.04)
+
+
+## Para lo que el juego sabe y él no: "gana" (derrotó a uno; fuerte = era un jefe o minijefe), "nivel", "mimo" (lo curó otro).
+func siente(que: String, fuerte := false) -> void:
+	match que:
+		"nivel":
+			_pendientes = [["Victoria", _reloj + 6.0]]
+		"gana":
+			if fuerte:
+				_pendientes = [["Orgullo", _reloj + 8.0], ["Baile", _reloj + 14.0]]
+			elif _pendientes.is_empty() and randf() < 0.30:
+				_pendientes = [["Orgullo" if vida < 0.8 * vida_max or randf() < 0.6 else "Risa", _reloj + 5.0]]
+		"mimo":
+			if _pendientes.is_empty():
+				_pendientes = [["Carino", _reloj + 6.0]]
+
+
+## Una emoción pedida desde afuera (si está quieto y tranquilo). "" si no puede.
+func emocion(clip: String) -> bool:
+	if ko or moviendo or montado or _en_aire or _que > GESTO:
+		return false
+	_que = NADA
+	return _hacer(clip, GESTO, 0.16, 1.0, "Baile" if clip == "Baile" else "")
+
+
+func _sentir(delta: float) -> void:
+	# ataque básico
+	if _golpes_vistos < 0:
+		_golpes_vistos = golpes
+	elif golpes != _golpes_vistos:
+		_golpes_vistos = golpes
+		if not ko:
+			if _que == GOLPE:
+				_que = NADA
+			_pegar()
+	# vida
+	_edad += delta
+	if vida >= 0.0:
+		if _vida_antes >= 0.0 and vida < _vida_antes - 0.5 and not ko and _edad > 0.6:       # recién aparecido, la vida se acomoda sola
+			_golpeado((_vida_antes - vida) / maxf(1.0, vida_max))
+		_vida_antes = vida
+	# cómo terminó la pelea
+	var p := en_pelea()
+	var queda := vida / maxf(1.0, vida_max)
+	if p and not _en_pelea_antes:
+		_vida_pelea = queda
+		_vida_minima = queda
+	elif p:
+		_vida_minima = minf(_vida_minima, queda)
+	elif _en_pelea_antes and not ko and vida > 0.0 and _pendientes.is_empty() and _vida_pelea - _vida_minima > 0.35:
+		_pendientes = [["Enojo", _reloj + 5.0]]
+	_en_pelea_antes = p
+	_flash = maxf(0.0, _flash - delta * 5.5)
+	_sacudon = _sacudon.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * delta))
+	for m in _mats:
+		m.set_shader_parameter("flash_blanco", _flash)
+	# la hoja se enciende mientras prepara el golpe
+	if _mat_arma != null and _calidad < 3:
+		var b := 0.0
+		if ESTELAS.has(_clip) and _que == GOLPE:
+			var v: Array = ESTELAS[_clip]
+			b = smoothstep(0.0, float(v[0][0]), _t) * (1.0 - smoothstep(float(v[-1][1]), float(v[-1][1]) + 0.25, _t)) * 1.5
+		_mat_arma.set_shader_parameter("brillo_extra", b + 0.8 * _fuego)
+	# la furia
+	var meta := 1.0 if _reloj < _furia_hasta and not ko else 0.0
+	var calor := maxf(0.42 * _fuego, _animo * (0.8 + 0.2 * sin(_reloj * 6.0)) if _reloj < _animo_hasta and not ko else 0.0)
+	if calor != _calor:
+		_calor = move_toward(_calor, calor, delta * 1.2)
+		for m in _mats:
+			m.set_shader_parameter("calor", _calor)
+	if meta != _fuego or meta > 0.0:
+		_fuego = move_toward(_fuego, meta, delta * (4.5 if meta > 0.0 else 1.6))
+		_furia.visible = _fuego > 0.01
+		_mat_fuego.set_shader_parameter("fuerza", _fuego)
+		if _fuego > 0.01 and _luz == null and _calidad < 2:
+			_luz = OmniLight3D.new()
+			_luz.light_color = Color(1.0, 0.52, 0.18)
+			_luz.omni_range = 4.0
+			_luz.position = Vector3(0, 1.5, 0.1)
+			add_child(_luz)
+		if _luz != null:
+			_luz.light_energy = 1.5 * _fuego * (0.85 + 0.15 * sin(_reloj * 13.0) * sin(_reloj * 7.3))
+			if _fuego <= 0.0:
+				_luz.queue_free()
+				_luz = null
+
+
+# ------------------------------------------------------------------ cuando nadie lo apura
+
+func _ocio(delta: float) -> void:
+	var libre := not moviendo and not _en_aire and not montado and not en_pelea() and not preparando and not control and not ko
+	if not libre:
+		if _modo_ocio == 2 and not moviendo and en_pelea():
+			_modo_ocio = 0
+			_hacer("Sorpresa", GESTO, 0.08)
+		_modo_ocio = 0
+		_quieto = 0.0
+		_proxima = randf_range(6.0, 11.0)
+		return
+	_quieto += delta
+	while not _pendientes.is_empty() and float(_pendientes[0][1]) < _reloj:
+		_pendientes.pop_front()
+	if not _pendientes.is_empty() and _quieto > 0.55:
+		_hacer(str(_pendientes[0][0]), GESTO, 0.16)
+		_pendientes.pop_front()
+		_proxima = _quieto + randf_range(7.0, 12.0)
+		return
+	if vida > 0.0 and vida < 0.25 * vida_max:
+		return                                             # herido no está para gracias
+	if _social(delta):
+		return
+	if _modo_ocio == 2:
+		return
+	if _quieto > 90.0:
+		if _modo_ocio == 1:
+			_hacer("Se_duerme", GESTO, 0.12)
+			_modo_ocio = 2
+		return
+	if _modo_ocio == 0 and _quieto > 34.0:
+		_hacer("Se_sienta" if con_arma else "Se_sienta", GESTO, 0.16)
+		_modo_ocio = 1
+		return
+	if _modo_ocio == 0 and _quieto > _proxima:
+		var hay := ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
+		if not equipo.has("pantalones"):
+			hay.erase("Ovillo")                            # el ovillo lo lleva en el cinturón
+		hay.erase(_ultima)
+		_ultima = hay[randi() % hay.size()]
+		_hacer(_ultima, GESTO, 0.18)
+		_proxima = _quieto + randf_range(9.0, 15.0)
+
+
+## Saluda al amigo que llega; si se queda al lado un buen rato, se pone mimoso.
+func _social(delta: float) -> bool:
+	_t_social += delta
+	if _t_social < 0.7 or _quien == null or not is_inside_tree() or _quieto < 1.0 or _modo_ocio != 0:
+		return false
+	_t_social = 0.0
+	for o in get_tree().get_nodes_in_group("aliado_combate") + get_tree().get_nodes_in_group("jugador"):
+		if o == _quien or not o is Node3D or o.get("ko") == true or not o.is_visible_in_tree():
+			continue
+		var d: float = (o as Node3D).global_position.distance_to(global_position)
+		var id: int = o.get_instance_id()
+		if d > 6.0:
+			if _saludados.has(id) and _reloj - float(_saludados[id][0]) > 90.0:
+				_saludados.erase(id)
+			continue
+		if not _saludados.has(id) and d < 3.6:
+			_saludados[id] = [_reloj, 0.0, false]
+			_hacer("Saludo", GESTO, 0.16)
+			return true
+		if _saludados.has(id) and d < 2.2 and not bool(_saludados[id][2]):
+			_saludados[id][1] = float(_saludados[id][1]) + 0.7
+			if float(_saludados[id][1]) > 12.0:
+				_saludados[id][2] = true
+				_hacer("Carino", GESTO, 0.16)
+				return true
+	return false
+
+
+# ------------------------------------------------------------------ retoques encima de la animación
+
+func _torcer(hueso: String, eje: Vector3, ang: float) -> void:
+	var i: int = _h[hueso]
+	if i >= 0 and absf(ang) > 0.0005:
+		_esq.set_bone_pose_rotation(i, Quaternion(eje, ang) * _esq.get_bone_pose_rotation(i))
+
+
+func _escalar(hueso: String, s: Vector3) -> void:
+	var i: int = _h[hueso]
+	if i >= 0:
+		_esq.set_bone_pose_scale(i, s)
+
+
+## Los ojos y la boca elegidos, las pupilas según la luz, hacia dónde mira y la sacudida de un golpe.
+func _retoques(dt: float) -> void:
+	var expresa := 0.25 if _clip in CON_CARA else (0.45 if _que == GOLPE else 1.0)
+	var ojos := int(cara.get("ojos", 0))
+	var boca := int(cara.get("boca", 0))
+	var baja := 0.0                                        # párpado de arriba
+	var sube := 0.0                                        # el de abajo
+	var cena := 0.0                                        # ceño, grados
+	var pup := 0.0
+	match ojos:
+		1:
+			baja = -0.12
+			cena = -6.0
+			pup = 0.62
+		2:
+			baja = 0.10
+			sube = 0.40
+			cena = 5.0
+		3:
+			baja = 0.34
+			cena = -7.0
+		4:
+			baja = 0.13
+			cena = 14.0
+		5:
+			sube = 0.75
+			cena = -8.0
+	_pup = lerpf(_pup, maxf(pup, _oscuro() * 0.85) if _que != GOLPE else 0.0, 1.0 - exp(-4.0 * maxf(dt, 0.02)))
+	for l in ["D", "I"]:
+		var sg := 1.0 if l == "D" else -1.0
+		var e: Dictionary = _d["ojos"][l]
+		if absf(baja) > 0.001:
+			_torcer("Parpado" + l, _v(e["lado"]), deg_to_rad(60.0 * baja * expresa))
+		if absf(cena) > 0.001:
+			_torcer("Parpado" + l, _v(e["n"]), deg_to_rad(sg * cena * expresa))
+			_torcer("Ceja" + l, _v(e["n"]), deg_to_rad(sg * cena * 0.8 * expresa))
+		if sube > 0.001:
+			_torcer("ParpadoB" + l, _v(e["lado"]), deg_to_rad(-26.0 * sube * expresa))
+		if _pup > 0.02 and _esq.get_bone_pose_scale(_h["PupilaG" + l]).x < _pup:
+			_escalar("PupilaG" + l, Vector3.ONE * _pup)
+		if boca == 1:
+			_torcer("Comisura" + l, _v(_d["comisura"][l]), deg_to_rad(sg * 11.0 * expresa))
+		elif boca == 4:
+			_torcer("Comisura" + l, _v(_d["comisura"][l]), deg_to_rad(-sg * 34.0 * expresa))
+		elif boca == 2:
+			_escalar("Colmillo" + l, Vector3(1.12, lerpf(_esq.get_bone_pose_scale(_h["Colmillo" + l]).y, 1.08, expresa), 1.12))
+	if boca == 5 or boca == 3:
+		_torcer("Mandibula", Vector3.RIGHT, deg_to_rad((12.0 if boca == 5 else 7.0) * expresa))
+	if boca == 3 and expresa > 0.4:
+		var i: int = _h["Lengua1"]
+		_esq.set_bone_pose_position(_h["Lengua0"], _esq.get_bone_pose_position(_h["Lengua0"]) + Vector3(0.0, 0.0, 0.085))
+		_esq.set_bone_pose_rotation(i, Quaternion(Vector3.RIGHT, 0.75) * _esq.get_bone_pose_rotation(i))
+	# hacia dónde mira
+	var meta := Vector2.ZERO
+	if enemigo_cerca != null and is_instance_valid(enemigo_cerca) and (_que == NADA or _que == GOLPE) and not ko:
+		var hacia := to_local(enemigo_cerca.global_position + Vector3(0, 0.9, 0)) - Vector3(0, 1.35, 0)
+		var a := atan2(hacia.x, hacia.z)
+		if absf(a) < 1.9:
+			meta = Vector2(clampf(a, -0.95, 0.95), clampf(-atan2(hacia.y, Vector2(hacia.x, hacia.z).length()), -0.35, 0.40))
+			if _que == GOLPE:
+				meta *= 0.35
+	_mirada = _mirada.lerp(meta, 1.0 - exp(-7.0 * dt))
+	if _mirada.length() > 0.01:
+		var arriba := _esq.get_bone_global_pose(_h["Torso"]).basis.inverse() * Vector3.UP
+		_torcer("Cuello", arriba.normalized(), _mirada.x * 0.42)
+		var arriba2 := _esq.get_bone_global_pose(_h["Cuello"]).basis.inverse() * Vector3.UP
+		_torcer("Cabeza", arriba2.normalized(), _mirada.x * 0.58)
+		var lado := _esq.get_bone_global_pose(_h["Cuello"]).basis.inverse() * Vector3(cos(_mirada.x), 0, -sin(_mirada.x))
+		_torcer("Cabeza", lado.normalized(), _mirada.y)
+	if _sacudon.length() > 0.004:
+		_torcer("Torso", Vector3.RIGHT, _sacudon.x)
+		_torcer("Torso", Vector3.UP, _sacudon.y)
+		_torcer("Cabeza", Vector3.RIGHT, _sacudon.x * 0.7)
+		_torcer("Cabeza", Vector3.BACK, _sacudon.z)
+	# las alas del legendario
+	if str(equipo.get("armadura", "")) == "legendario":
+		var abre := 0.75 if _en_aire else (0.42 if not moviendo else 0.50)      # en alto: que no se crucen con la cola
+		var w := sin(_reloj * (9.0 if _en_aire else (5.0 if moviendo else 1.7)))
+		for l in ["D", "I"]:
+			var sg := 1.0 if l == "D" else -1.0
+			_torcer("Ala" + l, Vector3.BACK, sg * (abre + 0.10 * w * (2.2 if _en_aire else 1.0)))
+			_torcer("AlaP" + l, Vector3.BACK, sg * (abre * 0.8 + 0.12 * sin(_reloj * (9.0 if _en_aire else 1.7) - 0.7)))
+
+
+## 0 de día, 1 de noche: con poca luz las pupilas se le ponen redondas.
+func _oscuro() -> float:
+	return clampf(1.0 - 1.6 * float(Engine.get_meta("dia", 1.0)), 0.0, 1.0) if _quien != null else 0.0
+
+
+func _pasar_estela(dt: float) -> void:
+	var pega := false
+	if con_arma and _que == GOLPE and ESTELAS.has(_clip) and _calidad < 3 and _tam > 0.05:
+		for v in ESTELAS[_clip]:
+			if _t >= float(v[0]) and _t <= float(v[1]):
+				pega = true
+	if pega or _estela.visible:
+		_estela.paso(_tr_hoja(), _v(_d["hoja"]["eje"]), float(_d["hoja"]["desde"]) * 1.9, float(_d["hoja"]["punta"]), pega, dt)
+
+
+# ------------------------------------------------------------------ dibujo y sonido
+
+func _elegir_nivel() -> void:
+	if not is_inside_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	_se_ve = is_visible_in_tree()
+	if cam != null:
+		var p := global_position + Vector3(0, 0.95, 0)
+		if cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+			_tam = ALTO * global_basis.get_scale().y / cam.size
+		else:
+			_tam = ALTO * global_basis.get_scale().y / maxf(0.1, 2.0 * cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov) * 0.5))
+		_se_ve = _se_ve and (cam.is_position_in_frustum(p) or cam.is_position_in_frustum(global_position) or cam.is_position_in_frustum(p + Vector3(0, 1.0, 0)))
+	var n := 0 if _tam > float(PIEL_ENTERA[_calidad]) else (1 if _tam > float(PIEL_MEDIA[_calidad]) else 2)
+	if n == _nivel:
+		return
+	_nivel = n
+	for i in 3:
+		for k in _mallas[i]:
+			(_mallas[i][k] as MeshInstance3D).visible = i == n
+	if _efectos != null:
+		_efectos.visible = _clip in CON_EFECTOS and n < 2
+
+
+func _sonar_clip() -> void:
+	if not is_inside_tree():
+		return
+	if moviendo and suelo and not montado and _base in ["Correr", "Caminar", "Correr_libre", "Caminar_libre"] and (_clip == _base or _piernas):
+		var largo := float(_info[_base]["t"])
+		var u := fmod((_ap2.current_animation_position if _piernas and _ap2.is_playing() else _t) / largo, 1.0) * 2.0      # dos pisadas por ciclo
+		if floorf(u) != floorf(_u_paso) and _quien != null and _quien.has_method("pisar"):
+			_quien.pisar()
+		_u_paso = u
+	if not SUENA.has(_clip) or (_quien == null and not is_visible_in_tree()):
+		return
+	for s in SUENA[_clip]:
+		if _t0 < float(s[1]) and _t >= float(s[1]) and (s.size() < 3 or randf() < float(s[2])):
+			var cam := get_viewport().get_camera_3d()
+			if cam == null or cam.global_position.distance_to(global_position) < 24.0:
+				Son.ef(str(s[0]), global_position + Vector3(0, 1.3, 0), 0.0 if es_mio or s[0] in ["mc_rugido", "mc_furia", "mc_grito"] else -4.0, 1.0, 0.03)

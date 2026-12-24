@@ -143,8 +143,8 @@ def p_aterriza():
 def fx_aterriza(t, W, pos): return junta(polvo(t, .06, V(.22, .04, .16), 3, .55, .32, base=0, abre=.45), polvo(t, .06, V(-.22, .04, -.06), 3, .55, .32, base=3, abre=.45))
 T_MON = 1.2
 def MO(**k):
-    """Montado: las piernas abiertas a los lados del lomo, una mano en la crin y el mandoble al hombro."""
-    return con(**{**dict(cadera=(0, 0, 0), giro=(-3, 0, 0), torso=(4, 0, 0), cabeza=(-2, 0, 2), pieD=pie(.215, .205, .240, 0, 24, -18, 0, 1), pieI=pie(-.215, .205, .240, 0, -24, -18, 0, 1), manoD=puño('D', (.150, .900, .500), (-.55, .60, .45), (-.35, -.25, .90), 'T', polo=(1.0, -.4, -.5)), sonrie=(.5, .2), colaF=(0, 0, 0, .55), cola=(6, 0, 0)), **k})
+    """Montado: sentado arriba del lomo, que es más ancho que él, con las piernas en V colgando por los costados; una mano en la crin y el mandoble al hombro. El suelo del modelo (y = 0) es la silla."""
+    return con(**{**dict(cadera=(0, -.575, -.060), giro=(-8, 0, 0), torso=(10, 0, 0), cabeza=(-2, 0, 2), pieD=pie(.330, .030, .430, 0, 40, -58), pieI=pie(-.330, .030, .430, 0, -40, -58), manoD=puño('D', (.150, .900, .500), (-.55, .60, .45), (-.35, -.25, .90), 'T', polo=(1.0, -.4, -.5)), sonrie=(.5, .2), colaF=(0, 0, 0, .55), cola=(6, 0, 0)), **k})
 def p_monta(t): T = T_MON*2; b = aire(t, T); s = seno(t, T); p = MO(); mas(p, torso=(-2*b, 0, 1.0*s), cabeza=(-1.0*b, 6*s, 1.2*s), respira=1.1*b, cola=(3*b, 9*s, 6*s), parpadoD=.8*parpadeo(t, 1.5), parpadoI=.8*parpadeo(t, 1.5)); return p
 def p_monta_corre(t):
     T = .56; a = TAU*t/T; h = math.sin(a); p = MO(giro=(8, 0, 0), torso=(12, 0, 0), cabeza=(0, 0, 0), parpadoD=.18, parpadoI=.20, cenoD=3, cenoI=3, sonrie=(.8, .5), boca=6, viento=3.4); mas(p, cadera=(0, .035*h, .010*math.cos(a)), torso=(-5*math.sin(a - .5), 0, 0), cabeza=(2.5*math.sin(a - .9), 0, 0), manoD=mm(0, -.02*h, .03*h), manoI=(0, .02*h, 0, 0, .05*h, .05*h, *[0]*11), gola=.08 + .05*h, cola=(9*math.sin(a + 1), 4*h, 0)); return p

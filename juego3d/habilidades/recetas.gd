@@ -8,6 +8,7 @@ class_name Recetas
 ##   golpe_invocacion(nodo, obj)  modelo_trampa / crear_trampa(k)  al_activar_trampa(pos, obj, modelo)
 ## Las recetas de los perros están en recetas_perros.gd.
 
+const RecetasLeon := preload("res://juego3d/habilidades/recetas_leon.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 static var _yo: Recetas = null
@@ -65,6 +66,9 @@ const G_GATO_SUERTE_2 := ["X.....X.X", "XX...XXXX", "XXXXXXX.X", "XkXXXkX..", "X
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
 	var nombre := id.get_slice("__", 1)
+	if RecetasLeon.tiene(id) and is_instance_valid(ctx["quien"]) and ctx["quien"].get("vivo") != null and is_instance_valid(ctx["quien"].vivo):
+		RecetasLeon.dibujar(id, ctx)                  # el Maine Coon con esqueleto tiene las suyas
+		return
 	if _yo == null:
 		_yo = Recetas.new()
 	var perros = RecetasPerros.new()

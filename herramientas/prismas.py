@@ -453,7 +453,7 @@ class Modelo:
             extra['skins'] = [dict(joints=list(range(len(s.orden))), inverseBindMatrices=dato(ib.reshape(-1, 16), 'MAT4', 5126), skeleton=ix[s.orden[0]])]
         anims = []
         for nombre, dur, pose, fps in s.clips:
-            k = max(2, int(round(dur*fps)) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; it = dato(ts.astype(np.float32), 'SCALAR', 5126, mm=True); ch, sa = [], []
+            k = max(2, int(round(dur*(fps or f0))) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; it = dato(ts.astype(np.float32), 'SCALAR', 5126, mm=True); ch, sa = [], []
             for n in s.orden:
                 r0 = s.reposo(n); e0 = np.ones(3)*s.piezas[n]['escala']
                 Q = [cuat(p[n]['r']) if n in p and 'r' in p[n] else np.array([0, 0, 0, 1.0]) for p in pp]
@@ -513,7 +513,7 @@ class Modelo:
             c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[0], 3] if len(np.unique(cf[o, 3])) == 1 else 255
         return tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(ju[f2[:, 0]], 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3)
 
-    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None, efectos=None, velos=False, entera=None):
+    def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None, efectos=None, velos=False, entera=None, mallas=None):
         """El modelo para el juego: una sola malla con esqueleto (cada pieza es un hueso), para dibujarlo de una vez en el celular.
 
         El color de cada cara va en COLOR_0 (bytes sRGB, ya con la base del material) y el alfa dice de qué es: 1 = pelo o piel, 0.8 =
@@ -526,7 +526,9 @@ class Modelo:
         más livianas para cuando está lejos (peso 0 = esa pieza no va; más de 1 = conserva más detalle); ralear = (giro en radianes, lugar en
         bloques, escala), o una función pieza -> eso: borra las claves de animación que sobran, sin apartarse más que eso (y las de un efecto mientras no
         se ve). efectos = (triángulos, {pieza: peso}, tono): aligera también la malla de los efectos. velos: lo que deja ver a través (materiales con alfa) va
-        en otra malla, «PielVelos», con su color y su alfa tal cual (juego3d/materiales/velo_elite.gdshader); si no, sale opaco. entera = lo mismo que efectos, pero para la malla de cerca («Piel»)."""
+        en otra malla, «PielVelos», con su color y su alfa tal cual (juego3d/materiales/velo_elite.gdshader); si no, sale opaco. entera = lo mismo que efectos, pero para la malla de cerca («Piel»).
+        mallas = las mallas ya hechas, [(nombre, P, N, C, J, I[, UV, UV2])], con J = lugar del hueso en s.orden sin los `fuera`: para los personajes que se visten por partes
+        (maine_coon_juego.py). fps = None: cada animación con los cuadros con que se horneó."""
         orden = [n for n in s.orden if n not in fuera]; ix = {n: i for i, n in enumerate(orden)}; lin = lambda c: np.asarray(c, float); srgb = lambda c: np.where(lin(c) <= .0031308, lin(c)*12.92, 1.055*np.maximum(lin(c), 1e-9)**(1/2.4) - .055)
         def armar(NN, velo=False):
             P, N, C, J, I = [], [], [], [], []
@@ -542,10 +544,11 @@ class Modelo:
                     for x in p: P.append(x); N.append(nor); C.append((*col, al)); J.append(ix[n])
                     for a in range(1, len(p) - 1): I.append((b, b + a, b + a + 1))
             return np.array(P, np.float32), np.array(N, np.float32), np.round(np.array(C)*255).astype(np.uint8), np.array(J), np.array(I, np.uint32)
-        P, N, C, J, I = armar([n for n in orden if n not in sin_malla and n not in sueltas]); mallas_ = [('Piel', P, N, C, J, I)]
+        if mallas is None: P, N, C, J, I = armar([n for n in orden if n not in sin_malla and n not in sueltas]); mallas_ = [('Piel', P, N, C, J, I)]
+        else: mallas_ = list(mallas); niveles, entera, velos = [], None, False
         for nom, total, peso, *mas in niveles or []: mallas_.append((nom, *s._aligerar(P, N, C, J, I, total, {ix[n]: w for n, w in peso.items() if n in ix}, *mas[:2], *[{ix[n] for n in q if n in ix} for q in mas[2:]])))
         if entera: mallas_[0] = ('Piel', *s._aligerar(P, N, C, J, I, entera[0], {ix[n]: w for n, w in entera[1].items() if n in ix}, *entera[2:]))
-        if sueltas:
+        if sueltas and mallas is None:
             q = armar([n for n in orden if n in sueltas])
             if efectos: q = s._aligerar(*q, efectos[0], {ix[n]: w for n, w in efectos[1].items() if n in ix}, *efectos[2:])
             mallas_.append(('PielEfectos', *q))
@@ -578,17 +581,17 @@ class Modelo:
             if q['escala'] != 1.0: d['scale'] = [q['escala']]*3
             nodos.append(d)
         mallas = []
-        for nom, p, nr, co, jo, ind in mallas_:
+        for nom, p, nr, co, jo, ind, *uvs in mallas_:
             jj = np.zeros((len(p), 4), np.uint8 if np.max(jo) < 256 else np.uint16); jj[:, 0] = jo; ww = np.zeros((len(p), 4), np.uint8); ww[:, 0] = 255
             for n in s.blandas:                                                   # la tela reparte su peso entre varios huesos
                 if n in ix and (jo == ix[n]).any(): k = np.where(jo == ix[n])[0]; jj[k], ww[k] = s._pesos(n, p[k], ix)
-            at = dict(POSITION=dato(p, 'VEC3', 5126, 34962, True), NORMAL=dato(nr, 'VEC3', 5126, 34962), COLOR_0=dato(co, 'VEC4', 5121, 34962, norm=True), JOINTS_0=dato(jj, 'VEC4', 5121 if jj.dtype == np.uint8 else 5123, 34962), WEIGHTS_0=dato(ww, 'VEC4', 5121, 34962, norm=True))
+            at = dict(POSITION=dato(p, 'VEC3', 5126, 34962, True), NORMAL=dato(nr, 'VEC3', 5126, 34962), COLOR_0=dato(co, 'VEC4', 5121, 34962, norm=True), JOINTS_0=dato(jj, 'VEC4', 5121 if jj.dtype == np.uint8 else 5123, 34962), WEIGHTS_0=dato(ww, 'VEC4', 5121, 34962, norm=True), **{f'TEXCOORD_{k}': dato(np.asarray(uv, np.float32), 'VEC2', 5126, 34962) for k, uv in enumerate(uvs) if uv is not None})
             nodos.append(dict(name=nom, mesh=len(mallas), skin=0)); mallas.append(dict(name=nom, primitives=[dict(attributes=at, indices=dato(ind.reshape(-1), 'SCALAR', 5125, 34963), material=0)]))
         ib = np.tile(np.eye(4, dtype=np.float32), (len(orden), 1, 1))
         for n in orden: ib[ix[n], 3, :3] = -np.asarray(s.piezas[n]['pivote'], np.float32)      # por columnas, como pide glTF
         piel = dict(joints=list(range(len(orden))), inverseBindMatrices=dato(ib.reshape(-1, 16), 'MAT4', 5126), skeleton=ix[orden[0]]); anims = []
         for nombre, dur, pose, f0 in s.clips:
-            k = max(2, int(round(dur*fps)) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; it = dato(ts.astype(np.float32), 'SCALAR', 5126, mm=True); ch, sa = [], []; tiempos = {tuple(range(k)): it}
+            k = max(2, int(round(dur*(fps or f0))) + 1); ts = np.linspace(0, dur, k); pp = [pose(float(t)) for t in ts]; it = dato(ts.astype(np.float32), 'SCALAR', 5126, mm=True); ch, sa = [], []; tiempos = {tuple(range(k)): it}
             for n in orden:
                 r0 = s.reposo(n); e0 = np.ones(3)*s.piezas[n]['escala']; Q = [cuat(p[n]['r']) if n in p and 'r' in p[n] else np.array([0, 0, 0, 1.0]) for p in pp]
                 for i in range(1, k):
