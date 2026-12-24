@@ -103,6 +103,8 @@ static func clase(raza: String) -> String:
 
 static func retrato(raza: String, sexo := "macho") -> Texture2D:
 	var c := carpeta(raza, sexo)
+	if Vivo.tiene(raza, sexo):
+		return load(Vivo.CARPETA % raza + "retrato.png")
 	return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [c, c])
 
 

@@ -32,7 +32,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		assert(v.actores.size()==4 and v.reloj>0)
-		assert(v.actores["1"].cuadros[0].get_child_count()>0)
+		assert(v.actores["1"].cuadros[0].get_child_count()>0 or v.actores["1"].cuadros[0].has_meta("vivo"))
 		var pulsar := InputEventScreenTouch.new()
 		pulsar.position = v.base.get_global_rect().get_center()-Vector2(0,58)
 		pulsar.pressed = true

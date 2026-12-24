@@ -578,7 +578,7 @@ func _decidir(delta: float) -> void:
 				_sigue = _clip if float(_info[_clip]["t"]) > 0.0 and _clip in ["Caido", "Aturdido", "Sentado", "Dormido", "Baile"] else ""
 			elif _que != CAIDO:
 				_soltar(0.18)
-		elif _que == GESTO and (moviendo or _en_aire or montado):
+		elif _que == GESTO and (moviendo or _en_aire or montado or _volando_de_un_golpe):
 			_soltar(0.12)
 		return
 	# en el suelo o en el aire, sin nada especial
@@ -772,7 +772,7 @@ func _sentir(delta: float) -> void:
 # ------------------------------------------------------------------ cuando nadie lo apura
 
 func _ocio(delta: float) -> void:
-	var libre := not moviendo and not _en_aire and not montado and not en_pelea() and not preparando and not control and not ko
+	var libre := not moviendo and not _en_aire and not montado and not en_pelea() and not preparando and not control and not ko and not _volando_de_un_golpe
 	if not libre:
 		if _modo_ocio == 2 and not moviendo and en_pelea():
 			_modo_ocio = 0

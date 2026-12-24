@@ -54,6 +54,10 @@ func _ready() -> void:
 	letrero.add_theme_constant_override("outline_size", 8)
 	letrero.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.1))
 	capa.add_child(letrero)
+	if OS.get_environment("RETRATO") != "":
+		await _retrato(OS.get_environment("RETRATO"))
+		get_tree().quit()
+		return
 	if OS.get_environment("FOTOS") != "":
 		await _fotos(OS.get_environment("FOTOS"), OS.get_environment("TOMAS"))
 		get_tree().quit()
@@ -149,6 +153,50 @@ func _quieto(s := 0.5) -> void:
 	actor.vivo._vida_antes = -1.0
 	actor.vivo._en_pelea_antes = false
 	await _espera(s)
+
+
+## El dibujo para elegir personaje (Razas.retrato): RETRATO=/tmp/grande.png lo saca grande y sin fondo; herramientas/maine_coon_retrato.py lo achica y le pone el borde.
+func _retrato(ruta: String) -> void:
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.size = Vector2i(904, 1532)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var c := Camera3D.new()
+	c.projection = Camera3D.PROJECTION_ORTHOGONAL
+	c.size = 2.55
+	c.position = Vector3(-3.2, 3.05, 5.2)
+	vp.add_child(c)
+	c.look_at(Vector3(-0.08, 1.06, 0.0))
+	for q in [[Vector3(-0.75, -0.95, 0), Color(1.0, 0.96, 0.88), 1.25], [Vector3(-0.35, 1.0, 0), Color(0.72, 0.84, 1.0), 0.45]]:
+		var l := DirectionalLight3D.new()
+		l.rotation = q[0]
+		l.light_color = q[1]
+		l.light_energy = q[2]
+		vp.add_child(l)
+	var amb := WorldEnvironment.new()
+	amb.environment = Environment.new()
+	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	amb.environment.ambient_light_color = Color(0.80, 0.80, 0.90)
+	amb.environment.ambient_light_energy = 0.75
+	vp.add_child(amb)
+	var n := Node3D.new()
+	vp.add_child(n)
+	Razas.cargar_modelos("gato_maine_coon", n)
+	await _espera(0.5)
+	await RenderingServer.frame_post_draw
+	vp.get_texture().get_image().save_png(ruta)
+
+
+## Lo que va haciendo durante un rato, en orden.
+func _lo_que_hace(s: float) -> Array:
+	var l := []
+	await _espera(s, func(_t: float) -> void:
+		if l.is_empty() or l[-1] != actor.vivo._clip:
+			l.append(actor.vivo._clip))
+	return l
 
 
 func _cuantos() -> int:
@@ -251,6 +299,36 @@ func _comprobar() -> void:
 	_ok(v._clip == "Levanta", "se levanta: %s" % v._clip)
 	await _espera(2.4)
 	_ok(v._clip == "Tristeza", "y queda triste: %s" % v._clip)
+
+	print("lo que siente por lo que pasa:")
+	await _quieto(5.6)
+	v.siente("gana", true)
+	var sintio := await _lo_que_hace(8.0)
+	_ok(sintio.find("Orgullo") >= 0 and sintio.find("Baile") > sintio.find("Orgullo"), "derrotó a un jefe: %s" % str(sintio))
+	v.emocion("Baile")
+	await _espera(1.0)
+	actor.entrada = Vector2(1, 0)
+	await _espera(0.3)
+	_ok(v._clip == "Correr", "si se mueve, deja de bailar al tiro: %s" % v._clip)
+	await _quieto(5.6)
+	v.siente("nivel")
+	await _espera(1.0)
+	_ok(v._clip == "Victoria", "subió de nivel: %s" % v._clip)
+	await _espera(3.0)
+	var amigo := Remoto.new()
+	arena.add_child(amigo)
+	amigo.iniciar({"id": "y", "nombre": "Pelusa", "raza": "gato_siames", "sexo": "macho", "bando": "gatos", "nivel": 12, "x": actor.global_position.x + 1.6, "y": 0.0, "z": actor.global_position.z + 0.6, "a": 0.0, "vida": 100, "vm": 100, "eq": ropa("S"), "g": 0}, "gatos", control)
+	sintio = await _lo_que_hace(4.0)
+	_ok("Saludo" in sintio, "llega un amigo: %s" % str(sintio))
+	var hizo_c := {}
+	await _espera(22.0, func(_t: float) -> void: hizo_c[v._clip] = true)
+	_ok(hizo_c.has("Carino"), "se queda al lado un rato: %s" % str(hizo_c.keys()))
+	amigo.queue_free()
+	v.emocion("Se_lame")
+	Estados.de(actor).aplicar("elevado", 1.0)
+	await _espera(0.4)
+	_ok(v._clip == "Aire", "lo mandan por el aire: %s" % v._clip)
+	await _espera(1.5)
 
 	print("solo, dos minutos:")
 	await _quieto(4.0)

@@ -1,5 +1,6 @@
 extends SubViewportContainer
 ## Una única pose por retrato. Se suspende al salir de la pantalla.
+const Razas := preload("res://juego3d/jugador/razas.gd")
 var pivote := Node3D.new()
 var vp := SubViewport.new()
 var manual := 0.0
@@ -34,9 +35,13 @@ func preparar(raza: String, sexo: String, tam: Vector2, interactivo := true) -> 
 	mostrar(raza, sexo)
 
 func mostrar(raza: String, sexo: String) -> void:
-	var ruta := "res://arte3d/personajes/%s/quieto.glb" % preload("res://juego3d/jugador/razas.gd").carpeta(raza, sexo)
+	var ruta := "res://arte3d/personajes/%s/quieto.glb" % Razas.carpeta(raza, sexo)
 	for n in pivote.get_children():
 		n.queue_free()
+	if Razas.Vivo.tiene(raza, sexo):
+		Razas.cargar_modelos(raza, pivote, sexo)
+		pivote.rotation.y = -0.45
+		return
 	if not ResourceLoader.exists(ruta):
 		return
 	var actor := (load(ruta) as PackedScene).instantiate()
