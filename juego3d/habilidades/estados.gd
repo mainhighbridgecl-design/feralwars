@@ -147,6 +147,8 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 					[PIEDRA, Color(0.45, 0.45, 0.48), Color(0.75, 0.75, 0.78)], 14, 2.5, 0.45, 0.14, 4.0)
 	var hasta := _ahora() + s
 	var d := {"hasta": hasta, "valor": valor, "desde": desde, "quien": quien, "t": 0.0, "dur": s}
+	if tipo in ["quemado", "veneno"] and _lo_controla_un_monstruo(quien) and quien.has_meta("sus_tics_duelen") and objetivo.has_method("recibir_tic"):
+		d["duele"] = true                                    # al jugador de este juego: solo el de los monstruos que lo piden (criatura_tecnica.gd)
 	if activos.has(tipo) and tipo in ["quemado", "veneno"]:
 		d["valor"] = valor + float(activos[tipo]["valor"]) * maxf(0.0, (float(activos[tipo]["hasta"]) - _ahora()) / float(activos[tipo]["dur"]))
 	if tipo == "elevado":
@@ -412,6 +414,8 @@ func _process(delta: float) -> void:
 					var por_tick := float(d["valor"]) / maxf(1.0, float(d["dur"]) / 0.5)
 					if por_tick >= 1.0 and objetivo.has_method("recibir_golpe"):
 						objetivo.recibir_golpe(int(round(por_tick)))
+					elif por_tick >= 1.0 and bool(d.get("duele", false)):
+						objetivo.recibir_tic(int(round(por_tick)))
 			"empujado", "atraido", "aterrorizado":
 				var v: Vector3 = objetivo.global_position - Vector3(d["desde"])
 				v.y = 0.0
