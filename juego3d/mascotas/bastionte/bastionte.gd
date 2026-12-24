@@ -467,6 +467,7 @@ func suena(nombre: StringName, volumen := 0.7, tono := 1.0) -> void:
 	if s == null or not is_inside_tree():
 		return
 	var p := AudioStreamPlayer3D.new()
+	p.bus = &"Efectos"
 	p.stream = s
 	p.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
 	p.pitch_scale = tono
@@ -492,6 +493,7 @@ func _en_bucle(nombre: StringName, volumen: float) -> void:
 		s.loop_begin = 0
 		s.loop_end = int(s.get_length() * s.mix_rate)
 	_bucle = AudioStreamPlayer3D.new()
+	_bucle.bus = &"Efectos"
 	_bucle.stream = s
 	_bucle.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
 	_bucle.unit_size = 2.0

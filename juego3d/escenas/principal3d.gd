@@ -284,6 +284,12 @@ func _ready() -> void:
 	santuarios.juego = self
 	santuarios.monstruos = monstruos
 	add_child(santuarios)
+	# las mascotas: la mía y las de los otros jugadores (juego3d/mascotas/)
+	var mascotas := preload("res://juego3d/mascotas/mascotas.gd").new()
+	mascotas.name = "Mascotas"
+	mascotas.juego = self
+	mascotas.monstruos = monstruos
+	add_child(mascotas)
 	# la historia: el sabio, el capitán y las misiones del capítulo 1 (juego3d/historia/)
 	var historia := preload("res://juego3d/historia/historia_mundo.gd").new()
 	historia.name = "Historia"

@@ -525,6 +525,7 @@ func suena(nombre: StringName, volumen := 0.7, donde: Variant = null, tono := 1.
 	if s == null or not is_inside_tree() or not con_sonido:
 		return
 	var p := AudioStreamPlayer3D.new()
+	p.bus = &"Efectos"
 	p.stream = s
 	p.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
 	p.pitch_scale = tono
@@ -551,6 +552,7 @@ func _en_bucle(nombre: StringName, volumen: float) -> void:
 	if s is AudioStreamOggVorbis:
 		s.loop = true
 	_bucle = AudioStreamPlayer3D.new()
+	_bucle.bus = &"Efectos"
 	_bucle.stream = s
 	_bucle.volume_db = linear_to_db(clampf(volumen, 0.001, 1.0))
 	_bucle.unit_size = 2.0
