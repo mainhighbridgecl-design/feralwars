@@ -15,6 +15,7 @@ const TABLA := "res://juego/datos/ataques_monstruos.json"
 const ROJO := Color(1.0, 0.26, 0.16, 0.95)
 const CADERA := 0.80                 # a qué altura tiene la cadera el jugador (bloques): de ahí lo toman
 const BRAZO := 0.30                  # hasta acá (medidas del modelo) no se estira nada: es su propio cuerpo
+const CERCA := 1.0                   # más cerca que esto del jugador no se queda parado
 const SALTO := 0.45                  # bloques en el aire para pasar por encima de una barrida
 const CONTROLAN := ["aturdido", "derribado", "elevado"]
 
@@ -603,11 +604,12 @@ func _apartarse() -> void:
 func _vivir(delta: float) -> void:
 	m._enfriamiento = 9.0                                  # el golpe suelto de siempre no lo usa: pega con sus técnicas
 	_atras -= delta
-	if _que == NADA or _que == GESTO:
-		_respira -= delta
+	if _que != ACCION:
+		_respira -= delta                                  # también mientras le duele: si no, pegándole seguido no atacaría nunca
 	if m._estado == "caza":
 		for k in _espera:
 			_espera[k] = float(_espera[k]) - delta
+		_separarse(delta)
 	elif m._estado == "paseo" and float(m.vida) >= float(m.vida_max):
 		_espera.clear()
 	if _huye > 0.0:
@@ -619,6 +621,20 @@ func _vivir(delta: float) -> void:
 			m._caminar(_huida, float(m.datos["velocidad"]) * 1.25 * float(m.mult_estados), delta)
 		if _huye <= 0.0:
 			_respira = minf(_respira, 0.1)
+
+
+## Después de un agarre quedan uno encima del otro: da un paso atrás sin darle la espalda.
+func _separarse(delta: float) -> void:
+	var j := _jugador()
+	if _que == ACCION or _huye > 0.0 or m.replica or j == null or not m.puede_mover_estados:
+		return
+	var d := _plano(m.global_position - j.global_position)
+	if d.length() >= CERCA:
+		return
+	var p: Vector3 = m.global_position + (d.normalized() if d.length() > 0.05 else -_frente()) * minf(1.8 * delta, CERCA - d.length())
+	if _celda_ok(p, m.global_position):
+		m.global_position = Vector3(p.x, _suelo(p), p.z)
+		_antes = m.global_position
 
 
 func _hacia(p: Vector3) -> Vector3:
@@ -636,7 +652,7 @@ func _animar(delta: float) -> void:
 		for h in _hijos:
 			var p := esq.get_bone_pose_position(h)
 			if p.z > BRAZO and _estira(esq.get_bone_name(h)):
-				p.z = BRAZO + (p.z - BRAZO) * _largo_modelo()
+				p.z = _mas_lejos(p.z)
 				esq.set_bone_pose_position(h, p)
 	if _resto > 0.0:                                       # mientras se mezcla con lo que sigue, el cuerpo no patina
 		_resto -= delta
@@ -654,10 +670,15 @@ func _estira(nombre: String) -> bool:
 	return false
 
 
-## Lo mismo que _largo, pero contando solo lo que pasa del brazo: así la punta cae justo en el blanco.
-func _largo_modelo() -> float:
-	var z := float(_a["z"])
-	return (z * _largo - BRAZO) / maxf(0.1, z - BRAZO)
+## Dónde va una pieza para que el ataque llegue justo hasta el jugador: lo que está junto al blanco (la explosión) se corre entero, sin
+## deformarse; lo que viaja hacia él se reparte por el camino.
+func _mas_lejos(z: float) -> float:
+	var blanco := float(_a["z"])
+	var junto := maxf(BRAZO + 0.1, blanco - 0.5)
+	var corre := blanco * (_largo - 1.0)
+	if z >= junto:
+		return z + corre
+	return BRAZO + (z - BRAZO) * (junto + corre - BRAZO) / (junto - BRAZO)
 
 
 ## Lo que se ve y se oye cuando llega un golpe. El clip ya trae sus estelas y nubes: acá va lo que depende de si alcanzó.

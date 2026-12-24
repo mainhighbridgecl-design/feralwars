@@ -121,7 +121,7 @@ LINCE = dict(id='lince_comando', nombre='Lince Comando', modelo='comando/Lince_c
         codo=ataque('Codo_giratorio', 'Codo giratorio', [g(.80, 1.0, ('aturdido', .9))], z=1.07, de=0, hasta=2.6, peso=1.8, espera=11, aviso=1.0, corta=1.65,
             esquiva='Te da la espalda para tomar impulso: ese es el momento de salir.'),
         defensa=ataque('Defensa_360', 'Defensa 360', [g(.62, .45, r=1.45), g(1.34, .55, ('debilitado', 3.0, 25), r=1.35)], z=.92, de=0, hasta=2.8, peso=1.6, espera=12, aviso=.55, corta=1.75, entra=.25, contra=dict(desde=.36, hasta=.55, dura=1.3, reduce=.7),
-            esquiva='Deja de pegarle mientras tiene los brazos en alto. Si le pegas, frena 70% del golpe y contesta.'),
+            esquiva='Deja de pegarle mientras tiene los brazos en alto.'),
         rodillazos=ataque('Rodillazos', 'Rodillazos', [g(.92, .3), g(1.30, .3), g(1.72, .6)], z=1.07, de=0, hasta=2.5, peso=1.8, espera=14, aviso=.95, corta=2.30, grupo='agarre', agarre=dict(t=.62, hasta=2.26, estado='aturdido', r=.95),
             esquiva='Sal antes de que te tome de la nuca. Si te agarra, no te suelta hasta el tercero.'),
         cadera=ataque('Lanzamiento_de_cadera', 'Lanzamiento de cadera', [g(1.52, 1.3, ('derribado', .7))], z=.95, de=0, hasta=2.5, peso=2, espera=14, aviso=.95, corta=2.45, grupo='agarre', agarre=dict(t=.55, hasta=1.52, estado='elevado', r=.95),
@@ -129,7 +129,7 @@ LINCE = dict(id='lince_comando', nombre='Lince Comando', modelo='comando/Lince_c
         guadana=ataque('Guadana', 'Guadaña', [g(1.00, .5, ('derribado', 1.1)), g(1.80, .7, si=0)], z=.97, de=0, hasta=2.5, peso=1.8, espera=14, aviso=1.0, corta=2.35, grupo='agarre',
             esquiva='Da un paso atrás: si te bota, te remata en el suelo.'),
         llave=ataque('Llave_de_brazo', 'Llave de brazo', [g(1.30, .3), g(2.02, .25, ('debilitado', 5.0, 35)), g(2.32, .25)], z=.88, de=0, hasta=2.4, peso=1.5, espera=14, aviso=.95, corta=2.95, grupo='agarre', despues=[(.5, 1.12)], agarre=dict(t=.50, hasta=2.42, estado='derribado', r=.95),
-            esquiva='Evita el agarre: pega poco, pero después haces 35% menos de daño por 5 s.'),
+            esquiva='Sal de su alcance cuando estira el brazo: pega poco, pero después tú pegas menos.'),
         barrida=ataque('Barrida_y_hachazo', 'Barrida y hachazo', [g(.74, .4, ('elevado', .72, 1.0), forma='propio', r=2.15, salta=1), g(1.44, .9, ('derribado', .5), si=0)], z=1.0, de=0, hasta=2.6, peso=2, espera=10, aviso=1.0, corta=2.3,
             esquiva='Salta: la barrida va por el suelo. Si te levanta, el talón te baja.'),
         rodeado=ataque('Rodeado', 'Rodeado', [g(.66, .5, forma='propio', r=2.4), g(1.30, .5, forma='propio', r=2.4), g(1.96, .5, ('empujado', .35, 3.0), forma='propio', r=2.4)], z=1.0, de=0, hasta=2.4, peso=1.0, espera=16, aviso=1.0, corta=2.5, entra=.2, cuando='atras',
@@ -262,20 +262,25 @@ co = lambda x: f'{x:.2f}'.rstrip('0').rstrip('.').replace('.', ',')
 def efecto(a):
     o = []
     if a.get('agarre'): o.append(f"te agarra {co(a['agarre']['s'])} s")
+    lejos = [e['valor'] for q in a['golpes'] for e in q['estados'] if e['tipo'] == 'empujado']
     for q in a['golpes']:
         for e in q['estados']:
             t, s, v = e['tipo'], e['s'], e['valor']; x = ES[t]
-            x += f" {co(v)} bloque{'s' if v != 1 else ''}" if t == 'empujado' else '' if t == 'atraido' else f" {co(v)}% por {co(s)} s" if t in ('frenado', 'cegado', 'debilitado', 'marcado') else f" {co(s)} s" + (f" a {co(v)} bloque{'s' if v != 1 else ''} de alto" if t == 'elevado' else '')
+            if t == 'empujado' and len(lejos) > 1: x += ' hasta'; v = sum(lejos)
+            if t == 'veneno': x += f" {co(s)} s ({co(v)} de daño más)"
+            else: x += f" {co(v)} bloque{'s' if v != 1 else ''}" if t == 'empujado' else '' if t == 'atraido' else f" {co(v)}% por {co(s)} s" if t in ('frenado', 'cegado', 'debilitado', 'marcado') else f" {co(s)} s" + (f" a {co(v)} bloque{'s' if v != 1 else ''} de alto" if t == 'elevado' else '')
             if x not in o: o.append(x)
     if a.get('deja'): o.append(f"deja una nube {co(a['deja']['s'])} s")
     if a.get('abierto'): o.append('después queda mareado')
     if a.get('contra'): o.append(f"frena {co(a['contra']['reduce']*100)}% de tu golpe y contesta")
-    if a.get('reaccion'): o.insert(0, 'evita tu golpe fuerte')
+    if a.get('reaccion'): o.insert(0, 'recibe solo un cuarto de tu golpe fuerte y contesta')
     return ', '.join(o) or 'solo daño'
 
 def tabla(J):
     L = ['# Qué hace en la pelea cada ataque', '', 'Propuesta (24 dic 2026): los números los decide el dueño del juego. Sale de `herramientas/ataques_monstruos.py`; no editar a mano.', '',
-         'Daño = veces el ataque del monstruo si pega todo. Aviso = segundos entre que empieza y que pega. Espera = segundos hasta que lo puede repetir.', '']
+         'Daño = veces el ataque del monstruo si pega todo. Aviso = segundos entre que empieza y que pega. Espera = segundos hasta que lo puede repetir.', '',
+         '**Elevado:** te levanta del suelo. Subes, flotas y caes en el mismo lugar. Mientras dura no puedes moverte ni atacar, y te baja de la montura. La caída no quita vida: el daño es el del golpe. Vitalidad lo acorta, y no le entra al que es inmune o no se puede derribar.', '',
+         '**La regla para no quedar sin jugar:** entre todos los monstruos, no te pueden dejar sin moverte más de 2 segundos seguidos. Cuando te recuperas quedas «firme» 3 segundos: los golpes te quitan vida, pero ninguno te aturde, eleva, derriba ni agarra. Además, el monstruo no empieza otro ataque mientras no te puedes mover. Entre jugadores no se aplica.', '']
     for i, M in J.items():
         f = M['ficha']; L += [f"## {M['nombre']} (nivel {f['nivel']}, {f['rango']}; vida {f['vida']}, ataque {f['ataque']})", '', f"{len(M['ataques'])} ataques con efecto" + (f", {len(M['aparte'])} {'queda' if len(M['aparte']) == 1 else 'quedan'} como gesto." if M['aparte'] else '.'), '', '| Ataque | Daño | Alcance | Aviso | Espera | Qué te hace | Cómo se esquiva |', '|---|---|---|---|---|---|---|']
         for a in M['ataques'].values():

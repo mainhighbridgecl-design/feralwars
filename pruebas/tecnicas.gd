@@ -4,7 +4,8 @@ extends "res://pruebas/leon_alba.gd"
 ## Sin mirar: graba_godot.py corre pruebas/tecnicas.tscn PRUEBA=1 QUIEN=lince_comando
 ##   comprueba que cada ataque pega y pone el estado de la tabla, que se esquiva caminando desde que marca el suelo, que los agarres devuelven al
 ##   jugador a su lugar, que «elevado» sube y baja, que nadie queda sin mando más de 2 segundos y que pelea solo sin trabarse.
-## Fotos: FOTOS=/carpeta "TOMAS=salto:1.8:-60:12:8" (ataque : segundos desde que empieza : giro : altura : distancia de la cámara [: a cuánto está el jugador])
+## Fotos: FOTOS=/carpeta "TOMAS=salto:0.4+1.2+1.8:-60:12:8,..." (ataque : en qué segundos, contando desde que empieza : giro : altura : distancia de la
+##   cámara [: a cuánto está el jugador]). MUNDO=1 lo hace en la pradera del juego.
 
 const QUIENES := ["sapo_ninja", "lince_comando", "halcon_piloto"]
 const TECLAS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y, KEY_U, KEY_I, KEY_O]
@@ -105,6 +106,31 @@ func _unhandled_input(ev: InputEvent) -> void:
 ## A qué distancia se prueba cada uno: al medio de lo que alcanza.
 func _lejos(a: Dictionary) -> float:
 	return clampf(lerpf(float(a["de"]), float(a["hasta"]), 0.5), 1.3, 5.5)
+
+
+func _fotos(carpeta: String, tomas: String) -> void:
+	RenderingServer.render_loop_enabled = false
+	letrero.hide()
+	for toma in tomas.split(",", false):
+		var q := toma.split(":")
+		_nuevo_leon()
+		await ultimo.listo
+		_acomodar(float(q[5]) if q.size() > 5 else _lejos(tabla["ataques"][q[0]]))
+		await _espera_cuadros(12)
+		kit._hacer(q[0])
+		var t := 0.0
+		var a: Dictionary = tabla["ataques"][q[0]]
+		var medio: Vector3 = (leon.global_position + actor.global_position) * 0.5 + Vector3(0, 1.0, 0)
+		for s in q[1].split("+"):
+			while t < float(s) - 0.001:
+				await ultimo.listo
+				t += get_process_delta_time()
+				if a.has("contra") and t > 0.8 and not kit._contesta and kit._t < 0.5:
+					leon.recibir_golpe(50)
+			medio = (leon.global_position + actor.global_position) * 0.5 + Vector3(0, 1.0, 0)
+			_mirar(medio, deg_to_rad(float(q[2])), deg_to_rad(float(q[3])), float(q[4]))
+			await _sacar("%s/%s_%s_%s.jpg" % [carpeta, quien, q[0], s])
+			t += get_process_delta_time() * 2.0
 
 
 func _espera_cuadros(n: int) -> void:
@@ -409,7 +435,7 @@ func _pelea_sola(dura: float) -> void:
 		if t > dura * 0.45:
 			leon.vida = minf(leon.vida, leon.vida_max * 0.35)      # la segunda mitad, con poca vida: salen los más fuertes
 		if actor.global_position.distance_to(centro) > 12.0:
-			actor.colocar(_piso(leon.global_position + Vector3(0, 0, 4)))
+			actor.colocar(_piso(centro))                          # se salió del territorio del monstruo: vuelve al medio
 		if kit._nombre != antes:
 			antes = kit._nombre
 			if antes != "":
@@ -430,3 +456,203 @@ func _pelea_sola(dura: float) -> void:
 	leon.recibir_golpe(int(leon.vida_max * 2))
 	await _espera_cuadros(30)
 	_ok(leon._estado == "ko" and kit._clip == "Muerte", "muere con su animación")
+
+
+# ------------------------------------------------------------------ película: qué hace cada ataque
+
+const Placa := preload("res://juego/hud/placa_rival.gd")
+## Las tomas: [quién, ataque, a cuánto está el jugador, qué hace el jugador, giro, altura y distancia de la cámara, a qué altura mira, título, qué te hace,
+## segundos de más al final, true = desde la cámara del jugador]. Qué hace el jugador: "" quieto · "sale:segundo:lado" (u otro) · "salta" · "pega".
+const TOMAS := [
+	["lince_comando", "combo", 1.9, "", -62, 9, 6.2, 1.5, "Combo de combate", "El último golpe te eleva", 0.3],
+	["lince_comando", "cadera", 1.8, "", -70, 10, 6.4, 1.3, "Lanzamiento de cadera", "Te agarra, te lanza y quedas derribado", 0.3],
+	["lince_comando", "barrida", 1.9, "salta", -66, 9, 6.6, 1.3, "Barrida y hachazo", "Saltando a tiempo no te toca", 0.0],
+	["lince_comando", "defensa", 1.8, "pega", -62, 10, 6.4, 1.3, "Defensa 360", "Si le pegas, te contesta y quedas débil", 0.2],
+	["lince_comando", "tacle", 5.0, "", -74, 10, 8.2, 1.2, "Tacle", "Te derriba y te pega en el suelo", 0.2],
+	["lince_comando", "salto", 5.6, "sale:0.95:lado", -58, 15, 9.0, 1.7, "Salto de lince", "Sal del círculo antes de que caiga", 0.0],
+	["sapo_ninja", "lenguetazo", 4.2, "", -66, 9, 6.8, 1.2, "Lengüetazo", "Te trae y te aturde", 0.3],
+	["sapo_ninja", "kunai", 3.8, "", -62, 11, 8.0, 1.6, "Kunai explosivo", "Explota y te eleva", 0.2],
+	["sapo_ninja", "lluvia", 4.0, "", -60, 11, 7.4, 1.5, "Lluvia de shurikens", "Te envenena 3 segundos", 0.5],
+	["sapo_ninja", "emboscada", 2.6, "", -64, 10, 6.4, 1.2, "Bomba de humo", "Sale por tu espalda y te ciega", 0.2],
+	["sapo_ninja", "rueda", 3.4, "sale:0.40:otro", -62, 14, 7.4, 1.1, "Rueda de cuchillas", "Si la esquivas queda mareado: pégale", 0.0],
+	["sapo_ninja", "invocacion", 2.6, "", -60, 13, 9.6, 2.3, "Gran Ancestro", "Su golpe más fuerte: te eleva", 0.3],
+	["halcon_piloto", "rizo", 1.8, "", -66, 9, 7.0, 1.7, "Rizo y patada", "Te eleva de una patada", 0.2],
+	["halcon_piloto", "rafaga", 4.6, "sale:0.45:otro", -40, 15, 8.8, 1.3, "Ráfaga de plumas", "Camina sin parar: vuelve a apuntar", -0.4],
+	["halcon_piloto", "vendaval", 2.6, "", -66, 10, 8.4, 1.3, "Vendaval", "Te empuja lejos", 0.0],
+	["halcon_piloto", "desde_el_sol", 5.0, "", -60, 13, 9.4, 2.2, "Desde el sol", "Te ciega y te derriba", -0.6, true],
+	["halcon_piloto", "agarra", 1.9, "", -64, 8, 9.6, 2.4, "Agarra y suelta", "Te sube y te deja caer", 0.0],
+	["halcon_piloto", "barrera", 3.4, "", -58, 12, 10.6, 2.3, "Barrera del sonido", "Tres pasadas y una caída que te eleva", -0.3],
+]
+var detalle := Label.new()
+var fichas := VBoxContainer.new()
+var _ultimas := {}
+
+
+func _pelicula() -> void:
+	guion = OS.get_environment("GUION")
+	if guion != "":
+		RenderingServer.render_loop_enabled = false
+	letrero.hide()
+	_textos()
+	suave = 1.0
+	await _escena(["lince_comando", "combo", 1.9, "", -62, 9, 6.2, 1.5, "", "", -9.0])      # deja todo cargado: la primera toma parte pareja
+	cuadros = 0
+	var cuales := OS.get_environment("SOLO").split("+", false)
+	for q in TOMAS:
+		if cuales.is_empty() or q[1] in cuales:
+			await _escena(q)
+	if cuales.is_empty() or "firme" in cuales:
+		await _escena_firme()
+
+
+func _textos() -> void:
+	var caja := VBoxContainer.new()
+	caja.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 40)
+	caja.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	caja.add_theme_constant_override("separation", -6)
+	capa.add_child(caja)
+	for l in [[rotulo, 60, Color(1.0, 0.9, 0.66), 16], [detalle, 40, Color.WHITE, 12]]:
+		l[0].add_theme_font_size_override("font_size", l[1])
+		l[0].add_theme_color_override("font_color", l[2])
+		l[0].add_theme_constant_override("outline_size", l[3])
+		l[0].add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.1))
+		caja.add_child(l[0])
+	fichas.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 32)
+	fichas.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	fichas.alignment = BoxContainer.ALIGNMENT_BEGIN
+	fichas.add_theme_constant_override("separation", 8)
+	capa.add_child(fichas)
+
+
+## Arriba a la derecha: qué estados tiene el jugador y cuánto les queda.
+func _poner_fichas() -> void:
+	var e := Estados.si_hay(actor)
+	var hay := {}
+	if e != null:
+		for k in e.activos:
+			if Placa.ESTADOS.has(k):
+				hay[k] = [Placa.ESTADOS[k][0], Placa.ESTADOS[k][1], float(e.activos[k]["hasta"]) - e._ahora()]
+			elif k in ["empujado", "atraido"]:
+				hay[k] = ["Empujado" if k == "empujado" else "Atraído", Color("ffb347"), float(e.activos[k]["hasta"]) - e._ahora()]
+		if e.firme_hasta > e._ahora():
+			hay["firme"] = ["Firme", Color("ffd866"), e.firme_hasta - e._ahora()]
+	for k in _ultimas.keys():
+		if not hay.has(k):
+			_ultimas[k].queue_free()
+			_ultimas.erase(k)
+	for k in hay:
+		if not _ultimas.has(k):
+			var p := PanelContainer.new()
+			var s := StyleBoxFlat.new()
+			s.bg_color = Color(0.08, 0.06, 0.09, 0.78)
+			s.border_color = hay[k][1]
+			s.set_border_width_all(4)
+			s.set_corner_radius_all(12)
+			s.content_margin_left = 20
+			s.content_margin_right = 20
+			s.content_margin_top = 4
+			s.content_margin_bottom = 6
+			p.add_theme_stylebox_override("panel", s)
+			p.size_flags_horizontal = Control.SIZE_SHRINK_END
+			var t := Label.new()
+			t.add_theme_font_size_override("font_size", 50)
+			t.add_theme_color_override("font_color", hay[k][1])
+			p.add_child(t)
+			fichas.add_child(p)
+			_ultimas[k] = p
+		(_ultimas[k].get_child(0) as Label).text = "%s %.1f s" % [hay[k][0], maxf(0.0, hay[k][2])]
+
+
+func _colocar_escena(q: Array) -> void:
+	if quien != q[0]:
+		quien = q[0]
+		_nuevo_leon()
+		await ultimo.listo
+	_acomodar(float(q[2]))
+	leon.vida = leon.vida_max * (0.38 if float(tabla["ataques"][q[1]]["vida"]) < 1.0 else 0.8)
+	kit._vida = leon.vida
+	kit._que = 0
+	kit._tocar(str(kit.espera_pelea[0]), 0.0, float(kit.espera_pelea[1]))
+	kit._antes = leon.global_position
+	kit._v = 0.0
+	actor._angulo = PI
+	actor.modelo.rotation.y = PI
+	actor.modelo.position = Vector3.ZERO
+	actor.modelo.scale = Vector3.ONE
+	rotulo.text = str(q[8])
+	detalle.text = str(q[9])
+	_desde_el_jugador(q.size() > 11)
+	_toma(float(q[4]), float(q[5]), float(q[6]) * 0.86, 0.5, float(q[7]))
+	_seguir(0.0, true)
+
+
+func _de_pie() -> void:
+	actor.entrada = Vector2.ZERO
+	if actor._ocio != null:                                # peleando no se sienta a lamerse
+		actor._ocio.animar(0.0, false, actor)
+
+
+func _escena(q: Array) -> void:
+	await _colocar_escena(q)
+	var a: Dictionary = tabla["ataques"][q[1]]
+	var hace := str(q[3]).split(":")
+	leon._estado = "paseo"                                 # quieto y mirando hasta que empieza
+	leon._espera = 9.0
+	kit._estado = "caza"
+	var lleva := [false, false]
+	await _rodar(0.35, func(_t: float) -> void:
+		_de_pie()
+		_poner_fichas())
+	leon._estado = "caza"
+	kit._hacer(q[1])
+	await _rodar(float(a["dura"]) + 0.35 + float(q[10]), func(t: float) -> void:
+		_de_pie()
+		kit._respira = 9.0
+		kit._huye = 0.0
+		if kit._nombre == "" and not leon._estado == "ko":
+			leon._estado = "paseo"                         # terminó: se queda en guardia
+			leon._espera = 9.0
+			kit._estado = "caza"
+			kit._pelea = kit._reloj
+		match hace[0]:
+			"sale":
+				if t > float(hace[1]) and kit._nombre != "" and kit._t < float(a["golpes"][-1]["t"]):
+					if lleva[0] == false:
+						lleva[0] = true
+						lleva[1] = _afuera(a) if str(hace[2]) == "lado" else _afuera(a) * -1.0
+					_andar(lleva[1])
+				elif q[1] == "rueda" and kit._t > 1.7 and actor.global_position.distance_to(leon.global_position) > 1.9:
+					_andar((leon.global_position - actor.global_position).normalized())
+				elif q[1] == "rueda" and kit._t > 1.7:
+					actor.atacar()
+			"salta":
+				if kit._t > float(a["golpes"][0]["t"]) - 0.16 and kit._t < float(a["golpes"][0]["t"]) and actor.is_on_floor():
+					actor.saltar()
+			"pega":
+				if t > 0.75 and not lleva[0]:
+					lleva[0] = true
+					actor.atacar()
+				if t > 0.98 and not lleva[1]:
+					lleva[1] = true
+					leon.recibir_golpe(80)
+		_poner_fichas())
+	_limpiar()
+	_poner_fichas()
+
+
+## La regla: dos controles seguidos nunca pasan de 2 segundos, y después queda firme.
+func _escena_firme() -> void:
+	await _colocar_escena(["lince_comando", "rodillazos", 1.8, "", -66, 10, 6.6, 1.4, "Máximo 2 segundos sin moverte", "Después quedas firme: te pegan, pero no te aturden"])
+	kit._hacer("rodillazos")
+	var fase := [0]
+	await _rodar(7.0, func(t: float) -> void:
+		_de_pie()
+		kit._respira = 9.0
+		kit._huye = 0.0
+		if kit._nombre == "" and fase[0] == 0:
+			fase[0] = 1
+			kit._hacer("codo")
+		elif kit._nombre == "" and fase[0] == 1 and t > 4.0:
+			fase[0] = 2
+			kit._hacer("combo")
+		_poner_fichas())

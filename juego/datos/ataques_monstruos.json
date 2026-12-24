@@ -1485,7 +1485,7 @@
     "peso": 1.6,
     "espera": 12,
     "corta": 1.75,
-    "esquiva": "Deja de pegarle mientras tiene los brazos en alto. Si le pegas, frena 70% del golpe y contesta.",
+    "esquiva": "Deja de pegarle mientras tiene los brazos en alto.",
     "vida": 1.0,
     "entra": 0.25,
     "contra": {
@@ -2138,7 +2138,7 @@
     "peso": 1.5,
     "espera": 14,
     "corta": 2.95,
-    "esquiva": "Evita el agarre: pega poco, pero después haces 35% menos de daño por 5 s.",
+    "esquiva": "Sal de su alcance cuando estira el brazo: pega poco, pero después tú pegas menos.",
     "grupo": "agarre",
     "vida": 1.0,
     "entra": 1.2,
