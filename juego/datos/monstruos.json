@@ -424,7 +424,7 @@
   },
   {
    "id": "murcielago",
-   "nombre": "Murciélago",
+   "nombre": "Murciélago dramático",
    "zona": "fort",
    "zonas": [
     "fort",
@@ -434,11 +434,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 3.2,
-   "alto": 0.875,
+   "alto": 1.18,
    "radio": 0.583,
    "alcance": 1.48,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "murcielago",
    "vida": 1450,
    "ataque": 124,
    "exp": 465
@@ -594,6 +596,7 @@
     0.85,
     1.0
    ],
+   "malla": "murcielago_antiguo",
    "vida": 2080,
    "ataque": 178,
    "exp": 826
@@ -1006,6 +1009,7 @@
     1.15,
     0.6
    ],
+   "malla": "murcielago_antiguo",
    "vida": 16720,
    "ataque": 465,
    "exp": 13672
@@ -1114,6 +1118,7 @@
     0.6,
     1.15
    ],
+   "malla": "murcielago_antiguo",
    "vida": 4460,
    "ataque": 382,
    "exp": 3070

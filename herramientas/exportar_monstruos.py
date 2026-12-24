@@ -56,7 +56,7 @@ MONSTRUOS = [
     ("oso_nieves", "Oso forzudo", md.oso_nieves, "montana", 19, "normal", True, 2.2),
     ("dragon_esmeralda", "Dragón Esmeralda", None, "montana", 20, "jefe", True, 2.0),
     ("escorpion", "Escorpión", md.escorpion, "fort", 18, "normal", True, 2.4),
-    ("murcielago", "Murciélago", md.murcielago, "fort", 19, "normal", True, 3.2),
+    ("murcielago", "Murciélago dramático", md.murcielago, "fort", 19, "normal", True, 3.2),
     ("salamandra_lava", "Salamandra de lava", md.salamandra_lava, "fort", 20, "normal", True, 2.6),
     ("dragon_fuego", "Dragón de Fuego", md.dragon_fuego, "fort", 20, "jefe", True, 2.0),
 ]
@@ -78,6 +78,7 @@ CON_KIT = {
     "gaviota": (1.06, 0.45, 9.0),                           # herramientas/gaviota_juego.py (Gaviota chillona)
     "cocodrilo": (2.45, 0.8, 9.0, 2.6),                     # herramientas/tirano_juego.py (el Cocodrilo tirano, jefe del Pantano Pulga)
     "cabra_montes": (1.07, 0.5, 9.0),                       # herramientas/cabra_juego.py (Cabra montañista)
+    "murcielago": (1.18, 0.583, 9.0),                       # herramientas/murcielago_juego.py (Murciélago dramático; lo mueve murcielago_dramatico.gd)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -93,7 +94,8 @@ MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",   
                 "cangrejo_gigante": "cangrejo_gigante",                            # el suyo, facetado (ver CENTRO_KIT)
                 "oso_glacial": "oso_antiguo",                                      # el oso de cajas de antes
                 "gaviota_marina": "gaviota_antiguo", "gaviota_tormenta": "gaviota_antiguo",       # la gaviota de cajas de antes
-                "cabra_hielo": "cabra_antigua", "carnero_rayo": "cabra_antigua"}                  # la cabra de cajas de antes
+                "cabra_hielo": "cabra_antigua", "carnero_rayo": "cabra_antigua",                  # la cabra de cajas de antes
+                "murcielago_cripta": "murcielago_antiguo", "murcielago_electrico": "murcielago_antiguo", "murcielago_sombrio": "murcielago_antiguo"}      # y el murciélago
 # Variantes del continente con modelo facetado y animaciones propias: (alto en el juego, radio, impulso, alcance de su golpe normal, kit, cuánto se
 # agranda el modelo). La vida, el ataque y lo que suelta siguen saliendo de su nivel y de su base; el tinte no va: trae sus colores.
 CENTRO_KIT = {"cangrejo_gigante": (2.6, 0.8, 9.0, 2.5, "cangrejo_maestro", 2.0)}   # herramientas/cangrejo_maestro_juego.py (el maestro del boxeador)
