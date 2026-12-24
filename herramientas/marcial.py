@@ -308,7 +308,9 @@ def simular(m, mr, clip, fps=30, sub=3):
     R = [Resortes(c) for c in C]; T = clip.T; N = max(2, int(round(T*fps))); dt = T/N/sub; bucle = clip.nombre.endswith('_loop'); H = {}; reloj = [0.0]; out = [[] for _ in C]
     def un(t, guarda):
         Q = [p(t) for p in PP]; resolver(C, Q, t)
-        for c, r, q in zip(C, R, Q): r.paso(dt, float(q['viento']), t); c.salto = {n: e[2] for n, e in r.y.items()}
+        for c, r, q in zip(C, R, Q):
+            r.paso(dt, float(q['viento']), t); c.salto = {n: e[2] for n, e in r.y.items()}
+            if getattr(c.m, 'final', None): c.m.final(c, q, t)          # lo que va montado en algo que cuelga (los aros en la cola)
         for e in Q[0]['estelas']: k = e['k']; f = lambda b: C[b[2] if len(b) > 2 else 0].espacio(b[0])[1](b[1]); H.setdefault(k, []).append((reloj[0], f(e['a']), f(e['b']))); H[k] = H[k][-90:]
         reloj[0] += dt
         if guarda: [o.append(_salida(c, q, t, H if c is C[0] else {}, reloj[0] - dt, C)) for o, c, q in zip(out, C, Q)]
