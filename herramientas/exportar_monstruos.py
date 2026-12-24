@@ -52,7 +52,7 @@ MONSTRUOS = [
     ("cangrejo", "Cangrejo boxeador", md.cangrejo, "puerto", 13, "normal", True, 2.2),
     ("gaviota", "Gaviota chillona", md.gaviota, "puerto", 15, "normal", True, 3.0),
     ("pulpo", "Pulpo vanidoso", md.pulpo, "puerto", 17, "jefe", True, 1.8),
-    ("cabra_montes", "Cabra montés", md.cabra_montes, "montana", 17, "normal", True, 2.8),
+    ("cabra_montes", "Cabra montañista", md.cabra_montes, "montana", 17, "normal", True, 2.8),
     ("oso_nieves", "Oso forzudo", md.oso_nieves, "montana", 19, "normal", True, 2.2),
     ("dragon_esmeralda", "Dragón Esmeralda", None, "montana", 20, "jefe", True, 2.0),
     ("escorpion", "Escorpión", md.escorpion, "fort", 18, "normal", True, 2.4),
@@ -74,6 +74,7 @@ CON_KIT = {
     "oso_nieves": (1.72, 0.625, 9.0),                       # herramientas/oso_juego.py (Oso forzudo; lo mueve oso_forzudo.gd)
     "gaviota": (1.06, 0.45, 9.0),                           # herramientas/gaviota_juego.py (Gaviota chillona)
     "cocodrilo": (2.45, 0.8, 9.0, 2.6),                     # herramientas/tirano_juego.py (el Cocodrilo tirano, jefe del Pantano Pulga)
+    "cabra_montes": (1.07, 0.5, 9.0),                       # herramientas/cabra_juego.py (Cabra montañista)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -88,7 +89,8 @@ MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",   
                 "caiman": "cocodrilo_antiguo",                                     # y el cocodrilo de antes
                 "cangrejo_gigante": "cangrejo_gigante",                            # el suyo, facetado (ver CENTRO_KIT)
                 "oso_glacial": "oso_antiguo",                                      # el oso de cajas de antes
-                "gaviota_marina": "gaviota_antiguo", "gaviota_tormenta": "gaviota_antiguo"}       # la gaviota de cajas de antes
+                "gaviota_marina": "gaviota_antiguo", "gaviota_tormenta": "gaviota_antiguo",       # la gaviota de cajas de antes
+                "cabra_hielo": "cabra_antigua", "carnero_rayo": "cabra_antigua"}                  # la cabra de cajas de antes
 # Variantes del continente con modelo facetado y animaciones propias: (alto en el juego, radio, impulso, alcance de su golpe normal, kit, cuánto se
 # agranda el modelo). La vida, el ataque y lo que suelta siguen saliendo de su nivel y de su base; el tinte no va: trae sus colores.
 CENTRO_KIT = {"cangrejo_gigante": (2.6, 0.8, 9.0, 2.5, "cangrejo_maestro", 2.0)}   # herramientas/cangrejo_maestro_juego.py (el maestro del boxeador)

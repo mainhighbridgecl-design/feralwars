@@ -21,6 +21,7 @@ const PASO := 0.1                     # el servidor atiende diez veces por segun
 ## Todos los que tienen ataques especiales: [cuáles, a qué distancia se para el jugador]
 const TODOS := {
 	"raton_ladron": [["trampa", "bomba"], 1.2],
+	"cabra_montes": [["garfio", "salto"], 1.8],
 	"buho": [["luna", "tres", "murcielagos", "mordisco", "paginas", "picada", "eclipse", "esfuma", "furia", "despega", "rasante", "lanza", "plumas", "rayo", "bombazo", "estrellas", "aterriza"], 3.0],
 	"oso_nieves": [["palmadas", "embestida", "panzazo", "engana", "llave", "losa", "roca", "montanazo", "puas", "avalancha", "sal", "aplauso", "ventisca", "abanico", "aurora", "osa", "rabieta"], 1.6],
 	"cocodrilo": [["mordida", "coletazo", "tunda", "sapazo", "giro", "panzazo", "ira", "fauces", "luciernagas", "burbuja", "marea", "sapos", "corona"], 2.6],
@@ -733,7 +734,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "pulpo": "ovacion", "oso_nieves": "osa", "gaviota": "bandada", "cocodrilo": "fauces"}.get(id, "lluvia")
+	var a: String = {"buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cabra_montes": "garfio", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "pulpo": "ovacion", "oso_nieves": "osa", "gaviota": "bandada", "cocodrilo": "fauces"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())
