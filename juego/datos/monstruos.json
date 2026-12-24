@@ -1847,6 +1847,31 @@
    "vida": 890,
    "ataque": 76,
    "exp": 225
+  },
+  {
+   "id": "hiena_punk",
+   "zona": "fort",
+   "zonas": [
+    "fort",
+    "p_fort"
+   ],
+   "nivel": 20,
+   "rango": "minijefe",
+   "nombre": "Hiena Punk",
+   "agresivo": true,
+   "velocidad": 3.1,
+   "alto": 2.35,
+   "radio": 0.6,
+   "alcance": 1.9,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.2,
+   "impulso": 14.0,
+   "kit": "hiena_punk",
+   "malla": "hiena_punk",
+   "vida": 6080,
+   "ataque": 169,
+   "exp": 2500
   }
  ]
 }

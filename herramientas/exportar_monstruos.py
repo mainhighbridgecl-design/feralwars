@@ -159,11 +159,19 @@ FACETADOS = [
 # id: conservan sus campamentos, lo que sueltan y su carta, y el modelo viejo sigue sirviendo al Sapo venenoso y a la montura.
 TECNICOS = {"sapo": "sapo_ninja", "lince_salvaje": "lince_comando"}
 # Los que no estaban: id, zona. En el mapa van solo donde dice SUELTOS (campamentos.py).
-TECNICOS_NUEVOS = [("halcon_piloto", "bosque")]                                    # el compañero de aire del lince, en su campamento
+TECNICOS_NUEVOS = [("halcon_piloto", "bosque"),                                    # el compañero de aire del lince, en su campamento
+                   ("hiena_punk", "fort")]                                         # vive en las dos fortalezas, lejos de la Hiena Carroñera
+
+
+def ficha_tecnica(cual):
+    """La ficha de su tabla. La Hiena Punk tiene la suya aparte (herramientas/punk_tecnicas.py)."""
+    propia = os.path.join(RAIZ, "juego", "datos", "ataques_%s.json" % cual)
+    with open(propia if os.path.exists(propia) else os.path.join(RAIZ, "juego", "datos", "ataques_monstruos.json"), encoding="utf-8") as f:
+        return json.load(f)[cual]["ficha"]
 
 
 def tecnico(d, cual):
-    f = json.load(open(os.path.join(RAIZ, "juego", "datos", "ataques_monstruos.json"), encoding="utf-8"))[cual]["ficha"]
+    f = ficha_tecnica(cual)
     assert not d or (d["nivel"], d["rango"]) == (f["nivel"], f["rango"]), "la tabla de %s está hecha para otro nivel o rango" % cual
     for k in ("cuadros", "especial"):
         d.pop(k, None)
@@ -304,7 +312,7 @@ def main():
             tecnico(d, TECNICOS[d["id"]]).update(st)
     for (mid, zona) in TECNICOS_NUEVOS:
         d = {"id": mid, "zona": zona, "zonas": [zona, EQUIVALENTE[zona]]}
-        f = json.load(open(os.path.join(RAIZ, "juego", "datos", "ataques_monstruos.json"), encoding="utf-8"))[mid]["ficha"]
+        f = ficha_tecnica(mid)
         d.update(nivel=f["nivel"], rango=f["rango"])
         tecnico(d, mid).update(stats(d["nivel"], d["rango"]))
         datos.append(d)
