@@ -125,6 +125,7 @@ func preparar(monstruo: Node3D, _kit: String) -> void:
 func _ready() -> void:
 	_calidad = int(m.calidad_actual)
 	_antes = m.global_position
+	m.set_meta("sus_tics_duelen", true)                    # su fuego quita vida (estados.gd)
 	_montar()
 
 
