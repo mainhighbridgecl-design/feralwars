@@ -1,0 +1,1527 @@
+{
+ "aviso": "Propuesta: los números los decide wAr. El juego no lee este archivo.",
+ "falta": [
+  "parte: que el clip empiece en ese segundo y no en cero (lo de antes es para que en el video caiga a ritmo)",
+  "tambor: los golpes de tambor y los aros del color del estado son el aviso; hay que tocarlos junto con la marca del piso, y que suenen aunque la cámara no la mire",
+  "cono: el Revés (medio círculo al frente), el Cuerno (60 grados) y el Aliento (70). Hoy el juego tiene círculo y franja",
+  "onda: el Tambor suelta un aro que crece por el piso; pega cuando pasa, no de una vez, y se esquiva saltando",
+  "da: el Bocado la cura 4 % solo si te pega",
+  "planta: el Estandarte es un objeto que se queda en el mundo, aguanta tres golpes y la enfurece mientras siga en pie",
+  "deja: lo que queda en el piso hoy es una nube verde y redonda; para el Estofado sirve, solo cambia el dibujo",
+  "carriles: en Mil voces pegan cuatro franjas paralelas y el seguro es el hueco entre dos",
+  "seguros: en La horda entera no pega a un bloque de cada soldado; y el que abraza a uno sale con un balde en la cabeza",
+  "si_falla: el Ariete la deja mareada solo cuando choca sin pillar a nadie",
+  "soldados: Balde, Colador y Escoba se paran cerca suyo cuando está tranquila (tres mallas quietas); son los mismos del ataque final"
+ ],
+ "tabla": [
+  {
+   "clip": "Tajo",
+   "nombre": "Tajo de chatarra",
+   "danio": 0.9,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 2.6,
+   "radio": 0.9,
+   "aviso": 1.0,
+   "espera": 2,
+   "zona": 0,
+   "abre": 0,
+   "estados": [],
+   "vida": 1.0,
+   "esquiva": "un paso al lado",
+   "sirve": "El ataque básico: Herrumbre cae de arriba y se clava en la tierra."
+  },
+  {
+   "clip": "Tres_tajos",
+   "nombre": "Marcha de tajos",
+   "danio": 0.45,
+   "extra": 0,
+   "golpes": 3,
+   "alcance": 3.0,
+   "radio": 1.0,
+   "aviso": 1.0,
+   "espera": 8,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "marcado",
+     "dura": 4,
+     "valor": 20
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "sal en diagonal: avanza con cada tajo",
+   "sirve": "Uno por golpe de tambor. El tercero te deja marcado."
+  },
+  {
+   "clip": "Reves",
+   "nombre": "Revés oxidado",
+   "danio": 0.7,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 3.0,
+   "radio": 1.5,
+   "aviso": 1.0,
+   "espera": 9,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "debilitado",
+     "dura": 4,
+     "valor": 30
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "aléjate un paso o pégate a su espalda",
+   "sirve": "Barre todo lo que tiene adelante. El óxido te quita fuerza."
+  },
+  {
+   "clip": "Cabezazo",
+   "nombre": "Cabezazo de olla",
+   "danio": 0.6,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 1.8,
+   "radio": 0.9,
+   "aviso": 1.0,
+   "espera": 11,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "aturdido",
+     "dura": 1.0,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "hazte a un lado cuando baje la cabeza",
+   "sirve": "Suena como una campana. A ella también le queda sonando."
+  },
+  {
+   "clip": "Desentierro",
+   "nombre": "Desentierro",
+   "danio": 0.8,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 2.4,
+   "radio": 1.0,
+   "aviso": 1.0,
+   "espera": 12,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "elevado",
+     "dura": 1.0,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "corre cuando clave la cuchilla en la tierra",
+   "sirve": "Hace palanca con todo el cuerpo y te saca volando con tierra y todo. Es el único que eleva."
+  },
+  {
+   "clip": "Aplaston",
+   "nombre": "Cae la jefa",
+   "danio": 1.3,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 6,
+   "radio": 1.8,
+   "aviso": 1.5,
+   "espera": 14,
+   "zona": 0,
+   "abre": 1.2,
+   "estados": [
+    {
+     "estado": "derribado",
+     "dura": 0.8,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "sal del círculo antes de que caiga",
+   "sirve": "Salta y aterriza sentada. Después le cuesta levantarse."
+  },
+  {
+   "clip": "Bocado",
+   "nombre": "Bocado con sal",
+   "danio": 1.0,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 1.8,
+   "radio": 0.9,
+   "aviso": 1.0,
+   "espera": 13,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "se_cura",
+     "dura": 0,
+     "valor": 4
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "retrocede cuando saque el salero",
+   "sirve": "Te echa sal, te muerde y se cura con eso."
+  },
+  {
+   "clip": "Cuchilla",
+   "nombre": "Herrumbre al vuelo",
+   "danio": 0.6,
+   "extra": 0,
+   "golpes": 2,
+   "alcance": 8,
+   "radio": 0.8,
+   "aviso": 1.0,
+   "espera": 12,
+   "zona": 0,
+   "abre": 0,
+   "estados": [],
+   "vida": 1.0,
+   "esquiva": "sal de la línea y quédate afuera: va a buscarla corriendo",
+   "sirve": "La tira de lejos y después embiste para recuperarla."
+  },
+  {
+   "clip": "Red",
+   "nombre": "Red de trapos",
+   "danio": 0.3,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 6,
+   "radio": 1.0,
+   "aviso": 1.0,
+   "espera": 13,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "enredado",
+     "dura": 1.2,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "camina de lado cuando la haga girar",
+   "sirve": "Te deja los pies pegados. Todavía puedes pegar."
+  },
+  {
+   "clip": "Tambor",
+   "nombre": "Tambor de guerra",
+   "danio": 0.35,
+   "extra": 0,
+   "golpes": 3,
+   "alcance": 4.6,
+   "radio": 1.0,
+   "aviso": 1.5,
+   "espera": 14,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "frenado",
+     "dura": 2,
+     "valor": 45
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "salta con cada golpe",
+   "sirve": "Tres ondas por el piso, a ritmo. Si llevas el compás, no te toca ninguna."
+  },
+  {
+   "clip": "Cuerno",
+   "nombre": "Cuerno de guerra",
+   "danio": 0.3,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 5,
+   "radio": 1.5,
+   "aviso": 1.5,
+   "espera": 12,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "empujado",
+     "dura": 0,
+     "valor": 4
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "ponte a su costado cuando tome aire",
+   "sirve": "Un soplido que te saca de encima."
+  },
+  {
+   "clip": "Estandarte",
+   "nombre": "Estandarte",
+   "danio": 0,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 0,
+   "radio": 0,
+   "aviso": 2.0,
+   "espera": 26,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "enfurecida",
+     "dura": 8,
+     "valor": 25
+    }
+   ],
+   "vida": 0.7,
+   "esquiva": "rómpelo: aguanta tres golpes",
+   "sirve": "Mientras el trapo siga en pie, pega más fuerte."
+  },
+  {
+   "clip": "Aliento",
+   "nombre": "Aliento de dragón",
+   "danio": 0.4,
+   "extra": 0.6,
+   "golpes": 1,
+   "alcance": 4.6,
+   "radio": 1.5,
+   "aviso": 1.5,
+   "espera": 14,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "quemado",
+     "dura": 3,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "ponte a su espalda: Tizón escupe solo adelante",
+   "sirve": "Tizón se cree dragón. Ella le pone el aceite y nadie le ha contado."
+  },
+  {
+   "clip": "Estofado",
+   "nombre": "Estofado vencido",
+   "danio": 0.3,
+   "extra": 0.6,
+   "golpes": 1,
+   "alcance": 6,
+   "radio": 1.6,
+   "aviso": 1.5,
+   "espera": 15,
+   "zona": 4,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "veneno",
+     "dura": 4,
+     "valor": 0
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "no pises el caldo verde",
+   "sirve": "Vuelca la olla de la semana pasada: ese pedazo de piso queda malo."
+  },
+  {
+   "clip": "Soldado",
+   "nombre": "Soldado volador",
+   "danio": 0.7,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 8,
+   "radio": 1.0,
+   "aviso": 1.5,
+   "espera": 15,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "cegado",
+     "dura": 3,
+     "valor": 40
+    }
+   ],
+   "vida": 1.0,
+   "esquiva": "muévete cuando el balde esté en el aire",
+   "sirve": "Lanza a Balde con una cuchara gigante. El balde te queda puesto."
+  },
+  {
+   "clip": "Ariete",
+   "nombre": "Ariete de la horda",
+   "danio": 1.4,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 8,
+   "radio": 1.2,
+   "aviso": 1.5,
+   "espera": 18,
+   "zona": 0,
+   "abre": 2.0,
+   "estados": [],
+   "vida": 1.0,
+   "esquiva": "sal de la franja: si no te pilla, choca y queda mareada",
+   "sirve": "Todos arriba del tronco. Ella empuja, ellos animan."
+  },
+  {
+   "clip": "Mil_voces",
+   "nombre": "Mil voces",
+   "danio": 0.3,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 7,
+   "radio": 0.8,
+   "aviso": 2.0,
+   "espera": 18,
+   "zona": 0,
+   "abre": 0,
+   "estados": [
+    {
+     "estado": "aterrorizado",
+     "dura": 0.9,
+     "valor": 0
+    }
+   ],
+   "vida": 0.7,
+   "esquiva": "métete en el hueco entre dos sombras",
+   "sirve": "Toca tan fuerte que su horda de mentira parece de verdad."
+  },
+  {
+   "clip": "Horda",
+   "nombre": "La horda entera",
+   "danio": 1.6,
+   "extra": 0,
+   "golpes": 1,
+   "alcance": 5.5,
+   "radio": 4.5,
+   "aviso": 4.0,
+   "espera": 40,
+   "zona": 0,
+   "abre": 3.0,
+   "estados": [],
+   "vida": 0.35,
+   "esquiva": "abraza a un soldado: a ellos nunca les pega",
+   "sirve": "Te rodea con sus tres soldados y cae con todo al medio."
+  }
+ ],
+ "tecnicas": {
+  "nombre": "Hiena Carroñera",
+  "ficha": null,
+  "raiz": "Hiena",
+  "camina": 1.03,
+  "corre": 3.0,
+  "corre_desde": 1.9,
+  "respiro": [
+   0.55,
+   1.0
+  ],
+  "gestos": {
+   "Pasa_lista": 2,
+   "Sopa": 2,
+   "Nadie_se_queda_atras": 1.5,
+   "Fuego_de_Tizon": 2,
+   "Afila": 2,
+   "Baila": 1.5
+  },
+  "sorpresa": [
+   "Te_vio",
+   1.0,
+   4.0
+  ],
+  "gana": [
+   "Victoria",
+   1.0,
+   8.0
+  ],
+  "quieto": [
+   "Guardia",
+   1.0
+  ],
+  "cadera": 0.688,
+  "con_efectos": [
+   "Afila",
+   "Aliento",
+   "Aplaston",
+   "Ariete",
+   "Aturdido",
+   "Baila",
+   "Bloqueo",
+   "Bocado",
+   "Cabezazo",
+   "Cuchilla",
+   "Cuerno",
+   "Desentierro",
+   "Duerme",
+   "Estandarte",
+   "Estofado",
+   "Fuego_de_Tizon",
+   "Impacto",
+   "Impacto_fuerte",
+   "Horda",
+   "Mil_voces",
+   "Muerte",
+   "Nadie_se_queda_atras",
+   "Pasa_lista",
+   "Red",
+   "Reves",
+   "Saludo",
+   "Soldado",
+   "Sopa",
+   "Tajo",
+   "Tambor",
+   "Te_vio",
+   "Tres_tajos",
+   "Victoria"
+  ],
+  "ataques": {
+   "tajo": {
+    "clip": "Tajo",
+    "nombre": "Tajo de chatarra",
+    "golpes": [
+     {
+      "t": 1.0,
+      "mult": 0.9,
+      "forma": "zona",
+      "r": 0.9,
+      "estados": []
+     }
+    ],
+    "z": 1.75,
+    "de": 0,
+    "hasta": 2.8,
+    "peso": 4,
+    "espera": 2,
+    "corta": 1.7,
+    "esquiva": "Un paso al lado.",
+    "grupo": "basico",
+    "vida": 1.0,
+    "entra": 1.2,
+    "parte": 1.0,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.23,
+      "golpe": 0,
+      "s": 0.77,
+      "va": [
+       0.23,
+       0.96
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 1.7,
+    "sin_mando": 0.0,
+    "total": 0.9
+   },
+   "marcha": {
+    "clip": "Tres_tajos",
+    "nombre": "Marcha de tajos",
+    "golpes": [
+     {
+      "t": 1.0,
+      "mult": 0.45,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": []
+     },
+     {
+      "t": 1.5,
+      "mult": 0.45,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": []
+     },
+     {
+      "t": 2.0,
+      "mult": 0.45,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": [
+       {
+        "tipo": "marcado",
+        "s": 4,
+        "valor": 20
+       }
+      ]
+     }
+    ],
+    "z": 1.8,
+    "de": 0,
+    "hasta": 3.4,
+    "peso": 2.2,
+    "espera": 8,
+    "corta": 2.8,
+    "esquiva": "Sal en diagonal: avanza con cada tajo.",
+    "vida": 1.0,
+    "entra": 1.6,
+    "parte": 1.0,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.197,
+      "golpe": 0,
+      "s": 0.8,
+      "va": [
+       0.197,
+       0.96
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.8,
+    "sin_mando": 0.0,
+    "total": 1.35
+   },
+   "reves": {
+    "clip": "Reves",
+    "nombre": "Revés oxidado",
+    "golpes": [
+     {
+      "t": 1.0,
+      "mult": 0.7,
+      "forma": "propio",
+      "r": 2.6,
+      "estados": [
+       {
+        "tipo": "debilitado",
+        "s": 4,
+        "valor": 30
+       }
+      ]
+     }
+    ],
+    "z": 1.75,
+    "de": 0,
+    "hasta": 2.8,
+    "peso": 2.0,
+    "espera": 9,
+    "corta": 1.9,
+    "esquiva": "Aléjate un paso o pégate a su espalda.",
+    "vida": 1.0,
+    "entra": 0.3,
+    "cono": 180,
+    "parte": 1.0,
+    "ritmos": [
+     [
+      0.0,
+      0.926
+     ],
+     [
+      0.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.031,
+      "golpe": 0,
+      "s": 1.04,
+      "va": [
+       0.031,
+       0.96
+      ]
+     }
+    ],
+    "aviso": 1.07,
+    "dura": 1.97,
+    "sin_mando": 0.0,
+    "total": 0.7
+   },
+   "cabezazo": {
+    "clip": "Cabezazo",
+    "nombre": "Cabezazo de olla",
+    "golpes": [
+     {
+      "t": 1.0,
+      "mult": 0.6,
+      "forma": "zona",
+      "r": 0.9,
+      "estados": [
+       {
+        "tipo": "aturdido",
+        "s": 1.0,
+        "valor": 0
+       }
+      ]
+     }
+    ],
+    "z": 1.4,
+    "de": 0,
+    "hasta": 2.0,
+    "peso": 1.8,
+    "espera": 11,
+    "corta": 2.4,
+    "esquiva": "Hazte a un lado cuando baje la cabeza.",
+    "vida": 1.0,
+    "entra": 1.2,
+    "parte": 1.0,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.23,
+      "golpe": 0,
+      "s": 0.77,
+      "va": [
+       0.23,
+       0.96
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.4,
+    "sin_mando": 1.0,
+    "total": 0.6
+   },
+   "desentierro": {
+    "clip": "Desentierro",
+    "nombre": "Desentierro",
+    "golpes": [
+     {
+      "t": 1.0,
+      "mult": 0.8,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": [
+       {
+        "tipo": "elevado",
+        "s": 1.0,
+        "valor": 1.8
+       }
+      ]
+     }
+    ],
+    "z": 1.65,
+    "de": 0.6,
+    "hasta": 2.6,
+    "peso": 1.8,
+    "espera": 12,
+    "corta": 2.9,
+    "esquiva": "Corre cuando clave la cuchilla en la tierra.",
+    "vida": 1.0,
+    "entra": 1.2,
+    "parte": 1.0,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.197,
+      "golpe": 0,
+      "s": 0.8,
+      "va": [
+       0.197,
+       0.96
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.9,
+    "sin_mando": 1.0,
+    "total": 0.8
+   },
+   "aplaston": {
+    "clip": "Aplaston",
+    "nombre": "Cae la jefa",
+    "golpes": [
+     {
+      "t": 1.5,
+      "mult": 1.3,
+      "forma": "zona",
+      "r": 1.8,
+      "estados": [
+       {
+        "tipo": "derribado",
+        "s": 0.8,
+        "valor": 0
+       }
+      ]
+     }
+    ],
+    "z": 2.7,
+    "de": 2.0,
+    "hasta": 6.5,
+    "peso": 2.0,
+    "espera": 14,
+    "corta": 3.9,
+    "esquiva": "Sal del círculo antes de que caiga.",
+    "vida": 1.0,
+    "entra": 5.0,
+    "abierto": [
+     1.7,
+     2.9
+    ],
+    "parte": 0.5,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.38,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.43,
+      "golpe": 0,
+      "s": 1.07,
+      "va": [
+       0.95,
+       1.5
+      ],
+      "sigue": 1
+     }
+    ],
+    "aviso": 1.5,
+    "dura": 3.9,
+    "sin_mando": 0.8,
+    "total": 1.3
+   },
+   "bocado": {
+    "clip": "Bocado",
+    "nombre": "Bocado con sal",
+    "golpes": [
+     {
+      "t": 1.0,
+      "mult": 1.0,
+      "forma": "zona",
+      "r": 0.9,
+      "estados": []
+     }
+    ],
+    "z": 1.4,
+    "de": 0,
+    "hasta": 2.0,
+    "peso": 1.6,
+    "espera": 13,
+    "corta": 2.2,
+    "esquiva": "Retrocede cuando saque el salero.",
+    "vida": 1.0,
+    "entra": 1.2,
+    "da": {
+     "estado": "se_cura",
+     "valor": 4,
+     "si_pega": 1
+    },
+    "parte": 1.0,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.23,
+      "golpe": 0,
+      "s": 0.77,
+      "va": [
+       0.23,
+       0.96
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.2,
+    "sin_mando": 0.0,
+    "total": 1.0
+   },
+   "herrumbre": {
+    "clip": "Cuchilla",
+    "nombre": "Herrumbre al vuelo",
+    "golpes": [
+     {
+      "t": 1.0,
+      "mult": 0.6,
+      "forma": "franja",
+      "r": 0.8,
+      "estados": [],
+      "largo": 8.0,
+      "ancho": 0.8
+     },
+     {
+      "t": 3.0,
+      "mult": 0.6,
+      "forma": "franja",
+      "r": 0.8,
+      "estados": [],
+      "largo": 6.0,
+      "ancho": 0.8,
+      "reapunta": 1
+     }
+    ],
+    "z": 2.9,
+    "de": 2.8,
+    "hasta": 8.0,
+    "peso": 2.0,
+    "espera": 12,
+    "corta": 4.0,
+    "esquiva": "Sal de la línea y quédate afuera: va a buscarla corriendo.",
+    "vida": 1.0,
+    "entra": 0.4,
+    "estira": 2.4,
+    "piezas": [
+     "Cuchilla"
+    ],
+    "parte": 1.0,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.263,
+      "golpe": 0,
+      "s": 0.74,
+      "va": [
+       0.263,
+       0.96
+      ]
+     },
+     {
+      "t": 2.263,
+      "golpe": 1,
+      "s": 0.74,
+      "va": [
+       2.263,
+       2.96
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 4.0,
+    "sin_mando": 0.0,
+    "total": 1.2
+   },
+   "red": {
+    "clip": "Red",
+    "nombre": "Red de trapos",
+    "golpes": [
+     {
+      "t": 1.0,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": [
+       {
+        "tipo": "enredado",
+        "s": 1.2,
+        "valor": 0
+       }
+      ]
+     }
+    ],
+    "z": 2.9,
+    "de": 2.0,
+    "hasta": 6.0,
+    "peso": 1.6,
+    "espera": 13,
+    "corta": 2.2,
+    "esquiva": "Camina de lado cuando la haga girar.",
+    "vida": 1.0,
+    "entra": 0.4,
+    "estira": 2.2,
+    "piezas": [
+     "RedBola",
+     "RedAbierta",
+     "Fx"
+    ],
+    "parte": 1.0,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.197,
+      "golpe": 0,
+      "s": 0.8,
+      "va": [
+       0.197,
+       0.96
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.2,
+    "sin_mando": 0.0,
+    "total": 0.3
+   },
+   "tambor": {
+    "clip": "Tambor",
+    "nombre": "Tambor de guerra",
+    "golpes": [
+     {
+      "t": 1.5,
+      "mult": 0.35,
+      "forma": "propio",
+      "r": 4.6,
+      "estados": [
+       {
+        "tipo": "frenado",
+        "s": 2,
+        "valor": 45
+       }
+      ],
+      "salta": 1
+     },
+     {
+      "t": 2.5,
+      "mult": 0.35,
+      "forma": "propio",
+      "r": 4.6,
+      "estados": [],
+      "salta": 1
+     },
+     {
+      "t": 3.5,
+      "mult": 0.35,
+      "forma": "propio",
+      "r": 4.6,
+      "estados": [],
+      "salta": 1
+     }
+    ],
+    "z": 1.0,
+    "de": 0,
+    "hasta": 4.4,
+    "peso": 1.6,
+    "espera": 14,
+    "corta": 4.5,
+    "esquiva": "Salta con cada golpe.",
+    "vida": 1.0,
+    "entra": 0.1,
+    "onda": 1,
+    "parte": 0.5,
+    "ritmos": [
+     [
+      0.0,
+      0.857
+     ],
+     [
+      1.38,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.023,
+      "golpe": 0,
+      "s": 1.7,
+      "va": [
+       0.023,
+       1.46
+      ]
+     }
+    ],
+    "aviso": 1.73,
+    "dura": 4.73,
+    "sin_mando": 0.0,
+    "total": 1.05
+   },
+   "cuerno": {
+    "clip": "Cuerno",
+    "nombre": "Cuerno de guerra",
+    "golpes": [
+     {
+      "t": 1.5,
+      "mult": 0.3,
+      "forma": "propio",
+      "r": 5.0,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.35,
+        "valor": 4
+       }
+      ]
+     }
+    ],
+    "z": 1.9,
+    "de": 0,
+    "hasta": 4.0,
+    "peso": 1.4,
+    "espera": 12,
+    "corta": 3.1,
+    "esquiva": "Ponte a su costado cuando tome aire.",
+    "vida": 1.0,
+    "entra": 0.2,
+    "cono": 60,
+    "parte": 0.5,
+    "ritmos": [
+     [
+      0.0,
+      0.789
+     ],
+     [
+      1.38,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.026,
+      "golpe": 0,
+      "s": 1.84,
+      "va": [
+       0.026,
+       1.46
+      ]
+     }
+    ],
+    "aviso": 1.87,
+    "dura": 3.47,
+    "sin_mando": 0.0,
+    "total": 0.3
+   },
+   "aliento": {
+    "clip": "Aliento",
+    "nombre": "Aliento de dragón",
+    "golpes": [
+     {
+      "t": 1.5,
+      "mult": 0.4,
+      "forma": "propio",
+      "r": 4.6,
+      "estados": [
+       {
+        "tipo": "quemado",
+        "s": 3,
+        "valor": 0.6
+       }
+      ]
+     }
+    ],
+    "z": 2.4,
+    "de": 0.8,
+    "hasta": 4.4,
+    "peso": 1.8,
+    "espera": 14,
+    "corta": 3.2,
+    "esquiva": "Ponte a su espalda: Tizón escupe solo adelante.",
+    "vida": 1.0,
+    "entra": 0.2,
+    "cono": 70,
+    "parte": 0.5,
+    "ritmos": [
+     [
+      0.0,
+      0.857
+     ],
+     [
+      1.38,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.023,
+      "golpe": 0,
+      "s": 1.7,
+      "va": [
+       0.023,
+       1.46
+      ]
+     }
+    ],
+    "aviso": 1.73,
+    "dura": 3.43,
+    "sin_mando": 0.0,
+    "total": 0.4
+   },
+   "estofado": {
+    "clip": "Estofado",
+    "nombre": "Estofado vencido",
+    "golpes": [
+     {
+      "t": 1.5,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 1.6,
+      "estados": [
+       {
+        "tipo": "veneno",
+        "s": 4,
+        "valor": 0.6
+       }
+      ]
+     }
+    ],
+    "z": 2.6,
+    "de": 1.6,
+    "hasta": 6.0,
+    "peso": 1.8,
+    "espera": 15,
+    "corta": 3.1,
+    "esquiva": "No pises el caldo verde.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "deja": {
+     "s": 4,
+     "r": 1.6,
+     "cada": 0.5,
+     "veneno": 0.1,
+     "freno": 0,
+     "color": "caldo"
+    },
+    "estira": 2.4,
+    "piezas": [
+     "Fx"
+    ],
+    "parte": 0.5,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.38,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.497,
+      "golpe": 0,
+      "s": 1.0,
+      "va": [
+       0.497,
+       1.46
+      ]
+     }
+    ],
+    "aviso": 1.5,
+    "dura": 3.1,
+    "sin_mando": 0.0,
+    "total": 0.3
+   },
+   "soldado": {
+    "clip": "Soldado",
+    "nombre": "Soldado volador",
+    "golpes": [
+     {
+      "t": 1.5,
+      "mult": 0.7,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": [
+       {
+        "tipo": "cegado",
+        "s": 3,
+        "valor": 40
+       }
+      ]
+     }
+    ],
+    "z": 3.9,
+    "de": 2.8,
+    "hasta": 8.0,
+    "peso": 1.8,
+    "espera": 15,
+    "corta": 3.1,
+    "esquiva": "Muévete cuando el balde esté en el aire.",
+    "vida": 1.0,
+    "entra": 0.4,
+    "estira": 2.0,
+    "piezas": [
+     "Balde",
+     "Cubo",
+     "Fx"
+    ],
+    "parte": 0.5,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.38,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.697,
+      "golpe": 0,
+      "s": 0.8,
+      "va": [
+       0.697,
+       1.46
+      ]
+     }
+    ],
+    "aviso": 1.5,
+    "dura": 3.1,
+    "sin_mando": 0.0,
+    "total": 0.7
+   },
+   "ariete": {
+    "clip": "Ariete",
+    "nombre": "Ariete de la horda",
+    "golpes": [
+     {
+      "t": 1.5,
+      "mult": 1.4,
+      "forma": "franja",
+      "r": 1.2,
+      "estados": [],
+      "largo": 8.0,
+      "ancho": 1.2
+     }
+    ],
+    "z": 5.0,
+    "de": 3.0,
+    "hasta": 8.0,
+    "peso": 1.8,
+    "espera": 18,
+    "corta": 4.1,
+    "esquiva": "Sal de la franja: si no te pilla, choca y queda mareada.",
+    "vida": 1.0,
+    "entra": 0.4,
+    "si_falla": {
+     "clip": "Aturdido_loop",
+     "s": 2.0
+    },
+    "parte": 0.5,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.38,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.63,
+      "golpe": 0,
+      "s": 0.87,
+      "va": [
+       0.96,
+       2.25
+      ],
+      "sigue": 1
+     }
+    ],
+    "aviso": 1.5,
+    "dura": 4.1,
+    "sin_mando": 0.0,
+    "total": 1.4
+   },
+   "mil_voces": {
+    "clip": "Mil_voces",
+    "nombre": "Mil voces",
+    "golpes": [
+     {
+      "t": 2.0,
+      "mult": 0.3,
+      "forma": "franja",
+      "r": 0.8,
+      "estados": [
+       {
+        "tipo": "aterrorizado",
+        "s": 0.9,
+        "valor": 2.4
+       }
+      ],
+      "largo": 7.0,
+      "ancho": 0.8
+     }
+    ],
+    "z": 2.7,
+    "de": 1.0,
+    "hasta": 6.5,
+    "peso": 1.4,
+    "espera": 18,
+    "corta": 3.6,
+    "esquiva": "Métete en el hueco entre dos sombras.",
+    "vida": 0.7,
+    "entra": 0.2,
+    "carriles": [
+     -2.55,
+     -0.85,
+     0.85,
+     2.55
+    ],
+    "parte": 0.0,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 1.263,
+      "golpe": 0,
+      "s": 0.74,
+      "va": [
+       1.263,
+       1.96
+      ]
+     }
+    ],
+    "aviso": 2.0,
+    "dura": 3.6,
+    "sin_mando": 0.9,
+    "total": 0.3
+   },
+   "horda": {
+    "clip": "Horda",
+    "nombre": "La horda entera",
+    "golpes": [
+     {
+      "t": 4.0,
+      "mult": 1.6,
+      "forma": "zona",
+      "r": 4.5,
+      "estados": []
+     }
+    ],
+    "z": 3.2,
+    "de": 0,
+    "hasta": 5.5,
+    "peso": 6,
+    "espera": 40,
+    "corta": 6.6,
+    "esquiva": "Abraza a un soldado: a ellos nunca les pega.",
+    "vida": 0.35,
+    "entra": 1.0,
+    "seguros": [
+     [
+      0.25,
+      2.15,
+      1.0
+     ],
+     [
+      2.0,
+      -0.75,
+      1.0
+     ],
+     [
+      -1.75,
+      -0.8,
+      1.0
+     ]
+    ],
+    "abierto": [
+     4.4,
+     7.4
+    ],
+    "parte": 2.0,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      3.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 2.03,
+      "golpe": 0,
+      "s": 1.97,
+      "va": [
+       2.03,
+       3.96
+      ]
+     }
+    ],
+    "aviso": 4.0,
+    "dura": 6.6,
+    "sin_mando": 0.0,
+    "total": 1.6
+   },
+   "estandarte": {
+    "clip": "Estandarte",
+    "nombre": "Estandarte",
+    "z": 1.0,
+    "de": 0,
+    "hasta": 8.0,
+    "peso": 1.4,
+    "espera": 26,
+    "aviso": 2.0,
+    "corta": 2.7,
+    "esquiva": "Rómpelo: aguanta tres golpes.",
+    "vida": 0.7,
+    "entra": 0,
+    "planta": {
+     "golpes": 3,
+     "r": 8.0,
+     "da": {
+      "estado": "enfurecida",
+      "s": 8,
+      "valor": 25
+     }
+    },
+    "golpes": [],
+    "dura": 2.7,
+    "total": 0,
+    "sin_mando": 0
+   }
+  },
+  "aparte": {}
+ }
+}
