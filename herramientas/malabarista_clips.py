@@ -10,7 +10,7 @@ from marcial import *
 import malabarista_cuerpo as L, malabarista as Ma
 from malabarista_cuerpo import malabar, arcoiris, empuna, PARADA, vuela, en_pelota, pelota, NADA, NADAP, CARCAJ, SEMAFORO, RP, RB, ALTO_P
 
-CLIPS, MARCAS = {}, {}; B = .24          # el pulso de la función: un lanzamiento cada .24 s
+CLIPS, MARCAS = {}, {}; B = 2/9          # una corchea: un lanzamiento
 def clip(nombre, T, marcas=(), base=None):
     """T y marcas en pulsos."""
     def dec(f): CLIPS[nombre] = (round(T*B, 4), f, base); MARCAS[nombre] = tuple(round(q*B, 4) for q in marcas); return f
@@ -24,7 +24,7 @@ def pone(O, foq):
         if i == foq: q['foquito'] = [(1.0, lugar('raiz', tuple(p + V(0, .004, 0)), (-14*lim(v[1]/4, -1, 1), 0, -16*lim(v[0]/1.0, -1, 1))))]; q['fobra'] = 1.0 if not en else .2; q['alea'] = .25 if not en else 0.0; q['fofel'] = 1.0 if not en else 0.0; continue
         q[f'bola{j}'] = [(1.0, vuela(p, v))]; j += 1
     return q
-PA = .26          # el arcoíris: un lanzamiento cada .26 s, seis cosas en el aire
+PA = B          # el arcoíris: un lanzamiento por corchea, seis cosas en el aire
 def arco6(t, foq=2, **k): mD, mI, O = arcoiris(t, 6, PA, **k); return dict(pone(O, foq), mD=[(1.0, mD)], mI=[(1.0, mI)])
 def lanza5(t, foq=2, **k):
     """Cinco en cascada: cuatro bolas y Foquito."""
@@ -54,10 +54,18 @@ def _(M): return dict(K=[(0, dict(c='ilusion', mira=(0, 6), boca=11, comis=(1, 1
 @clip('Pose_se_cayo_loop', 4, base=PARADA)
 def _(M): return dict(K=[(0, dict(c='verguenza', up=(46, 46), lo=(48, 48), mira=(27, 14), boca=4, comis=(-.5, -.5), lengua=0, cab=(-6, 26, -8), pec=(-4, 0, 0), tw=-10, mD=mano((.075, .640, -.190), 'raiz', (-1, -.25, 0), (0, .1, -1), 'suave', codo=(1, -.2, -.6)), mI=mano((-.075, .610, -.215), 'raiz', (1, -.25, 0), (0, .1, -1), 'suave', codo=(-1, -.2, -.6)), bola0=lugar('piso', (-.330, RB, .360), (0, 0, 0)), foquito=lugar('piso', (-.520, .330, .300), (0, 42, 0)), fobra=0.0, alea=.7, fofel=0.0, focab=(26, 0, 0), cola=(.35, -.7), enc=(1, 0, 0), luz=1, pelota=pelota(.72, -.40, (0, 0, -30)), semaforo=lugar('piso', (-.86, 0, -.35), (0, 16, 0))))], vive=0)
 
-def todos(solo=None):
-    S = []
+def recluta():
+    """El rival de práctica viene a ver la función: trae la entrada pegada en el pecho (fila 1) y un cucurucho de cabritas en la espalda."""
+    import recluta as Q; from prismas import rgb, mz; m = Q.construir(); H = rgb('#ffd45a'); m.en('Torax'); T_ = m._tris(['Torax']); p, n = m.pegar(['Torax'], [V(-.085, .90, .6)], [V(0, 0, -1)], 1.0)[0]; E = Ma.placa_(p + n*.004, n); ca, sa = math.cos(-.16), math.sin(-.16); e = lambda x, y, h: E(x*ca - y*sa, x*sa + y*ca, h)
+    m.loft([np.array([e(x*.052*k, y*.032*k, h) for x, y in ((-1, -1), (-.3, -.92), (.4, -1), (1, -.95), (.97, .2), (1, 1), (.2, .94), (-1, 1))]) for h, k in ((-.004, 1), (.004, 1), (.0055, .95))], H, 'Tela', (False, True), jit=.04); Ma.escribe(m, lambda x, y: e(x, .011 + y, .0068), 'FILA', .018, .0125, .0175, .0022, Ma.R2, 'Tela'); Ma.escribe(m, lambda x, y: e(x, -.013 + y, .0068), 'I', .018, .012, .0175, .0026, Ma.R2, 'Tela'); m.ancho_max = 1.55; return Q.montar(m)
+def clips(solo=None):
+    out = []
     for n, (T, f, base) in CLIPS.items():
         if solo and n not in solo: continue
-        d = f(None); S.append(Clip(n, T, actuar(L, d['K'], d.get('extra'), d.get('fx'), base_=base, pestañea=d.get('pest', ()), vive=d.get('vive', 1.0), golpes=d.get('golpes', ()))))
-    return S
-def animar(m, solo=None): hornear(m, None, todos(solo), procesos=2); return None
+        d = f(MARCAS[n]); out.append(Clip(n, T, actuar(L, d['K'], d.get('extra'), d.get('fx'), base_=d.get('base', base), pestañea=d.get('pest', ()), vive=d.get('vive', 1.0), golpes=d.get('golpes', ()))))
+    return out
+def todos(solo=None): import malabarista_vida, malabarista_ataques as A; return clips(solo) + A.clips(solo)
+def animar(m, solo=None): mr = recluta(); hornear(m, mr, todos(solo), procesos=2); return mr
+def estados():
+    """Los segundos en que pega cada cosa, para el video y el sonido."""
+    from malabarista_ataques import IMP; import malabarista_ataques2, malabarista_vida; return dict(MARCAS, **IMP)

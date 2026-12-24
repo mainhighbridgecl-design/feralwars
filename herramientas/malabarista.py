@@ -412,14 +412,37 @@ def foquito(m):
         for z0, z1, F, cc in ((-.0020, .0020, LL, (rgb('#ff5a2a'), rgb('#ff8a2a'))), (.0018, .0034, IN, (A1, A0)), (-.0034, -.0018, IN, (A1, A0))): m.loft([np.array([b + eje*x*k_*q + Y*(y*k_*q - .004) + e2*z for x, y in (F if z1 > z0 else F[::-1])]) for z in (z0, z1)], lambda u, k, p_, n, cc=cc: mz(cc[0], cc[1], lim_((p_[1] - b[1])/(k_*1.0))), 'Papel', jit=.03)
     m.loft([np.array([g(a, .0315, y) for a in np.linspace(0, TAU, 17)[:-1]]) for y in (-.004, .0075)], lambda u, k, p_, n: B0 if k % 2 else R1, 'Papel', (False, False), jit=.02); m.tubo([g(.9, .031, .000), c + V(.024, -.016, .016), c + V(0, -.030, .014), c + V(-.024, -.016, .016), g(-.9, .031, .000)], [.0014]*5, B0, 'Tela', n=4)
 
+# ------------------------------------------------------------------------------ la utilería: lo que saca de los bolsillos
+def utileria(m):
+    """Ají, pañuelo, espejito y pincel, el botón que le regala Foquito, su silbato y tres piedras con cara: el público más fiel que tiene."""
+    o = V(.6, .3, 1.6); m.pieza('Aji', o, 'Salamandra'); C = [(0, 0, .0085), (.018, .002, .0165), (.045, .007, .0185), (.075, .017, .0150), (.102, .032, .0090), (.120, .047, .0022)]; m.tubo([o + V(z, y, 0) for y, z, r in C], [r for *_, r in C], lambda u, k, c, n: tono(R1, R2, n), 'Laca', n=9, jit=.03); m.tubo([o + V(0, .004, 0), o + V(-.002, -.010, 0), o + V(-.009, -.026, 0)], [.0095, .0045, .0040], [V2, V1, V2], 'Laca', n=6)
+    o = V(.8, .6, 1.6); nx, ny = 9, 5; fo = lambda u, v: o + V((u - .5)*.05*(1 + 3.4*v), -.225*v - .030*abs(u - .5)*v, .016*math.sin(u*9)*v + .008*math.sin(u*17 + 1)*v)          # pañuelo de cueca, tomado de la punta
+    m.pieza('Panuelo', o, 'Salamandra'); P = np.array([[fo(u, v) for u in np.linspace(0, 1, nx)] for v in np.linspace(0, .52, ny)]); pano(m, P, normales(P, o - Z), .0030, lambda c, n, u, v: tono(BLANCO, B2, n, .45, .65), 'Tela', borde=B1); m.gema(o, Y, .013, .012, BLANCO, 'Tela', n=7)
+    m.pieza('PanueloB', o + V(0, -.112, 0), 'Panuelo'); P = np.array([[fo(u, v) for u in np.linspace(0, 1, nx)] for v in np.linspace(.48, 1, ny)]); pano(m, P, normales(P, o - Z), .0030, lambda c, n, u, v: tono(R1, R2, n) if v > .9 or v < .1 or u > .86 else tono(BLANCO, B2, n, .45, .65), 'Tela', borde=R1)
+    o = V(1.0, .4, 1.6); m.pieza('Espejo', o, 'Salamandra'); c = o + V(0, .105, 0); disco(m, c, Z, .052, .008, O1, 'Oro', n=18, col_canto=O2); m.loft([np.array([c + V(math.cos(t)*.043*k, math.sin(t)*.043*k, z) for t in (TAU*j/18 for j in range(18))]) for k, z in ((1, .0085), (.96, .0098), (.05, .0104))], [T1, mz(BLANCO, T0, .55), BLANCO], 'Brillo', (False, True), jit=0); m.tubo([c - Y*.050, o + Y*.02, o - Y*.03], [.0085, .0070, .0095], O1, 'Oro', n=7)
+    o = V(1.15, .4, 1.6); m.pieza('Pincel', o, 'Salamandra'); m.tubo([o - Y*.060, o, o + Y*.050], [.0040, .0062, .0052], L1, 'Madera', n=6); m.tubo([o + Y*.046, o + Y*.062], [.0070, .0064], S1, 'Metal', n=7); m.loft([ovalo(o + Y*y, X, Z, r_, r_, n=7) for y, r_ in ((.060, .0062), (.074, .0085), (.092, .0010))], [B1, T1, T1], 'Laca')
+    o = V(1.3, .4, 1.6); m.pieza('Boton', o, 'Salamandra'); disco(m, o, Y, .024, .0045, B0, 'Laca', n=14, col_canto=B1, arriba=Z); aro(m, o + Y*.0045, Y, .0195, .0026, B1, 'Laca', n=14, n2=4, arriba=Z); [m.gema(o + V(x, .0050, z), Y, .0036, .0012, L3, 'Tinta', n=6) for x in (-.0065, .0065) for z in (-.0065, .0065)]
+    p = m.piezas['FoBoca']['pivote'] + V(0, -.010, .012); m.pieza('FoSilbato', p, 'FoBoca', .002); m.loft([ovalo(p + V(x, 0, .012), Y, Z, .0095, .0095, n=9) for x in (-.0062, .0062)], O1, 'Oro'); m.caja(p + V(0, .004, -.002), X, Y, Z, (.0058, .0040, .0100), O1, 'Oro', b=.3)
+    CP = (rgb('#a8a2ae'), rgb('#847d8c'), rgb('#5e5868'))
+    for i, (r, al, sem) in enumerate(((.150, .215, 3), (.120, .260, 8), (.175, .165, 14))):          # el público: piedras con la cara dibujada con tiza
+        o = V(-1.0 - .4*i, 0, 1.6); m.pieza(f'Piedra{i}', o, 'Salamandra'); g = np.random.default_rng(sem); bo = [1 + g.uniform(-.09, .09) for _ in range(12)]; an = lambda y, k, d=0.0: np.array([o + V(math.sin(t)*r*k*bo[j], y*al, math.cos(t)*r*.86*k*bo[(j + 3) % 12]) for j, t in enumerate(TAU*q/12 for q in range(12))])
+        m.loft([an(0, .84), an(.10, .98), an(.42, 1.04), an(.74, .86), an(.94, .52), an(1.0, .10)], lambda u, k, c, n: tono(CP[0] if ruido(c, 9, sem) > .5 else CP[1], CP[2], n, .15, 1.0), 'Fierro', jit=.05); T_ = m._tris([f'Piedra{i}'])
+        def cae(x, y): return m.pegar([f'Piedra{i}'], [o + V(x*r, y*al, .6)], [-Z], 1.2)[0]
+        def tiza(L, w=.0075, col=BLANCO): Q = [q for q in (cae(x, y) for x, y in L) if q is not None]; len(Q) > 1 and m.trazo(Q, w, .0036, col, 'Tela', perfil=lambda u: 1.0)
+        for s in (1, -1): tiza([(s*.36 + math.cos(t)*.13, .60 + math.sin(t)*(.12, .15, .02)[i]) for t in np.linspace(0, TAU, 11)] if i < 2 else [(s*.36 + x, .56 - .06*math.cos(x*9)) for x in np.linspace(-.17, .17, 6)])
+        tiza((lambda: [(x, .30 - .10*math.cos(x*4.4)) for x in np.linspace(-.34, .34, 9)], lambda: [(math.cos(t)*.13, .28 + math.sin(t)*.09) for t in np.linspace(0, TAU, 11)], lambda: [(x, .30) for x in np.linspace(-.22, .22, 5)])[i]())
+        if i == 0: [tiza([(s*.62, .36), (s*.74, .42)], .016, R0) for s in (1, -1)]
+        if i == 1: m.gema(o + V(0, al*1.01, 0), Y, .055, .012, O1, 'Tela', n=9); [m.gema(o + V(0, al*1.02 + .020*k, 0), Y, .040 - .010*k, .018, (R1, B0, R1)[k], 'Tela', n=9) for k in range(3)]; m.gema(o + V(0, al*1.02 + .070, 0), Y, .012, .012, A1, 'Tela', n=7)          # gorrito de fiesta
+
 SIN_LUZ = ('Ojo', 'Iris', 'Brillo', 'Tinta', 'Lava', 'Sol', 'Brasa', 'Bicho', 'FarolR', 'FarolA', 'FarolV', 'FxRojo', 'FxNaranja', 'FxSol', 'FxAgua', 'FxRosa', 'FxHueso')
 FANTASMAS = [n + l for l in 'DI' for n in ('Risa', 'Equis', 'Mareo', 'Corazon', 'Estrella', 'Agua', 'FoFeliz', 'FoParp')]
 def hornear_luz(m):
-    fx = [n for n in m.orden if n.startswith('Fx') or n in FANTASMAS]; fo = [n for n in m.orden if n.startswith('Fo') and n not in fx]; ju = [[n for n in m.orden if n.startswith(p)] for p in ('Bola', 'Clava', 'Aro', 'Pelota')] + [[n for n in m.orden if n in ('Semaforo', 'Cartel', 'LuzR', 'LuzA', 'LuzV')]]; ll = [n for n in m.orden if n.startswith(('Fuego', 'Mecha', 'LlamaAro'))]; ex = set(fx) | set(fo) | set(ll) | {n for g in ju for n in g}; cu = [n for n in m.orden if n not in ex]
-    k = dict(sin_mats=SIN_LUZ, minimo=.52, gama=.9, tinte=(1.0, .93, .94)); luz_contacto(m, cu, cu, dist=.16, **k); luz_contacto(m, fo, fo, dist=.03, **dict(k, minimo=.65)); luz_contacto(m, ju[4], ju[4], dist=.06, **dict(k, minimo=.62))
+    fx = [n for n in m.orden if n.startswith('Fx') or n in FANTASMAS]; fo = [n for n in m.orden if n.startswith('Fo') and n not in fx]; ju = [[n for n in m.orden if n.startswith(p)] for p in ('Bola', 'Clava', 'Aro', 'Pelota')] + [[n for n in m.orden if n in ('Semaforo', 'Cartel', 'LuzR', 'LuzA', 'LuzV')]]; ll = [n for n in m.orden if n.startswith(('Fuego', 'Mecha', 'LlamaAro'))]; ut = [n for n in m.orden if n.startswith(('Aji', 'Panuelo', 'Espejo', 'Pincel', 'Boton', 'Piedra'))]; ex = set(fx) | set(fo) | set(ll) | set(ut) | {n for g in ju for n in g}; cu = [n for n in m.orden if n not in ex]
+    k = dict(sin_mats=SIN_LUZ, minimo=.52, gama=.9, tinte=(1.0, .93, .94)); luz_contacto(m, cu, cu, dist=.16, **k); luz_contacto(m, fo, fo, dist=.03, **dict(k, minimo=.65)); luz_contacto(m, ju[4], ju[4], dist=.06, **dict(k, minimo=.62)); luz_contacto(m, ut, ut, dist=.05, **dict(k, minimo=.60))
 
 def construir(con_clips=False, solo=None):
-    m = Modelo('Salamandra_malabarista', 81); materiales(m); m.pieza('Salamandra', (0, 0, 0)); tronco(m); cabeza(m); brazos(m); piernas(m); cola(m); bolas(m); clavas(m); aros(m); pelota(m); semaforo(m); foquito(m)
+    m = Modelo('Salamandra_malabarista', 81); materiales(m); m.pieza('Salamandra', (0, 0, 0)); tronco(m); cabeza(m); brazos(m); piernas(m); cola(m); bolas(m); clavas(m); aros(m); pelota(m); semaforo(m); foquito(m); utileria(m)
+    import malabarista_fx; malabarista_fx.piezas(m)
     try: import malabarista_cuerpo
     except ImportError: malabarista_cuerpo = None
     if malabarista_cuerpo: malabarista_cuerpo.montar(m)
@@ -429,5 +452,7 @@ def construir(con_clips=False, solo=None):
 if __name__ == '__main__':
     a = sys.argv[1:]; f = a[0] if a else SALIDA; cl = a[1] if len(a) > 1 else ''; os.makedirs(os.path.dirname(os.path.abspath(f)), exist_ok=True)
     if cl == '-': m = construir(); hornear_luz(m); print(m.escribir(f))
-    else: from shinobi import aliviar; m = construir(True, set(cl.split(',')) if cl else None); print(m.escribir(f), aliviar(f))
+    else:
+        from shinobi import aliviar; m = construir(True, set(cl.split(',')) if cl else None); print(m.escribir(f), aliviar(f))
+        if getattr(m, 'rival', None) and m.rival.clips: r = os.path.join(os.path.dirname(os.path.abspath(f)), 'Recluta_de_la_malabarista.glb'); print(m.rival.escribir(r), aliviar(r))
     print(len(m.orden), 'piezas', sum(len(q['caras']) for q in m.piezas.values()), 'caras')
