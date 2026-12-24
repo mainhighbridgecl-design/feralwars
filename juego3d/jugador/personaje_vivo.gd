@@ -42,6 +42,8 @@ const CON_EFECTOS := ["Aterriza", "Ataque3", "Partidor", "Aplastante", "Muro", "
 ## Los que muestran una emoción: ahí la cara elegida al crear el personaje casi no se suma.
 const CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Ovillo", "Se_lame", "Se_estira", "Dormido", "Se_duerme",
 	"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Aliento", "Grito", "Rugido", "Furia", "Herido"]
+## Mientras hace esto, el mandoble está clavado en el suelo y no en la mano.
+const CLAVADO := ["Baile", "Carino", "Ovillo", "Se_estira", "Se_sienta", "Sentado", "Se_duerme", "Dormido", "Despierta", "Se_para", "Planta", "Recoge"]
 const PIERNAS := ["Maine_Coon", "Cadera", "MusloD", "MusloI", "CanillaD", "CanillaI", "RodilleraD", "RodilleraI", "PieD", "PieI", "GarraD", "GarraI",
 	"Faldon0", "Faldon1", "Faldon2", "Faldon3", "Faldon4", "Faldon5", "Tabardo", "Ovillo", "Bolsa", "Sardina",
 	"Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8"]
@@ -116,6 +118,9 @@ var _t0 := 0.0
 var _fin := 0.0
 var _ritmo := 1.0
 var _sigue := ""                     # qué viene después del clip en curso (Cae -> Caido)
+var _luego: Array[String] = []       # y después de eso (planta el mandoble, baila, lo recoge)
+var _al_tiro := 0.0                  # el mandoble vuelve a la mano sin mezcla: si no, cruza por el medio del cuerpo
+var _arma_en := {}                   # clip -> [animación, [hueso, pista del giro, pista del lugar]...] del torso al mandoble
 var _piernas := false
 var _suelta_piernas := 0.0
 var _color := Color(0.62, 0.86, 1.0)
@@ -395,6 +400,9 @@ func _avanzar(dt: float) -> void:
 	if _estatua > 0.0:
 		return
 	_ap.advance(dt)
+	if _al_tiro > 0.0:
+		_al_tiro -= dt
+		_arma_en_la_mano()
 	if _piernas:
 		var qa := _esq.get_bone_pose_rotation(_h["Cadera"])
 		_ap2.advance(dt)
@@ -416,6 +424,7 @@ func _tocar(clip: String, mezcla := 0.16, ritmo := 1.0) -> void:
 	if not _info.has(clip):
 		return
 	var i: Dictionary = _info[clip]
+	_al_tiro = mezcla + 0.02 if con_arma and _clip in CLAVADO and not clip in CLAVADO else 0.0
 	_clip = clip
 	_ritmo = ritmo
 	_t = 0.0
@@ -426,6 +435,30 @@ func _tocar(clip: String, mezcla := 0.16, ritmo := 1.0) -> void:
 	_ap.play(str(i["anim"]), mezcla, float(i["k"]) * ritmo)
 	if _efectos != null:
 		_efectos.visible = clip in CON_EFECTOS and _nivel < 2
+
+
+## Estaba clavado en el suelo y lo cortaron: el mandoble aparece donde lo lleva la animación que empieza (respecto del torso) y la mano llega ahí enseguida.
+## Mezclándolo como al resto, la hoja barre la cabeza y el pecho.
+func _arma_en_la_mano() -> void:
+	if not _arma_en.has(_clip):
+		var a := _ap.get_animation(str(_info[_clip]["anim"]))
+		var pistas := {}
+		for i in a.get_track_count():
+			pistas["%s %d" % [a.track_get_path(i).get_concatenated_subnames(), a.track_get_type(i)]] = i
+		var l := [a]
+		for n in ["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]:
+			l.append([_esq.find_bone(n), pistas.get("%s %d" % [n, Animation.TYPE_ROTATION_3D], -1), pistas.get("%s %d" % [n, Animation.TYPE_POSITION_3D], -1)])
+		_arma_en[_clip] = l
+	var q: Array = _arma_en[_clip]
+	var an: Animation = q[0]
+	var t := _t * float(_info[_clip]["k"])
+	var rel := Transform3D.IDENTITY
+	for i in range(1, q.size()):
+		var re := _esq.get_bone_rest(q[i][0])
+		rel *= Transform3D(Basis(an.rotation_track_interpolate(q[i][1], t)) if q[i][1] >= 0 else re.basis, an.position_track_interpolate(q[i][2], t) if q[i][2] >= 0 else re.origin)
+	var va := _esq.get_bone_global_pose(_h["ManoI"]).affine_inverse() * _esq.get_bone_global_pose(_h["Torso"]) * rel
+	_esq.set_bone_pose_rotation(_h["Mandoble"], va.basis.get_rotation_quaternion())
+	_esq.set_bone_pose_position(_h["Mandoble"], va.origin)
 
 
 ## La animación de las piernas de un clip: la misma, sin nada de la cintura para arriba.
@@ -457,8 +490,22 @@ func _hacer(clip: String, que: int, mezcla := 0.07, ritmo := 1.0, sigue := "") -
 		_suelta_piernas = 0.0                              # venía soltándolas: que sigan corriendo
 	_que = que
 	_sigue = sigue
+	_luego.clear()
 	_modo_ocio = 0
 	_tocar(clip, mezcla, ritmo)
+	return true
+
+
+## Baila. Con espada, primero la clava y al final la recoge. vueltas: 0 = hasta que haga otra cosa.
+func _bailar(vueltas: int) -> bool:
+	if not con_arma or not _info.has("Planta"):
+		return _hacer("Baile", GESTO, 0.16, 1.0, "Baile" if vueltas == 0 else "")
+	if not _hacer("Planta", GESTO, 0.10, 1.0, "Baile" if vueltas == 0 else ""):
+		return false
+	for i in vueltas:
+		_luego.append("Baile")
+	if vueltas > 0:
+		_luego.append("Recoge")
 	return true
 
 
@@ -466,6 +513,7 @@ func _hacer(clip: String, que: int, mezcla := 0.07, ritmo := 1.0, sigue := "") -
 func _soltar(mezcla := 0.16) -> void:
 	_que = NADA
 	_sigue = ""
+	_luego.clear()
 	_base = ""
 	_elegir_base(mezcla)
 
@@ -574,13 +622,17 @@ func _decidir(delta: float) -> void:
 	_controles()
 	if _que != NADA:
 		if _t >= _fin - 0.02 * _ritmo:
-			if _sigue != "" and (_que != CAIDO or ko):
+			if not _luego.is_empty() and _que == GESTO:
+				_tocar(_luego.pop_front(), 0.10)
+			elif _sigue != "" and (_que != CAIDO or ko):
 				_tocar(_sigue, 0.12)
 				_sigue = _clip if float(_info[_clip]["t"]) > 0.0 and _clip in ["Caido", "Aturdido", "Sentado", "Dormido", "Baile"] else ""
 			elif _que != CAIDO:
 				_soltar(0.18)
 		elif _que == GESTO and (moviendo or _en_aire or montado or _volando_de_un_golpe):
-			_soltar(0.12)
+			_soltar(0.12 if not _clip in CLAVADO else 0.08)
+			if con_arma:
+				_al_tiro = 0.12                            # tenía el mandoble en cualquier parte: que vuelva derecho al hombro
 		return
 	# en el suelo o en el aire, sin nada especial
 	if salta and not estaba:
@@ -703,7 +755,11 @@ func vio_caer(m: Node3D, grande: bool) -> void:
 ## Para lo que el juego sabe y él no: "gana" (derrotó a uno; fuerte = era un jefe o minijefe), "nivel", "mimo" (lo curó otro).
 func siente(que: String, fuerte := false, dado := -1.0) -> void:
 	if _que == GESTO and _clip == "Baile" and _sigue != "":
-		_soltar(0.2)                                       # el baile pedido no termina solo
+		_sigue = ""                                        # el baile pedido no termina solo
+		if con_arma and _info.has("Recoge"):
+			_tocar("Recoge", 0.12)
+		else:
+			_soltar(0.2)
 	match que:
 		"nivel":
 			_pendientes = [["Victoria", _reloj + 7.0]]
@@ -722,7 +778,7 @@ func emocion(clip: String) -> bool:
 	if ko or moviendo or montado or _en_aire or _que > GESTO:
 		return false
 	_que = NADA
-	return _hacer(clip, GESTO, 0.16, 1.0, "Baile" if clip == "Baile" else "")
+	return _bailar(0) if clip == "Baile" else _hacer(clip, GESTO, 0.16)
 
 
 func _sentir(delta: float) -> void:
@@ -803,7 +859,10 @@ func _ocio(delta: float) -> void:
 	while not _pendientes.is_empty() and float(_pendientes[0][1]) < _reloj:
 		_pendientes.pop_front()
 	if not _pendientes.is_empty() and _quieto > 0.55:
-		_hacer(str(_pendientes[0][0]), GESTO, 0.16)
+		if str(_pendientes[0][0]) == "Baile":
+			_bailar(1)
+		else:
+			_hacer(str(_pendientes[0][0]), GESTO, 0.16)
 		_pendientes.pop_front()
 		_proxima = _quieto + randf_range(7.0, 12.0)
 		return
@@ -819,7 +878,7 @@ func _ocio(delta: float) -> void:
 			_modo_ocio = 2
 		return
 	if _modo_ocio == 0 and _quieto > 34.0:
-		_hacer("Se_sienta" if con_arma else "Se_sienta", GESTO, 0.16)
+		_hacer("Se_sienta", GESTO, 0.16)
 		_modo_ocio = 1
 		return
 	if _modo_ocio == 0 and _quieto > _proxima:

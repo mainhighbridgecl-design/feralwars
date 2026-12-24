@@ -215,11 +215,20 @@ def choques_manta(P, W, pos):
     """Lo que la mantita no puede atravesar: espalda, caderas, hombreras, brazos y el comienzo de la cola."""
     from pano import elipsoide, capsula
     T, t0, K, k0 = W['Torso'], pos['Torso'], W['Cadera'], pos['Cadera']; a = lambda R, x, pv, c: x + R @ (np.asarray(c, float) - pv); b = lambda c, r: elipsoide(a(T, t0, P['Torso'], c), T, r)
-    Q = [b(V(0, 1.250, .000), (.375, .26, .285)), b(V(0, 1.040, .000), (.325, .22, .262)), elipsoide(a(K, k0, P['Cadera'], V(0, .860, -.005)), K, (.300, .16, .262)), b(V(0, 1.480, .01), (.21, .12, .21))]
+    Q = [b(V(0, 1.250, .000), (.390, .27, .305)), b(V(0, 1.040, .000), (.345, .23, .288)), elipsoide(a(K, k0, P['Cadera'], V(0, .870, -.005)), K, (.325, .18, .292)), b(V(0, 1.480, .01), (.21, .12, .21))]          # un par de centímetros de más: la tela se dibuja recta entre hueso y hueso y si no, se le asoma el cinturón
     for l, sg in (('D', 1), ('I', -1)):
-        Q.append(elipsoide(pos['Brazo' + l], T, (.225, .205, .225) if sg > 0 else (.205, .195, .215))); Q.append(capsula(pos['Brazo' + l], pos['Antebrazo' + l], .155, .115)); Q.append(capsula(pos['Muslo' + l], pos['Canilla' + l], .175, .130))
-    if 'Cola0' in pos: Q += [capsula(pos['Cola0'], pos['Cola2'], .085, .125), capsula(pos['Cola2'], pos['Cola4'], .125, .150)]
+        Q.append(elipsoide(pos['Brazo' + l], T, (.225, .205, .225) if sg > 0 else (.205, .195, .215))); Q.append(capsula(pos['Brazo' + l], pos['Antebrazo' + l], .180, .150)); Q.append(capsula(pos['Muslo' + l], pos['Canilla' + l], .190, .150))
+        if 'Mano' + l in pos: Q.append(capsula(pos['Antebrazo' + l], pos['Mano' + l], .150, .120))
+    if 'Cola0' in pos: Q += [capsula(pos['Cola0'], pos['Cola2'], .095, .145), capsula(pos['Cola2'], pos['Cola4'], .145, .175), capsula(pos['Cola4'], pos['Cola6'], .175, .180)]
     return Q
+
+def choques_cola(P, W, pos):
+    """Lo que la cola no puede atravesar: muslos, canillas, pies y caderas, ya con el gordo de la cola sumado."""
+    Q = []; g = .105
+    for l in 'DI':
+        A, B, C = pos['Muslo' + l], pos['Canilla' + l], pos['Pie' + l]
+        for a, b, r in ((A, B, .135), (B, C, .115), (C, C + W['Pie' + l] @ V(0, -.09, .13), .110)): u = b - a; L = float(np.linalg.norm(u)); u = u/max(L, 1e-6); S, N = marco(u); Q.append(((a + b)/2, np.stack([S, u, N], 1), np.array([r + g, L/2 + r*.75 + g, r + g])))
+    Q.append((pos['Torso'] + W['Torso'] @ (V(0, 1.10, 0) - P['Torso']), W['Torso'], np.array([.33 + g, .36 + g, .27 + g]))); return Q
 
 def manta_viva(m):
     """La mantita del boceto, dibujada sobre la forma en que cae sola; después se dobla entre 15 huesos."""

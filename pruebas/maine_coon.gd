@@ -87,7 +87,10 @@ func _ready() -> void:
 	arena.add_child(muneco)
 	muneco.colocar(Vector2i(0, 1))
 	muneco.global_position = Vector3(0, 0, 1.6)
-	if OS.get_environment("PRUEBA") != "":
+	if OS.get_environment("POSES") != "":
+		await _jugada(OS.get_environment("POSES"))
+		get_tree().quit()
+	elif OS.get_environment("PRUEBA") != "":
 		await _comprobar()
 
 
@@ -188,6 +191,111 @@ func _retrato(ruta: String) -> void:
 	await _espera(0.5)
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(ruta)
+
+
+## Un minuto y medio de juego de verdad (pega quieto, corriendo, saltando y montado; lanza todo; le pegan; hace sus gracias), guardando dónde queda cada hueso:
+## POSES=/tmp/poses.bin. Después, herramientas/choques.py --juego=/tmp/poses.bin dice qué se metió dentro de qué, con las mezclas entre animaciones y todo.
+func _jugada(ruta: String) -> void:
+	_mirar(Vector3(0, 0.95, 0), 0.5, 0.2, 5.0)
+	await _espera(0.3)
+	var v: Vivo = actor.vivo                                # cambia al cambiarle la ropa
+	var f := FileAccess.open(ruta, FileAccess.WRITE)
+	var hojas := []
+	var nota := [""]
+	var n := v._esq.get_bone_count()
+	var cuadro := [0]
+	var anota := func() -> void:
+		cuadro[0] += 1
+		if cuadro[0] % 2 == 1 or actor.vivo == null or not is_instance_valid(actor.vivo):
+			return
+		var y: Vivo = actor.vivo
+		var p := PackedFloat32Array()
+		for i in n:
+			var t := y._esq.get_bone_global_pose(i)
+			p.append_array([t.basis.x.x, t.basis.y.x, t.basis.z.x, t.origin.x, t.basis.x.y, t.basis.y.y, t.basis.z.y, t.origin.y, t.basis.x.z, t.basis.y.z, t.basis.z.z, t.origin.z])
+		f.store_buffer(p.to_byte_array())
+		hojas.append([nota[0], y._clip, snappedf(y._t, 0.001), y._piernas, y.con_arma])
+	get_tree().process_frame.connect(anota)
+	for arma in [true, false]:
+		if not arma:
+			actor.poner_equipo({"casco": "superior", "armadura": "superior", "pantalones": "superior", "zapatos": "superior"})
+			await _espera(0.2)
+			v = actor.vivo
+		var z := "" if arma else " sin espada"
+		for corre in [false, true]:
+			nota[0] = ("corriendo" if corre else "quieto") + z
+			actor.colocar(Vector3.ZERO)
+			actor.entrada = Vector2(0, -1) if corre else Vector2.ZERO
+			await _espera(0.6)
+			for i in 6:
+				while actor._enfriamiento > 0.0:
+					await get_tree().process_frame
+				actor.atacar()
+				await _espera(0.1)
+			await _espera(1.0)
+			if arma:
+				for h in HAB:
+					nota[0] = ("corriendo " if corre else "quieto ") + h
+					actor.colocar(Vector3.ZERO)
+					_lanzar(h)
+					await _espera(2.2 if h in ["torbellino_de_acero", "furia_del_bosque"] else 1.35)
+			nota[0] = "frena y salta" + z
+			actor.entrada = Vector2.ZERO
+			await _espera(0.4)
+			actor.saltar()
+			await _espera(0.25)
+			actor.atacar()
+			await _espera(1.4)
+	actor.poner_equipo(ropa("S"))
+	await _espera(0.2)
+	v = actor.vivo
+	nota[0] = "de la guardia al hombro, camina, corre"
+	await _quieto(0.8)
+	actor.entrada = Vector2(0, -0.4)
+	await _espera(1.2)
+	actor.entrada = Vector2(0, -1)
+	await _espera(0.8)
+	actor.entrada = Vector2.ZERO
+	await _espera(0.6)
+	nota[0] = "le pegan"
+	for q in [0.05, 0.06, 0.25, 0.06]:
+		actor.vida -= actor.vida_max() * q
+		await _espera(0.9)
+	actor.vida = float(actor.vida_max())
+	for q in ["aturdido", "derribado"]:
+		nota[0] = q
+		Estados.de(actor).aplicar(q, 1.2)
+		await _espera(2.6)
+	nota[0] = "cae y se levanta"
+	actor.poner_ko(true)
+	await _espera(1.8)
+	actor.poner_ko(false)
+	actor.vida = float(actor.vida_max())
+	await _espera(5.5)
+	for em in EMOCION + ["Risa", "Sorpresa"]:
+		nota[0] = "emoción " + em
+		await _quieto(0.3)
+		v.emocion(em)
+		await _espera(3.0)
+	nota[0] = "emoción cortada para correr"
+	for em in ["Orgullo", "Ovillo", "Carino", "Baile", "Se_estira"]:
+		actor.entrada = Vector2.ZERO
+		await _quieto(0.3)
+		v.emocion(em)
+		await _espera(1.4)
+		actor.entrada = Vector2(0, -1)
+		await _espera(0.6)
+		actor.atacar()
+		await _espera(0.9)
+	get_tree().process_frame.disconnect(anota)
+	f.close()
+	var nombres := []
+	for i in n:
+		nombres.append(v._esq.get_bone_name(i))
+	var g := FileAccess.open(ruta + ".json", FileAccess.WRITE)
+	g.store_string(JSON.stringify({"huesos": nombres, "cuadros": hojas}))
+	g.close()
+	print("LISTO: %d cuadros de %d huesos" % [hojas.size(), n])
 
 
 ## Lo que va haciendo durante un rato, en orden.
@@ -450,3 +558,7 @@ func _fotos(carpeta: String, tomas: String) -> void:
 		n += 1
 		raiz.queue_free()
 		await get_tree().process_frame
+
+
+func _automatico() -> bool:
+	return OS.get_environment("POSES") != "" or super()

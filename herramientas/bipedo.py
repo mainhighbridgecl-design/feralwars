@@ -19,8 +19,12 @@ CUERPO = dict(raiz=(0, 0, 0), raiz_g=(0, 0, 0), cadera=(0, 0, 0), giro=(0, 0, 0)
               mirada=(0, 0), parpadoD=.3, parpadoI=.3, cenoD=0.0, cenoI=0.0, cejaD=0.0, cejaI=0.0, ojo=1.0, respira=.3, pieD=pie(), pieI=pie(), manoD=mano((.4, .7, .2), (0, 1, 0), (0, 0, 1)), manoI=mano((-.4, .7, .2), (0, 1, 0), (0, 0, 1)), arma=0.0, tam=1.0,
               hombroD=(0, 0), hombroI=(0, 0), viento=0.0, vuela=0.0, equis=0.0, feliz=0.0, vuelta=0.0)
 
-def posturas(base, atraso, alzan=('pieD', 'pieI')):
-    """con(postura, **cambios), mas(postura, **sumas) y claves([(segundo, postura)]) para un juego de números propio."""
+def _polar(P, sg):
+    """Lugares de una mano como (vuelta alrededor del cuerpo, distancia, altura). La vuelta se cuenta por su propio lado, así de adelante a atrás pasa por el costado."""
+    g = np.arctan2(P[:, 0]*sg, P[:, 2]); g = np.where(g < -2.36, g + 2*math.pi, g); return np.stack([g, np.hypot(P[:, 0], P[:, 2]), P[:, 1]], 1)
+def posturas(base, atraso, alzan=('pieD', 'pieI'), arco=()):
+    """con(postura, **cambios), mas(postura, **sumas) y claves([(segundo, postura)]) para un juego de números propio. arco: las manos que van de una postura
+    a otra dando la vuelta al cuerpo, como un brazo de verdad; en línea recta, de adelante a atrás cruzan por el medio del pecho."""
     B = {k: np.atleast_1d(np.array(v, float)) for k, v in {**CUERPO, **base}.items()}
     def con(b=None, **k):
         p = {a: v.copy() for a, v in (B if b is None else b).items()}
@@ -37,6 +41,9 @@ def posturas(base, atraso, alzan=('pieD', 'pieI')):
             Q = []
             for v in C[a][0]: q = cuat(M_(v[3:6], cruz(v[6:9], v[3:6]))); Q.append(-q if Q and np.dot(q, Q[-1]) < 0 else q)
             GI[a] = (np.array(Q), pendientes(ts, np.array(Q)))
+        AR = {}
+        for a in arco:
+            if C[a][1] is not None: Y_ = _polar(C[a][0][:, :3], 1 if a[-1] == 'D' else -1); AR[a] = (Y_, pendientes(ts, Y_))
         T0, T1 = ts[0], ts[-1]; saltos = {}
         for a in alzan:                                           # cambiar de lugar un pie es dar un paso, no arrastrarlo
             q = [k[1][a] for k in K]; L = []
@@ -49,6 +56,7 @@ def posturas(base, atraso, alzan=('pieD', 'pieI')):
                 x = min(T1, max(T0, t - at.get(a, 0.0)*ritmo*bo)); i = min(n - 2, int(np.searchsorted(ts, x, 'right')) - 1); h = ts[i + 1] - ts[i]; s = (x - ts[i])/h; s2, s3 = s*s, s*s*s
                 c = lambda A, M: (2*s3 - 3*s2 + 1)*A[i] + (s3 - 2*s2 + s)*h*M[i] + (3*s2 - 2*s3)*A[i + 1] + (s3 - s2)*h*M[i + 1]
                 p[a] = c(Y_, m)
+                if a in AR: g, d, y = c(*AR[a]); p[a][:3] = (d*math.sin(g)*(1 if a[-1] == 'D' else -1), y, d*math.cos(g))
                 if a in GI: q = c(*GI[a]); R = cuat_mat(q/np.linalg.norm(q)); p[a][3:6], p[a][6:9] = R[:, 0], R[:, 2]
                 if a in alzan and saltos[a][i] > 0: p[a][1] += saltos[a][i]*math.sin(math.pi*s)
             if suma: suma(p, t)
@@ -145,10 +153,11 @@ class Bipedo:
 # ------------------------------------------------------------------------------ inercia
 class Cadena:
     """Pluma o cola: cada tramo busca su lugar con un resorte, más flojo hacia la punta. hz: del primero al último; peso: cuánto la tira la gravedad."""
-    def __init__(s, e, nombres, punta, hz=(4.2, 2.6), amortigua=.24, aire=1.6, peso=0.0, tope=.60, base=.40, choca=None):
-        """choca(W, pos) -> [(centro, giro, radios)]: elipsoides que no puede atravesar (una barba y la panza)."""
+    def __init__(s, e, nombres, punta, hz=(4.2, 2.6), amortigua=.24, aire=1.6, peso=0.0, tope=.60, base=.40, choca=None, suelo=.03):
+        """choca(W, pos) -> [(centro, giro, radios)]: elipsoides que no puede atravesar (una barba y la panza). suelo: a qué altura se apoya en el piso (uno
+        por tramo si es gorda: con el centro a ras del suelo, media cola queda enterrada)."""
         s.e, s.n = e, nombres; P = [e.P[n] for n in nombres] + [np.asarray(punta, float)]; s.L = [float(np.linalg.norm(b - a)) for a, b in zip(P[:-1], P[1:])]; s.d0 = [uni(b - a) for a, b in zip(P[:-1], P[1:])]; k = len(nombres)
-        s.hz = [mz(hz[0], hz[1], i/max(1, k - 1)) for i in range(k)]; s.ze, s.aire, s.peso, s.tope, s.base, s.choca = amortigua, aire, peso, tope, base, choca; s.reinicia()
+        s.hz = [mz(hz[0], hz[1], i/max(1, k - 1)) for i in range(k)]; s.ze, s.aire, s.peso, s.tope, s.base, s.choca = amortigua, aire, peso, tope, base, choca; s.suelo = list(np.broadcast_to(np.asarray(suelo, float), (k,))); s.reinicia()
     def reinicia(s): s.q = None
     def paso(s, o, W, pos, vi, n_, h, piv):
         e, K = s.e, len(s.n); A = W[e.padre[s.n[0]]]; x0 = piv(s.n[0]); Wt, X_ = [], [x0]
@@ -164,7 +173,7 @@ class Cadena:
                 for c, Rc, r_ in ch:
                     z = Rc.T @ (q2 - c)/r_; g = float(np.linalg.norm(z))
                     if g < 1: q2 = c + Rc @ (z/max(g, 1e-6)*r_); d = uni(q2 - ant); q2 = ant + d*L
-                if q2[1] < .03: q2[1] = .03; d = uni(q2 - ant); q2 = ant + d*L
+                if q2[1] < s.suelo[i]: q2[1] = s.suelo[i]; d = uni(q2 - ant); q2 = ant + d*L
                 s.u[i] = np.clip((q2 - q)/h, -40, 40); s.q[i] = q2; du = d; ant = q2
         ant = x0
         for i, n in enumerate(s.n): Wn = lleva(Wt[i] @ s.d0[i], s.q[i] - ant) @ Wt[i]; W[n], pos[n] = Wn, ant; q = o.setdefault(n, {}); q['r'] = W[e.padre[n]].T @ Wn; ant = s.q[i]

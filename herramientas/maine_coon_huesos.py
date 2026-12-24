@@ -5,6 +5,8 @@
   gola      se eriza la melena entera (0 a 1)                                    eriza     la cola de escobillón del susto
   colaF     cuánto de cada forma: alta (contento), baja (triste), envuelta (sentado) y recta (corriendo); lo que falta para 1 es la de siempre
   cola      sube, barre y sacude la punta, en grados
+  dosm      la mano izquierda agarra el mango: (cuánto, en qué punto, hacia dónde van los dedos)
+  homb      cuánto se corre cada hombrera para no meterse en la cara (maine_coon_despeja.py)
   espL      la espada deja la mano y queda en un lugar del suelo (clavada, apoyada): (cuánto, lugar, hacia dónde apunta, hacia dónde mira el filo)
   Mantita   tela de verdad (pano.py)
 """
@@ -16,7 +18,7 @@ from bipedo import *
 from pano import Pano
 Z_ = V(0, 0, 1); X_ = V(1, 0, 0)
 
-PROPIO = dict(sonrie=(.15, 0), grune=(0, 0), lengua=(0, 0), parpB=(0, 0), pupila=0.0, rubor=0.0, gola=0.0, eriza=0.0, colaF=(0, 0, 0, 0), cola=(0, 0, 0), desliza=0.0, rueda=0.0, tamE=1.0, espL=(0, 0, 0, 1, 0, -1, 0, 0, 0, 1), tela=(.45, 80), ala=(0, 0), asoma=(0, 0), mundo=0.0)
+PROPIO = dict(sonrie=(.15, 0), grune=(0, 0), lengua=(0, 0), parpB=(0, 0), pupila=0.0, rubor=0.0, gola=0.0, eriza=0.0, colaF=(0, 0, 0, 0), cola=(0, 0, 0), desliza=0.0, rueda=0.0, tamE=1.0, espL=(0, 0, 0, 1, 0, -1, 0, 0, 0, 1), tela=(.45, 80), ala=(0, 0), asoma=(0, 0), mundo=0.0, dosm=(0, -.115, 0, 0, 1), homb=(0, 0, 0, 0, 0, 0))
 AT = dict(cadera=-.030, giro=-.024, torso=0.0, cabeza=.034, manoD=.022, manoI=.022, gola=.05, cola=.05, colaF=.03, sonrie=.02, grune=.02)
 
 def _dirs(P): P = [np.asarray(q, float) for q in P]; return [uni(b - a) for a, b in zip(P[:-1], P[1:])]
@@ -60,7 +62,7 @@ def extras(R):
         poner('Copete', rx(math.radians(-22*q)), e=1 + .15*q)
         # ---- las hombreras acompañan a medias al brazo; la rodillera, a la rodilla
         for l, sg in (('D', 1), ('I', -1)):
-            d = W['Hombro' + l].T @ uni(pos['Antebrazo' + l] - pos['Brazo' + l]); el = math.degrees(math.asin(max(-1, min(1, d[1])))); az = math.degrees(math.atan2(d[2], abs(d[0]) + .25)); poner('Hombrera' + l, ry(math.radians(-sg*.30*az)) @ rz(sg*math.radians(max(-16, min(34, .45*(el + 48)))))); poner('Rodillera' + l, mezcla_giro(I3, o['Canilla' + l]['r'].T, .42))
+            d = W['Hombro' + l].T @ uni(pos['Antebrazo' + l] - pos['Brazo' + l]); el = math.degrees(math.asin(max(-1, min(1, d[1])))); az = math.degrees(math.atan2(d[2], abs(d[0]) + .25)); poner('Hombrera' + l, ry(math.radians(-sg*.30*az)) @ rz(sg*math.radians(max(-16, min(34, .45*(el + 48))))), p['homb'][:3] if l == 'D' else p['homb'][3:]); poner('Rodillera' + l, mezcla_giro(I3, o['Canilla' + l]['r'].T, .42))
         # ---- los faldones se levantan con el muslo que tienen debajo
         Mu = {l: W['Cadera'].T @ uni(pos['Canilla' + l] - pos['Muslo' + l]) for l in 'DI'}
         for n in FA:
@@ -109,6 +111,6 @@ def inercia(m, e, R):
     N1 += [('Copete', pu('Copete'), 6.6, .28, 22, .8, .04, .02), ('Ovillo', pu('Ovillo'), 0, 1.9, 70, .4, 1.0, .06), ('Bolsa', V(0, -.10, 0), 3.4, .30, 26, .2, .30, .05), ('Tabardo', V(0, -.30, .02), 3.0, .30, 40, 1.2, .55, .02), ('Cinta', V(0, -.105, .006), 0, 1.5, 150, 1.0, 1.0, .02)]
     for i, hz in enumerate((3.9, 4.3, 4.0, 4.4, 3.8, 4.2)): N1.append((f'Faldon{i}', V(0, -.24, 0), hz, .34, 24, .3, .20, .02))
     N2 += [('Sardina', pu('Sardina'), 4.6, .22, 30, .3, .1, .02), ('Cascabel', V(0, -.050, 0), 0, 1.7, 100, .3, 1.0, .05)]
-    C_ = [Cadena(e, [f'Cola{i}' for i in range(R.N_COLA)], R.JUNTAS[-1], hz=(4.7, 2.9), amortigua=.44, aire=.6, peso=.05, tope=.42, base=.55), Cadena(e, ['Trenza0', 'Trenza1', 'Trenza2'], R.TRENZA[-1] + V(0, -.05, 0), hz=(4.6, 3.0), amortigua=.30, aire=.8, peso=.45, tope=.60, base=.55),
+    C_ = [Cadena(e, [f'Cola{i}' for i in range(R.N_COLA)], R.JUNTAS[-1], hz=(4.7, 2.9), amortigua=.44, aire=.6, peso=.05, tope=.42, base=.55, choca=lambda W, pos: R.choques_cola(P, W, pos), suelo=[.12, .16, .19, .21, .22, .23, .23, .22, .20]), Cadena(e, ['Trenza0', 'Trenza1', 'Trenza2'], R.TRENZA[-1] + V(0, -.05, 0), hz=(4.6, 3.0), amortigua=.30, aire=.8, peso=.45, tope=.60, base=.55),
           Cadena(e, ['NudoA0', 'NudoA1'], pu('NudoA') + P['NudoA'], hz=(4.4, 3.1), amortigua=.28, aire=1.4, peso=.40, tope=.60, base=.60), Cadena(e, ['NudoB0', 'NudoB1'], pu('NudoB') + P['NudoB'], hz=(4.8, 3.4), amortigua=.28, aire=1.4, peso=.40, tope=.60, base=.60)]
     return Inercia(e, [N1, N2], C_, [Mantita(e, R)])

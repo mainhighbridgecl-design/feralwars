@@ -16,11 +16,11 @@ import bipedo
 from raton_ladron_clips import pie_ciclo, aire, parpadeo, humo, polvo, estallido
 
 E_ = {}
-# la mano derecha con el mandoble al hombro y la izquierda en la cintura
-AL_HOMBRO = mano((-.470, 1.075, .285), (-.20, .80, -.57), (.72, .36, .42), 1.0, 'T', polo=(.9, -.55, -.35))
-CINTURA = mano((.430, .950, .070), (-.10, .35, .95), (-.86, -.28, .42), .85, 'T', polo=(1.0, .10, -.75))
-BASE = dict(cadera=(-.035, -.030, 0), giro=(-1, 7, 2.6), torso=(-3, 2, -4.4), cabeza=(-3, 0, 2), parpadoD=.0, parpadoI=.07, cejaD=.12, cejaI=.02, cenoD=-7, cenoI=-3, sonrie=(.75, .25), pieD=pie(.075, 0, .075, 0, 24), pieI=pie(-.030, 0, -.045, 0, -20), manoD=CINTURA, manoI=AL_HOMBRO, **{k: v for k, v in PROPIO.items() if k != 'sonrie'})
-con, mas, claves = posturas(BASE, AT)
+# la mano derecha con el mandoble al hombro: la hoja descansa de plano ENCIMA de la hombrera (a un centímetro, sin tocarla) y el mango queda delante. RUEDA la pone de plano
+AL_HOMBRO, RUEDA = mano((-.5158, 1.1004, .5651), (-.2030, .6652, -.7186), (.5933, .6674, .4502), 1.0, 'T', polo=(.971, -.63, -.20)), 47.04
+CINTURA = mano((.442, .950, .066), (-.10, .35, .95), (-.86, -.28, .42), .85, 'T', polo=(1.0, .10, -.75))          # y la izquierda en la cintura
+BASE = dict(cadera=(-.035, -.030, 0), giro=(-1, 7, 2.6), torso=(-3, 2, -4.4), cabeza=(-3, 0, 2), parpadoD=.0, parpadoI=.07, cejaD=.12, cejaI=.02, cenoD=-7, cenoI=-3, sonrie=(.75, .25), pieD=pie(.075, 0, .075, 0, 24), pieI=pie(-.030, 0, -.045, 0, -20), manoD=CINTURA, manoI=AL_HOMBRO, **{k: v for k, v in PROPIO.items() if k not in ('sonrie', 'rueda')}, rueda=RUEDA)
+con, mas, claves = posturas(BASE, AT, arco=('manoD', 'manoI'))
 def mm(x=0, y=0, z=0): return (x, y, z, *[0]*14)                                                                      # corre una mano sin girarla
 FR = V(0, 0, 1)
 
@@ -34,7 +34,8 @@ def espada(Q, eje, filo=None, u2=None, ug=0.0, uq=0.0, d=None, d2=None, w='R', p
     u va de -0,34 (pomo) a 1,83 (punta); dos manos juntas caben en 0,10 y -0,12."""
     e = E_['e']; Q, a = np.array(Q, float), uni(np.array(eje, float)); Q1 = Q + a*(ug - uq); d1 = _dedos('I', Q1, a, d); RM = M_(a, cruz(d1, a)) @ e.ma['I']['M'].T; r = dict(manoI=mano(Q1 - RM @ e.agarre['I'], a, d1, 1.0, w, polo), desliza=-ug, rueda=0.0)
     if filo is not None: f = np.array(filo, float); f = uni(f - a*np.dot(f, a)); an = math.degrees(math.atan2(np.dot(cruz(d1, f), a), np.dot(d1, f))); r['rueda'] = an - 180*round(an/180)          # tiene dos filos: el que quede más cerca
-    if u2 is not None: Q2 = Q + a*(u2 - uq); dd = _dedos('D', Q2, a, d2); RM = M_(a, cruz(dd, a)) @ e.ma['D']['M'].T; r['manoD'] = mano(Q2 - RM @ e.agarre['D'], a, dd, 1.0, w, polo2)
+    r['dosm'] = (0, -.115, 0, 0, 1)
+    if u2 is not None: Q2 = Q + a*(u2 - uq); dd = _dedos('D', Q2, a, d2); RM = M_(a, cruz(dd, a)) @ e.ma['D']['M'].T; r['manoD'] = mano(Q2 - RM @ e.agarre['D'], a, dd, 1.0, w, polo2); r['dosm'] = (1, u2, *dd)          # la izquierda sigue al mango (maine_coon_despeja.agarra)
     return r
 def dos(Q, eje, filo=None, **k): return espada(Q, eje, filo, u2=-.115, ug=.105, **k)                                   # a dos manos
 def palma(l, c, d, n, cierra=.10, w='R', polo=(1.0, -.5, -.3), pulgar=.1):
@@ -94,11 +95,11 @@ def p_libre(t): p = p_idle(t); b = aire(t, T_IDLE/3); s = seno(t, T_IDLE); _libr
 PU_D, PU_I = ((.300, 1.090, .500), (-.25, .55, -.80), (-.20, .80, .52)), ((-.330, 1.150, .330), (.30, .60, -.74), (.15, .78, .60))
 def GL(**k):
     """En guardia sin arma: los puños arriba, como boxeador, con las garras listas."""
-    return con(GU(), **{**dict(desliza=0, rueda=0, manoD=puño('D', *PU_D, polo=(1.0, -.9, -.2)), manoI=puño('I', *PU_I, polo=(1.0, -.9, -.2))), **k})
+    return con(GU(), **{**dict(desliza=0, rueda=0, dosm=(0, -.115, 0, 0, 1), manoD=puño('D', *PU_D, polo=(1.0, -.9, -.2)), manoI=puño('I', *PU_I, polo=(1.0, -.9, -.2))), **k})
 def p_guardia_libre(t):
     T = T_GUA; a = TAU*t/T; b = .5 - .5*math.cos(a); w = math.sin(a); q = p_guardia(t); p = GL()
     for k in p:
-        if k not in ('manoD', 'manoI', 'desliza', 'rueda'): p[k] = q[k]
+        if k not in ('manoD', 'manoI', 'desliza', 'rueda', 'dosm'): p[k] = q[k]
     mas(p, manoD=mm(.012*w, .020*b, .020*w), manoI=mm(.010*w, .024*(1 - b), -.020*w)); return p
 def L0(): return p_libre(0.0)
 def GL0(): return p_guardia_libre(0.0)
@@ -144,7 +145,7 @@ def fx_aterriza(t, W, pos): return junta(polvo(t, .06, V(.22, .04, .16), 3, .55,
 T_MON = 1.2
 def MO(**k):
     """Montado: sentado arriba del lomo, que es más ancho que él, con las piernas en V colgando por los costados; una mano en la crin y el mandoble al hombro. El suelo del modelo (y = 0) es la silla."""
-    return con(**{**dict(cadera=(0, -.575, -.060), giro=(-8, 0, 0), torso=(10, 0, 0), cabeza=(-2, 0, 2), pieD=pie(.330, .030, .430, 0, 40, -58), pieI=pie(-.330, .030, .430, 0, -40, -58), manoD=puño('D', (.150, .900, .500), (-.55, .60, .45), (-.35, -.25, .90), 'T', polo=(1.0, -.4, -.5)), sonrie=(.5, .2), colaF=(0, 0, 0, .55), cola=(6, 0, 0)), **k})
+    return con(**{**dict(cadera=(0, -.575, -.060), giro=(-8, 0, 0), torso=(10, 0, 0), cabeza=(-2, 0, 2), pieD=pie(.330, .030, .430, 0, 40, -58), pieI=pie(-.330, .030, .430, 0, -40, -58), manoD=puño('D', (.170, 1.000, .560), (-.55, .60, .45), (-.35, -.25, .90), 'T', polo=(1.0, -.4, -.5)), sonrie=(.5, .2), colaF=(0, 0, 0, .55), cola=(6, 0, 0)), **k})
 def p_monta(t): T = T_MON*2; b = aire(t, T); s = seno(t, T); p = MO(); mas(p, torso=(-2*b, 0, 1.0*s), cabeza=(-1.0*b, 6*s, 1.2*s), respira=1.1*b, cola=(3*b, 9*s, 6*s), parpadoD=.8*parpadeo(t, 1.5), parpadoI=.8*parpadeo(t, 1.5)); return p
 def p_monta_corre(t):
     T = .56; a = TAU*t/T; h = math.sin(a); p = MO(giro=(8, 0, 0), torso=(12, 0, 0), cabeza=(0, 0, 0), parpadoD=.18, parpadoI=.20, cenoD=3, cenoI=3, sonrie=(.8, .5), boca=6, viento=3.4); mas(p, cadera=(0, .035*h, .010*math.cos(a)), torso=(-5*math.sin(a - .5), 0, 0), cabeza=(2.5*math.sin(a - .9), 0, 0), manoD=mm(0, -.02*h, .03*h), manoI=(0, .02*h, 0, 0, .05*h, .05*h, *[0]*11), gola=.08 + .05*h, cola=(9*math.sin(a + 1), 4*h, 0)); return p
@@ -159,16 +160,19 @@ def clips(e, R):
         try: L += __import__(n).clips()
         except ModuleNotFoundError as q:
             if n not in str(q): raise
-    def T_(f, T):
-        def g(t): e.tic = t; return f(t)
-        return g
+    import maine_coon_despeja as DES
+    def T_(n, f, T):
+        def g(t):
+            e.tic = t; p = f(t)
+            return p if DES.APAGADO else DES.aplica(p, DES.en(n, t), e)                                                  # lo que hay que correr la espada y las manos para que no se atraviesen
+        g.sola = f; return g
     def corta(f, T, si):
         """Los efectos se apagan antes de que termine la animación: nada queda en el aire."""
         if f is None or not si: return f
         def g(t, W, pos):
             d = f(t, W, pos); k = 1 - suave((t - T + .20)/.15); return d if k >= 1 else {n: (x, G_, np.asarray(s, float)*k) for n, (x, G_, s) in d.items()}
         return g
-    return [(n, T, T_(f, T), corta(fx, T, not n.endswith('_loop') and n not in SIGUE), fps, u) for n, T, f, fx, fps, u in L]
+    return [(n, T, T_(n, f, T), corta(fx, T, not n.endswith('_loop') and n not in SIGUE), fps, u) for n, T, f, fx, fps, u in L]
 SIGUE = {'Cae': 'Caido_loop', 'Se_duerme': 'Dormido_loop', 'Se_sienta': 'Sentado_loop'}                                                             # clips que terminan en otra pose, y el bucle que los sigue
 REPOSO = {'I': 'Idle_loop', 'G': 'Guardia_loop', 'L': 'Libre_loop', 'K': 'Guardia_libre_loop'}
 
