@@ -286,7 +286,9 @@ func _bicho(c: Array) -> void:
 	var m: Node3D = ms._vivos[idx]
 	bichos[str(c[2])] = m
 	if c.size() > 6:
-		if c[6].has("vida"): m.vida = float(m.vida) * float(c[6].vida)
+		if c[6].has("vida"):
+			m.vida = float(m.vida) * float(c[6].vida)
+			m.vida_max = maxf(m.vida_max, m.vida)         # más de 1 = más aguantador: el marco del objetivo no puede decir 219 de 190
 		if c[6].has("quieto"): m.set("velocidad", 0.0)
 
 func _haz(c: Array) -> void:
