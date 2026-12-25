@@ -9,9 +9,9 @@ Una versión del gato jugable con el estilo del ratón ladrón: «corazón de le
 
 Trabaja en `/tmp/mc` (con `M/` para los .glb) y usa Godot 4.7.2.
 
-## Sin armadura
+## Sin nada puesto
 
 Las mismas tomas en el mismo cerro, con el modelo del juego (`maine_coon_vivo.py` y `maine_coon_pelaje.py`) en vez de las estatuas del boceto.
 
-- `../maine_coon_estatua.py /tmp/gato.pkl /tmp/mcs frente=Orgullo:1.2:arma v0=Idle:1:arma v1=Idle:1:arma,zapatos ...`: congela un segundo de una animación, con la ropa que uno quiera y sin aligerar.
-- `tomas_sin.py 840x840 plus S_ corona corazon ...`: las fotos. `lamina_sin.py salida.jpg`: arma la lámina.
+- `../maine_coon_estatua.py /tmp/gato.pkl /tmp/mcs nada=Libre:1 p1=Idle:1:arma p2=Idle:1:arma,zapatos ...`: congela un segundo de una animación, con la ropa que uno quiera y sin aligerar.
+- `tomas_sin.py 840x840 plus S_ cara corazon ...`: las fotos. `lamina_sin.py salida.jpg`: arma la lámina.

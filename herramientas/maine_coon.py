@@ -328,7 +328,7 @@ def hombrera(m, sg):
 def pelaje(osc=3, claro=((O2, O1), (O1, O0)), oscuro=((O5, O4), (O4, O3))):
     """Filas atigradas: una de cada `osc` va oscura."""
     return lambda j, i: tuple(mz(a, b, ((i*7 + j*3) % 5)/4) for a, b in (oscuro if j % osc == osc - 1 else claro))
-def brazo(m, sg):
+def brazo(m, sg, con_brazal=True):
     l = 'D' if sg > 0 else 'I'; az = random.Random(40 + sg); H, C, W = (q*V(sg, 1, 1) for q in (HOMBRO, CODO, MUNECA)); d, e = uni(C - H), uni(W - C)
     m.pieza('Hombro' + l, (sg*.130, 1.350, .000), 'Torso'); m.loft([ovalo(V(sg*x, y, z), Y, Z, a, b, n=10, fase=.5) for x, y, z, a, b in ((.150, 1.320, .000, .085, .110), (.250, 1.330, .000, .110, .130), (.345, 1.325, -.005, .115, .125), (.410, 1.295, -.010, .080, .090))], O2, jit=.05)
     m.pieza('Brazo' + l, H, 'Hombro' + l); rb = lambda t: float(np.interp(t, (-.05, .12, .40, .70, .92, 1.05), (.100, .118, .110, .092, .082, .078))); m.hueso(H - d*.02, C + d*.012, [(t, rb(t)*.96, rb(t)*1.04, rb(t)) for t in (0, .12, .40, .70, .92, 1)], lambda u, k, c, n: O4 if int(u*7) % 3 == 2 else O2, n=11, jit=.05)
@@ -336,6 +336,12 @@ def brazo(m, sg):
     m.pieza('Antebrazo' + l, C, 'Brazo' + l); ra = lambda t: float(np.interp(t, (-.05, .10, .34, .66, .90, 1.02), (.078, .094, .098, .084, .070, .066))); m.hueso(C - e*.02, W + e*.010, [(t, ra(t), ra(t)*1.05, ra(t)) for t in (0, .10, .34, .66, .90, 1)], lambda u, k, c, n: O4 if int(u*7) % 3 == 1 else O2, n=11, jit=.05)
     fa = alrededor(C, W, V(sg, .35, -.35), lambda g, t: ra(t)); mechas(m, fa, (.00, .10, .20), (.120, .115, .110), .040, .021, pelaje(3), 0, 360, 11, baja=1, az=az, abre=.24, dobla=-.20)
     for g, L in ((150, .15), (180, .17), (210, .15)): o, n = fb(g, .98); m.mechon(C - n*.02 - e*.02, uni(n*.8 - e*.65), L, .040, .024, O4, O2, arriba=n, dobla=-Y*.30, quilla=.4)
+    if con_brazal: brazal(m, sg)
+    mano(m, sg, W, e)
+
+def brazal(m, sg):
+    """Lo que lleva en el antebrazo: a la izquierda, acero con aleta; a la derecha, vendas de cuero y una pulsera de lana roja."""
+    C, W = (q*V(sg, 1, 1) for q in (CODO, MUNECA)); e = uni(W - C); ra = lambda t: float(np.interp(t, (-.05, .10, .34, .66, .90, 1.02), (.078, .094, .098, .084, .070, .066))); m.en('AntebrazoD' if sg > 0 else 'AntebrazoI')
     f2 = lambda k: alrededor(C, W, V(sg, .35, -.35), lambda g, t: ra(t) + k); esc = (math.radians(1)*.095, float(np.linalg.norm(W - C)))
     if sg > 0:                                                                                                         # izquierda: brazal de acero con aleta
         f = f2(.022); B = linea([(-178, .30, 1), (-90, .26), (0, .22), (90, .26), (178, .30, 1), (178, .90, 1), (90, .93), (0, .97), (-90, .93), (-178, .90, 1)], cerrada=True, n=3); placa(m, f, B, du=24, dv=.10, grosor=.018, col=acero(.35), esc=esc)
@@ -345,7 +351,6 @@ def brazo(m, sg):
     else:                                                                                                              # derecha: vendas de cuero y una pulsera de lana roja
         for i, t in enumerate(np.arange(.34, .94, .085)): r = ra(t) + .016; S, N = marco(e, V(sg, .35, -.35)); q = lambda tt, r_: np.array([p + e*.014*(1 if i % 2 else -1)*np.dot(uni(p - mz(C, W, tt)), S) for p in ovalo(mz(C, W, tt), S, N, r_, r_, n=12, p=2.2, fase=.5)]); m.loft([q(t - .052, r - .012), q(t - .036, r + .001), q(t + .036, r - .001), q(t + .052, r - .013)], L1 if i % 2 else L2, jit=.05)
         S, N = marco(e, Y); P = [mz(C, W, .955) + (S*math.cos(t) + N*math.sin(t))*(ra(.95) + .016) for t in np.linspace(0, 2*math.pi, 20)]; cuerda(m, P, .012, R1, R2, n=5)
-    mano(m, sg, W, e)
 
 AGARRE = lambda W, d, n: W + d*.098 + n*.074
 def mano(m, sg, W, d):

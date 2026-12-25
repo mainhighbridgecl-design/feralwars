@@ -22,7 +22,7 @@ from prismas import color8
 SAL = os.path.join(A.RAIZ, 'arte3d', 'vivos', 'gato_maine_coon', 'modelo.glb')
 ROL = {'acero': 1, 'oro': 2, 'tela': 3, 'cuero': 4, 'hoja': 5, 'filo': 6}
 # ranura -> triángulos de cada malla (cerca, media, lejos)
-CUENTA = {'': (19600, 8600, 2500), 'armadura': (6000, 2300, 560), 'pantalones': (4700, 1750, 400), 'zapatos': (1150, 460, 170), 'casco': (2100, 860, 230), 'arma': (1700, 620, 200), 'sin_armadura': (5600, 2300, 560), 'sin_pantalones': (6000, 2350, 600), 'sin_zapatos': (1300, 520, 170), 'sin_casco': (2700, 1050, 300),
+CUENTA = {'': (17500, 7650, 2200), 'armadura': (7900, 3150, 820), 'pantalones': (4700, 1750, 400), 'zapatos': (1150, 460, 170), 'casco': (2250, 930, 260), 'arma': (1700, 620, 200), 'sin_armadura': (6800, 2900, 760), 'sin_pantalones': (5700, 2300, 600), 'sin_zapatos': (1300, 520, 170), 'sin_casco': (2300, 950, 280),
           'armadura_epico': (432, 200, 110), 'casco_epico': (180, 90, 50), 'arma_epico': (108, 60, 36), 'armadura_legendario': (2300, 900, 330), 'casco_legendario': (900, 420, 180), 'zapatos_legendario': (252, 120, 60)}
 srgb = lambda c: np.where(np.asarray(c, float) <= .0031308, np.asarray(c, float)*12.92, 1.055*np.maximum(np.asarray(c, float), 1e-9)**(1/2.4) - .055)
 LUZ = np.array([.30, .59, .11])
@@ -98,7 +98,8 @@ def main():
         for k, (p, nor, c, mt) in enumerate(guarda[n]):
             s = G.ranura_de(mt)
             if not ve[n][k] and not s.endswith(('_epico', '_legendario')): continue
-            col, al = color_final(m, c, mt); r = rol(mt, col); p = np.asarray(p, float); ar = np.linalg.norm(np.cross(p[1] - p[0], p[-1] - p[0])); D = B.setdefault(s, [[], [], [], [], []]); b = len(D[0]); todo.append((r, float(col @ LUZ), ar))
+            # la mantita, las argollas y las cuentas no cambian de color con la rareza
+            col, al = color_final(m, c, mt); r = 0 if n.startswith(('Manta', 'Nudo', 'Trenza', 'Oreja')) else rol(mt, col); p = np.asarray(p, float); ar = np.linalg.norm(np.cross(p[1] - p[0], p[-1] - p[0])); D = B.setdefault(s, [[], [], [], [], []]); b = len(D[0]); todo.append((r, float(col @ LUZ), ar))
             for x in p: D[0].append(x); D[1].append(nor); D[2].append((*col, al)); D[3].append(ix[n]); D[4].append(r)
             D.append(None) if False else None
             for a in range(1, len(p) - 1): B.setdefault(s + '#I', []).append((b, b + a, b + a + 1))
@@ -106,7 +107,7 @@ def main():
     for r in ROL.values(): q = sorted((l, a) for r_, l, a in todo if r_ == r); w = np.cumsum([a for _, a in q]); med[r] = q[int(np.searchsorted(w, w[-1]/2))][0]
     print('claridad media de cada rol', {k: round(med[r], 3) for k, r in ROL.items()}); P0 = pesos_cara(); PL = [P0, medio(P0), lejos(P0)]; mallas = []; cu = {}
     TOSCAS = {'': tuple(f'{n}{i}' for n in ('Gola', 'Gorja') for i in range(8)) + tuple(f'Nuca{a}{i}' for a in 'AB' for i in range(5)) + ('PatillaD', 'PatillaI') + tuple(f'Cola{i}' for i in range(9)), 'zapatos': ('PieD', 'PieI', 'CanillaD', 'CanillaI'), 'armadura': ('Pecho', 'Torso', 'HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'), 'pantalones': tuple(f'Faldon{i}' for i in range(6)) + ('Tabardo', 'Cinto', 'RodilleraD', 'RodilleraI', 'Cadera'), 'sin_armadura': ('Pecho', 'Torso', 'HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'), 'sin_pantalones': ('Cadera', 'MusloD', 'MusloI', 'CanillaD', 'CanillaI'), 'sin_zapatos': ('PieD', 'PieI')}
-    CUIDA = {'sin_armadura': {'Torso': (1.4, 1.6, 1.8)}, 'sin_pantalones': {'Tabardo': (2.8, 2.4, 1.6)}, 'sin_casco': {'Copete': (1.3, 1.5, 1.8)}}      # el corazón, la estrella del retazo y la corona: que no pierdan la forma
+    CUIDA = {'sin_armadura': {'Torso': (1.35, 1.5, 1.6)}, 'sin_casco': {'Copete': (1.1, 1.3, 1.6)}}                    # el corazón del pecho y el jopo: que no pierdan la forma
     EJES = K_esqueleto(m)['ojos']
     for nivel in range(3):
         for s, cuenta in CUENTA.items():

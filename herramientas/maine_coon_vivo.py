@@ -440,11 +440,14 @@ def materiales_vivos(m):
     m.material('Amor', (.12, .02, .03), emis=(1.0, .16, .20), fuerza=1.0, rug=.6); m.material('Rabia', (.12, .02, .01), emis=(1.0, .07, .03), fuerza=1.1, rug=.6); m.material('Agua', (.05, .10, .14), emis=(.24, .62, 1.0), fuerza=1.0, rug=.4); m.material('Sueno', (.03, .06, .14), emis=(.17, .44, 1.0), fuerza=1.0, rug=.6); m.material('OroLuz', (.12, .07, .01), emis=(1.0, .52, .045), fuerza=1.0, rug=.6)
     m.material('Cristal', (.62, .62, .62), rug=.25); m.material('Pluma', (.70, .70, .70), rug=.7); m.material('Aureola', (.12, .10, .04), emis=(1.0, .78, .26), fuerza=1.25, rug=.6)
 
+joyas = lambda n, c: 'casco' if c[3] == 'Metal' else None       # las argollas de la oreja y las cuentas de la trenza vienen con el casco
 def armar(m):
+    """Todo el gato con todo lo que se puede poner. Lo que va sin ranura (cara, melena, cola, manos) se ve siempre y es solo cuerpo; la mantita y los brazales
+    vienen con la armadura; el cinto, la bolsa y el ovillo, con los pantalones; las argollas y las cuentas, con el casco."""
     for d in (MC.EJES, MC.EJES_MANO, MC.EJE_OJO, EJE_COM): d.clear()
-    MC.GESTO.clear(); viste(m, lambda n, c: 'pantalones' if n == 'Cadera' else 'armadura', MC.cuerpo, m); viste(m, 'armadura', MC.peto, m); cabeza_viva(m); [oreja(m, s) for s in (1, -1)]; [f(m, s) for f in (ojo_vivo, ceja) for s in (1, -1)]; cicatriz_viva(m); rayas(m); pelusa(m); bigotes_vivos(m); viste(m, 'sin_casco', PJ.jopo, m); viste(m, 'sin_casco', PJ.corona, m)
-    for s in (1, -1): viste(m, lambda n, c: 'armadura' if c[3] == 'Metal' else None, brazo, m, s); viste(m, 'armadura', hombrera, m, s); viste(m, lambda n, c: 'pantalones' if n[:-1] in ('Canilla', 'Rodillera') else 'zapatos' if n[:-1] == 'Pie' else None, pierna, m, s)
-    viste(m, 'pantalones', cinto, m); viste(m, 'pantalones', colgados, m); PJ.sin_armadura(m, viste); melena_viva(m); trenza_viva(m); cola_viva(m); manta_viva(m); viste(m, 'casco', casco, m); viste(m, 'arma', arma, m); epico(m); legendario(m); efectos(m); m.extra = dict(fuego=furia_viva())
+    MC.GESTO.clear(); viste(m, lambda n, c: 'pantalones' if n == 'Cadera' else 'armadura', MC.cuerpo, m); viste(m, 'armadura', MC.peto, m); cabeza_viva(m); [viste(m, joyas, oreja, m, s) for s in (1, -1)]; [f(m, s) for f in (ojo_vivo, ceja) for s in (1, -1)]; cicatriz_viva(m); rayas(m); pelusa(m); bigotes_vivos(m)
+    for s in (1, -1): brazo(m, s, False); viste(m, 'armadura', brazal, m, s); viste(m, 'armadura', hombrera, m, s); viste(m, lambda n, c: 'pantalones' if n[:-1] in ('Canilla', 'Rodillera') else 'zapatos' if n[:-1] == 'Pie' else None, pierna, m, s)
+    viste(m, 'pantalones', cinto, m); viste(m, 'pantalones', colgados, m); melena_viva(m); PJ.sin_armadura(m, viste); viste(m, joyas, trenza_viva, m); cola_viva(m); viste(m, 'armadura', manta_viva, m); viste(m, 'casco', casco, m); viste(m, 'arma', arma, m); epico(m); legendario(m); efectos(m); m.extra = dict(fuego=furia_viva())
 
 LUCES_ = LUCES + ('Amor', 'Rabia', 'Agua', 'Sueno', 'Aureola', 'OroLuz')
 def luz(m, dirs=90, dist=.75, minimo=.34, gama=.85, tinte=(1.0, .94, .9)):
