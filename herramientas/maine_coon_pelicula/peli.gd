@@ -66,7 +66,8 @@ func _ready() -> void:
 		for x in OS.get_environment("MUESTRAS").split(","): muestras.append(float(x))
 	Red.sin_conexion = true
 	Vivo.activo = g.get("vivo", true)
-	if g.has("porte"): Vivo.portes = {"gato_maine_coon": float(g.porte)}
+	if g.has("porte"): Vivo.portes["gato_maine_coon"] = float(g.porte)
+	Vivo.hembras = g.get("hembras", g.get("sexo", "macho") == "hembra")   # la Maine Coon hembra, solo si el guion la pide
 	Red.nombre = "Rober"
 	var pr := Progresion.nueva(g.get("raza", "gato_maine_coon"))
 	pr.nivel = int(g.get("nivel", 40))

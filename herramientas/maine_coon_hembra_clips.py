@@ -24,7 +24,9 @@ def reves(Q, eje, d, filo=None, ug=0.0, w='R', polo=(.9, -.4, -.7)):
     if filo is not None: g = np.array(filo, float); g = uni(g - b*np.dot(g, b)); f0 = f; an = math.degrees(math.atan2(np.dot(cruz(f0, g), b), np.dot(f0, g))); an = -an; r['rueda'] = an - 180*round(an/180)
     return r
 _espada = C.espada
-def espada(*a, **k): return {**_espada(*a, **k), 'arma': 0.0}
+def espada(*a, **k):
+    if k.get('u2') is None and 'ug' not in k: k.update(ug=-.10, uq=-.10)                 # con una sola mano la toma cerca del pomo: si no, el mango se mete en el pecho y en el brazo
+    return {**_espada(*a, **k), 'arma': 0.0}
 C.espada = espada
 def dos(Q, eje, filo=None, **k): return espada(Q, eje, filo, u2=-.115, ug=.105, **k)
 C.dos = dos
@@ -45,7 +47,7 @@ def p_idle(t):
     mas(p, cadera=(.008*s, .010*b - .004, 0), giro=(0, .8*s, -.6*s), torso=(-2.0*b + .6, .12*gi, .8*s), cabeza=(-1.0*b + 2.0*k, gi, 1.4*s2 - 5.0*k), respira=1.3*b - .22, mirada=(ml, 1.0*math.sin(TAU*t/T*2 + 1) + 2*k), parpadoD=.88*par + .25*len_ - .06*k, parpadoI=.88*par + .25*len_ - .08*k, parpB=(.35*len_, .35*len_), sonrie=(.15*len_, .15*len_), pupila=.45*k,
         manoI=(.004*s, .006*b, .010*s2, *[0]*14), manoD=mm(.005*s, .007*b, .004*s2), gola=.03*b, orejaI=(-3*k, 0, 14*campana(t, 1.25, .13) + 18*campana(t, 4.60, .12) - 30*k), orejaD=(-3*k, 2*k, 20*campana(t, 1.95, .13) - 10*k), cola=(3*b, 6*s, 30*math.sin(TAU*t/T*3 + .4)*(.35 + .65*campana(t, 3.1, .8))), nariz=-3*campana(t, 3.2, .12) - 3*campana(t, 3.5, .12)); return p
 T_GUA = C.T_GUA
-GUARDIA = dict(Q=(-.525, 1.035, -.010), eje=(-.74, .34, -.58), filo=(.4, .1, -.9), d=(.10, -.42, .80), polo=(1.0, -.15, -.65))
+GUARDIA = dict(Q=(-.552, .995, .006), eje=(-.716, .364, -.596), filo=(.4, .1, -.9), d=(.10, -.42, .80), polo=(1.2, -.33, -.77))
 ZARPA = lambda c=(.235, 1.150, .640), d=(-.20, .34, .92), n=(-.15, -.92, .35), ci=.16, **k: palma('D', c, d, n, ci, 'R', **{**dict(polo=(1.0, -.55, -.35), pulgar=.25), **k})
 def GU(**k):
     """En guardia: agazapada y de costado, la zarpa izquierda adelante midiendo la distancia y el mandoble listo atrás, donde el otro no lo ve venir."""
