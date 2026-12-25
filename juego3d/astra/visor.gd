@@ -6,7 +6,7 @@ var vp := SubViewport.new()
 var manual := 0.0
 var arrastre := false
 
-func preparar(raza: String, sexo: String, tam: Vector2, interactivo := true) -> void:
+func preparar(raza: String, sexo: String, tam: Vector2, interactivo := true, cara := {}) -> void:
 	custom_minimum_size = tam
 	size = tam
 	stretch = true
@@ -32,14 +32,14 @@ func preparar(raza: String, sexo: String, tam: Vector2, interactivo := true) -> 
 	relleno.light_color = Color("aacfff")
 	relleno.light_energy = 0.58
 	vp.add_child(relleno)
-	mostrar(raza, sexo)
+	mostrar(raza, sexo, cara)
 
-func mostrar(raza: String, sexo: String) -> void:
+func mostrar(raza: String, sexo: String, cara := {}) -> void:
 	var ruta := "res://arte3d/personajes/%s/quieto.glb" % Razas.carpeta(raza, sexo)
 	for n in pivote.get_children():
 		n.queue_free()
 	if Razas.Vivo.tiene(raza, sexo):
-		Razas.cargar_modelos(raza, pivote, sexo)
+		Razas.cargar_modelos(raza, pivote, sexo, cara)
 		pivote.rotation.y = -0.45
 		return
 	if not ResourceLoader.exists(ruta):

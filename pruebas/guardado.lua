@@ -12,7 +12,7 @@ local function copiar(x)
 end
 
 -- almacenamiento en memoria: guardado[coleccion][clave][usuario] = valor
-local guardado, avisos, escrituras = {}, {}, 0
+local guardado, avisos, escrituras, rpc = {}, {}, 0, {}
 local falla_escritura = false
 local function poner(c, k, u, v)
   guardado[c] = guardado[c] or {}
@@ -24,7 +24,7 @@ local function sacar(c, k, u)
 end
 package.loaded.nakama = {
   json_decode = function(x) return x end, json_encode = function(x) return x end, time = function() return 600000 end,
-  register_rpc = function() end, logger_error = error,
+  register_rpc = function(f, nombre) rpc[nombre] = f end, logger_error = error,
   logger_info = function(m) if os.getenv("VER") then print("info: " .. m) end end,
   logger_warn = function(m) avisos[#avisos + 1] = m if os.getenv("VER") then print("warn: " .. m) end end,
   file_read = function(path) return assert(catalogos[path], path) end,
@@ -257,6 +257,73 @@ for _, v in pairs(pv.stats) do suma = suma + v end
 revisar(suma == 0 and pv.puntos_stat == 11 and pv.stats.vida == nil and pv.stats.vitalidad == 0,
   "stats de antes: 11 puntos devueltos y las 6 nuevas en 0")
 revisar(pv.nivel == 12 and (pv.rangos.siames__rafaga_de_punos or 0) == 3, "stats de antes: conserva nivel y árbol")
+
+game.match_leave({}, D, tick, st, { sesion("rober") })
+
+-- 8) Los colores que eligió al crear su personaje: [pelaje, rayas, modelo de rayas, ojos]
+print("8) Colores del personaje")
+local function lista(t) return type(t) == "table" and table.concat(t, ",") or "nada" end
+local function crear(id, nombre, tonos)
+  return rpc.personaje_crear({ user_id = id }, { bando = "gatos", raza = "gato_maine_coon", sexo = "macho", nombre = nombre, tonos = tonos })
+end
+revisar(lista(crear("leo", "Leoncio", { 5, 1, 0, 8 }).tonos) == "5,1,0,8", "se guardan al crearlo")
+revisar(crear("sol", "Solcito", { 0, 0, 0, 0 }).tonos == nil and crear("luna", "Lunita").tonos == nil, "los de siempre no ocupan lugar")
+revisar(lista(rpc.personajes_lista({ user_id = "leo" }).ranuras[1].tonos) == "5,1,0,8", "salen en «Tus personajes»")
+revisar(lista(crear("malo", "Tramposo", { "x", -3, 64, 2.7, 1 / 0, 0 / 0, {}, 63, 0, 0 }).tonos) == "0,0,0,2,0,0,0,63", "lo que no es un número de 0 a 63 cuenta como 0")
+revisar(crear("malo2", "Tramposa", "hola").tonos == nil, "y si no es una lista, los de siempre")
+local larga = {}
+for i = 1, 40 do larga[i] = 1 end
+revisar(#crear("malo3", "Tramposin", larga).tonos == 16, "nunca más de 16 números, mande lo que mande")
+local estado
+D.broadcast_message = function(op, datos) if op == 10 then estado = datos end end
+nueva_partida()
+entrar(sesion("leo"))
+entrar(sesion("sol"))
+for _, j2 in pairs(st.jugadores) do j2.x, j2.y, j2.z = 0, 10, 0 end
+paso()
+local ve = {}
+for _, e in ipairs(estado) do ve[e.id] = e end
+revisar(lista(ve.leo.tonos) == "5,1,0,8" and ve.sol.tonos == nil, "los demás jugadores los reciben")
+st.jugadores.leo.progreso.exp = 5
+un_segundo()
+revisar(actual("leo").progreso.exp == 5 and lista(actual("leo").tonos) == "5,1,0,8", "siguen ahí después de guardar la partida")
+st = game.match_leave({}, D, tick, st, { sesion("leo") })
+revisar(lista(actual("leo").tonos) == "5,1,0,8" and lista(rpc.personaje_obtener({ user_id = "leo" }).tonos) == "5,1,0,8", "y al salir y volver a entrar")
+crear("leo", "Leoncito", { 1 })
+rpc.personaje_elegir({ user_id = "leo" }, { ranura = 1 })
+local dos = rpc.personajes_lista({ user_id = "leo" }).ranuras
+revisar(lista(dos[1].tonos) == "5,1,0,8" and lista(dos[2].tonos) == "1", "cada personaje con los suyos al cambiar de uno a otro")
+
+-- 9) La peluquería: cambiarse los colores y la cara de un personaje ya creado, pagando oro
+print("9) Peluquería")
+local precio = catalogos["datos/mercado.json"].peluqueria
+revisar(type(precio) == "number" and precio > 0, "el precio está en mercado.json: " .. tostring(precio) .. " de oro")
+poner("personajes", "actual", "rober", monje())
+local le_llega = {}
+D.broadcast_message = function(op, datos, para)
+  if op == 10 then estado = datos elseif para then le_llega[op] = datos end
+end
+nueva_partida()
+entrar(sesion("rober"))
+j = st.jugadores.rober
+j.x, j.y, j.z = 0, 10, 0
+local function pide(d) le_llega = {} paso({ { op_code = 53, sender = sesion("rober"), data = d } }) return le_llega[53] end
+j.oro = precio - 1
+local r = pide({ tonos = { 7, 1, 3, 8 }, ojos = 2, boca = 1 })
+revisar(r and r.ok == false and j.tonos == nil and j.oro == precio - 1 and le_llega[39] ~= nil, "sin oro suficiente no cambia nada, y le avisa")
+j.oro = precio + 7
+r = pide({ tonos = { 7, 1, 3, 8 }, ojos = 2, boca = 1 })
+revisar(r and r.ok and lista(r.tonos) == "7,1,3,8" and r.ojos == 2 and r.boca == 1 and j.oro == 7 and le_llega[38].oro == 7 and le_llega[38].ganado == -precio, "con oro: cobra " .. precio .. " y lo cambia")
+revisar(lista(estado[1].tonos) == "7,1,3,8" and estado[1].ojos == 2, "los demás lo ven al tiro")
+r = pide({ tonos = { 7, 1, 3, 8 }, ojos = 2, boca = 1 })
+revisar(r and r.ok and j.oro == 7, "si pide lo mismo que ya tiene no le cobra")
+un_segundo()
+revisar(lista(actual("rober").tonos) == "7,1,3,8" and actual("rober").ojos == 2 and actual("rober").oro == 7, "queda guardado en menos de 1 s")
+j.oro = precio * 2
+r = pide({ tonos = { "x", 900 }, ojos = 99, boca = -4 })
+revisar(r and r.ok and r.tonos == nil and r.ojos == 0 and r.boca == 0, "los números raros vuelven al de siempre")
+st = game.match_leave({}, D, tick, st, { sesion("rober") })
+D.broadcast_message = function() end
 
 print(ok_total and "GUARDADO OK" or "GUARDADO CON FALLAS")
 os.exit(ok_total and 0 or 1)

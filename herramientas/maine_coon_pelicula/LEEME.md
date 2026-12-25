@@ -32,4 +32,11 @@ Sirve para mostrar un arreglo del modelo o de la animación.
 
 `escenas_porte.py` y `monta_porte.py salida.mp4`: el Maine Coon al lado de los otros gatos, antes y ahora con la cámara del juego, por la puerta de la ciudad y con un jefe. En un guion, `"porte": 1.0` lo filma del tamaño de antes (Vivo.portes). `lamina_porte.py salida.jpg` arma la lámina.
 
+## Los colores (25-dic-2026)
+
+- `pantalla.gd` filma la pantalla de personalizar usándola de verdad: un dedo que va a cada botón y toca, con los mismos toques que manda el celular (`filma_pantalla.sh escena`). Así de paso se prueba que todo se pueda tocar. `["azar", 141]` deja fija la semilla para que «Al azar» saque siempre el mismo gato.
+- `escenas_tonos.py` escribe los guiones y `monta_tonos.py salida.mp4` los une. En `peli.gd`, `"tonos": [pelaje, rayas, modelo, ojos]` en el guion pinta al jugador, la orden `tonos` se los cambia en medio de la escena, y el último dato de `amigo` pinta a los demás.
+- `tonos.gd` saca muchas fotos de estudio en una sola hoja, con la luz del juego y sin fondo (PLAN = json, SALIDA = png). `lamina_tonos.py --planes` escribe los planes y `lamina_tonos.py salida.jpg` arma la lámina.
+- De espaldas y al sol: que corra hacia donde caen las sombras (en `lugar` 543, 275, `mira` 330 y `hora` .27). Contra el sol los colores del pelo se apagan.
+
 Las carpetas `casa_*` que usa cada Godot pesan 110 MB: dos alcanzan (`CASA=0` y `CASA=1`). Una por escena llenó el disco.

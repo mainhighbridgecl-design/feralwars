@@ -11,11 +11,13 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                            el modelo, juego3d/jugador/razas.gd); otro valor o sin sexo (personajes de antes) = macho.
                            {ojos, boca} (dic 2026): la cara elegida, números 0..OJOS_N-1 y 0..BOCAS_N-1 (Razas.OJOS /
                            Razas.BOCAS del cliente); otro valor o nada (personajes de antes) = 0, la cara de siempre.
+                           {tonos} (dic 2026): los colores elegidos, [pelaje, rayas, modelo de rayas, ojos] (P.tonos);
+                           sin tonos = los de siempre.
 - HASTA 3 PERSONAJES por cuenta (dic 2026): el activo sigue en "personajes"/"actual" (todo lo demás lo lee de ahí) y
   los otros en "personajes"/"ranuras" {activa = 1..3, otras = {["2"] = personaje, ...}}. Cada personaje tiene su
   "nombre" (3 a 16 letras, números o _; único: "nombres_personaje"/<nombre en minúsculas> del sistema). Los de antes
   sin nombre usan el usuario de la cuenta.
-- RPC "personajes_lista"   -> {activa, ranuras = [{nombre, bando, raza, sexo, ojos, boca, nivel} o {} vacía] x3}
+- RPC "personajes_lista"   -> {activa, ranuras = [{nombre, bando, raza, sexo, ojos, boca, tonos, nivel} o {} vacía] x3}
 - RPC "personaje_elegir"   {ranura} -> lo deja como activo (el que estaba pasa a su ranura)
 - RPC "personaje_borrar"   {ranura, nombre} -> lo borra para siempre (hay que escribir su nombre para confirmar)
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
@@ -44,6 +46,7 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                          (g sube con cada ataque básico: los demás animan el golpe)
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
                          (mo = montura en la que va, "" a pie; vu = va volando en ella)
+                         (tonos = sus colores; solo va si no son los de siempre)
                          OP_GOLPE   {atacante, objetivo, danio, vida, vm, habilidad, forzado, cu, sv}  (forzado: lo
                                     resolvió el servidor porque el que lo recibió no contestó a tiempo; cu: la parte
                                     que se llevó el Pastor que lo cubre; sv: Siete vidas lo dejó con 1)
@@ -194,6 +197,21 @@ local PARTY_MAX, GREMIO_MAX = 6, 50
 local OP_BG_COLA_ESTADO, OP_BG_LISTO, OP_BG_INICIO, OP_BG_ESTADO, OP_BG_FIN, OP_BG_MONEDAS, OP_BG_AVISO =
   30, 31, 32, 33, 34, 35, 36
 P.MAX_DERROTAS_MINUTO = 25
+
+-- Colores elegidos al crear el personaje (solo cambian el modelo): una lista de números en el orden de Vivo.RASGOS del
+-- cliente (pelaje, rayas, modelo de rayas, ojos). nil = los de siempre. El servidor no sabe cuántos hay de cada uno, así
+-- que sumar colores o rasgos en el juego no pide tocar esto: el cliente muestra el de siempre si no conoce el número.
+function P.tonos(t)
+  if type(t) ~= "table" then return nil end
+  local limpio, ultimo = {}, 0
+  for i = 1, 16 do                             -- lugar para rasgos que todavía no existen
+    limpio[i] = opcion(t[i], 64)
+    if limpio[i] > 0 then ultimo = i end
+  end
+  if ultimo == 0 then return nil end
+  for i = ultimo + 1, 16 do limpio[i] = nil end
+  return limpio
+end
 
 local TICKS = 10
 P.DANIO_MIN, P.DANIO_MAX = 60, 80            -- golpe a un cristal del Battleground
@@ -1016,7 +1034,7 @@ local function resumen(p, user_id)
   if not p then return {} end
   local nivel = (type(p.progreso) == "table" and tonumber(p.progreso.nivel)) or tonumber(p.nivel) or 1
   return { nombre = nombre_de(p, user_id), bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo),
-           ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), nivel = nivel }
+           ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), tonos = P.tonos(p.tonos), nivel = nivel }
 end
 
 -- Las RPC van en una tabla y no como locales sueltos: Lua permite 200 locales en el bloque principal y este
@@ -1101,7 +1119,8 @@ function RPC.personaje_crear(context, payload)
   end
   if not libre then error("Ya tienes " .. RANURAS_MAX .. " personajes: borra uno para crear otro.") end
   local p = { nombre = nombre, bando = bando, raza = raza, sexo = sexo_valido(datos.sexo),
-              ojos = opcion(datos.ojos, OJOS_N), boca = opcion(datos.boca, BOCAS_N), nivel = 1, progreso = progreso_nuevo() }
+              ojos = opcion(datos.ojos, OJOS_N), boca = opcion(datos.boca, BOCAS_N), tonos = P.tonos(datos.tonos),
+              nivel = 1, progreso = progreso_nuevo() }
   reservar_nombre(clave, nombre, id)
   if actual then                                 -- el que estaba activo pasa a su ranura
     actual.nombre = nombre_de(actual, id)
@@ -2267,6 +2286,27 @@ local function reiniciar_stats(dispatcher, j)
   mercado_aviso(dispatcher, j, "Reiniciaste tus atributos por " .. costo .. " de oro")
 end
 
+-- Peluquería: cambiar la cara y los colores de un personaje ya creado, a cambio de oro (mercado.json "peluqueria").
+-- El cliente pide P.OP_PELUQUERIA {tonos, ojos, boca} y recibe por ahí mismo {ok, tonos, ojos, boca} con lo que quedó;
+-- los demás lo ven en el OP_ESTADO siguiente. Si no cambió nada, no se cobra.
+P.OP_PELUQUERIA = 53
+function P.peluqueria(dispatcher, j, d)
+  local tonos, ojos, boca = P.tonos(d.tonos), opcion(d.ojos, OJOS_N), opcion(d.boca, BOCAS_N)
+  local costo = math.max(0, math.floor(tonumber(MERCADO.peluqueria) or 50))
+  local cambia = ojos ~= (j.ojos or 0) or boca ~= (j.boca or 0)
+    or table.concat(tonos or {}, ",") ~= table.concat(j.tonos or {}, ",")
+  local ok = not cambia or (j.oro or 0) >= costo
+  if not ok then
+    mercado_aviso(dispatcher, j, "No te alcanza el oro para la peluquería: cuesta " .. costo)
+  elseif cambia then
+    j.oro = (j.oro or 0) - costo
+    j.tonos, j.ojos, j.boca = tonos, ojos, boca
+    dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro, ganado = -costo }), { j.presencia })
+  end
+  dispatcher.broadcast_message(P.OP_PELUQUERIA, nk.json_encode({ ok = ok, tonos = j.tonos, ojos = j.ojos or 0,
+    boca = j.boca or 0 }), { j.presencia })
+end
+
 -- ------------------------------------------------------------------ refinado y cartas (Forja)
 
 -- Tramo de una pieza: el suyo (forja.json) o el de su nivel (equipo viejo y de batalla).
@@ -3028,7 +3068,7 @@ function RPC.admin_guardar(context, payload)
   local limpio, err = validar_progreso(pr, p.raza, { nivel = tonumber(pr.nivel) or 1, exp = tonumber(pr.exp) or 0 })
   if not limpio then error("el progreso no cuadra: " .. tostring(err)) end
   local nuevo = { bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo), nivel = limpio.nivel, progreso = limpio,
-                  ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N),
+                  ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), tonos = P.tonos(p.tonos),
                   x = tonumber(p.x), y = tonumber(p.y), z = tonumber(p.z),
                   oro = math.max(0, math.floor(tonumber(p.oro) or 0)),
                   monedas_bg = math.max(0, math.floor(tonumber(p.monedas_bg) or 0)),
@@ -3223,7 +3263,7 @@ local function senal(dispatcher, state, datos)
     local p = datos.personaje
     j.bando, j.raza, j.progreso = p.bando, p.raza, p.progreso
     j.sexo = sexo_valido(p.sexo)
-    j.ojos, j.boca = opcion(p.ojos, OJOS_N), opcion(p.boca, BOCAS_N)
+    j.ojos, j.boca, j.tonos = opcion(p.ojos, OJOS_N), opcion(p.boca, BOCAS_N), P.tonos(p.tonos)
     j.oro, j.monedas_bg, j.gremio = p.oro, p.monedas_bg, p.gremio
     if not state.bg and p.x and p.z then           -- la posición: se le guarda; se nota al volver a entrar
       if j.casa then j.casa = { x = p.x, y = p.y, z = p.z } end
@@ -3508,7 +3548,8 @@ function M.match_join(_, dispatcher, _, state, presences)
       end
       state.jugadores[pr.user_id] = {
         presencia = pr, nombre = (type(p.nombre) == "string" and p.nombre ~= "") and p.nombre or pr.username, bando = p.bando, raza = p.raza, progreso = progreso,
-        sexo = sexo_valido(p.sexo), ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), x = x, y = y, z = z, a = 0, m = false,
+        sexo = sexo_valido(p.sexo), ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), tonos = P.tonos(p.tonos),
+        x = x, y = y, z = z, a = 0, m = false,
         vida = 0, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
         oro = tonumber(p.oro) or 0, gremio = p.gremio,
         bendiciones = P.bendiciones.cargar(p.bendiciones, math.floor(nk.time()/1000)),
@@ -3542,7 +3583,7 @@ end
 valor_guardable = function(j)
   local c = j.casa or j                       -- en el Battleground se guarda la posición del mundo, no la de la arena
   return { nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = sexo_valido(j.sexo),
-           ojos = opcion(j.ojos, OJOS_N), boca = opcion(j.boca, BOCAS_N), nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
+           ojos = opcion(j.ojos, OJOS_N), boca = opcion(j.boca, BOCAS_N), tonos = P.tonos(j.tonos), nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
            monedas_bg = j.monedas_bg or 0, oro = j.oro or 0, gremio = j.gremio, historia = j.historia or 0,
     bendiciones = j.bendiciones }
 end
@@ -3770,6 +3811,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         exp_monstruo(state, yo, datos, dispatcher)
       elseif msg.op_code == OP_REINICIAR_STATS and not state.bg then
         reiniciar_stats(dispatcher, yo)
+      elseif msg.op_code == P.OP_PELUQUERIA and not state.bg then
+        P.peluqueria(dispatcher, yo, datos)
       elseif msg.op_code == P.OP_REFINAR and not state.bg then
         P.refinar(dispatcher, msg.sender.user_id, yo, datos)
       elseif msg.op_code == P.OP_SACAR_CARTA and not state.bg then
@@ -3866,7 +3909,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   local lista = {}
   for id, j in pairs(state.jugadores) do
     if j.x and not j.sede then
-      table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo, ojos = j.ojos or 0, boca = j.boca or 0,
+      table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo, ojos = j.ojos or 0, boca = j.boca or 0, tonos = j.tonos,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), vm = P.vm_de(j), ko = j.ko > 0,
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8, ma = j.ma or "",
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),

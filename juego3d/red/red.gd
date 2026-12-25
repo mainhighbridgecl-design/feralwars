@@ -118,7 +118,7 @@ var refresco := ""                     # token de refresco de Nakama (solo se gu
 var recordar := true                   # casilla "Recordar mi cuenta" (se guarda la última elección)
 var usuario_id := ""
 var nombre := ""
-var personaje := {}                    # {bando, raza, sexo, ojos, boca, nivel, x, y, z}  (sexo: "macho" o "hembra"; sin él, macho; ojos y boca: Razas.cara_de)
+var personaje := {}                    # {bando, raza, sexo, ojos, boca, tonos, nivel, x, y, z}  (sexo: "macho" o "hembra"; sin él, macho; ojos y boca: Razas.cara_de)
 var partida_id := ""
 var en_mundo := false
 var progreso: Progresion = null       # nivel, stats y habilidades del personaje en juego (va en personaje["progreso"])
@@ -363,11 +363,11 @@ func borrar_personaje(ranura: int, nombre_escrito: String) -> String:
 	return str(r["error"]) if r.has("error") else ""
 
 
-## cara: {"ojos": n, "boca": n} (Razas.cara_de; el servidor la vuelve a revisar).
+## cara: {"ojos": n, "boca": n, "tonos": [...]} (Razas.cara_de; el servidor la vuelve a revisar).
 func crear_personaje(bando: String, raza: String, nombre_pj := "", sexo := "macho", cara := {}) -> String:
 	var c := Razas.cara_de(cara)
 	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza, "nombre": nombre_pj,
-		"sexo": Razas.sexo_valido(sexo), "ojos": c["ojos"], "boca": c["boca"]})
+		"sexo": Razas.sexo_valido(sexo), "ojos": c["ojos"], "boca": c["boca"], "tonos": c["tonos"]})
 	if r.has("error"):
 		return str(r["error"])
 	personaje = r
@@ -434,7 +434,7 @@ func crear_personaje_local(bando: String, raza: String, sexo := "macho", cara :=
 	if not Razas.BANDOS.has(bando) or not raza in Razas.BANDOS[bando]:
 		return "La raza no es de ese bando."
 	var c := Razas.cara_de(cara)
-	personaje = {"bando": bando, "raza": raza, "sexo": Razas.sexo_valido(sexo), "ojos": c["ojos"], "boca": c["boca"], "nivel": 1}
+	personaje = {"bando": bando, "raza": raza, "sexo": Razas.sexo_valido(sexo), "ojos": c["ojos"], "boca": c["boca"], "tonos": c["tonos"], "nivel": 1}
 	nombre = NOMBRE_SIN_CONEXION
 	return guardar_personaje_local()
 

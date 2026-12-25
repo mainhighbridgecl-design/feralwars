@@ -47,11 +47,23 @@ static func _opcion(n, cuantas: int) -> int:
 	return i if i >= 0 and i < cuantas else 0
 
 
-## {"ojos": n, "boca": n} válido a partir de cualquier diccionario (personaje, estado del servidor); sin datos, 0 y 0.
+## Cómo es cada uno, a partir de cualquier diccionario (personaje, estado del servidor): {"ojos": n, "boca": n, "tonos": [n, n, n, n]}. Sin datos, todo en 0.
 static func cara_de(d) -> Dictionary:
 	if not d is Dictionary:
 		d = {}
-	return {"ojos": _opcion(d.get("ojos", 0), OJOS.size()), "boca": _opcion(d.get("boca", 0), BOCAS.size())}
+	return {"ojos": _opcion(d.get("ojos", 0), OJOS.size()), "boca": _opcion(d.get("boca", 0), BOCAS.size()), "tonos": tonos_de(d.get("tonos"))}
+
+
+## Los colores que eligió (dic 2026): [pelaje, color de las rayas, modelo de las rayas, ojos] (Vivo.RASGOS). Solo cambian cómo se ve, y solo en las razas que
+## ya tienen su modelo con esqueleto (Vivo.tonos). El servidor los guarda como números de 0 a TONOS_MAX: las opciones nuevas van al final de cada lista.
+const TONOS_MAX := 63
+
+
+static func tonos_de(t) -> Array:
+	var out := []
+	for i in Vivo.RASGOS.size():
+		out.append(_opcion(t[i] if t is Array and i < t.size() else 0, TONOS_MAX + 1))
+	return out
 
 
 static var _con_casco = null
