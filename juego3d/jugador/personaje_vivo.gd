@@ -232,12 +232,14 @@ static func cual(r: String, sexo := "macho") -> String:
 
 ## Lo que se puede elegir de esta raza ({} si todavía no se puede). Ver RASGOS.
 static func tonos(r: String, sexo := "macho") -> Dictionary:
-	if not tiene(r, sexo):
-		return {}
-	if not _tonos.has(r):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(CARPETA % r + "datos.json"))
-		_tonos[r] = d.get("tonos", {}) if d is Dictionary else {}
-	return _tonos[r]
+	return _de_elegir(cual(r, sexo)) if tiene(r, sexo) else {}
+
+
+static func _de_elegir(q: String) -> Dictionary:           # q: su carpeta. Ella todavía no trae colores para elegir: sin «tonos» en datos.json, {}
+	if not _tonos.has(q):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(CARPETA % q + "datos.json"))
+		_tonos[q] = d.get("tonos", {}) if d is Dictionary else {}
+	return _tonos[q]
 
 
 ## Lo arma como hijo de `padre` y devuelve los cinco cuadros vacíos que espera el resto del juego.
@@ -403,7 +405,7 @@ func pintar(t: Array, brilla := false) -> void:
 	cara["tonos"] = t
 	if brilla:
 		_flash = 0.75
-	var hay := tonos(raza)
+	var hay := _de_elegir(raza)
 	var q: Array[int] = [0, 0, 0, 0]
 	for i in RASGOS.size():
 		var n := int(t[i]) if i < t.size() else 0
