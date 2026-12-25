@@ -1,0 +1,1374 @@
+{
+ "hiena_punk": {
+  "nombre": "Hiena Punk",
+  "ficha": {
+   "nivel": 20,
+   "rango": "minijefe",
+   "velocidad": 3.1,
+   "alto": 2.35,
+   "radio": 0.6,
+   "alcance": 1.9,
+   "id": "hiena_punk",
+   "nombre": "Hiena Punk",
+   "agresivo": true,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.2,
+   "kit": "hiena_punk",
+   "impulso": 14.0,
+   "vida": 6080,
+   "ataque": 169,
+   "exp": 2500
+  },
+  "raiz": "Hiena",
+  "camina": 0.96,
+  "corre": 3.2,
+  "corre_desde": 1.9,
+  "respiro": [
+   0.4,
+   0.8
+  ],
+  "gestos": {
+   "Firma_el_muro": 2,
+   "Truco": 2,
+   "Globo": 2,
+   "Cruce": 1.5,
+   "Cresta_de_Pelusa": 1.5,
+   "Risa_triste": 1,
+   "Recicla": 2,
+   "Baila": 2.5
+  },
+  "sorpresa": [
+   "Te_vio",
+   1.0,
+   4.0
+  ],
+  "gana": [
+   "Victoria",
+   1.0,
+   8.0
+  ],
+  "quieto": [
+   "Guardia",
+   1.0
+  ],
+  "cadera": 0.682,
+  "con_efectos": [
+   "Aturdido",
+   "Bombardeo",
+   "Candadazo",
+   "Candado_al_tobillo",
+   "Carcajada",
+   "Cresta_de_Pelusa",
+   "Cruce",
+   "Derrape",
+   "Firma_el_muro",
+   "Firma_pegajosa",
+   "Globo",
+   "Globo_de_chicle",
+   "Hoyo_pintado",
+   "Impacto",
+   "Impacto_fuerte",
+   "Muerte",
+   "Obra_maestra",
+   "Palanca",
+   "Paseo",
+   "Patineta_suelta",
+   "Pintura_en_la_cara",
+   "Pogo",
+   "Raya_caliente",
+   "Recicla",
+   "Remolino",
+   "Risa_triste",
+   "Rompehuesos",
+   "Te_vio",
+   "Truco",
+   "Vaiven",
+   "Victoria"
+  ],
+  "ataques": {
+   "candadazo": {
+    "clip": "Candadazo",
+    "nombre": "Candadazo",
+    "golpes": [
+     {
+      "t": 1.003,
+      "mult": 0.8,
+      "forma": "zona",
+      "r": 0.8,
+      "estados": []
+     }
+    ],
+    "z": 2.1,
+    "de": 0,
+    "hasta": 3.0,
+    "peso": 4,
+    "espera": 2,
+    "corta": 2.17,
+    "esquiva": "Un paso al lado.",
+    "grupo": "basico",
+    "vida": 1.0,
+    "entra": 1.2,
+    "ritmos": [
+     [
+      0.0,
+      1.003
+     ],
+     [
+      0.883,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.264,
+      "golpe": 0,
+      "s": 0.74,
+      "va": [
+       0.264,
+       0.963
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.17,
+    "sin_mando": 0.0,
+    "total": 0.8
+   },
+   "vaiven": {
+    "clip": "Vaiven",
+    "nombre": "Vaivén",
+    "golpes": [
+     {
+      "t": 1.333,
+      "mult": 0.5,
+      "forma": "propio",
+      "r": 3.2,
+      "estados": [],
+      "hueco": 1.4
+     },
+     {
+      "t": 2.0,
+      "mult": 0.5,
+      "forma": "propio",
+      "r": 3.2,
+      "estados": [],
+      "hueco": 1.4
+     }
+    ],
+    "z": 2.0,
+    "de": 1.6,
+    "hasta": 3.4,
+    "peso": 2.2,
+    "espera": 8,
+    "corta": 3.2,
+    "esquiva": "Pégate a ella: la cadena pega solo de lejos.",
+    "vida": 1.0,
+    "entra": 0.2,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.213,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.096,
+      "golpe": 0,
+      "s": 1.24,
+      "va": [
+       0.096,
+       1.293
+      ]
+     }
+    ],
+    "aviso": 1.33,
+    "dura": 3.2,
+    "sin_mando": 0.0,
+    "total": 1.0
+   },
+   "rompehuesos": {
+    "clip": "Rompehuesos",
+    "nombre": "Rompehuesos",
+    "golpes": [
+     {
+      "t": 1.003,
+      "mult": 1.2,
+      "forma": "zona",
+      "r": 0.9,
+      "estados": [
+       {
+        "tipo": "marcado",
+        "s": 4,
+        "valor": 20
+       }
+      ]
+     }
+    ],
+    "z": 1.3,
+    "de": 0,
+    "hasta": 1.9,
+    "peso": 2.0,
+    "espera": 10,
+    "corta": 2.67,
+    "esquiva": "Retrocede cuando abre la boca.",
+    "vida": 1.0,
+    "entra": 1.2,
+    "ritmos": [
+     [
+      0.0,
+      1.003
+     ],
+     [
+      0.883,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.231,
+      "golpe": 0,
+      "s": 0.77,
+      "va": [
+       0.231,
+       0.963
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.67,
+    "sin_mando": 0.0,
+    "total": 1.2
+   },
+   "pintura": {
+    "clip": "Pintura_en_la_cara",
+    "nombre": "Pintura en la cara",
+    "golpes": [
+     {
+      "t": 1.003,
+      "mult": 0.2,
+      "forma": "propio",
+      "r": 2.3,
+      "estados": [
+       {
+        "tipo": "cegado",
+        "s": 3,
+        "valor": 40
+       }
+      ]
+     }
+    ],
+    "z": 1.95,
+    "de": 0,
+    "hasta": 2.35,
+    "peso": 1.6,
+    "espera": 11,
+    "corta": 2.67,
+    "esquiva": "Ponte a su costado.",
+    "vida": 1.0,
+    "entra": 0.2,
+    "cono": 50,
+    "estira": 1.4,
+    "piezas": [
+     "Fx"
+    ],
+    "lata": "morado",
+    "ritmos": [
+     [
+      0.0,
+      1.003
+     ],
+     [
+      0.883,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.064,
+      "golpe": 0,
+      "s": 0.94,
+      "va": [
+       0.064,
+       0.963
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.67,
+    "sin_mando": 0.0,
+    "total": 0.2
+   },
+   "firma": {
+    "clip": "Firma_pegajosa",
+    "nombre": "Firma pegajosa",
+    "golpes": [
+     {
+      "t": 1.333,
+      "mult": 0.2,
+      "forma": "zona",
+      "r": 1.6,
+      "estados": [
+       {
+        "tipo": "frenado",
+        "s": 2,
+        "valor": 45
+       }
+      ]
+     }
+    ],
+    "z": 2.35,
+    "de": 1.0,
+    "hasta": 5.0,
+    "peso": 1.8,
+    "espera": 12,
+    "corta": 3.3,
+    "esquiva": "Sal del charco amarillo.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "deja": {
+     "s": 4,
+     "r": 1.6,
+     "cada": 0.5,
+     "freno": 45,
+     "color": "pintura"
+    },
+    "lata": "limon",
+    "estira": 2.6,
+    "piezas": [
+     "Fx"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.213,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.33,
+      "golpe": 0,
+      "s": 1.0,
+      "va": [
+       0.33,
+       1.293
+      ]
+     }
+    ],
+    "aviso": 1.33,
+    "dura": 3.3,
+    "sin_mando": 0.0,
+    "total": 0.2
+   },
+   "raya": {
+    "clip": "Raya_caliente",
+    "nombre": "Raya caliente",
+    "golpes": [
+     {
+      "t": 1.333,
+      "mult": 0.5,
+      "forma": "franja",
+      "r": 0.9,
+      "estados": [
+       {
+        "tipo": "quemado",
+        "s": 3,
+        "valor": 0.6
+       }
+      ],
+      "largo": 6.0,
+      "ancho": 0.9
+     }
+    ],
+    "z": 2.75,
+    "de": 1.0,
+    "hasta": 5.5,
+    "peso": 2.0,
+    "espera": 14,
+    "corta": 3.2,
+    "esquiva": "Cruza la raya antes de que raspe la cadena.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "deja": {
+     "s": 3,
+     "ancho": 0.9,
+     "cada": 0.5,
+     "quema": 0.6,
+     "largo": 6.0,
+     "color": "fuego"
+    },
+    "lata": "rojo",
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.213,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.563,
+      "golpe": 0,
+      "s": 0.77,
+      "va": [
+       0.563,
+       1.293
+      ]
+     }
+    ],
+    "aviso": 1.33,
+    "dura": 3.2,
+    "sin_mando": 0.0,
+    "total": 0.5
+   },
+   "paseo": {
+    "clip": "Paseo",
+    "nombre": "Te saca a pasear",
+    "golpes": [
+     {
+      "t": 1.023,
+      "mult": 0.5,
+      "forma": "zona",
+      "r": 0.6,
+      "estados": []
+     }
+    ],
+    "z": 2.9,
+    "de": 1.8,
+    "hasta": 5.0,
+    "peso": 1.6,
+    "espera": 16,
+    "corta": 3.29,
+    "esquiva": "Un paso al lado cuando la lanza.",
+    "vida": 1.0,
+    "entra": 0.4,
+    "estira": 1.6,
+    "piezas": [
+     "Eslabon",
+     "Candado"
+    ],
+    "camino": 7.5,
+    "ritmos": [
+     [
+      0.0,
+      1.003
+     ],
+     [
+      0.883,
+      1.0
+     ],
+     [
+      1.043,
+      1.6
+     ],
+     [
+      2.97,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.331,
+      "golpe": 0,
+      "s": 0.67,
+      "va": [
+       0.331,
+       0.963
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.56,
+    "sin_mando": 1.24,
+    "total": 0.5,
+    "agarre": {
+     "t": 1.003,
+     "hasta": 2.97,
+     "estado": "derribado",
+     "r": 0.6,
+     "s": 1.24,
+     "claves": [
+      [
+       1.003,
+       -0.0,
+       0.473,
+       2.962,
+       -0.005,
+       0.991,
+       -0.043,
+       -0.124
+      ],
+      [
+       1.096,
+       -0.0,
+       0.437,
+       2.998,
+       -0.005,
+       0.991,
+       -0.043,
+       -0.124
+      ],
+      [
+       1.213,
+       -0.0,
+       0.459,
+       2.976,
+       -0.005,
+       0.991,
+       -0.043,
+       -0.124
+      ],
+      [
+       1.33,
+       -0.0,
+       0.47,
+       2.965,
+       -0.005,
+       0.991,
+       -0.043,
+       -0.124
+      ],
+      [
+       1.447,
+       -0.0,
+       0.474,
+       2.961,
+       -0.005,
+       0.991,
+       -0.043,
+       -0.124
+      ],
+      [
+       1.565,
+       -0.0,
+       0.475,
+       2.96,
+       -0.005,
+       0.991,
+       -0.043,
+       -0.124
+      ],
+      [
+       1.682,
+       -0.0,
+       0.471,
+       2.96,
+       -0.006,
+       0.991,
+       -0.04,
+       -0.124
+      ],
+      [
+       1.799,
+       -0.0,
+       0.26,
+       2.935,
+       -0.021,
+       0.984,
+       0.126,
+       -0.123
+      ],
+      [
+       1.916,
+       -0.005,
+       0.161,
+       2.915,
+       0.023,
+       0.947,
+       0.263,
+       -0.183
+      ],
+      [
+       2.033,
+       -0.002,
+       0.158,
+       2.91,
+       -0.015,
+       0.949,
+       0.281,
+       -0.142
+      ],
+      [
+       2.15,
+       0.007,
+       0.119,
+       2.902,
+       -0.101,
+       0.944,
+       0.311,
+       -0.05
+      ],
+      [
+       2.267,
+       -0.007,
+       0.201,
+       2.919,
+       0.055,
+       0.943,
+       0.246,
+       -0.217
+      ],
+      [
+       2.384,
+       0.01,
+       0.107,
+       2.9,
+       -0.129,
+       0.939,
+       0.318,
+       -0.019
+      ],
+      [
+       2.502,
+       -0.006,
+       0.184,
+       2.917,
+       0.038,
+       0.946,
+       0.255,
+       -0.198
+      ],
+      [
+       2.619,
+       0.003,
+       0.133,
+       2.905,
+       -0.068,
+       0.947,
+       0.301,
+       -0.084
+      ],
+      [
+       2.736,
+       -0.016,
+       0.104,
+       3.18,
+       -0.136,
+       0.938,
+       0.32,
+       -0.011
+      ],
+      [
+       2.853,
+       0.043,
+       0.104,
+       4.692,
+       -0.136,
+       0.938,
+       0.32,
+       -0.011
+      ],
+      [
+       2.97,
+       0.323,
+       0.104,
+       5.632,
+       -0.136,
+       0.938,
+       0.32,
+       -0.011
+      ]
+     ]
+    }
+   },
+   "tobillo": {
+    "clip": "Candado_al_tobillo",
+    "nombre": "Candado al tobillo",
+    "golpes": [
+     {
+      "t": 1.003,
+      "mult": 0.4,
+      "forma": "franja",
+      "r": 0.6,
+      "estados": [
+       {
+        "tipo": "enredado",
+        "s": 1.2,
+        "valor": 0
+       }
+      ],
+      "largo": 6.0,
+      "ancho": 0.6,
+      "salta": 1
+     }
+    ],
+    "z": 2.8,
+    "de": 2.0,
+    "hasta": 6.0,
+    "peso": 1.8,
+    "espera": 13,
+    "corta": 2.87,
+    "esquiva": "Sáltalo: viene a ras de piso.",
+    "vida": 1.0,
+    "entra": 0.4,
+    "estira": 2.4,
+    "piezas": [
+     "Eslabon",
+     "Candado"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.003
+     ],
+     [
+      0.883,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.331,
+      "golpe": 0,
+      "s": 0.67,
+      "va": [
+       0.331,
+       0.963
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 2.87,
+    "sin_mando": 0.0,
+    "total": 0.4
+   },
+   "palanca": {
+    "clip": "Palanca",
+    "nombre": "Palanca",
+    "golpes": [
+     {
+      "t": 1.003,
+      "mult": 0.8,
+      "forma": "zona",
+      "r": 0.9,
+      "estados": [
+       {
+        "tipo": "elevado",
+        "s": 1.0,
+        "valor": 1.8
+       }
+      ]
+     }
+    ],
+    "z": 1.28,
+    "de": 0,
+    "hasta": 1.8,
+    "peso": 1.8,
+    "espera": 12,
+    "corta": 3.07,
+    "esquiva": "Aléjate de la punta de la patineta.",
+    "vida": 1.0,
+    "entra": 1.2,
+    "ritmos": [
+     [
+      0.0,
+      1.003
+     ],
+     [
+      0.883,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.231,
+      "golpe": 0,
+      "s": 0.77,
+      "va": [
+       0.231,
+       0.963
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 3.07,
+    "sin_mando": 1.0,
+    "total": 0.8
+   },
+   "patineta": {
+    "clip": "Patineta_suelta",
+    "nombre": "Patineta suelta",
+    "golpes": [
+     {
+      "t": 1.003,
+      "mult": 0.6,
+      "forma": "franja",
+      "r": 0.6,
+      "estados": [
+       {
+        "tipo": "derribado",
+        "s": 0.8,
+        "valor": 0
+       }
+      ],
+      "largo": 8.0,
+      "ancho": 0.6,
+      "salta": 1
+     },
+     {
+      "t": 2.337,
+      "mult": 0.6,
+      "forma": "franja",
+      "r": 0.6,
+      "estados": [],
+      "largo": 8.0,
+      "ancho": 0.6,
+      "salta": 1,
+      "reapunta": 1
+     }
+    ],
+    "z": 3.1,
+    "de": 2.4,
+    "hasta": 8.0,
+    "peso": 2.2,
+    "espera": 10,
+    "corta": 3.37,
+    "esquiva": "Sáltala, y ojo que vuelve.",
+    "vida": 1.0,
+    "entra": 0.4,
+    "estira": 2.6,
+    "piezas": [
+     "Patineta"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.003
+     ],
+     [
+      0.883,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.331,
+      "golpe": 0,
+      "s": 0.67,
+      "va": [
+       0.331,
+       0.963
+      ]
+     },
+     {
+      "t": 1.667,
+      "golpe": 1,
+      "s": 0.67,
+      "va": [
+       1.667,
+       2.297
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 3.37,
+    "sin_mando": 0.8,
+    "total": 1.2
+   },
+   "derrape": {
+    "clip": "Derrape",
+    "nombre": "Derrape",
+    "golpes": [
+     {
+      "t": 1.333,
+      "mult": 0.7,
+      "forma": "franja",
+      "r": 1.0,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.35,
+        "valor": 3
+       }
+      ],
+      "largo": 6.0,
+      "ancho": 1.0
+     }
+    ],
+    "z": 4.2,
+    "de": 3.4,
+    "hasta": 7.0,
+    "peso": 2.2,
+    "espera": 11,
+    "corta": 3.4,
+    "esquiva": "Sal de la franja.",
+    "vida": 1.0,
+    "entra": 2.0,
+    "camino": 5.0,
+    "abierto": [
+     1.6,
+     2.3
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.213,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.53,
+      "golpe": 0,
+      "s": 0.8,
+      "va": [
+       0.53,
+       1.293
+      ]
+     }
+    ],
+    "aviso": 1.33,
+    "dura": 3.4,
+    "sin_mando": 0.0,
+    "total": 0.7
+   },
+   "hoyo": {
+    "clip": "Hoyo_pintado",
+    "nombre": "Hoyo pintado",
+    "golpes": [
+     {
+      "t": 2.297,
+      "mult": 1.3,
+      "forma": "zona",
+      "r": 1.2,
+      "estados": []
+     }
+    ],
+    "z": 2.9,
+    "de": 2.5,
+    "hasta": 8.0,
+    "peso": 1.8,
+    "espera": 15,
+    "corta": 4.23,
+    "esquiva": "Camina cuando el piso se ponga negro.",
+    "vida": 1.0,
+    "entra": 5.0,
+    "oculto": [
+     0.98,
+     2.23
+    ],
+    "si_falla": {
+     "t": 3.08,
+     "s": 1.0
+    },
+    "lata": "negro",
+    "ritmos": [
+     [
+      0.0,
+      0.999
+     ],
+     [
+      2.177,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 1.428,
+      "golpe": 0,
+      "s": 0.87,
+      "va": [
+       1.03,
+       1.63
+      ],
+      "sigue": 1
+     }
+    ],
+    "aviso": 2.3,
+    "dura": 4.23,
+    "sin_mando": 0.0,
+    "total": 1.3
+   },
+   "carcajada": {
+    "clip": "Carcajada",
+    "nombre": "Carcajada",
+    "golpes": [
+     {
+      "t": 1.667,
+      "mult": 0.3,
+      "forma": "propio",
+      "r": 3.0,
+      "estados": [
+       {
+        "tipo": "aterrorizado",
+        "s": 0.9,
+        "valor": 2.4
+       }
+      ]
+     }
+    ],
+    "z": 1.4,
+    "de": 0,
+    "hasta": 3.4,
+    "peso": 1.3,
+    "espera": 16,
+    "corta": 3.6,
+    "esquiva": "Ponte a su espalda.",
+    "vida": 1.0,
+    "entra": 0.2,
+    "cono": 240,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.547,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.497,
+      "golpe": 0,
+      "s": 1.17,
+      "va": [
+       0.497,
+       1.627
+      ]
+     }
+    ],
+    "aviso": 1.67,
+    "dura": 3.6,
+    "sin_mando": 0.9,
+    "total": 0.3
+   },
+   "bombardeo": {
+    "clip": "Bombardeo",
+    "nombre": "Bombardeo de Pelusa",
+    "golpes": [
+     {
+      "t": 1.003,
+      "mult": 0.35,
+      "forma": "zona",
+      "r": 0.9,
+      "estados": []
+     },
+     {
+      "t": 1.67,
+      "mult": 0.35,
+      "forma": "zona",
+      "r": 0.9,
+      "estados": [],
+      "reapunta": 1
+     },
+     {
+      "t": 2.337,
+      "mult": 0.35,
+      "forma": "zona",
+      "r": 0.9,
+      "estados": [],
+      "reapunta": 1
+     }
+    ],
+    "z": 2.7,
+    "de": 2.0,
+    "hasta": 8.0,
+    "peso": 1.8,
+    "espera": 13,
+    "corta": 3.27,
+    "esquiva": "No pares de caminar.",
+    "vida": 1.0,
+    "entra": 0.1,
+    "estira": 2.6,
+    "piezas": [
+     "Fx",
+     "Pelusa"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.003
+     ],
+     [
+      0.883,
+      1.0
+     ],
+     [
+      1.03,
+      0.82
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.231,
+      "golpe": 0,
+      "s": 0.77,
+      "va": [
+       0.231,
+       0.963
+      ]
+     },
+     {
+      "t": 1.039,
+      "golpe": 1,
+      "s": 0.77,
+      "va": [
+       1.039,
+       1.63
+      ]
+     },
+     {
+      "t": 1.706,
+      "golpe": 2,
+      "s": 0.77,
+      "va": [
+       1.706,
+       2.297
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 3.76,
+    "sin_mando": 0.0,
+    "total": 1.05
+   },
+   "remolino": {
+    "clip": "Remolino",
+    "nombre": "Remolino de cadena",
+    "golpes": [
+     {
+      "t": 1.333,
+      "mult": 0.35,
+      "forma": "propio",
+      "r": 2.2,
+      "estados": []
+     },
+     {
+      "t": 1.667,
+      "mult": 0.35,
+      "forma": "propio",
+      "r": 2.2,
+      "estados": []
+     },
+     {
+      "t": 2.0,
+      "mult": 0.35,
+      "forma": "propio",
+      "r": 2.2,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.35,
+        "valor": 1.5
+       }
+      ]
+     }
+    ],
+    "z": 1.6,
+    "de": 0,
+    "hasta": 2.4,
+    "peso": 5,
+    "espera": 10,
+    "corta": 3.2,
+    "esquiva": "Sal del círculo.",
+    "vida": 1.0,
+    "entra": 0.2,
+    "cuando": "rodeada",
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.213,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.43,
+      "golpe": 0,
+      "s": 0.9,
+      "va": [
+       0.43,
+       1.293
+      ]
+     }
+    ],
+    "aviso": 1.33,
+    "dura": 3.2,
+    "sin_mando": 0.0,
+    "total": 1.05
+   },
+   "globo": {
+    "clip": "Globo_de_chicle",
+    "nombre": "Globo de chicle",
+    "golpes": [
+     {
+      "t": 2.297,
+      "mult": 0.4,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": [
+       {
+        "tipo": "debilitado",
+        "s": 4,
+        "valor": 30
+       }
+      ]
+     }
+    ],
+    "z": 2.8,
+    "de": 2.0,
+    "hasta": 6.0,
+    "peso": 1.6,
+    "espera": 14,
+    "corta": 3.63,
+    "esquiva": "Reviéntalo de lejos: te sigue lento.",
+    "vida": 1.0,
+    "entra": 0.2,
+    "persigue": {
+     "t": 1.05,
+     "velocidad": 1.6,
+     "s": 7.0
+    },
+    "ritmos": [
+     [
+      0.0,
+      0.999
+     ],
+     [
+      2.177,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 1.495,
+      "golpe": 0,
+      "s": 0.8,
+      "va": [
+       1.495,
+       2.257
+      ]
+     }
+    ],
+    "aviso": 2.3,
+    "dura": 3.63,
+    "sin_mando": 0.0,
+    "total": 0.4
+   },
+   "obra": {
+    "clip": "Obra_maestra",
+    "nombre": "Obra maestra",
+    "golpes": [
+     {
+      "t": 5.203,
+      "mult": 1.4,
+      "forma": "propio",
+      "r": 4.8,
+      "estados": [
+       {
+        "tipo": "quemado",
+        "s": 3,
+        "valor": 0.5
+       }
+      ],
+      "seguros": [
+       [
+        -2.02,
+        -0.77,
+        1.13
+       ],
+       [
+        2.02,
+        -0.77,
+        1.13
+       ]
+      ]
+     }
+    ],
+    "z": 1.0,
+    "de": 0,
+    "hasta": 5.0,
+    "peso": 6,
+    "espera": 40,
+    "corta": 8.67,
+    "esquiva": "Métete en un ojo del dibujo: es lo único que no arde.",
+    "vida": 0.35,
+    "entra": 0.2,
+    "abierto": [
+     5.67,
+     8.67
+    ],
+    "lata": "rojo",
+    "ritmos": [
+     [
+      0.0,
+      1.001
+     ],
+     [
+      5.083,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.02,
+      "golpe": 0,
+      "s": 5.18,
+      "va": [
+       3.432,
+       5.163
+      ]
+     }
+    ],
+    "aviso": 5.2,
+    "dura": 8.67,
+    "sin_mando": 0.0,
+    "total": 1.4
+   },
+   "pogo": {
+    "clip": "Pogo",
+    "nombre": "Pogo",
+    "z": 1.0,
+    "de": 0,
+    "hasta": 8.0,
+    "peso": 1.4,
+    "espera": 24,
+    "aviso": 1.333,
+    "corta": 3.6,
+    "esquiva": "Tres golpes le cortan el baile.",
+    "vida": 0.7,
+    "entra": 0,
+    "canta": {
+     "desde": 0.0,
+     "hasta": 2.6667,
+     "corta_con": 3,
+     "da": {
+      "estado": "acelerada",
+      "s": 6,
+      "valor": 25
+     }
+    },
+    "golpes": [],
+    "fijas": [],
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ]
+    ],
+    "dura": 3.6,
+    "total": 0,
+    "sin_mando": 0
+   }
+  },
+  "aparte": {}
+ }
+}

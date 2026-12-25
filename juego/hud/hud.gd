@@ -320,6 +320,7 @@ const TECLAS_MENU := {
 	KEY_I: 2,    # equipo e inventario
 	KEY_U: 4,    # forja
 	KEY_N: 7,    # monturas
+	KEY_P: 8,    # mascotas
 	KEY_L: 6,    # mercado
 	KEY_B: 5,    # batalla
 	KEY_O: 3,    # opciones
@@ -327,7 +328,7 @@ const TECLAS_MENU := {
 var _mouse_antes_panel := Input.MOUSE_MODE_VISIBLE
 
 
-## M: abre / cierra el mapa completo. C, K, I, U, N, L, B, O: el menú del personaje en esa pestaña.
+## M: abre / cierra el mapa completo. C, K, I, U, N, P, L, B, O: el menú del personaje en esa pestaña.
 ## (No mientras se escribe en el chat.)
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and TECLAS_MENU.has(event.physical_keycode):

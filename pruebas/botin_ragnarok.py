@@ -12,7 +12,7 @@ from reparto_botin import literal  # noqa: E402
 
 if __name__ == '__main__':
     raiz = Path('juego/datos')
-    nombres = 'aventura battleground campamentos equipo forja habilidades mercado monstruos mundo/indice'.split()
+    nombres = 'aventura battleground campamentos equipo forja habilidades mascotas mercado monstruos mundo/indice'.split()
     nombres += [k for k in ['santuarios'] if (raiz / (k + '.json')).exists()]   # el servidor lo lee si existe en main
     datos = {(raiz / (k + '.json')).relative_to('juego').as_posix(): json.loads((raiz / (k + '.json')).read_text('utf8'))
              for k in nombres}

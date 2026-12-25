@@ -308,7 +308,9 @@ def simular(m, mr, clip, fps=30, sub=3):
     R = [Resortes(c) for c in C]; T = clip.T; N = max(2, int(round(T*fps))); dt = T/N/sub; bucle = clip.nombre.endswith('_loop'); H = {}; reloj = [0.0]; out = [[] for _ in C]
     def un(t, guarda):
         Q = [p(t) for p in PP]; resolver(C, Q, t)
-        for c, r, q in zip(C, R, Q): r.paso(dt, float(q['viento']), t); c.salto = {n: e[2] for n, e in r.y.items()}
+        for c, r, q in zip(C, R, Q):
+            r.paso(dt, float(q['viento']), t); c.salto = {n: e[2] for n, e in r.y.items()}
+            if getattr(c.m, 'final', None): c.m.final(c, q, t)          # lo que va montado en algo que cuelga (los aros en la cola)
         for e in Q[0]['estelas']: k = e['k']; f = lambda b: C[b[2] if len(b) > 2 else 0].espacio(b[0])[1](b[1]); H.setdefault(k, []).append((reloj[0], f(e['a']), f(e['b']))); H[k] = H[k][-90:]
         reloj[0] += dt
         if guarda: [o.append(_salida(c, q, t, H if c is C[0] else {}, reloj[0] - dt, C)) for o, c, q in zip(out, C, Q)]
@@ -325,7 +327,7 @@ def simular(m, mr, clip, fps=30, sub=3):
     return N/fps, out
 
 def _salida(c, q, t, H, reloj, C):
-    P, W, pos, S = c.P, c.W, c.pos, c.S; o = {}; k = float(q['aplasta']); r = c.Gp + c.Gr @ np.asarray(q['raiz'], float); ce = V(r[0], max(0.0, float(q['raiz'][1])), r[2]); sq = np.array([k**-.5, k, k**-.5]) if abs(k - 1) > 1e-3 else None
+    P, W, pos, S = c.P, c.W, c.pos, c.S; o = {}; k = float(q['aplasta']); r = c.Gp + c.Gr @ np.asarray(q['raiz'], float); ce = V(r[0], max(0.0, float(q['raiz'][1])), r[2]); an = min(k**-.5, getattr(c.m, 'ancho_max', 9.0)); sq = np.array([an, k, an]) if abs(k - 1) > 1e-3 else None
     for n, (pa, up) in c.m.salta.items():                       # lo que rebota
         y = c.salto.get(n, 0.0)
         if abs(y) > 1e-5 and q.get(c.m.dueno.get(n)) is None: d = c.W[pa] @ up*y; [pos.__setitem__(h, pos[h] + d) for h in c.m.familia[n]]

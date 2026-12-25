@@ -21187,6 +21187,23 @@
    "color": "#e8e0c8"
   },
   {
+   "id": "carta_hiena_punk",
+   "tipo": "carta",
+   "monstruo": "hiena_punk",
+   "nombre": "Carta de Hiena Punk",
+   "tramo": 2,
+   "nivel": 20,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "zapatos",
+   "efectos": {
+    "velocidad": 3,
+    "esquivar": 0.04
+   },
+   "texto": "Ruedas de patineta: +3% de velocidad de movimiento y esquivas el 4% de los golpes",
+   "color": "#9fd8ff"
+  },
+  {
    "id": "carta_salamandra_lava",
    "tipo": "carta",
    "monstruo": "salamandra_lava",

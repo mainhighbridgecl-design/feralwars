@@ -1,0 +1,685 @@
+{
+ "version": 1,
+ "reglas": {
+  "correa": 13,
+  "ve": 9,
+  "memoria": 6,
+  "control_jugador_cada": 8,
+  "control_jugador": 0.6,
+  "control_jefe": 0.5,
+  "tope_segundo": 1.6,
+  "ajenas": [
+   6,
+   5,
+   3,
+   1
+  ],
+  "lejos": 26
+ },
+ "mascotas": [
+  {
+   "id": "bastionte",
+   "nombre": "Bastionte",
+   "animal": "Rinoceronte bastión",
+   "rol": "Tanque",
+   "venta": "tienda",
+   "producto": "mascota_bastionte",
+   "color": "#b79bf0",
+   "texto": "Una fortaleza con cuatro patas, y con un vigía en la torre. Se pone adelante, provoca a los monstruos y recibe parte de los golpes que van para ti.",
+   "escala": 0.92,
+   "sitio": [
+    -0.3,
+    1.9
+   ],
+   "pasos": {
+    "caminar": 0.9,
+    "correr": 2.5,
+    "sprint": 4.4
+   },
+   "fisico": true,
+   "elemento": "naturaleza",
+   "cubre": 15,
+   "basico": {
+    "id": "cornada",
+    "nombre": "Cornada",
+    "texto": "Un lado y después el otro, sin espera.",
+    "pct": 5.5,
+    "max": 1.0
+   },
+   "habilidades": [
+    {
+     "id": "provocacion",
+     "nombre": "Provocación",
+     "texto": "Ruge, y los monstruos cercanos lo atacan a él.",
+     "pct": 2,
+     "espera": 14,
+     "radio": 6,
+     "max": 7,
+     "dura": 4.0,
+     "aguante": 35
+    },
+    {
+     "id": "pisoton",
+     "nombre": "Pisotón",
+     "texto": "Sacude el suelo y aturde a los que lo rodean.",
+     "pct": 15,
+     "espera": 12,
+     "radio": 2.3,
+     "max": 1.3,
+     "estados": [
+      {
+       "tipo": "aturdido",
+       "s": 0.8
+      }
+     ]
+    },
+    {
+     "id": "embestida",
+     "nombre": "Embestida",
+     "texto": "Corre en línea recta y los derriba.",
+     "pct": 27,
+     "espera": 15,
+     "radio": 1.5,
+     "min": 2.6,
+     "max": 7.5,
+     "estados": [
+      {
+       "tipo": "derribado",
+       "s": 0.9
+      }
+     ]
+    },
+    {
+     "id": "cuerno_barrido",
+     "nombre": "Barrido",
+     "texto": "Barre de lado a lado y los empuja.",
+     "pct": 17,
+     "espera": 9,
+     "radio": 1.5,
+     "max": 1.1,
+     "estados": [
+      {
+       "tipo": "empujado",
+       "s": 0.35,
+       "valor": 1.2
+      }
+     ]
+    },
+    {
+     "id": "cuerno_estocada",
+     "nombre": "Estocada",
+     "texto": "Una cornada directa.",
+     "pct": 22,
+     "espera": 7.5,
+     "max": 1.1,
+     "estados": [
+      {
+       "tipo": "debilitado",
+       "s": 3,
+       "valor": 15
+      }
+     ]
+    },
+    {
+     "id": "interceptar",
+     "nombre": "Interceptar",
+     "texto": "Si te pegan fuerte, se cruza y te cubre con un escudo.",
+     "pct": 14,
+     "espera": 18,
+     "radio": 1.4,
+     "max": 9,
+     "dura": 3.0,
+     "estados": [
+      {
+       "tipo": "empujado",
+       "s": 0.35,
+       "valor": 1.6
+      }
+     ],
+     "escudo": 7,
+     "si_golpe": 7
+    }
+   ],
+   "fuerte": {
+    "id": "escudo",
+    "nombre": "Muralla",
+    "texto": "Levanta su muralla: un escudo del 22 % de tu vida por 6 segundos, y provoca a todos.",
+    "pct": 0,
+    "radio": 6,
+    "max": 99,
+    "dura": 6.0,
+    "escudo": 22,
+    "carga_s": 40
+   }
+  },
+  {
+   "id": "lumisan",
+   "nombre": "Lumisán",
+   "animal": "Ajolote cantor",
+   "rol": "Sanador",
+   "venta": "tienda",
+   "producto": "mascota_lumisan",
+   "color": "#ff9ecb",
+   "texto": "Canta, y lo que canta te hace bien: vida, maná o velocidad para ti y hasta dos de tu grupo que estén en su círculo.",
+   "escala": 0.95,
+   "sitio": [
+    -0.9,
+    1.25
+   ],
+   "pasos": {
+    "volar": 2.2,
+    "sprint": 5.2
+   },
+   "quieto": "flotar",
+   "vuela": true,
+   "pegada": true,
+   "elemento": "agua",
+   "basico": {
+    "id": "chorrito",
+    "nombre": "Chorrito",
+    "texto": "Escupe un globo de agua, sin espera y sin dejar de cantar.",
+    "pct": 5.5,
+    "max": 6.5,
+    "elemento": "agua"
+   },
+   "habilidades": [
+    {
+     "id": "canto_verde",
+     "nombre": "Canto de Vida",
+     "texto": "Cura 5 % de la vida al empezar y 1 % más por segundo, 6 segundos.",
+     "pct": 0,
+     "espera": 18,
+     "radio": 4,
+     "max": 99,
+     "dura": 6.0,
+     "cura": 5,
+     "cura_s": 1,
+     "si_vida": 80
+    },
+    {
+     "id": "canto_azul",
+     "nombre": "Canto de Maná",
+     "texto": "Devuelve 2 % del maná por segundo, 6 segundos.",
+     "pct": 0,
+     "espera": 30,
+     "radio": 4,
+     "max": 99,
+     "dura": 6.0,
+     "mana_s": 2,
+     "si_mana": 70
+    },
+    {
+     "id": "canto_morado",
+     "nombre": "Canto del Viento",
+     "texto": "Los que están en el círculo se mueven 20 % más rápido, 6 segundos.",
+     "pct": 0,
+     "espera": 20,
+     "radio": 4,
+     "max": 99,
+     "dura": 6.0,
+     "velocidad": 20
+    },
+    {
+     "id": "coletazo",
+     "nombre": "Coletazo",
+     "texto": "Al que se le acerca lo aparta de un coletazo.",
+     "pct": 14,
+     "espera": 7,
+     "radio": 1.0,
+     "max": 0.9,
+     "estados": [
+      {
+       "tipo": "empujado",
+       "s": 0.4,
+       "valor": 1.6
+      }
+     ]
+    }
+   ],
+   "fuerte": {
+    "id": "manantial_arcano",
+    "nombre": "Gran canto",
+    "texto": "Cura 12 % de la vida de una vez, limpia los estados malos y sigue con el Canto de Vida.",
+    "pct": 0,
+    "radio": 6,
+    "max": 99,
+    "dura": 6.0,
+    "cura": 12,
+    "cura_s": 1,
+    "limpia": true,
+    "carga_s": 60
+   }
+  },
+  {
+   "id": "zarpamiel",
+   "nombre": "Zarpamiel",
+   "animal": "Tejón de la miel",
+   "rol": "Cuerpo a cuerpo",
+   "venta": "tienda",
+   "producto": "mascota_zarpamiel",
+   "color": "#ffb648",
+   "texto": "No le tiene miedo a nada. Mientras más pelea, más se le llena la franja de miel; cuando hierve, nadie lo para. Bufanda, su cobra, te cuida.",
+   "escala": 0.95,
+   "sitio": [
+    -0.2,
+    1.6
+   ],
+   "pasos": {
+    "caminar": 0.83,
+    "correr": 2.2,
+    "sprint": 3.9
+   },
+   "fisico": true,
+   "basico": {
+    "id": "aranazo",
+    "nombre": "Arañazo",
+    "texto": "Una mano y después la otra, sin espera.",
+    "pct": 9,
+    "max": 1.2
+   },
+   "habilidades": [
+    {
+     "id": "salto_zarpa",
+     "nombre": "Salto con garras",
+     "texto": "Salta, se cuelga, lo muele y lo manda lejos de una patada.",
+     "pct": {
+      "*": 8,
+      "9": 30
+     },
+     "espera": 11,
+     "min": 1.6,
+     "max": 6.0,
+     "estados": [
+      {
+       "tipo": "aturdido",
+       "s": 0.9,
+       "parte": 0
+      },
+      {
+       "tipo": "derribado",
+       "s": 0.9,
+       "parte": 9
+      }
+     ]
+    },
+    {
+     "id": "molinete",
+     "nombre": "Molinete",
+     "texto": "Gira con las garras afuera y les pega a todos.",
+     "pct": 14,
+     "espera": 10,
+     "radio": 1.75,
+     "max": 1.0,
+     "juntos": 2,
+     "estados": [
+      {
+       "tipo": "empujado",
+       "s": 0.35,
+       "valor": 1.2,
+       "parte": 2
+      }
+     ]
+    },
+    {
+     "id": "zarpazos",
+     "nombre": "Tres zarpazos",
+     "texto": "Izquierda, derecha y en cruz: el último lo deja pegando más despacio.",
+     "pct": {
+      "*": 13,
+      "2": 22
+     },
+     "espera": 7,
+     "max": 1.4,
+     "estados": [
+      {
+       "tipo": "debilitado",
+       "s": 4,
+       "valor": 15,
+       "parte": 2
+      }
+     ]
+    },
+    {
+     "id": "excavada",
+     "nombre": "Excavada",
+     "texto": "Se mete bajo tierra y sale justo debajo de él.",
+     "pct": 40,
+     "espera": 14,
+     "radio": 1.1,
+     "min": 1.2,
+     "max": 6.0,
+     "estados": [
+      {
+       "tipo": "elevado",
+       "s": 0.9,
+       "valor": 1.3
+      }
+     ]
+    }
+   ],
+   "fuerte": {
+    "id": "furia",
+    "nombre": "Furia",
+    "texto": "Hierve: diez zarpazos y un remate que los levanta a todos.",
+    "pct": {
+     "*": 10,
+     "99": 75
+    },
+    "max": 6.0,
+    "estados": [
+     {
+      "tipo": "elevado",
+      "s": 1.0,
+      "valor": 1.4,
+      "parte": 99
+     }
+    ],
+    "radio_parte": {
+     "99": 2.9
+    },
+    "carga_s": 35
+   }
+  },
+  {
+   "id": "cromante",
+   "nombre": "Cromante",
+   "animal": "Camaleón mago",
+   "rol": "Mago",
+   "venta": "tienda",
+   "producto": "mascota_cromante",
+   "color": "#8fe0c8",
+   "texto": "Nació sin color: cada elemento le presta el suyo. Mirándolo se sabe qué va a tirar. Con las tres gemas del sombrero encendidas suelta el prisma.",
+   "escala": 0.95,
+   "sitio": [
+    -1.35,
+    1.15
+   ],
+   "pasos": {
+    "caminar": 0.58,
+    "correr": 2.05,
+    "sprint": 3.6
+   },
+   "basico": {
+    "id": "escupo",
+    "nombre": "Escupo",
+    "texto": "Un globo de pintura, cada vez de otro color, sin espera.",
+    "pct": 11,
+    "max": 6.5
+   },
+   "habilidades": [
+    {
+     "id": "brasa",
+     "nombre": "Brasa",
+     "texto": "Una bola de fuego que estalla y los deja quemados.",
+     "pct": 44,
+     "espera": 9,
+     "radio": 1.5,
+     "max": 7.0,
+     "elemento": "fuego",
+     "estados": [
+      {
+       "tipo": "quemado",
+       "s": 3,
+       "valor": 18
+      }
+     ]
+    },
+    {
+     "id": "copo",
+     "nombre": "Copo",
+     "texto": "Un copo que pega al ir y al volver: el primero congela y el segundo los deja lentos.",
+     "pct": 22,
+     "espera": 11,
+     "radio": 1.1,
+     "min": 0.8,
+     "max": 7.0,
+     "elemento": "hielo",
+     "estados": [
+      {
+       "tipo": "congelado",
+       "s": 0.8,
+       "parte": 0
+      },
+      {
+       "tipo": "frenado",
+       "s": 2.5,
+       "valor": 40,
+       "parte": 1
+      }
+     ]
+    },
+    {
+     "id": "centella",
+     "nombre": "Centella",
+     "texto": "Un rayo que salta hasta a dos enemigos más.",
+     "pct": {
+      "0": 36,
+      "1": 24,
+      "2": 16
+     },
+     "espera": 10,
+     "max": 7.0,
+     "elemento": "electrico",
+     "estados": [
+      {
+       "tipo": "aturdido",
+       "s": 0.6,
+       "parte": 0
+      }
+     ]
+    },
+    {
+     "id": "lenguetazo",
+     "nombre": "Lengüetazo",
+     "texto": "Le roba el color con la lengua: pega 15 % menos por 4 segundos.",
+     "pct": 24,
+     "espera": 9,
+     "max": 3.6,
+     "estados": [
+      {
+       "tipo": "debilitado",
+       "s": 4,
+       "valor": 15
+      }
+     ]
+    }
+   ],
+   "fuerte": {
+    "id": "prisma",
+    "nombre": "Prisma",
+    "texto": "Los tres elementos en un solo rayo, y al final revienta.",
+    "pct": {
+     "*": 21,
+     "9": 105
+    },
+    "radio": 0.9,
+    "max": 8.0,
+    "estados": [
+     {
+      "tipo": "elevado",
+      "s": 0.9,
+      "valor": 1.2,
+      "parte": 9
+     }
+    ],
+    "radio_parte": {
+     "9": 2.7
+    },
+    "carga_s": 35
+   }
+  },
+  {
+   "id": "astarco",
+   "nombre": "Astarco y Saeta",
+   "animal": "Gran ciervo y garza arquera",
+   "rol": "Arquero",
+   "venta": "pase",
+   "producto": "",
+   "color": "#ffd873",
+   "texto": "Él lleva el nido en el lomo; ella dispara de pie sobre él, y sus dos polluelos miran. Cada ataque que acierta le sube la savia por las astas.",
+   "escala": 0.92,
+   "sitio": [
+    -0.4,
+    2.4
+   ],
+   "pasos": {
+    "caminar": 0.95,
+    "correr": 3.4,
+    "sprint": 7.4
+   },
+   "fisico": true,
+   "elemento": "naturaleza",
+   "basico": {
+    "id": "flecha",
+    "nombre": "Flecha",
+    "texto": "Una pluma tras otra, sin espera.",
+    "pct": 9.3,
+    "max": 8.0
+   },
+   "habilidades": [
+    {
+     "id": "coz",
+     "nombre": "Coz",
+     "texto": "Al que se le pone atrás lo despide con las dos patas.",
+     "pct": 24,
+     "espera": 10,
+     "max": 0.9,
+     "atras": true,
+     "estados": [
+      {
+       "tipo": "empujado",
+       "s": 0.4,
+       "valor": 2.5
+      }
+     ]
+    },
+    {
+     "id": "brinco",
+     "nombre": "Brinco",
+     "texto": "Si se le acercan, salta hacia atrás y ella dispara en el aire.",
+     "pct": 20,
+     "espera": 9,
+     "max": 1.1,
+     "estados": [
+      {
+       "tipo": "frenado",
+       "s": 1.5,
+       "valor": 35
+      }
+     ]
+    },
+    {
+     "id": "marca",
+     "nombre": "Marca",
+     "texto": "Lo deja marcado 6 segundos: recibe 8 % más de daño, también del tuyo.",
+     "pct": 11,
+     "espera": 14,
+     "max": 8.5,
+     "estados": [
+      {
+       "tipo": "marcado",
+       "s": 6,
+       "valor": 8
+      }
+     ]
+    },
+    {
+     "id": "lluvia",
+     "nombre": "Lluvia de plumas",
+     "texto": "Una sube y caen muchas en el círculo marcado.",
+     "pct": 6,
+     "espera": 12,
+     "radio": 0.95,
+     "min": 1.0,
+     "max": 8.0,
+     "estados": [
+      {
+       "tipo": "frenado",
+       "s": 1.2,
+       "valor": 30
+      }
+     ]
+    },
+    {
+     "id": "raices",
+     "nombre": "Raíces",
+     "texto": "La flecha pesada: donde da, una enredadera no lo deja caminar.",
+     "pct": {
+      "0": 31,
+      "1": 15
+     },
+     "espera": 13,
+     "min": 1.0,
+     "max": 8.5,
+     "elemento": "naturaleza",
+     "estados": [
+      {
+       "tipo": "enredado",
+       "s": 2.4,
+       "parte": 0
+      }
+     ]
+    },
+    {
+     "id": "abanico",
+     "nombre": "Abanico",
+     "texto": "Tres plumas en la misma cuerda, una para cada enemigo.",
+     "pct": 14,
+     "espera": 8,
+     "min": 0.8,
+     "max": 8.0
+    },
+    {
+     "id": "vuelo",
+     "nombre": "Vuelo rasante",
+     "texto": "Saeta les pasa por encima lanzando sus plumas.",
+     "pct": 6,
+     "espera": 16,
+     "radio": 0.6,
+     "min": 1.6,
+     "max": 7.0
+    },
+    {
+     "id": "embestida",
+     "nombre": "Embestida",
+     "texto": "Agacha las astas encendidas, corre y se lleva todo por delante.",
+     "pct": 42,
+     "espera": 17,
+     "radio": 1.5,
+     "min": 3.0,
+     "max": 8.0,
+     "estados": [
+      {
+       "tipo": "derribado",
+       "s": 1.0
+      }
+     ]
+    }
+   ],
+   "fuerte": {
+    "id": "primavera",
+    "nombre": "Primavera",
+    "texto": "Toda la fuerza del bosque en una sola flecha. Donde clava, se abre una flor gigante.",
+    "pct": {
+     "0": 30,
+     "99": 138
+    },
+    "radio": 0.8,
+    "max": 9.0,
+    "elemento": "naturaleza",
+    "estados": [
+     {
+      "tipo": "elevado",
+      "s": 1.0,
+      "valor": 1.3,
+      "parte": 99
+     }
+    ],
+    "radio_parte": {
+     "99": 2.8
+    },
+    "carga_s": 35
+   }
+  }
+ ]
+}

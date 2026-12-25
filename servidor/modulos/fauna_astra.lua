@@ -6,6 +6,7 @@
 --    Cada juego lo dibuja igual, contra el que lo maneja ("de"); el daño sigue siendo solo de ese jugador.
 --    Mientras dura, el monstruo no cambia de víctima: a los golpes de otros los sigue recién cuando termina. Si otro
 --    jugador lo aturde (o congela, derriba…) manda "corta": le corta el ataque y pasa a manejarlo él.
+-- 71 con m = true: lo pegó la mascota del jugador (mascotas.lua ya vio que se pueda); con p = true, además lo provoca (lo atrae hacia su dueño).
 -- El servidor arbitra vida y reaparición. El cliente designado simula el
 -- desplazamiento con la malla de colisiones de Godot y el ataque contra sí mismo.
 --
@@ -186,16 +187,24 @@ function F.crear(indice, extra, fichas, ticks, eventos)
       j.golpes_fauna = j.golpes_fauna+1
       local quita = math.min(f.hp, math.floor(d.dano))
       f.hp = f.hp - quita
-      f.foco, f.ultimo = t+ticks*3, t
-      if t >= (f.acto or 0) then pasar(f, id, t) end          -- en pleno ataque especial no cambia de víctima
-      local p = participante(f, id)
-      p.d = p.d + quita
-      if registrar_normal and rango_de(d.i) == "normal" then registrar_normal(j) end
-      f.primero = f.primero or id
+      f.ultimo = t
+      if not d.m or d.p then                                    -- los golpes de una mascota no le cambian la víctima, salvo que lo provoque
+        f.foco = t+ticks*3
+        if t >= (f.acto or 0) then pasar(f, id, t) end          -- en pleno ataque especial no cambia de víctima
+      end
+      if d.m and rango_de(d.i) ~= "normal" then
+        -- lo que quita una mascota ayuda a derrotar minijefes y jefes, pero no cuenta para sus premios (más daño, primer golpe, último golpe)
+      else
+        local p = participante(f, id)
+        p.d = p.d + quita
+        if registrar_normal and rango_de(d.i) == "normal" then registrar_normal(j) end
+        f.primero = f.primero or id
+        f.ultimo_jugador = id
+      end
       if f.hp == 0 then
         local tipo = puntos[d.i+1].tipo
         f.renace = t + tipos[tipo].reaparece*ticks
-        f.ultimo_golpe = id
+        f.ultimo_golpe = f.ultimo_jugador
         premiar(tipo,d.i,f.gen,F.repartir(rango_de(d.i), f, function(uid)
           return st.jugadores[uid] ~= nil
         end, math.random), f)

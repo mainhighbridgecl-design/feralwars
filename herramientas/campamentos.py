@@ -45,7 +45,9 @@ LEJOS_MINIJEFE = 6      # celdas entre un minijefe de montura y cualquier otro m
 # pruebas/cangrejo_maestro.tscn con LUGARES=...). Sus zonas van en VISITA de exportar_monstruos.py.
 SUELTOS = [("cangrejo_gigante", 577.5, 269.5), ("cangrejo_gigante", 2125.5, 499.5),
            # dos Halcones Piloto cuidan el campamento de cada Lince Comando (los buscó pruebas/campamento_soldados.tscn con LUGARES=1)
-           ("halcon_piloto", 312.5, 436.5), ("halcon_piloto", 307.5, 430.5), ("halcon_piloto", 2182.5, 542.5), ("halcon_piloto", 2180.5, 548.5)]
+           ("halcon_piloto", 312.5, 436.5), ("halcon_piloto", 307.5, 430.5), ("halcon_piloto", 2182.5, 542.5), ("halcon_piloto", 2180.5, 548.5),
+           # una Hiena Punk en cada fortaleza, en terreno parejo y lejos de los jefes (los buscó pruebas/hiena_punk.tscn con LUGARES=1 MUNDO=1)
+           ("hiena_punk", 456.5, 164.5), ("hiena_punk", 1800.5, 324.5)]
 SOLO_SUELTOS = {"halcon_piloto"}         # comunes que viven solo donde se los puso: el sorteo no los reparte por su zona
 
 

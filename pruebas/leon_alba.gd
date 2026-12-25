@@ -343,6 +343,63 @@ func _correr(cual: String, d: float, esquiva := "", reaccion := 0.35) -> Diction
 	return {"pudo": pudo, "dur": t, "danio": vida0 - actor.vida, "golpes": golpes, "estados": estados.keys(), "base": base}
 
 
+## Su fuego quita la vida que dice el estado: cuánto quita el golpe y cuánto la quemadura que deja, cada cuánto, y que al terminar (o si se la
+## curan) no quite más. `lista` = [[ataque, distancia, veces su ataque que quema, segundos]].
+func _quemaduras(lista: Array) -> void:
+	print("el fuego que deja:")
+	var ataque := float(ficha.ataque)
+	for q in lista:
+		for cura in [false, true]:
+			_acomodar(float(q[1]))
+			for k in 12:
+				await get_tree().process_frame
+			leon._kit.set("_ataque", "")
+			leon._kit._empezar(q[0])
+			var e := Estados.de(actor)
+			var ultima: float = actor.vida
+			var golpe := 0.0
+			var tics := []
+			var prende := -1.0
+			var apaga := -1.0
+			var t := 0.0
+			while t < 12.0 and (apaga < 0.0 or t < apaga + 2.0):
+				await get_tree().process_frame
+				t += get_process_delta_time()
+				leon._enfriamiento = 99.0
+				leon._kit._pausa = 99.0
+				var baja: float = ultima - actor.vida
+				ultima = actor.vida
+				var arde: bool = e.activos.has("quemado")
+				if arde and prende < 0.0:
+					prende = t
+					golpe += baja                              # el golpe que lo prendió
+				elif baja > 0.0 and prende < 0.0:
+					golpe += baja
+				elif baja > 0.0:                               # un golpe que llega mientras arde (la mirada pega dos veces) no es de la quemadura
+					var uno := float(q[2]) * ataque / (float(q[3]) / 0.5)
+					if baja <= uno * 1.3 + 2.0:
+						tics.append([t - prende, baja])
+					else:
+						golpe += baja
+				if cura and arde and t > prende + 1.2:
+					e.quitar_malos()
+					arde = false
+				if prende >= 0.0 and not arde and apaga < 0.0:
+					apaga = t
+			var suma := 0.0
+			var tarde := 0
+			for g in tics:
+				suma += g[1]
+				tarde += 1 if g[0] > apaga - prende + 0.02 else 0
+			var espera_ := float(q[2]) * ataque
+			if cura:
+				_ok(prende > 0.0 and tics.size() in [2, 3] and tarde == 0, "%-10s si se la curan al rato: quitó %d de %d y no quita más" % [q[0], suma, espera_])
+			else:
+				_ok(prende > 0.0 and absf(suma - espera_) <= espera_ * 0.03 + 2.0 and absf(apaga - prende - float(q[3])) < 0.12 and tarde == 0,
+						"%-10s el golpe quita %d y la quemadura %d más en %.1f s (%d veces, %d cada una; la tabla dice %d)" % [q[0], golpe, suma, apaga - prende, tics.size(),
+						int(tics[0][1]) if not tics.is_empty() else 0, espera_])
+
+
 func _andar(dir: Vector3) -> void:
 	var der: Vector3 = actor.camara.global_basis.x
 	der.y = 0.0
@@ -352,6 +409,12 @@ func _andar(dir: Vector3) -> void:
 
 
 func _comprobar() -> void:
+	var fuegos := [["coletazo", float(LEJOS["coletazo"]), 0.45, 3.0], ["mirada", float(LEJOS["mirada"]), 0.35, 3.0], ["caida", float(LEJOS["caida"]), 0.40, 3.0]]
+	if OS.get_environment("FUEGO") != "":
+		await _quemaduras(fuegos)
+		print("fallos: %d" % fallos)
+		get_tree().quit(1 if fallos > 0 else 0)
+		return
 	var ataque := float(ficha.ataque)
 	_mirar(centro + Vector3(0, 1.4, 0), 0.0, 0.5, 14.0)
 	await get_tree().process_frame
@@ -369,6 +432,7 @@ func _comprobar() -> void:
 			golpes.append("%.2f s −%.2f" % [g[0], g[1] / ataque])
 		_ok(r.pudo and r.danio > 0.0 and r.dur < 5.0, "%-10s dura %.2f s · quita %.2f veces su ataque · %s · deja: %s" % [a, r.dur, r.danio / ataque, ", ".join(golpes), ", ".join(r.estados)])
 		_ok(actor.modelo.position.length() < 0.35 and absf(actor.modelo.rotation.z) < 0.05 and actor.modelo.scale.is_equal_approx(Vector3.ONE) , "           el gato queda en su lugar (%v, giro %v)" % [actor.modelo.position, actor.modelo.rotation])
+	await _quemaduras(fuegos)
 	print("los mismos, si el jugador se corre apenas ve la señal:")
 	for a in [["mordida", "lado"], ["coletazo", "atras"], ["salto", "lado"], ["embestida", "lado"], ["lanzas", "lado"], ["mirada", "atras"], ["caida", "lado"]]:
 		var r: Dictionary = await _correr(a[0], float(LEJOS[a[0]]), a[1])
@@ -652,6 +716,33 @@ func _pelea(cual: String) -> void:
 	leon._kit._empezar(cual)
 
 
+## Arriba a la derecha: cuánto le queda ardiendo y cuánta vida le quitó el fuego hasta ahora.
+var _marca: Label = null
+
+func _marcador() -> void:
+	if _marca == null:
+		_marca = Label.new()
+		_marca.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_marca.add_theme_font_size_override("font_size", 46)
+		_marca.add_theme_constant_override("outline_size", 14)
+		_marca.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.05))
+		_marca.add_theme_color_override("font_color", Color(1.0, 0.62, 0.25))
+		_marca.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 40)
+		_marca.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		capa.add_child(_marca)
+	var e := Estados.si_hay(actor)
+	if e != null and e.activos.has("quemado"):
+		var d: Dictionary = e.activos["quemado"]
+		_marca.text = "Quemado %.1f s\nEl fuego quitó %d de %d" % [maxf(0.0, float(d["hasta"]) - e._ahora()), int(d.get("pagado", 0.0)), int(round(d["valor"]))]
+		_marca.set_meta("total", int(round(d["valor"])))
+	elif leon._kit.ocupado() and not _marca.has_meta("total"):
+		_marca.text = ""
+	elif _marca.has_meta("total") and _marca.text.begins_with("Quemado"):
+		_marca.text = "Se apagó\nEl fuego quitó %d" % int(_marca.get_meta("total"))
+	elif leon._kit.ocupado():
+		_marca.text = ""
+
+
 func _quieto(_t: float) -> void:
 	actor.entrada = Vector2.ZERO
 
@@ -672,6 +763,17 @@ func _pelicula() -> void:
 	suave = 0.8
 	for k in 3:
 		await get_tree().process_frame
+	if OS.get_environment("SOLO") == "quema":               # nada más que su fuego, con lo que va quitando a la vista
+		for q in [["Coletazo", "coletazo", -2.0, 0.6, -52.0, 10.0, 9.4], ["Mirada", "mirada", -3.6, 1.9, -58.0, 11.0, 10.0], ["Caída del sol", "caida", -4.4, 0.6, -50.0, 11.0, 11.5]]:
+			_corte("León del Alba · %s" % q[0], q[2], q[3], q[4], q[5], q[6], 0.5, 1.7)
+			_marcador()
+			_pelea(q[1])
+			await _rodar({"coletazo": 4.5, "mirada": 5.0, "caida": 5.1}[q[1]], func(_t: float) -> void:
+				_quieto(_t)
+				leon._kit._pausa = 99.0
+				leon._enfriamiento = 99.0
+				_marcador())
+		return
 	# en su lugar: camina
 	_corte("León del Alba · Nv 65\nJefe del Desierto de los Arenales", -7.0, 12.0, -42.0, 5.0, 7.0, 1.0, 1.9)
 	kit._rugio = false

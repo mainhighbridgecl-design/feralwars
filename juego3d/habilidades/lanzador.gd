@@ -1380,6 +1380,9 @@ func _por_la_espalda(o: Node3D) -> bool:
 func _golpe_directo(o: Node3D, d: int, id := "") -> void:
 	var critico := _critico_ultimo
 	_critico_ultimo = false
+	var compa = jugador.get("mascota")
+	if is_instance_valid(compa):
+		compa.ayuda_con(o)
 	if _es_remoto(o):
 		if not (o.get("ko") == true):
 			if id == "":

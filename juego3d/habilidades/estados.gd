@@ -150,7 +150,10 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 	if tipo in ["quemado", "veneno"] and _lo_controla_un_monstruo(quien) and quien.has_meta("sus_tics_duelen") and objetivo.has_method("recibir_tic"):
 		d["duele"] = true                                    # al jugador de este juego: solo el de los monstruos que lo piden (criatura_tecnica.gd)
 	if activos.has(tipo) and tipo in ["quemado", "veneno"]:
-		d["valor"] = valor + float(activos[tipo]["valor"]) * maxf(0.0, (float(activos[tipo]["hasta"]) - _ahora()) / float(activos[tipo]["dur"]))
+		if d.has("duele") and activos[tipo].has("duele"):
+			d["valor"] = valor + maxf(0.0, float(activos[tipo]["valor"]) - float(activos[tipo].get("pagado", 0.0)))      # lo que le quedaba por quitar
+		else:
+			d["valor"] = valor + float(activos[tipo]["valor"]) * maxf(0.0, (float(activos[tipo]["hasta"]) - _ahora()) / float(activos[tipo]["dur"]))
 	if tipo == "elevado":
 		d["valor"] = ELEVADO_ALTO if valor == 0.0 else valor
 		d["de"] = _aire                                      # si ya iba por el aire, sigue desde ahí
@@ -383,6 +386,10 @@ func _process(delta: float) -> void:
 	for tipo in activos.keys():
 		var d: Dictionary = activos[tipo]
 		if float(d["hasta"]) <= ahora:
+			if bool(d.get("duele", false)):                      # el último pedacito: en total quita lo que dice, ni más ni menos
+				var falta := float(d["valor"]) - float(d.get("pagado", 0.0))
+				if falta >= 1.0:
+					objetivo.recibir_tic(int(round(falta)))
 			activos.erase(tipo)
 			_quitar_visual(tipo)
 			if tipo == "petrificado":
@@ -415,7 +422,10 @@ func _process(delta: float) -> void:
 					if por_tick >= 1.0 and objetivo.has_method("recibir_golpe"):
 						objetivo.recibir_golpe(int(round(por_tick)))
 					elif por_tick >= 1.0 and bool(d.get("duele", false)):
-						objetivo.recibir_tic(int(round(por_tick)))
+						por_tick = minf(por_tick, float(d["valor"]) - float(d.get("pagado", 0.0)))
+						if por_tick >= 1.0:
+							objetivo.recibir_tic(int(round(por_tick)))
+							d["pagado"] = float(d.get("pagado", 0.0)) + round(por_tick)
 			"empujado", "atraido", "aterrorizado":
 				var v: Vector3 = objetivo.global_position - Vector3(d["desde"])
 				v.y = 0.0

@@ -202,6 +202,7 @@ async function abrir(id) {
   document.querySelectorAll("#lista .fila").forEach((f) => f.classList.toggle("elegida", f.dataset.id === id));
   const d = await rpc("admin_cuenta", { id });
   cuentaActual = d;
+  delete MASC[id];
   original = JSON.stringify(normalizar(d.personaje || {}));
   per = JSON.parse(original);
   dibujar();
@@ -241,9 +242,13 @@ function dibujar() {
       <button id="btn-echar" ${d.conectado ? "" : "disabled"}>Echar del juego</button>
       <button class="peligro" id="btn-borrar" ${tiene ? "" : "disabled"}>Borrar personaje</button>
     </div></div>`;
+  h += `<div class="caja seccion"><h2>Mascotas</h2>
+    <p class="gris">Son de la cuenta: valen para sus tres personajes. Dar o quitar se guarda al instante, y si está conectado lo ve al tiro.</p>
+    <div id="mascotas" class="gris">Cargando…</div></div>`;
   if (!tiene) {
     $("detalle").innerHTML = h + '<div class="caja seccion gris">Esta cuenta no tiene personaje.</div>';
     botonesCuenta();
+    mascotas();
     return;
   }
   const pr = per.progreso;
@@ -293,8 +298,36 @@ function dibujar() {
     <datalist id="lista-cosas">${CAT.cosas.map((c2) => `<option value="${esc(c2.id)}">${esc(c2.nombre)} · ${c2.tipo}</option>`).join("")}</datalist>`;
   $("detalle").innerHTML = h;
   botonesCuenta();
+  mascotas();
   enlazar();
   marcar();
+}
+
+// ------------------------------------------------------------------ mascotas de la cuenta (no pasan por "Guardar cambios")
+let MASC = {};             // id de cuenta -> lo último que dijo el servidor
+const COMO = { regalo: "regalada", compra: "comprada", pase: "del pase de batalla" };
+async function mascotas(cambio) {
+  const id = cuentaActual.cuenta.id;
+  if (cambio || !MASC[id]) {
+    try { MASC[id] = await rpc("admin_mascotas", { id, ...(cambio || {}) }); }
+    catch (e) {
+      if (cuentaActual.cuenta.id === id && $("mascotas")) $("mascotas").innerHTML = `<span class="rojo">${esc(e.message)}</span>`;
+      return;
+    }
+  }
+  if (cuentaActual.cuenta.id !== id || !$("mascotas")) return;
+  const r = MASC[id];
+  $("mascotas").classList.remove("gris");
+  $("mascotas").innerHTML = `<table>${Object.values(r.mascotas || {}).map((m) => `<tr>
+    <td><b>${esc(m.nombre)}</b> <span class="gris">${esc(m.animal)} · ${esc(m.rol)}</span></td>
+    <td>${m.tiene ? `<span class="verde">La tiene</span> <span class="gris">${COMO[m.como] || ""}${m.fecha ? " · " + new Date(m.fecha * 1000).toLocaleDateString("es-CL") : ""}${r.elegida === m.id ? " · la lleva puesta" : ""}</span>` : '<span class="gris">No la tiene</span>'}</td>
+    <td style="width:110px"><button data-masc="${esc(m.id)}" data-tiene="${m.tiene ? 1 : ""}" class="${m.tiene ? "peligro" : ""}">${m.tiene ? "Quitar" : "Regalar"}</button></td></tr>`).join("")}</table>`;
+  document.querySelectorAll("[data-masc]").forEach((b) => b.onclick = () => {
+    const m = Object.values(r.mascotas).find((x) => x.id === b.dataset.masc);
+    if (m.tiene && !confirm(`¿Quitarle ${m.nombre} a ${cuentaActual.cuenta.usuario}?${m.como === "compra" ? " Ojo: la pagó." : ""}`)) return;
+    b.disabled = true;
+    mascotas(m.tiene ? { quitar: m.id } : { dar: m.id });
+  });
 }
 
 function campoNum(f, nombre, v, min, max) {

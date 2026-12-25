@@ -170,6 +170,8 @@ func preparar(monstruo: Node3D, k: String) -> void:
 func _ready() -> void:
 	super()
 	add_to_group("cangrejo_alumno" if talla <= 1.0 else "cangrejo_maestro")
+	if talla <= 1.0:
+		m.set_meta("sus_tics_duelen", true)                # su fuego quita vida (estados.gd); el del maestro, todavía no
 	for n in ["arpon", "perla", "remolino", "estrella"]:      # que no se carguen en plena pelea
 		_malla(n)
 
