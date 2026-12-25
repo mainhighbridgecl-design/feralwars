@@ -8,7 +8,7 @@ PLAZA = dict(lugar=[218, 531], hora=.15, mira=180, semilla=2); PRADO = dict(luga
 # ------------------------------------------------------------------ los dos parados juntos, y la fila con las demás razas
 def con_el(x, z=0, mira=180): return [0, 'amigo', 'Él', 'gato_maine_coon', 'macho', 'S', x, z, mira]
 g('h_juntos', dura=5.6, espera=3.6, ropa='S', cosas=[[0, 'proxima', 60], con_el(-1.72), [0, 'cine', 196, 5, 6.4, 1.10, 36, 0, .86], [.03, 'cine', 178, 3, 5.5, 1.16, 36, 5.2, .86], [1.3, 'emo', 'Risa']], **PLAZA)
-g('h_camara', dura=4.6, espera=3.6, ropa='S', cam=0, cosas=[[0, 'proxima', 60], con_el(-1.72), [0, 'juego'], [1.6, 've', 180], [1.6, 'amigo_ve', 'Él', 180, 3.0], [3.4, 've'], [3.4, 'amigo_ve', 'Él']], **{**PLAZA, 'lugar': [218, 540]})
+g('h_camara', dura=4.6, espera=3.6, ropa='S', cam=0, cosas=[[0, 'proxima', 60], con_el(1.72, 0, 0), [0, 'juego'], [1.6, 've', 0], [1.6, 'amigo_ve', 'Él', 0, 3.0], [3.4, 've'], [3.4, 'amigo_ve', 'Él']], **{**PLAZA, 'lugar': [218, 526], 'mira': 0})          # mirando al fondo de la plaza: así el sol les da en la espalda
 R = [('gato_siames', 'hembra'), ('gato_angora', 'hembra'), None, ('gato_maine_coon', 'macho'), ('gato_gato_rubio', 'hembra'), ('gato_gato_negro', 'macho')]; X = [2.85, 1.55, 0, -1.55, -3.0, -4.2]
 g('h_fila', dura=1.0, espera=2.5, ropa='S', cosas=[[0, 'proxima', 60]] + [[0, 'amigo', f'a{i}', r[0], r[1], 'S', X[i], 0, 180] for i, r in enumerate(R) if r] + [[0, 'cine', 180, 0, 11.4, 1.18, 30, 0, .70]], **PLAZA)
 
@@ -63,7 +63,7 @@ g('h_ropa', dura=7.0, cosas=c, **{**P, 'ropa': 'N'})
 FO = dict(lugar=[218, 531], hora=.15, mira=180, semilla=2, espera=3.2, dura=1.4, msaa=2)
 def foto(n, *c, ropa='S', extra=(), **k): g('f_' + n, ropa=ropa, cosas=[[0, 'proxima', 60], *extra, [0, 'cine', *c]], **{**FO, **k})
 foto('dos', 180, 1, 7.4, 1.16, 30, 0, .86, extra=[con_el(-1.72)])
-g('f_juego', ropa='S', cosas=[[0, 'proxima', 60], con_el(-1.72), [0, 'juego']], **{**FO, 'lugar': [218, 540]})
-foto('frente', 194, 4, 4.7, 1.10, 32, 0); foto('atras', 24, 7, 4.8, 1.08, 32, 0); foto('cara', 200, 3, 2.35, 1.58, 30, 0); foto('nada', 196, 4, 4.7, 1.10, 32, 0, ropa='0')
-foto('normal', 200, 4, 4.7, 1.10, 32, 0, ropa='N'); foto('epico', 200, 4, 4.7, 1.10, 32, 0, ropa='E'); foto('legendario', 200, 4, 4.7, 1.10, 32, 0, ropa='L'); foto('espalda_leg', 22, 8, 4.8, 1.08, 32, 0, ropa='L')
+g('f_juego', ropa='S', cosas=[[0, 'proxima', 60], con_el(1.72, 0, 0), [0, 'juego']], **{**FO, 'lugar': [218, 531], 'mira': 0})
+foto('frente', 194, 4, 4.7, 1.10, 32, 0); foto('atras', 200, 7, 4.8, 1.08, 32, 0, mira=0); foto('cara', 200, 3, 2.35, 1.58, 30, 0); foto('nada', 196, 4, 4.7, 1.10, 32, 0, ropa='0')
+foto('normal', 200, 4, 4.7, 1.10, 32, 0, ropa='N'); foto('epico', 200, 4, 4.7, 1.10, 32, 0, ropa='E'); foto('legendario', 200, 4, 4.7, 1.10, 32, 0, ropa='L'); foto('espalda_leg', 200, 8, 4.8, 1.08, 32, 0, ropa='L', mira=0)
 print('ok')

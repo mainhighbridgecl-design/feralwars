@@ -11,7 +11,10 @@ Pelaje durazno con rayas canela, guantes y calcetines crema, una peca en la nari
 ## Medidas
 
 - 2,2 bloques con las orejas (`portes` 1,134 sobre 1,94). Él, 2,3. Para cambiarla, solo ese número en `personaje_vivo.gd`.
+- 224 piezas y 218 huesos en el juego; 62 animaciones; 33 sonidos (`mh_*`).
+- De cerca, vestida, 35.200 triángulos, como él.
 - Los mismos nombres de clips, segundos, daño y alcances que el macho: el juego los pide así.
+- Una partida entera (`choques.py --juego`): 145 cuadros de 4.758 con la espada adentro de algo (más de 2 cm); el macho, 142.
 
 ## Lo que pidió wAr, y cómo quedó
 
@@ -36,8 +39,18 @@ Pelaje durazno con rayas canela, guantes y calcetines crema, una peca en la nari
 - **Agarre al revés:** el giro en la mano es `arma` (172 grados, no 180: así la hoja siempre da la vuelta por delante de los dedos).
 - `construir(escala=False)` multiplica los pivotes por cero: para medir en tamaño del modelo se usa `escala=1.0`.
 
+- **El color en el juego no es el del boceto.** El durazno salía gris: la luz del juego lo apaga. `color_final` en `maine_coon_hembra_juego.py` le sube la saturación un tercio y el brillo un quinto, solo al pelaje. Comparar siempre la primera foto del motor con el boceto aprobado.
+- **Lo fino desaparece al aligerar.** Las venas de las hojas, las letras del cartón y las costuras se perdían. Se arregla con el peso de cada pieza en `pesos()`, sacándole a lo que sobra (la punta de la cola, los calcetines), y haciendo las venas más gruesas y más claras.
+- **Antes de la tabla de ajustes, la postura.** `maine_coon_hembra_afina.py` busca la mejor toma de la espada en una postura: mueve mango, punta y codo al azar, mide con `choques.medir` y dice los tres números nuevos (medio minuto por nueve posturas). Bajó los cruces a menos de la mitad antes de correr `maine_coon_hembra_despeja.py`.
+
+## Falta
+
+- El sí de wAr para prenderla (`Vivo.hembras = true`) y subirla a `main`.
+- Los colores para elegir (`personalizar.gd`): hoy solo los tiene él. Ella no trae `tonos` en su `datos.json`, así que la pantalla no se los ofrece.
+- Probarla en un celular y con el servidor de verdad.
+
 ## Archivos
 
-En `herramientas/`: `maine_coon_hembra.py` (boceto, paleta, piezas), `maine_coon_hembra_copias`, `_vivo`, `_huesos`, `_clips`, `_pelea`, `_gestos`, `_despeja` (+ `.json`), `_juego`, `_efectos`, `_sonidos`, la carpeta `maine_coon_hembra_boceto/`, y en `maine_coon_pelicula/`, `escenas_hembra.py` y `monta_hembra.py`.
+En `herramientas/`: `maine_coon_hembra.py` (boceto, paleta, piezas), `maine_coon_hembra_copias`, `_vivo`, `_huesos`, `_clips`, `_pelea`, `_gestos`, `_afina`, `_despeja` (+ `.json`), `_juego`, `_efectos`, `_sonidos`, la carpeta `maine_coon_hembra_boceto/`, y en `maine_coon_pelicula/`, `escenas_hembra.py` y `monta_hembra.py`.
 
 En el juego: `arte3d/vivos/gato_maine_coon_hembra/`, `juego/audio/efectos/mh_*.ogg`, `pruebas/maine_coon_hembra.tscn` y lo suyo dentro de `personaje_vivo.gd`, `razas.gd` y `recetas_leon.gd`.
