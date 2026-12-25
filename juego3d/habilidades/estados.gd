@@ -103,6 +103,8 @@ func _ready() -> void:
 		_alto = float(a["alto"])
 	elif objetivo.has_method("cabeza"):
 		_alto = objetivo.cabeza().y - objetivo.global_position.y
+	elif objetivo.has_method("sobra"):
+		_alto += objetivo.sobra()
 	_visual_obj = _nodo_visual()
 	if _visual_obj != null:
 		_rot_base = _visual_obj.rotation

@@ -232,6 +232,11 @@ func _sigue_cerca(o) -> bool:
 	return is_instance_valid(o) and _vivo(o) and global_position.distance_to((o as Node3D).global_position) < 7.0
 
 
+## Cuánto más alto que un gato común es su modelo (el Maine Coon es el más grande): sube el nombre, los avisos y la cámara.
+func sobra() -> float:
+	return vivo.sobra() if vivo != null and is_instance_valid(vivo) else 0.0
+
+
 ## Una pisada de su modelo con esqueleto.
 func pisar() -> void:
 	if is_on_floor() and _montura == null:

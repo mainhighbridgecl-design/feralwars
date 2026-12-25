@@ -126,7 +126,8 @@ func _armar_personajes() -> void:
 		raiz.position = Vector3(pos.x, 0, pos.y)
 		var modelo := Node3D.new()
 		raiz.add_child(modelo)
-		Razas.cargar_modelos(str(d.get("raza", "gato_esfinge")), modelo, str(d.get("sexo", "macho")), {})
+		var vivo = Razas.Vivo.de(Razas.cargar_modelos(str(d.get("raza", "gato_esfinge")), modelo, str(d.get("sexo", "macho")), {}))
+		var sobra: float = vivo.sobra() if vivo != null else 0.0
 		var nombre := Label3D.new()
 		nombre.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		nombre.font = load(F_TITULO)
@@ -136,7 +137,7 @@ func _armar_personajes() -> void:
 		nombre.font_size = 44
 		nombre.outline_size = 12
 		nombre.pixel_size = 0.0065
-		nombre.position.y = 2.55
+		nombre.position.y = 2.55 + sobra
 		nombre.visibility_range_end = 11.0
 		raiz.add_child(nombre)
 		var aviso := Label3D.new()
@@ -149,7 +150,7 @@ func _armar_personajes() -> void:
 		aviso.modulate = Color("ffc93c")
 		aviso.outline_modulate = Color(0.25, 0.08, 0.0)
 		aviso.no_depth_test = true
-		aviso.position.y = 3.35
+		aviso.position.y = 3.35 + sobra
 		raiz.add_child(aviso)
 		_npcs[quien] = {"raiz": raiz, "modelo": modelo, "aviso": aviso, "nombre": str(d.get("nombre", "")), "titulo": str(d.get("titulo", ""))}
 		if quien == "sabio":

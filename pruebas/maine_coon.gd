@@ -311,6 +311,34 @@ func _cuantos() -> int:
 	return actor.modelo.get_children().filter(func(n: Node) -> bool: return n is Vivo and not n.is_queued_for_deletion()).size()
 
 
+## Corriendo: a cuánto avanza por el suelo la pata que está pisando. 0 = no patina.
+func _resbala(v: Vivo, segundos: float) -> float:
+	var pies := [v._esq.find_bone("GarraD"), v._esq.find_bone("GarraI")]
+	var antes := [Vector3.ZERO, Vector3.ZERO]
+	var cuerpo := actor.global_position
+	var datos := []
+	var piso := 9.0
+	var t := 0.0
+	while t < segundos:
+		await ultimo.listo
+		var d := get_process_delta_time()
+		var va := actor.global_position - cuerpo
+		cuerpo = actor.global_position
+		for i in 2:
+			var p: Vector3 = (v._esq.global_transform * v._esq.get_bone_global_pose(pies[i])).origin
+			piso = minf(piso, p.y)
+			if t > 0.0:
+				datos.append([p.y, absf((p - antes[i]).dot(va.normalized())) / d])
+			antes[i] = p
+		t += d
+	var pisa := []
+	for q in datos:
+		if q[0] < piso + 0.02:
+			pisa.append(q[1])
+	pisa.sort()
+	return pisa[pisa.size() / 2]
+
+
 func _comprobar() -> void:
 	_mirar(Vector3(0, 0.95, 0), 0.5, 0.2, 5.0)
 	await _espera(0.3)
@@ -331,6 +359,8 @@ func _comprobar() -> void:
 	actor.entrada = Vector2(0, -1)
 	await _espera(0.7)
 	_ok(v._clip == "Correr", "corre (%s) a %.1f bloques por segundo" % [v._clip, v.rapidez])
+	var resbala := await _resbala(v, 1.0)
+	_ok(resbala < 0.3, "la pata que pisa se queda en su lugar: se corre a %.2f bloques por segundo" % resbala)
 	var antes: String = v._clip
 	actor.atacar()
 	await _espera(0.15)
@@ -485,12 +515,34 @@ func _comprobar() -> void:
 	_ok(actor.vivo._clip == "Monta" and absf(actor.vivo.position.y - (0.542 + Vivo.SOBRE_SILLA)) < 0.06, "%s, a %.2f del suelo" % [actor.vivo._clip, actor.vivo.position.y])
 	actor.desmontar()
 
+	print("el más grande de los gatos:")
+	await _espera(0.3)
+	var orejas := 0.0
+	for h in actor.vivo._esq.get_bone_count():
+		if actor.vivo._esq.get_bone_name(h).begins_with("Oreja"):
+			orejas = maxf(orejas, (actor.vivo._esq.global_transform * actor.vivo._esq.get_bone_global_pose(h)).origin.y)
+	_ok(actor.vivo.porte > 1.1 and actor.vivo._raiz.scale.is_equal_approx(Vector3.ONE * actor.vivo.porte) and absf(actor.sobra() - Vivo.ALTO * (actor.vivo.porte - 1.0)) < 0.001,
+			"mide %.2f bloques: %.2f más que uno común (las orejas le nacen a %.2f)" % [Vivo.ALTO * actor.vivo.porte, actor.sobra(), orejas])
+	var marco := SubViewport.new()
+	marco.own_world_3d = true
+	add_child(marco)
+	var lente := Camera3D.new()
+	lente.projection = Camera3D.PROJECTION_ORTHOGONAL
+	marco.add_child(lente)
+	var pie := Node3D.new()
+	marco.add_child(pie)
+	var foto: Vivo = Vivo.de(Razas.cargar_modelos("gato_maine_coon", pie))
+	await _espera(0.1)
+	_ok(foto.porte == 1.0 and foto._raiz.scale == Vector3.ONE, "en un retrato va a la medida del marco")
+	marco.queue_free()
+
 	print("otro jugador:")
 	var r := Remoto.new()
 	arena.add_child(r)
 	r.iniciar({"id": "x", "nombre": "Michi", "raza": "gato_maine_coon", "sexo": "macho", "bando": "gatos", "nivel": 12, "x": 3.0, "y": 0.0, "z": 0.0, "a": 0.0, "vida": 100, "vm": 100, "eq": ropa("E"), "g": 0}, "gatos", control)
 	await _espera(0.4)
 	_ok(r.vivo != null and r.vivo._quien == r and not r.vivo.es_mio and r.vivo._clip == "Idle", "también lo lleva (%s)" % r.vivo._clip)
+	_ok(r.cabeza().y > Vivo.ALTO * r.vivo.porte + 0.2, "su nombre va por encima de las orejas (a %.2f)" % r.cabeza().y)
 	for i in 30:
 		r.actualizar({"x": 3.0 + i * 0.1, "y": 0.0, "z": 0.0, "a": PI / 2.0, "m": true, "vida": 100, "vm": 100, "eq": ropa("E"), "g": 1 if i > 20 else 0, "gd": 0.8})
 		await _espera(0.033)

@@ -241,6 +241,11 @@ static func _calidad(q: Node3D) -> int:
 	return int(q.vivo._calidad) if is_instance_valid(q.vivo) else 1
 
 
+## Lo que sale de su cuerpo (la hoja, el pecho, la boca, el escudo) va a la medida de su porte; hasta dónde llega cada golpe no cambia con eso.
+static func _porte(q: Node3D) -> float:
+	return float(q.vivo.porte) if is_instance_valid(q.vivo) else 1.0
+
+
 static func _tras(ctx: Dictionary, t: float, f: Callable) -> void:
 	(ctx["escena"] as Node).get_tree().create_timer(t).timeout.connect(func() -> void:
 		if is_instance_valid(ctx["quien"]) and is_instance_valid(ctx["escena"]):
@@ -263,10 +268,11 @@ static func _pecho_de(o, alto := 0.55) -> Vector3:
 func tajo_giratorio(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
-	arco(e, q.global_position + Vector3.UP * 0.82, -(ctx["dir"] as Vector3), 1.75, 2.25, TAU * 0.98, 0.44, ACERO, 0.06, 0.40)
+	var h := Vector3.UP * _porte(q)
+	arco(e, q.global_position + h * 0.82, -(ctx["dir"] as Vector3), 1.75, 2.25, TAU * 0.98, 0.44, ACERO, 0.06, 0.40)
 	_girar(q, 1.0, 0.35)
 	polvo(e, q.global_position, 2.0, 18)
-	_tras(ctx, 0.10, func() -> void: chispas(e, q.global_position + Vector3.UP * 0.85, 22, 7.0, CHISPA_FRIA))
+	_tras(ctx, 0.10, func() -> void: chispas(e, q.global_position + h * 0.85, 22, 7.0, CHISPA_FRIA))
 
 
 ## El juego lo hace girar entero (los pies los mueve su animación).
@@ -282,19 +288,21 @@ func estocada_del_leon(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
 	var d: Vector3 = ctx["dir"]
-	var de: Vector3 = q.global_position + Vector3.UP * 0.92 + d * 0.9
+	var k0 := _porte(q)
+	var de: Vector3 = q.global_position + Vector3.UP * 0.92 * k0 + d * 0.9 * k0
+	var largo := 3.2 - 0.9 * (k0 - 1.0)                              # sale de más adelante, pero llega hasta los mismos cuatro bloques
 	var a := Kit.animado(e, de, 0.34)
 	var haz := Luz.Haz.new(ACERO, Color.WHITE)
 	a.add_child(haz)
 	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
 		var va := 1.0 - pow(1.0 - minf(1.0, f / 0.28), 2.0)
-		haz.apuntar(de + d * 3.3 * smoothstep(0.35, 1.0, f), de + d * (0.3 + 3.2 * va), 0.13 * (1.0 - smoothstep(0.3, 1.0, f)) + 0.01, 1.0 - smoothstep(0.5, 1.0, f))
+		haz.apuntar(de + d * (largo + 0.1) * smoothstep(0.35, 1.0, f), de + d * (0.3 + largo * va), 0.13 * (1.0 - smoothstep(0.3, 1.0, f)) + 0.01, 1.0 - smoothstep(0.5, 1.0, f))
 	for k in 3:
 		_tras(ctx, 0.02 + 0.035 * k, func() -> void: Luz.aro(e, de + d * (0.5 + 1.05 * k), d, 0.16, 1.30 - 0.18 * k, 0.34, Color(ACERO, 1.0)))
 	chispas(e, de + d * 0.4, 16, 9.0, CHISPA_FRIA, d, 14.0)
 	_tras(ctx, 0.09, func() -> void:
-		Luz.destello(e, de + d * 3.2, 1.9, 0.22, Color(0.85, 0.95, 1.0, 0.95))
-		chispas(e, de + d * 3.1, 14, 5.0, CHISPA_FRIA))
+		Luz.destello(e, de + d * largo, 1.9, 0.22, Color(0.85, 0.95, 1.0, 0.95))
+		chispas(e, de + d * (largo - 0.1), 14, 5.0, CHISPA_FRIA))
 
 
 ## Baja de lo más alto y el suelo se levanta en cuñas hacia adelante.
@@ -302,9 +310,10 @@ func golpe_partidor(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
 	var d: Vector3 = ctx["dir"]
-	var c: Vector3 = q.global_position + d * 1.45
+	var k0 := _porte(q)
+	var c: Vector3 = q.global_position + d * (1.45 + 0.9 * (k0 - 1.0))        # donde cae la punta
 	c.y = ctx["lanzador"]._suelo(c, c.y)
-	arco(e, q.global_position + Vector3.UP * 1.0, d, 1.55, 1.75, 2.5, 0.30, ORO, 0.0, 0.46, false, 1.0, true)
+	arco(e, q.global_position + Vector3.UP * k0, d, 1.55 * k0, 1.75 * k0, 2.5, 0.30, ORO, 0.0, 0.46, false, 1.0, true)
 	var lado := Vector3(d.z, 0, -d.x)
 	var L := []
 	for i in 12:                                                     # dos filas que se abren como una zarpa
@@ -327,7 +336,7 @@ func corte_del_rey(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
 	var d: Vector3 = ctx["dir"]
-	var o: Vector3 = q.global_position + Vector3.UP * 0.80
+	var o: Vector3 = q.global_position + Vector3.UP * 0.80 * _porte(q)
 	arco(e, o, d, 1.2, 4.15, 1.95, 0.52, ORO, 0.10, 0.34, false, 1.25, false, 0.62)
 	_tras(ctx, 0.05, func() -> void: arco(e, o + Vector3.UP * 0.10, d, 0.9, 3.3, 1.7, 0.50, Color(1.0, 0.86, 0.46), -0.08, 0.26, false, 0.9, false, 0.50))
 	_tras(ctx, 0.09, func() -> void: arco(e, o - Vector3.UP * 0.35, d, 0.9, 3.7, 1.8, 0.48, Color(1.0, 0.42, 0.10), 0.0, 0.20, false, 0.9, false, 0.34))
@@ -344,14 +353,15 @@ func corte_del_rey(ctx: Dictionary) -> void:
 
 
 static func _corona(q: Node3D, dur: float) -> void:
-	var a := Kit.animado(q, q.global_position + Vector3.UP * 2.35, dur)
+	var alto: float = 2.28 + q.vivo.sobra()
+	var a := Kit.animado(q, q.global_position + Vector3.UP * (alto + 0.07), dur)
 	var c := pieza("Corona")
 	a.add_child(c)
 	var t := [0.0]
 	a.paso = func(n: Node3D, f: float, dt: float) -> void:
 		t[0] += dt
 		var s := float(t[0])
-		n.position = Vector3(0, 2.28 + 0.05 * sin(s * 3.0) + 0.9 * pow(1.0 - minf(1.0, s / 0.22), 2.0), 0)
+		n.position = Vector3(0, alto + 0.05 * sin(s * 3.0) + 0.9 * pow(1.0 - minf(1.0, s / 0.22), 2.0), 0)
 		c.rotation.y = s * 1.6
 		c.scale = Vector3.ONE * (1.0 + 0.25 * sin(minf(1.0, s / 0.35) * PI)) * (1.0 - smoothstep(0.86, 1.0, f)) + Vector3.ONE * 0.001
 	Luz.soltar(a, a.global_position, {"tex": "destello", "tapa": 0.2, "n": 10, "vida": 0.6, "dura": dur * 0.7, "color": Luz.ORO, "tam": [0.06, 0.15], "forma": "anillo", "r": 0.3, "vel": [0.1, 0.4], "curva": "brilla"})
@@ -362,24 +372,26 @@ func tajo_doble(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
 	var d: Vector3 = ctx["dir"]
-	arco(e, q.global_position + Vector3.UP * 0.95, d, 1.45, 1.95, 2.3, 0.30, ACERO, -0.62, 0.42)
-	chispas(e, q.global_position + Vector3.UP * 0.95 + d * 1.5, 10, 6.0, CHISPA_FRIA, d + Vector3(d.z, 0.4, -d.x), 40.0)
+	var h := Vector3.UP * 0.95 * _porte(q)
+	arco(e, q.global_position + h, d, 1.45, 1.95, 2.3, 0.30, ACERO, -0.62, 0.42)
+	chispas(e, q.global_position + h + d * 1.5, 10, 6.0, CHISPA_FRIA, d + Vector3(d.z, 0.4, -d.x), 40.0)
 	_tras(ctx, 0.2, func() -> void:
-		arco(e, q.global_position + Vector3.UP * 0.95, d, 1.5, 2.1, 2.3, 0.32, Color(0.75, 0.92, 1.0), 0.62, 0.46, true)
-		Luz.destello(e, q.global_position + Vector3.UP * 0.95 + d * 1.6, 1.25, 0.18, Color(0.88, 0.96, 1.0, 0.95))
-		chispas(e, q.global_position + Vector3.UP * 0.95 + d * 1.5, 14, 6.5, CHISPA_FRIA, d + Vector3(-d.z, 0.4, d.x), 40.0))
+		arco(e, q.global_position + h, d, 1.5, 2.1, 2.3, 0.32, Color(0.75, 0.92, 1.0), 0.62, 0.46, true)
+		Luz.destello(e, q.global_position + h + d * 1.6, 1.25, 0.18, Color(0.88, 0.96, 1.0, 0.95))
+		chispas(e, q.global_position + h + d * 1.5, 14, 6.5, CHISPA_FRIA, d + Vector3(-d.z, 0.4, d.x), 40.0))
 
 
 ## Cinco vueltas: un remolino de acero que levanta el polvo.
 func torbellino_de_acero(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
+	var h := Vector3.UP * _porte(q)
 	_girar(q, 5.0, 1.5)
 	for k in 5:
 		_tras(ctx, maxf(0.01, 0.3 * k), func() -> void:
-			arco(q, q.global_position + Vector3.UP * (0.62 + 0.10 * k), -_frente(q), 1.8, 2.5, TAU * 0.98, 0.46, ACERO.lerp(Color.WHITE, 0.12 * k), 0.10 if k % 2 else -0.10, 0.34)
-			arco(q, q.global_position + Vector3.UP * (1.25 + 0.16 * k), _frente(q), 1.0 + 0.10 * k, 1.5 + 0.12 * k, TAU * 0.98, 0.42, Color(0.80, 0.92, 1.0), 0.0, 0.18, false, 0.55)
-			chispas(e, q.global_position + Vector3.UP * 0.8, 12, 8.0, CHISPA_FRIA)
+			arco(q, q.global_position + h * (0.62 + 0.10 * k), -_frente(q), 1.8, 2.5, TAU * 0.98, 0.46, ACERO.lerp(Color.WHITE, 0.12 * k), 0.10 if k % 2 else -0.10, 0.34)
+			arco(q, q.global_position + h * (1.25 + 0.16 * k), _frente(q), 1.0 + 0.10 * k, 1.5 + 0.12 * k, TAU * 0.98, 0.42, Color(0.80, 0.92, 1.0), 0.0, 0.18, false, 0.55)
+			chispas(e, q.global_position + h * 0.8, 12, 8.0, CHISPA_FRIA)
 			polvo(e, q.global_position, 2.2, 10, 0.25, 0.6))
 	Luz.soltar(q, q.global_position + Vector3.UP * 0.2, {"tex": "humo", "tapa": 0.85, "n": 26, "vida": 0.9, "dura": 1.35, "color": TIERRA, "tam": [0.3, 0.6], "curva": "crece", "forma": "anillo", "r": 1.1, "dir": Vector3.UP, "abre": 20.0, "vel": [0.8, 2.4]})
 
@@ -392,14 +404,15 @@ func embestida(ctx: Dictionary) -> void:
 	var e: Node = ctx["escena"]
 	var d: Vector3 = ctx["dir"]
 	Luz.soltar(q, q.global_position + Vector3.UP * 0.12, {"tex": "humo", "tapa": 0.9, "n": 34, "vida": 0.8, "dura": 0.42, "color": TIERRA, "tam": [0.35, 0.75], "curva": "crece", "forma": "esfera", "r": 0.25, "dir": Vector3.UP - d, "abre": 30.0, "vel": [0.5, 1.8], "freno": 1.5})
-	Luz.soltar(q, q.global_position + Vector3.UP * 0.9 - d * 0.3, {"tex": "trazo", "larga": 7.0, "tapa": 0.3, "n": 26, "vida": 0.30, "dura": 0.38, "color": Luz.ORO, "tam": [0.05, 0.10], "forma": "esfera", "r": 0.55, "dir": -d, "abre": 6.0, "vel": [3.0, 6.0]})
+	var k0 := _porte(q)
+	Luz.soltar(q, q.global_position + Vector3.UP * 0.9 * k0 - d * 0.3, {"tex": "trazo", "larga": 7.0, "tapa": 0.3, "n": 26, "vida": 0.30, "dura": 0.38, "color": Luz.ORO, "tam": [0.05, 0.10], "forma": "esfera", "r": 0.55 * k0, "dir": -d, "abre": 6.0, "vel": [3.0, 6.0]})
 	grietas(e, q.global_position, 0.7, 5, Color(1.0, 0.7, 0.3, 0.0), 0.9)
 	piedras(e, q.global_position - d * 0.2, 5, 3.0, 0.11, -d)
 	var visto := {"escena": e, "quien": q, "dir": d}
 	ctx["al_chocar"] = func(obj) -> void:
 		if not is_instance_valid(q) or not is_instance_valid(e):
 			return
-		var p: Vector3 = _pecho_de(obj) if obj != null and is_instance_valid(obj) else q.global_position + Vector3.UP * 1.0 + d * 0.8
+		var p: Vector3 = _pecho_de(obj) if obj != null and is_instance_valid(obj) else q.global_position + Vector3.UP * k0 + d * 0.8 * k0
 		_mordisco(visto, p, d)
 	if ctx["solo_visual"]:
 		_tras(ctx, 0.35, func() -> void: (ctx["al_chocar"] as Callable).call(ctx["principal"]))
@@ -468,7 +481,7 @@ func golpe_de_pomo(ctx: Dictionary) -> void:
 	var e: Node = ctx["escena"]
 	var o = ctx["principal"]
 	var hay: bool = o != null and is_instance_valid(o)
-	var p: Vector3 = _pecho_de(o, 0.75) if hay else q.global_position + Vector3.UP * 1.1 + (ctx["dir"] as Vector3) * 1.1
+	var p: Vector3 = _pecho_de(o, 0.75) if hay else q.global_position + (Vector3.UP + (ctx["dir"] as Vector3)) * 1.1 * _porte(q)
 	Luz.destello(e, p, 1.7, 0.20, Color(1.0, 0.97, 0.85, 1.0))
 	Luz.aro(e, p, ctx["dir"], 0.12, 0.95, 0.26, Color(1.0, 0.92, 0.65, 1.0))
 	chispas(e, p, 16, 6.0)
@@ -515,12 +528,13 @@ func grito_de_guerra(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
 	var s: Vector3 = q.global_position
+	var k0 := _porte(q)
 	for k in 3:
 		_tras(ctx, 0.06 + 0.11 * k, func() -> void:
 			Luz.onda(e, s + Vector3.UP * (0.07 + 0.01 * k), 0.4, 5.1 - 0.7 * k, 0.60, Color(1.0, 0.13 + 0.10 * k, 0.07, 1.0))
-			var b := s + Vector3.UP * 1.42 + _frente(q) * 0.42
+			var b := s + (Vector3.UP * 1.42 + _frente(q) * 0.42) * k0
 			Luz.aro(e, b, _frente(q) + Vector3.UP * 0.12, 0.12, 0.95 + 0.25 * k, 0.34, Color(1.0, 0.28, 0.14, 1.0)))
-	Luz.soltar(e, s + Vector3.UP * 1.0, {"tex": "llama", "n": 16, "vida": 0.45, "color": Luz.FURIA, "tam": [0.2, 0.42], "curva": "llama", "forma": "esfera", "r": 0.35, "afuera": true, "alza": 0.5, "vel": [1.5, 3.0], "freno": 2.0})
+	Luz.soltar(e, s + Vector3.UP * k0, {"tex": "llama", "n": 16, "vida": 0.45, "color": Luz.FURIA, "tam": [0.2, 0.42], "curva": "llama", "forma": "esfera", "r": 0.35, "afuera": true, "alza": 0.5, "vel": [1.5, 3.0], "freno": 2.0})
 	polvo(e, s, 2.4, 14, 0.2, 0.5)
 	for o in (ctx["lanzador"] as Lanzador).en_circulo(s, 5.0, q):
 		_admira(o)
@@ -544,14 +558,15 @@ func rugido(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
 	var d: Vector3 = ctx["dir"]
-	var hombro: Vector3 = q.global_position + Vector3.UP * 1.5
+	var k0 := _porte(q)
+	var hombro: Vector3 = q.global_position + Vector3.UP * 1.5 * k0
 	_tras(ctx, 0.20, func() -> void:
-		var c: Vector3 = q.global_position + Vector3.UP * 2.62 + d * 0.15
-		_leon(e, c, d, 1.0, 1.55, false, deg_to_rad(-138.0))        # sale mirando al que lo mira de atrás, y barre hacia adelante
+		var c: Vector3 = q.global_position + (Vector3.UP * 2.62 + d * 0.15) * k0
+		_leon(e, c, d, k0, 1.55, false, deg_to_rad(-138.0))        # sale mirando al que lo mira de atrás, y barre hacia adelante
 		for k in 4:
 			_tras(ctx, 0.16 + 0.20 * k, func() -> void:
 				var h := d.rotated(Vector3.UP, deg_to_rad(-138.0) * (1.0 - smoothstep(0.30, 0.78, 0.16 + 0.20 * k)))
-				Luz.aro(e, c + h * 0.75 - Vector3.UP * 0.25, h, 0.25, 1.5 + 0.12 * k, 0.40, Color(1.0, 0.78, 0.36, 0.85)))
+				Luz.aro(e, c + (h * 0.75 - Vector3.UP * 0.25) * k0, h, 0.25, 1.5 + 0.12 * k, 0.40, Color(1.0, 0.78, 0.36, 0.85)))
 		Luz.onda(e, q.global_position + Vector3.UP * 0.07, 0.5, 3.0, 0.55, Color(1.0, 0.72, 0.30, 0.9))
 		polvo(e, q.global_position, 2.3, 16, 0.25, 0.55)
 		if _calidad(q) < 2:
@@ -559,7 +574,7 @@ func rugido(ctx: Dictionary) -> void:
 		_tras(ctx, 1.30, func() -> void: Luz.soltar(e, c, {"tex": "destello", "tapa": 0.25, "n": 30, "vida": 0.9, "color": Luz.ORO, "tam": [0.08, 0.22], "forma": "bola", "r": 0.75, "afuera": true, "vel": [0.6, 2.0], "freno": 1.4, "grav": Vector3(0, 0.6, 0), "curva": "brilla"})))
 	Luz.soltar(e, hombro, {"tex": "destello", "tapa": 0.2, "n": 14, "vida": 0.35, "color": Luz.ORO, "tam": [0.06, 0.16], "forma": "esfera", "r": 0.3, "dir": Vector3.UP, "abre": 25.0, "vel": [2.0, 4.0]})
 	# seis segundos con el corazón encendido: brasas de oro que le suben por la espalda
-	Luz.soltar(q, q.global_position + Vector3.UP * 0.9, {"tex": "chispa", "tapa": 0.25, "n": 22, "vida": 0.95, "dura": 5.4, "color": Luz.ORO, "tam": [0.05, 0.12], "forma": "caja", "caja": Vector3(0.36, 0.6, 0.30), "dir": Vector3.UP, "abre": 14.0, "vel": [0.6, 1.5], "curva": "brilla"})
+	Luz.soltar(q, q.global_position + Vector3.UP * 0.9 * k0, {"tex": "chispa", "tapa": 0.25, "n": 22, "vida": 0.95, "dura": 5.4, "color": Luz.ORO, "tam": [0.05, 0.12], "forma": "caja", "caja": Vector3(0.36, 0.6, 0.30) * k0, "dir": Vector3.UP, "abre": 14.0, "vel": [0.6, 1.5], "curva": "brilla"})
 	q.vivo.encender(6.0, 0.16)
 
 
@@ -573,6 +588,7 @@ func muro_de_acero(ctx: Dictionary) -> void:
 	m.shader = ESPIRITU
 	m.set_shader_parameter("tinte", Color(0.62, 0.84, 1.0))
 	m.set_shader_parameter("borde", Color(0.80, 0.94, 1.0))
+	var k0 := _porte(q)
 	var a := Kit.animado(q, q.global_position, 3.0)
 	var lista := []
 	for k in 3:
@@ -592,11 +608,11 @@ func muro_de_acero(ctx: Dictionary) -> void:
 			var s := t - 0.20 - 0.07 * absf(k - 1)
 			var sale := clampf(s / 0.14, 0.0, 1.0)
 			var ang := (k - 1) * 0.74
-			mi.position = Vector3(sin(ang) * 1.12, 0.98 - 1.15 * (1.0 - sale) + 0.07 * sin(minf(PI, maxf(0.0, s) * 16.0)), cos(ang) * 1.12 - 0.12)
+			mi.position = Vector3(sin(ang) * 1.12, 0.98 - 1.15 * (1.0 - sale) + 0.07 * sin(minf(PI, maxf(0.0, s) * 16.0)), cos(ang) * 1.12 - 0.12) * k0
 			mi.rotation.y = ang
-			mi.scale = Vector3.ONE * ((1.02 if k == 1 else 0.86) * maxf(0.001, sale))
+			mi.scale = Vector3.ONE * ((1.02 if k == 1 else 0.86) * maxf(0.001, sale)) * k0
 	_tras(ctx, 0.22, func() -> void:
-		var p: Vector3 = q.global_position + _frente(q) * 0.9
+		var p: Vector3 = q.global_position + _frente(q) * 0.9 * k0
 		grietas(e, p, 0.9, 6, Color(0.6, 0.85, 1.0, 1.0), 1.2)
 		polvo(e, p, 1.2, 12, 0.4, 0.5)
 		Luz.onda(e, p + Vector3.UP * 0.06, 0.2, 1.9, 0.38, Color(0.60, 0.85, 1.0, 0.95))
@@ -606,15 +622,16 @@ func muro_de_acero(ctx: Dictionary) -> void:
 ## Respira hondo: las hojas del bosque le suben en espiral y el pecho se le enciende.
 func segundo_aliento(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
+	var k0 := _porte(q)
 	_hojas(q, 26, 1.5, func(i: int, t: float, az: float) -> Array:
 		var s := t - 0.035 * i * 0.6
 		var u := clampf(s / 0.95, 0.0, 1.0)
 		var a := TAU * (i / 26.0) * 3.0 + s * 5.4
-		return [Vector3(cos(a), 0, sin(a)) * lerpf(1.05, 0.38, u) + Vector3.UP * (0.1 + 2.25 * u), 0.36 * sin(PI * u) * (0.7 + 0.5 * az)])
+		return [(Vector3(cos(a), 0, sin(a)) * lerpf(1.05, 0.38, u) + Vector3.UP * (0.1 + 2.25 * u)) * k0, 0.36 * sin(PI * u) * (0.7 + 0.5 * az)])
 	Luz.onda(ctx["escena"], q.global_position + Vector3.UP * 0.06, 1.9, 0.4, 0.55, Color(0.55, 1.0, 0.40, 0.85))
 	Luz.soltar(q, q.global_position + Vector3.UP * 0.4, {"tex": "destello", "tapa": 0.2, "n": 26, "vida": 0.8, "dura": 0.9, "color": SAVIA, "tam": [0.07, 0.17], "forma": "anillo", "r": 0.75, "dir": Vector3.UP, "abre": 8.0, "vel": [1.0, 2.2], "curva": "brilla"})
 	_tras(ctx, 0.45, func() -> void:
-		var p: Vector3 = q.global_position + Vector3.UP * 1.15 + _frente(q) * 0.38
+		var p: Vector3 = q.global_position + (Vector3.UP * 1.15 + _frente(q) * 0.38) * k0
 		Luz.destello(ctx["escena"], p, 1.7, 0.55, Color(0.62, 1.0, 0.45, 0.9), "suave")
 		Luz.destello(ctx["escena"], p, 1.5, 0.40, Color(0.90, 1.0, 0.70, 1.0))
 		if _calidad(q) < 2:
@@ -647,7 +664,7 @@ func fortaleza(ctx: Dictionary) -> void:
 	mi.material_override = m
 	mi.lod_bias = 128.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.scale = Vector3.ONE * 1.75
+	mi.scale = Vector3(1.75, 1.75 + 2.6 * (_porte(q) - 1.0), 1.75)         # más alta con el más grande: que le quepan las orejas
 	a.add_child(mi)
 	var latidos := [0]
 	a.paso = func(n: Node3D, f: float, _dt: float) -> void:
@@ -708,15 +725,16 @@ static func _malla_domo() -> ArrayMesh:
 func furia_del_bosque(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
+	var k0 := _porte(q)
 	_hojas(q, 16, 10.0, func(i: int, t: float, z: float) -> Array:
 		var g := TAU * i / 16.0 + t * (1.9 + 0.5 * z)
 		var s := minf(1.0, maxf(0.0, t - 0.35 - 0.02 * i) * 3.0) * (1.0 - smoothstep(9.5, 10.0, t))
-		return [Vector3(cos(g), 0, sin(g)) * (1.05 + 0.18 * sin(t * 1.7 + i)) + Vector3.UP * (1.05 + 0.55 * sin(t * 1.3 + i * 2.1)), 0.21 * s * (0.8 + 0.4 * z)])
+		return [(Vector3(cos(g), 0, sin(g)) * (1.05 + 0.18 * sin(t * 1.7 + i)) + Vector3.UP * (1.05 + 0.55 * sin(t * 1.3 + i * 2.1))) * k0, 0.21 * s * (0.8 + 0.4 * z)])
 	_tras(ctx, 0.45, func() -> void:
 		Luz.onda(e, q.global_position + Vector3.UP * 0.07, 0.4, 3.4, 0.55, Color(1.0, 0.46, 0.12, 1.0))
 		Luz.soltar(e, q.global_position + Vector3.UP * 0.25, {"tex": "llama", "n": 30, "vida": 0.6, "color": Luz.FUEGO, "tam": [0.35, 0.75], "curva": "llama", "forma": "anillo", "r": 0.6, "afuera": true, "alza": 0.55, "vel": [2.5, 4.6], "freno": 5.0})
-		chispas(e, q.global_position + Vector3.UP * 0.9, 34, 7.0)
+		chispas(e, q.global_position + Vector3.UP * 0.9 * k0, 34, 7.0)
 		polvo(e, q.global_position, 2.4, 16, 0.3, 0.6)
 		if _calidad(q) < 2:
-			Luz.relampago(e, q.global_position + Vector3.UP * 1.2, Color(1.0, 0.52, 0.18), 4.0, 7.0, 0.5))
-	Luz.soltar(q, q.global_position + Vector3.UP * 1.0, {"tex": "chispa", "tapa": 0.25, "n": 34, "vida": 1.1, "dura": 9.6, "color": Luz.CHISPA, "tam": [0.05, 0.12], "forma": "caja", "caja": Vector3(0.42, 0.75, 0.42), "dir": Vector3.UP, "abre": 18.0, "vel": [0.8, 2.0], "curva": "brilla"})
+			Luz.relampago(e, q.global_position + Vector3.UP * 1.2 * k0, Color(1.0, 0.52, 0.18), 4.0, 7.0, 0.5))
+	Luz.soltar(q, q.global_position + Vector3.UP * k0, {"tex": "chispa", "tapa": 0.25, "n": 34, "vida": 1.1, "dura": 9.6, "color": Luz.CHISPA, "tam": [0.05, 0.12], "forma": "caja", "caja": Vector3(0.42, 0.75, 0.42) * k0, "dir": Vector3.UP, "abre": 18.0, "vel": [0.8, 2.0], "curva": "brilla"})

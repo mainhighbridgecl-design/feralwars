@@ -113,7 +113,7 @@ func _golpe(d: Dictionary) -> void:
 		jugador.lanzador.reiniciar_al_matar(hab)      # Corte relámpago: derribó a un jugador, queda lista otra vez
 	var cabeza := Vector3.ZERO
 	if obj == Red.usuario_id:
-		cabeza = jugador.global_position + Vector3(0, 2.3, 0)
+		cabeza = jugador.global_position + Vector3(0, 2.3 + jugador.sobra(), 0)
 		if d.get("forzado", false):
 			# no contesté a tiempo y lo resolvió el servidor: se pasa la misma fracción de su vida máxima a la mía
 			Son.ef(jugador.sonido_voz("herido"), jugador.global_position + Vector3(0, 1, 0))

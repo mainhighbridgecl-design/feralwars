@@ -290,7 +290,7 @@ func recibir_golpe(danio: int) -> void:
 
 
 func cabeza() -> Vector3:
-	return global_position + Vector3(0, ALTO_NOMBRE, 0)
+	return global_position + Vector3(0, ALTO_NOMBRE + (vivo.sobra() if vivo != null and is_instance_valid(vivo) else 0.0), 0)
 
 
 func _pos(d: Dictionary) -> Vector3:

@@ -251,10 +251,12 @@ static func vista_guardada() -> int:
 func _seguir_detras(delta: float) -> void:
 	rotation = Vector3(deg_to_rad(mirar_incl), mirar_giro, 0.0)
 	var sube: float = objetivo.modelo.position.y if objetivo.get("modelo") != null else 0.0
-	var pivote: Vector3 = objetivo.global_position + Vector3(0, HOMBRO.y + sube, 0) + global_basis.x * HOMBRO.x
-	var quiere := dist_detras
+	# con el más grande de los gatos la cámara sube y se aleja un poco: se nota que es enorme, pero no tapa lo que tiene al frente
+	var sobra: float = objetivo.sobra() if objetivo.has_method("sobra") else 0.0
+	var pivote: Vector3 = objetivo.global_position + Vector3(0, HOMBRO.y + sube + 0.40 * sobra, 0) + global_basis.x * (HOMBRO.x + 0.15 * sobra)
+	var quiere := dist_detras + 0.35 * sobra
 	var espacio := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(pivote, pivote + global_basis.z * (dist_detras + 0.3))
+	var q := PhysicsRayQueryParameters3D.create(pivote, pivote + global_basis.z * (quiere + 0.3))
 	if objetivo is CollisionObject3D:
 		q.exclude = [(objetivo as CollisionObject3D).get_rid()]
 	var hit := espacio.intersect_ray(q)

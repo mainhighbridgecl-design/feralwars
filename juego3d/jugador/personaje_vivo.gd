@@ -21,7 +21,7 @@ const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Con cuánto de la altura de la pantalla (0..1) se dibuja la malla entera y la media, según la calidad (0..3).
 const PIEL_ENTERA := [0.20, 0.24, 0.42, 9.0]
 const PIEL_MEDIA := [0.065, 0.075, 0.10, 0.12]
-const ALTO := 1.88                   # bloques, con las orejas
+const ALTO := 1.88                   # bloques, con las orejas, tal como está modelado (por porte: como se ve)
 const SOBRE_SILLA := 0.48            # del asiento (donde van los pies de los de vóxeles) a lo alto del lomo: ahí se sienta
 
 enum { NADA, GESTO, DOLOR, GOLPE, CONTROL, CAIDO }        # lo de más peso no lo corta lo de menos
@@ -82,6 +82,7 @@ var enemigo_cerca: Node3D = null     # a quién mira en la pelea
 
 var cae_sola := true                 # estados.gd: se marea y se cae con sus propias animaciones (ni estrellitas ni tumbarlo)
 var raza := ""
+var porte := 1.0
 var equipo := {}
 var cara := {}
 var con_arma := false
@@ -156,6 +157,11 @@ var _calor := 0.0
 var _u_paso := 0.0
 var _pup := 0.0
 
+## El porte de cada raza: cuántas veces el alto con que está modelada. El Maine Coon es el más grande de todos los gatos (Rober, 25-dic-2026): con esto mide 2,3
+## bloques, un gato y cuarto de los de siempre, y los demás pueden ser todos más chicos que él sin bajar del tamaño que ya tienen (1,7 a 1,85).
+## Solo cambia cómo se ve: el choque, el alcance y el daño son los mismos para todas las razas.
+static var portes := {"gato_maine_coon": 1.22}
+
 static var _cache := {}              # raza -> {escena, datos, piernas}
 
 ## Mientras Rober no lo apruebe, en el juego siguen saliendo los modelos de siempre: las pruebas y los videos lo prenden (Vivo.activo = true).
@@ -223,6 +229,8 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	var g: Dictionary = _cache[r]
 	_d = g["datos"]
 	_raiz = (g["escena"] as PackedScene).instantiate()
+	porte = float(portes.get(r, 1.0))
+	_raiz.scale = Vector3.ONE * porte
 	add_child(_raiz)
 	_esq = _raiz.find_children("*", "Skeleton3D", true, false)[0]
 	_ap = _raiz.find_child("AnimationPlayer", true, false)
@@ -312,6 +320,10 @@ func _ready() -> void:
 	add_to_group("personajes_vivos")                       # monstruo3d.gd le avisa cuando cae uno
 	_proxima = randf_range(5.0, 9.0)
 	_reloj = randf() * 10.0
+	var cam := get_viewport().get_camera_3d()
+	if get_viewport() is SubViewport and cam != null and cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		porte = 1.0                                        # un retrato o una ficha: está solo, y el marco es de la medida de un gato común
+		_raiz.scale = Vector3.ONE
 	_tocar(_clip_quieto(), 0.0)
 	_elegir_nivel()
 	_ap.advance(0.3 if get_viewport() is SubViewport else randf() * 2.0)
@@ -328,6 +340,11 @@ func poner_calidad(n: int) -> void:
 			(d[k] as MeshInstance3D).cast_shadow = sombra
 	_nivel = -1
 	_elegir_nivel()
+
+
+## Cuánto sobresale de un gato común: lo que hay que subir el nombre y los avisos que van sobre la cabeza.
+func sobra() -> float:
+	return ALTO * (porte - 1.0)
 
 
 ## Para el efecto de las habilidades de arma (golpe_arma.gd): dónde está la punta ahora.
@@ -550,16 +567,17 @@ func _clip_quieto() -> String:
 	return "Idle" if con_arma else "Libre"
 
 
-## [clip, velocidad] de lo que hace el cuerpo cuando no está en otra cosa.
+## [clip, velocidad] de lo que hace el cuerpo cuando no está en otra cosa. El más grande da pasos más largos: a la misma velocidad mueve las patas más lento.
 func _clip_base() -> Array:
+	var v := rapidez / porte
 	if montado:
 		return ["Monta_corre", 1.0] if monta_corre else ["Monta", 1.0]
 	if _en_aire or _volando_de_un_golpe:
 		return ["Aire", 1.0]
 	if moviendo:
-		if rapidez < 1.75:
-			return ["Caminar" if con_arma else "Caminar_libre", clampf(rapidez / V_CAMINA, 0.6, 1.6)]
-		return ["Correr" if con_arma else "Correr_libre", clampf(rapidez / V_CORRE, 0.72, 1.5)]
+		if v < 1.75:
+			return ["Caminar" if con_arma else "Caminar_libre", clampf(v / V_CAMINA, 0.6, 1.6)]
+		return ["Correr" if con_arma else "Correr_libre", clampf(v / V_CORRE, 0.72, 1.5)]
 	if _modo_ocio == 1:
 		return ["Sentado", 1.0]
 	if _modo_ocio == 2:
@@ -833,8 +851,8 @@ func _sentir(delta: float) -> void:
 		if _fuego > 0.01 and _luz == null and _calidad < 2:
 			_luz = OmniLight3D.new()
 			_luz.light_color = Color(1.0, 0.52, 0.18)
-			_luz.omni_range = 4.0
-			_luz.position = Vector3(0, 1.5, 0.1)
+			_luz.omni_range = 4.0 * porte
+			_luz.position = Vector3(0, 1.5, 0.1) * porte
 			add_child(_luz)
 		if _luz != null:
 			_luz.light_energy = 1.5 * _fuego * (0.85 + 0.15 * sin(_reloj * 13.0) * sin(_reloj * 7.3))
@@ -988,7 +1006,7 @@ func _retoques(dt: float) -> void:
 	# hacia dónde mira
 	var meta := Vector2.ZERO
 	if enemigo_cerca != null and is_instance_valid(enemigo_cerca) and (_que == NADA or _que == GOLPE) and not ko:
-		var hacia := to_local(enemigo_cerca.global_position + Vector3(0, 0.9, 0)) - Vector3(0, 1.35, 0)
+		var hacia := to_local(enemigo_cerca.global_position + Vector3(0, 0.9, 0)) - Vector3(0, 1.35 * porte, 0)
 		var a := atan2(hacia.x, hacia.z)
 		if absf(a) < 1.9:
 			meta = Vector2(clampf(a, -0.95, 0.95), clampf(-atan2(hacia.y, Vector2(hacia.x, hacia.z).length()), -0.35, 0.40))
@@ -1040,11 +1058,11 @@ func _elegir_nivel() -> void:
 	var cam := get_viewport().get_camera_3d()
 	_se_ve = is_visible_in_tree()
 	if cam != null:
-		var p := global_position + Vector3(0, 0.95, 0)
+		var p := global_position + Vector3(0, 0.95 * porte, 0)
 		if cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
-			_tam = ALTO * global_basis.get_scale().y / cam.size
+			_tam = ALTO * porte * global_basis.get_scale().y / cam.size
 		else:
-			_tam = ALTO * global_basis.get_scale().y / maxf(0.1, 2.0 * cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov) * 0.5))
+			_tam = ALTO * porte * global_basis.get_scale().y / maxf(0.1, 2.0 * cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov) * 0.5))
 		_se_ve = _se_ve and (cam.is_position_in_frustum(p) or cam.is_position_in_frustum(global_position) or cam.is_position_in_frustum(p + Vector3(0, 1.0, 0)))
 	_poner_nivel(0 if _tam > float(PIEL_ENTERA[_calidad]) else (1 if _tam > float(PIEL_MEDIA[_calidad]) else 2))
 
@@ -1075,4 +1093,4 @@ func _sonar_clip() -> void:
 		if _t0 < float(s[1]) and _t >= float(s[1]) and (s.size() < 3 or randf() < float(s[2])):
 			var cam := get_viewport().get_camera_3d()
 			if cam == null or cam.global_position.distance_to(global_position) < 24.0:
-				Son.ef(str(s[0]), global_position + Vector3(0, 1.3, 0), 0.0 if es_mio or s[0] in ["mc_rugido", "mc_furia", "mc_grito"] else -4.0, 1.0, 0.03)
+				Son.ef(str(s[0]), global_position + Vector3(0, 1.3 * porte, 0), 0.0 if es_mio or s[0] in ["mc_rugido", "mc_furia", "mc_grito"] else -4.0, 1.0, 0.03)

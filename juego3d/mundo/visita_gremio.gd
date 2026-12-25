@@ -206,6 +206,8 @@ func _actor(p: Dictionary) -> Dictionary:
 	l.modulate = ORO if p.id==Red.usuario_id else Color("8ff5d3")
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.position.y = 2.32
+	if Razas.Vivo.de(cuadros) != null:
+		l.position.y += Razas.Vivo.de(cuadros).sobra()
 	l.pixel_size = 0.0065
 	l.font_size = 42
 	l.outline_size = 11
