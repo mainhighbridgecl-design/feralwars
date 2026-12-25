@@ -191,6 +191,8 @@ func _refrescar_mapa() -> void:
 			m.nombre = "Evento · " + str(m.clima)
 			m.tipo = "evento"
 			marcas.append(m)
+	for puesto in get_tree().get_nodes_in_group("atiende"):
+		marcas.append_array(puesto.marcas())
 
 func _recibir(d: Dictionary) -> void:
 	if d.has("utc"):
@@ -362,6 +364,10 @@ func _botin(indice: int) -> void:
 func _usar() -> void:
 	if objetivo.is_empty() or juego.jugador.ko or Red.en_batalla:
 		return
+	if objetivo.has("atiende"):                             # el que tiene su propio puesto (la peluquería)
+		if is_instance_valid(objetivo.atiende):
+			objetivo.atiende.atender()
+		return
 	if objetivo.has("pestana"):
 		var ciudad = juego.mundo.get("capital")
 		if is_instance_valid(ciudad):
@@ -511,8 +517,15 @@ func _sitios(pj: Vector2) -> void:
 	if is_instance_valid(ciudad):
 		var vecino: Dictionary = ciudad.cercano(pj)
 		if not vecino.is_empty() and vecino.distancia<menor:
+			menor = vecino.distancia
 			objetivo = vecino
 			interactuar.text = "%s · %s" % [vecino.nombre,vecino.servicio]
+	for puesto in get_tree().get_nodes_in_group("atiende"):
+		var quien: Dictionary = puesto.cercano(pj)
+		if not quien.is_empty() and quien.distancia<menor:
+			menor = quien.distancia
+			objetivo = quien
+			interactuar.text = "%s · %s" % [quien.nombre,quien.servicio]
 	interactuar.visible = not objetivo.is_empty()
 
 func _process(delta: float) -> void:

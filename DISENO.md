@@ -101,6 +101,9 @@ Hojas combinadas: `arte/hojas/3_gatos_todas_las_razas.png` y `4_perros_todas_las
   4 modos (captura la bandera, conquista de puntos, deathmatch por equipos, romper el cristal), mínimo 3 por equipo,
   solo jugadores reales. Se entra a la cola desde el menú (pestaña Batalla). Recompensa: monedas de batalla (gana 10,
   empate 6, pierde 4) para la tienda: equipo de batalla (fuerte solo contra jugadores) y consumibles.
+- **Tu personaje, a tu gusto** (dic 2026): pelaje, rayas, modelo de rayas, ojos, pecho y patas, nariz, marcas y melena (suelta o con trenzas; el
+  Maine Coon nunca la lleva corta). Solo cambia cómo se ve: la raza, la clase y las habilidades quedan igual. Se elige al crearlo y se cambia después en la
+  **peluquería de Miraluna** por 50 de oro (`mercado.json`, "peluqueria"). Por ahora, el Maine Coon macho; cada raza se suma cuando pasa a tener esqueleto.
 - **Oro y mercado**: los monstruos sueltan oro a veces (poco; minijefes y jefes un poco más; las instancias el doble).
   Mercado entre jugadores (pestaña Mercado): se vende equipo, cartas, usables y materiales por oro; comisión 5%.
 - **Chat**: global, local (cerca), party, gremio y comercio. Party mínima (invitar, aceptar, salir, máx 6, mismo
