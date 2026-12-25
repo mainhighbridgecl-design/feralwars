@@ -23,3 +23,7 @@ Sirve para mostrar un arreglo del modelo o de la animación.
 4. `filma2.sh c_hombro_a c_golpes_a ...`: dos colas, una con los viejos y otra con los nuevos. 1.200 cuadros por versión tardan 13 minutos.
 5. `lado.py escena 0.2,0.4,... salida.jpg` pone los dos arriba y abajo en esos segundos, para elegir dónde parar.
 6. `ab.py` tiene los rótulos y las pausas con su círculo (rojo donde se atravesaba, verde donde quedó) y `monta_ab.py salida.mp4` lo une.
+
+## El video sin armadura
+
+`escenas_sin.py` escribe los guiones (`"ropa": "0000S"`: una letra por parte, 0 = nada), se filman con `filma.sh` y `monta_sin.py salida.mp4` los une. La orden `ropa` cambia lo que lleva puesto en medio de la escena.

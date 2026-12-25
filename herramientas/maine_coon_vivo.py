@@ -4,7 +4,7 @@ Qué cambia respecto del boceto (que era una estatua ya en su pose):
   cara       hocico, comisuras, colmillos, lengua, dos párpados por ojo, pupila que se agranda y ojos cerrados de contento: con eso gesticula
   pelo       la gola va en 8 gajos por vuelta y la nuca en 10, para que se erice y se meza; la cola son 9 tramos
   mantita    tela de verdad (pano.py) sobre una grilla de huesos
-  ropa       lo que se pone y se saca va en su ranura: el material lleva su nombre detrás («Metal|armadura»). «sin_armadura» es el pelo que se ve cuando no la lleva
+  ropa       lo que se pone y se saca va en su ranura: el material lleva su nombre detrás («Metal|armadura»). «sin_armadura» es lo que se ve cuando no la lleva (maine_coon_pelaje.py)
 
 Las ranuras son las del juego: casco, armadura, pantalones, zapatos y arma; «_epico» y «_legendario» son los adornos de esas rarezas.
 Uso: python3 maine_coon_vivo.py salida.glb [--quieto] [--solo=Idle,Ataque1]
@@ -13,6 +13,7 @@ import math, os, random, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import maine_coon as MC
+import maine_coon_pelaje as PJ
 from maine_coon import *
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -161,7 +162,8 @@ def melena_viva(m):
         for i in range(N):
             g = 360*(i + (.5 if j % 2 else 0))/N + az.uniform(-4, 4); d = polar(g); c = math.cos(math.radians(g)); q = V(d[0]*a, y, z + d[2]*(f if c > 0 else b)); L = Ll + (La - Ll)*max(0, c)**1.5 + (Lt - Ll)*max(0, -c)**1.5; ab_ = ab*(1.0 - .45*max(0, c)**2); u, v = tinte(g, i, j)
             k = min(1.0, max(0.0, (-.12 - c)/.28)) if pz == 'Gola' else 0.0                                         # la fila de abajo nace debajo de la mantita: atrás va corta y pegada a la espalda, o le salen puntas de pelo por el medio
-            m.en(f'{pz}{int(round(g/45)) % 8}'); mata(q - d*(.030 + .020*k), uni(mz(uni(d*(.75 + ab_) + Y*(.10*ab_ - .30)), -Y + d*.10, k)), uni(mz(uni(-Y + d*(.18 + .22*ab_)), -Y + d*.02, k)), uni(d + Y*.55), L*(1 - .45*k), w, u, v)
+            e_ = min(1.0, max(0.0, (-.12 - c)/.28)) if pz == 'Gorja' else 0.0                                       # y la de arriba cae por afuera de la mantita, más corta, para no cruzarla
+            m.en(f'{pz}{int(round(g/45)) % 8}'); mata(q - d*(.030 + .020*k), uni(mz(uni(d*(.75 + ab_) + Y*(.10*ab_ - .30)), -Y + d*.10, k)), uni(mz(uni(-Y + d*(.18 + .22*ab_ + .34*e_)), -Y + d*.02, k)), uni(d + Y*.55), L*(1 - .45*k - .42*e_), w, u, v)
     for sg, l in ((1, 'D'), (-1, 'I')):
         m.pieza('Patilla' + l, h_(sg*.280, .040, -.040), 'Cabeza'); m.pieza('PatillaB' + l, h_(sg*.235, -.150, .050), 'Cabeza')
         for i, (x, y, z, dx, dy, dz, L, a, b) in enumerate(((.300, .130, -.050, 1, .30, -.55, .210, O4, O2), (.322, .070, -.030, 1, .10, -.50, .260, O3, O1), (.330, .005, -.015, 1, -.12, -.46, .300, O4, O2), (.322, -.060, .000, 1, -.34, -.42, .320, O2, O0), (.298, -.120, .020, .95, -.62, -.36, .310, C2, C0), (.258, -.170, .045, .80, -.90, -.24, .290, C2, C0), (.205, -.205, .080, .55, -1, -.10, .260, C1, C0), (.310, .040, -.120, 1, .05, -.8, .290, O5, O3), (.312, -.050, -.110, 1, -.25, -.8, .320, O5, O2), (.280, -.140, -.090, .9, -.6, -.6, .320, O4, O1))):
@@ -279,37 +281,6 @@ def manta_viva(m):
         tela(m, malla, .012, lambda u, v, c, n: C1 if u > .90 else (T1 if (int(u*4) + int(v*2)) % 2 else T2), jit=.05); q, d = P_[-1]
         for v in np.linspace(-.9, .9, 8): m.mechon(q + X*v*w, uni(d + V(v*.12, 0, .1)), .050, .010, .007, C1, C0, arriba=Z, quilla=.8, perfil=((0, .6), (.5, 1), (.85, .9), (1, .3)))
         ej = uni(P_[-1][0] - A); t1 = float(np.dot(P_[5][0] - A, ej)); m.blandas[f'Nudo{q_}'] = (lambda X_, A=A, ej=ej, t1=t1, L=L, h=(h0, h1): (list(h), (lambda k: np.stack([1 - k, k], 1))(np.clip(((X_ - A) @ ej - t1 + .22*L)/(.44*L), 0, 1))))
-
-
-# ------------------------------------------------------------------------------ el pelo de abajo de la ropa
-def pelo_debajo(m):
-    """Lo que se ve de él cuando no lleva nada puesto en esa parte: pecho y panza crema, lomo atigrado, muslos, canillas y patitas."""
-    az = random.Random(52); frente = lambda g: abs(((g + 180) % 360) - 180)
-    colT = lambda u, k, c, n: C1 if frente(math.degrees(math.atan2(c[0], c[2]))) < 38 else O2
-    def filas(f, ys, N, L, w, raya=3, pz=None, **kw):
-        for j, y in enumerate(ys):
-            def cols(_, i, j=j, N=N):
-                g = 360*(i + (.5 if j % 2 else 0))/N; a = frente(g); k = ((i*7 + j*3) % 5)/4
-                if a < 34: return mz(C2, C1, k), C0
-                if a < 48: return mz(O2, C2, .4), mz(O0, C1, .5)
-                return (mz(O5, O4, k), mz(O4, O3, k)) if j % raya == raya - 1 else (mz(O3, O2, k), mz(O2, O1, k))
-            m.en(pz(y)); o = 180.0/N if j % 2 else 0; mechas(m, f, (y,), L, w, .024, cols, o, 360 + o, N, az=az, alterna=0, **kw)
-    def torso():
-        m.en('Torso'); anillos([q for q in TRONCO if q[0] < 1.20], m, colT, jit=.05); m.en('Pecho'); anillos([q for q in TRONCO if q[0] > 1.15], m, colT, jit=.05); filas(en_tronco, (1.330, 1.265, 1.200, 1.135, 1.070, 1.005, .945), 20, .135, .046, pz=lambda y: 'Pecho' if y > 1.17 else 'Torso', abre=.24, dobla=-.22)
-        for sg, l in ((1, 'D'), (-1, 'I')):
-            H, C, W = (q*V(sg, 1, 1) for q in (HOMBRO, CODO, MUNECA)); m.en('Brazo' + l); fb = alrededor(H, C, V(sg, .4, 0), lambda g, t: float(np.interp(t, (-.30, -.10, .12), (.075, .108, .118)))); mechas(m, fb, (-.22, -.10, .02), (.135, .130, .125), .044, .023, pelaje(), 0, 360, 11, baja=1, az=az, abre=.30, dobla=-.30)
-        C, W = CODO, MUNECA; m.en('AntebrazoD'); fa = alrededor(C, W, V(1, .35, -.35), lambda g, t: float(np.interp(t, (.10, .34, .66, .90, 1.02), (.094, .098, .084, .070, .066)))); mechas(m, fa, (.32, .46, .60, .74, .88), (.110, .105, .100, .095, .090), .038, .020, pelaje(3), 0, 360, 11, baja=1, az=az, abre=.22, dobla=-.20)
-    def caderas():
-        m.en('Cadera'); anillos(CADERA, m, colT, jit=.05); filas(en_cadera, (.930, .870, .810, .755), 18, .130, .046, raya=2, pz=lambda y: 'Cadera', abre=.22, dobla=-.22)
-        for sg, l in ((1, 'D'), (-1, 'I')):
-            R, K = RODILLA*V(sg, 1, 1), TOBILLO*V(sg, 1, 1); e = uni(K - R); rc = lambda g, t: float(np.interp(t, (-.05, .10, .34, .66, .92, 1.04), (.090, .102, .100, .086, .078, .078))); m.en('Canilla' + l); m.hueso(R - e*.03, K + e*.01, [(t, rc(0, t)*.94, rc(0, t), rc(0, t)*1.08) for t in (0, .10, .34, .66, .92, 1)], lambda u, k, c, n: O4 if int(u*7) % 3 == 2 else O2, n=11, jit=.05)
-            fc = alrededor(R, K, V(0, .1, 1), rc); mechas(m, fc, (-.04, .12, .28, .44, .60, .76, .92), (.120, .115, .110, .105, .100, .095, .085), .042, .022, lambda j, i, p=pelaje(3): p(j, i) if j < 5 else (mz(C2, C1, .4), C0), 0, 360, 11, baja=1, az=az, abre=.22, dobla=-.20)
-    def patitas():
-        for sg, l in ((1, 'D'), (-1, 'I')):
-            K = TOBILLO*V(sg, 1, 1); x = K[0]; m.en('Pie' + l); bo = lambda z, y, a, b, q_: ovalo(V(x + sg*.004, y, z), X, Y, a, b, q_, n=12, p=2.5, fase=.5); m.loft([ovalo(V(x, y, z), X, Z, a, b, n=11, p=2.2, fase=.5) for y, z, a, b in ((.215, -.030, .082, .088), (.160, -.025, .086, .096), (.105, -.010, .092, .110))], C1, jit=.05); m.loft([bo(-.140, .070, .060, .046, .060), bo(-.112, .078, .090, .064, .068), bo(-.030, .086, .106, .078, .076), bo(.060, .080, .118, .070, .070), bo(.128, .070, .124, .056, .060)], lambda u, k, c, n: K1 if n[1] < -.6 else mz(C1, C0, .5), jit=.05)
-            for j, z in enumerate((-.06, .0, .06)):
-                for i in range(5): t = math.radians((i - 2)*34 + (12 if j % 2 else 0)); d = V(math.sin(t), math.cos(t), 0); m.mechon(V(x, .082, z) + V(d[0]*.104, d[1]*.066, 0), uni(d*.35 + Z*1.0 - Y*.10), .100, .036, .018, mz(C2, C0, .5*(i % 2)), C0, arriba=d, dobla=-d*.25, quilla=.4)
-    viste(m, 'sin_armadura', torso); viste(m, 'sin_pantalones', caderas); viste(m, 'sin_zapatos', patitas)
 
 
 # ------------------------------------------------------------------------------ casco: una frente de acero que pasa entre las orejas y baja por la nuca
@@ -471,9 +442,9 @@ def materiales_vivos(m):
 
 def armar(m):
     for d in (MC.EJES, MC.EJES_MANO, MC.EJE_OJO, EJE_COM): d.clear()
-    MC.GESTO.clear(); viste(m, lambda n, c: 'pantalones' if n == 'Cadera' else 'armadura', MC.cuerpo, m); viste(m, 'armadura', MC.peto, m); cabeza_viva(m); [oreja(m, s) for s in (1, -1)]; [f(m, s) for f in (ojo_vivo, ceja) for s in (1, -1)]; cicatriz_viva(m); rayas(m); pelusa(m); bigotes_vivos(m); viste(m, 'sin_casco', copete, m)
+    MC.GESTO.clear(); viste(m, lambda n, c: 'pantalones' if n == 'Cadera' else 'armadura', MC.cuerpo, m); viste(m, 'armadura', MC.peto, m); cabeza_viva(m); [oreja(m, s) for s in (1, -1)]; [f(m, s) for f in (ojo_vivo, ceja) for s in (1, -1)]; cicatriz_viva(m); rayas(m); pelusa(m); bigotes_vivos(m); viste(m, 'sin_casco', PJ.jopo, m); viste(m, 'sin_casco', PJ.corona, m)
     for s in (1, -1): viste(m, lambda n, c: 'armadura' if c[3] == 'Metal' else None, brazo, m, s); viste(m, 'armadura', hombrera, m, s); viste(m, lambda n, c: 'pantalones' if n[:-1] in ('Canilla', 'Rodillera') else 'zapatos' if n[:-1] == 'Pie' else None, pierna, m, s)
-    viste(m, 'pantalones', cinto, m); viste(m, 'pantalones', colgados, m); pelo_debajo(m); melena_viva(m); trenza_viva(m); cola_viva(m); manta_viva(m); viste(m, 'casco', casco, m); viste(m, 'arma', arma, m); epico(m); legendario(m); efectos(m); m.extra = dict(fuego=furia_viva())
+    viste(m, 'pantalones', cinto, m); viste(m, 'pantalones', colgados, m); PJ.sin_armadura(m, viste); melena_viva(m); trenza_viva(m); cola_viva(m); manta_viva(m); viste(m, 'casco', casco, m); viste(m, 'arma', arma, m); epico(m); legendario(m); efectos(m); m.extra = dict(fuego=furia_viva())
 
 LUCES_ = LUCES + ('Amor', 'Rabia', 'Agua', 'Sueno', 'Aureola', 'OroLuz')
 def luz(m, dirs=90, dist=.75, minimo=.34, gama=.85, tinte=(1.0, .94, .9)):

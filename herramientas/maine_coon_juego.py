@@ -22,7 +22,7 @@ from prismas import color8
 SAL = os.path.join(A.RAIZ, 'arte3d', 'vivos', 'gato_maine_coon', 'modelo.glb')
 ROL = {'acero': 1, 'oro': 2, 'tela': 3, 'cuero': 4, 'hoja': 5, 'filo': 6}
 # ranura -> triángulos de cada malla (cerca, media, lejos)
-CUENTA = {'': (19600, 8600, 2500), 'armadura': (6000, 2300, 560), 'pantalones': (4700, 1750, 400), 'zapatos': (1150, 460, 170), 'casco': (2100, 860, 230), 'arma': (1700, 620, 200), 'sin_armadura': (3000, 1300, 330), 'sin_pantalones': (2300, 960, 260), 'sin_zapatos': (700, 320, 110), 'sin_casco': (1700, 760, 200),
+CUENTA = {'': (19600, 8600, 2500), 'armadura': (6000, 2300, 560), 'pantalones': (4700, 1750, 400), 'zapatos': (1150, 460, 170), 'casco': (2100, 860, 230), 'arma': (1700, 620, 200), 'sin_armadura': (5600, 2300, 560), 'sin_pantalones': (6000, 2350, 600), 'sin_zapatos': (1300, 520, 170), 'sin_casco': (2700, 1050, 300),
           'armadura_epico': (432, 200, 110), 'casco_epico': (180, 90, 50), 'arma_epico': (108, 60, 36), 'armadura_legendario': (2300, 900, 330), 'casco_legendario': (900, 420, 180), 'zapatos_legendario': (252, 120, 60)}
 srgb = lambda c: np.where(np.asarray(c, float) <= .0031308, np.asarray(c, float)*12.92, 1.055*np.maximum(np.asarray(c, float), 1e-9)**(1/2.4) - .055)
 LUZ = np.array([.30, .59, .11])
@@ -105,12 +105,13 @@ def main():
     med = {}
     for r in ROL.values(): q = sorted((l, a) for r_, l, a in todo if r_ == r); w = np.cumsum([a for _, a in q]); med[r] = q[int(np.searchsorted(w, w[-1]/2))][0]
     print('claridad media de cada rol', {k: round(med[r], 3) for k, r in ROL.items()}); P0 = pesos_cara(); PL = [P0, medio(P0), lejos(P0)]; mallas = []; cu = {}
-    TOSCAS = {'': tuple(f'{n}{i}' for n in ('Gola', 'Gorja') for i in range(8)) + tuple(f'Nuca{a}{i}' for a in 'AB' for i in range(5)) + ('PatillaD', 'PatillaI') + tuple(f'Cola{i}' for i in range(9)), 'zapatos': ('PieD', 'PieI', 'CanillaD', 'CanillaI'), 'armadura': ('Pecho', 'Torso', 'HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'), 'pantalones': tuple(f'Faldon{i}' for i in range(6)) + ('Tabardo', 'Cinto', 'RodilleraD', 'RodilleraI', 'Cadera')}
+    TOSCAS = {'': tuple(f'{n}{i}' for n in ('Gola', 'Gorja') for i in range(8)) + tuple(f'Nuca{a}{i}' for a in 'AB' for i in range(5)) + ('PatillaD', 'PatillaI') + tuple(f'Cola{i}' for i in range(9)), 'zapatos': ('PieD', 'PieI', 'CanillaD', 'CanillaI'), 'armadura': ('Pecho', 'Torso', 'HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'), 'pantalones': tuple(f'Faldon{i}' for i in range(6)) + ('Tabardo', 'Cinto', 'RodilleraD', 'RodilleraI', 'Cadera'), 'sin_armadura': ('Pecho', 'Torso', 'HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'), 'sin_pantalones': ('Cadera', 'MusloD', 'MusloI', 'CanillaD', 'CanillaI'), 'sin_zapatos': ('PieD', 'PieI')}
+    CUIDA = {'sin_armadura': {'Torso': (1.4, 1.6, 1.8)}, 'sin_pantalones': {'Tabardo': (2.8, 2.4, 1.6)}, 'sin_casco': {'Copete': (1.3, 1.5, 1.8)}}      # el corazón, la estrella del retazo y la corona: que no pierdan la forma
     EJES = K_esqueleto(m)['ojos']
     for nivel in range(3):
         for s, cuenta in CUENTA.items():
             P, N, C, J, R = (np.array(x) for x in B[s]); I = np.array(B[s + '#I'], np.uint32); P, N = P.astype(np.float32), N.astype(np.float32); c8 = np.round(C*255).astype(np.uint8); esc = {1: 204, 0: 255}; al0 = c8[:, 3].copy(); c8[:, 3] = al0 - R*4                        # el rol, metido en el alfa (de a 4 no se confunde con otro material)
-            cod = {(int(a) - int(r)*4): (int(a), int(r)) for a, r in zip(al0, R)}; pe = {ix[n]: w for n, w in PL[nivel].items() if n in ix}
+            cod = {(int(a) - int(r)*4): (int(a), int(r)) for a, r in zip(al0, R)}; pe = {ix[n]: w for n, w in {**PL[nivel], **{n: w[nivel] for n, w in CUIDA.get(s, {}).items()}}.items() if n in ix}
             if cuenta[nivel] < len(I): p, nr, co, jo, ind = m._aligerar(P, N, c8, J, I, cuenta[nivel], pe, (40, 46, 60)[nivel], nivel > 0, {ix[n] for n in TOSCAS.get(s, ()) if n in ix} if nivel == 2 else ())
             else: p, nr, co, jo, ind = P, N, c8, J, I
             if nivel == 2 and s == '':                                              # de lejos los ojos se perdían: van dibujados con diez triángulos cada uno
