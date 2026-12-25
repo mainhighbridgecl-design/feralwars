@@ -2,8 +2,9 @@
 
 Es la base de todo jugador. Aquí no va ningún objeto (Rober, 24-dic-2026: «la versión sin nada puesto, incluso sin la corona, porque los personajes se van a ir
 actualizando sus ítems, depende de lo que tengan equipado»): capa, brazales, cinto, bolsa, ovillo, aros y cuentas vienen con la pieza que corresponde y se
-reparten en maine_coon_vivo.armar(). Así que quién es lo tiene que decir el pelo: melena de león que le cae por el lomo, un corazón dibujado en el pecho, tres
-garras viejas al lado, espinazo y rayas de atigrado, anillos en brazos y piernas como los de la cola, guantes y calcetines blancos.
+reparten en maine_coon_vivo.armar(). Así que quién es lo tiene que decir el pelo: melena de león que le cae por el lomo, pechera crema hasta la panza, tres garras
+viejas al costado, espinazo y rayas de atigrado, anillos en brazos y piernas como los de la cola, guantes y calcetines blancos. En el pecho no va ningún dibujo:
+tuvo un corazón y fue lo único que a Rober no le gustó de él (25-dic-2026).
 
 Cada parte va en la ranura de la pieza que la tapa («sin_armadura», «sin_pantalones», «sin_zapatos», «sin_casco»). El largo, el color y hacia dónde cae el pelo
 salen de un dibujo, nunca al azar: al azar parecía camuflaje.
@@ -57,18 +58,7 @@ def raya(m, f, P, n, L, w, az, c=RAYA_P, fin=.40, alza=.012, pz=None, cuelga=.12
 
 
 # ------------------------------------------------------------------------------ pecho, hombros y brazos: ranura armadura
-CORAZON = V(.006, 1.032, 0); K_C = 1/(math.radians(1)*.245)       # dónde va el corazón, y grados por metro a esa altura
-def _corazon(k, n=28):
-    """El borde del corazón, en metros desde su centro."""
-    q = []
-    for i in range(n): t = 2*math.pi*i/n; q.append((k*16*math.sin(t)**3/16.5, k*(13*math.cos(t) - 5*math.cos(2*t) - 2*math.cos(3*t) - math.cos(4*t))/16.5 + k*.10))
-    return q
-def _junto(x, y, r=.030):
-    """Si un punto (en metros desde el centro del corazón) está encima o muy cerca de él."""
-    if _junto.g is None: from shapely.geometry import Polygon; _junto.g = Polygon(_corazon(.104*1.10)).buffer(r)
-    from shapely.geometry import Point; return _junto.g.contains(Point(x, y))
-_junto.g = None
-TAJOS = [[(-63 + 3*k, 1.112 - .034*k), (-53 + 3*k, 1.086 - .034*k), (-43 + 3*k, 1.056 - .034*k), (-34 + 3*k, 1.020 - .034*k)] for k in range(3)]      # tres garras viejas, a la derecha del corazón
+TAJOS = [[(-63 + 3*k, 1.112 - .034*k), (-53 + 3*k, 1.086 - .034*k), (-43 + 3*k, 1.056 - .034*k), (-34 + 3*k, 1.020 - .034*k)] for k in range(3)]      # tres garras viejas, en el costado derecho
 _TJ = [np.array([(a*.0046, b) for a, b in linea(T, n=5)[:, :2]]) for T in TAJOS]
 def _tajo(g, y): x = (((g + 180) % 360) - 180)*.0046; return min(float(np.hypot(q[:, 0] - x, q[:, 1] - y).min()) for q in _TJ)
 def _cerca_tajo(g, y, r=.018): return _tajo(g, y) < r
@@ -105,34 +95,18 @@ def melena_lomo(m):
             guedeja(m, p - nn*.030, uni(d*k0 + Y*.12), uni(-Y + d*k1 + X*az.uniform(-.10, .10)), uni(d + Y*.35), L*az.uniform(.90, 1.12)*(1 - .18*abs(g - 180)/90), w, .032, a, b, ese=.24, jit_p=.05)
 
 def pechera(m, az, pz):
-    """La pechera crema: guedejas largas que se abren del medio hacia los lados. En el centro dejan un claro, y ahí está el corazón."""
-    for j, y in enumerate((1.250, 1.190, 1.125, 1.060, 1.000, .955, .918, .895)):
-        w = ancho(y); n = max(4, int(round(w*2/11.5))); m.en(pz(y))
-        for i in range(n):
-            u = (i + .5)/n*2 - 1; g = u*w*.98 + az.uniform(-1.2, 1.2); x = g/K_C - CORAZON[0]; L = _hasta_tajo(g, y, min(.190, y - .806 + .026*(1 - abs(u)))*az.uniform(.90, 1.10))
-            if _junto(x, y - CORAZON[1]): continue
-            if abs(x) < .110 and y > CORAZON[1]: k = 0.0
-            while abs(x) < .110 and y > CORAZON[1] and k < L and not _junto(x, y - k - CORAZON[1]): k += .008
-            if abs(x) < .110 and y > CORAZON[1]: L = min(L, k + .012)
-            if L < .03: continue
-            p, nn = en_torso(g, y); la = uni(np.cross(Y, nn)); b = abs(u) > .80
-            tr = bajo_trenza(g, y); guedeja(m, p - nn*.020, -Y*(.55 + .5*tr) + nn*(.80 - .62*tr) + la*u*.40, -Y + nn*(.04 - .06*tr) + la*u*.34, nn, L, .050, .027 - .010*tr, mz(O1, C2, .45) if b else mz(C2, C1, .5*(i % 2)), C1 if b else C0, ese=.22, jit_p=.04)
-    corazon(m, az)
-
-def corazon(m, az, k=.104):
-    """El corazón de león: una mancha de pelo con forma de corazón. Una almohadilla de borde nítido y, encima, mechones que bajan de los dos lóbulos a la punta."""
-    alza = .040; f = superficie(lambda x, y: P_TL((x + CORAZON[0])*K_C, y + CORAZON[1], alza + .010*math.cos(min(1.5, abs(x)/k*1.1))), lambda x, y: P_TL.eje(y + CORAZON[1])); m.en('Torso'); B = _corazon(k)
-    bisel(m, f, _corazon(k*1.10), [(0, -.034), (.010, .004), (.020, .008)], .030, .030, lambda u, v, p, n, d: mz(O6, O5, .55), 'Pelo', (1, 1), jit=.03)
-    bisel(m, f, B, [(0, .004), (.012, .020), (.030, .026)], .028, .028, lambda u, v, p, n, d: mz(R2, O3, .60), 'Pelo', (1, 1), jit=.03)
-    q = _adentro(B)
-    for j, (y, xs, L, w) in enumerate(((.050, (-.066, -.034, .034, .066), .088, .026), (.018, (-.062, -.030, 0, .030, .062), .088, .027), (-.020, (-.038, 0, .038), .080, .026), (-.052, (-.012, .012), .056, .020))):
-        for i, x in enumerate(xs):
-            x, y_ = x*k/.096, y*k/.096
-            if not q(x, y_): continue
-            p, n = f(x, y_); me = uni(f(x*.12, -k*1.02)[0] - p); s = np.cross(n, me); c0, c1 = ((mz(R1, O3, .55), mz(R1, O1, .62)) if (i + j) % 2 else (mz(R2, O3, .45), mz(R1, O2, .55))); m.mechon(p + n*(.022 + .003*j), uni(me + n*.20 + s*az.uniform(-.06, .06)), L*az.uniform(.94, 1.06), w, .016, c0, c1, arriba=n, dobla=-n*.18, quilla=.5, perfil=((0, .62), (.30, 1), (.66, .74), (1, 0)), jit_p=.03)
-def _adentro(B):
-    from shapely.geometry import Point, Polygon
-    g = Polygon(B).buffer(.004); return lambda x, y: g.contains(Point(x, y))
+    """La pechera crema de los Maine Coon, lisa, sin ningún dibujo: una capa de guedejas trabadas como ladrillos y, encima, mechones largos que se juntan en punta hacia la
+    panza. Con todos los mechones iguales y en fila parecía un pescado con escamas."""
+    def mata(g, y, L, w, g_, u, c0, c1, alza, junta, k):
+        p, nn = en_torso(g, y); la = uni(np.cross(Y, nn)); tr = bajo_trenza(g, y); L = _hasta_tajo(g, y, L)
+        if L > .03: m.en(pz(y)); guedeja(m, p + nn*alza, -Y*(.55 + .5*tr) + nn*(.80 - .62*tr) + la*(u*.40 + k), -Y + nn*(.04 - .06*tr) + la*(u*junta + k*1.4), nn, L, w, g_ - .010*tr, c0, c1, ese=.22, jit_p=.04)
+    for j, y in enumerate((1.250, 1.185, 1.120, 1.055, .995, .950, .915, .893)):
+        w = ancho(y); n = max(4, int(round(w*2/12.5)))
+        for i in range(n + j % 2):
+            u = (i + (0 if j % 2 else .5))/n*2 - 1; b = abs(u) > .80; r = az.random()
+            mata(u*w*.98 + az.uniform(-1.6, 1.6), y + az.uniform(-.010, .010), min(.190, y - .806 + .026*(1 - abs(u)))*az.uniform(.78, 1.16), .050*az.uniform(.90, 1.12), .027, u, mz(O1, C2, .45) if b else mz(C2, C1, .55*r), C1 if b or r < .30 else C0, -.020, .34, az.uniform(-.10, .10))
+    for j, (y, w, n, L) in enumerate(((1.215, 30, 6, .235), (1.140, 25, 5, .235), (1.065, 19, 5, .215), (.995, 12, 3, .175))):      # los largos, que se van juntando
+        for i in range(n): u = (i + .5)/n*2 - 1; r = az.random(); mata(u*w + az.uniform(-2, 2), y + az.uniform(-.014, .014), L*az.uniform(.84, 1.12), .056*az.uniform(.88, 1.10), .030, u, mz(C2, C1, .35 + .4*r), C0 if r > .25 else C1, .002, -.16, az.uniform(-.12, .12))
 
 def hombro_peludo(m, sg):
     """Donde la armadura pone la hombrera, él tiene melena: un mechón grande que le ensancha los hombros. El mandoble descansa ahí."""

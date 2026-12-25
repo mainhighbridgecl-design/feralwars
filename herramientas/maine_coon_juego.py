@@ -107,7 +107,7 @@ def main():
     for r in ROL.values(): q = sorted((l, a) for r_, l, a in todo if r_ == r); w = np.cumsum([a for _, a in q]); med[r] = q[int(np.searchsorted(w, w[-1]/2))][0]
     print('claridad media de cada rol', {k: round(med[r], 3) for k, r in ROL.items()}); P0 = pesos_cara(); PL = [P0, medio(P0), lejos(P0)]; mallas = []; cu = {}
     TOSCAS = {'': tuple(f'{n}{i}' for n in ('Gola', 'Gorja') for i in range(8)) + tuple(f'Nuca{a}{i}' for a in 'AB' for i in range(5)) + ('PatillaD', 'PatillaI') + tuple(f'Cola{i}' for i in range(9)), 'zapatos': ('PieD', 'PieI', 'CanillaD', 'CanillaI'), 'armadura': ('Pecho', 'Torso', 'HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'), 'pantalones': tuple(f'Faldon{i}' for i in range(6)) + ('Tabardo', 'Cinto', 'RodilleraD', 'RodilleraI', 'Cadera'), 'sin_armadura': ('Pecho', 'Torso', 'HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'), 'sin_pantalones': ('Cadera', 'MusloD', 'MusloI', 'CanillaD', 'CanillaI'), 'sin_zapatos': ('PieD', 'PieI')}
-    CUIDA = {'sin_armadura': {'Torso': (1.35, 1.5, 1.6)}, 'sin_casco': {'Copete': (1.1, 1.3, 1.6)}}                    # el corazón del pecho y el jopo: que no pierdan la forma
+    CUIDA = {'sin_armadura': {'Torso': (1.15, 1.2, 1.2)}, 'sin_casco': {'Copete': (1.1, 1.3, 1.6)}}                    # la pechera y el jopo, que es lo que se le ve de frente
     EJES = K_esqueleto(m)['ojos']
     for nivel in range(3):
         for s, cuenta in CUENTA.items():
