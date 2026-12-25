@@ -23,6 +23,8 @@ class Campo extends Claro:
 var lanza: Node = null
 var muneco: Node3D = null            # el que recibe
 var _ropa := 2
+var sexo := "macho"                  # pruebas/maine_coon_hembra.gd es esta misma prueba con ella
+var emociones: Array = EMOCION
 
 
 static func ropa(t: String) -> Dictionary:
@@ -36,6 +38,7 @@ static func ropa(t: String) -> Dictionary:
 
 func _ready() -> void:
 	Vivo.activo = true
+	Vivo.hembras = sexo == "hembra"
 	seed(7)
 	arena = Campo.new()
 	_luz()
@@ -64,7 +67,7 @@ func _ready() -> void:
 		return
 	actor = Actor.instantiate()
 	arena.add_child(actor)
-	actor.poner_raza("gato_maine_coon")
+	actor.poner_raza("gato_maine_coon", sexo)
 	actor.camara = cam
 	actor.mundo = arena
 	actor.progreso = Progresion.nueva("gato_maine_coon")
@@ -116,7 +119,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if k in TECLA:
 			_lanzar(HAB[TECLA.find(k)])
 		elif k >= KEY_F1 and k <= KEY_F12:
-			actor.vivo.emocion(EMOCION[k - KEY_F1])
+			actor.vivo.emocion(emociones[k - KEY_F1])
 		match k:
 			KEY_SPACE:
 				actor.saltar()
@@ -187,7 +190,7 @@ func _retrato(ruta: String) -> void:
 	vp.add_child(amb)
 	var n := Node3D.new()
 	vp.add_child(n)
-	Razas.cargar_modelos("gato_maine_coon", n)
+	Razas.cargar_modelos("gato_maine_coon", n, sexo)
 	await _espera(0.5)
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(ruta)
@@ -272,13 +275,13 @@ func _jugada(ruta: String) -> void:
 	actor.poner_ko(false)
 	actor.vida = float(actor.vida_max())
 	await _espera(5.5)
-	for em in EMOCION + ["Risa", "Sorpresa"]:
+	for em in emociones + ["Risa", "Sorpresa"]:
 		nota[0] = "emoción " + em
 		await _quieto(0.3)
 		v.emocion(em)
 		await _espera(3.0)
 	nota[0] = "emoción cortada para correr"
-	for em in ["Orgullo", "Ovillo", "Carino", "Baile", "Se_estira"]:
+	for em in ["Orgullo", v._del_cinto, "Carino", "Baile", "Se_estira"]:
 		actor.entrada = Vector2.ZERO
 		await _quieto(0.3)
 		v.emocion(em)
@@ -345,11 +348,11 @@ func _comprobar() -> void:
 	var v: Vivo = actor.vivo
 	_ok(v != null and v.es_mio and v._quien == actor, "el jugador lleva el modelo con esqueleto (%d huesos)" % v._esq.get_bone_count())
 	var faltan := []
-	for c in v.HABILIDADES.values() + v.CON_EFECTOS + v.SUENA.keys() + v.ESTELAS.keys() + v.CON_CARA + ["Idle", "Libre", "Guardia", "Guardia_libre", "Caminar", "Caminar_libre", "Correr", "Correr_libre", "Aire", "Monta", "Monta_corre", "Sentado", "Zarpazo1", "Zarpazo2"]:
+	for c in v.HABILIDADES.values() + v._con_efectos + v._suena.keys() + v._estelas.keys() + v._con_cara + v._gracias + v._clavado + ["Idle", "Libre", "Guardia", "Guardia_libre", "Caminar", "Caminar_libre", "Correr", "Correr_libre", "Aire", "Monta", "Monta_corre", "Sentado", "Zarpazo1", "Zarpazo2"]:
 		if not v._info.has(c) and not c in faltan:
 			faltan.append(c)
 	var mudos := []
-	for l in v.SUENA.values():
+	for l in v._suena.values():
 		for x in l:
 			if not ResourceLoader.exists("res://juego/audio/efectos/%s.ogg" % x[0]) and not x[0] in mudos:
 				mudos.append(x[0])
@@ -521,8 +524,8 @@ func _comprobar() -> void:
 	for h in actor.vivo._esq.get_bone_count():
 		if actor.vivo._esq.get_bone_name(h).begins_with("Oreja"):
 			orejas = maxf(orejas, (actor.vivo._esq.global_transform * actor.vivo._esq.get_bone_global_pose(h)).origin.y)
-	_ok(actor.vivo.porte > 1.1 and actor.vivo._raiz.scale.is_equal_approx(Vector3.ONE * actor.vivo.porte) and absf(actor.sobra() - Vivo.ALTO * (actor.vivo.porte - 1.0)) < 0.001,
-			"mide %.2f bloques: %.2f más que uno común (las orejas le nacen a %.2f)" % [Vivo.ALTO * actor.vivo.porte, actor.sobra(), orejas])
+	_ok(actor.vivo.porte > 1.1 and actor.vivo._raiz.scale.is_equal_approx(Vector3.ONE * actor.vivo.porte) and absf(actor.sobra() - (actor.vivo._alto * actor.vivo.porte - Vivo.ALTO)) < 0.001,
+			"mide %.2f bloques: %.2f más que uno común (las orejas le nacen a %.2f)" % [actor.vivo._alto * actor.vivo.porte, actor.sobra(), orejas])
 	var marco := SubViewport.new()
 	marco.own_world_3d = true
 	add_child(marco)
@@ -531,7 +534,7 @@ func _comprobar() -> void:
 	marco.add_child(lente)
 	var pie := Node3D.new()
 	marco.add_child(pie)
-	var foto: Vivo = Vivo.de(Razas.cargar_modelos("gato_maine_coon", pie))
+	var foto: Vivo = Vivo.de(Razas.cargar_modelos("gato_maine_coon", pie, sexo))
 	await _espera(0.1)
 	_ok(foto.porte == 1.0 and foto._raiz.scale == Vector3.ONE, "en un retrato va a la medida del marco")
 	marco.queue_free()
@@ -539,10 +542,10 @@ func _comprobar() -> void:
 	print("otro jugador:")
 	var r := Remoto.new()
 	arena.add_child(r)
-	r.iniciar({"id": "x", "nombre": "Michi", "raza": "gato_maine_coon", "sexo": "macho", "bando": "gatos", "nivel": 12, "x": 3.0, "y": 0.0, "z": 0.0, "a": 0.0, "vida": 100, "vm": 100, "eq": ropa("E"), "g": 0}, "gatos", control)
+	r.iniciar({"id": "x", "nombre": "Michi", "raza": "gato_maine_coon", "sexo": sexo, "bando": "gatos", "nivel": 12, "x": 3.0, "y": 0.0, "z": 0.0, "a": 0.0, "vida": 100, "vm": 100, "eq": ropa("E"), "g": 0}, "gatos", control)
 	await _espera(0.4)
 	_ok(r.vivo != null and r.vivo._quien == r and not r.vivo.es_mio and r.vivo._clip == "Idle", "también lo lleva (%s)" % r.vivo._clip)
-	_ok(r.cabeza().y > Vivo.ALTO * r.vivo.porte + 0.2, "su nombre va por encima de las orejas (a %.2f)" % r.cabeza().y)
+	_ok(r.cabeza().y > r.vivo._alto * r.vivo.porte + 0.1, "su nombre va por encima de las orejas (a %.2f)" % r.cabeza().y)
 	for i in 30:
 		r.actualizar({"x": 3.0 + i * 0.1, "y": 0.0, "z": 0.0, "a": PI / 2.0, "m": true, "vida": 100, "vm": 100, "eq": ropa("E"), "g": 1 if i > 20 else 0, "gd": 0.8})
 		await _espera(0.033)
@@ -553,12 +556,12 @@ func _comprobar() -> void:
 	r.queue_free()
 
 	print("las demás razas y la hembra, con sus vóxeles:")
-	for q in [["gato_maine_coon", "hembra"], ["gato_siames", "macho"], ["perro_rottweiler", "macho"]]:
+	for q in [["gato_maine_coon" if sexo == "macho" else "gato_siames", "hembra"], ["gato_siames", "macho"], ["perro_rottweiler", "macho"]]:
 		actor.poner_raza(q[0], q[1])
 		actor.poner_equipo(ropa("S"))
 		await _espera(0.3)
 		_ok(actor.vivo == null and actor._modelos.size() >= 5 and actor._modelos[0].get_child_count() > 0, "%s %s" % q)
-	actor.poner_raza("gato_maine_coon")
+	actor.poner_raza("gato_maine_coon", sexo)
 	await _espera(0.3)
 	_ok(actor.vivo != null and _cuantos() == 1, "y vuelve")
 
@@ -567,7 +570,7 @@ func _comprobar() -> void:
 	for i in 20:
 		var n := Node3D.new()
 		add_child(n)
-		Razas.cargar_modelos_equipo("gato_maine_coon", n, ropa("S"))
+		Razas.cargar_modelos_equipo("gato_maine_coon", n, ropa("S"), null, sexo)
 		n.queue_free()
 	print("  armar uno: %.1f ms" % ((Time.get_ticks_usec() - t0) / 20000.0))
 	v = actor.vivo
@@ -586,7 +589,7 @@ func _fotos(carpeta: String, tomas: String) -> void:
 		var d := t.strip_edges().split(":")
 		var raiz := Node3D.new()
 		add_child(raiz)
-		var cuadros := Razas.cargar_modelos_equipo("gato_maine_coon", raiz, ropa(d[5] if d.size() > 5 else "S"), null, "macho",
+		var cuadros := Razas.cargar_modelos_equipo("gato_maine_coon", raiz, ropa(d[5] if d.size() > 5 else "S"), null, sexo,
 				{"ojos": int(d[7]) if d.size() > 7 else 0, "boca": int(d[8]) if d.size() > 8 else 0})
 		var v := Vivo.de(cuadros)
 		v.set_process(false)

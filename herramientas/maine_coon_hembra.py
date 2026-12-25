@@ -444,10 +444,10 @@ def juguete(m, A, cae=-Y):
 
 # ------------------------------------------------------------------------------ la cortina
 AGARRA_C = [(0, V(.205, 1.385, .165)), (.16, V(.300, 1.425, .110)), (.34, V(.352, 1.440, -.010)), (.52, V(.290, 1.425, -.140)), (.72, V(.140, 1.404, -.220)), (.88, V(.010, 1.394, -.240)), (1, V(-.105, 1.382, -.234))]
-def cortina(m, E_, viento=V(.5, 0, -.8), largo=.860, segundos=2.6, choca=(), fruncido=.014, piso=None):
+def cortina(m, E_, viento=V(.5, 0, -.8), largo=.860, segundos=2.6, choca=(), fruncido=.014, piso=None, agarre=AGARRA_C, vuelo=1.30, con_broche=True, zarpazo=None):
     """Su primera presa: la cortina rosada del salón, con sus argollas, el ruedo de pompones y los tres zarpazos por donde se bajó, remendados con hilo de oro."""
     from pano import Pano, elipsoide, capsula
-    F_, C_ = 17, 45; U = np.linspace(0, 1, C_); base = [curva(AGARRA_C, u) for u in U]; lar = sum(np.linalg.norm(b - a) for a, b in zip(base[:-1], base[1:])); an = lar*1.30; pl = [[((u - .5)*an, -largo*f/(F_ - 1)) for u in U] for f in range(F_)]; pa = Pano(pl, gravedad=13.0, aire=3.0, doblez=.10, roce=.2, freno=1.4)
+    F_, C_ = 17, 45; U = np.linspace(0, 1, C_); base = [curva(agarre, u) for u in U]; lar = sum(np.linalg.norm(b - a) for a, b in zip(base[:-1], base[1:])); an = lar*vuelo; pl = [[((u - .5)*an, -largo*f/(F_ - 1)) for u in U] for f in range(F_)]; pa = Pano(pl, gravedad=13.0, aire=3.0, doblez=.10, roce=.2, freno=1.4)
     fuera = [uni((b - V(.02, b[1], -.02))*V(1, 0, 1)) for b in base]; P0 = lambda i: E_.mundo('Pecho', base[i]) + E_.giro('Pecho', fuera[i])*(.024 + fruncido*math.cos(U[i]*2*math.pi*8)*(1 if U[i] < .55 else .45)); ag = np.array([P0(i) for i in range(C_)]); T_ = E_.W['Pecho']; X0 = np.array([[ag[c] - T_[:, 1]*largo*f/(F_ - 1)*.98 + E_.giro('Pecho', fuera[c])*(.05*min(1, f/3) + .10*f/(F_ - 1)) for c in range(C_)] for f in range(F_)]); pa.poner(X0); b = lambda pz, x, r: elipsoide(E_.mundo(pz, x), E_.W[pz], r)
     ch = [b('Pecho', V(0, 1.250, .000), (.325, .24, .262)), b('Torso', V(0, 1.040, .000), (.292, .22, .246)), b('Cadera', V(0, .850, -.005), (.318, .17, .270)), b('Cuello', V(0, 1.480, .01), (.18, .12, .18))]
     for l, sg in (('D', 1), ('I', -1)):
@@ -464,7 +464,7 @@ def cortina(m, E_, viento=V(.5, 0, -.8), largo=.860, segundos=2.6, choca=(), fru
     def f(v, u):
         x, y = min(C_ - 1.001, max(0, v*(C_ - 1))), min(F_ - 1.001, max(0, u*(F_ - 1))); i, j = int(y), int(x); a, b_ = y - i, x - j; w = ((1 - a)*(1 - b_), (1 - a)*b_, a*(1 - b_), a*b_); I = ((i, j), (i, j + 1), (i + 1, j), (i + 1, j + 1)); return sum(k*Q[q] for k, q in zip(w, I)) + uni(sum(k*N[q] for k, q in zip(w, I)))*.013, uni(sum(k*N[q] for k, q in zip(w, I)))
     # los tres zarpazos, donde más se miran: en la espalda, en diagonal, cosidos con oro
-    v0 = GESTO.get('zarpazo', .73); sen = 1.0 if np.dot(Q[2, -1] - Q[2, 0], E_.giro('Pecho', X)) < 0 else -1.0
+    v0 = GESTO.get('zarpazo', .73) if zarpazo is None else zarpazo; sen = 1.0 if np.dot(Q[2, -1] - Q[2, 0], E_.giro('Pecho', X)) < 0 else -1.0
     for k, (dv_, u0, u1) in enumerate(((-.150, .20, .78), (0, .11, .86), (.150, .20, .78))):
         cv = lambda t: (v0 + sen*(dv_ + .150*(.5 - t) + .020*math.sin(math.pi*t)), u0 + (u1 - u0)*t); P = [f(*cv(t)) for t in np.linspace(0, 1, 23)]; an_ = lambda t: .040*(math.sin(math.pi*min(1, .02 + .80*t**.8))**.9 if t < .985 else 0.0)
         for w_, al, co in ((1.32, .004, T3), (1.0, .009, T4)): m.trazo([(p + n*.001, n) for p, n in P], .040*w_, al, co, 'Pelo', lambda w: max(.04, an_(w)/.040))
@@ -478,7 +478,8 @@ def cortina(m, E_, viento=V(.5, 0, -.8), largo=.860, segundos=2.6, choca=(), fru
     k9 = [i for i in range(C_) if i % 5 == 0]
     for i in k9: aro(m, ag[i] + T_[:, 1]*.022, uni(np.cross(E_.giro('Pecho', fuera[i]), T_[:, 1])), .034, .0080, G1, n=14, n2=6)                                                                                                                 # las argollas
     m.tubo([E_.mundo('Pecho', b_) + T_[:, 1]*.040 + E_.giro('Pecho', fu)*.018 for b_, fu in zip(base[::2], fuera[::2])], [.0100]*len(base[::2]), L1, 'Pelo', n=6)
-    broche(m, E_.mundo('Pecho', V(.186, 1.352, .236)), E_.giro('Pecho', V(.46, .16, .87)), E_.giro('Pecho', Y), .074)
+    if con_broche: broche(m, E_.mundo('Pecho', V(.186, 1.352, .236)), E_.giro('Pecho', V(.46, .16, .87)), E_.giro('Pecho', Y), .074)
+    return dict(malla=Q, an=an, largo=largo, f=f, U=U)
 
 
 # ------------------------------------------------------------------------------ la caja abierta

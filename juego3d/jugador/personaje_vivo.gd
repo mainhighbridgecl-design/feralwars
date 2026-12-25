@@ -16,6 +16,7 @@ const Estados := preload("res://juego3d/habilidades/estados.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
 const RAZAS := ["gato_maine_coon"]
+const CON_HEMBRA := ["gato_maine_coon"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Con cuánto de la altura de la pantalla (0..1) se dibuja la malla entera y la media, según la calidad (0..3).
@@ -61,6 +62,38 @@ const SUENA := {
 	"Tajo_doble": [["mc_esfuerzo1", 0.12], ["mc_esfuerzo1", 0.33]], "Tajo_giratorio": [["mc_esfuerzo1", 0.16]], "Pomo": [["mc_esfuerzo1", 0.14]], "Despierta": [["mc_susto", 0.02]], "Levanta": [["mc_levanta", 0.10]],
 }
 
+## Lo que cambia de un cuerpo a otro (lo que no dice, es lo de arriba, que es del Maine Coon macho). Las animaciones se llaman igual y duran lo mismo; las gracias
+## y los efectos, no. alto: con las orejas, tal como está modelado · ocio: lo que hace si lo dejan solo · del_cinto: la gracia que necesita los pantalones puestos.
+const PROPIO := {
+	"gato_maine_coon_hembra": {
+		"alto": 1.94, "ocio": ["Se_lame", "Se_afila", "Se_estira", "Acecha", "Caja"], "del_cinto": "Caja",
+		"estelas": {
+			"Ataque1": [[0.21, 0.43]], "Ataque2": [[0.24, 0.44]], "Ataque3": [[0.23, 0.36]], "Tajo_giratorio": [[0.17, 0.58]], "Torbellino": [[0.18, 1.62]],
+			"Estocada": [[0.13, 0.25]], "Partidor": [[0.15, 0.26]], "Corte_del_rey": [[0.16, 0.40]], "Tajo_doble": [[0.13, 0.29], [0.35, 0.51]], "Aplastante": [[0.43, 0.54]],
+		},
+		"con_efectos": ["Aterriza", "Ataque3", "Partidor", "Aplastante", "Muro", "Fortaleza", "Aturdido", "Cae", "Caido", "Victoria", "Risa", "Enojo", "Tristeza",
+			"Sorpresa", "Carino", "Orgullo", "Baile", "Caja", "Se_afila", "Acecha", "Dormido"],
+		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Caja", "Se_lame", "Se_afila", "Acecha", "Se_estira",
+			"Dormido", "Se_duerme", "Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Aliento", "Grito", "Rugido", "Furia", "Herido", "Fortaleza"],
+		"clavado": ["Baile", "Carino", "Caja", "Se_afila", "Se_estira", "Se_sienta", "Sentado", "Se_duerme", "Dormido", "Despierta", "Se_para", "Planta", "Recoge"],
+		"piernas": ["Maine_Coon_H", "Cadera", "MusloD", "MusloI", "CanillaD", "CanillaI", "RodilleraD", "RodilleraI", "PieD", "PieI", "GarraD", "GarraI",
+			"Faldon0", "Faldon1", "Faldon2", "Faldon3", "Faldon4", "Faldon5", "Faldon6", "Bolsa", "Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8"],
+		# los hace herramientas/maine_coon_hembra_sonidos.py
+		"suena": {
+			"Risa": [["mh_risa", 0.24]], "Enojo": [["mh_soplo", 0.10], ["mh_pisoton", 0.49], ["mh_hum", 0.86]], "Tristeza": [["mh_triste", 0.40], ["mh_carton", 1.12], ["mh_goteras", 1.50]],
+			"Sorpresa": [["mh_susto", 0.03]], "Carino": [["mh_ronroneo", 0.50]], "Saludo": [["mh_hola", 0.25]], "Orgullo": [["mh_capa", 0.26], ["mh_destello", 1.56]],
+			"Se_lame": [["mh_lame", 0.56]], "Se_afila": [["mh_afila", 0.68], ["mh_mira", 2.30]], "Se_estira": [["mh_bostezo", 0.90]], "Se_duerme": [["mh_bostezo", 0.05, 0.5]],
+			"Acecha": [["mh_polilla", 0.15], ["mh_acecha", 1.34], ["mh_salta", 2.36], ["mh_estornudo", 3.92]],
+			"Caja": [["mh_carton", 0.62], ["mh_caja", 1.48], ["mh_ronroneo", 2.05], ["mh_ups", 4.12], ["mh_carton", 5.46], ["mh_ejem", 6.06]],
+			"Victoria": [["mh_victoria", 0.30]], "Baile": [["mh_baile", 0.0]], "Rugido": [["mh_bufido", 0.08]], "Grito": [["mh_llamado", 0.10]], "Furia": [["mh_furia", 0.05]],
+			"Aliento": [["mh_aliento", 0.12]], "Fortaleza": [["mh_leona", 0.16]],
+			"Ataque1": [["mh_esfuerzo1", 0.21, 0.25]], "Ataque2": [["mh_esfuerzo1", 0.21, 0.25]], "Ataque3": [["mh_esfuerzo2", 0.20, 0.65]], "Zarpazo1": [["mh_esfuerzo1", 0.08, 0.35]],
+			"Partidor": [["mh_esfuerzo2", 0.08]], "Aplastante": [["mh_esfuerzo2", 0.36]], "Corte_del_rey": [["mh_esfuerzo2", 0.12]], "Estocada": [["mh_esfuerzo1", 0.14]], "Embestida": [["mh_esfuerzo2", 0.05]],
+			"Tajo_doble": [["mh_esfuerzo1", 0.12], ["mh_esfuerzo1", 0.33]], "Tajo_giratorio": [["mh_esfuerzo1", 0.16]], "Pomo": [["mh_esfuerzo1", 0.14]], "Despierta": [["mh_susto", 0.02]], "Levanta": [["mh_levanta", 0.10]],
+		},
+	},
+}
+
 # --- lo que le cuentan (contar_a) o deduce de los cuadros
 var moviendo := false
 var rapidez := 3.0                   # bloques por segundo
@@ -81,11 +114,22 @@ var es_mio := false                  # el que maneja este jugador
 var enemigo_cerca: Node3D = null     # a quién mira en la pelea
 
 var cae_sola := true                 # estados.gd: se marea y se cae con sus propias animaciones (ni estrellitas ni tumbarlo)
-var raza := ""
+var raza := ""                       # la de su carpeta: la hembra es <raza>_hembra
 var porte := 1.0
 var equipo := {}
 var cara := {}
 var con_arma := false
+
+# lo de su cuerpo (PROPIO)
+var _alto := ALTO
+var _estelas: Dictionary = ESTELAS
+var _con_efectos: Array = CON_EFECTOS
+var _con_cara: Array = CON_CARA
+var _clavado: Array = CLAVADO
+var _huesos_piernas: Array = PIERNAS
+var _suena: Dictionary = SUENA
+var _gracias: Array = ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
+var _del_cinto := "Ovillo"           # el ovillo lo lleva en el cinturón
 
 var _quien: Node3D = null
 var _cuadros: Array[Node3D] = []
@@ -160,23 +204,32 @@ var _pup := 0.0
 ## El porte de cada raza: cuántas veces el alto con que está modelada (1 = 1,88 bloques con las orejas). El Maine Coon es el más grande de todos los gatos (Rober,
 ## 25-dic-2026) y con esto mide 2,3. Los demás, cuando se rehagan, van todos por debajo de él, entre 1,85 y 2,0: ninguno queda más chico que hoy (1,7 a 1,8).
 ## Solo cambia cómo se ve: el choque, el alcance y el daño son los mismos para todas las razas.
-static var portes := {"gato_maine_coon": 1.22}
+static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134}      # ella, 2,2: más chica que él y más grande que las demás (wAr, 25-dic-2026)
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 
 ## Aprobado por Rober (25-dic-2026): salen con esqueleto las razas de RAZAS. En false, todas vuelven a sus cuadros de vóxeles (así se filma el «antes»).
 static var activo := true
+## Las hembras de CON_HEMBRA salen con su esqueleto. En false hasta que wAr diga que la prendan: mientras, siguen con sus cuadros de vóxeles.
+static var hembras := false
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
-	return activo and sexo != "hembra" and r in RAZAS and ResourceLoader.exists(CARPETA % r + "modelo.glb")
+	if sexo == "hembra" and not (hembras and r in CON_HEMBRA):
+		return false
+	return activo and r in RAZAS and ResourceLoader.exists(CARPETA % cual(r, sexo) + "modelo.glb")
+
+
+## Su carpeta y su nombre en PROPIO y portes.
+static func cual(r: String, sexo := "macho") -> String:
+	return r + "_hembra" if sexo == "hembra" else r
 
 
 ## Lo arma como hijo de `padre` y devuelve los cinco cuadros vacíos que espera el resto del juego.
-static func montar(r: String, padre: Node3D, eq: Dictionary, c: Dictionary) -> Array[Node3D]:
+static func montar(r: String, padre: Node3D, eq: Dictionary, c: Dictionary, sexo := "macho") -> Array[Node3D]:
 	var v := new()
 	v.name = "Vivo"
-	v._armar(r, eq, c)
+	v._armar(cual(r, sexo), eq, c)
 	padre.add_child(v)
 	var lista: Array[Node3D] = []
 	for i in 5:
@@ -220,6 +273,16 @@ func poner_quien(q: Node3D) -> void:
 
 func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	raza = r
+	var suyo: Dictionary = PROPIO.get(r, {})
+	_alto = suyo.get("alto", _alto)
+	_estelas = suyo.get("estelas", _estelas)
+	_con_efectos = suyo.get("con_efectos", _con_efectos)
+	_con_cara = suyo.get("con_cara", _con_cara)
+	_clavado = suyo.get("clavado", _clavado)
+	_huesos_piernas = suyo.get("piernas", _huesos_piernas)
+	_suena = suyo.get("suena", _suena)
+	_gracias = suyo.get("ocio", _gracias)
+	_del_cinto = suyo.get("del_cinto", _del_cinto)
 	equipo = eq.duplicate()
 	cara = c
 	con_arma = equipo.has("arma")
@@ -344,7 +407,7 @@ func poner_calidad(n: int) -> void:
 
 ## Cuánto sobresale de un gato común: lo que hay que subir el nombre y los avisos que van sobre la cabeza.
 func sobra() -> float:
-	return ALTO * (porte - 1.0)
+	return _alto * porte - ALTO
 
 
 ## Para el efecto de las habilidades de arma (golpe_arma.gd): dónde está la punta ahora.
@@ -441,7 +504,7 @@ func _tocar(clip: String, mezcla := 0.16, ritmo := 1.0) -> void:
 	if not _info.has(clip):
 		return
 	var i: Dictionary = _info[clip]
-	_al_tiro = mezcla + 0.02 if con_arma and _clip in CLAVADO and not clip in CLAVADO else 0.0
+	_al_tiro = mezcla + 0.02 if con_arma and _clip in _clavado and not clip in _clavado else 0.0
 	_clip = clip
 	_ritmo = ritmo
 	_t = 0.0
@@ -451,7 +514,7 @@ func _tocar(clip: String, mezcla := 0.16, ritmo := 1.0) -> void:
 		_ap.stop(true)                                     # el mismo golpe otra vez: desde el principio, mezclando
 	_ap.play(str(i["anim"]), mezcla, float(i["k"]) * ritmo)
 	if _efectos != null:
-		_efectos.visible = clip in CON_EFECTOS and _nivel < 2
+		_efectos.visible = clip in _con_efectos and _nivel < 2
 
 
 ## Estaba clavado en el suelo y lo cortaron: el mandoble aparece donde lo lleva la animación que empieza (respecto del torso) y la mano llega ahí enseguida.
@@ -485,7 +548,7 @@ func _solo_piernas(clip: String) -> String:
 	if not lib.has_animation(a):
 		var o: Animation = _ap.get_animation(a).duplicate(true)
 		for i in range(o.get_track_count() - 1, -1, -1):
-			if not String(o.track_get_path(i).get_concatenated_subnames()) in PIERNAS:
+			if not String(o.track_get_path(i).get_concatenated_subnames()) in _huesos_piernas:
 				o.remove_track(i)
 		lib.add_animation(a, o)
 	return a
@@ -648,7 +711,7 @@ func _decidir(delta: float) -> void:
 			elif _que != CAIDO:
 				_soltar(0.18)
 		elif _que == GESTO and (moviendo or _en_aire or montado or _volando_de_un_golpe):
-			_soltar(0.12 if not _clip in CLAVADO else 0.08)
+			_soltar(0.12 if not _clip in _clavado else 0.08)
 			if con_arma:
 				_al_tiro = 0.12                            # tenía el mandoble en cualquier parte: que vuelva derecho al hombro
 		return
@@ -833,8 +896,8 @@ func _sentir(delta: float) -> void:
 	# la hoja se enciende mientras prepara el golpe
 	if _mat_arma != null and _calidad < 3:
 		var b := 0.0
-		if ESTELAS.has(_clip) and _que == GOLPE:
-			var v: Array = ESTELAS[_clip]
+		if _estelas.has(_clip) and _que == GOLPE:
+			var v: Array = _estelas[_clip]
 			b = smoothstep(0.0, float(v[0][0]), _t) * (1.0 - smoothstep(float(v[-1][1]), float(v[-1][1]) + 0.25, _t)) * 1.5
 		_mat_arma.set_shader_parameter("brillo_extra", b + 0.8 * _fuego)
 	# la furia
@@ -900,9 +963,9 @@ func _ocio(delta: float) -> void:
 		_modo_ocio = 1
 		return
 	if _modo_ocio == 0 and _quieto > _proxima:
-		var hay := ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
+		var hay := _gracias.duplicate()
 		if not equipo.has("pantalones"):
-			hay.erase("Ovillo")                            # el ovillo lo lleva en el cinturón
+			hay.erase(_del_cinto)
 		hay.erase(_ultima)
 		_ultima = hay[randi() % hay.size()]
 		_hacer(_ultima, GESTO, 0.18)
@@ -953,7 +1016,7 @@ func _escalar(hueso: String, s: Vector3) -> void:
 
 ## Los ojos y la boca elegidos, las pupilas según la luz, hacia dónde mira y la sacudida de un golpe.
 func _retoques(dt: float) -> void:
-	var expresa := 0.25 if _clip in CON_CARA else (0.45 if _que == GOLPE else 1.0)
+	var expresa := 0.25 if _clip in _con_cara else (0.45 if _que == GOLPE else 1.0)
 	var ojos := int(cara.get("ojos", 0))
 	var boca := int(cara.get("boca", 0))
 	var baja := 0.0                                        # párpado de arriba
@@ -1042,8 +1105,8 @@ func _oscuro() -> float:
 
 func _pasar_estela(dt: float) -> void:
 	var pega := false
-	if con_arma and _que == GOLPE and ESTELAS.has(_clip) and _calidad < 3 and _tam > 0.05:
-		for v in ESTELAS[_clip]:
+	if con_arma and _que == GOLPE and _estelas.has(_clip) and _calidad < 3 and _tam > 0.05:
+		for v in _estelas[_clip]:
 			if _t >= float(v[0]) and _t <= float(v[1]):
 				pega = true
 	if pega or _estela.visible:
@@ -1060,9 +1123,9 @@ func _elegir_nivel() -> void:
 	if cam != null:
 		var p := global_position + Vector3(0, 0.95 * porte, 0)
 		if cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
-			_tam = ALTO * porte * global_basis.get_scale().y / cam.size
+			_tam = _alto * porte * global_basis.get_scale().y / cam.size
 		else:
-			_tam = ALTO * porte * global_basis.get_scale().y / maxf(0.1, 2.0 * cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov) * 0.5))
+			_tam = _alto * porte * global_basis.get_scale().y / maxf(0.1, 2.0 * cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov) * 0.5))
 		_se_ve = _se_ve and (cam.is_position_in_frustum(p) or cam.is_position_in_frustum(global_position) or cam.is_position_in_frustum(p + Vector3(0, 1.0, 0)))
 	_poner_nivel(0 if _tam > float(PIEL_ENTERA[_calidad]) else (1 if _tam > float(PIEL_MEDIA[_calidad]) else 2))
 
@@ -1075,7 +1138,7 @@ func _poner_nivel(n: int) -> void:
 		for k in _mallas[i]:
 			(_mallas[i][k] as MeshInstance3D).visible = i == n
 	if _efectos != null:
-		_efectos.visible = _clip in CON_EFECTOS and n < 2
+		_efectos.visible = _clip in _con_efectos and n < 2
 
 
 func _sonar_clip() -> void:
@@ -1087,10 +1150,10 @@ func _sonar_clip() -> void:
 		if floorf(u) != floorf(_u_paso) and _quien != null and _quien.has_method("pisar"):
 			_quien.pisar()
 		_u_paso = u
-	if not SUENA.has(_clip) or (_quien == null and not is_visible_in_tree()):
+	if not _suena.has(_clip) or (_quien == null and not is_visible_in_tree()):
 		return
-	for s in SUENA[_clip]:
+	for s in _suena[_clip]:
 		if _t0 < float(s[1]) and _t >= float(s[1]) and (s.size() < 3 or randf() < float(s[2])):
 			var cam := get_viewport().get_camera_3d()
 			if cam == null or cam.global_position.distance_to(global_position) < 24.0:
-				Son.ef(str(s[0]), global_position + Vector3(0, 1.3 * porte, 0), 0.0 if es_mio or s[0] in ["mc_rugido", "mc_furia", "mc_grito"] else -4.0, 1.0, 0.03)
+				Son.ef(str(s[0]), global_position + Vector3(0, 1.3 * porte, 0), 0.0 if es_mio or s[0] in ["mc_rugido", "mc_furia", "mc_grito", "mh_bufido", "mh_furia", "mh_llamado"] else -4.0, 1.0, 0.03)

@@ -11,6 +11,9 @@ const ESPIRITU := preload("res://juego3d/materiales/espiritu.gdshader")
 const CUPULA := preload("res://juego3d/materiales/cupula.gdshader")
 const PERSONAJE := preload("res://juego3d/materiales/personaje.gdshader")
 const PIEZAS := "res://arte3d/vivos/gato_maine_coon/efectos.glb"
+## La hembra tiene sus propias piezas con los mismos nombres (herramientas/maine_coon_hembra_efectos.py): la leona del broche con su collar de hojas, la tiara y el
+## escudo de hoja. Medidas, tiempos y luces son los mismos.
+const PIEZAS_DE_ELLA := "res://arte3d/vivos/gato_maine_coon_hembra/efectos.glb"
 
 const ACERO := Color(0.50, 0.80, 1.0)
 const ORO := Color(1.0, 0.70, 0.20)
@@ -38,13 +41,16 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 
 # ------------------------------------------------------------------ piezas
 
-static func malla(nombre: String) -> Mesh:
-	if _mallas.is_empty():
-		var g: Node = (load(PIEZAS) as PackedScene).instantiate()
+static func malla(nombre: String, de_ella := false) -> Mesh:
+	var ruta := PIEZAS_DE_ELLA if de_ella else PIEZAS
+	if not _mallas.has(ruta):
+		var todas := {}
+		var g: Node = (load(ruta) as PackedScene).instantiate()
 		for mi: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
-			_mallas[String(mi.name)] = mi.mesh
+			todas[String(mi.name)] = mi.mesh
 		g.free()
-	return _mallas.get(nombre)
+		_mallas[ruta] = todas
+	return _mallas[ruta].get(nombre)
 
 
 ## El material de las piezas macizas: el mismo del personaje.
@@ -55,9 +61,9 @@ static func mate() -> ShaderMaterial:
 	return _mate
 
 
-static func pieza(nombre: String, mat: Material = null) -> MeshInstance3D:
+static func pieza(nombre: String, mat: Material = null, de_ella := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = malla(nombre)
+	mi.mesh = malla(nombre, de_ella)
 	mi.material_override = mat if mat != null else mate()
 	mi.lod_bias = 128.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -246,6 +252,10 @@ static func _porte(q: Node3D) -> float:
 	return float(q.vivo.porte) if is_instance_valid(q.vivo) else 1.0
 
 
+static func _es_ella(q: Node3D) -> bool:
+	return is_instance_valid(q.vivo) and str(q.vivo.raza).ends_with("_hembra")
+
+
 static func _tras(ctx: Dictionary, t: float, f: Callable) -> void:
 	(ctx["escena"] as Node).get_tree().create_timer(t).timeout.connect(func() -> void:
 		if is_instance_valid(ctx["quien"]) and is_instance_valid(ctx["escena"]):
@@ -355,7 +365,7 @@ func corte_del_rey(ctx: Dictionary) -> void:
 static func _corona(q: Node3D, dur: float) -> void:
 	var alto: float = 2.28 + q.vivo.sobra()
 	var a := Kit.animado(q, q.global_position + Vector3.UP * (alto + 0.07), dur)
-	var c := pieza("Corona")
+	var c := pieza("Corona", null, _es_ella(q))
 	a.add_child(c)
 	var t := [0.0]
 	a.paso = func(n: Node3D, f: float, dt: float) -> void:
@@ -421,7 +431,12 @@ func embestida(ctx: Dictionary) -> void:
 ## La cabeza del león salta de la hombrera, muerde y se deshace.
 static func _mordisco(ctx: Dictionary, p: Vector3, d: Vector3) -> void:
 	var e: Node = ctx["escena"]
-	_leon(e, p - d * 0.75, d, 0.50, 0.42, true)
+	if _es_ella(ctx["quien"]):                                 # ella no muerde: llega con la zarpa por delante y deja las tres marcas
+		for k in 3:
+			var lado := d.cross(Vector3.UP).normalized() * (0.30 - 0.30 * k)
+			_tras(ctx, 0.03 * k, func() -> void: arco(e, p - d * 0.95 + lado + Vector3.UP * (0.12 - 0.10 * k), d, 0.95, 1.30, 1.9, 0.40, Color(1.0, 0.80, 0.42) if k != 1 else Color(1.0, 0.45, 0.62), 0.55, 0.20, false, 1.0, true, 0.10))
+	else:
+		_leon(e, p - d * 0.75, d, 0.50, 0.42, true)
 	Luz.aro(e, p, d, 0.2, 1.25, 0.32, Color(1.0, 0.80, 0.40, 1.0))
 	Luz.destello(e, p, 1.9, 0.24, Color(1.0, 0.86, 0.50, 1.0))
 	chispas(e, p, 26, 7.5)
@@ -430,7 +445,7 @@ static func _mordisco(ctx: Dictionary, p: Vector3, d: Vector3) -> void:
 
 
 ## El león de luz. muerde: cierra las fauces de golpe; si no, ruge con ellas abiertas · gira: sale mirando hacia ese lado y barre el rugido hasta adelante.
-static func _leon(padre: Node, p: Vector3, hacia: Vector3, tam: float, dur: float, muerde := false, gira := 0.0) -> Kit.Animado:
+static func _leon(padre: Node, p: Vector3, hacia: Vector3, tam: float, dur: float, muerde := false, gira := 0.0, de_ella := false) -> Kit.Animado:
 	var a := Kit.animado(padre, p, dur)
 	var cab := Node3D.new()
 	a.add_child(cab)
@@ -439,7 +454,7 @@ static func _leon(padre: Node, p: Vector3, hacia: Vector3, tam: float, dur: floa
 	for n in ["LeonMelena3", "LeonMelena2", "LeonMelena1", "LeonMelena0", "Leon", "LeonQuijada"]:
 		var m := ShaderMaterial.new()
 		m.shader = ESPIRITU
-		var mi := pieza(n, m)
+		var mi := pieza(n, m, de_ella)
 		if n == "LeonQuijada":
 			mi.position = Vector3(0, -0.150, 0.020)
 		elif n != "Leon":
@@ -562,7 +577,7 @@ func rugido(ctx: Dictionary) -> void:
 	var hombro: Vector3 = q.global_position + Vector3.UP * 1.5 * k0
 	_tras(ctx, 0.20, func() -> void:
 		var c: Vector3 = q.global_position + (Vector3.UP * 2.62 + d * 0.15) * k0
-		_leon(e, c, d, k0, 1.55, false, deg_to_rad(-138.0))        # sale mirando al que lo mira de atrás, y barre hacia adelante
+		_leon(e, c, d, k0, 1.55, false, deg_to_rad(-138.0), _es_ella(q))        # sale mirando al que lo mira de atrás, y barre hacia adelante
 		for k in 4:
 			_tras(ctx, 0.16 + 0.20 * k, func() -> void:
 				var h := d.rotated(Vector3.UP, deg_to_rad(-138.0) * (1.0 - smoothstep(0.30, 0.78, 0.16 + 0.20 * k)))
@@ -592,7 +607,7 @@ func muro_de_acero(ctx: Dictionary) -> void:
 	var a := Kit.animado(q, q.global_position, 3.0)
 	var lista := []
 	for k in 3:
-		var mi := pieza("Escudo", m)
+		var mi := pieza("Escudo", m, _es_ella(q))
 		a.add_child(mi)
 		lista.append(mi)
 	a.paso = func(n: Node3D, f: float, _dt: float) -> void:
