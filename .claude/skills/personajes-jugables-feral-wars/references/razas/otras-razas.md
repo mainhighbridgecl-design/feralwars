@@ -1,0 +1,34 @@
+# Las otras razas
+
+Todas siguen de vóxeles al 25-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
+
+| Raza | Id en el juego | Clase | Arma | Estado |
+|---|---|---|---|---|
+| Maine Coon | `gato_maine_coon` | Guerrero | mandoble | hecho, apagado: [maine-coon.md](maine-coon.md) |
+| Esfinge | `gato_esfinge` | Mago | bastón | pendiente |
+| Mau egipcio | `gato_mau_egipcio` | Arquero | arco | pendiente |
+| Angora | `gato_angora` | Clérigo | bastón | pendiente |
+| Gato negro | `gato_gato_negro` | Ladrón | dagas | pendiente |
+| Siamés | `gato_siames` | Monje | puños | pendiente |
+| Gato rubio | `gato_gato_rubio` | Samurái | katana | pendiente |
+| Mastín tibetano | `perro_mastin_tibetano` | Tanque | maza y escudo | pendiente |
+| Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | pendiente |
+| Labrador | `perro_labrador` | Brujo | báculo | pendiente |
+| Beagle | `perro_beagle` | Rastreador | ballesta, y según la rama pistolas o rifle | pendiente |
+| Rottweiler | `perro_rottweiler` | Berserker | dos hachas | pendiente |
+| Pastor alemán | `perro_pastor_aleman` | Guardián | lanza y escudo | pendiente |
+| Husky siberiano | `perro_husky_siberiano` | Ninja | ninjatō y shuriken | pendiente |
+
+Salen de `juego3d/jugador/razas.gd` (`DATOS`) y `juego3d/combate/ataque_basico.gd` (`ARMA`). Cada raza tiene macho y hembra: la clase, las habilidades y el equipo son los mismos; cambia el modelo.
+
+## Tamaño
+
+El Maine Coon mide 2,3 bloques y es el más grande **de los gatos**: ningún gato lo pasa. Los demás gatos, entre 1,85 y 2,0. Hoy, en vóxeles: Gato rubio 1,83; Siamés y Esfinge 1,79; Gato negro, Angora y Mau egipcio 1,71. Como el cuerpo de este estilo es más angosto, con la misma altura se ven más chicos: por eso conviene subirles un poco. De los perros Rober no ha dicho nada: preguntarle.
+
+## Qué cambia de verdad en cada una
+
+- **El arma decide las animaciones.** El arco, la ballesta y el rifle apuntan; las dagas, los puños y las hachas son dos; el escudo tapa el pecho. Lo primero es escribir su `espada()`: ver «El arma manda» en [../animacion.md](../animacion.md). Los monstruos ya resolvieron varias, en `herramientas/`: lanza y escudo en `gallo_espartano_pelea.py`, hacha a dos manos en `lobo_feroz_pelea.py`, bastón y hechizos en `buho_hechicero_clips.py`, espada a una mano con escudo en `erizo_espadachin_clips.py`.
+- **El pelo.** Esfinge, Siamés, Beagle y Rottweiler no tienen melena que los vista: la forma del cuerpo y las manchas tienen que alcanzar solas.
+- **La cola y las orejas** de cada raza dicen más que cualquier adorno. Empezar por la silueta.
+- **La gracia.** Quién es, su secreto y qué hace cuando nadie lo mira: es propio de cada una y no se copia del Maine Coon.
+- **La segunda raza paga el arreglo** de `personaje_vivo.gd`: ver «Sumar otra raza» en [../al-juego.md](../al-juego.md).
