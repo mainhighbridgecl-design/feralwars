@@ -81,7 +81,7 @@ RAYAS = [
 OJOS = [
     ('Ámbar', '#ffdf62 #ffb72d #fb8c1c'), ('Amarillo', '#fff98c #ffe733 #e0b00c'), ('Verde', '#ccff80 #7fe34d #2fa33b'), ('Turquesa', '#b8fff1 #52e6d2 #149c9a'),
     ('Celeste', '#c2f2ff #67c8ff #2b82e4'), ('Violeta', '#ecc8ff #bc80ff #7c42e4'), ('Rojo', '#ff9f8a #ff4d38 #bc181c'), ('Plata', '#ffffff #d3dce9 #93a1b7'),
-    ('Celeste y ámbar', '#c2f2ff #67c8ff #2b82e4', '#ffdf62 #ffb72d #fb8c1c'), ('Verde y celeste', '#ccff80 #7fe34d #2fa33b', '#c2f2ff #67c8ff #2b82e4'),
+    ('Ámbar y celeste', '#c2f2ff #67c8ff #2b82e4', '#ffdf62 #ffb72d #fb8c1c'), ('Celeste y verde', '#ccff80 #7fe34d #2fa33b', '#c2f2ff #67c8ff #2b82e4'),
 ]
 hexa = lambda h: np.array([int(h[i:i + 2], 16)/255 for i in (1, 3, 5)])
 tonos = lambda t: np.array([hexa(h) for h in t.split()])

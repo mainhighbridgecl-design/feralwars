@@ -24,7 +24,7 @@ const DORADO := Color(1.0, 0.78, 0.32)
 const PARA_VER := 1.0 / 0.774                    # los colores de datos.json ya vienen oscurecidos por el material del pelo: así se ven en la muestra como en el sol
 ## Dónde se para la cámara en cada pestaña: a qué altura mira, a qué distancia, y hacia dónde queda el gato (radianes; null = da la vuelta).
 const MINI_GIRO := -1.05                         # las fotos chicas: de medio lado, para que se vean la cara, el costado y la cola…
-const MINI_VE := Vector3(0.20, 0.96, 2.06)       # …y qué encuadran: centro (x, y) y alto, en bloques
+const MINI_VE := Vector3(0.18, 0.96, 2.12)       # …y qué encuadran: centro (x, y) y alto, en bloques
 const CAMARA := [[1.03, 6.35, null], [1.03, 6.35, null], [1.03, 6.35, null], [1.68, 3.0, -0.18]]
 
 var tonos := [0, 0, 0, 0]
@@ -52,6 +52,8 @@ var _lejos := 7.2
 var _minis: Array[SubViewport] = []              # una foto por modelo de rayas…
 var _mini: Node3D                                # …todas del mismo gato, quieto, al que se le va cambiando el modelo
 var _tanda := 0
+var _foto: TextureRect                           # lo que se veía atrás al abrirla
+var _cerrando := false
 
 
 func abrir(quien: Control, r: String, s: String, c: Dictionary) -> void:
@@ -67,8 +69,9 @@ func abrir(quien: Control, r: String, s: String, c: Dictionary) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_foto_de_atras()
 	var velo := ColorRect.new()
-	velo.color = Color(0.03, 0.02, 0.07, 0.86)
+	velo.color = Color(0.03, 0.02, 0.07, 0.90)
 	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(velo)
@@ -82,11 +85,37 @@ func _ready() -> void:
 	_elegir_pestana(0, false)
 	_pintar(false)
 	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.18)
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 1.0, 0.18)
+	tw.tween_callback(_descansa_el_mundo.bind(true))
 	Son.ef("ui_abrir")
 	await get_tree().create_timer(0.5).timeout
 	if is_instance_valid(vivo):
 		vivo.emocion("Saludo")
+
+
+## El mundo de la entrada casi no se ve detrás del velo: queda una foto suya, y mientras tanto no se lo sigue dibujando (en el celular es lo que más cuesta).
+func _foto_de_atras() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var im := get_viewport().get_texture().get_image()
+	if im == null or im.is_empty():
+		return
+	_foto = TextureRect.new()
+	_foto.texture = ImageTexture.create_from_image(im)
+	_foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_foto)
+	_foto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _descansa_el_mundo(si: bool) -> void:
+	if is_inside_tree() and (not si or (_foto != null and not _cerrando)):
+		get_viewport().disable_3d = si
+
+
+func _exit_tree() -> void:
+	_descansa_el_mundo(false)
 
 
 # ------------------------------------------------------------------ el gato, en su tarima
@@ -139,9 +168,9 @@ func _armar_escenario(placa: Control) -> void:
 	_mover_camara(1.0)
 
 
-## Luz tibia de un lado, azulada del otro y una de atrás que le dibuja el borde del pelo.
-func _luces(vp: SubViewport, sombra: bool) -> void:
-	for d in [[Vector3(-0.72, 0.62, 0), Color(1.0, 0.92, 0.80), 0.95, sombra], [Vector3(-0.25, -0.95, 0), Color(0.66, 0.76, 1.0), 0.42, false], [Vector3(-0.35, 2.75, 0), Color(1.0, 0.86, 0.62), 0.55, false]]:
+## Luz tibia de un lado (giro), azulada del otro y una de atrás que le dibuja el borde del pelo.
+func _luces(vp: SubViewport, sombra: bool, giro := 0.62) -> void:
+	for d in [[Vector3(-0.72, giro, 0), Color(1.0, 0.92, 0.80), 0.80, sombra], [Vector3(-0.25, -0.95, 0), Color(0.66, 0.76, 1.0), 0.38, false], [Vector3(-0.35, 2.75, 0), Color(1.0, 0.86, 0.62), 0.55, false]]:
 		var l := DirectionalLight3D.new()
 		l.rotation = d[0]
 		l.light_color = d[1]
@@ -153,7 +182,7 @@ func _luces(vp: SubViewport, sombra: bool) -> void:
 	amb.environment = Environment.new()
 	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	amb.environment.ambient_light_color = Color(0.72, 0.72, 0.86)
-	amb.environment.ambient_light_energy = 0.62
+	amb.environment.ambient_light_energy = 0.50
 	vp.add_child(amb)
 
 
@@ -328,6 +357,10 @@ func _el_de_siempre() -> void:
 
 
 func _terminar() -> void:
+	if _cerrando:
+		return
+	_cerrando = true
+	_descansa_el_mundo(false)
 	Son.ef("ui_confirmar")
 	listo.emit(tonos.duplicate())
 	var tw := create_tween()
@@ -404,7 +437,7 @@ func _armar_minis(cuantos: int, tam: Vector2i) -> void:
 		cam.position = Vector3(MINI_VE.x, MINI_VE.y, 8)
 		vp.add_child(cam)
 		_minis.append(vp)
-	_luces(_minis[0], false)
+	_luces(_minis[0], false, -0.15)                      # más de frente: aquí no gira, y si no la cara queda en sombra
 	var p := Node3D.new()
 	p.rotation.y = MINI_GIRO
 	_minis[0].add_child(p)
@@ -465,9 +498,9 @@ class Muestra extends Button:
 			if dibujo != null:
 				draw_texture_rect(dibujo, Rect2(4, 6 + baja, size.x - 8, size.y - 48), false)
 		elif clase == 3:
-			ojos(self, c, minf(size.x * 0.205, 40.0), a)
+			ojos(self, c, minf(size.x * 0.195, 37.0), a)
 		else:
-			cola(self, c + Vector2(0, -2), minf(size.x, size.y - 38.0) * 0.41, a, b, clase == 1)
+			cola(self, c + Vector2(4, -7), minf(size.x, size.y - 38.0) * 0.40, a, b, clase == 1)
 		var tam := 24
 		while tam > 17 and fuente.get_string_size(nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > size.x - 14:
 			tam -= 1

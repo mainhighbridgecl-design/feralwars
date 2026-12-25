@@ -77,7 +77,7 @@ func _ready() -> void:
 		if k < pr.activas.size(): pr.activas[k] = "maine_coon__" + h
 		k += 1
 	var lu: Array = g.get("lugar", [543, 275])
-	Red.personaje = {"bando": "gatos", "raza": g.get("raza", "gato_maine_coon"), "sexo": g.get("sexo", "macho"), "ojos": int(g.get("ojos", 0)), "boca": int(g.get("boca", 0)), "nivel": pr.nivel, "x": lu[0] + 0.5, "z": lu[1] + 0.5, "progreso": pr.a_diccionario(), "oro": 0}
+	Red.personaje = {"bando": "gatos", "raza": g.get("raza", "gato_maine_coon"), "sexo": g.get("sexo", "macho"), "ojos": int(g.get("ojos", 0)), "boca": int(g.get("boca", 0)), "tonos": g.get("tonos", []), "nivel": pr.nivel, "x": lu[0] + 0.5, "z": lu[1] + 0.5, "progreso": pr.a_diccionario(), "oro": 0}
 	w = load("res://juego3d/escenas/principal3d.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(w)
 	await get_tree().process_frame
@@ -372,22 +372,25 @@ func _haz(c: Array) -> void:
 			j.vida = float(j.vida_max())
 		"ropa": j.poner_equipo(ropa(str(c[2])))
 		"cara":
-			j.cara = {"ojos": int(c[2]), "boca": int(c[3])}
+			j.cara = {"ojos": int(c[2]), "boca": int(c[3]), "tonos": j.cara.get("tonos", [])}
 			j.vivo.cara = j.cara
+		"tonos":                                           # pelaje rayas modelo ojos: se los cambia en vivo, con su destello
+			j.cara["tonos"] = [int(c[2]), int(c[3]), int(c[4]), int(c[5])]
+			j.vivo.pintar(j.cara["tonos"], true)
 		"estado": Estados.de(j).aplicar(str(c[2]), float(c[3]), float(c[4]) if c.size() > 4 else 0.0)
 		"monta": j.montar(str(c[2]))
 		"baja": j.desmontar()
 		"nivel": Red.progreso.sumar_exp(Red.progreso.exp_para_subir())
 		"bicho": _bicho(c)
 		"mata": if is_instance_valid(bichos.get(str(c[2]))): bichos[str(c[2])].recibir_golpe(999999)
-		"amigo":                                           # nombre raza sexo ropa dx dz mira [viejo]
+		"amigo":                                           # nombre raza sexo ropa dx dz mira [viejo] [tonos]
 			var antes := Vivo.activo
 			if c.size() > 9 and c[9]: Vivo.activo = false
 			var r := Remoto.new()
 			w.add_child(r)
 			var p := origen + Vector3(float(c[6]), 0, float(c[7]))
 			p.y = w.mundo.centro_celda(Vector2i(floori(p.x), floori(p.z))).y
-			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0}, "gatos", w.hud.get_node("Raiz"))
+			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0, "tonos": c[10] if c.size() > 10 else []}, "gatos", w.hud.get_node("Raiz"))
 			r.set_meta("p", p)
 			r.set_meta("a", deg_to_rad(float(c[8])))
 			r.set_meta("eq", ropa(str(c[5])))
