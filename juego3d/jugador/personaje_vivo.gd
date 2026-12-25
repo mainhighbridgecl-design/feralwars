@@ -18,6 +18,9 @@ const CARPETA := "res://arte3d/vivos/%s/"
 const RAZAS := ["gato_maine_coon"]
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
+## Lo que cada jugador elige al crear su personaje, en este orden: color del pelaje, color de las rayas, modelo de las rayas y color de ojos. Viaja como una lista de
+## números, cara["tonos"], y cada número es el lugar en las listas de datos.json (las escribe herramientas/maine_coon_tonos.py). 0 = el de siempre.
+const RASGOS := ["pelaje", "raya", "dibujo", "ojo"]
 ## Con cuánto de la altura de la pantalla (0..1) se dibuja la malla entera y la media, según la calidad (0..3).
 const PIEL_ENTERA := [0.20, 0.24, 0.42, 9.0]
 const PIEL_MEDIA := [0.065, 0.075, 0.10, 0.12]
@@ -100,6 +103,7 @@ var _efectos: MeshInstance3D
 var _furia: MeshInstance3D
 var _mat_fuego: ShaderMaterial
 var _mats: Array[ShaderMaterial] = []
+var _con_pelo: Array[ShaderMaterial] = []      # los que se pintan con lo que eligió: el cuerpo y los pantalones (entre las grebas asoma pelo)
 var _mat_arma: ShaderMaterial
 var _luz: OmniLight3D
 var _estela: MeshInstance3D
@@ -163,6 +167,7 @@ var _pup := 0.0
 static var portes := {"gato_maine_coon": 1.22}
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
+static var _tonos := {}              # raza -> lo que se puede elegir: {pelaje, raya, dibujo, ojo}, cada uno una lista de {n = nombre, c = colores, muestra}
 
 ## Aprobado por Rober (25-dic-2026): salen con esqueleto las razas de RAZAS. En false, todas vuelven a sus cuadros de vóxeles (así se filma el «antes»).
 static var activo := true
@@ -170,6 +175,16 @@ static var activo := true
 
 static func tiene(r: String, sexo := "macho") -> bool:
 	return activo and sexo != "hembra" and r in RAZAS and ResourceLoader.exists(CARPETA % r + "modelo.glb")
+
+
+## Lo que se puede elegir de esta raza ({} si todavía no se puede). Ver RASGOS.
+static func tonos(r: String, sexo := "macho") -> Dictionary:
+	if not tiene(r, sexo):
+		return {}
+	if not _tonos.has(r):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(CARPETA % r + "datos.json"))
+		_tonos[r] = d.get("tonos", {}) if d is Dictionary else {}
+	return _tonos[r]
 
 
 ## Lo arma como hijo de `padre` y devuelve los cinco cuadros vacíos que espera el resto del juego.
@@ -221,7 +236,7 @@ func poner_quien(q: Node3D) -> void:
 func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	raza = r
 	equipo = eq.duplicate()
-	cara = c
+	cara = c.duplicate()
 	con_arma = equipo.has("arma")
 	if not _cache.has(r):
 		var txt := FileAccess.get_file_as_string(CARPETA % r + "datos.json")
@@ -267,6 +282,7 @@ func _vestir() -> void:
 	var cuerpo := ShaderMaterial.new()
 	cuerpo.shader = sh
 	_mats = [cuerpo]
+	_con_pelo = [cuerpo]
 	var por := {}
 	for mi: MeshInstance3D in _raiz.find_children("*", "MeshInstance3D", true, false):
 		var n := String(mi.name)
@@ -304,15 +320,42 @@ func _vestir() -> void:
 				_mats.append(m)
 				if base == "arma":
 					_mat_arma = m
+				elif base == "pantalones":
+					_con_pelo.append(m)
 			mi.material_override = por[base]
 		mi.extra_cull_margin = 0.6
 		mi.visible = false
 		_mallas[nivel][base] = mi
+	pintar(cara.get("tonos", []))
 	match int(usa.get("arma", 1)):
 		0: _color = Color(0.86, 0.90, 0.95)
 		1: _color = Color(0.55, 0.82, 1.0)
 		2: _color = Color(0.80, 0.50, 1.0)
 		3: _color = Color(1.0, 0.80, 0.36)
+
+
+## Le pone los colores y el modelo de rayas que se eligieron (RASGOS), sin volver a armarlo. Un número que no existe cuenta como 0. brilla: con un destello, para que
+## se note el cambio (la pantalla de personalizar).
+func pintar(t: Array, brilla := false) -> void:
+	cara["tonos"] = t
+	if brilla:
+		_flash = 0.75
+	var hay := tonos(raza)
+	var q: Array[int] = [0, 0, 0, 0]
+	for i in RASGOS.size():
+		var n := int(t[i]) if i < t.size() else 0
+		q[i] = n if n > 0 and n < (hay.get(RASGOS[i], []) as Array).size() else 0
+	var distinto: bool = q.max() > 0
+	var colores := PackedVector3Array()
+	if distinto:
+		for lista: Array in [hay["pelaje"][q[0]]["c"], hay["raya"][q[1]]["c"], hay["ojo"][q[3]]["c"]]:
+			for c: Array in lista:
+				colores.append(_v(c))
+	for m in _con_pelo:
+		m.set_shader_parameter("pintado", distinto)
+		if distinto:
+			m.set_shader_parameter("dibujo", q[2])
+			m.set_shader_parameter("paleta", colores)
 
 
 func _ready() -> void:

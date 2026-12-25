@@ -475,12 +475,14 @@ class Modelo:
             f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(buf))); f.write(struct.pack('<II', len(js), 0x4E4F534A)); f.write(js); f.write(struct.pack('<II', len(buf), 0x004E4942)); f.write(buf)
         return dict(nodos=len(nodos), triangulos=tri, clips=len(anims), kb=(28 + len(js) + len(buf))//1024)
 
-    def _aligerar(s, P, N, C, J, I, total, peso, tono=46, poda=False, toscas=()):
+    def _aligerar(s, P, N, C, J, I, total, peso, tono=46, poda=False, toscas=(), mas=None):
         """Una malla de unos `total` triángulos (pip install meshoptimizer). Se simplifica todo junto, así el detalle queda donde más se nota, sin
         mezclar piezas ni zonas de distinto color. peso: cuánto cuidar cada pieza (2 = como si midiera el doble; 0 = no va). tono: cuánto tienen
         que distinguirse dos colores (0-255) para que se respete el borde entre ellos. poda: borra también las partes sueltas más chicas que el error
         permitido (correas, remaches, escamas). toscas: piezas (número de hueso) hechas de chapas sueltas, que si no nunca bajan de cierta cuenta: se
-        rehacen por volumen, sin respetar bordes ni colores (para la malla de lejos)."""
+        rehacen por volumen, sin respetar bordes ni colores (para la malla de lejos). mas: otros datos por vértice que también hay que llevar a las caras
+        nuevas, (de qué mechón es, [medidas que se promedian], [números que se votan]); devuelve además (medidas, números) de cada vértice. No cambia
+        ni la forma ni los colores."""
         import meshoptimizer as mo
         t = I[[peso.get(int(j), 1.0) > 0 for j in J[I[:, 0]]]]; j = J[t[:, 0]]; col = C[t[:, 0]].astype(int); zona = np.zeros(len(t), int); k = 0; tinte = np.zeros(len(t), int)
         for q in np.unique(j):                                                      # zonas de color: caras parecidas de una misma pieza (cada cara tiene un tono apenas distinto)
@@ -511,14 +513,19 @@ class Modelo:
             e = math.sqrt(a*b); R = con(e)
             if sum(map(len, R)) > total: a = e
             else: b = e
+        if mas: me, m1, m2 = (np.asarray(q)[t[ok][:, 0]] for q in mas); mu = np.full(len(u), -1); mu[f.reshape(-1)] = np.repeat(me, 3)
         f2 = np.concatenate(con(b)); tri = u[f2]; nn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); la = np.linalg.norm(nn, axis=1); ok = la > 1e-10; f2, tri, nn = f2[ok], tri[ok], nn[ok]/la[ok, None]; cm = tri.mean(1); zu = np.zeros(len(u), int); zu[f.reshape(-1)] = np.repeat(zf, 3); c2 = np.zeros((len(f2), 4), np.uint8)
+        if mas: x1, x2 = np.zeros((len(f2), m1.shape[1]), np.float32), np.zeros((len(f2), m2.shape[1]), int)
         for q in np.unique(zu[f2[:, 0]]):                                           # el color: promedio de las caras viejas de su zona que tenía cerca y miraban para el mismo lado
             m = np.where(zu[f2[:, 0]] == q)[0]; o = np.where(zf == q)[0]; d = ((cm[m][:, None] - ce[o][None])**2).sum(-1); r2 = (la[ok][m]*.5)[:, None] + 1e-7; w = np.exp(-d/r2)*np.clip((nn[m][:, None]*nf[o][None]).sum(-1) + .3, .02, None) + 1e-12
+            if mas:                                                                  # los otros datos: de las caras de su mismo mechón; en lo tosco, de las que más superficie tenían ahí
+                g = w*af[o][None] if int(jt[o[0]]) in toscas else w*((me[o][None] == mu[f2[m, 0]][:, None]) + 1e-9); x1[m] = (g @ m1[o])/g.sum(1)[:, None]
+                for k_ in range(m2.shape[1]): uq = np.unique(m2[o, k_]); x2[m, k_] = uq[np.stack([g[:, m2[o, k_] == v_].sum(1) for v_ in uq], 1).argmax(1)]
             if int(jt[o[0]]) in toscas:                                              # gana el color que más superficie tenía ahí: azul con ribete de oro sigue siendo azul, no beige
                 w = w*af[o][None]; uq = np.unique(tf[o]); v_ = np.stack([w[:, tf[o] == k_].sum(1) for k_ in uq], 1); g_ = uq[v_.argmax(1)]; w = w*(tf[o][None] == g_[:, None]) + 1e-15*(tf[o][None] == g_[:, None])
                 c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[(w > 0).argmax(1)], 3]; continue
             c2[m] = np.round((w[..., None]*cf[o][None]).sum(1)/w.sum(1)[:, None]).astype(np.uint8); c2[m, 3] = cf[o[0], 3] if len(np.unique(cf[o, 3])) == 1 else 255
-        return tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(ju[f2[:, 0]], 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3)
+        return (tri.reshape(-1, 3).astype(np.float32), np.repeat(nn, 3, 0).astype(np.float32), np.repeat(c2, 3, 0), np.repeat(ju[f2[:, 0]], 3), np.arange(len(tri)*3, dtype=np.uint32).reshape(-1, 3), *(((np.repeat(x1, 3, 0), np.repeat(x2, 3, 0)),) if mas else ()))
 
     def escribir_juego(s, ruta, fuera=(), sin_malla=(), fps=30, bajo=.30, sueltas=(), niveles=None, ralear=None, ve=None, efectos=None, velos=False, entera=None, mallas=None):
         """El modelo para el juego: una sola malla con esqueleto (cada pieza es un hueso), para dibujarlo de una vez en el celular.
