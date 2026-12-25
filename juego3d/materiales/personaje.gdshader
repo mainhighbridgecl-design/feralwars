@@ -2,6 +2,8 @@
 // Igual que facetado.gdshader: el color de cada cara en el vértice y, en el alfa, de qué es (1 = pelo o piel · 0.8 = metal · menos de 0.55 = brilla).
 // Además, lo que se equipa trae en UV.x de qué está hecha cada cara (1 acero, 2 oro, 3 tela, 4 cuero, 5 hoja, 6 filo; en octavos) y en UV.y qué tan
 // clara es respecto de las demás de su clase: con eso se vuelve a pintar en los colores de cada rareza sin otra malla.
+// Y el pelo, los ojos y las almohadillas traen en UV2 de qué es cada cara (herramientas/maine_coon_tonos.py): así se pintan con lo que el jugador
+// eligió al crear su personaje. Sin elegir nada (pintado = false) queda el color de siempre, tal cual.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
@@ -19,6 +21,9 @@ uniform float fuerza_luz : hint_range(0.0, 3.0) = 1.0;
 uniform float calor : hint_range(0.0, 1.0) = 0.0;           // Furia del bosque
 uniform float piedra : hint_range(0.0, 1.0) = 0.0;          // petrificado
 uniform float hielo : hint_range(0.0, 1.0) = 0.0;           // congelado
+uniform bool pintado = false;                               // el jugador le cambió algún color o el modelo de las rayas
+uniform int dibujo = 0;                                     // modelo de las rayas
+uniform vec3 paleta[22];                                    // 0-5 pelaje, de la punta a la raíz · 6-9 lo claro · 10-12 nariz y almohadillas · 13-15 rayas · 16-18 y 19-21 los ojos
 
 varying float mira_arriba;
 varying vec3 pos_mundo;
@@ -46,7 +51,36 @@ void tonos(int rol, out vec3 medio, out vec3 claro) {
 	}
 }
 
+vec3 grada(int de, int cuantos, float t) {
+	float x = clamp(t, 0.0, 1.0) * float(cuantos - 1);
+	int i = min(int(x), cuantos - 2);
+	return mix(paleta[de + i], paleta[de + i + 1], x - float(i));
+}
+
 void vertex() {
+	if (pintado) {
+		int d = int(UV2.y + 0.5);
+		int clase = (d >> 16) & 7;                          // 1 pelo · 2 nariz y almohadillas · 3 y 4 los ojos · 0 lo que no cambia
+		if (clase > 0) {
+			float t = float(d & 255) / 255.0;               // 0 la punta del mechón, 1 la raíz
+			vec3 c;
+			if (clase == 1) {
+				int papeles = int(UV2.x + 0.5);
+				int papel = (papeles >> (dibujo * 2)) & 3;  // 1 pelaje · 2 raya · 3 claro
+				if (papel == 2) {
+					c = grada(13, 3, t);
+				} else {
+					c = grada(0, 6, (papeles & 3) == 2 ? 0.10 + 0.60 * t : t);      // era raya en el modelo de siempre: su degradado es más hondo
+					if (papel == 3) {
+						c = mix(c, grada(6, 4, t), float((d >> 19) & 15) / 15.0);
+					}
+				}
+			} else {
+				c = grada(clase == 2 ? 10 : (clase == 3 ? 16 : 19), 3, t);
+			}
+			COLOR.rgb = c * float((d >> 8) & 255) / 127.5;  // la sombra de los rincones y el tono propio de cada cara, los de siempre
+		}
+	}
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	mira_arriba = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 }

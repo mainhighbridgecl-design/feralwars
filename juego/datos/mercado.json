@@ -20,5 +20,6 @@
  "comision": 0.05,
  "max_publicaciones": 10,
  "reiniciar_stats_por_punto": 10,
+ "peluqueria": 50,
  "precio_max": 9999999
 }

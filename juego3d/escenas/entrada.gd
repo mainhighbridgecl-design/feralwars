@@ -51,6 +51,8 @@ var raza := ""
 var sexo := "macho"                 # "macho" o "hembra": la misma raza con el otro modelo (Razas.carpeta)
 var ojos := 0                       # la cara: Razas.OJOS / Razas.BOCAS (0 = la de siempre); solo cambia el modelo
 var boca := 0
+var tonos := [0, 0, 0, 0]           # pelaje, color y modelo de las rayas, y color de ojos (Razas.tonos_de); se eligen en personalizar.gd
+var _boton_personalizar: Button     # solo se ve en las razas que se pueden personalizar (Razas.Vivo.tonos)
 var _nombre_ojos: Label
 var _nombre_boca: Label
 var _vp_cara: SubViewport           # vista 3D del personaje que se está creando (raza, sexo y cara elegidos)
@@ -582,6 +584,7 @@ func borrar_cuenta(gmail: bool) -> void:
 
 
 const Visor := preload("res://juego3d/astra/visor.gd")
+const Personalizar := preload("res://juego3d/escenas/personalizar.gd")
 
 func _inspeccionar() -> void:
 	var velo := ColorRect.new()
@@ -593,7 +596,7 @@ func _inspeccionar() -> void:
 	var visor := Visor.new()
 	placa.add_child(visor)
 	visor.position = Vector2(25, 45)
-	visor.preparar(raza, sexo, Vector2(500, 515))
+	visor.preparar(raza, sexo, Vector2(500, 515), true, _cara())
 	var giro := _etiqueta("Arrastra para girar", 25)
 	giro.position = Vector2(160, 566)
 	placa.add_child(giro)
@@ -694,6 +697,10 @@ func _armar_personaje() -> void:
 	var f_boca := _selector_cara("Boca", 1)
 	_nombre_boca = f_boca.get_meta("nombre")
 	hf.add_child(f_boca)
+	_boton_personalizar = _boton("Personalizar", "azul")
+	_boton_personalizar.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	_boton_personalizar.pressed.connect(abrir_personalizar)
+	hf.add_child(_boton_personalizar)
 	v.add_child(hf)
 	var hc := HBoxContainer.new()
 	hc.add_theme_constant_override("separation", 20)
@@ -721,6 +728,9 @@ func _armar_vista_cara() -> Control:
 	var marco := Panel.new()
 	marco.add_theme_stylebox_override("panel", _caja(Color(0.08, 0.07, 0.13, 0.85), DORADO.darkened(0.35), 2, 18))
 	marco.custom_minimum_size = Vector2(240, 240)
+	marco.gui_input.connect(func(e: InputEvent) -> void:      # tocar la foto también abre la pantalla de personalizar
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
+			abrir_personalizar())
 	_vp_cara = SubViewport.new()
 	_vp_cara.own_world_3d = true
 	_vp_cara.transparent_bg = true
@@ -862,7 +872,7 @@ func _tarjeta(i: int, d: Dictionary) -> Control:
 	var r := str(d.get("raza", ""))
 	var foto := Visor.new()
 	v.add_child(foto)
-	foto.preparar(r, str(d.get("sexo", "macho")), Vector2(380, 220))
+	foto.preparar(r, str(d.get("sexo", "macho")), Vector2(380, 220), true, d)
 	var n := _etiqueta(str(d.get("nombre", "")), 36)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.label_settings.font_color = Color(1.0, 0.86, 0.45) if int(_lista.get("activa", 0)) == i else CREMA
@@ -923,6 +933,7 @@ func abrir_creador() -> void:
 	mensaje_personaje.text = ""
 	ojos = 0
 	boca = 0
+	tonos = [0, 0, 0, 0]
 	_mostrar_cara()
 	campo_nombre.grab_focus()
 
@@ -1019,7 +1030,29 @@ func elegir_raza(r: String) -> void:
 	for k in _botones_raza:
 		_botones_raza[k].modulate = Color.WHITE if k == r else Color(0.5, 0.5, 0.5)
 	texto_raza.text = "%s · %s · %s" % [Razas.nombre(r), Razas.SEXO_NOMBRE[sexo], Razas.clase(r)]
+	_boton_personalizar.visible = se_personaliza()
 	_mostrar_cara()
+
+
+## ¿La raza y el sexo elegidos ya se pueden personalizar? (las que tienen su modelo con esqueleto)
+func se_personaliza() -> bool:
+	return not Razas.Vivo.tonos(raza, sexo).is_empty()
+
+
+## La cara y los colores del personaje que se está creando. En las razas que todavía no se personalizan, los colores de siempre.
+func _cara() -> Dictionary:
+	return {"ojos": ojos, "boca": boca, "tonos": tonos.duplicate() if se_personaliza() else [0, 0, 0, 0]}
+
+
+func abrir_personalizar() -> void:
+	if not se_personaliza():
+		return
+	get_viewport().gui_release_focus()                    # que el teclado del celular no tape la pantalla
+	var p := Personalizar.new()
+	p.listo.connect(func(t: Array) -> void:
+		tonos = t
+		_mostrar_cara())
+	p.abrir(self, raza, sexo, _cara())
 
 
 ## Pasa a la opción siguiente (d = 1) o anterior (d = -1) de ojos o boca, dando la vuelta.
@@ -1040,7 +1073,7 @@ func _mostrar_cara() -> void:
 	for h in _visor_cara.get_children():
 		_visor_cara.remove_child(h)
 		h.queue_free()
-	var cuadros := Razas.cargar_modelos_equipo(raza, _visor_cara, {}, null, sexo, {"ojos": ojos, "boca": boca})
+	var cuadros := Razas.cargar_modelos_equipo(raza, _visor_cara, {}, null, sexo, _cara())
 	for i in cuadros.size():
 		cuadros[i].visible = i == 0
 	_vp_cara.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -1152,7 +1185,7 @@ func _token_google() -> String:
 func crear_personaje() -> void:
 	_ocupado(true)
 	mensaje_personaje.text = "Creando…"
-	var err: String = await Red.crear_personaje(bando, raza, campo_nombre.text.strip_edges(), sexo, {"ojos": ojos, "boca": boca})
+	var err: String = await Red.crear_personaje(bando, raza, campo_nombre.text.strip_edges(), sexo, _cara())
 	_ocupado(false)
 	if err != "":
 		mensaje_personaje.text = err
