@@ -18,9 +18,10 @@ const CARPETA := "res://arte3d/vivos/%s/"
 const RAZAS := ["gato_maine_coon"]
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
-## Lo que cada jugador elige al crear su personaje, en este orden: color del pelaje, color de las rayas, modelo de las rayas y color de ojos. Viaja como una lista de
-## números, cara["tonos"], y cada número es el lugar en las listas de datos.json (las escribe herramientas/maine_coon_tonos.py). 0 = el de siempre.
-const RASGOS := ["pelaje", "raya", "dibujo", "ojo"]
+## Lo que cada jugador elige al crear su personaje (o después, en la peluquería), en este orden: color del pelaje, color de las rayas, modelo de las rayas, color de
+## ojos, pecho y patas, nariz y almohadillas, marcas (cicatriz y oreja mordida) y melena. Viaja como una lista de números, cara["tonos"], y cada número es el lugar en
+## las listas de datos.json (las escribe herramientas/maine_coon_tonos.py). 0 = el de siempre. Los rasgos nuevos van al final: el servidor guarda la lista tal cual.
+const RASGOS := ["pelaje", "raya", "dibujo", "ojo", "claro", "nariz", "marca", "melena"]
 ## Con cuánto de la altura de la pantalla (0..1) se dibuja la malla entera y la media, según la calidad (0..3).
 const PIEL_ENTERA := [0.20, 0.24, 0.42, 9.0]
 const PIEL_MEDIA := [0.065, 0.075, 0.10, 0.12]
@@ -99,6 +100,7 @@ var _ap2: AnimationPlayer            # las piernas, cuando pega o lanza algo mie
 var _info := {}                      # clip -> {anim, k, t}
 var _d := {}                         # datos.json
 var _mallas := [{}, {}, {}]          # por nivel: malla -> MeshInstance3D
+var _apagadas := {}                  # mallas de rasgos que no eligió, pero que se dejan a mano para cambiarlas al vuelo (cara.probando: la pantalla de personalizar)
 var _efectos: MeshInstance3D
 var _furia: MeshInstance3D
 var _mat_fuego: ShaderMaterial
@@ -167,7 +169,7 @@ var _pup := 0.0
 static var portes := {"gato_maine_coon": 1.22}
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
-static var _tonos := {}              # raza -> lo que se puede elegir: {pelaje, raya, dibujo, ojo}, cada uno una lista de {n = nombre, c = colores, muestra}
+static var _tonos := {}              # raza -> lo que se puede elegir: por cada rasgo, una lista de {n = nombre, c = colores, muestra, z = zonas, v = mallas}, según el rasgo
 
 ## Aprobado por Rober (25-dic-2026): salen con esqueleto las razas de RAZAS. En false, todas vuelven a sus cuadros de vóxeles (así se filma el «antes»).
 static var activo := true
@@ -278,6 +280,9 @@ func _vestir() -> void:
 				usa["%s_%s" % [s, "epico" if q == 2 else "legendario"]] = -1
 		else:
 			usa["sin_" + s] = -1
+	var suyas := _de_forma(_elegidos(cara.get("tonos", [])))
+	for s in (_todas_de_forma() if cara.get("probando", false) else suyas):
+		usa[s] = -1
 	var sh: Shader = load("res://juego3d/materiales/personaje.gdshader")
 	var cuerpo := ShaderMaterial.new()
 	cuerpo.shader = sh
@@ -334,28 +339,88 @@ func _vestir() -> void:
 		3: _color = Color(1.0, 0.80, 0.36)
 
 
-## Le pone los colores y el modelo de rayas que se eligieron (RASGOS), sin volver a armarlo. Un número que no existe cuenta como 0. brilla: con un destello, para que
-## se note el cambio (la pantalla de personalizar).
+## Lo que eligió de cada rasgo (el orden de RASGOS). Un número que no existe cuenta como 0.
+func _elegidos(t: Array) -> Array[int]:
+	var hay := tonos(raza)
+	var q: Array[int] = []
+	for i in RASGOS.size():
+		var n := int(t[i]) if i < t.size() else 0
+		q.append(n if n > 0 and n < (hay.get(RASGOS[i], []) as Array).size() else 0)
+	return q
+
+
+## Los rasgos que cambian la forma y no el color: qué mallas lleva puestas (datos.json, "v" de cada marca y cada melena). Lo del costado, solo si no lo tapa la armadura.
+func _de_forma(q: Array[int]) -> Array:
+	var out := []
+	for r in ["marca", "melena"]:
+		var lista: Array = tonos(raza).get(r, [])
+		if not lista.is_empty():
+			for m: String in lista[q[RASGOS.find(r)]].get("v", []):
+				if not (equipo.has("armadura") and m.begins_with("sin_armadura")):
+					out.append(m)
+	return out
+
+
+func _todas_de_forma() -> Array:
+	var out := {}
+	for r in ["marca", "melena"]:
+		for o: Dictionary in tonos(raza).get(r, []):
+			for m: String in o.get("v", []):
+				if not (equipo.has("armadura") and m.begins_with("sin_armadura")):
+					out[m] = true
+	return out.keys()
+
+
+## Le pone lo que se eligió (RASGOS), sin volver a armarlo. brilla: con un destello, para que se note el cambio. Los rasgos que cambian la forma solo se pueden
+## cambiar así si se armó con cara.probando (la pantalla de personalizar); si no, hay que armarlo de nuevo.
 func pintar(t: Array, brilla := false) -> void:
 	cara["tonos"] = t
 	if brilla:
 		_flash = 0.75
 	var hay := tonos(raza)
-	var q: Array[int] = [0, 0, 0, 0]
+	var q := _elegidos(t)
+	var distinto := false
 	for i in RASGOS.size():
-		var n := int(t[i]) if i < t.size() else 0
-		q[i] = n if n > 0 and n < (hay.get(RASGOS[i], []) as Array).size() else 0
-	var distinto: bool = q.max() > 0
+		distinto = distinto or (q[i] > 0 and not RASGOS[i] in ["marca", "melena"])
 	var colores := PackedVector3Array()
+	var zonas := Vector4i.ZERO
 	if distinto:
-		for lista: Array in [hay["pelaje"][q[0]]["c"], hay["raya"][q[1]]["c"], hay["ojo"][q[3]]["c"]]:
+		var pelo: Array = hay["pelaje"][q[0]]["c"]
+		var raya: Array = hay["raya"][q[1]]["c"]
+		var nariz: Array = hay["nariz"][q[5]].get("c", []) if hay.has("nariz") else []
+		zonas.w = 0 if nariz.is_empty() else 1
+		for lista: Array in [pelo, raya, hay["ojo"][q[3]]["c"], pelo.slice(10, 13) if nariz.is_empty() else nariz]:
 			for c: Array in lista:
 				colores.append(_v(c))
+		var como: Array = hay["claro"][q[4]]["z"] if hay.has("claro") else [0, 0, 0]
+		for i in 3:                                        # pecho, guantes y calcetines: 0 como diga el modelo de rayas, 1 claros, 2 del pelaje, 3 negros, 4 del color de las rayas
+			zonas[i] = 1 if int(como[i]) > 0 else 0
+			for k in 4:
+				match int(como[i]):
+					2: colores.append(_grada(pelo.slice(0, 6), [0.14, 0.32, 0.50, 0.70][k]))
+					3: colores.append(_v(hay["negro"][k]))
+					4: colores.append(_grada(raya, k / 3.0))
+					_: colores.append(_v(pelo[6 + k]))
 	for m in _con_pelo:
 		m.set_shader_parameter("pintado", distinto)
 		if distinto:
 			m.set_shader_parameter("dibujo", q[2])
 			m.set_shader_parameter("paleta", colores)
+			m.set_shader_parameter("zonas", zonas)
+	if cara.get("probando", false):
+		var suyas := _de_forma(q)
+		_apagadas = {}
+		for m in _todas_de_forma():
+			if not m in suyas:
+				_apagadas[m] = true
+		if _nivel >= 0:
+			_mostrar()
+
+
+func _grada(lista: Array, t: float) -> Vector3:
+	var x := clampf(t, 0.0, 1.0) * (lista.size() - 1)
+	var i := mini(int(x), lista.size() - 2)
+	return _v(lista[i]).lerp(_v(lista[i + 1]), x - i)
 
 
 func _ready() -> void:
@@ -1114,11 +1179,15 @@ func _poner_nivel(n: int) -> void:
 	if n == _nivel:
 		return
 	_nivel = n
+	_mostrar()
+
+
+func _mostrar() -> void:
 	for i in 3:
 		for k in _mallas[i]:
-			(_mallas[i][k] as MeshInstance3D).visible = i == n
+			(_mallas[i][k] as MeshInstance3D).visible = i == _nivel and not _apagadas.has(k)
 	if _efectos != null:
-		_efectos.visible = _clip in CON_EFECTOS and n < 2
+		_efectos.visible = _clip in CON_EFECTOS and _nivel < 2
 
 
 func _sonar_clip() -> void:

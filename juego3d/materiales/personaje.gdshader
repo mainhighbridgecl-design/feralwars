@@ -23,7 +23,10 @@ uniform float piedra : hint_range(0.0, 1.0) = 0.0;          // petrificado
 uniform float hielo : hint_range(0.0, 1.0) = 0.0;           // congelado
 uniform bool pintado = false;                               // el jugador le cambió algún color o el modelo de las rayas
 uniform int dibujo = 0;                                     // modelo de las rayas
-uniform vec3 paleta[22];                                    // 0-5 pelaje, de la punta a la raíz · 6-9 lo claro · 10-12 nariz y almohadillas · 13-15 rayas · 16-18 y 19-21 los ojos
+// 0-5 pelaje, de la punta a la raíz · 6-9 lo claro · 10-12 el lado de adentro de las orejas · 13-15 rayas · 16-18 y 19-21 los ojos · 22-24 nariz y almohadillas ·
+// 25-28 pecho · 29-32 guantes · 33-36 calcetines
+uniform vec3 paleta[37];
+uniform ivec4 zonas = ivec4(0);                             // pecho, guantes, calcetines y nariz: 1 = usa los suyos; 0 = como el resto del pelaje
 
 varying float mira_arriba;
 varying vec3 pos_mundo;
@@ -60,14 +63,17 @@ vec3 grada(int de, int cuantos, float t) {
 void vertex() {
 	if (pintado) {
 		int d = int(UV2.y + 0.5);
-		int clase = (d >> 16) & 7;                          // 1 pelo · 2 nariz y almohadillas · 3 y 4 los ojos · 0 lo que no cambia
+		int clase = (d >> 16) & 7;                          // 1 pelo · 2 piel · 3 y 4 los ojos · 0 lo que no cambia
 		if (clase > 0) {
+			int papeles = int(UV2.x + 0.5);
+			int zona = (papeles >> 18) & 3;                 // en el pelo: 1 pecho · 2 guantes · 3 calcetines; en la piel: 1 nariz y almohadillas
 			float t = float(d & 255) / 255.0;               // 0 la punta del mechón, 1 la raíz
 			vec3 c;
 			if (clase == 1) {
-				int papeles = int(UV2.x + 0.5);
 				int papel = (papeles >> (dibujo * 2)) & 3;  // 1 pelaje · 2 raya · 3 claro
-				if (papel == 2) {
+				if (zona > 0 && zonas[zona - 1] > 0) {
+					c = mix(grada(0, 6, t), grada(21 + zona * 4, 4, t), float((d >> 19) & 15) / 15.0);
+				} else if (papel == 2) {
 					c = grada(13, 3, t);
 				} else {
 					c = grada(0, 6, (papeles & 3) == 2 ? 0.10 + 0.60 * t : t);      // era raya en el modelo de siempre: su degradado es más hondo
@@ -76,7 +82,7 @@ void vertex() {
 					}
 				}
 			} else {
-				c = grada(clase == 2 ? 10 : (clase == 3 ? 16 : 19), 3, t);
+				c = grada(clase == 2 ? (zona > 0 && zonas.w > 0 ? 22 : 10) : (clase == 3 ? 16 : 19), 3, t);
 			}
 			COLOR.rgb = c * float((d >> 8) & 255) / 127.5;  // la sombra de los rincones y el tono propio de cada cara, los de siempre
 		}

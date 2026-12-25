@@ -1,4 +1,5 @@
-"""De qué es cada mechón del Maine Coon, para que cada jugador lo pinte a su gusto al crearlo: pelaje, rayas, modelo de las rayas y ojos.
+"""De qué es cada mechón del Maine Coon, para que cada jugador lo pinte a su gusto al crearlo: pelaje, rayas, modelo de las rayas, ojos, pecho y patas, y nariz.
+Lo que además cambia la forma (cicatriz, oreja mordida, trenzas) son mallas aparte: ver RASGOS_FORMA.
 
 El modelo no cambia: ni una cara ni un color. Lo que se agrega es saber, de cada cara del pelo, qué tan honda está en su degradado, cuánta sombra le toca y
 qué es en cada modelo de rayas (pelaje, raya o claro). Con eso juego3d/materiales/personaje.gdshader la vuelve a pintar; el de siempre ni pasa por ahí.
@@ -16,7 +17,7 @@ FUENTES = ('maine_coon', 'maine_coon_vivo', 'maine_coon_pelaje', 'prismas', 'rat
 
 
 LUGARES = ('rayas', 'pelusa', 'ceja', 'oreja', 'melena_viva', 'cola_viva', 'melena_lomo', 'pechera', 'hombro_peludo', 'torso', 'brazos', 'caderas', 'piernas', 'patas', 'jopo', 'brazo', 'pierna', 'mano', 'bigotes_vivos', 'arrugas',
-           'cicatriz_viva', 'ojo_vivo', 'trenza_viva', 'boca', 'nariz', 'cabeza_viva')         # las funciones que hacen cada parte: así cada mechón sabe de dónde es
+           'cicatriz_viva', 'ojo_vivo', 'trenza_viva', 'trenza_gorda', 'sin_tajos', 'boca', 'nariz', 'cabeza_viva')         # las funciones que hacen cada parte: así cada mechón sabe de dónde es
 
 
 def _armar_mapa(sal):
@@ -83,6 +84,13 @@ OJOS = [
     ('Celeste', '#c2f2ff #67c8ff #2b82e4'), ('Violeta', '#ecc8ff #bc80ff #7c42e4'), ('Rojo', '#ff9f8a #ff4d38 #bc181c'), ('Plata', '#ffffff #d3dce9 #93a1b7'),
     ('Ámbar y celeste', '#c2f2ff #67c8ff #2b82e4', '#ffdf62 #ffb72d #fb8c1c'), ('Celeste y verde', '#ccff80 #7fe34d #2fa33b', '#c2f2ff #67c8ff #2b82e4'),
 ]
+# Pecho, guantes y calcetines: 0 como diga el modelo de rayas (claros, salvo en Antifaz y Mapache), 1 claro, 2 del pelaje, 3 negro, 4 del color de las rayas
+CLAROS = [('Claros', (0, 0, 0)), ('Del pelaje', (2, 2, 2)), ('Negros', (3, 3, 3)), ('Solo el pecho', (1, 2, 2)), ('Solo las patas', (2, 1, 1)), ('Patas negras', (1, 3, 3)), ('Patas a rayas', (1, 4, 4))]
+NEGRO = '#4f4b5b #393643 #27252e #17151c'
+NARICES = [('La de siempre', None), ('Rosada', '#ffbcae #ea8d88 #b4585e'), ('Negra', '#5f5863 #38333c #1c191f'), ('Café', '#b67f60 #84533c #4c2d20'), ('Ladrillo', '#ea8b6e #c25b45 #7c3128'), ('Lila', '#d9c3ee #a98bc9 #6b4f8c')]
+# Lo que cambia la forma: qué mallas se ponen (maine_coon_vivo.py las deja en ranuras aparte). La primera es la de siempre
+MARCAS = [('Cicatriz y mordisco', ('var_cicatriz', 'sin_armadura_cic', 'var_mordida')), ('Solo cicatriz', ('var_cicatriz', 'sin_armadura_cic', 'var_sana')), ('Solo mordisco', ('sin_armadura_lisa', 'var_mordida')), ('Sin marcas', ('sin_armadura_lisa', 'var_sana'))]
+MELENAS = [('Suelta', ()), ('Dos trenzas', ('var_trenzas',)), ('Trenza atrás', ('var_trenza_atras',)), ('Tres trenzas', ('var_trenzas', 'var_trenza_atras'))]
 hexa = lambda h: np.array([int(h[i:i + 2], 16)/255 for i in (1, 3, 5)])
 tonos = lambda t: np.array([hexa(h) for h in t.split()])
 
@@ -90,6 +98,7 @@ tonos = lambda t: np.array([hexa(h) for h in t.split()])
 # ------------------------------------------------------------------------------ de qué es cada cara
 FIJO, PELO, PIEL, IRIS_D, IRIS_I = range(5)                      # clases
 MANTO, RAYA, CLARO = 1, 2, 3                                    # papeles del pelo
+PECHO, GUANTES, CALCETINES = 1, 2, 3                            # zonas de lo claro que se eligen aparte. En la piel: 1 nariz y almohadillas, 0 el lado de adentro de las orejas
 SIN = ('Corazon', 'Destello', 'Nota', 'Vena', 'Gota', 'Admira', 'Zeta', 'Estrella', 'Nube', 'Lluvia', 'Polvo', 'OvilloG', 'Hebra')
 srgb = lambda c: np.where(np.asarray(c, float) <= .0031308, np.asarray(c, float)*12.92, 1.055*np.maximum(np.asarray(c, float), 1e-9)**(1/2.4) - .055)
 LUM = np.array([.30, .59, .11])
@@ -103,18 +112,21 @@ def zonas(m, M=None):
         if d is None or n.startswith(SIN): continue
         assert len(F) == len(d['mat']), n
         w = d['casillas']/np.maximum(1e-9, d['casillas'].sum(1, keepdims=True)); rr = d['rgb']/np.maximum(1e-9, d['casillas'].sum(1, keepdims=True)); k = len(F); O, C, K, U = w[:, :7].sum(1), w[:, 7:11].sum(1), w[:, 11:14].sum(1), w[:, 14:17].sum(1)
-        ho = (w[:, :7] @ np.arange(7))/np.maximum(1e-9, O); hc = (w[:, 7:11] @ np.arange(4))/np.maximum(1e-9, C); cl = np.zeros(k, int); t = np.zeros(k); wc = np.zeros(k); pa = np.zeros((k, len(DIBUJOS)), int)
+        ho = (w[:, :7] @ np.arange(7))/np.maximum(1e-9, O); hc = (w[:, 7:11] @ np.arange(4))/np.maximum(1e-9, C); cl = np.zeros(k, int); t = np.zeros(k); wc = np.zeros(k); pa = np.zeros((k, len(DIBUJOS)), int); zo = np.zeros(k, int)
         base = [q.split('|')[0] for q in d['mat']]; ran = [(q.split('|') + [''])[1] for q in d['mat']]; c = np.array([f[2] for f in F], float); s = np.clip((srgb(c) @ LUM)/np.maximum(1e-3, srgb(rr) @ LUM), .05, 1.98)
         for i in range(k):
             b, r, j = base[i], ran[i], d['mechon'][i]; q = T[j] if j >= 0 else None; lu = q['lugar'] if q else ''
-            if r and not r.startswith('sin_') and not (r == 'pantalones' and b == 'Pelo' and n.startswith('Canilla') and O[i] > .5): continue            # lo que se equipa no cambia (salvo el pelo que asoma entre las grebas)
+            if r and not r.startswith(('sin_', 'var_')) and not (r == 'pantalones' and b == 'Pelo' and n.startswith('Canilla') and O[i] > .5): continue            # lo que se equipa no cambia (salvo el pelo que asoma entre las grebas)
             if b.startswith('Iris'): cl[i] = IRIS_D if n == 'OjoD' else IRIS_I; t[i] = ('IrisLuz', 'IrisMedio', 'Iris').index(b)/2; s[i] = 1; continue
-            if K[i] > .5 and (n.startswith(('Nariz', 'Oreja', 'Pie', 'Mano', 'Garra')) and lu != 'cicatriz_viva'): cl[i] = PIEL; t[i] = (w[i, 11:14] @ np.arange(3))/K[i]/2; continue
+            if K[i] > .5 and (n.startswith(('Nariz', 'Oreja', 'Pie', 'Mano', 'Garra')) and lu != 'cicatriz_viva'): cl[i] = PIEL; t[i] = (w[i, 11:14] @ np.arange(3))/K[i]/2; zo[i] = 0 if n.startswith('Oreja') else 1; continue
             if b != 'Pelo': continue
             if U[i] > .5 and (n.startswith(('Oreja', 'Cola'))): cl[i] = PELO; t[i] = 1.0; pa[i] = RAYA; continue
             if O[i] + C[i] < .5: continue
             cl[i] = PELO; wc[i] = C[i]/(O[i] + C[i])
-            if wc[i] > .02: pa[i] = CLARO; t[i] = hc[i]/3*wc[i] + min(1, ho[i]/5)*(1 - wc[i]); continue
+            if wc[i] > .02:
+                pa[i] = CLARO; t[i] = hc[i]/3*wc[i] + min(1, ho[i]/5)*(1 - wc[i]); bajo = d['centro'][i][1]/M['escala'] < .55
+                zo[i] = PECHO if n.startswith(('Torso', 'Pecho', 'Cadera', 'Gola', 'Gorja', 'Cuello')) else CALCETINES if n.startswith(('Pie', 'Canilla', 'Muslo')) or (n.startswith('Garra') and bajo) else GUANTES if n.startswith(('Mano', 'Dedos', 'Puntas', 'Pulgar', 'Garra', 'Antebrazo')) else 0
+                continue
             pa[i] = RAYA if ho[i] >= 3.5 else MANTO; t[i] = ho[i]
         # un mechón entero es de una sola cosa: lo dice su punta
         for j in np.unique(d['mechon']):
@@ -125,7 +137,7 @@ def zonas(m, M=None):
             if solo and q['pelo'] and U[e].max() < .5: pa[e] = RAYA if ho[e][u.argmax()] >= 3.5 else MANTO
             if solo and q['lugar'] == 'rayas': pa[e] = RAYA
         h = t.copy(); o = (cl == PELO) & (pa[:, 0] != CLARO) & (U < .5); t[o] = np.where(pa[o, 0] == RAYA, np.clip((h[o] - 4)/2, 0, 1), np.clip(h[o]/5, 0, 1))
-        D[n] = dict(clase=cl, t=t, luz=s, claro=wc, papel=pa, mechon=d['mechon'], centro=d['centro'])
+        D[n] = dict(clase=cl, t=t, luz=s, claro=wc, papel=pa, zona=zo, mechon=d['mechon'], centro=d['centro'])
     # los demás modelos de rayas: se decide mechón por mechón, mirando dónde está
     Q = _lugares(D, M)
     for x, (_, f) in enumerate(DIBUJOS):
@@ -158,37 +170,45 @@ def _lugares(D, M):
 
 
 def de_cara(zi):
-    """Lo de una cara, para maine_coon_juego.py: (mechón, [hondura, luz, claro], [clase, papel en cada modelo de rayas...])."""
-    if zi is None: return -1, (0, 1, 0), (0,)*(1 + len(DIBUJOS))
-    z, i = zi; return int(z['mechon'][i]), (z['t'][i], z['luz'][i], z['claro'][i]), (z['clase'][i], *z['papel'][i])
+    """Lo de una cara, para maine_coon_juego.py: (mechón, [hondura, luz, claro], [clase, zona, papel en cada modelo de rayas...])."""
+    if zi is None: return -1, (0, 1, 0), (0,)*(2 + len(DIBUJOS))
+    z, i = zi; return int(z['mechon'][i]), (z['t'][i], z['luz'][i], z['claro'][i]), (z['clase'][i], z['zona'][i], *z['papel'][i])
 def ojo_lejos(n, l, iris):
     """Los ojos de la malla de lejos, que van dibujados aparte."""
-    v = np.zeros((n, 1 + len(DIBUJOS)), int); v[:, 0] = (IRIS_D if l == 'D' else IRIS_I) if iris else FIJO; return np.repeat([[.5, 1, 0]], n, 0), v
+    v = np.zeros((n, 2 + len(DIBUJOS)), int); v[:, 0] = (IRIS_D if l == 'D' else IRIS_I) if iris else FIJO; return np.repeat([[.5, 1, 0]], n, 0), v
 def empacar(x, v):
-    """UV2 de cada vértice: en x, su papel en cada modelo de rayas (dos bits cada uno); en y, hondura (8 bits), luz (8), clase (3) y cuánto tiene de claro (4). Un número de 32 bits
-    con coma guarda enteros exactos hasta 16 millones, así que no se pierde nada."""
-    q = lambda a, k: np.clip(np.round(a), 0, k).astype(np.int64); a = sum(v[:, 1 + k].astype(np.int64) << 2*k for k in range(len(DIBUJOS))); b = q(x[:, 0]*255, 255) | q(x[:, 1]*127.5, 255) << 8 | v[:, 0].astype(np.int64) << 16 | q(x[:, 2]*15, 15) << 19
+    """UV2 de cada vértice: en x, su papel en cada modelo de rayas (dos bits cada uno, hasta nueve modelos) y la zona (dos bits); en y, hondura (8 bits), luz (8), clase (3) y cuánto
+    tiene de claro (4). Un número de 32 bits con coma guarda enteros exactos hasta 16 millones, así que no se pierde nada."""
+    assert len(DIBUJOS) <= 9
+    q = lambda a, k: np.clip(np.round(a), 0, k).astype(np.int64); a = sum(v[:, 2 + k].astype(np.int64) << 2*k for k in range(len(DIBUJOS))) | v[:, 1].astype(np.int64) << 18; b = q(x[:, 0]*255, 255) | q(x[:, 1]*127.5, 255) << 8 | v[:, 0].astype(np.int64) << 16 | q(x[:, 2]*15, 15) << 19
     a[v[:, 0] == FIJO] = 0; b[v[:, 0] == FIJO] = 0; return np.stack([a, b], 1).astype(np.float32)
 def para_el_juego(base):
     """Los colores para elegir, como los usa el juego. base: cuánto se oscurece el pelo por su material."""
     r = lambda t, k=1.0: [[round(float(x)*k, 4) for x in c] for c in tonos(t)]
-    return dict(pelaje=[dict(n=n, c=r(a, base) + r(b, base) + r(c, base), muestra=r(a)[2]) for n, a, b, c in PELAJES], raya=[dict(n=n, c=r(a, base), muestra=r(a)[1]) for n, a in RAYAS], dibujo=[dict(n=n) for n, _ in DIBUJOS], ojo=[dict(n=q[0], c=r(q[1]) + r(q[-1]), muestra=[r(q[1])[1], r(q[-1])[1]]) for q in OJOS])
+    return dict(pelaje=[dict(n=n, c=r(a, base) + r(b, base) + r(c, base), muestra=r(a)[2]) for n, a, b, c in PELAJES], raya=[dict(n=n, c=r(a, base), muestra=r(a)[1]) for n, a in RAYAS], dibujo=[dict(n=n) for n, _ in DIBUJOS], ojo=[dict(n=q[0], c=r(q[1]) + r(q[-1]), muestra=[r(q[1])[1], r(q[-1])[1]]) for q in OJOS],
+                claro=[dict(n=n, z=list(z)) for n, z in CLAROS], negro=r(NEGRO, base), nariz=[dict(n=n, **(dict(c=r(a, base)) if a else {})) for n, a in NARICES], marca=[dict(n=n, v=list(v)) for n, v in MARCAS], melena=[dict(n=n, v=list(v)) for n, v in MELENAS])
 
 
-def pintar(z, pelaje=0, raya=0, dibujo=0, ojo=0):
+def escala_de(A, t): x = np.clip(t, 0, 1)*(len(A) - 1); i = np.minimum(np.asarray(x).astype(int), len(A) - 2); f = np.asarray(x - i)[..., None]; return A[i]*(1 - f) + A[i + 1]*f
+def paleta_zona(que, man, cla, ray):
+    """Los cuatro tonos de una zona según lo que se eligió (CLAROS)."""
+    return cla if que == 1 else escala_de(man, np.array([.14, .32, .50, .70])) if que == 2 else tonos(NEGRO) if que == 3 else escala_de(ray, np.array([0, .33, .67, 1]))
+def pintar(z, pelaje=0, raya=0, dibujo=0, ojo=0, claro=0, nariz=0):
     """El color (sRGB, sin la base del material) de cada cara, como lo hace el juego. z: lo de una pieza en zonas()."""
-    P, R, J = PELAJES[pelaje], RAYAS[raya], OJOS[ojo]; man, cla, pie, ray, iris = tonos(P[1]), tonos(P[2]), tonos(P[3]), tonos(R[1]), [tonos(J[1]), tonos(J[-1])]
-    def esc(A, t): x = np.clip(t, 0, 1)*(len(A) - 1); i = np.minimum(x.astype(int), len(A) - 2); f = (x - i)[:, None]; return A[i]*(1 - f) + A[i + 1]*f
+    P, R, J = PELAJES[pelaje], RAYAS[raya], OJOS[ojo]; man, cla, pie, ray, iris = tonos(P[1]), tonos(P[2]), tonos(P[3]), tonos(R[1]), [tonos(J[1]), tonos(J[-1])]; esc = escala_de
     t = z['t'].copy(); pa = z['papel'][:, dibujo]; p0 = z['papel'][:, 0]; k = (p0 == RAYA) & (pa != RAYA); t[k] = .10 + .60*t[k]
-    m = esc(man, t); c = np.where((pa == RAYA)[:, None], esc(ray, t), m); c = np.where((pa == CLARO)[:, None], m*(1 - z['claro'][:, None]) + esc(cla, t)*z['claro'][:, None], c)
+    m = esc(man, t); c = np.where((pa == RAYA)[:, None], esc(ray, t), m); w = z['claro'][:, None]; c = np.where((pa == CLARO)[:, None], m*(1 - w) + esc(cla, t)*w, c)
+    for q, que in zip((PECHO, GUANTES, CALCETINES), CLAROS[claro][1]):
+        if que: c = np.where(((z['zona'] == q) & (z['clase'] == PELO))[:, None], m*(1 - w) + esc(paleta_zona(que, man, cla, ray), t)*w, c)
     for q, A in ((PIEL, pie), (IRIS_D, iris[0]), (IRIS_I, iris[1])): c = np.where((z['clase'] == q)[:, None], esc(A, t), c)
+    if nariz: c = np.where(((z['clase'] == PIEL) & (z['zona'] == 1))[:, None], esc(tonos(NARICES[nariz][1]), t), c)
     return c*z['luz'][:, None]
 
 
 # ------------------------------------------------------------------------------ los modelos de rayas
 def _pone(Q, si, tambien_claro=None):
     """Raya donde `si`; lo demás, pelaje. Lo claro (pecho, hocico, guantes, calcetines) queda claro, salvo donde se diga."""
-    r = np.where(si, RAYA, MANTO); c = Q['p0'] == CLARO; r[c] = CLARO
+    r = np.where(si | ((Q['lugar'] == 'trenza_gorda') & (Q['p0'] == RAYA)), RAYA, MANTO); c = Q['p0'] == CLARO; r[c] = CLARO
     if tambien_claro is not None: r[c & tambien_claro] = RAYA
     return r
 
@@ -245,7 +265,7 @@ def ahumado(Q):
     """Cada mechón, claro en la raíz y oscuro en la punta."""
     return _pone(Q, (Q['pelo'] & (Q['u'] > .52)) | (Q['lugar'] == 'ceja') | (Q['es']['oreja'] & (Q['p0'] == RAYA)))
 
-def liso(Q): return _pone(Q, np.zeros(len(Q['j']), bool))
+def liso(Q): r = _pone(Q, np.zeros(len(Q['j']), bool)); r[r == RAYA] = MANTO; return r
 
 DIBUJOS = [('Atigrado', None), ('Tigre', tigre), ('Leopardo', leopardo), ('Parches', parches), ('Antifaz', antifaz), ('Mapache', mapache), ('Espinazo', espinazo), ('Ahumado', ahumado), ('Liso', liso)]
 

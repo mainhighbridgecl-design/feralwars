@@ -81,10 +81,23 @@ def torso(m):
             p, nn = en_torso(g, y); a, b = cols[(i*2 + j) % len(cols)]; borde = abs(u) > .90; m.en(pz(y)); guedeja(m, p - nn*.022, uni(-Y*.55 + nn*.78), uni(-Y + nn*.30), nn, L_, w, .028, mz(O1, C2, .35) if borde else a, C1 if borde else b, ese=.18, jit_p=.05)
     for j, y in enumerate((1.250, 1.170, 1.095, 1.020, .950, .885)): m.en(pz(y)); p, nn = en_torso(180 + (3 if j % 2 else -3), y); guedeja(m, p + nn*.004, uni(-Y*.55 + nn*.80), uni(-Y + nn*.34 + X*(.10 if j % 2 else -.10)), nn, .180, .050, .032, O6, O5, ese=.2, jit_p=.04)      # el espinazo
     melena_lomo(m); pechera(m, az, pz)
-    # tres garras viejas: ahí el pelo no volvió a crecer
+
+def tajos(m):
+    """Tres garras viejas: ahí el pelo no volvió a crecer."""
     pf = lambda u: math.sin(math.pi*min(1, .10 + .84*u))**.7
     for T in TAJOS:
         P = [(g, y) for g, y in linea(T, n=5)[:, :2]]; m.en('Torso'); m.trazo([(p + n*.010, n) for p, n in (en_torso(g, y) for g, y in P)], .0115, .013, mz(K2, O5, .30), 'Piel', pf); m.trazo([(p + n*.018, n) for p, n in (en_torso(g, y) for g, y in P)], .0056, .007, mz(K1, R0, .40), 'Piel', pf)
+
+def sin_tajos(m):
+    """El que se hizo sin cicatrices tiene ahí su pelo: sigue las vueltas del lomo y el borde de la pechera, y tapa el pelado."""
+    az = random.Random(53); m.en('Torso'); filas = ((1.140, CLARO), (1.065, OSCURO), (.995, CLARO), (.930, OSCURO))
+    for j, y in enumerate((1.158, 1.112, 1.066, 1.020, .974)):
+        w = ancho(y); cols = min(filas, key=lambda q: abs(q[0] - y))[1]
+        for i in range(7):
+            g = -74 + 8.2*(i + (.5 if j % 2 else 0)) + az.uniform(-1.5, 1.5); a = abs(g); p, nn = en_torso(g, y)
+            if a < 22: continue
+            c0, c1 = (mz(O1, C2, .45), C1) if w - 7 < a < w + 3 else (C2, C1 if i % 2 else C0) if a <= w - 7 else cols[(i + j) % len(cols)]
+            guedeja(m, p - nn*.014, uni(-Y*.62 + nn*.62), uni(-Y + nn*.16), nn, .132*az.uniform(.90, 1.10), .054, .025, c0, c1, ese=.18, jit_p=.05)
 
 def melena_lomo(m):
     """La melena sigue por la espalda, como la de un león viejo. Con armadura no se ve: ahí va la mantita. Cuelga de los gajos de la gola, así se mece y se eriza con ella."""
@@ -178,4 +191,4 @@ def jopo(m):
 
 def sin_armadura(m, viste):
     """Todo lo de este archivo, cada cosa en su ranura. viste(m, ranura, función, ...) es el de maine_coon_vivo.py."""
-    viste(m, 'sin_casco', jopo, m); viste(m, 'sin_armadura', torso, m); viste(m, 'sin_armadura', brazos, m); viste(m, 'sin_pantalones', caderas, m); viste(m, 'sin_pantalones', piernas, m); viste(m, 'sin_zapatos', patas, m)
+    viste(m, 'sin_casco', jopo, m); viste(m, 'sin_armadura', torso, m); viste(m, 'sin_armadura_cic', tajos, m); viste(m, 'sin_armadura_lisa', sin_tajos, m); viste(m, 'sin_armadura', brazos, m); viste(m, 'sin_pantalones', caderas, m); viste(m, 'sin_pantalones', piernas, m); viste(m, 'sin_zapatos', patas, m)

@@ -51,7 +51,7 @@ var raza := ""
 var sexo := "macho"                 # "macho" o "hembra": la misma raza con el otro modelo (Razas.carpeta)
 var ojos := 0                       # la cara: Razas.OJOS / Razas.BOCAS (0 = la de siempre); solo cambia el modelo
 var boca := 0
-var tonos := [0, 0, 0, 0]           # pelaje, color y modelo de las rayas, y color de ojos (Razas.tonos_de); se eligen en personalizar.gd
+var tonos := Razas.tonos_de(null)   # lo que eligió al personalizarlo: pelaje, rayas, ojos, melena... (Razas.tonos_de); se elige en personalizar.gd
 var _boton_personalizar: Button     # solo se ve en las razas que se pueden personalizar (Razas.Vivo.tonos)
 var _nombre_ojos: Label
 var _nombre_boca: Label
@@ -933,7 +933,7 @@ func abrir_creador() -> void:
 	mensaje_personaje.text = ""
 	ojos = 0
 	boca = 0
-	tonos = [0, 0, 0, 0]
+	tonos = Razas.tonos_de(null)
 	_mostrar_cara()
 	campo_nombre.grab_focus()
 
@@ -1041,7 +1041,7 @@ func se_personaliza() -> bool:
 
 ## La cara y los colores del personaje que se está creando. En las razas que todavía no se personalizan, los colores de siempre.
 func _cara() -> Dictionary:
-	return {"ojos": ojos, "boca": boca, "tonos": tonos.duplicate() if se_personaliza() else [0, 0, 0, 0]}
+	return {"ojos": ojos, "boca": boca, "tonos": tonos.duplicate() if se_personaliza() else Razas.tonos_de(null)}
 
 
 func abrir_personalizar() -> void:
