@@ -270,7 +270,7 @@ def hoja(m, f, w, L, col, esc, grosor=.014, vena=True, borde=.0072, base=.72, an
     """Una placa con forma de hoja sobre la superficie f(x, t): t va de 0 (arriba) a 1 (la punta). Con ribete de oro y su nervadura."""
     B = linea([(-w*base, .0, 1), (-w*.98, ancho*.62), (-w*.86, ancho*1.45), (-w*.40, .86), (0, 1.04, 1), (w*.40, .86), (w*.86, ancho*1.45), (w*.98, ancho*.62), (w*base, .0, 1)], cerrada=True, n=3); placa(m, f, B, du=w*.40, dv=.17, grosor=grosor, col=col, esc=esc)
     ribete(m, f, linea([(-w*base, .0, 1), (-w*.98, ancho*.62), (-w*.86, ancho*1.45), (-w*.40, .86), (0, 1.04, 1), (w*.40, .86), (w*.86, ancho*1.45), (w*.98, ancho*.62), (w*base, .0, 1)], n=4), borde, oro, alza=.003, paso=.04, esc=esc, n=5)
-    if vena: ribete(m, f, [(0, .10), (0, .45), (0, .84)], borde*.72, A0, alza=.002, n=4, esc=esc); [ribete(m, f, [(0, t), (sg*w*.55, t - .13)], borde*.50, A0, alza=.001, n=4, esc=esc) for t in (.42, .62) for sg in (1, -1)]
+    if vena: V0 = tuple(min(1.0, q*1.22) for q in A0); ribete(m, f, [(0, .10), (0, .45), (0, .84)], borde*1.10, V0, alza=.002, n=4, esc=esc); [ribete(m, f, [(0, t), (sg*w*.55, t - .13)], borde*.80, V0, alza=.001, n=4, esc=esc) for t in (.42, .62) for sg in (1, -1)]
 
 def hombrera(m, sg):
     """La derecha, a la vista: una copa chica y tres hojas que caen por el brazo. La izquierda es solo la copa, porque la tapa la cortina."""

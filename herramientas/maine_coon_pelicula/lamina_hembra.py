@@ -11,7 +11,7 @@ if cual == 'quien':
     W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 7000), NOCHE); L.d = d = ImageDraw.Draw(o); y = M
     titulo(o, (W//2, y + 70), 'MAINE COON, CORAZÓN DE LEONA', F(112), g=7, sombra=10); d = L.d = ImageDraw.Draw(o); d.text((W//2, y + 166), 'Terminada y dentro del juego, al lado de él', font=mo(36, 600), fill=TX, anchor='mm'); y += 222
     # los dos, con sus alturas marcadas
-    FOV, DIST, ALTO, CX = 30, 7.4, 1.16, .78; im = foto('dos'); k = im.height/(2*DIST*math.tan(math.radians(FOV/2))); py = lambda m: im.height/2 - (m - ALTO)*k; px = lambda m: im.width/2 - (m + CX)*k; q = Image.new('RGBA', im.size); dq = ImageDraw.Draw(q)      # +X queda a la izquierda de la foto
+    FOV, DIST, ALTO, CX = 30, 7.4, 1.16, .86; im = foto('dos'); k = im.height/(2*DIST*math.tan(math.radians(FOV/2))); py = lambda m: im.height/2 - (m - ALTO)*k; px = lambda m: im.width/2 - (m + CX)*k; q = Image.new('RGBA', im.size); dq = ImageDraw.Draw(q)      # +X queda a la izquierda de la foto
     for alto, col, x0, x1, t, lado in ((2.20, (255, 170, 214), px(1.15), px(-.70), 'Ella: 2,2', 'l'), (2.29, (255, 205, 104), px(-.80), px(-2.75), 'Él: 2,3', 'r')):
         yy = py(alto)
         for x in range(int(x0), int(x1), 26): dq.line([(x, yy), (x + 14, yy)], fill=(*col, 240), width=5)

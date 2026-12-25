@@ -191,6 +191,8 @@ func _retrato(ruta: String) -> void:
 	var n := Node3D.new()
 	vp.add_child(n)
 	Razas.cargar_modelos("gato_maine_coon", n, sexo)
+	if sexo == "hembra":
+		n.rotation.y = -0.85                               # más de frente: el mandoble le cuelga por detrás y no cabía
 	await _espera(0.5)
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(ruta)
@@ -504,7 +506,7 @@ func _comprobar() -> void:
 		var n := 0
 		for mi: MeshInstance3D in v._raiz.find_children("*", "MeshInstance3D", true, false):
 			n += 1 if mi.visible else 0
-		_ok(_cuantos() == 1 and n >= 5, "%-6s %d mallas a la vista" % [t, n])
+		_ok(_cuantos() == 1 and n >= (5 if sexo == "macho" else 4), "%-6s %d mallas a la vista" % [t, n])      # a ella el casco no le tapa nada: no tiene malla «sin casco»
 	actor.poner_equipo(ropa("SSSS0"))
 	await _quieto(0.6)
 	actor.atacar()

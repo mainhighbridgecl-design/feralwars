@@ -11,15 +11,23 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import al_juego as A, maine_coon_hembra_vivo as G
 from maine_coon_hembra_copias import V_
-from maine_coon_juego import ROL, LUZ, color_final
+from maine_coon_juego import ROL, LUZ, color_final as _color
 import maine_coon_juego as EL
 from aligerar import caras_vistas
 
 SAL = os.path.join(A.RAIZ, 'arte3d', 'vivos', 'gato_maine_coon_hembra', 'modelo.glb')
 # ranura -> triángulos de cada malla (cerca, media, lejos): vestida suma lo mismo que él
-CUENTA = {'': (18200, 7950, 2250), 'armadura': (8600, 3350, 850), 'pantalones': (4500, 1700, 390), 'zapatos': (1200, 480, 170), 'casco': (900, 400, 130), 'arma': (1700, 620, 200), 'sin_armadura': (6800, 2900, 760), 'sin_pantalones': (5700, 2300, 600), 'sin_zapatos': (1300, 520, 170),
+CUENTA = {'': (17500, 7650, 2200), 'armadura': (9000, 3500, 850), 'pantalones': (4700, 1750, 400), 'zapatos': (1100, 460, 170), 'casco': (1300, 540, 170), 'arma': (1600, 600, 200), 'sin_armadura': (6800, 2900, 760), 'sin_pantalones': (5700, 2300, 600), 'sin_zapatos': (1300, 520, 170),
           'armadura_epico': (432, 200, 110), 'casco_epico': (324, 150, 60), 'arma_epico': (144, 72, 40), 'armadura_legendario': (3000, 1150, 360), 'casco_legendario': (600, 280, 120), 'zapatos_legendario': (372, 180, 80)}
 SUYO = ('Manta', 'Drapeado', 'Nudo', 'Trenza', 'Oreja', 'Cinta', 'Cascabel', 'Bolsa', 'BrocheOjos')                      # no se repinta con la rareza
+
+def color_final(m, c, mt):
+    """El mismo cálculo que él, y su pelaje más encendido: la luz del juego agrisa el durazno, y en el boceto se veía de caramelo."""
+    col, al = _color(m, c, mt); b, s = (mt.split('|') + [''])[:2]
+    if b != 'Pelo' or not (s == '' or s.startswith('sin_')): return col, al
+    h, sa, v = colorsys.rgb_to_hsv(*col); g = h*360
+    if not 5 < g < 60: return col, al
+    k = min(1.0, max(0.0, (sa - .16)/.20)); return np.array(colorsys.hsv_to_rgb((g + k*max(0.0, 27 - g)*.55)/360, min(.86, sa*(1 + .34*k) + .045*(1 - k)), min(.97, v*(1 + .20*k)))), al
 
 def rol(mt, col):
     b, s = (mt.split('|') + [''])[:2]; h, sa, v = colorsys.rgb_to_hsv(*col); h *= 360
@@ -31,10 +39,10 @@ def rol(mt, col):
     if b == 'Pelo' and 8 < h < 34 and v < .52 and sa > .3: return ROL['cuero']
     return 0
 
-def pesos():
+def pesos(m):
     """Lo que hay que cuidar más al aligerar: lo mismo que en él, y además lo que la hace ella (las pestañas, los pinceles de las orejas, la trenza, el broche)."""
-    P = {k: v for k, v in EL.pesos_cara().items() if not k.startswith('Trenza')}; P.update({f'Trenza{i}': 1.0 for i in range(G.N_TRENZA)}, Broche=1.8, BrocheOjos=1.6, Casco=1.3, Drapeado=1.1, OrejaD=1.5, OrejaI=1.5, ParpadoD=2.1, ParpadoI=2.1, Bolsa=.9)
-    M = EL.medio(P); M.update({f'Trenza{i}': 1.3 for i in range(G.N_TRENZA)}, OrejaD=2.0, OrejaI=2.0, Bolsa=.8); L = EL.lejos(P); L.update({f'Trenza{i}': 1.5 for i in range(G.N_TRENZA)}, OrejaD=2.0, OrejaI=2.0, BrocheOjos=0, Broche=.8, Drapeado=1.0, Bolsa=.5); return [P, M, L]
+    m_ColaE = [n for n in m.orden if n.startswith('ColaE')]; P = {k: v for k, v in EL.pesos_cara().items() if not k.startswith('Trenza')}; P.update({f'Trenza{i}': 1.0 for i in range(G.N_TRENZA)}, Broche=1.8, BrocheOjos=1.6, Casco=1.3, Drapeado=1.1, OrejaD=1.5, OrejaI=1.5, ParpadoD=2.1, ParpadoI=2.1, Bolsa=2.4, Manta=2.7, HombreraI=1.7, HombreraD=1.7, Cabeza=1.6, Torso=.75, CanillaD=.72, CanillaI=.72, **{f'Faldon{i}': 1.35 for i in range(7)}, **{f'NucaA{i}': 1.3 for i in range(5)}, **{n: .55 for n in m_ColaE})
+    M = EL.medio(P); M.update({f'Trenza{i}': 1.3 for i in range(G.N_TRENZA)}, OrejaD=2.0, OrejaI=2.0, Bolsa=1.3, HombreraI=1.3, HombreraD=1.3); L = EL.lejos(P); L.update({f'Trenza{i}': 1.5 for i in range(G.N_TRENZA)}, OrejaD=2.0, OrejaI=2.0, BrocheOjos=0, Broche=.8, Drapeado=1.0, Bolsa=.5); return [P, M, L]
 def pelo_grueso():
     """Las piezas que de lejos se pueden juntar en masas grandes."""
     la = lambda *n: tuple(q + l for q in n for l in 'DI'); return {'': tuple(f'{n}{i}' for n in ('Gola', 'Gorja') for i in range(8)) + tuple(f'Nuca{a}{i}' for a in 'AB' for i in range(5)) + la('Patilla') + tuple(f'Cola{i}' for i in range(9)) + tuple(f'Trenza{i}' for i in range(G.N_TRENZA)), 'zapatos': la('Pie', 'Canilla'),
@@ -86,7 +94,7 @@ def main():
             for a in range(1, len(p) - 1): D[5].append((b, b + a, b + a + 1))
     med = {}
     for r in ROL.values(): q = sorted((l, a) for r_, l, a in todo if r_ == r); w = np.cumsum([a for _, a in q]); med[r] = q[int(np.searchsorted(w, w[-1]/2))][0]
-    print('claridad media de cada rol', {k: round(med[r], 3) for k, r in ROL.items()}); PL = pesos(); GR = pelo_grueso(); CUIDA = {'sin_armadura': {'Torso': (1.15, 1.2, 1.2)}}; mallas = []; cu = {}; e = ejes(m)
+    print('claridad media de cada rol', {k: round(med[r], 3) for k, r in ROL.items()}); PL = pesos(m); GR = pelo_grueso(); CUIDA = {'sin_armadura': {'Torso': (1.15, 1.2, 1.2)}}; mallas = []; cu = {}; e = ejes(m)
     for nivel in range(3):
         for s, cuenta in CUENTA.items():
             P, N, C, J, R, I = (np.array(x) for x in B[s]); I = I.astype(np.uint32); P, N = P.astype(np.float32), N.astype(np.float32); c8 = np.round(C*255).astype(np.uint8); al0 = c8[:, 3].copy(); c8[:, 3] = al0 - R*4                                                      # el rol, metido en el alfa (de a 4 no se confunde con otro material)
