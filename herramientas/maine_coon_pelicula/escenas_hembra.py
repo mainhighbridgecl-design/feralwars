@@ -13,7 +13,7 @@ R = [('gato_siames', 'hembra'), ('gato_angora', 'hembra'), None, ('gato_maine_co
 g('h_fila', dura=1.0, espera=2.5, ropa='S', cosas=[[0, 'proxima', 60]] + [[0, 'amigo', f'a{i}', r[0], r[1], 'S', X[i], 0, 180] for i, r in enumerate(R) if r] + [[0, 'cine', 180, 0, 11.4, 1.18, 30, 0, .70]], **PLAZA)
 
 # ------------------------------------------------------------------ quién es
-g('h_titulo', dura=4.6, espera=2.0, ropa='S', cosas=[[0, 'cine', 22, 14, 4.4, 1.0, 40, 0], [.03, 'cine', 206, 4, 3.1, 1.12, 40, 3.7], [2.7, 'emo', 'Orgullo']], **{**PLAZA, 'lugar': [214, 522]})
+g('h_titulo', dura=4.6, espera=2.0, ropa='S', cosas=[[0, 'cine', 158, 9, 4.0, 1.06, 40, 0], [.03, 'cine', 206, 4, 3.1, 1.12, 40, 3.7], [2.7, 'emo', 'Orgullo']], **{**PLAZA, 'lugar': [214, 522]})
 g('h_corre', dura=5.2, ropa='S', cosas=[[0, 'cine', 25, 8, 4.4, 1.15, 42, 0], [0, 've', 150], [.1, 'cine', 70, 8, 5.2, 1.45, 42, 1.4], [1.6, 'cine', 62, 8, 4.6, 1.1, 42, 1.0], [1.2, 'salta'], [2.2, 've', 60], [2.6, 'cine', 28, 7, 3.4, 1.0, 42, 2.2], [3.8, 've']], **{**PRADO, 'mira': 180})
 barra = ['corte_del_rey', 'torbellino_de_acero', 'rugido', 'salto_aplastante']
 g('h_pelea', dura=7.4, nivel=16, hud=True, incl=-12, dist=3.7, cam=-26, barra=barra, semilla=3, espera=5.0, esconde=['PanelChat', 'Bendiciones', 'Caja', 'Aventura', 'Nombre', 'Clase'], ropa='S',

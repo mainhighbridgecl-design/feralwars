@@ -24,7 +24,8 @@ if cual == 'quien':
         for i, (n, t, x) in enumerate(fila): L.caja(o, foto(n), M + i*(w3 + S), y, w3, h3, t, x, tt=36, tx=26)
         y += h3 + S
     y += M - S; o.crop((0, 0, W, y)).save(SAL, quality=91); print((W, y), os.path.getsize(SAL)//1024, 'KB'); sys.exit()
-src = open(os.path.join(AQUI, 'laminas.py')).read(); src = src[:src.index("\nhoja('MAINE COON")].replace("open('/tmp/peli/monta.py')", "open(os.path.join(AQUI, 'monta.py'))").replace("exec(src)", "exec(src.replace('/home/claude/gatos-vs-perros', os.path.dirname(os.path.dirname(AQUI))))"); exec(src)
+src = open(os.path.join(AQUI, 'laminas.py')).read(); src = src[src.index('def cuadros'):src.index("\nhoja('MAINE COON")]
+q = open(os.path.join(AQUI, 'monta.py')).read().replace('/home/claude/gatos-vs-perros', os.path.dirname(os.path.dirname(AQUI))).replace('\nmain()\n', '\n'); exec(q[:q.index('\nT = {')] + q[q.index('\nCRUZ'):]); exec(src)
 if cual == 'ataques':
     h = {c[2]: (n, c[0]) for n in ('h_mandoble', 'h_defensa', 'h_furia') for c in e(n)['cosas'] if c[1] == 'hab'}
     D = {'tajo_giratorio': (.36, 640, 400, 900), 'embestida': (.40, 640, 400, 900), 'estocada_del_leon': (.20, 640, 380, 960), 'golpe_partidor': (.30, 640, 380, 900), 'corte_del_rey': (.34, 640, 360, 960), 'grito_de_guerra': (.40, 640, 360, 960), 'muro_de_acero': (.60, 660, 380, 900), 'golpe_de_pomo': (.24, 620, 360, 900), 'segundo_aliento': (.30, 640, 340, 860),
@@ -32,5 +33,5 @@ if cual == 'ataques':
     hoja('MAINE COON, ELLA · sus 15 habilidades', 'mandoble · defensa · furia   (cuadros del juego)', [(h[k][0], round(h[k][1] + v[0], 3), N[k], *v[1:]) for k, v in D.items()], SAL)
 else:
     t = lambda n: [c[0] for c in e(n)['cosas'] if c[1] == 'calma']; a, b = t('h_emo1'), t('h_ocio1')
-    hoja('MAINE COON, ELLA · lo que siente', 'todo pasa solo, según lo que le ocurre en el juego', [('h_emo1', round(a[i] + x, 3), n, 620, 340, w) for i, x, n, w in ((0, .5, 'Se asusta', 800), (1, 1.1, 'Se enoja', 800), (2, 1.2, 'Se ríe', 800), (3, 1.6, 'Posa orgullosa', 860), (4, 1.9, 'Se pone triste', 860))]
-         + [('h_emo2', 1.9, 'Saluda a un amigo', 660, 380, 960), ('h_emo2', 5.9, 'Ronronea', 640, 350, 960), ('h_baile', 2.2, 'Baila', 640, 360, 1000)] + [('h_ocio1', round(b[i] + x, 3), n, 620, 350, w) for i, x, n, w in ((0, 1.6, 'Se lame', 800), (1, 1.5, 'Se afila las uñas en la hoja', 900), (2, 2.4, 'Acecha una polilla', 900))] + [('h_ocio2', 4.6, 'Su secreto: las cajas', 640, 420, 900)], SAL)
+    hoja('MAINE COON, ELLA · lo que siente', 'todo pasa solo, según lo que le ocurre en el juego', [('h_emo1', round(a[i] + x, 3), n, 620, 320, w) for i, x, n, w in ((0, .5, 'Se asusta', 860), (1, .7, 'Se enoja', 860), (2, 1.2, 'Se ríe', 860), (3, 1.6, 'Posa orgullosa', 900), (4, 1.9, 'Se pone triste', 900))]
+         + [('h_emo2', 1.9, 'Saluda a un amigo', 660, 380, 960), ('h_emo2', 5.9, 'Ronronea', 640, 350, 960), ('h_baile', 2.2, 'Baila', 640, 360, 1000)] + [('h_ocio1', round(b[i] + x, 3), n, 620, 330, w) for i, x, n, w in ((0, 1.6, 'Se lame', 860), (1, 1.5, 'Se afila las uñas en la hoja', 960), (2, 1.7, 'Acecha una polilla', 960))] + [('h_ocio2', 4.6, 'Su secreto: las cajas', 640, 420, 900)], SAL)

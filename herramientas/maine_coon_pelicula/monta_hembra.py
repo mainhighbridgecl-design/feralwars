@@ -3,7 +3,10 @@
     python3 monta_hembra.py vida salida.mp4 [crf]         lo que siente y lo que hace cuando nadie la apura"""
 import os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); cual = sys.argv[1]; sys.argv = [sys.argv[0], sys.argv[2], '', *(sys.argv[3:4])]
-exec(open(os.path.join(AQUI, 'monta.py')).read().replace('/home/claude/gatos-vs-perros', os.path.dirname(os.path.dirname(AQUI))).replace('\nmain()\n', '\n').replace('if ie == 0 and i < 10', 'if ie == 0 and i < 0'))      # sin fundido al empezar: el primer cuadro es la portada
+def fuente():
+    """monta.py sin su lista de escenas (que pide los guiones del macho) y sin arrancar; sin fundido al empezar, porque el primer cuadro es la portada."""
+    s = open(os.path.join(AQUI, 'monta.py')).read().replace('/home/claude/gatos-vs-perros', os.path.dirname(os.path.dirname(AQUI))).replace('\nmain()\n', '\n').replace('if ie == 0 and i < 10', 'if ie == 0 and i < 0'); return s[:s.index('\nT = {')] + s[s.index('\nCRUZ'):]
+exec(fuente())
 S = 'LO QUE SIENTE'; O = 'CUANDO NADIE LA APURA'
 def seguidas(n, L, sec):
     """Los rótulos de una escena hecha con varias cosas seguidas: (nombre, explicación); el segundo en que parte cada una sale del guion."""
