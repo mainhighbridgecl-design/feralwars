@@ -28,7 +28,7 @@ func _ready():
 	cam.fov = 34
 	cam.current = true
 	add_child(entrada)
-	for r in ["gato_maine_coon","perro_rottweiler"]:
+	for r in ["gato_siames","perro_rottweiler"]:      # dos razas de cuadros: el Maine Coon ya sale con su propio esqueleto (pruebas/maine_coon.gd)
 		var j = Actor.instantiate()
 		add_child(j)
 		j.poner_raza(r)

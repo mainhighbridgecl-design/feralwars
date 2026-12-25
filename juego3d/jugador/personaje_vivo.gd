@@ -164,8 +164,8 @@ static var portes := {"gato_maine_coon": 1.22}
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 
-## Mientras Rober no lo apruebe, en el juego siguen saliendo los modelos de siempre: las pruebas y los videos lo prenden (Vivo.activo = true).
-static var activo := false
+## Aprobado por Rober (25-dic-2026): salen con esqueleto las razas de RAZAS. En false, todas vuelven a sus cuadros de vóxeles (así se filma el «antes»).
+static var activo := true
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
