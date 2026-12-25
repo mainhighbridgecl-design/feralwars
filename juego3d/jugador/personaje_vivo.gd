@@ -22,7 +22,7 @@ const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 const PIEL_ENTERA := [0.20, 0.24, 0.42, 9.0]
 const PIEL_MEDIA := [0.065, 0.075, 0.10, 0.12]
 const ALTO := 1.88                   # bloques, con las orejas, tal como está modelado (por porte: como se ve)
-const SOBRE_SILLA := 0.48            # del asiento (donde van los pies de los de vóxeles) a lo alto del lomo: ahí se sienta
+const SOBRE_SILLA := 0.41            # del asiento (donde van los pies de los de vóxeles) a la silla, menos lo que le cuelga la cola: ahí se sienta
 
 enum { NADA, GESTO, DOLOR, GOLPE, CONTROL, CAIDO }        # lo de más peso no lo corta lo de menos
 
@@ -157,8 +157,8 @@ var _calor := 0.0
 var _u_paso := 0.0
 var _pup := 0.0
 
-## El porte de cada raza: cuántas veces el alto con que está modelada. El Maine Coon es el más grande de todos los gatos (Rober, 25-dic-2026): con esto mide 2,3
-## bloques, un gato y cuarto de los de siempre, y los demás pueden ser todos más chicos que él sin bajar del tamaño que ya tienen (1,7 a 1,85).
+## El porte de cada raza: cuántas veces el alto con que está modelada (1 = 1,88 bloques con las orejas). El Maine Coon es el más grande de todos los gatos (Rober,
+## 25-dic-2026) y con esto mide 2,3. Los demás, cuando se rehagan, van todos por debajo de él, entre 1,85 y 2,0: ninguno queda más chico que hoy (1,7 a 1,8).
 ## Solo cambia cómo se ve: el choque, el alcance y el daño son los mismos para todas las razas.
 static var portes := {"gato_maine_coon": 1.22}
 

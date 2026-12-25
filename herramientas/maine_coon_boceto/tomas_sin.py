@@ -5,7 +5,7 @@ from tomas import AMB, MEDIA, D, T, luces
 S = '/tmp/mcs/'
 V = dict(
     nada=dict(glb='nada', luna=MEDIA, t=T(12, 0, 7.9, [.0, 1.10, 0])), corre=dict(glb='corre', gira=205, luna=MEDIA, t=T(12, 6, 8.3, [.16, 1.08, 0]), l=luces(-24)), zarpa=dict(glb='zarpa', luna=MEDIA, t=T(16, -2, 8.0, [.10, 1.10, 0])),
-    cara=dict(glb='nada', t=T(2, 4, 2.7, [.0, 1.86, .05])), corazon=dict(glb='nada', t=T(6, 0, 1.75, [-.02, 1.10, .2])), lomo=dict(glb='nada', gira=196, t=T(12, 8, 3.3, [.08, 1.20, 0]), l=luces(-24)), patas=dict(glb='sentado0', t=T(12, 3, 3.0, [.06, .42, .4])),
+    cara=dict(glb='nada', t=T(2, 4, 2.7, [.0, 1.86, .05])), pechera=dict(glb='nada', t=T(6, 0, 1.95, [.02, 1.16, .2])), lomo=dict(glb='nada', gira=196, t=T(12, 8, 3.3, [.08, 1.20, 0]), l=luces(-24)), patas=dict(glb='sentado0', t=T(12, 3, 3.0, [.06, .42, .4])),
     secreto=dict(glb='sentado0', luna=[-15.5, 8.2, -52], t=T(12, 3, 6.0, [-.95, .90, .1]), l=luces(-30, 1.0, 1.0, .9)),
     **{f'paso{i}': dict(glb=f'p{i}', luna=MEDIA, t=T(14, 0, 8.9, [.02, .86, 0], 22.4)) for i in range(6)})
 def toma(sal, wh, var, modo='plus'):

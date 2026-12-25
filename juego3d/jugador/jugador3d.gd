@@ -302,6 +302,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 	if leg + epi == 0:
 		return
 	_efectos = Node3D.new()
+	_efectos.scale = Vector3.ONE * (vivo.porte if vivo != null else 1.0)      # que rodeen todo el cuerpo, también el del más grande
 	modelo.add_child(_efectos)
 	if leg > 0:
 		_efectos.add_child(_particulas([Color8(255, 236, 150), Color8(255, 228, 140), Color.WHITE, Color8(130, 250, 255)], 10 + leg * 6, 0.05))

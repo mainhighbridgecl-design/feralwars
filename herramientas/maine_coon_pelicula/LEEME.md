@@ -27,3 +27,9 @@ Sirve para mostrar un arreglo del modelo o de la animación.
 ## El video sin nada puesto
 
 `escenas_sin.py` escribe los guiones (`"ropa": "0000S"`: una letra por parte, 0 = nada), se filman con `filma.sh` y `monta_sin.py salida.mp4` los une. La orden `ropa` cambia lo que lleva puesto en medio de la escena.
+
+## El porte (25-dic-2026)
+
+`escenas_porte.py` y `monta_porte.py salida.mp4`: el Maine Coon al lado de los otros gatos, antes y ahora con la cámara del juego, por la puerta de la ciudad y con un jefe. En un guion, `"porte": 1.0` lo filma del tamaño de antes (Vivo.portes). `lamina_porte.py salida.jpg` arma la lámina.
+
+Las carpetas `casa_*` que usa cada Godot pesan 110 MB: dos alcanzan (`CASA=0` y `CASA=1`). Una por escena llenó el disco.
