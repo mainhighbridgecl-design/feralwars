@@ -269,8 +269,11 @@ end
 revisar(lista(crear("leo", "Leoncio", { 5, 1, 0, 8 }).tonos) == "5,1,0,8", "se guardan al crearlo")
 revisar(crear("sol", "Solcito", { 0, 0, 0, 0 }).tonos == nil and crear("luna", "Lunita").tonos == nil, "los de siempre no ocupan lugar")
 revisar(lista(rpc.personajes_lista({ user_id = "leo" }).ranuras[1].tonos) == "5,1,0,8", "salen en «Tus personajes»")
-revisar(lista(crear("malo", "Tramposo", { "x", -3, 64, 2.7, 1 / 0, 0 / 0, {}, 63, 9, 9 }).tonos) == "0,0,0,2,0,0,0,63", "lo que no es un número de 0 a 63 cuenta como 0")
+revisar(lista(crear("malo", "Tramposo", { "x", -3, 64, 2.7, 1 / 0, 0 / 0, {}, 63, 0, 0 }).tonos) == "0,0,0,2,0,0,0,63", "lo que no es un número de 0 a 63 cuenta como 0")
 revisar(crear("malo2", "Tramposa", "hola").tonos == nil, "y si no es una lista, los de siempre")
+local larga = {}
+for i = 1, 40 do larga[i] = 1 end
+revisar(#crear("malo3", "Tramposin", larga).tonos == 16, "nunca más de 16 números, mande lo que mande")
 local estado
 D.broadcast_message = function(op, datos) if op == 10 then estado = datos end end
 nueva_partida()
@@ -290,6 +293,37 @@ crear("leo", "Leoncito", { 1 })
 rpc.personaje_elegir({ user_id = "leo" }, { ranura = 1 })
 local dos = rpc.personajes_lista({ user_id = "leo" }).ranuras
 revisar(lista(dos[1].tonos) == "5,1,0,8" and lista(dos[2].tonos) == "1", "cada personaje con los suyos al cambiar de uno a otro")
+
+-- 9) La peluquería: cambiarse los colores y la cara de un personaje ya creado, pagando oro
+print("9) Peluquería")
+local precio = catalogos["datos/mercado.json"].peluqueria
+revisar(type(precio) == "number" and precio > 0, "el precio está en mercado.json: " .. tostring(precio) .. " de oro")
+poner("personajes", "actual", "rober", monje())
+local le_llega = {}
+D.broadcast_message = function(op, datos, para)
+  if op == 10 then estado = datos elseif para then le_llega[op] = datos end
+end
+nueva_partida()
+entrar(sesion("rober"))
+j = st.jugadores.rober
+j.x, j.y, j.z = 0, 10, 0
+local function pide(d) le_llega = {} paso({ { op_code = 53, sender = sesion("rober"), data = d } }) return le_llega[53] end
+j.oro = precio - 1
+local r = pide({ tonos = { 7, 1, 3, 8 }, ojos = 2, boca = 1 })
+revisar(r and r.ok == false and j.tonos == nil and j.oro == precio - 1 and le_llega[39] ~= nil, "sin oro suficiente no cambia nada, y le avisa")
+j.oro = precio + 7
+r = pide({ tonos = { 7, 1, 3, 8 }, ojos = 2, boca = 1 })
+revisar(r and r.ok and lista(r.tonos) == "7,1,3,8" and r.ojos == 2 and r.boca == 1 and j.oro == 7 and le_llega[38].oro == 7 and le_llega[38].ganado == -precio, "con oro: cobra " .. precio .. " y lo cambia")
+revisar(lista(estado[1].tonos) == "7,1,3,8" and estado[1].ojos == 2, "los demás lo ven al tiro")
+r = pide({ tonos = { 7, 1, 3, 8 }, ojos = 2, boca = 1 })
+revisar(r and r.ok and j.oro == 7, "si pide lo mismo que ya tiene no le cobra")
+un_segundo()
+revisar(lista(actual("rober").tonos) == "7,1,3,8" and actual("rober").ojos == 2 and actual("rober").oro == 7, "queda guardado en menos de 1 s")
+j.oro = precio * 2
+r = pide({ tonos = { "x", 900 }, ojos = 99, boca = -4 })
+revisar(r and r.ok and r.tonos == nil and r.ojos == 0 and r.boca == 0, "los números raros vuelven al de siempre")
+st = game.match_leave({}, D, tick, st, { sesion("rober") })
+D.broadcast_message = function() end
 
 print(ok_total and "GUARDADO OK" or "GUARDADO CON FALLAS")
 os.exit(ok_total and 0 or 1)

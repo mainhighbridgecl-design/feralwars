@@ -204,12 +204,12 @@ P.MAX_DERROTAS_MINUTO = 25
 function P.tonos(t)
   if type(t) ~= "table" then return nil end
   local limpio, ultimo = {}, 0
-  for i = 1, 8 do
+  for i = 1, 16 do                             -- lugar para rasgos que todavía no existen
     limpio[i] = opcion(t[i], 64)
     if limpio[i] > 0 then ultimo = i end
   end
   if ultimo == 0 then return nil end
-  for i = ultimo + 1, 8 do limpio[i] = nil end
+  for i = ultimo + 1, 16 do limpio[i] = nil end
   return limpio
 end
 
@@ -2286,6 +2286,27 @@ local function reiniciar_stats(dispatcher, j)
   mercado_aviso(dispatcher, j, "Reiniciaste tus atributos por " .. costo .. " de oro")
 end
 
+-- Peluquería: cambiar la cara y los colores de un personaje ya creado, a cambio de oro (mercado.json "peluqueria").
+-- El cliente pide P.OP_PELUQUERIA {tonos, ojos, boca} y recibe por ahí mismo {ok, tonos, ojos, boca} con lo que quedó;
+-- los demás lo ven en el OP_ESTADO siguiente. Si no cambió nada, no se cobra.
+P.OP_PELUQUERIA = 53
+function P.peluqueria(dispatcher, j, d)
+  local tonos, ojos, boca = P.tonos(d.tonos), opcion(d.ojos, OJOS_N), opcion(d.boca, BOCAS_N)
+  local costo = math.max(0, math.floor(tonumber(MERCADO.peluqueria) or 50))
+  local cambia = ojos ~= (j.ojos or 0) or boca ~= (j.boca or 0)
+    or table.concat(tonos or {}, ",") ~= table.concat(j.tonos or {}, ",")
+  local ok = not cambia or (j.oro or 0) >= costo
+  if not ok then
+    mercado_aviso(dispatcher, j, "No te alcanza el oro para la peluquería: cuesta " .. costo)
+  elseif cambia then
+    j.oro = (j.oro or 0) - costo
+    j.tonos, j.ojos, j.boca = tonos, ojos, boca
+    dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro, ganado = -costo }), { j.presencia })
+  end
+  dispatcher.broadcast_message(P.OP_PELUQUERIA, nk.json_encode({ ok = ok, tonos = j.tonos, ojos = j.ojos or 0,
+    boca = j.boca or 0 }), { j.presencia })
+end
+
 -- ------------------------------------------------------------------ refinado y cartas (Forja)
 
 -- Tramo de una pieza: el suyo (forja.json) o el de su nivel (equipo viejo y de batalla).
@@ -3790,6 +3811,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         exp_monstruo(state, yo, datos, dispatcher)
       elseif msg.op_code == OP_REINICIAR_STATS and not state.bg then
         reiniciar_stats(dispatcher, yo)
+      elseif msg.op_code == P.OP_PELUQUERIA and not state.bg then
+        P.peluqueria(dispatcher, yo, datos)
       elseif msg.op_code == P.OP_REFINAR and not state.bg then
         P.refinar(dispatcher, msg.sender.user_id, yo, datos)
       elseif msg.op_code == P.OP_SACAR_CARTA and not state.bg then
