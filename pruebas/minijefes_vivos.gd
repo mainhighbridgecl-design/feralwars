@@ -5,7 +5,7 @@ extends Node3D
 ##   Espacio  hace su ruido          W  camina (sí / no)
 ##   Arrastrar con el mouse = girar la cámara · rueda = acercar / alejar
 const VIDA := preload("res://juego3d/combate/vida_animal.gd")
-const LISTA := ["aguila_cumbres", "hiena_carronera", "armadillo_acorazado", "cangrejo_ermitano", "pantera_selva",
+const LISTA := ["aguila_cumbres", "armadillo_acorazado", "cangrejo_ermitano", "pantera_selva",
 	"lince_salvaje", "jabali_bravo"]
 const POSES := ["quieto", "camina1", "camina2", "carga", "golpe", "especial"]
 

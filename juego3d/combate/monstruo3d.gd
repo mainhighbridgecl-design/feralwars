@@ -115,7 +115,7 @@ const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron"
 		"murcielago": "res://juego3d/combate/murcielago_dramatico.gd",
 		"sapo_ninja": "res://juego3d/combate/criatura_tecnica.gd", "lince_comando": "res://juego3d/combate/criatura_tecnica.gd",
 		"halcon_piloto": "res://juego3d/combate/criatura_tecnica.gd",
-		"hiena_punk": "res://juego3d/combate/hiena_punk.gd"}
+		"hiena_punk": "res://juego3d/combate/hiena_punk.gd", "hiena_carronera": "res://juego3d/combate/hiena_carronera.gd"}
 var _kit: Node = null
 var renacido := false             # reaparece en su lugar después de derrotado (monstruos.gd): el kit puede hacer su entrada
 
