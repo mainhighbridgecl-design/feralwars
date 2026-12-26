@@ -107,6 +107,7 @@ var _tiro: Node3D = null          # ataque a distancia ("distancia" en los datos
 const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron": "res://juego3d/combate/raton_ladron.gd",
 		"ardilla_bellotera": "res://juego3d/combate/ardilla_bellotera.gd", "mapache": "res://juego3d/combate/ardilla_bellotera.gd",
 		"buho": "res://juego3d/combate/buho_hechicero.gd", "cangrejo": "res://juego3d/combate/cangrejo_boxeador.gd",
+		"bisonte_blindado": "res://juego3d/combate/bisonte_blindado.gd",
 		"cangrejo_maestro": "res://juego3d/combate/cangrejo_maestro.gd", "lobo_alfa": "res://juego3d/combate/lobo_feroz.gd",
 		"gallo_bravo": "res://juego3d/combate/gallo_espartano.gd", "erizo": "res://juego3d/combate/erizo_espadachin.gd",
 		"oso_nieves": "res://juego3d/combate/oso_forzudo.gd", "gaviota": "res://juego3d/combate/gaviota_chillona.gd",
@@ -117,6 +118,8 @@ const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron"
 		"halcon_piloto": "res://juego3d/combate/criatura_tecnica.gd",
 		"hiena_punk": "res://juego3d/combate/hiena_punk.gd"}
 var _kit: Node = null
+var _cubierto := 0.0               # qué parte del daño le tapa otro monstruo, y hasta cuándo (cubrir)
+var _cubierto_hasta := -1.0
 var renacido := false             # reaparece en su lugar después de derrotado (monstruos.gd): el kit puede hacer su entrada
 
 
@@ -406,9 +409,19 @@ func aplicar_red(d: Dictionary) -> void:
 		if vida <= 0:
 			_caer()
 
+## Otro monstruo lo tapa con su escudo (Bisonte Blindado): por `s` segundos recibe esa parte menos. true = recién lo empieza a tapar.
+func cubrir(parte: float, s: float) -> bool:
+	var nuevo := _t >= _cubierto_hasta
+	_cubierto = parte
+	_cubierto_hasta = _t + s
+	return nuevo
+
+
 func recibir_golpe(danio: int, de_bot := false) -> void:
 	if esperando_red:
 		return
+	if _t < _cubierto_hasta:
+		danio = maxi(1, int(round(danio * (1.0 - _cubierto))))
 	if _estado != "ko" and _kit != null and _kit.has_method("al_recibir"):
 		danio = _kit.al_recibir(danio, de_bot)            # la ardilla a veces se tapa con la cola
 	if generacion >= 0:

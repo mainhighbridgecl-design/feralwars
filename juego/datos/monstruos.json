@@ -1849,6 +1849,31 @@
    "exp": 225
   },
   {
+   "id": "bisonte_blindado",
+   "zona": "bosque",
+   "zonas": [
+    "bosque",
+    "p_prado"
+   ],
+   "nivel": 12,
+   "rango": "normal",
+   "nombre": "Bisonte Blindado",
+   "agresivo": true,
+   "velocidad": 2.5,
+   "alto": 2.5,
+   "radio": 0.8,
+   "alcance": 2.0,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "escala": 1.35,
+   "impulso": 14.0,
+   "kit": "bisonte_blindado",
+   "malla": "bisonte_blindado",
+   "vida": 960,
+   "ataque": 82,
+   "exp": 250
+  },
+  {
    "id": "hiena_punk",
    "zona": "fort",
    "zonas": [
