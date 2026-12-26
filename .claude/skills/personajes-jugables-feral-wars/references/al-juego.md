@@ -78,4 +78,4 @@ En Python pasa lo mismo con `PARES` de `choques.py` y las listas `DURO`, `FALDA`
 
 ## Prenderlo
 
-Cuando Rober lo apruebe: `static var activo := true` en `personaje_vivo.gd`, correr las pruebas de [pruebas-y-trampas.md](pruebas-y-trampas.md) y subir. En las notas no consta que se haya probado en un celular ni con el servidor de verdad: hacerlo antes.
+Cuando lo aprueben: `static var activo := true` (o `hembras`, para la hembra de una raza de `CON_HEMBRA`) en `personaje_vivo.gd`, correr las pruebas de [pruebas-y-trampas.md](pruebas-y-trampas.md) y subir. Los dos Maine Coon ya están prendidos; en las notas no consta que se hayan probado en un celular ni con el servidor de verdad.

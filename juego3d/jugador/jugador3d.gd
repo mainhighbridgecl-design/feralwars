@@ -319,6 +319,12 @@ func poner_equipo(rarezas: Dictionary) -> void:
 		_efectos.add_child(_particulas([Color8(214, 130, 255), Color8(255, 196, 255), Color8(170, 90, 255)], 6 + epi * 4, 0.045))
 
 
+## Salió de la peluquería con otra cara u otros colores (Razas.cara_de): lleva puesto lo mismo.
+func poner_cara(c: Dictionary) -> void:
+	cara = Razas.cara_de(c)
+	poner_equipo(rarezas_equipo)
+
+
 ## Guarda el material del arma equipada (uno solo, compartido entre los cuadros) para animar su brillo.
 ## Sin arma (zarpazo) no hay nodo Arma: el aviso del arma no corre y el destello de habilidad sigue igual.
 func _buscar_mat_arma() -> void:

@@ -211,11 +211,11 @@ def pelusa(m):
     for j, e in enumerate((63, 76, 88)):
         for i in range(5): mata(en_cara(m, (i - 2)*17 + (8 if j % 2 else 0), e), .115, .034, .020, O4 if i % 2 else O3, O3 if i % 2 else O2, sube=.06)
 
-def oreja(m, sg):
-    """Oreja de Maine Coon: alta, ancha de abajo, con su pincel negro y la pelusa que se le sale. La derecha tiene un mordisco; la izquierda, dos argollas."""
+def oreja(m, sg, sana=False):
+    """Oreja de Maine Coon: alta, ancha de abajo, con su pincel negro y la pelusa que se le sale. La derecha tiene un mordisco (salvo que sea sana); la izquierda, dos argollas."""
     l = 'D' if sg > 0 else 'I'; b = h_(sg*.196, .170, -.030); m.pieza('Oreja' + l, b, 'Cabeza'); U = uni(V(sg*.30, 1, -.04)); N = uni(V(sg*.30, .02, 1) - U*np.dot(V(sg*.30, .02, 1), U)); W = np.cross(U, N)*sg; H_ = .430
     fo = ((-.14, .098), (0, .134), (.14, .148), (.32, .138), (.52, .108), (.72, .068), (.88, .034), (1.0, .006)); an = lambda t: float(np.interp(t, [a for a, _ in fo], [q for _, q in fo])); K = 9
-    muerde = lambda t, x: (.050*gau(t, .52, .050) + .028*gau(t, .64, .030)) if sg < 0 and x > .4 else 0.0
+    muerde = lambda t, x: (.050*gau(t, .52, .050) + .028*gau(t, .64, .030)) if sg < 0 and x > .4 and not sana else 0.0
     def pt(t, x, k): w = an(t); return b + U*H_*t + W*(w*x - muerde(t, x)*max(0, x)) + N*((.040*(x*x) - .022)*min(1, w/.07) + k) - N*.050*t*t + W*.026*t
     ts = (-.14, -.03, .10, .24, .38, .47, .54, .61, .72, .84, .94, 1.0); xs = np.linspace(-1, 1, K)
     atras = [np.array([pt(t, x, .0) for x in xs] + [pt(t, x, -(.072*(1 - x*x)*(1 - t)**.8 + .006*(1 - t))) for x in xs[::-1][1:-1]]) for t in ts]; m.loft(atras, lambda u, k, c, n: mz(O2, O4, max(0, u - .35)*1.4) if np.dot(n, N) < .25 else O2, jit=.05)

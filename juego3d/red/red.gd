@@ -37,6 +37,7 @@ signal oro_cambio(oro: int, ganado: int)
 signal mercado_lista(lista: Array)
 signal mercado_aviso(datos: Dictionary)    # {texto, accion, cosa, n, oro}
 signal refinado(datos: Dictionary)         # {ok, nivel}: salió (o no) el refinado de una pieza
+signal look_cambiado(datos: Dictionary)    # {ok, ojos, boca, tonos}: cómo quedó en la peluquería (ok = false: no le alcanzó el oro)
 signal botin_servidor(cosas: Array, llenas: Array)   # botín que sorteó el servidor: [{id, n}] que entraron y ids que no cupieron
 # chat, party y gremio
 signal chat_msg(datos: Dictionary)          # {canal, id, nombre, bando, texto}
@@ -91,6 +92,7 @@ const OP_SACAR_CARTA := 48         # pide sacar una carta sin romperla, pagando 
 const OP_REFINADO := 49            # resultado del refinado: {ok, nivel}
 const OP_BOTIN := 50               # botín de una derrota sorteado por el servidor: {cosas, llenas, bolsa, barras, revision_bolsa}
 const OP_PREMIO_MISION := 52      # cumplí la misión i de la historia: el servidor paga su premio una vez (vuelve OP_PROGRESO_SERVIDOR "mision" y OP_ORO)
+const OP_PELUQUERIA := 53         # cambiarse la cara y los colores pagando oro (vuelve por aquí mismo {ok, tonos, ojos, boca} y OP_ORO)
 const OP_CHAT := 40
 const OP_SOCIAL_ACCION := 41
 const OP_CHAT_MSG := 42
@@ -687,6 +689,26 @@ func sacar_carta(de: String, clave, n: int) -> bool:
 	return true
 
 
+## Cambiarse el look en la peluquería (juego3d/mundo/peluqueria.gd). c: la cara completa (Razas.cara_de). En línea lo cobra el servidor y contesta
+## con look_cambiado; sin conexión se cobra aquí. Devuelve false si no alcanza el oro.
+func cambiar_look(c: Dictionary, costo: int) -> bool:
+	if oro < costo:
+		return false
+	c = Razas.cara_de(c)
+	if en_mundo and not sin_conexion:
+		_enviar_dato(OP_PELUQUERIA, c)
+	else:
+		sumar_oro_local(-costo)
+		c["ok"] = true
+		_al_cambiar_look(c)
+	return true
+
+
+func _al_cambiar_look(datos: Dictionary) -> void:
+	personaje.merge(Razas.cara_de(datos), true)       # como quedó de verdad: si no alcanzó el oro, vuelve la de antes
+	look_cambiado.emit(datos)
+
+
 func mercado_ver() -> void:
 	_enviar_dato(OP_MERCADO_VER, {})
 
@@ -867,6 +889,9 @@ func _recibir(m: Dictionary) -> void:
 		OP_REFINADO:
 			if datos is Dictionary:
 				refinado.emit(datos)
+		OP_PELUQUERIA:
+			if datos is Dictionary:
+				_al_cambiar_look(datos)
 		OP_BOTIN:
 			if datos is Dictionary:
 				_al_botin(datos)

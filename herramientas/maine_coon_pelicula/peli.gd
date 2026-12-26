@@ -4,6 +4,7 @@ extends Node
 const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
 const Remoto := preload("res://juego3d/red/jugador_remoto.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
+const Dedo := preload("res://herramientas/maine_coon_pelicula/dedo.gd")
 var g := {}
 var j: Node3D
 var w: Node
@@ -36,6 +37,8 @@ var gd := {}
 var bichos := {}
 var cuadros := 0
 var _dijo := ""
+var dedo: Dedo
+var fija := []                       # cámara clavada: ojo y punto que mira, en medidas del puesto de la peluquería, y fov
 var _otro: Resource = null
 
 class Ultimo extends Node:
@@ -78,7 +81,7 @@ func _ready() -> void:
 		if k < pr.activas.size(): pr.activas[k] = "maine_coon__" + h
 		k += 1
 	var lu: Array = g.get("lugar", [543, 275])
-	Red.personaje = {"bando": "gatos", "raza": g.get("raza", "gato_maine_coon"), "sexo": g.get("sexo", "macho"), "ojos": int(g.get("ojos", 0)), "boca": int(g.get("boca", 0)), "tonos": g.get("tonos", []), "nivel": pr.nivel, "x": lu[0] + 0.5, "z": lu[1] + 0.5, "progreso": pr.a_diccionario(), "oro": 0}
+	Red.personaje = {"bando": "gatos", "raza": g.get("raza", "gato_maine_coon"), "sexo": g.get("sexo", "macho"), "ojos": int(g.get("ojos", 0)), "boca": int(g.get("boca", 0)), "tonos": g.get("tonos", []), "nivel": pr.nivel, "x": lu[0] + 0.5, "z": lu[1] + 0.5, "progreso": pr.a_diccionario(), "oro": int(g.get("oro", 0))}
 	w = load("res://juego3d/escenas/principal3d.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(w)
 	await get_tree().process_frame
@@ -110,7 +113,10 @@ func _ready() -> void:
 			if is_instance_valid(m): m.queue_free()
 		ms._vivos.clear()
 	for c in w.find_children("*", "CanvasLayer", true, false):
-		if not g.get("hud", false): c.visible = false
+		if not g.get("hud", false) and not str(c.name) in g.get("muestra", []): c.visible = false      # muestra: ["Aventura"] deja a la vista el botón de hablar
+	if "Aventura" in g.get("muestra", []):                 # solo el botón: ni la guía ni el evento
+		w.aventura.guia.modulate.a = 0.0
+		w.aventura.reto.modulate.a = 0.0
 	if g.has("dist"): cam.dist_detras = float(g.dist)
 	if g.get("hud", false):
 		if g.has("barra"):
@@ -167,6 +173,16 @@ func _ready() -> void:
 		return
 	cosas = g.get("cosas", []).duplicate(true)
 	cosas.sort_custom(func(p, q): return float(p[0]) < float(q[0]))
+	var toques := cosas.filter(func(c): return str(c[1]) == "toca")
+	if not toques.is_empty():
+		cosas = cosas.filter(func(c): return str(c[1]) != "toca")
+		var arriba := CanvasLayer.new()
+		arriba.layer = 100
+		add_child(arriba)
+		dedo = Dedo.new()
+		for c in toques:
+			dedo.cola.append([c[0], _donde.bind(c)])
+		arriba.add_child(dedo)
 	j.vida = float(j.vida_max())
 	if OS.get_environment("CLAQUETA") != "":               # un cuadro magenta: ahí empieza la escena
 		var cl := CanvasLayer.new()
@@ -196,6 +212,7 @@ func al_final(d: float) -> void:
 	_mandar()
 	_amigos(d)
 	_camara(d)
+	if dedo != null: dedo.paso(t, d)
 	if not muestras.is_empty() and float(muestras[0]) <= t:
 		var m: float = muestras.pop_front()
 		_foto.call_deferred(m)
@@ -254,9 +271,34 @@ func _amigos(d: float) -> void:
 		var an: float = r.get_meta("a")
 		if v.length() > 0.1: an = atan2(v.x, v.y)
 		r.set_meta("a", an)
-		r.actualizar({"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": 100, "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")})
+		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": 100, "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")}
+		e.merge(r.cara)
+		r.actualizar(e)
+
+## Dónde está lo que hay que tocar: ["toca", "hablar"] el botón de aventura.gd · ["toca", "pestana", i] · ["toca", "op", k] · ["toca", "pagar"] en la peluquería.
+func _donde(c: Array) -> Vector2:
+	var p = w.get_node("Peluqueria")._pantalla
+	var q: Control = null
+	match str(c[2]):
+		"hablar": q = w.aventura.interactuar
+		"pestana": q = p._botones[int(c[3])]
+		"op": q = p._grilla.get_child(int(c[3]))
+		"pagar": q = p._boton_si
+	return q.get_global_rect().get_center() + Vector2(q.size.x * 0.12, q.size.y * 0.16)
 
 func _camara(d: float) -> void:
+	if not fija.is_empty():
+		var p: Node3D = w.get_node("Peluqueria")._puesto
+		var kf := 1.0 if dur <= 0.0 else clampf((t - t0) / dur, 0.0, 1.0)
+		kf = kf * kf * (3.0 - 2.0 * kf)
+		var v := []
+		for i in 7: v.append(lerpf(float(fija[0][i]), float(fija[1][i]), kf))
+		libre.fov = v[6]
+		libre.global_position = p.to_global(Vector3(v[0], v[1], v[2]))
+		libre.look_at(p.to_global(Vector3(v[3], v[4], v[5])))
+		if not libre.current: libre.make_current()
+		cam.global_position = libre.global_position        # el juego lo hace mirar a su cámara: que sea esta
+		return
 	var f: Vector3 = j.global_position
 	if foco_en != null and is_instance_valid(foco_en): f = f.lerp(foco_en.global_position, peso_foco)
 	foco_v = foco_v.lerp(f, 1.0 - exp(-float(g.get("sigue", 9.0)) * d))
@@ -309,6 +351,7 @@ func _haz(c: Array) -> void:
 		"cine":                                            # giro alto dist y fov dura [corre]
 			var nueva := [c[2], c[3], c[4], c[5], c[6]]
 			if c.size() > 8: nueva.append(c[8])
+			fija = []
 			dur = float(c[7]) if c.size() > 7 else 0.0
 			a = b if not b.is_empty() and dur > 0.0 else nueva
 			b = nueva
@@ -375,9 +418,23 @@ func _haz(c: Array) -> void:
 		"cara":
 			j.cara = {"ojos": int(c[2]), "boca": int(c[3]), "tonos": j.cara.get("tonos", [])}
 			j.vivo.cara = j.cara
-		"tonos":                                           # pelaje rayas modelo ojos: se los cambia en vivo, con su destello
-			j.cara["tonos"] = [int(c[2]), int(c[3]), int(c[4]), int(c[5])]
-			j.vivo.pintar(j.cara["tonos"], true)
+		"tonos":                                           # pelaje rayas modelo ojos [patas nariz marcas melena]: se los cambia en vivo, con su destello
+			var son := Red.Razas.tonos_de(c.slice(2))
+			var arma: bool = son.slice(6) != Red.Razas.tonos_de(j.cara.get("tonos")).slice(6)       # cicatriz, oreja y trenzas son otras mallas: hay que armarlo de nuevo
+			j.cara["tonos"] = son
+			if arma: j.poner_cara(j.cara)
+			j.vivo.pintar(son, true)
+		"fija":                                            # cámara clavada frente a la peluquería: [ojo xyz, mira xyz, fov] y, si se mueve, hasta dónde y cuánto demora
+			fija = [c[2], c[3] if c.size() > 3 else c[2]]
+			dur = float(c[4]) if c.size() > 4 else 0.0
+			t0 = t
+			juego_cam = false
+		"rulo": w.get_node("Peluqueria")._vivo.emocion(str(c[2]))
+		"saluda": w.get_node("Peluqueria")._saludo = -999.0 if c[2] else 1e6     # si saluda o no al que se acerca
+		"sin_hud":
+			w.aventura.capa.modulate.a = 0.0
+			if dedo != null: dedo.visible = false
+		"puesto": w.get_node("Peluqueria")._anima.seek(float(c[2]), true)      # en qué segundo de su vida va el gato gigante (a los 12 espía)
 		"estado": Estados.de(j).aplicar(str(c[2]), float(c[3]), float(c[4]) if c.size() > 4 else 0.0)
 		"monta": j.montar(str(c[2]))
 		"baja": j.desmontar()
@@ -396,7 +453,9 @@ func _haz(c: Array) -> void:
 			r.set_meta("a", deg_to_rad(float(c[8])))
 			r.set_meta("eq", ropa(str(c[5])))
 			amigos[str(c[2])] = r
-			r.actualizar({"x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "m": false, "vida": 100, "vm": 100, "g": 0, "gd": 0.8, "eq": ropa(str(c[5]))})
+			var e := {"x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "m": false, "vida": 100, "vm": 100, "g": 0, "gd": 0.8, "eq": ropa(str(c[5]))}
+			e.merge(r.cara)
+			r.actualizar(e)
 			Vivo.activo = antes
 		"amigo_ve": van[str(c[2])] = Vector2.ZERO if c.size() < 5 else Vector2(sin(deg_to_rad(float(c[3]))), cos(deg_to_rad(float(c[3])))) * float(c[4])
 		"amigo_emo": amigos[str(c[2])].vivo.emocion(str(c[3]))

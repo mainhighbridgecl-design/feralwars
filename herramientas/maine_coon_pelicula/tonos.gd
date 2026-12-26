@@ -1,6 +1,6 @@
 extends Node3D
 ## Fotos de un personaje jugable con la luz del juego, una por celda en una sola hoja. PLAN = json: {columnas, celda: [w, h], sin_fondo: true, fotos: [{t: [pelaje, raya, dibujo, ojo], g: grados,
-## clip, s, ropa: {}, cam: [alto, dist, mira], lado, raza, sexo, nivel}]}, SALIDA = png
+## clip, s, ropa: {}, cam: [alto, dist, mira], lado, raza, sexo, nivel}]}, SALIDA = png. modelo = carpeta con otro modelo.glb y su datos.json: para comparar con el de antes.
 const Razas := preload("res://juego3d/jugador/razas.gd")
 
 func _ready() -> void:
@@ -55,6 +55,10 @@ func _ready() -> void:
 	cam.fov = 30.0
 	vp.add_child(cam)
 	cam.current = true
+	if plan.has("modelo"):
+		var dt: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(str(plan["modelo"]) + "/datos.json"))
+		Razas.Vivo._cache["gato_maine_coon"] = {"escena": load(str(plan["modelo"]) + "/modelo.glb"), "datos": dt, "piernas": AnimationLibrary.new()}
+		Razas.Vivo._tonos["gato_maine_coon"] = dt["tonos"]
 	for i in fotos.size():
 		var f: Dictionary = fotos[i]
 		var pad := Node3D.new()

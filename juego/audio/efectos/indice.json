@@ -631,6 +631,10 @@
   "mh_leona": -8.0,
   "mh_esfuerzo1": -13.5,
   "mh_esfuerzo2": -15.5,
-  "mh_levanta": -15.0
+  "mh_levanta": -15.0,
+  "pelu_tijeras": -4.0,
+  "pelu_tris": -12.5,
+  "pelu_hola": -13.5,
+  "pelu_divino": -16.0
  }
 }

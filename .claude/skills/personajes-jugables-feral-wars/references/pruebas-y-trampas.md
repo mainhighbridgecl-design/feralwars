@@ -19,12 +19,13 @@ FOTOS=/tmp/fotos TOMAS="Ataque1:0.3:35:10:3:S,Idle:1:180:10:3:0" xvfb-run -a -s 
 ## Antes de subir un cambio
 
 - [ ] `pruebas/maine_coon.tscn` con `PRUEBA=1`: cero fallas.
-- [ ] Con `activo` en `false` **y** en `true`: `tecnicas`, `casteo`, `geometria_combate`, `monturas_vivas`, `visita`, `interfaz`, `integracion_astra`.
+- [ ] `pruebas/maine_coon_hembra.tscn` con `PRUEBA=1`: cero fallas. Usa el mismo código que él.
+- [ ] Con el personaje prendido **y** apagado: `tecnicas`, `casteo`, `geometria_combate`, `monturas_vivas`, `visita`, `interfaz`, `integracion_astra`, `personalizar`, `peluqueria`.
 - [ ] `choques.py` entero, y las mismas fotos de espaldas de antes.
 - [ ] La malla de lejos, agrandada.
 - [ ] Vestido, sin nada y con partes sueltas.
 - [ ] `git fetch` y unir antes de empujar: otras cuentas suben a la misma hora.
-- [ ] Sigue apagado, salvo que Rober haya dicho que se prende.
+- [ ] El personaje nuevo sigue apagado, salvo que Rober o wAr hayan dicho que se prende.
 
 ## Trampas que ya costaron tiempo
 

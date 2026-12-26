@@ -47,6 +47,9 @@ func _ready() -> void:
 	e.caja_cuenta.visible = false
 	e.abrir_creador()
 	e.campo_nombre.text = str(g.get("escribe", "Leoncio"))
+	if g.has("tonos"):                      # empezar con otro look ya elegido
+		e.tonos = e.Razas.tonos_de(g["tonos"])
+		e._mostrar_cara()
 	get_viewport().gui_release_focus()
 	var arriba := CanvasLayer.new()
 	arriba.layer = 100

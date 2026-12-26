@@ -47,15 +47,16 @@ static func _opcion(n, cuantas: int) -> int:
 	return i if i >= 0 and i < cuantas else 0
 
 
-## Cómo es cada uno, a partir de cualquier diccionario (personaje, estado del servidor): {"ojos": n, "boca": n, "tonos": [n, n, n, n]}. Sin datos, todo en 0.
+## Cómo es cada uno, a partir de cualquier diccionario (personaje, estado del servidor): {"ojos": n, "boca": n, "tonos": [n, n, ...]}. Sin datos, todo en 0.
 static func cara_de(d) -> Dictionary:
 	if not d is Dictionary:
 		d = {}
 	return {"ojos": _opcion(d.get("ojos", 0), OJOS.size()), "boca": _opcion(d.get("boca", 0), BOCAS.size()), "tonos": tonos_de(d.get("tonos"))}
 
 
-## Los colores que eligió (dic 2026): [pelaje, color de las rayas, modelo de las rayas, ojos] (Vivo.RASGOS). Solo cambian cómo se ve, y solo en las razas que
-## ya tienen su modelo con esqueleto (Vivo.tonos). El servidor los guarda como números de 0 a TONOS_MAX: las opciones nuevas van al final de cada lista.
+## Lo que eligió al personalizarlo (dic 2026), un número por rasgo en el orden de Vivo.RASGOS: [pelaje, color de las rayas, modelo de las rayas, ojos, pecho y patas,
+## nariz, marcas, melena]. Solo cambia cómo se ve, y solo en las razas que ya tienen su modelo con esqueleto (Vivo.tonos). El servidor los guarda como números de 0 a
+## TONOS_MAX, hasta 16 rasgos: los rasgos nuevos van al final de RASGOS y las opciones nuevas, al final de cada lista. Al que le falten (creado antes), son 0.
 const TONOS_MAX := 63
 
 
@@ -191,10 +192,14 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara :=
 ## `material`: si se da, todas las mallas usan ese (los otros jugadores y bots comparten material_compartido()).
 ## Hembra: su cuerpo, su casco y su arma (la mano lleva su pelaje) van en <raza>_hembra; armadura, pantalones y zapatos son los del macho.
 ## modo: la forma del arma que cambia de forma (Beagle: "" escopeta, "pistolas", "rifle"; jugador3d.modo_arma).
+## cara.probando: deja a mano todos los rasgos que cambian la forma, para cambiárselos sin armarlo de nuevo (Vivo.pintar; solo la pantalla de personalizar).
 static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho", cara := {}, modo := "") -> Array[Node3D]:
 	var c := carpeta(raza, sexo)
+	var probando: bool = cara.get("probando", false)
 	cara = cara_de(cara)
 	if Vivo.tiene(raza, sexo):
+		if probando:
+			cara["probando"] = true
 		return Vivo.montar(raza, padre, equipo, cara, sexo)
 	if equipo.has("casco"):
 		cara = _cara_con_casco(c, cara)

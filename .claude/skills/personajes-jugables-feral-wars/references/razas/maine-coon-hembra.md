@@ -1,6 +1,6 @@
 # Maine Coon hembra, corazón de leona
 
-La misma raza y la misma clase que [el macho](maine-coon.md), con otra persona adentro. Es el ejemplo para hacer **la otra mitad de una raza que ya existe**. Estado al 25-dic-2026: terminada en `cuenta-a` y **apagada** (`Vivo.hembras = false`), esperando el sí de wAr.
+La misma raza y la misma clase que [el macho](maine-coon.md), con otra persona adentro. Es el ejemplo para hacer **la otra mitad de una raza que ya existe**. Estado al 25-dic-2026: en `main` y **prendida** (`Vivo.hembras`), con el sí de wAr.
 
 ## Quién es
 
@@ -45,8 +45,7 @@ Pelaje durazno con rayas canela, guantes y calcetines crema, una peca en la nari
 
 ## Falta
 
-- El sí de wAr para prenderla (`Vivo.hembras = true`) y subirla a `main`.
-- Los colores para elegir (`personalizar.gd`): hoy solo los tiene él. Ella no trae `tonos` en su `datos.json`, así que la pantalla no se los ofrece.
+- Los rasgos para elegir (`personalizar.gd`) y la peluquería: hoy solo los tiene él. Ella no trae `tonos` en su `datos.json`, así que la pantalla no se los ofrece y Rulo le dice que todavía no la sabe peinar. Lo que venga guardado en `tonos` no le cambia nada.
 - Probarla en un celular y con el servidor de verdad.
 
 ## Archivos

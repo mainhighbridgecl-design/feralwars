@@ -206,6 +206,7 @@ func _ready() -> void:
 		_guardar_local())
 	Red.mercado_aviso.connect(_al_aviso_mercado)
 	Red.refinado.connect(_al_refinar)
+	Red.look_cambiado.connect(_al_cambiar_look)
 	# ciclo de día y noche (40 min, solo visual: no da ventaja a ningún bando); maneja el cielo, la luz y el ícono del HUD
 	var ciclo := preload("res://juego3d/ambiente/ciclo_dia_noche.gd").new()
 	ciclo.name = "CicloDiaNoche"
@@ -295,12 +296,27 @@ func _ready() -> void:
 	historia.name = "Historia"
 	historia.juego = self
 	add_child(historia)
+	# la peluquería de Miraluna, para cambiarse el look pagando oro (juego3d/mundo/peluqueria.gd)
+	var peluqueria := preload("res://juego3d/mundo/peluqueria.gd").new()
+	peluqueria.name = "Peluqueria"
+	peluqueria.juego = self
+	add_child(peluqueria)
 
 
 var _nombre := ""
 var _raza := ""
 var _sexo := "macho"
 var _cara := {}
+
+
+## Cambió de look en la peluquería: se ve en el mundo, en el retrato y en el panel del personaje.
+func _al_cambiar_look(d: Dictionary) -> void:
+	if not d.get("ok", false):
+		return
+	_cara = Razas.cara_de(d)
+	jugador.poner_cara(_cara)
+	hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas(), _sexo, _cara)
+	_guardar_local()
 
 
 func _al_cambiar_progreso() -> void:

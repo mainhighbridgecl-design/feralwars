@@ -59,6 +59,7 @@ var _disparo_pendiente = null
 var _sonar_golpe := false          # el sonido de su arma suena al bajarla      # Vector3 adonde va su proyectil (sale al soltar, como el suyo)
 var _dur_ataque := 0.8
 var _equipo_txt := ""              # el equipo puesto que se ve (para rearmar el modelo solo si cambia)
+var _cara_vino := []               # la cara y los colores tal como los mandó el servidor la última vez
 
 var vivo: Vivo = null              # el modelo con esqueleto, si su raza ya lo tiene (null: cuadros de vóxeles)
 var _ataques := 0                  # cuántos golpes suyos vimos: con eso su modelo sigue la seguidilla
@@ -150,6 +151,7 @@ func contar_a(v: Vivo) -> void:
 
 func actualizar(d: Dictionary) -> void:
 	_poner_modo_arma(str(d.get("ma", "")))
+	_poner_cara(d)
 	_poner_equipo(d.get("eq", {}))
 	_poner_montura(str(d.get("mo", "")))
 	_volando = bool(d.get("vu", false)) and _montura != null
@@ -201,6 +203,18 @@ func _poner_modo_arma(m: String) -> void:
 	_equipo_txt = ""                              # que _poner_equipo lo arme de nuevo con la forma nueva
 	if _tiene_arma:
 		Son.ef("cambio_arma", global_position + Vector3(0, 1, 0), -4.0)
+
+
+## Salió de la peluquería con otro look: se lo arma de nuevo, igual que cuando se cambia de equipo.
+func _poner_cara(d: Dictionary) -> void:
+	var viene := [d.get("ojos", 0), d.get("boca", 0), d.get("tonos")]      # así como llega, 10 veces por segundo: casi siempre es lo mismo de antes
+	if viene == _cara_vino:
+		return
+	_cara_vino = viene
+	var c := Razas.cara_de(d)
+	if c != cara:
+		cara = c
+		_equipo_txt = "otra cara"
 
 
 func _poner_equipo(eq) -> void:

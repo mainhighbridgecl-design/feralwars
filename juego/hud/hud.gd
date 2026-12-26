@@ -988,6 +988,7 @@ var _vp_retrato: SubViewport = null
 
 
 func poner_retrato_equipo(raza: String, rarezas: Dictionary, sexo := "macho", cara := {}) -> void:
+	_cara_juego = cara                                    # el panel del personaje muestra la misma
 	var ret: TextureRect = $Raiz/PanelJugador/Retrato
 	if _vp_retrato == null:
 		_vp_retrato = SubViewport.new()

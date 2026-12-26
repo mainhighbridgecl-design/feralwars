@@ -39,6 +39,15 @@ Sirve para mostrar un arreglo del modelo o de la animación.
 - `tonos.gd` saca muchas fotos de estudio en una sola hoja, con la luz del juego y sin fondo (PLAN = json, SALIDA = png). `lamina_tonos.py --planes` escribe los planes y `lamina_tonos.py salida.jpg` arma la lámina.
 - De espaldas y al sol: que corra hacia donde caen las sombras (en `lugar` 543, 275, `mira` 330 y `hora` .27). Contra el sol los colores del pelo se apagan.
 
+## Más rasgos y la peluquería (25-dic-2026)
+
+- `escenas_rasgos.py` escribe los guiones y `monta_rasgos.py salida.mp4` los une. `rg_pantalla` se filma con `filma_pantalla.sh`; las demás, con `filma.sh`.
+- `dedo.gd` es el dedo que toca de verdad, ahora también dentro del juego: en un guion de `peli.gd`, `["toca", "hablar"]`, `["toca", "pestana", i]`, `["toca", "op", k]` y `["toca", "pagar"]`. Con `"muestra": ["Aventura"]` se ve el botón de hablar, y la orden `sin_hud` lo saca junto con el dedo.
+- Órdenes de la peluquería: `fija` (cámara clavada, en las medidas del puesto: la calle queda hacia +z), `puesto` (en qué segundo de su vida va el gato gigante; a los 12 abre el ojo), `rulo` (una emoción de Rulo) y `saluda`. La orden `tonos` y el último dato de `amigo` llevan los ocho rasgos.
+- El sol le da de frente al puesto con `"hora": .305` y pocas nubes (`"nubes": .08`). A las .20 y de noche los colores del pelo se apagan.
+- `lamina_rasgos.py --planes` y `lamina_rasgos.py salida.jpg` arman la lámina.
+- Para comparar el modelo nuevo con el de antes en fotos fijas: `tonos.gd` con `"modelo": "res://_prueba/antes"` (ahí van el modelo.glb y el datos.json viejos).
+
 Las carpetas `casa_*` que usa cada Godot pesan 110 MB: dos alcanzan (`CASA=0` y `CASA=1`). Una por escena llenó el disco.
 
 ## La hembra (25-dic-2026)

@@ -5,6 +5,7 @@ Qué cambia respecto del boceto (que era una estatua ya en su pose):
   pelo       la gola va en 8 gajos por vuelta y la nuca en 10, para que se erice y se meza; la cola son 9 tramos
   mantita    tela de verdad (pano.py) sobre una grilla de huesos
   ropa       lo que se pone y se saca va en su ranura: el material lleva su nombre detrás («Metal|armadura»). «sin_armadura» es lo que se ve cuando no la lleva (maine_coon_pelaje.py)
+  rasgos     lo que se elige al crearlo y cambia la forma va en ranuras «var_...»: oreja mordida o sana, cicatrices, trenzas. Los colores no: esos los pinta el juego (maine_coon_tonos.py)
 
 Las ranuras son las del juego: casco, armadura, pantalones, zapatos y arma; «_epico» y «_legendario» son los adornos de esas rarezas.
 Uso: python3 maine_coon_vivo.py salida.glb [--quieto] [--solo=Idle,Ataque1]
@@ -184,6 +185,63 @@ def trenza_viva(m, r=.030):
     for i in range(n): u = L[-1]*(i + .5)/n; c = curva(cl, u); d = uni(curva(cl, min(L[-1], u + .01)) - curva(cl, max(0, u - .01))); S, N = marco(d, N); sg = 1 if i % 2 else -1; k = 1 - .35*i/n; en(u); bola(m, c + S*sg*r*.42*k, (r*.70*k, r*1.05*k, r*.72*k), c0 if i % 3 else c1, n=7, eje=uni(d - S*sg*.75), jit=.05)
     for t in (.30, .86): c = curva(cl, L[-1]*t); d = uni(curva(cl, L[-1]*t + .01) - curva(cl, L[-1]*t - .01)); S, N = marco(d, Z); k = 1 - .35*t; en(L[-1]*t); m.loft([ovalo(c + d*h, S, N, r*q*k, r*q*k, n=9, p=2.1, fase=.5) for h, q in ((-.020, 1.05), (-.014, 1.28), (.014, 1.28), (.020, 1.05))], oro, 'Metal', jit=.02)
     d = uni(P[-1] - P[-2]); m.en('Trenza2'); [m.mechon(P[-1] - d*.012 + V(a, 0, b), uni(d + V(a*9, 0, b*9)), .085, .016, .012, c1, c0, arriba=Z, quilla=.6) for a, b in ((0, .006), (.008, -.004), (-.008, -.004))]
+
+# Las trenzas que se pueden elegir (la melena suelta, con su trencita, es la de siempre). La de adelante es la de su izquierda; la otra es su espejo.
+TRENZA_L = [V(.262, 1.560, .110), V(.266, 1.455, .238), V(.232, 1.325, .338), V(.205, 1.180, .376), V(.190, 1.030, .372), V(.182, .890, .346)]
+TRENZA_E = [V(0, 1.930, -.225), V(0, 1.880, -.475), V(0, 1.710, -.620), V(0, 1.500, -.640), V(0, 1.290, -.600), V(0, 1.100, -.545), V(0, .940, -.500)]
+def trenza_gorda(m, nombre, madre, P, r, tramos, raices, afuera, az):
+    """Una trenza de tres cabos hecha de mechones: cada nudo cruza de un lado al otro. Nace juntando los mechones de «raices» [(punto, hacia dónde)], la amarra su propio pelo y termina en
+    un pincel. Cada tramo es un hueso, para que cuelgue y se meza (maine_coon_huesos.py). afuera: hacia dónde mira la trenza."""
+    L = [0.0]
+    for a, b in zip(P[:-1], P[1:]): L.append(L[-1] + float(np.linalg.norm(b - a)))
+    cl = list(zip(L, P)); T = L[-1]; en = lambda u: m.en(f'{nombre}{min(tramos - 1, int(tramos*max(0, u)/T))}'); pa = madre; g = lambda u: r*(1 - .30*u/T)*min(1, .62 + .38*u/(T*.12)); nudos = [g(0)*.30]
+    while nudos[-1] < T*.93 - g(T)*.7: nudos.append(nudos[-1] + g(nudos[-1])*.62)                                         # tan seguidos que cada cabo pisa al de más arriba: con aire entre ellos parecen cuentas de un collar
+    dire = lambda u: uni(curva(cl, min(T, u + .012)) - curva(cl, max(0, u - .012)))
+    for k in range(tramos): pa = m.pieza(f'{nombre}{k}', curva(cl, T*k/tramos), pa)
+    for q, d in raices:                                                                                                # el pelo que se junta
+        en(0); q = np.asarray(q, float); a = curva(cl, T*.055); d = uni(d); fu = uni(uni(a - q) + dire(0)*.25); guedeja(m, q, d, fu, uni(np.asarray(afuera, float) + d*.3), float(np.linalg.norm(a - q))*1.16, r*.62, r*.40, O4 if az.random() < .3 else O3, O2 if az.random() < .6 else O1, ese=.10, jit_p=.05)
+    for i, u in enumerate(nudos):
+        c = curva(cl, u); d = dire(u); N = np.asarray(afuera, float); N = uni(N - d*np.dot(N, d)); S = uni(cruz(d, N)); sg = 1 if i % 2 else -1; k = g(u); eje = uni(d*.80 - S*sg*.60); la = uni(cruz(eje, N)); q = c + S*sg*k*.40 + N*k*(.05 + .04*(i % 2)); en(u)
+        a, b = (O6, O5) if i % 3 == 1 else ((O4, O1), (O3, O0), (O3, O1), (O3, O0))[i % 4]                             # uno de los tres cabos es del color de las rayas: así se lee trenza de lejos. Hondo en la raíz y claro en la punta
+        bola(m, q - N*k*.06, (k*.56, k*1.10, k*.66), O6 if i % 3 == 1 else mz(O3, O4, .4), n=8, eje=eje, jit=.05)
+        for e, f in ((0, 1.0), (.55, .82), (-.55, .82)): m.mechon(q - eje*k*1.08 + la*k*.46*e + N*k*(.50 - .16*abs(e)), uni(eje + N*.10 + V(*(az.uniform(-.05, .05) for _ in 'xyz'))), k*2.16*f*az.uniform(.96, 1.05), k*.36, k*.20, a, b, arriba=N, dobla=-N*.30, quilla=.5, perfil=MECHA)
+    u = T*.93; c = curva(cl, u); d = dire(u); S, N = marco(d, afuera); k = g(u); en(u)                                  # la amarra, con su propio pelo
+    for h in (-.030, .000, .030): m.loft([ovalo(c + d*(h*r/.075 + x), S, N, k*w, k*w, n=9, p=2.1, fase=.5) for x, w in ((-.016*r/.075, .66), (-.008*r/.075, .86), (.008*r/.075, .86), (.016*r/.075, .66))], O6 if h == 0 else O5, 'Pelo', jit=.04)
+    m.en(f'{nombre}{tramos - 1}'); c = P[-1] - d*r*.2
+    for j, (nn, ab, l) in enumerate(((6, .46, 1.9), (6, .28, 2.7), (4, .10, 3.6))):
+        for i in range(nn): t = 2*math.pi*(i + .5*(j % 2))/nn; e = S*math.cos(t) + N*math.sin(t); guedeja(m, c + e*k*.30, uni(d + e*ab), uni(d*1.0 + e*ab*.25), e, r*l*az.uniform(.82, 1.12), r*.36, r*.24, O5 if j == 0 and i % 2 else O4 if i % 3 else O3, O2 if (i + j) % 2 else O1, ese=.20, jit_p=.05)
+
+def trenzas_adelante(m):
+    """Dos trenzas gruesas que nacen detrás de los cachetes y le caen por el pecho."""
+    for sg, l in ((1, 'D'), (-1, 'I')):
+        az = random.Random(140 + sg); q = V(sg, 1, 1); trenza_gorda(m, 'Trenza' + l, 'Torso', [p*q for p in TRENZA_L], .080, 4, [(V(sg*x, y, z), V(sg*a, b, c)) for x, y, z, a, b, c in ((.240, 1.640, .020, .8, -.2, .4), (.285, 1.625, -.030, .9, -.3, .5), (.205, 1.610, .120, .5, -.2, .8), (.300, 1.580, .010, .9, -.6, .5), (.230, 1.580, .150, .4, -.5, .8))], V(sg*.35, .05, 1), az)
+
+def trenza_atras(m):
+    """Una trenza gruesa desde la coronilla hasta media espalda: es lo que más se le ve jugando."""
+    az = random.Random(150); R = []
+    for j, (y, n, gr, rr) in enumerate(((.175, 5, 78, .215), (.085, 6, 104, .262), (-.005, 5, 84, .285))):
+        for i in range(n): d = polar(180 + gr*((i + .5)/n - .5)*1.7); R.append((h_(d[0]*rr, y, -.040 + d[2]*rr*.94), d*.85 + Y*(.30 - .20*j)))
+    trenza_gorda(m, 'TrenzaE', 'Cabeza', TRENZA_E, .108, 5, R, V(0, .12, -1), az)
+
+def orejas(m):
+    """Las dos orejas. La derecha va dos veces donde está el mordisco: mordida y sana, cada una en su ranura."""
+    viste(m, joyas, oreja, m, 1); viste(m, joyas, oreja, m, -1); q = Modelo('oreja', 5); materiales_vivos(q); q.pieza('Cabeza', (0, 0, 0)); oreja(q, -1, True); A, B = m.piezas['OrejaI']['caras'], q.piezas['OrejaI']['caras']; assert len(A) == len(B); n = 0
+    for f, g in zip(list(A), B):
+        if np.allclose(np.asarray(f[0]), np.asarray(g[0]), atol=1e-6): continue
+        n += 1
+        for c, r in ((f, 'var_mordida'), (g, 'var_sana')): mt = c[3] + '|' + r; m.mats.setdefault(mt, m.mats[c[3]]); c[3] = mt
+        A.append(g)
+    assert n, 'la oreja sana salió igual a la mordida'
+
+def choques_trenza(P, W, pos, atras):
+    """Lo que las trenzas no pueden atravesar, con lo gordo de la trenza ya sumado: el cuerpo con armadura y mantita, los hombros y la cabeza."""
+    g = .076 if not atras else .098; T, t0 = W['Torso'], pos['Torso']; a = lambda c: t0 + T @ (np.asarray(c, float) - P['Torso']); r = lambda x, y, z: np.array([x + g, y + g, z + g])
+    Q = [(a((0, 1.230, .010)), T, r(.365, .30, .300)), (a((0, 1.020, .005)), T, r(.310, .24, .268)), (pos['Cadera'] + W['Cadera'] @ (V(0, .850, -.005) - P['Cadera']), W['Cadera'], r(.300, .18, .262))]
+    if atras: Q.append((pos['Cabeza'] + W['Cabeza'] @ (HC + V(0, .02, -.02) - P['Cabeza']), W['Cabeza'], r(.26, .27, .27)))
+    else:
+        for l in 'DI':
+            if 'Brazo' + l in pos: Q.append((pos['Brazo' + l], T, r(.150, .150, .150)))
+    return Q
 
 N_COLA = 9
 COLA = [V(0, .800, -.215), V(.030, .712, -.375), V(.130, .640, -.530), (.310, .640, -.640), (.500, .760, -.680), (.620, .960, -.660), (.680, 1.180, -.620), (.760, 1.370, -.600)]
@@ -445,17 +503,17 @@ def armar(m):
     """Todo el gato con todo lo que se puede poner. Lo que va sin ranura (cara, melena, cola, manos) se ve siempre y es solo cuerpo; la mantita y los brazales
     vienen con la armadura; el cinto, la bolsa y el ovillo, con los pantalones; las argollas y las cuentas, con el casco."""
     for d in (MC.EJES, MC.EJES_MANO, MC.EJE_OJO, EJE_COM): d.clear()
-    MC.GESTO.clear(); viste(m, lambda n, c: 'pantalones' if n == 'Cadera' else 'armadura', MC.cuerpo, m); viste(m, 'armadura', MC.peto, m); cabeza_viva(m); [viste(m, joyas, oreja, m, s) for s in (1, -1)]; [f(m, s) for f in (ojo_vivo, ceja) for s in (1, -1)]; cicatriz_viva(m); rayas(m); pelusa(m); bigotes_vivos(m)
+    MC.GESTO.clear(); viste(m, lambda n, c: 'pantalones' if n == 'Cadera' else 'armadura', MC.cuerpo, m); viste(m, 'armadura', MC.peto, m); cabeza_viva(m); orejas(m); [f(m, s) for f in (ojo_vivo, ceja) for s in (1, -1)]; viste(m, 'var_cicatriz', cicatriz_viva, m); rayas(m); pelusa(m); bigotes_vivos(m)
     for s in (1, -1): brazo(m, s, False); viste(m, 'armadura', brazal, m, s); viste(m, 'armadura', hombrera, m, s); viste(m, lambda n, c: 'pantalones' if n[:-1] in ('Canilla', 'Rodillera') else 'zapatos' if n[:-1] == 'Pie' else None, pierna, m, s)
-    viste(m, 'pantalones', cinto, m); viste(m, 'pantalones', colgados, m); melena_viva(m); PJ.sin_armadura(m, viste); viste(m, joyas, trenza_viva, m); cola_viva(m); viste(m, 'armadura', manta_viva, m); viste(m, 'casco', casco, m); viste(m, 'arma', arma, m); epico(m); legendario(m); efectos(m); m.extra = dict(fuego=furia_viva())
+    viste(m, 'pantalones', cinto, m); viste(m, 'pantalones', colgados, m); melena_viva(m); PJ.sin_armadura(m, viste); viste(m, joyas, trenza_viva, m); viste(m, 'var_trenzas', trenzas_adelante, m); viste(m, 'var_trenza_atras', trenza_atras, m); cola_viva(m); viste(m, 'armadura', manta_viva, m); viste(m, 'casco', casco, m); viste(m, 'arma', arma, m); epico(m); legendario(m); efectos(m); m.extra = dict(fuego=furia_viva())
 
 LUCES_ = LUCES + ('Amor', 'Rabia', 'Agua', 'Sueno', 'Aureola', 'OroLuz')
 def luz(m, dirs=90, dist=.75, minimo=.34, gama=.85, tinte=(1.0, .94, .9)):
     """La sombra de los rincones, según lo que lleve puesto: el cuerpo se sombrea sin la ropa y la ropa con el cuerpo debajo (si no, sin peto quedaría con el pecho negro)."""
     L = prismas_lib(); g = math.pi*(3 - math.sqrt(5)); D = []
     for i in range(dirs): y = 1 - 2*(i + .5)/dirs; r = math.sqrt(1 - y*y); D.append((r*math.cos(g*i), y, r*math.sin(g*i)))
-    D = np.ascontiguousarray(np.array(D, np.float32)); fx = set(efectos_de(m)); tn = np.asarray(tinte); base = lambda r: r == '' or r.startswith('sin_'); ropa = lambda r: r in RANURAS
-    for tapan, reciben in ((base, base), (lambda r: r == '' or ropa(r), ropa), (lambda r: r == '' or not r.startswith('sin_'), lambda r: r.endswith(('_epico', '_legendario')))):
+    D = np.ascontiguousarray(np.array(D, np.float32)); fx = set(efectos_de(m)); tn = np.asarray(tinte); base = lambda r: r == '' or (r.startswith('sin_') and r[4:] in RANURAS); ropa = lambda r: r in RANURAS
+    for tapan, reciben in ((base, lambda r: base(r) or r.startswith(('sin_', 'var_'))), (lambda r: r == '' or ropa(r), ropa), (lambda r: r == '' or not r.startswith(('sin_', 'var_')), lambda r: r.endswith(('_epico', '_legendario')))):
         T, F = [], []
         for n in m.orden:
             if n in fx or m.piezas[n]['escala'] < .5: continue
@@ -478,11 +536,12 @@ def construir(con_clips=True, escala=ESCALA, solo=None, luz_=90):
         for f in q['caras']: f[0] = f[0]*escala
     m.extra['fuego'] = [(n, p*escala, uv, c, f) for n, p, uv, c, f in m.extra['fuego']]; m.escala = escala; return m
 
-def desviste(m, puesto):
-    """Deja solo lo que se vería con esa ropa. puesto: {ranura: rareza}."""
+DE_SIEMPRE = ('var_mordida', 'var_cicatriz')                    # los rasgos con que nace
+def desviste(m, puesto, rasgos=DE_SIEMPRE):
+    """Deja solo lo que se vería con esa ropa y esos rasgos. puesto: {ranura: rareza}; rasgos: las ranuras «var_...» que lleva."""
     from bipedo import punta
     m.puntas = {n: punta(m, {n: m.piezas[n]['pivote']}, n) for n in m.orden if m.piezas[n]['caras']}                   # los resortes no dependen de lo que lleve puesto
-    va = {''} | {('sin_' + r) for r in RANURAS if r not in puesto} | {r for r in puesto} | {f'{r}_{q}' for r, q in puesto.items()}
+    va = {''} | {('sin_' + r) for r in RANURAS if r not in puesto} | {r for r in puesto} | {f'{r}_{q}' for r, q in puesto.items()} | set(rasgos) | ({'sin_armadura_lisa' if 'var_sana' in rasgos and 'var_cicatriz' not in rasgos else 'sin_armadura_cic'} if 'armadura' not in puesto else set())
     for q in m.piezas.values(): q['caras'] = [f for f in q['caras'] if ranura_de(f[3]) in va]
     return m
 

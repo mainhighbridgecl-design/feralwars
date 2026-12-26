@@ -8,7 +8,9 @@ Un solo esqueleto con todas las animaciones y una malla por cada cosa que se pon
     <ranura>_epico, <ranura>_legendario      lo que se suma en esas rarezas (cristales, alas, sol)
     furia                                    la melena, la cola y el filo en llamas (Furia del bosque)
     efectos                                  corazones, gotas, zetas, el ovillo...
-Cada una viene tres veces, de cerca a lejos: cuerpo_0, cuerpo_1, cuerpo_2.
+    var_...                                  lo que se elige al crearlo y cambia la forma: oreja mordida o sana, cicatriz, trenzas; «sin_armadura_cic» y «sin_armadura_lisa» son
+                                             el costado con las garras viejas o con su pelo. Cuáles van con cada opción lo dice datos.json (maine_coon_tonos.py: MARCAS y MELENAS)
+Cada una viene tres veces, de cerca a lejos: cuerpo_0, cuerpo_1, cuerpo_2. Lo que de lejos no se nota no trae las últimas.
 El color de siempre es el de «superior» (acero azul y oro). En lo que se equipa, UV.x dice de qué está hecha cada cara (ROL) y UV.y qué tan clara es:
 juego3d/materiales/personaje.gdshader la vuelve a pintar con los colores de cada rareza. En el pelo, los ojos y las almohadillas, UV2 dice de qué es cada
 cara (maine_coon_tonos.py): así se pinta con lo que el jugador eligió al crear el personaje. Los colores para elegir van en datos.json.
@@ -24,6 +26,7 @@ SAL = os.path.join(A.RAIZ, 'arte3d', 'vivos', 'gato_maine_coon', 'modelo.glb')
 ROL = {'acero': 1, 'oro': 2, 'tela': 3, 'cuero': 4, 'hoja': 5, 'filo': 6}
 # ranura -> triángulos de cada malla (cerca, media, lejos)
 CUENTA = {'': (17500, 7650, 2200), 'armadura': (7900, 3150, 820), 'pantalones': (4700, 1750, 400), 'zapatos': (1150, 460, 170), 'casco': (2250, 930, 260), 'arma': (1700, 620, 200), 'sin_armadura': (6800, 2900, 760), 'sin_pantalones': (5700, 2300, 600), 'sin_zapatos': (1300, 520, 170), 'sin_casco': (2300, 950, 280),
+          'var_mordida': (110, 110, 0), 'var_sana': (110, 110, 0), 'var_cicatriz': (124, 0, 0), 'sin_armadura_cic': (220, 0, 0), 'sin_armadura_lisa': (760, 260, 0), 'var_trenzas': (2600, 1000, 280), 'var_trenza_atras': (2000, 800, 250),
           'armadura_epico': (432, 200, 110), 'casco_epico': (180, 90, 50), 'arma_epico': (108, 60, 36), 'armadura_legendario': (2300, 900, 330), 'casco_legendario': (900, 420, 180), 'zapatos_legendario': (252, 120, 60)}
 srgb = lambda c: np.where(np.asarray(c, float) <= .0031308, np.asarray(c, float)*12.92, 1.055*np.maximum(np.asarray(c, float), 1e-9)**(1/2.4) - .055)
 LUZ = np.array([.30, .59, .11])
@@ -83,7 +86,7 @@ def main():
     guarda = {n: m.piezas[n]['caras'] for n in m.orden}; ve = {n: [False]*len(guarda[n]) for n in m.orden}; cache = (horno or '/tmp/x') + '.ve.npy'
     if os.path.exists(cache) and os.path.getmtime(cache) > os.path.getmtime(horno or cache): ve = np.load(cache, allow_pickle=True).item()
     else:
-        for va in (lambda s: s == '' or s in G.RANURAS, lambda s: s == '' or s.startswith('sin_')):
+        for va in (lambda s: s == '' or s in G.RANURAS, lambda s: s == '' or (s.startswith('sin_') and s[4:] in G.RANURAS)):
             I_ = {n: [k for k, f in enumerate(guarda[n]) if va(G.ranura_de(f[3]))] for n in m.orden}
             for n in m.orden: m.piezas[n]['caras'] = [guarda[n][k] for k in I_[n]]
             v = caras_vistas(m, fuera=fxs, cada=1.1, n_lados=20)
@@ -98,7 +101,7 @@ def main():
         if n in fxs: continue
         for k, f in enumerate(guarda[n]):
             p, nor, c, mt = f; s = G.ranura_de(mt); zo = TN.de_cara(DZ.get(id(f)))
-            if not ve[n][k] and not s.endswith(('_epico', '_legendario')): continue
+            if not ve[n][k] and not s.endswith(('_epico', '_legendario', '_cic', '_lisa')) and not s.startswith('var_'): continue
             # la mantita, las argollas y las cuentas no cambian de color con la rareza
             col, al = color_final(m, c, mt); r = 0 if n.startswith(('Manta', 'Nudo', 'Trenza', 'Oreja')) else rol(mt, col); p = np.asarray(p, float); ar = np.linalg.norm(np.cross(p[1] - p[0], p[-1] - p[0])); D = B.setdefault(s, [[] for _ in range(8)]); b = len(D[0]); todo.append((r, float(col @ LUZ), ar))
             for x in p: D[0].append(x); D[1].append(nor); D[2].append((*col, al)); D[3].append(ix[n]); D[4].append(r); [D[5 + q].append(zo[q]) for q in range(3)]
@@ -111,7 +114,10 @@ def main():
     EJES = K_esqueleto(m)['ojos']
     for nivel in range(3):
         for s, cuenta in CUENTA.items():
-            P, N, C, J, R, *mas = (np.array(x) for x in B[s]); mas = tuple(mas) if mas[2][:, 0].any() else None; I = np.array(B[s + '#I'], np.uint32); P, N = P.astype(np.float32), N.astype(np.float32); c8 = np.round(C*255).astype(np.uint8); esc = {1: 204, 0: 255}; al0 = c8[:, 3].copy(); c8[:, 3] = al0 - R*4                        # el rol, metido en el alfa (de a 4 no se confunde con otro material)
+            if not cuenta[nivel]: continue
+            junta = ('', 'var_mordida') if nivel == 2 and s == '' else (s,)          # de lejos la oreja es una sola
+            de = np.cumsum([0] + [len(B[q][0]) for q in junta]); indices = np.concatenate([np.array(B[q + '#I'], np.uint32) + k for q, k in zip(junta, de)])
+            P, N, C, J, R, *mas = (np.concatenate([np.array(B[q][k]) for q in junta]) for k in range(8)); mas = tuple(mas) if mas[2][:, 0].any() else None; I = indices.astype(np.uint32); P, N = P.astype(np.float32), N.astype(np.float32); c8 = np.round(C*255).astype(np.uint8); esc = {1: 204, 0: 255}; al0 = c8[:, 3].copy(); c8[:, 3] = al0 - R*4                        # el rol, metido en el alfa (de a 4 no se confunde con otro material)
             cod = {(int(a) - int(r)*4): (int(a), int(r)) for a, r in zip(al0, R)}; pe = {ix[n]: w for n, w in {**PL[nivel], **{n: w[nivel] for n, w in CUIDA.get(s, {}).items()}}.items() if n in ix}
             if cuenta[nivel] < len(I): p, nr, co, jo, ind, *zo = m._aligerar(P, N, c8, J, I, cuenta[nivel], pe, (40, 46, 60)[nivel], nivel > 0, {ix[n] for n in TOSCAS.get(s, ()) if n in ix} if nivel == 2 else (), mas); zo = zo[0] if mas else None
             else: p, nr, co, jo, ind, zo = P, N, c8, J, I, mas and mas[1:]

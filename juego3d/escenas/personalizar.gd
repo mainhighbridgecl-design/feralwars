@@ -1,42 +1,66 @@
 extends Control
-## Personalizar al personaje al crearlo: el gato vivo, en grande y girando, y al lado lo que se le puede cambiar (Vivo.RASGOS): color del pelaje, color de
-## las rayas, modelo de las rayas y color de ojos. Nada de esto toca la raza, la clase ni las habilidades: solo cómo se ve.
+## Personalizar al personaje: el gato vivo, en grande y girando, y al lado lo que se le puede cambiar (Vivo.RASGOS). Nada de esto toca la raza, la clase ni las
+## habilidades: solo cómo se ve. Se usa en dos lugares:
+##   al crearlo (entrada.gd), donde «Listo» devuelve lo elegido;
+##   en la peluquería (juego3d/mundo/peluqueria.gd), donde cuesta oro: `precio` mayor que 0 cambia los botones de abajo y avisa con `paga`.
 ##
-## La abre entrada.gd, que le presta sus botones y letras (casa). Es la misma pantalla en PC y en celular: todo se toca con el dedo y nada depende de pasar el
-## mouse por encima. Las opciones salen de datos.json de cada raza (Vivo.tonos): si se suma un color, aparece solo.
+## Es la misma pantalla en PC y en celular: todo se toca con el dedo y nada depende de pasar el mouse por encima. Las opciones salen de datos.json de cada raza
+## (Vivo.tonos): si se suma un color, aparece solo, y una raza que no tiene un rasgo no muestra su pestaña.
 ##
 ##     var p := Personalizar.new()
-##     p.abrir(self, "gato_maine_coon", "macho", {"ojos": 0, "boca": 0, "tonos": [0, 0, 0, 0]})
+##     p.abrir(self, "gato_maine_coon", "macho", {"ojos": 0, "boca": 0, "tonos": [...]})
 ##     p.listo.connect(func(t): tonos = t)
 
 signal listo(tonos: Array)
+signal paga(tonos: Array)                        # la peluquería: quiere cambiarse por lo que cuesta (contestar con cobrado o no_alcanza)
+signal cerrada
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 
-const TITULOS := ["Pelaje", "Rayas", "Modelo", "Ojos"]
-const QUE_ES := ["Color del pelaje", "Color de las rayas", "Modelo de las rayas", "Color de los ojos"]
+## Cada pestaña: rasgo, nombre, qué es, cómo se muestran sus opciones, columnas y filas de la grilla, y desde dónde mira la cámara.
+const PESTANAS := [
+	["pelaje", "Pelaje", "Color del pelaje", "cola", 4, 3, "cuerpo"],
+	["raya", "Rayas", "Color de las rayas", "cola", 4, 3, "cuerpo"],
+	["dibujo", "Modelo", "Modelo de las rayas", "foto", 5, 2, "cuerpo"],
+	["ojo", "Ojos", "Color de los ojos", "ojos", 4, 3, "cara"],
+	["claro", "Patas", "Pecho, guantes y calcetines", "foto", 4, 2, "cuerpo"],
+	["nariz", "Nariz", "Nariz y almohadillas", "hocico", 3, 2, "nariz"],
+	["marca", "Marcas", "Cicatrices y oreja mordida", "foto", 2, 2, "marcas"],
+	["melena", "Melena", "Melena", "foto", 2, 2, "melena"],
+]
+## Dónde se para la cámara: a qué altura mira, a qué distancia, y hacia dónde queda el gato (radianes; null = da la vuelta).
+const CAMARA := {"cuerpo": [1.03, 6.35, null], "cara": [1.68, 3.0, -0.18], "nariz": [1.52, 3.7, 0.0], "marcas": [1.72, 3.0, 0.62], "melena": [1.45, 4.5, null]}
+## Las fotos chicas de cada opción: [hacia dónde mira el gato, qué encuadra (centro x, centro y, alto; en bloques)]. Con dos, van lado a lado.
+const TOMAS := {
+	"dibujo": [[-1.05, Vector3(0.18, 0.96, 2.12)]],
+	"claro": [[0.30, Vector3(0.02, 0.94, 2.10)]],
+	"marca": [[0.72, Vector3(-0.21, 1.70, 0.46)], [0.72, Vector3(0.05, 1.41, 0.46)]],
+	"melena": [[-0.30, Vector3(0.0, 1.28, 1.36)], [2.95, Vector3(0.0, 1.28, 1.36)]],
+}
 const TAM := Vector2(1640, 940)
 const ESCENARIO := Rect2(36, 104, 748, 796)
-const DERECHA := Rect2(822, 190, 782, 590)       # la grilla de muestras
+const DERECHA := Rect2(822, 236, 782, 556)       # la grilla de muestras
 const PASO := 12.0
+const ROTULO := 42.0                             # lo que ocupa el nombre al pie de cada muestra
+const CREMA := Color(0.98, 0.92, 0.78)
 const DORADO := Color(1.0, 0.78, 0.32)
 const PARA_VER := 1.0 / 0.774                    # los colores de datos.json ya vienen oscurecidos por el material del pelo: así se ven en la muestra como en el sol
-## Dónde se para la cámara en cada pestaña: a qué altura mira, a qué distancia, y hacia dónde queda el gato (radianes; null = da la vuelta).
-const MINI_GIRO := -1.05                         # las fotos chicas: de medio lado, para que se vean la cara, el costado y la cola…
-const MINI_VE := Vector3(0.18, 0.96, 2.12)       # …y qué encuadran: centro (x, y) y alto, en bloques
-const CAMARA := [[1.03, 6.35, null], [1.03, 6.35, null], [1.03, 6.35, null], [1.68, 3.0, -0.18]]
 
-var tonos := [0, 0, 0, 0]
-var casa: Control                                # entrada.gd
+var tonos: Array = Razas.tonos_de(null)
 var raza := ""
 var sexo := "macho"
 var cara := {}
+var precio := 0                                  # mayor que 0: es la peluquería
+var oro := 0
 var vivo: Node3D
 
+var _al_abrir: Array = []
 var _hay := {}                                   # lo que se puede elegir
+var _p: Array = []                               # las pestañas de esta raza
 var _pestana := 0
 var _botones: Array[Button] = []
+var _boton_si: Button
 var _grilla: Control
 var _que: Label
 var _cual: Label
@@ -49,35 +73,52 @@ var _agarrado := false
 var _reloj := 0.0
 var _mira := 1.03
 var _lejos := 7.2
-var _minis: Array[SubViewport] = []              # una foto por modelo de rayas…
-var _mini: Node3D                                # …todas del mismo gato, quieto, al que se le va cambiando el modelo
+var _mundo_mini: World3D
+var _pivote_mini: Node3D
+var _mini: Node3D                                # el gato de las fotos chicas: uno solo, quieto, al que se le va cambiando lo que se muestra
+var _fotos := {}                                 # rasgo -> [[SubViewport, opción, giro], ...]
 var _tanda := 0
 var _foto: TextureRect                           # lo que se veía atrás al abrirla
 var _cerrando := false
+var _esperando := false                          # pagó y el servidor todavía no contesta: que no cambie nada mientras tanto
+static var _negrita: FontVariation
 
 
-func abrir(quien: Control, r: String, s: String, c: Dictionary) -> void:
-	casa = quien
+func abrir(donde: Node, r: String, s: String, c: Dictionary) -> void:
 	raza = r
 	sexo = s
 	cara = Razas.cara_de(c)
 	tonos = (cara["tonos"] as Array).duplicate()
+	_al_abrir = tonos.duplicate()
 	_hay = Razas.Vivo.tonos(raza, sexo)
-	casa.add_child(self)
+	_p = PESTANAS.filter(func(q: Array) -> bool: return (_hay.get(q[0], []) as Array).size() > 1)
+	donde.add_child(self)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	if _negrita == null:
+		_negrita = FontVariation.new()
+		_negrita.base_font = get_theme_default_font()
+		_negrita.variation_embolden = 0.9
 	_foto_de_atras()
 	var velo := ColorRect.new()
 	velo.color = Color(0.03, 0.02, 0.07, 0.90)
 	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(velo)
-	var placa: Panel = casa._panel(TAM, 0.0)
+	var placa := Panel.new()
+	var e := _caja(Color(0.08, 0.07, 0.15, 0.92), DORADO.darkened(0.15), 3, 28)
+	e.shadow_color = Color(0, 0, 0, 0.45)
+	e.shadow_size = 26
+	e.shadow_offset = Vector2(0, 10)
+	placa.add_theme_stylebox_override("panel", e)
+	placa.set_anchors_preset(Control.PRESET_CENTER)
+	placa.position = -TAM / 2.0
+	placa.size = TAM
 	add_child(placa)
-	var titulo: Label = casa._etiqueta("Personaliza a tu %s" % Razas.nombre(raza), 40)
+	var titulo := _etiqueta(("Cámbiale el look a tu %s" if precio > 0 else "Personaliza a tu %s") % Razas.nombre(raza), 40)
 	titulo.position = Vector2(52, 34)
 	placa.add_child(titulo)
 	_armar_escenario(placa)
@@ -94,7 +135,7 @@ func _ready() -> void:
 		vivo.emocion("Saludo")
 
 
-## El mundo de la entrada casi no se ve detrás del velo: queda una foto suya, y mientras tanto no se lo sigue dibujando (en el celular es lo que más cuesta).
+## El mundo casi no se ve detrás del velo: queda una foto suya, y mientras tanto no se lo sigue dibujando (en el celular es lo que más cuesta).
 func _foto_de_atras() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -157,15 +198,20 @@ func _armar_escenario(placa: Control) -> void:
 	_pivote = Node3D.new()
 	vp.add_child(_pivote)
 	_pivote.add_child(_tarima())
-	var cuadros := Razas.cargar_modelos_equipo(raza, _pivote, {}, null, sexo, cara)      # sin nada puesto: así empieza a jugar
-	for i in cuadros.size():
-		cuadros[i].visible = i == 0
-	vivo = Razas.Vivo.de(cuadros)
-	var pista: Label = casa._etiqueta("Arrástralo para girarlo", 23)
+	vivo = _gato(_pivote)
+	var pista := _etiqueta("Arrástralo para girarlo", 23)
 	pista.label_settings.font_color = Color(1, 0.95, 0.85, 0.6)
 	pista.position = Vector2(54, 88)
 	placa.add_child(pista)
 	_mover_camara(1.0)
+
+
+## Uno sin nada puesto (así empieza a jugar), con todos los rasgos a mano para cambiárselos al vuelo.
+func _gato(padre: Node3D) -> Node3D:
+	var cuadros := Razas.cargar_modelos_equipo(raza, padre, {}, null, sexo, {"ojos": cara["ojos"], "boca": cara["boca"], "tonos": tonos.duplicate(), "probando": true})
+	for i in cuadros.size():
+		cuadros[i].visible = i == 0
+	return Razas.Vivo.de(cuadros)
 
 
 ## Luz tibia de un lado (giro), azulada del otro y una de atrás que le dibuja el borde del pelo.
@@ -231,7 +277,7 @@ func _girar(e: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_reloj += delta
 	_suelto += 0.0 if _agarrado else delta
-	var fijo = CAMARA[_pestana][2]
+	var fijo = CAMARA[_p[_pestana][6]][2]
 	if _suelto > (2.5 if fijo == null else 1.4):
 		if fijo == null:
 			_giro += delta * 0.42
@@ -241,7 +287,7 @@ func _process(delta: float) -> void:
 
 
 func _mover_camara(k: float) -> void:
-	var c: Array = CAMARA[_pestana]
+	var c: Array = CAMARA[_p[_pestana][6]]
 	_mira = lerpf(_mira, c[0], k)
 	_lejos = lerpf(_lejos, c[1], k)
 	_pivote.rotation.y = _giro
@@ -252,29 +298,31 @@ func _mover_camara(k: float) -> void:
 # ------------------------------------------------------------------ lo que se elige
 
 func _armar_derecha(placa: Control) -> void:
-	var ancho := (DERECHA.size.x - 3 * PASO) / 4.0
-	for i in TITULOS.size():
+	var cols := 4
+	var filas := ceili(_p.size() / float(cols))
+	var tam := Vector2((DERECHA.size.x - (cols - 1) * PASO) / cols, (150.0 - (filas - 1) * 10.0) / filas)
+	for i in _p.size():
 		var b := Pestana.new()
-		b.text = TITULOS[i]
-		b.clase = i
+		b.text = _p[i][1]
+		b.rasgo = _p[i][0]
 		b.focus_mode = Control.FOCUS_NONE
-		b.position = Vector2(DERECHA.position.x + i * (ancho + PASO), 34)
-		b.size = Vector2(ancho, 82)
+		b.position = Vector2(DERECHA.position.x + i % cols * (tam.x + PASO), 30 + i / cols * (tam.y + 10.0))
+		b.size = tam
 		b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		b.add_theme_font_size_override("font_size", 27)
-		b.add_theme_font_override("font", casa._negrita)
+		b.add_theme_font_override("font", _negrita)
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.pressed.connect(func() -> void:
 			Son.ef("ui_clic")
 			_elegir_pestana(i))
 		placa.add_child(b)
 		_botones.append(b)
-	_que = casa._etiqueta("", 28)
-	_que.position = Vector2(DERECHA.position.x + 4, 136)
+	_que = _etiqueta("", 28)
+	_que.position = Vector2(DERECHA.position.x + 4, 189)
 	placa.add_child(_que)
-	_cual = casa._etiqueta("", 30)
+	_cual = _etiqueta("", 30)
 	_cual.label_settings.font_color = DORADO
-	_cual.position = Vector2(DERECHA.position.x, 134)
+	_cual.position = Vector2(DERECHA.position.x, 187)
 	_cual.size = Vector2(DERECHA.size.x - 4, 40)
 	_cual.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	placa.add_child(_cual)
@@ -282,87 +330,164 @@ func _armar_derecha(placa: Control) -> void:
 	_grilla.position = DERECHA.position
 	_grilla.size = DERECHA.size
 	placa.add_child(_grilla)
-	_nota = casa._etiqueta("", 22)
+	_nota = _etiqueta("", 22)
 	_nota.label_settings.font_color = Color(1, 0.95, 0.85, 0.75)
-	_nota.position = Vector2(DERECHA.position.x + 4, DERECHA.end.y + 2)
+	_nota.position = Vector2(DERECHA.position.x + 4, DERECHA.end.y - 2)
 	placa.add_child(_nota)
+	var botones := [["Al azar", "azul", 236.0, _al_azar], ["El de siempre", "oscuro", 250.0, _el_de_siempre], ["Listo", "dorado", 272.0, _terminar]]
+	if precio > 0:
+		botones = [["Al azar", "azul", 172.0, _al_azar], ["Como estaba", "oscuro", 230.0, _como_estaba], ["", "dorado", 356.0, _pagar]]
+		var x_ := _boton("Salir", "oscuro", Vector2(150, 60))
+		x_.position = Vector2(ESCENARIO.position.x + 14, ESCENARIO.end.y - 64)
+		x_.pressed.connect(cerrar)
+		placa.add_child(x_)
 	var x := DERECHA.position.x
-	for d in [["Al azar", "azul", 236.0, _al_azar], ["El de siempre", "oscuro", 250.0, _el_de_siempre], ["Listo", "dorado", 272.0, _terminar]]:
-		var b: Button = casa._boton(d[0], d[1])
-		b.custom_minimum_size = Vector2.ZERO
-		b.position = Vector2(x, 822)
-		b.size = Vector2(d[2], 78)
-		b.pressed.connect(d[3])
-		placa.add_child(b)
+	for d in botones:
+		_boton_si = _boton(d[0], d[1], Vector2(d[2], 78))
+		_boton_si.position = Vector2(x, 826)
+		_boton_si.pressed.connect(d[3])
+		placa.add_child(_boton_si)
 		x += float(d[2]) + PASO
 
 
 func _elegir_pestana(i: int, suena := true) -> void:
 	_pestana = i
+	var q: Array = _p[i]
 	if suena:
 		_suelto = 99.0
+		if q[6] == "melena":                              # la melena se mira de espaldas, que es como se lo ve jugando
+			_giro = 2.5
 	for h in _grilla.get_children():
 		_grilla.remove_child(h)
 		h.queue_free()
-	var clave: String = Razas.Vivo.RASGOS[i]
-	var lista: Array = _hay.get(clave, [])
-	var cols := 5 if i == 2 else 4
-	var filas := 2 if i == 2 else 3
+	var lista: Array = _hay[q[0]]
+	var cols: int = q[4]
+	var filas: int = maxi(q[5], ceili(lista.size() / float(cols)))
 	var celda := Vector2((DERECHA.size.x - (cols - 1) * PASO) / cols, (DERECHA.size.y - (filas - 1) * PASO) / filas)
-	if i == 2 and _minis.is_empty():
-		_armar_minis(lista.size(), Vector2i(int(celda.x) - 8, int(celda.y) - 48))
+	if q[3] == "foto" and not _fotos.has(q[0]):
+		_armar_fotos(q[0], lista.size(), celda)
 	for k in lista.size():
 		var m := Muestra.new()
-		m.clase = i
+		m.clase = q[3]
 		m.nombre = str(lista[k]["n"])
 		m.position = Vector2(k % cols, k / cols) * (celda + Vector2(PASO, PASO))
 		m.size = celda
-		m.fuente = casa._negrita
-		if i == 2:
-			m.dibujo = _minis[k].get_texture()
-		m.pressed.connect(func() -> void: elegir(i, k))
+		m.fuente = _negrita
+		if q[3] == "foto":
+			for f in _fotos[q[0]]:
+				if f[1] == k:
+					m.fotos.append((f[0] as SubViewport).get_texture())
+		m.pressed.connect(func() -> void: elegir(q[0], k))
 		_grilla.add_child(m)
 	_poner_al_dia()
 
 
-## Elige la opción n del rasgo i (el orden de Vivo.RASGOS).
-func elegir(i: int, n: int) -> void:
+## Elige la opción n de un rasgo (los nombres de Vivo.RASGOS).
+func elegir(rasgo: String, n: int) -> void:
+	var i: int = Razas.Vivo.RASGOS.find(rasgo)
 	Son.ef("ui_clic")
-	if tonos[i] == n:
+	if tonos[i] == n or _esperando:
 		return
 	tonos[i] = n
 	_pintar(true)
+	if rasgo == "nariz":                                  # que muestre las almohadillas
+		vivo.emocion("Saludo")
+	elif rasgo == "melena":
+		vivo.emocion("Se_peina")
+
+
+func opcion(rasgo: String) -> Dictionary:
+	var lista: Array = _hay.get(rasgo, [])
+	var n := int(tonos[Razas.Vivo.RASGOS.find(rasgo)])
+	return lista[n] if n < lista.size() else {}
 
 
 func _al_azar() -> void:
+	if _esperando:
+		return
 	var antes := tonos.duplicate()
 	while tonos == antes or _se_pierde():
-		for i in tonos.size():
-			tonos[i] = randi() % (_hay[Razas.Vivo.RASGOS[i]] as Array).size()
+		for q in _p:
+			var i: int = Razas.Vivo.RASGOS.find(q[0])
+			tonos[i] = randi() % (_hay[q[0]] as Array).size()
+			if i > 3 and randf() < 0.5:                   # los detalles, la mitad de las veces como vienen: con todo cambiado parece un disfraz
+				tonos[i] = 0
 	Son.ef("ui_punto")
 	_pintar(true)
 
 
 ## Rayas que casi no se distinguen del pelaje: al azar no salen (a mano, el que quiera).
 func _se_pierde() -> bool:
-	var a := _color(_hay["pelaje"][tonos[0]]["muestra"])
-	var b := _color(_hay["raya"][tonos[1]]["muestra"])
+	var a := _color(opcion("pelaje")["muestra"])
+	var b := _color(opcion("raya")["muestra"])
 	return absf(a.get_luminance() - b.get_luminance()) + 0.6 * absf(a.h - b.h) < 0.16
 
 
 func _el_de_siempre() -> void:
 	Son.ef("ui_clic")
-	tonos = [0, 0, 0, 0]
+	tonos = Razas.tonos_de(null)
+	_pintar(true)
+
+
+func _como_estaba() -> void:
+	Son.ef("ui_clic")
+	if _esperando:
+		return
+	tonos = _al_abrir.duplicate()
 	_pintar(true)
 
 
 func _terminar() -> void:
 	if _cerrando:
 		return
-	_cerrando = true
-	_descansa_el_mundo(false)
 	Son.ef("ui_confirmar")
 	listo.emit(tonos.duplicate())
+	cerrar(false)
+
+
+func _pagar() -> void:
+	if tonos != _al_abrir and oro >= precio and not _cerrando and not _esperando:
+		_esperando = true
+		_poner_al_dia()
+		paga.emit(tonos.duplicate())
+
+
+## La peluquería le contesta: ya cobró (se cierra) o no se pudo.
+func cobrado() -> void:
+	Son.ef("ui_confirmar")
+	cerrar(false)
+
+
+func no_alcanza(cuanto: int) -> void:
+	oro = cuanto
+	_esperando = false
+	Son.ef("ui_error")
+	_poner_al_dia()
+
+
+func no_se_pudo(por_que: String) -> void:
+	_esperando = false
+	Son.ef("ui_error")
+	_poner_al_dia()
+	_nota.text = por_que
+
+
+## En el juego, lo que se teclea es para esta pantalla: que no camine, ataque ni abra otro panel por detrás. Escape sale.
+func _input(e: InputEvent) -> void:
+	if precio > 0 and e is InputEventKey and not _cerrando:
+		if e.pressed and e.physical_keycode == KEY_ESCAPE:
+			cerrar()
+		get_viewport().set_input_as_handled()
+
+
+func cerrar(suena := true) -> void:
+	if _cerrando:
+		return
+	_cerrando = true
+	_descansa_el_mundo(false)
+	if suena:
+		Son.ef("ui_cerrar")
+	cerrada.emit()
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.14)
 	tw.tween_callback(queue_free)
@@ -376,35 +501,50 @@ func _pintar(brilla: bool) -> void:
 
 ## Las marcas de lo elegido, los nombres y las muestras que dependen de lo demás (las rayas se muestran sobre el pelaje que tiene puesto).
 func _poner_al_dia() -> void:
-	var lista: Array = _hay.get(Razas.Vivo.RASGOS[_pestana], [])
-	_que.text = QUE_ES[_pestana]
-	_cual.text = str(lista[tonos[_pestana]]["n"]) if tonos[_pestana] < lista.size() else ""
-	var pelo: Array = _hay["pelaje"][tonos[0]]["c"]
-	var raya: Array = _hay["raya"][tonos[1]]["c"]
-	var ojo: Array = _hay["ojo"][tonos[3]]["c"]
-	var liso: bool = str(_hay["dibujo"][tonos[2]]["n"]) == "Liso"
+	var q: Array = _p[_pestana]
+	var rasgo: String = q[0]
+	var lista: Array = _hay[rasgo]
+	var n := int(tonos[Razas.Vivo.RASGOS.find(rasgo)])
+	_que.text = q[2]
+	_cual.text = str(opcion(rasgo).get("n", ""))
+	var liso: bool = str(opcion("dibujo").get("n", "")) == "Liso"
+	var pelo: Array = _colores(opcion("pelaje")["c"], 1, 3)
+	var raya: Array = _colores(opcion("raya")["c"], 0, 3)
+	var ojo: Array = _colores(opcion("ojo")["c"], 0, 6, 1.0)
+	var piel: Array = opcion("pelaje")["c"].slice(10, 13)
 	for k in _grilla.get_child_count():
 		var m: Muestra = _grilla.get_child(k)
-		m.elegida = k == tonos[_pestana]
-		match _pestana:
-			0:
+		m.elegida = k == n
+		match rasgo:
+			"pelaje":
 				m.a = _colores(lista[k]["c"], 1, 3)
-				m.b = m.a if liso else _colores(raya, 0, 3)
-			1:
-				m.a = _colores(pelo, 1, 3)
+				m.b = m.a if liso else raya
+			"raya":
+				m.a = pelo
 				m.b = _colores(lista[k]["c"], 0, 3)
-			3:
+				m.anillos = true
+			"ojo":
 				m.a = _colores(lista[k]["c"], 0, 6, 1.0)
+			"nariz":
+				m.a = _colores(lista[k].get("c", piel), 0, 3)
 		m.queue_redraw()
 	for i in _botones.size():
 		var p: Pestana = _botones[i]
-		p.a = [_colores(pelo, 1, 3), _colores(pelo, 1, 3), [], _colores(ojo, 0, 6, 1.0)][i]
-		p.b = [_colores(pelo, 1, 3) if liso else _colores(raya, 0, 3), _colores(raya, 0, 3), [], []][i]
+		p.pelo = pelo
+		p.raya = pelo if liso and p.rasgo != "raya" else raya
+		p.ojo = ojo
+		p.nariz = _colores(opcion("nariz").get("c", piel) if _hay.has("nariz") else piel, 0, 3)
+		p.claro = _colores(opcion("pelaje")["c"], 6, 3)
 		p.activa = i == _pestana
-		p.vestir(casa)
-	_nota.text = "Con el modelo Liso no se ven las rayas: elige otro en «Modelo»." if _pestana == 1 and liso else ""
-	if _pestana == 2:
-		_sacar_minis()
+		p.vestir(self)
+	_nota.text = "Con el modelo Liso no se ven las rayas: elige otro en «Modelo»." if rasgo == "raya" and liso else ""
+	if precio > 0:
+		var cambia := tonos != _al_abrir
+		_boton_si.text = "Cambiar · %d de oro" % precio
+		_boton_si.disabled = not cambia or oro < precio or _esperando
+		_nota.text = "Tienes %d de oro%s" % [oro, ": te faltan %d" % (precio - oro) if oro < precio else ("" if cambia else ". Elige lo que quieras cambiar: todo junto cuesta %d" % precio)]
+	if q[3] == "foto":
+		_sacar_fotos(rasgo)
 
 
 static func _color(c: Array, k := 1.0) -> Color:
@@ -418,57 +558,129 @@ static func _colores(lista: Array, desde: int, cuantos: int, k := PARA_VER) -> A
 	return out
 
 
-# ------------------------------------------------------------------ las fotos de cada modelo de rayas, con los colores que lleva elegidos
+# ------------------------------------------------------------------ las fotos de cada opción, con los colores que lleva elegidos
 
-## Un solo gato y una cámara por modelo, todas en el mismo mundito: nueve gatos enteros serían mucho para un celular.
-func _armar_minis(cuantos: int, tam: Vector2i) -> void:
-	var mundo := World3D.new()
-	for k in cuantos:
-		var vp := SubViewport.new()
-		vp.world_3d = mundo
-		vp.transparent_bg = true
-		vp.msaa_3d = Viewport.MSAA_4X
-		vp.size = tam
-		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		add_child(vp)
-		var cam := Camera3D.new()
-		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		cam.size = MINI_VE.z
-		cam.position = Vector3(MINI_VE.x, MINI_VE.y, 8)
-		vp.add_child(cam)
-		_minis.append(vp)
-	_luces(_minis[0], false, -0.15)                      # más de frente: aquí no gira, y si no la cara queda en sombra
-	var p := Node3D.new()
-	p.rotation.y = MINI_GIRO
-	_minis[0].add_child(p)
-	var cuadros := Razas.cargar_modelos_equipo(raza, p, {}, null, sexo, {"ojos": cara["ojos"], "boca": cara["boca"], "tonos": tonos.duplicate()})
-	for i in cuadros.size():
-		cuadros[i].visible = i == 0
-	_mini = Razas.Vivo.de(cuadros)
+## Un solo gato y una cámara por foto, todas en el mismo mundito: nueve gatos enteros serían mucho para un celular.
+func _armar_fotos(rasgo: String, cuantas: int, celda: Vector2) -> void:
+	if _mundo_mini == null:
+		_mundo_mini = World3D.new()
+	var tomas: Array = TOMAS[rasgo]
+	var tam := Vector2i(int((celda.x - 8) / tomas.size()), int(celda.y - ROTULO - 6))
+	var lista := []
+	for k in cuantas:
+		for t: Array in tomas:
+			var vp := SubViewport.new()
+			vp.world_3d = _mundo_mini
+			vp.transparent_bg = true
+			vp.msaa_3d = Viewport.MSAA_4X
+			vp.size = tam
+			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			add_child(vp)
+			var ve: Vector3 = t[1]
+			var cam := Camera3D.new()
+			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+			cam.size = ve.z
+			cam.position = Vector3(ve.x, ve.y, 8)
+			vp.add_child(cam)
+			lista.append([vp, k, float(t[0])])
+	_fotos[rasgo] = lista
+	if _mini == null:
+		_luces(lista[0][0], false, -0.15)                  # más de frente que al grande: aquí no gira, y si no la cara queda en sombra
+		_pivote_mini = Node3D.new()
+		lista[0][0].add_child(_pivote_mini)
+		_mini = _gato(_pivote_mini)
 
 
-## Saca las fotos de a una por cuadro. Si mientras tanto cambian otro color, empieza de nuevo.
-func _sacar_minis() -> void:
+## Saca las fotos de a una por cuadro. Si mientras tanto cambian otra cosa, empieza de nuevo.
+func _sacar_fotos(rasgo: String) -> void:
 	_tanda += 1
 	var mia := _tanda
-	for k in _minis.size():
-		_mini.pintar([tonos[0], tonos[1], k, tonos[3]])
-		_minis[k].render_target_update_mode = SubViewport.UPDATE_ONCE
+	var i: int = Razas.Vivo.RASGOS.find(rasgo)
+	for f: Array in _fotos[rasgo]:
+		var t := tonos.duplicate()
+		t[i] = f[1]
+		_pivote_mini.rotation.y = f[2]
+		_mini.pintar(t)
+		(f[0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 		if not is_inside_tree() or mia != _tanda:
 			return
 	_mini.process_mode = Node.PROCESS_MODE_DISABLED       # ya tiene su pose: que no gaste
 
 
+# ------------------------------------------------------------------ letras y botones, los mismos de la entrada
+
+static func _caja(fondo: Color, borde: Color, grosor: int, radio: int) -> StyleBoxFlat:
+	var e := StyleBoxFlat.new()
+	e.bg_color = fondo
+	e.border_color = borde
+	e.set_border_width_all(grosor)
+	e.set_corner_radius_all(radio)
+	return e
+
+
+static func _etiqueta(t: String, tam: int) -> Label:
+	var l := Label.new()
+	l.text = t
+	var ls := LabelSettings.new()
+	ls.font_size = tam
+	ls.font_color = CREMA
+	ls.outline_size = maxi(4, tam / 8)
+	ls.outline_color = Color(0.12, 0.08, 0.1)
+	l.label_settings = ls
+	return l
+
+
+## hundido = 0 normal, 1 apretado (pierde el relieve de abajo y baja el texto).
+static func _estilo_boton(fondo: Color, hundido: int) -> StyleBoxFlat:
+	var e := _caja(fondo, fondo.darkened(0.38), 0, 16)
+	e.border_width_bottom = 2 if hundido else 7
+	e.border_width_top = 5 if hundido else 0
+	e.content_margin_left = 18
+	e.content_margin_right = 18
+	if hundido == 0:
+		e.shadow_color = Color(0, 0, 0, 0.3)
+		e.shadow_size = 6
+		e.shadow_offset = Vector2(0, 4)
+	return e
+
+
+static func _boton(t: String, tipo: String, tam: Vector2) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.size = tam
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_size_override("font_size", 28)
+	b.add_theme_font_override("font", _negrita)
+	var fondo: Color = {"dorado": Color(1.0, 0.72, 0.2), "azul": Color(0.24, 0.47, 0.86)}.get(tipo, Color(0.2, 0.18, 0.32))
+	var letra := Color(0.24, 0.12, 0.04) if tipo == "dorado" else (Color.WHITE if tipo == "azul" else CREMA)
+	b.add_theme_stylebox_override("normal", _estilo_boton(fondo, 0))
+	b.add_theme_stylebox_override("hover", _estilo_boton(fondo.lightened(0.12), 0))
+	b.add_theme_stylebox_override("pressed", _estilo_boton(fondo.darkened(0.08), 1))
+	b.add_theme_stylebox_override("disabled", _estilo_boton(fondo.darkened(0.45), 1))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for s in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(s, letra)
+	b.add_theme_color_override("font_disabled_color", Color(1.0, 0.93, 0.78, 0.72))
+	b.resized.connect(func() -> void: b.pivot_offset = b.size / 2.0)
+	var escalar := func(s: float) -> void:
+		b.create_tween().tween_property(b, "scale", Vector2.ONE * s, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	b.button_down.connect(func() -> void: escalar.call(0.96))
+	b.button_up.connect(func() -> void: escalar.call(1.0))
+	return b
+
+
 # ------------------------------------------------------------------ lo que se toca
 
-## Una opción: la cola del gato con sus colores, un par de ojos, o la foto del modelo de rayas. Abajo, su nombre.
+## Una opción: la cola del gato con sus colores, un par de ojos, su nariz con su pata, o fotos suyas. Abajo, el nombre.
 class Muestra extends Button:
-	var clase := 0
+	var clase := ""
 	var nombre := ""
 	var a := []
 	var b := []
-	var dibujo: Texture2D
+	var anillos := false
+	var fotos: Array[Texture2D] = []
 	var elegida := false
 	var fuente: Font
 
@@ -492,19 +704,61 @@ class Muestra extends Button:
 			caja.shadow_color = Color(DORADO, 0.28)
 			caja.shadow_size = 9
 		draw_style_box(caja, Rect2(Vector2.ZERO, size))
-		var baja := 2.0 if button_pressed or get_draw_mode() == DRAW_PRESSED else 0.0
-		var c := Vector2(size.x / 2.0, (size.y - 38.0) / 2.0 + 4.0 + baja)
-		if clase == 2:
-			if dibujo != null:
-				draw_texture_rect(dibujo, Rect2(4, 6 + baja, size.x - 8, size.y - 48), false)
-		elif clase == 3:
-			ojos(self, c, minf(size.x * 0.195, 37.0), a)
-		else:
-			cola(self, c + Vector2(4, -7), minf(size.x, size.y - 38.0) * 0.40, a, b, clase == 1)
+		var baja := 2.0 if get_draw_mode() == DRAW_PRESSED else 0.0
+		var alto := size.y - ROTULO
+		var c := Vector2(size.x / 2.0, alto / 2.0 + 6.0 + baja)
+		match clase:
+			"foto":
+				var w := (size.x - 8.0) / maxi(1, fotos.size())
+				for i in fotos.size():
+					draw_texture_rect(fotos[i], Rect2(4 + i * w, 6 + baja, w, alto - 6), false)
+					if i > 0:                                       # una rayita entre foto y foto
+						draw_line(Vector2(4 + i * w, 8 + baja), Vector2(4 + i * w, alto - 2), caja.bg_color, 5.0)
+			"ojos":
+				ojos(self, c, minf(size.x * 0.195, 37.0), a)
+			"hocico":
+				nariz(self, c + Vector2(-size.x * 0.21, 0), minf(size.x * 0.15, alto * 0.30), a)
+				huella(self, c + Vector2(size.x * 0.20, 4), minf(size.x * 0.17, alto * 0.34), a)
+			_:
+				cola(self, c + Vector2(4, -5), minf(size.x, alto) * 0.40, a, b, anillos)
 		var tam := 24
 		while tam > 17 and fuente.get_string_size(nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > size.x - 14:
 			tam -= 1
 		draw_string(fuente, Vector2(4, size.y - 14), nombre, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, tam, DORADO if elegida else Color(1.0, 0.95, 0.86))
+
+	static func _ovalo(c: Vector2, r: Vector2, giro := 0.0, n := 18) -> PackedVector2Array:
+		var p := PackedVector2Array()
+		for i in n:
+			p.append(c + Vector2(cos(TAU * i / n) * r.x, sin(TAU * i / n) * r.y).rotated(giro))
+		return p
+
+	## La pata por debajo: cuatro deditos y la almohadilla grande.
+	static func huella(q: CanvasItem, c: Vector2, r: float, t: Array) -> void:
+		if t.size() < 3:
+			return
+		for paso in 2:
+			var k := 1.0 if paso == 0 else 0.80
+			var col: Color = t[1] if paso == 0 else (t[0] as Color).lerp(t[1], 0.35)
+			var sube := Vector2(0, 0 if paso == 0 else -r * 0.045)
+			for d in [[-0.70, -0.20, -0.30], [-0.27, -0.66, -0.10], [0.27, -0.66, 0.10], [0.70, -0.20, 0.30]]:
+				q.draw_colored_polygon(_ovalo(c + Vector2(d[0], d[1]) * r + sube, Vector2(0.215, 0.30) * r * k, d[2]), col)
+			var p := PackedVector2Array()
+			for i in 30:
+				var g := TAU * i / 30.0
+				var x := cos(g)
+				var y := sin(g)
+				p.append(c + Vector2(0, 0.40) * r + sube + Vector2(x * (0.60 - 0.16 * maxf(0.0, -y)), y * 0.42 - 0.07 * cos(3.0 * g + PI) * maxf(0.0, y)) * r * k)
+			q.draw_colored_polygon(p, col)
+
+	## La nariz, de frente: un triángulo redondeado con sus dos hoyitos y el surco que baja a la boca.
+	static func nariz(q: CanvasItem, c: Vector2, r: float, t: Array) -> void:
+		if t.size() < 3:
+			return
+		q.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.07, 0.35) * r, c + Vector2(0.07, 0.35) * r, c + Vector2(0.05, 1.0) * r, c + Vector2(-0.05, 1.0) * r]), t[2])
+		q.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.98, -0.42) * r, c + Vector2(-0.62, -0.68) * r, c + Vector2(0.62, -0.68) * r, c + Vector2(0.98, -0.42) * r, c + Vector2(0.86, -0.08) * r, c + Vector2(0.20, 0.52) * r, c + Vector2(-0.20, 0.52) * r, c + Vector2(-0.86, -0.08) * r]), t[1])
+		q.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.80, -0.44) * r, c + Vector2(-0.52, -0.60) * r, c + Vector2(0.52, -0.60) * r, c + Vector2(0.80, -0.44) * r, c + Vector2(0.44, -0.18) * r, c + Vector2(-0.44, -0.18) * r]), t[0])
+		for lado in [-1, 1]:
+			q.draw_colored_polygon(_ovalo(c + Vector2(0.46 * lado, 0.02) * r, Vector2(0.20, 0.10) * r, 0.62 * lado, 12), (t[2] as Color).darkened(0.35))
 
 	## La cola del gato en chiquito, hecha de mechones que se tapan como las tejas: del color del pelaje, con la punta y (si anillos) los anillos del color de las rayas.
 	static func cola(q: CanvasItem, c: Vector2, r: float, pelo: Array, raya: Array, anillos: bool) -> void:
@@ -604,9 +858,12 @@ class Muestra extends Button:
 
 ## Una pestaña: su nombre y, en chiquito, lo que lleva elegido.
 class Pestana extends Button:
-	var clase := 0
-	var a := []
-	var b := []
+	var rasgo := ""
+	var pelo := []
+	var raya := []
+	var ojo := []
+	var nariz := []
+	var claro := []
 	var activa := false
 
 	func vestir(casa: Control) -> void:
@@ -623,12 +880,32 @@ class Pestana extends Button:
 
 	func _draw() -> void:
 		var c := Vector2(38, size.y / 2.0 - 4)
-		if clase == 3:
-			Muestra.ojos(self, c + Vector2(4, 0), 15.0, a)
-		elif clase == 2:                                  # tres rayas en punta
-			for i in 3:
-				var y := c.y - 15 + i * 14
-				var t := Color(0.24, 0.12, 0.04) if activa else DORADO
-				draw_colored_polygon(PackedVector2Array([Vector2(c.x - 19, y - 4), Vector2(c.x + 2, y - 6), Vector2(c.x + 21, y + 1), Vector2(c.x + 1, y + 3), Vector2(c.x - 19, y + 5)]), t)
-		else:
-			Muestra.cola(self, c, 27.0, a, b, clase == 1)
+		var tinta := Color(0.24, 0.12, 0.04) if activa else DORADO
+		match rasgo:
+			"ojo":
+				Muestra.ojos(self, c + Vector2(4, 0), 15.0, ojo)
+			"dibujo":                                     # tres rayas en punta
+				for i in 3:
+					var y := c.y - 14 + i * 14
+					draw_colored_polygon(PackedVector2Array([Vector2(c.x - 19, y - 4), Vector2(c.x + 2, y - 6), Vector2(c.x + 21, y + 1), Vector2(c.x + 1, y + 3), Vector2(c.x - 19, y + 5)]), tinta)
+			"claro":                                      # la pata, con su guante y los deditos marcados
+				if claro.size() == 3 and pelo.size() == 3:
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-11, -21), c + Vector2(11, -21), c + Vector2(13, 0), c + Vector2(-13, 0)]), pelo[1])
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-13, -3), c + Vector2(-8, -9), c + Vector2(-4, -3), c + Vector2(1, -10), c + Vector2(5, -3), c + Vector2(9, -8), c + Vector2(13, -3), c + Vector2(20, 8), c + Vector2(19, 17), c + Vector2(12, 21), c + Vector2(-12, 21), c + Vector2(-19, 17), c + Vector2(-20, 8)]), claro[0])
+					for x in [-8.0, 0.0, 8.0]:
+						draw_line(c + Vector2(x, 11), c + Vector2(x * 1.08, 21), (claro[2] as Color).darkened(0.35), 2.5)
+			"nariz":
+				Muestra.nariz(self, c + Vector2(0, 0), 19.0, nariz)
+			"marca":                                      # tres garras
+				for i in 3:
+					var o := c + Vector2(-13 + i * 13, 0)
+					draw_colored_polygon(PackedVector2Array([o + Vector2(7, -19), o + Vector2(5, -2), o + Vector2(-7, 19), o + Vector2(-1, -1)]), Color(0.66, 0.16, 0.20) if activa else Color(0.95, 0.48, 0.50))
+			"melena":                                     # una trencita, con un cabo del color de las rayas
+				if pelo.size() == 3 and raya.size() == 3:
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-4, 12), c + Vector2(4, 12), c + Vector2(9, 21), c + Vector2(3, 19), c + Vector2(0, 23), c + Vector2(-3, 19), c + Vector2(-9, 21)]), pelo[1])
+					for i in 6:
+						var lado := 1.0 if i % 2 else -1.0
+						draw_colored_polygon(Muestra._ovalo(c + Vector2(lado * 4.6, -18 + i * 5.4), Vector2(9.2, 5.0), -0.70 * lado, 12), raya[1] if i % 3 == 1 else pelo[0 if i % 2 else 1])
+					draw_rect(Rect2(c + Vector2(-5.5, 9), Vector2(11, 5)), raya[1])
+			_:
+				Muestra.cola(self, c, 27.0, pelo, raya, rasgo == "raya")

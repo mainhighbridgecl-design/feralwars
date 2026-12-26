@@ -1,6 +1,6 @@
 # Maine Coon, corazón de león
 
-Guerrero de los gatos, con mandoble. Es el personaje con el que se empieza a jugar. Estado al 25-dic-2026: terminado en `cuenta-b` y **apagado**, esperando el sí de Rober.
+Guerrero de los gatos, con mandoble. Es el personaje con el que se empieza a jugar. Estado al 25-dic-2026: en `main` y **prendido**, con el sí de Rober. Su compañera: [maine-coon-hembra.md](maine-coon-hembra.md).
 
 ## Quién es
 
@@ -51,6 +51,4 @@ En el juego: `juego3d/jugador/personaje_vivo.gd` y `estela_arma.gd`, `juego3d/ha
 
 ## Falta
 
-- El sí de Rober para prenderlo.
-- La hembra: hoy sigue de vóxeles.
 - Probarlo en un celular y con el servidor de verdad: en las notas no consta que se haya hecho.

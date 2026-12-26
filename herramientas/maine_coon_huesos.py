@@ -60,6 +60,10 @@ def extras(R):
         for n, ej in NU.items(): k = q*(1.0 if n[4] == 'A' else .75); poner(n, cae(.62) @ eje_giro(ej, math.radians(50*k)), e=1 + .16*max(0, k))
         for l, sg in (('D', 1), ('I', -1)): poner('Patilla' + l, cae(.50) @ eje_giro(uni(cruz(-Y1, V(sg, 0, -.4))), math.radians(44*q))); poner('PatillaB' + l, cae(.55 + .25*ab) @ eje_giro(uni(cruz(-Y1, V(sg, 0, .1))), math.radians(40*q + 26*ab)))
         poner('Copete', rx(math.radians(-22*q)), e=1 + .15*q)
+        # ---- las trenzas cuelgan: aunque agache la cabeza, la gire o se incline, buscan el suelo y el medio de la espalda
+        T_ = W['Torso']; T_ = lleva(T_ @ Y1, uni(mz(T_ @ Y1, R0 @ Y1, .75))) @ T_
+        for n in ('TrenzaE0', 'TrenzaD0', 'TrenzaI0'):
+            if n in P: A = W[e.padre[n]]; poner(n, A.T @ mezcla_giro(A, T_, .80 if n == 'TrenzaE0' else 1.0))
         # ---- las hombreras acompañan a medias al brazo; la rodillera, a la rodilla
         for l, sg in (('D', 1), ('I', -1)):
             d = W['Hombro' + l].T @ uni(pos['Antebrazo' + l] - pos['Brazo' + l]); el = math.degrees(math.asin(max(-1, min(1, d[1])))); az = math.degrees(math.atan2(d[2], abs(d[0]) + .25)); poner('Hombrera' + l, ry(math.radians(-sg*.30*az)) @ rz(sg*math.radians(max(-16, min(34, .45*(el + 48))))), p['homb'][:3] if l == 'D' else p['homb'][3:]); poner('Rodillera' + l, mezcla_giro(I3, o['Canilla' + l]['r'].T, .42))
@@ -124,5 +128,7 @@ def inercia(m, e, R):
     for i, hz in enumerate((3.9, 4.3, 4.0, 4.4, 3.8, 4.2)): N1.append((f'Faldon{i}', V(0, -.24, 0), hz, .34, 24, .3, .20, .02))
     N2 += [('Sardina', pu('Sardina'), 4.6, .22, 30, .3, .1, .02), ('Cascabel', V(0, -.050, 0), 0, 1.7, 100, .3, 1.0, .05)]
     C_ = [Cadena(e, [f'Cola{i}' for i in range(R.N_COLA)], R.JUNTAS[-1], hz=(4.7, 2.9), amortigua=.44, aire=.6, peso=.05, tope=.42, base=.55, choca=lambda W, pos: R.choques_cola(P, W, pos), suelo=[.12, .16, .19, .21, .22, .23, .23, .22, .20]), Cadena(e, ['Trenza0', 'Trenza1', 'Trenza2'], R.TRENZA[-1] + V(0, -.05, 0), hz=(4.6, 3.0), amortigua=.30, aire=.8, peso=.45, tope=.60, base=.55),
+          *[Cadena(e, [f'Trenza{l}{i}' for i in range(4)], R.TRENZA_L[-1]*V(sg, 1, 1) + V(0, -.12, 0), hz=(4.4, 2.8), amortigua=.42, aire=.6, peso=.60, tope=.55, base=.50, choca=lambda W, pos: R.choques_trenza(P, W, pos, False)) for l, sg in (('D', 1), ('I', -1))],
+          Cadena(e, [f'TrenzaE{i}' for i in range(5)], R.TRENZA_E[-1] + V(0, -.16, 0), hz=(4.0, 2.3), amortigua=.34, aire=.7, peso=.55, tope=.80, base=.55, choca=lambda W, pos: R.choques_trenza(P, W, pos, True), suelo=.07),
           Cadena(e, ['NudoA0', 'NudoA1'], pu('NudoA') + P['NudoA'], hz=(4.4, 3.1), amortigua=.28, aire=1.4, peso=.40, tope=.60, base=.60), Cadena(e, ['NudoB0', 'NudoB1'], pu('NudoB') + P['NudoB'], hz=(4.8, 3.4), amortigua=.28, aire=1.4, peso=.40, tope=.60, base=.60)]
     return Inercia(e, [N1, N2], C_, [Mantita(e, R)])
