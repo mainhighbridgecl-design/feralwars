@@ -114,7 +114,7 @@ func _ready() -> void:
 	juego.jugador.poner_raza(RAZA, "hembra", {})
 	p.atender()
 	await espera(2)
-	revisar(p._pantalla == null and not juego.jugador.control_externo, "a la que todavía es de cubitos le dice que no, y sigue jugando")
+	revisar(p._pantalla == null and not juego.jugador.control_externo, "a la hembra, que todavía no trae rasgos para elegir, le dice que no, y sigue jugando")
 	juego.jugador.poner_raza(RAZA, "macho", {"ojos": 2, "boca": 1, "tonos": [3, 0, 0, 0]})
 	juego.jugador.poner_equipo({})
 	juego.jugador.ko = true

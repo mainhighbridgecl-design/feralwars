@@ -46,11 +46,13 @@ LEJOS_MINIJEFE = 6      # celdas entre un minijefe de montura y cualquier otro m
 SUELTOS = [("cangrejo_gigante", 577.5, 269.5), ("cangrejo_gigante", 2125.5, 499.5),
            # dos Halcones Piloto cuidan el campamento de cada Lince Comando (los buscó pruebas/campamento_soldados.tscn con LUGARES=1)
            ("halcon_piloto", 312.5, 436.5), ("halcon_piloto", 307.5, 430.5), ("halcon_piloto", 2182.5, 542.5), ("halcon_piloto", 2180.5, 548.5),
+           # y un Bisonte Blindado, donde tiene espacio para correr (los buscó pruebas/bisonte_campamento.tscn con LUGARES=1)
+           ("bisonte_blindado", 315.5, 431.5), ("bisonte_blindado", 2178.5, 555.5),
            # una Hiena Punk en cada fortaleza, en terreno parejo y lejos de los jefes (los buscó pruebas/hiena_punk.tscn con LUGARES=1 MUNDO=1)
            ("hiena_punk", 456.5, 164.5), ("hiena_punk", 1800.5, 324.5),
            # dos claros de la Selva Esmeralda para el Tigre Muay Thai, uno al norte y otro al sur (los buscó pruebas/tigre_muay_thai.tscn con LUGARES=1 MUNDO=1)
            ("tigre_muay_thai", 916.5, 235.5), ("tigre_muay_thai", 909.5, 617.5)]
-SOLO_SUELTOS = {"halcon_piloto"}         # comunes que viven solo donde se los puso: el sorteo no los reparte por su zona
+SOLO_SUELTOS = {"halcon_piloto", "bisonte_blindado"}         # comunes que viven solo donde se los puso: el sorteo no los reparte por su zona
 
 
 def _generador():

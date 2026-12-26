@@ -49,3 +49,9 @@ Sirve para mostrar un arreglo del modelo o de la animación.
 - Para comparar el modelo nuevo con el de antes en fotos fijas: `tonos.gd` con `"modelo": "res://_prueba/antes"` (ahí van el modelo.glb y el datos.json viejos).
 
 Las carpetas `casa_*` que usa cada Godot pesan 110 MB: dos alcanzan (`CASA=0` y `CASA=1`). Una por escena llenó el disco.
+
+## La hembra (25-dic-2026)
+
+`escenas_hembra.py` escribe sus guiones (h_* para filmar, f_* para fotos), `monta_hembra.py ataques|vida salida.mp4` une los dos videos y `lamina_hembra.py quien|ataques|siente salida.jpg` arma las tres láminas. En el juego está apagada: `peli.gd` la prende solo si el guion dice `"sexo": "hembra"` o `"hembras": true`. Cuatro colas a la vez con `HILOS=1` rinden unos 4 cuadros por segundo en 4 núcleos.
+
+Para que las fotos de espaldas no salgan oscuras: en la plaza, a la hora 0,15, el sol viene de atrás de la cámara cuando ella mira hacia +z (`"mira": 0`).

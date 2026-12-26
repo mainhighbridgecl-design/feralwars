@@ -6,7 +6,7 @@ partículas: las pone bisonte_video.py, que lee de estas piezas dónde y cuándo
 Un color, un estado, igual que con el Zorrillo Granadero (las señales sobre el que recibe son las mismas): rojo embiste y provoca, naranjo derriba,
 amarillo aturde y devuelve, celeste protege y eleva, coral enreda.
 """
-import math
+import math, os
 import numpy as np
 from prismas import *
 from escultura import *
@@ -18,7 +18,8 @@ from zorrillo_fx import onda, elevado, enredado, empujado, lagrimas, sudor, rubo
 import bisonte as B
 from bisonte import R0, R1, R2, R3, EC, cara_, HC, letras, rgb, mz, EW, EH, esc_p, pezuna, S1, S2
 
-GY = 50          # al bisonte se lo filma desde su derecha: el escudo va en la zurda y taparía la cara
+JUEGO = os.environ.get('BISONTE_JUEGO') == '1'          # lo prende bisonte_juego.py: la versión que se mete al juego
+GY = 0 if JUEGO else 50          # al bisonte se lo filma desde su derecha (el escudo va en la zurda y taparía la cara); en el juego, el jugador lo tiene de frente
 def _derecha(f):
     # las señales del zorrillo miran a su cámara (-50); aquí, a la del bisonte
     def g(*a, **k):
@@ -158,3 +159,12 @@ def hojas(t, t0, p, n=(0, 8), dur=1.2, r=.5):
         u = (t - t0)/(dur*(.8 + .05*j))
         if 0 <= u < 1: a = j*2.4; o[f'FxHoja{i}'] = dict(p=np.asarray(p, float) + V(math.cos(a)*r*u**.6, .35*math.sin(math.pi*u*.9)*(1 - .4*u) - .10*u, math.sin(a)*r*u**.6), g=(200*u + 50*j, 140*j, 260*u), s=1.1*min(1, (1 - u)/.15))
     return o
+
+# ------------------------------------------------------------------------------ la versión para jugar
+if JUEGO:          # los avisos del piso, los estados del que recibe y lo que marca un golpe los pone el juego, cuando le consta que pegó
+    _nada = lambda *a, **k: {}
+    _giros = aturdido
+    def aturdido(t, t0, t1, en='o:Cabeza', *a, **k): return {} if en.startswith('o:') else _giros(t, t0, t1, en, *a, **k)
+    marca = franja = linea = zona = impacto = elevado = enredado = empujado = cegado = debilitado = asustado = frenado = provocado = grieta = _nada
+    pega_ = da_ = _nada
+else: pega_, da_ = palabra_, onda          # la palabra y la onda de un golpe que alcanzó a alguien

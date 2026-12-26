@@ -5817,6 +5817,16 @@
    "z": 324.5
   },
   {
+   "tipo": "bisonte_blindado",
+   "x": 315.5,
+   "z": 431.5
+  },
+  {
+   "tipo": "bisonte_blindado",
+   "x": 2178.5,
+   "z": 555.5
+  },
+  {
    "tipo": "tigre_muay_thai",
    "x": 916.5,
    "z": 235.5

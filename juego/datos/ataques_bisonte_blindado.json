@@ -1,445 +1,25 @@
 {
- "aviso": "Propuesta: los números los decide wAr. El juego no lee este archivo. Nivel, rango y lugar están sin decidir.",
- "falta": [
-  "cubre con aliados: el Muro protege a los monstruos que están detrás suyo (reciben 60 % menos durante 6 s); hoy nadie protege a otro",
-  "provocado sobre el jugador: mientras dura el Bramido solo puede tener de blanco al bisonte; hoy ese estado no existe para jugadores",
-  "atraido desde lejos: el estado ya existe; falta probar que el Lazo de lana arrastre desde 8 bloques y que el lazo dibujado se estire hasta el jugador",
-  "deja en franja: la grieta del Rompesuelo frena a lo largo de una línea, no en un círculo",
-  "choca: si la Embestida no encuentra a nadie y da con un muro o un árbol, juega Se_estrella y queda 2 s abierto",
-  "lleva: la Topadora empuja al jugador con el escudo mientras corre",
-  "vuelta de Bolita: la Bola Bolita pega también cuando regresa",
-  "devuelve: rebota el golpe solo si se lo dieron por delante mientras el escudo brilla",
-  "reapunta con corrida: las tres pasadas de la Estampida cruzan la zona de lado a lado",
-  "cuando=aliados: Muro y Bramido salen solo si hay otro monstruo cerca"
- ],
- "tabla": [
-  {
-   "clip": "Escudazo",
-   "nombre": "Escudazo",
-   "danio": 0.8,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 1.9,
-   "radio": 0.9,
-   "aviso": 0.8,
-   "espera": 2.0,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "empujado",
-     "dura": 0,
-     "valor": 1
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "un paso atrás",
-   "sirve": "El ataque básico: te separa de los que protege."
-  },
-  {
-   "clip": "Cabezazo",
-   "nombre": "Cabezazo",
-   "danio": 0.9,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 1.7,
-   "radio": 0.8,
-   "aviso": 0.85,
-   "espera": 7,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "aturdido",
-     "dura": 0.5,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "retrocede cuando echa la cabeza atrás",
-   "sirve": "Castiga al que se queda pegado al escudo."
-  },
-  {
-   "clip": "Embestida",
-   "nombre": "Embestida",
-   "danio": 1.6,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 9,
-   "radio": 0.9,
-   "aviso": 1.4,
-   "espera": 12,
-   "zona": 0,
-   "abre": 2.0,
-   "estados": [
-    {
-     "estado": "aturdido",
-     "dura": 1.2,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "faro rojo: hazte a un lado. Si choca, el mareado es él",
-   "sirve": "Su firma. Si no te encuentra, se estrella y queda abierto."
-  },
-  {
-   "clip": "Cornada_al_cielo",
-   "nombre": "Cornada al cielo",
-   "danio": 0.6,
-   "extra": 0.5,
-   "golpes": 1,
-   "alcance": 1.8,
-   "radio": 0.9,
-   "aviso": 0.95,
-   "espera": 13,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "elevado",
-     "dura": 1.0,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "aléjate cuando baja los cuernos",
-   "sirve": "Te manda a volar. Es el único que eleva."
-  },
-  {
-   "clip": "Topadora",
-   "nombre": "Topadora",
-   "danio": 0.25,
-   "extra": 0,
-   "golpes": 4,
-   "alcance": 5,
-   "radio": 0.9,
-   "aviso": 1.0,
-   "espera": 14,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "empujado",
-     "dura": 0,
-     "valor": 4
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal por un costado",
-   "sirve": "Te barre con el escudo hasta sacarte de la zona."
-  },
-  {
-   "clip": "Barrido",
-   "nombre": "Barrido de escudo",
-   "danio": 0.8,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 2.6,
-   "radio": 2.4,
-   "aviso": 1.3,
-   "espera": 9,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "empujado",
-     "dura": 0,
-     "valor": 2.5
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal del círculo",
-   "sirve": "Para cuando lo rodean varios."
-  },
-  {
-   "clip": "Pisoton",
-   "nombre": "Pisotón",
-   "danio": 0.9,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 2.8,
-   "radio": 2.8,
-   "aviso": 1.45,
-   "espera": 11,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "derribado",
-     "dura": 0.6,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal del círculo o salta",
-   "sirve": "Hace temblar todo a su alrededor."
-  },
-  {
-   "clip": "Rompesuelo",
-   "nombre": "Rompesuelo",
-   "danio": 1.3,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 7,
-   "radio": 0.8,
-   "aviso": 1.2,
-   "espera": 13,
-   "zona": 4,
-   "abre": 0.8,
-   "estados": [
-    {
-     "estado": "frenado",
-     "dura": 2.5,
-     "valor": 45
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal de la línea",
-   "sirve": "Parte el piso: la grieta te frena si la pisas."
-  },
-  {
-   "clip": "Planchazo",
-   "nombre": "Planchazo",
-   "danio": 1.7,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 4,
-   "radio": 1.8,
-   "aviso": 1.3,
-   "espera": 18,
-   "zona": 0,
-   "abre": 2.4,
-   "estados": [
-    {
-     "estado": "derribado",
-     "dura": 1.0,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "corre: cae donde estabas",
-   "sirve": "El golpe más fuerte. Después le cuesta pararse: pégale."
-  },
-  {
-   "clip": "Lazo_de_lana",
-   "nombre": "Lazo de lana",
-   "danio": 0.3,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 8,
-   "radio": 0.7,
-   "aviso": 1.0,
-   "espera": 15,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "atraido",
-     "dura": 0,
-     "valor": 5
-    },
-    {
-     "estado": "enredado",
-     "dura": 0.9,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "muévete de lado",
-   "sirve": "Te laza y te trae: no lo puedes ignorar desde lejos."
-  },
-  {
-   "clip": "Abrazo_blindado",
-   "nombre": "Abrazo blindado",
-   "danio": 0.3,
-   "extra": 0,
-   "golpes": 3,
-   "alcance": 1.8,
-   "radio": 0.9,
-   "aviso": 0.95,
-   "espera": 17,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "enredado",
-     "dura": 1.3,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "aléjate cuando abre los brazos",
-   "sirve": "Te aprieta tres veces. Después pide perdón."
-  },
-  {
-   "clip": "Bola_Bolita",
-   "nombre": "Bola Bolita",
-   "danio": 0.6,
-   "extra": 0.3,
-   "golpes": 1,
-   "alcance": 10,
-   "radio": 0.8,
-   "aviso": 0.9,
-   "espera": 8,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "frenado",
-     "dura": 2,
-     "valor": 35
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "un paso al lado, y ojo cuando vuelve",
-   "sirve": "Su ataque a distancia: Bolita va, te pega y vuelve."
-  },
-  {
-   "clip": "Resoplido",
-   "nombre": "Resoplido",
-   "danio": 0.3,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 4,
-   "radio": 1.4,
-   "aviso": 1.1,
-   "espera": 10,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "cegado",
-     "dura": 2.5,
-     "valor": 40
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "ponte a su espalda",
-   "sirve": "Una nube de vapor: tus golpes fallan más."
-  },
-  {
-   "clip": "Bramido",
-   "nombre": "Bramido",
-   "danio": 0.2,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 6,
-   "radio": 3.6,
-   "aviso": 1.7,
-   "espera": 20,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "provocado",
-     "dura": 3,
-     "valor": 0
-    },
-    {
-     "estado": "debilitado",
-     "dura": 3,
-     "valor": 25
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "aléjate cuando toma aire",
-   "sirve": "Tres segundos en que solo le puedes pegar a él."
-  },
-  {
-   "clip": "Trineo",
-   "nombre": "Trineo",
-   "danio": 1.1,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 8,
-   "radio": 0.9,
-   "aviso": 1.2,
-   "espera": 14,
-   "zona": 0,
-   "abre": 1.0,
-   "estados": [
-    {
-     "estado": "derribado",
-     "dura": 0.7,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "hazte a un lado",
-   "sirve": "Se tira de guata sobre el escudo y te arrolla."
-  },
-  {
-   "clip": "Muro",
-   "nombre": "Muro",
-   "danio": 0,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 0,
-   "radio": 0,
-   "aviso": 1.0,
-   "espera": 20,
-   "zona": 6,
-   "abre": 0,
-   "estados": [],
-   "vida": 1.0,
-   "esquiva": "rodéalo: detrás no hay escudo",
-   "sirve": "Los que están detrás reciben 60 % menos durante 6 s."
-  },
-  {
-   "clip": "Devuelve_el_golpe",
-   "nombre": "Devuelve el golpe",
-   "danio": 1.0,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 2.2,
-   "radio": 0.9,
-   "aviso": 0.8,
-   "espera": 12,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "aturdido",
-     "dura": 0.8,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "no le pegues mientras el escudo brilla",
-   "sirve": "Si le pegas por delante, te lo devuelve."
-  },
-  {
-   "clip": "Estampida",
-   "nombre": "Estampida",
-   "danio": 1.1,
-   "extra": 0,
-   "golpes": 3,
-   "alcance": 12,
-   "radio": 1.0,
-   "aviso": 1.8,
-   "espera": 40,
-   "zona": 0,
-   "abre": 3.0,
-   "estados": [
-    {
-     "estado": "empujado",
-     "dura": 0,
-     "valor": 1
-    },
-    {
-     "estado": "derribado",
-     "dura": 0.8,
-     "valor": 0
-    }
-   ],
-   "vida": 0.3,
-   "esquiva": "tres pasadas, tres esquivas; al final queda sin aire",
-   "sirve": "Con poca vida pasa tres veces: las dos primeras empujan y la última derriba."
-  }
- ],
- "tecnicas": {
+ "bisonte_blindado": {
   "nombre": "Bisonte Blindado",
-  "ficha": null,
+  "ficha": {
+   "nivel": 12,
+   "rango": "normal",
+   "velocidad": 2.5,
+   "alto": 2.5,
+   "radio": 0.8,
+   "alcance": 2.0,
+   "id": "bisonte_blindado",
+   "nombre": "Bisonte Blindado",
+   "agresivo": true,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "escala": 1.35,
+   "kit": "bisonte_blindado",
+   "impulso": 14.0,
+   "vida": 960,
+   "ataque": 82,
+   "exp": 250
+  },
   "raiz": "Bisonte",
   "camina": 0.65,
   "corre": 2.3,
@@ -480,16 +60,12 @@
    "Abrazo_blindado",
    "Aturdido",
    "Barrido",
-   "Bloqueo",
    "Bola_Bolita",
    "Bramido",
    "Bufanda_para_Bolita",
-   "Cabezazo",
    "Casi_la_pisa",
    "Cornada_al_cielo",
-   "Derrotado",
    "Devuelve_el_golpe",
-   "Duerme",
    "Embestida",
    "Escudazo",
    "Espejo",
@@ -504,17 +80,14 @@
    "Muro",
    "Pisoton",
    "Planchazo",
-   "Resoplido",
    "Revolcon",
    "Rompesuelo",
-   "Saludo",
    "Se_esconde",
    "Se_estrella",
    "Se_rasca",
    "Te_vio",
    "Teje",
    "Toma_mate",
-   "Topadora",
    "Trineo",
    "Victoria"
   ],
@@ -578,7 +151,7 @@
     "nombre": "Cabezazo",
     "golpes": [
      {
-      "t": 0.86,
+      "t": 0.85,
       "mult": 0.9,
       "forma": "zona",
       "r": 0.8,
@@ -596,28 +169,28 @@
     "hasta": 1.8,
     "peso": 2.4,
     "espera": 7,
-    "corta": 1.9,
+    "corta": 1.89,
     "esquiva": "Retrocede cuando echa la cabeza atrás.",
     "vida": 1.0,
     "entra": 0.6,
     "ritmos": [
      [
       0.0,
-      1.014
+      1.0
      ],
      [
-      0.74,
+      0.73,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.115,
+      "t": 0.113,
       "golpe": 0,
       "s": 0.74,
       "va": [
-       0.115,
-       0.82
+       0.113,
+       0.81
       ]
      }
     ],
@@ -631,9 +204,9 @@
     "nombre": "Embestida",
     "golpes": [
      {
-      "t": 2.02,
+      "t": 1.4,
       "mult": 1.6,
-      "forma": "zona",
+      "forma": "franja",
       "r": 0.9,
       "estados": [
        {
@@ -641,51 +214,311 @@
         "s": 1.2,
         "valor": 0
        }
+      ],
+      "largo": 1.0,
+      "ancho": 0.95,
+      "arrolla": [
+       1.36,
+       2.54
       ]
      }
     ],
     "z": 4.1,
     "de": 3.0,
-    "hasta": 9,
+    "hasta": 8.0,
     "peso": 4,
     "espera": 12,
-    "corta": 4.2,
+    "corta": 4.14,
     "esquiva": "Faro rojo: hazte a un lado. Si choca, el mareado es él.",
     "vida": 1.0,
-    "entra": 1.2,
-    "choca": {
-     "s": 2.0,
-     "clip": "Se_estrella",
-     "desde": 1.42
-    },
+    "entra": 0,
+    "abierto": [
+     2.06,
+     4.06
+    ],
+    "ruta": [
+     {
+      "desde": 1.36,
+      "hasta": 2.58,
+      "mas": 2.2,
+      "k": [
+       0.75,
+       1.6
+      ],
+      "choca": 1,
+      "z": [
+       [
+        1.36,
+        0.0
+       ],
+       [
+        1.383,
+        0.002
+       ],
+       [
+        1.417,
+        0.015
+       ],
+       [
+        1.433,
+        0.071
+       ],
+       [
+        1.45,
+        0.071
+       ],
+       [
+        1.467,
+        0.192
+       ],
+       [
+        1.483,
+        0.192
+       ],
+       [
+        1.5,
+        0.395
+       ],
+       [
+        1.517,
+        0.395
+       ],
+       [
+        1.533,
+        0.634
+       ],
+       [
+        1.55,
+        0.634
+       ],
+       [
+        1.567,
+        0.854
+       ],
+       [
+        1.583,
+        0.854
+       ],
+       [
+        1.6,
+        1.073
+       ],
+       [
+        1.617,
+        1.073
+       ],
+       [
+        1.633,
+        1.293
+       ],
+       [
+        1.65,
+        1.293
+       ],
+       [
+        1.667,
+        1.513
+       ],
+       [
+        1.683,
+        1.513
+       ],
+       [
+        1.7,
+        1.732
+       ],
+       [
+        1.717,
+        1.732
+       ],
+       [
+        1.733,
+        1.952
+       ],
+       [
+        1.75,
+        1.952
+       ],
+       [
+        1.767,
+        2.172
+       ],
+       [
+        1.783,
+        2.172
+       ],
+       [
+        1.8,
+        2.391
+       ],
+       [
+        1.817,
+        2.391
+       ],
+       [
+        1.833,
+        2.611
+       ],
+       [
+        1.85,
+        2.611
+       ],
+       [
+        1.867,
+        2.831
+       ],
+       [
+        1.883,
+        2.831
+       ],
+       [
+        1.9,
+        3.05
+       ],
+       [
+        1.917,
+        3.05
+       ],
+       [
+        1.933,
+        3.27
+       ],
+       [
+        1.95,
+        3.27
+       ],
+       [
+        1.967,
+        3.477
+       ],
+       [
+        1.983,
+        3.477
+       ],
+       [
+        2.0,
+        3.65
+       ],
+       [
+        2.017,
+        3.65
+       ],
+       [
+        2.033,
+        3.804
+       ],
+       [
+        2.05,
+        3.804
+       ],
+       [
+        2.067,
+        3.94
+       ],
+       [
+        2.083,
+        3.94
+       ],
+       [
+        2.1,
+        4.058
+       ],
+       [
+        2.117,
+        4.058
+       ],
+       [
+        2.133,
+        4.16
+       ],
+       [
+        2.15,
+        4.16
+       ],
+       [
+        2.167,
+        4.246
+       ],
+       [
+        2.183,
+        4.246
+       ],
+       [
+        2.2,
+        4.318
+       ],
+       [
+        2.217,
+        4.318
+       ],
+       [
+        2.233,
+        4.378
+       ],
+       [
+        2.25,
+        4.378
+       ],
+       [
+        2.267,
+        4.425
+       ],
+       [
+        2.283,
+        4.425
+       ],
+       [
+        2.3,
+        4.462
+       ],
+       [
+        2.4,
+        4.522
+       ],
+       [
+        2.5,
+        4.532
+       ],
+       [
+        2.58,
+        4.526
+       ]
+      ],
+      "largo": 6.11,
+      "fija": 0.613
+     }
+    ],
     "ritmos": [
      [
       0.0,
-      1.484
-     ],
-     [
-      1.9,
       1.0
      ],
      [
-      1.92,
+      1.28,
+      1.0
+     ],
+     [
+      1.46,
+      0.85
+     ],
+     [
+      2.64,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.935,
+      "t": 0.613,
       "golpe": 0,
-      "s": 0.77,
+      "s": 0.79,
       "va": [
-       1.42,
-       2.02
-      ],
-      "sigue": 1
+       0.613,
+       1.36
+      ]
      }
     ],
     "aviso": 1.4,
-    "dura": 3.58,
+    "dura": 4.35,
     "sin_mando": 1.2,
     "total": 1.6
    },
@@ -694,7 +527,7 @@
     "nombre": "Cornada al cielo",
     "golpes": [
      {
-      "t": 0.98,
+      "t": 0.95,
       "mult": 0.6,
       "forma": "zona",
       "r": 0.9,
@@ -707,7 +540,7 @@
       ]
      },
      {
-      "t": 2.3,
+      "t": 2.27,
       "mult": 0.5,
       "forma": "zona",
       "r": 1.0,
@@ -720,28 +553,28 @@
     "hasta": 1.9,
     "peso": 2.6,
     "espera": 13,
-    "corta": 3.4,
+    "corta": 3.37,
     "esquiva": "Aléjate cuando baja los cuernos.",
     "vida": 1.0,
     "entra": 0.5,
     "ritmos": [
      [
       0.0,
-      1.036
+      1.0
      ],
      [
-      0.86,
+      0.83,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.187,
+      "t": 0.18,
       "golpe": 0,
       "s": 0.77,
       "va": [
-       0.187,
-       0.94
+       0.18,
+       0.91
       ]
      }
     ],
@@ -755,10 +588,10 @@
     "nombre": "Topadora",
     "golpes": [
      {
-      "t": 1.02,
+      "t": 1.0,
       "mult": 0.25,
       "forma": "zona",
-      "r": 0.9,
+      "r": 1.0,
       "estados": [
        {
         "tipo": "empujado",
@@ -766,13 +599,13 @@
         "valor": 1.0
        }
       ],
-      "salta": 1
+      "cuerpo": 0.95
      },
      {
-      "t": 1.32,
+      "t": 1.3,
       "mult": 0.25,
       "forma": "zona",
-      "r": 1.1,
+      "r": 1.0,
       "estados": [
        {
         "tipo": "empujado",
@@ -780,13 +613,13 @@
         "valor": 1.0
        }
       ],
-      "si": 0
+      "cuerpo": 0.95
      },
      {
-      "t": 1.62,
+      "t": 1.6,
       "mult": 0.25,
       "forma": "zona",
-      "r": 1.1,
+      "r": 1.0,
       "estados": [
        {
         "tipo": "empujado",
@@ -794,13 +627,13 @@
         "valor": 1.0
        }
       ],
-      "si": 0
+      "cuerpo": 0.95
      },
      {
-      "t": 1.92,
+      "t": 1.9,
       "mult": 0.25,
       "forma": "zona",
-      "r": 1.1,
+      "r": 1.0,
       "estados": [
        {
         "tipo": "empujado",
@@ -808,40 +641,350 @@
         "valor": 1.0
        }
       ],
-      "si": 0
+      "cuerpo": 0.95
      }
     ],
     "z": 1.6,
     "de": 0,
-    "hasta": 3.0,
+    "hasta": 2.8,
     "peso": 2.4,
     "espera": 14,
-    "corta": 2.9,
+    "corta": 2.88,
     "esquiva": "Sal por un costado.",
     "vida": 1.0,
-    "entra": 0.8,
-    "lleva": [
-     1.02,
-     1.92
+    "entra": 0,
+    "ruta": [
+     {
+      "desde": 0.78,
+      "hasta": 2.12,
+      "k": [
+       1.0,
+       1.0
+      ],
+      "z": [
+       [
+        0.78,
+        0.0
+       ],
+       [
+        0.817,
+        0.007
+       ],
+       [
+        0.833,
+        0.041
+       ],
+       [
+        0.85,
+        0.041
+       ],
+       [
+        0.867,
+        0.118
+       ],
+       [
+        0.883,
+        0.118
+       ],
+       [
+        0.9,
+        0.25
+       ],
+       [
+        0.917,
+        0.25
+       ],
+       [
+        0.933,
+        0.447
+       ],
+       [
+        0.95,
+        0.447
+       ],
+       [
+        0.967,
+        0.718
+       ],
+       [
+        0.983,
+        0.718
+       ],
+       [
+        1.0,
+        0.921
+       ],
+       [
+        1.05,
+        0.936
+       ],
+       [
+        1.067,
+        0.965
+       ],
+       [
+        1.083,
+        0.965
+       ],
+       [
+        1.1,
+        1.009
+       ],
+       [
+        1.117,
+        1.009
+       ],
+       [
+        1.133,
+        1.066
+       ],
+       [
+        1.15,
+        1.066
+       ],
+       [
+        1.167,
+        1.135
+       ],
+       [
+        1.183,
+        1.135
+       ],
+       [
+        1.2,
+        1.215
+       ],
+       [
+        1.217,
+        1.215
+       ],
+       [
+        1.233,
+        1.305
+       ],
+       [
+        1.25,
+        1.305
+       ],
+       [
+        1.267,
+        1.404
+       ],
+       [
+        1.283,
+        1.404
+       ],
+       [
+        1.3,
+        1.512
+       ],
+       [
+        1.317,
+        1.512
+       ],
+       [
+        1.333,
+        1.626
+       ],
+       [
+        1.35,
+        1.626
+       ],
+       [
+        1.367,
+        1.747
+       ],
+       [
+        1.383,
+        1.747
+       ],
+       [
+        1.4,
+        1.872
+       ],
+       [
+        1.417,
+        1.872
+       ],
+       [
+        1.433,
+        2.002
+       ],
+       [
+        1.45,
+        2.002
+       ],
+       [
+        1.467,
+        2.135
+       ],
+       [
+        1.483,
+        2.135
+       ],
+       [
+        1.5,
+        2.27
+       ],
+       [
+        1.517,
+        2.27
+       ],
+       [
+        1.533,
+        2.406
+       ],
+       [
+        1.55,
+        2.406
+       ],
+       [
+        1.567,
+        2.543
+       ],
+       [
+        1.583,
+        2.543
+       ],
+       [
+        1.6,
+        2.678
+       ],
+       [
+        1.617,
+        2.678
+       ],
+       [
+        1.633,
+        2.811
+       ],
+       [
+        1.65,
+        2.811
+       ],
+       [
+        1.667,
+        2.942
+       ],
+       [
+        1.683,
+        2.942
+       ],
+       [
+        1.7,
+        3.069
+       ],
+       [
+        1.717,
+        3.069
+       ],
+       [
+        1.733,
+        3.19
+       ],
+       [
+        1.75,
+        3.19
+       ],
+       [
+        1.767,
+        3.306
+       ],
+       [
+        1.783,
+        3.306
+       ],
+       [
+        1.8,
+        3.415
+       ],
+       [
+        1.817,
+        3.415
+       ],
+       [
+        1.833,
+        3.516
+       ],
+       [
+        1.85,
+        3.516
+       ],
+       [
+        1.867,
+        3.608
+       ],
+       [
+        1.883,
+        3.608
+       ],
+       [
+        1.9,
+        3.69
+       ],
+       [
+        1.917,
+        3.69
+       ],
+       [
+        1.933,
+        3.761
+       ],
+       [
+        1.95,
+        3.761
+       ],
+       [
+        1.967,
+        3.821
+       ],
+       [
+        1.983,
+        3.821
+       ],
+       [
+        2.0,
+        3.867
+       ],
+       [
+        2.017,
+        3.867
+       ],
+       [
+        2.033,
+        3.9
+       ],
+       [
+        2.1,
+        3.92
+       ],
+       [
+        2.12,
+        3.92
+       ]
+      ],
+      "largo": 5.29,
+      "fija": 0.197
+     }
     ],
     "ritmos": [
      [
       0.0,
-      1.023
+      1.0
      ],
      [
-      0.9,
+      0.88,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.235,
+      "t": 0.197,
       "golpe": 0,
-      "s": 0.77,
+      "s": 0.8,
       "va": [
-       0.235,
-       0.98
+       0.197,
+       0.96
       ]
      }
     ],
@@ -871,7 +1014,7 @@
     "z": 0.9,
     "de": 0,
     "hasta": 2.4,
-    "peso": 2.2,
+    "peso": 5.0,
     "espera": 9,
     "corta": 2.2,
     "esquiva": "Sal del círculo.",
@@ -963,7 +1106,7 @@
     "nombre": "Rompesuelo",
     "golpes": [
      {
-      "t": 1.42,
+      "t": 1.2,
       "mult": 1.3,
       "forma": "franja",
       "r": 0.8,
@@ -978,50 +1121,49 @@
       "ancho": 0.8
      }
     ],
-    "z": 1.0,
+    "z": 2.6,
     "de": 1.6,
-    "hasta": 7,
+    "hasta": 6.5,
     "peso": 2.6,
     "espera": 13,
-    "corta": 3.3,
+    "corta": 3.18,
     "esquiva": "Sal de la línea.",
     "vida": 1.0,
-    "entra": 0.4,
+    "entra": 0.2,
+    "abierto": [
+     2.0,
+     2.8
+    ],
     "deja": {
      "s": 4,
-     "r": 0.8,
      "cada": 0.5,
-     "veneno": 0,
      "freno": 45,
-     "franja": 1
+     "largo": 7,
+     "ancho": 0.8
     },
-    "estira": 2.6,
-    "piezas": [
-     "Fx"
-    ],
     "ritmos": [
      [
       0.0,
-      1.204
+      1.0
      ],
      [
-      1.3,
+      1.08,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.558,
+      "t": 0.463,
       "golpe": 0,
       "s": 0.74,
       "va": [
-       0.558,
-       1.38
+       0.463,
+       1.16
       ]
      }
     ],
     "aviso": 1.2,
-    "dura": 3.08,
+    "dura": 3.18,
     "sin_mando": 0.0,
     "total": 1.3
    },
@@ -1030,7 +1172,7 @@
     "nombre": "Planchazo",
     "golpes": [
      {
-      "t": 1.5,
+      "t": 1.3,
       "mult": 1.7,
       "forma": "zona",
       "r": 1.8,
@@ -1044,36 +1186,278 @@
      }
     ],
     "z": 2.2,
-    "de": 1.2,
-    "hasta": 4.4,
+    "de": 1.0,
+    "hasta": 4.2,
     "peso": 2.6,
     "espera": 18,
-    "corta": 4.7,
+    "corta": 4.5,
     "esquiva": "Corre: cae donde estabas.",
     "vida": 1.0,
-    "entra": 1.2,
+    "entra": 0,
     "abierto": [
-     1.9,
-     4.3
+     1.5,
+     3.9
+    ],
+    "ruta": [
+     {
+      "desde": 0.75,
+      "hasta": 1.3,
+      "llega": 0.27,
+      "k": [
+       0.25,
+       1.55
+      ],
+      "z": [
+       [
+        0.75,
+        0.0
+       ],
+       [
+        0.767,
+        0.003
+       ],
+       [
+        0.783,
+        0.247
+       ],
+       [
+        0.817,
+        0.247
+       ],
+       [
+        0.833,
+        0.564
+       ],
+       [
+        0.85,
+        0.785
+       ],
+       [
+        0.883,
+        0.785
+       ],
+       [
+        0.9,
+        0.926
+       ],
+       [
+        0.917,
+        1.003
+       ],
+       [
+        0.95,
+        1.003
+       ],
+       [
+        0.967,
+        1.035
+       ],
+       [
+        1.017,
+        1.04
+       ],
+       [
+        1.033,
+        1.218
+       ],
+       [
+        1.05,
+        1.218
+       ],
+       [
+        1.067,
+        1.478
+       ],
+       [
+        1.083,
+        1.478
+       ],
+       [
+        1.1,
+        1.514
+       ],
+       [
+        1.15,
+        1.528
+       ],
+       [
+        1.167,
+        1.566
+       ],
+       [
+        1.183,
+        1.566
+       ],
+       [
+        1.2,
+        1.637
+       ],
+       [
+        1.217,
+        1.637
+       ],
+       [
+        1.233,
+        1.748
+       ],
+       [
+        1.25,
+        1.748
+       ],
+       [
+        1.267,
+        1.906
+       ],
+       [
+        1.283,
+        1.906
+       ],
+       [
+        1.3,
+        2.115
+       ]
+      ],
+      "largo": 2.86,
+      "fija": 0.23
+     },
+     {
+      "desde": 1.3,
+      "hasta": 4.55,
+      "z": [
+       [
+        1.3,
+        0.0
+       ],
+       [
+        1.317,
+        0.0
+       ],
+       [
+        1.333,
+        0.033
+       ],
+       [
+        1.367,
+        0.04
+       ],
+       [
+        1.5,
+        0.06
+       ],
+       [
+        3.967,
+        0.058
+       ],
+       [
+        3.983,
+        0.008
+       ],
+       [
+        4.017,
+        0.008
+       ],
+       [
+        4.033,
+        -0.097
+       ],
+       [
+        4.05,
+        -0.097
+       ],
+       [
+        4.067,
+        -0.237
+       ],
+       [
+        4.083,
+        -0.237
+       ],
+       [
+        4.1,
+        -0.392
+       ],
+       [
+        4.117,
+        -0.392
+       ],
+       [
+        4.133,
+        -0.54
+       ],
+       [
+        4.15,
+        -0.54
+       ],
+       [
+        4.167,
+        -0.662
+       ],
+       [
+        4.183,
+        -0.736
+       ],
+       [
+        4.217,
+        -0.736
+       ],
+       [
+        4.25,
+        -0.789
+       ],
+       [
+        4.283,
+        -0.789
+       ],
+       [
+        4.317,
+        -0.933
+       ],
+       [
+        4.35,
+        -0.933
+       ],
+       [
+        4.383,
+        -1.088
+       ],
+       [
+        4.417,
+        -1.088
+       ],
+       [
+        4.433,
+        -1.136
+       ],
+       [
+        4.45,
+        -1.15
+       ],
+       [
+        4.55,
+        -1.15
+       ]
+      ],
+      "largo": -1.55
+     }
     ],
     "ritmos": [
      [
       0.0,
-      1.169
+      1.0
      ],
      [
-      1.38,
+      1.18,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.269,
+      "t": 0.23,
       "golpe": 0,
       "s": 1.07,
       "va": [
-       0.269,
-       1.46
+       0.23,
+       1.26
       ]
      }
     ],
@@ -1087,63 +1471,69 @@
     "nombre": "Lazo de lana",
     "golpes": [
      {
-      "t": 1.36,
+      "t": 1.0,
       "mult": 0.3,
-      "forma": "zona",
+      "forma": "franja",
       "r": 0.7,
       "estados": [
-       {
-        "tipo": "atraido",
-        "s": 0.45,
-        "valor": 5
-       },
        {
         "tipo": "enredado",
         "s": 0.9,
         "valor": 0
        }
-      ]
+      ],
+      "largo": 9.0,
+      "ancho": 0.7,
+      "tope": 0.7
      },
      {
-      "t": 2.24,
+      "t": 1.18,
       "mult": 0,
       "forma": "zona",
       "r": 1.0,
-      "estados": [],
+      "estados": [
+       {
+        "tipo": "atraido",
+        "s": 0.6,
+        "valor": 5
+       }
+      ],
       "si": 0
      }
     ],
     "z": 4.2,
     "de": 3.0,
-    "hasta": 8,
+    "hasta": 8.0,
     "peso": 3,
     "espera": 15,
-    "corta": 3.4,
+    "corta": 3.04,
     "esquiva": "Muévete de lado.",
     "vida": 1.0,
-    "entra": 0.4,
+    "entra": 0.2,
     "estira": 2.6,
     "piezas": [
      "Fx"
     ],
+    "trae": 1.9,
+    "tira": 1.18,
     "ritmos": [
      [
       0.0,
-      1.409
+      1.0
      ],
      [
-      1.24,
+      0.88,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.418,
+      "t": 0.297,
       "golpe": 0,
       "s": 0.7,
       "va": [
-       0.418,
-       1.32
+       0.297,
+       0.96
       ]
      }
     ],
@@ -1157,78 +1547,269 @@
     "nombre": "Abrazo blindado",
     "golpes": [
      {
-      "t": 1.55,
+      "t": 1.4,
       "mult": 0.3,
       "forma": "zona",
       "r": 0.9,
-      "estados": [
-       {
-        "tipo": "enredado",
-        "s": 1.3,
-        "valor": 0
-       }
-      ]
+      "estados": []
      },
      {
-      "t": 1.98,
+      "t": 1.83,
       "mult": 0.3,
       "forma": "zona",
-      "r": 1.0,
-      "estados": [],
-      "si": 0
+      "r": 0.9,
+      "estados": []
      },
      {
-      "t": 2.41,
+      "t": 2.26,
       "mult": 0.3,
       "forma": "zona",
-      "r": 1.0,
-      "estados": [],
-      "si": 0
+      "r": 0.9,
+      "estados": []
      }
     ],
-    "z": 0.85,
+    "z": 0.95,
     "de": 0,
-    "hasta": 1.7,
+    "hasta": 1.8,
     "peso": 1.8,
     "espera": 17,
-    "corta": 4.4,
+    "corta": 4.25,
     "esquiva": "Aléjate cuando abre los brazos.",
     "vida": 1.0,
     "entra": 0.5,
     "ritmos": [
      [
       0.0,
-      1.723
+      1.0
      ],
      [
-      1.43,
+      0.83,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.31,
+      "t": 0.18,
       "golpe": 0,
       "s": 0.77,
       "va": [
-       0.31,
-       1.51
+       0.18,
+       0.91
       ]
      }
     ],
     "aviso": 0.95,
-    "dura": 3.8,
-    "sin_mando": 0.0,
-    "total": 0.9
+    "dura": 4.25,
+    "sin_mando": 1.3,
+    "total": 0.9,
+    "agarre": {
+     "t": 0.95,
+     "hasta": 2.25,
+     "estado": "enredado",
+     "r": 0.9,
+     "s": 1.3,
+     "claves": [
+      [
+       0.95,
+       0.0,
+       0.49,
+       1.306,
+       -0.003,
+       0.995,
+       -0.033,
+       -0.096
+      ],
+      [
+       1.022,
+       0.0,
+       0.49,
+       1.101,
+       -0.001,
+       0.999,
+       -0.016,
+       -0.044
+      ],
+      [
+       1.094,
+       0.0,
+       0.537,
+       0.9,
+       -0.0,
+       1.0,
+       0.013,
+       0.0
+      ],
+      [
+       1.167,
+       0.0,
+       0.704,
+       0.815,
+       -0.0,
+       0.998,
+       0.057,
+       0.0
+      ],
+      [
+       1.239,
+       0.0,
+       0.749,
+       0.792,
+       -0.0,
+       0.998,
+       0.069,
+       0.0
+      ],
+      [
+       1.311,
+       0.0,
+       0.751,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       1.383,
+       0.0,
+       0.771,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       1.456,
+       0.0,
+       0.794,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       1.528,
+       0.0,
+       0.773,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       1.6,
+       0.0,
+       0.754,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       1.672,
+       0.0,
+       0.751,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       1.744,
+       0.0,
+       0.751,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       1.817,
+       0.0,
+       0.775,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       1.889,
+       0.0,
+       0.793,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       1.961,
+       0.0,
+       0.772,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       2.033,
+       0.0,
+       0.753,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       2.106,
+       0.0,
+       0.751,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       2.178,
+       0.0,
+       0.751,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ],
+      [
+       2.25,
+       0.0,
+       0.779,
+       0.792,
+       -0.0,
+       0.998,
+       0.07,
+       0.0
+      ]
+     ]
+    }
    },
    "bola": {
     "clip": "Bola_Bolita",
     "nombre": "Bola Bolita",
     "golpes": [
      {
-      "t": 1.38,
+      "t": 0.9,
       "mult": 0.6,
-      "forma": "zona",
+      "forma": "franja",
       "r": 0.8,
       "estados": [
        {
@@ -1237,49 +1818,54 @@
         "valor": 35
        }
       ],
-      "salta": 1
+      "largo": 10.5,
+      "ancho": 0.55,
+      "salta": 1,
+      "tope": 0.8
      },
      {
-      "t": 2.05,
+      "t": 1.16,
       "mult": 0.3,
       "forma": "franja",
-      "r": 0.6,
+      "r": 0.8,
       "estados": [],
-      "largo": 4.0,
-      "ancho": 0.5
+      "largo": 10.5,
+      "ancho": 0.55,
+      "tope": 0.8
      }
     ],
     "z": 3.8,
     "de": 2.4,
-    "hasta": 10,
+    "hasta": 9.5,
     "peso": 3,
     "espera": 8,
-    "corta": 2.9,
+    "corta": 2.42,
     "esquiva": "Un paso al lado, y ojo cuando vuelve.",
     "vida": 1.0,
-    "entra": 0.4,
+    "entra": 0.2,
     "estira": 2.6,
     "piezas": [
-     "Fx"
+     "Fx",
+     "BolaF"
     ],
     "ritmos": [
      [
       0.0,
-      1.615
+      1.0
      ],
      [
-      1.26,
+      0.78,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.264,
+      "t": 0.247,
       "golpe": 0,
-      "s": 0.74,
+      "s": 0.65,
       "va": [
-       0.264,
-       1.34
+       0.247,
+       0.86
       ]
      }
     ],
@@ -1293,7 +1879,7 @@
     "nombre": "Resoplido",
     "golpes": [
      {
-      "t": 1.62,
+      "t": 1.1,
       "mult": 0.3,
       "forma": "zona",
       "r": 1.4,
@@ -1308,31 +1894,35 @@
     ],
     "z": 2.0,
     "de": 0,
-    "hasta": 4,
+    "hasta": 4.0,
     "peso": 2,
     "espera": 10,
-    "corta": 2.8,
+    "corta": 2.28,
     "esquiva": "Ponte a su espalda.",
     "vida": 1.0,
-    "entra": 0.4,
+    "entra": 0.3,
+    "estira": 1.5,
+    "piezas": [
+     "Fx"
+    ],
     "ritmos": [
      [
       0.0,
-      1.531
+      1.0
      ],
      [
-      1.5,
+      0.98,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.25,
+      "t": 0.163,
       "golpe": 0,
       "s": 0.94,
       "va": [
-       0.25,
-       1.58
+       0.163,
+       1.06
       ]
      }
     ],
@@ -1346,7 +1936,7 @@
     "nombre": "Bramido",
     "golpes": [
      {
-      "t": 1.82,
+      "t": 1.7,
       "mult": 0.2,
       "forma": "propio",
       "r": 3.6,
@@ -1366,48 +1956,48 @@
     ],
     "z": 0.9,
     "de": 0,
-    "hasta": 5,
+    "hasta": 3.5,
     "peso": 2,
     "espera": 20,
-    "corta": 3.4,
+    "corta": 3.28,
     "esquiva": "Aléjate cuando toma aire.",
     "vida": 1.0,
     "entra": 0,
-    "cuando": "aliados",
     "ritmos": [
      [
       0.0,
-      1.076
+      1.0
      ],
      [
-      1.7,
+      1.58,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.355,
+      "t": 0.33,
       "golpe": 0,
       "s": 1.37,
       "va": [
-       0.355,
-       1.78
+       0.33,
+       1.66
       ]
      }
     ],
     "aviso": 1.7,
     "dura": 3.28,
     "sin_mando": 0.0,
-    "total": 0.2
+    "total": 0.2,
+    "provoca": 3
    },
    "trineo": {
     "clip": "Trineo",
     "nombre": "Trineo",
     "golpes": [
      {
-      "t": 1.86,
+      "t": 0.94,
       "mult": 1.1,
-      "forma": "zona",
+      "forma": "franja",
       "r": 0.9,
       "estados": [
        {
@@ -1415,70 +2005,612 @@
         "s": 0.7,
         "valor": 0
        }
+      ],
+      "largo": 1.0,
+      "ancho": 0.95,
+      "arrolla": [
+       0.9,
+       2.6
       ]
      }
     ],
     "z": 3.8,
     "de": 2.6,
-    "hasta": 8,
+    "hasta": 7.5,
     "peso": 2.4,
     "espera": 14,
     "corta": 4.2,
     "esquiva": "Hazte a un lado.",
     "vida": 1.0,
-    "entra": 1.2,
+    "entra": 0,
     "abierto": [
      2.9,
      3.9
     ],
+    "ruta": [
+     {
+      "desde": 0.5,
+      "hasta": 2.96,
+      "mas": 2.0,
+      "k": [
+       0.7,
+       1.25
+      ],
+      "choca": 1,
+      "z": [
+       [
+        0.5,
+        0.0
+       ],
+       [
+        0.55,
+        0.0
+       ],
+       [
+        0.683,
+        0.033
+       ],
+       [
+        0.717,
+        0.082
+       ],
+       [
+        0.75,
+        0.082
+       ],
+       [
+        0.767,
+        0.116
+       ],
+       [
+        0.783,
+        0.116
+       ],
+       [
+        0.8,
+        0.158
+       ],
+       [
+        0.817,
+        0.158
+       ],
+       [
+        0.833,
+        0.208
+       ],
+       [
+        0.85,
+        0.208
+       ],
+       [
+        0.867,
+        0.267
+       ],
+       [
+        0.883,
+        0.267
+       ],
+       [
+        0.9,
+        0.335
+       ],
+       [
+        0.917,
+        0.335
+       ],
+       [
+        0.933,
+        0.413
+       ],
+       [
+        0.95,
+        0.413
+       ],
+       [
+        0.967,
+        0.501
+       ],
+       [
+        0.983,
+        0.501
+       ],
+       [
+        1.0,
+        0.599
+       ],
+       [
+        1.017,
+        0.599
+       ],
+       [
+        1.05,
+        0.83
+       ],
+       [
+        1.083,
+        0.83
+       ],
+       [
+        1.117,
+        1.089
+       ],
+       [
+        1.15,
+        1.089
+       ],
+       [
+        1.183,
+        1.289
+       ],
+       [
+        1.217,
+        1.289
+       ],
+       [
+        1.233,
+        1.35
+       ],
+       [
+        1.25,
+        1.372
+       ],
+       [
+        1.283,
+        1.372
+       ],
+       [
+        1.3,
+        1.442
+       ],
+       [
+        1.317,
+        1.442
+       ],
+       [
+        1.333,
+        1.58
+       ],
+       [
+        1.35,
+        1.58
+       ],
+       [
+        1.367,
+        1.8
+       ],
+       [
+        1.383,
+        1.921
+       ],
+       [
+        1.417,
+        1.921
+       ],
+       [
+        1.433,
+        1.976
+       ],
+       [
+        1.45,
+        2.092
+       ],
+       [
+        1.483,
+        2.092
+       ],
+       [
+        1.5,
+        2.209
+       ],
+       [
+        1.517,
+        2.209
+       ],
+       [
+        1.533,
+        2.312
+       ],
+       [
+        1.55,
+        2.312
+       ],
+       [
+        1.567,
+        2.414
+       ],
+       [
+        1.583,
+        2.414
+       ],
+       [
+        1.6,
+        2.517
+       ],
+       [
+        1.617,
+        2.517
+       ],
+       [
+        1.633,
+        2.62
+       ],
+       [
+        1.65,
+        2.62
+       ],
+       [
+        1.667,
+        2.722
+       ],
+       [
+        1.683,
+        2.722
+       ],
+       [
+        1.7,
+        2.825
+       ],
+       [
+        1.717,
+        2.825
+       ],
+       [
+        1.733,
+        2.927
+       ],
+       [
+        1.75,
+        2.927
+       ],
+       [
+        1.783,
+        3.133
+       ],
+       [
+        1.817,
+        3.133
+       ],
+       [
+        1.833,
+        3.235
+       ],
+       [
+        1.85,
+        3.235
+       ],
+       [
+        1.867,
+        3.338
+       ],
+       [
+        1.883,
+        3.338
+       ],
+       [
+        1.9,
+        3.524
+       ],
+       [
+        1.917,
+        3.755
+       ],
+       [
+        1.95,
+        3.755
+       ],
+       [
+        1.983,
+        4.178
+       ],
+       [
+        2.017,
+        4.178
+       ],
+       [
+        2.033,
+        4.37
+       ],
+       [
+        2.05,
+        4.37
+       ],
+       [
+        2.067,
+        4.55
+       ],
+       [
+        2.083,
+        4.55
+       ],
+       [
+        2.117,
+        4.876
+       ],
+       [
+        2.15,
+        4.876
+       ],
+       [
+        2.167,
+        5.021
+       ],
+       [
+        2.183,
+        5.021
+       ],
+       [
+        2.2,
+        5.156
+       ],
+       [
+        2.217,
+        5.156
+       ],
+       [
+        2.25,
+        5.396
+       ],
+       [
+        2.283,
+        5.396
+       ],
+       [
+        2.317,
+        5.596
+       ],
+       [
+        2.35,
+        5.596
+       ],
+       [
+        2.383,
+        5.761
+       ],
+       [
+        2.417,
+        5.761
+       ],
+       [
+        2.45,
+        5.894
+       ],
+       [
+        2.483,
+        5.894
+       ],
+       [
+        2.5,
+        5.95
+       ],
+       [
+        2.517,
+        5.95
+       ],
+       [
+        2.533,
+        5.998
+       ],
+       [
+        2.55,
+        5.998
+       ],
+       [
+        2.583,
+        6.076
+       ],
+       [
+        2.617,
+        6.076
+       ],
+       [
+        2.633,
+        6.106
+       ],
+       [
+        2.733,
+        6.167
+       ],
+       [
+        2.85,
+        6.197
+       ],
+       [
+        2.96,
+        6.197
+       ]
+      ],
+      "largo": 8.37,
+      "fija": 0.314
+     },
+     {
+      "desde": 2.96,
+      "hasta": 4.3,
+      "z": [
+       [
+        2.96,
+        0.0
+       ],
+       [
+        3.683,
+        0.001
+       ],
+       [
+        3.7,
+        -0.036
+       ],
+       [
+        3.717,
+        -0.114
+       ],
+       [
+        3.75,
+        -0.114
+       ],
+       [
+        3.783,
+        -0.333
+       ],
+       [
+        3.817,
+        -0.333
+       ],
+       [
+        3.85,
+        -0.533
+       ],
+       [
+        3.883,
+        -0.533
+       ],
+       [
+        3.9,
+        -0.588
+       ],
+       [
+        3.983,
+        -0.615
+       ],
+       [
+        4.0,
+        -0.643
+       ],
+       [
+        4.017,
+        -0.643
+       ],
+       [
+        4.033,
+        -0.679
+       ],
+       [
+        4.05,
+        -0.679
+       ],
+       [
+        4.067,
+        -0.717
+       ],
+       [
+        4.083,
+        -0.717
+       ],
+       [
+        4.1,
+        -0.753
+       ],
+       [
+        4.117,
+        -0.753
+       ],
+       [
+        4.15,
+        -0.796
+       ],
+       [
+        4.3,
+        -0.797
+       ]
+      ],
+      "largo": -1.08
+     }
+    ],
     "ritmos": [
      [
       0.0,
-      1.611
+      0.759
      ],
      [
-      1.74,
+      0.82,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.693,
+      "t": 0.314,
       "golpe": 0,
-      "s": 0.77,
+      "s": 0.79,
       "va": [
-       1.12,
-       1.86
-      ],
-      "sigue": 1
+       0.314,
+       0.9
+      ]
      }
     ],
     "aviso": 1.2,
-    "dura": 3.54,
+    "dura": 4.46,
     "sin_mando": 0.7,
     "total": 1.1
+   },
+   "devuelve": {
+    "clip": "Devuelve_el_golpe",
+    "nombre": "Devuelve el golpe",
+    "golpes": [
+     {
+      "t": 1.52,
+      "mult": 1.0,
+      "forma": "zona",
+      "r": 1.2,
+      "estados": [
+       {
+        "tipo": "aturdido",
+        "s": 0.8,
+        "valor": 0
+       }
+      ]
+     }
+    ],
+    "z": 1.2,
+    "de": 0,
+    "hasta": 2.6,
+    "peso": 2,
+    "espera": 12,
+    "corta": 2.6,
+    "esquiva": "No le pegues mientras el escudo brilla.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "contra": {
+     "desde": 0.45,
+     "hasta": 1.3,
+     "dura": 1.4,
+     "reduce": 0.8
+    },
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.45,
+      0.607
+     ],
+     [
+      1.3,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 1.305,
+      "golpe": 0,
+      "s": 0.06,
+      "va": [
+       1.305,
+       1.48
+      ]
+     }
+    ],
+    "aviso": 2.07,
+    "dura": 3.15,
+    "sin_mando": 0.8,
+    "total": 1.0
    },
    "estampida": {
     "clip": "Estampida",
     "nombre": "Estampida",
     "golpes": [
      {
-      "t": 2.02,
+      "t": 1.46,
       "mult": 1.1,
-      "forma": "zona",
-      "r": 1.0,
-      "estados": [
-       {
-        "tipo": "empujado",
-        "s": 0.35,
-        "valor": 1.0
-       }
-      ]
-     },
-     {
-      "t": 3.62,
-      "mult": 1.1,
-      "forma": "zona",
+      "forma": "franja",
       "r": 1.0,
       "estados": [
        {
@@ -1487,12 +2619,37 @@
         "valor": 1.0
        }
       ],
+      "largo": 1.0,
+      "ancho": 0.95,
+      "arrolla": [
+       1.42,
+       2.54
+      ]
+     },
+     {
+      "t": 3.06,
+      "mult": 1.1,
+      "forma": "franja",
+      "r": 1.0,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.35,
+        "valor": 1.0
+       }
+      ],
+      "largo": 1.0,
+      "ancho": 0.95,
+      "arrolla": [
+       3.02,
+       4.14
+      ],
       "reapunta": 1
      },
      {
-      "t": 5.22,
+      "t": 4.66,
       "mult": 1.1,
-      "forma": "zona",
+      "forma": "franja",
       "r": 1.0,
       "estados": [
        {
@@ -1501,64 +2658,671 @@
         "valor": 0
        }
       ],
+      "largo": 1.0,
+      "ancho": 0.95,
+      "arrolla": [
+       4.62,
+       5.84
+      ],
       "reapunta": 1
      }
     ],
     "z": 3.0,
     "de": 0,
-    "hasta": 12,
-    "peso": 6,
+    "hasta": 10.0,
+    "peso": 7,
     "espera": 40,
-    "corta": 8.8,
+    "corta": 9.12,
     "esquiva": "Tres pasadas, tres esquivas; al final queda sin aire.",
     "vida": 0.3,
-    "entra": 1.2,
+    "entra": 0,
     "abierto": [
      6.02,
-     9.0
+     9.02
+    ],
+    "ruta": [
+     {
+      "desde": 1.42,
+      "hasta": 2.54,
+      "mas": 2.4,
+      "k": [
+       0.6,
+       1.45
+      ],
+      "choca": 1,
+      "z": [
+       [
+        1.42,
+        0.0
+       ],
+       [
+        1.433,
+        0.0
+       ],
+       [
+        1.483,
+        0.014
+       ],
+       [
+        1.5,
+        0.06
+       ],
+       [
+        1.517,
+        0.06
+       ],
+       [
+        1.533,
+        0.149
+       ],
+       [
+        1.55,
+        0.149
+       ],
+       [
+        1.567,
+        0.293
+       ],
+       [
+        1.583,
+        0.499
+       ],
+       [
+        1.617,
+        0.499
+       ],
+       [
+        1.633,
+        0.694
+       ],
+       [
+        1.65,
+        0.694
+       ],
+       [
+        1.667,
+        0.889
+       ],
+       [
+        1.683,
+        0.889
+       ],
+       [
+        1.7,
+        1.085
+       ],
+       [
+        1.717,
+        1.085
+       ],
+       [
+        1.733,
+        1.28
+       ],
+       [
+        1.75,
+        1.28
+       ],
+       [
+        1.783,
+        1.67
+       ],
+       [
+        1.817,
+        1.67
+       ],
+       [
+        1.85,
+        2.061
+       ],
+       [
+        1.883,
+        2.061
+       ],
+       [
+        1.917,
+        2.451
+       ],
+       [
+        1.95,
+        2.451
+       ],
+       [
+        1.983,
+        2.842
+       ],
+       [
+        2.017,
+        2.842
+       ],
+       [
+        2.033,
+        3.037
+       ],
+       [
+        2.05,
+        3.037
+       ],
+       [
+        2.083,
+        3.428
+       ],
+       [
+        2.1,
+        3.428
+       ],
+       [
+        2.117,
+        3.623
+       ],
+       [
+        2.15,
+        3.623
+       ],
+       [
+        2.167,
+        3.818
+       ],
+       [
+        2.183,
+        3.818
+       ],
+       [
+        2.2,
+        4.013
+       ],
+       [
+        2.217,
+        4.013
+       ],
+       [
+        2.25,
+        4.404
+       ],
+       [
+        2.283,
+        4.404
+       ],
+       [
+        2.3,
+        4.599
+       ],
+       [
+        2.317,
+        4.746
+       ],
+       [
+        2.35,
+        4.746
+       ],
+       [
+        2.367,
+        4.853
+       ],
+       [
+        2.383,
+        4.926
+       ],
+       [
+        2.417,
+        4.926
+       ],
+       [
+        2.45,
+        4.991
+       ],
+       [
+        2.54,
+        4.992
+       ]
+      ],
+      "largo": 6.74,
+      "fija": 0.808
+     },
+     {
+      "desde": 3.02,
+      "hasta": 4.14,
+      "mas": 2.4,
+      "k": [
+       0.6,
+       1.45
+      ],
+      "choca": 1,
+      "z": [
+       [
+        3.02,
+        0.0
+       ],
+       [
+        3.033,
+        0.0
+       ],
+       [
+        3.083,
+        0.016
+       ],
+       [
+        3.1,
+        0.067
+       ],
+       [
+        3.117,
+        0.167
+       ],
+       [
+        3.15,
+        0.167
+       ],
+       [
+        3.167,
+        0.328
+       ],
+       [
+        3.183,
+        0.328
+       ],
+       [
+        3.2,
+        0.559
+       ],
+       [
+        3.217,
+        0.559
+       ],
+       [
+        3.233,
+        0.778
+       ],
+       [
+        3.25,
+        0.778
+       ],
+       [
+        3.267,
+        0.996
+       ],
+       [
+        3.283,
+        0.996
+       ],
+       [
+        3.317,
+        1.434
+       ],
+       [
+        3.35,
+        1.434
+       ],
+       [
+        3.383,
+        1.871
+       ],
+       [
+        3.417,
+        1.871
+       ],
+       [
+        3.45,
+        2.308
+       ],
+       [
+        3.483,
+        2.308
+       ],
+       [
+        3.5,
+        2.527
+       ],
+       [
+        3.517,
+        2.527
+       ],
+       [
+        3.533,
+        2.746
+       ],
+       [
+        3.55,
+        2.746
+       ],
+       [
+        3.583,
+        3.183
+       ],
+       [
+        3.617,
+        3.183
+       ],
+       [
+        3.65,
+        3.62
+       ],
+       [
+        3.683,
+        3.62
+       ],
+       [
+        3.717,
+        4.058
+       ],
+       [
+        3.75,
+        4.058
+       ],
+       [
+        3.783,
+        4.495
+       ],
+       [
+        3.817,
+        4.495
+       ],
+       [
+        3.85,
+        4.932
+       ],
+       [
+        3.883,
+        4.932
+       ],
+       [
+        3.9,
+        5.151
+       ],
+       [
+        3.917,
+        5.151
+       ],
+       [
+        3.933,
+        5.316
+       ],
+       [
+        3.95,
+        5.316
+       ],
+       [
+        3.967,
+        5.436
+       ],
+       [
+        3.983,
+        5.436
+       ],
+       [
+        4.0,
+        5.517
+       ],
+       [
+        4.017,
+        5.517
+       ],
+       [
+        4.033,
+        5.566
+       ],
+       [
+        4.05,
+        5.591
+       ],
+       [
+        4.14,
+        5.592
+       ]
+      ],
+      "largo": 7.55,
+      "fija": 2.647
+     },
+     {
+      "desde": 4.62,
+      "hasta": 5.84,
+      "mas": 2.4,
+      "k": [
+       0.6,
+       1.45
+      ],
+      "choca": 1,
+      "z": [
+       [
+        4.62,
+        0.0
+       ],
+       [
+        4.683,
+        0.018
+       ],
+       [
+        4.7,
+        0.074
+       ],
+       [
+        4.717,
+        0.185
+       ],
+       [
+        4.75,
+        0.185
+       ],
+       [
+        4.767,
+        0.363
+       ],
+       [
+        4.783,
+        0.619
+       ],
+       [
+        4.817,
+        0.619
+       ],
+       [
+        4.85,
+        1.043
+       ],
+       [
+        4.867,
+        1.043
+       ],
+       [
+        4.883,
+        1.255
+       ],
+       [
+        4.9,
+        1.255
+       ],
+       [
+        4.917,
+        1.466
+       ],
+       [
+        4.95,
+        1.466
+       ],
+       [
+        4.983,
+        1.89
+       ],
+       [
+        5.017,
+        1.89
+       ],
+       [
+        5.033,
+        2.102
+       ],
+       [
+        5.05,
+        2.102
+       ],
+       [
+        5.067,
+        2.314
+       ],
+       [
+        5.083,
+        2.314
+       ],
+       [
+        5.1,
+        2.525
+       ],
+       [
+        5.117,
+        2.525
+       ],
+       [
+        5.133,
+        2.737
+       ],
+       [
+        5.15,
+        2.737
+       ],
+       [
+        5.183,
+        3.161
+       ],
+       [
+        5.217,
+        3.161
+       ],
+       [
+        5.233,
+        3.373
+       ],
+       [
+        5.25,
+        3.373
+       ],
+       [
+        5.267,
+        3.585
+       ],
+       [
+        5.283,
+        3.585
+       ],
+       [
+        5.317,
+        4.008
+       ],
+       [
+        5.35,
+        4.008
+       ],
+       [
+        5.383,
+        4.432
+       ],
+       [
+        5.417,
+        4.432
+       ],
+       [
+        5.45,
+        4.856
+       ],
+       [
+        5.483,
+        4.856
+       ],
+       [
+        5.517,
+        5.279
+       ],
+       [
+        5.55,
+        5.279
+       ],
+       [
+        5.583,
+        5.703
+       ],
+       [
+        5.617,
+        5.703
+       ],
+       [
+        5.633,
+        5.886
+       ],
+       [
+        5.65,
+        6.018
+       ],
+       [
+        5.683,
+        6.018
+       ],
+       [
+        5.7,
+        6.108
+       ],
+       [
+        5.717,
+        6.162
+       ],
+       [
+        5.75,
+        6.162
+       ],
+       [
+        5.767,
+        6.19
+       ],
+       [
+        5.8,
+        6.198
+       ],
+       [
+        5.84,
+        6.198
+       ]
+      ],
+      "largo": 8.37,
+      "fija": 4.247
+     }
     ],
     "ritmos": [
      [
       0.0,
-      1.131
+      0.798
      ],
      [
-      1.9,
+      1.34,
+      1.0
+     ],
+     [
+      2.54,
+      0.5
+     ],
+     [
+      3.02,
+      1.0
+     ],
+     [
+      4.14,
+      0.5
+     ],
+     [
+      4.62,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 1.127,
+      "t": 0.808,
       "golpe": 0,
-      "s": 0.8,
+      "s": 0.79,
       "va": [
-       1.42,
-       2.02
-      ],
-      "sigue": 1
-     },
-     {
-      "t": 2.817,
-      "golpe": 1,
-      "s": 0.8,
-      "va": [
-       2.817,
-       3.58
-      ]
-     },
-     {
-      "t": 4.417,
-      "golpe": 2,
-      "s": 0.8,
-      "va": [
-       4.417,
-       5.18
+       0.808,
+       1.42
       ]
      }
     ],
     "aviso": 1.8,
-    "dura": 8.58,
+    "dura": 10.42,
     "sin_mando": 0.8,
     "total": 3.3
    },
@@ -1567,50 +3331,47 @@
     "nombre": "Muro",
     "z": 1.0,
     "de": 0,
-    "hasta": 9,
-    "peso": 2.4,
+    "hasta": 9.0,
+    "peso": 3.0,
     "espera": 20,
     "aviso": 1.0,
-    "corta": 4.5,
+    "corta": 4.55,
     "esquiva": "Rodéalo: detrás no hay escudo.",
     "vida": 1.0,
-    "entra": 1.2,
+    "entra": 0,
+    "cuando": "aliados",
     "cubre": {
-     "s": 6,
+     "desde": 0.98,
+     "hasta": 4.4,
      "reduce": 0.6,
-     "aliados": 1,
-     "atras": 2.7
+     "r": 3.4
     },
-    "cuando": "aliados"
-   },
-   "devuelve": {
-    "clip": "Devuelve_el_golpe",
-    "nombre": "Devuelve el golpe",
-    "z": 1.2,
-    "de": 0,
-    "hasta": 2.6,
-    "peso": 2,
-    "espera": 12,
-    "aviso": 0.8,
-    "corta": 2.6,
-    "esquiva": "No le pegues mientras el escudo brilla.",
-    "vida": 1.0,
-    "entra": 1.2,
-    "devuelve": {
-     "desde": 0.45,
-     "hasta": 1.3,
-     "mult": 1.0,
-     "estados": [
-      {
-       "tipo": "aturdido",
-       "s": 0.8,
-       "valor": 0
-      }
+    "golpes": [],
+    "fijas": [],
+    "ritmos": [
+     [
+      0.0,
+      1.0
      ],
-     "frente": 80
-    }
+     [
+      1.5,
+      0.529
+     ],
+     [
+      4.4,
+      1.0
+     ]
+    ],
+    "dura": 7.13,
+    "total": 0,
+    "sin_mando": 0
    }
   },
-  "aparte": {}
+  "aparte": {},
+  "choque": {
+   "clip": "Se_estrella",
+   "ritmo": 1.5,
+   "corta": 4.3
+  }
  }
 }

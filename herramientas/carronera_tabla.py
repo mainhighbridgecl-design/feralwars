@@ -14,7 +14,7 @@ danio, extra: veces su ATQ. extra = lo que hace el estado en total (fuego, venen
 alcance, radio: bloques. aviso, dura, espera, zona, abre: segundos. zona = cuánto queda lo que deja.
 
     python3 herramientas/carronera_tabla.py      muestra la tabla y revisa sus reglas
-    python3 herramientas/carronera_tecnicas.py   la pasa al formato con que pelean los monstruos (criatura_tecnica.gd)
+    python3 herramientas/carronera_juego.py tabla   la pasa al formato con que pelean los monstruos (carronera_tecnicas.py, criatura_tecnica.gd)
 """
 
 VELOCIDAD, REACCION, DESCANSO, TOPE = 3.0, .47, 3.0, 2.0          # los mismos de ataques_monstruos.py y estados.gd
