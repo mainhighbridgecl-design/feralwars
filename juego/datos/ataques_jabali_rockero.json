@@ -1,432 +1,29 @@
 {
- "aviso": "Propuesta: los números los decide wAr. El juego no lee este archivo.",
- "falta": [
-  "parte: que el clip empiece en ese segundo y no en cero (lo de antes es un compás de guardia, para que en el video caiga a ritmo)",
-  "cono: el Acople y el Grito gutural pegan solo hacia un lado (75 y 70 grados). Hoy el juego tiene círculo y franja; sin esto pegarían en redondo y ponerse a su espalda no serviría",
-  "abanico: las Púas de regalo son cinco franjas angostas que se abren, con un hueco entre cada una",
-  "si_falla: el Mosh y el Salto del escenario lo dejan tirado solo cuando no le pega a nadie",
-  "planta: el Parlante plantado se queda en el piso 4 s empujando cada dos tiempos mientras él pelea aparte, y se rompe con tres golpes",
-  "canta: la Balada triste le devuelve 6 % de su vida si la termina, y tres golpes se la cortan",
-  "deja de fuego en franja: la nube que queda hoy es siempre verde, redonda y de veneno",
-  "pulso: que cada ataque parta en el tiempo de la canción (0,4 s) y que las baquetas de Fusa suenen aunque no se vea la marca"
- ],
- "tabla": [
-  {
-   "clip": "Hachazo",
-   "nombre": "Hachazo",
-   "danio": 0.8,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 2.2,
-   "radio": 0.9,
-   "aviso": 0.8,
-   "espera": 1.8,
-   "zona": 0,
-   "abre": 0,
-   "estados": [],
-   "vida": 1.0,
-   "esquiva": "un paso al lado",
-   "sirve": "El ataque básico: baja la guitarra derecho.",
-   "cuenta": 2
-  },
-  {
-   "clip": "Riff_de_hachazos",
-   "nombre": "Riff de hachazos",
-   "danio": 0.45,
-   "extra": 0,
-   "golpes": 3,
-   "alcance": 2.6,
-   "radio": 0.9,
-   "aviso": 0.8,
-   "espera": 8,
-   "zona": 0,
-   "abre": 0,
-   "estados": [],
-   "vida": 1.0,
-   "esquiva": "retrocede tres tiempos",
-   "sirve": "Tres golpes seguidos a compás: castiga al que se queda pegado.",
-   "cuenta": 2
-  },
-  {
-   "clip": "Acorde_de_poder",
-   "nombre": "Acorde de poder",
-   "danio": 0.7,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 6,
-   "radio": 1.4,
-   "aviso": 1.2,
-   "espera": 9,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "empujado",
-     "dura": 0,
-     "valor": 3.5
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal de la franja hacia el lado",
-   "sirve": "El acorde te manda lejos y te corta la carrera.",
-   "cuenta": 3
-  },
-  {
-   "clip": "Puas_de_regalo",
-   "nombre": "Púas de regalo",
-   "danio": 0.35,
-   "extra": 0,
-   "golpes": 5,
-   "alcance": 10,
-   "radio": 0.5,
-   "aviso": 0.8,
-   "espera": 6,
-   "zona": 0,
-   "abre": 0,
-   "estados": [],
-   "vida": 1.0,
-   "esquiva": "métete entre dos púas",
-   "sirve": "Para que de lejos no estés tranquilo.",
-   "cuenta": 2
-  },
-  {
-   "clip": "Mosh",
-   "nombre": "Mosh",
-   "danio": 1.1,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 7,
-   "radio": 1.0,
-   "aviso": 1.2,
-   "espera": 11,
-   "zona": 0,
-   "abre": 1.6,
-   "estados": [
-    {
-     "estado": "derribado",
-     "dura": 0.9,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal de la franja: si falla, se marea",
-   "sirve": "Embiste con la cabeza. Si no te pega, tienes 1,6 s para pegarle.",
-   "cuenta": 3
-  },
-  {
-   "clip": "Colmillazo",
-   "nombre": "Colmillazo",
-   "danio": 0.8,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 1.7,
-   "radio": 0.9,
-   "aviso": 0.8,
-   "espera": 12,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "elevado",
-     "dura": 1.0,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "retrocede cuando agacha la cabeza",
-   "sirve": "Es el único que eleva.",
-   "cuenta": 2
-  },
-  {
-   "clip": "Acople",
-   "nombre": "Acople",
-   "danio": 0.2,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 3.2,
-   "radio": 2.6,
-   "aviso": 1.6,
-   "espera": 14,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "debilitado",
-     "dura": 4,
-     "valor": 30
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "aléjate del chillido",
-   "sirve": "Pegas menos mientras te zumban los oídos.",
-   "cuenta": 4
-  },
-  {
-   "clip": "Bombo",
-   "nombre": "Bombo",
-   "danio": 0.4,
-   "extra": 0,
-   "golpes": 3,
-   "alcance": 3.0,
-   "radio": 2.1,
-   "aviso": 1.2,
-   "espera": 10,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "frenado",
-     "dura": 2,
-     "valor": 40
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "salta cada onda",
-   "sirve": "Tres pisotones: cada onda llega más lejos que la otra.",
-   "cuenta": 3
-  },
-  {
-   "clip": "Cuerda_suelta",
-   "nombre": "Cuerda suelta",
-   "danio": 0.3,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 7,
-   "radio": 0.6,
-   "aviso": 0.8,
-   "espera": 11,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "atraido",
-     "dura": 0,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "un paso al lado",
-   "sirve": "Te trae hasta él. Sal al tiro: después viene el hachazo.",
-   "cuenta": 2
-  },
-  {
-   "clip": "Platillazo",
-   "nombre": "Platillazo",
-   "danio": 0.5,
-   "extra": 0,
-   "golpes": 2,
-   "alcance": 8,
-   "radio": 0.8,
-   "aviso": 0.8,
-   "espera": 9,
-   "zona": 0,
-   "abre": 0,
-   "estados": [],
-   "vida": 1.0,
-   "esquiva": "esquívalo dos veces: va y vuelve",
-   "sirve": "Lo tira Fusa. Te obliga a mirar atrás.",
-   "cuenta": 2
-  },
-  {
-   "clip": "Parlante_plantado",
-   "nombre": "Parlante plantado",
-   "danio": 0.25,
-   "extra": 0,
-   "golpes": 5,
-   "alcance": 4,
-   "radio": 2.0,
-   "aviso": 1.2,
-   "espera": 18,
-   "zona": 4,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "empujado",
-     "dura": 0,
-     "valor": 1.5
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "aléjate o rómpelo con tres golpes",
-   "sirve": "Deja el amplificador en el piso: cada dos tiempos empuja.",
-   "cuenta": 3
-  },
-  {
-   "clip": "Salto_del_escenario",
-   "nombre": "Salto del escenario",
-   "danio": 1.2,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 8,
-   "radio": 1.9,
-   "aviso": 1.2,
-   "espera": 13,
-   "zona": 0,
-   "abre": 1.4,
-   "estados": [
-    {
-     "estado": "derribado",
-     "dura": 0.8,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal del círculo: si falla, cae de guata",
-   "sirve": "Cae donde estabas. Si no te pega, queda tirado 1,4 s.",
-   "cuenta": 3
-  },
-  {
-   "clip": "Molinete",
-   "nombre": "Molinete",
-   "danio": 0.7,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 2.2,
-   "radio": 2.1,
-   "aviso": 1.2,
-   "espera": 9,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "empujado",
-     "dura": 0,
-     "valor": 2
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal del círculo",
-   "sirve": "Para cuando lo rodean varios.",
-   "cuenta": 3
-  },
-  {
-   "clip": "Grito_gutural",
-   "nombre": "Grito gutural",
-   "danio": 0.3,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 4,
-   "radio": 3.0,
-   "aviso": 1.6,
-   "espera": 16,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "aterrorizado",
-     "dura": 0.9,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "ponte a su espalda",
-   "sirve": "Sales corriendo asustado, hacia el otro lado.",
-   "cuenta": 4
-  },
-  {
-   "clip": "Balada_triste",
-   "nombre": "Balada triste",
-   "danio": 0,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 0,
-   "radio": 3.2,
-   "aviso": 1.6,
-   "espera": 26,
-   "zona": 3.2,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "frenado",
-     "dura": 3,
-     "valor": 45
-    }
-   ],
-   "vida": 0.7,
-   "esquiva": "tres golpes le cortan la canción",
-   "sirve": "Si lo dejas terminar, recupera 6 % de su vida.",
-   "cuenta": 4
-  },
-  {
-   "clip": "Barro_en_primera_fila",
-   "nombre": "Barro en primera fila",
-   "danio": 0.3,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 5,
-   "radio": 0.9,
-   "aviso": 0.8,
-   "espera": 10,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "cegado",
-     "dura": 3,
-     "valor": 40
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "corre de lado",
-   "sirve": "Tus golpes fallan más: te hace esperar.",
-   "cuenta": 2
-  },
-  {
-   "clip": "Derrape_de_rodillas",
-   "nombre": "Derrape de rodillas",
-   "danio": 0.6,
-   "extra": 0.6,
-   "golpes": 1,
-   "alcance": 7,
-   "radio": 1.0,
-   "aviso": 1.2,
-   "espera": 14,
-   "zona": 3,
-   "abre": 0.8,
-   "estados": [
-    {
-     "estado": "quemado",
-     "dura": 3,
-     "valor": 0
-    }
-   ],
-   "vida": 0.6,
-   "esquiva": "cruza la franja antes que él",
-   "sirve": "Deja un camino de fuego de 6 bloques por 3 s.",
-   "cuenta": 3
-  },
-  {
-   "clip": "Solo_final",
-   "nombre": "Solo final",
-   "danio": 1.6,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 5,
-   "radio": 4.0,
-   "aviso": 3.2,
-   "espera": 40,
-   "zona": 0,
-   "abre": 3.2,
-   "estados": [
-    {
-     "estado": "aturdido",
-     "dura": 1.4,
-     "valor": 0
-    }
-   ],
-   "vida": 0.35,
-   "esquiva": "sal del círculo antes del último acorde",
-   "sirve": "El solo dura ocho tiempos. Después se le corta una cuerda: es tu momento.",
-   "cuenta": 8
-  }
- ],
- "tecnicas": {
+ "jabali_rockero": {
   "nombre": "Jabalí Rockero",
-  "ficha": null,
+  "ficha": {
+   "nivel": 18,
+   "rango": "minijefe",
+   "velocidad": 2.6,
+   "alto": 2.4,
+   "radio": 0.6,
+   "alcance": 1.9,
+   "id": "jabali_rockero",
+   "nombre": "Jabalí Rockero",
+   "agresivo": true,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.4,
+   "kit": "jabali_rockero",
+   "impulso": 14.0,
+   "vida": 5520,
+   "ataque": 153,
+   "exp": 2152
+  },
   "raiz": "Jabali",
-  "camina": 0.5,
-  "corre": 2.4,
-  "corre_desde": 1.7,
+  "camina": 1.09,
+  "corre": 3.94,
+  "corre_desde": 1.9,
   "respiro": [
    0.4,
    0.8
@@ -438,7 +35,8 @@
    "La_carta": 1.5,
    "Miedo_escenico": 1.5,
    "Firma_autografos": 2,
-   "Se_peina": 2.5
+   "Se_peina": 2.5,
+   "Headbang": 2.5
   },
   "sorpresa": [
    "Te_vio",
@@ -462,21 +60,18 @@
    "Aturdido",
    "Balada_triste",
    "Barro_en_primera_fila",
-   "Bloqueo",
    "Bombo",
    "Cancion_de_cuna",
    "Colmillazo",
    "Cuerda_suelta",
    "Derrape_de_rodillas",
-   "Derrotado",
-   "Duerme",
    "Firma_autografos",
-   "Impacto",
-   "Impacto_fuerte",
    "Grito_gutural",
    "Hachazo",
    "Headbang",
    "Idle",
+   "Impacto",
+   "Impacto_fuerte",
    "La_carta",
    "Miedo_escenico",
    "Molinete",
@@ -488,7 +83,6 @@
    "Puas_de_regalo",
    "Riff_de_hachazos",
    "Salto_del_escenario",
-   "Saludo",
    "Se_peina",
    "Solo_final",
    "Te_vio",
@@ -507,9 +101,9 @@
       "estados": []
      }
     ],
-    "z": 1.05,
+    "z": 1.5,
     "de": 0,
-    "hasta": 2.4,
+    "hasta": 2.9,
     "peso": 4,
     "espera": 1.8,
     "corta": 1.6,
@@ -517,7 +111,6 @@
     "grupo": "basico",
     "vida": 1.0,
     "entra": 1.2,
-    "parte": 0.8,
     "ritmos": [
      [
       0.0,
@@ -570,16 +163,15 @@
       "estados": []
      }
     ],
-    "z": 1.05,
+    "z": 1.5,
     "de": 0,
-    "hasta": 2.6,
-    "peso": 2.4,
+    "hasta": 2.9,
+    "peso": 2.2,
     "espera": 8,
-    "corta": 2.6,
+    "corta": 2.4,
     "esquiva": "Retrocede tres tiempos.",
     "vida": 1.0,
-    "entra": 1.4,
-    "parte": 0.8,
+    "entra": 1.2,
     "ritmos": [
      [
       0.0,
@@ -602,7 +194,7 @@
      }
     ],
     "aviso": 0.8,
-    "dura": 2.6,
+    "dura": 2.4,
     "sin_mando": 0.0,
     "total": 1.35
    },
@@ -623,23 +215,18 @@
        }
       ],
       "largo": 6.0,
-      "ancho": 0.7
+      "ancho": 0.8
      }
     ],
-    "z": 2.2,
+    "z": 2.4,
     "de": 1.0,
-    "hasta": 5.5,
+    "hasta": 5.8,
     "peso": 2.4,
     "espera": 9,
-    "corta": 2.2,
+    "corta": 2.4,
     "esquiva": "Sal de la franja hacia el lado.",
     "vida": 1.0,
-    "entra": 0.6,
-    "estira": 2.6,
-    "piezas": [
-     "Fx"
-    ],
-    "parte": 0.4,
+    "entra": 0.3,
     "ritmos": [
      [
       0.0,
@@ -652,17 +239,17 @@
     ],
     "fijas": [
      {
-      "t": 0.497,
+      "t": 0.463,
       "golpe": 0,
-      "s": 0.7,
+      "s": 0.74,
       "va": [
-       0.497,
+       0.463,
        1.16
       ]
      }
     ],
     "aviso": 1.2,
-    "dura": 2.2,
+    "dura": 2.4,
     "sin_mando": 0.0,
     "total": 0.7
    },
@@ -671,53 +258,59 @@
     "nombre": "Púas de regalo",
     "golpes": [
      {
-      "t": 0.8,
+      "t": 1.2,
       "mult": 0.35,
       "forma": "franja",
       "r": 0.5,
       "estados": [],
       "largo": 10.0,
-      "ancho": 0.25
+      "ancho": 0.3
      }
     ],
-    "z": 2.8,
+    "z": 3.2,
     "de": 3.0,
-    "hasta": 9.0,
+    "hasta": 9.5,
     "peso": 2.6,
     "espera": 6,
-    "corta": 1.6,
+    "corta": 2.1,
     "esquiva": "Métete entre dos púas.",
     "vida": 1.0,
-    "entra": 0.6,
-    "abanico": 5,
-    "estira": 2.6,
-    "piezas": [
-     "Fx"
-    ],
-    "parte": 1.2,
+    "entra": 0,
+    "vuela": {
+     "t": 0.8,
+     "dura": 0.6,
+     "largo": 10.0,
+     "angulos": [
+      -30,
+      -15,
+      0,
+      15,
+      30
+     ]
+    },
     "ritmos": [
      [
       0.0,
       1.0
      ],
      [
-      0.68,
+      1.08,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.247,
+      "t": 0.3,
       "golpe": 0,
-      "s": 0.55,
+      "s": 0.9,
       "va": [
-       0.247,
-       0.76
+       0.3,
+       1.2
       ]
      }
     ],
-    "aviso": 0.8,
-    "dura": 1.6,
+    "aviso": 1.2,
+    "dura": 2.1,
     "sin_mando": 0.0,
     "total": 0.35
    },
@@ -741,20 +334,20 @@
       "ancho": 1.0
      }
     ],
-    "z": 1.0,
+    "z": 1.08,
     "de": 2.4,
-    "hasta": 6.5,
+    "hasta": 7.0,
     "peso": 2.2,
     "espera": 11,
-    "corta": 2.8,
+    "corta": 2.9,
     "esquiva": "Sal de la franja: si falla, se marea.",
     "vida": 1.0,
-    "entra": 5.5,
+    "entra": 6.0,
+    "recorre": 1.0,
     "si_falla": {
-     "clip": "Aturdido_loop",
+     "t": 1.58,
      "s": 1.6
     },
-    "parte": 0.4,
     "ritmos": [
      [
       0.0,
@@ -771,14 +364,14 @@
       "golpe": 0,
       "s": 0.8,
       "va": [
-       0.55,
+       0.72,
        1.2
       ],
       "sigue": 1
      }
     ],
     "aviso": 1.2,
-    "dura": 2.8,
+    "dura": 2.9,
     "sin_mando": 0.9,
     "total": 1.1
    },
@@ -800,16 +393,15 @@
       ]
      }
     ],
-    "z": 1.0,
+    "z": 1.3,
     "de": 0,
-    "hasta": 1.8,
+    "hasta": 2.4,
     "peso": 1.8,
     "espera": 12,
     "corta": 2.6,
     "esquiva": "Retrocede cuando agacha la cabeza.",
     "vida": 1.0,
     "entra": 1.2,
-    "parte": 0.8,
     "ritmos": [
      [
       0.0,
@@ -854,21 +446,16 @@
       ]
      }
     ],
-    "z": 1.0,
+    "z": 1.2,
     "de": 0,
     "hasta": 3.0,
     "peso": 1.6,
     "espera": 14,
-    "corta": 3.6,
+    "corta": 3.7,
     "esquiva": "Aléjate del chillido.",
     "vida": 1.0,
     "entra": 0.2,
     "cono": 75,
-    "estira": 1.4,
-    "piezas": [
-     "Fx"
-    ],
-    "parte": 0.0,
     "ritmos": [
      [
       0.0,
@@ -891,7 +478,7 @@
      }
     ],
     "aviso": 1.6,
-    "dura": 3.6,
+    "dura": 3.7,
     "sin_mando": 0.0,
     "total": 0.2
    },
@@ -903,7 +490,7 @@
       "t": 1.2,
       "mult": 0.4,
       "forma": "propio",
-      "r": 1.0,
+      "r": 1.8,
       "estados": [
        {
         "tipo": "frenado",
@@ -917,7 +504,7 @@
       "t": 1.6,
       "mult": 0.4,
       "forma": "propio",
-      "r": 1.6,
+      "r": 2.4,
       "estados": [
        {
         "tipo": "frenado",
@@ -931,7 +518,7 @@
       "t": 2.0,
       "mult": 0.4,
       "forma": "propio",
-      "r": 2.1,
+      "r": 3.0,
       "estados": [
        {
         "tipo": "frenado",
@@ -944,14 +531,13 @@
     ],
     "z": 1.0,
     "de": 0,
-    "hasta": 2.4,
+    "hasta": 2.8,
     "peso": 1.8,
     "espera": 10,
     "corta": 3.0,
     "esquiva": "Salta cada onda.",
     "vida": 1.0,
     "entra": 0.2,
-    "parte": 0.4,
     "ritmos": [
      [
       0.0,
@@ -964,11 +550,11 @@
     ],
     "fijas": [
      {
-      "t": 0.63,
+      "t": 0.43,
       "golpe": 0,
-      "s": 0.57,
+      "s": 0.77,
       "va": [
-       0.63,
+       0.43,
        1.16
       ]
      }
@@ -996,31 +582,23 @@
       ],
       "largo": 7.0,
       "ancho": 0.6
-     },
-     {
-      "t": 1.6,
-      "mult": 0.8,
-      "forma": "zona",
-      "r": 0.9,
-      "estados": [],
-      "si": 0
      }
     ],
-    "z": 2.4,
-    "de": 2.4,
-    "hasta": 6.5,
+    "z": 2.8,
+    "de": 2.6,
+    "hasta": 6.8,
     "peso": 2.2,
     "espera": 11,
-    "corta": 2.4,
+    "corta": 1.8,
     "esquiva": "Un paso al lado.",
     "vida": 1.0,
-    "entra": 0.4,
-    "trae": 1.4,
-    "estira": 2.8,
+    "entra": 0.3,
+    "trae": 1.7,
+    "estira": 2.0,
     "piezas": [
      "Fx"
     ],
-    "parte": 0.8,
+    "sigue": "hachazo",
     "ritmos": [
      [
       0.0,
@@ -1043,158 +621,47 @@
      }
     ],
     "aviso": 0.8,
-    "dura": 2.4,
+    "dura": 1.8,
     "sin_mando": 0.0,
-    "total": 1.1
+    "total": 0.3
    },
    "platillazo": {
     "clip": "Platillazo",
     "nombre": "Platillazo",
     "golpes": [
      {
-      "t": 0.8,
-      "mult": 0.5,
-      "forma": "franja",
-      "r": 0.8,
-      "estados": [],
-      "largo": 8.0,
-      "ancho": 0.5
-     },
-     {
-      "t": 1.6,
-      "mult": 0.5,
-      "forma": "franja",
-      "r": 0.8,
-      "estados": [],
-      "largo": 8.0,
-      "ancho": 0.5
-     }
-    ],
-    "z": 2.6,
-    "de": 2.0,
-    "hasta": 7.5,
-    "peso": 2.0,
-    "espera": 9,
-    "corta": 2.4,
-    "esquiva": "Esquívalo dos veces: va y vuelve.",
-    "vida": 1.0,
-    "entra": 0.6,
-    "estira": 2.6,
-    "piezas": [
-     "Fx"
-    ],
-    "parte": 1.2,
-    "ritmos": [
-     [
-      0.0,
-      1.0
-     ],
-     [
-      0.68,
-      1.0
-     ]
-    ],
-    "fijas": [
-     {
-      "t": 0.163,
-      "golpe": 0,
-      "s": 0.64,
-      "va": [
-       0.163,
-       0.76
-      ]
-     }
-    ],
-    "aviso": 0.8,
-    "dura": 2.4,
-    "sin_mando": 0.0,
-    "total": 1.0
-   },
-   "parlante": {
-    "clip": "Parlante_plantado",
-    "nombre": "Parlante plantado",
-    "golpes": [
-     {
       "t": 1.2,
-      "mult": 0.25,
-      "forma": "propio",
-      "r": 2.0,
-      "estados": [
-       {
-        "tipo": "empujado",
-        "s": 0.35,
-        "valor": 1.5
-       }
-      ]
+      "mult": 0.5,
+      "forma": "franja",
+      "r": 0.8,
+      "estados": [],
+      "largo": 8.0,
+      "ancho": 0.5
      },
      {
       "t": 2.0,
-      "mult": 0.25,
-      "forma": "propio",
-      "r": 2.0,
-      "estados": [
-       {
-        "tipo": "empujado",
-        "s": 0.35,
-        "valor": 1.5
-       }
-      ]
-     },
-     {
-      "t": 2.8,
-      "mult": 0.25,
-      "forma": "propio",
-      "r": 2.0,
-      "estados": [
-       {
-        "tipo": "empujado",
-        "s": 0.35,
-        "valor": 1.5
-       }
-      ]
-     },
-     {
-      "t": 3.6,
-      "mult": 0.25,
-      "forma": "propio",
-      "r": 2.0,
-      "estados": [
-       {
-        "tipo": "empujado",
-        "s": 0.35,
-        "valor": 1.5
-       }
-      ]
-     },
-     {
-      "t": 4.4,
-      "mult": 0.25,
-      "forma": "propio",
-      "r": 2.0,
-      "estados": [
-       {
-        "tipo": "empujado",
-        "s": 0.35,
-        "valor": 1.5
-       }
-      ]
+      "mult": 0.5,
+      "forma": "franja",
+      "r": 0.8,
+      "estados": [],
+      "largo": 8.0,
+      "ancho": 0.5,
+      "reapunta": 1
      }
     ],
-    "z": 1.0,
-    "de": 0,
-    "hasta": 4.0,
-    "peso": 1.4,
-    "espera": 18,
-    "corta": 1.8,
-    "esquiva": "Aléjate o rómpelo con tres golpes.",
+    "z": 2.8,
+    "de": 2.0,
+    "hasta": 7.8,
+    "peso": 2.0,
+    "espera": 9,
+    "corta": 2.8,
+    "esquiva": "Esquívalo dos veces: va y vuelve.",
     "vida": 1.0,
-    "entra": 0.2,
-    "planta": {
-     "s": 4,
-     "cada": 0.8,
-     "golpes": 3
-    },
-    "parte": 0.4,
+    "entra": 0.3,
+    "estira": 2.2,
+    "piezas": [
+     "FxPlato"
+    ],
     "ritmos": [
      [
       0.0,
@@ -1207,19 +674,96 @@
     ],
     "fijas": [
      {
-      "t": 0.363,
+      "t": 0.563,
       "golpe": 0,
-      "s": 0.84,
+      "s": 0.64,
       "va": [
-       0.363,
+       0.563,
+       1.16
+      ]
+     },
+     {
+      "t": 1.363,
+      "golpe": 1,
+      "s": 0.64,
+      "va": [
+       1.363,
+       1.96
+      ]
+     }
+    ],
+    "aviso": 1.2,
+    "dura": 2.8,
+    "sin_mando": 0.0,
+    "total": 1.0
+   },
+   "parlante": {
+    "clip": "Parlante_plantado",
+    "nombre": "Parlante plantado",
+    "golpes": [
+     {
+      "t": 1.2,
+      "mult": 0.25,
+      "forma": "zona",
+      "r": 2.0,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.35,
+        "valor": 1.5
+       }
+      ]
+     }
+    ],
+    "z": 0.84,
+    "de": 0,
+    "hasta": 2.7,
+    "peso": 1.4,
+    "espera": 18,
+    "corta": 1.9,
+    "esquiva": "Aléjate o rómpelo con tres golpes.",
+    "vida": 1.0,
+    "entra": 0.2,
+    "planta": {
+     "s": 4,
+     "cada": 0.8,
+     "pulsos": 5,
+     "vida": 3,
+     "queda": [
+      -0.06,
+      0.234,
+      0.86,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.08,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.063,
+      "golpe": 0,
+      "s": 1.14,
+      "va": [
+       0.063,
        1.16
       ]
      }
     ],
     "aviso": 1.2,
-    "dura": 1.8,
+    "dura": 1.9,
     "sin_mando": 0.0,
-    "total": 1.25
+    "total": 0.25
    },
    "salto": {
     "clip": "Salto_del_escenario",
@@ -1239,20 +783,20 @@
       ]
      }
     ],
-    "z": 2.4,
+    "z": -0.2,
     "de": 2.5,
-    "hasta": 7.5,
+    "hasta": 8.0,
     "peso": 2.0,
     "espera": 13,
     "corta": 3.0,
     "esquiva": "Sal del círculo: si falla, cae de guata.",
     "vida": 1.0,
-    "entra": 6.0,
+    "entra": 8.0,
     "si_falla": {
-     "clip": "Golpe_fuerte",
-     "s": 1.4
+     "t": 1.55,
+     "s": 1.4,
+     "tirado": 0.3
     },
-    "parte": 0.4,
     "ritmos": [
      [
       0.0,
@@ -1269,7 +813,7 @@
       "golpe": 0,
       "s": 1.1,
       "va": [
-       0.65,
+       0.6,
        1.2
       ],
       "sigue": 1
@@ -1301,14 +845,13 @@
     "z": 1.0,
     "de": 0,
     "hasta": 2.2,
-    "peso": 1.6,
+    "peso": 5,
     "espera": 9,
-    "corta": 2.8,
+    "corta": 2.9,
     "esquiva": "Sal del círculo.",
     "vida": 1.0,
     "entra": 0.2,
-    "cuando": "atras",
-    "parte": 0.4,
+    "cuando": "rodeado",
     "ritmos": [
      [
       0.0,
@@ -1331,7 +874,7 @@
      }
     ],
     "aviso": 1.2,
-    "dura": 2.8,
+    "dura": 2.9,
     "sin_mando": 0.0,
     "total": 0.7
    },
@@ -1348,14 +891,14 @@
        {
         "tipo": "aterrorizado",
         "s": 0.9,
-        "valor": 2.0
+        "valor": 2.4
        }
       ]
      }
     ],
     "z": 1.4,
     "de": 0,
-    "hasta": 3.6,
+    "hasta": 3.8,
     "peso": 1.4,
     "espera": 16,
     "corta": 3.4,
@@ -1363,11 +906,6 @@
     "vida": 1.0,
     "entra": 0.2,
     "cono": 70,
-    "estira": 1.4,
-    "piezas": [
-     "Fx"
-    ],
-    "parte": 0.0,
     "ritmos": [
      [
       0.0,
@@ -1417,17 +955,18 @@
     "hasta": 6.0,
     "peso": 1.6,
     "espera": 26,
-    "corta": 5.6,
+    "corta": 5.9,
     "esquiva": "Tres golpes le cortan la canción.",
     "vida": 0.7,
-    "entra": 0.2,
+    "entra": 0,
     "canta": {
      "desde": 1.6,
      "hasta": 4.8,
      "cura": 0.06,
-     "corta_con": 3
+     "corta_con": 3,
+     "r": 3.2,
+     "cada": 0.8
     },
-    "parte": 0.0,
     "ritmos": [
      [
       0.0,
@@ -1450,7 +989,7 @@
      }
     ],
     "aviso": 1.6,
-    "dura": 5.6,
+    "dura": 5.9,
     "sin_mando": 0.0,
     "total": 0
    },
@@ -1459,7 +998,7 @@
     "nombre": "Barro en primera fila",
     "golpes": [
      {
-      "t": 0.8,
+      "t": 1.2,
       "mult": 0.3,
       "forma": "zona",
       "r": 0.9,
@@ -1472,43 +1011,42 @@
       ]
      }
     ],
-    "z": 2.2,
+    "z": 2.05,
     "de": 1.6,
     "hasta": 5.0,
     "peso": 1.8,
     "espera": 10,
-    "corta": 1.8,
+    "corta": 2.4,
     "esquiva": "Corre de lado.",
     "vida": 1.0,
-    "entra": 0.6,
-    "estira": 2.6,
+    "entra": 0.4,
+    "estira": 2.4,
     "piezas": [
      "Fx"
     ],
-    "parte": 1.2,
     "ritmos": [
      [
       0.0,
       1.0
      ],
      [
-      0.68,
+      1.08,
       1.0
      ]
     ],
     "fijas": [
      {
-      "t": 0.03,
+      "t": 0.43,
       "golpe": 0,
       "s": 0.77,
       "va": [
-       0.03,
-       0.76
+       0.43,
+       1.16
       ]
      }
     ],
-    "aviso": 0.8,
-    "dura": 1.8,
+    "aviso": 1.2,
+    "dura": 2.4,
     "sin_mando": 0.0,
     "total": 0.3
    },
@@ -1532,26 +1070,28 @@
       "ancho": 1.0
      }
     ],
-    "z": 3.0,
-    "de": 2.0,
-    "hasta": 7.0,
+    "z": 0.71,
+    "de": 2.4,
+    "hasta": 6.0,
     "peso": 2.0,
     "espera": 14,
-    "corta": 3.6,
+    "corta": 3.5,
     "esquiva": "Cruza la franja antes que él.",
     "vida": 0.6,
     "entra": 6.0,
+    "recorre": 1.6,
+    "camino": 2.4,
+    "abierto": [
+     2.5,
+     3.3
+    ],
     "deja": {
      "s": 3,
-     "r": 1.0,
+     "ancho": 0.8,
      "cada": 0.5,
-     "veneno": 0.1,
-     "freno": 0,
-     "forma": "franja",
-     "largo": 6.0,
-     "color": "fuego"
+     "quema": 0.6,
+     "largo": 7.6
     },
-    "parte": 0.4,
     "ritmos": [
      [
       0.0,
@@ -1568,14 +1108,14 @@
       "golpe": 0,
       "s": 0.8,
       "va": [
-       0.9,
-       2.05
+       0.6,
+       1.2
       ],
       "sigue": 1
      }
     ],
     "aviso": 1.2,
-    "dura": 3.6,
+    "dura": 3.5,
     "sin_mando": 0.0,
     "total": 0.6
    },
@@ -1602,7 +1142,7 @@
     "hasta": 4.5,
     "peso": 6,
     "espera": 40,
-    "corta": 6.4,
+    "corta": 7.6,
     "esquiva": "Sal del círculo antes del último acorde.",
     "vida": 0.35,
     "entra": 0.2,
@@ -1610,7 +1150,6 @@
      4.4,
      7.6
     ],
-    "parte": 1.6,
     "ritmos": [
      [
       0.0,
@@ -1633,7 +1172,7 @@
      }
     ],
     "aviso": 3.2,
-    "dura": 6.4,
+    "dura": 7.6,
     "sin_mando": 1.4,
     "total": 1.6
    }
