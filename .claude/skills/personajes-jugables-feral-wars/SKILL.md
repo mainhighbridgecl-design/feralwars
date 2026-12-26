@@ -21,16 +21,16 @@ Abrir estas tres láminas antes de empezar. Si lo nuevo se ve más pobre al lado
 
 ## Dónde está cada cosa
 
-- **Código, modelo, sonidos y pruebas: rama `cuenta-b`.** En `main` todavía no están. Una raza nueva se empieza desde `cuenta-b`, porque ahí `bipedo.py`, `prismas.py` y `al_juego.py` tienen cambios que `main` no tiene.
-- **Está apagado:** `static var activo := false` en `juego3d/jugador/personaje_vivo.gd`. Las pruebas y los videos lo prenden solos. Ponerlo en `true` es decisión de Rober.
-- **Solo cambia el Maine Coon macho** (jugadores, retratos, visita del gremio y personajes de la historia). La hembra, las otras razas, los vecinos y los guardias siguen de vóxeles.
+- **Código, modelos, sonidos y pruebas: en `main`.** Una raza nueva se empieza desde el último `main`, en la rama de cada cuenta.
+- **Los dos Maine Coon están prendidos** en `juego3d/jugador/personaje_vivo.gd`: él con `static var activo := true` (lo aprobó Rober) y ella con `static var hembras := true` (la aprobó wAr), los dos el 25-dic-2026. En `false` vuelven a sus cuadros de vóxeles. Prender uno nuevo es decisión de ellos.
+- **Solo cambian los Maine Coon, macho y hembra** (jugadores, retratos, visita del gremio y personajes de la historia). Las otras razas, los vecinos y los guardias siguen de vóxeles. Para hacer la hembra (o el macho) de una raza que ya tiene uno, partir de [references/razas/maine-coon-hembra.md](references/razas/maine-coon-hembra.md).
 
 Para trabajar sin bajar el repositorio entero (pesa cientos de MB):
 
 ```bash
-git clone --filter=blob:none --no-checkout https://github.com/mainhighbridgecl-design/gatos-vs-perros fw && cd fw
+git clone --filter=blob:none --no-checkout https://github.com/mainhighbridgecl-design/feralwars fw && cd fw
 git sparse-checkout set .claude herramientas arte3d/vivos juego3d pruebas juego/datos juego/fuentes juego/audio/efectos docs
-git checkout cuenta-b
+git checkout main
 pip install --break-system-packages numpy scipy shapely mapbox_earcut meshoptimizer fast_simplification cloudpickle opencv-python-headless pillow
 python3 herramientas/vista_rapida.py maine_coon_vivo /tmp/hola.jpg Idle:1.0:180,Ataque1:.3:-40      # si sale la foto, está todo
 ```
@@ -86,6 +86,7 @@ Mandarle algo a Rober apenas haya algo que mirar (el póster, una lámina, un vi
 | Si te piden… | Leer |
 |---|---|
 | Un boceto, un diseño, un póster, cambiar la cara o los colores | [diseno-y-boceto.md](references/diseno-y-boceto.md) |
+| Colores, rayas, trenzas y marcas que elige el jugador; la peluquería | [personalizar.md](references/personalizar.md) |
 | Agregarle o sacarle ropa, un ítem nuevo, rarezas, piezas del modelo | [modelo-y-ropa.md](references/modelo-y-ropa.md) |
 | Cambiar el pelo, el cuerpo sin armadura, manchas o marcas | [pelaje.md](references/pelaje.md) |
 | Una animación nueva, cambiar un golpe, un gesto o el paso | [animacion.md](references/animacion.md) |
@@ -95,6 +96,7 @@ Mandarle algo a Rober apenas haya algo que mirar (el póster, una lámina, un vi
 | Láminas, videos, antes y ahora | [laminas-y-video.md](references/laminas-y-video.md) |
 | Probarlo, revisarlo antes de subir, un error raro | [pruebas-y-trampas.md](references/pruebas-y-trampas.md) |
 | Quién es el Maine Coon, qué lleva, qué corrigió Rober | [razas/maine-coon.md](references/razas/maine-coon.md) |
+| La hembra: quién es, cómo se hizo sin tocar al macho | [razas/maine-coon-hembra.md](references/razas/maine-coon-hembra.md) |
 | Las otras trece razas | [razas/otras-razas.md](references/razas/otras-razas.md) |
 
 ## Cómo se actualiza

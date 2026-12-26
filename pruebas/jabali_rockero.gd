@@ -228,7 +228,7 @@ func _prueba_ritmo() -> void:
 	var peor := 0.0
 	for p in partes:
 		peor = maxf(peor, p)
-	_ok(partes.size() >= 4 and peor < 0.07, "Ritmo: %d ataques seguidos, todos a menos de %.2f s de un tiempo" % [partes.size(), peor])
+	_ok(partes.size() >= 4 and peor < (0.07 if calidad < 3 else 0.25), "Ritmo: %d ataques seguidos, todos a menos de %.2f s de un tiempo" % [partes.size(), peor])      # (en calidad 3 piensa un cuadro de cada cuatro)
 
 
 func _alcances() -> void:
@@ -255,7 +255,7 @@ const TEMAS := [
 	["jabali_rockero", "puas", 5.6, "entre", -40, 20, 9.4, 1.0, "Púas de regalo", "Cinco líneas: párate entre dos", -0.3],
 	["jabali_rockero", "mosh", 5.2, "esquiva", -60, 15, 9.0, 1.1, "Mosh", "Si te corres y falla, queda mareado: pégale", 0.5],
 	["jabali_rockero", "bombo", 2.0, "salta", -56, 13, 7.6, 1.2, "Bombo", "Tres ondas en el piso: sáltalas", -0.4],
-	["jabali_rockero", "parlante", 1.9, "rompe", 52, 13, 7.4, 1.1, "Parlante plantado", "Empuja solo; con tres golpes se rompe", 3.4],
+	["jabali_rockero", "parlante", 1.9, "rompe", 52, 13, 7.4, 1.1, "Parlante plantado", "Empuja solo; con tres golpes se rompe", 2.8],
 	["jabali_rockero", "balada", 2.4, "tres", 50, 11, 7.0, 1.3, "Balada triste", "Si la termina se cura: tres golpes se la cortan", -2.2],
 	["jabali_rockero", "salto", 5.6, "", -60, 14, 9.4, 1.5, "Salto del escenario", "Sal del círculo antes de que caiga", -0.4],
 	["jabali_rockero", "derrape", 4.6, "", -54, 15, 9.0, 1.1, "Derrape de rodillas", "Deja un camino de fuego", -0.2],
@@ -288,12 +288,15 @@ func _pelicula() -> void:
 
 func _saluda() -> void:
 	await _colocar_escena(["jabali_rockero", "acorde", 6.0, "", 0, 6, 5.0, 1.4, "Jabalí Rockero · Nv %d" % int(ficha.nivel), "Reemplaza al Jabalí bravo en los pantanos"])
-	kit._una_vez("Te_vio", kit.GESTO, 0.0, 1.0, 0.0, "jabali_rockero_te_vio")
+	leon.datos["agresivo"] = false                         # que no quiera pelear mientras se presenta
 	actor.hide()
+	await _presentar(0.1)
+	kit._una_vez("Te_vio", kit.GESTO, 0.0, 1.0, 0.0, "jabali_rockero_te_vio")
 	await _presentar(3.4)
 	kit._una_vez("Prueba_de_sonido", kit.GESTO, 0.2, 1.0, 0.0, "jabali_rockero_gesto_prueba_de_sonido")
 	detalle.text = "Su batería la toca Fusa, una pulga"
 	await _presentar(3.2, 30.0)
+	leon.datos["agresivo"] = true
 	actor.show()
 
 
@@ -301,6 +304,13 @@ func _colocar_escena(q: Array) -> void:
 	kit._sin_ampli = 0.0                                   # si se lo rompieron en la toma anterior, acá lo tiene de nuevo
 	kit._sigue = ""
 	await super(q)
+
+
+## Entre toma y toma está en guardia sin pelear: si pudiera, te «vería» de nuevo en cada cuadro, con su grito de alerta.
+func _escena(q: Array) -> void:
+	leon.datos["agresivo"] = false
+	await super(q)
+	leon.datos["agresivo"] = true
 
 
 func _presentar(s: float, giro := 44.0) -> void:
@@ -349,7 +359,7 @@ func _actua(hace: String, t: float, a: Dictionary, lleva: Dictionary) -> void:
 			var d := g.global_position - actor.global_position
 			d.y = 0.0
 			if actor.puede_mover_estados:
-				if d.length() > 2.15:
+				if d.length() > 1.95:
 					_andar(d.normalized())
 				elif t > float(lleva.get("ya", 0.0)):
 					lleva["ya"] = t + 0.1

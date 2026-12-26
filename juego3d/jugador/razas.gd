@@ -117,7 +117,7 @@ static func clase(raza: String) -> String:
 static func retrato(raza: String, sexo := "macho") -> Texture2D:
 	var c := carpeta(raza, sexo)
 	if Vivo.tiene(raza, sexo):
-		return load(Vivo.CARPETA % raza + "retrato.png")
+		return load(Vivo.CARPETA % c + "retrato.png")
 	return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [c, c])
 
 
@@ -171,7 +171,7 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara :=
 	var c := carpeta(raza, sexo)
 	cara = cara_de(cara)
 	if Vivo.tiene(raza, sexo):
-		return Vivo.montar(raza, padre, ROPA_DE_FOTO, cara)
+		return Vivo.montar(raza, padre, ROPA_DE_FOTO, cara, sexo)
 	var material := ShaderMaterial.new()
 	material.shader = load("res://juego3d/materiales/voxel.gdshader")
 	var lista: Array[Node3D] = []
@@ -200,7 +200,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	if Vivo.tiene(raza, sexo):
 		if probando:
 			cara["probando"] = true
-		return Vivo.montar(raza, padre, equipo, cara)
+		return Vivo.montar(raza, padre, equipo, cara, sexo)
 	if equipo.has("casco"):
 		cara = _cara_con_casco(c, cara)
 	if material == null:

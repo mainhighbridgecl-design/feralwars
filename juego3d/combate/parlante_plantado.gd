@@ -11,7 +11,7 @@ const ONDA := Color(0.95, 0.90, 0.80, 0.85)                      # el color de Â
 var vida := 3.0
 var vida_max := 3.0
 var ko := false
-var radio := 0.45                    # el jugador le pega al borde, no al centro
+var radio := 0.60                    # el jugador le pega al borde, no al centro
 
 var _de: WeakRef = null
 var _d := {}

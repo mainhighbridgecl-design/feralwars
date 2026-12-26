@@ -5815,6 +5815,16 @@
    "tipo": "hiena_punk",
    "x": 1800.5,
    "z": 324.5
+  },
+  {
+   "tipo": "bisonte_blindado",
+   "x": 315.5,
+   "z": 431.5
+  },
+  {
+   "tipo": "bisonte_blindado",
+   "x": 2178.5,
+   "z": 555.5
   }
  ]
 }

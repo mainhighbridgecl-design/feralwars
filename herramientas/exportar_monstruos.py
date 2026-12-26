@@ -160,6 +160,7 @@ FACETADOS = [
 TECNICOS = {"sapo": "sapo_ninja", "lince_salvaje": "lince_comando", "jabali_bravo": "jabali_rockero"}
 # Los que no estaban: id, zona. En el mapa van solo donde dice SUELTOS (campamentos.py).
 TECNICOS_NUEVOS = [("halcon_piloto", "bosque"),                                    # el compañero de aire del lince, en su campamento
+                   ("bisonte_blindado", "bosque"),                                 # el tanque de ese mismo pelotón
                    ("hiena_punk", "fort")]                                         # vive en las dos fortalezas, lejos de la Hiena Carroñera
 
 

@@ -75,7 +75,7 @@ func _ready() -> void:
 		zonas_bien = zonas_bien and (o["c"] as Array).size() == 3
 	revisar(zonas_bien and (hay["negro"] as Array).size() == 4, "%d formas de pecho y patas, y %d narices" % [hay["claro"].size(), hay["nariz"].size()])
 	revisar((hay["melena"] as Array).size() == 4 and str(hay["melena"][0]["n"]) == "Suelta" and not str(hay["melena"]).to_lower().contains("cort"), "la melena, suelta o con trenzas; nunca corta")
-	revisar(Vivo.tonos(RAZA, "hembra").is_empty() and Vivo.tonos("gato_siames", "macho").is_empty(), "las razas que siguen de cubitos todavía no se personalizan")
+	revisar(Vivo.tonos(RAZA, "hembra").is_empty() and Vivo.tonos("gato_siames", "macho").is_empty(), "la hembra y las razas que siguen de cubitos todavía no se personalizan")
 
 	print("2) Lo que llega de afuera")
 	revisar(Razas.cara_de({})["tonos"] == CERO and Razas.cara_de(null)["tonos"] == CERO, "sin datos (los personajes de antes), los de siempre")
@@ -168,6 +168,19 @@ func _ready() -> void:
 	jug.poner_raza(RAZA, "macho", Razas.cara_de(guardado))
 	await espera(2)
 	revisar(_puesto(jug.vivo, "pintado") == true and _puesto(jug.vivo, "dibujo") == 5, "el jugador sale con sus colores")
+	if Vivo.tiene(RAZA, "hembra"):                         # ella ya tiene su modelo con esqueleto, pero todavía no trae rasgos para elegir
+		var con := {"tonos": [11, 7, 6, 8, 3, 5, 3, 3]}
+		jug.poner_raza(RAZA, "hembra", con)
+		jug.poner_equipo({"casco": "epico", "armadura": "legendario", "arma": "superior"})
+		await espera(3)
+		revisar(jug.vivo != null and _puesto(jug.vivo, "pintado") != true, "la hembra sale con sus propios colores aunque traiga otros guardados")
+		jug.poner_cara({"tonos": [1, 1, 1, 1, 1, 1, 1, 1]})
+		await espera(3)
+		revisar(jug.vivo != null and _puesto(jug.vivo, "pintado") != true, "y si le cambian la cara también")
+		jug.poner_equipo({})
+		jug.poner_raza(RAZA, "macho", Razas.cara_de(guardado))
+		await espera(2)
+		revisar(_puesto(jug.vivo, "pintado") == true, "al volver al macho, vuelven los suyos")
 	jug.poner_equipo({})
 	await espera(2)
 	revisar(_formas(jug.vivo) == ["sin_armadura_lisa", "var_sana", "var_trenzas"], "con sus trenzas y sin marcas")
