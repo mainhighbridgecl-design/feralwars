@@ -848,6 +848,8 @@ def exportar():
     hd = mv.hd()
     hd.GLOW |= GLOW | mj.GLOW
     for mid, nombre, base, *_ in NUEVOS:
+        if mid == "hiena_carronera":                            # ya es otra: carronera_juego.py
+            continue
         fn, peludo, piel, pestana = ANIMALES[base]
         rigs = {pose: rig(partes_de(base, pose), peludo, piel, pestana) for pose in CUADROS}
         exportar_rig(mid, rigs)

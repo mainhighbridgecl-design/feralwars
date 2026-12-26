@@ -208,16 +208,15 @@ func _prueba_balada() -> void:
 ## Peleando solo, todos sus ataques tienen que partir en un tiempo de la batería.
 func _prueba_ritmo() -> void:
 	_acomodar(3.0)
-	kit._respira = 0.0
+	kit._respira = 0.6
 	var partes := []
 	var antes := ""
 	var reloj := 0.0
-	var tiempo := 0.0
 	while reloj < 26.0:
 		await ultimo.listo
 		var dt := get_process_delta_time()
 		reloj += dt
-		tiempo += dt
+		_mirar((leon.global_position + actor.global_position) * 0.5 + Vector3.UP, 0.4, 0.5, 9.0)      # lejos o fuera de la vista piensa menos seguido
 		if kit._nombre != antes:
 			antes = kit._nombre
 			if antes != "" and tabla["ataques"].has(antes) and antes != "hachazo":
@@ -341,6 +340,7 @@ func _actua(hace: String, t: float, a: Dictionary, lleva: Dictionary) -> void:
 				_andar(_entre_puas())
 		"sigue":
 			if kit._sigue != "":                           # como en la pelea: el hachazo no espera
+				leon._estado = "caza"
 				kit._respira = 0.0
 		"esquiva":
 			if kit._nombre == "mosh" and kit._fijo and kit._t < float(a["golpes"][0]["t"]) + 0.15:
