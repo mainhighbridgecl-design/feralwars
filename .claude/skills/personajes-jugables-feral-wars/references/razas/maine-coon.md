@@ -13,7 +13,7 @@ Lo que lleva y por qué está en [../diseno-y-boceto.md](../diseno-y-boceto.md);
 ## Medidas
 
 - 2,3 bloques con las orejas (`portes` 1,22 sobre 1,88). Los otros gatos de hoy miden de 1,7 a 1,8.
-- 222 piezas y 217 huesos en el juego; 61 animaciones; 25 sonidos.
+- 230 huesos en el juego, con las trenzas; 61 animaciones; 25 sonidos.
 - De cerca, vestido, 35.200 triángulos. En el juego pesa 7,4 MB.
 
 ## Lo que fue pidiendo Rober, y cómo quedó
@@ -27,6 +27,8 @@ Lo que lleva y por qué está en [../diseno-y-boceto.md](../diseno-y-boceto.md);
 | «La versión sin nada puesto, incluso sin la corona» | Solo cuerpo; cada objeto pasó a la ranura de su pieza | 137468d |
 | Sacar el corazón de pelo del pecho: fue lo único que no le gustó | Pechera lisa de pelo largo | b672358 |
 | Que sea el gato más grande de todos | Porte 1,22, y todo lo que depende del tamaño | 62524be, e3c8f17 |
+| «Cambiar los colores de las rayas y del color del pelaje, quizás también el modelo de las rayas, los ojos» | Pantalla para personalizarlo: [../personalizar.md](../personalizar.md) | 463e50d7 |
+| Guantes, calcetines y pecho, nariz, marcas, y melena suelta o con trenza, «pero no corta» | Cuatro rasgos más y la peluquería, pagando oro | dce56025, e4634c9c |
 
 Lo que se aprende de esa lista:
 
