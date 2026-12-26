@@ -12,7 +12,7 @@ const SALIDA := "res://servidor/web/img/"
 const POSES := {"cangrejo": ["Te_vio", 0.40, -0.42], "cangrejo_gigante": ["Guardia_una", 0.6, -0.5], "pulpo": ["Idle", 2.3, -0.35],
 		"cabra_montes": ["Idle", 1.5, -0.5],   # en 0,6 s de su Idle parpadea
 		"lince_salvaje": ["Te_vio", 1.0, -0.45], "halcon_piloto": ["Idle", 1.8, -0.45],
-		"hiena_punk": ["Idle", 1.0, -0.45]}
+		"hiena_punk": ["Idle", 1.0, -0.45], "tigre_muay_thai": ["Te_vio", 1.0, -0.45]}
 
 
 func _initialize() -> void:

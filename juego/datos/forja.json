@@ -21548,6 +21548,28 @@
    "color": "#9fd8ff"
   },
   {
+   "id": "carta_tigre_muay_thai",
+   "tipo": "carta",
+   "monstruo": "tigre_muay_thai",
+   "nombre": "Carta de Tigre Muay Thai",
+   "tramo": 5,
+   "nivel": 46,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "danio": 5,
+    "proc": {
+     "estado": "aturdido",
+     "prob": 0.04,
+     "dur": 0.6,
+     "valor": 0
+    }
+   },
+   "texto": "Sogas de combate: +5% de todo tu daño y 4% de aturdir al enemigo durante 0,6 s",
+   "color": "#9fd8ff"
+  },
+  {
    "id": "carta_oso_glacial",
    "tipo": "carta",
    "monstruo": "oso_glacial",

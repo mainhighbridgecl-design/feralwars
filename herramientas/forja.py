@@ -203,6 +203,8 @@ CARTAS = {
     "hiena_carronera": ("arma", {"proc": {"estado": "aterrorizado", "prob": 0.05, "dur": 1.0, "valor": 0}, "robo_vida": 0.03},
                         "5% de aterrorizar durante 1 s y robas el 3% del daño que haces como vida"),
     "hiena_punk": ("zapatos", {"velocidad": 3, "esquivar": 0.04}, "Ruedas de patineta: +3% de velocidad de movimiento y esquivas el 4% de los golpes"),
+    "tigre_muay_thai": ("arma", {"danio": 5, "proc": {"estado": "aturdido", "prob": 0.04, "dur": 0.6, "valor": 0}},
+                        "Sogas de combate: +5% de todo tu daño y 4% de aturdir al enemigo durante 0,6 s"),
     "armadillo_acorazado": ("pantalones", {"stats": {"vitalidad": 8}, "espinas": 0.04},
                             "+8 Vitalidad y devuelve el 4% del daño cuerpo a cuerpo recibido"),
     "cangrejo_ermitano": ("armadura", {"escudo": {"umbral": 0.35, "pct": 0.10, "espera": 60.0}},

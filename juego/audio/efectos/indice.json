@@ -602,6 +602,27 @@
   "pelu_tijeras": -4.0,
   "pelu_tris": -12.5,
   "pelu_hola": -13.5,
-  "pelu_divino": -16.0
+  "pelu_divino": -16.0,
+  "tigre_muay_thai_punos": -8,
+  "tigre_muay_thai_rodilla": -8,
+  "tigre_muay_thai_gancho": -8,
+  "tigre_muay_thai_alta": -8,
+  "tigre_muay_thai_rasante": -8,
+  "tigre_muay_thai_zarpazo": -8,
+  "tigre_muay_thai_canillas": -8,
+  "tigre_muay_thai_acuerda": -8,
+  "tigre_muay_thai_ocho": -8,
+  "tigre_muay_thai_pega": -11,
+  "tigre_muay_thai_golpazo": -7,
+  "tigre_muay_thai_herido1": -9,
+  "tigre_muay_thai_herido2": -9,
+  "tigre_muay_thai_alerta": -8,
+  "tigre_muay_thai_te_vio": -8,
+  "tigre_muay_thai_victoria": -8,
+  "tigre_muay_thai_muere": -7,
+  "tigre_muay_thai_gesto_sombra": -13,
+  "tigre_muay_thai_gesto_cosquillas": -12,
+  "tigre_muay_thai_gesto_saludo": -14,
+  "tigre_muay_thai_gesto_falta_una": -13
  }
 }

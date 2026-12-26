@@ -1,0 +1,569 @@
+{
+ "tigre_muay_thai": {
+  "nombre": "Tigre Muay Thai",
+  "ficha": {
+   "nivel": 46,
+   "rango": "minijefe",
+   "velocidad": 3.4,
+   "alto": 3.66,
+   "radio": 0.85,
+   "alcance": 2.1,
+   "id": "tigre_muay_thai",
+   "nombre": "Tigre Muay Thai",
+   "agresivo": true,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.86,
+   "kit": "tigre_muay_thai",
+   "impulso": 14.0,
+   "vida": 13360,
+   "ataque": 372,
+   "exp": 9208
+  },
+  "raiz": "Ocho",
+  "camina": 1.39,
+  "corre": 4.5,
+  "corre_desde": 2.3,
+  "respiro": [
+   0.45,
+   0.9
+  ],
+  "gestos": {
+   "Sombra": 2,
+   "Cosquillas": 1.5,
+   "Saludo": 1.5,
+   "Falta_una": 2
+  },
+  "sorpresa": [
+   "Te_vio",
+   1.0,
+   4.0
+  ],
+  "gana": [
+   "Victoria",
+   1.0,
+   8.0
+  ],
+  "quieto": [
+   "Guardia",
+   1.0
+  ],
+  "cadera": 0.721,
+  "con_efectos": [
+   "Aturdido",
+   "Gancho_remolino",
+   "Las_ocho",
+   "Muerte",
+   "Punos",
+   "Raya_alta",
+   "Raya_rasante",
+   "Rodilla_voladora",
+   "Se_acuerda",
+   "Tres_canillas",
+   "Zarpazo_gigante"
+  ],
+  "ataques": {
+   "punos": {
+    "clip": "Punos",
+    "nombre": "Uno, dos y codo",
+    "golpes": [
+     {
+      "t": 0.64,
+      "mult": 0.35,
+      "forma": "zona",
+      "r": 0.95,
+      "estados": []
+     },
+     {
+      "t": 0.98,
+      "mult": 0.35,
+      "forma": "zona",
+      "r": 0.95,
+      "estados": []
+     },
+     {
+      "t": 1.4,
+      "mult": 0.55,
+      "forma": "zona",
+      "r": 0.95,
+      "estados": []
+     }
+    ],
+    "z": 1.05,
+    "de": 0,
+    "hasta": 2.9,
+    "peso": 4,
+    "espera": 2.6,
+    "corta": 1.75,
+    "esquiva": "Echa la cadera atrás antes del primer puño: sal de su frente.",
+    "grupo": "basico",
+    "vida": 1.0,
+    "entra": 0.9,
+    "ritmos": [
+     [
+      0.0,
+      0.743
+     ],
+     [
+      0.52,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.025,
+      "golpe": 0,
+      "s": 0.79,
+      "va": [
+       0.025,
+       0.6
+      ]
+     }
+    ],
+    "aviso": 0.82,
+    "dura": 1.93,
+    "sin_mando": 0.0,
+    "total": 1.25
+   },
+   "rodilla": {
+    "clip": "Rodilla_voladora",
+    "nombre": "Rodilla voladora",
+    "golpes": [
+     {
+      "t": 1.13,
+      "mult": 1.4,
+      "forma": "zona",
+      "r": 1.4,
+      "estados": [
+       {
+        "tipo": "aturdido",
+        "s": 1.0,
+        "valor": 0
+       }
+      ]
+     }
+    ],
+    "z": 0.95,
+    "de": 2.8,
+    "hasta": 8.0,
+    "peso": 3.0,
+    "espera": 10,
+    "corta": 2.05,
+    "esquiva": "Cuando se agacha y se le prende la rodilla, sal del círculo: cae donde estabas.",
+    "vida": 1.0,
+    "entra": 5.8,
+    "ritmos": [
+     [
+      0.0,
+      0.856
+     ],
+     [
+      1.01,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.311,
+      "golpe": 0,
+      "s": 0.94,
+      "va": [
+       0.86,
+       1.12
+      ],
+      "sigue": 1
+     }
+    ],
+    "aviso": 1.3,
+    "dura": 2.22,
+    "sin_mando": 1.0,
+    "total": 1.4
+   },
+   "gancho": {
+    "clip": "Gancho_remolino",
+    "nombre": "Gancho remolino",
+    "golpes": [
+     {
+      "t": 1.16,
+      "mult": 1.2,
+      "forma": "propio",
+      "r": 2.6,
+      "estados": [
+       {
+        "tipo": "elevado",
+        "s": 0.9,
+        "valor": 1.9
+       }
+      ]
+     }
+    ],
+    "z": 0.8,
+    "de": 0,
+    "hasta": 2.8,
+    "peso": 2.2,
+    "espera": 11,
+    "corta": 2.2,
+    "esquiva": "Se enrosca entero antes de subir girando: aléjate del círculo.",
+    "vida": 1.0,
+    "entra": 0.3,
+    "ritmos": [
+     [
+      0.0,
+      0.846
+     ],
+     [
+      1.04,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.265,
+      "golpe": 0,
+      "s": 1.04,
+      "va": [
+       0.265,
+       1.12
+      ]
+     }
+    ],
+    "aviso": 1.35,
+    "dura": 2.39,
+    "sin_mando": 0.9,
+    "total": 1.2
+   },
+   "alta": {
+    "clip": "Raya_alta",
+    "nombre": "Raya alta",
+    "golpes": [
+     {
+      "t": 1.1,
+      "mult": 1.1,
+      "forma": "franja",
+      "r": 0.95,
+      "estados": [
+       {
+        "tipo": "marcado",
+        "s": 5.0,
+        "valor": 25
+       }
+      ],
+      "largo": 9.0,
+      "ancho": 0.95
+     }
+    ],
+    "z": 2.4,
+    "de": 2.4,
+    "hasta": 8.5,
+    "peso": 2.4,
+    "espera": 9,
+    "corta": 1.75,
+    "esquiva": "Junta la tinta en la cadera y dispara derecho: hazte a un lado de la línea. Si te da quedas marcado y todo te duele más.",
+    "vida": 1.0,
+    "entra": 0.3,
+    "ritmos": [
+     [
+      0.0,
+      0.907
+     ],
+     [
+      0.98,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.375,
+      "golpe": 0,
+      "s": 0.79,
+      "va": [
+       0.375,
+       1.06
+      ]
+     }
+    ],
+    "aviso": 1.2,
+    "dura": 1.85,
+    "sin_mando": 0.0,
+    "total": 1.1
+   },
+   "rasante": {
+    "clip": "Raya_rasante",
+    "nombre": "Raya rasante",
+    "golpes": [
+     {
+      "t": 1.22,
+      "mult": 1.0,
+      "forma": "franja",
+      "r": 0.95,
+      "estados": [
+       {
+        "tipo": "derribado",
+        "s": 0.7,
+        "valor": 0
+       }
+      ],
+      "largo": 9.0,
+      "ancho": 1.15,
+      "salta": 1
+     }
+    ],
+    "z": 2.4,
+    "de": 2.4,
+    "hasta": 8.5,
+    "peso": 2.2,
+    "espera": 10,
+    "corta": 1.85,
+    "esquiva": "Corre por el piso: salta justo cuando llega, o hazte a un lado.",
+    "vida": 1.0,
+    "entra": 0.3,
+    "ritmos": [
+     [
+      0.0,
+      0.932
+     ],
+     [
+      1.1,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.416,
+      "golpe": 0,
+      "s": 0.85,
+      "va": [
+       0.416,
+       1.18
+      ]
+     }
+    ],
+    "aviso": 1.3,
+    "dura": 1.93,
+    "sin_mando": 0.7,
+    "total": 1.0
+   },
+   "zarpazo": {
+    "clip": "Zarpazo_gigante",
+    "nombre": "Zarpazo gigante",
+    "golpes": [
+     {
+      "t": 1.27,
+      "mult": 1.4,
+      "forma": "propio",
+      "r": 4.0,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.35,
+        "valor": 4.0
+       }
+      ]
+     }
+    ],
+    "z": 1.0,
+    "de": 0,
+    "hasta": 3.8,
+    "peso": 2.0,
+    "espera": 13,
+    "corta": 2.1,
+    "esquiva": "Abre los brazos y ruge: pega en todo su frente. Pásate a su espalda.",
+    "vida": 1.0,
+    "entra": 0.4,
+    "cono": 130,
+    "ritmos": [
+     [
+      0.0,
+      0.777
+     ],
+     [
+      1.15,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.075,
+      "golpe": 0,
+      "s": 1.5,
+      "va": [
+       0.075,
+       1.23
+      ]
+     }
+    ],
+    "aviso": 1.6,
+    "dura": 2.43,
+    "sin_mando": 0.0,
+    "total": 1.4
+   },
+   "canillas": {
+    "clip": "Tres_canillas",
+    "nombre": "Tres canillas",
+    "golpes": [
+     {
+      "t": 1.0,
+      "mult": 0.45,
+      "forma": "propio",
+      "r": 2.9,
+      "estados": [
+       {
+        "tipo": "frenado",
+        "s": 2.5,
+        "valor": 40
+       }
+      ]
+     },
+     {
+      "t": 1.36,
+      "mult": 0.5,
+      "forma": "propio",
+      "r": 2.9,
+      "estados": []
+     },
+     {
+      "t": 1.84,
+      "mult": 0.8,
+      "forma": "propio",
+      "r": 2.9,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.3,
+        "valor": 2.4
+       }
+      ]
+     }
+    ],
+    "z": 0.95,
+    "de": 0,
+    "hasta": 2.8,
+    "peso": 2.4,
+    "espera": 9,
+    "corta": 2.55,
+    "esquiva": "Son tres: abajo, al medio y arriba. La primera te frena; sal antes o quédate a su espalda.",
+    "vida": 1.0,
+    "entra": 0.4,
+    "cono": 150,
+    "seguidos": 1,
+    "ritmos": [
+     [
+      0.0,
+      0.779
+     ],
+     [
+      0.88,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.088,
+      "golpe": 0,
+      "s": 1.14,
+      "va": [
+       0.088,
+       0.96
+      ]
+     }
+    ],
+    "aviso": 1.25,
+    "dura": 2.8,
+    "sin_mando": 0.0,
+    "total": 1.75
+   },
+   "ocho": {
+    "clip": "Las_ocho",
+    "nombre": "¡Las ocho!",
+    "golpes": [
+     {
+      "t": 2.57,
+      "mult": 1.9,
+      "forma": "propio",
+      "r": 5.8,
+      "estados": [
+       {
+        "tipo": "derribado",
+        "s": 1.1,
+        "valor": 0
+       }
+      ]
+     }
+    ],
+    "z": 1.0,
+    "de": 0,
+    "hasta": 6.0,
+    "peso": 6,
+    "espera": 30,
+    "corta": 4.75,
+    "esquiva": "Cuando le sale la cara gigante, corre lejos. Después queda reventado: es tu momento.",
+    "vida": 0.4,
+    "entra": 0.2,
+    "abierto": [
+     3.05,
+     4.35
+    ],
+    "ritmos": [
+     [
+      0.0,
+      0.932
+     ],
+     [
+      2.45,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.602,
+      "golpe": 0,
+      "s": 2.1,
+      "va": [
+       0.602,
+       2.53
+      ]
+     }
+    ],
+    "aviso": 2.75,
+    "dura": 4.93,
+    "sin_mando": 1.1,
+    "total": 1.9
+   },
+   "acuerda": {
+    "clip": "Se_acuerda",
+    "nombre": "Se acuerda",
+    "z": 1.0,
+    "de": 0,
+    "hasta": 9.0,
+    "peso": 1.3,
+    "espera": 24,
+    "aviso": 0,
+    "corta": 3.2,
+    "esquiva": "Se ríe acordándose de sus victorias: pégale tres veces antes de que ruja y no se enciende.",
+    "vida": 0.75,
+    "entra": 0,
+    "canta": {
+     "desde": 0.45,
+     "hasta": 2.48,
+     "corta_con": 3,
+     "da": {
+      "s": 8,
+      "valor": 25
+     }
+    },
+    "golpes": [],
+    "fijas": [],
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ]
+    ],
+    "dura": 3.2,
+    "total": 0,
+    "sin_mando": 0
+   }
+  },
+  "aparte": {}
+ }
+}

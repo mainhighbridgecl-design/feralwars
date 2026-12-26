@@ -5815,6 +5815,16 @@
    "tipo": "hiena_punk",
    "x": 1800.5,
    "z": 324.5
+  },
+  {
+   "tipo": "tigre_muay_thai",
+   "x": 916.5,
+   "z": 235.5
+  },
+  {
+   "tipo": "tigre_muay_thai",
+   "x": 909.5,
+   "z": 617.5
   }
  ]
 }

@@ -160,7 +160,8 @@ FACETADOS = [
 TECNICOS = {"sapo": "sapo_ninja", "lince_salvaje": "lince_comando"}
 # Los que no estaban: id, zona. En el mapa van solo donde dice SUELTOS (campamentos.py).
 TECNICOS_NUEVOS = [("halcon_piloto", "bosque"),                                    # el compañero de aire del lince, en su campamento
-                   ("hiena_punk", "fort")]                                         # vive en las dos fortalezas, lejos de la Hiena Carroñera
+                   ("hiena_punk", "fort"),                                         # vive en las dos fortalezas, lejos de la Hiena Carroñera
+                   ("tigre_muay_thai", "c_selva")]                                 # Ocho: en dos claros de la Selva Esmeralda
 
 
 def ficha_tecnica(cual):
@@ -311,7 +312,7 @@ def main():
             st = {k: d.pop(k) for k in ("vida", "ataque", "exp")}
             tecnico(d, TECNICOS[d["id"]]).update(st)
     for (mid, zona) in TECNICOS_NUEVOS:
-        d = {"id": mid, "zona": zona, "zonas": [zona, EQUIVALENTE[zona]]}
+        d = {"id": mid, "zona": zona, "zonas": [zona] + ([EQUIVALENTE[zona]] if zona in EQUIVALENTE else [])}
         f = ficha_tecnica(mid)
         d.update(nivel=f["nivel"], rango=f["rango"])
         tecnico(d, mid).update(stats(d["nivel"], d["rango"]))

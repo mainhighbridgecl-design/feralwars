@@ -1872,6 +1872,30 @@
    "vida": 6080,
    "ataque": 169,
    "exp": 2500
+  },
+  {
+   "id": "tigre_muay_thai",
+   "zona": "c_selva",
+   "zonas": [
+    "c_selva"
+   ],
+   "nivel": 46,
+   "rango": "minijefe",
+   "nombre": "Tigre Muay Thai",
+   "agresivo": true,
+   "velocidad": 3.4,
+   "alto": 3.66,
+   "radio": 0.85,
+   "alcance": 2.1,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "escala": 1.86,
+   "impulso": 14.0,
+   "kit": "tigre_muay_thai",
+   "malla": "tigre_muay_thai",
+   "vida": 13360,
+   "ataque": 372,
+   "exp": 9208
   }
  ]
 }
