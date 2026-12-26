@@ -30,6 +30,9 @@ Cada carpeta tiene su `LEEME.md` con los comandos exactos: `herramientas/maine_c
 - Al rival que tiene que aguantar, subirle `vida` y `vida_max`: con una sola, el marco dice 219 de 190.
 - Lugares que sirven (x, z): 218, 531 la plaza, a la hora 0,15; 543, 275 el prado, a la hora 0,33. En el Pantano Pulga la bruma verde tapa al jugador.
 - El clima cambia cada cuatro minutos y quemaba las tomas: `peli.gd` lo deja fijo.
+- De espaldas y al sol: que corra hacia donde caen las sombras. A contraluz los colores del pelo se apagan.
+- Rasgos y peluquería: `escenas_rasgos.py`, `monta_rasgos.py` y `lamina_rasgos.py`. `dedo.gd` muestra el dedo que toca los botones de verdad.
+- En una lámina, encuadrar lo que cambia: las almohadillas se ven sentado y de frente; los tajos del costado, estirándose.
 - La malla de lejos aparece un instante si la cámara salta: empezar la escena con la cámara ya puesta.
 
 ## La máquina

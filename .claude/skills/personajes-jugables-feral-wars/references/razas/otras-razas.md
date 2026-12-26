@@ -1,10 +1,10 @@
 # Las otras razas
 
-Todas siguen de vóxeles al 25-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
+Menos el Maine Coon, todas siguen de vóxeles al 25-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
 
 | Raza | Id en el juego | Clase | Arma | Estado |
 |---|---|---|---|---|
-| Maine Coon | `gato_maine_coon` | Guerrero | mandoble | hecho, apagado: [maine-coon.md](maine-coon.md) |
+| Maine Coon | `gato_maine_coon` | Guerrero | mandoble | hechos y prendidos: [él](maine-coon.md) y [ella](maine-coon-hembra.md) |
 | Esfinge | `gato_esfinge` | Mago | bastón | pendiente |
 | Mau egipcio | `gato_mau_egipcio` | Arquero | arco | pendiente |
 | Angora | `gato_angora` | Clérigo | bastón | pendiente |
