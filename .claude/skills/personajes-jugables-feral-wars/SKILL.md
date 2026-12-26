@@ -86,6 +86,7 @@ Mandarle algo a Rober apenas haya algo que mirar (el póster, una lámina, un vi
 | Si te piden… | Leer |
 |---|---|
 | Un boceto, un diseño, un póster, cambiar la cara o los colores | [diseno-y-boceto.md](references/diseno-y-boceto.md) |
+| Colores, rayas, trenzas y marcas que elige el jugador; la peluquería | [personalizar.md](references/personalizar.md) |
 | Agregarle o sacarle ropa, un ítem nuevo, rarezas, piezas del modelo | [modelo-y-ropa.md](references/modelo-y-ropa.md) |
 | Cambiar el pelo, el cuerpo sin armadura, manchas o marcas | [pelaje.md](references/pelaje.md) |
 | Una animación nueva, cambiar un golpe, un gesto o el paso | [animacion.md](references/animacion.md) |

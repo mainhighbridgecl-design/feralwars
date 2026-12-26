@@ -9,14 +9,14 @@ python3 herramientas/maine_coon_efectos.py                          # efectos.gl
 
 Con el mismo código sale el mismo archivo, byte por byte: si `git` marca `modelo.glb` cambiado sin haber tocado nada, algo está distinto en la máquina.
 
-**Un solo esqueleto** (217 huesos, 61 animaciones) y **una malla por cada cosa que se pone**, cada una en tres niveles: `cuerpo_0`, `cuerpo_1`, `cuerpo_2`, `armadura_0`… El juego muestra solo las que tocan.
+**Un solo esqueleto** (230 huesos, 61 animaciones) y **una malla por cada cosa que se pone**, cada una en tres niveles: `cuerpo_0`, `cuerpo_1`, `cuerpo_2`, `armadura_0`… El juego muestra solo las que tocan.
 
 | Triángulos | De cerca | Media | De lejos |
 |---|---|---|---|
 | Vestido completo | 35.200 | 14.500 | 4.000 |
 | Sin nada | 33.600 | 14.300 | 3.900 |
 
-El `.glb` pesa 21,8 MB y 7,4 MB ya importado. Cuántos triángulos le tocan a cada parte está en `CUENTA`; qué se cuida más, en `pesos_cara()`, `medio()` y `lejos()`.
+El `.glb` pesa 25 MB desde que trae las trenzas y las marcas (antes, 21,8 MB, y 7,4 MB ya importado). Cuántos triángulos le tocan a cada parte está en `CUENTA`; qué se cuida más, en `pesos_cara()`, `medio()` y `lejos()`.
 
 - La cara manda: ojos, pupilas y comisuras pesan el doble.
 - La malla media es también la de quien juega en un celular viejo y se mira la espalda todo el rato: que la cola y la melena sigan siendo de pelo.
