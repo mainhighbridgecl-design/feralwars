@@ -80,7 +80,7 @@
 
   function cargarDatos() {
     if (datos) return Promise.resolve(datos);
-    return fetch("/datos/razas.json?v=2").then(function (r) {
+    return fetch("/datos/razas.json?v=3").then(function (r) {
       if (!r.ok) throw new Error("sin datos");
       return r.json();
     }).then(function (d) { datos = d; return d; });
@@ -114,6 +114,11 @@
     if (d.pasiva) {
       pas.appendChild(el("b", null, "Pasiva de raza: " + d.pasiva.nombre + ". "));
       pas.appendChild(document.createTextNode(d.pasiva.texto || ""));
+    }
+    if (d.pasiva_clase) {                        // la fija de su clase, aparte de la de raza
+      pas.appendChild(el("br"));
+      pas.appendChild(el("b", null, "Pasiva de clase: " + d.pasiva_clase.nombre + ". "));
+      pas.appendChild(document.createTextNode(d.pasiva_clase.texto || ""));
     }
 
     var ramas = $("#ficha-ramas");

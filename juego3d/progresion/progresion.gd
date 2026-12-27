@@ -63,8 +63,8 @@ const SALTO_RAZA := {
 }
 const SALTO_POR_AGILIDAD := 0.05     # bloques por punto
 const MOVIMIENTO_POR_AGILIDAD := 0.01  # +1% de velocidad de movimiento por punto (tope +60%)
-## Fuerza: +5 de ataque del golpe básico cuerpo a cuerpo. Destreza: lo mismo con las armas a distancia (arco, ballesta,
-## bastón, tótem y báculo: ataque_basico.gd A_DISTANCIA).
+## Fuerza: +5 de ataque del golpe básico cuerpo a cuerpo. Con las armas a distancia (ataque_basico.gd A_DISTANCIA) da lo mismo el stat
+## de la clase: Destreza con el arco y las armas de fuego, Inteligencia con bastón, tótem y báculo (stat_golpe).
 const ATAQUE_POR_PUNTO := 5
 ## Agilidad: evasión (esquivas un golpe físico, de monstruos o de jugadores) +0,5% por punto, tope 20%. La Destreza
 ## de otro jugador que te pega (precisión) le resta 0,5% por punto a tu evasión. Los monstruos no esquivan.
@@ -79,6 +79,7 @@ const PODER_POR_PUNTO := 6
 const VIDA_POR_VITALIDAD := 40
 const ESTADOS_FISICOS := ["aturdido", "derribado", "elevado", "congelado", "enredado", "frenado", "veneno", "quemado"]
 const ESTADOS_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "provocado", "debilitado", "eclipsado"]
+const ESTADOS_OTROS := ["marcado", "pulgas"]     # malos que no acorta ningún stat (con los dos de arriba, Estados.MALOS completo)
 const RESISTE_ESTADO_POR_PUNTO := 0.01
 const RESISTE_ESTADO_TOPE := 0.3
 ## Destreza: +1 de ataque mínimo por punto (golpes más parejos, sin pasar del máximo).
@@ -107,6 +108,10 @@ const TEXTO_STAT := {
 	"inteligencia": "+15 de maná, más resistencia y 1% menos de estados mentales",
 	"destreza": "+5 de ataque a distancia, +1 de ataque mínimo, +0,5% de precisión y casteo 2% más rápido",
 	"suerte": "+2% de crítico y +2% de daño crítico; tus críticos ignoran 1% de defensa, curan 0,5% y resistes críticos",
+}
+const TEXTO_STAT_MAGIA := {         # clases de magia: el golpe con bastón, tótem o báculo sube con Inteligencia
+	"inteligencia": "+5 de ataque con tu arma, +15 de maná, más resistencia y 1% menos de estados mentales",
+	"destreza": "+1 de ataque mínimo, +0,5% de precisión y casteo 2% más rápido",
 }
 
 static var _datos := {}             # habilidades.json, se lee una vez
@@ -205,9 +210,12 @@ func stat_poder() -> String:
 	return str(arbol().get("stat_poder", "inteligencia"))
 
 
-## Qué da cada punto de ese stat a este personaje.
+## Qué da cada punto de ese stat a este personaje. Los de magia pegan con Inteligencia, así que a ellos la Destreza no les da ataque.
 func texto_stat(s: String) -> String:
-	return ("+%d de poder de habilidades, " % PODER_POR_PUNTO if s == stat_poder() else "") + str(TEXTO_STAT[s])
+	var t := str(TEXTO_STAT[s])
+	if stat_poder() == "inteligencia":
+		t = str(TEXTO_STAT_MAGIA.get(s, t))
+	return ("+%d de poder de habilidades, " % PODER_POR_PUNTO if s == stat_poder() else "") + t
 
 
 ## Puntos de stat ya puestos (los que vuelven al reiniciar).
@@ -252,7 +260,7 @@ func valores() -> Dictionary:
 	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
 	var ec := efectos_cartas()                             # % de las cartas puestas
 	var vel := 1.0 + MOVIMIENTO_POR_AGILIDAD * ag              # la agilidad también da velocidad de movimiento
-	var golpe := de if a_distancia() else f                 # el ataque básico sube con Fuerza o con Destreza
+	var golpe := int(t.get(stat_golpe(), 0)) - STAT_BASE    # el ataque básico: Fuerza, Destreza (tiro) o Inteligencia (magia)
 	var at_max := int(round((55 + ATAQUE_POR_PUNTO * golpe + 2 * nv) * (1.0 + b["ataque"] / 100.0)))
 	var at_min := mini(at_max, int(round((40 + ATAQUE_POR_PUNTO * golpe + MINIMO_POR_DESTREZA * de + 2 * nv) * (1.0 + b["ataque"] / 100.0))))
 	return {
@@ -263,7 +271,7 @@ func valores() -> Dictionary:
 		"poder": int(round((40 + PODER_POR_PUNTO * po + 2 * nv) * (1.0 + ec["poder"] / 100.0))),   # base de daño y curación de las habilidades
 		"reduccion_golpes": minf(0.75, 1.0 - (1.0 - float(d) / float(d + 100)) * (1.0 - b["defensa"] / 100.0)),  # tope 75%
 		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
-		"velocidad": minf(1.6, vel * (1.0 + (b["velocidad"] + ec["velocidad"]) / 100.0)),   # movimiento (tope +60%)
+		"velocidad": minf(1.6, vel * (1.0 + (b["velocidad"] + b["movimiento"] + ec["velocidad"]) / 100.0)),   # movimiento (tope +60%)
 		"velocidad_ataque": minf(1.8, (1.0 + 0.02 * ag) * (1.0 + b["velocidad"] / 200.0) * (1.0 + ec["vel_ataque"] / 100.0)),   # rapidez del ataque básico (tope +80%)
 		"salto": float(SALTO_RAZA.get(raza, 2.4)) + SALTO_POR_AGILIDAD * ag + salto_pasivas() + ec["salto"],   # bloques que alcanza a subir de un salto
 		"sube_caminando": SUBE_CAMINANDO,
@@ -271,8 +279,9 @@ func valores() -> Dictionary:
 		"precision": maxf(0.0, PRECISION_POR_DESTREZA * de),                          # PvP: le resta evasión al otro
 		"resiste_fisicos": clampf(RESISTE_ESTADO_POR_PUNTO * vi, 0.0, RESISTE_ESTADO_TOPE),  # estados físicos más cortos
 		"resiste_mentales": clampf(RESISTE_ESTADO_POR_PUNTO * it, 0.0, RESISTE_ESTADO_TOPE), # estados mentales más cortos
+		"resiste_estados": b["estados"] / 100.0,                                        # Pelaje de seda: todos los malos más cortos
 		"velocidad_casteo": minf(CASTEO_TOPE, 1.0 + CASTEO_POR_DESTREZA * de),   # rapidez de las cargas (tope ×1,8)
-		"prob_critico": minf(0.6, 0.05 + 0.02 * su),         # tope 60%
+		"prob_critico": minf(0.6, 0.05 + 0.02 * su + b["critico"] / 100.0),         # tope 60%
 		"danio_critico": (1.5 + CRITICO_DANIO_POR_PUNTO * su) * (1.0 + ec["critico_danio"] / 100.0),
 		"critico_ignora": clampf(CRITICO_IGNORA_POR_PUNTO * su, 0.0, CRITICO_IGNORA_TOPE),  # 0..0,3 de la reducción del otro (PvP)
 		"critico_robo": clampf(CRITICO_ROBO_POR_PUNTO * su, 0.0, CRITICO_ROBO_TOPE),        # parte del daño crítico que te cura
@@ -280,8 +289,13 @@ func valores() -> Dictionary:
 	}
 
 
-## true si ataca a distancia con el arma puesta (el golpe básico sube con Destreza en vez de Fuerza). Sin arma se
-## pelea con zarpazos, cuerpo a cuerpo.
+## De qué stat sale el golpe básico: con su arma a distancia, del de su clase (Destreza con arco y armas de fuego; Inteligencia con
+## bastón, tótem y báculo); cuerpo a cuerpo o sin arma (zarpazos), de la Fuerza. El servidor: stat_golpe de gatos_vs_perros.lua.
+func stat_golpe() -> String:
+	return stat_poder() if a_distancia() else "fuerza"
+
+
+## true si ataca a distancia con el arma puesta. Sin arma se pelea con zarpazos, cuerpo a cuerpo.
 func a_distancia() -> bool:
 	if str(equipo.get("arma", "")) == "":
 		return false
@@ -289,14 +303,18 @@ func a_distancia() -> bool:
 	return A.a_distancia("gato_" + raza) or A.a_distancia("perro_" + raza)
 
 
-## Cuánto acorta la Vitalidad (estados físicos) o la Inteligencia (mentales) un estado: multiplica su duración.
+## Cuánto acorta la Vitalidad (estados físicos) o la Inteligencia (mentales) un estado: multiplica su duración. Pelaje de seda
+## (Angora) acorta además todos los malos.
 func mult_estado(tipo: String) -> float:
 	var v := valores()
+	var m := 1.0
 	if tipo in ESTADOS_FISICOS:
-		return 1.0 - float(v["resiste_fisicos"])
-	if tipo in ESTADOS_MENTALES:
-		return 1.0 - float(v["resiste_mentales"])
-	return 1.0
+		m = 1.0 - float(v["resiste_fisicos"])
+	elif tipo in ESTADOS_MENTALES:
+		m = 1.0 - float(v["resiste_mentales"])
+	elif tipo not in ESTADOS_OTROS:
+		return 1.0
+	return m * (1.0 - float(v["resiste_estados"]))
 
 
 ## Segundos que tarda en cargar una habilidad de `carga` segundos, con la Destreza que tiene (0 = instantánea).
@@ -307,7 +325,8 @@ func tiempo_casteo(casteo: float) -> float:
 
 
 ## Pasivas que suben stats siempre (la de raza y las equipadas en los slots hexagonales), en %:
-## {vida, mana, ataque, defensa, velocidad}. Las equipadas suben con su rango (mejora: ×1,15 por rango, como
+## {vida, mana, ataque, defensa, velocidad (moverse y atacar), movimiento (solo moverse), critico, estados (cuánto menos duran los
+## malos), regen_mana}. Las equipadas suben con su rango (mejora: ×1,15 por rango, como
 ## PASIVAS_RANGO; mismos números). El servidor tiene la misma tabla (gatos_vs_perros.lua P.PASIVAS_*). Las que actúan en un momento están en juego3d/habilidades/lanzador.gd.
 const PASIVAS_STATS := {
 	# de raza
@@ -315,6 +334,10 @@ const PASIVAS_STATS := {
 	"esfinge__mente_antigua": {"mana": 10},
 	"mastin_tibetano__muralla_viva": {"vida": 15},
 	"rottweiler__mandibula_de_hierro": {"ataque": 10},
+	"mau_egipcio__patas_del_nilo": {"movimiento": 8},
+	"angora__pelaje_de_seda": {"estados": 15},
+	"gato_rubio__gato_de_la_fortuna": {"critico": 5},
+	"husky_siberiano__aguante_de_trineo": {"regen_mana": 20},
 	# equipables
 	"piel_dura": {"defensa": 10},
 	"carcaj_ligero": {"velocidad": 10},
@@ -326,7 +349,8 @@ const PASIVAS_STATS := {
 
 
 func bonos_pasivas() -> Dictionary:
-	var b := {"vida": 0.0, "mana": 0.0, "ataque": 0.0, "defensa": 0.0, "velocidad": 0.0}
+	var b := {"vida": 0.0, "mana": 0.0, "ataque": 0.0, "defensa": 0.0, "velocidad": 0.0, "movimiento": 0.0, "critico": 0.0, "estados": 0.0,
+			"regen_mana": 0.0}
 	var ids: Array = [str(pasiva_raza().get("id", ""))]
 	for id in pasivas:
 		ids.append(str(id))
@@ -952,7 +976,7 @@ static func datos() -> Dictionary:
 	return _datos
 
 
-## La raza en habilidades.json: {nombre, clase, stats, stat_poder, pasiva_raza, ramas: [{nombre, icono, habilidades: [...]}]}.
+## La raza en habilidades.json: {nombre, clase, stats, stat_poder, pasiva_raza, pasiva_clase (Mau, Angora, Bobtail y Husky), ramas: [{nombre, icono, habilidades: [...]}]}.
 func arbol() -> Dictionary:
 	for r in datos().get("razas", []):
 		if r["id"] == raza:
@@ -962,6 +986,16 @@ func arbol() -> Dictionary:
 
 func pasiva_raza() -> Dictionary:
 	return arbol().get("pasiva_raza", {})
+
+
+## % que da la pasiva de raza en `k` (una clave de PASIVAS_STATS), sin sacar todas las cuentas: para lo que se pregunta en cada cuadro.
+func pct_raza(k: String) -> float:
+	return float(PASIVAS_STATS.get(str(pasiva_raza().get("id", "")), {}).get(k, 0))
+
+
+## La fija de su clase, en las razas que la tienen aparte de la de raza ({} si no): Ojo de cazador, Pelaje sagrado...
+func pasiva_clase() -> Dictionary:
+	return arbol().get("pasiva_clase", {})
 
 
 ## Habilidad por id, con "rama" (0..2) y "pos" (0..3) agregados.

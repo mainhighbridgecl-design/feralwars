@@ -812,7 +812,7 @@ func _valor_stat(s: String, v: Dictionary) -> String:
 	match s:
 		"fuerza":
 			if progreso.a_distancia():
-				return "tu arma es a distancia:\nsube con Destreza"
+				return "tu arma es a distancia:\nsube con " + str(Progresion.NOMBRE_STAT[progreso.stat_golpe()])
 			return "poder %d\nataque %s" % [poder, ataque] if da_poder else ataque + " de ataque"
 		"agilidad":
 			return "ataque %d%% · evasión %d%%\nmovimiento %d%% · salto %s" % [pct.call(v["velocidad_ataque"]),
@@ -821,10 +821,13 @@ func _valor_stat(s: String, v: Dictionary) -> String:
 			return "%d de vida · -%d%% golpes\nestados físicos -%d%%" % [int(v["vida_max"]), pct.call(v["reduccion_golpes"]),
 					pct.call(v["resiste_fisicos"])]
 		"inteligencia":
-			return ("poder %d · " % poder if da_poder else "") + "%d de maná\n-%d%% habilidades · mentales -%d%%" % [int(v["mana_max"]),
+			var mana := "%d de maná" % int(v["mana_max"])
+			if progreso.stat_golpe() == s:                   # bastón, tótem o báculo puesto: de acá sale también el golpe
+				mana = "ataque %s · %d maná" % [ataque, int(v["mana_max"])]
+			return ("poder %d · " % poder if da_poder else "") + mana + "\n-%d%% habilidades · mentales -%d%%" % [
 					pct.call(v["reduccion_habilidades"]), pct.call(v["resiste_mentales"])]
 		"destreza":
-			var at := ataque + " de ataque" if progreso.a_distancia() else "mínimo %d" % int(v["ataque_min"])
+			var at := ataque + " de ataque" if progreso.stat_golpe() == s else "mínimo %d" % int(v["ataque_min"])
 			if da_poder:
 				return "poder %d · ataque %s\ncasteo %d%% · precisión %d%%" % [poder, ataque, pct.call(v["velocidad_casteo"]),
 						pct.call(v["precision"])]
@@ -973,8 +976,12 @@ func _cinta_clase(pos: Vector2, tam: Vector2) -> void:
 	ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ll.name = "PuntosLibres"
 	cinta.add_child(ll)
-	# pasiva de raza, chica, abajo
+	# pasiva de raza, chica, abajo; si su clase tiene otra fija (Mau, Angora, Bobtail y Husky), van las dos, una bajo la otra
 	var pr := p.pasiva_raza()
+	if not p.pasiva_clase().is_empty():
+		var y := _pasiva_fija(cinta, pr, "raza", 500, tam.x)
+		_pasiva_fija(cinta, p.pasiva_clase(), "clase", y + 10, tam.x)
+		return
 	var hex := TextureRect.new()
 	hex.texture = icono(str(pr.get("icono", "")), "pasiva")
 	hex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -990,6 +997,27 @@ func _cinta_clase(pos: Vector2, tam: Vector2) -> void:
 	lp.position = Vector2(14, 600)
 	lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cinta.add_child(lp)
+
+
+## Una pasiva fija en la cinta: icono y nombre en la misma línea y el texto debajo. Devuelve dónde termina.
+func _pasiva_fija(cinta: Control, d: Dictionary, de: String, y: float, ancho: float) -> float:
+	var hex := TextureRect.new()
+	hex.texture = icono(str(d.get("icono", "")), "pasiva")
+	hex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hex.position = Vector2(12, y)
+	hex.size = Vector2(44, 50)
+	hex.name = "Pasiva_" + de
+	hex.tooltip_text = "%s (pasiva de %s): %s" % [str(d.get("nombre", "")), de, str(d.get("texto", ""))]
+	cinta.add_child(hex)
+	var ln := _texto_largo("%s\nde %s" % [str(d.get("nombre", "")), de], 17, Color.WHITE, ancho - 70)
+	ln.position = Vector2(62, y)
+	cinta.add_child(ln)
+	var texto := str(d.get("texto", ""))
+	var lt := _texto_largo(texto, 17 if texto.length() <= 110 else 13, Color.WHITE, ancho - 24)
+	lt.position = Vector2(12, y + 54)
+	cinta.add_child(lt)
+	return y + 54 + lt.get_combined_minimum_size().y
 
 
 func _primera_sugerida(ramas: Array) -> String:

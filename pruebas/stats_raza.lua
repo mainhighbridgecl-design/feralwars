@@ -55,11 +55,13 @@ for i, c in ipairs(catalogos["pruebas/stats_raza.json"].casos) do
     ok(j.progreso.nivel == c.nivel and j.progreso.stats.fuerza == c.stats.fuerza and j.progreso.stats.destreza == c.stats.destreza, que .. "con su nivel y sus puntos")
     ok(guardado[clave("personajes", "respaldo_rescate", id)] == nil, que .. "sin tener que rescatarlo")
     local v = { vida_max = P.vm_de(j), poder = poder_de(j.progreso), ataque_max = P.ataque_max(j), reduccion_golpes = P.reduccion_de(j, true), reduccion_habilidades = P.reduccion_de(j, false),
-      danio_critico = P.danio_critico(j.progreso), critico_ignora = P.critico_ignora(j.progreso), resiste_critico = P.resiste_critico(j.progreso), precision = P.precision(j.progreso) }
+      prob_critico = P.prob_critico(j.progreso), danio_critico = P.danio_critico(j.progreso), critico_ignora = P.critico_ignora(j.progreso), resiste_critico = P.resiste_critico(j.progreso), precision = P.precision(j.progreso) }
     for k, x in pairs(c.da) do
+      if k == "velocidad" or k == "velocidad_ataque" or k == "resiste_estados" then goto sigue end      -- esas solo las lleva el juego
       -- el tope de golpe del servidor usa la mayor entre Fuerza y Destreza y no redondea: nunca puede quedar bajo el del juego
       if k == "ataque_max" then ok(v[k] >= x - 0.5, que .. k .. " " .. v[k] .. " alcanza para " .. x)
       else ok(igual(v[k], x), que .. k .. " " .. tostring(v[k]) .. " y debía ser " .. tostring(x)) end
+      ::sigue::
     end
   end
 end

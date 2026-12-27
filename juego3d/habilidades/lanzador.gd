@@ -93,10 +93,11 @@ func mana_max() -> float:
 	return float(progreso.valores()["mana_max"])   # incluye el +10% de la Esfinge (Progresion.bonos_pasivas)
 
 
-## Maná por segundo ahora (Energía sin fin ×1,15, Esfinge +1; la mitad en combate).
+## Maná por segundo ahora (Energía sin fin ×1,15, Esfinge +1, Husky ×1,2; la mitad en combate).
 func regen_mana() -> float:
 	var r := (REGEN_BASE + REGEN_POR_NIVEL * progreso.nivel) * (1.15 if _pasiva("energia_sin_fin") else 1.0)
 	r += 1.0 if progreso.raza == "esfinge" else 0.0
+	r *= 1.0 + progreso.pct_raza("regen_mana") / 100.0       # Aguante de trineo (Husky)
 	if Time.get_ticks_msec() / 1000.0 < _combate_hasta:
 		r *= REGEN_EN_COMBATE
 	return r

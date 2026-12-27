@@ -895,7 +895,7 @@ func _golpe_mano() -> void:
 	_golpear(obj, danio, false, _critico)
 
 
-## Alcance del ataque básico: el del arma + Ojo de cazador (pasiva de raza del Mau, +2 con el arco)
+## Alcance del ataque básico: el del arma + Ojo de cazador (pasiva de clase del Arquero, +2 con el arco)
 ## + mejoras de habilidades (Ojo del halcón: +4 por 8 s).
 const PASIVAS_ALCANCE := {"mau_egipcio__ojo_de_cazador": 2.0}
 
@@ -903,7 +903,7 @@ const PASIVAS_ALCANCE := {"mau_egipcio__ojo_de_cazador": 2.0}
 func alcance_ataque() -> float:
 	var a := Ataque.alcance(raza_ataque())
 	if progreso != null:
-		var ids: Array = [str(progreso.pasiva_raza().get("id", ""))] + Array(progreso.pasivas)
+		var ids: Array = [str(progreso.pasiva_clase().get("id", ""))] + Array(progreso.pasivas)
 		for id in ids:
 			a += float(PASIVAS_ALCANCE.get(str(id), 0.0))
 	if lanzador != null and Ataque.a_distancia(raza_ataque()):

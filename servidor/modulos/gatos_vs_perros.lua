@@ -1191,9 +1191,12 @@ local function stat(pr, s)
   return v
 end
 
--- Ataque básico: Fuerza cuerpo a cuerpo, Destreza a distancia. Para los topes del servidor cuenta la mayor.
+-- Ataque básico: Fuerza cuerpo a cuerpo; a distancia, el stat de la clase: Destreza con arco y armas de fuego, Inteligencia con bastón,
+-- tótem y báculo (Progresion.stat_golpe). Para los topes del servidor cuenta la mayor.
 local function stat_golpe(pr)
-  return math.max(stat(pr, "fuerza"), stat(pr, "destreza"))
+  local n = math.max(stat(pr, "fuerza"), stat(pr, "destreza"))
+  if P.STAT_PODER[pr.raza] == "inteligencia" then n = math.max(n, stat(pr, "inteligencia")) end
+  return n
 end
 
 -- Suma de un % de las cartas puestas (poder, vel_ataque...).
@@ -1219,8 +1222,10 @@ local function enfriamiento_golpe(pr)
   return math.max(3, math.floor(TICKS / va * 0.6))
 end
 
-local function prob_critico(pr)
-  return math.min(0.6, 0.05 + 0.02 * stat(pr, "suerte"))
+-- Gato de la fortuna (Bobtail japonés): +5%, como Progresion.PASIVAS_STATS del juego.
+P.CRITICO_RAZA = { gato_rubio = 5 }
+function P.prob_critico(pr)
+  return math.min(0.6, 0.05 + 0.02 * stat(pr, "suerte") + (P.CRITICO_RAZA[pr.raza] or 0) / 100)
 end
 
 -- Stat Suerte (mismas cuentas que Progresion.valores): cada punto +2% de daño crítico sobre el ×1,5; los críticos

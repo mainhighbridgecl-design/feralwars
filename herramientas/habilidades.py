@@ -59,7 +59,14 @@ STATS_RAZA = {
     "beagle": {"fuerza": -1, "agilidad": 1, "vitalidad": -1, "destreza": 2, "suerte": -1},
     "husky_siberiano": {"fuerza": 1, "agilidad": 2, "destreza": -1, "suerte": -2},
 }
-# De qué stat sale el poder de las habilidades de cada clase; las que no están, de Fuerza (cuerpo a cuerpo).
+## La de raza de las que tenían una que solo servía con su clase: esa quedó como "pasiva_clase" (27 dic 2026).
+PASIVA_RAZA = {
+    "mau_egipcio": {"tipo": "pasiva", "nombre": "Patas del Nilo", "icono": "viento", "texto": "Te mueves 8% más rápido."},
+    "angora": {"tipo": "pasiva", "nombre": "Pelaje de seda", "icono": "espiritu", "texto": "Los estados malos (aturdido, veneno, frenado...) te duran 15% menos."},
+    "gato_rubio": {"tipo": "pasiva", "nombre": "Gato de la fortuna", "icono": "luz", "texto": "+5% de probabilidad de crítico."},
+    "husky_siberiano": {"tipo": "pasiva", "nombre": "Aguante de trineo", "icono": "hielo", "texto": "Recuperas maná 20% más rápido."},
+}
+# De qué stat salen el poder de las habilidades y el golpe con su arma de cada clase; las que no están, de Fuerza (cuerpo a cuerpo).
 STAT_PODER = {"Arquero": "destreza", "Rastreador": "destreza",
               "Mago": "inteligencia", "Clérigo": "inteligencia", "Chamán sanador": "inteligencia", "Brujo": "inteligencia"}
 PUNTOS_FILA = 5          # puntos gastados en la rama que pide cada fila
@@ -429,7 +436,7 @@ def main():
                 if "habilidad" in h.get("mejora", {}):
                     h["mejora"]["habilidad"] = rid + "__" + slug(h["mejora"]["habilidad"])
         salida.append({"bando": bando, "id": rid, "nombre": nombre, "clase": clase, "stats": STATS_RAZA[rid],
-                       "stat_poder": STAT_PODER.get(clase, "fuerza"), "pasiva_raza": pas, "ramas": ramas})
+                       "stat_poder": STAT_PODER.get(clase, "fuerza"), **({"pasiva_raza": dict(PASIVA_RAZA[rid], id=rid + "__" + slug(PASIVA_RAZA[rid]["nombre"])), "pasiva_clase": pas} if rid in PASIVA_RAZA else {"pasiva_raza": pas}), "ramas": ramas})
     reglas = {
         "slots_activas": 4, "slots_pasivas": 2,
         "nivel_max": 80, "puntos_por_nivel": 1, "rango_max": RANGO_MAX, "puntos_fila": PUNTOS_FILA,
@@ -439,7 +446,8 @@ def main():
         "elementos": REGLA_ELEMENTOS,
         "stat_base": STAT_BASE,
         "stats_raza": 'Cada raza parte con 5 en cada stat más o menos su "stats" (suman 0). 5 es lo neutro: cada punto sobre 5 suma y cada punto bajo 5 resta. No se guardan con el personaje: salen de su raza.',
-        "stat_poder": "El stat de donde sale el poder de las habilidades de la clase: Fuerza cuerpo a cuerpo, Destreza tiro (Arquero, Rastreador), Inteligencia magia.",
+        "stat_poder": "El stat de la clase: Fuerza cuerpo a cuerpo, Destreza tiro (Arquero, Rastreador), Inteligencia magia. De ahí sale el poder de las habilidades y, con el arma de la clase puesta, el golpe básico.",
+        "pasiva_clase": "Las razas que traen también \"pasiva_clase\" tienen dos fijas: la de raza (del cuerpo, sirve con cualquier clase) y la de su clase.",
     }
     ruta = os.path.join(RAIZ, "juego", "datos", "habilidades.json")
     os.makedirs(os.path.dirname(ruta), exist_ok=True)

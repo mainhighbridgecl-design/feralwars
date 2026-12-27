@@ -11,7 +11,9 @@ D = {k: json.loads((RAIZ / f'juego/datos/{k}.json').read_text('utf8')) for k in 
 OBJ = {o['id']: o for o in D['equipo']['objetos'] + D['forja']['piezas']}
 SEIS = ('fuerza', 'agilidad', 'vitalidad', 'inteligencia', 'destreza', 'suerte')
 DISTANCIA = {'esfinge', 'mau_egipcio', 'angora', 'golden_retriever', 'labrador', 'beagle'}
-PCT = {'maine_coon': ('vida', 8), 'mastin_tibetano': ('vida', 15), 'rottweiler': ('ataque', 10)}      # pasivas de raza que suben un %
+# pasivas de raza que suben un %
+PCT = {'maine_coon': ('vida', 8), 'mastin_tibetano': ('vida', 15), 'rottweiler': ('ataque', 10), 'mau_egipcio': ('movimiento', 8),
+       'angora': ('estados', 15), 'gato_rubio': ('critico', 5), 'husky_siberiano': ('regen_mana', 20)}
 
 
 def red(x): return math.floor(x + 0.5)
@@ -25,12 +27,15 @@ def valores(raza, nivel, puntos, equipo):
         r = int(resto[0][1:]) if resto else 0
         for k, b in OBJ[base]['bonos'].items(): s[k] += b + (red(b * D['forja']['refinado']['bono_por_nivel'] * r) if b > 0 else 0)
     nv, (que, pct) = nivel - 1, PCT.get(raza['id'], ('', 0))
-    golpe = s['destreza'] if 'arma' in equipo and raza['id'] in DISTANCIA else s['fuerza']
+    da = lambda k: pct if que == k else 0
+    golpe = s[raza['stat_poder']] if 'arma' in equipo and raza['id'] in DISTANCIA else s['fuerza']      # tiro: Destreza; magia: Inteligencia
     d, r = max(0, 10 + 6 * s['vitalidad']), max(0, 10 + 6 * s['inteligencia'])
-    return {'vida_max': red((600 + 40 * s['vitalidad'] + 20 * nv) * (1 + (pct if que == 'vida' else 0) / 100)),
+    return {'vida_max': red((600 + 40 * s['vitalidad'] + 20 * nv) * (1 + da('vida') / 100)),
             'poder': 40 + 6 * s[raza['stat_poder']] + 2 * nv,
-            'ataque_max': red((55 + 5 * golpe + 2 * nv) * (1 + (pct if que == 'ataque' else 0) / 100)),
+            'ataque_max': red((55 + 5 * golpe + 2 * nv) * (1 + da('ataque') / 100)),
             'reduccion_golpes': min(.75, d / (d + 100)), 'reduccion_habilidades': min(.75, r / (r + 100)),
+            'velocidad': min(1.6, (1 + .01 * s['agilidad']) * (1 + da('movimiento') / 100)), 'velocidad_ataque': min(1.8, 1 + .02 * s['agilidad']),
+            'prob_critico': min(.6, .05 + .02 * s['suerte'] + da('critico') / 100), 'resiste_estados': da('estados') / 100,
             'danio_critico': 1.5 + .02 * s['suerte'], 'critico_ignora': max(0, min(.3, .01 * s['suerte'])),
             'resiste_critico': max(0, min(.15, .005 * s['suerte'])), 'precision': max(0, .005 * s['destreza'])}
 

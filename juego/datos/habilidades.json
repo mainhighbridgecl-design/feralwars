@@ -18,7 +18,8 @@
   "casteo": "Habilidades con \"casteo\" (s) en su mecánica (las de los magos): el personaje se queda quieto casteándola y sale al terminar. Moverse, quedar aturdido o caer lo corta (sin gastar maná ni enfriamiento). La Destreza lo acorta: +2% de rapidez por punto, tope ×1,8 (nunca baja del 55%).",
   "stat_base": 5,
   "stats_raza": "Cada raza parte con 5 en cada stat más o menos su \"stats\" (suman 0). 5 es lo neutro: cada punto sobre 5 suma y cada punto bajo 5 resta. No se guardan con el personaje: salen de su raza.",
-  "stat_poder": "El stat de donde sale el poder de las habilidades de la clase: Fuerza cuerpo a cuerpo, Destreza tiro (Arquero, Rastreador), Inteligencia magia."
+  "stat_poder": "El stat de la clase: Fuerza cuerpo a cuerpo, Destreza tiro (Arquero, Rastreador), Inteligencia magia. De ahí sale el poder de las habilidades y, con el arma de la clase puesta, el golpe básico.",
+  "pasiva_clase": "Las razas que traen también \"pasiva_clase\" tienen dos fijas: la de raza (del cuerpo, sirve con cualquier clase) y la de su clase."
  },
  "razas": [
   {
@@ -1087,6 +1088,13 @@
    "stat_poder": "destreza",
    "pasiva_raza": {
     "tipo": "pasiva",
+    "nombre": "Patas del Nilo",
+    "icono": "viento",
+    "texto": "Te mueves 8% más rápido.",
+    "id": "mau_egipcio__patas_del_nilo"
+   },
+   "pasiva_clase": {
+    "tipo": "pasiva",
     "nombre": "Ojo de cazador",
     "icono": "flecha",
     "texto": "+2 bloques de alcance con el arco.",
@@ -1606,6 +1614,13 @@
    },
    "stat_poder": "inteligencia",
    "pasiva_raza": {
+    "tipo": "pasiva",
+    "nombre": "Pelaje de seda",
+    "icono": "espiritu",
+    "texto": "Los estados malos (aturdido, veneno, frenado...) te duran 15% menos.",
+    "id": "angora__pelaje_de_seda"
+   },
+   "pasiva_clase": {
     "tipo": "pasiva",
     "nombre": "Pelaje sagrado",
     "icono": "luz",
@@ -3142,6 +3157,13 @@
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {
+    "tipo": "pasiva",
+    "nombre": "Gato de la fortuna",
+    "icono": "luz",
+    "texto": "+5% de probabilidad de crítico.",
+    "id": "gato_rubio__gato_de_la_fortuna"
+   },
+   "pasiva_clase": {
     "tipo": "pasiva",
     "nombre": "Camino de la katana",
     "icono": "garras",
@@ -6826,6 +6848,13 @@
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {
+    "tipo": "pasiva",
+    "nombre": "Aguante de trineo",
+    "icono": "hielo",
+    "texto": "Recuperas maná 20% más rápido.",
+    "id": "husky_siberiano__aguante_de_trineo"
+   },
+   "pasiva_clase": {
     "tipo": "pasiva",
     "nombre": "Maestro de armas",
     "icono": "garras",
