@@ -11,6 +11,7 @@ class_name Estados
 ##   elevado(valor bloques) lo mandan por el aire: su modelo sube `valor` bloques (1,4 si no se dice), flota y cae; no se mueve, no salta ni
 ##                      ataca hasta que toca el suelo. Su cuerpo sigue abajo: los golpes le llegan igual. Con valor < 0 no lo sube: lo lleva
 ##                      quien lo agarró (criatura_tecnica.gd). Al que no se puede derribar, tampoco lo levantan.
+##   paralizado         chispas de electricidad que le saltan por el cuerpo; no se mueve ni ataca (golpe de rayo del Mago)
 ##   enredado           enredaderas de cubitos verdes en las piernas; no se mueve (sí ataca)
 ##   quemado / veneno   llamitas naranjas / burbujas verdes que suben; daño cada 0,5 s (valor = daño total)
 ##   cegado(valor %)    "?" sobre la cabeza; falla ese % de sus golpes
@@ -36,16 +37,16 @@ class_name Estados
 
 const SonE := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
-const BLOQUEAN_MOVER := ["congelado", "aturdido", "derribado", "elevado", "enredado", "petrificado", "aterrorizado"]
-const BLOQUEAN_ATAQUE := ["congelado", "aturdido", "derribado", "elevado", "petrificado", "aterrorizado"]
-const MALOS := ["frenado", "congelado", "aturdido", "derribado", "elevado", "enredado", "quemado", "veneno", "cegado", "provocado",
+const BLOQUEAN_MOVER := ["congelado", "aturdido", "paralizado", "derribado", "elevado", "enredado", "petrificado", "aterrorizado"]
+const BLOQUEAN_ATAQUE := ["congelado", "aturdido", "paralizado", "derribado", "elevado", "petrificado", "aterrorizado"]
+const MALOS := ["frenado", "congelado", "aturdido", "paralizado", "derribado", "elevado", "enredado", "quemado", "veneno", "cegado", "provocado",
 		"debilitado", "marcado", "petrificado", "maldito", "pulgas", "aterrorizado", "eclipsado"]
-const INMUNE_A := ["frenado", "congelado", "aturdido", "derribado", "elevado", "enredado", "empujado", "atraido", "petrificado",
+const INMUNE_A := ["frenado", "congelado", "aturdido", "paralizado", "derribado", "elevado", "enredado", "empujado", "atraido", "petrificado",
 		"aterrorizado"]
 ## Control de estado (pasiva Cazador de almas del Brujo: +10% de daño a quien tenga alguno).
-const CONTROL := ["aturdido", "congelado", "petrificado", "derribado", "elevado", "enredado", "aterrorizado"]
+const CONTROL := ["aturdido", "congelado", "paralizado", "petrificado", "derribado", "elevado", "enredado", "aterrorizado"]
 ## Los que le quitan el mando al jugador (ni se mueve ni ataca): entran en la regla del aguante. El enredado no: ahí todavía puede pelear.
-const CONTROL_TOTAL := ["aturdido", "congelado", "petrificado", "derribado", "elevado", "aterrorizado"]
+const CONTROL_TOTAL := ["aturdido", "congelado", "paralizado", "petrificado", "derribado", "elevado", "aterrorizado"]
 const RACHA_MAX := 2.0               # lo más que un jugador pasa sin mando de una vez, contando desde el primer control
 const RACHA_GRACIA := 0.25           # si entre un control y el siguiente pasa menos que esto, es la misma racha
 const FIRME := 3.0                   # al recuperarse, segundos en que los monstruos no lo pueden volver a controlar
@@ -59,6 +60,8 @@ const COLORES_MALDICION := [Color(0.55, 0.25, 0.8), Color(0.4, 0.95, 0.45), Colo
 
 ## true mientras se aplica un estado que llegó por la red (no se vuelve a mandar).
 static var desde_red := false
+## true mientras se aplica un control de un golpe básico de magia (golpe_magico.gd): el servidor lleva la espera de cada objetivo.
+static var de_golpe := false
 
 var objetivo: Node3D = null
 var activos := {}            # tipo -> {hasta, valor, ...}
@@ -74,6 +77,7 @@ var _visual_obj: Node3D = null
 var _sin_petrificar_hasta := 0.0
 var _salto_maldicion := false
 var firme_hasta := 0.0               # hasta cuándo no lo controlan los monstruos (el HUD o un kit lo pueden mirar)
+var sin_golpe_hasta := 0.0           # hasta cuándo ningún golpe básico de magia lo vuelve a controlar
 var _racha_desde := -1.0             # cuándo empezó la racha de controles en curso (-1 = ninguna)
 var _racha_fin := 0.0                # cuándo se le pasa el último
 var _dijo_firme := -9.0
@@ -127,7 +131,7 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 	if s <= 0.0:
 		return
 	if _de_la_red() and not desde_red:
-		Red.estado_pvp(str(objetivo.get("id")), tipo, s, valor)
+		Red.estado_pvp(str(objetivo.get("id")), tipo, s, valor, de_golpe)
 	if tipo in NO_TUMBAN and objetivo.get("inderribable_hasta") != null and float(objetivo.get("inderribable_hasta")) > _ahora():
 		return
 	if tipo in NO_TUMBAN and _inamovible():
@@ -179,6 +183,22 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 	activos[tipo] = d
 	_crear_visual(tipo)
 	_sincronizar_objetivo()
+
+
+## Congelado, paralizado, aturdido o petrificado por un golpe básico de magia. No se encadenan: después de uno, a este objetivo ningún
+## golpe básico lo controla de nuevo por GolpeMagico.inmune_s(). Devuelve si entró.
+func control_de_golpe(tipo: String, s: float, quien: Node3D) -> bool:
+	if _ahora() < sin_golpe_hasta:
+		return false
+	espera_de_golpe(s)
+	de_golpe = true
+	aplicar(tipo, s, 0.0, quien.global_position if quien != null else global_position, quien)
+	de_golpe = false
+	return true
+
+
+func espera_de_golpe(s: float) -> void:
+	sin_golpe_hasta = _ahora() + s + GolpeMagico.inmune_s()
 
 
 func quitar_malos() -> void:
@@ -568,6 +588,8 @@ func _crear_visual(tipo: String) -> void:
 			add_child(n)
 			if not _actua_solo():
 				n.add_child(Estrellas.new())
+		"paralizado":
+			n = _chispas()
 		"derribado":
 			n = Node3D.new()
 			add_child(n)
@@ -630,6 +652,42 @@ func _crear_visual(tipo: String) -> void:
 			pass                              # lo dibuja la receta (Eclipse); el HUD esconde el minimapa
 	if n != null:
 		_visual[tipo] = n
+
+
+## Paralizado: rayitos que le saltan de un lado a otro del cuerpo, cada uno en otro lugar, y un rayo sobre la cabeza.
+func _chispas() -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var luces := [Color(1.0, 0.9, 0.3), Color(1.0, 1.0, 0.85), Color(1.0, 0.72, 0.15)]
+	var rayos: Array[Node3D] = []
+	for i in 5:
+		var r := Node3D.new()
+		var p := Vector3(0, 0, 0)
+		for k in 7:
+			var c := Kit.cubo(luces[(i + k) % 3], 0.1 if k % 2 == 0 else 0.075)
+			c.position = p
+			p += Vector3(0.1 * (1.0 if k % 3 != 1 else -1.4), 0.13, 0.05 * (1.0 if k % 2 == 0 else -1.0))
+			r.add_child(c)
+		n.add_child(r)
+		rayos.append(r)
+	var salta := func() -> void:
+		for r in rayos:
+			var a := randf() * TAU
+			r.visible = randf() < 0.75
+			r.position = Vector3(cos(a) * 0.62, randf_range(0.15, maxf(0.4, _alto - 0.8)), sin(a) * 0.62)
+			r.rotation = Vector3(randf_range(-0.5, 0.5), a, randf_range(-1.1, 1.1))
+	salta.call()
+	var reloj := Timer.new()
+	reloj.wait_time = 0.07
+	reloj.autostart = true
+	reloj.timeout.connect(salta)
+	n.add_child(reloj)
+	var cartel := Kit.Cartel.new()
+	cartel.add_child(Kit.glifo(["..XX", ".XX.", "XXXX", "..X.", ".X.."], {"X": Color(1.0, 0.88, 0.25)}, 0.1, 2))
+	cartel.position.y = _alto + 0.6
+	n.add_child(cartel)
+	SonE.ef("hab_electricidad", global_position + Vector3(0, 1, 0), -7.0, 1.3)
+	return n
 
 
 func _sobre(g: Node3D) -> Node3D:

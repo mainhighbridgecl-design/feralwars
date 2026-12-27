@@ -45,17 +45,17 @@ func _ready() -> void:
 	assert(v["poder"] == v0["poder"] + 60 and v["mana_max"] >= v0["mana_max"] + 150)
 	assert(v["reduccion_habilidades"] > v0["reduccion_habilidades"] and is_equal_approx(p.mult_estado("cegado"), 0.9 - 0.01 * de.call("inteligencia")))
 	p.stats["inteligencia"] = 0
-	# Fuerza: ataque cuerpo a cuerpo; con un arma de magia (bastón de la Esfinge) cuenta la Inteligencia
+	# Fuerza: ataque cuerpo a cuerpo; con un arma de magia (bastón de la Esfinge) el golpe suma una parte de su poder
 	p.stats["fuerza"] = 10
 	assert(p.valores()["ataque_max"] == v0["ataque_max"] + 50)   # sin arma: zarpazo, cuerpo a cuerpo
 	p.equipo["arma"] = "arma_baston_normal"
 	assert(p.a_distancia() and p.stat_golpe() == "inteligencia")
-	var golpe: int = 55 + 5 * (int(Progresion.objeto("arma_baston_normal")["bonos"]["inteligencia"]) + de.call("inteligencia"))
 	var con_arma: Dictionary = p.valores()
+	var golpe := int(round(55 + GolpeMagico.parte_poder() * int(con_arma["poder"])))
 	assert(con_arma["ataque_max"] == golpe)                    # con el bastón la Fuerza no suma
 	p.stats["fuerza"] = 0
 	p.stats["inteligencia"] = 10
-	assert(p.valores()["ataque_max"] == golpe + 50)
+	assert(p.valores()["ataque_max"] == golpe + int(round(60 * GolpeMagico.parte_poder())))      # 10 puntos son 60 de poder
 	p.stats["inteligencia"] = 0
 	p.stats["destreza"] = 10                                   # la Destreza solo empareja los golpes: sube el mínimo
 	assert(p.valores()["ataque_max"] == golpe and p.valores()["ataque_min"] == con_arma["ataque_min"] + 10)

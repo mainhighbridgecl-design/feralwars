@@ -28,11 +28,13 @@ def valores(raza, nivel, puntos, equipo):
         for k, b in OBJ[base]['bonos'].items(): s[k] += b + (red(b * D['forja']['refinado']['bono_por_nivel'] * r) if b > 0 else 0)
     nv, (que, pct) = nivel - 1, PCT.get(raza['id'], ('', 0))
     da = lambda k: pct if que == k else 0
-    golpe = s[raza['stat_poder']] if 'arma' in equipo and raza['id'] in DISTANCIA else s['fuerza']      # tiro: Destreza; magia: Inteligencia
+    con_arma, poder = 'arma' in equipo and raza['id'] in DISTANCIA, 40 + 6 * s[raza['stat_poder']] + 2 * nv
+    golpe = 5 * (s['destreza'] if con_arma else s['fuerza'])
+    if con_arma and raza['stat_poder'] == 'inteligencia': golpe = poder * D['habilidades']['reglas']['golpe_magico']['parte_poder'] / 100      # magia: parte del poder
     d, r = max(0, 10 + 6 * s['vitalidad']), max(0, 10 + 6 * s['inteligencia'])
     return {'vida_max': red((600 + 40 * s['vitalidad'] + 20 * nv) * (1 + da('vida') / 100)),
-            'poder': 40 + 6 * s[raza['stat_poder']] + 2 * nv,
-            'ataque_max': red((55 + 5 * golpe + 2 * nv) * (1 + da('ataque') / 100)),
+            'poder': poder,
+            'ataque_max': red((55 + golpe + 2 * nv) * (1 + da('ataque') / 100)),
             'reduccion_golpes': min(.75, d / (d + 100)), 'reduccion_habilidades': min(.75, r / (r + 100)),
             'velocidad': min(1.6, (1 + .01 * s['agilidad']) * (1 + da('movimiento') / 100)), 'velocidad_ataque': min(1.8, 1 + .02 * s['agilidad']),
             'prob_critico': min(.6, .05 + .02 * s['suerte'] + da('critico') / 100), 'resiste_estados': da('estados') / 100,

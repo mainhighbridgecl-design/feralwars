@@ -41,7 +41,7 @@ const COLORES := {
 	"labrador__hueso_fantasma": Color(0.6, 0.9, 1.0), "labrador__manada_espectral": Color(0.5, 1.0, 0.6),
 }
 const COLOR_ESTADO := {
-	"aturdido": Color(1.0, 0.85, 0.25), "quemado": Color(1.0, 0.5, 0.15), "congelado": Color(0.55, 0.9, 1.0),
+	"aturdido": Color(1.0, 0.85, 0.25), "paralizado": Color(1.0, 0.9, 0.3), "quemado": Color(1.0, 0.5, 0.15), "congelado": Color(0.55, 0.9, 1.0),
 	"frenado": Color(0.55, 0.85, 1.0), "veneno": Color(0.45, 0.95, 0.35), "derribado": Color(0.8, 0.6, 0.35),
 	"cegado": Color(1.0, 1.0, 0.8), "debilitado": Color(0.7, 0.4, 0.9), "marcado": Color(1.0, 0.35, 0.35),
 	"petrificado": Color(0.75, 0.75, 0.78), "maldito": Color(0.6, 0.3, 0.9), "aterrorizado": Color(0.6, 0.9, 1.0),

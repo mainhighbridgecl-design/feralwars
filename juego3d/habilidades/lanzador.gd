@@ -588,6 +588,9 @@ func lanzar_slot(slot: int) -> bool:
 	if mec.has("arma") and jugador.has_method("poner_modo_arma"):
 		# Beagle: el arma toma la forma de la rama de la habilidad (escopeta, pistolas o fusil) y así queda el básico
 		jugador.poner_modo_arma("" if str(mec["arma"]) == "escopeta" else str(mec["arma"]))
+	var elem := str(progreso.habilidad(id).get("elemento", ""))
+	if elem != "" and jugador.has_method("poner_elemento"):
+		jugador.poner_elemento(elem)               # clases de magia: el golpe básico queda con el elemento de la última habilidad
 	var segundos := progreso.tiempo_casteo(float(mec.get("casteo", 0.0)))
 	if segundos > 0.0:
 		_empezar_casteo(slot, id, mec, segundos)

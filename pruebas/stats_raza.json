@@ -215,7 +215,7 @@
    "da": {
     "vida_max": 2300,
     "poder": 394,
-    "ataque_max": 363,
+    "ataque_max": 291,
     "reduccion_golpes": 0.5967741935483871,
     "reduccion_habilidades": 0.7409326424870466,
     "velocidad": 1.21,
@@ -443,7 +443,7 @@
    "da": {
     "vida_max": 2380,
     "poder": 388,
-    "ataque_max": 358,
+    "ataque_max": 288,
     "reduccion_golpes": 0.6153846153846154,
     "reduccion_habilidades": 0.7368421052631579,
     "velocidad": 1.21,
@@ -1013,7 +1013,7 @@
    "da": {
     "vida_max": 2700,
     "poder": 364,
-    "ataque_max": 338,
+    "ataque_max": 279,
     "reduccion_golpes": 0.6753246753246753,
     "reduccion_habilidades": 0.7191011235955056,
     "velocidad": 1.2,
@@ -1127,7 +1127,7 @@
    "da": {
     "vida_max": 2420,
     "poder": 370,
-    "ataque_max": 343,
+    "ataque_max": 281,
     "reduccion_golpes": 0.6240601503759399,
     "reduccion_habilidades": 0.7237569060773481,
     "velocidad": 1.2,

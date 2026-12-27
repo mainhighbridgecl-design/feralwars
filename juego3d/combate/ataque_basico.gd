@@ -9,8 +9,8 @@ extends RefCounted
 ##     escopeta (id "ballesta") 4,5 bloques, ×1,5 de daño y los perdigones abren en cono (todos los del cono, igual);
 ##     dos Desert Eagle ("pistolas") 7,5 bloques, una bala por mano (dos armas: 2 × 60%), ritmo normal;
 ##     fusil de francotirador ("rifle") 13 bloques, ×2,3 de daño pero ataca 1,8 veces más lento.
-##   bastón 8: Esfinge bolita de fuego del color de su orbe; Angora rayito de luz.
-##   tótem 7 (Golden): espíritu verde.   báculo 7 (Labrador brujo): orbe de sombra morado con centro verde.
+##   bastón 8 (Esfinge, Angora), tótem 7 (Golden) y báculo 7 (Labrador brujo): pegan más lento y con el elemento de la última habilidad
+##     que usaron (golpe_magico.gd): bolita de fuego, astilla de hielo, rayo, rayito de luz, orbe de sombra, roca o espíritu del bosque.
 ## Sin arma equipada todos atacan con ZARPAZO: cuerpo a cuerpo (1,6 bloques), tres rasguños blancos.
 ## Los de dos armas (Gato negro, Siamés, Rottweiler, y el Ninja) hacen ZARPAZO_DOBLE: una mano y luego la otra.
 ## NINJA (Husky): arma doble shuriken + ninjatō con cambio automático (juego3d/habilidades/ninja.gd): busca objetivos
@@ -100,7 +100,14 @@ static func mult_danio(raza: String) -> float:
 
 
 static func cadencia(raza: String) -> float:
+	if magica(raza):
+		return GolpeMagico.cadencia()
 	return float(CADENCIA.get(arma(raza), 1.0))
+
+
+## Bastón, tótem y báculo: el golpe lleva un elemento (golpe_magico.gd).
+static func magica(raza: String) -> bool:
+	return arma(raza) in GolpeMagico.ARMAS
 
 
 static func alcance(raza: String) -> float:
@@ -124,9 +131,11 @@ static func colores(raza: String, rareza: String) -> Array:
 
 
 ## Lanza el proyectil del arma de `raza` de `desde` a `hasta`; al_llegar se llama cuando llega (ahí entra el daño).
-## Devuelve lo que tarda en llegar.
+## Devuelve lo que tarda en llegar. elemento: el del golpe, en las armas de magia.
 static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, hasta: Vector3,
-		al_llegar: Callable = Callable()) -> float:
+		al_llegar: Callable = Callable(), elemento := "") -> float:
+	if magica(raza) and GolpeMagico.ASPECTO.has(elemento):
+		return _disparar_elemento(padre, raza, rareza, desde, hasta, al_llegar, elemento)
 	var a := arma(raza)
 	var c := colores(raza, rareza)
 	var leg := rareza == "legendario"
@@ -209,6 +218,55 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 	if al_llegar.is_valid():
 		al_llegar.call()
 	return 0.0
+
+
+## El golpe de las clases de magia: cada elemento vuela con su forma. La rareza del arma se ve en la estela (superior azul, épico violeta,
+## legendario dorado con chispitas); el elemento, en el proyectil.
+static func _disparar_elemento(padre: Node, raza: String, rareza: String, desde: Vector3, hasta: Vector3, al_llegar: Callable, elemento: String) -> float:
+	var c: Array = GolpeMagico.ASPECTO[elemento].slice(1)
+	var de_rareza: Array = RAREZA.get(rareza, [])
+	var leg := rareza == "legendario"
+	var impacto := func() -> void:
+		Kit.estallido(padre, hasta, c + de_rareza, 20 if leg else 13, 3.5, 0.45)
+		if al_llegar.is_valid():
+			al_llegar.call()
+	var estela: Array = [c[0], c[1]] + de_rareza
+	var rapidez := float(RAPIDEZ.get(arma(raza), 11.0))
+	match elemento:
+		"agua":
+			if arma(raza) == "totem":
+				# gota de agua redonda que cae en arco
+				var gota := Kit.vox([[-1, -1, -1, 3, 3, 3, c[2]], [0, 0, 1, 1, 1, 2, c[0]], [-1, 1, 0, 1, 1, 1, c[1]]], 0.08, true)
+				return Kit.proyectil(padre, gota, desde, hasta, rapidez, estela, impacto, 0.4, Vector3(0, 3, 0), 0.1)
+			# astilla de hielo: larga y con punta, casi recta
+			var hielo := Kit.vox([[-1, -1, -3, 3, 3, 4, c[2]], [-1, 0, 1, 3, 1, 2, c[0]], [0, -1, 1, 1, 3, 2, c[0]], [0, 0, 3, 1, 1, 3, c[1]], [-2, 0, -2, 1, 1, 2, c[1]],
+					[2, 0, -1, 1, 1, 2, c[1]]], 0.075, true)
+			return Kit.proyectil(padre, hielo, desde, hasta, rapidez * 1.25, estela, impacto, 0.0, Vector3(0, 0, 5), 0.09)
+		"electrico", "luz":
+			# casi instantáneos: el rayo va quebrado y con una rama; el de luz, derecho
+			var luz := elemento == "luz"
+			Kit.rayo(padre, desde, hasta, [c[0], c[1], Color.WHITE] + de_rareza, 0.12 if luz else 0.3, 0.3, 0.12 if luz else 0.13)
+			if not luz:
+				var medio := desde.lerp(hasta, 0.55)
+				Kit.rayo(padre, medio, medio + (hasta - desde).normalized().rotated(Vector3.UP, 0.8) * 1.1 + Vector3(0, 0.5, 0), [c[0], c[2]], 0.2, 0.22, 0.09)
+				Kit.destello(padre, desde, c[1], 0.7, 0.12)
+			Kit.destello(padre, hasta, c[0], 1.0, 0.2)
+			var t := desde.distance_to(hasta) / 40.0
+			Kit.animado(padre, hasta, t).al_final = func(_n) -> void: impacto.call()
+			return t
+		"oscuridad":
+			var orbe := Kit.vox([[-1, -1, -1, 3, 3, 3, c[0]], [0, 0, 1, 1, 1, 1, c[1]], [0, 0, -2, 1, 1, 1, c[2]]], 0.08, true)
+			return Kit.proyectil(padre, orbe, desde, hasta, rapidez, [c[2], c[0], c[1]] + de_rareza, impacto, 0.15, Vector3(5, 7, 0), 0.1)
+		"naturaleza":
+			if arma(raza) == "totem":
+				var esp := Kit.vox([[-1, -1, -1, 3, 3, 3, Color8(120, 240, 140)], [-1, 0, 2, 1, 1, 1, Color8(200, 255, 210)], [1, 0, 2, 1, 1, 1, Color8(200, 255, 210)]], 0.08, true)
+				return Kit.proyectil(padre, esp, desde, hasta, rapidez, [Color8(120, 240, 140), Color8(200, 255, 210)] + de_rareza, impacto, 0.4, Vector3(0, 3, 0), 0.1)
+			# roca despareja que rueda en el aire
+			var roca := Kit.vox([[-1, -1, -1, 3, 3, 3, c[0]], [-2, 0, 0, 1, 1, 2, c[2]], [1, 1, -1, 1, 1, 2, c[1]], [0, -2, 0, 2, 1, 1, c[2]], [0, 0, 2, 1, 1, 1, c[1]]], 0.08, true)
+			return Kit.proyectil(padre, roca, desde, hasta, rapidez, [c[0], c[2]] + de_rareza, impacto, 0.35, Vector3(7, 3, 2), 0.1)
+	# fuego
+	var bola := Kit.vox([[-1, -1, -1, 3, 3, 3, c[0]], [0, 0, 1, 1, 1, 1, c[1]], [-1, 1, -2, 1, 1, 1, c[2]], [1, -1, -2, 1, 1, 1, c[2]]], 0.08, true)
+	return Kit.proyectil(padre, bola, desde, hasta, rapidez, [c[0], c[1], c[2]] + de_rareza, impacto, 0.0, Vector3(4, 6, 0), 0.1)
 
 
 ## La "raza" del ataque básico: la propia con arma; sin arma, zarpazo (doble si su clase usa dos armas).

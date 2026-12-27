@@ -978,6 +978,13 @@ func _cinta_clase(pos: Vector2, tam: Vector2) -> void:
 	cinta.add_child(ll)
 	# pasiva de raza, chica, abajo; si su clase tiene otra fija (Mau, Angora, Bobtail y Husky), van las dos, una bajo la otra
 	var pr := p.pasiva_raza()
+	# las de magia: con qué elementos pega su golpe básico y qué puede dejar cada uno (golpe_magico.gd)
+	var golpe := GolpeMagico.texto(p.clase())
+	if golpe != "":
+		var lg := _texto_largo("Tu golpe básico\n" + golpe, 16, Color.WHITE, tam.x - 24)
+		lg.position = Vector2(12, tam.y - 14 - lg.get_combined_minimum_size().y)
+		lg.name = "GolpeMagico"
+		cinta.add_child(lg)
 	if not p.pasiva_clase().is_empty():
 		var y := _pasiva_fija(cinta, pr, "raza", 500, tam.x)
 		_pasiva_fija(cinta, p.pasiva_clase(), "clase", y + 10, tam.x)
@@ -1189,7 +1196,7 @@ static func linea_rango(h: Dictionary, rango: int) -> String:
 const NOMBRE_ESTADO := {"atraido": "atrae", "aturdido": "aturde", "cegado": "ciega", "congelado": "congela",
 	"debilitado": "debilita", "derribado": "derriba", "eclipsado": "eclipsa", "elevado": "eleva", "empujado": "empuja",
 	"enredado": "enreda", "frenado": "frena", "marcado": "marca", "petrificado": "petrifica", "provocado": "provoca",
-	"pulgas": "pulgas", "quemado": "quema", "veneno": "envenena", "maldito": "maldice"}
+	"pulgas": "pulgas", "quemado": "quema", "veneno": "envenena", "maldito": "maldice", "paralizado": "paraliza"}
 
 
 ## Lo que hace la habilidad en el rango r con los números que usa el juego. Activas: daño, curas, escudos y lo que

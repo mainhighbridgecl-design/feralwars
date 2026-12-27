@@ -27,7 +27,7 @@ const AVISOS := {&"cuerno_barrido": &"impacto_cuerno", &"cuerno_estocada": &"imp
 		&"provocacion": &"rugido", &"escudo": &"escudo_on", &"interceptar": &"impacto_intercepcion"}
 const LLEGA_EN := {&"coletazo": 0.56, &"manantial_arcano": 1.12}
 const CANTOS: Array[String] = ["canto_verde", "canto_azul", "canto_morado"]
-const CONTROL: Array[String] = ["aturdido", "congelado", "petrificado", "derribado", "elevado", "aterrorizado"]
+const CONTROL: Array[String] = ["aturdido", "congelado", "paralizado", "petrificado", "derribado", "elevado", "aterrorizado"]
 const SUBE := 2.3                                           # bloques que sube de un salto
 const BAJA := 5.0                                           # y desde dónde se deja caer
 const CAE := 24.0

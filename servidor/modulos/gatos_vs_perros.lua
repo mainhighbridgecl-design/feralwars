@@ -260,11 +260,15 @@ local HABILIDADES = {}
 -- stats de raza (mismo archivo): P.STATS_RAZA["maine_coon"] = {fuerza = 2, agilidad = -2, ...}; P.STAT_PODER[raza] = el stat
 -- de donde sale el poder de las habilidades de su clase. Van en P por el tope de 200 locales.
 P.STATS_RAZA, P.STAT_PODER = {}, {}
+-- golpe básico de las clases de magia (mismo archivo, reglas.golpe_magico; juego3d/combate/golpe_magico.gd): P.GOLPE = la tabla;
+-- P.GOLPE_DE[raza] = {elemento = {estado, prob, s, valor}} de su clase, nil si no es de magia.
+P.GOLPE, P.GOLPE_DE = { parte_poder = 0, cadencia = 1, inmune_s = 0, clases = {} }, {}
 local PUNTOS_FILA = 5
 do
   local ok, txt = pcall(nk.file_read, "datos/habilidades.json")
   if ok and txt then
     local datos = nk.json_decode(txt)
+    P.GOLPE = (datos.reglas or {}).golpe_magico or P.GOLPE
     for _, r in ipairs(datos.razas or {}) do
       local lista = {}
       for i, rama in ipairs(r.ramas or {}) do
@@ -276,6 +280,7 @@ do
       end
       HABILIDADES[r.id] = lista
       P.STATS_RAZA[r.id], P.STAT_PODER[r.id] = r.stats or {}, r.stat_poder
+      P.GOLPE_DE[r.id] = P.GOLPE.clases[r.clase]
     end
   else
     nk.logger_error("no se pudo leer habilidades.json: el progreso no se podrá validar")
@@ -1191,12 +1196,10 @@ local function stat(pr, s)
   return v
 end
 
--- Ataque básico: Fuerza cuerpo a cuerpo; a distancia, el stat de la clase: Destreza con arco y armas de fuego, Inteligencia con bastón,
--- tótem y báculo (Progresion.stat_golpe). Para los topes del servidor cuenta la mayor.
+-- Ataque básico: Fuerza cuerpo a cuerpo, Destreza a distancia. Para los topes del servidor cuenta la mayor. El de las clases de magia
+-- lleva en cambio una parte de su poder (golpe_de).
 local function stat_golpe(pr)
-  local n = math.max(stat(pr, "fuerza"), stat(pr, "destreza"))
-  if P.STAT_PODER[pr.raza] == "inteligencia" then n = math.max(n, stat(pr, "inteligencia")) end
-  return n
+  return math.max(stat(pr, "fuerza"), stat(pr, "destreza"))
 end
 
 -- Suma de un % de las cartas puestas (poder, vel_ataque...).
@@ -1211,14 +1214,23 @@ local function poder_de(pr)
   return math.floor((40 + 6 * stat(pr, P.STAT_PODER[pr.raza] or "inteligencia") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
 end
 
+-- Lo que el stat le suma al golpe básico (Progresion.valores del juego): 5 por punto o, en las clases de magia, la parte de su poder que
+-- diga la tabla. Cuenta la mayor de las dos porque sin arma también ellas pegan zarpazos.
+local function golpe_de(pr)
+  local n = 5 * stat_golpe(pr)
+  if P.GOLPE_DE[pr.raza] then n = math.max(n, poder_de(pr) * P.GOLPE.parte_poder / 100) end
+  return n
+end
+
 local function ataque_medio(pr)
-  return 47.5 + 5 * stat_golpe(pr) + 2 * (pr.nivel - 1)
+  return 47.5 + golpe_de(pr) + 2 * (pr.nivel - 1)
 end
 
 -- Ritmo mínimo del ataque básico: el cliente pega cada 1 s / velocidad_ataque (agilidad: +2% por punto, tope ×1,8);
 -- se acepta hasta un 40% antes por latencia y por las habilidades que aceleran el ataque.
 local function enfriamiento_golpe(pr)
   local va = math.min(1.8, (1 + 0.02 * stat(pr, "agilidad")) * (1 + pct_cartas(pr, "vel_ataque") / 100))
+  if P.GOLPE_DE[pr.raza] and (pr.equipo or {}).arma then va = va / P.GOLPE.cadencia end      -- bastón, tótem y báculo: más lentos
   return math.max(3, math.floor(TICKS / va * 0.6))
 end
 
@@ -1399,7 +1411,7 @@ end
 
 P.ESPERA_RESULTADO = 2 * TICKS
 P.TOPE_MULT = 5                          -- margen para mejoras de daño, marcas, Honor, corte limpio...
-P.ESTADOS_PVP = { frenado = true, congelado = true, aturdido = true, derribado = true, elevado = true, enredado = true,
+P.ESTADOS_PVP = { frenado = true, congelado = true, aturdido = true, paralizado = true, derribado = true, elevado = true, enredado = true,
   quemado = true, veneno = true, cegado = true, provocado = true, empujado = true, atraido = true, debilitado = true,
   marcado = true, petrificado = true, maldito = true, pulgas = true, aterrorizado = true, eclipsado = true,
   revelar = true }                           -- revelar: deja a la vista al que estaba invisible
@@ -1512,7 +1524,7 @@ end
 
 function P.ataque_max(j)
   local pr = j.progreso
-  return (55 + 5 * stat_golpe(pr) + 2 * ((pr.nivel or 1) - 1)) * (1 + P.bono_pasivas(j, P.PASIVAS_ATAQUE) / 100)
+  return (55 + golpe_de(pr) + 2 * ((pr.nivel or 1) - 1)) * (1 + P.bono_pasivas(j, P.PASIVAS_ATAQUE) / 100)
 end
 
 -- Lo más que puede llegar a multiplicar un golpe: crítico (con sus cartas) × cartas de daño × P.TOPE_MULT.
@@ -1689,7 +1701,8 @@ end
 
 -- Estado a otro jugador (aturdido, congelado, veneno...): del otro bando, cerca y a un ritmo razonable. Se le pasa
 -- a él (lo aplica con sus inmunidades y cartas) y a los demás (para que lo vean); el daño de quemado, veneno y
--- maldito llega aparte, como golpes.
+-- maldito llega aparte, como golpes. Con b (de un golpe básico de magia: congelado, paralizado, aturdido, petrificado) dura como mucho lo de
+-- la tabla y al objetivo no le entra otro, venga de quien venga, hasta que pasan GOLPE.inmune_s segundos: no se pueden encadenar.
 function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
   local otro = state.jugadores[datos.objetivo]
   local tipo = datos.tipo
@@ -1698,8 +1711,17 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
     return
   end
   if distancia2(yo, otro) > 22 * 22 or (yo.cupo_estados or 0) < 1 then return end
-  yo.cupo_estados = yo.cupo_estados - 1
   local s = math.max(0, math.min(tonumber(datos.s) or 0, 10))
+  if datos.b then
+    local tope
+    for _, e in pairs(P.GOLPE_DE[raza_corta(yo.raza)] or {}) do
+      if e.estado == tipo then tope = math.max(tope or 0, e.s or 0) end
+    end
+    if not tope or not (yo.progreso.equipo or {}).arma or (otro.sin_golpe or 0) > state.tick then return end
+    s = math.min(s, tope)
+    otro.sin_golpe = state.tick + math.floor((s + P.GOLPE.inmune_s) * TICKS)
+  end
+  yo.cupo_estados = yo.cupo_estados - 1
   local v = math.max(0, math.min(tonumber(datos.v) or 0, 100))
   if P.ESTADOS_DANIO[tipo] then v = 0 end
   if s <= 0 then return end
@@ -1708,7 +1730,7 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
     if id ~= id_yo then table.insert(otros, j.presencia) end
   end
   dispatcher.broadcast_message(P.OP_ESTADO_PVP, nk.json_encode({ atacante = id_yo, objetivo = datos.objetivo,
-    tipo = tipo, s = s, v = v, x = yo.x, z = yo.z }), otros)
+    tipo = tipo, s = s, v = v, x = yo.x, z = yo.z, b = datos.b and true or nil }), otros)
 end
 
 
@@ -3753,7 +3775,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           yo.a = tonumber(datos.a) or 0
           if type(datos.g) == "number" then yo.g = math.floor(datos.g) end
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
-          if type(datos.ma) == "string" and P.MODOS_BEAGLE[datos.ma] then yo.ma = datos.ma end   -- forma del arma (Beagle)
+          -- forma del arma (Beagle) o elemento del golpe básico (clases de magia): los demás lo ven
+          if type(datos.ma) == "string" and (P.MODOS_BEAGLE[datos.ma] or (P.GOLPE_DE[raza_corta(yo.raza)] or {})[datos.ma]) then yo.ma = datos.ma end
           if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
           yo.iv = datos.iv == true              -- invisible: el otro bando no lo ve

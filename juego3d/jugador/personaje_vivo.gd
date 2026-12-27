@@ -858,7 +858,7 @@ func _controles() -> void:
 			_soltar(0.2)
 		return
 	_volando_de_un_golpe = e.tiene("elevado")
-	var mareado: bool = e.tiene("aturdido") or e.tiene("aterrorizado")
+	var mareado: bool = e.tiene("aturdido") or e.tiene("paralizado") or e.tiene("aterrorizado")
 	var tumbado: bool = e.tiene("derribado")
 	if tumbado and _clip != "Cae" and _clip != "Caido":
 		_que = NADA

@@ -64,7 +64,7 @@ const SALTO_RAZA := {
 const SALTO_POR_AGILIDAD := 0.05     # bloques por punto
 const MOVIMIENTO_POR_AGILIDAD := 0.01  # +1% de velocidad de movimiento por punto (tope +60%)
 ## Fuerza: +5 de ataque del golpe básico cuerpo a cuerpo. Con las armas a distancia (ataque_basico.gd A_DISTANCIA) da lo mismo el stat
-## de la clase: Destreza con el arco y las armas de fuego, Inteligencia con bastón, tótem y báculo (stat_golpe).
+## de la clase: Destreza con el arco y las armas de fuego. Con bastón, tótem y báculo suma una parte del poder (golpe_magico.gd).
 const ATAQUE_POR_PUNTO := 5
 ## Agilidad: evasión (esquivas un golpe físico, de monstruos o de jugadores) +0,5% por punto, tope 20%. La Destreza
 ## de otro jugador que te pega (precisión) le resta 0,5% por punto a tu evasión. Los monstruos no esquivan.
@@ -77,7 +77,7 @@ const PODER_POR_PUNTO := 6
 ## resistencia (menos daño de habilidades) y estados mentales más cortos.
 ## 1% menos de duración por punto, tope 30%.
 const VIDA_POR_VITALIDAD := 40
-const ESTADOS_FISICOS := ["aturdido", "derribado", "elevado", "congelado", "enredado", "frenado", "veneno", "quemado"]
+const ESTADOS_FISICOS := ["aturdido", "paralizado", "derribado", "elevado", "congelado", "enredado", "frenado", "veneno", "quemado"]
 const ESTADOS_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "provocado", "debilitado", "eclipsado"]
 const ESTADOS_OTROS := ["marcado", "pulgas"]     # malos que no acorta ningún stat (con los dos de arriba, Estados.MALOS completo)
 const RESISTE_ESTADO_POR_PUNTO := 0.01
@@ -109,8 +109,8 @@ const TEXTO_STAT := {
 	"destreza": "+5 de ataque a distancia, +1 de ataque mínimo, +0,5% de precisión y casteo 2% más rápido",
 	"suerte": "+2% de crítico y +2% de daño crítico; tus críticos ignoran 1% de defensa, curan 0,5% y resistes críticos",
 }
-const TEXTO_STAT_MAGIA := {         # clases de magia: el golpe con bastón, tótem o báculo sube con Inteligencia
-	"inteligencia": "+5 de ataque con tu arma, +15 de maná, más resistencia y 1% menos de estados mentales",
+const TEXTO_STAT_MAGIA := {         # clases de magia: el golpe con bastón, tótem o báculo lleva una parte de su poder
+	"inteligencia": "+{golpe} de ataque con tu arma, +15 de maná, más resistencia y 1% menos de estados mentales",
 	"destreza": "+1 de ataque mínimo, +0,5% de precisión y casteo 2% más rápido",
 }
 
@@ -210,11 +210,36 @@ func stat_poder() -> String:
 	return str(arbol().get("stat_poder", "inteligencia"))
 
 
-## Qué da cada punto de ese stat a este personaje. Los de magia pegan con Inteligencia, así que a ellos la Destreza no les da ataque.
+## Su clase de hoy (la de su raza): "Mago", "Guerrero"...
+func clase() -> String:
+	return str(arbol().get("clase", ""))
+
+
+## Los elementos del golpe básico de su clase y lo que puede dejar cada uno; {} si no es de magia (golpe_magico.gd).
+func golpe_magico() -> Dictionary:
+	return GolpeMagico.de_clase(clase())
+
+
+## El elemento de su golpe antes de usar ninguna habilidad: el de la rama donde puso más puntos; sin puntos, el primero de su clase.
+func elemento_inicial() -> String:
+	var mios := golpe_magico()
+	var puntos := {}
+	for id in rangos:
+		var e := GolpeMagico.normal(str(habilidad(str(id)).get("elemento", "")))
+		if mios.has(e):
+			puntos[e] = int(puntos.get(e, 0)) + int(rangos[id])
+	var mejor := ""
+	for e in mios:
+		if mejor == "" or int(puntos.get(e, 0)) > int(puntos.get(mejor, 0)):
+			mejor = str(e)
+	return mejor
+
+
+## Qué da cada punto de ese stat a este personaje. Los de magia pegan con una parte de su poder: a ellos la Destreza no les da ataque.
 func texto_stat(s: String) -> String:
 	var t := str(TEXTO_STAT[s])
 	if stat_poder() == "inteligencia":
-		t = str(TEXTO_STAT_MAGIA.get(s, t))
+		t = str(TEXTO_STAT_MAGIA.get(s, t)).replace("{golpe}", numero_corto(PODER_POR_PUNTO * GolpeMagico.parte_poder()))
 	return ("+%d de poder de habilidades, " % PODER_POR_PUNTO if s == stat_poder() else "") + t
 
 
@@ -260,15 +285,17 @@ func valores() -> Dictionary:
 	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
 	var ec := efectos_cartas()                             # % de las cartas puestas
 	var vel := 1.0 + MOVIMIENTO_POR_AGILIDAD * ag              # la agilidad también da velocidad de movimiento
-	var golpe := int(t.get(stat_golpe(), 0)) - STAT_BASE    # el ataque básico: Fuerza, Destreza (tiro) o Inteligencia (magia)
-	var at_max := int(round((55 + ATAQUE_POR_PUNTO * golpe + 2 * nv) * (1.0 + b["ataque"] / 100.0)))
-	var at_min := mini(at_max, int(round((40 + ATAQUE_POR_PUNTO * golpe + MINIMO_POR_DESTREZA * de + 2 * nv) * (1.0 + b["ataque"] / 100.0))))
+	var poder := int(round((40 + PODER_POR_PUNTO * po + 2 * nv) * (1.0 + ec["poder"] / 100.0)))   # base de daño y curación de las habilidades
+	# el ataque básico: sube con Fuerza o, en las de tiro, con Destreza; las de magia le suman solo una parte de su poder (golpe_magico.gd)
+	var golpe := GolpeMagico.parte_poder() * poder if stat_golpe() == "inteligencia" else float(ATAQUE_POR_PUNTO * (int(t.get(stat_golpe(), 0)) - STAT_BASE))
+	var at_max := int(round((55 + golpe + 2 * nv) * (1.0 + b["ataque"] / 100.0)))
+	var at_min := mini(at_max, int(round((40 + golpe + MINIMO_POR_DESTREZA * de + 2 * nv) * (1.0 + b["ataque"] / 100.0))))
 	return {
 		"vida_max": int(round((600 + VIDA_POR_VITALIDAD * vi + 20 * nv) * (1.0 + (b["vida"] + ec["vida"]) / 100.0))),
 		"mana_max": int(round((200 + 15 * it + 5 * nv) * (1.0 + (b["mana"] + ec["mana"]) / 100.0))),
 		"ataque_min": at_min,
 		"ataque_max": at_max,
-		"poder": int(round((40 + PODER_POR_PUNTO * po + 2 * nv) * (1.0 + ec["poder"] / 100.0))),   # base de daño y curación de las habilidades
+		"poder": poder,
 		"reduccion_golpes": minf(0.75, 1.0 - (1.0 - float(d) / float(d + 100)) * (1.0 - b["defensa"] / 100.0)),  # tope 75%
 		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
 		"velocidad": minf(1.6, vel * (1.0 + (b["velocidad"] + b["movimiento"] + ec["velocidad"]) / 100.0)),   # movimiento (tope +60%)

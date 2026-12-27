@@ -113,6 +113,29 @@ func raza_ataque() -> String:
 var modo_arma := ""
 
 
+## Clases de magia con su arma puesta: el elemento del golpe básico ("" si no aplica). Es el de la última habilidad que usó.
+var _elemento := ""
+
+
+func elemento_golpe() -> String:
+	if progreso == null or not Ataque.magica(raza_ataque()):
+		return ""
+	return _elemento if _elemento != "" else progreso.elemento_inicial()
+
+
+## La llama lanzador.gd al usar una habilidad con elemento. Si cambia, el arma suelta chispas de ese color y lo dice.
+func poner_elemento(e: String) -> void:
+	e = GolpeMagico.normal(e)
+	if progreso == null or not progreso.golpe_magico().has(e):
+		return
+	var antes := elemento_golpe()
+	_elemento = e
+	if elemento_golpe() != antes and is_inside_tree():
+		var c := GolpeMagico.color(e)
+		Kit.estallido(get_tree().current_scene, global_position + Vector3(0, 1.2, 0) + frente_modelo() * 0.4, [c, c.lightened(0.5)], 12, 2.2, 0.35, 0.08)
+		Kit.texto(get_tree().current_scene, global_position + Vector3(0, 2.7, 0), "Golpe de " + GolpeMagico.nombre(e, progreso.clase()), c, 36, 0.8)
+
+
 func poner_modo_arma(m: String) -> void:
 	if not Razas.MODOS_ARMA.has(raza) or m == modo_arma or not (m == "" or m in Razas.MODOS_ARMA[raza]):
 		return
@@ -995,8 +1018,9 @@ func _avanzar_ataque(delta: float) -> void:
 			hasta = mejor.global_position + Vector3(0, 0.9, 0)
 		var danio := _danio_pendiente
 		var crit := _critico_pendiente
+		var elem := elemento_golpe()                 # el que lleva al salir: no cambia en el aire
 		Ataque.disparar(get_tree().current_scene, raza_ataque(), str(rarezas_equipo.get("arma", "normal")), desde, hasta,
-				func() -> void: _golpear(mejor, danio, true, crit))
+				func() -> void: _golpear(mejor, danio, true, crit, elem), elem)
 		if Ataque.arma(raza_ataque()) == "ballesta":
 			_perdigones_cono(mejor, danio)
 	else:
@@ -1033,7 +1057,7 @@ func _perdigones_cono(principal: Node3D, danio: int) -> void:
 				golpe_dado.emit(obj, d))
 
 
-func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false) -> void:
+func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false, elemento := "") -> void:
 	if mejor == null or not is_instance_valid(mejor) or not mejor.is_in_group("objetivo_combate"):
 		if not a_distancia:
 			Son.ef("fallo", global_position + Vector3(0, 1, 0))
@@ -1050,6 +1074,8 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
 	danio = CartasCombate.al_golpear(self, mejor, danio)        # cartas del equipo
+	if elemento != "" and not (lanzador and lanzador._es_remoto(mejor)):      # contra monstruos cuenta el elemento, como en las habilidades
+		danio = maxi(1, int(round(danio * GolpeMagico.ElementosG.multiplicador(elemento, GolpeMagico.ElementosG.de_objetivo(mejor)))))
 	if critico and lanzador:
 		lanzador.robo_critico(danio)                # stat Suerte: los críticos curan parte de su daño
 	if lanzador and lanzador._es_remoto(mejor):
@@ -1066,6 +1092,8 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 	else:
 		mejor.recibir_golpe(danio)
 	golpe_dado.emit(mejor, danio)
+	if elemento != "" and is_instance_valid(mejor):
+		GolpeMagico.tras_golpe(self, mejor, danio, elemento, progreso.clase() if progreso != null else "")
 
 
 func _mult_velocidad() -> float:

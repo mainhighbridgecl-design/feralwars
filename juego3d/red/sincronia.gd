@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 func _enviar() -> void:
 	if jugador != null and not jugador.ko:
 		Red.enviar_movimiento(jugador.global_position, jugador.angulo(), jugador.caminando(), jugador.golpes, jugador._dur_ataque,
-				jugador.punto_ataque, jugador.montura, jugador.volando, jugador.invisible, jugador.modo_arma)
+				jugador.punto_ataque, jugador.montura, jugador.volando, jugador.invisible, jugador.modo_arma if jugador.modo_arma != "" else jugador.elemento_golpe())
 
 
 func _estado(lista: Array) -> void:
@@ -165,6 +165,8 @@ func _estado_puesto(d: Dictionary) -> void:
 	if tipo == "revelar":
 		Estados.de(nodo)._revelar()
 	else:
+		if d.get("b") == true:                          # de un golpe básico de magia: por un rato no le entra otro
+			Estados.de(nodo).espera_de_golpe(float(d.get("s", 0)))
 		Estados.de(nodo).aplicar(tipo, float(d.get("s", 0)), float(d.get("v", 0)), desde, quien)
 	Estados.desde_red = false
 
