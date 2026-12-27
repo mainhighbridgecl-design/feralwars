@@ -12,6 +12,8 @@ Daño en % del ataque. Iconos = arte/hud/habilidad_<icono>.png y pasiva_<icono>.
 Todo para todo público: sin sangre, los derrotados quedan KO con estrellitas.
 
 python3 herramientas/habilidades.py
+OJO (27 dic 2026): habilidades.json tiene cosas puestas a mano que este archivo todavía no conoce ("casteo" de la Esfinge y el
+Labrador, el id gato_rubio__pulso_firme). Correrlo las borra: mientras no se traigan acá, cambiar el .json directo.
 """
 import json, os
 
@@ -38,6 +40,28 @@ def M(nombre, icono, texto, mejora, requiere=None):
 # Dónde va cada una en la rama (fila, columna). Las 4 de siempre en la columna del medio y la de la izquierda;
 # las nuevas (n1, n2: activas; m1, m2: mejoras) a los lados.
 POS = {"a1": (0, 1), "m1": (0, 2), "a2": (1, 0), "n1": (1, 2), "pas": (2, 1), "m2": (2, 0), "n2": (3, 1), "defin": (4, 1)}
+# Stats de raza (aprobados por el dueño el 27 dic 2026): cada raza parte con STAT_BASE en las 6 y suma y resta por igual. STAT_BASE es lo
+# neutro: las fórmulas (progresion.gd valores() y gatos_vs_perros.lua) cuentan lo que pasa o falta de ahí.
+STAT_BASE = 5
+STATS_RAZA = {
+    "maine_coon": {"fuerza": 2, "agilidad": -2, "vitalidad": 1, "inteligencia": -1},
+    "gato_rubio": {"fuerza": 1, "agilidad": 1, "inteligencia": -2, "destreza": 1, "suerte": -1},
+    "siames": {"agilidad": 2, "vitalidad": -1, "inteligencia": 1, "suerte": -2},
+    "mau_egipcio": {"agilidad": 1, "vitalidad": -1, "inteligencia": -2, "destreza": 2},
+    "gato_negro": {"agilidad": 1, "vitalidad": -2, "destreza": -1, "suerte": 2},
+    "esfinge": {"fuerza": -1, "vitalidad": -2, "inteligencia": 2, "suerte": 1},
+    "angora": {"fuerza": -2, "inteligencia": 1, "destreza": 2, "suerte": -1},
+    "mastin_tibetano": {"fuerza": 1, "agilidad": -2, "vitalidad": 3, "destreza": -1, "suerte": -1},
+    "rottweiler": {"fuerza": 3, "agilidad": -1, "vitalidad": 1, "inteligencia": -2, "destreza": -1},
+    "pastor_aleman": {"fuerza": 1, "vitalidad": 1, "inteligencia": -1, "destreza": 1, "suerte": -2},
+    "golden_retriever": {"fuerza": -1, "agilidad": -1, "vitalidad": 2, "inteligencia": 1, "suerte": -1},
+    "labrador": {"fuerza": -1, "agilidad": -1, "vitalidad": 1, "inteligencia": 2, "suerte": -1},
+    "beagle": {"fuerza": -1, "agilidad": 1, "vitalidad": -1, "destreza": 2, "suerte": -1},
+    "husky_siberiano": {"fuerza": 1, "agilidad": 2, "destreza": -1, "suerte": -2},
+}
+# De qué stat sale el poder de las habilidades de cada clase; las que no están, de Fuerza (cuerpo a cuerpo).
+STAT_PODER = {"Arquero": "destreza", "Rastreador": "destreza",
+              "Mago": "inteligencia", "Clérigo": "inteligencia", "Chamán sanador": "inteligencia", "Brujo": "inteligencia"}
 PUNTOS_FILA = 5          # puntos gastados en la rama que pide cada fila
 RANGO_MAX = {"activa": 5, "definitiva": 3, "pasiva": 5, "mejora": 5}
 
@@ -146,7 +170,7 @@ RAZAS = [
            P("Luz que pega", "luz", "Cada vez que haces daño, curas 15% de ese daño a ti."),
            A("Juicio", "luz", 35, 30, "Columna de luz del cielo (380%) que también cura a los aliados cerca."))]),
 
-    ("gatos", "gato_negro", "Gato negro", "Ladrón",
+    ("gatos", "gato_negro", "Bombay", "Ladrón",
      P("Siete vidas", "sombra", "Una vez cada 3 min, un golpe que te dejaría KO te deja con 1 de vida."),
      [rama("Dagas", "garras",
            A("Doble puñalada", "garras", 8, 4, "Dos golpes rápidos (2 × 90%)."),
@@ -184,7 +208,7 @@ RAZAS = [
 
     # Gato rubio = SAMURÁI (aprobado por el dueño el 14 dic 2026; antes Callejero con garrote).
     # Lo propio de la clase está en juego3d/habilidades/samurai.gd.
-    ("gatos", "gato_rubio", "Gato rubio", "Samurái",
+    ("gatos", "gato_rubio", "Bobtail japonés", "Samurái",
      P("Camino de la katana", "garras", "Katana de cerca (100%). Cada 4.º golpe seguido al mismo enemigo es un corte "
        "limpio: 180% e ignora 30% de su defensa."),
      [rama("Katana", "garras",
@@ -404,7 +428,8 @@ def main():
                     h["requiere"] = rid + "__" + slug(h["requiere"])
                 if "habilidad" in h.get("mejora", {}):
                     h["mejora"]["habilidad"] = rid + "__" + slug(h["mejora"]["habilidad"])
-        salida.append({"bando": bando, "id": rid, "nombre": nombre, "clase": clase, "pasiva_raza": pas, "ramas": ramas})
+        salida.append({"bando": bando, "id": rid, "nombre": nombre, "clase": clase, "stats": STATS_RAZA[rid],
+                       "stat_poder": STAT_PODER.get(clase, "fuerza"), "pasiva_raza": pas, "ramas": ramas})
     reglas = {
         "slots_activas": 4, "slots_pasivas": 2,
         "nivel_max": 80, "puntos_por_nivel": 1, "rango_max": RANGO_MAX, "puntos_fila": PUNTOS_FILA,
@@ -412,6 +437,9 @@ def main():
         "arbol": "5 filas por rama; la fila f pide 5·f puntos gastados en esa rama; 'requiere' = la de arriba (flecha)",
         "efectos_pasivas": PASIVAS_EFECTO,
         "elementos": REGLA_ELEMENTOS,
+        "stat_base": STAT_BASE,
+        "stats_raza": 'Cada raza parte con 5 en cada stat más o menos su "stats" (suman 0). 5 es lo neutro: cada punto sobre 5 suma y cada punto bajo 5 resta. No se guardan con el personaje: salen de su raza.',
+        "stat_poder": "El stat de donde sale el poder de las habilidades de la clase: Fuerza cuerpo a cuerpo, Destreza tiro (Arquero, Rastreador), Inteligencia magia.",
     }
     ruta = os.path.join(RAIZ, "juego", "datos", "habilidades.json")
     os.makedirs(os.path.dirname(ruta), exist_ok=True)

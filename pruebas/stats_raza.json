@@ -1,0 +1,1432 @@
+{
+ "casos": [
+  {
+   "raza": "gato_maine_coon",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 7,
+    "agilidad": 3,
+    "vitalidad": 6,
+    "inteligencia": 4,
+    "destreza": 5,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 691,
+    "poder": 52,
+    "ataque_max": 65,
+    "reduccion_golpes": 0.13793103448275862,
+    "reduccion_habilidades": 0.038461538461538464,
+    "danio_critico": 1.5,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_maine_coon",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 7,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 7,
+    "agilidad": 3,
+    "vitalidad": 6,
+    "inteligencia": 4,
+    "destreza": 5,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 1058,
+    "poder": 116,
+    "ataque_max": 122,
+    "reduccion_golpes": 0.2537313432835821,
+    "reduccion_habilidades": 0.038461538461538464,
+    "danio_critico": 1.52,
+    "critico_ignora": 0.01,
+    "resiste_critico": 0.005,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_maine_coon",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 25,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_pesado_superior",
+    "armadura": "f4_armadura_pesado_superior",
+    "pantalones": "f4_pantalones_pesado_superior",
+    "zapatos": "f4_zapatos_pesado_superior",
+    "arma": "f4_arma_mandoble_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 7,
+    "agilidad": 3,
+    "vitalidad": 6,
+    "inteligencia": 4,
+    "destreza": 5,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 2614,
+    "poder": 346,
+    "ataque_max": 323,
+    "reduccion_golpes": 0.6240601503759399,
+    "reduccion_habilidades": 0.21875,
+    "danio_critico": 1.62,
+    "critico_ignora": 0.06,
+    "resiste_critico": 0.03,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_esfinge",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 5,
+    "vitalidad": 3,
+    "inteligencia": 7,
+    "destreza": 5,
+    "suerte": 6
+   },
+   "da": {
+    "vida_max": 520,
+    "poder": 52,
+    "ataque_max": 50,
+    "reduccion_golpes": 0.0,
+    "reduccion_habilidades": 0.18032786885245902,
+    "danio_critico": 1.52,
+    "critico_ignora": 0.01,
+    "resiste_critico": 0.005,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_esfinge",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 7,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 5,
+    "vitalidad": 3,
+    "inteligencia": 7,
+    "destreza": 5,
+    "suerte": 6
+   },
+   "da": {
+    "vida_max": 860,
+    "poder": 116,
+    "ataque_max": 72,
+    "reduccion_golpes": 0.13793103448275862,
+    "reduccion_habilidades": 0.3902439024390244,
+    "danio_critico": 1.54,
+    "critico_ignora": 0.02,
+    "resiste_critico": 0.01,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_esfinge",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 25,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_mago_superior",
+    "armadura": "f4_armadura_mago_superior",
+    "pantalones": "f4_pantalones_mago_superior",
+    "zapatos": "f4_zapatos_mago_superior",
+    "arma": "f4_arma_baston_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 5,
+    "vitalidad": 3,
+    "inteligencia": 7,
+    "destreza": 5,
+    "suerte": 6
+   },
+   "da": {
+    "vida_max": 2300,
+    "poder": 394,
+    "ataque_max": 133,
+    "reduccion_golpes": 0.5967741935483871,
+    "reduccion_habilidades": 0.7409326424870466,
+    "danio_critico": 1.52,
+    "critico_ignora": 0.01,
+    "resiste_critico": 0.005,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_mau_egipcio",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 6,
+    "vitalidad": 4,
+    "inteligencia": 3,
+    "destreza": 7,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 560,
+    "poder": 52,
+    "ataque_max": 55,
+    "reduccion_golpes": 0.038461538461538464,
+    "reduccion_habilidades": 0.0,
+    "danio_critico": 1.5,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.01
+   }
+  },
+  {
+   "raza": "gato_mau_egipcio",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 7,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 6,
+    "vitalidad": 4,
+    "inteligencia": 3,
+    "destreza": 7,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 900,
+    "poder": 116,
+    "ataque_max": 77,
+    "reduccion_golpes": 0.18032786885245902,
+    "reduccion_habilidades": 0.0,
+    "danio_critico": 1.52,
+    "critico_ignora": 0.01,
+    "resiste_critico": 0.005,
+    "precision": 0.045
+   }
+  },
+  {
+   "raza": "gato_mau_egipcio",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 25,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_ligero_superior",
+    "armadura": "f4_armadura_ligero_superior",
+    "pantalones": "f4_pantalones_ligero_superior",
+    "zapatos": "f4_zapatos_ligero_superior",
+    "arma": "f4_arma_arco_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 6,
+    "vitalidad": 4,
+    "inteligencia": 3,
+    "destreza": 7,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 2340,
+    "poder": 316,
+    "ataque_max": 298,
+    "reduccion_golpes": 0.6062992125984252,
+    "reduccion_habilidades": 0.18032786885245902,
+    "danio_critico": 1.62,
+    "critico_ignora": 0.06,
+    "resiste_critico": 0.03,
+    "precision": 0.165
+   }
+  },
+  {
+   "raza": "gato_angora",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 3,
+    "agilidad": 5,
+    "vitalidad": 5,
+    "inteligencia": 6,
+    "destreza": 7,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 600,
+    "poder": 46,
+    "ataque_max": 45,
+    "reduccion_golpes": 0.09090909090909091,
+    "reduccion_habilidades": 0.13793103448275862,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.01
+   }
+  },
+  {
+   "raza": "gato_angora",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 7,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 3,
+    "agilidad": 5,
+    "vitalidad": 5,
+    "inteligencia": 6,
+    "destreza": 7,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 940,
+    "poder": 110,
+    "ataque_max": 67,
+    "reduccion_golpes": 0.21875,
+    "reduccion_habilidades": 0.3670886075949367,
+    "danio_critico": 1.5,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.01
+   }
+  },
+  {
+   "raza": "gato_angora",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 25,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_mago_superior",
+    "armadura": "f4_armadura_mago_superior",
+    "pantalones": "f4_pantalones_mago_superior",
+    "zapatos": "f4_zapatos_mago_superior",
+    "arma": "f4_arma_baston_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 3,
+    "agilidad": 5,
+    "vitalidad": 5,
+    "inteligencia": 6,
+    "destreza": 7,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 2380,
+    "poder": 388,
+    "ataque_max": 143,
+    "reduccion_golpes": 0.6153846153846154,
+    "reduccion_habilidades": 0.7368421052631579,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.01
+   }
+  },
+  {
+   "raza": "gato_gato_negro",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 6,
+    "vitalidad": 3,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 7
+   },
+   "da": {
+    "vida_max": 520,
+    "poder": 40,
+    "ataque_max": 55,
+    "reduccion_golpes": 0.0,
+    "reduccion_habilidades": 0.09090909090909091,
+    "danio_critico": 1.54,
+    "critico_ignora": 0.02,
+    "resiste_critico": 0.01,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_gato_negro",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 7,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 6,
+    "vitalidad": 3,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 7
+   },
+   "da": {
+    "vida_max": 860,
+    "poder": 104,
+    "ataque_max": 112,
+    "reduccion_golpes": 0.13793103448275862,
+    "reduccion_habilidades": 0.09090909090909091,
+    "danio_critico": 1.56,
+    "critico_ignora": 0.03,
+    "resiste_critico": 0.015,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_gato_negro",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 25,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_ligero_superior",
+    "armadura": "f4_armadura_ligero_superior",
+    "pantalones": "f4_pantalones_ligero_superior",
+    "zapatos": "f4_zapatos_ligero_superior",
+    "arma": "f4_arma_dagas_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 6,
+    "vitalidad": 3,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 7
+   },
+   "da": {
+    "vida_max": 2300,
+    "poder": 304,
+    "ataque_max": 288,
+    "reduccion_golpes": 0.5967741935483871,
+    "reduccion_habilidades": 0.2537313432835821,
+    "danio_critico": 1.66,
+    "critico_ignora": 0.08,
+    "resiste_critico": 0.04,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_siames",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 7,
+    "vitalidad": 4,
+    "inteligencia": 6,
+    "destreza": 5,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 560,
+    "poder": 40,
+    "ataque_max": 55,
+    "reduccion_golpes": 0.038461538461538464,
+    "reduccion_habilidades": 0.13793103448275862,
+    "danio_critico": 1.46,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_siames",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 7,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 7,
+    "vitalidad": 4,
+    "inteligencia": 6,
+    "destreza": 5,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 900,
+    "poder": 104,
+    "ataque_max": 112,
+    "reduccion_golpes": 0.18032786885245902,
+    "reduccion_habilidades": 0.13793103448275862,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_siames",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 25,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_monje_superior",
+    "armadura": "f4_armadura_monje_superior",
+    "pantalones": "f4_pantalones_monje_superior",
+    "zapatos": "f4_zapatos_monje_superior",
+    "arma": "f4_arma_punos_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 7,
+    "vitalidad": 4,
+    "inteligencia": 6,
+    "destreza": 5,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 2340,
+    "poder": 304,
+    "ataque_max": 288,
+    "reduccion_golpes": 0.6062992125984252,
+    "reduccion_habilidades": 0.2857142857142857,
+    "danio_critico": 1.46,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "gato_gato_rubio",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 6,
+    "vitalidad": 5,
+    "inteligencia": 3,
+    "destreza": 6,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 600,
+    "poder": 46,
+    "ataque_max": 60,
+    "reduccion_golpes": 0.09090909090909091,
+    "reduccion_habilidades": 0.0,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.005
+   }
+  },
+  {
+   "raza": "gato_gato_rubio",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 7,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 6,
+    "vitalidad": 5,
+    "inteligencia": 3,
+    "destreza": 6,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 940,
+    "poder": 110,
+    "ataque_max": 117,
+    "reduccion_golpes": 0.21875,
+    "reduccion_habilidades": 0.0,
+    "danio_critico": 1.5,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.005
+   }
+  },
+  {
+   "raza": "gato_gato_rubio",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 25,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_ligero_superior",
+    "armadura": "f4_armadura_ligero_superior",
+    "pantalones": "f4_pantalones_ligero_superior",
+    "zapatos": "f4_zapatos_ligero_superior",
+    "arma": "f4_arma_garrote_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 6,
+    "vitalidad": 5,
+    "inteligencia": 3,
+    "destreza": 6,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 2380,
+    "poder": 340,
+    "ataque_max": 318,
+    "reduccion_golpes": 0.6153846153846154,
+    "reduccion_habilidades": 0.18032786885245902,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.005
+   }
+  },
+  {
+   "raza": "perro_mastin_tibetano",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 3,
+    "vitalidad": 8,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 828,
+    "poder": 46,
+    "ataque_max": 60,
+    "reduccion_golpes": 0.21875,
+    "reduccion_habilidades": 0.09090909090909091,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_mastin_tibetano",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 7,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 3,
+    "vitalidad": 8,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 1219,
+    "poder": 110,
+    "ataque_max": 117,
+    "reduccion_golpes": 0.3150684931506849,
+    "reduccion_habilidades": 0.09090909090909091,
+    "danio_critico": 1.5,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_mastin_tibetano",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 25,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_pesado_superior",
+    "armadura": "f4_armadura_pesado_superior",
+    "pantalones": "f4_pantalones_pesado_superior",
+    "zapatos": "f4_zapatos_pesado_superior",
+    "arma": "f4_arma_maza_escudo_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 3,
+    "vitalidad": 8,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 3151,
+    "poder": 340,
+    "ataque_max": 318,
+    "reduccion_golpes": 0.6815286624203821,
+    "reduccion_habilidades": 0.2537313432835821,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_golden_retriever",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 4,
+    "vitalidad": 7,
+    "inteligencia": 6,
+    "destreza": 5,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 680,
+    "poder": 46,
+    "ataque_max": 50,
+    "reduccion_golpes": 0.18032786885245902,
+    "reduccion_habilidades": 0.13793103448275862,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_golden_retriever",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 7,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 4,
+    "vitalidad": 7,
+    "inteligencia": 6,
+    "destreza": 5,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 1020,
+    "poder": 110,
+    "ataque_max": 72,
+    "reduccion_golpes": 0.2857142857142857,
+    "reduccion_habilidades": 0.3670886075949367,
+    "danio_critico": 1.5,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_golden_retriever",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 25,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_mago_superior",
+    "armadura": "f4_armadura_mago_superior",
+    "pantalones": "f4_pantalones_mago_superior",
+    "zapatos": "f4_zapatos_mago_superior",
+    "arma": "f4_arma_totem_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 4,
+    "vitalidad": 7,
+    "inteligencia": 6,
+    "destreza": 5,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 2700,
+    "poder": 364,
+    "ataque_max": 133,
+    "reduccion_golpes": 0.6753246753246753,
+    "reduccion_habilidades": 0.7191011235955056,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_labrador",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 4,
+    "vitalidad": 6,
+    "inteligencia": 7,
+    "destreza": 5,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 640,
+    "poder": 52,
+    "ataque_max": 50,
+    "reduccion_golpes": 0.13793103448275862,
+    "reduccion_habilidades": 0.18032786885245902,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_labrador",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 7,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 4,
+    "vitalidad": 6,
+    "inteligencia": 7,
+    "destreza": 5,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 980,
+    "poder": 116,
+    "ataque_max": 72,
+    "reduccion_golpes": 0.2537313432835821,
+    "reduccion_habilidades": 0.3902439024390244,
+    "danio_critico": 1.5,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_labrador",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 25,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_mago_superior",
+    "armadura": "f4_armadura_mago_superior",
+    "pantalones": "f4_pantalones_mago_superior",
+    "zapatos": "f4_zapatos_mago_superior",
+    "arma": "f4_arma_baculo_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 4,
+    "vitalidad": 6,
+    "inteligencia": 7,
+    "destreza": 5,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 2420,
+    "poder": 370,
+    "ataque_max": 133,
+    "reduccion_golpes": 0.6240601503759399,
+    "reduccion_habilidades": 0.7237569060773481,
+    "danio_critico": 1.6,
+    "critico_ignora": 0.05,
+    "resiste_critico": 0.025,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_beagle",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 6,
+    "vitalidad": 4,
+    "inteligencia": 5,
+    "destreza": 7,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 560,
+    "poder": 52,
+    "ataque_max": 50,
+    "reduccion_golpes": 0.038461538461538464,
+    "reduccion_habilidades": 0.09090909090909091,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.01
+   }
+  },
+  {
+   "raza": "perro_beagle",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 7,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 6,
+    "vitalidad": 4,
+    "inteligencia": 5,
+    "destreza": 7,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 900,
+    "poder": 116,
+    "ataque_max": 72,
+    "reduccion_golpes": 0.18032786885245902,
+    "reduccion_habilidades": 0.09090909090909091,
+    "danio_critico": 1.5,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.045
+   }
+  },
+  {
+   "raza": "perro_beagle",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 25,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_ligero_superior",
+    "armadura": "f4_armadura_ligero_superior",
+    "pantalones": "f4_pantalones_ligero_superior",
+    "zapatos": "f4_zapatos_ligero_superior",
+    "arma": "f4_arma_ballesta_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 6,
+    "vitalidad": 4,
+    "inteligencia": 5,
+    "destreza": 7,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 2340,
+    "poder": 346,
+    "ataque_max": 323,
+    "reduccion_golpes": 0.6062992125984252,
+    "reduccion_habilidades": 0.2537313432835821,
+    "danio_critico": 1.6,
+    "critico_ignora": 0.05,
+    "resiste_critico": 0.025,
+    "precision": 0.19
+   }
+  },
+  {
+   "raza": "perro_rottweiler",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 8,
+    "agilidad": 4,
+    "vitalidad": 6,
+    "inteligencia": 3,
+    "destreza": 4,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 640,
+    "poder": 58,
+    "ataque_max": 77,
+    "reduccion_golpes": 0.13793103448275862,
+    "reduccion_habilidades": 0.0,
+    "danio_critico": 1.5,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_rottweiler",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 7,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 8,
+    "agilidad": 4,
+    "vitalidad": 6,
+    "inteligencia": 3,
+    "destreza": 4,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 980,
+    "poder": 122,
+    "ataque_max": 140,
+    "reduccion_golpes": 0.2537313432835821,
+    "reduccion_habilidades": 0.0,
+    "danio_critico": 1.52,
+    "critico_ignora": 0.01,
+    "resiste_critico": 0.005,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_rottweiler",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 25,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_pesado_superior",
+    "armadura": "f4_armadura_pesado_superior",
+    "pantalones": "f4_pantalones_pesado_superior",
+    "zapatos": "f4_zapatos_pesado_superior",
+    "arma": "f4_arma_hachas_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 8,
+    "agilidad": 4,
+    "vitalidad": 6,
+    "inteligencia": 3,
+    "destreza": 4,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 2420,
+    "poder": 352,
+    "ataque_max": 361,
+    "reduccion_golpes": 0.6240601503759399,
+    "reduccion_habilidades": 0.18032786885245902,
+    "danio_critico": 1.62,
+    "critico_ignora": 0.06,
+    "resiste_critico": 0.03,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_pastor_aleman",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 5,
+    "vitalidad": 6,
+    "inteligencia": 4,
+    "destreza": 6,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 640,
+    "poder": 46,
+    "ataque_max": 60,
+    "reduccion_golpes": 0.13793103448275862,
+    "reduccion_habilidades": 0.038461538461538464,
+    "danio_critico": 1.46,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.005
+   }
+  },
+  {
+   "raza": "perro_pastor_aleman",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 7,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 5,
+    "vitalidad": 6,
+    "inteligencia": 4,
+    "destreza": 6,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 980,
+    "poder": 110,
+    "ataque_max": 117,
+    "reduccion_golpes": 0.2537313432835821,
+    "reduccion_habilidades": 0.038461538461538464,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.005
+   }
+  },
+  {
+   "raza": "perro_pastor_aleman",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 25,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_pesado_superior",
+    "armadura": "f4_armadura_pesado_superior",
+    "pantalones": "f4_pantalones_pesado_superior",
+    "zapatos": "f4_zapatos_pesado_superior",
+    "arma": "f4_arma_lanza_escudo_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 5,
+    "vitalidad": 6,
+    "inteligencia": 4,
+    "destreza": 6,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 2660,
+    "poder": 340,
+    "ataque_max": 318,
+    "reduccion_golpes": 0.6688741721854304,
+    "reduccion_habilidades": 0.21875,
+    "danio_critico": 1.46,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0.005
+   }
+  },
+  {
+   "raza": "perro_husky_siberiano",
+   "nivel": 1,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 0,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 7,
+    "vitalidad": 5,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 600,
+    "poder": 46,
+    "ataque_max": 60,
+    "reduccion_golpes": 0.09090909090909091,
+    "reduccion_habilidades": 0.09090909090909091,
+    "danio_critico": 1.46,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_husky_siberiano",
+   "nivel": 12,
+   "stats": {
+    "fuerza": 7,
+    "agilidad": 0,
+    "vitalidad": 3,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 1
+   },
+   "equipo": {},
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 7,
+    "vitalidad": 5,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 940,
+    "poder": 110,
+    "ataque_max": 117,
+    "reduccion_golpes": 0.21875,
+    "reduccion_habilidades": 0.09090909090909091,
+    "danio_critico": 1.48,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  },
+  {
+   "raza": "perro_husky_siberiano",
+   "nivel": 40,
+   "stats": {
+    "fuerza": 25,
+    "agilidad": 14,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 0,
+    "suerte": 0
+   },
+   "equipo": {
+    "casco": "f4_casco_ligero_superior",
+    "armadura": "f4_armadura_ligero_superior",
+    "pantalones": "f4_pantalones_ligero_superior",
+    "zapatos": "f4_zapatos_ligero_superior",
+    "arma": "f4_arma_piolet_superior|+5"
+   },
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 7,
+    "vitalidad": 5,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 2380,
+    "poder": 340,
+    "ataque_max": 318,
+    "reduccion_golpes": 0.6153846153846154,
+    "reduccion_habilidades": 0.2537313432835821,
+    "danio_critico": 1.46,
+    "critico_ignora": 0,
+    "resiste_critico": 0,
+    "precision": 0
+   }
+  }
+ ]
+}

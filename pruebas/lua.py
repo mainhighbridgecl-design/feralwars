@@ -6,7 +6,7 @@ import json, os, sys, tempfile
 from pathlib import Path
 import lupa.lua54 as L
 
-CON_DATOS = ('guardado', 'reparto_botin', 'botin_ragnarok', 'mascotas')
+CON_DATOS = ('guardado', 'reparto_botin', 'botin_ragnarok', 'mascotas', 'stats_raza')
 SOLAS = ('fauna_astra', 'gremios', 'sede', 'banco', 'aventura', 'bendiciones')
 
 
@@ -33,6 +33,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp:
         destino = Path(tmp) / 'datos.lua'
         catalogos = {k.relative_to('juego').as_posix(): json.loads(k.read_text('utf8')) for k in list(raiz.glob('*.json')) + [raiz / 'mundo/indice.json']}
+        catalogos['pruebas/stats_raza.json'] = json.loads(Path('pruebas/stats_raza.json').read_text('utf8'))
         destino.write_text('return ' + literal(catalogos), encoding='utf8')
         bien = [corre(c, str(destino)) for c in cuales]
     sys.exit(0 if all(bien) else 1)

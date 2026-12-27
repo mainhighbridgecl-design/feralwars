@@ -80,7 +80,7 @@
 
   function cargarDatos() {
     if (datos) return Promise.resolve(datos);
-    return fetch("/datos/razas.json?v=1").then(function (r) {
+    return fetch("/datos/razas.json?v=2").then(function (r) {
       if (!r.ok) throw new Error("sin datos");
       return r.json();
     }).then(function (d) { datos = d; return d; });

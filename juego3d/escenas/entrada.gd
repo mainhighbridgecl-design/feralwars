@@ -40,6 +40,7 @@ var _borrar_ranura := 0
 var _borrar_nombre: LineEdit
 var _borrar_texto: Label
 var texto_raza: Label
+var _stats_raza: HBoxContainer            # con qué stats parte la raza elegida
 var mensaje_personaje: Label
 var _botones: Array[BaseButton] = []
 var _botones_raza := {}
@@ -601,8 +602,13 @@ func _inspeccionar() -> void:
 	giro.position = Vector2(160, 566)
 	placa.add_child(giro)
 	var titulo := _etiqueta(Razas.nombre(raza) + " · " + Razas.clase(raza), 33)
-	titulo.position = Vector2(540, 48)
+	titulo.position = Vector2(540, 40)
 	placa.add_child(titulo)
+	var partida := HBoxContainer.new()
+	partida.add_theme_constant_override("separation", 10)
+	partida.position = Vector2(540, 90)
+	placa.add_child(partida)
+	_poner_stats_raza(partida, 16)
 	var fila := 0
 	for rama in Progresion.nueva(raza).arbol().get("ramas", []):
 		if rama.habilidades.is_empty():
@@ -687,8 +693,14 @@ func _armar_personaje() -> void:
 	hr.add_child(_grilla)
 	hr.add_child(_armar_vista_cara())
 	v.add_child(hr)
+	var ht := HBoxContainer.new()                    # raza y clase y, en la misma línea, con qué stats parte
+	ht.add_theme_constant_override("separation", 36)
 	texto_raza = _etiqueta("", 30)
-	v.add_child(texto_raza)
+	ht.add_child(texto_raza)
+	_stats_raza = HBoxContainer.new()
+	_stats_raza.add_theme_constant_override("separation", 14)
+	ht.add_child(_stats_raza)
+	v.add_child(ht)
 	var hf := HBoxContainer.new()
 	hf.add_theme_constant_override("separation", 60)
 	var f_ojos := _selector_cara("Ojos", -1)
@@ -1030,8 +1042,23 @@ func elegir_raza(r: String) -> void:
 	for k in _botones_raza:
 		_botones_raza[k].modulate = Color.WHITE if k == r else Color(0.5, 0.5, 0.5)
 	texto_raza.text = "%s · %s · %s" % [Razas.nombre(r), Razas.SEXO_NOMBRE[sexo], Razas.clase(r)]
+	_poner_stats_raza(_stats_raza)
 	_boton_personalizar.visible = se_personaliza()
 	_mostrar_cara()
+
+
+## Los 6 stats con que parte la raza elegida: en verde los que tiene sobre lo normal (5) y en rojo los que tiene bajo eso.
+func _poner_stats_raza(donde: HBoxContainer, tam := 20) -> void:
+	for h in donde.get_children():
+		donde.remove_child(h)
+		h.queue_free()
+	var p := Progresion.nueva(raza)
+	for s in Progresion.STATS:
+		var l := _etiqueta("%s %d" % [Progresion.NOMBRE_STAT[s], p.stat_inicial(s)], tam)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var d := p.stat_raza(s)
+		l.label_settings.font_color = CREMA if d == 0 else (Color(0.62, 0.92, 0.55) if d > 0 else Color(1.0, 0.62, 0.55))
+		donde.add_child(l)
 
 
 ## ¿La raza y el sexo elegidos ya se pueden personalizar? (las que tienen su modelo con esqueleto)

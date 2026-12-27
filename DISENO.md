@@ -19,9 +19,9 @@ Para todo público: sin sangre; los derrotados quedan KO con estrellitas y reapa
 | Esfinge | Mago |
 | Mau egipcio | Arquero |
 | Angora | Clérigo / sanador |
-| Gato negro | Ladrón |
+| Bombay (antes Gato negro) | Ladrón |
 | Siamés | Monje |
-| Gato rubio | Samurái |
+| Bobtail japonés (antes Gato rubio) | Samurái |
 
 **Perros**:
 | Raza | Clase |

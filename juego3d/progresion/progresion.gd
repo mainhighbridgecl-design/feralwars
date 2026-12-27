@@ -6,8 +6,11 @@ class_name Progresion
 ## Reglas:
 ##  - Cada vez que sube de nivel gana 1 punto de stat y 1 punto de habilidad (al empezar, en nivel 1, ya tiene 1 de habilidad).
 ##  - Stats (dic 2026, las 6 de Ragnarok): fuerza, agilidad, vitalidad, inteligencia, destreza, suerte. Un punto va a
-##    cualquiera. Los personajes con las 7 de antes (vida, fuerza, habilidad, defensa, resistencia, agilidad, crítico)
-##    reciben todos sus puntos de vuelta para repartirlos de nuevo (desde_diccionario; el servidor hace lo mismo).
+##    cualquiera. Cada raza parte con STAT_BASE (5) en las 6, más o menos lo suyo (habilidades.json "stats", suman 0): eso
+##    no se guarda ni se reparte, sale de la raza. El poder de las habilidades sale del stat de la clase ("stat_poder":
+##    Fuerza cuerpo a cuerpo, Destreza tiro, Inteligencia magia). Los personajes con las 7 de antes (vida, fuerza,
+##    habilidad, defensa, resistencia, agilidad, crítico) reciben todos sus puntos de vuelta para repartirlos de nuevo
+##    (desde_diccionario; el servidor hace lo mismo).
 ##  - Árbol: 3 ramas por raza. En cada rama: activa (nv 1) -> activa (nv 10) -> pasiva (nv 20) -> definitiva (nv 30);
 ##    cada una pide el nivel y la anterior de su rama. Desbloquear cuesta 1 punto; cada punto más sube el rango (máx 5).
 ##  - Se equipan 4 activas (slots alrededor del botón de ataque); las pasivas aprendidas están siempre puestas (sin slots).
@@ -43,6 +46,9 @@ const NOMBRE_STAT := {
 	"fuerza": "Fuerza", "agilidad": "Agilidad", "vitalidad": "Vitalidad", "inteligencia": "Inteligencia",
 	"destreza": "Destreza", "suerte": "Suerte",
 }
+## Con lo que parte cada stat antes de sumar lo de la raza. Es lo neutro: valores() cuenta cuánto pasa (o falta) de aquí, así
+## que un personaje parejo queda igual que antes de que hubiera stats de raza. El servidor usa el mismo (STAT_BASE).
+const STAT_BASE := 5
 ## Stats de antes (equipo o cartas viejas que todavía los traigan): cuentan en la stat nueva más parecida.
 const STAT_VIEJA := {
 	"vida": "vitalidad", "defensa": "vitalidad", "habilidad": "inteligencia", "resistencia": "inteligencia",
@@ -65,8 +71,10 @@ const ATAQUE_POR_PUNTO := 5
 const EVASION_POR_AGILIDAD := 0.005
 const EVASION_TOPE := 0.2
 const PRECISION_POR_DESTREZA := 0.005
-## Vitalidad: +40 de vida, defensa (menos daño de golpes) y estados físicos más cortos. Inteligencia: +6 de poder de
-## habilidades, +15 de maná, resistencia (menos daño de habilidades) y estados mentales más cortos.
+## Poder de las habilidades: +6 por punto del stat de la clase (stat_poder()).
+const PODER_POR_PUNTO := 6
+## Vitalidad: +40 de vida, defensa (menos daño de golpes) y estados físicos más cortos. Inteligencia: +15 de maná,
+## resistencia (menos daño de habilidades) y estados mentales más cortos.
 ## 1% menos de duración por punto, tope 30%.
 const VIDA_POR_VITALIDAD := 40
 const ESTADOS_FISICOS := ["aturdido", "derribado", "elevado", "congelado", "enredado", "frenado", "veneno", "quemado"]
@@ -91,12 +99,12 @@ const CRITICO_ROBO_TOPE := 0.15
 const RESISTE_CRITICO_POR_PUNTO := 0.005
 const RESISTE_CRITICO_TOPE := 0.15
 const SUBE_CAMINANDO := 1.0          # bloques que se suben sin saltar
-## Qué da cada punto (para mostrarlo en la pantalla de stats).
+## Qué da cada punto, aparte del poder de las habilidades (para mostrarlo en la pantalla de stats: texto_stat()).
 const TEXTO_STAT := {
 	"fuerza": "+5 de ataque cuerpo a cuerpo",
 	"agilidad": "+2% de velocidad de ataque, +0,5% de evasión, +1% de movimiento y saltas más alto",
 	"vitalidad": "+40 de vida, más defensa y 1% menos de aturdido, veneno y otros estados físicos",
-	"inteligencia": "+6 de poder de habilidades, +15 de maná, más resistencia y 1% menos de estados mentales",
+	"inteligencia": "+15 de maná, más resistencia y 1% menos de estados mentales",
 	"destreza": "+5 de ataque a distancia, +1 de ataque mínimo, +0,5% de precisión y casteo 2% más rápido",
 	"suerte": "+2% de crítico y +2% de daño crítico; tus críticos ignoran 1% de defensa, curan 0,5% y resistes críticos",
 }
@@ -182,6 +190,26 @@ func subir_stat(s: String) -> bool:
 	return true
 
 
+## Lo que la raza le suma o le resta a un stat (habilidades.json "stats").
+func stat_raza(s: String) -> int:
+	return int(arbol().get("stats", {}).get(s, 0))
+
+
+## Con cuánto parte la raza en un stat, sin puntos ni equipo: Maine Coon, 7 de Fuerza y 3 de Agilidad.
+func stat_inicial(s: String) -> int:
+	return STAT_BASE + stat_raza(s)
+
+
+## El stat de donde sale el poder de las habilidades de su clase.
+func stat_poder() -> String:
+	return str(arbol().get("stat_poder", "inteligencia"))
+
+
+## Qué da cada punto de ese stat a este personaje.
+func texto_stat(s: String) -> String:
+	return ("+%d de poder de habilidades, " % PODER_POR_PUNTO if s == stat_poder() else "") + str(TEXTO_STAT[s])
+
+
 ## Puntos de stat ya puestos (los que vuelven al reiniciar).
 func puntos_puestos() -> int:
 	var n := 0
@@ -210,15 +238,16 @@ func reiniciar_stats() -> int:
 
 ## Valores finales que usa el combate y el HUD.
 func valores() -> Dictionary:
-	var t := stats_totales()
-	var f := int(t.get("fuerza", 0))
-	var ag := int(t.get("agilidad", 0))
-	var vi := int(t.get("vitalidad", 0))
-	var it := int(t.get("inteligencia", 0))
-	var de := int(t.get("destreza", 0))
-	var su := int(t.get("suerte", 0))
-	var d := 10 + 6 * vi                                    # defensa (golpes)
-	var r := 10 + 6 * it                                    # resistencia (habilidades)
+	var t := stats_totales()                                # todo se cuenta desde STAT_BASE: puede dar menos que 0
+	var f := int(t.get("fuerza", 0)) - STAT_BASE
+	var ag := int(t.get("agilidad", 0)) - STAT_BASE
+	var vi := int(t.get("vitalidad", 0)) - STAT_BASE
+	var it := int(t.get("inteligencia", 0)) - STAT_BASE
+	var de := int(t.get("destreza", 0)) - STAT_BASE
+	var su := int(t.get("suerte", 0)) - STAT_BASE
+	var po := int(t.get(stat_poder(), 0)) - STAT_BASE       # el stat de la clase: de ahí sale el poder
+	var d := maxi(0, 10 + 6 * vi)                           # defensa (golpes)
+	var r := maxi(0, 10 + 6 * it)                           # resistencia (habilidades)
 	var nv := nivel - 1                                     # un poco de crecimiento por nivel, aparte de los puntos
 	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
 	var ec := efectos_cartas()                             # % de las cartas puestas
@@ -231,23 +260,23 @@ func valores() -> Dictionary:
 		"mana_max": int(round((200 + 15 * it + 5 * nv) * (1.0 + (b["mana"] + ec["mana"]) / 100.0))),
 		"ataque_min": at_min,
 		"ataque_max": at_max,
-		"poder": int(round((40 + 6 * it + 2 * nv) * (1.0 + ec["poder"] / 100.0))),   # base de daño y curación de las habilidades
+		"poder": int(round((40 + PODER_POR_PUNTO * po + 2 * nv) * (1.0 + ec["poder"] / 100.0))),   # base de daño y curación de las habilidades
 		"reduccion_golpes": minf(0.75, 1.0 - (1.0 - float(d) / float(d + 100)) * (1.0 - b["defensa"] / 100.0)),  # tope 75%
 		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
 		"velocidad": minf(1.6, vel * (1.0 + (b["velocidad"] + ec["velocidad"]) / 100.0)),   # movimiento (tope +60%)
 		"velocidad_ataque": minf(1.8, (1.0 + 0.02 * ag) * (1.0 + b["velocidad"] / 200.0) * (1.0 + ec["vel_ataque"] / 100.0)),   # rapidez del ataque básico (tope +80%)
 		"salto": float(SALTO_RAZA.get(raza, 2.4)) + SALTO_POR_AGILIDAD * ag + salto_pasivas() + ec["salto"],   # bloques que alcanza a subir de un salto
 		"sube_caminando": SUBE_CAMINANDO,
-		"evasion": minf(EVASION_TOPE, EVASION_POR_AGILIDAD * ag),                 # golpes físicos que esquivas
-		"precision": PRECISION_POR_DESTREZA * de,                                 # PvP: le resta evasión al otro
-		"resiste_fisicos": minf(RESISTE_ESTADO_TOPE, RESISTE_ESTADO_POR_PUNTO * vi),   # estados físicos más cortos
-		"resiste_mentales": minf(RESISTE_ESTADO_TOPE, RESISTE_ESTADO_POR_PUNTO * it),  # estados mentales más cortos
+		"evasion": clampf(EVASION_POR_AGILIDAD * ag, 0.0, EVASION_TOPE),                # golpes físicos que esquivas
+		"precision": maxf(0.0, PRECISION_POR_DESTREZA * de),                          # PvP: le resta evasión al otro
+		"resiste_fisicos": clampf(RESISTE_ESTADO_POR_PUNTO * vi, 0.0, RESISTE_ESTADO_TOPE),  # estados físicos más cortos
+		"resiste_mentales": clampf(RESISTE_ESTADO_POR_PUNTO * it, 0.0, RESISTE_ESTADO_TOPE), # estados mentales más cortos
 		"velocidad_casteo": minf(CASTEO_TOPE, 1.0 + CASTEO_POR_DESTREZA * de),   # rapidez de las cargas (tope ×1,8)
 		"prob_critico": minf(0.6, 0.05 + 0.02 * su),         # tope 60%
 		"danio_critico": (1.5 + CRITICO_DANIO_POR_PUNTO * su) * (1.0 + ec["critico_danio"] / 100.0),
-		"critico_ignora": minf(CRITICO_IGNORA_TOPE, CRITICO_IGNORA_POR_PUNTO * su),   # 0..0,3 de la reducción del otro (PvP)
-		"critico_robo": minf(CRITICO_ROBO_TOPE, CRITICO_ROBO_POR_PUNTO * su),         # parte del daño crítico que te cura
-		"resiste_critico": minf(RESISTE_CRITICO_TOPE, RESISTE_CRITICO_POR_PUNTO * su), # menos daño de los críticos (PvP)
+		"critico_ignora": clampf(CRITICO_IGNORA_POR_PUNTO * su, 0.0, CRITICO_IGNORA_TOPE),  # 0..0,3 de la reducción del otro (PvP)
+		"critico_robo": clampf(CRITICO_ROBO_POR_PUNTO * su, 0.0, CRITICO_ROBO_TOPE),        # parte del daño crítico que te cura
+		"resiste_critico": clampf(RESISTE_CRITICO_POR_PUNTO * su, 0.0, RESISTE_CRITICO_TOPE),# menos daño de los críticos (PvP)
 	}
 
 
@@ -328,9 +357,11 @@ func salto_pasivas() -> float:
 	return extra
 
 
-## Puntos de stat repartidos + los bonos del equipo puesto.
+## Con lo que parte su raza + los puntos repartidos + los bonos del equipo puesto.
 func stats_totales() -> Dictionary:
-	var t := stats.duplicate()
+	var t := {}
+	for s in STATS:
+		t[s] = stat_inicial(s) + int(stats.get(s, 0))
 	for slot in equipo:
 		var o := objeto(str(equipo[slot]))
 		var b: Dictionary = o.get("bonos", {})
@@ -921,7 +952,7 @@ static func datos() -> Dictionary:
 	return _datos
 
 
-## La raza en habilidades.json: {nombre, clase, pasiva_raza, ramas: [{nombre, icono, habilidades: [...]}]}.
+## La raza en habilidades.json: {nombre, clase, stats, stat_poder, pasiva_raza, ramas: [{nombre, icono, habilidades: [...]}]}.
 func arbol() -> Dictionary:
 	for r in datos().get("razas", []):
 		if r["id"] == raza:

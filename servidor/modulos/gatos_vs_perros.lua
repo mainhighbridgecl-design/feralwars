@@ -257,6 +257,9 @@ local STAT_VIEJA = { vida = "vitalidad", defensa = "vitalidad", habilidad = "int
 -- Árbol como el del WoW (herramientas/habilidades.py): la fila f de una rama pide PUNTOS_FILA·f puntos gastados en
 -- las filas de arriba de esa rama; "requiere" pide la de la flecha. Las "mejora" no van en slots.
 local HABILIDADES = {}
+-- stats de raza (mismo archivo): P.STATS_RAZA["maine_coon"] = {fuerza = 2, agilidad = -2, ...}; P.STAT_PODER[raza] = el stat
+-- de donde sale el poder de las habilidades de su clase. Van en P por el tope de 200 locales.
+P.STATS_RAZA, P.STAT_PODER = {}, {}
 local PUNTOS_FILA = 5
 do
   local ok, txt = pcall(nk.file_read, "datos/habilidades.json")
@@ -272,6 +275,7 @@ do
         end
       end
       HABILIDADES[r.id] = lista
+      P.STATS_RAZA[r.id], P.STAT_PODER[r.id] = r.stats or {}, r.stat_poder
     end
   else
     nk.logger_error("no se pudo leer habilidades.json: el progreso no se podrá validar")
@@ -485,13 +489,15 @@ end
 
 P.bendiciones = require("bendiciones").crear(leer_json("datos/bendiciones.json"), TICKS)
 
-local function progreso_nuevo()
+-- progreso.raza (nombre corto): de ahí salen los stats de raza (stat()). Siempre lo pone el servidor, nunca el cliente.
+local function progreso_nuevo(raza)
   local st = {}
   for _, s in ipairs(STATS) do
     st[s] = 0
   end
   return { nivel = 1, exp = 0, puntos_stat = 0, puntos_habilidad = 1, stats = st, rangos = {},
-           activas = { "", "", "", "" }, pasivas = { "", "" }, equipo = {}, inventario = {}, bolsa = {} }
+           activas = { "", "", "", "" }, pasivas = { "", "" }, equipo = {}, inventario = {}, bolsa = {},
+           raza = raza and raza_corta(raza) or nil }
 end
 
 local function entero(v, minimo, maximo)
@@ -705,7 +711,7 @@ local function validar_progreso(pr, raza, base)
   end
   return { nivel = nivel, exp = exp, puntos_stat = puntos_stat, puntos_habilidad = puntos_habilidad,
            stats = st, rangos = rangos, activas = activas, pasivas = pasivas, equipo = equipo, inventario = inventario,
-           bolsa = bolsa, monturas = monturas, montura = montura, barras = barras }
+           bolsa = bolsa, monturas = monturas, montura = montura, barras = barras, raza = rc }
 end
 
 -- Suma experiencia en el servidor (sube niveles y da los puntos). Devuelve los niveles subidos.
@@ -828,7 +834,7 @@ function P.rescatar_progreso(pr, raza)
   limpio = validar_progreso(P.copia(pr), raza, base)
   if limpio then return limpio, quitado end
   -- último recurso (p. ej. una raza que ya no existe): nivel y experiencia, con todos sus puntos por repartir
-  local nuevo = progreso_nuevo()
+  local nuevo = progreso_nuevo(raza)
   nuevo.nivel, nuevo.exp, nuevo.puntos_stat, nuevo.puntos_habilidad = nivel, exp, nivel - 1, nivel
   nuevo.bolsa, nuevo.inventario, nuevo.monturas = bolsa, inv, monturas
   table.insert(quitado, "equipo puesto")
@@ -840,7 +846,7 @@ end
 -- motivo en el registro. Sin progreso (personaje recién creado de antes), uno nuevo.
 local function progreso_guardado(p, user_id)
   if type(p.progreso) ~= "table" then
-    return progreso_nuevo()
+    return progreso_nuevo(p.raza)
   end
   local motivo = "nivel no válido: " .. tostring(p.progreso.nivel)
   if entero(p.progreso.nivel, 1, NIVEL_MAX) then
@@ -855,7 +861,7 @@ local function progreso_guardado(p, user_id)
   if not ok then                              -- ni el rescate pudo: nivel y experiencia, con sus puntos por repartir
     local error_rescate = tostring(rescatado)
     local nivel = math.max(1, math.min(NIVEL_MAX, math.floor(tonumber(p.progreso.nivel) or 1)))
-    rescatado = progreso_nuevo()
+    rescatado = progreso_nuevo(p.raza)
     rescatado.nivel, rescatado.puntos_stat, rescatado.puntos_habilidad = nivel, nivel - 1, nivel
     quitado = { "todo menos el nivel (" .. error_rescate .. ")" }
   end
@@ -1120,7 +1126,7 @@ function RPC.personaje_crear(context, payload)
   if not libre then error("Ya tienes " .. RANURAS_MAX .. " personajes: borra uno para crear otro.") end
   local p = { nombre = nombre, bando = bando, raza = raza, sexo = sexo_valido(datos.sexo),
               ojos = opcion(datos.ojos, OJOS_N), boca = opcion(datos.boca, BOCAS_N), tonos = P.tonos(datos.tonos),
-              nivel = 1, progreso = progreso_nuevo() }
+              nivel = 1, progreso = progreso_nuevo(raza) }
   reservar_nombre(clave, nombre, id)
   if actual then                                 -- el que estaba activo pasa a su ranura
     actual.nombre = nombre_de(actual, id)
@@ -1159,7 +1165,9 @@ nk.register_rpc(RPC.mundo_unirse, "mundo_unirse")
 
 local valor_guardable                        -- se define con la partida (más abajo)
 
--- Valores del personaje (mismas fórmulas que Progresion.valores() del cliente): puntos + bonos del equipo.
+-- Valores del personaje (mismas fórmulas que Progresion.valores() del cliente): lo de su raza + puntos + bonos del equipo.
+-- El cliente muestra los stats partiendo de 5 (STAT_BASE) y descuenta ese 5 en las cuentas; acá el 5 no se suma nunca,
+-- así que stat() ya es "lo que pasa de 5" y puede ser negativo en lo que su raza tiene bajo.
 local function bono_stat(t, s)                       -- {stat: n} con stats nuevas o de antes
   local v = 0
   for k, n in pairs(t) do
@@ -1169,7 +1177,7 @@ local function bono_stat(t, s)                       -- {stat: n} con stats nuev
 end
 
 local function stat(pr, s)
-  local v = pr.stats[s] or 0
+  local v = (pr.stats[s] or 0) + ((P.STATS_RAZA[pr.raza] or {})[s] or 0)
   for _, id in pairs(pr.equipo or {}) do
     local o = OBJETOS[(partir_pieza(id))]
     if o then
@@ -1195,8 +1203,9 @@ local function pct_cartas(pr, clave)
   return v
 end
 
+-- Poder de las habilidades: sale del stat de la clase (Fuerza cuerpo a cuerpo, Destreza tiro, Inteligencia magia).
 local function poder_de(pr)
-  return math.floor((40 + 6 * stat(pr, "inteligencia") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
+  return math.floor((40 + 6 * stat(pr, P.STAT_PODER[pr.raza] or "inteligencia") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
 end
 
 local function ataque_medio(pr)
@@ -1222,16 +1231,16 @@ function P.danio_critico(pr)
 end
 
 function P.critico_ignora(pr)
-  return math.min(0.3, 0.01 * stat(pr, "suerte"))
+  return math.max(0, math.min(0.3, 0.01 * stat(pr, "suerte")))
 end
 
 function P.resiste_critico(pr)
-  return math.min(0.15, 0.005 * stat(pr, "suerte"))
+  return math.max(0, math.min(0.15, 0.005 * stat(pr, "suerte")))
 end
 
 -- Destreza: precisión, le resta 0,5% por punto a la evasión (Agilidad) del que recibe el golpe; la aplica su cliente.
 function P.precision(pr)
-  return 0.005 * stat(pr, "destreza")
+  return math.max(0, 0.005 * stat(pr, "destreza"))
 end
 
 -- Casteo: las habilidades con "casteo" se castean antes de salir; la Destreza las acorta (+2% de rapidez por punto,
@@ -1489,10 +1498,10 @@ end
 function P.reduccion_de(j, fisico)
   local pr = j.progreso
   if fisico then
-    local d = 10 + 6 * stat(pr, "vitalidad")
+    local d = math.max(0, 10 + 6 * stat(pr, "vitalidad"))
     return math.min(0.75, 1 - (1 - d / (d + 100)) * (1 - P.bono_pasivas(j, P.PASIVAS_DEFENSA) / 100))
   end
-  local r = 10 + 6 * stat(pr, "inteligencia")
+  local r = math.max(0, 10 + 6 * stat(pr, "inteligencia"))
   return math.min(0.75, r / (r + 100))
 end
 
@@ -3064,7 +3073,7 @@ function RPC.admin_guardar(context, payload)
   local id, p = d.id, d.personaje
   if type(p) ~= "table" then error("falta el personaje") end
   if not RAZAS[p.bando] or not RAZAS[p.bando][p.raza] then error("bando o raza no válidos") end
-  local pr = type(p.progreso) == "table" and p.progreso or progreso_nuevo()
+  local pr = type(p.progreso) == "table" and p.progreso or progreso_nuevo(p.raza)
   local limpio, err = validar_progreso(pr, p.raza, { nivel = tonumber(pr.nivel) or 1, exp = tonumber(pr.exp) or 0 })
   if not limpio then error("el progreso no cuadra: " .. tostring(err)) end
   local nuevo = { bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo), nivel = limpio.nivel, progreso = limpio,

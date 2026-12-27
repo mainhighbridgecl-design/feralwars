@@ -701,8 +701,16 @@ func _armar_stats() -> void:
 		var n := _etiqueta(Progresion.NOMBRE_STAT[s], 31)
 		n.position = Vector2(28, 18)
 		fila.add_child(n)
-		var bono := int(totales.get(s, 0)) - int(p.stats.get(s, 0))
-		var pts := _etiqueta(str(int(p.stats.get(s, 0))), 38, DORADO)
+		var de_raza := p.stat_raza(s)                   # lo que su raza le suma o le resta (ya viene en los puntos base)
+		if de_raza != 0:
+			n.position.y = 8
+			var lr := _etiqueta("%+d de raza" % de_raza, 19, VERDE if de_raza > 0 else ROJO)
+			lr.position = Vector2(30, 52)
+			lr.name = "Raza_" + s
+			fila.add_child(lr)
+		var base := p.stat_inicial(s) + int(p.stats.get(s, 0))
+		var bono := int(totales.get(s, 0)) - base
+		var pts := _etiqueta(str(base), 38, DORADO)
 		pts.position = Vector2(230, 14)
 		pts.size = Vector2(60, 50)
 		pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -719,7 +727,7 @@ func _armar_stats() -> void:
 		val.size = Vector2(370, fila.size.y)
 		val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		fila.add_child(val)
-		var texto_txt: String = "Cada punto: " + Progresion.TEXTO_STAT[s]
+		var texto_txt: String = "Cada punto: " + p.texto_stat(s)
 		var txt := _etiqueta(_partir(texto_txt, 62), 24 if texto_txt.length() <= 62 else 20, GRIS)
 		txt.position = Vector2(760, 0)
 		txt.size = Vector2(ancho - 760 - 120, fila.size.y)
@@ -798,11 +806,14 @@ static func _partir(t: String, largo: int) -> String:
 
 func _valor_stat(s: String, v: Dictionary) -> String:
 	var pct := func(x) -> int: return roundi(float(x) * 100.0)
+	var da_poder := s == progreso.stat_poder()           # el poder de las habilidades va en la fila del stat de la clase
+	var poder := int(v["poder"])
+	var ataque := "%d–%d" % [int(v["ataque_min"]), int(v["ataque_max"])]
 	match s:
 		"fuerza":
 			if progreso.a_distancia():
 				return "tu arma es a distancia:\nsube con Destreza"
-			return "%d–%d de ataque" % [int(v["ataque_min"]), int(v["ataque_max"])]
+			return "poder %d\nataque %s" % [poder, ataque] if da_poder else ataque + " de ataque"
 		"agilidad":
 			return "ataque %d%% · evasión %d%%\nmovimiento %d%% · salto %s" % [pct.call(v["velocidad_ataque"]),
 					pct.call(v["evasion"]), pct.call(v["velocidad"]), String.num(float(v["salto"]), 2).replace(".", ",")]
@@ -810,11 +821,13 @@ func _valor_stat(s: String, v: Dictionary) -> String:
 			return "%d de vida · -%d%% golpes\nestados físicos -%d%%" % [int(v["vida_max"]), pct.call(v["reduccion_golpes"]),
 					pct.call(v["resiste_fisicos"])]
 		"inteligencia":
-			return "%d de poder · %d de maná\n-%d%% habilidades · mentales -%d%%" % [int(v["poder"]), int(v["mana_max"]),
+			return ("poder %d · " % poder if da_poder else "") + "%d de maná\n-%d%% habilidades · mentales -%d%%" % [int(v["mana_max"]),
 					pct.call(v["reduccion_habilidades"]), pct.call(v["resiste_mentales"])]
 		"destreza":
-			var at := "%d–%d de ataque" % [int(v["ataque_min"]), int(v["ataque_max"])] if progreso.a_distancia() \
-					else "mínimo %d" % int(v["ataque_min"])
+			var at := ataque + " de ataque" if progreso.a_distancia() else "mínimo %d" % int(v["ataque_min"])
+			if da_poder:
+				return "poder %d · ataque %s\ncasteo %d%% · precisión %d%%" % [poder, ataque, pct.call(v["velocidad_casteo"]),
+						pct.call(v["precision"])]
 			return "%s · casteo %d%%\nprecisión %d%%" % [at, pct.call(v["velocidad_casteo"]), pct.call(v["precision"])]
 		"suerte":
 			return "%d%% de crítico · daño ×%s\nignora %d%% · roba %s%%" % [pct.call(v["prob_critico"]),

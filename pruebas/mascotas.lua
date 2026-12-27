@@ -155,7 +155,7 @@ ok(#hacia("tom", OP_ENTRANTE) == 1 and hacia("tom", OP_ENTRANTE)[1].danio == 12 
 paso({ { "ana", 86, { que = "golpe", objetivo = "bea", danio = 12, a = "aranazo" } } })
 ok(#hacia("bea", OP_ENTRANTE) == 0, "a uno de su bando, no")
 paso({ { "ana", 86, { que = "golpe", objetivo = "tom", danio = 99999, a = "aranazo" } } })
-local f = 55 + 5 * 20 + 2 * 29
+local f = math.max(55 + 5 * 22 + 2 * 29, 40 + 6 * 22 + 2 * 29)     -- Maine Coon: 20 puntos de Fuerza + 2 de su raza; su poder también sale de Fuerza
 ok(hacia("tom", OP_ENTRANTE)[1].danio <= f * 1.1 * 0.09 * 1.5 + 1, "con tope por golpe: pidió 99999 y pasó " .. hacia("tom", OP_ENTRANTE)[1].danio)
 for _ = 1, 60 do paso() end
 local suma = 0

@@ -15,7 +15,10 @@
   "arbol": "5 filas por rama; la fila f pide 5·f puntos gastados en esa rama; 'requiere' = la de arriba (flecha)",
   "efectos_pasivas": "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza.",
   "elementos": "Ciclo: Agua > Fuego > Naturaleza > Eléctrico > Agua (el hielo es parte del agua; la tierra, de la naturaleza). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Naturaleza. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd",
-  "casteo": "Habilidades con \"casteo\" (s) en su mecánica (las de los magos): el personaje se queda quieto casteándola y sale al terminar. Moverse, quedar aturdido o caer lo corta (sin gastar maná ni enfriamiento). La Destreza lo acorta: +2% de rapidez por punto, tope ×1,8 (nunca baja del 55%)."
+  "casteo": "Habilidades con \"casteo\" (s) en su mecánica (las de los magos): el personaje se queda quieto casteándola y sale al terminar. Moverse, quedar aturdido o caer lo corta (sin gastar maná ni enfriamiento). La Destreza lo acorta: +2% de rapidez por punto, tope ×1,8 (nunca baja del 55%).",
+  "stat_base": 5,
+  "stats_raza": "Cada raza parte con 5 en cada stat más o menos su \"stats\" (suman 0). 5 es lo neutro: cada punto sobre 5 suma y cada punto bajo 5 resta. No se guardan con el personaje: salen de su raza.",
+  "stat_poder": "El stat de donde sale el poder de las habilidades de la clase: Fuerza cuerpo a cuerpo, Destreza tiro (Arquero, Rastreador), Inteligencia magia."
  },
  "razas": [
   {
@@ -23,6 +26,13 @@
    "id": "maine_coon",
    "nombre": "Maine Coon",
    "clase": "Guerrero",
+   "stats": {
+    "fuerza": 2,
+    "agilidad": -2,
+    "vitalidad": 1,
+    "inteligencia": -1
+   },
+   "stat_poder": "fuerza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Melena de león",
@@ -513,6 +523,13 @@
    "id": "esfinge",
    "nombre": "Esfinge",
    "clase": "Mago",
+   "stats": {
+    "fuerza": -1,
+    "vitalidad": -2,
+    "inteligencia": 2,
+    "suerte": 1
+   },
+   "stat_poder": "inteligencia",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Mente antigua",
@@ -1061,6 +1078,13 @@
    "id": "mau_egipcio",
    "nombre": "Mau egipcio",
    "clase": "Arquero",
+   "stats": {
+    "agilidad": 1,
+    "vitalidad": -1,
+    "inteligencia": -2,
+    "destreza": 2
+   },
+   "stat_poder": "destreza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Ojo de cazador",
@@ -1574,6 +1598,13 @@
    "id": "angora",
    "nombre": "Angora",
    "clase": "Clérigo",
+   "stats": {
+    "fuerza": -2,
+    "inteligencia": 1,
+    "destreza": 2,
+    "suerte": -1
+   },
+   "stat_poder": "inteligencia",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Pelaje sagrado",
@@ -2060,8 +2091,15 @@
   {
    "bando": "gatos",
    "id": "gato_negro",
-   "nombre": "Gato negro",
+   "nombre": "Bombay",
    "clase": "Ladrón",
+   "stats": {
+    "agilidad": 1,
+    "vitalidad": -2,
+    "destreza": -1,
+    "suerte": 2
+   },
+   "stat_poder": "fuerza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Siete vidas",
@@ -2577,6 +2615,13 @@
    "id": "siames",
    "nombre": "Siamés",
    "clase": "Monje",
+   "stats": {
+    "agilidad": 2,
+    "vitalidad": -1,
+    "inteligencia": 1,
+    "suerte": -2
+   },
+   "stat_poder": "fuerza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Equilibrio",
@@ -3086,8 +3131,16 @@
   {
    "bando": "gatos",
    "id": "gato_rubio",
-   "nombre": "Gato rubio",
+   "nombre": "Bobtail japonés",
    "clase": "Samurái",
+   "stats": {
+    "fuerza": 1,
+    "agilidad": 1,
+    "inteligencia": -2,
+    "destreza": 1,
+    "suerte": -1
+   },
+   "stat_poder": "fuerza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Camino de la katana",
@@ -3588,6 +3641,14 @@
    "id": "mastin_tibetano",
    "nombre": "Mastín tibetano",
    "clase": "Tanque",
+   "stats": {
+    "fuerza": 1,
+    "agilidad": -2,
+    "vitalidad": 3,
+    "destreza": -1,
+    "suerte": -1
+   },
+   "stat_poder": "fuerza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Muralla viva",
@@ -4106,6 +4167,14 @@
    "id": "golden_retriever",
    "nombre": "Golden retriever",
    "clase": "Chamán sanador",
+   "stats": {
+    "fuerza": -1,
+    "agilidad": -1,
+    "vitalidad": 2,
+    "inteligencia": 1,
+    "suerte": -1
+   },
+   "stat_poder": "inteligencia",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Buen amigo",
@@ -4623,6 +4692,14 @@
    "id": "labrador",
    "nombre": "Labrador",
    "clase": "Brujo",
+   "stats": {
+    "fuerza": -1,
+    "agilidad": -1,
+    "vitalidad": 1,
+    "inteligencia": 2,
+    "suerte": -1
+   },
+   "stat_poder": "inteligencia",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Cazador de almas",
@@ -5178,6 +5255,14 @@
    "id": "beagle",
    "nombre": "Beagle",
    "clase": "Rastreador",
+   "stats": {
+    "fuerza": -1,
+    "agilidad": 1,
+    "vitalidad": -1,
+    "destreza": 2,
+    "suerte": -1
+   },
+   "stat_poder": "destreza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Nariz de oro",
@@ -5703,6 +5788,14 @@
    "id": "rottweiler",
    "nombre": "Rottweiler",
    "clase": "Berserker",
+   "stats": {
+    "fuerza": 3,
+    "agilidad": -1,
+    "vitalidad": 1,
+    "inteligencia": -2,
+    "destreza": -1
+   },
+   "stat_poder": "fuerza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Mandíbula de hierro",
@@ -6205,6 +6298,14 @@
    "id": "pastor_aleman",
    "nombre": "Pastor alemán",
    "clase": "Guardián",
+   "stats": {
+    "fuerza": 1,
+    "vitalidad": 1,
+    "inteligencia": -1,
+    "destreza": 1,
+    "suerte": -2
+   },
+   "stat_poder": "fuerza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Lealtad",
@@ -6717,6 +6818,13 @@
    "id": "husky_siberiano",
    "nombre": "Husky siberiano",
    "clase": "Ninja",
+   "stats": {
+    "fuerza": 1,
+    "agilidad": 2,
+    "destreza": -1,
+    "suerte": -2
+   },
+   "stat_poder": "fuerza",
    "pasiva_raza": {
     "tipo": "pasiva",
     "nombre": "Maestro de armas",

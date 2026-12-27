@@ -14,7 +14,9 @@ func _ready() -> void:
 	assert(Progresion.STATS == ["fuerza", "agilidad", "vitalidad", "inteligencia", "destreza", "suerte"])
 	var v0: Dictionary = p.valores()
 	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5) and p.tiempo_casteo(0.0) == 0.0)
-	assert(is_equal_approx(v0["danio_critico"], 1.5) and v0["critico_ignora"] == 0.0 and v0["evasion"] == 0.0)
+	# la Esfinge parte con sus stats de raza (+2 Inteligencia, +1 Suerte, -2 Vitalidad, -1 Fuerza): van sumados en lo que se espera
+	var de := func(s: String) -> int: return p.stat_raza(s)
+	assert(is_equal_approx(v0["danio_critico"], 1.5 + 0.02 * de.call("suerte")) and is_equal_approx(v0["critico_ignora"], 0.01 * de.call("suerte")) and v0["evasion"] == 0.0)
 	p.stats["destreza"] = 10
 	assert(is_equal_approx(p.valores()["velocidad_casteo"], 1.2) and is_equal_approx(p.tiempo_casteo(1.5), 1.25))
 	assert(is_equal_approx(p.valores()["precision"], 0.05))
@@ -29,18 +31,19 @@ func _ready() -> void:
 	p.stats["agilidad"] = 0
 	p.stats["suerte"] = 20
 	var v: Dictionary = p.valores()
-	assert(is_equal_approx(v["prob_critico"], 0.45) and is_equal_approx(v["danio_critico"], 1.9))
-	assert(is_equal_approx(v["critico_ignora"], 0.2) and is_equal_approx(v["critico_robo"], 0.1) and is_equal_approx(v["resiste_critico"], 0.1))
+	var su: int = 20 + de.call("suerte")
+	assert(is_equal_approx(v["prob_critico"], 0.05 + 0.02 * su) and is_equal_approx(v["danio_critico"], 1.5 + 0.02 * su))
+	assert(is_equal_approx(v["critico_ignora"], 0.01 * su) and is_equal_approx(v["critico_robo"], 0.005 * su) and is_equal_approx(v["resiste_critico"], 0.005 * su))
 	p.stats["suerte"] = 0
 	p.stats["vitalidad"] = 10
 	v = p.valores()
 	assert(v["vida_max"] == v0["vida_max"] + 400 and v["reduccion_golpes"] > v0["reduccion_golpes"])
-	assert(is_equal_approx(p.mult_estado("aturdido"), 0.9) and p.mult_estado("cegado") == 1.0)
+	assert(is_equal_approx(p.mult_estado("aturdido"), 0.9 - 0.01 * de.call("vitalidad")) and p.mult_estado("cegado") == 1.0)
 	p.stats["vitalidad"] = 0
 	p.stats["inteligencia"] = 10
 	v = p.valores()
 	assert(v["poder"] == v0["poder"] + 60 and v["mana_max"] >= v0["mana_max"] + 150)
-	assert(v["reduccion_habilidades"] > v0["reduccion_habilidades"] and is_equal_approx(p.mult_estado("cegado"), 0.9))
+	assert(v["reduccion_habilidades"] > v0["reduccion_habilidades"] and is_equal_approx(p.mult_estado("cegado"), 0.9 - 0.01 * de.call("inteligencia")))
 	p.stats["inteligencia"] = 0
 	# Fuerza: ataque cuerpo a cuerpo; con un arma a distancia (bastón de la Esfinge) cuenta la Destreza
 	p.stats["fuerza"] = 10
