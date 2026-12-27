@@ -46,6 +46,7 @@ def cla(c, f=1.25):
 
 # ----------------------------------------------------------------------------- razas
 # pelo: base, secundario (rayas/manchas), claro (hocico/pecho); patron: rayas|manchas|puntos|liso|silla|tricolor|mascara
+# cola: normal|esponjosa|fina|fina_larga|anillada (gato), rizada|plumosa|nutria|bandera|corta (perro), pompon (Bobtail japonés, id gato_rubio desde el 27 dic 2026)
 # orejas: mechon|grandes|normal|caidas|largas|erguidas|chicas
 # equipo: armadura|tunica|ligera|gi ; arma: mandoble|baston|baculo|arco|dagas|punos|garrote|maza_escudo|totem|ballesta (escopeta)|hachas|lanza_escudo|ninja|katana
 # brujo: túnica morada y negra, capucha, ojos verdes que brillan (equipo.BRILLOS) y colgante de luna (colgante=True)
@@ -66,7 +67,7 @@ RAZAS = [
                                 equipo="ligera", ropa=(62, 54, 80), ribete=(150, 150, 170), capa=(170, 34, 44), arma="dagas", bufanda=(170, 34, 44))),
     ("gato", "siames", dict(antes=True, pelo=(238, 224, 198), pelo2=(92, 62, 48), claro=(246, 236, 216), ojo=(90, 150, 240), patron="puntos", orejas="grandes",
                             equipo="gi", ropa=(230, 132, 40), ribete=(110, 66, 36), capa=None, arma="punos")),
-    ("gato", "gato_rubio", dict(cola="normal", cuerpo="rayas", pecho_blanco=True, pelo=(238, 176, 80), pelo2=(204, 130, 52), claro=(250, 226, 180), ojo=(130, 200, 90), patron="rayas", orejas="normal",
+    ("gato", "gato_rubio", dict(cola="pompon", cuerpo="rayas", pecho_blanco=True, pelo=(238, 176, 80), pelo2=(204, 130, 52), claro=(250, 226, 180), ojo=(130, 200, 90), patron="rayas", orejas="normal",
                                 equipo="ligera", ropa=SAMURAI_ROJO, ribete=GOLD, capa=None, arma="katana",
                                 traje_samurai=True, paleta_equipo="samurai")),
     ("perro", "mastin_tibetano", dict(cola="rizada", melena_grande=True, puntos_cejas=(186, 116, 56), pelo=(62, 42, 34), pelo2=(186, 116, 56), claro=(196, 130, 70), ojo=(200, 140, 60), patron="mascara", orejas="chicas",
@@ -831,6 +832,10 @@ def cola(m, lado, p, W):
             m.box(cx, ty, tz, 3, 2, 2, CLA if i >= 4 else PEL)
     elif t == "corta":                                     # rottweiler: cola corta
         m.box(cx, 12, -1, 3, 2, 2, PEL)
+    elif t == "pompon":                                    # bobtail japonés: rabito corto y redondo, como el de un conejo
+        m.box(cx, 12, -1, 3, 2, 1, PEL2)
+        m.box(cx - 1, 12, -3, 5, 3, 2, PEL); m.box(cx, 11, -3, 3, 5, 2, PEL)
+        m.box(cx, 12, -4, 3, 3, 1, CLA)
 
 
 def arma(m, p, W, paso, pata, sube=0):
