@@ -4,7 +4,7 @@ extends RefCounted
 ##   - Suma solo una parte de su poder (parte_poder, %) y pega más lento que los demás (cadencia).
 ##   - Lleva el elemento de la última habilidad que usó. Antes de la primera, el de la rama donde puso más puntos (Progresion.elemento_inicial).
 ##   - Cada elemento tiene una probabilidad de dejar su estado. Los que hacen daño (quemado, veneno) quitan "valor" % de ese golpe en total.
-##   - Congelado, paralizado, aturdido y petrificado no se encadenan: después de uno, a ese objetivo ningún golpe básico lo vuelve a controlar
+##   - Congelado, paralizado, aturdido, petrificado y enredado (raíces del Chamán) no se encadenan: después de uno, a ese objetivo ningún golpe básico lo vuelve a controlar
 ##     por inmune_s segundos (Estados.control_de_golpe). Entre jugadores lo revisa además el servidor (P.estado_pvp).
 ## TODOS los números están en un solo lugar: juego/datos/habilidades.json → reglas → golpe_magico. Los leen el juego y el servidor.
 

@@ -93,10 +93,11 @@ func mana_max() -> float:
 	return float(progreso.valores()["mana_max"])   # incluye el +10% de la Esfinge (Progresion.bonos_pasivas)
 
 
-## Maná por segundo ahora (Energía sin fin ×1,15, Esfinge +1, Husky ×1,2; la mitad en combate).
+## Maná por segundo ahora (Energía sin fin ×1,15, Esfinge +1, lo de su Inteligencia, Husky ×1,2; la mitad en combate).
 func regen_mana() -> float:
 	var r := (REGEN_BASE + REGEN_POR_NIVEL * progreso.nivel) * (1.15 if _pasiva("energia_sin_fin") else 1.0)
 	r += 1.0 if progreso.raza == "esfinge" else 0.0
+	r += float(progreso.valores()["regen_mana"])                             # Inteligencia
 	r *= 1.0 + progreso.pct_raza("regen_mana") / 100.0       # Aguante de trineo (Husky)
 	if Time.get_ticks_msec() / 1000.0 < _combate_hasta:
 		r *= REGEN_EN_COMBATE
@@ -307,6 +308,10 @@ func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := fal
 		return 0
 	if progreso and progreso.raza == "siames" and not no_esquiva and randf() < 0.08:
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
+		return 0
+	# Suerte: esquive perfecto, que la Destreza del que pega no baja
+	if progreso and fisico and not no_esquiva and randf() < float(progreso.valores()["esquive_perfecto"]):
+		Kit.texto(_escena(), cabeza, "¡Esquive perfecto!", Color(1.0, 0.95, 0.6), 48)
 		return 0
 	# Agilidad: evasión contra golpes físicos (la Destreza del que pega la baja)
 	if progreso and fisico and not no_esquiva and randf() < float(progreso.valores()["evasion"]) - precision:

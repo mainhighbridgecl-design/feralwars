@@ -1276,6 +1276,7 @@ func regenera_vida() -> float:
 	var nivel := progreso.nivel if progreso != null else 1
 	var r := REGENERA_BASE + REGENERA_POR_NIVEL * nivel
 	if progreso != null:
+		r += float(progreso.valores()["regen_vida"])              # Vitalidad
 		r *= float(progreso.efectos_cartas()["regeneracion"])      # carta del Dragón Esmeralda Anciano
 	return r * (REGENERA_EN_COMBATE if _sin_danio < REGENERA_TRAS else 1.0)
 
@@ -1288,6 +1289,11 @@ func mult_duracion_estado(tipo: String) -> float:
 	if ef["inmune"].has(tipo):
 		return 0.0
 	return float(ef["duracion"].get(tipo, 1.0)) * progreso.mult_estado(tipo)   # Vitalidad / Inteligencia los acortan
+
+
+## Probabilidad de que un estado no le entre (Vitalidad, Inteligencia y Suerte; estados.gd la tira).
+func prob_resistir_estado(tipo: String) -> float:
+	return progreso.prob_resistir(tipo) if progreso != null else 0.0
 
 
 ## Estados que aplica este jugador (quemaduras al doble con la carta del Dragón de Fuego Anciano).

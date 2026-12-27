@@ -818,20 +818,20 @@ func _valor_stat(s: String, v: Dictionary) -> String:
 			return "ataque %d%% · evasión %d%%\nmovimiento %d%% · salto %s" % [pct.call(v["velocidad_ataque"]),
 					pct.call(v["evasion"]), pct.call(v["velocidad"]), String.num(float(v["salto"]), 2).replace(".", ",")]
 		"vitalidad":
-			return "%d de vida · -%d%% golpes\nestados físicos -%d%%" % [int(v["vida_max"]), pct.call(v["reduccion_golpes"]),
-					pct.call(v["resiste_fisicos"])]
+			return "%d de vida · -%d%% golpes\nresiste %d%% de los estados físicos" % [int(v["vida_max"]), pct.call(v["reduccion_golpes"]),
+					pct.call(v["resistir_fisicos"])]
 		"inteligencia":
 			var mana := "%d de maná" % int(v["mana_max"])
 			if progreso.stat_golpe() == s:                   # bastón, tótem o báculo puesto: de acá sale también el golpe
 				mana = "ataque %s · %d maná" % [ataque, int(v["mana_max"])]
-			return ("poder %d · " % poder if da_poder else "") + mana + "\n-%d%% habilidades · mentales -%d%%" % [
-					pct.call(v["reduccion_habilidades"]), pct.call(v["resiste_mentales"])]
+			return ("poder %d · " % poder if da_poder else "") + mana + "\n-%d%% habilidades · resiste %d%% mentales" % [
+					pct.call(v["reduccion_habilidades"]), pct.call(v["resistir_mentales"])]
 		"destreza":
 			var at := ataque + " de ataque" if progreso.stat_golpe() == s else "mínimo %d" % int(v["ataque_min"])
 			if da_poder:
-				return "poder %d · ataque %s\ncasteo %d%% · precisión %d%%" % [poder, ataque, pct.call(v["velocidad_casteo"]),
+				return "poder %d · ataque %s\ncasteo %d%% · precisión %d%%" % [poder, ataque, pct.call(v["casteo"]),
 						pct.call(v["precision"])]
-			return "%s · casteo %d%%\nprecisión %d%%" % [at, pct.call(v["velocidad_casteo"]), pct.call(v["precision"])]
+			return "%s · casteo %d%%\nprecisión %d%%" % [at, pct.call(v["casteo"]), pct.call(v["precision"])]
 		"suerte":
 			return "%d%% de crítico · daño ×%s\nignora %d%% · roba %s%%" % [pct.call(v["prob_critico"]),
 					String.num(float(v["danio_critico"]), 2).replace(".", ","), pct.call(v["critico_ignora"]),

@@ -1229,7 +1229,7 @@ end
 -- Ritmo mínimo del ataque básico: el cliente pega cada 1 s / velocidad_ataque (agilidad: +2% por punto, tope ×1,8);
 -- se acepta hasta un 40% antes por latencia y por las habilidades que aceleran el ataque.
 local function enfriamiento_golpe(pr)
-  local va = math.min(1.8, (1 + 0.02 * stat(pr, "agilidad")) * (1 + pct_cartas(pr, "vel_ataque") / 100))
+  local va = math.min(1.8, (1 + 0.02 * stat(pr, "agilidad") + 0.005 * stat(pr, "destreza")) * (1 + pct_cartas(pr, "vel_ataque") / 100))
   if P.GOLPE_DE[pr.raza] and (pr.equipo or {}).arma then va = va / P.GOLPE.cadencia end      -- bastón, tótem y báculo: más lentos
   return math.max(3, math.floor(TICKS / va * 0.6))
 end
@@ -1255,6 +1255,22 @@ function P.resiste_critico(pr)
   return math.max(0, math.min(0.15, 0.005 * stat(pr, "suerte")))
 end
 
+-- Suerte del que recibe: 1% por punto (tope 30%) de que un crítico le entre como golpe normal.
+function P.evita_critico(pr)
+  return math.max(0, math.min(0.3, 0.01 * stat(pr, "suerte")))
+end
+
+-- Probabilidad de no caer en un estado que le pone otro jugador (Progresion.prob_resistir del juego): Vitalidad los físicos, Inteligencia los
+-- mentales, 0,5% por punto; Suerte 0,2% de los dos; tope 30%.
+P.RESISTIBLES = { aturdido = "vitalidad", paralizado = "vitalidad", congelado = "vitalidad", enredado = "vitalidad", veneno = "vitalidad",
+  quemado = "vitalidad", cegado = "inteligencia", aterrorizado = "inteligencia", maldito = "inteligencia", petrificado = "inteligencia",
+  debilitado = "inteligencia", eclipsado = "inteligencia" }
+function P.prob_resistir(pr, tipo)
+  local s = P.RESISTIBLES[tipo]
+  if not s then return 0 end
+  return math.max(0, math.min(0.3, 0.005 * stat(pr, s) + 0.002 * stat(pr, "suerte")))
+end
+
 -- Destreza: precisión, le resta 0,5% por punto a la evasión (Agilidad) del que recibe el golpe; la aplica su cliente.
 function P.precision(pr)
   return math.max(0, 0.005 * stat(pr, "destreza"))
@@ -1264,7 +1280,7 @@ end
 -- tope ×1,8). Segundos que tarda con su Destreza.
 function P.tiempo_casteo(pr, casteo)
   if not casteo or casteo <= 0 then return 0 end
-  return casteo / math.min(1.8, 1 + 0.02 * stat(pr, "destreza"))
+  return casteo * math.max(0, 1 - 0.0125 * stat(pr, "destreza"))
 end
 
 -- Experiencia por derrotar un monstruo: de su zona y a un ritmo razonable. parte: fracción de la experiencia
@@ -1626,6 +1642,11 @@ function P.golpe_pvp(dispatcher, state, id_yo, yo, id_otro, otro, danio, tope, i
   end
   danio = math.min(math.floor(tonumber(danio) or 0), math.floor(tope + 0.5))
   if danio <= 0 then return end
+  if info.cr and math.random() < P.evita_critico(otro.progreso) then      -- Suerte: el crítico le entra como golpe normal
+    danio = math.max(1, math.floor(danio / (P.danio_critico(yo.progreso) * (1 + pct_cartas(yo.progreso, "critico_danio") / 100)) + 0.5))
+    info.cr = nil
+    if not info.corte then info.ignora = nil end
+  end
   local mas, menos = pvp_de(yo.progreso), select(2, pvp_de(otro.progreso))
   menos = menos * (1 - (info.ignora or 0))
   local rc = info.cr and P.resiste_critico(otro.progreso) or 0   -- Suerte del que recibe: resiste los críticos
@@ -1701,7 +1722,7 @@ end
 
 -- Estado a otro jugador (aturdido, congelado, veneno...): del otro bando, cerca y a un ritmo razonable. Se le pasa
 -- a él (lo aplica con sus inmunidades y cartas) y a los demás (para que lo vean); el daño de quemado, veneno y
--- maldito llega aparte, como golpes. Con b (de un golpe básico de magia: congelado, paralizado, aturdido, petrificado) dura como mucho lo de
+-- maldito llega aparte, como golpes. Con b (de un golpe básico de magia: congelado, paralizado, aturdido, petrificado, enredado) dura como mucho lo de
 -- la tabla y al objetivo no le entra otro, venga de quien venga, hasta que pasan GOLPE.inmune_s segundos: no se pueden encadenar.
 function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
   local otro = state.jugadores[datos.objetivo]
@@ -1719,9 +1740,14 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
     end
     if not tope or not (yo.progreso.equipo or {}).arma or (otro.sin_golpe or 0) > state.tick then return end
     s = math.min(s, tope)
-    otro.sin_golpe = state.tick + math.floor((s + P.GOLPE.inmune_s) * TICKS)
   end
   yo.cupo_estados = yo.cupo_estados - 1
+  if s > 0 and math.random() < P.prob_resistir(otro.progreso, tipo) then      -- lo resistió: se les avisa a los dos y no le entra
+    dispatcher.broadcast_message(P.OP_ESTADO_PVP, nk.json_encode({ atacante = id_yo, objetivo = datos.objetivo, tipo = tipo, r = true,
+      b = datos.b and true or nil }), { yo.presencia, otro.presencia })
+    return
+  end
+  if datos.b then otro.sin_golpe = state.tick + math.floor((s + P.GOLPE.inmune_s) * TICKS) end
   local v = math.max(0, math.min(tonumber(datos.v) or 0, 100))
   if P.ESTADOS_DANIO[tipo] then v = 0 end
   if s <= 0 then return end
@@ -1890,7 +1916,7 @@ function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
     if ci > 0 and ci > (ignora or 0) then ignora = ci end
   end
   P.golpe_pvp(dispatcher, state, id_yo, yo, datos.objetivo, otro, datos.danio, tope,
-            { fisico = true, ignora = ignora, ejecuta = ejecuta, cr = datos.cr and true or nil })
+            { fisico = true, ignora = ignora, ejecuta = ejecuta, cr = datos.cr and true or nil, corte = datos.corte and rc == "gato_rubio" or nil })
 end
 
 -- Daño que sigue al golpe (quemado, veneno, maldición, estallido de marcas, espinas, 2.º objetivo...): cerca, a un

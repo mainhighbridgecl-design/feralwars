@@ -51,7 +51,8 @@ func pasivas() -> void:
 		actor.lanzador = lz
 		add_child(lz)
 		await espera(1)
-		var normal: float = Lanzador.REGEN_BASE + Lanzador.REGEN_POR_NIVEL * 20 + (1.0 if raza == "gato_esfinge" else 0.0)
+		var normal: float = Lanzador.REGEN_BASE + Lanzador.REGEN_POR_NIVEL * 20 + (1.0 if raza == "gato_esfinge" else 0.0) \
+				+ float(p.valores()["regen_mana"])
 		revisar(is_equal_approx(lz.regen_mana(), normal * (1.2 if raza == "perro_husky_siberiano" else 1.0)), "%s: recupera %.2f de maná por segundo" % [raza, lz.regen_mana()])
 		for red in [false, true]:                    # de un monstruo o de otro jugador: dura lo mismo
 			var e := Estados.de(actor)

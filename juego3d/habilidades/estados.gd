@@ -126,6 +126,9 @@ func tiene(tipo: String) -> bool:
 func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien: Node = null) -> void:
 	if objetivo.has_method("mult_duracion_estado"):         # cartas del jugador: inmunidades y estados más cortos
 		s *= float(objetivo.mult_duracion_estado(tipo))
+	if s > 0.0 and not desde_red and objetivo.has_method("prob_resistir_estado") and randf() < float(objetivo.prob_resistir_estado(tipo)):
+		resistido(tipo)                                        # Vitalidad, Inteligencia y Suerte (los de otro jugador los tira el servidor)
+		return
 	if quien != null and is_instance_valid(quien) and quien.has_method("mult_duracion_que_aplica"):
 		s *= float(quien.mult_duracion_que_aplica(tipo))
 	if s <= 0.0:
@@ -185,7 +188,7 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 	_sincronizar_objetivo()
 
 
-## Congelado, paralizado, aturdido o petrificado por un golpe básico de magia. No se encadenan: después de uno, a este objetivo ningún
+## Congelado, paralizado, aturdido, petrificado o enredado por un golpe básico de magia. No se encadenan: después de uno, a este objetivo ningún
 ## golpe básico lo controla de nuevo por GolpeMagico.inmune_s(). Devuelve si entró.
 func control_de_golpe(tipo: String, s: float, quien: Node3D) -> bool:
 	if _ahora() < sin_golpe_hasta:
@@ -195,6 +198,16 @@ func control_de_golpe(tipo: String, s: float, quien: Node3D) -> bool:
 	aplicar(tipo, s, 0.0, quien.global_position if quien != null else global_position, quien)
 	de_golpe = false
 	return true
+
+
+## No le entró: lo dice y, si ya se lo habíamos puesto en esta pantalla (otro jugador, el servidor avisa después), se lo saca.
+func resistido(tipo: String) -> void:
+	if activos.has(tipo):
+		activos.erase(tipo)
+		_quitar_visual(tipo)
+		_sincronizar_objetivo()
+	if is_inside_tree():
+		Kit.texto(get_tree().current_scene, global_position + Vector3(0, _alto + 0.6, 0), "¡Resistido!", Color(0.8, 0.95, 1.0), 40, 0.7)
 
 
 func espera_de_golpe(s: float) -> void:

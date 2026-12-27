@@ -15,13 +15,13 @@
   "arbol": "5 filas por rama; la fila f pide 5·f puntos gastados en esa rama; 'requiere' = la de arriba (flecha)",
   "efectos_pasivas": "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza.",
   "elementos": "Ciclo: Agua > Fuego > Naturaleza > Eléctrico > Agua (el hielo es parte del agua; la tierra, de la naturaleza). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Naturaleza. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd",
-  "casteo": "Habilidades con \"casteo\" (s) en su mecánica (las de los magos): el personaje se queda quieto casteándola y sale al terminar. Moverse, quedar aturdido o caer lo corta (sin gastar maná ni enfriamiento). La Destreza lo acorta: +2% de rapidez por punto, tope ×1,8 (nunca baja del 55%).",
+  "casteo": "Habilidades con \"casteo\" (s) en su mecánica (las de los magos): el personaje se queda quieto casteándola y sale al terminar. Moverse, quedar aturdido o caer lo corta (sin gastar maná ni enfriamiento). La Destreza lo acorta como en el Ragnarok: 1,25% menos por punto, y con 80 sale al instante.",
   "stat_base": 5,
   "stats_raza": "Cada raza parte con 5 en cada stat más o menos su \"stats\" (suman 0). 5 es lo neutro: cada punto sobre 5 suma y cada punto bajo 5 resta. No se guardan con el personaje: salen de su raza.",
   "stat_poder": "El stat de la clase: Fuerza cuerpo a cuerpo, Destreza tiro (Arquero, Rastreador), Inteligencia magia. De ahí sale el poder de las habilidades y, con el arma de la clase puesta, el golpe básico.",
   "pasiva_clase": "Las razas que traen también \"pasiva_clase\" tienen dos fijas: la de raza (del cuerpo, sirve con cualquier clase) y la de su clase.",
   "golpe_magico": {
-   "que_es": "Golpe básico del Mago, el Brujo, el Clérigo y el Chamán con su arma puesta (juego3d/combate/golpe_magico.gd y el servidor leen esto). parte_poder: % de su poder que se suma al golpe. cadencia: cuántas veces más lento pega que los demás. inmune_s: segundos en que ningún golpe básico vuelve a congelar, paralizar, aturdir ni petrificar al mismo objetivo. clases: por elemento (el de la última habilidad usada), el estado que puede dejar, su probabilidad en % (prob), cuánto dura (s) y, si hace daño, cuánto quita en total en % del golpe (valor). tierra cuenta como naturaleza y hielo como agua.",
+   "que_es": "Golpe básico del Mago, el Brujo, el Clérigo y el Chamán con su arma puesta (juego3d/combate/golpe_magico.gd y el servidor leen esto). parte_poder: % de su poder que se suma al golpe. cadencia: cuántas veces más lento pega que los demás. inmune_s: segundos en que ningún golpe básico vuelve a congelar, paralizar, aturdir, petrificar ni enredar al mismo objetivo. clases: por elemento (el de la última habilidad usada), el estado que puede dejar, su probabilidad en % (prob), cuánto dura (s) y, si hace daño, cuánto quita en total en % del golpe (valor). tierra cuenta como naturaleza y hielo como agua.",
    "parte_poder": 40,
    "cadencia": 1.3,
    "inmune_s": 6,
@@ -66,14 +66,14 @@
     },
     "Chamán sanador": {
      "naturaleza": {
-      "estado": "aturdido",
-      "prob": 8,
-      "s": 0.7
+      "estado": "enredado",
+      "prob": 10,
+      "s": 1.2
      },
      "agua": {
-      "estado": "aturdido",
-      "prob": 8,
-      "s": 0.7
+      "estado": "enredado",
+      "prob": 10,
+      "s": 1.2
      }
     }
    }

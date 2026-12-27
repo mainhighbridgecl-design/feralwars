@@ -36,7 +36,7 @@ def valores(raza, nivel, puntos, equipo):
             'poder': poder,
             'ataque_max': red((55 + golpe + 2 * nv) * (1 + da('ataque') / 100)),
             'reduccion_golpes': min(.75, d / (d + 100)), 'reduccion_habilidades': min(.75, r / (r + 100)),
-            'velocidad': min(1.6, (1 + .01 * s['agilidad']) * (1 + da('movimiento') / 100)), 'velocidad_ataque': min(1.8, 1 + .02 * s['agilidad']),
+            'velocidad': min(1.6, (1 + .01 * s['agilidad']) * (1 + da('movimiento') / 100)), 'velocidad_ataque': min(1.8, 1 + .02 * s['agilidad'] + .005 * s['destreza']),
             'prob_critico': min(.6, .05 + .02 * s['suerte'] + da('critico') / 100), 'resiste_estados': da('estados') / 100,
             'danio_critico': 1.5 + .02 * s['suerte'], 'critico_ignora': max(0, min(.3, .01 * s['suerte'])),
             'resiste_critico': max(0, min(.15, .005 * s['suerte'])), 'precision': max(0, .005 * s['destreza'])}

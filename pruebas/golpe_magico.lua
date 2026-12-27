@@ -17,6 +17,8 @@ package.loaded.nakama = {
   storage_delete = function() end, users_get_username = function() return {} end, users_get_id = function() return {} end,
 }
 package.path = "servidor/modulos/?.lua;" .. package.path
+local azar = 0.999                            -- lo que sale en cada tirada: 0,999 = nadie resiste ni saca crítico
+math.random = function(a, b) if a == nil then return azar end return b and a or 1 end
 local game = require("gatos_vs_perros")
 local TABLA = catalogos["datos/habilidades.json"].reglas.golpe_magico
 local TICKS, OP_MOVER, OP_ESTADO_PVP = 10, 1, 18
@@ -85,6 +87,17 @@ ok(llegaron("aturdido") == 0 and llegaron("petrificado") == 0, "cada clase, solo
 pasan(1, { manda("clerigo", OP_ESTADO_PVP, { objetivo = "rival", tipo = "aturdido", s = 9, v = 0, b = true }) })
 local k, d = llegaron("aturdido")
 ok(k == 1 and math.abs(d.s - TABLA.clases["Clérigo"].luz.s) < 1e-6 and d.b == true, "pasada la espera entra, y con lo que dura en la tabla")
+
+-- Vitalidad: puede resistirlo (se avisa y no queda la espera), y la siguiente vez le entra
+pasan(math.floor((s + espera) * TICKS) + 5, {})
+enviados, azar = {}, 0
+pasan(1, { manda("clerigo", OP_ESTADO_PVP, { objetivo = "rival", tipo = "aturdido", s = 0.7, v = 0, b = true }) })
+k, d = llegaron("aturdido")
+ok(k == 1 and d.r == true and d.s == nil, "lo resiste con su Vitalidad y el servidor lo avisa")
+enviados, azar = {}, 0.999
+pasan(1, { manda("clerigo", OP_ESTADO_PVP, { objetivo = "rival", tipo = "aturdido", s = 0.7, v = 0, b = true }) })
+k, d = llegaron("aturdido")
+ok(k == 1 and not d.r, "resistirlo no deja inmune")
 
 -- el elemento del golpe lo ven los demás; uno inventado, no
 pasan(1, { manda("mago", OP_MOVER, { x = mago.x, y = mago.y, z = mago.z, a = 0, ma = "electrico" }) })

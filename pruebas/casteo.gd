@@ -18,10 +18,13 @@ func _ready() -> void:
 	var de := func(s: String) -> int: return p.stat_raza(s)
 	assert(is_equal_approx(v0["danio_critico"], 1.5 + 0.02 * de.call("suerte")) and is_equal_approx(v0["critico_ignora"], 0.01 * de.call("suerte")) and v0["evasion"] == 0.0)
 	p.stats["destreza"] = 10
-	assert(is_equal_approx(p.valores()["velocidad_casteo"], 1.2) and is_equal_approx(p.tiempo_casteo(1.5), 1.25))
+	# Destreza (como en el Ragnarok): 1,25% menos de casteo por punto, y la cuarta parte de la Agilidad en velocidad de ataque
+	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5 * 0.875) and is_equal_approx(p.valores()["velocidad_ataque"], 1.05))
 	assert(is_equal_approx(p.valores()["precision"], 0.05))
-	p.stats["destreza"] = 60
-	assert(is_equal_approx(p.valores()["velocidad_casteo"], 1.8))
+	p.stats["destreza"] = 80
+	assert(p.tiempo_casteo(1.5) == 0.0)                        # con 80 sale al instante
+	p.stats["destreza"] = 200
+	assert(p.tiempo_casteo(1.5) == 0.0)
 	p.stats["destreza"] = 0
 	p.stats["agilidad"] = 10
 	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5))          # la Agilidad ya no acorta el casteo
@@ -34,15 +37,23 @@ func _ready() -> void:
 	var su: int = 20 + de.call("suerte")
 	assert(is_equal_approx(v["prob_critico"], 0.05 + 0.02 * su) and is_equal_approx(v["danio_critico"], 1.5 + 0.02 * su))
 	assert(is_equal_approx(v["critico_ignora"], 0.01 * su) and is_equal_approx(v["critico_robo"], 0.005 * su) and is_equal_approx(v["resiste_critico"], 0.005 * su))
+	# Suerte: esquive perfecto, evita críticos y un poco menos de cualquier estado
+	assert(is_equal_approx(v["esquive_perfecto"], 0.002 * su) and is_equal_approx(v["evita_critico"], 0.01 * su))
+	assert(is_equal_approx(p.prob_resistir("cegado"), 0.005 * de.call("inteligencia") + 0.002 * su) and p.prob_resistir("empujado") == 0.0)
 	p.stats["suerte"] = 0
 	p.stats["vitalidad"] = 10
 	v = p.valores()
 	assert(v["vida_max"] == v0["vida_max"] + 400 and v["reduccion_golpes"] > v0["reduccion_golpes"])
 	assert(is_equal_approx(p.mult_estado("aturdido"), 0.9 - 0.01 * de.call("vitalidad")) and is_equal_approx(p.mult_estado("cegado"), 1.0 - 0.01 * de.call("inteligencia")))
+	var vi: int = 10 + de.call("vitalidad")
+	assert(is_equal_approx(v["regen_vida"], 0.1 * vi) and is_equal_approx(p.prob_resistir("aturdido"), 0.005 * vi + 0.002 * de.call("suerte")))
+	p.stats["vitalidad"] = 200
+	assert(is_equal_approx(p.prob_resistir("aturdido"), 0.3))   # tope
 	p.stats["vitalidad"] = 0
 	p.stats["inteligencia"] = 10
 	v = p.valores()
 	assert(v["poder"] == v0["poder"] + 60 and v["mana_max"] >= v0["mana_max"] + 150)
+	assert(is_equal_approx(v["regen_mana"], 0.05 * (10 + int(de.call("inteligencia")))))
 	assert(v["reduccion_habilidades"] > v0["reduccion_habilidades"] and is_equal_approx(p.mult_estado("cegado"), 0.9 - 0.01 * de.call("inteligencia")))
 	p.stats["inteligencia"] = 0
 	# Fuerza: ataque cuerpo a cuerpo; con un arma de magia (bastón de la Esfinge) el golpe suma una parte de su poder
@@ -147,10 +158,10 @@ func _ready() -> void:
 	# 1) la instantánea sale altiro
 	lz.lanzar_slot(3)
 	assert(not lz.casteando() and lanzadas == ["esfinge__dardo_de_fuego"])
-	# 2) Lluvia de meteoros: 1,5 s con 10 de Destreza -> 1,25 s; no gasta maná hasta soltarla
+	# 2) Lluvia de meteoros: 1,5 s con 10 de Destreza -> 1,31 s; no gasta maná hasta soltarla
 	var mana_antes: float = lz.mana
 	assert(lz.lanzar_slot(0))
-	assert(lz.casteando() and is_equal_approx(empezadas[-1][1], 1.25))
+	assert(lz.casteando() and is_equal_approx(empezadas[-1][1], 1.5 * 0.875))
 	assert(lz.mana == mana_antes)
 	assert(not lz.lanzar_slot(2))   # otra habilidad mientras carga: no
 	while float(lz.casteo_estado()[0]) > 0.6:

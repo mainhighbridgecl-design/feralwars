@@ -86,8 +86,24 @@ const RESISTE_ESTADO_TOPE := 0.3
 const MINIMO_POR_DESTREZA := 1
 ## Casteo (habilidades con "casteo" en su mecánica, las de los magos): cada punto de Destreza castea 2% más rápido,
 ## con tope ×1,8 (40 puntos): un casteo nunca baja del 55% de su tiempo.
-const CASTEO_POR_DESTREZA := 0.02
-const CASTEO_TOPE := 1.8
+const CASTEO_POR_DESTREZA := 0.0125
+## Destreza: también un poco de velocidad de ataque, la cuarta parte de lo que da la Agilidad (Ragnarok).
+const ATAQUE_RAPIDO_POR_DESTREZA := 0.005
+## Vitalidad e Inteligencia: recuperan vida y maná por segundo (en combate, la mitad: jugador3d.regenera_vida, lanzador.regen_mana).
+const REGEN_VIDA_POR_VITALIDAD := 0.1
+const REGEN_MANA_POR_INTELIGENCIA := 0.05
+## Probabilidad de no caer en un estado (aparte de que duren menos): Vitalidad los físicos, Inteligencia los mentales, Suerte un poco de todos.
+## Los empujones, derribos y demás golpes que lo mueven no: esos solo duran menos.
+const RESISTIR_POR_PUNTO := 0.005
+const RESISTIR_POR_SUERTE := 0.002
+const RESISTIR_TOPE := 0.3
+const RESISTIBLES_FISICOS := ["aturdido", "paralizado", "congelado", "enredado", "veneno", "quemado"]
+const RESISTIBLES_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "debilitado", "eclipsado"]
+## Suerte: esquive perfecto (la precisión del otro no lo baja) y críticos de otro jugador que te entran como golpe normal.
+const ESQUIVE_PERFECTO_POR_SUERTE := 0.002
+const ESQUIVE_PERFECTO_TOPE := 0.1
+const EVITA_CRITICO_POR_SUERTE := 0.01
+const EVITA_CRITICO_TOPE := 0.3
 ## Suerte: cada punto da +2% de probabilidad de crítico (tope 60%), +2% de daño crítico (sobre el ×1,5 de base), y los
 ## críticos ignoran 1% de la defensa o resistencia del otro jugador (tope 30%; los monstruos no tienen defensa) y te
 ## curan 0,5% del daño que hacen (tope 15%). Además los críticos que te dan otros jugadores te hacen 0,5% menos por
@@ -104,14 +120,14 @@ const SUBE_CAMINANDO := 1.0          # bloques que se suben sin saltar
 const TEXTO_STAT := {
 	"fuerza": "+5 de ataque cuerpo a cuerpo",
 	"agilidad": "+2% de velocidad de ataque, +0,5% de evasión, +1% de movimiento y saltas más alto",
-	"vitalidad": "+40 de vida, más defensa y 1% menos de aturdido, veneno y otros estados físicos",
-	"inteligencia": "+15 de maná, más resistencia y 1% menos de estados mentales",
-	"destreza": "+5 de ataque a distancia, +1 de ataque mínimo, +0,5% de precisión y casteo 2% más rápido",
-	"suerte": "+2% de crítico y +2% de daño crítico; tus críticos ignoran 1% de defensa, curan 0,5% y resistes críticos",
+	"vitalidad": "+40 de vida, +0,1 de vida por segundo, más defensa y resistes mejor aturdido, veneno y otros estados físicos",
+	"inteligencia": "+15 de maná, +0,05 de maná por segundo, más resistencia y resistes mejor los estados mentales",
+	"destreza": "+5 de ataque a distancia, +1 de ataque mínimo, casteo 1,25% más corto, +0,5% de velocidad de ataque y de precisión",
+	"suerte": "+2% de crítico y de su daño, +0,2% de esquive perfecto; tus críticos ignoran 1% de defensa y curan 0,5%; te hacen menos críticos",
 }
 const TEXTO_STAT_MAGIA := {         # clases de magia: el golpe con bastón, tótem o báculo lleva una parte de su poder
-	"inteligencia": "+{golpe} de ataque con tu arma, +15 de maná, más resistencia y 1% menos de estados mentales",
-	"destreza": "+1 de ataque mínimo, +0,5% de precisión y casteo 2% más rápido",
+	"inteligencia": "+{golpe} de ataque con tu arma, +15 de maná, +0,05 de maná por segundo, y resistes mejor la magia y los estados mentales",
+	"destreza": "casteo 1,25% más corto, +0,5% de velocidad de ataque y de precisión, +1 de ataque mínimo",
 }
 
 static var _datos := {}             # habilidades.json, se lee una vez
@@ -299,7 +315,7 @@ func valores() -> Dictionary:
 		"reduccion_golpes": minf(0.75, 1.0 - (1.0 - float(d) / float(d + 100)) * (1.0 - b["defensa"] / 100.0)),  # tope 75%
 		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
 		"velocidad": minf(1.6, vel * (1.0 + (b["velocidad"] + b["movimiento"] + ec["velocidad"]) / 100.0)),   # movimiento (tope +60%)
-		"velocidad_ataque": minf(1.8, (1.0 + 0.02 * ag) * (1.0 + b["velocidad"] / 200.0) * (1.0 + ec["vel_ataque"] / 100.0)),   # rapidez del ataque básico (tope +80%)
+		"velocidad_ataque": minf(1.8, (1.0 + 0.02 * ag + ATAQUE_RAPIDO_POR_DESTREZA * de) * (1.0 + b["velocidad"] / 200.0) * (1.0 + ec["vel_ataque"] / 100.0)),   # rapidez del ataque básico (tope +80%)
 		"salto": float(SALTO_RAZA.get(raza, 2.4)) + SALTO_POR_AGILIDAD * ag + salto_pasivas() + ec["salto"],   # bloques que alcanza a subir de un salto
 		"sube_caminando": SUBE_CAMINANDO,
 		"evasion": clampf(EVASION_POR_AGILIDAD * ag, 0.0, EVASION_TOPE),                # golpes físicos que esquivas
@@ -307,7 +323,13 @@ func valores() -> Dictionary:
 		"resiste_fisicos": clampf(RESISTE_ESTADO_POR_PUNTO * vi, 0.0, RESISTE_ESTADO_TOPE),  # estados físicos más cortos
 		"resiste_mentales": clampf(RESISTE_ESTADO_POR_PUNTO * it, 0.0, RESISTE_ESTADO_TOPE), # estados mentales más cortos
 		"resiste_estados": b["estados"] / 100.0,                                        # Pelaje de seda: todos los malos más cortos
-		"velocidad_casteo": minf(CASTEO_TOPE, 1.0 + CASTEO_POR_DESTREZA * de),   # rapidez de las cargas (tope ×1,8)
+		"casteo": maxf(0.0, 1.0 - CASTEO_POR_DESTREZA * de),   # lo que tardan las cargas: 1 = lo normal, 0 = instantáneas (80 puntos)
+		"regen_vida": maxf(0.0, REGEN_VIDA_POR_VITALIDAD * vi),                         # por segundo, además de lo del nivel
+		"regen_mana": maxf(0.0, REGEN_MANA_POR_INTELIGENCIA * it),
+		"resistir_fisicos": clampf(RESISTIR_POR_PUNTO * vi + RESISTIR_POR_SUERTE * su, 0.0, RESISTIR_TOPE),   # probabilidad de no caer
+		"resistir_mentales": clampf(RESISTIR_POR_PUNTO * it + RESISTIR_POR_SUERTE * su, 0.0, RESISTIR_TOPE),
+		"esquive_perfecto": clampf(ESQUIVE_PERFECTO_POR_SUERTE * su, 0.0, ESQUIVE_PERFECTO_TOPE),
+		"evita_critico": clampf(EVITA_CRITICO_POR_SUERTE * su, 0.0, EVITA_CRITICO_TOPE),  # PvP (lo tira el servidor)
 		"prob_critico": minf(0.6, 0.05 + 0.02 * su + b["critico"] / 100.0),         # tope 60%
 		"danio_critico": (1.5 + CRITICO_DANIO_POR_PUNTO * su) * (1.0 + ec["critico_danio"] / 100.0),
 		"critico_ignora": clampf(CRITICO_IGNORA_POR_PUNTO * su, 0.0, CRITICO_IGNORA_TOPE),  # 0..0,3 de la reducción del otro (PvP)
@@ -348,7 +370,16 @@ func mult_estado(tipo: String) -> float:
 func tiempo_casteo(casteo: float) -> float:
 	if casteo <= 0.0:
 		return 0.0
-	return casteo / float(valores()["velocidad_casteo"])
+	return casteo * float(valores()["casteo"])
+
+
+## Probabilidad de resistir del todo un estado (0..0,3): la tira jugador3d.gd con los de los monstruos y el servidor con los de otro jugador.
+func prob_resistir(tipo: String) -> float:
+	if tipo in RESISTIBLES_FISICOS:
+		return float(valores()["resistir_fisicos"])
+	if tipo in RESISTIBLES_MENTALES:
+		return float(valores()["resistir_mentales"])
+	return 0.0
 
 
 ## Pasivas que suben stats siempre (la de raza y las equipadas en los slots hexagonales), en %:

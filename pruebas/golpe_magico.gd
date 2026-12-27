@@ -122,7 +122,8 @@ func _comprobar() -> void:
 			var est := Estados.si_hay(m)
 			ok(is_equal_approx(float(est.activos[str(d["estado"])]["dur"]), float(d["s"])), "dura %.1f s" % float(d["s"]))
 			if str(d["estado"]) in Estados.CONTROL:
-				ok(not est.puede_mover() and not est.puede_atacar(), "no se mueve ni ataca")
+				var enreda := str(d["estado"]) == "enredado"            # las raíces solo sujetan los pies
+				ok(not est.puede_mover() and est.puede_atacar() == enreda, "no se mueve, pero ataca" if enreda else "no se mueve ni ataca")
 				est.activos.clear()
 				GolpeMagico.tras_golpe(a, m, 200, e, p.clase())
 				ok(est.activos.is_empty(), "el siguiente golpe no lo encadena")

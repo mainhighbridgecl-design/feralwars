@@ -161,6 +161,12 @@ func _estado_puesto(d: Dictionary) -> void:
 	var desde := Vector3(float(d.get("x", nodo.global_position.x)), nodo.global_position.y, float(d.get("z", nodo.global_position.z)))
 	if quien != null and is_instance_valid(quien):
 		desde = quien.global_position
+	if d.get("r") == true:                              # lo resistió (sus stats, lo decide el servidor)
+		var e := Estados.de(nodo)
+		if d.get("b") == true:
+			e.sin_golpe_hasta = 0.0
+		e.resistido(tipo)
+		return
 	Estados.desde_red = true
 	if tipo == "revelar":
 		Estados.de(nodo)._revelar()
