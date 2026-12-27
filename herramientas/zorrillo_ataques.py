@@ -13,6 +13,12 @@ from zorrillo_fx import *
 from comando_ataques import rec, toque, SUELTO, AIRE, BOCARRIBA, BOCABAJO, vuela, une_k
 
 ATQ, IMP = {}, {}
+# dónde cae cada cosa, en medidas del modelo. En el juego el rival no está ensayado: la ráfaga parte por donde está y barre a los lados, y el cinturón
+# deja un hueco al medio (zorrillo_tecnicas.py lee de acá los lugares para que el golpe caiga donde se ve)
+RAFAGA_X = (0, .42, -.42, 0, -.42, .42) if JUEGO else (1.05, .62, .22, -.30, -.60, -1.05)
+_hex = lambda D, r=1.64: tuple((round(r*math.sin(a), 3), round(D - r*math.cos(a), 3)) for a in (math.radians(q) for q in (300, 60, 240, 0, 120, 180)))
+CINTURON = _hex(2.8) if JUEGO else ((-.92, 2.25), (.92, 2.18), (-.98, 3.32), (0, 1.78), (.96, 3.30), (0, 3.80))
+ATERRIZA = 0.0 if JUEGO else -1.95          # cuánto se corre el salto cohete en el clip: en el juego lo lleva zorrillo_granadero.gd
 def atq(nombre, T, golpes=(), hay=((0, 3.0, 180),)):
     def dec(f): ATQ[nombre] = (T, f, hay); IMP[nombre] = tuple(golpes); return f
     return dec
@@ -81,7 +87,7 @@ def _(IM):
 @atq('Chispazo', 4.4, (1.55, 1.80, 2.72))
 def _(IM):
     a, h, c = IM; D = 2.6; T1 = Tiro('FxAji', a, h, (0, .60, D - .35), .06, gira=(900, 0, 0), tam=1.2)
-    mecha = lambda t, C: {} if not .38 < t < a else {'FxEstrella5': dict(p=C[0].espacio('Arma')[1](C[0].m.arma['boca'] + V(0, .03, .02)), g=(0, -50, t*500), s=.30 + .12*math.sin(t*50))}
+    mecha = lambda t, C: {} if not .38 < t < a else {'FxEstrella5': dict(p=C[0].espacio('Arma')[1](C[0].m.arma['boca'] + V(0, .03, .02)), g=(0, GY, t*500), s=.30 + .12*math.sin(t*50))}
     K = une_k([(0, dict(c='astuto', comis=(.8, .2))), (.30, dict(arma=arm(0, .02, 0, -4), cab=(4, -8, 0))), (.46, dict(c='alerta', mira=(4, -12))), (1.0, dict(c='furia', comis=(.9, .9), cad=(0, -.05, 0), mira=(0, 0), cab=(-1, -3, 0))), (1.35, dict(boca=12))], tiro(a, 1, 1.1), [(a + .10, dict(boca=0, c='concentra'))], [(h, dict(c='susto', boca=16)), (h + .10, dict(cad=(0, -.05, -.10), pec=(-14, 0, 0), cab=(-14, 0, 0), viento=1.0, arma=arm(0, .10, -.03, -20)), 'd', .10), (h + .5, dict(viento=0, cad=(0, -.028, 0), pec=(6, 0, 0), cab=(-1, -3, 0), arma=APUNTA, boca=0, c='sorpresa'), 's', .3), (2.9, dict(c='feliz', comis=(1, 1), boca=10)), (4.2, dict(boca=0, c='astuto', comis=(.5, .5)))],
               meche((.34, dict(mbD=(70, 80), mcab=(14, 0, 0))), (.60, dict(mbD=(30, 90))), (1.3, dict(mbD=(70, 80))), *ESCONDE(1.5), *BIEN(2.5), *SALTITO(2.8, 4)))
     R = une_k([(0, dict(TOSE, c='mareo'))], tos(.05, 1.0), [(1.05, dict(c='duda', cab=(-6, 0, 0))), (1.40, dict(c='susto', cab=(0, 0, 0)))], vuela(h + .02, 0, 1.05, .62, c - h - .02, gx=-90, gz=20))
@@ -118,14 +124,14 @@ def _(IM):
 # ============================================================================== 7. ráfaga del tambor: seis tiros y se queda sin nada
 @atq('Rafaga_del_tambor', 5.6, (.80, .97, 1.14, 1.31, 1.48, 1.65, 1.60, 2.10, 2.36))
 def _(IM):
-    S = IM[:6]; hh, c1, c2 = IM[6:]; D = 3.0; X_ = (1.05, .62, .22, -.30, -.60, -1.05); TT = [Tiro(f'FxNar{i}', s, s + .24, (X_[i], .62 if i == 3 else .10, D - .25 if i == 3 else D + .1), .03, gira=(0, 0, 700)) for i, s in enumerate(S)]; gy = [math.degrees(math.atan2(x, D)) for x in X_]
+    S = IM[:6]; hh, c1, c2 = IM[6:]; D = 3.0; X_ = RAFAGA_X; TT = [Tiro(f'FxNar{i}', s, s + .24, (X_[i], .62 if i == 3 else .10, D - .25 if i == 3 else D + .1), .03, gira=(0, 0, 700)) for i, s in enumerate(S)]; gy = [math.degrees(math.atan2(x, D)) for x in X_]
     K = [(0, dict(c='enojo')), (.30, dict(c='furia', cad=(0, -.075, 0), pD=pie(.170, -.150, 52), pI=pie(-.140, .160, 0), arma=arm(gy=gy[0]), cola=(.45, 0, 0)), 's', .26)]
     for i, s in enumerate(S): K += [(s - .01, dict(arma=arm(gy=gy[i]), gir=(0, gy[i]*.5, 0)), 's', .11), (s + .035, dict(arma=arm(0, .012, -.055, -8, gy[i]), cad=(0, -.080, -.030), pec=(1, 0, 0)), 'd', .04), (s + .10, dict(tam=60*(i + 1), cad=(0, -.072, 0), pec=(6, 0, 0)))]
     K = une_k(K, [(.72, dict(tam=0)), (.70, dict(boca=18, grun=1)), (1.80, dict(boca=0))], [(1.90, dict(arma=APUNTA, gir=(0, 0, 0), c='concentra', cola=(0, 0, 0)), 's', .2), (c1, dict(arma=arm(0, -.004, 0, 3))), (c1 + .08, dict(arma=APUNTA)), (c1 + .14, dict(c='sorpresa')), (c2, dict(arma=arm(0, -.004, 0, 3))), (c2 + .08, dict(arma=APUNTA)), (c2 + .16, dict(c='susto', ore=((40, 0), (40, 0)))), (2.75, dict(arma=lugar('Pecho', (.040, .530, .300), (8, -78, 0)), cab=(26, 6, 0), tw=10, mD=mano((0, -.036*L.A_, -.014*L.A_), 'Arma', (-.10, -.22, 1), (-1, 0, .05), 'agarra', codo=(.9, -.55, -.5)), mI=mano((-.02, .080, .118), 'Arma', (.4, -.8, .2), (.6, -.5, 0), 'pinza', codo=(-1, -.3, .1))), 's', .28), (2.8, dict(c='miedo', mira=(0, -14)))],
               *[[(2.95 + .30*i, dict(mI=mano((-.02, .135, .118), 'Arma', (.4, -.8, .2), (.6, -.5, 0), 'pinza', codo=(-1, -.2, .1))), 's', .12), (3.09 + .30*i, dict(mI=mano((-.02, .080, .118), 'Arma', (.4, -.8, .2), (.6, -.5, 0), 'pinza', codo=(-1, -.3, .1)), tam=360 + 60*(i + 1)), 's', .12)] for i in range(6)], [(3.5, dict(mira=(0, 10))), (3.7, dict(mira=(0, -14))), (4.2, dict(mira=(0, 10))), (4.4, dict(mira=(0, -14)))], [(5.10, dict(arma=APUNTA, mI=FORE, tw=46, cab=(-1, -3, 0), c='enojo', mira=(0, 0), ore=((0, 0), (0, 0)), pD=L.GUARDIA['pD'], pI=L.GUARDIA['pI'], cad=(0, -.028, 0)), 's', .24)],
               meche((2.55, dict(mbD=(140, 0), mbI=(140, 0), mant=1)), *[q for i in range(6) for q in ((2.92 + .30*i, dict(me=(.10, 24, 0, 0), mbD=(20, 120), mbI=(20, 120)), 'd', .12), (3.06 + .30*i, dict(me=(0, 0, 0, 0), mbD=(140, 0), mbI=(140, 0)), 'a', .12))], *BIEN(4.9)))
     R = une_k([(0, dict(c='bravo')), (.55, dict(c='susto')), (.95, dict(rec(-.55, 0, 60), cad=(0, -.07, 0)), 's', .30), (1.20, dict(rec(-.10, .02, 74)), 's', .24), (1.48, dict(rec(.26, .02, 70)), 's', .24)], [(hh, dict(c='ay')), (hh + .28, dict(rec(.50, -.22, 30), cad=(0, -.10, 0)), 'd', .22), (2.2, dict(c='duda', cad=(0, -.035, 0))), (2.7, dict(c='bravo'))], *[[(3.05 + .36*i, dict(rec(.50 - .12*i, -.22 + .36*(i + 1), 20 - 4*i), cad=(0, -.03, 0)), 's', .30)] for i in range(5)], [(4.7, dict(mD=mano((.18, .98, -.02), 'raiz', (0, 1, .1), (-1, 0, 0), 'puno'), tw=-10), 's', .26), (5.2, dict(c='duda'))])
-    return dict(D=D, K=K, R=[R], hit=[[toque(hh, (-20, 0, 14), (-10, 0, 6))]], fx=lambda t, C: une(*[marca(0, t, .25, S[0], (0, D), 0.01)], *[f(t, C) for f in TT], *[fogon(i, t, s, C, .7) for i, s in enumerate(S)], *[estalla(i + 3, t, s + .24, (X_[i], .62 if i == 3 else .16, D - .25 if i == 3 else D + .1), .62) for i, s in enumerate(S)], palabra_('FxPum', t, hh + .02, (-.35, 1.50, D), .9), palabra_('FxClic', t, c1, (.12, .98, .55), 1.0, .22), palabra_('FxClic', t, c2, (.12, .98, .55), 1.15, .30), palabra_('FxAlerta2', t, c2 + .18, (0, 1.72, .05), 1.0, .5), sudor(t, 2.7, 3.6, 'I'), sudor(t, 3.7, 4.6, 'I')))
+    return dict(D=D, K=K, R=[R], hit=[[toque(hh, (-20, 0, 14), (-10, 0, 6))]], fx=lambda t, C: une(*[marca(0, t, .25, S[0], (0, D), 0.01)], *[f(t, C) for f in TT], *[fogon(i, t, s, C, .7) for i, s in enumerate(S)], *[estalla(i + 3, t, s + .24, (X_[i], .62 if i == 3 else .16, D - .25 if i == 3 else D + .1), .62) for i, s in enumerate(S)], {} if JUEGO else palabra_('FxPum', t, hh + .02, (-.35, 1.50, D), .9), palabra_('FxClic', t, c1, (.12, .98, .55), 1.0, .22), palabra_('FxClic', t, c2, (.12, .98, .55), 1.15, .30), palabra_('FxAlerta2', t, c2 + .18, (0, 1.72, .05), 1.0, .5), sudor(t, 2.7, 3.6, 'I'), sudor(t, 3.7, 4.6, 'I')))
 
 # ------------------------------------------------------------------------------ armar
 def _cintas(est, t):

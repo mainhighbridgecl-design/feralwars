@@ -162,12 +162,13 @@ TECNICOS = {"sapo": "sapo_ninja", "lince_salvaje": "lince_comando", "jabali_brav
 # Los que no estaban: id, zona. En el mapa van solo donde dice SUELTOS (campamentos.py).
 TECNICOS_NUEVOS = [("halcon_piloto", "bosque"),                                    # el compañero de aire del lince, en su campamento
                    ("bisonte_blindado", "bosque"),                                 # el tanque de ese mismo pelotón
+                   ("zorrillo_granadero", "bosque"),                               # y el artillero
                    ("hiena_punk", "fort"),                                         # vive en las dos fortalezas, lejos de la Hiena Carroñera
                    ("tigre_muay_thai", "c_selva")]                                 # Ocho: en dos claros de la Selva Esmeralda
 
 
 def ficha_tecnica(cual):
-    """La ficha de su tabla. Las dos hienas y el Jabalí Rockero tienen la suya aparte (herramientas/punk_tecnicas.py, carronera_tecnicas.py y rockero_tecnicas.py)."""
+    """La ficha de su tabla. Las dos hienas, el Jabalí Rockero y el Zorrillo Granadero, entre otros, tienen la suya aparte (herramientas/punk_tecnicas.py, carronera_tecnicas.py...)."""
     propia = os.path.join(RAIZ, "juego", "datos", "ataques_%s.json" % cual)
     with open(propia if os.path.exists(propia) else os.path.join(RAIZ, "juego", "datos", "ataques_monstruos.json"), encoding="utf-8") as f:
         return json.load(f)[cual]["ficha"]

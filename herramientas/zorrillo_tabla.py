@@ -1,4 +1,4 @@
-"""Tabla de ataques del Zorrillo Granadero. TODOS LOS NÚMEROS SON UNA PROPUESTA: el equilibrio lo decide wAr.
+"""Tabla de ataques del Zorrillo Granadero, como los juega. Para cambiar el equilibrio se tocan estos números y se corre zorrillo_juego.py tabla.
 
 La idea: pelea de lejos y el color de cada granada dice qué estado pone, así el jugador aprende a leerlo.
 Reglas que siguen todos:
@@ -12,7 +12,7 @@ danio, extra: veces su ATQ. extra = lo que hace el estado en total (veneno, fueg
 alcance, radio: bloques. aviso, dura, espera, zona, abre: segundos. zona = cuánto queda el charco, la nube o la mina.
 
     python3 herramientas/zorrillo_tabla.py      muestra la tabla y revisa sus reglas
-    python3 herramientas/zorrillo_tecnicas.py   la pasa al formato con que pelean los monstruos (criatura_tecnica.gd)
+    python3 herramientas/zorrillo_juego.py tabla   la pasa al formato con que pelean los monstruos (zorrillo_granadero.gd)
 """
 
 VELOCIDAD, REACCION, DESCANSO, TOPE = 3.0, .47, 3.0, 2.0          # los mismos de ataques_monstruos.py y estados.gd
@@ -39,9 +39,9 @@ ATAQUES = [
     A('El_calcetin', 'El calcetín', .2, 8, .8, 1.3, 14, [e('debilitado', 4, 30)], 'deja que caiga al piso', 'Pegas menos mientras lo tengas encima.'),
     A('Culatazo', 'Culatazo', .8, 1.6, .8, .8, 7, [e('aturdido', .6)], 'retrocede cuando lo levanta', 'De cerca también muerde.'),
     A('Coletazo', 'Coletazo', .5, 2.2, 2.2, 1.25, 8, [e('empujado', 0, 2)], 'sal del círculo o salta', 'Para cuando lo rodean varios.'),
-    A('Salto_cohete', 'Salto cohete', .3, 1.2, 1.2, .9, 12, [e('cegado', 1, 30)], 'sepárate cuando apunta al piso', 'Se escapa 5 bloques hacia atrás.', abre=.6),
+    A('Salto_cohete', 'Salto cohete', .3, 1.25, 1.25, .9, 12, [e('cegado', 1, 30)], 'sepárate cuando apunta al piso', 'Se escapa 5 bloques hacia atrás.', abre=.6),
     A('Trinchera', 'Trinchera', 0, 0, 0, 1.0, 20, [], 'rodéalo: solo se cubre por delante', 'Recibe 60 % menos por delante durante 5 s.', zona=5),
-    A('Cola_en_alto', 'Cola en alto', .6, 8, 2.8, 2.2, 25, [e('veneno', 4), e('cegado', 3, 50), e('aterrorizado', .8)], 'corre a su espalda; tres golpes lo tumban', 'El último aviso de un zorrillo. Asusta solo a 3 bloques.', extra=1.0, vida=.5, abre=2.0),
+    A('Cola_en_alto', 'Cola en alto', .6, 6, 2.8, 2.2, 25, [e('veneno', 4), e('cegado', 3, 50), e('aterrorizado', .8)], 'corre a su espalda; tres golpes lo tumban', 'El último aviso de un zorrillo. Asusta solo a 3 bloques.', extra=1.0, vida=.5, abre=2.0),
     A('Todo_el_cinturon', 'Todo el cinturón', .7, 10, 1.5, 1.6, 40, [e('veneno', 3), e('cegado', 2, 40), e('frenado', 2, 45), e('quemado', 2)], 'elige bien el hueco: cada color pone lo suyo', 'Tira las seis granadas a la vez y se queda sin nada.', extra=.4, golpes=6, vida=.3, abre=3.0)]
 DE = {a['clip']: a for a in ATAQUES}
 
