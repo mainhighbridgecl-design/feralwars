@@ -62,20 +62,15 @@ Medido en el Maine Coon: 3,5 milésimas de segundo al armar uno, y entre 50 y 80
 ## Sumar otra raza
 
 1. Escribir `arte3d/vivos/<bando>_<raza>/` con `modelo.glb`, `datos.json`, `efectos.glb` y `retrato.png`.
-2. En `personaje_vivo.gd`, sumarla a `RAZAS` y a `portes`. Ese número es un multiplicador: el alto que se quiere dividido por el alto con que se modeló. Para el alto, ver [razas/otras-razas.md](razas/otras-razas.md).
-3. Sus habilidades, en un archivo propio copiado de `recetas_leon.gd`, y llamarlo desde `recetas.gd` y `lanzador.gd`, donde hoy se pregunta solo por `RecetasLeon`.
-4. Su prueba, copiada de `pruebas/maine_coon.gd`.
+2. En `personaje_vivo.gd`, sumarla a `RAZAS`, a `portes` y a `apagadas` (en esa lista se queda hasta que la aprueben: mientras tanto sale de vóxeles). Ese número es un multiplicador: el alto que se quiere dividido por el alto con que se modeló. Para el alto, ver [razas/otras-razas.md](razas/otras-razas.md).
+3. Lo que es solo suyo, en su entrada de `PROPIO`: alto, gracias, habilidades, estelas, qué gestos llevan el arma clavada (`clavado`), piernas, sonidos (`suena`) y por dónde da la vuelta el arma (`rodea`). Lo que no se escriba ahí queda como en el Maine Coon.
+4. Sus habilidades, en un archivo propio copiado de `recetas_montana.gd` (o de `recetas_leon.gd`), y sumarlo en `recetas.gd`, en `con_esqueleto()`.
+5. Su prueba: una escena como `pruebas/mastin_tibetano.tscn`, que usa el código de `pruebas/maine_coon.gd` con otra raza.
 
-**Lo que hoy está escrito solo para el Maine Coon** en `personaje_vivo.gd`, y que con la segunda raza hay que pasar a una tabla por raza (sin probar todavía; hacerlo sin cambiarle un número a él y correr su prueba al terminar):
+Así entró el Mastín tibetano (28-dic-2026) sin cambiarle un número al Maine Coon. El hueso del arma se llama `Mandoble` en todas y va en la mano `I`: las herramientas y el juego lo buscan con ese nombre, aunque sea una maza.
 
-- `HABILIDADES`, `ESTELAS`, `CON_EFECTOS`, `CON_CARA`, `CLAVADO`, `SUENA` (sus sonidos `mc_…`) y `ALTO`.
-- `PIERNAS`: lleva el nombre de su raíz (`Maine_Coon`), sus faldones y sus nueve tramos de cola.
-- El hueso `Mandoble`, en `_h`, `_tr_hoja` y `_arma_en_la_mano`, y que el arma va en la mano `I`.
-- Las gracias de `_ocio` (se lame, se peina, se estira, el ovillo) y `furia()`.
-- `V_CAMINA` y `V_CORRE`, si su paso es otro.
-
-En Python pasa lo mismo con `PARES` de `choques.py` y las listas `DURO`, `FALDA` y `PELO` de `maine_coon_despeja.py`.
+En Python, lo que comparten las razas se copia aparte y se le cambian las constantes (`copia()` en `mastin_tibetano_copias.py`), en vez de tocar los archivos del Maine Coon: `PARES` de `choques.py` y las listas `DURO`, `FALDA` y `PELO` de `maine_coon_despeja.py`.
 
 ## Prenderlo
 
-Cuando lo aprueben: `static var activo := true` (o `hembras`, para la hembra de una raza de `CON_HEMBRA`) en `personaje_vivo.gd`, correr las pruebas de [pruebas-y-trampas.md](pruebas-y-trampas.md) y subir. Los dos Maine Coon ya están prendidos; en las notas no consta que se hayan probado en un celular ni con el servidor de verdad.
+Cuando lo aprueben: sacar la raza de `static var apagadas` (o `static var hembras := true`, para la hembra de una raza de `CON_HEMBRA`) en `personaje_vivo.gd`, correr las pruebas de [pruebas-y-trampas.md](pruebas-y-trampas.md) y subir. Los dos Maine Coon ya están prendidos; en las notas no consta que se hayan probado en un celular ni con el servidor de verdad.

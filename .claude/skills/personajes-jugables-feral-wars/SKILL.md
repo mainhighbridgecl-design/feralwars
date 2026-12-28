@@ -97,7 +97,8 @@ Mandarle algo a Rober apenas haya algo que mirar (el póster, una lámina, un vi
 | Probarlo, revisarlo antes de subir, un error raro | [pruebas-y-trampas.md](references/pruebas-y-trampas.md) |
 | Quién es el Maine Coon, qué lleva, qué corrigió Rober | [razas/maine-coon.md](references/razas/maine-coon.md) |
 | La hembra: quién es, cómo se hizo sin tocar al macho | [razas/maine-coon-hembra.md](references/razas/maine-coon-hembra.md) |
-| Las otras trece razas | [razas/otras-razas.md](references/razas/otras-razas.md) |
+| El Mastín tibetano: un perro, un arma que lo tapa, ojos de botón, sumar una raza con `PROPIO` | [razas/mastin-tibetano.md](references/razas/mastin-tibetano.md) |
+| Las otras razas | [razas/otras-razas.md](references/razas/otras-razas.md) |
 
 ## Cómo se actualiza
 

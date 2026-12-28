@@ -40,6 +40,7 @@ Medidas en bloques, sin contar el porte (ver «Tamaño» en [al-juego.md](al-jue
 ## La cara
 
 - **Ojo:** casquetes sobre una esfera de radio 0,152 (medidas del modelo). Borde oscuro, iris de tres tonos con forma de almendra (la punta de afuera más alta), pupila de raya, un brillo grande y uno chico del lado contrario. El iris brilla con luz propia.
+- **Ojos de botón,** los preferidos para los perros: negros, redondos, con brillos y sin iris. Cómo se hacen y con qué se expresan, en [razas/mastin-tibetano.md](razas/mastin-tibetano.md).
 - **Párpado de arriba:** una visera maciza que gira. Con el párpado en 0,30, el ceño decide todo: 17 es enojo y −17 es tristeza. En reposo van casi abiertos y con el ceño apenas suelto (−7 y −3, distinto en cada ojo).
 - **Cejas** de mechones, una con un corte por la cicatriz.
 - **Media sonrisa:** una raya que sube más de un lado, y de ese lado el colmillo más largo. Un tubo debajo del labio no se ve.

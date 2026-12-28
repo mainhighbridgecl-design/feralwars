@@ -12,3 +12,22 @@ func _init() -> void:
 	habs = ["golpe_de_escudo", "provocar", "empujon", "coraza_de_montana", "bastion", "mazazo", "temblor", "golpe_sismico", "terremoto", "avalancha",
 			"pelaje_de_nieve", "aullido_helado", "bola_de_nieve", "alud", "guardian_del_himalaya"]
 	emociones = ["Saludo", "Risa", "Orgullo", "Victoria", "Baile", "Carino", "Tristeza", "Enojo", "Se_sacude", "Hueso", "Mirilla", "Se_estira"]
+
+
+## La nieve es su escudo: sin burbuja, y se le va cayendo a medida que se gasta.
+func _propias() -> void:
+	print("la nieve es su escudo:")
+	var v: Vivo = actor.vivo
+	await _quieto(1.0)
+	_lanzar("pelaje_de_nieve")
+	await _espera(1.3)
+	var es := Estados.si_hay(actor)
+	var lleno: float = v._nevado
+	_ok(es != null and es.escudo_queda() > 0.99 and not is_instance_valid(es._escudo_nodo) and lleno > 0.95, "le nieva encima (%.2f) y no lleva burbuja" % lleno)
+	es.absorber(es.escudo_resto * 0.5)
+	await _espera(0.7)
+	_ok(v._nevado < lleno - 0.15 and v._nevado > 0.3, "un golpe le bota un poco (%.2f)" % v._nevado)
+	es.absorber(es.escudo_resto + 5.0)
+	await _espera(1.3)
+	_ok(v._nevado == 0.0 and es.escudo_queda() == 0.0, "cuando se gasta, se le cae toda (%.2f)" % v._nevado)
+	await _espera(4.0)

@@ -353,6 +353,11 @@ func _resbala(v: Vivo, segundos: float) -> float:
 	return pisa[pisa.size() / 2]
 
 
+## Lo que solo hace cierta raza (pruebas/mastin_tibetano.gd).
+func _propias() -> void:
+	pass
+
+
 func _comprobar() -> void:
 	_mirar(Vector3(0, 0.95, 0), 0.5, 0.2, 5.0)
 	await _espera(0.3)
@@ -414,6 +419,8 @@ func _comprobar() -> void:
 		_ok(clip == v._habilidades[h] and v._que < v.GOLPE, "%-20s %-15s y vuelve a %s" % [h, clip, v._clip])
 	await _espera(9.0)
 	_ok((v._furia == null or not v._furia.visible) and v._nevado == 0.0 and get_tree().get_node_count_in_group("astra_pulso") == 0, "se le apaga la furia")
+
+	await _propias()
 
 	print("lo que le hacen:")
 	await _quieto(6.0)

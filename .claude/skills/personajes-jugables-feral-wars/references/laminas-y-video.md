@@ -28,7 +28,8 @@ Cada carpeta tiene su `LEEME.md` con los comandos exactos: `herramientas/maine_c
 - Un cuadro magenta marca dónde empieza cada escena, para cortarla justo.
 - Fotos sueltas antes de filmar (`muestra.sh`): si algo tapa la cara, se ve ahí y no después de media hora.
 - Al rival que tiene que aguantar, subirle `vida` y `vida_max`: con una sola, el marco dice 219 de 190.
-- Lugares que sirven (x, z): 218, 531 la plaza, a la hora 0,15; 543, 275 el prado, a la hora 0,33. En el Pantano Pulga la bruma verde tapa al jugador.
+- Lugares que sirven (x, z): 218, 531 la plaza, a la hora 0,15; 543, 275 el prado, a la hora 0,33; 2146, 156 el pasto de los perros al pie de los Picos del Aullido, a la hora 0,33 con la cámara a 112°; 1250, -616 la meseta nevada del Espinazo del Titán, a la hora 0,17 con la cámara a 268° (al otro lado solo se ven los cerros). En el Pantano Pulga la bruma verde tapa al jugador.
+- Para mostrar una habilidad: `paz` (nadie ataca), `clavados` (los bichos no se mueven de donde los puso `trae`) y `limpia` (se acaba lo que quedaba dando vueltas de la anterior). Y la cámara corrida hacia el blanco, no centrada en él. El Oso forzudo y la Cabra montañista tiran cosas aunque haya paz: lejos.
 - El clima cambia cada cuatro minutos y quemaba las tomas: `peli.gd` lo deja fijo.
 - De espaldas y al sol: que corra hacia donde caen las sombras. A contraluz los colores del pelo se apagan.
 - Rasgos y peluquería: `escenas_rasgos.py`, `monta_rasgos.py` y `lamina_rasgos.py`. `dedo.gd` muestra el dedo que toca los botones de verdad.
