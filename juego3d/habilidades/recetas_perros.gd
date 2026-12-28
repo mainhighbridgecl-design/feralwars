@@ -625,9 +625,20 @@ static func _balazo(ctx: Dictionary, desde: Vector3, hasta: Vector3, rapidez := 
 
 ## Las dos manos del Beagle con las pistolas (a los lados del pecho).
 static func _manos_pistolas(q: Node3D, d: Vector3) -> Array:
+	if _con_esqueleto(q):
+		return [q.vivo.boca("I"), q.vivo.boca("D")]
 	var lado := d.cross(Vector3.UP).normalized() * 0.2
 	var p := _pecho(q, 1.0) + d * 0.55
 	return [p + lado, p - lado]
+
+
+static func _con_esqueleto(q) -> bool:
+	return is_instance_valid(q) and q.get("vivo") != null and is_instance_valid(q.vivo) and q.vivo.con_arma
+
+
+## De dónde sale el tiro de la escopeta o del fusil: la boca del cañón, en el que lo lleva de verdad en las manos (personaje_vivo.gd); si no, delante del pecho.
+static func _boca(q: Node3D, d: Vector3, alto := 1.0, delante := 0.6) -> Vector3:
+	return q.vivo.punta_arma() if _con_esqueleto(q) else _pecho(q, alto) + d * delante
 
 
 # ---------------------------------------------------------------- escopeta (corto, en cono)
@@ -636,7 +647,7 @@ static func _manos_pistolas(q: Node3D, d: Vector3) -> Array:
 static func virote_certero(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var d: Vector3 = ctx["dir"]
-	var desde: Vector3 = _pecho(q, 1.0) + d * 0.6
+	var desde: Vector3 = _boca(q, d, 1.0, 0.6)
 	var mec: Dictionary = ctx["mec"]
 	_fogonazo(ctx, desde, d, 1.4)
 	_anillo_vertical(_e(ctx), desde, d, 0.4, HUMO_ESCOPETA, 0.35, 2.2)
@@ -660,7 +671,7 @@ static func rafaga(ctx: Dictionary) -> void:
 		_tras(ctx, 0.15 + i * 0.15, func() -> void:
 			if not is_instance_valid(q):
 				return
-			var desde: Vector3 = _pecho(q, 1.0) + ctx["dir"] * 0.6
+			var desde: Vector3 = _boca(q, ctx["dir"], 1.0, 0.6)
 			var obj: Node3D = ctx["principal"]
 			var hasta: Vector3 = _pecho(obj, 1.0) if obj != null and is_instance_valid(obj) else desde + ctx["dir"] * 5.0
 			_fogonazo(ctx, desde, ctx["dir"], 0.8)
@@ -671,7 +682,7 @@ static func rafaga(ctx: Dictionary) -> void:
 static func disparo_doble(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var d: Vector3 = ctx["dir"]
-	var desde: Vector3 = _pecho(q, 1.0) + d * 0.6
+	var desde: Vector3 = _boca(q, d, 1.0, 0.6)
 	var mec: Dictionary = ctx["mec"]
 	_fogonazo(ctx, desde, d, 2.0)
 	_cono_perdigones(ctx, desde, d, float(mec.get("alcance", 4)), float(mec.get("angulo", 50)), 14)
@@ -681,7 +692,7 @@ static func disparo_doble(ctx: Dictionary) -> void:
 ## Bala perforante: una bala gruesa de escopeta (slug) con estela dorada que atraviesa la fila.
 static func virote_perforante(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	var desde: Vector3 = _pecho(q, 1.0) + ctx["dir"] * 0.6
+	var desde: Vector3 = _boca(q, ctx["dir"], 1.0, 0.6)
 	_fogonazo(ctx, desde, ctx["dir"], 1.2)
 	Kit.proyectil(_e(ctx), _bala(1.3), desde, desde + ctx["dir"] * float(ctx["mec"].get("alcance", 7)), 30.0, ORO, Callable(),
 			0.0, Vector3.ZERO, 0.12)
@@ -697,7 +708,7 @@ static func disparo_de_caceria(ctx: Dictionary) -> void:
 	_tras(ctx, float(mec.get("retraso", 0.3)), func() -> void:
 		if not is_instance_valid(q):
 			return
-		var desde: Vector3 = _pecho(q, 1.0) + d * 0.6
+		var desde: Vector3 = _boca(q, d, 1.0, 0.6)
 		_fogonazo(ctx, desde, d, 2.2)
 		_cono_particulas(_e(ctx), desde, d, float(mec.get("angulo", 80)), FUEGO_ESCOPETA + NARANJA, 70, alcance * 1.6, 0.6, 0.16)
 		for i in 6:
@@ -734,7 +745,7 @@ static func red(ctx: Dictionary) -> void:
 			var manos := _manos_pistolas(q, ctx["dir"])
 			var ang := randf() * TAU
 			var hasta := p + Vector3(cos(ang), 0.1, sin(ang)) * radio * sqrt(randf())
-			_balazo(ctx, manos[i % 2], hasta, 34.0)
+			_balazo(ctx, manos[1 - (i / 2) % 2 if _con_esqueleto(q) else i % 2], hasta, 34.0)      # el que tiene esqueleto tira con la que está bajando
 			_tras(ctx, 0.12, func() -> void: Kit.estallido(_e(ctx), hasta, POLVO + [Color(1, 0.85, 0.4)], 4, 1.8, 0.25, 0.08)))
 
 
@@ -749,8 +760,9 @@ static func boleadora(ctx: Dictionary) -> void:
 			var manos := _manos_pistolas(q, ctx["dir"])
 			var obj: Node3D = ctx["principal"]
 			var hasta: Vector3 = _pecho(obj, 1.0) if obj != null and is_instance_valid(obj) else manos[0] + ctx["dir"] * 7.0
-			_balazo(ctx, manos[i % 2], hasta, 40.0)
-			Kit.estallido(_e(ctx), manos[i % 2], [ORO_C], 1, 1.5, 0.5, 0.05, 8.0))     # la vaina que salta
+			var k := 1 - i % 2 if _con_esqueleto(q) else i % 2
+			_balazo(ctx, manos[k], hasta, 40.0)
+			Kit.estallido(_e(ctx), manos[k], [ORO_C], 1, 1.5, 0.5, 0.05, 8.0))     # la vaina que salta
 
 
 ## Bala cegadora: bala con punta de magnesio que estalla en un destello blanco.
@@ -774,6 +786,16 @@ static func campo_minado(ctx: Dictionary) -> void:
 	var m := _modelo(q)
 	var r0 := m.rotation.y if m != null else 0.0
 	var dur := golpes * cada
+	if _con_esqueleto(q):                                # ese gira solo, con los brazos abiertos: tira con las dos cada vez que pasa por una esquina
+		for i in golpes:
+			_tras(ctx, 0.125 + i * cada, func() -> void:
+				if is_instance_valid(q) and _con_esqueleto(q):
+					var medio: Vector3 = _pecho(q, 1.0)
+					for p: Vector3 in _manos_pistolas(q, ctx["dir"]):
+						var hacia := Vector3(p.x - medio.x, 0.0, p.z - medio.z).normalized()
+						_balazo(ctx, p, p + hacia * radio, 40.0))
+		Kit.marca_suelo(_e(ctx), q.global_position, radio, Color(1.0, 0.8, 0.3, 0.25), dur + 0.3)
+		return
 	if m != null:
 		var a := Kit.animado(q, q.global_position, dur)
 		a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
@@ -801,7 +823,8 @@ static func marcar_presa(ctx: Dictionary) -> void:
 	var obj: Node3D = ctx["principal"]
 	if obj == null:
 		return
-	Kit.rayo(_e(ctx), _pecho(ctx["quien"], 1.2), _pecho(obj, 1.2), [LASER], 0.0, 0.5, 0.04, 6.0)
+	var mira: Vector3 = ctx["quien"].vivo.punta_arma() if _con_esqueleto(ctx["quien"]) else _pecho(ctx["quien"], 1.2)
+	Kit.rayo(_e(ctx), mira, _pecho(obj, 1.2), [LASER], 0.0, 0.5, 0.04, 6.0)
 	Kit.destello(_e(ctx), _pecho(obj, 1.2), Color(1.0, 0.2, 0.15), 0.6, 0.2)
 	if ctx["solo_visual"]:
 		Kit.sobre_cabeza(obj, _g(["..X..", "..X..", "XX.XX", "..X..", "..X.."], {"X": Color(0.95, 0.2, 0.18)}, 0.12, 1), 8.0, _alto(obj) + 0.6, 0.0)
@@ -811,7 +834,7 @@ static func marcar_presa(ctx: Dictionary) -> void:
 static func aullido_de_caceria(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var obj: Node3D = ctx["principal"]
-	var desde: Vector3 = _pecho(q, 1.1) + ctx["dir"] * 0.9
+	var desde: Vector3 = _boca(q, ctx["dir"], 1.1, 0.9)
 	var hasta: Vector3 = _pecho(obj, 1.0) if obj != null and is_instance_valid(obj) else desde + ctx["dir"] * 14.0
 	Kit.rayo(_e(ctx), desde, hasta, [Color(1, 1, 0.85, 0.8), BLANCO], 0.0, 0.2, 0.05, 6.0)
 	_balazo(ctx, desde, hasta, 60.0, 1.2)
@@ -832,7 +855,7 @@ static func mordisco(ctx: Dictionary) -> void:
 static func persecucion_salvaje(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var d: Vector3 = ctx["dir"]
-	var desde: Vector3 = _pecho(q, 1.1) + d * 1.0
+	var desde: Vector3 = _boca(q, d, 1.1, 1.0)
 	var hasta: Vector3 = desde + d * float(ctx["mec"].get("alcance", 15))
 	_fogonazo(ctx, desde, d, 1.8)
 	Kit.rayo(_e(ctx), desde, hasta, [Color(1, 0.85, 0.5, 0.9), BLANCO], 0.0, 0.3, 0.09, 6.0)
@@ -844,7 +867,7 @@ static func persecucion_salvaje(ctx: Dictionary) -> void:
 static func jauria(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var obj: Node3D = ctx["principal"]
-	var desde: Vector3 = _pecho(q, 1.1) + ctx["dir"] * 1.0
+	var desde: Vector3 = _boca(q, ctx["dir"], 1.1, 1.0)
 	var hasta: Vector3 = (obj.global_position + Vector3(0, _alto(obj) * 0.85, 0)) if obj != null and is_instance_valid(obj) \
 			else desde + ctx["dir"] * 18.0
 	Kit.rayo(_e(ctx), desde, hasta, [LASER], 0.0, 0.15, 0.04, 6.0)

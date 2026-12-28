@@ -167,6 +167,16 @@ def apoyos(tol=.05):
         sal[n] = [[round(float(x), 3) for x in V_[j]] for j in ralea(0, len(V_) - 1) + [len(V_) - 1]]
     return sal
 
+def bocas(esc):
+    """La boca de cada cañón: su hueso, y dónde está respecto de él."""
+    a = np.asarray(G._ejes_arma()[1], float); r = lambda v: [round(float(x)*esc, 5) for x in v]; P = {'': ['Escopeta', r(a)], 'rifle': ['Escopeta', r(a*1.22)]}
+    for l in 'DI': u, up = G.ejes_pistola(l); P[l] = ['Pistola' + l, r(np.asarray(u)*.34 + np.asarray(up)*.05)]
+    return P
+def plantados():
+    """Las animaciones que parten con el arma larga clavada en el suelo, y las que parten con las pistolas en su funda: de ahí el juego pasa el arma a la mano sin cruzarle el pecho."""
+    import golden_retriever_clips as C
+    q = [(n.replace('_loop', ''), f(0.0)) for n, T, f, fx, fps, u in C.clips(C.E_['e'], G)]; return dict(clavado=[n for n, p in q if p['espL'][0] > .5], enfundado=[n for n, p in q if min(p['pis']) > .5])
+
 def grupos_de(m):
     import golden_retriever_guardian as GU, golden_retriever_rastreador as RA
     n = lambda L: {q[0] for q in L}; g = {'guardian': n(GU.clips()), 'rastreador': n(RA.clips())}; g[''] = n(m.clips) - g['guardian'] - g['rastreador']; return g
@@ -241,7 +251,7 @@ def main():
     todos = [(q, next((c for c in ('guardian', 'rastreador') if q[0] in GR_[c]), 'chaman')) for q in m.clips]; por = {c: [ajusta(q, set(invis.get(c, ()))) for q, k in todos if k == c] for c in G.CLASES}
     a_ = G._ejes_arma(); vec = lambda v: [round(float(x), 5) for x in v]; esc = m.escala; g_, S_, U_, N_, c_ = G._ejes_escudo()
     D_ = dict(escala=esc, hoja=dict(eje=vec(a_[1]), filo=vec(a_[2]), desde=.52*esc, punta=1.10*esc), hojas=dict(guardian=dict(eje=vec(a_[1]), filo=vec(a_[2]), desde=.80*esc, punta=1.42*esc), rastreador=dict(eje=vec(a_[1]), filo=vec(a_[2]), desde=-.45*esc, punta=1.05*esc)), escudo=dict(centro=vec((c_ - g_)*esc), lado=vec(S_), arriba=vec(U_), cara=vec(N_)),
-              ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()}, rampas=rampas(), apoya=apoyos(),
+              ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()}, rampas=rampas(), apoya=apoyos(), bocas=bocas(esc), **plantados(),
               clips={q[0].replace('_loop', '').replace('_x2', ''): dict(t=round(q[1]/(2 if q[0].endswith('_x2') else 1), 4), x2=q[0].endswith('_x2'), bucle='_loop' in q[0]) for c in por for q in por[c]})
     os.makedirs(CARPETA, exist_ok=True); json.dump(D_, open(os.path.join(CARPETA, 'datos.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     suelto = ('Cola', 'Pluma', 'Manta', 'Gola', 'Gorja', 'Hojas', 'Falda', 'Faldon', 'Copete', 'Bolsa', 'Calabaza', 'Cordones', 'Colgante', 'Dije', 'MangaP', 'PanueloP', 'PanueloN', 'Pato', 'Cuerno', 'Ola', 'OrejaP', 'OrejaM', 'Lengua2', 'Remolino')

@@ -82,8 +82,10 @@ func _ready() -> void:
 	var sin_ojos := true
 	for r: String in Razas.BANDOS["gatos"] + Razas.BANDOS["perros"]:
 		if r != RAZA:
-			sin_ojos = sin_ojos and Vivo.tonos(r, "macho").is_empty() and Vivo.tonos(r, "hembra").is_empty()
-	revisar(sin_ojos, "las razas que siguen de cubitos, perros incluidos, todavía no: nadie más ve los ojos del Maine Coon")
+			for s in ["macho", "hembra"]:                  # con modelo nuevo, los de su raza; de cubitos, ninguno
+				var suyos := Vivo.tonos(r, s)
+				sin_ojos = sin_ojos and (suyos.get("mirada", []) != hay["mirada"] if Vivo.tiene(r, s) else suyos.is_empty())
+	revisar(sin_ojos, "nadie más ve los ojos del Maine Coon: las que siguen de cubitos todavía no eligen, y las demás tienen los suyos")
 
 	print("2) Lo que llega de afuera")
 	revisar(Razas.cara_de({})["tonos"] == CERO and Razas.cara_de(null)["tonos"] == CERO, "sin datos (los personajes de antes), los de siempre")

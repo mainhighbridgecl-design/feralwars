@@ -769,6 +769,8 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 	var claro := c.lerp(Color.WHITE, 0.45)
 	if quien.has_method("animar_golpe"):
 		quien.animar_golpe(segundos, 1, segundos + 0.4, true)      # cuadro de preparación hasta soltarla
+	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
+		quien.vivo.cargar(id, segundos, c)
 	var efectos := []
 	efectos.append(Kit.aura(quien, [c, claro, Color(1, 1, 1, 0.9)], segundos, 0.75, 2.3, 0.035, 0.11))
 	var pie := quien.global_position + Vector3(0, 0.06, 0)
@@ -782,6 +784,8 @@ func quitar_carga(quien: Node3D, efectos: Array, cortada := true) -> void:
 	for e in efectos:
 		if is_instance_valid(e) and e is Node:
 			(e as Node).queue_free()
+	if cortada and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo):
+		quien.vivo.dejar_de_cargar()
 	if cortada and is_instance_valid(quien) and quien.get("_hab") != null:
 		quien.set("_hab", [-100.0, 0.2, 1, 0.3])
 
@@ -998,8 +1002,8 @@ func _pulso(ctx: Dictionary) -> void:
 
 
 func _mecanica(ctx: Dictionary) -> void:
-	if ctx["quien"].get("vivo") == null or not Recetas.RecetasLeon.tiene(str(ctx["id"])):
-		_pulso(ctx)                                    # las del Maine Coon con esqueleto ya traen su luz
+	if not Recetas.con_esqueleto(str(ctx["id"]), ctx["quien"]):
+		_pulso(ctx)                                    # las de los que tienen esqueleto ya traen su luz
 	var mec: Dictionary = ctx["mec"]
 	var quien: Node3D = ctx["quien"]
 	var forma := str(mec.get("forma", "propio"))

@@ -76,7 +76,7 @@ static var _indice := {}
 ## La carpeta de esa raza con una clase que no es la de siempre: "gato_siames__clerigo" ("" si es la de siempre, o si lleva esqueleto: al Maine Coon
 ## lo viste personaje_vivo.gd).
 static func _carpeta_clase(raza: String, sexo: String, clase: String) -> String:
-	if clase == "" or clase == Clases.de_siempre(raza):
+	if clase == "" or clase == Clases.de_siempre(raza) or Vivo.tiene(raza, sexo):      # el que tiene esqueleto se viste solo de cada clase
 		return ""
 	if _indice.is_empty():
 		_indice = JSON.parse_string(FileAccess.get_file_as_string("res://arte3d/clases/indice.json"))
@@ -173,7 +173,7 @@ static func retrato(raza: String, sexo := "macho", clase := "") -> Texture2D:
 	if con_clase != "":
 		return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [con_clase, con_clase])
 	if Vivo.tiene(raza, sexo):
-		return load(Vivo.CARPETA % c + ("retrato_%s.png" % clase if Vivo.CLASES.has(clase) else "retrato.png"))
+		return load(Vivo.CARPETA % c + ("retrato_%s.png" % clase if Vivo.con_retrato(c, clase) else "retrato.png"))
 	return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [c, c])
 
 
@@ -273,7 +273,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	if Vivo.tiene(raza, sexo):
 		if probando:
 			cara["probando"] = true
-		return Vivo.montar(raza, padre, equipo, cara, sexo, clase)
+		return Vivo.montar(raza, padre, equipo, cara, sexo, clase, modo)
 	if equipo.has("casco"):
 		cara = _cara_con_casco(c, cara, c_clase)
 	if material == null:
