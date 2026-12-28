@@ -165,30 +165,30 @@ def fx_torrente(t, W, pos):
         for i in range(10): u = (t*3.4 + i/10) % 1.0; g = i*2.4; d[f'Salpica{i}'] = (c + V(math.cos(g)*(.06 + .30*u), math.sin(g)*(.06 + .26*u) - .25*u*u, .10 + 1.1*u), lleva(Z_, uni(V(math.cos(g)*.4, math.sin(g)*.4 - .4*u, 1))), 2.4*k*nace(u, .10, .4))
         for i in range(3): u = (t*3.0 + i/3) % 1.0; d[f'Cresta{i}'] = (c + V(0, 0, .10 + .6*u), rz(TAU*(t*1.6 + i/3)), (1.6 + 1.8*u)*k*nace(u, .15, .4))
     return d
-T_TOE = 1.55
+T_TOE = 1.75
 def _tormenta():
-    """Levanta el agua entera, con los brazos y con las cejas. A los 0,60 la suelta."""
+    """Levanta el agua entera, con los brazos y con las cejas. A los 0,80 la suelta (0,20 del lanzamiento y 0,60 de retraso)."""
     a = GU(cadera=(0, -.250, 0), giro=(16, 0, 0), torso=(20, 0, 0), cabeza=(-4, 0, 0), pieD=pie(.085, 0, .130, 0, 22), pieI=pie(-.090, 0, -.110, 0, -30), manoD=palma('D', (.480, .560, .420), (.10, -.50, .85), (0, .90, .4), .2, 'R', polo=(1.0, -.1, -.5)), **espada((-.480, .640, .440), (-.30, .52, .80), (0, 1, 0), d=(.1, -.6, .8), polo=(1.0, -.1, -.6)), **FUERZA)
     u_ = GU(cadera=(0, .030, 0), giro=(-6, 0, 0), torso=(-15, 0, 0), cabeza=(-14, 0, 0), pieD=pie(.085, 0, .130, 24, 22), pieI=pie(-.090, 0, -.110, 24, -30), manoD=palma('D', (.560, 1.680, .200), (.15, .95, .20), (0, .2, .97), .05, 'T', polo=(1.0, 0, -.3)), **espada((-.480, 1.620, .180), (-.10, .98, -.10), (.2, 0, 1), d=(.1, .7, .7), polo=(1.0, .1, -.3)), **{**FUERZA, 'cejaD': .08, 'cejaI': .08}, boca=14, gola=.5, viento=1.2, orejaD=(0, -36, 0), orejaI=(0, -36, 0))
     g = GU(cadera=(0, -.240, .070), giro=(18, 0, 0), torso=(24, 0, 0), cabeza=(-6, 0, 0), pieD=pie(.080, 0, .300, 0, 16), pieI=pie(-.085, 0, -.180, 40, -30), manoD=palma('D', (.420, .800, .700), (.10, -.30, .95), (0, -.95, -.3), .0, 'R', polo=(1.0, -.3, -.3)), **espada((-.350, .840, .640), (-.08, -.20, .97), (0, -1, -.2), d=(.3, -.4, .7), polo=(1.0, -.2, -.5)), **{**FUERZA, 'grune': (1, 1)}, boca=28, gola=.5, orejaD=(0, 10, 0), orejaI=(0, 10, 0))
-    def suma(p, t): k = tramo(t, .30, .52, .08, .05); mas(p, manoD=mm(0, .008*k*math.sin(TAU*t*18), 0), manoI=mm(0, .008*k*math.sin(TAU*t*16), 0))
-    return claves([(0, G0()), (.120, a), (.400, u_), (.510, con(u_, torso=(-18, 0, 0))), (.600, g), (.90, con(g, boca=8, cadera=(0, -.225, .065), gola=.2)), (T_TOE, G0())], suma=suma)
+    def suma(p, t): k = tramo(t, .34, .70, .08, .05); mas(p, manoD=mm(0, .008*k*math.sin(TAU*t*18), 0), manoI=mm(0, .008*k*math.sin(TAU*t*16), 0))
+    return claves([(0, G0()), (.140, a), (.480, u_), (.700, con(u_, torso=(-18, 0, 0), cadera=(0, .045, -.010))), (.800, g), (1.10, con(g, boca=8, cadera=(0, -.225, .065), gola=.2)), (T_TOE, G0())], suma=suma)
 def fx_tormenta(t, W, pos):
-    d = {}; k = tramo(t, .12, .60, .12, .06)
+    d = {}; k = tramo(t, .12, .80, .12, .06)
     if k > .02:
-        for i in range(10): g = TAU*(t*1.7 + i/10); y = .15 + 1.7*suave((t - .10)/.42); d[f'Salpica{i}'] = (V(math.cos(g)*(.62 + .12*(i % 2)), y*(.75 + .05*(i % 5)), .20 + math.sin(g)*(.50 + .10*(i % 2))), lleva(Z_, uni(V(-math.sin(g), .7, math.cos(g)))), 2.3*k)
-        for i in range(3): g = TAU*(t*1.3 + i/3); d[f'Cresta{i}'] = (V(math.cos(g)*.60, .15 + 1.5*suave((t - .10)/.42), .20 + math.sin(g)*.55), ry(-g - math.pi/2), 3.0*k)
+        for i in range(10): g = TAU*(t*1.7 + i/10); y = .15 + 1.7*suave((t - .10)/.55); d[f'Salpica{i}'] = (V(math.cos(g)*(.62 + .12*(i % 2)), y*(.75 + .05*(i % 5)), .20 + math.sin(g)*(.50 + .10*(i % 2))), lleva(Z_, uni(V(-math.sin(g), .7, math.cos(g)))), 2.3*k)
+        for i in range(3): g = TAU*(t*1.3 + i/3); d[f'Cresta{i}'] = (V(math.cos(g)*.60, .15 + 1.5*suave((t - .10)/.55), .20 + math.sin(g)*.55), ry(-g - math.pi/2), 3.0*k)
         return d
-    return gotas(t, .600, V(0, .05, .95), 10, 1.3, .60)
+    return gotas(t, .800, V(0, .05, .95), 10, 1.3, .60)
 
 # ------------------------------------------------------------------------------ bosque: raíces, corteza y ramas
-T_RAI = 1.15
+T_RAI = 1.35
 def _raices():
     """Hunde la garra en la tierra y tira para arriba: lo que sale, sale lejos, a los pies del otro."""
     B = espada((-.560, .900, .180), (-.50, .82, -.10), (.2, 0, 1), polo=(1.0, -.1, -.6)); a = GU(cadera=(.030, -.400, .020), giro=(20, 10, 0), torso=(26, 14, 0), cabeza=(-10, -10, 0), pieD=pie(.100, 0, .260, 0, 26), pieI=pie(-.085, 0, -.200, 44, -30), manoD=palma('D', (.330, .110, .560), (.05, -.80, .60), (0, -.55, -.8), .45, 'R', polo=(1.0, .1, -.4)), **B, **FUERZA); u_ = GU(cadera=(.010, -.150, .030), giro=(4, -10, 0), torso=(-2, -8, 0), cabeza=(-4, 12, 0), pieD=pie(.080, 0, .260, 0, 20), pieI=pie(-.085, 0, -.190, 26, -32), manoD=puño('D', (.420, 1.260, .640), (-.75, .20, -.10), (.05, .85, .52), 'R', polo=(1.0, -.4, -.3)), **B, **{**FUERZA, 'grune': (.8, .8)}, boca=16, gola=.25)
-    def suma(p, t): k = tramo(t, .12, .26, .04, .04); mas(p, manoD=mm(.008*k*math.sin(TAU*t*19), 0, .008*k*math.sin(TAU*t*23))); q = tramo(t, .34, .74, .06, .12); mas(p, manoD=mm(0, .008*q*math.sin(TAU*t*13), 0))
-    return claves([(0, G0()), (.115, a), (.215, con(a, cadera=(.030, -.415, .020))), (.310, u_), (.72, u_), (T_RAI, G0())], suma=suma)
-def fx_raices(t, W, pos): c = V(.33, .04, .58); return junta(polvo(t, .110, c, 4, .7, .42, base=0, abre=.40), polvo(t, .270, c, 4, .7, .42, base=4, abre=.45), hojas(t, .280, c, 6, .7, .70, sube=.6))
+    def suma(p, t): k = tramo(t, .12, .44, .04, .04); mas(p, manoD=mm(.008*k*math.sin(TAU*t*19), 0, .008*k*math.sin(TAU*t*23))); q = tramo(t, .53, .94, .06, .12); mas(p, manoD=mm(0, .008*q*math.sin(TAU*t*13), 0))
+    return claves([(0, G0()), (.125, a), (.400, con(a, cadera=(.030, -.425, .020), torso=(29, 15, 0))), (.500, u_), (.92, u_), (T_RAI, G0())], suma=suma)
+def fx_raices(t, W, pos): c = V(.33, .04, .58); return junta(polvo(t, .110, c, 4, .7, .42, base=0, abre=.40), polvo(t, .450, c, 4, .7, .42, base=4, abre=.45), hojas(t, .460, c, 6, .7, .70, sube=.6))
 T_ROB = 1.35
 def _roble():
     """Abraza el bastón, se encoge como una bellota y sale hecho un roble."""
@@ -203,23 +203,23 @@ def _espinas():
     def suma(p, t): p['rueda'][0] += 75*suave((t - .19)/.12)*(1 - suave((t - .60)/.30))
     return claves([(0, G0()), (.090, a), (.180, g), (.52, con(g, boca=5, cadera=(.010, -.205, .075))), (T_ESN, G0())], suma=suma)
 def fx_espinas(t, W, pos): c = V(-.20, .04, .84); return junta(polvo(t, .175, c, 5, .75, .42, abre=.45), hojas(t, .180, c, 4, .7, .65, sube=.6), {f'Brote{i}': (c + V(.26*math.cos(g), 0, .26*math.sin(g)), ry(-g), 1.8*nace(u, .16, .25)) for i in range(3) for g in (TAU*i/3 + .5,) for u in ((t - .20 - .05*i)/.62,) if 0 < u < 1})
-T_FRO = 1.20
+T_FRO = 1.40
 def _furia_roble():
-    """Se vuelve árbol: sube con el bastón en alto, y a los 0,40 cae con todo su tronco."""
+    """Se vuelve árbol: sube con el bastón en alto, y a los 0,60 cae con todo su tronco (0,20 del lanzamiento y 0,40 de retraso)."""
     D2 = dict(u2=-.330, ug=.020); a = GU(cadera=(0, -.240, -.040), giro=(18, -6, 0), torso=(20, -4, 0), cabeza=(-6, 0, 0), **espada((-.260, .820, .420), (-.35, -.25, .90), (0, 1, 0), polo=(1.0, -.2, -.6), polo2=(1.0, -.3, -.3), d=(.2, -.6, .7), d2=(-.4, -.5, .7), **D2), **FUERZA); b = aire_(raiz=(0, .270, .010), cadera=(0, .020, 0), giro=(-12, -4, 0), torso=(-18, -4, 0), cabeza=(8, 0, 0), pieD=pie(.055, .200, .130, 0, 14, 26, 0, 1), pieI=pie(-.060, .150, -.160, 0, -16, 56, 0, 1), falda=.8, lengua=(0, 0), **espada((-.220, 1.680, -.020), (-.06, .60, -.80), (0, .8, .6), polo=(1.0, .25, -.3), polo2=(1.0, .2, -.2), d=(.15, .85, .40), d2=(-.2, .8, .4), **D2), **{**FUERZA, 'grune': (.8, .8)}, boca=16, gola=.4)
     c_ = con(b, raiz=(0, .150, .030), giro=(6, -2, 0), torso=(10, 0, 0), **espada((-.160, 1.480, .440), (-.04, .72, .69), (0, -.7, .7), polo=(1.0, .1, -.4), polo2=(1.0, .1, -.3), d=(.25, .35, .9), d2=(-.3, .3, .9), **D2)); g = GU(cadera=(0, -.330, .050), giro=(24, 0, 0), torso=(31, 0, 0), cabeza=(2, 0, 0), pieD=pie(.110, 0, .260, 0, 26), pieI=pie(-.110, 0, -.120, 20, -34), **espada((-.110, .730, .640), (.02, -.52, .85), (0, -.85, -.52), polo=(1.0, -.25, -.45), polo2=(1.0, -.4, -.3), d=(.30, -.45, .55), d2=(-.3, -.4, .6), **D2), **{**FUERZA, 'grune': (1, 1)}, boca=28, gola=.5, orejaD=(0, 12, 0), orejaI=(0, 12, 0))
-    return claves([(0, G0()), (.090, a), (.220, b), (.300, b), (.350, c_), (.400, g), (.66, con(g, cadera=(0, -.310, .040), boca=7, gola=.2)), (.90, GU(cadera=(0, -.140, .010), torso=(12, 0, 0))), (T_FRO, G0())])
-def fx_furia_roble(t, W, pos): return junta(polvo(t, .395, V(0, .05, .40), 8, 1.3, .60, abre=.80), hojas(t, .395, V(0, .10, .45), 6, 1.5, .85, sube=.7))
-T_BOS = 1.75
+    return claves([(0, G0()), (.120, a), (.320, b), (.480, con(b, raiz=(0, .310, .010))), (.545, c_), (.600, g), (.86, con(g, cadera=(0, -.310, .040), boca=7, gola=.2)), (1.10, GU(cadera=(0, -.140, .010), torso=(12, 0, 0))), (T_FRO, G0())])
+def fx_furia_roble(t, W, pos): return junta(polvo(t, .595, V(0, .05, .40), 8, 1.3, .60, abre=.80), hojas(t, .595, V(0, .10, .45), 6, 1.5, .85, sube=.7))
+T_BOS = 1.95
 def _bosque():
-    """Siembra: acaricia la tierra con las dos manos y las va subiendo. A los 0,60 está todo el bosque de pie."""
+    """Siembra: acaricia la tierra con las dos manos y las va subiendo. A los 0,80 está todo el bosque de pie (0,20 del lanzamiento y 0,60 de retraso)."""
     P_ = dict(espL=BAS); a = GU(cadera=(0, -.420, .020), giro=(20, 0, 0), torso=(27, 0, 0), cabeza=(-4, 0, 0), pieD=pie(.100, 0, .180, 0, 26), pieI=pie(-.105, 0, -.120, 26, -32), manoD=palma('D', (.360, .200, .560), (.10, -.25, .95), (0, -1, -.2), .05, 'R', polo=(1.0, .2, -.4)), manoI=palma('I', (-.360, .200, .560), (-.10, -.25, .95), (0, -1, -.2), .05, 'R', polo=(1.0, .2, -.4)), **P_, **{**TIERNO, 'boca': 4})
     g = GU(cadera=(0, .010, .010), giro=(-4, 0, 0), torso=(-14, 0, 0), cabeza=(-14, 0, 0), pieD=pie(.100, 0, .180, 16, 26), pieI=pie(-.105, 0, -.120, 16, -32), manoD=palma('D', (.700, 1.580, .280), (.45, .85, .25), (0, .4, .9), .0, 'T', polo=(1.0, -.2, -.3)), manoI=palma('I', (-.700, 1.580, .280), (-.45, .85, .25), (0, .4, .9), .0, 'T', polo=(1.0, -.2, -.3)), **P_, **{**FUERZA, 'grune': (0, 0), 'sonrie': (.9, .9)}, boca=20, gola=.4, orejaD=(0, -22, 0), orejaI=(0, -22, 0))
-    def suma(p, t): k = tramo(t, .22, 1.25, .1, .2); w = math.sin(TAU*t*1.7); mas(p, manoD=mm(.03*k*w, 0, 0), manoI=mm(.03*k*w, 0, 0), torso=(0, 0, -3*k*w), cola=(0, 12*k*w, 0))
-    return claves([(0, G0()), (.180, a), (.300, a), (.590, g), (1.22, g), (1.44, GU(cadera=(0, -.060, 0), torso=(0, 0, 0), espL=(.0, *BAS[1:]), **{**TIERNO, 'boca': 14, 'lengua': (.5, .4)})), (T_BOS, G0())], suma=suma)
+    def suma(p, t): k = tramo(t, .22, 1.45, .1, .2); w = math.sin(TAU*t*1.7); mas(p, manoD=mm(.03*k*w, 0, 0), manoI=mm(.03*k*w, 0, 0), torso=(0, 0, -3*k*w), cola=(0, 12*k*w, 0))
+    return claves([(0, G0()), (.180, a), (.360, a), (.790, g), (1.42, g), (1.64, GU(cadera=(0, -.060, 0), torso=(0, 0, 0), espL=(.0, *BAS[1:]), **{**TIERNO, 'boca': 14, 'lengua': (.5, .4)})), (T_BOS, G0())], suma=suma)
 def fx_bosque(t, W, pos):
-    d = hojas(t, .56, V(0, .5, .35), 6, 1.5, 1.0, sube=.9)
-    for i in range(3): u = (t - .20 - .07*i)/1.15; g = -.9 + .9*i; d.update({f'Brote{i}': (V(math.sin(g)*.80, .02, .10 + math.cos(g)*.72), ry(g), (1.2 + 2.8*suave((t - .30)/.35))*nace(u, .10, .20))} if 0 < u < 1 else {})
+    d = hojas(t, .76, V(0, .5, .35), 6, 1.5, 1.0, sube=.9)
+    for i in range(3): u = (t - .20 - .07*i)/1.35; g = -.9 + .9*i; d.update({f'Brote{i}': (V(math.sin(g)*.80, .02, .10 + math.cos(g)*.72), ry(g), (1.2 + 2.8*suave((t - .36)/.45))*nace(u, .10, .20))} if 0 < u < 1 else {})
     return d
 
 # ------------------------------------------------------------------------------ cuando le pegan

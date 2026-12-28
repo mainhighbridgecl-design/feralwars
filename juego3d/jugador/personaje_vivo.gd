@@ -1,5 +1,5 @@
 extends Node3D
-## Personaje jugable con esqueleto (Maine Coon; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## Personaje jugable con esqueleto (Maine Coon y Mastín tibetano; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
 ## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
 ## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
 ##
@@ -15,7 +15,7 @@ const Estela := preload("res://juego3d/jugador/estela_arma.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
-const RAZAS := ["gato_maine_coon"]
+const RAZAS := ["gato_maine_coon", "perro_mastin_tibetano"]
 const CON_HEMBRA := ["gato_maine_coon"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
@@ -117,6 +117,43 @@ const PROPIO := {
 			"Tajo_doble": [["mh_esfuerzo1", 0.12], ["mh_esfuerzo1", 0.33]], "Tajo_giratorio": [["mh_esfuerzo1", 0.16]], "Pomo": [["mh_esfuerzo1", 0.14]], "Despierta": [["mh_susto", 0.02]], "Levanta": [["mh_levanta", 0.10]],
 		},
 	},
+	# El Mastín tibetano (herramientas/mastin_tibetano_juego.py). Su arma son dos cosas: la maza (el hueso Mandoble, como el arma de todos) y la puerta (Puerta).
+	# clavado: acá tiene la puerta y la maza plantadas en el suelo · rodea: al levantarla o plantarla, la maza da la vuelta por afuera (su eje, y hacia dónde) ·
+	# del_arma: la gracia que necesita la puerta · habilidades: qué animación hace con cada una · cadenas: del torso a cada cosa que lleva en la mano ·
+	# alas: cuánto se le mueven los adornos legendarios (son guirnaldas, no alas) · alto_casco: hasta la punta de la cumbre
+	"perro_mastin_tibetano": {
+		"alto": 1.75, "alto_casco": 2.0, "ocio": ["Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira"], "del_cinto": "Hueso", "del_arma": "Mirilla", "alas": 0.30,
+		"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Puerta"]],
+		"habilidades": {
+			"portazo": "Portazo", "puerta_voladora": "Voladora", "echar_la_tranca": "Tranca", "aldabazo": "Aldabazo", "cinco_portazos": "Cinco",
+			"mazazo_en_cruz": "Cruz", "luz_del_farol": "Farol", "pisoton_de_luz": "Pisoton", "gran_cruz": "Gran_cruz", "cae_la_cumbre": "Cumbre",
+			"provocar": "Provocar", "cordada": "Cordada", "refugio": "Refugio", "sacrificio": "Sacrificio", "canto_de_la_montana": "Canto",
+		},
+		"estelas": {"Ataque1": [[0.21, 0.37]], "Ataque3": [[0.20, 0.37]], "Cruz": [[0.12, 0.25], [0.33, 0.52]], "Cumbre": [[0.98, 1.14]]},
+		"con_efectos": ["Aterriza", "Ataque3", "Portazo", "Provocar", "Voladora", "Tranca", "Aldabazo", "Cinco", "Pisoton", "Gran_cruz", "Cumbre", "Refugio", "Canto", "Aturdido", "Cae", "Caido", "Levanta", "Victoria", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Mirilla", "Se_sienta", "Dormido"],
+		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira", "Dormido", "Se_duerme",
+			"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Provocar", "Voladora", "Tranca", "Aldabazo", "Farol", "Gran_cruz", "Cumbre", "Cordada", "Sacrificio", "Canto", "Herido"],
+		"clavado": ["Idle", "Herido", "Saludo", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Victoria", "Aterriza", "Levanta", "Se_sacude", "Hueso", "Mirilla",
+			"Se_rasca", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta"],
+		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)},
+		"piernas": ["Mastin_Tibetano", "Cadera", "MusloD", "MusloI", "CanillaD", "CanillaI", "RodilleraD", "RodilleraI", "PieD", "PieI", "GarraD", "GarraI",
+			"Faldon0", "Faldon1", "Faldon2", "Faldon3", "Faldon4", "Faldon5", "FaldonM", "Bolsa", "HuesoB", "Llave", "Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8",
+			"Pluma1", "Pluma2", "Pluma3", "Pluma4", "Pluma5", "Pluma6", "Pluma7", "Pluma8"],
+		# los hace herramientas/mastin_tibetano_sonidos.py
+		"suena": {
+			"Saludo": [["mt_hola", 0.27]], "Risa": [["mt_risa", 0.22]], "Enojo": [["mt_grune", 0.10], ["mt_maza", 0.50], ["mt_maza", 0.94], ["mt_ladra", 1.28]], "Tristeza": [["mt_triste", 0.85]],
+			"Sorpresa": [["mt_susto", 0.03]], "Carino": [["mt_carino", 0.90]], "Orgullo": [["mt_cumbre", 0.35]], "Victoria": [["mt_victoria", 0.28]], "Baile": [["mt_baile", 0.0]],
+			"Se_sacude": [["mt_sacude", 0.70]], "Hueso": [["mt_hueso", 1.62], ["mt_silba", 4.14]], "Mirilla": [["mt_puerta", 0.84], ["mt_eh", 1.45], ["mt_eh", 3.10], ["mt_puerta", 5.24]],
+			"Se_rasca": [["mt_rasca", 0.46]], "Se_estira": [["mt_bostezo", 0.80]], "Se_duerme": [["mt_bostezo", 0.05, 0.5]], "Dormido": [["mt_ronca", 0.40]], "Despierta": [["mt_eh", 0.30]],
+			"Provocar": [["mt_toc", 0.12]], "Voladora": [["mt_esfuerzo2", 0.18], ["mt_esfuerzo1", 1.30]], "Tranca": [["mt_grune", 0.36, 0.6]], "Aldabazo": [["mt_grune", 0.28]],
+			"Cinco": [["mt_esfuerzo1", 0.10], ["mt_esfuerzo1", 0.36], ["mt_esfuerzo1", 0.62], ["mt_esfuerzo2", 0.86], ["mt_ladra", 1.16]], "Cruz": [["mt_esfuerzo1", 0.08], ["mt_esfuerzo2", 0.30]],
+			"Farol": [["mt_abriga", 0.34]], "Pisoton": [["mt_esfuerzo2", 0.24]], "Gran_cruz": [["mt_jadea", 1.88]], "Cumbre": [["mt_alud", 0.16], ["mt_esfuerzo2", 0.98]],
+			"Cordada": [["mt_esfuerzo1", 0.68], ["mt_eh", 1.12]], "Refugio": [["mt_grune", 0.24, 0.5]], "Sacrificio": [["mt_furia", 0.70]],
+			"Ataque1": [["mt_esfuerzo1", 0.21, 0.25]], "Ataque2": [["mt_esfuerzo1", 0.21, 0.25]], "Ataque3": [["mt_esfuerzo2", 0.20, 0.65]], "Zarpazo1": [["mt_esfuerzo1", 0.08, 0.35]],
+			"Portazo": [["mt_esfuerzo2", 0.10]],
+			"Impacto_fuerte": [["mt_duele", 0.03, 0.6]], "Cae": [["mt_cae", 0.62]], "Levanta": [["mt_levanta", 0.10]],
+		},
+	},
 }
 
 # --- lo que le cuentan (contar_a) o deduce de los cuadros
@@ -156,6 +193,11 @@ var _huesos_piernas: Array = PIERNAS
 var _suena: Dictionary = SUENA
 var _gracias: Array = ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
 var _del_cinto := "Ovillo"           # el ovillo lo lleva en el cinturón
+var _del_arma := ""                  # la gracia que hace con el arma
+var _habilidades: Dictionary = HABILIDADES
+var _cadenas: Array = [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]]      # del torso a cada cosa que lleva en las manos
+var _alas := 1.0
+var _alto_casco := 0.0
 
 var _quien: Node3D = null
 var _cuadros: Array[Node3D] = []
@@ -195,6 +237,11 @@ var _sigue := ""                     # qué viene después del clip en curso (Ca
 var _luego: Array[String] = []       # y después de eso (planta el mandoble, baila, lo recoge; o los golpes que faltan de una racha)
 var _racha := 0.0                    # una racha: cuánto dura cada golpe
 var _al_tiro := 0.0                  # el mandoble vuelve a la mano sin mezcla: si no, cruza por el medio del cuerpo
+var _al_total := 0.0
+var _rodea := {}                     # el que lo lleva dando la vuelta por afuera en vez de aparecer: hueso -> hacia dónde
+var _viene := []                     # y dónde tenía cada cosa cuando empezó, respecto del torso
+var _apoya := {}                     # datos.json, clip -> [[segundo, mano izquierda, mano derecha]...]: cuánto la tiene apoyada en la puerta o en la maza plantadas
+var _brazos := []                    # y los huesos de cada brazo, con su giro en Libre: así le quedan cuando no lleva ni una ni otra
 var _arma_en := {}                   # clip -> [animación, [hueso, pista del giro, pista del lugar]...] del torso al mandoble
 var _piernas := false
 var _suelta_piernas := 0.0
@@ -228,13 +275,19 @@ var _fuego := 0.0
 var _animo_hasta := -1.0
 var _animo := 0.0
 var _calor := 0.0
+var _nieve_hasta := -1.0             # Pelaje de nieve: se le junta en todo lo que mira para arriba (personaje.gdshader)
+var _nieve_meta := 0.0
+var _nieve_cae := Callable()        # avisa cuando un golpe le bota nieve (false) o se la bota toda (true)
+var _nieve_queda := -1.0            # cuánto le quedaba al escudo en el cuadro anterior; -1 = todavía no lo tuvo
+var _nevado := 0.0
 var _u_paso := 0.0
 var _pup := 0.0
 
 ## El porte de cada raza: cuántas veces el alto con que está modelada (1 = 1,88 bloques con las orejas). El Maine Coon es el más grande de todos los gatos (Rober,
 ## 25-dic-2026) y con esto mide 2,3. Los demás, cuando se rehagan, van todos por debajo de él, entre 1,85 y 2,0: ninguno queda más chico que hoy (1,7 a 1,8).
 ## Solo cambia cómo se ve: el choque, el alcance y el daño son los mismos para todas las razas.
-static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134}      # ella, 2,2: más chica que él y más grande que las demás (wAr, 25-dic-2026)
+static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134,      # ella, 2,2: más chica que él y más grande que las demás (wAr, 25-dic-2026)
+		"perro_mastin_tibetano": 1.313}                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 static var _tonos := {}              # raza -> lo que se puede elegir: por cada rasgo, una lista de {n = nombre, c = colores, muestra, z = zonas, v = mallas}, según el rasgo
@@ -243,12 +296,14 @@ static var _tonos := {}              # raza -> lo que se puede elegir: por cada 
 static var activo := true
 ## Aprobado por wAr (25-dic-2026): las hembras de CON_HEMBRA salen con su esqueleto. En false, vuelven a sus cuadros de vóxeles.
 static var hembras := true
+## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista.
+static var apagadas := ["perro_mastin_tibetano"]
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
 	if sexo == "hembra" and not (hembras and r in CON_HEMBRA):
 		return false
-	return activo and r in RAZAS and ResourceLoader.exists(CARPETA % cual(r, sexo) + "modelo.glb")
+	return activo and r in RAZAS and not r in apagadas and ResourceLoader.exists(CARPETA % cual(r, sexo) + "modelo.glb")
 
 
 ## Su carpeta y su nombre en PROPIO y portes.
@@ -327,6 +382,12 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_suena = suyo.get("suena", _suena)
 	_gracias = suyo.get("ocio", _gracias)
 	_del_cinto = suyo.get("del_cinto", _del_cinto)
+	_del_arma = suyo.get("del_arma", _del_arma)
+	_habilidades = suyo.get("habilidades", _habilidades)
+	_cadenas = suyo.get("cadenas", _cadenas)
+	_rodea = suyo.get("rodea", _rodea)
+	_alas = suyo.get("alas", _alas)
+	_alto_casco = suyo.get("alto_casco", 0.0) if eq.has("casco") else 0.0
 	equipo = eq.duplicate()
 	cara = c.duplicate()
 	con_arma = equipo.has("arma") and bool(CLASES.get(clase, {}).get("armado", true))
@@ -335,6 +396,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 		_cache[r] = {"escena": load(CARPETA % r + "modelo.glb"), "datos": JSON.parse_string(txt), "piernas": AnimationLibrary.new()}
 	var g: Dictionary = _cache[r]
 	_d = g["datos"]
+	_apoya = _d.get("apoya", {})
 	_raiz = (g["escena"] as PackedScene).instantiate()
 	porte = float(portes.get(r, 1.0))
 	_raiz.scale = Vector3.ONE * porte
@@ -559,6 +621,17 @@ func pintar(t: Array, brilla := false) -> void:
 				_apagadas[m] = true
 		if _nivel >= 0:
 			_mostrar()
+		if _ojo.has("cierra") and is_inside_tree():        # que los párpados queden ya a la medida de los ojos nuevos: el de las fotos chicas está quieto
+			_ap.advance(0.0)
+			_retoques(0.0)
+
+
+## Dónde tiene los ojos, en el espacio de quien lo lleva y con su porte: [el punto entre los dos, cuánto los separa].
+func los_ojos() -> Array:
+	var p := []
+	for l in ["PupilaGD", "PupilaGI"]:
+		p.append(transform * (global_transform.affine_inverse() * (_esq.global_transform * _esq.get_bone_global_pose(_h[l]).origin)))
+	return [(p[0] + p[1]) / 2.0, (p[0] as Vector3).distance_to(p[1])]
 
 
 func _grada(lista: Array, t: float) -> Vector3:
@@ -596,7 +669,7 @@ func poner_calidad(n: int) -> void:
 
 ## Cuánto sobresale de un gato común: lo que hay que subir el nombre y los avisos que van sobre la cabeza.
 func sobra() -> float:
-	return _alto * porte - ALTO
+	return maxf(_alto, _alto_casco) * porte - ALTO
 
 
 ## Para el efecto de las habilidades de arma (golpe_arma.gd): dónde está la punta ahora.
@@ -609,6 +682,134 @@ func punta_arma() -> Vector3:
 
 func _v(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
+
+
+## Dónde está un hueso en el mundo, para los efectos que salen de ahí (el farol, la boca, el pecho).
+func lugar(hueso: String) -> Transform3D:
+	if not _h.has(hueso):
+		_h[hueso] = _esq.find_bone(hueso)
+	return _esq.global_transform * _esq.get_bone_global_pose(_h[hueso]) if int(_h[hueso]) >= 0 else global_transform
+
+
+## La puerta del Mastín tibetano ("puerta" en datos.json). puerta(): en el mundo, con el centro de las tablas y sus ejes (x a lo ancho, y hacia arriba, z hacia donde mira).
+func tiene_puerta() -> bool:
+	return con_arma and _d.has("puerta")
+
+
+func puerta_en_su_hueso() -> Transform3D:
+	var p: Dictionary = _d["puerta"]
+	return Transform3D(Basis(_v(p["lado"]), _v(p["arriba"]), _v(p["cara"])), _v(p["centro"]))
+
+
+func puerta() -> Transform3D:
+	return lugar("Puerta") * puerta_en_su_hueso()
+
+
+## Una copia de lo que llevan esos huesos (lo que esté dibujado con el arma), con sus mismos materiales y en las medidas del primero: para lanzarla. Se arma una vez y se guarda.
+func suelta(huesos: Array) -> Node3D:
+	var n := Node3D.new()
+	var nivel := clampi(_nivel, 0, 1)
+	for base: String in _mallas[nivel]:
+		if not base.begins_with("arma") or base.begins_with("armadura"):
+			continue
+		var mi: MeshInstance3D = _mallas[nivel][base]
+		var clave := "%s %s %d %s" % [raza, base, nivel, huesos[0]]
+		if not _sueltas.has(clave):
+			_sueltas[clave] = _recortar(mi, huesos)
+		if _sueltas[clave] == null:
+			continue
+		var copia := MeshInstance3D.new()
+		copia.mesh = _sueltas[clave]
+		copia.material_override = mi.material_override
+		copia.lod_bias = 128.0
+		copia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(copia)
+	return n
+
+
+static var _sueltas := {}
+
+
+## Los triángulos de esa malla que van con esos huesos, contados desde el primero.
+func _recortar(mi: MeshInstance3D, huesos: Array) -> ArrayMesh:
+	var piel := mi.skin
+	var van := {}
+	var a_hueso := Transform3D.IDENTITY
+	for i in piel.get_bind_count():
+		var nombre := String(piel.get_bind_name(i))
+		if nombre == "":
+			nombre = _esq.get_bone_name(piel.get_bind_bone(i))
+		if nombre in huesos:
+			van[i] = true
+			if nombre == str(huesos[0]):
+				a_hueso = piel.get_bind_pose(i)
+	var sale := ArrayMesh.new()
+	for s in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(s)
+		var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nor: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var col: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()      # ahí va el color de la rareza
+		var hue: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var por := hue.size() / maxi(1, pos.size())
+		var p2 := PackedVector3Array()
+		var n2 := PackedVector3Array()
+		var c2 := PackedColorArray()
+		var u2 := PackedVector2Array()
+		var i2 := PackedInt32Array()
+		var ya := {}
+		for t in range(0, ind.size(), 3):
+			if not (van.has(hue[ind[t] * por]) and van.has(hue[ind[t + 1] * por]) and van.has(hue[ind[t + 2] * por])):
+				continue
+			for k in 3:
+				var v := ind[t + k]
+				if not ya.has(v):
+					ya[v] = p2.size()
+					p2.append(a_hueso * pos[v])
+					n2.append((a_hueso.basis * nor[v]).normalized())
+					if not col.is_empty():
+						c2.append(col[v])
+					if not uvs.is_empty():
+						u2.append(uvs[v])
+				i2.append(ya[v])
+		if i2.is_empty():
+			continue
+		var out := []
+		out.resize(Mesh.ARRAY_MAX)
+		out[Mesh.ARRAY_VERTEX] = p2
+		out[Mesh.ARRAY_NORMAL] = n2
+		if not c2.is_empty():
+			out[Mesh.ARRAY_COLOR] = c2
+		if not u2.is_empty():
+			out[Mesh.ARRAY_TEX_UV] = u2
+		out[Mesh.ARRAY_INDEX] = i2
+		sale.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	return sale if sale.get_surface_count() > 0 else null
+
+
+## Un hueso (y lo que cuelga de él) no se dibuja por un rato: la puerta, mientras vuela.
+func esconder(hueso: String, segundos: float) -> void:
+	lugar(hueso)
+	_escondido[hueso] = _reloj + segundos
+
+
+var _escondido := {}
+
+
+func _esconder_huesos() -> void:
+	for h in _escondido.keys():
+		if _reloj < float(_escondido[h]):
+			_esq.set_bone_pose_scale(_h[h], Vector3.ONE * 0.001)
+		else:
+			_esq.set_bone_pose_scale(_h[h], Vector3.ONE)
+			_escondido.erase(h)
+
+
+## Corta el gesto si todavía lo está haciendo.
+func corta(clip: String) -> void:
+	if _clip == clip and _que == GOLPE:
+		_soltar(0.22)
 
 
 func _tr_hoja() -> Transform3D:
@@ -672,6 +873,8 @@ func _avanzar(dt: float) -> void:
 	if _al_tiro > 0.0:
 		_al_tiro -= dt
 		_arma_en_la_mano()
+	if not con_arma and _apoya.has(_clip):
+		_soltar_brazos()
 	if _piernas:
 		var qa := _esq.get_bone_pose_rotation(_h["Cadera"])
 		_ap2.advance(dt)
@@ -684,6 +887,8 @@ func _avanzar(dt: float) -> void:
 				_piernas = false
 				_ap2.stop(true)
 	_retoques(dt)
+	if not _escondido.is_empty():
+		_esconder_huesos()
 	_pasar_estela(dt)
 
 
@@ -693,7 +898,13 @@ func _tocar(clip: String, mezcla := 0.16, ritmo := 1.0) -> void:
 	if not _info.has(clip):
 		return
 	var i: Dictionary = _info[clip]
-	_al_tiro = mezcla + 0.02 if con_arma and _clip in _clavado and not clip in _clavado else 0.0
+	if _rodea.is_empty():
+		_al_tiro = mezcla + 0.02 if con_arma and _clip in _clavado and not clip in _clavado else 0.0
+	elif con_arma and _clip != "" and (_clip in _clavado) != (clip in _clavado):
+		var torso := _esq.get_bone_global_pose(_h["Torso"]).affine_inverse()
+		_viene = _cadenas.map(func(c: Array) -> Transform3D: return torso * _esq.get_bone_global_pose(_esq.find_bone(c[-1])))
+		_al_total = maxf(mezcla, 0.12) + 0.04
+		_al_tiro = _al_total
 	_clip = clip
 	_ritmo = ritmo
 	_t = 0.0
@@ -715,19 +926,62 @@ func _arma_en_la_mano() -> void:
 		for i in a.get_track_count():
 			pistas["%s %d" % [a.track_get_path(i).get_concatenated_subnames(), a.track_get_type(i)]] = i
 		var l := [a]
-		for n in ["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]:
-			l.append([_esq.find_bone(n), pistas.get("%s %d" % [n, Animation.TYPE_ROTATION_3D], -1), pistas.get("%s %d" % [n, Animation.TYPE_POSITION_3D], -1)])
+		for cadena: Array in _cadenas:
+			l.append(cadena.map(func(n: String) -> Array:
+				return [_esq.find_bone(n), pistas.get("%s %d" % [n, Animation.TYPE_ROTATION_3D], -1), pistas.get("%s %d" % [n, Animation.TYPE_POSITION_3D], -1)]))
 		_arma_en[_clip] = l
-	var q: Array = _arma_en[_clip]
-	var an: Animation = q[0]
+	var todo: Array = _arma_en[_clip]
+	var an: Animation = todo[0]
 	var t := _t * float(_info[_clip]["k"])
-	var rel := Transform3D.IDENTITY
-	for i in range(1, q.size()):
-		var re := _esq.get_bone_rest(q[i][0])
-		rel *= Transform3D(Basis(an.rotation_track_interpolate(q[i][1], t)) if q[i][1] >= 0 else re.basis, an.position_track_interpolate(q[i][2], t) if q[i][2] >= 0 else re.origin)
-	var va := _esq.get_bone_global_pose(_h["ManoI"]).affine_inverse() * _esq.get_bone_global_pose(_h["Torso"]) * rel
-	_esq.set_bone_pose_rotation(_h["Mandoble"], va.basis.get_rotation_quaternion())
-	_esq.set_bone_pose_position(_h["Mandoble"], va.origin)
+	for k in range(1, todo.size()):
+		var q: Array = todo[k]
+		var rel := Transform3D.IDENTITY
+		for h: Array in q:
+			var re := _esq.get_bone_rest(h[0])
+			rel *= Transform3D(Basis(an.rotation_track_interpolate(h[1], t)) if h[1] >= 0 else re.basis, an.position_track_interpolate(h[2], t) if h[2] >= 0 else re.origin)
+		if not _rodea.is_empty() and _al_tiro > 0.0:
+			rel = _por_afuera(_viene[k - 1], rel, smoothstep(0.0, 1.0, 1.0 - _al_tiro / _al_total), _rodea.get(_cadenas[k - 1][-1], Vector3.ZERO))
+		var va := _esq.get_bone_global_pose(q[-2][0]).affine_inverse() * _esq.get_bone_global_pose(_h["Torso"]) * rel
+		_esq.set_bone_pose_rotation(q[-1][0], va.basis.get_rotation_quaternion())
+		_esq.set_bone_pose_position(q[-1][0], va.origin)
+
+
+## De cómo la tenía a cómo la va a tener (las dos, respecto del torso). Si tiene que darse vuelta entera, pasa por el lado de afuera: derecho, cruzaría el pecho.
+func _por_afuera(a: Transform3D, b: Transform3D, u: float, afuera: Vector3) -> Transform3D:
+	var qa := a.basis.get_rotation_quaternion()
+	var qb := b.basis.get_rotation_quaternion()
+	var lugar := a.origin.lerp(b.origin, u)
+	var eje := _v(_d["hoja"]["eje"])
+	if afuera == Vector3.ZERO or (qa * eje).dot(qb * eje) > -0.1:
+		return Transform3D(Basis(qa.slerp(qb, u)), lugar)
+	afuera = afuera.normalized()
+	var medio := Quaternion((qa * eje).normalized(), afuera) * qa
+	return Transform3D(Basis(qa.slerp(medio, u * 2.0) if u < 0.5 else medio.slerp(qb, u * 2.0 - 1.0)), lugar + afuera * 0.4 * u * (1.0 - u))
+
+
+## Sin la puerta ni la maza, la mano que en este gesto va apoyada en ellas quedaría en el aire: mientras tanto, ese brazo cuelga como cuando no lleva nada.
+func _soltar_brazos() -> void:
+	var a := _ap.get_animation(str(_info["Libre"]["anim"]))
+	if _brazos.is_empty():
+		for l in ["D", "I"]:
+			var q := []
+			for n in ["Hombro", "Hombrera", "Brazo", "Antebrazo", "Mano", "Dedos", "Puntas", "Pulgar"]:
+				var h := _esq.find_bone(n + l)
+				for i in a.get_track_count():
+					if h >= 0 and a.track_get_type(i) == Animation.TYPE_ROTATION_3D and String(a.track_get_path(i).get_concatenated_subnames()) == n + l:
+						q.append([h, i])
+			_brazos.append(q)
+	var t := fmod(_t, _fin) if _clip == _base else _t
+	var k: Array = _apoya[_clip]
+	var i := 0
+	while i < k.size() - 2 and t > float(k[i + 1][0]):
+		i += 1
+	var u := clampf((t - float(k[i][0])) / maxf(0.001, float(k[i + 1][0]) - float(k[i][0])), 0.0, 1.0)
+	for l in 2:
+		var w := lerpf(float(k[i][l + 1]), float(k[i + 1][l + 1]), u)
+		if w > 0.01:
+			for q: Array in _brazos[l]:
+				_esq.set_bone_pose_rotation(q[0], _esq.get_bone_pose_rotation(q[0]).slerp(a.rotation_track_interpolate(q[1], fmod(_reloj, a.length)), w))
 
 
 ## La animación de las piernas de un clip: la misma, sin nada de la cintura para arriba.
@@ -904,7 +1158,7 @@ func _decidir(delta: float) -> void:
 				_soltar(0.18)
 		elif _que == GESTO and (moviendo or _en_aire or montado or _volando_de_un_golpe):
 			_soltar(0.12 if not _clip in _clavado else 0.08)
-			if con_arma:
+			if con_arma and _rodea.is_empty():
 				_al_tiro = 0.12                            # tenía el mandoble en cualquier parte: que vuelva derecho al hombro
 		return
 	# en el suelo o en el aire, sin nada especial
@@ -981,7 +1235,7 @@ func _pega_de_la_racha(clip: String) -> void:
 
 ## La llama lanzador.gd al lanzar cualquier habilidad, en todas las pantallas. id: "maine_coon__rugido".
 func habilidad(id: String, color := Color.WHITE) -> void:
-	var clip := str(HABILIDADES.get(id.get_slice("__", 1), ""))
+	var clip := str(_habilidades.get(id.get_slice("__", 1), ""))
 	var ritmo := 1.0
 	if clase != "" and not id.begins_with("maine_coon__"):
 		var h: Array = CLASES[clase]["habilidades"].get(id.get_slice("__", 1), ["", 1.0])
@@ -1013,6 +1267,31 @@ func furia(segundos: float) -> void:
 func encender(segundos: float, cuanto: float) -> void:
 	_animo_hasta = _reloj + segundos
 	_animo = cuanto
+
+
+## Se le junta nieve encima (Pelaje de nieve, del Mastín tibetano). cuanto: 1 = hasta los flancos; 0,5 = solo arriba.
+## Con `cae`, la nieve es su escudo: cada golpe le bota un poco, y cuando el escudo se gasta se le cae toda.
+func nevar(segundos: float, cuanto := 1.0, cae := Callable()) -> void:
+	_nieve_hasta = _reloj + segundos
+	_nieve_meta = cuanto
+	_nieve_cae = cae
+	_nieve_queda = -1.0
+
+
+## Lo que le queda de nieve según lo que le queda de escudo.
+func _nieve_de_escudo() -> float:
+	var k: float = estados.escudo_queda() if is_instance_valid(estados) else 0.0
+	if _nieve_queda < 0.0:                # el escudo llega un cuadro después que la nieve; en la pantalla de los demás no llega nunca
+		if k > 0.0:
+			_nieve_queda = k
+		return 1.0
+	if k < _nieve_queda - 0.001:
+		_nieve_queda = k
+		if _nieve_cae.is_valid():
+			_nieve_cae.call(k <= 0.0)
+		if k <= 0.0:
+			_nieve_hasta = _reloj
+	return lerpf(0.45, 1.0, k)
 
 
 ## Le quitaron vida. fuerte: cuánto, respecto de toda la que tiene.
@@ -1123,6 +1402,15 @@ func _sentir(delta: float) -> void:
 		_calor = move_toward(_calor, calor, delta * 1.2)
 		for m in _mats:
 			m.set_shader_parameter("calor", _calor)
+	var nieve := _nieve_meta if _reloj < _nieve_hasta and not ko else 0.0
+	if nieve > 0.0 and _nieve_cae.is_valid():
+		nieve *= _nieve_de_escudo()
+	if nieve != _nevado:
+		_nevado = move_toward(_nevado, nieve, delta * (1.6 if nieve > _nevado else 1.1))
+		for m in _mats:
+			m.set_shader_parameter("nevado", _nevado)
+	if _furia == null:
+		return
 	if meta != _fuego or meta > 0.0:
 		_fuego = move_toward(_fuego, meta, delta * (4.5 if meta > 0.0 else 1.6))
 		_furia.visible = _fuego > 0.01
@@ -1182,6 +1470,8 @@ func _ocio(delta: float) -> void:
 		var hay := _gracias.duplicate()
 		if not equipo.has("pantalones"):
 			hay.erase(_del_cinto)
+		if not con_arma:
+			hay.erase(_del_arma)
 		hay.erase(_ultima)
 		_ultima = hay[randi() % hay.size()]
 		_hacer(_ultima, GESTO, 0.18)
@@ -1345,8 +1635,8 @@ func _retoques(dt: float) -> void:
 		var w := sin(_reloj * (9.0 if _en_aire else (5.0 if moviendo else 1.7)))
 		for l in ["D", "I"]:
 			var sg := 1.0 if l == "D" else -1.0
-			_torcer("Ala" + l, Vector3.BACK, sg * (abre + 0.10 * w * (2.2 if _en_aire else 1.0)))
-			_torcer("AlaP" + l, Vector3.BACK, sg * (abre * 0.8 + 0.12 * sin(_reloj * (9.0 if _en_aire else 1.7) - 0.7)))
+			_torcer("Ala" + l, Vector3.BACK, sg * _alas * (abre + 0.10 * w * (2.2 if _en_aire else 1.0)))
+			_torcer("AlaP" + l, Vector3.BACK, sg * _alas * (abre * 0.8 + 0.12 * sin(_reloj * (9.0 if _en_aire else 1.7) - 0.7)))
 
 
 ## 0 de día, 1 de noche: con poca luz las pupilas se le ponen redondas.
@@ -1407,8 +1697,10 @@ func _sonar_clip() -> void:
 		_u_paso = u
 	if not _suena.has(_clip) or (_quien == null and not is_visible_in_tree()):
 		return
+	var t0 := fmod(maxf(0.0, _t0), _fin) if _clip == _base and _fin > 0.0 else _t0      # lo que hace todo el rato vuelve a sonar en cada vuelta (dormido, ronca)
+	var t1 := t0 + _t - _t0
 	for s in _suena[_clip]:
-		if _t0 < float(s[1]) and _t >= float(s[1]) and (s.size() < 3 or randf() < float(s[2])):
+		if t0 < float(s[1]) and t1 >= float(s[1]) and (s.size() < 3 or randf() < float(s[2])):
 			var cam := get_viewport().get_camera_3d()
 			if cam == null or cam.global_position.distance_to(global_position) < 24.0:
-				Son.ef(str(s[0]), global_position + Vector3(0, 1.3 * porte, 0), 0.0 if es_mio or s[0] in ["mc_rugido", "mc_furia", "mc_grito", "mh_bufido", "mh_furia", "mh_llamado"] else -4.0, 1.0, 0.03)
+				Son.ef(str(s[0]), global_position + Vector3(0, 1.3 * porte, 0), 0.0 if es_mio or s[0] in ["mc_rugido", "mc_furia", "mc_grito", "mh_bufido", "mh_furia", "mh_llamado", "mt_toc", "mt_aullido", "mt_montana", "mt_bastion", "mt_avalancha"] else -4.0, 1.0, 0.03)

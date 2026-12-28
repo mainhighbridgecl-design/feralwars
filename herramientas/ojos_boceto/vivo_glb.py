@@ -10,8 +10,8 @@ def mat(p, q, s):
     m[:3, :3] = np.array([[1 - 2*(y*y + z*z), 2*(x*y - z*w), 2*(x*z + y*w)], [2*(x*y + z*w), 1 - 2*(x*x + z*z), 2*(y*z - x*w)], [2*(x*z - y*w), 2*(y*z + x*w), 1 - 2*(x*x + y*y)]])*s; m[:3, 3] = p; return m
 
 class Vivo:
-    def __init__(s, raza):
-        b = open(os.path.join(VIVOS, raza, 'modelo.glb'), 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; s.raza, s.j, s.B = raza, json.loads(b[20:20 + n]), b[28 + n:]; s.N = s.j['nodes']; s.sk = s.j['skins'][0]
+    def __init__(s, raza, archivo='modelo.glb'):
+        b = open(os.path.join(VIVOS, raza, archivo), 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; s.raza, s.j, s.B = raza, json.loads(b[20:20 + n]), b[28 + n:]; s.N = s.j['nodes']; s.sk = s.j['skins'][0]
         s.hueso = {s.N[k]['name']: i for i, k in enumerate(s.sk['joints'])}; s.IB = s.acc(s.sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float); s.reposo = np.linalg.inv(s.IB); s.datos = json.load(open(os.path.join(VIVOS, raza, 'datos.json'))); s._malla = {}
     def acc(s, i):
         a = s.j['accessors'][i]; a = {**a, 'count': a.get('extras', {}).get('con_ojos', a['count'])}      # el cuerpo, con los ojos que ojos_al_juego.py dejó fuera de la cuenta

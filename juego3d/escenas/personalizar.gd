@@ -79,6 +79,8 @@ var _suelto := 99.0                              # segundos desde que dejaron de
 var _agarrado := false
 var _reloj := 0.0
 var _mira := 1.03
+var _ojos := []                                  # en los perros, dónde tiene los ojos y cuánto los separa (Vivo.los_ojos): la cámara y las fotos salen de ahí, sirve para cualquiera
+var _toco := false                               # ya eligió algo
 var _alto := 1.0                                 # las alturas de CAMARA son del Maine Coon: cuánto mide esta raza al lado suyo (en las fotos chicas todos miden lo mismo)
 var _lejos := 7.2
 var _mundo_mini: World3D
@@ -215,6 +217,8 @@ func _armar_escenario(placa: Control) -> void:
 	vp.add_child(_pivote)
 	_pivote.add_child(_tarima())
 	vivo = _gato(_pivote)
+	if raza.begins_with("perro"):
+		_ojos = vivo.los_ojos()
 	var pista := _etiqueta("Arrástralo para girarlo", 23)
 	pista.label_settings.font_color = Color(1, 0.95, 0.85, 0.6)
 	pista.position = Vector2(54, 88)
@@ -293,7 +297,7 @@ func _girar(e: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_reloj += delta
 	_suelto += 0.0 if _agarrado else delta
-	var fijo = CAMARA[_p[_pestana][6]][2]
+	var fijo = _camara()[2]
 	if _suelto > (2.5 if fijo == null else 1.4):
 		if fijo == null:
 			_giro += delta * 0.42
@@ -302,9 +306,19 @@ func _process(delta: float) -> void:
 	_mover_camara(1.0 - exp(-6.0 * delta))
 
 
-func _mover_camara(k: float) -> void:
+## [a qué altura mira, a qué distancia, hacia dónde queda]. En los perros, para los ojos: la cabeza entera con su melena; si es lo primero que se ve, saluda de cuerpo entero y después se acerca.
+func _camara() -> Array:
 	var c: Array = CAMARA[_p[_pestana][6]]
-	_mira = lerpf(_mira, c[0] * _alto, k)
+	if _p[_pestana][6] != "ojos" or _ojos.is_empty():
+		return [c[0] * _alto, c[1], c[2]]
+	if _reloj > 2.9 or _toco:
+		return [_ojos[0].y - 0.45 * float(_ojos[1]), 15.0 * float(_ojos[1]), -0.18]
+	return [CAMARA["cuerpo"][0] * _alto, CAMARA["cuerpo"][1] * _alto, -0.18]
+
+
+func _mover_camara(k: float) -> void:
+	var c := _camara()
+	_mira = lerpf(_mira, c[0], k)
 	_lejos = lerpf(_lejos, c[1], k)
 	_pivote.rotation.y = _giro
 	_cam.position = Vector3(0, _mira + _lejos * 0.07, _lejos)
@@ -429,6 +443,7 @@ func elegir(rasgo: String, n: int) -> void:
 	if tonos[i] == n or _esperando:
 		return
 	tonos[i] = n
+	_toco = true
 	_pintar(true)
 	if rasgo == "nariz":                                  # que muestre las almohadillas
 		vivo.emocion("Saludo")
@@ -632,6 +647,17 @@ func _armar_fotos(rasgo: String, cuantas: int, celda: Vector2) -> void:
 		_pivote_mini = Node3D.new()
 		lista[0][0].add_child(_pivote_mini)
 		_mini = _gato(_pivote_mini)
+	if rasgo == "mirada" and not _ojos.is_empty():
+		_encuadrar_ojos(lista)
+
+
+## La cara entera, con los ojos al medio, esté donde esté.
+func _encuadrar_ojos(lista: Array) -> void:
+	var o: Array = _mini.los_ojos()
+	for f: Array in lista:
+		var cam := (f[0] as SubViewport).get_child(0) as Camera3D
+		cam.size = float(o[1]) * 2.35
+		cam.position = Vector3(0.0, (o[0] as Vector3).y - float(o[1]) * 0.22, 8.0)
 
 
 ## Saca las fotos de a una por cuadro. Si mientras tanto cambian otra cosa, empieza de nuevo.
