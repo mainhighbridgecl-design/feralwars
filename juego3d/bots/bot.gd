@@ -391,7 +391,7 @@ func _recibir(d: int) -> void:
 	if capa and _cerca_del_jugador(70.0):
 		var cam := get_viewport().get_camera_3d()
 		if cam != null and not cam.is_position_behind(cabeza()):
-			NumeroFlotante.crear(capa, cam.unproject_position(cabeza()), d)
+			NumeroFlotante.crear(capa, cam.unproject_position(cabeza()), d, false, self)
 	if vida <= 0:
 		_caer()
 

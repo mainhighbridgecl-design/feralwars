@@ -49,6 +49,7 @@ class Minimapa extends Control:
 	var mundo: Node = null
 	var sala: Node3D
 	var _vista: Control
+	var zoom := ZOOM
 
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_STOP
@@ -108,7 +109,7 @@ class VistaMini extends Control:
 		if is_instance_valid(mini.sala):
 			_dibujar_sala(c,radio)
 			return
-		var z := Minimapa.ZOOM
+		var z := mini.zoom
 		var yo := D.a_pixel(jugador.global_position)
 		var medio := Vector2(radio, radio) / z
 		var region := Rect2(yo - medio, medio * 2.0)

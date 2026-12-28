@@ -38,7 +38,7 @@ func recibir_golpe(danio: int) -> void:
 	vida = maxf(0.0, vida - danio)
 	barra.value = vida
 	_sin_golpes = 0.0
-	NumeroFlotante.crear(get_parent(), position + Vector2(0, sprite.offset.y - 20.0), danio)
+	NumeroFlotante.crear(get_parent(), position + Vector2(0, sprite.offset.y - 20.0), danio, false, self)
 
 
 func _process(delta: float) -> void:

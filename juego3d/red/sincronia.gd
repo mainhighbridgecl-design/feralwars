@@ -135,7 +135,7 @@ func _golpe(d: Dictionary) -> void:
 			p = get_viewport().get_visible_rect().size * Vector2(0.5, 0.62)   # en primera persona: el daño que recibo, al centro
 		elif cam.is_position_behind(cabeza):
 			p = Vector2(-1000, -1000)
-		NumeroFlotante.crear(_capa, p, int(d.get("danio", 0)))
+		NumeroFlotante.crear(_capa, p, int(d.get("danio", 0)), bool(d.get("cr", false)), obj)
 
 
 ## Otro jugador me pegó: aplico lo mío (como contra un monstruo) y le digo al servidor cuánto me quitó.

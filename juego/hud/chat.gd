@@ -12,6 +12,9 @@ const COLOR := {"global": Color(0.95, 0.93, 0.88), "local": Color(0.72, 0.95, 0.
 const MAX_MENSAJES := 120
 
 var celular := false
+var compacto := false
+var _todos := false  # filtro de lectura, nunca se envía «todo» al servidor
+var _resumen: RichTextLabel
 var canal := "global"
 var _mensajes: Array = []             # [{canal, nombre, bando, texto}]
 var _invitacion := {}                 # la última invitación que llegó {tipo, de, nombre}
@@ -32,6 +35,13 @@ func _estilo(color: Color, borde: Color) -> StyleBoxFlat:
 	return e
 
 func _vestir(b: Button, activo := false) -> void:
+	if compacto and b in _pestanas.values():
+		b.add_theme_stylebox_override("normal",_estilo(Color("f5ecd3") if activo else Color("151e24d9"),Color("efe1c866")))
+		b.add_theme_stylebox_override("hover",_estilo(Color("3a454d"),Color("e4c991")))
+		b.add_theme_stylebox_override("pressed",_estilo(Color("403c39"),Color("ffeac6")))
+		b.add_theme_color_override("font_color",Color("322924") if activo else Color("f4ecde"))
+		b.add_theme_color_override("font_hover_color",Color.WHITE)
+		return
 	var normal := _estilo(Color("213e58") if activo else Color("16263b"),Color("d9ae64") if activo else Color("384e64"))
 	normal.border_width_bottom = 3 if activo else 1
 	b.add_theme_stylebox_override("normal",normal)
@@ -40,11 +50,12 @@ func _vestir(b: Button, activo := false) -> void:
 	b.add_theme_color_override("font_color",Color("ffe1a1") if activo else Color("d6e7f5"))
 
 func _leer(c: String) -> void:
-	_pendientes.erase(c)
+	if _todos: _pendientes.clear()
+	else: _pendientes.erase(c)
 	_contar()
 
 func _pendiente(c: String) -> void:
-	if _pestanas.has(c) and (canal!=c or not _panel.visible):
+	if _pestanas.has(c) and ((canal!=c and not _todos) or not _panel.visible):
 		_pendientes[c] = mini(99,int(_pendientes.get(c,0))+1)
 		_contar()
 
@@ -58,7 +69,7 @@ var _boton_abrir: Button = null
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_armar()
 	Red.chat_msg.connect(_llego)
@@ -102,6 +113,7 @@ func _armar() -> void:
 		x += b.size.x + 6
 	if celular:
 		var cerrar := Button.new()
+		cerrar.name = "Cerrar"
 		cerrar.text = "X"
 		cerrar.focus_mode = Control.FOCUS_NONE
 		cerrar.add_theme_font_size_override("font_size", 26)
@@ -160,11 +172,90 @@ func _armar() -> void:
 		_boton_abrir.pressed.connect(func() -> void: abrir(not _panel.visible))
 		_vestir(_boton_abrir,true)
 		add_child(_boton_abrir)
+	if compacto: _compactar(env)
 	_elegir("global")
+
+
+func sistema(texto: String) -> void:
+	_agregar({"canal":"sistema","texto":texto})
+
+
+func _compactar(env: Button) -> void:
+	_panel.set_anchors_preset(PRESET_BOTTOM_LEFT)
+	_panel.offset_left = 20
+	_panel.offset_right = 740 if celular else 440
+	_panel.offset_bottom = -360 if celular else -18
+	_panel.offset_top = _panel.offset_bottom - (342 if celular else 151)
+	var fondo := _estilo(Color("11191af2") if celular else Color("12191bd1"),Color("f1e1b654"))
+	fondo.set_corner_radius_all(4)
+	_panel.add_theme_stylebox_override("panel",fondo)
+	var todo := Button.new()
+	todo.name = "Canal_todo"
+	todo.text = "Todo"
+	todo.focus_mode = FOCUS_NONE
+	todo.pressed.connect(_elegir.bind("todo"))
+	_panel.add_child(todo)
+	_pestanas["todo"] = todo
+	var orden := ["todo","global","party","local","gremio","comercio"]
+	var x := 0.0
+	for i in orden.size():
+		var b: Button = _pestanas[orden[i]]
+		b.add_theme_font_size_override("font_size",20 if celular else 14)
+		b.position = Vector2(x,-49 if celular else -29)
+		b.clip_text = true
+		b.size = Vector2(105 if celular else [54,76,63,57,71,89][i],49 if celular else 29)
+		x += b.size.x + (6 if celular else 2)
+	if celular:
+		_panel.get_node("Cerrar").position = Vector2(666,-50)
+		_entrada.position.y = 284
+		env.position.y = 284
+		_boton_abrir.set_anchors_preset(PRESET_BOTTOM_LEFT)
+		_boton_abrir.offset_left = 20
+		_boton_abrir.offset_right = 172
+		_boton_abrir.offset_top = -429
+		_boton_abrir.offset_bottom = -370
+		_resumen = RichTextLabel.new()
+		_resumen.mouse_filter = MOUSE_FILTER_IGNORE
+		_resumen.bbcode_enabled = true
+		_resumen.set_anchors_preset(PRESET_BOTTOM_LEFT)
+		_resumen.offset_left = 178
+		_resumen.offset_right = 628
+		_resumen.offset_bottom = -370
+		_resumen.offset_top = -429
+		_resumen.scroll_following = true
+		_resumen.add_theme_font_size_override("normal_font_size",17)
+		_resumen.add_theme_font_size_override("bold_font_size",17)
+		_resumen.add_theme_stylebox_override("normal",_estilo(Color("131d22cc"),Color("d9c5a160")))
+		add_child(_resumen)
+	else:
+		for tipo in ["normal_font_size","bold_font_size"]: _log.add_theme_font_size_override(tipo,15)
+		_log.add_theme_constant_override("line_separation",2)
+		_entrada.add_theme_font_size_override("font_size",15)
+		_entrada.position = Vector2(7,116)
+		_entrada.size = Vector2(369,29)
+		env.position = Vector2(379,116)
+		env.text = "➤"
+		env.size = Vector2(34,29)
+		env.tooltip_text = "Enviar"
+		env.clip_text = true
+		env.add_theme_font_size_override("font_size",17)
+		env.add_theme_stylebox_override("normal",_estilo(Color("101719bd"),Color("d5c6a23b")))
+		env.add_theme_color_override("font_color",Color("f6eed7"))
+		_entrada.add_theme_stylebox_override("normal",_estilo(Color("0c1115c9"),Color("d5c6a246")))
+		_entrada.add_theme_color_override("font_placeholder_color",Color("c3bfaf"))
+	_info.position.y = 4
+	_log.position.x = 10
+	_log.size.x = _panel.size.x - 16
+	_log.get_v_scroll_bar().custom_minimum_size.x = 10
+	_log.get_v_scroll_bar().add_theme_stylebox_override("grabber",_estilo(Color("dfd8c5"),Color("e7e1d4")))
 
 
 func abrir(si: bool) -> void:
 	_panel.visible = si
+	if compacto and celular:
+		_boton_abrir.visible = not si
+		_resumen.visible = not si
+		if not si: _entrada.release_focus()
 	if si:
 		_leer(canal)
 
@@ -175,9 +266,11 @@ func _contar() -> void:
 		var n := int(_pendientes.get(c[0],0))
 		_nuevos += n
 		var b: Button = _pestanas[c[0]]
-		b.text = c[1] + (" •" if n>0 else "")
+		var nombre: String = {"global":"General","party":"Grupo"}.get(c[0],c[1]) if compacto else c[1]
+		b.text = nombre + (" •" if n>0 else "")
 		b.tooltip_text = "%d sin leer" % n if n>0 else ""
-		b.add_theme_color_override("font_color",Color("6cf3d2") if n>0 else (Color("ffe1a1") if canal==c[0] else Color("d6e7f5")))
+		var activo := Color("322924") if compacto else Color("ffe1a1")
+		b.add_theme_color_override("font_color",Color("6cf3d2") if n>0 and canal!=c[0] else (activo if canal==c[0] and not _todos else Color("f5eddd")))
 	if _boton_abrir:
 		_boton_abrir.text = "Chat" if _nuevos == 0 else "Chat (%d)" % mini(_nuevos, 99)
 
@@ -185,16 +278,23 @@ func _contar() -> void:
 func _elegir(c: String) -> void:
 	if _modo_texto=="":
 		_borradores[canal] = _entrada.text
+	_todos = compacto and c == "todo"
+	if _todos: c = "global"
 	canal = c
 	_entrada.text = _borradores.get(c,"")
 	_entrada.caret_column = _entrada.text.length()
 	_modo_texto = ""
 	for k in _pestanas:
-		_vestir(_pestanas[k], k==c)
+		_vestir(_pestanas[k], k==("todo" if _todos else c))
 	if _panel.visible:
 		_leer(c)
 	else:
 		_contar()
+	if compacto and not celular:
+		var social := c in ["party","gremio"]
+		_panel.offset_top = -224 if social else -169
+		_entrada.position.y = _panel.size.y - 35
+		_panel.get_node("Enviar").position.y = _entrada.position.y
 	var arriba := _info.position.y+4
 	if c in ["party","gremio"]:
 		arriba += _info.size.y+8
@@ -209,6 +309,7 @@ func _poner_ayuda() -> void:
 	var ayuda := {"": "Escribe en %s…" % _nombre_canal(canal), "party_invitar": "Nombre del jugador a invitar",
 		"gremio_invitar": "Nombre del jugador a invitar", "gremio_crear": "Nombre del gremio (3 a 20 letras)"}
 	_entrada.placeholder_text = ayuda.get(_modo_texto, "")
+	if compacto and _modo_texto=="": _entrada.placeholder_text = "Escribe en General…" if _todos else "Escribe un mensaje…"
 
 
 static func _nombre_canal(c: String) -> String:
@@ -261,22 +362,35 @@ func _agregar(d: Dictionary) -> void:
 	_mensajes.append(d)
 	if _mensajes.size()>MAX_MENSAJES:
 		var anterior: Dictionary = _mensajes.pop_front()
-		if anterior.get("canal","sistema") in [canal,"sistema"]:
+		if _todos or anterior.get("canal","sistema") in [canal,"sistema"]:
 			var lineas := str(anterior.get("texto","")).count("\n")+1
 			for i in lineas:
 				_log.remove_paragraph(0)
 	var c := str(d.get("canal", "sistema"))
-	if c == canal or c == "sistema":
+	if _todos or c == canal or c == "sistema":
 		_log.append_text(_linea(d) + "\n")
 	_pendiente(c)
+	_resumir()
 
 
 func _redibujar_log() -> void:
 	_log.clear()
 	for d in _mensajes:
 		var c := str(d.get("canal", "sistema"))
-		if c == canal or c == "sistema":
+		if _todos or c == canal or c == "sistema":
 			_log.append_text(_linea(d) + "\n")
+	_resumir()
+
+
+func _resumir() -> void:
+	if _resumen == null: return
+	var lineas := PackedStringArray()
+	for i in range(_mensajes.size()-1,-1,-1):
+		var d: Dictionary = _mensajes[i]
+		if _todos or d.get("canal","sistema") in [canal,"sistema"]:
+			lineas.insert(0,_linea(d))
+			if lineas.size() == 2: break
+	_resumen.text = "\n".join(lineas)
 
 
 static func _escapar(t: String) -> String:
@@ -287,10 +401,12 @@ func _linea(d: Dictionary) -> String:
 	var c := str(d.get("canal", "sistema"))
 	var col: Color = COLOR.get(c, Color.WHITE)
 	if c == "sistema":
+		if compacto: return "[color=#f4d782][lb]Sistema][/color] [color=#f7eedc]%s[/color]" % _escapar(str(d.get("texto","")))
 		return "[color=#%s]%s[/color]" % [col.to_html(false), _escapar(str(d.get("texto", "")))]
 	var bando := str(d.get("bando", ""))
 	var col_nombre := Color(0.91, 0.59, 0.28) if bando == "gatos" else Color(0.45, 0.65, 0.95)
-	return "[color=#%s][b]%s:[/b][/color] [color=#%s]%s[/color]" % [col_nombre.to_html(false),
+	var prefijo := "[color=#%s][lb]%s] [/color]" % [col.to_html(false),_nombre_canal(c)] if _todos and c!="global" else ""
+	return prefijo + "[color=#%s][b]%s:[/b][/color] [color=#%s]%s[/color]" % [col_nombre.to_html(false),
 		_escapar(str(d.get("nombre", "?"))), col.to_html(false), _escapar(str(d.get("texto", "")))]
 
 
@@ -312,7 +428,7 @@ func _armar_info() -> void:
 	for c in _info.get_children():
 		c.queue_free()
 	var x := 0.0
-	var tam := 22 if celular else 18
+	var tam := 22 if celular else (15 if compacto else 18)
 	var linea := ""
 	var botones := []
 	if canal == "party":

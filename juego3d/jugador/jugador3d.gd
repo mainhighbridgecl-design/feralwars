@@ -1094,6 +1094,8 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false,
 		if lanzador.mejora_valor("pacto") > 0.0 and float(mejor.get("vida")) <= 0.1 * float(mejor.get("vm")):
 			extra["ejecuta"] = true                   # Pacto de sombra
 		mejor.recibir_ataque(danio, extra)
+	elif critico and mejor.has_method("recibir_critico"):
+		mejor.recibir_critico(danio)
 	else:
 		mejor.recibir_golpe(danio)
 	golpe_dado.emit(mejor, danio)
