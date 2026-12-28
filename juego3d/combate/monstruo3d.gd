@@ -421,7 +421,11 @@ func cubrir(parte: float, s: float) -> bool:
 	return nuevo
 
 
-func recibir_golpe(danio: int, de_bot := false) -> void:
+func recibir_critico(danio: int) -> void:
+	recibir_golpe(danio, false, true)
+
+
+func recibir_golpe(danio: int, de_bot := false, critico := false) -> void:
 	if esperando_red:
 		return
 	if _t < _cubierto_hasta:
@@ -437,12 +441,19 @@ func recibir_golpe(danio: int, de_bot := false) -> void:
 			# predicción: el golpe se ve y se siente al instante (número, destello, barra); el servidor confirma
 			# después. Nunca lo derriba localmente: el KO y el premio los decide el servidor.
 			_pred_hasta = Time.get_ticks_msec() + 1500
-			_aplicar_dano(mini(danio, maxi(0, int(vida) - 1)), false)
+			_aplicar_dano(mini(danio, maxi(0, int(vida) - 1)), false, critico)
 		return
-	_aplicar_dano(danio, de_bot)
+	_aplicar_dano(danio, de_bot, critico)
 
 
-func _aplicar_dano(danio: int, de_bot: bool) -> void:
+func _posicion_danio() -> Vector2:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.is_position_behind(global_position):
+		return Vector2(-1000, -1000)
+	return _en_pantalla(float(datos["alto"]) * ALTO_BLOQUE_PX + 30.0)
+
+
+func _aplicar_dano(danio: int, de_bot: bool, critico := false) -> void:
 	if _estado == "ko":
 		return
 	ultimo_de_bot = de_bot
@@ -450,7 +461,7 @@ func _aplicar_dano(danio: int, de_bot: bool) -> void:
 	if _barra:
 		_barra.value = vida
 	if capa:
-		NumeroFlotante.crear(capa, _en_pantalla(float(datos["alto"]) * ALTO_BLOQUE_PX + 30.0), danio, float(danio) >= vida_max * 0.12)
+		NumeroFlotante.crear(capa, _posicion_danio(), danio, critico or float(danio) >= vida_max * 0.12, self, _posicion_danio)
 	var fuerte := float(danio) >= vida_max * 0.12           # golpes grandes: destello más largo
 	if _anim_activa:
 		var desde := Vector3.ZERO

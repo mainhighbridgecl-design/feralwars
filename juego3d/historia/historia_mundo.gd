@@ -45,6 +45,7 @@ var _cam_hasta := Transform3D()
 var _cam_t := 1.0
 var _cam_dur := 1.0
 var _ui: CanvasLayer
+var _campo: Control
 var _seguimiento: PanelContainer
 var _seg_titulo: Label
 var _seg_objetivo: Label
@@ -80,6 +81,8 @@ func _ready() -> void:
 		var mons: Node = juego.get_node_or_null("Monstruos")
 		if mons != null and mons.has_signal("derrota"):
 			mons.derrota.connect(_al_derrotar_monstruo)
+			if is_instance_valid(_campo):
+				mons.derrota.connect(_anunciar_derrota.bind(mons))
 	if E.recien_leido:
 		_negro.color.a = 1.0
 
@@ -337,6 +340,24 @@ func _armar_ui() -> void:
 	_seg_pista.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_seg_pista)
 	_seguimiento.visible = false
+	if juego != null and juego.get("hud") != null:
+		_campo = juego.hud.get("campo")
+	if _campo != null:
+		st.bg_color = Color("141c23c8")
+		st.border_color = Color("ebcf88")
+		st.border_width_left = 3
+		st.set_corner_radius_all(6)
+		st.content_margin_left = 13
+		st.content_margin_right = 10
+		st.content_margin_bottom = 8
+		st.content_margin_top = 7
+		for l in [_seg_titulo, _seg_objetivo, _seg_pista]:
+			l.remove_theme_font_override("font")
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_seg_titulo.add_theme_font_size_override("font_size", 22 if _celular else 18)
+		_seg_objetivo.add_theme_font_size_override("font_size", 19 if _celular else 15)
+		_seg_pista.add_theme_font_size_override("font_size", 17 if _celular else 15)
+		_campo.conectar_mision(_seguimiento,_seg_pista)
 	# botón / aviso para hablar
 	_boton = Button.new()
 	_boton.focus_mode = Control.FOCUS_NONE
@@ -442,6 +463,7 @@ func _actualizar() -> void:
 		pista = ("Premio: " + premio) if pista == "" else ("%s\nPremio: %s" % [pista, premio])
 	_seg_pista.text = pista
 	_seg_pista.visible = pista != ""
+	if is_instance_valid(_campo): _campo.actualizar_seguimiento()
 
 
 ## "60 de experiencia · 10 de oro · 2 Poción de vida I" (juego/datos/historia.json, "premio").
@@ -593,6 +615,14 @@ func _revisar_meta() -> void:
 		_avanzar()
 	elif _seguimiento.visible:
 		_seg_objetivo.text = _texto_objetivo(m)
+
+
+func _anunciar_derrota(tipo: String, mons: Node) -> void:
+	if not is_instance_valid(_campo) or not is_instance_valid(mons): return
+	var datos = mons.get("_datos")
+	var nombre := tipo.replace("_"," ").capitalize()
+	if datos is Dictionary: nombre = str(datos.get(tipo,{}).get("nombre",nombre))
+	juego.hud.chat.sistema("Has derrotado a %s." % nombre)
 
 
 func _al_derrotar_monstruo(_tipo: String) -> void:

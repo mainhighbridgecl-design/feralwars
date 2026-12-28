@@ -55,6 +55,9 @@ var chat: Control = null
 @onready var texto_dia_noche: Label = $Raiz/PanelDiaNoche/Texto
 
 
+## Se puede volver al diseño Colmillos desde el inspector de la escena.
+@export var interfaz_compacta := true
+var campo: Control
 var astra := preload("res://juego3d/astra/interfaz.gd").new()
 
 func _ready() -> void:
@@ -89,15 +92,22 @@ func _ready() -> void:
 	chat = Chat.new()                       # chat: abajo a la izquierda en PC; botón "Chat" en celular
 	chat.name = "Chat"
 	chat.celular = tactil()
+	chat.compacto = interfaz_compacta
 	$Raiz.add_child(chat)
 	astra.hud = self
 	$Raiz.add_child(astra)
 	astra.poner_vida(int(barra_vida.value), int(barra_vida.max_value))
-	_pulir_ficha()
-	_armar_colmillos()
+	if not interfaz_compacta:
+		_pulir_ficha()
+		_armar_colmillos()
 	var bendiciones := preload("res://juego3d/hud/bendiciones.gd").new()
 	bendiciones.name = "Bendiciones"
 	$Raiz.add_child(bendiciones)
+	if interfaz_compacta:
+		campo = preload("res://juego/hud/hud_campo.gd").new()
+		campo.hud = self
+		campo.name = "Campo"
+		$Raiz.add_child(campo)
 	$Raiz.modulate.a = OPACIDAD
 
 
@@ -393,6 +403,7 @@ const CARGA_CELULAR := {"ancho": 520.0, "alto": 46.0, "abajo": 300.0, "letra": 2
 
 func _crear_barra_carga() -> void:
 	var m: Dictionary = CARGA_CELULAR if tactil() else CARGA_PC
+	if interfaz_compacta and not tactil(): m = {"ancho": 360.0, "alto": 32.0, "abajo": 178.0, "letra": 18}
 	var b := Panel.new()
 	b.name = "BarraCarga"
 	var st := StyleBoxFlat.new()
@@ -474,10 +485,11 @@ func sacudir_slot(i: int) -> void:
 	s.modulate = Color(1.0, 0.6, 0.6)
 	t.parallel().tween_property(s, "modulate", Color.WHITE, 0.25)
 	# si lo que faltó fue maná, el colmillo del maná parpadea rojo
-	if colmillos != null and progreso != null and i < progreso.activas.size() and progreso.activas[i] != "":
+	if (colmillos != null or campo != null) and progreso != null and i < progreso.activas.size() and progreso.activas[i] != "":
 		var costo := Lanzador.costo_mana(float(progreso.habilidad(progreso.activas[i]).get("mana", 0)), progreso.nivel)
 		if barra_mana.value < costo:
-			colmillos.avisar_sin_mana()
+			if campo != null: campo.ficha.avisar_sin_mana()
+			else: colmillos.avisar_sin_mana()
 
 
 func _armar_progreso() -> void:
@@ -510,7 +522,7 @@ func _armar_progreso() -> void:
 		s.add_child(reloj)
 		_relojes.append(reloj)
 	# las pasivas ya no tienen slots: las aprendidas están siempre puestas (dic 2026)
-	if not tactil():
+	if not tactil() and not interfaz_compacta:
 		_layout_pc()
 
 
@@ -632,6 +644,7 @@ func _al_cambiar_progreso() -> void:
 			tex = PanelProgreso.icono(str(progreso.habilidad(id).get("icono", "")), "activa")
 		slots_activas[i].textura_normal = tex
 		slots_activas[i].texture = tex
+	if campo != null: campo.barra.actualizar()
 
 
 ## Abre el panel (0 = stats, 1 = habilidades). Mientras está abierto, los controles del HUD no leen toques.
@@ -711,6 +724,7 @@ func poner_jugador(n: String, c: String) -> void:
 	clase.position.x = BORDE_DERECHO - clase.size.x
 	if colmillos != null:
 		_colocar_nombre_colmillos()
+	if campo != null: campo.ficha.actualizar()
 
 
 # ------------------------------------------------------------------ ficha del jugador (retrato, vida, maná, experiencia)
@@ -833,6 +847,9 @@ func _pulir_ficha() -> void:
 
 ## Nivel en la insignia del retrato.
 func poner_nivel(nivel: int) -> void:
+	if campo != null:
+		campo.ficha.nivel = nivel
+		campo.ficha.actualizar()
 	if colmillos != null:
 		colmillos.poner_nivel(nivel)
 	if _insignia_nivel == null:
@@ -851,6 +868,7 @@ func _ancho(t: String, tam: int) -> float:
 
 func poner_retrato(tex: Texture2D) -> void:
 	$Raiz/PanelJugador/Retrato.texture = tex
+	if campo != null: campo.ficha.actualizar()
 	if colmillos != null:
 		colmillos.poner_retrato(tex)
 
@@ -868,6 +886,7 @@ func poner_vida(actual: int, maximo: int) -> void:
 		tw.tween_property(barra_vida, "modulate", Color.WHITE, 0.35)
 	_vida_antes = actual
 	barra_vida.value = actual
+	if campo != null: campo.ficha.actualizar()
 	texto_vida.text = "%s / %s" % [_miles(actual), _miles(maximo)]
 	if colmillos != null:
 		colmillos.poner_vida(actual, maximo)
@@ -877,6 +896,7 @@ func poner_mana(actual: int, maximo: int) -> void:
 	barra_mana.max_value = maximo
 	astra.mana.text = "%d / %d" % [actual, maximo]
 	barra_mana.value = actual
+	if campo != null: campo.ficha.actualizar()
 	if colmillos != null:
 		colmillos.poner_mana(actual, maximo)
 
@@ -884,6 +904,7 @@ func poner_mana(actual: int, maximo: int) -> void:
 func poner_exp(actual: int, maximo: int) -> void:
 	barra_exp.max_value = maximo
 	barra_exp.value = actual
+	if campo != null: campo.ficha.actualizar()
 	if colmillos != null:
 		colmillos.poner_exp(actual, maximo)
 	if _texto_exp != null:
@@ -915,10 +936,15 @@ const BOTIN_ICONO := 30                          # lado del ícono del objeto a 
 
 ## icono: el de la cosa que se recibe (oro, material, pieza…); sin ícono queda solo el texto, como antes.
 func avisar_botin(texto: String, color: Color, icono: Texture2D = null) -> void:
+	if campo != null:
+		chat.sistema(texto)
 	if _botin == null:
 		_botin = VBoxContainer.new()
 		_botin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_botin.position = Vector2(20, _bajo_ficha())  # bajo la ficha del jugador (el reloj pasó a la derecha)
+		_botin.position = Vector2(20, _bajo_ficha())
+		if campo != null:
+			_botin.position = Vector2(285 if tactil() else 248, 155)
+			_botin.scale = Vector2.ONE * 0.84
 		_botin.add_theme_constant_override("separation", 2)
 		$Raiz.add_child(_botin)
 	var l := Label.new()
@@ -999,8 +1025,8 @@ func poner_retrato_equipo(raza: String, rarezas: Dictionary, sexo := "macho", ca
 		add_child(_vp_retrato)
 		var cam := Camera3D.new()
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		cam.size = 1.6
-		cam.position = Vector3(0.3, 1.58, 4.0)
+		cam.size = 1.06 if interfaz_compacta else 1.6
+		cam.position = Vector3(0.3, 1.94 if interfaz_compacta else 1.58, 4.0)
 		cam.rotation = Vector3(-0.12, 0.09, 0)
 		_vp_retrato.add_child(cam)
 		var luz := DirectionalLight3D.new()
@@ -1021,6 +1047,7 @@ func poner_retrato_equipo(raza: String, rarezas: Dictionary, sexo := "macho", ca
 	for i in cuadros.size():
 		cuadros[i].visible = i == 0
 	ret.texture = _vp_retrato.get_texture()
+	if campo != null: campo.ficha.actualizar()
 	_vp_retrato.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if colmillos != null:
 		colmillos.poner_bando(raza)

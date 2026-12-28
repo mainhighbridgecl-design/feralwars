@@ -48,6 +48,7 @@ func _ready():
 	actor.modelo.rotation.y = PI
 	cam.position = Vector3(-8, 5.3, 7.4)
 	cam.look_at(Vector3(0, 1.8, 1.4))
+	hud.interfaz_compacta = false
 	add_child(hud)
 	assert(hud.colmillos != null and not hud.get_node("Raiz/PanelJugador").visible)
 	assert(hud.nombre.get_parent() == hud._ficha_colmillos)

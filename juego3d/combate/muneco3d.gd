@@ -78,7 +78,11 @@ func _escala() -> float:
 	return cam.unproject_position(global_position).distance_to(cam.unproject_position(global_position + Vector3.UP)) / ALTO_BLOQUE_PX
 
 
-func recibir_golpe(danio: int) -> void:
+func recibir_critico(danio: int) -> void:
+	recibir_golpe(danio, true)
+
+
+func recibir_golpe(danio: int, critico := false) -> void:
 	var antes := vida
 	vida = maxf(0.0, vida - danio)
 	if antes > 0.0 and vida <= 0.0:
@@ -89,7 +93,8 @@ func recibir_golpe(danio: int) -> void:
 	if _normal != null:
 		_normal.visible = false
 		_golpe.visible = true
-	NumeroFlotante.crear(superposicion, _en_pantalla(Vector2(0.0, -_alto_px - NUMERO_SOBRE_CABEZA)), danio)
+	var proyectar := _en_pantalla.bind(Vector2(0.0, -_alto_px - NUMERO_SOBRE_CABEZA))
+	NumeroFlotante.crear(superposicion, proyectar.call(), danio, critico, self, proyectar)
 
 
 func _process(delta: float) -> void:

@@ -180,6 +180,13 @@ func _barra(color: Color,fondo: Color) -> ProgressBar:
 func enfocar(o: Node, _danio: int) -> void:
 	if not is_instance_valid(o) or not o.is_in_group("monstruos"):
 		return
+	# En campo abierto la barra del propio monstruo ya identifica a los rivales comunes.
+	# Se conserva la placa de jefes, élites y encuentros de mazmorra.
+	if hud.interfaz_compacta and o.datos.get("rango","normal") == "normal" and o.get_parent().get_script() != preload("res://juego3d/astra/caverna.gd"):
+		if not _fijo:
+			_panel.hide()
+			set_process(false)
+		return
 	_fijo = o.get_parent().get_script() == preload("res://juego3d/astra/caverna.gd")
 	var arriba := 98.0 if _fijo else 26.0
 	_panel.offset_top = arriba

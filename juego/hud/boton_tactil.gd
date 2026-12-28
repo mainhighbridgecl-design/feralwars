@@ -8,6 +8,7 @@ signal soltado
 @export var textura_normal: Texture2D
 @export var textura_presionado: Texture2D
 
+var cuadrado := false
 var _dedo := -1
 
 
@@ -18,12 +19,13 @@ func _ready() -> void:
 
 func _dentro(punto: Vector2) -> bool:
 	var r := get_global_rect()
+	if cuadrado: return r.has_point(punto)
 	return punto.distance_to(r.get_center()) <= minf(r.size.x, r.size.y) / 2.0
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		if event.pressed and _dedo == -1 and _dentro(event.position):
+		if event.pressed and is_visible_in_tree() and _dedo == -1 and _dentro(event.position):
 			_dedo = event.index
 			if textura_presionado != null:
 				texture = textura_presionado
