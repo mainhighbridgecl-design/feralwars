@@ -61,9 +61,9 @@ def cachorro(g):
     cuenca(g, C, cen, lambda p: 5.2 + 4.8*max(0, (p[0] - 26)/14)*(p[1] > 5) + 1.4*(p[0] < -34)); iris(g, C, cen); g.m.en('Pupila'); cuenta(g, 21.5*a, 23.5*a, -1.0, 1.2 + y0, 0, 12); g.m.en('PupilaG'); cuenta(g, 25.0*a, 25.5*a, -1.0, 1.0 + y0, .0022, 12)
     brillos(g, ((7.5*a, 11.0*a + y0, 6.4*a, 7.8*a, 6, -18, .0345), (-8.5*a, -9.0*a + y0, 3.2*a, 3.6*a, 5, 10, .0335)))
 
-# el y ella: achica el tamaño del ojo · mete cuánto se hunde en la cuenca (todo se encoge hacia su centro) · sube e inclina lo mueven · monta cuántos grados lo tapa el párpado · punta a qué altura bajan sus dos puntas
-# lo que el juego hace distinto con cada uno: cierra y mira (ver ojos_gato.py); abulta: cuánto se levanta el párpado al bajar, para pasar por encima de la pupila; tope: hasta dónde crece la pupila
-TALLADOS = dict(cachorro=dict(n='Gatito', hace=cachorro, cierra=1.04, mira=.5, abulta=1.085, tope=1.10, el=dict(achica=1.0, mete=1.0, sube=0, inclina=0, monta=1.2, punta=(8.0, 15.0), mezcla=.35), ella=dict(achica=.89, mete=.888, sube=3.0, inclina=.05, monta=-6.0, punta=(13.5, 25.5), mezcla=.10)))
+# el y ella: achica el tamaño del ojo · mete cuánto se hunde en la cuenca (todo se encoge hacia su centro) · sube e inclina lo mueven · monta cuántos grados lo tapa el párpado, y ceno cuánto más del lado de la nariz · punta a qué altura bajan sus dos puntas
+# lo que el juego hace distinto con cada uno: cierra y mira (ver ojos_gato.py); abulta: cuánto se levanta el párpado al bajar, para pasar por encima de la pupila (de a poco, entre los dos giros de baja, que en él parten antes porque su párpado descansa más arriba); tope: hasta dónde crece la pupila
+TALLADOS = dict(cachorro=dict(n='Gatito', hace=cachorro, cierra=1.04, mira=.5, abulta=1.085, tope=1.10, el=dict(achica=.93, mete=.91, sube=1.0, inclina=.06, monta=4.0, punta=(0.0, 24.5), mezcla=.15, ceno=7.5, baja=(-5, 11)), ella=dict(achica=.89, mete=.888, sube=3.0, inclina=.05, monta=-6.0, punta=(13.5, 25.5), mezcla=.10, baja=(4, 26))))
 
 srgb = lambda c: np.where(np.asarray(c, float) <= .0031308, np.asarray(c, float)*12.92, 1.055*np.maximum(np.asarray(c, float), 1e-9)**(1/2.4) - .055)
 def ojo(nombre, sg, c, n, s, u, R, e, tonos=(LUZ_, MEDIO, BORDE), ella=False):
@@ -83,5 +83,5 @@ def corre_parpado(P, nombre, sg, c, n, s, u, ella):
     """El párpado de siempre, con su talla y sus colores, llevado al arco de este ojo: su línea monta sobre el borde de arriba y de ahí hacia la frente se va juntando con el que era."""
     q = TALLADOS[nombre]; de = q['ella' if ella else 'el']; g = Talla(sg, c, n, s, u, .15, ella, de); q['hace'](g); C = g.C; x0, x1 = C[:, 0].min() + .5, C[:, 0].max() - .5; o = []
     for p in np.asarray(P, float) - c:
-        r = np.linalg.norm(p); d = p/r; x = math.degrees(math.asin(max(-1, min(1, d @ s))))*sg; y = math.degrees(math.atan2(d @ u, d @ n)); viejo = (34 - .0047*x*x + x*.06) if ella else (32 - .0045*x*x + x*.13); xo = min(x1, max(x0, x)); nuevo = max(arriba(C, xo) - de['monta'], de['punta'][x > 0] + (viejo - (14 if x > 0 else 9))*de['mezcla'] if abs(x) > 28 else -90) - .012*max(0, abs(x) - 40)**2; k = max(0, min(1, 1 - (y - viejo)/62)); y2 = math.radians(y + (nuevo - viejo)*k); xx = math.radians(x*sg); o.append(c + (s*math.sin(xx) + (n*math.cos(y2) + u*math.sin(y2))*math.cos(xx))*r*de['mete'])
+        r = np.linalg.norm(p); d = p/r; x = math.degrees(math.asin(max(-1, min(1, d @ s))))*sg; y = math.degrees(math.atan2(d @ u, d @ n)); viejo = (34 - .0047*x*x + x*.06) if ella else (32 - .0045*x*x + x*.13); xo = min(x1, max(x0, x)); nuevo = max(arriba(C, xo) - de['monta'] + de.get('ceno', 0)*x/40, de['punta'][x > 0] + (viejo - (14 if x > 0 else 9))*de['mezcla'] if abs(x) > 28 else -90) - .012*max(0, abs(x) - 40)**2; k = max(0, min(1, 1 - (y - viejo)/62)); y2 = math.radians(y + (nuevo - viejo)*k); xx = math.radians(x*sg); o.append(c + (s*math.sin(xx) + (n*math.cos(y2) + u*math.sin(y2))*math.cos(xx))*r*de['mete'])
     return np.array(o)

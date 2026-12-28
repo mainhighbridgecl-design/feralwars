@@ -188,6 +188,6 @@ class Tallado:
         o={}
         for l in 'DI':
             la=s.v.ojo(l)[2]
-            def pa(p,q,e,la=la): q=np.asarray(q,float); q=q if q[3]>=0 else -q; k=np.clip((np.degrees(2*np.arctan2(q[:3]@la,q[3]))-4)/22,0,1); k=k*k*(3-2*k); return p,parte(q,s.q['cierra']),np.ones(3)*(1+(s.q['abulta']-1)*k)
+            def pa(p,q,e,la=la): q=np.asarray(q,float); q=q if q[3]>=0 else -q; b=s.q['ella' if 'hembra' in s.v.raza else 'el'].get('baja',(4,26)); k=np.clip((np.degrees(2*np.arctan2(q[:3]@la,q[3]))-b[0])/(b[1]-b[0]),0,1); k=k*k*(3-2*k); return p,parte(q,s.q['cierra']),np.ones(3)*(1+(s.q['abulta']-1)*k)
             o['Parpado'+l]=pa; o['Pupila'+l]=lambda p,q,e:(p,parte(q,s.q['mira']),e); o['PupilaG'+l]=lambda p,q,e:(p,q,np.minimum(np.maximum(e,noche),s.q['tope']))
         return o
