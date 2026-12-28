@@ -72,39 +72,31 @@ def sana():
 def aguanta():
     """Guardián: el escudo adelante y el cuerpo detrás. Nadie pasa, y el que está atrás respira."""
     c, N = V(.300, .800, .800), uni(V(.20, .04, 1)); U = V(.03, 1, -.05); S = np.cross(uni(U), N); Q = V(-.700, 1.250, .020); a = uni(V(.10, .06, 1))
-    return dict(traje='guardian', gorguera=.80, p=con(cadera=(-.020, -.150, .020), giro=(8, -10, 0), torso=(8, -10, 0), cabeza=(-3, 4, -3), boca=8, cenoD=12, cenoI=12, cejaD=-.02, cejaI=-.02, parpadoD=.26, parpadoI=.26, pieD=PZ(.050, .340, 10), pieI=PZ(-.110, -.330, -34, talon=16), manoD=ase(1, c - N*.115 + Y*.04, S*-1 + Y*.05, N*.6 + Y*.4, 1.0, polo=(1.0, -.2, -.5)), manoI=ase(-1, Q, a, (.55, -.75, .05), .95, polo=(1.0, .0, -.7))), viento=V(.06, .20, -.55), arma=1, escudo=(c, N, U), mira=V(0, 1, 0), largo=(.85, 1.35), gesto=dict(boca='cerrada'), lanza=(Q, a))
+    return dict(traje='guardian', gorguera=.80, p=con(cadera=(-.020, -.150, .020), giro=(8, -10, 0), torso=(8, -10, 0), cabeza=(0, 4, -3), boca=8, cenoD=24, cenoI=24, cejaD=-.13, cejaI=-.13, parpadoD=.50, parpadoI=.50, pieD=PZ(.050, .340, 10), pieI=PZ(-.110, -.330, -34, talon=16), manoD=ase(1, c - N*.115 + Y*.04, S*-1 + Y*.05, N*.6 + Y*.4, 1.0, polo=(1.0, -.2, -.5)), manoI=ase(-1, Q, a, (.55, -.75, .05), .95, polo=(1.0, .0, -.7))), viento=V(.06, .20, -.55), arma=1, escudo=(c, N, U), mira=V(0, 1, 0), largo=(.85, 1.35), gesto=dict(boca='cerrada'), lanza=(Q, a))
 def apunta():
     """Rastreador: las piernas abiertas y la escopeta a la altura de la cadera."""
-    Q, u = V(-.330, .960, .360), uni(V(.12, .10, 1)); return dict(traje='rastreador', gorguera=.62, p=con(cadera=(0, -.090, 0), giro=(5, -12, 0), torso=(6, -12, 0), cabeza=(-3, 14, -3), boca=8, cenoD=10, cenoI=10, cejaD=-.01, cejaI=-.01, parpadoD=.24, parpadoI=.24, pieD=PZ(.060, .260, 10), pieI=PZ(-.110, -.260, -32, talon=8), manoI=ase(-1, Q, u, (.55, -.55, .30), .95, polo=(1.0, .1, -.7)), manoD=ase(1, Q + u*.470 + Y*.0, u, (-.62, .60, .10), .80, polo=(1.0, -.7, .1))), viento=V(.20, .06, -.30), arma=(Q, u), mira=V(-.10, 1, -.05), gesto=dict(boca='cerrada'))
+    Q, u = V(-.330, .960, .360), uni(V(.12, .10, 1)); return dict(traje='rastreador', gorguera=.62, p=con(cadera=(0, -.090, 0), giro=(5, -12, 0), torso=(6, -12, 0), cabeza=(-1, 14, -3), boca=8, cenoD=24, cenoI=24, cejaD=-.12, cejaI=-.12, parpadoD=.48, parpadoI=.48, pieD=PZ(.060, .260, 10), pieI=PZ(-.110, -.260, -32, talon=8), manoI=ase(-1, Q, u, (.55, -.55, .30), .95, polo=(1.0, .1, -.7)), manoD=ase(1, Q + u*.470 + Y*.0, u, (-.62, .60, .10), .80, polo=(1.0, -.7, .1))), viento=V(.20, .06, -.30), arma=(Q, u), mira=V(-.10, 1, -.05), gesto=dict(boca='cerrada'))
 SENTADO = dict(cadera=(0, -.560, -.040), pieD=PZ(.150, .470, 30, .045, inc=-60), pieI=PZ(-.150, .470, -30, .045, inc=-60)); COLA_SENTADO = [(0, .270, -.300), (.180, .210, -.440), (.440, .215, -.440), (.690, .300, -.330), (.860, .480, -.210), (.930, .700, -.140)]
 def secreto():
     """¿Me lo tiras?: sentado, con el primer palo atravesado en la boca y la cola que no para."""
-    return dict(p=con(giro=(-6, 0, 0), torso=(10, 0, 2), cabeza=(-9, 6, 11), boca=9, cejaD=.12, cejaI=.12, cenoD=-13, cenoI=-13, parpadoD=.04, parpadoI=.04, manoD=man((.240, .330, .560), (-.95, .10, .25), (.10, -.10, 1), .20, 'R', polo=(1.0, -.2, -.6)), manoI=man((-.240, .330, .560), (.95, .10, .25), (-.10, -.10, 1), .20, 'R', polo=(1.0, -.2, -.6)), **SENTADO), viento=V(.05, .03, -.06), cola=COLA_SENTADO, op_cola=dict(cae=.7), gesto=dict(boca='abierta', lengua=0.0, mirada=(-3, 5), pupila=18.0), extra=[lambda m, E: palo(m, E.mundo('Cabeza', h_(0, -.178, .345)), E.giro('Cabeza', X), E.giro('Cabeza', Z))])
+    return dict(p=con(giro=(-6, 0, 0), torso=(10, 0, 2), cabeza=(-9, 6, 11), boca=9, cejaD=.12, cejaI=.12, cenoD=-13, cenoI=-13, parpadoD=.04, parpadoI=.04, manoD=man((.240, .330, .560), (-.95, .10, .25), (.10, -.10, 1), .20, 'R', polo=(1.0, -.2, -.6)), manoI=man((-.240, .330, .560), (.95, .10, .25), (-.10, -.10, 1), .20, 'R', polo=(1.0, -.2, -.6)), **SENTADO), viento=V(.05, .03, -.06), cola=COLA_SENTADO, op_cola=dict(cae=.7), gesto=dict(boca='abierta', lengua=0.0, mirada=(-3, 5)), extra=[lambda m, E: palo(m, E.mundo('Cabeza', h_(0, -.178, .345)), E.giro('Cabeza', X), E.giro('Cabeza', Z))])
 def juega():
     """La invitación a jugar: pecho al suelo y cola arriba."""
     return dict(p=con(cadera=(0, -.250, -.300), giro=(56, 0, 0), torso=(12, 0, 0), cabeza=(-10, 0, 12), boca=22, cejaD=.10, cejaI=.10, parpadoD=.02, parpadoI=.02, pieD=PZ(.100, -.300, 14), pieI=PZ(-.100, -.300, -14), manoD=man((.460, .130, .860), (-.98, .05, .10), (.10, -.12, 1), .06, 'R', polo=(1.0, .5, -.6)), manoI=man((-.460, .130, .860), (.98, .05, .10), (-.10, -.12, 1), .06, 'R', polo=(1.0, .5, -.6))), viento=V(.05, .05, -.10), cola=[(0, .760, -.540), (.040, .930, -.650), (.120, 1.150, -.720), (.250, 1.360, -.700), (.390, 1.540, -.620), (.500, 1.680, -.500)], gesto=dict(lengua=1.0, mirada=(0, 6)))
 def caras():
+    """Los ojos de botón no tienen iris: la emoción la llevan el párpado, la ceja y la cabeza."""
     o = {}
     for n, g, k in (('contento', dict(ojos='feliz', lengua=1.0), dict(boca=26, cejaD=.10, cejaI=.10, cabeza=(-4, 0, 9))),
                     ('curioso', dict(boca='cerrada', mirada=(8, 4)), dict(boca=0, cejaD=.12, cejaI=.02, cenoD=-6, cabeza=(2, -8, 20), parpadoD=.0, parpadoI=.08)),
-                    ('preocupado', dict(boca='cerrada', pupila=18.0, mirada=(0, -4)), dict(boca=0, cenoD=-26, cenoI=-26, cejaD=.12, cejaI=.12, parpadoD=.16, parpadoI=.16, cabeza=(9, 4, -8))),
-                    ('decidido', dict(boca='cerrada'), dict(boca=0, cenoD=17, cenoI=17, cejaD=-.05, cejaI=-.05, parpadoD=.32, parpadoI=.32, cabeza=(4, 0, 0)))):
+                    ('preocupado', dict(boca='cerrada', mirada=(0, -4)), dict(boca=0, cenoD=-21, cenoI=-21, cejaD=.06, cejaI=.06, parpadoD=.30, parpadoI=.30, cabeza=(10, 4, -8))),
+                    ('decidido', dict(boca='cerrada'), dict(boca=0, cenoD=26, cenoI=26, cejaD=-.15, cejaI=-.15, parpadoD=.44, parpadoI=.44, cabeza=(8, 0, 0)))):
         d = quieto(); d['p'] = con(d['p'], **k); d['gesto'] = g; o[n] = (lambda d=d: d)
     return o
 def con_ojos():
-    """Cada expresión con cada opción de ojos, para elegir: o_almendra_curioso…"""
-    o = {}
-    from golden_retriever_ojos import BOTON
-    marca = dict(decidido=dict(boca=0, cenoD=27, cenoI=27, cejaD=-.10, cejaI=-.10, parpadoD=.44, parpadoI=.44, cabeza=(8, 0, 0)), preocupado=dict(boca=0, cenoD=-27, cenoI=-27, cejaD=.10, cejaI=.10, parpadoD=.30, parpadoI=.30, cabeza=(10, 4, -8)))      # el botón no tiene iris: la emoción la llevan el párpado, la ceja y la cabeza
-    for e in ('almendra', 'cachorro', 'miel', 'boton', 'risueno', *BOTON):
-        for n, f in dict(quieto=quieto, **caras()).items():
-            def g(e=e, f=f, n=n):
-                d = dict(f()); d['gesto'] = dict(d.get('gesto', {}), estilo=e)
-                if e in BOTON and n in marca: d['p'] = con(d['p'], **marca[n])
-                if n == 'preocupado' and e == 'b_oval': d['p'] = con(d['p'], parpadoD=.12, parpadoI=.12)
-                if n == 'decidido' and e in BOTON and e != 'b_calmo': d['p'] = con(d['p'], cejaD=-.17, cejaI=-.17, cenoD=30, cenoI=30, **(dict(parpadoD=.47, parpadoI=.47) if e == 'b_oval' else {}))
-                return d
-            o[f'o_{e}_{n}'] = g
+    """Cada expresión con cada estilo de ojos: o_chiquito_curioso…"""
+    import golden_retriever_ojos as O; o = {}
+    for e in O.ORDEN:
+        for n, f in dict(quieto=quieto, **caras()).items(): d = dict(f()); d['gesto'] = dict(d.get('gesto', {}), estilo=e); d['p'] = con(d['p'], **O.OJOS[e]['gestos'].get(n, {})); o[f'o_{e}_{n}'] = (lambda d=d: d)
     return o
 def rarezas():
     o = {}
