@@ -167,7 +167,45 @@ def espiritu(m):
     p, no, co, jo, ind = q._aligerar(P, N, c8, J, I, 5200, pe, 46, True, ())
     for t in ind: m.cara(p[t] - pc, no[t[0]], (co[t[0], :3]/255.0)**2.2/.57, 'Pelo')
 
-TOPES = dict(Totem=3400, Arbol=2600, Pata=4200, Ola=1000, Pez=1000, Nube=900, Planta=520, Zarza0=520, Zarza1=520)       # triángulos: los que salen de a varios, más livianos
+def _llama(m, viejo, nuevo):
+    """Una pieza que hizo la ropa, con el nombre que le toca acá."""
+    m.piezas[nuevo] = m.piezas.pop(viejo); m.orden[m.orden.index(viejo)] = nuevo; m.act = nuevo
+def playa(m):
+    """Lo del Guardián, que es salvavidas: su tabla y su lanza (de luz cuando se multiplican), el flotador con el que saca a la gente del agua, el quitasol y la bandera de los puestos."""
+    RO.tabla_rescate(m, V(0, 0, 0), Z, Y, 1.0); _llama(m, 'Escudo', 'Tabla'); RO.lanza(m, V(0, 0, 0), Z, Y); _llama(m, 'Lanza', 'LanzaL')
+    n = 32; m.pieza('Flotador', (0, 0, 0)); m.tubo([V(math.sin(2*math.pi*k/n)*.40, 0, math.cos(2*math.pi*k/n)*.40) for k in range(n + 1)], [.118]*(n + 1), lambda u, k, c, nn: mz(R3, R1, .55 + .45*nn[1]) if int(u*8) % 2 else mz(K2, K0, .60 + .40*nn[1]), 'Tela', n=9, tapas=(False, False), jit=.03)
+    for k in range(4):
+        a0 = 2*math.pi*(k + .5)/4; g = [a0 - .56, a0 - .28, a0, a0 + .28, a0 + .56]; cuerda(m, [V(math.sin(a)*r, .035, math.cos(a)*r) for a, r in zip(g, (.505, .555, .570, .555, .505))], .018, K0, R1)
+        for a in (g[0], g[-1]): d = V(math.sin(a), 0, math.cos(a)); aro(m, d*.40, V(d[2], 0, -d[0]), .130, .020, K1, 'Tela', n=14, n2=5)
+    N = 24; ring = lambda r, y, on=0.0: np.array([V(math.sin(a)*r*(1 - on*(k % 3 == 0)), y - on*.6*(k % 3 != 0), math.cos(a)*r*(1 - on*(k % 3 == 0))) for k, a in ((k, 2*math.pi*k/N) for k in range(N))])
+    co = lambda lz: lambda u, k, c, nn: mz(*((R3, R1) if (k // 3) % 2 else (K2, K0)), min(1, max(0, lz + .40*nn[1])))
+    m.pieza('Quitasol', (0, 0, 0)); m.loft([ring(r, y, on) for r, y, on in ((1.50, 1.90, .05), (1.46, 2.02, 0), (1.20, 2.20, 0), (.80, 2.37, 0), (.40, 2.47, 0), (.04, 2.51, 0))], co(.55), 'Tela', (False, True), jit=.03); m.loft([ring(r, y, on) for r, y, on in ((.04, 2.45, 0), (.40, 2.41, 0), (.80, 2.31, 0), (1.20, 2.14, 0), (1.45, 1.97, 0), (1.49, 1.89, .05))], co(.45), 'Tela', (True, False), jit=.03, hueco=True)
+    m.tubo([V(0, y, 0) for y in (-.08, .8, 1.6, 2.44)], [.034]*4, lambda u, k, c, nn: mz(M2, M0, .5 + .4*nn[0]), 'Cuero', n=8); bola(m, V(0, 2.57, 0), .058, O1, 'Metal', n=9)
+    for k in range(8): a = 2*math.pi*(k*3)/N; m.tubo([V(math.sin(a)*r, y, math.cos(a)*r) for r, y in ((.03, 1.86), (.46, 2.10), (.86, 2.27))], [.010]*3, K2, 'Metal', n=4)
+    m.pieza('Asta', (0, 0, 0)); m.tubo([V(0, y, 0) for y in (-.10, .9, 1.8, 2.72)], [.040, .036, .033, .030], lambda u, k, c, nn: mz(M3, M0, .5 + .4*nn[0]), 'Cuero', n=9); bola(m, V(0, 2.79, 0), .070, O1, 'Metal', n=10); m.gema(V(0, 2.90, 0), Y, .040, .080, O0, 'Metal', n=6)
+    for y in (2.66, 1.64): m.loft([ovalo(V(0, y + d, 0), X, Z, r, r, n=9, fase=.5) for d, r in ((-.03, .036), (-.02, .050), (.02, .050), (.03, .036))], O1, 'Metal', jit=.03)
+    az = random.Random(5); [bola(m, V(math.cos(t)*r, .02, math.sin(t)*r), V(.16, .10, .15)*az.uniform(.8, 1.2), mz(T0, K1, .55), 'Tela', n=7, jit=.10) for t, r in ((.3, .12), (2.2, .14), (4.3, .13))]
+    w = .20; H = .98; DEDOS = ((0, -.14, .175), (-.215, .045, .075), (-.080, .150, .085), (.080, .150, .085), (.215, .045, .075))                                       # la tela, en siete tiras: el juego las inclina y ondea entera
+    for k in range(7):
+        m.pieza(f'Tela{k}', (0, 0, 0)); x0 = -.0; f = lambda v: 1 - .0*v
+        for sg in (1, -1):
+            for j in range(6):
+                y0, y1 = -H*j/6, -H*(j + 1)/6; c = R1 if j < 3 else O1; c = mz(c, (R3 if j < 3 else O3), .12*((j + k) % 2)); P = [V(x0, y0, sg*.012), V(x0, y1, sg*.012), V(x0 + w, y1, sg*.012), V(x0 + w, y0, sg*.012)]; m.cara(P if sg > 0 else P[::-1], V(0, 0, sg), c, 'Tela')
+            for cx, cy, r in DEDOS:                                                                                     # la huella blanca al medio, cortada por tira
+                X0, X1 = k*w, (k + 1)*w; cx_ = .70 + cx; L_ = [(max(X0, min(X1, cx_ + r*math.cos(2*math.pi*(i + .5)/14))) - X0, -.49 + cy + r*(.86 if r > .1 else 1.15)*math.sin(2*math.pi*(i + .5)/14)) for i in range(14)]
+                if max(p[0] for p in L_) - min(p[0] for p in L_) < 1e-4: continue
+                Q = [V(x, y, sg*.0165) for x, y in L_]; m.cara(Q if sg > 0 else Q[::-1], V(0, 0, sg), K0, 'Tela')
+
+def caza(m):
+    """Lo del Rastreador: la bala gorda, el perdigón, la vaina que salta, el cartucho y la mira."""
+    PLO, PL1 = c_('#c9d2da', '#5d6873'); ba = lambda z, r: ovalo(V(0, 0, z), X, Y, r, r, n=10, fase=.5)
+    m.pieza('Bala', (0, 0, 0)); m.loft([ba(z, r) for z, r in ((-.20, .070), (-.19, .098), (-.02, .100), (.0, .092))], oro, 'Metal', jit=.03); m.loft([ba(z, r) for z, r in ((-.01, .090), (.08, .086), (.17, .062), (.235, .030), (.255, .002))], lambda u, k, c, n: mz(PL1, PLO, min(1, max(0, .45 + .45*n[1]))), 'Metal', jit=.03)
+    m.pieza('Perdigon', (0, 0, 0)); bola(m, V(0, 0, 0), .5, lambda u, k, c, n: mz(PL1, PLO, min(1, max(0, .45 + .45*n[1]))), 'Metal', n=7, jit=.05)
+    m.pieza('Vaina', (0, 0, 0)); m.loft([ba(z, r) for z, r in ((-.16, .070), (-.15, .082), (-.13, .082), (-.125, .064), (-.11, .070), (.14, .068), (.15, .058))], oro, 'Metal', jit=.03); m.gema(V(0, 0, .148), Z, .052, .004, M4, 'Cuero', n=8, h2=.002)
+    m.pieza('Cartucho', (0, 0, 0)); m.loft([ba(z, r) for z, r in ((-.02, .078), (.16, .078), (.185, .060), (.19, .010))], lambda u, k, c, n: mz(R3, R1, min(1, max(0, .5 + .45*n[1]))), 'Tela', jit=.03); m.loft([ba(z, r) for z, r in ((-.16, .080), (-.15, .096), (-.135, .096), (-.13, .082), (-.02, .082), (-.015, .070))], oro, 'Metal', jit=.03)
+    m.pieza('Mira', (0, 0, 0)); m.tubo([V(math.sin(2*math.pi*k/28)*.40, math.cos(2*math.pi*k/28)*.40, 0) for k in range(29)], [.030]*29, W, 'Tela', n=5, tapas=(False, False)); [m.caja(V(math.sin(a), math.cos(a), 0)*.42, V(math.sin(a), math.cos(a), 0), V(math.cos(a), -math.sin(a), 0), Z, (.16, .028, .024), W, 'Tela', b=.2) for a in (0, math.pi/2, math.pi, 1.5*math.pi)]; m.gema(V(0, 0, 0), Z, .045, .03, W, 'Tela', n=8)
+
+TOPES = dict(Tabla=1500, LanzaL=900, Quitasol=1100, Flotador=900, Totem=3400, Arbol=2600, Pata=4200, Ola=1000, Pez=1000, Nube=900, Planta=520, Zarza0=520, Zarza1=520)       # triángulos: los que salen de a varios, más livianos
 def aliviar(m):
     """Las piezas de muchas hojas, a su tope. El alfa (mate, metal o brillo) se cuida solo: no se mezcla."""
     from maine_coon_juego import color_final
@@ -183,6 +221,6 @@ def aliviar(m):
         p, no, co, jo, ind = m._aligerar(P, N, c8, np.zeros(len(P), int), I, tope, {0: 1.0}, 40, False, ()); K_ = np.array(list(llave)); V_ = list(llave.values()); m.piezas[n]['caras'] = []; m.act = n
         for t in ind: c, mt = V_[int((np.abs(K_ - co[t[0]].astype(int))*(1, 1, 1, 9)).sum(1).argmin())]; m.cara(p[t], no[t[0]], c, mt)
 def construir():
-    RO.pal(); m = Modelo('GoldenEfectos', 5); G.materiales_vivos(m); totem_(m); semillas(m); rio(m); bosque(m); runas(m); espiritu(m); aliviar(m)
+    RO.pal(); m = Modelo('GoldenEfectos', 5); G.materiales_vivos(m); totem_(m); semillas(m); rio(m); bosque(m); runas(m); espiritu(m); playa(m); caza(m); aliviar(m)
     return m
 if __name__ == '__main__': escribir(construir(), os.path.abspath(SAL))

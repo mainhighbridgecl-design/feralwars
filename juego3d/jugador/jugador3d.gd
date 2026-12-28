@@ -921,7 +921,7 @@ func _golpe_mano() -> void:
 		var desde := global_position + Vector3(0, 1.0, 0) + frente_modelo() * 0.5 + lado
 		var crit := _critico
 		Ataque.disparar(get_tree().current_scene, raza_ataque(), str(rarezas_equipo.get("arma", "normal")), desde,
-				obj.global_position + Vector3(0, 0.9, 0), func() -> void: _golpear(obj, danio, true, crit))
+				obj.global_position + Vector3(0, 0.9, 0), func() -> void: _golpear(obj, danio, true, crit), "", self)
 		return
 	if Ataque.es_zarpazo(raza_ataque()):
 		Ataque.efecto_zarpazo(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0), frente_modelo())
@@ -1032,7 +1032,7 @@ func _avanzar_ataque(delta: float) -> void:
 		var crit := _critico_pendiente
 		var elem := elemento_golpe()                 # el que lleva al salir: no cambia en el aire
 		Ataque.disparar(get_tree().current_scene, raza_ataque(), str(rarezas_equipo.get("arma", "normal")), desde, hasta,
-				func() -> void: _golpear(mejor, danio, true, crit, elem), elem)
+				func() -> void: _golpear(mejor, danio, true, crit, elem), elem, self)
 		if Ataque.arma(raza_ataque()) == "ballesta":
 			_perdigones_cono(mejor, danio)
 	else:

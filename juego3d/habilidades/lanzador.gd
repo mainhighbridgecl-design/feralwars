@@ -772,9 +772,12 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
 		quien.vivo.cargar(id, segundos, c)
 	var efectos := []
-	efectos.append(Kit.aura(quien, [c, claro, Color(1, 1, 1, 0.9)], segundos, 0.75, 2.3, 0.035, 0.11))
-	var pie := quien.global_position + Vector3(0, 0.06, 0)
-	efectos.append(Kit.marca_suelo(_escena(), pie, 1.1, Color(c.r, c.g, c.b, 0.55), segundos, "circulo", true, 2.0))
+	if Recetas.RecetasGoldenClases.es_el(quien):
+		efectos = Recetas.RecetasGoldenClases.carga(_escena(), quien, segundos, c)
+	else:
+		efectos.append(Kit.aura(quien, [c, claro, Color(1, 1, 1, 0.9)], segundos, 0.75, 2.3, 0.035, 0.11))
+		var pie := quien.global_position + Vector3(0, 0.06, 0)
+		efectos.append(Kit.marca_suelo(_escena(), pie, 1.1, Color(c.r, c.g, c.b, 0.55), segundos, "circulo", true, 2.0))
 	Son.ef("hab_cargar", quien.global_position + Vector3(0, 1, 0), -6.0)
 	return efectos
 

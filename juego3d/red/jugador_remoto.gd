@@ -380,7 +380,7 @@ func _process(delta: float) -> void:
 			var frente := Vector3(sin(_angulo), 0, cos(_angulo))
 			var eq: Dictionary = JSON.parse_string(_equipo_txt) if _equipo_txt.begins_with("{") else {}
 			Ataque.disparar(get_parent(), _raza_ataque(), str(eq.get("arma", "normal")),
-					global_position + Vector3(0, 1.0, 0) + frente * 0.45, hasta + Vector3(0, 0.9, 0), Callable(), elemento_golpe)
+					global_position + Vector3(0, 1.0, 0) + frente * 0.45, hasta + Vector3(0, 0.9, 0), Callable(), elemento_golpe, self)
 		if _modelos.size() > Razas.CUADRO_ATAQUE2:
 			activo = Razas.CUADRO_ATAQUE1 if _dur_ataque - _t_ataque < _dur_ataque * 0.4 else Razas.CUADRO_ATAQUE2
 			activo = Razas.cuadro_ataque(activo, _lanza, _modelos.size())   # ninja: de lejos, solo el shuriken

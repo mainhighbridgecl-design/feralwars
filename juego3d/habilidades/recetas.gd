@@ -10,6 +10,7 @@ class_name Recetas
 
 const RecetasLeon := preload("res://juego3d/habilidades/recetas_leon.gd")
 const RecetasGolden := preload("res://juego3d/habilidades/recetas_golden.gd")
+const RecetasGoldenClases := preload("res://juego3d/habilidades/recetas_golden_clases.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 static var _yo: Recetas = null
@@ -67,13 +68,13 @@ const G_GATO_SUERTE_2 := ["X.....X.X", "XX...XXXX", "XXXXXXX.X", "XkXXXkX..", "X
 
 ## ¿Esta habilidad la hace alguien con esqueleto (personaje_vivo.gd) que tiene su propia versión?
 static func con_esqueleto(id: String, quien) -> bool:
-	return (RecetasLeon.tiene(id) or RecetasGolden.tiene(id)) and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)
+	return ((RecetasLeon.tiene(id) or RecetasGolden.tiene(id)) and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)) or RecetasGoldenClases.tiene(id, quien)
 
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
 	var nombre := id.get_slice("__", 1)
 	if con_esqueleto(id, ctx["quien"]):
-		(RecetasLeon if RecetasLeon.tiene(id) else RecetasGolden).dibujar(id, ctx)      # el Maine Coon y el Golden Retriever con esqueleto tienen las suyas
+		(RecetasGoldenClases if RecetasGoldenClases.tiene(id, ctx["quien"]) else RecetasLeon if RecetasLeon.tiene(id) else RecetasGolden).dibujar(id, ctx)      # el Maine Coon y el Golden Retriever con esqueleto tienen las suyas
 		return
 	if _yo == null:
 		_yo = Recetas.new()
