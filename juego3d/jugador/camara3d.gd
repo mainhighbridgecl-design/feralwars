@@ -304,6 +304,7 @@ var _arma_pp_modo := ""
 func _armar_arma_pp() -> void:
 	_arma_pp_modo = str(objetivo.get("modo_arma")) if objetivo.get("modo_arma") != null else ""
 	var raza: String = str(objetivo.get("raza"))
+	var clase := str(objetivo.get("clase_id")) if objetivo.get("clase_id") != null else ""
 	var rarezas: Dictionary = objetivo.get("rarezas_equipo") if objetivo.get("rarezas_equipo") is Dictionary else {}
 	var rareza := str(rarezas.get("arma", "normal"))
 	var material := ShaderMaterial.new()
@@ -315,7 +316,7 @@ func _armar_arma_pp() -> void:
 	for cuadro in Razas.CUADROS + Razas.CUADROS_LANZA:     # el ninja también lanza el shuriken (los demás no tienen esos)
 		var forma := str(objetivo.get("modo_arma")) if objetivo.get("modo_arma") != null else ""
 		forma = ("_" + forma) if forma != "" else ""
-		var ruta := "res://arte3d/equipo/%s/arma_%s_%s%s.glb" % [Razas.carpeta(raza, objetivo.get("sexo")), rareza, cuadro, forma]   # la hembra tiene su propia mano
+		var ruta := Razas.ruta_modelo(raza, objetivo.get("sexo"), clase, "arma_%s_%s%s" % [rareza, cuadro, forma])
 		var n := Node3D.new()
 		if ResourceLoader.exists(ruta):
 			var m: Node3D = (load(ruta) as PackedScene).instantiate()

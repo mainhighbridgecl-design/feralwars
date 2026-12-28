@@ -1472,7 +1472,7 @@ func _prueba() -> Dictionary:
 	var eq := progreso.rarezas_puestas().duplicate()
 	if _sel_objeto.get("de") == "inventario":
 		var o := Progresion.objeto(str(_sel_objeto.id))
-		if progreso.raza in o.get("razas", []):
+		if progreso.casa() in o.get("razas", []):
 			eq[o.slot] = o.rareza
 	return eq
 
@@ -1528,8 +1528,8 @@ func _armar_equipo() -> void:
 	_visor_modelo = Node3D.new()
 	vp.add_child(_visor_modelo)
 	if raza_juego != "":
-		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, _prueba(), null, sexo_juego, cara_juego)
-		if _sel_objeto.get("de") == "inventario" and p.raza in Progresion.objeto(str(_sel_objeto.id)).get("razas", []):
+		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, _prueba(), null, sexo_juego, cara_juego, "", p.clase_id)
+		if _sel_objeto.get("de") == "inventario" and p.casa() in Progresion.objeto(str(_sel_objeto.id)).get("razas", []):
 			var rotulo := _etiqueta("Vista previa", 24, DORADO)
 			rotulo.position = Vector2(218, 4)
 			_contenido.add_child(rotulo)
@@ -2166,7 +2166,7 @@ func _armar_tienda(pos: Vector2, tam: Vector2, conectado: bool) -> void:
 				"precio": int(v["precio"]), "color": Color(str(c.get("color", "#ffffff")))})
 	else:
 		for o in bg.get("piezas", []):
-			if int(o["batalla"]) == _tienda and o.get("tienda", true) and progreso.raza in o.get("razas", []):
+			if int(o["batalla"]) == _tienda and o.get("tienda", true) and progreso.casa() in o.get("razas", []):
 				filas.append({"id": o["id"], "nombre": o["nombre"], "precio": int(o["precio"]), "color": COLOR_RAREZA["epico"],
 					"texto": "%s · pide nivel %d · %s · %s" % [NOMBRE_SLOT.get(str(o["slot"]), ""), int(o["nivel"]),
 						_texto_bonos(o.get("bonos", {})), o.get("texto_pvp", "")]})

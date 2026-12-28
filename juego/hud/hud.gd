@@ -626,7 +626,8 @@ func poner_progreso(p: Progresion, retrato: Texture2D, raza_clase: String, raza_
 	_cara_juego = cara_juego
 	_retrato_tex = retrato
 	_raza_clase = raza_clase
-	p.cambio.connect(_al_cambiar_progreso)
+	if not p.cambio.is_connected(_al_cambiar_progreso):      # se vuelve a llamar cuando cambia de clase
+		p.cambio.connect(_al_cambiar_progreso)
 	_al_cambiar_progreso()
 
 
@@ -1013,7 +1014,7 @@ var _visor_retrato: Node3D = null
 var _vp_retrato: SubViewport = null
 
 
-func poner_retrato_equipo(raza: String, rarezas: Dictionary, sexo := "macho", cara := {}) -> void:
+func poner_retrato_equipo(raza: String, rarezas: Dictionary, sexo := "macho", cara := {}, clase := "") -> void:
 	_cara_juego = cara                                    # el panel del personaje muestra la misma
 	var ret: TextureRect = $Raiz/PanelJugador/Retrato
 	if _vp_retrato == null:
@@ -1043,7 +1044,7 @@ func poner_retrato_equipo(raza: String, rarezas: Dictionary, sexo := "macho", ca
 		_vp_retrato.add_child(_visor_retrato)
 	for h in _visor_retrato.get_children():
 		h.queue_free()
-	var cuadros := Razas.cargar_modelos_equipo(raza, _visor_retrato, rarezas, null, sexo, cara)
+	var cuadros := Razas.cargar_modelos_equipo(raza, _visor_retrato, rarezas, null, sexo, cara, "", clase)
 	for i in cuadros.size():
 		cuadros[i].visible = i == 0
 	ret.texture = _vp_retrato.get_texture()

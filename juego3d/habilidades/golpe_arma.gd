@@ -12,6 +12,7 @@ extends RefCounted
 
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
+const Clases := preload("res://juego3d/progresion/clases.gd")
 
 const PREPARA := 0.2        # s de preparación antes del golpe (el daño se corre esto)
 const DURA_GOLPE := 0.3     # s que se ve el cuadro del golpe
@@ -109,7 +110,7 @@ static func cuadro(t: float, en: float, veces: int, cada: float, dos_armas: bool
 ## Prepara la animación y el efecto del arma. Devuelve cuánto hay que esperar para dibujar la receta y hacer la
 ## mecánica (para que el golpe coincida con el cuadro del golpe): 0 si la habilidad ya mueve al personaje.
 static func empezar(quien: Node3D, id: String, mec: Dictionary, ctx: Dictionary) -> float:
-	var raza := str(quien.get("raza")) if quien.get("raza") != null else ""
+	var raza := Clases.oficio_de(quien)
 	var tipo := clase(mec, raza, id)
 	if tipo == "":
 		return 0.0
@@ -147,6 +148,7 @@ class Efecto extends Node3D:
 	const RazasE := preload("res://juego3d/jugador/razas.gd")
 	const SonE := preload("res://juego3d/audio/son.gd")
 	const AtaqueE := preload("res://juego3d/combate/ataque_basico.gd")
+	const ClasesE := preload("res://juego3d/progresion/clases.gd")
 	var quien: Node3D
 	var tipo := "golpe"
 	var color := Color.WHITE
@@ -247,7 +249,7 @@ class Efecto extends Node3D:
 		if con_esqueleto(quien):
 			while _golpes_hechos < veces and _t >= _golpes_hechos * cada + en:
 				_golpes_hechos += 1
-				SonE.ef(str(SonE.BLANDIR.get(AtaqueE.arma(str(quien.get("raza"))), "blandir_punos")), quien.global_position + Vector3(0, 1, 0), -4.0)
+				SonE.ef(str(SonE.BLANDIR.get(AtaqueE.arma(ClasesE.oficio_de(quien)), "blandir_punos")), quien.global_position + Vector3(0, 1, 0), -4.0)
 				if fuerte and quien.get("camara") != null and quien.camara.has_method("sacudir"):
 					quien.camara.sacudir(0.08, 0.28)
 			return
@@ -284,7 +286,7 @@ class Efecto extends Node3D:
 	func _golpe(i: int) -> void:
 		var esc: Node = get_parent()
 		# sonido del arma al bajarla (golpe o lanzamiento), del arma de su raza
-		var raza_q := str(quien.get("raza")) if quien.get("raza") != null else ""
+		var raza_q := ClasesE.oficio_de(quien)
 		SonE.ef(str(SonE.BLANDIR.get(AtaqueE.arma(raza_q), "blandir_punos")), quien.global_position + Vector3(0, 1, 0), -4.0)
 		var prep := RazasE.CUADRO_ATAQUE1
 		var golpe := RazasE.CUADRO_ATAQUE2

@@ -884,13 +884,13 @@ func _tarjeta(i: int, d: Dictionary) -> Control:
 	var r := str(d.get("raza", ""))
 	var foto := Visor.new()
 	v.add_child(foto)
-	foto.preparar(r, str(d.get("sexo", "macho")), Vector2(380, 220), true, d)
+	foto.preparar(r, str(d.get("sexo", "macho")), Vector2(380, 220), true, d, str(d.get("clase", "")))
 	var n := _etiqueta(str(d.get("nombre", "")), 36)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.label_settings.font_color = Color(1.0, 0.86, 0.45) if int(_lista.get("activa", 0)) == i else CREMA
 	v.add_child(n)
 	var bando_txt := "Gato" if str(d.get("bando", "")) == "gatos" else "Perro"
-	var info := _etiqueta("%s · %s · %s" % [bando_txt, Razas.nombre(r), Razas.clase(r)], 22)
+	var info := _etiqueta("%s · %s · %s" % [bando_txt, Razas.nombre(r), Razas.clase(r, str(d.get("clase", "")))], 22)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(info)
 	var nv := _etiqueta("Nivel %d · %s" % [int(d.get("nivel", 1)), Razas.SEXO_NOMBRE[Razas.sexo_valido(d.get("sexo", "macho"))]], 26)

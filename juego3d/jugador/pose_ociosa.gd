@@ -114,7 +114,7 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 			mat = (mi as MeshInstance3D).material_override
 			break
 		var rel := _relativo(pieza, cuadro) if pieza != cuadro else Transform3D.IDENTITY
-		var ocio := _ruta_ocio(ruta)
+		var ocio := str(pieza.get_meta("ocio", _ruta_ocio(ruta)))
 		if ocio != "" and ResourceLoader.exists(ocio):
 			# herramientas/exportar_ocio.py: un nodo cerrado por pieza (sin agujeros donde se tocaban)
 			var escena: Node = (load(ocio) as PackedScene).instantiate()

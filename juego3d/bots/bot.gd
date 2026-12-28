@@ -300,7 +300,7 @@ func _mover(delta: float) -> void:
 	var alcance := 0.6
 	if _objetivo != null:
 		meta = _objetivo.global_position
-		alcance = Ataque.alcance(raza) + float(_objetivo.get("radio") if _objetivo.get("radio") != null else 0.0) - 0.3
+		alcance = Ataque.alcance(oficio) + float(_objetivo.get("radio") if _objetivo.get("radio") != null else 0.0) - 0.3
 	var v := _plano(meta - _p)
 	if _objetivo != null and v.length() <= alcance:
 		_anda = false
@@ -336,7 +336,7 @@ func _atacar(o: Node3D) -> void:
 	if critico:
 		golpe = int(golpe * 1.6)
 	# el daño entra con el golpe (a distancia, cuando llega el proyectil)
-	var lejos := Ataque.a_distancia(raza) or (Ataque.arma(raza) == "ninja" and _plano(o.global_position - _p).length() > 2.2)
+	var lejos := Ataque.a_distancia(oficio) or (Ataque.arma(oficio) == "ninja" and _plano(o.global_position - _p).length() > 2.2)
 	var espera := 0.32 + (_plano(o.global_position - _p).length() / 20.0 if lejos else 0.0)
 	get_tree().create_timer(espera).timeout.connect(func() -> void:
 		if ko or not _vivo(o):
@@ -349,7 +349,7 @@ func _atacar(o: Node3D) -> void:
 		elif o.get("datos") != null:
 			o.recibir_golpe(golpe, true)              # monstruo: lo que mata un bot no da experiencia
 		if _cerca_del_jugador(40.0):
-			Son.ef(Ataque.sonido_impacto(raza), o.global_position + Vector3(0, 1, 0), -6.0))
+			Son.ef(Ataque.sonido_impacto(oficio), o.global_position + Vector3(0, 1, 0), -6.0))
 
 
 # ------------------------------------------------------------------ recibir daño

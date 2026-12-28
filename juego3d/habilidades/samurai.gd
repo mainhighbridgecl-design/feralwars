@@ -31,7 +31,7 @@ static func es_samurai(raza: String) -> bool:
 
 
 static func _de(lz) -> bool:
-	return lz != null and lz.progreso != null and es_samurai(str(lz.progreso.raza))
+	return lz != null and lz.progreso != null and es_samurai(lz.progreso.casa())
 
 
 # ------------------------------------------------------------------ ataque básico (katana)

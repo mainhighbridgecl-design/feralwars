@@ -108,8 +108,9 @@ func _ready() -> void:
 	jugador.poner_equipo(Red.progreso.rarezas_puestas())
 	Red.progreso.equipo_cambiado.connect(func() -> void:
 		jugador.poner_equipo(Red.progreso.rarezas_puestas())
-		hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas(), _sexo, _cara)
+		hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas(), _sexo, _cara, Red.progreso.clase_id)
 		Son.ef("equipar"))
+	Red.progreso.clase_cambiada.connect(_poner_nombre_clase)
 	jugador.vida_cambiada.connect(func(a: int, m: int) -> void: hud.poner_vida(a, m))
 	jugador.derrotado.connect(_al_perder)
 	Red.progreso.cambio.connect(_marcar_progreso)
@@ -192,9 +193,8 @@ func _ready() -> void:
 	_raza = raza
 	_sexo = sexo
 	_cara = Razas.cara_de(cara)
-	hud.poner_retrato(Razas.retrato(raza, sexo))
-	hud.poner_retrato_equipo(raza, Red.progreso.rarezas_puestas(), sexo, _cara)   # el retrato muestra lo que lleva puesto
-	hud.poner_progreso(Red.progreso, Razas.retrato(raza, sexo), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza, sexo, _cara)
+	_poner_nombre_clase()
+	hud.poner_retrato_equipo(raza, Red.progreso.rarezas_puestas(), sexo, _cara, Red.progreso.clase_id)   # el retrato muestra lo que lleva puesto
 	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
 	Red.oro = int(Red.personaje.get("oro", Red.oro))
@@ -315,14 +315,26 @@ func _al_cambiar_look(d: Dictionary) -> void:
 		return
 	_cara = Razas.cara_de(d)
 	jugador.poner_cara(_cara)
-	hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas(), _sexo, _cara)
+	hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas(), _sexo, _cara, Red.progreso.clase_id)
 	_guardar_local()
+
+
+## Maine Coon · Guerrero
+func _raza_clase() -> String:
+	return "%s · %s" % [Razas.nombre(_raza), Razas.clase(_raza, Red.progreso.clase_id)]
+
+
+## Al entrar y cuando cambia de clase (la eligió, o está probando una prestada).
+func _poner_nombre_clase() -> void:
+	var foto := Razas.retrato(_raza, _sexo, Red.progreso.clase_id)
+	hud.poner_retrato(foto)
+	hud.poner_progreso(Red.progreso, foto, _raza_clase(), _raza, _sexo, _cara)
 
 
 func _al_cambiar_progreso() -> void:
 	var p := Red.progreso
 	var v := p.valores()
-	hud.poner_jugador("%s  Nv %d" % [_nombre, p.nivel], "%s · %s" % [Razas.nombre(_raza), Razas.clase(_raza)])
+	hud.poner_jugador("%s  Nv %d" % [_nombre, p.nivel], _raza_clase())
 	if jugador.vida < 0.0 or jugador.vida > float(v["vida_max"]):
 		jugador.vida = float(v["vida_max"])
 	hud.poner_vida(int(jugador.vida), int(v["vida_max"]))

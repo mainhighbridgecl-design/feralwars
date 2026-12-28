@@ -199,7 +199,7 @@ func _actor(p: Dictionary) -> Dictionary:
 	var n := Node3D.new()
 	vista.visor.add_child(n)
 	var eq: Dictionary = p.eq if p.get("eq") is Dictionary else {}
-	var cuadros := Razas.cargar_modelos_equipo(p.raza,n,eq,material,p.get("sexo","macho"),Razas.cara_de(p))
+	var cuadros := Razas.cargar_modelos_equipo(p.raza,n,eq,material,p.get("sexo","macho"),Razas.cara_de(p),"",str(p.get("clase","")))
 	var l := Label3D.new()
 	n.add_child(l)
 	l.text = p.nombre

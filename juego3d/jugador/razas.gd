@@ -1,5 +1,8 @@
 extends RefCounted
-## Razas jugables por bando (DISENO.md: la raza es la clase). La clave es la carpeta de arte3d/personajes.
+## Razas jugables por bando. La clave es la carpeta de arte3d/personajes. Cada una puede elegir entre 3 clases (progresion/clases.gd): donde estas
+## funciones piden `clase`, es la que eligió ("mago") y "" es la de siempre de su raza, la que está acá en DATOS.
+
+const Clases := preload("res://juego3d/progresion/clases.gd")
 
 const BANDOS := {
 	"gatos": ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_angora", "gato_gato_negro", "gato_siames", "gato_gato_rubio"],
@@ -67,11 +70,50 @@ static func tonos_de(t) -> Array:
 	return out
 
 
+static var _indice := {}
+
+
+## La carpeta de esa raza con una clase que no es la de siempre: "gato_siames__clerigo" ("" si es la de siempre o si esa mezcla no tiene arte: el Maine Coon).
+static func _carpeta_clase(raza: String, sexo: String, clase: String) -> String:
+	if clase == "" or clase == Clases.de_siempre(raza):
+		return ""
+	if _indice.is_empty():
+		_indice = JSON.parse_string(FileAccess.get_file_as_string("res://arte3d/clases/indice.json"))
+	var c := carpeta(raza + "__" + clase, sexo)
+	return c if _indice.has(c) else ""
+
+
+## Dónde está un modelo por piezas ("cuerpo_quieto", "casco_normal", "armadura_epico_ataque1"...) de esa raza, sexo y clase.
+## El cuerpo es de la raza y la ropa y el arma son de la clase; lo que hubo que hacer aparte para la mezcla lo dice arte3d/clases/indice.json
+## (herramientas/clases_modelos.py). La hembra tiene su cuerpo, su casco y su arma (la mano lleva su pelaje); el resto es la ropa del macho.
+static func ruta_modelo(raza: String, sexo: String, clase: String, archivo: String) -> String:
+	var suyo := archivo.begins_with("cuerpo_") or archivo.begins_with("casco_") or archivo.begins_with("arma_")
+	var s := sexo if suyo else "macho"
+	var c := _carpeta_clase(raza, s, clase)
+	if c != "":
+		var donde = _indice[c]["archivos"].get(archivo)
+		if donde != null:
+			return "res://arte3d/%s.glb" % (donde if donde != "" else "clases/%s/%s" % [c, archivo])
+	if archivo.begins_with("cuerpo_"):
+		return "res://arte3d/personajes/%s/%s.glb" % [carpeta(raza, s), archivo]
+	return "res://arte3d/equipo/%s/%s.glb" % [carpeta(Clases.oficio(raza, clase) if c != "" else raza, s), archivo]
+
+
+## El mismo modelo partido en piezas para la pose de descanso (herramientas/exportar_ocio.py), "" si no tiene.
+static func _archivo_ocio(archivo: String) -> String:
+	if archivo.begins_with("arma_"):
+		return ""
+	if archivo.begins_with("casco_"):
+		return archivo + "_ocio"
+	var i := archivo.find("_quieto")
+	return archivo.left(i) + "_ocio" if i > 0 else ""
+
+
 static var _con_casco = null
 
 
 ## Con el casco puesto algunas partes van con la opción 0 porque el casco las tapa (la máscara del ninja tapa la boca).
-static func _cara_con_casco(c: String, cara: Dictionary) -> Dictionary:
+static func _cara_con_casco(c: String, cara: Dictionary, c_clase := "") -> Dictionary:
 	if _con_casco == null:
 		_con_casco = {}
 		var f := FileAccess.open("res://arte3d/caras/con_casco.json", FileAccess.READ)
@@ -80,7 +122,7 @@ static func _cara_con_casco(c: String, cara: Dictionary) -> Dictionary:
 			if j is Dictionary:
 				_con_casco = j
 	var out := cara.duplicate()
-	var tapa = _con_casco.get(c, {})
+	var tapa = _con_casco.get(c, {}) if c_clase == "" else _indice[c_clase].get("con_casco", {})
 	if tapa is Dictionary:
 		for parte in tapa:
 			out[parte] = int(tapa[parte])
@@ -110,12 +152,16 @@ static func nombre(raza: String) -> String:
 	return DATOS.get(raza, [raza, ""])[0]
 
 
-static func clase(raza: String) -> String:
-	return DATOS.get(raza, ["", ""])[1]
+## El nombre de su clase: la que eligió o, sin ninguna, la de siempre de su raza.
+static func clase(raza: String, id := "") -> String:
+	return DATOS.get(raza, ["", ""])[1] if id == "" else Clases.nombre(id)
 
 
-static func retrato(raza: String, sexo := "macho") -> Texture2D:
+static func retrato(raza: String, sexo := "macho", clase := "") -> Texture2D:
 	var c := carpeta(raza, sexo)
+	var con_clase := _carpeta_clase(raza, sexo, clase)
+	if con_clase != "":
+		return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [con_clase, con_clase])
 	if Vivo.tiene(raza, sexo):
 		return load(Vivo.CARPETA % c + "retrato.png")
 	return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [c, c])
@@ -167,7 +213,9 @@ static func material_compartido() -> ShaderMaterial:
 
 
 ## Los modelos de vóxeles (CUADROS) de una raza, como hijos de `padre`. cara: {"ojos": n, "boca": n} (cara_de).
-static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara := {}) -> Array[Node3D]:
+static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara := {}, clase := "") -> Array[Node3D]:
+	if _carpeta_clase(raza, sexo, clase) != "":
+		return cargar_modelos_equipo(raza, padre, ROPA_DE_FOTO, null, sexo, cara, "", clase)
 	var c := carpeta(raza, sexo)
 	cara = cara_de(cara)
 	if Vivo.tiene(raza, sexo):
@@ -190,11 +238,13 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara :=
 ## Igual que cargar_modelos, pero con el cuerpo desnudo (sin ropa ni arma) y las piezas de equipo encima ({slot: rareza}).
 ## Sin arma equipada no lleva arma: se ve solo lo que el jugador tiene puesto. Piezas: arte3d/equipo/<raza>/ (herramientas/exportar_equipo.py).
 ## `material`: si se da, todas las mallas usan ese (los otros jugadores y bots comparten material_compartido()).
-## Hembra: su cuerpo, su casco y su arma (la mano lleva su pelaje) van en <raza>_hembra; armadura, pantalones y zapatos son los del macho.
+## Hembra: su cuerpo, su casco y su arma (la mano lleva su pelaje) van en <raza>_hembra; armadura, pantalones y zapatos son los del macho (ruta_modelo).
 ## modo: la forma del arma que cambia de forma (Beagle: "" escopeta, "pistolas", "rifle"; jugador3d.modo_arma).
 ## cara.probando: deja a mano todos los rasgos que cambian la forma, para cambiárselos sin armarlo de nuevo (Vivo.pintar; solo la pantalla de personalizar).
-static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho", cara := {}, modo := "") -> Array[Node3D]:
+static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null, sexo := "macho", cara := {}, modo := "", clase := "") -> Array[Node3D]:
 	var c := carpeta(raza, sexo)
+	var c_clase := _carpeta_clase(raza, sexo, clase)
+	var oficio := raza if c_clase == "" else Clases.oficio(raza, clase)      # de quién son las poses del arma
 	var probando: bool = cara.get("probando", false)
 	cara = cara_de(cara)
 	if Vivo.tiene(raza, sexo):
@@ -202,7 +252,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 			cara["probando"] = true
 		return Vivo.montar(raza, padre, equipo, cara, sexo)
 	if equipo.has("casco"):
-		cara = _cara_con_casco(c, cara)
+		cara = _cara_con_casco(c, cara, c_clase)
 	if material == null:
 		material = ShaderMaterial.new()
 		material.shader = load("res://juego3d/materiales/voxel.gdshader")
@@ -222,32 +272,34 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 		estilo.set_shader_parameter("tinte_aura", tono.get(eq[slot], Color.WHITE))
 		materiales[slot] = estilo
 	# sin arma no hay shuriken: los cuadros del lanzamiento no van (ataca con el zarpazo)
-	for cuadro in CUADROS + (CUADROS_LANZA if tiene_lanza(c) and not sin_arma else []):
+	for cuadro in CUADROS + (CUADROS_LANZA if tiene_lanza(oficio) and not sin_arma else []):
 		var raiz := Node3D.new()
 		var tag: String = cuadro
 		if sin_arma and cuadro.begins_with("ataque"):
 			tag = "zarpazo" + cuadro.substr(6)       # sin arma: la pose del zarpazo con las garras afuera
 		# con un arma de dos manos puesta, los brazos van al medio (salvo el zarpazo, que es sin arma)
-		var dos := "_dos" if (not sin_arma and raza in DOS_MANOS and not tag.begins_with("zarpazo")) else ""
-		var forma := ("_" + modo) if (dos != "" and modo != "" and raza in MODOS_ARMA) else ""
+		var dos := "_dos" if (not sin_arma and oficio in DOS_MANOS and not tag.begins_with("zarpazo")) else ""
+		var forma := ("_" + modo) if (dos != "" and modo != "" and oficio in MODOS_ARMA) else ""
 		dos += forma
-		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s%s.glb" % [c, tag, dos]]
+		var archivos := ["cuerpo_%s%s" % [tag, dos]]
 		for slot in eq:
 			if slot == "casco":
-				rutas.append("res://arte3d/equipo/%s/casco_%s.glb" % [c, eq[slot]])
-			elif slot == "arma":                  # la mano que toma el arma lleva el pelaje de la hembra
-				rutas.append("res://arte3d/equipo/%s/arma_%s_%s%s.glb" % [c, eq[slot], tag, forma])
+				archivos.append("casco_%s" % eq[slot])
+			elif slot == "arma":
+				archivos.append("arma_%s_%s%s" % [eq[slot], tag, forma])
 			else:
-				rutas.append("res://arte3d/equipo/%s/%s_%s_%s%s.glb" % [raza, slot, eq[slot], tag, dos])
-		for ruta in rutas:
+				archivos.append("%s_%s_%s%s" % [slot, eq[slot], tag, dos])
+		for archivo: String in archivos:
+			var ruta := ruta_modelo(raza, sexo, clase, archivo)
 			if not ResourceLoader.exists(ruta):
 				continue
 			var n: Node3D = (load(ruta) as PackedScene).instantiate()
-			var es_arma: bool = "/arma_" in str(ruta)
-			if es_arma:
+			var pieza := archivo.get_slice("_", 0)
+			if pieza == "arma":
 				n.name = "Arma"                  # las habilidades de arma le ponen el efecto (golpe_arma.gd)
+			if cuadro == "quieto" and pieza != "arma":
+				n.set_meta("ocio", ruta_modelo(raza, sexo, clase, _archivo_ocio(archivo)))      # pose_ociosa.gd
 			for mi in n.find_children("*", "MeshInstance3D", true, false):
-				var pieza := str(ruta).get_file().get_slice("_", 0)
 				(mi as MeshInstance3D).material_override = materiales.get(pieza, material)
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # sombra del personaje (solo si el sol tiene sombras)
 			raiz.add_child(n)
