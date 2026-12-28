@@ -94,43 +94,13 @@ def cicatriz(v, nuevo, corre=None):
 # ------------------------------------------------------------------------------------------------------ cambiarle los ojos
 def lineal(q): q = np.asarray(q, float); return np.where(q <= .04045, q/12.92, ((q + .055)/1.055)**2.4)
 def _tris(P): return [(P[0], P[a], P[a + 1]) for a in range(1, len(P) - 1)]
-def gira_en(eje, grados):
-    a = np.radians(grados)/2; e = np.asarray(eje, float); e = e/np.linalg.norm(e); return np.array([*(e*np.sin(a)), np.cos(a)])
-def por(a, b): x, y, z, w = a; X, Y, Z, W = b; return np.array([w*X + x*W + y*Z - z*Y, w*Y - x*Z + y*W + z*X, w*Z + x*Y - y*X + z*W, w*W - x*X - y*Y - z*Z])
 def parte(q, k):
     """Una fracción (o un exceso) del mismo giro."""
     q = np.asarray(q, float)/np.linalg.norm(q); q = q if q[3] >= 0 else -q; a = np.arccos(np.clip(q[3], -1, 1)); s = np.sin(a); return q if s < 1e-6 else np.array([*(q[:3]/s*np.sin(a*k)), np.cos(a*k)])
 
-class Cambia:
-    """Los ojos de un modelo de ojos_gato.py puestos en este personaje: el párpado toma los colores del suyo, y los cerrados de contento y el párpado de abajo son los de siempre."""
-    def __init__(s, v, nombre, tonos=None):
-        import sys; sys.path.insert(0, os.path.join(AQUI, '..')); import ojos_gato as O
-        s.v, s.nombre, s.q = v, nombre, O.OJOS[nombre]; hembra = v.raza.endswith('hembra'); e = v.datos['escala']; R = .160 if hembra else .152; P, C, J, W, I = v.malla('cuerpo_0'); suyo = v.del_ojo(); jo = J[np.arange(len(P)), W.argmax(1)][I[:, 0]]; s.piezas = {}
-        for l, sg in (('D', 1), ('I', -1)):
-            c, n, la, ar = v.ojo(l); g = O.ojo(nombre, sg, c, n, la, ar, R, e, tonos or O.AMBAR, hembra); o = {}
-            viejo = suyo & (jo == v.hueso['Parpado' + l]); cv = P[I[viejo]].mean(1) - c; cv /= np.linalg.norm(cv, axis=1, keepdims=True); colv = C[I[viejo]].mean(1)[:, :3]; claro = colv.max(1) > .22; ex = cv @ la; el_ = np.degrees(np.arctan2(cv @ ar, cv @ n)); medio = claro & (np.abs(ex) < .45); ar_ = np.linalg.norm(np.cross(P[I[viejo]][:, 1] - P[I[viejo]][:, 0], P[I[viejo]][:, 2] - P[I[viejo]][:, 0]), axis=1); br_ = colv.max(1); lejos_ = medio & (el_ > 48); piel = colv[lejos_][np.argsort(br_[lejos_])[int(lejos_.sum()*.6)]]; orilla = colv[medio & (el_ < 48)]; orilla = orilla[np.argmin(orilla.max(1))] if len(orilla) else piel*.85; aba = suyo & (jo == v.hueso['ParpadoB' + l]); cb = C[I[aba]].mean(1)[:, :3]; cb = np.median(cb[cb.max(1) > .4], axis=0)
-            for f in g.caras:
-                h = f['h'] if f['h'] == 'Cabeza' else f['h'] + l; col = f['col']
-                if f['cl'] == 1: col = np.clip((orilla if f['fila'] < 6 else piel)*f['som'], 0, 1)
-                elif f['cl'] == 5: col = cb
-                q = lineal(col); br = f['a'] < .55
-                for t in _tris(f['P']): o.setdefault(h, []).append((t, q*.17 if br else q*.62, q*(f['a']/.4) if br else q*0))
-            for n_ in ('ParpadoB', 'Feliz'):
-                if n_ + l in o: continue
-                k = suyo & (jo == v.hueso[n_ + l]); T = P[I[k]]; q = lineal(C[I[k]].mean(1)[:, :3]); T = c + (T - c)*(1.022 if n_ == 'Feliz' else 1); o[n_ + l] = [(t, x*.62, x*0) for t, x in zip(T, q)]
-            s.piezas[l] = [(h, np.array([x[0] for x in z]), np.array([x[1] for x in z]), np.array([x[2] for x in z])) for h, z in o.items()]
-        s.cicatriz = cicatriz(v, {l: next(x[1] for x in s.piezas[l] if x[0] == 'Parpado' + l) for l in 'DI'})
-    def __call__(s, l): return s.piezas[l]
-    def encima(s, noche=0.0, mas=None):
-        """Lo que hace el juego con cada modelo: cuánto baja el párpado y cuánto se mueve la pupila; de noche, la pupila grande."""
-        o = {}
-        for l in 'DI':
-            o['Parpado' + l] = lambda p, q, e: (p, parte(q, s.q['cierra']), e); o['ParpadoB' + l] = lambda p, q, e: (p, parte(q, min(1.0, s.q['cierra'])), e); o['Pupila' + l] = lambda p, q, e: (p, parte(q, s.q['mira']), e); o['PupilaG' + l] = lambda p, q, e: (p, q, np.maximum(e, noche))
-        return {**o, **(mas or {})}
-
 # ------------------------------------------------------------------------------------------------------ los tallados
 class Tallado:
-    """Como Cambia, con los modelos de ojos_tallados.py: el párpado es el suyo, corrido al arco del ojo nuevo."""
+    """Los ojos de un modelo de ojos_tallados.py puestos en este personaje: el párpado es el suyo, corrido al arco del ojo nuevo."""
     def __init__(s,v,nombre,tonos=None):
         import ojos_tallados as T
         ella='hembra' in v.raza; e=v.datos['escala']; R=.160 if ella else .152; s.v,s.q=v,T.TALLADOS[nombre]; s.p={}; P,C,J,W,I=v.malla('cuerpo_0'); suyo=v.del_ojo(); jo=J[np.arange(len(P)),W.argmax(1)][I[:,0]]

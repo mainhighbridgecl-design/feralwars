@@ -14,7 +14,7 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 | `nariz` | nariz y almohadillas | sombreador |
 | `marca` | cicatriz y oreja mordida | mallas aparte |
 | `melena` | suelta, dos trenzas, trenza atrás, tres trenzas | mallas aparte |
-| `mirada` | modelo de los ojos: los de siempre, Gatito, Gota | mallas aparte (`ojos.glb`) |
+| `mirada` | modelo de los ojos: los de siempre, Gatito, Gota, Luna, Eclipse, Canica | mallas aparte (`ojos.glb`) |
 
 El macho elige todo. La hembra, por ahora, `mirada` y `ojo`.
 

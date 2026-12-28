@@ -78,7 +78,7 @@ func _ready() -> void:
 	revisar((hay["melena"] as Array).size() == 4 and str(hay["melena"][0]["n"]) == "Suelta" and not str(hay["melena"]).to_lower().contains("cort"), "la melena, suelta o con trenzas; nunca corta")
 	var ella := Vivo.tonos(RAZA, "hembra")
 	revisar(ella.keys().size() == 2 and ella["mirada"].map(func(o: Dictionary) -> String: return o["n"]) == hay["mirada"].map(func(o: Dictionary) -> String: return o["n"]) and ella["ojo"] == hay["ojo"], "la hembra elige sus ojos: los mismos modelos y colores que él, en el mismo orden")
-	revisar(hay["mirada"][0]["v"] == ["ojos_siempre"] and hay["mirada"][0].size() == 2 and hay["mirada"].size() == 3, "tres modelos de ojos; el primero, el de siempre, sin nada distinto")
+	revisar(hay["mirada"][0]["v"] == ["ojos_siempre"] and hay["mirada"][0].size() == 2 and hay["mirada"].map(func(o: Dictionary) -> String: return o["n"]) == ["Los de siempre", "Gatito", "Gota", "Luna", "Eclipse", "Canica"], "seis modelos de ojos, siempre en el mismo orden (es el número que se guarda); el primero, el de siempre, sin nada distinto")
 	var sin_ojos := true
 	for r: String in Razas.BANDOS["gatos"] + Razas.BANDOS["perros"]:
 		if r != RAZA:
@@ -254,7 +254,7 @@ func _ready() -> void:
 	var nuevo: Dictionary = {"id": "b", "bando": "gatos", "raza": RAZA, "ojos": 0, "boca": 0, "tonos": [9.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 2.0], "x": 3.0, "y": 0.0, "z": 0.0, "vida": 100, "vm": 100, "eq": {}}
 	otros[1].actualizar(nuevo)
 	await espera(2)
-	revisar(otros[1].cara["tonos"] == [9, 0, 0, 0, 0, 0, 0, 2, 2] and _puesto(otros[1].vivo, "pintado") == true and _formas(otros[1].vivo) == ["cicatriz_gota_b", "ojos_gota_b", "sin_armadura_cic", "var_mordida", "var_trenza_atras"], "si otro se cambia el look en la peluquería, se lo ve cambiar")
+	revisar(otros[1].cara["tonos"] == [9, 0, 0, 0, 0, 0, 0, 2, 2] and _puesto(otros[1].vivo, "pintado") == true and _formas(otros[1].vivo) == ["cicatriz_gota", "ojos_gota", "sin_armadura_cic", "var_mordida", "var_trenza_atras"], "si otro se cambia el look en la peluquería, se lo ve cambiar")
 	var el_mismo = otros[1].vivo
 	otros[1].actualizar(nuevo.duplicate(true))
 	await espera(2)
