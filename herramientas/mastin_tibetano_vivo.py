@@ -211,9 +211,11 @@ SUELO_COLA = [.12, .15, .18, .20, .21, .21, .20, .18, .15]
 
 
 # ------------------------------------------------------------------------------ la frazada
-FM, CM, CO_M, R0_M, LM, AN_M = 14, 18, 9, 5, 1.140, 1.248; U_M = np.r_[np.linspace(0, .5, CO_M), np.linspace(.5, 1, CO_M)]; FHM, CHM = (0, 3, 6, 9, 13), (0, 2, 5, 8, 9, 12, 15, 17); MANTA = {}
+FM, CM, CO_M, R0_M, LM, AN_M = 14, 18, 9, 5, 1.140, 1.030; U_M = np.r_[np.linspace(0, .5, CO_M), np.linspace(.5, 1, CO_M)]; FHM, CHM = (0, 3, 6, 9, 13), (0, 2, 5, 8, 9, 12, 15, 17); MANTA = {}
 def plano_manta(): return [[((u - .5)*AN_M*(1 + .24*f/(FM - 1)), -LM*f/(FM - 1)) for u in U_M] for f in range(FM)]
-def _agarre(): cl = list(zip(np.linspace(0, 1, 9), AGARRA_F)); return [curva(cl, u) for u in U_M]
+def _agarre():
+    """De dónde va tomada. En el boceto llegaba hasta el frente de los hombros; aquí empieza justo detrás: si no, cada vez que abre los brazos se la lleva puesta."""
+    cl = list(zip(np.linspace(0, 1, 9), AGARRA_F)); return [curva(cl, .10 + .80*u) for u in U_M]
 def agarre_manta(): return np.array([b + uni(b*V(1, 0, 1))*(.010 + .010*math.cos(u*2*math.pi*5)) for b, u in zip(_agarre(), U_M)])
 def brazos_manta(W, pos):
     """Los brazos como los siente la frazada, con armadura y todo: [(desde, hasta, radio, radio)]."""
@@ -226,10 +228,13 @@ def choques_manta(P, W, pos):
     """Lo que la frazada no puede atravesar: la espalda, las caderas, las hombreras, los brazos, las piernas y la cola, que abre el tajo y queda por fuera."""
     from pano import elipsoide, capsula
     en = lambda n, x: pos[n] + W[n] @ (np.asarray(x, float) - P[n]); b = lambda n, x, r: elipsoide(en(n, x), W[n], r)
-    Q = [b('Torso', V(0, 1.260, .000), (.468, .28, .368)), b('Torso', V(0, 1.340, -.005), (.440, .15, .350)), b('Torso', V(0, 1.040, .000), (.418, .24, .352)), b('Cadera', V(0, .830, -.005), (.392, .19, .345)), b('Torso', V(0, 1.520, .01), (.30, .13, .26))]
+    Q = [b('Torso', V(0, 1.240, .000), (.500, .30, .412)), b('Torso', V(0, 1.350, -.005), (.440, .15, .372)), b('Torso', V(0, 1.030, .000), (.455, .27, .392)), b('Cadera', V(0, .830, -.005), (.425, .20, .375)), b('Torso', V(0, 1.520, .01), (.30, .13, .26))]
     for l, sg in (('D', 1), ('I', -1)): Q.append(elipsoide(pos['Brazo' + l], W['Torso'], (.262, .240, .262) if sg > 0 else (.236, .225, .244))); Q.append(capsula(pos['Muslo' + l], pos['Canilla' + l], .235, .185))
+    for i in (2, 3, 4, 5):                                                                                              # las tejas de los costados y de atrás, que se levantan con el muslo
+        n = f'Faldon{i}'
+        if n in pos: d = uni((P[n] - P['Cadera'])*V(1, 0, 1)); a = pos[n]; Q.append(capsula(a + W[n] @ (d*.012), a + W[n] @ (d*.050 - Y*.235), .098, .104))
     Q += [capsula(*q) for q in brazos_manta(W, pos)]
-    if 'Cola0' in pos: x = [pos[f'Cola{i}'] for i in range(N_COLA)]; x.append(x[-1] + W['Cola8'] @ (JUNTAS[9] - JUNTAS[8])); r = (.120, .135, .148, .158, .163, .163, .158, .148, .133, .110); Q += [capsula(x[i], x[i + 1], r[i], r[i + 1]) for i in range(N_COLA)]
+    if 'Cola0' in pos: x = [pos[f'Cola{i}'] for i in range(N_COLA)]; x.append(x[-1] + W['Cola8'] @ (JUNTAS[9] - JUNTAS[8])); r = (.080, .090, .100, .108, .110, .110, .108, .102, .092, .075); Q += [capsula(x[i], x[i + 1], r[i], r[i + 1]) for i in range(N_COLA)]
     return Q
 
 def manta_viva(m):
