@@ -8,6 +8,8 @@ Todo se dibuja aquí, sin Godot y solo con numpy y PIL (más `gcc`, que usa `fot
 | `../golden_retriever_ropa.py` | la ropa y las armas de sus tres clases, y los colores de las cuatro rarezas (`pal`) |
 | `../golden_retriever_poses.py` | las posturas del póster y la lámina, las caras y los efectos (pez de agua, patitas verdes, el primer palo) |
 | `../chapas.py` | chapas, ribetes, relieves y paños pegados a una superficie. Hace lo de `placas.py` sin shapely |
+| `../golden_retriever_ojos.py` | las opciones de ojos (forma, párpado, color). Cuál lleva lo dice `ESTILO` en `golden_retriever.py` |
+| `ojos.py` | la lámina para elegir los ojos |
 | `orilla.py` | el lago: cerros, agua, juncos, nenúfares, muelle y sauces |
 | `gato.py` | lee el Maine Coon del juego de su `.glb` (con piel) para ponerlos de a dos |
 
