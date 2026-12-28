@@ -1,6 +1,6 @@
 """ojos_perro.py: los ojos tallados de los perros, hermanos de los de gato (ojos_tallados.py): la misma talla en facetas, la cuenca con canto, el párpado con volumen y su línea gruesa.
-wAr los pidió el 28-dic-2026 («crea ojos similares para los perros»). Quedaron tres: Cachorro, Luna y Eclipse. Gota y Canica los sacó («no me gustaron») y pidió en sus lugares los de botón más chicos
-y más grandes (golden_retriever_ojos.py), que siguen igual.
+wAr los pidió el 28-dic-2026 («crea ojos similares para los perros»). Quedaron tres: Cachorro, Luna y Eclipse. Gota y Canica los sacó («no me gustaron») y en sus lugares eligió dos de botón, D y 4:
+Brillo de sol y Botón clásico (golden_retriever_ojos.py). Los otros de botón, chiquito, grande y ovalado, quedan guardados allá, fuera de la lista.
 
 Qué los hace de perro: la punta de afuera cae en vez de subir, la pupila siempre es redonda, y de fábrica son color miel. El párpado se hace aquí, porque los de botón traen uno finito.
 Todo en grados sobre el globo del ojo: x hacia la oreja, y hacia arriba. Solo numpy."""
@@ -10,7 +10,7 @@ import ojos_tallados as T
 from ojos_tallados import V, mz, rgb, U0, U1, U2, puesto, cuenca, iris, cuenta, brillos, bola, brillo, negro, deg, arriba
 
 MIEL = (1.0, .79, .43), (.77, .45, .19), (.41, .21, .10)                                     # el color de fábrica: la luz, el medio y el borde
-BOTON = dict(chiquito='Botón chiquito', grande='Botón grande', ovalado='Ovalado', sol='Brillo de sol', clasico='Botón clásico')      # los de golden_retriever_ojos.py. Se dibujan allá
+BOTON = dict(sol='Brillo de sol', clasico='Botón clásico')                                   # los de golden_retriever_ojos.py que se pueden elegir. Se dibujan allá
 PELO = tuple(rgb(c) for c in ('#fcd994', '#f2be6a', '#dd9e46', '#bd7a30', '#fee4b6'))        # del Golden: al sol, claro, medio, en sombra y bajo el ojo
 
 def redondo(a, b, n, b2=None): return [(math.cos(q)*a, math.sin(q)*(b if math.sin(q) > 0 else b2 or b)) for q in (2*math.pi*(k + .5)/n for k in range(n))]
@@ -66,7 +66,7 @@ COMUN = dict(az=25.5, el=10.2, R=.126, sale=.036, hw=31, U=27, D=27, ceja=32.0, 
              gestos=dict(decidido=dict(parpadoD=.35, parpadoI=.35), preocupado=dict(parpadoD=.24, parpadoI=.24)))
 PERROS = {k: dict(COMUN, n=n, hace=f, **mas) for k, n, f, mas in (
     ('cachorro', 'Cachorro', cachorro, {}), ('luna', 'Luna', luna, dict(monta=2.0)), ('eclipse', 'Eclipse', eclipse, dict(inclina=0.0, cae=1.5, cierra=.92)))}
-ORDEN = ('cachorro', 'luna', 'eclipse', 'chiquito', 'grande', 'ovalado', 'sol', 'clasico')   # como en la lámina. Es el número que va a guardar el servidor: desde que entre el primer perro, no reordenar
+ORDEN = ('cachorro', 'luna', 'eclipse', 'sol', 'clasico')                                    # como en la lámina. Es el número que va a guardar el servidor: desde que entre el primer perro, no reordenar
 def talla(nombre, sg, c, n, s, u, R, pelo=PELO):
     """El ojo entero, en sus piezas: Cabeza (lo quieto), Pupila, PupilaG (la que crece de noche) y Parpado."""
     q = PERROS[nombre]; g = T.Talla(sg, c, n, s, u, R, False, q); q['hace'](g); parpado(g, pelo); return g

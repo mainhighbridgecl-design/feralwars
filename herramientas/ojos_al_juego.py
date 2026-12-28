@@ -10,14 +10,14 @@ Por cada raza, en arte3d/vivos/<raza>/:
 El servidor guarda el número: los modelos nuevos van al final de la lista de su raza y ninguno cambia de lugar.
 
 Para una raza nueva: su fila en RAZAS con la lista de ids. Cada id sale de TALLADOS, en ojos_tallados.py (la calidad que pidió wAr).
-Para el primer perro, cuando tenga su modelo.glb: 'perro_golden_retriever': dict(R=.126, lista=PERROS, perro=True, trae='grande', pelo=(sus colores)). La lista y su orden salen de ojos_perro.ORDEN. trae: el de botón que ya
-viene en el cuerpo. A los otros de botón hay que hacerles aquí su camino, desde golden_retriever_ojos.py. El que no ha elegido lleva el número 0, el primero de la lista. Solo numpy."""
+Para el primer perro, cuando tenga su modelo.glb: 'perro_golden_retriever': dict(R=.126, lista=PERROS, perro=True, trae='sol', pelo=(sus colores)). La lista y su orden salen de ojos_perro.ORDEN. trae: el de la lista que ya
+viene en el cuerpo. Al otro de botón hay que hacerle aquí su camino, desde golden_retriever_ojos.py. El que no ha elegido lleva el número 0, el primero de la lista. Solo numpy."""
 import json, os, struct, sys
 import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, 'ojos_boceto')]
 from vivo_glb import Vivo, VIVOS, cicatriz
 import ojos_tallados as T, ojos_perro as OP
-GATOS = ('cachorro', 'gota', 'luna', 'eclipse', 'canica'); PERROS = OP.ORDEN[:5]
+GATOS = ('cachorro', 'gota', 'luna', 'eclipse', 'canica'); PERROS = OP.ORDEN
 RAZAS = {'gato_maine_coon': dict(R=.152, lista=GATOS), 'gato_maine_coon_hembra': dict(R=.160, lista=GATOS, pestanas=True)}
 COLORES_DE = 'gato_maine_coon'                                  # de dónde copia los colores de ojos la raza que no trae los suyos
 IRIS = {'D': 3, 'I': 4}

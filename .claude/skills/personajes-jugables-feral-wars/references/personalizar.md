@@ -62,14 +62,13 @@ Cada raza trae sus modelos de ojos: los del Maine Coon no le salen a nadie más.
 - **La vara es la talla de los de siempre:** facetas, párpado con volumen, línea gruesa y la cuenca en sombra (`ojos_tallados.py`). Los lisos y con brillo de vidrio los rechazó: «me aparece en dibujo». Los grandes y salidos también: «parecen ojos de sapo». Mirar siempre el perfil y los tres cuartos.
 - Mostrarlos de a uno, al lado de los de siempre y con la misma luz (`ojos_boceto/lamina_uno.py`), y revisarlos tristes, enojados, dormidos y pestañeando: la pupila abombada se asoma por el párpado si no se levanta.
 - Para otra raza de gato: su fila en `RAZAS`.
-- **Perros** (28-dic-2026): los eligió wAr y el orden está en `ORDEN`, en `ojos_perro.py`, que es el número que se guarda: Cachorro, Luna, Eclipse, Botón chiquito y Botón grande. Después van los otros de botón (ovalado, brillo de sol y clásico), hasta que diga si siguen. Gota y Canica de perro las sacó: «no me gustaron».
-  - Los de botón salen de `golden_retriever_ojos.py`. Son siempre negros: el color solo cambia los tallados.
-  - El que no ha elegido lleva el primero de la lista. El Golden del póster trae los de botón grandes: preguntarle con cuáles parten antes de que entre el primer perro.
-  - La pestaña «Ojos» muestra seis fotos (3 por 2). Si quedan los ocho, hay que darle otra fila.
+- **Perros** (28-dic-2026): cinco, que eligió wAr. El orden está en `ORDEN`, en `ojos_perro.py`, y es el número que se guarda: Cachorro, Luna, Eclipse, Brillo de sol y Botón clásico. Gota y Canica de perro las sacó: «no me gustaron».
+  - Los dos de botón salen de `golden_retriever_ojos.py`. Son siempre negros: el color solo cambia los tallados. Chiquito, grande y ovalado siguen guardados ahí, fuera de la lista.
+  - El que no ha elegido lleva el primero de la lista. El Golden del póster trae los de botón grandes, que ya no están: ver con cuáles queda antes de que entre el primer perro.
   - Lo que los hace de perro: la punta de afuera cae, la pupila es redonda y de fábrica son color miel, que va primero en su lista de colores.
   - Traen su propio párpado. Tiene que seguir por encima de la pupila casi hasta la frente: si se hunde antes, al dormir el ojo asoma por arriba.
   - `ojos_boceto/en_golden.py` se los pone al Golden y `ojos_boceto/lamina_perros.py` hace la lámina. Necesitan la rama `golden-retriever`.
-  - `ojos_al_juego.py` ya sabe pasar los tallados (`perro=True`) y dejar en su lugar el de botón que traiga el cuerpo (`trae='grande'`). Se probó en Godot sobre el esqueleto del Maine Coon. Falta la fila del primer perro cuando tenga su `modelo.glb`, y pasar los otros de botón.
+  - `ojos_al_juego.py` ya sabe pasar los tallados (`perro=True`) y dejar en su lugar el de la lista que traiga el cuerpo (`trae='sol'`). Se probó en Godot sobre el esqueleto del Maine Coon. Falta la fila del primer perro cuando tenga su `modelo.glb`, y pasar los de botón que no traiga el cuerpo.
 
 ## La pantalla
 
