@@ -181,7 +181,7 @@ class Tallado:
                 q=lineal(f['col']); br=f['a']<.55; h=f['h'] if f['h']=='Cabeza' else f['h']+l
                 for t in [(f['P'][0],f['P'][i],f['P'][i+1]) for i in range(1,len(f['P'])-1)]: o.setdefault(h,[]).append((t,q*.17 if br else q*.62,q*(f['a']/.4) if br else q*0))
             for n_ in ('Parpado','ParpadoB','Feliz'):
-                k=suyo&(jo==v.hueso[n_+l]); X=P[I[k]]; q=lineal(C[I[k]].mean(1)[:,:3]); X=c+(X-c)*(1.10 if n_=='Feliz' else 1); X=T.corre_parpado(X.reshape(-1,3),nombre,sg,c,n,la,ar,ella).reshape(-1,3,3) if n_=='Parpado' else X; o[n_+l]=[(t,x*.62,x*0) for t,x in zip(X,q)]
+                k=suyo&(jo==v.hueso[n_+l]); X=P[I[k]]; q=lineal(C[I[k]].mean(1)[:,:3]); X=c+(X-c)*(1.12 if n_=='Feliz' else 1); X=T.corre_parpado(X.reshape(-1,3),nombre,sg,c,n,la,ar,ella).reshape(-1,3,3) if n_=='Parpado' else X; o[n_+l]=[(t,x*.62,x*0) for t,x in zip(X,q)]
             s.p[l]=[(h,*(np.array([x[i] for x in z]) for i in range(3))) for h,z in o.items()]
     def __call__(s,l): return s.p[l]
     def encima(s,noche=0):
