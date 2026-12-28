@@ -338,10 +338,12 @@ func _prueba_firme() -> void:
 	_ok(maximo <= 2.1 and maximo > 1.5, "aturdiendo sin parar, lo peor son %.2f s seguidos: %s" % [maximo, " · ".join(tramos)])
 	_limpiar()
 	await _espera_cuadros(5)
-	e.aplicar("derribado", 1.6, 0.0, leon.global_position, actor)
-	await _espera_cuadros(60)
-	e.aplicar("aturdido", 1.0, 0.0, leon.global_position, actor)
-	_ok(e.tiene("aturdido"), "entre jugadores no cambia nada")
+	e.firme_hasta = 0.0
+	Estados.desde_red = true                               # y lo mismo si se los pone otro jugador
+	e.aplicar("derribado", 1.6, 0.0, leon.global_position)
+	e.aplicar("aturdido", 5.0, 0.0, leon.global_position)
+	Estados.desde_red = false
+	_ok(e.tiene("aturdido") and float(e.activos["aturdido"]["dur"]) <= 2.0, "de otro jugador tampoco pasa de 2 s")
 
 
 ## Lo aturden, el jugador cae o él desaparece justo cuando lo tiene agarrado.

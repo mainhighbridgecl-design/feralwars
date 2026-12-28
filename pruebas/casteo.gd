@@ -15,21 +15,21 @@ func _ready() -> void:
 	assert(Progresion.STATS == ["fuerza", "agilidad", "vitalidad", "inteligencia", "destreza", "suerte"])
 	var v0: Dictionary = p.valores()
 	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5) and p.tiempo_casteo(0.0) == 0.0)
-	# la Esfinge parte con sus stats de raza (+2 Inteligencia, +1 Suerte, -2 Vitalidad, -1 Fuerza): van sumados en lo que se espera
+	# la Esfinge parte con sus stats de raza (+6 Inteligencia, +3 Suerte, -6 Vitalidad, -3 Fuerza): van sumados en lo que se espera
 	var de := func(s: String) -> int: return p.stat_raza(s)
 	# Destreza, como en el Ragnarok: con 150 sale al instante; y la cuarta parte de la Agilidad en velocidad de ataque
 	p.stats["destreza"] = 58
-	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5 * 87.0 / 145.0) and p.valores()["precision"] == 1 + 5 + 58)
+	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5 * 82.0 / 140.0) and p.valores()["precision"] == 1 + 10 + 58)
 	assert(is_equal_approx(p.valores()["velocidad_ataque"], 1.0 / (1.0 - 0.001 * 58)))
-	p.stats["destreza"] = 145
+	p.stats["destreza"] = 140
 	assert(p.tiempo_casteo(1.5) == 0.0)
 	p.stats["destreza"] = 200
 	assert(p.tiempo_casteo(1.5) == 0.0)
 	p.stats["destreza"] = 0
 	# Agilidad: ASPD (50 / (200 - ASPD) golpes por segundo, con tope 190), esquive y movimiento; el casteo no
-	p.stats["agilidad"] = 94
+	p.stats["agilidad"] = 89
 	var va: float = p.valores()["velocidad_ataque"]
-	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5) and is_equal_approx(va, 1.0 / (1.0 - 0.004 * 94)) and is_equal_approx(p.valores()["aspd"], 200.0 - 50.0 / va))
+	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5) and is_equal_approx(va, 1.0 / (1.0 - 0.004 * 89)) and is_equal_approx(p.valores()["aspd"], 200.0 - 50.0 / va))
 	assert(p.valores()["esquive"] == 1 + 99)
 	p.stats["agilidad"] = 400
 	assert(is_equal_approx(p.valores()["velocidad_ataque"], 5.0) and is_equal_approx(p.valores()["aspd"], 190.0))
@@ -37,7 +37,7 @@ func _ready() -> void:
 	assert(is_equal_approx(v0["aspd"], 150.0))
 	# esquivar: por la diferencia entre esquive y precisión, con tope; un monstruo de su nivel, y uno mucho más alto le falla menos
 	assert(Progresion.prob_esquivar(50, 60) == 0.0 and is_equal_approx(Progresion.prob_esquivar(100, 60), 0.12) and is_equal_approx(Progresion.prob_esquivar(900, 60), 0.4))
-	assert(Progresion.esquive_monstruo(40) == 65.0)
+	assert(Progresion.esquive_monstruo(40) == 70.0)
 	p.stats["suerte"] = 20
 	var v: Dictionary = p.valores()
 	var su: int = 20 + de.call("suerte")
@@ -53,25 +53,26 @@ func _ready() -> void:
 	assert(is_equal_approx(p.mult_estado("aturdido"), 1.0 - 0.004 * vi) and is_equal_approx(p.mult_estado("cegado"), 1.0 - 0.004 * de.call("inteligencia")))
 	assert(is_equal_approx(v["regen_vida"], 0.1 * vi) and is_equal_approx(p.prob_resistir("aturdido"), 0.004 * vi + 0.001 * de.call("suerte")))
 	p.stats["vitalidad"] = 200
-	assert(is_equal_approx(p.prob_resistir("aturdido"), 0.5) and p.danio_tras_defensa(40) == 18)   # topes: la defensa del stat quita hasta la mitad de lo que queda
+	assert(is_equal_approx(p.prob_resistir("aturdido"), 0.5) and p.danio_tras_defensa(40) == roundi(40 * (1.0 - float(p.valores()["reduccion_golpes"])) / 2.0 * (1.0 + p.ajuste_clase("recibe") / 100.0)))   # topes: la defensa del stat quita hasta la mitad de lo que queda
 	p.stats["vitalidad"] = 0
 	p.stats["inteligencia"] = 10
 	v = p.valores()
 	var it: int = 10 + de.call("inteligencia")
-	assert(v["poder"] == v0["poder"] + 21 and v["mana_max"] >= v0["mana_max"] + 70)             # 10 puntos: +20, y +1 al pasar de 7 a 17 (premio de la decena)
+	assert(absf(v["poder"] - v0["poder"] - 23 * (1.0 + p.ajuste_clase("danio") / 100.0)) <= 1.0 and v["mana_max"] >= v0["mana_max"] + 70)     # 10 puntos: +20, y +3 al pasar de 16 a 26 (premio de la decena: de 1 a 4)
 	assert(is_equal_approx(v["regen_mana"], 0.03 * it) and is_equal_approx(v["resistencia_fija"], 0.35 * it) and is_equal_approx(p.mult_estado("cegado"), 1.0 - 0.004 * it))
 	p.stats["inteligencia"] = 0
 	# Fuerza: ataque cuerpo a cuerpo; con un arma de magia (bastón de la Esfinge) el golpe suma una parte de su poder
 	p.stats["fuerza"] = 11
-	assert(p.valores()["ataque_max"] == v0["ataque_max"] + 17 or p.valores()["ataque_max"] == v0["ataque_max"] + 18)   # sin arma: zarpazo, cuerpo a cuerpo (1,5 × 11 + 1 de premio)
+	assert(absf(p.valores()["ataque_max"] - v0["ataque_max"] - 17.5 * (1.0 + p.ajuste_clase("danio") / 100.0)) <= 1.0)   # sin arma: zarpazo, cuerpo a cuerpo (1,5 × 11 + 1 de premio)
 	p.equipo["arma"] = "arma_baston_normal"
 	assert(p.a_distancia() and p.stat_golpe() == "inteligencia")
 	var con_arma: Dictionary = p.valores()
-	var golpe := int(round(55 + GolpeMagico.parte_poder() * int(con_arma["poder"])))
+	var ajuste := 1.0 + p.ajuste_clase("danio") / 100.0       # el del Mago; el golpe usa el poder de antes del ajuste, para no contarlo dos veces
+	var golpe := int(round((55 + GolpeMagico.parte_poder() * roundi(int(con_arma["poder"]) / ajuste)) * ajuste))
 	assert(con_arma["ataque_max"] == golpe)                    # con el bastón la Fuerza no suma
 	p.stats["fuerza"] = 0
 	p.stats["destreza"] = 10                                   # la Destreza solo empareja los golpes: sube el mínimo
-	assert(p.valores()["ataque_max"] == golpe and p.valores()["ataque_min"] == con_arma["ataque_min"] + 5)
+	assert(p.valores()["ataque_max"] == golpe and p.valores()["ataque_min"] == con_arma["ataque_min"] + 5)     # 0,5 por punto
 	p.stats["destreza"] = 0
 	p.equipo.erase("arma")
 	# 3 puntos por nivel, de a uno o de a 10, y ningún stat pasa de 99 con puntos
@@ -79,13 +80,16 @@ func _ready() -> void:
 	q.sumar_exp(100000000)
 	assert(q.nivel == 80 and q.puntos_stat == 237)
 	for i in 12: q.subir_stat("fuerza", 10)
-	assert(q.stats["fuerza"] == 94 and q.puntos_stat == 143 and not q.subir_stat("fuerza") and q.puede_subir("suerte") == 94)
+	assert(q.stats["fuerza"] == 89 and q.puntos_stat == 148 and not q.subir_stat("fuerza") and q.puede_subir("suerte") == 89)
 	# los personajes de 1 punto por nivel reciben los 3, todos libres; al volver a cargarlo queda como lo repartió
 	var antiguo := Progresion.nueva("gato_esfinge", {"nivel": 40, "puntos_stat": 4, "stats": {"inteligencia": 25, "vitalidad": 10}})
 	assert(antiguo.puntos_stat == 117 and antiguo.puntos_puestos() == 0)
 	antiguo.subir_stat("inteligencia", 10)
 	var vuelto := Progresion.nueva("gato_esfinge", antiguo.a_diccionario())
 	assert(vuelto.stats["inteligencia"] == 10 and vuelto.puntos_stat == 107)
+	# si trae más puntos que el tope en un stat, los que pasan vuelven a los libres
+	var pasado := Progresion.nueva("gato_esfinge", {"nivel": 80, "puntos_stat": 143, "stats": {"destreza": 94}})
+	assert(pasado.stats["destreza"] == 89 and pasado.puntos_stat == 148)
 	# personaje con las 7 stats de antes: se devuelven todos sus puntos
 	var viejo := Progresion.nueva("gato_esfinge", {"nivel": 12, "puntos_stat": 1, "puntos_habilidad": 0,
 			"stats": {"vida": 4, "fuerza": 3, "critico": 2, "defensa": 1, "habilidad": 1}})
@@ -175,7 +179,7 @@ func _ready() -> void:
 	# 2) Lluvia de meteoros: 1,5 s con 10 puntos de Destreza -> 1,4 s; no gasta maná hasta soltarla
 	var mana_antes: float = lz.mana
 	assert(lz.lanzar_slot(0))
-	assert(lz.casteando() and is_equal_approx(empezadas[-1][1], 1.5 * 135.0 / 145.0))
+	assert(lz.casteando() and is_equal_approx(empezadas[-1][1], 1.5 * 130.0 / 140.0))
 	assert(lz.mana == mana_antes)
 	assert(not lz.lanzar_slot(2))   # otra habilidad mientras carga: no
 	while float(lz.casteo_estado()[0]) > 0.6:

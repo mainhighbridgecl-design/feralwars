@@ -82,7 +82,8 @@ func _comprobar() -> void:
 		var v := p.valores()
 		var mios := p.golpe_magico()
 		print(p.clase())
-		ok(int(v["ataque_max"]) == int(round(55 + GolpeMagico.parte_poder() * int(v["poder"]) + 38)), "pega %d a %d con %d de poder" % [int(v["ataque_min"]), int(v["ataque_max"]), int(v["poder"])])
+		var ajuste := 1.0 + p.ajuste_clase("danio") / 100.0          # el ajuste de su clase, una sola vez
+		ok(absf(int(v["ataque_max"]) - (55 + GolpeMagico.parte_poder() * int(v["poder"]) / ajuste + 38) * ajuste) <= 1.0, "pega %d a %d con %d de poder" % [int(v["ataque_min"]), int(v["ataque_max"]), int(v["poder"])])
 		ok(is_equal_approx(a.enfriamiento_ataque(), a.ENFRIAMIENTO_ATAQUE * GolpeMagico.cadencia() / float(v["velocidad_ataque"])), "un golpe cada %.2f s" % a.enfriamiento_ataque())
 		ok(a.elemento_golpe() == str(mios.keys()[0]), "sin haber usado nada, %s" % a.elemento_golpe())
 		# el de la rama con más puntos

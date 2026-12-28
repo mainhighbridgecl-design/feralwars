@@ -1047,7 +1047,7 @@ func elegir_raza(r: String) -> void:
 	_mostrar_cara()
 
 
-## Los 6 stats con que parte la raza elegida: en verde los que tiene sobre lo normal (5) y en rojo los que tiene bajo eso.
+## Los 6 stats con que parte la raza elegida: en verde los que tiene sobre lo normal (10) y en rojo los que tiene bajo eso.
 func _poner_stats_raza(donde: HBoxContainer, tam := 20) -> void:
 	for h in donde.get_children():
 		donde.remove_child(h)

@@ -27,9 +27,10 @@ class_name Estados
 ##   aterrorizado       carita de fantasma encima; huye (se aleja de `desde` valor bloques) y no ataca
 ##   eclipsado          no ve el minimapa (lo consulta el HUD del jugador)
 ##
-## Aguante: los controles que ponen los MONSTRUOS a un jugador (CONTROL_TOTAL: los que le quitan el mando) no se encadenan sin fin. Desde el primero
-## corre una racha de RACHA_MAX segundos como mucho, aunque le peguen varios; cuando termina queda «firme» FIRME segundos: los golpes le
-## duelen, pero ninguno lo vuelve a aturdir, levantar ni derribar. Entre jugadores no se aplica: ahí todo dura lo que dice la habilidad.
+## Aguante: los controles que le ponen a un jugador (CONTROL_TOTAL: los que le quitan el mando) no se encadenan sin fin, vengan de monstruos o de
+## otros jugadores. Desde el primero corre una racha de RACHA_MAX segundos como mucho, aunque le peguen varios; cuando termina queda «firme»
+## FIRME segundos: los golpes le duelen, pero ninguno lo vuelve a aturdir, levantar ni derribar. Entre jugadores conectados manda el servidor
+## (gatos_vs_perros.lua P.aguantar, los mismos números); aquí se repite para que en todas las pantallas se vea lo mismo.
 ##
 ## PvP: un estado que el jugador le pone a otro jugador de la red se le manda (Red.estado_pvp) y él lo aplica en su
 ## juego con sus inmunidades y cartas (y los demás lo ven). Aquí queda la copia que se ve; el daño de quemado, veneno
@@ -49,7 +50,7 @@ const CONTROL := ["aturdido", "congelado", "paralizado", "petrificado", "derriba
 const CONTROL_TOTAL := ["aturdido", "congelado", "paralizado", "petrificado", "derribado", "elevado", "aterrorizado"]
 const RACHA_MAX := 2.0               # lo más que un jugador pasa sin mando de una vez, contando desde el primer control
 const RACHA_GRACIA := 0.25           # si entre un control y el siguiente pasa menos que esto, es la misma racha
-const FIRME := 3.0                   # al recuperarse, segundos en que los monstruos no lo pueden volver a controlar
+const FIRME := 3.0                   # al recuperarse, segundos en que nadie lo puede volver a controlar
 const NO_TUMBAN := ["derribado", "empujado", "elevado"]      # lo que no le entra al que está plantado (inderribable, Inamovible)
 const ELEVADO_ALTO := 1.4            # bloques que sube si no se dice cuántos
 const ELEVADO_SUBE := 0.20           # segundos de subida y de caída; en el medio flota
@@ -141,7 +142,7 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 		return
 	if tipo in INMUNE_A and objetivo.get("inmune_hasta") != null and float(objetivo.get("inmune_hasta")) > _ahora():
 		return
-	if tipo in CONTROL_TOTAL and _lo_controla_un_monstruo(quien):
+	if tipo in CONTROL_TOTAL and _tiene_aguante(quien):
 		s = _aguantar(s)
 		if s <= 0.0:
 			return
@@ -230,14 +231,18 @@ func _lo_controla_un_monstruo(quien: Node) -> bool:
 	return not desde_red and objetivo.has_method("mult_duracion_estado") and quien != null and is_instance_valid(quien) and quien.is_in_group("monstruos")
 
 
+## ¿Entra en la regla del aguante? Un jugador (el de este juego, uno de la red o un bot) al que controla cualquiera que no sea él mismo.
+func _tiene_aguante(quien: Node) -> bool:
+	return (objetivo.has_method("mult_duracion_estado") or objetivo.has_method("es_jugador_red")) \
+			and (desde_red or (quien != null and is_instance_valid(quien) and quien != objetivo))
+
+
 ## Cuánto de esos `s` segundos de control le entran de verdad: nada si está firme, y nunca más de lo que le queda a la racha.
 func _aguantar(s: float) -> float:
 	var ahora := _ahora()
 	_cerrar_racha()
 	if ahora < firme_hasta:
-		if ahora - _dijo_firme > 0.8:
-			_dijo_firme = ahora
-			Kit.texto(get_tree().current_scene, global_position + Vector3(0, _alto + 0.6, 0), "¡Firme!", Color(1.0, 0.88, 0.45), 40, 0.7)
+		_decir_firme()
 		return 0.0
 	if _racha_desde < 0.0:
 		_racha_desde = ahora
@@ -247,6 +252,21 @@ func _aguantar(s: float) -> float:
 		return 0.0
 	_racha_fin = maxf(_racha_fin, ahora + s)
 	return s
+
+
+func _decir_firme() -> void:
+	if _ahora() - _dijo_firme > 0.8 and is_inside_tree():
+		_dijo_firme = _ahora()
+		Kit.texto(get_tree().current_scene, global_position + Vector3(0, _alto + 0.6, 0), "¡Firme!", Color(1.0, 0.88, 0.45), 40, 0.7)
+
+
+## El servidor dice que está firme: ese control no le entró. En la pantalla del que se lo puso ya se veía, así que se lo saca.
+func firme(tipo: String) -> void:
+	if not objetivo.has_method("mult_duracion_estado") and activos.has(tipo):
+		activos.erase(tipo)
+		_quitar_visual(tipo)
+		_sincronizar_objetivo()
+	_decir_firme()
 
 
 ## Se le pasó el último control: desde ahí, firme.
