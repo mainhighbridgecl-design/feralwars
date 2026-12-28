@@ -93,7 +93,7 @@
   },
   {
    "id": "cuervo",
-   "nombre": "Cuervo",
+   "nombre": "Cuervo Agorero",
    "zona": "pueblo",
    "zonas": [
     "pueblo",
@@ -103,11 +103,15 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.8,
-   "alto": 0.833,
-   "radio": 0.354,
+   "alto": 1.45,
+   "radio": 0.35,
    "alcance": 1.25,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "escala": 1.15,
+   "impulso": 14.0,
+   "kit": "cuervo_agorero",
+   "malla": "cuervo_agorero",
    "vida": 470,
    "ataque": 40,
    "exp": 95

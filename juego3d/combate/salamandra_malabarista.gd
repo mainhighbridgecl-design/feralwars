@@ -28,7 +28,7 @@ var _castigo := false
 var _le_pego := false                # el jugador le dio un golpe desde la última vez que se miró
 var _fallos := 0                     # ataques seguidos que le esquivaron
 var _aguanta := 0.0                  # en línea la vida la lleva el servidor: lo que se cura lo descuenta de los golpes que vienen
-var _bolas := []                     # [hueso, cinta de fuego, si ya venía dibujándola]
+var _bolas := []                     # [hueso, cinta de fuego, por dónde iba]
 var _letras := []
 var _foquito := -1
 var _voz_gesto: Node = null
@@ -59,7 +59,7 @@ func _montar() -> void:
 	for i in esq.get_bone_count():
 		var n := esq.get_bone_name(i)
 		if n.begins_with("Bola") and n.substr(4).is_valid_int():
-			_bolas.append([i, null, false])
+			_bolas.append([i, null, Vector3.INF])
 		for l in LETRAS:
 			if n.begins_with(l):
 				_letras.append(i)
@@ -250,9 +250,13 @@ func _marcar(f: Dictionary, g: Dictionary) -> void:
 
 
 func _aviso(pos: Vector3, malla: ArrayMesh, r: float, giro: float, dura: float, color: Color, crece := true) -> void:
-	if not _se_ve:
-		return
-	var a := Kit.animado(_mundo(), pos, dura)
+	if _se_ve:
+		dibujar_aviso(_mundo(), pos, malla, r, giro, dura, color, crece)
+
+
+## (también lo usa el Cuervo Agorero)
+static func dibujar_aviso(mundo: Node, pos: Vector3, malla: ArrayMesh, r: float, giro: float, dura: float, color: Color, crece := true) -> void:
+	var a := Kit.animado(mundo, pos, dura)
 	var mats := []
 	for k in (2 if crece else 1):
 		var mat := StandardMaterial3D.new()
@@ -466,6 +470,9 @@ func _dibujar_bolas() -> void:
 			continue
 		if b[1] == null or not is_instance_valid(b[1]):
 			b[1] = Luz.cinta(_mundo(), true, 0.20, 0.17 * escala, Color(1, 1, 1, 0.9))
+		if (b[2] as Vector3).distance_to(x.origin) > 0.7:   # cambió de animación: la bola aparece en otro lado
+			b[1].limpiar()
+		b[2] = x.origin
 		b[1].agregar(x.origin)
 
 
