@@ -291,18 +291,18 @@ for _, caso in ipairs({ { 12, 1, { fuerza = 6, vitalidad = 4 } }, { 2, 1, {} }, 
   end
   game.match_leave({}, D, tick, st, { sesion("rober") })
 end
--- más de 94 puntos en un stat (99 con los 5 de base) no se acepta
+-- más de 89 puntos en un stat (99 con los 10 de base): lo que pasa vuelve a los libres
 do
   poner("personajes", "actual", "rober", (function() local v = monje() v.nivel, v.progreso.nivel, v.progreso.exp = 80, 80, 0
-    v.progreso.puntos_stat, v.progreso.stats, v.progreso.puntos_habilidad, v.progreso.rangos, v.progreso.activas = 237 - 94, { fuerza = 94 }, 80, {}, { "", "", "", "" } return v end)())
+    v.progreso.puntos_stat, v.progreso.stats, v.progreso.puntos_habilidad, v.progreso.rangos, v.progreso.activas = 237 - 89, { fuerza = 89 }, 80, {}, { "", "", "", "" } return v end)())
   nueva_partida()
   entrar(sesion("rober"))
-  revisar(st.jugadores.rober.progreso.stats.fuerza == 94, "94 puntos en un stat: el tope")
+  revisar(st.jugadores.rober.progreso.stats.fuerza == 89, "89 puntos en un stat: el tope")
   local n = st.jugadores.rober.progreso
   local pasado = { nivel = 80, exp = 0, puntos_stat = 237 - 95, stats = { fuerza = 95 }, puntos_habilidad = 80, rangos = {}, activas = { "", "", "", "" }, pasivas = { "", "" },
     equipo = n.equipo, inventario = n.inventario, bolsa = n.bolsa, monturas = n.monturas, montura = n.montura }
   paso({ { op_code = 3, sender = sesion("rober"), data = pasado } })
-  revisar(st.jugadores.rober.progreso.stats.fuerza == 94, "95 no")
+  revisar(st.jugadores.rober.progreso.stats.fuerza == 89 and st.jugadores.rober.progreso.puntos_stat == 237 - 89, "de 95 quedan 89 y 6 vuelven")
   game.match_leave({}, D, tick, st, { sesion("rober") })
 end
 

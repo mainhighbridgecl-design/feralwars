@@ -1003,14 +1003,14 @@ func _mecanica(ctx: Dictionary) -> void:
 			else:
 				Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * _mejora(ctx), dur)
 		if mec.has("cura_s") and forma == "propio":
-			_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * _mejora(ctx), _ahora() + dur, 0.0])
+			_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * _mejora(ctx) * _mult_cura(), _ahora() + dur, 0.0])
 		if mec.has("cura") and forma == "propio":
 			var t_cura := float(mec.get("duracion", 0.0)) if mec.get("canaliza", false) else 0.0
 			_despues(t_cura, func() -> void:
-				jugador.curar(int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx)))
+				jugador.curar(int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx) * _mult_cura()))
 				if mec.has("mana"):
 					mana = minf(mana_max(), mana + float(mec["mana"]) / 100.0 * mana_max())
-				Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx)), Color(0.5, 1.0, 0.5), 56))
+				Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx) * _mult_cura()), Color(0.5, 1.0, 0.5), 56))
 			if mec.get("canaliza", false):
 				jugador.control_externo = true
 				_despues(t_cura, func() -> void: jugador.control_externo = false)
@@ -1446,10 +1446,10 @@ func _zona_aliados(ctx: Dictionary, centro: Vector3) -> void:
 	var mec: Dictionary = ctx["mec"]
 	var radio := float(mec.get("radio", 3))
 	if mec.has("cura_s"):
-		_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * _mejora(ctx), _ahora() + float(mec.get("duracion", 1)), 0.0])
+		_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * _mejora(ctx) * _mult_cura(), _ahora() + float(mec.get("duracion", 1)), 0.0])
 		_corriente_propia(mec)
 	if mec.has("cura") and _plano(jugador.global_position - centro).length() <= radio:
-		var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx))
+		var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx) * _mult_cura())
 		jugador.curar(n)
 		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 56)
 		_corriente_propia(mec)
@@ -1472,7 +1472,7 @@ func _sobre_aliado(ctx: Dictionary) -> void:
 	var obj: Node3D = ctx.get("aliado", jugador)
 	if obj == jugador or obj == null:
 		if mec.has("cura"):
-			var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx) * 1.1 * _gracia())
+			var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * _mejora(ctx) * _mult_cura() * _gracia())
 			jugador.curar(n)
 			Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 56)
 			_corriente_propia(mec)
@@ -1493,22 +1493,29 @@ func _sobre_aliado(ctx: Dictionary) -> void:
 				a.poner_ko(false)
 
 
+## Lo que suben mis curaciones, a mí y a los aliados: 10% con Pelaje sagrado, la pasiva fija del Clérigo (a ellos se lo suma el servidor).
+func _mult_cura() -> float:
+	return 1.1 if progreso != null and str(progreso.pasiva_clase().get("id", "")).ends_with("__pelaje_sagrado") else 1.0
+
+
 ## Un aliado me tiró una habilidad de apoyo (llega por la red): se aplica igual que las mías, con su mejora de rango
 ## (m). Revivir lo hace el servidor. extra (lo pone el servidor según las pasivas del que la tiró): de (su id),
-## du (s de más: Raíces), co (Corriente: mejora del rango de su pasiva; +10% velocidad 3 s en el rango 1).
+## du (s de más: Raíces), co (Corriente: mejora del rango de su pasiva; +10% velocidad 3 s en el rango 1), cu (lo que suben sus curaciones: Pelaje
+## sagrado).
 func aplicar_apoyo(mec: Dictionary, m: float, extra := {}) -> void:
 	var dur := float(mec.get("duracion", 1)) + clampf(float(extra.get("du", 0.0)), 0.0, 5.0)
 	var co := _mult_red(extra.get("co", 0.0))
+	var cu := clampf(float(extra.get("cu", 1.0)), 1.0, 1.5)
 	if co > 0.0:
 		corriente(co)
 	if mec.has("cubre"):
 		cubierto = {"de": str(extra.get("de", "")), "hasta": _ahora() + dur, "pct": clampf(float(mec["cubre"]), 0.0, 100.0)}
 	if mec.has("cura"):
-		var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * m)
+		var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * m * cu)
 		jugador.curar(n)
 		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 56)
 	if mec.has("cura_s"):
-		_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * m, _ahora() + dur, 0.0])
+		_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * m * cu, _ahora() + dur, 0.0])
 	if mec.has("escudo"):
 		Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * m, dur)
 	if mec.has("mejora"):

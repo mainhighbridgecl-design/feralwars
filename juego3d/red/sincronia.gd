@@ -161,11 +161,14 @@ func _estado_puesto(d: Dictionary) -> void:
 	var desde := Vector3(float(d.get("x", nodo.global_position.x)), nodo.global_position.y, float(d.get("z", nodo.global_position.z)))
 	if quien != null and is_instance_valid(quien):
 		desde = quien.global_position
-	if d.get("r") == true:                              # lo resistió (sus stats, lo decide el servidor)
+	if d.get("r") == true:                              # no le entró: lo resistió con sus stats o (f) está firme; lo decide el servidor
 		var e := Estados.de(nodo)
 		if d.get("b") == true:
 			e.sin_golpe_hasta = 0.0
-		e.resistido(tipo)
+		if d.get("f") == true:
+			e.firme(tipo)
+		else:
+			e.resistido(tipo)
 		return
 	Estados.desde_red = true
 	if tipo == "revelar":
@@ -186,7 +189,7 @@ func _apoyo_entrante(d: Dictionary) -> void:
 	if h.is_empty():
 		return
 	lan.aplicar_apoyo(h.get("mecanica", {}), clampf(float(d.get("m", 1.0)), 1.0, 2.0),
-			{"de": str(d.get("de", "")), "du": float(d.get("du", 0.0)), "co": d.get("co", 0.0)})
+			{"de": str(d.get("de", "")), "du": float(d.get("du", 0.0)), "co": d.get("co", 0.0), "cu": float(d.get("cu", 1.0))})
 	if jugador.get("vivo") != null and is_instance_valid(jugador.vivo):
 		jugador.vivo.siente("mimo")                      # lo ayudó un amigo: cuando se calme la cosa, ronronea
 

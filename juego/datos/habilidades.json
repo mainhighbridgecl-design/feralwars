@@ -16,8 +16,7 @@
   "efectos_pasivas": "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza.",
   "elementos": "Ciclo: Agua > Fuego > Naturaleza > Eléctrico > Agua (el hielo es parte del agua; la tierra, de la naturaleza). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Naturaleza. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd",
   "casteo": "Habilidades con \"casteo\" (s) en su mecánica (las de los magos): el personaje se queda quieto casteándola y sale al terminar. Moverse, quedar aturdido o caer lo corta (sin gastar maná ni enfriamiento). La Destreza lo acorta como en el Ragnarok: con 150 sale al instante (reglas.stats.casteo_instantaneo).",
-  "stat_base": 5,
-  "stats_raza": "Cada raza parte con 5 en cada stat más o menos su \"stats\" (suman 0). 5 es lo neutro: cada punto sobre 5 suma y cada punto bajo 5 resta. No se guardan con el personaje: salen de su raza.",
+  "stats_raza": "Cada raza parte con 10 en cada stat (stats.base) más o menos su \"stats\" (suman 0). 10 es lo neutro: cada punto sobre 10 suma y cada punto bajo 10 resta. No se guardan con el personaje: salen de su raza.",
   "stat_poder": "El stat de la clase: Fuerza cuerpo a cuerpo, Destreza tiro (Arquero, Rastreador), Inteligencia magia. De ahí sale el poder de las habilidades y, con el arma de la clase puesta, el golpe básico.",
   "pasiva_clase": "Las razas que traen también \"pasiva_clase\" tienen dos fijas: la de raza (del cuerpo, sirve con cualquier clase) y la de su clase.",
   "golpe_magico": {
@@ -79,7 +78,8 @@
    }
   },
   "stats": {
-   "que_es": "Lo que da cada punto de stat, como en el Ragnarok pero en nuestras proporciones. Lo leen el juego (progresion.gd) y el servidor. Todo se cuenta desde 5 (un stat en 5 no suma ni resta). puntos_por_nivel: los que se ganan al subir. tope: hasta dónde llega un stat con puntos (5 de base incluidos; raza, equipo y cartas van por encima). premio: cada decena del stat total al cuadrado (99 da 81) en ataque y poder. Lo que dice _equipo se suma además por cada punto de stat que trae el equipo puesto (es el ataque, la vida y la velocidad propios de la pieza). aspd_*: % menos de tiempo entre golpes; golpes por segundo = 50 / (200 - ASPD). casteo_instantaneo: la Destreza con que las cargas salen al instante. esquive: % por cada punto en que tu esquive (nivel + Agilidad) pasa la precisión del que pega (nivel + Destreza); monstruo_por_nivel: Agilidad y Destreza de un monstruo por nivel. estado: % de no caer en un estado; duracion: % menos que dura. defensa: % = m / (m + mitad + mitad_nivel x nivel), con m = base + Vitalidad del equipo; después se resta defensa_vitalidad por punto, sin pasar de la mitad del golpe.",
+   "que_es": "Lo que da cada punto de stat, como en el Ragnarok pero en nuestras proporciones. Lo leen el juego (progresion.gd) y el servidor. Todo se cuenta desde base (un stat en 10 no suma ni resta). puntos_por_nivel: los que se ganan al subir. tope: hasta dónde llega un stat con puntos (los 10 de base incluidos; raza, equipo y cartas van por encima). premio: cada decena del stat total al cuadrado (99 da 81) en ataque y poder. Lo que dice _equipo se suma además por cada punto de stat que trae el equipo puesto (es el ataque, la vida y la velocidad propios de la pieza). aspd_*: % menos de tiempo entre golpes; golpes por segundo = 50 / (200 - ASPD). casteo_instantaneo: la Destreza con que las cargas salen al instante. esquive: % por cada punto en que tu esquive (nivel + Agilidad) pasa la precisión del que pega (nivel + Destreza); monstruo_por_nivel: Agilidad y Destreza de un monstruo por nivel. estado: % de no caer en un estado; duracion: % menos que dura. defensa: % = m / (m + mitad + mitad_nivel x nivel), con m = base + Vitalidad del equipo; después se resta defensa_vitalidad por punto, sin pasar de la mitad del golpe.",
+   "base": 10,
    "puntos_por_nivel": 3,
    "tope": 99,
    "ataque": 1.5,
@@ -130,6 +130,67 @@
    "resistencia_equipo_inteligencia": 1.5,
    "resistencia_equipo_vitalidad": 0.4,
    "resistencia_inteligencia": 0.35
+  },
+  "equilibrio": {
+   "que_es": "Ajuste de cada clase, en %, para que ninguna gane siempre (27 dic 2026). danio: cuánto más o menos hacen su golpe y sus habilidades. recibe: cuánto más o menos le quitan, después de su defensa. Vale igual contra monstruos y contra jugadores. Lo leen el juego (progresion.gd valores y danio_tras_defensa) y el servidor.",
+   "clases": {
+    "Guerrero": {
+     "danio": 16,
+     "recibe": -10
+    },
+    "Samurái": {
+     "danio": -1,
+     "recibe": 1
+    },
+    "Monje": {
+     "danio": -14,
+     "recibe": 9
+    },
+    "Arquero": {
+     "danio": 12,
+     "recibe": -8
+    },
+    "Ladrón": {
+     "danio": 21,
+     "recibe": -13
+    },
+    "Mago": {
+     "danio": 9,
+     "recibe": -6
+    },
+    "Clérigo": {
+     "danio": -14,
+     "recibe": 9
+    },
+    "Tanque": {
+     "danio": -6,
+     "recibe": 4
+    },
+    "Berserker": {
+     "danio": -9,
+     "recibe": 6
+    },
+    "Guardián": {
+     "danio": 36,
+     "recibe": -23
+    },
+    "Ninja": {
+     "danio": 9,
+     "recibe": -6
+    },
+    "Rastreador": {
+     "danio": 3,
+     "recibe": -2
+    },
+    "Brujo": {
+     "danio": 22,
+     "recibe": -14
+    },
+    "Chamán sanador": {
+     "danio": -2,
+     "recibe": 1
+    }
+   }
   }
  },
  "razas": [
@@ -139,10 +200,10 @@
    "nombre": "Maine Coon",
    "clase": "Guerrero",
    "stats": {
-    "fuerza": 2,
-    "agilidad": -2,
-    "vitalidad": 1,
-    "inteligencia": -1
+    "fuerza": 6,
+    "agilidad": -6,
+    "vitalidad": 3,
+    "inteligencia": -3
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {
@@ -636,10 +697,10 @@
    "nombre": "Esfinge",
    "clase": "Mago",
    "stats": {
-    "fuerza": -1,
-    "vitalidad": -2,
-    "inteligencia": 2,
-    "suerte": 1
+    "fuerza": -3,
+    "vitalidad": -6,
+    "inteligencia": 6,
+    "suerte": 3
    },
    "stat_poder": "inteligencia",
    "pasiva_raza": {
@@ -1191,10 +1252,10 @@
    "nombre": "Mau egipcio",
    "clase": "Arquero",
    "stats": {
-    "agilidad": 1,
-    "vitalidad": -1,
-    "inteligencia": -2,
-    "destreza": 2
+    "agilidad": 3,
+    "vitalidad": -3,
+    "inteligencia": -6,
+    "destreza": 6
    },
    "stat_poder": "destreza",
    "pasiva_raza": {
@@ -1718,10 +1779,10 @@
    "nombre": "Angora",
    "clase": "Clérigo",
    "stats": {
-    "fuerza": -2,
-    "inteligencia": 1,
-    "destreza": 2,
-    "suerte": -1
+    "fuerza": -6,
+    "inteligencia": 3,
+    "destreza": 6,
+    "suerte": -3
    },
    "stat_poder": "inteligencia",
    "pasiva_raza": {
@@ -1748,8 +1809,8 @@
        "nombre": "Luz curativa",
        "icono": "luz",
        "mana": 12,
-       "enfriamiento": 3,
-       "texto": "Cura a un aliado o a ti (25% de la vida máxima).",
+       "enfriamiento": 5,
+       "texto": "Tras cargarla 0,8 s, cura a un aliado o a ti (14% de la vida máxima).",
        "fila": 0,
        "col": 1,
        "nivel": 1,
@@ -1758,7 +1819,8 @@
        "mecanica": {
         "forma": "aliado",
         "alcance": 6,
-        "cura": 25
+        "cura": 14,
+        "casteo": 0.8
        },
        "id": "angora__luz_curativa"
       },
@@ -1854,11 +1916,12 @@
        "icono": "luz",
        "mana": 22,
        "enfriamiento": 18,
-       "texto": "Cura a un aliado el 40% de su vida.",
+       "texto": "Tras cargarla 1,5 s, cura a un aliado o a ti el 24% de la vida máxima.",
        "mecanica": {
         "forma": "aliado",
         "alcance": 8,
-        "cura": 40
+        "cura": 24,
+        "casteo": 1.5
        },
        "efecto": "Un haz de luz dorada cae sobre el aliado.",
        "elemento": "luz",
@@ -1900,8 +1963,8 @@
        "nombre": "Escudo de luz",
        "icono": "escudo",
        "mana": 12,
-       "enfriamiento": 10,
-       "texto": "Escudo que absorbe daño (20% de tu vida máxima) por 6 s.",
+       "enfriamiento": 12,
+       "texto": "Escudo que absorbe daño (12% de tu vida máxima) por 6 s.",
        "fila": 0,
        "col": 1,
        "nivel": 1,
@@ -1910,7 +1973,7 @@
        "mecanica": {
         "forma": "propio",
         "duracion": 6,
-        "escudo": 20
+        "escudo": 12
        },
        "id": "angora__escudo_de_luz"
       },
@@ -2007,10 +2070,10 @@
        "icono": "escudo",
        "mana": 18,
        "enfriamiento": 20,
-       "texto": "Te cubre un escudo del 25% de tu vida por 6 s.",
+       "texto": "Te cubre un escudo del 17% de tu vida por 6 s.",
        "mecanica": {
         "forma": "propio",
-        "escudo": 25,
+        "escudo": 17,
         "duracion": 6
        },
        "efecto": "Una burbuja dorada con runas que gira despacio.",
@@ -2155,7 +2218,7 @@
        "tipo": "pasiva",
        "nombre": "Luz que pega",
        "icono": "luz",
-       "texto": "Cada vez que haces daño, curas 15% de ese daño a ti.",
+       "texto": "Cada vez que haces daño, curas 8% de ese daño a ti.",
        "fila": 2,
        "col": 1,
        "nivel": 11,
@@ -2220,10 +2283,10 @@
    "nombre": "Bombay",
    "clase": "Ladrón",
    "stats": {
-    "agilidad": 1,
-    "vitalidad": -2,
-    "destreza": -1,
-    "suerte": 2
+    "agilidad": 3,
+    "vitalidad": -6,
+    "destreza": -3,
+    "suerte": 6
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {
@@ -2742,10 +2805,10 @@
    "nombre": "Siamés",
    "clase": "Monje",
    "stats": {
-    "agilidad": 2,
-    "vitalidad": -1,
-    "inteligencia": 1,
-    "suerte": -2
+    "agilidad": 6,
+    "vitalidad": -3,
+    "inteligencia": 3,
+    "suerte": -6
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {
@@ -3260,11 +3323,11 @@
    "nombre": "Bobtail japonés",
    "clase": "Samurái",
    "stats": {
-    "fuerza": 1,
-    "agilidad": 1,
-    "inteligencia": -2,
-    "destreza": 1,
-    "suerte": -1
+    "fuerza": 3,
+    "agilidad": 3,
+    "inteligencia": -6,
+    "destreza": 3,
+    "suerte": -3
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {
@@ -3775,11 +3838,11 @@
    "nombre": "Mastín tibetano",
    "clase": "Tanque",
    "stats": {
-    "fuerza": 1,
-    "agilidad": -2,
-    "vitalidad": 3,
-    "destreza": -1,
-    "suerte": -1
+    "fuerza": 3,
+    "agilidad": -6,
+    "vitalidad": 9,
+    "destreza": -3,
+    "suerte": -3
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {
@@ -4301,11 +4364,11 @@
    "nombre": "Golden retriever",
    "clase": "Chamán sanador",
    "stats": {
-    "fuerza": -1,
-    "agilidad": -1,
-    "vitalidad": 2,
-    "inteligencia": 1,
-    "suerte": -1
+    "fuerza": -3,
+    "agilidad": -3,
+    "vitalidad": 6,
+    "inteligencia": 3,
+    "suerte": -3
    },
    "stat_poder": "inteligencia",
    "pasiva_raza": {
@@ -4363,8 +4426,8 @@
        "nombre": "Toque sanador",
        "icono": "naturaleza",
        "mana": 12,
-       "enfriamiento": 3,
-       "texto": "Cura a un aliado o a ti (25% de la vida máxima).",
+       "enfriamiento": 5,
+       "texto": "Tras cargarla 1 s, cura a un aliado o a ti (15% de la vida máxima).",
        "fila": 1,
        "col": 0,
        "nivel": 6,
@@ -4373,7 +4436,8 @@
        "mecanica": {
         "forma": "aliado",
         "alcance": 6,
-        "cura": 25
+        "cura": 15,
+        "casteo": 1.0
        },
        "id": "golden_retriever__toque_sanador"
       },
@@ -4401,10 +4465,10 @@
        "tipo": "mejora",
        "nombre": "Manos sanadoras",
        "icono": "naturaleza",
-       "texto": "Toque sanador se recarga 1 s antes por rango.",
+       "texto": "Toque sanador se recarga 0,2 s antes por rango (cada 4 s con los 5).",
        "mejora": {
         "habilidad": "golden_retriever__toque_sanador",
-        "enfriamiento": -1
+        "enfriamiento": -0.2
        },
        "requiere": "golden_retriever__toque_sanador",
        "fila": 2,
@@ -4826,11 +4890,11 @@
    "nombre": "Labrador",
    "clase": "Brujo",
    "stats": {
-    "fuerza": -1,
-    "agilidad": -1,
-    "vitalidad": 1,
-    "inteligencia": 2,
-    "suerte": -1
+    "fuerza": -3,
+    "agilidad": -3,
+    "vitalidad": 3,
+    "inteligencia": 6,
+    "suerte": -3
    },
    "stat_poder": "inteligencia",
    "pasiva_raza": {
@@ -5389,11 +5453,11 @@
    "nombre": "Beagle",
    "clase": "Rastreador",
    "stats": {
-    "fuerza": -1,
-    "agilidad": 1,
-    "vitalidad": -1,
-    "destreza": 2,
-    "suerte": -1
+    "fuerza": -3,
+    "agilidad": 3,
+    "vitalidad": -3,
+    "destreza": 6,
+    "suerte": -3
    },
    "stat_poder": "destreza",
    "pasiva_raza": {
@@ -5922,11 +5986,11 @@
    "nombre": "Rottweiler",
    "clase": "Berserker",
    "stats": {
-    "fuerza": 3,
-    "agilidad": -1,
-    "vitalidad": 1,
-    "inteligencia": -2,
-    "destreza": -1
+    "fuerza": 9,
+    "agilidad": -3,
+    "vitalidad": 3,
+    "inteligencia": -6,
+    "destreza": -3
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {
@@ -6432,11 +6496,11 @@
    "nombre": "Pastor alemán",
    "clase": "Guardián",
    "stats": {
-    "fuerza": 1,
-    "vitalidad": 1,
-    "inteligencia": -1,
-    "destreza": 1,
-    "suerte": -2
+    "fuerza": 3,
+    "vitalidad": 3,
+    "inteligencia": -3,
+    "destreza": 3,
+    "suerte": -6
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {
@@ -6952,10 +7016,10 @@
    "nombre": "Husky siberiano",
    "clase": "Ninja",
    "stats": {
-    "fuerza": 1,
-    "agilidad": 2,
-    "destreza": -1,
-    "suerte": -2
+    "fuerza": 3,
+    "agilidad": 6,
+    "destreza": -3,
+    "suerte": -6
    },
    "stat_poder": "fuerza",
    "pasiva_raza": {

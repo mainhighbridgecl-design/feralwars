@@ -40,24 +40,24 @@ def M(nombre, icono, texto, mejora, requiere=None):
 # Dónde va cada una en la rama (fila, columna). Las 4 de siempre en la columna del medio y la de la izquierda;
 # las nuevas (n1, n2: activas; m1, m2: mejoras) a los lados.
 POS = {"a1": (0, 1), "m1": (0, 2), "a2": (1, 0), "n1": (1, 2), "pas": (2, 1), "m2": (2, 0), "n2": (3, 1), "defin": (4, 1)}
-# Stats de raza (aprobados por el dueño el 27 dic 2026): cada raza parte con STAT_BASE en las 6 y suma y resta por igual. STAT_BASE es lo
+# Stats de raza (aprobados por el dueño el 27 dic 2026; a las 23:01, de +2/-2 a +6/-6 y partiendo de 10): cada raza parte con STAT_BASE en las 6 y suma y resta por igual. STAT_BASE es lo
 # neutro: las fórmulas (progresion.gd valores() y gatos_vs_perros.lua) cuentan lo que pasa o falta de ahí.
-STAT_BASE = 5
+STAT_BASE = 10
 STATS_RAZA = {
-    "maine_coon": {"fuerza": 2, "agilidad": -2, "vitalidad": 1, "inteligencia": -1},
-    "gato_rubio": {"fuerza": 1, "agilidad": 1, "inteligencia": -2, "destreza": 1, "suerte": -1},
-    "siames": {"agilidad": 2, "vitalidad": -1, "inteligencia": 1, "suerte": -2},
-    "mau_egipcio": {"agilidad": 1, "vitalidad": -1, "inteligencia": -2, "destreza": 2},
-    "gato_negro": {"agilidad": 1, "vitalidad": -2, "destreza": -1, "suerte": 2},
-    "esfinge": {"fuerza": -1, "vitalidad": -2, "inteligencia": 2, "suerte": 1},
-    "angora": {"fuerza": -2, "inteligencia": 1, "destreza": 2, "suerte": -1},
-    "mastin_tibetano": {"fuerza": 1, "agilidad": -2, "vitalidad": 3, "destreza": -1, "suerte": -1},
-    "rottweiler": {"fuerza": 3, "agilidad": -1, "vitalidad": 1, "inteligencia": -2, "destreza": -1},
-    "pastor_aleman": {"fuerza": 1, "vitalidad": 1, "inteligencia": -1, "destreza": 1, "suerte": -2},
-    "golden_retriever": {"fuerza": -1, "agilidad": -1, "vitalidad": 2, "inteligencia": 1, "suerte": -1},
-    "labrador": {"fuerza": -1, "agilidad": -1, "vitalidad": 1, "inteligencia": 2, "suerte": -1},
-    "beagle": {"fuerza": -1, "agilidad": 1, "vitalidad": -1, "destreza": 2, "suerte": -1},
-    "husky_siberiano": {"fuerza": 1, "agilidad": 2, "destreza": -1, "suerte": -2},
+    "maine_coon": {"fuerza": 6, "agilidad": -6, "vitalidad": 3, "inteligencia": -3},
+    "gato_rubio": {"fuerza": 3, "agilidad": 3, "inteligencia": -6, "destreza": 3, "suerte": -3},
+    "siames": {"agilidad": 6, "vitalidad": -3, "inteligencia": 3, "suerte": -6},
+    "mau_egipcio": {"agilidad": 3, "vitalidad": -3, "inteligencia": -6, "destreza": 6},
+    "gato_negro": {"agilidad": 3, "vitalidad": -6, "destreza": -3, "suerte": 6},
+    "esfinge": {"fuerza": -3, "vitalidad": -6, "inteligencia": 6, "suerte": 3},
+    "angora": {"fuerza": -6, "inteligencia": 3, "destreza": 6, "suerte": -3},
+    "mastin_tibetano": {"fuerza": 3, "agilidad": -6, "vitalidad": 9, "destreza": -3, "suerte": -3},
+    "rottweiler": {"fuerza": 9, "agilidad": -3, "vitalidad": 3, "inteligencia": -6, "destreza": -3},
+    "pastor_aleman": {"fuerza": 3, "vitalidad": 3, "inteligencia": -3, "destreza": 3, "suerte": -6},
+    "golden_retriever": {"fuerza": -3, "agilidad": -3, "vitalidad": 6, "inteligencia": 3, "suerte": -3},
+    "labrador": {"fuerza": -3, "agilidad": -3, "vitalidad": 3, "inteligencia": 6, "suerte": -3},
+    "beagle": {"fuerza": -3, "agilidad": 3, "vitalidad": -3, "destreza": 6, "suerte": -3},
+    "husky_siberiano": {"fuerza": 3, "agilidad": 6, "destreza": -3, "suerte": -6},
 }
 ## La de raza de las que tenían una que solo servía con su clase: esa quedó como "pasiva_clase" (27 dic 2026).
 PASIVA_RAZA = {
@@ -162,19 +162,19 @@ RAZAS = [
     ("gatos", "angora", "Angora", "Clérigo",
      P("Pelaje sagrado", "luz", "Tus curaciones son 10% más fuertes."),
      [rama("Sanación", "luz",
-           A("Luz curativa", "luz", 12, 3, "Cura a un aliado o a ti (25% de la vida máxima)."),
+           A("Luz curativa", "luz", 12, 5, "Tras cargarla 0,8 s, cura a un aliado o a ti (14% de la vida máxima)."),
            A("Círculo de luz", "luz", 20, 14, "Área que cura 5% de vida por segundo a los aliados, 6 s."),
            P("Gracia", "luz", "Al curar a alguien con poca vida, la curación es 20% más fuerte."),
            A("Renacer", "luz", 40, 90, "Levanta a un aliado KO con 50% de vida.")),
       rama("Protección", "escudo",
-           A("Escudo de luz", "escudo", 12, 10, "Escudo que absorbe daño (20% de tu vida máxima) por 6 s."),
+           A("Escudo de luz", "escudo", 12, 12, "Escudo que absorbe daño (12% de tu vida máxima) por 6 s."),
            A("Purificar", "agua", 10, 12, "Quita frenos, congelados y veneno a ti y a un aliado."),
            P("Aura serena", "escudo", "Aliados cercanos: +8% defensa."),
            A("Santuario", "escudo", 40, 60, "Burbuja 5 s: nadie adentro puede quedar KO.")),
       rama("Castigo", "luz",
            A("Rayo sagrado", "luz", 10, 3, "Rayo de luz al enemigo (130%); +30% contra jefes."),
            A("Martillo de luz", "luz", 14, 10, "El bastón golpea el suelo: daño en área (120%) y aturde 1 s."),
-           P("Luz que pega", "luz", "Cada vez que haces daño, curas 15% de ese daño a ti."),
+           P("Luz que pega", "luz", "Cada vez que haces daño, curas 8% de ese daño a ti."),
            A("Juicio", "luz", 35, 30, "Columna de luz del cielo (380%) que también cura a los aliados cerca."))]),
 
     ("gatos", "gato_negro", "Bombay", "Ladrón",
@@ -261,7 +261,7 @@ RAZAS = [
      P("Buen amigo", "naturaleza", "Los aliados cerca de ti recuperan 1% de vida por segundo."),
      [rama("Tótem", "naturaleza",
            A("Tótem de vida", "naturaleza", 16, 14, "Pone un tótem que cura 4% por segundo a los aliados cerca, 8 s."),
-           A("Toque sanador", "naturaleza", 12, 3, "Cura a un aliado o a ti (25% de la vida máxima)."),
+           A("Toque sanador", "naturaleza", 12, 5, "Tras cargarla 1 s, cura a un aliado o a ti (15% de la vida máxima)."),
            P("Raíces", "naturaleza", "Tus tótems duran 3 s más."),
            A("Gran espíritu", "naturaleza", 40, 90, "Levanta a todos los aliados KO cercanos con 30% de vida.")),
       rama("Espíritus", "agua",
@@ -444,8 +444,7 @@ def main():
         "arbol": "5 filas por rama; la fila f pide 5·f puntos gastados en esa rama; 'requiere' = la de arriba (flecha)",
         "efectos_pasivas": PASIVAS_EFECTO,
         "elementos": REGLA_ELEMENTOS,
-        "stat_base": STAT_BASE,
-        "stats_raza": 'Cada raza parte con 5 en cada stat más o menos su "stats" (suman 0). 5 es lo neutro: cada punto sobre 5 suma y cada punto bajo 5 resta. No se guardan con el personaje: salen de su raza.',
+        "stats_raza": 'Cada raza parte con 10 en cada stat (stats.base) más o menos su "stats" (suman 0). 10 es lo neutro: cada punto sobre 10 suma y cada punto bajo 10 resta. No se guardan con el personaje: salen de su raza.',
         "stat_poder": "El stat de la clase: Fuerza cuerpo a cuerpo, Destreza tiro (Arquero, Rastreador), Inteligencia magia. De ahí sale el poder de las habilidades y, con el arma de la clase puesta, el golpe básico.",
         "pasiva_clase": "Las razas que traen también \"pasiva_clase\" tienen dos fijas: la de raza (del cuerpo, sirve con cualquier clase) y la de su clase.",
     }
@@ -671,10 +670,10 @@ MECANICA = {
     "Halcón compañero": {"forma": "invocar", "alcance": 8, "duracion": 15,
                          "invoca": {"tipo": "halcon", "n": 1, "pct": 60, "cada": 1}},
     # Angora
-    "Luz curativa": {"forma": "aliado", "alcance": 6, "cura": 25},
+    "Luz curativa": {"forma": "aliado", "alcance": 6, "cura": 14, "casteo": 0.8},
     "Círculo de luz": {"forma": "circulo", "radio": 3, "duracion": 6, "cura_s": 5, "aliados": True},
     "Renacer": {"forma": "aliado", "alcance": 5, "revive": 50},
-    "Escudo de luz": {"forma": "propio", "duracion": 6, "escudo": 20},
+    "Escudo de luz": {"forma": "propio", "duracion": 6, "escudo": 12},
     "Purificar": {"forma": "aliado", "alcance": 6, "quita_estados": True},
     "Santuario": {"forma": "circulo", "radio": 4, "duracion": 5, "aliados": True, "mejora": {"sin_ko": 1}},
     "Rayo sagrado": {"forma": "linea", "alcance": 8, "pct": 130, "jefes": 30},
@@ -731,7 +730,7 @@ MECANICA = {
     "Guardián del Himalaya": {"forma": "propio", "duracion": 6, "mejora": {"sin_ko": 1}},
     # Golden retriever
     "Tótem de vida": {"forma": "area", "alcance": 1.5, "radio": 4, "duracion": 8, "cura_s": 4, "aliados": True},
-    "Toque sanador": {"forma": "aliado", "alcance": 6, "cura": 25},
+    "Toque sanador": {"forma": "aliado", "alcance": 6, "cura": 15, "casteo": 1.0},
     "Gran espíritu": {"forma": "aliado", "alcance": 6, "revive": 30, "todos": True},
     "Espíritu del río": {"forma": "proyectil", "alcance": 7, "pct": 130, "estado": {"tipo": "empujado", "s": 0.4, "valor": 2}},
     "Lluvia sanadora": {"forma": "area", "alcance": 4, "radio": 3, "duracion": 5, "cada": 1, "pct": 0, "cura_s": 3,

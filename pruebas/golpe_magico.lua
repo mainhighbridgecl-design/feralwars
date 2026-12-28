@@ -99,6 +99,29 @@ pasan(1, { manda("clerigo", OP_ESTADO_PVP, { objetivo = "rival", tipo = "aturdid
 k, d = llegaron("aturdido")
 ok(k == 1 and not d.r, "resistirlo no deja inmune")
 
+-- aguante: entre todos, con habilidades, no lo dejan más de 2 s sin control; después queda firme 3 s
+pasan(12 * TICKS, {})
+enviados = {}
+pasan(1, { manda("mago", OP_ESTADO_PVP, { objetivo = "rival", tipo = "congelado", s = 1.5, v = 0 }) })
+k, d = llegaron("congelado")
+ok(k == 1 and d.s == 1.5, "el primer control entra entero")
+pasan(9, {})
+pasan(1, { manda("guerrero", OP_ESTADO_PVP, { objetivo = "rival", tipo = "aturdido", s = 1.5, v = 0 }) })
+k, d = llegaron("aturdido")
+ok(k == 1 and math.abs(d.s - 1) < 1e-6, "al segundo le queda lo que falta para los 2 s")
+pasan(12, {})
+enviados = {}
+pasan(1, { manda("clerigo", OP_ESTADO_PVP, { objetivo = "rival", tipo = "petrificado", s = 1, v = 0 }), manda("mago", OP_ESTADO_PVP, { objetivo = "rival", tipo = "frenado", s = 2, v = 30 }) })
+k, d = llegaron("petrificado")
+ok(k == 1 and d.r and d.f and not d.s, "ya está firme: no le entra y se avisa")
+k, d = llegaron("frenado")
+ok(k == 1 and d.s == 2, "lo que no quita el control entra igual")
+pasan(3 * TICKS, {})
+enviados = {}
+pasan(1, { manda("clerigo", OP_ESTADO_PVP, { objetivo = "rival", tipo = "petrificado", s = 1, v = 0 }) })
+k, d = llegaron("petrificado")
+ok(k == 1 and d.s == 1, "pasados los 3 s se lo puede controlar de nuevo")
+
 -- el elemento del golpe lo ven los demás; uno inventado, no
 pasan(1, { manda("mago", OP_MOVER, { x = mago.x, y = mago.y, z = mago.z, a = 0, ma = "electrico" }) })
 ok(mago.ma == "electrico", "el servidor pasa el elemento del Mago")

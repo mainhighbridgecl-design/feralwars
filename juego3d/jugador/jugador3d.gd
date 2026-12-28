@@ -1168,8 +1168,10 @@ func recibir_tic(danio: int) -> void:
 	if vida < 0.0:
 		vida = vida_max()
 	marcar_combate()
-	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])
-	vida = maxf(minf(vida, 1.0), vida - maxi(1, int(round(danio * (1.0 - red)))))
+	var queda := float(danio)
+	if progreso != null:
+		queda *= (1.0 - float(progreso.valores()["reduccion_golpes"])) * (1.0 + progreso.ajuste_clase("recibe") / 100.0)
+	vida = maxf(minf(vida, 1.0), vida - maxi(1, int(round(queda))))
 	_sin_danio = 0.0
 	vida_cambiada.emit(int(vida), vida_max())
 

@@ -260,6 +260,8 @@ local HABILIDADES = {}
 -- stats de raza (mismo archivo): P.STATS_RAZA["maine_coon"] = {fuerza = 2, agilidad = -2, ...}; P.STAT_PODER[raza] = el stat
 -- de donde sale el poder de las habilidades de su clase. Van en P por el tope de 200 locales.
 P.STATS_RAZA, P.STAT_PODER = {}, {}
+-- ajuste de cada clase (mismo archivo, reglas.equilibrio): P.EQUILIBRIO[clase] = {danio = %, recibe = %}; P.CLASE_DE[raza] = su clase.
+P.EQUILIBRIO, P.CLASE_DE = {}, {}
 -- golpe básico de las clases de magia (mismo archivo, reglas.golpe_magico; juego3d/combate/golpe_magico.gd): P.GOLPE = la tabla;
 -- P.GOLPE_DE[raza] = {elemento = {estado, prob, s, valor}} de su clase, nil si no es de magia.
 P.GOLPE, P.GOLPE_DE = { parte_poder = 0, cadencia = 1, inmune_s = 0, clases = {} }, {}
@@ -270,6 +272,7 @@ do
     local datos = nk.json_decode(txt)
     P.GOLPE = (datos.reglas or {}).golpe_magico or P.GOLPE
     P.R = (datos.reglas or {}).stats or P.R
+    P.EQUILIBRIO = ((datos.reglas or {}).equilibrio or {}).clases or P.EQUILIBRIO
     for _, r in ipairs(datos.razas or {}) do
       local lista = {}
       for i, rama in ipairs(r.ramas or {}) do
@@ -281,6 +284,7 @@ do
       end
       HABILIDADES[r.id] = lista
       P.STATS_RAZA[r.id], P.STAT_PODER[r.id] = r.stats or {}, r.stat_poder
+      P.CLASE_DE[r.id] = r.clase
       P.GOLPE_DE[r.id] = P.GOLPE.clases[r.clase]
     end
   else
@@ -575,7 +579,11 @@ local function validar_progreso(pr, raza, base)
   end
   for _, s in ipairs(STATS) do
     local v = pr.stats[s] or 0
-    if not entero(v, 0, P.R.tope - 5) then
+    local tope = P.R.tope - P.R.base
+    if entero(v, tope, P.R.tope) then                -- lo que pase del tope vuelve a los libres (el cliente hace lo mismo)
+      pr.puntos_stat, v = pr.puntos_stat + v - tope, tope
+    end
+    if not entero(v, 0, tope) then
       return nil, "stat inválida: " .. s
     end
     st[s] = v
@@ -1182,8 +1190,8 @@ nk.register_rpc(RPC.mundo_unirse, "mundo_unirse")
 local valor_guardable                        -- se define con la partida (más abajo)
 
 -- Valores del personaje (mismas fórmulas que Progresion.valores() del cliente): lo de su raza + puntos + bonos del equipo.
--- El cliente muestra los stats partiendo de 5 (STAT_BASE) y descuenta ese 5 en las cuentas; acá el 5 no se suma nunca,
--- así que stat() ya es "lo que pasa de 5" y puede ser negativo en lo que su raza tiene bajo.
+-- El cliente muestra los stats partiendo de 10 (P.R.base) y descuenta ese 10 en las cuentas; acá el 10 no se suma nunca,
+-- así que stat() ya es "lo que pasa de 10" y puede ser negativo en lo que su raza tiene bajo.
 local function bono_stat(t, s)                       -- {stat: n} con stats nuevas o de antes
   local v = 0
   for k, n in pairs(t) do
@@ -1214,11 +1222,11 @@ local function stat(pr, s)
   return v
 end
 
--- Lo que un stat le da al ataque ("ataque") o al poder ("poder"): por punto, el premio por decenas (la decena al cuadrado, contando los 5 de
--- base) y lo propio del equipo.
+-- Lo que un stat le da al ataque ("ataque") o al poder ("poder"): por punto, el premio por decenas (la decena al cuadrado, contando los 10
+-- de base) y lo propio del equipo.
 function P.aporte(pr, s, que)
   local v = stat(pr, s)
-  return P.R[que] * v + P.R.premio * math.floor(math.max(0, v + 5) / 10) ^ 2 + P.R[que .. "_equipo"] * P.stat_equipo(pr, s)
+  return P.R[que] * v + P.R.premio * math.floor(math.max(0, v + P.R.base) / 10) ^ 2 + P.R[que .. "_equipo"] * P.stat_equipo(pr, s)
 end
 
 -- Ataque básico: Fuerza cuerpo a cuerpo, Destreza a distancia. Para los topes del servidor cuenta la mayor. El de las clases de magia
@@ -1234,21 +1242,31 @@ local function pct_cartas(pr, clave)
   return v
 end
 
--- Poder de las habilidades: sale del stat de la clase (Fuerza cuerpo a cuerpo, Destreza tiro, Inteligencia magia).
-local function poder_de(pr)
+-- El ajuste de su clase como multiplicador (Progresion.ajuste_clase del juego): "danio", lo que hace; "recibe", lo que le quitan.
+function P.ajuste(pr, que)
+  return 1 + ((P.EQUILIBRIO[P.CLASE_DE[pr.raza] or ""] or {})[que] or 0) / 100
+end
+
+-- Poder de las habilidades, sin el ajuste de su clase (poder_de lo trae): sale del stat de la clase (Fuerza cuerpo a cuerpo, Destreza tiro,
+-- Inteligencia magia).
+function P.poder_base(pr)
   return math.floor((40 + P.aporte(pr, P.STAT_PODER[pr.raza] or "inteligencia", "poder") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
+end
+
+local function poder_de(pr)
+  return math.floor(P.poder_base(pr) * P.ajuste(pr, "danio") + 0.5)
 end
 
 -- Lo que el stat le suma al golpe básico (Progresion.valores del juego) o, en las clases de magia, la parte de su poder que
 -- diga la tabla. Cuenta la mayor de las dos porque sin arma también ellas pegan zarpazos.
 local function golpe_de(pr)
   local n = stat_golpe(pr)
-  if P.GOLPE_DE[pr.raza] then n = math.max(n, poder_de(pr) * P.GOLPE.parte_poder / 100) end
+  if P.GOLPE_DE[pr.raza] then n = math.max(n, P.poder_base(pr) * P.GOLPE.parte_poder / 100) end
   return n
 end
 
 local function ataque_medio(pr)
-  return 47.5 + golpe_de(pr) + 2 * (pr.nivel - 1)
+  return (47.5 + golpe_de(pr) + 2 * (pr.nivel - 1)) * P.ajuste(pr, "danio")
 end
 
 -- Ritmo mínimo del ataque básico: el cliente pega cada 1 s / velocidad_ataque (ASPD: Agilidad y un poco de Destreza, con tope); se acepta
@@ -1297,16 +1315,16 @@ function P.prob_resistir(pr, tipo)
   return math.max(0, math.min(P.R.estado_tope, P.R.estado * stat(pr, s) + P.R.estado_suerte * stat(pr, "suerte"))) / 100
 end
 
--- Precisión: nivel + Destreza (con los 5 de base). El que recibe el golpe la compara con su esquive (nivel + Agilidad); lo tira su cliente.
+-- Precisión: nivel + Destreza (con los 10 de base). El que recibe el golpe la compara con su esquive (nivel + Agilidad); lo tira su cliente.
 function P.precision(pr)
-  return pr.nivel + 5 + stat(pr, "destreza")
+  return pr.nivel + P.R.base + stat(pr, "destreza")
 end
 
 -- Casteo: las habilidades con "casteo" se castean antes de salir; la Destreza las acorta y con casteo_instantaneo (150) salen al instante.
 -- Segundos que tarda con su Destreza.
 function P.tiempo_casteo(pr, casteo)
   if not casteo or casteo <= 0 then return 0 end
-  return casteo * math.max(0, (P.R.casteo_instantaneo - 5 - stat(pr, "destreza")) / (P.R.casteo_instantaneo - 5))
+  return casteo * math.max(0, 1 - stat(pr, "destreza") / (P.R.casteo_instantaneo - P.R.base))
 end
 
 -- Experiencia por derrotar un monstruo: de su zona y a un ritmo razonable. parte: fracción de la experiencia
@@ -1555,7 +1573,7 @@ end
 
 -- Lo que queda de un golpe después de la defensa o de la defensa mágica del que recibe (Progresion.danio_tras_defensa del juego): la del equipo
 -- quita un % y la del stat (Vitalidad o Inteligencia) resta un número fijo, hasta la mitad de lo que quedaba. fisico: golpes básicos y
--- habilidades de las clases de Fuerza y Destreza.
+-- habilidades de las clases de Fuerza y Destreza. Al final, lo que su clase recibe de más o de menos.
 function P.tras_defensa(j, danio, fisico, ignora)
   local pr, R = j.progreso, P.R
   local mitad = R.defensa_mitad + R.defensa_mitad_nivel * (pr.nivel or 1)
@@ -1572,18 +1590,23 @@ function P.tras_defensa(j, danio, fisico, ignora)
   ignora = 1 - (ignora or 0)
   local queda = danio * (1 - math.min(R.defensa_tope / 100, pct) * ignora)
   queda = queda - math.min(queda / 2, math.max(0, fija) * ignora)
-  return math.max(1, math.floor(queda + 0.5))
+  return math.max(1, math.floor(queda * P.ajuste(pr, "recibe") + 0.5))
 end
 
 function P.ataque_max(j)
   local pr = j.progreso
-  return (55 + golpe_de(pr) + 2 * ((pr.nivel or 1) - 1)) * (1 + P.bono_pasivas(j, P.PASIVAS_ATAQUE) / 100)
+  return (55 + golpe_de(pr) + 2 * ((pr.nivel or 1) - 1)) * (1 + P.bono_pasivas(j, P.PASIVAS_ATAQUE) / 100) * P.ajuste(pr, "danio")
 end
 
 -- Lo más que puede llegar a multiplicar un golpe: crítico (con sus cartas) × cartas de daño × P.TOPE_MULT.
 function P.mult_tope(pr)
   return P.danio_critico(pr) * (1 + pct_cartas(pr, "critico_danio") / 100) * (1 + math.max(0, pct_cartas(pr, "danio")) / 100)
       * P.TOPE_MULT
+end
+
+-- Pelaje sagrado, la pasiva fija del Clérigo: sus curaciones, a él y a sus aliados, son 10% más fuertes.
+function P.mult_cura(j)
+  return P.CLASE_DE[j.progreso.raza] == "Clérigo" and 1.1 or 1
 end
 
 -- Lo que cura una habilidad (sin el margen de dar_cura): para "top curación" en los jefes.
@@ -1759,6 +1782,23 @@ function P.cura_informada(state, yo, datos)
   yo.vida = math.min(vm, yo.vida + usa + libre)
 end
 
+-- Aguante: los controles de otros jugadores (los que quitan el mando) no se encadenan sin fin. Desde el primero corre una racha de RACHA_MAX
+-- segundos como mucho; cuando termina, el jugador queda firme FIRME segundos y ninguno le entra. Los mismos números que estados.gd del juego,
+-- que además cuenta los de los monstruos. Devuelve cuántos de esos `s` segundos le entran (0 = nada).
+P.CONTROL_TOTAL = { aturdido = true, congelado = true, paralizado = true, petrificado = true, derribado = true, elevado = true, aterrorizado = true }
+P.RACHA_MAX, P.RACHA_GRACIA, P.FIRME = 2, 0.25, 3
+function P.aguantar(otro, tick, s)
+  if otro.racha and tick > otro.racha_fin + P.RACHA_GRACIA * TICKS then
+    otro.racha, otro.firme = nil, otro.racha_fin + P.FIRME * TICKS
+  end
+  if tick < (otro.firme or 0) then return 0 end
+  if not otro.racha then otro.racha, otro.racha_fin = tick, tick end
+  s = math.min(s, (otro.racha - tick) / TICKS + P.RACHA_MAX)
+  if s < 0.08 then return 0 end
+  otro.racha_fin = math.max(otro.racha_fin, tick + s * TICKS)
+  return s
+end
+
 -- Estado a otro jugador (aturdido, congelado, veneno...): del otro bando, cerca y a un ritmo razonable. Se le pasa
 -- a él (lo aplica con sus inmunidades y cartas) y a los demás (para que lo vean); el daño de quemado, veneno y
 -- maldito llega aparte, como golpes. Con b (de un golpe básico de magia: congelado, paralizado, aturdido, petrificado, enredado) dura como mucho lo de
@@ -1785,6 +1825,14 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
     dispatcher.broadcast_message(P.OP_ESTADO_PVP, nk.json_encode({ atacante = id_yo, objetivo = datos.objetivo, tipo = tipo, r = true,
       b = datos.b and true or nil }), { yo.presencia, otro.presencia })
     return
+  end
+  if s > 0 and P.CONTROL_TOTAL[tipo] then
+    s = P.aguantar(otro, state.tick, s)
+    if s <= 0 then                                 -- está firme: se les avisa a los dos
+      dispatcher.broadcast_message(P.OP_ESTADO_PVP, nk.json_encode({ atacante = id_yo, objetivo = datos.objetivo, tipo = tipo, r = true, f = true,
+        b = datos.b and true or nil }), { yo.presencia, otro.presencia })
+      return
+    end
   end
   if datos.b then otro.sin_golpe = state.tick + math.floor((s + P.GOLPE.inmune_s) * TICKS) end
   local v = math.max(0, math.min(tonumber(datos.v) or 0, 100))
@@ -1867,7 +1915,7 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   local du = P.duracion_extra(yo, datos.id)
   if mec.cura then P.dar_cura(yo, mec.cura / 100 * vm * m * 1.5) end
   if mec.cura_s then P.dar_cura(yo, mec.cura_s / 100 * vm * m * ((mec.duracion or 1) + du) * 1.2) end   -- %/s
-  P.curacion_dada(state, id_yo, yo, P.cura_de(mec, vm, m, du))
+  P.curacion_dada(state, id_yo, yo, P.cura_de(mec, vm, m * P.mult_cura(yo), du))
   if (mec.forma == "propio" or mec.forma == "circulo") and mec.mejora and mec.mejora.sin_ko then
     yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
   end
@@ -1993,7 +2041,8 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
     local du = P.duracion_extra(yo, datos.id)
     if l.mec.cura then P.dar_cura(otro, l.mec.cura / 100 * vm * m * 1.5) end
     if l.mec.cura_s then P.dar_cura(otro, l.mec.cura_s / 100 * vm * m * ((l.mec.duracion or 1) + du) * 1.2) end
-    P.curacion_dada(state, id_yo, yo, P.cura_de(l.mec, vm, m, du))
+    local cu = P.mult_cura(yo)
+    P.curacion_dada(state, id_yo, yo, P.cura_de(l.mec, vm, m * cu, du))
     if l.mec.mejora and l.mec.mejora.sin_ko then
       otro.sin_ko_hasta = state.tick + (l.mec.duracion or 1) * TICKS
     end
@@ -2003,7 +2052,7 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
     local co = (l.mec.cura or l.mec.cura_s) and P.tiene_pasiva(yo, "corriente") and P.mejora_pasiva(yo, "corriente")
                or nil
     dispatcher.broadcast_message(P.OP_APOYO_ENTRANTE, nk.json_encode({ id = datos.id, de = id_yo, m = m,
-      du = du > 0 and du or nil, co = co }), { otro.presencia })
+      du = du > 0 and du or nil, co = co, cu = cu > 1 and cu or nil }), { otro.presencia })
   end
   l.hasta = math.min(l.hasta, state.tick + TICKS)            -- un apoyo por lanzamiento y aliado cercano
 end

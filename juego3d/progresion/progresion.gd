@@ -6,7 +6,7 @@ class_name Progresion
 ## Reglas:
 ##  - Cada vez que sube de nivel gana 3 puntos de stat (reglas.stats.puntos_por_nivel) y 1 punto de habilidad (al empezar, en nivel 1, ya tiene 1 de habilidad).
 ##  - Stats (dic 2026, las 6 de Ragnarok): fuerza, agilidad, vitalidad, inteligencia, destreza, suerte. Un punto va a
-##    cualquiera. Cada raza parte con STAT_BASE (5) en las 6, más o menos lo suyo (habilidades.json "stats", suman 0): eso
+##    cualquiera. Cada raza parte con stat_base() (10) en las 6, más o menos lo suyo (habilidades.json "stats", suman 0): eso
 ##    no se guarda ni se reparte, sale de la raza. El poder de las habilidades sale del stat de la clase ("stat_poder":
 ##    Fuerza cuerpo a cuerpo, Destreza tiro, Inteligencia magia). Los personajes con las 7 de antes (vida, fuerza,
 ##    habilidad, defensa, resistencia, agilidad, crítico) reciben todos sus puntos de vuelta para repartirlos de nuevo
@@ -46,9 +46,6 @@ const NOMBRE_STAT := {
 	"fuerza": "Fuerza", "agilidad": "Agilidad", "vitalidad": "Vitalidad", "inteligencia": "Inteligencia",
 	"destreza": "Destreza", "suerte": "Suerte",
 }
-## Con lo que parte cada stat antes de sumar lo de la raza. Es lo neutro: valores() cuenta cuánto pasa (o falta) de aquí, así
-## que un personaje parejo queda igual que antes de que hubiera stats de raza. El servidor usa el mismo (STAT_BASE).
-const STAT_BASE := 5
 ## Stats de antes (equipo o cartas viejas que todavía los traigan): cuentan en la stat nueva más parecida.
 const STAT_VIEJA := {
 	"vida": "vitalidad", "defensa": "vitalidad", "habilidad": "inteligencia", "resistencia": "inteligencia",
@@ -180,7 +177,12 @@ func puede_subir(s: String) -> int:
 
 
 static func tope_puntos() -> int:
-	return int(regla("tope")) - STAT_BASE
+	return int(regla("tope")) - stat_base()
+
+
+## Con lo que parte cada stat antes de sumar lo de la raza. Es lo neutro: valores() cuenta cuánto pasa (o falta) de aquí. El servidor: P.R.base.
+static func stat_base() -> int:
+	return int(regla("base"))
 
 
 static func puntos_por_nivel() -> int:
@@ -204,9 +206,9 @@ func stat_raza(s: String) -> int:
 	return int(arbol().get("stats", {}).get(s, 0))
 
 
-## Con cuánto parte la raza en un stat, sin puntos ni equipo: Maine Coon, 7 de Fuerza y 3 de Agilidad.
+## Con cuánto parte la raza en un stat, sin puntos ni equipo: Maine Coon, 16 de Fuerza y 4 de Agilidad.
 func stat_inicial(s: String) -> int:
-	return STAT_BASE + stat_raza(s)
+	return stat_base() + stat_raza(s)
 
 
 ## El stat de donde sale el poder de las habilidades de su clase.
@@ -283,25 +285,26 @@ static func premio(stat: int) -> float:
 
 ## Valores finales que usa el combate y el HUD.
 func valores() -> Dictionary:
-	var t := stats_totales()                                # todo se cuenta desde STAT_BASE: puede dar menos que 0
+	var t := stats_totales()                                # todo se cuenta desde la base: puede dar menos que 0
 	var e := stats_equipo()                                 # lo que de eso trae el equipo puesto
-	var ag := int(t["agilidad"]) - STAT_BASE
-	var vi := int(t["vitalidad"]) - STAT_BASE
-	var it := int(t["inteligencia"]) - STAT_BASE
-	var de := int(t["destreza"]) - STAT_BASE
-	var su := int(t["suerte"]) - STAT_BASE
+	var ag := int(t["agilidad"]) - stat_base()
+	var vi := int(t["vitalidad"]) - stat_base()
+	var it := int(t["inteligencia"]) - stat_base()
+	var de := int(t["destreza"]) - stat_base()
+	var su := int(t["suerte"]) - stat_base()
 	var nv := nivel - 1                                     # un poco de crecimiento por nivel, aparte de los puntos
 	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
 	var ec := efectos_cartas()                             # % de las cartas puestas
 	var sp := stat_poder()                                  # el stat de la clase: de ahí sale el poder
-	var poder := int(round((40 + regla("poder") * (int(t[sp]) - STAT_BASE) + premio(int(t[sp])) + regla("poder_equipo") * int(e[sp]) + 2 * nv)
+	var poder := int(round((40 + regla("poder") * (int(t[sp]) - stat_base()) + premio(int(t[sp])) + regla("poder_equipo") * int(e[sp]) + 2 * nv)
 			* (1.0 + ec["poder"] / 100.0)))                # base de daño y curación de las habilidades
+	var suyo := 1.0 + ajuste_clase("danio") / 100.0         # lo que su clase hace de más o de menos: el golpe y las habilidades
 	# el ataque básico: sube con Fuerza o, en las de tiro, con Destreza; las de magia le suman solo una parte de su poder (golpe_magico.gd)
 	var sg := stat_golpe()
 	var golpe := GolpeMagico.parte_poder() * poder if sg == "inteligencia" \
-			else regla("ataque") * (int(t[sg]) - STAT_BASE) + premio(int(t[sg])) + regla("ataque_equipo") * int(e[sg])
-	var at_max := int(round((55 + golpe + 2 * nv) * (1.0 + b["ataque"] / 100.0)))
-	var at_min := mini(at_max, int(round((40 + golpe + regla("ataque_minimo") * de + 2 * nv) * (1.0 + b["ataque"] / 100.0))))
+			else regla("ataque") * (int(t[sg]) - stat_base()) + premio(int(t[sg])) + regla("ataque_equipo") * int(e[sg])
+	var at_max := int(round((55 + golpe + 2 * nv) * (1.0 + b["ataque"] / 100.0) * suyo))
+	var at_min := mini(at_max, int(round((40 + golpe + regla("ataque_minimo") * de + 2 * nv) * (1.0 + b["ataque"] / 100.0) * suyo)))
 	# ASPD: Agilidad y un poco de Destreza acortan el tiempo entre golpes; lo del equipo va aparte
 	var entre := maxf(0.05, 1.0 - (regla("aspd_agilidad") * ag + regla("aspd_destreza") * de) / 100.0) \
 			* (1.0 - minf(regla("aspd_equipo_tope"), regla("aspd_equipo") * int(e["agilidad"])) / 100.0)
@@ -316,7 +319,7 @@ func valores() -> Dictionary:
 		"mana_max": int(round((200 + regla("mana") * it + regla("mana_equipo") * int(e["inteligencia"]) + 5 * nv) * (1.0 + (b["mana"] + ec["mana"]) / 100.0))),
 		"ataque_min": at_min,
 		"ataque_max": at_max,
-		"poder": poder,
+		"poder": int(round(poder * suyo)),
 		"reduccion_golpes": minf(tope_def, 1.0 - mitad / (m + mitad) * (1.0 - b["defensa"] / 100.0)),   # defensa del equipo, en %
 		"reduccion_habilidades": minf(tope_def, mr / (mr + mitad)),                                      # defensa mágica del equipo
 		"defensa_fija": maxf(0.0, regla("defensa_vitalidad") * vi),
@@ -332,7 +335,7 @@ func valores() -> Dictionary:
 		"resiste_fisicos": clampf(regla("duracion") * vi, 0.0, regla("duracion_tope")) / 100.0,   # estados físicos más cortos
 		"resiste_mentales": clampf(regla("duracion") * it, 0.0, regla("duracion_tope")) / 100.0,  # estados mentales más cortos
 		"resiste_estados": b["estados"] / 100.0,                                        # Pelaje de seda: todos los malos más cortos
-		"casteo": maxf(0.0, (regla("casteo_instantaneo") - int(t["destreza"])) / (regla("casteo_instantaneo") - STAT_BASE)),   # lo que tardan las cargas: 1 = lo normal, 0 = instantáneas
+		"casteo": maxf(0.0, (regla("casteo_instantaneo") - int(t["destreza"])) / (regla("casteo_instantaneo") - stat_base())),   # lo que tardan las cargas: 1 = lo normal, 0 = instantáneas
 		"regen_vida": maxf(0.0, regla("regen_vida") * vi),                              # por segundo, además de lo del nivel
 		"regen_mana": maxf(0.0, regla("regen_mana") * it),
 		"resistir_fisicos": clampf(regla("estado") * vi + regla("estado_suerte") * su, 0.0, regla("estado_tope")) / 100.0,   # probabilidad de no caer
@@ -354,12 +357,18 @@ static func golpes_por_s(aspd: float) -> float:
 
 ## Lo que queda de un golpe después de la defensa (golpes y habilidades de las clases de Fuerza y Destreza) o de la defensa mágica: la del
 ## equipo quita un % y la del stat resta un número fijo, que nunca pasa de la mitad de lo que quedaba. El servidor: P.tras_defensa.
-## ignora: parte de la defensa que no cuenta (0..1).
+## Al final va lo que su clase recibe de más o de menos (ajuste_clase). ignora: parte de la defensa que no cuenta (0..1).
 func danio_tras_defensa(danio: float, fisico := true, ignora := 0.0) -> int:
 	var v := valores()
 	var queda := danio * (1.0 - float(v["reduccion_golpes" if fisico else "reduccion_habilidades"]) * (1.0 - ignora))
 	queda -= minf(queda / 2.0, float(v["defensa_fija" if fisico else "resistencia_fija"]) * (1.0 - ignora))
-	return maxi(1, int(round(queda)))
+	return maxi(1, int(round(queda * (1.0 + ajuste_clase("recibe") / 100.0))))
+
+
+## El ajuste de su clase, en % (habilidades.json → reglas → equilibrio): "danio", lo que hace; "recibe", lo que le quitan. Para que ninguna clase
+## gane siempre; vale igual contra monstruos y contra jugadores.
+func ajuste_clase(que: String) -> float:
+	return float(datos()["reglas"]["equilibrio"]["clases"].get(clase(), {}).get(que, 0))
 
 
 ## Probabilidad de esquivar un golpe básico de alguien con esa precisión, o de que te esquive si se dan vuelta los dos números.
@@ -375,7 +384,7 @@ static func nivel_de_monstruo(o: Node) -> int:
 
 ## El esquive y la precisión de un monstruo de ese nivel (los dos iguales).
 static func esquive_monstruo(n: int) -> float:
-	return n + STAT_BASE + regla("monstruo_por_nivel") * n
+	return n + stat_base() + regla("monstruo_por_nivel") * n
 
 
 ## De qué stat sale el golpe básico: con su arma a distancia, del de su clase (Destreza con arco y armas de fuego; Inteligencia con
@@ -1275,7 +1284,7 @@ const PASIVAS_RANGO := {
 	"hijo_del_nilo": {"v": {"a": 2}, "t": "+{a}% de vida por enemigo derrotado"},
 	"gracia": {"v": {"a": 20}, "t": "+{a}% curación a quien tiene poca vida"},
 	"aura_serena": {"v": {"a": 8}, "t": "aliados cerca: +{a}% defensa"},
-	"luz_que_pega": {"v": {"a": 15}, "t": "te curas {a}% del daño que haces"},
+	"luz_que_pega": {"v": {"a": 8}, "t": "te curas {a}% del daño que haces"},
 	"puntos_debiles": {"v": {"a": 20}, "t": "+{a}% daño por la espalda"},
 	"pies_ligeros": {"v": {"a": 12}, "t": "+{a}% velocidad de movimiento"},
 	"cuerpo_templado": {"v": {"a": 10, "b": 10}, "t": "+{a}% vida y +{b}% defensa"},
@@ -1399,7 +1408,8 @@ func desde_diccionario(d: Dictionary) -> void:
 		if not str(s) in STATS:
 			de_antes = true
 	for s in STATS:
-		stats[s] = 0 if de_antes else maxi(0, int(st.get(s, 0)))
+		stats[s] = 0 if de_antes else clampi(int(st.get(s, 0)), 0, tope_puntos())
+		puntos_stat += 0 if de_antes else maxi(0, int(st.get(s, 0)) - tope_puntos())       # lo que pase del tope vuelve a los libres
 	if de_antes:
 		for s in st:
 			puntos_stat += maxi(0, int(st[s]))
