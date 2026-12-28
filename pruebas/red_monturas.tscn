@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://pruebas/red_monturas.gd" id="1"]
+
+[node name="RedMonturas" type="Node3D"]
+script = ExtResource("1")

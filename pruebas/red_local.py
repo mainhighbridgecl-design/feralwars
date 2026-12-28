@@ -1,4 +1,5 @@
-"""Seis clientes Godot y el match_loop real sobre WebSocket local, sin cuentas externas."""
+"""Godot y match_loop sobre WebSocket local. Usa --monturas para el recorrido de dos clientes."""
+import argparse
 import asyncio
 import base64
 import json
@@ -58,6 +59,8 @@ class Partida:
                     d = json.loads(base64.b64decode(datos['data']))
                     claves = 'op i version que nombre x y z gen seq dano expedicion gremio revision recurso cantidad'.split()
                     campos = [str(d.get(k,'-')) or '-' for k in claves]
+                    # Conservar la diferencia entre desmontar (mo vacío) y no enviar mo.
+                    campos.extend((d.get('mo', '-') or 'vacia', '1' if d.get('m') else '0'))
                     if all(len(v.split())==1 and v.strip()==v for v in campos):
                         asyncio.get_running_loop().call_later(RETARDO, self.entregar, uid, ws, f"message {uid} {int(datos['op_code'])} "+' '.join(campos))
         except websockets.ConnectionClosed:
@@ -70,10 +73,12 @@ class Partida:
         if self.clientes.get(uid) is ws:
             self.enviar(mensaje)
 
-    async def ejecutar(self):
+    async def ejecutar(self, monturas=False):
+        escena = 'red_monturas' if monturas else 'red_local'
+        marca = 'RED MONTURAS OK' if monturas else 'RED LOCAL OK'
         async with websockets.serve(self.conectar,'127.0.0.1',37561):
             juego = await asyncio.create_subprocess_exec('godot','--headless','--max-fps','90',
-                'res://pruebas/red_local.tscn',stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
+                f'res://pruebas/{escena}.tscn',stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
             try:
                 salida = asyncio.create_task(juego.communicate())
                 for _ in range(700):
@@ -85,7 +90,7 @@ class Partida:
                     raise TimeoutError('Godot')
                 log = salida.result()[0].decode()
                 print(log)
-                if juego.returncode or 'RED LOCAL OK' not in log or 'ERROR:' in log:
+                if juego.returncode or marca not in log or 'ERROR:' in log:
                     raise RuntimeError('Prueba incompleta')
             finally:
                 if juego.returncode is None:
@@ -93,16 +98,20 @@ class Partida:
                     await juego.wait()
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--monturas', action='store_true')
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         raiz = Path('juego/datos')
-        archivos = [raiz/(k+'.json') for k in 'aventura battleground bendiciones campamentos equipo forja habilidades historia mascotas mercado monstruos santuarios mundo/indice'.split()]
+        archivos = [raiz/(k+'.json') for k in 'aventura battleground bendiciones campamentos clases equipo forja habilidades historia mascotas mercado monstruos santuarios mundo/indice'.split()]
         datos = {f.relative_to('juego').as_posix():json.loads(f.read_text(encoding='utf8')) for f in archivos}
         destino = Path(tmp)/'datos.lua'
         destino.write_text('return '+literal(datos), encoding='utf8')
-        with subprocess.Popen([shutil.which('lua') or 'texlua','pruebas/partida_local.lua',str(destino)],
+        with subprocess.Popen([shutil.which('lua') or 'texlua','pruebas/partida_local.lua',str(destino),
+                               'monturas' if args.monturas else 'grupo'],
                               stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as proceso:
             try:
-                asyncio.run(Partida(proceso).ejecutar())
+                asyncio.run(Partida(proceso).ejecutar(args.monturas))
             finally:
                 proceso.stdin.close()
                 proceso.terminate()
