@@ -411,7 +411,7 @@
   },
   {
    "id": "escorpion",
-   "nombre": "Escorpión",
+   "nombre": "Escorpiona sobreprotectora",
    "zona": "fort",
    "zonas": [
     "fort",
@@ -421,11 +421,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.4,
-   "alto": 1.0,
-   "radio": 0.542,
+   "alto": 1.98,
+   "radio": 0.6,
    "alcance": 1.44,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "escorpion",
    "vida": 1380,
    "ataque": 118,
    "exp": 430
@@ -636,6 +638,7 @@
     1.05,
     0.8
    ],
+   "malla": "escorpion_cajas",
    "vida": 2500,
    "ataque": 214,
    "exp": 1122
@@ -827,6 +830,7 @@
     1.1,
     0.7
    ],
+   "malla": "escorpion_cajas",
    "vida": 2780,
    "ataque": 238,
    "exp": 1342
@@ -1076,6 +1080,7 @@
     0.75,
     0.55
    ],
+   "malla": "escorpion_cajas",
    "vida": 5020,
    "ataque": 430,
    "exp": 3800
