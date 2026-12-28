@@ -335,6 +335,12 @@ un_segundo()
 revisar(actual("leo").progreso.exp == 5 and lista(actual("leo").tonos) == "5,1,0,8", "siguen ahí después de guardar la partida")
 st = game.match_leave({}, D, tick, st, { sesion("leo") })
 revisar(lista(actual("leo").tonos) == "5,1,0,8" and lista(rpc.personaje_obtener({ user_id = "leo" }).tonos) == "5,1,0,8", "y al salir y volver a entrar")
+-- el modelo de los ojos es el noveno número: se sumó el 28-dic-2026, con el servidor igual
+revisar(lista(crear("mira", "Mirona", { 0, 0, 0, 0, 0, 0, 0, 0, 1 }).tonos) == "0,0,0,0,0,0,0,0,1", "el modelo de los ojos también se guarda")
+entrar(sesion("mira"))
+un_segundo()
+st = game.match_leave({}, D, tick, st, { sesion("mira") })
+revisar(lista(rpc.personaje_obtener({ user_id = "mira" }).tonos) == "0,0,0,0,0,0,0,0,1", "y sigue ahí al salir y volver a entrar")
 crear("leo", "Leoncito", { 1 })
 rpc.personaje_elegir({ user_id = "leo" }, { ranura = 1 })
 local dos = rpc.personajes_lista({ user_id = "leo" }).ranuras

@@ -17,7 +17,7 @@ const Son := preload("res://juego3d/audio/son.gd")
 
 const BANDO := "gatos"
 const DIR := "res://arte3d/objetos/peluqueria/"
-const PIDE := [DIR + "peluqueria.glb", DIR + "tijera.glb", DIR + "peineta.glb", "res://arte3d/vivos/gato_maine_coon/modelo.glb"]      # se cargan en otro hilo: así el juego no se traba al llegar a la ciudad
+const PIDE := [DIR + "peluqueria.glb", DIR + "tijera.glb", DIR + "peineta.glb", "res://arte3d/vivos/gato_maine_coon/modelo.glb", "res://arte3d/vivos/gato_maine_coon/ojos.glb"]      # se cargan en otro hilo: así el juego no se traba al llegar a la ciudad
 const LUGAR := Vector3(30.0, 0.0, 5.2)           # contado desde el centro de la ciudad
 const GIRO := PI
 const RULO := Vector3(0.95, 0.035, 0.72)         # dónde se para, dentro del puesto

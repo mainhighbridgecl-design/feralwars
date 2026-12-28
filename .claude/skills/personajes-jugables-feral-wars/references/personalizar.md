@@ -14,6 +14,9 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 | `nariz` | nariz y almohadillas | sombreador |
 | `marca` | cicatriz y oreja mordida | mallas aparte |
 | `melena` | suelta, dos trenzas, trenza atrás, tres trenzas | mallas aparte |
+| `mirada` | modelo de los ojos: los de siempre, Gatito, Gota | mallas aparte (`ojos.glb`) |
+
+El macho elige todo. La hembra, por ahora, `mirada` y `ojo`.
 
 **La melena del Maine Coon nunca es corta.** Rober: «no corta, porque el Maine Coon nunca tiene la melena corta». Antes de ofrecer un rasgo, preguntarse si la raza lo tiene de verdad.
 
@@ -48,11 +51,23 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 - Mirarlas con todas las rarezas de armadura, en las tres mallas, corriendo, sentado y tendido.
 - Lucen contra un pecho claro o con rayas blancas sobre pelo oscuro.
 
+### Los ojos
+
+Cada raza trae sus modelos de ojos: los del Maine Coon no le salen a nadie más. Pedidos por wAr el 28-dic-2026.
+
+- `herramientas/ojos_al_juego.py` los pasa al juego. **Correrlo después de `maine_coon_juego.py`, de `maine_coon_tonos.py` y de los de la hembra**, porque saca del cuerpo los ojos de siempre: sin eso saldrían los dos a la vez. Se puede correr mil veces.
+- Escribe `ojos.glb` (una malla por modelo y por distancia, sobre el mismo esqueleto), le quita los ojos a `modelo.glb` sin borrarlos y suma `mirada` a `datos.json`.
+- Cuelgan de los huesos de siempre (`Pupila`, `PupilaG`, `Parpado`, `ParpadoB`, `Feliz`), así que todas las animaciones y emociones sirven sin tocarlas. Lo que cambia con cada uno va en su opción: `cierra`, `mira`, `abulta`, `baja`, `tope` (ver `_acomodar_ojo` en `personaje_vivo.gd`).
+- `en` dice qué malla se cambia por cuál: la cicatriz cruza el párpado, y cada modelo trae la suya pegada al que le toca.
+- **La vara es la talla de los de siempre:** facetas, párpado con volumen, línea gruesa y la cuenca en sombra (`ojos_tallados.py`). Los lisos y con brillo de vidrio los rechazó: «me aparece en dibujo». Los grandes y salidos también: «parecen ojos de sapo». Mirar siempre el perfil y los tres cuartos.
+- Mostrarlos de a uno, al lado de los de siempre y con la misma luz (`ojos_boceto/lamina_uno.py`), y revisarlos tristes, enojados, dormidos y pestañeando: la pupila abombada se asoma por el párpado si no se levanta.
+- Para otra raza: su fila en `RAZAS`. Los perros van con los de botón que eligió wAr (`golden_retriever.py`: A grande, B chiquito, C ovalado, D brillo de sol y el original), cuando el primero pase al modelo con esqueleto.
+
 ## La pantalla
 
 `juego3d/escenas/personalizar.gd` es una sola para crear el personaje y para la peluquería (`precio` mayor que 0). Es igual en celular y en PC.
 
-- El gato vivo en 3D al medio, ocho pestañas en dos filas y las opciones como fotos del propio gato con lo que ya lleva elegido.
+- El gato vivo en 3D al medio, ocho pestañas en dos filas (en «Ojos» van dos rasgos, con un botón para cada uno) y las opciones como fotos del propio gato con lo que ya lleva elegido.
 - La cámara se acerca a lo que se está cambiando. En nariz saluda, para mostrar la palma.
 - La peluquería muestra «Cambiar · 50 de oro» y «Como estaba». Mientras el servidor contesta no se puede cambiar nada ni pagar de nuevo.
 
@@ -74,4 +89,4 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 ## Falta
 
 - Verlo en un celular y con el servidor de verdad.
-- La hembra, las otras razas y una peluquería en la ciudad de los perros.
+- Los demás rasgos de la hembra, las otras razas y una peluquería en la ciudad de los perros.

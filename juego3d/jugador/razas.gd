@@ -58,7 +58,7 @@ static func cara_de(d) -> Dictionary:
 
 
 ## Lo que eligió al personalizarlo (dic 2026), un número por rasgo en el orden de Vivo.RASGOS: [pelaje, color de las rayas, modelo de las rayas, ojos, pecho y patas,
-## nariz, marcas, melena]. Solo cambia cómo se ve, y solo en las razas que ya tienen su modelo con esqueleto (Vivo.tonos). El servidor los guarda como números de 0 a
+## nariz, marcas, melena, modelo de los ojos]. Solo cambia cómo se ve, y solo en las razas que ya tienen su modelo con esqueleto (Vivo.tonos). El servidor los guarda como números de 0 a
 ## TONOS_MAX, hasta 16 rasgos: los rasgos nuevos van al final de RASGOS y las opciones nuevas, al final de cada lista. Al que le falten (creado antes), son 0.
 const TONOS_MAX := 63
 

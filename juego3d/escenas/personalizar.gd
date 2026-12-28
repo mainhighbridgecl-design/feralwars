@@ -18,12 +18,14 @@ signal cerrada
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 
-## Cada pestaña: rasgo, nombre, qué es, cómo se muestran sus opciones, columnas y filas de la grilla, y desde dónde mira la cámara.
+## Cada rasgo: cuál es, en qué pestaña va, qué es, cómo se muestran sus opciones, columnas y filas de la grilla, y desde dónde mira la cámara. Los que van seguidos en
+## la misma pestaña la comparten, con un botón para cada uno arriba de las opciones: lo último es lo que dice ese botón.
 const PESTANAS := [
 	["pelaje", "Pelaje", "Color del pelaje", "cola", 4, 3, "cuerpo"],
 	["raya", "Rayas", "Color de las rayas", "cola", 4, 3, "cuerpo"],
 	["dibujo", "Modelo", "Modelo de las rayas", "foto", 5, 2, "cuerpo"],
-	["ojo", "Ojos", "Color de los ojos", "ojos", 4, 3, "cara"],
+	["mirada", "Ojos", "Modelo de los ojos", "foto", 3, 2, "cara", "Modelo"],
+	["ojo", "Ojos", "Color de los ojos", "ojos", 4, 3, "cara", "Color"],
 	["claro", "Patas", "Pecho, guantes y calcetines", "foto", 4, 2, "cuerpo"],
 	["nariz", "Nariz", "Nariz y almohadillas", "hocico", 3, 2, "nariz"],
 	["marca", "Marcas", "Cicatrices y oreja mordida", "foto", 2, 2, "marcas"],
@@ -33,6 +35,7 @@ const PESTANAS := [
 const CAMARA := {"cuerpo": [1.03, 6.35, null], "cara": [1.68, 3.0, -0.18], "nariz": [1.52, 3.7, 0.0], "marcas": [1.72, 3.0, 0.62], "melena": [1.45, 4.5, null]}
 ## Las fotos chicas de cada opción: [hacia dónde mira el gato, qué encuadra (centro x, centro y, alto; en bloques)]. Con dos, van lado a lado.
 const TOMAS := {
+	"mirada": [[0.0, Vector3(0.0, 1.385, 0.50)]],
 	"dibujo": [[-1.05, Vector3(0.18, 0.96, 2.12)]],
 	"claro": [[0.30, Vector3(0.02, 0.94, 2.10)]],
 	"marca": [[0.72, Vector3(-0.21, 1.70, 0.46)], [0.72, Vector3(0.05, 1.41, 0.46)]],
@@ -42,6 +45,7 @@ const TAM := Vector2(1640, 940)
 const ESCENARIO := Rect2(36, 104, 748, 796)
 const DERECHA := Rect2(822, 236, 782, 556)       # la grilla de muestras
 const PASO := 12.0
+const JUNTAS := 74.0                             # lo que baja la grilla cuando la pestaña es de dos rasgos (Modelo | Color)
 const ROTULO := 42.0                             # lo que ocupa el nombre al pie de cada muestra
 const CREMA := Color(0.98, 0.92, 0.78)
 const DORADO := Color(1.0, 0.78, 0.32)
@@ -57,9 +61,12 @@ var vivo: Node3D
 
 var _al_abrir: Array = []
 var _hay := {}                                   # lo que se puede elegir
-var _p: Array = []                               # las pestañas de esta raza
+var _p: Array = []                               # los rasgos de esta raza (filas de PESTANAS)
+var _grupos: Array = []                          # sus pestañas: [nombre, [qué filas de _p van adentro]]
 var _pestana := 0
 var _botones: Array[Button] = []
+var _juntas: Array[Button] = []                  # los de adentro de una pestaña de dos rasgos
+var _placa: Control
 var _boton_si: Button
 var _grilla: Control
 var _que: Label
@@ -72,6 +79,7 @@ var _suelto := 99.0                              # segundos desde que dejaron de
 var _agarrado := false
 var _reloj := 0.0
 var _mira := 1.03
+var _alto := 1.0                                 # las alturas de CAMARA y TOMAS son del Maine Coon: cuánto mide esta raza al lado suyo
 var _lejos := 7.2
 var _mundo_mini: World3D
 var _pivote_mini: Node3D
@@ -91,7 +99,14 @@ func abrir(donde: Node, r: String, s: String, c: Dictionary) -> void:
 	tonos = (cara["tonos"] as Array).duplicate()
 	_al_abrir = tonos.duplicate()
 	_hay = Razas.Vivo.tonos(raza, sexo)
+	_alto = Razas.Vivo.portes.get(Razas.Vivo.cual(raza, sexo), 1.0) / Razas.Vivo.portes["gato_maine_coon"]
 	_p = PESTANAS.filter(func(q: Array) -> bool: return (_hay.get(q[0], []) as Array).size() > 1)
+	for i in _p.size():
+		if _grupos.is_empty() or _grupos[-1][0] != _p[i][1]:
+			_grupos.append([_p[i][1], []])
+		_grupos[-1][1].append(i)
+	if _grupos.size() == 1:                              # la que solo elige los ojos: una pestaña para cada cosa
+		_grupos = _grupos[0][1].map(func(i: int) -> Array: return [_p[i][7] if _p[i].size() > 7 else _p[i][1], [i]])
 	donde.add_child(self)
 
 
@@ -118,6 +133,7 @@ func _ready() -> void:
 	placa.position = -TAM / 2.0
 	placa.size = TAM
 	add_child(placa)
+	_placa = placa
 	var titulo := _etiqueta(("Cámbiale el look a tu %s" if precio > 0 else "Personaliza a tu %s") % Razas.nombre(raza), 40)
 	titulo.position = Vector2(52, 34)
 	placa.add_child(titulo)
@@ -288,7 +304,7 @@ func _process(delta: float) -> void:
 
 func _mover_camara(k: float) -> void:
 	var c: Array = CAMARA[_p[_pestana][6]]
-	_mira = lerpf(_mira, c[0], k)
+	_mira = lerpf(_mira, c[0] * _alto, k)
 	_lejos = lerpf(_lejos, c[1], k)
 	_pivote.rotation.y = _giro
 	_cam.position = Vector3(0, _mira + _lejos * 0.07, _lejos)
@@ -298,23 +314,14 @@ func _mover_camara(k: float) -> void:
 # ------------------------------------------------------------------ lo que se elige
 
 func _armar_derecha(placa: Control) -> void:
-	var cols := 4
-	var filas := ceili(_p.size() / float(cols))
-	var tam := Vector2((DERECHA.size.x - (cols - 1) * PASO) / cols, (150.0 - (filas - 1) * 10.0) / filas)
-	for i in _p.size():
-		var b := Pestana.new()
-		b.text = _p[i][1]
-		b.rasgo = _p[i][0]
-		b.focus_mode = Control.FOCUS_NONE
-		b.position = Vector2(DERECHA.position.x + i % cols * (tam.x + PASO), 30 + i / cols * (tam.y + 10.0))
-		b.size = tam
-		b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		b.add_theme_font_size_override("font_size", 27)
-		b.add_theme_font_override("font", _negrita)
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.pressed.connect(func() -> void:
-			Son.ef("ui_clic")
-			_elegir_pestana(i))
+	var cols := mini(4, _grupos.size())
+	var filas := ceili(_grupos.size() / float(cols))
+	var tam := Vector2((DERECHA.size.x - (cols - 1) * PASO) / cols, minf(84.0, (150.0 - (filas - 1) * 10.0) / filas))
+	var arriba := 30.0 + (150.0 - filas * tam.y - (filas - 1) * 10.0) / 2.0
+	for i in _grupos.size():
+		var dentro: Array = _grupos[i][1]
+		var b := _pestana_nueva(_grupos[i][0], _p[dentro[-1]][0], Rect2(Vector2(DERECHA.position.x + i % cols * (tam.x + PASO), arriba + i / cols * (tam.y + 10.0)), tam), func() -> void:
+			_elegir_pestana(_pestana if _pestana in dentro else dentro[0]))
 		placa.add_child(b)
 		_botones.append(b)
 	_que = _etiqueta("", 28)
@@ -350,9 +357,42 @@ func _armar_derecha(placa: Control) -> void:
 		x += float(d[2]) + PASO
 
 
+func _pestana_nueva(nombre: String, rasgo: String, donde: Rect2, al_tocar: Callable) -> Pestana:
+	var b := Pestana.new()
+	b.text = nombre
+	b.rasgo = rasgo
+	b.focus_mode = Control.FOCUS_NONE
+	b.position = donde.position
+	b.size = donde.size
+	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	b.add_theme_font_size_override("font_size", 27)
+	b.add_theme_font_override("font", _negrita)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(func() -> void:
+		Son.ef("ui_clic")
+		al_tocar.call())
+	return b
+
+
+## i: el lugar del rasgo en _p. Si comparte la pestaña con otro, arriba quedan los dos botones para pasar de uno a otro.
 func _elegir_pestana(i: int, suena := true) -> void:
 	_pestana = i
 	var q: Array = _p[i]
+	for b in _juntas:
+		_placa.remove_child(b)
+		b.queue_free()
+	_juntas.clear()
+	var dentro: Array = _grupos.filter(func(g: Array) -> bool: return i in g[1])[0][1]
+	var baja := JUNTAS if dentro.size() > 1 else 0.0
+	if baja > 0.0:
+		var ancho := (DERECHA.size.x - (dentro.size() - 1) * PASO) / dentro.size()
+		for k in dentro.size():
+			var cual: int = dentro[k]
+			var b := _pestana_nueva(_p[cual][7], _p[cual][0], Rect2(DERECHA.position + Vector2(k * (ancho + PASO), 0), Vector2(ancho, JUNTAS - PASO)), _elegir_pestana.bind(cual))
+			_placa.add_child(b)
+			_juntas.append(b)
+	_grilla.position = DERECHA.position + Vector2(0, baja)
+	_grilla.size = DERECHA.size - Vector2(0, baja)
 	if suena:
 		_suelto = 99.0
 		if q[6] == "melena":                              # la melena se mira de espaldas, que es como se lo ve jugando
@@ -363,7 +403,7 @@ func _elegir_pestana(i: int, suena := true) -> void:
 	var lista: Array = _hay[q[0]]
 	var cols: int = q[4]
 	var filas: int = maxi(q[5], ceili(lista.size() / float(cols)))
-	var celda := Vector2((DERECHA.size.x - (cols - 1) * PASO) / cols, (DERECHA.size.y - (filas - 1) * PASO) / filas)
+	var celda := Vector2((_grilla.size.x - (cols - 1) * PASO) / cols, (_grilla.size.y - (filas - 1) * PASO) / filas)
 	if q[3] == "foto" and not _fotos.has(q[0]):
 		_armar_fotos(q[0], lista.size(), celda)
 	for k in lista.size():
@@ -418,6 +458,8 @@ func _al_azar() -> void:
 
 ## Rayas que casi no se distinguen del pelaje: al azar no salen (a mano, el que quiera).
 func _se_pierde() -> bool:
+	if not (_hay.has("pelaje") and _hay.has("raya")):
+		return false
 	var a := _color(opcion("pelaje")["muestra"])
 	var b := _color(opcion("raya")["muestra"])
 	return absf(a.get_luminance() - b.get_luminance()) + 0.6 * absf(a.h - b.h) < 0.16
@@ -508,10 +550,11 @@ func _poner_al_dia() -> void:
 	_que.text = q[2]
 	_cual.text = str(opcion(rasgo).get("n", ""))
 	var liso: bool = str(opcion("dibujo").get("n", "")) == "Liso"
-	var pelo: Array = _colores(opcion("pelaje")["c"], 1, 3)
-	var raya: Array = _colores(opcion("raya")["c"], 0, 3)
-	var ojo: Array = _colores(opcion("ojo")["c"], 0, 6, 1.0)
-	var piel: Array = opcion("pelaje")["c"].slice(10, 13)
+	var con_pelo: bool = _hay.has("pelaje")               # la que solo elige los ojos no trae estos
+	var pelo: Array = _colores(opcion("pelaje")["c"], 1, 3) if con_pelo else []
+	var raya: Array = _colores(opcion("raya")["c"], 0, 3) if _hay.has("raya") else []
+	var ojo: Array = _colores(opcion("ojo")["c"], 0, 6, 1.0) if _hay.has("ojo") else []
+	var piel: Array = opcion("pelaje")["c"].slice(10, 13) if con_pelo else []
 	for k in _grilla.get_child_count():
 		var m: Muestra = _grilla.get_child(k)
 		m.elegida = k == n
@@ -528,14 +571,14 @@ func _poner_al_dia() -> void:
 			"nariz":
 				m.a = _colores(lista[k].get("c", piel), 0, 3)
 		m.queue_redraw()
-	for i in _botones.size():
-		var p: Pestana = _botones[i]
+	for p: Pestana in _botones + _juntas:
 		p.pelo = pelo
 		p.raya = pelo if liso and p.rasgo != "raya" else raya
 		p.ojo = ojo
-		p.nariz = _colores(opcion("nariz").get("c", piel) if _hay.has("nariz") else piel, 0, 3)
-		p.claro = _colores(opcion("pelaje")["c"], 6, 3)
-		p.activa = i == _pestana
+		if con_pelo:
+			p.nariz = _colores(opcion("nariz").get("c", piel) if _hay.has("nariz") else piel, 0, 3)
+			p.claro = _colores(opcion("pelaje")["c"], 6, 3)
+		p.activa = p.rasgo == rasgo if p in _juntas else _pestana in _grupos[_botones.find(p)][1]
 		p.vestir(self)
 	_nota.text = "Con el modelo Liso no se ven las rayas: elige otro en «Modelo»." if rasgo == "raya" and liso else ""
 	if precio > 0:
@@ -580,7 +623,7 @@ func _armar_fotos(rasgo: String, cuantas: int, celda: Vector2) -> void:
 			var cam := Camera3D.new()
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 			cam.size = ve.z
-			cam.position = Vector3(ve.x, ve.y, 8)
+			cam.position = Vector3(ve.x, ve.y * _alto, 8)
 			vp.add_child(cam)
 			lista.append([vp, k, float(t[0])])
 	_fotos[rasgo] = lista
@@ -835,7 +878,8 @@ class Muestra extends Button:
 		return [puntos, cual]
 
 	## Los dos ojos del gato, cada uno con sus tres tonos (en los de dos colores, el que se ve a la derecha es el de su izquierda).
-	static func ojos(q: CanvasItem, c: Vector2, r: float, t: Array) -> void:
+	## surtidos: uno con la pupila en raya y el otro con la pupila redonda (la pestaña del modelo de los ojos).
+	static func ojos(q: CanvasItem, c: Vector2, r: float, t: Array, surtidos := false) -> void:
 		if t.size() < 6:
 			return
 		for lado in [-1, 1]:
@@ -852,6 +896,10 @@ class Muestra extends Button:
 			q.draw_colored_polygon(alm.call(1.0, 0.0), t[de + 2])
 			q.draw_colored_polygon(alm.call(0.80, 0.07), t[de + 1])
 			q.draw_colored_polygon(alm.call(0.52, 0.20), t[de])
+			if surtidos and lado > 0:
+				q.draw_circle(o + Vector2(0, -0.02) * r, r * 0.50, Color(0.06, 0.04, 0.05))
+				q.draw_circle(o + Vector2(0.18, -0.22) * r, r * 0.17, Color.WHITE)
+				continue
 			q.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -0.66) * r, o + Vector2(0.17, -0.1) * r, o + Vector2(0.13, 0.3) * r, o + Vector2(0, 0.64) * r, o + Vector2(-0.13, 0.3) * r, o + Vector2(-0.17, -0.1) * r]), Color(0.06, 0.04, 0.05))
 			q.draw_circle(o + Vector2(0.26, -0.30) * r, r * 0.13, Color.WHITE)
 
@@ -884,6 +932,8 @@ class Pestana extends Button:
 		match rasgo:
 			"ojo":
 				Muestra.ojos(self, c + Vector2(4, 0), 15.0, ojo)
+			"mirada":                                     # uno de cada modelo
+				Muestra.ojos(self, c + Vector2(4, 0), 15.0, ojo, true)
 			"dibujo":                                     # tres rayas en punta
 				for i in 3:
 					var y := c.y - 14 + i * 14

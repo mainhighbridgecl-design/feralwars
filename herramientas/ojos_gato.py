@@ -1,4 +1,4 @@
-"""ojos_gato.py: los primeros modelos de ojos de los gatos (G1 Luna, G2 Eclipse, G3b Gota y G4 Canica); los demás van en ojos_vidrio.py. Cada uno es otra forma de ojo (no solo otro color) y sirve para el macho y para la hembra.
+"""ojos_gato.py: los primeros modelos de ojos de los gatos (G1 Luna, G2 Eclipse, G3b Gota y G4 Canica); la vara que pidió wAr es la de ojos_tallados.py, y ahí van los nuevos. Cada uno es otra forma de ojo (no solo otro color) y sirve para el macho y para la hembra.
 
 Todo va en grados sobre el globo del ojo (x hacia su lado, y hacia arriba) y colgado de los mismos huesos de siempre: Cabeza (el ojo), Pupila (mira para los lados),
 PupilaG (crece de noche o cuando se enternece) y Parpado. Así cada animación, cada emoción y la mirada del juego funcionan igual con todos.
