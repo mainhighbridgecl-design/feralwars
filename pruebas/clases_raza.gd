@@ -1,7 +1,8 @@
 extends Node3D
 ## Las 3 clases de cada raza (juego/datos/clases.json): que cada mezcla tenga su cuerpo, su ropa y su arma en todos los cuadros, que la progresión
 ## tome el árbol, el arma y el stat de la clase y los stats de la raza, el arma prestada y el juramento.
-## PRUEBA=1: revisa y termina. Sin eso muestra las mezclas en filas (RAREZA=normal, SEXO=macho, BANDO=gato, CUADRO=0); FOTO=ruta guarda la imagen y termina.
+## PRUEBA=1: revisa y termina. Con GUARDAR=1 además escribe pruebas/clases_raza.json, las cuentas que tiene que sacar igual el servidor
+## (python3 pruebas/lua.py clases). Sin eso muestra las mezclas en filas (RAREZA=normal, SEXO=macho, BANDO=gato, CUADRO=0); FOTO=ruta guarda la imagen y termina.
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Clases := preload("res://juego3d/progresion/clases.gd")
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
@@ -41,6 +42,26 @@ func _probar() -> void:
 			_modelos(raza, id)
 			_progreso(raza, id)
 	_quest()
+	if OS.get_environment("GUARDAR") != "":
+		_guardar()
+
+
+## Las cuentas de cada mezcla con su arma prestada, para comparar con el servidor.
+func _guardar() -> void:
+	var prestados := []
+	for id: String in Clases.datos()["clases"]:
+		for nv in [10, 12, 40, 80]:
+			prestados.append({"nivel": nv, "da": Clases.prestado(id, nv)})
+	var casos := []
+	for raza: String in _razas():
+		for id: String in Clases.de_raza(raza):
+			var p := Progresion.nueva(raza, {"nivel": 40})
+			p.prestar(id)
+			var v := p.valores()
+			casos.append({"raza": raza, "clase": id, "vida_max": v["vida_max"], "poder": v["poder"], "prob_critico": v["prob_critico"], "velocidad_ataque": v["velocidad_ataque"],
+				"quedan": [p.danio_tras_defensa(300), p.danio_tras_defensa(300, false)]})
+	var f := FileAccess.open("res://pruebas/clases_raza.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"prestados": prestados, "casos": casos}, "", true))
 
 
 func _modelos(raza: String, id: String) -> void:

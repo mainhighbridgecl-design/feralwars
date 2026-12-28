@@ -1,12 +1,12 @@
 """Corre las pruebas del servidor (pruebas/*.lua) sin tener Lua instalado: usa el que trae lupa (pip install lupa).
     python3 pruebas/lua.py                    todas
     python3 pruebas/lua.py mascotas guardado  esas
-Las que piden los catálogos de juego/datos (guardado, reparto_botin, botin_ragnarok, partida_local, mascotas, stats_raza, golpe_magico) los reciben armados."""
+Las que piden los catálogos de juego/datos (guardado, reparto_botin, botin_ragnarok, partida_local, mascotas, stats_raza, golpe_magico, clases) los reciben armados."""
 import json, os, sys, tempfile
 from pathlib import Path
 import lupa.lua54 as L
 
-CON_DATOS = ('guardado', 'reparto_botin', 'botin_ragnarok', 'mascotas', 'stats_raza', 'golpe_magico')
+CON_DATOS = ('guardado', 'reparto_botin', 'botin_ragnarok', 'mascotas', 'stats_raza', 'golpe_magico', 'clases')
 SOLAS = ('fauna_astra', 'gremios', 'sede', 'banco', 'aventura', 'bendiciones')
 
 
@@ -33,7 +33,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp:
         destino = Path(tmp) / 'datos.lua'
         catalogos = {k.relative_to('juego').as_posix(): json.loads(k.read_text('utf8')) for k in list(raiz.glob('*.json')) + [raiz / 'mundo/indice.json']}
-        catalogos['pruebas/stats_raza.json'] = json.loads(Path('pruebas/stats_raza.json').read_text('utf8'))
+        for q in ('stats_raza', 'clases_raza'): catalogos[f'pruebas/{q}.json'] = json.loads(Path(f'pruebas/{q}.json').read_text('utf8'))
         destino.write_text('return ' + literal(catalogos), encoding='utf8')
         bien = [corre(c, str(destino)) for c in cuales]
     sys.exit(0 if all(bien) else 1)
