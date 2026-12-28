@@ -55,7 +55,7 @@ MONSTRUOS = [
     ("cabra_montes", "Cabra montañista", md.cabra_montes, "montana", 17, "normal", True, 2.8),
     ("oso_nieves", "Oso forzudo", md.oso_nieves, "montana", 19, "normal", True, 2.2),
     ("dragon_esmeralda", "Dragón Esmeralda", None, "montana", 20, "jefe", True, 2.0),
-    ("escorpion", "Escorpión", md.escorpion, "fort", 18, "normal", True, 2.4),
+    ("escorpion", "Escorpiona sobreprotectora", md.escorpion, "fort", 18, "normal", True, 2.4),
     ("murcielago", "Murciélago dramático", md.murcielago, "fort", 19, "normal", True, 3.2),
     ("salamandra_lava", "Salamandra de lava", md.salamandra_lava, "fort", 20, "normal", True, 2.6),
     ("dragon_fuego", "Dragón de Fuego", md.dragon_fuego, "fort", 20, "jefe", True, 2.0),
@@ -79,6 +79,8 @@ CON_KIT = {
     "cocodrilo": (2.45, 0.8, 9.0, 2.6),                     # herramientas/tirano_juego.py (el Cocodrilo tirano, jefe del Pantano Pulga)
     "cabra_montes": (1.07, 0.5, 9.0),                       # herramientas/cabra_juego.py (Cabra montañista)
     "murcielago": (1.18, 0.583, 9.0),                       # herramientas/murcielago_juego.py (Murciélago dramático; lo mueve murcielago_dramatico.gd)
+    "aguila_cumbres": (2.6, 0.95, 9.0, 2.4),               # herramientas/valkiria_juego.py (Águila valkiria; la mueve aguila_valkiria.gd; está en la lista de minijefes_nuevos.py)
+    "escorpion": (1.98, 0.60, 9.0),                         # herramientas/escorpiona_juego.py (Escorpiona sobreprotectora; el alto cuenta la cola)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -90,6 +92,7 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
 MODELO_PROPIO = {"mapache_espectral": "mapache_espectral"}
 # Lo mismo sin cambiar qué sueltan: "modelo" sigue diciendo de quién es variante (de ahí sale su material) y "malla" con qué se ve.
 MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",      # el búho de cajas de antes
+                "escorpion_antiguo": "escorpion_cajas", "escorpion_desierto": "escorpion_cajas", "escorpion_magma": "escorpion_cajas",      # el escorpión de cajas de antes
                 "caiman": "cocodrilo_antiguo",                                     # y el cocodrilo de antes
                 "cangrejo_gigante": "cangrejo_gigante",                            # el suyo, facetado (ver CENTRO_KIT)
                 "oso_glacial": "oso_antiguo",                                      # el oso de cajas de antes
@@ -274,6 +277,10 @@ def main():
              "nivel": nivel, "rango": "minijefe", "agresivo": True, "velocidad": vel, "alto": round(alto, 3),
              "radio": round(radio, 3), "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 2.0,
              "reaparece": REAPARECE["minijefe"], "escala": escala, "cuadros": True, "especial": especial}
+        if mid in CON_KIT:                                   # ya no es la de cajas
+            d["alto"], d["radio"], d["impulso"], d["alcance"] = CON_KIT[mid]
+            d["kit"] = mid
+            del d["escala"], d["cuadros"], d["especial"]
         d.update(stats(nivel, "minijefe"))
         datos.append(d)
     # Monstruos de hielo del Glaciar (diseños de monstruos_hielo.py, modelos y poses de monstruos_hielo_3d.py):

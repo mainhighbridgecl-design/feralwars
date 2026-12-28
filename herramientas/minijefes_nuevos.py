@@ -59,7 +59,7 @@ GLOW = {OJO_AGUILA, OJO_HIENA, OJO_ARMADILLO, OJO_CANGREJO, OJO_PANTERA, LAVA, L
 
 # id, nombre, función, zona, nivel, velocidad, escala en el juego, especial
 NUEVOS = [
-    ("aguila_cumbres", "Águila de las Cumbres", "aguila", "montana", 20, 3.4, 1.7, "picado"),
+    ("aguila_cumbres", "Águila valkiria", "aguila", "montana", 20, 3.4, 1.7, "picado"),
     ("hiena_carronera", "Hiena Carroñera", "hiena", "fort", 19, 3.0, 1.6, "risa"),
     ("armadillo_acorazado", "Armadillo Acorazado", "armadillo", "fort", 20, 2.4, 1.75, "rodar"),
     ("cangrejo_ermitano", "Cangrejo Ermitaño Colosal", "cangrejo", "c_paso_oeste", 26, 2.0, 1.8, "caparazon"),
@@ -848,7 +848,7 @@ def exportar():
     hd = mv.hd()
     hd.GLOW |= GLOW | mj.GLOW
     for mid, nombre, base, *_ in NUEVOS:
-        if mid == "hiena_carronera":                            # ya es otra: carronera_juego.py
+        if mid in ("hiena_carronera", "aguila_cumbres"):        # ya son otras: carronera_juego.py y valkiria_juego.py
             continue
         fn, peludo, piel, pestana = ANIMALES[base]
         rigs = {pose: rig(partes_de(base, pose), peludo, piel, pestana) for pose in CUADROS}
