@@ -4,7 +4,7 @@
   asa       cómo va girado el escudo respecto de la mano que lo lleva (lo calcula escudo(), en golden_retriever_clips.py)
   pta       el escudo deja el brazo y queda clavado en la arena: (cuánto, su centro, hacia dónde mira, hacia dónde queda arriba)
   espL      lo mismo para el bastón o la lanza: (cuánto, lugar del mango, hacia dónde apunta, hacia dónde mira la cara tallada)
-  esco      la escopeta o el rifle: 1 = colgada a la espalda, 0 = en la mano derecha         pis      las pistolas (izquierda, derecha): 1 = en su funda, 0 = en la mano
+  esco      la escopeta o el rifle: 1 = tomada del cañón, parada en la culata, donde los otros llevan el bastón; 0 = empuñada         pis      las pistolas (izquierda, derecha): 1 = en su funda, 0 = en la mano
   pupila    el brillo grande de los ojos: 0,62 = el de siempre, 1 = enternecido o de noche, 0,3 = del susto
   colaF     cuánto de cada forma: en alto (contento), baja (triste), echada (sentado) y al viento (corriendo); lo que falta para 1 es la de siempre
   tela      la capa: (cuánto aire la acompaña, ángulo máximo desde la espalda)               falda    cuánto se infla la falda con el salto
@@ -33,6 +33,7 @@ def formas_cola(n):
         [b, (0, .84, -.40), (.02, .92, -.60), (.05, .99, -.81), (.09, 1.04, -1.02), (.14, 1.06, -1.23), (.20, 1.05, -1.43), (.27, 1.01, -1.62)])]          # al viento
 
 VOL = (40, 0, 60), (20, 0, 30)
+HOLGURA = .080                                                                                                          # con el brazo a lo largo de la tabla, el dorso de la mano pide este espacio
 CUELGAN = ('Bolsa', 'Calabaza', 'Cordones', 'Pato', 'Cuerno')
 def extras(R):
     n9 = R.N_COLA; FO = formas_cola(n9); C0 = _dirs(R.JUNTAS); FA = [f'Faldon{i}' for i in range(6)] + ['FaldonM', *CUELGAN]; EJG = {n: uni(cruz(-Y1, d)) for n, (g, d) in R.GOLA.items()}; GO = dict(R.GOLA); HO = {n: (g, uni(cruz(-Y1, d))) for n, (g, d) in R.HOJAS.items()}
@@ -79,11 +80,11 @@ def extras(R):
         MI = e.ma['I']; a0 = MI['a']; GR = eje_giro(MI['n'], math.radians(v('arma'))); mano_ = GR @ eje_giro(a0, math.radians(v('rueda'))); corre = GR @ a0*v('desliza'); poner('Mandoble', mano_, corre, e=v('tamE')); poner('Escopeta', mano_, corre); k = v('espL'); B0_ = M_(a0, e.filo); Rm, rm = (I3, np.zeros(3)) if v('mundo') > .5 else (R0, r0)
         if k > .001: q = p['espL']; ax = uni(Rm @ uni(q[4:7])); fl = Rm @ np.array(q[7:10], float); fl = fl - ax*np.dot(fl, ax); fl = uni(fl) if np.linalg.norm(fl) > .02 else marco(ax)[0]; e.suelto('Mandoble', mz(pos['Mandoble'], rm + Rm @ np.array(q[1:4], float), k), mezcla_giro(W['Mandoble'], M_(ax, fl) @ B0_.T, k), o, W, pos)
         k = v('esco')
-        if k > .001: x, a, u = e.espalda; T = W['Torso']; arc = 4*k*(1 - k); e.suelto('Escopeta', mz(pos['Escopeta'], pos['Torso'] + T @ (x - P['Torso']), k) + T @ V(-.16*arc, .10*arc, -.05*arc), mezcla_giro(W['Escopeta'], T @ M_(a, u) @ M_(a0, e.mira_).T, k), o, W, pos)
+        if k > .001: ax = W['Mandoble'] @ a0; e.suelto('Escopeta', mz(pos['Escopeta'], pos['Mandoble'] - ax*CANO, k), mezcla_giro(W['Escopeta'], W['Mandoble'], k), o, W, pos)
         for i, l in enumerate('DI'):
             poner('Pistola' + l); k = v('pis', i)
-            if k > .001: x, a = R.FUNDA[l]; a1, u1 = R.ejes_pistola(l); sg = 1 if l == 'D' else -1; m_ = W['Muslo' + l]; B = M_(a, uni(V(-sg*.0, .1, 1))) @ M_(a1, u1).T; e.suelto('Pistola' + l, mz(pos['Pistola' + l], pos['Muslo' + l] + m_ @ (x - P['Muslo' + l]), k), mezcla_giro(W['Pistola' + l], m_ @ B, k), o, W, pos)
-        G, S, U, N, c0 = e.puerta; w_ = np.asarray(p['asa'], float); L = float(np.linalg.norm(w_)); poner('Escudo', eje_giro(w_/L, L) if L > 1e-6 else I3); k = v('pta')
+            if k > .001: x, a = R.FUNDA[l]; a1, u1 = R.ejes_pistola(l); sg = 1 if l == 'D' else -1; m_ = W['Muslo' + l]; B = M_(a, V(0, 0, -1)) @ M_(a1, u1).T; e.suelto('Pistola' + l, mz(pos['Pistola' + l], pos['Muslo' + l] + m_ @ (x - P['Muslo' + l]), k), mezcla_giro(W['Pistola' + l], m_ @ B, k), o, W, pos)
+        G, S, U, N, c0 = e.puerta; w_ = np.asarray(p['asa'], float); L = float(np.linalg.norm(w_)); Re = eje_giro(w_/L, L) if L > 1e-6 else I3; poner('Escudo', Re, (Re @ N)*HOLGURA*(1 - float(np.dot(Re @ N, e.ma['D']['d']))**2)); k = v('pta')
         if k > .001: q = p['pta']; N1 = uni(Rm @ uni(q[4:7])); U1_ = Rm @ np.array(q[7:10], float); U1_ = uni(U1_ - N1*np.dot(U1_, N1)); D1 = np.stack([cruz(U1_, N1), U1_, N1], 1) @ np.stack([S, U, N], 1).T; e.suelto('Escudo', mz(pos['Escudo'], rm + Rm @ np.array(q[1:4], float) + D1 @ (G - c0), k), mezcla_giro(W['Escudo'], D1, k), o, W, pos)
         # ---- las alas de legendario
         a_, b_ = p['ala']
@@ -131,10 +132,10 @@ class Bandera:
             if co < math.cos(lim): w = u*math.cos(lim) + uni(w - u*co)*math.sin(lim)
             q = x + w*L; s.q[i] = [q, ve, qt.copy()]; Wn = lleva(u, w) @ R_ @ Wc; W[n], pos[n] = Wn, x; o[n] = dict(r=Wc.T @ Wn)
 
-ESPALDA = (V(-.300, 1.030, -.520), uni(V(-.30, .95, .02)), V(-.15, 0, -1))                                               # la escopeta colgada: dónde queda el puño, hacia dónde apunta el cañón y para dónde la mira
+CANO = .425                                                                                                             # de la empuñadura a donde la toma cuando la usa de bastón: así la culata llega justo al suelo
 def esqueleto(m, R):
     bipedo.G_ = 9.8/R.ESCALA; bo = R.PLANTA - R.TOBILLO; G, a, f, n = R._ejes_arma(); e = Bipedo(m, R.NOMBRE, R.EJES_MANO, R.EJE_OJO, eje_arma=a, arma=None, centro=(0, .85, 0), planta=(0, bo[1], bo[2]), parpado=60, extras=extras(R), rodillas=.24, lado='I', codos=15.0)
-    e.filo = f; e.agarre = {'I': G - e.P['ManoI']}; e.agarre['D'] = e.agarre['I']*V(-1, 1, 1); e.R = R; e.tic = 0.0; e.dura = 6.0; e.puerta = R._ejes_escudo(); e.mira_ = R._mira_e(); x, b, u = ESPALDA; e.espalda = (x, b, uni(u - b*np.dot(u, b))); return e
+    e.filo = f; e.agarre = {'I': G - e.P['ManoI']}; e.agarre['D'] = e.agarre['I']*V(-1, 1, 1); e.R = R; e.tic = 0.0; e.dura = 6.0; e.puerta = R._ejes_escudo(); return e
 
 def inercia(m, e, R):
     P = e.P; pu = lambda n: m.puntas[n] if hasattr(m, 'puntas') and n in m.puntas else punta(m, P, n); N1, N2 = [], []; hay = lambda n: n in P

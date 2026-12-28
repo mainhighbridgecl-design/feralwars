@@ -7,7 +7,7 @@ from golden_retriever import *
 from golden_retriever_copias import GV
 viste, en_ranura = GV.viste, VI.en_ranura
 AMA = c_('#f3d9ff', '#cf8bff', '#9a4df0', '#5b1fae'); O0, O1, O2 = c_('#fff6c8', '#ffd45e', '#e59a2c')
-EFECTOS = GV.EFECTOS + ('BotonG', 'LlaveG', 'Mariposa', 'MalaD', 'MalaI', 'Salpica', 'Flor', 'Brote', 'HuellaL', 'HojaF', 'Onda', 'PatoG')
+EFECTOS = GV.EFECTOS + ('BotonG', 'LlaveG', 'Mariposa', 'MalaD', 'MalaI', 'Salpica', 'Flor', 'Brote', 'HuellaL', 'HojaF', 'Onda', 'Cresta', 'PatoG')
 
 def cristal(m, p, d, L, r, az):
     """Prisma de seis caras con punta: cada cara con su tono, para que se lea como cristal."""
@@ -71,7 +71,7 @@ def efectos(m):
     GV.MC = types.SimpleNamespace(NOMBRE=NOMBRE, ovillo_suelto=GATO.ovillo_suelto); GV.efectos(m)
     for n in [n for n in m.orden if n.startswith('Hebra')]: del m.piezas[n]; m.orden.remove(n)
     e = lambda n: m.pieza(n, (0, 0, 0), NOMBRE, .002); W = V(1, 1, 1)
-    e('BotonG'); disco(m, V(0, 0, 0), Z, .095, .026, RO.W1, 'Piel', n=18, col_canto=RO.W2); aro(m, V(0, 0, .010), Z, .074, .010, RO.W0, 'Piel', n=18, n2=5); [m.gema(V(x, y, .012), Z, .0165, .006, RO.W3, 'Piel', n=7) for x in (-.026, .026) for y in (-.026, .026)]; [m.tubo([V(-.026, y, .018), V(.026, -y, .018)], [.0075]*2, RO.K0, 'Tela', n=5) for y in (.026, -.026)]
+    e('BotonG'); B_ = c_('#e8573f', '#ff8a66', '#a8321f', '#5a1c14'); disco(m, V(0, 0, 0), Z, .095, .026, B_[0], 'Piel', n=18, col_canto=B_[2]); aro(m, V(0, 0, .026), Z, .076, .011, B_[1], 'Piel', n=18, n2=5); [m.gema(V(x, y, .0265), Z, .0165, .004, B_[3], 'Piel', n=7) for x in (-.026, .026) for y in (-.026, .026)]; [m.tubo([V(-.026, y, .031), V(.026, -y, .031)], [.0065]*2, RO.K0, 'Tela', n=5) for y in (.026, -.026)]
     e('LlaveG'); aro(m, V(0, .072, 0), Z, .046, .0135, O1, n=16, n2=6); m.tubo([V(0, .028, 0), V(0, -.120, 0)], [.0135]*2, O1, 'Metal', n=7); [m.caja(V(.026, y, 0), X, Y, Z, (.022, .010, .009), O2, 'Metal', b=.25) for y in (-.112, -.082)]; m.gema(V(0, .072, 0), Z, .018, .010, RO.R1, 'Piel', n=8)
     e('PatoG'); RO.pato(m, V(0, 0, 0), Z, X, 1.0)
     e('Mariposa'); m.loft([ovalo(V(0, 0, z), X, Y, r, r, n=7, fase=.5) for z, r in ((-.055, .003), (-.030, .009), (.005, .011), (.022, .013), (.040, .010), (.050, .004))], c_('#4a2a5c')[0], 'Pelo', jit=.05); [m.tubo([V(sg*.004, .006, .046), V(sg*.014, .026, .066), V(sg*.022, .034, .074)], [.0022, .0018, .0026], c_('#4a2a5c')[0], 'Pelo', n=4) for sg in (1, -1)]
@@ -91,4 +91,7 @@ def efectos(m):
     for i in range(6):
         e(f'HuellaL{i}'); [m.gema(V(x, 0, z), Y, r, .006, W, 'Brote', n=9, h2=.002, aplana=1.0) for x, z, r in ((0, -.030, .048), (-.062, .030, .022), (-.022, .062, .024), (.022, .062, .024), (.062, .030, .022))]
     for i in range(6): e(f'HojaF{i}'); RO.hoja(m, V(0, -.055, 0), Y, Z, .110, .036, *c_(*(('#4b8f3c', '#a6e070'), ('#c9722a', '#ffc46b'), ('#7da53c', '#e2ee8a'))[i % 3]), dobla=.15)
+    for i in range(3):                                                                                                  # una ola chica, con su espuma
+        e(f'Cresta{i}'); A_ = lambda t, r: V(math.sin(t)*r, math.cos(t)*r - .10, 0); ts = np.linspace(-.86, .86, 9); m.tubo([A_(t, .150) + V(0, 0, -.012) for t in ts], [.004, .017, .028, .035, .038, .035, .028, .017, .004], W, 'Agua', n=6, jit=0); m.tubo([A_(t, .176) + V(0, 0, .010) for t in ts], [.003, .009, .014, .017, .019, .017, .014, .009, .003], c_('#ffffff')[0], 'Brote', n=5, jit=0)
+        for t, r in ((-.62, .013), (-.34, .017), (-.02, .020), (.30, .016), (.60, .013)): bola(m, A_(t, .196 + .010*math.sin(9*t)) + V(0, 0, .024), (r, r, r), c_('#ffffff')[0], 'Brote', n=6, jit=0)
     for i in range(3): e(f'Onda{i}'); m.tubo([V(math.sin(t)*.16, math.cos(t)*.16 - .10, 0) for t in np.linspace(-.80, .80, 9)], [.004, .010, .015, .018, .019, .018, .015, .010, .004], W, 'OroLuz', n=5, jit=0)

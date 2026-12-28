@@ -324,7 +324,7 @@ def guardian_vivo(m):
 # ------------------------------------------------------------------------------ Rastreador
 MIRA_E = (-.62, .78)                                            # hacia dónde queda la mira de la escopeta en la mano: (en contra de los dedos, hacia el dorso)
 def _mira_e(): G_, a, f, n = _ejes_arma(); return uni(f*MIRA_E[0] + n*MIRA_E[1])
-FUNDA = {l: (V(sg*.392, .600, -.105), uni(V(sg*.10, -1, .10))) for l, sg in (('D', 1), ('I', -1))}                       # la funda de cada pistola en el muslo: dónde queda el puño y hacia dónde apunta
+FUNDA = {l: (V(sg*.414, .590, .085), uni(V(-sg*.015, -1, -.03))) for l, sg in (('D', 1), ('I', -1))}                       # la funda de cada pistola en el muslo: dónde queda el puño y hacia dónde apunta
 def rastreador_vivo(m):
     r = lambda q: q + '_rastreador'; E = Quieto(m); T0 = ((0, 0, 0), 'Torso')
     with taller(m, {'Tunica': T0, 'MangaD': T0, 'MangaI': T0, 'Chaleco': T0, 'Bandolera': T0, 'Panuelo': T0, 'Mochila': ((0, 1.150, -.280), 'Torso')}):

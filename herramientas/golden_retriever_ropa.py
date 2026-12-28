@@ -485,6 +485,7 @@ def funda(m, Q, u, sg):
     u = uni(u); fu = uni(V(sg, 0, -.12)); fu = uni(fu - u*np.dot(fu, u)); s = np.cross(u, fu); q = lambda x, y, z=0.0: np.asarray(Q, float) + u*x + fu*y + s*z; b = .112                                                              # el cañón va corrido hacia adelante del puño
     c = Q + s*0; m.loft([ovalo(q(x, 0, z_), s, fu, a, h, n=12, p=2.6, fase=.5) for x, a, h, z_ in ((.020, .074, .046, sg*-.085), (.032, .080, .052, sg*-.085), (.130, .070, .050, sg*-.100), (.250, .056, .046, sg*-.112), (.345, .044, .040, sg*-.116), (.352, .036, .032, sg*-.116))], lambda uu, kk, cc, n: L1 if uu < .12 else mz(L3, L1, min(1, max(0, .46 + .45*n[1] + .2*np.dot(n, fu)))), 'Cuero', jit=.05)
     f = superficie(lambda x, y: q(.150 + y, .050, sg*-.102 + x), lambda x, y: q(.15 + y, 0, sg*-.1 + x)); huella(m, f, 0, 0, -.034, O1, alto=.006)
+    ce = lambda y: V(sg*.200, y, .024); m.loft([ovalo(ce(y), V(1, 0, 0), V(0, 0, 1), .186 + k_, .190 + k_, n=14, p=2.3) for y, k_ in ((.452, .000), (.450, .014), (.402, .010), (.400, -.004))], lambda uu, kk, cc, n: L2 if .2 < uu < .8 else L3, 'Cuero', (False, False), jit=.04); m.caja(ce(.426) + V(-sg*.030, 0, .204), V(1, 0, 0), V(0, 1, 0), V(0, 0, 1), (.034, .032, .010), O1, 'Metal', b=.3)      # la correa que la amarra a la pierna
 
 
 # ============================================================================== en qué va cada clase

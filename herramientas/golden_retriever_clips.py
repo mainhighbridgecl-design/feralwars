@@ -29,6 +29,7 @@ def escudo(c, N, U=(0, 1, 0), d=None, polo=(1.0, -.15, -.45), w='R'):
     """La tabla en el brazo izquierdo: su centro en c, mirando hacia N, con lo alto hacia U. La mano toma el asa del medio con el pulgar hacia arriba; d, si hace falta torcerla."""
     e = E_['e']; G0, S0, U0, N0, c0 = e.puerta; N = uni(np.array(N, float)); U = np.array(U, float); U = uni(U - N*np.dot(U, N)); S = cruz(U, N); D = np.stack([S, U, N], 1); Q = np.array(c, float) + D @ e.R.ASA
     d = uni(np.array(d, float)) if d is not None else -S; n = d*np.dot(N, d) - N; n = uni(n) if np.linalg.norm(n) > .18 else uni(d*np.dot(U, d) - U); a = cruz(n, d); RM = M_(a, cruz(d, a)) @ e.ma['D']['M'].T
+    Q = Q - N*H.HOLGURA*(1 - float(np.dot(d, N))**2)                                                                    # el dorso de la mano no atraviesa las tablas (golden_retriever_huesos.py)
     return dict(manoD=mano(Q - RM @ e.agarre['D'], a, d, 1.0, w, polo), asa=_log(RM.T @ D @ np.stack([S0, U0, N0], 1).T))
 def plantada(c, N, U=(0, 1, 0), k=1): return (k, *c, *N, *U)                                                            # el escudo clavado en el suelo, con el centro en c
 def en_escudo(P, x, y, z=0.0):
