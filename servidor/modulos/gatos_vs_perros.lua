@@ -17,7 +17,7 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   los otros en "personajes"/"ranuras" {activa = 1..3, otras = {["2"] = personaje, ...}}. Cada personaje tiene su
   "nombre" (3 a 16 letras, números o _; único: "nombres_personaje"/<nombre en minúsculas> del sistema). Los de antes
   sin nombre usan el usuario de la cuenta.
-- RPC "personajes_lista"   -> {activa, ranuras = [{nombre, bando, raza, sexo, ojos, boca, tonos, nivel} o {} vacía] x3}
+- RPC "personajes_lista"   -> {activa, ranuras = [{nombre, bando, raza, clase, sexo, ojos, boca, tonos, nivel} o {} vacía] x3}
 - RPC "personaje_elegir"   {ranura} -> lo deja como activo (el que estaba pasa a su ranura)
 - RPC "personaje_borrar"   {ranura, nombre} -> lo borra para siempre (hay que escribir su nombre para confirmar)
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
@@ -41,7 +41,7 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                          OP_GOLPE_RESULTADO {n, danio}            lo que le quitó de verdad el golpe n que recibió
                          OP_CURA {c}                              se curó c (habilidad, poción, robo de vida...)
                          OP_CUBRIR {a, d}                         lo cubre el Pastor a: le pasa d de un golpe de monstruo
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, sexo, ojos, boca, x, y, z, a, m, vida, vm, ko, eq, g, gd, mo, vu, iv, as}]
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, clase, sexo, ojos, boca, x, y, z, a, m, vida, vm, ko, eq, g, gd, mo, vu, iv, as}]
                          cada tick (vm = su vida máxima; as = lleva Aura serena: +8% defensa a sus aliados cerca)
                          (g sube con cada ataque básico: los demás animan el golpe)
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
@@ -77,7 +77,7 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   vez cada 3 min), Hijo del Nilo (cura al derrotar), Raíces y Corriente (en el apoyo).
   Progreso: el servidor manda en nivel y experiencia (la del PvP la da él: 40 x nivel del derrotado). Del cliente
   solo acepta la experiencia del muñeco de práctica (hasta nivel 3) y el gasto de puntos, que valida: nivel 1..15,
-  puntos que cuadren con el nivel, habilidades de su raza con su nivel y la anterior de la rama, slots válidos.
+  puntos que cuadren con el nivel, habilidades de su clase con su nivel y la anterior de la rama, slots válidos.
   Experiencia de monstruos (los monstruos aún son del cliente): OP_EXP_MONSTRUO {monstruo} por cada derrota; el
   servidor usa la exp de monstruos.json, revisa que el monstruo sea de la zona donde está el jugador y que no pase
   de MAX_DERROTAS_MINUTO por minuto, y la suma él mismo.
@@ -85,7 +85,9 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   el oro (P.soltar_botin, mismas reglas de forja.json que tenía el cliente) y lo manda en P.OP_BOTIN; el cliente ya
   no puede traer en OP_PROGRESO más cosas de la bolsa ni cartas que las que tenía aquí (P.bolsa_ok), y las barras
   de carta son las del servidor.
-  Equipo e inventario van dentro del progreso: objetos que existan, de su raza y nivel (equipo), máx 40 (inventario).
+  Equipo e inventario van dentro del progreso: objetos que existan, de su clase y nivel (equipo), máx 40 (inventario).
+  Clase (juego/datos/clases.json): cada raza elige una de 3, una sola vez, con P.OP_CLASE; hasta entonces es la de siempre de su raza. Los stats, el
+  crítico y la pasiva de raza son de la raza; las habilidades, el arma, la ropa y el stat de poder, de la clase (P.casa).
   Bolsa (materiales, usables y cartas de forja.json, apilados {id: cantidad}): que existan y de 1 a pila_max.
   Monturas (forja.json "monturas", las mismas para todos): las creadas, que existan; la elegida, una de ellas. En
   OP_MOVER "mo" solo vale una montura creada y con su nivel.
@@ -490,6 +492,26 @@ local function raza_corta(raza)
   return (string.gsub(string.gsub(raza or "", "^gato_", ""), "^perro_", ""))
 end
 
+-- Las clases (juego/datos/clases.json; juego3d/progresion/clases.gd en el cliente): P.CLASES.razas[raza corta] = las 3 que puede elegir, la suya
+-- primero; P.CLASES.clases[id].casa = la raza que nació con ella, el nombre con que se busca todo lo de la clase (habilidades, arma, ropa, stat).
+-- progreso.clase = la que eligió o está probando (nil = la de siempre de su raza); jurada = ya la eligió, para siempre; propio = lo suyo mientras
+-- prueba una con el arma prestada. Las tres las pone el servidor (P.clase): lo que mande el cliente no cuenta.
+P.CLASES = leer_json("datos/clases.json")
+P.CLASES.razas, P.CLASES.clases = P.CLASES.razas or {}, P.CLASES.clases or {}
+
+function P.casa(pr)
+  local c = P.CLASES.clases[pr.clase or ""]
+  return c and c.casa or pr.raza
+end
+
+-- ¿Es una de las 3 de su raza? La devuelve, o nil.
+function P.clase_valida(raza, id)
+  for _, c in ipairs(P.CLASES.razas[raza_corta(raza)] or {}) do
+    if c == id then return id end
+  end
+  return nil
+end
+
 local function exp_para_nivel(n)
   if n >= NIVEL_MAX then
     return 0
@@ -524,9 +546,14 @@ local function validar_progreso(pr, raza, base)
   if type(pr) ~= "table" then
     return nil, "progreso inválido"
   end
-  local lista = HABILIDADES[raza_corta(raza)]
+  local rc, clase = raza_corta(raza), P.clase_valida(raza, base.clase)
+  local casa = P.casa({ raza = rc, clase = clase })
+  local lista = HABILIDADES[casa]
   if not lista then
     return nil, "raza sin habilidades"
+  end
+  if (pr.clase or "") ~= (clase or "") then
+    return nil, "la clase no es la suya"
   end
   local nivel, exp = base.nivel, base.exp
   local extra = 0                            -- niveles que el cliente aún no había contado (llegó un KO en camino)
@@ -622,7 +649,7 @@ local function validar_progreso(pr, raza, base)
   for id, r in pairs(type(pr.rangos) == "table" and pr.rangos or {}) do
     local h = lista[id]
     if not h then
-      return nil, "habilidad que no es de la raza: " .. tostring(id)
+      return nil, "habilidad que no es de su clase: " .. tostring(id)
     end
     if not entero(r, 1, RANGO_MAX) then
       return nil, "rango inválido: " .. id
@@ -683,12 +710,11 @@ local function validar_progreso(pr, raza, base)
   if not activas then
     return nil, "slots inválidos"
   end
-  -- equipo {slot: id}: que exista, en su slot, de la raza y con nivel suficiente; inventario: que exista, máx 40
+  -- equipo {slot: id}: que exista, en su slot, de su clase y con nivel suficiente; inventario: que exista, máx 40
   local equipo, inventario = {}, {}
-  local rc = raza_corta(raza)
   for slot, id in pairs(type(pr.equipo) == "table" and pr.equipo or {}) do
     local o = pieza_valida(id)
-    if not o or o.slot ~= slot or not o.razas[rc] or o.nivel > nivel then
+    if not o or o.slot ~= slot or not o.razas[casa] or o.nivel > nivel then
       return nil, "equipo no válido: " .. tostring(id)
     end
     equipo[slot] = id
@@ -735,7 +761,8 @@ local function validar_progreso(pr, raza, base)
   end
   return { nivel = nivel, exp = exp, puntos_stat = puntos_stat, puntos_habilidad = puntos_habilidad,
            stats = st, rangos = rangos, activas = activas, pasivas = pasivas, equipo = equipo, inventario = inventario,
-           bolsa = bolsa, monturas = monturas, montura = montura, barras = barras, raza = rc }
+           bolsa = bolsa, monturas = monturas, montura = montura, barras = barras, raza = rc,
+           clase = clase, jurada = clase and base.jurada or nil, propio = clase and base.propio or nil }
 end
 
 -- Suma experiencia en el servidor (sube niveles y da los puntos). Devuelve los niveles subidos.
@@ -793,7 +820,13 @@ function P.rescatar_progreso(pr, raza)
   local exp = math.floor(tonumber(pr.exp) or 0)
   exp = math.max(0, math.min(exp, math.max(0, exp_para_nivel(nivel) - 1)))
   pr.nivel, pr.exp = nivel, exp
-  local rc = raza_corta(raza)
+  -- su clase: la que eligió, si sigue siendo una de las 3 de su raza
+  if pr.clase and not P.clase_valida(raza, pr.clase) then
+    table.insert(quitado, "clase " .. tostring(pr.clase))
+    if type(pr.propio) == "table" then pr.equipo = pr.propio.equipo end      -- la que se fue era prestada: su equipo es el suyo
+    pr.clase, pr.jurada, pr.propio = nil, nil, nil
+  end
+  local casa = P.casa({ raza = raza_corta(raza), clase = pr.clase })
   -- inventario: piezas que existan (sin las cartas que ya no valgan), hasta INVENTARIO_MAX
   local inv = {}
   for _, id in ipairs(type(pr.inventario) == "table" and pr.inventario or {}) do
@@ -811,7 +844,7 @@ function P.rescatar_progreso(pr, raza)
     local pieza = P.pieza_rescatada(id)
     local o = pieza and OBJETOS[(partir_pieza(pieza))]
     if pieza and pieza ~= id then table.insert(quitado, "cartas de " .. tostring(id)) end
-    if o and o.slot == slot and o.razas[rc] and o.nivel <= nivel then
+    if o and o.slot == slot and o.razas[casa] and o.nivel <= nivel then
       eq[slot] = pieza
     elseif o and #inv < INVENTARIO_MAX then
       table.insert(inv, pieza)
@@ -845,7 +878,7 @@ function P.rescatar_progreso(pr, raza)
   end
   pr.monturas = monturas
   if type(pr.montura) ~= "string" or not ya[pr.montura] then pr.montura = "" end
-  local base = { nivel = nivel, exp = exp, monturas_previas = monturas }
+  local base = { nivel = nivel, exp = exp, monturas_previas = monturas, clase = pr.clase, jurada = pr.jurada, propio = pr.propio }
   local limpio = validar_progreso(P.copia(pr), raza, base)
   if limpio then return limpio, quitado end
   -- los puntos no cuadran: se devuelven todos (stats y árbol) y se vacían los slots
@@ -861,6 +894,7 @@ function P.rescatar_progreso(pr, raza)
   local nuevo = progreso_nuevo(raza)
   nuevo.nivel, nuevo.exp, nuevo.puntos_stat, nuevo.puntos_habilidad = nivel, exp, P.puntos_de(nivel), nivel
   nuevo.bolsa, nuevo.inventario, nuevo.monturas = bolsa, inv, monturas
+  nuevo.clase, nuevo.jurada = pr.clase, pr.jurada
   table.insert(quitado, "equipo puesto")
   return nuevo, quitado
 end
@@ -874,7 +908,8 @@ local function progreso_guardado(p, user_id)
   end
   local motivo = "nivel no válido: " .. tostring(p.progreso.nivel)
   if entero(p.progreso.nivel, 1, NIVEL_MAX) then
-    local base = { nivel = p.progreso.nivel, exp = tonumber(p.progreso.exp) or 0, monturas_previas = p.progreso.monturas }
+    local base = { nivel = p.progreso.nivel, exp = tonumber(p.progreso.exp) or 0, monturas_previas = p.progreso.monturas,
+                   clase = p.progreso.clase, jurada = p.progreso.jurada, propio = p.progreso.propio }
     local ok, limpio, m = pcall(validar_progreso, P.copia(p.progreso), p.raza, base)
     if ok and limpio then
       return limpio
@@ -1064,7 +1099,8 @@ local function resumen(p, user_id)
   if not p then return {} end
   local nivel = (type(p.progreso) == "table" and tonumber(p.progreso.nivel)) or tonumber(p.nivel) or 1
   return { nombre = nombre_de(p, user_id), bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo),
-           ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), tonos = P.tonos(p.tonos), nivel = nivel }
+           ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), tonos = P.tonos(p.tonos), nivel = nivel,
+           clase = type(p.progreso) == "table" and p.progreso.clase or nil }
 end
 
 -- Las RPC van en una tabla y no como locales sueltos: Lua permite 200 locales en el bloque principal y este
@@ -1244,13 +1280,13 @@ end
 
 -- El ajuste de su clase como multiplicador (Progresion.ajuste_clase del juego): "danio", lo que hace; "recibe", lo que le quitan.
 function P.ajuste(pr, que)
-  return 1 + ((P.EQUILIBRIO[P.CLASE_DE[pr.raza] or ""] or {})[que] or 0) / 100
+  return 1 + ((P.EQUILIBRIO[P.CLASE_DE[P.casa(pr)] or ""] or {})[que] or 0) / 100
 end
 
 -- Poder de las habilidades, sin el ajuste de su clase (poder_de lo trae): sale del stat de la clase (Fuerza cuerpo a cuerpo, Destreza tiro,
 -- Inteligencia magia).
 function P.poder_base(pr)
-  return math.floor((40 + P.aporte(pr, P.STAT_PODER[pr.raza] or "inteligencia", "poder") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
+  return math.floor((40 + P.aporte(pr, P.STAT_PODER[P.casa(pr)] or "inteligencia", "poder") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
 end
 
 local function poder_de(pr)
@@ -1261,7 +1297,7 @@ end
 -- diga la tabla. Cuenta la mayor de las dos porque sin arma también ellas pegan zarpazos.
 local function golpe_de(pr)
   local n = stat_golpe(pr)
-  if P.GOLPE_DE[pr.raza] then n = math.max(n, P.poder_base(pr) * P.GOLPE.parte_poder / 100) end
+  if P.GOLPE_DE[P.casa(pr)] then n = math.max(n, P.poder_base(pr) * P.GOLPE.parte_poder / 100) end
   return n
 end
 
@@ -1275,7 +1311,7 @@ local function enfriamiento_golpe(pr)
   local entre = math.max(0.05, 1 - (P.R.aspd_agilidad * stat(pr, "agilidad") + P.R.aspd_destreza * stat(pr, "destreza")) / 100)
     * (1 - math.min(P.R.aspd_equipo_tope, P.R.aspd_equipo * P.stat_equipo(pr, "agilidad")) / 100)
   local va = math.min(50 / (200 - P.R.aspd_tope), (1 + pct_cartas(pr, "vel_ataque") / 100) / entre)
-  if P.GOLPE_DE[pr.raza] and (pr.equipo or {}).arma then va = va / P.GOLPE.cadencia end      -- bastón, tótem y báculo: más lentos
+  if P.GOLPE_DE[P.casa(pr)] and (pr.equipo or {}).arma then va = va / P.GOLPE.cadencia end      -- bastón, tótem y báculo: más lentos
   return math.max(1, math.floor(TICKS / va * 0.6))
 end
 
@@ -1606,7 +1642,7 @@ end
 
 -- Pelaje sagrado, la pasiva fija del Clérigo: sus curaciones, a él y a sus aliados, son 10% más fuertes.
 function P.mult_cura(j)
-  return P.CLASE_DE[j.progreso.raza] == "Clérigo" and 1.1 or 1
+  return P.CLASE_DE[P.casa(j.progreso)] == "Clérigo" and 1.1 or 1
 end
 
 -- Lo que cura una habilidad (sin el margen de dar_cura): para "top curación" en los jefes.
@@ -1631,7 +1667,7 @@ end
 function P.reiniciar_al_matar(state, j, id)
   if not j or not j.cd then return end
   if id then
-    local lista = HABILIDADES[raza_corta(j.raza)]
+    local lista = HABILIDADES[P.casa(j.progreso)]
     local h = lista and lista[id]
     if h and h.mec and h.mec.reinicia_al_matar then j.cd[id] = nil end
     return
@@ -1723,7 +1759,7 @@ function P.entrante(dispatcher, state, id_yo, otro, danio, info)
   otro.pendientes = otro.pendientes or {}
   local atacante = state.jugadores[id_yo]
   -- habilidades de las clases de Fuerza y Destreza: las frena la defensa, como un golpe; las de magia, la defensa mágica
-  local df = info.fisico or (atacante and atacante.progreso and (P.STAT_PODER[atacante.progreso.raza] or "inteligencia") ~= "inteligencia") or nil
+  local df = info.fisico or (atacante and atacante.progreso and (P.STAT_PODER[P.casa(atacante.progreso)] or "inteligencia") ~= "inteligencia") or nil
   otro.pendientes[n] = { atacante = id_yo, danio = danio, habilidad = info.habilidad, fisico = df,
                          ignora = info.ignora, ejecuta = info.ejecuta, hasta = state.tick + P.ESPERA_RESULTADO }
   -- Peso pesado (Mastín): sus golpes no se esquivan
@@ -1814,7 +1850,7 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
   local s = math.max(0, math.min(tonumber(datos.s) or 0, 10))
   if datos.b then
     local tope
-    for _, e in pairs(P.GOLPE_DE[raza_corta(yo.raza)] or {}) do
+    for _, e in pairs(P.GOLPE_DE[P.casa(yo.progreso)] or {}) do
       if e.estado == tipo then tope = math.max(tope or 0, e.s or 0) end
     end
     if not tope or not (yo.progreso.equipo or {}).arma or (otro.sin_golpe or 0) > state.tick then return end
@@ -1864,7 +1900,7 @@ end
 -- Lanzamiento: valida y avisa a los demás para que vean el efecto. Lo propio (curas, escudos, mejoras) lo hace el
 -- cliente igual que contra monstruos; acá solo se le permite la cura que informe y se lleva el "sin KO".
 local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
-  local lista = HABILIDADES[raza_corta(yo.raza)]
+  local lista = HABILIDADES[P.casa(yo.progreso)]
   local h = lista and lista[datos.id]
   if not h or h.tipo ~= "activa" or not h.mec or not yo.progreso.rangos[datos.id] then
     return
@@ -1969,7 +2005,7 @@ end
 function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
   local otro = state.jugadores[datos.objetivo]
   if not otro or otro.ko > 0 or otro.bando == yo.bando or not otro.x then return end
-  local rc = raza_corta(yo.raza)
+  local rc = P.casa(yo.progreso)
   local alcance = ALCANCE_RAZA[rc] or ALCANCE
   local ma = yo.ma or ""
   if rc == "beagle" then alcance = P.ALCANCE_BEAGLE[ma] or alcance end
@@ -2218,7 +2254,7 @@ local function bg_cristal(dispatcher, state, yo, datos)
   local bando = datos.bando
   if bando == yo.bando or not bg.cristales[bando] or yo.enfriamiento > 0 then return end
   local c = BG.modos.cristal.cristales[bando]
-  local alcance = math.max(BG.modos.cristal.alcance or 3.5, (ALCANCE_RAZA[raza_corta(yo.raza)] or 0))
+  local alcance = math.max(BG.modos.cristal.alcance or 3.5, (ALCANCE_RAZA[P.casa(yo.progreso)] or 0))
   if d2(yo.x, yo.z, c.x, c.z) > alcance * alcance then return end
   yo.enfriamiento = enfriamiento_golpe(yo.progreso)
   bg.cristales[bando] = math.max(0, bg.cristales[bando] - math.random(P.DANIO_MIN, P.DANIO_MAX))
@@ -2351,7 +2387,7 @@ local function comprar(dispatcher, state, id_yo, yo, id)
   local o = OBJETOS[id]
   local pr = yo.progreso
   if o then
-    if not o.razas[raza_corta(yo.raza)] or #pr.inventario >= INVENTARIO_MAX then return end
+    if not o.razas[P.casa(pr)] or #pr.inventario >= INVENTARIO_MAX then return end
     table.insert(pr.inventario, id)
   elseif COSAS[id] then
     pr.bolsa = type(pr.bolsa) == "table" and pr.bolsa or {}
@@ -2419,7 +2455,7 @@ end
 -- puntos libres. El cliente pide (OP_REINICIAR_STATS) y recibe el progreso nuevo con motivo "reinicio" y su oro.
 local function reiniciar_stats(dispatcher, j)
   local pr = j.progreso
-  if type(pr) ~= "table" or type(pr.stats) ~= "table" then return end
+  if type(pr) ~= "table" or type(pr.stats) ~= "table" or pr.propio then return end      -- los puntos prestados no se reinician
   local puestos = 0
   for _, s in ipairs(STATS) do puestos = puestos + (tonumber(pr.stats[s]) or 0) end
   if puestos <= 0 then return end
@@ -2477,7 +2513,7 @@ end
 -- dice (d.pieza): devuelve la pieza y una función para dejar otra en su lugar.
 function P.pieza_en(pr, d)
   if type(d.pieza) ~= "string" then return nil end
-  if d.de == "equipo" and type(d.clave) == "string" and type(pr.equipo) == "table" then
+  if d.de == "equipo" and type(d.clave) == "string" and type(pr.equipo) == "table" and not pr.propio then      -- lo prestado no se refina
     if pr.equipo[d.clave] ~= d.pieza then return nil end
     return d.pieza, function(nueva) pr.equipo[d.clave] = nueva end
   elseif d.de == "inventario" and type(d.clave) == "number" and type(pr.inventario) == "table" then
@@ -2597,6 +2633,148 @@ function P.premio_mision(dispatcher, id_yo, j, d)
   if exp > 0 then sumar_exp(pr, exp) end
   P.progreso_cambiado(dispatcher, j, "mision", -oro)
   guardar_personajes({ { user_id = id_yo, value = valor_guardable(j) } })
+end
+
+-- Elegir clase (juego/datos/clases.json; la quest «El arma que te elige»). Las mismas reglas que Progresion.prestar / devolver / jurar del cliente.
+-- El cliente pide P.OP_CLASE {op, id}: "prestar" (probar una de las 3 de su raza con un arma prestada: puntos, habilidades y equipo listos),
+-- "devolver" (vuelve a lo suyo) y "jurar" (la elige, una sola vez y para siempre). Vuelve OP_PROGRESO_SERVIDOR "clase", o un aviso si no se puede.
+P.OP_CLASE = 54
+
+-- El personaje prestado: los puntos de ese nivel ya repartidos, sus habilidades y un arma y ropa normales de la clase (Clases.prestado del cliente).
+function P.prestado(id, nivel)
+  local casa = P.CLASES.clases[id].casa
+  local total, tope = P.puntos_de(nivel), P.R.tope - P.R.base
+  local st, libres = {}, total
+  for _, s in ipairs(STATS) do st[s] = 0 end
+  local function poner(s, n)
+    n = math.min(tope - st[s], n)
+    st[s] = st[s] + n
+    libres = libres - n
+  end
+  local q = P.CLASES.prestado
+  poner(P.STAT_PODER[casa] or "fuerza", math.floor(total * q.reparto.poder))
+  poner("vitalidad", math.floor(total * q.reparto.vitalidad))
+  poner("agilidad", math.floor(total * q.reparto.agilidad))
+  for _, s in ipairs({ "vitalidad", "destreza", "suerte", "agilidad" }) do poner(s, libres) end      -- lo que sobra del redondeo o del tope
+  local rangos, faltan, vistas = {}, nivel, {}
+  for _, paso in ipairs(q.orden[id]) do
+    local h, n = paso[1], math.min(faltan, paso[2])
+    if n > 0 then
+      if not rangos[h] and HABILIDADES[casa][h].tipo == "activa" then table.insert(vistas, h) end
+      rangos[h] = (rangos[h] or 0) + n
+      faltan = faltan - n
+    end
+  end
+  -- los 4 botones: las 3 primeras activas que aprende y la última
+  local activas = { vistas[1] or "", vistas[2] or "", vistas[3] or "", vistas[4] and vistas[#vistas] or "" }
+  local equipo = {}
+  for _, o in ipairs(FORJA.piezas or {}) do                  -- la normal más alta que puede usar en cada slot
+    local x = OBJETOS[o.id]
+    if x.rareza == "normal" and x.nivel <= nivel and x.razas[casa]
+        and x.nivel > (equipo[x.slot] and OBJETOS[equipo[x.slot]].nivel or 0) then
+      equipo[x.slot] = o.id
+    end
+  end
+  return { clase = id, stats = st, puntos_stat = libres, rangos = rangos, puntos_habilidad = faltan, activas = activas, equipo = equipo }
+end
+
+local function ponerse(pr, d)
+  for _, k in ipairs({ "clase", "stats", "puntos_stat", "rangos", "puntos_habilidad", "activas", "equipo" }) do pr[k] = P.copia(d[k]) end
+  pr.pasivas = {}
+  for id in pairs(pr.rangos) do
+    local h = HABILIDADES[P.casa(pr)][id]
+    if h and h.tipo == "pasiva" then table.insert(pr.pasivas, id) end
+  end
+  table.sort(pr.pasivas)
+end
+
+-- Mientras prueba una prestada, los puntos y el equipo son los que le dio el servidor: lo que mande el cliente no cuenta. Sí suma lo que ganó con
+-- el muñeco de práctica (niveles que el servidor todavía no sabe) y puede ordenar los botones.
+function P.lo_prestado(datos, pr)
+  local mas = 0
+  if entero(datos.nivel, 1, NIVEL_MAX) then
+    if datos.nivel > pr.nivel then mas = datos.nivel - pr.nivel elseif datos.nivel < pr.nivel then datos.nivel, datos.exp = pr.nivel, pr.exp end
+  end
+  for _, k in ipairs({ "stats", "rangos", "equipo" }) do datos[k] = P.copia(pr[k]) end
+  datos.puntos_stat = pr.puntos_stat + P.R.puntos_por_nivel * mas
+  datos.puntos_habilidad = pr.puntos_habilidad + mas
+end
+
+-- Devuelve lo prestado: vuelve a ser como era, con los puntos de los niveles que subió mientras tanto. La clase no: eso es de P.clase.
+function P.devolver(pr)
+  local mio = pr.propio
+  if type(mio) ~= "table" then return end
+  pr.propio = nil
+  local subio = math.max(0, pr.nivel - (tonumber(mio.nivel) or pr.nivel))
+  mio.puntos_stat = (tonumber(mio.puntos_stat) or 0) + P.R.puntos_por_nivel * subio
+  mio.puntos_habilidad = (tonumber(mio.puntos_habilidad) or 0) + subio
+  if mio.clase == "" then mio.clase = nil end
+  ponerse(pr, mio)
+end
+
+-- Cambia el progreso ya hecho en `nuevo`: se revisa como cualquier otro (si algo no cuadrara, se rescata: no se pierde nada).
+function P.poner_clase(dispatcher, id_yo, j, nuevo)
+  local base = { nivel = nuevo.nivel, exp = nuevo.exp, monturas_previas = nuevo.monturas, clase = nuevo.clase, jurada = nuevo.jurada, propio = nuevo.propio }
+  local limpio, motivo = validar_progreso(P.copia(nuevo), j.raza, base)
+  if not limpio then
+    P.avisar("clase: el progreso no cuadraba (" .. id_yo .. "): " .. tostring(motivo))
+    limpio = P.rescatar_progreso(nuevo, j.raza)
+  end
+  j.progreso = limpio
+  j.ma, j.vm = "", nil
+  j.vida = math.min(j.vida or 0, P.vm_de(j))
+  P.progreso_cambiado(dispatcher, j, "clase", 0)
+  guardar_personajes({ { user_id = id_yo, value = valor_guardable(j) } })
+end
+
+function P.clase(dispatcher, id_yo, j, d)
+  local pr = j.progreso
+  if type(pr) ~= "table" then return end
+  if d.op == "devolver" then
+    if pr.propio then
+      local nuevo = P.copia(pr)
+      P.devolver(nuevo)
+      P.poner_clase(dispatcher, id_yo, j, nuevo)
+    end
+    return
+  end
+  if d.op ~= "prestar" and d.op ~= "jurar" then return end
+  local id = P.clase_valida(j.raza, d.id)
+  local no
+  if pr.jurada then no = "Ya elegiste tu clase: es para siempre"
+  elseif not id then no = "Esa clase no es de tu raza"
+  elseif pr.nivel < P.CLASES.nivel then no = "Tu clase se elige desde el nivel " .. P.CLASES.nivel end
+  if no then return mercado_aviso(dispatcher, j, no) end
+  local nuevo = P.copia(pr)
+  if d.op == "prestar" then
+    local mio = pr.propio or { nivel = pr.nivel, clase = pr.clase or "", stats = pr.stats, puntos_stat = pr.puntos_stat, rangos = pr.rangos,
+                               puntos_habilidad = pr.puntos_habilidad, activas = pr.activas, equipo = pr.equipo }
+    ponerse(nuevo, P.prestado(id, pr.nivel))
+    nuevo.propio = P.copia(mio)
+    return P.poner_clase(dispatcher, id_yo, j, nuevo)
+  end
+  -- jurar: todos sus puntos libres, un arma normal de su clase y al inventario lo que ya no le sirve
+  P.devolver(nuevo)
+  local casa = P.CLASES.clases[id].casa
+  local fuera = {}
+  for slot, pieza in pairs(nuevo.equipo) do
+    if not OBJETOS[(partir_pieza(pieza))].razas[casa] then table.insert(fuera, slot) end
+  end
+  local faltan = #nuevo.inventario + #fuera + 1 - INVENTARIO_MAX
+  if faltan > 0 then
+    return mercado_aviso(dispatcher, j, "Deja " .. faltan .. (faltan == 1 and " espacio más" or " espacios más") .. " en tu inventario")
+  end
+  for _, slot in ipairs(fuera) do
+    table.insert(nuevo.inventario, nuevo.equipo[slot])
+    nuevo.equipo[slot] = nil
+  end
+  local arma = P.prestado(id, nuevo.nivel).equipo.arma
+  if nuevo.equipo.arma then table.insert(nuevo.inventario, arma) else nuevo.equipo.arma = arma end
+  for _, s in ipairs(STATS) do nuevo.stats[s] = 0 end
+  nuevo.puntos_stat, nuevo.puntos_habilidad = P.puntos_de(nuevo.nivel), nuevo.nivel
+  nuevo.rangos, nuevo.activas, nuevo.pasivas = {}, { "", "", "", "" }, {}
+  nuevo.clase, nuevo.jurada = id, true
+  P.poner_clase(dispatcher, id_yo, j, nuevo)
 end
 
 -- Antitrampa del refinado (solo lo sube el servidor): las piezas refinadas que manda el cliente, contadas por pieza
@@ -3215,7 +3393,8 @@ function RPC.admin_guardar(context, payload)
   if type(p) ~= "table" then error("falta el personaje") end
   if not RAZAS[p.bando] or not RAZAS[p.bando][p.raza] then error("bando o raza no válidos") end
   local pr = type(p.progreso) == "table" and p.progreso or progreso_nuevo(p.raza)
-  local limpio, err = validar_progreso(pr, p.raza, { nivel = tonumber(pr.nivel) or 1, exp = tonumber(pr.exp) or 0 })
+  local limpio, err = validar_progreso(pr, p.raza, { nivel = tonumber(pr.nivel) or 1, exp = tonumber(pr.exp) or 0,
+    clase = pr.clase, jurada = pr.jurada, propio = pr.propio })
   if not limpio then error("el progreso no cuadra: " .. tostring(err)) end
   local nuevo = { bando = p.bando, raza = p.raza, sexo = sexo_valido(p.sexo), nivel = limpio.nivel, progreso = limpio,
                   ojos = opcion(p.ojos, OJOS_N), boca = opcion(p.boca, BOCAS_N), tonos = P.tonos(p.tonos),
@@ -3794,7 +3973,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       local opciones={}
       for _,pieza in ipairs(FORJA.piezas) do
         local o=OBJETOS[pieza.id]
-        if pieza.tramo==tramo and o.rareza==rareza and o.razas[raza_corta(j.raza)] then
+        if pieza.tramo==tramo and o.rareza==rareza and o.razas[P.casa(j.progreso)] then
           opciones[#opciones+1]=pieza
         end
       end
@@ -3847,7 +4026,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       local opciones = {}
       for _, pieza in ipairs(FORJA.piezas) do
         local o = OBJETOS[pieza.id]
-        if o and pieza.tramo == p.pieza.tramo and o.rareza == p.pieza.rareza and o.razas[raza_corta(j.raza)] then
+        if o and pieza.tramo == p.pieza.tramo and o.rareza == p.pieza.rareza and o.razas[P.casa(j.progreso)] then
           opciones[#opciones + 1] = pieza
         end
       end
@@ -3890,7 +4069,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           if type(datos.g) == "number" then yo.g = math.floor(datos.g) end
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
           -- forma del arma (Beagle) o elemento del golpe básico (clases de magia): los demás lo ven
-          if type(datos.ma) == "string" and (P.MODOS_BEAGLE[datos.ma] or (P.GOLPE_DE[raza_corta(yo.raza)] or {})[datos.ma]) then yo.ma = datos.ma end
+          if type(datos.ma) == "string" and (P.MODOS_BEAGLE[datos.ma] or (P.GOLPE_DE[P.casa(yo.progreso)] or {})[datos.ma]) then yo.ma = datos.ma end
           if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
           yo.iv = datos.iv == true              -- invisible: el otro bando no lo ve
@@ -3906,8 +4085,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           P.mascotas.mover(state, yo, datos)
         end
       elseif msg.op_code == OP_PROGRESO then
+        if yo.progreso.propio then P.lo_prestado(datos, yo.progreso) end
         local limpio, motivo = validar_progreso(datos, yo.raza, { nivel = yo.progreso.nivel, exp = yo.progreso.exp,
-                                                                 monturas_previas = yo.progreso.monturas or {} })
+                                                                 monturas_previas = yo.progreso.monturas or {}, clase = yo.progreso.clase,
+                                                                 jurada = yo.progreso.jurada, propio = yo.progreso.propio })
         if yo.revision_bolsa and datos.revision_bolsa~=yo.revision_bolsa then
           dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR,nk.json_encode({progreso=yo.progreso,
             motivo="mercado",revision_bolsa=yo.revision_bolsa}),{yo.presencia})
@@ -3962,6 +4143,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         exp_monstruo(state, yo, datos, dispatcher)
       elseif msg.op_code == OP_REINICIAR_STATS and not state.bg then
         reiniciar_stats(dispatcher, yo)
+      elseif msg.op_code == P.OP_CLASE and not state.bg then
+        P.clase(dispatcher, msg.sender.user_id, yo, datos)
       elseif msg.op_code == P.OP_PELUQUERIA and not state.bg then
         P.peluqueria(dispatcher, yo, datos)
       elseif msg.op_code == P.OP_REFINAR and not state.bg then
@@ -4060,7 +4243,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   local lista = {}
   for id, j in pairs(state.jugadores) do
     if j.x and not j.sede then
-      table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, sexo = j.sexo, ojos = j.ojos or 0, boca = j.boca or 0, tonos = j.tonos,
+      table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza, clase = j.progreso.clase, sexo = j.sexo, ojos = j.ojos or 0, boca = j.boca or 0,
+                            tonos = j.tonos,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), vm = P.vm_de(j), ko = j.ko > 0,
                             eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8, ma = j.ma or "",
                             gx = j.gx or j.x, gz = j.gz or j.z, mo = (j.ko > 0) and "" or (j.mo or ""),

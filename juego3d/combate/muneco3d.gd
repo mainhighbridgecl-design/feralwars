@@ -4,6 +4,7 @@ extends Node3D
 ## Misma barra que se recarga y mismo número de daño flotante (juego/combate/).
 ## La barra y los números se dibujan en pantalla sobre el punto 3D del muñeco.
 
+signal golpeado                   # le pegaron
 signal derribado                  # la barra llegó a 0 (da experiencia mientras el jugador aprende)
 
 const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
@@ -19,8 +20,10 @@ const MEDIO_ANCHO_BARRA := 60.0
 const ESCALA_BARRA := 0.364
 const ALTO_BLOQUE_PX := 127.6
 const TIEMPO_GOLPE := 0.15        # segundos que se ve la pose de golpe
+const SE_CORRE := 1.2             # está clavado: lo empujan o lo jalan hasta aquí (bloques) y vuelve solo a su lugar
 
 var mundo: Node = null
+var _corrido := Vector3.ZERO      # cuánto lo sacaron de su lugar
 var vida := float(VIDA_MAX)
 var _sin_golpes := 0.0
 var _alto_px := 228.0             # alto del modelo en px del arte (se calcula al colocarlo)
@@ -78,6 +81,13 @@ func _escala() -> float:
 	return cam.unproject_position(global_position).distance_to(cam.unproject_position(global_position + Vector3.UP)) / ALTO_BLOQUE_PX
 
 
+## Lo empujan o lo jalan (estados.gd).
+func correrse(paso: Vector3) -> void:
+	var ahora := (_corrido + paso).limit_length(SE_CORRE)
+	global_position += ahora - _corrido
+	_corrido = ahora
+
+
 func recibir_critico(danio: int) -> void:
 	recibir_golpe(danio, true)
 
@@ -85,6 +95,7 @@ func recibir_critico(danio: int) -> void:
 func recibir_golpe(danio: int, critico := false) -> void:
 	var antes := vida
 	vida = maxf(0.0, vida - danio)
+	golpeado.emit()
 	if antes > 0.0 and vida <= 0.0:
 		derribado.emit()
 	barra.value = vida
@@ -101,14 +112,16 @@ func _process(delta: float) -> void:
 	var e := _escala()
 	barra.position = _en_pantalla(Vector2(-MEDIO_ANCHO_BARRA, -_alto_px - BARRA_SOBRE_CABEZA))
 	barra.scale = Vector2.ONE * ESCALA_BARRA * e
+	if _corrido != Vector3.ZERO and _sin_golpes > 0.6:
+		correrse(_corrido.move_toward(Vector3.ZERO, 3.0 * delta) - _corrido)
 	if _t_golpe > 0.0:
 		_t_golpe -= delta
 		if _t_golpe <= 0.0 and _normal != null:
 			_normal.visible = true
 			_golpe.visible = false
+	_sin_golpes += delta
 	if vida >= VIDA_MAX:
 		return
-	_sin_golpes += delta
 	var espera := ESPERA_SI_VACIO if vida <= 0.0 else ESPERA_RECARGA
 	if _sin_golpes >= espera:
 		vida = minf(VIDA_MAX, vida + VELOCIDAD_RECARGA * delta)

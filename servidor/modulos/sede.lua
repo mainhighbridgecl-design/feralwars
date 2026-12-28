@@ -104,7 +104,7 @@ function S.tick(s,leer,emit,equipo,tps)
         v.m=m
         local p={x=v.x,z=v.z,m=m,a=v.a}
         if completa then
-          p.id,p.nombre,p.raza,p.sexo=id,j.nombre,j.raza,j.sexo
+          p.id,p.nombre,p.raza,p.sexo,p.clase=id,j.nombre,j.raza,j.sexo,(j.progreso or {}).clase
           p.ojos,p.boca,p.tonos,p.eq=j.ojos,j.boca,j.tonos,equipo(j.progreso)
         end
         lista[#lista+1]=p

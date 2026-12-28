@@ -93,6 +93,7 @@ const OP_REFINADO := 49            # resultado del refinado: {ok, nivel}
 const OP_BOTIN := 50               # botín de una derrota sorteado por el servidor: {cosas, llenas, bolsa, barras, revision_bolsa}
 const OP_PREMIO_MISION := 52      # cumplí la misión i de la historia: el servidor paga su premio una vez (vuelve OP_PROGRESO_SERVIDOR "mision" y OP_ORO)
 const OP_PELUQUERIA := 53         # cambiarse la cara y los colores pagando oro (vuelve por aquí mismo {ok, tonos, ojos, boca} y OP_ORO)
+const OP_CLASE := 54               # probar una clase con un arma prestada, devolverla o elegirla (vuelve OP_PROGRESO_SERVIDOR "clase")
 const OP_CHAT := 40
 const OP_SOCIAL_ACCION := 41
 const OP_CHAT_MSG := 42
@@ -633,10 +634,33 @@ func sumar_oro_local(n: int) -> void:
 	oro_cambio.emit(oro, n)
 
 
+## Elegir clase (la quest «El arma que te elige»). que: "prestar" (probar esa clase con un arma prestada), "devolver" (vuelve a lo suyo) o "jurar" (la
+## elige, una sola vez y para siempre). En línea lo hace el servidor (el progreso nuevo llega por progreso_servidor); sin conexión, aquí.
+## Devuelve "" o por qué no se puede.
+func clase(que: String, id := "") -> String:
+	if progreso == null:
+		return "Todavía no."
+	var no := ""
+	match que:
+		"prestar": no = progreso.motivo_no_clase(id)
+		"jurar": no = progreso.motivo_no_jurar(id)
+	if no != "":
+		return no
+	if en_mundo and not sin_conexion:
+		enviar_progreso()                 # primero lo último que hice, para que el servidor guarde lo mío como está
+		_enviar_dato(OP_CLASE, {"op": que, "id": id})
+		return ""
+	match que:
+		"prestar": progreso.prestar(id)
+		"devolver": progreso.devolver()
+		"jurar": progreso.jurar(id)
+	return ""
+
+
 ## Reiniciar los atributos: en línea lo cobra el servidor (el progreso nuevo llega por progreso_servidor);
 ## sin conexión se cobra aquí. Devuelve false si no alcanza el oro o no hay puntos puestos.
 func reiniciar_stats() -> bool:
-	if progreso == null or progreso.puntos_puestos() <= 0:
+	if progreso == null or progreso.puntos_puestos() <= 0 or progreso.prestada():
 		return false
 	var costo := progreso.costo_reinicio()
 	if oro < costo:

@@ -5,6 +5,8 @@ extends Node3D
 ## Desde la versión 2 la cadena es también el tutorial: moverse, pelear, cazar, juntar materiales, forjar, equipar,
 ## refinar, atributos, habilidades, pociones, mercado, monturas y mapa. Las misiones con "meta" se cumplen solas
 ## cuando el jugador hace lo que piden (se revisa unas veces por segundo); las otras, hablando.
+## Las últimas (18 a 22) son la quest para elegir clase, «El arma que te elige»: desde el nivel 10, el maestro de la plaza presta un arma de cada una
+## de las 3 clases de tu raza (elegir_clase.gd, Red.clase) y el capitán toma el juramento, una sola vez y para siempre.
 ## Hablar: PC tecla T (o clic sobre el aviso); celular, el botón «Hablar».
 
 const E := preload("res://juego3d/historia/estado_historia.gd")
@@ -12,12 +14,19 @@ const HUD := preload("res://juego/hud/hud.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const Dialogo := preload("res://juego3d/historia/dialogo_historia.gd")
+const Son := preload("res://juego3d/audio/son.gd")
+const Kit := preload("res://juego3d/habilidades/kit.gd")
+const ElegirClase := preload("res://juego3d/historia/elegir_clase.gd")
+const Clases := preload("res://juego3d/progresion/clases.gd")
 const F_TITULO := "res://juego/fuentes/Cardo-Bold.ttf"
 const F_TEXTO := "res://juego/fuentes/CrimsonText-SemiBold.ttf"
 const DIR := "res://juego3d/historia/laminas/"
 const DISTANCIA_HABLAR := 3.0
 ## "con" de las misiones que llevan a un oficio de la plaza -> índice en capital.gd OFICIOS (y en capital.vecinos).
-const OFICIO := {"forja": 0, "mercado": 1, "monturas": 2, "habilidades": 3}
+const OFICIO := {"forja": 0, "mercado": 1, "monturas": 2, "habilidades": 3, "maestro": 3}
+## Las que ya no hacen falta si el personaje juró su clase (jugó la quest en otro equipo: el avance de la historia queda en cada uno).
+const DE_ELEGIR := ["llamado", "prestadas", "cazar_prestada", "juramento"]
+const CERCA_MUNECO := 11.0
 const REVISAR_CADA := 0.3
 
 ## Lugares en la plaza (coordenadas locales de la capital: centro de la plaza = 0,0; +z hacia el sur).
@@ -59,6 +68,9 @@ var _cartel_titulo: Label
 var _cartel_texto: Label
 var _negro: ColorRect
 var _cerca := ""
+var _elegir: ElegirClase
+var _estreno := -9.0        # cuándo cambió de clase: un proyectil o un veneno de la anterior que llega tarde no cuenta para la nueva
+var _abrir_en := -1.0      # terminó de probar una clase: en estos segundos se abre sola la pantalla para la siguiente
 var _ocultos: Array = []   # otras capas de interfaz escondidas durante una escena
 var _t := 0.0
 
@@ -71,12 +83,18 @@ func _ready() -> void:
 	_dialogo = Dialogo.new()
 	_dialogo.celular = _celular
 	add_child(_dialogo)
+	_elegir = ElegirClase.new()
+	_elegir.celular = _celular
+	add_child(_elegir)
+	if juego != null and juego.get("lanzador") != null:
+		juego.lanzador.lanzada.connect(func(_id: String, _d: Dictionary) -> void: _al_probar(1))
 	_cam = Camera3D.new()
 	_cam.fov = 50
 	add_child(_cam)
 	_armar_ui()
 	if juego != null and juego.get("muneco") != null:
 		juego.muneco.derribado.connect(_al_derribar_muneco)
+		juego.muneco.golpeado.connect(_al_probar.bind(0))
 	if juego != null:
 		var mons: Node = juego.get_node_or_null("Monstruos")
 		if mons != null and mons.has_signal("derrota"):
@@ -91,6 +109,21 @@ func _paso() -> int:
 	if _p < 0:
 		_p = E.paso()
 	return _p
+
+
+## Con quién o adónde lleva la misión ahora: la de probar las armas parte con el maestro y sigue en el muñeco.
+func _con(m: Dictionary) -> String:
+	var con := str(m.get("con", ""))
+	if m.is_empty() or Red.progreso == null:
+		return con
+	if Red.progreso.nivel < int(m.get("nivel", 1)):
+		return ""
+	match str(m.get("meta", {}).get("tipo", "")):
+		"probar":
+			return "muneco" if Red.progreso.prestada() and not _probada(_mi_clase()) else con
+		"cazar_prestada":
+			return "caza" if Red.progreso.prestada() and E.base() == 1 else con
+	return con
 
 
 func _mision() -> Dictionary:
@@ -448,7 +481,7 @@ func _actualizar() -> void:
 	var m := _mision()
 	for quien in _npcs:
 		var av: Label3D = _npcs[quien]["aviso"]
-		av.visible = not m.is_empty() and str(m.get("con", "")) == quien
+		av.visible = not m.is_empty() and _con(m) == quien
 		av.text = "?" if _paso() > 0 and str(m.get("id", "")).begins_with("volver") else "!"
 	_poner_avisos_oficio(m)
 	if m.is_empty() or _escena:
@@ -516,7 +549,22 @@ func _texto_objetivo(m: Dictionary) -> String:
 	var meta: Dictionary = m.get("meta", {})
 	var obj := E.texto(str(m.get("objetivo", "")))
 	var pj: Progresion = Red.progreso
+	if pj != null and pj.nivel < int(m.get("nivel", 1)):
+		return "◆  %s   %d / %d" % [E.texto(str(m.get("objetivo_falta", obj))), pj.nivel, int(m["nivel"])]
 	match str(meta.get("tipo", "")):
+		"probar":
+			if pj == null or (E.cuenta() == 0 and not pj.prestada()):
+				return "◆  " + obj
+			var lista := Clases.de_raza(pj.raza)
+			var l := "◆  Clases probadas   %d / %d" % [lista.filter(_probada).size(), lista.size()]
+			var id := _mi_clase()
+			if pj.prestada() and not _probada(id):
+				l += "\n◆  %s   golpe%s · habilidad%s" % [Clases.nombre(id), " ✓" if _marcada(id, 0) else "", " ✓" if _marcada(id, 1) else ""]
+			return l
+		"cazar_prestada":
+			if pj == null or E.base() != 1 or not pj.prestada():
+				return "◆  " + E.texto(str(m["objetivo_falta"]))
+			return "◆  %s   %d / %d" % [obj, mini(E.cuenta(), int(meta["n"])), int(meta["n"])]
 		"cazar":
 			return "◆  %s   %d / %d" % [obj, mini(E.cuenta(), int(meta.get("n", 1))), int(meta.get("n", 1))]
 		"materiales":
@@ -558,7 +606,9 @@ func _cumplida(m: Dictionary) -> bool:
 		return false
 	var hud: Node = juego.get("hud") if juego != null else null
 	match str(meta.get("tipo", "")):
-		"cazar":
+		"probar":
+			return Clases.de_raza(pj.raza).all(_probada)
+		"cazar", "cazar_prestada":
 			return E.cuenta() >= int(meta.get("n", 1))
 		"materiales":
 			var cosas: Dictionary = meta.get("cosas", {})
@@ -609,7 +659,17 @@ func _cumplida(m: Dictionary) -> bool:
 
 func _revisar_meta() -> void:
 	var m := _mision()
-	if m.is_empty() or not m.has("meta") or not E.visto():
+	if m.is_empty() or not E.visto():
+		return
+	if Red.progreso != null and Red.progreso.jurada and str(m["id"]) in DE_ELEGIR:
+		_avanzar()
+		return
+	if int(m.get("nivel", 0)) > 0 and Red.progreso != null and _seguimiento.visible:
+		var ahora := _texto_objetivo(m)
+		if ahora != _seg_objetivo.text:                    # subió de nivel: aparece el «!» de quien lo espera
+			_actualizar()
+			_marcar_objetivo()
+	if not m.has("meta"):
 		return
 	if _cumplida(m):
 		_avanzar()
@@ -625,11 +685,88 @@ func _anunciar_derrota(tipo: String, mons: Node) -> void:
 	juego.hud.chat.sistema("Has derrotado a %s." % nombre)
 
 
-func _al_derrotar_monstruo(_tipo: String) -> void:
+func _al_derrotar_monstruo(tipo: String) -> void:
 	var m := _mision()
-	if str(m.get("meta", {}).get("tipo", "")) == "cazar":
-		E.poner_cuenta(E.cuenta() + 1)
-		_revisar = 0.0
+	var meta: Dictionary = m.get("meta", {})
+	match str(meta.get("tipo", "")):
+		"cazar":
+			E.poner_cuenta(E.cuenta() + 1)
+			_revisar = 0.0
+		"cazar_prestada":
+			var mons: Node = juego.get_node_or_null("Monstruos")
+			var datos = mons.get("_datos") if mons != null else null
+			var nv := int(datos.get(tipo, {}).get("nivel", 0)) if datos is Dictionary else 0
+			if Red.progreso != null and Red.progreso.prestada() and E.base() == 1 and nv >= int(meta["nivel"]):
+				E.poner_cuenta(E.cuenta() + 1)
+				_revisar = 0.0
+
+
+# ------------------------------------------------------------------ la quest de la clase
+
+func _mi_clase() -> String:
+	return Clases.actual(Red.progreso.raza, Red.progreso.clase_id)
+
+
+## Lo que lleva probado cada clase va en la cuenta de la misión: 2 marcas por clase (0 = le pegó al muñeco, 1 = usó una habilidad).
+func _marcada(id: String, que: int) -> bool:
+	return E.cuenta() & (1 << (Clases.de_raza(Red.progreso.raza).find(id) * 2 + que)) != 0
+
+
+func _probada(id: String) -> bool:
+	return _marcada(id, 0) and _marcada(id, 1)
+
+
+## Le pegó al muñeco (que = 0) o usó una habilidad cerca de él (que = 1) con el arma prestada.
+func _al_probar(que: int) -> void:
+	if str(_mision().get("meta", {}).get("tipo", "")) != "probar" or Red.progreso == null or not Red.progreso.prestada():
+		return
+	var id := _mi_clase()
+	if _marcada(id, que) or _t - _estreno < 1.5:
+		return
+	if que == 1 and juego.jugador.global_position.distance_to(juego.muneco.global_position) > CERCA_MUNECO:
+		return
+	E.poner_cuenta(E.cuenta() | (1 << (Clases.de_raza(Red.progreso.raza).find(id) * 2 + que)))
+	_actualizar()
+	if _probada(id) and not Clases.de_raza(Red.progreso.raza).all(_probada):
+		_abrir_en = 1.6                     # que alcance a ver el golpe antes de ofrecerle la siguiente
+
+
+## Abre la pantalla de las 3 clases y hace lo que eligió. Devuelve true si se llevó una prestada (o juró).
+func _elegir_clase(modo: String) -> bool:
+	var pj: Progresion = Red.progreso
+	var j = juego.jugador
+	var id: String = await _elegir.elegir(modo, {"raza": j.raza, "sexo": j.sexo, "cara": j.cara, "actual": _mi_clase() if pj.prestada() else "",
+			"probadas": Clases.de_raza(pj.raza).filter(_probada) if modo == "probar" and str(_mision().get("id", "")) == "prestadas" else [],
+			"motivo": func(c: String) -> String: return pj.motivo_no_jurar(c)})
+	if id == "":
+		return false
+	if modo == "probar" and id == _mi_clase() and pj.prestada():
+		return true
+	var que := "jurar" if modo == "jurar" else ("devolver" if id == "devolver" else "prestar")
+	var no: String = Red.clase(que, id)
+	if no != "":
+		juego.hud.avisar_botin(no, Color("ff9a8a"))
+		return false
+	_estreno = _t
+	# en línea lo hace el servidor: se espera su respuesta un momento
+	var hasta := Time.get_ticks_msec() + 6000
+	while not _quedo(que, id) and Time.get_ticks_msec() < hasta:
+		await get_tree().process_frame
+	if not _quedo(que, id):
+		juego.hud.avisar_botin("El servidor no contestó: prueba de nuevo", Color("ff9a8a"))
+		return false
+	Son.ef("botin_legendario" if que == "jurar" else "cambio_arma", j.global_position + Vector3(0, 1, 0))
+	Kit.estallido(get_tree().current_scene, j.global_position + Vector3(0, 1.0, 0), [Color("ffe2a0"), Color("ffc93c"), Color.WHITE],
+			60 if que == "jurar" else 26, 3.4, 0.8, 0.1)
+	return que != "devolver"
+
+
+func _quedo(que: String, id: String) -> bool:
+	var pj: Progresion = Red.progreso
+	match que:
+		"prestar": return pj.prestada() and pj.clase_id == id
+		"devolver": return not pj.prestada()
+	return pj.jurada
 
 
 ## "!" sobre el vecino de la plaza (Forja, Mercado, Monturas, Habilidades) cuando la misión lleva a él.
@@ -639,7 +776,7 @@ func _poner_avisos_oficio(m: Dictionary) -> void:
 	var vecinos = _capital.get("vecinos")
 	if not vecinos is Array:
 		return
-	var cual := int(OFICIO.get(str(m.get("con", "")), -1))
+	var cual := int(OFICIO.get(_con(m), -1))
 	for i in (vecinos as Array).size():
 		var v: Node3D = vecinos[i]
 		if not is_instance_valid(v):
@@ -671,13 +808,13 @@ func _marcar_objetivo() -> void:
 		hud.poner_marcador(null, false)
 		return
 	var p := Vector3.ZERO
-	var con := str(m.get("con", ""))
+	var con := _con(m)
 	match con:
 		"muneco":
 			var c: Vector2i = Bases.muneco(_bando)
 			hud.poner_marcador(Vector2(c.x, c.y), false)
 			return
-		"campo", "recurso", "mercader":
+		"campo", "caza", "recurso", "mercader":
 			var lugar = _lugar_cercano(con)
 			hud.poner_marcador(lugar, false)
 			return
@@ -694,19 +831,21 @@ func _marcar_objetivo() -> void:
 	hud.poner_marcador(Vector2(floorf(p.x), floorf(p.z)), false)
 
 
-## Celda del lugar más cercano al jugador: "campo" = monstruos de nivel bajo (hasta 3), "recurso" = punto de
+## Celda del lugar más cercano al jugador: "campo" = monstruos de nivel bajo (hasta 3), "caza" = de los que pide la misión, "recurso" = punto de
 ## recurso de cobre, "mercader" = mercader de pociones. null si no hay.
 func _lugar_cercano(con: String):
 	var pj := Vector2(juego.jugador.global_position.x, juego.jugador.global_position.z)
 	var mejor = null
 	var menor := INF
 	var lista: Array = []
-	if con == "campo":
+	if con == "campo" or con == "caza":
+		var desde := 1 if con == "campo" else int(_mision().get("meta", {}).get("nivel", 1))
+		var hasta := 3 if con == "campo" else Red.progreso.nivel + 2
 		var mons: Node = juego.get_node_or_null("Monstruos")
 		if mons != null:
 			for p in mons.get("_puntos"):
 				var d: Dictionary = mons.get("_datos").get(str(p["tipo"]), {})
-				if int(d.get("nivel", 99)) <= 3 and str(d.get("rango", "normal")) == "normal" and not p.has("clima"):
+				if int(d.get("nivel", 99)) <= hasta and int(d.get("nivel", 99)) >= desde and str(d.get("rango", "normal")) == "normal" and not p.has("clima"):
 					lista.append(Vector2(float(p["x"]), float(p["z"])))
 	else:
 		var av: Node = juego.get("aventura")
@@ -730,8 +869,10 @@ func _avanzar() -> void:
 	_p = _paso() + 1
 	E.poner_paso(_p)
 	var ahora := _mision()
-	if ahora.is_empty():
-		_cartelito("CAPÍTULO 1 COMPLETADO", "La llamada de la Amatista")
+	if antes.has("fin"):
+		_cartelito(E.texto(str(antes["fin"][0])), E.texto(str(antes["fin"][1])))
+		_marcar_objetivo()
+	elif ahora.is_empty():
 		if juego != null and juego.get("hud") != null:
 			juego.hud.poner_marcador(null, false)
 	elif str(ahora.get("titulo", "")) != str(antes.get("titulo", "")):
@@ -754,7 +895,7 @@ func _lineas(dialogo: Array) -> Array:
 	var r: Array = []
 	for l in dialogo:
 		var quien := str(l[0])
-		var nom := str(_npcs.get(quien, {}).get("nombre", quien))
+		var nom := str(_npcs.get(quien, {}).get("nombre", E.texto("{%s}" % quien)))
 		r.append([nom, E.texto(str(l[1]))])
 	return r
 
@@ -765,32 +906,61 @@ func _hablar() -> void:
 	var m := _mision()
 	var lineas: Array
 	var cuenta := false
-	if not m.is_empty() and str(m.get("con", "")) == _cerca and m.has("dialogo"):
+	var quien := _cerca
+	if quien == "maestro":
+		await _con_el_maestro(m)
+		return
+	if not m.is_empty() and _con(m) == _cerca and m.has("dialogo"):
 		lineas = _lineas(m["dialogo"])
 		cuenta = true
 	else:
 		var charla: Dictionary = _datos.get("charla", {})
 		var cual := "despues" if m.is_empty() else "durante"
 		lineas = _lineas([[_cerca, str(charla.get(_cerca, {}).get(cual, "..."))]])
-	await _conversar(_cerca, lineas)
+	if cuenta and str(m["id"]) == "juramento":
+		await _conversar(quien, lineas, true)
+		if await _elegir_clase("jurar"):
+			_dialogo.abrir(_lineas(m["despues"]))
+			await _dialogo.terminado
+			await _salir_escena()
+			_avanzar()
+		else:
+			_salir_escena()
+		return
+	await _conversar(quien, lineas)
 	if cuenta:
 		_avanzar()
 
 
-## Conversación con cámara de cine: el personaje mira al que habla, el que habla al personaje.
-func _conversar(quien: String, lineas: Array) -> void:
+## El maestro presta las armas: en su misión, y también después, para cambiarla o devolverla mientras no haya jurado.
+func _con_el_maestro(m: Dictionary) -> void:
+	var le_toca := _con(m) == "maestro"
+	var charla := [["maestro", str(_datos.get("charla", {}).get("maestro", {}).get("durante", "..."))]]
+	var primera := le_toca and (E.cuenta() == 0 if str(m["id"]) == "prestadas" else E.base() != 1)
+	await _conversar("maestro", _lineas(m["dialogo"] if primera else charla), true)
+	if await _elegir_clase("probar") and str(m.get("id", "")) == "cazar_prestada" and E.base() != 1:
+		E.poner_base(1)
+	_salir_escena()
+	_marcar_objetivo()
+
+
+## Conversación con cámara de cine: el personaje mira al que habla, el que habla al personaje. Con `sigue`, la escena queda abierta al terminar.
+func _conversar(quien: String, lineas: Array, sigue := false) -> void:
 	_entrar_escena()
-	var npc: Node3D = _npcs[quien]["raiz"]
+	var npc: Node3D = _npcs[quien]["raiz"] if _npcs.has(quien) else _capital.vecinos[OFICIO[quien]]
 	var j: Node3D = juego.jugador
 	juego.jugador.mirar_a(npc.global_position, 999.0)
 	_mirar_npc(quien, j.global_position)
 	_cam_a(_toma_conversacion(npc.global_position, j.global_position), 0.9)
 	_dialogo.abrir(lineas)
 	await _dialogo.terminado
-	_salir_escena()
+	if not sigue:
+		_salir_escena()
 
 
 func _mirar_npc(quien: String, punto: Vector3) -> void:
+	if not _npcs.has(quien):
+		return            # los vecinos de la plaza ya miran al que se les acerca
 	var raiz: Node3D = _npcs[quien]["raiz"]
 	var l: Vector3 = (raiz.get_parent() as Node3D).to_local(punto) - raiz.position
 	if quien == "sabio":
@@ -825,7 +995,7 @@ func _entrar_escena() -> void:
 	_ocultos.clear()
 	for n in juego.find_children("*", "CanvasLayer", true, false):
 		var c := n as CanvasLayer
-		if c.visible and c != juego.hud and c != _ui and c != _dialogo:
+		if c.visible and c != juego.hud and c != _ui and c != _dialogo and c != _elegir:
 			c.visible = false
 			_ocultos.append(c)
 	_cam.global_transform = juego.camara.global_transform
@@ -895,6 +1065,21 @@ func _llegada() -> void:
 		_salir_escena()
 
 
+## El maestro conversa cuando su misión lleva a él y mientras tengas un arma prestada.
+func _maestro_atiende() -> bool:
+	if Red.progreso == null or not _capital.get("vecinos") is Array or _capital.vecinos.size() <= OFICIO["maestro"]:
+		return false
+	return Red.progreso.prestada() or _con(_mision()) == "maestro"
+
+
+## Terminó de probar una con el muñeco: la pantalla se abre ahí mismo para tomar la siguiente.
+func _siguiente_prueba() -> void:
+	_entrar_escena()
+	await _elegir_clase("probar")
+	await _salir_escena()
+	_marcar_objetivo()
+
+
 # ------------------------------------------------------------------ cada cuadro
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -944,9 +1129,14 @@ func _process(delta: float) -> void:
 	if b:
 		var luz: OmniLight3D = b.get_node("Luz")
 		luz.light_energy = 1.1 + sin(_t * 1.6) * 0.5
-	# ¿cerca de alguien para hablar?
 	if _escena:
 		return
+	if _abrir_en > 0.0:
+		_abrir_en -= delta
+		if _abrir_en <= 0.0:
+			_siguiente_prueba()
+			return
+	# ¿cerca de alguien para hablar?
 	var j: Node3D = juego.jugador
 	var cerca := ""
 	var mejor := DISTANCIA_HABLAR
@@ -955,11 +1145,13 @@ func _process(delta: float) -> void:
 		if d < mejor:
 			mejor = d
 			cerca = quien
+	if _maestro_atiende() and (_capital.vecinos[OFICIO["maestro"]] as Node3D).global_position.distance_to(j.global_position) < mejor:
+		cerca = "maestro"
 	if cerca != _cerca:
 		_cerca = cerca
 		if cerca == "":
 			_boton.visible = false
 		else:
-			var nom := str(_npcs[cerca]["nombre"])
+			var nom := str(_npcs[cerca]["nombre"]) if _npcs.has(cerca) else E.texto("{%s}" % cerca)
 			_boton.text = ("Hablar con %s" % nom) if _celular else ("[T]  Hablar con %s" % nom)
 			_boton.visible = E.visto()

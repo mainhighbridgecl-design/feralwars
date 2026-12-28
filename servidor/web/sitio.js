@@ -80,7 +80,7 @@
 
   function cargarDatos() {
     if (datos) return Promise.resolve(datos);
-    return fetch("/datos/razas.json?v=4").then(function (r) {
+    return fetch("/datos/razas.json?v=5").then(function (r) {
       if (!r.ok) throw new Error("sin datos");
       return r.json();
     }).then(function (d) { datos = d; return d; });
@@ -106,7 +106,7 @@
     bando.textContent = d.bando === "gatos" ? "Bando gatos" : "Bando perros";
     bando.className = "ficha-bando " + d.bando;
     $("#ficha-nombre").textContent = d.nombre;
-    $("#ficha-clase").textContent = d.clase;
+    $("#ficha-clase").textContent = (d.clases || [d.clase]).join(" · ");
     marcarSexo(ficha, sexo);
 
     var pas = $("#ficha-pasiva");
@@ -117,9 +117,12 @@
     }
     if (d.pasiva_clase) {                        // la fija de su clase, aparte de la de raza
       pas.appendChild(el("br"));
-      pas.appendChild(el("b", null, "Pasiva de clase: " + d.pasiva_clase.nombre + ". "));
+      pas.appendChild(el("b", null, "Pasiva de " + d.clase + ": " + d.pasiva_clase.nombre + ". "));
       pas.appendChild(document.createTextNode(d.pasiva_clase.texto || ""));
     }
+
+    pas.appendChild(el("br"));
+    pas.appendChild(document.createTextNode("Parte como " + d.clase + ", con las habilidades de abajo. En el nivel 10 elige su clase para siempre."));
 
     var ramas = $("#ficha-ramas");
     ramas.textContent = "";

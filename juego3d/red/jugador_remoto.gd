@@ -6,6 +6,7 @@ extends Node3D
 ## sus defensas (jugador3d.recibir_golpe_pvp).
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
+const Clases := preload("res://juego3d/progresion/clases.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
@@ -21,7 +22,11 @@ const ALTO_NOMBRE := 2.3          # bloques sobre los pies
 var id := ""
 var nombre := ""
 var bando := ""
-var raza := ""
+var raza := ""                     # su cuerpo
+var clase_id := ""                 # la clase que eligió ("" = la de siempre de su raza)
+var oficio: String:                # "gato_" + la casa de su clase (clases.gd): con ese nombre se busca todo lo de su arma
+	get:
+		return raza if clase_id == "" else Clases.oficio(raza, clase_id)
 var sexo := "macho"                # "macho" o "hembra" (del estado del servidor; sin él, macho)
 var cara := {"ojos": 0, "boca": 0}  # ojos y boca (del estado del servidor; sin ellos, la cara de siempre)
 var vida := 2000
@@ -95,12 +100,13 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	nombre = str(d.get("nombre", ""))
 	bando = str(d.get("bando", ""))
 	raza = str(d.get("raza", "gato_maine_coon"))
+	clase_id = _clase_de(d)
 	sexo = Razas.sexo_valido(d.get("sexo", "macho"))
 	cara = Razas.cara_de(d)
 	name = "Remoto_" + nombre
 	add_child(_modelo)
 	if cargar_al_iniciar:
-		_modelos = Razas.cargar_modelos(raza, _modelo, sexo, cara)
+		_modelos = Razas.cargar_modelos(raza, _modelo, sexo, cara, clase_id)
 		_tomar_vivo()
 	_enemigo = bando != mi_bando
 	if _enemigo:
@@ -150,6 +156,7 @@ func contar_a(v: Vivo) -> void:
 
 
 func actualizar(d: Dictionary) -> void:
+	_poner_clase(d)
 	_poner_modo_arma(str(d.get("ma", "")))
 	_poner_cara(d)
 	_poner_equipo(d.get("eq", {}))
@@ -189,7 +196,7 @@ var _tiene_arma := true
 
 ## Para el ataque básico: la raza si lleva arma; sin arma, "zarpazo".
 func _raza_ataque() -> String:
-	return Ataque.raza_con_modo(raza, modo_arma) if _tiene_arma else Ataque.raza_sin_arma(raza)
+	return Ataque.raza_con_modo(oficio, modo_arma) if _tiene_arma else Ataque.raza_sin_arma(oficio)
 
 
 ## Forma del arma del Beagle ("" escopeta, "pistolas", "rifle"): cambia el modelo y el disparo que se ve.
@@ -204,12 +211,28 @@ func _poner_modo_arma(m: String) -> void:
 	if GolpeMagico.ASPECTO.has(m):
 		elemento_golpe = m
 		return
-	if not Razas.MODOS_ARMA.has(raza) or not (m == "" or m in Razas.MODOS_ARMA[raza]) or m == modo_arma:
+	if not Razas.MODOS_ARMA.has(oficio) or not (m == "" or m in Razas.MODOS_ARMA[oficio]) or m == modo_arma:
 		return
 	modo_arma = m
 	_equipo_txt = ""                              # que _poner_equipo lo arme de nuevo con la forma nueva
 	if _tiene_arma:
 		Son.ef("cambio_arma", global_position + Vector3(0, 1, 0), -4.0)
+
+
+## Su clase, como la manda el servidor ("clase"); lo que no exista, la de siempre.
+static func _clase_de(d: Dictionary) -> String:
+	var c := str(d.get("clase", ""))
+	return c if not Clases.de(c).is_empty() else ""
+
+
+## Eligió su clase, o está probando otra con un arma prestada: cambian su ropa, su arma y cómo pega.
+func _poner_clase(d: Dictionary) -> void:
+	var c := _clase_de(d)
+	if c != clase_id:
+		clase_id = c
+		modo_arma = ""
+		elemento_golpe = ""
+		_equipo_txt = "otra clase"
 
 
 ## Salió de la peluquería con otro look: se lo arma de nuevo, igual que cuando se cambia de equipo.
@@ -234,7 +257,7 @@ func _poner_equipo(eq) -> void:
 	_equipo_txt = txt
 	for m in _modelos:
 		m.queue_free()
-	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido(), sexo, cara, modo_arma)
+	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido(), sexo, cara, modo_arma, clase_id)
 	_tomar_vivo()
 	_ajustar_jinete()
 

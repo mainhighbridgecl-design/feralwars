@@ -14,6 +14,7 @@ const Ninja := preload("res://juego3d/habilidades/ninja.gd")
 const Samurai := preload("res://juego3d/habilidades/samurai.gd")
 const CartasCombate := preload("res://juego3d/combate/cartas_combate.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
+const Clases := preload("res://juego3d/progresion/clases.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
 const Geometria := preload("res://juego3d/combate/geometria_combate.gd")
@@ -41,7 +42,11 @@ const CAMBIO_DOS_ARMAS := 0.45
 const DANIO_MIN := 60             # sin progresión (jugador remoto de prueba)
 const DANIO_MAX := 80
 
-@export var raza := "gato_maine_coon"
+@export var raza := "gato_maine_coon"      # su cuerpo
+var clase_id := ""                         # la clase que eligió ("" = la de siempre de su raza): poner_equipo la toma de su progreso
+var oficio: String:                        # "gato_" + la casa de su clase (clases.gd): con ese nombre se busca todo lo de su arma
+	get:
+		return raza if clase_id == "" else Clases.oficio(raza, clase_id)
 @export var sexo := "macho"         # "macho" o "hembra": cambia solo el modelo (razas.gd)
 var cara := {"ojos": 0, "boca": 0}   # ojos y boca elegidos al crear el personaje (Razas.cara_de)
 const SALTO_SIN_PROGRESO := 2.4  # bloques (jugador de prueba sin progresión)
@@ -104,8 +109,8 @@ var rarezas_equipo := {}          # {slot: rareza} puesto (para el arma en prime
 ## El arma que cambia de forma (Beagle) suma la forma: "perro_beagle_pistolas", "perro_beagle_rifle".
 func raza_ataque() -> String:
 	if not rarezas_equipo.has("arma"):
-		return Ataque.raza_sin_arma(raza)
-	return Ataque.raza_con_modo(raza, modo_arma)
+		return Ataque.raza_sin_arma(oficio)
+	return Ataque.raza_con_modo(oficio, modo_arma)
 
 
 ## Forma del arma del Beagle ("" escopeta, "pistolas", "rifle"): la pone la última habilidad que usó (lanzador.gd)
@@ -137,7 +142,7 @@ func poner_elemento(e: String) -> void:
 
 
 func poner_modo_arma(m: String) -> void:
-	if not Razas.MODOS_ARMA.has(raza) or m == modo_arma or not (m == "" or m in Razas.MODOS_ARMA[raza]):
+	if not Razas.MODOS_ARMA.has(oficio) or m == modo_arma or not (m == "" or m in Razas.MODOS_ARMA[oficio]):
 		return
 	modo_arma = m
 	if _por_piezas:
@@ -307,7 +312,11 @@ func poner_equipo(rarezas: Dictionary) -> void:
 		m.queue_free()
 	_por_piezas = true
 	rarezas_equipo = rarezas.duplicate()
-	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo, cara, modo_arma)
+	if progreso != null and progreso.clase_id != clase_id:      # estrena clase (o devolvió la prestada)
+		clase_id = progreso.clase_id
+		modo_arma = ""
+		_elemento = ""
+	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas, null, sexo, cara, modo_arma, clase_id)
 	_tomar_vivo()
 	poner_calidad_visual(_calidad_visual)
 	_ajustar_jinete()
@@ -336,7 +345,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 		luz.omni_range = 3.5
 		luz.position = Vector3(0, 1.2, 0)
 		_efectos.add_child(luz)
-	if epi > 0 and Samurai.es_samurai(raza):          # Samurái épico: pétalos de cerezo que caen
+	if epi > 0 and Samurai.es_samurai(oficio):          # Samurái épico: pétalos de cerezo que caen
 		_efectos.add_child(_particulas([Color8(255, 160, 208), Color8(255, 212, 234), Color8(255, 236, 244)], 6 + epi * 4, 0.07, true))
 	elif epi > 0:
 		_efectos.add_child(_particulas([Color8(214, 130, 255), Color8(255, 196, 255), Color8(170, 90, 255)], 6 + epi * 4, 0.045))

@@ -85,6 +85,23 @@ func _ready() -> void:
 	set_process(true)
 
 
+## Estrena clase (o devolvió la prestada): lo que tenía a medias de la otra se corta y las habilidades nuevas parten listas.
+func estrenar_clase() -> void:
+	cortar_casteo()
+	if not _tensando.is_empty():
+		if is_instance_valid(_tensando.get("nodo")):
+			_tensando["nodo"].queue_free()
+		_tensando = {}
+	for k in mejoras:
+		mejoras[k]["hasta"] = 0.0                  # se apagan solas en el próximo cuadro
+	enfriamientos = {}
+	enfriamiento_total = {}
+	samurai = {}
+	_ninja_cargas = 0
+	_combo_n = 0
+	mana = mana_max()
+
+
 # ------------------------------------------------------------------ maná y enfriamientos
 
 func mana_max() -> float:

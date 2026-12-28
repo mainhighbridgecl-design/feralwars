@@ -4,7 +4,8 @@ extends RefCounted
 ##   visto   = ya leyó el libro de la intro
 ##   paso    = índice de la misión en juego/datos/historia.json ("misiones"); = cantidad -> capítulo terminado
 ##   version = versión de la cadena (2: el tutorial de aventura quedó dentro de las misiones del sabio)
-##   cuenta  = avance de la misión actual (monstruos derrotados); base = lo que tenía al empezarla (pociones)
+##   cuenta  = avance de la misión actual (monstruos derrotados; en «Tres armas prestadas», dos marcas por clase: le pegó al muñeco y usó una habilidad)
+##   base    = lo que tenía al empezarla (pociones); 1 si ya habló con el maestro para llevarse la prestada
 const ARCHIVO := "user://historia.cfg"
 const DATOS := "res://juego/datos/historia.json"
 ## Versión 1: 5 misiones (sabio, capitán, muñeco, capitán, sabio). Versión 2: 16, con el tutorial adentro.
@@ -34,10 +35,13 @@ static func clave() -> String:
 	return c.validate_node_name().replace(" ", "_")
 
 
-static func _cfg() -> ConfigFile:
-	var cfg := ConfigFile.new()
-	cfg.load(ARCHIVO)
-	return cfg
+static var _guardado: ConfigFile = null
+
+static func _cfg() -> ConfigFile:                         # se lee una vez: el avance se consulta varias veces por segundo
+	if _guardado == null:
+		_guardado = ConfigFile.new()
+		_guardado.load(ARCHIVO)
+	return _guardado
 
 
 static func visto() -> bool:
@@ -107,7 +111,7 @@ static func bando() -> String:
 
 
 ## Cambia {nombre}, {sabio}, {capitan}, {Capitan}, {a_capitan}, {capital}, {garras}, {Garras} y los oficios de la
-## plaza ({herrero}, {mercado}, {establo}, {maestro}, {mercader}) por los del bando.
+## plaza ({herrero}, {mercado}, {establo}, {maestro}, {mercader}) por los del bando, y {raza} y {clase} por las del personaje.
 static func texto(t: String) -> String:
 	var r: Node = Engine.get_main_loop().root.get_node_or_null("Red")
 	var nom := "viajero"
@@ -126,6 +130,8 @@ static func texto(t: String) -> String:
 	var garras := str(b.get("garras", "garras"))
 	t = t.replace("{Garras}", garras.substr(0, 1).to_upper() + garras.substr(1))
 	t = t.replace("{garras}", garras)
+	if r != null and r.progreso != null and ("{clase}" in t or "{raza}" in t):
+		t = t.replace("{clase}", r.progreso.clase()).replace("{raza}", str(Progresion.datos_raza(r.progreso.raza).get("nombre", "")))
 	var oficios: Dictionary = b.get("oficios", {})
 	for k in oficios:
 		t = t.replace("{%s}" % k, str(oficios[k]))

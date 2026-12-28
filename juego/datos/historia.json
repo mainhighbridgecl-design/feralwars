@@ -422,6 +422,144 @@
 				"cosas": {
 					"mat_1_esencia": 2
 				}
+			},
+			"fin": [
+				"CAPÍTULO 1 COMPLETADO",
+				"La llamada de la Amatista"
+			]
+		},
+		{
+			"id": "llamado",
+			"titulo": "El arma que te elige",
+			"objetivo": "Habla con {capitan}",
+			"objetivo_falta": "Llega al nivel 10",
+			"nivel": 10,
+			"con": "capitan",
+			"dialogo": [
+				[
+					"capitan",
+					"{nombre}. Ya no caminas como recluta. El muñeco de práctica me pidió la baja."
+				],
+				[
+					"capitan",
+					"Cuando llegaste te dimos el arma de los tuyos, porque es la que sabían enseñar tus abuelos. Pero nadie nace casado con un arma."
+				],
+				[
+					"capitan",
+					"{maestro} guarda tres que le calzan a tu raza. Prueba las tres. Después me dices con cuál quieres que te recuerden."
+				]
+			],
+			"pista_pc": "Desde el nivel 10 tu {raza} puede elegir entre 3 clases.",
+			"pista_cel": "Desde el nivel 10 tu {raza} puede elegir entre 3 clases.",
+			"premio": {
+				"exp": 60
+			}
+		},
+		{
+			"id": "prestadas",
+			"titulo": "El arma que te elige",
+			"objetivo": "Habla con {maestro}",
+			"con": "maestro",
+			"meta": {
+				"tipo": "probar"
+			},
+			"dialogo": [
+				[
+					"maestro",
+					"Tu cuerpo eligió sus cualidades el día en que naciste. Tu clase la eliges tú."
+				],
+				[
+					"maestro",
+					"Toma prestada cada una y pégale al muñeco. No busques la más fuerte. Busca la que no quieras devolver."
+				]
+			],
+			"pista_pc": "Con cada una, pégale al muñeco de práctica y usa una habilidad (teclas 1 a 4).",
+			"pista_cel": "Con cada una, pégale al muñeco de práctica y usa una habilidad.",
+			"premio": {
+				"exp": 100
+			}
+		},
+		{
+			"id": "cazar_prestada",
+			"titulo": "El arma que te elige",
+			"objetivo": "Caza monstruos de nivel 8 o más",
+			"objetivo_falta": "Habla con {maestro}",
+			"con": "maestro",
+			"meta": {
+				"tipo": "cazar_prestada",
+				"n": 8,
+				"nivel": 8
+			},
+			"dialogo": [
+				[
+					"maestro",
+					"Un muñeco no muerde. Llévate la que más te gustó y caza ocho monstruos de nivel 8 o más."
+				],
+				[
+					"maestro",
+					"Si te arrepientes a medio camino, vuelve y cámbiala. Todavía es prestada."
+				]
+			],
+			"pista_pc": "Con el arma prestada puesta. {maestro} te la cambia cuando quieras.",
+			"pista_cel": "Con el arma prestada puesta. {maestro} te la cambia cuando quieras.",
+			"premio": {
+				"exp": 150,
+				"oro": 30
+			}
+		},
+		{
+			"id": "juramento",
+			"titulo": "El arma que te elige",
+			"objetivo": "Vuelve con {capitan} y elige tu clase",
+			"con": "capitan",
+			"dialogo": [
+				[
+					"capitan",
+					"Ocho. Y volviste con las cuatro patas. Bien."
+				],
+				[
+					"capitan",
+					"Escucha, porque esto se pregunta una sola vez: ¿con qué arma vas a defender {capital}?"
+				]
+			],
+			"despues": [
+				[
+					"capitan",
+					"Entonces está dicho. Desde hoy eres {clase} de {capital}."
+				],
+				[
+					"capitan",
+					"{herrero} te dejó un arma en la forja, y esta no es prestada. Tus puntos vuelven a tus manos: repártelos como {clase}."
+				]
+			],
+			"pista_pc": "La clase se elige una sola vez, para siempre.",
+			"pista_cel": "La clase se elige una sola vez, para siempre.",
+			"premio": {
+				"exp": 200
+			}
+		},
+		{
+			"id": "volver_tinta",
+			"titulo": "El arma que te elige",
+			"objetivo": "Cuéntale a {sabio}",
+			"con": "sabio",
+			"dialogo": [
+				[
+					"sabio",
+					"{clase}... Esto lo anoto con tinta buena."
+				],
+				[
+					"sabio",
+					"En la Guerra de los Tres Siglos hubo quien cambió de arma cien veces y de bando ninguna. Guárdate esa frase, {nombre}. Algún día te va a hacer falta."
+				]
+			],
+			"fin": [
+				"TINTA BUENA",
+				"{nombre}, {clase} de {capital}"
+			],
+			"premio": {
+				"exp": 100,
+				"oro": 50
 			}
 		}
 	],
@@ -433,6 +571,9 @@
 		"capitan": {
 			"durante": "Menos charla y más zarpazos, {nombre}. Primero cumple lo que te pidieron.",
 			"despues": "Con {garras} como las tuyas, {capital} duerme tranquila."
+		},
+		"maestro": {
+			"durante": "¿Ya sabes cuál no quieres devolver? Tómate tu tiempo, {nombre}. Todavía es prestada."
 		}
 	}
 }

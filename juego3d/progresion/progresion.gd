@@ -27,9 +27,12 @@ class_name Progresion
 ## Se guarda dentro del personaje: personaje["progreso"] = a_diccionario().
 ## La UI (pantalla de stats, árbol, slots) solo llama a estas funciones y escucha `cambio` / `nivel_subido`.
 
+const Clases := preload("res://juego3d/progresion/clases.gd")
+
 signal cambio                       # cualquier cosa cambió (exp, puntos, stats, árbol, equipo)
 signal nivel_subido(nivel: int)
 signal equipo_cambiado              # cambió lo que lleva puesto (para el modelo 3D)
+signal clase_cambiada               # eligió su clase, o está probando otra (o devolvió la prestada)
 
 const RUTA_HABILIDADES := "res://juego/datos/habilidades.json"
 const RUTA_EQUIPO := "res://juego/datos/equipo.json"
@@ -94,7 +97,10 @@ static var _forja := {}             # forja.json
 static var _cosas := {}             # materiales y usables: id -> datos
 static var _batalla := {}           # battleground.json (modos, tienda)
 
-var raza := ""                      # id corto: "maine_coon", "husky_siberiano"...
+var raza := ""                      # id corto: "maine_coon", "husky_siberiano"... Es el cuerpo: stats y pasiva de raza, salto
+var clase_id := ""                  # su clase (clases.json: "mago"); "" = la de siempre de su raza. De ahí salen árbol, arma, ropa y stat: casa()
+var jurada := false                 # ya la eligió en la quest: es para siempre
+var propio := {}                    # mientras prueba una clase prestada: lo suyo (Clases.prestado), que vuelve al terminar
 var nivel := 1
 var experiencia := 0
 var puntos_stat := 0
@@ -173,6 +179,8 @@ func subir_stat(s: String, n := 1) -> bool:
 
 ## Cuántos puntos más le caben a un stat ahora: los libres, hasta que llega a 99 (el tope no cuenta raza, equipo ni cartas).
 func puede_subir(s: String) -> int:
+	if prestada():
+		return 0
 	return maxi(0, mini(puntos_stat, tope_puntos() - int(stats.get(s, 0)))) if s in STATS else 0
 
 
@@ -203,7 +211,7 @@ static func regla(clave: String) -> float:
 
 ## Lo que la raza le suma o le resta a un stat (habilidades.json "stats").
 func stat_raza(s: String) -> int:
-	return int(arbol().get("stats", {}).get(s, 0))
+	return int(datos_raza(raza).get("stats", {}).get(s, 0))
 
 
 ## Con cuánto parte la raza en un stat, sin puntos ni equipo: Maine Coon, 16 de Fuerza y 4 de Agilidad.
@@ -216,9 +224,115 @@ func stat_poder() -> String:
 	return str(arbol().get("stat_poder", "inteligencia"))
 
 
-## Su clase de hoy (la de su raza): "Mago", "Guerrero"...
+## Su clase de hoy: "Mago", "Guerrero"...
 func clase() -> String:
 	return str(arbol().get("clase", ""))
+
+
+## El nombre corto con que se busca todo lo de su clase (árbol, arma, ropa, stat): la raza que nació con ella (clases.gd).
+func casa() -> String:
+	return raza if clase_id == "" else Clases.casa(raza, clase_id)
+
+
+# ------------------------------------------------------------------ elegir clase (la quest; en línea lo hace el servidor)
+
+## ¿Está probando una clase con el arma prestada? Mientras tanto los puntos y el equipo son los del préstamo y no se tocan.
+func prestada() -> bool:
+	return not propio.is_empty()
+
+
+## "" si puede probar o elegir esa clase.
+func motivo_no_clase(id: String) -> String:
+	if jurada:
+		return "Ya elegiste tu clase."
+	if not id in Clases.de_raza(raza):
+		return "Esa clase no es de tu raza."
+	if nivel < Clases.nivel_minimo():
+		return "Necesitas nivel %d." % Clases.nivel_minimo()
+	return ""
+
+
+
+## Prueba una clase con un arma prestada: puntos, habilidades y equipo listos. Lo suyo queda guardado en `propio`.
+func prestar(id: String) -> bool:
+	if motivo_no_clase(id) != "":
+		return false
+	if not prestada():
+		var mio := {"nivel": nivel, "clase": clase_id, "stats": stats, "puntos_stat": puntos_stat, "rangos": rangos, "puntos_habilidad": puntos_habilidad,
+				"activas": activas, "equipo": equipo}
+		propio = mio.duplicate(true)
+	_ponerse(Clases.prestado(id, nivel))
+	return true
+
+
+## Devuelve el arma prestada: vuelve a ser como era, con los puntos de los niveles que subió mientras tanto.
+func devolver() -> bool:
+	if not prestada():
+		return false
+	var mio := propio
+	propio = {}
+	var subio := nivel - int(mio["nivel"])
+	mio["puntos_stat"] = int(mio["puntos_stat"]) + puntos_por_nivel() * subio
+	mio["puntos_habilidad"] = int(mio["puntos_habilidad"]) + subio
+	_ponerse(mio)
+	return true
+
+
+func _ponerse(d: Dictionary) -> void:
+	clase_id = str(d["clase"])
+	stats = (d["stats"] as Dictionary).duplicate()
+	puntos_stat = int(d["puntos_stat"])
+	rangos = (d["rangos"] as Dictionary).duplicate()
+	puntos_habilidad = int(d["puntos_habilidad"])
+	activas = (d["activas"] as Array).duplicate()
+	equipo = (d["equipo"] as Dictionary).duplicate()
+	_poner_pasivas()
+	clase_cambiada.emit()
+	equipo_cambiado.emit()
+	cambio.emit()
+
+
+## Las piezas que lleva puestas (las suyas, no las prestadas) y que esa clase no puede usar: al elegirla van al inventario.
+func no_le_sirven(id: String) -> Array:
+	var r := []
+	var suyo: Dictionary = propio["equipo"] if prestada() else equipo
+	for slot in suyo:
+		if not Clases.casa(raza, id) in objeto(str(suyo[slot])).get("razas", []):
+			r.append(str(slot))
+	return r
+
+
+## "" si ya puede jurar esa clase: que se pueda y que le quepan el arma nueva y lo que no le sirve.
+func motivo_no_jurar(id: String) -> String:
+	var m := motivo_no_clase(id)
+	if m != "":
+		return m
+	var faltan := inventario.size() + no_le_sirven(id).size() + 1 - INVENTARIO_MAX
+	return "" if faltan <= 0 else "Deja %d espacio%s más en tu inventario." % [faltan, "" if faltan == 1 else "s"]
+
+
+## Elige su clase, para siempre: recibe un arma normal de su clase, todos sus puntos vuelven a estar libres y lo que ya no le sirve va al inventario.
+func jurar(id: String) -> bool:
+	if motivo_no_jurar(id) != "":
+		return false
+	devolver()
+	var fuera := no_le_sirven(id)
+	clase_id = id
+	jurada = true
+	for slot in fuera:
+		inventario.append(equipo[slot])
+		equipo.erase(slot)
+	var arma := str(Clases.prestado(id, nivel)["equipo"].get("arma", ""))
+	if equipo.has("arma"):
+		inventario.append(arma)
+	else:
+		equipo["arma"] = arma
+	reiniciar_stats()
+	reiniciar_talentos()
+	clase_cambiada.emit()
+	equipo_cambiado.emit()
+	cambio.emit()
+	return true
 
 
 ## Los elementos del golpe básico de su clase y lo que puede dejar cada uno; {} si no es de magia (golpe_magico.gd).
@@ -270,6 +384,8 @@ func costo_reinicio() -> int:
 
 ## Devuelve todos los puntos de stat a "puntos libres" (el oro lo cobra quien llama: el servidor o Red sin conexión).
 func reiniciar_stats() -> int:
+	if prestada():
+		return 0
 	var n := puntos_puestos()
 	for s in STATS:
 		stats[s] = 0
@@ -398,7 +514,7 @@ func a_distancia() -> bool:
 	if str(equipo.get("arma", "")) == "":
 		return false
 	var A := preload("res://juego3d/combate/ataque_basico.gd")
-	return A.a_distancia("gato_" + raza) or A.a_distancia("perro_" + raza)
+	return A.a_distancia("gato_" + casa()) or A.a_distancia("perro_" + casa())
 
 
 ## Cuánto acorta la Vitalidad (estados físicos) o la Inteligencia (mentales) un estado: multiplica su duración. Pelaje de seda
@@ -589,11 +705,11 @@ func _gastar(id: String, n: int) -> bool:
 	return true
 
 
-## Piezas que esta raza puede forjar en un tramo (todas las rarezas), en orden de slot y rareza.
+## Piezas que su clase puede forjar en un tramo (todas las rarezas), en orden de slot y rareza.
 func piezas_forjables(tramo: int) -> Array:
 	var r := []
 	for o in forja().get("piezas", []):
-		if int(o["tramo"]) == tramo and raza in o.get("razas", []):
+		if int(o["tramo"]) == tramo and casa() in o.get("razas", []):
 			r.append(o)
 	return r
 
@@ -603,8 +719,8 @@ func motivo_no_forjar(id: String) -> String:
 	var o := objeto(id)
 	if o.is_empty() or not o.has("receta"):
 		return "Eso no se forja."
-	if not raza in o.get("razas", []):
-		return "Tu raza no puede usarlo."
+	if not casa() in o.get("razas", []):
+		return "Tu clase no puede usarlo."
 	if str(o.get("rareza", "normal")) != "normal":
 		return "La forja solo hace piezas normales."      # las demás rarezas salen de los monstruos
 	var receta: Dictionary = o["receta"]
@@ -935,7 +1051,7 @@ func sacar_carta(de: String, clave, n: int) -> bool:
 
 func _pieza_en(de: String, clave) -> String:
 	if de == "equipo":
-		return str(equipo.get(str(clave), ""))
+		return "" if prestada() else str(equipo.get(str(clave), ""))          # a lo prestado no se le ponen cartas ni se refina
 	var i := int(clave)
 	return str(inventario[i]) if i >= 0 and i < inventario.size() else ""
 
@@ -994,11 +1110,11 @@ func efectos_cartas() -> Dictionary:
 	return r
 
 
-## Objetos que puede usar esta raza (para botín).
+## Objetos que puede usar su clase (para botín).
 func objetos_de_mi_raza() -> Array:
 	var r := []
 	for id in objetos():
-		if raza in objetos()[id].get("razas", []):
+		if casa() in objetos()[id].get("razas", []):
 			r.append(id)
 	return r
 
@@ -1008,8 +1124,10 @@ func motivo_no_equipar(id: String) -> String:
 	var o := objeto(id)
 	if o.is_empty():
 		return "Ese objeto no existe."
-	if not raza in o.get("razas", []):
-		return "Tu raza no puede usarlo."
+	if prestada():
+		return "Tu equipo te espera: el que llevas es prestado."
+	if not casa() in o.get("razas", []):
+		return "Tu clase no puede usarlo."
 	if nivel < int(o.get("nivel", 1)):
 		return "Necesitas nivel %d." % int(o["nivel"])
 	return ""
@@ -1039,7 +1157,7 @@ func tirar_objeto(id: String) -> bool:
 
 
 func quitar_objeto(slot: String) -> bool:
-	if not equipo.has(slot) or inventario.size() >= INVENTARIO_MAX:
+	if prestada() or not equipo.has(slot) or inventario.size() >= INVENTARIO_MAX:
 		return false
 	inventario.append(equipo[slot])
 	equipo.erase(slot)
@@ -1091,16 +1209,33 @@ static func datos() -> Dictionary:
 	return _datos
 
 
-## La raza en habilidades.json: {nombre, clase, stats, stat_poder, pasiva_raza, pasiva_clase (Mau, Angora, Bobtail y Husky), ramas: [{nombre, icono, habilidades: [...]}]}.
+static var _por_raza := {}
+
+
+## Una raza en habilidades.json: {nombre, clase, stats, stat_poder, pasiva_raza, pasiva_clase (Mau, Angora, Bobtail y Husky), ramas: [{nombre, icono, habilidades: [...]}]}.
+static func datos_raza(corta: String) -> Dictionary:
+	if _por_raza.is_empty():
+		for r in datos().get("razas", []):
+			_por_raza[r["id"]] = r
+	return _por_raza.get(corta, {})
+
+
+## Lo de su clase en habilidades.json (el árbol, stat_poder, pasiva_clase): la entrada de la raza que nació con ella.
 func arbol() -> Dictionary:
-	for r in datos().get("razas", []):
-		if r["id"] == raza:
-			return r
-	return {}
+	return datos_raza(casa())
 
 
 func pasiva_raza() -> Dictionary:
-	return arbol().get("pasiva_raza", {})
+	return datos_raza(raza).get("pasiva_raza", {})
+
+
+## Una habilidad de cualquier clase por su id (que empieza con la raza que nació con esa clase); {} si no existe.
+static func habilidad_de(id: String) -> Dictionary:
+	for rama in datos_raza(id.get_slice("__", 0)).get("ramas", []):
+		for h in rama["habilidades"]:
+			if h["id"] == id:
+				return h
+	return {}
 
 
 ## % que da la pasiva de raza en `k` (una clave de PASIVAS_STATS), sin sacar todas las cuentas: para lo que se pregunta en cada cuadro.
@@ -1108,7 +1243,7 @@ func pct_raza(k: String) -> float:
 	return float(PASIVAS_STATS.get(str(pasiva_raza().get("id", "")), {}).get(k, 0))
 
 
-## La fija de su clase, en las razas que la tienen aparte de la de raza ({} si no): Ojo de cazador, Pelaje sagrado...
+## La fija de su clase, en las que la tienen aparte de la de raza ({} si no): Ojo de cazador, Pelaje sagrado...
 func pasiva_clase() -> Dictionary:
 	return arbol().get("pasiva_clase", {})
 
@@ -1168,6 +1303,8 @@ func arbol_valido() -> bool:
 
 ## Devuelve todos los puntos de habilidad y vacía los slots.
 func reiniciar_talentos() -> void:
+	if prestada():
+		return
 	for id in rangos:
 		puntos_habilidad += int(rangos[id])
 	rangos = {}
@@ -1184,7 +1321,9 @@ func desbloqueada(id: String) -> bool:
 func motivo_no_desbloquear(id: String) -> String:
 	var h := habilidad(id)
 	if h.is_empty():
-		return "Esa habilidad no es de tu raza."
+		return "Esa habilidad no es de tu clase."
+	if prestada():
+		return "Las habilidades prestadas vienen listas."
 	if rango(id) >= rango_max(id):
 		return "Ya está en el rango máximo."
 	var fila := int(h.get("fila", 0))
@@ -1386,6 +1525,17 @@ func _mejoras_de(id: String) -> Array:
 # ------------------------------------------------------------------ guardar / cargar
 
 func a_diccionario() -> Dictionary:
+	var d := _a_diccionario()
+	if clase_id != "":
+		d["clase"] = clase_id
+	if jurada:
+		d["jurada"] = true
+	if prestada():
+		d["propio"] = propio.duplicate(true)
+	return d
+
+
+func _a_diccionario() -> Dictionary:
 	return {
 		"nivel": nivel, "exp": experiencia, "puntos_stat": puntos_stat, "puntos_habilidad": puntos_habilidad,
 		"stats": stats.duplicate(), "rangos": rangos.duplicate(),
@@ -1400,6 +1550,10 @@ func desde_diccionario(d: Dictionary) -> void:
 		return
 	nivel = clampi(int(d.get("nivel", 1)), 1, NIVEL_MAX)
 	experiencia = maxi(0, int(d.get("exp", 0)))
+	var era := casa()
+	clase_id = str(d.get("clase", "")) if str(d.get("clase", "")) in Clases.de_raza(raza) else ""
+	jurada = clase_id != "" and d.get("jurada") == true
+	propio = _propio_de(d.get("propio"))
 	puntos_stat = maxi(0, int(d.get("puntos_stat", 0)))
 	puntos_habilidad = maxi(0, int(d.get("puntos_habilidad", 0)))
 	var st: Dictionary = d.get("stats", {})
@@ -1433,7 +1587,7 @@ func desde_diccionario(d: Dictionary) -> void:
 	var eq: Dictionary = d.get("equipo", {})
 	for slot in eq:
 		var o := objeto(str(eq[slot]))
-		if not o.is_empty() and str(o["slot"]) == str(slot) and raza in o.get("razas", []):
+		if not o.is_empty() and str(o["slot"]) == str(slot) and casa() in o.get("razas", []):
 			equipo[str(slot)] = _limpiar_cartas(str(eq[slot]))
 	inventario = []
 	for id in d.get("inventario", []):
@@ -1462,6 +1616,20 @@ func desde_diccionario(d: Dictionary) -> void:
 			var v := int(ba[id])
 			if v > 0 and v < BARRA_LLENA and not carta("carta_" + str(id)).is_empty():
 				barras[str(id)] = v
+	if casa() != era:                                       # el servidor le cambió la clase: también su ropa y su arma
+		clase_cambiada.emit()
+		equipo_cambiado.emit()
+
+
+## Lo suyo mientras prueba una clase (viene del guardado o del servidor, que puede mandar un diccionario vacío como lista).
+static func _propio_de(p) -> Dictionary:
+	if not p is Dictionary or p.is_empty():
+		return {}
+	var r := {"nivel": int(p.get("nivel", 1)), "clase": str(p.get("clase", "")), "puntos_stat": int(p.get("puntos_stat", 0)), "puntos_habilidad": int(p.get("puntos_habilidad", 0))}
+	for k in ["stats", "rangos", "equipo"]:
+		r[k] = (p[k] as Dictionary).duplicate() if p.get(k) is Dictionary else {}
+	r["activas"] = (p["activas"] as Array).duplicate() if p.get("activas") is Array else ["", "", "", ""]
+	return r
 
 
 ## Deja el refinado y solo las cartas que existen y caben en la pieza.

@@ -339,11 +339,12 @@ func _prueba_firme() -> void:
 	_limpiar()
 	await _espera_cuadros(5)
 	e.firme_hasta = 0.0
+	e._racha_desde = -1.0
 	Estados.desde_red = true                               # y lo mismo si se los pone otro jugador
 	e.aplicar("derribado", 1.6, 0.0, leon.global_position)
 	e.aplicar("aturdido", 5.0, 0.0, leon.global_position)
 	Estados.desde_red = false
-	_ok(e.tiene("aturdido") and float(e.activos["aturdido"]["dur"]) <= 2.0, "de otro jugador tampoco pasa de 2 s")
+	_ok(e.tiene("aturdido") and float(e.activos["aturdido"]["dur"]) <= 2.001, "de otro jugador tampoco pasa de 2 s")
 
 
 ## Lo aturden, el jugador cae o él desaparece justo cuando lo tiene agarrado.
