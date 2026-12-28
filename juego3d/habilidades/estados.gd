@@ -551,6 +551,9 @@ func _de_la_red() -> bool:
 
 
 func _mover_objetivo(paso: Vector3) -> void:
+	if objetivo.has_method("correrse"):                       # el muñeco de práctica: está clavado
+		objetivo.correrse(paso)
+		return
 	if _de_la_red():
 		return                                   # se mueve él (en su juego) y lo vemos por su posición
 	if objetivo.has_method("recibir_golpe_bot"):

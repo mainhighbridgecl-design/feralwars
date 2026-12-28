@@ -326,6 +326,8 @@ func _raza_clase() -> String:
 
 ## Al entrar y cuando cambia de clase (la eligió, o está probando una prestada).
 func _poner_nombre_clase() -> void:
+	if lanzador != null:
+		lanzador.estrenar_clase()
 	var foto := Razas.retrato(_raza, _sexo, Red.progreso.clase_id)
 	hud.poner_retrato(foto)
 	hud.poner_progreso(Red.progreso, foto, _raza_clase(), _raza, _sexo, _cara)
