@@ -1,418 +1,5 @@
 {
- "aviso": "Propuesta: los números los decide wAr. El juego no lee este archivo.",
- "falta": [
-  "parte: que el clip empiece en ese segundo y no en cero (lo de antes es para que en el video caiga a ritmo)",
-  "semáforo: se pone amarillo cuando empieza el aviso y rojo en el golpe; ya va dentro del clip, y es la señal que hay que mirar",
-  "persigue: en Cinco al hilo cada bola se apunta 0,67 s antes de caer, aunque la anterior siga en el aire. Hoy el juego apunta una por vez",
-  "corrido: en Lluvia de bolas cada una cae a un lado de donde apuntó; con las cinco marcas a la vista desde el principio",
-  "quieto: en ¡Luz roja! se quema solo el que camina, salta o ataca mientras está en rojo (se mira cuánto se movió desde que se puso roja). La música del juego también se calla",
-  "destello: en Foquitazo se ciega solo el que lo está mirando (70 grados)",
-  "adelante: los tres botes del Rebote van en fila hacia el jugador y las tres marcas se ven desde el principio",
-  "seguros: en el Gran final no pega adentro del paso de cebra, que aparece pintado en el piso con el aviso",
-  "canta: los Aplausos se cortan con tres golpes, y si nadie se los corta se cura 12 %",
-  "deja: el fuego que queda en el piso; hoy hay una nube verde, cambia el dibujo",
-  "pelota: camina arriba de ella y rueda según lo que avanza. En una bajada fuerte se baja y la lleva al lado",
-  "lluvia: si el clima del juego llueve, hace «Llueve»"
- ],
- "tabla": [
-  {
-   "clip": "Bola_caliente",
-   "nombre": "Bola caliente",
-   "danio": 0.7,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 8,
-   "radio": 0.7,
-   "aviso": 0.889,
-   "espera": 1.5,
-   "zona": 0,
-   "abre": 0,
-   "estados": [],
-   "vida": 1.0,
-   "esquiva": "un paso al lado",
-   "sirve": "El ataque básico: una bola se le sale del arcoíris. A propósito."
-  },
-  {
-   "clip": "Clavazo",
-   "nombre": "Clavazo",
-   "danio": 0.45,
-   "extra": 0,
-   "golpes": 2,
-   "alcance": 1.8,
-   "radio": 1.0,
-   "aviso": 0.889,
-   "espera": 3,
-   "zona": 0,
-   "abre": 0,
-   "estados": [],
-   "vida": 1.0,
-   "esquiva": "retrocede: solo pega de cerca",
-   "sirve": "Si te acercas, baja de la pelota y pega con dos clavas."
-  },
-  {
-   "clip": "Cinco_al_hilo",
-   "nombre": "Cinco al hilo",
-   "danio": 0.25,
-   "extra": 0.3,
-   "golpes": 5,
-   "alcance": 8,
-   "radio": 0.6,
-   "aviso": 1.111,
-   "espera": 9,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "quemado",
-     "dura": 2,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "corre de lado: cada bola va a donde estabas",
-   "sirve": "Cinco bolas, una por corchea. No falla ni una nota."
-  },
-  {
-   "clip": "Lluvia_de_bolas",
-   "nombre": "Lluvia de bolas",
-   "danio": 0.5,
-   "extra": 0.4,
-   "golpes": 5,
-   "alcance": 8,
-   "radio": 1.0,
-   "aviso": 1.333,
-   "espera": 13,
-   "zona": 2,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "quemado",
-     "dura": 3,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "mira el piso, no el cielo",
-   "sirve": "Las manda todas arriba y espera, silbando, a que caigan."
-  },
-  {
-   "clip": "Clavas_que_vuelven",
-   "nombre": "Clavas que vuelven",
-   "danio": 0.4,
-   "extra": 0,
-   "golpes": 2,
-   "alcance": 7,
-   "radio": 0.8,
-   "aviso": 0.889,
-   "espera": 10,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "marcado",
-     "dura": 4,
-     "valor": 20
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "quédate al lado hasta que vuelvan",
-   "sirve": "Pegan de ida y de vuelta. Después recibes más daño."
-  },
-  {
-   "clip": "Luz_roja",
-   "nombre": "¡Luz roja!",
-   "danio": 1.0,
-   "extra": 0.5,
-   "golpes": 1,
-   "alcance": 6,
-   "radio": 0,
-   "aviso": 1.333,
-   "espera": 18,
-   "zona": 0,
-   "abre": 0.6,
-   "estados": [
-    {
-     "estado": "quemado",
-     "dura": 3,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "quédate quieto mientras esté en rojo",
-   "sirve": "Un, dos, tres... El que se mueve, se quema."
-  },
-  {
-   "clip": "Malabar_con_publico",
-   "nombre": "Malabar con público",
-   "danio": 0.9,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 1.7,
-   "radio": 0.9,
-   "aviso": 0.889,
-   "espera": 14,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "elevado",
-     "dura": 1.3,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "aléjate cuando abre los brazos",
-   "sirve": "Necesita un voluntario. Te lanza al arcoíris con las bolas."
-  },
-  {
-   "clip": "Salto_por_el_aro",
-   "nombre": "Salto por el aro",
-   "danio": 0.8,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 7,
-   "radio": 1.0,
-   "aviso": 1.111,
-   "espera": 12,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "aturdido",
-     "dura": 0.8,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "date vuelta: sale por el otro aro",
-   "sirve": "Entra por un aro y sale por otro, a tu espalda."
-  },
-  {
-   "clip": "Aro_apretado",
-   "nombre": "Aro apretado",
-   "danio": 0.4,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 7,
-   "radio": 0.9,
-   "aviso": 0.889,
-   "espera": 13,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "enredado",
-     "dura": 1.2,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sigue caminando: cae donde estabas",
-   "sirve": "Te emboca un aro y te amarra. Todavía puedes pegar."
-  },
-  {
-   "clip": "Ula_ula",
-   "nombre": "Ula ula",
-   "danio": 0.35,
-   "extra": 0,
-   "golpes": 3,
-   "alcance": 2.4,
-   "radio": 2.1,
-   "aviso": 1.333,
-   "espera": 10,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "empujado",
-     "dura": 0,
-     "valor": 1.5
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal del círculo",
-   "sirve": "Para cuando la rodean varios: aros en la cola y en la cintura."
-  },
-  {
-   "clip": "Trago_de_fuego",
-   "nombre": "Trago de fuego",
-   "danio": 0.9,
-   "extra": 0.7,
-   "golpes": 1,
-   "alcance": 3.4,
-   "radio": 1.2,
-   "aviso": 1.111,
-   "espera": 12,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "quemado",
-     "dura": 4,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "ponte a su costado cuando muerde el ají",
-   "sirve": "Se come un ají entero y sopla la llama de una clava."
-  },
-  {
-   "clip": "Pelotazo",
-   "nombre": "Pelotazo",
-   "danio": 0.9,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 7,
-   "radio": 1.0,
-   "aviso": 1.111,
-   "espera": 12,
-   "zona": 0,
-   "abre": 0.9,
-   "estados": [
-    {
-     "estado": "derribado",
-     "dura": 0.9,
-     "valor": 0
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal de la franja",
-   "sirve": "Te pasa por encima con la pelota y te deja como estampilla."
-  },
-  {
-   "clip": "Rebote",
-   "nombre": "Rebote",
-   "danio": 0.35,
-   "extra": 0,
-   "golpes": 3,
-   "alcance": 6,
-   "radio": 1.6,
-   "aviso": 1.111,
-   "espera": 12,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "frenado",
-     "dura": 2,
-     "valor": 40
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal del círculo entre bote y bote",
-   "sirve": "Tres botes, y en cada uno se te acerca más."
-  },
-  {
-   "clip": "Foquitazo",
-   "nombre": "Foquitazo",
-   "danio": 0.1,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 6,
-   "radio": 0,
-   "aviso": 1.111,
-   "espera": 12,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "cegado",
-     "dura": 3,
-     "valor": 40
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "dale la espalda al destello",
-   "sirve": "Foquito se infla de orgullo y alumbra como un sol."
-  },
-  {
-   "clip": "Sombrero_prestado",
-   "nombre": "Sombrero prestado",
-   "danio": 0.3,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 6,
-   "radio": 1.0,
-   "aviso": 1.111,
-   "espera": 14,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "debilitado",
-     "dura": 4,
-     "valor": 30
-    }
-   ],
-   "vida": 1.0,
-   "esquiva": "sal de la sombra que crece",
-   "sirve": "Te pone su bombín, que crece hasta taparte los brazos. Pegas menos."
-  },
-  {
-   "clip": "Semaforazo",
-   "nombre": "Semaforazo",
-   "danio": 1.4,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 3.4,
-   "radio": 0.8,
-   "aviso": 1.333,
-   "espera": 13,
-   "zona": 0,
-   "abre": 1.2,
-   "estados": [],
-   "vida": 1.0,
-   "esquiva": "sal de la sombra del poste",
-   "sirve": "Equilibra el semáforo en la nariz... y se le cae para tu lado."
-  },
-  {
-   "clip": "Aplausos",
-   "nombre": "Aplausos",
-   "danio": 0,
-   "extra": 0,
-   "golpes": 1,
-   "alcance": 0,
-   "radio": 0,
-   "aviso": 0.889,
-   "espera": 24,
-   "zona": 0,
-   "abre": 0,
-   "estados": [
-    {
-     "estado": "curada",
-     "dura": 4,
-     "valor": 12
-    }
-   ],
-   "vida": 0.7,
-   "esquiva": "tres golpes le cortan el saludo",
-   "sirve": "Saluda y espera el aplauso. Si nadie se lo corta, se cura."
-  },
-  {
-   "clip": "Gran_final",
-   "nombre": "Gran final",
-   "danio": 1.5,
-   "extra": 0.5,
-   "golpes": 1,
-   "alcance": 6,
-   "radio": 4.2,
-   "aviso": 2.667,
-   "espera": 40,
-   "zona": 0,
-   "abre": 3.0,
-   "estados": [
-    {
-     "estado": "quemado",
-     "dura": 3,
-     "valor": 0
-    }
-   ],
-   "vida": 0.35,
-   "esquiva": "métete al paso de cebra: ahí nadie te toca",
-   "sirve": "Todo en el aire al mismo tiempo. Después espera que alguien aplauda."
-  }
- ],
- "tecnicas": {
+ "salamandra_malabarista": {
   "nombre": "Salamandra Malabarista",
   "ficha": {
    "nivel": 20,
@@ -421,13 +8,13 @@
    "alto": 1.95,
    "radio": 0.5,
    "alcance": 1.8,
-   "id": "salamandra_lava",
+   "id": "salamandra_malabarista",
    "nombre": "Salamandra Malabarista",
    "agresivo": true,
    "enfriamiento": 1.6,
    "reaparece": 25,
    "escala": 1.0,
-   "kit": "salamandra_lava",
+   "kit": "salamandra_malabarista",
    "impulso": 14.0,
    "vida": 1520,
    "ataque": 130,
@@ -473,19 +60,16 @@
    "Aplausos",
    "Aro_apretado",
    "Baila",
-   "Bloqueo",
    "Bola_caliente",
    "Cinco_al_hilo",
    "Clavas_que_vuelven",
    "Clavazo",
-   "Duerme",
    "Foquitazo",
    "Foquito_se_apaga",
    "Impacto",
    "Impacto_fuerte",
    "Gran_final",
    "Hipo_de_fuego",
-   "Llueve",
    "Lluvia_de_bolas",
    "Luz_roja",
    "Malabar_con_publico",
@@ -948,7 +532,14 @@
     "golpes": [],
     "dura": 3.266,
     "total": 1.0,
-    "sin_mando": 0
+    "sin_mando": 0,
+    "fijas": [],
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ]
+    ]
    },
    "malabar": {
     "clip": "Malabar_con_publico",
@@ -1687,7 +1278,14 @@
     "golpes": [],
     "dura": 2.333,
     "total": 0.1,
-    "sin_mando": 0
+    "sin_mando": 0,
+    "fijas": [],
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ]
+    ]
    },
    "sombrero": {
     "clip": "Sombrero_prestado",
@@ -1828,7 +1426,14 @@
     "golpes": [],
     "dura": 3.056,
     "total": 0,
-    "sin_mando": 0
+    "sin_mando": 0,
+    "fijas": [],
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ]
+    ]
    },
    "gran_final": {
     "clip": "Gran_final",

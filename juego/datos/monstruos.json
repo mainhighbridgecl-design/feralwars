@@ -451,7 +451,7 @@
   },
   {
    "id": "salamandra_lava",
-   "nombre": "Salamandra de lava",
+   "nombre": "Salamandra Malabarista",
    "zona": "fort",
    "zonas": [
     "fort",
@@ -461,11 +461,15 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.6,
-   "alto": 0.333,
-   "radio": 0.708,
-   "alcance": 1.61,
+   "alto": 1.95,
+   "radio": 0.5,
+   "alcance": 1.8,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "escala": 1.0,
+   "impulso": 14.0,
+   "kit": "salamandra_malabarista",
+   "malla": "salamandra_malabarista",
    "vida": 1520,
    "ataque": 130,
    "exp": 500

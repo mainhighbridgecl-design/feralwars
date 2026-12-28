@@ -158,7 +158,8 @@ FACETADOS = [
 # De la ficha de esa tabla salen su nombre, tamaño, velocidad e impulso. El Sapo Ninja, el Lince Comando y el Jabalí Rockero reemplazan
 # a los de antes sin cambiarles el id: conservan sus campamentos, lo que sueltan y su carta, y el modelo viejo sigue sirviendo al Sapo venenoso y a la montura.
 # La Hiena Carroñera también reemplaza a la suya, en su misma carpeta (el modelo lo escribe carronera_juego.py, no las herramientas de los de cajas).
-TECNICOS = {"sapo": "sapo_ninja", "lince_salvaje": "lince_comando", "jabali_bravo": "jabali_rockero", "hiena_carronera": "hiena_carronera"}
+TECNICOS = {"sapo": "sapo_ninja", "lince_salvaje": "lince_comando", "jabali_bravo": "jabali_rockero", "hiena_carronera": "hiena_carronera",
+            "salamandra_lava": "salamandra_malabarista"}
 # Los que no estaban: id, zona. En el mapa van solo donde dice SUELTOS (campamentos.py).
 TECNICOS_NUEVOS = [("halcon_piloto", "bosque"),                                    # el compañero de aire del lince, en su campamento
                    ("bisonte_blindado", "bosque"),                                 # el tanque de ese mismo pelotón

@@ -41,6 +41,7 @@ const TODOS := {
 	"lince_salvaje": [["combo", "baja_y_alta", "frontal", "codo", "defensa", "rodillazos", "cadera", "guadana", "llave", "barrida", "rodeado", "tacle", "salto", "furia"], 2.0],
 	"halcon_piloto": [["garras", "aletazos", "picoteo", "rafaga", "teledirigida", "picada", "desde_el_sol", "rasante", "tirabuzon", "frenada", "rizo", "agarra", "vendaval", "cabezazo", "tonel", "cortina", "eyeccion", "barrera"], 2.0],
 	"bisonte_blindado": [["escudazo", "cabezazo", "embestida", "cornada", "topadora", "barrido", "pisoton", "rompesuelo", "planchazo", "lazo", "abrazo", "bola", "resoplido", "bramido", "trineo", "muro", "devuelve", "estampida"], 2.4],
+	"salamandra_lava": [["bola", "clavazo", "cinco", "lluvia", "clavas", "luz_roja", "malabar", "salto", "aro", "ula", "trago", "pelotazo", "rebote", "foquitazo", "sombrero", "semaforazo", "aplausos", "gran_final"], 3.0],
 	"zorrillo_granadero": [["granadazo", "tufo", "chispazo", "cebolla", "huevo", "aji", "rafaga", "mortero", "mina", "patada", "boleadoras", "calcetin", "culatazo", "coletazo", "salto_cohete", "trinchera", "cola_en_alto", "cinturon"], 4.0],
 	"tigre_muay_thai": [["punos", "rodilla", "gancho", "alta", "rasante", "zarpazo", "canillas", "acuerda", "ocho"], 3.0],
 	"hiena_punk": [["candadazo", "vaiven", "rompehuesos", "pintura", "firma", "raya", "paseo", "tobillo", "palanca", "patineta", "derrape", "hoyo", "carcajada", "bombardeo", "remolino", "globo", "pogo", "obra"], 2.4],
@@ -755,7 +756,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"tigre_muay_thai": "ocho", "buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola", "oso_nieves": "osa", "gaviota": "bandada", "pulpo": "ovacion", "cocodrilo": "fauces", "cabra_montes": "garfio", "murcielago": "tocata", "lince_salvaje": "furia", "halcon_piloto": "barrera", "bisonte_blindado": "muro", "hiena_punk": "obra", "jabali_bravo": "solo", "hiena_carronera": "horda", "zorrillo_granadero": "mortero"}.get(id, "lluvia")
+	var a: String = {"tigre_muay_thai": "ocho", "buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola", "oso_nieves": "osa", "gaviota": "bandada", "pulpo": "ovacion", "cocodrilo": "fauces", "cabra_montes": "garfio", "murcielago": "tocata", "lince_salvaje": "furia", "halcon_piloto": "barrera", "bisonte_blindado": "muro", "hiena_punk": "obra", "jabali_bravo": "solo", "hiena_carronera": "horda", "zorrillo_granadero": "mortero", "salamandra_lava": "gran_final"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())
