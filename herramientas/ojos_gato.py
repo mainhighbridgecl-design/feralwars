@@ -41,7 +41,7 @@ def contorno(q, sg):
 class Globo:
     """Un ojo: c, n, s, u son el centro, hacia dónde mira, su lado y su arriba; R el radio y e la escala del modelo."""
     def __init__(g, q, sg, c, n, s, u, R, e, tonos=AMBAR):
-        g.q, g.sg, g.c, g.n, g.s, g.u, g.R, g.e, g.tonos = q, sg, *(np.asarray(z, float) for z in (c, n, s, u)), R, e, tonos; g.arriba, g.abajo = contorno(q, sg); g.cx = -q.get('m', 0.0); g.caras = []      # cx: el centro de la gota, que no es el de su ancho
+        g.q, g.sg, g.c, g.n, g.s, g.u, g.R, g.e, g.tonos = q, sg, *(np.asarray(z, float) for z in (c, n, s, u)), R, e, tonos; g.arriba, g.abajo = contorno(q, sg); g.cx = -q.get('m', 0.0); g.caras = []; g.fino = 1.0      # cx: el centro de la gota, que no es el de su ancho
     def d(g, x, y): x, y = math.radians(x), math.radians(y); return g.n*math.cos(x)*math.cos(y) + g.s*math.sin(x)*math.cos(y) + g.u*math.sin(y)
     def en(g, x, y, sale): return g.c + g.d(x, y)*(g.R + sale)*g.e
     def cara(g, hueso, P, col, a, cl=FIJO, t=0.0, som=1.0, fila=0): g.caras.append(dict(h=hueso, P=np.array(P, float), col=np.clip(np.array(col, float), 0, 1), a=a, cl=cl, t=t, som=som, fila=fila))      # fila: en los párpados, a cuántos grados del borde está
@@ -54,7 +54,7 @@ class Globo:
         m = g.en(*cen, sale)                                    # el centro, en triángulos: así una mancha con punta no se da vuelta
         for i in range(N): g.cara(hueso, (F[-1][i], F[-1][(i + 1) % N], m), **k)
     def borde(g, k=0.0, n=26, dentro=1.0):
-        o = []
+        o = []; n = max(10, round(n*g.fino))
         for i in range(n):
             a = 2*math.pi*(i + .5)/n; x = g.q['hw']*math.cos(a); y = g.arriba(x) if math.sin(a) > 0 else g.abajo(x); m = (g.arriba(x) + g.abajo(x))/2; r = math.sqrt(max(0, 1 - (x/g.q['hw'])**2))
             o.append((x*dentro*(1 + k/g.q['hw']), m + (y - m)*dentro + (k if math.sin(a) > 0 else -k)*(.35 + .65*r)))
@@ -64,7 +64,7 @@ class Globo:
         o = []
         for x, y in P: hw = g.q['hw']*k; x = max(-hw, min(hw, x)); a, b = g.arriba(x), g.abajo(x); m = (a + b)/2; o.append((x, max(m + (b - m)*k, min(m + (a - m)*k, y))))
         return o
-    def redondo(g, x, y, r, ry=None, n=20, gira=0.0): a0 = math.radians(gira); return [(x + math.cos(a)*r*math.cos(a0) - math.sin(a)*(ry or r)*math.sin(a0), y + math.cos(a)*r*math.sin(a0) + math.sin(a)*(ry or r)*math.cos(a0)) for a in (2*math.pi*(i + .5)/n for i in range(n))]
+    def redondo(g, x, y, r, ry=None, n=20, gira=0.0): n = max(6, round(n*g.fino)); a0 = math.radians(gira); return [(x + math.cos(a)*r*math.cos(a0) - math.sin(a)*(ry or r)*math.sin(a0), y + math.cos(a)*r*math.sin(a0) + math.sin(a)*(ry or r)*math.cos(a0)) for a in (2*math.pi*(i + .5)/n for i in range(n))]
     def raya(g, hueso, x, y, an, al, sale, n=8, p=1.6, k=None, **q):
         """La raya de gato, con puntas, hecha en tajadas para que no se hunda en el globo. k: recortada por los bordes del ojo."""
         S = np.linspace(-1, 1, n + 1); A = [[(x + s*an*(1 - abs(t)**p), y + al*t) for s in (-1, 0, 1)] for t in S]; A = [g.dentro(f, k) for f in A] if k else A; P = [[g.en(*z, sale) for z in f] for f in A]
@@ -79,7 +79,9 @@ class Globo:
     def parpado(g, sale=.0245, pestanas=False):
         """Sigue el borde de arriba del ojo, con su línea oscura. Hasta bien arriba va más afuera que los brillos: al cerrarse los tapa. El color de cada cara lo pone después quien lo pasa al modelo (es pelo: cambia con el pelaje)."""
         q = g.q; hw = q['hw'] + max(4.0, q['borde'] + 2); sube = 1.6 + q['borde']*.55; T = (-1, -.90, -.78, -.60, -.40, -.20, 0, .20, .40, .60, .78, .90, 1) if 'gota' not in q else tuple(np.array((-1, -.86, -.66, -.42, -.18, .06, .28, .46, .60, .72, .83, .92, 1))*g.sg)[::g.sg]; F = []
-        for de, k0, col in ((0, 1.002, 0), (3.6, 1.006, 1), (8, 1.003, 1), (17, 1.002, 1), (30, 1.002, 1), (43, 1.002, 1), (55, .992, 1), (68, .935, 1), (85, .80, 1), (102, .56, 1)):
+        FI = ((0, 1.002, 0), (3.6, 1.006, 5), (8, 1.003, 12), (17, 1.002, 23), (30, 1.002, 36), (43, 1.002, 49), (55, .992, 61), (68, .935, 76), (85, .80, 93), (102, .56, 0))
+        if g.fino < .9: T, FI = T[::2], tuple((a, b, (0, 12, 36, 61, 93, 0)[i]) for i, (a, b, _) in enumerate(FI[i] for i in (0, 1, 3, 5, 7, 9)))      # a media distancia, con la mitad de los cortes
+        for de, k0, _ in FI:
             f = []
             for t in T:
                 x = t*hw*(1 + .22*min(1, de/40)); xo = max(-q['hw'], min(q['hw'], x)); y0 = g.arriba(xo) - max(0, abs(x) - q['hw'])*.55; yr = g.arriba(0) + x*g.sg*q['tilt']*.6 - .0022*x*x; m = min(1, de/34); y = y0*(1 - m) + yr*m + sube + de; k1 = 1 - .30*max(0, (abs(t) - .74)/.26)**2
@@ -87,7 +89,7 @@ class Globo:
             F.append(f)
         az = random.Random(7 if g.sg > 0 else 8)
         for i, (a, b) in enumerate(zip(F[:-1], F[1:])):
-            for j in range(len(T) - 1): g.cara('Parpado', (a[j], a[j + 1], b[j + 1], b[j]), NEGRO, 1.0, FIJO if i == 0 else 1, som=1 if i == 0 else az.uniform(.94, 1.05), fila=(0, 5, 12, 23, 36, 49, 61, 76, 93)[i])
+            for j in range(len(T) - 1): g.cara('Parpado', (a[j], a[j + 1], b[j + 1], b[j]), NEGRO, 1.0, FIJO if i == 0 else 1, som=1 if i == 0 else az.uniform(.94, 1.05), fila=(0, *(f[2] for f in FI[1:]))[i])
         a = F[0]; b = [p - (p - g.c)*.045 for p in F[0]]                                                                 # el canto, para que el borde tenga grosor
         for j in range(len(T) - 1): g.cara('Parpado', (b[j], b[j + 1], a[j + 1], a[j]), NEGRO, 1.0)
         if pestanas: g.pestanas(sale)
@@ -145,9 +147,9 @@ def gota_b(g):
     g.luz('Pupila', _gota(8.2, 0, 14.0, 60, 1, 18) + np.array([o[0] + 5.5, 7.0]), .0190); g.luz('Pupila', g.redondo(o[0] - 8.5, -9.5, 3.8, n=9)); g.luz('PupilaG', g.redondo(o[0] + 9.5, -10.0, 4.6, n=9), .0194); g.luz('PupilaG', g.redondo(o[0] - 12.0, 3.0, 2.8, n=8), .0194)
 
 HACE = dict(luna=luna, eclipse=eclipse, gota_b=gota_b, canica=canica)
-def ojo(nombre, sg, c, n, s, u, R, e, tonos=AMBAR, pestanas=False):
+def ojo(nombre, sg, c, n, s, u, R, e, tonos=AMBAR, pestanas=False, fino=1.0):
     """Todas las caras de un ojo, con la cara hacia afuera."""
-    g = Globo(OJOS[nombre], sg, c, n, s, u, R, e, tonos); HACE[nombre](g); g.parpado(pestanas=pestanas); g.de_abajo() if g.q['D'] < 22 else None
+    g = Globo(OJOS[nombre], sg, c, n, s, u, R, e, tonos); g.fino = fino; HACE[nombre](g); g.parpado(pestanas=pestanas); g.de_abajo() if g.q['D'] < 22 else None
     for f in g.caras:
         P = f['P']; q = np.cross(P[1] - P[0], P[2] - P[0]) + (np.cross(P[2] - P[0], P[3] - P[0]) if len(P) > 3 else 0)
         if q @ (P.mean(0) - g.c) < 0: f['P'] = P[::-1]

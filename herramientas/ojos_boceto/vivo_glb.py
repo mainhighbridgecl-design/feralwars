@@ -14,7 +14,8 @@ class Vivo:
         b = open(os.path.join(VIVOS, raza, 'modelo.glb'), 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; s.raza, s.j, s.B = raza, json.loads(b[20:20 + n]), b[28 + n:]; s.N = s.j['nodes']; s.sk = s.j['skins'][0]
         s.hueso = {s.N[k]['name']: i for i, k in enumerate(s.sk['joints'])}; s.IB = s.acc(s.sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float); s.reposo = np.linalg.inv(s.IB); s.datos = json.load(open(os.path.join(VIVOS, raza, 'datos.json'))); s._malla = {}
     def acc(s, i):
-        a = s.j['accessors'][i]; v = s.j['bufferViews'][a['bufferView']]; T = TIPO[a['componentType']]; k = ANCHO[a['type']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); sz = np.dtype(T).itemsize; st = v.get('byteStride') or k*sz
+        a = s.j['accessors'][i]; a = {**a, 'count': a.get('extras', {}).get('con_ojos', a['count'])}      # el cuerpo, con los ojos que ojos_al_juego.py dejó fuera de la cuenta
+        v = s.j['bufferViews'][a['bufferView']]; T = TIPO[a['componentType']]; k = ANCHO[a['type']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); sz = np.dtype(T).itemsize; st = v.get('byteStride') or k*sz
         q = np.lib.stride_tricks.as_strided(np.frombuffer(s.B, np.uint8, offset=o, count=st*(a['count'] - 1) + k*sz), (a['count'], k*sz), (st, 1)).copy().view(T).reshape(a['count'], k)
         return q.astype(np.float32)/{np.uint8: 255, np.uint16: 65535, np.int8: 127, np.int16: 32767}[T] if a.get('normalized') else q
     def malla(s, nombre):
@@ -22,6 +23,9 @@ class Vivo:
         if nombre not in s._malla:
             p = next(m for m in s.j['meshes'] if m['name'] == nombre)['primitives'][0]; a = p['attributes']; P = s.acc(a['POSITION']).astype(float); I = s.acc(p['indices']).reshape(-1, 3).astype(int) if 'indices' in p else np.arange(len(P)).reshape(-1, 3); W = s.acc(a['WEIGHTS_0']).astype(float); s._malla[nombre] = [P, s.acc(a['COLOR_0']), s.acc(a['JOINTS_0']).astype(int), W/np.maximum(1e-9, W.sum(1, keepdims=True)), I]
         return s._malla[nombre]
+    def extra(s, nombre):
+        """Sus normales y su UV2 (ceros si no trae)."""
+        a = next(m for m in s.j['meshes'] if m['name'] == nombre)['primitives'][0]['attributes']; N = s.acc(a['NORMAL']); return N, s.acc(a['TEXCOORD_1']) if 'TEXCOORD_1' in a else np.zeros((len(N), 2), np.float32)
     def ojo(s, l):
         """El globo del ojo en reposo: centro, hacia dónde mira, su lado y su arriba."""
         d = s.datos['ojos'][l]; return s.reposo[s.hueso['Pupila' + l]][:3, 3].copy(), *(np.array(d[k], float) for k in ('n', 'lado', 'arriba'))
@@ -163,4 +167,27 @@ class Vidrio:
             def pa(p,q,e,la=la):
                 q=np.asarray(q,float); q=q if q[3]>=0 else -q; ang=np.degrees(2*np.arctan2(q[:3]@la,q[3])); k=np.clip((ang-a0)/(a1-a0),0,1); k=k*k*(3-2*k); return p,parte(q,min(1.05*Z.CIERRA,1.05*60/max(ang,1)) if ang>1 else 1.0),np.ones(3)*(me+(1-me)*k)
             o['Parpado'+l]=pa; o['Pupila'+l]=lambda p,q,e:(p,parte(q,mi),e); o['PupilaG'+l]=lambda p,q,e:(p*Z.HUNDE,q,np.maximum(e,noche))
+        return o
+
+# ------------------------------------------------------------------------------------------------------ los tallados
+class Tallado:
+    """Como Cambia, con los modelos de ojos_tallados.py: el párpado es el suyo, corrido al arco del ojo nuevo."""
+    def __init__(s,v,nombre,tonos=None):
+        import ojos_tallados as T
+        ella='hembra' in v.raza; e=v.datos['escala']; R=.160 if ella else .152; s.v,s.q=v,T.TALLADOS[nombre]; s.p={}; P,C,J,W,I=v.malla('cuerpo_0'); suyo=v.del_ojo(); jo=J[np.arange(len(P)),W.argmax(1)][I[:,0]]
+        for l,sg in (('D',1),('I',-1)):
+            c,n,la,ar=v.ojo(l); o={}
+            for f in T.ojo(nombre,sg,c,n,la,ar,R,e,*((tonos,) if tonos else ()),ella=ella):
+                q=lineal(f['col']); br=f['a']<.55; h=f['h'] if f['h']=='Cabeza' else f['h']+l
+                for t in [(f['P'][0],f['P'][i],f['P'][i+1]) for i in range(1,len(f['P'])-1)]: o.setdefault(h,[]).append((t,q*.17 if br else q*.62,q*(f['a']/.4) if br else q*0))
+            for n_ in ('Parpado','ParpadoB','Feliz'):
+                k=suyo&(jo==v.hueso[n_+l]); X=P[I[k]]; q=lineal(C[I[k]].mean(1)[:,:3]); X=c+(X-c)*(1.10 if n_=='Feliz' else 1); X=T.corre_parpado(X.reshape(-1,3),nombre,sg,c,n,la,ar,ella).reshape(-1,3,3) if n_=='Parpado' else X; o[n_+l]=[(t,x*.62,x*0) for t,x in zip(X,q)]
+            s.p[l]=[(h,*(np.array([x[i] for x in z]) for i in range(3))) for h,z in o.items()]
+    def __call__(s,l): return s.p[l]
+    def encima(s,noche=0):
+        o={}
+        for l in 'DI':
+            la=s.v.ojo(l)[2]
+            def pa(p,q,e,la=la): q=np.asarray(q,float); q=q if q[3]>=0 else -q; k=np.clip((np.degrees(2*np.arctan2(q[:3]@la,q[3]))-4)/22,0,1); k=k*k*(3-2*k); return p,parte(q,s.q['cierra']),np.ones(3)*(1+(s.q['abulta']-1)*k)
+            o['Parpado'+l]=pa; o['Pupila'+l]=lambda p,q,e:(p,parte(q,s.q['mira']),e); o['PupilaG'+l]=lambda p,q,e:(p,q,np.minimum(np.maximum(e,noche),s.q['tope']))
         return o

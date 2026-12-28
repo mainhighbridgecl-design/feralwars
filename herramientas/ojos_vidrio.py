@@ -24,7 +24,7 @@ class Ojo:
     def __init__(g,sg,c,n,s,u,R,e,tonos,piel,q,ella=False):
         g.ella=ella; q=dict(q); k=q.get('k',(1.05,1.0))[int(ella)]; q['sube']=q.get('sube',0)+(0 if ella else 1.5); q['forma']=[(p[0]*k,p[1]*k+q.get('sube',0),*p[2:]) for p in q['forma']]; q['cen']=(q['cen'][0]*k,q['cen'][1]*k+q.get('sube',0)); g.k=k; g.y0=q.get('sube',0)
         g.sg,g.c,g.n,g.s,g.u,g.R,g.e,g.tonos,g.piel,g.q=sg,np.array(c,float),np.array(n,float),np.array(s,float),np.array(u,float),R*e,e,[np.array(t,float) for t in tonos],piel,q
-        g.C=spline(q['forma'],q.get('puntos',48)); g.cen=np.array(q.get('cen',g.C.mean(0)),float); g.caras=[]; g.alto=q.get('alto',.93); g.canto=q.get('canto',.035)
+        g.C=spline(q['forma'],q.get('puntos',48)); g.cen=np.array(q.get('cen',g.C.mean(0)),float); g.caras=[]; g.fino=1.0; g.alto=q.get('alto',.93); g.canto=q.get('canto',.035)
     def d(g,x,y): x=math.radians(x*g.sg); y=math.radians(y); return g.n*math.cos(x)*math.cos(y)+g.s*math.sin(x)*math.cos(y)+g.u*math.sin(y)
     def rho(g,x,y):
         """0 en el centro, 1 en el borde de la forma"""
@@ -37,16 +37,16 @@ class Ojo:
         k=min(1.0,g.rho(x,y)); b=max(g.q.get('base',.74),g.piel(x*g.sg,y)+.012); return b+(g.alto-b)*max(0,1-k**3.2)**.70+sale
     def en(g,x,y,sale=0.0): return g.c+g.d(x,y)*g.R*g.radio(x,y,sale)
     def tono(g,t): a,b,c=g.tonos; t=np.clip(t,0,1); return a+(b-a)*t*2 if t<.5 else b+(c-b)*(t*2-1)
-    def cara(g,h,P,col,a,cl=0,fila=0,som=1.0): g.caras.append(dict(h=h,P=np.array(P,float),col=np.clip(np.array(col,float),0,1),a=a,cl=cl,fila=fila,som=som))
+    def cara(g,h,P,col,a,cl=0,fila=0,som=1.0,t=0.0,liso=False): g.caras.append(dict(h=h,P=np.array(P,float),col=np.clip(np.array(col,float),0,1),a=a,cl=cl,fila=fila,som=som,t=t,liso=liso))
     def superficie(g,h,C,cen,pinta,aros=(0,.14,.28,.42,.56,.68,.79,.88,.95,1.0),sale=0.0):
-        """una mancha con el color en cada vértice. pinta(x,y,rho_propio) -> (color, alfa, clase)"""
-        C=np.asarray(C); cen=np.asarray(cen,float); N=len(C); F=[]
+        """una mancha con el color en cada vértice. pinta(x,y,rho_propio) -> (color, alfa, clase, t, som): t y som, para volver a pintarlo con otro color"""
+        C=np.asarray(C); cen=np.asarray(cen,float); N=len(C); F=[]; aros=aros if g.fino>.9 or len(aros)<5 else (0,.35,.65,.86,1.0)
         for f in aros: Q=[cen+(p-cen)*f for p in C] if f>0 else [cen]*N; F.append([(g.en(*p,sale),*pinta(p[0],p[1],f)) for p in Q])
         for a,b in zip(F[:-1],F[1:]):
             for i in range(N):
                 j=(i+1)%N; V=[b[i],b[j],a[j],a[i]] if a is not F[0] or aros[0]>0 else [b[i],b[j],a[i]]
-                g.cara(h,[v[0] for v in V],[v[1] for v in V],V[0][2],V[0][3])
-    def ovalo(g,x,y,rx,ry,gira=0,n=20): a0=math.radians(gira); return np.array([(x+math.cos(t)*rx*math.cos(a0)-math.sin(t)*ry*math.sin(a0),y+math.cos(t)*rx*math.sin(a0)+math.sin(t)*ry*math.cos(a0)) for t in np.linspace(0,2*math.pi,n,endpoint=False)])
+                g.cara(h,[v[0] for v in V],[v[1] for v in V],V[0][2],V[0][3],t=[v[4] if len(v)>4 else 0 for v in V],som=[v[5] if len(v)>5 else 1 for v in V],liso=True)
+    def ovalo(g,x,y,rx,ry,gira=0,n=20): n=max(8,round(n*g.fino)); a0=math.radians(gira); return np.array([(x+math.cos(t)*rx*math.cos(a0)-math.sin(t)*ry*math.sin(a0),y+math.cos(t)*rx*math.sin(a0)+math.sin(t)*ry*math.cos(a0)) for t in np.linspace(0,2*math.pi,n,endpoint=False)])
     def brillo(g,x,y,rx,ry=None,gira=0,sale=.034,h='Cabeza',n=20,xm=True):
         C=g.ovalo(x*(g.sg if xm else 1),y,rx,ry or rx,gira*(g.sg if xm else 1),n); g.superficie(h,C,C.mean(0),lambda *_:(BLANCO,.50,0),aros=(0,.6,1.0),sale=sale)
     def delineado(g,ancho,sale=.012,col=None,ala=0.0):
@@ -78,7 +78,7 @@ class Ojo:
             k=az.uniform(.93,1.04)*som; g.cara('Cabeza',(I_[i],I_[j],M_[j],M_[i]),(1,1,1),1.0,cl,som=k); k=az.uniform(.90,1.02)*som; g.cara('Cabeza',(M_[i],M_[j],F_[j],F_[i]),(1,1,1),1.0,cl,som=k)
     def parpado(g,giro=60.0):
         """el párpado: una tapa de pelo que cerrada abraza el ojo. Se dibuja cerrado y se guarda girado hacia arriba; abierto, el juego lo mete bajo la piel"""
-        az=random.Random(3); xs=g.C[:,0]; a0,a1=xs.min(),xs.max(); mx=(a0+a1)/2; hw=(a1-a0)/2+2.5; T=np.sin(np.linspace(-1,1,13)*math.pi/2*.92)/math.sin(math.pi/2*.92); N=len(g.C)
+        az=random.Random(3); xs=g.C[:,0]; a0,a1=xs.min(),xs.max(); mx=(a0+a1)/2; hw=(a1-a0)/2+2.5; K=12 if g.fino>.9 else 6; T=np.sin(np.linspace(-1,1,K+1)*math.pi/2*.92)/math.sin(math.pi/2*.92); N=len(g.C)
         def corta(x):
             q=[]
             for i in range(N):
@@ -87,23 +87,23 @@ class Ojo:
             return (max(q),min(q)) if q else (0,0)
         ang=-giro*1.05; ca,sa=math.cos(math.radians(ang)),math.sin(math.radians(ang)); gira=lambda p:(lambda v:g.c+v*ca+np.cross(g.s,v)*sa+g.s*(g.s@v)*(1-ca))(p-g.c); F=[]
         lim=[corta(float(np.clip(mx+t*(hw-2.5),a0+.3,a1-.3))) for t in T]
-        for f_,sale in ((0,.050),(.10,.056),(.26,.056),(.44,.056),(.62,.056),(.80,.052),(1.0,.040),(1.22,.012)):
+        for f_,sale in ((0,.050),(.10,.056),(.26,.056),(.44,.056),(.62,.056),(.80,.052),(1.0,.040),(1.22,.012)) if g.fino>.9 else ((0,.050),(.12,.056),(.45,.058),(.80,.054),(1.22,.012)):
             fila=[]
             for t,(ar,ab) in zip(T,lim): x=mx+t*hw; lo=ab-2.2; hi=ar+3.0; y=lo+(hi-lo)*f_; fila.append(gira(g.c+g.d(x,y)*g.R*(g.radio(min(max(x,a0+1),a1-1),min(max(y,ab),ar))+sale-.02*max(0,abs(t)-.8)/.2)))
             F.append(fila)
         for i,(a,b) in enumerate(zip(F[:-1],F[1:])):
-            for j in range(12): g.cara('Parpado',(a[j],a[j+1],b[j+1],b[j]),NEGRO,1.0,0 if i==0 else 1,fila=i,som=1 if i==0 else az.uniform(.95,1.04))
+            for j in range(K): g.cara('Parpado',(a[j],a[j+1],b[j+1],b[j]),NEGRO,1.0,0 if i==0 else 1,fila=i,som=1 if i==0 else az.uniform(.95,1.04))
 
 # ------------------------------------------------------------------------------------------------------ cómo se pintan
 mez=lambda a,b,k: a+(b-a)*np.clip(k,0,1)
 ss=lambda a,b,x: (lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def oscuro(g,hondo=.13,sube=.52,vivo=1.0):
     lo,hi=g.C[:,1].min(),g.C[:,1].max()
-    def p(x,y,f): v=(y-lo)/(hi-lo); som=mez(vivo,hondo,ss(-.02,sube,v))*mez(1,.5,ss(.86,1,f)); t=mez(.1,1.0,ss(0,.45,v)); return g.tono(t)*som,.42,3
+    def p(x,y,f): v=(y-lo)/(hi-lo); som=mez(vivo,hondo,ss(-.02,sube,v))*mez(1,.5,ss(.86,1,f)); t=mez(.1,1.0,ss(0,.45,v)); return g.tono(t)*som,.42,3,t,som
     g.superficie('Cabeza',g.C,g.cen,p)
 def iris(g,arriba=.30,luz=0.0,borde=.35):
     lo,hi=g.C[:,1].min(),g.C[:,1].max()
-    def p(x,y,f): v=(y-lo)/(hi-lo); som=mez(1.0,arriba,ss(.30,.95,v))*mez(1,borde,ss(.80,1,f)); t=mez(luz,1.0,ss(.05,.70,v)); return g.tono(t)*som,.42,3
+    def p(x,y,f): v=(y-lo)/(hi-lo); som=mez(1.0,arriba,ss(.30,.95,v))*mez(1,borde,ss(.80,1,f)); t=mez(luz,1.0,ss(.05,.70,v)); return g.tono(t)*som,.42,3,t,som
     g.superficie('Cabeza',g.C,g.cen,p)
 def pupila(g,x,y,rx,ry,G=1.22):
     y+=g.y0; C=g.ovalo(x*1,y,rx,ry,0,28); pt=lambda a,b,f:(NEGRO*mez(1.6,1,f),1.0,0); g.superficie('Pupila',C,C.mean(0),pt,aros=(0,.35,.7,1),sale=.018); C=g.ovalo(x,y,rx*G,ry*G,0,28); g.superficie('PupilaG',C,C.mean(0),pt,aros=(0,.35,.7,1),sale=.024)
