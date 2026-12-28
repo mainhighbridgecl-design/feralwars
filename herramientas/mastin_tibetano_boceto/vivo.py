@@ -54,9 +54,13 @@ T = dict(
  quieto=(q('Idle', 1.0, 10), C(.24, 1.05, 0, 7.7, 25, 3), w3), corre=(q('Correr', .16, 38), C(.06, 1.08, 0, 7.6, 25, 1), w3), espalda=(q('Caminar', .3, 196), C(-.04, 1.03, 0, 7.5, 25, 8), w3), guardia=(q('Guardia', .4, -30), C(.12, 1.16, 0, 7.0, 25, 2), w3),
  portazo=(q('Portazo', .20, 26), C(.16, .94, .2, 7.7, 24, 0), w4), mazazo=(q('Ataque3', .255, -34), C(.06, 1.20, 0, 7.9, 24, 0), w4), provocar=(q('Provocar', .92, 0), C(.20, .99, .2, 7.7, 24, 1), w4), himalaya=(q('Himalaya', .80, 14), C(.24, 1.21, 0, 7.9, 24, -1), w4),
  risa=(q('Risa', 1.45, 8), C(.26, 1.13, 0, 7.8, 24, 2), w5), triste=(q('Tristeza', 1.9, -6), C(.28, 1.15, 0, 7.8, 24, 2), w5), sacude=(q('Se_sacude', 1.10, 4), C(.26, 1.09, 0, 7.8, 24, 2), w5), hueso=(q('Hueso', 2.6, -12), C(.24, 1.09, 0, 7.8, 24, 2), w5), mirilla=(q('Mirilla', 3.12, -20), C(.04, 1.04, .3, 7.5, 24, 2), w5),
- orgullo=(q('Orgullo', 1.9, 14), C(.14, 1.08, 0, 7.8, 25, 0), w3), dormido=(q('Dormido', 1.0, -14), C(.16, .76, .2, 7.0, 25, 8), w3), desnudo=(q('Libre', 1.0, 12, None), C(.0, .93, 0, 7.1, 25, 3), w3))
+ orgullo=(q('Orgullo', 1.9, 14), C(.14, 1.08, 0, 7.8, 25, 0), w3), dormido=(q('Dormido', 1.0, -14), C(.16, .76, .2, 7.0, 25, 8), w3), desnudo=(q('Libre', 1.0, 12, None), C(.0, .93, 0, 7.1, 25, 3), w3),
+ # los ojos de botón, de cerca y con cada emoción
+ o_cara=(q('Idle', 1.0, 6), C(.04, 1.78, 0, 4.7, 17.5, 1), (1140, 1000)), o_medio=(q('Idle', 1.0, -24), C(.10, 1.30, 0, 6.3, 25, 2), (1140, 1000)),
+ o_risa=(q('Risa', 1.45, 4), C(.03, 1.72, 0, 4.9, 17.5, 1), (752, 640)), o_enojo=(q('Enojo', 1.36, 6), C(.0, 1.66, .1, 5.1, 18, 1), (752, 640)), o_susto=(q('Sorpresa', .30, 4), C(.02, 1.94, 0, 4.9, 18, 0), (752, 640)),
+ o_triste=(q('Tristeza', 1.6, 0), C(.06, 1.54, .1, 4.9, 17.5, 2), (752, 640)), o_carino=(q('Carino', 1.7, 0), C(.0, 1.60, .1, 5.0, 18, 1), (752, 640)), o_dormido=(q('Dormido', 1.0, -4), C(.02, .98, .2, 4.7, 18, 6), (752, 640)))
 def toma(cu, z, cam, W, H, **k):
-    r = 'viva_%s_%.3f_%s' % (z['clip'], z['t'], abs(hash(str(z['ropa'])))); os.makedirs(F.TMP + '/M', exist_ok=True); np.savez(F.TMP + f'/M/{r}.npz', *cu.cuadro(z['clip'], z['t'], z['ropa']))
+    r = 'viva_%s_%.3f_%s_%d' % (z['clip'], z['t'], abs(hash(str(z['ropa']))), os.getpid()); os.makedirs(F.TMP + '/M', exist_ok=True); np.savez(F.TMP + f'/M/{r}.npz', *cu.cuadro(z['clip'], z['t'], z['ropa']))
     lu = cu.farol(z['clip'], z['t']) if 'arma' in cu.lleva(z['ropa']) else V(0, -99, 0); np.savez(F.TMP + f'/M/{r}_luz.npz', luz=lu); im = TO.toma([dict(m=r, giro=z.get('giro', 0))], cam, W, H, l=K.luces(False, clave=-36, el=40), copos=160, **k); os.remove(F.TMP + f'/M/{r}.npz'); os.remove(F.TMP + f'/M/{r}_luz.npz'); return im
 _CU = None
 def saca(a):

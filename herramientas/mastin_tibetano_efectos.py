@@ -61,12 +61,16 @@ def nieves(m):
     for k in range(20): x = az.uniform(-1.3, 1.3); q = 1 - .6*abs(x/1.45)**2; bola(m, V(x, q*az.uniform(.25, 1.15), .45*q - .5*(x/1.45)**2 + az.uniform(-.1, .22)), az.uniform(.06, .17), lambda u, k, c, nn: alto(S2, S0, nn[1]), 'Pelo', n=6, jit=.04)
 
 def picos(m):
-    """Las cumbres del Bastión: roca azulada con la nieve chorreada, cada una distinta."""
+    """Los cerros del Bastión: cada uno con su cumbre, un hombro más bajo y la nieve chorreada. Son anchos a propósito: puestos uno al lado del otro se juntan en una cordillera."""
     az = random.Random(13)
-    for i, (inc, g) in enumerate(((.05, .42), (-.07, .47), (.02, .39))):
-        m.pieza(f'Pico{i}', (0, 0, 0)); N = 7; a = lambda y, k, f: anillo(az, y, g*k, g*.72*k, N, .17, f, inc*y*2)
-        R = [a(-.12, 1.16, 0), a(.20, .92, .2), a(.46, .64, .1), a(.68, .43, .3), a(.86, .20, .2), a(1.0, .03, .2)]
-        m.loft(R, lambda u, k, c, n: (S0 if n @ SOL > .25 else S2) if c[1] > .60 + .13*math.sin(k*2.7 + i) else alto(P3, mz(P0, S2, .35), (n @ SOL)*.95), 'Pelo', jit=.07)
+    def cerro(cx, cz, h, rx_, rz_, inc, corte, N=9):
+        f = az.random(); R = [anillo(az, y*h, rx_*k, rz_*k, N, .15 if y < .95 else .05, f, cx + inc*y*h, cz) for y, k in ((-.14, 1.12), (.10, .99), (.30, .78), (.50, .56), (.68, .37), (.86, .17), (1.0, .02))]
+        def tono(u, k, c, n):
+            luz = n @ SOL; linea = h*(corte + .10*math.sin(k*2.3 + cx*9) + .07*math.sin(k*5.1))                         # la nieve baja más por unas canaletas que por otras
+            return (mz(S1, S0, min(1, luz*1.6)) if luz > .18 else mz(S3, S2, .5 + luz)) if c[1] > linea else alto(P3, mz(P0, S2, .30), luz*1.05)
+        m.loft(R, tono, 'Pelo', jit=.06)
+    for i, (dx, h2, inc) in enumerate(((.36, .60, .05), (-.38, .68, -.07), (.40, .50, .03))):
+        m.pieza(f'Pico{i}', (0, 0, 0)); cerro(0, 0, 1.0, .50, .34, inc, .50); cerro(dx, .05, h2, .36, .27, -inc, .34); cerro(-dx*.95, .10, h2*.62, .30, .23, 0, .24)
 
 def refugio(m):
     """La puerta del refugio, hecha luz; y las banderas de los cachorros con su cuerda."""
@@ -86,7 +90,7 @@ def refugio(m):
             for k in (-1, 1): q = np.array([V(k*.11, -.30, .016*math.sin(4.8)), V(0, -.30, .016*math.sin(4.8)), V(k*.11, -.385, 0)]); no = Z*s; q = q if (np.cross(q[1] - q[0], q[2] - q[0]) @ no) > 0 else q[::-1]; m.cara(q + no*.002, no, os_, 'Pelo')
             for x, y, r in ((0, -.165, .036), (-.050, -.115, .015), (-.018, -.092, .016), (.018, -.092, .016), (.050, -.115, .015)): m.gema(V(x, y, s*.014), Z*s, r, .006, MC.C0 if i != 1 else rgb('#c8352b'), 'Pelo', n=7, h2=.001)
     m.pieza('Flecha', (0, 0, 0)); R0 = rgb('#ff5a40')                                                                 # el desafío: apunta a él sobre la cabeza de cada enemigo. Redonda, para que se lea desde cualquier lado
-    a = lambda z, r: np.array([V(math.cos(t)*r, math.sin(t)*r, z) for t in (2*math.pi*(i + .5)/6 for i in range(6))]); m.loft([a(-.46, .075), a(-.42, .115), a(.02, .115)], R0, 'Desafio', jit=0); m.loft([a(-.01, .115), a(-.02, .275), a(.05, .285), a(.50, .012)], R0, 'Desafio', jit=0)
+    a = lambda z, r: np.array([V(math.cos(t)*r, math.sin(t)*r, z) for t in (2*math.pi*(i + .5)/6 for i in range(6))]); m.loft([a(-.50, .090), a(-.45, .135), a(.02, .135)], R0, 'Desafio', jit=0); m.loft([a(-.01, .135), a(-.02, .310), a(.05, .320), a(.50, .012)], R0, 'Desafio', jit=0)
 
 def monte(m, cuenta=1500):
     """La montaña que cree ser: su cabeza tallada a golpes en la roca, con una melena de riscos nevados, y abajo un macizo con sus cumbres."""

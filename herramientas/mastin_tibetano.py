@@ -126,8 +126,10 @@ def trufa(m):
     m.tubo([h_(0, -.098, .574), h_(0, -.130, .556), h_(0, -.190, .536)], [.0090, .0085, .0075], U2, 'Piel', n=5)
 
 EJE_OJO = {}
+ESTILO = 'grande'                                               # qué ojos lleva: uno de mastin_tibetano_ojos.BOTON, o 'miel' (los del primer boceto)
 def ojo(m, sg):
     """Ojo de mastín: hondo, color miel, con la punta de afuera caída y el párpado pesado. El iris se mueve con la pupila."""
+    if ESTILO != 'miel': import mastin_tibetano_ojos as OJ; return OJ.ojo(m, sg)
     l = 'D' if sg > 0 else 'I'; p, _ = en_cara(m, sg*25, 9); n = uni(V(sg*.30, .02, 1)); R = .154; c = p + n*.012 - n*(R - .034); s = uni(np.cross(Y, n)); u = np.cross(n, s); EJE_OJO[l] = (c, n, s, u, R); an = GESTO.get('pupila', 13.0); mi = GESTO.get('mirada', (0, 0))
     def tapa(ang, r, col, mat, off=(0, 0), ex=1.0, ey=1.0, n_=20, anillos=(1, .66, .30), jit=.01, corte=None):
         def q(f):
@@ -155,6 +157,7 @@ def ojo(m, sg):
 
 def cerrados(m, sg, contento=True):
     """Los ojos cerrados: de contento (^ ^) o de sueño (u u)."""
+    if ESTILO != 'miel': import mastin_tibetano_ojos as OJ; return OJ.cerrados(m, sg, contento)
     l = 'D' if sg > 0 else 'I'; c, n, s, u, R = EJE_OJO[l]; m.en('Cabeza')
     for k in ('Ojo', 'Pupila', 'Parpado'): m.piezas[k + l]['caras'] = []
     di = lambda x, y: s*math.sin(math.radians(x))*math.cos(math.radians(y)) + n*math.cos(math.radians(x))*math.cos(math.radians(y)) + u*math.sin(math.radians(y)); tela(m, [[(c + di(x, y)*(R + .012), di(x, y)) for x in np.linspace(-44, 44, 11)] for y in np.linspace(37, -34, 8)], .005, lambda uu, v, cc, nn: mz(P3, F2, min(1, max(0, uu*1.5 - .35))), jit=.05)
@@ -162,7 +165,7 @@ def cerrados(m, sg, contento=True):
 
 def mancha(m, sg):
     """Las manchas de fuego de la frente le hacen de cejas: dos botones de pelo que suben, bajan y se fruncen. Con eso dice casi todo."""
-    l = 'D' if sg > 0 else 'I'; p, nn = en_cara(m, sg*23, 37); m.pieza('Ceja' + l, p, 'Cabeza'); a = uni(X*sg - nn*np.dot(X*sg, nn)); b = np.cross(nn, a)*sg; b = b if b[1] > 0 else -b
+    l = 'D' if sg > 0 else 'I'; p, nn = en_cara(m, sg*23, 37 if ESTILO == 'miel' else 37.5); m.pieza('Ceja' + l, p, 'Cabeza'); a = uni(X*sg - nn*np.dot(X*sg, nn)); b = np.cross(nn, a)*sg; b = b if b[1] > 0 else -b
     m.loft([ovalo(p + nn*h - b*.004, a, b, .070*k, .046*k, n=12, p=2.1, fase=.5) for h, k in ((-.012, 1.0), (.012, 1.0), (.028, .80), (.037, .42))], lambda u, k, c, n: mz(F2, F1, .5 + .4*n[1]), jit=.04); az = random.Random(15 + sg)
     for j, (dy, L, w, nn_) in enumerate(((-.014, .098, .034, 3), (.018, .092, .034, 3))):
         for i in range(nn_): t = (i - (nn_ - 1)/2)/((nn_ - 1)/2) + (.18 if j else -.12); q = p + a*(t*.038 - .012) + b*dy + nn*(.030 - .012*abs(t)); m.mechon(q, uni(a*(.75 + .25*t) + b*(.22 + .40*j) + nn*.10), L*az.uniform(.90, 1.10), w, .013, F1 if (i + j) % 2 else F2, F0, arriba=nn, dobla=-nn*.30, quilla=.4, perfil=MECHA)
@@ -204,7 +207,7 @@ def pelusa(m):
     """El pelo de la cara nace en la nariz y corre hacia atrás. Adelante, entre los ojos y el hocico, va la piel limpia: ahí se lee la expresión. Los mechones empiezan detrás
     del ojo, cortos y pegados, y se alargan hasta entrar en la melena; llevan el color de su zona, fuego en la mejilla y chocolate arriba."""
     m.en('Cabeza'); az = random.Random(52); foco = h_(0, -.050, .500)
-    for sg in (1, -1): m.trazo([q for q in (en_cara(m, sg*a, e) for a, e in linea([(43.5, 9.0), (49, 5.8), (56, 4.8), (64, 6.4)], n=5)) if q], .0160, .014, P6, 'Pelo', lambda w: 1.0 - .90*w)      # la raya negra que le sale del ojo, hacia abajo: mirada de bueno
+    for sg in (1, -1): m.trazo([q for q in (en_cara(m, sg*a, e) for a, e in linea([(43.5, 9.0) if ESTILO == 'miel' else (38.5, 10.0), (49 if ESTILO == 'miel' else 45, 6.8), (56, 4.8), (64, 6.4)], n=5)) if q], .0160, .014, P6, 'Pelo', lambda w: 1.0 - .90*w)      # la raya negra que le sale del ojo, hacia abajo: mirada de bueno
     def mata(q, L, w, g, a, b, abre=.17, sube=0.0):
         if q is None: return
         p, n = q; d = p - foco; d = uni(d - n*np.dot(d, n) + Y*sube); r = m.pegar(['Cabeza'], [p + d*L*.72 + n*.30], [-n])[0]; d = uni(r[0] + n*.010 - p) if r is not None and np.linalg.norm(r[0] - p) < L*1.3 else d; la = np.cross(n, d)

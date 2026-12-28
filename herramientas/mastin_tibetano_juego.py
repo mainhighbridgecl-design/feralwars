@@ -41,12 +41,12 @@ def rol(n, mt, col):
 def pesos():
     """Lo que hay que cuidar más al aligerar: la cara, la frazada con su dibujo, la puerta y el penacho de la cola."""
     P = {k: v for k, v in EL.pesos_cara().items() if not k.startswith(('Trenza', 'Bigotes', 'Rubor', 'Mejilla'))}
-    P.update({f'Aro{i}': 1.05 for i in range(10)}, Lengua2=1.1, Manta=2.9, Bandera=2.2, Puerta=1.35, Farol=1.7, Argolla=1.5, Mandoble=1.25, Llave=1.6, Bolsa=1.5, HuesoB=1.4, OrejaPD=1.35, OrejaPI=1.35, OrejaMD=1.35, OrejaMI=1.35, HombreraD=1.25, HombreraI=1.2, Casco=1.25, **{f'Pluma{i}': .95 for i in range(1, 9)})
+    P.update({f'Aro{i}': 1.05 for i in range(10)}, Lengua2=1.1, Manta=2.9, Bandera=2.2, Puerta=1.35, Farol=1.7, Argolla=1.5, Mandoble=1.25, Llave=1.6, Bolsa=1.5, HuesoB=1.4, OrejaPD=1.35, OrejaPI=1.35, OrejaMD=1.35, OrejaMI=1.35, SuenoD=1.8, SuenoI=1.8, HombreraD=1.25, HombreraI=1.2, Casco=1.25, **{f'Pluma{i}': .95 for i in range(1, 9)})
     M = {**P, 'Manta': 2.0, 'Arrugas': .8, 'Bandera': 1.6, **{f'Cola{i}': 1.25 for i in range(9)}, **{f'Pluma{i}': 1.35 for i in range(1, 9)}, **{f'Nuca{a}{i}': 1.25 for a in 'AB' for i in range(5)}}
     L = {**P, 'Manta': 1.5, 'Dientes': 0, 'DientesB': 0, 'Arrugas': 0, 'Lengua1': .7, 'Lengua2': .7, 'HuesoB': 0, 'Argolla': .6, 'Llave': .6, 'Bolsa': .6, 'Bandera': 1.5, 'OrejaPD': 1.7, 'OrejaPI': 1.7, 'OrejaD': 1.7, 'OrejaI': 1.7, **{f'Cola{i}': 1.3 for i in range(9)}, **{f'Pluma{i}': 1.5 for i in range(1, 9)},
          **{f'{n}{i}': 1.25 for n in ('Gola', 'Gorja') for i in range(8)}, **{f'Aro{i}': 1.4 for i in range(10)}, **{f'Nuca{a}{i}': 1.35 for a in 'AB' for i in range(5)}}
     L.update(Puerta=1.6, Farol=.8, Torso=1.2, Pecho=1.1, Peto=1.1, Collar=.9, **{n + l: 0 for n in ('Dedos', 'Puntas', 'Pulgar', 'Garra') for l in 'DI'})
-    for l in 'DI': L.update({n + l: 0 for n in ('Comisura', 'Colmillo', 'Feliz', 'Ojo', 'Pupila', 'PupilaG', 'Parpado', 'ParpadoB')})                     # los ojos de lejos van dibujados aparte
+    for l in 'DI': L.update({n + l: 0 for n in ('Comisura', 'Colmillo', 'Feliz', 'Sueno', 'Ojo', 'Pupila', 'PupilaG', 'Parpado', 'ParpadoB')})                     # los ojos de lejos van dibujados aparte
     return [P, M, L]
 def pelo_grueso():
     """Las piezas que de lejos se pueden juntar en masas grandes. Los brazos, las botas y la maza, no: se deshacían (van en BULTOS)."""
@@ -89,12 +89,12 @@ def a_la_vista(m, guarda, fxs, cache, fresco):
     np.save(cache, ve, allow_pickle=True); return ve
 
 def ojos_lejos(m, ix, EJES):
-    """De lejos los ojos se perdían: van dibujados, el ámbar y la pupila."""
-    T = []
+    """De lejos los ojos se perdían: van dibujados. El botón negro con su brillo, sobre un aro canela que lo despega del chocolate."""
+    T = []; miel = MC.ESTILO == 'miel'
     for l, (c0, n0, s0, u0, R0) in EJES.items():
         c0, n0, s0, u0 = np.asarray(c0)*m.escala, *(np.asarray(v, float) for v in (n0, s0, u0)); R0 = R0*m.escala
-        for a_, b_, h_, k_, tono in ((.62, .48, 1.02, 8, (232, 146, 34, 255)), (.27, .34, 1.05, 6, (14, 9, 8, 255))):
-            an = np.arange(k_)*2*np.pi/k_ + (np.pi/8 if k_ == 8 else 0); ce = c0 + n0*R0*h_ - u0*R0*.04; bo = ce + np.cos(an)[:, None]*s0*R0*a_ + np.sin(an)[:, None]*u0*R0*b_; ce = ce + n0*R0*.04; tr = np.array([(ce, bo[q], bo[(q + 1) % k_]) for q in range(k_)])
+        for a_, b_, h_, k_, tono, x_, y_ in (((.62, .48, 1.02, 8, (232, 146, 34, 255), 0, -.04), (.27, .34, 1.05, 6, (14, 9, 8, 255), 0, -.04)) if miel else ((.66, .64, .94, 8, (190, 112, 56, 255), 0, 0), (.53, .52, 1.03, 8, (14, 9, 8, 255), 0, 0), (.20, .20, 1.10, 6, (255, 255, 255, 255), .16, .20))):
+            an = np.arange(k_)*2*np.pi/k_ + (np.pi/8 if k_ == 8 else 0); ce = c0 + n0*R0*h_ + s0*R0*x_ + u0*R0*y_; bo = ce + np.cos(an)[:, None]*s0*R0*a_ + np.sin(an)[:, None]*u0*R0*b_; ce = ce + n0*R0*.04; tr = np.array([(ce, bo[q], bo[(q + 1) % k_]) for q in range(k_)])
             if np.cross(tr[0, 1] - tr[0, 0], tr[0, 2] - tr[0, 0]) @ n0 < 0: tr = tr[:, ::-1]
             T.append((tr.reshape(-1, 3).astype(np.float32), np.repeat([n0], 3*k_, 0).astype(np.float32), np.repeat([tono], 3*k_, 0).astype(np.uint8), np.full(3*k_, ix['Cabeza'])))
     return T

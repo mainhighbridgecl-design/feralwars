@@ -383,13 +383,21 @@ func prob_fallo() -> float:
 	return clampf(float(activos["cegado"]["valor"]) / 100.0, 0.0, 1.0) if tiene("cegado") else 0.0
 
 
-## Escudo que absorbe `cantidad` de daño por `s` segundos. Burbuja translúcida del color pedido.
+## Cuánto le queda al escudo: 1 entero, 0 gastado o sin escudo.
+func escudo_queda() -> float:
+	return clampf(escudo_resto / _escudo_total, 0.0, 1.0) if _escudo_total > 0.0 and _escudo_hasta > 0.0 else 0.0
+
+
+## Escudo que absorbe `cantidad` de daño por `s` segundos. Burbuja translúcida del color pedido; con alfa 0 no hay burbuja (la dibuja otro: la nieve del Mastín tibetano).
 func escudo(cantidad: float, s: float, color := Color(1.0, 0.85, 0.35, 0.28), borde := Color(1.0, 0.92, 0.55)) -> void:
 	escudo_resto = cantidad
 	_escudo_total = cantidad
 	_escudo_hasta = _ahora() + s
 	if is_instance_valid(_escudo_nodo):
 		_escudo_nodo.queue_free()
+	_escudo_nodo = null
+	if color.a <= 0.0:
+		return
 	_escudo_nodo = Node3D.new()
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()

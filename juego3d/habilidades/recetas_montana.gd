@@ -242,8 +242,8 @@ static func _flecha(o: Node3D, q: Node3D) -> void:
 		if is_instance_valid(q):
 			var v: Vector3 = q.global_position - o.global_position
 			n.global_rotation = Vector3(0, atan2(v.x, v.z), 0)
-		mi.position = Vector3(0, 0, 0.12 * absf(sin(t * 7.0)))
-		mi.rotation = Vector3(0.45, 0, 0)
+		mi.position = Vector3(0, -0.10, 0.08) * absf(sin(t * 7.0))
+		mi.rotation = Vector3(0.92, 0, 0)
 		mi.scale = Vector3.ONE * maxf(0.001, 0.78 * (1.0 + 0.5 * exp(-t * 7.0) * cos(t * 24.0)) * minf(1.0, t * 14.0) * (1.0 - smoothstep(4.7, 5.0, t)))
 
 
@@ -260,6 +260,21 @@ func empujon(ctx: Dictionary) -> void:
 	Luz.soltar(e, s + Vector3.UP * 0.3 + d * 0.7, {"tex": "humo", "tapa": 0.95, "n": 34, "vida": 0.75, "color": NIEVE, "tam": [0.40, 0.85], "curva": "crece", "forma": "esfera", "r": 0.35, "dir": d + Vector3.UP * 0.12, "abre": 42.0, "vel": [3.5, 7.0], "freno": 7.0, "gira": 60.0})
 	saltan(e, _suelo(ctx, s + d * 1.1), "Nieve", 10, 4.2, 0.22, d * 1.7, 0.95)
 	saltan(e, _suelo(ctx, s + d * 1.0), "Roca", 6, 3.6, 0.18, d * 1.7, 0.95)
+	# la nieve que junta la puerta, como una pala: once montones que se abren en abanico, los del medio más altos y más lejos
+	var y0 := _suelo(ctx, s).y - s.y
+	for k in 2:
+		var v := []
+		for i in range(k, 11, 2):
+			var u := (i - 5) / 5.0
+			v.append([d.rotated(Vector3.UP, u * 0.78), 1.0 - 0.30 * u * u, randf_range(0.85, 1.15), randf() * TAU])
+		muchas(e, s, "Nieve%d" % (k + 1), v.size(), 0.80, func(i: int, t: float) -> Transform3D:
+			var q0: Array = v[i]
+			var va := 1.0 - pow(1.0 - minf(1.0, t / 0.42), 2.4)
+			var x: Vector3 = q0[0]
+			var tam := float(q0[1]) * float(q0[2]) * k0 * (0.40 + 0.46 * va) * (1.0 - smoothstep(0.52, 0.80, t))
+			if tam < 0.01:
+				return NADA
+			return Transform3D(Basis(Vector3.UP, float(q0[3])) * Basis(x.cross(Vector3.UP).normalized(), -t * 7.0) * Basis.from_scale(Vector3(1.15, 0.92, 1.15) * tam), x * lerpf(0.85, 3.0, va) * lerpf(0.9, 1.0, float(q0[1])) + Vector3.UP * (y0 + 0.26 * tam)))
 
 
 ## Se golpea el pecho y la montaña le contesta: cinco lajas de piedra suben del suelo y le dan vueltas mientras aguanta.
@@ -304,15 +319,15 @@ func bastion(ctx: Dictionary) -> void:
 	var e: Node = ctx["escena"]
 	var dur := float(ctx["mec"].get("duracion", 8))
 	var k0 := _porte(q)
-	var m := espiritu(Color(0.62, 0.78, 1.0), Color(0.88, 0.96, 1.0), 0.84)
+	var m := espiritu(Color(0.62, 0.78, 1.0), Color(0.88, 0.96, 1.0), 0.95)
 	var a := Kit.animado(q, q.global_position, dur)
 	var ANG := [-1.32, -0.88, -0.46, 0.0, 0.46, 0.88, 1.32]
-	var ALTO := [0.95, 1.42, 1.72, 1.28, 1.80, 1.36, 0.90]
+	var ALTO := [0.62, 0.92, 1.14, 0.84, 1.20, 0.90, 0.60]
 	var L := []
 	var puntas := []
 	for i in 7:
 		var mi := pieza("Pico%d" % (i % 3), m)
-		mi.position = Vector3(sin(ANG[i]) * 1.75, 0, cos(ANG[i]) * 1.75 - 0.15) * k0
+		mi.position = Vector3(sin(ANG[i]) * 1.75, 0, cos(ANG[i]) * 1.75 - 0.15) * k0                # anchos: se juntan uno con otro
 		mi.rotation.y = ANG[i]
 		a.add_child(mi)
 		L.append(mi)
@@ -346,11 +361,12 @@ func bastion(ctx: Dictionary) -> void:
 		n.global_rotation = Vector3(0, atan2(fr.x, fr.z), 0)
 		var se_va := smoothstep(dur - 0.45, dur, t)
 		m.set_shader_parameter("abre", se_va)
+		m.set_shader_parameter("alfa", lerpf(0.95, 0.66, smoothstep(0.9, 1.6, t)))                    # sale entera y después deja ver
 		for i in 7:
 			var s := t - 0.17 - 0.055 * absi(i - 3)
 			var sale := clampf(s / 0.16, 0.0, 1.0)
 			var y: float = ALTO[i] * k0 * (sale + 0.10 * sin(minf(PI, maxf(0.0, s) * 15.0)))
-			(L[i] as Node3D).scale = Vector3(1.28 * k0, maxf(0.001, y), 0.95 * k0)
+			(L[i] as Node3D).scale = Vector3(1.05 * k0, maxf(0.001, y), 0.95 * k0)
 		var cu := smoothstep(0.42, 0.70, t) * (1.0 - se_va)
 		for c: Node3D in cuerdas:
 			c.visible = cu > 0.02
@@ -522,10 +538,18 @@ func pelaje_de_nieve(ctx: Dictionary) -> void:
 	var e: Node = ctx["escena"]
 	var k0 := _porte(q)
 	var dur := float(ctx["mec"].get("duracion", 6))
-	ctx["color_escudo"] = Color(0.80, 0.93, 1.0, 0.22)
+	ctx["color_escudo"] = Color(1.0, 1.0, 1.0, 0.0)              # sin burbuja: el escudo es la nieve que lleva encima, y se le va cayendo a medida que se gasta
 	ctx["borde_escudo"] = Color(0.92, 0.98, 1.0)
 	if q.vivo.has_method("nevar"):
-		q.vivo.nevar(dur)
+		q.vivo.nevar(dur, 1.0, func(roto: bool) -> void:
+			if not is_instance_valid(q) or not is_instance_valid(e):
+				return
+			var p := q.global_position
+			saltan(e, p + Vector3.UP * 0.5 * k0, "Nieve", 16 if roto else 5, 3.6 if roto else 2.2, 0.24 if roto else 0.15, Vector3.ZERO, 0.9)
+			copos(e, p + Vector3.UP * 1.1 * k0, 40 if roto else 12, 0.7 * k0)
+			if roto:
+				polvo(e, p, 1.8, 18, 0.5, 0.8)
+				Luz.onda(e, p + Vector3.UP * 0.07, 0.4, 2.2, 0.42, Color(0.66, 0.90, 1.0, 0.95)))
 	Luz.soltar(q, q.global_position + Vector3.UP * 2.05 * k0, {"tex": "suave", "tapa": 0.6, "n": 46, "vida": 1.5, "dura": dur - 0.8, "color": COPOS, "tam": [0.05, 0.14], "forma": "caja", "caja": Vector3(0.85, 0.12, 0.85) * k0, "dir": Vector3.DOWN, "abre": 16.0, "vel": [0.9, 1.7], "grav": Vector3(0, -0.2, 0)})
 	muchas(q, q.global_position, "Copo", 9, dur, func(i: int, t: float) -> Transform3D:
 		var g := TAU * i / 9.0 + t * (1.1 + 0.15 * sin(i * 1.3))
@@ -707,5 +731,5 @@ func guardian_del_himalaya(ctx: Dictionary) -> void:
 			if alto <= 0.004:
 				return NADA
 			var x := Vector3(sin(float(lados[j][0])), 0, cos(float(lados[j][0])))
-			return Transform3D(Basis(Vector3.UP, float(lados[j][0])) * Basis.from_scale(Vector3(0.46, alto, 0.40) * k0), x * 0.98 * float(lados[j][2]) * k0))
+			return Transform3D(Basis(Vector3.UP, float(lados[j][0])) * Basis.from_scale(Vector3(0.44, alto, 0.40) * k0), x * 0.98 * float(lados[j][2]) * k0))
 	Luz.soltar(q, q.global_position + Vector3.UP * 0.2, {"tex": "destello", "tapa": 0.25, "n": 30, "vida": 1.2, "dura": dur - 1.0, "color": Leon.CHISPA_FRIA, "tam": [0.07, 0.17], "forma": "anillo", "r": 0.85 * k0, "dir": Vector3.UP, "abre": 7.0, "vel": [0.9, 2.0], "curva": "brilla"})

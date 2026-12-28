@@ -56,6 +56,12 @@ def vivo():
                  (900, (('orgullo', 'Orgulloso', 'Después de ganar: la cumbre de la montaña.'), ('dormido', 'Dormido', 'Si lo dejan solo, se duerme abrazado al farol.'), ('desnudo', 'Sin nada puesto', 'Solo su pelo. Todo lo demás es equipo.')))):
         n = len(L); w = (W - 2*M - (n - 1)*S)//n; [caja(o, I(k), M + i*(w + S), y, w, h, t, x, tt=34 if n < 5 else 28, tx=25 if n < 4 else 22) for i, (k, t, x) in enumerate(L)]; y += h + S
     y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_7_Vivo.jpg', quality=90); print(o.size)
+def ojos():
+    """Los ojos de botón: la cara grande y seis cosas que siente."""
+    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 6000), NOCHE); I = lambda n: Image.open(D + 'v_' + n + '.png'); y = M; titulo(o, (W//2, y + 70), 'OJOS DE BOTÓN', F(112), g=7, sombra=10); ImageDraw.Draw(o).text((W//2, y + 168), 'Negros, redondos y brillantes, como los del Golden Retriever. Lo que siente lo dicen el párpado, la ceja y el brillo', font=mo(36, 600), fill=TX, anchor='mm'); y += 224
+    for h, L in ((1000, (('o_cara', 'De frente', None), ('o_medio', 'Serio, como siempre', None))), (640, (('o_risa', 'Contento', None), ('o_enojo', 'Enojado', None), ('o_susto', 'Asustado', None))), (640, (('o_triste', 'Triste', None), ('o_carino', 'Con cariño', None), ('o_dormido', 'Dormido', None)))):
+        n = len(L); w = (W - 2*M - (n - 1)*S)//n; [caja(o, I(k), M + i*(w + S), y, w, h, t, x, tt=42 if n < 3 else 36, tx=25) for i, (k, t, x) in enumerate(L)]; y += h + S
+    y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_8_Ojos.jpg', quality=91); print(o.size)
 def desnudo():
     """Sin armadura: al lado del Maine Coon, por los cuatro lados y en dos poses."""
     W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 6000), NOCHE); d = ImageDraw.Draw(o); I = lambda n: Image.open(D + n + '.png'); y = M
@@ -85,3 +91,4 @@ if len(sys.argv) < 3 or 'desnudo' in sys.argv: desnudo()
 if len(sys.argv) < 3 or 'detalles' in sys.argv: detalles()
 if len(sys.argv) < 3 or 'cola' in sys.argv: cola()
 if len(sys.argv) < 3 or 'vivo' in sys.argv: vivo()
+if 'ojos' in sys.argv: ojos()                                  # las fotos: vivo.py horno.pkl 1 o_cara o_medio o_risa o_enojo o_susto o_triste o_carino o_dormido

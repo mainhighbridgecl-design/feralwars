@@ -74,6 +74,7 @@ def gruñido(m):
 
 def ojo_vivo(m, sg):
     """El ojo del boceto con lo que hace falta para actuar: el iris se mueve con la mirada, la pupila es un disco aparte (se achica del susto, se agranda de noche), y dos párpados."""
+    if MC.ESTILO != 'miel': import mastin_tibetano_ojos as OJ; return OJ.ojo(m, sg, True)
     l = 'D' if sg > 0 else 'I'; p, _ = en_cara(m, sg*25, 9, ('Cabeza',)); n = uni(V(sg*.30, .02, 1)); R = .154; c = p + n*.012 - n*(R - .034); s = uni(np.cross(Y, n)); u = np.cross(n, s); EJE_OJO[l] = (c, n, s, u, R); di = lambda x, y: s*math.sin(math.radians(x))*math.cos(math.radians(y)) + n*math.cos(math.radians(x))*math.cos(math.radians(y)) + u*math.sin(math.radians(y))
     def tapa(ang, r, col, mat, off=(0, 0), ex=1.0, ey=1.0, n_=20, anillos=(1, .66, .30), jit=.01, corte=None):
         def q(f):

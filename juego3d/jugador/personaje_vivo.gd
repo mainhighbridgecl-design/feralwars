@@ -274,6 +274,8 @@ var _animo := 0.0
 var _calor := 0.0
 var _nieve_hasta := -1.0             # Pelaje de nieve: se le junta en todo lo que mira para arriba (personaje.gdshader)
 var _nieve_meta := 0.0
+var _nieve_cae := Callable()        # avisa cuando un golpe le bota nieve (false) o se la bota toda (true)
+var _nieve_queda := -1.0            # cuánto le quedaba al escudo en el cuadro anterior; -1 = todavía no lo tuvo
 var _nevado := 0.0
 var _u_paso := 0.0
 var _pup := 0.0
@@ -1101,9 +1103,28 @@ func encender(segundos: float, cuanto: float) -> void:
 
 
 ## Se le junta nieve encima (Pelaje de nieve, del Mastín tibetano). cuanto: 1 = hasta los flancos; 0,5 = solo arriba.
-func nevar(segundos: float, cuanto := 1.0) -> void:
+## Con `cae`, la nieve es su escudo: cada golpe le bota un poco, y cuando el escudo se gasta se le cae toda.
+func nevar(segundos: float, cuanto := 1.0, cae := Callable()) -> void:
 	_nieve_hasta = _reloj + segundos
 	_nieve_meta = cuanto
+	_nieve_cae = cae
+	_nieve_queda = -1.0
+
+
+## Lo que le queda de nieve según lo que le queda de escudo.
+func _nieve_de_escudo() -> float:
+	var k: float = estados.escudo_queda() if is_instance_valid(estados) else 0.0
+	if _nieve_queda < 0.0:                # el escudo llega un cuadro después que la nieve; en la pantalla de los demás no llega nunca
+		if k > 0.0:
+			_nieve_queda = k
+		return 1.0
+	if k < _nieve_queda - 0.001:
+		_nieve_queda = k
+		if _nieve_cae.is_valid():
+			_nieve_cae.call(k <= 0.0)
+		if k <= 0.0:
+			_nieve_hasta = _reloj
+	return lerpf(0.45, 1.0, k)
 
 
 ## Le quitaron vida. fuerte: cuánto, respecto de toda la que tiene.
@@ -1215,6 +1236,8 @@ func _sentir(delta: float) -> void:
 		for m in _mats:
 			m.set_shader_parameter("calor", _calor)
 	var nieve := _nieve_meta if _reloj < _nieve_hasta and not ko else 0.0
+	if nieve > 0.0 and _nieve_cae.is_valid():
+		nieve *= _nieve_de_escudo()
 	if nieve != _nevado:
 		_nevado = move_toward(_nevado, nieve, delta * (1.6 if nieve > _nevado else 1.1))
 		for m in _mats:

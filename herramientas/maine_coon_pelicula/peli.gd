@@ -40,6 +40,8 @@ var _dijo := ""
 var dedo: Dedo
 var fija := []                       # cámara clavada: ojo y punto que mira, en medidas del puesto de la peluquería, y fov
 var _otro: Resource = null
+var paz := -1.0                      # hasta cuándo no ataca ningún bicho
+var clavados := -1.0                 # hasta cuándo no se mueven de donde los puso "trae"
 var pre := "maine_coon__"            # el comienzo del nombre de sus habilidades: sale de la raza del guion
 
 class Ultimo extends Node:
@@ -214,6 +216,7 @@ func al_final(d: float) -> void:
 	if g.get("log", false) and j.vivo != null and j.vivo._clip != _dijo:
 		_dijo = j.vivo._clip
 		print("%.2f %s  pelea %.1f  pendientes %s" % [t, _dijo, j.vivo._pelea_hasta - j.vivo._reloj, str(j.vivo._pendientes)])
+	_calmar()
 	_mandar()
 	_amigos(d)
 	_camara(d)
@@ -240,6 +243,19 @@ func _cerca() -> Node3D:
 				dd = x
 				m = o
 	return m
+
+## Los bichos esperan su turno: sin golpes (paz) o sin moverse (clavados).
+func _calmar() -> void:
+	for k in bichos:
+		var m = bichos[k]
+		if not is_instance_valid(m): continue
+		if t < paz:
+			m._enfriamiento = maxf(m._enfriamiento, paz - t)
+			if m._t_telegr >= 0.0: m._terminar_telegr()
+		if not m.has_meta("v"):
+			m.datos = m.datos.duplicate()                  # los datos son de todos los de su clase
+			m.set_meta("v", float(m.datos["velocidad"]))
+		m.datos["velocidad"] = 0.0 if t < clavados else float(m.get_meta("v"))
 
 func _mandar() -> void:
 	var v := rumbo
@@ -387,6 +403,11 @@ func _haz(c: Array) -> void:
 				var p: Vector3 = j.global_position + Vector3(sin(an), 0, cos(an)) * float(c[3])
 				p.y = w.mundo.centro_celda(Vector2i(floori(p.x), floori(p.z))).y
 				m.global_position = p
+		"paz": paz = t + float(c[2])                       # nadie ataca en esos segundos
+		"limpia":                                          # se acaba lo que siga dando vueltas alrededor de él (las lajas, la cordillera)
+			for h in j.get_children():
+				if h is Kit.Animado: h.queue_free()
+		"clavados": clavados = t + float(c[2])             # ni se mueve de donde está
 		"saca":
 			if is_instance_valid(bichos.get(str(c[2]))): bichos[str(c[2])].queue_free()
 		"juego": juego_cam = true
