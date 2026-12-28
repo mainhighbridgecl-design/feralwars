@@ -438,15 +438,17 @@ func espiritu_del_rio(ctx: Dictionary) -> void:
 	Luz.soltar(a, de, {"tex": "gotita", "tapa": 1.0, "larga": 1.6, "n": 34, "vida": 0.60, "dura": dur, "forma": "bola", "r": 0.30, "abre": 180.0, "vel": [0.5, 2.2], "grav": Vector3(0, -7, 0), "tam": [0.05, 0.12], "curva": "brilla", "color": Luz.GOTA})
 	Luz.soltar(a, de, {"tex": "humo", "tapa": 0.6, "n": 24, "vida": 0.42, "dura": dur, "forma": "esfera", "r": 0.16, "dir": -d, "abre": 20.0, "vel": [0.2, 0.9], "tam": [0.36, 0.70], "curva": "baja", "color": Luz.LUZ_AGUA})
 	if cal < 3:
-		for k in 2:
-			var cin: Node = Luz.cinta(e, false, 0.30, 0.11, Color(0.36, 0.80, 1.0, 0.9))
-			var hilo := Kit.animado(e, de, dur)
-			hilo.paso = func(n: Kit.Animado, _f: float, _dt: float) -> void:
-				if is_instance_valid(a) and is_instance_valid(cin):
-					cin.agregar(a.global_position + Vector3.UP.rotated(d, n.t * 22.0 + PI * k) * 0.30)
-			hilo.al_final = func(_n: Kit.Animado) -> void:
-				if is_instance_valid(cin):
-					cin.sigue = false
+		var hilos := [Luz.cinta(e, false, 0.30, 0.11, Color(0.36, 0.80, 1.0, 0.9)), Luz.cinta(e, false, 0.30, 0.11, Color(0.36, 0.80, 1.0, 0.9))]
+		var nada: Callable = a.paso
+		a.paso = func(n: Kit.Animado, f: float, dt: float) -> void:
+			nada.call(n, f, dt)
+			for k in 2:
+				if is_instance_valid(hilos[k]):
+					hilos[k].agregar(n.global_position + Vector3.UP.rotated(d, n.t * 22.0 + PI * k) * 0.30)
+		a.tree_exiting.connect(func() -> void:
+			for h in hilos:
+				if is_instance_valid(h):
+					h.sigue = false)
 	Luz.destello(e, de, 1.8, 0.24, Color(0.70, 0.95, 1.0, 1.0))
 	Luz.aro(e, de, d, 0.15, 0.95, 0.30, Color(0.50, 0.88, 1.0, 0.95))
 	Son.ef("mt_rio", de, -2.0, 1.1)

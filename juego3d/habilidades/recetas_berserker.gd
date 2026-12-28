@@ -51,19 +51,22 @@ static func _astillas(e: Node, c: Vector3, n: int, fuerza: float, tam: float, ha
 static func _brasero(e: Node, q: Node3D, cual: int, dur: float, n := 40, tam := 1.0) -> void:
 	var a := A.sigue(e, q, dur + 0.6, func() -> Vector3: return q.vivo.punta_de(cual))
 	if A.calidad(q) < 3:
-		for k in 2:                                              # una gorda, roja, y adentro una fina, amarilla
-			var cin: Luz.Cinta = Luz.cinta(e, true, [0.34, 0.20][k], [0.30, 0.15][k] * tam * A.porte(q), [Color(1.0, 0.30, 0.07, 0.95), Color(1.0, 0.72, 0.28, 0.95)][k])
-			var paso: Callable = a.paso
-			a.paso = func(nodo: Kit.Animado, f: float, dt: float) -> void:
-				paso.call(nodo, f, dt)
-				if is_instance_valid(cin):
+		var fuego := []                                          # una gorda, roja, y adentro una fina, amarilla
+		for k in 2:
+			fuego.append(Luz.cinta(e, true, [0.34, 0.20][k], [0.30, 0.15][k] * tam * A.porte(q), [Color(1.0, 0.30, 0.07, 0.95), Color(1.0, 0.72, 0.28, 0.95)][k]))
+		var paso: Callable = a.paso
+		a.paso = func(nodo: Kit.Animado, f: float, dt: float) -> void:
+			paso.call(nodo, f, dt)
+			for c in fuego:
+				if is_instance_valid(c):
 					if nodo.t < dur:
-						cin.agregar(nodo.global_position)
+						c.agregar(nodo.global_position)
 					else:
-						cin.sigue = false
-			a.tree_exiting.connect(func() -> void:
-				if is_instance_valid(cin):
-					cin.sigue = false)
+						c.sigue = false
+		a.tree_exiting.connect(func() -> void:
+			for c in fuego:
+				if is_instance_valid(c):
+					c.sigue = false)
 	Luz.soltar(a, a.global_position, {"tex": "llama", "tapa": 0.55, "n": int(n * 0.5), "vida": 0.26, "dura": dur, "color": Luz.FUEGO, "tam": [0.10 * tam, 0.22 * tam], "curva": "llama", "forma": "esfera", "r": 0.12, "dir": Vector3.UP, "abre": 20.0, "vel": [0.5, 1.4]})
 	Luz.soltar(a, a.global_position, {"tex": "chispa", "tapa": 0.25, "n": int(n * 0.7), "vida": 0.55, "dura": dur, "color": BRASAS, "tam": [0.05, 0.12], "forma": "esfera", "r": 0.16, "dir": Vector3.UP, "abre": 70.0, "vel": [0.4, 1.6], "grav": Vector3(0, -1.2, 0)})
 
