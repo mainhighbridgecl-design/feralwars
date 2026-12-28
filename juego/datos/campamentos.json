@@ -5835,6 +5835,16 @@
    "tipo": "tigre_muay_thai",
    "x": 909.5,
    "z": 617.5
+  },
+  {
+   "tipo": "zorrillo_granadero",
+   "x": 316.5,
+   "z": 444.5
+  },
+  {
+   "tipo": "zorrillo_granadero",
+   "x": 2184.5,
+   "z": 537.5
   }
  ]
 }

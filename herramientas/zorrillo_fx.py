@@ -5,7 +5,7 @@ partículas: las pone zorrillo_video.py, que lee de estas piezas dónde y cuánd
 
 La regla que hace que se entienda: un color, un estado. El círculo del piso, la granada, el estallido y la señal sobre el rival son del mismo color.
 """
-import math
+import math, os
 import numpy as np
 from prismas import *
 from escultura import *
@@ -15,6 +15,8 @@ from shinobi_fx import une, chispa, aro, dice, junta, notas, zetas, corazones, t
 import zorrillo as Zo
 from zorrillo import VERDE, MORA, YEMA, AJI, CELE, MINA, R0, R1, R2, granada, letras, EC, grande, cara_, HC, KC
 
+JUEGO = os.environ.get('ZORRILLO_JUEGO') == '1'          # lo prende zorrillo_juego.py: la versión que se mete al juego
+GY = 0 if JUEGO else -50          # hacia dónde miran palabras y estallidos: al jugador, que lo tiene de frente, o a la cámara del video
 BLANCO, NEGRO = rgb('#fffaf0'), rgb('#1c161a')
 PALABRAS = dict(FxPum=('PUM!', .19, 'FxSol', 6), FxBum=('BUM!', .27, 'FxNaranja', -6), FxPaf=('PAF!', .17, 'FxNaranja', -7), FxToc=('TOC!', .16, 'FxSol', -5), FxFlop=('FLOP!', .15, 'FxSol', 5), FxPuaj=('PUAJ!', .17, 'FxVerde', -5), FxClic=('CLIC', .11, 'FxRojo', 4), FxAlerta=('!', .22, 'FxRojo', 4), FxAlerta2=('!!', .20, 'FxRojo', -4), FxEpa=('?', .19, 'FxSol', 0))
 TONOS = ('FxNaranja', 'FxVerde', 'FxLila', 'FxSol', 'FxRojo', 'FxAgua')          # 0 explosiva, 1 tufo, 2 cebolla, 3 huevo, 4 ají, 5 calcetín y mina
@@ -95,7 +97,7 @@ def franja(t, t0, t1, a, b, ancho=.5):
     if not t0 <= t < t1: return {}
     a, b = V(a[0], .012, a[-1]), V(b[0], .012, b[-1]); d = b - a; L = float(np.linalg.norm(d)); k = min(1.0, (t - t0)/.12)*min(1.0, (t1 - t)/.08); return {'FxFranja': dict(p=(a + b)/2, g=(0, math.degrees(math.atan2(d[0], d[2])), 0), s=(ancho*k, 1, L*(1 + .0)))}
 def cuna(t, t0, t1, p, largo, giro_=0.0): u = lim((t - t0)/.35); return {} if not t0 <= t < t1 else {'FxCuna': dict(p=(p[0], .012, p[-1]), g=(0, giro_, 0), s=(largo*u, 1, largo*u))}
-def estalla(i, t, t0, p, s=1.0, tono=0, gy=-50, piso=True):
+def estalla(i, t, t0, p, s=1.0, tono=0, gy=GY, piso=True):
     """El estallido: estrella, aro y onda del color de la granada."""
     p = np.asarray(p, float); o = {}; u = (t - t0 + 1e-6)/.20; es = f'FxEstV{tono - 1}' if tono in (1, 2, 3) else f'FxEstrella{i % 7}'; an = {0: 1, 1: 2, 2: 3, 3: 0}.get(tono, 1)
     if 0 <= u < 1: o[es] = dict(p=p, g=(0, gy, 40*i + 50*u), s=s*2.0*(min(1, (u + .30)/.4)*(1 - u**2.4)))
@@ -108,12 +110,12 @@ def fogon(i, t, t0, C, s=.8):
     """Fogonazo en la boca del cañón."""
     u = (t - t0 + 1e-6)/.10
     if not 0 <= u < 1: return {}
-    R, f = C[0].espacio('Arma'); return {f'FxEstrella{i % 7}': dict(p=f(C[0].m.arma['boca'] + V(0, 0, .05)), g=(0, -50, 77*i + 60*u), s=s*1.3*(1 - u**2))}
-def golpe(i, t, t0, p, s=1.0, en=None, gy=-50):
+    R, f = C[0].espacio('Arma'); return {f'FxEstrella{i % 7}': dict(p=f(C[0].m.arma['boca'] + V(0, 0, .05)), g=(0, GY, 77*i + 60*u), s=s*1.3*(1 - u**2))}
+def golpe(i, t, t0, p, s=1.0, en=None, gy=GY):
     u = (t - t0 + 1e-6)/.17; o = {}; ex = dict(en=en, gira=False) if en else {}
     if 0 <= u < 1: o[f'FxEstrella{i % 7}'] = dict(p=p, g=(0, gy, 40*i + 60*u), s=s*1.55*(min(1, (u + .30)/.4)*(1 - u**2.4)), **ex)
     return o
-def palabra_(n, t, t0, p, s=1.0, dura=.55, gy=-50, tiembla=.004): return dice(n, t, t0, t0 + dura, p, s, tiembla=tiembla*math.exp(-6*max(0, t - t0)), sube_=.10, gy=gy)
+def palabra_(n, t, t0, p, s=1.0, dura=.55, gy=GY, tiembla=.004): return dice(n, t, t0, t0 + dura, p, s, tiembla=tiembla*math.exp(-6*max(0, t - t0)), sube_=.10, gy=gy)
 def soga(a, b, n=6, cae=.03):
     """Cuerda entre dos puntos (boleadoras)."""
     a, b = np.asarray(a, float), np.asarray(b, float); P = [a + (b - a)*k/n - Y*cae*4*(k/n)*(1 - k/n) for k in range(n + 1)]; o = {}
@@ -129,7 +131,7 @@ def veneno(t, t0, t1, en='o:Cabeza', p=(0, 1.02, .02)):
     if k < .02: return o
     for i in range(6): v = (t*.95 + i*.171) % 1.0; a = i*2.4; o[f'FxBurb{i}'] = dict(p=np.asarray(p, float) + V(math.cos(a)*.17 + .02*math.sin(t*5 + i), .10 + .42*v, math.sin(a)*.15), en=en, gira=False, s=k*(.75 + .35*(i % 3)/2)*math.sin(math.pi*min(1, v*1.05))**.5)
     return o
-def cegado(t, t0, t1, en='o:Cabeza', p=(0, 1.40, 0), gy=-50):
+def cegado(t, t0, t1, en='o:Cabeza', p=(0, 1.40, 0), gy=GY):
     o = {}; k = pulso(t, t0, t0 + .2, t1 - .25, t1)
     if k < .02: return o
     for i in range(3): o[f'FxDuda{i}'] = dict(p=np.asarray(p, float) + V((i - 1)*.17, .05*math.sin(t*4 + i*2) + (.06 if i == 1 else 0), 0), en=en, gira=False, g=(0, gy, 14*math.sin(t*3 + i*2)), s=k*(1.05 if i == 1 else .8))
@@ -141,7 +143,7 @@ def aturdido(t, t0, t1, en='o:Cabeza', p=(0, 1.36, 0), r=.22):
     return o
 def frenado(t, t0, t1, p=(0, 1.42, 0), en='o:Cabeza', gy=-90):
     k = pulso(t, t0, t0 + .2, t1 - .25, t1); return {} if k < .02 else {'FxCaracol': dict(p=np.asarray(p, float) + V(0, .012*abs(math.sin(t*4)), 0), en=en, gira=False, g=(0, gy + 12*math.sin(t*1.4), 0), s=(k*1.5, k*1.5*(1 + .10*math.sin(t*4)), k*1.5*(1 - .10*math.sin(t*4))))}
-def debilitado(t, t0, t1, p=(0, 1.42, 0), en='o:Cabeza', gy=-50):
+def debilitado(t, t0, t1, p=(0, 1.42, 0), en='o:Cabeza', gy=GY):
     o = {}; k = pulso(t, t0, t0 + .15, t1 - .25, t1)
     if k < .02: return o
     for i in range(3): v = (t*1.1 + i/3) % 1.0; o[f'FxBaja{i}'] = dict(p=np.asarray(p, float) + V((i - 1)*.15, .14 - .22*v, 0), en=en, gira=False, g=(0, gy, 0), s=k*1.05*math.sin(math.pi*v)**.6)
@@ -160,7 +162,7 @@ def elevado(t, t0, t1, C, i=0):
     return o
 def enredado(t, t0, t1):
     k = pulso(t, t0, t0 + .10, t1 - .06, t1); return {} if k < .02 else {f'FxNudo{i}': dict(p=(0, y, 0), en=e, s=(k*s*(1 + .4*(1 - k)), k, k*s)) for i, (y, e, s) in enumerate(((.66, 'o:Pecho', 1.02), (.80, 'o:Pecho', 1.10), (.52, 'o:Cadera', 1.0)))}
-def asustado(t, t0, t1, p=(0, 1.44, 0), en='o:Cabeza', gy=-50): k = pulso(t, t0, t0 + .08, t1 - .15, t1); return {} if k < .02 else {'FxGrito': dict(p=np.asarray(p, float) + V(.010*math.sin(t*61), .02, 0), en=en, gira=False, g=(0, gy, 6*math.sin(t*50)), s=k*1.1)}
+def asustado(t, t0, t1, p=(0, 1.44, 0), en='o:Cabeza', gy=GY): k = pulso(t, t0, t0 + .08, t1 - .15, t1); return {} if k < .02 else {'FxGrito': dict(p=np.asarray(p, float) + V(.010*math.sin(t*61), .02, 0), en=en, gira=False, g=(0, gy, 6*math.sin(t*50)), s=k*1.1)}
 def empujado(t, t0, t1, C):
     """Rayas de velocidad detrás del que sale empujado."""
     o = {}; k = pulso(t, t0, t0 + .05, t1 - .12, t1)
@@ -194,3 +196,11 @@ def petalo(i, t, t0, a, dur=1.4, viento=(.10, 0, .05)):
     u = (t - t0)/dur
     if u < 0: return {}
     v = min(1.0, u); a = np.asarray(a, float); p = a + np.asarray(viento, float)*v + V(.07*math.sin(v*9 + i), 0, .05*math.sin(v*7 + 2*i)); p[1] = max(.012, a[1]*(1 - v**1.25)); return {f'FxPetalo{i}': dict(p=p, g=(24*math.sin(v*9 + i)*(v < 1), 60*i + 140*v, 40*math.sin(v*8 + i)*(v < 1)), s=1.15)}
+
+# ------------------------------------------------------------------------------ la versión para el juego
+# El aviso del piso, lo que queda en él y los estados del que recibe los pone el juego (a él le consta si le pegó): acá se callan.
+if JUEGO:
+    _nada = lambda *a, **k: {}
+    marca = franja = cuna = charco = quema = veneno = cegado = frenado = debilitado = quemado = elevado = enredado = asustado = empujado = _nada
+    _estrellitas = aturdido
+    def aturdido(t, t0, t1, en='o:Cabeza', *a, **k): return {} if en.startswith('o:') else _estrellitas(t, t0, t1, en, *a, **k)

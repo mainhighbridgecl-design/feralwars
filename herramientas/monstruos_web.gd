@@ -13,7 +13,7 @@ const POSES := {"cangrejo": ["Te_vio", 0.40, -0.42], "cangrejo_gigante": ["Guard
 		"cabra_montes": ["Idle", 1.5, -0.5],   # en 0,6 s de su Idle parpadea
 		"lince_salvaje": ["Te_vio", 1.0, -0.45], "halcon_piloto": ["Idle", 1.8, -0.45], "bisonte_blindado": ["Guardia", 0.4, 0.35],
 		"hiena_punk": ["Idle", 1.0, -0.45], "hiena_carronera": ["Idle", 1.0, -0.45],
-		"jabali_bravo": ["Guardia", 0.8, -0.5], "tigre_muay_thai": ["Te_vio", 1.0, -0.45]}
+		"jabali_bravo": ["Guardia", 0.8, -0.5], "tigre_muay_thai": ["Te_vio", 1.0, -0.45], "zorrillo_granadero": ["Idle", 1.0, -0.45]}
 
 
 func _initialize() -> void:

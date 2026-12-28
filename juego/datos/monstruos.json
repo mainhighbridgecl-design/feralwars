@@ -1876,6 +1876,31 @@
    "exp": 250
   },
   {
+   "id": "zorrillo_granadero",
+   "zona": "bosque",
+   "zonas": [
+    "bosque",
+    "p_prado"
+   ],
+   "nivel": 11,
+   "rango": "normal",
+   "nombre": "Zorrillo Granadero",
+   "agresivo": true,
+   "velocidad": 2.8,
+   "alto": 1.75,
+   "radio": 0.5,
+   "alcance": 1.8,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "escala": 1.4,
+   "impulso": 14.0,
+   "kit": "zorrillo_granadero",
+   "malla": "zorrillo_granadero",
+   "vida": 890,
+   "ataque": 76,
+   "exp": 225
+  },
+  {
    "id": "hiena_punk",
    "zona": "fort",
    "zonas": [
