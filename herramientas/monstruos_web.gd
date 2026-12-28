@@ -16,7 +16,10 @@ const POSES := {"cangrejo": ["Te_vio", 0.40, -0.42], "cangrejo_gigante": ["Guard
 		"jabali_bravo": ["Guardia", 0.8, -0.5], "tigre_muay_thai": ["Te_vio", 1.0, -0.45], "zorrillo_granadero": ["Idle", 1.0, -0.45],
 		"salamandra_lava": ["Guardia", 0.8, -0.45], "cuervo": ["Idle", 1.0, -0.45], "aguila_cumbres": ["Te_vio", 1.75, -0.40],
 		"escorpion": ["Guardia", 0.5, -0.62],
-		"escorpion_desierto": ["Guardia", 0.5, -0.55]}
+		"escorpion_desierto": ["Guardia", 0.5, -0.55], "dragon_esmeralda": ["Orgullo", 1.4, -0.72]}
+const POSES_JEFES := {"dragon_esmeralda": ["Abre_las_alas", 1.9, -0.72]}      # en la portada, distinto
+## Los que traen su propio material.
+const MATERIAL := {"dragon_esmeralda": "esmeralda"}
 
 
 func _initialize() -> void:
@@ -52,11 +55,13 @@ func correr() -> void:
 	for m in d["monstruos"]:
 		if not solo.is_empty() and str(m["id"]) not in solo:
 			continue
-		vp.size = Vector2i.ONE * (TAM * 2 if m.has("kit") else TAM)      # su caja cuenta piezas escondidas (estrellas, humo): se dibuja más grande y se recorta
+		vp.size = Vector2i.ONE * (TAM * 4 if MATERIAL.has(str(m["id"])) else TAM * 2 if m.has("kit") else TAM)      # su caja cuenta piezas escondidas (estrellas, humo): se dibuja más grande y se recorta
 		var raiz := Node3D.new()
 		vp.add_child(raiz)
 		var mat := ShaderMaterial.new()
-		mat.shader = load("res://juego3d/materiales/%s.gdshader" % ("facetado" if m.has("kit") else "voxel"))
+		mat.shader = load("res://juego3d/materiales/%s.gdshader" % MATERIAL.get(str(m["id"]), "facetado" if m.has("kit") else "voxel"))
+		if MATERIAL.has(str(m["id"])):
+			mat.set_shader_parameter("vitral", load("res://arte3d/monstruos/%s/vitral.png" % m["id"]))
 		if m.has("tinte"):
 			var t: Array = m["tinte"]
 			mat.set_shader_parameter("luz_calida", Color(float(t[0]), float(t[1]), float(t[2])))
@@ -67,6 +72,8 @@ func correr() -> void:
 		var n: Node3D = (load(ruta) as PackedScene).instantiate()
 		raiz.add_child(n)
 		var pose: Array = POSES.get(str(m["id"]), ["Idle", 0.6, -0.6])
+		if carpeta.ends_with("jefes"):
+			pose = POSES_JEFES.get(str(m["id"]), pose)
 		raiz.rotation.y = float(pose[2])            # de tres cuartos, mirando hacia la izquierda
 		var caja := AABB()
 		var primera := true

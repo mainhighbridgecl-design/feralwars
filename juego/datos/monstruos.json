@@ -400,11 +400,13 @@
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
-   "alto": 3.042,
-   "radio": 2.521,
-   "alcance": 3.42,
+   "alto": 6.6,
+   "radio": 3.4,
+   "alcance": 4.85,
    "enfriamiento": 2.0,
    "reaparece": 600,
+   "impulso": 12.0,
+   "kit": "dragon_esmeralda",
    "vida": 21280,
    "ataque": 221,
    "exp": 10000
@@ -776,6 +778,7 @@
     1.2,
     0.9
    ],
+   "malla": "dragon_esmeralda_antiguo",
    "vida": 50680,
    "ataque": 527,
    "exp": 42400

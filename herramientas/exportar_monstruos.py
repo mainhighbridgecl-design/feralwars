@@ -81,6 +81,7 @@ CON_KIT = {
     "murcielago": (1.18, 0.583, 9.0),                       # herramientas/murcielago_juego.py (Murciélago dramático; lo mueve murcielago_dramatico.gd)
     "aguila_cumbres": (2.6, 0.95, 9.0, 2.4),               # herramientas/valkiria_juego.py (Águila valkiria; la mueve aguila_valkiria.gd; está en la lista de minijefes_nuevos.py)
     "escorpion": (1.98, 0.60, 9.0),                         # herramientas/escorpiona_juego.py (Escorpiona sobreprotectora; el alto cuenta la cola)
+    "dragon_esmeralda": (6.6, 3.4, 12.0, 4.85),              # herramientas/dragon_esmeralda_jefe/esmeralda_juego.py (Dragón Esmeralda; la embestida y la picada necesitan el impulso)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -91,7 +92,7 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
 # (arte3d/monstruos/mapache_espectral/), ahora que el mapache es el Chatarrero.
 MODELO_PROPIO = {"mapache_espectral": "mapache_espectral"}
 # Lo mismo sin cambiar qué sueltan: "modelo" sigue diciendo de quién es variante (de ahí sale su material) y "malla" con qué se ve.
-MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",      # el búho de cajas de antes
+MALLA_PROPIA = {"dragon_esmeralda_anciano": "dragon_esmeralda_antiguo", "buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",      # el búho de cajas de antes
                 "escorpion_antiguo": "escorpion_cajas", "escorpion_magma": "escorpion_cajas",      # el escorpión de cajas de antes
                 "escorpion_desierto": "escorpion_desierto",                        # el suyo, facetado (ver CENTRO_KIT)
                 "caiman": "cocodrilo_antiguo",                                     # y el cocodrilo de antes
