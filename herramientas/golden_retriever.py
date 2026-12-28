@@ -95,7 +95,7 @@ BELFO = ((.115, .196, -.128, .024, .040, .036), (.185, .190, -.140, .048, .072, 
 def belfo(m, sg):
     """El labio de arriba: lleno pero corto, sin colgar. La comisura sube: por eso siempre parece que sonríe."""
     m.en('Cabeza'); ab = ABRE(); s = GESTO.get('sonrisa', 1.0)
-    m.loft([ovalo(h_(sg*x, y + .030*s*max(0, (.30 - z)/.18), z), X, Y, a, b, c, n=16, p=2.2, fase=.5) for z, x, y, a, b, c in BELFO], lambda u, k, c, n: mz(C2, C0, min(1, max(0, .58 + .42*n[1] + .15*n[2]))) if not (ab and n[1] < -.42 and n[0]*sg < .35 and c[2] - HC[2] < .56) else (mz(ENCIA, BOCA, .45) if n[1] > -.75 else BOCA), jit=.03)
+    m.loft([ovalo(h_(sg*x, y + .030*s*max(0, (.30 - z)/.18), z), X, Y, a, b, c, n=16, p=2.2, fase=.5) for z, x, y, a, b, c in BELFO], lambda u, k, c, n: mz(C2, C0, min(1, max(0, .58 + .42*n[1] + .15*n[2]))) if not (ab and n[1] < GESTO.get('labio', (-.42, .35))[0] and n[0]*sg < GESTO.get('labio', (-.42, .35))[1] and c[2] - HC[2] < .56) else (mz(ENCIA, BOCA, .45) if n[1] > -.75 else BOCA), jit=.03)
     for i, (z, dy, dx) in enumerate(((.505, .020, .004), (.470, -.022, .006), (.420, .012, .004), (.380, -.030, .006), (.335, .004, .004))):                 # los puntitos de donde salen los bigotes
         q = m.pegar(['Cabeza'], [h_(sg*.60, -.140 + dy, z)], [V(-sg, 0, 0)])[0]
         if q: p, n = q; m.gema(p + n*.001, n, .0085, .0035, D5, 'Pelo', n=6, jit_p=0); d = uni(V(sg*1, -.10 - .12*(i % 2), -.18)); L = .125 - .012*i; m.tubo([p + d*L*t + V(0, -.16, -.24)*L*t*t for t in np.linspace(0, 1, 6)], [.0034*(1 - t)**.6 + .0004 for t in np.linspace(0, 1, 6)], C1, 'Pelo', n=4, jit=0)

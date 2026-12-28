@@ -449,6 +449,44 @@ def escopeta(m, Q, u, up, k=1.0):
     p = q(-.105, -.075); [tela(m, [[(p + up*(-.0) - Y*L*t + (u*x*.018 + u*sg*.05*t), s) for x in (-1, 0, 1)] for t in np.linspace(0, 1, 5)], .007, R1, 'Tela') for sg, L in ((1, .15), (-1, .12))]
 
 
+def _armazon(Q, u, up, k):
+    u = uni(u); up = uni(np.asarray(up, float) - u*np.dot(up, u)); s = np.cross(up, u); Q = np.asarray(Q, float); return u, up, s, lambda x, y, z=0.0: Q + (u*x + up*y + s*z)*k
+def rifle(m, Q, u, up, k=1.0):
+    """El rifle: el cañón largo y, por mira, el catalejo de la mochila amarrado con cordel. Con él busca lo que está lejos; lo que alcanza, después lo va a buscar."""
+    u, up, s, q = _armazon(Q, u, up, k); m.pieza('Rifle', (0, 0, 0)); ma = lambda uu, kk, c, n: mz(M4, M1, min(1, max(0, .40 + .30*np.dot(n, up) + .30*n[1] + .10*(kk % 2)))); ov = lambda x, y, w, h, z=0.0, n=12, p=2.6: ovalo(q(x, y, z), s, up, w*k, h*k, n=n, p=p, fase=.5); ac = lambda uu, kk, c, n: mz(A4, A1, min(1, max(0, .42 + .45*n[1])))
+    m.loft([ov(*a) for a in ((-.510, -.118, .028, .080), (-.500, -.116, .036, .096), (-.400, -.092, .037, .082), (-.300, -.066, .033, .058), (-.225, -.046, .029, .040), (-.110, -.018, .030, .038), (.000, .004, .032, .036), (.110, .020, .036, .044), (.180, .026, .037, .044), (.420, .022, .034, .034), (.660, .030, .028, .026), (.700, .034, .018, .014))], ma, 'Cuero', jit=.05)
+    m.loft([ov(x, y, w, h) for x, y, w, h in ((-.532, -.118, .030, .088), (-.512, -.117, .040, .102), (-.498, -.116, .040, .100))], oro, 'Metal', jit=.03); m.loft([ov(x, -.082, w, h) for x, w, h in ((-.392, .040, .090), (-.380, .044, .094), (-.352, .043, .090), (-.340, .039, .084))], L1, 'Cuero', jit=.04)      # la cantonera y una carrillera de cuero, para apoyar el hocico
+    m.caja(q(.120, .052), u, up, s, (.105*k, .036*k, .038*k), ac, 'Metal', b=.3)
+    for z in (1, -1): f = superficie(lambda x, y, z=z: q(.120 + x, .050 + y, z*.039), lambda x, y: q(.12 + x, .05 + y, 0)); huella(m, f, 0, 0, .026*k, O1, alto=.005)
+    m.tubo([q(.150, .058, .036), q(.150, .052, .066), q(.140, .020, .084)], [.0095*k]*3, A1, 'Metal', n=6); bola(m, q(.138, .010, .086), .0165*k, O1, 'Metal', n=8)                                                                                  # el cerrojo
+    m.tubo([q(x, .066) for x in (.200, .420, .640, .900, 1.160)], [.0270*k, .0250*k, .0235*k, .0220*k, .0215*k], ac, 'Metal', n=10, tapas=(True, False), jit=.03)
+    for x in (.330, .610, .980): m.loft([ov(x + dx, .054 if x < .9 else .066, (.040 if x < .9 else .027), (.040 if x < .9 else .027)) for dx in (-.012, .012)], oro, 'Metal', jit=.03)
+    m.loft([ov(x, .066, r, r, n=10, p=2) for x, r in ((1.120, .023), (1.140, .034), (1.185, .036), (1.196, .031))], oro, 'Metal', (False, False), jit=.03); m.loft([ov(x, .066, r, r, n=10, p=2) for x, r in ((1.196, .031), (1.192, .015), (1.120, .014))], U2, 'Pelo', (False, True), hueco=True); m.gema(q(1.130, .100), up, .008*k, .012*k, O0, 'Metal', n=6)
+    m.tubo([q(.150, -.012), q(.135, -.060), q(.090, -.080), q(.040, -.064), q(.020, -.030)], [.0080*k]*5, oro, 'Metal', n=6); m.tubo([q(.100, -.010), q(.095, -.034), q(.105, -.050)], [.0070*k]*3, A1, 'Metal', n=5)
+    yc = .148                                                                                                          # el catalejo
+    for x0, x1, r, co, mt in ((-.060, .060, .036, L1, 'Cuero'), (.060, .078, .040, oro, 'Metal'), (.078, .215, .030, L2, 'Cuero'), (.215, .232, .038, oro, 'Metal'), (-.078, -.060, .040, oro, 'Metal')): m.tubo([q(x0, yc), q(x1, yc)], [r*k]*2, co, mt, n=12)
+    m.gema(q(.234, yc), u, .030*k, .010*k, W1, 'Piel', n=10, h2=.002); m.gema(q(-.080, yc), -u, .026*k, .006*k, W2, 'Piel', n=10, h2=.002)
+    for x in (-.010, .150): m.caja(q(x, .098), u, up, s, (.014*k, .020*k, .018*k), A2, 'Metal', b=.3); [cuerda(m, [q(x + dx, yc + math.cos(a)*(.040 if math.cos(a) > 0 else .072), math.sin(a)*.040) for a in np.linspace(0, 2*math.pi, 13)], .0065*k, K0, K2, n=5) for dx in (-.009, .009)]
+    p = q(-.225, -.082); pluma_(m, p, uni(-Y*.9 - u*.4), s, .175*k, .026*k, W3, W2, W0); pluma_(m, p + u*.012, uni(-Y*.9 + u*.1), s, .130*k, .022*k, R3, R1, K0); m.loft([ov(x, -.046, .037, .052, n=10, p=2.4) for x in (-.240, -.212)], R1, 'Tela', jit=.05)
+
+def pistola(m, Q, u, up, lado=1, k=1.0):
+    """Una de las dos pistolas, hermanas: cachas de nogal, una huella de oro en cada una y un cañón corto y gordo. Q: el puño; u: hacia la boca; up: hacia la mira."""
+    u, up, s, q = _armazon(Q, u, up, k); m.pieza('Pistola', (0, 0, 0)); ov = lambda x, y, w, h, n=12, p=2.6, z=0.0: ovalo(q(x, y, z), s, up, w*k, h*k, n=n, p=p, fase=.5); ac = lambda uu, kk, c, n: mz(A4, A0, min(1, max(0, .40 + .45*n[1] + .10*np.dot(n, up))))
+    ma = lambda uu, kk, c, n: mz(M3, M0, min(1, max(0, .42 + .26*np.dot(n, up) + .34*n[1] + .08*(kk % 2)))); eje = uni(up*.94 - u*.34); fr = uni(np.cross(s, eje))
+    m.loft([ovalo(q(0, 0) + eje*y*k + fr*b*k, s, fr, w*k, h*k, n=11, p=2.5, fase=.5) for y, b, w, h in ((-.150, -.016, .026, .034), (-.138, -.014, .036, .050), (-.090, -.004, .036, .044), (-.020, .000, .034, .038), (.050, .004, .034, .042), (.096, .016, .032, .050))], ma, 'Cuero', jit=.05); m.loft([ovalo(q(0, 0) + eje*y*k + fr*b*k, s, fr, w*k, h*k, n=11, p=2.5, fase=.5) for y, b, w, h in ((-.166, -.018, .024, .032), (-.156, -.017, .038, .053), (-.142, -.015, .038, .052))], oro, 'Metal', jit=.03)
+    for z in (1, -1): f = superficie(lambda x, y, z=z: q(0, 0) + eje*(-.052 + y)*k + fr*x*k + s*z*.0365*k, lambda x, y: q(0, 0) + eje*(-.052 + y)*k + fr*x*k); huella(m, f, 0, 0, .026, O1, alto=.005)
+    m.caja(q(.060, .112), u, up, s, (.085*k, .038*k, .036*k), ac, 'Metal', b=.35); m.loft([ov(x, .112, r, r, n=8, p=2.0) for x, r in ((.052, .040), (.064, .050), (.118, .050), (.130, .040))], lambda uu, kk, c, n: mz(A3, A1, .5 + .4*n[1]) if kk % 2 else A4, 'Metal', jit=.03)      # el tambor
+    m.tubo([q(x, .122) for x in (.130, .240, .350)], [.0310*k, .0290*k, .0285*k], ac, 'Metal', n=10, tapas=(True, False), jit=.03); m.tubo([q(.140, .084), q(.300, .088)], [.0150*k, .0130*k], lambda uu, kk, c, n: mz(A4, A2, .5 + .4*n[1]), 'Metal', n=8)
+    m.loft([ov(x, .122, r, r, n=10, p=2) for x, r in ((.322, .030), (.338, .041), (.374, .043), (.384, .037))], oro, 'Metal', (False, False), jit=.03); m.loft([ov(x, .122, r, r, n=10, p=2) for x, r in ((.384, .037), (.380, .021), (.310, .020))], U2, 'Pelo', (False, True), hueco=True); m.gema(q(.352, .168), up, .008*k, .012*k, O0, 'Metal', n=6)
+    m.tubo([q(-.020, .130), q(-.048, .158), q(-.070, .156)], [.0120*k, .0100*k, .0070*k], A1, 'Metal', n=6); m.tubo([q(.090, .070), q(.085, .026), q(.050, .008), q(.018, .024)], [.0070*k]*4, oro, 'Metal', n=6); m.tubo([q(.046, .070), q(.050, .042), q(.040, .030)], [.0060*k]*3, A1, 'Metal', n=5)
+    m.loft([ovalo(q(0, 0) + eje*y*k, s, fr, .038*k, .043*k, n=10, p=2.4, fase=.5) for y in (.066, .084)], R1 if lado > 0 else T1, 'Tela', jit=.05)                                                                                                   # la cinta de cada una: roja la de un lado, naranja la del otro
+def funda(m, Q, u, sg):
+    """La funda de la pistola, amarrada al muslo. Q: dónde queda el puño guardada; u: hacia dónde apunta el cañón."""
+    u = uni(u); fu = uni(V(sg, 0, -.12)); fu = uni(fu - u*np.dot(fu, u)); s = np.cross(u, fu); q = lambda x, y, z=0.0: np.asarray(Q, float) + u*x + fu*y + s*z; b = .112                                                              # el cañón va corrido hacia adelante del puño
+    c = Q + s*0; m.loft([ovalo(q(x, 0, z_), s, fu, a, h, n=12, p=2.6, fase=.5) for x, a, h, z_ in ((.020, .074, .046, sg*-.085), (.032, .080, .052, sg*-.085), (.130, .070, .050, sg*-.100), (.250, .056, .046, sg*-.112), (.345, .044, .040, sg*-.116), (.352, .036, .032, sg*-.116))], lambda uu, kk, cc, n: L1 if uu < .12 else mz(L3, L1, min(1, max(0, .46 + .45*n[1] + .2*np.dot(n, fu)))), 'Cuero', jit=.05)
+    f = superficie(lambda x, y: q(.150 + y, .050, sg*-.102 + x), lambda x, y: q(.15 + y, 0, sg*-.1 + x)); huella(m, f, 0, 0, -.034, O1, alto=.006)
+
+
 # ============================================================================== en qué va cada clase
 def vestir(m, t):
     """Lo rígido: sigue a cada pieza del cuerpo."""
