@@ -265,9 +265,9 @@ def paj_moja(t):
     k = tramo(t, .92, 1.55, .08, .2); s = tramo(t, 1.10, 1.45, .04, .1); return (.7*(1 - k)*tramo(t, .05, .95, .1, .1) - .7*k, 26*s*math.sin(TAU*t*13), 10*s*math.sin(TAU*t*13 + 1), .35*s*abs(math.sin(TAU*t*9))), EN_NIDO
 def paj_salta(t0, sem=3): return lambda t: ((-.5 + 1.6*tramo(t, t0, t0 + .7, .08, .2), 40*math.sin(TAU*t*1.6), 0, .8*campana(t, t0 + .06, .10)), EN_NIDO)
 def paj_mareo(t): a = TAU*t/PE.T_ATU*2; return (0, 0, 0, 1.0), (1, .52*math.sin(a), 2.62 + .05*math.sin(2*a), .10 + .52*math.cos(a), math.degrees(a) + 90)
-EN_PANZA = (1, .02, .640, .130, 160)
+EN_PANZA = (1, .02, .762, -.115, 165)                                                                                   # parado en su pecho, mirándole la cara
 def paj_cae(t): k = suave((t - .14)/.16); q = suave((t - .55)/.40); a = V(.35, 2.55, .20)*(1 - q) + V(*EN_PANZA[1:4])*q; return (0, 0, 0, 1.0 if .12 < t < .97 else 0), (k, *a, EN_PANZA[4]*q)
-def paj_caido(t): p = campana(t, .9, .07) + campana(t, 1.15, .07) + campana(t, 2.4, .07); b = aire(t, PE.T_CAI/2); return (.2 + .5*p, _saltitos(t, PE.T_CAI, 9), .3*_saltitos(t, PE.T_CAI, 4), .25*p), (1, EN_PANZA[1], EN_PANZA[2] + .030*b, EN_PANZA[3], EN_PANZA[4])
+def paj_caido(t): p = campana(t, .9, .07) + campana(t, 1.15, .07) + campana(t, 2.4, .07); b = aire(t, PE.T_CAI/2); return (.2 + .5*p, _saltitos(t, PE.T_CAI, 9), .3*_saltitos(t, PE.T_CAI, 4), .25*p), (1, EN_PANZA[1], EN_PANZA[2] + .018*b, EN_PANZA[3], EN_PANZA[4])
 def paj_levanta(t): k = 1 - suave((t - .92)/.24); q = suave(t/.34); a = V(*EN_PANZA[1:4])*(1 - q) + V(.55*math.cos(3*t), 2.45, .30 + .45*math.sin(3*t))*q; return (.4*(1 - k), 0, 0, 1.0 if .02 < t < 1.14 else 0), (k, *a, 160 + 200*t)
 
 # en los gestos de siempre (mastin_tibetano_gestos.py), qué hace él mientras tanto

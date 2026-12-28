@@ -641,13 +641,14 @@ func _crear_visual(tipo: String) -> void:
 			n = Kit.aura(self, [Color(0.88, 0.96, 1.0), Color(0.7, 0.86, 1.0)], 600.0, 0.55, 0.5, 0.05, 0.09)      # el aire que lo sostiene
 		"enredado":
 			n = Node3D.new()
+			var ya: bool = float(objetivo.get_meta("amarra_propia", 0.0)) > Time.get_ticks_msec() / 1000.0      # las ramas ya las dibuja otro (recetas_mau.gd)
 			var verdes := [Color(0.28, 0.62, 0.25), Color(0.4, 0.75, 0.3), Color(0.2, 0.48, 0.2)]
-			for i in 34:
+			for i in (0 if ya else 34):
 				var a := i * 0.62
 				var c := Kit.cubo(verdes[i % 3], 0.17)
 				c.position = Vector3(cos(a) * 0.55, 0.05 + i * 0.035, sin(a) * 0.55)
 				n.add_child(c)
-			for i in 5:
+			for i in (0 if ya else 5):
 				var hoja := Kit.cubo(Color(0.5, 0.85, 0.35), 0.14)
 				hoja.position = Vector3(cos(i * 1.3) * 0.7, 0.3 + i * 0.22, sin(i * 1.3) * 0.7)
 				n.add_child(hoja)

@@ -246,6 +246,38 @@ def _entra_y_sale(f, T, brazos):
     """Un golpe recibido parte y termina en la guardia de él: el cuerpo se mezcla con la suya en las puntas."""
     def g(t): p = _con_brazos(f, brazos)(t); k = suave(min(1, t/.09))*suave(min(1, (T - t)/.16)); q = p_guardia_b(0.0); r = {a: q[a]*(1 - k) + p[a]*k for a in p}; return r
     return g
+# ------------------------------------------------------------------------------ cuando se cae, y cuando gana
+PISO_I, PISO_D = (-1.020, .062, .300, -.10, 0, .99, -.99, 0, -.10), dict(Q=(1.060, .062, .230), abajo=(.16, 0, .99), filo=(.99, 0, -.16))                 # las hachas, tiradas de costado con el filo hacia afuera
+def _izq(Q, abajo, filo, k=1):
+    import mastin_tibetano_clases as QL; return QL.hacha_clavada(Q, abajo, filo, k)
+def _cae_b():
+    """Se le van de las manos: una para cada lado."""
+    f = PE._cae(); k_ = claves([(0, G0b()), (.12, GB(**par((.840, 1.210, .180), (.50, .82, .30), (.05, -.35, .93)))), (.32, GB(**par((.900, .830, .300), (.72, .48, .50), (.10, -.72, .68)))), (.50, GB(**par((.960, .520, .280), (.80, .10, .60), (.05, -.98, .10))))])
+    def g(t):
+        p = f(t); q = k_(t); k = 1 - suave((t - .30)/.18); u = suave((t - .34)/.32); r = .055*campana(t, .73, .045); m = lambda a, b: tuple(x*(1 - u) + y*u for x, y in zip(a, b)); p['espL'][1:] = np.array(m((-.940, .560, .260, -.62, .30, .72, -.15, -.92, .35), PISO_I)) + np.array([0, r, 0, 0, .8*r, 0, 0, 0, 0]); p['pta'][1:] = _izq((1.060*u + .950*(1 - u), .062*u + .540*(1 - u) + r, .230*u + .300*(1 - u)), m((.62, .30, .72), PISO_D['abajo']), m((.15, -.92, .35), PISO_D['filo']))[1:]
+        if k > 0:
+            for a in ('manoI', 'manoD', 'rueda', 'desliza', 'asa', 'dosm'): p[a] = q[a]*k + p[a]*(1 - k)
+        return p
+    return g
+def p_caido_b(t): p = PE.p_caido(t); p['espL'][:] = (1, *PISO_I); p['pta'][:] = _izq(**PISO_D); return p
+def _levanta_b():
+    """Se sienta, tantea el suelo hasta que las encuentra y se para apoyado en las dos."""
+    f = PE._levanta(); T_ = PE.T_LEV; q0 = p_quieto(0.0); AGA = QB(cadera=(0, -.330, .020), giro=(24, 0, 0), torso=(30, 0, 0), cabeza=(-16, 0, 0), parpadoD=.6, parpadoI=.6, **par((.800, .520, .420), (.30, -.42, .86), None, d=(.05, -.86, -.50)))
+    def g(t):
+        p = f(t); w = suave((t - .30)/.24); r = suave((t - .66)/.34); k = 1 - suave((t - .44)/.16); p['espL'][:] = (k, *PISO_I); p['pta'][:] = _izq(**PISO_D, k=k)
+        for a in ('manoD', 'manoI', 'rueda', 'desliza', 'asa', 'dosm'): p[a] = p[a]*(1 - w) + (AGA[a]*(1 - r) + q0[a]*r)*w
+        for a in ('cadera', 'giro', 'torso', 'pieD', 'pieI'): x = suave((t - .40)/.16)*(1 - suave((t - .60)/.34)); p[a] = p[a]*(1 - x) + AGA[a]*x
+        z = suave((t - T_ + .32)/.32); return {a: p[a]*(1 - z) + q0[a]*z for a in p}
+    return g
+def _victoria_b():
+    """Las dos hachas al cielo, y salta con ellas."""
+    f = PE._victoria(); T_ = PE.T_VIC
+    def g(t):
+        p = f(t); q = p_quieto(0.0); y = min(1.56, float(p['manoD'][1])); h = suave((y - 1.10)/.40); B = {**par((.700 - .06*h, y, .260 - .06*h), (.30 + .06*h, .45 + .47*h, .84 - .70*h), (.10, -.80 + .50*h, .55 + .35*h), polo=(1.0, 0, -.45))}; k = suave((t - .10)/.24)*suave((1.90 - t)/.30)
+        for a, v in B.items(): p[a] = np.atleast_1d(np.array(q[a], float))*(1 - k) + np.atleast_1d(np.array(v, float))*k
+        p['espL'][:] = SIN_MAZ; p['pta'][:] = SIN_PTA; r = suave((t - T_ + .30)/.30) + 1 - suave(t/.16); return {a: p[a]*(1 - r) + q[a]*r for a in p}
+    return g
+
 def clips():
     GG, II = ('G', 'G'), ('I', 'I'); im = lambda t: {**hacha('D', (.760, 1.020, .340), (.46, .34, .82), (.08, -.92, .38)), **hacha('I', (-.800, 1.180, -.020), (-.52, .70, .49), (-.05, -.57, .82))}; at = lambda t: {**hacha('D', (.720, .800, .260), (.16, -.50, .85), None, d=(0, -.86, -.50)), **hacha('I', (-.720, .800, .230), (-.16, -.50, .85), None, d=(0, -.86, -.50))}
     return [('Idle_loop', T_QB, p_quieto, None, 30, '-'), ('Guardia_loop', T_GB, p_guardia_b, None, 30, '-'), ('Caminar_loop', T_CAM, _con_brazos(p_caminar, _camina, giro=(5, 0, 0), torso=(8, 0, 0), cabeza=(-9, 0, 0), grune=(.2, .3), sonrie=(-.15, -.15), cenoD=10, cenoI=10), None, 30, '-'), ('Correr_loop', T_COR, _con_brazos(p_correr, _corre, torso=(6, 0, 0), cabeza=(-6, 0, 0), grune=(.8, .9), sonrie=(-.5, -.5), lengua=(-.5, 0), cenoD=10, cenoI=10), None, 30, '-'),
@@ -254,4 +286,5 @@ def clips():
             ('Doble_hachazo', T_DOB, _doble(), None, 60, GG), ('Torbellino_h', T_TOR, _torbellino(), fx_torbellino, 60, GG), ('Hachazo_lado', T_LAD, _lado(), None, 60, GG), ('Hacha_voladora', T_VOLH, _voladora(), None, 60, GG), ('Ejecutar', T_EJE, _ejecutar(), fx_ejecutar, 60, GG),
             ('Rabia', T_RAB, _rabia(), fx_rabia, 60, GG), ('Salto_furioso', T_SALF, _salto_furioso(), fx_salto_furioso, 60, GG), ('Cabezazo', T_CAB, _cabezazo(), None, 60, GG), ('Pisoton_furioso', T_PISF, _pisoton(), fx_pisoton, 60, GG), ('Frenesi', T_FRE, _frenesi(), None, 60, GG),
             ('Grunido', T_GRU, _grunido(), None, 60, GG), ('Segundo_aire', T_AIRE2, _segundo_aire(), fx_segundo_aire, 60, GG), ('Reto', T_RET, _reto(), None, 60, GG), ('Hierro', T_HIE, _hierro(), fx_hierro, 60, GG), ('Imparable', T_IMPA, _imparable(), fx_imparable, 60, GG),
-            ('Impacto', PE.T_IMP, _entra_y_sale(PE._impacto(), PE.T_IMP, im), None, 60, GG), ('Impacto_fuerte', PE.T_IMF, _entra_y_sale(PE._impacto_fuerte(), PE.T_IMF, im), None, 60, GG), ('Aturdido_loop', PE.T_ATU, _con_brazos(PE.p_aturdido, at), PE.fx_aturdido, 30, '-'), ('Herido_loop', PE.T_HER, _con_brazos(PE.p_herido, at), None, 30, '-')]
+            ('Impacto', PE.T_IMP, _entra_y_sale(PE._impacto(), PE.T_IMP, im), None, 60, GG), ('Impacto_fuerte', PE.T_IMF, _entra_y_sale(PE._impacto_fuerte(), PE.T_IMF, im), None, 60, GG), ('Aturdido_loop', PE.T_ATU, _con_brazos(PE.p_aturdido, at), PE.fx_aturdido, 30, '-'), ('Herido_loop', PE.T_HER, _con_brazos(PE.p_herido, at), None, 30, '-'),
+            ('Cae', PE.T_CAE, _cae_b(), PE.fx_cae, 60, ('G', '-')), ('Caido_loop', PE.T_CAI, p_caido_b, PE.fx_caido, 30, '-'), ('Levanta', PE.T_LEV, _levanta_b(), None, 60, ('-', 'I')), ('Victoria', PE.T_VIC, _victoria_b(), PE.fx_victoria, 30, ('I', 'I'))]

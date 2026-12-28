@@ -1,5 +1,5 @@
 extends Node3D
-## Personaje jugable con esqueleto (Maine Coon y Mastín tibetano; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio y Mastín tibetano; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
 ## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
 ## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
 ##
@@ -13,10 +13,11 @@ extends Node3D
 const Son := preload("res://juego3d/audio/son.gd")
 const Estela := preload("res://juego3d/jugador/estela_arma.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
+const Hechizos := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
-const RAZAS := ["gato_maine_coon", "perro_mastin_tibetano"]
-const CON_HEMBRA := ["gato_maine_coon"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
+const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "perro_mastin_tibetano"]
+const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Lo que cada jugador elige al crear su personaje (o después, en la peluquería), en este orden: color del pelaje, color de las rayas, modelo de las rayas, color de
@@ -60,7 +61,7 @@ const CLASES := {
 	# animaciones, que tapan a las de siempre que se llamen igual. cristales: los de épico son suyos · estelas: [desde, hasta, cuál hoja: 0 la derecha, 1 la izquierda] ·
 	# clavado, con_cara, suena: lo mismo que en PROPIO, y se suma a lo de su raza
 	"berserker": {"cambia": {"casco": "casco_berserker", "armadura": "armadura_berserker", "pantalones": "pantalones_berserker", "zapatos": "zapatos_berserker", "arma": "arma_berserker"}, "suma": {},
-		"adornos": ["armadura_legendario", "casco_legendario", "zapatos_legendario"], "cristales": true, "armado": true, "habilidades": {
+		"adornos": ["armadura_legendario", "casco_legendario", "zapatos_legendario"], "cristales": true, "armado": true, "estela": Color(1.0, 0.36, 0.12), "habilidades": {
 			"doble_hachazo": ["Doble_hachazo", 1.0], "torbellino_de_hachas": ["Torbellino_h", 1.0], "hachazo_de_lado": ["Hachazo_lado", 1.0], "hacha_voladora": ["Hacha_voladora", 1.0], "ejecutar": ["Ejecutar", 1.0],
 			"rabia": ["Rabia", 1.0], "salto_furioso": ["Salto_furioso", 1.0], "cabezazo": ["Cabezazo", 1.0], "pisoton_furioso": ["Pisoton_furioso", 1.0], "frenesi": ["Frenesi", 1.0],
 			"grunido": ["Grunido", 1.0], "segundo_aire": ["Segundo_aire", 1.0], "rugido_de_reto": ["Reto", 1.0], "aguante_de_hierro": ["Hierro", 1.0], "imparable": ["Imparable", 1.0]},
@@ -74,10 +75,11 @@ const CLASES := {
 			"Salto_furioso": [["mt_esfuerzo2", 0.08]], "Cabezazo": [["mt_grune", 0.02]], "Pisoton_furioso": [["mt_esfuerzo2", 0.06]], "Frenesi": [["mt_hachas", 0.30], ["mt_hachas", 0.52], ["mt_hachas", 0.70], ["mt_hachas", 0.85], ["mt_hachas", 0.98], ["mt_furia", 1.08]],
 			"Grunido": [["mt_grune", 0.12], ["mt_raspa", 0.60]], "Segundo_aire": [["mt_jadea", 0.20], ["mt_ladra", 0.90]], "Reto": [["mt_hachas", 0.20], ["mt_furia", 0.36]], "Hierro": [["mt_hachas", 0.21], ["mt_grune", 0.34]], "Imparable": [["mt_grune", 0.04], ["mt_furia", 0.68]]}},
 	"chaman": {"cambia": {"casco": "casco_chaman", "armadura": "armadura_chaman", "pantalones": "pantalones_chaman", "zapatos": "zapatos_chaman", "arma": "arma_chaman"}, "suma": {},
-		"adornos": ["armadura_legendario", "casco_legendario", "zapatos_legendario"], "cristales": true, "armado": true, "habilidades": {
+		"adornos": ["armadura_legendario", "casco_legendario", "zapatos_legendario"], "cristales": true, "armado": true, "estela": Color(0.52, 1.0, 0.42), "habilidades": {
 			"totem_de_vida": ["Totem_vida", 1.0], "toque_sanador": ["Toque", 1.0], "semilla_de_vida": ["Semilla", 1.0], "circulo_ancestral": ["Circulo", 1.0], "gran_espiritu": ["Gran_espiritu", 1.0],
 			"espiritu_del_rio": ["Rio", 1.0], "lluvia_sanadora": ["Lluvia", 1.0], "ola": ["Ola", 1.0], "torrente": ["Torrente", 1.0], "tormenta_del_espiritu": ["Tormenta", 1.0],
 			"raices_atrapantes": ["Raices", 1.0], "piel_de_roble": ["Piel_roble", 1.0], "espinas_del_bosque": ["Espinas", 1.0], "furia_del_roble": ["Furia_roble", 1.0], "bosque_vivo": ["Bosque", 1.0]},
+		"cargadas": {"toque_sanador": "Toque"}, "sale": {"Toque": 0.36},      # el que se carga: espera con la mano en alto, y sale desde ahí
 		"estelas": {"Ataque1": [[0.21, 0.40, 0]], "Rio": [[0.12, 0.30, 0]], "Tormenta": [[0.14, 0.86, 0]], "Lluvia": [[0.14, 0.86, 0]], "Furia_roble": [[0.52, 0.64, 0]], "Circulo": [[0.18, 0.90, 0]]},
 		"clavado": ["Idle", "Herido", "Aterriza", "Levanta", "Saludo", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Se_rasca", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta"],
 		"con_cara": ["Totem_vida", "Toque", "Semilla", "Gran_espiritu", "Lluvia", "Raices", "Piel_roble", "Furia_roble", "Bosque"],
@@ -104,6 +106,7 @@ const PIERNAS := ["Maine_Coon", "Cadera", "MusloD", "MusloI", "CanillaD", "Canil
 	"Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8"]
 const V_CAMINA := 1.0                # bloques por segundo a los que el paso calza con el suelo
 const V_CORRE := 3.0
+const SUELTA := 0.2                  # lo que tarda en salir una habilidad desde que se lanza (golpe_arma.gd, PREPARA)
 const RACHA_DESDE := 0.06            # de cada zarpazo de una racha se ve solo esto: desde que arranca hasta que pegó
 const RACHA_HASTA := 0.30
 ## Lo que suena con cada animación: [nombre, en qué segundo, cada cuánto (1 = siempre)]. Los hace herramientas/maine_coon_sonidos.py, ya bajitos: los oye todo el rato.
@@ -117,6 +120,37 @@ const SUENA := {
 	"Partidor": [["mc_esfuerzo2", 0.08]], "Aplastante": [["mc_esfuerzo2", 0.36]], "Corte_del_rey": [["mc_esfuerzo2", 0.12]], "Estocada": [["mc_esfuerzo1", 0.14]], "Embestida": [["mc_esfuerzo2", 0.05]],
 	"Tajo_doble": [["mc_esfuerzo1", 0.12], ["mc_esfuerzo1", 0.33]], "Tajo_giratorio": [["mc_esfuerzo1", 0.16]], "Pomo": [["mc_esfuerzo1", 0.14]], "Despierta": [["mc_susto", 0.02]], "Levanta": [["mc_levanta", 0.10]],
 }
+
+## Los quince hechizos del Esfinge, él y ella (cada uno con su propia animación), y cuándo se suelta cada uno.
+const HECHIZOS := {
+	"bola_de_fuego": "Bola_de_fuego", "muro_de_llamas": "Muro_de_llamas", "dardo_de_fuego": "Dardo_de_fuego", "columna_de_fuego": "Columna_de_fuego", "meteoro": "Meteoro",
+	"lanza_de_hielo": "Lanza_de_hielo", "nova_helada": "Nova_helada", "fragmentos_de_hielo": "Fragmentos_de_hielo", "prision_de_hielo": "Prision_de_hielo", "ventisca": "Ventisca",
+	"chispa": "Chispa", "teletransporte": "Teletransporte", "descarga": "Descarga", "campo_estatico": "Campo_estatico", "tormenta_electrica": "Tormenta_electrica",
+}
+const SALE_HECHIZO := {                # el muro sale apenas se lanza, sin esperar SUELTA: por eso lleva 0,2 de más
+	"Ataque1": 0.32, "Ataque2": 0.32, "Ataque3": 0.32, "Dardo_de_fuego": 0.20, "Nova_helada": 0.20, "Fragmentos_de_hielo": 0.20, "Chispa": 0.20, "Teletransporte": 0.20,
+	"Bola_de_fuego": 0.60, "Muro_de_llamas": 0.80, "Lanza_de_hielo": 0.60, "Descarga": 0.60, "Columna_de_fuego": 1.0, "Prision_de_hielo": 1.0, "Campo_estatico": 1.0,
+	"Meteoro": 1.5, "Ventisca": 1.5, "Tormenta_electrica": 1.5,
+}
+const PIERNAS_ESFINGE := ["Esfinge", "Cadera", "MusloD", "MusloI", "CanillaD", "CanillaI", "PieD", "PieI", "GarraD", "GarraI", "MedioIngleD", "MedioIngleI", "MedioRodillaD", "MedioRodillaI",
+	"MedioTobilloD", "MedioTobilloI", "Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8", "Pincel", "PincelE",
+	"Falda2_0", "Falda2_2", "Falda2_4", "Falda2_6", "Falda2_8", "Falda2_10", "Falda2_12", "Falda2_14", "Falda2_16",
+	"Falda5_0", "Falda5_2", "Falda5_4", "Falda5_6", "Falda5_8", "Falda5_10", "Falda5_12", "Falda5_14", "Falda5_16",
+	"Falda8_0", "Falda8_2", "Falda8_4", "Falda8_6", "Falda8_8", "Falda8_10", "Falda8_12", "Falda8_14", "Falda8_16", "Grimorio", "Estuche", "Frasco0", "Frasco1", "Frasco2"]
+
+## El Mau egipcio, él y ella (herramientas/mau_juego.py). Pelea de lejos: el arco va en la mano D y la I tira la cuerda, así que no deja estela, y sus flechas y efectos
+## están en juego3d/habilidades/recetas_mau.gd. Lo que suena y qué gestos llevan piezas sueltas viene en su datos.json («suena», «con_efectos»).
+## tira: su arma dispara (punta_arma es la flecha puesta en la cuerda, y puede quedarse tensando).
+const MAU_HABILIDADES := {
+	"disparo_cargado": "Disparo_cargado", "flecha_perforante": "Flecha_perforante", "tiro_rapido": "Tiro_rapido", "flecha_explosiva": "Flecha_explosiva",
+	"ojo_del_halcon": "Ojo_del_halcon", "flecha_multiple": "Flecha_multiple", "salto_atras": "Salto_atras", "disparo_de_retirada": "Disparo_de_retirada",
+	"tormenta_de_flechas": "Tormenta_de_flechas", "lluvia_de_flechas": "Lluvia_de_flechas", "flecha_de_enredadera": "Flecha_de_enredadera",
+	"trampa_de_espinas": "Trampa_de_espinas", "flecha_de_savia": "Flecha_de_savia", "enjambre_de_escarabajos": "Enjambre", "halcon_companero": "Halcon_companero",
+}
+const MAU_CLAVADO := ["Cae", "Caido", "Levanta", "Carino", "Baile", "Planta", "Recoge", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta"]
+const MAU_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Afina", "Se_estira", "Dormido", "Se_duerme",
+	"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Disparo_cargado", "Cargado", "Ojo_del_halcon", "Trampa_de_espinas", "Halcon_companero", "Herido"]
+const MAU_TENSO := 1.42                  # Disparo cargado: hasta aquí tira de la cuerda, y de aquí en adelante la aguanta («Cargado»)
 
 ## Lo que cambia de un cuerpo a otro (lo que no dice, es lo de arriba, que es del Maine Coon macho). Las animaciones se llaman igual y duran lo mismo; las gracias
 ## y los efectos, no. alto: con las orejas, tal como está modelado · ocio: lo que hace si lo dejan solo · del_cinto: la gracia que necesita los pantalones puestos.
@@ -147,6 +181,33 @@ const PROPIO := {
 			"Partidor": [["mh_esfuerzo2", 0.08]], "Aplastante": [["mh_esfuerzo2", 0.36]], "Corte_del_rey": [["mh_esfuerzo2", 0.12]], "Estocada": [["mh_esfuerzo1", 0.14]], "Embestida": [["mh_esfuerzo2", 0.05]],
 			"Tajo_doble": [["mh_esfuerzo1", 0.12], ["mh_esfuerzo1", 0.33]], "Tajo_giratorio": [["mh_esfuerzo1", 0.16]], "Pomo": [["mh_esfuerzo1", 0.14]], "Despierta": [["mh_susto", 0.02]], "Levanta": [["mh_levanta", 0.10]],
 		},
+	},
+	"gato_mau_egipcio": {
+		"alto": 1.777, "ocio": ["Se_lame", "Afina", "Pluma", "Se_estira"], "del_cinto": "", "del_arma": "Afina", "tira": true, "estelas": {}, "habilidades": MAU_HABILIDADES, "sale": {"Disparo_cargado": 1.50},
+		"cadenas": [["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Arco"]], "clavado": MAU_CLAVADO, "con_cara": MAU_CON_CARA + ["Pluma"], "piernas": [],
+	},
+	"gato_mau_egipcio_hembra": {
+		"alto": 1.785, "ocio": ["Se_lame", "Afina", "Escarabajo", "Se_estira"], "del_cinto": "", "del_arma": "Afina", "tira": true, "estelas": {}, "habilidades": MAU_HABILIDADES, "sale": {"Disparo_cargado": 1.50},
+		"cadenas": [["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Arco"]], "clavado": MAU_CLAVADO, "con_cara": MAU_CON_CARA + ["Escarabajo"], "piernas": [],
+	},
+	# El Esfinge, el mago (herramientas/esfinge_juego.py). Su arma, un bastón, va en el hueso Mandoble como la de todos, y su magia sale de la mano libre (mano).
+	# Lo que suena y las animaciones con efectos los trae su datos.json ·
+	# sale: en qué segundo de cada animación se suelta el hechizo. Los que se cargan empiezan con la carga (cargar) y llegan ahí justo cuando el juego lo lanza.
+	"gato_esfinge": {
+		"alto": 1.895, "alto_casco": 1.96, "ocio": ["Se_lame", "Estudia", "Chispita", "Se_estira"], "del_cinto": "Estudia", "mano": "D",
+		"habilidades": HECHIZOS, "sale": SALE_HECHIZO, "estelas": {},
+		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Estudia", "Chispita", "Se_estira", "Dormido", "Se_duerme",
+			"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido"],
+		"clavado": ["Baile", "Carino", "Estudia", "Chispita", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta", "Planta", "Recoge"],
+		"piernas": PIERNAS_ESFINGE,
+	},
+	"gato_esfinge_hembra": {
+		"alto": 1.928, "alto_casco": 2.0, "ocio": ["Se_lame", "Estudia", "Loto", "Se_estira"], "del_cinto": "Estudia", "mano": "D",
+		"habilidades": HECHIZOS, "sale": SALE_HECHIZO, "estelas": {},
+		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Estudia", "Loto", "Se_estira", "Dormido", "Se_duerme",
+			"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido"],
+		"clavado": ["Baile", "Carino", "Estudia", "Loto", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta", "Planta", "Recoge"],
+		"piernas": PIERNAS_ESFINGE,
 	},
 	# El Mastín tibetano (herramientas/mastin_tibetano_juego.py). Su arma son dos cosas: la maza (el hueso Mandoble, como el arma de todos) y la puerta (Puerta).
 	# clavado: acá tiene la puerta y la maza plantadas en el suelo · rodea: al levantarla o plantarla, la maza da la vuelta por afuera (su eje, y hacia dónde) ·
@@ -226,11 +287,15 @@ var _suena: Dictionary = SUENA
 var _gracias: Array = ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
 var _del_cinto := "Ovillo"           # el ovillo lo lleva en el cinturón
 var _del_arma := ""                  # la gracia que hace con el arma
+var _tira := false                   # su arma dispara: un arco
+var tensando := -1.0                 # segundos que lleva tirando de la cuerda (Disparo cargado, mientras aprieta el botón); -1 = no
 var _habilidades: Dictionary = HABILIDADES
 var _cadenas: Array = [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]]      # del torso a cada cosa que lleva en las manos
 var _alas := 1.0
 var _alto_casco := 0.0
 var ancho := 0.0
+var _mano := "I"                     # la mano de la que sale lo que lanza si no lleva arma
+var _sale := {}                      # animación -> en qué segundo se suelta lo que lanza
 
 var _quien: Node3D = null
 var _cuadros: Array[Node3D] = []
@@ -249,6 +314,8 @@ var _mat_fuego: ShaderMaterial
 var _mats: Array[ShaderMaterial] = []
 var _con_pelo: Array[ShaderMaterial] = []      # los que se pintan con lo que eligió: el cuerpo y los pantalones (entre las grebas asoma pelo)
 var _mat_arma: ShaderMaterial
+var _de_magia := {}                  # datos.json, «tinta»: los huesos cuya escala dice cuánto se le encienden los dibujos de la piel, y de qué color (el Esfinge)
+var _prende := Vector3.ZERO
 var _luz: OmniLight3D
 var _estela: MeshInstance3D
 var _estela2: MeshInstance3D         # la del arma izquierda, si su clase lleva dos
@@ -272,6 +339,9 @@ var _ritmo := 1.0
 var _sigue := ""                     # qué viene después del clip en curso (Cae -> Caido)
 var _luego: Array[String] = []       # y después de eso (planta el mandoble, baila, lo recoge; o los golpes que faltan de una racha)
 var _racha := 0.0                    # una racha: cuánto dura cada golpe
+var _cargando := ""                  # el hechizo que está cargando: su animación espera en el segundo en que se lanza
+var _espera_en := 0.0
+var _espera_hasta := 0.0
 var _al_tiro := 0.0                  # el mandoble vuelve a la mano sin mezcla: si no, cruza por el medio del cuerpo
 var _al_total := 0.0
 var _rodea := {}                     # el que lo lleva dando la vuelta por afuera en vez de aparecer: hueso -> hacia dónde
@@ -323,6 +393,8 @@ var _pup := 0.0
 ## 25-dic-2026) y con esto mide 2,3. Los demás, cuando se rehagan, van todos por debajo de él, entre 1,85 y 2,0: ninguno queda más chico que hoy (1,7 a 1,8).
 ## Solo cambia cómo se ve: el choque, el alcance y el daño son los mismos para todas las razas.
 static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134,      # ella, 2,2: más chica que él y más grande que las demás (wAr, 25-dic-2026)
+		"gato_esfinge": 1.055, "gato_esfinge_hembra": 0.986,                          # 2,0 y 1,9
+		"gato_mau_egipcio": 1.0975, "gato_mau_egipcio_hembra": 1.036,                 # él 1,95 y ella 1,85
 		"perro_mastin_tibetano": 1.313}                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
@@ -396,13 +468,15 @@ static func de(lista: Array) -> Node3D:
 
 
 func _se_van_los_cuadros() -> void:
-	if _cuadros[0].is_queued_for_deletion():
+	if _cuadros.is_empty() or _cuadros[0].is_queued_for_deletion():      # vacía: quien los pidió ya los soltó
 		queue_free()
 
 
 ## Quién lo maneja: tiene que tener contar_a(vivo).
 func poner_quien(q: Node3D) -> void:
 	_quien = q
+	if not _de_magia.is_empty():
+		Hechizos.adelanta()                                # lo que dibuja su magia, en otro hilo: el primero no traba el juego
 	_golpes_vistos = -1
 	q.contar_a(self)
 	_vida_antes = vida
@@ -424,6 +498,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_clavado = suyo.get("clavado", _clavado)
 	_huesos_piernas = suyo.get("piernas", _huesos_piernas)
 	_suena = suyo.get("suena", _suena)
+	_tira = suyo.get("tira", false)
 	_gracias = suyo.get("ocio", _gracias)
 	_del_cinto = suyo.get("del_cinto", _del_cinto)
 	_del_arma = suyo.get("del_arma", _del_arma)
@@ -440,6 +515,9 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 		_suena = _suena.duplicate()
 		_suena.merge(de_clase["suena"], true)
 	ancho = suyo.get("ancho", 0.0) if eq.has("arma") else 0.0
+	_mano = suyo.get("mano", _mano)
+	_sale = suyo.get("sale", _sale)
+	_sale = de_clase.get("sale", _sale)
 	equipo = eq.duplicate()
 	cara = c.duplicate()
 	con_arma = equipo.has("arma") and bool(CLASES.get(clase, {}).get("armado", true))
@@ -449,6 +527,9 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	var g: Dictionary = _cache[r]
 	_d = g["datos"]
 	_apoya = _d.get("apoya", {})
+	_suena = _d.get("suena", _suena)                       # las razas nuevas traen esto en su propio archivo
+	_con_efectos = _d.get("con_efectos", _con_efectos)
+	_de_magia = _d.get("tinta", {})
 	_raiz = (g["escena"] as PackedScene).instantiate()
 	porte = float(portes.get(r, 1.0))
 	_raiz.scale = Vector3.ONE * porte
@@ -468,14 +549,20 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 		_info[s.trim_suffix("_x2")] = {"anim": s, "k": 2.0 if x2 else 1.0, "t": _ap.get_animation(n).length / (2.0 if x2 else 1.0)}
 	_animar_de_clase(g)
 	for n in ["Cadera", "Torso", "Cuello", "Cabeza", "Mandoble", "ManoD", "ManoI", "ParpadoD", "ParpadoI", "ParpadoBD", "ParpadoBI", "PupilaD", "PupilaI", "PupilaGD", "PupilaGI", "ComisuraD", "ComisuraI",
-			"ColmilloD", "ColmilloI", "Mandibula", "Lengua0", "Lengua1", "CejaD", "CejaI", "AlaD", "AlaI", "AlaPD", "AlaPI"]:
+			"ColmilloD", "ColmilloI", "Mandibula", "Lengua0", "Lengua1", "CejaD", "CejaI", "AlaD", "AlaI", "AlaPD", "AlaPI"] + _de_magia.keys():
 		_h[n] = _esq.find_bone(n)
+	if _huesos_piernas.is_empty():
+		_huesos_piernas = _de_la_cintura_abajo()
 	_vestir()
 	_estela = Estela.new()
 	add_child(_estela)
 	if _hojas().size() > 1:
 		_estela2 = Estela.new()
 		add_child(_estela2)
+	if CLASES.get(clase, {}).has("estela"):
+		for x in [_estela, _estela2]:
+			if x != null:
+				x.pintada(CLASES[clase]["estela"])
 
 
 ## Lo de su clase cuando trae archivo propio: los huesos que suma, y sus animaciones, que van en otra biblioteca y tapan a las de siempre que se llamen igual.
@@ -512,6 +599,19 @@ func _hojas() -> Array:
 	return _dc.get("hojas", [_d["hoja"]])
 
 
+## Las piernas del que no trae la lista escrita: la raíz y todo lo que cuelga de la cadera, menos el torso.
+func _de_la_cintura_abajo() -> Array:
+	var out := [_esq.get_bone_name(_esq.get_bone_parent(_h["Cadera"]))] if _esq.get_bone_parent(_h["Cadera"]) >= 0 else []
+	var van := [_h["Cadera"]]
+	while not van.is_empty():
+		var h: int = van.pop_back()
+		out.append(_esq.get_bone_name(h))
+		for i in _esq.get_bone_children(h):
+			if i != int(_h["Torso"]):
+				van.append(i)
+	return out
+
+
 func _vestir() -> void:
 	var usa := {"cuerpo": -1}                               # malla -> rareza (-1 = el cuerpo)
 	var suya: Dictionary = CLASES.get(clase, {})
@@ -520,6 +620,7 @@ func _vestir() -> void:
 			var q: int = RAREZA.get(str(equipo[s]), 0)
 			var otra := str(suya.get("cambia", {}).get(s, ""))
 			usa[s if otra == "" else otra] = q
+			usa["con_" + s] = -1                            # el pelo que en vez de sacarse se aplasta debajo de esa prenda (el Mau egipcio)
 			if suya.get("suma", {}).has(s):
 				usa[suya["suma"][s]] = q
 			var adorno := "%s_%s" % [s, "epico" if q == 2 else "legendario"]
@@ -540,6 +641,7 @@ func _vestir() -> void:
 	var sh: Shader = load("res://juego3d/materiales/personaje.gdshader")
 	var cuerpo := ShaderMaterial.new()
 	cuerpo.shader = sh
+	cuerpo.set_shader_parameter("por_clase", _d.has("rarezas"))
 	_mats = [cuerpo]
 	_con_pelo = [cuerpo]
 	var por := {}
@@ -576,6 +678,7 @@ func _vestir() -> void:
 				m.set_shader_parameter("equipo", true)
 				m.set_shader_parameter("rareza", int(usa[base]))
 				m.set_shader_parameter("traje", traje)
+				m.set_shader_parameter("por_clase", _d.has("rarezas"))
 				por[base] = m
 				_mats.append(m)
 				if base.begins_with("arma") and not base.begins_with("armadura"):
@@ -680,6 +783,9 @@ func pintar(t: Array, brilla := false) -> void:
 	_ojo = _mirada_de(q)
 	for l in ["D", "I"]:
 		_escalar("Parpado" + l, Vector3.ONE * _bulto(l))
+	if _d.has("rarezas"):
+		_pintar_por_clase(hay, q)
+		return
 	if distinto and not hay.has("pelaje"):                 # las que solo eligen los ojos: lo demás no trae con qué pintarse, y queda como es
 		colores.resize(37)
 		for k in 6:
@@ -718,6 +824,54 @@ func pintar(t: Array, brilla := false) -> void:
 		if _ojo.has("cierra") and is_inside_tree():        # que los párpados queden ya a la medida de los ojos nuevos: el de las fotos chicas está quieto
 			_ap.advance(0.0)
 			_retoques(0.0)
+
+
+## Las razas que traen en su archivo los colores de cada rareza y de lo que se elige (datos.json, «rarezas» y «tonos»), y en UV y UV2 de qué es cada cara
+## (personaje.gdshader, por_clase): del 1 al 4, la ropa; 5 la piel, 6 la tinta, 7 lo rosado, 8 los ojos y 9 la borla de la cola. En la nariz manda la suya, si la eligió.
+func _pintar_por_clase(hay: Dictionary, q: Array[int]) -> void:
+	var de := func(rasgo: String) -> Dictionary:
+		return hay[rasgo][q[RASGOS.find(rasgo)]] if hay.has(rasgo) else {}
+	var piel: Dictionary = de.call("pelaje")
+	var tinta: Dictionary = de.call("raya")
+	var nariz: Dictionary = de.call("nariz")
+	var suyos := {}                                        # clase -> [el tono del medio, el de los cantos claros]
+	if q[0] > 0:
+		suyos[5] = piel
+		suyos[7] = piel["rosado"]
+	if q[1] > 0:
+		suyos[6] = tinta
+		suyos[9] = tinta
+	if q[5] > 0:
+		suyos[10] = nariz
+	var llevan := 0
+	for z in de.call("dibujo").get("z", [1, 2, 3, 4, 5]):
+		llevan |= 1 << int(z)
+	var ojos := PackedVector3Array()
+	for c: Array in de.call("ojo").get("c", []):
+		ojos.append(_v(c))
+	for m in _mats:
+		var tonos_ := PackedVector3Array()
+		tonos_.resize(22)
+		var cambia := 0
+		var de_ropa: Dictionary = {}
+		if m.get_shader_parameter("equipo") == true:
+			de_ropa = _d["rarezas"].get(["normal", "superior", "epico", "legendario"][int(m.get_shader_parameter("rareza"))], {})
+		for k in range(1, 11):
+			var par: Array = de_ropa.get(str(k), [])
+			if suyos.has(k):
+				par = [suyos[k]["medio"], suyos[k]["claro"]]
+			if not par.is_empty():
+				cambia |= 1 << k
+				tonos_[k * 2] = _v(par[0])
+				tonos_[k * 2 + 1] = _v(par[1])
+		if q[3] > 0 and ojos.size() == 6:
+			cambia |= 1 << 8
+			m.set_shader_parameter("iris", ojos)
+		m.set_shader_parameter("cambia", cambia)
+		m.set_shader_parameter("tonos_clase", tonos_)
+		m.set_shader_parameter("lleva_tinta", llevan)
+		if piel.has("medio") or hay.has("base"):           # base: el color de siempre, en el que no es del tono del Esfinge
+			m.set_shader_parameter("sin_tinta", _v(piel.get("medio", hay.get("base"))))
 
 
 ## Dónde tiene los ojos, en el espacio de quien lo lleva y con su porte: [el punto entre los dos, cuánto los separa].
@@ -769,8 +923,9 @@ func sobra() -> float:
 ## Para el efecto de las habilidades de arma (golpe_arma.gd): dónde está la punta ahora.
 func punta_arma() -> Vector3:
 	if not con_arma:
-		var l := "ManoI"
-		return _esq.global_transform * (_esq.get_bone_global_pose(_h[l]) * _v(_d["palma"]["I"]))
+		return palma(_mano)
+	if _tira:                                              # la flecha, donde la toma la cuerda; si ya salió, donde estaba
+		return lugar("Flecha").origin
 	var h: Dictionary = _hojas()[0]
 	return _tr_hoja() * (_v(h["eje"]) * float(h["punta"]))
 
@@ -784,6 +939,41 @@ func punta_de(i: int) -> Vector3:
 func farol_totem() -> Vector3:
 	var h: Dictionary = _hojas()[0]
 	return _tr_hoja() * _v(h["farol"]) if h.has("farol") else punta_arma()
+
+
+## Cómo acomodar lo que devuelve suelta() para que gire como un aspa sobre su centro: el mango acostado, con el filo hacia donde da la vuelta.
+func acostada(i: int) -> Transform3D:
+	var h: Dictionary = _hojas()[i]
+	var e := _v(h["eje"]).normalized()
+	var f := _v(h["filo"])
+	f = (f - e * f.dot(e)).normalized()
+	var b := Basis(f, e.cross(f), e).transposed()
+	return Transform3D(b, -(b * (e * float(h["punta"]) * 0.52 + _v(h.get("lugar", [0, 0, 0])) * 0.4)))
+
+
+## Y para que quede parada en el suelo, con la punta hacia arriba y mirando hacia +Z (el tótem del Chamán).
+func parada() -> Transform3D:
+	var h: Dictionary = _hojas()[0]
+	var e := _v(h["eje"]).normalized()
+	var f := _v(h["filo"])
+	f = (f - e * f.dot(e)).normalized()
+	return Transform3D(Basis(e.cross(f), e, f).transposed(), Vector3.UP * float(h.get("pie", 0.0)))
+
+
+## Para pegarle algo a una parte del cuerpo: lleva de las medidas del modelo en reposo a donde está ahora esa parte.
+func en_reposo(hueso: String) -> Transform3D:
+	lugar(hueso)
+	return _esq.global_transform * _esq.get_bone_global_pose(_h[hueso]) * _esq.get_bone_global_rest(_h[hueso]).affine_inverse()
+
+
+## Sus dos pupilas, en el mundo: para la luz que dejan los ojos encendidos.
+func pupilas() -> Array[Vector3]:
+	return [lugar("PupilaGD").origin, lugar("PupilaGI").origin]
+
+
+## El medio de la palma de una mano ("D" o "I"), en el mundo.
+func palma(l: String) -> Vector3:
+	return _esq.global_transform * (_esq.get_bone_global_pose(_h["Mano" + l]) * _v(_d["palma"][l]))
 
 
 func _v(a: Array) -> Vector3:
@@ -960,6 +1150,8 @@ func _process(delta: float) -> void:
 	_decidir(delta)
 	_t0 = _t
 	_t += delta * _ritmo
+	if _cargando != "":
+		_seguir_carga()
 	_sonar_clip()
 	_acomodar(delta)
 	_cuadro += 1
@@ -1024,6 +1216,8 @@ func _avanzar(dt: float) -> void:
 			_esq.set_bone_pose_rotation(i, _esq.get_bone_pose_rotation(i).slerp(r.basis.get_rotation_quaternion(), k))
 			_esq.set_bone_pose_position(i, _esq.get_bone_pose_position(i).lerp(r.origin, k))
 	_retoques(dt)
+	if not _de_magia.is_empty():
+		_encender_tinta()
 	if not _escondido.is_empty():
 		_esconder_huesos()
 	_pasar_estela(dt)
@@ -1050,6 +1244,7 @@ func _tocar(clip: String, mezcla := 0.16, ritmo := 1.0) -> void:
 	if _ap.current_animation == str(i["anim"]):
 		_ap.stop(true)                                     # el mismo golpe otra vez: desde el principio, mezclando
 	_ap.play(str(i["anim"]), mezcla, float(i["k"]) * ritmo)
+	_cargando = ""
 	if _efectos != null:
 		_efectos.visible = clip in _con_efectos and _nivel < 2
 
@@ -1088,7 +1283,7 @@ func _por_afuera(a: Transform3D, b: Transform3D, u: float, afuera: Vector3) -> T
 	var qa := a.basis.get_rotation_quaternion()
 	var qb := b.basis.get_rotation_quaternion()
 	var lugar := a.origin.lerp(b.origin, u)
-	var eje := _v(_d["hoja"]["eje"])
+	var eje := _v(_d["hoja"]["eje"]) if afuera != Vector3.ZERO else Vector3.UP
 	if afuera == Vector3.ZERO or (qa * eje).dot(qb * eje) > -0.1:
 		return Transform3D(Basis(qa.slerp(qb, u)), lugar)
 	afuera = afuera.normalized()
@@ -1187,7 +1382,7 @@ func _soltar(mezcla := 0.16) -> void:
 ## ¿Las piernas van por su cuenta? Pega o lanza mientras corre (o en el aire).
 func _acomodar(_delta: float) -> void:
 	var puede := _que == GOLPE or _que == DOLOR
-	var corre := puede and (moviendo or _en_aire) and not ko and not montado and not _clip in ["Embestida", "Aplastante"]
+	var corre := puede and (moviendo or _en_aire) and not ko and not montado and not _clip in ["Embestida", "Aplastante", "Teletransporte"]
 	if corre and (not _piernas or _suelta_piernas > 0.0):
 		var b := _clip_base()
 		if not _piernas:
@@ -1267,6 +1462,8 @@ func _elegir_base(mezcla := 0.16) -> void:
 
 
 func _decidir(delta: float) -> void:
+	if _tira:
+		_tensar()
 	# el aire: un escalón no cuenta
 	_aire = 0.0 if suelo or montado else _aire + delta
 	var salta := not suelo and not montado and vy > 2.0 and _aire < 0.10
@@ -1295,7 +1492,7 @@ func _decidir(delta: float) -> void:
 				_pega_de_la_racha(_luego.pop_front())
 			elif _sigue != "" and (_que != CAIDO or ko):
 				_tocar(_sigue, 0.12)
-				_sigue = _clip if float(_info[_clip]["t"]) > 0.0 and _clip in ["Caido", "Aturdido", "Sentado", "Dormido", "Baile"] else ""
+				_sigue = _clip if float(_info[_clip]["t"]) > 0.0 and _clip in ["Caido", "Aturdido", "Sentado", "Dormido", "Baile", "Cargado"] else ""
 			elif _que != CAIDO:
 				_soltar(0.18)
 		elif _que == GESTO and (moviendo or _en_aire or montado or _volando_de_un_golpe):
@@ -1397,11 +1594,90 @@ func habilidad(id: String, color := Color.WHITE) -> void:
 		return
 	_pelea_hasta = _reloj + 5.0
 	_estela.color = _color.lerp(color, 0.85) if color != Color.WHITE else _color
-	if _estela2 != null:
-		_estela2.color = _estela.color
-	_hacer(clip, GOLPE, 0.05, ritmo)
+	if CLASES.get(clase, {}).has("estela"):                # la de su clase, siempre
+		_estela.color = CLASES[clase]["estela"]
+	if _cargando == clip:
+		_lanza_lo_cargado()
+		return
+	if not _hacer(clip, GOLPE, 0.05, ritmo):
+		return
+	if float(_sale.get(clip, 0.0)) > SUELTA + 0.05:        # no se lo vio cargar: que se suelte igual cuando toca
+		_saltar_a(float(_sale[clip]) - SUELTA)
 	if clip == "Furia":
 		furia(10.0)
+
+
+## Disparo cargado: mientras aprieta, tira de la cuerda, y cuando no da más la aguanta temblando hasta que suelte (habilidad()) o se la corten.
+func _tensar() -> void:
+	if tensando >= 0.0 and not ko and _que <= GOLPE:
+		_pelea_hasta = _reloj + 5.0
+		if not _clip in ["Disparo_cargado", "Cargado"]:
+			_que = NADA
+			_hacer("Disparo_cargado", GOLPE, 0.08, 1.0, "Cargado")
+		elif _clip == "Disparo_cargado" and _t >= MAU_TENSO:
+			_tocar("Cargado", 0.06)
+			_sigue = "Cargado"
+	elif _clip == "Cargado" or (_clip == "Disparo_cargado" and _sigue == "Cargado"):
+		_soltar(0.16)                                      # la soltó sin disparar
+
+
+## Empieza a cargar un hechizo (lanzador.gd, mostrar_carga, en todas las pantallas): la animación del hechizo empieza ya, y llega al momento de soltarlo cuando termina la carga.
+func cargar(id: String, segundos: float) -> void:
+	var clip := str(_habilidades.get(id.get_slice("__", 1), "")) if clase == "" else str(CLASES.get(clase, {}).get("cargadas", {}).get(id.get_slice("__", 1), ""))
+	var hasta := float(_sale.get(clip, 0.0)) - SUELTA
+	if ko or hasta < 0.05 or not _hacer(clip, GOLPE, 0.10, hasta / maxf(0.1, segundos)):
+		return
+	_pelea_hasta = _reloj + segundos + 5.0
+	_cargando = clip
+	_espera_en = hasta
+	_espera_hasta = _reloj + segundos + 0.7
+
+
+## Se movió, lo aturdieron o cambió de idea: no lo lanza.
+func cortar_carga() -> void:
+	if _cargando != "":
+		_cargando = ""
+		_soltar(0.22)
+
+
+func _seguir_carga() -> void:
+	if _clip != _cargando or _que != GOLPE:
+		_cargando = ""
+	elif _t >= _espera_en and _ritmo > 0.0:                # ya está listo: aguanta ahí hasta que salga
+		_ritmo = 0.0
+		_ap.play(str(_info[_clip]["anim"]), -1, 0.0)
+	elif _reloj > _espera_hasta:
+		cortar_carga()
+
+
+func _lanza_lo_cargado() -> void:
+	var clip := _cargando
+	_cargando = ""
+	_ritmo = 1.0
+	_ap.play(str(_info[clip]["anim"]), -1, float(_info[clip]["k"]))
+	if absf(_t - _espera_en) > 0.08:
+		_saltar_a(_espera_en)
+
+
+## La animación en curso, desde ese segundo.
+func _saltar_a(t: float) -> void:
+	_ap.seek(t * float(_info[_clip]["k"]), false)
+	_t = t
+	_t0 = t - 0.0001
+
+
+## Los dibujos de la piel se le encienden con la magia: cuánto, lo dicen sus animaciones con la escala de un hueso por elemento.
+func _encender_tinta() -> void:
+	var c := Vector3.ZERO
+	if _calidad < 3:
+		for h: String in _de_magia:
+			var k := _esq.get_bone_pose_scale(_h[h]).x
+			if k > 0.02:
+				c += _v(_de_magia[h]) * k
+	if c.distance_squared_to(_prende) > 0.00001:
+		_prende = c
+		for m in _mats:
+			m.set_shader_parameter("prende", c)
 
 
 ## Melena, cola y filo en llamas.
@@ -1540,6 +1816,8 @@ func _sentir(delta: float) -> void:
 		if _estelas.has(_clip) and _que == GOLPE:
 			var v: Array = _estelas[_clip]
 			b = smoothstep(0.0, float(v[0][0]), _t) * (1.0 - smoothstep(float(v[-1][1]), float(v[-1][1]) + 0.25, _t)) * 1.5
+		elif _sale.has(_clip) and _que == GOLPE:           # el bastón, mientras junta la magia
+			b = smoothstep(0.0, float(_sale[_clip]), _t) * (1.0 - smoothstep(float(_sale[_clip]) + 0.05, float(_sale[_clip]) + 0.40, _t)) * 1.5
 		_mat_arma.set_shader_parameter("brillo_extra", b + 0.8 * _fuego)
 	# la furia
 	var meta := 1.0 if _reloj < _furia_hasta and not ko else 0.0
@@ -1791,6 +2069,9 @@ func _oscuro() -> float:
 
 
 func _pasar_estela(dt: float) -> void:
+	if _estelas.is_empty():                                  # el arco no deja estela
+		_estela.visible = false
+		return
 	var pega := false
 	if con_arma and _que == GOLPE and _estelas.has(_clip) and _calidad < 3 and _tam > 0.05:
 		for v in _estelas[_clip]:
@@ -1799,7 +2080,7 @@ func _pasar_estela(dt: float) -> void:
 	if not _dc.is_empty():                                 # las de su clase: cada una con su hueso y con el filo corrido hacia adelante
 		for i in _hojas().size():
 			var es: MeshInstance3D = _estela if i == 0 else _estela2
-			var va := pega and _estelas[_clip].any(func(v: Array) -> bool: return int(v[2]) == i and _t >= float(v[0]) and _t <= float(v[1]))
+			var va: bool = pega and _estelas[_clip].any(func(v: Array) -> bool: return int(v[2]) == i and _t >= float(v[0]) and _t <= float(v[1]))
 			if va or es.visible:
 				var h: Dictionary = _hojas()[i]
 				es.paso(lugar(str(h["hueso"])) * Transform3D(Basis.IDENTITY, _v(h["lugar"])), _v(h["eje"]), float(h["desde"]), float(h["punta"]), va, dt)

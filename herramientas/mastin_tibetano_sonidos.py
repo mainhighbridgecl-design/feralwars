@@ -187,4 +187,51 @@ def _():
         L += [(t0, w, 1), (t0, ef.mix(pisoton(.75, 3 + i), ef.metalico(196, .45, (1, 2.0, 3.0), 7)*.22, piedra(.35, 4 + i)), 1), (t0 + .02, acorde(1.45, (('D3', 'A3'), ('D3', 'A3'), ('G2', 'D3'), ('D3', 'A3', 'D4'))[i], .55, .12, 1.0, 3 + i, .3), 1)]
     return PON(6.75, *L)
 
+# ------------------------------------------------------------------ Berserker: dos hachas hechas con una puerta
+from buho_hechicero_sonidos import hoja as hoja_, plumas as plumas_
+def fierro(v=1.0, f=520, sem=3, seg=.55): r = np.random.default_rng(sem); return ef.mix(ef.metalico(f*r.uniform(.98, 1.02), seg, (1, 1.47, 2.09, 2.76, 4.1, 5.4), 7)*.34, ef.metalico(f*2.63, seg*.5, (1, 1.8), 15)*.12, ef.golpe_seco(2600, 1500, .016, 1.0, 8000)*.34)*v                # dos hojas gruesas que chocan
+def cruje(seg=.6, v=1.0, sem=4, hz=(26, 60), f=(300, 1100)):
+    """Madera que cede: chasquidos cada vez más juntos."""
+    r = np.random.default_rng(sem); t = 0; L = []
+    while t < seg: u = t/seg; L.append((t, ef.mix(ef.golpe_seco(r.uniform(*f), r.uniform(180, 300), .022, .9, 3600)*.55, paso_banda(ruido(N_(.03), int(r.integers(1, 99))), 700, 3200)*env(N_(.03), .001, .026)*.5), r.uniform(.35, 1)*math.sin(math.pi*(.12 + .8*u)))); t += 1/np.interp(u, [0, 1], hz)*r.uniform(.6, 1.5)
+    return suma(*L)*v
+def salpicon(v=1.0, sem=4, seg=.9): n = N_(seg); t = np.arange(n)/SR; return ef.mix(paso_banda(ruido(n, sem), 380, 5200)*np.minimum(t/.012, 1)*np.exp(-t*6.5)*.85, paso_bajo(ruido(n, sem + 1), 520)*np.minimum(t/.02, 1)*np.exp(-t*9)*1.1, ef.burbujas(seg*.8, 16, 320, 1500, sem)*.40, retrasa(paso_alto(ruido(n, sem + 2), 3200)*np.exp(-t*5)*.20, .10))*v
+def retrasa(x, s): return np.pad(x, (N_(s), 0))
+def corre_agua(seg, v=1.0, sem=5, f=(260, 2600)): n = N_(seg); t = np.arange(n)/SR; m = .72 + .28*np.sin(TAU*7.3*t + 1.7*np.sin(TAU*2.9*t)); return ef.mix(paso_banda(ruido(n, sem), *f)*m*.62, paso_banda(ruido(n, sem + 3), 1800, 6200)*.16*m, ef.burbujas(seg, int(26*seg), 420, 1700, sem)*.30)*np.minimum(1, np.minimum(t/.05, (seg - t)/.14))*v
+@suena('raspa', 'golpe_')                                                                                             # el filo (o el pie del tótem) que va rayando el suelo
+def _(): n = N_(.66); t = np.arange(n)/SR; e = np.sin(math.pi*np.clip(t/.66, 0, 1)**.7); return PON(.75, (0, ef.mix(paso_banda(ruido(n, 5), 1500, 5200)*e*(.6 + .4*np.sin(TAU*41*t))*.42, paso_banda(ruido(n, 7), 180, 900)*e*.40, ef.metalico(1240, .6, (1, 1.33, 1.9), 5)[:n]*e[:len(ef.metalico(1240, .6, (1, 1.33, 1.9), 5)[:n])]*.05), 1), *[(.06 + .09*i, piedra(.18, 3 + i), 1) for i in range(6)])
+@suena('pecho', 'golpe_')                                                                                             # un puñetazo en su propio pecho: bombo con pelo
+def _(): return PON(.36, (0, ef.mix(ef.golpe_seco(104, 44, .16, .7, 1100)*1.0, tela(.07, 4, (200, 1500))*.8, ef.metalico(320, .12, (1, 1.6), 24)*.12), 1))
+@suena('hachas', 'golpe_')                                                                                            # ¡CLANG! una contra otra
+def _(): return PON(.95, (0, ef.mix(fierro(1.0, 540, 3, .8), fierro(.6, 712, 5, .6)), 1), (.01, ef.golpe_seco(190, 90, .07, .8, 2200)*.45, 1), *[(.03 + .035*i, tin(3400 + 310*i, 22, .22, 4 + i, .3), .5 - .07*i) for i in range(5)])
+@suena('tajo', 'golpe_')                                                                                              # el hachazo que entra: aire, fierro y madera
+def _(): return PON(.62, (0, ef.mix(ef.golpe_seco(150, 52, .15, 1.0, 2600)*.95, fierro(.55, 430, 6, .4), cruje(.12, .8, 5, (60, 90))), 1), (0, zum(.10, 2400, 500, .8, .7, .2, 4), 1), (.05, suma(*[(i*.03, ef.golpe_seco(900 - 90*i, 420, .02, .8, 4200)*.22, 1 - .15*i) for i in range(4)]), 1))
+@suena('gira', 'golpe_')                                                                                              # el hacha (o él) dando vueltas: el aire cortado once veces por segundo; .72 en total
+def _(): n = N_(.78); t = np.arange(n)/SR; e = np.minimum(1, t/.05)*np.minimum(1, (.78 - t)/.10); return PON(.80, (0, aspas(.78, 5.4, 1.35, 7, (300, 2600))*e, 1), (0, ef.metalico(470, .8, (1, 1.62, 2.3), 1.4)[:n]*.09*(.4 + .6*np.abs(np.sin(TAU*5.4*t[:len(ef.metalico(470, .8, (1, 1.62, 2.3), 1.4)[:n])]))), 1))
+@suena('yunque', 'golpe_')                                                                                            # una plancha que se remacha en su sitio
+def _(): return PON(.60, (0, ef.mix(ef.metalico(1130, .55, (1, 2.01, 2.76, 5.4), 7)*.34, ef.metalico(392, .30, (1, 1.52, 2.61), 12)*.30, ef.golpe_seco(240, 120, .05, .8, 3400)*.6), 1))
+# ------------------------------------------------------------------ Chamán: un tótem que suena a madera hueca, semillas y agua
+@suena('totem', 'golpe_')                                                                                             # el pie del tótem contra la tierra: hueco, con sus cascabeles de semillas y el farol
+def _(): return PON(.95, (0, ef.mix(ef.golpe_seco(232, 118, .10, .8, 2600)*.85, ef.golpe_seco(92, 46, .15, .7, 900)*.75, marimba(174.6, .5)*.35 if callable(marimba) else ef.metalico(174, .4, (1, 3.9), 9)*.2), 1), *[(.02 + .028*i, tela(.05, 5 + i, (2600, 7800))*.55, 1 - .10*i) for i in range(8)], (.05, farol(.6, 4, 3), 1))
+@suena('pajaro', 'habito')                                                                                            # el pajarito del nido: pío, pío-pío
+def _():
+    def pio(f, seg=.075, v=1.0): n = N_(seg); u = np.linspace(0, 1, n); return np.sin(TAU*np.cumsum(f*(1 + .42*np.sin(math.pi*u**.7) + .10*u))/SR)*np.sin(math.pi*u)**.8*.42*v
+    return PON(.46, (0, pio(3300), 1), (.12, pio(3700, .055), .9), (.19, pio(4000, .085), 1), (.30, pio(3500, .05), .5))
+@suena('cruje', 'golpe_')                                                                                             # la corteza que crece y la rama que se dobla
+def _(): return PON(.95, (0, cruje(.80, 1.0, 4), 1), (.10, cruje(.55, .6, 9, (14, 40), (160, 520)), 1), (.30, hoja_(.8, 4, .40), 1), (.52, hoja_(.6, 6, .34), 1))
+@suena('brota', 'golpe_')                                                                                             # algo que nace: la tierra que se abre, hojas, y tres notas que suben
+def _(): return PON(1.35, (0, ef.mix(tela(.16, 4, (240, 2400))*1.1, ef.golpe_seco(160, 90, .07, .8, 1400)*.4), 1), *[(.02 + .055*i, ef.golpe_seco(520 + 110*i, 900 + 130*i, .035, .3, 5200)*.24, 1) for i in range(6)], (.05, hoja_(1.0, 3, .42), 1), (.22, hoja_(.8, 8, .40), 1), (.06, acorde(1.1, ('G4', 'B4', 'D5'), .85, .10, 2.4, 5), 1), (.20, motas(7, .45, 6, .7), 1))
+@suena('espiritu', 'rugido')                                                                                          # Gran espíritu: .36 a 1.40, el aullido de algo muy grande y muy lejos
+def _(): return PON(2.75, (.30, ef.sala(ef.mix(aulla(1.35, .80, 104, 6), aulla(1.35, .45, 156, 9)), 1.3, .40), 1), (.18, acorde(2.3, ('G2', 'D3', 'G3', 'B3', 'D4'), 1.0, .35, 1.0, 6, .5), 1), (.20, viento(1.9, .7, 6), 1), (.55, motas(12, .9, 5, 1.3), 1), (.22, bum(1.1, 44, 4)*.7, 1))
+@suena('raices', 'rugido')                                                                                            # la tierra que revienta y la madera que sale
+def _(): return PON(1.35, (0, ef.mix(tierra(1.0, 5), bum(.7, 56, 4)*.7), 1), (.01, cruje(.50, 1.5, 6, (60, 30), (220, 900)), 1), (.05, hoja_(1.0, 5, .5), 1), (.20, hoja_(.8, 7, .5), 1), (.04, ladrillos(9, .5, .40, 6), 1))
+@suena('agua', 'rugido')                                                                                              # la ola que revienta
+def _(): return PON(1.35, (0, salpicon(1.0, 4, 1.05), 1), (.03, bum(.6, 62, 5)*.55, 1), (.28, salpicon(.35, 9, .7), 1), (.40, ef.burbujas(.7, 9, 380, 1500, 6)*.30, 1))
+@suena('rio', 'golpe_')                                                                                               # el agua que sale corriendo del tótem
+def _(): return PON(.95, (0, corre_agua(.88, 1.15, 5), 1), (0, zum(.14, 380, 1500, .6, .7, .4, 4), 1))
+@suena('lluvia', 'habito')                                                                                            # una llovizna de primavera; 4.5
+def _():
+    seg = 4.6; n = N_(seg); t = np.arange(n)/SR; r = np.random.default_rng(5); e = np.minimum(1, np.minimum(t/.5, (seg - t)/.7)); x = ef.mix(paso_banda(ruido(n, 4), 2400, 8200)*e*.30, paso_banda(ruido(n, 6), 600, 1900)*e*.16)
+    return PON(seg + .1, (0, x, 1), *[(float(r.uniform(.2, seg - .5)), ef.golpe_seco(r.uniform(900, 1700), r.uniform(1800, 2900), .022, .1, 6200)*.13, r.uniform(.3, 1)) for _ in range(95)], *[(.6 + .62*i, tin(float(r.choice([1568, 1976, 2349, 2637])), 9, .7, 4 + i, .5), .22) for i in range(6)])
+
 if __name__ == '__main__': S.FUERTE.update(voz=-27.5, habito=-34.0, golpe_=-27.5, esfuerzo=-31.0, rugido=-23.0); S.guarda(J, [n if n.startswith('mt_') else 'mt_' + n for n in sys.argv[1:]] or None)

@@ -9,6 +9,11 @@ func _init() -> void:
 	amigo_ = "perro_beagle"
 	se_llama = "Mastín tibetano"
 	marco_ = [Vector2i(1272, 1532), 2.62, Vector3(0.13, 1.10, 0.0), -0.12]      # más ancho, por la puerta
+	if OS.get_environment("CLASE") == "berserker":          # las hachas llegan al suelo
+		marco_ = [Vector2i(1272, 1532), 2.66, Vector3(0.10, 0.90, 0.0), -0.12]
+	elif OS.get_environment("CLASE") == "chaman":
+		marco_ = [Vector2i(1272, 1532), 2.58, Vector3(0.10, 1.00, 0.0), -0.12]
+	Vivo.clases_apagadas = []
 	habs = ["portazo", "puerta_voladora", "echar_la_tranca", "aldabazo", "cinco_portazos", "mazazo_en_cruz", "luz_del_farol", "pisoton_de_luz", "gran_cruz", "cae_la_cumbre",
 			"provocar", "cordada", "refugio", "sacrificio", "canto_de_la_montana"]      # lo que hace cada una lo revisa pruebas/paladin.gd
 	emociones = ["Saludo", "Risa", "Orgullo", "Victoria", "Baile", "Carino", "Tristeza", "Enojo", "Se_sacude", "Hueso", "Mirilla", "Se_estira"]

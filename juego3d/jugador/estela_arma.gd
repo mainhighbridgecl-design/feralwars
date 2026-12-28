@@ -6,6 +6,7 @@ const VIDA := 0.17                   # segundos que tarda en borrarse
 const TRAMO := 0.16                  # radianes entre un corte y otro de la cinta
 
 var color := Color(0.62, 0.86, 1.0)
+var _fuerza := 1.0
 var _p: Array = []                   # [base, punta, edad]
 var _antes := Transform3D.IDENTITY
 var _seguia := false
@@ -25,6 +26,13 @@ func _init() -> void:
 	_mat.vertex_color_use_as_albedo = true
 	_mat.disable_receive_shadows = true
 	material_override = _mat
+
+
+## De un color propio y pintada, no sumada: una estela roja sumada sobre el pasto se ve amarilla (las clases con archivo propio, personaje_vivo.gd).
+func pintada(c: Color) -> void:
+	color = c
+	_fuerza = 1.75
+	_mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 
 
 ## tr: dónde está el arma ahora (mundo). eje: hacia la punta, en sus medidas. activa: está pegando.
@@ -77,7 +85,7 @@ func _dibuja() -> void:
 		v.append(a.lerp(b, 0.74 + 0.12 * (1.0 - k)))
 		v.append(b)
 		c.append(Color(color.r, color.g, color.b, 0.0))
-		c.append(Color(color.r, color.g, color.b, 0.42 * k))
+		c.append(Color(color.r, color.g, color.b, 0.42 * k * _fuerza))
 		c.append(Color(lerpf(color.r, 1.0, 0.7), lerpf(color.g, 1.0, 0.7), lerpf(color.b, 1.0, 0.7), 0.95 * k))
 		if i > 0:
 			var o := (i - 1) * 3

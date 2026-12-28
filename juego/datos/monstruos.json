@@ -400,18 +400,20 @@
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
-   "alto": 3.042,
-   "radio": 2.521,
-   "alcance": 3.42,
+   "alto": 6.6,
+   "radio": 3.4,
+   "alcance": 4.85,
    "enfriamiento": 2.0,
    "reaparece": 600,
+   "impulso": 12.0,
+   "kit": "dragon_esmeralda",
    "vida": 21280,
    "ataque": 221,
    "exp": 10000
   },
   {
    "id": "escorpion",
-   "nombre": "Escorpión",
+   "nombre": "Escorpiona sobreprotectora",
    "zona": "fort",
    "zonas": [
     "fort",
@@ -421,11 +423,13 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.4,
-   "alto": 1.0,
-   "radio": 0.542,
+   "alto": 1.98,
+   "radio": 0.6,
    "alcance": 1.44,
    "enfriamiento": 1.6,
    "reaparece": 25,
+   "impulso": 9.0,
+   "kit": "escorpion",
    "vida": 1380,
    "ataque": 118,
    "exp": 430
@@ -636,6 +640,7 @@
     1.05,
     0.8
    ],
+   "malla": "escorpion_cajas",
    "vida": 2500,
    "ataque": 214,
    "exp": 1122
@@ -773,6 +778,7 @@
     1.2,
     0.9
    ],
+   "malla": "dragon_esmeralda_antiguo",
    "vida": 50680,
    "ataque": 527,
    "exp": 42400
@@ -806,7 +812,7 @@
   },
   {
    "id": "escorpion_desierto",
-   "nombre": "Escorpión del desierto",
+   "nombre": "Escorpión pistolero",
    "zona": "c_desierto",
    "zonas": [
     "c_desierto"
@@ -815,18 +821,16 @@
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.4,
-   "alto": 1.3,
-   "radio": 0.704,
+   "alto": 2.04,
+   "radio": 0.6,
    "alcance": 1.6,
    "enfriamiento": 1.6,
    "reaparece": 25,
    "modelo": "escorpion",
-   "escala": 1.3,
-   "tinte": [
-    1.25,
-    1.1,
-    0.7
-   ],
+   "escala": 1.0,
+   "malla": "escorpion_desierto",
+   "impulso": 9.0,
+   "kit": "escorpion_pistolero",
    "vida": 2780,
    "ataque": 238,
    "exp": 1342
@@ -1076,6 +1080,7 @@
     0.75,
     0.55
    ],
+   "malla": "escorpion_cajas",
    "vida": 5020,
    "ataque": 430,
    "exp": 3800
@@ -1264,7 +1269,7 @@
   },
   {
    "id": "aguila_cumbres",
-   "nombre": "Águila de las Cumbres",
+   "nombre": "Águila valkiria",
    "zona": "montana",
    "zonas": [
     "montana",
@@ -1274,14 +1279,13 @@
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 3.4,
-   "alto": 2.55,
-   "radio": 1.133,
-   "alcance": 2.03,
+   "alto": 2.6,
+   "radio": 0.95,
+   "alcance": 2.4,
    "enfriamiento": 2.0,
    "reaparece": 120,
-   "escala": 1.7,
-   "cuadros": true,
-   "especial": "picado",
+   "impulso": 9.0,
+   "kit": "aguila_cumbres",
    "vida": 6080,
    "ataque": 169,
    "exp": 2500

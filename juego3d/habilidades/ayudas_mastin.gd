@@ -6,6 +6,7 @@ const Luz := preload("res://juego3d/combate/luces_suaves.gd")
 const Leon := preload("res://juego3d/habilidades/recetas_leon.gd")
 const Montana := preload("res://juego3d/habilidades/recetas_montana.gd")
 const Paladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
+const AGUA_VIVA := preload("res://juego3d/materiales/agua_viva.gdshader")
 const PIEZAS := "res://arte3d/vivos/perro_mastin_tibetano/efectos_clases.glb"
 
 static var _mallas := {}
@@ -151,11 +152,28 @@ static func blanco(ctx: Dictionary, alto := 0.52, lejos := 1.45) -> Vector3:
 	return q.global_position + d * lejos * porte(q) + Vector3.UP * 0.95 * porte(q)
 
 
-## La marca de un corte, que queda ardiendo un momento en el aire.
-static func corte(e: Node, p: Vector3, d: Vector3, ang: float, largo: float, dur: float, color: Color, ancho := 0.05) -> void:
+## La marca de un corte: una hoz de luz que se dibuja de golpe donde pegó y se borra por la cola. d: hacia dónde pega · ang: 0 acostado, 90° parado.
+static func corte(e: Node, p: Vector3, d: Vector3, ang: float, largo: float, dur: float, color: Color, nucleo := Color(1.0, 0.95, 0.86)) -> void:
 	var lado := Vector3(d.z, 0, -d.x)
-	var v := lado * cos(ang) + Vector3.UP * sin(ang)
-	Paladin._barra(e, p - v * largo * 0.5, p + v * largo * 0.5, ancho, dur, color)
+	var v := (lado * cos(ang) + Vector3.UP * sin(ang)).normalized()
+	var m := ShaderMaterial.new()
+	m.shader = Leon.FILO
+	m.set_shader_parameter("color", color)
+	m.set_shader_parameter("nucleo", nucleo)
+	m.set_shader_parameter("tapa", 0.8)
+	var mi := MeshInstance3D.new()
+	mi.mesh = Leon._malla_arco(1.25, 0.16, 0.22)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.scale = Vector3.ONE * largo * 0.85
+	var a := Kit.animado(e, p - d * largo * 0.80, dur)
+	a.basis = Basis(v, d.cross(v), d)
+	a.add_child(mi)
+	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
+		m.set_shader_parameter("cabeza", minf(1.0, f / 0.22))
+		m.set_shader_parameter("cola", smoothstep(0.45, 1.0, f) * 0.92)
+		m.set_shader_parameter("alfa", 1.6 * (1.0 - smoothstep(0.55, 1.0, f)))
+	a.paso.call(a, 0.0, 0.0)
 
 
 # ------------------------------------------------------------------ hojas, savia y agua
@@ -203,10 +221,57 @@ const AGUA := Color(0.30, 0.74, 1.0)
 const CLARA := Color(0.88, 0.99, 1.0)
 
 
-static func de_agua(alfa := 0.92) -> ShaderMaterial:
-	var m := de_luz(AGUA, CLARA, alfa, 0.30)
-	m.set_shader_parameter("cuerpo", 0.80)
+## El material de lo que está hecho de agua. hacia: para dónde corren las vetas, en las medidas de la pieza.
+static func de_agua(corre_hacia := Vector3(0, 0, -1), corre := 2.6, junta := 6.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = AGUA_VIVA
+	m.set_shader_parameter("hacia", corre_hacia)
+	m.set_shader_parameter("corre", corre)
+	m.set_shader_parameter("junta", junta)
 	return m
+
+
+## Un chorro de agua, de una boca a un punto: se apunta en cada cuadro.
+class Chorro extends MeshInstance3D:
+	static var _tubo: ArrayMesh = null
+	var m := ShaderMaterial.new()
+
+	func _init(ancho0: float, ancho1: float) -> void:
+		m.shader = AGUA_VIVA
+		m.set_shader_parameter("tubo", 1.0)
+		m.set_shader_parameter("ancho0", ancho0)
+		m.set_shader_parameter("ancho1", ancho1)
+		material_override = m
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		extra_cull_margin = 9.0
+		top_level = true
+		if _tubo == null:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for k in 41:
+				for i in 17:
+					var a := TAU * i / 16.0
+					st.set_uv(Vector2(i / 16.0, k / 40.0))
+					st.set_normal(Vector3(cos(a), 0, sin(a)))
+					st.add_vertex(Vector3(cos(a) * 0.2, k / 40.0, sin(a) * 0.2))
+			for k in 40:
+				for i in 16:
+					var q := k * 17 + i
+					for x in [q, q + 1, q + 17, q + 1, q + 18, q + 17]:
+						st.add_index(x)
+			_tubo = st.commit()
+		mesh = _tubo
+
+	func apuntar(desde: Vector3, hasta: Vector3) -> void:
+		var d := hasta - desde
+		var l := d.length()
+		visible = l > 0.08
+		if not visible:
+			return
+		var y := d / l
+		var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+		global_transform = Transform3D(Basis(x, y * l, x.cross(y)), desde)
+		m.set_shader_parameter("largo", l)
 
 
 ## Un reventón de agua: la corona de chorros, los manotazos, las gotas y la espuma, y el suelo que queda mojado. f: qué tan grande.

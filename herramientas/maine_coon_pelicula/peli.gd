@@ -6,6 +6,7 @@ const Remoto := preload("res://juego3d/red/jugador_remoto.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Dedo := preload("res://herramientas/maine_coon_pelicula/dedo.gd")
 const VerPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
+const Clases := preload("res://juego3d/progresion/clases.gd")
 var g := {}
 var j: Node3D
 var w: Node
@@ -77,11 +78,15 @@ func _ready() -> void:
 	var raza := str(g.get("raza", "gato_maine_coon"))
 	var bando := "perros" if raza.begins_with("perro") else "gatos"
 	pre = raza.substr(raza.find("_") + 1) + "__"
+	var su_clase := str(g.get("clase", ""))               # su clase (clases.json), si no es la de siempre de su raza; se ve aunque en el juego esté apagada
+	if su_clase != "": pre = Clases.casa(Clases.corta(raza), su_clase) + "__"
+	Vivo.clases_apagadas = []
 	if g.has("porte"): Vivo.portes["gato_maine_coon"] = float(g.porte)
 	Vivo.hembras = g.get("hembras", g.get("sexo", "macho") == "hembra")   # la Maine Coon hembra, solo si el guion la pide
 	Red.nombre = "Rober"
 	var pr := Progresion.nueva(g.get("raza", "gato_maine_coon"))
 	pr.nivel = int(g.get("nivel", 40))
+	pr.clase_id = su_clase
 	pr.puntos_habilidad = 60
 	var k := 0
 	for h in g.get("barra", []):
@@ -293,7 +298,7 @@ func _amigos(d: float) -> void:
 		var an: float = r.get_meta("a")
 		if v.length() > 0.1: an = atan2(v.x, v.y)
 		r.set_meta("a", an)
-		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")}
+		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "ko": bool(r.get_meta("ko", false)), "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")}
 		e.merge(r.cara)
 		r.actualizar(e)
 
@@ -409,6 +414,8 @@ func _haz(c: Array) -> void:
 			for h in j.get_children():
 				if h is Kit.Animado: h.queue_free()
 			if j.has_meta("cordada") and is_instance_valid(j.get_meta("cordada")): j.get_meta("cordada").queue_free()
+			for h in w.get_children():                       # y lo que quedó plantado en el suelo (el tótem, el bosque, la nube)
+				if h is Kit.Animado: h.queue_free()
 		"clavados": clavados = t + float(c[2])             # ni se mueve de donde está
 		"saca":
 			if is_instance_valid(bichos.get(str(c[2]))): bichos[str(c[2])].queue_free()
@@ -427,6 +434,10 @@ func _haz(c: Array) -> void:
 			var id := pre + str(c[2])
 			j.lanzador.ejecutar(j, id, Red.progreso.habilidad(id)["mecanica"], false)
 		"gesto": j.vivo.habilidad(pre + str(c[2]))   # solo el movimiento, sin las luces de la habilidad
+		"carga":                                            # empieza a cargar una habilidad de las que se cargan: [cuál, cuántos segundos]
+			var ic := pre + str(c[2])
+			j.lanzador.mostrar_carga(j, ic, Red.progreso.habilidad(ic)["mecanica"], float(c[3]))
+		"amigo_ko": amigos[str(c[2])].set_meta("ko", bool(c[3]))
 		"emo": j.vivo.emocion(str(c[2]))
 		"siente": j.vivo.siente(str(c[2]), c.size() > 3 and c[3])
 		"calma":

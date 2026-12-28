@@ -31,6 +31,9 @@ const PESTANAS := [
 	["marca", "Marcas", "Cicatrices y oreja mordida", "foto", 2, 2, "marcas"],
 	["melena", "Melena", "Melena", "foto", 2, 2, "melena"],
 ]
+## El Esfinge no tiene pelo: lo suyo es la piel y la tinta que lleva dibujada. Rasgo -> [pestaña, qué es, cómo se muestra, columnas, filas].
+const SIN_PELO := ["gato_esfinge"]
+const DE_PIEL := {"pelaje": ["Piel", "Color de la piel", "cara", 4, 3], "raya": ["Tinta", "Color de la tinta", "cara", 4, 3], "dibujo": ["Dibujos", "Dónde lleva la tinta", "foto", 3, 2]}
 ## Dónde se para la cámara: a qué altura mira, a qué distancia, y hacia dónde queda el gato (radianes; null = da la vuelta).
 const CAMARA := {"cuerpo": [1.03, 6.35, null], "cara": [1.68, 3.0, -0.18], "ojos": [1.70, 2.25, -0.18], "nariz": [1.52, 3.7, 0.0], "marcas": [1.72, 3.0, 0.62], "melena": [1.45, 4.5, null]}
 ## Las fotos chicas de cada opción: [hacia dónde mira el gato, qué encuadra (centro x, centro y, alto; en bloques)]. Con dos, van lado a lado.
@@ -62,6 +65,7 @@ var vivo: Node3D
 var _al_abrir: Array = []
 var _hay := {}                                   # lo que se puede elegir
 var _p: Array = []                               # los rasgos de esta raza (filas de PESTANAS)
+var _de_piel := false                            # es de SIN_PELO
 var _grupos: Array = []                          # sus pestañas: [nombre, [qué filas de _p van adentro]]
 var _pestana := 0
 var _botones: Array[Button] = []
@@ -79,7 +83,7 @@ var _suelto := 99.0                              # segundos desde que dejaron de
 var _agarrado := false
 var _reloj := 0.0
 var _mira := 1.03
-var _ojos := []                                  # en los perros, dónde tiene los ojos y cuánto los separa (Vivo.los_ojos): la cámara y las fotos salen de ahí, sirve para cualquiera
+var _ojos := []                                  # en los perros y el Esfinge, dónde tiene los ojos y cuánto los separa (Vivo.los_ojos): la cámara y las fotos salen de ahí, sirve para cualquiera
 var _toco := false                               # ya eligió algo
 var _alto := 1.0                                 # las alturas de CAMARA son del Maine Coon: cuánto mide esta raza al lado suyo (en las fotos chicas todos miden lo mismo)
 var _lejos := 7.2
@@ -103,6 +107,13 @@ func abrir(donde: Node, r: String, s: String, c: Dictionary) -> void:
 	_hay = Razas.Vivo.tonos(raza, sexo)
 	_alto = Razas.Vivo.portes.get(Razas.Vivo.cual(raza, sexo), 1.0) / Razas.Vivo.portes["gato_maine_coon"]
 	_p = PESTANAS.filter(func(q: Array) -> bool: return (_hay.get(q[0], []) as Array).size() > 1)
+	for i in _p.size():                                  # la que le dice de otra manera (en datos.json, «nombres»): el Mau tiene manchas y no rayas
+		var suyo = (_hay.get("nombres", {}) as Dictionary).get(_p[i][0])
+		if suyo != null:
+			_p[i] = [_p[i][0], suyo[0], suyo[1]] + (_p[i] as Array).slice(3)
+	_de_piel = raza in SIN_PELO
+	if _de_piel:
+		_p = _p.map(func(q: Array) -> Array: return q if not DE_PIEL.has(q[0]) else [q[0]] + DE_PIEL[q[0]] + q.slice(6))
 	for i in _p.size():
 		if _grupos.is_empty() or _grupos[-1][0] != _p[i][1]:
 			_grupos.append([_p[i][1], []])
@@ -217,7 +228,7 @@ func _armar_escenario(placa: Control) -> void:
 	vp.add_child(_pivote)
 	_pivote.add_child(_tarima())
 	vivo = _gato(_pivote)
-	if raza.begins_with("perro"):
+	if raza.begins_with("perro") or _de_piel:
 		_ojos = vivo.los_ojos()
 	var pista := _etiqueta("Arrástralo para girarlo", 23)
 	pista.label_settings.font_color = Color(1, 0.95, 0.85, 0.6)
@@ -311,7 +322,7 @@ func _camara() -> Array:
 	var c: Array = CAMARA[_p[_pestana][6]]
 	if _p[_pestana][6] != "ojos" or _ojos.is_empty():
 		return [c[0] * _alto, c[1], c[2]]
-	if _reloj > 2.9 or _toco:
+	if _reloj > 2.9 or _toco or _p[0][6] != "ojos":
 		return [_ojos[0].y - 0.45 * float(_ojos[1]), 15.0 * float(_ojos[1]), -0.18]
 	return [CAMARA["cuerpo"][0] * _alto, CAMARA["cuerpo"][1] * _alto, -0.18]
 
@@ -379,7 +390,7 @@ func _pestana_nueva(nombre: String, rasgo: String, donde: Rect2, al_tocar: Calla
 	b.position = donde.position
 	b.size = donde.size
 	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	b.add_theme_font_size_override("font_size", 27)
+	b.add_theme_font_size_override("font_size", 27 if nombre.length() < 7 else 23)      # «Manchas» le pisaba el dibujito
 	b.add_theme_font_override("font", _negrita)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func() -> void:
@@ -564,7 +575,7 @@ func _poner_al_dia() -> void:
 	var n := int(tonos[Razas.Vivo.RASGOS.find(rasgo)])
 	_que.text = q[2]
 	_cual.text = str(opcion(rasgo).get("n", ""))
-	var liso: bool = str(opcion("dibujo").get("n", "")) == "Liso"
+	var liso: bool = str(opcion("dibujo").get("n", "")) in ["Liso", "Sin tinta"]
 	var con_pelo: bool = _hay.has("pelaje")               # la que solo elige los ojos no trae estos
 	var pelo: Array = _colores(opcion("pelaje")["c"], 1, 3) if con_pelo else []
 	var raya: Array = _colores(opcion("raya")["c"], 0, 3) if _hay.has("raya") else []
@@ -577,10 +588,12 @@ func _poner_al_dia() -> void:
 			"pelaje":
 				m.a = _colores(lista[k]["c"], 1, 3)
 				m.b = m.a if liso else raya
+				m.rosado = _colores(lista[k]["c"], 10, 3)
 			"raya":
 				m.a = pelo
 				m.b = _colores(lista[k]["c"], 0, 3)
 				m.anillos = true
+				m.rosado = _colores(piel, 0, 3) if con_pelo else []
 			"ojo":
 				m.a = _colores(lista[k]["c"], 0, 6, 1.0)
 			"nariz":
@@ -590,12 +603,14 @@ func _poner_al_dia() -> void:
 		p.pelo = pelo
 		p.raya = pelo if liso and p.rasgo != "raya" else raya
 		p.ojo = ojo
+		p.de_piel = _de_piel
 		if con_pelo:
 			p.nariz = _colores(opcion("nariz").get("c", piel) if _hay.has("nariz") else piel, 0, 3)
 			p.claro = _colores(opcion("pelaje")["c"], 6, 3)
 		p.activa = p.rasgo == rasgo if p in _juntas else _pestana in _grupos[_botones.find(p)][1]
 		p.vestir(self)
-	_nota.text = "Con el modelo Liso no se ven las rayas: elige otro en «Modelo»." if rasgo == "raya" and liso else ""
+	var aviso := "Sin dibujos no se ve la tinta: elígelos en «Dibujos»." if _de_piel else "Con el modelo Liso no se ven las rayas: elige otro en «Modelo»."
+	_nota.text = aviso if rasgo == "raya" and liso else ""
 	if precio > 0:
 		var cambia := tonos != _al_abrir
 		_boton_si.text = "Cambiar · %d de oro" % precio
@@ -742,12 +757,13 @@ static func _boton(t: String, tipo: String, tam: Vector2) -> Button:
 
 # ------------------------------------------------------------------ lo que se toca
 
-## Una opción: la cola del gato con sus colores, un par de ojos, su nariz con su pata, o fotos suyas. Abajo, el nombre.
+## Una opción: la cola del gato con sus colores (o la cara, si no tiene pelo), un par de ojos, su nariz con su pata, o fotos suyas. Abajo, el nombre.
 class Muestra extends Button:
 	var clase := ""
 	var nombre := ""
 	var a := []
 	var b := []
+	var rosado := []
 	var anillos := false
 	var fotos: Array[Texture2D] = []
 	var elegida := false
@@ -788,6 +804,8 @@ class Muestra extends Button:
 			"hocico":
 				nariz(self, c + Vector2(-size.x * 0.21, 0), minf(size.x * 0.15, alto * 0.30), a)
 				huella(self, c + Vector2(size.x * 0.20, 4), minf(size.x * 0.17, alto * 0.34), a)
+			"cara":
+				cabeza(self, c + Vector2(0, 5), minf(size.x, alto) * 0.42, a, b, rosado, anillos)
 			_:
 				cola(self, c + Vector2(4, -5), minf(size.x, alto) * 0.40, a, b, anillos)
 		var tam := 24
@@ -828,6 +846,29 @@ class Muestra extends Button:
 		q.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.80, -0.44) * r, c + Vector2(-0.52, -0.60) * r, c + Vector2(0.52, -0.60) * r, c + Vector2(0.80, -0.44) * r, c + Vector2(0.44, -0.18) * r, c + Vector2(-0.44, -0.18) * r]), t[0])
 		for lado in [-1, 1]:
 			q.draw_colored_polygon(_ovalo(c + Vector2(0.46 * lado, 0.02) * r, Vector2(0.20, 0.10) * r, 0.62 * lado, 12), (t[2] as Color).darkened(0.35))
+
+	## La cabeza del Esfinge en chiquito: la piel, lo rosado de las orejas y la nariz, y la tinta en la frente y alrededor de los ojos (marcada: más gruesa, para elegir su color).
+	static func cabeza(q: CanvasItem, c: Vector2, r: float, piel: Array, tinta: Array, rosa: Array, marcada: bool) -> void:
+		if piel.size() < 3 or tinta.size() < 3 or rosa.size() < 3:
+			return
+		var pone := func(p: Array, col: Color) -> void:
+			q.draw_colored_polygon(PackedVector2Array(p.map(func(v: Vector2) -> Vector2: return c + v * r)), col)
+		for l in [-1.0, 1.0]:
+			pone.call([Vector2(1.04 * l, -1.08), Vector2(0.16 * l, -0.60), Vector2(0.76 * l, 0.02)], piel[2] if l > 0 else piel[1])
+			pone.call([Vector2(0.94 * l, -0.90), Vector2(0.36 * l, -0.54), Vector2(0.70 * l, -0.12)], rosa[1] if l < 0 else (rosa[1] as Color).darkened(0.12))
+		pone.call([Vector2(-0.46, -0.64), Vector2(0.46, -0.64), Vector2(0.78, -0.16), Vector2(0.64, 0.38), Vector2(0.28, 0.86), Vector2(-0.28, 0.86), Vector2(-0.64, 0.38), Vector2(-0.78, -0.16)], piel[1])
+		pone.call([Vector2(-0.46, -0.64), Vector2(0.10, -0.64), Vector2(0.02, 0.10), Vector2(-0.60, 0.06), Vector2(-0.78, -0.16)], piel[0])
+		pone.call([Vector2(0.46, -0.64), Vector2(0.78, -0.16), Vector2(0.64, 0.38), Vector2(0.28, 0.86), Vector2(0.34, 0.30)], piel[2])
+		var g := 1.35 if marcada else 1.0
+		pone.call([Vector2(0, -0.60), Vector2(0.10 * g, -0.34), Vector2(0, -0.10), Vector2(-0.10 * g, -0.34)], tinta[0])
+		for l in [-1.0, 1.0]:
+			pone.call([Vector2(0.20 * l, -0.58), Vector2((0.20 + 0.15 * g) * l, -0.50), Vector2(0.22 * l, -0.24), Vector2((0.27 - 0.09 * g) * l, -0.36)], tinta[1])
+			pone.call([Vector2(0.10 * l, 0.06), Vector2(0.34 * l, -0.16), Vector2(0.62 * l, -0.12), Vector2(0.78 * l, -0.22 - 0.05 * g), Vector2(0.66 * l, 0.06), Vector2(0.40 * l, 0.16 + 0.03 * g)], tinta[1])
+			pone.call([Vector2(0.18 * l, 0.03), Vector2(0.36 * l, -0.09), Vector2(0.58 * l, -0.06), Vector2(0.42 * l, 0.08)], Color(1.0, 0.97, 0.88))
+			q.draw_circle(c + Vector2(0.38 * l, -0.01) * r, 0.070 * r, Color(0.06, 0.04, 0.06))
+			pone.call([Vector2(0.62 * l, 0.22), Vector2(0.30 * l, 0.34), Vector2(0.60 * l, 0.22 + 0.10 * g)], tinta[1])
+			pone.call([Vector2(0.54 * l, 0.44), Vector2(0.26 * l, 0.48), Vector2(0.48 * l, 0.44 + 0.10 * g)], tinta[1])
+		pone.call([Vector2(-0.13, 0.30), Vector2(0.13, 0.30), Vector2(0, 0.46)], rosa[1])
 
 	## La cola del gato en chiquito, hecha de mechones que se tapan como las tejas: del color del pelaje, con la punta y (si anillos) los anillos del color de las rayas.
 	static func cola(q: CanvasItem, c: Vector2, r: float, pelo: Array, raya: Array, anillos: bool) -> void:
@@ -938,6 +979,7 @@ class Pestana extends Button:
 	var ojo := []
 	var nariz := []
 	var claro := []
+	var de_piel := false
 	var activa := false
 
 	func vestir(casa: Control) -> void:
@@ -983,5 +1025,7 @@ class Pestana extends Button:
 						var lado := 1.0 if i % 2 else -1.0
 						draw_colored_polygon(Muestra._ovalo(c + Vector2(lado * 4.6, -18 + i * 5.4), Vector2(9.2, 5.0), -0.70 * lado, 12), raya[1] if i % 3 == 1 else pelo[0 if i % 2 else 1])
 					draw_rect(Rect2(c + Vector2(-5.5, 9), Vector2(11, 5)), raya[1])
+			_ when de_piel:
+				Muestra.cabeza(self, c + Vector2(0, 3), 21.0, pelo, raya, nariz, rasgo == "raya")
 			_:
 				Muestra.cola(self, c, 27.0, pelo, raya, rasgo == "raya")

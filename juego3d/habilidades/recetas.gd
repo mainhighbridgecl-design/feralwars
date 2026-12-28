@@ -9,8 +9,12 @@ class_name Recetas
 ## Las recetas de los perros están en recetas_perros.gd.
 
 const RecetasLeon := preload("res://juego3d/habilidades/recetas_leon.gd")
+const RecetasMau := preload("res://juego3d/habilidades/recetas_mau.gd")
+const RecetasEsfinge := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 const RecetasMontana := preload("res://juego3d/habilidades/recetas_montana.gd")
 const RecetasPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
+const RecetasBerserker := preload("res://juego3d/habilidades/recetas_berserker.gd")
+const RecetasChaman := preload("res://juego3d/habilidades/recetas_chaman.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 static var _yo: Recetas = null
@@ -68,9 +72,9 @@ const G_GATO_SUERTE_2 := ["X.....X.X", "XX...XXXX", "XXXXXXX.X", "XkXXXkX..", "X
 
 ## ¿Esta habilidad la hace alguien con esqueleto (personaje_vivo.gd) que tiene su propia versión? Las del Paladín son las mismas para todos los modelos.
 static func con_esqueleto(id: String, quien) -> bool:
-	if RecetasPaladin.tiene(id):
+	if RecetasPaladin.tiene(id) or RecetasBerserker.tiene(id, quien) or RecetasChaman.tiene(id, quien):
 		return true
-	return (RecetasLeon.tiene(id) or RecetasMontana.tiene(id)) and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)
+	return (RecetasLeon.tiene(id) or RecetasMontana.tiene(id) or RecetasEsfinge.tiene(id) or RecetasMau.tiene(id)) and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)
 
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
@@ -78,7 +82,19 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 	if RecetasPaladin.tiene(id):
 		RecetasPaladin.dibujar(id, ctx)
 		return
+	if RecetasBerserker.tiene(id, ctx["quien"]):           # el Mastín tibetano con esqueleto, de Berserker y de Chamán
+		RecetasBerserker.dibujar(id, ctx)
+		return
+	if RecetasChaman.tiene(id, ctx["quien"]):
+		RecetasChaman.dibujar(id, ctx)
+		return
 	if con_esqueleto(id, ctx["quien"]):
+		if RecetasEsfinge.tiene(id):
+			RecetasEsfinge.dibujar(id, ctx)
+			return
+		if RecetasMau.tiene(id):
+			RecetasMau.dibujar(id, ctx)
+			return
 		(RecetasLeon if RecetasLeon.tiene(id) else RecetasMontana).dibujar(id, ctx)      # el Maine Coon y el Mastín tibetano con esqueleto tienen las suyas
 		return
 	if _yo == null:

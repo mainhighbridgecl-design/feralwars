@@ -780,6 +780,16 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 	var claro := c.lerp(Color.WHITE, 0.45)
 	if quien.has_method("animar_golpe"):
 		quien.animar_golpe(segundos, 1, segundos + 0.4, true)      # cuadro de preparación hasta soltarla
+	if Recetas.RecetasEsfinge.tiene(id) and Recetas.con_esqueleto(id, quien):      # el Esfinge con esqueleto hace el gesto de ese hechizo y lo junta en la mano o en el bastón
+		quien.vivo.cargar(id, segundos)
+		Recetas.RecetasEsfinge.cargar(quien, id, segundos)
+		Son.ef("hab_cargar", quien.global_position + Vector3(0, 1, 0), -6.0)
+		return []
+	if Recetas.RecetasChaman.tiene(id, quien):             # el Mastín tibetano Chamán junta las hojas en la palma
+		quien.vivo.cargar(id, segundos)
+		Recetas.RecetasChaman.cargar(quien, segundos)
+		Son.ef("hab_cargar", quien.global_position + Vector3(0, 1, 0), -8.0)
+		return []
 	var efectos := []
 	efectos.append(Kit.aura(quien, [c, claro, Color(1, 1, 1, 0.9)], segundos, 0.75, 2.3, 0.035, 0.11))
 	var pie := quien.global_position + Vector3(0, 0.06, 0)
@@ -795,6 +805,10 @@ func quitar_carga(quien: Node3D, efectos: Array, cortada := true) -> void:
 			(e as Node).queue_free()
 	if cortada and is_instance_valid(quien) and quien.get("_hab") != null:
 		quien.set("_hab", [-100.0, 0.2, 1, 0.3])
+		if quien.get("vivo") != null and is_instance_valid(quien.vivo):
+			quien.vivo.cortar_carga()
+			Recetas.RecetasEsfinge.cortar(quien)
+			Recetas.RecetasChaman.cortar(quien)
 
 
 ## Color de la carga: el del elemento de la habilidad (o el de su efecto de arma).
@@ -817,6 +831,9 @@ func _empezar_tension(slot: int, id: String, h: Dictionary, mec: Dictionary) -> 
 	var brillo := Kit.cubo(Color(0.6, 1.0, 0.55, 0.6), 0.3)
 	jugador.modelo.add_child(brillo)
 	brillo.position = PUNTA_FLECHA_TENSA
+	if Recetas.con_esqueleto(id, jugador):               # el Mau egipcio con esqueleto tensa de verdad: en vez del cubito, el viento que se junta en su flecha
+		brillo.mesh = null
+		brillo.add_child(Recetas.RecetasMau.tension(jugador))
 	_tensando = {"slot": slot, "id": id, "h": h, "mec": mec, "t": 0.0, "nodo": brillo, "brillo": brillo, "lleno": false}
 	Son.ef("hab_cargar", jugador.global_position, -2.0, 0.8)
 
@@ -846,7 +863,8 @@ func _seguir_tension(delta: float) -> void:
 	brillo.scale = Vector3.ONE * (0.15 + 0.5 * f + 0.06 * sin(float(_tensando["t"]) * 40.0))
 	if f >= 1.0 and not _tensando["lleno"]:
 		_tensando["lleno"] = true                          # carga completa: destello y sonido
-		Kit.destello(_escena(), pecho + d * 0.9, Color(0.8, 1.0, 0.7, 0.9), 1.2, 0.2)
+		if brillo.mesh != null:                            # el Mau con esqueleto trae su propio destello (recetas_mau.gd)
+			Kit.destello(_escena(), pecho + d * 0.9, Color(0.8, 1.0, 0.7, 0.9), 1.2, 0.2)
 		Son.ef("ui_punto", jugador.global_position, -4.0, 1.4)
 	if float(_tensando["t"]) >= float(c.get("tope", 4.0)):
 		soltar_slot(int(_tensando["slot"]))               # no se puede tener tensado para siempre: sale sola
@@ -893,6 +911,11 @@ func _quitar_visual_tension() -> void:
 	if nodo != null and is_instance_valid(nodo):
 		(nodo as Node).queue_free()
 	_tensando = {}
+
+
+## Cuántos segundos lleva tensando; -1 si no está en eso.
+func tension() -> float:
+	return float(_tensando["t"]) if not _tensando.is_empty() else -1.0
 
 
 func tensando() -> bool:

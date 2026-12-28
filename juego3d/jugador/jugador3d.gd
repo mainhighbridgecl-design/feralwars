@@ -249,6 +249,7 @@ func contar_a(v: Vivo) -> void:
 	v.transform = _montura.asiento * Transform3D(Basis.IDENTITY, Vector3(0, Vivo.SOBRE_SILLA, 0)) if _montura != null else Transform3D.IDENTITY
 	v.preparando = pose_forzada >= 0 or (lanzador != null and lanzador.casteando())
 	v.control = control_externo
+	v.tensando = lanzador.tension() if lanzador != null else -1.0
 	v.estados = Vivo.Estados.si_hay(self)
 	if _t_ataque > 0.0 and is_instance_valid(_impacto):
 		v.enemigo_cerca = _impacto
@@ -1030,7 +1031,7 @@ func _avanzar_ataque(delta: float) -> void:
 		var crit := _critico_pendiente
 		var elem := elemento_golpe()                 # el que lleva al salir: no cambia en el aire
 		Ataque.disparar(get_tree().current_scene, raza_ataque(), str(rarezas_equipo.get("arma", "normal")), desde, hasta,
-				func() -> void: _golpear(mejor, danio, true, crit, elem), elem)
+				func() -> void: _golpear(mejor, danio, true, crit, elem), elem, self)
 		if Ataque.arma(raza_ataque()) == "ballesta":
 			_perdigones_cono(mejor, danio)
 	else:

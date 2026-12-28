@@ -17,7 +17,7 @@ const FORJA := Color(1.0, 0.45, 0.12)
 const VIVO := Color(1.0, 0.86, 0.62)
 const BRASAS := [[0.0, Color(1.0, 0.92, 0.66, 1.0)], [0.30, Color(1.0, 0.52, 0.14, 1.0)], [0.70, Color(0.95, 0.14, 0.04, 0.9)], [1.0, Color(0.45, 0.02, 0.01, 0.0)]]
 const RESCOLDO := [[0.0, Color(1.0, 0.55, 0.25, 0.0)], [0.15, Color(1.0, 0.40, 0.14, 1.0)], [0.65, Color(1.0, 0.12, 0.05, 0.9)], [1.0, Color(0.40, 0.01, 0.02, 0.0)]]
-const VAPOR := [[0.0, Color(1.0, 0.78, 0.70, 0.0)], [0.12, Color(1.0, 0.72, 0.62, 0.62)], [1.0, Color(0.92, 0.84, 0.82, 0.0)]]
+const VAPOR := [[0.0, Color(1.0, 0.84, 0.78, 0.0)], [0.12, Color(1.0, 0.80, 0.72, 0.90)], [1.0, Color(0.96, 0.90, 0.88, 0.0)]]
 const HABILIDADES := ["doble_hachazo", "torbellino_de_hachas", "hachazo_de_lado", "hacha_voladora", "ejecutar", "rabia", "salto_furioso", "cabezazo", "pisoton_furioso", "frenesi",
 		"grunido", "segundo_aire", "rugido_de_reto", "aguante_de_hierro", "imparable"]
 
@@ -47,17 +47,31 @@ static func _astillas(e: Node, c: Vector3, n: int, fuerza: float, tam: float, ha
 		return Transform3D(Basis(q[2], float(q[3]) * t) * Basis.from_scale(Vector3.ONE * maxf(0.001, s)), (q[0] as Vector3) + v0 * t + Vector3(0, -7.0, 0) * t * t))
 
 
-## La punta de un hacha encendida: va soltando brasas mientras dura. cual: 0 la derecha, 1 la izquierda.
+## El filo de un hacha encendido: una cinta de fuego que lo sigue, y brasas que se le caen mientras dura. cual: 0 la derecha, 1 la izquierda.
 static func _brasero(e: Node, q: Node3D, cual: int, dur: float, n := 40, tam := 1.0) -> void:
 	var a := A.sigue(e, q, dur + 0.6, func() -> Vector3: return q.vivo.punta_de(cual))
-	Luz.soltar(a, a.global_position, {"tex": "llama", "tapa": 0.55, "n": n, "vida": 0.34, "dura": dur, "color": Luz.FURIA, "tam": [0.20 * tam, 0.42 * tam], "curva": "llama", "forma": "esfera", "r": 0.13, "dir": Vector3.UP, "abre": 26.0, "vel": [0.4, 1.3]})
-	Luz.soltar(a, a.global_position, {"tex": "chispa", "tapa": 0.25, "n": int(n * 0.6), "vida": 0.55, "dura": dur, "color": BRASAS, "tam": [0.05, 0.12], "forma": "esfera", "r": 0.16, "dir": Vector3.UP, "abre": 70.0, "vel": [0.4, 1.6], "grav": Vector3(0, -1.2, 0)})
+	if A.calidad(q) < 3:
+		for k in 2:                                              # una gorda, roja, y adentro una fina, amarilla
+			var cin: Luz.Cinta = Luz.cinta(e, true, [0.34, 0.20][k], [0.30, 0.15][k] * tam * A.porte(q), [Color(1.0, 0.30, 0.07, 0.95), Color(1.0, 0.72, 0.28, 0.95)][k])
+			var paso: Callable = a.paso
+			a.paso = func(nodo: Kit.Animado, f: float, dt: float) -> void:
+				paso.call(nodo, f, dt)
+				if is_instance_valid(cin):
+					if nodo.t < dur:
+						cin.agregar(nodo.global_position)
+					else:
+						cin.sigue = false
+			a.tree_exiting.connect(func() -> void:
+				if is_instance_valid(cin):
+					cin.sigue = false)
+	Luz.soltar(a, a.global_position, {"tex": "llama", "tapa": 0.55, "n": int(n * 0.5), "vida": 0.26, "dura": dur, "color": Luz.FUEGO, "tam": [0.10 * tam, 0.22 * tam], "curva": "llama", "forma": "esfera", "r": 0.12, "dir": Vector3.UP, "abre": 20.0, "vel": [0.5, 1.4]})
+	Luz.soltar(a, a.global_position, {"tex": "chispa", "tapa": 0.25, "n": int(n * 0.7), "vida": 0.55, "dura": dur, "color": BRASAS, "tam": [0.05, 0.12], "forma": "esfera", "r": 0.16, "dir": Vector3.UP, "abre": 70.0, "vel": [0.4, 1.6], "grav": Vector3(0, -1.2, 0)})
 
 
 ## El hachazo en el blanco: fogonazo, chispas y la marca ardiendo.
 static func _pega(ctx: Dictionary, p: Vector3, d: Vector3, ang: float, k: float) -> void:
 	var e: Node = ctx["escena"]
-	A.corte(e, p, d, ang, 1.75 * k, 0.42, ROJO, 0.055 * k)
+	A.corte(e, p, d, ang, 1.9 * k, 0.40, ROJO)
 	Luz.destello(e, p, 1.7 * k, 0.17, Color(1.0, 0.86, 0.62, 1.0))
 	Luz.destello(e, p, 1.5 * k, 0.26, Color(1.0, 0.20, 0.08, 0.65), "suave")
 	Leon.chispas(e, p, int(14 * k), 7.0, BRASAS, (d + Vector3.UP * 0.35).normalized(), 62.0)
@@ -75,7 +89,7 @@ static func _ojos(e: Node, q: Node3D, dur: float, color: Color) -> void:
 	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
 		if not is_instance_valid(q) or not is_instance_valid(q.vivo):
 			return
-		var ojos: Array = q.vivo.los_ojos_en_el_mundo()
+		var ojos: Array[Vector3] = q.vivo.pupilas()
 		for i in 2:
 			if is_instance_valid(L[i]):
 				L[i].color = Color(color, color.a * minf(1.0, (1.0 - f) * 12.0))
@@ -240,7 +254,7 @@ func hacha_voladora(ctx: Dictionary) -> void:
 		rueda.rotation = Vector3(0.12, x * 34.0, 0.06 * sin(x * 11.0))
 	a.paso.call(a, 0.0, 0.0)
 	Luz.soltar(a, sale, {"tex": "chispa", "tapa": 0.3, "n": 44, "vida": 0.40, "dura": VUELVE - 0.05, "color": BRASAS, "tam": [0.06, 0.15], "forma": "anillo", "r": 0.70 * k0, "hueco": 0.6, "dir": Vector3.UP, "abre": 85.0, "vel": [0.2, 1.2]})
-	Luz.soltar(a, sale, {"tex": "llama", "tapa": 0.5, "n": 26, "vida": 0.24, "dura": VUELVE - 0.05, "color": Luz.FURIA, "tam": [0.3, 0.6], "curva": "llama", "forma": "esfera", "r": 0.3, "vel": [0.0, 0.4]})
+	Luz.soltar(a, sale, {"tex": "llama", "tapa": 0.5, "n": 26, "vida": 0.24, "dura": VUELVE - 0.05, "color": Luz.FUEGO, "tam": [0.22, 0.45], "curva": "llama", "forma": "esfera", "r": 0.3, "vel": [0.0, 0.4]})
 	Son.ef("mt_gira", sale, -1.0, 1.15, 0.0)
 	A.tras(ctx, llega, func() -> void:
 		_pega(ctx, hasta, d, 0.1, 1.1)
@@ -276,7 +290,7 @@ func ejecutar(ctx: Dictionary) -> void:
 			Leon.arco(e, c, d, 1.42 * k0, 1.70 * k0, 2.6, 0.24, VIVO, 0.0, 0.16, false, 1.0, true, 0.10)
 		var p := A.blanco(ctx)
 		for x in [-0.22, 0.22]:
-			A.corte(e, p + lado * x, d, PI / 2.0, 2.5, 0.50, ROJO, 0.07)
+			A.corte(e, p + lado * x, d, PI / 2.0 + x * 0.6, 2.3, 0.36, ROJO)
 		Luz.destello(e, p, 3.4, 0.24, Color(1.0, 0.86, 0.64, 1.0))
 		Luz.destello(e, p, 2.9, 0.40, Color(1.0, 0.14, 0.05, 0.75), "suave")
 		Leon.chispas(e, p, 34, 9.5, BRASAS, (d + Vector3.UP * 0.5).normalized(), 75.0)
@@ -340,7 +354,7 @@ static func _encendido(e: Node, q: Node3D, dur: float) -> void:
 			if c > int(ultimo[0]) and n.t < dur - 0.4 and is_instance_valid(q) and is_instance_valid(q.vivo):
 				ultimo[0] = c
 				var f2 := A.frente(q)
-				Luz.soltar(e, n.global_position, {"tex": "humo", "tapa": 0.8, "n": 7, "vida": 0.55, "color": VAPOR, "tam": [0.16, 0.34], "curva": "crece", "forma": "esfera", "r": 0.03, "dir": Vector3(f2.z, 0, -f2.x) * sg + Vector3.UP * 0.8, "abre": 14.0, "vel": [1.4, 2.6], "freno": 3.0})
+				Luz.soltar(e, n.global_position, {"tex": "humo", "tapa": 0.9, "n": 10, "vida": 0.65, "color": VAPOR, "tam": [0.22, 0.50], "curva": "crece", "forma": "esfera", "r": 0.03, "dir": Vector3(f2.z, 0, -f2.x) * sg + Vector3.UP * 0.8, "abre": 14.0, "vel": [1.4, 2.6], "freno": 3.0})
 
 
 ## Se lanza con las dos hachas arriba y al caer abre un cráter.
@@ -390,8 +404,8 @@ func cabezazo(ctx: Dictionary) -> void:
 	a.add_child(mi)
 	a.paso = func(n: Node3D, f: float, _dt: float) -> void:
 		var va := 1.0 - pow(1.0 - f, 3.0)
-		n.global_position = de + d * 0.95 * va - Vector3.UP * 0.12 * va
-		mi.basis = A.hacia(d, 0.25) * Basis.from_scale(Vector3.ONE * lerpf(0.95, 1.75, va) * k0)
+		n.global_position = de + d * 0.42 * va - Vector3.UP * 0.18 * va
+		mi.basis = A.hacia(d, 0.25) * Basis.from_scale(Vector3.ONE * lerpf(0.62, 1.08, va) * k0)
 		m.set_shader_parameter("abre", smoothstep(0.35, 1.0, f))
 	a.paso.call(a, 0.0, 0.0)
 	var p := A.blanco(ctx, 0.72)
@@ -414,7 +428,7 @@ func pisoton_furioso(ctx: Dictionary) -> void:
 	var k0 := A.porte(q)
 	var c := A.suelo(ctx, q.global_position + A.frente(q) * 0.45 * k0)
 	_huella(e, c, A.frente(q), 1.35 * k0, 2.6)
-	Leon.grietas(e, c, 3.0, 13, Color(1.0, 0.42, 0.10, 1.0), 1.9)
+	Leon.grietas(e, c, 2.3, 9, Color(1.0, 0.42, 0.10, 1.0), 1.9)
 	Paladin._corona(e, c, 0.75, 1.15, 0.60, 0.0, Color(1.0, 0.36, 0.08), 1.0, 0.1)
 	for k in 3:                                                  # tres olas de fuego que se abren hasta los tres bloques
 		A.tras(ctx, 0.07 * k, func() -> void:
@@ -512,7 +526,8 @@ func grunido(ctx: Dictionary) -> void:
 ## Las fauces que le muerden el ánimo: se cierran de golpe, y le queda encima un dejo oscuro mientras esté débil.
 static func _fauces(e: Node, o: Node3D, dur: float) -> void:
 	var p := Leon._pecho_de(o, 0.55)
-	var m := A.de_luz(Color(1.0, 0.16, 0.20), Color(1.0, 0.75, 0.66), 0.95, 0.55)
+	var m := A.de_luz(Color(1.0, 0.20, 0.22), Color(1.0, 0.86, 0.78), 1.0, 0.40)
+	m.set_shader_parameter("cuerpo", 0.92)
 	var a := Kit.animado(e, p, 0.62)
 	var mi := A.pieza("Colmillos", m)
 	a.add_child(mi)
@@ -522,7 +537,7 @@ static func _fauces(e: Node, o: Node3D, dur: float) -> void:
 			n.global_position = Leon._pecho_de(o, 0.55)
 		var v := (cam.global_position - n.global_position) if cam != null else Vector3.BACK
 		var cierra := 1.0 - pow(1.0 - clampf(f / 0.26, 0.0, 1.0), 2.0)
-		mi.global_transform = Transform3D(A.hacia(Vector3(v.x, 0, v.z)) * Basis.from_scale(Vector3(1.55, lerpf(2.6, 1.15, cierra), 1.55)), n.global_position + Vector3(v.x, 0, v.z).normalized() * 0.55)
+		mi.global_transform = Transform3D(A.hacia(Vector3(v.x, 0, v.z)) * Basis.from_scale(Vector3(1.9, lerpf(3.0, 1.30, cierra), 1.9)), n.global_position + Vector3(v.x, 0, v.z).normalized() * 0.55)
 		m.set_shader_parameter("abre", smoothstep(0.45, 1.0, f))
 	a.paso.call(a, 0.0, 0.0)
 	var t := (e as Node).get_tree().create_timer(0.16)
@@ -602,7 +617,7 @@ func aguante_de_hierro(ctx: Dictionary) -> void:
 	var e: Node = ctx["escena"]
 	var dur := float(ctx["mec"].get("duracion", 6))
 	var k0 := A.porte(q)
-	var n := 6
+	var n := 8
 	var m := _hierro()
 	var a := Kit.animado(q, q.global_position, dur)
 	var L := []
@@ -624,13 +639,13 @@ func aguante_de_hierro(ctx: Dictionary) -> void:
 		m.set_shader_parameter("calor", 1.0 - frio)
 		var va := smoothstep(dur - 0.35, dur - 0.02, t)
 		for i in n:
-			var s := t - 0.22 - 0.045 * i
+			var s := t - 0.22 - 0.036 * i
 			var ang := g0 + TAU * (i + 0.5) / n + 0.16 * t
 			var pega := 1.0 - pow(1.0 - clampf(s / 0.15, 0.0, 1.0), 2.0)
-			var r := lerpf(2.1, 0.86 * k0, pega) + 0.10 * exp(-maxf(0.0, s - 0.15) * 9.0) * sin(maxf(0.0, s - 0.15) * 46.0) + 1.1 * va
+			var r := lerpf(2.1, (0.80 if i % 2 else 0.74) * k0, pega) + 0.10 * exp(-maxf(0.0, s - 0.15) * 9.0) * sin(maxf(0.0, s - 0.15) * 46.0) + 1.1 * va
 			var x := Vector3(sin(ang), 0, cos(ang))
-			var alto := (0.86 + 0.20 * (1 if i % 2 else -1)) * k0 + 0.03 * sin(t * 2.4 + i) - 0.8 * va * va
-			(L[i] as MeshInstance3D).global_transform = Transform3D(A.hacia(x, 0.10 if i % 2 else -0.10) * Basis.from_scale(Vector3(1.05, 1.15, 1.05) * k0 * maxf(0.001, clampf(s / 0.06, 0.0, 1.0) * (1.0 - va))), q.global_position + x * r + Vector3.UP * alto)
+			var alto := (0.80 if i % 2 else 0.46) * k0 + 0.03 * sin(t * 2.4 + i) - 0.8 * va * va
+			(L[i] as MeshInstance3D).global_transform = Transform3D(A.hacia(x, 0.10 if i % 2 else -0.10) * Basis.from_scale(Vector3.ONE * 1.02 * k0 * maxf(0.001, clampf(s / 0.06, 0.0, 1.0) * (1.0 - va))), q.global_position + x * r + Vector3.UP * alto)
 			if s > 0.15 and i >= int(sonado[0]):
 				sonado[0] = i + 1
 				var p := q.global_position + x * 0.9 * k0 + Vector3.UP * alto
@@ -697,8 +712,8 @@ func imparable(ctx: Dictionary) -> void:
 			var ang := TAU * (i % 4) / 4.0 + sg * (t * 2.6 + 7.0 * (1.0 - sube)) + piso * 0.6
 			var x := Vector3(sin(ang), 0, cos(ang))
 			var r := (0.92 + 0.10 * piso) * k0 + 0.9 * va
-			var alto := lerpf(-0.3, 0.52 + 0.56 * piso, sube) * k0 + 0.03 * sin(t * 3.1 + i)
-			(L[i] as MeshInstance3D).global_transform = Transform3D(A.hacia(x, 0.0, 0.10 * sg) * Basis.from_scale(Vector3(1.10, 1.35, 1.35) * k0 * maxf(0.001, sube * (1.0 - va))), q.global_position + x * r + Vector3.UP * alto)
+			var alto := lerpf(-0.3, 0.42 + 0.48 * piso, sube) * k0 + 0.03 * sin(t * 3.1 + i)
+			(L[i] as MeshInstance3D).global_transform = Transform3D(A.hacia(x, 0.0, 0.10 * sg) * Basis.from_scale(Vector3(0.92, 1.0, 1.0) * k0 * maxf(0.001, sube * (1.0 - va))), q.global_position + x * r + Vector3.UP * alto)
 		if t > 0.75 and not bool(visto[1]):
 			visto[1] = true
 			Luz.destello(e, q.global_position + Vector3.UP * k0, 2.6, 0.22, Color(1.0, 0.86, 0.60, 1.0))
