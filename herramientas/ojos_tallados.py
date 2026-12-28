@@ -15,7 +15,7 @@ class Talla:
         g.sg, g.c, g.n, g.s, g.u, g.R, g.ella = sg, np.asarray(c, float), np.asarray(n, float), np.asarray(s, float), np.asarray(u, float), R, ella; g.m = m = Modelo('ojo', 11 if sg > 0 else 12)
         for q in ('Cabeza', 'Pupila', 'PupilaG', 'Parpado'): m.pieza(q, g.c)
         m.jit, m.jit_p = .03, .02
-        for q in ('Pelo', 'Brillo', *IRIS): m.material(q)
+        for q in ('Pelo', 'Brillo', 'Fijo', *IRIS): m.material(q)
     def d(g, x, y): x, y = math.radians(x*g.sg), math.radians(y); return g.n*math.cos(x)*math.cos(y) + g.s*math.sin(x)*math.cos(y) + g.u*math.sin(y)
     def q(g, x, y, r): return g.c + g.d(x, y)*(g.R + r)
     def dp(g, x, y): x, y = math.radians(x*g.sg), math.radians(y); return g.s*math.sin(x) + (g.n*math.cos(y) + g.u*math.sin(y))*math.cos(x)      # en los párpados, que giran sobre su lado
@@ -184,6 +184,7 @@ def como_quedan(g, e, tonos):
     for h in g.m.orden:
         for P, no, col, mat in g.m.piezas[h]['caras']:
             if mat in IRIS: t, som, a = IRIS[mat]; som = som*float(np.mean(col)); b = T[0] + (T[1] - T[0])*t*2 if t < .5 else T[1] + (T[2] - T[1])*(t*2 - 1); o.append(dict(h=h, P=me(P), n=no, col=np.clip(b*som, 0, 1), a=a, cl=3, t=t, som=som))
+            elif mat == 'Fijo': o.append(dict(h=h, P=me(P), n=no, col=np.asarray(col, float), a=.40, cl=0, t=0, som=1))      # un color que no cambia con el pelo ni con el iris
             elif mat == 'Brillo': o.append(dict(h=h, P=me(P), n=no, col=np.ones(3), a=.48, cl=0, t=0, som=1))
             else: f = srgb(np.clip(col, 0, 1))*pelo; o.append(dict(h=h, P=me(P), n=no, col=f, a=1.0, cl=0 if f.max() < .24 or min(f)/max(f) > .55 else 1, t=0, som=1))
     return o

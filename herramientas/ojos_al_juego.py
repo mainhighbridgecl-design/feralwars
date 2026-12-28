@@ -10,8 +10,8 @@ Por cada raza, en arte3d/vivos/<raza>/:
 El servidor guarda el número: los modelos nuevos van al final de la lista de su raza y ninguno cambia de lugar.
 
 Para una raza nueva: su fila en RAZAS con la lista de ids. Cada id sale de TALLADOS, en ojos_tallados.py (la calidad que pidió wAr).
-Para el primer perro, cuando tenga su modelo.glb: 'perro_golden_retriever': dict(R=.126, lista=PERROS, perro=True, trae='sol', pelo=(sus colores)). La lista y su orden salen de ojos_perro.ORDEN. trae: el de la lista que ya
-viene en el cuerpo. Al otro de botón hay que hacerle aquí su camino, desde golden_retriever_ojos.py. El que no ha elegido lleva el número 0, el primero de la lista. Solo numpy."""
+Para el primer perro, cuando tenga su modelo.glb: 'perro_golden_retriever': dict(R=.126, lista=PERROS, perro=True, trae='grande', pelo=(sus colores)). La lista y su orden salen de ojos_perro.ORDEN. trae: el de la lista que ya
+viene en el cuerpo (el Golden, los Globo); sin él, los seis salen de ojos_perro.py y los del cuerpo van primero, como «Los de siempre». El que no ha elegido lleva el número 0, el primero de la lista. Solo numpy."""
 import json, os, struct, sys
 import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, 'ojos_boceto')]
@@ -69,7 +69,10 @@ def lejos(m, v, nombre, l, sg, c, n, la, ar, R, e, ella, perro=False):
     I_ = IRIS[l]; q = OP.PERROS[nombre] if perro else T.TALLADOS[nombre]['ella' if ella else 'el']; g = T.Talla(1, c/e, n, la*sg, ar, R, ella, q); (q if perro else T.TALLADOS[nombre])['hace'](g); F = g.C[::max(1, round(len(g.C)/8))]*(sg, 1); ce = F.mean(0); a_, (x0, y0) = q['achica'], g.cen
     g_ = lambda f: ce + (F - ce)*f; me = lambda r: 1 + (r - 1)*.5 - (1 - q['mete'])*.6; ov = lambda x, y, a, b, N=8: [((x0 + x*a_)*sg + np.cos(z)*a*a_, y0 + (y + np.sin(z)*b)*a_) for z in np.arange(N)*2*np.pi/N + np.pi/N]      # x hacia la oreja; con *sg, del mismo lado en los dos
     mancha(g_(1.12), me(.98), ne); color = lambda C_, r, t=.4, s=1.0: mancha(C_, me(r), ne, .4, I_, t, s); luz = lambda *z: mancha(ov(*z), me(1.18), bl, .5)
-    if nombre == 'luna': color(ov(0, -15, 20, 7), 1.04, .15); luz(8*sg, 4.5, 6.5, 9.5, 6)
+    if 'Rb' in q:                                              # de botón: negro, con su brillo
+        if nombre == 'sol': mancha(ov(0, -15, 16, 7), me(1.04), (.30, .17, .08), .4)
+        luz(8*sg, 10, 7.5, 8, 6)
+    elif nombre == 'luna': color(ov(0, -15, 20, 7), 1.04, .15); luz(8*sg, 4.5, 6.5, 9.5, 6)
     elif nombre == 'gota': color(ov(0, -19.5, 17, 5.5), 1.04, .35); luz(5.5*sg, 4.5, 7, 9, 6)
     elif nombre == 'canica': color(g_(.96), 1.03, .25); mancha(ov(0, 0, 6.5, 22, 6), me(1.08), ne); luz(11*sg, 11, 7, 6, 6)
     else: color(g_(.94 if nombre == 'cachorro' else .97), 1.03, .45 if nombre == 'cachorro' else .3); mancha(ov(-1, 0, 21, 22) if nombre == 'cachorro' else ov(0, 0, 20.5, 20), me(1.08), ne); luz(7.5*sg, 10, 7.5, 8.5, 6)
@@ -102,16 +105,16 @@ def quita_del_cuerpo(v, suyos):
         p = next(m for m in v.j['meshes'] if m['name'] == f'cuerpo_{k}')['primitives'][0]; a = v.j['accessors'][p['indices']]; w = v.j['bufferViews'][a['bufferView']]; I = v.malla(f'cuerpo_{k}')[4]; T = {5125: np.uint32, 5123: np.uint16}[a['componentType']]; o = w.get('byteOffset', 0) + a.get('byteOffset', 0); n = np.concatenate([I[~suyo], I[suyo]]).astype(T).tobytes(); B[o:o + len(n)] = n; a['count'] = int((~suyo).sum()*3); a['extras'] = {'con_ojos': int(len(I)*3)}
     t = json.dumps(v.j, separators=(',', ':')).encode(); t += b' '*(-len(t) % 4); open(os.path.join(VIVOS, v.raza, 'modelo.glb'), 'wb').write(struct.pack('<III', 0x46546c67, 2, 28 + len(t) + len(B)) + struct.pack('<II', len(t), 0x4e4f534a) + t + struct.pack('<II', len(B), 0x004e4942) + bytes(B))
 
-def para_elegir(lista, ella, cicatriz_, perro=False, trae=None):
+def para_elegir(lista, ella, cicatriz_, perro=False, trae=None, R=None):
     """tonos.mirada: el orden es el número que guarda el servidor. trae: el de la lista que ya viene en el cuerpo (en los perros, uno de botón); sin él, los del cuerpo van primero como «Los de siempre»."""
     o = [] if trae else [dict(n='Los de siempre', v=['ojos_siempre'])]
     for q in lista:
-        if q == trae: o.append(dict(n=OP.BOTON[q], v=['ojos_siempre'])); continue
-        d = OP.PERROS[q] if perro else T.TALLADOS[q]; o.append(dict(n=d['n'], v=['ojos_' + q], **{k: d[k] for k in ('cierra', 'mira', 'abulta', 'tope')}, baja=list((d if perro else d['ella' if ella else 'el'])['baja']), **({'en': {'var_cicatriz': 'cicatriz_' + q}} if cicatriz_ else {})))
+        if q == trae: o.append(dict(n=OP.PERROS[q]['n'], v=['ojos_siempre'])); continue
+        d = OP.PERROS[q] if perro else T.TALLADOS[q]; o.append(dict(n=d['n'], v=['ojos_' + q], cierra=OP.cierra(q, R) if perro else d['cierra'], **{k: d[k] for k in ('mira', 'abulta', 'tope')}, baja=list((d if perro else d['ella' if ella else 'el'])['baja']), **({'en': {'var_cicatriz': 'cicatriz_' + q}} if cicatriz_ else {})))
     return o
 
 def pasa(raza):
-    q = RAZAS[raza]; v = Vivo(raza); nuevos = [n for n in q['lista'] if n != q.get('trae')]; falta = [n for n in nuevos if q.get('perro') and n not in OP.PERROS]; assert not falta, f'{raza}: falta pasar {falta} desde golden_retriever_ojos.py'; S = [de_siempre(v, k, q['R']) for k in range(3)]; mallas = [(f'ojos_siempre_{k}', S[k][0]) for k in range(3)] + [(f'ojos_{n}_{k}', de_modelo(v, n, k, q)) for n in nuevos for k in range(3)]; ella = q.get('pestanas', False); C = [(f'cicatriz_{n}_0', su_cicatriz(v, n, dict(mallas)[f'ojos_{n}_0'], ella)) for n in nuevos]; C = [x for x in C if x[1]]; mallas += C; escribe(v, mallas, os.path.join(VIVOS, raza, 'ojos.glb')); quita_del_cuerpo(v, [x[1] for x in S]); f = os.path.join(VIVOS, raza, 'datos.json'); D = json.load(open(f)); Q = D.setdefault('tonos', {})
+    q = RAZAS[raza]; v = Vivo(raza); nuevos = [n for n in q['lista'] if n != q.get('trae')]; S = [de_siempre(v, k, q['R']) for k in range(3)]; mallas = [(f'ojos_siempre_{k}', S[k][0]) for k in range(3)] + [(f'ojos_{n}_{k}', de_modelo(v, n, k, q)) for n in nuevos for k in range(3)]; ella = q.get('pestanas', False); C = [(f'cicatriz_{n}_0', su_cicatriz(v, n, dict(mallas)[f'ojos_{n}_0'], ella)) for n in nuevos]; C = [x for x in C if x[1]]; mallas += C; escribe(v, mallas, os.path.join(VIVOS, raza, 'ojos.glb')); quita_del_cuerpo(v, [x[1] for x in S]); f = os.path.join(VIVOS, raza, 'datos.json'); D = json.load(open(f)); Q = D.setdefault('tonos', {})
     if 'ojo' not in Q: Q['ojo'] = json.load(open(os.path.join(VIVOS, COLORES_DE, 'datos.json')))['tonos']['ojo']; Q['ojo'] = ([dict(n='Miel', c=[list(z) for z in OP.MIEL]*2, muestra=[list(OP.MIEL[1])]*2)] if q.get('perro') else []) + Q['ojo']      # el de fábrica va primero
-    Q['mirada'] = para_elegir(q['lista'], ella, bool(C), q.get('perro', False), q.get('trae')); json.dump(D, open(f, 'w'), ensure_ascii=False, separators=(',', ':')); print(raza, {n: len(m.I) for n, m in mallas}, '%d KB' % (os.path.getsize(os.path.join(VIVOS, raza, 'ojos.glb'))//1024))
+    Q['mirada'] = para_elegir(q['lista'], ella, bool(C), q.get('perro', False), q.get('trae'), q['R']); json.dump(D, open(f, 'w'), ensure_ascii=False, separators=(',', ':')); print(raza, {n: len(m.I) for n, m in mallas}, '%d KB' % (os.path.getsize(os.path.join(VIVOS, raza, 'ojos.glb'))//1024))
 if __name__ == '__main__': [pasa(r) for r in RAZAS]

@@ -62,13 +62,16 @@ Cada raza trae sus modelos de ojos: los del Maine Coon no le salen a nadie más.
 - **La vara es la talla de los de siempre:** facetas, párpado con volumen, línea gruesa y la cuenca en sombra (`ojos_tallados.py`). Los lisos y con brillo de vidrio los rechazó: «me aparece en dibujo». Los grandes y salidos también: «parecen ojos de sapo». Mirar siempre el perfil y los tres cuartos.
 - Mostrarlos de a uno, al lado de los de siempre y con la misma luz (`ojos_boceto/lamina_uno.py`), y revisarlos tristes, enojados, dormidos y pestañeando: la pupila abombada se asoma por el párpado si no se levanta.
 - Para otra raza de gato: su fila en `RAZAS`.
-- **Perros** (28-dic-2026): cinco, que eligió wAr. El orden está en `ORDEN`, en `ojos_perro.py`, y es el número que se guarda: Cachorro, Luna, Eclipse, Brillo de sol y Botón clásico. Gota y Canica de perro las sacó: «no me gustaron».
-  - Los dos de botón salen de `golden_retriever_ojos.py`. Son siempre negros: el color solo cambia los tallados. Chiquito, grande y ovalado siguen guardados ahí, fuera de la lista.
-  - El que no ha elegido lleva el primero de la lista. El Golden del póster trae los de botón grandes, que ya no están: ver con cuáles queda antes de que entre el primer perro.
+- **Perros** (28-dic-2026): seis, que eligió wAr. El orden está en `ORDEN`, en `ojos_perro.py`, y es el número que se guarda: Cachorro, Luna, Eclipse, Brillo de sol, Botón clásico y Globo. Gota y Canica de perro las sacó: «no me gustaron».
+  - Los dos de botón y Globo (`grande`, el que lleva el Golden) se dibujaron en `golden_retriever_ojos.py` (rama `golden-retriever`) y `ojos_perro.py` los trae pasados a grados del globo de cada raza. Son siempre negros: el color solo cambia los tallados. Chiquito y ovalado siguen guardados allá, fuera de la lista.
+  - El que no ha elegido lleva el primero de la lista. El Golden trae los Globo: antes de que entre el primer perro, decidir si parten con esos o con el primero.
+  - **Pendiente, el Mastín tibetano** (rama cuenta-a, commit b70e35c): guarda la forma de los ojos en el número del color (`ojo`), con la lista antigua: grande, clásico, chiquito, ovalado y brillo de sol. Al unirlo hay que pasarlo a `mirada`, con esta lista y este orden, y dejar `ojo` solo para el color. Chocan `personalizar.gd`, `personaje_vivo.gd`, `pruebas/maine_coon.gd` y esta guía. De lo suyo conviene conservar `los_ojos()`, que encuadra la cara de cualquier perro.
   - Lo que los hace de perro: la punta de afuera cae, la pupila es redonda y de fábrica son color miel, que va primero en su lista de colores.
   - Traen su propio párpado. Tiene que seguir por encima de la pupila casi hasta la frente: si se hunde antes, al dormir el ojo asoma por arriba.
   - `ojos_boceto/en_golden.py` se los pone al Golden y `ojos_boceto/lamina_perros.py` hace la lámina. Necesitan la rama `golden-retriever`.
-  - `ojos_al_juego.py` ya sabe pasar los tallados (`perro=True`) y dejar en su lugar el de la lista que traiga el cuerpo (`trae='sol'`). Se probó en Godot sobre el esqueleto del Maine Coon. Falta la fila del primer perro cuando tenga su `modelo.glb`, y pasar los de botón que no traiga el cuerpo.
+  - `ojos_al_juego.py` ya sabe pasar los seis (`perro=True`) y dejar en su lugar el de la lista que traiga el cuerpo (`trae='grande'`). Se probaron en Godot sobre el esqueleto del Maine Coon: miran, cierran y cambian con la emoción. Falta la fila del primer perro en `RAZAS`, cuando tenga su `modelo.glb`.
+  - Cuánto gira el párpado de los de botón depende del globo de la raza (`cierra()`): las animaciones dan 60 grados para cerrar.
+  - Falta avisar en la pantalla que a los de botón no les cambia el color.
 
 ## La pantalla
 
