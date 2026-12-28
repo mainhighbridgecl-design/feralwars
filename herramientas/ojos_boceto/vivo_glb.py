@@ -1,8 +1,8 @@
 """vivo_glb.py: lee un personaje con esqueleto de su propio .glb (arte3d/vivos/…), lo pone en un segundo de una animación y deja cambiarle los ojos.
 Así las láminas muestran al gato tal como está en el juego, sin volver a armarlo y sin Godot. Solo numpy."""
-import json, os, struct
+import json, os, struct, sys, tempfile
 import numpy as np
-AQUI = os.path.dirname(os.path.abspath(__file__)); VIVOS = os.path.join(AQUI, '..', '..', 'arte3d', 'vivos')
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(AQUI, '..')); VIVOS = os.path.join(AQUI, '..', '..', 'arte3d', 'vivos')
 TIPO = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8, 5122: np.int16, 5120: np.int8}; ANCHO = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
 def mat(p, q, s):
@@ -52,6 +52,8 @@ class Vivo:
             for g in np.unique(gr[cab & dentro]):
                 q = cab & (gr == g)
                 if dentro[q].all(): suyo |= q
+            if s.raza.endswith('hembra'):                       # el rabito del delineado, que en ella va dibujado en la cabeza
+                m = P[I].mean(1) - c; _, _, la, ar = s.ojo(l); x, y = np.degrees(np.arctan2(m @ la*(1 if l == 'D' else -1), m @ n)), np.degrees(np.arctan2(m @ ar, np.hypot(m @ la, m @ n))); suyo |= (jo[I[:, 0]] == s.hueso['Cabeza']) & (C[I[:, 0]][:, :3].max(1) < .11) & (np.linalg.norm(m, axis=1) < R*1.3) & (x > 35) & (x < 80) & (y > 10) & (y < 40)
         return suyo
     def figura(s, clip, t=0.0, ropa=('armadura_0', 'pantalones_0', 'zapatos_0', 'arma_0', 'casco_0'), ojos=None, encima=None, extra=()):
         """Los triángulos listos para foto.py: (T, color, brillo, metal). ojos: None = los suyos; si no, función(l) -> [(hueso, triángulos en reposo, color, brillo)] que los reemplaza."""
@@ -102,3 +104,63 @@ class Cambia:
         for l in 'DI':
             o['Parpado' + l] = lambda p, q, e: (p, parte(q, s.q['cierra']), e); o['ParpadoB' + l] = lambda p, q, e: (p, parte(q, min(1.0, s.q['cierra'])), e); o['Pupila' + l] = lambda p, q, e: (p, parte(q, s.q['mira']), e); o['PupilaG' + l] = lambda p, q, e: (p, q, np.maximum(e, noche))
         return {**o, **(mas or {})}
+
+# ------------------------------------------------------------------------------------------------------ los de vidrio
+def piel_de(v,l,cache={}):
+    """a qué distancia del centro del ojo está la piel, en cada dirección (en radios del globo)"""
+    k=(v.raza,l)
+    if k not in cache:
+        f=os.path.join(tempfile.gettempdir(), f'piel_{v.raza}_{l}.npy')
+        if os.path.exists(f): q=np.load(f)
+        else:
+            P,C,J,W,I=v.malla('cuerpo_0'); s=v.del_ojo(); jo=J[np.arange(len(P)),W.argmax(1)][I[:,0]]; T=P[I[~s&(jo==v.hueso['Cabeza'])]]; c,n,la,ar=v.ojo(l); T=T[np.linalg.norm(T.mean(1)-c,axis=1)<.32]
+            X=np.arange(-60,61,3); Y=np.arange(-60,82,3); q=np.zeros((len(Y),len(X))); e=v.datos['escala']; R=(.160 if 'hembra' in v.raza else .152)*e
+            a_,b_,c_=T[:,0]-c,T[:,1]-c,T[:,2]-c; nn=np.cross(b_-a_,c_-a_); num=(a_*nn).sum(1)
+            for i,y in enumerate(Y):
+                for j,x in enumerate(X):
+                    xx,yy=np.radians(x),np.radians(y); d=n*np.cos(xx)*np.cos(yy)+la*np.sin(xx)*np.cos(yy)+ar*np.sin(yy); den=nn@d; t=num/np.where(np.abs(den)<1e-12,np.nan,den); p=t[:,None]*d; ok=(t>0)&(t<R*1.35)
+                    for u,w in ((a_,b_),(b_,c_),(c_,a_)): ok&=(np.cross(w-u,p-u)*nn).sum(1)>=-1e-12
+                    q[i,j]=(t[ok].max() if ok.any() else R*.8)/R
+            np.save(f,q)
+        X=np.arange(-60,61,3); Y=np.arange(-60,82,3)
+        def fn(x,y,q=q):
+            i=np.clip((y+60)/3,0,len(Y)-1.001); j=np.clip((x+60)/3,0,len(X)-1.001); a,b=int(i),int(j); f,h=i-a,j-b; return float(q[a,b]*(1-f)*(1-h)+q[a+1,b]*f*(1-h)+q[a,b+1]*(1-f)*h+q[a+1,b+1]*f*h)
+        cache[k]=fn
+    return cache[k]
+class Vidrio:
+    """Como Cambia, con los modelos de ojos_vidrio.py. Parte cada triángulo para que se vean los degradados, que en el juego salen solos."""
+    def __init__(s,v,q,tonos=None,negro=False):
+        import ojos_vidrio as Z
+        q=Z.VIDRIO[q] if isinstance(q,str) else q; s.v,s.q=v,q; hembra='hembra' in v.raza; e=v.datos['escala']; R=.160 if hembra else .152; P,C,J,W,I=v.malla('cuerpo_0'); suyo=v.del_ojo(); jo=J[np.arange(len(P)),W.argmax(1)][I[:,0]]; s.piezas={}
+        for l,sg in (('D',1),('I',-1)):
+            c,n,la,ar=v.ojo(l); g=Z.Ojo(sg,c,n,la,ar,R,e,tonos or Z.AMBAR,piel_de(v,l),q,hembra); g.prepara(); q['hace'](g); g.parpado() if q.get('tapa',1) else None; o={}
+            viejo=suyo&(jo==v.hueso['Parpado'+l]); cv=P[I[viejo]].mean(1)-c; colv=C[I[viejo]].mean(1)[:,:3]; claro=colv.max(1)>.22; el_=np.degrees(np.arctan2(cv@ar,cv@n)); lej=claro&(el_>40); piel=np.median(colv[lej],axis=0); aba=suyo&(jo==v.hueso['ParpadoB'+l]); cb=C[I[aba]].mean(1)[:,:3]; cb=np.median(cb[cb.max(1)>.4],axis=0)
+            hun=(1-Z.HUNDE)*(v.reposo[v.hueso['PupilaG'+l]][:3,3]-c)
+            for f in g.caras:
+                if f['h']=='PupilaG': f['P']=f['P']+hun
+                h=f['h'] if f['h']=='Cabeza' else f['h']+l; K=len(f['P']); col=f['col'] if f['col'].ndim==2 else np.repeat(f['col'][None],K,0)
+                if f['cl']==1: col=np.repeat(np.clip(piel*f['som'],0,1)[None],K,0)
+                elif f['cl']==5: col=np.repeat(np.clip(cb*f['som'],0,1)[None],K,0)
+                if negro and f['cl'] not in(1,5): col=np.full((K,3),.03)
+                m=f['P'].mean(0); q_=np.cross(f['P'][1]-f['P'][0],f['P'][2]-f['P'][0])
+                Pp=f['P'] if q_@(m-g.c)>=0 or 0 else f['P'][::-1]; col=col if q_@(m-g.c)>=0 else col[::-1]; a=f['a'] if not negro else 1.0; br=a<.55; z=o.setdefault(h,[])
+                for i in range(1,K-1):
+                    t=Pp[[0,i,i+1]]; k=col[[0,i,i+1]]
+                    if np.ptp(k,0).max()<.03: z.append((t,k.mean(0),a)); continue
+                    M=[(t[0]+t[1])/2,(t[1]+t[2])/2,(t[2]+t[0])/2]; N_=[(k[0]+k[1])/2,(k[1]+k[2])/2,(k[2]+k[0])/2]
+                    for tt,kk in (((t[0],M[0],M[2]),(k[0],N_[0],N_[2])),((M[0],t[1],M[1]),(N_[0],k[1],N_[1])),((M[2],M[1],t[2]),(N_[2],N_[1],k[2])),((M[0],M[1],M[2]),tuple(N_))): z.append((np.array(tt),np.mean(kk,0),a))
+            for n_ in ('ParpadoB','Feliz'):
+                if n_=='ParpadoB' and q.get('sin_bajo',1): continue
+                k=suyo&(jo==v.hueso[n_+l]); T=P[I[k]]; T=c+(T-c)*(1.022 if n_=='Feliz' else 1); o[n_+l]=[(t,x,1.0) for t,x in zip(T,C[I[k]].mean(1)[:,:3])]
+            s.piezas[l]=[]
+            for h,z in o.items(): qq=lineal(np.array([x[1] for x in z])); a=np.array([x[2] for x in z]); br=(a<.55)[:,None]; s.piezas[l].append((h,np.array([x[0] for x in z]),np.where(br,qq*.17,qq*.62),np.where(br,qq*(a[:,None]/.4),0)))
+    def __call__(s,l): return s.piezas[l]
+    def encima(s,noche=0.0):
+        import ojos_vidrio as Z
+        o={}; mi,(a0,a1),me=Z.MIRA,Z.ASOMA,Z.METE
+        for l in 'DI':
+            la=s.v.ojo(l)[2]
+            def pa(p,q,e,la=la):
+                q=np.asarray(q,float); q=q if q[3]>=0 else -q; ang=np.degrees(2*np.arctan2(q[:3]@la,q[3])); k=np.clip((ang-a0)/(a1-a0),0,1); k=k*k*(3-2*k); return p,parte(q,min(1.05*Z.CIERRA,1.05*60/max(ang,1)) if ang>1 else 1.0),np.ones(3)*(me+(1-me)*k)
+            o['Parpado'+l]=pa; o['Pupila'+l]=lambda p,q,e:(p,parte(q,mi),e); o['PupilaG'+l]=lambda p,q,e:(p*Z.HUNDE,q,np.maximum(e,noche))
+        return o

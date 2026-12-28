@@ -1,4 +1,4 @@
-"""ojos_gato.py: los modelos de ojos de los gatos. Cada uno es otra forma de ojo (no solo otro color) y sirve para el macho y para la hembra.
+"""ojos_gato.py: los primeros modelos de ojos de los gatos (G1 Luna, G2 Eclipse, G3b Gota y G4 Canica); los demás van en ojos_vidrio.py. Cada uno es otra forma de ojo (no solo otro color) y sirve para el macho y para la hembra.
 
 Todo va en grados sobre el globo del ojo (x hacia su lado, y hacia arriba) y colgado de los mismos huesos de siempre: Cabeza (el ojo), Pupila (mira para los lados),
 PupilaG (crece de noche o cuando se enternece) y Parpado. Así cada animación, cada emoción y la mirada del juego funcionan igual con todos.
@@ -12,16 +12,11 @@ import math, random
 import numpy as np
 NEGRO = (.055, .034, .038); BLANCO = (1.0, 1.0, 1.0); AMBAR = ((1.0, .8745, .3843), (1.0, .7176, .1765), (.9843, .549, .1098))
 FIJO, IRIS = 0, 3                                               # de qué es cada cara: lo mismo que en maine_coon_tonos.py (4 es el otro ojo)
-OJOS = {                                                        # el orden es el de la lista del juego: los nuevos van al final
+OJOS = {                                                        # G5 a G8 (Rendija, Rasgado, Huellita y Gema) los descartó wAr el 28-dic-2026
     'luna': dict(n='Luna', hw=33.5, U=28, D=25, filo=(.62, .56), tilt=.16, pico=.14, borde=0, cierra=1.0, mira=.6),
     'eclipse': dict(n='Eclipse', hw=33, U=27, D=26.5, filo=(.54, .50), tilt=.10, pico=.10, borde=2.4, cierra=1.0, mira=.45),
-    'gota': dict(n='Gota', hw=30, U=33, D=29, filo=(.70, .50), tilt=.22, pico=.40, borde=2.4, cierra=1.08, mira=.7),
     'canica': dict(n='Canica', hw=34, U=27, D=27, filo=(.56, .50), tilt=.08, pico=.06, borde=2.4, cierra=1.0, mira=.8),
-    'gota_a': dict(n='Gota a', gota=(28.0, -1.5, 43.5, 52), borde=2.4, cierra=1.12, mira=.6),
-    'gota_b': dict(n='Gota b', gota=(28.5, -1.5, 44.0, 54), borde=0, cierra=1.12, mira=.6),
-    'gota_c': dict(n='Gota c', gota=(28.5, -1.5, 43.0, 47), borde=2.2, cierra=1.12, mira=.6),
-    'huellita': dict(n='Huellita', hw=32, U=29, D=27, filo=(.52, .50), tilt=.08, pico=.10, borde=0, cierra=1.0, mira=.5),
-    'gema': dict(n='Gema', hw=32.5, U=28.5, D=27, filo=(.54, .52), tilt=.08, pico=.08, borde=2.6, cierra=1.0, mira=.6),
+    'gota_b': dict(n='Gota', gota=(28.5, -1.5, 44.0, 54), borde=0, cierra=1.12, mira=.6),
 }
 
 def interpola(tonos, t):
@@ -141,20 +136,6 @@ def luna(g):
     es = lambda x, y, r: [(x + math.cos(a)*r*(1 if i % 2 == 0 else .36), y + math.sin(a)*r*(1 if i % 2 == 0 else .36)) for i, a in enumerate(np.linspace(0, 2*math.pi, 9)[:-1])]; g.luz('Pupila', es(o[0] - 11.0, 1.5, 4.0), cen=(o[0] - 11.0, 1.5))
     for x, y, r in ((-15.0, 11.0, 5.2), (15.5, -5.5, 5.6), (-3.0, -7.5, 3.8)): g.luz('PupilaG', es(o[0] + x, y, r), .0194, cen=(o[0] + x, y))      # de noche, o cuando se enternece, se le llenan de estrellas
 
-def gota(g):
-    """Altos, en forma de gota: redondos abajo y en punta hacia la oreja. Oscuros arriba y claros abajo, con la pupila grande."""
-    sg = g.sg; o = (-sg*1.5, -2.0); g.abanico('Cabeza', g.borde(g.q['borde']), .004, aros=(1, .88), col=NEGRO, a=1.0); g.abanico('Cabeza', g.borde(), .0080, aros=(1, .66, .3), **g.pinta(1.0, .50))
-    for i, (r, ry, dy, t, som) in enumerate(((27.5, 25.0, -6.0, 1.0, .92), (25.0, 20.0, -10.5, .5, 1.0), (20.5, 13.0, -15.5, .05, 1.0))): g.abanico('Cabeza', g.dentro(g.redondo(0, dy, r, ry, 24), .95 - .02*i), .0095 + .0016*i, aros=(1, .66, .3), **g.pinta(t, som))
-    g.ceja_de_sombra(.0150, 8.0, .42); g.abanico('Pupila', g.redondo(o[0], o[1] + 1.5, 14.0, 21.0, 20), .0162, aros=(1, .72, .4), col=NEGRO, a=1.0); g.abanico('PupilaG', g.redondo(o[0], o[1] + 1.5, 18.5, 22.5, 20), .0180, aros=(1, .72, .4), col=NEGRO, a=1.0)
-    g.luz('Cabeza', g.redondo(o[0] + 7.5, 14.0, 6.2, 8.6, n=12, gira=-14)); g.luz('Cabeza', g.redondo(o[0] - 7.5, -9.5, 3.0, 4.0, n=8, gira=-14))
-
-def gota_a(g):
-    """Gota de rocío: la pupila llena casi todo, el color va de oscuro a claro sin cortes y el brillo también es una gota."""
-    sg = g.sg; o = (g.cx - sg*.5, -1.0); g.abanico('Cabeza', g.borde(g.q['borde'], 34), .004, aros=(1, .88), col=NEGRO, a=1.0); g.abanico('Cabeza', g.borde(0, 34), .0075, aros=(1, .66, .3), **g.pinta(1.0, .55))
-    for i, (r, ry, dy, t, som) in enumerate(((28.5, 29.0, -3.0, 1.0, .85), (27.5, 25.5, -6.5, .75, 1.0), (25.5, 20.5, -11.5, .40, 1.0), (21.5, 14.0, -17.0, .0, 1.0))): g.abanico('Cabeza', g.dentro(g.redondo(g.cx, dy, r, ry, 26), .96 - .015*i), .0092 + .0014*i, aros=(1, .66, .3), **g.pinta(t, som))
-    g.abanico('Pupila', g.redondo(o[0], o[1], 19.5, 23.5, 24), .0162, aros=(1, .72, .4), col=NEGRO, a=1.0); g.abanico('PupilaG', g.redondo(o[0], o[1], 23.5, 26.0, 24), .0180, aros=(1, .72, .4), col=NEGRO, a=1.0)
-    g.luz('Pupila', _gota(7.4, 0, 12.8, 58, 1, 16) + np.array([o[0] + 6.0, 8.0]), .0190); g.luz('Pupila', g.redondo(o[0] - 8.0, -11.0, 3.8, n=9)); g.luz('Pupila', g.redondo(o[0] - 11.0, .5, 1.6, n=6))
-
 def gota_b(g):
     """La gota hecha botón: negra y brillante, con un hilo de color que le corre por el borde de abajo."""
     sg = g.sg; o = (g.cx, -1.5); g.abanico('Cabeza', g.borde(0, 34), .0060, aros=(1, .66, .3), col=NEGRO, a=1.0); g.abanico('Cabeza', g.dentro(g.redondo(g.cx, -8, 26, 21, 26), .92), .0085, aros=(1, .66, .3), **g.pinta(1.0, .13))
@@ -163,34 +144,7 @@ def gota_b(g):
         p, q = A[i], A[i + 1]; e = lambda z, k: (g.cx + (z[0] - g.cx)*(1 - k/25.5), -1.5 + (z[1] + 1.5)*(1 - k/25.5)); g.cara('Cabeza', [g.en(*z, .0110) for z in (p, q, e(q, w(i + 1)), e(p, w(i)))], **g.pinta(.55, 1.0)); g.cara('Cabeza', [g.en(*z, .0125) for z in (e(p, w(i)*.2), e(q, w(i + 1)*.2), e(q, w(i + 1)*.55), e(p, w(i)*.55))], **g.pinta(.0, 1.0))
     g.luz('Pupila', _gota(8.2, 0, 14.0, 60, 1, 18) + np.array([o[0] + 5.5, 7.0]), .0190); g.luz('Pupila', g.redondo(o[0] - 8.5, -9.5, 3.8, n=9)); g.luz('PupilaG', g.redondo(o[0] + 9.5, -10.0, 4.6, n=9), .0194); g.luz('PupilaG', g.redondo(o[0] - 12.0, 3.0, 2.8, n=8), .0194)
 
-def gota_c(g):
-    """Gota de miel: color parejo y limpio, la pupila redonda y grande y dos brillos."""
-    sg = g.sg; o = (g.cx - sg*.5, -1.0); g.abanico('Cabeza', g.borde(g.q['borde'], 34), .004, aros=(1, .88), col=NEGRO, a=1.0); g.abanico('Cabeza', g.borde(0, 34), .0078, aros=(1, .66, .3), **g.pinta(1.0, .92)); g.abanico('Cabeza', g.dentro(g.redondo(g.cx, -4.5, 27.5, 26.0, 26), .93), .0100, aros=(1, .66, .3), **g.pinta(.5)); g.abanico('Cabeza', g.dentro(g.redondo(g.cx, -17.0, 19.5, 12.0, 22), .92), .0118, aros=(1, .66, .3), **g.pinta(.05)); g.ceja_de_sombra(.0145, 7.0, .55)
-    g.abanico('Pupila', g.redondo(*o, 18.5, 20.5, 22), .0162, aros=(1, .72, .4), col=NEGRO, a=1.0); g.abanico('PupilaG', g.redondo(*o, 23.5, 25.0, 22), .0180, aros=(1, .72, .4), col=NEGRO, a=1.0)
-    g.luz('Pupila', g.redondo(o[0] + 7.0, 8.5, 7.6, 8.8, n=12, gira=-20)); g.luz('Pupila', g.redondo(o[0] - 7.5, -10.5, 3.8, n=9))
-
-def huellita(g):
-    """Oscuros y brillantes, del color elegido pero hondo, y el brillo es una huellita de gato."""
-    sg = g.sg; o = (-sg*.5, 0); g.abanico('Cabeza', g.borde(), .0060, aros=(1, .66, .3), col=NEGRO, a=1.0)
-    for i, (r, ry, dy, t, som) in enumerate(((28.0, 25.0, -1.0, 1.0, .42), (26.0, 21.5, -4.0, .85, .62), (23.0, 16.5, -8.5, .6, .85))): g.abanico('Cabeza', g.dentro(g.redondo(0, dy, r, ry, 24), .92 - .01*i), .0085 + .0016*i, aros=(1, .66, .3), **g.pinta(t, som))
-    g.abanico('Pupila', g.redondo(*o, 18.5, 19.5, 22), .0162, aros=(1, .72, .4), col=NEGRO, a=1.0); g.abanico('PupilaG', g.redondo(*o, 23.5, 23.5, 22), .0176, aros=(1, .72, .4), col=NEGRO, a=1.0)
-    x, y = o[0] + 5.5, 5.5; g.luz('Pupila', [(x + a, y + b) for a, b in ((-5.6, -2.6), (-4.6, -4.8), (-1.8, -4.4), (0, -3.7), (1.8, -4.4), (4.6, -4.8), (5.6, -2.6), (3.4, 1.0), (1.3, 2.7), (-1.3, 2.7), (-3.4, 1.0))], cen=(x, y - 1.2))
-    for a, b, r in ((-7.4, 3.0, 2.3), (-2.9, 6.7, 2.6), (2.9, 6.7, 2.6), (7.4, 3.0, 2.3)): g.luz('Pupila', g.redondo(x + a, y + b, r, r*1.25, n=9, gira=-a*2.2))
-    g.luz('Pupila', g.redondo(o[0] - 10.0, -10.5, 3.0, n=8))
-
-def gema(g):
-    """Una piedra tallada: el color hecho de facetas que brillan distinto, con la pupila al medio."""
-    sg = g.sg; o = (-sg*1.0, -.5); g.abanico('Cabeza', g.borde(g.q['borde']), .004, aros=(1, .88), col=NEGRO, a=1.0); g.abanico('Cabeza', g.borde(), .0080, aros=(1, .66, .3), **g.pinta(1.0, .55)); N = 12; B = g.dentro([(math.cos(a)*40, math.sin(a)*40) for a in (2*math.pi*(i + .5)/N for i in range(N))], .94); M_ = [(o[0] + math.cos(a)*20.5, o[1] + math.sin(a)*20.0) for a in (2*math.pi*i/N for i in range(N))]; C = [(o[0] + math.cos(a)*11.0, o[1] + math.sin(a)*11.0) for a in (2*math.pi*(i + .5)/N for i in range(N))]
-    B = [(o[0] + (x - o[0]), y) for x, y in g.dentro([(math.cos(a)*29.5, math.sin(a)*26.5 - .5) for a in (2*math.pi*(i + .5)/N for i in range(N))], .95)]
-    def tono(P, k): a = np.mean(np.array(P), 0) - o; f = (a @ np.array([.35, -.94]))/max(1e-6, np.linalg.norm(a)); v = max(0, min(1, .50 - .46*f + k)); return g.pinta(v, 1.0 - .46*max(0, v - .45)/.55 + .12*max(0, .2 - v)/.2)
-    en = lambda *P, h=.0105: [g.en(*z, h) for z in P]
-    for i in range(N):
-        j = (i + 1) % N; z = (-1)**i
-        for P, k in (((B[i], B[j], M_[j]), .24*z), ((M_[i], B[i], M_[j]), -.24 + .12*z), ((M_[j], C[j], C[i]), .22), ((M_[i], M_[j], C[i]), -.05 - .20*z)): g.cara('Cabeza', en(*P), **tono(P, k))
-    g.abanico('Pupila', g.redondo(*o, 15.0, 16.5, 12), .0162, aros=(1, .6), col=NEGRO, a=1.0); g.abanico('PupilaG', g.redondo(*o, 21.5, 22.0, 14), .0180, aros=(1, .72, .4), col=NEGRO, a=1.0)
-    ro = lambda x, y, a, b: [(x + a, y), (x, y + b), (x - a, y), (x, y - b)]; g.luz('Cabeza', [(o[0] + 6.0 + math.cos(a)*r, 8.5 + math.sin(a)*r) for a, r in zip(np.linspace(0, 2*math.pi, 9)[:-1] + .35, (8.0, 6.2)*4)]); g.luz('Cabeza', ro(o[0] - 8.5, -9.0, 2.8, 3.8)); g.luz('Cabeza', ro(o[0] + 17.5, -1.5, 1.6, 2.2))
-
-HACE = dict(luna=luna, eclipse=eclipse, gota=gota, gota_a=gota_a, gota_b=gota_b, gota_c=gota_c, canica=canica, huellita=huellita, gema=gema)
+HACE = dict(luna=luna, eclipse=eclipse, gota_b=gota_b, canica=canica)
 def ojo(nombre, sg, c, n, s, u, R, e, tonos=AMBAR, pestanas=False):
     """Todas las caras de un ojo, con la cara hacia afuera."""
     g = Globo(OJOS[nombre], sg, c, n, s, u, R, e, tonos); HACE[nombre](g); g.parpado(pestanas=pestanas); g.de_abajo() if g.q['D'] < 22 else None
