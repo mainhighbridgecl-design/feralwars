@@ -1,15 +1,16 @@
 """ojos_perro.py: los ojos tallados de los perros, hermanos de los de gato (ojos_tallados.py): la misma talla en facetas, la cuenca con canto, el párpado con volumen y su línea gruesa.
-wAr los pidió el 28-dic-2026 («crea ojos similares para los perros»). Se suman a los cinco de botón que ya había elegido (golden_retriever_ojos.py), que siguen igual y van primero en la lista.
+wAr los pidió el 28-dic-2026 («crea ojos similares para los perros»). Quedaron tres: Cachorro, Luna y Eclipse. Gota y Canica los sacó («no me gustaron») y pidió en sus lugares los de botón más chicos
+y más grandes (golden_retriever_ojos.py), que siguen igual.
 
 Qué los hace de perro: la punta de afuera cae en vez de subir, la pupila siempre es redonda, y de fábrica son color miel. El párpado se hace aquí, porque los de botón traen uno finito.
 Todo en grados sobre el globo del ojo: x hacia la oreja, y hacia arriba. Solo numpy."""
 import math
 import numpy as np
 import ojos_tallados as T
-from ojos_tallados import V, mz, rgb, U0, U1, U2, puesto, cuenca, iris, cuenta, brillos, bola, altura, brillo, negro, deg, arriba
+from ojos_tallados import V, mz, rgb, U0, U1, U2, puesto, cuenca, iris, cuenta, brillos, bola, brillo, negro, deg, arriba
 
 MIEL = (1.0, .79, .43), (.77, .45, .19), (.41, .21, .10)                                     # el color de fábrica: la luz, el medio y el borde
-BOTON = ('grande', 'clasico', 'chiquito', 'ovalado', 'sol')                                  # los de golden_retriever_ojos.ORDEN: en la lista para elegir van antes que estos
+BOTON = dict(chiquito='Botón chiquito', grande='Botón grande', ovalado='Ovalado', sol='Brillo de sol', clasico='Botón clásico')      # los de golden_retriever_ojos.py. Se dibujan allá
 PELO = tuple(rgb(c) for c in ('#fcd994', '#f2be6a', '#dd9e46', '#bd7a30', '#fee4b6'))        # del Golden: al sol, claro, medio, en sombra y bajo el ojo
 
 def redondo(a, b, n, b2=None): return [(math.cos(q)*a, math.sin(q)*(b if math.sin(q) > 0 else b2 or b)) for q in (2*math.pi*(k + .5)/n for k in range(n))]
@@ -38,28 +39,6 @@ def eclipse(g):
     """Eclipse: redondo, con la pupila enorme justo al medio y el anillo encendido alrededor."""
     n = 16; C, cen, a, y0 = puesto(g, redondo(32, 31, n), (0, 0)); T.corona(g, C, cen, a, y0, 32, 31, n)
 
-def gota(g):
-    """Gota: la gota cuelga hacia afuera, como en los perros de ojos caídos. Negra y brillante, con el color corriendo por debajo hasta la punta."""
-    P = T._gota(26, 0, 43.0, -30, 1, 16); mx, my = ((P[:, i].min() + P[:, i].max())/2 for i in (0, 1)); C, cen, a, y0 = puesto(g, P - (mx, my), (-mx, -my)); m, az = g.m, g.m.az; cuenca(g, C, cen, lambda p: 4.4); g.m.en('Cabeza')
-    def pinta(i, k, ang, no):
-        b = deg(ang, 300)
-        if i == 0 and b < 100: return ('I0' if b < 40 else 'I3' if b < 68 else 'I7'), V(1, 1, 1)*(1.10 - .28*b/100)*az.uniform(.93, 1.05)
-        if i == 1 and b < 66: return ('I2' if b < 34 else 'I6'), V(1, 1, 1)*(.98 - .50*b/66)*az.uniform(.92, 1.06)
-        return negro(g, no)
-    bola(g, C, cen, ((1.0, .0080), (.845, .0170), (.68, .0232), (.44, .0285), (.18, .0310)), pinta); x0, yc = cen[0]*g.sg, cen[1]
-    q = np.array([(0, -6.8), (5.2, -4.4), (6.6, .4), (4.8, 5.4), (0, 12.6), (-4.8, 5.4), (-6.6, .4), (-5.2, -4.4)])*a; z = np.array((5.5*a + x0, 6.0*a + yc)); brillo(g, q + z, z)
-    brillo(g, g.ovalo(-8.5*a + x0, -7.5*a + yc, 3.6*a, 3.6*a, 6, 0), (-8.5*a + x0, -7.5*a + yc)); brillo(g, g.ovalo(9.0*a + x0, -9.0*a + yc, 4.0*a, 3.8*a, 6, 0), (9.0*a + x0, -9.0*a + yc), 'PupilaG', .0040); brillo(g, g.ovalo(-12.0*a + x0, 5.0*a + yc, 2.6*a, 2.6*a, 5, 0), (-12.0*a + x0, 5.0*a + yc), 'PupilaG', .0040)
-
-def canica(g):
-    """Canica: vidrio tallado, todo color, con las vetas que giran. En vez de la raya del gato, la pupila redonda y chica del perro de nieve."""
-    n = 14; C, cen, a, y0 = puesto(g, redondo(32, 27.5, n, 27), (0, 0)); T.vetas(g, C, cen, lambda p: 4.4); g.m.en('Pupila'); botoncito(g, 0, y0, 10.8*a, .0008); g.m.en('PupilaG'); botoncito(g, 0, y0, 18.5*a, .0036)
-    brillo(g, g.ovalo(9.5*a, 11.0*a + y0, 7.0*a, 5.6*a, 7, -28), (9.5*a, 11.0*a + y0), sale=.0086); brillo(g, g.ovalo(-12.5*a, -11.0*a + y0, 3.0*a, 2.6*a, 5, 0), (-12.5*a, -11.0*a + y0), sale=.0078)
-def botoncito(g, x0, y0, r, sube, n=10, F=((1, .0006), (.66, .0030), (.28, .0040))):
-    """Una pupila redonda apoyada en la bola, con sus facetas."""
-    E = [[g.q(x0 + math.cos(t)*r*f, y0 + math.sin(t)*r*f, altura(g, x0 + math.cos(t)*r*f, y0 + math.sin(t)*r*f) + sube + h) for t in (2*math.pi*(k + .5)/n for k in range(n))] for f, h in F]; M = g.q(x0, y0, altura(g, x0, y0) + sube + F[-1][1])
-    for A, B in zip(E, E[1:] + [[M]*n]):
-        for k in range(n): P = np.array([A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]]); P = P[:3] if B[0] is M else P; no = np.cross(P[1] - P[0], P[2] - P[0]); no /= np.linalg.norm(no); s_ = 1 if no @ g.n > 0 else -1; g.m.cara(P[::s_], no*s_, *negro(g, no*s_)[::-1])
-
 def parpado(g, pelo=PELO):
     """El párpado de arriba, con su línea gruesa y la funda de pelo en facetas que sube hasta la frente: por arriba sigue por encima de la pupila, para que al cerrarse la tape entera (hueso Parpado, gira sobre el lado del ojo), y la bolsita de abajo (Cabeza)."""
     m, az, C, de = g.m, g.m.az, g.C, g.de; x0, x1 = C[:, 0].min(), C[:, 0].max(); top = C[:, 1].max(); X = [x0 - 7.5, *np.linspace(x0 - 3.2, x1 + 3.2, 8), x1 + 7.5]; m.en('Parpado')
@@ -86,8 +65,8 @@ def parpado(g, pelo=PELO):
 COMUN = dict(az=25.5, el=10.2, R=.126, sale=.036, hw=31, U=27, D=27, ceja=32.0, cierra=.82, mira=.6, abulta=1.0, tope=1.0, baja=(0, 20), achica=.94, mete=1.0, sube=0.0, inclina=-.03, monta=3.0, cae=5.0,
              gestos=dict(decidido=dict(parpadoD=.35, parpadoI=.35), preocupado=dict(parpadoD=.24, parpadoI=.24)))
 PERROS = {k: dict(COMUN, n=n, hace=f, **mas) for k, n, f, mas in (
-    ('cachorro', 'Cachorro', cachorro, {}), ('luna', 'Luna', luna, dict(monta=2.0)), ('eclipse', 'Eclipse', eclipse, dict(inclina=0.0, cae=1.5, cierra=.92)), ('gota', 'Gota', gota, dict(inclina=0.0, cae=-2.0, monta=2.0, cierra=.90)), ('canica', 'Canica', canica, dict(inclina=0.0, cae=2.0)))}
-ORDEN = BOTON + tuple(PERROS)                                                                # el número que va a guardar el servidor: no reordenar, los nuevos al final
+    ('cachorro', 'Cachorro', cachorro, {}), ('luna', 'Luna', luna, dict(monta=2.0)), ('eclipse', 'Eclipse', eclipse, dict(inclina=0.0, cae=1.5, cierra=.92)))}
+ORDEN = ('cachorro', 'luna', 'eclipse', 'chiquito', 'grande', 'ovalado', 'sol', 'clasico')   # como en la lámina. Es el número que va a guardar el servidor: desde que entre el primer perro, no reordenar
 def talla(nombre, sg, c, n, s, u, R, pelo=PELO):
     """El ojo entero, en sus piezas: Cabeza (lo quieto), Pupila, PupilaG (la que crece de noche) y Parpado."""
     q = PERROS[nombre]; g = T.Talla(sg, c, n, s, u, R, False, q); q['hace'](g); parpado(g, pelo); return g
