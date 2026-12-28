@@ -31,9 +31,9 @@ Lo que lo hace él: una peca en la lengua, el remolino que no se deja peinar, me
 
 ## Los ojos: en revisión
 
-Del primer boceto dijo: «Los ojos no me gustan». Eran enormes, redondos, con borde negro grueso y anillos concéntricos: cara de susto. Se le mostraron cinco opciones en una lámina (`golden_retriever_ojos.py`): almendra (la recomendada), cachorro, miel, botón y risueño. Falta que elija.
+Del primer boceto dijo: «Los ojos no me gustan». Eran enormes, redondos, con borde negro grueso y anillos concéntricos: cara de susto. Se le mostraron cinco opciones en una lámina (`golden_retriever_ojos.py`): almendra, cachorro, miel, botón y risueño. Eligió la familia de botón: «Los ojos de botón son los ojos más bonitos que hay». Van cinco variantes (`BOTON`): grande (la recomendada), chiquito, ovalado, brillo de sol y tranquilo. Falta que elija una.
 
-Aprendido: el párpado tiene que bajar según cuánto abre el ojo (`baja`), o en un ojo chico «decidido» lo cierra entero. Risueño distingue poco las emociones. Revisar los ojos siempre con las cinco caras y de lejos.
+Aprendido: el párpado tiene que bajar según cuánto abre el ojo (`baja`), o en un ojo chico «decidido» lo cierra entero. Risueño distingue poco las emociones. Revisar los ojos siempre con las cinco caras y de lejos. Un ojo todo negro no tiene iris que muestre el enojo: lo llevan el párpado (.44), la ceja más baja (-.17) e inclinada (30°) y la cabeza agachada (`marca` en las posturas). En un ojo alto, el párpado va sin angostarse hacia arriba, o lo negro asoma por encima al bajar.
 
 ## Medidas
 
