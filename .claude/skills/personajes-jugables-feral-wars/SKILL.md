@@ -23,7 +23,7 @@ Abrir estas tres láminas antes de empezar. Si lo nuevo se ve más pobre al lado
 
 - **Código, modelos, sonidos y pruebas: en `main`.** Una raza nueva se empieza desde el último `main`, en la rama de cada cuenta.
 - **Los dos Maine Coon están prendidos** en `juego3d/jugador/personaje_vivo.gd`: él con `static var activo := true` (lo aprobó Rober) y ella con `static var hembras := true` (la aprobó wAr), los dos el 25-dic-2026. En `false` vuelven a sus cuadros de vóxeles. **El Mastín tibetano macho está prendido** desde el 28-dic-2026, con su sí; para apagar una raza suelta se la pone en `static var apagadas`. Prender uno nuevo es decisión de ellos.
-- **Solo cambian los Maine Coon y los Esfinge (de Mago), macho y hembra, y el Mastín tibetano macho, de Paladín** (jugadores, retratos, visita del gremio y personajes de la historia). Las otras razas, los vecinos y los guardias siguen de vóxeles. Para hacer la hembra (o el macho) de una raza que ya tiene uno, partir de [references/razas/maine-coon-hembra.md](references/razas/maine-coon-hembra.md).
+- **Solo cambian los Maine Coon, los Esfinge (de Mago) y los Mau egipcios (de Arquero), macho y hembra, y el Mastín tibetano macho, de Paladín** (jugadores, retratos, visita del gremio y personajes de la historia). Las otras razas, los vecinos y los guardias siguen de vóxeles. Para hacer la hembra (o el macho) de una raza que ya tiene uno, partir de [references/razas/maine-coon-hembra.md](references/razas/maine-coon-hembra.md).
 
 Para trabajar sin bajar el repositorio entero (pesa cientos de MB):
 
@@ -99,6 +99,7 @@ Mandarle algo a Rober apenas haya algo que mirar (el póster, una lámina, un vi
 | La hembra: quién es, cómo se hizo sin tocar al macho | [razas/maine-coon-hembra.md](references/razas/maine-coon-hembra.md) |
 | El Mastín tibetano: un perro, un arma que lo tapa, ojos de botón, sumar una raza con `PROPIO` | [razas/mastin-tibetano.md](references/razas/mastin-tibetano.md) |
 | El Esfinge, él y ella: sin pelo, hechizos que se cargan, colores por clase de cara | [razas/esfinge.md](references/razas/esfinge.md) |
+| El Mau egipcio, él y ella: el arco, las flechas, mechones más cortos, lo que se aplasta bajo la ropa | [razas/mau-egipcio.md](references/razas/mau-egipcio.md) |
 | Las otras razas | [razas/otras-razas.md](references/razas/otras-razas.md) |
 
 ## Cómo se actualiza

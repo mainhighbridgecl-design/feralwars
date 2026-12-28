@@ -81,6 +81,7 @@ CON_KIT = {
     "murcielago": (1.18, 0.583, 9.0),                       # herramientas/murcielago_juego.py (Murciélago dramático; lo mueve murcielago_dramatico.gd)
     "aguila_cumbres": (2.6, 0.95, 9.0, 2.4),               # herramientas/valkiria_juego.py (Águila valkiria; la mueve aguila_valkiria.gd; está en la lista de minijefes_nuevos.py)
     "escorpion": (1.98, 0.60, 9.0),                         # herramientas/escorpiona_juego.py (Escorpiona sobreprotectora; el alto cuenta la cola)
+    "dragon_esmeralda": (6.6, 3.4, 12.0, 4.85),              # herramientas/dragon_esmeralda_jefe/esmeralda_juego.py (Dragón Esmeralda; la embestida y la picada necesitan el impulso)
 }
 
 # zona de la isla de los gatos -> la equivalente en la isla de los perros (mismo bioma y nivel)
@@ -91,8 +92,9 @@ EQUIVALENTE = {"bosque": "p_prado", "pueblo": "p_villa", "pantano": "p_cienaga",
 # (arte3d/monstruos/mapache_espectral/), ahora que el mapache es el Chatarrero.
 MODELO_PROPIO = {"mapache_espectral": "mapache_espectral"}
 # Lo mismo sin cambiar qué sueltan: "modelo" sigue diciendo de quién es variante (de ahí sale su material) y "malla" con qué se ve.
-MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",      # el búho de cajas de antes
-                "escorpion_antiguo": "escorpion_cajas", "escorpion_desierto": "escorpion_cajas", "escorpion_magma": "escorpion_cajas",      # el escorpión de cajas de antes
+MALLA_PROPIA = {"dragon_esmeralda_anciano": "dragon_esmeralda_antiguo", "buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",      # el búho de cajas de antes
+                "escorpion_antiguo": "escorpion_cajas", "escorpion_magma": "escorpion_cajas",      # el escorpión de cajas de antes
+                "escorpion_desierto": "escorpion_desierto",                        # el suyo, facetado (ver CENTRO_KIT)
                 "caiman": "cocodrilo_antiguo",                                     # y el cocodrilo de antes
                 "cangrejo_gigante": "cangrejo_gigante",                            # el suyo, facetado (ver CENTRO_KIT)
                 "oso_glacial": "oso_antiguo",                                      # el oso de cajas de antes
@@ -101,7 +103,8 @@ MALLA_PROPIA = {"buho_del_rey": "buho_antiguo", "buho_nival": "buho_antiguo",   
                 "murcielago_cripta": "murcielago_antiguo", "murcielago_electrico": "murcielago_antiguo", "murcielago_sombrio": "murcielago_antiguo"}      # y el murciélago
 # Variantes del continente con modelo facetado y animaciones propias: (alto en el juego, radio, impulso, alcance de su golpe normal, kit, cuánto se
 # agranda el modelo). La vida, el ataque y lo que suelta siguen saliendo de su nivel y de su base; el tinte no va: trae sus colores.
-CENTRO_KIT = {"cangrejo_gigante": (2.6, 0.8, 9.0, 2.5, "cangrejo_maestro", 2.0)}   # herramientas/cangrejo_maestro_juego.py (el maestro del boxeador)
+CENTRO_KIT = {"cangrejo_gigante": (2.6, 0.8, 9.0, 2.5, "cangrejo_maestro", 2.0),   # herramientas/cangrejo_maestro_juego.py (el maestro del boxeador)
+              "escorpion_desierto": (2.04, 0.60, 9.0, 1.6, "escorpion_pistolero", 1.0)}   # herramientas/pistolero_juego.py (Escorpión pistolero; el alto cuenta la cola)
 # Zonas donde hay alguno suelto sin ser un monstruo de ahí (los pone SUELTOS, en campamentos.py). Van en "zonas" porque el servidor solo da la
 # experiencia ahí, y en "visita" para que los sorteos de campamentos no lo repartan por esas zonas.
 VISITA = {"cangrejo_gigante": ["puerto", "p_puerto"]}                              # el maestro, entre sus alumnos
@@ -123,7 +126,7 @@ CENTRO = [
     ("dragon_esmeralda_anciano", "Dragón Esmeralda Anciano", "dragon_esmeralda", "c_selva", 50, "jefe", True, 2.0, 1.35, (0.85, 1.2, 0.9)),
     # Desierto de los Arenales Nv 55–65
     ("rata_desierto", "Rata del desierto", "rata_granero", "c_desierto", 30, "normal", True, 2.8, 1.25, (1.2, 1.05, 0.75)),
-    ("escorpion_desierto", "Escorpión del desierto", "escorpion", "c_desierto", 38, "normal", True, 2.4, 1.3, (1.25, 1.1, 0.7)),
+    ("escorpion_desierto", "Escorpión pistolero", "escorpion", "c_desierto", 38, "normal", True, 2.4, 1.3, (1.25, 1.1, 0.7)),
     ("lagarto_arena", "Lagarto de arena", "salamandra_lava", "c_desierto", 46, "minijefe", True, 2.6, 1.4, (1.2, 1.1, 0.75)),
     # Glaciar Bigote Blanco Nv 60–70
     ("cabra_hielo", "Cabra de hielo", "cabra_montes", "c_glaciar", 40, "normal", True, 2.8, 1.25, (0.85, 1.0, 1.25)),

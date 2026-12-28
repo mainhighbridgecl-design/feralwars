@@ -482,9 +482,9 @@ func _comprobar_pelea(ataque: float) -> void:
 			sobran += 1
 	_ok(sobran == 0, "no quedan efectos sueltos (%d)" % sobran)
 
-	print("los otros tres escorpiones siguen como eran:")
+	print("los otros dos escorpiones siguen como eran:")
 	for f in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos:
-		if f.id in ["escorpion_antiguo", "escorpion_desierto", "escorpion_magma"]:
+		if f.id in ["escorpion_antiguo", "escorpion_magma"]:
 			raton = _otro(Vector3.ZERO, f)
 			_ok(raton._kit == null and raton._escena_modelo.resource_path.contains("/escorpion_cajas/") and str(f.modelo) == "escorpion", "%s: %s" % [f.nombre, raton._escena_modelo.resource_path])
 			raton.poner_calidad(3)

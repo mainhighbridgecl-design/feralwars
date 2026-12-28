@@ -1,12 +1,12 @@
 # Las otras razas
 
-Menos el Maine Coon y el Esfinge (él y ella) y el Mastín tibetano macho, todas se ven de vóxeles en el juego al 28-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
+Menos el Maine Coon, el Esfinge y el Mau egipcio (él y ella) y el Mastín tibetano macho, todas se ven de vóxeles en el juego al 28-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
 
 | Raza | Id en el juego | Clase | Arma | Estado |
 |---|---|---|---|---|
 | Maine Coon | `gato_maine_coon` | Guerrero | mandoble | hechos y prendidos: [él](maine-coon.md) y [ella](maine-coon-hembra.md) |
 | Esfinge | `gato_esfinge` | Mago | bastón | [hechos y prendidos, él y ella](esfinge.md) |
-| Mau egipcio | `gato_mau_egipcio` | Arquero | arco | pendiente |
+| Mau egipcio | `gato_mau_egipcio` | Arquero | arco | [hechos y prendidos, él y ella](mau-egipcio.md) |
 | Angora | `gato_angora` | Clérigo | bastón | pendiente |
 | Gato negro | `gato_gato_negro` | Ladrón | dagas | pendiente |
 | Siamés | `gato_siames` | Monje | puños | pendiente |

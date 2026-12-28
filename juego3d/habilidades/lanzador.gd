@@ -825,6 +825,9 @@ func _empezar_tension(slot: int, id: String, h: Dictionary, mec: Dictionary) -> 
 	var brillo := Kit.cubo(Color(0.6, 1.0, 0.55, 0.6), 0.3)
 	jugador.modelo.add_child(brillo)
 	brillo.position = PUNTA_FLECHA_TENSA
+	if Recetas.con_esqueleto(id, jugador):               # el Mau egipcio con esqueleto tensa de verdad: en vez del cubito, el viento que se junta en su flecha
+		brillo.mesh = null
+		brillo.add_child(Recetas.RecetasMau.tension(jugador))
 	_tensando = {"slot": slot, "id": id, "h": h, "mec": mec, "t": 0.0, "nodo": brillo, "brillo": brillo, "lleno": false}
 	Son.ef("hab_cargar", jugador.global_position, -2.0, 0.8)
 
@@ -854,7 +857,8 @@ func _seguir_tension(delta: float) -> void:
 	brillo.scale = Vector3.ONE * (0.15 + 0.5 * f + 0.06 * sin(float(_tensando["t"]) * 40.0))
 	if f >= 1.0 and not _tensando["lleno"]:
 		_tensando["lleno"] = true                          # carga completa: destello y sonido
-		Kit.destello(_escena(), pecho + d * 0.9, Color(0.8, 1.0, 0.7, 0.9), 1.2, 0.2)
+		if brillo.mesh != null:                            # el Mau con esqueleto trae su propio destello (recetas_mau.gd)
+			Kit.destello(_escena(), pecho + d * 0.9, Color(0.8, 1.0, 0.7, 0.9), 1.2, 0.2)
 		Son.ef("ui_punto", jugador.global_position, -4.0, 1.4)
 	if float(_tensando["t"]) >= float(c.get("tope", 4.0)):
 		soltar_slot(int(_tensando["slot"]))               # no se puede tener tensado para siempre: sale sola
@@ -901,6 +905,11 @@ func _quitar_visual_tension() -> void:
 	if nodo != null and is_instance_valid(nodo):
 		(nodo as Node).queue_free()
 	_tensando = {}
+
+
+## Cuántos segundos lleva tensando; -1 si no está en eso.
+func tension() -> float:
+	return float(_tensando["t"]) if not _tensando.is_empty() else -1.0
 
 
 func tensando() -> bool:
