@@ -82,7 +82,8 @@ def labios(m):
     for sg in (1, -1):
         L = curva([(i/(len(LABIO) - 1), V(sg*x, 0, z)) for i, (x, z) in enumerate(LABIO)], 0); P = [curva([(i/(len(LABIO) - 1), V(sg*x, 0, z)) for i, (x, z) in enumerate(LABIO)], u) for u in np.linspace(0, 1, 19)]; d = uni(V(0, .80, -.60)); q = m.pegar(['Cabeza'], [h_(p[0], -.300, p[2]) - d*.8 for p in P], [d]*len(P)); m.trazo([x for x in q if x is not None], .0125, .0105, U1, 'Piel', lambda w: 1.0 - .55*w)
 
-def cabeza(m):
+def craneo(m):
+    """Cuello, cráneo y caño del hocico: lo que no gesticula."""
     m.pieza('Cuello', (0, 1.440, .020), 'Torso'); m.loft([ovalo((0, y, z), X, Z, a, b, c, n=14, fase=.5) for y, z, a, b, c in ((1.340, .000, .300, .230, .250), (1.440, .015, .285, .220, .240), (1.540, .045, .270, .210, .230), (1.640, .075, .262, .205, .225))], lambda u, k, c, n: P4 if n[2] > .2 else P5, jit=.05)
     m.pieza('Cabeza', (0, 1.560, .070), 'Cuello'); m.loft([ovalo(h_(0, y, z), X, Y, a, b, c, n=24, p=2.25, fase=.5) for z, y, a, b, c in CRANEO], color_cabeza)
     # el caño del hocico: ancho, corto y cuadrado, con el puente que baja de la frente
@@ -90,6 +91,8 @@ def cabeza(m):
     P = [(0, .118, .236), (0, .046, .274), (0, .004, .332), (0, -.016, .410), (0, -.026, .488)]; W_ = (.050, .072, .084, .084, .074); H_ = (.020, .038, .036, .030, .024); secs = []
     for i, (q, w, h) in enumerate(zip(P, W_, H_)): a, b = np.array(P[max(0, i - 1)]), np.array(P[min(4, i + 1)]); S, N = marco(uni(b - a), Z + Y*.6); secs.append(ovalo(h_(*q), S, N, w, h, .05, n=12, p=2.4, fase=.5))
     m.loft(secs, lambda u, k, c, n: mz(P3, F3, min(1, max(0, .10 + u*1.1))) if abs(n[0]) < .80 else mz(P2, F2, min(1, .2 + u*1.1)), jit=.045)
+def cabeza(m):
+    craneo(m)
     for sg in (1, -1): hocico(m, sg)
     labios(m); mandibula(m); trufa(m)
 
@@ -172,11 +175,12 @@ def arrugas(m):
     for sg in (1, -1): ra([(sg*6, 30), (sg*8, 40), (sg*14, 50), (sg*24, 57)], .0115); ra([(sg*7, 52), (sg*14, 60), (sg*26, 66)], .0100)
 
 RAIZ = ((0, .10), (.08, .46), (.22, .92), (.40, 1.0), (.60, .84), (.78, .56), (.91, .26), (1, 0))      # mechón que nace angosto: para donde la raíz queda a la vista
+OREJA_C = [(0, V(.262, .176, .016)), (.12, V(.328, .222, .046)), (.28, V(.396, .196, .092)), (.50, V(.440, .086, .138)), (.72, V(.458, -.036, .168)), (.90, V(.464, -.138, .188)), (1, V(.467, -.194, .197))]      # por dónde corre, de la base a la punta
 def oreja(m, sg):
     """Triangular, gruesa y caída hacia adelante, de terciopelo oscuro con el canto canela: se tiene que leer de una mirada sobre la melena. Fleco solo en la mitad de abajo. La
     derecha tiene una muesca."""
     l = 'D' if sg > 0 else 'I'; b = h_(sg*.300, .196, .010); m.pieza('Oreja' + l, b, 'Cabeza'); az = random.Random(33 + sg)
-    C_ = [(0, V(.262, .176, .016)), (.12, V(.328, .222, .046)), (.28, V(.396, .196, .092)), (.50, V(.440, .086, .138)), (.72, V(.458, -.036, .168)), (.90, V(.464, -.138, .188)), (1, V(.467, -.194, .197))]; an = lambda t: float(np.interp(t, (0, .10, .24, .42, .62, .82, .94, 1), (.080, .112, .130, .122, .094, .054, .023, .004)))
+    C_ = OREJA_C; an = lambda t: float(np.interp(t, (0, .10, .24, .42, .62, .82, .94, 1), (.080, .112, .130, .122, .094, .054, .023, .004)))
     ce = lambda t: h_(*(curva(C_, t)*V(sg, 1, 1))); mu = lambda t, x: 1 - (.56*max(0, 1 - abs(t - .655)/.058) if sg < 0 and x*sg > .5 else 0)
     def ejes(t): d = uni(ce(min(1, t + .03)) - ce(max(0, t - .03))); N = uni(V(sg*.60, .30*(1 - t), .80)); N = uni(N - d*np.dot(N, d)); return d, np.cross(d, N), N
     ts = (0, .06, .13, .21, .30, .40, .50, .58, .62, .655, .69, .73, .80, .87, .94, 1.0); K = 11; xs = np.linspace(-1, 1, K); se = []; bo = lambda x: 1 - .80*x*x - (.10*math.cos(x*9.4) if abs(x) < .5 else 0)
@@ -583,7 +587,7 @@ def contorno_puerta(k=0.0, roto=True):
 VENTANA = (0.0, .405, .128, .098)                             # la mirilla: centro y medias medidas
 def arco_v(k=0.0): x0, y0, a, b = VENTANA; a, b = a + k, b + k; return [(x0 - a, y0 - b), (x0 + a, y0 - b)] + [(x0 + a*math.cos(t), y0 + b*.45 + b*.55*math.sin(t)) for t in np.linspace(0, math.pi, 9)]
 
-def aldaba(m, c, F, U, r, abre=0.0):
+def aldaba(m, c, F, U, r, abre=0.0, suelta=None):
     """La aldaba: su propia cara en oro, con la argolla en la boca. Con ella golpea para provocar: toc, toc."""
     F = uni(F); U = uni(np.asarray(U, float) - F*np.dot(U, F)); S = np.cross(U, F); q = lambda x, y, z: c + (S*x + U*y + F*z)*r; ov = lambda x, y, z, a, b, e=None: ovalo(q(x, y, z), S, U, a*r, b*r, None if e is None else e*r, n=14, p=2.3, fase=.5); li = lambda a, b: lambda u, k, cc, n: mz(a, b, min(1, max(0, .50 + .5*np.dot(n, U) + .15*np.dot(n, F))))
     for i in range(20):                                                                                                 # la melena, en dos vueltas
@@ -594,7 +598,9 @@ def aldaba(m, c, F, U, r, abre=0.0):
         m.loft([ovalo(q(sg*x, y, z), S, U, a*r, b*r, n=10, p=2.3, fase=.5) for z, x, y, a, b in ((.20, .30, -.26, .18, .20), (.52, .28, -.28, .26, .24), (.78, .20, -.26, .22, .19), (.90, .13, -.22, .11, .10))], li(G2, G1), 'Metal', jit=.03); bola(m, q(sg*.33, .16, .50), (.115*r, .10*r, .07*r), G3, 'Metal', n=8, eje=U, jit=.02); bola(m, q(sg*.32, .37, .47), (.13*r, .075*r, .07*r), G0, 'Metal', n=8, eje=U, jit=.02)
     bola(m, q(0, -.05, .92), (.17*r, .12*r, .12*r), G3, 'Metal', n=8, eje=U, jit=.02)
     m.tubo([q(-.40, -.44, .56), q(0, -.50, .86), q(.40, -.44, .56)], [.055*r]*3, G3, 'Metal', n=6)
-    c2 = q(0, -.46, .74); ej = uni(F*math.cos(abre) - U*math.sin(abre)); dw = uni(-U*math.cos(abre) - F*math.sin(abre)); aro(m, c2 + dw*r*.86, uni(np.cross(dw, S)), r*.86, r*.115, G1, n=22, n2=7, arriba=dw); bola(m, c2 + dw*r*1.74, (r*.20, r*.20, r*.20), G0, 'Metal', n=8, jit=.02)
+    c2 = q(0, -.46, .74); ej = uni(F*math.cos(abre) - U*math.sin(abre)); dw = uni(-U*math.cos(abre) - F*math.sin(abre)); ac = m.act
+    if suelta: m.pieza(suelta, c2, ac)
+    aro(m, c2 + dw*r*.86, uni(np.cross(dw, S)), r*.86, r*.115, G1, n=22, n2=7, arriba=dw); bola(m, c2 + dw*r*1.74, (r*.20, r*.20, r*.20), G0, 'Metal', n=8, jit=.02); m.en(ac)
 
 def farol(m, a, cae=-Y, k=1.0, S=None):
     """El farol del refugio, siempre prendido. a: de dónde cuelga."""
@@ -606,7 +612,7 @@ def farol(m, a, cae=-Y, k=1.0, S=None):
     m.loft([q(.262, .066), q(.268, .086), q(.290, .088), q(.300, .060), q(.306, .030)], br, 'Metal', jit=.03); aro(m, a - u*.204*k, u, .069*k, .0050*k, G2, n=12, n2=4)
     lengua(m, a - u*.252*k, u, .085*k, .028*k, V(1, 1, 1), 'Llama', onda=.05); return a - u*.205*k
 
-def puerta(m, c, N, U=Y, luz=True, nieve=0.0, ventana_luz=0.0, letrero=None):
+def puerta(m, c, N, U=Y, luz=True, nieve=0.0, ventana_luz=0.0, letrero=None, correas=True):
     """Por delante, acero con ribete de oro, la mirilla y la aldaba donde hoy va la placa dorada. Por detrás, las tablas de la casa, el cerrojo, las marcas de lo
     que crecían los cachorros y el farol colgado de su gancho: detrás de su puerta siempre hay luz."""
     N = uni(N); U = uni(np.asarray(U, float) - N*np.dot(U, N)); S = np.cross(U, N); c = np.asarray(c, float); q = lambda x, y, z=0.0: c + S*x + U*y + N*z; f = lambda z: superficie(lambda x, y: q(x, y, z), lambda x, y: q(x, y, z - 1)); fa = superficie(lambda x, y: q(x, y, -.030), lambda x, y: q(x, y, 1)); az = random.Random(12); m.pieza('Puerta', (0, 0, 0))
@@ -650,7 +656,7 @@ def puerta(m, c, N, U=Y, luz=True, nieve=0.0, ventana_luz=0.0, letrero=None):
     # el cerrojo y las correas del brazo
     for x in (.215, .345): m.caja(v(x, .020, .022), S, U, N, (.017, .038, .026), A3, 'Metal', b=.3)
     m.tubo([v(.150, .020, .030), v(.420, .020, .030)], [.0150]*2, A1, 'Metal', n=7); m.tubo([v(.265, .020, .030), v(.265, -.030, .062)], [.0110, .0125], A1, 'Metal', n=6); bola(m, v(.265, -.034, .066), .0190, A0, 'Metal', n=7)
-    for x, al in ((-.205, .085), (.075, .075)): P = [v(x, .062 - .135*t, .004 + al*math.sin(math.pi*t)**.8) for t in np.linspace(0, 1, 9)]; m.tubo(P, [.0100]*9, lambda u, k, cc, n: L1 if k % 2 else L2, 'Pelo', n=6, arriba=S, aplana=2.6)
+    for x, al in ((-.205, .085), (.075, .075)) if correas else (): P = [v(x, .062 - .135*t, .004 + al*math.sin(math.pi*t)**.8) for t in np.linspace(0, 1, 9)]; m.tubo(P, [.0100]*9, lambda u, k, cc, n: L1 if k % 2 else L2, 'Pelo', n=6, arriba=S, aplana=2.6)
     # las marcas de lo que crecían los cachorros, con su patita de tiza
     for i, (y, x) in enumerate(((-.390, -.330), (-.315, -.336), (-.215, -.328), (-.095, -.334), (.035, -.330), (.262, -.332), (.420, -.328))):
         m.trazo([(q(x - .045 + .090*t, y + .004*math.sin(t*4 + i), -.0665), -N) for t in np.linspace(0, 1, 5)], .0062, .0042, C0, 'Pelo', lambda w: .8)
@@ -662,7 +668,11 @@ def puerta(m, c, N, U=Y, luz=True, nieve=0.0, ventana_luz=0.0, letrero=None):
         for i in range(26): a_ = az.uniform(-1, 1); l_ = 1 if i % 2 else -1; b = q(a_*(PW + .03), 0, l_*az.uniform(.03, .13)); g = az.uniform(.05, .11); m.gema(V(b[0], az.uniform(-.01, .02), b[2]), uni(V(az.uniform(-.25, .25), 1, az.uniform(-.25, .25))), g*1.5, g*.8*nieve, lambda u, k, cc, n: mz(N2, N0, min(1, max(0, .45 + .6*n[1]))), 'Pelo', n=7, h2=.03)
     m.puerta = q; return q
 
-def maza(m, G, a, f, k=1.0):
+def borla(m, A, f, n, az, k=1.0):
+    """La borla de lana roja que cuelga del pomo."""
+    [guedeja(m, A + (f*math.cos(t) + n*math.sin(t))*.008, uni(-Y*.9 + (f*math.cos(t) + n*math.sin(t))*.5), -Y + f*.1, f*math.cos(t) + n*math.sin(t), .150*az.uniform(.8, 1.15), .014, .010, R2, R0 if i % 3 == 0 else R1, ese=.3) for i, t in enumerate(np.linspace(0, 2*math.pi, 10)[:-1])]; aro(m, A + Y*.004, Y, .018, .0085, G1, n=10, n2=5)
+
+def maza(m, G, a, f, k=1.0, suelta=None):
     """La maza de siempre, de cabeza cuadrada y blanca: era el mazo con que tocaba la campana para avisar que venía la nieve."""
     a = uni(a); f = uni(np.asarray(f, float) - a*np.dot(f, a)); n = np.cross(a, f); q = lambda u, x=0.0, z=0.0: G + (a*u + f*x + n*z)*k; m.pieza('Maza', (0, 0, 0)); az = random.Random(8)
     m.tubo([q(-.250), q(.430)], [.030*k, .034*k], lambda u, i, c, nn: mz(M2, M1, .4 + .4*(i % 2)), n=8, jit=.06)
@@ -675,7 +685,7 @@ def maza(m, G, a, f, k=1.0):
     um = (u0 + u1)/2
     for d, s_ in ((f, n), (-f, n), (n, f), (-n, f)): o = q(um); h = .064; r = .074; m.loft([np.array([o + (d*(w + z) + a*x*r*g + s_*y*r*g)*k for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]) for z, g in ((-.004, 1.0), (.008, 1.0), (h, .06))], lambda u, i, c, nn: mz(A2, A0, min(1, max(0, .45 + .5*nn[1] + .12*(i % 2)))), 'Metal', jit=.05)
     m.loft([sec(u1 - .002, .60, .25), sec(u1 + .020, .56, .25), sec(u1 + .062, .16, .25)], oro, 'Metal', jit=.03)
-    A = q(-.376); [guedeja(m, A + (f*math.cos(t) + n*math.sin(t))*.008, uni(-Y*.9 + (f*math.cos(t) + n*math.sin(t))*.5), -Y + f*.1, f*math.cos(t) + n*math.sin(t), .150*az.uniform(.8, 1.15), .014, .010, R2, R0 if i % 3 == 0 else R1, ese=.3) for i, t in enumerate(np.linspace(0, 2*math.pi, 10)[:-1])]; aro(m, A + Y*.004, Y, .018, .0085, G1, n=10, n2=5)
+    if suelta is None: borla(m, q(-.376), f, n, az)
     return q(um)
 
 
@@ -694,7 +704,11 @@ def frazada(m, E, viento=V(.4, 0, -1.4), largo=1.140, segundos=2.8, choca=()):
     if E.cola_w is not None:                                                                                             # la cola: la raíz abre el tajo y la vuelta queda por fuera de la tela
         q = [curva([(i/(len(E.cola_w) - 1), x) for i, x in enumerate(E.cola_w)], i/9) for i in range(10)]; ch += [capsula(q[i], q[i + 1], (.125, .140, .150, .160, .165, .165, .160, .150, .135)[i], (.140, .150, .160, .165, .165, .160, .150, .135, .11)[i]) for i in range(9)]
     for i in range(int(segundos*60)): t = i/60; pa.paso(ag, ch, 1/60, np.asarray(viento, float)*(1 + .30*math.sin(t*3.1) + .12*math.sin(t*7.3)))
-    Q = pa.malla(); du = np.gradient(Q, axis=1); dv = np.gradient(Q, axis=0); N = np.cross(du, dv); N /= np.maximum(1e-9, np.linalg.norm(N, axis=2, keepdims=True)); N *= np.sign(np.sum(N*(Q - E.mundo('Pecho', V(0, 1.1, 0))), axis=2).mean() or 1); m.pieza('Frazada', (0, 0, 0))
+    return teje(m, pa.malla(), E.mundo('Pecho', V(0, 1.1, 0)), E.giro('Pecho', X), an, largo)
+
+def teje(m, Q, centro, ejex, an=1.248, largo=1.140, pieza='Frazada'):
+    """La frazada dibujada sobre su forma Q (19 filas por 28 columnas; las dos del medio van juntas hasta la fila 7 y ahí empieza el tajo)."""
+    F_, C_ = Q.shape[:2]; CO, R0 = C_//2, 7; U = np.r_[np.linspace(0, .5, CO), np.linspace(.5, 1, CO)]; du = np.gradient(Q, axis=1); dv = np.gradient(Q, axis=0); N = np.cross(du, dv); N /= np.maximum(1e-9, np.linalg.norm(N, axis=2, keepdims=True)); N *= np.sign(np.sum(N*(Q - centro), axis=2).mean() or 1); m.pieza(pieza, (0, 0, 0))
     def tono(u, v, c, n):
         if u > .955: return C1
         if u > .895: return G1 if ajedrez(v, 26) else R4
@@ -705,7 +719,7 @@ def frazada(m, E, viento=V(.4, 0, -1.4), largo=1.140, segundos=2.8, choca=()):
         cs = [c for c in range(c0, c1) if not (r0 == 0 and c == CO)]; u0, u1, v0, v1 = r0/(F_ - 1), r1/(F_ - 1), U[c0], U[c1 - 1]; tela(m, [[(Q[r, c], N[r, c]) for c in cs] for r in range(r0, r1 + 1)], .018, lambda u, v, cc, n, u0=u0, u1=u1, v0=v0, v1=v1: tono(u0 + u*(u1 - u0), v0 + v*(v1 - v0), cc, n), jit=.06)
     def f(v, u):                                                                                                       # v a lo ancho (0 a 1), u de arriba abajo: la tela por fuera
         x, y = (min(CO - 1.001, max(0, v*2*(CO - 1))) if v < .5 else min(C_ - 1.001, CO + (v - .5)*2*(CO - 1))), min(F_ - 1.001, max(0, u*(F_ - 1))); i, j = int(y), int(x); a, b_ = y - i, x - j; w = ((1 - a)*(1 - b_), (1 - a)*b_, a*(1 - b_), a*b_); I = ((i, j), (i, j + 1), (i + 1, j), (i + 1, j + 1)); return sum(k*Q[q] for k, q in zip(w, I)) + uni(sum(k*N[q] for k, q in zip(w, I)))*.019, uni(sum(k*N[q] for k, q in zip(w, I)))
-    esc = (an*1.08, largo); la = 1.0 if np.dot(Q[2, -1] - Q[2, 0], E.giro('Pecho', X)) < 0 else -1.0                         # al mirarla de atrás, que el dibujo quede derecho
+    esc = (an*1.08, largo); la = 1.0 if np.dot(Q[2, -1] - Q[2, 0], ejex) < 0 else -1.0                         # al mirarla de atrás, que el dibujo quede derecho
     cv, cu, es = .248, .640, .76                                                                                        # el dibujo va en el paño de su izquierda: al otro lado cae la cola
     def bord(P, col, alto=.008, alza=0.0, mat='Pelo'): r = region([(cv + la*x*es/esc[0], cu - y*es/esc[1]) for x, y in P]); bisel(m, f, r, [(0, 0), (.005, alto), (.016, alto)], 1/26, 1/18, (lambda *q: col) if not callable(col) else (lambda u, v, p, n, d=0: col(la*(u - cv)*esc[0]/es, (cu - v)*esc[1]/es)), mat, esc=esc, jit=.05, alza=alza)
     so = [(.095 + .118*math.cos(t), .135 + .118*math.sin(t)) for t in np.linspace(0, 2*math.pi, 21)[:-1]]; bord(so, G1, .007)
