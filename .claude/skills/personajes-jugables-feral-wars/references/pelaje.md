@@ -57,4 +57,4 @@ El pelo que nace debajo va corto y pegado a la espalda. Largo, le salen puntas p
 
 ## Razas de pelo corto o sin pelo
 
-Sin pelo, la primera fue el Esfinge: pliegues esculpidos, músculo que se lee y rayas de tinta, con el cuerpo en una sola malla. Está en [razas/esfinge.md](razas/esfinge.md), «Razas sin pelo: la receta». Para las de pelo corto (Siamés, Beagle, Rottweiler…) no hay receta probada todavía: quien haga la primera, que la escriba aquí con medidas y fotos.
+Sin pelo, la primera fue el Esfinge: pliegues esculpidos, músculo que se lee y rayas de tinta, con el cuerpo en una sola malla. Está en [razas/esfinge.md](razas/esfinge.md), «Razas sin pelo: la receta». El Mau egipcio es de pelo corto y aun así lleva el mechón del Maine Coon, más corto: con pelo corto de verdad parecía tener escamas y Rober lo hizo rehacer. Las medidas están en [razas/mau-egipcio.md](razas/mau-egipcio.md). Para las otras (Siamés, Beagle, Rottweiler…) no hay receta probada todavía: quien haga la primera, que la escriba aquí con medidas y fotos.

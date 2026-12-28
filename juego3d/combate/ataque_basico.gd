@@ -20,6 +20,7 @@ extends RefCounted
 ## El proyectil lleva el color de la rareza del arma (filo / gema): superior azul, épico violeta brillante,
 ## legendario dorado con chispitas. El servidor valida el mismo alcance (servidor/modulos/gatos_vs_perros.lua).
 
+const RecetasMau := preload("res://juego3d/habilidades/recetas_mau.gd")
 const RecetasEsfinge := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 
 const ARMA := {
@@ -140,6 +141,12 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 		var dist := desde.distance_to(hasta)
 		var va := 40.0 if elemento == "electrico" else float(RAPIDEZ["baston"]) * (1.25 if elemento == "agua" else 1.0)
 		return RecetasEsfinge.tiro(padre, quien, hasta, al_llegar, elemento, dist / va, rareza)
+	if arma(raza) == "arco" and quien != null and is_instance_valid(quien.vivo):      # el Mau egipcio con esqueleto: la flecha sale de su arco y tarda lo mismo
+		var tarda := maxf(0.05, desde.distance_to(hasta) / float(RAPIDEZ["arco"]))
+		RecetasMau.tiro(padre, quien, hasta, tarda)
+		if al_llegar.is_valid():
+			Kit.animado(padre, hasta, tarda).al_final = func(_n) -> void: al_llegar.call()
+		return tarda
 	if magica(raza) and GolpeMagico.ASPECTO.has(elemento):
 		return _disparar_elemento(padre, raza, rareza, desde, hasta, al_llegar, elemento)
 	var a := arma(raza)

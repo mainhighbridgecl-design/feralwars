@@ -107,6 +107,10 @@ func abrir(donde: Node, r: String, s: String, c: Dictionary) -> void:
 	_hay = Razas.Vivo.tonos(raza, sexo)
 	_alto = Razas.Vivo.portes.get(Razas.Vivo.cual(raza, sexo), 1.0) / Razas.Vivo.portes["gato_maine_coon"]
 	_p = PESTANAS.filter(func(q: Array) -> bool: return (_hay.get(q[0], []) as Array).size() > 1)
+	for i in _p.size():                                  # la que le dice de otra manera (en datos.json, «nombres»): el Mau tiene manchas y no rayas
+		var suyo = (_hay.get("nombres", {}) as Dictionary).get(_p[i][0])
+		if suyo != null:
+			_p[i] = [_p[i][0], suyo[0], suyo[1]] + (_p[i] as Array).slice(3)
 	_de_piel = raza in SIN_PELO
 	if _de_piel:
 		_p = _p.map(func(q: Array) -> Array: return q if not DE_PIEL.has(q[0]) else [q[0]] + DE_PIEL[q[0]] + q.slice(6))
@@ -386,7 +390,7 @@ func _pestana_nueva(nombre: String, rasgo: String, donde: Rect2, al_tocar: Calla
 	b.position = donde.position
 	b.size = donde.size
 	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	b.add_theme_font_size_override("font_size", 27)
+	b.add_theme_font_size_override("font_size", 27 if nombre.length() < 7 else 23)      # «Manchas» le pisaba el dibujito
 	b.add_theme_font_override("font", _negrita)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func() -> void:
