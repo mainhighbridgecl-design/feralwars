@@ -1,6 +1,7 @@
 extends "res://pruebas/golpe_magico_video.gd"
 ## Video de las 3 clases de una raza: toma prestada cada una, como en la quest, y le pega a un monstruo quieto con su golpe básico y sus habilidades.
-## RAZA=gato_maine_coon SEXO=macho CLASES=samurai,monje (sin eso, las tres). GIRO: desde dónde se mira. El resto, como mascotas_video.gd.
+## RAZA=gato_maine_coon SEXO=macho CLASES=samurai,monje (sin eso, las tres). RAREZA=superior: con ese equipo
+## en vez del prestado. GIRO: desde dónde se mira. El resto, como mascotas_video.gd.
 
 const Clases := preload("res://juego3d/progresion/clases.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
@@ -59,7 +60,11 @@ func _escena_pelea() -> void:
 		hay.sort()
 		for k in 3: j.progreso.activas[k] = hay[k][1] if k < hay.size() else ""
 		j.lanzador.enfriamientos.clear()
-		var lejos: float = 5.0 if j.progreso.a_distancia() else 1.5
+		var lejos: float = 2.9 if j.progreso.a_distancia() else 1.5
+		if OS.get_environment("RAREZA") != "":
+			var ropa := {}
+			for s in ["casco", "armadura", "pantalones", "zapatos", "arma"]: ropa[s] = OS.get_environment("RAREZA")
+			j.poner_equipo(ropa)
 		var p := LUGAR + Vector3(1, 0, 0.35).normalized() * lejos
 		p.y = _alto(p.x, p.z)
 		j.colocar(p)
@@ -81,7 +86,7 @@ func _escena_pelea() -> void:
 			_que.size = Vector2(470, 110)
 			_caja.position.y = get_viewport().get_visible_rect().size.y - 200.0
 			_nombre.text = "%s · %s" % [Razas.nombre(raza), Clases.nombre(str(lista[i]))]
-			_que.text = str(Clases.datos()["clases"][lista[i]]["texto"])
+			_que.text = ("Con equipo %s. " % OS.get_environment("RAREZA") if OS.get_environment("RAREZA") != "" else "") + str(Clases.datos()["clases"][lista[i]]["texto"])
 			_caja.modulate.a = 1.0
 		elif t < 1.9:
 			if t > 0.5: j.atacar()
