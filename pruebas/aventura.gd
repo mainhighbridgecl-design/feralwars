@@ -1,5 +1,5 @@
 extends Node
-const Entrada := preload("res://juego3d/escenas/entrada.gd")
+const Entrada := preload("res://juego3d/escenas/entrada.tscn")
 var mundo := Node.new()
 var lanzador := Lanzador.new()
 var jugador := preload("res://juego3d/jugador/jugador3d.tscn").instantiate()
@@ -20,11 +20,11 @@ func _ready() -> void:
 	add_child(lanzador)
 	hud.habilidad.connect(lanzador.lanzar_slot)
 	hud.ataque.connect(jugador.atacar)
-	var entrada := Entrada.new()
-	entrada.raza = "gato_maine_coon"
-	entrada._negrita = FontVariation.new()
-	entrada._negrita.base_font = ThemeDB.fallback_font
+	Red.al_volver = "inicio"
+	var entrada := Entrada.instantiate()
+	add_child(entrada)
 	entrada._inspeccionar()
+	assert(entrada._detalle.visible)
 	assert(entrada.find_children("*","SubViewport",true,false).size() == 1)
 	entrada.free()
 	var mons := preload("res://juego3d/combate/monstruos.gd").new()
