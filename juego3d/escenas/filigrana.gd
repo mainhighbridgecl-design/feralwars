@@ -101,6 +101,16 @@ func _draw() -> void:
 			_rombo(c,19,Color("a87740"))
 			_rombo(c,16,LUZ)
 			draw_polyline(PackedVector2Array([c+Vector2(-7,-1),c+Vector2(-2,5),c+Vector2(8,-6)]),AZUL,3,true)
+		"macho":
+			var centro := c + Vector2(-6,6)
+			var punta := c + Vector2(20,-20)
+			draw_circle(centro,14,Color.WHITE,false,4.5,true)
+			draw_line(centro + Vector2(10,-10),punta,Color.WHITE,4.5,true)
+			draw_polyline(PackedVector2Array([punta + Vector2.LEFT*15,punta,punta + Vector2.DOWN*15]),Color.WHITE,4.5,true)
+		"hembra":
+			draw_circle(c + Vector2.UP*8,14,Color.WHITE,false,4.5,true)
+			draw_line(c + Vector2.DOWN*6,c + Vector2.DOWN*23,Color.WHITE,4.5,true)
+			draw_line(c + Vector2(-10,15),c + Vector2(10,15),Color.WHITE,4.5,true)
 		"gatos","perros":
 			for k in [-1,1]:
 				var d := Vector2(k,1)

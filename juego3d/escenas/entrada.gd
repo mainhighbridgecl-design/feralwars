@@ -905,9 +905,13 @@ func _armar_personaje() -> void:
 	_paso_cara = Control.new()
 	_poner(caja_personaje,_paso_cara,0,976)
 	_encabezado(_paso_cara,"Apariencia")
-	for i in 2:
+	for i in Razas.SEXOS.size():
 		var k: String = Razas.SEXOS[i]
-		_botones_sexo[k] = _accion(_paso_cara,Razas.SEXO_NOMBRE[k],192,elegir_sexo.bind(k),"oscuro",370*i,354,77)
+		var b := _accion(_paso_cara,"",192,elegir_sexo.bind(k),"oscuro",370*i,354,77)
+		b.name = Razas.SEXO_NOMBRE[k]
+		if "accessibility_name" in b: b.set("accessibility_name",b.name)
+		_adorno(b,k).name = "Simbolo"
+		_botones_sexo[k] = b
 	_nombre_ojos = _selector_cara("Ojos",304)
 	_nombre_boca = _selector_cara("Boca",401)
 	_boton_personalizar = _accion(_paso_cara,"Personalizar pelaje y marcas",513,abrir_personalizar,"oscuro",0,-1,76)
@@ -998,7 +1002,9 @@ func elegir_sexo(s: String) -> void:
 
 func _marcar_sexo() -> void:
 	for k in _botones_sexo:
-		_alternativa(_botones_sexo[k],k == sexo)
+		var b: Button = _botones_sexo[k]
+		_alternativa(b,k == sexo)
+		b.get_node("Simbolo").modulate = b.get_theme_color("font_color")
 
 
 func elegir_bando(b: String) -> void:

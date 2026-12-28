@@ -70,6 +70,12 @@ func _ready() -> void:
 	inicio._cerrar_detalle()
 	inicio._apariencia()
 	await _toma("apariencia",69)
+	for opcion in ["hembra","macho"]:
+		var boton: Button = inicio._botones_sexo[opcion]
+		assert(boton.text.is_empty() and boton.get_node("Simbolo").motivo == opcion)
+		boton.pressed.emit()
+		assert(inicio.sexo == opcion and boton.get_node("Simbolo").modulate == inicio.DORADO)
+		assert(inicio._boton_personalizar.visible == inicio.se_personaliza())
 	inicio._validar_nombre()
 	assert(not inicio.mensaje_personaje.text.is_empty())
 	inicio.cambiar_cara("ojos",1)
