@@ -31,6 +31,7 @@ var habs: Array = HAB
 var bando := "gatos"
 var amigo_ := "gato_siames"
 var se_llama := "Maine Coon"
+var porte_ := 1.1                    # cuánto más grande que lo modelado va, por lo menos: es el más grande de los suyos
 var marco_ := [Vector2i(904, 1532), 2.55, Vector3(-0.08, 1.06, 0.0), 0.0]      # el retrato: medida, lente, adónde mira la cámara y cuánto se gira él
 
 
@@ -394,7 +395,7 @@ func _comprobar() -> void:
 	actor.atacar()
 	await _espera(0.15)
 	_ok(v._clip.begins_with("Ataque") and v._piernas and v._ap2.current_animation == str(v._info["Correr"]["anim"]), "pega sin dejar de correr (%s, y las piernas %s)" % [v._clip, v._ap2.current_animation])
-	await _espera(1.0)
+	await _espera(maxf(1.0, v.dur_ataque + 0.25))          # los de magia pegan más lento
 	_ok(v._clip == "Correr" and not v._piernas, "y sigue corriendo (%s)" % v._clip)
 	actor.saltar()
 	await _espera(0.3)
@@ -552,7 +553,7 @@ func _comprobar() -> void:
 	for h in actor.vivo._esq.get_bone_count():
 		if actor.vivo._esq.get_bone_name(h).begins_with("Oreja"):
 			orejas = maxf(orejas, (actor.vivo._esq.global_transform * actor.vivo._esq.get_bone_global_pose(h)).origin.y)
-	_ok(actor.vivo.porte > 1.1 and actor.vivo._raiz.scale.is_equal_approx(Vector3.ONE * actor.vivo.porte) and absf(actor.sobra() - (maxf(actor.vivo._alto, actor.vivo._alto_casco) * actor.vivo.porte - Vivo.ALTO)) < 0.001,
+	_ok(actor.vivo.porte > porte_ and actor.vivo._raiz.scale.is_equal_approx(Vector3.ONE * actor.vivo.porte) and absf(actor.sobra() - (maxf(actor.vivo._alto, actor.vivo._alto_casco) * actor.vivo.porte - Vivo.ALTO)) < 0.001,
 			"mide %.2f bloques: %.2f más que uno común (las orejas le nacen a %.2f)" % [actor.vivo._alto * actor.vivo.porte, actor.sobra(), orejas])
 	var marco := SubViewport.new()
 	marco.own_world_3d = true

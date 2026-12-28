@@ -780,6 +780,11 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 	var claro := c.lerp(Color.WHITE, 0.45)
 	if quien.has_method("animar_golpe"):
 		quien.animar_golpe(segundos, 1, segundos + 0.4, true)      # cuadro de preparación hasta soltarla
+	if Recetas.RecetasEsfinge.tiene(id) and Recetas.con_esqueleto(id, quien):      # el Esfinge con esqueleto hace el gesto de ese hechizo y lo junta en la mano o en el bastón
+		quien.vivo.cargar(id, segundos)
+		Recetas.RecetasEsfinge.cargar(quien, id, segundos)
+		Son.ef("hab_cargar", quien.global_position + Vector3(0, 1, 0), -6.0)
+		return []
 	var efectos := []
 	efectos.append(Kit.aura(quien, [c, claro, Color(1, 1, 1, 0.9)], segundos, 0.75, 2.3, 0.035, 0.11))
 	var pie := quien.global_position + Vector3(0, 0.06, 0)
@@ -795,6 +800,9 @@ func quitar_carga(quien: Node3D, efectos: Array, cortada := true) -> void:
 			(e as Node).queue_free()
 	if cortada and is_instance_valid(quien) and quien.get("_hab") != null:
 		quien.set("_hab", [-100.0, 0.2, 1, 0.3])
+		if quien.get("vivo") != null and is_instance_valid(quien.vivo):
+			quien.vivo.cortar_carga()
+			Recetas.RecetasEsfinge.cortar(quien)
 
 
 ## Color de la carga: el del elemento de la habilidad (o el de su efecto de arma).

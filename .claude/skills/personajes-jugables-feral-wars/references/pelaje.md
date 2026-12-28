@@ -57,4 +57,4 @@ El pelo que nace debajo va corto y pegado a la espalda. Largo, le salen puntas p
 
 ## Razas de pelo corto o sin pelo
 
-No hay receta probada todavía (Esfinge, Siamés, Beagle, Rottweiler…). Quien haga la primera, que la escriba aquí con medidas y fotos.
+Sin pelo, la primera fue el Esfinge: pliegues esculpidos, músculo que se lee y rayas de tinta, con el cuerpo en una sola malla. Está en [razas/esfinge.md](razas/esfinge.md), «Razas sin pelo: la receta». Para las de pelo corto (Siamés, Beagle, Rottweiler…) no hay receta probada todavía: quien haga la primera, que la escriba aquí con medidas y fotos.

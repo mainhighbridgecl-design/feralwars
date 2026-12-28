@@ -4,6 +4,9 @@
 // clara es respecto de las demás de su clase: con eso se vuelve a pintar en los colores de cada rareza sin otra malla.
 // Y el pelo, los ojos y las almohadillas traen en UV2 de qué es cada cara (herramientas/maine_coon_tonos.py): así se pintan con lo que el jugador
 // eligió al crear su personaje. Sin elegir nada (pintado = false) queda el color de siempre, tal cual.
+// Las razas que traen sus colores en datos.json (por_clase; empezó con el Esfinge, herramientas/esfinge_juego.py) usan lo mismo para todo: UV.x es la clase de la cara
+// (1 a 4 la ropa · 5 piel · 6 tinta · 7 rosado · 8 ojos · 9 borla de la cola), UV.y qué tan clara es entre las suyas, y UV2.y en qué parte del cuerpo está (la tinta: 1 cara,
+// 2 torso, 3 brazos, 4 piernas, 5 cola; lo rosado: 1 la nariz; los ojos: 8 el izquierdo). UV2.x = 1 en la tinta, que se enciende con la magia.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
@@ -29,6 +32,14 @@ uniform int dibujo = 0;                                     // modelo de las ray
 // 25-28 pecho · 29-32 guantes · 33-36 calcetines
 uniform vec3 paleta[37];
 uniform ivec4 zonas = ivec4(0);                             // pecho, guantes, calcetines y nariz: 1 = usa los suyos; 0 = como el resto del pelaje
+
+uniform bool por_clase = false;
+uniform int cambia = 0;                                     // qué clases se vuelven a pintar, un bit para cada una (el 10, la nariz)
+uniform vec3 tonos_clase[22];                               // de cada clase, el tono del medio y el de los cantos claros
+uniform vec3 iris[6];                                       // luz, medio y borde del derecho y del izquierdo
+uniform int lleva_tinta = 62;                               // en qué partes del cuerpo lleva tinta, un bit para cada una
+uniform vec3 sin_tinta = vec3(0.65, 0.47, 0.44);            // el color de la piel donde no la lleva
+uniform vec3 prende = vec3(0.0);                            // la tinta encendida, del color de la magia
 
 varying float mira_arriba;
 varying vec3 pos_mundo;
@@ -123,8 +134,29 @@ void vertex() {
 void fragment() {
 	float a = COLOR.a;
 	vec3 col = COLOR.rgb;
-	int rol = equipo ? int(UV.x * 8.0 + 0.5) : 0;
-	if (equipo && (rareza != 1 || traje > 0) && rol > 0 && rol != 4) {
+	int rol = equipo && !por_clase ? int(UV.x * 8.0 + 0.5) : 0;
+	float tinta = 0.0;
+	if (por_clase) {
+		int clase = int(UV.x * 8.0 + 0.5);
+		int zona = int(UV2.y * 8.0 + 0.5);
+		float k = UV.y * 2.6;
+		tinta = UV2.x;
+		if (clase == 7 && zona == 1 && (cambia & 1024) != 0) {
+			clase = 10;
+		}
+		if (clase == 6 && zona > 0 && (lleva_tinta & (1 << zona)) == 0) {
+			col = sin_tinta * clamp(k, 0.88, 1.10);
+			tinta = 0.0;
+		} else if (clase == 8 && (cambia & 256) != 0) {
+			col = iris[2 - min(int(k / 1.3 + 0.5), 2) + (zona == 8 ? 3 : 0)];
+			a = 0.42;
+		} else if (clase > 0 && (cambia & (1 << clase)) != 0) {
+			vec3 medio = tonos_clase[clase * 2];
+			vec3 claro = tonos_clase[clase * 2 + 1];
+			col = k < 1.0 ? medio * k : mix(medio, claro, clamp((k - 1.0) / (clase < 5 ? 1.1 : 0.55), 0.0, 1.0));
+		}
+	}
+	if (equipo && !por_clase && (rareza != 1 || traje > 0) && rol > 0 && rol != 4) {
 		vec3 medio;
 		vec3 claro;
 		if (traje > 0) {
@@ -140,7 +172,7 @@ void fragment() {
 		if (rol == 6 && rareza == 0) {
 			a = 0.8;                                        // el filo de hierro no brilla solo
 		}
-	} else if (traje == 1 && equipo && rol == 0 && min(col.g, col.b) > col.r * 1.35) {
+	} else if (traje == 1 && equipo && !por_clase && rol == 0 && min(col.g, col.b) > col.r * 1.35) {
 		col = vec3(col.g * 0.95, col.g * 0.10, col.g * 0.13);      // la mantita turquesa de cuando era gatito, teñida del rojo de su armadura
 	}
 	float rim = pow(1.0 - clamp(dot(normalize(VIEW), normalize(NORMAL)), 0.0, 1.0), 2.5);
@@ -161,6 +193,12 @@ void fragment() {
 	}
 	if (brillo_extra > 0.001 && (rol == 5 || rol == 6)) {
 		EMISSION += col * brillo_extra * (rol == 6 ? 0.55 : 0.30);
+	}
+	if (por_clase) {
+		EMISSION += prende * tinta * fuerza_luz;
+		if (brillo_extra > 0.001 && a < 0.55) {
+			EMISSION += col * brillo_extra * 0.5;
+		}
 	}
 	if (flash_blanco > 0.001) {
 		ALBEDO = mix(ALBEDO, vec3(1.0), flash_blanco * 0.45);
