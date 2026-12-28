@@ -33,13 +33,13 @@ def lamina():
     w3 = (W - 2*M - 2*S)//3; h3 = 960; w4 = (W - 2*M - 3*S)//4; w5 = (W - 2*M - 4*S)//5; h5 = 520; hh = 860
     def tres(L):
         for i, (n, t, x) in enumerate(L): caja(o, I(n), M + i*(w3 + S), y, w3, h3, t, x, tt=34, tx=25)
-    tres((('quieto', 'De frente', 'El mismo de hoy: chocolate con marcas de fuego,\nojos miel, armadura gris con oro y maza cuadrada.'), ('espalda', 'Como lo ves al jugar', 'La melena, la montaña bordada en la capa, la\ncola enroscada y el farol detrás de su puerta.'), ('portazo', 'Cuando pelea', 'Golpe de escudo: mete el hombro y le cierra\nla puerta en la cara al rival.'))); y += h3 + S
+    tres((('quieto', 'De frente', 'El mismo de hoy: chocolate con marcas de fuego,\nojos de botón, armadura gris con oro y maza cuadrada.'), ('espalda', 'Como lo ves al jugar', 'La melena, la montaña bordada en la capa, la cola\nque cae a un lado y el farol detrás de su puerta.'), ('portazo', 'Cuando pelea', 'Golpe de escudo: mete el hombro y le cierra\nla puerta en la cara al rival.'))); y += h3 + S
     for i, (n, t, x) in enumerate((('cara', 'La cara', 'Dos manchas de fuego le hacen de cejas.\nCon ellas dice casi todo.'), ('casco', 'El casco', 'Es la cumbre. La banderita se la clavó el\nprimer cachorro que logró escalarlo.'), ('puerta', 'El escudo', 'La puerta del refugio, con mirilla y una\naldaba que tiene su misma cara.'), ('dentro', 'El escudo por detrás', 'El farol siempre prendido y las marcas\nde cuánto crecían los cachorros.'),
                                    ('collar', 'La hombrera', 'Una cordillera nevada, al lado del\ncollar de lana roja que le tejieron.'), ('capa', 'La capa', 'La frazada del refugio, con su montaña,\nsu sol y la casita bordados.'), ('maza', 'La maza', 'Era el mazo con que tocaba la campana\npara avisar que venía la nieve.'), ('cinto', 'El cinto', 'Tejas del techo cosidas con lana, la\nllave de la casa y un hueso.'))): caja(o, I(n), M + (i % 4)*(w4 + S), y + (i//4)*(w4 + S), w4, w4, t, x, tt=32, tx=23)
     y += 2*(w4 + S); caja(o, I('noche'), M, y, W - 2*M, hh); q = o.crop((0, y, W, y + hh)); titulo(q, (M + 60, 130), 'SU SECRETO', F(100), g=6, sombra=10, ancla='lm'); o.paste(q, (0, y)); d = ImageDraw.Draw(o)
     d.multiline_text((M + 62, y + 214), 'Se cree una montaña, y las montañas\nno se mueven.\n\nUna avalancha se llevó el refugio que\ncuidaba. Solo quedó en pie la puerta, y\nél pasó la noche a oscuras bajo la nieve.\n\nDesde entonces, donde planta su puerta\nhay casa. No le teme a nada…\npero duerme con el farol prendido.', font=mo(36, 650), fill=(246, 249, 255), spacing=12, stroke_width=4, stroke_fill=(14, 20, 46)); y += hh + S
     for i, (n, t) in enumerate((('f_calma', 'Tranquilo'), ('f_contento', 'Contento'), ('f_enojo', 'Enojado'), ('f_ladra', 'Ladrando'), ('f_miedo', 'Con miedo'))): caja(o, I(n), M + i*(w5 + S), y, w5, h5, t, None, tt=30)
-    y += h5 + S; tres((('mirilla', '¿Quién es?', 'Tocaron la aldaba. Él cree que detrás de la\npuerta no se le ve nada.'), ('solo', 'Sin nada puesto', 'Solo su pelo, sin dibujos en el pecho ni en la\npanza. La ropa se le pone y se le saca por partes.'), ('solo_e', 'Sin nada, por detrás', 'La melena hasta los hombros y la cola enroscada,\nchocolate por fuera y color fuego por dentro.'))); y += h3 + S
+    y += h5 + S; tres((('mirilla', '¿Quién es?', 'Tocaron la aldaba. Él cree que detrás de la\npuerta no se le ve nada.'), ('solo', 'Sin nada puesto', 'Solo su pelo, sin dibujos en el pecho ni en la\npanza. La ropa se le pone y se le saca por partes.'), ('solo_e', 'Sin nada, por detrás', 'La melena hasta los hombros y la cola de su raza:\npelo largo que cae a un lado, dorado por debajo.'))); y += h3 + S
     def par(n, L):
         nonlocal y, d
         caja(o, I(n), M, y, W - 2*M, hh); d = ImageDraw.Draw(o)
@@ -57,10 +57,15 @@ def vivo():
         n = len(L); w = (W - 2*M - (n - 1)*S)//n; [caja(o, I(k), M + i*(w + S), y, w, h, t, x, tt=34 if n < 5 else 28, tx=25 if n < 4 else 22) for i, (k, t, x) in enumerate(L)]; y += h + S
     y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_7_Vivo.jpg', quality=90); print(o.size)
 def ojos():
-    """Los ojos de botón: la cara grande y seis cosas que siente."""
-    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 6000), NOCHE); I = lambda n: Image.open(D + 'v_' + n + '.png'); y = M; titulo(o, (W//2, y + 70), 'OJOS DE BOTÓN', F(112), g=7, sombra=10); ImageDraw.Draw(o).text((W//2, y + 168), 'Negros, redondos y brillantes, como los del Golden Retriever. Lo que siente lo dicen el párpado, la ceja y el brillo', font=mo(36, 600), fill=TX, anchor='mm'); y += 224
-    for h, L in ((1000, (('o_cara', 'De frente', None), ('o_medio', 'Serio, como siempre', None))), (640, (('o_risa', 'Contento', None), ('o_enojo', 'Enojado', None), ('o_susto', 'Asustado', None))), (640, (('o_triste', 'Triste', None), ('o_carino', 'Con cariño', None), ('o_dormido', 'Dormido', None)))):
-        n = len(L); w = (W - 2*M - (n - 1)*S)//n; [caja(o, I(k), M + i*(w + S), y, w, h, t, x, tt=42 if n < 3 else 36, tx=25) for i, (k, t, x) in enumerate(L)]; y += h + S
+    """Los ojos de botón: la cara grande, los cinco para elegir, la pantalla donde se eligen y seis cosas que siente."""
+    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 7000), NOCHE); I = lambda n: Image.open(D + 'v_' + n + '.png'); y = M; titulo(o, (W//2, y + 70), 'OJOS DE BOTÓN', F(112), g=7, sombra=10); ImageDraw.Draw(o).text((W//2, y + 168), 'Los mismos cinco del Golden Retriever: trae puestos los grandes, y cada jugador elige al personalizar', font=mo(36, 600), fill=TX, anchor='mm'); y += 224
+    def fila(h, L, tt):
+        nonlocal y
+        n = len(L); w = (W - 2*M - (n - 1)*S)//n; [caja(o, I(k), M + i*(w + S), y, w, h, t, None, tt=tt) for i, (k, t) in enumerate(L)]; y += h + S
+    fila(1000, (('o_cara', 'De frente'), ('o_medio', 'Serio, como siempre')), 42)
+    fila(500, (('o_0', 'Grande'), ('o_1', 'Botón clásico'), ('o_2', 'Chiquito'), ('o_3', 'Ovalado'), ('o_4', 'Brillo de sol')), 34)
+    if os.path.exists(D + 'pantalla_ojos.png'): q = Image.open(D + 'pantalla_ojos.png'); h = round((W - 2*M)*q.height/q.width); caja(o, q, M, y, W - 2*M, h); y += h + S
+    fila(640, (('o_risa', 'Contento'), ('o_enojo', 'Enojado'), ('o_susto', 'Asustado')), 36); fila(640, (('o_triste', 'Triste'), ('o_carino', 'Con cariño'), ('o_dormido', 'Dormido')), 36)
     y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_8_Ojos.jpg', quality=91); print(o.size)
 def desnudo():
     """Sin armadura: al lado del Maine Coon, por los cuatro lados y en dos poses."""
@@ -76,8 +81,8 @@ def detalles():
     """De cerca, seis cosas suyas."""
     W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 4000), NOCHE); I = lambda n: Image.open(D + n + '.png'); y = M; w = (W - 2*M - 2*S)//3
     titulo(o, (W//2, y + 74), 'LOS DETALLES, DE CERCA', F(112), g=7, sombra=10); y += 172
-    for i, (n, t, x) in enumerate((('x_cara', 'La cara', 'Ojos miel más grandes, cejas de fuego,\nbarbita y un lunar en cada mejilla.'), ('x_oreja', 'La oreja con muesca', 'Dice que se la mordió un oso.\nSe la apretó con su propia puerta.'), ('x_blanco', 'El mechón blanco', 'Le quedó de la noche de la avalancha.\nVa de la frente hasta la nuca.'),
-                                   ('x_mano', 'Las manos', 'Guantes color fuego y almohadillas\ngordas, para sujetar bien la puerta.'), ('x_pata', 'Las patas', 'Anchas para la nieve, con una raya negra\nen cada dedo, como los de verdad.'), ('x_cola', 'La cola', 'Enroscada sobre la cadera: chocolate\npor fuera y color fuego por dentro.'))): caja(o, I(n), M + (i % 3)*(w + S), y + (i//3)*(w + S), w, w, t, x, tt=40, tx=29)
+    for i, (n, t, x) in enumerate((('x_cara', 'La cara', 'Ojos de botón, cejas de fuego, barbita\ny un lunar en cada mejilla.'), ('x_oreja', 'La oreja con muesca', 'Dice que se la mordió un oso.\nSe la apretó con su propia puerta.'), ('x_blanco', 'El mechón blanco', 'Le quedó de la noche de la avalancha.\nVa de la frente hasta la nuca.'),
+                                   ('x_mano', 'Las manos', 'Guantes color fuego y almohadillas\ngordas, para sujetar bien la puerta.'), ('x_pata', 'Las patas', 'Anchas para la nieve, con una raya negra\nen cada dedo, como los de verdad.'), ('x_cola', 'La cola', 'Da una vuelta floja sobre el lomo y cae\npara un lado, dorada por debajo.'))): caja(o, I(n), M + (i % 3)*(w + S), y + (i//3)*(w + S), w, w, t, x, tt=40, tx=29)
     y += 2*w + S + M; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_5_Detalles.jpg', quality=91); print(o.size)
 def cola():
     """La cola de la raza, y por dónde sale de la capa."""
@@ -91,4 +96,4 @@ if len(sys.argv) < 3 or 'desnudo' in sys.argv: desnudo()
 if len(sys.argv) < 3 or 'detalles' in sys.argv: detalles()
 if len(sys.argv) < 3 or 'cola' in sys.argv: cola()
 if len(sys.argv) < 3 or 'vivo' in sys.argv: vivo()
-if 'ojos' in sys.argv: ojos()                                  # las fotos: vivo.py horno.pkl 1 o_cara o_medio o_risa o_enojo o_susto o_triste o_carino o_dormido
+if 'ojos' in sys.argv: ojos()                                  # las fotos: vivo.py horno.pkl 1 o_cara o_medio o_0 o_1 o_2 o_3 o_4 o_risa o_enojo o_susto o_triste o_carino o_dormido; la pantalla, PANTALLA=…/S/pantalla_ojos.png con pruebas/mastin_tibetano.tscn

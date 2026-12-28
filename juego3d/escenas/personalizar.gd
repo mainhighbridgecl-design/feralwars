@@ -29,6 +29,8 @@ const PESTANAS := [
 	["marca", "Marcas", "Cicatrices y oreja mordida", "foto", 2, 2, "marcas"],
 	["melena", "Melena", "Melena", "foto", 2, 2, "melena"],
 ]
+## Las razas que eligen la forma de los ojos y no el color (los perros: cinco pares de botón) muestran su propia cara con cada par.
+const OJOS_DE_BOTON := ["ojo", "Ojos", "Forma de los ojos", "foto", 3, 2, "ojos"]
 ## Dónde se para la cámara: a qué altura mira, a qué distancia, y hacia dónde queda el gato (radianes; null = da la vuelta).
 const CAMARA := {"cuerpo": [1.03, 6.35, null], "cara": [1.68, 3.0, -0.18], "nariz": [1.52, 3.7, 0.0], "marcas": [1.72, 3.0, 0.62], "melena": [1.45, 4.5, null]}
 ## Las fotos chicas de cada opción: [hacia dónde mira el gato, qué encuadra (centro x, centro y, alto; en bloques)]. Con dos, van lado a lado.
@@ -37,6 +39,7 @@ const TOMAS := {
 	"claro": [[0.30, Vector3(0.02, 0.94, 2.10)]],
 	"marca": [[0.72, Vector3(-0.21, 1.70, 0.46)], [0.72, Vector3(0.05, 1.41, 0.46)]],
 	"melena": [[-0.30, Vector3(0.0, 1.28, 1.36)], [2.95, Vector3(0.0, 1.28, 1.36)]],
+	"ojo": [[-0.16, Vector3(0.0, 1.5, 0.8)]],     # cada raza los tiene a su altura: el encuadre sale de sus huesos (_encuadrar_ojos)
 }
 const TAM := Vector2(1640, 940)
 const ESCENARIO := Rect2(36, 104, 748, 796)
@@ -70,8 +73,10 @@ var _cam: Camera3D
 var _giro := 0.5
 var _suelto := 99.0                              # segundos desde que dejaron de girarlo con el dedo
 var _agarrado := false
+var _toco := false                               # ya eligió algo
 var _reloj := 0.0
 var _mira := 1.03
+var _ojos := [Vector3(0.0, 1.68, 0.0), 0.2]       # dónde tiene los ojos y cuánto los separa
 var _lejos := 7.2
 var _mundo_mini: World3D
 var _pivote_mini: Node3D
@@ -92,6 +97,8 @@ func abrir(donde: Node, r: String, s: String, c: Dictionary) -> void:
 	_al_abrir = tonos.duplicate()
 	_hay = Razas.Vivo.tonos(raza, sexo)
 	_p = PESTANAS.filter(func(q: Array) -> bool: return (_hay.get(q[0], []) as Array).size() > 1)
+	if (_hay.get("ojo", []) as Array).size() > 1 and (_hay["ojo"][0] as Dictionary).has("v"):
+		_p = _p.map(func(q: Array) -> Array: return OJOS_DE_BOTON if q[0] == "ojo" else q)
 	donde.add_child(self)
 
 
@@ -199,6 +206,7 @@ func _armar_escenario(placa: Control) -> void:
 	vp.add_child(_pivote)
 	_pivote.add_child(_tarima())
 	vivo = _gato(_pivote)
+	_ojos = vivo.los_ojos()
 	var pista := _etiqueta("Arrástralo para girarlo", 23)
 	pista.label_settings.font_color = Color(1, 0.95, 0.85, 0.6)
 	pista.position = Vector2(54, 88)
@@ -277,7 +285,7 @@ func _girar(e: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_reloj += delta
 	_suelto += 0.0 if _agarrado else delta
-	var fijo = CAMARA[_p[_pestana][6]][2]
+	var fijo = _camara()[2]
 	if _suelto > (2.5 if fijo == null else 1.4):
 		if fijo == null:
 			_giro += delta * 0.42
@@ -286,8 +294,15 @@ func _process(delta: float) -> void:
 	_mover_camara(1.0 - exp(-6.0 * delta))
 
 
+## Con los de botón, la cabeza entera con su melena: a la altura y a la distancia que pida cada raza. Si es lo primero que se ve, saluda de cuerpo entero y después se acerca.
+func _camara() -> Array:
+	if _p[_pestana][6] != "ojos":
+		return CAMARA[_p[_pestana][6]]
+	return [_ojos[0].y - 0.45 * float(_ojos[1]), 15.0 * float(_ojos[1]), -0.18] if _reloj > 2.9 or _toco else [CAMARA["cuerpo"][0], CAMARA["cuerpo"][1], -0.18]
+
+
 func _mover_camara(k: float) -> void:
-	var c: Array = CAMARA[_p[_pestana][6]]
+	var c := _camara()
 	_mira = lerpf(_mira, c[0], k)
 	_lejos = lerpf(_lejos, c[1], k)
 	_pivote.rotation.y = _giro
@@ -299,7 +314,7 @@ func _mover_camara(k: float) -> void:
 
 func _armar_derecha(placa: Control) -> void:
 	var cols := 4
-	var filas := ceili(_p.size() / float(cols))
+	var filas := maxi(2, ceili(_p.size() / float(cols)))
 	var tam := Vector2((DERECHA.size.x - (cols - 1) * PASO) / cols, (150.0 - (filas - 1) * 10.0) / filas)
 	for i in _p.size():
 		var b := Pestana.new()
@@ -389,6 +404,7 @@ func elegir(rasgo: String, n: int) -> void:
 	if tonos[i] == n or _esperando:
 		return
 	tonos[i] = n
+	_toco = true
 	_pintar(true)
 	if rasgo == "nariz":                                  # que muestre las almohadillas
 		vivo.emocion("Saludo")
@@ -418,6 +434,8 @@ func _al_azar() -> void:
 
 ## Rayas que casi no se distinguen del pelaje: al azar no salen (a mano, el que quiera).
 func _se_pierde() -> bool:
+	if not _hay.has("pelaje"):
+		return false
 	var a := _color(opcion("pelaje")["muestra"])
 	var b := _color(opcion("raya")["muestra"])
 	return absf(a.get_luminance() - b.get_luminance()) + 0.6 * absf(a.h - b.h) < 0.16
@@ -508,10 +526,11 @@ func _poner_al_dia() -> void:
 	_que.text = q[2]
 	_cual.text = str(opcion(rasgo).get("n", ""))
 	var liso: bool = str(opcion("dibujo").get("n", "")) == "Liso"
-	var pelo: Array = _colores(opcion("pelaje")["c"], 1, 3)
-	var raya: Array = _colores(opcion("raya")["c"], 0, 3)
-	var ojo: Array = _colores(opcion("ojo")["c"], 0, 6, 1.0)
-	var piel: Array = opcion("pelaje")["c"].slice(10, 13)
+	var con_colores := _hay.has("pelaje")                 # el mastín, por ahora, solo elige los ojos
+	var pelo: Array = _colores(opcion("pelaje")["c"], 1, 3) if con_colores else []
+	var raya: Array = _colores(opcion("raya")["c"], 0, 3) if con_colores else []
+	var ojo: Array = _colores(opcion("ojo")["c"], 0, 6, 1.0) if opcion("ojo").has("c") else []
+	var piel: Array = opcion("pelaje")["c"].slice(10, 13) if con_colores else []
 	for k in _grilla.get_child_count():
 		var m: Muestra = _grilla.get_child(k)
 		m.elegida = k == n
@@ -524,7 +543,8 @@ func _poner_al_dia() -> void:
 				m.b = _colores(lista[k]["c"], 0, 3)
 				m.anillos = true
 			"ojo":
-				m.a = _colores(lista[k]["c"], 0, 6, 1.0)
+				if not ojo.is_empty():
+					m.a = _colores(lista[k]["c"], 0, 6, 1.0)
 			"nariz":
 				m.a = _colores(lista[k].get("c", piel), 0, 3)
 		m.queue_redraw()
@@ -533,8 +553,10 @@ func _poner_al_dia() -> void:
 		p.pelo = pelo
 		p.raya = pelo if liso and p.rasgo != "raya" else raya
 		p.ojo = ojo
-		p.nariz = _colores(opcion("nariz").get("c", piel) if _hay.has("nariz") else piel, 0, 3)
-		p.claro = _colores(opcion("pelaje")["c"], 6, 3)
+		p.boton = opcion("ojo").get("dib", {})
+		if con_colores:
+			p.nariz = _colores(opcion("nariz").get("c", piel) if _hay.has("nariz") else piel, 0, 3)
+			p.claro = _colores(opcion("pelaje")["c"], 6, 3)
 		p.activa = i == _pestana
 		p.vestir(self)
 	_nota.text = "Con el modelo Liso no se ven las rayas: elige otro en «Modelo»." if rasgo == "raya" and liso else ""
@@ -589,6 +611,17 @@ func _armar_fotos(rasgo: String, cuantas: int, celda: Vector2) -> void:
 		_pivote_mini = Node3D.new()
 		lista[0][0].add_child(_pivote_mini)
 		_mini = _gato(_pivote_mini)
+	if rasgo == "ojo":
+		_encuadrar_ojos(lista)
+
+
+## La cara entera, con los ojos al medio: sirve para cualquier perro, porque sale de dónde los tiene.
+func _encuadrar_ojos(lista: Array) -> void:
+	var o: Array = _mini.los_ojos()
+	for f: Array in lista:
+		var cam := (f[0] as SubViewport).get_child(0) as Camera3D
+		cam.size = float(o[1]) * 2.35
+		cam.position = Vector3(0.0, (o[0] as Vector3).y - float(o[1]) * 0.22, 8.0)
 
 
 ## Saca las fotos de a una por cuadro. Si mientras tanto cambian otra cosa, empieza de nuevo.
@@ -834,6 +867,33 @@ class Muestra extends Button:
 				pone.call([raiz, punta, o + qq * w - dd * 0.02], zona * 7 + osc * 2 + (0 if luz else 1))
 		return [puntos, cual]
 
+	## Dos ojos de botón: negros, con sus brillos, sobre un borde canela que los despega del fondo. d: «dib» de su opción en datos.json, en grados del ojo (30 = r).
+	static func botones(q: CanvasItem, c: Vector2, r: float, d: Dictionary) -> void:
+		if d.is_empty():
+			return
+		var k := r / 30.0
+		for lado in [-1, 1]:
+			var o := c + Vector2(lado * r * 1.22, 0)
+			var forma := func(mas: float) -> PackedVector2Array:
+				var p := PackedVector2Array()
+				for i in 24:
+					var y := sin(TAU * i / 24.0)
+					p.append(o + Vector2(cos(TAU * i / 24.0) * (float(d["hw"]) * k + mas), -y * (float(d["u"] if y > 0.0 else d["d"]) * k + mas)))
+				return p
+			q.draw_colored_polygon(forma.call(r * 0.16), Color(0.86, 0.58, 0.30))
+			q.draw_colored_polygon(forma.call(0.0), Color(0.075, 0.045, 0.035))
+			if str(d["fondo"]) != "":
+				q.draw_colored_polygon(_ovalo(o + Vector2(0, 14.0 * k), Vector2(15.0, 9.0) * k), Color(str(d["fondo"])))
+			for l: Array in d["luces"]:
+				var p := o + Vector2(l[0], -l[1]) * k
+				if int(l[5]) == 1:                            # el brillo de sol: ocho puntas, unas largas y otras cortas
+					var s := PackedVector2Array()
+					for i in 16:
+						s.append(p + Vector2(cos(TAU * i / 16.0), sin(TAU * i / 16.0)) * float(l[2]) * k * (0.40 if i % 2 else (0.62 if i % 4 == 2 else 1.0)))
+					q.draw_colored_polygon(s, Color.WHITE)
+				else:
+					q.draw_colored_polygon(_ovalo(p, Vector2(l[3], l[4]) * float(l[2]) * k, 0.0, 12), Color.WHITE)
+
 	## Los dos ojos del gato, cada uno con sus tres tonos (en los de dos colores, el que se ve a la derecha es el de su izquierda).
 	static func ojos(q: CanvasItem, c: Vector2, r: float, t: Array) -> void:
 		if t.size() < 6:
@@ -862,6 +922,7 @@ class Pestana extends Button:
 	var pelo := []
 	var raya := []
 	var ojo := []
+	var boton := {}
 	var nariz := []
 	var claro := []
 	var activa := false
@@ -883,7 +944,10 @@ class Pestana extends Button:
 		var tinta := Color(0.24, 0.12, 0.04) if activa else DORADO
 		match rasgo:
 			"ojo":
-				Muestra.ojos(self, c + Vector2(4, 0), 15.0, ojo)
+				if ojo.is_empty():
+					Muestra.botones(self, c + Vector2(4, 0), 15.0, boton)
+				else:
+					Muestra.ojos(self, c + Vector2(4, 0), 15.0, ojo)
 			"dibujo":                                     # tres rayas en punta
 				for i in 3:
 					var y := c.y - 14 + i * 14

@@ -74,7 +74,9 @@ def gruñido(m):
 
 def ojo_vivo(m, sg):
     """El ojo del boceto con lo que hace falta para actuar: el iris se mueve con la mirada, la pupila es un disco aparte (se achica del susto, se agranda de noche), y dos párpados."""
-    if MC.ESTILO != 'miel': import mastin_tibetano_ojos as OJ; return OJ.ojo(m, sg, True)
+    if MC.ESTILO != 'miel':
+        import mastin_tibetano_ojos as OJ                                                                              # los cinco de botón, cada uno en su ranura: se elige uno al personalizar
+        with reusa(m): return [viste(m, f'var_ojos_{k}', OJ.ojo, m, sg, True, n) for k, n in enumerate(OJ.ORDEN)]
     l = 'D' if sg > 0 else 'I'; p, _ = en_cara(m, sg*25, 9, ('Cabeza',)); n = uni(V(sg*.30, .02, 1)); R = .154; c = p + n*.012 - n*(R - .034); s = uni(np.cross(Y, n)); u = np.cross(n, s); EJE_OJO[l] = (c, n, s, u, R); di = lambda x, y: s*math.sin(math.radians(x))*math.cos(math.radians(y)) + n*math.cos(math.radians(x))*math.cos(math.radians(y)) + u*math.sin(math.radians(y))
     def tapa(ang, r, col, mat, off=(0, 0), ex=1.0, ey=1.0, n_=20, anillos=(1, .66, .30), jit=.01, corte=None):
         def q(f):
@@ -346,7 +348,7 @@ def construir(con_clips=True, escala=ESCALA, solo=None, luz_=90):
         q['pivote'] = q['pivote']*escala
         for f in q['caras']: f[0] = f[0]*escala
     m.escala = escala; return m
-def desviste(m, puesto): return GV.desviste(m, puesto, ())
+def desviste(m, puesto, ojos=0): return GV.desviste(m, puesto, (f'var_ojos_{ojos}',))
 
 if __name__ == '__main__':
     import mastin_tibetano_vivo as G

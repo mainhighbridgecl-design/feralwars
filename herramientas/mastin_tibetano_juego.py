@@ -10,16 +10,18 @@ Las mismas mallas y los mismos nombres que el Maine Coon (ver maine_coon_juego.p
 import colorsys, json, os, sys, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import al_juego as A, mastin_tibetano_vivo as G
+import al_juego as A, mastin_tibetano_vivo as G, mastin_tibetano_ojos as OJ
 import maine_coon_juego as EL
 from maine_coon_juego import ROL, LUZ, color_final as _color
 from aligerar import caras_vistas
 
 MC = G.MC; SAL = os.path.join(A.RAIZ, 'arte3d', 'vivos', 'perro_mastin_tibetano', 'modelo.glb')
 # ranura -> triángulos de cada malla (cerca, media, lejos): vestido suma lo mismo que el Maine Coon; con tanto pelo, acá la mitad se va en la melena, que cambia con la armadura
-CUENTA = {'': (14800, 6300, 1700), 'armadura': (10600, 4400, 1050), 'pantalones': (3500, 1350, 340), 'zapatos': (1650, 620, 60), 'casco': (1900, 780, 240), 'arma': (3500, 1300, 340),
+OJOS = tuple(f'var_ojos_{k}' for k in range(len(OJ.ORDEN)))              # cada par de ojos es una malla: el juego muestra la que eligió
+CUENTA = {'': (13500, 5600, 1700), **{o: (1700, 760, 0) for o in OJOS}, 'armadura': (10600, 4400, 1050), 'pantalones': (3500, 1350, 340), 'zapatos': (1650, 620, 60), 'casco': (1900, 780, 240), 'arma': (3500, 1300, 340),
           'sin_armadura': (12600, 5300, 1500), 'sin_pantalones': (3000, 1250, 340), 'sin_zapatos': (2900, 1050, 90), 'sin_casco': (1900, 780, 220),
           'armadura_epico': (288, 144, 72), 'casco_epico': (288, 144, 60), 'arma_epico': (360, 170, 80), 'armadura_legendario': (2700, 1050, 340), 'casco_legendario': (780, 360, 150), 'zapatos_legendario': (300, 130, 60)}
+PESO_OJOS = {n + l: w for n, w in (('Pupila', 7.0), ('PupilaG', 4.5), ('Ojo', 3.2), ('Parpado', 2.0), ('ParpadoB', 1.4), ('Feliz', 1.5), ('Sueno', 1.5)) for l in 'DI'}      # los brillos son diminutos: con el peso de lo demás quedaban de tres puntas
 SUYO = ('Bandera', 'Bolsa', 'HuesoB', 'Llave', 'Farol')                                                                 # no se repinta con la rareza
 
 def color_final(m, c, mt):
@@ -79,13 +81,14 @@ def a_la_vista(m, guarda, fxs, cache, fresco):
     """Qué caras se ven alguna vez: vestido por un lado, sin nada por el otro, y con la ropa pero sin las manos ocupadas."""
     if os.path.exists(cache) and os.path.getmtime(cache) > fresco: return np.load(cache, allow_pickle=True).item()
     ve = {n: [False]*len(guarda[n]) for n in m.orden}
-    for va in (lambda s: s == '' or s in G.RANURAS, lambda s: s == '' or s.startswith('sin_')):
+    for va in (lambda s: s in ('', 'var_ojos_0') or s in G.RANURAS, lambda s: s in ('', 'var_ojos_0') or s.startswith('sin_')):
         I_ = {n: [k for k, f in enumerate(guarda[n]) if va(G.ranura_de(f[3]))] for n in m.orden}
         for n in m.orden: m.piezas[n]['caras'] = [guarda[n][k] for k in I_[n]]
         v = caras_vistas(m, fuera=fxs, cada=1.1, n_lados=20)
         for n in m.orden:
             for k, x in zip(I_[n], v[n]): ve[n][k] = ve[n][k] or bool(x)
     for n in m.orden: m.piezas[n]['caras'] = guarda[n]
+    for n in m.orden: ve[n] = [v or G.ranura_de(f[3]).startswith('var_ojos_') for v, f in zip(ve[n], guarda[n])]         # los otros ojos están en el mismo lugar que los de siempre: enteros
     np.save(cache, ve, allow_pickle=True); return ve
 
 def ojos_lejos(m, ix, EJES):
@@ -140,8 +143,9 @@ def main():
     print('claridad media de cada rol', {k: round(med[r], 3) for k, r in ROL.items() if r in med}); PL = pesos(); GR = pelo_grueso(); mallas = []; cu = {}; e = ejes(m)
     for nivel in range(3):
         for s, cuenta in CUENTA.items():
+            if not cuenta[nivel]: continue
             P, N, C, J, R, I = (np.array(x) for x in B[s]); I = I.astype(np.uint32); P, N = P.astype(np.float32), N.astype(np.float32); c8 = np.round(C*255).astype(np.uint8); al0 = c8[:, 3].copy(); c8[:, 3] = al0 - R*4                                                      # el rol, metido en el alfa (de a 4 no se confunde con otro material)
-            cod = {(int(a) - int(r)*4): (int(a), int(r)) for a, r in zip(al0, R)}; pe = {ix[n]: w for n, w in PL[nivel].items() if n in ix}
+            cod = {(int(a) - int(r)*4): (int(a), int(r)) for a, r in zip(al0, R)}; pe = {ix[n]: w for n, w in {**PL[nivel], **(PESO_OJOS if s in OJOS else {})}.items() if n in ix}
             hechos = []
             if nivel == 2:
                 for n in BULTOS:
@@ -160,7 +164,7 @@ def main():
             uv = np.zeros((len(p), 2), np.float32); cerca = lambda a: cod.get(int(a), (min(cod, key=lambda q: abs(q - int(a))), 0)); al, ro = (np.array(q) for q in zip(*(cerca(a) for a in co[:, 3]))); co = co.copy(); co[:, 3] = al; lum = co[:, :3]/255.0 @ LUZ
             for r in med: k = ro == r; uv[k, 0] = r/8; uv[k, 1] = np.clip(lum[k]/med[r]/2.6, 0, 1)
             mallas.append((f"{s or 'cuerpo'}_{nivel}", p, nr, co, jo, ind, *((uv,) if s in G.RANURAS else ()))); cu.setdefault(s or 'cuerpo', []).append(len(ind))
-    print(cu); print('vestido:', [sum(cu[s or 'cuerpo'][k] for s in ('', *G.RANURAS)) for k in range(3)], ' sin nada:', [sum(cu[s or 'cuerpo'][k] for s in ('', 'sin_armadura', 'sin_pantalones', 'sin_zapatos', 'sin_casco')) for k in range(3)])
+    print(cu); print('vestido:', [sum(cu[s or 'cuerpo'][k] for s in ('', 'var_ojos_0', *G.RANURAS) if k < len(cu[s or 'cuerpo'])) for k in range(3)], ' sin nada:', [sum(cu[s or 'cuerpo'][k] for s in ('', 'var_ojos_0', 'sin_armadura', 'sin_pantalones', 'sin_zapatos', 'sin_casco') if k < len(cu[s or 'cuerpo'])) for k in range(3)])
     # los efectos
     D = [[], [], [], []]; I = []
     for n in orden:
@@ -174,6 +178,7 @@ def main():
     m.clips = [(n + '_x2', T*2, (lambda t, p=p: p(t/2)), 30) if f == 60 else (n, T, p, f) for n, T, p, f in m.clips]
     _, a_, f_, _ = G._ejes_arma(); vec = lambda v: [round(float(x), 5) for x in v]; esc = m.escala
     D_ = dict(escala=esc, hoja=dict(eje=vec(a_), filo=vec(f_), desde=.23*esc, punta=.86*esc), ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()},
+              tonos=dict(ojo=[OJ.para_elegir(n, o) for o, n in zip(OJOS, OJ.ORDEN)]),                                    # lo que se elige al personalizar, en el orden de Vivo.RASGOS
               apoya=apoyos(), clips={n.replace('_loop', '').replace('_x2', ''): dict(t=round(T/(2 if n.endswith('_x2') else 1), 4), x2=n.endswith('_x2'), bucle='_loop' in n) for n, T, _, _ in m.clips})
     os.makedirs(os.path.dirname(SAL), exist_ok=True); json.dump(D_, open(os.path.join(os.path.dirname(SAL), 'datos.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     suelto = ('Cola', 'Pluma', 'Manta', 'Gola', 'Gorja', 'Nuca', 'Aro', 'Lomo', 'Bandera', 'Copete', 'Bolsa', 'HuesoB', 'Llave', 'Borla', 'Farol', 'Argolla', 'Faldon', 'OrejaP', 'Lengua2'); r = m.escribir_juego(SAL, fuera=fuera, fps=None, bajo=0, sueltas=fx, mallas=mallas, ralear=A.fino(m, fxs, suelto)); print(r['huesos'], 'huesos', r['clips'], 'animaciones', r['kb'], 'KB', '%.0f s' % (time.time() - t0))

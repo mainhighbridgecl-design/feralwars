@@ -31,5 +31,5 @@ El Maine Coon mide 2,3 bloques y es el más grande **de los gatos**: ningún gat
 - **El pelo.** Esfinge, Siamés, Beagle y Rottweiler no tienen melena que los vista: la forma del cuerpo y las manchas tienen que alcanzar solas.
 - **La cola y las orejas** de cada raza dicen más que cualquier adorno. Empezar por la silueta.
 - **La gracia.** Quién es, su secreto y qué hace cuando nadie lo mira: es propio de cada una y no se copia del Maine Coon.
-- **Los ojos de los perros son de botón:** los pidió para el Golden Retriever y después para el Mastín tibetano (28-dic-2026). Ver [mastin-tibetano.md](mastin-tibetano.md).
+- **Los ojos de los perros son de botón:** los pidió para el Golden Retriever y después para el Mastín tibetano (28-dic-2026). Son cinco para elegir, iguales y en el mismo orden para todos: ver [personalizar.md](../personalizar.md).
 - El arreglo de `personaje_vivo.gd` ya está pagado: ver «Sumar otra raza» en [../al-juego.md](../al-juego.md).

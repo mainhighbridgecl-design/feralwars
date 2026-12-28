@@ -9,6 +9,7 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 | Rasgo | Qué cambia | Cómo |
 |---|---|---|
 | `pelaje`, `raya`, `ojo` | color del pelo, de las rayas y de los ojos (también uno de cada color) | sombreador |
+| `ojo`, en los perros | la forma: cinco pares de botón, sin color | mallas aparte |
 | `dibujo` | modelo de las rayas | sombreador |
 | `claro` | pecho, guantes y calcetines | sombreador |
 | `nariz` | nariz y almohadillas | sombreador |
@@ -48,12 +49,24 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 - Mirarlas con todas las rarezas de armadura, en las tres mallas, corriendo, sentado y tendido.
 - Lucen contra un pecho claro o con rayas blancas sobre pelo oscuro.
 
+### Los ojos de botón de los perros
+
+Son cinco, los mismos para todos los perros y siempre en este orden, porque el servidor guarda el número: 0 grande (el que trae), 1 clásico, 2 chiquito, 3 ovalado, 4 brillo de sol. Los pidieron para el Golden Retriever y ya se eligen en el mastín (28-dic-2026). Para otro perro:
+
+- **Un solo globo para los cinco.** Comparten esqueleto, así que el centro del ojo, sus ejes y el radio son los mismos; cada par cambia solo lo que va encima, en grados: medio ancho, cuánto abre arriba y abajo, y los brillos. `GLOBO` y `BOTON` de `mastin_tibetano_ojos.py`. Si en el boceto cada uno tenía su lugar y su radio, hay que pasarlos a grados del globo del grande.
+- **Cada par en su ranura** (`var_ojos_0` a `var_ojos_4`), con todo lo que depende de su medida: botón, brillos, los dos párpados, los ojos cerrados de risa y de sueño, y la bolsita de abajo.
+- **Lo animado está hecho para el grande.** En `datos.json` cada opción trae `p`, cuánto baja el párpado al lado del grande, y `m`, cuánto se corre el brillo al mirar. El juego los aplica encima de cualquier animación (`_acortar` en `personaje_vivo.gd`) y no hay que hornear nada de nuevo.
+- `dib` dice cómo se dibuja en chiquito en la pestaña. Todo eso lo escribe `para_elegir()`.
+- Los brillos son diminutos: al aligerar la malla quedaban de tres puntas. Llevan su propio peso (`PESO_OJOS` en `mastin_tibetano_juego.py`).
+- Mirar los cinco con risa, enojo y dormido: ahí se nota si el párpado de uno chico no llega o se pasa.
+
 ## La pantalla
 
 `juego3d/escenas/personalizar.gd` es una sola para crear el personaje y para la peluquería (`precio` mayor que 0). Es igual en celular y en PC.
 
 - El gato vivo en 3D al medio, ocho pestañas en dos filas y las opciones como fotos del propio gato con lo que ya lleva elegido.
 - La cámara se acerca a lo que se está cambiando. En nariz saluda, para mostrar la palma.
+- Con ojos de botón las opciones son fotos de su propia cara, y ni la cámara ni las fotos llevan medidas a mano: salen de dónde tiene los ojos (`los_ojos()`), sirve para cualquier perro.
 - La peluquería muestra «Cambiar · 50 de oro» y «Como estaba». Mientras el servidor contesta no se puede cambiar nada ni pagar de nuevo.
 
 ## La peluquería
@@ -68,10 +81,10 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 
 1. Escribir su bloque `tonos` en su `datos.json`. Con eso la pantalla se los ofrece sola; sin eso, `Vivo.tonos()` da `{}` y Rulo dice que todavía no la sabe peinar.
 2. Copiar `maine_coon_tonos.py`: las paletas sirven, pero los modelos de rayas dependen de las medidas del cuerpo.
-3. Darles a los mismos números el mismo sentido (0 el de siempre) y conservar el orden de `RASGOS`. Si un rasgo no le corresponde, dejarle una sola opción (sin probar).
+3. Darles a los mismos números el mismo sentido (0 el de siempre) y conservar el orden de `RASGOS`. Si un rasgo no le corresponde, no ponerlo: su pestaña no sale. El mastín trae solo `ojo`, sin colores de pelo, y la pantalla funciona igual.
 4. Correr `pruebas/personalizar.tscn` y `pruebas/peluqueria.tscn`.
 
 ## Falta
 
 - Verlo en un celular y con el servidor de verdad.
-- La hembra, las otras razas y una peluquería en la ciudad de los perros.
+- La hembra, las otras razas y una peluquería en la ciudad de los perros: por ahora un perro solo elige al crearlo.

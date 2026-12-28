@@ -69,7 +69,7 @@ class Bulto:
 
 def puesta(ropa):
     """Qué ranuras se ven con esa ropa (superior, epico, legendario, '' = nada puesto)."""
-    R = ('armadura', 'pantalones', 'zapatos', 'casco', 'arma'); return {''} | (set(R) | {f'{r}_{ropa}' for r in R} if ropa else {'sin_' + r for r in R} | {'arma'})
+    R = ('armadura', 'pantalones', 'zapatos', 'casco', 'arma'); return {'', 'var_ojos_0'} | (set(R) | {f'{r}_{ropa}' for r in R} if ropa else {'sin_' + r for r in R} | {'arma'})          # var_ojos_0: los ojos con que nacen los perros
 
 def muestras(caras, pv, paso=.016):
     """Puntos repartidos por la superficie de una pieza, en su marco."""

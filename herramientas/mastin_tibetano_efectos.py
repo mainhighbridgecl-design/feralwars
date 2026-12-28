@@ -104,7 +104,7 @@ def monte(m, cuenta=1500):
         P, N, C, J, I = [], [], [], [], []; NN = [n for n in NN if n in q.piezas]
         for j, n in enumerate(NN):
             for p, nor, c, mt in q.piezas[n]['caras']:
-                if G.ranura_de(mt) not in ('', 'sin_casco') or (n == 'Cabeza' and mt.startswith('Piel') and nor[1] < 0): continue
+                if G.ranura_de(mt) not in ('', 'sin_casco', 'var_ojos_0') or (n == 'Cabeza' and mt.startswith('Piel') and nor[1] < 0): continue
                 b = len(P)
                 for x in p: P.append(np.asarray(x, float)); N.append(nor); C.append((128, 128, 128, 255)); J.append(j)
                 for a in range(1, len(p) - 1): I.append((b, b + a, b + a + 1))

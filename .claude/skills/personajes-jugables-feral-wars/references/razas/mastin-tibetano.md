@@ -22,7 +22,7 @@ Mide 2,30 bloques hasta el pelo (con casco, más), igual que el Maine Coon y bas
 
 - **28-dic, 01:13:** «Tienes que hacerlo con el mismo nivel de detalle que tiene el Maine Coon… y también hacerlo sin armadura para afinar mejor los diseños». Tenía razón: vestido se disimulaba. **Desnudo primero, y siempre al lado del Maine Coon del juego a la misma escala.**
 - **28-dic, 02:17:** «cambia la cola, que sea más similar a la cola real de un mastín tibetano porque pareciera la cola de un gato… la cola atraviesa la capa».
-- **28-dic, 04:16:** «Para el mastín tibetano ocupa los ojos de botón», los mismos que se están haciendo para el Golden Retriever. De esos dijo: «son los ojos más bonitos que hay».
+- **28-dic, 04:16:** «Para el mastín tibetano ocupa los ojos de botón», los mismos que se están haciendo para el Golden Retriever. De esos dijo: «son los ojos más bonitos que hay». Trae los cinco, para elegir al personalizar, y nace con los grandes.
 
 ## La cola y la capa
 
@@ -32,7 +32,7 @@ Mide 2,30 bloques hasta el pelo (con casco, más), igual que el Maine Coon y bas
 
 ## Los ojos de botón
 
-`mastin_tibetano_ojos.py`. Una cúpula negra con canto, un brillo grande, dos chicos y un reflejo café abajo. Las cinco variantes del Golden están en `BOTON`; cuál lleva lo dice `ESTILO` en `mastin_tibetano.py` (`'grande'`). Con `'miel'` vuelven los del primer boceto.
+`mastin_tibetano_ojos.py`. Una cúpula negra con canto, un brillo grande, dos chicos y un reflejo café abajo. Son los cinco del Golden, en `BOTON`, y el jugador elige (cómo se arma eso, en [personalizar](../personalizar.md)). `ESTILO`, en `mastin_tibetano.py`, dice cuál lleva el boceto; con `'miel'` vuelven los del primero.
 
 - **Sobre un pelaje oscuro, el negro se pierde.** Se despega con un borde canela en el párpado y una bolsita color fuego por debajo. De lejos lleva un aro canela alrededor.
 - **Sin pupila, hablan otras cosas:** el párpado corta derecho y se inclina con el ceño, el brillo grande se agranda cuando se enternece y se achica a un puntito del susto (sigue siendo la pieza `PupilaG`: el juego no se enteró del cambio), y el botón crece un poco cuando abre mucho los ojos.
@@ -72,11 +72,11 @@ Los gestos están en `mastin_tibetano_gestos.py`. **Se asusta** y trata de escon
 
 ## En el juego
 
-- 244 huesos, 60 animaciones, 24,2 MB. Triángulos vestido 35.900 / 14.700 / 5.000; sin nada 35.200 / 14.700 / 4.200. Armarlo demora 2,9 ms y cada cuadro, 55 µs.
+- 244 huesos, 60 animaciones, 25,4 MB. Triángulos vestido 36.300 / 14.800 / 5.000; sin nada 35.600 / 14.700 / 4.200 (los ojos, 1.700 y 760: solo se dibuja el par que lleva). Armarlo demora unos 3 ms y cada cuadro, entre 55 y 70 µs.
 - `portes` 1,313 (modelado mide 1,75). Todo lo suyo va en `PROPIO` de `personaje_vivo.gd`: con eso se puede sumar otra raza sin tocar al Maine Coon.
 - **De lejos los brazos, las botas y la maza se deshacían.** `bulto()` los envuelve en una sola forma de veinte caras. Sirve para cualquier pieza hecha de cien mechones o placas.
 - El café del pelaje se veía morado con la luz del juego. `color_final` lo entibia apenas; con más, salía naranjo.
-- Solo está hecha su clase de tanque. Berserker y Chamán no tienen gestos todavía, y no se le cambia el color del pelo.
+- Solo está hecha su clase de tanque. Berserker y Chamán no tienen gestos todavía. Al personalizarlo se eligen los ojos; el color del pelo, no.
 
 ## El pelo, sin nada puesto
 
@@ -111,6 +111,6 @@ python3 herramientas/mastin_tibetano_juego.py --horno=/tmp/mastin.pkl           
 python3 herramientas/mastin_tibetano_efectos.py && python3 herramientas/mastin_tibetano_sonidos.py
 ```
 
-- **Prueba:** `pruebas/mastin_tibetano.tscn` con `PRUEBA=1`. Es la del Maine Coon con otros datos: `pruebas/maine_coon.gd` recibe raza, habilidades y bando.
-- **Láminas:** `mastin_tibetano_boceto/` (`arma.py`, `poster.py`, `tomas.py`, `lamina.py`). `vivo.py horno.pkl 1` saca fotos del modelo de verdad en la misma cornisa; `cumbre.py` es la cornisa y sirve para otros.
+- **Prueba:** `pruebas/mastin_tibetano.tscn` con `PRUEBA=1`; con `PANTALLA=/foto.png` saca la de personalizar. Es la del Maine Coon con otros datos: `pruebas/maine_coon.gd` recibe raza, habilidades y bando.
+- **Láminas:** `mastin_tibetano_boceto/` (`arma.py`, `poster.py`, `tomas.py`, `lamina.py`). `vivo.py horno.pkl 1` saca fotos del modelo de verdad en la misma cornisa, con el par de ojos que se le pida (`ojos=`); `cumbre.py` es la cornisa y sirve para otros.
 - **Película:** `mastin_tibetano_pelicula/` (ver su `LEEME.md`).

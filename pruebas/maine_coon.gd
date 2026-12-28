@@ -3,7 +3,7 @@ extends "res://pruebas/raton_ladron.gd"
 ## Abrir pruebas/maine_coon.tscn y darle F6.
 ##   WASD corre · Espacio salta · clic izquierdo o J pega · 1 … 9, 0, U, I, O, P, L las quince habilidades · K se cae / se levanta · H le pegan
 ##   F1 … F12 emociones · C calidad · T cambia la ropa (sin nada, normal, superior, épica, legendaria) · G gana una pelea · arrastrar = girar · rueda = acercar
-## Sin mirar: PRUEBA=1. Fotos: FOTOS=/carpeta TOMAS="Ataque1:0.3:35:10:3:S,..." (animación : segundo : giro : altura : distancia [: ropa : calidad : ojos : boca : alto de la mira]);
+## Sin mirar: PRUEBA=1. Fotos: FOTOS=/carpeta TOMAS="Ataque1:0.3:35:10:3:S,..." (animación : segundo : giro : altura : distancia [: ropa : calidad : ojos : boca : alto de la mira : rasgos, con puntos, 0.0.0.2]);
 ## ropa: 0 nada · N normal · S superior · E épica · L legendaria, una letra para todo o una por parte (casco, armadura, pantalones, zapatos, arma).
 
 const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
@@ -608,7 +608,8 @@ func _fotos(carpeta: String, tomas: String) -> void:
 		var raiz := Node3D.new()
 		add_child(raiz)
 		var cuadros := Razas.cargar_modelos_equipo(raza, raiz, ropa(d[5] if d.size() > 5 else "S"), null, sexo,
-				{"ojos": int(d[7]) if d.size() > 7 else 0, "boca": int(d[8]) if d.size() > 8 else 0})
+				{"ojos": int(d[7]) if d.size() > 7 else 0, "boca": int(d[8]) if d.size() > 8 else 0,
+				"tonos": Array(d[10].split(".")).map(func(q: String) -> int: return int(q)) if d.size() > 10 else []})
 		var v := Vivo.de(cuadros)
 		v.set_process(false)
 		v.poner_calidad(int(d[6]) if d.size() > 6 else 0)
