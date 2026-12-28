@@ -79,6 +79,7 @@ CON_KIT = {
     "cocodrilo": (2.45, 0.8, 9.0, 2.6),                     # herramientas/tirano_juego.py (el Cocodrilo tirano, jefe del Pantano Pulga)
     "cabra_montes": (1.07, 0.5, 9.0),                       # herramientas/cabra_juego.py (Cabra montañista)
     "murcielago": (1.18, 0.583, 9.0),                       # herramientas/murcielago_juego.py (Murciélago dramático; lo mueve murcielago_dramatico.gd)
+    "aguila_cumbres": (2.6, 0.95, 9.0, 2.4),               # herramientas/valkiria_juego.py (Águila valkiria; la mueve aguila_valkiria.gd; está en la lista de minijefes_nuevos.py)
     "escorpion": (1.98, 0.60, 9.0),                         # herramientas/escorpiona_juego.py (Escorpiona sobreprotectora; el alto cuenta la cola)
 }
 
@@ -276,6 +277,10 @@ def main():
              "nivel": nivel, "rango": "minijefe", "agresivo": True, "velocidad": vel, "alto": round(alto, 3),
              "radio": round(radio, 3), "alcance": round(max(1.2, radio + 0.9), 2), "enfriamiento": 2.0,
              "reaparece": REAPARECE["minijefe"], "escala": escala, "cuadros": True, "especial": especial}
+        if mid in CON_KIT:                                   # ya no es la de cajas
+            d["alto"], d["radio"], d["impulso"], d["alcance"] = CON_KIT[mid]
+            d["kit"] = mid
+            del d["escala"], d["cuadros"], d["especial"]
         d.update(stats(nivel, "minijefe"))
         datos.append(d)
     # Monstruos de hielo del Glaciar (diseños de monstruos_hielo.py, modelos y poses de monstruos_hielo_3d.py):

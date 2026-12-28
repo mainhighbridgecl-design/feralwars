@@ -113,7 +113,7 @@ const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron"
 		"oso_nieves": "res://juego3d/combate/oso_forzudo.gd", "gaviota": "res://juego3d/combate/gaviota_chillona.gd",
 		"pulpo": "res://juego3d/combate/pulpo_vanidoso.gd", "cocodrilo": "res://juego3d/combate/cocodrilo_tirano.gd",
 		"cabra_montes": "res://juego3d/combate/cabra_montanista.gd",
-		"murcielago": "res://juego3d/combate/murcielago_dramatico.gd",
+		"murcielago": "res://juego3d/combate/murcielago_dramatico.gd", "aguila_cumbres": "res://juego3d/combate/aguila_valkiria.gd",
 		"sapo_ninja": "res://juego3d/combate/criatura_tecnica.gd", "lince_comando": "res://juego3d/combate/criatura_tecnica.gd",
 		"halcon_piloto": "res://juego3d/combate/criatura_tecnica.gd",
 		"tigre_muay_thai": "res://juego3d/combate/tigre_muay_thai.gd",

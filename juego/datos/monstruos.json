@@ -1269,7 +1269,7 @@
   },
   {
    "id": "aguila_cumbres",
-   "nombre": "Águila de las Cumbres",
+   "nombre": "Águila valkiria",
    "zona": "montana",
    "zonas": [
     "montana",
@@ -1279,14 +1279,13 @@
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 3.4,
-   "alto": 2.55,
-   "radio": 1.133,
-   "alcance": 2.03,
+   "alto": 2.6,
+   "radio": 0.95,
+   "alcance": 2.4,
    "enfriamiento": 2.0,
    "reaparece": 120,
-   "escala": 1.7,
-   "cuadros": true,
-   "especial": "picado",
+   "impulso": 9.0,
+   "kit": "aguila_cumbres",
    "vida": 6080,
    "ataque": 169,
    "exp": 2500
