@@ -17,7 +17,7 @@ const DATOS := {
 	"gato_gato_negro": ["Bombay", "Ladrón"],
 	"gato_siames": ["Siamés", "Monje"],
 	"gato_gato_rubio": ["Bobtail japonés", "Samurái"],
-	"perro_mastin_tibetano": ["Mastín tibetano", "Tanque"],
+	"perro_mastin_tibetano": ["Mastín tibetano", "Paladín"],
 	"perro_golden_retriever": ["Golden retriever", "Chamán sanador"],
 	"perro_labrador": ["Labrador", "Brujo"],
 	"perro_beagle": ["Beagle", "Rastreador"],

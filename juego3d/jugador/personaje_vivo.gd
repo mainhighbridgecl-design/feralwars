@@ -126,15 +126,14 @@ const PROPIO := {
 		"alto": 1.75, "alto_casco": 2.0, "ocio": ["Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira"], "del_cinto": "Hueso", "del_arma": "Mirilla", "alas": 0.30,
 		"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Puerta"]],
 		"habilidades": {
-			"golpe_de_escudo": "Portazo", "provocar": "Provocar", "empujon": "Empujon", "coraza_de_montana": "Coraza", "bastion": "Bastion",
-			"mazazo": "Mazazo", "temblor": "Temblor", "golpe_sismico": "Sismico", "terremoto": "Terremoto", "avalancha": "Avalancha",
-			"pelaje_de_nieve": "Pelaje", "aullido_helado": "Aullido", "bola_de_nieve": "Bola", "alud": "Alud", "guardian_del_himalaya": "Himalaya",
+			"portazo": "Portazo", "puerta_voladora": "Voladora", "echar_la_tranca": "Tranca", "aldabazo": "Aldabazo", "cinco_portazos": "Cinco",
+			"mazazo_en_cruz": "Cruz", "luz_del_farol": "Farol", "pisoton_de_luz": "Pisoton", "gran_cruz": "Gran_cruz", "cae_la_cumbre": "Cumbre",
+			"provocar": "Provocar", "cordada": "Cordada", "refugio": "Refugio", "sacrificio": "Sacrificio", "canto_de_la_montana": "Canto",
 		},
-		"estelas": {"Ataque1": [[0.21, 0.37]], "Ataque3": [[0.20, 0.37]], "Mazazo": [[0.11, 0.24]], "Temblor": [[0.36, 0.50]], "Sismico": [[0.06, 0.17]], "Bola": [[0.12, 0.28]], "Alud": [[0.52, 0.63]]},
-		"con_efectos": ["Aterriza", "Ataque3", "Portazo", "Provocar", "Empujon", "Coraza", "Bastion", "Mazazo", "Temblor", "Sismico", "Terremoto", "Avalancha", "Pelaje", "Aullido", "Bola", "Alud",
-			"Himalaya", "Aturdido", "Cae", "Caido", "Levanta", "Victoria", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Mirilla", "Se_sienta", "Dormido"],
+		"estelas": {"Ataque1": [[0.21, 0.37]], "Ataque3": [[0.20, 0.37]], "Cruz": [[0.12, 0.25], [0.33, 0.52]], "Cumbre": [[0.98, 1.14]]},
+		"con_efectos": ["Aterriza", "Ataque3", "Portazo", "Provocar", "Voladora", "Tranca", "Aldabazo", "Cinco", "Pisoton", "Gran_cruz", "Cumbre", "Refugio", "Canto", "Aturdido", "Cae", "Caido", "Levanta", "Victoria", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Mirilla", "Se_sienta", "Dormido"],
 		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira", "Dormido", "Se_duerme",
-			"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Provocar", "Coraza", "Pelaje", "Aullido", "Alud", "Himalaya", "Herido"],
+			"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Provocar", "Voladora", "Tranca", "Aldabazo", "Farol", "Gran_cruz", "Cumbre", "Cordada", "Sacrificio", "Canto", "Herido"],
 		"clavado": ["Idle", "Herido", "Saludo", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Victoria", "Aterriza", "Levanta", "Se_sacude", "Hueso", "Mirilla",
 			"Se_rasca", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta"],
 		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)},
@@ -147,11 +146,12 @@ const PROPIO := {
 			"Sorpresa": [["mt_susto", 0.03]], "Carino": [["mt_carino", 0.90]], "Orgullo": [["mt_cumbre", 0.35]], "Victoria": [["mt_victoria", 0.28]], "Baile": [["mt_baile", 0.0]],
 			"Se_sacude": [["mt_sacude", 0.70]], "Hueso": [["mt_hueso", 1.62], ["mt_silba", 4.14]], "Mirilla": [["mt_puerta", 0.84], ["mt_eh", 1.45], ["mt_eh", 3.10], ["mt_puerta", 5.24]],
 			"Se_rasca": [["mt_rasca", 0.46]], "Se_estira": [["mt_bostezo", 0.80]], "Se_duerme": [["mt_bostezo", 0.05, 0.5]], "Dormido": [["mt_ronca", 0.40]], "Despierta": [["mt_eh", 0.30]],
-			"Provocar": [["mt_toc", 0.12]], "Aullido": [["mt_aullido", 0.12]], "Himalaya": [["mt_montana", 0.11]], "Bastion": [["mt_bastion", 0.17]], "Coraza": [["mt_coraza", 0.14]],
-			"Pelaje": [["mt_nieve", 0.06]], "Avalancha": [["mt_avalancha", 0.02]], "Alud": [["mt_alud", 0.10]],
+			"Provocar": [["mt_toc", 0.12]], "Voladora": [["mt_esfuerzo2", 0.18], ["mt_esfuerzo1", 1.30]], "Tranca": [["mt_grune", 0.36, 0.6]], "Aldabazo": [["mt_grune", 0.28]],
+			"Cinco": [["mt_esfuerzo1", 0.10], ["mt_esfuerzo1", 0.36], ["mt_esfuerzo1", 0.62], ["mt_esfuerzo2", 0.86], ["mt_ladra", 1.16]], "Cruz": [["mt_esfuerzo1", 0.08], ["mt_esfuerzo2", 0.30]],
+			"Farol": [["mt_abriga", 0.34]], "Pisoton": [["mt_esfuerzo2", 0.24]], "Gran_cruz": [["mt_jadea", 1.88]], "Cumbre": [["mt_alud", 0.16], ["mt_esfuerzo2", 0.98]],
+			"Cordada": [["mt_esfuerzo1", 0.68], ["mt_eh", 1.12]], "Refugio": [["mt_grune", 0.24, 0.5]], "Sacrificio": [["mt_furia", 0.70]],
 			"Ataque1": [["mt_esfuerzo1", 0.21, 0.25]], "Ataque2": [["mt_esfuerzo1", 0.21, 0.25]], "Ataque3": [["mt_esfuerzo2", 0.20, 0.65]], "Zarpazo1": [["mt_esfuerzo1", 0.08, 0.35]],
-			"Portazo": [["mt_esfuerzo2", 0.10]], "Empujon": [["mt_esfuerzo2", 0.10]], "Mazazo": [["mt_esfuerzo2", 0.08]], "Temblor": [["mt_esfuerzo1", 0.04]], "Sismico": [["mt_esfuerzo2", 0.03]],
-			"Terremoto": [["mt_esfuerzo1", 0.04], ["mt_esfuerzo1", 0.50], ["mt_esfuerzo2", 0.98]], "Bola": [["mt_esfuerzo1", 0.14]],
+			"Portazo": [["mt_esfuerzo2", 0.10]],
 			"Impacto_fuerte": [["mt_duele", 0.03, 0.6]], "Cae": [["mt_cae", 0.62]], "Levanta": [["mt_levanta", 0.10]],
 		},
 	},
@@ -665,6 +665,134 @@ func _v(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
 
 
+## Dónde está un hueso en el mundo, para los efectos que salen de ahí (el farol, la boca, el pecho).
+func lugar(hueso: String) -> Transform3D:
+	if not _h.has(hueso):
+		_h[hueso] = _esq.find_bone(hueso)
+	return _esq.global_transform * _esq.get_bone_global_pose(_h[hueso]) if int(_h[hueso]) >= 0 else global_transform
+
+
+## La puerta del Mastín tibetano ("puerta" en datos.json). puerta(): en el mundo, con el centro de las tablas y sus ejes (x a lo ancho, y hacia arriba, z hacia donde mira).
+func tiene_puerta() -> bool:
+	return con_arma and _d.has("puerta")
+
+
+func puerta_en_su_hueso() -> Transform3D:
+	var p: Dictionary = _d["puerta"]
+	return Transform3D(Basis(_v(p["lado"]), _v(p["arriba"]), _v(p["cara"])), _v(p["centro"]))
+
+
+func puerta() -> Transform3D:
+	return lugar("Puerta") * puerta_en_su_hueso()
+
+
+## Una copia de lo que llevan esos huesos (lo que esté dibujado con el arma), con sus mismos materiales y en las medidas del primero: para lanzarla. Se arma una vez y se guarda.
+func suelta(huesos: Array) -> Node3D:
+	var n := Node3D.new()
+	var nivel := clampi(_nivel, 0, 1)
+	for base: String in _mallas[nivel]:
+		if not base.begins_with("arma") or base.begins_with("armadura"):
+			continue
+		var mi: MeshInstance3D = _mallas[nivel][base]
+		var clave := "%s %s %d %s" % [raza, base, nivel, huesos[0]]
+		if not _sueltas.has(clave):
+			_sueltas[clave] = _recortar(mi, huesos)
+		if _sueltas[clave] == null:
+			continue
+		var copia := MeshInstance3D.new()
+		copia.mesh = _sueltas[clave]
+		copia.material_override = mi.material_override
+		copia.lod_bias = 128.0
+		copia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(copia)
+	return n
+
+
+static var _sueltas := {}
+
+
+## Los triángulos de esa malla que van con esos huesos, contados desde el primero.
+func _recortar(mi: MeshInstance3D, huesos: Array) -> ArrayMesh:
+	var piel := mi.skin
+	var van := {}
+	var a_hueso := Transform3D.IDENTITY
+	for i in piel.get_bind_count():
+		var nombre := String(piel.get_bind_name(i))
+		if nombre == "":
+			nombre = _esq.get_bone_name(piel.get_bind_bone(i))
+		if nombre in huesos:
+			van[i] = true
+			if nombre == str(huesos[0]):
+				a_hueso = piel.get_bind_pose(i)
+	var sale := ArrayMesh.new()
+	for s in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(s)
+		var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nor: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var col: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()      # ahí va el color de la rareza
+		var hue: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var por := hue.size() / maxi(1, pos.size())
+		var p2 := PackedVector3Array()
+		var n2 := PackedVector3Array()
+		var c2 := PackedColorArray()
+		var u2 := PackedVector2Array()
+		var i2 := PackedInt32Array()
+		var ya := {}
+		for t in range(0, ind.size(), 3):
+			if not (van.has(hue[ind[t] * por]) and van.has(hue[ind[t + 1] * por]) and van.has(hue[ind[t + 2] * por])):
+				continue
+			for k in 3:
+				var v := ind[t + k]
+				if not ya.has(v):
+					ya[v] = p2.size()
+					p2.append(a_hueso * pos[v])
+					n2.append((a_hueso.basis * nor[v]).normalized())
+					if not col.is_empty():
+						c2.append(col[v])
+					if not uvs.is_empty():
+						u2.append(uvs[v])
+				i2.append(ya[v])
+		if i2.is_empty():
+			continue
+		var out := []
+		out.resize(Mesh.ARRAY_MAX)
+		out[Mesh.ARRAY_VERTEX] = p2
+		out[Mesh.ARRAY_NORMAL] = n2
+		if not c2.is_empty():
+			out[Mesh.ARRAY_COLOR] = c2
+		if not u2.is_empty():
+			out[Mesh.ARRAY_TEX_UV] = u2
+		out[Mesh.ARRAY_INDEX] = i2
+		sale.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	return sale if sale.get_surface_count() > 0 else null
+
+
+## Un hueso (y lo que cuelga de él) no se dibuja por un rato: la puerta, mientras vuela.
+func esconder(hueso: String, segundos: float) -> void:
+	lugar(hueso)
+	_escondido[hueso] = _reloj + segundos
+
+
+var _escondido := {}
+
+
+func _esconder_huesos() -> void:
+	for h in _escondido.keys():
+		if _reloj < float(_escondido[h]):
+			_esq.set_bone_pose_scale(_h[h], Vector3.ONE * 0.001)
+		else:
+			_esq.set_bone_pose_scale(_h[h], Vector3.ONE)
+			_escondido.erase(h)
+
+
+## Corta el gesto si todavía lo está haciendo.
+func corta(clip: String) -> void:
+	if _clip == clip and _que == GOLPE:
+		_soltar(0.22)
+
+
 func _tr_hoja() -> Transform3D:
 	return _esq.global_transform * _esq.get_bone_global_pose(_h["Mandoble"])
 
@@ -740,6 +868,8 @@ func _avanzar(dt: float) -> void:
 				_piernas = false
 				_ap2.stop(true)
 	_retoques(dt)
+	if not _escondido.is_empty():
+		_esconder_huesos()
 	_pasar_estela(dt)
 
 

@@ -415,7 +415,7 @@ func _comprobar() -> void:
 		_lanzar(h)
 		await _espera(0.12)
 		var clip: String = v._clip
-		await _espera(2.4)
+		await _espera(maxf(2.4, float(v._info[clip]["t"]) + 0.2))          # el Canto del Paladín dura 6,6
 		_ok(clip == v._habilidades[h] and v._que < v.GOLPE, "%-20s %-15s y vuelve a %s" % [h, clip, v._clip])
 	await _espera(9.0)
 	_ok((v._furia == null or not v._furia.visible) and v._nevado == 0.0 and get_tree().get_node_count_in_group("astra_pulso") == 0, "se le apaga la furia")
@@ -510,8 +510,12 @@ func _comprobar() -> void:
 	var hizo := {}
 	await _espera(120.0, func(_t: float) -> void: hizo[v._clip] = true)
 	_ok(hizo.has("Sentado") and hizo.has("Dormido") and hizo.size() >= 6, "%s" % str(hizo.keys()))
-	actor.recibir_danio(5)
-	await _espera(0.2)
+	for i in 8:                                                    # alguno lo esquiva
+		actor.recibir_danio(5)
+		await _espera(0.1)
+		if v._modo_ocio == 0:
+			break
+	await _espera(0.1)
 	_ok(v._modo_ocio == 0 and v._clip != "Dormido", "lo despiertan a golpes: %s" % v._clip)
 
 	print("ropa:")

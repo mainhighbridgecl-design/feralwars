@@ -177,7 +177,7 @@ def main():
     # Godot importa a 30 cuadros por segundo: lo que va horneado a 60 (los golpes) se guarda al doble de largo y el juego lo pasa al doble de velocidad
     m.clips = [(n + '_x2', T*2, (lambda t, p=p: p(t/2)), 30) if f == 60 else (n, T, p, f) for n, T, p, f in m.clips]
     _, a_, f_, _ = G._ejes_arma(); vec = lambda v: [round(float(x), 5) for x in v]; esc = m.escala
-    D_ = dict(escala=esc, hoja=dict(eje=vec(a_), filo=vec(f_), desde=.23*esc, punta=.86*esc), ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()},
+    gp, sp, up, np_, cp = G._ejes_puerta(); D_ = dict(escala=esc, puerta=dict(centro=vec((cp - gp)*esc), lado=vec(sp), arriba=vec(up), cara=vec(np_)), hoja=dict(eje=vec(a_), filo=vec(f_), desde=.23*esc, punta=.86*esc), ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()},
               tonos=dict(ojo=[OJ.para_elegir(n, o) for o, n in zip(OJOS, OJ.ORDEN)]),                                    # lo que se elige al personalizar, en el orden de Vivo.RASGOS
               apoya=apoyos(), clips={n.replace('_loop', '').replace('_x2', ''): dict(t=round(T/(2 if n.endswith('_x2') else 1), 4), x2=n.endswith('_x2'), bucle='_loop' in n) for n, T, _, _ in m.clips})
     os.makedirs(os.path.dirname(SAL), exist_ok=True); json.dump(D_, open(os.path.join(os.path.dirname(SAL), 'datos.json'), 'w'), ensure_ascii=False, separators=(',', ':'))

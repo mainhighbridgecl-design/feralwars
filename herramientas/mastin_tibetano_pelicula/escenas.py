@@ -3,30 +3,38 @@ import json, os
 os.makedirs('/tmp/peli/e', exist_ok=True)
 YO = dict(raza='perro_mastin_tibetano', ropa='S')
 NIEVE = dict(lugar=[1250, -616], hora=.17, nubes=.20); CIELO = 268                                                      # la meseta nevada del Espinazo del Titán: de mañana, con la cámara a esos grados, atrás queda el cielo y no el cerro
-PRADO = dict(lugar=[2146, 156], hora=.33, nubes=.30); SOL = 112                                                       # al pie de los Picos del Aullido: pasto, para que se vea la nieve. El sol pega bien con la cámara a esos grados
+PRADO = dict(lugar=[2134, 168], hora=.33, nubes=.30); SOL = 112                                                       # al pie de los Picos del Aullido: pasto, para que se vea la nieve. El sol pega bien con la cámara a esos grados
 def g(nombre, **k): json.dump({**YO, **dict(nombre=nombre), **k}, open(f'/tmp/peli/e/{nombre}.json', 'w'), ensure_ascii=False)
 def cam(t, a, b=None, d=0): return [[t, 'cine', *a, 0]] + ([[t + .03, 'cine', *b, d]] if b else [])
-def sesion(nombre, L, bichos, vida=30, **k):
+def sesion(nombre, L, bichos, vida=30, amigos=(), **k):
     """Una habilidad detrás de otra, cada una mirando hacia donde la cámara queda con el sol a la espalda. L: (habilidad, cuánto dura, (cámara de, cámara a) contando desde hacia dónde mira él,
-    [(bicho, a qué distancia, a cuántos grados)], segundos sin que lo ataquen, segundos sin que se muevan de donde están)."""
-    cosas = [[0, 'bicho', b[0], b[1], *b[2:4], {'vida': vida}] for b in bichos]; t = .25; T = {}
-    for hab, dur, ca, pone, paz, clavados in L:
+    [(bicho, a qué distancia, a cuántos grados)], segundos sin que lo ataquen, segundos sin que se muevan de donde están [, lo que pasa mientras: (segundo desde que la lanza, orden…) [, sus amigos alrededor]])."""
+    cosas = [[0, 'bicho', b[0], b[1], *b[2:4], {'vida': vida}] for b in bichos] + list(amigos); t = .25; T = {}
+    for hab, dur, ca, pone, paz, clavados, *mas in L:
         cosas += [[t, 'calma'], [t, 'limpia'], [t, 'paz', paz], [t, 'clavados', clavados], [t, 'lleva', 0, 0], [t + .001, 'mira', SOL - (ca[0][0] + ca[1][0])/2]] + [[t + .002 + .001*i, 'trae', p[0], p[1], p[2]] for i, p in enumerate(pone)]
-        cosas += [[t + .02, 'cineR', *ca[0][:5], 0, *ca[0][5:]], [t + .05, 'cineR', *ca[1][:5], dur*.9, *ca[1][5:]], [t + .18, 'hab', hab]]; T[hab] = round(t + .18, 2); t += dur
+        if len(mas) > 1: cosas += junto(t, *mas[1])
+        cosas += [[t + .02, 'cineR', *ca[0][:5], 0, *ca[0][5:]], [t + .05, 'cineR', *ca[1][:5], dur*.9, *ca[1][5:]], [t + .18, 'hab', hab]] + [[t + .18 + x[0], *x[1:]] for x in (mas[0] if mas else [])]; T[hab] = round(t + .18, 2); t += dur
     g(nombre, dura=round(t + .05, 2), cosas=cosas, **k); return T
 atras = lambda g1, g2, d=5.6, a=17, f=46, y=1.05: ([180 + g1, a, d, y, f], [180 + g2, a - 3, d - .5, y, f])
 frente = lambda g1, g2, d=5.0, a=8, f=44, y=1.15: ([g1, a, d, y, f], [g2, a, d - .5, y, f])
 lado = lambda g1, g2, d=5.6, a=11, f=44, y=1.10, x=0: ([g1, a, d, y, f, x], [g2, a - 2, d - .5, y, f, x])             # g > 0: por el lado de la puerta; g < 0: por el de la maza. x: cuánto se corre la cámara hacia lo que tiene adelante
-PUERTA = [('golpe_de_escudo', 1.50, lado(62, 48, 5.2, x=-.3), [('a', 1.75, 0), ('b', 3.6, 60)], 3, 0), ('provocar', 2.10, atras(-38, -20, 6.6, 20), [('a', 3.0, 20), ('b', 3.4, -24), ('c', 4.2, 2)], 1.2, 1.0),
-          ('empujon', 1.50, lado(74, 58, 6.0, 14, x=-.6), [('a', 2.0, 12), ('b', 2.3, -24), ('c', 2.6, -4)], 3, 0), ('coraza_de_montana', 2.30, frente(-34, -14, 5.4), [('a', 2.2, 24), ('b', 5.6, -60), ('c', 6, 90)], .7, 0),
-          ('bastion', 3.40, ([-46, 13, 7.4, 1.15, 46], [-16, 10, 6.6, 1.15, 46]), [('a', 3.9, 30), ('b', 3.9, -52), ('c', 4.6, 70)], 1.3, .8)]
-MAZA = [('mazazo', 1.50, lado(58, 44, 5.2, x=-.3), [('a', 1.8, 0), ('b', 4.4, 70), ('c', 5, -90)], 3, 0), ('temblor', 1.80, atras(-42, -24, 6.8, 24), [('a', 2.2, 10), ('b', 2.5, -50), ('c', 2.4, 120)], 3, 0),
-        ('golpe_sismico', 1.70, lado(-100, -80, 7.0, 13, 48, x=1.9), [('a', 2.4, 0), ('b', 4.6, 3), ('c', 3.4, -6)], 3, .4), ('terremoto', 2.20, lado(-52, -34, 7.2, 20, 48), [('a', 2.4, 20), ('b', 3.0, -46), ('c', 2.8, 130)], 3, 0),
-        ('avalancha', 1.70, lado(-116, -84, 7.4, 12, 48, x=1.0), [('a', 5.6, 0), ('b', 6.4, 8), ('c', 6.6, -7)], 3, 1.6)]
-LEJOS = [('a', 15, 180), ('b', 15, 150)]                        # el oso y la cabra tiran cosas: que no se metan en la foto
-AIRE = [('pelaje_de_nieve', 2.60, frente(-24, 2, 5.0), [('a', 2.5, 62), ('b', 15, 180), ('c', 15, 170), ('d', 15, 190)], .7, .3), ('aullido_helado', 2.10, lado(-68, -50, 6.0, 9, x=.9), [('c', 2.6, 10), ('d', 3.0, -20), *LEJOS], 3, 1.6),
-        ('bola_de_nieve', 1.60, lado(-88, -70, 6.8, 10, 48, x=2.0), [('c', 4.8, 0), ('d', 5.6, 12), *LEJOS], 3, 1.6), ('alud', 2.60, lado(-134, -116, 8.4, 17, 50, 1.5, 1.7), [('a', 4.8, 4), ('c', 5.6, -12), ('d', 4.1, -12), ('b', 15, 180)], 3, 2.6),
-        ('guardian_del_himalaya', 5.6, ([30, 3, 10.2, 2.45, 48], [8, 2, 9.4, 2.35, 48]), [('a', 4.2, 100), ('b', 4.4, -100), ('c', 5.0, 130), ('d', 5.0, -130)], 2.4, 2.2)]
+def junto(t, *L): return [[t + .003 + .001*i, 'amigo_pon', *x] for i, x in enumerate(L)]                                 # sus amigos alrededor: (nombre, distancia, a cuántos grados, cuánto se giran)
+ESCUDO = [('portazo', 1.60, lado(60, 46, 5.4, x=.2), [('a', 1.75, 0), ('b', 3.6, 60)], 3, 0),
+          ('puerta_voladora', 2.30, lado(-128, -114, 6.4, 21, 48, .85, 1.7), [('a', 2.9, 2), ('b', 4.7, -5), ('c', 6.6, 3)], 3, 2.2),
+          ('echar_la_tranca', 2.70, frente(-36, -16, 5.4), [('a', 2.0, 16), ('b', 2.2, -28), ('c', 6, 120)], 3, 2.6, [(1.35, 'bloquea', 'a'), (1.95, 'bloquea', 'b')]),
+          ('aldabazo', 2.90, frente(-34, -12, 5.6), [('a', 2.1, 12), ('b', 2.3, -30), ('c', 6, 120)], 3, 2.8, [(1.35, 'devuelve', 'a', 60), (2.05, 'devuelve', 'b', 60)]),
+          ('cinco_portazos', 2.50, lado(56, 38, 5.8, x=.3), [('a', 1.7, 0), ('b', 4.2, 70), ('c', 5, -100)], 3, 0)]
+CRUZ = [('mazazo_en_cruz', 1.60, lado(-46, -32, 5.2, x=.2), [('a', 1.8, 0), ('b', 4.4, 70), ('c', 5, -90)], 3, 0),
+        ('luz_del_farol', 2.20, frente(-30, -10, 5.8, 10), [('a', 14, 180), ('b', 14, 170), ('c', 14, 190)], 3, 2, [], [('Bruno', 2.0, -72, 40), ('Lola', 9, 180, 0)]),
+        ('pisoton_de_luz', 1.80, atras(-42, -24, 6.8, 26), [('a', 2.0, 10), ('b', 2.3, -60), ('c', 2.2, 120)], 3, 0, [], [('Bruno', 15, 186, 0)]),
+        ('gran_cruz', 3.10, ([-34, 22, 8.8, .85, 50], [-20, 30, 10.2, .55, 50]), [('a', 3.6, 0), ('b', 3.6, 90), ('c', 3.8, -90)], 3.1, 3.0),
+        ('cae_la_cumbre', 3.00, lado(-128, -116, 7.7, 5, 56, 2.35, 1.9), [('a', 4.8, 0), ('b', 9, 60), ('c', 9, -70)], 3, 2.8)]
+DEVOCION = [('provocar', 2.10, atras(-38, -20, 6.6, 20), [('a', 3.0, 20), ('b', 3.4, -24), ('c', 4.2, 2)], 1.2, 1.0, [], [('Bruno', 13, 180, 0), ('Lola', 13, 170, 0), ('Tomi', 13, 190, 0)]),
+            ('cordada', 3.40, frente(-22, 4, 7.4, 14, 46), [('a', 14, 180), ('b', 14, 170), ('c', 14, 190)], 3.4, 3.4, [(2.0, 'tiron', 'Bruno'), (2.55, 'tiron', 'Lola')], [('Bruno', 2.7, -84, 20), ('Lola', 2.8, 96, -20), ('Tomi', 2.9, 158, 0)]),
+            ('refugio', 3.20, ([-52, 14, 7.8, 1.15, 46], [-18, 10, 7.0, 1.15, 46]), [('a', 6.6, 14), ('b', 7.0, -16), ('c', 14, 170)], 3.2, 3.2, [(1.5, 'bloquea', 'a', True), (2.05, 'bloquea', 'b', True)], [('Bruno', 1.7, 158, 0), ('Lola', 1.9, -140, 0), ('Tomi', 2.7, 178, 0)]),
+            ('sacrificio', 3.70, frente(-14, 4, 5.6, 11), [('a', 1.8, 0), ('b', 4.6, 70), ('c', 5, -100)], 3.7, 0, [(1.70, 'pega'), (2.35, 'pega'), (3.0, 'pega')], [('Bruno', 13, 180, 0), ('Lola', 13, 170, 0), ('Tomi', 13, 190, 0)]),
+            ('canto_de_la_montana', 7.10, ([-46, 9, 8.4, 1.45, 46], [-14, 7, 7.2, 1.45, 46]), [('a', 3.4, 40), ('b', 3.8, 64), ('c', 4.3, 24)], 7.1, 7.1, [], [('Bruno', 2.4, -118, 30), ('Lola', 2.4, 122, -30), ('Tomi', 3.4, 172, 0)])]
+AMIGOS = [[0, 'amigo', n, r, x, 'E', dx, -12, 0] for n, r, x, dx in (('Bruno', 'perro_beagle', 'macho', -2), ('Lola', 'perro_golden_retriever', 'hembra', 0), ('Tomi', 'perro_husky_siberiano', 'macho', 2))]
 def escena(nombre, L, **k):
     """Lo que siente y lo que hace solo, una cosa detrás de otra. L: (qué, cuánto dura, cámara al empezar, cámara al terminar), con la cámara contada desde hacia dónde mira él."""
     c = []; t = 0.0
@@ -38,9 +46,9 @@ def lo_demas():
     g('m_titulo', dura=5.4, cosas=[[0, 'proxima', 60], [0, 'cineR', 4, 1, 2.0, 1.86, 34, 0], [.9, 'cineR', 14, 4, 4.5, 1.22, 40, 2.6], [2.35, 'emo', 'Orgullo']], **P)
     g('m_corre', dura=5.4, cosas=[[0, 'lleva', 4, 5], [0, 'cine', SOL + 14, 7, 5.6, 1.15, 42, 0], [0, 've', 206], [.05, 'cine', SOL - 10, 7, 5.6, 1.30, 42, 2.2], [1.15, 'salta'], [2.35, 've', SOL + 176], [2.5, 'cine', SOL - 6, 10, 4.9, 1.15, 42, 2.0], [4.15, 've']], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
     g('m_golpes', dura=3.7, semilla=3, cosas=[[0, 'bicho', 'r', 'raton_ladron', 1.6, .9, {'vida': 30}], [0, 'bicho', 's', 'erizo', 1.6, 2, {'vida': 30}], [0, 'paz', 9], [0, 'clavados', 9], [.02, 'trae', 'r', 1.85, 4], [.02, 'trae', 's', 2.0, -30], [.03, 'encara', 'r'], [.04, 'cineR', -66, 9, 5.6, 1.15, 42, 0], [.08, 'cineR', -46, 7, 4.9, 1.18, 42, 3.4], [.30, 'pegando', True]], **{**PRADO, 'mira': SOL + 56, 'espera': 2.5})
-    g('m_pelea', dura=7.6, nivel=16, hud=True, incl=-14, dist=5.0, cam=-74, barra=['mazazo', 'terremoto', 'empujon', 'golpe_de_escudo'], semilla=3, espera=5.0, esconde=['PanelChat', 'Bendiciones', 'Caja', 'Aventura', 'Nombre', 'Clase'], mira=292,
+    g('m_pelea', dura=7.6, nivel=16, hud=True, incl=-14, dist=5.0, cam=-74, barra=['mazazo_en_cruz', 'pisoton_de_luz', 'puerta_voladora', 'portazo'], semilla=3, espera=5.0, esconde=['PanelChat', 'Bendiciones', 'Caja', 'Aventura', 'Nombre', 'Clase'], mira=292,
       cosas=[[0, 'juego'], [0, 'bicho', 'r1', 'oso_nieves', -3.6, 1.4, {'vida': 1.6}], [0, 'bicho', 'e', 'erizo', -4.4, -1.2, {'vida': 2.5}], [0, 'bicho', 'r2', 'cabra_montes', -5.4, 2.4, {'vida': 1.2}],
-      [.35, 'caza', True], [2.5, 'caza', False], [2.5, 'encara'], [2.53, 'hab', 'terremoto'], [1.0, 'giracam', 34, 5.0], [4.75, 'caza', True], [5.6, 'caza', False], [5.6, 'encara'], [5.63, 'hab', 'empujon'], [6.7, 'caza', True]], **PRADO)
+      [.35, 'caza', True], [2.5, 'caza', False], [2.5, 'encara'], [2.53, 'hab', 'pisoton_de_luz'], [1.0, 'giracam', 34, 5.0], [4.75, 'caza', True], [5.6, 'caza', False], [5.6, 'encara'], [5.63, 'hab', 'puerta_voladora'], [6.7, 'caza', True]], **PRADO)
     # ---- lo que siente
     escena('m_emo1', [('Sorpresa', 1.80, [-6, 5, 4.0, 1.15, 38], [4, 4, 3.6, 1.10, 38]), ('Enojo', 2.40, [-20, 5, 3.9, 1.15, 38], [-10, 4, 3.4, 1.25, 38]), ('Risa', 2.50, [10, 5, 3.9, 1.10, 38], [4, 4, 3.4, 1.15, 38]), ('Tristeza', 3.70, [-10, 5, 3.9, 1.05, 38], [-4, 4, 3.3, 1.05, 38])])
     c = [[0, 'amigo', 'Nube', 'perro_mastin_tibetano', 'macho', 'E', -.81, 5.74, 172], [0, 'cine', CIELO + 10, 7, 6.0, 1.10, 40, 0], [.03, 'cine', CIELO - 4, 6, 5.4, 1.12, 40, 3.6], [.02, 'foco', 'Nube', .5], [.05, 'amigo_ve', 'Nube', 172, 2.6], [1.42, 'amigo_ve', 'Nube'], [1.43, 'amigo_mira', 'Nube', 166],
@@ -57,5 +65,6 @@ def lo_demas():
     g('m_monta', dura=3.6, ropa='E', antes=[[0, 'monta', 'lobo']], cosas=[[0, 'cine', SOL + 24, 7, 6.6, 1.55, 42, 0], [.03, 'cine', SOL - 30, 9, 6.0, 1.50, 42, 3.4], [0, 've', 206]], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
 if __name__ == '__main__':
     CHICOS = [('a', 'erizo', 3, 1), ('b', 'raton_ladron', 4, 2), ('c', 'raton_ladron', 2, 3)]
-    for n, L, B, k in (('m_escudo', PUERTA, CHICOS, dict(semilla=4)), ('m_maza', MAZA, CHICOS, dict(semilla=5)), ('m_nieve', AIRE, [('a', 'oso_nieves', 3, 1), ('b', 'cabra_montes', 4, 2), ('c', 'erizo', 5, 3), ('d', 'raton_ladron', 6, 1)], dict(semilla=6))): print(n, sesion(n, L, B, **{**PRADO, **k}))
+    HERIDO = [[0, 'amigo_vida', 'Bruno', .25]]
+    for n, L, am, k in (('m_escudo', ESCUDO, [], dict(semilla=4)), ('m_cruz', CRUZ, AMIGOS[:2] + HERIDO, dict(semilla=5)), ('m_devocion', DEVOCION, AMIGOS, dict(semilla=6))): print(n, sesion(n, L, CHICOS, amigos=am, **{**PRADO, **k}))
     lo_demas()

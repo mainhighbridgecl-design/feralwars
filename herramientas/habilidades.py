@@ -239,6 +239,7 @@ RAZAS = [
              "recuperas 30% de vida y de maná."))]),
 
     # ================================================================ PERROS (de día +10%)
+    # Mastín tibetano: estas son las ramas del Tanque, guardadas. Desde el 28 dic 2026 su clase es el Paladín: las pone herramientas/paladin_datos.py en el .json.
     ("perros", "mastin_tibetano", "Mastín tibetano", "Tanque",
      P("Muralla viva", "escudo", "+15% vida máxima."),
      [rama("Escudo", "escudo",

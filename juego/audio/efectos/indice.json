@@ -894,6 +894,26 @@
   "mt_esfuerzo2": -16.0,
   "mt_duele": -12.5,
   "mt_cae": -3.5,
-  "mt_levanta": -13.5
+  "mt_levanta": -13.5,
+  "mt_vuela": -6.5,
+  "mt_tranca": -2.0,
+  "mt_aldaba": -3.5,
+  "mt_devuelve": -9.0,
+  "mt_bloquea": -4.5,
+  "mt_cinco": -1.0,
+  "mt_cruz": -6.5,
+  "mt_farol": -19.0,
+  "mt_abriga": -19.0,
+  "mt_pisoton": 6.0,
+  "mt_gran_cruz": -0.5,
+  "mt_jadea": -9.5,
+  "mt_llama": -7.0,
+  "mt_cae_cumbre": 4.0,
+  "mt_cordada": -4.5,
+  "mt_refugio": 0.5,
+  "mt_sacrificio": -5.5,
+  "mt_latido": -3.5,
+  "mt_furia": -8.5,
+  "mt_canto": -6.0
  }
 }

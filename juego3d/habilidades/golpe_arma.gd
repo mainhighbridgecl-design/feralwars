@@ -29,7 +29,8 @@ const COLORES := {
 	"gato_negro__paso_sombrio": Color(0.5, 0.3, 0.8),
 	"siames__rafaga_de_punos": Color(1.0, 0.6, 0.2), "siames__palma_interior": Color(0.45, 0.7, 1.0),
 	"siames__patada_voladora": Color(1.0, 0.6, 0.2), "siames__torbellino": Color(0.95, 0.95, 1.0),
-	"mastin_tibetano__golpe_de_escudo": Color(1.0, 1.0, 0.9), "mastin_tibetano__mazazo": Color(0.75, 0.72, 0.7),
+	"mastin_tibetano__portazo": Color(1.0, 0.84, 0.46), "mastin_tibetano__cinco_portazos": Color(1.0, 0.80, 0.40), "mastin_tibetano__puerta_voladora": Color(1.0, 0.84, 0.46),
+	"mastin_tibetano__mazazo_en_cruz": Color(1.0, 0.86, 0.48), "mastin_tibetano__pisoton_de_luz": Color(1.0, 0.82, 0.42), "mastin_tibetano__cae_la_cumbre": Color(1.0, 0.90, 0.62),
 	"rottweiler__doble_hachazo": Color(0.85, 0.15, 0.15), "rottweiler__ejecutar": Color(1.0, 0.2, 0.15),
 	"rottweiler__torbellino_de_hachas": Color(1.0, 0.55, 0.2), "rottweiler__salto_furioso": Color(0.9, 0.3, 0.2),
 	"pastor_aleman__barrido": Color(0.4, 0.6, 1.0), "pastor_aleman__persecucion": Color(0.5, 0.7, 1.0),
@@ -50,14 +51,15 @@ const COLOR_ESTADO := {
 const POLVO := [Color(0.72, 0.58, 0.4), Color(0.6, 0.48, 0.32), Color(0.85, 0.74, 0.55)]
 ## Pegan pero no con el arma (aliento, aullido, silbato) o son instantáneas (Sello de piedra: sin carga, el
 ## counter del Gato negro que aparece a la espalda; el grito Kiai y el reto del Duelo de honor del Samurái).
-const SIN_ARMA := ["mastin_tibetano__aullido_helado", "pastor_aleman__silbato",
+const SIN_ARMA := ["pastor_aleman__silbato",
 	"labrador__sello_de_piedra", "gato_rubio__kiai", "gato_rubio__duelo_de_honor"]
 
 
 ## Ninja: habilidades que se LANZAN (shuriken, kunai, bomba) aunque su arma de base sea de cuerpo a cuerpo.
 const LANZA := ["husky_siberiano__abanico_de_shuriken", "husky_siberiano__bomba_de_sapo",
 	"husky_siberiano__lluvia_de_mil_estrellas", "husky_siberiano__kunai_con_cuerda",
-	"gato_rubio__onda_de_filo"]          # Samurái: el corte que vuela sale de la punta de la katana
+	"gato_rubio__onda_de_filo",          # Samurái: el corte que vuela sale de la punta de la katana
+	"mastin_tibetano__puerta_voladora"]  # Paladín: lanza el escudo
 
 
 ## "golpe", "lanzar" o "" (no es de arma).

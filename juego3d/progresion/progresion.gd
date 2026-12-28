@@ -568,6 +568,7 @@ const PASIVAS_STATS := {
 	"cuerpo_templado": {"vida": 10, "defensa": 10},
 	"brazos_fuertes": {"ataque": 10},
 	"duro_de_roer": {"vida": 12},
+	"fe": {"vida": 6},
 }
 
 
@@ -1431,6 +1432,8 @@ const PASIVAS_RANGO := {
 	"honor": {"v": {"a": 20}, "t": "+{a}% daño con menos de 30% de vida"},
 	"mente_en_calma": {"v": {"a": 8}, "baja": ["a"], "t": "crítico seguro tras {a} s sin daño"},
 	"bloqueo": {"v": {"a": 20}, "t": "{a}% de bloquear la mitad de un golpe"},
+	"puerta_maciza": {"v": {"a": 50}, "t": "suma el {a}% de tu defensa a los golpes con la puerta"},
+	"fe": {"v": {"a": 6, "b": 12}, "t": "+{a}% vida; {b}% más daño a la Oscuridad y {b}% menos de ella"},
 	"raices": {"v": {"a": 3}, "t": "tus tótems duran {a} s más"},
 	"corriente": {"v": {"a": 10}, "t": "al curar, +{a}% velocidad 3 s"},
 	"hermano_del_bosque": {"v": {"a": 10}, "t": "+{a}% daño de naturaleza"},

@@ -1,10 +1,11 @@
-"""El Mastín tibetano jugable, peleando: la seguidilla (mazazo, portazo y martillazo), los manotazos cuando no lleva arma, un gesto propio para cada una de sus quince
-habilidades, y lo que le pasa cuando le pegan.
+"""El Mastín tibetano jugable, peleando: la seguidilla (mazazo, portazo y martillazo), los manotazos cuando no lleva arma, Portazo, Provocar y lo que le pasa cuando le pegan.
+Las demás habilidades de Paladín están en mastin_tibetano_paladin.py. Las de cuando era Tanque quedan guardadas aquí (guardadas()).
 
-Los segundos salen del juego (lanzador.gd, golpe_arma.gd): el golpe normal entra a los 0,32 s; Golpe de escudo, Empujón, Mazazo y Bola de nieve, a los 0,20; Temblor, a los
-0,45; Alud cae a los 0,60; Terremoto pega a los 0, 0,5 y 1 s; Avalancha lo lleva seis bloques en menos de medio segundo; y las demás, en el acto.
+Los segundos salen del juego (lanzador.gd, golpe_arma.gd): el golpe normal entra a los 0,32 s; Portazo, a los 0,20. De las guardadas: Empujón, Mazazo y Bola de nieve, a los
+0,20; Temblor, a los 0,45; Alud cae a los 0,60; Terremoto pega a los 0, 0,5 y 1 s; Avalancha lo lleva seis bloques en menos de medio segundo; y las demás, en el acto.
 Pega como lo que es: arranca de los pies, el peso va adelante del golpe y después le cuesta frenarlo. Todos salen de Guardia y vuelven a Guardia.
 """
+import os
 from mastin_tibetano_clips import *
 import mastin_tibetano_clips as C
 
@@ -242,10 +243,15 @@ def fx_victoria(t, W, pos):
         if 0 < u < 1: q = 1 - (1 - min(1, u*2.2))**2; d[f'Estrella{i}'] = (V(math.cos(g)*r*q, 1.65 + .75*q + .35*math.sin(g) - .55*u*u, math.sin(g)*r*q), ry(3*u + g), 1.6*nace(u, .12, .35))
     return junta(d, polvo(t, .605, V(0, .05, .05), 8, 1.1, .5, abre=.7))
 
+def guardadas():
+    """Los gestos de cuando era Tanque (hasta el 28 dic 2026). No van en el modelo del juego, para que no pese lo que nadie usa; con MASTIN_GUARDADAS=1 vuelven a hornearse, y sus
+    efectos siguen en recetas_montana.gd. El de Bastion es el que ahora usa Refugio (mastin_tibetano_paladin.py)."""
+    GG = ('G', 'G')
+    return [('Empujon', T_EMP, _empujon(), fx_empujon, 60, GG), ('Coraza', T_COR_, _coraza(), fx_coraza, 60, GG), ('Bastion', T_BAS, _bastion(), fx_bastion, 60, GG), ('Mazazo', T_MAZ, _mazazo(), fx_mazazo, 60, GG), ('Temblor', T_TEM, _temblor(), fx_temblor, 60, GG),
+            ('Sismico', T_SIS, _sismico(), fx_sismico, 60, GG), ('Terremoto', T_TER, _terremoto(), fx_terremoto, 60, GG), ('Avalancha', T_AVA, _avalancha(), fx_avalancha, 60, GG), ('Pelaje', T_PEL, _pelaje(), fx_pelaje, 60, GG), ('Aullido', T_AUL, _aullido(), fx_aullido, 60, GG),
+            ('Bola', T_BOL, _bola(), fx_bola, 60, GG), ('Alud', T_ALU, _alud(), fx_alud, 60, GG), ('Himalaya', T_HIM, _himalaya(), fx_himalaya, 60, GG)]
 def clips():
     GG, KK, II = ('G', 'G'), ('K', 'K'), ('I', 'I')
     return [('Ataque1', TG, _ataque1(), None, 60, GG), ('Ataque2', TG, _ataque2(), None, 60, GG), ('Ataque3', TG, _ataque3(), fx_ataque3, 60, GG), ('Zarpazo1', TG, _manotazos('ID'), None, 60, KK), ('Zarpazo2', TG, _manotazos('DI'), None, 60, KK),
-            ('Portazo', T_POR, _portazo(), None, 60, GG), ('Provocar', T_PRO, _provocar(), fx_provocar, 60, GG), ('Empujon', T_EMP, _empujon(), fx_empujon, 60, GG), ('Coraza', T_COR_, _coraza(), fx_coraza, 60, GG), ('Bastion', T_BAS, _bastion(), fx_bastion, 60, GG),
-            ('Mazazo', T_MAZ, _mazazo(), fx_mazazo, 60, GG), ('Temblor', T_TEM, _temblor(), fx_temblor, 60, GG), ('Sismico', T_SIS, _sismico(), fx_sismico, 60, GG), ('Terremoto', T_TER, _terremoto(), fx_terremoto, 60, GG), ('Avalancha', T_AVA, _avalancha(), fx_avalancha, 60, GG),
-            ('Pelaje', T_PEL, _pelaje(), fx_pelaje, 60, GG), ('Aullido', T_AUL, _aullido(), fx_aullido, 60, GG), ('Bola', T_BOL, _bola(), fx_bola, 60, GG), ('Alud', T_ALU, _alud(), fx_alud, 60, GG), ('Himalaya', T_HIM, _himalaya(), fx_himalaya, 60, GG),
+            ('Portazo', T_POR, _portazo(), None, 60, GG), ('Provocar', T_PRO, _provocar(), fx_provocar, 60, GG), *(guardadas() if os.environ.get('MASTIN_GUARDADAS') else []),
             ('Impacto', T_IMP, _impacto(), None, 60, GG), ('Impacto_fuerte', T_IMF, _impacto_fuerte(), None, 60, GG), ('Aturdido_loop', T_ATU, p_aturdido, fx_aturdido, 30, '-'), ('Cae', T_CAE, _cae(), fx_cae, 60, ('G', '-')), ('Caido_loop', T_CAI, p_caido, fx_caido, 30, '-'), ('Levanta', T_LEV, _levanta(), fx_levanta, 60, ('-', 'I')), ('Herido_loop', T_HER, p_herido, None, 30, '-'), ('Victoria', T_VIC, _victoria(), fx_victoria, 30, II)]

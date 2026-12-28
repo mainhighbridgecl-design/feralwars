@@ -1,4 +1,5 @@
-"""Las piezas sueltas de las habilidades del Mastín tibetano: arte3d/vivos/perro_mastin_tibetano/efectos.glb (las usa juego3d/habilidades/recetas_montana.gd).
+"""Las piezas sueltas de las habilidades del Mastín tibetano: arte3d/vivos/perro_mastin_tibetano/efectos.glb. Las de Paladín las usa juego3d/habilidades/recetas_paladin.gd; las de
+cuando era Tanque, recetas_montana.gd (de ahí siguen vivas la Puerta, la Cuerda, las Banderas, la Flecha y las piedras).
 
     python3 herramientas/mastin_tibetano_efectos.py
 
@@ -92,10 +93,26 @@ def refugio(m):
     m.pieza('Flecha', (0, 0, 0)); R0 = rgb('#ff5a40')                                                                 # el desafío: apunta a él sobre la cabeza de cada enemigo. Redonda, para que se lea desde cualquier lado
     a = lambda z, r: np.array([V(math.cos(t)*r, math.sin(t)*r, z) for t in (2*math.pi*(i + .5)/6 for i in range(6))]); m.loft([a(-.50, .090), a(-.45, .135), a(.02, .135)], R0, 'Desafio', jit=0); m.loft([a(-.01, .135), a(-.02, .310), a(.05, .320), a(.50, .012)], R0, 'Desafio', jit=0)
 
-def monte(m, cuenta=1500):
+def paladin(m, q, G):
+    """Lo del Paladín. La Aldaba (la cara de oro de su puerta; el aro aparte, para que golpee), la Cumbre (su casco, para que caiga del cielo), la Tranca, el
+    Corazon del sacrificio y la Nota del canto."""
+    m.pieza('Aldaba', (0, 0, 0)); MC.aldaba(m, V(0, 0, 0), Z, Y, .5, suelta='AldabaAro')
+    B = [(np.asarray(p, float), nor, c) for n in ('Casco', 'Bandera0', 'Bandera1', 'Bandera2') if n in q.piezas for p, nor, c, mt in q.piezas[n]['caras'] if G.ranura_de(mt) == 'casco' or n != 'Casco']; P = np.concatenate([p for p, _, _ in B])
+    base, alto_ = P[:, 1].min(), np.percentile(P[:, 1], 99.9); ce = V((P[:, 0].min() + P[:, 0].max())/2, base, (P[:, 2].min() + P[:, 2].max())/2); k = 1.0/float(P[:, 0].max() - P[:, 0].min()); m.pieza('Cumbre', (0, 0, 0))      # mide 1 de ancho; el juego le da el porte
+    for p, nor, c in B: m.cara((p - ce)*k, nor, c, 'Metal' if c[0] > .7 and c[2] < .45 else 'Pelo')
+    az = np.random.default_rng(5); an = lambda y, r: np.array([V(math.cos(t)*r*az.uniform(.84, 1.10), y + .05*r*az.uniform(-1, 1), math.sin(t)*r*az.uniform(.84, 1.10)) for t in (2*math.pi*i/11 for i in range(11))])
+    m.loft([an(-.46, .02), an(-.34, .15), an(-.20, .30), an(-.07, .42), an(.035, .455), an(.17, .425), an(.30, .33), an(.42, .20)], lambda u, k, c, n: mz(P3, P0, min(1, max(0, .45 + .5*n[1] + .25*n[2]))), 'Pelo', jit=.06)      # arrancada de raíz: se le ve la roca por abajo mientras cae
+    m.pieza('Tranca', (0, 0, 0)); caja = lambda x0, x1, a, b, g=.012: [np.array([V(x, y, z) for y, z in ((-a + g, -b), (a - g, -b), (a, -b + g), (a, b - g), (a - g, b), (-a + g, b), (-a, b - g), (-a, -b + g))]) for x in (x0, x1)]
+    m.loft(caja(-.64, .64, .085, .050), lambda u, k, c, n: alto(M2, M0, n[1]*.7 + n[2]*.4), 'Pelo', jit=.05)
+    for x in (-.60, -.02, .60): m.loft(caja(x - .045, x + .045, .100, .064), lambda u, k, c, n: alto(O2, O0, n[1]*.7 + n[2]*.4), 'Metal', jit=.03); [m.gema(V(x, y, .064), Z, .020, .014, O0, 'Metal', n=6) for y in (.050, -.050)]
+    m.pieza('Corazon', (0, 0, 0)); lat = [V(16*math.sin(t)**3, 13*math.cos(t) - 5*math.cos(2*t) - 2*math.cos(3*t) - math.cos(4*t) + 2.5, 0)/32 for t in (2*math.pi*i/22 for i in range(22))]
+    m.loft([np.array([p*k + V(0, 0, z) for p in lat]) for k, z in ((.30, -.200), (.72, -.150), (.95, -.070), (1.0, .0), (.95, .070), (.72, .150), (.30, .200))], lambda u, k, c, n: mz(rgb('#c3131d'), rgb('#ff8a6a'), min(1, max(0, .45 + .5*n[1] + .25*n[2]))), 'Metal', jit=.05)
+    m.pieza('Nota', (0, 0, 0)); bola(m, V(-.10, -.26, 0), (.15, .11, .09), lambda u, k, c, n: alto(O2, O0, n[1]*.8 + n[2]*.3), 'Metal', n=9, eje=uni(V(1, .35, 0)), jit=.02); m.tubo([V(.035, -.24, 0), V(.045, .34, 0)], [.024, .024], O1, 'Metal', n=5, jit=0)
+    m.loft([np.array([V(x, y + w, .016), V(x, y - w, .016), V(x, y - w, -.016), V(x, y + w, -.016)]) for x, y, w in ((.045, .27, .080), (.14, .17, .070), (.20, .05, .040), (.19, -.05, .008))], lambda u, k, c, n: alto(O2, O0, n[1]*.6 + n[2]*.4), 'Metal', jit=0)
+
+def monte(m, q, G, cuenta=1500):
     """La montaña que cree ser: su cabeza tallada a golpes en la roca, con una melena de riscos nevados, y abajo un macizo con sus cumbres."""
-    import mastin_tibetano_vivo as G
-    q = Modelo(G.NOMBRE, 5); G.materiales_vivos(q); G.armar(q); C0_ = V(*q.piezas['Cabeza']['pivote']); K, SUBE = 2.55, 3.05       # cuántas veces más grande que él, y a qué alto queda el cuello
+    C0_ = V(*q.piezas['Cabeza']['pivote']); K, SUBE = 2.55, 3.05       # cuántas veces más grande que él, y a qué alto queda el cuello
     AD = lambda x: (np.asarray(x, float) - C0_)*K + V(0, SUBE, 0); az = np.random.default_rng(4); a2 = random.Random(3); piv = V(*q.piezas['Mandibula']['pivote'])
     def tono(no, c=None, nieve=.42):
         h = float(no @ SOL); return mz(S2, S0, .5 + .5*h) if no[1] > nieve + .14*az.random() else mz(P3, mz(P0, S3, .40), min(1, max(0, .40 + .62*h + .10*az.random())))
@@ -136,6 +153,7 @@ def monte(m, cuenta=1500):
 def construir():
     m = Modelo('Efectos_Montana', 3); MC.materiales(m)
     for n, e, f in (('Runa', (1.0, .70, .26), 1.2), ('Escarcha', (.62, .86, 1.0), 1.15), ('Desafio', (1.0, .12, .05), 1.1), ('Farol', (1.0, .74, .30), 1.3)): m.material(n, (.1, .1, .1), emis=e, fuerza=f)
-    rocas(m); nieves(m); picos(m); refugio(m); monte(m); return m
+    import mastin_tibetano_vivo as G
+    q = Modelo(G.NOMBRE, 5); G.materiales_vivos(q); G.armar(q); rocas(m); nieves(m); picos(m); refugio(m); monte(m, q, G); paladin(m, q, G); return m
 
 if __name__ == '__main__': os.makedirs(os.path.dirname(os.path.abspath(SAL)), exist_ok=True); escribir(construir(), os.path.abspath(SAL))

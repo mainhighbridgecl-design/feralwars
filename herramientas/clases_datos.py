@@ -35,7 +35,7 @@ TEXTO = {
     'ladron': ('Dagas', 'Aparece por la espalda, envenena y se esconde en las sombras.'),
     'mago': ('Bastón', 'Fuego, hielo y rayos sobre áreas grandes. Carga sus hechizos y cuida la distancia.'),
     'clerigo': ('Bastón de luz', 'Cura, protege con escudos y castiga con luz desde lejos.'),
-    'tanque': ('Maza y escudo', 'El que más aguanta: bloquea, aturde de cerca y protege a los suyos.'),
+    'tanque': ('Maza y escudo', 'Pega con el escudo, castiga con luz y cuida a su grupo. El que más aguanta.'),
     'berserker': ('Dos hachas', 'Mientras más furia, más daño. Pega rápido y remata a los que quedan débiles.'),
     'guardian': ('Lanza y escudo', 'Pega un poco más lejos que los demás, cubre a sus aliados y detiene enemigos.'),
     'chaman': ('Tótem', 'Tótems que curan, agua que empuja y raíces que enredan.'),

@@ -1,6 +1,7 @@
 extends RefCounted
-## Las quince habilidades del Mastín tibetano (tanque) cuando lleva su modelo con esqueleto (juego3d/jugador/personaje_vivo.gd): mismas medidas y mismos tiempos que
-## las de recetas_perros.gd, pero con roca, nieve y luz en vez de cubitos. Las llama Recetas.dibujar, en la pantalla de cada uno.
+## GUARDADAS: las quince habilidades que tuvo el Mastín tibetano como Tanque, cuando llevaba su modelo con esqueleto. Desde el 28-dic-2026 su clase es el Paladín y las que se
+## usan están en recetas_paladin.gd. De aquí siguen en uso Provocar y las ayudas (pieza, muchas, saltan, polvo, espiritu, _mareo), que aquel archivo pide prestadas.
+## Las demás esperan a quien las necesite: sus animaciones están en herramientas/mastin_tibetano_pelea.py, en guardadas().
 ##
 ## Todo sale de él: la puerta del refugio, la roca que pisa, la nieve que le cae encima, las banderas de los cachorros y la montaña que está convencido de ser.
 ## Las piezas (arte3d/vivos/perro_mastin_tibetano/efectos.glb) las hace herramientas/mastin_tibetano_efectos.py. Los arcos, las grietas, el polvo y las chispas

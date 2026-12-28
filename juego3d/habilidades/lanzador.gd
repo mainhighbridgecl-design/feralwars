@@ -12,6 +12,7 @@ class_name Lanzador
 const Elementos := preload("res://juego3d/combate/elementos.gd")
 const Ninja := preload("res://juego3d/habilidades/ninja.gd")
 const Samurai := preload("res://juego3d/habilidades/samurai.gd")
+const Paladin := preload("res://juego3d/habilidades/paladin.gd")
 
 signal mana_cambiado(actual: int, maximo: int)
 signal fallo(slot: int)                       # sin maná, en enfriamiento o sin objetivo: el slot tiembla
@@ -49,6 +50,8 @@ var _ninja_cargas := 0                        # Ninja: cargas de velocidad de at
 var _ninja_cargas_hasta := 0.0
 var _iaido_resuelto := false
 var samurai := {}                             # Samurái (Gato rubio): serie de la katana, guardia, duelo (samurai.gd)
+var paladin := {}                             # Paladín (Mastín tibetano): el canto en curso y lo que paga con cada golpe (paladin.gd)
+var de_efecto := false                        # el golpe que está entrando viene de otro golpe (sincronia.gd): el Paladín no lo bloquea ni lo devuelve
 ## Pasivas de grupo (auras): "cerca" = 4 bloques, el radio de Bandera del bando ("aliados cerca").
 const CERCA := 4.0
 const SIETE_VIDAS_CADA := 180.0               # Gato negro: Siete vidas, una vez cada 3 min
@@ -97,6 +100,8 @@ func estrenar_clase() -> void:
 	enfriamientos = {}
 	enfriamiento_total = {}
 	samurai = {}
+	Paladin.callar(self)
+	paladin = {}
 	_ninja_cargas = 0
 	_combo_n = 0
 	mana = mana_max()
@@ -260,6 +265,7 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 		d *= _golpe_al_indefenso(em)
 	if mejora_valor("pacto") > 0.0:
 		d = Ninja.pacto(self, obj, d)
+	d = Paladin.golpe_basico(self, obj, d)
 	Samurai.robo(self, d)
 	return int(round(d))
 
@@ -337,6 +343,10 @@ func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := fal
 		precision = Progresion.esquive_monstruo(n if n > 0 else progreso.nivel)
 	if progreso and fisico and not no_esquiva and not critico and randf() < Progresion.prob_esquivar(float(progreso.valores()["esquive"]), precision):
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
+		return 0
+	# Paladín: Fe, Aldabazo, la tranca y el Refugio (este también cubre a sus aliados)
+	d = Paladin.al_recibir(self, d, de, de_efecto)
+	if d <= 0.0:
 		return 0
 	d *= 1.0 - mejora_valor("bloqueo") / 100.0
 	if _pasiva("bloqueo") and randf() < _pv("bloqueo") / 100.0:
@@ -582,7 +592,7 @@ func repartir_cubierto(final: int) -> int:
 	for o in get_tree().get_nodes_in_group("aliado_combate"):
 		if is_instance_valid(o) and str(o.get("id")) == str(cubierto["de"]) and o.get("ko") != true:
 			pastor = o
-	if pastor == null or _plano(pastor.global_position - jugador.global_position).length() > 2.0 * CERCA:
+	if pastor == null or _plano(pastor.global_position - jugador.global_position).length() > float(cubierto.get("lejos", 2.0 * CERCA)):
 		return final
 	var parte := int(final * float(cubierto["pct"]) / 100.0)
 	if parte <= 0:
@@ -680,6 +690,7 @@ func _soltar(slot: int, id: String) -> void:
 	var ctx := ejecutar(jugador, id, mec, false)
 	_tras_lanzar_ninja(id, mec)
 	Samurai.al_lanzar(self, id, mec, ctx)
+	Paladin.al_lanzar(self, id, mec, ctx)
 
 
 # ------------------------------------------------------------------ casteo (las habilidades de los magos se castean antes de salir)
@@ -1013,7 +1024,7 @@ func _mecanica(ctx: Dictionary) -> void:
 	# mejoras, curas, escudos, maná propios
 	if not solo and forma in ["propio", "circulo", "aliado", "area"] and quien == jugador:
 		if mec.has("mejora") and forma != "aliado":
-			_poner_mejoras(mec["mejora"], maxf(dur, 0.5))
+			_poner_mejoras(Paladin.con_rango(mec["mejora"], _mejora(ctx)), maxf(dur, 0.5))
 		if mec.has("escudo"):
 			if ctx.has("color_escudo"):
 				Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * _mejora(ctx), dur, ctx["color_escudo"], ctx["borde_escudo"])
@@ -1032,6 +1043,8 @@ func _mecanica(ctx: Dictionary) -> void:
 				jugador.control_externo = true
 				_despues(t_cura, func() -> void: jugador.control_externo = false)
 	match forma:
+		"circulo" when mec.has("canta"):
+			Paladin.cantar(self, ctx)
 		"circulo":
 			_golpes_en_zona(ctx, func() -> Vector3: return quien.global_position, float(mec.get("radio", 2.0)))
 			if mec.get("aliados", false) and not solo:
@@ -1049,6 +1062,12 @@ func _mecanica(ctx: Dictionary) -> void:
 			_despues(float(ctx["t_impacto"]), func() -> void:
 				var objs = _en_cono(quien.global_position, ctx["dir"], float(mec.get("alcance", 3)), float(mec.get("angulo", 90)), quien)
 				_golpear_varios(ctx, objs, float(mec.get("pct", 0))))
+		"linea" when mec.has("vuelve"):
+			Paladin.puerta_voladora(self, ctx)
+		"cruz":
+			Paladin.gran_cruz(self, ctx)
+		"objetivo" when mec.get("sigue", false):
+			Paladin.cae_la_cumbre(self, ctx)
 		"linea" when mec.has("carga"):
 			# flecha tensada: atraviesa; cada enemigo recibe el golpe cuando la flecha llega y un poco menos que el anterior
 			var objs = _en_linea(quien.global_position, ctx["dir"], float(mec.get("alcance", 15)), float(mec.get("ancho", ANCHO_LINEA)), quien)
@@ -1125,7 +1144,7 @@ func _mecanica(ctx: Dictionary) -> void:
 			_invocar(ctx)
 		"aliado":
 			if not solo:
-				_sobre_aliado(ctx)
+				_despues(float(mec.get("retraso", 0.0)) if mec.get("herido", false) else 0.0, func() -> void: _sobre_aliado(ctx))
 		"propio":
 			pass
 
@@ -1347,6 +1366,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	d *= _cazador_de_almas(est)
 	d *= _golpe_al_indefenso(est)
 	d *= Samurai.mult(self, o)
+	d *= Paladin.mult(self, ctx, o)
 	var icono := str(progreso.habilidad(str(ctx["id"])).get("icono", "")) if progreso else ""
 	if icono == "naturaleza" and _pasiva("hermano_del_bosque"):
 		d *= 1.0 + _pv("hermano_del_bosque") / 100.0
@@ -1471,7 +1491,11 @@ func _zona_aliados(ctx: Dictionary, centro: Vector3) -> void:
 		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "+%d" % n, Color(0.5, 1.0, 0.5), 56)
 		_corriente_propia(mec)
 	if mec.has("mejora"):
-		_poner_mejoras(mec["mejora"], float(mec.get("duracion", 1)))
+		_poner_mejoras(Paladin.con_rango(mec["mejora"], _mejora(ctx)), float(mec.get("duracion", 1)))
+	if mec.has("max_aliados") or mec.has("detras"):            # Cordada y Refugio: solo algunos
+		for a in Paladin.aliados(self, mec, centro, ctx["dir"]):
+			Red.apoyo_habilidad(str(ctx["id"]), str(a.get("id")))
+		return
 	for a in _aliados(jugador):
 		if a != jugador and _plano(a.global_position - centro).length() <= radio:
 			Red.apoyo_habilidad(str(ctx["id"]), str(a.get("id")))
@@ -1526,7 +1550,8 @@ func aplicar_apoyo(mec: Dictionary, m: float, extra := {}) -> void:
 	if co > 0.0:
 		corriente(co)
 	if mec.has("cubre"):
-		cubierto = {"de": str(extra.get("de", "")), "hasta": _ahora() + dur, "pct": clampf(float(mec["cubre"]), 0.0, 100.0)}
+		cubierto = {"de": str(extra.get("de", "")), "hasta": _ahora() + dur, "pct": clampf(float(mec["cubre"]), 0.0, 100.0),
+				"lejos": maxf(2.0 * CERCA, float(mec.get("radio", 0.0)) + CERCA)}
 	if mec.has("cura"):
 		var n := int(float(mec["cura"]) / 100.0 * jugador.vida_max() * m * cu)
 		jugador.curar(n)
@@ -1536,17 +1561,22 @@ func aplicar_apoyo(mec: Dictionary, m: float, extra := {}) -> void:
 	if mec.has("escudo"):
 		Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * m, dur)
 	if mec.has("mejora"):
-		_poner_mejoras(mec["mejora"], dur)
+		_poner_mejoras(Paladin.con_rango(mec["mejora"], m), dur)
 	if mec.get("quita_estados", false):
 		var e := Estados.si_hay(jugador)
 		if e:
 			e.quitar_malos()
+	if mec.has("canta"):                                        # Canto de la montaña: `v` dice qué bendición tocó
+		var bendice: Array = mec["canta"]["bendice"]
+		Paladin.bendecir(self, bendice[clampi(int(extra.get("v", 0)), 0, bendice.size() - 1)], m, cu)
 
 
 ## El aliado al que apunta una habilidad de apoyo: el KO más cercano (revivir), el herido más cercano o uno mismo.
 func aliado_para(mec: Dictionary, quien: Node3D) -> Node3D:
 	if mec.has("revive"):
 		return _aliado_ko(float(mec.get("alcance", 5)))
+	if mec.get("herido", false):
+		return Paladin.el_que_esta_peor(self, mec, quien)
 	var mejor: Node3D = quien
 	var mejor_d := float(mec.get("alcance", 6)) + 0.5
 	for a in get_tree().get_nodes_in_group("aliado_combate"):

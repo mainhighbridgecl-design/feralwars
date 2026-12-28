@@ -10,6 +10,7 @@ class_name Recetas
 
 const RecetasLeon := preload("res://juego3d/habilidades/recetas_leon.gd")
 const RecetasMontana := preload("res://juego3d/habilidades/recetas_montana.gd")
+const RecetasPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 static var _yo: Recetas = null
@@ -65,13 +66,18 @@ const G_GATO_SUERTE_2 := ["X.....X.X", "XX...XXXX", "XXXXXXX.X", "XkXXXkX..", "X
 
 # ------------------------------------------------------------------ entrada
 
-## ¿Esta habilidad la hace alguien con esqueleto (personaje_vivo.gd) que tiene su propia versión?
+## ¿Esta habilidad la hace alguien con esqueleto (personaje_vivo.gd) que tiene su propia versión? Las del Paladín son las mismas para todos los modelos.
 static func con_esqueleto(id: String, quien) -> bool:
+	if RecetasPaladin.tiene(id):
+		return true
 	return (RecetasLeon.tiene(id) or RecetasMontana.tiene(id)) and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)
 
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
 	var nombre := id.get_slice("__", 1)
+	if RecetasPaladin.tiene(id):
+		RecetasPaladin.dibujar(id, ctx)
+		return
 	if con_esqueleto(id, ctx["quien"]):
 		(RecetasLeon if RecetasLeon.tiene(id) else RecetasMontana).dibujar(id, ctx)      # el Maine Coon y el Mastín tibetano con esqueleto tienen las suyas
 		return
@@ -94,7 +100,7 @@ const COLORES_ICONO := {
 	"fuego": FUEGO, "hielo": HIELO, "agua": CELESTE + AZUL, "electricidad": RAYO, "tierra": TIERRA, "piedra": GRISES + TIERRA,
 	"naturaleza": VERDE + VERDE_CLARO, "luz": ORO, "sombra": VIOLETA_OSC + VIOLETA, "maldicion": VIOLETA,
 	"veneno": VERDE, "viento": [BLANCO] + CELESTE, "escudo": GRISES + AZUL_CHISPA, "espiritu": CELESTE,
-	"hueso": BEIGE, "alma": CELESTE, "flecha": PLATA, "garras": PLATA,
+	"hueso": BEIGE, "alma": CELESTE, "flecha": PLATA, "garras": PLATA, "devocion": ORO + ROJOS,
 }
 
 

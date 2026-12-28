@@ -5,6 +5,7 @@ const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
 const Remoto := preload("res://juego3d/red/jugador_remoto.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Dedo := preload("res://herramientas/maine_coon_pelicula/dedo.gd")
+const VerPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
 var g := {}
 var j: Node3D
 var w: Node
@@ -292,7 +293,7 @@ func _amigos(d: float) -> void:
 		var an: float = r.get_meta("a")
 		if v.length() > 0.1: an = atan2(v.x, v.y)
 		r.set_meta("a", an)
-		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": 100, "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")}
+		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")}
 		e.merge(r.cara)
 		r.actualizar(e)
 
@@ -407,6 +408,7 @@ func _haz(c: Array) -> void:
 		"limpia":                                          # se acaba lo que siga dando vueltas alrededor de él (las lajas, la cordillera)
 			for h in j.get_children():
 				if h is Kit.Animado: h.queue_free()
+			if j.has_meta("cordada") and is_instance_valid(j.get_meta("cordada")): j.get_meta("cordada").queue_free()
 		"clavados": clavados = t + float(c[2])             # ni se mueve de donde está
 		"saca":
 			if is_instance_valid(bichos.get(str(c[2]))): bichos[str(c[2])].queue_free()
@@ -483,6 +485,17 @@ func _haz(c: Array) -> void:
 			e.merge(r.cara)
 			r.actualizar(e)
 			Vivo.activo = antes
+		"amigo_pon":                                       # nombre distancia grados [mira]: lo pone alrededor de él, contando desde hacia dónde mira; mira igual que él, más esos grados
+			var am = amigos[str(c[2])]
+			var ha: float = j._angulo + deg_to_rad(float(c[4]))
+			am.set_meta("p", j.global_position + Vector3(sin(ha), 0, cos(ha)) * float(c[3]))
+			am.set_meta("a", j._angulo + deg_to_rad(float(c[5]) if c.size() > 5 else 0.0))
+		"amigo_vida": amigos[str(c[2])].set_meta("vida", float(c[3]) * 100.0)
+		"tiron": VerPaladin.tiron(j, amigos[str(c[2])])       # como cuando le pegan a uno atado por la Cordada
+		"bloquea": VerPaladin.bloquea(w, j, bichos[str(c[2])], c.size() > 3 and c[3])      # un golpe que paró la tranca (o, con true, el Refugio)
+		"devuelve":                                        # el Aldabazo le devuelve el golpe a ese bicho
+			VerPaladin.devuelve(w, j, bichos[str(c[2])])
+			bichos[str(c[2])].recibir_golpe(int(c[3]))
 		"amigo_ve": van[str(c[2])] = Vector2.ZERO if c.size() < 5 else Vector2(sin(deg_to_rad(float(c[3]))), cos(deg_to_rad(float(c[3])))) * float(c[4])
 		"amigo_emo": amigos[str(c[2])].vivo.emocion(str(c[3]))
 		"amigo_mira": amigos[str(c[2])].set_meta("a", deg_to_rad(float(c[3])))

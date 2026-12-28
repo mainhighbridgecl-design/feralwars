@@ -38,7 +38,7 @@ func _ready():
 	titulo.add_theme_constant_override("outline_size",7)
 	titulo.position = Vector2(26,18)
 	add_child(titulo)
-	var ids := ["esfinge__bola_de_fuego","esfinge__lanza_de_hielo","esfinge__chispa","mastin_tibetano__temblor","angora__rayo_sagrado","labrador__orbe_sombrio","gato_negro__golpe_de_suerte"]
+	var ids := ["esfinge__bola_de_fuego","esfinge__lanza_de_hielo","esfinge__chispa","labrador__garras_del_abismo","angora__rayo_sagrado","labrador__orbe_sombrio","gato_negro__golpe_de_suerte"]
 	var sala := preload("res://juego3d/astra/caverna.gd").new()
 	add_child(sala)
 	sala.construir(puertas[2],2)

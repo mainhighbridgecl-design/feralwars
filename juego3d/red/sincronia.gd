@@ -8,6 +8,7 @@ const Son := preload("res://juego3d/audio/son.gd")
 const JugadorRemoto := preload("res://juego3d/red/jugador_remoto.gd")
 const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
+const Cordada := preload("res://juego3d/habilidades/recetas_paladin.gd")
 const ENVIO := 0.1                 # segundos entre envíos de posición
 
 var jugador: CharacterBody3D = null
@@ -143,9 +144,14 @@ func _golpe_entrante(d: Dictionary) -> void:
 	var final := 0
 	if jugador != null and not jugador.ko:
 		var de: Node3D = _remotos.get(str(d.get("atacante", "")))
+		var lan = jugador.get("lanzador")
+		if lan != null:
+			lan.de_efecto = not d.has("habilidad") and not bool(d.get("fisico", false))      # espinas, veneno, un Aldabazo: sigue a otro golpe
 		final = jugador.recibir_golpe_pvp(int(d.get("danio", 0)), de, bool(d.get("fisico", false)),
 				clampf(float(d.get("ignora", 0.0)), 0.0, 1.0), bool(d.get("ejecuta", false)), bool(d.get("ne", false)),
 				float(d.get("pr", 0.0)), bool(d.get("cr", false)), bool(d.get("df", d.get("fisico", false))))
+		if lan != null:
+			lan.de_efecto = false
 	Red.golpe_resultado(int(d.get("n", 0)), final)
 
 
@@ -189,15 +195,25 @@ func _apoyo_entrante(d: Dictionary) -> void:
 	if h.is_empty():
 		return
 	lan.aplicar_apoyo(h.get("mecanica", {}), clampf(float(d.get("m", 1.0)), 1.0, 2.0),
-			{"de": str(d.get("de", "")), "du": float(d.get("du", 0.0)), "co": d.get("co", 0.0), "cu": float(d.get("cu", 1.0))})
+			{"de": str(d.get("de", "")), "du": float(d.get("du", 0.0)), "co": d.get("co", 0.0), "cu": float(d.get("cu", 1.0)), "v": int(d.get("v", 0))})
 	if jugador.get("vivo") != null and is_instance_valid(jugador.vivo):
 		jugador.vivo.siente("mimo")                      # lo ayudó un amigo: cuando se calme la cosa, ronronea
 
 
-## Cubro a un aliado (Cubrir aliado) y a él le pegó un monstruo: me llega su parte y la recibo como un golpe.
+## Cubro a un aliado (Cubrir aliado, Cordada) y a él le pegó un monstruo: me llega su parte y la recibo como un golpe. El que aparece como atacante es
+## el aliado: de él no me defiendo.
 func _cubrir_entrante(d: Dictionary) -> void:
-	if jugador != null and not jugador.ko:
-		jugador.recibir_danio(maxi(0, int(d.get("d", 0))), _remotos.get(str(d.get("de", ""))))
+	if jugador == null or jugador.ko:
+		return
+	var de = _remotos.get(str(d.get("de", "")))
+	var lan = jugador.get("lanzador")
+	if lan != null:
+		lan.de_efecto = true
+	jugador.recibir_danio(maxi(0, int(d.get("d", 0))), de)
+	if lan != null:
+		lan.de_efecto = false
+	if de != null and is_instance_valid(de) and Cordada.hay(jugador):
+		Cordada.tiron(jugador, de)
 
 
 ## Habilidad por id en cualquier raza (para las de otros jugadores).

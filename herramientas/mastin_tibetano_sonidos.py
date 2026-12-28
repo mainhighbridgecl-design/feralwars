@@ -115,4 +115,76 @@ def _(): return PON(1.5, (0, ef.mix(tierra(1.1, 5), pisoton(.9, 7)), 1), (.04, s
 @suena('levanta', 'esfuerzo')                                                                                         # 0.10
 def _(): return PON(1.35, (0, dice(.46, [(0, 80), (.5, 98), (1, 70)], [(0, 'u'), (1, 'm')], v=.9, sem=5, ronco=.8), 1), (.60, golpe_puerta(.55, 165, 4), 1), (.66, orejas(.42, 8.4, .7, 4), 1))
 
+# ------------------------------------------------------------------ paladín: la puerta, el farol, la cuerda y el canto. Estos los pone juego3d/habilidades/recetas_paladin.gd, también para el Rottweiler y el Pastor alemán
+def acorde(seg, notas, v=1.0, ataque=.10, cae=1.4, sem=3, brillo=.35, vib=.004):
+    """Luz que suena: un acorde de armónio con campanas adentro. Cada nota son dos voces apenas desafinadas."""
+    n = N_(seg); t = np.arange(n)/SR; r = np.random.default_rng(sem); x = np.zeros(n)
+    for k, q in enumerate(notas):
+        f = frec(nota(q))
+        for de in (-.0022, .0026):
+            w = TAU*f*(1 + de)*t + vib*f/5.2*np.sin(TAU*5.2*t + r.uniform(0, 6)); x += sum(np.sin(w*h + r.uniform(0, 6))*g*np.exp(-t*cae*(h - 1)*.35) for h, g in ((1, 1.0), (2, .42), (3, .24), (4, .13), (5, brillo*.25), (6, brillo*.18)))/(1 + .25*k)
+    return x*np.minimum(1, t/ataque)*np.exp(-np.maximum(0, t - ataque)*cae)*np.minimum(1, (seg - t)/.08)*.11*v
+def bronce(f=196, seg=1.4, v=1.0, sem=2): return ef.mix(ef.metalico(f, seg, (1, 2.0, 2.41, 3.02, 4.17, 5.43), 2.6)*.42, ef.metalico(f*1.006, seg, (1, 2.0, 3.0), 2.2)*.25, ef.golpe_seco(f*3, f*1.6, .035, .7, 5200)*.45)*v          # la aldaba, el gong
+def lumbre(seg=.6, v=1.0, sem=4, sube=True): n = N_(seg); u = np.linspace(0, 1, n); return paso_banda(ruido(n, sem), 260, 2600)*(np.sin(math.pi*u**(.6 if sube else 1.4)))*(.7 + .3*np.sin(TAU*13*u*seg + 1.2*np.sin(TAU*5*u)))*.5*v
+def motas(k=7, v=1.0, sem=3, seg=.8): r = np.random.default_rng(sem); return suma(*[(r.uniform(0, seg), tin(r.choice([2349, 2637, 2960, 3520, 3951]), 16, .30, sem + i, .4), r.uniform(.4, 1)) for i in range(k)])*v
+def aspas(seg, hz, v=1.0, sem=5, f=(240, 1900)):
+    """Algo grande que da vueltas: el aire se corta dos veces por vuelta."""
+    n = N_(seg); t = np.arange(n)/SR; fa = TAU*hz*t; e = np.abs(np.sin(fa))**2.2; return paso_banda(ruido(n, sem), *f)*(.18 + .82*e)*.62*v
+@suena('vuela', 'golpe_')                                                                                             # Puerta voladora: va, gira y vuelve; .99 en total
+def _():
+    n = N_(1.0); t = np.arange(n)/SR; lejos = np.interp(t, [0, .45, .51, .99], [1, .34, .34, 1.0]); return PON(1.05, (0, aspas(1.0, 3.66, 1.25, 5)*lejos, 1), (0, ef.metalico(410, 1.0, (1, 1.62, 2.3), 1.2)[:n]*.10*lejos*(.5 + .5*np.abs(np.sin(TAU*3.66*t))), 1), (0, zum(.16, 300, 900, .8, .7, .3, 3), 1))
+@suena('tranca', 'golpe_')                                                                                            # .02 se corre la madera; .215 ¡CLAC!
+def _(): return PON(1.0, (.02, tela(.19, 4, (240, 1500))*1.6, 1), (.03, ef.metalico(620, .16, (1, 1.7), 16)*.10, 1), (.205, ef.mix(golpe_puerta(1.2, 128, 5), ef.metalico(300, .42, (1, 1.52, 2.61, 4.0), 8)*.42, ef.golpe_seco(1900, 1100, .022, 1.0, 7000)*.5), 1), (.24, farol(.7, 5, 3), 1), (.49, golpe_puerta(.45, 150, 7), 1), (.215, acorde(.70, ('D3', 'A3', 'D4'), .55, .03, 4.0), 1))
+@suena('aldaba', 'golpe_')                                                                                            # .02 la argolla se levanta; .26 ¡TOC! y queda sonando
+def _(): return PON(2.0, (.03, ef.metalico(980, .18, (1, 1.5), 14)*.10, 1), (.10, tela(.10, 3, (900, 4000))*.6, 1), (.255, ef.mix(golpe_puerta(1.0, 140, 3), bronce(174, 1.7, 1.25, 4)), 1), (.345, bronce(174, 1.0, .35, 5), 1), (.27, acorde(1.3, ('G3', 'D4', 'G4', 'B4'), .7, .06, 2.2, 5), 1), (.30, motas(6, .5, 4, .7), 1))
+@suena('devuelve', 'golpe_')                                                                                          # el golpe rebota en la cara de oro
+def _(): return PON(.75, (0, bronce(330, .7, 1.0, 6), 1), (0, zum(.20, 700, 2200, .7, .6, .2, 4), 1), (.02, ef.golpe_seco(220, 110, .09, .8, 2600)*.6, 1))
+@suena('bloquea', 'golpe_')                                                                                           # la tranca aguanta
+def _(): return PON(.45, (0, ef.mix(golpe_puerta(1.0, 165, 6), ef.metalico(360, .26, (1, 1.52, 2.6), 12)*.36), 1))
+@suena('cinco', 'golpe_')                                                                                             # 0 · .26 · .52 · .78 · 1.04, cada uno un poco más arriba; el último hunde el piso
+def _(): return PON(2.0, *[(.26*i, ef.mix(golpe_puerta(.80 + .06*i, 134 + 13*i, 3 + i), ef.golpe_seco(92, 48, .13, .8, 1500)*.6), 1) for i in range(4)], *[(.26*i + .13, zum(.12, 260, 760, .45, .7, .6, 3 + i), 1) for i in range(4)], (1.04, ef.mix(golpe_puerta(1.25, 112, 9), tierra(1.15, 6), bum(.8, 48, 4)), 1), (1.06, bronce(146, .8, .30, 7), 1), (1.08, ladrillos(9, .5, .5, 6), 1))
+@suena('cruz', 'golpe_')                                                                                              # Mazazo en cruz: 0 y .22
+def _(): return PON(1.25, (0, ef.mix(pisoton(.8, 3), ef.metalico(294, .5, (1, 2.0, 3.01, 4.2), 6)*.36), 1), (.12, zum(.11, 380, 1300, .55, .7, .6, 4), 1), (.22, ef.mix(pisoton(.75, 5), ef.metalico(440, .7, (1, 2.0, 3.01, 4.2), 5)*.40), 1), (.23, acorde(.9, ('D4', 'A4', 'D5', 'F#5'), .75, .02, 3.2), 1), (.25, motas(6, .5, 6, .5), 1))
+@suena('farol', 'habito')                                                                                             # .14 lo descuelga; .30 se abre la luz
+def _(): return PON(2.1, (.12, farol(1.0, 6, 5), 1), (.26, lumbre(.5, .45, 4), 1), (.28, acorde(1.7, ('G3', 'D4', 'G4', 'B4', 'D5'), 1.25, .22, 1.5, 4, .5), 1), (.42, motas(9, .55, 5, .9), 1), (1.18, farol(.7, 8, 4), 1))
+@suena('abriga', 'voz')                                                                                               # y un «mmm» tibio, de abuelo
+def _(): return PON(1.0, (0, mm(.86, (88, 108, 82), 1.0, 6), 1))
+@suena('pisoton', 'rugido')                                                                                           # Pisotón de luz, en el golpe
+def _(): return PON(1.6, (0, ef.mix(tierra(1.2, 6), bum(.9, 52, 5)), 1), (.02, acorde(1.1, ('D3', 'A3', 'D4', 'A4'), .9, .02, 2.8, 6), 1), (.03, lumbre(.5, .7, 6, False), 1), (.06, motas(7, .45, 7, .5), 1), (.05, ladrillos(8, .5, .45, 5), 1))
+@suena('gran_cruz', 'rugido')                                                                                         # .21 planta la puerta; late a los .55, .90, 1.25 y 1.60
+def _():
+    pulso = lambda i: ef.mix(bum(.55 + .08*i, 50, 3 + i)[:N_(.8)], acorde(.95 + .25*(i == 3), (('D3', 'A3', 'D4', 'F#4'), ('D3', 'A3', 'E4', 'A4'), ('D3', 'B3', 'D4', 'G4'), ('D3', 'A3', 'D4', 'F#4', 'A4', 'D5'))[i], 1.15 + .15*i, .03, 2.3 - .5*(i == 3), 4 + i, .5), lumbre(.35, .5, 5 + i, False))
+    return PON(3.0, (.205, ef.mix(golpe_puerta(1.0, 138, 3), farol(.7, 4, 4)), 1), (.28, zum(.30, 160, 900, .55, .8, .9, 5), 1), *[(.55 + .35*i, pulso(i), 1) for i in range(4)], (1.65, motas(9, .5, 6, .9), 1))
+@suena('jadea', 'voz')                                                                                                # le costó: tres bocanadas
+def _(): return PON(.85, (0, jadeo(4, .19, 1.0, 5), 1), (.02, dice(.30, [(0, 92), (1, 70)], [(0, 'a'), (1, 'u')], v=.45, sem=6, aire=.9, ronco=.6), 1))
+@suena('llama', 'rugido')                                                                                             # Cae la cumbre: la maza al cielo y el aire que se junta; cae a los .90
+def _():
+    n = N_(.95); u = np.linspace(0, 1, n); t = u*.95; dr = sum(np.sin(TAU*np.cumsum(f*(1 + .5*u**2))/SR) for f in (73.4, 110.4, 147.2))*.16*u**1.4; return PON(1.0, (0, dr*np.minimum(1, (.95 - t)/.03), 1), (0, viento(.95, .9, 6)*np.interp(np.arange(N_(.95))/SR, [0, .8, .95], [.2, 1.4, .8]), 1), *[(.08 + .075*i, tin(1760*2**(i/6), 20, .22, 3 + i, .3), .5 + .05*i) for i in range(10)], (.46, zum(.44, 2400, 240, .95, .8, .9, 7), 1))
+@suena('cae_cumbre', 'rugido')                                                                                        # y la montaña
+def _(): return PON(3.0, (0, ef.mix(bum(1.5, 40, 5), tierra(1.4, 7), golpe_puerta(.5, 90, 4)), 1), (.03, bum(1.0, 34, 8), 1), *[(.04 + .05*i, piedra(.9 - .07*i, 4 + i), 1) for i in range(8)], (.05, ladrillos(22, 1.1, .7, 8), 1), (.06, nieve(1.1, .9, 7, (500, 3600)), 1), (.02, bronce(110, 2.2, .75, 6), 1), (.03, acorde(2.2, ('D2', 'A2', 'D3', 'A3', 'D4'), 1.1, .03, 1.5, 8, .4), 1))
+@suena('cordada', 'golpe_')                                                                                           # .12 gira la cuerda; .72 la suelta; 1.09 el puño en el pecho
+def _():
+    n = N_(.56); t = np.arange(n)/SR; g = aspas(.56, 1.75, 1.0, 6, (420, 3000))*np.minimum(1, t/.12); return PON(1.7, (.12, g, 1), (.70, zum(.26, 1500, 420, 1.0, .7, .25, 5), 1), (.74, tela(.16, 6, (600, 4200))*1.2, 1), (.98, tela(.08, 8, (300, 1800))*1.6, 1), (1.085, ef.mix(pisoton(.7, 4), ef.metalico(250, .22, (1, 1.5, 2.6), 14)*.30), 1), (1.10, acorde(.60, ('G3', 'D4', 'G4'), .8, .02, 4.0, 5), 1))
+@suena('refugio', 'golpe_')                                                                                           # .185 la planta; después se abren las otras
+def _(): return PON(1.7, (.18, ef.mix(golpe_puerta(1.15, 132, 3), tierra(.8, 4)), 1), *[(.30 + .10*i, golpe_puerta(.55 - .08*i, 180 + 26*i, 5 + i), 1) for i in range(3)], (.22, acorde(1.4, ('D3', 'A3', 'D4', 'F#4'), .85, .10, 1.9, 6), 1), (.26, farol(.6, 3, 4), 1))
+@suena('sacrificio', 'golpe_')                                                                                        # .235 y .465, el corazón; .74 se enciende
+def _():
+    tum = lambda v, f: ef.mix(ef.golpe_seco(f, 38, .22, .5, 700)*1.1, ef.golpe_seco(f*1.9, f, .05, .8, 1800)*.45, ef.metalico(230, .12, (1, 1.5), 22)*.16)*v
+    return PON(1.7, (.235, tum(1.0, 92), 1), (.465, tum(1.15, 78), 1), (.72, lumbre(.75, 1.2, 7, False), 1), (.74, bum(.7, 56, 6)[:N_(.9)], 1), (.76, acorde(.9, ('D3', 'F3', 'A3', 'D4'), .7, .03, 2.8, 7), 1))
+@suena('latido', 'golpe_')                                                                                            # cada golpe del Sacrificio
+def _(): return PON(.45, (0, ef.golpe_seco(96, 40, .20, .5, 800)*1.0, 1), (.01, lumbre(.28, .8, 5, False), 1), (0, ef.golpe_seco(420, 200, .04, .8, 3000)*.4, 1))
+@suena('furia', 'rugido')                                                                                             # Sacrificio, .70
+def _(): return PON(1.3, (.03, rugido(.98, 1.05, 84, 6, 'a', .6), 1), (.03, dice(.90, [(0, 80), (.2, 128), (.7, 118), (1, 62)], [(0, 'o'), (.2, 'a'), (1, 'o')], v=.8, sem=8, ronco=1.2), 1), (.10, orejas(.45, 9, .5, 5), 1))
+@suena('canto', 'rugido')                                                                                             # Canto de la montaña: cuatro estrofas desde los .60, cada 1.5
+def _():
+    """La voz de abajo de la garganta (una octava bajo la otra) y, encima, el silbido que sale solo de los armónicos. La maza marca el compás contra el suelo."""
+    ME = ((('D2', 'D2', 'E2', 'D2'), ('A4', 'D5', 'E5', 'D5')), (('D2', 'F2', 'E2', 'D2'), ('D5', 'F5', 'E5', 'A4')), (('G2', 'F2', 'D2', 'E2'), ('G5', 'F5', 'D5', 'E5')), (('A2', 'G2', 'E2', 'D2'), ('A5', 'F5', 'E5', 'D5')))
+    L = []; TI = (0, .30, .62, .92); D_ = 1.46
+    for i, (g, s_) in enumerate(ME):
+        t0 = .60 + 1.5*i; F = [frec(nota(q)) for q in g]; to = [(0, F[0]*.93), (.05, F[0])] + [x for k in (1, 2, 3) for x in ((TI[k]/D_ - .03, F[k - 1]), (TI[k]/D_ + .03, F[k]))] + [(.95, F[3]), (1, F[3]*.92)]; vo = [(0, 'u'), (.08, 'o'), (.34, 'a'), (.60, 'o'), (.85, 'u'), (1, 'm')]; am = ((0, 0), (.05, 1), (.5, .95), (.86, .8), (1, .15 if i < 3 else 0))
+        L += [(t0, habla(D_, to, vo, am, ronco=1.05, aire=.10, vib=.010, vib_hz=5.4, v=1.5, sem=5 + i, talla=1.02), 1), (t0, habla(D_, [(a, b*2) for a, b in to], vo, am, ronco=.45, aire=.08, vib=.012, vib_hz=5.4, v=.70, sem=9 + i, talla=1.02), 1)]
+        n = N_(D_); t = np.arange(n)/SR; fs = np.exp(np.interp(t, [x for k in range(4) for x in ((TI[k], TI[k + 1] - .06) if k < 3 else (TI[3], D_))], [math.log(frec(nota(q))) for q in s_ for _ in (0, 1)])); w = np.sin(TAU*np.cumsum(fs*(1 + .010*np.sin(TAU*5.6*t)))/SR)*np.interp(t, [0, .12, .5, 1.25, D_], [0, .5, 1, .8, 0])*.10
+        L += [(t0, w, 1), (t0, ef.mix(pisoton(.75, 3 + i), ef.metalico(196, .45, (1, 2.0, 3.0), 7)*.22, piedra(.35, 4 + i)), 1), (t0 + .02, acorde(1.45, (('D3', 'A3'), ('D3', 'A3'), ('G2', 'D3'), ('D3', 'A3', 'D4'))[i], .55, .12, 1.0, 3 + i, .3), 1)]
+    return PON(6.75, *L)
+
 if __name__ == '__main__': S.FUERTE.update(voz=-27.5, habito=-34.0, golpe_=-27.5, esfuerzo=-31.0, rugido=-23.0); S.guarda(J, [n if n.startswith('mt_') else 'mt_' + n for n in sys.argv[1:]] or None)
