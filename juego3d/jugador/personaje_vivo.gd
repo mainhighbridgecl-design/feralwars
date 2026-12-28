@@ -401,7 +401,7 @@ static func de(lista: Array) -> Node3D:
 
 
 func _se_van_los_cuadros() -> void:
-	if _cuadros[0].is_queued_for_deletion():
+	if _cuadros.is_empty() or _cuadros[0].is_queued_for_deletion():      # vacía: quien los pidió ya los soltó
 		queue_free()
 
 
