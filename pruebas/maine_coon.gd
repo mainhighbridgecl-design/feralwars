@@ -3,7 +3,8 @@ extends "res://pruebas/raton_ladron.gd"
 ## Abrir pruebas/maine_coon.tscn y darle F6.
 ##   WASD corre · Espacio salta · clic izquierdo o J pega · 1 … 9, 0, U, I, O, P, L las quince habilidades · K se cae / se levanta · H le pegan
 ##   F1 … F12 emociones · C calidad · T cambia la ropa (sin nada, normal, superior, épica, legendaria) · G gana una pelea · arrastrar = girar · rueda = acercar
-## Sin mirar: PRUEBA=1. Fotos: FOTOS=/carpeta TOMAS="Ataque1:0.3:35:10:3:S,..." (animación : segundo : giro : altura : distancia [: ropa : calidad : ojos : boca : alto de la mira]);
+## Sin mirar: PRUEBA=1. Fotos: FOTOS=/carpeta TOMAS="Ataque1:0.3:35:10:3:S,..." (animación : segundo : giro : altura : distancia [: ropa : calidad : ojos : boca : alto de la mira, o cara para seguir su cabeza]);
+## TONOS="0,0,0,2,0,0,0,0,1" lo pone con esos rasgos elegidos (Vivo.RASGOS).
 ## ropa: 0 nada · N normal · S superior · E épica · L legendaria, una letra para todo o una por parte (casco, armadura, pantalones, zapatos, arma).
 
 const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
@@ -593,11 +594,11 @@ func _fotos(carpeta: String, tomas: String) -> void:
 		var raiz := Node3D.new()
 		add_child(raiz)
 		var cuadros := Razas.cargar_modelos_equipo("gato_maine_coon", raiz, ropa(d[5] if d.size() > 5 else "S"), null, sexo,
-				{"ojos": int(d[7]) if d.size() > 7 else 0, "boca": int(d[8]) if d.size() > 8 else 0})
+				{"ojos": int(d[7]) if d.size() > 7 else 0, "boca": int(d[8]) if d.size() > 8 else 0, "tonos": Array(OS.get_environment("TONOS").split(",", false)).map(func(x: String) -> int: return int(x))})
 		var v := Vivo.de(cuadros)
 		v.set_process(false)
 		v.poner_calidad(int(d[6]) if d.size() > 6 else 0)
-		_mirar(Vector3(0, float(d[9]) if d.size() > 9 else 0.95, 0), deg_to_rad(float(d[2])), deg_to_rad(float(d[3])), float(d[4]))
+		_mirar(Vector3(0, float(d[9]) if d.size() > 9 and d[9] != "cara" else 0.95, 0), deg_to_rad(float(d[2])), deg_to_rad(float(d[3])), float(d[4]))
 		await get_tree().process_frame
 		if d[0] != "Idle":
 			v._que = v.NADA
@@ -607,6 +608,8 @@ func _fotos(carpeta: String, tomas: String) -> void:
 		var pasos := int(round(float(d[1]) * 60.0))
 		for i in maxi(1, pasos):
 			v._process(1.0 / 60.0)
+		if d.size() > 9 and d[9] == "cara":                # donde haya quedado su cabeza
+			_mirar(v._esq.global_transform * v._esq.get_bone_global_pose(v._h["Cabeza"]).origin + Vector3(0, 0.22, 0), deg_to_rad(float(d[2])), deg_to_rad(float(d[3])), float(d[4]))
 		if OS.get_environment("MALLA") != "":              # la de lejos, mirada de cerca
 			v._poner_nivel(int(OS.get_environment("MALLA")))
 		await ultimo.listo
