@@ -1,4 +1,4 @@
-"""lamina.py carpeta_de_salida [poster] [lamina]: arma el póster y la lámina con las fotos de tomas.py y poster.py."""
+"""lamina.py carpeta_de_salida [poster] [lamina] [desnudo] [detalles]: arma el póster y las láminas con las fotos de tomas.py y poster.py."""
 import sys, os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
@@ -47,5 +47,24 @@ def lamina():
         y += hh + S
     par('hoy', ((.355, 'El de hoy'), (.635, 'El boceto'))); par('pareja', ((.355, 'Maine Coon: 2,3 bloques'), (.640, 'Mastín: 2,3 bloques y más ancho')))
     y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_2_Lamina.jpg', quality=90); print(o.size)
+def desnudo():
+    """Sin armadura: al lado del Maine Coon, por los cuatro lados y en dos poses."""
+    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 6000), NOCHE); d = ImageDraw.Draw(o); I = lambda n: Image.open(D + n + '.png'); y = M
+    titulo(o, (W//2, y + 74), 'MASTÍN TIBETANO, SIN ARMADURA', F(112), g=7, sombra=10); y += 172
+    h = 1200; caja(o, I('d_par'), M, y, W - 2*M, h); d = ImageDraw.Draw(o); [d.text((M + int((W - 2*M)*f), y + h - 44), t, font=mo(46, 800), fill=OR, anchor='mm', stroke_width=7, stroke_fill=(18, 24, 46)) for f, t in ((.315, 'Maine Coon'), (.690, 'Mastín tibetano'))]; y += h + S
+    w = (W - 2*M - 3*S)//4
+    for i, (n, t) in enumerate((('d_frente', 'De frente'), ('d_34', 'Tres cuartos'), ('d_lado', 'De costado'), ('d_atras', 'Como lo ves al jugar'))): caja(o, I(n), M + i*(w + S), y, w, 800, t, None, tt=36)
+    y += 800 + S; w = (W - 2*M - S)//2
+    for i, (n, t, x) in enumerate((('d_sentado', 'Sentado y contento', 'Saluda con la lengua afuera y se le ven las almohadillas.'), ('d_ladra', 'El ladrido', 'Se le eriza la melena entera y retumba el valle.'))): caja(o, I(n), M + i*(w + S), y, w, 1010, t, x, tt=42, tx=31)
+    y += 1010 + M; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_4_Sin_armadura.jpg', quality=91); print(o.size)
+def detalles():
+    """De cerca, seis cosas suyas."""
+    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 4000), NOCHE); I = lambda n: Image.open(D + n + '.png'); y = M; w = (W - 2*M - 2*S)//3
+    titulo(o, (W//2, y + 74), 'LOS DETALLES, DE CERCA', F(112), g=7, sombra=10); y += 172
+    for i, (n, t, x) in enumerate((('x_cara', 'La cara', 'Ojos miel más grandes, cejas de fuego,\nbarbita y un lunar en cada mejilla.'), ('x_oreja', 'La oreja con muesca', 'Dice que se la mordió un oso.\nSe la apretó con su propia puerta.'), ('x_blanco', 'El mechón blanco', 'Le quedó de la noche de la avalancha.\nVa de la frente hasta la nuca.'),
+                                   ('x_mano', 'Las manos', 'Guantes color fuego y almohadillas\ngordas, para sujetar bien la puerta.'), ('x_pata', 'Las patas', 'Anchas para la nieve, con una raya negra\nen cada dedo, como los de verdad.'), ('x_cola', 'La cola', 'Enroscada sobre la cadera: chocolate\npor fuera y color fuego por dentro.'))): caja(o, I(n), M + (i % 3)*(w + S), y + (i//3)*(w + S), w, w, t, x, tt=40, tx=29)
+    y += 2*w + S + M; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_5_Detalles.jpg', quality=91); print(o.size)
 if len(sys.argv) < 3 or 'poster' in sys.argv: poster()
 if len(sys.argv) < 3 or 'lamina' in sys.argv: lamina()
+if len(sys.argv) < 3 or 'desnudo' in sys.argv: desnudo()
+if len(sys.argv) < 3 or 'detalles' in sys.argv: detalles()

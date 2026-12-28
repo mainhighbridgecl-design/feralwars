@@ -14,6 +14,13 @@ T = dict(
  noche=([q('noche', 8, x=(.95, 0, .15))], C(-.40, 1.08, 0, 7.4, 20, 2), ANCHA),
  hoy=([q('hoy', 14, x=(-1.15, 0, 0), tono=.80, esc=1.40), q(g=-4, x=(1.05, 0, 0))], C(-.02, 1.28, 0, 8.4, 21, 2), ANCHA),
  pareja=([q('gato', 14, x=(-1.20, 0, 0)), q(g=-4, x=(1.10, 0, .05), esc=MANE)], C(-.02, 1.38, 0, 8.6, 22, 2), ANCHA))
+w6, w7, w8 = (558, 800), (1140, 1010), (752, 752)               # las láminas sin armadura: vueltas, poses y detalles
+T.update(
+ d_par=([q('gato_solo', 14, x=(-1.16, 0, 0)), q('firme', -4, x=(1.12, 0, .05), esc=MANE)], C(-.02, 1.25, 0, 8.6, 21.4, 2), (2304, 1200)),
+ d_frente=([q('solo', 0)], C(.0, .99, 0, 7.4, 23.5, 3), w6), d_34=([q('solo', -40)], C(.0, .99, 0, 7.4, 23.5, 3), w6), d_lado=([q('solo', -90)], C(-.10, .99, 0, 7.4, 23.5, 3), w6), d_atras=([q('solo', 190)], C(.06, .99, 0, 7.4, 23.5, 8), w6),
+ d_sentado=([q('sentado', -10)], C(.02, .78, .1, 7.0, 20, 4), w7), d_ladra=([q('ladrido', -24)], C(.02, .93, .1, 7.8, 22, 2), w7),
+ x_cara=([q('solo', -26)], C(.0, 1.70, .05, 4.2, 20, 3), w8), x_oreja=([q('solo', 40)], C(-.10, 1.78, .2, 3.3, 20, 4), w8), x_blanco=([q('solo', -118)], C(.02, 1.74, -.05, 4.0, 20, 16), w8),
+ x_mano=([q('sentado', -8)], C(.70, .72, .35, 2.8, 20, 3), w8), x_pata=([q('solo', -50)], C(.16, .16, .15, 3.0, 20, 14), w8), x_cola=([q('solo', 176)], C(.40, .70, -.4, 4.4, 20, 8), w8))
 def gira(p, g): a = math.radians(g); return np.array([p[0]*math.cos(a) + p[2]*math.sin(a), p[1], -p[0]*math.sin(a) + p[2]*math.cos(a)])
 def toma(modelos, cam, W, H, noche=False, casa=None, ss=2, abre=2.0, radio=3.4, copos=260, puntos=(), l=None, **k):
     """modelos: dict(m, giro, x, esc, tono). Devuelve la foto con la cordillera, la nevazón y la bruma."""
@@ -28,7 +35,7 @@ def toma(modelos, cam, W, H, noche=False, casa=None, ss=2, abre=2.0, radio=3.4, 
     ni = ('bfdcf5', 9.0, 40.0, .50) if not noche else ('16234a', 9.0, 40.0, .60)
     return F.foto(c, cam, W, H, l or K.luces(noche), ss=ss, fondo=K.cielo(noche), abre=abre, centro=(0, 1.2, 0), radio=radio, niebla=ni, glow=.55 if not noche else .9, satura=1.08 if not noche else 1.10, contraste=1.06, puntos=P, expone=1.0 if not noche else 1.25, **k)
 def saca(a):
-    n, e = a; mo, cam, (W, H) = T[n]; im = toma(mo, cam, round(W*e), round(H*e), noche=n == 'noche', casa=K.CASA if n in ('noche', 'portazo') else None, copos=0 if n == 'noche' else 200 if n[:2] != 'f_' else 60, l=None if n == 'noche' else K.luces(False, clave=-36, el=40, k=1.0 if len(mo) < 2 else 1.05)); im.save(F.TMP + f'/S/{n}.png'); return n
+    n, e = a; mo, cam, (W, H) = T[n]; im = toma(mo, cam, round(W*e), round(H*e), noche=n == 'noche', casa=K.CASA if n in ('noche', 'portazo') else None, copos=0 if n == 'noche' or n[:2] == 'x_' else 200 if n[:2] != 'f_' else 60, l=None if n == 'noche' else K.luces(False, clave=-36, el=40, k=1.0 if len(mo) < 2 else 1.05)); im.save(F.TMP + f'/S/{n}.png'); return n
 if __name__ == '__main__':
     e = float(sys.argv[1]); N = sys.argv[2:] or list(T); [K.fondo(a, casa=b, pies=c) for a, b, c in ((False, None, True), (False, None, False), (False, K.CASA, False), (True, K.CASA, False))]
     with ProcessPoolExecutor(2) as ex: [None for _ in ex.map(saca, [(n, e) for n in N])]
