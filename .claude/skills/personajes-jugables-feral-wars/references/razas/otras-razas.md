@@ -1,6 +1,6 @@
 # Las otras razas
 
-Menos el Maine Coon, todas se ven de vóxeles en el juego al 28-dic-2026; el Mastín tibetano ya está puesto, pero apagado. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
+Menos el Maine Coon (él y ella) y el Mastín tibetano macho, todas se ven de vóxeles en el juego al 28-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
 
 | Raza | Id en el juego | Clase | Arma | Estado |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@ Menos el Maine Coon, todas se ven de vóxeles en el juego al 28-dic-2026; el Mas
 | Gato negro | `gato_gato_negro` | Ladrón | dagas | pendiente |
 | Siamés | `gato_siames` | Monje | puños | pendiente |
 | Gato rubio | `gato_gato_rubio` | Samurái | katana | pendiente |
-| Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [terminado y en el juego, apagado](mastin-tibetano.md): falta el sí para prenderlo |
+| Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [él, hecho y prendido](mastin-tibetano.md); ella, pendiente |
 | Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | pendiente |
 | Labrador | `perro_labrador` | Brujo | báculo | pendiente |
 | Beagle | `perro_beagle` | Rastreador | ballesta, y según la rama pistolas o rifle | pendiente |

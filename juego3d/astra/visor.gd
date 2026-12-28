@@ -3,6 +3,7 @@ extends SubViewportContainer
 const Razas := preload("res://juego3d/jugador/razas.gd")
 var pivote := Node3D.new()
 var vp := SubViewport.new()
+var cam := Camera3D.new()
 var manual := 0.0
 var arrastre := false
 
@@ -18,7 +19,6 @@ func preparar(raza: String, sexo: String, tam: Vector2, interactivo := true, car
 	add_child(vp)
 	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	vp.add_child(pivote)
-	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 2.4
 	cam.position = Vector3(0, 1.65, 5)
@@ -38,8 +38,10 @@ func preparar(raza: String, sexo: String, tam: Vector2, interactivo := true, car
 func mostrar(raza: String, sexo: String, cara := {}, clase := "") -> void:
 	for n in pivote.get_children():
 		n.queue_free()
-	if Razas.Vivo.tiene(raza, sexo):
-		Razas.cargar_modelos(raza, pivote, sexo, cara, clase)
+	cam.size = 2.4
+	if Razas.es_vivo(raza, sexo, clase):
+		var v = Razas.Vivo.de(Razas.cargar_modelos(raza, pivote, sexo, cara, clase))
+		cam.size = maxf(2.4, v.ancho * size.y / size.x)          # en una carta angosta, el que lleva algo ancho al lado entra entero
 		pivote.rotation.y = -0.45
 		return
 	if not raza in Razas.DATOS:

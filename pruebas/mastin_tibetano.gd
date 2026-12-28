@@ -1,6 +1,6 @@
 extends "res://pruebas/maine_coon.gd"
 ## El Mastín tibetano: la misma prueba que el Maine Coon (teclas, PRUEBA=1, FOTOS, POSES y RETRATO, en pruebas/maine_coon.gd), con él puesto.
-## Acá se prende solo; en el juego lo prende sacarlo de Vivo.apagadas (juego3d/jugador/personaje_vivo.gd).
+## Está prendido en el juego desde el 28-dic-2026; para apagarlo, ponerlo en Vivo.apagadas (juego3d/jugador/personaje_vivo.gd). Acá sale prendido igual.
 
 
 func _init() -> void:

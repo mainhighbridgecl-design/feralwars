@@ -1,10 +1,10 @@
 # Mastín tibetano, corazón de montaña
 
-El primer perro de este estilo, y la segunda raza que pasa por todo el camino. Estado al 28-dic-2026: **diseño aprobado** («Apruebo este diseño, pero cambia la cola…»), modelo, 60 animaciones, 15 habilidades, sonidos y retrato terminados y **puestos en el juego, apagados**. Falta el sí para prenderlo. Es el macho, con su clase, que desde el 28-dic se llama **Paladín** (antes Tanque) y tiene habilidades nuevas.
+El primer perro de este estilo, y la segunda raza que pasa por todo el camino. Estado al 28-dic-2026: **diseño aprobado** («Apruebo este diseño, pero cambia la cola…»), modelo, 60 animaciones, 15 habilidades, sonidos y retrato terminados, en `main` y **prendido** desde ese día, con el sí para él y para el Paladín. Es el macho (la hembra sigue de vóxeles) y solo de Paladín: **de berserker o de chamán también sigue de vóxeles**, porque en el modelo nuevo le faltan las dos hachas, el tótem, su ropa y los gestos de esas 30 habilidades (`Razas.es_vivo`). Su clase se llama **Paladín** desde ese día (antes Tanque) y tiene habilidades nuevas.
 
-**Para prenderlo:** sacar `"perro_mastin_tibetano"` de `static var apagadas` en `juego3d/jugador/personaje_vivo.gd`.
+**Para apagarlo**, si algo sale mal: poner `"perro_mastin_tibetano"` en `static var apagadas`, en `juego3d/jugador/personaje_vivo.gd`. Vuelve a sus cuadros de vóxeles y todo lo demás sigue igual. No consta que se haya probado en un celular ni con el servidor en línea.
 
-**El Paladín no tiene interruptor.** Al pasar a `main` cambia la clase para todos los que la usan (Mastín, Rottweiler y Pastor alemán), esté o no prendido el modelo nuevo, y el servidor en línea hay que actualizarlo a la vez. Los puntos puestos en las diez que salen vuelven solos.
+**El Paladín no tiene interruptor.** Cambió la clase para todos los que la usan (Mastín, Rottweiler y Pastor alemán), esté o no prendido el modelo nuevo, y el servidor en línea se actualiza a la vez que el juego. Los puntos puestos en las diez que salen vuelven solos.
 
 ## Quién es
 

@@ -73,6 +73,12 @@ static func tonos_de(t) -> Array:
 static var _indice := {}
 
 
+## ¿Sale con su modelo con esqueleto? Con una clase que en ese modelo todavía no tiene su ropa, su arma ni sus gestos, no: sigue con sus cuadros de vóxeles, que sí
+## los tienen (el Mastín tibetano, de berserker o de chamán). Cuando se los hagan (Vivo.CLASES), se saca esa mezcla de arte3d/clases/indice.json, como el Maine Coon.
+static func es_vivo(raza: String, sexo := "macho", clase := "") -> bool:
+	return Vivo.tiene(raza, sexo) and _carpeta_clase(raza, sexo, clase) == ""
+
+
 ## La carpeta de esa raza con una clase que no es la de siempre: "gato_siames__clerigo" ("" si es la de siempre, o si lleva esqueleto: al Maine Coon
 ## lo viste personaje_vivo.gd).
 static func _carpeta_clase(raza: String, sexo: String, clase: String) -> String:
@@ -270,7 +276,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	var oficio := raza if c_clase == "" else Clases.oficio(raza, clase)      # de quién son las poses del arma
 	var probando: bool = cara.get("probando", false)
 	cara = cara_de(cara)
-	if Vivo.tiene(raza, sexo):
+	if es_vivo(raza, sexo, clase):
 		if probando:
 			cara["probando"] = true
 		return Vivo.montar(raza, padre, equipo, cara, sexo, clase)

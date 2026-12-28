@@ -120,9 +120,10 @@ const PROPIO := {
 	# El Mastín tibetano (herramientas/mastin_tibetano_juego.py). Su arma son dos cosas: la maza (el hueso Mandoble, como el arma de todos) y la puerta (Puerta).
 	# clavado: acá tiene la puerta y la maza plantadas en el suelo · rodea: al levantarla o plantarla, la maza da la vuelta por afuera (su eje, y hacia dónde) ·
 	# del_arma: la gracia que necesita la puerta · habilidades: qué animación hace con cada una · cadenas: del torso a cada cosa que lleva en la mano ·
-	# alas: cuánto se le mueven los adornos legendarios (son guirnaldas, no alas) · alto_casco: hasta la punta de la cumbre
+	# alas: cuánto se le mueven los adornos legendarios (son guirnaldas, no alas) · alto_casco: hasta la punta de la cumbre · ancho: lo que ocupa de lado a lado al
+	# girar, con la puerta y la maza, en bloques (visor.gd: que entre entero en una carta angosta)
 	"perro_mastin_tibetano": {
-		"alto": 1.75, "alto_casco": 2.0, "ocio": ["Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira"], "del_cinto": "Hueso", "del_arma": "Mirilla", "alas": 0.30,
+		"alto": 1.75, "alto_casco": 2.0, "ancho": 2.2, "ocio": ["Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira"], "del_cinto": "Hueso", "del_arma": "Mirilla", "alas": 0.30,
 		"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Puerta"]],
 		"habilidades": {
 			"portazo": "Portazo", "puerta_voladora": "Voladora", "echar_la_tranca": "Tranca", "aldabazo": "Aldabazo", "cinco_portazos": "Cinco",
@@ -198,6 +199,7 @@ var _habilidades: Dictionary = HABILIDADES
 var _cadenas: Array = [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]]      # del torso a cada cosa que lleva en las manos
 var _alas := 1.0
 var _alto_casco := 0.0
+var ancho := 0.0
 
 var _quien: Node3D = null
 var _cuadros: Array[Node3D] = []
@@ -296,8 +298,9 @@ static var _tonos := {}              # raza -> lo que se puede elegir: por cada 
 static var activo := true
 ## Aprobado por wAr (25-dic-2026): las hembras de CON_HEMBRA salen con su esqueleto. En false, vuelven a sus cuadros de vóxeles.
 static var hembras := true
-## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista.
-static var apagadas := ["perro_mastin_tibetano"]
+## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista;
+## para apagarla, se vuelve a poner. El Mastín tibetano está aprobado y prendido desde el 28-dic-2026.
+static var apagadas := []
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
@@ -388,6 +391,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_rodea = suyo.get("rodea", _rodea)
 	_alas = suyo.get("alas", _alas)
 	_alto_casco = suyo.get("alto_casco", 0.0) if eq.has("casco") else 0.0
+	ancho = suyo.get("ancho", 0.0) if eq.has("arma") else 0.0
 	equipo = eq.duplicate()
 	cara = c.duplicate()
 	con_arma = equipo.has("arma") and bool(CLASES.get(clase, {}).get("armado", true))
