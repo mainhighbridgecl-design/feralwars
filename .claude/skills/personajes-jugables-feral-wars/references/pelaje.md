@@ -30,6 +30,11 @@ Por zonas:
 - **Patas:** pelo entre los dedos, flecos en el talón y almohadillas rosadas abajo. Se ven en cada paso y al sentarse.
 - **Jopo:** ocho filas que nacen en la frente y se van para atrás. Es lo que se ve donde iría el casco.
 
+Dos cosas que salieron con el [Mastín tibetano](razas/mastin-tibetano.md) y sirven para cualquiera:
+
+- **Raíz a la vista:** en la línea del pelo de la frente, o donde no hay otra fila delante, el mechón común muestra su base cuadrada. Ahí va uno que nace angosto (`RAIZ` en `mastin_tibetano.py`).
+- **Articulaciones:** la primera vuelta de cada hueso nace antes del codo o de la rodilla (t = -.10) y la última del hueso de arriba lo cierra (t = .99). Si no, al doblarse se ve un hueco negro.
+
 ## Marcas en el pelo
 
 Una cicatriz necesita un claro con su misma forma, y que los mechones de arriba se corten antes de taparla (`_hasta_tajo`). Las marcas van al costado o en la cara, no al centro del pecho.
