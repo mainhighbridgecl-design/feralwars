@@ -555,11 +555,12 @@ func _texto_objetivo(m: Dictionary) -> String:
 		"probar":
 			if pj == null or (E.cuenta() == 0 and not pj.prestada()):
 				return "◆  " + obj
-			var l := []
-			for id: String in Clases.de_raza(pj.raza):
-				var va := "✓" if _probada(id) else "%s · %s" % ["golpe ✓" if _marcada(id, 0) else "golpe", "habilidad ✓" if _marcada(id, 1) else "habilidad"]
-				l.append("◆  %s   %s" % [Clases.nombre(id), va])
-			return "\n".join(l)
+			var lista := Clases.de_raza(pj.raza)
+			var l := "◆  Clases probadas   %d / %d" % [lista.filter(_probada).size(), lista.size()]
+			var id := _mi_clase()
+			if pj.prestada() and not _probada(id):
+				l += "\n◆  %s   golpe%s · habilidad%s" % [Clases.nombre(id), " ✓" if _marcada(id, 0) else "", " ✓" if _marcada(id, 1) else ""]
+			return l
 		"cazar_prestada":
 			if pj == null or E.base() != 1 or not pj.prestada():
 				return "◆  " + E.texto(str(m["objetivo_falta"]))

@@ -86,6 +86,13 @@ func _modelos(raza: String, id: String) -> void:
 			_revisa(c.get_children().any(func(n): return not str(n.name).begins_with("Cara_")), "%s %s %s: sin cuerpo desnudo" % [raza, id, sexo])
 			c.free()
 		_revisa(Razas.retrato(raza, sexo, id) != null, "%s %s: retrato" % [raza, id])
+		var vestida := Razas.modelo_vestido(raza, sexo, {"ojos": 2, "boca": 3}, id)
+		_revisa(vestida.get_children().filter(func(n): return str(n.name).begins_with("Cara_")).size() == (1 if of == "perro_husky_siberiano" else 2), que_es(raza, id, sexo) + ": vestida, con su cara")
+		vestida.free()
+
+
+func que_es(raza: String, id: String, sexo: String) -> String:
+	return "%s %s %s" % [raza, id, sexo]
 
 
 func _progreso(raza: String, id: String) -> void:

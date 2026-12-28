@@ -116,9 +116,10 @@ func _papel(padre: Control, tam: Vector2, borde := Color("9c7230"), grueso := 4)
 
 
 func _poner(padre: Control, n: Control, pos: Vector2, tam: Vector2) -> void:
+	if n is Label:
+		n.custom_minimum_size.x = tam.x                # antes de entrar: si no, parte cada palabra en una línea y queda altísimo
 	padre.add_child(n)
 	n.position = pos
-	n.custom_minimum_size = Vector2.ZERO if n is Label else n.custom_minimum_size
 	n.size = tam
 
 

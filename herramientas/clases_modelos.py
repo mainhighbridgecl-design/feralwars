@@ -6,11 +6,13 @@ El cuerpo (pelaje, patrón, orejas, cola, ojos, medidas) es de la raza y la ropa
 (el cuerpo de la raza, la ropa de la raza que nació con esa clase, el macho para la hembra...) no se guarda de nuevo: queda anotado en el índice.
 
   arte3d/clases/<lado>_<raza>__<clase>[_hembra]/<archivo>.glb    lo que es nuevo, con los nombres de siempre (cuerpo_<cuadro>, casco_<rareza>, arma_...)
-  arte3d/clases/indice.json                                      por carpeta: "archivos" = {archivo: dónde está} ("" = en su carpeta). Lo que no
-                                                                 aparece está donde siempre: el cuerpo en la raza; lo demás, en la casa de la clase
+  arte3d/clases/<...>/quieto.glb                                 vestida con los colores de su clase, para elegirla y para la lista de personajes
+  arte3d/clases/indice.json                                      por carpeta: "archivos" = {archivo: dónde está} ("" = en su carpeta, false = no lleva).
+                                                                 Lo que no aparece está donde siempre: el cuerpo y la cara en la raza; lo demás, en
+                                                                 la casa de la clase
   arte/personajes/<carpeta>/<carpeta>_frente_izq_quieto.png      el retrato
 
-La cara (ojos y boca) es la de la raza: arte3d/caras.
+La cara (ojos y boca) es la de la raza: arte3d/caras. Solo cambian las piezas de la cara vestida donde la ropa la tapa (la máscara del Ninja).
 Correr después de exportar_3d.py, exportar_equipo.py, sexos.py, caras.py y exportar_ocio.py. El Maine Coon queda fuera: su cuerpo es el modelo con
 esqueleto (personaje_vivo.gd), no estos cuadros.
 """
@@ -83,6 +85,13 @@ def modelos(lado, q):
             out[a + "_ocio"] = out[a]
         elif a.endswith("_quieto") and not a.startswith("arma_"):
             out[a[:-7] + "_ocio"] = out[a]
+    # vestida, sin la cara que se elige, y la cara que va encima (caras.py)
+    ref, zona, caras = cm.zonas(lado, q, False)
+    Z = zona["ojos"] | zona["boca"]
+    out["quieto"] = {k: c for k, c in ref.items() if k not in Z}
+    for parte, piezas in caras.items():
+        for i, v in enumerate(piezas):
+            out[f"vestida_{parte}_{i}"] = v
     return out
 
 
@@ -104,6 +113,8 @@ def carpeta_de(archivo, nombre, hembra):
     """Dónde está guardado `archivo` de esa raza ("gato_angora"), sin "arte3d/" ni la extensión: la ropa de la hembra es la del macho (sexos.py)."""
     if archivo.startswith("cuerpo_"):
         return f"personajes/{nombre}{'_hembra' if hembra else ''}/{archivo}"
+    if archivo.startswith("vestida_"):
+        return f"caras/{nombre}{'_hembra' if hembra else ''}/{archivo}"
     propio = archivo.startswith(("casco_", "arma_"))
     return f"equipo/{nombre}{'_hembra' if hembra and propio else ''}/{archivo}"
 
@@ -112,7 +123,7 @@ def _de_siempre(a):
     rid, hembra = a
     lado, p = POR_RAZA[rid]
     q = pv2.hembra(rid, p) if hembra else p
-    return [(huella(n, v, q), n, carpeta_de(n, f"{lado}_{rid}", hembra)) for n, v in modelos(lado, q).items()]
+    return [(huella(n, v, q), n, carpeta_de(n, f"{lado}_{rid}", hembra)) for n, v in modelos(lado, q).items() if n != "quieto"]
 
 
 def _combinacion(a):
@@ -124,7 +135,7 @@ def _combinacion(a):
     _, _, caras = cm.zonas(lado, q, True)
     con_casco = {}
     for n, v in todo.items():
-        if n.startswith("cuerpo_") or n.endswith("_ocio"):
+        if n.startswith(("cuerpo_", "vestida_")) or n.endswith("_ocio") or n == "quieto":
             continue
         for parte, piezas in caras.items():
             chocan = [i for i, pz in enumerate(piezas) if any(k in v for k in pz)]
@@ -132,7 +143,7 @@ def _combinacion(a):
                 con_casco[parte] = 0                         # con el casco puesto va la opción 0, como en caras.py
             elif chocan and not n.startswith("arma_"):       # la cuerda del arco pasa por delante de la boca: igual que en el Mau
                 raise RuntimeError(f"{rid} {clase}: {parte} {chocan} choca con {n}")
-    return a, [(n, huella(n, v, q)) for n, v in todo.items()], con_casco
+    return a, [(n, huella(n, v, q) if v else "") for n, v in todo.items()], con_casco
 
 
 def _escribir(a):
@@ -154,7 +165,7 @@ def _escribir(a):
 
 def main():
     casa = {c: d["casa"] for c, d in CLASES["clases"].items()}
-    donde = {}                                                # huella -> dónde está ese modelo
+    donde = {}                                                # huella -> {archivo: [dónde está ese modelo]}
     indice = {}
     nuevos = []
     shutil.rmtree(SALIDA, ignore_errors=True)
@@ -162,7 +173,7 @@ def main():
         for lista in pool.imap(_de_siempre, [(r, h) for r in POR_RAZA for h in (False, True)]):
             for h, n, ruta in lista:
                 if os.path.exists(os.path.join(RAIZ, "arte3d", ruta + ".glb")):
-                    donde.setdefault(h, {}).setdefault(n, ruta)
+                    donde.setdefault(h, {}).setdefault(n, []).append(ruta)
         pares = [(r, c, h) for r, cs in CLASES["razas"].items() if r not in SIN_CUADROS for c in cs[1:] for h in (False, True)]
         for (rid, clase, hembra), archivos, con_casco in pool.imap(_combinacion, pares):
             lado = POR_RAZA[rid][0]
@@ -170,19 +181,22 @@ def main():
             c = base + ("_hembra" if hembra else "")
             de_otro, propios = {}, []
             for n, h in archivos:
-                ropa = not n.startswith(("cuerpo_", "casco_", "arma_"))
+                if not h:                                    # la ropa se la tapa: esa parte de la cara no va
+                    de_otro[n] = False
+                    continue
+                ropa = not n.startswith(("cuerpo_", "casco_", "arma_", "vestida_")) and n != "quieto"
                 if hembra and ropa:                          # la ropa de la hembra es la del macho, como en las demás
                     if indice[base]["_"][n] != h:
                         raise RuntimeError(f"{c}: {n} no calza igual que en el macho")
                     continue
-                normal = carpeta_de(n, f"{lado}_{rid if n.startswith('cuerpo_') else casa[clase]}", hembra)
+                normal = carpeta_de(n, f"{lado}_{rid if n.startswith(('cuerpo_', 'vestida_')) else casa[clase]}", hembra)
                 hay = donde.get(h, {})
-                if normal in hay.values():
+                if any(normal in rutas for rutas in hay.values()):
                     continue
-                if n in hay or hay:
-                    de_otro[n] = hay.get(n) or next(iter(hay.values()))
+                if hay:
+                    de_otro[n] = (hay.get(n) or next(iter(hay.values())))[0]
                     continue
-                donde[h] = {n: f"clases/{c}/{n}"}
+                donde[h] = {n: [f"clases/{c}/{n}"]}
                 de_otro[n] = ""
                 propios.append(n)
             indice[c] = {"archivos": de_otro, "_": dict(archivos)}

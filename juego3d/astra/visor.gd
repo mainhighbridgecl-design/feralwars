@@ -36,21 +36,15 @@ func preparar(raza: String, sexo: String, tam: Vector2, interactivo := true, car
 	mostrar(raza, sexo, cara, clase)
 
 func mostrar(raza: String, sexo: String, cara := {}, clase := "") -> void:
-	var ruta := "res://arte3d/personajes/%s/quieto.glb" % Razas.carpeta(raza, sexo)
 	for n in pivote.get_children():
 		n.queue_free()
-	if Razas.Vivo.tiene(raza, sexo) or (clase != "" and clase != Razas.Clases.de_siempre(raza)):
+	if Razas.Vivo.tiene(raza, sexo):
 		Razas.cargar_modelos(raza, pivote, sexo, cara, clase)
 		pivote.rotation.y = -0.45
 		return
-	if not ResourceLoader.exists(ruta):
+	if not raza in Razas.DATOS:
 		return
-	var actor := (load(ruta) as PackedScene).instantiate()
-	pivote.add_child(actor)
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://juego3d/materiales/voxel.gdshader")
-	for m in actor.find_children("*", "MeshInstance3D", true, false):
-		m.material_override = mat
+	pivote.add_child(Razas.modelo_vestido(raza, sexo, cara, clase))
 	pivote.rotation.y = -0.45
 
 func _gui_input(e: InputEvent) -> void:

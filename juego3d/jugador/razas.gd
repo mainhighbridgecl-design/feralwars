@@ -83,6 +83,14 @@ static func _carpeta_clase(raza: String, sexo: String, clase: String) -> String:
 	return c if _indice.has(c) else ""
 
 
+## Dónde dice el índice que está ese modelo ("" = esa mezcla no lo lleva).
+static func _del_indice(c: String, archivo: String) -> String:
+	var donde = _indice[c]["archivos"][archivo]
+	if donde is bool:
+		return ""
+	return "res://arte3d/%s.glb" % (donde if donde != "" else "clases/%s/%s" % [c, archivo])
+
+
 ## Dónde está un modelo por piezas ("cuerpo_quieto", "casco_normal", "armadura_epico_ataque1"...) de esa raza, sexo y clase.
 ## El cuerpo es de la raza y la ropa y el arma son de la clase; lo que hubo que hacer aparte para la mezcla lo dice arte3d/clases/indice.json
 ## (herramientas/clases_modelos.py). La hembra tiene su cuerpo, su casco y su arma (la mano lleva su pelaje); el resto es la ropa del macho.
@@ -90,10 +98,8 @@ static func ruta_modelo(raza: String, sexo: String, clase: String, archivo: Stri
 	var suyo := archivo.begins_with("cuerpo_") or archivo.begins_with("casco_") or archivo.begins_with("arma_")
 	var s := sexo if suyo else "macho"
 	var c := _carpeta_clase(raza, s, clase)
-	if c != "":
-		var donde = _indice[c]["archivos"].get(archivo)
-		if donde != null:
-			return "res://arte3d/%s.glb" % (donde if donde != "" else "clases/%s/%s" % [c, archivo])
+	if c != "" and _indice[c]["archivos"].has(archivo):
+		return _del_indice(c, archivo)
 	if archivo.begins_with("cuerpo_"):
 		return "res://arte3d/personajes/%s/%s.glb" % [carpeta(raza, s), archivo]
 	return "res://arte3d/equipo/%s/%s.glb" % [carpeta(Clases.oficio(raza, clase) if c != "" else raza, s), archivo]
@@ -130,10 +136,13 @@ static func _cara_con_casco(c: String, cara: Dictionary, c_clase := "") -> Dicti
 
 
 ## Pone los ojos y la boca elegidos sobre un cuadro. vestida: el modelo con ropa (<cuadro>.glb) lleva sus propias piezas.
-static func _poner_cara(cuadro: Node3D, c: String, cara: Dictionary, material: ShaderMaterial, vestida: bool) -> void:
+static func _poner_cara(cuadro: Node3D, c: String, cara: Dictionary, material: ShaderMaterial, vestida: bool, c_clase := "") -> void:
 	for parte in ["ojos", "boca"]:
-		var ruta := "res://arte3d/caras/%s/%s%s_%d.glb" % [c, "vestida_" if vestida else "", parte, int(cara.get(parte, 0))]
-		if not ResourceLoader.exists(ruta):
+		var archivo := "%s%s_%d" % ["vestida_" if vestida else "", parte, int(cara.get(parte, 0))]
+		var ruta := "res://arte3d/caras/%s/%s.glb" % [c, archivo]
+		if vestida and c_clase != "" and _indice[c_clase]["archivos"].has(archivo):
+			ruta = _del_indice(c_clase, archivo)
+		if ruta == "" or not ResourceLoader.exists(ruta):
 			continue                                 # esa parte no cambia en esta raza (la máscara del ninja tapa la boca)
 		var n: Node3D = (load(ruta) as PackedScene).instantiate()
 		n.name = "Cara_" + parte
@@ -210,6 +219,19 @@ static func material_compartido() -> ShaderMaterial:
 		_compartido = ShaderMaterial.new()
 		_compartido.shader = load("res://juego3d/materiales/voxel.gdshader")
 	return _compartido
+
+
+## El personaje quieto y vestido con los colores de su clase, con la cara que eligió: para elegir clase y para la lista de personajes. Uno solo: no se anima.
+static func modelo_vestido(raza: String, sexo := "macho", cara := {}, clase := "") -> Node3D:
+	var c_clase := _carpeta_clase(raza, sexo, clase)
+	var c := carpeta(raza, sexo)
+	var n: Node3D = (load("res://arte3d/%s/quieto.glb" % ("personajes/" + c if c_clase == "" else "clases/" + c_clase)) as PackedScene).instantiate()
+	var material := ShaderMaterial.new()
+	material.shader = load("res://juego3d/materiales/voxel.gdshader")
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = material
+	_poner_cara(n, c, cara_de(cara), material, true, c_clase)
+	return n
 
 
 ## Los modelos de vóxeles (CUADROS) de una raza, como hijos de `padre`. cara: {"ojos": n, "boca": n} (cara_de).
