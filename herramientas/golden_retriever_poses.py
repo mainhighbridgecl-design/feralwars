@@ -94,9 +94,16 @@ def caras():
 def con_ojos():
     """Cada expresión con cada opción de ojos, para elegir: o_almendra_curioso…"""
     o = {}
-    for e in ('almendra', 'cachorro', 'miel', 'boton', 'risueno'):
+    from golden_retriever_ojos import BOTON
+    marca = dict(decidido=dict(boca=0, cenoD=27, cenoI=27, cejaD=-.10, cejaI=-.10, parpadoD=.44, parpadoI=.44, cabeza=(8, 0, 0)), preocupado=dict(boca=0, cenoD=-27, cenoI=-27, cejaD=.10, cejaI=.10, parpadoD=.30, parpadoI=.30, cabeza=(10, 4, -8)))      # el botón no tiene iris: la emoción la llevan el párpado, la ceja y la cabeza
+    for e in ('almendra', 'cachorro', 'miel', 'boton', 'risueno', *BOTON):
         for n, f in dict(quieto=quieto, **caras()).items():
-            def g(e=e, f=f): d = dict(f()); d['gesto'] = dict(d.get('gesto', {}), estilo=e); return d
+            def g(e=e, f=f, n=n):
+                d = dict(f()); d['gesto'] = dict(d.get('gesto', {}), estilo=e)
+                if e in BOTON and n in marca: d['p'] = con(d['p'], **marca[n])
+                if n == 'preocupado' and e == 'b_oval': d['p'] = con(d['p'], parpadoD=.12, parpadoI=.12)
+                if n == 'decidido' and e in BOTON and e != 'b_calmo': d['p'] = con(d['p'], cejaD=-.17, cejaI=-.17, cenoD=30, cenoI=30, **(dict(parpadoD=.47, parpadoI=.47) if e == 'b_oval' else {}))
+                return d
             o[f'o_{e}_{n}'] = g
     return o
 def rarezas():
