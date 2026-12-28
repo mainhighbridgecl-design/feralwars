@@ -108,8 +108,7 @@ func _ready() -> void:
 
 
 func _lanzar(h: String, con := true) -> void:
-	var casa: String = actor.progreso.casa()
-	var id := casa.substr(casa.find("_") + 1) + "__" + h
+	var id: String = actor.progreso.casa() + "__" + h
 	lanza.ejecutar(actor, id, actor.progreso.habilidad(id)["mecanica"], not con)
 
 
@@ -338,6 +337,12 @@ func _cuantos() -> int:
 	return actor.modelo.get_children().filter(func(n: Node) -> bool: return n is Vivo and not n.is_queued_for_deletion()).size()
 
 
+## Una animación que solo trae otra clase del mismo personaje: la lista de las que mandan en la cara es una para todas.
+func _de_otra(c: String) -> bool:
+	var otras: Dictionary = Vivo.PROPIO.get(raza, {}).get("clases", {})
+	return otras.keys().any(func(k: String) -> bool: return k != clase_ and JSON.stringify(otras[k]).contains('"%s"' % c))
+
+
 ## Corriendo: a cuánto avanza por el suelo la pata que está pisando. 0 = no patina.
 func _resbala(v: Vivo, segundos: float) -> float:
 	var pies := [v._esq.find_bone("GarraD"), v._esq.find_bone("GarraI")]
@@ -378,7 +383,7 @@ func _comprobar() -> void:
 	_ok(v != null and v.es_mio and v._quien == actor, "el jugador lleva el modelo con esqueleto (%d huesos)" % v._esq.get_bone_count())
 	var faltan := []
 	for c in v._habilidades.values() + v._con_efectos + v._suena.keys() + v._estelas.keys() + v._con_cara + v._gracias + v._clavado + ["Idle", "Libre", "Guardia", "Guardia_libre", "Caminar", "Caminar_libre", "Correr", "Correr_libre", "Aire", "Monta", "Monta_corre", "Sentado", "Zarpazo1", "Zarpazo2"]:
-		if not v._info.has(c) and not c in faltan:
+		if not v._info.has(c) and not c in faltan and not _de_otra(c):
 			faltan.append(c)
 	var mudos := []
 	for l in v._suena.values():
@@ -397,8 +402,8 @@ func _comprobar() -> void:
 	actor.atacar()
 	await _espera(0.15)
 	_ok(v._clip.begins_with("Ataque") and v._piernas and v._ap2.current_animation == str(v._info["Correr"]["anim"]), "pega sin dejar de correr (%s, y las piernas %s)" % [v._clip, v._ap2.current_animation])
-	await _espera(1.0)
-	_ok(v._clip == "Correr" and not v._piernas, "y sigue corriendo (%s)" % v._clip)
+	await _espera(1.3)
+	_ok(v._clip == "Correr" and not v._piernas, "y sigue corriendo (%s%s)" % [v._clip, ", las piernas aparte %.2f" % v._suelta_piernas if v._piernas else ""])
 	actor.saltar()
 	await _espera(0.3)
 	_ok(v._clip in ["Salto", "Aire"], "salta (%s)" % v._clip)

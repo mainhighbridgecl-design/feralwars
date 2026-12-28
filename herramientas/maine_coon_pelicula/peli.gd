@@ -5,7 +5,8 @@ const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
 const Remoto := preload("res://juego3d/red/jugador_remoto.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Dedo := preload("res://herramientas/maine_coon_pelicula/dedo.gd")
-const VerPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
+const PALADIN := "res://juego3d/habilidades/recetas_paladin.gd"
+var VerPaladin: Variant = load(PALADIN) if ResourceLoader.exists(PALADIN) else null    # solo donde el Mastín ya es Paladín
 var g := {}
 var j: Node3D
 var w: Node
@@ -80,7 +81,7 @@ func _ready() -> void:
 	Vivo.hembras = g.get("hembras", g.get("sexo", "macho") == "hembra")   # la Maine Coon hembra, solo si el guion la pide
 	Red.nombre = "Rober"
 	var pr := Progresion.nueva(raza, {"clase": str(g["clase"])} if g.has("clase") else {})      # "clase": una de sus otras dos
-	pre = pr.casa().substr(pr.casa().find("_") + 1) + "__"
+	pre = pr.casa() + "__"
 	pr.nivel = int(g.get("nivel", 40))
 	pr.puntos_habilidad = 60
 	var k := 0
@@ -472,14 +473,14 @@ func _haz(c: Array) -> void:
 		"nivel": Red.progreso.sumar_exp(Red.progreso.exp_para_subir())
 		"bicho": _bicho(c)
 		"mata": if is_instance_valid(bichos.get(str(c[2]))): bichos[str(c[2])].recibir_golpe(999999)
-		"amigo":                                           # nombre raza sexo ropa dx dz mira [viejo] [tonos]
+		"amigo":                                           # nombre raza sexo ropa dx dz mira [viejo] [tonos] [clase]
 			var antes := Vivo.activo
 			if c.size() > 9 and c[9]: Vivo.activo = false
 			var r := Remoto.new()
 			w.add_child(r)
 			var p := origen + Vector3(float(c[6]), 0, float(c[7]))
 			p.y = w.mundo.centro_celda(Vector2i(floori(p.x), floori(p.z))).y
-			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "perros" if str(c[3]).begins_with("perro") else "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0, "tonos": c[10] if c.size() > 10 else []}, "perros" if str(g.get("raza", "")).begins_with("perro") else "gatos", w.hud.get_node("Raiz"))
+			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "perros" if str(c[3]).begins_with("perro") else "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0, "tonos": c[10] if c.size() > 10 else [], "clase": str(c[11]) if c.size() > 11 else ""}, "perros" if str(g.get("raza", "")).begins_with("perro") else "gatos", w.hud.get_node("Raiz"))
 			r.set_meta("p", p)
 			r.set_meta("a", deg_to_rad(float(c[8])))
 			r.set_meta("eq", ropa(str(c[5])))

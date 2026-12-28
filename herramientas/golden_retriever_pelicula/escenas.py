@@ -19,16 +19,17 @@ frente = lambda g1, g2, d=5.0, a=8, f=44, y=1.15: ([g1, a, d, y, f], [g2, a, d -
 lado = lambda g1, g2, d=5.6, a=11, f=44, y=1.10, x=0: ([g1, a, d, y, f, x], [g2, a - 2, d - .5, y, f, x])             # g > 0: por su izquierda; g < 0: por el lado del bastón. x: cuánto se corre la cámara hacia lo que tiene adelante
 LEJOS = [('a', 14, 180), ('b', 14, 170), ('c', 14, 190)]; UNO = lambda d, an=0: [('a', d, an), ('b', 12, 170), ('c', 12, 190)]
 TRES = lambda d: [('a', d, 0), ('b', d + .2, -28), ('c', d + .5, 26)]
-TOTEM = [('totem_de_vida', 2.2, frente(-34, -14, 6.2, 12), LEJOS, [], [('Bruno', 2.2, 70, -60), ('Tomi', 2.4, -78, 60)]),
-         ('toque_sanador', 1.5, frente(-40, -24, 4.6, 6, 42), LEJOS, [], [('Bruno', 1.9, 8, 180), ('Tomi', 14, 180, 0)], .95),
-         ('semilla_de_vida', 1.9, lado(-70, -56, 5.8, 9, 44, 1.1, 1.0), LEJOS, [], [('Bruno', 3.4, 4, 180), ('Tomi', 14, 180, 0)]),
+NADIE = [('Bruno', 14, 180, 0), ('Tomi', 14, 170, 0)]
+TOTEM = [('toque_sanador', 1.6, lado(-78, -62, 5.4, 7, 42, 1.1, .8), LEJOS, [], [('Bruno', 1.9, 0, 180), ('Tomi', 14, 180, 0)], .95),
+         ('semilla_de_vida', 2.1, lado(-72, -58, 7.2, 7, 46, 1.35, 1.5), LEJOS, [], [('Bruno', 3.6, 4, 180), ('Tomi', 14, 180, 0)]),
+         ('totem_de_vida', 2.4, frente(-34, -12, 7.0, 12, 46, 1.05), LEJOS, [], [('Bruno', 2.5, 84, -50), ('Tomi', 2.6, -84, 50)]),
          ('circulo_ancestral', 2.3, ([-24, 24, 8.4, .9, 46], [-6, 28, 8.0, .8, 46]), LEJOS, [], [('Bruno', 2.6, 80, 0), ('Tomi', 2.6, -90, 0)]),
-         ('gran_espiritu', 3.2, ([-26, 2, 6.8, 1.9, 50], [-8, 3, 8.6, 2.3, 52]), LEJOS, [], [('Bruno', 3.0, 40, 180), ('Tomi', 14, 180, 0)])]
-RIO = [('espiritu_del_rio', 1.6, lado(-72, -58, 6.6, 9, 46, 1.0, 1.7), UNO(4.8)),
-       ('lluvia_sanadora', 2.6, frente(-30, -14, 7.6, 7, 48, 1.7), LEJOS, [], [('Bruno', 3.0, 20, 180), ('Tomi', 3.4, -20, 180)]),
-       ('ola', 1.9, lado(-60, -44, 6.6, 13, 46, .95, 1.1), TRES(2.8)),
-       ('torrente', 1.9, lado(-66, -52, 7.0, 9, 48, 1.0, 1.9), UNO(4.6)),
-       ('tormenta_del_espiritu', 2.6, lado(-58, -44, 8.2, 10, 50, 1.6, 1.8), TRES(4.4))]
+         ('gran_espiritu', 3.2, ([-26, 2, 6.8, 1.9, 50], [-8, 3, 8.6, 2.3, 52]), LEJOS, [], [('Bruno', 3.0, 84, -60), ('Tomi', 3.0, -84, 60)])]
+RIO = [('espiritu_del_rio', 1.8, lado(-76, -64, 7.6, 9, 48, 1.1, 2.3), UNO(4.6), [], NADIE),
+       ('lluvia_sanadora', 2.6, frente(-30, -10, 8.2, 5, 50, 2.0), LEJOS, [], [('Bruno', 2.6, 80, -50), ('Tomi', 2.6, -80, 50)]),
+       ('ola', 1.9, lado(-66, -50, 7.6, 14, 48, .95, 1.8), TRES(3.0), [], NADIE),
+       ('torrente', 1.9, lado(-72, -58, 8.2, 9, 50, 1.1, 2.6), [('a', 4.0, 0), ('b', 5.6, 2), ('c', 7.0, -2)], [], NADIE),
+       ('tormenta_del_espiritu', 2.6, lado(-74, -56, 10.4, 15, 52, 1.7, 2.4), TRES(4.4), [], NADIE)]
 BOSQUE = [('raices_atrapantes', 2.2, lado(-60, -46, 7.0, 13, 46, .9, 1.7), TRES(4.0)),
           ('piel_de_roble', 1.9, frente(-34, -12, 4.8, 8, 42), UNO(3.4, 20)),
           ('espinas_del_bosque', 2.0, lado(-62, -48, 6.8, 13, 46, .85, 1.7), TRES(4.2)),
@@ -52,7 +53,7 @@ RASTREADOR = [('virote_certero', 1.4, lado(-50, -38, 5.6, 9, 44, 1.05, .8), TRES
               ('marcar_presa', 1.7, frente(-30, -14, 4.6, 6, 40), UNO(6.0, 4)),
               ('mordisco', 1.3, lado(50, 38, 5.0, 9, 42, 1.05, .5), UNO(1.6)),
               ('jauria', 1.8, lado(-44, -34, 5.2, 6, 42, 1.0, .7), UNO(8.0), [], [], .95)]
-AMIGOS = [[0, 'amigo', n, r, x, 'S', dx, -12, 0] for n, r, x, dx in (('Bruno', 'perro_beagle', 'macho', -2), ('Tomi', 'perro_husky_siberiano', 'macho', 2))]
+AMIGOS, AMIGOS_G = [[[0, 'amigo', n, YO['raza'], 'macho', 'S', dx, -12, 0, False, [], cl] for n, cl, dx in (('Bruno', otro, -2), ('Tomi', 'rastreador', 2))] for otro in ('guardian', '')]           # él mismo con sus otras dos clases
 def escena(nombre, L, **k):
     """Lo que siente y lo que hace solo, una cosa detrás de otra. L: (qué, cuánto dura, cámara al empezar, cámara al terminar), con la cámara contada desde hacia dónde mira él."""
     c = []; t = 0.0
@@ -77,7 +78,7 @@ def lo_demas():
         g(n, dura=4.4, cosas=[[0, 'proxima', 60], [0, 'ropa', 'N'], [0, 'cineR', -40, 7, 5.0, 1.05, 40, 0], [.03, 'cineR', 22, 6, 4.6, 1.05, 40, 4.2], [1.1, 'ropa', 'S'], [2.2, 'ropa', 'E'], [3.3, 'ropa', 'L']], **{**P, 'ropa': 'N', **(dict(clase=cl) if cl else {})})
     g('g_monta', dura=3.4, ropa='E', antes=[[0, 'monta', 'lobo']], cosas=[[0, 'cine', SOL + 24, 7, 6.6, 1.45, 42, 0], [.03, 'cine', SOL - 30, 9, 6.0, 1.40, 42, 3.2], [0, 've', 206]], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
 CHICOS = [('a', 'erizo', 3, 1), ('b', 'raton_ladron', 4, 2), ('c', 'raton_ladron', 2, 3)]
-SESIONES = (('g_totem', TOTEM, AMIGOS, {}), ('g_rio', RIO, AMIGOS, {}), ('g_bosque', BOSQUE, [], {}), ('g_guardian', GUARDIAN, AMIGOS, dict(clase='guardian')), ('g_rastreador', RASTREADOR, [], dict(clase='rastreador')))
+SESIONES = (('g_totem', TOTEM, AMIGOS, {}), ('g_rio', RIO, AMIGOS, {}), ('g_bosque', BOSQUE, [], {}), ('g_guardian', GUARDIAN, AMIGOS_G, dict(clase='guardian')), ('g_rastreador', RASTREADOR, [], dict(clase='rastreador')))
 if __name__ == '__main__':
     for n, L, am, k in SESIONES: print(n, sesion(n, L, CHICOS, amigos=am, **{**PRADO, 'semilla': 4, **k}))
     lo_demas()

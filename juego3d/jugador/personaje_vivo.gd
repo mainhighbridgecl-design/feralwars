@@ -158,7 +158,7 @@ const PROPIO := {
 	# aparte, con ropa, armas y animaciones: "clases" dice lo que cambia de acá. clavado y enfundado salen de datos.json.
 	# otras: las animaciones de siempre que en esa clase son otras: "Guardia" hace la que se llama Guardia_g · boca: de dónde sale el tiro (datos.json, "bocas")
 	"perro_golden_retriever": {
-		"alto": ALTO_G, "alto_casco": ALTO_CASCO_G, "ocio": ["Se_sacude", "Perdidas", "Palo", "Juega", "Mariposa", "Se_estira"], "del_cinto": "Perdidas", "del_arma": "Palo", "alas": 0.45,
+		"alto": 1.66, "alto_casco": 1.90, "ocio": ["Se_sacude", "Perdidas", "Palo", "Juega", "Mariposa", "Se_estira"], "del_cinto": "Perdidas", "del_arma": "Palo", "alas": 0.45,
 		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)},
 		"habilidades": {
 			"totem_de_vida": "Totem", "toque_sanador": "Toque", "semilla_de_vida": "Semilla", "circulo_ancestral": "Circulo", "gran_espiritu": "Espiritu",
@@ -191,7 +191,7 @@ const PROPIO := {
 		},
 		"clases": {
 			"guardian": {
-				"ocio": ["Se_sacude", "Juega", "Mariposa", "Se_estira"],
+				"alto_casco": 1.80, "ocio": ["Se_sacude", "Juega", "Mariposa", "Se_estira"],
 				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Escudo"]],
 				"otras": {"Guardia": "Guardia_g", "Caminar": "Caminar_g", "Correr": "Correr_g", "Salto": "Salto_g", "Aire": "Aire_g", "Aterriza": "Aterriza_g", "Monta": "Monta_g", "Monta_corre": "Monta_corre_g",
 					"Impacto": "Impacto_g", "Impacto_fuerte": "Impacto_fuerte_g", "Ataque1": "Ataque1_g", "Ataque2": "Ataque2_g", "Ataque3": "Ataque3_g"},
@@ -210,7 +210,7 @@ const PROPIO := {
 				},
 			},
 			"rastreador": {
-				"ocio": ["Se_sacude", "Pato", "Juega", "Mariposa", "Se_estira"], "del_cinto": "Pato",
+				"alto_casco": 1.74, "ocio": ["Se_sacude", "Pato", "Juega", "Mariposa", "Se_estira"], "del_cinto": "Pato",
 				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Escopeta"]], "rodea": {"Escopeta": Vector3(-1.0, 0.10, 0.30)},
 				"otras": {"Idle": "Idle_r", "Guardia": "Guardia_r", "Caminar": "Caminar_r", "Correr": "Correr_r", "Salto": "Salto_r", "Aire": "Aire_r", "Aterriza": "Aterriza_r", "Monta": "Monta_r",
 					"Monta_corre": "Monta_corre_r", "Impacto": "Impacto_r", "Impacto_fuerte": "Impacto_fuerte_r", "Ataque1": "Ataque1_r", "Ataque2": "Ataque2_r", "Ataque3": "Ataque3_r"},
@@ -380,7 +380,7 @@ var _pup := 0.0
 ## Solo cambia cómo se ve: el choque, el alcance y el daño son los mismos para todas las razas.
 static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134,      # ella, 2,2: más chica que él y más grande que las demás (wAr, 25-dic-2026)
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
-		"perro_golden_retriever": PORTE_G}                                              # 2,1
+		"perro_golden_retriever": 1.265}                                              # 2,1
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 static var _tonos := {}              # raza -> lo que se puede elegir: por cada rasgo, una lista de {n = nombre, c = colores, muestra, z = zonas, v = mallas}, según el rasgo
@@ -502,7 +502,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_poner_lo_suyo(suyo)
 	if not _suya.is_empty():
 		_poner_lo_suyo(_suya)
-	_alto_casco = suyo.get("alto_casco", 0.0) if eq.has("casco") else 0.0
+	_alto_casco = _suya.get("alto_casco", suyo.get("alto_casco", 0.0)) if eq.has("casco") else 0.0
 	equipo = eq.duplicate()
 	cara = c.duplicate()
 	con_arma = equipo.has("arma") and bool(CLASES.get(clase, {}).get("armado", true))
