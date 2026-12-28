@@ -30,6 +30,7 @@ var habs: Array = HAB
 var bando := "gatos"
 var amigo_ := "gato_siames"
 var se_llama := "Maine Coon"
+var marco_ := [Vector2i(904, 1532), 2.55, Vector3(-0.08, 1.06, 0.0), 0.0]      # el retrato: medida, lente, adónde mira la cámara y cuánto se gira él
 
 
 static func ropa(t: String) -> Dictionary:
@@ -174,15 +175,15 @@ func _retrato(ruta: String) -> void:
 	vp.own_world_3d = true
 	vp.transparent_bg = true
 	vp.msaa_3d = Viewport.MSAA_4X
-	vp.size = Vector2i(904, 1532)
+	vp.size = marco_[0]
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
 	var c := Camera3D.new()
 	c.projection = Camera3D.PROJECTION_ORTHOGONAL
-	c.size = 2.55
+	c.size = marco_[1]
 	c.position = Vector3(-3.2, 3.05, 5.2)
 	vp.add_child(c)
-	c.look_at(Vector3(-0.08, 1.06, 0.0))
+	c.look_at(marco_[2])
 	for q in [[Vector3(-0.75, -0.95, 0), Color(1.0, 0.96, 0.88), 1.25], [Vector3(-0.35, 1.0, 0), Color(0.72, 0.84, 1.0), 0.45]]:
 		var l := DirectionalLight3D.new()
 		l.rotation = q[0]
@@ -198,6 +199,7 @@ func _retrato(ruta: String) -> void:
 	var n := Node3D.new()
 	vp.add_child(n)
 	Razas.cargar_modelos(raza, n, sexo, {}, OS.get_environment("CLASE"))
+	n.rotation.y = marco_[3]
 	if sexo == "hembra":
 		n.rotation.y = -0.85                               # más de frente: el mandoble le cuelga por detrás y no cabía
 	await _espera(0.5)
@@ -527,13 +529,13 @@ func _comprobar() -> void:
 	_ok(actor.vivo._clip == "Monta" and absf(actor.vivo.position.y - (0.542 + Vivo.SOBRE_SILLA)) < 0.06, "%s, a %.2f del suelo" % [actor.vivo._clip, actor.vivo.position.y])
 	actor.desmontar()
 
-	print("el más grande de los gatos:")
+	print("el más grande de los suyos:")
 	await _espera(0.3)
 	var orejas := 0.0
 	for h in actor.vivo._esq.get_bone_count():
 		if actor.vivo._esq.get_bone_name(h).begins_with("Oreja"):
 			orejas = maxf(orejas, (actor.vivo._esq.global_transform * actor.vivo._esq.get_bone_global_pose(h)).origin.y)
-	_ok(actor.vivo.porte > 1.1 and actor.vivo._raiz.scale.is_equal_approx(Vector3.ONE * actor.vivo.porte) and absf(actor.sobra() - (actor.vivo._alto * actor.vivo.porte - Vivo.ALTO)) < 0.001,
+	_ok(actor.vivo.porte > 1.1 and actor.vivo._raiz.scale.is_equal_approx(Vector3.ONE * actor.vivo.porte) and absf(actor.sobra() - (maxf(actor.vivo._alto, actor.vivo._alto_casco) * actor.vivo.porte - Vivo.ALTO)) < 0.001,
 			"mide %.2f bloques: %.2f más que uno común (las orejas le nacen a %.2f)" % [actor.vivo._alto * actor.vivo.porte, actor.sobra(), orejas])
 	var marco := SubViewport.new()
 	marco.own_world_3d = true

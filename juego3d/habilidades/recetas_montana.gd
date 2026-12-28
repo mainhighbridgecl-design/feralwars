@@ -304,7 +304,7 @@ func bastion(ctx: Dictionary) -> void:
 	var e: Node = ctx["escena"]
 	var dur := float(ctx["mec"].get("duracion", 8))
 	var k0 := _porte(q)
-	var m := espiritu(Color(0.62, 0.78, 1.0), Color(0.88, 0.96, 1.0), 0.72)
+	var m := espiritu(Color(0.62, 0.78, 1.0), Color(0.88, 0.96, 1.0), 0.84)
 	var a := Kit.animado(q, q.global_position, dur)
 	var ANG := [-1.32, -0.88, -0.46, 0.0, 0.46, 0.88, 1.32]
 	var ALTO := [0.95, 1.42, 1.72, 1.28, 1.80, 1.36, 0.90]
@@ -350,7 +350,7 @@ func bastion(ctx: Dictionary) -> void:
 			var s := t - 0.17 - 0.055 * absi(i - 3)
 			var sale := clampf(s / 0.16, 0.0, 1.0)
 			var y: float = ALTO[i] * k0 * (sale + 0.10 * sin(minf(PI, maxf(0.0, s) * 15.0)))
-			(L[i] as Node3D).scale = Vector3(1.12 * k0, maxf(0.001, y), 1.0 * k0)
+			(L[i] as Node3D).scale = Vector3(1.28 * k0, maxf(0.001, y), 0.95 * k0)
 		var cu := smoothstep(0.42, 0.70, t) * (1.0 - se_va)
 		for c: Node3D in cuerdas:
 			c.visible = cu > 0.02

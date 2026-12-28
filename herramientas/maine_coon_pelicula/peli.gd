@@ -40,6 +40,7 @@ var _dijo := ""
 var dedo: Dedo
 var fija := []                       # cámara clavada: ojo y punto que mira, en medidas del puesto de la peluquería, y fov
 var _otro: Resource = null
+var pre := "maine_coon__"            # el comienzo del nombre de sus habilidades: sale de la raza del guion
 
 class Ultimo extends Node:
 	var de: Node
@@ -69,6 +70,10 @@ func _ready() -> void:
 		for x in OS.get_environment("MUESTRAS").split(","): muestras.append(float(x))
 	Red.sin_conexion = true
 	Vivo.activo = g.get("vivo", true)
+	Vivo.apagadas = []                                     # en la película sale el que pida el guion, aunque en el juego siga apagado
+	var raza := str(g.get("raza", "gato_maine_coon"))
+	var bando := "perros" if raza.begins_with("perro") else "gatos"
+	pre = raza.substr(raza.find("_") + 1) + "__"
 	if g.has("porte"): Vivo.portes["gato_maine_coon"] = float(g.porte)
 	Vivo.hembras = g.get("hembras", g.get("sexo", "macho") == "hembra")   # la Maine Coon hembra, solo si el guion la pide
 	Red.nombre = "Rober"
@@ -77,11 +82,11 @@ func _ready() -> void:
 	pr.puntos_habilidad = 60
 	var k := 0
 	for h in g.get("barra", []):
-		pr.rangos["maine_coon__" + h] = 1
-		if k < pr.activas.size(): pr.activas[k] = "maine_coon__" + h
+		pr.rangos[pre + h] = 1
+		if k < pr.activas.size(): pr.activas[k] = pre + h
 		k += 1
 	var lu: Array = g.get("lugar", [543, 275])
-	Red.personaje = {"bando": "gatos", "raza": g.get("raza", "gato_maine_coon"), "sexo": g.get("sexo", "macho"), "ojos": int(g.get("ojos", 0)), "boca": int(g.get("boca", 0)), "tonos": g.get("tonos", []), "nivel": pr.nivel, "x": lu[0] + 0.5, "z": lu[1] + 0.5, "progreso": pr.a_diccionario(), "oro": int(g.get("oro", 0))}
+	Red.personaje = {"bando": bando, "raza": g.get("raza", "gato_maine_coon"), "sexo": g.get("sexo", "macho"), "ojos": int(g.get("ojos", 0)), "boca": int(g.get("boca", 0)), "tonos": g.get("tonos", []), "nivel": pr.nivel, "x": lu[0] + 0.5, "z": lu[1] + 0.5, "progreso": pr.a_diccionario(), "oro": int(g.get("oro", 0))}
 	w = load("res://juego3d/escenas/principal3d.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(w)
 	await get_tree().process_frame
@@ -120,8 +125,8 @@ func _ready() -> void:
 	if g.has("dist"): cam.dist_detras = float(g.dist)
 	if g.get("hud", false):
 		if g.has("barra"):
-			for q in 4: Red.progreso.activas[q] = "maine_coon__" + str(g.barra[q])
-			for q in g.barra: Red.progreso.rangos["maine_coon__" + str(q)] = 1
+			for q in 4: Red.progreso.activas[q] = pre + str(g.barra[q])
+			for q in g.barra: Red.progreso.rangos[pre + str(q)] = 1
 			Red.progreso.cambio.emit()
 		if g.get("lista", false):
 			for q in w.find_children("*", "Control", true, false):
@@ -161,7 +166,7 @@ func _ready() -> void:
 			await _seg(1.3)
 			foco_v = j.global_position
 			for gi in l[2]:
-				b = [gi, 9, 4.6, 1.0, 45]
+				b = [gi, 12, float(g.get("lejos", 4.6)), 1.0, 45]
 				a = b
 				t = 0.0
 				_camara(0.0)
@@ -396,9 +401,9 @@ func _haz(c: Array) -> void:
 		"caza": caza = bool(c[2])
 		"pegando": solo_pega = bool(c[2])
 		"hab":
-			var id := "maine_coon__" + str(c[2])
+			var id := pre + str(c[2])
 			j.lanzador.ejecutar(j, id, Red.progreso.habilidad(id)["mecanica"], false)
-		"gesto": j.vivo.habilidad("maine_coon__" + str(c[2]))   # solo el movimiento, sin las luces de la habilidad
+		"gesto": j.vivo.habilidad(pre + str(c[2]))   # solo el movimiento, sin las luces de la habilidad
 		"emo": j.vivo.emocion(str(c[2]))
 		"siente": j.vivo.siente(str(c[2]), c.size() > 3 and c[3])
 		"calma":
@@ -448,7 +453,7 @@ func _haz(c: Array) -> void:
 			w.add_child(r)
 			var p := origen + Vector3(float(c[6]), 0, float(c[7]))
 			p.y = w.mundo.centro_celda(Vector2i(floori(p.x), floori(p.z))).y
-			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0, "tonos": c[10] if c.size() > 10 else []}, "gatos", w.hud.get_node("Raiz"))
+			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "perros" if str(c[3]).begins_with("perro") else "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0, "tonos": c[10] if c.size() > 10 else []}, "perros" if str(g.get("raza", "")).begins_with("perro") else "gatos", w.hud.get_node("Raiz"))
 			r.set_meta("p", p)
 			r.set_meta("a", deg_to_rad(float(c[8])))
 			r.set_meta("eq", ropa(str(c[5])))
@@ -461,5 +466,5 @@ func _haz(c: Array) -> void:
 		"amigo_emo": amigos[str(c[2])].vivo.emocion(str(c[3]))
 		"amigo_mira": amigos[str(c[2])].set_meta("a", deg_to_rad(float(c[3])))
 		"amigo_pega": gd[str(c[2])] = int(gd.get(str(c[2]), 0)) + 1
-		"amigo_hab": j.lanzador.ejecutar(amigos[str(c[2])], "maine_coon__" + str(c[3]), Red.progreso.habilidad("maine_coon__" + str(c[3]))["mecanica"], true)
+		"amigo_hab": j.lanzador.ejecutar(amigos[str(c[2])], pre + str(c[3]), Red.progreso.habilidad(pre + str(c[3]))["mecanica"], true)
 		"hora": w.get_node("CicloDiaNoche")._fase_fija = float(c[2])

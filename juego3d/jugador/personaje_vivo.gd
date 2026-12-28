@@ -116,6 +116,7 @@ const PROPIO := {
 		},
 	},
 	# El Mastín tibetano (herramientas/mastin_tibetano_juego.py). Su arma son dos cosas: la maza (el hueso Mandoble, como el arma de todos) y la puerta (Puerta).
+	# clavado: acá tiene la puerta y la maza plantadas en el suelo · rodea: al levantarla o plantarla, la maza da la vuelta por afuera (su eje, y hacia dónde) ·
 	# del_arma: la gracia que necesita la puerta · habilidades: qué animación hace con cada una · cadenas: del torso a cada cosa que lleva en la mano ·
 	# alas: cuánto se le mueven los adornos legendarios (son guirnaldas, no alas) · alto_casco: hasta la punta de la cumbre
 	"perro_mastin_tibetano": {
@@ -131,7 +132,9 @@ const PROPIO := {
 			"Himalaya", "Aturdido", "Cae", "Caido", "Levanta", "Victoria", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Mirilla", "Se_sienta", "Dormido"],
 		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira", "Dormido", "Se_duerme",
 			"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Provocar", "Coraza", "Pelaje", "Aullido", "Alud", "Himalaya", "Herido"],
-		"clavado": [],
+		"clavado": ["Idle", "Herido", "Saludo", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Victoria", "Aterriza", "Levanta", "Se_sacude", "Hueso", "Mirilla",
+			"Se_rasca", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta"],
+		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)},
 		"piernas": ["Mastin_Tibetano", "Cadera", "MusloD", "MusloI", "CanillaD", "CanillaI", "RodilleraD", "RodilleraI", "PieD", "PieI", "GarraD", "GarraI",
 			"Faldon0", "Faldon1", "Faldon2", "Faldon3", "Faldon4", "Faldon5", "FaldonM", "Bolsa", "HuesoB", "Llave", "Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8",
 			"Pluma1", "Pluma2", "Pluma3", "Pluma4", "Pluma5", "Pluma6", "Pluma7", "Pluma8"],
@@ -231,6 +234,9 @@ var _sigue := ""                     # qué viene después del clip en curso (Ca
 var _luego: Array[String] = []       # y después de eso (planta el mandoble, baila, lo recoge; o los golpes que faltan de una racha)
 var _racha := 0.0                    # una racha: cuánto dura cada golpe
 var _al_tiro := 0.0                  # el mandoble vuelve a la mano sin mezcla: si no, cruza por el medio del cuerpo
+var _al_total := 0.0
+var _rodea := {}                     # el que lo lleva dando la vuelta por afuera en vez de aparecer: hueso -> hacia dónde
+var _viene := []                     # y dónde tenía cada cosa cuando empezó, respecto del torso
 var _apoya := {}                     # datos.json, clip -> [[segundo, mano izquierda, mano derecha]...]: cuánto la tiene apoyada en la puerta o en la maza plantadas
 var _brazos := []                    # y los huesos de cada brazo, con su giro en Libre: así le quedan cuando no lleva ni una ni otra
 var _arma_en := {}                   # clip -> [animación, [hueso, pista del giro, pista del lugar]...] del torso al mandoble
@@ -374,6 +380,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_del_arma = suyo.get("del_arma", _del_arma)
 	_habilidades = suyo.get("habilidades", _habilidades)
 	_cadenas = suyo.get("cadenas", _cadenas)
+	_rodea = suyo.get("rodea", _rodea)
 	_alas = suyo.get("alas", _alas)
 	_alto_casco = suyo.get("alto_casco", 0.0) if eq.has("casco") else 0.0
 	equipo = eq.duplicate()
@@ -722,7 +729,13 @@ func _tocar(clip: String, mezcla := 0.16, ritmo := 1.0) -> void:
 	if not _info.has(clip):
 		return
 	var i: Dictionary = _info[clip]
-	_al_tiro = mezcla + 0.02 if con_arma and _clip in _clavado and not clip in _clavado else 0.0
+	if _rodea.is_empty():
+		_al_tiro = mezcla + 0.02 if con_arma and _clip in _clavado and not clip in _clavado else 0.0
+	elif con_arma and _clip != "" and (_clip in _clavado) != (clip in _clavado):
+		var torso := _esq.get_bone_global_pose(_h["Torso"]).affine_inverse()
+		_viene = _cadenas.map(func(c: Array) -> Transform3D: return torso * _esq.get_bone_global_pose(_esq.find_bone(c[-1])))
+		_al_total = maxf(mezcla, 0.12) + 0.04
+		_al_tiro = _al_total
 	_clip = clip
 	_ritmo = ritmo
 	_t = 0.0
@@ -757,9 +770,24 @@ func _arma_en_la_mano() -> void:
 		for h: Array in q:
 			var re := _esq.get_bone_rest(h[0])
 			rel *= Transform3D(Basis(an.rotation_track_interpolate(h[1], t)) if h[1] >= 0 else re.basis, an.position_track_interpolate(h[2], t) if h[2] >= 0 else re.origin)
+		if not _rodea.is_empty() and _al_tiro > 0.0:
+			rel = _por_afuera(_viene[k - 1], rel, smoothstep(0.0, 1.0, 1.0 - _al_tiro / _al_total), _rodea.get(_cadenas[k - 1][-1], Vector3.ZERO))
 		var va := _esq.get_bone_global_pose(q[-2][0]).affine_inverse() * _esq.get_bone_global_pose(_h["Torso"]) * rel
 		_esq.set_bone_pose_rotation(q[-1][0], va.basis.get_rotation_quaternion())
 		_esq.set_bone_pose_position(q[-1][0], va.origin)
+
+
+## De cómo la tenía a cómo la va a tener (las dos, respecto del torso). Si tiene que darse vuelta entera, pasa por el lado de afuera: derecho, cruzaría el pecho.
+func _por_afuera(a: Transform3D, b: Transform3D, u: float, afuera: Vector3) -> Transform3D:
+	var qa := a.basis.get_rotation_quaternion()
+	var qb := b.basis.get_rotation_quaternion()
+	var lugar := a.origin.lerp(b.origin, u)
+	var eje := _v(_d["hoja"]["eje"])
+	if afuera == Vector3.ZERO or (qa * eje).dot(qb * eje) > -0.1:
+		return Transform3D(Basis(qa.slerp(qb, u)), lugar)
+	afuera = afuera.normalized()
+	var medio := Quaternion((qa * eje).normalized(), afuera) * qa
+	return Transform3D(Basis(qa.slerp(medio, u * 2.0) if u < 0.5 else medio.slerp(qb, u * 2.0 - 1.0)), lugar + afuera * 0.4 * u * (1.0 - u))
 
 
 ## Sin la puerta ni la maza, la mano que en este gesto va apoyada en ellas quedaría en el aire: mientras tanto, ese brazo cuelga como cuando no lleva nada.
@@ -961,7 +989,7 @@ func _decidir(delta: float) -> void:
 				_soltar(0.18)
 		elif _que == GESTO and (moviendo or _en_aire or montado or _volando_de_un_golpe):
 			_soltar(0.12 if not _clip in _clavado else 0.08)
-			if con_arma:
+			if con_arma and _rodea.is_empty():
 				_al_tiro = 0.12                            # tenía el mandoble en cualquier parte: que vuelva derecho al hombro
 		return
 	# en el suelo o en el aire, sin nada especial
