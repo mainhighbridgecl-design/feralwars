@@ -74,7 +74,7 @@ static var _indice := {}
 
 
 ## ¿Sale con su modelo con esqueleto? Con una clase que en ese modelo todavía no tiene su ropa, su arma ni sus gestos, no: sigue con sus cuadros de vóxeles, que sí
-## los tienen (el Mastín tibetano, de berserker o de chamán). Cuando se los hagan (Vivo.CLASES), se saca esa mezcla de arte3d/clases/indice.json, como el Maine Coon.
+## los tienen. Los tiene si esa mezcla no está en arte3d/clases/indice.json (el Maine Coon) o si trae archivo propio y ya está prendida (Vivo.viste: el Mastín tibetano).
 static func es_vivo(raza: String, sexo := "macho", clase := "") -> bool:
 	return Vivo.tiene(raza, sexo) and _carpeta_clase(raza, sexo, clase) == ""
 
@@ -82,6 +82,11 @@ static func es_vivo(raza: String, sexo := "macho", clase := "") -> bool:
 ## La carpeta de esa raza con una clase que no es la de siempre: "gato_siames__clerigo" ("" si es la de siempre, o si lleva esqueleto: al Maine Coon
 ## lo viste personaje_vivo.gd).
 static func _carpeta_clase(raza: String, sexo: String, clase: String) -> String:
+	return "" if clase == "" or Vivo.viste(raza, sexo, clase) else _mezcla(raza, sexo, clase)
+
+
+## Los cuadros de vóxeles de esa raza con esa clase, si los hay, aunque también tenga su modelo con esqueleto (la ropa del macho la usa la hembra).
+static func _mezcla(raza: String, sexo: String, clase: String) -> String:
 	if clase == "" or clase == Clases.de_siempre(raza):
 		return ""
 	if _indice.is_empty():
@@ -104,7 +109,7 @@ static func _del_indice(c: String, archivo: String) -> String:
 static func ruta_modelo(raza: String, sexo: String, clase: String, archivo: String) -> String:
 	var suyo := archivo.begins_with("cuerpo_") or archivo.begins_with("casco_") or archivo.begins_with("arma_")
 	var s := sexo if suyo else "macho"
-	var c := _carpeta_clase(raza, s, clase)
+	var c := _mezcla(raza, s, clase)
 	if c != "" and _indice[c]["archivos"].has(archivo):
 		return _del_indice(c, archivo)
 	if archivo.begins_with("cuerpo_"):

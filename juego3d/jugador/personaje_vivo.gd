@@ -56,6 +56,37 @@ const CLASES := {
 		"patada_voladora": ["Aplastante", 1.0], "codazo": ["Pomo", 1.0], "palma_interior": ["Estocada", 0.9], "puno_del_dragon": ["Estocada", 0.8], "palmada_de_aire": ["Estocada", 1.0],
 		"torbellino": ["Torbellino", 1.0], "remolino": ["Torbellino", 1.2], "tornado": ["Tajo_giratorio", 0.9], "paso_del_viento": ["Embestida", 1.3],
 		"meditacion": ["Aliento", 0.68], "toque_vital": ["Aliento", 1.4], "explosion_de_chi": ["Fortaleza", 1.1]}},
+	# Las del Mastín tibetano (herramientas/mastin_tibetano_clases_juego.py) traen archivo propio, clase_<clase>.glb: la ropa y las armas, con el pelo que se les ve debajo, y todas sus
+	# animaciones, que tapan a las de siempre que se llamen igual. cristales: los de épico son suyos · estelas: [desde, hasta, cuál hoja: 0 la derecha, 1 la izquierda] ·
+	# clavado, con_cara, suena: lo mismo que en PROPIO, y se suma a lo de su raza
+	"berserker": {"cambia": {"casco": "casco_berserker", "armadura": "armadura_berserker", "pantalones": "pantalones_berserker", "zapatos": "zapatos_berserker", "arma": "arma_berserker"}, "suma": {},
+		"adornos": ["armadura_legendario", "casco_legendario", "zapatos_legendario"], "cristales": true, "armado": true, "habilidades": {
+			"doble_hachazo": ["Doble_hachazo", 1.0], "torbellino_de_hachas": ["Torbellino_h", 1.0], "hachazo_de_lado": ["Hachazo_lado", 1.0], "hacha_voladora": ["Hacha_voladora", 1.0], "ejecutar": ["Ejecutar", 1.0],
+			"rabia": ["Rabia", 1.0], "salto_furioso": ["Salto_furioso", 1.0], "cabezazo": ["Cabezazo", 1.0], "pisoton_furioso": ["Pisoton_furioso", 1.0], "frenesi": ["Frenesi", 1.0],
+			"grunido": ["Grunido", 1.0], "segundo_aire": ["Segundo_aire", 1.0], "rugido_de_reto": ["Reto", 1.0], "aguante_de_hierro": ["Hierro", 1.0], "imparable": ["Imparable", 1.0]},
+		"estelas": {"Ataque1": [[0.20, 0.42, 0]], "Ataque2": [[0.20, 0.42, 1]], "Ataque3": [[0.21, 0.36, 0], [0.21, 0.36, 1]], "Doble_hachazo": [[0.11, 0.27, 0], [0.31, 0.46, 1]], "Torbellino_h": [[0.12, 0.90, 0], [0.12, 0.90, 1]],
+			"Hachazo_lado": [[0.12, 0.32, 0], [0.12, 0.32, 1]], "Hacha_voladora": [[0.12, 0.20, 0]], "Ejecutar": [[0.36, 0.48, 0], [0.36, 0.48, 1]], "Salto_furioso": [[0.32, 0.48, 0], [0.32, 0.48, 1]]},
+		"clavado": ["Saludo", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Se_rasca", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta"],
+		"con_cara": ["Rabia", "Frenesi", "Grunido", "Segundo_aire", "Reto", "Hierro", "Imparable", "Cabezazo"],
+		"suena": {
+			"Idle": [["mt_raspa", 2.62, 0.5]], "Doble_hachazo": [["mt_esfuerzo1", 0.08], ["mt_esfuerzo2", 0.30]], "Torbellino_h": [["mt_esfuerzo2", 0.10], ["mt_eh", 0.98, 0.6]], "Hachazo_lado": [["mt_esfuerzo2", 0.09]],
+			"Hacha_voladora": [["mt_esfuerzo2", 0.09], ["mt_eh", 0.95, 0.4]], "Ejecutar": [["mt_grune", 0.05], ["mt_esfuerzo2", 0.36]], "Rabia": [["mt_pecho", 0.34], ["mt_pecho", 0.42], ["mt_pecho", 0.51], ["mt_furia", 0.60]],
+			"Salto_furioso": [["mt_esfuerzo2", 0.08]], "Cabezazo": [["mt_grune", 0.02]], "Pisoton_furioso": [["mt_esfuerzo2", 0.06]], "Frenesi": [["mt_hachas", 0.30], ["mt_hachas", 0.52], ["mt_hachas", 0.70], ["mt_hachas", 0.85], ["mt_hachas", 0.98], ["mt_furia", 1.08]],
+			"Grunido": [["mt_grune", 0.12], ["mt_raspa", 0.60]], "Segundo_aire": [["mt_jadea", 0.20], ["mt_ladra", 0.90]], "Reto": [["mt_hachas", 0.20], ["mt_furia", 0.36]], "Hierro": [["mt_hachas", 0.21], ["mt_grune", 0.34]], "Imparable": [["mt_grune", 0.04], ["mt_furia", 0.68]]}},
+	"chaman": {"cambia": {"casco": "casco_chaman", "armadura": "armadura_chaman", "pantalones": "pantalones_chaman", "zapatos": "zapatos_chaman", "arma": "arma_chaman"}, "suma": {},
+		"adornos": ["armadura_legendario", "casco_legendario", "zapatos_legendario"], "cristales": true, "armado": true, "habilidades": {
+			"totem_de_vida": ["Totem_vida", 1.0], "toque_sanador": ["Toque", 1.0], "semilla_de_vida": ["Semilla", 1.0], "circulo_ancestral": ["Circulo", 1.0], "gran_espiritu": ["Gran_espiritu", 1.0],
+			"espiritu_del_rio": ["Rio", 1.0], "lluvia_sanadora": ["Lluvia", 1.0], "ola": ["Ola", 1.0], "torrente": ["Torrente", 1.0], "tormenta_del_espiritu": ["Tormenta", 1.0],
+			"raices_atrapantes": ["Raices", 1.0], "piel_de_roble": ["Piel_roble", 1.0], "espinas_del_bosque": ["Espinas", 1.0], "furia_del_roble": ["Furia_roble", 1.0], "bosque_vivo": ["Bosque", 1.0]},
+		"estelas": {"Ataque1": [[0.21, 0.40, 0]], "Rio": [[0.12, 0.30, 0]], "Tormenta": [[0.14, 0.86, 0]], "Lluvia": [[0.14, 0.86, 0]], "Furia_roble": [[0.52, 0.64, 0]], "Circulo": [[0.18, 0.90, 0]]},
+		"clavado": ["Idle", "Herido", "Aterriza", "Levanta", "Saludo", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Se_rasca", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta"],
+		"con_cara": ["Totem_vida", "Toque", "Semilla", "Gran_espiritu", "Lluvia", "Raices", "Piel_roble", "Furia_roble", "Bosque"],
+		"suena": {
+			"Idle": [["mt_pajaro", 2.05, 0.6], ["mt_pajaro", 3.28, 0.4]], "Totem_vida": [["mt_totem", 0.15], ["mt_abriga", 0.60, 0.6]], "Toque": [["mt_abriga", 0.30]], "Semilla": [["mt_silba", 0.24]], "Circulo": [["mt_raspa", 0.20]],
+			"Gran_espiritu": [["mt_aullido", 0.36], ["mt_pajaro", 0.40], ["mt_pajaro", 1.85]], "Rio": [["mt_esfuerzo1", 0.12]], "Lluvia": [["mt_silba", 0.20, 0.6], ["mt_eh", 1.00], ["mt_pajaro", 1.42]], "Ola": [["mt_esfuerzo2", 0.12]],
+			"Torrente": [["mt_esfuerzo1", 0.14]], "Tormenta": [["mt_grune", 0.20], ["mt_esfuerzo2", 0.72]], "Raices": [["mt_grune", 0.44]], "Piel_roble": [["mt_toc", 0.13], ["mt_abriga", 0.66]], "Espinas": [["mt_esfuerzo2", 0.10], ["mt_totem", 0.20]],
+			"Furia_roble": [["mt_cruje", 0.18], ["mt_furia", 0.50], ["mt_pajaro", 0.42]], "Bosque": [["mt_silba", 0.36], ["mt_aullido", 0.80], ["mt_pajaro", 0.90]], "Ataque3": [["mt_totem", 0.32]], "Impacto_fuerte": [["mt_duele", 0.03, 0.6], ["mt_pajaro", 0.10]],
+			"Cae": [["mt_cae", 0.62], ["mt_pajaro", 0.20]], "Caido": [["mt_pajaro", 0.90], ["mt_pajaro", 2.40, 0.5]], "Se_sacude": [["mt_sacude", 0.70], ["mt_pajaro", 0.60]], "Sorpresa": [["mt_susto", 0.03], ["mt_pajaro", 0.08]], "Victoria": [["mt_victoria", 0.28], ["mt_pajaro", 0.50]]}},
 }
 const ESTELAS := {
 	"Ataque1": [[0.21, 0.43]], "Ataque2": [[0.19, 0.44]], "Ataque3": [[0.19, 0.40]], "Tajo_giratorio": [[0.17, 0.58]], "Torbellino": [[0.18, 1.72]],
@@ -220,6 +251,9 @@ var _con_pelo: Array[ShaderMaterial] = []      # los que se pintan con lo que el
 var _mat_arma: ShaderMaterial
 var _luz: OmniLight3D
 var _estela: MeshInstance3D
+var _estela2: MeshInstance3D         # la del arma izquierda, si su clase lleva dos
+var _dc := {}                        # clase_<clase>.json: lo que trae su clase cuando tiene archivo propio (hojas, huesos, efectos)
+var _huesos_clase: Array[int] = []   # los que suma (el pajarito): en las animaciones de siempre no se mueven, así que vuelven a su lugar
 var _h := {}                         # hueso -> número
 var _calidad := 0
 var _nivel := -1
@@ -301,6 +335,13 @@ static var hembras := true
 ## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista;
 ## para apagarla, se vuelve a poner. El Mastín tibetano está aprobado y prendido desde el 28-dic-2026.
 static var apagadas := []
+## Lo mismo para las clases con archivo propio (clase_<clase>.glb): "<carpeta>__<clase>". Las de esta lista siguen saliendo con sus cuadros de vóxeles hasta que las aprueben.
+static var clases_apagadas := ["perro_mastin_tibetano__berserker", "perro_mastin_tibetano__chaman"]
+
+
+## ¿Trae esa clase con su propia ropa y sus propias animaciones, y ya está prendida?
+static func viste(r: String, sexo := "macho", clase_ := "") -> bool:
+	return tiene(r, sexo) and not "%s__%s" % [cual(r, sexo), clase_] in clases_apagadas and ResourceLoader.exists(CARPETA % cual(r, sexo) + "clase_%s.glb" % clase_)
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
@@ -391,6 +432,13 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_rodea = suyo.get("rodea", _rodea)
 	_alas = suyo.get("alas", _alas)
 	_alto_casco = suyo.get("alto_casco", 0.0) if eq.has("casco") else 0.0
+	var de_clase: Dictionary = CLASES.get(clase, {})
+	_estelas = de_clase.get("estelas", _estelas)
+	_con_cara = _con_cara + de_clase.get("con_cara", [])
+	_clavado = de_clase.get("clavado", _clavado)
+	if de_clase.has("suena"):
+		_suena = _suena.duplicate()
+		_suena.merge(de_clase["suena"], true)
 	ancho = suyo.get("ancho", 0.0) if eq.has("arma") else 0.0
 	equipo = eq.duplicate()
 	cara = c.duplicate()
@@ -418,12 +466,50 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 		var s := String(n)
 		var x2 := s.ends_with("_x2")
 		_info[s.trim_suffix("_x2")] = {"anim": s, "k": 2.0 if x2 else 1.0, "t": _ap.get_animation(n).length / (2.0 if x2 else 1.0)}
+	_animar_de_clase(g)
 	for n in ["Cadera", "Torso", "Cuello", "Cabeza", "Mandoble", "ManoD", "ManoI", "ParpadoD", "ParpadoI", "ParpadoBD", "ParpadoBI", "PupilaD", "PupilaI", "PupilaGD", "PupilaGI", "ComisuraD", "ComisuraI",
 			"ColmilloD", "ColmilloI", "Mandibula", "Lengua0", "Lengua1", "CejaD", "CejaI", "AlaD", "AlaI", "AlaPD", "AlaPI"]:
 		_h[n] = _esq.find_bone(n)
 	_vestir()
 	_estela = Estela.new()
 	add_child(_estela)
+	if _hojas().size() > 1:
+		_estela2 = Estela.new()
+		add_child(_estela2)
+
+
+## Lo de su clase cuando trae archivo propio: los huesos que suma, y sus animaciones, que van en otra biblioteca y tapan a las de siempre que se llamen igual.
+func _animar_de_clase(g: Dictionary) -> void:
+	var clave := "clase_" + clase
+	if clase == "" or not ResourceLoader.exists(CARPETA % raza + clave + ".glb"):
+		return
+	if not g.has(clave):
+		var e := (load(CARPETA % raza + clave + ".glb") as PackedScene).instantiate()
+		g[clave] = {}
+		for mi: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
+			g[clave][String(mi.name)] = [mi.mesh, mi.skin]
+		g[clave + " clips"] = (e.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library("")
+		g[clave + " datos"] = JSON.parse_string(FileAccess.get_file_as_string(CARPETA % raza + clave + ".json"))
+		e.free()
+	_dc = g[clave + " datos"]
+	_con_efectos = _con_efectos + _dc["efectos"]
+	for h: Dictionary in _dc["huesos"]:
+		var i := _esq.add_bone(str(h["n"]))
+		_esq.set_bone_parent(i, _esq.find_bone(str(h["padre"])))
+		_esq.set_bone_rest(i, Transform3D(Basis.IDENTITY, _v(h["t"])))
+		_esq.reset_bone_pose(i)
+		_huesos_clase.append(i)
+	var lib: AnimationLibrary = g[clave + " clips"]
+	_ap.add_animation_library(clase, lib)
+	for n in lib.get_animation_list():
+		var s := String(n)
+		var x2 := s.ends_with("_x2")
+		_info[s.trim_suffix("_x2")] = {"anim": clase + "/" + s, "k": 2.0 if x2 else 1.0, "t": lib.get_animation(n).length / (2.0 if x2 else 1.0), "suya": true}
+
+
+## Sus hojas, las que dejan estela: la de siempre, o las de su clase.
+func _hojas() -> Array:
+	return _dc.get("hojas", [_d["hoja"]])
 
 
 func _vestir() -> void:
@@ -437,7 +523,9 @@ func _vestir() -> void:
 			if suya.get("suma", {}).has(s):
 				usa[suya["suma"][s]] = q
 			var adorno := "%s_%s" % [s, "epico" if q == 2 else "legendario"]
-			if q >= 2 and (otra == "" or adorno in suya.get("adornos", [])):
+			if q == 2 and suya.get("cristales", false):
+				usa[otra + "_epico"] = -1
+			elif q >= 2 and (otra == "" or adorno in suya.get("adornos", [])):
 				usa[adorno] = -1
 		else:
 			usa["sin_" + s] = -1
@@ -508,7 +596,9 @@ func _vestir() -> void:
 
 ## Las piezas de su otra clase: _vestir() se queda con las que usa.
 func _sumar_de_clase() -> void:
-	if clase != "":
+	if not _dc.is_empty():
+		_sumar("clase_" + clase, func(_n: String) -> bool: return true)
+	elif clase != "":
 		_sumar("clases", func(n: String) -> bool: return clase in n)
 
 
@@ -681,7 +771,19 @@ func punta_arma() -> Vector3:
 	if not con_arma:
 		var l := "ManoI"
 		return _esq.global_transform * (_esq.get_bone_global_pose(_h[l]) * _v(_d["palma"]["I"]))
-	return _tr_hoja() * (_v(_d["hoja"]["eje"]) * float(_d["hoja"]["punta"]))
+	var h: Dictionary = _hojas()[0]
+	return _tr_hoja() * (_v(h["eje"]) * float(h["punta"]))
+
+
+## Y la de cada una de sus armas, si lleva dos: 0 la derecha, 1 la izquierda. Con el Chamán, el farol del tótem es farol_totem().
+func punta_de(i: int) -> Vector3:
+	var h: Dictionary = _hojas()[mini(i, _hojas().size() - 1)]
+	return lugar(str(h.get("hueso", "Mandoble"))) * (_v(h["eje"]) * float(h["punta"]) * 0.8 + _v(h.get("lugar", [0, 0, 0])))
+
+
+func farol_totem() -> Vector3:
+	var h: Dictionary = _hojas()[0]
+	return _tr_hoja() * _v(h["farol"]) if h.has("farol") else punta_arma()
 
 
 func _v(a: Array) -> Vector3:
@@ -792,6 +894,31 @@ func _recortar(mi: MeshInstance3D, huesos: Array) -> ArrayMesh:
 	return sale if sale.get_surface_count() > 0 else null
 
 
+## Otro él, hecho de ese material y colgado del mismo esqueleto: hace lo mismo que él en el mismo momento. Para un espíritu que lo copia o el eco de un rugido. Se ubica con acomoda().
+func silueta(mat: Material) -> Node3D:
+	var n := Node3D.new()
+	n.top_level = true
+	for k: String in _mallas[1]:
+		if _apagadas.has(k):
+			continue
+		var de_: MeshInstance3D = _mallas[1][k]
+		var mi := MeshInstance3D.new()
+		mi.mesh = de_.mesh
+		mi.skin = de_.skin
+		mi.material_override = mat
+		mi.lod_bias = 128.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.skeleton = _esq.get_path()
+		n.add_child(mi)
+	return n
+
+
+## Pone esa silueta encima de él, `k` veces más grande contando desde `centro`, corrida `lejos` y girada.
+func acomoda(s: Node3D, centro: Vector3, k: float, lejos := Vector3.ZERO, giro := Basis.IDENTITY) -> void:
+	var b := giro * Basis.from_scale(Vector3.ONE * k)
+	s.global_transform = Transform3D(b, centro + lejos - b * centro) * _esq.global_transform
+
+
 ## Un hueso (y lo que cuelga de él) no se dibuja por un rato: la puerta, mientras vuela.
 func esconder(hueso: String, segundos: float) -> void:
 	lugar(hueso)
@@ -890,6 +1017,12 @@ func _avanzar(dt: float) -> void:
 			if _suelta_piernas <= 0.0:
 				_piernas = false
 				_ap2.stop(true)
+	if not _huesos_clase.is_empty() and not _info[_clip].has("suya"):
+		var k := 1.0 - exp(-9.0 * dt)
+		for i in _huesos_clase:
+			var r := _esq.get_bone_rest(i)
+			_esq.set_bone_pose_rotation(i, _esq.get_bone_pose_rotation(i).slerp(r.basis.get_rotation_quaternion(), k))
+			_esq.set_bone_pose_position(i, _esq.get_bone_pose_position(i).lerp(r.origin, k))
 	_retoques(dt)
 	if not _escondido.is_empty():
 		_esconder_huesos()
@@ -988,12 +1121,17 @@ func _soltar_brazos() -> void:
 				_esq.set_bone_pose_rotation(q[0], _esq.get_bone_pose_rotation(q[0]).slerp(a.rotation_track_interpolate(q[1], fmod(_reloj, a.length)), w))
 
 
+## Cómo se llama en la biblioteca de las piernas (ahí no puede ir la barra que separa la clase).
+func _de_piernas(clip: String) -> String:
+	return str(_info[clip]["anim"]).replace("/", "__")
+
+
 ## La animación de las piernas de un clip: la misma, sin nada de la cintura para arriba.
 func _solo_piernas(clip: String) -> String:
-	var a := str(_info[clip]["anim"])
+	var a := _de_piernas(clip)
 	var lib: AnimationLibrary = _cache[raza]["piernas"]
 	if not lib.has_animation(a):
-		var o: Animation = _ap.get_animation(a).duplicate(true)
+		var o: Animation = _ap.get_animation(str(_info[clip]["anim"])).duplicate(true)
 		for i in range(o.get_track_count() - 1, -1, -1):
 			if not String(o.track_get_path(i).get_concatenated_subnames()) in _huesos_piernas:
 				o.remove_track(i)
@@ -1116,7 +1254,7 @@ func _elegir_base(mezcla := 0.16) -> void:
 	_base = b[0]
 	var pos := -1.0
 	if _piernas:                                           # sigue el paso que ya llevaban las piernas
-		if _ap2.current_animation == str(_info[_base]["anim"]):
+		if _ap2.current_animation == _de_piernas(_base):
 			pos = _ap2.current_animation_position / float(_info[_base]["k"])
 		_suelta_piernas = mezcla + 0.01
 	elif antes in ["Correr", "Caminar", "Correr_libre", "Caminar_libre"] and _base in ["Correr", "Caminar", "Correr_libre", "Caminar_libre"]:
@@ -1221,6 +1359,8 @@ func _pegar() -> void:
 	var ritmo := 0.8 / maxf(0.15, dur_ataque)
 	if con_arma:
 		_estela.color = _color
+		if _estela2 != null:
+			_estela2.color = _color
 		_hacer("Ataque%d" % (posmod(golpes, 3) + 1), GOLPE, 0.06, ritmo)
 	else:
 		_hacer("Zarpazo%d" % (posmod(golpes, 2) + 1), GOLPE, 0.05, ritmo)
@@ -1257,6 +1397,8 @@ func habilidad(id: String, color := Color.WHITE) -> void:
 		return
 	_pelea_hasta = _reloj + 5.0
 	_estela.color = _color.lerp(color, 0.85) if color != Color.WHITE else _color
+	if _estela2 != null:
+		_estela2.color = _estela.color
 	_hacer(clip, GOLPE, 0.05, ritmo)
 	if clip == "Furia":
 		furia(10.0)
@@ -1474,7 +1616,7 @@ func _ocio(delta: float) -> void:
 		var hay := _gracias.duplicate()
 		if not equipo.has("pantalones"):
 			hay.erase(_del_cinto)
-		if not con_arma:
+		if not con_arma or not _dc.is_empty():             # con otra clase no lleva la puerta
 			hay.erase(_del_arma)
 		hay.erase(_ultima)
 		_ultima = hay[randi() % hay.size()]
@@ -1654,6 +1796,14 @@ func _pasar_estela(dt: float) -> void:
 		for v in _estelas[_clip]:
 			if _t >= float(v[0]) and _t <= float(v[1]):
 				pega = true
+	if not _dc.is_empty():                                 # las de su clase: cada una con su hueso y con el filo corrido hacia adelante
+		for i in _hojas().size():
+			var es: MeshInstance3D = _estela if i == 0 else _estela2
+			var va := pega and _estelas[_clip].any(func(v: Array) -> bool: return int(v[2]) == i and _t >= float(v[0]) and _t <= float(v[1]))
+			if va or es.visible:
+				var h: Dictionary = _hojas()[i]
+				es.paso(lugar(str(h["hueso"])) * Transform3D(Basis.IDENTITY, _v(h["lugar"])), _v(h["eje"]), float(h["desde"]), float(h["punta"]), va, dt)
+		return
 	if pega or _estela.visible:
 		_estela.paso(_tr_hoja(), _v(_d["hoja"]["eje"]), float(_d["hoja"]["desde"]) * 1.9, float(_d["hoja"]["punta"]), pega, dt)
 

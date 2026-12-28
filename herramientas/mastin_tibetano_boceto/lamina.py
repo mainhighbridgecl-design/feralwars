@@ -66,6 +66,20 @@ def ojos():
     if os.path.exists(D + 'pantalla_ojos.png'): q = Image.open(D + 'pantalla_ojos.png'); h = round((W - 2*M)*q.height/q.width); caja(o, q, M, y, W - 2*M, h); y += h + S
     fila(640, (('o_risa', 'Contento'), ('o_enojo', 'Enojado'), ('o_susto', 'Asustado')), 36); fila(640, (('o_triste', 'Triste'), ('o_carino', 'Con cariño'), ('o_dormido', 'Dormido')), 36)
     y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_8_Ojos.jpg', quality=91); print(o.size)
+def clases():
+    """Sus otras dos clases, con las fotos de clases.py."""
+    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 9000), NOCHE); I = lambda n: Image.open(D + 'k_' + n + '.png'); y = M; titulo(o, (W//2, y + 70), 'EL MASTÍN TIBETANO CAMBIA DE OFICIO', F(100), g=7, sombra=10); ImageDraw.Draw(o).text((W//2, y + 168), 'Es el mismo de siempre: cambian la ropa, las armas y la historia que cuentan.', font=mo(35, 600), fill=TX, anchor='mm'); y += 224
+    w = (W - 2*M - S)//2; hh = 1240
+    for i, (n, t, x) in enumerate((('b_heroe', 'BERSERKER', 'La avalancha le partió la puerta en dos.\nCon cada mitad se hizo un hacha.'), ('c_heroe', 'CHAMÁN', 'El viejo del refugio le enseñó a escuchar a la montaña.\nLleva su tótem y un pajarito que le hizo nido en la cabeza.'))): caja(o, I(n), M + i*(w + S), y, w, hh, t, x, tt=62, tx=33)
+    y += hh + S
+    def fila(h, L, tt, tx):
+        nonlocal y
+        n = len(L); w = (W - 2*M - (n - 1)*S)//n; [caja(o, I(k), M + i*(w + S), y, w, h, t, x, tt=tt, tx=tx) for i, (k, t, x) in enumerate(L)]; y += h + S
+    fila(900, (('b_frente', 'Berserker, de frente', 'A pelo, con dos correas y la cadena\nde la puerta enrollada en el brazo.'), ('b_espalda', 'Como lo ves al jugar', 'De la frazada le quedó esto. No la\ncambia por nada.'), ('b_ataca', 'Peleando', 'Se tira encima con todo el peso.')), 34, 25)
+    fila(640, (('b_hachas', 'Las dos mitades', 'Una se quedó con la mirilla;\nla otra, con las rayas de los cachorros.'), ('b_aldaba', 'La aldaba', 'Lo único que quedó entero.\nLa lleva en el pecho.'), ('b_hombro', 'Los clavos', 'Los de la puerta, para afuera.'), ('b_cuernos', 'Los cuernos', 'De yak, uno quebrado. Y en el\ncachete, la patita de un cachorro.')), 30, 22)
+    fila(900, (('c_frente', 'Chamán, de frente', 'Se apoya en el tótem y no se apura.\nEl pajarito se asoma a mirar.'), ('c_espalda', 'Como lo ves al jugar', 'Un árbol, sus raíces y el río,\ntejidos en la manta.'), ('c_ataca', 'Escuchando la tierra', 'Le pide permiso, y la tierra agarra.')), 34, 25)
+    fila(640, (('c_totem', 'El tótem', 'El oso duerme, la lechuza mira\ny el yak empuja.'), ('c_nido', 'El inquilino', 'Camina derecho para no despertarlo.'), ('c_manto', 'La manta', 'La misma frazada, en verde.'), ('c_tunica', 'La túnica', 'Los cerros con su nieve y, más abajo,\nel río.')), 30, 22)
+    y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_12_Clases.jpg', quality=91); print(o.size)
 def desnudo():
     """Sin armadura: al lado del Maine Coon, por los cuatro lados y en dos poses."""
     W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 6000), NOCHE); d = ImageDraw.Draw(o); I = lambda n: Image.open(D + n + '.png'); y = M
@@ -95,4 +109,5 @@ if len(sys.argv) < 3 or 'desnudo' in sys.argv: desnudo()
 if len(sys.argv) < 3 or 'detalles' in sys.argv: detalles()
 if len(sys.argv) < 3 or 'cola' in sys.argv: cola()
 if len(sys.argv) < 3 or 'vivo' in sys.argv: vivo()
+if 'clases' in sys.argv: clases()                              # las fotos: clases.py 1
 if 'ojos' in sys.argv: ojos()                                  # las fotos: vivo.py horno.pkl 1 o_cara o_medio o_risa o_enojo o_susto o_triste o_carino o_dormido; la pantalla, PANTALLA=…/S/pantalla_ojos.png con pruebas/mastin_tibetano.tscn
