@@ -12,7 +12,7 @@ Menos el Maine Coon, todas siguen de vóxeles al 25-dic-2026. Cuando se haga una
 | Siamés | `gato_siames` | Monje | puños | pendiente |
 | Gato rubio | `gato_gato_rubio` | Samurái | katana | pendiente |
 | Mastín tibetano | `perro_mastin_tibetano` | Tanque | maza y escudo | [segundo boceto](mastin-tibetano.md), esperando el sí |
-| Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | pendiente |
+| Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | [primer boceto](golden-retriever.md), esperando el sí |
 | Labrador | `perro_labrador` | Brujo | báculo | pendiente |
 | Beagle | `perro_beagle` | Rastreador | ballesta, y según la rama pistolas o rifle | pendiente |
 | Rottweiler | `perro_rottweiler` | Berserker | dos hachas | pendiente |
