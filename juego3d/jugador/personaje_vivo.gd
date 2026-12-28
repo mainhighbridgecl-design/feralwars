@@ -1256,10 +1256,11 @@ func _bulto(l: String) -> float:
 
 ## Una fracción, o un poco más, del mismo giro.
 static func _parte(q: Quaternion, k: float) -> Quaternion:
+	q = q.normalized()
 	if q.w < 0.0:
 		q = -q
 	var a := q.get_angle()
-	return q if a < 0.0005 else Quaternion(q.get_axis(), a * k)
+	return q if a < 0.0005 else Quaternion(q.get_axis().normalized(), a * k)
 
 
 ## Los ojos y la boca elegidos, las pupilas según la luz, hacia dónde mira y la sacudida de un golpe.

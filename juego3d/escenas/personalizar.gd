@@ -24,18 +24,18 @@ const PESTANAS := [
 	["pelaje", "Pelaje", "Color del pelaje", "cola", 4, 3, "cuerpo"],
 	["raya", "Rayas", "Color de las rayas", "cola", 4, 3, "cuerpo"],
 	["dibujo", "Modelo", "Modelo de las rayas", "foto", 5, 2, "cuerpo"],
-	["mirada", "Ojos", "Modelo de los ojos", "foto", 3, 2, "cara", "Modelo"],
-	["ojo", "Ojos", "Color de los ojos", "ojos", 4, 3, "cara", "Color"],
+	["mirada", "Ojos", "Modelo de los ojos", "foto", 3, 2, "ojos", "Modelo"],
+	["ojo", "Ojos", "Color de los ojos", "ojos", 4, 3, "ojos", "Color"],
 	["claro", "Patas", "Pecho, guantes y calcetines", "foto", 4, 2, "cuerpo"],
 	["nariz", "Nariz", "Nariz y almohadillas", "hocico", 3, 2, "nariz"],
 	["marca", "Marcas", "Cicatrices y oreja mordida", "foto", 2, 2, "marcas"],
 	["melena", "Melena", "Melena", "foto", 2, 2, "melena"],
 ]
 ## Dónde se para la cámara: a qué altura mira, a qué distancia, y hacia dónde queda el gato (radianes; null = da la vuelta).
-const CAMARA := {"cuerpo": [1.03, 6.35, null], "cara": [1.68, 3.0, -0.18], "nariz": [1.52, 3.7, 0.0], "marcas": [1.72, 3.0, 0.62], "melena": [1.45, 4.5, null]}
+const CAMARA := {"cuerpo": [1.03, 6.35, null], "cara": [1.68, 3.0, -0.18], "ojos": [1.70, 2.25, -0.18], "nariz": [1.52, 3.7, 0.0], "marcas": [1.72, 3.0, 0.62], "melena": [1.45, 4.5, null]}
 ## Las fotos chicas de cada opción: [hacia dónde mira el gato, qué encuadra (centro x, centro y, alto; en bloques)]. Con dos, van lado a lado.
 const TOMAS := {
-	"mirada": [[0.0, Vector3(0.0, 1.385, 0.50)]],
+	"mirada": [[0.0, Vector3(0.0, 1.39, 0.42)]],
 	"dibujo": [[-1.05, Vector3(0.18, 0.96, 2.12)]],
 	"claro": [[0.30, Vector3(0.02, 0.94, 2.10)]],
 	"marca": [[0.72, Vector3(-0.21, 1.70, 0.46)], [0.72, Vector3(0.05, 1.41, 0.46)]],
@@ -79,7 +79,7 @@ var _suelto := 99.0                              # segundos desde que dejaron de
 var _agarrado := false
 var _reloj := 0.0
 var _mira := 1.03
-var _alto := 1.0                                 # las alturas de CAMARA y TOMAS son del Maine Coon: cuánto mide esta raza al lado suyo
+var _alto := 1.0                                 # las alturas de CAMARA son del Maine Coon: cuánto mide esta raza al lado suyo (en las fotos chicas todos miden lo mismo)
 var _lejos := 7.2
 var _mundo_mini: World3D
 var _pivote_mini: Node3D
@@ -623,7 +623,7 @@ func _armar_fotos(rasgo: String, cuantas: int, celda: Vector2) -> void:
 			var cam := Camera3D.new()
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 			cam.size = ve.z
-			cam.position = Vector3(ve.x, ve.y * _alto, 8)
+			cam.position = Vector3(ve.x, ve.y, 8)
 			vp.add_child(cam)
 			lista.append([vp, k, float(t[0])])
 	_fotos[rasgo] = lista
