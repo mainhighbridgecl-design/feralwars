@@ -119,14 +119,14 @@ const PROPIO := {
 	# del_arma: la gracia que necesita la puerta · habilidades: qué animación hace con cada una · cadenas: del torso a cada cosa que lleva en la mano ·
 	# alas: cuánto se le mueven los adornos legendarios (son guirnaldas, no alas) · alto_casco: hasta la punta de la cumbre
 	"perro_mastin_tibetano": {
-		"alto": 1.72, "alto_casco": 1.94, "ocio": ["Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira"], "del_cinto": "Hueso", "del_arma": "Mirilla", "alas": 0.30,
+		"alto": 1.75, "alto_casco": 2.0, "ocio": ["Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira"], "del_cinto": "Hueso", "del_arma": "Mirilla", "alas": 0.30,
 		"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Puerta"]],
 		"habilidades": {
 			"golpe_de_escudo": "Portazo", "provocar": "Provocar", "empujon": "Empujon", "coraza_de_montana": "Coraza", "bastion": "Bastion",
 			"mazazo": "Mazazo", "temblor": "Temblor", "golpe_sismico": "Sismico", "terremoto": "Terremoto", "avalancha": "Avalancha",
 			"pelaje_de_nieve": "Pelaje", "aullido_helado": "Aullido", "bola_de_nieve": "Bola", "alud": "Alud", "guardian_del_himalaya": "Himalaya",
 		},
-		"estelas": {},
+		"estelas": {"Ataque1": [[0.21, 0.37]], "Ataque3": [[0.20, 0.37]], "Mazazo": [[0.11, 0.24]], "Temblor": [[0.36, 0.50]], "Sismico": [[0.06, 0.17]], "Bola": [[0.12, 0.28]], "Alud": [[0.52, 0.63]]},
 		"con_efectos": ["Aterriza", "Ataque3", "Portazo", "Provocar", "Empujon", "Coraza", "Bastion", "Mazazo", "Temblor", "Sismico", "Terremoto", "Avalancha", "Pelaje", "Aullido", "Bola", "Alud",
 			"Himalaya", "Aturdido", "Cae", "Caido", "Levanta", "Victoria", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Mirilla", "Se_sienta", "Dormido"],
 		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira", "Dormido", "Se_duerme",
@@ -135,7 +135,19 @@ const PROPIO := {
 		"piernas": ["Mastin_Tibetano", "Cadera", "MusloD", "MusloI", "CanillaD", "CanillaI", "RodilleraD", "RodilleraI", "PieD", "PieI", "GarraD", "GarraI",
 			"Faldon0", "Faldon1", "Faldon2", "Faldon3", "Faldon4", "Faldon5", "FaldonM", "Bolsa", "HuesoB", "Llave", "Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8",
 			"Pluma1", "Pluma2", "Pluma3", "Pluma4", "Pluma5", "Pluma6", "Pluma7", "Pluma8"],
-		"suena": {},
+		# los hace herramientas/mastin_tibetano_sonidos.py
+		"suena": {
+			"Saludo": [["mt_hola", 0.27]], "Risa": [["mt_risa", 0.22]], "Enojo": [["mt_grune", 0.10], ["mt_maza", 0.50], ["mt_maza", 0.94], ["mt_ladra", 1.28]], "Tristeza": [["mt_triste", 0.85]],
+			"Sorpresa": [["mt_susto", 0.03]], "Carino": [["mt_carino", 0.90]], "Orgullo": [["mt_cumbre", 0.35]], "Victoria": [["mt_victoria", 0.28]], "Baile": [["mt_baile", 0.0]],
+			"Se_sacude": [["mt_sacude", 0.70]], "Hueso": [["mt_hueso", 1.62], ["mt_silba", 4.14]], "Mirilla": [["mt_puerta", 0.84], ["mt_eh", 1.45], ["mt_eh", 3.10], ["mt_puerta", 5.24]],
+			"Se_rasca": [["mt_rasca", 0.46]], "Se_estira": [["mt_bostezo", 0.80]], "Se_duerme": [["mt_bostezo", 0.05, 0.5]], "Dormido": [["mt_ronca", 0.40]], "Despierta": [["mt_eh", 0.30]],
+			"Provocar": [["mt_toc", 0.12]], "Aullido": [["mt_aullido", 0.12]], "Himalaya": [["mt_montana", 0.11]], "Bastion": [["mt_bastion", 0.17]], "Coraza": [["mt_coraza", 0.14]],
+			"Pelaje": [["mt_nieve", 0.06]], "Avalancha": [["mt_avalancha", 0.02]], "Alud": [["mt_alud", 0.10]],
+			"Ataque1": [["mt_esfuerzo1", 0.21, 0.25]], "Ataque2": [["mt_esfuerzo1", 0.21, 0.25]], "Ataque3": [["mt_esfuerzo2", 0.20, 0.65]], "Zarpazo1": [["mt_esfuerzo1", 0.08, 0.35]],
+			"Portazo": [["mt_esfuerzo2", 0.10]], "Empujon": [["mt_esfuerzo2", 0.10]], "Mazazo": [["mt_esfuerzo2", 0.08]], "Temblor": [["mt_esfuerzo1", 0.04]], "Sismico": [["mt_esfuerzo2", 0.03]],
+			"Terremoto": [["mt_esfuerzo1", 0.04], ["mt_esfuerzo1", 0.50], ["mt_esfuerzo2", 0.98]], "Bola": [["mt_esfuerzo1", 0.14]],
+			"Impacto_fuerte": [["mt_duele", 0.03, 0.6]], "Cae": [["mt_cae", 0.62]], "Levanta": [["mt_levanta", 0.10]],
+		},
 	},
 }
 
@@ -219,6 +231,8 @@ var _sigue := ""                     # qué viene después del clip en curso (Ca
 var _luego: Array[String] = []       # y después de eso (planta el mandoble, baila, lo recoge; o los golpes que faltan de una racha)
 var _racha := 0.0                    # una racha: cuánto dura cada golpe
 var _al_tiro := 0.0                  # el mandoble vuelve a la mano sin mezcla: si no, cruza por el medio del cuerpo
+var _apoya := {}                     # datos.json, clip -> [[segundo, mano izquierda, mano derecha]...]: cuánto la tiene apoyada en la puerta o en la maza plantadas
+var _brazos := []                    # y los huesos de cada brazo, con su giro en Libre: así le quedan cuando no lleva ni una ni otra
 var _arma_en := {}                   # clip -> [animación, [hueso, pista del giro, pista del lugar]...] del torso al mandoble
 var _piernas := false
 var _suelta_piernas := 0.0
@@ -262,7 +276,7 @@ var _pup := 0.0
 ## 25-dic-2026) y con esto mide 2,3. Los demás, cuando se rehagan, van todos por debajo de él, entre 1,85 y 2,0: ninguno queda más chico que hoy (1,7 a 1,8).
 ## Solo cambia cómo se ve: el choque, el alcance y el daño son los mismos para todas las razas.
 static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134,      # ella, 2,2: más chica que él y más grande que las demás (wAr, 25-dic-2026)
-		"perro_mastin_tibetano": 1.336}                                               # 2,3, como el Maine Coon, y más ancho: es el perro más grande
+		"perro_mastin_tibetano": 1.313}                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 static var _tonos := {}              # raza -> lo que se puede elegir: por cada rasgo, una lista de {n = nombre, c = colores, muestra, z = zonas, v = mallas}, según el rasgo
@@ -370,6 +384,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 		_cache[r] = {"escena": load(CARPETA % r + "modelo.glb"), "datos": JSON.parse_string(txt), "piernas": AnimationLibrary.new()}
 	var g: Dictionary = _cache[r]
 	_d = g["datos"]
+	_apoya = _d.get("apoya", {})
 	_raiz = (g["escena"] as PackedScene).instantiate()
 	porte = float(portes.get(r, 1.0))
 	_raiz.scale = Vector3.ONE * porte
@@ -684,6 +699,8 @@ func _avanzar(dt: float) -> void:
 	if _al_tiro > 0.0:
 		_al_tiro -= dt
 		_arma_en_la_mano()
+	if not con_arma and _apoya.has(_clip):
+		_soltar_brazos()
 	if _piernas:
 		var qa := _esq.get_bone_pose_rotation(_h["Cadera"])
 		_ap2.advance(dt)
@@ -743,6 +760,31 @@ func _arma_en_la_mano() -> void:
 		var va := _esq.get_bone_global_pose(q[-2][0]).affine_inverse() * _esq.get_bone_global_pose(_h["Torso"]) * rel
 		_esq.set_bone_pose_rotation(q[-1][0], va.basis.get_rotation_quaternion())
 		_esq.set_bone_pose_position(q[-1][0], va.origin)
+
+
+## Sin la puerta ni la maza, la mano que en este gesto va apoyada en ellas quedaría en el aire: mientras tanto, ese brazo cuelga como cuando no lleva nada.
+func _soltar_brazos() -> void:
+	var a := _ap.get_animation(str(_info["Libre"]["anim"]))
+	if _brazos.is_empty():
+		for l in ["D", "I"]:
+			var q := []
+			for n in ["Hombro", "Hombrera", "Brazo", "Antebrazo", "Mano", "Dedos", "Puntas", "Pulgar"]:
+				var h := _esq.find_bone(n + l)
+				for i in a.get_track_count():
+					if h >= 0 and a.track_get_type(i) == Animation.TYPE_ROTATION_3D and String(a.track_get_path(i).get_concatenated_subnames()) == n + l:
+						q.append([h, i])
+			_brazos.append(q)
+	var t := fmod(_t, _fin) if _clip == _base else _t
+	var k: Array = _apoya[_clip]
+	var i := 0
+	while i < k.size() - 2 and t > float(k[i + 1][0]):
+		i += 1
+	var u := clampf((t - float(k[i][0])) / maxf(0.001, float(k[i + 1][0]) - float(k[i][0])), 0.0, 1.0)
+	for l in 2:
+		var w := lerpf(float(k[i][l + 1]), float(k[i + 1][l + 1]), u)
+		if w > 0.01:
+			for q: Array in _brazos[l]:
+				_esq.set_bone_pose_rotation(q[0], _esq.get_bone_pose_rotation(q[0]).slerp(a.rotation_track_interpolate(q[1], fmod(_reloj, a.length)), w))
 
 
 ## La animación de las piernas de un clip: la misma, sin nada de la cintura para arriba.
@@ -1402,8 +1444,10 @@ func _sonar_clip() -> void:
 		_u_paso = u
 	if not _suena.has(_clip) or (_quien == null and not is_visible_in_tree()):
 		return
+	var t0 := fmod(maxf(0.0, _t0), _fin) if _clip == _base and _fin > 0.0 else _t0      # lo que hace todo el rato vuelve a sonar en cada vuelta (dormido, ronca)
+	var t1 := t0 + _t - _t0
 	for s in _suena[_clip]:
-		if _t0 < float(s[1]) and _t >= float(s[1]) and (s.size() < 3 or randf() < float(s[2])):
+		if t0 < float(s[1]) and t1 >= float(s[1]) and (s.size() < 3 or randf() < float(s[2])):
 			var cam := get_viewport().get_camera_3d()
 			if cam == null or cam.global_position.distance_to(global_position) < 24.0:
-				Son.ef(str(s[0]), global_position + Vector3(0, 1.3 * porte, 0), 0.0 if es_mio or s[0] in ["mc_rugido", "mc_furia", "mc_grito", "mh_bufido", "mh_furia", "mh_llamado"] else -4.0, 1.0, 0.03)
+				Son.ef(str(s[0]), global_position + Vector3(0, 1.3 * porte, 0), 0.0 if es_mio or s[0] in ["mc_rugido", "mc_furia", "mc_grito", "mh_bufido", "mh_furia", "mh_llamado", "mt_toc", "mt_aullido", "mt_montana", "mt_bastion", "mt_avalancha"] else -4.0, 1.0, 0.03)

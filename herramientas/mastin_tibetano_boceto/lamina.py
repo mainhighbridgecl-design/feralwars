@@ -47,6 +47,15 @@ def lamina():
         y += hh + S
     par('hoy', ((.355, 'El de hoy'), (.635, 'El boceto'))); par('pareja', ((.355, 'Maine Coon: 2,3 bloques'), (.640, 'Mastín: 2,3 bloques y más ancho')))
     y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_2_Lamina.jpg', quality=90); print(o.size)
+def vivo():
+    """El modelo de verdad, con las fotos de vivo.py."""
+    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 6000), NOCHE); I = lambda n: Image.open(D + 'v_' + n + '.png'); y = M; titulo(o, (W//2, y + 70), 'EL MASTÍN YA SE MUEVE', F(104), g=7, sombra=10); ImageDraw.Draw(o).text((W//2, y + 170), 'El modelo de verdad: 60 animaciones, y la ropa se pone y se saca por partes', font=mo(36, 600), fill=TX, anchor='mm'); y += 226
+    for h, L in ((900, (('quieto', 'Quieto', 'Planta la puerta y deja el brazo encima.\nLa cara, de piedra; la cola lo delata.'), ('corre', 'Corriendo', 'La lengua afuera y la puerta en el brazo.\nMelena, cola y capa se mueven solas.'), ('espalda', 'Como lo ves al jugar', 'La cola nueva sale por la abertura de la capa,\ny el farol se mece detrás de la puerta.'))),
+                 (640, (('portazo', 'Golpe de escudo', 'Mete el hombro y cierra la puerta.'), ('mazazo', 'Mazazo', 'De lo más alto, con todo el cuerpo.'), ('provocar', 'Provocar', 'Golpea el suelo tres veces y ladra.'), ('himalaya', 'Guardián del Himalaya', 'Clava la puerta y aúlla.'))),
+                 (580, (('risa', 'Se ríe', None), ('triste', 'Le nieva solo a él', None), ('sacude', 'Se sacude la nieve', None), ('hueso', 'Su hueso secreto', None), ('mirilla', '¿Quién es?', None))),
+                 (900, (('orgullo', 'Orgulloso', 'Después de ganar: la cumbre de la montaña.'), ('dormido', 'Dormido', 'Si lo dejan solo, se duerme abrazado al farol.'), ('desnudo', 'Sin nada puesto', 'Solo su pelo. Todo lo demás es equipo.')))):
+        n = len(L); w = (W - 2*M - (n - 1)*S)//n; [caja(o, I(k), M + i*(w + S), y, w, h, t, x, tt=34 if n < 5 else 28, tx=25 if n < 4 else 22) for i, (k, t, x) in enumerate(L)]; y += h + S
+    y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_7_Vivo.jpg', quality=90); print(o.size)
 def desnudo():
     """Sin armadura: al lado del Maine Coon, por los cuatro lados y en dos poses."""
     W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 6000), NOCHE); d = ImageDraw.Draw(o); I = lambda n: Image.open(D + n + '.png'); y = M
@@ -75,3 +84,4 @@ if len(sys.argv) < 3 or 'lamina' in sys.argv: lamina()
 if len(sys.argv) < 3 or 'desnudo' in sys.argv: desnudo()
 if len(sys.argv) < 3 or 'detalles' in sys.argv: detalles()
 if len(sys.argv) < 3 or 'cola' in sys.argv: cola()
+if len(sys.argv) < 3 or 'vivo' in sys.argv: vivo()

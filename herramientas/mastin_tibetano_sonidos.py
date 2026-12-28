@@ -1,0 +1,118 @@
+"""La voz y los ruidos del Mastín tibetano jugable: juego/audio/efectos/mt_*.ogg y su volumen en indice.json.
+
+    python3 herramientas/mastin_tibetano_sonidos.py [nombre ...]
+
+Los pone juego3d/jugador/personaje_vivo.gd (PROPIO) en el segundo exacto de cada gesto: acá cada sonido empieza en ese segundo. Voz de perro enorme: un trueno corto
+que sale del fondo del pecho, y de repente, cuando se emociona, un gemidito de cachorro. Lo demás es madera, hierro del farol, piedra y nieve. Van bajitos, porque
+los oye quien juega todo el rato.
+"""
+import math, os, sys
+import numpy as np
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, 'audio')]
+import efectos as ef
+from sinte import SR, ruido, paso_bajo, paso_alto, paso_banda, frec, nota, marimba
+from raton_ladron_sonidos import N_, env, tin, tela, zum
+from buho_hechicero_sonidos import suma, glup, estallido as bum, estrellitas
+from lobo_feroz_sonidos import grune, rugido, pisoton, aulla, puerta, aldaba, uf, nieve, sopla, piedra, ladrillos, suspira, mm, ronca, traga
+from maine_coon_sonidos import silbido
+from voces import habla
+import sonidos_juego as S
+
+TAU = 2*math.pi; TALLA = 1.06; PON = lambda seg, *c: S.corto(seg, *c); J = {}
+def suena(n, que): return lambda f: J.__setitem__('mt_' + n, (f, que))
+def dice(seg, f, vs, amp=((0, 0), (.05, 1), (.72, .85), (1, 0)), v=1.0, sem=1, **k): k = {**dict(ronco=.60, aire=.10, talla=TALLA), **k}; return habla(seg, f, vs, amp, v=v*1.25, sem=sem, **k)
+def guau(f=92, v=1.0, sem=3, seg=.27):
+    """El ladrido: un golpe de aire y la boca que se abre y se cierra."""
+    x = dice(seg, [(0, f*1.15), (.14, f*1.75), (.45, f*1.42), (1, f*.72)], [(0, 'u'), (.16, 'a'), (.55, 'o'), (1, 'u')], ((0, 0), (.03, 1), (.35, .85), (1, 0)), v=1.1, sem=sem, ronco=1.1, sopla=1.2)
+    return ef.mix(x, rugido(seg*.9, .55, f*1.2, sem + 4, 'a', .55)[:len(x)], ef.golpe_seco(150, 52, .13, .8, 1500)*.55)*v
+def guf(v=1.0, f=84, sem=2): return dice(.17, [(0, f*1.2), (.25, f*1.5), (1, f*.8)], [(0, 'u'), (.4, 'o'), (1, 'u')], ((0, 0), (.06, 1), (1, 0)), v=v, sem=sem, sopla=.9, ronco=.8)                  # el ladrido con la boca cerrada
+def gemido(seg=.7, f=520, v=1.0, sem=5, baja=.72): return habla(seg, [(0, f*.9), (.22, f*1.22), (.6, f*1.05), (1, f*baja)], [(0, 'm'), (.3, 'i'), (.8, 'i'), (1, 'm')], ((0, 0), (.15, .9), (.7, .7), (1, 0)), ronco=.05, aire=.22, vib=.022, vib_hz=7, talla=.95, v=.62*v, sem=sem)
+def jadeo(n=5, cada=.21, v=1.0, sem=3):
+    def una(i): k = N_(cada*.8); u = np.linspace(0, 1, k); return paso_banda(ruido(k, sem + i), *((900, 3400) if i % 2 else (500, 2200)))*np.sin(math.pi*u**.75)*.42
+    return suma(*[(i*cada, una(i), 1 if i % 2 else .8) for i in range(n)])*v
+def golpe_puerta(v=1.0, f=170, sem=2): return ef.mix(puerta(1.0, f, sem), ef.golpe_seco(96, 40, .20, .9, 1300)*.8, aldaba(.26, sem))*v
+def farol(v=1.0, sem=3, k=3): r = np.random.default_rng(sem); return suma(*[(i*r.uniform(.07, .13), ef.mix(ef.metalico(r.uniform(880, 1180), .22, (1, 2.3, 3.7), 16)*.16, tin(r.uniform(2300, 2900), 20, .20, sem + i, .3)*.5), .72**i) for i in range(k)])*v
+def viento(seg, v=1.0, sem=4): return sopla(seg, v, sem, (220, 1300), .35, .9)
+def orejas(seg, hz=8.2, v=1.0, sem=2):
+    """Se sacude: las orejas le pegan en la cabeza."""
+    n = int(seg*hz); return suma(*[(i/hz, ef.mix(tela(.09, sem + i, (420, 3000))*1.1, ef.golpe_seco(210 + 30*(i % 2), 120, .035, .7, 1900)*.45), math.sin(math.pi*(i + .7)/(n + .4))**.6) for i in range(n)])*v
+def ja(f, v=1.0, sem=1, seg=.17): return dice(seg, [(0, f*1.02), (.3, f*1.36), (1, f*.80)], [(0, 'o'), (1, 'o')], sopla=1.0, v=v, sem=sem, ronco=.9)
+def tierra(v=1.0, sem=3): return ef.mix(pisoton(1.0, sem), bum(.55, 58, sem)[:N_(.7)]*.55, ladrillos(6, .32, .42, sem))*v
+
+# ------------------------------------------------------------------ emociones
+@suena('hola', 'voz')                                                                                                 # 0.27
+def _(): return PON(1.2, (0, guf(1.0, 88, 3), 1), (.24, guau(96, .62, 5, .22), 1), (.55, jadeo(3, .2, .5), 1))
+@suena('risa', 'voz')                                                                                                 # 0.22: siete «jo» desde el fondo de una cueva, y la mano en la puerta
+def _(): return PON(1.95, *[(.03 + .2174*i, ja(92*(1.12, 1.06, 1.0, 1.10, 1.02, .95, .90)[i], (.85, 1, .95, 1, .9, .8, .7)[i], 3 + i), 1) for i in range(7)], *[(t, golpe_puerta(.42, 190, 4 + i), 1) for i, t in enumerate((.43, .65, .87))], (1.60, suspira(.7, .36, 92, 6), 1))
+@suena('gruñe'.replace('ñ', 'n'), 'voz')                                                                              # 0.10
+def _(): return PON(.95, (0, grune(.9, 1.0, 46, 4, 21), 1))
+@suena('maza', 'golpe_')                                                                                              # 0.50 y 0.94: la cabeza de la maza contra el suelo
+def _(): return PON(.55, (0, ef.mix(pisoton(.9, 3), piedra(.7, 4), ef.metalico(330, .3, (1, 1.7, 2.6), 9)*.16), 1), (.03, farol(.7, 5, 3), .8))
+@suena('ladra', 'voz')                                                                                                # 1.28: dos ladridos que mueven la puerta
+def _(): return PON(1.0, (0, guau(98, 1.0, 4, .28), 1), (.32, guau(104, 1.1, 7, .30), 1), (.04, farol(.5, 4, 5), .7))
+@suena('triste', 'voz')                                                                                               # 0.85
+def _(): return PON(2.5, (0, gemido(1.05, 430, 1.0, 5, .62), 1), (1.10, traga(.10, .5, 3), 1), (1.22, traga(.12, .6, 4), 1), (1.55, suspira(.55, .75, 82, 6), 1), (0, viento(2.4, .22, 5), 1))
+@suena('susto', 'voz')                                                                                                # 0.03
+def _(): return PON(.9, (0, gemido(.20, 760, 1.3, 4, .9), 1), (.05, guau(118, .75, 5, .20), 1), (.10, orejas(.30, 9, .6, 3), 1), (.16, farol(.9, 6, 5), 1))
+@suena('carino', 'habito')                                                                                            # 0.90: se lo comería a abrazos
+def _(): return PON(2.3, (0, mm(.72, (78, 104, 74), .85, 5), 1), (.86, gemido(.34, 560, .55, 6, .9), 1), (1.10, mm(.56, (74, 92, 66), .75, 8), 1), *[(.14*i, tela(.10, 3 + i, (300, 2200))*.55, 1) for i in range(14)])
+@suena('cumbre', 'habito')                                                                                            # 0.35: el viento de allá arriba, y él que respira hondo
+def _(): return PON(2.5, (0, viento(2.4, .85, 6), 1), (.03, ef.mix(piedra(.4, 3), ef.metalico(340, .22, (1, 1.7), 12)*.10), 1), (.75, traga(.55, .5, 4, (240, 1700)), 1), (1.28, mm(.42, (84, 98, 72), .7, 5), 1), (1.27, tin(3520, 7, .7, 2, .6), .8), (1.31, tin(5270, 9, .5, 3, .4), .8))
+@suena('victoria', 'voz')                                                                                             # 0.28
+def _(): return PON(2.0, (0, guau(100, 1.0, 3, .24), 1), (.32, tierra(.7, 4), 1), (.40, aulla(1.15, .85, 150, 7), 1), (1.50, jadeo(2, .2, .5, 5), 1))
+@suena('baile', 'habito')                                                                                             # 0.0: cuatro tiempos de pisotón y tarareo
+def _():
+    b = [(i*.5, ef.mix(pisoton(.40, 3 + i), farol(.35, 3 + i, 1)), 1) for i in range(4)]; m = [(t, mm(d, (frec(nota(n))*.98, frec(nota(n)), frec(nota(n))*.97), .62, 5), 1) for t, n, d in ((0, 'E2', .22), (.25, 'G2', .22), (.5, 'A2', .42), (1.0, 'G2', .22), (1.25, 'E2', .22), (1.5, 'D2', .40))]; return PON(2.0, *b, *m, *[(.25 + .5*i, ef.golpe_seco(420, 230, .03, .7, 2600)*.30, 1) for i in range(4)])
+
+# ------------------------------------------------------------------ cuando nadie lo apura
+@suena('sacude', 'habito')                                                                                            # 0.70
+def _(): return PON(2.4, (0, orejas(1.32, 8.4, 1.0, 3), 1), (.05, nieve(.9, .6, 4, (900, 5200)), 1), (.1, farol(.4, 3, 6), 1), (1.55, guf(.55, 84, 5), 1), (1.78, suspira(.5, .5, 84, 6), 1))
+@suena('hueso', 'habito')                                                                                             # 1.62: lo roe con toda la cara
+def _():
+    r = np.random.default_rng(4); return PON(1.95, *[(.02 + .235*i, ef.mix(ef.golpe_seco(r.uniform(620, 860), 360, .030, .9, 4200)*.42, ef.golpe_seco(r.uniform(1500, 2100), 900, .014, 1.0, 6500)*.22, tela(.10, 3 + i, (500, 2600))*.5), r.uniform(.7, 1)) for i in range(8)], *[(.28 + .52*i, mm(.26, (80, 92, 74), .42, 5 + i), 1) for i in range(3)])
+@suena('silba', 'habito')                                                                                             # 4.14: yo no fui
+def _(): return PON(.80, (0, silbido(('G4', 'A4', 'G4', 'E4'), .17, 1.0), 1))
+@suena('puerta', 'golpe_')                                                                                            # la puerta que se planta
+def _(): return PON(.6, (0, golpe_puerta(.9, 160, 3), 1), (.04, farol(.9, 4, 4), 1))
+@suena('eh', 'voz')                                                                                                   # el «¿eh?» de cuando asoma los ojos
+def _(): return PON(.45, (0, dice(.26, [(0, 96), (.5, 104), (1, 158)], [(0, 'm'), (.3, 'e'), (1, 'm')], v=.9, sem=4, ronco=.4), 1))
+@suena('rasca', 'habito')                                                                                             # 0.46: la pata que le marca el ritmo sola
+def _(): return PON(2.0, *[(.115*i, ef.mix(tela(.07, 3 + i, (900, 5200))*.9, ef.golpe_seco(150, 80, .03, .6, 1200)*.35), .9) for i in range(14)], (.25, mm(1.1, (76, 98, 70), .7, 6), 1), (1.55, gemido(.28, 520, .4, 4, .8), 1))
+@suena('bostezo', 'voz')                                                                                              # 0.80: un bostezo de caverna que termina en gemidito
+def _(): return PON(2.1, (0, dice(1.10, [(0, 78), (.35, 112), (.7, 104), (1, 90)], [(0, 'a'), (.6, 'a'), (1, 'o')], ((0, 0), (.3, .9), (.8, .8), (1, 0)), v=.85, sem=5, aire=.55, ronco=.5), 1), (.92, gemido(.34, 640, .8, 5, .7), 1), (1.46, glup(.5, 3, 2), 1), (1.72, mm(.24, (80, 88, 70), .5, 4), 1))
+@suena('ronca', 'habito')                                                                                             # una vez por respiración, dormido con el farol
+def _():
+    a, b = N_(1.25), N_(1.0); u, w = np.linspace(0, 1, a), np.linspace(0, 1, b); t = np.arange(a)/SR; pul = np.abs(np.sin(math.pi*21*t))**2.2; x = (paso_banda(ruido(a, 4), 90, 620)*1.6 + np.sin(TAU*np.cumsum(62 + 14*u)/SR)*.6)*pul*np.sin(math.pi*u**.8)*.55; y = paso_banda(ruido(b, 5), 320, 1500)*np.sin(math.pi*w**.45)*(1 - w)*.42
+    return PON(2.5, (0, x, 1), (1.32, y, 1), (1.30, guf(.18, 70, 4), 1))
+
+# ------------------------------------------------------------------ habilidades y pelea
+@suena('toc', 'golpe_')                                                                                               # Provocar, 0.12: ¡TOC, TOC, TOC!, y los ladridos
+def _(): return PON(1.35, *[(.18*i, ef.mix(golpe_puerta(1.0 + .1*i, 150 + 6*i, 3 + i), pisoton(.45, 4 + i)), 1) for i in range(3)], (.56, guau(100, 1.0, 4, .28), 1), (.88, guau(92, 1.05, 6, .32), 1))
+@suena('aullido', 'rugido')                                                                                           # Aullido helado, 0.12
+def _(): return PON(1.6, (0, aulla(1.18, 1.05, 138, 6), 1), (.05, aulla(1.10, .35, 208, 9), 1), (.05, viento(1.4, .8, 5), 1), *[(.2 + .16*i, tin(3400 + 620*(i % 3), 22, .2, 4 + i, .3)*.5, .8) for i in range(6)])
+@suena('montana', 'rugido')                                                                                           # Guardián del Himalaya, 0.11: la clava, y aúlla la montaña entera
+def _():
+    h = aulla(1.35, 1.0, 116, 7); eco = suma((0, h, 1), (.19, paso_bajo(h, 1700)*.45, 1), (.40, paso_bajo(h, 1000)*.25, 1)); return PON(2.6, (0, ef.mix(golpe_puerta(1.0, 140, 3), tierra(.9, 5)), 1), (.10, bum(1.3, 46, 5)*.8, 1), (.13, ladrillos(16, .9, .6, 6), 1), (.42, eco, 1), (.42, rugido(1.2, .45, 66, 8, 'o', .8), 1))
+@suena('bastion', 'golpe_')                                                                                           # 0.17: la planta y crece la cordillera
+def _(): return PON(1.5, (0, ef.mix(golpe_puerta(1.15, 136, 3), tierra(1.0, 4)), 1), *[(.05 + .055*i, piedra(.75 - .06*i, 3 + i), 1) for i in range(7)], (.05, ladrillos(12, .6, .6, 7), 1), (.18, farol(.7, 3, 4), 1), (.10, guf(.8, 78, 4), 1))
+@suena('coraza', 'golpe_')                                                                                            # 0.14
+def _(): return PON(1.2, (0, tierra(.95, 4), 1), *[(.05 + .05*i, piedra(.6, 5 + i), 1) for i in range(5)], (.02, grune(.7, .7, 50, 5, 22), 1), (.42, ef.mix(piedra(.5, 11), piedra(.4, 12)), 1))
+@suena('nieve', 'habito')                                                                                             # Pelaje de nieve, 0.06
+def _(): return PON(1.5, (0, orejas(.85, 8.4, 1.0, 5), 1), (.10, nieve(1.0, 1.0, 6, (700, 5600)), 1), *[(.25 + .13*i, tin(3000 + 700*(i % 4), 20, .24, 3 + i, .3)*.55, 1) for i in range(7)], (.95, guf(.6, 88, 5), 1))
+@suena('avalancha', 'rugido')                                                                                         # 0.02: corre y se le viene la montaña detrás
+def _():
+    n = N_(1.0); u = np.linspace(0, 1, n); r = paso_banda(ruido(n, 5), 60, 900)*np.sin(math.pi*u**.6)*1.1; return PON(1.4, (0, rugido(.62, .9, 84, 5, 'a', .8), 1), (0, r, 1), (.38, ef.mix(golpe_puerta(1.0, 140, 5), bum(.8, 54, 4)), 1), (.40, nieve(.8, 1.0, 5, (500, 4200)), 1), (.42, ladrillos(9, .5, .5, 4), 1))
+@suena('alud', 'esfuerzo')                                                                                            # 0.10: llama a la nieve
+def _(): return PON(.75, (0, dice(.46, [(0, 88), (.4, 132), (1, 150)], [(0, 'u'), (.4, 'o'), (1, 'a')], v=.9, sem=5, ronco=.9), 1), (.10, zum(.5, 180, 420, .45, .7, .5, 4), 1))
+@suena('esfuerzo1', 'esfuerzo')
+def _(): return PON(.30, (0, uf(.9, 88, 4, .22), 1))
+@suena('esfuerzo2', 'esfuerzo')
+def _(): return PON(.46, (0, rugido(.36, .9, 92, 5, 'a', .6), 1), (0, guf(.5, 96, 6), 1))
+@suena('duele', 'esfuerzo')
+def _(): return PON(.34, (0, ef.mix(guf(.9, 104, 5), gemido(.18, 600, .35, 4, .8)), 1))
+@suena('cae', 'golpe_')                                                                                               # 0.62: la tierra tiembla, y la puerta después
+def _(): return PON(1.5, (0, ef.mix(tierra(1.1, 5), pisoton(.9, 7)), 1), (.04, suspira(.9, .5, 76, 5), 1), (.20, golpe_puerta(.8, 150, 6), 1), (.34, golpe_puerta(.35, 180, 7), 1), (.24, farol(1.0, 5, 6), 1))
+@suena('levanta', 'esfuerzo')                                                                                         # 0.10
+def _(): return PON(1.35, (0, dice(.46, [(0, 80), (.5, 98), (1, 70)], [(0, 'u'), (1, 'm')], v=.9, sem=5, ronco=.8), 1), (.60, golpe_puerta(.55, 165, 4), 1), (.66, orejas(.42, 8.4, .7, 4), 1))
+
+if __name__ == '__main__': S.FUERTE.update(voz=-27.5, habito=-34.0, golpe_=-27.5, esfuerzo=-31.0, rugido=-23.0); S.guarda(J, [n if n.startswith('mt_') else 'mt_' + n for n in sys.argv[1:]] or None)

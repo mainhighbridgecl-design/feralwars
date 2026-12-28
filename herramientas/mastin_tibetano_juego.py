@@ -76,6 +76,25 @@ def ojos_lejos(m, ix, EJES):
             T.append((tr.reshape(-1, 3).astype(np.float32), np.repeat([n0], 3*k_, 0).astype(np.float32), np.repeat([tono], 3*k_, 0).astype(np.uint8), np.full(3*k_, ix['Cabeza'])))
     return T
 
+def apoyos(tol=.05):
+    """Cuánto lleva apoyada cada mano en la puerta y en la maza plantadas, en los gestos: {clip: [[segundo, izquierda, derecha]...]}. Sin ellas, esa mano quedaría en el aire, y el
+    juego cuelga ese brazo como en Libre (personaje_vivo.gd, _soltar_brazos)."""
+    from prismas import Modelo
+    import mastin_tibetano_clips as C
+    q = Modelo(G.NOMBRE, 5); G.materiales_vivos(q); G.armar(q); C.preparar(q, G); I0 = C.EN_BASTON(); suave = lambda x: np.clip(x, 0, 1)**2*(3 - 2*np.clip(x, 0, 1)); sal = {}
+    def cuanto(p):
+        d, i = p['manoD'], p['manoI']; so = np.array(C.en_puerta(p['pta'], -.215, .812, -.168)); w = lambda q_, x, r: float(np.clip(q_[12], 0, 1)*suave(1.35 - np.linalg.norm(np.asarray(q_[:3], float) - x)/r)); return w(d, so, .20), w(i, np.asarray(I0[:3], float), .16)
+    for n, T, f, fx, fps, u in C.clips(C.E_['e'], G):
+        n = n.replace('_loop', '')
+        if n in ('Idle', 'Herido') or not (n in ('Sentado', 'Dormido', 'Despierta', 'Se_duerme', 'Levanta', 'Se_para', 'Baile') or (not isinstance(u, str) and 'I' in u)): continue
+        ts = np.arange(int(round(T*30)) + 1)/30; V_ = np.array([(t, *cuanto(f(min(float(t), T)))) for t in ts])
+        if V_[:, 1:].max() < .03: continue
+        def ralea(a, b):
+            if b - a < 2: return [a]
+            k = (V_[a:b + 1, 0] - V_[a, 0])/(V_[b, 0] - V_[a, 0]); e = np.abs(V_[a:b + 1, 1:] - (V_[a, 1:] + (V_[b, 1:] - V_[a, 1:])*k[:, None])).max(1); j = int(e.argmax()); return [a] if e[j] < tol else ralea(a, a + j) + ralea(a + j, b)
+        sal[n] = [[round(float(x), 3) for x in V_[j]] for j in ralea(0, len(V_) - 1) + [len(V_) - 1]]
+    return sal
+
 QUEDAN = ('Cadera', 'Torso', 'Cuello', 'Cabeza', 'Mandoble', 'Puerta', 'Farol', 'ManoD', 'ManoI', 'Bolsa')              # huesos que el juego busca por su nombre
 def main():
     horno = next((a[8:] for a in sys.argv if a.startswith('--horno=')), None); t0 = time.time(); m = A.cargar(horno, 'mastin_tibetano_vivo'); fx = G.efectos_de(m); fxs = set(fx)
@@ -119,8 +138,8 @@ def main():
     # Godot importa a 30 cuadros por segundo: lo que va horneado a 60 (los golpes) se guarda al doble de largo y el juego lo pasa al doble de velocidad
     m.clips = [(n + '_x2', T*2, (lambda t, p=p: p(t/2)), 30) if f == 60 else (n, T, p, f) for n, T, p, f in m.clips]
     _, a_, f_, _ = G._ejes_arma(); vec = lambda v: [round(float(x), 5) for x in v]; esc = m.escala
-    D_ = dict(escala=esc, hoja=dict(eje=vec(a_), filo=vec(f_), desde=.36*esc, punta=.84*esc), ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()},
-              clips={n.replace('_loop', '').replace('_x2', ''): dict(t=round(T/(2 if n.endswith('_x2') else 1), 4), x2=n.endswith('_x2'), bucle='_loop' in n) for n, T, _, _ in m.clips})
+    D_ = dict(escala=esc, hoja=dict(eje=vec(a_), filo=vec(f_), desde=.23*esc, punta=.86*esc), ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()},
+              apoya=apoyos(), clips={n.replace('_loop', '').replace('_x2', ''): dict(t=round(T/(2 if n.endswith('_x2') else 1), 4), x2=n.endswith('_x2'), bucle='_loop' in n) for n, T, _, _ in m.clips})
     os.makedirs(os.path.dirname(SAL), exist_ok=True); json.dump(D_, open(os.path.join(os.path.dirname(SAL), 'datos.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     suelto = ('Cola', 'Pluma', 'Manta', 'Gola', 'Gorja', 'Nuca', 'Aro', 'Lomo', 'Bandera', 'Copete', 'Bolsa', 'HuesoB', 'Llave', 'Borla', 'Farol', 'Argolla', 'Faldon', 'OrejaP', 'Lengua2'); r = m.escribir_juego(SAL, fuera=fuera, fps=None, bajo=0, sueltas=fx, mallas=mallas, ralear=A.fino(m, fxs, suelto)); print(r['huesos'], 'huesos', r['clips'], 'animaciones', r['kb'], 'KB', '%.0f s' % (time.time() - t0))
 

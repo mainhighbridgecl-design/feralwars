@@ -1,0 +1,66 @@
+"""vivo.py horno.pkl escala [nombres]: fotos del modelo de verdad, ya animado, en la misma cornisa del boceto. horno.pkl: lo que deja al_juego.py hornear mastin_tibetano_vivo.
+
+Cada toma es [clip, segundo, giro, ropa] y la cámara. ropa: la rareza de todo, None = sin nada puesto, o {ranura: rareza}.
+"""
+import math, os, sys; os.environ.setdefault('OMP_NUM_THREADS', '2')
+import numpy as np
+import tomas as TO; K = TO.K; F = K.F; V = K.V                    # tomas primero: cumbre pone delante la carpeta de la gata, que tiene otro tomas.py
+sys.path.insert(0, F.HERR)
+import al_juego as A, mastin_tibetano_vivo as G
+C = TO.C; ESC = 1/.78
+
+class Cuerpo:
+    """El modelo horneado, listo para ponerlo en cualquier cuadro con cualquier ropa."""
+    def __init__(s, ruta):
+        s.m = m = A.cargar(ruta, 'mastin_tibetano_vivo'); s.piv = {n: np.asarray(m.piezas[n]['pivote'], float) for n in m.orden}; s.clips = {c[0].replace('_loop', ''): c for c in m.clips}; s.D = {}; s.fx = set(G.efectos_de(m)); s.peso = {}
+        for n in m.orden:
+            por = {}
+            for p, nor, c, mt in m.piezas[n]['caras']:
+                q = m.mats[mt]; e = np.array(q['emis'], float)*q['fuerza'] if q['emis'] is not None else np.zeros(3); c = np.asarray(c)[:3]*np.array(q['base']); d = por.setdefault(G.ranura_de(mt), ([], [], [], []))
+                for a in range(1, len(p) - 1): d[0].append((p[0], p[a], p[a + 1])); d[1].append(c); d[2].append(e); d[3].append(1.0 if q['met'] >= .3 else 0.0)
+            s.D[n] = {r: tuple(np.array(x, float) for x in d) for r, d in por.items()}
+    def lleva(s, ropa):
+        ropa = {} if ropa is None else {r: ropa for r in G.RANURAS} if isinstance(ropa, str) else ropa; R = {''}
+        for r in G.RANURAS: R.add(r if r in ropa else 'sin_' + r); R.add(f'{r}_{ropa.get(r)}')
+        return R
+    def mundo(s, p):
+        W, X = {}, {}; S = {}
+        for n in s.m.orden:
+            z = p.get(n, {}); q = s.m.piezas[n]; R = np.asarray(z.get('r', np.eye(3)), float); t = np.asarray(z.get('t', np.zeros(3)), float); e = np.ones(3)*np.asarray(z.get('s', q['escala']), float); pa = q['padre']
+            if pa: X[n] = X[pa] + W[pa] @ (S[pa]*(s.piv[n] - s.piv[pa] + t)) if n in s.fx else X[pa] + W[pa] @ (s.piv[n] - s.piv[pa] + t); W[n] = W[pa] @ R
+            else: X[n] = s.piv[n] + t; W[n] = R
+            S[n] = e
+        return W, X, S
+    def cuadro(s, clip, t, ropa='superior'):
+        """(triángulos, color, luz, metal) en las medidas del boceto."""
+        W, X, S = s.mundo(s.clips[clip][2](float(t))); L = s.lleva(ropa); T, Q = [], [[], [], []]
+        for n, por in s.D.items():
+            if S[n].max() < .05: continue
+            for r, d in por.items():
+                if r not in L or not len(d[0]): continue
+                P = d[0].reshape(-1, 3)
+                if n in s.m.blandas:
+                    if (n, r) not in s.peso: B, w = s.m.blandas[n](P/s.m.escala); s.peso[n, r] = (list(B), np.asarray(w, float))
+                    B, w = s.peso[n, r]; o = np.zeros((len(P), 3))
+                    for k, b in enumerate(B): o += w[:, k:k + 1]*((P - s.piv[b]) @ W[b].T + X[b])
+                    P = o/np.maximum(1e-9, w.sum(1, keepdims=True))
+                else: P = ((P - s.piv[n])*S[n]) @ W[n].T + X[n]
+                T.append(P.reshape(-1, 3, 3)*ESC); [Q[i].append(d[i + 1]) for i in range(3)]
+        return tuple(np.concatenate(x).astype(np.float32) for x in (T, *Q))
+    def farol(s, clip, t): W, X, S = s.mundo(s.clips[clip][2](float(t))); return (X['Farol'] + W['Farol'] @ (np.array([0, -.10, 0])*.78))*ESC
+
+w3, w4, w5 = (752, 900), (558, 640), (441, 580); q = lambda c, t, g=0, r='superior', **k: dict(clip=c, t=t, giro=g, ropa=r, **k)
+T = dict(
+ quieto=(q('Idle', 1.0, 10), C(.24, 1.05, 0, 7.7, 25, 3), w3), corre=(q('Correr', .16, 38), C(.06, 1.08, 0, 7.6, 25, 1), w3), espalda=(q('Caminar', .3, 196), C(-.04, 1.03, 0, 7.5, 25, 8), w3), guardia=(q('Guardia', .4, -30), C(.12, 1.16, 0, 7.0, 25, 2), w3),
+ portazo=(q('Portazo', .20, 26), C(.16, .94, .2, 7.7, 24, 0), w4), mazazo=(q('Ataque3', .255, -34), C(.06, 1.20, 0, 7.9, 24, 0), w4), provocar=(q('Provocar', .92, 0), C(.20, .99, .2, 7.7, 24, 1), w4), himalaya=(q('Himalaya', .80, 14), C(.24, 1.21, 0, 7.9, 24, -1), w4),
+ risa=(q('Risa', 1.45, 8), C(.26, 1.13, 0, 7.8, 24, 2), w5), triste=(q('Tristeza', 1.9, -6), C(.28, 1.15, 0, 7.8, 24, 2), w5), sacude=(q('Se_sacude', 1.10, 4), C(.26, 1.09, 0, 7.8, 24, 2), w5), hueso=(q('Hueso', 2.6, -12), C(.24, 1.09, 0, 7.8, 24, 2), w5), mirilla=(q('Mirilla', 3.12, -20), C(.04, 1.04, .3, 7.5, 24, 2), w5),
+ orgullo=(q('Orgullo', 1.9, 14), C(.14, 1.08, 0, 7.8, 25, 0), w3), dormido=(q('Dormido', 1.0, -14), C(.16, .76, .2, 7.0, 25, 8), w3), desnudo=(q('Libre', 1.0, 12, None), C(.0, .93, 0, 7.1, 25, 3), w3))
+def toma(cu, z, cam, W, H, **k):
+    r = 'viva_%s_%.3f_%s' % (z['clip'], z['t'], abs(hash(str(z['ropa'])))); os.makedirs(F.TMP + '/M', exist_ok=True); np.savez(F.TMP + f'/M/{r}.npz', *cu.cuadro(z['clip'], z['t'], z['ropa']))
+    lu = cu.farol(z['clip'], z['t']) if 'arma' in cu.lleva(z['ropa']) else V(0, -99, 0); np.savez(F.TMP + f'/M/{r}_luz.npz', luz=lu); im = TO.toma([dict(m=r, giro=z.get('giro', 0))], cam, W, H, l=K.luces(False, clave=-36, el=40), copos=160, **k); os.remove(F.TMP + f'/M/{r}.npz'); os.remove(F.TMP + f'/M/{r}_luz.npz'); return im
+_CU = None
+def saca(a):
+    n, e = a; z, cam, (W, H) = T[n]; os.makedirs(F.TMP + '/S', exist_ok=True); toma(_CU, z, cam, round(W*e), round(H*e)).save(F.TMP + f'/S/v_{n}.png'); return n
+if __name__ == '__main__':
+    import multiprocessing; _CU = Cuerpo(sys.argv[1]); e = float(sys.argv[2]); N = sys.argv[3:] or list(T); K.fondo(False, casa=None, pies=True)
+    with multiprocessing.get_context('fork').Pool(2) as po: [print(n, flush=True) for n in po.imap(saca, [(n, e) for n in N])]
