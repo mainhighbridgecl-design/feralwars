@@ -10,7 +10,7 @@ import numpy as np
 import golden_retriever as G
 from golden_retriever import *
 
-ORDEN = ('grande', 'chiquito', 'ovalado', 'sol', 'clasico')                                                               # el primero es el que trae puesto
+ORDEN = ('grande', 'clasico', 'chiquito', 'ovalado', 'sol')                                                               # el primero es el que trae puesto. No reordenar: el servidor va a guardar el número
 NOMBRES = dict(grande='Grande', chiquito='Chiquito', ovalado='Ovalado', sol='Brillo de sol', clasico='Botón clásico')
 OJOS = dict(
  grande=dict(az=26.0, el=9.0, R=.130, sale=.046, hw=30, U=31, D=30, luces=((8.5, 11.0, 8.6), (-9.5, -10.5, 4.2), (-12.5, -1.0, 1.9)), ceja=30.0),
