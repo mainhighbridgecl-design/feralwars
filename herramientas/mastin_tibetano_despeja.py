@@ -128,12 +128,21 @@ class Clip(D.Clip):
         from scipy.interpolate import PchipInterpolator
         for k, (i, j) in enumerate(zip(ii, camino[::-1])): s.c[i] = CA[k][j][0]
         s.c = PchipInterpolator(ii, s.c[ii], axis=0)(np.arange(s.K + 1))
+    def mide(s, pares=None):
+        """Lo mismo que en el gato, sin contar lo que en ese cuadro no lleva."""
+        r = {}; e = s.D.e
+        def hace(i, p, W, X):
+            maza, puerta, hay = float(p['espL'][0]) < .5 or not s.libre, None, not s.libre
+            for nom, d, n, a, b, x in K.medir(s.D.ch, W, X, pares or PARES):
+                if not hay and ({a, b} & {'Mandoble', 'Puerta'}): continue
+                r.setdefault(nom, []).append((round(i*s.dt, 3), round(d*78, 1), a, b, n))
+        s.corre(hace); return r
 D.Clip = Clip
 D.SALE = {'Levanta': 'Caido', 'Se_duerme': 'Sentado', 'Despierta': 'Dormido', 'Se_para': 'Sentado', 'Aterriza': 'Aire'}; D.LLEGA = {'Cae': 'Caido', 'Se_duerme': 'Dormido', 'Despierta': 'Sentado', 'Se_sienta': 'Sentado', 'Salto': 'Aire'}
 
 # qué se mide al final: (nombre, qué entra, dónde, cuánto se perdona en bloques)
 PARES = [('maza en el cuerpo', ['Mandoble'], list(DURO)[:-1] + list(PIERNA), .004), ('maza en los brazos', ['Mandoble'], ['HombreraD', 'HombreraI', 'BrazoD', 'BrazoI', 'AntebrazoD'], .004), ('maza en la puerta', ['Mandoble'], ['Puerta'], .004), ('puerta en el cuerpo', ['Puerta'], list(DURO)[:-1] + list(PIERNA), .006), ('puerta en el hombro', ['Puerta'], ['HombreraD', 'BrazoD'], .008), ('puerta en el otro brazo', ['Puerta'], ['BrazoI', 'AntebrazoI', 'ManoI'], .008), ('brazos en el cuerpo', ['ManoD', 'ManoI', 'DedosD', 'DedosI', 'AntebrazoD', 'AntebrazoI'], list(DURO)[:-1], .018)]
-D.K.PARES = PARES; Clip.mide.__defaults__ = (PARES,)
+D.K.PARES = PARES
 
 if __name__ == '__main__':
     import mastin_tibetano_vivo as G, mastin_tibetano_clips as C, mastin_tibetano_pelea as PE, mastin_tibetano_gestos as GE, mastin_tibetano_despeja as YO

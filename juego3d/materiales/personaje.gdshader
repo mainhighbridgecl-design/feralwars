@@ -22,6 +22,7 @@ uniform float fuerza_luz : hint_range(0.0, 3.0) = 1.0;
 uniform float calor : hint_range(0.0, 1.0) = 0.0;           // Furia del bosque
 uniform float piedra : hint_range(0.0, 1.0) = 0.0;          // petrificado
 uniform float hielo : hint_range(0.0, 1.0) = 0.0;           // congelado
+uniform float nevado : hint_range(0.0, 1.0) = 0.0;          // la nieve que se junta en lo que mira para arriba (Pelaje de nieve, del Mastín tibetano)
 uniform bool pintado = false;                               // el jugador le cambió algún color o el modelo de las rayas
 uniform int dibujo = 0;                                     // modelo de las rayas
 // 0-5 pelaje, de la punta a la raíz · 6-9 lo claro · 10-12 el lado de adentro de las orejas · 13-15 rayas · 16-18 y 19-21 los ojos · 22-24 nariz y almohadillas ·
@@ -164,6 +165,15 @@ void fragment() {
 	if (flash_blanco > 0.001) {
 		ALBEDO = mix(ALBEDO, vec3(1.0), flash_blanco * 0.45);
 		EMISSION += vec3(1.0, 0.90, 0.82) * flash_blanco * 0.30;
+	}
+	if (nevado > 0.001) {
+		float azar = fract(sin(dot(floor(COLOR.rgb * 255.0 + 0.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453);      // cada cara, a su tiempo
+		float s = smoothstep(0.0, 0.14, mira_arriba + 0.34 * azar - mix(1.36, 0.36, nevado));
+		vec3 nieve = mix(vec3(0.56, 0.71, 0.95), vec3(0.93, 0.97, 1.0), clamp(mira_arriba * 1.1, 0.0, 1.0));
+		ALBEDO = mix(ALBEDO, nieve, s);
+		EMISSION = mix(EMISSION, nieve * (0.20 + 0.30 * rim), s);
+		METALLIC *= 1.0 - s;
+		ROUGHNESS = mix(ROUGHNESS, 0.92, s);
 	}
 	if (hielo > 0.001) {
 		float g = dot(col, vec3(0.30, 0.55, 0.15));

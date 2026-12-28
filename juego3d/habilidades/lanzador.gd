@@ -998,8 +998,8 @@ func _pulso(ctx: Dictionary) -> void:
 
 
 func _mecanica(ctx: Dictionary) -> void:
-	if ctx["quien"].get("vivo") == null or not Recetas.RecetasLeon.tiene(str(ctx["id"])):
-		_pulso(ctx)                                    # las del Maine Coon con esqueleto ya traen su luz
+	if not Recetas.con_esqueleto(str(ctx["id"]), ctx["quien"]):
+		_pulso(ctx)                                    # las de los que tienen esqueleto ya traen su luz
 	var mec: Dictionary = ctx["mec"]
 	var quien: Node3D = ctx["quien"]
 	var forma := str(mec.get("forma", "propio"))

@@ -1,5 +1,5 @@
 extends Node3D
-## Personaje jugable con esqueleto (Maine Coon; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## Personaje jugable con esqueleto (Maine Coon y Mastín tibetano; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
 ## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
 ## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
 ##
@@ -15,7 +15,7 @@ const Estela := preload("res://juego3d/jugador/estela_arma.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
-const RAZAS := ["gato_maine_coon"]
+const RAZAS := ["gato_maine_coon", "perro_mastin_tibetano"]
 const CON_HEMBRA := ["gato_maine_coon"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
@@ -115,6 +115,28 @@ const PROPIO := {
 			"Tajo_doble": [["mh_esfuerzo1", 0.12], ["mh_esfuerzo1", 0.33]], "Tajo_giratorio": [["mh_esfuerzo1", 0.16]], "Pomo": [["mh_esfuerzo1", 0.14]], "Despierta": [["mh_susto", 0.02]], "Levanta": [["mh_levanta", 0.10]],
 		},
 	},
+	# El Mastín tibetano (herramientas/mastin_tibetano_juego.py). Su arma son dos cosas: la maza (el hueso Mandoble, como el arma de todos) y la puerta (Puerta).
+	# del_arma: la gracia que necesita la puerta · habilidades: qué animación hace con cada una · cadenas: del torso a cada cosa que lleva en la mano ·
+	# alas: cuánto se le mueven los adornos legendarios (son guirnaldas, no alas) · alto_casco: hasta la punta de la cumbre
+	"perro_mastin_tibetano": {
+		"alto": 1.72, "alto_casco": 1.94, "ocio": ["Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira"], "del_cinto": "Hueso", "del_arma": "Mirilla", "alas": 0.30,
+		"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Puerta"]],
+		"habilidades": {
+			"golpe_de_escudo": "Portazo", "provocar": "Provocar", "empujon": "Empujon", "coraza_de_montana": "Coraza", "bastion": "Bastion",
+			"mazazo": "Mazazo", "temblor": "Temblor", "golpe_sismico": "Sismico", "terremoto": "Terremoto", "avalancha": "Avalancha",
+			"pelaje_de_nieve": "Pelaje", "aullido_helado": "Aullido", "bola_de_nieve": "Bola", "alud": "Alud", "guardian_del_himalaya": "Himalaya",
+		},
+		"estelas": {},
+		"con_efectos": ["Aterriza", "Ataque3", "Portazo", "Provocar", "Empujon", "Coraza", "Bastion", "Mazazo", "Temblor", "Sismico", "Terremoto", "Avalancha", "Pelaje", "Aullido", "Bola", "Alud",
+			"Himalaya", "Aturdido", "Cae", "Caido", "Levanta", "Victoria", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Mirilla", "Se_sienta", "Dormido"],
+		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_sacude", "Hueso", "Mirilla", "Se_rasca", "Se_estira", "Dormido", "Se_duerme",
+			"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Provocar", "Coraza", "Pelaje", "Aullido", "Alud", "Himalaya", "Herido"],
+		"clavado": [],
+		"piernas": ["Mastin_Tibetano", "Cadera", "MusloD", "MusloI", "CanillaD", "CanillaI", "RodilleraD", "RodilleraI", "PieD", "PieI", "GarraD", "GarraI",
+			"Faldon0", "Faldon1", "Faldon2", "Faldon3", "Faldon4", "Faldon5", "FaldonM", "Bolsa", "HuesoB", "Llave", "Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8",
+			"Pluma1", "Pluma2", "Pluma3", "Pluma4", "Pluma5", "Pluma6", "Pluma7", "Pluma8"],
+		"suena": {},
+	},
 }
 
 # --- lo que le cuentan (contar_a) o deduce de los cuadros
@@ -154,6 +176,11 @@ var _huesos_piernas: Array = PIERNAS
 var _suena: Dictionary = SUENA
 var _gracias: Array = ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
 var _del_cinto := "Ovillo"           # el ovillo lo lleva en el cinturón
+var _del_arma := ""                  # la gracia que hace con el arma
+var _habilidades: Dictionary = HABILIDADES
+var _cadenas: Array = [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]]      # del torso a cada cosa que lleva en las manos
+var _alas := 1.0
+var _alto_casco := 0.0
 
 var _quien: Node3D = null
 var _cuadros: Array[Node3D] = []
@@ -225,13 +252,17 @@ var _fuego := 0.0
 var _animo_hasta := -1.0
 var _animo := 0.0
 var _calor := 0.0
+var _nieve_hasta := -1.0             # Pelaje de nieve: se le junta en todo lo que mira para arriba (personaje.gdshader)
+var _nieve_meta := 0.0
+var _nevado := 0.0
 var _u_paso := 0.0
 var _pup := 0.0
 
 ## El porte de cada raza: cuántas veces el alto con que está modelada (1 = 1,88 bloques con las orejas). El Maine Coon es el más grande de todos los gatos (Rober,
 ## 25-dic-2026) y con esto mide 2,3. Los demás, cuando se rehagan, van todos por debajo de él, entre 1,85 y 2,0: ninguno queda más chico que hoy (1,7 a 1,8).
 ## Solo cambia cómo se ve: el choque, el alcance y el daño son los mismos para todas las razas.
-static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134}      # ella, 2,2: más chica que él y más grande que las demás (wAr, 25-dic-2026)
+static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134,      # ella, 2,2: más chica que él y más grande que las demás (wAr, 25-dic-2026)
+		"perro_mastin_tibetano": 1.336}                                               # 2,3, como el Maine Coon, y más ancho: es el perro más grande
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 static var _tonos := {}              # raza -> lo que se puede elegir: por cada rasgo, una lista de {n = nombre, c = colores, muestra, z = zonas, v = mallas}, según el rasgo
@@ -240,12 +271,14 @@ static var _tonos := {}              # raza -> lo que se puede elegir: por cada 
 static var activo := true
 ## Aprobado por wAr (25-dic-2026): las hembras de CON_HEMBRA salen con su esqueleto. En false, vuelven a sus cuadros de vóxeles.
 static var hembras := true
+## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista.
+static var apagadas := ["perro_mastin_tibetano"]
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
 	if sexo == "hembra" and not (hembras and r in CON_HEMBRA):
 		return false
-	return activo and r in RAZAS and ResourceLoader.exists(CARPETA % cual(r, sexo) + "modelo.glb")
+	return activo and r in RAZAS and not r in apagadas and ResourceLoader.exists(CARPETA % cual(r, sexo) + "modelo.glb")
 
 
 ## Su carpeta y su nombre en PROPIO y portes.
@@ -324,6 +357,11 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_suena = suyo.get("suena", _suena)
 	_gracias = suyo.get("ocio", _gracias)
 	_del_cinto = suyo.get("del_cinto", _del_cinto)
+	_del_arma = suyo.get("del_arma", _del_arma)
+	_habilidades = suyo.get("habilidades", _habilidades)
+	_cadenas = suyo.get("cadenas", _cadenas)
+	_alas = suyo.get("alas", _alas)
+	_alto_casco = suyo.get("alto_casco", 0.0) if eq.has("casco") else 0.0
 	equipo = eq.duplicate()
 	cara = c.duplicate()
 	con_arma = equipo.has("arma") and bool(CLASES.get(clase, {}).get("armado", true))
@@ -570,7 +608,7 @@ func poner_calidad(n: int) -> void:
 
 ## Cuánto sobresale de un gato común: lo que hay que subir el nombre y los avisos que van sobre la cabeza.
 func sobra() -> float:
-	return _alto * porte - ALTO
+	return maxf(_alto, _alto_casco) * porte - ALTO
 
 
 ## Para el efecto de las habilidades de arma (golpe_arma.gd): dónde está la punta ahora.
@@ -689,19 +727,22 @@ func _arma_en_la_mano() -> void:
 		for i in a.get_track_count():
 			pistas["%s %d" % [a.track_get_path(i).get_concatenated_subnames(), a.track_get_type(i)]] = i
 		var l := [a]
-		for n in ["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]:
-			l.append([_esq.find_bone(n), pistas.get("%s %d" % [n, Animation.TYPE_ROTATION_3D], -1), pistas.get("%s %d" % [n, Animation.TYPE_POSITION_3D], -1)])
+		for cadena: Array in _cadenas:
+			l.append(cadena.map(func(n: String) -> Array:
+				return [_esq.find_bone(n), pistas.get("%s %d" % [n, Animation.TYPE_ROTATION_3D], -1), pistas.get("%s %d" % [n, Animation.TYPE_POSITION_3D], -1)]))
 		_arma_en[_clip] = l
-	var q: Array = _arma_en[_clip]
-	var an: Animation = q[0]
+	var todo: Array = _arma_en[_clip]
+	var an: Animation = todo[0]
 	var t := _t * float(_info[_clip]["k"])
-	var rel := Transform3D.IDENTITY
-	for i in range(1, q.size()):
-		var re := _esq.get_bone_rest(q[i][0])
-		rel *= Transform3D(Basis(an.rotation_track_interpolate(q[i][1], t)) if q[i][1] >= 0 else re.basis, an.position_track_interpolate(q[i][2], t) if q[i][2] >= 0 else re.origin)
-	var va := _esq.get_bone_global_pose(_h["ManoI"]).affine_inverse() * _esq.get_bone_global_pose(_h["Torso"]) * rel
-	_esq.set_bone_pose_rotation(_h["Mandoble"], va.basis.get_rotation_quaternion())
-	_esq.set_bone_pose_position(_h["Mandoble"], va.origin)
+	for k in range(1, todo.size()):
+		var q: Array = todo[k]
+		var rel := Transform3D.IDENTITY
+		for h: Array in q:
+			var re := _esq.get_bone_rest(h[0])
+			rel *= Transform3D(Basis(an.rotation_track_interpolate(h[1], t)) if h[1] >= 0 else re.basis, an.position_track_interpolate(h[2], t) if h[2] >= 0 else re.origin)
+		var va := _esq.get_bone_global_pose(q[-2][0]).affine_inverse() * _esq.get_bone_global_pose(_h["Torso"]) * rel
+		_esq.set_bone_pose_rotation(q[-1][0], va.basis.get_rotation_quaternion())
+		_esq.set_bone_pose_position(q[-1][0], va.origin)
 
 
 ## La animación de las piernas de un clip: la misma, sin nada de la cintura para arriba.
@@ -955,7 +996,7 @@ func _pega_de_la_racha(clip: String) -> void:
 
 ## La llama lanzador.gd al lanzar cualquier habilidad, en todas las pantallas. id: "maine_coon__rugido".
 func habilidad(id: String, color := Color.WHITE) -> void:
-	var clip := str(HABILIDADES.get(id.get_slice("__", 1), ""))
+	var clip := str(_habilidades.get(id.get_slice("__", 1), ""))
 	var ritmo := 1.0
 	if clase != "" and not id.begins_with("maine_coon__"):
 		var h: Array = CLASES[clase]["habilidades"].get(id.get_slice("__", 1), ["", 1.0])
@@ -987,6 +1028,12 @@ func furia(segundos: float) -> void:
 func encender(segundos: float, cuanto: float) -> void:
 	_animo_hasta = _reloj + segundos
 	_animo = cuanto
+
+
+## Se le junta nieve encima (Pelaje de nieve, del Mastín tibetano). cuanto: 1 = hasta los flancos; 0,5 = solo arriba.
+func nevar(segundos: float, cuanto := 1.0) -> void:
+	_nieve_hasta = _reloj + segundos
+	_nieve_meta = cuanto
 
 
 ## Le quitaron vida. fuerte: cuánto, respecto de toda la que tiene.
@@ -1097,6 +1144,13 @@ func _sentir(delta: float) -> void:
 		_calor = move_toward(_calor, calor, delta * 1.2)
 		for m in _mats:
 			m.set_shader_parameter("calor", _calor)
+	var nieve := _nieve_meta if _reloj < _nieve_hasta and not ko else 0.0
+	if nieve != _nevado:
+		_nevado = move_toward(_nevado, nieve, delta * (1.6 if nieve > _nevado else 1.1))
+		for m in _mats:
+			m.set_shader_parameter("nevado", _nevado)
+	if _furia == null:
+		return
 	if meta != _fuego or meta > 0.0:
 		_fuego = move_toward(_fuego, meta, delta * (4.5 if meta > 0.0 else 1.6))
 		_furia.visible = _fuego > 0.01
@@ -1156,6 +1210,8 @@ func _ocio(delta: float) -> void:
 		var hay := _gracias.duplicate()
 		if not equipo.has("pantalones"):
 			hay.erase(_del_cinto)
+		if not con_arma:
+			hay.erase(_del_arma)
 		hay.erase(_ultima)
 		_ultima = hay[randi() % hay.size()]
 		_hacer(_ultima, GESTO, 0.18)
@@ -1284,8 +1340,8 @@ func _retoques(dt: float) -> void:
 		var w := sin(_reloj * (9.0 if _en_aire else (5.0 if moviendo else 1.7)))
 		for l in ["D", "I"]:
 			var sg := 1.0 if l == "D" else -1.0
-			_torcer("Ala" + l, Vector3.BACK, sg * (abre + 0.10 * w * (2.2 if _en_aire else 1.0)))
-			_torcer("AlaP" + l, Vector3.BACK, sg * (abre * 0.8 + 0.12 * sin(_reloj * (9.0 if _en_aire else 1.7) - 0.7)))
+			_torcer("Ala" + l, Vector3.BACK, sg * _alas * (abre + 0.10 * w * (2.2 if _en_aire else 1.0)))
+			_torcer("AlaP" + l, Vector3.BACK, sg * _alas * (abre * 0.8 + 0.12 * sin(_reloj * (9.0 if _en_aire else 1.7) - 0.7)))
 
 
 ## 0 de día, 1 de noche: con poca luz las pupilas se le ponen redondas.
