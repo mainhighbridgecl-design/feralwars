@@ -11,7 +11,7 @@ Menos el Maine Coon, todas se ven de vóxeles en el juego al 28-dic-2026; el Mas
 | Gato negro | `gato_gato_negro` | Ladrón | dagas | pendiente |
 | Siamés | `gato_siames` | Monje | puños | pendiente |
 | Gato rubio | `gato_gato_rubio` | Samurái | katana | pendiente |
-| Mastín tibetano | `perro_mastin_tibetano` | Tanque | maza y escudo | [terminado y en el juego, apagado](mastin-tibetano.md): falta el sí para prenderlo |
+| Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [terminado y en el juego, apagado](mastin-tibetano.md): falta el sí para prenderlo |
 | Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | pendiente |
 | Labrador | `perro_labrador` | Brujo | báculo | pendiente |
 | Beagle | `perro_beagle` | Rastreador | ballesta, y según la rama pistolas o rifle | pendiente |
@@ -31,5 +31,5 @@ El Maine Coon mide 2,3 bloques y es el más grande **de los gatos**: ningún gat
 - **El pelo.** Esfinge, Siamés, Beagle y Rottweiler no tienen melena que los vista: la forma del cuerpo y las manchas tienen que alcanzar solas.
 - **La cola y las orejas** de cada raza dicen más que cualquier adorno. Empezar por la silueta.
 - **La gracia.** Quién es, su secreto y qué hace cuando nadie lo mira: es propio de cada una y no se copia del Maine Coon.
-- **Los ojos de los perros son de botón:** los pidió para el Golden Retriever y después para el Mastín tibetano (28-dic-2026). Son cinco para elegir, iguales y en el mismo orden para todos: ver [personalizar.md](../personalizar.md).
+- **Los ojos de los perros son de botón:** los pidió para el Golden Retriever y después para el Mastín tibetano (28-dic-2026). Hoy son seis para elegir, tres tallados y tres de botón: ver [personalizar.md](../personalizar.md).
 - El arreglo de `personaje_vivo.gd` ya está pagado: ver «Sumar otra raza» en [../al-juego.md](../al-juego.md).

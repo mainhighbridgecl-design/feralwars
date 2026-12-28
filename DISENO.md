@@ -26,7 +26,7 @@ Para todo público: sin sangre; los derrotados quedan KO con estrellitas y reapa
 **Perros**:
 | Raza | Clase |
 |---|---|
-| Mastín tibetano | Tanque |
+| Mastín tibetano | Paladín |
 | Golden retriever | Chamán sanador |
 | Labrador | Brujo (counter del Gato negro) |
 | Beagle | Rastreador |

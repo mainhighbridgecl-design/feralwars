@@ -26,8 +26,8 @@ void fragment() {
 	float vetas = 0.5 + 0.5 * sin(pm.y * 13.0 - TIME * 9.0 + sin(pm.x * 7.0) * 1.3);
 	vec3 c = COLOR.rgb;
 	if (COLOR.a < 0.55) {
-		c = mix(c, tinte * dot(c, vec3(0.45, 0.45, 0.2)) * 1.1, clamp(pinta * 2.0 - 1.0, 0.0, 1.0));      // con mucho tinte, también lo que brilla
-		ALBEDO = c * 1.6;
+		float k = clamp(pinta * 2.0 - 1.0, 0.0, 1.0);            // con mucho tinte, también lo que brilla
+		ALBEDO = mix(c * 1.6, tinte * dot(c, vec3(0.45, 0.45, 0.2)) * 0.95, k);
 		ALPHA = alfa * (1.0 - abre);
 	} else {
 		c = mix(c, tinte * dot(c, vec3(0.45, 0.45, 0.2)) * 1.5, pinta);

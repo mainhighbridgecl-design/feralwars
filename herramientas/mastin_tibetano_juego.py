@@ -17,7 +17,7 @@ from aligerar import caras_vistas
 
 MC = G.MC; SAL = os.path.join(A.RAIZ, 'arte3d', 'vivos', 'perro_mastin_tibetano', 'modelo.glb')
 # ranura -> triángulos de cada malla (cerca, media, lejos): vestido suma lo mismo que el Maine Coon; con tanto pelo, acá la mitad se va en la melena, que cambia con la armadura
-OJOS = tuple(f'var_ojos_{k}' for k in range(len(OJ.ORDEN)))              # cada par de ojos es una malla: el juego muestra la que eligió
+OJOS = ('var_ojos_0',)                                                       # los que trae puestos (Globo) van en su malla, ojos_siempre; los otros cinco los suma ojos_al_juego.py
 CUENTA = {'': (13500, 5600, 1700), **{o: (1700, 760, 0) for o in OJOS}, 'armadura': (10600, 4400, 1050), 'pantalones': (3500, 1350, 340), 'zapatos': (1650, 620, 60), 'casco': (1900, 780, 240), 'arma': (3500, 1300, 340),
           'sin_armadura': (12600, 5300, 1500), 'sin_pantalones': (3000, 1250, 340), 'sin_zapatos': (2900, 1050, 90), 'sin_casco': (1900, 780, 220),
           'armadura_epico': (288, 144, 72), 'casco_epico': (288, 144, 60), 'arma_epico': (360, 170, 80), 'armadura_legendario': (2700, 1050, 340), 'casco_legendario': (780, 360, 150), 'zapatos_legendario': (300, 130, 60)}
@@ -160,10 +160,10 @@ def main():
             if cuenta[nivel] < len(I): p, nr, co, jo, ind = m._aligerar(P, N, c8, J, I, cuenta[nivel], pe, (40, 46, 60)[nivel], nivel > 0, {ix[n] for n in GR.get(s, ()) if n in ix} if nivel == 2 else ())
             else: p, nr, co, jo, ind = P, N, c8, J, I
             if hechos: b_ = len(p); p, nr, co, jo = np.concatenate([p, np.array([h[0] for h in hechos], np.float32).reshape(-1, 3)]), np.concatenate([nr, np.repeat(np.array([h[1] for h in hechos], np.float32), 3, 0)]), np.concatenate([co, np.repeat(np.array([h[2] for h in hechos], np.uint8), 3, 0)]), np.concatenate([jo, np.repeat([h[3] for h in hechos], 3)]); ind = np.concatenate([ind, b_ + np.arange(3*len(hechos), dtype=np.uint32).reshape(-1, 3)]).astype(np.uint32)
-            if nivel == 2 and s == '': p, nr, co, jo = (np.concatenate(q) for q in zip((p, nr, co, jo), *ojos_lejos(m, ix, e['ojos']))); ind = np.arange(len(p), dtype=np.uint32).reshape(-1, 3)
+            if nivel == 2 and s == '': lj = [np.concatenate(q) for q in zip(*ojos_lejos(m, ix, e['ojos']))]; mallas.append(('ojos_siempre_2', *lj, np.arange(len(lj[0]), dtype=np.uint32).reshape(-1, 3)))
             uv = np.zeros((len(p), 2), np.float32); cerca = lambda a: cod.get(int(a), (min(cod, key=lambda q: abs(q - int(a))), 0)); al, ro = (np.array(q) for q in zip(*(cerca(a) for a in co[:, 3]))); co = co.copy(); co[:, 3] = al; lum = co[:, :3]/255.0 @ LUZ
             for r in med: k = ro == r; uv[k, 0] = r/8; uv[k, 1] = np.clip(lum[k]/med[r]/2.6, 0, 1)
-            mallas.append((f"{s or 'cuerpo'}_{nivel}", p, nr, co, jo, ind, *((uv,) if s in G.RANURAS else ()))); cu.setdefault(s or 'cuerpo', []).append(len(ind))
+            mallas.append((f"{'ojos_siempre' if s in OJOS else s or 'cuerpo'}_{nivel}", p, nr, co, jo, ind, *((uv,) if s in G.RANURAS else ()))); cu.setdefault(s or 'cuerpo', []).append(len(ind))
     print(cu); print('vestido:', [sum(cu[s or 'cuerpo'][k] for s in ('', 'var_ojos_0', *G.RANURAS) if k < len(cu[s or 'cuerpo'])) for k in range(3)], ' sin nada:', [sum(cu[s or 'cuerpo'][k] for s in ('', 'var_ojos_0', 'sin_armadura', 'sin_pantalones', 'sin_zapatos', 'sin_casco') if k < len(cu[s or 'cuerpo'])) for k in range(3)])
     # los efectos
     D = [[], [], [], []]; I = []
@@ -178,9 +178,8 @@ def main():
     m.clips = [(n + '_x2', T*2, (lambda t, p=p: p(t/2)), 30) if f == 60 else (n, T, p, f) for n, T, p, f in m.clips]
     _, a_, f_, _ = G._ejes_arma(); vec = lambda v: [round(float(x), 5) for x in v]; esc = m.escala
     gp, sp, up, np_, cp = G._ejes_puerta(); D_ = dict(escala=esc, puerta=dict(centro=vec((cp - gp)*esc), lado=vec(sp), arriba=vec(up), cara=vec(np_)), hoja=dict(eje=vec(a_), filo=vec(f_), desde=.23*esc, punta=.86*esc), ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()},
-              tonos=dict(ojo=[OJ.para_elegir(n, o) for o, n in zip(OJOS, OJ.ORDEN)]),                                    # lo que se elige al personalizar, en el orden de Vivo.RASGOS
               apoya=apoyos(), clips={n.replace('_loop', '').replace('_x2', ''): dict(t=round(T/(2 if n.endswith('_x2') else 1), 4), x2=n.endswith('_x2'), bucle='_loop' in n) for n, T, _, _ in m.clips})
     os.makedirs(os.path.dirname(SAL), exist_ok=True); json.dump(D_, open(os.path.join(os.path.dirname(SAL), 'datos.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     suelto = ('Cola', 'Pluma', 'Manta', 'Gola', 'Gorja', 'Nuca', 'Aro', 'Lomo', 'Bandera', 'Copete', 'Bolsa', 'HuesoB', 'Llave', 'Borla', 'Farol', 'Argolla', 'Faldon', 'OrejaP', 'Lengua2'); r = m.escribir_juego(SAL, fuera=fuera, fps=None, bajo=0, sueltas=fx, mallas=mallas, ralear=A.fino(m, fxs, suelto)); print(r['huesos'], 'huesos', r['clips'], 'animaciones', r['kb'], 'KB', '%.0f s' % (time.time() - t0))
 
-if __name__ == '__main__': main()
+if __name__ == '__main__': main(); import ojos_al_juego; ojos_al_juego.pasa('perro_mastin_tibetano')      # sus ojos, y los otros cinco para elegir: ojos.glb y «tonos» en datos.json

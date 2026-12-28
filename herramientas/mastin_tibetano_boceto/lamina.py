@@ -57,13 +57,12 @@ def vivo():
         n = len(L); w = (W - 2*M - (n - 1)*S)//n; [caja(o, I(k), M + i*(w + S), y, w, h, t, x, tt=34 if n < 5 else 28, tx=25 if n < 4 else 22) for i, (k, t, x) in enumerate(L)]; y += h + S
     y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_7_Vivo.jpg', quality=90); print(o.size)
 def ojos():
-    """Los ojos de botón: la cara grande, los cinco para elegir, la pantalla donde se eligen y seis cosas que siente."""
-    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 7000), NOCHE); I = lambda n: Image.open(D + 'v_' + n + '.png'); y = M; titulo(o, (W//2, y + 70), 'OJOS DE BOTÓN', F(112), g=7, sombra=10); ImageDraw.Draw(o).text((W//2, y + 168), 'Los mismos cinco del Golden Retriever: trae puestos los grandes, y cada jugador elige al personalizar', font=mo(36, 600), fill=TX, anchor='mm'); y += 224
+    """Los ojos de botón: la cara grande, la pantalla del juego donde se eligen (pantalla_ojos.png, con pruebas/mastin_tibetano.tscn PANTALLA=) y seis cosas que siente."""
+    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 7000), NOCHE); I = lambda n: Image.open(D + 'v_' + n + '.png'); y = M; titulo(o, (W//2, y + 70), 'OJOS DE BOTÓN', F(112), g=7, sombra=10); ImageDraw.Draw(o).text((W//2, y + 168), 'Trae puestos los de botón, los grandes, y cada jugador elige entre seis al personalizar', font=mo(36, 600), fill=TX, anchor='mm'); y += 224
     def fila(h, L, tt):
         nonlocal y
         n = len(L); w = (W - 2*M - (n - 1)*S)//n; [caja(o, I(k), M + i*(w + S), y, w, h, t, None, tt=tt) for i, (k, t) in enumerate(L)]; y += h + S
     fila(1000, (('o_cara', 'De frente'), ('o_medio', 'Serio, como siempre')), 42)
-    fila(500, (('o_0', 'Grande'), ('o_1', 'Botón clásico'), ('o_2', 'Chiquito'), ('o_3', 'Ovalado'), ('o_4', 'Brillo de sol')), 34)
     if os.path.exists(D + 'pantalla_ojos.png'): q = Image.open(D + 'pantalla_ojos.png'); h = round((W - 2*M)*q.height/q.width); caja(o, q, M, y, W - 2*M, h); y += h + S
     fila(640, (('o_risa', 'Contento'), ('o_enojo', 'Enojado'), ('o_susto', 'Asustado')), 36); fila(640, (('o_triste', 'Triste'), ('o_carino', 'Con cariño'), ('o_dormido', 'Dormido')), 36)
     y += M - S; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_8_Ojos.jpg', quality=91); print(o.size)
@@ -96,4 +95,4 @@ if len(sys.argv) < 3 or 'desnudo' in sys.argv: desnudo()
 if len(sys.argv) < 3 or 'detalles' in sys.argv: detalles()
 if len(sys.argv) < 3 or 'cola' in sys.argv: cola()
 if len(sys.argv) < 3 or 'vivo' in sys.argv: vivo()
-if 'ojos' in sys.argv: ojos()                                  # las fotos: vivo.py horno.pkl 1 o_cara o_medio o_0 o_1 o_2 o_3 o_4 o_risa o_enojo o_susto o_triste o_carino o_dormido; la pantalla, PANTALLA=…/S/pantalla_ojos.png con pruebas/mastin_tibetano.tscn
+if 'ojos' in sys.argv: ojos()                                  # las fotos: vivo.py horno.pkl 1 o_cara o_medio o_risa o_enojo o_susto o_triste o_carino o_dormido; la pantalla, PANTALLA=…/S/pantalla_ojos.png con pruebas/mastin_tibetano.tscn

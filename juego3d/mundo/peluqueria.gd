@@ -17,11 +17,11 @@ const Son := preload("res://juego3d/audio/son.gd")
 
 const BANDO := "gatos"
 const DIR := "res://arte3d/objetos/peluqueria/"
-const PIDE := [DIR + "peluqueria.glb", DIR + "tijera.glb", DIR + "peineta.glb", "res://arte3d/vivos/gato_maine_coon/modelo.glb"]      # se cargan en otro hilo: así el juego no se traba al llegar a la ciudad
+const PIDE := [DIR + "peluqueria.glb", DIR + "tijera.glb", DIR + "peineta.glb", "res://arte3d/vivos/gato_maine_coon/modelo.glb", "res://arte3d/vivos/gato_maine_coon/ojos.glb"]      # se cargan en otro hilo: así el juego no se traba al llegar a la ciudad
 const LUGAR := Vector3(30.0, 0.0, 5.2)           # contado desde el centro de la ciudad
 const GIRO := PI
 const RULO := Vector3(0.95, 0.035, 0.72)         # dónde se para, dentro del puesto
-const LOOK := {"raza": "gato_maine_coon", "sexo": "macho", "tonos": [11, 7, 6, 8, 0, 5, 3, 3]}      # se probó de todo: rosado, con mechas, un ojo de cada color y tres trenzas
+const LOOK := {"raza": "gato_maine_coon", "sexo": "macho", "tonos": [11, 7, 6, 8, 0, 5, 3, 3, 0]}      # se probó de todo: rosado, con mechas, un ojo de cada color y tres trenzas
 const ALCANCE := 4.2                             # a cuántos bloques de Rulo sale el botón
 const LEJOS := 30.0                              # desde aquí se ve la malla liviana (en los celulares modestos, desde la mitad)
 const SOLIDOS := [                               # lo que no se atraviesa: [centro, tamaño]

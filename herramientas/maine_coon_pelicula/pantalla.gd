@@ -1,7 +1,7 @@
 extends Node
 ## Filma la pantalla de personalizar (juego3d/escenas/personalizar.gd) usándola de verdad: un dedo que va y toca, con los mismos toques que manda el celular.
 ## ESCENA=guion.json {nombre, dura, semilla, cosas: [[segundo, orden, ...], ...]}. Con --write-movie graba; con MUESTRAS="0.5,1.2" saca fotos en FOTOS.
-##   personalizar · pestana i · op k (la opción k de la pestaña abierta) · azar [semilla: siempre sale el mismo] · siempre · listo · crear · gira píxeles segundos
+##   sexo i (0 macho, 1 hembra) · personalizar · pestana i · junta i (el botón de adentro, en la pestaña de dos rasgos) · op k (la opción k de la pestaña abierta) · azar [semilla: siempre sale el mismo] · siempre · listo · crear · gira píxeles segundos
 const VIAJE := 0.36                    # cuánto demora el dedo en llegar
 
 var g := {}
@@ -85,6 +85,8 @@ func _donde(c: Array) -> Vector2:
 	match str(c[1]):
 		"personalizar": q = e._boton_personalizar
 		"pestana": q = p._botones[int(c[2])]
+		"junta": q = p._juntas[int(c[2])]
+		"sexo": q = e._botones_sexo[["macho", "hembra"][int(c[2])]]
 		"op": q = p._grilla.get_child(int(c[2]))
 		"azar", "siempre", "listo", "crear":
 			var dice: String = {"azar": "Al azar", "siempre": "El de siempre", "listo": "Listo", "crear": "Crear personaje"}[str(c[1])]

@@ -20,12 +20,11 @@ const CON_HEMBRA := ["gato_maine_coon"]     # de estas también está la hembra,
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Lo que cada jugador elige al crear su personaje (o después, en la peluquería), en este orden: color del pelaje, color de las rayas, modelo de las rayas, color de
-## ojos, pecho y patas, nariz y almohadillas, marcas (cicatriz y oreja mordida) y melena. Viaja como una lista de números, cara["tonos"], y cada número es el lugar en
+## ojos, pecho y patas, nariz y almohadillas, marcas (cicatriz y oreja mordida), melena y mirada (el modelo de los ojos: herramientas/ojos_al_juego.py). Viaja como una lista de números, cara["tonos"], y cada número es el lugar en
 ## las listas de datos.json (las escribe herramientas/maine_coon_tonos.py). 0 = el de siempre. Los rasgos nuevos van al final: el servidor guarda la lista tal cual.
-const RASGOS := ["pelaje", "raya", "dibujo", "ojo", "claro", "nariz", "marca", "melena"]
-## Los que cambian la forma: sus opciones traen mallas ("v"). Los ojos, solo en los perros: en vez de colores eligen entre cinco pares de botón (herramientas/mastin_tibetano_ojos.py).
-const DE_FORMA := ["ojo", "marca", "melena"]
-const SIN_IRIS := [[0.02, 0.01, 0.01], [0.02, 0.01, 0.01], [0.02, 0.01, 0.01], [0.02, 0.01, 0.01], [0.02, 0.01, 0.01], [0.02, 0.01, 0.01]]     # los de botón no llevan color
+const RASGOS := ["pelaje", "raya", "dibujo", "ojo", "claro", "nariz", "marca", "melena", "mirada"]
+## De esos, los que cambian la forma: cada opción trae sus mallas ("v" en datos.json). Los demás solo cambian el color.
+const DE_FORMA := ["marca", "melena", "mirada"]
 ## Con cuánto de la altura de la pantalla (0..1) se dibuja la malla entera y la media, según la calidad (0..3).
 const PIEL_ENTERA := [0.20, 0.24, 0.42, 9.0]
 const PIEL_MEDIA := [0.065, 0.075, 0.10, 0.12]
@@ -209,7 +208,7 @@ var _ap2: AnimationPlayer            # las piernas, cuando pega o lanza algo mie
 var _info := {}                      # clip -> {anim, k, t}
 var _d := {}                         # datos.json
 var _mallas := [{}, {}, {}]          # por nivel: malla -> MeshInstance3D
-var _ojo := {}                       # los ojos de botón que eligió (su opción de datos.json): cuánto le bajan los párpados y cuánto se le corre el brillo
+var _ojo := {}                       # lo que su modelo de ojos hace distinto del de siempre: la opción que eligió en tonos.mirada (_acomodar_ojo)
 var _apagadas := {}                  # mallas de rasgos que no eligió, pero que se dejan a mano para cambiarlas al vuelo (cara.probando: la pantalla de personalizar)
 var _efectos: MeshInstance3D
 var _furia: MeshInstance3D
@@ -317,7 +316,7 @@ static func tonos(r: String, sexo := "macho") -> Dictionary:
 	return _de_elegir(cual(r, sexo)) if tiene(r, sexo) else {}
 
 
-static func _de_elegir(q: String) -> Dictionary:           # q: su carpeta. Ella todavía no trae colores para elegir: sin «tonos» en datos.json, {}
+static func _de_elegir(q: String) -> Dictionary:           # q: su carpeta. La que no trae nada para elegir (sin «tonos» en datos.json), {}; ella, solo los ojos
 	if not _tonos.has(q):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(CARPETA % q + "datos.json"))
 		_tonos[q] = d.get("tonos", {}) if d is Dictionary else {}
@@ -441,8 +440,11 @@ func _vestir() -> void:
 	var traje := int(suya.get("traje", 0)) + (2 if clase != "" and raza.ends_with("_hembra") else 0)
 	_sumar_de_clase()
 	var suyas := _de_forma(_elegidos(cara.get("tonos", [])))
-	for s in (_todas_de_forma() if cara.get("probando", false) else suyas):
+	if cara.get("probando", false):
+		suyas = _todas_de_forma()
+	for s in suyas:
 		usa[s] = -1
+	_sumar("ojos", func(n: String) -> bool: return n.substr(0, n.length() - 2) in suyas)
 	var sh: Shader = load("res://juego3d/materiales/personaje.gdshader")
 	var cuerpo := ShaderMaterial.new()
 	cuerpo.shader = sh
@@ -500,24 +502,30 @@ func _vestir() -> void:
 		3: _color = Color(1.0, 0.80, 0.36)
 
 
-## Las piezas de su otra clase, colgadas del mismo esqueleto: _vestir() se queda con las que usa.
+## Las piezas de su otra clase: _vestir() se queda con las que usa.
 func _sumar_de_clase() -> void:
-	if clase == "":
-		return
+	if clase != "":
+		_sumar("clases", func(n: String) -> bool: return clase in n)
+
+
+## Cuelga del mismo esqueleto las mallas de otro archivo suyo (clases.glb, ojos.glb) que haga falta: las que digan que sí en `cual_`. Si su raza no lo trae, nada.
+func _sumar(archivo: String, cual_: Callable) -> void:
 	var g: Dictionary = _cache[raza]
-	if not g.has("clases"):
-		g["clases"] = {}
-		var e := (load(CARPETA % raza + "clases.glb") as PackedScene).instantiate()
-		for mi: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
-			g["clases"][String(mi.name)] = [mi.mesh, mi.skin]
-		e.free()
+	if not g.has(archivo):
+		g[archivo] = {}
+		var ruta := CARPETA % raza + archivo + ".glb"
+		if ResourceLoader.exists(ruta):
+			var e := (load(ruta) as PackedScene).instantiate()
+			for mi: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
+				g[archivo][String(mi.name)] = [mi.mesh, mi.skin]
+			e.free()
 	var modelo: MeshInstance3D = _raiz.find_children("cuerpo_0", "MeshInstance3D", true, false)[0]
-	for n: String in g["clases"]:
-		if clase in n:
+	for n: String in g[archivo]:
+		if cual_.call(n):
 			var mi := MeshInstance3D.new()
 			mi.name = n
-			mi.mesh = g["clases"][n][0]
-			mi.skin = g["clases"][n][1]
+			mi.mesh = g[archivo][n][0]
+			mi.skin = g[archivo][n][1]
 			modelo.get_parent().add_child(mi)
 			mi.owner = modelo.owner
 			mi.skeleton = modelo.skeleton
@@ -533,7 +541,7 @@ func _elegidos(t: Array) -> Array[int]:
 	return q
 
 
-## Los rasgos que cambian la forma y no el color (DE_FORMA): qué mallas lleva puestas ("v" de cada opción en datos.json). Lo del costado, solo si no lo tapa la armadura.
+## Los rasgos que cambian la forma y no el color: qué mallas lleva puestas (datos.json, "v" de cada marca, cada melena y cada mirada). Lo del costado, solo si no lo tapa la armadura.
 func _de_forma(q: Array[int]) -> Array:
 	var out := []
 	for r: String in DE_FORMA:
@@ -542,14 +550,21 @@ func _de_forma(q: Array[int]) -> Array:
 			for m: String in lista[q[RASGOS.find(r)]].get("v", []):
 				if not (equipo.has("armadura") and m.begins_with("sin_armadura")):
 					out.append(m)
-	return out
+	var en: Dictionary = _mirada_de(q).get("en", {})       # la cicatriz que cruza el párpado cambia con el modelo de los ojos
+	return out.map(func(m: String) -> String: return en.get(m, m)) if not en.is_empty() else out
+
+
+## La opción de tonos.mirada que lleva: {} si su raza no trae más que sus ojos.
+func _mirada_de(q: Array[int]) -> Dictionary:
+	var lista: Array = _de_elegir(raza).get("mirada", [])
+	return lista[q[RASGOS.find("mirada")]] if not lista.is_empty() else {}
 
 
 func _todas_de_forma() -> Array:
 	var out := {}
 	for r: String in DE_FORMA:
 		for o: Dictionary in _de_elegir(raza).get(r, []):
-			for m: String in o.get("v", []):
+			for m: String in o.get("v", []) + o.get("en", {}).values():
 				if not (equipo.has("armadura") and m.begins_with("sin_armadura")):
 					out[m] = true
 	return out.keys()
@@ -563,20 +578,24 @@ func pintar(t: Array, brilla := false) -> void:
 		_flash = 0.75
 	var hay := _de_elegir(raza)
 	var q := _elegidos(t)
-	var ojos_: Array = hay.get("ojo", [])
-	_ojo = ojos_[q[3]] if not ojos_.is_empty() and (ojos_[q[3]] as Dictionary).has("v") else {}
 	var distinto := false
 	for i in RASGOS.size():
-		distinto = distinto or (q[i] > 0 and not RASGOS[i] in ["marca", "melena"] and not (RASGOS[i] == "ojo" and _ojo.has("v")))
-	distinto = distinto and hay.has("pelaje")              # el mastín todavía no trae colores: no hay nada que pintar
+		distinto = distinto or (q[i] > 0 and not RASGOS[i] in DE_FORMA)
 	var colores := PackedVector3Array()
 	var zonas := Vector4i.ZERO
-	if distinto:
+	_ojo = _mirada_de(q)
+	for l in ["D", "I"]:
+		_escalar("Parpado" + l, Vector3.ONE * _bulto(l))
+	if distinto and not hay.has("pelaje"):                 # las que solo eligen los ojos: lo demás no trae con qué pintarse, y queda como es
+		colores.resize(37)
+		for k in 6:
+			colores[16 + k] = _v(hay["ojo"][q[3]]["c"][k])
+	elif distinto:
 		var pelo: Array = hay["pelaje"][q[0]]["c"]
 		var raya: Array = hay["raya"][q[1]]["c"]
 		var nariz: Array = hay["nariz"][q[5]].get("c", []) if hay.has("nariz") else []
 		zonas.w = 0 if nariz.is_empty() else 1
-		for lista: Array in [pelo, raya, SIN_IRIS if _ojo.has("v") else hay["ojo"][q[3]]["c"], pelo.slice(10, 13) if nariz.is_empty() else nariz]:
+		for lista: Array in [pelo, raya, hay["ojo"][q[3]]["c"], pelo.slice(10, 13) if nariz.is_empty() else nariz]:
 			for c: Array in lista:
 				colores.append(_v(c))
 		var como: Array = hay["claro"][q[4]]["z"] if hay.has("claro") else [0, 0, 0]
@@ -602,7 +621,7 @@ func pintar(t: Array, brilla := false) -> void:
 				_apagadas[m] = true
 		if _nivel >= 0:
 			_mostrar()
-		if _ojo.has("v") and is_inside_tree():             # que los párpados queden ya a la medida de los ojos nuevos: el de las fotos chicas está quieto
+		if _ojo.has("cierra") and is_inside_tree():        # que los párpados queden ya a la medida de los ojos nuevos: el de las fotos chicas está quieto
 			_ap.advance(0.0)
 			_retoques(0.0)
 
@@ -1495,19 +1514,43 @@ func _torcer(hueso: String, eje: Vector3, ang: float) -> void:
 		_esq.set_bone_pose_rotation(i, Quaternion(eje, ang) * _esq.get_bone_pose_rotation(i))
 
 
-## De lo que un hueso gira alrededor de un eje, deja solo una parte (k): lo demás que haga (el ceño, por ejemplo) queda igual.
-func _acortar(hueso: String, eje: Vector3, k: float) -> void:
-	var i: int = _h[hueso]
-	if i >= 0:
-		var q := _esq.get_bone_pose_rotation(i)
-		var a := wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(eje), q.w), -PI, PI)
-		_esq.set_bone_pose_rotation(i, q * Quaternion(eje, a * (k - 1.0)))
-
-
 func _escalar(hueso: String, s: Vector3) -> void:
 	var i: int = _h[hueso]
 	if i >= 0:
 		_esq.set_bone_pose_scale(i, s)
+
+
+## Lo que hace distinto el modelo de ojos que eligió (tonos.mirada en datos.json; los de siempre no traen nada de esto). cierra: cuánto gira el párpado respecto de las
+## animaciones · abulta: cuánto se levanta al bajar, entre los dos giros de baja, para pasar por encima de una pupila con relieve · mira: cuánto se mueve la pupila · tope: hasta dónde crece la grande.
+func _acomodar_ojo(l: String) -> void:
+	_escalar("Parpado" + l, Vector3.ONE * _bulto(l))
+	var i: int = _h["Parpado" + l]
+	_esq.set_bone_pose_rotation(i, _parte(_esq.get_bone_pose_rotation(i), float(_ojo["cierra"])))
+	i = _h["Pupila" + l]
+	_esq.set_bone_pose_rotation(i, _parte(_esq.get_bone_pose_rotation(i), float(_ojo.get("mira", 1.0))))
+	if _ojo.has("tope"):
+		i = _h["PupilaG" + l]
+		_esq.set_bone_pose_scale(i, _esq.get_bone_pose_scale(i).min(Vector3.ONE * float(_ojo["tope"])))
+
+
+## Cuánto se levanta su párpado con lo que está bajado ahora.
+func _bulto(l: String) -> float:
+	if not _ojo.has("abulta"):
+		return 1.0
+	var q := _esq.get_bone_pose_rotation(_h["Parpado" + l])
+	if q.w < 0.0:
+		q = -q
+	var baja := rad_to_deg(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(_v(_d["ojos"][l]["lado"])), q.w))
+	return lerpf(1.0, float(_ojo["abulta"]), smoothstep(float(_ojo["baja"][0]), float(_ojo["baja"][1]), baja))
+
+
+## Una fracción, o un poco más, del mismo giro.
+static func _parte(q: Quaternion, k: float) -> Quaternion:
+	q = q.normalized()
+	if q.w < 0.0:
+		q = -q
+	var a := q.get_angle()
+	return q if a < 0.0005 else Quaternion(q.get_axis().normalized(), a * k)
 
 
 ## Los ojos y la boca elegidos, las pupilas según la luz, hacia dónde mira y la sacudida de un golpe.
@@ -1538,25 +1581,20 @@ func _retoques(dt: float) -> void:
 			sube = 0.75
 			cena = -8.0
 	_pup = lerpf(_pup, maxf(pup, _oscuro() * 0.85) if _que != GOLPE else 0.0, 1.0 - exp(-4.0 * maxf(dt, 0.02)))
-	var cierra := float(_ojo.get("p", 1.0))                # lo animado es para los ojos grandes: unos más chicos se cierran con menos y el brillo se les corre menos
-	var corre_ := float(_ojo.get("m", 1.0))
 	for l in ["D", "I"]:
 		var sg := 1.0 if l == "D" else -1.0
 		var e: Dictionary = _d["ojos"][l]
-		if cierra < 1.0:
-			_acortar("Parpado" + l, _v(e["lado"]), cierra)
-			_acortar("ParpadoB" + l, _v(e["lado"]), cierra)
-		if corre_ < 1.0 and _h["Pupila" + l] >= 0:
-			_esq.set_bone_pose_rotation(_h["Pupila" + l], Quaternion.IDENTITY.slerp(_esq.get_bone_pose_rotation(_h["Pupila" + l]), corre_))
 		if absf(baja) > 0.001:
-			_torcer("Parpado" + l, _v(e["lado"]), deg_to_rad(60.0 * baja * expresa * cierra))
+			_torcer("Parpado" + l, _v(e["lado"]), deg_to_rad(60.0 * baja * expresa))
 		if absf(cena) > 0.001:
 			_torcer("Parpado" + l, _v(e["n"]), deg_to_rad(sg * cena * expresa))
 			_torcer("Ceja" + l, _v(e["n"]), deg_to_rad(sg * cena * 0.8 * expresa))
 		if sube > 0.001:
-			_torcer("ParpadoB" + l, _v(e["lado"]), deg_to_rad(-26.0 * sube * expresa * cierra))
+			_torcer("ParpadoB" + l, _v(e["lado"]), deg_to_rad(-26.0 * sube * expresa))
 		if _pup > 0.02 and _esq.get_bone_pose_scale(_h["PupilaG" + l]).x < _pup:
 			_escalar("PupilaG" + l, Vector3.ONE * _pup)
+		if _ojo.has("cierra"):
+			_acomodar_ojo(l)
 		if boca == 1:
 			_torcer("Comisura" + l, _v(_d["comisura"][l]), deg_to_rad(sg * 11.0 * expresa))
 		elif boca == 4:

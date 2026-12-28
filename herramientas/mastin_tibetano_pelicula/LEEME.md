@@ -6,6 +6,8 @@ Usa el director del Maine Coon (`../maine_coon_pelicula/peli.gd`) y su montaje (
 - `monta.py ataques salida.mp4` y `monta.py vida salida.mp4` unen los dos videos. Los nombres y las ramas de las habilidades salen de `juego/datos/habilidades.json`.
 - Un guion con `"raza"` filma a cualquiera de los que tienen esqueleto, aunque en el juego esté apagado.
 
-Órdenes que se sumaron a `peli.gd` para él: `paz` (segundos sin que ataque ningún bicho), `clavados` (segundos sin que se muevan) y `limpia` (se acaba lo que siga dando vueltas alrededor de él).
+Órdenes que se sumaron a `peli.gd` para él: `paz` (segundos sin que ataque ningún bicho), `clavados` (segundos sin que se muevan) y `limpia` (se acaba lo que siga dando vueltas alrededor de él). Para el Paladín: `amigo_pon` (un amigo alrededor de él, contando desde hacia dónde mira), `amigo_vida` (qué tan herido está), y `bloquea`, `devuelve` y `tiron`, que muestran lo que pasa cuando un golpe choca con la tranca, con la aldaba o con la cuerda, sin esperar a que toque.
+
+En `sesion()` cada habilidad puede llevar además lo que pasa mientras y los amigos que la rodean. `limpia` también corta la Cordada, que dura diez segundos y si no sigue en la toma siguiente.
 
 Dos lugares: `PRADO` para las habilidades (la nieve blanca no se ve sobre suelo nevado) y `NIEVE` para lo demás.

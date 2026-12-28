@@ -15,6 +15,9 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 | `nariz` | nariz y almohadillas | sombreador |
 | `marca` | cicatriz y oreja mordida | mallas aparte |
 | `melena` | suelta, dos trenzas, trenza atrás, tres trenzas | mallas aparte |
+| `mirada` | modelo de los ojos: los de siempre, Gatito, Gota, Luna, Eclipse, Canica | mallas aparte (`ojos.glb`) |
+
+El macho elige todo. La hembra, por ahora, `mirada` y `ojo`.
 
 **La melena del Maine Coon nunca es corta.** Rober: «no corta, porque el Maine Coon nunca tiene la melena corta». Antes de ofrecer un rasgo, preguntarse si la raza lo tiene de verdad.
 
@@ -49,24 +52,35 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 - Mirarlas con todas las rarezas de armadura, en las tres mallas, corriendo, sentado y tendido.
 - Lucen contra un pecho claro o con rayas blancas sobre pelo oscuro.
 
-### Los ojos de botón de los perros
+### Los ojos
 
-Son cinco, los mismos para todos los perros y siempre en este orden, porque el servidor guarda el número: 0 grande (el que trae), 1 clásico, 2 chiquito, 3 ovalado, 4 brillo de sol. Los pidieron para el Golden Retriever y ya se eligen en el mastín (28-dic-2026). Para otro perro:
+Cada raza trae sus modelos de ojos: los del Maine Coon no le salen a nadie más. Pedidos por wAr el 28-dic-2026.
 
-- **Un solo globo para los cinco.** Comparten esqueleto, así que el centro del ojo, sus ejes y el radio son los mismos; cada par cambia solo lo que va encima, en grados: medio ancho, cuánto abre arriba y abajo, y los brillos. `GLOBO` y `BOTON` de `mastin_tibetano_ojos.py`. Si en el boceto cada uno tenía su lugar y su radio, hay que pasarlos a grados del globo del grande.
-- **Cada par en su ranura** (`var_ojos_0` a `var_ojos_4`), con todo lo que depende de su medida: botón, brillos, los dos párpados, los ojos cerrados de risa y de sueño, y la bolsita de abajo.
-- **Lo animado está hecho para el grande.** En `datos.json` cada opción trae `p`, cuánto baja el párpado al lado del grande, y `m`, cuánto se corre el brillo al mirar. El juego los aplica encima de cualquier animación (`_acortar` en `personaje_vivo.gd`) y no hay que hornear nada de nuevo.
-- `dib` dice cómo se dibuja en chiquito en la pestaña. Todo eso lo escribe `para_elegir()`.
-- Los brillos son diminutos: al aligerar la malla quedaban de tres puntas. Llevan su propio peso (`PESO_OJOS` en `mastin_tibetano_juego.py`).
-- Mirar los cinco con risa, enojo y dormido: ahí se nota si el párpado de uno chico no llega o se pasa.
+- `herramientas/ojos_al_juego.py` los pasa al juego. **Correrlo después de `maine_coon_juego.py`, de `maine_coon_tonos.py` y de los de la hembra**, porque saca del cuerpo los ojos de siempre: sin eso saldrían los dos a la vez. Se puede correr mil veces.
+- Escribe `ojos.glb` (una malla por modelo y por distancia, sobre el mismo esqueleto), le quita los ojos a `modelo.glb` sin borrarlos y suma `mirada` a `datos.json`.
+- Cuelgan de los huesos de siempre (`Pupila`, `PupilaG`, `Parpado`, `ParpadoB`, `Feliz`), así que todas las animaciones y emociones sirven sin tocarlas. Lo que cambia con cada uno va en su opción: `cierra`, `mira`, `abulta`, `baja`, `tope` (ver `_acomodar_ojo` en `personaje_vivo.gd`).
+- `en` dice qué malla se cambia por cuál: la cicatriz cruza el párpado, y cada modelo trae la suya pegada al que le toca.
+- **La vara es la talla de los de siempre:** facetas, párpado con volumen, línea gruesa y la cuenca en sombra (`ojos_tallados.py`). Los lisos y con brillo de vidrio los rechazó: «me aparece en dibujo». Los grandes y salidos también: «parecen ojos de sapo». Mirar siempre el perfil y los tres cuartos.
+- Mostrarlos de a uno, al lado de los de siempre y con la misma luz (`ojos_boceto/lamina_uno.py`), y revisarlos tristes, enojados, dormidos y pestañeando: la pupila abombada se asoma por el párpado si no se levanta.
+- Para otra raza de gato: su fila en `RAZAS`.
+- **Perros** (28-dic-2026): seis, que eligió wAr. El orden está en `ORDEN`, en `ojos_perro.py`, y es el número que se guarda: Cachorro, Luna, Eclipse, Brillo de sol, Botón clásico y Globo. Gota y Canica de perro las sacó: «no me gustaron».
+  - Los dos de botón y Globo (`grande`, el que lleva el Golden) se dibujaron en `golden_retriever_ojos.py` (rama `golden-retriever`) y `ojos_perro.py` los trae pasados a grados del globo de cada raza. Son siempre negros: el color solo cambia los tallados. Chiquito y ovalado siguen guardados allá, fuera de la lista.
+  - El que no ha elegido lleva el primero de la lista. El Golden trae los Globo: antes de que entre el primer perro, decidir si parten con esos o con el primero.
+  - **El Mastín tibetano ya los trae** (28-dic-2026). Su lista parte con Globo, que son los que aprobó el usuario al verlo: Globo, Cachorro, Luna, Eclipse, Brillo de sol y Botón clásico. El número que se guarda es el de la lista de cada raza. Los suyos no van cosidos al cuerpo sino en mallas aparte (`ojos_siempre_0` a `_2`): eso es `aparte=True` en su fila de `RAZAS`, y sirve para el próximo perro que los traiga así. `mastin_tibetano_juego.py` corre solo `ojos_al_juego.py` al terminar.
+  - En un perro, la cámara y las fotos de la pestaña salen de dónde tiene los ojos (`Vivo.los_ojos()` y `_encuadrar_ojos()`): no llevan medidas a mano.
+  - Lo que los hace de perro: la punta de afuera cae, la pupila es redonda y de fábrica son color miel, que va primero en su lista de colores.
+  - Traen su propio párpado. Tiene que seguir por encima de la pupila casi hasta la frente: si se hunde antes, al dormir el ojo asoma por arriba.
+  - `ojos_boceto/en_golden.py` se los pone al Golden y `ojos_boceto/lamina_perros.py` hace la lámina. Necesitan la rama `golden-retriever`.
+  - `ojos_al_juego.py` ya sabe pasar los seis (`perro=True`) y dejar en su lugar el de la lista que traiga el cuerpo (`trae='grande'`). Se probaron en Godot sobre el esqueleto del Maine Coon: miran, cierran y cambian con la emoción. Para el Golden falta su fila en `RAZAS`, cuando tenga su `modelo.glb`.
+  - Cuánto gira el párpado de los de botón depende del globo de la raza (`cierra()`): las animaciones dan 60 grados para cerrar.
+  - Falta avisar en la pantalla que a los de botón no les cambia el color.
 
 ## La pantalla
 
 `juego3d/escenas/personalizar.gd` es una sola para crear el personaje y para la peluquería (`precio` mayor que 0). Es igual en celular y en PC.
 
-- El gato vivo en 3D al medio, ocho pestañas en dos filas y las opciones como fotos del propio gato con lo que ya lleva elegido.
+- El gato vivo en 3D al medio, ocho pestañas en dos filas (en «Ojos» van dos rasgos, con un botón para cada uno) y las opciones como fotos del propio gato con lo que ya lleva elegido.
 - La cámara se acerca a lo que se está cambiando. En nariz saluda, para mostrar la palma.
-- Con ojos de botón las opciones son fotos de su propia cara, y ni la cámara ni las fotos llevan medidas a mano: salen de dónde tiene los ojos (`los_ojos()`), sirve para cualquier perro.
 - La peluquería muestra «Cambiar · 50 de oro» y «Como estaba». Mientras el servidor contesta no se puede cambiar nada ni pagar de nuevo.
 
 ## La peluquería
@@ -81,10 +95,10 @@ Son cinco, los mismos para todos los perros y siempre en este orden, porque el s
 
 1. Escribir su bloque `tonos` en su `datos.json`. Con eso la pantalla se los ofrece sola; sin eso, `Vivo.tonos()` da `{}` y Rulo dice que todavía no la sabe peinar.
 2. Copiar `maine_coon_tonos.py`: las paletas sirven, pero los modelos de rayas dependen de las medidas del cuerpo.
-3. Darles a los mismos números el mismo sentido (0 el de siempre) y conservar el orden de `RASGOS`. Si un rasgo no le corresponde, no ponerlo: su pestaña no sale. El mastín trae solo `ojo`, sin colores de pelo, y la pantalla funciona igual.
+3. Darles a los mismos números el mismo sentido (0 el de siempre) y conservar el orden de `RASGOS`. Si un rasgo no le corresponde, no ponerlo: su pestaña no sale. El mastín y la hembra del Maine Coon traen solo los de los ojos (`mirada` y `ojo`), y la pantalla funciona igual.
 4. Correr `pruebas/personalizar.tscn` y `pruebas/peluqueria.tscn`.
 
 ## Falta
 
 - Verlo en un celular y con el servidor de verdad.
-- La hembra, las otras razas y una peluquería en la ciudad de los perros: por ahora un perro solo elige al crearlo.
+- Los demás rasgos de la hembra, las otras razas y una peluquería en la ciudad de los perros.
