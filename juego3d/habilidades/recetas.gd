@@ -9,6 +9,7 @@ class_name Recetas
 ## Las recetas de los perros están en recetas_perros.gd.
 
 const RecetasLeon := preload("res://juego3d/habilidades/recetas_leon.gd")
+const RecetasEsfinge := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 const RecetasMontana := preload("res://juego3d/habilidades/recetas_montana.gd")
 const RecetasPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
@@ -70,7 +71,7 @@ const G_GATO_SUERTE_2 := ["X.....X.X", "XX...XXXX", "XXXXXXX.X", "XkXXXkX..", "X
 static func con_esqueleto(id: String, quien) -> bool:
 	if RecetasPaladin.tiene(id):
 		return true
-	return (RecetasLeon.tiene(id) or RecetasMontana.tiene(id)) and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)
+	return (RecetasLeon.tiene(id) or RecetasMontana.tiene(id) or RecetasEsfinge.tiene(id)) and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)
 
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
@@ -79,6 +80,9 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 		RecetasPaladin.dibujar(id, ctx)
 		return
 	if con_esqueleto(id, ctx["quien"]):
+		if RecetasEsfinge.tiene(id):
+			RecetasEsfinge.dibujar(id, ctx)
+			return
 		(RecetasLeon if RecetasLeon.tiene(id) else RecetasMontana).dibujar(id, ctx)      # el Maine Coon y el Mastín tibetano con esqueleto tienen las suyas
 		return
 	if _yo == null:

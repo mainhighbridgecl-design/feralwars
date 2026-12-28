@@ -96,7 +96,8 @@ Cada raza trae sus modelos de ojos: los del Maine Coon no le salen a nadie más.
 1. Escribir su bloque `tonos` en su `datos.json`. Con eso la pantalla se los ofrece sola; sin eso, `Vivo.tonos()` da `{}` y Rulo dice que todavía no la sabe peinar.
 2. Copiar `maine_coon_tonos.py`: las paletas sirven, pero los modelos de rayas dependen de las medidas del cuerpo.
 3. Darles a los mismos números el mismo sentido (0 el de siempre) y conservar el orden de `RASGOS`. Si un rasgo no le corresponde, no ponerlo: su pestaña no sale. El mastín y la hembra del Maine Coon traen solo los de los ojos (`mirada` y `ojo`), y la pantalla funciona igual.
-4. Correr `pruebas/personalizar.tscn` y `pruebas/peluqueria.tscn`.
+4. Si la raza no tiene pelo, sumarla a `SIN_PELO` en `personalizar.gd`: las pestañas pasan a llamarse Piel, Tinta y Dibujos, y las muestras son su cara en vez de la cola.
+5. Correr `pruebas/personalizar.tscn` y `pruebas/peluqueria.tscn`.
 
 ## Falta
 
