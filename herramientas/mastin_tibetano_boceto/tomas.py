@@ -21,6 +21,7 @@ T.update(
  d_sentado=([q('sentado', -10)], C(.02, .78, .1, 7.0, 20, 4), w7), d_ladra=([q('ladrido', -24)], C(.02, .93, .1, 7.8, 22, 2), w7),
  x_cara=([q('solo', -26)], C(.0, 1.70, .05, 4.2, 20, 3), w8), x_oreja=([q('solo', 40)], C(-.10, 1.78, .2, 3.3, 20, 4), w8), x_blanco=([q('solo', -118)], C(.02, 1.74, -.05, 4.0, 20, 16), w8),
  x_mano=([q('sentado', -8)], C(.70, .72, .35, 2.8, 20, 3), w8), x_pata=([q('solo', -50)], C(.16, .16, .15, 3.0, 20, 14), w8), x_cola=([q('solo', 176)], C(.40, .70, -.4, 4.4, 20, 8), w8))
+T.update(c_atras=([q('solo', 196)], C(.03, 1.00, 0, 7.0, 22.5, 8), w7), c_lado=([q('solo', 96)], C(-.10, 1.00, 0, 7.0, 22.5, 5), w7), c_capa=([q('quieto', 186)], C(.0, 1.10, 0, 7.8, 23.5, 8), w7), c_tajo=([q('quieto', 208)], C(.10, .98, -.2, 4.2, 22, 14), w7))      # la cola, sola
 def gira(p, g): a = math.radians(g); return np.array([p[0]*math.cos(a) + p[2]*math.sin(a), p[1], -p[0]*math.sin(a) + p[2]*math.cos(a)])
 def toma(modelos, cam, W, H, noche=False, casa=None, ss=2, abre=2.0, radio=3.4, copos=260, puntos=(), l=None, **k):
     """modelos: dict(m, giro, x, esc, tono). Devuelve la foto con la cordillera, la nevazón y la bruma."""

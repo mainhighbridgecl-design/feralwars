@@ -1,4 +1,4 @@
-"""lamina.py carpeta_de_salida [poster] [lamina] [desnudo] [detalles]: arma el póster y las láminas con las fotos de tomas.py y poster.py."""
+"""lamina.py carpeta_de_salida [poster] [lamina] [desnudo] [detalles] [cola]: arma el póster y las láminas con las fotos de tomas.py y poster.py."""
 import sys, os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
@@ -64,7 +64,14 @@ def detalles():
     for i, (n, t, x) in enumerate((('x_cara', 'La cara', 'Ojos miel más grandes, cejas de fuego,\nbarbita y un lunar en cada mejilla.'), ('x_oreja', 'La oreja con muesca', 'Dice que se la mordió un oso.\nSe la apretó con su propia puerta.'), ('x_blanco', 'El mechón blanco', 'Le quedó de la noche de la avalancha.\nVa de la frente hasta la nuca.'),
                                    ('x_mano', 'Las manos', 'Guantes color fuego y almohadillas\ngordas, para sujetar bien la puerta.'), ('x_pata', 'Las patas', 'Anchas para la nieve, con una raya negra\nen cada dedo, como los de verdad.'), ('x_cola', 'La cola', 'Enroscada sobre la cadera: chocolate\npor fuera y color fuego por dentro.'))): caja(o, I(n), M + (i % 3)*(w + S), y + (i//3)*(w + S), w, w, t, x, tt=40, tx=29)
     y += 2*w + S + M; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_5_Detalles.jpg', quality=91); print(o.size)
+def cola():
+    """La cola de la raza, y por dónde sale de la capa."""
+    W, M, S = 2400, 48, 24; o = Image.new('RGB', (W, 4000), NOCHE); I = lambda n: Image.open(D + n + '.png'); y = M; w = (W - 2*M - S)//2; h = 1010
+    titulo(o, (W//2, y + 74), 'LA COLA NUEVA', F(118), g=7, sombra=10); y += 172
+    for i, (n, t, x) in enumerate((('c_atras', 'Como la de la raza', 'Nace alta, da una vuelta floja sobre el lomo y cae para un lado.'), ('c_lado', 'De costado', 'Pelo larguísimo que chorrea, dorado por debajo. Ya no es un tubo.'), ('c_capa', 'Con la capa', 'La capa va abierta atrás y la cola sale por ahí. Nada se atraviesa.'), ('c_tajo', 'La abertura', 'Ribeteada en lana, con puntadas rojas y un botón de oro.'))): caja(o, I(n), M + (i % 2)*(w + S), y + (i//2)*(h + S), w, h, t, x, tt=42, tx=31)
+    y += 2*h + S + M; o = o.crop((0, 0, W, y)); o.save(SAL + '/Mastin_tibetano_6_Cola.jpg', quality=91); print(o.size)
 if len(sys.argv) < 3 or 'poster' in sys.argv: poster()
 if len(sys.argv) < 3 or 'lamina' in sys.argv: lamina()
 if len(sys.argv) < 3 or 'desnudo' in sys.argv: desnudo()
 if len(sys.argv) < 3 or 'detalles' in sys.argv: detalles()
+if len(sys.argv) < 3 or 'cola' in sys.argv: cola()

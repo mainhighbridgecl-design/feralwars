@@ -87,11 +87,13 @@ def brazo_pelo(m, sg, desnudo):
     """Vueltas de chocolate hasta medio antebrazo; ahí se vuelve fuego y empiezan los guantes. En el codo, un fleco largo."""
     l = 'D' if sg > 0 else 'I'; az = random.Random(60 + sg); H, C, W = (q*V(sg, 1, 1) for q in (HOMBRO, CODO, MUNECA)); d, e = uni(C - H), uni(W - C); fb = alrededor(H, C, V(sg, .4, 0), lambda g, t: RB(t)*.93); fa = alrededor(C, W, V(sg, .35, -.35), lambda g, t: RA(t)*.92)
     m.en('Brazo' + l)
-    for j, (t, n, L, cols) in enumerate(((.04, 11, .165, CLARO), (.22, 11, .165, OSCURO), (.40, 11, .160, CLARO), (.58, 11, .152, OSCURO), (.76, 11, .142, CLARO), (.92, 10, .130, OSCURO))): anillo(m, fb, d, t, n, L, .060, cols, az, .72, .32, giro_=.5*(j % 2))
-    for g, L, a, b in ((128, .21, P5, P1), (150, .26, P4, P0), (172, .28, P6, P2), (194, .28, P4, P0), (216, .26, P5, P1), (236, .21, P6, P3)): o, n = fb(g, .96); guedeja(m, o - n*.02 - e*.03, uni(n*.85 - e*.45), uni(n*.30 - Y*.95), n, L*(1 if desnudo else .70), .056, .030, a, b, ese=.2, jit_p=.05)
+    for j, (t, n, L, cols) in enumerate(((.04, 11, .165, CLARO), (.22, 11, .165, OSCURO), (.40, 11, .160, CLARO), (.58, 11, .152, OSCURO), (.76, 11, .142, CLARO), (.92, 10, .130, OSCURO))):
+        if not desnudo and t < (.70 if sg > 0 else .30): continue                                                       # debajo de la hombrera no asoma nada
+        anillo(m, fb, d, t, n, L, .060, cols, az, .72, .32, giro_=.5*(j % 2))
+    for g, L, a, b in () if not desnudo and sg > 0 else ((128, .21, P5, P1), (150, .26, P4, P0), (172, .28, P6, P2), (194, .28, P4, P0), (216, .26, P5, P1), (236, .21, P6, P3)): o, n = fb(g, .96); guedeja(m, o - n*.02 - e*.03, uni(n*.85 - e*.45), uni(n*.30 - Y*.95), n, L*(1 if desnudo else .70), .056, .030, a, b, ese=.2, jit_p=.05)
     m.en('Antebrazo' + l); hasta = 1.0 if desnudo else (.16 if sg > 0 else .30)
     for j, (t, n, L, cols) in enumerate(((-.12, 11, .150, OSCURO), (.03, 11, .150, CLARO), (.17, 11, .148, OSCURO), (.31, 11, .142, PASO), (.44, 10, .134, FU1), (.56, 10, .128, FU2), (.68, 10, .120, FU1), (.80, 10, .112, FU2), (.905, 10, .096, FU1))):
-        if (desnudo or t > 0) and t < hasta: anillo(m, fa, e, t, n, L, .054, cols, az, .72, .30, giro_=.5*(j % 2), g=.025)
+        if (desnudo or t > 0) and t < hasta: anillo(m, fa, e, t, n, L if desnudo or sg < 0 else .080, .054, cols, az, .72 if desnudo or sg < 0 else .40, .30 if desnudo or sg < 0 else .10, giro_=.5*(j % 2), g=.025)      # el codo del escudo: corto, que el brazal empieza ahí mismo
 
 def pierna_pelo(m, sg, desnudo):
     """Los «pantalones» del mastín son de pelo: largos y dorados por atrás, y se le abren sobre la rodilla. Abajo, calcetín de fuego."""
