@@ -43,7 +43,10 @@ def cabeza_viva(m):
     m.en('Cabeza'); bola(m, h_(0, -.205, .075), (.185, .115, .120), BOCA, 'Piel', n=12, jit=.03); m.loft([ovalo(h_(0, y, z), X, Y, a, .030, n=10, fase=.5) for z, y, a in ((.120, -.190, .150), (.260, -.200, .150), (.390, -.204, .132), (.480, -.200, .094), (.515, -.194, .050))], lambda u, k, c, n: ENCIA if n[1] < .2 else BOCA, 'Piel', jit=.04)
     for sg in (1, -1): [diente(m, h_(sg*x, -.214, z), V(0, -1, 0), L, r) for x, z, L, r in ((.118, .400, .044, .021), (.134, .335, .042, .022), (.142, .268, .038, .022))]                                                # las muelas
     for sg, l in ((1, 'D'), (-1, 'I')):                                                                                # el belfo de cada lado, con su borde negro: se levanta para gruñir y para sonreír
-        m.pieza('Hocico' + l, h_(sg*.165, -.070, .340), 'Cabeza'); hocico(m, sg); cl = [(i/(len(LABIO) - 1), V(sg*x, 0, z)) for i, (x, z) in enumerate(LABIO)]; d = uni(V(0, .80, -.60))
+        m.pieza('Hocico' + l, h_(sg*.165, -.070, .340), 'Cabeza'); hocico(m, sg)
+        for f in m.piezas['Hocico' + l]['caras']:                                                                      # por abajo, piel oscura de labio: con la boca cerrada también se ve
+            if f[1][1] <= -.52 and f[1][0]*sg > -.30: f[2] = mz(F4, U1, .50)
+        cl = [(i/(len(LABIO) - 1), V(sg*x, 0, z)) for i, (x, z) in enumerate(LABIO)]; d = uni(V(0, .80, -.60))
         q = [x for x in m.pegar(['Hocico' + l, 'Cabeza'], [h_(p[0], -.300, p[2]) - d*.8 for p in (curva(cl, u) for u in np.linspace(0, 1, 19))], [d]*19) if x is not None]; m.en('Hocico' + l); m.trazo(q, .0125, .0105, U1, 'Piel', lambda w: 1.0 - .55*w)
         P = [x for x in (en_cara(m, sg*a, e, ('Cabeza', 'Hocico' + l)) for a, e in ((62, -50), (67, -45), (71.5, -38), (74.5, -30))) if x is not None]; p0 = P[0][0]; m.pieza('Comisura' + l, p0, 'Hocico' + l); EJE_COM[l] = uni(P[1][1]); m.trazo([(p + n*.002, n) for p, n in P], .0125, .0100, U1, 'Piel', lambda w: 1 - .80*w**1.3)      # la punta de la raya: sube o baja con el ánimo
         m.pieza('Colmillo' + l, h_(sg*.082, -.212, .474), 'Cabeza'); diente(m, h_(sg*.082, -.212, .474), V(sg*.05, -1, .10), .112, .0245)
@@ -264,6 +267,14 @@ def manta_viva(m):
 
 
 # ------------------------------------------------------------------------------ casco, puerta y maza
+def colgados_vivos(m):
+    """La llave y la bolsa; el hueso va aparte, porque a veces lo saca para roerlo."""
+    h = MC.hueso_
+    def suelto(m, a, b, r): m.pieza('HuesoB', a, 'Bolsa'); h(m, a, b, r); m.en('Bolsa')
+    MC.hueso_ = suelto
+    try: colgados(m)
+    finally: MC.hueso_ = h
+
 BANDERA = []
 def casco_vivo(m):
     """La cumbre, con la banderita en tres huesos para que flamee."""
@@ -321,7 +332,7 @@ def armar(m):
             try: PJ.pierna_pelo(m, s, desnudo)
             finally: PJ.anillo = ani
         viste(m, 'sin_zapatos', PJ.pata_pelo, m, s, TOBILLO[0]*s); viste(m, 'zapatos', bota, m, s, *q)
-    viste(m, 'armadura', peto, m); viste(m, 'armadura', collar, m); [viste(m, 'pantalones', f, m) for f in (cinto, panio, colgados)]; viste(m, 'casco', casco_vivo, m); viste(m, 'sin_casco', PJ.jopo, m)
+    viste(m, 'armadura', peto, m); viste(m, 'armadura', collar, m); [viste(m, 'pantalones', f, m) for f in (cinto, panio, colgados_vivos)]; viste(m, 'casco', casco_vivo, m); viste(m, 'sin_casco', PJ.jopo, m)
     melena_viva(m); viste(m, 'sin_armadura', lomo_vivo, m); cola_viva(m); viste(m, 'armadura', manta_viva, m); viste(m, 'arma', puerta_viva, m); viste(m, 'arma', maza_viva, m)
     import mastin_tibetano_adornos as AD; AD.epico(m); AD.legendario(m); AD.efectos(m); GV.EFECTOS = AD.EFECTOS; GV.LUCES_ = LUCES + ('Amor', 'Rabia', 'Agua', 'Sueno', 'Aureola', 'OroLuz', 'Nieve'); m.extra = {}
 

@@ -36,13 +36,13 @@ def en_puerta(P, x, y, z=0.0):
     c, N, U = (np.asarray(P[i:i + 3], float) for i in (1, 4, 7)); N = uni(N); U = uni(U - N*np.dot(U, N)); return c + cruz(U, N)*x + U*y + N*z
 
 # ------------------------------------------------------------------------------ los reposos
-PTA = plantada((.905, .764, .335), (.24, .015, .97), (-.02, 1, -.02))                                                   # adelante y a su izquierda
+PTA = plantada((1.000, .764, .360), (.24, .015, .97), (-.02, 1, -.02))                                                   # adelante y a su izquierda
 MAZ = (1, -.835, .838, .330, .045, -1, -.03, .55, 0, .83)                                                               # la maza parada sobre la cabeza
 SOBRE = mano(tuple(en_puerta(PTA, -.215, .812, -.168)), (-.90, .16, .12), (.10, -.30, .95), .34, 'R', polo=(1.0, -.10, -.55))          # el brazo apoyado en el canto de arriba
 def EN_BASTON(y=.805, **k): return puño('I', (-.8335, y, .331), (.045, 1, -.05), (.62, -.10, .78), 'R', polo=k.get('polo', (1.0, -.25, -.65)))
 BASE = dict(cadera=(.020, -.046, 0), giro=(-2, 0, 1), torso=(-4, -3, 0), cabeza=(-2, 0, 1), parpadoD=.24, parpadoI=.24, cejaD=0, cejaI=0, cenoD=4, cenoI=4, sonrie=(.10, .10), pieD=pie(.085, 0, .070, 0, 14), pieI=pie(-.100, 0, -.030, 0, -28), manoD=SOBRE, manoI=mano((-.80, .83, .14), (.18, .10, .98), (.10, -.98, .14), .9), espL=MAZ, pta=PTA, **{k: v for k, v in PROPIO.items() if k not in ('sonrie', 'espL', 'pta')})
 con, mas, claves = posturas(BASE, AT, arco=('manoD', 'manoI')); CL.con, CL.mas, CL.claves = con, mas, claves
-def _b(p=None, **k):
+def QUI(p=None, **k):
     """La postura de reposo con la mano ya en el bastón (hace falta el esqueleto para calcularla)."""
     q = con(p); q['manoI'][:] = EN_BASTON(); return con(q, **k)
 SIN_PTA = (0, *PTA[1:]); SIN_MAZ = (0, *MAZ[1:])
@@ -50,13 +50,13 @@ SIN_PTA = (0, *PTA[1:]); SIN_MAZ = (0, *MAZ[1:])
 T_IDLE = 6.0
 def p_idle(t):
     """La montaña: respira hondo, mira despacio a un lado y al otro, le tiembla una oreja. De pronto huele algo rico y la cola se le va sola; la cara, nada."""
-    T = T_IDLE; b = aire(t, T/2, .45); s = seno(t, T); s2 = seno(t, T/2, .1); par = parpadeo(t, .70, 2.70, 5.10); k = tramo(t, 3.30, 4.90, .20, .30); p = _b()
+    T = T_IDLE; b = aire(t, T/2, .45); s = seno(t, T); s2 = seno(t, T/2, .1); par = parpadeo(t, .70, 2.70, 5.10); k = tramo(t, 3.30, 4.90, .20, .30); p = QUI()
     gi = curva([(0, 0), (.70, 0), (1.45, -20), (2.45, -21), (3.15, 7), (4.6, 9), (5.40, 2), (6.0, 0)], t); ml = curva([(0, 0), (.95, 0), (1.20, -8), (2.4, -5), (2.75, 8), (3.4, 4), (4.6, 0), (6.0, 0)], t)
     mas(p, cadera=(.008*s, .012*b - .004, 0), giro=(0, .8*s, -.6*s), torso=(-2.8*b + 1.0, gi*.14, .7*s), cabeza=(-1.2*b - 5*k, gi, 1.4*s2 + 2*k), respira=1.7*b - .25, mirada=(ml, 1.2*math.sin(TAU*t/T*2 + 1) + 4*k), parpadoD=.76*par + .10*k, parpadoI=.76*par + .10*k, olfatea=.9*k, vuela=t*2.0, sonrie=(.35*k, .35*k), cejaD=.05*k, cejaI=.05*k,
         manoD=mm(0, .003*b, 0), manoI=mm(0, .003*b, 0), gola=.035*b, orejaD=(6*campana(t, 1.62, .13), -9*campana(t, 1.62, .13), 0), orejaI=(7*campana(t, 5.35, .13), -10*campana(t, 5.35, .13), 0), cola=(2 + 3*b + 6*k, 6*s + 20*k*math.sin(TAU*(t - 3.3)*2.5), 0), nariz=-2.0*campana(t, 2.0, .2)); return p
 
 T_GUA = 1.60
-G_PTA = dict(c=(.390, .905, .700), N=(.20, .02, .98), U=(.05, 1, -.05)); G_MAZ = dict(Q=(-.640, 1.215, .085), eje=(-.36, .86, -.36), filo=(.7, 0, .7))
+G_PTA = dict(c=(.765, .895, .610), N=(.42, .02, .91), U=(.04, 1, -.04)); G_MAZ = dict(Q=(-.640, 1.215, .085), eje=(-.36, .86, -.36), filo=(.7, 0, .7))
 def GU(**k):
     """En guardia: detrás de la puerta, el hombro izquierdo adelante, y la maza cargada atrás. Solo se le ven los ojos."""
     return con(**{**dict(cadera=(-.010, -.130, -.020), giro=(5, -26, 0), torso=(10, -6, 0), cabeza=(2, 2, -2), parpadoD=.32, parpadoI=.32, cenoD=11, cenoI=11, cejaD=-.02, cejaI=-.02, sonrie=(0, 0), grune=(.20, .30), pieD=pie(.060, 0, .245, 0, 10), pieI=pie(-.105, 0, -.225, 7, -40), gola=.14, cola=(8, 0, 0), orejaD=(8, -4, 0), orejaI=(8, -4, 0), espL=SIN_MAZ, pta=SIN_PTA), **escudo(**G_PTA), **espada(**G_MAZ, polo=(1.0, -.05, -.65)), **k})
@@ -95,7 +95,7 @@ T_CAM, A_CAM = .92, .350                                                        
 T_COR, A_COR = .60, .3985                                                                                               # y 3,0
 def ANDA(dy=0.0, dz=0.0, x=0.0, **k):
     """Cómo lleva las armas al andar: la puerta colgada del brazo, de costado, y la maza derecha en el puño, como en una guardia."""
-    return {**dict(espL=SIN_MAZ, pta=SIN_PTA), **escudo((.905 + x, .925 + dy, .145 + dz), (.93, .02, .36), (-.05, 1, .02), polo=(1.0, -.2, -.6)), **espada((-.800, 1.000 + dy, .330 + dz), (-.24, .95, .12), (.6, 0, .8), polo=(.95, -.65, -.5)), **k}
+    return {**dict(espL=SIN_MAZ, pta=SIN_PTA), **escudo((1.000 + x, .915 + dy, .145 + dz), (.93, .02, .36), (-.05, 1, .02), polo=(.40, -.2, -1.0)), **espada((-.800, 1.000 + dy, .330 + dz), (-.24, .95, .12), (.6, 0, .8), polo=(.95, -.65, -.5)), **k}
 def p_caminar(t):
     """Paseo de montaña: pasos hondos, los hombros que van de lado a lado y la cola que lleva el compás."""
     T = T_CAM; u = t/T; a = TAU*u; c, s = math.cos(a), math.sin(a); h = .5 + .5*math.cos(2*(a - TAU*.30)); st = math.sin(a + .45); p = con(cadera=(0, -.050, 0), giro=(2, 0, 0), torso=(0, 0, 0), cabeza=(-1, 0, 0), sonrie=(.15, .15), parpadoD=.26, parpadoI=.26, cenoD=3, cenoI=3, **ANDA(.012*h, .030*c, .012*st))
@@ -108,14 +108,14 @@ def p_caminar_libre(t): p = p_caminar(t); c = math.cos(TAU*t/T_CAM); return _lib
 def p_correr(t):
     """Una avalancha: el cuerpo adelante, zancadas que retumban, la puerta por delante de un hombro y la lengua afuera. La melena, la frazada y la cola se quedan atrás."""
     T, A = T_COR, A_COR; u = t/T; a = TAU*u; c, s = math.cos(a), math.sin(a); h = math.cos(2*TAU*(u - .435)); st = math.sin(a + .55); w = math.sin(a - .3)
-    p = con(cadera=(0, -.085, -.010), giro=(13, 0, 0), torso=(8, 0, 0), cabeza=(1, 0, 0), parpadoD=.20, parpadoI=.20, cenoD=5, cenoI=5, sonrie=(.55, .55), boca=15, lengua=(.62, .60), espL=SIN_MAZ, pta=SIN_PTA, **escudo((.800 + .015*st, .985 + .030*h, .330 + .045*c), (.84, .05, .54), (-.10, 1, .16), polo=(1.0, -.1, -.6)), **espada((-.780, .930 + .035*h, .020 - .110*c), (-.34, .20 + .16*w, -.92), (0, 1, 0), d=(.1, -.7, .5), polo=(1.0, -.15, -.7)))
+    p = con(cadera=(0, -.085, -.010), giro=(13, 0, 0), torso=(8, 0, 0), cabeza=(1, 0, 0), parpadoD=.20, parpadoI=.20, cenoD=5, cenoI=5, sonrie=(.55, .55), boca=15, lengua=(.62, .60), espL=SIN_MAZ, pta=SIN_PTA, **escudo((.985 + .015*st, .965 + .030*h, .330 + .045*c), (.86, .05, .50), (-.10, 1, .16), polo=(.40, -.1, -1.0)), **espada((-.780, .930 + .035*h, .020 - .110*c), (-.34, .20 + .16*w, -.92), (0, 1, 0), d=(.1, -.7, .5), polo=(1.0, -.15, -.7)))
     p['pieD'][:] = pie_ciclo(u, A, .30, .34, 36, 4, .024, 6, 28); p['pieI'][:] = pie_ciclo(u + .5, A, .30, .34, 36, 4, -.024, -6, 28)
     mas(p, cadera=(.028*st, .056*h, 0), giro=(1.8*h, -9*c, 4.4*st), torso=(-3.4*h, 16*c, -6.0*st), cabeza=(1.6*h, 0, 2.0*st), respira=.5 + .5*h, boca=4*h, gola=.05 + .05*h, colaF=(0, 0, 0, .72), cola=(6 + 6*math.sin(2*a + 1.2), 8*math.sin(a + 1.0), 6*math.sin(a - .4)), viento=1.05, tela=(.30, 56), nariz=1.0*h, lengua=(0, .14*h)); return p
 def p_correr_libre(t): p = p_correr(t); c = math.cos(TAU*t/T_COR); return _libre(p, manoD=_brazo(.5 - .58*c, .03), manoI=espejo_(_brazo(.5 + .58*c, .03)))
 
 # ------------------------------------------------------------------------------ saltar y montar
 T_SAL, T_AIR, T_ATE = .34, .80, .46
-A_PTA = dict(c=(.880, 1.180, .120), N=(.90, .10, .42), U=(-.24, 1, .02)); A_MAZ = dict(Q=(-.760, 1.330, .260), eje=(-.42, .88, .20), filo=(.6, 0, .8))
+A_PTA = dict(c=(1.000, 1.130, .160), N=(.90, .10, .42), U=(-.24, 1, .02)); A_MAZ = dict(Q=(-.760, 1.330, .260), eje=(-.42, .88, .20), filo=(.6, 0, .8))
 def AIRE(**k):
     """En el aire: las patas encogidas, los brazos abiertos, los ojos enormes y las orejas para arriba. Las montañas no saltan."""
     return con(**{**dict(cadera=(0, .030, 0), giro=(7, 0, 0), torso=(4, 0, 0), cabeza=(8, 0, 0), parpadoD=-.06, parpadoI=-.06, cejaD=.12, cejaI=.12, cenoD=-8, cenoI=-8, pupila=.46, sonrie=(-.1, -.1), boca=10, pieD=pie(.050, .225, .175, 0, 14, 20, 0, 1), pieI=pie(-.050, .110, -.130, 0, -14, 46, 0, 1), gola=.12, cola=(16, 0, 0), orejaD=(4, -40, 6), orejaI=(4, -40, 6), espL=SIN_MAZ, pta=SIN_PTA), **escudo(**A_PTA, polo=(1.0, .1, -.4)), **espada(**A_MAZ, polo=(1.0, -.2, -.5)), **k})
@@ -126,13 +126,13 @@ def p_aire(t):
     a = TAU*t/T_AIR; w = math.sin(a); p = AIRE(); mas(p, giro=(1.5*w, 0, 2*math.cos(a)), torso=(0, 3*w, 0), pieD=(0, .012*w, .030*w, *[0]*5), pieI=(0, -.012*w, -.030*w, *[0]*5), cola=(6*w, 10*math.cos(a), 0), orejaD=(0, 6*math.cos(a), 0), orejaI=(0, -6*math.cos(a), 0)); return p
 def p_aterriza():
     """Cae con todo su peso, planta la puerta de un golpe y el polvo se levanta."""
-    g = _b(cadera=(.020, -.300, -.040), giro=(20, 0, 0), torso=(19, 0, 0), cabeza=(-4, 0, 0), pieD=pie(.095, 0, .080, 0, 22), pieI=pie(-.110, 0, -.060, 0, -28), parpadoD=.70, parpadoI=.70, boca=4, cola=(-16, 0, 0), orejaD=(20, 0, 0), orejaI=(20, 0, 0), manoD=mano(tuple(en_puerta(PTA, -.230, .800, -.180)), (-.90, .16, .12), (.10, -.30, .95), .34, 'R', polo=(.9, .3, -.9))); g['manoI'][:] = EN_BASTON(.86); m1 = con(AIRE(), cadera=(0, -.05, 0), giro=(10, 0, 0), espL=(.0, *MAZ[1:]), **espada((-.800, 1.080, .420), (-.30, .10, .95), (0, 1, 0), polo=(1.0, -.2, -.5)), **escudo((.930, .930, .330), (.50, .02, .86), (-.05, 1, 0)))
-    return claves([(0, AIRE()), (.045, m1), (.090, g), (.150, g), (.32, _b(cadera=(.020, -.030, 0), torso=(-6, -2, 0))), (T_ATE, P0())])
+    g = QUI(cadera=(.020, -.300, -.040), giro=(20, 0, 0), torso=(19, 0, 0), cabeza=(-4, 0, 0), pieD=pie(.095, 0, .080, 0, 22), pieI=pie(-.110, 0, -.060, 0, -28), parpadoD=.70, parpadoI=.70, boca=4, cola=(-16, 0, 0), orejaD=(20, 0, 0), orejaI=(20, 0, 0), manoD=mano(tuple(en_puerta(PTA, -.230, .800, -.180)), (-.90, .16, .12), (.10, -.30, .95), .34, 'R', polo=(.9, .3, -.9))); g['manoI'][:] = EN_BASTON(.86); m1 = con(AIRE(), cadera=(0, -.05, 0), giro=(10, 0, 0), espL=(.0, *MAZ[1:]), **espada((-.800, 1.080, .420), (-.30, .10, .95), (0, 1, 0), polo=(1.0, -.2, -.5)), **escudo((.930, .930, .330), (.50, .02, .86), (-.05, 1, 0)))
+    return claves([(0, AIRE()), (.045, m1), (.090, g), (.150, g), (.32, QUI(cadera=(.020, -.030, 0), torso=(-6, -2, 0))), (T_ATE, P0())])
 def fx_aterriza(t, W, pos): return junta(polvo(t, .075, V(.26, .04, .16), 3, .65, .36, base=0, abre=.45), polvo(t, .075, V(-.26, .04, -.06), 3, .65, .36, base=3, abre=.45))
 T_MON = 1.2
 def MO(**k):
     """Montado: las patas en V, la puerta de escudo sobre el costado y la maza derecha, como un caballero. El suelo del modelo (y = 0) es la silla."""
-    return con(**{**dict(cadera=(0, -.560, -.060), giro=(-7, 0, 0), torso=(9, 0, 0), cabeza=(-2, 0, 1), pieD=pie(.300, .030, .430, 0, 38, -58), pieI=pie(-.300, .030, .430, 0, -38, -58), sonrie=(.3, .3), colaF=(.45, 0, 0, 0), cola=(4, 0, 0), espL=SIN_MAZ, pta=SIN_PTA), **escudo((.870, .930, .330), (.93, .04, .36), (-.05, 1, .10), d=(.70, -.25, .66), polo=(1.0, -.2, -.6), w='T'), **espada((-.640, .960, .440), (-.26, .94, .16), (.6, 0, .8), w='T', polo=(1.0, -.6, -.5)), **k})
+    return con(**{**dict(cadera=(0, -.560, -.060), giro=(-7, 0, 0), torso=(9, 0, 0), cabeza=(-2, 0, 1), pieD=pie(.300, .030, .430, 0, 38, -58), pieI=pie(-.300, .030, .430, 0, -38, -58), sonrie=(.3, .3), colaF=(.45, 0, 0, 0), cola=(4, 0, 0), espL=SIN_MAZ, pta=SIN_PTA), **escudo((1.010, .960, .330), (.93, .04, .36), (-.05, 1, .10), d=(.30, -.55, .75), polo=(.40, -.2, -1.0), w='T'), **espada((-.640, .960, .440), (-.26, .94, .16), (.6, 0, .8), w='T', polo=(1.0, -.6, -.5)), **k})
 def p_monta(t): T = T_MON*2; b = aire(t, T); s = seno(t, T); p = MO(); mas(p, torso=(-2*b, 0, 1.0*s), cabeza=(-1.0*b, 6*s, 1.2*s), respira=1.2*b, cola=(3*b, 16*math.sin(TAU*t/T*3), 0), parpadoD=.7*parpadeo(t, 1.5), parpadoI=.7*parpadeo(t, 1.5)); return p
 def p_monta_corre(t):
     T = .56; a = TAU*t/T; h = math.sin(a); p = MO(giro=(8, 0, 0), torso=(12, 0, 0), cabeza=(0, 0, 0), parpadoD=.18, parpadoI=.18, cenoD=3, cenoI=3, sonrie=(.8, .8), boca=16, lengua=(.7, .5), viento=3.4); mas(p, cadera=(0, .035*h, .010*math.cos(a)), torso=(-5*math.sin(a - .5), 0, 0), cabeza=(2.5*math.sin(a - .9), 0, 0), manoD=mm(0, .020*h, 0), manoI=(0, .02*h, 0, 0, .05*h, .05*h, *[0]*11), gola=.08 + .05*h, cola=(9*math.sin(a + 1), 4*h, 0), lengua=(0, .15*h)); return p

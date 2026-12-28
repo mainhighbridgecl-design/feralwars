@@ -45,7 +45,7 @@ def extras(R):
             s, g = v('sonrie', i), v('grune', i); s1, tr = max(0, s), max(0, -s); poner('Hocico' + l, giro(-5*g - 2*s1, 0, sg*(5*g + 3.5*s1 - 2*tr)), (sg*(.012*g + .008*s1), .024*g + .012*s1 - .006*tr + .006*ab, 0), e=(1 + .03*s1, 1 - .28*g - .07*s1 - .04*ab, 1))
             poner('Comisura' + l, eje_giro(R.EJE_COM[l], math.radians(-sg*(10*s1 - 62*tr))), e=.60 + .75*s1 + .45*tr); poner('Colmillo' + l, e=(1, max(.42, .42 + .16*ab, min(1, g*1.15)), 1)); c, n, la, up, _ = e.ojos[l]; fe = v('feliz'); b = v('parpB', i)*(1 - fe); poner('ParpadoB' + l, eje_giro(la, math.radians(-26*b))); poner('PupilaG' + l, e=max(.05, v('pupila'))); poner('Rubor' + l, e=max(.002, v('rubor')))
             x = p['bigote' + l]; poner('Bigotes' + l, giro(x[0], -sg*x[1], sg*(x[2] + 6*g + 4*s1))); pa_ = 1.0 if fe > .5 else v('parpado' + l); ce, u_ = -3.0 if fe > .5 else v('ceno' + l), v('ceja' + l); poner('Ceja' + l, eje_giro(n, math.radians(sg*ce*1.15)) @ eje_giro(la, math.radians(-90*u_ + 13*max(-.6, pa_ - .25))), n*(.14*max(0, u_) + .0016*abs(ce)))
-        poner('Dientes', e=max(.002, min(1, g2*1.6 - .35))); poner('DientesB', e=max(.35, min(1, max(ab, g2)))); poner('Arrugas', e=max(.002, min(1, g2*1.6 - .25)))
+        poner('Dientes', e=max(.002, min(1, g2*1.6 - .35))); poner('DientesB', e=max(.002, min(1, max(ab*1.3, g2*1.5 - .3)))); poner('Arrugas', e=max(.002, min(1, g2*1.6 - .25)))
         sa, ba = p['lengua']; poner('Lengua0', giro(-2*ab + 5*ba), (0, -.004*ba, .085*sa)); poner('Lengua1', giro(16*ba), (0, 0, .030*sa), e=(1, 1, 1 + .25*max(0, sa))); poner('Lengua2', giro(62*ba), None, e=(1, 1, .50 + 1.35*max(0, sa)))
         # ---- el pelo: se eriza con un número; el de la cabeza sigue cayendo hacia abajo aunque mire al cielo
         q = v('gola') + .05*(v('respira') - .4)
@@ -120,6 +120,8 @@ def farol_suelto(e):
     """El farol fuera de su gancho: cuelga derecho de donde lo tiene."""
     G, S, U, N, c0 = e.puerta
     def f(p, o, W, pos):
+        u, n = W['Farol'] @ -U, W['Puerta'] @ N; c = float(u @ n) - .03                                                # colgado, se balancea hacia afuera y hacia los lados, pero no cruza las tablas
+        if c > 0: W['Farol'] = lleva(u, uni(u - n*c)) @ W['Farol']; o['Farol'] = {**o.get('Farol', {}), 'r': W['Puerta'].T @ W['Farol']}
         k = float(p['far'][0])
         if k > .001: Rm, rm = W[e.raiz], pos[e.raiz]; e.suelto('Farol', mz(pos['Farol'], rm + Rm @ np.asarray(p['far'][1:4], float), k), mezcla_giro(W['Farol'], Rm @ lleva(U, Y1), k), o, W, pos)
     return f
