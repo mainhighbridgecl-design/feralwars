@@ -101,6 +101,7 @@ func abrir(donde: Node, r: String, s: String, c: Dictionary) -> void:
 	tonos = (cara["tonos"] as Array).duplicate()
 	_al_abrir = tonos.duplicate()
 	_hay = Razas.Vivo.tonos(raza, sexo)
+	Muestra.de_perro = raza.begins_with("perro_")
 	_alto = Razas.Vivo.portes.get(Razas.Vivo.cual(raza, sexo), 1.0) / Razas.Vivo.portes["gato_maine_coon"]
 	_p = PESTANAS.filter(func(q: Array) -> bool: return (_hay.get(q[0], []) as Array).size() > 1)
 	for i in _p.size():
@@ -312,7 +313,7 @@ func _camara() -> Array:
 	if _p[_pestana][6] != "ojos" or _ojos.is_empty():
 		return [c[0] * _alto, c[1], c[2]]
 	if _reloj > 2.9 or _toco:
-		return [_ojos[0].y - 0.45 * float(_ojos[1]), 15.0 * float(_ojos[1]), -0.18]
+		return [_ojos[0].y - 0.62 * float(_ojos[1]), 17.5 * float(_ojos[1]), -0.18]
 	return [CAMARA["cuerpo"][0] * _alto, CAMARA["cuerpo"][1] * _alto, -0.18]
 
 
@@ -904,7 +905,8 @@ class Muestra extends Button:
 		return [puntos, cual]
 
 	## Los dos ojos del gato, cada uno con sus tres tonos (en los de dos colores, el que se ve a la derecha es el de su izquierda).
-	## surtidos: uno con la pupila en raya y el otro con la pupila redonda (la pestaña del modelo de los ojos).
+	## surtidos: uno con la pupila en raya y el otro con la pupila redonda (la pestaña del modelo de los ojos). En los perros, redonda siempre; surtidos: uno de color y el otro de botón.
+	static var de_perro := false
 	static func ojos(q: CanvasItem, c: Vector2, r: float, t: Array, surtidos := false) -> void:
 		if t.size() < 6:
 			return
@@ -922,6 +924,10 @@ class Muestra extends Button:
 			q.draw_colored_polygon(alm.call(1.0, 0.0), t[de + 2])
 			q.draw_colored_polygon(alm.call(0.80, 0.07), t[de + 1])
 			q.draw_colored_polygon(alm.call(0.52, 0.20), t[de])
+			if de_perro:
+				q.draw_circle(o, r * (0.86 if surtidos and lado > 0 else 0.52), Color(0.06, 0.04, 0.05))
+				q.draw_circle(o + Vector2(0.20, -0.26) * r, r * (0.24 if surtidos and lado > 0 else 0.17), Color.WHITE)
+				continue
 			if surtidos and lado > 0:
 				q.draw_circle(o + Vector2(0, -0.02) * r, r * 0.50, Color(0.06, 0.04, 0.05))
 				q.draw_circle(o + Vector2(0.18, -0.22) * r, r * 0.17, Color.WHITE)
