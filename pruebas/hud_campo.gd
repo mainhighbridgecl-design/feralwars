@@ -110,6 +110,10 @@ func _ready():
 	var toma := OS.get_environment("TOMA")
 	for f in cierre:
 		_secuencia(f)
+		if OS.get_environment("FICHA") == "1" and f in [42,96]:
+			var mov := InputEventMouseMotion.new()
+			mov.position = hud.slots_activas[0].get_global_rect().get_center() if f == 42 else Vector2(800,400)
+			get_viewport().push_input(mov,true)
 		await RenderingServer.frame_post_draw
 		if salida != "" and (video or f in [62,64,66]):
 			var imagen := get_viewport().get_texture().get_image()

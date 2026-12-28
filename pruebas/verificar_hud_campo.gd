@@ -49,6 +49,32 @@ func _ready() -> void:
 			assert(absf(hud.campo.barra.global_position.x-tam.x*0.5)<1)
 			assert(absf(hud.campo.barra.global_position.y-tam.y)<1)
 			assert(absf(hud.campo.superior.global_position.x-tam.x)<1)
+			var barra = hud.campo.barra
+			assert(barra.get_node("Bandeja").z_index < hud.slots_activas[0].z_index)
+			hud.poner_mana(0,440)
+			assert(barra._agotadas[0] and not barra._agotadas[1])
+			if not tactil:
+				var mover := InputEventMouseMotion.new()
+				mover.position = rects[0].get_center()
+				vp.push_input(mover,true)
+				await get_tree().process_frame
+				assert(barra._ficha.visible and barra._nombre.text.contains("Tajo giratorio"))
+				assert(barra._recursos.text.contains("Falta SP"))
+				assert(limite.encloses(barra._ficha.get_global_rect()) and barra._ficha.size.y <= 160)
+				assert(not barra._ficha.get_global_rect().intersects(hud.chat._panel.get_global_rect()))
+				assert(not barra._ficha.get_global_rect().intersects(rects[0]))
+				hud._relojes[0].poner(1.8,3.5)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				assert(barra._recursos.text.contains("Recarga"))
+				mover.position = Vector2(618,483)
+				vp.push_input(mover,true)
+				assert(not barra._ficha.visible)
+				hud._relojes[0].poner(0,3.5)
+			else:
+				assert(barra._ficha == null)
+			hud.poner_mana(330,440)
+			assert(not barra._agotadas[0])
 			activaciones.clear()
 			for i in 4:
 				for down in [true,false]:

@@ -376,8 +376,8 @@ func _armar_ui() -> void:
 	if juego != null and juego.get("hud") != null:
 		_campo = juego.hud.get("campo")
 	if _campo != null:
-		st.bg_color = Color("141c23c8")
-		st.border_color = Color("ebcf88")
+		st.bg_color = Color("081a2ada")
+		st.border_color = Color("f3c47a")
 		st.border_width_left = 3
 		st.set_corner_radius_all(6)
 		st.content_margin_left = 13
@@ -387,7 +387,8 @@ func _armar_ui() -> void:
 		for l in [_seg_titulo, _seg_objetivo, _seg_pista]:
 			l.remove_theme_font_override("font")
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_seg_titulo.add_theme_font_size_override("font_size", 22 if _celular else 18)
+		_seg_titulo.add_theme_font_override("font", preload("res://juego/fuentes/CrimsonText-SemiBold.ttf"))
+		_seg_titulo.add_theme_font_size_override("font_size", 27 if _celular else 22)
 		_seg_objetivo.add_theme_font_size_override("font_size", 19 if _celular else 15)
 		_seg_pista.add_theme_font_size_override("font_size", 17 if _celular else 15)
 		_campo.conectar_mision(_seguimiento,_seg_pista)

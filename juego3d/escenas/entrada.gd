@@ -1,10 +1,7 @@
 extends Control
 ## Pantalla de entrada (Fase 2): cuenta con usuario y contraseña en el servidor y, si aún no tiene,
 ## creación del personaje (bando y raza de su bando). Después entra al mundo (principal3d).
-## "Jugar sin conexión" (siempre visible; resaltado si falla la conexión): el mismo personaje pero guardado en
-## este equipo (user://personaje_local.json), sin servidor.
-## Arte: fondo 3D animado (fondo_entrada.gd: isla de bloques con un gato y un perro frente a frente),
-## retratos de las razas (arte/personajes) y paneles del HUD para los bandos (arte/hud).
+## Los accesos a los modelos y las habilidades funcionan antes de autenticar la cuenta.
 ## Colores de la interfaz: naranja = gatos, azul = perros, dorado = Feral Wars (los del ícono del juego).
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
@@ -13,14 +10,17 @@ const FondoEntrada := preload("res://juego3d/escenas/fondo_entrada.gd")
 const MUNDO := "res://juego3d/escenas/principal3d.tscn"
 const LIBRO := "res://juego3d/historia/libro_intro.tscn"
 const HistoriaE := preload("res://juego3d/historia/estado_historia.gd")
+const Filigrana := preload("res://juego3d/escenas/filigrana.gd")
+const SERIF := preload("res://juego/fuentes/Cardo-Bold.ttf")
+const TEXTO := preload("res://juego/fuentes/Montserrat.ttf")
 const CREMA := Color(0.98, 0.92, 0.78)
 const OSCURO := Color(0.12, 0.08, 0.1)
-const DORADO := Color(1.0, 0.8, 0.32)
+const DORADO := Color("f3c77c")
 const NARANJA := Color(0.96, 0.55, 0.18)      # gatos
 const AZUL := Color(0.24, 0.47, 0.86)         # perros
 const ROJO := Color(0.86, 0.27, 0.24)
-const FONDO_PANEL := Color(0.08, 0.07, 0.15, 0.88)
-const TENUE := Color(0.98, 0.92, 0.78, 0.62)
+const FONDO_PANEL := Color("0a1929f5")
+const TENUE := Color("c1d2dc")
 
 const Son := preload("res://juego3d/audio/son.gd")
 
@@ -67,16 +67,25 @@ var borrar_usuario: LineEdit
 var borrar_clave: LineEdit
 var borrar_confirmar: LineEdit
 var mensaje_borrar: Label
-var _logo: Control                    # título "Feral Wars" (flota despacio)
-var _reloj := 0.0
+var _logo: Control
+var _heroes: Array[Button] = []
+var _registro := false
+var _confirmar: LineEdit
+var _rotulo_confirmar: Label
+var _entrar: Button
+var _titulo_cuenta: Label
+var _alternar: Button
+var _unir: Button
+var _ojo: Button
+var _separacion: Label
 var _negrita: FontVariation
 
 
 func _ready() -> void:
 	Son.musica("titulo")
 	_negrita = FontVariation.new()
-	_negrita.base_font = get_theme_default_font()
-	_negrita.variation_embolden = 0.9
+	_negrita.base_font = TEXTO
+	_negrita.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 650}
 	theme = _tema()
 	add_child(FondoEntrada.new())          # el mundo de bloques detrás de todo
 	_armar_vineta()
@@ -87,6 +96,9 @@ func _ready() -> void:
 	_armar_lista()
 	caja_lista.visible = false
 	_armar_borrar()
+	resized.connect(_ordenar_inicio)
+	caja_cuenta.visibility_changed.connect(_ordenar_inicio)
+	_ordenar_inicio()
 	_entrada_animada()
 	var volver := Red.al_volver          # se salió del mundo desde Opciones
 	Red.al_volver = ""
@@ -98,10 +110,10 @@ func _ready() -> void:
 		_reanudar()
 
 
-func _process(delta: float) -> void:
-	_reloj += delta
-	if _logo:
-		_logo.position.y = 26.0 + sin(_reloj * 1.3) * 6.0
+func _process(_delta: float) -> void:
+	_separacion.visible = not _registro and mensaje.text.is_empty()
+	if mensaje.tooltip_text != mensaje.text:
+		mensaje.tooltip_text = mensaje.text
 
 
 # ------------------------------------------------------------------ estilo
@@ -109,6 +121,10 @@ func _process(delta: float) -> void:
 ## Tema de la pantalla: sobre todo los globos de ayuda (antes eran letras chicas sin fondo que se salían).
 func _tema() -> Theme:
 	var t := Theme.new()
+	var normal := FontVariation.new()
+	normal.base_font = TEXTO
+	normal.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 510}
+	t.default_font = normal
 	var globo := _caja(Color(0.07, 0.06, 0.13, 0.96), DORADO, 2, 12)
 	globo.content_margin_left = 16
 	globo.content_margin_right = 16
@@ -131,9 +147,9 @@ func _caja(fondo: Color, borde: Color, grosor: int, radio: int) -> StyleBoxFlat:
 	return e
 
 
-func _panel(tam: Vector2, bajar := 60.0) -> Panel:
+func _panel(tam: Vector2, bajar := 60.0, estilo := "panel") -> Panel:
 	var p := Panel.new()
-	var e := _caja(FONDO_PANEL, DORADO.darkened(0.15), 3, 28)
+	var e := _caja(FONDO_PANEL, Color("c8a36c"), 2, 13)
 	e.shadow_color = Color(0, 0, 0, 0.45)
 	e.shadow_size = 26
 	e.shadow_offset = Vector2(0, 10)
@@ -141,6 +157,7 @@ func _panel(tam: Vector2, bajar := 60.0) -> Panel:
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.position = -tam / 2.0 + Vector2(0, bajar)
 	p.size = tam
+	_adorno(p, estilo)
 	return p
 
 
@@ -148,10 +165,12 @@ func _etiqueta(t: String, tam: int) -> Label:
 	var l := Label.new()
 	l.text = t
 	var ls := LabelSettings.new()
+	ls.font = SERIF if tam >= 32 else _negrita
 	ls.font_size = tam
 	ls.font_color = CREMA
-	ls.outline_size = maxi(4, tam / 8)
-	ls.outline_color = OSCURO
+	ls.shadow_color = Color("0207108a")
+	ls.shadow_offset = Vector2(0, 2)
+	ls.shadow_size = 2
 	l.label_settings = ls
 	return l
 
@@ -169,7 +188,7 @@ func _campo(secreto: bool, pista := "") -> LineEdit:
 	c.secret = secreto
 	c.placeholder_text = pista
 	c.custom_minimum_size = Vector2(520, 64)
-	var normal := _caja(Color(0.03, 0.03, 0.08, 0.85), Color(1, 1, 1, 0.16), 2, 14)
+	var normal := _caja(Color("06121fed"), Color("43596c"), 2, 8)
 	normal.content_margin_left = 20
 	normal.content_margin_right = 20
 	var foco := normal.duplicate() as StyleBoxFlat
@@ -180,9 +199,9 @@ func _campo(secreto: bool, pista := "") -> LineEdit:
 	c.add_theme_stylebox_override("normal", normal)
 	c.add_theme_stylebox_override("focus", foco)
 	c.add_theme_stylebox_override("read_only", normal)
-	c.add_theme_font_size_override("font_size", 28)
+	c.add_theme_font_size_override("font_size", 25)
 	c.add_theme_color_override("font_color", CREMA)
-	c.add_theme_color_override("font_placeholder_color", Color(CREMA, 0.3))
+	c.add_theme_color_override("font_placeholder_color", Color("a7b8c7"))
 	c.add_theme_color_override("caret_color", DORADO)
 	c.add_theme_color_override("selection_color", Color(DORADO, 0.35))
 	return c
@@ -217,7 +236,7 @@ func _icono_casilla(marcada: bool) -> ImageTexture:
 	const N := 34
 	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
 	var borde := DORADO if marcada else Color(CREMA, 0.55)
-	var relleno := Color(1.0, 0.72, 0.2) if marcada else Color(0.03, 0.03, 0.08, 0.85)
+	var relleno := Color("efbf72") if marcada else Color(0.03, 0.03, 0.08, 0.85)
 	for y in N:
 		for x in N:
 			var dx := maxf(0.0, maxf(6.0 - x, x - (N - 7.0)))
@@ -247,7 +266,7 @@ func _boton(t: String, tipo := "oscuro") -> Button:
 	b.text = t
 	b.custom_minimum_size = Vector2(250, 64)
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 28)
+	b.add_theme_font_size_override("font_size", 25)
 	b.add_theme_font_override("font", _negrita)
 	if tipo == "enlace":
 		for s in ["normal", "hover", "pressed", "disabled", "focus"]:
@@ -263,7 +282,7 @@ func _boton(t: String, tipo := "oscuro") -> Button:
 	var texto := CREMA
 	match tipo:
 		"dorado":
-			fondo = Color(1.0, 0.72, 0.2)
+			fondo = Color("efbf72")
 			texto = Color(0.24, 0.12, 0.04)
 		"naranja":
 			fondo = NARANJA
@@ -278,7 +297,7 @@ func _boton(t: String, tipo := "oscuro") -> Button:
 			fondo = ROJO
 			texto = Color.WHITE
 		_:
-			fondo = Color(0.2, 0.18, 0.32)
+			fondo = Color("193044")
 	b.add_theme_stylebox_override("normal", _estilo_boton(fondo, 0))
 	b.add_theme_stylebox_override("hover", _estilo_boton(fondo.lightened(0.12), 0))
 	b.add_theme_stylebox_override("pressed", _estilo_boton(fondo.darkened(0.08), 1))
@@ -295,10 +314,9 @@ func _boton(t: String, tipo := "oscuro") -> Button:
 
 ## hundido = 0 normal, 1 apretado (pierde el relieve de abajo y baja el texto).
 func _estilo_boton(fondo: Color, hundido: int) -> StyleBoxFlat:
-	var e := _caja(fondo, fondo.darkened(0.38), 0, 16)
-	e.border_width_bottom = 2 if hundido else 7
-	e.border_width_top = 5 if hundido else 0
-	e.border_color = fondo.darkened(0.38)
+	var e := _caja(fondo, fondo.lightened(0.28), 1, 8)
+	e.border_width_bottom = 1 if hundido else 3
+	e.border_width_top = 3 if hundido else 1
 	e.content_margin_left = 18
 	e.content_margin_right = 18
 	if hundido == 0:
@@ -314,159 +332,220 @@ func _animar_boton(b: Button) -> void:
 	var escalar := func(s: float) -> void:
 		var tw := b.create_tween()
 		tw.tween_property(b, "scale", Vector2.ONE * s, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	b.mouse_entered.connect(func() -> void: if not b.disabled: escalar.call(1.04))
+	b.mouse_entered.connect(func() -> void: if not b.disabled: escalar.call(1.018))
 	b.mouse_exited.connect(func() -> void: escalar.call(1.0))
 	b.button_down.connect(func() -> void: escalar.call(0.96))
-	b.button_up.connect(func() -> void: escalar.call(1.04 if b.is_hovered() else 1.0))
+	b.button_up.connect(func() -> void: escalar.call(1.018 if b.is_hovered() else 1.0))
 
 
 # ------------------------------------------------------------------ armado
 
-## Oscurece los bordes y la parte de abajo para que se lea bien la interfaz sobre el mundo.
+func _degradado(desde: Vector2, hasta: Vector2, colores: PackedColorArray) -> void:
+	var fondo := GradientTexture2D.new()
+	fondo.width = 256
+	fondo.height = 256
+	fondo.fill_from = desde
+	fondo.fill_to = hasta
+	fondo.gradient = Gradient.new()
+	fondo.gradient.colors = colores
+	fondo.gradient.offsets = PackedFloat32Array([0.0,0.5,1.0])
+	var velo := TextureRect.new()
+	velo.texture = fondo
+	velo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	velo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(velo)
+
+
 func _armar_vineta() -> void:
-	var g := Gradient.new()
-	g.set_color(0, Color(0, 0, 0, 0))
-	g.set_color(1, Color(0.02, 0.01, 0.06, 0.62))
-	g.set_offset(0, 0.35)
-	var tx := GradientTexture2D.new()
-	tx.gradient = g
-	tx.fill = GradientTexture2D.FILL_RADIAL
-	tx.fill_from = Vector2(0.5, 0.45)
-	tx.fill_to = Vector2(1.15, 1.1)
-	tx.width = 256
-	tx.height = 256
-	var v := TextureRect.new()
-	v.texture = tx
-	v.stretch_mode = TextureRect.STRETCH_SCALE
-	v.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(v)
+	var nada := Color("05122000")
+	_degradado(Vector2.ZERO, Vector2(0,0.43), [Color("050e20ed"), Color("06152787"), nada])
+	_degradado(Vector2(0,0.63), Vector2.DOWN, [nada, Color("06132364"), Color("040d1bf7")])
+	_degradado(Vector2(0.5,0), Vector2.RIGHT, [nada, Color("041326a0"), Color("030d1aef")])
+
+
+func _adorno(padre: Control, motivo: String, pos := Vector2.ZERO, tam := Vector2.ZERO) -> Control:
+	var dibujo := Filigrana.new(motivo)
+	padre.add_child(dibujo)
+	if tam == Vector2.ZERO:
+		dibujo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	else:
+		dibujo.position = pos
+		dibujo.size = tam
+	return dibujo
 
 
 func _armar_logo() -> void:
-	var caja := VBoxContainer.new()
-	caja.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	caja.alignment = BoxContainer.ALIGNMENT_CENTER
-	caja.add_theme_constant_override("separation", -14)
-	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(caja)
-	_logo = caja
-	var titulo := Label.new()
-	titulo.text = "FERAL WARS"
-	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var ls := LabelSettings.new()
-	ls.font = _negrita
-	ls.font_size = 118
-	ls.font_color = DORADO
-	ls.outline_size = 26
-	ls.outline_color = Color(0.22, 0.1, 0.04)
-	ls.shadow_size = 14
-	ls.shadow_color = Color(0, 0, 0, 0.55)
-	ls.shadow_offset = Vector2(0, 10)
-	titulo.label_settings = ls
-	caja.add_child(titulo)
+	_logo = _adorno(self, "titulo", Vector2.ZERO, Vector2(1100,230))
+	_logo.pivot_offset = _logo.size / 2
+	for r in [FondoEntrada.GATO, FondoEntrada.PERRO]:
+		var b := _boton(Razas.nombre(r))
+		b.name = r
+		b.custom_minimum_size = Vector2(316,70)
+		b.size = b.custom_minimum_size
+		b.add_theme_font_override("font", SERIF)
+		b.add_theme_font_size_override("font_size",32)
+		b.tooltip_text = "Ver modelo 3D y habilidades de %s" % Razas.nombre(r)
+		b.pressed.connect(_inspeccionar.bind(r))
+		add_child(b)
+		_adorno(b, "lupa", Vector2(15,15), Vector2(40,40))
+		_heroes.append(b)
 
 
-## El logo cae desde arriba y los paneles suben con un fundido al abrir el juego.
+func _ordenar_inicio() -> void:
+	var acceso := caja_cuenta.visible
+	var x := size.x * 0.32
+	_logo.position = (Vector2(x,size.y*0.14) if acceso else Vector2(size.x/2,87)) - _logo.pivot_offset
+	_logo.scale = Vector2.ONE * (1.0 if acceso else 0.58)
+	caja_cuenta.position = Vector2(size.x*0.815,size.y*0.5) - caja_cuenta.size/2
+	boton_borrar.position = Vector2(size.x*0.815-boton_borrar.size.x/2,caja_cuenta.position.y+caja_cuenta.size.y+14)
+	for i in _heroes.size():
+		var b := _heroes[i]
+		b.visible = acceso
+		b.position = Vector2(x+(2*i-1)*minf(size.x,size.y*16.0/9.0)*0.18,size.y*0.88)-b.size/2
+	if not acceso:
+		_ocultar_clave()
+
+
 func _entrada_animada() -> void:
-	_logo.modulate.a = 0.0
-	caja_cuenta.modulate.a = 0.0
-	boton_borrar.modulate.a = 0.0
-	await get_tree().process_frame          # espera a que se acomoden los tamaños
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_logo, "modulate:a", 1.0, 0.6)
-	_logo.scale = Vector2.ONE * 1.25
-	_logo.pivot_offset = Vector2(_logo.size.x / 2.0, 90)
-	tw.tween_property(_logo, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var y := caja_cuenta.position.y
-	caja_cuenta.position.y = y + 60.0
-	tw.tween_property(caja_cuenta, "position:y", y, 0.6).set_delay(0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(caja_cuenta, "modulate:a", 1.0, 0.5).set_delay(0.25)
-	tw.tween_property(boton_borrar, "modulate:a", 1.0, 0.5).set_delay(0.6)
+	for n in [_logo,caja_cuenta,boton_borrar,_heroes[0],_heroes[1]]:
+		n.modulate.a = 0
+		create_tween().tween_property(n,"modulate:a",1.0,0.52).set_delay(0.0 if n == _logo else 0.16)
 
 
-## Línea fina con una palabra en medio (separa la cuenta de Gmail).
-func _separador(t: String) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 16)
-	for i in 2:
-		var linea := ColorRect.new()
-		linea.color = Color(CREMA, 0.22)
-		linea.custom_minimum_size = Vector2(0, 2)
-		linea.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		linea.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(linea)
-		if i == 0:
-			var l := _rotulo(t)
-			l.label_settings.font_size = 24
-			h.add_child(l)
-	return h
+func _poner(padre: Control, nodo: Control, y: float, alto: float, x := 50.0, ancho := 510.0) -> void:
+	padre.add_child(nodo)
+	nodo.position = Vector2(x,y)
+	nodo.custom_minimum_size = Vector2(ancho,alto)
+	nodo.size = nodo.custom_minimum_size
+
+
+func _datos(t: String, pista: String, y: float, secreto := false, repetido := false) -> LineEdit:
+	var rotulo := _rotulo(t)
+	_poner(caja_cuenta,rotulo,y,30)
+	if repetido:
+		_rotulo_confirmar = rotulo
+	var c := _campo(secreto,pista)
+	_poner(caja_cuenta,c,y+38,72)
+	for estado in ["normal","focus"]:
+		var e := c.get_theme_stylebox(estado) as StyleBoxFlat
+		e.content_margin_left = 63
+		e.content_margin_right = 68 if secreto else 20
+	_adorno(c,"candado" if secreto else "usuario",Vector2(12,12),Vector2(48,48))
+	return c
 
 
 func _armar_cuenta() -> void:
-	var p := PanelContainer.new()
-	var e := _caja(FONDO_PANEL, DORADO.darkened(0.15), 3, 28)
-	e.shadow_color = Color(0, 0, 0, 0.45)
-	e.shadow_size = 26
-	e.shadow_offset = Vector2(0, 10)
-	e.content_margin_left = 52
-	e.content_margin_right = 52
-	e.content_margin_top = 34
-	e.content_margin_bottom = 22
-	p.add_theme_stylebox_override("panel", e)
-	p.custom_minimum_size = Vector2(640, 0)
-	p.set_anchors_preset(Control.PRESET_CENTER)
-	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	p.grow_vertical = Control.GROW_DIRECTION_END      # crece hacia abajo: la parte de arriba queda fija bajo el logo
-	p.position = Vector2(-320, -185)
-	caja_cuenta = p
+	caja_cuenta = _panel(Vector2(610,820),0.0,"cuenta")
+	caja_cuenta.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	add_child(caja_cuenta)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	p.add_child(v)
-	v.add_child(_rotulo("Usuario"))
-	usuario = _campo(false, "Tu usuario")
-	v.add_child(usuario)
-	var aire := Control.new()
-	aire.custom_minimum_size = Vector2(0, 6)
-	v.add_child(aire)
-	v.add_child(_rotulo("Contraseña"))
-	clave = _campo(true, "Tu contraseña")
-	v.add_child(clave)
-	recordar = _casilla("Recordar mi cuenta", Red.recordar)
-	recordar.tooltip_text = "Para no escribir tu usuario y contraseña cada vez que abres el juego.\n" \
-		+ "Vale también para Gmail. No la marques en un equipo que no es tuyo."
-	v.add_child(recordar)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 18)
-	var entrar := _boton("Entrar", "dorado")
-	var crear := _boton("Crear cuenta", "azul")
-	entrar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	crear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	entrar.pressed.connect(func() -> void: entrar_cuenta(false))
-	crear.pressed.connect(func() -> void: entrar_cuenta(true))
-	h.add_child(entrar)
-	h.add_child(crear)
-	v.add_child(h)
-	v.add_child(_separador("o"))
-	# Gmail (juego3d/red/google.gd): entrar, o unirlo a la cuenta de usuario y clave escrita arriba
-	boton_gmail = _boton("Entrar con Gmail", "blanco")
+	_titulo_cuenta = _etiqueta("Iniciar sesión",52)
+	_titulo_cuenta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_poner(caja_cuenta,_titulo_cuenta,48,70)
+	usuario = _datos("Usuario","Tu nombre de usuario",134)
+	clave = _datos("Contraseña","Tu contraseña",263,true)
+	_ojo = _boton("","enlace")
+	_ojo.toggle_mode = true
+	_poner(clave,_ojo,1,70,440,69)
+	var dibujo := _adorno(_ojo,"ojo")
+	_ojo.mouse_entered.connect(dibujo.queue_redraw)
+	_ojo.mouse_exited.connect(dibujo.queue_redraw)
+	_ojo.toggled.connect(func(ver: bool) -> void:
+		clave.secret = not ver
+		_ojo.tooltip_text = "Ocultar contraseña" if ver else "Mostrar contraseña"
+		dibujo.queue_redraw())
+	_confirmar = _datos("Repite tu contraseña","Confirma tu contraseña",392,true,true)
+	recordar = _casilla("Recordar mi cuenta",Red.recordar)
+	recordar.tooltip_text = "Recuerda la sesión en este dispositivo.\nDesmarca esta opción en un equipo compartido."
+	_poner(caja_cuenta,recordar,385,52,50,390)
+	_entrar = _boton("Entrar al mundo","dorado")
+	_entrar.add_theme_font_size_override("font_size",30)
+	_entrar.pressed.connect(_enviar)
+	_poner(caja_cuenta,_entrar,450,75)
+	_adorno(_entrar,"accion")
+	boton_gmail = _boton("Entrar con Gmail")
 	boton_gmail.pressed.connect(entrar_gmail)
-	v.add_child(boton_gmail)
-	var unir := _boton("Unir Gmail a mi cuenta", "enlace")
-	unir.custom_minimum_size = Vector2(0, 44)
-	unir.add_theme_font_size_override("font_size", 22)
-	unir.tooltip_text = "Escribe tu usuario y contraseña arriba y toca aquí:\ndespués podrás entrar también con Gmail."
-	unir.pressed.connect(unir_gmail)
-	v.add_child(unir)
-	mensaje = _etiqueta("", 22)
+	_poner(caja_cuenta,boton_gmail,604,68)
+	_adorno(boton_gmail,"carta",Vector2(22,14),Vector2(40,40))
+	_unir = _boton("Unir Gmail a mi cuenta","enlace")
+	_unir.add_theme_font_size_override("font_size",22)
+	_unir.tooltip_text = "Escribe tu usuario y contraseña antes de vincular Gmail."
+	_unir.pressed.connect(unir_gmail)
+	_poner(caja_cuenta,_unir,677,46)
+	_alternar = _boton("Crear cuenta","enlace")
+	_alternar.add_theme_color_override("font_color",DORADO)
+	_alternar.add_theme_color_override("font_hover_color",CREMA)
+	_alternar.pressed.connect(func() -> void: _modo_cuenta(not _registro))
+	_poner(caja_cuenta,_alternar,739,55)
+	var linea := ColorRect.new()
+	linea.color = Color(DORADO,0.28)
+	_poner(caja_cuenta,linea,731,1)
+	mensaje = _etiqueta("",21)
 	mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mensaje.custom_minimum_size = Vector2(520, 30)
-	v.add_child(mensaje)
+	mensaje.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mensaje.label_settings.font_color = Color("ffda96")
+	mensaje.mouse_filter = Control.MOUSE_FILTER_PASS
+	mensaje.max_lines_visible = 2
+	mensaje.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_poner(caja_cuenta,mensaje,528,73)
+	_separacion = _etiqueta("o",23)
+	_separacion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_separacion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_poner(caja_cuenta,_separacion,528,73)
+	for x in [0,287]:
+		var raya := ColorRect.new()
+		raya.color = Color("7b96a265")
+		_poner(_separacion,raya,37,1,x,223)
 	usuario.text_submitted.connect(func(_t: String) -> void: clave.grab_focus())
-	clave.text_submitted.connect(func(_t: String) -> void: entrar_cuenta(false))
+	clave.text_submitted.connect(func(_t: String) -> void:
+		if _registro:
+			_confirmar.grab_focus()
+		else:
+			_enviar())
+	_confirmar.text_submitted.connect(func(_t: String) -> void: _enviar())
+	_modo_cuenta(false)
+
+
+func _ocultar_clave() -> void:
+	_ojo.button_pressed = false
+	_ojo.tooltip_text = "Mostrar contraseña"
+	clave.secret = true
+
+
+func _modo_cuenta(crear: bool) -> void:
+	_registro = crear
+	_ocultar_clave()
+	_titulo_cuenta.text = "Crear cuenta" if crear else "Iniciar sesión"
+	_entrar.text = "Crear cuenta" if crear else "Entrar al mundo"
+	_alternar.text = "Volver a iniciar sesión" if crear else "Crear cuenta"
+	_confirmar.visible = crear
+	_confirmar.clear()
+	_rotulo_confirmar.visible = crear
+	boton_gmail.visible = not crear
+	_unir.visible = not crear
+	_separacion.visible = not crear
+	var extra := 129.0 if crear else 0.0
+	recordar.position.y = 385 + extra
+	_entrar.position.y = 450 + extra
+	mensaje.position.y = 528 + extra
+	mensaje.text = ""
+
+
+func _enviar() -> void:
+	if _entrar.disabled or _esperando_google: return
+	if usuario.text.strip_edges().is_empty():
+		mensaje.text = "Escribe tu nombre de usuario."
+		usuario.grab_focus()
+	elif clave.text.is_empty():
+		mensaje.text = "Escribe tu contraseña."
+		clave.grab_focus()
+	elif _registro and _confirmar.text != clave.text:
+		mensaje.text = "Las contraseñas no coinciden."
+		_confirmar.grab_focus()
+	else:
+		_ocultar_clave()
+		entrar_cuenta(_registro)
 
 
 ## "Borrar mi cuenta": botón chico abajo a la derecha y su panel (usuario y clave o Gmail, y escribir BORRAR).
@@ -474,14 +553,12 @@ func _armar_borrar() -> void:
 	boton_borrar = _boton("Borrar mi cuenta", "enlace")
 	boton_borrar.custom_minimum_size = Vector2(220, 48)
 	boton_borrar.add_theme_font_size_override("font_size", 20)
-	boton_borrar.add_theme_color_override("font_color", Color(CREMA, 0.45))
+	boton_borrar.add_theme_color_override("font_color", Color("aec2cd"))
 	boton_borrar.add_theme_color_override("font_hover_color", ROJO.lightened(0.25))
-	boton_borrar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	boton_borrar.position = Vector2(-250, -70)
 	boton_borrar.size = Vector2(220, 48)
 	boton_borrar.pressed.connect(abrir_borrar)
 	add_child(boton_borrar)
-	caja_borrar = _panel(Vector2(680, 650), 95.0)
+	caja_borrar = _panel(Vector2(680, 790), 60.0)
 	caja_borrar.visible = false
 	add_child(caja_borrar)
 	var v := VBoxContainer.new()
@@ -587,7 +664,12 @@ func borrar_cuenta(gmail: bool) -> void:
 const Visor := preload("res://juego3d/astra/visor.gd")
 const Personalizar := preload("res://juego3d/escenas/personalizar.gd")
 
-func _inspeccionar() -> void:
+func _inspeccionar(heroe := "") -> void:
+	get_viewport().gui_release_focus()
+	_ocultar_clave()
+	var personaje := raza if heroe.is_empty() else heroe
+	var genero := sexo if heroe.is_empty() else "macho"
+	var cara := _cara() if heroe.is_empty() else {}
 	var velo := ColorRect.new()
 	velo.color = Color(0.025, 0.04, 0.085, 0.92)
 	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -597,25 +679,25 @@ func _inspeccionar() -> void:
 	var visor := Visor.new()
 	placa.add_child(visor)
 	visor.position = Vector2(25, 45)
-	visor.preparar(raza, sexo, Vector2(500, 515), true, _cara())
+	visor.preparar(personaje, genero, Vector2(500, 515), true, cara)
 	var giro := _etiqueta("Arrastra para girar", 25)
 	giro.position = Vector2(160, 566)
 	placa.add_child(giro)
-	var titulo := _etiqueta(Razas.nombre(raza) + " · " + Razas.clase(raza), 33)
+	var titulo := _etiqueta(Razas.nombre(personaje) + " · " + Razas.clase(personaje), 33)
 	titulo.position = Vector2(540, 40)
 	placa.add_child(titulo)
 	var partida := HBoxContainer.new()
 	partida.add_theme_constant_override("separation", 10)
 	partida.position = Vector2(540, 90)
 	placa.add_child(partida)
-	_poner_stats_raza(partida, 16)
+	_poner_stats_raza(partida, 18, personaje)
 	var fila := 0
-	for rama in Progresion.nueva(raza).arbol().get("ramas", []):
+	for rama in Progresion.nueva(personaje).arbol().get("ramas", []):
 		if rama.habilidades.is_empty():
 			continue
 		var h: Dictionary = rama.habilidades[0]
 		var l := _etiqueta(str(rama.nombre) + "  /  " + str(h.nombre), 25)
-		l.position = Vector2(540, 127 + fila * 130)
+		l.position = Vector2(540, 137 + fila * 130)
 		l.label_settings.font_color = DORADO
 		placa.add_child(l)
 		var desc := _etiqueta(str(h.get("texto", h.get("descripcion", ""))), 20)
@@ -625,7 +707,7 @@ func _inspeccionar() -> void:
 		desc.position = l.position + Vector2(0, 35)
 		placa.add_child(desc)
 		fila += 1
-	var salir := _boton("Volver a la selección", "dorado")
+	var salir := _boton("Volver a la selección" if heroe.is_empty() else "Volver al inicio", "dorado")
 	salir.position = Vector2(540, 543)
 	salir.size = Vector2(565, 72)
 	salir.pressed.connect(velo.queue_free)
@@ -654,20 +736,15 @@ func _armar_personaje() -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 30)
 	for b in ["gatos", "perros"]:
-		var bt := TextureButton.new()
-		bt.texture_normal = load("res://arte/hud/panel_region_%s.png" % ("gato" if b == "gatos" else "perro"))
-		bt.ignore_texture_size = true
-		bt.stretch_mode = TextureButton.STRETCH_SCALE
+		var bt := _boton("Gatos" if b == "gatos" else "Perros")
 		bt.custom_minimum_size = Vector2(360, 72)
-		var l := _etiqueta("Gatos" if b == "gatos" else "Perros", 32)
-		l.set_anchors_preset(Control.PRESET_FULL_RECT)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		bt.add_child(l)
+		bt.toggle_mode = true
+		bt.add_theme_stylebox_override("pressed", _estilo_boton(Color("855032") if b == "gatos" else Color("26588c"), 0))
+		bt.add_theme_stylebox_override("hover_pressed", bt.get_theme_stylebox("pressed"))
+		bt.add_theme_color_override("font_pressed_color", Color.WHITE)
 		bt.pressed.connect(func() -> void: elegir_bando(b))
 		hb.add_child(bt)
 		_botones_bando[b] = bt
-		_botones.append(bt)
 	# sexo: en la misma fila que el bando (la pantalla es la misma en PC y celular); cambia los retratos de las razas
 	var hs := HBoxContainer.new()
 	hs.add_theme_constant_override("separation", 12)
@@ -675,6 +752,10 @@ func _armar_personaje() -> void:
 	for sx in Razas.SEXOS:
 		var bs := _boton(Razas.SEXO_NOMBRE[sx])
 		bs.custom_minimum_size = Vector2(190, 72)
+		bs.toggle_mode = true
+		bs.add_theme_stylebox_override("pressed", _estilo_boton(Color("3e5a67"), 0))
+		bs.add_theme_stylebox_override("hover_pressed", bs.get_theme_stylebox("pressed"))
+		bs.add_theme_color_override("font_pressed_color", DORADO)
 		bs.pressed.connect(func() -> void: elegir_sexo(sx))
 		hs.add_child(bs)
 		_botones_sexo[sx] = bs
@@ -695,7 +776,7 @@ func _armar_personaje() -> void:
 	v.add_child(hr)
 	var ht := HBoxContainer.new()                    # raza y clase y, en la misma línea, con qué stats parte
 	ht.add_theme_constant_override("separation", 36)
-	texto_raza = _etiqueta("", 30)
+	texto_raza = _etiqueta("", 29)
 	ht.add_child(texto_raza)
 	_stats_raza = HBoxContainer.new()
 	_stats_raza.add_theme_constant_override("separation", 14)
@@ -709,18 +790,20 @@ func _armar_personaje() -> void:
 	var f_boca := _selector_cara("Boca", 1)
 	_nombre_boca = f_boca.get_meta("nombre")
 	hf.add_child(f_boca)
-	_boton_personalizar = _boton("Personalizar", "azul")
+	_boton_personalizar = _boton("Personalizar")
 	_boton_personalizar.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	_boton_personalizar.pressed.connect(abrir_personalizar)
 	hf.add_child(_boton_personalizar)
 	v.add_child(hf)
 	var hc := HBoxContainer.new()
+	hc.alignment = BoxContainer.ALIGNMENT_CENTER
 	hc.add_theme_constant_override("separation", 20)
 	var crear := _boton("Crear personaje", "dorado")
 	crear.custom_minimum_size = Vector2(340, 64)
 	crear.pressed.connect(crear_personaje)
 	hc.add_child(crear)
-	var inspeccion := _boton("Ver en 3D y habilidades", "azul")
+	var inspeccion := _boton("Ver en 3D y habilidades")
+	inspeccion.custom_minimum_size.x = 440
 	inspeccion.pressed.connect(_inspeccionar)
 	hc.add_child(inspeccion)
 	var volver := _boton("Volver")
@@ -738,7 +821,7 @@ func _armar_personaje() -> void:
 ## Recuadro con el personaje en 3D (de frente a la cámara, como en el retrato del HUD).
 func _armar_vista_cara() -> Control:
 	var marco := Panel.new()
-	marco.add_theme_stylebox_override("panel", _caja(Color(0.08, 0.07, 0.13, 0.85), DORADO.darkened(0.35), 2, 18))
+	marco.add_theme_stylebox_override("panel", _caja(Color("142d44"), DORADO.darkened(0.35), 2, 18))
 	marco.custom_minimum_size = Vector2(240, 240)
 	marco.gui_input.connect(func(e: InputEvent) -> void:      # tocar la foto también abre la pantalla de personalizar
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
@@ -841,7 +924,7 @@ func _armar_lista() -> void:
 	vb.add_child(_borrar_nombre)
 	var hb2 := HBoxContainer.new()
 	hb2.add_theme_constant_override("separation", 20)
-	var si := _boton("Borrar para siempre")
+	var si := _boton("Borrar para siempre", "rojo")
 	si.custom_minimum_size = Vector2(330, 64)
 	si.pressed.connect(confirmar_borrar_personaje)
 	hb2.add_child(si)
@@ -857,7 +940,7 @@ func _armar_lista() -> void:
 func _tarjeta(i: int, d: Dictionary) -> Control:
 	var caja := PanelContainer.new()
 	caja.custom_minimum_size = Vector2(420, 500)
-	var estilo := _caja(Color(0.03, 0.03, 0.08, 0.85), DORADO.darkened(0.3) if not d.is_empty() else Color(1, 1, 1, 0.16), 2, 20)
+	var estilo := _caja(Color("142a3e") if not d.is_empty() else Color("0a1623"), DORADO if int(_lista.get("activa", 0)) == i else Color("415972"), 2, 11)
 	estilo.content_margin_left = 20
 	estilo.content_margin_right = 20
 	estilo.content_margin_top = 16
@@ -868,9 +951,9 @@ func _tarjeta(i: int, d: Dictionary) -> Control:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	caja.add_child(v)
 	if d.is_empty():
-		var mas := _etiqueta("+", 120)
+		var mas := _etiqueta("+", 94)
 		mas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		mas.modulate = Color(1, 1, 1, 0.6)
+		mas.modulate = DORADO
 		v.add_child(mas)
 		var vacia := _etiqueta("Ranura libre", 26)
 		vacia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -888,9 +971,12 @@ func _tarjeta(i: int, d: Dictionary) -> Control:
 	var n := _etiqueta(str(d.get("nombre", "")), 36)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.label_settings.font_color = Color(1.0, 0.86, 0.45) if int(_lista.get("activa", 0)) == i else CREMA
+	n.clip_text = true
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	n.tooltip_text = n.text
 	v.add_child(n)
-	var bando_txt := "Gato" if str(d.get("bando", "")) == "gatos" else "Perro"
-	var info := _etiqueta("%s · %s · %s" % [bando_txt, Razas.nombre(r), Razas.clase(r, str(d.get("clase", "")))], 22)
+	var info := _etiqueta("%s · %s" % [Razas.nombre(r), Razas.clase(r, str(d.get("clase", "")))], 21)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(info)
 	var nv := _etiqueta("Nivel %d · %s" % [int(d.get("nivel", 1)), Razas.SEXO_NOMBRE[Razas.sexo_valido(d.get("sexo", "macho"))]], 26)
@@ -899,7 +985,7 @@ func _tarjeta(i: int, d: Dictionary) -> Control:
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 14)
-	var jugar := _boton("Jugar")
+	var jugar := _boton("Jugar", "dorado")
 	jugar.custom_minimum_size = Vector2(200, 64)
 	jugar.pressed.connect(func() -> void: jugar_con(i))
 	h.add_child(jugar)
@@ -926,6 +1012,10 @@ func _mostrar_lista(aviso := "") -> void:
 	if r.has("error"):
 		mensaje_lista.text = str(r["error"])
 		return
+	_pintar_lista(r, aviso)
+
+
+func _pintar_lista(r: Dictionary, aviso := "") -> void:
 	_lista = r
 	for c in _tarjetas.get_children():
 		c.queue_free()
@@ -998,20 +1088,24 @@ func _llenar_razas() -> void:
 		n.queue_free()
 	_botones_raza.clear()
 	for r in Razas.BANDOS[bando]:
+		var marco := PanelContainer.new()
+		marco.add_theme_stylebox_override("panel", _caja(Color("142a3e"), Color("3c566d"), 2, 8))
 		var caja := VBoxContainer.new()
+		marco.add_child(caja)
 		var bt := TextureButton.new()
 		bt.texture_normal = Razas.retrato(r, sexo)
 		bt.ignore_texture_size = true
 		bt.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		bt.custom_minimum_size = Vector2(150, 180)
+		bt.custom_minimum_size = Vector2(146, 180)
+		bt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		bt.pressed.connect(func() -> void: elegir_raza(r))
 		caja.add_child(bt)
 		var l := _etiqueta(Razas.nombre(r), 19)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(150, 0)
+		l.custom_minimum_size = Vector2(146, 0)
 		caja.add_child(l)
-		_grilla.add_child(caja)
+		_grilla.add_child(marco)
 		_botones_raza[r] = bt
 	elegir_raza(raza if raza in Razas.BANDOS[bando] else Razas.BANDOS[bando][0])
 
@@ -1027,34 +1121,43 @@ func elegir_sexo(s: String) -> void:
 
 func _marcar_sexo() -> void:
 	for k in _botones_sexo:
-		_botones_sexo[k].modulate = Color.WHITE if k == sexo else Color(0.55, 0.55, 0.55)
+		_botones_sexo[k].set_pressed_no_signal(k == sexo)
 
 
 func elegir_bando(b: String) -> void:
 	bando = b
 	for k in _botones_bando:
-		_botones_bando[k].modulate = Color.WHITE if k == b else Color(0.55, 0.55, 0.55)
+		_botones_bando[k].set_pressed_no_signal(k == b)
 	_llenar_razas()
 
 
 func elegir_raza(r: String) -> void:
 	raza = r
 	for k in _botones_raza:
-		_botones_raza[k].modulate = Color.WHITE if k == r else Color(0.5, 0.5, 0.5)
-	texto_raza.text = "%s · %s · %s" % [Razas.nombre(r), Razas.SEXO_NOMBRE[sexo], Razas.clase(r)]
+		var icono: TextureButton = _botones_raza[k]
+		icono.modulate = Color.WHITE if k == r else Color(0.8, 0.8, 0.8)
+		var marco := icono.get_parent().get_parent() as PanelContainer
+		var estilo := marco.get_theme_stylebox("panel") as StyleBoxFlat
+		estilo.border_color = DORADO if k == r else Color("3c566d")
+		estilo.bg_color = Color("38424a") if k == r else Color("142a3e")
+	texto_raza.text = "%s · %s" % [Razas.nombre(r), Razas.clase(r)]
 	_poner_stats_raza(_stats_raza)
 	_boton_personalizar.visible = se_personaliza()
 	_mostrar_cara()
 
 
 ## Los 6 stats con que parte la raza elegida: en verde los que tiene sobre lo normal (10) y en rojo los que tiene bajo eso.
-func _poner_stats_raza(donde: HBoxContainer, tam := 20) -> void:
+func _poner_stats_raza(donde: HBoxContainer, tam := 20, heroe := "") -> void:
 	for h in donde.get_children():
 		donde.remove_child(h)
 		h.queue_free()
-	var p := Progresion.nueva(raza)
+	var p := Progresion.nueva(raza if heroe.is_empty() else heroe)
 	for s in Progresion.STATS:
-		var l := _etiqueta("%s %d" % [Progresion.NOMBRE_STAT[s], p.stat_inicial(s)], tam)
+		var etiqueta: String = Progresion.NOMBRE_STAT[s]
+		var corto := etiqueta if heroe.is_empty() else etiqueta.left(3).to_upper()
+		var l := _etiqueta("%s %d" % [corto, p.stat_inicial(s)], tam)
+		l.tooltip_text = etiqueta
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var d := p.stat_raza(s)
 		l.label_settings.font_color = CREMA if d == 0 else (Color(0.62, 0.92, 0.55) if d > 0 else Color(1.0, 0.62, 0.55))
@@ -1149,6 +1252,8 @@ func _despues_de_entrar(err: String) -> void:
 		mensaje.text = "No se pudo conectar al servidor. Revisa tu internet e inténtalo de nuevo." \
 			if err.begins_with("No se pudo conectar") else err
 		return
+	_modo_cuenta(false)
+	clave.clear()
 	await _mostrar_lista()
 
 
@@ -1198,10 +1303,14 @@ func unir_gmail() -> void:
 ## Abre Google en el navegador y espera (el botón de Gmail sirve para cancelar). "" si no se pudo.
 func _token_google() -> String:
 	_esperando_google = true
+	_ocupado(true)
+	boton_gmail.disabled = false
+	_ocultar_clave()
 	boton_gmail.text = "Cancelar"
 	mensaje.text = "Termina en el navegador y vuelve al juego…"
 	var r: Dictionary = await Google.pedir_token(self)
 	_esperando_google = false
+	_ocupado(false)
 	boton_gmail.text = "Entrar con Gmail"
 	if r.has("error"):
 		mensaje.text = str(r["error"])

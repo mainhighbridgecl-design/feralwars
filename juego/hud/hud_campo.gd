@@ -2,9 +2,10 @@ extends Control
 ## Disposición panorámica del cliente. Los datos vienen de la ficha, el mundo y la mochila del jugador.
 const Ficha := preload("res://juego/hud/ficha_campo.gd")
 const Barra := preload("res://juego/hud/barra_campo.gd")
-const SOMBRA := Color("191f25da")
-const FILETE := Color("dfd4b580")
+const SOMBRA := Color("0a1b2ce8")
+const FILETE := Color("edc47cb9")
 const MARFIL := Color("fff7df")
+const TECLAS := {"Personaje":"C", "Mochila":"I", "Forja":"U", "Mapa":"M"}
 const GLIFOS := {"Forja":"forja", "Ajustes":"opciones", "Skills":"habilidades"}
 var hud: Node
 var ficha := Ficha.new()
@@ -92,7 +93,7 @@ func _mapa() -> void:
 	superior.add_child(_zona)
 	_zona.text = "Feral Wars"
 	superior.draw.connect(func():
-		_caja(superior,Rect2(-228,12,223,31),Color("171d33ec"),4,Color("dfcca9b3"))
+		_caja(superior,Rect2(-228,12,223,31),Color("091a2df2"),4,Color("dfcca9b3"))
 		for x in [-216,-17]: _rombo(superior,Vector2(x,27),4,MARFIL))
 	for i in 2:
 		var l := 42 if _movil else 26
@@ -115,6 +116,10 @@ func _acercar(factor: float) -> void:
 func _marco() -> void:
 	var centro := mapa.size/2.0
 	_anillo(mapa,centro,89)
+	for i in 4:
+		var d := Vector2.from_angle(i*PI/2)
+		_rombo(mapa,centro+d*89,5.5,Color("3a2e29"))
+		_rombo(mapa,centro+d*89,3.8,Color("f7d587"))
 
 func _menus() -> void:
 	inferior.set_anchors_preset(PRESET_BOTTOM_RIGHT)
@@ -193,7 +198,7 @@ func _process(delta: float) -> void:
 func _boton(padre: Control, t: String, pos: Vector2, tam: Vector2, estilo: String) -> Button:
 	var b := Button.new()
 	b.name = ("Mas" if t=="+" else "Menos") if estilo=="zoom" else t
-	b.tooltip_text = t
+	b.tooltip_text = "Habilidades" if t == "Skills" else t
 	b.flat = true
 	b.focus_mode = FOCUS_NONE
 	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
@@ -206,15 +211,21 @@ func _boton(padre: Control, t: String, pos: Vector2, tam: Vector2, estilo: Strin
 	return b
 
 func _dibujar(b: Button, t: String, estilo: String) -> void:
-	var color := Color("413832ee") if b.is_hovered() else SOMBRA
-	var tono := Color("ffda81") if b.is_hovered() else MARFIL
+	var activo := b.is_hovered() or (t == "Misiones" and _detalle)
+	var color := Color("21425aef") if activo else SOMBRA
+	var tono := Color("ffe1a4") if activo else MARFIL
 	var cx := b.size.x * 0.5
 	var letra := (17 if estilo=="rombo" else 20) if _movil else 16
 	var f := b.get_theme_default_font()
 	if estilo == "pildora":
 		_caja(b,Rect2(Vector2.ZERO,b.size), color,18,FILETE)
-		_glifo(b,t,Vector2(25,b.size.y*0.5),tono)
+		_glifo(b,t,Vector2(24,b.size.y*0.5),Color("f4d398"))
+		b.draw_line(Vector2(41,8),Vector2(41,b.size.y-8),Color("f6d28655"),1.0)
 		b.draw_string(f,Vector2(49,b.size.y*0.5+letra*0.35),t,HORIZONTAL_ALIGNMENT_LEFT,-1,letra,tono)
+		if not _movil and TECLAS.has(t):
+			_caja(b,Rect2(b.size.x-34,6,23,22),Color("07131ea1"),4,Color("c2cbd05c"))
+			b.draw_string(f,Vector2(b.size.x-34,22),TECLAS[t],HORIZONTAL_ALIGNMENT_CENTER,23,14,Color("f5d598"))
+			return
 		var v := Vector2(b.size.x-18, b.size.y*0.5)
 		var a := Vector2(4,0)
 		if t == "Misiones" and _detalle: a = Vector2(0,4)
@@ -226,13 +237,16 @@ func _dibujar(b: Button, t: String, estilo: String) -> void:
 		var c := Vector2(cx,34 if _movil else 28)
 		var r := 28.0 if _movil else 22.0
 		if estilo=="circulo":
-			b.draw_circle(c,r+1,FILETE,true,-1,true)
+			b.draw_circle(c,r+3,Color("06121bb3"),true,-1,true)
+			b.draw_circle(c,r+1.5,FILETE,true,-1,true)
 			b.draw_circle(c,r,color,true,-1,true)
 		else:
+			_rombo(b,c,r+8,Color("06121bb3"))
 			_rombo(b,c,r+6,FILETE)
 			_rombo(b,c,r+4,color)
-		_glifo(b,t,c,tono)
+		_glifo(b,t,c,Color("ffe3ad") if not activo else Color.WHITE)
 		var titulo := "Mostrar" if t=="Ocultar" and _plegado else t
+		if t == "Skills": titulo = "Técnicas"
 		var p := Vector2(0,85 if _movil else 71)
 		while f.get_string_size(titulo,HORIZONTAL_ALIGNMENT_LEFT,-1,letra).x > b.size.x-3 and letra > 13: letra -= 1
 		b.draw_string_outline(f,p,titulo,HORIZONTAL_ALIGNMENT_CENTER,b.size.x,letra,4,Color("14141dd9"))
