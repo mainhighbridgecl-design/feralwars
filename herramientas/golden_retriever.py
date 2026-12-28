@@ -136,7 +136,7 @@ def nariz(m):
     m.gema(hn(-.028, -.010, .570), uni(V(-.25, .75, .62)), .0165, .005, V(1, 1, 1), 'Brillo', n=7, aplana=.5); m.gema(hn(.026, -.008, .570), uni(V(.25, .75, .62)), .0075, .003, V(1, 1, 1), 'Brillo', n=6, aplana=.6)
     m.tubo([hn(0, -.088, .570), hn(0, -.125, .556), hn(0, -.186, .540)], [.0085, .0080, .0070], U2, 'Piel', n=5)
 
-EJE_OJO = {}
+EJE_OJO = {}; ESTILO = 'ahora'; PARPADO = 62                                                                             # qué ojos lleva: 'ahora' o una de golden_retriever_ojos.OJOS
 def ojo(m, sg):
     """Grande, oscuro y tibio, color avellana, con el borde negro. Casi no se le ve blanco: así es la raza."""
     l = 'D' if sg > 0 else 'I'; p, _ = en_cara(m, sg*27, 8); n = uni(V(sg*.34, .03, 1)); R = .150; c = p + n*.014 - n*(R - .036); s = uni(np.cross(Y, n)); u = np.cross(n, s); EJE_OJO[l] = (c, n, s, u, R); an = GESTO.get('pupila', 17.0); mi = GESTO.get('mirada', (0, 0))
@@ -170,9 +170,9 @@ def cerrados(m, sg):
     di = lambda x, y: s*math.sin(math.radians(x))*math.cos(math.radians(y)) + n*math.cos(math.radians(x))*math.cos(math.radians(y)) + u*math.sin(math.radians(y)); tela(m, [[(c + di(x, y)*(R + .012), di(x, y)) for x in np.linspace(-43, 43, 11)] for y in np.linspace(38, -34, 8)], .005, lambda uu, v, cc, nn: mz(D2, C1, min(1, max(0, uu*1.6 - .55))), jit=.04)
     m.tubo([c + di(x, y - x*sg*.06)*(R + .023) for x, y in ((-37, -13), (-28, -1), (-15, 9), (0, 13), (15, 9), (28, -1), (37, -13))], [.009, .015, .0190, .0205, .0190, .015, .009], U2, 'Pelo', n=6, jit=0)
 
-def ceja(m, sg):
+def ceja(m, sg, el=31.5):
     """Dos manojitos claros sobre los ojos: suben, bajan y se fruncen."""
-    l = 'D' if sg > 0 else 'I'; p, nn = en_cara(m, sg*24, 31.5, ('Cabeza', 'Parpado' + l)); p = p + nn*.004; m.pieza('Ceja' + l, p, 'Cabeza'); a = uni(X*sg - nn*np.dot(X*sg, nn)); b = np.cross(nn, a)*sg; b = b if b[1] > 0 else -b; az = random.Random(15 + sg)
+    l = 'D' if sg > 0 else 'I'; p, nn = en_cara(m, sg*24, el, ('Cabeza', 'Parpado' + l)); p = p + nn*.004; m.pieza('Ceja' + l, p, 'Cabeza'); a = uni(X*sg - nn*np.dot(X*sg, nn)); b = np.cross(nn, a)*sg; b = b if b[1] > 0 else -b; az = random.Random(15 + sg)
     for i in range(6): t = (i - 2.2)/2.8; q = p + a*(t*.074) + b*(-.010 - .022*t*t) + nn*.004; m.mechon(q, uni(a*(.85 + .10*t) + b*(.42 - .30*t) + nn*.05), .098*az.uniform(.92, 1.08)*(1 - .16*abs(t)), .026, .020, mz(D2, C2, .5), mz(D1, C0, .6), arriba=nn, dobla=-nn*.34, quilla=.4, perfil=CORTO)
 
 def oreja(m, sg):
@@ -418,7 +418,7 @@ con, mas, claves = posturas(BASE, {})
 class Pose:
     """El cuerpo ya resuelto: mundo(pieza, punto del reposo) y giro(pieza, dirección) sirven para lo que se hace en el lugar (cola, telas, armas)."""
     def __init__(s, m, p):
-        e = Bipedo(m, NOMBRE, EJES_MANO, EJE_OJO, centro=(0, .80, 0), planta=(0, *(PLANTA - TOBILLO)[1:]), parpado=62, extras=s._extras, rodillas=.24, lado='I'); s.e, s.p, s.P = e, p, e.P; s.o, s.W, s.pos = e.resolver(p)
+        e = Bipedo(m, NOMBRE, EJES_MANO, EJE_OJO, centro=(0, .80, 0), planta=(0, *(PLANTA - TOBILLO)[1:]), parpado=PARPADO, extras=s._extras, rodillas=.24, lado='I'); s.e, s.p, s.P = e, p, e.P; s.o, s.W, s.pos = e.resolver(p)
         for n in m.orden:
             if n not in s.W: pa = m.piezas[n]['padre']; s.W[n] = s.W[pa]; s.pos[n] = s.pos[pa] + s.W[pa] @ (s.P[n] - s.P[pa])
             R, x, k, P = s.W[n], s.pos[n], np.ones(3)*np.asarray(s.o.get(n, {}).get('s', 1.0), float), s.P[n]
@@ -443,9 +443,12 @@ def armar(m, traje=None):
     """El cuerpo y lo que lleva puesto. Sin traje queda solo él, con todo su pelo."""
     for d in (EJES_MANO, EJE_OJO): d.clear()
     cuerpo(m); cabeza(m)
-    for f in (oreja, ojo, ceja):
+    global PARPADO; e = GESTO.get('estilo', ESTILO); PARPADO = 62
+    if e == 'ahora': f_ojo, f_cierra, el = ojo, cerrados, 31.5
+    else: import golden_retriever_ojos as O; f_ojo, f_cierra, el = (lambda m, s: O.ojo(m, s, e)), (lambda m, s: O.cerrados(m, s, e)), O.OJOS[e]['ceja']; PARPADO = O.baja(O.OJOS[e])
+    for f in (oreja, f_ojo, lambda m, s: ceja(m, s, el)):
         for s in (1, -1): f(m, s)
-    if GESTO.get('ojos') == 'feliz': [cerrados(m, s) for s in (1, -1)]
+    if GESTO.get('ojos') == 'feliz': [f_cierra(m, s) for s in (1, -1)]
     pelusa(m); [brazo(m, s) for s in (1, -1)]; [pierna(m, s) for s in (1, -1)]
     if traje is None: copete(m); pelaje_torso(m); pelaje_cadera(m); [(hombro_peludo(m, s), pelaje_brazo(m, s), pelaje_pierna(m, s), pelaje_pata(m, s)) for s in (1, -1)]
     else: import golden_retriever_ropa as R; R.vestir(m, traje)

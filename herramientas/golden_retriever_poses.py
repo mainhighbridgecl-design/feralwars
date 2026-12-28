@@ -91,9 +91,17 @@ def caras():
                     ('decidido', dict(boca='cerrada'), dict(boca=0, cenoD=17, cenoI=17, cejaD=-.05, cejaI=-.05, parpadoD=.32, parpadoI=.32, cabeza=(4, 0, 0)))):
         d = quieto(); d['p'] = con(d['p'], **k); d['gesto'] = g; o[n] = (lambda d=d: d)
     return o
+def con_ojos():
+    """Cada expresión con cada opción de ojos, para elegir: o_almendra_curioso…"""
+    o = {}
+    for e in ('almendra', 'cachorro', 'miel', 'boton', 'risueno'):
+        for n, f in dict(quieto=quieto, **caras()).items():
+            def g(e=e, f=f): d = dict(f()); d['gesto'] = dict(d.get('gesto', {}), estilo=e); return d
+            o[f'o_{e}_{n}'] = g
+    return o
 def rarezas():
     o = {}
     for r in ('normal', 'epico', 'legendario'):
         for c, f in (('ch', quieto), ('gu', guardian), ('ra', rastreador)): o[f'{c}_{r}'] = (lambda r=r, f=f: dict(f(), rareza=r))
     return o
-POSES = dict(desarmado=desarmado, heroe=heroe, sana=sana, aguanta=aguanta, apunta=apunta, secreto=secreto, juega=juega, **caras(), **rarezas())
+POSES = dict(desarmado=desarmado, heroe=heroe, sana=sana, aguanta=aguanta, apunta=apunta, secreto=secreto, juega=juega, **caras(), **con_ojos(), **rarezas())

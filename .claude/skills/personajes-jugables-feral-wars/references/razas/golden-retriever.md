@@ -29,6 +29,12 @@ Lo que lo hace él: una peca en la lengua, el remolino que no se deja peinar, me
 - Cejas chicas, casi del color del pelo. Claras y grandes se leían como una vincha.
 - El parche crema de la entrepierna parecía pañal: la cadera va dorada.
 
+## Los ojos: en revisión
+
+Del primer boceto dijo: «Los ojos no me gustan». Eran enormes, redondos, con borde negro grueso y anillos concéntricos: cara de susto. Se le mostraron cinco opciones en una lámina (`golden_retriever_ojos.py`): almendra (la recomendada), cachorro, miel, botón y risueño. Falta que elija.
+
+Aprendido: el párpado tiene que bajar según cuánto abre el ojo (`baja`), o en un ojo chico «decidido» lo cierra entero. Risueño distingue poco las emociones. Revisar los ojos siempre con las cinco caras y de lejos.
+
 ## Medidas
 
 En el boceto mide 2,16 hasta el copete, sin contar las ramas. Propuesto, por confirmar: 2,1 bloques (el Maine Coon mide 2,3 y su hembra 2,2). El arma va en su mano derecha.
