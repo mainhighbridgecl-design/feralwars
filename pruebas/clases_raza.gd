@@ -68,6 +68,7 @@ func _modelos(raza: String, id: String) -> void:
 	var of := Clases.oficio(raza, id)
 	for sexo: String in Razas.SEXOS:
 		if Razas.Vivo.tiene(raza, sexo):
+			_vivos(raza, id, sexo)
 			continue
 		for rareza: String in ["normal", "superior", "epico", "legendario"]:
 			var cuadros := Razas.cargar_modelos_equipo(raza, self, _con_todo(rareza), Razas.material_compartido(), sexo, {}, "", id)
@@ -89,6 +90,36 @@ func _modelos(raza: String, id: String) -> void:
 		var vestida := Razas.modelo_vestido(raza, sexo, {"ojos": 2, "boca": 3}, id)
 		_revisa(vestida.get_children().filter(func(n): return str(n.name).begins_with("Cara_")).size() == (1 if of == "perro_husky_siberiano" else 2), que_es(raza, id, sexo) + ": vestida, con su cara")
 		vestida.free()
+
+
+## El que lleva esqueleto (Maine Coon): cada clase con sus piezas y con un gesto para cada habilidad.
+func _vivos(raza: String, id: String, sexo: String) -> void:
+	var que := que_es(raza, id, sexo)
+	var suya: Dictionary = Razas.Vivo.CLASES.get(id, {})
+	_revisa(id == Clases.de_siempre(raza) or not suya.is_empty(), que + ": sus piezas")
+	_revisa(Razas.retrato(raza, sexo, id) != null and (suya.is_empty() or Razas.retrato(raza, sexo, id) != Razas.retrato(raza, sexo)), que + ": retrato")
+	for rareza: String in ["normal", "superior", "epico", "legendario"]:
+		var lugar := Node3D.new()
+		var v := Razas.Vivo.de(Razas.cargar_modelos_equipo(raza, lugar, _con_todo(rareza), null, sexo, {}, "", id))
+		_revisa(v.con_arma == (id != "monje"), que + ": con qué pelea")
+		for s: String in Razas.Vivo.RANURAS:
+			var m := str(suya.get("cambia", {}).get(s, s))
+			for nivel in 3:
+				_revisa(v._mallas[nivel].has(m) and (m == s or not v._mallas[nivel].has(s)), "%s %s: %s de %d" % [que, rareza, m, nivel])
+			if suya.get("suma", {}).has(s):
+				_revisa(v._mallas[0].has(suya["suma"][s]), "%s %s: %s" % [que, rareza, suya["suma"][s]])
+		if rareza == "normal":
+			for rama in Progresion.nueva(raza, {"clase": id}).arbol()["ramas"]:
+				for h in rama["habilidades"]:
+					if h["tipo"] == "activa":
+						v._que = 0
+						v._clip = ""
+						v._t = 0.0
+						v.habilidad(str(h["id"]))
+						_revisa(v._clip != "" and v._info.has(v._clip), "%s: sin gesto para %s" % [que, h["id"]])
+						for c in v._luego:
+							_revisa(v._info.has(c), "%s: %s no tiene la animación %s" % [que, h["id"], c])
+		lugar.free()
 
 
 func que_es(raza: String, id: String, sexo: String) -> String:

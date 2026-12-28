@@ -162,6 +162,7 @@ func _quieto(s := 0.5) -> void:
 
 
 ## El dibujo para elegir personaje (Razas.retrato): RETRATO=/tmp/grande.png lo saca grande y sin fondo; herramientas/maine_coon_retrato.py lo achica y le pone el borde.
+## CLASE=samurai o monje: el de sus otras clases (ese lo achica herramientas/maine_coon_clases.py --retrato=...).
 func _retrato(ruta: String) -> void:
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
@@ -190,7 +191,7 @@ func _retrato(ruta: String) -> void:
 	vp.add_child(amb)
 	var n := Node3D.new()
 	vp.add_child(n)
-	Razas.cargar_modelos("gato_maine_coon", n, sexo)
+	Razas.cargar_modelos("gato_maine_coon", n, sexo, {}, OS.get_environment("CLASE"))
 	if sexo == "hembra":
 		n.rotation.y = -0.85                               # más de frente: el mandoble le cuelga por detrás y no cabía
 	await _espera(0.5)

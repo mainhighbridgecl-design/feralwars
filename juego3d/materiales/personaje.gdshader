@@ -10,6 +10,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform int calidad = 0;
 uniform int rareza = 1;                                     // 0 normal · 1 superior (los colores del modelo) · 2 épico · 3 legendario
 uniform bool equipo = false;
+uniform int traje = 0;                                      // sus otras clases (herramientas/maine_coon_clases.py): 1 samurái · 2 monje · 3 y 4, los de ella
 uniform vec3 luz_calida = vec3(1.0);
 uniform float fuerza_rim : hint_range(0.0, 1.5) = 0.34;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.84, 0.58);
@@ -54,6 +55,33 @@ void tonos(int rol, out vec3 medio, out vec3 claro) {
 	}
 }
 
+// los de sus otras clases: laca roja y tela oscura el samurái, túnica naranja y faja café el monje. En épico y legendario manda la rareza, salvo la tela.
+void tonos_traje(int rol, out vec3 medio, out vec3 claro) {
+	bool monje = traje == 2 || traje == 4;
+	if (rareza >= 2 && rol != 3) {
+		tonos(rol, medio, claro);
+	} else if (rol == 1) {
+		if (traje == 1) { medio = vec3(0.40, 0.030, 0.035); claro = vec3(0.90, 0.20, 0.13); }
+		else if (traje == 2) { medio = vec3(0.55, 0.175, 0.020); claro = vec3(0.98, 0.49, 0.085); }
+		else if (traje == 3) { medio = vec3(0.44, 0.035, 0.115); claro = vec3(0.95, 0.27, 0.33); }
+		else { medio = vec3(0.60, 0.13, 0.27); claro = vec3(1.0, 0.47, 0.60); }
+	} else if (rol == 2) {
+		medio = vec3(0.62, 0.40, 0.11); claro = vec3(1.0, 0.82, 0.36);
+	} else if (rol == 3) {
+		if (monje) { medio = vec3(0.150, 0.070, 0.040); claro = vec3(0.46, 0.25, 0.14); }
+		else { medio = vec3(0.045, 0.040, 0.065); claro = vec3(0.17, 0.155, 0.22); }
+	} else if (rol == 5) {
+		if (monje) { medio = vec3(0.27, 0.40, 0.60); claro = vec3(0.70, 0.88, 1.0); }
+		else { medio = vec3(0.50, 0.55, 0.62); claro = vec3(0.93, 0.96, 1.0); }
+	} else {
+		medio = vec3(0.62, 0.82, 0.95); claro = vec3(0.92, 0.98, 1.0);
+	}
+	if (rareza == 0) {                                      // gastado: lo mismo, un poco apagado
+		medio = mix(vec3(dot(medio, vec3(0.30, 0.55, 0.15))), medio, 0.78) * 0.86;
+		claro = mix(vec3(dot(claro, vec3(0.30, 0.55, 0.15))), claro, 0.74) * 0.84;
+	}
+}
+
 vec3 grada(int de, int cuantos, float t) {
 	float x = clamp(t, 0.0, 1.0) * float(cuantos - 1);
 	int i = min(int(x), cuantos - 2);
@@ -95,15 +123,24 @@ void fragment() {
 	float a = COLOR.a;
 	vec3 col = COLOR.rgb;
 	int rol = equipo ? int(UV.x * 8.0 + 0.5) : 0;
-	if (equipo && rareza != 1 && rol > 0 && rol != 4) {
+	if (equipo && (rareza != 1 || traje > 0) && rol > 0 && rol != 4) {
 		vec3 medio;
 		vec3 claro;
-		tonos(rol, medio, claro);
+		if (traje > 0) {
+			tonos_traje(rol, medio, claro);
+			if (rol == 1 && (traje == 2 || traje == 4)) {
+				a = 1.0;                                    // la túnica es tela: sin brillo de metal
+			}
+		} else {
+			tonos(rol, medio, claro);
+		}
 		float k = UV.y * 2.6;
 		col = k < 1.0 ? medio * k : mix(medio, claro, clamp((k - 1.0) / 1.1, 0.0, 1.0));
 		if (rol == 6 && rareza == 0) {
 			a = 0.8;                                        // el filo de hierro no brilla solo
 		}
+	} else if (traje == 1 && equipo && rol == 0 && min(col.g, col.b) > col.r * 1.35) {
+		col = vec3(col.g * 0.95, col.g * 0.10, col.g * 0.13);      // la mantita turquesa de cuando era gatito, teñida del rojo de su armadura
 	}
 	float rim = pow(1.0 - clamp(dot(normalize(VIEW), normalize(NORMAL)), 0.0, 1.0), 2.5);
 	METALLIC = 0.0;

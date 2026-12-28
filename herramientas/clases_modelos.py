@@ -14,7 +14,7 @@ El cuerpo (pelaje, patrón, orejas, cola, ojos, medidas) es de la raza y la ropa
 
 La cara (ojos y boca) es la de la raza: arte3d/caras. Solo cambian las piezas de la cara vestida donde la ropa la tapa (la máscara del Ninja).
 Correr después de exportar_3d.py, exportar_equipo.py, sexos.py, caras.py y exportar_ocio.py. El Maine Coon queda fuera: su cuerpo es el modelo con
-esqueleto (personaje_vivo.gd), no estos cuadros.
+esqueleto (personaje_vivo.gd), no estos cuadros; lo suyo lo hace maine_coon_clases.py.
 """
 import hashlib, importlib.util, json, os, shutil, sys
 from multiprocessing import Pool

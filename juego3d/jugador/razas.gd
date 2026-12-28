@@ -73,7 +73,8 @@ static func tonos_de(t) -> Array:
 static var _indice := {}
 
 
-## La carpeta de esa raza con una clase que no es la de siempre: "gato_siames__clerigo" ("" si es la de siempre o si esa mezcla no tiene arte: el Maine Coon).
+## La carpeta de esa raza con una clase que no es la de siempre: "gato_siames__clerigo" ("" si es la de siempre, o si lleva esqueleto: al Maine Coon
+## lo viste personaje_vivo.gd).
 static func _carpeta_clase(raza: String, sexo: String, clase: String) -> String:
 	if clase == "" or clase == Clases.de_siempre(raza):
 		return ""
@@ -172,7 +173,7 @@ static func retrato(raza: String, sexo := "macho", clase := "") -> Texture2D:
 	if con_clase != "":
 		return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [con_clase, con_clase])
 	if Vivo.tiene(raza, sexo):
-		return load(Vivo.CARPETA % c + "retrato.png")
+		return load(Vivo.CARPETA % c + ("retrato_%s.png" % clase if Vivo.CLASES.has(clase) else "retrato.png"))
 	return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [c, c])
 
 
@@ -241,7 +242,7 @@ static func cargar_modelos(raza: String, padre: Node3D, sexo := "macho", cara :=
 	var c := carpeta(raza, sexo)
 	cara = cara_de(cara)
 	if Vivo.tiene(raza, sexo):
-		return Vivo.montar(raza, padre, ROPA_DE_FOTO, cara, sexo)
+		return Vivo.montar(raza, padre, ROPA_DE_FOTO, cara, sexo, clase)
 	var material := ShaderMaterial.new()
 	material.shader = load("res://juego3d/materiales/voxel.gdshader")
 	var lista: Array[Node3D] = []
@@ -272,7 +273,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	if Vivo.tiene(raza, sexo):
 		if probando:
 			cara["probando"] = true
-		return Vivo.montar(raza, padre, equipo, cara, sexo)
+		return Vivo.montar(raza, padre, equipo, cara, sexo, clase)
 	if equipo.has("casco"):
 		cara = _cara_con_casco(c, cara, c_clase)
 	if material == null:

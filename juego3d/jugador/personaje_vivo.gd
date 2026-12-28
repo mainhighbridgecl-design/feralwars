@@ -38,6 +38,23 @@ const HABILIDADES := {
 	"segundo_aliento": "Aliento", "fortaleza": "Fortaleza", "rugido": "Rugido", "salto_aplastante": "Aplastante",
 	"tajo_doble": "Tajo_doble", "torbellino_de_acero": "Torbellino", "furia_del_bosque": "Furia",
 }
+## Sus otras dos clases (juego/datos/clases.json): las piezas las hace herramientas/maine_coon_clases.py y van en clases.glb, sobre los mismos huesos.
+## cambia: qué malla lleva en vez de la suya en cada ranura · suma: la que se agrega a la suya ·
+## adornos: los de épico o legendario que igual le van (las alas) · armado: si pelea con las animaciones de la espada ·
+## traje: con qué colores lo pinta personaje.gdshader (ella, dos más) · habilidades: qué gesto hace con cada una: [animación, velocidad], o una racha:
+## [las que se alternan, cada cuántos segundos, cuántas].
+const CLASES := {
+	"samurai": {"cambia": {"arma": "arma_samurai"}, "suma": {"casco": "casco_samurai"}, "armado": true, "traje": 1, "habilidades": {
+		"tajo_del_cerezo": ["Corte_del_rey", 1.15], "corte_en_cruz": ["Tajo_doble", 1.0], "corte_ascendente": ["Ataque2", 1.1], "hoja_de_luna": ["Partidor", 1.0],
+		"tormenta_de_cerezos": ["Torbellino", 0.66], "guardia_de_acero": ["Muro", 0.8], "kiai": ["Grito", 1.0], "contragolpe": ["Pomo", 1.0], "postura_de_la_grulla": ["Fortaleza", 1.0],
+		"voluntad_inquebrantable": ["Rugido", 1.0], "paso_fugaz": ["Embestida", 1.3], "onda_de_filo": ["Ataque3", 1.1], "filo_de_viento": ["Ataque1", 1.1],
+		"mil_filos": ["Tajo_doble", 0.8], "duelo_de_honor": ["Grito", 1.0]}},
+	"monje": {"cambia": {"arma": "arma_monje", "armadura": "armadura_monje"}, "suma": {}, "adornos": ["armadura_legendario"], "armado": false, "traje": 2, "habilidades": {
+		"rafaga_de_punos": [["Zarpazo1", "Zarpazo2"], 0.22, 5], "cien_golpes": [["Zarpazo1", "Zarpazo2"], 0.22, 8], "mil_palmas": [["Zarpazo2", "Zarpazo1"], 0.25, 6],
+		"patada_voladora": ["Aplastante", 1.0], "codazo": ["Pomo", 1.0], "palma_interior": ["Estocada", 0.9], "puno_del_dragon": ["Estocada", 0.8], "palmada_de_aire": ["Estocada", 1.0],
+		"torbellino": ["Torbellino", 1.0], "remolino": ["Torbellino", 1.2], "tornado": ["Tajo_giratorio", 0.9], "paso_del_viento": ["Embestida", 1.3],
+		"meditacion": ["Aliento", 0.68], "toque_vital": ["Aliento", 1.4], "explosion_de_chi": ["Fortaleza", 1.1]}},
+}
 const ESTELAS := {
 	"Ataque1": [[0.21, 0.43]], "Ataque2": [[0.19, 0.44]], "Ataque3": [[0.19, 0.40]], "Tajo_giratorio": [[0.17, 0.58]], "Torbellino": [[0.18, 1.72]],
 	"Estocada": [[0.13, 0.25]], "Partidor": [[0.12, 0.25]], "Corte_del_rey": [[0.14, 0.40]], "Tajo_doble": [[0.11, 0.29], [0.33, 0.51]], "Aplastante": [[0.38, 0.53]],
@@ -54,6 +71,8 @@ const PIERNAS := ["Maine_Coon", "Cadera", "MusloD", "MusloI", "CanillaD", "Canil
 	"Cola0", "Cola1", "Cola2", "Cola3", "Cola4", "Cola5", "Cola6", "Cola7", "Cola8"]
 const V_CAMINA := 1.0                # bloques por segundo a los que el paso calza con el suelo
 const V_CORRE := 3.0
+const RACHA_DESDE := 0.06            # de cada zarpazo de una racha se ve solo esto: desde que arranca hasta que pegó
+const RACHA_HASTA := 0.30
 ## Lo que suena con cada animación: [nombre, en qué segundo, cada cuánto (1 = siempre)]. Los hace herramientas/maine_coon_sonidos.py, ya bajitos: los oye todo el rato.
 const SUENA := {
 	"Risa": [["mc_risa", 0.22]], "Enojo": [["mc_grunido", 0.10], ["mc_pisoton", 0.49], ["mc_pisoton", 0.93], ["mc_enojo", 1.22]],
@@ -120,6 +139,7 @@ var enemigo_cerca: Node3D = null     # a quién mira en la pelea
 var cae_sola := true                 # estados.gd: se marea y se cae con sus propias animaciones (ni estrellitas ni tumbarlo)
 var raza := ""                       # la de su carpeta: la hembra es <raza>_hembra
 var porte := 1.0
+var clase := ""                      # "" = la de siempre (Guerrero); si no, una de CLASES
 var equipo := {}
 var cara := {}
 var con_arma := false
@@ -169,7 +189,8 @@ var _t0 := 0.0
 var _fin := 0.0
 var _ritmo := 1.0
 var _sigue := ""                     # qué viene después del clip en curso (Cae -> Caido)
-var _luego: Array[String] = []       # y después de eso (planta el mandoble, baila, lo recoge)
+var _luego: Array[String] = []       # y después de eso (planta el mandoble, baila, lo recoge; o los golpes que faltan de una racha)
+var _racha := 0.0                    # una racha: cuánto dura cada golpe
 var _al_tiro := 0.0                  # el mandoble vuelve a la mano sin mezcla: si no, cruza por el medio del cuerpo
 var _arma_en := {}                   # clip -> [animación, [hueso, pista del giro, pista del lugar]...] del torso al mandoble
 var _piernas := false
@@ -245,9 +266,10 @@ static func _de_elegir(q: String) -> Dictionary:           # q: su carpeta. Ella
 
 
 ## Lo arma como hijo de `padre` y devuelve los cinco cuadros vacíos que espera el resto del juego.
-static func montar(r: String, padre: Node3D, eq: Dictionary, c: Dictionary, sexo := "macho") -> Array[Node3D]:
+static func montar(r: String, padre: Node3D, eq: Dictionary, c: Dictionary, sexo := "macho", clase_ := "") -> Array[Node3D]:
 	var v := new()
 	v.name = "Vivo"
+	v.clase = clase_ if CLASES.has(clase_) else ""
 	v._armar(cual(r, sexo), eq, c)
 	padre.add_child(v)
 	var lista: Array[Node3D] = []
@@ -304,7 +326,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_del_cinto = suyo.get("del_cinto", _del_cinto)
 	equipo = eq.duplicate()
 	cara = c.duplicate()
-	con_arma = equipo.has("arma")
+	con_arma = equipo.has("arma") and bool(CLASES.get(clase, {}).get("armado", true))
 	if not _cache.has(r):
 		var txt := FileAccess.get_file_as_string(CARPETA % r + "datos.json")
 		_cache[r] = {"escena": load(CARPETA % r + "modelo.glb"), "datos": JSON.parse_string(txt), "piernas": AnimationLibrary.new()}
@@ -337,14 +359,21 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 
 func _vestir() -> void:
 	var usa := {"cuerpo": -1}                               # malla -> rareza (-1 = el cuerpo)
+	var suya: Dictionary = CLASES.get(clase, {})
 	for s in RANURAS:
 		if equipo.has(s):
 			var q: int = RAREZA.get(str(equipo[s]), 0)
-			usa[s] = q
-			if q >= 2:
-				usa["%s_%s" % [s, "epico" if q == 2 else "legendario"]] = -1
+			var otra := str(suya.get("cambia", {}).get(s, ""))
+			usa[s if otra == "" else otra] = q
+			if suya.get("suma", {}).has(s):
+				usa[suya["suma"][s]] = q
+			var adorno := "%s_%s" % [s, "epico" if q == 2 else "legendario"]
+			if q >= 2 and (otra == "" or adorno in suya.get("adornos", [])):
+				usa[adorno] = -1
 		else:
 			usa["sin_" + s] = -1
+	var traje := int(suya.get("traje", 0)) + (2 if clase != "" and raza.ends_with("_hembra") else 0)
+	_sumar_de_clase()
 	var suyas := _de_forma(_elegidos(cara.get("tonos", [])))
 	for s in (_todas_de_forma() if cara.get("probando", false) else suyas):
 		usa[s] = -1
@@ -386,11 +415,12 @@ func _vestir() -> void:
 				m.shader = sh
 				m.set_shader_parameter("equipo", true)
 				m.set_shader_parameter("rareza", int(usa[base]))
+				m.set_shader_parameter("traje", traje)
 				por[base] = m
 				_mats.append(m)
-				if base == "arma":
+				if base.begins_with("arma") and not base.begins_with("armadura"):
 					_mat_arma = m
-				elif base == "pantalones":
+				elif base in ["pantalones", "armadura_monje"]:
 					_con_pelo.append(m)
 			mi.material_override = por[base]
 		mi.extra_cull_margin = 0.6
@@ -402,6 +432,29 @@ func _vestir() -> void:
 		1: _color = Color(0.55, 0.82, 1.0)
 		2: _color = Color(0.80, 0.50, 1.0)
 		3: _color = Color(1.0, 0.80, 0.36)
+
+
+## Las piezas de su otra clase, colgadas del mismo esqueleto: _vestir() se queda con las que usa.
+func _sumar_de_clase() -> void:
+	if clase == "":
+		return
+	var g: Dictionary = _cache[raza]
+	if not g.has("clases"):
+		g["clases"] = {}
+		var e := (load(CARPETA % raza + "clases.glb") as PackedScene).instantiate()
+		for mi: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
+			g["clases"][String(mi.name)] = [mi.mesh, mi.skin]
+		e.free()
+	var modelo: MeshInstance3D = _raiz.find_children("cuerpo_0", "MeshInstance3D", true, false)[0]
+	for n: String in g["clases"]:
+		if clase in n:
+			var mi := MeshInstance3D.new()
+			mi.name = n
+			mi.mesh = g["clases"][n][0]
+			mi.skin = g["clases"][n][1]
+			modelo.get_parent().add_child(mi)
+			mi.owner = modelo.owner
+			mi.skeleton = modelo.skeleton
 
 
 ## Lo que eligió de cada rasgo (el orden de RASGOS). Un número que no existe cuenta como 0.
@@ -681,6 +734,7 @@ func _hacer(clip: String, que: int, mezcla := 0.07, ritmo := 1.0, sigue := "") -
 	_que = que
 	_sigue = sigue
 	_luego.clear()
+	_racha = 0.0
 	_modo_ocio = 0
 	_tocar(clip, mezcla, ritmo)
 	return true
@@ -815,6 +869,8 @@ func _decidir(delta: float) -> void:
 		if _t >= _fin - 0.02 * _ritmo:
 			if not _luego.is_empty() and _que == GESTO:
 				_tocar(_luego.pop_front(), 0.10)
+			elif not _luego.is_empty() and _que == GOLPE and _racha > 0.0:
+				_pega_de_la_racha(_luego.pop_front())
 			elif _sigue != "" and (_que != CAIDO or ko):
 				_tocar(_sigue, 0.12)
 				_sigue = _clip if float(_info[_clip]["t"]) > 0.0 and _clip in ["Caido", "Aturdido", "Sentado", "Dormido", "Baile"] else ""
@@ -886,14 +942,38 @@ func _pegar() -> void:
 		_hacer("Zarpazo%d" % (posmod(golpes, 2) + 1), GOLPE, 0.05, ritmo)
 
 
+## Una racha de golpes rápidos (Ráfaga de puños): alterna las animaciones y corta cada una apenas pegó.
+func _pega_de_la_racha(clip: String) -> void:
+	var ritmo := RACHA_HASTA / _racha
+	_tocar(clip, 0.03, ritmo)
+	_t = RACHA_DESDE
+	_ap.seek(RACHA_DESDE * float(_info[clip]["k"]), false)
+	_fin = RACHA_DESDE + (RACHA_HASTA - RACHA_DESDE if _luego.is_empty() else _racha * ritmo - 0.02)
+	if _luego.is_empty():                                  # el último termina entero
+		_fin = float(_info[clip]["t"])
+
+
 ## La llama lanzador.gd al lanzar cualquier habilidad, en todas las pantallas. id: "maine_coon__rugido".
 func habilidad(id: String, color := Color.WHITE) -> void:
 	var clip := str(HABILIDADES.get(id.get_slice("__", 1), ""))
+	var ritmo := 1.0
+	if clase != "" and not id.begins_with("maine_coon__"):
+		var h: Array = CLASES[clase]["habilidades"].get(id.get_slice("__", 1), ["", 1.0])
+		if h[0] is Array:
+			if not ko and _hacer(h[0][0], GOLPE, 0.03):
+				_pelea_hasta = _reloj + 5.0
+				_racha = float(h[1])
+				for i in range(1, int(h[2])):
+					_luego.append(str(h[0][i % (h[0] as Array).size()]))
+				_pega_de_la_racha(h[0][0])
+			return
+		clip = str(h[0])
+		ritmo = float(h[1])
 	if clip == "" or ko:
 		return
 	_pelea_hasta = _reloj + 5.0
 	_estela.color = _color.lerp(color, 0.85) if color != Color.WHITE else _color
-	_hacer(clip, GOLPE, 0.05)
+	_hacer(clip, GOLPE, 0.05, ritmo)
 	if clip == "Furia":
 		furia(10.0)
 
