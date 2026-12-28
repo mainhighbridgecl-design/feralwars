@@ -25,13 +25,12 @@ C0, C1, C2, C3 = c_('#fff5dc', '#fee4b6', '#efca8c', '#c99752')                 
 U0, U1, U2 = c_('#5b4238', '#2c1c18', '#140c0b')                                                                      # trufa, borde de los ojos, uñas
 PAD, PAD2 = c_('#4a332c', '#6d4d42')                                                                                  # almohadillas
 BOCA, LENGUA, LENGUA2, ENCIA, ROSA, ROSA2 = c_('#4a121b', '#ff8d97', '#d95a6d', '#8a4448', '#f3b49c', '#d98a78')
-LUCES = ('Ojo', 'Iris', 'IrisMedio', 'IrisLuz', 'Brillo', 'Gema', 'Luz', 'Agua', 'Espuma', 'Sol')
+LUCES = ('IrisMedio', 'IrisLuz', 'Brillo', 'Gema', 'Luz', 'Agua', 'Espuma', 'Sol')
 
 def materiales(m):
     m.material('Pelo', (.57, .57, .57), rug=.85); m.material('Piel', (.57, .57, .57), rug=.45); m.material('Tela', (.57, .57, .57), rug=.9); m.material('Cuero', (.57, .57, .57), rug=.7)
     m.material('Metal', (.60, .60, .60), met=.42, rug=.30); m.material('Trufa', (.60, .60, .60), rug=.25, met=.31)
-    m.material('Ojo', (.30, .27, .22), emis=(.30, .25, .18), fuerza=1.0, rug=.4); m.material('Iris', (.08, .03, .01), emis=(.115, .030, .008), fuerza=1.0, rug=.4)
-    m.material('IrisMedio', (.10, .05, .01), emis=(.215, .060, .013), fuerza=1.0, rug=.4); m.material('IrisLuz', (.10, .07, .02), emis=(.62, .225, .040), fuerza=1.0, rug=.4); m.material('Brillo', (.1, .1, .1), emis=(1, 1, 1), fuerza=1.2, rug=.4)
+    m.material('Brillo', (.1, .1, .1), emis=(1, 1, 1), fuerza=1.2, rug=.4)
     m.material('Gema', (.05, .16, .08), emis=(.10, .92, .30), fuerza=1.0, rug=.2); m.material('Luz', (.1, .14, .08), emis=(.52, 1.0, .40), fuerza=1.25, rug=.5); m.material('Sol', (.12, .09, .02), emis=(1.0, .70, .18), fuerza=1.35, rug=.6)
     m.material('Agua', (.20, .32, .40), emis=(.035, .24, .44), fuerza=.75, rug=.2, met=.31); m.material('Espuma', (.40, .42, .44), emis=(.50, .64, .70), fuerza=.55, rug=.6)
 
@@ -136,44 +135,13 @@ def nariz(m):
     m.gema(hn(-.028, -.010, .570), uni(V(-.25, .75, .62)), .0165, .005, V(1, 1, 1), 'Brillo', n=7, aplana=.5); m.gema(hn(.026, -.008, .570), uni(V(.25, .75, .62)), .0075, .003, V(1, 1, 1), 'Brillo', n=6, aplana=.6)
     m.tubo([hn(0, -.088, .570), hn(0, -.125, .556), hn(0, -.186, .540)], [.0085, .0080, .0070], U2, 'Piel', n=5)
 
-EJE_OJO = {}; ESTILO = 'ahora'; PARPADO = 62                                                                             # qué ojos lleva: 'ahora' o una de golden_retriever_ojos.OJOS
-def ojo(m, sg):
-    """Grande, oscuro y tibio, color avellana, con el borde negro. Casi no se le ve blanco: así es la raza."""
-    l = 'D' if sg > 0 else 'I'; p, _ = en_cara(m, sg*27, 8); n = uni(V(sg*.34, .03, 1)); R = .150; c = p + n*.014 - n*(R - .036); s = uni(np.cross(Y, n)); u = np.cross(n, s); EJE_OJO[l] = (c, n, s, u, R); an = GESTO.get('pupila', 17.0); mi = GESTO.get('mirada', (0, 0))
-    def tapa(ang, r, col, mat, off=(0, 0), ex=1.0, ey=1.0, n_=22, aros=(1, .66, .30), jit=.01, corte=None):
-        def q(f):
-            o = []
-            for k in range(n_):
-                a = 2*math.pi*(k + .5)/n_; x, y = math.cos(a)*ex*ang*f + off[0], math.sin(a)*ey*ang*f + off[1]
-                if corte: x, y = corte(x, y)
-                x, y = math.radians(x), math.radians(y); o.append(c + (n*math.cos(x)*math.cos(y) + s*math.sin(x)*math.cos(y) + u*math.sin(y))*r)
-            return np.array(o)
-        m.loft([q(f) for f in aros], col, mat, (False, True), jit, .0)
-    def forma(k): return lambda x, y: (x, max(-28*k*math.sqrt(max(0, 1 - (x/(37*k))**2))**.95 - x*sg*.05, min(y, 30*k*math.sqrt(max(0, 1 - (x/(37*k))**2))**.85 - x*sg*.07)))
-    m.pieza('Ojo' + l, c, 'Cabeza'); tapa(42, R + .004, U2, 'Pelo', aros=(1, .9), corte=forma(1.13)); tapa(37, R + .009, C0, 'Ojo', corte=forma(1.0))
-    m.pieza('Pupila' + l, c, 'Cabeza'); o = (-sg*1.5 + mi[0], .5 + mi[1]); tapa(31.5, R + .0110, U1, 'Pelo', o, corte=forma(.985)); tapa(29.5, R + .0125, V(1, 1, 1), 'Iris', o, corte=forma(.97)); tapa(26, R + .0145, V(1, 1, 1), 'IrisMedio', (o[0], o[1] - 3.0), ey=.88, corte=forma(.955)); tapa(17, R + .0165, V(1, 1, 1), 'IrisLuz', (o[0], o[1] - 9.5), ex=1.10, ey=.62, corte=forma(.93))
-    tapa(an, R + .0195, U2, 'Pelo', o, aros=(1, .6), n_=18); tapa(6.6, R + .0245, C0, 'Brillo', (o[0] + 8.5, o[1] + 11.0), n_=10, aros=(1, .5)); tapa(3.0, R + .0245, C0, 'Brillo', (o[0] - 8.5, o[1] - 7.5), n_=8, aros=(1, .5))
-    m.pieza('Parpado' + l, c, 'Cabeza'); rr = R + .021; filas = []
-    for e, k0 in ((34, 1.010), (37, 1.014), (43, 1.000), (52, .982), (64, .955), (78, .91), (93, .84), (108, .72), (124, .48)):
-        f = []
-        for x, k1 in ((-49, .84), (-44, .94), (-38, .99), (-30, 1), (-20, 1), (-10, 1), (0, 1), (10, 1), (20, 1), (30, 1), (38, .99), (44, .94), (49, .84)): xx = math.radians(x); y = math.radians(e - (.0082*x*x if e < 46 else .0040*x*x) - x*sg*(.08 if e < 50 else .03)); d = s*math.sin(xx) + (n*math.cos(y) + u*math.sin(y))*math.cos(xx); f.append((c + d*rr*k0*k1, d))
-        filas.append(f)
-    tela(m, filas, .009, lambda uu, v, cc, nor: U1 if uu < .14 else (D3 if uu < .28 else D2), jit=.04)
-    m.en('Cabeza'); q = []; q2 = []                                                                                     # el párpado de abajo
-    for x in np.linspace(-36, 36, 11): y = -29.0*math.sqrt(max(0, 1 - (x/43)**2)) - x*sg*.05; f = lambda xx, yy: s*math.sin(math.radians(xx))*math.cos(math.radians(yy)) + n*math.cos(math.radians(xx))*math.cos(math.radians(yy)) + u*math.sin(math.radians(yy)); d = f(x, y); q.append((c + d*(R + .006), d)); d = f(x*1.05, y*1.17 - 2.0); q2.append(c + d*(R + .002))
-    m.trazo(q[1:-1], .0125, .014, U1, 'Piel', lambda w: .16 + .90*math.sin(math.pi*w)); m.tubo(q2, [.007, .012, .015, .018, .020, .021, .020, .018, .015, .012, .007], lambda uu, k, cc, nn: mz(D2, C1, .55 + .3*nn[1]), 'Pelo', n=6)
-
-def cerrados(m, sg):
-    """Los ojos cerrados de contento: ^ ^"""
-    l = 'D' if sg > 0 else 'I'; c, n, s, u, R = EJE_OJO[l]; m.en('Cabeza')
-    for k in ('Ojo', 'Pupila', 'Parpado'): m.piezas[k + l]['caras'] = []
-    di = lambda x, y: s*math.sin(math.radians(x))*math.cos(math.radians(y)) + n*math.cos(math.radians(x))*math.cos(math.radians(y)) + u*math.sin(math.radians(y)); tela(m, [[(c + di(x, y)*(R + .012), di(x, y)) for x in np.linspace(-43, 43, 11)] for y in np.linspace(38, -34, 8)], .005, lambda uu, v, cc, nn: mz(D2, C1, min(1, max(0, uu*1.6 - .55))), jit=.04)
-    m.tubo([c + di(x, y - x*sg*.06)*(R + .023) for x, y in ((-37, -13), (-28, -1), (-15, 9), (0, 13), (15, 9), (28, -1), (37, -13))], [.009, .015, .0190, .0205, .0190, .015, .009], U2, 'Pelo', n=6, jit=0)
-
-def ceja(m, sg, el=31.5):
+EJE_OJO = {}; ESTILO = 'grande'; PARPADO = 62                                                                            # qué ojos lleva: uno de golden_retriever_ojos.ORDEN
+def ceja(m, sg, el):
     """Dos manojitos claros sobre los ojos: suben, bajan y se fruncen."""
-    l = 'D' if sg > 0 else 'I'; p, nn = en_cara(m, sg*24, el, ('Cabeza', 'Parpado' + l)); p = p + nn*.004; m.pieza('Ceja' + l, p, 'Cabeza'); a = uni(X*sg - nn*np.dot(X*sg, nn)); b = np.cross(nn, a)*sg; b = b if b[1] > 0 else -b; az = random.Random(15 + sg)
-    for i in range(6): t = (i - 2.2)/2.8; q = p + a*(t*.074) + b*(-.010 - .022*t*t) + nn*.004; m.mechon(q, uni(a*(.85 + .10*t) + b*(.42 - .30*t) + nn*.05), .098*az.uniform(.92, 1.08)*(1 - .16*abs(t)), .026, .020, mz(D2, C2, .5), mz(D1, C0, .6), arriba=nn, dobla=-nn*.34, quilla=.4, perfil=CORTO)
+    l = 'D' if sg > 0 else 'I'; p, nn = en_cara(m, sg*24, el, ('Cabeza', 'Parpado' + l)); p = p + nn*.004; m.pieza('Ceja' + l, p - nn*.15, 'Cabeza'); a = uni(X*sg - nn*np.dot(X*sg, nn)); b = np.cross(nn, a)*sg; b = b if b[1] > 0 else -b; az = random.Random(15 + sg)
+    for i in range(6):                                                                                                   # siguen la curva de la frente: al fruncirse, la punta de afuera no queda en el aire
+        t = (i - 2.2)/2.8; w = t*.074/.27; ni = uni(nn*math.cos(w) + a*math.sin(w)); ai = uni(a*math.cos(w) - nn*math.sin(w)); q = p + (ni - nn)*.27 + b*(-.010 - .022*t*t) + ni*.004
+        m.mechon(q, uni(ai*(.85 + .10*t) + b*(.42 - .30*t) + ni*(.05 - .16*max(0, t))), .098*az.uniform(.92, 1.08)*(1 - .16*abs(t)), .026, .020, mz(D2, C2, .5), mz(D1, C0, .6), arriba=ni, dobla=-ni*.40, quilla=.4, perfil=CORTO)
 
 def oreja(m, sg):
     """Corta para un perro de agua, colgante y pegada a la mejilla, un tono más oscura, con el fleco ondeado. La izquierda se le da vuelta cuando corre y no se da cuenta."""
@@ -443,12 +411,10 @@ def armar(m, traje=None):
     """El cuerpo y lo que lleva puesto. Sin traje queda solo él, con todo su pelo."""
     for d in (EJES_MANO, EJE_OJO): d.clear()
     cuerpo(m); cabeza(m)
-    global PARPADO; e = GESTO.get('estilo', ESTILO); PARPADO = 62
-    if e == 'ahora': f_ojo, f_cierra, el = ojo, cerrados, 31.5
-    else: import golden_retriever_ojos as O; f_ojo, f_cierra, el = (lambda m, s: O.ojo(m, s, e)), (lambda m, s: O.cerrados(m, s, e)), O.OJOS[e]['ceja']; PARPADO = O.baja(O.OJOS[e])
-    for f in (oreja, f_ojo, lambda m, s: ceja(m, s, el)):
+    global PARPADO; import golden_retriever_ojos as O; e = GESTO.get('estilo', ESTILO); PARPADO = O.baja(O.OJOS[e])
+    for f in (oreja, lambda m, s: O.ojo(m, s, e), lambda m, s: ceja(m, s, O.OJOS[e]['ceja'])):
         for s in (1, -1): f(m, s)
-    if GESTO.get('ojos') == 'feliz': [f_cierra(m, s) for s in (1, -1)]
+    if GESTO.get('ojos') == 'feliz': [O.cerrados(m, s, e) for s in (1, -1)]
     pelusa(m); [brazo(m, s) for s in (1, -1)]; [pierna(m, s) for s in (1, -1)]
     if traje is None: copete(m); pelaje_torso(m); pelaje_cadera(m); [(hombro_peludo(m, s), pelaje_brazo(m, s), pelaje_pierna(m, s), pelaje_pata(m, s)) for s in (1, -1)]
     else: import golden_retriever_ropa as R; R.vestir(m, traje)

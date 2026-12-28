@@ -10,6 +10,7 @@ T = dict(
  cara=([q(g=10)], C(.02, 1.66, 0, 4.6, 22, 2), w4), corona=([q(g=-20)], C(.0, 2.08, 0, 3.3, 22, 6), w4), baston=([q(g=24)], C(-.52, 1.86, .4, 3.1, 20, 2), w4), bolsa=([q(g=-26)], C(.05, .70, .30, 2.9, 20, 8), w4),
  capa=([q(g=186)], C(-.02, 1.04, 0, 4.3, 20, 8), w4), calabaza=([q(g=44)], C(-.02, .72, .30, 2.6, 20, 6), w4), patas=([q('solo', -14)], C(.20, -.03, .2, 2.4, 20, 28), w4), cola=([q('solo', 172)], C(-.34, .74, -.3, 4.6, 20, 8), w4),
  f_calma=([q(g=6)], C(.0, 1.72, 0, 4.7, 22, 0), w5), f_contento=([q('contento', -6)], C(.0, 1.68, 0, 4.7, 22, 0), w5), f_curioso=([q('curioso', 6)], C(.0, 1.72, 0, 4.7, 22, 0), w5), f_preocupado=([q('preocupado', 8)], C(.0, 1.70, 0, 4.7, 22, 0), w5), f_decidido=([q('decidido', 12)], C(.0, 1.70, 0, 4.7, 22, 0), w5),
+ **{'e_' + e: ([q(f'o_{e}_quieto', 8)], C(.0, 1.745, 0, 4.2, 15.5, 1), w5) for e in ('grande', 'chiquito', 'ovalado', 'sol', 'clasico')},
  secreto=([q('secreto', -8, x=(.90, 0, .15))], C(-.42, .80, 0, 7.2, 18.5, 4), ANCHA),
  solo=([q('solo', 12)], C(.0, .96, 0, 7.4, 26, 3), w3), solo_e=([q('solo', 200)], C(-.02, .95, 0, 7.4, 26, 8), w3), juega=([q('juega', 34)], C(.04, .74, .1, 7.0, 24, 5), w3),
  hoy=([q('hoy', 14, x=(-1.10, 0, 0), tono=.80, esc=1.40), q(g=-6, x=(1.05, 0, 0))], C(-.02, 1.16, 0, 8.4, 20.5, 2), ANCHA),
@@ -31,7 +32,7 @@ def toma(modelos, cam, W, H, ss=2, abre=2.0, radio=3.4, pelusas=150, puntos=(), 
     if modelos[0]['m'] == 'sana': P += [(V(.85, 1.62, .7), '7dff8a', 1.0, 1.6, True), (V(0, .10, .8), '7dff8a', .9, 1.9, False)]
     return F.foto(c, cam, W, H, l or K.luces(), ss=ss, fondo=K.cielo(), abre=abre, centro=(0, 1.2, 0), radio=radio, niebla=K.NIEBLA, glow=.55, satura=1.08, contraste=1.06, puntos=P, **k)
 def saca(a):
-    n, e = a; mo, cam, (W, H) = T[n]; im = toma(mo, cam, round(W*e), round(H*e), pelusas=0 if n[:2] in ('g_', 'r_') or (W, H) == w4 else 60 if n[:2] == 'f_' else 150, radio=3.4 if n[:2] != 'z_' else 4.2); im.save(F.TMP + f'/S/{n}.png'); return n
+    n, e = a; mo, cam, (W, H) = T[n]; im = toma(mo, cam, round(W*e), round(H*e), pelusas=0 if n[:2] in ('g_', 'r_') or (W, H) == w4 else 60 if n[:2] in ('f_', 'e_') else 150, radio=3.4 if n[:2] != 'z_' else 4.2); im.save(F.TMP + f'/S/{n}.png'); return n
 if __name__ == '__main__':
     e = float(sys.argv[1]); N = sys.argv[2:] or list(T); [K.fondo(p) for p in (True, False)]
     with ProcessPoolExecutor(3) as ex: [None for _ in ex.map(saca, [(n, e) for n in N])]

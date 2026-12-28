@@ -6,7 +6,7 @@ El sanador de los perros. Estado al 28-dic-2026: **primer boceto (paso 1), esper
 
 Todo lo que se pierde, él lo trae de vuelta: un botón, una flecha o un amigo caído. Empezó con un palo: lo trajo corriendo y nadie se lo recibió. Lo cuidó tanto que le salieron hojas, y hoy es su bastón (tiene marcadas las mordidas). **Su secreto:** todavía espera que alguien se lo tire de nuevo.
 
-Lo que lo hace él: una peca en la lengua, el remolino que no se deja peinar, membrana entre los dedos (los de verdad la tienen), ojos avellana casi sin blanco, y una bolsa con cosas ajenas a las que les busca el dueño.
+Lo que lo hace él: una peca en la lengua, el remolino que no se deja peinar, membrana entre los dedos (los de verdad la tienen), ojos de botón, y una bolsa con cosas ajenas a las que les busca el dueño.
 
 ## Sus tres clases
 
@@ -29,11 +29,26 @@ Lo que lo hace él: una peca en la lengua, el remolino que no se deja peinar, me
 - Cejas chicas, casi del color del pelo. Claras y grandes se leían como una vincha.
 - El parche crema de la entrepierna parecía pañal: la cadera va dorada.
 
-## Los ojos: en revisión
+## Los ojos: cinco de botón, para todos los perros
 
-Del primer boceto dijo: «Los ojos no me gustan». Eran enormes, redondos, con borde negro grueso y anillos concéntricos: cara de susto. Se le mostraron cinco opciones en una lámina (`golden_retriever_ojos.py`): almendra, cachorro, miel, botón y risueño. Eligió la familia de botón: «Los ojos de botón son los ojos más bonitos que hay». Van cinco variantes (`BOTON`): grande (la recomendada), chiquito, ovalado, brillo de sol y tranquilo. Falta que elija una.
+Los primeros, enormes, con borde grueso y anillos, no le gustaron (cara de susto). De las opciones eligió los de botón: «los ojos más bonitos que hay». Quedan cinco para que cada jugador elija al personalizar, y son los de todos los perros. Están en `golden_retriever_ojos.py`, en `OJOS`, con el orden en `ORDEN`:
 
-Aprendido: el párpado tiene que bajar según cuánto abre el ojo (`baja`), o en un ojo chico «decidido» lo cierra entero. Risueño distingue poco las emociones. Revisar los ojos siempre con las cinco caras y de lejos. Un ojo todo negro no tiene iris que muestre el enojo: lo llevan el párpado (.44), la ceja más baja (-.17) e inclinada (30°) y la cabeza agachada (`marca` en las posturas). En un ojo alto, el párpado va sin angostarse hacia arriba, o lo negro asoma por encima al bajar.
+| id | nombre | cómo es |
+|---|---|---|
+| `grande` | Grande | más grande y con tres brillos; el que trae puesto (lo elegimos nosotros, wAr puede cambiarlo) |
+| `chiquito` | Chiquito | chico, separado y con un solo brillo |
+| `ovalado` | Ovalado | alto y angosto, con el brillo alargado |
+| `sol` | Brillo de sol | el brillo es un solcito, con un reflejo café muy oscuro abajo |
+| `clasico` | Botón clásico | el primero que vio |
+
+Piezas: `Ojo` es el globo negro y no se mueve; `Pupila` lleva los brillos y el reflejo, que se corren al mirar; `Parpado` y `Ceja`. Para otro perro, cambiar `az`, `el` y `sale` según su cráneo.
+
+Aprendido:
+
+- Un ojo todo negro no tiene iris que muestre la emoción: la llevan el párpado, la ceja y la cabeza. Enojado: párpado .44, ceño 26, ceja -.15 y la cabeza 8° abajo.
+- El párpado baja según cuánto abre el ojo (`baja`), y su tela sigue pegada al globo hasta arriba (`funda`, `angosta`): si se hunde o se angosta pronto, lo negro asoma por encima al bajar.
+- La ceja gira alrededor de un punto metido .15 en la frente. Con el eje en la superficie no baja, solo se inclina, y la punta de afuera queda en el aire al verlo de lado.
+- Revisar siempre con las cinco caras, de lejos y a 40° de costado.
 
 ## Medidas
 
