@@ -61,7 +61,12 @@ Cada raza trae sus modelos de ojos: los del Maine Coon no le salen a nadie más.
 - `en` dice qué malla se cambia por cuál: la cicatriz cruza el párpado, y cada modelo trae la suya pegada al que le toca.
 - **La vara es la talla de los de siempre:** facetas, párpado con volumen, línea gruesa y la cuenca en sombra (`ojos_tallados.py`). Los lisos y con brillo de vidrio los rechazó: «me aparece en dibujo». Los grandes y salidos también: «parecen ojos de sapo». Mirar siempre el perfil y los tres cuartos.
 - Mostrarlos de a uno, al lado de los de siempre y con la misma luz (`ojos_boceto/lamina_uno.py`), y revisarlos tristes, enojados, dormidos y pestañeando: la pupila abombada se asoma por el párpado si no se levanta.
-- Para otra raza: su fila en `RAZAS`. Los perros van con los de botón que eligió wAr (`golden_retriever.py`: A grande, B chiquito, C ovalado, D brillo de sol y el original), cuando el primero pase al modelo con esqueleto.
+- Para otra raza de gato: su fila en `RAZAS`.
+- **Perros** (28-dic-2026): diez para elegir, sin cambiar el orden de `ORDEN` en `ojos_perro.py`, que es el número que se guarda. Primero los cinco de botón que eligió wAr (`golden_retriever_ojos.py`: grande, clásico, chiquito, ovalado y brillo de sol) y después cinco tallados, hermanos de los de gato: Cachorro, Luna, Eclipse, Gota y Canica.
+  - Lo que los hace de perro: la punta de afuera cae, la pupila es redonda y de fábrica son color miel, que va primero en su lista de colores.
+  - Traen su propio párpado. Tiene que seguir por encima de la pupila casi hasta la frente: si se hunde antes, al dormir el ojo asoma por arriba.
+  - `ojos_boceto/en_golden.py` se los pone al Golden y `ojos_boceto/lamina_perros.py` hace la lámina. Necesitan la rama `golden-retriever`.
+  - `ojos_al_juego.py` ya los sabe pasar (`perro=True`). Se probó en Godot sobre el esqueleto del Maine Coon. Falta la fila del primer perro cuando tenga su `modelo.glb`, y pasar los de botón.
 
 ## La pantalla
 

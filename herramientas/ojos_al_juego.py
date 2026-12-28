@@ -9,13 +9,15 @@ Por cada raza, en arte3d/vivos/<raza>/:
   datos.json  tonos.mirada: la lista para elegir, {n nombre, v mallas, en qué malla se cambia por cuál y lo que el juego hace distinto con ellos}; a la raza que no tenía colores de ojos se los agrega.
 El servidor guarda el número: los modelos nuevos van al final de la lista de su raza y ninguno cambia de lugar.
 
-Para una raza nueva: su fila en RAZAS con la lista de ids. Cada id sale de TALLADOS, en ojos_tallados.py (la calidad que pidió wAr). Los perros van con los de botón. Solo numpy."""
+Para una raza nueva: su fila en RAZAS con la lista de ids. Cada id sale de TALLADOS, en ojos_tallados.py (la calidad que pidió wAr).
+Para el primer perro, cuando tenga su modelo.glb: 'perro_golden_retriever': dict(R=.126, lista=PERROS, perro=True, pelo=(sus colores)). Salen de ojos_perro.py, que trae el orden completo (ORDEN): los cinco de botón primero
+y estos después. A los de botón hay que hacerles aquí su camino, desde golden_retriever_ojos.py; el que traiga puesto el cuerpo queda como «siempre» y es el 0 de esa lista. Solo numpy."""
 import json, os, struct, sys
 import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, 'ojos_boceto')]
 from vivo_glb import Vivo, VIVOS, cicatriz
-import ojos_tallados as T
-GATOS = ('cachorro', 'gota', 'luna', 'eclipse', 'canica')
+import ojos_tallados as T, ojos_perro as OP
+GATOS = ('cachorro', 'gota', 'luna', 'eclipse', 'canica'); PERROS = tuple(OP.PERROS)
 RAZAS = {'gato_maine_coon': dict(R=.152, lista=GATOS), 'gato_maine_coon_hembra': dict(R=.160, lista=GATOS, pestanas=True)}
 COLORES_DE = 'gato_maine_coon'                                  # de dónde copia los colores de ojos la raza que no trae los suyos
 IRIS = {'D': 3, 'I': 4}
@@ -45,31 +47,31 @@ def de_siempre(v, k, R):
 
 def de_modelo(v, nombre, k, q):
     """Un modelo de ojos para una distancia: sus caras, y de los de siempre el párpado (corrido a su arco), el de abajo y los de contento, un poco más afuera para que tapen la pupila."""
-    m = Malla(); cu = f'cuerpo_{min(k, 1)}'; P, C, J, W, I = v.malla(cu); suyo = v.del_ojo(cu); jo = J[np.arange(len(P)), W.argmax(1)][I[:, 0]]; R, e, ella = q['R'], v.datos['escala'], q.get('pestanas', False)
+    m = Malla(); cu = f'cuerpo_{min(k, 1)}'; P, C, J, W, I = v.malla(cu); suyo = v.del_ojo(cu); jo = J[np.arange(len(P)), W.argmax(1)][I[:, 0]]; R, e, ella = q['R'], v.datos['escala'], q.get('pestanas', False); perro = q.get('perro', False)
     for l, sg in (('D', 1), ('I', -1)):
         c, n, la, ar = v.ojo(l)
-        if k == 2: lejos(m, v, nombre, l, sg, c, n, la, ar, R, e, ella); continue
-        for f in T.ojo(nombre, sg, c, n, la, ar, R, e, ella=ella):
+        if k == 2: lejos(m, v, nombre, l, sg, c, n, la, ar, R, e, ella, perro); continue
+        for f in OP.ojo(nombre, sg, c, n, la, ar, R, e, pelo=q.get('pelo', OP.PELO)) if perro else T.ojo(nombre, sg, c, n, la, ar, R, e, ella=ella):
             X = f['P']; K_ = len(X); no = np.cross(X[1] - X[0], X[2] - X[0]) + (np.cross(X[2] - X[0], X[3] - X[0]) if K_ > 3 else 0); no = no/max(1e-12, np.linalg.norm(no)); s_ = 1 if no @ f['n'] >= 0 else -1; m.pon(X[::s_], [no*s_]*K_, [(*f['col'], f['a'])]*K_, v.hueso[f['h'] if f['h'] == 'Cabeza' else f['h'] + l], [uv2(IRIS[l] if f['cl'] == 3 else 0, f['t'], f['som'])]*K_)
-        for h, mueve in (('Parpado', lambda X: T.corre_parpado(X, nombre, sg, c, n, la, ar, ella)), ('ParpadoB', None), ('Feliz', lambda X: c + (X - c)*1.12)): m.copia(v, cu, suyo & (jo == v.hueso[h + l]), mueve=mueve)
+        for h, mueve in (('Parpado', lambda X: T.corre_parpado(X, nombre, sg, c, n, la, ar, ella)), ('ParpadoB', None), ('Feliz', lambda X: c + (X - c)*1.12))[perro:]: m.copia(v, cu, suyo & (jo == v.hueso[h + l]), mueve=mueve)
     return m
 
-def lejos(m, v, nombre, l, sg, c, n, la, ar, R, e, ella):
+def lejos(m, v, nombre, l, sg, c, n, la, ar, R, e, ella, perro=False):
     """De lejos el ojo son unos pocos triángulos: el contorno oscuro, el color y el brillo. Va fijo en la cabeza."""
     d = lambda x, y: n*np.cos(np.radians(x))*np.cos(np.radians(y)) + la*np.sin(np.radians(x))*np.cos(np.radians(y)) + ar*np.sin(np.radians(y)); h = v.hueso['Cabeza']; ne, bl = (.055, .036, .042), (1.0, 1, 1)
     def mancha(C_, r, col, a=1.0, cl=0, t=0.0, som=1.0):
         C_ = np.array(C_, float); ce = C_.mean(0); B = [c + d(*p)*R*e*r for p in C_]; M = c + d(*ce)*R*e*(r + .03); K_ = len(B); so = np.broadcast_to(np.asarray(som, float), K_ + 1); tt = np.broadcast_to(np.asarray(t, float), K_ + 1)
-        co = [(*(T.interpola(T.AMBAR, a_)*b_ if cl else col), a) for a_, b_ in zip(tt, so)]; U = [uv2(cl, a_, b_) for a_, b_ in zip(tt, so)]
+        co = [(*(T.interpola(OP.MIEL if perro else T.AMBAR, a_)*b_ if cl else col), a) for a_, b_ in zip(tt, so)]; U = [uv2(cl, a_, b_) for a_, b_ in zip(tt, so)]
         for i in range(K_):
             j = (i + 1) % K_; X = [B[i], B[j], M]; k = [i, j, K_]; q = np.cross(X[1] - X[0], X[2] - X[0]) @ n
             if q < 0: X, k = X[::-1], k[::-1]
             m.pon(X, [n]*3, [co[z] for z in k], h, [U[z] for z in k])
-    I_ = IRIS[l]; q = T.TALLADOS[nombre]['ella' if ella else 'el']; g = T.Talla(1, c/e, n, la*sg, ar, R, ella, q); T.TALLADOS[nombre]['hace'](g); F = g.C[::max(1, round(len(g.C)/8))]*(sg, 1); ce = F.mean(0); a_, (x0, y0) = q['achica'], g.cen
+    I_ = IRIS[l]; q = OP.PERROS[nombre] if perro else T.TALLADOS[nombre]['ella' if ella else 'el']; g = T.Talla(1, c/e, n, la*sg, ar, R, ella, q); (q if perro else T.TALLADOS[nombre])['hace'](g); F = g.C[::max(1, round(len(g.C)/8))]*(sg, 1); ce = F.mean(0); a_, (x0, y0) = q['achica'], g.cen
     g_ = lambda f: ce + (F - ce)*f; me = lambda r: 1 + (r - 1)*.5 - (1 - q['mete'])*.6; ov = lambda x, y, a, b, N=8: [((x0 + x*a_)*sg + np.cos(z)*a*a_, y0 + (y + np.sin(z)*b)*a_) for z in np.arange(N)*2*np.pi/N + np.pi/N]      # x hacia la oreja; con *sg, del mismo lado en los dos
     mancha(g_(1.12), me(.98), ne); color = lambda C_, r, t=.4, s=1.0: mancha(C_, me(r), ne, .4, I_, t, s); luz = lambda *z: mancha(ov(*z), me(1.18), bl, .5)
     if nombre == 'luna': color(ov(0, -15, 20, 7), 1.04, .15); luz(8*sg, 4.5, 6.5, 9.5, 6)
     elif nombre == 'gota': color(ov(0, -19.5, 17, 5.5), 1.04, .35); luz(5.5*sg, 4.5, 7, 9, 6)
-    elif nombre == 'canica': color(g_(.96), 1.03, .25); mancha(ov(0, 0, 6.5, 22, 6), me(1.08), ne); luz(11*sg, 11, 7, 6, 6)
+    elif nombre == 'canica': color(g_(.96), 1.03, .25); mancha(ov(0, 0, *((11.5, 11.5, 8) if perro else (6.5, 22, 6))), me(1.08), ne); luz(11*sg, 11, 7, 6, 6)
     else: color(g_(.94 if nombre == 'cachorro' else .97), 1.03, .45 if nombre == 'cachorro' else .3); mancha(ov(-1, 0, 21, 22) if nombre == 'cachorro' else ov(0, 0, 20.5, 20), me(1.08), ne); luz(7.5*sg, 10, 7.5, 8.5, 6)
 
 def su_cicatriz(v, nombre, m, ella):
@@ -100,14 +102,14 @@ def quita_del_cuerpo(v, suyos):
         p = next(m for m in v.j['meshes'] if m['name'] == f'cuerpo_{k}')['primitives'][0]; a = v.j['accessors'][p['indices']]; w = v.j['bufferViews'][a['bufferView']]; I = v.malla(f'cuerpo_{k}')[4]; T = {5125: np.uint32, 5123: np.uint16}[a['componentType']]; o = w.get('byteOffset', 0) + a.get('byteOffset', 0); n = np.concatenate([I[~suyo], I[suyo]]).astype(T).tobytes(); B[o:o + len(n)] = n; a['count'] = int((~suyo).sum()*3); a['extras'] = {'con_ojos': int(len(I)*3)}
     t = json.dumps(v.j, separators=(',', ':')).encode(); t += b' '*(-len(t) % 4); open(os.path.join(VIVOS, v.raza, 'modelo.glb'), 'wb').write(struct.pack('<III', 0x46546c67, 2, 28 + len(t) + len(B)) + struct.pack('<II', len(t), 0x4e4f534a) + t + struct.pack('<II', len(B), 0x004e4942) + bytes(B))
 
-def para_elegir(lista, ella, cicatriz_):
+def para_elegir(lista, ella, cicatriz_, perro=False):
     """tonos.mirada: el orden es el número que guarda el servidor."""
     o = [dict(n='Los de siempre', v=['ojos_siempre'])]
-    for q in lista: d = T.TALLADOS[q]; o.append(dict(n=d['n'], v=['ojos_' + q], **{k: d[k] for k in ('cierra', 'mira', 'abulta', 'tope')}, baja=list(d['ella' if ella else 'el']['baja']), **({'en': {'var_cicatriz': 'cicatriz_' + q}} if cicatriz_ else {})))
+    for q in lista: d = OP.PERROS[q] if perro else T.TALLADOS[q]; o.append(dict(n=d['n'], v=['ojos_' + q], **{k: d[k] for k in ('cierra', 'mira', 'abulta', 'tope')}, baja=list((d if perro else d['ella' if ella else 'el'])['baja']), **({'en': {'var_cicatriz': 'cicatriz_' + q}} if cicatriz_ else {})))
     return o
 
 def pasa(raza):
     q = RAZAS[raza]; v = Vivo(raza); S = [de_siempre(v, k, q['R']) for k in range(3)]; mallas = [(f'ojos_siempre_{k}', S[k][0]) for k in range(3)] + [(f'ojos_{n}_{k}', de_modelo(v, n, k, q)) for n in q['lista'] for k in range(3)]; ella = q.get('pestanas', False); C = [(f'cicatriz_{n}_0', su_cicatriz(v, n, dict(mallas)[f'ojos_{n}_0'], ella)) for n in q['lista']]; C = [x for x in C if x[1]]; mallas += C; escribe(v, mallas, os.path.join(VIVOS, raza, 'ojos.glb')); quita_del_cuerpo(v, [x[1] for x in S]); f = os.path.join(VIVOS, raza, 'datos.json'); D = json.load(open(f)); Q = D.setdefault('tonos', {})
-    if 'ojo' not in Q: Q['ojo'] = json.load(open(os.path.join(VIVOS, COLORES_DE, 'datos.json')))['tonos']['ojo']
-    Q['mirada'] = para_elegir(q['lista'], ella, bool(C)); json.dump(D, open(f, 'w'), ensure_ascii=False, separators=(',', ':')); print(raza, {n: len(m.I) for n, m in mallas}, '%d KB' % (os.path.getsize(os.path.join(VIVOS, raza, 'ojos.glb'))//1024))
+    if 'ojo' not in Q: Q['ojo'] = json.load(open(os.path.join(VIVOS, COLORES_DE, 'datos.json')))['tonos']['ojo']; Q['ojo'] = ([dict(n='Miel', c=[list(z) for z in OP.MIEL]*2, muestra=[list(OP.MIEL[1])]*2)] if q.get('perro') else []) + Q['ojo']      # el de fábrica va primero
+    Q['mirada'] = para_elegir(q['lista'], ella, bool(C), q.get('perro', False)); json.dump(D, open(f, 'w'), ensure_ascii=False, separators=(',', ':')); print(raza, {n: len(m.I) for n, m in mallas}, '%d KB' % (os.path.getsize(os.path.join(VIVOS, raza, 'ojos.glb'))//1024))
 if __name__ == '__main__': [pasa(r) for r in RAZAS]

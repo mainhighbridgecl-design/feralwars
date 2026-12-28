@@ -87,6 +87,11 @@ def brillo(g, P, cen, hueso='Pupila', sale=.0030, espejo=True):
     g.m.en(hueso); q = lambda p, k=0: g.q(p[0]*(g.sg if espejo else 1), p[1], altura(g, p[0]*(g.sg if espejo else 1), p[1]) + sale + k); M = q(cen, .0012); E = [q(p) for p in P]
     for k in range(len(E)): T = np.array([E[k], E[(k + 1) % len(E)], M]); no = np.cross(T[1] - T[0], T[2] - T[0]); g.m.cara(T if no @ g.n > 0 else T[::-1], g.n, V(1, 1, 1), 'Brillo')
 def negro(g, no, k=1.0): return 'Pelo', mz(U2, U1, max(0, min(1, .30 + 1.5*(no @ g.u))))*g.m.az.uniform(.85, 1.15)*k
+def lunita(g, x, y, r, gira, hueso='Pupila', muerde=.50, n=9):
+    """Un brillo en forma de luna: dos arcos que se juntan en las puntas."""
+    A = np.radians(np.linspace(-122, 122, n)); f = np.array([(math.cos(q), math.sin(q)) for q in A])*r; p = f*(1, 1); p[:, 0] = f[0, 0] + (f[:, 0] - f[0, 0])*(1 - muerde); t0 = math.radians(gira); R = np.array([[math.cos(t0), -math.sin(t0)], [math.sin(t0), math.cos(t0)]]); f, p = (q @ R.T + (x, y) for q in (f, p)); g.m.en(hueso)
+    for k in range(n - 1):
+        T = np.array([g.q(z[0]*g.sg, z[1], altura(g, z[0]*g.sg, z[1]) + .0052 + (.0014 if e and 0 < i_ < n - 1 else 0)) for z, e, i_ in ((f[k], 0, k), (f[k + 1], 0, k + 1), (p[k + 1], 1, k + 1), (p[k], 1, k))]); no = np.cross(T[2] - T[0], T[3] - T[1]); g.m.cara(T if no @ g.n > 0 else T[::-1], g.n, V(1, 1, 1), 'Brillo')
 def deg(a, b): return abs((a - b + 180) % 360 - 180)
 
 def cachorro(g):
@@ -106,35 +111,35 @@ def luna(g):
         if i == 2 and b < 48: return 'I6', V(1, 1, 1)*(.72 - .36*b/48)*az.uniform(.92, 1.06)
         return negro(g, no)
     bola(g, C, cen, ((1.0, .0075), (.86, .0165), (.70, .0225), (.44, .0285), (.18, .0310)), pinta)
-    # la lunita: dos arcos que se juntan en las puntas
-    def lunita(x, y, r, gira, hueso, muerde=.50, n=9):
-        A = np.radians(np.linspace(-122, 122, n)); f = np.array([(math.cos(q), math.sin(q)) for q in A])*r; p = f*(1, 1); p[:, 0] = f[0, 0] + (f[:, 0] - f[0, 0])*(1 - muerde); t0 = math.radians(gira); R = np.array([[math.cos(t0), -math.sin(t0)], [math.sin(t0), math.cos(t0)]]); f, p = (q @ R.T + (x, y) for q in (f, p)); g.m.en(hueso)
-        for k in range(n - 1):
-            T = np.array([g.q(z[0]*g.sg, z[1], altura(g, z[0]*g.sg, z[1]) + .0052 + (.0014 if e and 0 < i_ < n - 1 else 0)) for z, e, i_ in ((f[k], 0, k), (f[k + 1], 0, k + 1), (p[k + 1], 1, k + 1), (p[k], 1, k))]); no = np.cross(T[2] - T[0], T[3] - T[1]); g.m.cara(T if no @ g.n > 0 else T[::-1], g.n, V(1, 1, 1), 'Brillo')
-    lunita(5.5*a, 3.0*a + y0, 12.0*a, 30, 'Pupila')
+    lunita(g, 5.5*a, 3.0*a + y0, 12.0*a, 30)
     es = lambda x, y, r: ([(x + math.cos(q)*r*(1 if i % 2 == 0 else .38), y + math.sin(q)*r*(1 if i % 2 == 0 else .38)) for i, q in enumerate(np.linspace(math.pi/2, 2.5*math.pi, 9)[:-1])], (x, y))
     brillo(g, *es(-12.5*a, -1.5*a + y0, 5.0*a)); [brillo(g, *es(x*a, y*a + y0, r*a), hueso='PupilaG', sale=.0042) for x, y, r in ((-18.0, 9.5, 3.6), (17.0, -6.0, 4.6), (-3.5, -8.5, 3.4))]
 
-def eclipse(g):
-    """Eclipse: un ojo redondo con la pupila enorme justo al medio, y alrededor el anillo encendido, con sus puntas de luz."""
-    n = 16; C, cen, a, y0 = puesto(g, [(math.cos(q)*31, math.sin(q)*29.5) for q in (2*math.pi*(k + .5)/n for k in range(n))], (0, 0)); m, az = g.m, g.m.az
-    cuenca(g, C, cen, lambda p: 4.4); g.capas(C, ((1.02, .0085), (.60, .0085)), V(1, 1, 1), 'I9', .05, cen)
+def corona(g, C, cen, a, y0, rx, ry, n):
+    """Lo de adentro de Eclipse: el anillo encendido con sus puntas, la pupila al medio y dos brillos."""
+    m, az = g.m, g.m.az; cuenca(g, C, cen, lambda p: 4.4); g.capas(C, ((1.02, .0085), (.60, .0085)), V(1, 1, 1), 'I9', .05, cen)
     # el anillo: gajos encendidos con un canto hacia la pupila, y las puntas de la corona, más claras
-    g.m.en('Cabeza'); e = lambda k, f, r: g.q(*(cen + (np.array((math.cos(2*math.pi*k/n)*31, math.sin(2*math.pi*k/n)*29.5))*a*f)), r)
+    g.m.en('Cabeza'); e = lambda k, f, r: g.q(*(cen + (np.array((math.cos(2*math.pi*k/n)*rx, math.sin(2*math.pi*k/n)*ry))*a*f)), r)
     def cara(P, mat, s): P = np.array(P); no = np.cross(P[1] - P[0], P[2] - P[0]); no = no if no @ g.n > 0 else -no; P = P if np.cross(P[1] - P[0], P[2] - P[0]) @ g.n > 0 else P[::-1]; m.cara(P, no/np.linalg.norm(no), V(1, 1, 1)*s, mat)
     for k in range(n):
         s = az.uniform(.94, 1.06)*(1.0 - .16*max(0, math.sin(2*math.pi*k/n))); cara((e(k - .5, .93, .0105), e(k + .5, .93, .0105), e(k + .5, .70, .0125), e(k - .5, .70, .0125)), 'I5', s)
         largo = .94 if k % 2 == 0 else .855; cara((e(k - .46, .67, .0138), e(k, largo, .0122), e(k, .67, .0146)), 'I1', s*1.02); cara((e(k, .67, .0146), e(k, largo, .0122), e(k + .46, .67, .0138)), 'I0', s*1.08)
     g.m.en('Pupila'); cuenta(g, 21.8*a, 21.0*a, 0, y0, .0010, 14, 0); g.m.en('PupilaG'); cuenta(g, 25.0*a, 24.2*a, 0, y0, .0020, 14, 0)
     brillos(g, ((8.6*a, 9.6*a + y0, 6.4*a, 6.4*a, 8, 0, .0342), (-9.0*a, -9.6*a + y0, 2.9*a, 2.9*a, 6, 0, .0335)))
+def eclipse(g):
+    """Eclipse: un ojo redondo con la pupila enorme justo al medio, y alrededor el anillo encendido, con sus puntas de luz."""
+    n = 16; C, cen, a, y0 = puesto(g, [(math.cos(q)*31, math.sin(q)*29.5) for q in (2*math.pi*(k + .5)/n for k in range(n))], (0, 0)); corona(g, C, cen, a, y0, 31, 29.5, n)
 
-def canica(g):
-    """Canica: una bolita de vidrio tallado, todo color, con las vetas que giran y la raya fina de gato."""
-    n = 14; C, cen, a, y0 = puesto(g, [(math.cos(q)*33.5, math.sin(q)*(28 if math.sin(q) > 0 else 27)) for q in (2*math.pi*(k + .5)/n for k in range(n))], (0, 0)); m, az = g.m, g.m.az
-    cuenca(g, C, cen, lambda p: 4.2 + 2.6*max(0, (p[0] - 24)/10)*(p[1] > 0)); g.m.en('Cabeza')
+def vetas(g, C, cen, borde):
+    """La bolita de vidrio: todo color, con las vetas que giran hacia el centro."""
+    az = g.m.az; cuenca(g, C, cen, borde); g.m.en('Cabeza')
     def pinta(i, k, ang, no):
         alto = math.sin(math.radians(ang)); veta = k % 2; t = [9, 6, 3, 2, 1][i] - (2 if veta else 0) + (1.5 if alto > .3 else -2.0 if alto < -.3 else 0); s = (1.0 - .34*max(0, alto)*(1 - .14*i) + .12*max(0, -alto))*(1.06 if veta else .93)*az.uniform(.96, 1.05); return f'I{int(max(0, min(10, round(t))))}', V(1, 1, 1)*s
     bola(g, C, cen, ((1.0, .0075), (.84, .0165), (.62, .0225), (.38, .0265), (.16, .0285)), pinta, giro=.38)
+def canica(g):
+    """Canica: una bolita de vidrio tallado, todo color, con las vetas que giran y la raya fina de gato."""
+    n = 14; C, cen, a, y0 = puesto(g, [(math.cos(q)*33.5, math.sin(q)*(28 if math.sin(q) > 0 else 27)) for q in (2*math.pi*(k + .5)/n for k in range(n))], (0, 0)); m, az = g.m, g.m.az
+    vetas(g, C, cen, lambda p: 4.2 + 2.6*max(0, (p[0] - 24)/10)*(p[1] > 0))
     def raya(x0, y0_, an, al, sube, p=1.5, N=6, ancho=(-1, 0, 1)):
         S = np.linspace(-1, 1, N + 1); w = lambda t: an*max(0, 1 - abs(t)**p); L = [[(x0 + s*w(t), y0_ + al*t) for s in ancho] for t in S]; Q = [[g.q(x, y, altura(g, x, y) + sube + .0008 + .0024*(1 - abs(ancho[i])**2)) for i, (x, y) in enumerate(f)] for f in L]
         for A, B in zip(Q[:-1], Q[1:]):
@@ -172,7 +177,10 @@ def interpola(tonos, t):
     a, b, c = (np.array(q, float) for q in tonos); return a + (b - a)*t*2 if t < .5 else b + (c - b)*(t*2 - 1)
 def ojo(nombre, sg, c, n, s, u, R, e, tonos=(LUZ_, MEDIO, BORDE), ella=False):
     """Las caras, como quedan en el juego: h hueso, P puntos (con la escala), col y alfa, cl de qué son (0 fijo, 1 pelo, 3 iris), t y som."""
-    q = TALLADOS[nombre]; de = q['ella' if ella else 'el']; g = Talla(sg, np.asarray(c)/e, n, s, u, R, ella, de); q['hace'](g); me = lambda P: (g.c + (P - g.c)*de['mete'])*e; T = [np.array(q, float) for q in tonos]; pelo = float(srgb(.56)); o = []
+    q = TALLADOS[nombre]; de = q['ella' if ella else 'el']; g = Talla(sg, np.asarray(c)/e, n, s, u, R, ella, de); q['hace'](g); return como_quedan(g, e, tonos)
+def como_quedan(g, e, tonos):
+    """De la talla a las caras del juego."""
+    me = lambda P: (g.c + (P - g.c)*g.de['mete'])*e; T = [np.array(q, float) for q in tonos]; pelo = float(srgb(.56)); o = []
     for h in g.m.orden:
         for P, no, col, mat in g.m.piezas[h]['caras']:
             if mat in IRIS: t, som, a = IRIS[mat]; som = som*float(np.mean(col)); b = T[0] + (T[1] - T[0])*t*2 if t < .5 else T[1] + (T[2] - T[1])*(t*2 - 1); o.append(dict(h=h, P=me(P), n=no, col=np.clip(b*som, 0, 1), a=a, cl=3, t=t, som=som))
