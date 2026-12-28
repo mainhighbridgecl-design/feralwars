@@ -36,10 +36,12 @@ Los primeros, enormes, con borde grueso y anillos, no le gustaron (cara de susto
 | id | nombre | cómo es |
 |---|---|---|
 | `grande` | Grande | más grande y con tres brillos; el que trae puesto (lo elegimos nosotros, wAr puede cambiarlo) |
+| `clasico` | Botón clásico | el primero que vio |
 | `chiquito` | Chiquito | chico, separado y con un solo brillo |
 | `ovalado` | Ovalado | alto y angosto, con el brillo alargado |
 | `sol` | Brillo de sol | el brillo es un solcito, con un reflejo café muy oscuro abajo |
-| `clasico` | Botón clásico | el primero que vio |
+
+El orden de la tabla es el del juego, de 0 a 4, y no se cambia, porque el servidor guarda el número.
 
 Piezas: `Ojo` es el globo negro y no se mueve; `Pupila` lleva los brillos y el reflejo, que se corren al mirar; `Parpado` y `Ceja`. Para otro perro, cambiar `az`, `el` y `sale` según su cráneo.
 
