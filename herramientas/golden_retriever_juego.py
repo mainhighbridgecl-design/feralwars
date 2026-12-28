@@ -177,12 +177,20 @@ def plantados():
     import golden_retriever_clips as C
     q = [(n.replace('_loop', ''), f(0.0)) for n, T, f, fx, fps, u in C.clips(C.E_['e'], G)]; return dict(clavado=[n for n, p in q if p['espL'][0] > .5], enfundado=[n for n, p in q if min(p['pis']) > .5])
 
+def huesos(m):
+    """El esqueleto de las animaciones, cuando el modelo viene del horno y nadie lo armó en esta corrida: las listas de clips lo necesitan. Se mide con los pivotes sin agrandar."""
+    import golden_retriever_clips as C
+    if 'e' in C.E_: return
+    for q in m.piezas.values(): q['pivote'] = np.asarray(q['pivote'], float)/m.escala
+    C.E_.update(e=C.CL.esqueleto(m, G), R=G, m=m)
+    for q in m.piezas.values(): q['pivote'] = q['pivote']*m.escala
+
 def grupos_de(m):
     import golden_retriever_guardian as GU, golden_retriever_rastreador as RA
     n = lambda L: {q[0] for q in L}; g = {'guardian': n(GU.clips()), 'rastreador': n(RA.clips())}; g[''] = n(m.clips) - g['guardian'] - g['rastreador']; return g
 
 def main():
-    horno = next((a[8:] for a in sys.argv if a.startswith('--horno=')), None); t0 = time.time(); m = A.cargar(horno, 'golden_retriever_vivo'); G.despierta(m); GV.EFECTOS = AD.EFECTOS; GV.LUCES_ = G.LUCES_; fx = G.efectos_de(m); fxs = set(fx); GR_ = grupos_de(m)
+    horno = next((a[8:] for a in sys.argv if a.startswith('--horno=')), None); t0 = time.time(); m = A.cargar(horno, 'golden_retriever_vivo'); G.despierta(m); huesos(m); GV.EFECTOS = AD.EFECTOS; GV.LUCES_ = G.LUCES_; fx = G.efectos_de(m); fxs = set(fx); GR_ = grupos_de(m)
     TR = roles(m); print('roles %.0f s' % (time.time() - t0), flush=True); mejor = horno or '/tmp/golden'
     print('fundidas', A.fundir(m, menos=fxs | set(QUEDAN))); usa = A.usados(m, fx); fuera = [n for n in fx if not usa[n]]; print('efectos sin usar', fuera, '%.0f s' % (time.time() - t0), flush=True)
     orden = [n for n in m.orden if n not in fuera]; ix = {n: i for i, n in enumerate(orden)}; guarda = {n: m.piezas[n]['caras'] for n in m.orden}

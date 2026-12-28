@@ -77,13 +77,13 @@ def cabeza_viva(m):
         cl = [(i/(len(LABIO) - 1), V(sg*x, y, z)) for i, (x, y, z) in enumerate(LABIO)]; P = [curva(cl, u) for u in np.linspace(0, 1, 21)]; D_ = [V(sg*.25, -.45 if i < 14 else -.10, .20 if i < 5 else .05) for i in range(21)]        # el borde oscuro del labio
         T = [x for x in m.pegar(['Hocico' + l, 'Cabeza'], [h_(p[0], p[1] - (.10 if i < 14 else .0), p[2]) + d for i, (p, d) in enumerate(zip(P, D_))], [-d for d in D_], 1.2) if x is not None]; k = len(T) - 6
         m.en('Hocico' + l); m.trazo(T[:k + 1], .0110, .0090, U1, 'Piel', lambda w: 1.0 - .20*w); m.pieza('Comisura' + l, T[k][0], 'Hocico' + l); EJE_COM[l] = uni(T[k + 1][1]); m.trazo(T[k:], .0100, .0088, U1, 'Piel', lambda w: .92 - .72*w**1.2)      # la punta sube o baja con el ánimo
-        m.pieza('Colmillo' + l, h_(sg*.076, -.186, .500), 'Cabeza'); diente(m, h_(sg*.076, -.190, .500), V(sg*.06, -1, .06), .078, .0195); m.en('Cabeza'); [diente(m, h_(sg*x, -.190, z), V(0, -1, 0), .030, .0170) for x, z in ((.112, .430), (.128, .362), (.140, .295))]
-    m.pieza('Dientes', h_(0, -.180, .530), 'Cabeza'); [diente(m, h_(sg*x, -.186, z), V(0, -1, .05), .034, .0135) for sg in (1, -1) for x, z in ((.015, .532), (.042, .526))]
+        m.pieza('Colmillo' + l, h_(sg*.076, -.186, .500), 'Cabeza'); diente(m, h_(sg*.076, -.190, .500), V(sg*.06, -1, .06), .050, .0185); m.en('Cabeza'); [diente(m, h_(sg*x, -.190, z), V(0, -1, 0), .030, .0170) for x, z in ((.112, .430), (.128, .362), (.140, .295))]
+    m.pieza('Dientes', h_(0, -.180, .530), 'Cabeza'); [diente(m, h_(sg*x, -.186, z), V(0, -1, .05), .023, .0130) for sg in (1, -1) for x, z in ((.015, .532), (.042, .526))]
     m.pieza('Mandibula', h_(0, -.150, .090), 'Cabeza')
     m.loft([ovalo(h_(0, y, z), X, Y, a, b, c, n=16, p=2.4, fase=.5) for z, y, a, b, c in ((.030, -.224, .196, .034, .060), (.120, -.236, .188, .034, .064), (.225, -.240, .166, .034, .060), (.330, -.240, .140, .034, .054), (.425, -.234, .112, .034, .048), (.490, -.226, .082, .030, .040), (.522, -.220, .048, .020, .026))], lambda u, k, c, n: BOCA if n[1] > .55 else mz(C2, C0, min(1, max(0, .42 + .3*u - .2*n[1]))), jit=.03)
     bor = [(.182, -.206, .080), (.176, -.204, .185), (.152, -.206, .300), (.124, -.206, .398), (.090, -.202, .474), (.044, -.198, .514)]; bor = bor + [(0, -.196, .523)] + [(-x, y, z) for x, y, z in bor[::-1]]; m.tubo([h_(*q) for q in bor], [.0115]*len(bor), U1, 'Piel', n=6, jit=.03)
     m.pieza('DientesB', h_(0, -.206, .470), 'Mandibula')
-    for sg in (1, -1): diente(m, h_(sg*.066, -.206, .466), V(sg*.10, 1, .06), .058, .0180); [diente(m, h_(sg*x, -.206, z), V(0, 1, .04), .024, .0120) for x, z in ((.016, .500), (.042, .490))]
+    for sg in (1, -1): diente(m, h_(sg*.066, -.206, .466), V(sg*.10, 1, .06), .036, .0170); [diente(m, h_(sg*x, -.206, z), V(0, 1, .04), .017, .0115) for x, z in ((.016, .500), (.042, .490))]
     lengua_viva(m); gruñido(m)
 def _de_bigote(f, sg):
     """Las hebras del bigote salen muy afuera del labio; lo demás del belfo queda pegado al hocico."""

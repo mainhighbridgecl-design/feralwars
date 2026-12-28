@@ -1,24 +1,24 @@
 # Golden Retriever, corazón de sol
 
-El sanador de los perros. Estado al 28-dic-2026: **primer boceto (paso 1), esperando el sí**. No hay modelo por piezas, animaciones ni nada en el juego; sigue de vóxeles. Se hizo el macho. Nada se probó en Godot, en celular ni buscando choques entre piezas.
+El sanador de los perros. Estado al 28-dic-2026: **el macho está completo en la rama `golden-juego`, apagado** (`apagadas` en `juego3d/jugador/personaje_vivo.gd`), con sus tres clases. Probado en Godot 4.7.2; falta celular, dos personas y en línea, y main espera el sí de wAr. La hembra no está hecha.
 
 ## Quién es
 
 Todo lo que se pierde, él lo trae de vuelta: un botón, una flecha o un amigo caído. Empezó con un palo: lo trajo corriendo y nadie se lo recibió. Lo cuidó tanto que le salieron hojas, y hoy es su bastón (tiene marcadas las mordidas). **Su secreto:** todavía espera que alguien se lo tire de nuevo.
 
-Lo que lo hace él: una peca en la lengua, el remolino que no se deja peinar, membrana entre los dedos (los de verdad la tienen), ojos de botón, y una bolsa con cosas ajenas a las que les busca el dueño.
+Lo que lo hace él: una peca en la lengua, el remolino que no se deja peinar, membrana entre los dedos (los de verdad la tienen), ojos de botón, y una bolsa con cosas ajenas a las que les busca el dueño. No sabe enojarse: le sale mal y pide perdón.
 
 ## Sus tres clases
 
-| Ranura | Chamán (la suya) | Guardián | Rastreador |
+| Ranura | Chamán (la suya) | Guardián: el salvavidas | Rastreador: el perro de caza |
 |---|---|---|---|
 | Casco | corona de ramitas del mismo palo, con hojas, bellota, flor y piedra verde | casco abierto con una ola de cimera; las orejas quedan afuera | sombrero de ala con dos plumas |
 | Armadura | túnica verde con ribete naranja, esclavina de hojas, capa corta con el sol y las olas | coraza azul con el sol y la huella, hombreras de concha, brazales; de capa, su toalla a rayas | camisa verde musgo, chaleco de cuero, bandolera, pañuelo rojo con huellitas, mochila con la cama |
 | Pantalones | pantalón corto bajo la falda, cinto de cuerda con la bolsa y la calabaza | escamas de pez y un paño con olas; el muslo va peludo | pantalón con parches, cinto, cartuchera y el pato de madera |
 | Zapatos | vendas verdes y sandalias | grebas y botas abiertas | polainas |
-| Arma | bastón con la cara de un perro tallada | lanza con dos flotadores y un escudo que es tabla de rescate | escopeta de dos cañones |
+| Arma | bastón con la cara de un perro tallada | lanza con dos flotadores y un escudo que es tabla de rescate | escopeta, rifle con catalejo o dos pistolas, según la habilidad |
 
-**Rarezas** (`pal` en `golden_retriever_ropa.py`): normal apagada; superior con los colores de la lámina; épica morada con oro; legendaria carmesí con hojas y placas de marfil y oro. La legendaria toda marfil se perdía contra el pelo dorado: por eso la tela va carmesí.
+**Rarezas:** normal apagada; superior con los colores de la lámina; épica morada con oro; legendaria carmesí con marfil y oro (toda marfil se perdía contra el pelo). En el juego no hay una malla por rareza: cada color lleva su familia y su tono en el UV (`rampas()` en `golden_retriever_juego.py`) y el shader lo cambia. Los adornos que solo trae la rareza (cristales, alas, halo) son mallas aparte.
 
 ## La raza, para que se reconozca
 
@@ -29,46 +29,37 @@ Lo que lo hace él: una peca en la lengua, el remolino que no se deja peinar, me
 - Cejas chicas, casi del color del pelo. Claras y grandes se leían como una vincha.
 - El parche crema de la entrepierna parecía pañal: la cadera va dorada.
 
-## Los ojos: cinco de botón, para todos los perros
+## Los ojos
 
-Los primeros, enormes, con borde grueso y anillos, no le gustaron (cara de susto). De las opciones eligió los de botón: «los ojos más bonitos que hay». Quedan cinco para que cada jugador elija al personalizar, y son los de todos los perros. Están en `golden_retriever_ojos.py`, en `OJOS`, con el orden en `ORDEN`:
-
-| id | nombre | cómo es |
-|---|---|---|
-| `grande` | Grande | más grande y con tres brillos; el que trae puesto (lo elegimos nosotros, wAr puede cambiarlo) |
-| `clasico` | Botón clásico | el primero que vio |
-| `chiquito` | Chiquito | chico, separado y con un solo brillo |
-| `ovalado` | Ovalado | alto y angosto, con el brillo alargado |
-| `sol` | Brillo de sol | el brillo es un solcito, con un reflejo café muy oscuro abajo |
-
-El orden de la tabla es el del juego, de 0 a 4, y no se cambia, porque el servidor guarda el número.
-
-Piezas: `Ojo` es el globo negro y no se mueve; `Pupila` lleva los brillos y el reflejo, que se corren al mirar; `Parpado` y `Ceja`. Para otro perro, cambiar `az`, `el` y `sale` según su cráneo.
-
-Aprendido:
+Lleva los de botón Grande, que en la pantalla de personalizar se llaman Globo, y puede cambiarlos por los otros cinco de los perros (ver personalizar.md). Los trae en el cuerpo (`trae='grande'`, `aparte=True` en `ojos_al_juego.py`), así que `Los de siempre` son esos.
 
 - Un ojo todo negro no tiene iris que muestre la emoción: la llevan el párpado, la ceja y la cabeza. Enojado: párpado .44, ceño 26, ceja -.15 y la cabeza 8° abajo.
-- El párpado baja según cuánto abre el ojo (`baja`), y su tela sigue pegada al globo hasta arriba (`funda`, `angosta`): si se hunde o se angosta pronto, lo negro asoma por encima al bajar.
-- La ceja gira alrededor de un punto metido .15 en la frente. Con el eje en la superficie no baja, solo se inclina, y la punta de afuera queda en el aire al verlo de lado.
-- Revisar siempre con las cinco caras, de lejos y a 40° de costado.
+- De lejos (malla 2) los ojos van dibujados con pocos lados y un aro café que los despega del pelo.
 
 ## Medidas
 
-En el boceto mide 2,16 hasta el copete, sin contar las ramas. Propuesto, por confirmar: 2,1 bloques (el Maine Coon mide 2,3 y su hembra 2,2). El arma va en su mano derecha.
+2,1 bloques con las orejas (`portes` 1,265; el Maine Coon mide 2,3 y su hembra 2,2). El arma va en su mano derecha (hueso `ManoI`).
+
+## Archivos, en el orden en que se corren
+
+`golden_retriever_vivo.py` (cuerpo y piezas) → `_ropa.py` → `_huesos.py` → `_clips.py`, `_pelea.py`, `_gestos.py` (Chamán y lo común), `_guardian.py`, `_rastreador.py` → `_despeja.py` (busca choques cuadro por cuadro y guarda cuánto correr cada cosa en un .json) → `_juego.py --horno=/tmp/golden.pkl` (modelo.glb, guardian.glb, rastreador.glb y datos.json; 11 minutos) → `ojos_al_juego.py`. Aparte: `_efectos.py` (efectos.glb), `_sonidos.py` (gr_*.ogg) y `_retrato.py`.
+
+En el juego: sus listas en `PROPIO` de `personaje_vivo.gd` (con `"clases"` y, en el Rastreador, `"modos"`), `recetas_golden.gd` (Chamán) y `recetas_golden_clases.gd` (Guardián, Rastreador, su golpe de lejos, los estados que pone y su carga). Prueba: `pruebas/golden_retriever.tscn` con `CLASE=` y `MODO=`.
 
 ## Lo aprendido
 
+- **Tres clases, un solo esqueleto.** Las clases comparten el cuerpo y los huesos; cada una trae su .glb con su ropa, su arma y sus animaciones, y se suma al armarlo. Los reposos de cada clase se llaman igual con un sufijo (`Guardia_g`, `Idle_r`, `Guardia_p`) y `_cambiar_clips` los pone en el lugar del de siempre.
+- **El arma que cambia de forma:** el Rastreador lleva las tres armas y muestra una. Lo que está enfundado se dibuja con sus fundas (`enfundado`), y el tiro sale de la boca del cañón (`bocas` en datos.json).
+- **Las habilidades de las otras clases también necesitan efectos propios.** Con las de siempre, un modelo así de detallado sacaba cubitos. Todo salió de cinco piezas (tabla, lanza, flotador, quitasol y bandera) más las del Chamán.
+- **Los estados y la carga** (enredado, quemado, frenado, marcado, aturdido) también eran cubitos: `estados.gd` y `lanzador.gd` le preguntan primero a `recetas_golden_clases.gd`. Solo cambia lo que pone él.
+- **Tiempos:** una habilidad con daño hace el gesto en 0 y pega a los 0,20 s; una sin daño (tótem, toque, semilla) parte en 0. El efecto del .glb y el de la receta tienen que contar desde lo mismo.
+- **Balas y vainas:** a escala real no se ven; a 0,3 bloques parecen misiles. Quedaron en 0,18 + 0,42 × su fuerza, con la raya de luz angosta.
+- **Un escudo largo** choca con la cabeza en cada caída y en cada salto: revisar primero esos clips.
 - **Pelo:** mechones pegados y muy seguidos parecen mosaico. Menos, más grandes y más abiertos.
-- **Telas y capa** se hacen con la postura ya puesta (`telas`), y lo rígido sigue a su hueso (`vestir`). Para el juego hay que pasar las telas a hueso o a paño.
 - **La toalla:** blanca con dos rayas azules y un dibujo al medio parecía una bandera de verdad. Revisar siempre a qué se parece un símbolo antes de mostrarlo.
-- **Relieve sobre una chapa:** la sombra se hornea por cara. Con caras grandes, cada ola dejaba un cuadrado oscuro; en el escudo se resolvió con caras de la mitad.
-- **El pez de agua** se lee como pez si el cuerpo es corto y gordo, y la cinta que lo sigue es delgada. Todo del mismo grosor parecía anguila.
-- **El verde brillante** no se ve contra agua clara: la patita va delante de los cerros.
-- La oreja dada vuelta parecía un hongo. Queda pendiente si se anima.
+- **El pez de agua** se lee como pez si el cuerpo es corto y gordo, y la cinta que lo sigue es delgada.
+- **Filmar curaciones:** los amigos van a los lados (±80°) y no delante de la cámara. Los amigos pueden ser él mismo con sus otras clases (el último dato de `amigo` en el guion).
 
-## Ideas para cuando se anime (sin probar)
+## Al juntarlo con el Mastín tibetano
 
-- **Espera:** ofrece el bastón, nadie lo toma y lo abraza. Se sacude el agua. Le habla al pato.
-- **Tótem de vida:** planta el bastón y brotan hojas. **Espíritu del río:** el pez de agua pasa por los aliados. **Círculo ancestral:** patitas verdes en el pasto.
-- **Rastreador:** después de disparar, corre a buscar la bala.
-- **Guardián:** se sube al escudo y se desliza con el herido encima.
+La rama `cuenta-a` tiene al Mastín y toca los mismos archivos: `personaje_vivo.gd` (`RAZAS`, `PROPIO`, `apagadas`, `portes`), `recetas.gd` (`con_esqueleto`), `ojos_al_juego.py`, `pruebas/maine_coon.gd` y `maine_coon_pelicula/peli.gd`. Hay que unirlos a mano y correr las pruebas de los cuatro. El cambio de Tanque a Paladín no toca al Guardián ni a ninguna clase del Golden.

@@ -294,7 +294,7 @@ func _amigos(d: float) -> void:
 		var an: float = r.get_meta("a")
 		if v.length() > 0.1: an = atan2(v.x, v.y)
 		r.set_meta("a", an)
-		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")}
+		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq"), "clase": r.get_meta("clase", "")}
 		e.merge(r.cara)
 		r.actualizar(e)
 
@@ -485,7 +485,8 @@ func _haz(c: Array) -> void:
 			r.set_meta("a", deg_to_rad(float(c[8])))
 			r.set_meta("eq", ropa(str(c[5])))
 			amigos[str(c[2])] = r
-			var e := {"x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "m": false, "vida": 100, "vm": 100, "g": 0, "gd": 0.8, "eq": ropa(str(c[5]))}
+			var e := {"x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "m": false, "vida": 100, "vm": 100, "g": 0, "gd": 0.8, "eq": ropa(str(c[5])), "clase": str(c[11]) if c.size() > 11 else ""}
+			r.set_meta("clase", e["clase"])
 			e.merge(r.cara)
 			r.actualizar(e)
 			Vivo.activo = antes

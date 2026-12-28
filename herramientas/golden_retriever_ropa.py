@@ -28,7 +28,7 @@ def pal(r='superior', clase='chaman'):
     q('T', *dict(normal=('#cdb086', '#9c7b50', '#6b5133'), superior=('#ffb75c', '#ee8b2c', '#a9531d'), epico=('#ffe08e', '#e8a93c', '#9c6420'), legendario=('#fff3a8', '#ffc640', '#c67f1c'))[r])
     q('O', *dict(normal=('#d2bb95', '#a88a5e', '#7a6040', '#4d3b27'), superior=('#fff2ae', '#ffd05a', '#dc982e', '#8b571a'), epico=('#fff2ae', '#ffcb55', '#d8922c', '#85521a'), legendario=('#fffbd6', '#ffdf6e', '#f2ad32', '#a8681c'))[r])
     q('A', *dict(normal=('#c9ccd2', '#8f949e', '#676c78', '#474b56', '#2c2f38'), superior=('#eaf3fd', '#b2c2d8', '#7f92b0', '#546684', '#313d55'), epico=('#f3e6ff', '#c9a4f4', '#9468cc', '#643f98', '#3a2160'), legendario=('#ffffff', '#f6ecd4', '#ddc79c', '#ae9263', '#6f5838'))[r])
-    q('B', *dict(normal=('#b9c0c9', '#818b99', '#5d6878', '#434c5b', '#2a313d'), superior=('#cfe9ff', '#76b6f0', '#3c7fd2', '#265aa6', '#17366a'), epico=('#ecd6ff', '#b98af0', '#8450c8', '#5a3095', '#341a5c'), legendario=('#ffffff', '#fbf1d8', '#ecd9ae', '#c2a56e', '#876a42'))[r])
+    q('B', *dict(normal=('#b9c0c9', '#818b99', '#5d6878', '#434c5b', '#2a313d'), superior=('#cfe9ff', '#76b6f0', '#3c7fd2', '#265aa6', '#17366a'), epico=('#ecd6ff', '#b98af0', '#8450c8', '#5a3095', '#341a5c'), legendario=('#ffe9b0', '#f07a5e', '#c23440', '#8c2033', '#541424'))[r])      # la coraza legendaria va carmesí: de marfil se perdía contra el pelo
     if clase == 'rastreador' and r == 'superior': q('E', '#a9c47c', '#6f9450', '#47703c', '#2f5131', '#1d3424')                    # verde musgo, para no confundirlo con el chamán
     g['GEMA'] = dict(normal='Gema', superior='Gema', epico='GemaE', legendario='Sol')[r]
 pal()

@@ -615,7 +615,7 @@ func _vestir() -> void:
 			for m: String in _suya.get("modos", {"": {}}) if s == "arma" else {"": {}}:
 				var k := mia + ("_" + m if m != "" else "")
 				usa[k] = q
-				if q >= 2 and s == "arma":
+				if q == 2 and s == "arma":
 					usa[k + "_epico"] = -1
 			if q >= 2 and s != "arma":
 				usa["%s_%s" % [mia, "epico" if q == 2 else "legendario"]] = -1

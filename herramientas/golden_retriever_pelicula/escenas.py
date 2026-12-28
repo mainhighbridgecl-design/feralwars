@@ -22,14 +22,14 @@ TRES = lambda d: [('a', d, 0), ('b', d + .2, -28), ('c', d + .5, 26)]
 NADIE = [('Bruno', 14, 180, 0), ('Tomi', 14, 170, 0)]
 TOTEM = [('toque_sanador', 1.6, lado(-78, -62, 5.4, 7, 42, 1.1, .8), LEJOS, [], [('Bruno', 1.9, 0, 180), ('Tomi', 14, 180, 0)], .95),
          ('semilla_de_vida', 2.1, lado(-72, -58, 7.2, 7, 46, 1.35, 1.5), LEJOS, [], [('Bruno', 3.6, 4, 180), ('Tomi', 14, 180, 0)]),
-         ('totem_de_vida', 2.4, frente(-34, -12, 7.0, 12, 46, 1.05), LEJOS, [], [('Bruno', 2.5, 84, -50), ('Tomi', 2.6, -84, 50)]),
-         ('circulo_ancestral', 2.3, ([-24, 24, 8.4, .9, 46], [-6, 28, 8.0, .8, 46]), LEJOS, [], [('Bruno', 2.6, 80, 0), ('Tomi', 2.6, -90, 0)]),
-         ('gran_espiritu', 3.2, ([-26, 2, 6.8, 1.9, 50], [-8, 3, 8.6, 2.3, 52]), LEJOS, [], [('Bruno', 3.0, 84, -60), ('Tomi', 3.0, -84, 60)])]
-RIO = [('espiritu_del_rio', 1.8, lado(-76, -64, 7.6, 9, 48, 1.1, 2.3), UNO(4.6), [], NADIE),
-       ('lluvia_sanadora', 2.6, frente(-30, -10, 8.2, 5, 50, 2.0), LEJOS, [], [('Bruno', 2.6, 80, -50), ('Tomi', 2.6, -80, 50)]),
-       ('ola', 1.9, lado(-66, -50, 7.6, 14, 48, .95, 1.8), TRES(3.0), [], NADIE),
-       ('torrente', 1.9, lado(-72, -58, 8.2, 9, 50, 1.1, 2.6), [('a', 4.0, 0), ('b', 5.6, 2), ('c', 7.0, -2)], [], NADIE),
-       ('tormenta_del_espiritu', 2.6, lado(-74, -56, 10.4, 15, 52, 1.7, 2.4), TRES(4.4), [], NADIE)]
+         ('totem_de_vida', 2.4, frente(-66, -48, 7.0, 11, 46, 1.05), LEJOS, [], [('Bruno', 2.5, 84, -50), ('Tomi', 2.6, -84, 50)]),
+         ('circulo_ancestral', 2.3, ([-58, 22, 8.0, .9, 46], [-42, 25, 7.6, .8, 46]), LEJOS, [], [('Bruno', 2.6, 80, 0), ('Tomi', 2.6, -90, 0)]),
+         ('gran_espiritu', 3.2, ([-52, 2, 6.8, 1.9, 50], [-38, 3, 8.2, 2.3, 52]), LEJOS, [], [('Bruno', 3.0, 84, -60), ('Tomi', 3.0, -84, 60)])]
+RIO = [('espiritu_del_rio', 1.8, lado(-76, -64, 6.9, 9, 48, 1.1, 2.2), UNO(4.6), [], NADIE),
+       ('lluvia_sanadora', 2.6, lado(-66, -50, 7.8, 6, 50, 1.75, 1.8), LEJOS, [], [('Bruno', 3.6, 24, 180), ('Tomi', 4.4, -24, 200)]),
+       ('ola', 1.9, lado(-60, -46, 6.8, 13, 48, .95, 1.5), TRES(3.0), [], NADIE),
+       ('torrente', 1.9, lado(-66, -52, 7.4, 9, 50, 1.1, 2.4), [('a', 4.0, 0), ('b', 5.6, 2), ('c', 7.0, -2)], [], NADIE),
+       ('tormenta_del_espiritu', 2.6, lado(-64, -48, 9.2, 14, 52, 1.7, 2.2), TRES(4.4), [], NADIE)]
 BOSQUE = [('raices_atrapantes', 2.2, lado(-60, -46, 7.0, 13, 46, .9, 1.7), TRES(4.0)),
           ('piel_de_roble', 1.9, frente(-34, -12, 4.8, 8, 42), UNO(3.4, 20)),
           ('espinas_del_bosque', 2.0, lado(-62, -48, 6.8, 13, 46, .85, 1.7), TRES(4.2)),
@@ -44,7 +44,7 @@ GUARDIAN = [('estocada', 1.3, lado(-52, -40, 5.2, 9, 42, 1.05, .6), UNO(2.1)),
             ('persecucion', 1.5, lado(-62, -52, 8.0, 11, 48, 1.0, 2.2), UNO(5.6)),
             ('esposas', 1.8, lado(-56, -44, 5.8, 9, 44, 1.05, 1.1), UNO(3.2)),
             ('redada', 1.9, frente(-34, -10, 6.8, 17, 46), [('a', 2.2, 30), ('b', 2.3, -80), ('c', 2.4, 150)]),
-            ('fortin', 3.0, ([-40, 14, 8.6, 1.25, 48], [-12, 11, 7.8, 1.30, 48]), LEJOS, [], [('Bruno', 2.2, 95, -40), ('Tomi', 2.2, -95, 40)])]
+            ('fortin', 3.0, ([-40, 10, 7.6, 1.35, 46], [-12, 7, 6.6, 1.40, 46]), LEJOS, [], [('Bruno', 2.2, 95, -40), ('Tomi', 2.2, -95, 40)])]
 RASTREADOR = [('virote_certero', 1.4, lado(-50, -38, 5.6, 9, 44, 1.05, .8), TRES(2.8)),
               ('rafaga', 1.6, lado(48, 36, 5.6, 9, 44, 1.05, .8), UNO(3.4)),
               ('disparo_de_caceria', 1.8, lado(-54, -40, 6.6, 11, 46, 1.0, 1.2), TRES(3.6)),
@@ -63,10 +63,10 @@ def escena(nombre, L, **k):
 P = dict(PRADO, mira=SOL, semilla=2, espera=2.0)
 def lo_demas():
     g('g_titulo', dura=4.6, cosas=[[0, 'proxima', 60], [0, 'cineR', 6, 1, 2.0, 1.66, 34, 0], [.8, 'cineR', 14, 4, 4.4, 1.10, 40, 2.4], [2.0, 'emo', 'Saludo']], **P)
-    g('g_corre', dura=5.4, cosas=[[0, 'lleva', 4, 5], [0, 'cine', SOL + 14, 7, 5.6, 1.05, 42, 0], [0, 've', 206], [.05, 'cine', SOL - 10, 7, 5.6, 1.20, 42, 2.2], [1.15, 'salta'], [2.35, 've', SOL + 176], [2.5, 'cine', SOL - 6, 10, 4.9, 1.05, 42, 2.0], [4.15, 've']], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
-    g('g_pelea', dura=7.4, nivel=16, hud=True, incl=-14, dist=5.0, cam=-74, barra=['ola', 'raices_atrapantes', 'espiritu_del_rio', 'totem_de_vida'], semilla=3, espera=5.0, esconde=['PanelChat', 'Bendiciones', 'Caja', 'Aventura', 'Nombre', 'Clase'], mira=292,
+    g('g_corre', dura=5.4, cosas=[[0, 'lleva', 4, 5], [0, 'cine', SOL + 14, 7, 5.6, 1.05, 42, 0], [0, 've', 206], [.05, 'cine', SOL - 10, 7, 5.6, 1.20, 42, 2.2], [1.15, 'salta'], [2.35, 've', SOL - 6], [2.5, 'cine', SOL - 6, 10, 4.9, 1.05, 42, 2.0], [4.15, 've']], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
+    g('g_pelea', dura=7.4, nivel=16, hud=True, incl=-13, dist=5.4, cam=-58, barra=['ola', 'raices_atrapantes', 'espiritu_del_rio', 'totem_de_vida'], semilla=3, espera=5.0, esconde=['PanelChat', 'Bendiciones', 'Caja', 'Aventura', 'Nombre', 'Clase'], mira=292,
       cosas=[[0, 'juego'], [0, 'bicho', 'r1', 'cabra_montes', -4.6, 1.4, {'vida': 1.6}], [0, 'bicho', 'e', 'erizo', -5.4, -1.2, {'vida': 2.5}], [0, 'bicho', 'r2', 'raton_ladron', -6.4, 2.4, {'vida': 2.2}],
-      [.35, 'pegando', True], [2.0, 'pegando', False], [2.0, 'encara'], [2.03, 'hab', 'raices_atrapantes'], [1.0, 'giracam', 30, 5.0], [3.7, 'pegando', True], [4.5, 'pegando', False], [4.5, 'encara'], [4.53, 'hab', 'ola'], [5.7, 'pegando', True]], **PRADO)
+      [0, 'clavados', 1.9], [.10, 'pegando', True], [2.0, 'pegando', False], [2.0, 'encara'], [2.03, 'hab', 'raices_atrapantes'], [1.0, 'giracam', 30, 5.0], [3.7, 'pegando', True], [4.5, 'pegando', False], [4.5, 'encara'], [4.53, 'hab', 'ola'], [5.7, 'pegando', True]], **PRADO)
     escena('g_emo1', [('Risa', 2.45, [-10, 5, 3.9, 1.05, 38], [-4, 4, 3.4, 1.10, 38]), ('Enojo', 2.75, [12, 5, 3.9, 1.05, 38], [4, 4, 3.4, 1.10, 38]), ('Tristeza', 3.5, [-10, 5, 3.8, 1.0, 38], [-4, 4, 3.3, 1.0, 38]), ('Orgullo', 3.0, [16, 4, 5.0, 1.35, 42], [4, 3, 4.6, 1.40, 42])])
     escena('g_baile', [('Baile', 3.9, [-10, 7, 5.0, 1.05, 38], [6, 6, 4.5, 1.08, 38])])
     escena('g_ocio1', [('Se_sacude', 3.0, [-16, 6, 4.4, 1.00, 38], [-6, 5, 4.0, 1.02, 38]), ('Perdidas', 5.7, [6, 5, 3.9, 1.05, 38], [-6, 5, 3.4, 1.12, 38])])
@@ -77,7 +77,7 @@ def lo_demas():
     g('g_duerme', dura=8.0, cosas=c, **P)
     for cl, n in (('', 'g_ropa'), ('guardian', 'g_ropa_g'), ('rastreador', 'g_ropa_r')):
         g(n, dura=4.4, cosas=[[0, 'proxima', 60], [0, 'ropa', 'N'], [0, 'cineR', -40, 7, 5.0, 1.05, 40, 0], [.03, 'cineR', 22, 6, 4.6, 1.05, 40, 4.2], [1.1, 'ropa', 'S'], [2.2, 'ropa', 'E'], [3.3, 'ropa', 'L']], **{**P, 'ropa': 'N', **(dict(clase=cl) if cl else {})})
-    g('g_monta', dura=3.4, ropa='E', antes=[[0, 'monta', 'lobo']], cosas=[[0, 'cine', SOL + 24, 7, 6.6, 1.45, 42, 0], [.03, 'cine', SOL - 30, 9, 6.0, 1.40, 42, 3.2], [0, 've', 206]], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
+    g('g_monta', dura=3.4, ropa='E', antes=[[0, 'monta', 'lobo']], cosas=[[0, 'cine', SOL + 4, 7, 6.4, 1.45, 42, 0], [.03, 'cine', SOL + 52, 8, 5.8, 1.45, 42, 3.2], [0, 've', 206]], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
 CHICOS = [('a', 'erizo', 3, 1), ('b', 'raton_ladron', 4, 2), ('c', 'raton_ladron', 2, 3)]
 SESIONES = (('g_totem', TOTEM, AMIGOS, {}), ('g_rio', RIO, AMIGOS, {}), ('g_bosque', BOSQUE, [], {}), ('g_guardian', GUARDIAN, AMIGOS_G, dict(clase='guardian')), ('g_rastreador', RASTREADOR, [], dict(clase='rastreador')))
 if __name__ == '__main__':
