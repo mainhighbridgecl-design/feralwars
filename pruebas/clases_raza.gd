@@ -96,14 +96,15 @@ func _modelos(raza: String, id: String) -> void:
 func _vivos(raza: String, id: String, sexo: String) -> void:
 	var que := que_es(raza, id, sexo)
 	var suya: Dictionary = Razas.Vivo.CLASES.get(id, {})
-	_revisa(id == Clases.de_siempre(raza) or not suya.is_empty(), que + ": sus piezas")
-	_revisa(Razas.retrato(raza, sexo, id) != null and (suya.is_empty() or Razas.retrato(raza, sexo, id) != Razas.retrato(raza, sexo)), que + ": retrato")
+	var propia: Dictionary = Razas.Vivo.de_su_clase(Razas.Vivo.cual(raza, sexo), id)      # la raza que trae ropa y animaciones suyas para esa clase (el Golden Retriever)
+	_revisa(id == Clases.de_siempre(raza) or not suya.is_empty() or not propia.is_empty(), que + ": sus piezas")
+	_revisa(Razas.retrato(raza, sexo, id) != null and (suya.is_empty() and propia.is_empty() or Razas.retrato(raza, sexo, id) != Razas.retrato(raza, sexo)), que + ": retrato")
 	for rareza: String in ["normal", "superior", "epico", "legendario"]:
 		var lugar := Node3D.new()
 		var v := Razas.Vivo.de(Razas.cargar_modelos_equipo(raza, lugar, _con_todo(rareza), null, sexo, {}, "", id))
 		_revisa(v.con_arma == (id != "monje"), que + ": con qué pelea")
 		for s: String in Razas.Vivo.RANURAS:
-			var m := str(suya.get("cambia", {}).get(s, s))
+			var m := str(suya.get("cambia", {}).get(s, s)) if propia.is_empty() else "%s_%s" % [s, id]
 			for nivel in 3:
 				_revisa(v._mallas[nivel].has(m) and (m == s or not v._mallas[nivel].has(s)), "%s %s: %s de %d" % [que, rareza, m, nivel])
 			if suya.get("suma", {}).has(s):

@@ -5,6 +5,7 @@ const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
 const Remoto := preload("res://juego3d/red/jugador_remoto.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Dedo := preload("res://herramientas/maine_coon_pelicula/dedo.gd")
+const VerPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
 var g := {}
 var j: Node3D
 var w: Node
@@ -40,6 +41,9 @@ var _dijo := ""
 var dedo: Dedo
 var fija := []                       # cámara clavada: ojo y punto que mira, en medidas del puesto de la peluquería, y fov
 var _otro: Resource = null
+var paz := -1.0                      # hasta cuándo no ataca ningún bicho
+var clavados := -1.0                 # hasta cuándo no se mueven de donde los puso "trae"
+var pre := "maine_coon__"            # el comienzo del nombre de sus habilidades: sale de la raza del guion
 
 class Ultimo extends Node:
 	var de: Node
@@ -69,19 +73,23 @@ func _ready() -> void:
 		for x in OS.get_environment("MUESTRAS").split(","): muestras.append(float(x))
 	Red.sin_conexion = true
 	Vivo.activo = g.get("vivo", true)
+	Vivo.apagadas = []                                     # en la película sale el que pida el guion, aunque en el juego siga apagado
+	var raza := str(g.get("raza", "gato_maine_coon"))
+	var bando := "perros" if raza.begins_with("perro") else "gatos"
 	if g.has("porte"): Vivo.portes["gato_maine_coon"] = float(g.porte)
 	Vivo.hembras = g.get("hembras", g.get("sexo", "macho") == "hembra")   # la Maine Coon hembra, solo si el guion la pide
 	Red.nombre = "Rober"
-	var pr := Progresion.nueva(g.get("raza", "gato_maine_coon"))
+	var pr := Progresion.nueva(raza, {"clase": str(g["clase"])} if g.has("clase") else {})      # "clase": una de sus otras dos
+	pre = pr.casa().substr(pr.casa().find("_") + 1) + "__"
 	pr.nivel = int(g.get("nivel", 40))
 	pr.puntos_habilidad = 60
 	var k := 0
 	for h in g.get("barra", []):
-		pr.rangos["maine_coon__" + h] = 1
-		if k < pr.activas.size(): pr.activas[k] = "maine_coon__" + h
+		pr.rangos[pre + h] = 1
+		if k < pr.activas.size(): pr.activas[k] = pre + h
 		k += 1
 	var lu: Array = g.get("lugar", [543, 275])
-	Red.personaje = {"bando": "gatos", "raza": g.get("raza", "gato_maine_coon"), "sexo": g.get("sexo", "macho"), "ojos": int(g.get("ojos", 0)), "boca": int(g.get("boca", 0)), "tonos": g.get("tonos", []), "nivel": pr.nivel, "x": lu[0] + 0.5, "z": lu[1] + 0.5, "progreso": pr.a_diccionario(), "oro": int(g.get("oro", 0))}
+	Red.personaje = {"bando": bando, "raza": g.get("raza", "gato_maine_coon"), "sexo": g.get("sexo", "macho"), "ojos": int(g.get("ojos", 0)), "boca": int(g.get("boca", 0)), "tonos": g.get("tonos", []), "nivel": pr.nivel, "x": lu[0] + 0.5, "z": lu[1] + 0.5, "progreso": pr.a_diccionario(), "oro": int(g.get("oro", 0))}
 	w = load("res://juego3d/escenas/principal3d.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(w)
 	await get_tree().process_frame
@@ -120,8 +128,8 @@ func _ready() -> void:
 	if g.has("dist"): cam.dist_detras = float(g.dist)
 	if g.get("hud", false):
 		if g.has("barra"):
-			for q in 4: Red.progreso.activas[q] = "maine_coon__" + str(g.barra[q])
-			for q in g.barra: Red.progreso.rangos["maine_coon__" + str(q)] = 1
+			for q in 4: Red.progreso.activas[q] = pre + str(g.barra[q])
+			for q in g.barra: Red.progreso.rangos[pre + str(q)] = 1
 			Red.progreso.cambio.emit()
 		if g.get("lista", false):
 			for q in w.find_children("*", "Control", true, false):
@@ -161,7 +169,7 @@ func _ready() -> void:
 			await _seg(1.3)
 			foco_v = j.global_position
 			for gi in l[2]:
-				b = [gi, 9, 4.6, 1.0, 45]
+				b = [gi, 12, float(g.get("lejos", 4.6)), 1.0, 45]
 				a = b
 				t = 0.0
 				_camara(0.0)
@@ -209,6 +217,7 @@ func al_final(d: float) -> void:
 	if g.get("log", false) and j.vivo != null and j.vivo._clip != _dijo:
 		_dijo = j.vivo._clip
 		print("%.2f %s  pelea %.1f  pendientes %s" % [t, _dijo, j.vivo._pelea_hasta - j.vivo._reloj, str(j.vivo._pendientes)])
+	_calmar()
 	_mandar()
 	_amigos(d)
 	_camara(d)
@@ -235,6 +244,19 @@ func _cerca() -> Node3D:
 				dd = x
 				m = o
 	return m
+
+## Los bichos esperan su turno: sin golpes (paz) o sin moverse (clavados).
+func _calmar() -> void:
+	for k in bichos:
+		var m = bichos[k]
+		if not is_instance_valid(m): continue
+		if t < paz:
+			m._enfriamiento = maxf(m._enfriamiento, paz - t)
+			if m._t_telegr >= 0.0: m._terminar_telegr()
+		if not m.has_meta("v"):
+			m.datos = m.datos.duplicate()                  # los datos son de todos los de su clase
+			m.set_meta("v", float(m.datos["velocidad"]))
+		m.datos["velocidad"] = 0.0 if t < clavados else float(m.get_meta("v"))
 
 func _mandar() -> void:
 	var v := rumbo
@@ -271,7 +293,7 @@ func _amigos(d: float) -> void:
 		var an: float = r.get_meta("a")
 		if v.length() > 0.1: an = atan2(v.x, v.y)
 		r.set_meta("a", an)
-		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": 100, "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")}
+		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")}
 		e.merge(r.cara)
 		r.actualizar(e)
 
@@ -382,6 +404,12 @@ func _haz(c: Array) -> void:
 				var p: Vector3 = j.global_position + Vector3(sin(an), 0, cos(an)) * float(c[3])
 				p.y = w.mundo.centro_celda(Vector2i(floori(p.x), floori(p.z))).y
 				m.global_position = p
+		"paz": paz = t + float(c[2])                       # nadie ataca en esos segundos
+		"limpia":                                          # se acaba lo que siga dando vueltas alrededor de él (las lajas, la cordillera)
+			for h in j.get_children():
+				if h is Kit.Animado: h.queue_free()
+			if j.has_meta("cordada") and is_instance_valid(j.get_meta("cordada")): j.get_meta("cordada").queue_free()
+		"clavados": clavados = t + float(c[2])             # ni se mueve de donde está
 		"saca":
 			if is_instance_valid(bichos.get(str(c[2]))): bichos[str(c[2])].queue_free()
 		"juego": juego_cam = true
@@ -396,9 +424,12 @@ func _haz(c: Array) -> void:
 		"caza": caza = bool(c[2])
 		"pegando": solo_pega = bool(c[2])
 		"hab":
-			var id := "maine_coon__" + str(c[2])
+			var id := pre + str(c[2])
 			j.lanzador.ejecutar(j, id, Red.progreso.habilidad(id)["mecanica"], false)
-		"gesto": j.vivo.habilidad("maine_coon__" + str(c[2]))   # solo el movimiento, sin las luces de la habilidad
+		"carga":                                           # la carga antes de soltarla: [habilidad, segundos]
+			var que := pre + str(c[2])
+			j.lanzador.mostrar_carga(j, que, Red.progreso.habilidad(que)["mecanica"], float(c[3]))
+		"gesto": j.vivo.habilidad(pre + str(c[2]))   # solo el movimiento, sin las luces de la habilidad
 		"emo": j.vivo.emocion(str(c[2]))
 		"siente": j.vivo.siente(str(c[2]), c.size() > 3 and c[3])
 		"calma":
@@ -448,7 +479,7 @@ func _haz(c: Array) -> void:
 			w.add_child(r)
 			var p := origen + Vector3(float(c[6]), 0, float(c[7]))
 			p.y = w.mundo.centro_celda(Vector2i(floori(p.x), floori(p.z))).y
-			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0, "tonos": c[10] if c.size() > 10 else []}, "gatos", w.hud.get_node("Raiz"))
+			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "perros" if str(c[3]).begins_with("perro") else "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0, "tonos": c[10] if c.size() > 10 else []}, "perros" if str(g.get("raza", "")).begins_with("perro") else "gatos", w.hud.get_node("Raiz"))
 			r.set_meta("p", p)
 			r.set_meta("a", deg_to_rad(float(c[8])))
 			r.set_meta("eq", ropa(str(c[5])))
@@ -457,9 +488,20 @@ func _haz(c: Array) -> void:
 			e.merge(r.cara)
 			r.actualizar(e)
 			Vivo.activo = antes
+		"amigo_pon":                                       # nombre distancia grados [mira]: lo pone alrededor de él, contando desde hacia dónde mira; mira igual que él, más esos grados
+			var am = amigos[str(c[2])]
+			var ha: float = j._angulo + deg_to_rad(float(c[4]))
+			am.set_meta("p", j.global_position + Vector3(sin(ha), 0, cos(ha)) * float(c[3]))
+			am.set_meta("a", j._angulo + deg_to_rad(float(c[5]) if c.size() > 5 else 0.0))
+		"amigo_vida": amigos[str(c[2])].set_meta("vida", float(c[3]) * 100.0)
+		"tiron": VerPaladin.tiron(j, amigos[str(c[2])])       # como cuando le pegan a uno atado por la Cordada
+		"bloquea": VerPaladin.bloquea(w, j, bichos[str(c[2])], c.size() > 3 and c[3])      # un golpe que paró la tranca (o, con true, el Refugio)
+		"devuelve":                                        # el Aldabazo le devuelve el golpe a ese bicho
+			VerPaladin.devuelve(w, j, bichos[str(c[2])])
+			bichos[str(c[2])].recibir_golpe(int(c[3]))
 		"amigo_ve": van[str(c[2])] = Vector2.ZERO if c.size() < 5 else Vector2(sin(deg_to_rad(float(c[3]))), cos(deg_to_rad(float(c[3])))) * float(c[4])
 		"amigo_emo": amigos[str(c[2])].vivo.emocion(str(c[3]))
 		"amigo_mira": amigos[str(c[2])].set_meta("a", deg_to_rad(float(c[3])))
 		"amigo_pega": gd[str(c[2])] = int(gd.get(str(c[2]), 0)) + 1
-		"amigo_hab": j.lanzador.ejecutar(amigos[str(c[2])], "maine_coon__" + str(c[3]), Red.progreso.habilidad("maine_coon__" + str(c[3]))["mecanica"], true)
+		"amigo_hab": j.lanzador.ejecutar(amigos[str(c[2])], pre + str(c[3]), Red.progreso.habilidad(pre + str(c[3]))["mecanica"], true)
 		"hora": w.get_node("CicloDiaNoche")._fase_fija = float(c[2])
