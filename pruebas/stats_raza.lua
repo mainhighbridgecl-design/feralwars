@@ -31,7 +31,7 @@ local function busca(f, hondo)
   for i = 1, 255 do
     local nombre, v = debug.getupvalue(f, i)
     if not nombre then break end
-    if (nombre == "P" or nombre == "poder_de") and not hallado[nombre] then hallado[nombre] = v end
+    if (nombre == "P" or nombre == "poder_de" or nombre == "enfriamiento_golpe") and not hallado[nombre] then hallado[nombre] = v end
     if type(v) == "function" then busca(v, hondo + 1) end
     if nombre == "P" and type(v) == "table" then for _, g in pairs(v) do if type(g) == "function" then busca(g, hondo + 1) end end end
   end
@@ -45,7 +45,7 @@ for i, c in ipairs(catalogos["pruebas/stats_raza.json"].casos) do
   local id, bando = "p" .. i, c.raza:match("^gato_") and "gatos" or "perros"
   -- como quedó guardado: sin "raza" adentro del progreso, porque es de antes
   guardado[clave("personajes", "actual", id)] = { nombre = id, bando = bando, raza = c.raza, sexo = "macho", nivel = c.nivel, x = 0, y = 10, z = 0,
-    progreso = { nivel = c.nivel, exp = 0, puntos_stat = c.nivel - 1 - (c.stats.fuerza + c.stats.agilidad + c.stats.vitalidad + c.stats.inteligencia + c.stats.destreza + c.stats.suerte),
+    progreso = { nivel = c.nivel, exp = 0, puntos_stat = 3 * (c.nivel - 1) - (c.stats.fuerza + c.stats.agilidad + c.stats.vitalidad + c.stats.inteligencia + c.stats.destreza + c.stats.suerte),
       stats = c.stats, puntos_habilidad = c.nivel, rangos = {}, activas = { "", "", "", "" }, pasivas = { "", "" }, equipo = c.equipo, inventario = {}, bolsa = {} } }
   st = game.match_join({}, D, 0, st, { { user_id = id, username = id, session_id = id } })
   local j = st.jugadores[id]
@@ -54,10 +54,17 @@ for i, c in ipairs(catalogos["pruebas/stats_raza.json"].casos) do
   if j then
     ok(j.progreso.nivel == c.nivel and j.progreso.stats.fuerza == c.stats.fuerza and j.progreso.stats.destreza == c.stats.destreza, que .. "con su nivel y sus puntos")
     ok(guardado[clave("personajes", "respaldo_rescate", id)] == nil, que .. "sin tener que rescatarlo")
-    local v = { vida_max = P.vm_de(j), poder = poder_de(j.progreso), ataque_max = P.ataque_max(j), reduccion_golpes = P.reduccion_de(j, true), reduccion_habilidades = P.reduccion_de(j, false),
+    local v = { vida_max = P.vm_de(j), poder = poder_de(j.progreso), ataque_max = P.ataque_max(j), 
+      evita_critico = P.evita_critico(j.progreso), casteo = P.tiempo_casteo(j.progreso, 1), resistir_fisicos = P.prob_resistir(j.progreso, "aturdido"), resistir_mentales = P.prob_resistir(j.progreso, "cegado"),
       prob_critico = P.prob_critico(j.progreso), danio_critico = P.danio_critico(j.progreso), critico_ignora = P.critico_ignora(j.progreso), resiste_critico = P.resiste_critico(j.progreso), precision = P.precision(j.progreso) }
+    -- el servidor deja pegar al ritmo que lleva el juego (10 ticks por segundo), hasta el tope de ASPD
+    local lento = P.GOLPE_DE[j.progreso.raza] and j.progreso.equipo.arma and P.GOLPE.cadencia or 1
+    local enf = hallado.enfriamiento_golpe(j.progreso)
+    ok(enf >= 1 and enf <= 10 * lento / c.da.velocidad_ataque, que .. "un golpe cada " .. enf .. " ticks, y pega " .. c.da.velocidad_ataque .. " por segundo")
+    local q = { P.tras_defensa(j, 300, true), P.tras_defensa(j, 300, false), P.tras_defensa(j, 300, true, 0.3), P.tras_defensa(j, 20, true) }
+    for k = 1, 4 do ok(q[k] == c.da.quedan[k], que .. "le quedan " .. q[k] .. " y debían ser " .. c.da.quedan[k]) end
     for k, x in pairs(c.da) do
-      if k == "velocidad" or k == "velocidad_ataque" or k == "resiste_estados" then goto sigue end      -- esas solo las lleva el juego
+      if v[k] == nil then goto sigue end                         -- las demás solo las lleva el juego (moverse, esquivar, recuperar) o van en "quedan"
       -- el tope de golpe del servidor usa la mayor entre Fuerza y Destreza y no redondea: nunca puede quedar bajo el del juego
       if k == "ataque_max" then ok(v[k] >= x - 0.5, que .. k .. " " .. v[k] .. " alcanza para " .. x)
       else ok(igual(v[k], x), que .. k .. " " .. tostring(v[k]) .. " y debía ser " .. tostring(x)) end

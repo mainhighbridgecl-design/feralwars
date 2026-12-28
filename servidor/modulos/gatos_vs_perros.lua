@@ -269,6 +269,7 @@ do
   if ok and txt then
     local datos = nk.json_decode(txt)
     P.GOLPE = (datos.reglas or {}).golpe_magico or P.GOLPE
+    P.R = (datos.reglas or {}).stats or P.R
     for _, r in ipairs(datos.razas or {}) do
       local lista = {}
       for i, rama in ipairs(r.ramas or {}) do
@@ -505,6 +506,11 @@ local function progreso_nuevo(raza)
            raza = raza and raza_corta(raza) or nil }
 end
 
+-- Los puntos de stat que ha ganado en total un personaje de ese nivel (habilidades.json reglas.stats.puntos_por_nivel).
+function P.puntos_de(nivel)
+  return P.R.puntos_por_nivel * (nivel - 1)
+end
+
 local function entero(v, minimo, maximo)
   return type(v) == "number" and v == math.floor(v) and v >= minimo and v <= maximo
 end
@@ -543,7 +549,7 @@ local function validar_progreso(pr, raza, base)
     return nil, "experiencia no válida"
   end
   -- stats
-  if not entero(pr.puntos_stat, 0, NIVEL_MAX) or type(pr.stats) ~= "table" then
+  if not entero(pr.puntos_stat, 0, P.puntos_de(NIVEL_MAX)) or type(pr.stats) ~= "table" then
     return nil, "stats inválidas"
   end
   local st, suma = {}, 0
@@ -558,20 +564,25 @@ local function validar_progreso(pr, raza, base)
     for _, s in ipairs(STATS) do cero[s] = 0 end
     pr.stats = cero
     pr.puntos_stat = pr.puntos_stat + devueltos
-    if not entero(pr.puntos_stat, 0, NIVEL_MAX) then
+    if not entero(pr.puntos_stat, 0, P.puntos_de(NIVEL_MAX)) then
       return nil, "stats inválidas"
     end
+    devueltos = 0
+  end
+  -- de cuando se ganaba 1 punto por nivel (hasta dic 2026): recibe todos los de ahora, libres y sin costo (el cliente hace lo mismo)
+  if pr.nivel > 1 and pr.puntos_stat + devueltos == pr.nivel - 1 then
+    pr.stats, pr.puntos_stat = {}, P.puntos_de(pr.nivel)
   end
   for _, s in ipairs(STATS) do
     local v = pr.stats[s] or 0
-    if not entero(v, 0, NIVEL_MAX) then
+    if not entero(v, 0, P.R.tope - 5) then
       return nil, "stat inválida: " .. s
     end
     st[s] = v
     suma = suma + v
   end
-  local puntos_stat = pr.puntos_stat + extra
-  if suma + puntos_stat ~= nivel - 1 then
+  local puntos_stat = pr.puntos_stat + extra * P.R.puntos_por_nivel
+  if suma + puntos_stat ~= P.puntos_de(nivel) then
     return nil, "los puntos de stat no cuadran con el nivel"
   end
   -- árbol
@@ -729,7 +740,7 @@ local function sumar_exp(pr, cantidad)
   while pr.nivel < NIVEL_MAX and pr.exp >= exp_para_nivel(pr.nivel) do
     pr.exp = pr.exp - exp_para_nivel(pr.nivel)
     pr.nivel = pr.nivel + 1
-    pr.puntos_stat = pr.puntos_stat + 1
+    pr.puntos_stat = pr.puntos_stat + P.R.puntos_por_nivel
     pr.puntos_habilidad = pr.puntos_habilidad + 1
     subidos = subidos + 1
   end
@@ -832,7 +843,7 @@ function P.rescatar_progreso(pr, raza)
   -- los puntos no cuadran: se devuelven todos (stats y árbol) y se vacían los slots
   local st = {}
   for _, s in ipairs(STATS) do st[s] = 0 end
-  pr.stats, pr.puntos_stat = st, nivel - 1
+  pr.stats, pr.puntos_stat = st, P.puntos_de(nivel)
   pr.rangos, pr.puntos_habilidad = {}, nivel
   pr.activas, pr.pasivas = { "", "", "", "" }, { "", "" }
   table.insert(quitado, "puntos de stat y de habilidad devueltos")
@@ -840,7 +851,7 @@ function P.rescatar_progreso(pr, raza)
   if limpio then return limpio, quitado end
   -- último recurso (p. ej. una raza que ya no existe): nivel y experiencia, con todos sus puntos por repartir
   local nuevo = progreso_nuevo(raza)
-  nuevo.nivel, nuevo.exp, nuevo.puntos_stat, nuevo.puntos_habilidad = nivel, exp, nivel - 1, nivel
+  nuevo.nivel, nuevo.exp, nuevo.puntos_stat, nuevo.puntos_habilidad = nivel, exp, P.puntos_de(nivel), nivel
   nuevo.bolsa, nuevo.inventario, nuevo.monturas = bolsa, inv, monturas
   table.insert(quitado, "equipo puesto")
   return nuevo, quitado
@@ -867,7 +878,7 @@ local function progreso_guardado(p, user_id)
     local error_rescate = tostring(rescatado)
     local nivel = math.max(1, math.min(NIVEL_MAX, math.floor(tonumber(p.progreso.nivel) or 1)))
     rescatado = progreso_nuevo(p.raza)
-    rescatado.nivel, rescatado.puntos_stat, rescatado.puntos_habilidad = nivel, nivel - 1, nivel
+    rescatado.nivel, rescatado.puntos_stat, rescatado.puntos_habilidad = nivel, P.puntos_de(nivel), nivel
     quitado = { "todo menos el nivel (" .. error_rescate .. ")" }
   end
   if user_id then
@@ -1181,8 +1192,10 @@ local function bono_stat(t, s)                       -- {stat: n} con stats nuev
   return v
 end
 
-local function stat(pr, s)
-  local v = (pr.stats[s] or 0) + ((P.STATS_RAZA[pr.raza] or {})[s] or 0)
+-- Lo que da cada punto está en juego/datos/habilidades.json, reglas.stats (P.R), igual que en el juego. P.stat_equipo: los puntos de ese stat
+-- que trae el equipo puesto (sin cartas), que además dan lo propio de la pieza (las claves _equipo).
+function P.stat_equipo(pr, s)
+  local v = 0
   for _, id in pairs(pr.equipo or {}) do
     local o = OBJETOS[(partir_pieza(id))]
     if o then
@@ -1190,16 +1203,28 @@ local function stat(pr, s)
       v = v + P.bono_refinado(bono_stat(o.bonos, s), refino)
     end
   end
+  return v
+end
+
+local function stat(pr, s)
+  local v = (pr.stats[s] or 0) + ((P.STATS_RAZA[pr.raza] or {})[s] or 0) + P.stat_equipo(pr, s)
   for _, e in ipairs(efectos_puestos(pr)) do         -- cartas con puntos de stat
     if type(e.stats) == "table" then v = v + bono_stat(e.stats, s) end
   end
   return v
 end
 
+-- Lo que un stat le da al ataque ("ataque") o al poder ("poder"): por punto, el premio por decenas (la decena al cuadrado, contando los 5 de
+-- base) y lo propio del equipo.
+function P.aporte(pr, s, que)
+  local v = stat(pr, s)
+  return P.R[que] * v + P.R.premio * math.floor(math.max(0, v + 5) / 10) ^ 2 + P.R[que .. "_equipo"] * P.stat_equipo(pr, s)
+end
+
 -- Ataque básico: Fuerza cuerpo a cuerpo, Destreza a distancia. Para los topes del servidor cuenta la mayor. El de las clases de magia
 -- lleva en cambio una parte de su poder (golpe_de).
 local function stat_golpe(pr)
-  return math.max(stat(pr, "fuerza"), stat(pr, "destreza"))
+  return math.max(P.aporte(pr, "fuerza", "ataque"), P.aporte(pr, "destreza", "ataque"))
 end
 
 -- Suma de un % de las cartas puestas (poder, vel_ataque...).
@@ -1211,13 +1236,13 @@ end
 
 -- Poder de las habilidades: sale del stat de la clase (Fuerza cuerpo a cuerpo, Destreza tiro, Inteligencia magia).
 local function poder_de(pr)
-  return math.floor((40 + 6 * stat(pr, P.STAT_PODER[pr.raza] or "inteligencia") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
+  return math.floor((40 + P.aporte(pr, P.STAT_PODER[pr.raza] or "inteligencia", "poder") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
 end
 
--- Lo que el stat le suma al golpe básico (Progresion.valores del juego): 5 por punto o, en las clases de magia, la parte de su poder que
+-- Lo que el stat le suma al golpe básico (Progresion.valores del juego) o, en las clases de magia, la parte de su poder que
 -- diga la tabla. Cuenta la mayor de las dos porque sin arma también ellas pegan zarpazos.
 local function golpe_de(pr)
-  local n = 5 * stat_golpe(pr)
+  local n = stat_golpe(pr)
   if P.GOLPE_DE[pr.raza] then n = math.max(n, poder_de(pr) * P.GOLPE.parte_poder / 100) end
   return n
 end
@@ -1226,61 +1251,62 @@ local function ataque_medio(pr)
   return 47.5 + golpe_de(pr) + 2 * (pr.nivel - 1)
 end
 
--- Ritmo mínimo del ataque básico: el cliente pega cada 1 s / velocidad_ataque (agilidad: +2% por punto, tope ×1,8);
--- se acepta hasta un 40% antes por latencia y por las habilidades que aceleran el ataque.
+-- Ritmo mínimo del ataque básico: el cliente pega cada 1 s / velocidad_ataque (ASPD: Agilidad y un poco de Destreza, con tope); se acepta
+-- hasta un 40% antes por latencia y por las habilidades que aceleran el ataque.
 local function enfriamiento_golpe(pr)
-  local va = math.min(1.8, (1 + 0.02 * stat(pr, "agilidad") + 0.005 * stat(pr, "destreza")) * (1 + pct_cartas(pr, "vel_ataque") / 100))
+  local entre = math.max(0.05, 1 - (P.R.aspd_agilidad * stat(pr, "agilidad") + P.R.aspd_destreza * stat(pr, "destreza")) / 100)
+    * (1 - math.min(P.R.aspd_equipo_tope, P.R.aspd_equipo * P.stat_equipo(pr, "agilidad")) / 100)
+  local va = math.min(50 / (200 - P.R.aspd_tope), (1 + pct_cartas(pr, "vel_ataque") / 100) / entre)
   if P.GOLPE_DE[pr.raza] and (pr.equipo or {}).arma then va = va / P.GOLPE.cadencia end      -- bastón, tótem y báculo: más lentos
-  return math.max(3, math.floor(TICKS / va * 0.6))
+  return math.max(1, math.floor(TICKS / va * 0.6))
 end
 
 -- Gato de la fortuna (Bobtail japonés): +5%, como Progresion.PASIVAS_STATS del juego.
 P.CRITICO_RAZA = { gato_rubio = 5 }
 function P.prob_critico(pr)
-  return math.min(0.6, 0.05 + 0.02 * stat(pr, "suerte") + (P.CRITICO_RAZA[pr.raza] or 0) / 100)
+  return math.min(0.6, 0.05 + (P.R.critico * stat(pr, "suerte") + P.R.critico_equipo * P.stat_equipo(pr, "suerte") + (P.CRITICO_RAZA[pr.raza] or 0)) / 100)
 end
 
--- Stat Suerte (mismas cuentas que Progresion.valores): cada punto +2% de daño crítico sobre el ×1,5; los críticos
--- ignoran 1% de la defensa o resistencia del otro por punto (tope 30%) y curan 0,5% de su daño (tope 15%, entra en
--- el margen de robo de vida de golpe_pvp); los críticos que le dan le hacen 0,5% menos por punto (tope 15%).
+-- Stat Suerte (mismas cuentas que Progresion.valores): daño crítico sobre el ×1,5; los críticos ignoran una parte de la defensa del otro (tope
+-- 30%) y curan parte de su daño (tope 15%, entra en el margen de robo de vida de golpe_pvp); los que le dan le hacen menos (tope 15%).
 function P.danio_critico(pr)
-  return 1.5 + 0.02 * stat(pr, "suerte")
+  return 1.5 + (P.R.critico_danio * stat(pr, "suerte") + P.R.critico_danio_equipo * P.stat_equipo(pr, "suerte")) / 100
 end
 
 function P.critico_ignora(pr)
-  return math.max(0, math.min(0.3, 0.01 * stat(pr, "suerte")))
+  return math.max(0, math.min(30, P.R.critico_ignora * stat(pr, "suerte"))) / 100
 end
 
 function P.resiste_critico(pr)
-  return math.max(0, math.min(0.15, 0.005 * stat(pr, "suerte")))
+  return math.max(0, math.min(15, P.R.resiste_critico * stat(pr, "suerte"))) / 100
 end
 
--- Suerte del que recibe: 1% por punto (tope 30%) de que un crítico le entre como golpe normal.
+-- Suerte del que recibe: probabilidad (tope 30%) de que un crítico le entre como golpe normal.
 function P.evita_critico(pr)
-  return math.max(0, math.min(0.3, 0.01 * stat(pr, "suerte")))
+  return math.max(0, math.min(30, P.R.evita_critico * stat(pr, "suerte"))) / 100
 end
 
 -- Probabilidad de no caer en un estado que le pone otro jugador (Progresion.prob_resistir del juego): Vitalidad los físicos, Inteligencia los
--- mentales, 0,5% por punto; Suerte 0,2% de los dos; tope 30%.
+-- mentales; Suerte un poco de los dos.
 P.RESISTIBLES = { aturdido = "vitalidad", paralizado = "vitalidad", congelado = "vitalidad", enredado = "vitalidad", veneno = "vitalidad",
   quemado = "vitalidad", cegado = "inteligencia", aterrorizado = "inteligencia", maldito = "inteligencia", petrificado = "inteligencia",
   debilitado = "inteligencia", eclipsado = "inteligencia" }
 function P.prob_resistir(pr, tipo)
   local s = P.RESISTIBLES[tipo]
   if not s then return 0 end
-  return math.max(0, math.min(0.3, 0.005 * stat(pr, s) + 0.002 * stat(pr, "suerte")))
+  return math.max(0, math.min(P.R.estado_tope, P.R.estado * stat(pr, s) + P.R.estado_suerte * stat(pr, "suerte"))) / 100
 end
 
--- Destreza: precisión, le resta 0,5% por punto a la evasión (Agilidad) del que recibe el golpe; la aplica su cliente.
+-- Precisión: nivel + Destreza (con los 5 de base). El que recibe el golpe la compara con su esquive (nivel + Agilidad); lo tira su cliente.
 function P.precision(pr)
-  return math.max(0, 0.005 * stat(pr, "destreza"))
+  return pr.nivel + 5 + stat(pr, "destreza")
 end
 
--- Casteo: las habilidades con "casteo" se castean antes de salir; la Destreza las acorta (+2% de rapidez por punto,
--- tope ×1,8). Segundos que tarda con su Destreza.
+-- Casteo: las habilidades con "casteo" se castean antes de salir; la Destreza las acorta y con casteo_instantaneo (150) salen al instante.
+-- Segundos que tarda con su Destreza.
 function P.tiempo_casteo(pr, casteo)
   if not casteo or casteo <= 0 then return 0 end
-  return casteo * math.max(0, 1 - 0.0125 * stat(pr, "destreza"))
+  return casteo * math.max(0, (P.R.casteo_instantaneo - 5 - stat(pr, "destreza")) / (P.R.casteo_instantaneo - 5))
 end
 
 -- Experiencia por derrotar un monstruo: de su zona y a un ritmo razonable. parte: fracción de la experiencia
@@ -1518,7 +1544,7 @@ end
 -- Vida máxima del jugador (la misma fórmula que Progresion.valores() del cliente).
 function P.vida_max_de(j)
   local pr = j.progreso
-  local base = 600 + 40 * stat(pr, "vitalidad") + 20 * ((pr.nivel or 1) - 1)
+  local base = 600 + P.R.vida * stat(pr, "vitalidad") + P.R.vida_equipo * P.stat_equipo(pr, "vitalidad") + 20 * ((pr.nivel or 1) - 1)
   return math.max(1, math.floor(base * (1 + (P.bono_pasivas(j, P.PASIVAS_VIDA) + pct_cartas(pr, "vida")) / 100) + 0.5))
 end
 
@@ -1527,15 +1553,26 @@ function P.vm_de(j)
   return j.vm
 end
 
--- Reducción de daño del que recibe: Vitalidad contra golpes, Inteligencia contra habilidades (tope 75%).
-function P.reduccion_de(j, fisico)
-  local pr = j.progreso
+-- Lo que queda de un golpe después de la defensa o de la defensa mágica del que recibe (Progresion.danio_tras_defensa del juego): la del equipo
+-- quita un % y la del stat (Vitalidad o Inteligencia) resta un número fijo, hasta la mitad de lo que quedaba. fisico: golpes básicos y
+-- habilidades de las clases de Fuerza y Destreza.
+function P.tras_defensa(j, danio, fisico, ignora)
+  local pr, R = j.progreso, P.R
+  local mitad = R.defensa_mitad + R.defensa_mitad_nivel * (pr.nivel or 1)
+  local vit, pct, fija = P.stat_equipo(pr, "vitalidad"), 0, 0
   if fisico then
-    local d = math.max(0, 10 + 6 * stat(pr, "vitalidad"))
-    return math.min(0.75, 1 - (1 - d / (d + 100)) * (1 - P.bono_pasivas(j, P.PASIVAS_DEFENSA) / 100))
+    local m = R.defensa_base + vit
+    pct = 1 - mitad / (m + mitad) * (1 - P.bono_pasivas(j, P.PASIVAS_DEFENSA) / 100)
+    fija = R.defensa_vitalidad * stat(pr, "vitalidad")
+  else
+    local m = R.defensa_base + R.resistencia_equipo_inteligencia * P.stat_equipo(pr, "inteligencia") + R.resistencia_equipo_vitalidad * vit
+    pct = m / (m + mitad)
+    fija = R.resistencia_inteligencia * stat(pr, "inteligencia")
   end
-  local r = math.max(0, 10 + 6 * stat(pr, "inteligencia"))
-  return math.min(0.75, r / (r + 100))
+  ignora = 1 - (ignora or 0)
+  local queda = danio * (1 - math.min(R.defensa_tope / 100, pct) * ignora)
+  queda = queda - math.min(queda / 2, math.max(0, fija) * ignora)
+  return math.max(1, math.floor(queda + 0.5))
 end
 
 function P.ataque_max(j)
@@ -1661,14 +1698,17 @@ function P.entrante(dispatcher, state, id_yo, otro, danio, info)
   state.n_golpe = (state.n_golpe or 0) + 1
   local n = state.n_golpe
   otro.pendientes = otro.pendientes or {}
-  otro.pendientes[n] = { atacante = id_yo, danio = danio, habilidad = info.habilidad, fisico = info.fisico,
+  local atacante = state.jugadores[id_yo]
+  -- habilidades de las clases de Fuerza y Destreza: las frena la defensa, como un golpe; las de magia, la defensa mágica
+  local df = info.fisico or (atacante and atacante.progreso and (P.STAT_PODER[atacante.progreso.raza] or "inteligencia") ~= "inteligencia") or nil
+  otro.pendientes[n] = { atacante = id_yo, danio = danio, habilidad = info.habilidad, fisico = df,
                          ignora = info.ignora, ejecuta = info.ejecuta, hasta = state.tick + P.ESPERA_RESULTADO }
-  local atacante = state.jugadores[id_yo]             -- Peso pesado (Mastín): sus golpes no se esquivan
+  -- Peso pesado (Mastín): sus golpes no se esquivan
   local ne = atacante and atacante.progreso and P.tiene_pasiva(atacante, "peso_pesado") or nil
-  local pr = atacante and atacante.progreso and P.precision(atacante.progreso) or 0   -- Destreza: baja su evasión
+  local pr = atacante and atacante.progreso and P.precision(atacante.progreso) or nil   -- nivel + Destreza, contra su esquive
   dispatcher.broadcast_message(P.OP_GOLPE_ENTRANTE, nk.json_encode({ n = n, atacante = id_yo, danio = danio,
     habilidad = info.habilidad, fisico = info.fisico or nil, ignora = info.ignora, ejecuta = info.ejecuta or nil,
-    ne = ne, pr = pr > 0 and pr or nil }),
+    ne = ne, pr = pr, df = df, cr = info.cr or nil }),                                  -- un crítico no se esquiva (salvo el esquive perfecto)
     { otro.presencia })
 end
 
@@ -1699,8 +1739,7 @@ function P.golpes_vencidos(dispatcher, state, id, j)
   for n, p in pairs(j.pendientes) do
     if p.hasta < state.tick then
       j.pendientes[n] = nil
-      local red = p.ejecuta and 0 or P.reduccion_de(j, p.fisico) * (1 - (p.ignora or 0))
-      P.aplicar_danio(dispatcher, state, p.atacante, id, j, math.max(1, math.floor(p.danio * (1 - red) + 0.5)),
+      P.aplicar_danio(dispatcher, state, p.atacante, id, j, p.ejecuta and p.danio or P.tras_defensa(j, p.danio, p.fisico, p.ignora),
                     p.habilidad, true)
       if j.ko > 0 then return end
     end
@@ -1893,7 +1932,7 @@ function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
   if yo.enfriamiento <= 0 then
     yo.enfriamiento = enfriamiento_golpe(yo.progreso)
     if rc == "beagle" and P.CADENCIA_BEAGLE[ma] then
-      yo.enfriamiento = math.floor(yo.enfriamiento * P.CADENCIA_BEAGLE[ma])
+      yo.enfriamiento = math.max(1, math.floor(yo.enfriamiento * P.CADENCIA_BEAGLE[ma]))
     end
     yo.segundo_golpe = (DOS_ARMAS[rc] or (rc == "beagle" and ma == "pistolas")) and 1 or 0
   else

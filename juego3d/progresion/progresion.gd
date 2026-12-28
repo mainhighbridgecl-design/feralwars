@@ -4,7 +4,7 @@ class_name Progresion
 ## árbol de habilidades de su raza (juego/datos/habilidades.json) y lo equipado (4 activas; las pasivas aprendidas van todas puestas).
 ##
 ## Reglas:
-##  - Cada vez que sube de nivel gana 1 punto de stat y 1 punto de habilidad (al empezar, en nivel 1, ya tiene 1 de habilidad).
+##  - Cada vez que sube de nivel gana 3 puntos de stat (reglas.stats.puntos_por_nivel) y 1 punto de habilidad (al empezar, en nivel 1, ya tiene 1 de habilidad).
 ##  - Stats (dic 2026, las 6 de Ragnarok): fuerza, agilidad, vitalidad, inteligencia, destreza, suerte. Un punto va a
 ##    cualquiera. Cada raza parte con STAT_BASE (5) en las 6, más o menos lo suyo (habilidades.json "stats", suman 0): eso
 ##    no se guarda ni se reparte, sale de la raza. El poder de las habilidades sale del stat de la clase ("stat_poder":
@@ -61,75 +61,36 @@ const SALTO_RAZA := {
 	"mastin_tibetano": 2.2, "golden_retriever": 2.4, "labrador": 2.4, "beagle": 2.6, "rottweiler": 2.2,
 	"pastor_aleman": 2.5, "husky_siberiano": 2.7,
 }
-const SALTO_POR_AGILIDAD := 0.05     # bloques por punto
-const MOVIMIENTO_POR_AGILIDAD := 0.01  # +1% de velocidad de movimiento por punto (tope +60%)
-## Fuerza: +5 de ataque del golpe básico cuerpo a cuerpo. Con las armas a distancia (ataque_basico.gd A_DISTANCIA) da lo mismo el stat
-## de la clase: Destreza con el arco y las armas de fuego. Con bastón, tótem y báculo suma una parte del poder (golpe_magico.gd).
-const ATAQUE_POR_PUNTO := 5
-## Agilidad: evasión (esquivas un golpe físico, de monstruos o de jugadores) +0,5% por punto, tope 20%. La Destreza
-## de otro jugador que te pega (precisión) le resta 0,5% por punto a tu evasión. Los monstruos no esquivan.
-const EVASION_POR_AGILIDAD := 0.005
-const EVASION_TOPE := 0.2
-const PRECISION_POR_DESTREZA := 0.005
-## Poder de las habilidades: +6 por punto del stat de la clase (stat_poder()).
-const PODER_POR_PUNTO := 6
-## Vitalidad: +40 de vida, defensa (menos daño de golpes) y estados físicos más cortos. Inteligencia: +15 de maná,
-## resistencia (menos daño de habilidades) y estados mentales más cortos.
-## 1% menos de duración por punto, tope 30%.
-const VIDA_POR_VITALIDAD := 40
+## Lo que da cada punto está en un solo lugar: juego/datos/habilidades.json → reglas → stats (lo leen también el servidor y las pruebas):
+##   Fuerza: ataque cuerpo a cuerpo. Agilidad: ASPD (velocidad de ataque), esquive, movimiento y salto. Vitalidad: vida y cuánto se recupera,
+##   defensa y resistir estados físicos. Inteligencia: maná y cuánto se recupera, defensa mágica y resistir estados mentales. Destreza:
+##   casteo, precisión, un poco de ASPD y golpes más parejos. Suerte: crítico, esquive perfecto y defensa contra críticos.
+## El stat de la clase da además el poder de las habilidades. Como en el Ragnarok, cada decena completa suma un premio en ataque y poder
+## (la decena al cuadrado: 99 da 81), y el equipo tiene lo suyo aparte del stat (defensa en %, ataque, vida, velocidad).
+## Con las armas a distancia (ataque_basico.gd A_DISTANCIA) el golpe sale del stat de la clase: Destreza con el arco y las armas de fuego.
+## Con bastón, tótem y báculo suma una parte del poder (golpe_magico.gd).
 const ESTADOS_FISICOS := ["aturdido", "paralizado", "derribado", "elevado", "congelado", "enredado", "frenado", "veneno", "quemado"]
 const ESTADOS_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "provocado", "debilitado", "eclipsado"]
 const ESTADOS_OTROS := ["marcado", "pulgas"]     # malos que no acorta ningún stat (con los dos de arriba, Estados.MALOS completo)
-const RESISTE_ESTADO_POR_PUNTO := 0.01
-const RESISTE_ESTADO_TOPE := 0.3
-## Destreza: +1 de ataque mínimo por punto (golpes más parejos, sin pasar del máximo).
-const MINIMO_POR_DESTREZA := 1
-## Casteo (habilidades con "casteo" en su mecánica, las de los magos): cada punto de Destreza castea 2% más rápido,
-## con tope ×1,8 (40 puntos): un casteo nunca baja del 55% de su tiempo.
-const CASTEO_POR_DESTREZA := 0.0125
-## Destreza: también un poco de velocidad de ataque, la cuarta parte de lo que da la Agilidad (Ragnarok).
-const ATAQUE_RAPIDO_POR_DESTREZA := 0.005
-## Vitalidad e Inteligencia: recuperan vida y maná por segundo (en combate, la mitad: jugador3d.regenera_vida, lanzador.regen_mana).
-const REGEN_VIDA_POR_VITALIDAD := 0.1
-const REGEN_MANA_POR_INTELIGENCIA := 0.05
-## Probabilidad de no caer en un estado (aparte de que duren menos): Vitalidad los físicos, Inteligencia los mentales, Suerte un poco de todos.
-## Los empujones, derribos y demás golpes que lo mueven no: esos solo duran menos.
-const RESISTIR_POR_PUNTO := 0.005
-const RESISTIR_POR_SUERTE := 0.002
-const RESISTIR_TOPE := 0.3
+## Los que se pueden resistir del todo. Los empujones, derribos y demás golpes que lo mueven no: esos solo duran menos.
 const RESISTIBLES_FISICOS := ["aturdido", "paralizado", "congelado", "enredado", "veneno", "quemado"]
 const RESISTIBLES_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "debilitado", "eclipsado"]
-## Suerte: esquive perfecto (la precisión del otro no lo baja) y críticos de otro jugador que te entran como golpe normal.
-const ESQUIVE_PERFECTO_POR_SUERTE := 0.002
-const ESQUIVE_PERFECTO_TOPE := 0.1
-const EVITA_CRITICO_POR_SUERTE := 0.01
-const EVITA_CRITICO_TOPE := 0.3
-## Suerte: cada punto da +2% de probabilidad de crítico (tope 60%), +2% de daño crítico (sobre el ×1,5 de base), y los
-## críticos ignoran 1% de la defensa o resistencia del otro jugador (tope 30%; los monstruos no tienen defensa) y te
-## curan 0,5% del daño que hacen (tope 15%). Además los críticos que te dan otros jugadores te hacen 0,5% menos por
-## punto (tope 15%). El servidor usa las mismas cuentas (gatos_vs_perros.lua).
-const CRITICO_DANIO_POR_PUNTO := 0.02
-const CRITICO_IGNORA_POR_PUNTO := 0.01
-const CRITICO_IGNORA_TOPE := 0.3
-const CRITICO_ROBO_POR_PUNTO := 0.005
-const CRITICO_ROBO_TOPE := 0.15
-const RESISTE_CRITICO_POR_PUNTO := 0.005
-const RESISTE_CRITICO_TOPE := 0.15
 const SUBE_CAMINANDO := 1.0          # bloques que se suben sin saltar
-## Qué da cada punto, aparte del poder de las habilidades (para mostrarlo en la pantalla de stats: texto_stat()).
+## Qué da cada punto, aparte del poder de las habilidades (para mostrarlo en la pantalla de stats: texto_stat()). {clave} = reglas.stats.
 const TEXTO_STAT := {
-	"fuerza": "+5 de ataque cuerpo a cuerpo",
-	"agilidad": "+2% de velocidad de ataque, +0,5% de evasión, +1% de movimiento y saltas más alto",
-	"vitalidad": "+40 de vida, +0,1 de vida por segundo, más defensa y resistes mejor aturdido, veneno y otros estados físicos",
-	"inteligencia": "+15 de maná, +0,05 de maná por segundo, más resistencia y resistes mejor los estados mentales",
-	"destreza": "+5 de ataque a distancia, +1 de ataque mínimo, casteo 1,25% más corto, +0,5% de velocidad de ataque y de precisión",
-	"suerte": "+2% de crítico y de su daño, +0,2% de esquive perfecto; tus críticos ignoran 1% de defensa y curan 0,5%; te hacen menos críticos",
+	"fuerza": "+{ataque} de ataque cuerpo a cuerpo, y un premio en cada decena",
+	"agilidad": "golpeas {aspd_agilidad}% más seguido, +1 de esquive, +{movimiento}% de movimiento y saltas más alto",
+	"vitalidad": "+{vida} de vida, +{regen_vida} de vida por segundo, +{defensa_vitalidad} de defensa y resistes mejor aturdido, veneno y otros físicos",
+	"inteligencia": "+{mana} de maná, +{regen_mana} de maná por segundo, +{resistencia_inteligencia} de defensa mágica y resistes mejor los estados mentales",
+	"destreza": "casteo más corto (con {casteo_instantaneo} sale al instante), +1 de precisión y golpeas {aspd_destreza}% más seguido",
+	"suerte": "+{critico}% de crítico, +{critico_danio}% de su daño, +{esquive_perfecto}% de esquive perfecto y te hacen menos críticos",
 }
-const TEXTO_STAT_MAGIA := {         # clases de magia: el golpe con bastón, tótem o báculo lleva una parte de su poder
-	"inteligencia": "+{golpe} de ataque con tu arma, +15 de maná, +0,05 de maná por segundo, y resistes mejor la magia y los estados mentales",
-	"destreza": "casteo 1,25% más corto, +0,5% de velocidad de ataque y de precisión, +1 de ataque mínimo",
+const TEXTO_GOLPE := {              # lo que cambia si su golpe sale de ese stat
+	"destreza": "+{ataque} de ataque, y un premio en cada decena; casteo más corto, +1 de precisión y golpeas {aspd_destreza}% más seguido",
+	"inteligencia": "+{golpe} de ataque, +{mana} de maná (+{regen_mana} por segundo), +{resistencia_inteligencia} de def. mágica, menos estados mentales",
 }
 
+static var _reglas := {}             # habilidades.json reglas.stats
 static var _datos := {}             # habilidades.json, se lee una vez
 static var _objetos := {}           # equipo.json + piezas de forja.json: id -> objeto
 static var _forja := {}             # forja.json
@@ -190,7 +151,7 @@ func sumar_exp(cantidad: int) -> int:
 	while not en_nivel_max() and experiencia >= exp_para_subir():
 		experiencia -= exp_para_subir()
 		nivel += 1
-		puntos_stat += 1
+		puntos_stat += puntos_por_nivel()
 		puntos_habilidad += 1
 		subidos += 1
 		nivel_subido.emit(nivel)
@@ -202,13 +163,40 @@ func sumar_exp(cantidad: int) -> int:
 
 # ------------------------------------------------------------------ stats
 
-func subir_stat(s: String) -> bool:
-	if puntos_stat <= 0 or not s in STATS:
+## Pone hasta `n` puntos libres en un stat, sin pasar del tope. Devuelve si entró alguno.
+func subir_stat(s: String, n := 1) -> bool:
+	n = mini(n, puede_subir(s))
+	if n <= 0:
 		return false
-	stats[s] = int(stats.get(s, 0)) + 1
-	puntos_stat -= 1
+	stats[s] = int(stats.get(s, 0)) + n
+	puntos_stat -= n
 	cambio.emit()
 	return true
+
+
+## Cuántos puntos más le caben a un stat ahora: los libres, hasta que llega a 99 (el tope no cuenta raza, equipo ni cartas).
+func puede_subir(s: String) -> int:
+	return maxi(0, mini(puntos_stat, tope_puntos() - int(stats.get(s, 0)))) if s in STATS else 0
+
+
+static func tope_puntos() -> int:
+	return int(regla("tope")) - STAT_BASE
+
+
+static func puntos_por_nivel() -> int:
+	return int(regla("puntos_por_nivel"))
+
+
+## Los puntos de stat que ha ganado en total un personaje de ese nivel. El servidor revisa que cuadren (gatos_vs_perros.lua P.puntos_de).
+static func puntos_de_nivel(n: int) -> int:
+	return puntos_por_nivel() * (n - 1)
+
+
+## Un número de habilidades.json → reglas → stats.
+static func regla(clave: String) -> float:
+	if _reglas.is_empty():
+		_reglas = datos().get("reglas", {}).get("stats", {})
+	return float(_reglas[clave])
 
 
 ## Lo que la raza le suma o le resta a un stat (habilidades.json "stats").
@@ -253,10 +241,13 @@ func elemento_inicial() -> String:
 
 ## Qué da cada punto de ese stat a este personaje. Los de magia pegan con una parte de su poder: a ellos la Destreza no les da ataque.
 func texto_stat(s: String) -> String:
-	var t := str(TEXTO_STAT[s])
-	if stat_poder() == "inteligencia":
-		t = str(TEXTO_STAT_MAGIA.get(s, t)).replace("{golpe}", numero_corto(PODER_POR_PUNTO * GolpeMagico.parte_poder()))
-	return ("+%d de poder de habilidades, " % PODER_POR_PUNTO if s == stat_poder() else "") + t
+	var t := str(TEXTO_GOLPE.get(s, TEXTO_STAT[s]) if s == stat_poder() and s != "fuerza" else TEXTO_STAT[s])
+	var n := {"golpe": regla("poder") * GolpeMagico.parte_poder()}
+	for k in _reglas:
+		if k != "que_es": n[k] = _reglas[k]
+	for k in n:
+		t = t.replace("{%s}" % k, numero_corto(float(n[k])))
+	return ("+%s de poder, " % numero_corto(regla("poder")) if s == stat_poder() else "") + t
 
 
 ## Puntos de stat ya puestos (los que vuelven al reiniciar).
@@ -285,57 +276,106 @@ func reiniciar_stats() -> int:
 	return n
 
 
+## El premio del Ragnarok por llegar a decenas altas: la decena del stat al cuadrado.
+static func premio(stat: int) -> float:
+	return regla("premio") * pow(maxi(0, stat) / 10, 2)
+
+
 ## Valores finales que usa el combate y el HUD.
 func valores() -> Dictionary:
 	var t := stats_totales()                                # todo se cuenta desde STAT_BASE: puede dar menos que 0
-	var f := int(t.get("fuerza", 0)) - STAT_BASE
-	var ag := int(t.get("agilidad", 0)) - STAT_BASE
-	var vi := int(t.get("vitalidad", 0)) - STAT_BASE
-	var it := int(t.get("inteligencia", 0)) - STAT_BASE
-	var de := int(t.get("destreza", 0)) - STAT_BASE
-	var su := int(t.get("suerte", 0)) - STAT_BASE
-	var po := int(t.get(stat_poder(), 0)) - STAT_BASE       # el stat de la clase: de ahí sale el poder
-	var d := maxi(0, 10 + 6 * vi)                           # defensa (golpes)
-	var r := maxi(0, 10 + 6 * it)                           # resistencia (habilidades)
+	var e := stats_equipo()                                 # lo que de eso trae el equipo puesto
+	var ag := int(t["agilidad"]) - STAT_BASE
+	var vi := int(t["vitalidad"]) - STAT_BASE
+	var it := int(t["inteligencia"]) - STAT_BASE
+	var de := int(t["destreza"]) - STAT_BASE
+	var su := int(t["suerte"]) - STAT_BASE
 	var nv := nivel - 1                                     # un poco de crecimiento por nivel, aparte de los puntos
 	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
 	var ec := efectos_cartas()                             # % de las cartas puestas
-	var vel := 1.0 + MOVIMIENTO_POR_AGILIDAD * ag              # la agilidad también da velocidad de movimiento
-	var poder := int(round((40 + PODER_POR_PUNTO * po + 2 * nv) * (1.0 + ec["poder"] / 100.0)))   # base de daño y curación de las habilidades
+	var sp := stat_poder()                                  # el stat de la clase: de ahí sale el poder
+	var poder := int(round((40 + regla("poder") * (int(t[sp]) - STAT_BASE) + premio(int(t[sp])) + regla("poder_equipo") * int(e[sp]) + 2 * nv)
+			* (1.0 + ec["poder"] / 100.0)))                # base de daño y curación de las habilidades
 	# el ataque básico: sube con Fuerza o, en las de tiro, con Destreza; las de magia le suman solo una parte de su poder (golpe_magico.gd)
-	var golpe := GolpeMagico.parte_poder() * poder if stat_golpe() == "inteligencia" else float(ATAQUE_POR_PUNTO * (int(t.get(stat_golpe(), 0)) - STAT_BASE))
+	var sg := stat_golpe()
+	var golpe := GolpeMagico.parte_poder() * poder if sg == "inteligencia" \
+			else regla("ataque") * (int(t[sg]) - STAT_BASE) + premio(int(t[sg])) + regla("ataque_equipo") * int(e[sg])
 	var at_max := int(round((55 + golpe + 2 * nv) * (1.0 + b["ataque"] / 100.0)))
-	var at_min := mini(at_max, int(round((40 + golpe + MINIMO_POR_DESTREZA * de + 2 * nv) * (1.0 + b["ataque"] / 100.0))))
+	var at_min := mini(at_max, int(round((40 + golpe + regla("ataque_minimo") * de + 2 * nv) * (1.0 + b["ataque"] / 100.0))))
+	# ASPD: Agilidad y un poco de Destreza acortan el tiempo entre golpes; lo del equipo va aparte
+	var entre := maxf(0.05, 1.0 - (regla("aspd_agilidad") * ag + regla("aspd_destreza") * de) / 100.0) \
+			* (1.0 - minf(regla("aspd_equipo_tope"), regla("aspd_equipo") * int(e["agilidad"])) / 100.0)
+	var va := minf(golpes_por_s(regla("aspd_tope")), (1.0 + b["velocidad"] / 200.0) * (1.0 + ec["vel_ataque"] / 100.0) / entre)
+	# defensa: la del equipo quita un % y la del stat resta un número fijo (danio_tras_defensa)
+	var mitad := regla("defensa_mitad") + regla("defensa_mitad_nivel") * nivel
+	var m := regla("defensa_base") + int(e["vitalidad"])
+	var mr := regla("defensa_base") + regla("resistencia_equipo_inteligencia") * int(e["inteligencia"]) + regla("resistencia_equipo_vitalidad") * int(e["vitalidad"])
+	var tope_def := regla("defensa_tope") / 100.0
 	return {
-		"vida_max": int(round((600 + VIDA_POR_VITALIDAD * vi + 20 * nv) * (1.0 + (b["vida"] + ec["vida"]) / 100.0))),
-		"mana_max": int(round((200 + 15 * it + 5 * nv) * (1.0 + (b["mana"] + ec["mana"]) / 100.0))),
+		"vida_max": int(round((600 + regla("vida") * vi + regla("vida_equipo") * int(e["vitalidad"]) + 20 * nv) * (1.0 + (b["vida"] + ec["vida"]) / 100.0))),
+		"mana_max": int(round((200 + regla("mana") * it + regla("mana_equipo") * int(e["inteligencia"]) + 5 * nv) * (1.0 + (b["mana"] + ec["mana"]) / 100.0))),
 		"ataque_min": at_min,
 		"ataque_max": at_max,
 		"poder": poder,
-		"reduccion_golpes": minf(0.75, 1.0 - (1.0 - float(d) / float(d + 100)) * (1.0 - b["defensa"] / 100.0)),  # tope 75%
-		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
-		"velocidad": minf(1.6, vel * (1.0 + (b["velocidad"] + b["movimiento"] + ec["velocidad"]) / 100.0)),   # movimiento (tope +60%)
-		"velocidad_ataque": minf(1.8, (1.0 + 0.02 * ag + ATAQUE_RAPIDO_POR_DESTREZA * de) * (1.0 + b["velocidad"] / 200.0) * (1.0 + ec["vel_ataque"] / 100.0)),   # rapidez del ataque básico (tope +80%)
-		"salto": float(SALTO_RAZA.get(raza, 2.4)) + SALTO_POR_AGILIDAD * ag + salto_pasivas() + ec["salto"],   # bloques que alcanza a subir de un salto
+		"reduccion_golpes": minf(tope_def, 1.0 - mitad / (m + mitad) * (1.0 - b["defensa"] / 100.0)),   # defensa del equipo, en %
+		"reduccion_habilidades": minf(tope_def, mr / (mr + mitad)),                                      # defensa mágica del equipo
+		"defensa_fija": maxf(0.0, regla("defensa_vitalidad") * vi),
+		"resistencia_fija": maxf(0.0, regla("resistencia_inteligencia") * it),
+		"velocidad": minf(1.6, (1.0 + (regla("movimiento") * ag + regla("movimiento_equipo") * int(e["agilidad"])) / 100.0)
+				* (1.0 + (b["velocidad"] + b["movimiento"] + ec["velocidad"]) / 100.0)),   # movimiento (tope +60%)
+		"velocidad_ataque": va,                                                                          # golpes por segundo con un arma normal
+		"aspd": 200.0 - 50.0 * (GolpeMagico.cadencia() if sg == "inteligencia" else 1.0) / va,           # como se muestra
+		"salto": float(SALTO_RAZA.get(raza, 2.4)) + regla("salto") * ag + regla("salto_equipo") * int(e["agilidad"]) + salto_pasivas() + ec["salto"],   # bloques que alcanza a subir de un salto
 		"sube_caminando": SUBE_CAMINANDO,
-		"evasion": clampf(EVASION_POR_AGILIDAD * ag, 0.0, EVASION_TOPE),                # golpes físicos que esquivas
-		"precision": maxf(0.0, PRECISION_POR_DESTREZA * de),                          # PvP: le resta evasión al otro
-		"resiste_fisicos": clampf(RESISTE_ESTADO_POR_PUNTO * vi, 0.0, RESISTE_ESTADO_TOPE),  # estados físicos más cortos
-		"resiste_mentales": clampf(RESISTE_ESTADO_POR_PUNTO * it, 0.0, RESISTE_ESTADO_TOPE), # estados mentales más cortos
+		"esquive": nivel + int(t["agilidad"]),                                          # contra la precisión del que pega: prob_esquivar()
+		"precision": nivel + int(t["destreza"]),
+		"resiste_fisicos": clampf(regla("duracion") * vi, 0.0, regla("duracion_tope")) / 100.0,   # estados físicos más cortos
+		"resiste_mentales": clampf(regla("duracion") * it, 0.0, regla("duracion_tope")) / 100.0,  # estados mentales más cortos
 		"resiste_estados": b["estados"] / 100.0,                                        # Pelaje de seda: todos los malos más cortos
-		"casteo": maxf(0.0, 1.0 - CASTEO_POR_DESTREZA * de),   # lo que tardan las cargas: 1 = lo normal, 0 = instantáneas (80 puntos)
-		"regen_vida": maxf(0.0, REGEN_VIDA_POR_VITALIDAD * vi),                         # por segundo, además de lo del nivel
-		"regen_mana": maxf(0.0, REGEN_MANA_POR_INTELIGENCIA * it),
-		"resistir_fisicos": clampf(RESISTIR_POR_PUNTO * vi + RESISTIR_POR_SUERTE * su, 0.0, RESISTIR_TOPE),   # probabilidad de no caer
-		"resistir_mentales": clampf(RESISTIR_POR_PUNTO * it + RESISTIR_POR_SUERTE * su, 0.0, RESISTIR_TOPE),
-		"esquive_perfecto": clampf(ESQUIVE_PERFECTO_POR_SUERTE * su, 0.0, ESQUIVE_PERFECTO_TOPE),
-		"evita_critico": clampf(EVITA_CRITICO_POR_SUERTE * su, 0.0, EVITA_CRITICO_TOPE),  # PvP (lo tira el servidor)
-		"prob_critico": minf(0.6, 0.05 + 0.02 * su + b["critico"] / 100.0),         # tope 60%
-		"danio_critico": (1.5 + CRITICO_DANIO_POR_PUNTO * su) * (1.0 + ec["critico_danio"] / 100.0),
-		"critico_ignora": clampf(CRITICO_IGNORA_POR_PUNTO * su, 0.0, CRITICO_IGNORA_TOPE),  # 0..0,3 de la reducción del otro (PvP)
-		"critico_robo": clampf(CRITICO_ROBO_POR_PUNTO * su, 0.0, CRITICO_ROBO_TOPE),        # parte del daño crítico que te cura
-		"resiste_critico": clampf(RESISTE_CRITICO_POR_PUNTO * su, 0.0, RESISTE_CRITICO_TOPE),# menos daño de los críticos (PvP)
+		"casteo": maxf(0.0, (regla("casteo_instantaneo") - int(t["destreza"])) / (regla("casteo_instantaneo") - STAT_BASE)),   # lo que tardan las cargas: 1 = lo normal, 0 = instantáneas
+		"regen_vida": maxf(0.0, regla("regen_vida") * vi),                              # por segundo, además de lo del nivel
+		"regen_mana": maxf(0.0, regla("regen_mana") * it),
+		"resistir_fisicos": clampf(regla("estado") * vi + regla("estado_suerte") * su, 0.0, regla("estado_tope")) / 100.0,   # probabilidad de no caer
+		"resistir_mentales": clampf(regla("estado") * it + regla("estado_suerte") * su, 0.0, regla("estado_tope")) / 100.0,
+		"esquive_perfecto": clampf(regla("esquive_perfecto") * su, 0.0, regla("esquive_perfecto_tope")) / 100.0,   # la precisión no lo baja y salva hasta de críticos
+		"evita_critico": clampf(regla("evita_critico") * su, 0.0, 30.0) / 100.0,        # PvP (lo tira el servidor): el crítico te entra como golpe normal
+		"prob_critico": minf(0.6, 0.05 + (regla("critico") * su + regla("critico_equipo") * int(e["suerte"]) + b["critico"]) / 100.0),         # tope 60%
+		"danio_critico": (1.5 + (regla("critico_danio") * su + regla("critico_danio_equipo") * int(e["suerte"])) / 100.0) * (1.0 + ec["critico_danio"] / 100.0),
+		"critico_ignora": clampf(regla("critico_ignora") * su, 0.0, 30.0) / 100.0,      # parte de la defensa del otro (PvP)
+		"critico_robo": clampf(regla("critico_robo") * su, 0.0, 15.0) / 100.0,          # parte del daño crítico que te cura
+		"resiste_critico": clampf(regla("resiste_critico") * su, 0.0, 15.0) / 100.0,    # menos daño de los críticos (PvP)
 	}
+
+
+## ASPD -> golpes por segundo, como en el Ragnarok: 150 = 1, 190 = 5, 195 = 10.
+static func golpes_por_s(aspd: float) -> float:
+	return 50.0 / (200.0 - aspd)
+
+
+## Lo que queda de un golpe después de la defensa (golpes y habilidades de las clases de Fuerza y Destreza) o de la defensa mágica: la del
+## equipo quita un % y la del stat resta un número fijo, que nunca pasa de la mitad de lo que quedaba. El servidor: P.tras_defensa.
+## ignora: parte de la defensa que no cuenta (0..1).
+func danio_tras_defensa(danio: float, fisico := true, ignora := 0.0) -> int:
+	var v := valores()
+	var queda := danio * (1.0 - float(v["reduccion_golpes" if fisico else "reduccion_habilidades"]) * (1.0 - ignora))
+	queda -= minf(queda / 2.0, float(v["defensa_fija" if fisico else "resistencia_fija"]) * (1.0 - ignora))
+	return maxi(1, int(round(queda)))
+
+
+## Probabilidad de esquivar un golpe básico de alguien con esa precisión, o de que te esquive si se dan vuelta los dos números.
+static func prob_esquivar(esquive: float, precision: float) -> float:
+	return clampf(regla("esquive") * (esquive - precision), 0.0, regla("esquive_tope")) / 100.0
+
+
+## El nivel de un monstruo (monstruo3d.gd, "datos"); 0 si no es uno (otro jugador, un bot, el muñeco de práctica).
+static func nivel_de_monstruo(o: Node) -> int:
+	var d = o.get("datos") if o != null and is_instance_valid(o) else null
+	return int(d.get("nivel", 0)) if d is Dictionary and d.has("ataque") else 0
+
+
+## El esquive y la precisión de un monstruo de ese nivel (los dos iguales).
+static func esquive_monstruo(n: int) -> float:
+	return n + STAT_BASE + regla("monstruo_por_nivel") * n
 
 
 ## De qué stat sale el golpe básico: con su arma a distancia, del de su clase (Destreza con arco y armas de fuego; Inteligencia con
@@ -373,7 +413,7 @@ func tiempo_casteo(casteo: float) -> float:
 	return casteo * float(valores()["casteo"])
 
 
-## Probabilidad de resistir del todo un estado (0..0,3): la tira jugador3d.gd con los de los monstruos y el servidor con los de otro jugador.
+## Probabilidad de resistir del todo un estado: la tira jugador3d.gd con los de los monstruos y el servidor con los de otro jugador.
 func prob_resistir(tipo: String) -> float:
 	if tipo in RESISTIBLES_FISICOS:
 		return float(valores()["resistir_fisicos"])
@@ -439,11 +479,23 @@ func salto_pasivas() -> float:
 	return extra
 
 
-## Con lo que parte su raza + los puntos repartidos + los bonos del equipo puesto.
+## Con lo que parte su raza + los puntos repartidos + los bonos del equipo puesto + las cartas.
 func stats_totales() -> Dictionary:
+	var t := stats_equipo()
+	for s in STATS:
+		t[s] = int(t[s]) + stat_inicial(s) + int(stats.get(s, 0))
+	var ef := efectos_cartas()
+	for s in ef["stats"]:
+		var k: String = STAT_VIEJA.get(s, s)
+		t[k] = int(t.get(k, 0)) + int(ef["stats"][s])
+	return t
+
+
+## Los puntos de stat que trae el equipo puesto, con su refinado (sin las cartas).
+func stats_equipo() -> Dictionary:
 	var t := {}
 	for s in STATS:
-		t[s] = stat_inicial(s) + int(stats.get(s, 0))
+		t[s] = 0
 	for slot in equipo:
 		var o := objeto(str(equipo[slot]))
 		var b: Dictionary = o.get("bonos", {})
@@ -454,10 +506,6 @@ func stats_totales() -> Dictionary:
 			suma[k] = int(suma.get(k, 0)) + int(b[s])
 		for k in suma:
 			t[k] = int(t.get(k, 0)) + bono_refinado(int(suma[k]), r)
-	var ef := efectos_cartas()
-	for s in ef["stats"]:
-		var k: String = STAT_VIEJA.get(s, s)
-		t[k] = int(t.get(k, 0)) + int(ef["stats"][s])
 	return t
 
 
@@ -1355,6 +1403,10 @@ func desde_diccionario(d: Dictionary) -> void:
 	if de_antes:
 		for s in st:
 			puntos_stat += maxi(0, int(st[s]))
+	if nivel > 1 and puntos_stat + puntos_puestos() == nivel - 1:      # de cuando se ganaba 1 punto por nivel (hasta dic 2026): recibe todos
+		for s in STATS:                                                # los de ahora, libres y sin costo. El servidor hace lo mismo.
+			stats[s] = 0
+		puntos_stat = puntos_de_nivel(nivel)
 	rangos = {}
 	var rg: Dictionary = d.get("rangos", {})
 	for id in rg:

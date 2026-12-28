@@ -21,31 +21,47 @@
     "suerte": 5
    },
    "da": {
-    "vida_max": 691,
-    "poder": 52,
-    "ataque_max": 65,
-    "reduccion_golpes": 0.13793103448275862,
-    "reduccion_habilidades": 0.038461538461538464,
-    "velocidad": 0.98,
-    "velocidad_ataque": 0.96,
+    "vida_max": 666,
+    "poder": 44,
+    "ataque_max": 58,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0.35,
+    "resistencia_fija": 0,
+    "velocidad": 0.993,
+    "velocidad_ataque": 0.9920634920634921,
     "prob_critico": 0.05,
     "resiste_estados": 0.0,
     "danio_critico": 1.5,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 6,
+    "esquive": 4,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.0,
+    "regen_vida": 0.1,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.004,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     267,
+     267,
+     277,
+     17
+    ]
    }
   },
   {
    "raza": "gato_maine_coon",
    "nivel": 12,
    "stats": {
-    "fuerza": 7,
+    "fuerza": 21,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -57,27 +73,43 @@
     "suerte": 5
    },
    "da": {
-    "vida_max": 1058,
-    "poder": 116,
-    "ataque_max": 122,
-    "reduccion_golpes": 0.2537313432835821,
-    "reduccion_habilidades": 0.038461538461538464,
-    "velocidad": 0.98,
-    "velocidad_ataque": 0.96,
-    "prob_critico": 0.07,
+    "vida_max": 1069,
+    "poder": 112,
+    "ataque_max": 116,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 3.5,
+    "resistencia_fija": 0,
+    "velocidad": 0.993,
+    "velocidad_ataque": 0.9920634920634921,
+    "prob_critico": 0.062000000000000006,
     "resiste_estados": 0.0,
-    "danio_critico": 1.52,
-    "critico_ignora": 0.01,
-    "resiste_critico": 0.005,
-    "precision": 0
+    "danio_critico": 1.515,
+    "critico_ignora": 0.009,
+    "resiste_critico": 0.0045,
+    "evita_critico": 0.009,
+    "precision": 17,
+    "esquive": 15,
+    "esquive_perfecto": 0.0030000000000000005,
+    "casteo": 1.0,
+    "regen_vida": 1.0,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.043,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     269,
+     272,
+     278,
+     15
+    ]
    }
   },
   {
    "raza": "gato_maine_coon",
    "nivel": 40,
    "stats": {
-    "fuerza": 25,
-    "agilidad": 14,
+    "fuerza": 75,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
     "destreza": 0,
@@ -99,19 +131,93 @@
     "suerte": 5
    },
    "da": {
-    "vida_max": 2614,
-    "poder": 346,
-    "ataque_max": 323,
-    "reduccion_golpes": 0.6240601503759399,
-    "reduccion_habilidades": 0.21875,
-    "velocidad": 1.19,
-    "velocidad_ataque": 1.38,
-    "prob_critico": 0.16999999999999998,
+    "vida_max": 2589,
+    "poder": 397,
+    "ataque_max": 368,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.391304347826087,
+    "defensa_fija": 9.1,
+    "resistencia_fija": 1.0499999999999998,
+    "velocidad": 1.21,
+    "velocidad_ataque": 1.3444618925721168,
+    "prob_critico": 0.14600000000000002,
     "resiste_estados": 0.0,
-    "danio_critico": 1.62,
-    "critico_ignora": 0.06,
-    "resiste_critico": 0.03,
-    "precision": 0
+    "danio_critico": 1.59,
+    "critico_ignora": 0.018,
+    "resiste_critico": 0.009,
+    "evita_critico": 0.018,
+    "precision": 45,
+    "esquive": 92,
+    "esquive_perfecto": 0.006000000000000001,
+    "casteo": 1.0,
+    "regen_vida": 2.6,
+    "regen_mana": 0.09,
+    "resistir_fisicos": 0.11,
+    "resistir_mentales": 0.018000000000000002,
+    "quedan": [
+     144,
+     182,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "gato_maine_coon",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_pesado_legendario|+10",
+    "armadura": "f8_armadura_pesado_legendario|+10",
+    "pantalones": "f8_pantalones_pesado_legendario|+10",
+    "zapatos": "f8_zapatos_pesado_legendario|+10",
+    "arma": "f8_arma_mandoble_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 7,
+    "agilidad": 3,
+    "vitalidad": 6,
+    "inteligencia": 4,
+    "destreza": 5,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 8939,
+    "poder": 403,
+    "ataque_max": 395,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7054491899852725,
+    "defensa_fija": 53.55,
+    "resistencia_fija": 7.35,
+    "velocidad": 1.6,
+    "velocidad_ataque": 3.683241252302026,
+    "prob_critico": 0.598,
+    "resiste_estados": 0.0,
+    "danio_critico": 2.075,
+    "critico_ignora": 0.213,
+    "resiste_critico": 0.1065,
+    "evita_critico": 0.213,
+    "precision": 179,
+    "esquive": 221,
+    "esquive_perfecto": 0.07100000000000001,
+    "casteo": 0.35172413793103446,
+    "regen_vida": 15.3,
+    "regen_mana": 0.63,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.155,
+    "quedan": [
+     38,
+     81,
+     105,
+     3
+    ]
    }
   },
   {
@@ -135,19 +241,35 @@
     "suerte": 6
    },
    "da": {
-    "vida_max": 520,
-    "poder": 52,
-    "ataque_max": 50,
-    "reduccion_golpes": 0.0,
-    "reduccion_habilidades": 0.18032786885245902,
+    "vida_max": 566,
+    "poder": 44,
+    "ataque_max": 54,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0,
+    "resistencia_fija": 0.7,
     "velocidad": 1.0,
     "velocidad_ataque": 1.0,
-    "prob_critico": 0.07,
+    "prob_critico": 0.054000000000000006,
     "resiste_estados": 0.0,
-    "danio_critico": 1.52,
-    "critico_ignora": 0.01,
-    "resiste_critico": 0.005,
-    "precision": 0
+    "danio_critico": 1.505,
+    "critico_ignora": 0.003,
+    "resiste_critico": 0.0015,
+    "evita_critico": 0.003,
+    "precision": 6,
+    "esquive": 6,
+    "esquive_perfecto": 0.001,
+    "casteo": 1.0,
+    "regen_vida": 0,
+    "regen_mana": 0.06,
+    "resistir_fisicos": 0.0,
+    "resistir_mentales": 0.009000000000000001,
+    "quedan": [
+     267,
+     267,
+     277,
+     18
+    ]
    }
   },
   {
@@ -156,10 +278,10 @@
    "stats": {
     "fuerza": 0,
     "agilidad": 0,
-    "vitalidad": 3,
-    "inteligencia": 7,
+    "vitalidad": 9,
+    "inteligencia": 21,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -171,19 +293,35 @@
     "suerte": 6
    },
    "da": {
-    "vida_max": 860,
-    "poder": 116,
-    "ataque_max": 72,
-    "reduccion_golpes": 0.13793103448275862,
-    "reduccion_habilidades": 0.3902439024390244,
+    "vida_max": 939,
+    "poder": 112,
+    "ataque_max": 76,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 2.4499999999999997,
+    "resistencia_fija": 8.049999999999999,
     "velocidad": 1.0,
     "velocidad_ataque": 1.0,
-    "prob_critico": 0.09,
+    "prob_critico": 0.066,
     "resiste_estados": 0.0,
-    "danio_critico": 1.54,
-    "critico_ignora": 0.02,
-    "resiste_critico": 0.01,
-    "precision": 0
+    "danio_critico": 1.52,
+    "critico_ignora": 0.012,
+    "resiste_critico": 0.006,
+    "evita_critico": 0.012,
+    "precision": 17,
+    "esquive": 17,
+    "esquive_perfecto": 0.004,
+    "casteo": 1.0,
+    "regen_vida": 0.7000000000000001,
+    "regen_mana": 0.69,
+    "resistir_fisicos": 0.032,
+    "resistir_mentales": 0.09600000000000002,
+    "quedan": [
+     270,
+     264,
+     279,
+     16
+    ]
    }
   },
   {
@@ -191,9 +329,9 @@
    "nivel": 40,
    "stats": {
     "fuerza": 0,
-    "agilidad": 14,
+    "agilidad": 42,
     "vitalidad": 0,
-    "inteligencia": 25,
+    "inteligencia": 75,
     "destreza": 0,
     "suerte": 0
    },
@@ -213,19 +351,93 @@
     "suerte": 6
    },
    "da": {
-    "vida_max": 2300,
-    "poder": 394,
-    "ataque_max": 291,
-    "reduccion_golpes": 0.5967741935483871,
-    "reduccion_habilidades": 0.7409326424870466,
-    "velocidad": 1.21,
-    "velocidad_ataque": 1.42,
-    "prob_critico": 0.07,
+    "vida_max": 2346,
+    "poder": 448,
+    "ataque_max": 312,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.5912408759124088,
+    "defensa_fija": 8.049999999999999,
+    "resistencia_fija": 33.599999999999994,
+    "velocidad": 1.217,
+    "velocidad_ataque": 1.378412950465352,
+    "prob_critico": 0.054000000000000006,
     "resiste_estados": 0.0,
-    "danio_critico": 1.52,
-    "critico_ignora": 0.01,
-    "resiste_critico": 0.005,
-    "precision": 0
+    "danio_critico": 1.505,
+    "critico_ignora": 0.003,
+    "resiste_critico": 0.0015,
+    "evita_critico": 0.003,
+    "precision": 57,
+    "esquive": 94,
+    "esquive_perfecto": 0.001,
+    "casteo": 0.9172413793103448,
+    "regen_vida": 2.3000000000000003,
+    "regen_mana": 2.88,
+    "resistir_fisicos": 0.09300000000000001,
+    "resistir_mentales": 0.38500000000000006,
+    "quedan": [
+     145,
+     89,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "gato_esfinge",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_mago_legendario|+10",
+    "armadura": "f8_armadura_mago_legendario|+10",
+    "pantalones": "f8_pantalones_mago_legendario|+10",
+    "zapatos": "f8_zapatos_mago_legendario|+10",
+    "arma": "f8_arma_baston_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 5,
+    "vitalidad": 3,
+    "inteligencia": 7,
+    "destreza": 5,
+    "suerte": 6
+   },
+   "da": {
+    "vida_max": 8226,
+    "poder": 627,
+    "ataque_max": 464,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.75,
+    "defensa_fija": 52.5,
+    "resistencia_fija": 30.799999999999997,
+    "velocidad": 1.6,
+    "velocidad_ataque": 4.629629629629631,
+    "prob_critico": 0.25,
+    "resiste_estados": 0.0,
+    "danio_critico": 1.75,
+    "critico_ignora": 0.15,
+    "resiste_critico": 0.075,
+    "evita_critico": 0.15,
+    "precision": 245,
+    "esquive": 223,
+    "esquive_perfecto": 0.05,
+    "casteo": 0,
+    "regen_vida": 15.0,
+    "regen_mana": 2.6399999999999997,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.402,
+    "quedan": [
+     38,
+     44,
+     106,
+     3
+    ]
    }
   },
   {
@@ -249,19 +461,35 @@
     "suerte": 5
    },
    "da": {
-    "vida_max": 560,
-    "poder": 52,
+    "vida_max": 583,
+    "poder": 44,
     "ataque_max": 55,
-    "reduccion_golpes": 0.038461538461538464,
-    "reduccion_habilidades": 0.0,
-    "velocidad": 1.0908,
-    "velocidad_ataque": 1.03,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0,
+    "resistencia_fija": 0,
+    "velocidad": 1.0837800000000002,
+    "velocidad_ataque": 1.0060362173038229,
     "prob_critico": 0.05,
     "resiste_estados": 0.0,
     "danio_critico": 1.5,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.01
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 8,
+    "esquive": 7,
+    "esquive_perfecto": 0.0,
+    "casteo": 0.9862068965517241,
+    "regen_vida": 0,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.0,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     267,
+     267,
+     277,
+     18
+    ]
    }
   },
   {
@@ -270,10 +498,10 @@
    "stats": {
     "fuerza": 0,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
-    "destreza": 7,
-    "suerte": 1
+    "destreza": 21,
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -285,19 +513,35 @@
     "suerte": 5
    },
    "da": {
-    "vida_max": 900,
-    "poder": 116,
+    "vida_max": 956,
+    "poder": 112,
     "ataque_max": 77,
-    "reduccion_golpes": 0.18032786885245902,
-    "reduccion_habilidades": 0.0,
-    "velocidad": 1.0908,
-    "velocidad_ataque": 1.065,
-    "prob_critico": 0.07,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 2.8,
+    "resistencia_fija": 0,
+    "velocidad": 1.0837800000000002,
+    "velocidad_ataque": 1.027749229188078,
+    "prob_critico": 0.062000000000000006,
     "resiste_estados": 0.0,
-    "danio_critico": 1.52,
-    "critico_ignora": 0.01,
-    "resiste_critico": 0.005,
-    "precision": 0.045
+    "danio_critico": 1.515,
+    "critico_ignora": 0.009,
+    "resiste_critico": 0.0045,
+    "evita_critico": 0.009,
+    "precision": 40,
+    "esquive": 18,
+    "esquive_perfecto": 0.0030000000000000005,
+    "casteo": 0.8413793103448276,
+    "regen_vida": 0.8,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.035,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     269,
+     272,
+     279,
+     15
+    ]
    }
   },
   {
@@ -305,10 +549,10 @@
    "nivel": 40,
    "stats": {
     "fuerza": 0,
-    "agilidad": 14,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
-    "destreza": 25,
+    "destreza": 75,
     "suerte": 0
    },
    "equipo": {
@@ -327,19 +571,93 @@
     "suerte": 5
    },
    "da": {
-    "vida_max": 2340,
-    "poder": 316,
-    "ataque_max": 298,
-    "reduccion_golpes": 0.6062992125984252,
-    "reduccion_habilidades": 0.18032786885245902,
-    "velocidad": 1.3824,
-    "velocidad_ataque": 1.725,
-    "prob_critico": 0.16999999999999998,
+    "vida_max": 2363,
+    "poder": 360,
+    "ataque_max": 334,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.391304347826087,
+    "defensa_fija": 8.399999999999999,
+    "resistencia_fija": 0.7,
+    "velocidad": 1.38294,
+    "velocidad_ataque": 1.7097173495277762,
+    "prob_critico": 0.14600000000000002,
     "resiste_estados": 0.0,
-    "danio_critico": 1.62,
-    "critico_ignora": 0.06,
-    "resiste_critico": 0.03,
-    "precision": 0.165
+    "danio_critico": 1.59,
+    "critico_ignora": 0.018,
+    "resiste_critico": 0.009,
+    "evita_critico": 0.018,
+    "precision": 128,
+    "esquive": 101,
+    "esquive_perfecto": 0.006000000000000001,
+    "casteo": 0.42758620689655175,
+    "regen_vida": 2.4000000000000004,
+    "regen_mana": 0.06,
+    "resistir_fisicos": 0.10200000000000001,
+    "resistir_mentales": 0.014000000000000002,
+    "quedan": [
+     144,
+     182,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "gato_mau_egipcio",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_ligero_legendario|+10",
+    "armadura": "f8_armadura_ligero_legendario|+10",
+    "pantalones": "f8_pantalones_ligero_legendario|+10",
+    "zapatos": "f8_zapatos_ligero_legendario|+10",
+    "arma": "f8_arma_arco_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 6,
+    "vitalidad": 4,
+    "inteligencia": 3,
+    "destreza": 7,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 8243,
+    "poder": 622,
+    "ataque_max": 578,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7054491899852725,
+    "defensa_fija": 52.849999999999994,
+    "resistencia_fija": 7.0,
+    "velocidad": 1.6,
+    "velocidad_ataque": 5.0,
+    "prob_critico": 0.598,
+    "resiste_estados": 0.0,
+    "danio_critico": 2.075,
+    "critico_ignora": 0.213,
+    "resiste_critico": 0.1065,
+    "evita_critico": 0.213,
+    "precision": 203,
+    "esquive": 246,
+    "esquive_perfecto": 0.07100000000000001,
+    "casteo": 0.18620689655172415,
+    "regen_vida": 15.100000000000001,
+    "regen_mana": 0.6,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.15100000000000002,
+    "quedan": [
+     38,
+     81,
+     106,
+     3
+    ]
    }
   },
   {
@@ -364,18 +682,34 @@
    },
    "da": {
     "vida_max": 600,
-    "poder": 46,
-    "ataque_max": 45,
-    "reduccion_golpes": 0.09090909090909091,
-    "reduccion_habilidades": 0.13793103448275862,
+    "poder": 42,
+    "ataque_max": 52,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0,
+    "resistencia_fija": 0.35,
     "velocidad": 1.0,
-    "velocidad_ataque": 1.01,
-    "prob_critico": 0.030000000000000002,
+    "velocidad_ataque": 1.002004008016032,
+    "prob_critico": 0.046,
     "resiste_estados": 0.15,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.01
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 8,
+    "esquive": 6,
+    "esquive_perfecto": 0.0,
+    "casteo": 0.9862068965517241,
+    "regen_vida": 0,
+    "regen_mana": 0.03,
+    "resistir_fisicos": 0.0,
+    "resistir_mentales": 0.0030000000000000005,
+    "quedan": [
+     267,
+     267,
+     277,
+     18
+    ]
    }
   },
   {
@@ -384,10 +718,10 @@
    "stats": {
     "fuerza": 0,
     "agilidad": 0,
-    "vitalidad": 3,
-    "inteligencia": 7,
+    "vitalidad": 9,
+    "inteligencia": 21,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -399,19 +733,35 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 940,
+    "vida_max": 973,
     "poder": 110,
-    "ataque_max": 67,
-    "reduccion_golpes": 0.21875,
-    "reduccion_habilidades": 0.3670886075949367,
+    "ataque_max": 74,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 3.15,
+    "resistencia_fija": 7.699999999999999,
     "velocidad": 1.0,
-    "velocidad_ataque": 1.01,
-    "prob_critico": 0.05,
+    "velocidad_ataque": 1.002004008016032,
+    "prob_critico": 0.058,
     "resiste_estados": 0.15,
-    "danio_critico": 1.5,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.01
+    "danio_critico": 1.51,
+    "critico_ignora": 0.006,
+    "resiste_critico": 0.003,
+    "evita_critico": 0.006,
+    "precision": 19,
+    "esquive": 17,
+    "esquive_perfecto": 0.002,
+    "casteo": 0.9862068965517241,
+    "regen_vida": 0.9,
+    "regen_mana": 0.6599999999999999,
+    "resistir_fisicos": 0.038000000000000006,
+    "resistir_mentales": 0.09,
+    "quedan": [
+     269,
+     265,
+     278,
+     15
+    ]
    }
   },
   {
@@ -419,9 +769,9 @@
    "nivel": 40,
    "stats": {
     "fuerza": 0,
-    "agilidad": 14,
+    "agilidad": 42,
     "vitalidad": 0,
-    "inteligencia": 25,
+    "inteligencia": 75,
     "destreza": 0,
     "suerte": 0
    },
@@ -442,18 +792,92 @@
    },
    "da": {
     "vida_max": 2380,
-    "poder": 388,
-    "ataque_max": 288,
-    "reduccion_golpes": 0.6153846153846154,
-    "reduccion_habilidades": 0.7368421052631579,
-    "velocidad": 1.21,
-    "velocidad_ataque": 1.43,
-    "prob_critico": 0.030000000000000002,
+    "poder": 446,
+    "ataque_max": 311,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.5912408759124088,
+    "defensa_fija": 8.75,
+    "resistencia_fija": 33.25,
+    "velocidad": 1.217,
+    "velocidad_ataque": 1.3819026035045048,
+    "prob_critico": 0.046,
     "resiste_estados": 0.15,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.01
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 59,
+    "esquive": 94,
+    "esquive_perfecto": 0.0,
+    "casteo": 0.903448275862069,
+    "regen_vida": 2.5,
+    "regen_mana": 2.85,
+    "resistir_fisicos": 0.099,
+    "resistir_mentales": 0.379,
+    "quedan": [
+     144,
+     89,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "gato_angora",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_mago_legendario|+10",
+    "armadura": "f8_armadura_mago_legendario|+10",
+    "pantalones": "f8_pantalones_mago_legendario|+10",
+    "zapatos": "f8_zapatos_mago_legendario|+10",
+    "arma": "f8_arma_baston_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 3,
+    "agilidad": 5,
+    "vitalidad": 5,
+    "inteligencia": 6,
+    "destreza": 7,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 8260,
+    "poder": 625,
+    "ataque_max": 463,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.75,
+    "defensa_fija": 53.199999999999996,
+    "resistencia_fija": 30.45,
+    "velocidad": 1.6,
+    "velocidad_ataque": 4.662004662004663,
+    "prob_critico": 0.24200000000000005,
+    "resiste_estados": 0.15,
+    "danio_critico": 1.74,
+    "critico_ignora": 0.144,
+    "resiste_critico": 0.072,
+    "evita_critico": 0.144,
+    "precision": 247,
+    "esquive": 223,
+    "esquive_perfecto": 0.04800000000000001,
+    "casteo": 0,
+    "regen_vida": 15.200000000000001,
+    "regen_mana": 2.61,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.3960000000000001,
+    "quedan": [
+     38,
+     45,
+     105,
+     3
+    ]
    }
   },
   {
@@ -477,31 +901,47 @@
     "suerte": 7
    },
    "da": {
-    "vida_max": 520,
+    "vida_max": 566,
     "poder": 40,
     "ataque_max": 55,
-    "reduccion_golpes": 0.0,
-    "reduccion_habilidades": 0.09090909090909091,
-    "velocidad": 1.01,
-    "velocidad_ataque": 1.0150000000000001,
-    "prob_critico": 0.09,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0,
+    "resistencia_fija": 0,
+    "velocidad": 1.0035,
+    "velocidad_ataque": 1.0030090270812437,
+    "prob_critico": 0.058,
     "resiste_estados": 0.0,
-    "danio_critico": 1.54,
-    "critico_ignora": 0.02,
-    "resiste_critico": 0.01,
-    "precision": 0
+    "danio_critico": 1.51,
+    "critico_ignora": 0.006,
+    "resiste_critico": 0.003,
+    "evita_critico": 0.006,
+    "precision": 5,
+    "esquive": 7,
+    "esquive_perfecto": 0.002,
+    "casteo": 1.006896551724138,
+    "regen_vida": 0,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.0,
+    "resistir_mentales": 0.002,
+    "quedan": [
+     267,
+     267,
+     277,
+     18
+    ]
    }
   },
   {
    "raza": "gato_gato_negro",
    "nivel": 12,
    "stats": {
-    "fuerza": 7,
+    "fuerza": 21,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -513,27 +953,43 @@
     "suerte": 7
    },
    "da": {
-    "vida_max": 860,
-    "poder": 104,
-    "ataque_max": 112,
-    "reduccion_golpes": 0.13793103448275862,
-    "reduccion_habilidades": 0.09090909090909091,
-    "velocidad": 1.01,
-    "velocidad_ataque": 1.0150000000000001,
-    "prob_critico": 0.11,
+    "vida_max": 939,
+    "poder": 108,
+    "ataque_max": 113,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 2.4499999999999997,
+    "resistencia_fija": 0,
+    "velocidad": 1.0035,
+    "velocidad_ataque": 1.0030090270812437,
+    "prob_critico": 0.07,
     "resiste_estados": 0.0,
-    "danio_critico": 1.56,
-    "critico_ignora": 0.03,
-    "resiste_critico": 0.015,
-    "precision": 0
+    "danio_critico": 1.525,
+    "critico_ignora": 0.015,
+    "resiste_critico": 0.0075,
+    "evita_critico": 0.015,
+    "precision": 16,
+    "esquive": 18,
+    "esquive_perfecto": 0.005,
+    "casteo": 1.006896551724138,
+    "regen_vida": 0.7000000000000001,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.033,
+    "resistir_mentales": 0.005,
+    "quedan": [
+     270,
+     272,
+     279,
+     16
+    ]
    }
   },
   {
    "raza": "gato_gato_negro",
    "nivel": 40,
    "stats": {
-    "fuerza": 25,
-    "agilidad": 14,
+    "fuerza": 75,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
     "destreza": 0,
@@ -555,19 +1011,93 @@
     "suerte": 7
    },
    "da": {
-    "vida_max": 2300,
-    "poder": 304,
-    "ataque_max": 288,
-    "reduccion_golpes": 0.5967741935483871,
-    "reduccion_habilidades": 0.2537313432835821,
-    "velocidad": 1.28,
-    "velocidad_ataque": 1.5550000000000002,
-    "prob_critico": 0.21000000000000002,
+    "vida_max": 2346,
+    "poder": 356,
+    "ataque_max": 331,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.391304347826087,
+    "defensa_fija": 8.049999999999999,
+    "resistencia_fija": 1.4,
+    "velocidad": 1.2805,
+    "velocidad_ataque": 1.524883041470719,
+    "prob_critico": 0.15399999999999997,
     "resiste_estados": 0.0,
-    "danio_critico": 1.66,
-    "critico_ignora": 0.08,
-    "resiste_critico": 0.04,
-    "precision": 0
+    "danio_critico": 1.6,
+    "critico_ignora": 0.024,
+    "resiste_critico": 0.012,
+    "evita_critico": 0.024,
+    "precision": 44,
+    "esquive": 101,
+    "esquive_perfecto": 0.008,
+    "casteo": 1.006896551724138,
+    "regen_vida": 2.3000000000000003,
+    "regen_mana": 0.12,
+    "resistir_fisicos": 0.10000000000000002,
+    "resistir_mentales": 0.024000000000000004,
+    "quedan": [
+     145,
+     181,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "gato_gato_negro",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_ligero_legendario|+10",
+    "armadura": "f8_armadura_ligero_legendario|+10",
+    "pantalones": "f8_pantalones_ligero_legendario|+10",
+    "zapatos": "f8_zapatos_ligero_legendario|+10",
+    "arma": "f8_arma_dagas_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 6,
+    "vitalidad": 3,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 7
+   },
+   "da": {
+    "vida_max": 8226,
+    "poder": 290,
+    "ataque_max": 294,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7054491899852725,
+    "defensa_fija": 52.5,
+    "resistencia_fija": 7.699999999999999,
+    "velocidad": 1.6,
+    "velocidad_ataque": 5.0,
+    "prob_critico": 0.6,
+    "resiste_estados": 0.0,
+    "danio_critico": 2.085,
+    "critico_ignora": 0.21899999999999997,
+    "resiste_critico": 0.10949999999999999,
+    "evita_critico": 0.21899999999999997,
+    "precision": 178,
+    "esquive": 246,
+    "esquive_perfecto": 0.07300000000000001,
+    "casteo": 0.3586206896551724,
+    "regen_vida": 15.0,
+    "regen_mana": 0.6599999999999999,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.161,
+    "quedan": [
+     38,
+     81,
+     106,
+     3
+    ]
    }
   },
   {
@@ -591,31 +1121,47 @@
     "suerte": 3
    },
    "da": {
-    "vida_max": 560,
+    "vida_max": 583,
     "poder": 40,
     "ataque_max": 55,
-    "reduccion_golpes": 0.038461538461538464,
-    "reduccion_habilidades": 0.13793103448275862,
-    "velocidad": 1.02,
-    "velocidad_ataque": 1.04,
-    "prob_critico": 0.010000000000000002,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0,
+    "resistencia_fija": 0.35,
+    "velocidad": 1.007,
+    "velocidad_ataque": 1.0080645161290323,
+    "prob_critico": 0.042,
     "resiste_estados": 0.0,
-    "danio_critico": 1.46,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.49,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 6,
+    "esquive": 8,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.0,
+    "regen_vida": 0,
+    "regen_mana": 0.03,
+    "resistir_fisicos": 0.0,
+    "resistir_mentales": 0.002,
+    "quedan": [
+     267,
+     267,
+     277,
+     18
+    ]
    }
   },
   {
    "raza": "gato_siames",
    "nivel": 12,
    "stats": {
-    "fuerza": 7,
+    "fuerza": 21,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -627,27 +1173,43 @@
     "suerte": 3
    },
    "da": {
-    "vida_max": 900,
-    "poder": 104,
-    "ataque_max": 112,
-    "reduccion_golpes": 0.18032786885245902,
-    "reduccion_habilidades": 0.13793103448275862,
-    "velocidad": 1.02,
-    "velocidad_ataque": 1.04,
-    "prob_critico": 0.030000000000000002,
+    "vida_max": 956,
+    "poder": 108,
+    "ataque_max": 113,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 2.8,
+    "resistencia_fija": 0.35,
+    "velocidad": 1.007,
+    "velocidad_ataque": 1.0080645161290323,
+    "prob_critico": 0.054000000000000006,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.505,
+    "critico_ignora": 0.003,
+    "resiste_critico": 0.0015,
+    "evita_critico": 0.003,
+    "precision": 17,
+    "esquive": 19,
+    "esquive_perfecto": 0.001,
+    "casteo": 1.0,
+    "regen_vida": 0.8,
+    "regen_mana": 0.03,
+    "resistir_fisicos": 0.033,
+    "resistir_mentales": 0.005,
+    "quedan": [
+     269,
+     272,
+     279,
+     15
+    ]
    }
   },
   {
    "raza": "gato_siames",
    "nivel": 40,
    "stats": {
-    "fuerza": 25,
-    "agilidad": 14,
+    "fuerza": 75,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
     "destreza": 0,
@@ -669,19 +1231,93 @@
     "suerte": 3
    },
    "da": {
-    "vida_max": 2340,
-    "poder": 304,
-    "ataque_max": 288,
-    "reduccion_golpes": 0.6062992125984252,
-    "reduccion_habilidades": 0.2857142857142857,
-    "velocidad": 1.34,
-    "velocidad_ataque": 1.6800000000000002,
-    "prob_critico": 0.010000000000000002,
+    "vida_max": 2363,
+    "poder": 356,
+    "ataque_max": 331,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.391304347826087,
+    "defensa_fija": 8.399999999999999,
+    "resistencia_fija": 1.75,
+    "velocidad": 1.334,
+    "velocidad_ataque": 1.6961571862787668,
+    "prob_critico": 0.042,
     "resiste_estados": 0.0,
-    "danio_critico": 1.46,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.49,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 45,
+    "esquive": 107,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.0,
+    "regen_vida": 2.4000000000000004,
+    "regen_mana": 0.15,
+    "resistir_fisicos": 0.09400000000000003,
+    "resistir_mentales": 0.018000000000000002,
+    "quedan": [
+     144,
+     181,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "gato_siames",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_monje_legendario|+10",
+    "armadura": "f8_armadura_monje_legendario|+10",
+    "pantalones": "f8_pantalones_monje_legendario|+10",
+    "zapatos": "f8_zapatos_monje_legendario|+10",
+    "arma": "f8_arma_punos_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 5,
+    "agilidad": 7,
+    "vitalidad": 4,
+    "inteligencia": 6,
+    "destreza": 5,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 8243,
+    "poder": 290,
+    "ataque_max": 294,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7054491899852725,
+    "defensa_fija": 52.849999999999994,
+    "resistencia_fija": 8.049999999999999,
+    "velocidad": 1.6,
+    "velocidad_ataque": 5.0,
+    "prob_critico": 0.238,
+    "resiste_estados": 0.0,
+    "danio_critico": 1.7349999999999999,
+    "critico_ignora": 0.141,
+    "resiste_critico": 0.0705,
+    "evita_critico": 0.141,
+    "precision": 179,
+    "esquive": 269,
+    "esquive_perfecto": 0.047,
+    "casteo": 0.35172413793103446,
+    "regen_vida": 15.100000000000001,
+    "regen_mana": 0.69,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.139,
+    "quedan": [
+     38,
+     80,
+     106,
+     3
+    ]
    }
   },
   {
@@ -706,30 +1342,46 @@
    },
    "da": {
     "vida_max": 600,
-    "poder": 46,
-    "ataque_max": 60,
-    "reduccion_golpes": 0.09090909090909091,
-    "reduccion_habilidades": 0.0,
-    "velocidad": 1.01,
-    "velocidad_ataque": 1.025,
-    "prob_critico": 0.08,
+    "poder": 42,
+    "ataque_max": 57,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0,
+    "resistencia_fija": 0,
+    "velocidad": 1.0035,
+    "velocidad_ataque": 1.0050251256281406,
+    "prob_critico": 0.096,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.005
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 7,
+    "esquive": 7,
+    "esquive_perfecto": 0.0,
+    "casteo": 0.993103448275862,
+    "regen_vida": 0,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.0,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     267,
+     267,
+     277,
+     18
+    ]
    }
   },
   {
    "raza": "gato_gato_rubio",
    "nivel": 12,
    "stats": {
-    "fuerza": 7,
+    "fuerza": 21,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -741,27 +1393,43 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 940,
+    "vida_max": 973,
     "poder": 110,
-    "ataque_max": 117,
-    "reduccion_golpes": 0.21875,
-    "reduccion_habilidades": 0.0,
-    "velocidad": 1.01,
-    "velocidad_ataque": 1.025,
-    "prob_critico": 0.1,
+    "ataque_max": 114,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 3.15,
+    "resistencia_fija": 0,
+    "velocidad": 1.0035,
+    "velocidad_ataque": 1.0050251256281406,
+    "prob_critico": 0.108,
     "resiste_estados": 0.0,
-    "danio_critico": 1.5,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.005
+    "danio_critico": 1.51,
+    "critico_ignora": 0.006,
+    "resiste_critico": 0.003,
+    "evita_critico": 0.006,
+    "precision": 18,
+    "esquive": 18,
+    "esquive_perfecto": 0.002,
+    "casteo": 0.993103448275862,
+    "regen_vida": 0.9,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.038000000000000006,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     269,
+     272,
+     278,
+     15
+    ]
    }
   },
   {
    "raza": "gato_gato_rubio",
    "nivel": 40,
    "stats": {
-    "fuerza": 25,
-    "agilidad": 14,
+    "fuerza": 75,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
     "destreza": 0,
@@ -784,18 +1452,92 @@
    },
    "da": {
     "vida_max": 2380,
-    "poder": 340,
-    "ataque_max": 318,
-    "reduccion_golpes": 0.6153846153846154,
-    "reduccion_habilidades": 0.18032786885245902,
-    "velocidad": 1.28,
-    "velocidad_ataque": 1.565,
-    "prob_critico": 0.08,
+    "poder": 395,
+    "ataque_max": 367,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.391304347826087,
+    "defensa_fija": 8.75,
+    "resistencia_fija": 0.7,
+    "velocidad": 1.2805,
+    "velocidad_ataque": 1.5288182235132246,
+    "prob_critico": 0.096,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.005
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 46,
+    "esquive": 101,
+    "esquive_perfecto": 0.0,
+    "casteo": 0.993103448275862,
+    "regen_vida": 2.5,
+    "regen_mana": 0.06,
+    "resistir_fisicos": 0.099,
+    "resistir_mentales": 0.007000000000000001,
+    "quedan": [
+     144,
+     182,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "gato_gato_rubio",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_ligero_legendario|+10",
+    "armadura": "f8_armadura_ligero_legendario|+10",
+    "pantalones": "f8_pantalones_ligero_legendario|+10",
+    "zapatos": "f8_zapatos_ligero_legendario|+10",
+    "arma": "f8_arma_garrote_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 6,
+    "vitalidad": 5,
+    "inteligencia": 3,
+    "destreza": 6,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 8260,
+    "poder": 401,
+    "ataque_max": 394,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7054491899852725,
+    "defensa_fija": 53.199999999999996,
+    "resistencia_fija": 7.0,
+    "velocidad": 1.6,
+    "velocidad_ataque": 5.0,
+    "prob_critico": 0.29200000000000004,
+    "resiste_estados": 0.0,
+    "danio_critico": 1.74,
+    "critico_ignora": 0.144,
+    "resiste_critico": 0.072,
+    "evita_critico": 0.144,
+    "precision": 180,
+    "esquive": 246,
+    "esquive_perfecto": 0.04800000000000001,
+    "casteo": 0.3448275862068966,
+    "regen_vida": 15.200000000000001,
+    "regen_mana": 0.6,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.128,
+    "quedan": [
+     38,
+     81,
+     105,
+     3
+    ]
    }
   },
   {
@@ -819,31 +1561,47 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 828,
-    "poder": 46,
-    "ataque_max": 60,
-    "reduccion_golpes": 0.21875,
-    "reduccion_habilidades": 0.09090909090909091,
-    "velocidad": 0.98,
-    "velocidad_ataque": 0.955,
-    "prob_critico": 0.030000000000000002,
+    "vida_max": 749,
+    "poder": 42,
+    "ataque_max": 57,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 1.0499999999999998,
+    "resistencia_fija": 0,
+    "velocidad": 0.993,
+    "velocidad_ataque": 0.9910802775024778,
+    "prob_critico": 0.046,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 5,
+    "esquive": 4,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.006896551724138,
+    "regen_vida": 0.30000000000000004,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.011000000000000001,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     266,
+     267,
+     276,
+     17
+    ]
    }
   },
   {
    "raza": "perro_mastin_tibetano",
    "nivel": 12,
    "stats": {
-    "fuerza": 7,
+    "fuerza": 21,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -855,27 +1613,43 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 1219,
+    "vida_max": 1178,
     "poder": 110,
-    "ataque_max": 117,
-    "reduccion_golpes": 0.3150684931506849,
-    "reduccion_habilidades": 0.09090909090909091,
-    "velocidad": 0.98,
-    "velocidad_ataque": 0.955,
-    "prob_critico": 0.05,
+    "ataque_max": 114,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 4.199999999999999,
+    "resistencia_fija": 0,
+    "velocidad": 0.993,
+    "velocidad_ataque": 0.9910802775024778,
+    "prob_critico": 0.058,
     "resiste_estados": 0.0,
-    "danio_critico": 1.5,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.51,
+    "critico_ignora": 0.006,
+    "resiste_critico": 0.003,
+    "evita_critico": 0.006,
+    "precision": 16,
+    "esquive": 15,
+    "esquive_perfecto": 0.002,
+    "casteo": 1.006896551724138,
+    "regen_vida": 1.2000000000000002,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.05000000000000001,
+    "resistir_mentales": 0.002,
+    "quedan": [
+     268,
+     272,
+     278,
+     14
+    ]
    }
   },
   {
    "raza": "perro_mastin_tibetano",
    "nivel": 40,
    "stats": {
-    "fuerza": 25,
-    "agilidad": 14,
+    "fuerza": 75,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
     "destreza": 0,
@@ -897,19 +1671,93 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 3151,
-    "poder": 340,
-    "ataque_max": 318,
-    "reduccion_golpes": 0.6815286624203821,
-    "reduccion_habilidades": 0.2537313432835821,
-    "velocidad": 1.19,
-    "velocidad_ataque": 1.375,
-    "prob_critico": 0.030000000000000002,
+    "vida_max": 3072,
+    "poder": 395,
+    "ataque_max": 367,
+    "reduccion_golpes": 0.5409836065573771,
+    "reduccion_habilidades": 0.4214876033057851,
+    "defensa_fija": 11.899999999999999,
+    "resistencia_fija": 1.4,
+    "velocidad": 1.21,
+    "velocidad_ataque": 1.3428081879072067,
+    "prob_critico": 0.046,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 44,
+    "esquive": 92,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.006896551724138,
+    "regen_vida": 3.4000000000000004,
+    "regen_mana": 0.12,
+    "resistir_fisicos": 0.135,
+    "resistir_mentales": 0.015,
+    "quedan": [
+     126,
+     172,
+     178,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "perro_mastin_tibetano",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_pesado_legendario|+10",
+    "armadura": "f8_armadura_pesado_legendario|+10",
+    "pantalones": "f8_pantalones_pesado_legendario|+10",
+    "zapatos": "f8_zapatos_pesado_legendario|+10",
+    "arma": "f8_arma_maza_escudo_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 3,
+    "vitalidad": 8,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 10570,
+    "poder": 401,
+    "ataque_max": 394,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7233748271092669,
+    "defensa_fija": 61.949999999999996,
+    "resistencia_fija": 7.699999999999999,
+    "velocidad": 1.6,
+    "velocidad_ataque": 3.6730945821854912,
+    "prob_critico": 0.24200000000000005,
+    "resiste_estados": 0.0,
+    "danio_critico": 1.74,
+    "critico_ignora": 0.144,
+    "resiste_critico": 0.072,
+    "evita_critico": 0.144,
+    "precision": 178,
+    "esquive": 221,
+    "esquive_perfecto": 0.04800000000000001,
+    "casteo": 0.3586206896551724,
+    "regen_vida": 17.7,
+    "regen_mana": 0.6599999999999999,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.136,
+    "quedan": [
+     38,
+     75,
+     99,
+     3
+    ]
    }
   },
   {
@@ -933,19 +1781,35 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 680,
-    "poder": 46,
-    "ataque_max": 50,
-    "reduccion_golpes": 0.18032786885245902,
-    "reduccion_habilidades": 0.13793103448275862,
-    "velocidad": 0.99,
-    "velocidad_ataque": 0.98,
-    "prob_critico": 0.030000000000000002,
+    "vida_max": 634,
+    "poder": 42,
+    "ataque_max": 54,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0.7,
+    "resistencia_fija": 0.35,
+    "velocidad": 0.9965,
+    "velocidad_ataque": 0.9960159362549801,
+    "prob_critico": 0.046,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 6,
+    "esquive": 5,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.0,
+    "regen_vida": 0.2,
+    "regen_mana": 0.03,
+    "resistir_fisicos": 0.007000000000000001,
+    "resistir_mentales": 0.0030000000000000005,
+    "quedan": [
+     267,
+     267,
+     277,
+     17
+    ]
    }
   },
   {
@@ -954,10 +1818,10 @@
    "stats": {
     "fuerza": 0,
     "agilidad": 0,
-    "vitalidad": 3,
-    "inteligencia": 7,
+    "vitalidad": 9,
+    "inteligencia": 21,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -969,19 +1833,35 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 1020,
+    "vida_max": 1007,
     "poder": 110,
-    "ataque_max": 72,
-    "reduccion_golpes": 0.2857142857142857,
-    "reduccion_habilidades": 0.3670886075949367,
-    "velocidad": 0.99,
-    "velocidad_ataque": 0.98,
-    "prob_critico": 0.05,
+    "ataque_max": 76,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 3.8499999999999996,
+    "resistencia_fija": 7.699999999999999,
+    "velocidad": 0.9965,
+    "velocidad_ataque": 0.9960159362549801,
+    "prob_critico": 0.058,
     "resiste_estados": 0.0,
-    "danio_critico": 1.5,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.51,
+    "critico_ignora": 0.006,
+    "resiste_critico": 0.003,
+    "evita_critico": 0.006,
+    "precision": 17,
+    "esquive": 16,
+    "esquive_perfecto": 0.002,
+    "casteo": 1.0,
+    "regen_vida": 1.1,
+    "regen_mana": 0.6599999999999999,
+    "resistir_fisicos": 0.046000000000000006,
+    "resistir_mentales": 0.09,
+    "quedan": [
+     268,
+     265,
+     278,
+     14
+    ]
    }
   },
   {
@@ -989,9 +1869,9 @@
    "nivel": 40,
    "stats": {
     "fuerza": 0,
-    "agilidad": 14,
+    "agilidad": 42,
     "vitalidad": 0,
-    "inteligencia": 25,
+    "inteligencia": 75,
     "destreza": 0,
     "suerte": 0
    },
@@ -1011,19 +1891,93 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 2700,
-    "poder": 364,
-    "ataque_max": 279,
-    "reduccion_golpes": 0.6753246753246753,
-    "reduccion_habilidades": 0.7191011235955056,
-    "velocidad": 1.2,
-    "velocidad_ataque": 1.4,
-    "prob_critico": 0.030000000000000002,
+    "vida_max": 2654,
+    "poder": 411,
+    "ataque_max": 297,
+    "reduccion_golpes": 0.5409836065573771,
+    "reduccion_habilidades": 0.5685670261941448,
+    "defensa_fija": 11.549999999999999,
+    "resistencia_fija": 31.849999999999998,
+    "velocidad": 1.2135,
+    "velocidad_ataque": 1.3714862522218074,
+    "prob_critico": 0.046,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 57,
+    "esquive": 93,
+    "esquive_perfecto": 0.0,
+    "casteo": 0.9172413793103448,
+    "regen_vida": 3.3000000000000003,
+    "regen_mana": 2.73,
+    "resistir_fisicos": 0.131,
+    "resistir_mentales": 0.363,
+    "quedan": [
+     126,
+     98,
+     178,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "perro_golden_retriever",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_mago_legendario|+10",
+    "armadura": "f8_armadura_mago_legendario|+10",
+    "pantalones": "f8_pantalones_mago_legendario|+10",
+    "zapatos": "f8_zapatos_mago_legendario|+10",
+    "arma": "f8_arma_totem_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 4,
+    "vitalidad": 7,
+    "inteligencia": 6,
+    "destreza": 5,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 9174,
+    "poder": 513,
+    "ataque_max": 418,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.75,
+    "defensa_fija": 61.599999999999994,
+    "resistencia_fija": 23.45,
+    "velocidad": 1.6,
+    "velocidad_ataque": 4.5662100456621015,
+    "prob_critico": 0.24200000000000005,
+    "resiste_estados": 0.0,
+    "danio_critico": 1.74,
+    "critico_ignora": 0.144,
+    "resiste_critico": 0.072,
+    "evita_critico": 0.144,
+    "precision": 245,
+    "esquive": 222,
+    "esquive_perfecto": 0.04800000000000001,
+    "casteo": 0,
+    "regen_vida": 17.6,
+    "regen_mana": 2.01,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.316,
+    "quedan": [
+     38,
+     52,
+     99,
+     3
+    ]
    }
   },
   {
@@ -1047,19 +2001,35 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 640,
-    "poder": 52,
-    "ataque_max": 50,
-    "reduccion_golpes": 0.13793103448275862,
-    "reduccion_habilidades": 0.18032786885245902,
-    "velocidad": 0.99,
-    "velocidad_ataque": 0.98,
-    "prob_critico": 0.030000000000000002,
+    "vida_max": 617,
+    "poder": 44,
+    "ataque_max": 54,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0.35,
+    "resistencia_fija": 0.7,
+    "velocidad": 0.9965,
+    "velocidad_ataque": 0.9960159362549801,
+    "prob_critico": 0.046,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 6,
+    "esquive": 5,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.0,
+    "regen_vida": 0.1,
+    "regen_mana": 0.06,
+    "resistir_fisicos": 0.0030000000000000005,
+    "resistir_mentales": 0.007000000000000001,
+    "quedan": [
+     267,
+     267,
+     277,
+     17
+    ]
    }
   },
   {
@@ -1068,10 +2038,10 @@
    "stats": {
     "fuerza": 0,
     "agilidad": 0,
-    "vitalidad": 3,
-    "inteligencia": 7,
+    "vitalidad": 9,
+    "inteligencia": 21,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -1083,19 +2053,35 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 980,
-    "poder": 116,
-    "ataque_max": 72,
-    "reduccion_golpes": 0.2537313432835821,
-    "reduccion_habilidades": 0.3902439024390244,
-    "velocidad": 0.99,
-    "velocidad_ataque": 0.98,
-    "prob_critico": 0.05,
+    "vida_max": 990,
+    "poder": 112,
+    "ataque_max": 76,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 3.5,
+    "resistencia_fija": 8.049999999999999,
+    "velocidad": 0.9965,
+    "velocidad_ataque": 0.9960159362549801,
+    "prob_critico": 0.058,
     "resiste_estados": 0.0,
-    "danio_critico": 1.5,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.51,
+    "critico_ignora": 0.006,
+    "resiste_critico": 0.003,
+    "evita_critico": 0.006,
+    "precision": 17,
+    "esquive": 16,
+    "esquive_perfecto": 0.002,
+    "casteo": 1.0,
+    "regen_vida": 1.0,
+    "regen_mana": 0.69,
+    "resistir_fisicos": 0.042,
+    "resistir_mentales": 0.094,
+    "quedan": [
+     269,
+     264,
+     278,
+     15
+    ]
    }
   },
   {
@@ -1103,9 +2089,9 @@
    "nivel": 40,
    "stats": {
     "fuerza": 0,
-    "agilidad": 14,
+    "agilidad": 42,
     "vitalidad": 0,
-    "inteligencia": 25,
+    "inteligencia": 75,
     "destreza": 0,
     "suerte": 0
    },
@@ -1125,19 +2111,93 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 2420,
-    "poder": 370,
-    "ataque_max": 281,
-    "reduccion_golpes": 0.6240601503759399,
-    "reduccion_habilidades": 0.7237569060773481,
-    "velocidad": 1.2,
-    "velocidad_ataque": 1.4,
-    "prob_critico": 0.15000000000000002,
+    "vida_max": 2397,
+    "poder": 413,
+    "ataque_max": 298,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.552,
+    "defensa_fija": 9.1,
+    "resistencia_fija": 32.199999999999996,
+    "velocidad": 1.2135,
+    "velocidad_ataque": 1.3714862522218074,
+    "prob_critico": 0.14200000000000002,
     "resiste_estados": 0.0,
-    "danio_critico": 1.6,
-    "critico_ignora": 0.05,
-    "resiste_critico": 0.025,
-    "precision": 0
+    "danio_critico": 1.585,
+    "critico_ignora": 0.015,
+    "resiste_critico": 0.0075,
+    "evita_critico": 0.015,
+    "precision": 57,
+    "esquive": 93,
+    "esquive_perfecto": 0.005,
+    "casteo": 0.9172413793103448,
+    "regen_vida": 2.6,
+    "regen_mana": 2.76,
+    "resistir_fisicos": 0.109,
+    "resistir_mentales": 0.37300000000000005,
+    "quedan": [
+     144,
+     102,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "perro_labrador",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_mago_legendario|+10",
+    "armadura": "f8_armadura_mago_legendario|+10",
+    "pantalones": "f8_pantalones_mago_legendario|+10",
+    "zapatos": "f8_zapatos_mago_legendario|+10",
+    "arma": "f8_arma_baculo_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 4,
+    "vitalidad": 6,
+    "inteligencia": 7,
+    "destreza": 5,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 8277,
+    "poder": 515,
+    "ataque_max": 419,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.75,
+    "defensa_fija": 53.55,
+    "resistencia_fija": 23.799999999999997,
+    "velocidad": 1.6,
+    "velocidad_ataque": 4.5662100456621015,
+    "prob_critico": 0.5940000000000001,
+    "resiste_estados": 0.0,
+    "danio_critico": 2.07,
+    "critico_ignora": 0.21,
+    "resiste_critico": 0.105,
+    "evita_critico": 0.21,
+    "precision": 245,
+    "esquive": 222,
+    "esquive_perfecto": 0.07,
+    "casteo": 0,
+    "regen_vida": 15.3,
+    "regen_mana": 2.04,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.342,
+    "quedan": [
+     38,
+     51,
+     105,
+     3
+    ]
    }
   },
   {
@@ -1161,19 +2221,35 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 560,
-    "poder": 52,
-    "ataque_max": 50,
-    "reduccion_golpes": 0.038461538461538464,
-    "reduccion_habilidades": 0.09090909090909091,
-    "velocidad": 1.01,
-    "velocidad_ataque": 1.03,
-    "prob_critico": 0.030000000000000002,
+    "vida_max": 583,
+    "poder": 44,
+    "ataque_max": 54,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0,
+    "resistencia_fija": 0,
+    "velocidad": 1.0035,
+    "velocidad_ataque": 1.0060362173038229,
+    "prob_critico": 0.046,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.01
+    "danio_critico": 1.495,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 8,
+    "esquive": 7,
+    "esquive_perfecto": 0.0,
+    "casteo": 0.9862068965517241,
+    "regen_vida": 0,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.0,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     267,
+     267,
+     277,
+     18
+    ]
    }
   },
   {
@@ -1182,10 +2258,10 @@
    "stats": {
     "fuerza": 0,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
-    "destreza": 7,
-    "suerte": 1
+    "destreza": 21,
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -1197,19 +2273,35 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 900,
-    "poder": 116,
-    "ataque_max": 72,
-    "reduccion_golpes": 0.18032786885245902,
-    "reduccion_habilidades": 0.09090909090909091,
-    "velocidad": 1.01,
-    "velocidad_ataque": 1.065,
-    "prob_critico": 0.05,
+    "vida_max": 956,
+    "poder": 112,
+    "ataque_max": 76,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 2.8,
+    "resistencia_fija": 0,
+    "velocidad": 1.0035,
+    "velocidad_ataque": 1.027749229188078,
+    "prob_critico": 0.058,
     "resiste_estados": 0.0,
-    "danio_critico": 1.5,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.045
+    "danio_critico": 1.51,
+    "critico_ignora": 0.006,
+    "resiste_critico": 0.003,
+    "evita_critico": 0.006,
+    "precision": 40,
+    "esquive": 18,
+    "esquive_perfecto": 0.002,
+    "casteo": 0.8413793103448276,
+    "regen_vida": 0.8,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.034,
+    "resistir_mentales": 0.002,
+    "quedan": [
+     269,
+     272,
+     279,
+     15
+    ]
    }
   },
   {
@@ -1217,10 +2309,10 @@
    "nivel": 40,
    "stats": {
     "fuerza": 0,
-    "agilidad": 14,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
-    "destreza": 25,
+    "destreza": 75,
     "suerte": 0
    },
    "equipo": {
@@ -1239,19 +2331,93 @@
     "suerte": 4
    },
    "da": {
-    "vida_max": 2340,
-    "poder": 346,
-    "ataque_max": 323,
-    "reduccion_golpes": 0.6062992125984252,
-    "reduccion_habilidades": 0.2537313432835821,
-    "velocidad": 1.22,
-    "velocidad_ataque": 1.63,
-    "prob_critico": 0.15000000000000002,
+    "vida_max": 2363,
+    "poder": 397,
+    "ataque_max": 368,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.391304347826087,
+    "defensa_fija": 8.399999999999999,
+    "resistencia_fija": 1.4,
+    "velocidad": 1.2205,
+    "velocidad_ataque": 1.5332908100682008,
+    "prob_critico": 0.14200000000000002,
     "resiste_estados": 0.0,
-    "danio_critico": 1.6,
-    "critico_ignora": 0.05,
-    "resiste_critico": 0.025,
-    "precision": 0.19
+    "danio_critico": 1.585,
+    "critico_ignora": 0.015,
+    "resiste_critico": 0.0075,
+    "evita_critico": 0.015,
+    "precision": 133,
+    "esquive": 95,
+    "esquive_perfecto": 0.005,
+    "casteo": 0.3931034482758621,
+    "regen_vida": 2.4000000000000004,
+    "regen_mana": 0.12,
+    "resistir_fisicos": 0.10100000000000002,
+    "resistir_mentales": 0.021,
+    "quedan": [
+     144,
+     181,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "perro_beagle",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_ligero_legendario|+10",
+    "armadura": "f8_armadura_ligero_legendario|+10",
+    "pantalones": "f8_pantalones_ligero_legendario|+10",
+    "zapatos": "f8_zapatos_ligero_legendario|+10",
+    "arma": "f8_arma_ballesta_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 4,
+    "agilidad": 6,
+    "vitalidad": 4,
+    "inteligencia": 5,
+    "destreza": 7,
+    "suerte": 4
+   },
+   "da": {
+    "vida_max": 8243,
+    "poder": 762,
+    "ataque_max": 707,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7054491899852725,
+    "defensa_fija": 52.849999999999994,
+    "resistencia_fija": 7.699999999999999,
+    "velocidad": 1.6,
+    "velocidad_ataque": 4.385964912280701,
+    "prob_critico": 0.5940000000000001,
+    "resiste_estados": 0.0,
+    "danio_critico": 2.07,
+    "critico_ignora": 0.21,
+    "resiste_critico": 0.105,
+    "evita_critico": 0.21,
+    "precision": 225,
+    "esquive": 224,
+    "esquive_perfecto": 0.07,
+    "casteo": 0.034482758620689655,
+    "regen_vida": 15.100000000000001,
+    "regen_mana": 0.6599999999999999,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.158,
+    "quedan": [
+     38,
+     81,
+     106,
+     3
+    ]
    }
   },
   {
@@ -1275,31 +2441,47 @@
     "suerte": 5
    },
    "da": {
-    "vida_max": 640,
-    "poder": 58,
-    "ataque_max": 77,
-    "reduccion_golpes": 0.13793103448275862,
-    "reduccion_habilidades": 0.0,
-    "velocidad": 0.99,
-    "velocidad_ataque": 0.975,
+    "vida_max": 617,
+    "poder": 46,
+    "ataque_max": 65,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0.35,
+    "resistencia_fija": 0,
+    "velocidad": 0.9965,
+    "velocidad_ataque": 0.9950248756218907,
     "prob_critico": 0.05,
     "resiste_estados": 0.0,
     "danio_critico": 1.5,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 5,
+    "esquive": 5,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.006896551724138,
+    "regen_vida": 0.1,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.004,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     267,
+     267,
+     277,
+     17
+    ]
    }
   },
   {
    "raza": "perro_rottweiler",
    "nivel": 12,
    "stats": {
-    "fuerza": 7,
+    "fuerza": 21,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -1311,27 +2493,43 @@
     "suerte": 5
    },
    "da": {
-    "vida_max": 980,
-    "poder": 122,
-    "ataque_max": 140,
-    "reduccion_golpes": 0.2537313432835821,
-    "reduccion_habilidades": 0.0,
-    "velocidad": 0.99,
-    "velocidad_ataque": 0.975,
-    "prob_critico": 0.07,
+    "vida_max": 990,
+    "poder": 114,
+    "ataque_max": 129,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 3.5,
+    "resistencia_fija": 0,
+    "velocidad": 0.9965,
+    "velocidad_ataque": 0.9950248756218907,
+    "prob_critico": 0.062000000000000006,
     "resiste_estados": 0.0,
-    "danio_critico": 1.52,
-    "critico_ignora": 0.01,
-    "resiste_critico": 0.005,
-    "precision": 0
+    "danio_critico": 1.515,
+    "critico_ignora": 0.009,
+    "resiste_critico": 0.0045,
+    "evita_critico": 0.009,
+    "precision": 16,
+    "esquive": 16,
+    "esquive_perfecto": 0.0030000000000000005,
+    "casteo": 1.006896551724138,
+    "regen_vida": 1.0,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.043,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     269,
+     272,
+     278,
+     15
+    ]
    }
   },
   {
    "raza": "perro_rottweiler",
    "nivel": 40,
    "stats": {
-    "fuerza": 25,
-    "agilidad": 14,
+    "fuerza": 75,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
     "destreza": 0,
@@ -1353,19 +2551,93 @@
     "suerte": 5
    },
    "da": {
-    "vida_max": 2420,
-    "poder": 352,
-    "ataque_max": 361,
-    "reduccion_golpes": 0.6240601503759399,
-    "reduccion_habilidades": 0.18032786885245902,
-    "velocidad": 1.2,
-    "velocidad_ataque": 1.395,
-    "prob_critico": 0.16999999999999998,
+    "vida_max": 2397,
+    "poder": 399,
+    "ataque_max": 406,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.391304347826087,
+    "defensa_fija": 9.1,
+    "resistencia_fija": 0.7,
+    "velocidad": 1.2135,
+    "velocidad_ataque": 1.3494475361786886,
+    "prob_critico": 0.14600000000000002,
     "resiste_estados": 0.0,
-    "danio_critico": 1.62,
-    "critico_ignora": 0.06,
-    "resiste_critico": 0.03,
-    "precision": 0
+    "danio_critico": 1.59,
+    "critico_ignora": 0.018,
+    "resiste_critico": 0.009,
+    "evita_critico": 0.018,
+    "precision": 44,
+    "esquive": 93,
+    "esquive_perfecto": 0.006000000000000001,
+    "casteo": 1.006896551724138,
+    "regen_vida": 2.6,
+    "regen_mana": 0.06,
+    "resistir_fisicos": 0.11,
+    "resistir_mentales": 0.014000000000000002,
+    "quedan": [
+     144,
+     182,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "perro_rottweiler",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_pesado_legendario|+10",
+    "armadura": "f8_armadura_pesado_legendario|+10",
+    "pantalones": "f8_pantalones_pesado_legendario|+10",
+    "zapatos": "f8_zapatos_pesado_legendario|+10",
+    "arma": "f8_arma_hachas_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 8,
+    "agilidad": 4,
+    "vitalidad": 6,
+    "inteligencia": 3,
+    "destreza": 4,
+    "suerte": 5
+   },
+   "da": {
+    "vida_max": 8277,
+    "poder": 405,
+    "ataque_max": 436,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7054491899852725,
+    "defensa_fija": 53.55,
+    "resistencia_fija": 7.0,
+    "velocidad": 1.6,
+    "velocidad_ataque": 3.714020427112351,
+    "prob_critico": 0.598,
+    "resiste_estados": 0.0,
+    "danio_critico": 2.075,
+    "critico_ignora": 0.213,
+    "resiste_critico": 0.1065,
+    "evita_critico": 0.213,
+    "precision": 178,
+    "esquive": 222,
+    "esquive_perfecto": 0.07100000000000001,
+    "casteo": 0.3586206896551724,
+    "regen_vida": 15.3,
+    "regen_mana": 0.6,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.15100000000000002,
+    "quedan": [
+     38,
+     81,
+     105,
+     3
+    ]
    }
   },
   {
@@ -1389,31 +2661,47 @@
     "suerte": 3
    },
    "da": {
-    "vida_max": 640,
-    "poder": 46,
-    "ataque_max": 60,
-    "reduccion_golpes": 0.13793103448275862,
-    "reduccion_habilidades": 0.038461538461538464,
+    "vida_max": 617,
+    "poder": 42,
+    "ataque_max": 57,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0.35,
+    "resistencia_fija": 0,
     "velocidad": 1.0,
-    "velocidad_ataque": 1.005,
-    "prob_critico": 0.010000000000000002,
+    "velocidad_ataque": 1.001001001001001,
+    "prob_critico": 0.042,
     "resiste_estados": 0.0,
-    "danio_critico": 1.46,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.005
+    "danio_critico": 1.49,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 7,
+    "esquive": 6,
+    "esquive_perfecto": 0.0,
+    "casteo": 0.993103448275862,
+    "regen_vida": 0.1,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.002,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     267,
+     267,
+     277,
+     17
+    ]
    }
   },
   {
    "raza": "perro_pastor_aleman",
    "nivel": 12,
    "stats": {
-    "fuerza": 7,
+    "fuerza": 21,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -1425,27 +2713,43 @@
     "suerte": 3
    },
    "da": {
-    "vida_max": 980,
+    "vida_max": 990,
     "poder": 110,
-    "ataque_max": 117,
-    "reduccion_golpes": 0.2537313432835821,
-    "reduccion_habilidades": 0.038461538461538464,
+    "ataque_max": 114,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 3.5,
+    "resistencia_fija": 0,
     "velocidad": 1.0,
-    "velocidad_ataque": 1.005,
-    "prob_critico": 0.030000000000000002,
+    "velocidad_ataque": 1.001001001001001,
+    "prob_critico": 0.054000000000000006,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.005
+    "danio_critico": 1.505,
+    "critico_ignora": 0.003,
+    "resiste_critico": 0.0015,
+    "evita_critico": 0.003,
+    "precision": 18,
+    "esquive": 17,
+    "esquive_perfecto": 0.001,
+    "casteo": 0.993103448275862,
+    "regen_vida": 1.0,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.040999999999999995,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     269,
+     272,
+     278,
+     15
+    ]
    }
   },
   {
    "raza": "perro_pastor_aleman",
    "nivel": 40,
    "stats": {
-    "fuerza": 25,
-    "agilidad": 14,
+    "fuerza": 75,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
     "destreza": 0,
@@ -1467,19 +2771,93 @@
     "suerte": 3
    },
    "da": {
-    "vida_max": 2660,
-    "poder": 340,
-    "ataque_max": 318,
-    "reduccion_golpes": 0.6688741721854304,
-    "reduccion_habilidades": 0.21875,
-    "velocidad": 1.21,
-    "velocidad_ataque": 1.4249999999999998,
-    "prob_critico": 0.010000000000000002,
+    "vida_max": 2637,
+    "poder": 395,
+    "ataque_max": 367,
+    "reduccion_golpes": 0.5409836065573771,
+    "reduccion_habilidades": 0.4214876033057851,
+    "defensa_fija": 11.2,
+    "resistencia_fija": 1.0499999999999998,
+    "velocidad": 1.217,
+    "velocidad_ataque": 1.3595305812808953,
+    "prob_critico": 0.042,
     "resiste_estados": 0.0,
-    "danio_critico": 1.46,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0.005
+    "danio_critico": 1.49,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 46,
+    "esquive": 94,
+    "esquive_perfecto": 0.0,
+    "casteo": 0.993103448275862,
+    "regen_vida": 3.2,
+    "regen_mana": 0.09,
+    "resistir_fisicos": 0.126,
+    "resistir_mentales": 0.010000000000000002,
+    "quedan": [
+     127,
+     173,
+     179,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "perro_pastor_aleman",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_pesado_legendario|+10",
+    "armadura": "f8_armadura_pesado_legendario|+10",
+    "pantalones": "f8_pantalones_pesado_legendario|+10",
+    "zapatos": "f8_zapatos_pesado_legendario|+10",
+    "arma": "f8_arma_lanza_escudo_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 5,
+    "vitalidad": 6,
+    "inteligencia": 4,
+    "destreza": 6,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 9157,
+    "poder": 401,
+    "ataque_max": 394,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7233748271092669,
+    "defensa_fija": 61.24999999999999,
+    "resistencia_fija": 7.35,
+    "velocidad": 1.6,
+    "velocidad_ataque": 3.7771482530689333,
+    "prob_critico": 0.238,
+    "resiste_estados": 0.0,
+    "danio_critico": 1.7349999999999999,
+    "critico_ignora": 0.141,
+    "resiste_critico": 0.0705,
+    "evita_critico": 0.141,
+    "precision": 180,
+    "esquive": 223,
+    "esquive_perfecto": 0.047,
+    "casteo": 0.3448275862068966,
+    "regen_vida": 17.5,
+    "regen_mana": 0.63,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.131,
+    "quedan": [
+     38,
+     76,
+     100,
+     3
+    ]
    }
   },
   {
@@ -1504,30 +2882,46 @@
    },
    "da": {
     "vida_max": 600,
-    "poder": 46,
-    "ataque_max": 60,
-    "reduccion_golpes": 0.09090909090909091,
-    "reduccion_habilidades": 0.09090909090909091,
-    "velocidad": 1.02,
-    "velocidad_ataque": 1.0350000000000001,
-    "prob_critico": 0.010000000000000002,
+    "poder": 42,
+    "ataque_max": 57,
+    "reduccion_golpes": 0.1092896174863388,
+    "reduccion_habilidades": 0.1092896174863388,
+    "defensa_fija": 0,
+    "resistencia_fija": 0,
+    "velocidad": 1.007,
+    "velocidad_ataque": 1.0070493454179255,
+    "prob_critico": 0.042,
     "resiste_estados": 0.0,
-    "danio_critico": 1.46,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.49,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 5,
+    "esquive": 8,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.006896551724138,
+    "regen_vida": 0,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.0,
+    "resistir_mentales": 0.0,
+    "quedan": [
+     267,
+     267,
+     277,
+     18
+    ]
    }
   },
   {
    "raza": "perro_husky_siberiano",
    "nivel": 12,
    "stats": {
-    "fuerza": 7,
+    "fuerza": 21,
     "agilidad": 0,
-    "vitalidad": 3,
+    "vitalidad": 9,
     "inteligencia": 0,
     "destreza": 0,
-    "suerte": 1
+    "suerte": 3
    },
    "equipo": {},
    "inicial": {
@@ -1539,27 +2933,43 @@
     "suerte": 3
    },
    "da": {
-    "vida_max": 940,
+    "vida_max": 973,
     "poder": 110,
-    "ataque_max": 117,
-    "reduccion_golpes": 0.21875,
-    "reduccion_habilidades": 0.09090909090909091,
-    "velocidad": 1.02,
-    "velocidad_ataque": 1.0350000000000001,
-    "prob_critico": 0.030000000000000002,
+    "ataque_max": 114,
+    "reduccion_golpes": 0.09259259259259259,
+    "reduccion_habilidades": 0.09259259259259259,
+    "defensa_fija": 3.15,
+    "resistencia_fija": 0,
+    "velocidad": 1.007,
+    "velocidad_ataque": 1.0070493454179255,
+    "prob_critico": 0.054000000000000006,
     "resiste_estados": 0.0,
-    "danio_critico": 1.48,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.505,
+    "critico_ignora": 0.003,
+    "resiste_critico": 0.0015,
+    "evita_critico": 0.003,
+    "precision": 16,
+    "esquive": 19,
+    "esquive_perfecto": 0.001,
+    "casteo": 1.006896551724138,
+    "regen_vida": 0.9,
+    "regen_mana": 0,
+    "resistir_fisicos": 0.037000000000000005,
+    "resistir_mentales": 0.001,
+    "quedan": [
+     269,
+     272,
+     278,
+     15
+    ]
    }
   },
   {
    "raza": "perro_husky_siberiano",
    "nivel": 40,
    "stats": {
-    "fuerza": 25,
-    "agilidad": 14,
+    "fuerza": 75,
+    "agilidad": 42,
     "vitalidad": 0,
     "inteligencia": 0,
     "destreza": 0,
@@ -1582,18 +2992,92 @@
    },
    "da": {
     "vida_max": 2380,
-    "poder": 340,
-    "ataque_max": 318,
-    "reduccion_golpes": 0.6153846153846154,
-    "reduccion_habilidades": 0.2537313432835821,
-    "velocidad": 1.29,
-    "velocidad_ataque": 1.5750000000000002,
-    "prob_critico": 0.010000000000000002,
+    "poder": 395,
+    "ataque_max": 367,
+    "reduccion_golpes": 0.4909090909090909,
+    "reduccion_habilidades": 0.391304347826087,
+    "defensa_fija": 8.75,
+    "resistencia_fija": 1.4,
+    "velocidad": 1.284,
+    "velocidad_ataque": 1.5327737687228316,
+    "prob_critico": 0.042,
     "resiste_estados": 0.0,
-    "danio_critico": 1.46,
-    "critico_ignora": 0,
-    "resiste_critico": 0,
-    "precision": 0
+    "danio_critico": 1.49,
+    "critico_ignora": 0.0,
+    "resiste_critico": 0.0,
+    "evita_critico": 0.0,
+    "precision": 44,
+    "esquive": 102,
+    "esquive_perfecto": 0.0,
+    "casteo": 1.006896551724138,
+    "regen_vida": 2.5,
+    "regen_mana": 0.12,
+    "resistir_fisicos": 0.098,
+    "resistir_mentales": 0.014000000000000002,
+    "quedan": [
+     144,
+     181,
+     191,
+     5
+    ]
+   }
+  },
+  {
+   "raza": "perro_husky_siberiano",
+   "nivel": 80,
+   "stats": {
+    "fuerza": 0,
+    "agilidad": 94,
+    "vitalidad": 0,
+    "inteligencia": 0,
+    "destreza": 94,
+    "suerte": 49
+   },
+   "equipo": {
+    "casco": "f8_casco_ligero_legendario|+10",
+    "armadura": "f8_armadura_ligero_legendario|+10",
+    "pantalones": "f8_pantalones_ligero_legendario|+10",
+    "zapatos": "f8_zapatos_ligero_legendario|+10",
+    "arma": "f8_arma_piolet_legendario|+10"
+   },
+   "inicial": {
+    "fuerza": 6,
+    "agilidad": 7,
+    "vitalidad": 5,
+    "inteligencia": 5,
+    "destreza": 4,
+    "suerte": 3
+   },
+   "da": {
+    "vida_max": 8260,
+    "poder": 401,
+    "ataque_max": 394,
+    "reduccion_golpes": 0.75,
+    "reduccion_habilidades": 0.7054491899852725,
+    "defensa_fija": 53.199999999999996,
+    "resistencia_fija": 7.699999999999999,
+    "velocidad": 1.6,
+    "velocidad_ataque": 5.0,
+    "prob_critico": 0.238,
+    "resiste_estados": 0.0,
+    "danio_critico": 1.7349999999999999,
+    "critico_ignora": 0.141,
+    "resiste_critico": 0.0705,
+    "evita_critico": 0.141,
+    "precision": 178,
+    "esquive": 247,
+    "esquive_perfecto": 0.047,
+    "casteo": 0.3586206896551724,
+    "regen_vida": 15.200000000000001,
+    "regen_mana": 0.6599999999999999,
+    "resistir_fisicos": 0.5,
+    "resistir_mentales": 0.135,
+    "quedan": [
+     38,
+     81,
+     105,
+     3
+    ]
    }
   }
  ]

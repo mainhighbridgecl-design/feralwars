@@ -145,7 +145,7 @@ func _golpe_entrante(d: Dictionary) -> void:
 		var de: Node3D = _remotos.get(str(d.get("atacante", "")))
 		final = jugador.recibir_golpe_pvp(int(d.get("danio", 0)), de, bool(d.get("fisico", false)),
 				clampf(float(d.get("ignora", 0.0)), 0.0, 1.0), bool(d.get("ejecuta", false)), bool(d.get("ne", false)),
-				clampf(float(d.get("pr", 0.0)), 0.0, 1.0))
+				float(d.get("pr", 0.0)), bool(d.get("cr", false)), bool(d.get("df", d.get("fisico", false))))
 	Red.golpe_resultado(int(d.get("n", 0)), final)
 
 

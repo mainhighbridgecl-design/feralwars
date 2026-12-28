@@ -728,22 +728,28 @@ func _armar_stats() -> void:
 		val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		fila.add_child(val)
 		var texto_txt: String = "Cada punto: " + p.texto_stat(s)
-		var txt := _etiqueta(_partir(texto_txt, 62), 24 if texto_txt.length() <= 62 else 20, GRIS)
+		var txt := _etiqueta(texto_txt, 20, GRIS)
+		txt.autowrap_mode = TextServer.AUTOWRAP_WORD
 		txt.position = Vector2(760, 0)
-		txt.size = Vector2(ancho - 760 - 120, fila.size.y)
+		txt.size = Vector2(ancho - 760 - 215, fila.size.y)
 		txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		fila.add_child(txt)
-		var mas := _boton_textura(TEX_MAS, Vector2(84, 88))
-		mas.position = Vector2(ancho - 110, 2)
-		mas.disabled = p.puntos_stat <= 0
-		mas.modulate = Color(1, 1, 1) if p.puntos_stat > 0 else Color(0.45, 0.45, 0.48, 0.85)
-		mas.pressed.connect(func() -> void:
-			if progreso.subir_stat(s):
-				Son.ef("ui_punto")
-			else:
-				Son.ef("ui_error"))
-		mas.name = "Mas_" + s
-		fila.add_child(mas)
+		var puede := p.puede_subir(s)
+		for cuantos: int in [10, 1]:                    # de a 10, o de a uno
+			var mas: BaseButton = _boton_textura(TEX_MAS, Vector2(84, 88)) if cuantos == 1 else _boton("+10", 26)
+			mas.position = Vector2(ancho - 110, 2) if cuantos == 1 else Vector2(ancho - 200, 9)
+			mas.size = Vector2(84, 88 if cuantos == 1 else 60)
+			mas.disabled = puede <= 0
+			mas.modulate = Color(1, 1, 1) if puede > 0 else Color(0.45, 0.45, 0.48, 0.85)
+			mas.pressed.connect(func() -> void:
+				if progreso.subir_stat(s, cuantos):
+					Son.ef("ui_punto")
+				else:
+					Son.ef("ui_error"))
+			mas.name = ("Mas_" if cuantos == 1 else "Mas10_") + s
+			fila.add_child(mas)
+		if int(p.stats.get(s, 0)) >= Progresion.tope_puntos():
+			pts.modulate = Color(0.6, 1.0, 0.6)             # llegó a 99: ya no le caben más puntos
 		y += paso
 
 
@@ -804,38 +810,35 @@ static func _partir(t: String, largo: int) -> String:
 	return t if mejor < 0 else t.substr(0, mejor) + "\n" + t.substr(mejor + 1)
 
 
+## Los substats que salen de cada stat, con los nombres del Ragnarok: ataque, ASPD, esquive, precisión, defensa (la del equipo en % + la fija del
+## stat), defensa mágica, crítico, esquive perfecto...
 func _valor_stat(s: String, v: Dictionary) -> String:
 	var pct := func(x) -> int: return roundi(float(x) * 100.0)
+	var dec := func(x: float, n := 1) -> String: return String.num(x, n).replace(".", ",")
 	var da_poder := s == progreso.stat_poder()           # el poder de las habilidades va en la fila del stat de la clase
-	var poder := int(v["poder"])
-	var ataque := "%d–%d" % [int(v["ataque_min"]), int(v["ataque_max"])]
+	var ataque := "ataque %d–%d" % [int(v["ataque_min"]), int(v["ataque_max"])]
+	var suyo := ("poder %d" % int(v["poder"]) if da_poder else "") + (" · " if da_poder and progreso.stat_golpe() == s else "") \
+			+ (ataque if progreso.stat_golpe() == s else "")
 	match s:
 		"fuerza":
 			if progreso.a_distancia():
 				return "tu arma es a distancia:\nsube con " + str(Progresion.NOMBRE_STAT[progreso.stat_golpe()])
-			return "poder %d\nataque %s" % [poder, ataque] if da_poder else ataque + " de ataque"
+			return suyo
 		"agilidad":
-			return "ataque %d%% · evasión %d%%\nmovimiento %d%% · salto %s" % [pct.call(v["velocidad_ataque"]),
-					pct.call(v["evasion"]), pct.call(v["velocidad"]), String.num(float(v["salto"]), 2).replace(".", ",")]
+			return "ASPD %d · %s golpes por s\nesquive %d · movimiento %d%% · salto %s" % [int(v["aspd"]), dec.call(50.0 / (200.0 - float(v["aspd"]))),
+					int(v["esquive"]), pct.call(v["velocidad"]), dec.call(float(v["salto"]))]
 		"vitalidad":
-			return "%d de vida · -%d%% golpes\nresiste %d%% de los estados físicos" % [int(v["vida_max"]), pct.call(v["reduccion_golpes"]),
-					pct.call(v["resistir_fisicos"])]
+			return "%d de vida · defensa %d%% + %d\nresiste %d%% de los estados físicos" % [int(v["vida_max"]), pct.call(v["reduccion_golpes"]),
+					roundi(v["defensa_fija"]), pct.call(v["resistir_fisicos"])]
 		"inteligencia":
-			var mana := "%d de maná" % int(v["mana_max"])
-			if progreso.stat_golpe() == s:                   # bastón, tótem o báculo puesto: de acá sale también el golpe
-				mana = "ataque %s · %d maná" % [ataque, int(v["mana_max"])]
-			return ("poder %d · " % poder if da_poder else "") + mana + "\n-%d%% habilidades · resiste %d%% mentales" % [
-					pct.call(v["reduccion_habilidades"]), pct.call(v["resistir_mentales"])]
+			var t := "%d de maná · def. mágica %d%% + %d" % [int(v["mana_max"]), pct.call(v["reduccion_habilidades"]), roundi(v["resistencia_fija"])]
+			return (suyo if suyo != "" else "resiste %d%% de los estados mentales" % pct.call(v["resistir_mentales"])) + "\n" + t
 		"destreza":
-			var at := ataque + " de ataque" if progreso.stat_golpe() == s else "mínimo %d" % int(v["ataque_min"])
-			if da_poder:
-				return "poder %d · ataque %s\ncasteo %d%% · precisión %d%%" % [poder, ataque, pct.call(v["casteo"]),
-						pct.call(v["precision"])]
-			return "%s · casteo %d%%\nprecisión %d%%" % [at, pct.call(v["casteo"]), pct.call(v["precision"])]
+			var casteo := "casteo al instante" if float(v["casteo"]) <= 0.0 else "casteo %d%%" % pct.call(v["casteo"])
+			return (suyo if suyo != "" else "golpe mínimo %d" % int(v["ataque_min"])) + "\nprecisión %d · %s" % [int(v["precision"]), casteo]
 		"suerte":
-			return "%d%% de crítico · daño ×%s\nignora %d%% · roba %s%%" % [pct.call(v["prob_critico"]),
-					String.num(float(v["danio_critico"]), 2).replace(".", ","), pct.call(v["critico_ignora"]),
-					String.num(float(v["critico_robo"]) * 100.0, 1).replace(".", ",")]
+			return "crítico %d%% · su daño ×%s\nesquive perfecto %s%% · evita %d%% críticos" % [pct.call(v["prob_critico"]), dec.call(float(v["danio_critico"]), 2),
+					dec.call(float(v["esquive_perfecto"]) * 100.0), pct.call(v["evita_critico"])]
 	return ""
 
 

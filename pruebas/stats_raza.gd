@@ -75,7 +75,11 @@ func _ready() -> void:
 		var que := "%s nivel %d: " % [c["raza"], int(c["nivel"])]
 		var p := Progresion.nueva(str(c["raza"]), {"nivel": c["nivel"], "stats": c["stats"], "equipo": c["equipo"]})
 		var v := p.valores()
+		var q := [p.danio_tras_defensa(300), p.danio_tras_defensa(300, false), p.danio_tras_defensa(300, true, 0.3), p.danio_tras_defensa(20)]
+		revisar(q == c["da"]["quedan"].map(func(x: float) -> int: return int(x)), que + "de un golpe le quedan %s y debían ser %s" % [q, c["da"]["quedan"]])
 		for k in c["da"]:
+			if k == "quedan":
+				continue
 			revisar(is_equal_approx(float(v[k]), float(c["da"][k])), que + "%s da %s y debía ser %s" % [k, str(v[k]), str(c["da"][k])])
 		for s in Progresion.STATS:
 			revisar(int(p.stats[s]) == int(c["stats"][s]), que + "conserva sus puntos de " + s)
@@ -122,7 +126,20 @@ func _ready() -> void:
 		hud.abrir_progreso(0)
 		await espera(14)
 		revisar(hud.find_child("Raza_fuerza", true, false) != null or p.stat_raza("fuerza") == 0, raza + ": la fila dice lo que le da su raza")
+		for l in hud.find_children("*", "Label", true, false):                  # los textos de cada fila caben en su alto
+			if str(l.text).begins_with("Cada punto"):
+				revisar(l.get_line_count() <= 2, "%s: «%s…» cabe en dos líneas" % [raza, l.text.left(40)])
 		await foto("stats_" + raza)
+		if raza == "gato_esfinge":                                              # con puntos libres: +10 y +1, y lo que cambia al ponerlos
+			p.puntos_stat = 30
+			p.cambio.emit()
+			await espera(3)
+			(hud.find_child("Mas10_destreza", true, false) as BaseButton).pressed.emit()
+			await espera(2)
+			(hud.find_child("Mas_destreza", true, false) as BaseButton).pressed.emit()
+			await espera(2)
+			revisar(p.stats["destreza"] == int(caso["stats"]["destreza"]) + 11 and p.puntos_stat == 19, "los botones +10 y +1 ponen los puntos")
+			await foto("stats_repartiendo")
 		hud.queue_free()
 		await espera(3)
 	# pestaña Habilidades: las dos fijas (la de raza y la de su clase) caben en la cinta

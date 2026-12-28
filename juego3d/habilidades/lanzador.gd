@@ -280,8 +280,9 @@ func _de_sombra(id: String) -> bool:
 ## El daño que recibe el jugador pasa por aquí: invulnerable, esquive, bloqueo, defensa, escudo, sin KO.
 ## fisico: golpe físico (los de los monstruos y el ataque básico de otro jugador; no las habilidades de un jugador).
 ## no_esquiva: el que pegó tiene Peso pesado (Mastín): sin esquivas (las de azar, Kawarimi ni el esquive guardado).
-## precision: la Destreza del jugador que pega (0 = monstruo); le resta a mi evasión de Agilidad.
-func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := false, precision := 0.0) -> int:
+## precision: nivel + Destreza del jugador que pega (-1 = monstruo: sale de su nivel), contra mi esquive (nivel + Agilidad).
+## critico: no se esquiva, salvo con el esquive perfecto.
+func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := false, precision := -1.0, critico := false) -> int:
 	en_combate()
 	var d := float(danio)
 	var cabeza := jugador.global_position + Vector3(0, 2.3, 0)
@@ -313,8 +314,11 @@ func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := fal
 	if progreso and fisico and not no_esquiva and randf() < float(progreso.valores()["esquive_perfecto"]):
 		Kit.texto(_escena(), cabeza, "¡Esquive perfecto!", Color(1.0, 0.95, 0.6), 48)
 		return 0
-	# Agilidad: evasión contra golpes físicos (la Destreza del que pega la baja)
-	if progreso and fisico and not no_esquiva and randf() < float(progreso.valores()["evasion"]) - precision:
+	# Agilidad: esquive contra golpes físicos (la Destreza del que pega lo baja)
+	if precision < 0.0 and progreso:
+		var n := Progresion.nivel_de_monstruo(de)
+		precision = Progresion.esquive_monstruo(n if n > 0 else progreso.nivel)
+	if progreso and fisico and not no_esquiva and not critico and randf() < Progresion.prob_esquivar(float(progreso.valores()["esquive"]), precision):
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
 		return 0
 	d *= 1.0 - mejora_valor("bloqueo") / 100.0

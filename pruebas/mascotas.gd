@@ -32,7 +32,7 @@ func _ready() -> void:
 	var raza := OS.get_environment("RAZA") if OS.get_environment("RAZA") != "" else "gato_maine_coon"
 	var nivel := int(OS.get_environment("NIVEL")) if OS.get_environment("NIVEL") != "" else 24
 	Red.personaje = {"bando": raza.get_slice("_", 0) + "s", "raza": raza, "sexo": "macho", "ojos": 0, "boca": 0, "nivel": nivel, "x": LUGAR.x, "y": 0.0, "z": LUGAR.z,
-			"progreso": {"nivel": nivel, "stats": {"fuerza": 14, "vitalidad": 9}, "puntos_stat": 0}}
+			"progreso": {"nivel": nivel, "stats": {"fuerza": 42, "vitalidad": 27}, "puntos_stat": 0}}
 	juego = Principal.instantiate()
 	add_child(juego)
 	get_tree().current_scene = self

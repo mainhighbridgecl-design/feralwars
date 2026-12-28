@@ -303,7 +303,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vitalidad": 2
+    "vitalidad": 2,
+    "destreza": 1
    }
   },
   {
@@ -320,7 +321,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vitalidad": 4
+    "vitalidad": 4,
+    "destreza": 2
    }
   },
   {
@@ -337,7 +339,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vitalidad": 6
+    "vitalidad": 6,
+    "destreza": 3
    }
   },
   {
@@ -354,7 +357,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vitalidad": 10
+    "vitalidad": 10,
+    "destreza": 5
    }
   },
   {
@@ -371,7 +375,8 @@
    ],
    "nivel": 1,
    "bonos": {
-    "vitalidad": 4
+    "vitalidad": 4,
+    "destreza": 1
    }
   },
   {
@@ -388,7 +393,8 @@
    ],
    "nivel": 10,
    "bonos": {
-    "vitalidad": 8
+    "vitalidad": 8,
+    "destreza": 2
    }
   },
   {
@@ -405,7 +411,8 @@
    ],
    "nivel": 25,
    "bonos": {
-    "vitalidad": 12
+    "vitalidad": 12,
+    "destreza": 3
    }
   },
   {
@@ -422,7 +429,8 @@
    ],
    "nivel": 40,
    "bonos": {
-    "vitalidad": 20
+    "vitalidad": 20,
+    "destreza": 5
    }
   },
   {
@@ -440,7 +448,8 @@
    "nivel": 1,
    "bonos": {
     "vitalidad": 1,
-    "inteligencia": 1
+    "inteligencia": 1,
+    "destreza": 1
    }
   },
   {
@@ -458,7 +467,8 @@
    "nivel": 10,
    "bonos": {
     "vitalidad": 2,
-    "inteligencia": 2
+    "inteligencia": 2,
+    "destreza": 2
    }
   },
   {
@@ -476,7 +486,8 @@
    "nivel": 25,
    "bonos": {
     "vitalidad": 3,
-    "inteligencia": 3
+    "inteligencia": 3,
+    "destreza": 3
    }
   },
   {
@@ -494,7 +505,8 @@
    "nivel": 40,
    "bonos": {
     "vitalidad": 5,
-    "inteligencia": 5
+    "inteligencia": 5,
+    "destreza": 5
    }
   },
   {

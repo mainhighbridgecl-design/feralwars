@@ -61,7 +61,7 @@ local function actual(id) return sacar("personajes", "actual", id) end
 local function monje()
   return {
     nombre = "Monjecito", bando = "gatos", raza = "gato_siames", sexo = "macho", nivel = 12, oro = 340,
-    progreso = { nivel = 12, exp = 50, puntos_stat = 1, stats = { fuerza = 6, vitalidad = 4 },
+    progreso = { nivel = 12, exp = 50, puntos_stat = 23, stats = { fuerza = 6, vitalidad = 4 },      -- 3 puntos por nivel
                  puntos_habilidad = 9, rangos = { siames__rafaga_de_punos = 3 },
                  activas = { "siames__rafaga_de_punos", "", "", "" }, pasivas = { "", "" },
                  equipo = { casco = "casco_monje_superior", armadura = "armadura_monje_normal" },
@@ -141,12 +141,12 @@ game.match_leave({}, D, tick, st, { sesion("rober") })
 -- 2) Puntos que no cuadran (p. ej. una regla del árbol que cambió): se devuelven, el nivel queda
 print("2) Puntos que no cuadran")
 m = monje()
-m.progreso.puntos_stat = 7                          -- 10 puestos + 7 libres no cuadra con nivel 12
+m.progreso.puntos_stat = 7                          -- 10 puestos + 7 libres no cuadra con nivel 12 (son 33)
 poner("personajes", "actual", "rober", m)
 nueva_partida()
 entrar(sesion("rober"))
 local pr = st.jugadores.rober.progreso
-revisar(pr.nivel == 12 and pr.puntos_stat == 11 and pr.puntos_habilidad == 12, "nivel 12 con todos sus puntos para repartir")
+revisar(pr.nivel == 12 and pr.puntos_stat == 33 and pr.puntos_habilidad == 12, "nivel 12 con todos sus puntos para repartir")
 revisar(pr.equipo.casco == "casco_monje_superior", "no pierde el equipo")
 game.match_leave({}, D, tick, st, { sesion("rober") })
 
@@ -254,11 +254,57 @@ entrar(sesion("rober"))
 local pv = st.jugadores.rober.progreso
 local suma = 0
 for _, v in pairs(pv.stats) do suma = suma + v end
-revisar(suma == 0 and pv.puntos_stat == 11 and pv.stats.vida == nil and pv.stats.vitalidad == 0,
-  "stats de antes: 11 puntos devueltos y las 6 nuevas en 0")
+revisar(suma == 0 and pv.puntos_stat == 33 and pv.stats.vida == nil and pv.stats.vitalidad == 0,
+  "stats de antes: sus 33 puntos libres y las 6 nuevas en 0")
 revisar(pv.nivel == 12 and (pv.rangos.siames__rafaga_de_punos or 0) == 3, "stats de antes: conserva nivel y árbol")
 
 game.match_leave({}, D, tick, st, { sesion("rober") })
+
+-- personajes de cuando se ganaba 1 punto por nivel (hasta el 27 dic 2026): reciben los 3 por nivel, todos libres y sin cobrar
+print("Personajes de 1 punto por nivel")
+for _, caso in ipairs({ { 12, 1, { fuerza = 6, vitalidad = 4 } }, { 2, 1, {} }, { 2, 0, { suerte = 1 } }, { 80, 0, { fuerza = 60, agilidad = 19 } }, { 41, 40, {} }, { 1, 0, {} } }) do
+  local v = monje()
+  v.nivel, v.progreso.nivel, v.progreso.exp, v.progreso.puntos_stat, v.progreso.stats = caso[1], caso[1], 0, caso[2], caso[3]
+  v.progreso.puntos_habilidad, v.progreso.rangos, v.progreso.activas = caso[1], {}, { "", "", "", "" }
+  poner("personajes", "actual", "rober", v)
+  poner("personajes", "respaldo_rescate", "rober", nil)
+  nueva_partida()
+  entrar(sesion("rober"))
+  local n = st.jugadores.rober.progreso
+  local puestos = 0
+  for _, x in pairs(n.stats) do puestos = puestos + x end
+  revisar(n.nivel == caso[1] and puestos == 0 and n.puntos_stat == 3 * (caso[1] - 1) and st.jugadores.rober.oro == 340 and n.equipo.armadura == "armadura_monje_normal"
+    and #n.inventario >= 1 and n.bolsa.mat_1_a == 12 and (caso[1] < 10 or sacar("personajes", "respaldo_rescate", "rober") == nil),   -- el casco es de nivel 10
+    "nivel " .. caso[1] .. ": " .. n.puntos_stat .. " puntos libres, con su oro y su equipo")
+  -- los reparte, sale y vuelve a entrar: se quedan como los dejó
+  if caso[1] > 1 then
+    local nuevo = actual("rober") and actual("rober").progreso or n
+    nuevo = { nivel = n.nivel, exp = n.exp, puntos_stat = n.puntos_stat - 2, stats = { fuerza = 2 }, puntos_habilidad = n.puntos_habilidad, rangos = {}, activas = { "", "", "", "" },
+      pasivas = { "", "" }, equipo = n.equipo, inventario = n.inventario, bolsa = n.bolsa, monturas = n.monturas, montura = n.montura }
+    paso({ { op_code = 3, sender = sesion("rober"), data = nuevo } })
+    hasta_guardar()
+    game.match_leave({}, D, tick, st, { sesion("rober") })
+    nueva_partida()
+    entrar(sesion("rober"))
+    n = st.jugadores.rober.progreso
+    revisar(n.stats.fuerza == 2 and n.puntos_stat == 3 * (caso[1] - 1) - 2, "nivel " .. caso[1] .. ": lo que repartió sigue ahí al volver")
+  end
+  game.match_leave({}, D, tick, st, { sesion("rober") })
+end
+-- más de 94 puntos en un stat (99 con los 5 de base) no se acepta
+do
+  poner("personajes", "actual", "rober", (function() local v = monje() v.nivel, v.progreso.nivel, v.progreso.exp = 80, 80, 0
+    v.progreso.puntos_stat, v.progreso.stats, v.progreso.puntos_habilidad, v.progreso.rangos, v.progreso.activas = 237 - 94, { fuerza = 94 }, 80, {}, { "", "", "", "" } return v end)())
+  nueva_partida()
+  entrar(sesion("rober"))
+  revisar(st.jugadores.rober.progreso.stats.fuerza == 94, "94 puntos en un stat: el tope")
+  local n = st.jugadores.rober.progreso
+  local pasado = { nivel = 80, exp = 0, puntos_stat = 237 - 95, stats = { fuerza = 95 }, puntos_habilidad = 80, rangos = {}, activas = { "", "", "", "" }, pasivas = { "", "" },
+    equipo = n.equipo, inventario = n.inventario, bolsa = n.bolsa, monturas = n.monturas, montura = n.montura }
+  paso({ { op_code = 3, sender = sesion("rober"), data = pasado } })
+  revisar(st.jugadores.rober.progreso.stats.fuerza == 94, "95 no")
+  game.match_leave({}, D, tick, st, { sesion("rober") })
+end
 
 -- 8) Los colores que eligió al crear su personaje: [pelaje, rayas, modelo de rayas, ojos]
 print("8) Colores del personaje")

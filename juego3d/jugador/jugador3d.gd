@@ -824,8 +824,9 @@ func enfriamiento_ataque() -> float:
 	var gatillo := 1.0                    # Gatillo fácil (Beagle): más rápido con las pistolas
 	if lanzador and Ataque.arma(raza_ataque()) == "pistolas" and lanzador._pasiva("cazador_astuto"):
 		gatillo = 1.0 + lanzador._pv("cazador_astuto") / 100.0
-	return ENFRIAMIENTO_ATAQUE * Ataque.cadencia(raza_ataque()) * mult_cadencia_estados \
+	var s: float = ENFRIAMIENTO_ATAQUE * Ataque.cadencia(raza_ataque()) * mult_cadencia_estados \
 			/ (va * gatillo * mult_estados * (lanzador.mult_ataque() if lanzador else 1.0))
+	return maxf(s, 1.0 / Progresion.golpes_por_s(Progresion.regla("aspd_tope")))      # con todas las mejoras encima, tampoco pasa del tope de ASPD
 
 
 ## Ataque cuerpo a cuerpo: anima el golpe y le pega al objetivo más cercano dentro del alcance
@@ -1065,6 +1066,10 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false,
 	if not a_distancia and not delante(mejor, (Ninja.ALCANCE_NINJATO if modo_ninja == "ninjato" else alcance_ataque()) + 0.6, true):
 		Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return                                         # quedó detrás o lejos: el golpe falla al aire
+	if not critico and _esquiva_monstruo(mejor):
+		Kit.texto(get_tree().current_scene, mejor.global_position + Vector3(0, 2.2, 0), "Falló", Color(0.85, 0.85, 0.9), 48)
+		Son.ef("fallo", global_position + Vector3(0, 1, 0))
+		return
 	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza_ataque()), mejor.global_position + Vector3(0, 1, 0))
 	preload("res://juego3d/astra/impacto.gd").emitir(get_tree().current_scene, mejor.global_position + Vector3.UP, critico, _calidad_visual)
 	if lanzador and modo_ninja != "":
@@ -1094,6 +1099,13 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false,
 	golpe_dado.emit(mejor, danio)
 	if elemento != "" and is_instance_valid(mejor):
 		GolpeMagico.tras_golpe(self, mejor, danio, elemento, progreso.clase() if progreso != null else "")
+
+
+## Precisión: un monstruo esquiva mi golpe básico según su nivel contra mi nivel + Destreza. Un crítico no lo esquiva (Ragnarok). Entre
+## jugadores lo tira el que recibe (lanzador.al_recibir). El muñeco de práctica no tiene nivel: nunca esquiva.
+func _esquiva_monstruo(obj: Node3D) -> bool:
+	var n := Progresion.nivel_de_monstruo(obj)
+	return progreso != null and n > 0 and randf() < Progresion.prob_esquivar(Progresion.esquive_monstruo(n), float(progreso.valores()["precision"]))
 
 
 func _mult_velocidad() -> float:
@@ -1129,8 +1141,7 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 			return
 	marcar_combate()
 	desmontar()                                    # un golpe lo baja de la montura
-	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])
-	var final := maxi(1, int(round(danio * (1.0 - red))))
+	var final := danio if progreso == null else progreso.danio_tras_defensa(danio)
 	if lanzador:
 		final = lanzador.repartir_cubierto(final)       # Cubrir aliado: su parte se la lleva el Pastor
 	if is_instance_valid(mascota):
@@ -1169,9 +1180,10 @@ func recibir_tic(danio: int) -> void:
 ## habilidades. Devuelve lo que me quitó (0 si lo evité) para avisarle al servidor. No llega a 0 aquí: el KO del PvP
 ## lo avisa el servidor.
 ## no_esquiva: el que pegó tiene Peso pesado (Mastín): no se esquiva (cartas ni habilidades).
-## precision: la de su Destreza (servidor); le resta a mi evasión de Agilidad.
+## precision: su nivel + Destreza (servidor), contra mi esquive. critico: solo lo salva el esquive perfecto.
+## con_defensa: aunque no sea un golpe básico, lo frena mi defensa (habilidades de las clases de Fuerza y Destreza) y no mi defensa mágica.
 func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejecuta := false, no_esquiva := false,
-		precision := 0.0) -> int:
+		precision := -1.0, critico := false, con_defensa := false) -> int:
 	if ko or danio <= 0:
 		return 0
 	if vida < 0.0:
@@ -1180,15 +1192,14 @@ func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejec
 	if danio <= 0:
 		return 0
 	if lanzador:
-		danio = lanzador.al_recibir(danio, de, fisico, no_esquiva, precision)
+		danio = lanzador.al_recibir(danio, de, fisico, no_esquiva, precision, critico)
 		if danio <= 0:
 			return 0
 	marcar_combate()
 	desmontar()
 	var final := danio
 	if not ejecuta and progreso != null:
-		var red := float(progreso.valores()["reduccion_golpes" if fisico else "reduccion_habilidades"])
-		final = maxi(1, int(round(danio * (1.0 - red * (1.0 - ignora)))))
+		final = progreso.danio_tras_defensa(danio, fisico or con_defensa, ignora)
 	if is_instance_valid(mascota):
 		final = mascota.cubre(final, de)
 	vida = maxf(1.0, vida - final)

@@ -342,7 +342,7 @@ func _al_subir_nivel(n: int) -> void:
 	Son.ef("subir_nivel")
 	if jugador.vivo != null:
 		jugador.vivo.siente("nivel")
-	aviso_region.mostrar("¡Nivel %d!" % n, "+1 punto de stat y +1 de habilidad")
+	aviso_region.mostrar("¡Nivel %d!" % n, "+%d puntos de atributo y +1 de habilidad" % Progresion.puntos_por_nivel())
 	_guardar_local()
 
 

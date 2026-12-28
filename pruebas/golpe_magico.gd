@@ -183,7 +183,7 @@ func _mostrar(raza: String) -> void:
 	Red.sin_conexion = true
 	Red.nombre = "Mishi"
 	Red.personaje = {"bando": raza.get_slice("_", 0) + "s", "raza": raza, "sexo": "macho", "ojos": 0, "boca": 0, "nivel": 24, "x": lugar.x, "y": 0.0, "z": lugar.z,
-			"progreso": {"nivel": 24, "stats": {"inteligencia": 15, "vitalidad": 8}, "puntos_stat": 0, "puntos_habilidad": 0, "rangos": rangos, "activas": activas, "equipo": {"arma": _arma(raza)}}}
+			"progreso": {"nivel": 24, "stats": {"inteligencia": 45, "vitalidad": 24}, "puntos_stat": 0, "puntos_habilidad": 0, "rangos": rangos, "activas": activas, "equipo": {"arma": _arma(raza)}}}
 	var juego: Node = Principal.instantiate()
 	add_child(juego)
 	get_tree().current_scene = self

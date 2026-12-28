@@ -9,73 +9,87 @@ var cam := Camera3D.new()
 func _ready() -> void:
 	var celular := OS.get_environment("CELULAR") == "1"
 	Controles.forzar_botones_celular = celular
-	# las 6 stats: lo que da cada punto
+	# las 6 stats: lo que da cada punto (los números, en habilidades.json reglas.stats; la tabla completa la revisa pruebas/stats_raza.tscn)
 	var p := Progresion.nueva("gato_esfinge")
+	var R := func(k: String) -> float: return Progresion.regla(k)
 	assert(Progresion.STATS == ["fuerza", "agilidad", "vitalidad", "inteligencia", "destreza", "suerte"])
 	var v0: Dictionary = p.valores()
 	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5) and p.tiempo_casteo(0.0) == 0.0)
 	# la Esfinge parte con sus stats de raza (+2 Inteligencia, +1 Suerte, -2 Vitalidad, -1 Fuerza): van sumados en lo que se espera
 	var de := func(s: String) -> int: return p.stat_raza(s)
-	assert(is_equal_approx(v0["danio_critico"], 1.5 + 0.02 * de.call("suerte")) and is_equal_approx(v0["critico_ignora"], 0.01 * de.call("suerte")) and v0["evasion"] == 0.0)
-	p.stats["destreza"] = 10
-	# Destreza (como en el Ragnarok): 1,25% menos de casteo por punto, y la cuarta parte de la Agilidad en velocidad de ataque
-	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5 * 0.875) and is_equal_approx(p.valores()["velocidad_ataque"], 1.05))
-	assert(is_equal_approx(p.valores()["precision"], 0.05))
-	p.stats["destreza"] = 80
-	assert(p.tiempo_casteo(1.5) == 0.0)                        # con 80 sale al instante
+	# Destreza, como en el Ragnarok: con 150 sale al instante; y la cuarta parte de la Agilidad en velocidad de ataque
+	p.stats["destreza"] = 58
+	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5 * 87.0 / 145.0) and p.valores()["precision"] == 1 + 5 + 58)
+	assert(is_equal_approx(p.valores()["velocidad_ataque"], 1.0 / (1.0 - 0.001 * 58)))
+	p.stats["destreza"] = 145
+	assert(p.tiempo_casteo(1.5) == 0.0)
 	p.stats["destreza"] = 200
 	assert(p.tiempo_casteo(1.5) == 0.0)
 	p.stats["destreza"] = 0
-	p.stats["agilidad"] = 10
-	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5))          # la Agilidad ya no acorta el casteo
-	assert(is_equal_approx(p.valores()["evasion"], 0.05) and is_equal_approx(p.valores()["velocidad_ataque"], 1.2))
-	p.stats["agilidad"] = 80
-	assert(is_equal_approx(p.valores()["evasion"], 0.2))
+	# Agilidad: ASPD (50 / (200 - ASPD) golpes por segundo, con tope 190), esquive y movimiento; el casteo no
+	p.stats["agilidad"] = 94
+	var va: float = p.valores()["velocidad_ataque"]
+	assert(is_equal_approx(p.tiempo_casteo(1.5), 1.5) and is_equal_approx(va, 1.0 / (1.0 - 0.004 * 94)) and is_equal_approx(p.valores()["aspd"], 200.0 - 50.0 / va))
+	assert(p.valores()["esquive"] == 1 + 99)
+	p.stats["agilidad"] = 400
+	assert(is_equal_approx(p.valores()["velocidad_ataque"], 5.0) and is_equal_approx(p.valores()["aspd"], 190.0))
 	p.stats["agilidad"] = 0
+	assert(is_equal_approx(v0["aspd"], 150.0))
+	# esquivar: por la diferencia entre esquive y precisión, con tope; un monstruo de su nivel, y uno mucho más alto le falla menos
+	assert(Progresion.prob_esquivar(50, 60) == 0.0 and is_equal_approx(Progresion.prob_esquivar(100, 60), 0.12) and is_equal_approx(Progresion.prob_esquivar(900, 60), 0.4))
+	assert(Progresion.esquive_monstruo(40) == 65.0)
 	p.stats["suerte"] = 20
 	var v: Dictionary = p.valores()
 	var su: int = 20 + de.call("suerte")
-	assert(is_equal_approx(v["prob_critico"], 0.05 + 0.02 * su) and is_equal_approx(v["danio_critico"], 1.5 + 0.02 * su))
-	assert(is_equal_approx(v["critico_ignora"], 0.01 * su) and is_equal_approx(v["critico_robo"], 0.005 * su) and is_equal_approx(v["resiste_critico"], 0.005 * su))
-	# Suerte: esquive perfecto, evita críticos y un poco menos de cualquier estado
-	assert(is_equal_approx(v["esquive_perfecto"], 0.002 * su) and is_equal_approx(v["evita_critico"], 0.01 * su))
-	assert(is_equal_approx(p.prob_resistir("cegado"), 0.005 * de.call("inteligencia") + 0.002 * su) and p.prob_resistir("empujado") == 0.0)
+	assert(is_equal_approx(v["prob_critico"], 0.05 + 0.004 * su) and is_equal_approx(v["danio_critico"], 1.5 + 0.005 * su))
+	assert(is_equal_approx(v["critico_ignora"], 0.003 * su) and is_equal_approx(v["critico_robo"], 0.0015 * su) and is_equal_approx(v["resiste_critico"], 0.0015 * su))
+	assert(is_equal_approx(v["esquive_perfecto"], 0.001 * su) and is_equal_approx(v["evita_critico"], 0.003 * su))
+	assert(is_equal_approx(p.prob_resistir("cegado"), 0.004 * de.call("inteligencia") + 0.001 * su) and p.prob_resistir("empujado") == 0.0)
 	p.stats["suerte"] = 0
 	p.stats["vitalidad"] = 10
 	v = p.valores()
-	assert(v["vida_max"] == v0["vida_max"] + 400 and v["reduccion_golpes"] > v0["reduccion_golpes"])
-	assert(is_equal_approx(p.mult_estado("aturdido"), 0.9 - 0.01 * de.call("vitalidad")) and is_equal_approx(p.mult_estado("cegado"), 1.0 - 0.01 * de.call("inteligencia")))
 	var vi: int = 10 + de.call("vitalidad")
-	assert(is_equal_approx(v["regen_vida"], 0.1 * vi) and is_equal_approx(p.prob_resistir("aturdido"), 0.005 * vi + 0.002 * de.call("suerte")))
+	assert(v["vida_max"] == v0["vida_max"] + 170 and is_equal_approx(v["defensa_fija"], 0.35 * vi) and v["reduccion_golpes"] == v0["reduccion_golpes"])   # el % es del equipo
+	assert(is_equal_approx(p.mult_estado("aturdido"), 1.0 - 0.004 * vi) and is_equal_approx(p.mult_estado("cegado"), 1.0 - 0.004 * de.call("inteligencia")))
+	assert(is_equal_approx(v["regen_vida"], 0.1 * vi) and is_equal_approx(p.prob_resistir("aturdido"), 0.004 * vi + 0.001 * de.call("suerte")))
 	p.stats["vitalidad"] = 200
-	assert(is_equal_approx(p.prob_resistir("aturdido"), 0.3))   # tope
+	assert(is_equal_approx(p.prob_resistir("aturdido"), 0.5) and p.danio_tras_defensa(40) == 18)   # topes: la defensa del stat quita hasta la mitad de lo que queda
 	p.stats["vitalidad"] = 0
 	p.stats["inteligencia"] = 10
 	v = p.valores()
-	assert(v["poder"] == v0["poder"] + 60 and v["mana_max"] >= v0["mana_max"] + 150)
-	assert(is_equal_approx(v["regen_mana"], 0.05 * (10 + int(de.call("inteligencia")))))
-	assert(v["reduccion_habilidades"] > v0["reduccion_habilidades"] and is_equal_approx(p.mult_estado("cegado"), 0.9 - 0.01 * de.call("inteligencia")))
+	var it: int = 10 + de.call("inteligencia")
+	assert(v["poder"] == v0["poder"] + 21 and v["mana_max"] >= v0["mana_max"] + 70)             # 10 puntos: +20, y +1 al pasar de 7 a 17 (premio de la decena)
+	assert(is_equal_approx(v["regen_mana"], 0.03 * it) and is_equal_approx(v["resistencia_fija"], 0.35 * it) and is_equal_approx(p.mult_estado("cegado"), 1.0 - 0.004 * it))
 	p.stats["inteligencia"] = 0
 	# Fuerza: ataque cuerpo a cuerpo; con un arma de magia (bastón de la Esfinge) el golpe suma una parte de su poder
-	p.stats["fuerza"] = 10
-	assert(p.valores()["ataque_max"] == v0["ataque_max"] + 50)   # sin arma: zarpazo, cuerpo a cuerpo
+	p.stats["fuerza"] = 11
+	assert(p.valores()["ataque_max"] == v0["ataque_max"] + 17 or p.valores()["ataque_max"] == v0["ataque_max"] + 18)   # sin arma: zarpazo, cuerpo a cuerpo (1,5 × 11 + 1 de premio)
 	p.equipo["arma"] = "arma_baston_normal"
 	assert(p.a_distancia() and p.stat_golpe() == "inteligencia")
 	var con_arma: Dictionary = p.valores()
 	var golpe := int(round(55 + GolpeMagico.parte_poder() * int(con_arma["poder"])))
 	assert(con_arma["ataque_max"] == golpe)                    # con el bastón la Fuerza no suma
 	p.stats["fuerza"] = 0
-	p.stats["inteligencia"] = 10
-	assert(p.valores()["ataque_max"] == golpe + int(round(60 * GolpeMagico.parte_poder())))      # 10 puntos son 60 de poder
-	p.stats["inteligencia"] = 0
 	p.stats["destreza"] = 10                                   # la Destreza solo empareja los golpes: sube el mínimo
-	assert(p.valores()["ataque_max"] == golpe and p.valores()["ataque_min"] == con_arma["ataque_min"] + 10)
+	assert(p.valores()["ataque_max"] == golpe and p.valores()["ataque_min"] == con_arma["ataque_min"] + 5)
 	p.stats["destreza"] = 0
 	p.equipo.erase("arma")
+	# 3 puntos por nivel, de a uno o de a 10, y ningún stat pasa de 99 con puntos
+	var q := Progresion.nueva("gato_maine_coon", {"nivel": 1})
+	q.sumar_exp(100000000)
+	assert(q.nivel == 80 and q.puntos_stat == 237)
+	for i in 12: q.subir_stat("fuerza", 10)
+	assert(q.stats["fuerza"] == 94 and q.puntos_stat == 143 and not q.subir_stat("fuerza") and q.puede_subir("suerte") == 94)
+	# los personajes de 1 punto por nivel reciben los 3, todos libres; al volver a cargarlo queda como lo repartió
+	var antiguo := Progresion.nueva("gato_esfinge", {"nivel": 40, "puntos_stat": 4, "stats": {"inteligencia": 25, "vitalidad": 10}})
+	assert(antiguo.puntos_stat == 117 and antiguo.puntos_puestos() == 0)
+	antiguo.subir_stat("inteligencia", 10)
+	var vuelto := Progresion.nueva("gato_esfinge", antiguo.a_diccionario())
+	assert(vuelto.stats["inteligencia"] == 10 and vuelto.puntos_stat == 107)
 	# personaje con las 7 stats de antes: se devuelven todos sus puntos
 	var viejo := Progresion.nueva("gato_esfinge", {"nivel": 12, "puntos_stat": 1, "puntos_habilidad": 0,
 			"stats": {"vida": 4, "fuerza": 3, "critico": 2, "defensa": 1, "habilidad": 1}})
-	assert(viejo.puntos_stat == 12 and viejo.puntos_puestos() == 0)
+	assert(viejo.puntos_stat == 12 and viejo.puntos_puestos() == 0)        # (1 + 11 no cuadra con el nivel: el servidor es el que lo arregla)
 	var nuevo := Progresion.nueva("gato_esfinge", {"nivel": 12, "puntos_stat": 1, "stats": {"fuerza": 6, "vitalidad": 5}})
 	assert(nuevo.puntos_stat == 1 and nuevo.stats["fuerza"] == 6 and nuevo.stats["vitalidad"] == 5)
 	# equipo: ya trae las stats nuevas (y uno viejo, por si acaso, cuenta en la más parecida)
@@ -158,10 +172,10 @@ func _ready() -> void:
 	# 1) la instantánea sale altiro
 	lz.lanzar_slot(3)
 	assert(not lz.casteando() and lanzadas == ["esfinge__dardo_de_fuego"])
-	# 2) Lluvia de meteoros: 1,5 s con 10 de Destreza -> 1,31 s; no gasta maná hasta soltarla
+	# 2) Lluvia de meteoros: 1,5 s con 10 puntos de Destreza -> 1,4 s; no gasta maná hasta soltarla
 	var mana_antes: float = lz.mana
 	assert(lz.lanzar_slot(0))
-	assert(lz.casteando() and is_equal_approx(empezadas[-1][1], 1.5 * 0.875))
+	assert(lz.casteando() and is_equal_approx(empezadas[-1][1], 1.5 * 135.0 / 145.0))
 	assert(lz.mana == mana_antes)
 	assert(not lz.lanzar_slot(2))   # otra habilidad mientras carga: no
 	while float(lz.casteo_estado()[0]) > 0.6:
