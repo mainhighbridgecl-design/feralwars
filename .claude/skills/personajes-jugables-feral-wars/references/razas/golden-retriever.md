@@ -58,8 +58,14 @@ En el juego: sus listas en `PROPIO` de `personaje_vivo.gd` (con `"clases"` y, en
 - **Pelo:** mechones pegados y muy seguidos parecen mosaico. Menos, más grandes y más abiertos.
 - **La toalla:** blanca con dos rayas azules y un dibujo al medio parecía una bandera de verdad. Revisar siempre a qué se parece un símbolo antes de mostrarlo.
 - **El pez de agua** se lee como pez si el cuerpo es corto y gordo, y la cinta que lo sigue es delgada.
+- **Una pieza que nace se ve un cuadro entera y quieta** antes de su primer paso (la pata de roble aparecía en el suelo y después caía). `anima()` de `recetas_golden.gd` la esconde hasta que le toca.
+- **El golpe de agua o de naturaleza** soltaba cubitos (`astra/impacto.gd`): él suelta gotas y hojas (`impacto()` en `recetas_golden_clases.gd`).
 - **Filmar curaciones:** los amigos van a los lados (±80°) y no delante de la cámara. Los amigos pueden ser él mismo con sus otras clases (el último dato de `amigo` en el guion).
 
-## Al juntarlo con el Mastín tibetano
+## Para prenderlo
 
-La rama `cuenta-a` tiene al Mastín y toca los mismos archivos: `personaje_vivo.gd` (`RAZAS`, `PROPIO`, `apagadas`, `portes`), `recetas.gd` (`con_esqueleto`), `ojos_al_juego.py`, `pruebas/maine_coon.gd` y `maine_coon_pelicula/peli.gd`. Hay que unirlos a mano y correr las pruebas de los cuatro. El cambio de Tanque a Paladín no toca al Guardián ni a ninguna clase del Golden.
+La rama `golden-juego` ya tiene adentro lo que había en main el 28 de diciembre en la noche (Esfinge, Mau egipcio, Mastín tibetano y Paladín). Se prende sacando `"perro_golden_retriever"` de `apagadas` en `personaje_vivo.gd`.
+
+- **La hembra sigue de vóxeles** y se viste con la ropa del macho de vóxeles: por eso sus mezclas (`__guardian`, `__rastreador`) no se sacan de `arte3d/clases/indice.json`. `Razas.es_vivo` pregunta primero si el modelo trae esa clase (`PROPIO`, `clases`). `pruebas/clases_raza.gd` prueba también a los apagados como si estuvieran prendidos.
+- **Dos formas de cargar un hechizo:** `cantar` (bucle hasta que lo suelta: Toque sanador, Tiro a la cabeza) y `cargar` (la animación del hechizo espera en el segundo justo: el Esfinge). No mezclarlas.
+- El cambio de Tanque a Paladín no toca a su Guardián, que usa las habilidades de la casa del Pastor alemán (`pastor_aleman__`), y esas no cambiaron.
