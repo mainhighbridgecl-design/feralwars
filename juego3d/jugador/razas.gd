@@ -75,8 +75,9 @@ static var _indice := {}
 
 ## ¿Sale con su modelo con esqueleto? Con una clase que en ese modelo todavía no tiene su ropa, su arma ni sus gestos, no: sigue con sus cuadros de vóxeles, que sí
 ## los tienen (el Mastín tibetano, de berserker o de chamán). Cuando se los hagan (Vivo.CLASES), se saca esa mezcla de arte3d/clases/indice.json, como el Maine Coon.
+## El Golden Retriever trae las suyas (Vivo.PROPIO, «clases»), y sus mezclas siguen en el índice: de ahí se viste la hembra, que todavía es de vóxeles.
 static func es_vivo(raza: String, sexo := "macho", clase := "") -> bool:
-	return Vivo.tiene(raza, sexo) and _carpeta_clase(raza, sexo, clase) == ""
+	return Vivo.tiene(raza, sexo) and (not Vivo.de_su_clase(Vivo.cual(raza, sexo), clase).is_empty() or _carpeta_clase(raza, sexo, clase) == "")
 
 
 ## La carpeta de esa raza con una clase que no es la de siempre: "gato_siames__clerigo" ("" si es la de siempre, o si lleva esqueleto: al Maine Coon
@@ -176,10 +177,10 @@ static func clase(raza: String, id := "") -> String:
 static func retrato(raza: String, sexo := "macho", clase := "") -> Texture2D:
 	var c := carpeta(raza, sexo)
 	var con_clase := _carpeta_clase(raza, sexo, clase)
-	if con_clase != "":
+	if con_clase != "" and not es_vivo(raza, sexo, clase):
 		return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [con_clase, con_clase])
 	if Vivo.tiene(raza, sexo):
-		return load(Vivo.CARPETA % c + ("retrato_%s.png" % clase if Vivo.CLASES.has(clase) else "retrato.png"))
+		return load(Vivo.CARPETA % c + ("retrato_%s.png" % clase if Vivo.con_retrato(c, clase) else "retrato.png"))
 	return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [c, c])
 
 
@@ -279,7 +280,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	if es_vivo(raza, sexo, clase):
 		if probando:
 			cara["probando"] = true
-		return Vivo.montar(raza, padre, equipo, cara, sexo, clase)
+		return Vivo.montar(raza, padre, equipo, cara, sexo, clase, modo)
 	if equipo.has("casco"):
 		cara = _cara_con_casco(c, cara, c_clase)
 	if material == null:

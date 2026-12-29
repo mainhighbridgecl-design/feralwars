@@ -10,7 +10,7 @@ Por cada raza, en arte3d/vivos/<raza>/:
 El servidor guarda el número: los modelos nuevos van al final de la lista de su raza y ninguno cambia de lugar.
 
 Para una raza nueva: su fila en RAZAS con la lista de ids. Cada id sale de TALLADOS, en ojos_tallados.py (la calidad que pidió wAr).
-Para el primer perro, cuando tenga su modelo.glb: 'perro_golden_retriever': dict(R=.126, lista=PERROS, perro=True, trae='grande', pelo=(sus colores)). La lista y su orden salen de ojos_perro.ORDEN. trae: el de la lista que ya
+Para un perro: dict(R=.126, lista=PERROS, perro=True, trae='grande', pelo=(sus colores)). La lista y su orden salen de ojos_perro.ORDEN. trae: el de la lista que ya
 viene en el cuerpo (el Golden, los Globo); sin él, los seis salen de ojos_perro.py y los del cuerpo van primero, como «Los de siempre». El que no ha elegido lleva el número 0, el primero de la lista.
 cejas: para la raza que las trae como manchas de pelo en la frente, cuánto se levantan con los párpados que suben más que el suyo.
 aparte=True: la raza que no trae los ojos cosidos al cuerpo sino en mallas suyas, ojos_siempre_0, _1 y _2 de su modelo.glb (el Mastín tibetano). Pasan a ojos.glb y salen de modelo.glb. Solo numpy."""
@@ -22,7 +22,8 @@ import ojos_tallados as T, ojos_perro as OP
 GATOS = ('cachorro', 'gota', 'luna', 'eclipse', 'canica'); PERROS = OP.ORDEN
 PELO_MASTIN = tuple(T.rgb(h) for h in ('#80492b', '#6f3d22', '#5c321b', '#a85f2c', '#d1823c'))      # chocolate, el borde canela y, abajo, color fuego
 RAZAS = {'gato_maine_coon': dict(R=.152, lista=GATOS), 'gato_maine_coon_hembra': dict(R=.160, lista=GATOS, pestanas=True),
-         'perro_mastin_tibetano': dict(R=.150, lista=('grande', 'cachorro', 'luna', 'eclipse', 'sol', 'clasico'), perro=True, trae='grande', aparte=True, pelo=PELO_MASTIN, cejas=.034)}      # parte con Globo: son los que aprobó el usuario
+         'perro_mastin_tibetano': dict(R=.150, lista=('grande', 'cachorro', 'luna', 'eclipse', 'sol', 'clasico'), perro=True, trae='grande', aparte=True, pelo=PELO_MASTIN, cejas=.034),      # parte con Globo: son los que aprobó el usuario
+         'perro_golden_retriever': dict(R=.126, lista=('grande', 'cachorro', 'luna', 'eclipse', 'sol', 'clasico'), perro=True, trae='grande', aparte=True, pelo=OP.PELO)}      # los de ojos_perro.py se dibujaron sobre él: son sus mismos colores
 COLORES_DE = 'gato_maine_coon'                                  # de dónde copia los colores de ojos la raza que no trae los suyos
 IRIS = {'D': 3, 'I': 4}
 

@@ -31,6 +31,11 @@ uniform int dibujo = 0;                                     // modelo de las ray
 // 0-5 pelaje, de la punta a la raíz · 6-9 lo claro · 10-12 el lado de adentro de las orejas · 13-15 rayas · 16-18 y 19-21 los ojos · 22-24 nariz y almohadillas ·
 // 25-28 pecho · 29-32 guantes · 33-36 calcetines
 uniform vec3 paleta[37];
+// Los que traen sus propios colores para cada rareza (el Golden Retriever: herramientas/golden_retriever_juego.py, datos.json «rampas»). UV.x dice la familia (1 acero · 2 oro · 3 tela ·
+// 4 ribete · 5 hojas · 6 azul · 7 pañuelo · 8 gema) y UV.y qué tan oscura es dentro de ella; cada familia son cinco tonos, del más claro al más oscuro
+uniform bool rampas = false;
+uniform vec3 rampa_antes[40];                               // los de la superior: los del modelo
+uniform vec3 rampa[40];                                     // los de esta rareza
 uniform ivec4 zonas = ivec4(0);                             // pecho, guantes, calcetines y nariz: 1 = usa los suyos; 0 = como el resto del pelaje
 
 uniform bool por_clase = false;
@@ -127,6 +132,15 @@ void vertex() {
 			COLOR.rgb = c * float((d >> 8) & 255) / 127.5;  // la sombra de los rincones y el tono propio de cada cara, los de siempre
 		}
 	}
+	int familia = rampas ? int(UV.x * 8.0 + 0.5) : 0;
+	if (familia > 0) {
+		float x = clamp(UV.y, 0.0, 1.0) * 4.0;
+		int i = min(int(x), 3);
+		int k = (familia - 1) * 5 + i;
+		vec3 antes = mix(rampa_antes[k], rampa_antes[k + 1], x - float(i));
+		float sombra = dot(COLOR.rgb, vec3(0.30, 0.55, 0.15)) / max(dot(antes, vec3(0.30, 0.55, 0.15)), 0.004);      // la de los rincones, que ya viene en el color
+		COLOR.rgb = mix(rampa[k], rampa[k + 1], x - float(i)) * clamp(sombra, 0.0, 2.2);
+	}
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	mira_arriba = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 }
@@ -156,7 +170,7 @@ void fragment() {
 			col = k < 1.0 ? medio * k : mix(medio, claro, clamp((k - 1.0) / (clase < 5 ? 1.1 : 0.55), 0.0, 1.0));
 		}
 	}
-	if (equipo && !por_clase && (rareza != 1 || traje > 0) && rol > 0 && rol != 4) {
+	if (equipo && !rampas && !por_clase && (rareza != 1 || traje > 0) && rol > 0 && rol != 4) {
 		vec3 medio;
 		vec3 claro;
 		if (traje > 0) {
