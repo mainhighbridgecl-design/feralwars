@@ -77,7 +77,7 @@ def lo_demas():
     g('g_duerme', dura=8.0, cosas=c, **P)
     for cl, n in (('', 'g_ropa'), ('guardian', 'g_ropa_g'), ('rastreador', 'g_ropa_r')):
         g(n, dura=4.4, cosas=[[0, 'proxima', 60], [0, 'ropa', 'N'], [0, 'cineR', -40, 7, 5.0, 1.05, 40, 0], [.03, 'cineR', 22, 6, 4.6, 1.05, 40, 4.2], [1.1, 'ropa', 'S'], [2.2, 'ropa', 'E'], [3.3, 'ropa', 'L']], **{**P, 'ropa': 'N', **(dict(clase=cl) if cl else {})})
-    g('g_monta', dura=3.4, ropa='E', antes=[[0, 'monta', 'lobo']], cosas=[[0, 'cine', SOL + 4, 7, 6.4, 1.45, 42, 0], [.03, 'cine', SOL + 52, 8, 5.8, 1.45, 42, 3.2], [0, 've', 206]], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
+    g('g_monta', dura=3.4, ropa='E', antes=[[0, 'monta', 'lobo']], cosas=[[0, 'lleva', 4, 5], [0, 'cine', SOL + 4, 7, 6.4, 1.45, 42, 0], [.03, 'cine', SOL + 52, 8, 5.8, 1.45, 42, 3.2], [0, 've', 206]], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
 CHICOS = [('a', 'erizo', 3, 1), ('b', 'raton_ladron', 4, 2), ('c', 'raton_ladron', 2, 3)]
 SESIONES = (('g_totem', TOTEM, AMIGOS, {}), ('g_rio', RIO, AMIGOS, {}), ('g_bosque', BOSQUE, [], {}), ('g_guardian', GUARDIAN, AMIGOS_G, dict(clase='guardian')), ('g_rastreador', RASTREADOR, [], dict(clase='rastreador')))
 if __name__ == '__main__':
