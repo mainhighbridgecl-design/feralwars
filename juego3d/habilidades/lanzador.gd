@@ -368,6 +368,8 @@ func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := fal
 
 func _ponerse_invisible(si: bool) -> void:
 	jugador.invisible = si
+	if is_instance_valid(jugador.get("vivo")) and jugador.vivo._se_borra:      # el gato negro con esqueleto se borra solo (personaje_vivo.gd)
+		return
 	jugador.modelo.visible = not si
 	if si:
 		if is_instance_valid(_invisible_nodo):

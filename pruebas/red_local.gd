@@ -191,11 +191,14 @@ func _ready() -> void:
 	await get_tree().create_timer(0.8).timeout
 	assert(salas.ana.activos==6 and salas.ana.local_ai)
 	var primera: Dictionary = salas.ana
+	# Un golpe por jugador debe dejar vivo al primer enemigo para detectar
+	# duplicados antes de la desconexión, incluso si se ajusta su vida.
+	var primer_golpe := ceili(float(primera.hp) / (EQUIPO.size() + 1))
 	for c in clientes.values():
 		for repetido in 2:
-			c.expedicion("impacto",0,{"gen":primera.gen,"dano":500,"seq":1})
+			c.expedicion("impacto",0,{"gen":primera.gen,"dano":primer_golpe,"seq":1})
 	await get_tree().create_timer(0.7).timeout
-	assert(salas.ana.hp==primera.hp-3000)
+	assert(salas.ana.gen==primera.gen and salas.ana.hp==primera.hp-EQUIPO.size()*primer_golpe)
 	ana._ws.close(1001)
 	await ana.desconectado
 	ana.fallos = 1

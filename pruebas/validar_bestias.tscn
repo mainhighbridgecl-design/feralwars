@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://pruebas/validar_bestias.gd" id="1"]
+
+[node name="ValidarBestias" type="Node"]
+script = ExtResource("1")
