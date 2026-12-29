@@ -128,6 +128,7 @@ static func sigue(e: Node, q: Node3D, dur: float, donde: Callable) -> Kit.Animad
 ## Un hilo de luz que recorre un camino y se apaga: viento, agua que da vueltas. camino(f de 0 a 1) dice en qué lugar del mundo va (Vector3.INF: en ninguno); espera, cuánto tarda en partir.
 static func hilo(e: Node, espera: float, dur: float, camino: Callable, segundos: float, grosor: float, color: Color, fuego := false) -> void:
 	var c: Node = Luz.cinta(e, fuego, segundos, grosor, color)
+	c.punta = 0.45
 	var a := Kit.animado(e, Vector3.ZERO, espera + dur)
 	a.paso = func(n: Kit.Animado, _f: float, _dt: float) -> void:
 		if is_instance_valid(c) and n.t >= espera:

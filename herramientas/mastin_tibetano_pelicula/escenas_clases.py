@@ -25,12 +25,13 @@ BRUNO, LOLA, TOMI = ('Bruno', 2.0, -66, 40), ('Lola', 2.3, 70, -40), ('Tomi', 3.
 VIDA = [('totem_de_vida', 3.60, frente(-34, -14, 7.2, 13, 46), LEJOS, 4, 4, [], [BRUNO, LOLA, ('Tomi', 14, 180, 0)]),
         ('toque_sanador', 3.00, atras(-48, -30, 5.8, 13), LEJOS, 3, 3, [(-.12, 'carga', 'toque_sanador', 1.0)], [('Bruno', 2.3, 10, 180), ('Lola', 14, 180, 0), ('Tomi', 14, 180, 0)]),
         ('semilla_de_vida', 2.90, lado(-62, -46, 5.8, 10, x=.6), LEJOS, 3, 3, [], [('Lola', 2.7, 6, 180), ('Bruno', 14, 180, 0), ('Tomi', 14, 180, 0)]),
-        ('circulo_ancestral', 3.60, ([-30, 30, 9.0, .7, 50], [-8, 26, 8.6, .8, 50]), LEJOS, 4, 4, [], [BRUNO, LOLA, TOMI]),
-        ('gran_espiritu', 3.30, ([-22, 6, 9.6, 2.5, 52], [-4, 5, 9.0, 2.6, 52]), LEJOS, 4, 4, [], [('Bruno', 2.6, -70, 40), ('Lola', 2.7, 72, -40), ('Tomi', 14, 180, 0)])]
+        ('circulo_ancestral', 3.60, ([-30, 30, 9.0, .7, 50], [-8, 26, 8.6, .8, 50]), LEJOS, 4, 4, [], [BRUNO, LOLA, TOMI])]
+CAIDOS = [(q, 'amigo_ko', n, q < .5) for n in ('Bruno', 'Lola') for q in (-.17, 1.12)]                                    # los encuentra en el suelo, y con el aullido se levantan
+GRAN = [('gran_espiritu', 3.50, ([-22, 7, 9.6, 2.3, 52], [-4, 6, 9.0, 2.4, 52]), LEJOS, 4, 4, CAIDOS, [('Bruno', 2.7, -62, 40), ('Lola', 2.8, 64, -40), ('Tomi', 14, 180, 0)])]
 AGUA = [('espiritu_del_rio', 1.70, lado(-116, -102, 6.6, 14, 48, 1.0, 1.9), [('a', 5.0, 0), ('b', 7.0, 24), ('c', 7.2, -26)], 3, 3, [], SOLO),
         ('lluvia_sanadora', 5.20, ([-34, 9, 9.6, 1.9, 48], [-8, 8, 8.8, 1.9, 48]), LEJOS, 6, 6, [], [('Bruno', 3.4, -14, 180), ('Lola', 4.4, 14, 180), ('Tomi', 14, 180, 0)]),
         ('ola', 1.80, lado(-50, -38, 7.0, 19, 48, x=.7), [('a', 2.4, 0), ('b', 2.8, 30), ('c', 2.8, -30)], 3, 3, [], SOLO),
-        ('torrente', 2.00, lado(-122, -108, 7.8, 13, 52, 1.05, 2.9), [('a', 3.2, 0), ('b', 5.2, 2), ('c', 7.0, -2)], 3, 3, [], SOLO),
+        ('torrente', 2.00, lado(-122, -108, 7.8, 13, 52, 1.05, 2.9), [('a', 4.5, 0), ('b', 6.0, 3), ('c', 7.4, -3)], 3, 3, [], SOLO),
         ('tormenta_del_espiritu', 2.60, ([-142, 9, 8.4, 1.8, 52, 1.8], [-126, 8, 7.8, 1.8, 52, 1.8]), [('a', 4.6, 0), ('b', 5.4, 16), ('c', 5.2, -18)], 3, 3, [], SOLO)]
 BOSQUE = [('raices_atrapantes', 2.70, lado(-140, -124, 7.4, 20, 48, .9, 1.4), [('a', 4.4, 0), ('b', 5.4, 14), ('c', 5.0, -20)], 3, 3),
           ('piel_de_roble', 2.90, frente(-30, -4, 5.2), LEJOS, 3, 3),
@@ -45,7 +46,7 @@ def quienes():
         g(n, dura=3.4, semilla=3, cosas=[[0, 'bicho', 'r', 'raton_ladron', 1.6, .9, {'vida': 30}], [0, 'bicho', 's', 'raton_ladron', 1.6, 2, {'vida': 30}], [0, 'paz', 9], [0, 'clavados', 9], [.02, 'trae', 'r', 1.75, 4], [.02, 'trae', 's', 2.2, -44*sg], [.03, 'encara', 'r'], [.04, 'cineR', 58*sg, 9, 5.6, 1.15, 42, 0], [.08, 'cineR', 40*sg, 7, 5.0, 1.15, 42, 3.2], [.10, 'pegando', True]], **{**k, 'mira': SOL - 50*sg})
 def todo():
     T = {}; quienes()
-    for n, L, am, k in (('c_hachas', HACHAS, [], B), ('c_rabia', RABIA, [], B), ('c_aguante', AGUANTE, [], B), ('c_vida', VIDA, AMIGOS, CH), ('c_agua', AGUA, AMIGOS, CH), ('c_bosque', BOSQUE, [], CH)): T[n] = sesion(n, L, CHICOS, amigos=am, semilla=4, **k)
+    for n, L, am, k in (('c_hachas', HACHAS, [], B), ('c_rabia', RABIA, [], B), ('c_aguante', AGUANTE, [], B), ('c_vida', VIDA, AMIGOS, CH), ('c_gran', GRAN, AMIGOS, CH), ('c_agua', AGUA, AMIGOS, CH), ('c_bosque', BOSQUE, [], CH)): T[n] = sesion(n, L, CHICOS, amigos=am, semilla=4, **k)
     return T
 if __name__ == '__main__':
     for n, q in todo().items(): print(n, q)

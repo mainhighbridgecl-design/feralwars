@@ -476,6 +476,7 @@ class Cinta extends MeshInstance3D:
 	var color := Color(1, 1, 1, 1)
 	var sigue := true                                    # false: ya no agrega puntos; cuando se gasta, se borra
 	var empuje := Vector3.ZERO                           # hacia dónde se corre la estela con el tiempo
+	var punta := 0.0                                     # si es más de 0, también se afina adelante: en qué parte de su vida llega a su grosor
 	var _p := []                                         # [segundo, a, b, color]
 	var _t := 0.0
 	var _im := ImmediateMesh.new()
@@ -537,7 +538,7 @@ class Cinta extends MeshInstance3D:
 		if b == Vector3.INF:
 			var va: Vector3 = p2[1] - p0[1]
 			var vb: Vector3 = p3[1] - p1[1]
-			var lado := va.lerp(vb, f).cross(ojo - a).normalized() * ancho * (1.0 - edad * 0.85)
+			var lado := va.lerp(vb, f).cross(ojo - a).normalized() * ancho * (1.0 - edad * 0.85) * (1.0 if punta <= 0.0 else smoothstep(0.0, punta, edad))
 			b = a - lado
 			a = a + lado
 		else:

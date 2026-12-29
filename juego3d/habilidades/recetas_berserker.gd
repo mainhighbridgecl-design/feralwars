@@ -557,19 +557,19 @@ func segundo_aire(ctx: Dictionary) -> void:
 	var e: Node = ctx["escena"]
 	var k0 := A.porte(q)
 	if A.calidad(q) < 3:                                       # el viento que entra por el hocico, dando vueltas
-		for i in 13:
+		for i in 16:
 			var g0 := i * 2.399
-			var ancho := randf_range(0.50, 0.95) * k0
-			var largo := randf_range(1.0, 1.7) * k0
-			A.hilo(e, 0.02 + 0.040 * i, 0.34, func(u: float) -> Vector3:
+			var ancho := randf_range(0.42, 0.80) * k0
+			var largo := randf_range(0.8, 1.45) * k0
+			A.hilo(e, 0.02 + 0.033 * i, 0.36, func(u: float) -> Vector3:
 				if not is_instance_valid(q) or not is_instance_valid(q.vivo):
 					return Vector3.INF
 				var f := A.frente(q)
 				var x := f.cross(Vector3.UP)
-				var g := g0 + u * 4.6
+				var g := g0 + u * 5.4
 				var r := ancho * pow(1.0 - u, 1.25)
 				return A.hocico(q) + f * largo * (1.0 - u) + (x * cos(g) + Vector3.UP * sin(g)) * r,
-				0.22, 0.046, Color(0.86, 0.97, 1.0, 0.85))
+				0.24, 0.062, Color(0.86, 0.97, 1.0, 0.85))
 	Luz.soltar(q, q.global_position + Vector3.UP * k0, {"tex": "chispa", "tapa": 0.25, "n": 18, "vida": 0.45, "dura": 0.6, "color": [[0.0, Color(0.9, 0.97, 1.0, 0.0)], [0.4, Color(0.9, 0.97, 1.0, 0.9)], [1.0, Color(0.7, 0.9, 1.0, 0.0)]], "tam": [0.05, 0.12], "forma": "bola", "r": 1.1, "vel": [0.0, 0.1]})
 	A.tras(ctx, 0.93, func() -> void:
 		var s := q.global_position

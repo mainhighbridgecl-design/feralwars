@@ -603,6 +603,8 @@ func torrente(ctx: Dictionary) -> void:
 	var dur := CORRE + 0.30
 	var boca := func() -> Vector3: return q.vivo.farol_totem() if is_instance_valid(q) and is_instance_valid(q.get("vivo")) else (ctx["punto"] as Vector3)
 	var de0: Vector3 = boca.call()
+	var baja := A.suelo(ctx, q.global_position + d * largo).y + 0.34      # va bajando: a los chicos también les pega de lleno
+	var va := (Vector3(q.global_position.x, baja, q.global_position.z) + d * largo - de0).normalized()
 	var a := Kit.animado(e, de0, dur)
 	var rio := A.Chorro.new(0.13, 0.34)
 	a.add_child(rio)
@@ -614,7 +616,7 @@ func torrente(ctx: Dictionary) -> void:
 	a.paso = func(n: Kit.Animado, _f: float, _dt: float) -> void:
 		var de: Vector3 = boca.call()
 		var fin := Vector3(q.global_position.x, 0, q.global_position.z) + d * largo if is_instance_valid(q) else de + d * largo
-		fin.y = lerpf(de.y, de0.y - 0.9, 0.8)
+		fin.y = baja
 		var u := 1.0 - pow(1.0 - clampf(n.t / 0.13, 0.0, 1.0), 2.0)
 		var ini := de.lerp(fin, smoothstep(CORRE, dur, n.t))
 		var pta := de.lerp(fin, u)
@@ -629,9 +631,9 @@ func torrente(ctx: Dictionary) -> void:
 		Luz.soltar(a, a.global_position, {"tex": t, "tapa": 1.0, "n": 14, "vida": 0.34, "dura": CORRE, "forma": "esfera", "r": 0.30, "afuera": true, "vel": [1.0, 3.2], "freno": 2.0, "tam": [0.40, 0.80], "curva": "baja", "color": Luz.AGUA, "gira": 180.0})
 	Luz.soltar(a, a.global_position, {"tex": "humo", "tapa": 0.95, "n": 18, "vida": 0.40, "dura": CORRE, "forma": "esfera", "r": 0.35, "vel": [0.4, 1.6], "tam": [0.55, 1.05], "curva": "crece", "color": Luz.ESPUMA})
 	var chorro := A.sigue(e, q, CORRE + 0.7, boca)
-	Luz.soltar(chorro, de0, {"tex": "chorro", "tapa": 1.0, "larga": 2.8, "n": 70 if cal < 2 else 30, "vida": 0.42, "dura": CORRE, "color": Luz.AGUA, "tam": [0.20, 0.42], "curva": "brilla", "forma": "esfera", "r": 0.16, "dir": d, "abre": 4.0, "vel": [15.0, 19.0], "grav": Vector3(0, -2.0, 0)})
-	Luz.soltar(chorro, de0, {"tex": "gotita", "tapa": 1.0, "larga": 1.8, "n": 60 if cal < 2 else 24, "vida": 0.55, "dura": CORRE, "color": Luz.GOTA, "tam": [0.05, 0.13], "curva": "brilla", "forma": "esfera", "r": 0.2, "dir": d, "abre": 13.0, "vel": [8.0, 16.0], "grav": Vector3(0, -7.0, 0)})
-	Luz.soltar(chorro, de0, {"tex": "humo", "tapa": 0.9, "n": 40 if cal < 2 else 16, "vida": 0.45, "dura": CORRE, "color": Luz.ESPUMA, "tam": [0.30, 0.65], "curva": "crece", "forma": "esfera", "r": 0.15, "dir": d, "abre": 6.0, "vel": [9.0, 15.0]})
+	Luz.soltar(chorro, de0, {"tex": "chorro", "tapa": 1.0, "larga": 2.8, "n": 70 if cal < 2 else 30, "vida": 0.42, "dura": CORRE, "color": Luz.AGUA, "tam": [0.20, 0.42], "curva": "brilla", "forma": "esfera", "r": 0.16, "dir": va, "abre": 4.0, "vel": [15.0, 19.0], "grav": Vector3(0, -2.0, 0)})
+	Luz.soltar(chorro, de0, {"tex": "gotita", "tapa": 1.0, "larga": 1.8, "n": 60 if cal < 2 else 24, "vida": 0.55, "dura": CORRE, "color": Luz.GOTA, "tam": [0.05, 0.13], "curva": "brilla", "forma": "esfera", "r": 0.2, "dir": va, "abre": 13.0, "vel": [8.0, 16.0], "grav": Vector3(0, -7.0, 0)})
+	Luz.soltar(chorro, de0, {"tex": "humo", "tapa": 0.9, "n": 40 if cal < 2 else 16, "vida": 0.45, "dura": CORRE, "color": Luz.ESPUMA, "tam": [0.30, 0.65], "curva": "crece", "forma": "esfera", "r": 0.15, "dir": va, "abre": 6.0, "vel": [9.0, 15.0]})
 	Luz.destello(e, de0, 2.2, 0.26, Color(0.74, 0.96, 1.0, 1.0))
 	for i in 4:
 		var x := A.suelo(ctx, q.global_position + d * largo * (0.28 + 0.24 * i))
