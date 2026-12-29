@@ -37,7 +37,14 @@ CINTURA = mano((.392, .905, .030), (-.12, .55, .80), (-.62, -.62, .46), .55, 'T'
 SUELTA_D, SUELTA = mano((.520, .745, .120), (-.30, .20, .93), (.16, -.98, .14), .30, 'T', polo=(1.0, -.2, -.7)), mano((-.520, .745, .120), (.30, .20, .93), (-.16, -.98, .14), .30, 'T', polo=(1.0, -.2, -.7))
 BASE = dict(cadera=(.050, -.030, 0), giro=(0, -4, 5.0), torso=(-2, 3, -8.0), cabeza=(-2, 0, 4), boca=0, lengua=(0, 0), sonrie=(.70, .70), parpB=(.22, .22), parpadoD=.05, parpadoI=.05, cejaD=.02, cejaI=.02, cenoD=-4, cenoI=-4, pieD=pie(-.030, 0, -.030, 0, 10), pieI=pie(-.020, 0, .100, 0, -24), manoD=CINTURA, manoI=mano((-.58, .86, .18), (.18, .10, .98), (.10, -.98, .14), .9), espL=BAS, pta=PTA,
             **{k: v for k, v in PROPIO.items() if k not in ('sonrie', 'lengua', 'espL', 'pta', 'parpB')})
-con, mas, claves = posturas(BASE, AT, arco=('manoD', 'manoI')); CL.con, CL.mas, CL.claves = con, mas, claves
+con_, mas, claves = posturas(BASE, AT, arco=('manoD', 'manoI'))
+def suelta_(k):
+    if 'dosm' not in k and ('manoD' in k or ('espL' in k and k['espL'][0] > .5)): k = {**k, 'dosm': (0, -.115, 0, 0, 1)}
+    return k
+def con(b=None, **k):
+    """La postura con cambios. Si la mano izquierda se va a otra parte (o el bastón queda parado solo), ya no va prendida del mango: si no, el que busca choques se la vuelve a poner."""
+    return con_(b, **suelta_(k))
+CL.con, CL.mas, CL.claves = con, mas, claves
 def QUI(p=None, **k):
     """La postura de reposo con la mano ya en el bastón (hace falta el esqueleto para calcularla)."""
     q = con(p); q['manoI'][:] = EN_BASTON(); return con(q, **k)
@@ -77,7 +84,7 @@ G_BAS = dict(Q=(-.270, .900, .130), eje=(.36, .24, .90), filo=(-.10, 1, -.2), u2
 VUELO_G = (.44, 1.96, .20)                                                                                              # el abejorro también se pone en guardia: al lado de su cabeza
 def GU(**k):
     """En guardia: plantada, un pie bien atrás, y el bastón tomado con las dos manos como un azadón, el gancho adelante. La campana avisa."""
-    return con(**{**dict(cadera=(0, -.115, -.030), giro=(5, -30, 0), torso=(9, -8, 0), cabeza=(2, 2, -3), pieD=pie(.015, 0, .215, 0, 8), pieI=pie(-.105, 0, -.200, 5, -48), gola=.08, cola=(6, 0, 0), espL=SIN_BAS, pta=SIN_PTA, abeja=(1, *VUELO_G, 0, 1, 1), **SERIO), **espada(**G_BAS), **k})
+    return con(**{**dict(cadera=(0, -.115, -.030), giro=(5, -30, 0), torso=(9, -8, 0), cabeza=(2, 2, -3), pieD=pie(.015, 0, .215, 0, 8), pieI=pie(-.105, 0, -.200, 5, -48), gola=.08, cola=(6, 0, 0), espL=SIN_BAS, pta=SIN_PTA, abeja=(1, *VUELO_G, 0, 1, 1), **SERIO), **espada(**G_BAS), **suelta_(k)})
 def p_guardia(t):
     """Respira hondo por la panza, y el gancho dibuja círculos chicos: así se afina un azadón."""
     T = T_GUA; a = TAU*t/T; w, c = math.sin(a), math.cos(a); b = .5 - .5*c; q = {**G_BAS, 'Q': tuple(V(*G_BAS['Q']) + V(.006*w, .010*c, .004*w)), 'eje': (.36 + .040*w, .24 + .045*c, .90)}; p = GU(**espada(**q)); mas(p, cadera=(.010*w, -.016*b, .006*w), giro=(0, 1.4*w, .8*w), torso=(1.6*b, .8*w, 0), cabeza=(-1.2*b, -1.4*w, 1.0*w), respira=1.3*b, gola=.05*b, parpadoD=.75*campana(t, 1.10, .08), parpadoI=.75*campana(t, 1.10, .08), ala=(.5 + .2*w, .1)); mece(p, t, T, .8); p['abeja'][1:4] += (.03*c, .035*math.sin(2*a), .03*w); return p
@@ -197,4 +204,15 @@ def clips(e, R):
             d = f(t, W, pos); k = 1 - suave((t - T + .20)/.15); return d if k >= 1 else {n: (x, g_, np.asarray(s, float)*k) for n, (x, g_, s) in d.items()}
         return g
     return [(n, T, T_(n, f, T), corta(fx, T, not n.endswith('_loop') and n not in SIGUE), fps, u) for n, T, f, fx, fps, u in L]
-SIGUE = CL.SIGUE; REPOSO = CL.REPOSO; REPOSO.update({'g': 'Guardia_g_loop', 'i': 'Idle_r_loop', 'r': 'Guardia_r_loop', 'p': 'Guardia_p_loop'}); CL.clips = clips; animar, posar, preparar = CL.animar, CL.posar, CL.preparar
+SIGUE = CL.SIGUE; REPOSO = CL.REPOSO; REPOSO.update({'g': 'Guardia_g_loop', 'i': 'Idle_r_loop', 'r': 'Guardia_r_loop', 'p': 'Guardia_p_loop'}); CL.clips = clips; posar, preparar = CL.posar, CL.preparar
+def animar(m, R, escala, solo=None, procesos=4):
+    """Lo mismo que hace el de todos, repartido en más procesos. solo: nada más que esos clips (y los reposos, de donde salen todos)."""
+    from multiprocessing import get_context
+    g = CL._G; e = CL.esqueleto(m, R); E_.update(e=e, R=R, m=m); todos = [(q[0], q[1]) for q in clips(e, R)]; BA = list(REPOSO.values()); falta = [(n, T) for n, T in todos if solo is None or n.replace('_loop', '') in solo or n in BA]; g.update(m=m, R=R, escala=escala, base={}, faltan={n for n, _ in falta})
+    def reparte(L):
+        with get_context('fork').Pool(procesos) as po: return {n: (T, z, fps) for h in po.imap_unordered(CL._hornea, [[n] for n, T in sorted(L, key=lambda q: -q[1])]) for n, T, z, fps in h}
+    R0 = reparte([q for q in falta if q[0] in BA]); ine = CL.inercia(m, e, R)
+    for a, n in REPOSO.items(): g['base'][a] = {k: {**q, **({'t': q['t']/escala} if 't' in q else {})} for k, q in R0[n][1][0].items() if k in ine.sueltas}
+    m.clips.clear(); H_ = reparte([(n, T) for n, T in falta if n not in BA and not (n in SIGUE.values() and next(k for k, v in SIGUE.items() if v == n) in g['faltan'])]); H_.update(R0)
+    for n, T in falta: T, z, fps = H_[n]; k = len(z) - 1; m.clip(n, T, (lambda t, z=z, k=k, T=T: z[min(k, int(round(t/T*k)))]), fps)
+    return e

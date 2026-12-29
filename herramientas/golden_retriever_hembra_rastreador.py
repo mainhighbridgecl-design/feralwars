@@ -47,7 +47,7 @@ def p_idle_r(t):
 MANGA = dict(Q=(-.300, .860, .270), eje=(.13, -.10, 1), up=(-.10, 1, .1))
 def GR(**k):
     """En guardia: el arma baja, tomada como una manguera, las rodillas dobladas y el peso adelante, lista para saltar a cualquier lado."""
-    return con(GU(), **{**dict(cadera=(.010, -.100, .010), giro=(6, -18, 0), torso=(8, -8, 0), cabeza=(-3, 14, -5), pieD=pie(.030, 0, .220, 0, 12), pieI=pie(-.095, 0, -.185, 14, -36)), **tiro(**MANGA), **k})
+    return con(GU(), **{**dict(cadera=(.010, -.100, .010), giro=(6, -18, 0), torso=(8, -8, 0), cabeza=(-3, 14, -5), pieD=pie(.030, 0, .220, 0, 12), pieI=pie(-.095, 0, -.185, 14, -36)), **tiro(**MANGA), **suelta_(k)})
 def p_guardia_r(t):
     """Rebota en las puntas de los pies, y la boca del arma dibuja un ocho: riega sin agua."""
     T = T_GUA; a = TAU*t/T; w, c = math.sin(a), math.cos(a); b = .5 - .5*math.cos(2*a); p = GR(**tiro(tuple(V(*MANGA['Q']) + V(.008*w, .012*b, .004*w)), (.13 + .055*w, -.10 + .035*math.sin(2*a), 1), (-.10, 1, .1))); mas(p, cadera=(.014*w, -.018*b, .006*w), giro=(0, 1.6*w, .8*w), torso=(1.2*b, .6*w, 0), cabeza=(-1.0*b, -1.8*w, 1.2*w), respira=1.2*b, gola=.05*b, pieI=(0, 0, 0, 5*b, 0, 0, 0, 0), parpadoD=.75*campana(t, 1.10, .08), parpadoI=.75*campana(t, 1.10, .08), ala=(.5 + .2*w, .1)); mece(p, t, T, .8); p['abeja'][1:4] += (.03*c, .035*math.sin(2*a), .03*w); return p
@@ -74,7 +74,7 @@ def p_monta_corre_r(t): return galopa(MO_R, t)
 # ------------------------------------------------------------------------------ tiros
 def apunta(up=0.0, z=.0, **k):
     """El arma al hombro: el cachete aplastado contra la culata, un ojo cerrado y la lengua afuera."""
-    return GR(**{**dict(cadera=(.010, -.100, .020), giro=(4, -34, 0), torso=(6, -12, 2), cabeza=(5, 40, 15), pieD=pie(.030, 0, .260, 0, 6), pieI=pie(-.095, 0, -.200, 10, -46)), **tiro((-.270, 1.085 + up, .380 + z), (.10, .02, 1), (-.12, 1, 0), u2=.430, polo=(1.0, .15, -.6), polo2=(1.0, -.7, .1)), **APUNTA, **k})
+    return GR(**{**dict(cadera=(.010, -.100, .020), giro=(4, -34, 0), torso=(6, -12, 2), cabeza=(5, 40, 15), pieD=pie(.030, 0, .260, 0, 6), pieI=pie(-.095, 0, -.200, 10, -46)), **tiro((-.270, 1.085 + up, .380 + z), (.10, .02, 1), (-.12, 1, 0), u2=.430, polo=(1.0, .15, -.6), polo2=(1.0, -.7, .1)), **APUNTA, **suelta_(k)})
 def patea(p, k, sube=1.0, salta_=1.0):
     """El culatazo: a ella la levanta del suelo. Salta con las dos patas para atrás, se le paran las orejas y abre los ojos."""
     q = con(p, boca=9, parpadoD=.05, parpadoI=.30, sonrie=(.5, .5), punta=0, orejaD=(0, -34*k, 0), orejaI=(0, -34*k, 0), gola=.25*k, cejaD=.06, cejaI=.06, falda=.12*k); R = rx(-math.radians(12*k*sube))

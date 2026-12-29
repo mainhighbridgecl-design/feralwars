@@ -11,6 +11,8 @@ class_name Recetas
 const RecetasLeon := preload("res://juego3d/habilidades/recetas_leon.gd")
 const RecetasGolden := preload("res://juego3d/habilidades/recetas_golden.gd")
 const RecetasGoldenClases := preload("res://juego3d/habilidades/recetas_golden_clases.gd")
+const RecetasGoldenHembra := preload("res://juego3d/habilidades/recetas_golden_hembra.gd")
+const RecetasGoldenHembraClases := preload("res://juego3d/habilidades/recetas_golden_hembra_clases.gd")
 const RecetasMau := preload("res://juego3d/habilidades/recetas_mau.gd")
 const RecetasEsfinge := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 const RecetasMontana := preload("res://juego3d/habilidades/recetas_montana.gd")
@@ -74,7 +76,7 @@ const G_GATO_SUERTE_2 := ["X.....X.X", "XX...XXXX", "XXXXXXX.X", "XkXXXkX..", "X
 static func con_esqueleto(id: String, quien) -> bool:
 	if RecetasPaladin.tiene(id):
 		return true
-	if RecetasGoldenClases.tiene(id, quien):
+	if RecetasGoldenClases.tiene(id, quien) or RecetasGoldenHembraClases.tiene(id, quien):
 		return true
 	return (RecetasLeon.tiene(id) or RecetasGolden.tiene(id) or RecetasMontana.tiene(id) or RecetasEsfinge.tiene(id) or RecetasMau.tiene(id)) and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)
 
@@ -87,6 +89,12 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 	if con_esqueleto(id, ctx["quien"]):
 		if RecetasGoldenClases.tiene(id, ctx["quien"]):      # el Golden Retriever, de Guardián o de Rastreador
 			RecetasGoldenClases.dibujar(id, ctx)
+			return
+		if RecetasGoldenHembraClases.tiene(id, ctx["quien"]):      # ella, de Guardiana o de Rastreadora
+			RecetasGoldenHembraClases.dibujar(id, ctx)
+			return
+		if RecetasGoldenHembra.tiene(id, ctx["quien"]):      # y de Chamán: las mismas habilidades que él, dibujadas a su manera
+			RecetasGoldenHembra.dibujar(id, ctx)
 			return
 		if RecetasGolden.tiene(id):
 			RecetasGolden.dibujar(id, ctx)
