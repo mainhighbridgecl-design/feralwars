@@ -7,7 +7,7 @@ from golden_retriever_hembra import *
 from golden_retriever_hembra_copias import GV
 viste, en_ranura = GV.viste, VI.en_ranura
 AMA = c_('#f7e2ff', '#d79bff', '#a55cf2', '#6526b8'); O0, O1, O2 = c_('#fff6c8', '#ffd45e', '#e59a2c')
-EFECTOS = tuple(q for q in GV.EFECTOS if q not in ('OvilloG', 'Hebra')) + ('HuesoG', 'HoyoG', 'MontonG', 'BrotG', 'FlorG', 'Florcita', 'PetF', 'HojaF', 'HuellaL', 'AbejaG', 'RegaderaG', 'Rocio', 'MapaG', 'CharcoG', 'Tierra', 'Onda', 'TroncoG', 'MargaG')
+EFECTOS = tuple(q for q in GV.EFECTOS if q not in ('OvilloG', 'Hebra')) + ('HuesoG', 'HoyoG', 'MontonG', 'BrotG', 'FlorG', 'Florcita', 'PetF', 'PetM', 'HojaF', 'HuellaL', 'AbejaG', 'RegaderaG', 'Rocio', 'MapaG', 'CharcoG', 'Tierra', 'Onda', 'TroncoG', 'MargaG')
 
 def cristal(m, p, d, L, r, az, tono=0):
     """Prisma de seis caras con punta: cada cara con su tono, para que se lea como cristal."""
@@ -82,8 +82,9 @@ def efectos(m):
         e(nom); P = [V(0, -.02, 0), V(.022, h*.34, .010), V(-.012, h*.70, -.004), V(0, h, .012)]; m.tubo([curva([(i/3, q) for i, q in enumerate(P)], t) for t in np.linspace(0, 1, 9)], [.0150*(1 - .45*t) for t in np.linspace(0, 1, 9)], lambda u, k, c, n: mz(v3, v1, RO.sube(n)), 'Tela', n=6); [RO.hoja(m, curva([(i/3, q) for i, q in enumerate(P)], t), uni(V(sg, .45, .2)), uni(V(-sg*.3, 1, .4)), L, .046, v3, v1, dobla=-.25) for sg, t, L in ((1, .30, .150), (-1, .48, .135), (1, .66, .100))]; f(P[-1])
     alta('FlorG0', .46, lambda p: RO.flor(m, p, uni(V(0, .45, 1)), .150, 7, r2, r0, capas=2, abre=.22)); alta('FlorG1', .40, lambda p: RO.margarita(m, p, uni(V(0, .55, 1)), .135, 13)); alta('FlorG2', .54, lambda p: (RO.flor(m, p, uni(V(0, .35, 1)), .155, 13, *c_('#e8981f', '#ffcf42'), cen=c_('#4a2a17')[0], capas=2, abre=.16, k_cen=.42, w=.30)))
     for i in range(6): e(f'Florcita{i}'); [RO.margarita(m, V(0, 0, 0), Y, .062) if i % 3 == 0 else RO.flor(m, V(0, 0, 0), Y, .062, 5, r2, r0) if i % 3 == 1 else RO.flor(m, V(0, 0, 0), Y, .058, 6, *c_('#e8981f', '#fff0a0'))]
-    e('MargaG'); m.tubo([V(0, -.20, 0), V(.008, -.10, .004), V(0, 0, 0)], [.0085, .0080, .0072], v2, 'Tela', n=6); RO.hoja(m, V(.006, -.11, 0), uni(V(1, .7, .1)), uni(V(-.4, .8, .4)), .070, .024, v3, v1); m.gema(V(0, .012, 0), Y, .032, .020, c_('#ffcf42')[0], 'Pelo', n=9)      # la margarita que deshoja: el botón; sus pétalos son los PetF
-    for i in range(10): e(f'PetF{i}'); RO.petalo(m, V(0, 0, -.045), Z, Y, .092, .030 if i < 8 else .042, *((c_('#efe2c8', '#fffaf0')) if i < 8 else (r3, r1)), dobla=-.22)
+    e('MargaG'); m.tubo([V(0, -.20, 0), V(.008, -.10, .004), V(0, 0, 0)], [.0085, .0080, .0072], v2, 'Tela', n=6); RO.hoja(m, V(.006, -.11, 0), uni(V(1, .7, .1)), uni(V(-.4, .8, .4)), .070, .024, v3, v1); m.gema(V(0, .012, 0), Y, .032, .020, c_('#ffcf42')[0], 'Pelo', n=9)      # la margarita que deshoja: el botón; sus pétalos son los PetM
+    for i in range(10): e(f'PetF{i}'); RO.petalo(m, V(0, 0, -.045), Z, Y, .096, .040, *((r3, r1), (r2, r0), (r3, r0))[i % 3], dobla=-.22)      # pétalos de copihue
+    for i in range(8): e(f'PetM{i}'); RO.petalo(m, V(0, 0, -.045), Z, Y, .092, .028, *c_('#efe2c8', '#fffaf0'), dobla=-.20)                   # y de margarita
     for i in range(6): e(f'HojaF{i}'); RO.hoja(m, V(0, -.055, 0), Y, Z, .110, .036, *((v3, v1), (v2, v0), (v3, v0))[i % 3], dobla=.15)
     for i in range(6): e(f'HuellaL{i}'); [m.gema(V(x, 0, z), Y, r, .006, W, 'Brote', n=9, h2=.002, aplana=1.0) for x, z, r in ((0, -.030, .048), (-.062, .030, .022), (-.022, .062, .024), (.022, .062, .024), (.062, .030, .022))]
     VI.abeja_viva(m, 'AbejaG', NOMBRE, V(0, 0, 0), Z, Y, 1.25); m.piezas['AbejaG']['escala'] = .002
@@ -95,4 +96,4 @@ def efectos(m):
     e('CharcoG'); m.loft([np.array([V(math.cos(t)*r*(1 + .10*math.sin(3*t)), h, math.sin(t)*r*.80*(1 + .08*math.cos(2*t))) for t in np.linspace(0, 2*math.pi, 25)[:-1]]) for r, h in ((.44, .000), (.42, .008), (.20, .009), (.01, .009))], lambda u, k, c, n: mz(c_('#3f86b8')[0], c_('#a8dcf6')[0], .35 + .4*(k % 5 == 0)), 'Tela', (False, True), jit=.04)
     e('TroncoG'); m.loft([ovalo(V(0, y, 0), X, Z, r, r, n=10, p=2.2, fase=.5) for y, r in ((-.02, .190), (.05, .165), (.250, .150), (.290, .156))], lambda u, k, c, n: mz(T3, T1, RO.sube(n) if k % 2 else .3), 'Cuero', (False, False), jit=.06); m.loft([ovalo(V(0, .290, 0), X, Z, r, r, n=10, p=2.2, fase=.5) for r in (.156, .110, .060, .004)], lambda u, k, c, n: c_('#e8c890', '#c79560')[int(u*3.2) % 2], 'Cuero', (False, True), jit=.03)
     for i in range(12): e(f'Tierra{i}'); az = random.Random(40 + i); s = az.uniform(.026, .058); m.gema(V(0, 0, 0), uni(V(az.uniform(-1, 1), 1, az.uniform(-1, 1))), s, s*.7, mz(T3, T0, .3 + .5*az.random()), 'Pelo', n=6, h2=s*.6)
-    for i in range(3): e(f'Onda{i}'); m.tubo([V(math.sin(t)*.16, math.cos(t)*.16 - .10, 0) for t in np.linspace(-.80, .80, 9)], [.004, .010, .015, .018, .019, .018, .015, .010, .004], W, 'Polen', n=5, jit=0)
+    for i in range(3): e(f'Onda{i}'); m.tubo([V(math.sin(t)*.16, math.cos(t)*.16, 0) for t in np.linspace(0, 2*math.pi, 33)], [.0052]*33, W, 'Polen', n=4, jit=0, tapas=(False, False))      # un anillo de polen

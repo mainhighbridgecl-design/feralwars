@@ -100,6 +100,26 @@ def extras(R):
     return f
 
 CANO = .425; HU.CANO = CANO; HU.extras = extras; HU.formas_cola = formas_cola
+def _gira_con(p, R0, R1, c, k):
+    """Al dar una vuelta entera en un cuarto de segundo, la tela va con ella y no se queda atrás enroscada: gira k veces lo que giró el cuerpo; el resto es vuelo."""
+    d = R1 @ R0.T; an = math.acos(max(-1.0, min(1.0, (float(np.trace(d)) - 1)/2)))
+    if an < .004: return
+    ej = np.array([d[2, 1] - d[1, 2], d[0, 2] - d[2, 0], d[1, 0] - d[0, 1]])/(2*math.sin(an)); G = eje_giro(uni(ej), an*k).astype(np.float32); c = np.asarray(c, np.float32); p.x = np.ascontiguousarray((p.x - c) @ G.T + c); p.v = np.ascontiguousarray(p.v @ G.T); p.f0 = np.ascontiguousarray((p.f0 - c) @ G.T + c); p.e0 = None
+class Falda(HU.Falda):
+    """La enagua se infla y gira, pero nunca se le da vuelta: es un copihue, no un paraguas."""
+    def reinicia(s): s.x = None; s.Rr = None
+    def cuelga(s, C, c0, lim=52):
+        for _ in range(2): HU.Falda.cuelga(s, C, c0, lim)
+    def paso(s, p, o, W, pos, dt, vi):
+        R1 = W[s.e.raiz]
+        if s.x is not None and getattr(s, 'Rr', None) is not None: _gira_con(s.p.p, s.Rr, R1, pos['Cadera'], .82)
+        s.Rr = R1.copy(); HU.Falda.paso(s, p, o, W, pos, dt, vi)
+class Hoja_(HU.HU.Mantita):
+    def reinicia(s): s.x = None; s.Rr = None
+    def paso(s, p, o, W, pos, dt, vi):
+        R1 = W[s.e.raiz]
+        if s.x is not None and getattr(s, 'Rr', None) is not None: _gira_con(s.p, s.Rr, R1, pos['Torso'], .78)
+        s.Rr = R1.copy(); HU.HU.Mantita.paso(s, p, o, W, pos, dt, vi)
 def esqueleto(m, R): return HU.esqueleto(m, R)
 
 def inercia(m, e, R):
@@ -113,4 +133,4 @@ def inercia(m, e, R):
     for i, hz in enumerate((3.4, 3.8, 3.5, 3.9, 3.3, 3.7)): N1.append((f'Faldon{i}', V(0, -.20, 0), hz, .32, 22, .25, .20, .02))
     N1, N2 = [q for q in N1 if hay(q[0])], [q for q in N2 if hay(q[0])]
     C_ = [Cadena(e, [f'Cola{i}' for i in range(R.N_COLA)], R.JUNTAS[-1], hz=(5.6, 3.3), amortigua=.52, aire=.7, peso=.04, tope=.36, base=.42, choca=lambda W, pos: R.choques_cola(P, W, pos), suelo=R.SUELO_COLA)]
-    return Inercia(e, [N1, N2], C_, [HU.HU.Mantita(e, R), HU.Falda(e, R), HU.Bandera(e, R)])
+    return Inercia(e, [N1, N2], C_, [Hoja_(e, R), Falda(e, R), HU.Bandera(e, R)])

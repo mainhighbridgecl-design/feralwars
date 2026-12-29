@@ -242,7 +242,7 @@ def chaman_vivo(m):
     with taller(m, {'Capa': T0, 'Broche': (V(0, 1.215, .262), 'Torso')}, {(RO, 'copihue'): lambda o, m, *a, **k: en_pieza(m, 'BrocheC', o, *a, **k)}): m.pieza('BrocheC', V(0, 1.212, .276), 'Torso'); viste(m, 'armadura', RO.nalca, m, E, {})
     m.blandas.update(Tunica=pesos_torso, Enagua=pesos_falda, Petalos=pesos_falda, Capa=pesos_manta, FarolD=farol_pesos('D', 1), FarolI=farol_pesos('I', -1))
     for s in (1, -1): viste(m, 'armadura', pelaje_brazo, m, s, .55, True); viste(m, 'zapatos', pelaje_pierna, m, s, False, True); viste(m, 'zapatos', RO.tobillera, m, s); viste(m, 'armadura', RO.pulseras, m, s)
-    with taller(m, manos={(RO, 'semillas'): cuelga('Bolsa'), (RO, 'palita'): cuelga('Palita'), (RO, 'hueso'): cuelga('HuesoC')}): viste(m, 'pantalones', RO.cinto_chaman, m)
+    with taller(m, manos={(RO, 'semillas'): cuelga('Bolsa'), (RO, 'palita'): cuelga('Palita'), (RO, 'hueso'): cuelga('HuesoC')}): viste(m, 'pantalones', RO.cinto_chaman, m); viste(m, 'pantalones', RO.bombachos, m)
     m.pieza('Casco', h_(0, .22, 0), 'Cabeza')
     with taller(m, manos={(RO, 'copihue'): cuelga('Colgante', 'Casco')}): viste(m, 'casco', RO.corona, m)
     viste(m, 'casco', posada, m, V(-.35, .05, 1)); viste(m, 'arma', cayado_vivo, m)

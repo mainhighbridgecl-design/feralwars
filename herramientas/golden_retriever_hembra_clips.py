@@ -20,6 +20,11 @@ from golden_retriever_hembra_copias import copia, COPIAS
 from raton_ladron_clips import pie_ciclo, aire, parpadeo, humo, polvo, estallido
 GC = copia('golden_retriever_clips', golden_retriever_huesos=H, golden_retriever_copias=COPIAS); GC.H = H.HU; CL = GC.CL      # de los de él, solo el oficio: agarrar, poner el escudo, hornear
 E_, _FI, mm, espada, dos, palma, puño, en_cab, en_hoja, palma_c, junta, fijo, nace, espejo_ = (getattr(CL, n) for n in ('E_', '_FI', 'mm', 'espada', 'dos', 'palma', 'puño', 'en_cab', 'en_hoja', 'palma_c', 'junta', 'fijo', 'nace', 'espejo_'))
+def espada(Q, eje, filo=None, **k):
+    """Como la de todos, pero el gancho mira justo hacia donde se le pide: un bastón de pastora no tiene dos filos."""
+    r = CL.espada(Q, eje, None, **k)
+    if filo is not None: a = uni(np.array(eje, float)); d1 = np.array(r['manoI'][6:9], float); f = np.array(filo, float); f = uni(f - a*np.dot(f, a)); r['rueda'] = math.degrees(math.atan2(np.dot(cruz(d1, f), a), np.dot(d1, f)))
+    return r
 escudo, plantada, en_escudo = GC.escudo, GC.plantada, GC.en_escudo; CL.HOM = {'D': V(.318, 1.212, 0), 'I': V(-.318, 1.212, 0)}
 S_ = lambda t, T, f=0.0: math.sin(TAU*(t/T + f))
 

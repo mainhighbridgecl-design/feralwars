@@ -130,6 +130,13 @@ def vestido(m, E, d):
                 ribete(m, s, [(0, t) for t in np.linspace(.06, .90, 14)], .0062, F3, 'Tela', n=5, alza=.013, r2=.0022)
                 for x, t in ((-.44, .34), (.40, .30), (-.24, .46), (.46, .50), (-.58, .56), (.20, .60), (-.30, .66), (.50, .70), (-.55, .76), (.24, .80), (-.22, .85), (.62, .38), (-.70, .42)): q, n = s(x + az.uniform(-.06, .06), t + az.uniform(-.02, .02)); m.gema(q + n*.012, n, .0098*az.uniform(.8, 1.2), .0035, K0, 'Tela', n=6, jit_p=0)
     for l in 'DI': farol(m, E, l)
+def bombachos(m):
+    """Debajo de la enagua, para saltar y dar vueltas tranquila: crema, con un vuelito y una cinta rosada en cada pierna."""
+    co = lambda u, k, c, n: mz(K2, K0, sube(n, .50)); m.en('Cadera'); m.loft([ovalo((0, y, z), X, Z, a + .016, b + .016, c + .016, n=22, p=2.2, fase=.5) for y, z, a, b, c in CADERA[1:]], co, 'Tela', jit=.05)
+    for sg in (1, -1):
+        l = 'D' if sg > 0 else 'I'; H_, R_ = (q*V(sg, 1, 1) for q in (INGLE, RODILLA)); d = uni(R_ - H_); L = float(np.linalg.norm(R_ - H_)); m.en('Muslo' + l); m.hueso(H_ - d*.03, H_ + d*L*.80, [(t, H.RM(t*.80) + e, H.RM(t*.80) + e, H.RM(t*.80) + e) for t, e in ((0, .016), (.20, .022), (.50, .034), (.76, .036), (.90, .014), (1.0, .010))], co, 'Tela', n=16, jit=.04)
+        s, u_ = marco(d, Z); c = H_ + d*L*.74; r = H.RM(.74) + .014; m.tubo([c + (s*math.cos(a) + u_*math.sin(a))*r for a in np.linspace(0, 2*math.pi, 21)], [.0130]*21, F2, 'Tela', n=6, tapas=(False, False))
+        for i in range(18): a = 2*math.pi*i/18; o = s*math.cos(a) + u_*math.sin(a); petalo(m, c + d*.012 + o*(r - .006), uni(d + o*.45), o, .056, .024, K1, K0, dobla=-.15)
 def farol(m, E, l, c0=None, c1=None, puno=None):
     """Manga corta y globo."""
     sg = 1 if l == 'D' else -1; H_, C = E.pos['Brazo' + l], E.pos['Antebrazo' + l]; d = uni(C - H_); up = uni(Y - d*np.dot(Y, d)) if abs(d[1]) < .95 else uni(X*sg - d*np.dot(X*sg, d)); s = np.cross(d, up); m.pieza('Manga' + l, (0, 0, 0)); c0 = F3 if c0 is None else c0; c1 = F1 if c1 is None else c1; S = []; n = 24
