@@ -585,8 +585,12 @@ func cargar_habilidad(id: String, segundos: float) -> void:
 	_enviar_dato(OP_HABILIDAD, {"id": id, "c": snappedf(segundos, 0.01) if segundos > 0.0 else 0})
 
 
-func apoyo_habilidad(id: String, objetivo_id: String) -> void:
-	_enviar_dato(OP_HABILIDAD_APOYO, {"id": id, "objetivo": objetivo_id})
+## v: cuál de las bendiciones del Canto de la montaña le tocó (paladin.gd).
+func apoyo_habilidad(id: String, objetivo_id: String, v := -1) -> void:
+	var d := {"id": id, "objetivo": objetivo_id}
+	if v >= 0:
+		d["v"] = v
+	_enviar_dato(OP_HABILIDAD_APOYO, d)
 
 
 ## Manda el progreso al servidor (al subir de nivel, al gastar puntos y al salir). El servidor lo valida.

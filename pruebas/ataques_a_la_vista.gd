@@ -26,6 +26,9 @@ const TODOS := {
 	"oso_nieves": [["palmadas", "embestida", "panzazo", "engana", "llave", "losa", "roca", "montanazo", "puas", "avalancha", "sal", "aplauso", "ventisca", "abanico", "aurora", "osa", "rabieta"], 1.6],
 	"cocodrilo": [["mordida", "coletazo", "tunda", "sapazo", "giro", "panzazo", "ira", "fauces", "luciernagas", "burbuja", "marea", "sapos", "corona"], 2.6],
 	"murcielago": [["estocadas", "ole", "taladro", "abrazo", "ataudazo", "caja", "finge", "rasante", "bandada", "sombra", "brindis", "serenata", "lampara", "lagrimas", "luna", "tocata", "rabieta"], 1.6],
+	"escorpion": [["pinzazos", "aguijonazos", "agarra", "chancla", "estampida", "coletazo", "lanzame", "abajo", "lluvia", "cuna", "brillo", "ovillo", "cruz", "adentro", "colas", "tres", "rabieta"], 1.7],
+	"escorpion_desierto": [["balacera", "culatazo", "lazo", "baila", "rodeo", "moneda", "voltereta", "dinamita", "duelo", "espejismos", "manos", "espuelas", "remolino", "aji", "reloj", "septimo", "rabieta"], 1.75],
+	"dragon_esmeralda": [["zarpazo", "dentellada", "coletazo", "derrumbe", "aletazo", "embestida", "picada", "garra", "aliento", "raices", "lluvia", "prisma", "muralla", "estrella", "reflejo", "corazon", "furia"], 4.6],
 	"cangrejo": [["combo", "pendulo", "contra", "cubre", "aparta", "arpon", "perla", "fuego"], 1.4],
 	"cangrejo_gigante": [["pulgada", "combo", "aparta", "arpon", "perla", "serio", "fuego", "pendulo", "arpon", "cubre", "contra"], 2.2],
 	"ardilla_bellotera": [["resorterazo", "rafaga", "coletazo", "rueda", "lluvia", "aleta", "voltereta", "escudo", "caida"], 1.3],
@@ -36,7 +39,8 @@ const TODOS := {
 	"erizo": [["alfileres", "bola", "erizarse"], 1.2],
 	"gallo_bravo": [["escudazo", "doble", "patada", "espolonazo", "jabalina", "volador", "lluvia", "falange", "testudo", "furia", "canto"], 2.4],
 	"lobo_alfa": [["zarpazos", "comerte", "colmillos", "piedras", "oveja", "aullido", "furia", "soplare"], 2.8],
-	"jabali_bravo": [["hachazo", "riff", "acorde", "puas", "mosh", "colmillazo", "acople", "bombo", "cuerda", "platillazo", "parlante", "salto", "molinete", "grito", "balada", "barro", "derrape", "solo"], 2.4], "aguila_cumbres": [["picado"], 4.5],
+	"jabali_bravo": [["hachazo", "riff", "acorde", "puas", "mosh", "colmillazo", "acople", "bombo", "cuerda", "platillazo", "parlante", "salto", "molinete", "grito", "balada", "barro", "derrape", "solo"], 2.4], 
+	"aguila_cumbres": [["tres", "media_luna", "trineo", "picada", "digno", "alas", "trenzas", "lanza", "rayo", "runas", "telar", "escudos", "ojo", "huevo", "lluvia", "cabalgata", "furia"], 2.4],
 	"sapo": [["triple_corte", "patada_giratoria", "corte_fantasma", "caida", "bumeran", "rueda", "torbellino", "lluvia", "kunai", "emboscada", "clones", "lenguetazo", "niebla", "croac", "sustitucion", "invocacion"], 2.0],
 	"lince_salvaje": [["combo", "baja_y_alta", "frontal", "codo", "defensa", "rodillazos", "cadera", "guadana", "llave", "barrida", "rodeado", "tacle", "salto", "furia"], 2.0],
 	"halcon_piloto": [["garras", "aletazos", "picoteo", "rafaga", "teledirigida", "picada", "desde_el_sol", "rasante", "tirabuzon", "frenada", "rizo", "agarra", "vendaval", "cabezazo", "tonel", "cortina", "eyeccion", "barrera"], 2.0],
@@ -400,6 +404,7 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ para mirar
 
 const SE_LLAMA := {
+	"dentellada": "Dentellada", "derrumbe": "Derrumbe", "garra": "Bajo la garra", "raices": "Raíces de esmeralda", "prisma": "Prisma", "muralla": "Muralla", "estrella": "Estrella de seis rayos", "reflejo": "Reflejo", "corazon": "Corazón de la montaña",
 	"trampa": "Trampa", "bomba": "Bomba de humo", "aparece": "Aparece por la espalda", "luna": "Luna", "tres": "Tres lunas", "murcielagos": "Murciélagos",
 	"mordisco": "Mordisco del grimorio", "paginas": "Páginas", "picada": "Picada", "eclipse": "Eclipse", "esfuma": "Se esfuma", "furia": "Se enfurece",
 	"despega": "Se sube a su pluma", "rasante": "Vuelo rasante", "lanza": "Lanza", "plumas": "Lluvia de plumas", "rayo": "Rayo de luna", "bombazo": "El grimorio se lo traga",
@@ -412,10 +417,15 @@ const SE_LLAMA := {
 	"pena": "Pena", "fila": "Púas de hielo", "penasco": "Peñasco", "vacio": "Orbe de vacío", "rayo_sangre": "Rayo de sangre", "sello": "Sello", "garras": "Garras",
 	"manos": "Manos del abismo", "zarpazos": "Zarpazos", "comerte": "¡Para comerte mejor!", "colmillos": "Colmillos de hielo", "piedras": "Escupe las piedras",
 	"oveja": "Disfraz de oveja", "soplare": "¡Soplaré y soplaré!",
+	"media_luna": "Media luna", "digno": "¿Digno?", "trenzas": "Látigo de trenzas", "runas": "Runas de trueno", "telar": "El telar", "escudos": "Muro de escudos", "ojo": "Ojo de águila", "cabalgata": "La cabalgata",
 	"escudazo": "Escudazo", "doble": "Doble estocada", "patada": "¡Este es mi corral!", "espolonazo": "Espolonazo", "jabalina": "Jabalina", "volador": "Escudo volador",
 	"alfileres": "Alfileres", "bola": "Bola de púas", "erizarse": "Se eriza", "falange": "La falange", "testudo": "La tortuga", "canto": "El canto del alba",
 	"tunda": "Tunda", "sapazo": "Golf con el sapo", "giro": "Giro de la muerte", "panzazo": "Panzazo", "ira": "Rabieta real", "fauces": "Fauces de barro",
 	"luciernagas": "Luciérnagas", "burbuja": "Burbuja", "marea": "Ola de barro", "sapos": "Lluvia de sapos", "corona": "Corona gigante",
+	"pinzazos": "Pinzazos", "aguijonazos": "Aguijonazos", "chancla": "La chancla", "estampida": "Estampida de pantuflas", "lanzame": "¡Lánzame, mamá!", "abajo": "Por abajo", "cuna": "Canción de cuna",
+	"brillo": "Brillo de luna", "ovillo": "Ovillo gigante", "cruz": "Punto cruz", "adentro": "¡Todos adentro!", "colas": "Siete colas", "agarra": "¡A picar!",
+	"balacera": "Tiro rápido", "culatazo": "Culatazo", "lazo": "El lazo", "baila": "¡Baila!", "rodeo": "Rodeo en Rulo", "moneda": "La moneda", "dinamita": "Dinamita",
+	"duelo": "Duelo al mediodía", "espejismos": "Espejismos", "espuelas": "Espuelas de sol", "remolino": "Remolino", "aji": "Ají", "reloj": "Se para el reloj", "septimo": "El séptimo tiro", "rabieta": "Rabieta",
 }
 
 
@@ -757,7 +767,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"tigre_muay_thai": "ocho", "buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola", "oso_nieves": "osa", "gaviota": "bandada", "pulpo": "ovacion", "cocodrilo": "fauces", "cabra_montes": "garfio", "murcielago": "tocata", "lince_salvaje": "furia", "halcon_piloto": "barrera", "bisonte_blindado": "muro", "hiena_punk": "obra", "jabali_bravo": "solo", "hiena_carronera": "horda", "zorrillo_granadero": "mortero", "salamandra_lava": "gran_final", "cuervo": "maleficio"}.get(id, "lluvia")
+	var a: String = {"dragon_esmeralda": "corazon", "tigre_muay_thai": "ocho", "buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola", "oso_nieves": "osa", "gaviota": "bandada", "pulpo": "ovacion", "cocodrilo": "fauces", "cabra_montes": "garfio", "murcielago": "tocata", "lince_salvaje": "furia", "halcon_piloto": "barrera", "bisonte_blindado": "muro", "hiena_punk": "obra", "jabali_bravo": "solo", "hiena_carronera": "horda", "zorrillo_granadero": "mortero", "salamandra_lava": "gran_final", "cuervo": "maleficio", "escorpion": "tres", "escorpion_desierto": "septimo"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())

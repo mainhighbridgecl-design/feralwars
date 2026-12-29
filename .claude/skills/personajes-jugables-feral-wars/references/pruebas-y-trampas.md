@@ -20,7 +20,7 @@ FOTOS=/tmp/fotos TOMAS="Ataque1:0.3:35:10:3:S,Idle:1:180:10:3:0" xvfb-run -a -s 
 
 - [ ] `pruebas/maine_coon.tscn` con `PRUEBA=1`: cero fallas.
 - [ ] `pruebas/maine_coon_hembra.tscn` con `PRUEBA=1`: cero fallas. Usa el mismo código que él.
-- [ ] Con el personaje prendido **y** apagado: `tecnicas`, `casteo`, `geometria_combate`, `monturas_vivas`, `visita`, `interfaz`, `integracion_astra`, `personalizar`, `peluqueria`.
+- [ ] Con el personaje prendido **y** apagado: `tecnicas`, `casteo`, `geometria_combate`, `monturas_vivas`, `visita`, `interfaz`, `integracion_astra`, `personalizar`, `peluqueria`, `clases_raza`, y `quest_clase` con `RAZA=<bando>_<raza>` (`clases_raza` fue la que avisó que el Mastín, de berserker, salía con la maza y sin gestos).
 - [ ] `choques.py` entero, y las mismas fotos de espaldas de antes.
 - [ ] La malla de lejos, agrandada.
 - [ ] Vestido, sin nada y con partes sueltas.

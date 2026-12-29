@@ -124,11 +124,11 @@
    "texto": "Cura, protege con escudos y castiga con luz desde lejos."
   },
   "tanque": {
-   "nombre": "Tanque",
+   "nombre": "Paladín",
    "casa": "mastin_tibetano",
    "bando": "perros",
    "arma": "Maza y escudo",
-   "texto": "El que más aguanta: bloquea, aturde de cerca y protege a los suyos."
+   "texto": "Pega con el escudo, castiga con luz y cuida a su grupo. El que más aguanta."
   },
   "berserker": {
    "nombre": "Berserker",
@@ -1204,147 +1204,147 @@
    ],
    "tanque": [
     [
-     "mastin_tibetano__mazazo",
+     "mastin_tibetano__mazazo_en_cruz",
      1
     ],
     [
-     "mastin_tibetano__golpe_de_escudo",
+     "mastin_tibetano__portazo",
      1
     ],
     [
-     "mastin_tibetano__pelaje_de_nieve",
+     "mastin_tibetano__provocar",
      1
     ],
     [
-     "mastin_tibetano__mazazo",
+     "mastin_tibetano__mazazo_en_cruz",
      4
     ],
     [
-     "mastin_tibetano__temblor",
+     "mastin_tibetano__luz_del_farol",
      1
     ],
     [
-     "mastin_tibetano__golpe_sismico",
+     "mastin_tibetano__pisoton_de_luz",
      1
     ],
     [
-     "mastin_tibetano__temblor",
+     "mastin_tibetano__luz_del_farol",
      3
     ],
     [
-     "mastin_tibetano__peso_pesado",
+     "mastin_tibetano__fe",
      1
     ],
     [
-     "mastin_tibetano__temblor",
+     "mastin_tibetano__luz_del_farol",
      1
     ],
     [
-     "mastin_tibetano__golpe_sismico",
+     "mastin_tibetano__pisoton_de_luz",
      3
     ],
     [
-     "mastin_tibetano__terremoto",
+     "mastin_tibetano__gran_cruz",
      1
     ],
     [
-     "mastin_tibetano__golpe_sismico",
+     "mastin_tibetano__pisoton_de_luz",
      1
     ],
     [
-     "mastin_tibetano__peso_pesado",
+     "mastin_tibetano__fe",
      3
     ],
     [
-     "mastin_tibetano__avalancha",
+     "mastin_tibetano__cae_la_cumbre",
      1
     ],
     [
-     "mastin_tibetano__peso_pesado",
+     "mastin_tibetano__fe",
      1
     ],
     [
-     "mastin_tibetano__terremoto",
+     "mastin_tibetano__gran_cruz",
      4
     ],
     [
-     "mastin_tibetano__avalancha",
+     "mastin_tibetano__cae_la_cumbre",
      2
     ],
     [
-     "mastin_tibetano__maza_de_roca",
+     "mastin_tibetano__mecha_nueva",
      5
     ],
     [
-     "mastin_tibetano__tierra_firme",
+     "mastin_tibetano__aceite_de_farol",
      5
     ],
     [
-     "mastin_tibetano__golpe_de_escudo",
+     "mastin_tibetano__portazo",
      4
     ],
     [
-     "mastin_tibetano__provocar",
+     "mastin_tibetano__puerta_voladora",
      1
     ],
     [
-     "mastin_tibetano__empujon",
+     "mastin_tibetano__echar_la_tranca",
      1
     ],
     [
-     "mastin_tibetano__provocar",
+     "mastin_tibetano__puerta_voladora",
      3
     ],
     [
-     "mastin_tibetano__bloqueo",
+     "mastin_tibetano__puerta_maciza",
      1
     ],
     [
-     "mastin_tibetano__provocar",
+     "mastin_tibetano__puerta_voladora",
      1
     ],
     [
-     "mastin_tibetano__empujon",
+     "mastin_tibetano__echar_la_tranca",
      3
     ],
     [
-     "mastin_tibetano__coraza_de_montana",
+     "mastin_tibetano__aldabazo",
      1
     ],
     [
-     "mastin_tibetano__empujon",
+     "mastin_tibetano__echar_la_tranca",
      1
     ],
     [
-     "mastin_tibetano__bloqueo",
+     "mastin_tibetano__puerta_maciza",
      3
     ],
     [
-     "mastin_tibetano__bastion",
+     "mastin_tibetano__cinco_portazos",
      1
     ],
     [
-     "mastin_tibetano__bloqueo",
+     "mastin_tibetano__puerta_maciza",
      1
     ],
     [
-     "mastin_tibetano__coraza_de_montana",
+     "mastin_tibetano__aldabazo",
      4
     ],
     [
-     "mastin_tibetano__bastion",
+     "mastin_tibetano__cinco_portazos",
      2
     ],
     [
-     "mastin_tibetano__escudo_pesado",
+     "mastin_tibetano__puerta_reforzada",
      5
     ],
     [
-     "mastin_tibetano__piel_de_yak",
+     "mastin_tibetano__bisagras_aceitadas",
      5
     ],
     [
-     "mastin_tibetano__pelaje_de_nieve",
+     "mastin_tibetano__provocar",
      3
     ]
    ],

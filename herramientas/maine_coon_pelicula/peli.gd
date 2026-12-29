@@ -5,8 +5,7 @@ const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
 const Remoto := preload("res://juego3d/red/jugador_remoto.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Dedo := preload("res://herramientas/maine_coon_pelicula/dedo.gd")
-const PALADIN := "res://juego3d/habilidades/recetas_paladin.gd"
-var VerPaladin: Variant = load(PALADIN) if ResourceLoader.exists(PALADIN) else null    # solo donde el Mastín ya es Paladín
+const VerPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
 var g := {}
 var j: Node3D
 var w: Node

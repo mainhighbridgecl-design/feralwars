@@ -384,13 +384,21 @@ func prob_fallo() -> float:
 	return clampf(float(activos["cegado"]["valor"]) / 100.0, 0.0, 1.0) if tiene("cegado") else 0.0
 
 
-## Escudo que absorbe `cantidad` de daño por `s` segundos. Burbuja translúcida del color pedido.
+## Cuánto le queda al escudo: 1 entero, 0 gastado o sin escudo.
+func escudo_queda() -> float:
+	return clampf(escudo_resto / _escudo_total, 0.0, 1.0) if _escudo_total > 0.0 and _escudo_hasta > 0.0 else 0.0
+
+
+## Escudo que absorbe `cantidad` de daño por `s` segundos. Burbuja translúcida del color pedido; con alfa 0 no hay burbuja (la dibuja otro: la nieve del Mastín tibetano).
 func escudo(cantidad: float, s: float, color := Color(1.0, 0.85, 0.35, 0.28), borde := Color(1.0, 0.92, 0.55)) -> void:
 	escudo_resto = cantidad
 	_escudo_total = cantidad
 	_escudo_hasta = _ahora() + s
 	if is_instance_valid(_escudo_nodo):
 		_escudo_nodo.queue_free()
+	_escudo_nodo = null
+	if color.a <= 0.0:
+		return
 	_escudo_nodo = Node3D.new()
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -634,13 +642,14 @@ func _crear_visual(tipo: String) -> void:
 			n = Kit.aura(self, [Color(0.88, 0.96, 1.0), Color(0.7, 0.86, 1.0)], 600.0, 0.55, 0.5, 0.05, 0.09)      # el aire que lo sostiene
 		"enredado":
 			n = Node3D.new()
+			var ya: bool = float(objetivo.get_meta("amarra_propia", 0.0)) > Time.get_ticks_msec() / 1000.0      # las ramas ya las dibuja otro (recetas_mau.gd)
 			var verdes := [Color(0.28, 0.62, 0.25), Color(0.4, 0.75, 0.3), Color(0.2, 0.48, 0.2)]
-			for i in 34:
+			for i in (0 if ya else 34):
 				var a := i * 0.62
 				var c := Kit.cubo(verdes[i % 3], 0.17)
 				c.position = Vector3(cos(a) * 0.55, 0.05 + i * 0.035, sin(a) * 0.55)
 				n.add_child(c)
-			for i in 5:
+			for i in (0 if ya else 5):
 				var hoja := Kit.cubo(Color(0.5, 0.85, 0.35), 0.14)
 				hoja.position = Vector3(cos(i * 1.3) * 0.7, 0.3 + i * 0.22, sin(i * 1.3) * 0.7)
 				n.add_child(hoja)

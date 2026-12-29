@@ -17,7 +17,7 @@ const DATOS := {
 	"gato_gato_negro": ["Bombay", "Ladrón"],
 	"gato_siames": ["Siamés", "Monje"],
 	"gato_gato_rubio": ["Bobtail japonés", "Samurái"],
-	"perro_mastin_tibetano": ["Mastín tibetano", "Tanque"],
+	"perro_mastin_tibetano": ["Mastín tibetano", "Paladín"],
 	"perro_golden_retriever": ["Golden retriever", "Chamán sanador"],
 	"perro_labrador": ["Labrador", "Brujo"],
 	"perro_beagle": ["Beagle", "Rastreador"],
@@ -73,10 +73,17 @@ static func tonos_de(t) -> Array:
 static var _indice := {}
 
 
+## ¿Sale con su modelo con esqueleto? Con una clase que en ese modelo todavía no tiene su ropa, su arma ni sus gestos, no: sigue con sus cuadros de vóxeles, que sí
+## los tienen (el Mastín tibetano, de berserker o de chamán). Cuando se los hagan (Vivo.CLASES), se saca esa mezcla de arte3d/clases/indice.json, como el Maine Coon.
+## El Golden Retriever trae las suyas (Vivo.PROPIO, «clases»), y sus mezclas siguen en el índice: de ahí se viste la hembra, que todavía es de vóxeles.
+static func es_vivo(raza: String, sexo := "macho", clase := "") -> bool:
+	return Vivo.tiene(raza, sexo) and (not Vivo.de_su_clase(Vivo.cual(raza, sexo), clase).is_empty() or _carpeta_clase(raza, sexo, clase) == "")
+
+
 ## La carpeta de esa raza con una clase que no es la de siempre: "gato_siames__clerigo" ("" si es la de siempre, o si lleva esqueleto: al Maine Coon
 ## lo viste personaje_vivo.gd).
 static func _carpeta_clase(raza: String, sexo: String, clase: String) -> String:
-	if clase == "" or clase == Clases.de_siempre(raza) or Vivo.tiene(raza, sexo):      # el que tiene esqueleto se viste solo de cada clase
+	if clase == "" or clase == Clases.de_siempre(raza):
 		return ""
 	if _indice.is_empty():
 		_indice = JSON.parse_string(FileAccess.get_file_as_string("res://arte3d/clases/indice.json"))
@@ -170,7 +177,7 @@ static func clase(raza: String, id := "") -> String:
 static func retrato(raza: String, sexo := "macho", clase := "") -> Texture2D:
 	var c := carpeta(raza, sexo)
 	var con_clase := _carpeta_clase(raza, sexo, clase)
-	if con_clase != "":
+	if con_clase != "" and not es_vivo(raza, sexo, clase):
 		return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [con_clase, con_clase])
 	if Vivo.tiene(raza, sexo):
 		return load(Vivo.CARPETA % c + ("retrato_%s.png" % clase if Vivo.con_retrato(c, clase) else "retrato.png"))
@@ -270,7 +277,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	var oficio := raza if c_clase == "" else Clases.oficio(raza, clase)      # de quién son las poses del arma
 	var probando: bool = cara.get("probando", false)
 	cara = cara_de(cara)
-	if Vivo.tiene(raza, sexo):
+	if es_vivo(raza, sexo, clase):
 		if probando:
 			cara["probando"] = true
 		return Vivo.montar(raza, padre, equipo, cara, sexo, clase, modo)

@@ -162,7 +162,7 @@
      "danio": -14,
      "recibe": 9
     },
-    "Tanque": {
+    "Paladín": {
      "danio": -6,
      "recibe": 4
     },
@@ -3836,7 +3836,7 @@
    "bando": "perros",
    "id": "mastin_tibetano",
    "nombre": "Mastín tibetano",
-   "clase": "Tanque",
+   "clase": "Paladín",
    "stats": {
     "fuerza": 3,
     "agilidad": -6,
@@ -3859,16 +3859,11 @@
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "Golpe de escudo",
+       "nombre": "Portazo",
        "icono": "escudo",
        "mana": 8,
        "enfriamiento": 6,
-       "texto": "Golpe con el escudo (120%) que aturde 1 s.",
-       "fila": 0,
-       "col": 1,
-       "nivel": 1,
-       "rango_max": 5,
-       "efecto": "Destello cuadrado blanco al frente del escudo y estrellitas sobre el enemigo.",
+       "texto": "Golpe con la puerta (120%) que empuja al enemigo y lo aturde 1 s.",
        "mecanica": {
         "forma": "objetivo",
         "alcance": 2,
@@ -3876,77 +3871,439 @@
         "estado": {
          "tipo": "aturdido",
          "s": 1
+        },
+        "estado2": {
+         "tipo": "empujado",
+         "s": 0.35,
+         "valor": 2
         }
        },
-       "id": "mastin_tibetano__golpe_de_escudo"
+       "efecto": "La puerta sale hecha luz un paso más adelante que la de madera.",
+       "fila": 0,
+       "col": 1,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mastin_tibetano__portazo"
       },
       {
        "tipo": "mejora",
-       "nombre": "Escudo pesado",
+       "nombre": "Puerta reforzada",
        "icono": "escudo",
-       "texto": "Golpe de escudo hace +10% de daño por rango.",
+       "texto": "Portazo hace +10% de daño por rango.",
        "mejora": {
-        "habilidad": "mastin_tibetano__golpe_de_escudo",
+        "habilidad": "mastin_tibetano__portazo",
         "danio": 10
        },
-       "requiere": "mastin_tibetano__golpe_de_escudo",
        "fila": 0,
        "col": 2,
        "nivel": 1,
        "rango_max": 5,
-       "id": "mastin_tibetano__escudo_pesado"
+       "requiere": "mastin_tibetano__portazo",
+       "id": "mastin_tibetano__puerta_reforzada"
       },
       {
        "tipo": "activa",
-       "nombre": "Provocar",
+       "nombre": "Puerta voladora",
        "icono": "escudo",
-       "mana": 10,
-       "enfriamiento": 12,
-       "texto": "Los enemigos cercanos te atacan a ti 5 s.",
+       "mana": 12,
+       "enfriamiento": 8,
+       "texto": "Lanza la puerta girando 8 bloques: 130% a todos los que cruza, y 70% más cuando le vuelve al brazo.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 8,
+        "ancho": 1.4,
+        "pct": 130,
+        "perfora": true,
+        "retraso": 0.1,
+        "vuelve": 70
+       },
+       "efecto": "La puerta vuela acostada, dando vueltas, con una estela de luz de farol, y vuelve sola.",
        "fila": 1,
        "col": 0,
        "nivel": 6,
        "rango_max": 5,
-       "efecto": "Ondas rojas del mastín y una flecha roja apuntándolo sobre cada enemigo.",
+       "id": "mastin_tibetano__puerta_voladora"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Echar la tranca",
+       "icono": "escudo",
+       "mana": 10,
+       "enfriamiento": 22,
+       "texto": "10 s con la tranca puesta: 30% de probabilidad de bloquear un golpe entero.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 10,
+        "mejora": {
+         "tranca": 30
+        }
+       },
+       "efecto": "Una tranca de luz cruza la puerta; cada golpe que bloquea la hace sonar.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_tibetano__echar_la_tranca"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Bisagras aceitadas",
+       "icono": "escudo",
+       "texto": "Puerta voladora se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "mastin_tibetano__puerta_voladora",
+        "enfriamiento": -1
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "requiere": "mastin_tibetano__puerta_voladora",
+       "id": "mastin_tibetano__bisagras_aceitadas"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Puerta maciza",
+       "icono": "escudo",
+       "texto": "Mientras más defensa tienes, más pegas con la puerta: el 50% de lo que tu defensa le baja a los golpes se suma al daño de Portazo, Puerta voladora y Cinco portazos.",
+       "fila": 2,
+       "col": 1,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_tibetano__puerta_maciza"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Aldabazo",
+       "icono": "escudo",
+       "mana": 18,
+       "enfriamiento": 22,
+       "texto": "8 s: la cara de oro de la puerta le devuelve el 40% del daño a quien te pega de cerca.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 8,
+        "mejora": {
+         "refleja": 40
+        }
+       },
+       "efecto": "La aldaba golpea sola y su cara de oro crece delante de la puerta; cada golpe que devuelve sale de su boca.",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mastin_tibetano__aldabazo"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Cinco portazos",
+       "icono": "escudo",
+       "mana": 32,
+       "enfriamiento": 28,
+       "texto": "Cinco portazos seguidos al mismo enemigo (85% cada uno). El último lo derriba 1,2 s.",
+       "definitiva": true,
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2.6,
+        "pct": 85,
+        "golpes": 5,
+        "cada": 0.26,
+        "estado_ultimo": {
+         "tipo": "derribado",
+         "s": 1.2
+        }
+       },
+       "efecto": "De frente, de un lado, del otro, desde abajo y de lleno: cada uno deja una puerta de luz marcada en el aire.",
+       "fila": 4,
+       "col": 1,
+       "nivel": 21,
+       "rango_max": 3,
+       "requiere": "mastin_tibetano__aldabazo",
+       "id": "mastin_tibetano__cinco_portazos"
+      }
+     ]
+    },
+    {
+     "nombre": "Gran Cruz",
+     "icono": "luz",
+     "habilidades": [
+      {
+       "tipo": "activa",
+       "nombre": "Mazazo en cruz",
+       "icono": "luz",
+       "mana": 10,
+       "enfriamiento": 5,
+       "texto": "Dos mazazos de luz cruzados (90% cada uno). El segundo puede cegar 2 s (25%).",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2.2,
+        "pct": 90,
+        "golpes": 2,
+        "cada": 0.22,
+        "estado_ultimo": {
+         "tipo": "cegado",
+         "s": 2,
+         "valor": 30,
+         "prob": 25
+        }
+       },
+       "efecto": "Uno de arriba abajo y otro de lado: queda una cruz de luz en el aire.",
+       "elemento": "luz",
+       "fila": 0,
+       "col": 1,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mastin_tibetano__mazazo_en_cruz"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Mecha nueva",
+       "icono": "luz",
+       "texto": "Mazazo en cruz hace +10% de daño por rango.",
+       "mejora": {
+        "habilidad": "mastin_tibetano__mazazo_en_cruz",
+        "danio": 10
+       },
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "requiere": "mastin_tibetano__mazazo_en_cruz",
+       "id": "mastin_tibetano__mecha_nueva"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Luz del farol",
+       "icono": "luz",
+       "mana": 14,
+       "enfriamiento": 12,
+       "texto": "Levanta el farol y cura al que esté peor, tú o un aliado a 6 bloques: 12% de su vida máxima.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 6,
+        "cura": 12,
+        "herido": true,
+        "retraso": 0.3
+       },
+       "efecto": "La luz del farol se abre en rayos tibios y envuelve al que cura.",
+       "elemento": "luz",
+       "fila": 1,
+       "col": 0,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_tibetano__luz_del_farol"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Pisotón de luz",
+       "icono": "luz",
+       "mana": 14,
+       "enfriamiento": 12,
+       "texto": "Un pisotón de luz golpea a todos los que tienes a 3 bloques (110%) y los empuja.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 110,
+        "retraso": 0.15,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.35,
+         "valor": 2.5
+        }
+       },
+       "efecto": "La luz revienta debajo de su pata y corre por las grietas del suelo.",
+       "elemento": "luz",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_tibetano__pisoton_de_luz"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Aceite de farol",
+       "icono": "luz",
+       "texto": "Luz del farol se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "mastin_tibetano__luz_del_farol",
+        "enfriamiento": -1
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "requiere": "mastin_tibetano__luz_del_farol",
+       "id": "mastin_tibetano__aceite_de_farol"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Fe",
+       "icono": "luz",
+       "texto": "+6% de vida máxima. Le haces 12% más de daño a la Oscuridad, y ella te hace 12% menos.",
+       "fila": 2,
+       "col": 1,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_tibetano__fe"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Gran cruz",
+       "icono": "luz",
+       "mana": 22,
+       "enfriamiento": 16,
+       "texto": "La luz sale por la mirilla y dibuja una cruz en el piso, 5 bloques hacia cada lado: 4 golpes de 75% que pueden cegar. Te cuesta el 10% de tu vida.",
+       "mecanica": {
+        "forma": "cruz",
+        "alcance": 5,
+        "ancho": 2.2,
+        "pct": 75,
+        "golpes": 4,
+        "cada": 0.35,
+        "retraso": 0.55,
+        "quieto": 1.7,
+        "cuesta_vida": 10,
+        "estado": {
+         "tipo": "cegado",
+         "s": 2,
+         "valor": 30,
+         "prob": 15
+        }
+       },
+       "efecto": "Se arrodilla detrás de la puerta plantada y la luz del farol pasa por la mirilla: una cruz enorme en el suelo que late cuatro veces.",
+       "elemento": "luz",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mastin_tibetano__gran_cruz"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Cae la cumbre",
+       "icono": "luz",
+       "mana": 34,
+       "enfriamiento": 35,
+       "texto": "Una cumbre de luz le cae encima a un enemigo a 8 bloques: 400% sin importar su defensa (240% a otro jugador), y lo derriba 1,2 s.",
+       "definitiva": true,
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 8,
+        "pct": 400,
+        "retraso": 0.9,
+        "sigue": true,
+        "ignora": 100,
+        "pvp": 60,
+        "estado": {
+         "tipo": "derribado",
+         "s": 1.2
+        }
+       },
+       "efecto": "La cumbre de su casco, hecha luz y del porte de una casa, baja del cielo y se le clava encima.",
+       "elemento": "luz",
+       "fila": 4,
+       "col": 1,
+       "nivel": 21,
+       "rango_max": 3,
+       "requiere": "mastin_tibetano__gran_cruz",
+       "id": "mastin_tibetano__cae_la_cumbre"
+      }
+     ]
+    },
+    {
+     "nombre": "Devoción",
+     "icono": "devocion",
+     "habilidades": [
+      {
+       "tipo": "activa",
+       "nombre": "Provocar",
+       "icono": "devocion",
+       "mana": 10,
+       "enfriamiento": 12,
+       "texto": "Los enemigos cercanos te atacan a ti 5 s.",
        "mecanica": {
         "forma": "circulo",
         "radio": 5,
-        "pct": 0,
         "estado": {
          "tipo": "provocado",
          "s": 5
         }
        },
+       "efecto": "Tres portazos en el suelo y una flecha roja sobre cada enemigo que apunta hacia él.",
+       "fila": 0,
+       "col": 1,
+       "nivel": 1,
+       "rango_max": 5,
        "id": "mastin_tibetano__provocar"
       },
       {
+       "tipo": "mejora",
+       "nombre": "Voz de trueno",
+       "icono": "devocion",
+       "texto": "Provocar se recarga 1 s antes por rango.",
+       "mejora": {
+        "habilidad": "mastin_tibetano__provocar",
+        "enfriamiento": -1
+       },
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "requiere": "mastin_tibetano__provocar",
+       "id": "mastin_tibetano__voz_de_trueno"
+      },
+      {
        "tipo": "activa",
-       "nombre": "Empujón",
-       "icono": "escudo",
-       "mana": 9,
-       "enfriamiento": 8,
-       "texto": "Empujas con el escudo en cono (90%).",
+       "nombre": "Cordada",
+       "icono": "devocion",
+       "mana": 18,
+       "enfriamiento": 24,
+       "texto": "Ata con una cuerda de luz a tus aliados a 8 bloques (hasta 4) por 10 s: la mitad del daño que les hagan lo recibes tú. A todos les da 10% de defensa.",
        "mecanica": {
-        "forma": "cono",
-        "alcance": 3,
-        "angulo": 90,
-        "pct": 90,
-        "estado": {
-         "tipo": "empujado",
-         "s": 0.6
+        "forma": "circulo",
+        "radio": 8,
+        "duracion": 10,
+        "aliados": true,
+        "cubre": 50,
+        "max_aliados": 4,
+        "mejora": {
+         "defensa": 10
         }
        },
-       "efecto": "Una onda gris en abanico y polvo.",
+       "efecto": "Una cuerda de luz va de su pecho a cada aliado; cuando le pegan a uno, el golpe corre por la cuerda hasta él.",
+       "fila": 1,
+       "col": 0,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_tibetano__cordada"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Refugio",
+       "icono": "devocion",
+       "mana": 16,
+       "enfriamiento": 24,
+       "texto": "Planta la puerta 8 s: tú y los aliados que tengas detrás reciben 40% menos del daño que viene de lejos.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4.5,
+        "duracion": 8,
+        "aliados": true,
+        "detras": true,
+        "mejora": {
+         "refugio": 40
+        }
+       },
+       "efecto": "De la puerta se abren a los dos lados otras puertas de luz, como un biombo.",
        "fila": 1,
        "col": 2,
        "nivel": 6,
        "rango_max": 5,
-       "id": "mastin_tibetano__empujon"
+       "id": "mastin_tibetano__refugio"
       },
       {
        "tipo": "mejora",
        "nombre": "Piel de yak",
-       "icono": "escudo",
+       "icono": "devocion",
        "texto": "+2% de vida máxima por rango.",
        "mejora": {
         "stat": "vida",
@@ -3960,344 +4317,8 @@
       },
       {
        "tipo": "pasiva",
-       "nombre": "Bloqueo",
-       "icono": "escudo",
-       "texto": "20% de probabilidad de bloquear la mitad de un golpe.",
-       "fila": 2,
-       "col": 1,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "mastin_tibetano__bloqueo"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Coraza de montaña",
-       "icono": "escudo",
-       "mana": 18,
-       "enfriamiento": 22,
-       "texto": "5 s bloqueando el 40% del daño.",
-       "mecanica": {
-        "forma": "propio",
-        "duracion": 5,
-        "mejora": {
-         "bloqueo": 40
-        }
-       },
-       "efecto": "Placas de piedra que rodean al mastín.",
-       "fila": 3,
-       "col": 1,
-       "nivel": 16,
-       "rango_max": 5,
-       "id": "mastin_tibetano__coraza_de_montana"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Bastión",
-       "icono": "escudo",
-       "mana": 35,
-       "enfriamiento": 45,
-       "texto": "8 s: recibes 50% menos daño y proteges a los aliados detrás de ti.",
-       "definitiva": true,
-       "fila": 4,
-       "col": 1,
-       "nivel": 21,
-       "rango_max": 3,
-       "requiere": "mastin_tibetano__coraza_de_montana",
-       "efecto": "Muralla de bloques de piedra translúcidos detrás del mastín y bandera del bando arriba.",
-       "mecanica": {
-        "forma": "propio",
-        "duracion": 8,
-        "mejora": {
-         "bloqueo": 50
-        }
-       },
-       "id": "mastin_tibetano__bastion"
-      }
-     ]
-    },
-    {
-     "nombre": "Maza",
-     "icono": "tierra",
-     "habilidades": [
-      {
-       "tipo": "activa",
-       "nombre": "Mazazo",
-       "icono": "tierra",
-       "mana": 10,
-       "enfriamiento": 5,
-       "texto": "Golpe pesado (180%).",
-       "fila": 0,
-       "col": 1,
-       "nivel": 1,
-       "rango_max": 5,
-       "efecto": "La maza baja con estela gris y deja una grieta en el suelo.",
-       "mecanica": {
-        "forma": "objetivo",
-        "alcance": 2,
-        "pct": 180
-       },
-       "id": "mastin_tibetano__mazazo"
-      },
-      {
-       "tipo": "mejora",
-       "nombre": "Maza de roca",
-       "icono": "tierra",
-       "texto": "Mazazo hace +10% de daño por rango.",
-       "mejora": {
-        "habilidad": "mastin_tibetano__mazazo",
-        "danio": 10
-       },
-       "requiere": "mastin_tibetano__mazazo",
-       "fila": 0,
-       "col": 2,
-       "nivel": 1,
-       "rango_max": 5,
-       "id": "mastin_tibetano__maza_de_roca"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Temblor",
-       "icono": "tierra",
-       "mana": 14,
-       "enfriamiento": 12,
-       "texto": "Golpea el suelo: área (110%) y frena 40% por 3 s.",
-       "fila": 1,
-       "col": 0,
-       "nivel": 6,
-       "rango_max": 5,
-       "efecto": "Anillo de bloques de tierra que se levantan y caen en ola.",
-       "mecanica": {
-        "forma": "circulo",
-        "radio": 3,
-        "pct": 110,
-        "retraso": 0.25,
-        "estado": {
-         "tipo": "frenado",
-         "s": 3,
-         "valor": 40
-        }
-       },
-       "elemento": "tierra",
-       "id": "mastin_tibetano__temblor"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Golpe sísmico",
-       "icono": "tierra",
-       "mana": 12,
-       "enfriamiento": 8,
-       "texto": "Grieta en línea (130%) que derriba 0,6 s.",
-       "mecanica": {
-        "forma": "linea",
-        "alcance": 5,
-        "pct": 130,
-        "perfora": true,
-        "estado": {
-         "tipo": "derribado",
-         "s": 0.6
-        }
-       },
-       "efecto": "Una grieta de cubitos de tierra que avanza.",
-       "elemento": "tierra",
-       "fila": 1,
-       "col": 2,
-       "nivel": 6,
-       "rango_max": 5,
-       "id": "mastin_tibetano__golpe_sismico"
-      },
-      {
-       "tipo": "mejora",
-       "nombre": "Tierra firme",
-       "icono": "tierra",
-       "texto": "Temblor se recarga 1 s antes por rango.",
-       "mejora": {
-        "habilidad": "mastin_tibetano__temblor",
-        "enfriamiento": -1
-       },
-       "requiere": "mastin_tibetano__temblor",
-       "fila": 2,
-       "col": 0,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "mastin_tibetano__tierra_firme"
-      },
-      {
-       "tipo": "pasiva",
-       "nombre": "Peso pesado",
-       "icono": "tierra",
-       "texto": "Tus golpes no pueden ser esquivados.",
-       "fila": 2,
-       "col": 1,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "mastin_tibetano__peso_pesado"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Terremoto",
-       "icono": "tierra",
-       "mana": 22,
-       "enfriamiento": 16,
-       "texto": "La tierra tiembla: 3 golpes alrededor (70%) que frenan 40%.",
-       "mecanica": {
-        "forma": "circulo",
-        "radio": 4,
-        "pct": 70,
-        "golpes": 3,
-        "cada": 0.5,
-        "estado": {
-         "tipo": "frenado",
-         "s": 1,
-         "valor": 40
-        }
-       },
-       "efecto": "Anillos de tierra que saltan del suelo.",
-       "elemento": "tierra",
-       "fila": 3,
-       "col": 1,
-       "nivel": 16,
-       "rango_max": 5,
-       "id": "mastin_tibetano__terremoto"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Avalancha",
-       "icono": "tierra",
-       "mana": 32,
-       "enfriamiento": 30,
-       "texto": "Carga 6 bloques arrastrando a los enemigos (300%).",
-       "definitiva": true,
-       "fila": 4,
-       "col": 1,
-       "nivel": 21,
-       "rango_max": 3,
-       "requiere": "mastin_tibetano__terremoto",
-       "efecto": "Rocas de vóxeles ruedan con el mastín levantando una nube de nieve y polvo.",
-       "mecanica": {
-        "forma": "carga",
-        "alcance": 6,
-        "pct": 300,
-        "arrastra": true,
-        "estado": {
-         "tipo": "empujado",
-         "s": 0.4,
-         "valor": 2
-        }
-       },
-       "elemento": "tierra",
-       "id": "mastin_tibetano__avalancha"
-      }
-     ]
-    },
-    {
-     "nombre": "Montaña",
-     "icono": "hielo",
-     "habilidades": [
-      {
-       "tipo": "activa",
-       "nombre": "Pelaje de nieve",
-       "icono": "hielo",
-       "mana": 10,
-       "enfriamiento": 18,
-       "texto": "Escudo que absorbe 25% de tu vida máxima por 6 s.",
-       "fila": 0,
-       "col": 1,
-       "nivel": 1,
-       "rango_max": 5,
-       "efecto": "El pelaje se cubre de escarcha blanca y copos que caen alrededor.",
-       "mecanica": {
-        "forma": "propio",
-        "duracion": 6,
-        "escudo": 25
-       },
-       "id": "mastin_tibetano__pelaje_de_nieve"
-      },
-      {
-       "tipo": "mejora",
-       "nombre": "Nieve espesa",
-       "icono": "hielo",
-       "texto": "Pelaje de nieve se recarga 1 s antes por rango.",
-       "mejora": {
-        "habilidad": "mastin_tibetano__pelaje_de_nieve",
-        "enfriamiento": -1
-       },
-       "requiere": "mastin_tibetano__pelaje_de_nieve",
-       "fila": 0,
-       "col": 2,
-       "nivel": 1,
-       "rango_max": 5,
-       "id": "mastin_tibetano__nieve_espesa"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Aullido helado",
-       "icono": "hielo",
-       "mana": 12,
-       "enfriamiento": 14,
-       "texto": "Los enemigos cercanos pegan 20% menos por 5 s.",
-       "fila": 1,
-       "col": 0,
-       "nivel": 6,
-       "rango_max": 5,
-       "efecto": "Onda celeste con copos que sale de la boca en cono.",
-       "mecanica": {
-        "forma": "cono",
-        "alcance": 4,
-        "angulo": 90,
-        "pct": 0,
-        "estado": {
-         "tipo": "debilitado",
-         "s": 5,
-         "valor": 20
-        }
-       },
-       "id": "mastin_tibetano__aullido_helado"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Bola de nieve",
-       "icono": "hielo",
-       "mana": 10,
-       "enfriamiento": 6,
-       "texto": "Una bola de nieve (110%) que frena 30% por 2 s.",
-       "mecanica": {
-        "forma": "proyectil",
-        "alcance": 8,
-        "radio": 1.5,
-        "pct": 110,
-        "estado": {
-         "tipo": "frenado",
-         "s": 2,
-         "valor": 30
-        }
-       },
-       "efecto": "Una bola blanca que revienta en copos.",
-       "elemento": "agua",
-       "fila": 1,
-       "col": 2,
-       "nivel": 6,
-       "rango_max": 5,
-       "id": "mastin_tibetano__bola_de_nieve"
-      },
-      {
-       "tipo": "mejora",
-       "nombre": "Frío del Himalaya",
-       "icono": "hielo",
-       "texto": "+2% de defensa por rango.",
-       "mejora": {
-        "stat": "defensa",
-        "pct": 2
-       },
-       "fila": 2,
-       "col": 0,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "mastin_tibetano__frio_del_himalaya"
-      },
-      {
-       "tipo": "pasiva",
        "nombre": "Inamovible",
-       "icono": "hielo",
+       "icono": "devocion",
        "texto": "No te pueden empujar ni derribar.",
        "fila": 2,
        "col": 1,
@@ -4307,52 +4328,111 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Alud",
-       "icono": "hielo",
-       "mana": 22,
-       "enfriamiento": 16,
-       "texto": "Cae nieve sobre un área tras 0,6 s (180%) y derriba 1 s.",
+       "nombre": "Sacrificio",
+       "icono": "devocion",
+       "mana": 20,
+       "enfriamiento": 20,
+       "texto": "8 s: cada golpe normal suma el 4% de tu vida máxima como daño, y te cuesta el 2% de tu vida.",
        "mecanica": {
-        "forma": "area",
-        "alcance": 6,
-        "radio": 3,
-        "pct": 180,
-        "retraso": 0.6,
-        "estado": {
-         "tipo": "derribado",
-         "s": 1
-        }
+        "forma": "propio",
+        "duracion": 8,
+        "mejora": {
+         "sacrificio": 4
+        },
+        "cuesta_golpe": 2
        },
-       "efecto": "Una cascada de bloques de nieve que cae del cielo.",
-       "elemento": "agua",
+       "efecto": "Se golpea el pecho con el mazo y el corazón se le enciende; con cada golpe, un latido de luz roja.",
        "fila": 3,
        "col": 1,
        "nivel": 16,
        "rango_max": 5,
-       "id": "mastin_tibetano__alud"
+       "id": "mastin_tibetano__sacrificio"
       },
       {
        "tipo": "activa",
-       "nombre": "Guardián del Himalaya",
-       "icono": "hielo",
-       "mana": 35,
+       "nombre": "Canto de la montaña",
+       "icono": "devocion",
+       "mana": 38,
        "enfriamiento": 60,
-       "texto": "Durante 6 s no puedes quedar KO.",
+       "texto": "Canta 6 s sin moverse. Cada 1,5 s tu grupo (a 6 bloques) recibe una bendición al azar, y los enemigos un golpe de 40% y una maldición.",
        "definitiva": true,
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 6,
+        "pct": 40,
+        "cada": 1.5,
+        "duracion": 6,
+        "retraso": 0.6,
+        "quieto": 6.4,
+        "canta": {
+         "bendice": [
+          {
+           "nombre": "Fuerza de la montaña",
+           "mejora": {
+            "danio": 20
+           },
+           "s": 6
+          },
+          {
+           "nombre": "Piel de roca",
+           "mejora": {
+            "defensa": 30
+           },
+           "s": 6
+          },
+          {
+           "nombre": "Sopa caliente",
+           "cura": 8
+          },
+          {
+           "nombre": "Viento a favor",
+           "mejora": {
+            "velocidad_ataque": 20,
+            "velocidad": 15
+           },
+           "s": 6
+          },
+          {
+           "nombre": "Aire puro",
+           "quita_estados": true,
+           "cura": 4
+          }
+         ],
+         "maldice": [
+          {
+           "tipo": "frenado",
+           "s": 3,
+           "valor": 40
+          },
+          {
+           "tipo": "debilitado",
+           "s": 4,
+           "valor": 25
+          },
+          {
+           "tipo": "cegado",
+           "s": 3,
+           "valor": 35
+          },
+          {
+           "tipo": "marcado",
+           "s": 4,
+           "valor": 20
+          },
+          {
+           "tipo": "aturdido",
+           "s": 1
+          }
+         ]
+        }
+       },
+       "efecto": "Canta con la voz de abajo de la garganta: el aire tiembla en aros, y de cada nota sale una bandera de luz o una piedra que cae.",
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "mastin_tibetano__alud",
-       "efecto": "Montaña de vóxeles fantasma detrás del mastín y aura blanca muy brillante.",
-       "mecanica": {
-        "forma": "propio",
-        "duracion": 6,
-        "mejora": {
-         "sin_ko": 1
-        }
-       },
-       "id": "mastin_tibetano__guardian_del_himalaya"
+       "requiere": "mastin_tibetano__sacrificio",
+       "id": "mastin_tibetano__canto_de_la_montana"
       }
      ]
     }

@@ -36,7 +36,7 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                                     casteó al menos la mitad de lo que pide su Destreza (margen por la latencia).
                          OP_HABILIDAD_GOLPE {id, objetivo, danio, cr} esa activa le pegó a un jugador del otro bando
                                     (cr = fue crítico: ignora parte de su resistencia según el stat Suerte)
-                         OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
+                         OP_HABILIDAD_APOYO {id, objetivo, v}     esa activa curó, protegió o revivió a un aliado (v: qué bendición del Canto de la montaña)
                          OP_ESTADO_PVP {objetivo, tipo, s, v}     le puso un estado (aturdido, veneno...) a otro
                          OP_GOLPE_RESULTADO {n, danio}            lo que le quitó de verdad el golpe n que recibió
                          OP_CURA {c}                              se curó c (habilidad, poción, robo de vida...)
@@ -61,8 +61,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                                     lo aplica con sus inmunidades; a los demás: para que lo vean)
     servidor -> uno      OP_GOLPE_ENTRANTE {n, atacante, danio, habilidad, fisico, ignora, ejecuta, pr}  le pegaron: aplica
                                     lo suyo y contesta con OP_GOLPE_RESULTADO
-                         OP_APOYO_ENTRANTE {id, de, m, du, co}  un aliado le tiró esa habilidad de apoyo (m = su mejora
-                                    de rango; du = s de más por Raíces; co = Corriente: mejora de su rango, +10% velocidad 3 s
+                         OP_APOYO_ENTRANTE {id, de, m, du, co, v}  un aliado le tiró esa habilidad de apoyo (m = su mejora
+                                    de rango; v = qué bendición del Canto de la montaña; du = s de más por Raíces; co = Corriente: mejora de su rango, +10% velocidad 3 s
                                     en el rango 1; as en OP_ESTADO = Aura serena: mejora de su rango)
                          OP_CUBRIR_ENTRANTE {de, d}  cubre a de (Cubrir aliado): recibe d de un golpe de monstruo
     servidor -> todos    OP_REVIVIR {objetivo}            un aliado lo levantó del KO (sin volver a la base)
@@ -1446,8 +1446,9 @@ local function limites(mec)
   if mec.invoca then
     golpes = math.floor((mec.duracion or 10) / (mec.invoca.cada or 1)) * (mec.invoca.n or 1)
   end
+  if mec.vuelve then golpes = golpes * 2 end    -- Puerta voladora: pega al ir y al volver
   local objetivos = (mec.forma == "circulo" or mec.forma == "area" or mec.forma == "cono" or mec.forma == "muro"
-                     or mec.perfora) and 8 or 1
+                     or mec.forma == "cruz" or mec.perfora) and 8 or 1
   local dur = (mec.retraso or 0) + (mec.duracion or 0) + 3
   return golpes * objetivos, math.floor(dur * TICKS)
 end
@@ -1463,6 +1464,9 @@ local function alcance_de(mec)
   end
   if mec.contra then
     a = a + 1.5                                -- Iaidō: el contraataque llega hasta 3,5 bloques
+  end
+  if mec.sigue then
+    a = a + 3.5                                -- Cae la cumbre: persigue al que eligió mientras cae
   end
   return a
 end
@@ -1515,7 +1519,7 @@ P.ESTADOS_DANIO = { quemado = true, veneno = true, maldito = true }   -- su dañ
 
 -- % de las pasivas que suben stats (las mismas que Progresion.PASIVAS_STATS del cliente)
 P.PASIVAS_VIDA = { maine_coon__melena_de_leon = 8, mastin_tibetano__muralla_viva = 15, cuerpo_templado = 10,
-                       duro_de_roer = 12 }
+                       duro_de_roer = 12, fe = 6 }
 P.PASIVAS_ATAQUE = { rottweiler__mandibula_de_hierro = 10, brazos_fuertes = 10 }
 P.PASIVAS_DEFENSA = { piel_dura = 10, cuerpo_templado = 10 }
 
@@ -1585,7 +1589,7 @@ function P.cubrir(dispatcher, state, id_yo, yo, datos)
   local d = math.floor(tonumber(datos.d) or 0)
   if not cu or cu.hasta < state.tick or cu.por ~= datos.a or d <= 0 then return end
   local pastor = state.jugadores[cu.por]
-  if not pastor or pastor.ko > 0 or not pastor.x or not yo.x or distancia2(pastor, yo) > (2 * P.CERCA + 1) ^ 2 then
+  if not pastor or pastor.ko > 0 or not pastor.x or not yo.x or distancia2(pastor, yo) > cu.lejos ^ 2 then
     return
   end
   local vm = P.vm_de(yo)
@@ -1686,8 +1690,12 @@ function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, h
   local cu = otro.cubierto
   if cu and cu.hasta >= state.tick and yo and danio > 1 then
     local pastor = state.jugadores[cu.por]
-    if pastor and pastor.ko == 0 and pastor.x and otro.x and distancia2(pastor, otro) <= (2 * P.CERCA + 1) ^ 2 then
+    if pastor and pastor.ko == 0 and pastor.x and otro.x and distancia2(pastor, otro) <= cu.lejos ^ 2 then
       cubre = math.floor(danio * cu.pct / 100)
+      if cu.bolsa then                         -- Cordada: entre todos los que ata, hasta una vida suya entera por vez
+        cubre = math.min(cubre, math.floor(cu.bolsa.queda))
+        cu.bolsa.queda = cu.bolsa.queda - cubre
+      end
       if cubre > 0 then
         danio = danio - cubre
         P.entrante(dispatcher, state, id_atacante, pastor, cubre, { habilidad = habilidad, fisico = habilidad == nil })
@@ -1892,9 +1900,22 @@ function P.tope_habilidad(yo, id, mec)
   else
     local p = math.max(mec.pct or 0, mec.contra or 0, mec.final or 0)
     if mec.ejecuta then p = p * 2 end
-    base = poder_de(pr) * p / 100
+    base = poder_de(pr) * p / 100 * (mec.pvp or 100) / 100     -- pvp: la parte de ese daño que le hace a otro jugador
   end
   return base * mejora_rango(pr, id) * P.mult_tope(pr)
+end
+
+-- Paladín: lo que paga con su vida (Gran cruz al lanzarla, Sacrificio con cada golpe). Nunca lo deja KO.
+function P.paga_vida(yo, pct)
+  yo.vida = math.max(math.min(yo.vida, 1), yo.vida - pct / 100 * P.vm_de(yo))
+end
+
+-- Sacrificio (Paladín): mientras dura, cada golpe normal suma este % de su vida máxima. Devuelve cuánto daño suma como mucho (0 = no lo tiene).
+function P.sacrificio(state, yo)
+  local l = yo.lanzamientos and yo.lanzamientos["mastin_tibetano__sacrificio"]
+  if not l or not l.mec.mejora or l.hasta - 2 * TICKS < state.tick then return 0 end      -- la ventana trae 3 s de margen; aquí basta 1
+  P.paga_vida(yo, l.mec.cuesta_golpe or 0)
+  return (l.mec.mejora.sacrificio or 0) / 100 * mejora_rango(yo.progreso, "mastin_tibetano__sacrificio") * P.vm_de(yo)
 end
 
 -- Lanzamiento: valida y avisa a los demás para que vean el efecto. Lo propio (curas, escudos, mejoras) lo hace el
@@ -1952,6 +1973,12 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   if mec.cura then P.dar_cura(yo, mec.cura / 100 * vm * m * 1.5) end
   if mec.cura_s then P.dar_cura(yo, mec.cura_s / 100 * vm * m * ((mec.duracion or 1) + du) * 1.2) end   -- %/s
   P.curacion_dada(state, id_yo, yo, P.cura_de(mec, vm, m * P.mult_cura(yo), du))
+  if mec.cuesta_vida then P.paga_vida(yo, mec.cuesta_vida) end
+  if mec.canta then                            -- Canto de la montaña: en cada estrofa le puede tocar la bendición que más cura
+    local mas = 0
+    for _, b in ipairs(mec.canta.bendice) do mas = math.max(mas, b.cura or 0) end
+    P.dar_cura(yo, mas / 100 * vm * m * 1.5 * golpes / 8)
+  end
   if (mec.forma == "propio" or mec.forma == "circulo") and mec.mejora and mec.mejora.sin_ko then
     yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
   end
@@ -1990,13 +2017,13 @@ local function golpe_habilidad(dispatcher, state, id_yo, yo, datos)
   if distancia2(yo, otro) > a * a then
     return
   end
-  if (l.mec.forma == "objetivo" or l.mec.forma == "cono") and not delante(yo, otro) then
+  if (l.mec.forma == "objetivo" or l.mec.forma == "cono") and not l.mec.sigue and not delante(yo, otro) then
     return                                     -- nada de daño hacia atrás
   end
   l.golpes = l.golpes - 1
-  -- crítico: ignora parte de su resistencia (stat Suerte)
-  local ignora = datos.cr and P.critico_ignora(yo.progreso) or nil
-  if ignora and ignora <= 0 then ignora = nil end
+  -- crítico: ignora parte de su resistencia (stat Suerte); Cae la cumbre, toda
+  local ignora = math.max(datos.cr and P.critico_ignora(yo.progreso) or 0, (l.mec.ignora or 0) / 100)
+  if ignora <= 0 then ignora = nil end
   P.golpe_pvp(dispatcher, state, id_yo, yo, datos.objetivo, otro, datos.danio, P.tope_habilidad(yo, datos.id, l.mec),
             { habilidad = datos.id, robo = l.mec.robo, ignora = ignora, cr = datos.cr and true or nil })
 end
@@ -2022,7 +2049,7 @@ function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
   else
     yo.segundo_golpe = 0                       -- dos armas: el 2.º golpe entra dentro del mismo enfriamiento
   end
-  local tope = P.ataque_max(yo) * P.mult_tope(yo.progreso)
+  local tope = P.ataque_max(yo) * P.mult_tope(yo.progreso) + P.sacrificio(state, yo)
   if rc == "beagle" then tope = tope * (P.MULT_BEAGLE[ma] or 1) end
   local ejecuta = nil
   -- Pacto de sombra (Ninja): con el otro bajo 10% de vida, el golpe lo ejecuta
@@ -2068,6 +2095,21 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
     return
   end
   local m = mejora_rango(yo.progreso, datos.id)
+  if l.mec.max_aliados or l.mec.canta or l.mec.herido then     -- Cordada: a cuántos amarra; Canto de la montaña: una bendición por aliado y estrofa; Luz del farol: a uno
+    l.apoyos = (l.apoyos or 0) + 1
+    if l.apoyos > (l.mec.herido and 1 or l.mec.max_aliados or 32) then return end
+  end
+  if l.mec.canta and otro.ko == 0 then
+    local v = math.max(0, math.min(math.floor(tonumber(datos.v) or 0), #l.mec.canta.bendice - 1))
+    local b = l.mec.canta.bendice[v + 1]
+    if b.cura then
+      local cura = b.cura / 100 * P.vm_de(otro) * m
+      P.dar_cura(otro, cura * 1.5)
+      P.curacion_dada(state, id_yo, yo, cura)
+    end
+    dispatcher.broadcast_message(P.OP_APOYO_ENTRANTE, nk.json_encode({ id = datos.id, de = id_yo, m = m, v = v }), { otro.presencia })
+    return                                     -- la ventana sigue abierta: faltan las otras estrofas
+  end
   if l.mec.revive and otro.ko > 0 then
     otro.ko = 0
     otro.vida = math.floor(P.vm_de(otro) * l.mec.revive / 100)
@@ -2082,8 +2124,10 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
     if l.mec.mejora and l.mec.mejora.sin_ko then
       otro.sin_ko_hasta = state.tick + (l.mec.duracion or 1) * TICKS
     end
-    if l.mec.cubre then                       -- Cubrir aliado: el Pastor se lleva su parte de cada golpe
-      otro.cubierto = { por = id_yo, hasta = state.tick + (l.mec.duracion or 1) * TICKS, pct = l.mec.cubre }
+    if l.mec.cubre then                       -- Cubrir aliado (Guardián) y Cordada (Paladín): se lleva su parte de cada golpe
+      if l.mec.max_aliados then l.bolsa = l.bolsa or { queda = P.vm_de(yo) } end
+      otro.cubierto = { por = id_yo, hasta = state.tick + (l.mec.duracion or 1) * TICKS, pct = l.mec.cubre, bolsa = l.bolsa,
+                        lejos = math.max(2 * P.CERCA, (l.mec.radio or 0) + P.CERCA) + 1 }
     end
     local co = (l.mec.cura or l.mec.cura_s) and P.tiene_pasiva(yo, "corriente") and P.mejora_pasiva(yo, "corriente")
                or nil

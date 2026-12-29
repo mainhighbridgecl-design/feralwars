@@ -245,7 +245,7 @@ func atender() -> void:
 	var j = juego.jugador
 	if is_instance_valid(_pantalla) or j.ko or Red.en_batalla:
 		return
-	if Razas.Vivo.tonos(j.raza, j.sexo).is_empty():
+	if Razas.Vivo.tonos(j.raza, j.sexo).is_empty() or not Razas.es_vivo(j.raza, j.sexo, j.clase_id):
 		_dice(NO_SABE, "", "Tristeza")
 		return
 	_pantalla = Personalizar.new()

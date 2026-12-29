@@ -1,12 +1,12 @@
 """Corre las pruebas del servidor (pruebas/*.lua) sin tener Lua instalado: usa el que trae lupa (pip install lupa).
     python3 pruebas/lua.py                    todas
     python3 pruebas/lua.py mascotas guardado  esas
-Las que piden los catálogos de juego/datos (guardado, reparto_botin, botin_ragnarok, partida_local, mascotas, stats_raza, golpe_magico, clases) los reciben armados."""
+Las que piden los catálogos de juego/datos (guardado, reparto_botin, botin_ragnarok, partida_local, mascotas, stats_raza, golpe_magico, clases, paladin) los reciben armados."""
 import json, os, sys, tempfile
 from pathlib import Path
 import lupa.lua54 as L
 
-CON_DATOS = ('guardado', 'reparto_botin', 'botin_ragnarok', 'mascotas', 'stats_raza', 'golpe_magico', 'clases')
+CON_DATOS = ('guardado', 'reparto_botin', 'botin_ragnarok', 'mascotas', 'stats_raza', 'golpe_magico', 'clases', 'paladin')
 SOLAS = ('fauna_astra', 'gremios', 'sede', 'banco', 'aventura', 'bendiciones')
 
 

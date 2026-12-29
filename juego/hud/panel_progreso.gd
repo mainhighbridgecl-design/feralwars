@@ -1202,6 +1202,10 @@ const NOMBRE_ESTADO := {"atraido": "atrae", "aturdido": "aturde", "cegado": "cie
 	"pulgas": "pulgas", "quemado": "quema", "veneno": "envenena", "maldito": "maldice", "paralizado": "paraliza"}
 
 
+const Paladin := preload("res://juego3d/habilidades/paladin.gd")
+const SUBE_CON_RANGO := {"tranca": "bloquea el %s%%", "refleja": "devuelve el %s%%", "refugio": "%s%% menos de lejos", "sacrificio": "+%s%% de tu vida por golpe"}
+
+
 ## Lo que hace la habilidad en el rango r con los números que usa el juego. Activas: daño, curas, escudos y lo que
 ## duran sus estados suben ×Progresion.mejora_de_rango (lanzador.gd _mejora); el maná y el enfriamiento no.
 ## Pasivas equipables: Progresion.PASIVAS_RANGO.
@@ -1225,6 +1229,12 @@ static func efecto_en_rango(h: Dictionary, r: int) -> String:
 		partes.append("cura %s%% de vida/s" % Progresion.numero_corto(float(mec["cura_s"]) * m))
 	if mec.has("escudo"):
 		partes.append("escudo de %s%% de vida" % Progresion.numero_corto(float(mec["escudo"]) * m))
+	if mec.has("vuelve"):
+		partes.append("%s%% de vuelta" % Progresion.numero_corto(float(mec["vuelve"]) * m))
+	var suben := Paladin.con_rango(mec.get("mejora", {}), m)         # las del Paladín, que también suben
+	for k in SUBE_CON_RANGO:
+		if suben.has(k):
+			partes.append(SUBE_CON_RANGO[k] % Progresion.numero_corto(float(suben[k])))
 	for k in ["estado", "estado2", "estado_ultimo"]:
 		var est: Dictionary = mec.get(k, {})
 		if est.is_empty() or float(est.get("s", 0)) <= 0.0:

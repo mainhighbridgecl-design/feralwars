@@ -41,9 +41,33 @@ func _probar() -> void:
 		for id: String in lista:
 			_modelos(raza, id)
 			_progreso(raza, id)
+	var esperan: Array = Razas.Vivo.apagadas
+	Razas.Vivo.apagadas = []                              # las que esperan el sí: que ellas y sus compañeras de vóxeles también calcen cuando se prendan
+	for raza: String in esperan:
+		for id: String in Clases.de_raza(raza):
+			_modelos(raza, id)
+	Razas.Vivo.apagadas = esperan
+	_cambian()
 	_quest()
 	if OS.get_environment("GUARDAR") != "":
 		_guardar()
+
+
+## Cambiar de clase ya en el mundo, en los que tienen esqueleto: si esa clase todavía no está hecha en él pasa a sus cuadros de vóxeles, y al volver, vuelve.
+func _cambian() -> void:
+	for raza: String in _razas():
+		if not Razas.Vivo.tiene(raza):
+			continue
+		var j: Node3D = load("res://juego3d/jugador/jugador3d.tscn").instantiate()
+		add_child(j)
+		j.poner_raza(raza)
+		for id: String in Clases.de_raza(raza) + [""]:
+			j.progreso = Progresion.nueva(raza, {"nivel": 40, "clase": id})
+			j.poner_equipo(_con_todo("epico"))
+			_revisa((j.vivo != null) == Razas.es_vivo(raza, "macho", id), "%s cambia a «%s»: con esqueleto %s" % [raza, id, j.vivo != null])
+			_revisa(j._modelos.size() == 5, "%s cambia a «%s»: %d cuadros" % [raza, id, j._modelos.size()])
+		_revisa(j.vivo != null, raza + ": vuelve a su clase y a su modelo")
+		j.free()
 
 
 ## Las cuentas de cada mezcla con su arma prestada, para comparar con el servidor.
@@ -67,7 +91,7 @@ func _guardar() -> void:
 func _modelos(raza: String, id: String) -> void:
 	var of := Clases.oficio(raza, id)
 	for sexo: String in Razas.SEXOS:
-		if Razas.Vivo.tiene(raza, sexo):
+		if Razas.es_vivo(raza, sexo, id):
 			_vivos(raza, id, sexo)
 			continue
 		for rareza: String in ["normal", "superior", "epico", "legendario"]:
@@ -92,7 +116,7 @@ func _modelos(raza: String, id: String) -> void:
 		vestida.free()
 
 
-## El que lleva esqueleto (Maine Coon): cada clase con sus piezas y con un gesto para cada habilidad.
+## El que lleva esqueleto (Maine Coon, y el Mastín tibetano de Paladín): cada clase con sus piezas y con un gesto para cada habilidad.
 func _vivos(raza: String, id: String, sexo: String) -> void:
 	var que := que_es(raza, id, sexo)
 	var suya: Dictionary = Razas.Vivo.CLASES.get(id, {})

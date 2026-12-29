@@ -9,6 +9,7 @@ Cada jugador cambia su gato sin cambiar de raza. Se elige al crearlo y se cambia
 | Rasgo | Qué cambia | Cómo |
 |---|---|---|
 | `pelaje`, `raya`, `ojo` | color del pelo, de las rayas y de los ojos (también uno de cada color) | sombreador |
+| `ojo`, en los perros | la forma: cinco pares de botón, sin color | mallas aparte |
 | `dibujo` | modelo de las rayas | sombreador |
 | `claro` | pecho, guantes y calcetines | sombreador |
 | `nariz` | nariz y almohadillas | sombreador |
@@ -65,11 +66,12 @@ Cada raza trae sus modelos de ojos: los del Maine Coon no le salen a nadie más.
 - **Perros** (28-dic-2026): seis, que eligió wAr. El orden está en `ORDEN`, en `ojos_perro.py`, y es el número que se guarda: Cachorro, Luna, Eclipse, Brillo de sol, Botón clásico y Globo. Gota y Canica de perro las sacó: «no me gustaron».
   - Los dos de botón y Globo (`grande`, el que lleva el Golden) se dibujaron en `golden_retriever_ojos.py` (rama `golden-retriever`) y `ojos_perro.py` los trae pasados a grados del globo de cada raza. Son siempre negros: el color solo cambia los tallados. Chiquito y ovalado siguen guardados allá, fuera de la lista.
   - El que no ha elegido lleva el primero de la lista. El Golden trae los Globo: antes de que entre el primer perro, decidir si parten con esos o con el primero.
-  - **Pendiente, el Mastín tibetano** (rama cuenta-a, commit b70e35c): guarda la forma de los ojos en el número del color (`ojo`), con la lista antigua: grande, clásico, chiquito, ovalado y brillo de sol. Al unirlo hay que pasarlo a `mirada`, con esta lista y este orden, y dejar `ojo` solo para el color. Chocan `personalizar.gd`, `personaje_vivo.gd`, `pruebas/maine_coon.gd` y esta guía. De lo suyo conviene conservar `los_ojos()`, que encuadra la cara de cualquier perro.
+  - **El Mastín tibetano ya los trae** (28-dic-2026). Su lista parte con Globo, que son los que aprobó el usuario al verlo: Globo, Cachorro, Luna, Eclipse, Brillo de sol y Botón clásico. El número que se guarda es el de la lista de cada raza. Los suyos no van cosidos al cuerpo sino en mallas aparte (`ojos_siempre_0` a `_2`): eso es `aparte=True` en su fila de `RAZAS`, y sirve para el próximo perro que los traiga así. `mastin_tibetano_juego.py` corre solo `ojos_al_juego.py` al terminar.
+  - En un perro, la cámara y las fotos de la pestaña salen de dónde tiene los ojos (`Vivo.los_ojos()` y `_encuadrar_ojos()`): no llevan medidas a mano.
   - Lo que los hace de perro: la punta de afuera cae, la pupila es redonda y de fábrica son color miel, que va primero en su lista de colores.
   - Traen su propio párpado. Tiene que seguir por encima de la pupila casi hasta la frente: si se hunde antes, al dormir el ojo asoma por arriba.
   - `ojos_boceto/en_golden.py` se los pone al Golden y `ojos_boceto/lamina_perros.py` hace la lámina. Necesitan la rama `golden-retriever`.
-  - `ojos_al_juego.py` ya sabe pasar los seis (`perro=True`) y dejar en su lugar el de la lista que traiga el cuerpo (`trae='grande'`). Se probaron en Godot sobre el esqueleto del Maine Coon: miran, cierran y cambian con la emoción. Falta la fila del primer perro en `RAZAS`, cuando tenga su `modelo.glb`.
+  - `ojos_al_juego.py` ya sabe pasar los seis (`perro=True`) y dejar en su lugar el de la lista que traiga el cuerpo (`trae='grande'`). Se probaron en Godot sobre el esqueleto del Maine Coon: miran, cierran y cambian con la emoción. Para el Golden falta su fila en `RAZAS`, cuando tenga su `modelo.glb`.
   - Cuánto gira el párpado de los de botón depende del globo de la raza (`cierra()`): las animaciones dan 60 grados para cerrar.
   - Falta avisar en la pantalla que a los de botón no les cambia el color.
 
@@ -93,8 +95,10 @@ Cada raza trae sus modelos de ojos: los del Maine Coon no le salen a nadie más.
 
 1. Escribir su bloque `tonos` en su `datos.json`. Con eso la pantalla se los ofrece sola; sin eso, `Vivo.tonos()` da `{}` y Rulo dice que todavía no la sabe peinar.
 2. Copiar `maine_coon_tonos.py`: las paletas sirven, pero los modelos de rayas dependen de las medidas del cuerpo.
-3. Darles a los mismos números el mismo sentido (0 el de siempre) y conservar el orden de `RASGOS`. Si un rasgo no le corresponde, dejarle una sola opción (sin probar).
-4. Correr `pruebas/personalizar.tscn` y `pruebas/peluqueria.tscn`.
+3. Darles a los mismos números el mismo sentido (0 el de siempre) y conservar el orden de `RASGOS`. Si un rasgo no le corresponde, no ponerlo: su pestaña no sale. El mastín y la hembra del Maine Coon traen solo los de los ojos (`mirada` y `ojo`), y la pantalla funciona igual.
+4. Si la raza no tiene pelo, sumarla a `SIN_PELO` en `personalizar.gd`: las pestañas pasan a llamarse Piel, Tinta y Dibujos, y las muestras son su cara en vez de la cola.
+5. Si a un rasgo le dice de otra manera (el Mau tiene manchas y no rayas), ponerlo en `nombres`, dentro de `tonos` en su `datos.json`: rasgo -> [pestaña, qué es].
+6. Correr `pruebas/personalizar.tscn` y `pruebas/peluqueria.tscn`.
 
 ## Falta
 
