@@ -31,7 +31,7 @@ S_ = lambda t, T, f=0.0: math.sin(TAU*(t/T + f))
 # ------------------------------------------------------------------------------ los reposos
 Q_B, A_B = V(-.610, .888, .330), uni(V(-.030, 1, .035))                                                                 # el bastón plantado a su derecha: el hueso justo en el suelo
 BAS = (1, *Q_B, *A_B, .42, 0, 1)
-PTA = plantada((.890, .470, .080), (.40, .10, .90), (-.05, 1, -.10))                                                     # y el girasol, plantado a su izquierda (solo lo lleva la Guardiana)
+PTA = plantada((.975, .470, .060), (.40, .10, .90), (-.05, 1, -.10))                                                     # y el girasol, plantado a su izquierda (solo lo lleva la Guardiana)
 def EN_BASTON(y=0.0, **k): return puño('I', tuple(Q_B + A_B*y), tuple(A_B), k.get('d', (.30, .05, .95)), 'R', polo=k.get('polo', (.9, -.60, -.45)))
 CINTURA = mano((.392, .905, .030), (-.12, .55, .80), (-.62, -.62, .46), .55, 'T', polo=(1.0, .05, -.70))                 # la mano izquierda en la cadera
 SUELTA_D, SUELTA = mano((.520, .745, .120), (-.30, .20, .93), (.16, -.98, .14), .30, 'T', polo=(1.0, -.2, -.7)), mano((-.520, .745, .120), (.30, .20, .93), (-.16, -.98, .14), .30, 'T', polo=(1.0, -.2, -.7))

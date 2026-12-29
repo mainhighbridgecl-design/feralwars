@@ -7,7 +7,7 @@ from golden_retriever_hembra import *
 from golden_retriever_hembra_copias import GV
 viste, en_ranura = GV.viste, VI.en_ranura
 AMA = c_('#f7e2ff', '#d79bff', '#a55cf2', '#6526b8'); O0, O1, O2 = c_('#fff6c8', '#ffd45e', '#e59a2c')
-EFECTOS = tuple(q for q in GV.EFECTOS if q not in ('OvilloG', 'Hebra')) + ('HuesoG', 'HoyoG', 'MontonG', 'BrotG', 'FlorG', 'Florcita', 'PetF', 'PetM', 'HojaF', 'HuellaL', 'AbejaG', 'RegaderaG', 'Rocio', 'MapaG', 'CharcoG', 'Tierra', 'Onda', 'TroncoG', 'MargaG')
+EFECTOS = tuple(q for q in GV.EFECTOS if q not in ('OvilloG', 'Hebra')) + ('HuesoG', 'HoyoG', 'MontonG', 'BrotG', 'FlorG', 'Florcita', 'PetF', 'PetM', 'HojaF', 'HuellaL', 'AbejaG', 'RegaderaG', 'Rocio', 'MapaG', 'CharcoG', 'PanoG', 'Tierra', 'Onda', 'TroncoG', 'MargaG')
 
 def cristal(m, p, d, L, r, az, tono=0):
     """Prisma de seis caras con punta: cada cara con su tono, para que se lea como cristal."""
@@ -93,6 +93,7 @@ def efectos(m):
     for i in range(10): e(f'Rocio{i}'); m.loft([ovalo(V(0, y, 0), X, Z, r, r, n=6, p=2, fase=.5) for y, r in ((-.026, .003), (-.014, .012), (.006, .011), (.036, .001))], W, 'Agua', jit=0, jit_p=0)
     e('MapaG'); f = superficie(lambda x, y: V(x, y, .020*math.sin(x*9) + .010*math.sin(y*14)), lambda x, y: V(x, y, -1)); pano(m, f, np.linspace(-.21, .21, 9), np.linspace(-.150, .150, 7), .007, lambda u, v, c, n: c_('#d3b78a')[0] if min(u, v, 1 - u, 1 - v) < .07 else c_('#f6e6c6')[0], 'Tela', jit=.03)
     for z in (1, -1): g_ = lambda x, y, z=z: (lambda q: (q[0] + V(0, 0, z*.008), V(0, 0, z)))(f(x, y)); [ribete(m, g_, [(x - .024, y - .024), (x + .024, y + .024)], .0058, RO.ROJO, 'Tinta', n=4, alza=.001) or ribete(m, g_, [(x + .024, y - .024), (x - .024, y + .024)], .0058, RO.ROJO, 'Tinta', n=4, alza=.001) for x, y in ((-.120, .070), (.110, -.060), (.020, .080))]; [m.gema(g_(x, y)[0], V(0, 0, z), .0060, .002, T2, 'Tinta', n=5, jit=0) for x, y in ((-.085, .045), (-.050, .020), (-.015, -.002), (.020, -.020), (.060, -.036))]
+    e('PanoG'); f = superficie(lambda x, y: V(x*(1 - .55*y)*.5, -y*.30, .045*math.sin(x*5 + 1)*y + .030*math.sin(y*7)), lambda x, y: V(x*.5, -y*.30, -1)); pano(m, f, np.linspace(-.34, .34, 9), np.linspace(0, 1, 7), .006, lambda u, v, c, n: c_('#ffffff')[0] if .06 < u < .92 else r1, 'Tela', jit=.02)      # el pañuelo de la cueca
     e('CharcoG'); m.loft([np.array([V(math.cos(t)*r*(1 + .10*math.sin(3*t)), h, math.sin(t)*r*.80*(1 + .08*math.cos(2*t))) for t in np.linspace(0, 2*math.pi, 25)[:-1]]) for r, h in ((.44, .000), (.42, .008), (.20, .009), (.01, .009))], lambda u, k, c, n: mz(c_('#3f86b8')[0], c_('#a8dcf6')[0], .35 + .4*(k % 5 == 0)), 'Tela', (False, True), jit=.04)
     e('TroncoG'); m.loft([ovalo(V(0, y, 0), X, Z, r, r, n=10, p=2.2, fase=.5) for y, r in ((-.02, .190), (.05, .165), (.250, .150), (.290, .156))], lambda u, k, c, n: mz(T3, T1, RO.sube(n) if k % 2 else .3), 'Cuero', (False, False), jit=.06); m.loft([ovalo(V(0, .290, 0), X, Z, r, r, n=10, p=2.2, fase=.5) for r in (.156, .110, .060, .004)], lambda u, k, c, n: c_('#e8c890', '#c79560')[int(u*3.2) % 2], 'Cuero', (False, True), jit=.03)
     for i in range(12): e(f'Tierra{i}'); az = random.Random(40 + i); s = az.uniform(.026, .058); m.gema(V(0, 0, 0), uni(V(az.uniform(-1, 1), 1, az.uniform(-1, 1))), s, s*.7, mz(T3, T0, .3 + .5*az.random()), 'Pelo', n=6, h2=s*.6)
