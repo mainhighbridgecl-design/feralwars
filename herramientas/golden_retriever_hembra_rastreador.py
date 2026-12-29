@@ -208,7 +208,7 @@ def _mapa():
 def fx_mapa(t, W, pos):
     k = suave((t - .55)/.12)*(1 - suave((t - 4.98)/.10)); d = {}
     if k > .01: D, I = palma_c(W, pos, 'D'), palma_c(W, pos, 'I'); c = (D + I)/2; X = uni(D - I); gi = math.pi*(1 - suave((t - 1.86)/.22)); N_ = uni(cruz(X, Y1)); N_ = uni(N_ + Y1*.35); d['MapaG'] = (c + V(0, .02, .015), np.stack([X, uni(cruz(N_, X)), N_], 1) @ rz(gi), 1.05*k)
-    u = (t - 4.40)/.75; d.update({'Admira': (en_cab(W, pos, .02, .52, .05), rz(.15*math.sin(20*u)*(1 - u)), 1.2*nace(u, .12, .25))} if 0 < u < 1 else {}); return junta(d, florece(t, 4.62, V(.04, .0, .22), 4, .20, 1.3, cada=.10, e=1.9))
+    u = (t - 4.40)/.75; d.update({'Admira': (en_cab(W, pos, .02, .86, .05), rz(.15*math.sin(20*u)*(1 - u)), 1.2*nace(u, .12, .25))} if 0 < u < 1 else {}); return junta(d, florece(t, 4.62, V(.04, .0, .22), 4, .20, 1.3, cada=.10, e=1.9))
 
 def clips():
     RR, PP, II = ('r', 'r'), ('p', 'p'), ('I', 'I'); A, B = 'DIDIDI', 'DIDID'

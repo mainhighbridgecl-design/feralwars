@@ -122,7 +122,7 @@ def flores_grandes(m):
     for i in range(8): t = 2*math.pi*i/8 + .2; hoja(m, V(0, 0, 0), uni(V(math.cos(t), .20, math.sin(t))), Y, 1.55, .42, V3, (V1, V2)[i % 2], dobla=-.10)
     for capa, (k, r, ab, w, a_, b_) in enumerate(((10, 1.40, .24, .50, R4, R2), (10, 1.22, .50, .46, R3, R1), (8, .95, .90, .40, R2, R0), (6, .62, 1.7, .34, R1, B0))): [petalo(m, c + V(math.cos(t), 0, math.sin(t))*.14 + Y*.05*capa, uni(V(math.cos(t), ab, math.sin(t))), Y if ab < 1 else uni(V(-math.cos(t)*.6, 1, -math.sin(t)*.6)), r, w, a_, b_, dobla=-.18) for t in (2*math.pi*(i + .5*(capa % 2))/k for i in range(k))]
     m.gema(c + Y*.20, Y, .28, .30, S1, 'Pelo', n=11); [m.gema(c + Y*.44 + V(math.cos(t), 0, math.sin(t))*.17, Y, .040, .16, W, 'Polen', n=6) for t in np.linspace(0, 2*math.pi, 10)[:-1]]
-    pieza(m, 'Huesote'); a = 1.55; r = .30                                                                               # parado, con el centro a 1,55 del suelo: cae y se clava
+    pieza(m, 'Huesote'); a = 1.55; r = .30                                                                               # parado, con el centro a 1,55 del suelo; la receta lo acuesta
     m.loft([ovalo(V(.02*math.sin(y*4), y, 0), X, Z, r*k, r*k*.90, n=13, p=2.3, fase=.5) for y, k in ((a - 1.10, 1.30), (a - .86, 1.02), (a - .45, .86), (a, .80), (a + .45, .86), (a + .86, 1.02), (a + 1.10, 1.30))], lino, 'Piel', jit=.05)
     for sy in (1, -1): [bola(m, V(sg*.30, a + sy*1.26, 0), (.36, .37, .33), lino, 'Piel', n=12, jit=.05) for sg in (1, -1)]
     for P in ([V(.10, a + .55, .235), V(.16, a + .36, .220), V(.08, a + .24, .232), V(.13, a + .10, .218)], [V(-.12, a - .30, .225), V(-.05, a - .42, .238), V(-.10, a - .58, .240)], [V(.05, a + .40, -.235), V(-.05, a + .20, -.225), V(.02, a, -.222)]): m.tubo(P, [.006, .016, .013, .004][:len(P)], K2*.62, 'Piel', n=4)      # las grietas
@@ -269,8 +269,11 @@ def aliviar(m):
         for k, q in enumerate(c8): llave.setdefault(tuple(int(z) for z in q), de[k])
         p, no, co, jo, ind = m._aligerar(P, N, c8, np.zeros(len(P), int), I, tope, {0: 1.0}, 40, False, ()); K_ = np.array(list(llave)); V_ = list(llave.values()); m.piezas[n]['caras'] = []; m.act = n
         for t in ind: c, mt = V_[int((np.abs(K_ - co[t[0]].astype(int))*(1, 1, 1, 9)).sum(1).argmin())]; m.cara(p[t], no[t[0]], c, mt)
+def sin_luz(m):
+    """El pétalo, el rocío y las alas no brillan solos en el juego: por luces, quedaban casi negros (igual que en golden_retriever_hembra_juego.py)."""
+    for n, k in (('Petalo', 1.12), ('Rocio', 1.3), ('Ala', 1.3)): q = m.mats[n]; q['emis'] = None; q['base'] = tuple(min(1, x*k) for x in q['base'])
 def construir(alivia=True):
-    RO.pal(); m = Modelo('GoldenHembraEfectos', 5); VI.materiales_vivos(m); suelto(m); cayado(m); abeja(m); salmon(m); agua(m); flores_grandes(m); enredadera(m); cactos(m); perritos(m); cachorra(m); RO.pal(clase='guardian'); guardiana(m); RO.pal(clase='rastreador'); rastreadora(m)
+    RO.pal(); m = Modelo('GoldenHembraEfectos', 5); VI.materiales_vivos(m); sin_luz(m); suelto(m); cayado(m); abeja(m); salmon(m); agua(m); flores_grandes(m); enredadera(m); cactos(m); perritos(m); cachorra(m); RO.pal(clase='guardian'); guardiana(m); RO.pal(clase='rastreador'); rastreadora(m)
     if alivia: aliviar(m)
     return m
 if __name__ == '__main__':

@@ -813,7 +813,7 @@ func _vestir() -> void:
 				usa[adorno] = -1
 		else:
 			usa["sin_" + s] = -1
-	var traje := int(suya.get("traje", 0)) + (2 if clase != "" and raza.ends_with("_hembra") else 0)
+	var traje := int(suya.get("traje", 0)) + (2 if clase != "" and _suya.is_empty() and raza.ends_with("_hembra") else 0)
 	_sumar_de_clase()
 	var suyas := _de_forma(_elegidos(cara.get("tonos", [])))
 	if cara.get("probando", false):

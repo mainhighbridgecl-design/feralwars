@@ -1,6 +1,6 @@
 # Golden Retriever hembra, corazón de primavera
 
-La sanadora de los perros. Estado al 28-dic-2026: **solo el diseño**, en la rama `golden-retriever-hembra`, esperando que wAr lo apruebe («Diseña a la hembra»). No está en el juego: sigue de vóxeles. No hay modelo con huesos, animaciones, habilidades ni prueba en Godot.
+La sanadora de los perros. Estado al 29-dic-2026: **completa y apagada**, en la rama `golden-retriever-hembra` (sale de `main` 8b0e628). wAr aprobó el diseño sin cambios («Hazla completa»). Tiene sus tres clases, 126 animaciones, las 45 habilidades, sus golpes de lejos y 78 sonidos propios. Probada en Godot 4.7.2; falta celular, dos personas, en línea y que alguien oiga los sonidos. Prenderla y ponerla en `main` espera el sí de wAr.
 
 ## Quién es
 
@@ -28,7 +28,15 @@ Lo que la hace ella: tierra en la mejilla y en las cuatro patas (no es su color,
 
 Del diseño de vóxeles quedan el rosado, el pelo crema y el bastón con piedra verde y colgantes rojos. **Rarezas:** las mismas reglas que él. Cambian también los copihues (en la legendaria son blancos, el más raro) y los pétalos del girasol.
 
-Sin dibujar: el rifle y las dos pistolas del Rastreador, y los adornos que solo trae la rareza.
+**Las tres armas del Rastreador** son de jardín: la escopeta termina en regadera; el rifle es un rociador antiguo de bronce con un caleidoscopio de mira y la boca de copihue; las dos pistolas llevan de tambor una cápsula de amapola con semillas y en la mira vive una chinita. Dispara semillas con agua: salta el sobre vacío, y donde yerra sale una flor. **Adornos que solo trae la rareza** (`_adornos.py`): flores de amatista en la épica y alas de pétalos en la legendaria.
+
+## Sus habilidades
+
+Las reglas y las medidas son las de siempre (`habilidades.json`); cambia lo que se ve. La idea madre: **entierra algo, se le olvida, y sale una flor**.
+
+- **Chamán:** el tótem es un copihue de campana; la curación al amigo, pétalos soplados; el río lo sube un salmón; la lluvia sale de una regadera que cargan dos abejorros; las espinas son quiscos con la flor de sombrero; lo que muerde son «perritos» (la flor); la furia es el hueso más grande que enterró.
+- **Guardián:** todo es huerta. El escudo es el girasol, las esposas una cadena de margaritas, la bandera un palo de mayo, y al que se porta mal lo planta en un macetero («¡Sentado!»).
+- **Rastreador:** se equivoca de sobre (eran ajíes), pesca con la red, sopla un diente de león en la cara y manda al abejorro a ver.
 
 ## Lo que costó
 
@@ -38,10 +46,26 @@ Sin dibujar: el rifle y las dos pistolas del Rastreador, y los adornos que solo 
 - Triste y enojada se confunden con el párpado caído: para la pena, la punta de adentro de la ceja sube (`gesto=dict(pena=1)`).
 - Tinta sobre un paño: en un material aparte (`Tinta`) que no entra al horneado; si no, cada cruz deja un cuadro oscuro.
 
-## Cuando se haga completa
+## Archivos, en el orden en que se corren
 
-- La falda de pétalos, la hoja de nalca, el mapa y la cola necesitan huesos propios. La cola va siempre a su izquierda: revisar que no se meta en la nalca, en la reja ni en el mapa al correr.
-- El abejorro es una pieza con vida propia: tiene que volar y volver, no ir pegado.
-- El borde de los pétalos de afuera pasa cerca del cayado: mirar el golpe básico.
+`golden_retriever_hembra_vivo.py` (cuerpo) + `_ropa.py` + `_adornos.py` → `_huesos.py` → `_clips.py`, `_pelea.py`, `_gestos.py`, `_guardian.py`, `_rastreador.py` → `_despeja.py` (busca choques y guarda cuánto correr cada cosa en su .json) → `_juego.py --horno=/tmp/gh.pkl` (modelo.glb, guardian.glb, rastreador.glb, datos.json y ojos.glb) → `_efectos.py` (efectos.glb) → `godot --headless --import` → `_retrato.py`. Aparte, `_sonidos.py` (gh_*.ogg). `_copias.py` trae los ayudantes de él sin tocarle nada.
 
-Todo se dibuja sin Godot, desde `herramientas/golden_retriever_hembra_boceto/` (ver su LEEME). Usa los ayudantes de él a través de `copia()`: nada de esto cambia sus archivos.
+El horno guarda las animaciones ya calculadas: borrarlo cuando cambia un movimiento. Con el horno al día, exportar toma dos minutos; sin él, unos doce.
+
+En el juego: su fila en `PROPIO`, `CON_HEMBRA` y `portes` de `personaje_vivo.gd`, `recetas_golden_hembra.gd` (Chamán) y `recetas_golden_hembra_clases.gd` (Guardián, Rastreador, su golpe de lejos, los estados que pone y su carga). Prueba: `pruebas/golden_retriever_hembra.tscn` con `CLASE=` y `MODO=`. Videos y láminas: `herramientas/golden_retriever_hembra_pelicula/` (ver su LEEME).
+
+**Para prenderla:** sacar `"perro_golden_retriever_hembra"` de `static var apagadas`, en `juego3d/jugador/personaje_vivo.gd`. **Para apagarla**, ponerlo de nuevo.
+
+## Lo aprendido al meterla al juego
+
+- **Lo que brilla no se pinta.** Un material que emite (alfa bajo .55) toma el color de su luz: los pétalos del copihue salían casi negros y el girasol, azul. En el juego van opacos (`color_final` en `_juego.py`, `sin_luz` en `_efectos.py`).
+- **Un tono que mezcla dos familias no cambia con la rareza.** Las sombras del vestido (rosado con copihue) quedaban rojas adentro de una falda morada. `roles()` las cuenta como rosado. Para encontrarlos: listar los colores que no caen en ninguna familia y cuánta superficie cubren.
+- **Pies descalzos:** al bajar triángulos, `zapatos` sin zapatos es la pata entera con sus uñas. Con la cuenta de una bota queda hecha tiras: 4200, 1500 y 300.
+- **Una pieza sin peso en la malla de lejos** (las uñas) deja la ranura vacía y el armado se cae: darle algo.
+- **El tinte del traje** (`traje` en `personaje_vivo.gd`) era para la hembra que se viste con la ropa de otra; la que trae sus clases no lo lleva.
+- **Un hueso de pie, quieto y gigante se lee como otra cosa.** Cae dando vueltas y queda acostado sobre la flor. Mirar la silueta de cada efecto como si uno no supiera qué es.
+- **Una flor chica agrandada son cinco cartones.** Para una grande, partir de la grande y achicarla.
+- **«!» y otros signos sobre la cabeza:** la altura depende del casco. Con el sombrero de lluvia iba adentro del ala.
+- **La mano que suelta el bastón** lleva `dosm=0`; si no, el corrector de choques la vuelve a pegar.
+
+El boceto se dibuja sin Godot, desde `herramientas/golden_retriever_hembra_boceto/` (ver su LEEME). Usa los ayudantes de él a través de `copia()`: nada de esto cambia sus archivos.

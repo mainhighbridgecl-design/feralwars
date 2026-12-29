@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <sys/time.h>
+
 static volatile int64_t *reloj; static int probado; static int64_t base_ns, ult, ult_real;
 static int (*real_)(clockid_t, struct timespec*);
 static int64_t ns_real(clockid_t c){ struct timespec t; real_(c,&t); return (int64_t)t.tv_sec*1000000000LL+t.tv_nsec; }
@@ -23,3 +25,7 @@ int clock_gettime(clockid_t c, struct timespec *t){
       int64_t n=base_ns+v*1000+extra; t->tv_sec=n/1000000000LL; t->tv_nsec=n%1000000000LL; } }
   return r;
 }
+
+// La hora de verdad (de ahí sale la estación del año), corrida DESFASE segundos.
+static int (*gtod_)(struct timeval*, void*);
+int gettimeofday(struct timeval *restrict t, void *restrict z){ if(!gtod_) gtod_=dlsym(RTLD_NEXT,"gettimeofday"); int r=gtod_(t,z); const char*p=getenv("DESFASE"); if(p&&t) t->tv_sec+=atol(p); return r; }

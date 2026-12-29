@@ -363,14 +363,14 @@ static func _posa(e: Node, o: Node3D) -> void:
 	var p: Vector3 = Leon._pecho_de(o)
 	var al: float = p.y - o.global_position.y
 	var a := RG.anima(o, p, 0.95)
-	var fl := pieza("Florcita0")
+	var fl := pieza("Florona")                              # la grande, en chico: agrandada, una florcita quedaba en cinco cartones
 	a.add_child(fl)
 	a.paso = func(n: Node3D, f: float, _dt: float) -> void:
 		var t := f * 0.95
 		n.global_position = o.global_position + Vector3.UP * (al + 0.30 * f)
 		RG._de_cara(fl)
 		fl.position = fl.global_basis.z * 0.50
-		fl.basis = fl.basis.orthonormalized() * Basis(Vector3.BACK, 1.6 * (1.0 - pow(1.0 - minf(1.0, t / 0.35), 3.0))) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * maxf(0.001, (0.92 + 0.30 * exp(-t * 7.0) * cos(t * 22.0)) * minf(1.0, t * 10.0) * (1.0 - smoothstep(0.60, 0.95, t))))
+		fl.basis = fl.basis.orthonormalized() * Basis(Vector3.BACK, 1.6 * (1.0 - pow(1.0 - minf(1.0, t / 0.35), 3.0))) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.27 * maxf(0.001, (0.92 + 0.30 * exp(-t * 7.0) * cos(t * 22.0)) * minf(1.0, t * 10.0) * (1.0 - smoothstep(0.60, 0.95, t))))
 	Luz.destello(e, p, 1.9, 0.45, Color(1.0, 0.76, 0.62, 0.85), "suave")
 	Luz.onda(e, o.global_position + Vector3.UP * 0.07, 0.3, 1.7, 0.55, ROSA)
 	polen(o, o.global_position + Vector3.UP * 0.2, 0.6, 18, 0.5)
@@ -619,7 +619,7 @@ func lluvia_sanadora(ctx: Dictionary) -> void:
 		re.rotation.x = inc + 0.05 * sin(t * 4.0)
 		for k in 2:
 			var b: Node3D = B[k]
-			b.position = re.basis * Vector3(0.0, 0.62, 0.0) + Vector3((1.0 - 2.0 * k) * 0.20, 0.10 + 0.03 * sin(t * 9.0 + k * 2.0), 0.04 * cos(t * 7.0 + k))
+			b.position = re.basis * Vector3(0.0, 0.62, (1.0 - 2.0 * k) * 0.36) + Vector3((1.0 - 2.0 * k) * 0.11, 0.10 + 0.05 * sin(t * 9.0 + k * 2.6), 0.04 * cos(t * 7.0 + k))      # uno adelante y otro atrás: lado a lado, de costado parecía uno
 			b.rotation = Vector3(-0.12, (1.0 - 2.0 * k) * 0.35, 0.10 * sin(t * 6.0 + k))
 			_aletea(b, t + k * 0.03)
 		flor[0] = gi.position + gi.basis * (re.basis * Vector3(0.0, 0.34, 1.07))
@@ -913,7 +913,8 @@ func espinas_del_bosque(ctx: Dictionary) -> void:
 	Luz.onda(e, p + Vector3.UP * 0.06, 0.2, r + 0.25, 0.40, HOJA)
 
 
-## Se acordó de dónde estaba el más grande de todos: cae del cielo, se clava, y en el mismo golpe revienta la flor.
+## Se acordó de dónde estaba el más grande de todos: cae del cielo dando vueltas, se acuesta de un golpe, y debajo revienta la flor, que lo levanta. Cae acostado y no
+## parado: así se ve que es un hueso desde donde se lo mire.
 func furia_del_roble(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
@@ -926,21 +927,26 @@ func furia_del_roble(ctx: Dictionary) -> void:
 	var gi := Node3D.new()
 	a.add_child(gi)
 	gi.rotation.y = atan2(d.x, d.z)
+	var medio := Node3D.new()                                  # el centro del hueso: ahí da las vueltas
+	gi.add_child(medio)
 	var hu := pieza("Huesote")
-	gi.add_child(hu)
+	medio.add_child(hu)
+	hu.position.y = -1.55
 	var fl := pieza("Florona")
 	gi.add_child(fl)
 	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
 		var t := f * dur
-		var u := clampf((t - ti + 0.24) / 0.24, 0.0, 1.0)
-		var s := t - ti
-		var se_va := smoothstep(1.10, 1.50, s)
-		hu.visible = t > ti - 0.24
-		hu.position = Vector3(0, 7.5 * (1.0 - u * u) - 0.62 - 1.6 * se_va * se_va, 0)
-		hu.rotation = Vector3(-0.9 * (1.0 - u) + 0.13 * u + 0.10 * exp(-maxf(0.0, s) * 5.0) * sin(maxf(0.0, s) * 30.0), 2.5 * (1.0 - u), 0.5 * (1.0 - u) + 0.09 * u)
-		var ap := 0.12 * exp(-maxf(0.0, s) * 9.0) if s > 0.0 else 0.0
-		hu.scale = Vector3(1.0 + ap, 1.0 - ap, 1.0 + ap) * 1.08 * maxf(0.001, 1.0 - se_va)
-		var k: float = RG._brota(s - 0.05, 1.42, 0.34, 0.36)
+		var u := clampf((t - ti + 0.30) / 0.30, 0.0, 1.0)
+		var s := maxf(0.0, t - ti)
+		var se_va := smoothstep(1.12, 1.52, s)
+		var bote := 0.42 * exp(-s * 3.2) * absf(sin(s * 9.0))
+		medio.visible = t > ti - 0.30
+		medio.position = Vector3(0, 7.5 * (1.0 - u * u) + 0.42 + 0.60 * smoothstep(0.02, 0.30, s) + bote, 0)
+		medio.rotation = Vector3(0.0, -0.80 + 0.25 * smoothstep(0.0, 1.5, s),      # atravesado: se ve entero desde atrás de ella y desde el costado
+				0.0) + Vector3(0.0, 0.0, PI * 0.5 - 5.2 * (1.0 - u) + 0.15 * smoothstep(0.0, 0.3, s) + 0.16 * exp(-s * 4.0) * sin(s * 18.0))
+		var ap := 0.14 * exp(-s * 9.0) if s > 0.0 else 0.0
+		medio.scale = Vector3(1.0 + ap, 1.0 - ap, 1.0 + ap) * 1.02 * maxf(0.001, 1.0 - se_va)
+		var k: float = RG._brota(t - ti - 0.02, 1.45, 0.34, 0.36)
 		fl.scale = Vector3(k, lerpf(2.2, 1.0, smoothstep(0.0, 0.34, s)) * k, k) * 1.32      # nace cerrada y parada, y se abre
 		fl.rotation.y = 0.9 * (1.0 - smoothstep(0.0, 0.5, s))
 	Luz.marca(e, c + Vector3.UP * 0.05, 1.2, ti, Color(0.12, 0.07, 0.04, 0.75), "suave")

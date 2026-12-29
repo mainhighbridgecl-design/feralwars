@@ -7,7 +7,7 @@ func _init() -> void:
 	super()
 	sexo = "hembra"
 	se_llama = "Golden Retriever hembra"
-	marco_ = [Vector2i(1272, 1532), 2.62, Vector3(0.0, 1.08, 0.0), 0.0]
+	marco_ = [Vector2i(1272, 1532), 2.62, Vector3(0.0, 1.08, 0.0), -0.30 if clase_ == "guardian" else -0.42]      # casi de frente, para que se vea la cola; más girada, el bastón y la cola la achicaban
 	emociones = ["Saludo", "Risa", "Orgullo", "Victoria", "Baile", "Carino", "Tristeza", "Enojo", "Entierra", {"guardian": "Girasol", "rastreador": "Mapa"}.get(clase_, "Charco"), "Abejorro", "Deshoja"]
 
 
