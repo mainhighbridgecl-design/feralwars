@@ -8,7 +8,7 @@ Lo de aquí es lo que hace a esta raza:
 """
 import math, random
 import numpy as np
-import mau_cuerpo as B, mau_pelo as MP
+import mau_cuerpo as B, mau_pelo as MP, negro_dientes as DI
 G, E2, C = B.G, B.E2, B.C
 G.NOMBRE = 'Gato_negro'
 from prismas import *
@@ -127,7 +127,7 @@ def manos_y_patas(m):
                 if id(q) in S['garras']: q[2] = mz(rgb('#cfd3e6'), rgb('#ffffff'), min(1, max(0, .5 + .5*n_[1]))); q[3] = 'Pelaje'; continue
                 if id(q) in S['almoh']: q[2] = mz(rgb('#4a2f45'), rgb('#8a5a72'), min(1, max(0, .5 + .4*n_[2]))); q[3] = 'Pelaje'; continue
                 q[2] = np.clip(mz(mz(K3, K2, .35), K1, min(1, max(0, .42 + .36*n_[1] + .12*n_[2]))), 0, 1); q[3] = 'Pelaje'
-def cuerpo(m, h=.0135, hc=.0095, fino=1.0): R = B.cuerpo(m, h, hc, fino); return R
+def cuerpo(m, h=.0135, hc=.0095, fino=1.0): R = B.cuerpo(m, h, hc, fino); DI.acomoda(m, 1/.78); return R      # los dientes, adentro de la boca
 _mechones = MP.mechones
 def mechones(m, F, E): _mechones(m, F, E); cresta(m, F, E)
 MP.mechones = mechones

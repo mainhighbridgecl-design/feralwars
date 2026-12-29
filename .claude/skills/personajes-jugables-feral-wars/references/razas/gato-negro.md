@@ -67,6 +67,7 @@ Van encima de los `mau_*.py` y los `esfinge*.py`: hacen falta en la misma carpet
 - **Humo:** con la luz del juego las bolas volvieron a parecer piedras. `humo_suave.gdshader` les da a todas casi la misma luz. Aclararles el borde las convertía en burbujas de jabón.
 - Las sombras de Mil sombras las mueve `Lanzador._invocar`, que las junta: el dibujo las abre medio bloque alrededor del otro.
 - Prueba: `pruebas/gato_negro.tscn` y `gato_negro_hembra.tscn`. `DISPAROS=/carpeta CUALES="invisible"` saca fotos. El juego cuenta las mejoras con el reloj de verdad y las pruebas corren más rápido: hay que apagar la invisibilidad a mano.
+- **Dientes:** Rober los vio fuera de la boca. Los del Esfinge, en este hocico, quedaban delante del labio. `negro_dientes.py` los pone detrás, y los colmillos salen solo cuando abre la boca o gruñe, no más largos que lo que se abre. Vale para cualquier clase nueva: el cuerpo ya los trae, y a los gestos ya escritos (`monje.glb`) se les pasa esa herramienta. Mirar siempre la boca cerrada de cerca, de frente y de lado. La boca «Colmillos» del creador los sigue mostrando, porque es a elección.
 
 ## Falta
 
