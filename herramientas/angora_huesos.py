@@ -25,7 +25,7 @@ from bipedo import *
 from pano import Pano, elipsoide, capsula
 from esfinge_huesos import _dirs, _curva_n, _tope, Cuerpo as _Cuerpo
 from esfinge_vivo import Aro
-import angora as A, angora_vivo as G
+import angora as A, angora_ojos as OJ, angora_vivo as G
 from angora_porte import cintura
 Z_ = V(0, 0, 1); X_ = V(1, 0, 0)
 GRUESO = 1.33                                                   # cuánto más grueso quedó el cuerpo con su porte (angora_porte.py)
@@ -81,8 +81,8 @@ def extras(R):
         bo = v('boca'); ab = min(1, max(0, bo/9)); C = W['Cabeza']; poner('Mandibula', giro(x=bo - 4.5*(1 - min(1, max(0, bo/14))))); se = v('sereno')
         for i, (l, sg) in enumerate((('D', 1), ('I', -1))):
             s, g = v('sonrie', i), v('grune', i); poner('Hocico' + l, giro(-7*g - 2*max(0, s), 0, sg*(6*g + 4*max(0, s))), (sg*.009*max(0, s), .025*g + .011*max(0, s) - .005*max(0, -s), .004*g)); poner('Comisura' + l, eje_giro(R.EJE_COM[l], math.radians(sg*(14*s if s > 0 else 52*s))), e=1 + .24*max(0, s) - .14*max(0, -s))
-            poner('Colmillo' + l, e=(1, max(.002, min(1, max(ab*1.3 - .25, g*1.2))), 1)); c, n, la, up, _ = e.ojos[l]; fe = max(v('feliz'), se); b = v('parpB', i)*(1 - fe); poner('ParpadoB' + l, eje_giro(la, math.radians(-26*b))); poner('PupilaG' + l, e=max(.002, v('pupila'))); poner('Rubor' + l, e=max(.002, v('rubor')))
-            if se > .01: poner('Parpado' + l, eje_giro(n, math.radians(-3*sg)) @ eje_giro(la, math.radians(e.par*mz(v('parpado' + l), 1.0, se))))
+            poner('Colmillo' + l, e=(1, max(.002, min(1, max(ab*1.3 - .25, g*1.2))), 1)); c, n, la, up, _ = e.ojos[l]; fe = max(v('feliz'), se); b = v('parpB', i)*(1 - fe); poner('ParpadoB' + l, eje_giro(la, math.radians(-26*b)), e=OJ.saca_abajo(b)); poner('PupilaG' + l, e=max(.002, v('pupila'))); poner('Rubor' + l, e=max(.002, v('rubor')))
+            pa = mz(v('parpado' + l), 1.0, se); poner('Parpado' + l, eje_giro(n, math.radians(sg*mz(v('ceno' + l), -3, se))) @ eje_giro(la, math.radians(e.par*pa)), e=v('ojo')*OJ.saca_parpado(pa))          # abierto, se guarda debajo de la frente
             poner('Sereno' + l, e=max(.002, se)); x = p['bigote' + l]; poner('Bigotes' + l, giro(x[0], -sg*x[1], sg*(x[2] + 5*g + 4*max(0, s))))
         g = max(v('grune'), v('grune', 1)); poner('Dientes', e=max(.002, min(1, max(ab*1.6 - .3, g*1.5 - .4)))); poner('DientesB', e=max(.002, min(1, max(ab*1.6 - .3, g - .3)))); poner('Arrugas', e=max(.002, min(1, g*1.6 - .25))); poner('BocaO', e=max(.002, v('bocao')))
         sa, ba = p['lengua']; poner('Lengua0', giro(-2 + 8*ba), (0, -.008*ba, .115*sa)); poner('Lengua1', giro(46*ba), (0, 0, .030*sa))
@@ -261,6 +261,7 @@ class Cuerpo(_Cuerpo):
         for l in 'DI': q = p['mano' + l]; w = q[10:13]; d[l] = ancho(q[:3])*float((w[0] + w[2])/max(1e-6, w.sum()))
         d['D'] = mz(d['D'], d['I'], suave(min(1.0, max(0.0, float(p['dosm'][0]))))); p['manoD'][:3] += d['D']; p['manoI'][:3] += d['I']
         if p['espL'][0] > .001 and float(p['mundo'][0]) < .5: p['espL'][1:4] += ancho(p['espL'][1:4])
+        for l in 'DI': q = float(np.ravel(p['parpado' + l])[0]); p['parpado' + l] = np.array([q - .16*(1 - q)]); p['ceno' + l] = np.array([(float(np.ravel(p['ceno' + l])[0]) + 13)*.8])                 # los párpados se escribieron para los ojos de antes, que en reposo iban a medio cerrar
         return _Cuerpo.resolver(s, p)
     def empuje(s, p, W, pos, l):
         """Cuánto hay que correr esa mano (en el mundo) para que ni ella ni lo que lleva entren en la cara."""
@@ -278,7 +279,7 @@ class Cuerpo(_Cuerpo):
 
 def esqueleto(m, R):
     bipedo.G_ = 9.8/R.ESCALA; bo = G.NUEVO['planta']; Q, a, f, n = R._ejes_arma(); es = m.piezas['Cabeza']['pivote'][1]/1.530
-    e = Cuerpo(m, R.NOMBRE, A.EJES_MANO, A.EJE_OJO, eje_arma=a, arma=None, centro=(0, .95, 0), planta=(0, bo[1], bo[2]), parpado=60, extras=extras(R), rodillas=.18, lado='I', codos=15.0)
+    e = Cuerpo(m, R.NOMBRE, A.EJES_MANO, A.EJE_OJO, eje_arma=a, arma=None, centro=(0, .95, 0), planta=(0, bo[1], bo[2]), parpado=OJ.cierra(), extras=extras(R), rodillas=.18, lado='I', codos=15.0)
     e.frente = f; e.agarre = {'I': Q - e.P['ManoI']}; e.agarre['D'] = e.agarre['I']*V(-1, 1, 1); e.R = R; e.tic, e.largo = 0.0, 6.0; d, nn, _ = A.EJES_MANO['D']; e.pellizco = (d*.140 + nn*.052)*G.NUEVO['mano']/.8; e.arco = Cuerda(e.P); e.clase = 'todos'
     def vueltas(rit, sim): n_ = round(e.largo*rit/sim); return sim*n_*e.tic/e.largo                                       # grados girados: en cada animación da vueltas justas, así empalma
     e.vueltas = vueltas; return e

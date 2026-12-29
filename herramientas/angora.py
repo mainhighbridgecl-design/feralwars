@@ -190,7 +190,7 @@ def pelusa(m):
             for i in range(5): a = 61 + 15*i + (7 if j % 2 else 0); mata(en_cara(m, sg*a, e), .125, .034, .018, *(os_ if (i + j) % 3 == 0 else cs))
         for a, e in ((44, 56), (60, 58), (76, 56), (52, 69), (72, 72)): mata(en_cara(m, sg*a, e), .120, .036, .020, W4, W1)
         for a, e in ((18, -1), (45, -12), (56, -9)): mata(en_cara(m, sg*a, e), .070, .024, .010, C1, C0, abre=.12)
-        for a, e, L in ((13, 53, .090), (23, 56, .100), (33, 57, .100), (43, 55, .100), (54, 50, .100)): mata(en_cara(m, sg*a, e), L, .027, .016, W4 if a % 2 else W3, W1, abre=.26, sube=.10)      # nacen detrás del párpado y lo cosen a la frente
+
     for j, e in enumerate((63, 76, 88)):
         for i in range(5): mata(en_cara(m, (i - 2)*17 + (8 if j % 2 else 0), e), .115, .034, .020, W4 if i % 2 else W3, W2 if i % 2 else W1, sube=.06)
 

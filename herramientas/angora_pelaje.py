@@ -18,7 +18,7 @@ from angora_pelo import Peine, spl, W0, W1, W2, W3, W4, W5, W6, C0, C1, C2
 
 X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
 CLARO, PERLA, NIEVE = ((W4, W0), (W3, W0), (W4, W1)), ((W5, W2), (W5, W1), (W5, W3)), ((C2, C0), (C1, C0))            # raíz y punta: las vueltas claras, las que van en sombra y lo que en el Maine Coon es crema
-PLATA = (W5, W4)                                                                                                       # el mechón que no se le borró
+PLATA = (W3, W3)                                                                                                       # el mechón que no se le borró
 frente = lambda g: abs(((g + 180) % 360) - 180)                # 0 adelante, 180 en el espinazo
 LARGO = 1.30                                                   # el cuerpo creció a lo ancho (angora_porte.py): con el largo de antes las guedejas de brazos y piernas quedaban como escamas
 FINO = False                                                  # el que se mueve (angora_vivo.py) parte más fino: los puños, los tobillos y la vuelta de abajo de las caderas van aparte, porque asoman de la ropa
@@ -168,6 +168,7 @@ def jopo(m, E, vi=V(0, 0, 0), k=1.0):
     for j, (z, n, dx, L, w, d0, d1) in enumerate(((.172, 3, .050, .190, .037, (-.22, .80, .60), (-.95, -.05, .50)), (.122, 4, .052, .270, .045, (-.16, 1.0, .34), (-.90, .10, -.30)), (.062, 5, .052, .310, .049, (-.10, .95, .05), (-.62, .00, -.85)), (-.005, 5, .056, .300, .053, (-.06, .70, -.45), (-.34, -.30, -1)),
                                                   (-.060, 5, .060, .300, .056, (-.04, .40, -.80), (-.18, -.55, -1)), (-.115, 6, .056, .300, .057, (0, .16, -1), (-.06, -.80, -.85)), (-.160, 6, .060, .300, .058, (0, .00, -1), (0, -.95, -.70)), (-.200, 6, .062, .300, .058, (0, -.20, -1), (0, -1, -.55)), (-.250, 5, .070, .270, .057, (0, -.45, -.90), (0, -1, -.30)))):
         if k < 1 and j > 2: break
+        if j == 0: continue                                                                                          # caían sobre la frente y de frente se veían como una mancha negra
         for i in range(n):
             x = (i - (n - 1)/2)*dx + az.uniform(-.006, .006) + (.022 if j < 3 else 0); u = x/.13; y = .262 - 1.05*x*x - (.45*max(0, abs(z) - .06) if z > -.15 else .040 + 1.0*(-.15 - z)); a, b = PLATA if (j, i) in ((1, 2), (2, 3)) else ((W3, W0), (W2, W0), (W3, W1))[(i + j) % 3] if j < 3 else (W5, W1) if (i*2 + j) % 5 == 0 else CLARO[(i + j) % 3]
             e0 = V(u*.36 + d0[0], d0[1]*(1 if k >= 1 else .40), d0[2] + (.35 if k < 1 else 0)); e1 = V(u*.30 + d1[0], d1[1] - (.35 if k < 1 else 0), d1[2]); guedeja(m, q(x, y - .014, z), gi(*e0), uni(gi(*e1) + vi*.8), uni(gi(x*2.0, 1, .15)), L*(.62 if k < 1 else 1)*az.uniform(.90, 1.12)*(1 - .14*abs(u)), w, w*.56, a, b, ese=.30, jit_p=.05)

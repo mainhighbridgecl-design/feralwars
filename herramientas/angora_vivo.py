@@ -170,7 +170,7 @@ def jopo_vivo(m, k=1.0, filas=(0, 99)):
         if a >= b: continue
         q = Modelo('jopo', 5); q.piezas, q.orden, q.mats, q.az = {}, [], m.mats, random.Random(m.az.random()); PJ.jopo(q, Reposo(m), V(0, 0, 0), k); C_ = q.piezas['Copete']['caras']; m.en(pz)
         # cada guedeja mide lo mismo: se reparten por el orden en que se hicieron
-        nn = (3, 4, 5, 5, 5, 6, 6, 6, 5) if k >= 1 else (3, 4, 5); tot = sum(nn); por = len(C_)//tot; assert por*tot == len(C_), (len(C_), tot); i0, i1 = sum(nn[:a])*por, sum(nn[:min(b, len(nn))])*por; m.piezas[pz]['caras'] += C_[i0:i1]
+        nn = (0, 4, 5, 5, 5, 6, 6, 6, 5) if k >= 1 else (0, 4, 5); tot = sum(nn); por = len(C_)//tot; assert por*tot == len(C_), (len(C_), tot); i0, i1 = sum(nn[:a])*por, sum(nn[:min(b, len(nn))])*por; m.piezas[pz]['caras'] += C_[i0:i1]
 
 COLA_R = [V(0, .845, -.165), V(.060, .742, -.320), V(.215, .690, -.460), V(.435, .712, -.545), V(.640, .850, -.565), V(.770, 1.075, -.550), V(.835, 1.325, -.530), V(.940, 1.545, -.530)]          # sale hacia el costado: así de espaldas se ve la capa
 def curva_cola(): X_ = np.array(spl(COLA_R, 240)); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(X_, axis=0), axis=1))]); return lambda u: np.array([np.interp(u*s[-1], s, X_[:, k]) for k in range(3)])
@@ -213,7 +213,7 @@ PELO = dict(torso=SA, pechera=SA, alitas=SA, brazos=SA, antebrazos=SA, punos=(S_
             tobillos=('sin_zapatos',), patas=('sin_zapatos',))    # el pelo de cada parte: en qué casos se ve
 LISO = {**{n: SA for n in ('Torso', 'Pecho', 'HombroD', 'HombroI', 'BrazoD', 'BrazoI')}, 'Cadera': (NADIE,), **{n + l: ('sin_zapatos', 'con_zapatos_suya') for n in ('Pie', 'Garra') for l in 'DI'}, **{n + 'D': (S_, 'con_armadura_suya', 'con_armadura_mago') for n in ('Mano', 'Dedos', 'Puntas', 'Pulgar')}}       # y lo de abajo del pelo. La mano izquierda del arquero va con guante
 def cuerpo_vivo(m):
-    cuerpo(m); cabeza_viva(m); [oreja(m, s) for s in (1, -1)]; [f(m, s) for f in (ojo_vivo, ceja) for s in (1, -1)]; pelusa(m); bigotes_vivos(m); [f(m, s) for f in (brazo, pierna) for s in (1, -1)]
+    cuerpo(m); cabeza_viva(m); [oreja(m, s) for s in (1, -1)]; [ojo_vivo(m, s) for s in (1, -1)]; angora_ojos.montura(m); [ceja(m, s) for s in (1, -1)]; pelusa(m); angora_ojos.marco(m); bigotes_vivos(m); [f(m, s) for f in (brazo, pierna) for s in (1, -1)]
     for n, L in LISO.items():
         C_ = [c for c in m.piezas[n]['caras']]
         for r in L[1:]: m.piezas[n]['caras'] += [copia(c, r, m) for c in C_]
