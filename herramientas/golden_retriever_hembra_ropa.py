@@ -22,6 +22,7 @@ K0, K1, K2, K3 = c_('#fffaf0', '#f6e6c6', '#d3b78a', '#9a7d56')                 
 V0, V1, V2, V3, V4 = c_('#e2f29a', '#a3cf5e', '#639f49', '#38723f', '#20482d')                                           # hojas
 CO0, CO1, CO2, CO3 = c_('#ffb3bd', '#f4567a', '#c62452', '#7c1337')                                                     # copihue
 AM0, AM1, AM2, AM3 = c_('#fff0a0', '#ffcf42', '#e8981f', '#a35f12')                                                     # amarillo: girasol, polen, abejorro
+ROJO = rgb('#c62452')                                                                                                # la tinta de las cruces
 LI0, LI1 = c_('#e2ccff', '#a883e0')                                                                                  # lavanda
 def pal(r='superior', clase='chaman'):
     """F: el rosado del vestido; H: las hojas; Q: la greda; E: el esmalte; I: el impermeable; P: el pañuelo y los forros; B: las botas; O: oro y bronce; A: acero."""
@@ -36,9 +37,11 @@ def pal(r='superior', clase='chaman'):
     q('B', *dict(normal=('#a8b09a', '#7a846e', '#575f4e', '#383e33'), superior=('#a6e0b0', '#4fae78', '#2c7a55', '#194c37'), epico=('#8fa6f0', '#4f66c4', '#334490', '#1f2a5c'), legendario=('#ffe9b0', '#e8b850', '#b07a24', '#6c4614'))[r])
     q('O', *dict(normal=('#d2bb95', '#a88a5e', '#7a6040', '#4d3b27'), superior=('#fff2ae', '#ffd05a', '#dc982e', '#8b571a'), epico=('#fff2ae', '#ffcb55', '#d8922c', '#85521a'), legendario=('#fffbd6', '#ffdf6e', '#f2ad32', '#a8681c'))[r])
     q('A', *dict(normal=('#c9ccd2', '#8f949e', '#676c78', '#474b56', '#2c2f38'), superior=('#f2fbf4', '#bcd6cc', '#86a8a0', '#567670', '#2f4744'), epico=('#f3e6ff', '#c9a4f4', '#9468cc', '#643f98', '#3a2160'), legendario=('#ffffff', '#f6ecd4', '#ddc79c', '#ae9263', '#6f5838'))[r])
+    q('CO', *dict(normal=('#f2c8c6', '#d08c94', '#a35e6a', '#683a46'), superior=('#ffb3bd', '#f4567a', '#c62452', '#7c1337'), epico=('#f0d8ff', '#b980f2', '#7f40ce', '#4a2280'), legendario=('#ffffff', '#fff4de', '#f0d9a4', '#b8924e'))[r])      # el copihue: el blanco es el más raro, también en la vida real
+    q('GS', *dict(normal=('#e6d49a', '#c4a860', '#94783c'), superior=('#fff0a0', '#ffcf42', '#e8981f'), epico=('#f2d6ff', '#c48af4', '#8f52d0'), legendario=('#ffe27a', '#f47a36', '#c23a26'))[r])                                                # los pétalos del girasol
     g['GEMA'] = dict(normal='Gema', superior='Gema', epico='GemaE', legendario='Sol')[r]; R0.pal(r, 'chaman')
 pal()
-def materiales_ropa(m): R0.materiales_ropa(m); m.material('Ala', (.62, .66, .70), emis=(.12, .15, .18), fuerza=.7, rug=.3)
+def materiales_ropa(m): R0.materiales_ropa(m); m.material('Tinta', (.60, .60, .60), rug=.9); m.material('Ala', (.62, .66, .70), emis=(.12, .15, .18), fuerza=.7, rug=.3)
 def oro(u, k, c, n): return mz(O2, O1, min(1, max(0, .55 + .6*n[1])))
 sube = lambda n, a=.45, y=.45, z=.20: min(1, max(0, a + y*n[1] + z*n[2]))
 greda = lambda n, a=.46: mz(Q3, Q1, sube(n, a, .45, .16))
@@ -305,8 +308,8 @@ def girasol(m, c, N, U=Y, k=1.0):
     """El escudo es un girasol: siempre mira hacia el sol, y las semillas del medio le dibujan una huella."""
     N = uni(N); U = uni(np.asarray(U, float) - N*np.dot(U, N)); S = np.cross(U, N); c = np.asarray(c, float); m.pieza('Escudo', (0, 0, 0)); az = random.Random(2); P_ = lambda a: S*math.cos(a) + U*math.sin(a); r0 = .245*k
     for i in range(15): a = 2*math.pi*i/15 + .2; hoja(m, c + P_(a)*r0*.86 - N*.022, uni(P_(a) - N*.12), N, .225*k, .066*k, V3, V1, dobla=.05)                                                  # los sépalos, por atrás
-    for capa, (np_, L, w, ab, c0, c1) in enumerate(((17, .250, .068, .05, AM2, AM1), (17, .215, .064, .26, mz(AM1, AM2, .4), AM0))):
-        for i in range(np_): a = 2*math.pi*(i + .5*capa)/np_; e = P_(a); hoja(m, c + e*r0*.86 + N*(.004 + .016*capa), uni(e + N*ab), N, L*k*az.uniform(.93, 1.07), w*k, mz(c0, AM3, .12), c1, dobla=-.10, forma=((0, .55), (.20, .86), (.45, 1.0), (.68, .86), (.88, .46), (1, .04)), pliegue=.22)
+    for capa, (np_, L, w, ab, c0, c1) in enumerate(((17, .250, .068, .05, GS2, GS1), (17, .215, .064, .26, mz(GS1, GS2, .4), GS0))):
+        for i in range(np_): a = 2*math.pi*(i + .5*capa)/np_; e = P_(a); hoja(m, c + e*r0*.86 + N*(.004 + .016*capa), uni(e + N*ab), N, L*k*az.uniform(.93, 1.07), w*k, mz(c0, CO3, .06), c1, dobla=-.10, forma=((0, .55), (.20, .86), (.45, 1.0), (.68, .86), (.88, .46), (1, .04)), pliegue=.22)
     aro_ = lambda r, z: np.array([c + P_(a)*r*k + N*z*k for a in np.linspace(0, 2*math.pi, 33)[:-1]]); m.loft([aro_(.215, -.030), aro_(.250, -.022), aro_(.262, .010), aro_(.250, .040), aro_(.222, .048), aro_(.12, .066), aro_(.02, .072)], lambda u, kk, cc, n: mz(M4, M2, .5 + .4*n[1]) if u < .55 else M4, 'Pelo', (True, True), jit=.05)
     en = lambda x, y: any(((x - a)*math.cos(math.radians(g)) + (y - b)*math.sin(math.radians(g)))**2/ra**2 + (-(x - a)*math.sin(math.radians(g)) + (y - b)*math.cos(math.radians(g)))**2/rb**2 < 1 for a, b, ra, rb, g in ((0, -.052, .082, .060, 0), (-.105, .030, .029, .040, 24), (-.040, .088, .029, .042, 8), (.040, .088, .029, .042, -8), (.105, .030, .029, .040, -24)))
     for i in range(330):                                                                                                # semillas en espiral, como las de verdad
@@ -364,13 +367,13 @@ def mapa(m, E, d):
     f = torso_en(E); vi = np.asarray(d.get('viento', V(0, 0, 0)), float); m.pieza('Mapa', (0, 0, 0))
     def p(x, t): t_ = max(0.0, t); y = 1.262 - .560*t; g = 180 - x*(66 + 4*t); b = f(g, max(y, .87)); n = uni((b - f(g, max(y, .87), -.05))*V(1, .15, 1)); return b + n*(.092 + .205*t_**1.2 + .012*math.sin(t*8 + x*2) + .010*math.cos(x*7)*t) - Y*max(0, .87 - y) + vi*t*t*.9
     s = superficie(p, lambda x, t: f(180 - x*60, 1.1, -.3)); B = [(x, 0) for x in np.linspace(-1, 1, 9)] + [(1 - .012*(i % 3), t) for i, t in enumerate(np.linspace(.08, .94, 11))] + [(x, 1.0 - .030*abs(math.sin(x*11)) - (.05 if abs(x) > .93 else 0)) for x in np.linspace(1, -1, 19)] + [(-1 + .012*(i % 3), t) for i, t in enumerate(np.linspace(.94, .08, 11))]
-    chapa(m, s, B, du=.16, dv=.10, grosor=.010, col=lambda u, v, c, n, dd: mz(mz(K2, K1, sube(n, .60, .4, -.2)), K3, max(0, 1 - dd/.028)*.55), dentro=K2, mat='Tela', esc=(.34, .56), jit=.016); g = lambda x, t: (lambda q: (q[0] + q[1]*.002, q[1]))(s(x, t)); es = (.34, .56); li = lambda L, r, c, **k: ribete(m, g, L, r, lambda *a: c, 'Tela', n=5, alza=.001, esc=es, **k)
+    chapa(m, s, B, du=.16, dv=.10, grosor=.010, col=lambda u, v, c, n, dd: mz(mz(K2, K1, sube(n, .60, .4, -.2)), K3, max(0, 1 - dd/.028)*.55), dentro=K2, mat='Tela', esc=(.34, .56), jit=.016); g = lambda x, t: (lambda q: (q[0] + q[1]*.002, q[1]))(s(x, t)); es = (.34, .56); li = lambda L, r, c, **k: ribete(m, g, L, r, lambda *a: c, 'Tinta', n=5, alza=.001, esc=es, **k)
     A_, T_ = P2, H.T_2; li([(-.92, .30), (-.66, .36), (-.44, .28), (-.20, .40), (-.02, .62), (.18, .70), (.40, .92)], .0115, P1)                                                   # el río (el de él)
-    for x, t, k in ((-.52, .60, 1.0), (.30, .22, 1.15), (.66, .58, 1.0), (-.12, .84, .9), (-.72, .84, .8), (.02, .30, .8)): a, b = .042*k/es[0], .042*k/es[1]; li([(x - a, t - b), (x + a, t + b)], .0098*k, CO2); li([(x + a, t - b), (x - a, t + b)], .0098*k, CO2)      # las cruces
+    for x, t, k in ((-.52, .60, 1.0), (.30, .22, 1.15), (.66, .58, 1.0), (-.12, .84, .9), (-.72, .84, .8), (.02, .30, .8)): a, b = .042*k/es[0], .042*k/es[1]; li([(x - a, t - b), (x + a, t + b)], .0098*k, ROJO); li([(x + a, t - b), (x - a, t + b)], .0098*k, ROJO)      # las cruces
     pts = [(-.50, .58), (-.30, .52), (-.12, .36), (.04, .22), (.30, .24), (.52, .36), (.60, .50)]
-    for i in range(22): x, t = curva([(j/6, V(a, b, 0)) for j, (a, b) in enumerate(pts)], (i + .5)/22)[:2]; q, n = g(x, t); i % 2 == 0 and m.gema(q, n, .0085, .003, T_, 'Tela', n=5, jit_p=0)                                                                      # el caminito
+    for i in range(22): x, t = curva([(j/6, V(a, b, 0)) for j, (a, b) in enumerate(pts)], (i + .5)/22)[:2]; q, n = g(x, t); i % 2 == 0 and m.gema(q, n, .0085, .003, T_, 'Tinta', n=5, jit_p=0)                                                                      # el caminito
     for x, t in ((-.82, .62), (-.76, .55), (.78, .20), (.86, .28), (.42, .72)): li([(x, t + .05), (x, t)], .0050, T_); [li([(x - w, t - y), (x, t - y - .045), (x + w, t - y)], .0060, V2) for y, w in ((.0, .085), (.035, .060))]                          # arbolitos
-    x, t = .74, .84; li([(x + math.cos(a)*.12, t + math.sin(a)*.072) for a in np.linspace(0, 2*math.pi, 17)], .0048, T_); li([(x, t + .055), (x, t - .055)], .0066, CO2); li([(x - .10, t), (x + .10, t)], .0044, T_)                                                      # la rosa de los vientos
+    x, t = .74, .84; li([(x + math.cos(a)*.12, t + math.sin(a)*.072) for a in np.linspace(0, 2*math.pi, 17)], .0048, T_); li([(x, t + .055), (x, t - .055)], .0066, ROJO); li([(x - .10, t), (x + .10, t)], .0044, T_)                                                      # la rosa de los vientos
     m.pieza('Rollo', (0, 0, 0)); a, b = s(-1.10, -.010), s(1.10, -.010); c = [s(x, -.012)[0] + s(x, -.012)[1]*.012 + Y*.018 for x in np.linspace(-1.02, 1.02, 13)]; m.tubo(c, [.030]*13, lambda u, k, cc, n: mz(K2, K0, sube(n, .5, .4, -.2)), 'Tela', n=9, jit=.03); [m.tubo([c[i], c[i] + uni(c[i] - c[j])*.045], [.017, .017], M2, 'Cuero', n=8) or bola(m, c[i] + uni(c[i] - c[j])*.055, .024, O1, 'Metal', n=9) for i, j in ((0, 1), (-1, -2))]; [aro(m, c[i], uni(c[i + 1] - c[i - 1]), .033, .0085, CO1, 'Tela', n=14, n2=5) for i in (3, 9)]
 def pala(m, E, d):
     """La pala, cruzada en la espalda. Se la sabe de memoria."""
@@ -412,7 +415,7 @@ def vestir(m, t):
     materiales_ropa(m); copete(m, t == 'chaman', dict(chaman=11, guardian=10, rastreador=10)[t]); S_ = (1, -1)
     if t == 'chaman':
         for s in S_: pelaje_pata(m, s); pelaje_brazo(m, s, desde=.55, codo=True); pelaje_pierna(m, s, False, True); tobillera(m, s); pulseras(m, s)
-        cinto_chaman(m); corona(m); abejorro_en_flor(m)
+        cinto_chaman(m); corona(m); H.GESTO.get('abejorro', 1) and abejorro_en_flor(m)
     if t == 'guardian':
         for s in S_: pelaje_pata(m, s); pelaje_brazo(m, s, desde=.30, codo=False, ante=.10); pelaje_pierna(m, s, True, False); brazal(m, s); greba(m, s); hombreras(m, s)
         pelaje_cadera(m); faja(m); peto(m); cinto(m, (K0, K2)); tejado(m); yelmo(m)
@@ -429,7 +432,7 @@ def telas(m, E, t, d):
         reja(m, E, d); a = E.mundo('Escudo' if 'Escudo' in E.W else 'Pecho', V(0, 1.2, 0))
         if d.get('arma'):
             Q, a, de = E.agarre('I'); a = a*(1 if a[1] > 0 else -1) if 'lanza' not in d else a*(1 if a[2] > 0 else -1); tutor(m, Q, a, d.get('mira', V(.30, 0, 1)), largo=d.get('largo', (.86, 1.32)))
-            c, N, U = d.get('escudo') or (E.agarre('D')[0] + V(.085, .020, .105), V(.52, .04, .85), Y); girasol(m, c, N, U); N = uni(N); U = uni(np.asarray(U, float) - N*np.dot(U, N)); S = np.cross(U, N); abejorro(m, c + U*.330 + S*.09 + N*.030, uni(N*1.0 - S*.3), uni(U + N*.1), .95)
+            c, N, U = d.get('escudo') or (E.agarre('D')[0] + V(.085, .020, .105), V(.52, .04, .85), Y); girasol(m, c, N, U); N = uni(N); U = uni(np.asarray(U, float) - N*np.dot(U, N)); S = np.cross(U, N); d.get('abejorro', 1) and abejorro(m, c + U*.330 + S*.09 + N*.030, uni(N*1.0 - S*.3), uni(U + N*.1), .95)
     if t == 'rastreador':
         impermeable(m, E, d); panuelo(m, E, d); cinto_rastro(m, E); mapa(m, E, d); pala(m, E, d)
         if d.get('arma'): Q, a, de = E.agarre('I'); escopeta(m, Q, d['arma'][1], d.get('mira', V(-.45, .85, .30)))

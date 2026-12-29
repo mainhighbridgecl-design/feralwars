@@ -44,7 +44,8 @@ RUBOR = c_('#ff9d9a')[0]; T_0, T_1, T_2, T_3 = c_('#c08a58', '#96633b', '#6d4327
 G.LUCES = LUCES = G.LUCES + ('Petalo', 'Rocio')
 VOLCAR = 'D0 D1 D2 D3 D4 D5 D6 C0 C1 C2 C3 U0 U1 U2 PAD PAD2 BOCA LENGUA LENGUA2 ENCIA ROSA ROSA2'.split()
 for _k in VOLCAR: setattr(G, _k, globals()[_k])
-LOMO, COSTADO, CLARO = ((D4, D1), (D4, D2), (D3, D1)), ((D3, D1), (D4, D1), (D2, D0)), ((C3, C0), (C2, C0), (C3, C1)); G.LOMO, G.COSTADO, G.CLARO = LOMO, COSTADO, CLARO
+_s = lambda a, b: (mz(a, b, .28), b)
+LOMO, COSTADO, CLARO = (_s(D4, D1), _s(D4, D2), _s(D3, D1)), (_s(D3, D1), _s(D4, D1), (D2, D0)), ((C3, C0), (C2, C0), (C3, C1)); G.LOMO, G.COSTADO, G.CLARO = LOMO, COSTADO, CLARO
 
 # ------------------------------------------------------------------------------ medidas: talle angosto, caderas anchas, cabeza grande
 #          y      z     lado  adelante atrás
@@ -150,18 +151,33 @@ def pestanas(m, sg, nombre):
     q = O.OJOS[nombre]; l = 'D' if sg > 0 else 'I'; c, n, s, u, R = EJE_OJO[l]; di = O.direc(n, s, u); hw = q['hw']; W_ = hw + 7; rr = R + q['alza']; sube = O.baja(q)*.10 - .6; m.en('Parpado' + l)
     for t, L, al, ab in ((.64, .040, 1.05, .34), (.82, .054, .72, .78), (.98, .050, .34, 1.05)):
         x = sg*t*W_; y = q['U']*math.sqrt(max(0.0, 1 - min(1.0, abs(x)/hw)**2)) - max(0, abs(x) - hw)*.55 + sube + .8; p = c + di(x, y)*rr*1.012; e = di(x, y); d = uni(u*al + s*sg*ab + n*.30); cu = uni(u*.9 + s*sg*.25); P = [p + (d*v + cu*.42*v*v)*L for v in np.linspace(0, 1, 6)]; m.tubo(P, [(.0078*(1 - v)**.7 + .0010) for v in np.linspace(0, 1, 6)], U2, 'Pelo', n=5, jit=0)
+import ojos_perro as OP, ojos_tallados as OT                                                                                # los otros tres que eligió wAr, los tallados: Cachorro, Luna y Eclipse
+SEIS = ('sol', 'cachorro', 'luna', 'eclipse', 'clasico', 'grande')                                                       # el primero es el que trae puesto
+for _k in SEIS[1:4]: q_ = OP.PERROS[_k]; O.OJOS[_k] = dict(O.COMUN, tallado=True, az=25.0, el=8.0, R=.120, sale=.034, luces=(), hw=q_['hw'], U=q_['U'], D=q_['D'], ceja=30.0, gestos=q_['gestos'])
+def tallado(m, sg, nombre):
+    global LUCES
+    q = O.OJOS[nombre]; l = 'D' if sg > 0 else 'I'; p, _ = en_cara(m, sg*q['az'], q['el']); n = uni(V(sg*.34, .03, 1)); R = q['R']; c = p + n*(q['sale'] - R); s = uni(np.cross(Y, n)); u = np.cross(n, s); EJE_OJO[l] = (c, n, s, u, R); g = OP.talla(nombre, sg, c, n, s, u, R); mi = GESTO.get('mirada', (0, 0)); gira = eje_giro(u, math.radians(mi[0]*.6)) @ eje_giro(s, -math.radians(mi[1]*.6)); lin = lambda x: np.where(np.asarray(x, float) <= .04045, np.asarray(x, float)/12.92, ((np.asarray(x, float) + .055)/1.055)**2.4)
+    for h, pieza in (('Cabeza', 'Ojo'), ('Pupila', 'Pupila'), ('Parpado', 'Parpado')):
+        m.pieza(pieza + l, c, 'Cabeza')
+        for P, no, col, mat in g.m.piezas[h]['caras']:
+            if h == 'Pupila': P = c + (P - c) @ gira.T
+            if mat in OT.IRIS or mat == 'Fijo':
+                if mat == 'Fijo': k, e = f'Fijo{round(col[0]*99)}', lin(col)
+                else: t, som, _ = OT.IRIS[mat]; som = min(1.12, som*float(np.mean(col))); k = f'Ir{round(t*20)}_{round(som*16)}'; e = lin(np.clip(OT.interpola(OP.MIEL, t)*som, 0, 1))
+                if k not in m.mats: m.material(k, tuple(e*.17), emis=tuple(e), fuerza=1.05, rug=.4)
+                LUCES = LUCES if k in LUCES else (*LUCES, k); m.cara(P, no, (1, 1, 1), k)
+            else: m.cara(P, no, col if mat != 'Brillo' else C0, mat)
 def ojo(m, sg, nombre):
-    if nombre in O.OJOS and 'tallado' not in O.OJOS[nombre]: O.ojo(m, sg, nombre)
-    pestanas(m, sg, nombre)
+    (tallado if 'tallado' in O.OJOS[nombre] else O.ojo)(m, sg, nombre); pestanas(m, sg, nombre)
 def ojos_cerrados(m, sg, nombre):
     O.cerrados(m, sg, nombre); q = O.OJOS[nombre]; l = 'D' if sg > 0 else 'I'; c, n, s, u, R = EJE_OJO[l]; di = O.direc(n, s, u); k = q['hw']/37*1.12; m.en('Cabeza')
     for t, L, al, ab in ((30, .044, .55, .8), (39, .050, .10, 1.0)): x, y = sg*t*k, (-4 if t < 35 else -12)*k; p = c + di(x, y)*(R + .019); d = uni(u*al + s*sg*ab + n*.25); P = [p + (d*v + u*.40*v*v)*L for v in np.linspace(0, 1, 5)]; m.tubo(P, [.0080*(1 - v)**.7 + .0010 for v in np.linspace(0, 1, 5)], U2, 'Pelo', n=5, jit=0)
 def ceja(m, sg, el):
     """Un manojito corto y redondo, más arriba y más al medio que el de él: siempre parece que está por preguntar algo."""
-    l = 'D' if sg > 0 else 'I'; p, nn = en_cara(m, sg*21, el + 1.5, ('Cabeza', 'Parpado' + l)); p = p + nn*.004; m.pieza('Ceja' + l, p - nn*.15, 'Cabeza'); a = uni(X*sg - nn*np.dot(X*sg, nn)); b = np.cross(nn, a)*sg; b = b if b[1] > 0 else -b; az = random.Random(15 + sg)
+    l = 'D' if sg > 0 else 'I'; p, nn = en_cara(m, sg*21, el + 1.5, ('Cabeza', 'Parpado' + l)); p = p + nn*.004; m.pieza('Ceja' + l, p - nn*.15, 'Cabeza'); a = uni(X*sg - nn*np.dot(X*sg, nn)); b = np.cross(nn, a)*sg; b = b if b[1] > 0 else -b; az = random.Random(15 + sg); pe = GESTO.get('pena', 0.0)
     for i in range(5):
-        t = (i - 1.8)/2.4; w = t*.056/.27; ni = uni(nn*math.cos(w) + a*math.sin(w)); ai = uni(a*math.cos(w) - nn*math.sin(w)); q = p + (ni - nn)*.27 + b*(-.006 - .026*t*t) + ni*.004
-        m.mechon(q, uni(ai*(.80 + .10*t) + b*(.50 - .36*t) + ni*(.05 - .16*max(0, t))), .074*az.uniform(.92, 1.08)*(1 - .16*abs(t)), .018, .012, mz(D3, D4, .5), mz(D2, D3, .3), arriba=ni, dobla=-ni*.40, quilla=.4, perfil=CORTO)
+        t = (i - 1.8)/2.4; w = t*.056/.27; ni = uni(nn*math.cos(w) + a*math.sin(w)); ai = uni(a*math.cos(w) - nn*math.sin(w)); q = p + (ni - nn)*.27 + b*(-.006 - .026*t*t - .034*pe*t) + ni*.004                 # pena: la punta de adentro sube
+        m.mechon(q, uni(ai*(.80 + .10*t) + b*((.50 - .36*t)*(1 - pe) - .22*pe) + ni*(.05 - .16*max(0, t))), .074*az.uniform(.92, 1.08)*(1 - .16*abs(t)), .018, .012, mz(D3, D4, .5), mz(D2, D3, .3), arriba=ni, dobla=-ni*.40, quilla=.4, perfil=CORTO)
 
 # ------------------------------------------------------------------------------ orejas, chasquilla y pelo de la cabeza
 def oreja(m, sg):
@@ -315,10 +331,10 @@ def cola(m, pts, viento=V(0, 0, 0), cae=1.0, k=1.0):
     for i in range(1, K + 1):                                                                                           # las plumas
         x, d, o, S = M[i]; u = i/K; r = rr(u); la = k*float(np.interp(u, (.05, .20, .45, .75, 1), (.150, .290, .400, .420, .330)))
         for q in range(7 - i % 2):
-            g = -84 + 168*(q + (0 if i % 2 else .0))/(6 - i % 2) + az.uniform(-5, 5); t = math.radians(g); e = o*math.cos(t) + S*math.sin(t); a, b = ((C3, C0), (C2, C0), (D3, C0), (D3, C1))[(q*3 + i) % 4] if abs(g) < 60 else ((D3, C1), (D3, D0))[(q + i) % 2]
+            g = -84 + 168*(q + (0 if i % 2 else .0))/(6 - i % 2) + az.uniform(-5, 5); t = math.radians(g); e = o*math.cos(t) + S*math.sin(t); a, b = (_s(D3, D0), (D1, C0), _s(D3, C1), (D2, D0))[(q*3 + i) % 4] if abs(g) < 60 else (_s(D3, C1), _s(D3, D0))[(q + i) % 2]
             onda(m, x + e*r*.55, uni(e*.95 + d*.50), uni(e*.62 + d*(.70 + .25*u) - Y*.42*cae + vi*.5), uni(S*(1 if math.sin(t) >= 0 else -1) + e*.4 + d*.1), la*(1 - .30*abs(g)/84)*az.uniform(.90, 1.10), .052, .022, a, b, riz=.12, fase=i*.9 + q*.3, jit_p=.04)
     x, d, o, S = M[-1]
-    for j, (a, b) in enumerate(((1, 0), (.3, 1), (-.8, .6), (-.8, -.6), (.3, -1), (0, 0), (.7, .7), (.7, -.7))): onda(m, x + (S*a + o*b)*.014 - d*.03, uni(d + (S*a + o*b)*.40), uni(d*.8 + (S*a + o*b)*.40 - Y*.30*cae + vi*.4), S*a + o*b + Z*.01, .30*k*az.uniform(.9, 1.1), .044, .021, C3 if j % 2 else C2, C0, riz=.14, fase=j)
+    for j, (a, b) in enumerate(((1, 0), (.3, 1), (-.8, .6), (-.8, -.6), (.3, -1), (0, 0), (.7, .7), (.7, -.7))): onda(m, x + (S*a + o*b)*.014 - d*.03, uni(d + (S*a + o*b)*.40), uni(d*.8 + (S*a + o*b)*.40 - Y*.30*cae + vi*.4), S*a + o*b + Z*.01, .30*k*az.uniform(.9, 1.1), .044, .021, D2 if j % 2 else D1, C0, riz=.14, fase=j)
 
 for _k in 'cabeza ceja oreja pelusa copete gorguera pelaje_torso pelaje_cadera hombro_peludo pelaje_brazo pelaje_pierna pelaje_pata cola CRANEO'.split(): setattr(G, _k, globals()[_k])
 def cuerpo(m):
@@ -371,7 +387,7 @@ def construir(pose='sola', luz=90, sin=()):
     if 'cola' not in sin: cola(m, [E.mundo('Cadera', q) for q in COLA] if d.get('cola') is None else d['cola'], vi, **d.get('op_cola', {}))
     if t is not None: import golden_retriever_hembra_ropa as R; R.telas(m, E, t, d)
     for f in d.get('extra', ()): f(m, E)
-    if luz: m.hornear_luz(sin_mats=LUCES + ('GemaE', 'Vela', 'Sana', 'Rio'), dirs=luz)
+    if luz: m.hornear_luz(sin_mats=LUCES + ('GemaE', 'Vela', 'Sana', 'Polen', 'Tinta'), dirs=luz)
     m.pose = E; return m
 
 if __name__ == '__main__':

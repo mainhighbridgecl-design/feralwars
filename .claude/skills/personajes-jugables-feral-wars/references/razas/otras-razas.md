@@ -12,7 +12,7 @@ Menos el Maine Coon, el Esfinge y el Mau egipcio (él y ella), el Mastín tibeta
 | Siamés | `gato_siames` | Monje | puños | pendiente |
 | Gato rubio | `gato_gato_rubio` | Samurái | katana | pendiente |
 | Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [él, hecho y prendido](mastin-tibetano.md); ella, pendiente |
-| Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | [él, hecho y prendido, con sus tres clases](golden-retriever.md); ella, pendiente |
+| Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | [él, hecho y prendido, con sus tres clases](golden-retriever.md); [ella, solo el diseño, por aprobar](golden-retriever-hembra.md) |
 | Labrador | `perro_labrador` | Brujo | báculo | pendiente |
 | Beagle | `perro_beagle` | Rastreador | ballesta, y según la rama pistolas o rifle | pendiente |
 | Rottweiler | `perro_rottweiler` | Berserker | dos hachas | pendiente |
