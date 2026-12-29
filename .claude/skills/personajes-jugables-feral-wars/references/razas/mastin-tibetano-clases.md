@@ -39,17 +39,25 @@ Los nombres, los números y los tiempos son los del Rottweiler (Berserker) y del
 - «Esa de que los árboles pelean por ti la encuentro malísima. Trata de quitar esa habilidad como de invocar cosas, porque no tenemos todavía los sprites».
 - «Dame una nueva propuesta, pero que sea una mecánica mejor para el chamán». De las ideas que le ofrecí marcó espíritus de animales, tótems de los elementos, y rayos y tormenta.
 
-**Propuesta nueva, sin aprobar todavía.** Mecánica: las tres caras del tótem (yak, lechuza y oso). Cada habilidad despierta la cara de su rama, que le queda dando vueltas hecha luz, hasta tres; las dos fuertes de cada rama se las llevan. Con yaks pegan más, con lechuzas maldicen, con osos curan.
+- **22:29:** «Quiero que las mecánicas sean demasiado buenas, que sean demasiado entretenidos jugar con el chamán».
 
-| Espíritus (yak) | Maldiciones (lechuza), en vez de Naturaleza | Tótem (oso) |
+**Segunda propuesta, sin aprobar todavía** (reemplaza a la primera, de los espíritus que le daban vueltas): prepara trampas con los elementos y las hace reventar.
+
+1. **El tótem va y vuelve.** Lo planta donde quiera (uno solo: es el que lleva en la mano). Si toca la misma habilidad otra vez, vuelve volando a su mano y les hace algo a los que cruza. Si toca otra de tótem, cambia de elemento ahí mismo.
+2. **Los elementos reaccionan.** El tótem pone uno y el animal trae otro; los animales, además, dejan su rastro tres segundos. Agua y rayo, Corriente (corre por todos los mojados y los deja tiesos). Agua y tierra, Barro (pegados al suelo). Agua y fuego, Vapor (los enemigos fallan). Fuego y tierra, Lava (el suelo quema). Fuego y rayo, Estallido (salen volando). Tierra y rayo, Imán (los junta). Dos iguales: el animal sale gigante.
+3. **La definitiva se gana jugando.** No tiene espera: cada reacción enciende una cara del tótem, y con las tres está lista.
+
+| Espíritus | Maldiciones, en vez de Naturaleza | Tótem (quieto / al volver) |
 |---|---|---|
-| Zorro de fuego: salta entre tres y los quema | Cuervo en la cabeza: cada vez que el enemigo ataca, lo pica | Tótem de agua: cura de a poco al que esté peor |
-| Carrera del yak (tierra): en línea, los tumba | Vuélvete sapo: 3 s sin poder atacar | Tótem de fuego: los golpes de su grupo queman |
-| Salto de la ballena (agua): moja a los enemigos y cura a los suyos | Sombra clavada: no puede alejarse de su sombra | Tótem de tierra: arrastra a los enemigos hacia él |
-| Águila del trueno: pega más a los mojados | Hilo maldito: ata a cuatro; lo que le duele a uno, les duele a todos | Tótem de la tormenta: su grupo corre más y a los enemigos les caen rayos |
-| Estampida (definitiva): pasan todos juntos | Ojos de la lechuza (definitiva): todas las maldiciones revientan juntas | Gran espíritu (definitiva): el de ahora, levanta a los caídos |
+| Zorro de fuego: salta entre tres | Cuervo en la cabeza: lo pica cada vez que ataca | Agua: cura al que esté peor / cura de golpe a los que cruza |
+| Yak de tierra: embiste en línea | Vuélvete ratón: 3 s sin atacar; si lo agarra el yak, sale como pelota | Fuego: los golpes de su grupo queman / camino de fuego |
+| Ballena de agua: cae encima, y a los suyos los cura | Sombra clavada: no puede salir de donde quedó su sombra | Tierra: escudo de piedra a los suyos / trae a los enemigos arrastrando |
+| Águila del trueno: cae en picada | Hilo maldito: ata a cuatro; lo que le pasa a uno, les pasa a todos, también las reacciones | Tormenta: tira rayos / los aturde |
+| Estampida (definitiva): pasan los cuatro y revientan todas las reacciones | Ojos de la lechuza (definitiva): revientan todas las maldiciones; cada una distinta suma | Gran espíritu (definitiva): levanta a los caídos, y mientras aúlla ninguno de los suyos puede caer |
 
-Los animales salen, pegan y se van: nada queda peleando solo. La clase la usan también el Golden retriever y el Labrador, y es la que cura en el bando de los perros. El Brujo ya tiene pulgas, petrificar, mal de ojo y plaga: no repetirlas.
+Pasivas pensadas: volver del otro lado (si cae, se levanta solo), paso de espíritu (con poca vida se vuelve luz y corre) y que cada maldición distinta haga que las otras duelan más.
+
+Para no olvidar: la barra tiene cuatro habilidades y dos pasivas; los animales salen, pegan y se van, nada queda peleando solo; la clase la usan también el Golden retriever y el Labrador, y es la que cura en el bando de los perros; el Brujo ya tiene pulgas, petrificar, mal de ojo y plaga, y el Husky, sapos: no repetirlos.
 
 ## Dónde está cada cosa
 
