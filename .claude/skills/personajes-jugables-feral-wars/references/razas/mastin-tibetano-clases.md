@@ -29,6 +29,28 @@ Los nombres, los números y los tiempos son los del Rottweiler (Berserker) y del
 - **Espíritus:** un pez con bigotes, una nube que llueve con arcoíris, una ola que se enrosca, un chorro y un remolino. Todo con la misma agua, `juego3d/materiales/agua_viva.gdshader`.
 - **Naturaleza:** raíces que amarran, corteza, espinas, dos brazos de roble y un bosque de robles con cara que pelean.
 
+## Lo que pidió el usuario del Chamán, con sus palabras
+
+**28-dic, 22:00,** después de ver el video: «hay varias que no me gustan». Lo que no le gusta es **lo que hacen**, no cómo se ven:
+
+- «La que se supone que es de espíritu, como que ocupa poco espíritu. Los espíritus pueden ser distintos elementos».
+- «Es muy repetitivo el curar, como que todo es lo mismo».
+- «No hay maldiciones, podría ser como el chamán del WoW, que también tiene una rama de maldiciones… espíritu de maldiciones».
+- «Esa de que los árboles pelean por ti la encuentro malísima. Trata de quitar esa habilidad como de invocar cosas, porque no tenemos todavía los sprites».
+- «Dame una nueva propuesta, pero que sea una mecánica mejor para el chamán». De las ideas que le ofrecí marcó espíritus de animales, tótems de los elementos, y rayos y tormenta.
+
+**Propuesta nueva, sin aprobar todavía.** Mecánica: las tres caras del tótem (yak, lechuza y oso). Cada habilidad despierta la cara de su rama, que le queda dando vueltas hecha luz, hasta tres; las dos fuertes de cada rama se las llevan. Con yaks pegan más, con lechuzas maldicen, con osos curan.
+
+| Espíritus (yak) | Maldiciones (lechuza), en vez de Naturaleza | Tótem (oso) |
+|---|---|---|
+| Zorro de fuego: salta entre tres y los quema | Cuervo en la cabeza: cada vez que el enemigo ataca, lo pica | Tótem de agua: cura de a poco al que esté peor |
+| Carrera del yak (tierra): en línea, los tumba | Vuélvete sapo: 3 s sin poder atacar | Tótem de fuego: los golpes de su grupo queman |
+| Salto de la ballena (agua): moja a los enemigos y cura a los suyos | Sombra clavada: no puede alejarse de su sombra | Tótem de tierra: arrastra a los enemigos hacia él |
+| Águila del trueno: pega más a los mojados | Hilo maldito: ata a cuatro; lo que le duele a uno, les duele a todos | Tótem de la tormenta: su grupo corre más y a los enemigos les caen rayos |
+| Estampida (definitiva): pasan todos juntos | Ojos de la lechuza (definitiva): todas las maldiciones revientan juntas | Gran espíritu (definitiva): el de ahora, levanta a los caídos |
+
+Los animales salen, pegan y se van: nada queda peleando solo. La clase la usan también el Golden retriever y el Labrador, y es la que cura en el bando de los perros. El Brujo ya tiene pulgas, petrificar, mal de ojo y plaga: no repetirlas.
+
 ## Dónde está cada cosa
 
 En `herramientas/`: `mastin_tibetano_clases.py` (la ropa y las armas), `_berserker.py` y `_chaman.py` (cómo se mueve cada uno), `_clases_despeja.py`, `_clases_efectos.py` (`efectos_clases.glb`) y `_clases_juego.py`. Los sonidos se sumaron a `mastin_tibetano_sonidos.py`. En el juego: `recetas_berserker.gd`, `recetas_chaman.gd` y lo que usan los dos, `ayudas_mastin.gd`, en `juego3d/habilidades/`.
