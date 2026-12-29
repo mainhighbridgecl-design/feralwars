@@ -7,7 +7,7 @@ from golden_retriever_hembra import *
 from golden_retriever_hembra_copias import GV
 viste, en_ranura = GV.viste, VI.en_ranura
 AMA = c_('#f7e2ff', '#d79bff', '#a55cf2', '#6526b8'); O0, O1, O2 = c_('#fff6c8', '#ffd45e', '#e59a2c')
-EFECTOS = tuple(q for q in GV.EFECTOS if q not in ('OvilloG', 'Hebra')) + ('HuesoG', 'HoyoG', 'MontonG', 'BrotG', 'FlorG', 'Florcita', 'PetF', 'PetM', 'HojaF', 'HuellaL', 'AbejaG', 'RegaderaG', 'Rocio', 'MapaG', 'CharcoG', 'PanoG', 'Tierra', 'Onda', 'TroncoG', 'MargaG')
+EFECTOS = tuple(q for q in GV.EFECTOS if q not in ('OvilloG', 'Hebra')) + ('HuesoG', 'HoyoG', 'MontonG', 'BrotG', 'FlorG', 'Florcita', 'PetF', 'PetM', 'PetG', 'HojaF', 'HuellaL', 'AbejaG', 'RegaderaG', 'Rocio', 'MapaG', 'CharcoG', 'PanoG', 'Tierra', 'Onda', 'TroncoG', 'MargaG')
 
 def cristal(m, p, d, L, r, az, tono=0):
     """Prisma de seis caras con punta: cada cara con su tono, para que se lea como cristal."""
@@ -85,6 +85,7 @@ def efectos(m):
     e('MargaG'); m.tubo([V(0, -.20, 0), V(.008, -.10, .004), V(0, 0, 0)], [.0085, .0080, .0072], v2, 'Tela', n=6); RO.hoja(m, V(.006, -.11, 0), uni(V(1, .7, .1)), uni(V(-.4, .8, .4)), .070, .024, v3, v1); m.gema(V(0, .012, 0), Y, .032, .020, c_('#ffcf42')[0], 'Pelo', n=9)      # la margarita que deshoja: el botón; sus pétalos son los PetM
     for i in range(10): e(f'PetF{i}'); RO.petalo(m, V(0, 0, -.045), Z, Y, .096, .040, *((r3, r1), (r2, r0), (r3, r0))[i % 3], dobla=-.22)      # pétalos de copihue
     for i in range(8): e(f'PetM{i}'); RO.petalo(m, V(0, 0, -.045), Z, Y, .092, .028, *c_('#efe2c8', '#fffaf0'), dobla=-.20)                   # y de margarita
+    for i in range(10): e(f'PetG{i}'); RO.petalo(m, V(0, 0, -.045), Z, Y, .104, .036, *((c_('#f29a12')[0], c_('#ffcf3a')[0]), (c_('#e07f08')[0], c_('#ffb91f')[0]))[i % 2], dobla=-.20)      # y del girasol
     for i in range(6): e(f'HojaF{i}'); RO.hoja(m, V(0, -.055, 0), Y, Z, .110, .036, *((v3, v1), (v2, v0), (v3, v0))[i % 3], dobla=.15)
     for i in range(6): e(f'HuellaL{i}'); [m.gema(V(x, 0, z), Y, r, .006, W, 'Brote', n=9, h2=.002, aplana=1.0) for x, z, r in ((0, -.030, .048), (-.062, .030, .022), (-.022, .062, .024), (.022, .062, .024), (.062, .030, .022))]
     VI.abeja_viva(m, 'AbejaG', NOMBRE, V(0, 0, 0), Z, Y, 1.25); m.piezas['AbejaG']['escala'] = .002
