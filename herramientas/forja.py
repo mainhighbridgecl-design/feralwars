@@ -108,12 +108,12 @@ MATERIALES_MONTURA = {
 BOTIN_MONTURA = {"prob": {"minijefe": 0.5, "jefe": 1.0}, "cantidad": {"minijefe": 1, "jefe": 2}}
 # id, nombre, nivel para montarla, velocidad (multiplica la del personaje), silla (bloques), receta, texto
 MONTURAS = [
-    ("lince", "Lince", 10, 1.4, 0.5, {"mon_pluma_buho": 6}, "Ágil y silencioso. La primera montura."),
-    ("lobo", "Lobo", 15, 1.5, 0.542, {"mon_pluma_buho": 4, "mon_cresta_gallo": 6}, "Incansable en los caminos largos."),
-    ("jabali", "Jabalí", 30, 1.6, 0.458, {"mon_tinta_pulpo": 6, "mon_escama_cocodrilo": 6}, "Fuerte y testarudo."),
-    ("dragon_esmeralda", "Dragón Esmeralda", 50, 1.8, 0.542, {"mon_escama_esmeralda": 8, "mon_escama_fuego": 6},
+    ("lince", "Lince", 10, 2.4, 0.5, {"mon_pluma_buho": 6}, "Ágil y silencioso. La primera montura."),
+    ("lobo", "Lobo", 15, 2.6, 0.542, {"mon_pluma_buho": 4, "mon_cresta_gallo": 6}, "Incansable en los caminos largos."),
+    ("jabali", "Jabalí", 30, 2.8, 0.458, {"mon_tinta_pulpo": 6, "mon_escama_cocodrilo": 6}, "Fuerte y testarudo."),
+    ("dragon_esmeralda", "Dragón Esmeralda", 50, 3.0, 0.542, {"mon_escama_esmeralda": 8, "mon_escama_fuego": 6},
      "La montura más rápida, y la única que vuela. Hecha con escamas de dragón."),
-    ("dragon_especial", "Dragón Esmeralda Especial", 1, 1.8, 0.542, {},
+    ("dragon_especial", "Dragón Esmeralda Especial", 1, 3.0, 0.542, {},
      "El mismo dragón volador, para cualquier nivel. No se crea: solo se consigue como regalo o premio."),
 ]
 # las que vuelan: con ellas el salto despega (mantener Espacio o el botón de saltar sube; soltarlo planea)

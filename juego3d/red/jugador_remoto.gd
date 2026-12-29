@@ -13,6 +13,7 @@ const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 const Montura := preload("res://juego3d/jugador/montura.gd")
+const MonturasMaine := preload("res://prototipos/monturas_maine.gd")
 const Vivo := preload("res://juego3d/jugador/personaje_vivo.gd")
 const SUAVIZADO := 12.0
 const SALTO_DIRECTO := 6.0        # si quedó muy lejos (reaparición, teletransporte) se pone de una
@@ -127,6 +128,7 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	capa.add_child(_etiqueta)
 	_destino = _pos(d)
 	global_position = _destino
+	_xz_antes = Vector2(_destino.x, _destino.z)
 	actualizar(d)
 
 
@@ -277,13 +279,15 @@ func _poner_montura(m: String) -> void:
 				[Color(1, 1, 0.9), Color(0.95, 0.85, 0.6), Color.WHITE], 10, 2.0, 0.3)
 	montura = m
 	if _montura != null:
-		_montura.queue_free()
+		MonturasMaine.retirar(_montura)
 		_montura = null
 	if m != "":
-		_montura = Montura.new()
+		_montura = MonturasMaine.crear(m, self)
 		_montura.name = "Montura"
 		_modelo.add_child(_montura)
 		_montura.cargar(m, Razas.material_compartido())
+		if _montura is MonturasMaine.Lince:
+			_montura.poner_calidad_visual(vivo._calidad)
 	_ajustar_jinete()
 
 
@@ -350,6 +354,9 @@ func _process(delta: float) -> void:
 	var peso := 1.0 - exp(-SUAVIZADO * delta)
 	if global_position.distance_squared_to(_destino) > SALTO_DIRECTO * SALTO_DIRECTO:
 		global_position = _destino
+		# Una corrección de posición no es una zancada.
+		_xz_antes = Vector2(_destino.x, _destino.z)
+		_rapidez = 0.0
 	else:
 		global_position = global_position.lerp(_destino, peso)
 	_modelo.rotation.y = lerp_angle(_modelo.rotation.y, _angulo, peso)
@@ -366,6 +373,8 @@ func _process(delta: float) -> void:
 	var activo := 0 if not anda else (1 if _paso == 0 else 2)
 	_subida = lerpf(_subida, (global_position.y - _y_antes) / maxf(delta, 0.001), 1.0 - exp(-8.0 * delta))
 	_y_antes = global_position.y
+	_rapidez = lerpf(_rapidez, Vector2(global_position.x - _xz_antes.x, global_position.z - _xz_antes.y).length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+	_xz_antes = Vector2(global_position.x, global_position.z)
 	if _montura != null:
 		activo = 0                                   # el jinete va quieto; la montura trota
 		if _montura.animar(anda, delta, _volando, _subida > 0.6) and not _volando:
@@ -390,8 +399,6 @@ func _process(delta: float) -> void:
 	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		activo = Razas.cuadro_ataque(c_hab, _hab.size() > 4 and _hab[4] == true, _modelos.size())
 	cuadro_activo = activo
-	_rapidez = lerpf(_rapidez, Vector2(global_position.x - _xz_antes.x, global_position.z - _xz_antes.y).length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
-	_xz_antes = Vector2(global_position.x, global_position.z)
 	if vivo != null and is_instance_valid(vivo):
 		_poner_etiqueta()
 		return                                       # se anima solo con lo que le cuenta contar_a()
