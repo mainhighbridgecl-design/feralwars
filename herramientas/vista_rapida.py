@@ -70,7 +70,9 @@ if __name__ == '__main__':
     op = {a[2:].split('=')[0]: a.split('=')[1] for a in sys.argv[1:] if a.startswith('--')}; ar = [a for a in sys.argv[1:] if not a.startswith('--')]; TO = [q.split(':') for q in ar[2].split(',')]; tam = int(op.get('tam', 480))
     if 'horno' in op: m = A.cargar(op['horno'], ar[0])
     else: m = importlib.import_module(ar[0]).construir(True, solo=sorted({q[0] for q in TO}))
-    ch = K.Choques(m, op.get('ropa', 'superior')); D = triangulos(ch); C = {c[0].replace('_loop', ''): c for c in m.clips}; I = []
+    ch = K.Choques(m, op.get('ropa', 'superior')); mo = importlib.import_module(ar[0]); ve = getattr(mo, 'se_ven', None) if hasattr(mo, 'RANURAS') else None
+    if ve: va = ve({r: op.get('ropa', 'superior') for r in mo.RANURAS} if op.get('ropa', 'superior') else {}); ch.caras = {n: [f for f in q['caras'] if (f[3].split('|')[1] if '|' in f[3] else '') in va] for n, q in m.piezas.items()}          # la raza que sabe decir qué lleva puesto cada una de sus clases
+    D = triangulos(ch); C = {c[0].replace('_loop', ''): c for c in m.clips}; I = []
     for q in TO: im = pinta(ch, D, *ch.mundo(C[q[0]][2](float(q[1]))), float(q[2]) if len(q) > 2 else 180, tam=tam); cv2.putText(im, ':'.join(q), (6, 18), 0, .5, (255, 255, 255), 1, cv2.LINE_AA); I.append(im)
     while len(I) % 6 and len(I) > 6: I.append(np.zeros_like(I[0]))
     cv2.imwrite(ar[1], np.vstack([np.hstack(I[i:i + 6]) for i in range(0, len(I), 6)]), [1, 90])

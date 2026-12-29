@@ -18,6 +18,7 @@ _C = r'''
 #include <math.h>
 #define E 15
 /* x: lugar, v: velocidad, w: 1/masa (0 = agarrado; va de f0 a f1). Restricciones: pares ci, largo cl, rigidez ck.
+   ck < 0: solo empuja (deja estirar); ck > 1: solo tira, con ck - 1 (deja juntarse).
    Choques: e0 -> e1, 15 numeros cada uno: centro, giro (9) y radios; si el ultimo radio es negativo es una capsula: a, b, ra, rb */
 static void empuja(const float* q, float* p, float* n, int* toca){
   if(q[14]<0){ float a[3]={q[0],q[1],q[2]},d[3]={q[3]-q[0],q[4]-q[1],q[5]-q[2]}; float L=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]+1e-12f,t=((p[0]-a[0])*d[0]+(p[1]-a[1])*d[1]+(p[2]-a[2])*d[2])/L; if(t<0)t=0; if(t>1)t=1;
@@ -36,7 +37,7 @@ void paso(int n,float*x,float*v,const float*w,const float*f0,const float*f1,int 
     float fr=1-freno*h; if(fr<0)fr=0;
     for(int i=0;i<n;i++){ to[i]=0; for(int k=0;k<3;k++){ if(w[i]>0){ v[i*3+k]*=fr; p[i*3+k]=x[i*3+k]+v[i*3+k]*h; } else p[i*3+k]=f0[i*3+k]+(f1[i*3+k]-f0[i*3+k])*a; } }
     for(int it=0;it<iter;it++){
-      for(int c=0;c<nc;c++){ int i=ci[c*2],j=ci[c*2+1]; float W=w[i]+w[j]; if(W<=0) continue; float *A=p+i*3,*B=p+j*3; float d[3]={B[0]-A[0],B[1]-A[1],B[2]-A[2]}; float l=sqrtf(d[0]*d[0]+d[1]*d[1]+d[2]*d[2])+1e-9f; float k=ck[c]; if(k<0){ if(l>=cl[c]) continue; k=-k; } float m=(l-cl[c])/l/W*k; for(int q_=0;q_<3;q_++){ A[q_]+=d[q_]*m*w[i]; B[q_]-=d[q_]*m*w[j]; } }
+      for(int c=0;c<nc;c++){ int i=ci[c*2],j=ci[c*2+1]; float W=w[i]+w[j]; if(W<=0) continue; float *A=p+i*3,*B=p+j*3; float d[3]={B[0]-A[0],B[1]-A[1],B[2]-A[2]}; float l=sqrtf(d[0]*d[0]+d[1]*d[1]+d[2]*d[2])+1e-9f; float k=ck[c]; if(k<0){ if(l>=cl[c]) continue; k=-k; } else if(k>1){ if(l<=cl[c]) continue; k-=1; } float m=(l-cl[c])/l/W*k; for(int q_=0;q_<3;q_++){ A[q_]+=d[q_]*m*w[i]; B[q_]-=d[q_]*m*w[j]; } }
       if(it%2==1||it==iter-1) for(int i=0;i<n;i++) if(w[i]>0){ for(int e=0;e<ne;e++) empuja(q+e*E,p+i*3,nn+i*3,to+i); if(p[i*3+1]<piso){p[i*3+1]=piso;nn[i*3]=0;nn[i*3+1]=1;nn[i*3+2]=0;to[i]=1;} } }
     for(int i=0;i<n;i++){ float z=0; for(int k=0;k<3;k++){ v[i*3+k]=(p[i*3+k]-x[i*3+k])/h; x[i*3+k]=p[i*3+k]; } if(to[i]){ float*N=nn+i*3; for(int k=0;k<3;k++) z+=v[i*3+k]*N[k]; for(int k=0;k<3;k++) v[i*3+k]=z*N[k]*(z>0?.2f:1.0f)+(v[i*3+k]-z*N[k])*(1-roce); }
       z=0; for(int k=0;k<3;k++) z+=v[i*3+k]*v[i*3+k]; if(z>2500){ z=50/sqrtf(z); for(int k=0;k<3;k++) v[i*3+k]*=z; } }
