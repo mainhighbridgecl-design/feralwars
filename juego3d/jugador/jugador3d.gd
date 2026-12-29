@@ -251,6 +251,7 @@ func contar_a(v: Vivo) -> void:
 	v.transform = _montura.asiento * Transform3D(Basis.IDENTITY, Vector3(0, Vivo.SOBRE_SILLA, 0)) if _montura != null else Transform3D.IDENTITY
 	v.preparando = pose_forzada >= 0 or (lanzador != null and lanzador.casteando())
 	v.control = control_externo
+	v.borrado = invisible
 	v.tensando = lanzador.tension() if lanzador != null else -1.0
 	v.estados = Vivo.Estados.si_hay(self)
 	if _t_ataque > 0.0 and is_instance_valid(_impacto):

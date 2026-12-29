@@ -147,6 +147,7 @@ func contar_a(v: Vivo) -> void:
 	v.ko = ko
 	v.vida = float(vida)
 	v.vida_max = float(vm)
+	v.borrado = invisible
 	v.golpes = _ataques
 	v.dur_ataque = _dur_ataque
 	v.montado = _montura != null
