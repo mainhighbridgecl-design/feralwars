@@ -1,6 +1,6 @@
 # Las otras razas
 
-Menos el Maine Coon, el Esfinge y el Mau egipcio (él y ella), el Mastín tibetano macho y el Golden Retriever macho, todas se ven de vóxeles en el juego al 28-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
+Menos el Maine Coon, el Esfinge, el Mau egipcio y el gato negro (él y ella), el Mastín tibetano macho y el Golden Retriever macho, todas se ven de vóxeles en el juego al 29-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
 
 | Raza | Id en el juego | Clase | Arma | Estado |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@ Menos el Maine Coon, el Esfinge y el Mau egipcio (él y ella), el Mastín tibeta
 | Esfinge | `gato_esfinge` | Mago | bastón | [hechos y prendidos, él y ella](esfinge.md) |
 | Mau egipcio | `gato_mau_egipcio` | Arquero | arco | [hechos y prendidos, él y ella](mau-egipcio.md) |
 | Angora | `gato_angora` | Clérigo | bastón | pendiente |
-| Gato negro | `gato_gato_negro` | Ladrón | dagas | pendiente |
+| Gato negro | `gato_gato_negro` | Ladrón | dagas | [hechos y prendidos, él y ella](gato-negro.md) |
 | Siamés | `gato_siames` | Monje | puños | pendiente |
 | Gato rubio | `gato_gato_rubio` | Samurái | katana | pendiente |
 | Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [él, hecho y prendido](mastin-tibetano.md); de [Berserker y de Chamán](mastin-tibetano-clases.md), hecho y apagado; ella, pendiente |
@@ -23,7 +23,7 @@ Salen de `juego3d/jugador/razas.gd` (`DATOS`) y `juego3d/combate/ataque_basico.g
 
 ## Tamaño
 
-El Maine Coon mide 2,3 bloques y es el más grande **de los gatos**: ningún gato lo pasa. Los demás gatos, entre 1,85 y 2,0. Hoy, en vóxeles: Gato rubio 1,83; Siamés y Esfinge 1,79; Gato negro, Angora y Mau egipcio 1,71. Como el cuerpo de este estilo es más angosto, con la misma altura se ven más chicos: por eso conviene subirles un poco. De los perros, el Mastín tibetano quedó en 2,30 bloques, como el Maine Coon y bastante más ancho; se mostró así en las láminas y el diseño se aprobó. De los demás perros no se ha dicho nada: preguntarle.
+El Maine Coon mide 2,3 bloques y es el más grande **de los gatos**: ningún gato lo pasa. Los demás gatos, entre 1,85 y 2,0. Hoy, en vóxeles: Gato rubio 1,83; Siamés 1,79; Angora 1,71. Como el cuerpo de este estilo es más angosto, con la misma altura se ven más chicos: por eso conviene subirles un poco. De los perros, el Mastín tibetano quedó en 2,30 bloques, como el Maine Coon y bastante más ancho; se mostró así en las láminas y el diseño se aprobó. De los demás perros no se ha dicho nada: preguntarle.
 
 ## Qué cambia de verdad en cada una
 
