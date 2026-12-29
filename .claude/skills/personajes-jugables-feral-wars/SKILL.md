@@ -98,6 +98,7 @@ Mandarle algo a Rober apenas haya algo que mirar (el póster, una lámina, un vi
 | Quién es el Maine Coon, qué lleva, qué corrigió Rober | [razas/maine-coon.md](references/razas/maine-coon.md) |
 | La hembra: quién es, cómo se hizo sin tocar al macho | [razas/maine-coon-hembra.md](references/razas/maine-coon-hembra.md) |
 | El Mastín tibetano: un perro, un arma que lo tapa, ojos de botón, sumar una raza con `PROPIO` | [razas/mastin-tibetano.md](references/razas/mastin-tibetano.md) |
+| Las otras clases de una raza ya hecha: otra arma, otra ropa, otros gestos | [razas/mastin-tibetano-clases.md](references/razas/mastin-tibetano-clases.md) |
 | El Esfinge, él y ella: sin pelo, hechizos que se cargan, colores por clase de cara | [razas/esfinge.md](references/razas/esfinge.md) |
 | El Mau egipcio, él y ella: el arco, las flechas, mechones más cortos, lo que se aplasta bajo la ropa | [razas/mau-egipcio.md](references/razas/mau-egipcio.md) |
 | Las otras razas | [razas/otras-razas.md](references/razas/otras-razas.md) |

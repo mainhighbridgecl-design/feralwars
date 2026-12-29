@@ -11,7 +11,7 @@ Menos el Maine Coon, el Esfinge y el Mau egipcio (él y ella) y el Mastín tibet
 | Gato negro | `gato_gato_negro` | Ladrón | dagas | pendiente |
 | Siamés | `gato_siames` | Monje | puños | pendiente |
 | Gato rubio | `gato_gato_rubio` | Samurái | katana | pendiente |
-| Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [él, hecho y prendido](mastin-tibetano.md); ella, pendiente |
+| Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [él, hecho y prendido](mastin-tibetano.md); de [Berserker y de Chamán](mastin-tibetano-clases.md), hecho y apagado; ella, pendiente |
 | Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | pendiente |
 | Labrador | `perro_labrador` | Brujo | báculo | pendiente |
 | Beagle | `perro_beagle` | Rastreador | ballesta, y según la rama pistolas o rifle | pendiente |

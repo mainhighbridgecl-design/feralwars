@@ -1,6 +1,7 @@
 """Une los videos del Mastín tibetano con las herramientas de maine_coon_pelicula/monta.py. Los guiones los escribe escenas.py.
     python3 monta.py ataques salida.mp4 [crf]      quién es y sus quince habilidades de Paladín
-    python3 monta.py vida salida.mp4 [crf]         lo que siente, lo que hace cuando nadie lo apura y lo que lleva puesto"""
+    python3 monta.py vida salida.mp4 [crf]         lo que siente, lo que hace cuando nadie lo apura y lo que lleva puesto
+    python3 monta.py clases salida.mp4 [crf]       el Berserker y el Chamán, con sus treinta habilidades (escenas_clases.py)"""
 import json, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); BASE = os.path.join(os.path.dirname(AQUI), 'maine_coon_pelicula', 'monta.py'); cual = sys.argv[1]; sys.argv = [sys.argv[0], sys.argv[2], '', *(sys.argv[3:4])]
 def fuente():
@@ -11,8 +12,14 @@ DATOS = json.load(open(os.path.join(os.path.dirname(os.path.dirname(AQUI)), 'jue
 QUE = {'portazo': 'lo empuja y lo deja mareado', 'puerta_voladora': 'pega de ida y pega de vuelta', 'echar_la_tranca': '10 segundos: algunos golpes no entran', 'aldabazo': 'al que le pega de cerca, se lo devuelve', 'cinco_portazos': 'y el último lo bota',
        'mazazo_en_cruz': 'dos golpes, y queda la cruz', 'luz_del_farol': 'cura al que esté peor', 'pisoton_de_luz': 'golpea y empuja a todos los de alrededor', 'gran_cruz': 'cuatro golpes a los cuatro lados; le cuesta vida', 'cae_la_cumbre': 'lo sigue hasta que cae, y no hay defensa que valga',
        'provocar': 'tres portazos, y todos lo atacan a él', 'cordada': 'la mitad de lo que les peguen lo recibe él', 'refugio': 'lo que viene de lejos pega menos', 'sacrificio': 'da su vida para pegar más fuerte', 'canto_de_la_montana': 'bendice a los suyos y maldice a los demás'}
-def rama(n, i):
-    r = YO['ramas'][i]; NOM = {h['id'].split('__')[1]: h['nombre'] for h in r['habilidades']}; d = e(n); h = [(c[0] - .18, c[2]) for c in d['cosas'] if c[1] == 'hab']
+QUE |= {'doble_hachazo': 'dos hachazos rápidos', 'torbellino_de_hachas': 'gira y les pega tres veces a todos', 'hachazo_de_lado': 'uno solo, ancho, para todos los de adelante', 'hacha_voladora': 'la lanza, pega fuerte y le vuelve a la mano', 'ejecutar': 'el doble, si al rival le queda poca vida',
+        'rabia': 'pega más fuerte, y también recibe más', 'salto_furioso': 'le cae encima y lo derriba', 'cabezazo': 'lo derriba y lo deja viendo estrellas', 'pisoton_furioso': 'derriba a todos los de alrededor', 'frenesi': '10 segundos más rápido, y cada golpe lo cura',
+        'grunido': 'los que están cerca pegan menos', 'segundo_aire': 'recupera un cuarto de su vida', 'rugido_de_reto': 'todos lo atacan a él', 'aguante_de_hierro': 'aguanta más, y se va curando', 'imparable': '6 segundos: nada lo frena ni lo derriba',
+        'totem_de_vida': 'cura de a poco a los que estén cerca', 'toque_sanador': 'lo junta un segundo, y cura a un amigo', 'semilla_de_vida': 'cura a un amigo al instante', 'circulo_ancestral': 'cura a todos los que estén adentro', 'gran_espiritu': 'levanta a los amigos caídos',
+        'espiritu_del_rio': 'un pez de agua que pega y empuja', 'lluvia_sanadora': 'cura a los suyos y frena a los demás', 'ola': 'pega y empuja a los de adelante', 'torrente': 'un chorro que los atraviesa a todos', 'tormenta_del_espiritu': 'un remolino que pega, y cura a los suyos',
+        'raices_atrapantes': 'los amarra al suelo 2 segundos', 'piel_de_roble': 'se cubre de corteza y aguanta más', 'espinas_del_bosque': 'pegan, y los dejan más lentos', 'furia_del_roble': 'los brazos de un roble derriban a todos', 'bosque_vivo': 'los árboles pelean por él 6 segundos'}
+def rama(n, i, yo=YO):
+    r = yo['ramas'][i]; NOM = {h['id'].split('__')[1]: h['nombre'] for h in r['habilidades']}; d = e(n); h = [(c[0] - .18, c[2]) for c in d['cosas'] if c[1] == 'hab']
     return [(max(0, t + .02), (h[k + 1][0] if k + 1 < len(h) else d['dura']) - .04, NOM[q], QUE[q], r['nombre'].upper()) for k, (t, q) in enumerate(h)]
 def seguidas(n, L, sec):
     """Los rótulos de una escena con varias cosas seguidas: (nombre, explicación); el segundo en que parte cada una sale del guion."""
@@ -22,6 +29,11 @@ if cual == 'ataques':
     T = {'m_titulo': [(.4, 5.1, 'MASTÍN TIBETANO', 'Paladín', '', 'centro', 78)], 'm_corre': [(.2, 5.2, 'Corre, salta y frena', 'la melena, la capa y la cola van detrás', '')], 'm_golpes': [(.2, 3.5, 'Golpe básico', 'maza, portazo y maza', '')],
          'm_escudo': rama('m_escudo', 0), 'm_cruz': rama('m_cruz', 1), 'm_devocion': rama('m_devocion', 2), 'm_pelea': [(.2, 7.3, 'Jugando', 'con la cámara del juego', '', 'izq', 44)]}
     ORDEN = ['m_titulo', 'm_escudo', 'm_cruz', 'm_devocion', 'm_pelea']; MUSICA = [('titulo.ogg', 'm_titulo', 0), ('jefe.ogg', 'm_escudo', 0)]
+elif cual == 'clases':
+    RO, GO = (next(r for r in DATOS['razas'] if r['id'] == q) for q in ('rottweiler', 'golden_retriever'))         # sus habilidades son las de estas dos razas
+    T = {'c_soy_b': [(.4, 4.5, 'BERSERKER', 'Mastín tibetano', '', 'centro', 84)], 'c_golpes_b': [(.2, 3.2, 'Golpe básico', 'un hacha, la otra y las dos juntas', '')], 'c_hachas': rama('c_hachas', 0, RO), 'c_rabia': rama('c_rabia', 1, RO), 'c_aguante': rama('c_aguante', 2, RO),
+         'c_soy_c': [(.4, 4.5, 'CHAMÁN', 'Mastín tibetano', '', 'centro', 84)], 'c_golpes_c': [(.2, 3.2, 'Golpe básico', 'tótem, palma y tótem contra el suelo', '')], 'c_vida': rama('c_vida', 0, GO), 'c_agua': rama('c_agua', 1, GO), 'c_bosque': rama('c_bosque', 2, GO)}
+    ORDEN = list(T); MUSICA = [('titulo.ogg', 'c_soy_b', 0), ('jefe.ogg', 'c_golpes_b', 0), ('bosque.ogg', 'c_soy_c', 0)]
 else:
     T = {'m_emo1': seguidas('m_emo1', [('Se asusta', 'y trata de esconderse detrás de la puerta'), ('Se enoja', 'si la pelea lo dejó mal parado'), ('Se ríe', 'como un trueno'), ('Se pone triste', 'cuando lo reviven')], S),
          'm_emo2': [(.9, 3.9, 'Saluda', 'al amigo que llega', S), (4.2, 7.4, 'Abraza', 'si se quedan juntos un rato', S)], 'm_baile': [(.15, 4.1, 'Baila', 'se le olvida que es una montaña', S)],

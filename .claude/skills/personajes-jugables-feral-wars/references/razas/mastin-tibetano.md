@@ -1,6 +1,6 @@
 # Mastín tibetano, corazón de montaña
 
-El primer perro de este estilo, y la segunda raza que pasa por todo el camino. Estado al 28-dic-2026: **diseño aprobado** («Apruebo este diseño, pero cambia la cola…»), modelo, 60 animaciones, 15 habilidades, sonidos y retrato terminados, en `main` y **prendido** desde ese día, con el sí para él y para el Paladín. Es el macho (la hembra sigue de vóxeles) y solo de Paladín: **de berserker o de chamán también sigue de vóxeles**, porque en el modelo nuevo le faltan las dos hachas, el tótem, su ropa y los gestos de esas 30 habilidades (`Razas.es_vivo`). Su clase se llama **Paladín** desde ese día (antes Tanque) y tiene habilidades nuevas.
+El primer perro de este estilo, y la segunda raza que pasa por todo el camino. Estado al 28-dic-2026: **diseño aprobado** («Apruebo este diseño, pero cambia la cola…»), modelo, 60 animaciones, 15 habilidades, sonidos y retrato terminados, en `main` y **prendido** desde ese día, con el sí para él y para el Paladín. Es el macho (la hembra sigue de vóxeles) y solo de Paladín: **de Berserker y de Chamán ya está hecho, pero apagado** hasta que lo aprueben, y mientras tanto sale de vóxeles: ver [mastin-tibetano-clases.md](mastin-tibetano-clases.md). Su clase se llama **Paladín** desde ese día (antes Tanque) y tiene habilidades nuevas.
 
 **Para apagarlo**, si algo sale mal: poner `"perro_mastin_tibetano"` en `static var apagadas`, en `juego3d/jugador/personaje_vivo.gd`. Vuelve a sus cuadros de vóxeles y todo lo demás sigue igual. No consta que se haya probado en un celular ni con el servidor en línea.
 
@@ -89,7 +89,7 @@ Los gestos están en `mastin_tibetano_gestos.py`. **Se asusta** y trata de escon
 - `portes` 1,313 (modelado mide 1,75). Todo lo suyo va en `PROPIO` de `personaje_vivo.gd`: con eso se puede sumar otra raza sin tocar al Maine Coon.
 - **De lejos los brazos, las botas y la maza se deshacían.** `bulto()` los envuelve en una sola forma de veinte caras. Sirve para cualquier pieza hecha de cien mechones o placas.
 - El café del pelaje se veía morado con la luz del juego. `color_final` lo entibia apenas; con más, salía naranjo.
-- Solo está hecha su clase, el Paladín. Berserker y Chamán no tienen gestos todavía. Al personalizarlo se eligen los ojos; el color del pelo, no.
+- Al personalizarlo se eligen los ojos; el color del pelo, no.
 
 ## El pelo, sin nada puesto
 

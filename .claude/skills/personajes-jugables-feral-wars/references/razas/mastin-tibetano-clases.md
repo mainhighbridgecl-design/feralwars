@@ -1,0 +1,59 @@
+# Mastín tibetano, de Berserker y de Chamán
+
+Las otras dos clases del [Mastín tibetano](mastin-tibetano.md): el mismo perro, con otra ropa, otra arma y otra manera de moverse. Estado al 28-dic-2026: terminadas y **apagadas**. Se le mostró la lámina de la ropa y todavía no dice que sí. Mientras tanto, con esas clases sale de vóxeles, como siempre. La hembra, pendiente.
+
+**Para prenderlas**, cuando las aprueben: sacar su nombre de `static var clases_apagadas`, en `juego3d/jugador/personaje_vivo.gd`. Para apagarlas, ponerlo de vuelta. Son solo aspecto: los números, los íconos y el servidor en línea no cambian.
+
+## Quién es en cada una
+
+| | Berserker | Chamán |
+|---|---|---|
+| **En una línea** | La avalancha le partió la puerta en dos, y con cada mitad se hizo un hacha. No es malo: está furioso y no sabe parar | El viejo chamán del refugio le enseñó a escuchar a la montaña. No tiene apuro, y le pide las cosas por favor |
+| **Casco** | Vincha y dos cuernos de yak, uno remendado con hierro. En el cachete, la patita roja que le pintó un cachorro para la suerte | Corona de ramas con flores y bayas, y el nido que le hizo un pajarito |
+| **Armadura** | Pelea a pelo: correas cruzadas con el león de la aldaba, los clavos en un hombro y la cadena de la puerta en el brazo | Poncho de hojas y lana, collar de cuentas, colmillos y una carita; capa con un árbol bordado |
+| **Pantalones** | Pelo de yak, faldón rojo y la llave de la casa | Flecos tejidos, un paño con una espiral, la bolsa del hueso |
+| **Zapatos** | Cintas rojas. Los dedos afuera | Hojas y pulseras tejidas. Los dedos afuera |
+| **Arma** | Dos hachas hechas con las tablas, los fierros y la mirilla de su puerta | Tótem con las tres caras que lo cuidan (oso, lechuza y yak) y el farol colgado |
+| **Su gracia** | Se pasa el filo de un hacha por la otra mirando a alguien | El pajarito: se asoma, vuela cuando hay magia, se marea con él y se le para en el pecho cuando cae |
+
+Los tres comparten el león de la aldaba, la llave, el farol y el bigote: por eso se reconoce al mismo perro.
+
+## Sus treinta habilidades
+
+Los nombres, los números y los tiempos son los del Rottweiler (Berserker) y del Golden retriever (Chamán). Acá solo cambia cómo las hace y cómo se ven, y **solo en él**: los otros dos perros siguen con sus efectos.
+
+- **Hachas:** cortes rojos que se afinan en las puntas; el hacha voladora es la suya de verdad, y mientras vuela no la tiene en la mano.
+- **Furia:** los ojos se encienden, el filo deja una cinta de fuego, y él mismo hecho luz roja se agranda con cada grito (`eco`).
+- **Aguante:** fauces de luz que se cierran sobre cada enemigo, viento que entra girando por el hocico, placas de hierro y trancas de madera que le dan vueltas.
+- **Tótem:** clava el suyo, que echa raíces; una pata de luz; una semilla que brota; un círculo dibujado con el pie del tótem; y un mastín gigante de luz que aúlla con él.
+- **Espíritus:** un pez con bigotes, una nube que llueve con arcoíris, una ola que se enrosca, un chorro y un remolino. Todo con la misma agua, `juego3d/materiales/agua_viva.gdshader`.
+- **Naturaleza:** raíces que amarran, corteza, espinas, dos brazos de roble y un bosque de robles con cara que pelean.
+
+## Dónde está cada cosa
+
+En `herramientas/`: `mastin_tibetano_clases.py` (la ropa y las armas), `_berserker.py` y `_chaman.py` (cómo se mueve cada uno), `_clases_despeja.py`, `_clases_efectos.py` (`efectos_clases.glb`) y `_clases_juego.py`. Los sonidos se sumaron a `mastin_tibetano_sonidos.py`. En el juego: `recetas_berserker.gd`, `recetas_chaman.gd` y lo que usan los dos, `ayudas_mastin.gd`, en `juego3d/habilidades/`.
+
+```bash
+python3 herramientas/mastin_tibetano_clases_despeja.py chaman Orgullo        # saca lo que se atraviesa en ese clip; sin clips, en todos
+python3 herramientas/mastin_tibetano_clases_juego.py chaman Orgullo          # vuelve a hornear solo ese clip: dos minutos. --malla: solo la ropa
+python3 herramientas/mastin_tibetano_clases_efectos.py [foto.jpg]            # las piezas de los efectos; con .jpg, las dibuja
+```
+
+- **Cada clase es un archivo aparte,** `clase_<clase>.glb` y `.json`, encima del esqueleto de siempre: 53 animaciones que tapan a las que se llaman igual, y sus mallas. El Chamán suma cinco huesos (`FarolT` y el pajarito). Pesan 17,9 y 16,6 MB.
+- **Lo demás va en `CLASES`,** en `personaje_vivo.gd`: qué malla cambia en cada ranura, qué clip hace cada habilidad, cuándo deja estela cada arma, qué suena y qué gestos llevan el arma clavada.
+- `Vivo.viste(raza, sexo, clase)` dice si esa mezcla sale con esto. `A.con_clase(quien, "chaman")`, si el que lanza la lleva puesta.
+- **Prueba:** `pruebas/mastin_clases.tscn` con `PRUEBA=1` revisa las dos prendidas y apagadas: ropa por rareza y por pieza, huesos, las treinta habilidades, que no quede nada dando vueltas, estelas, gestos, caída y carga. Con `CLASE=chaman`, una sola; sin `PRUEBA`, se juega.
+- **Película:** `mastin_tibetano_pelicula/escenas_clases.py` escribe los guiones, `monta.py clases salida.mp4` los une y `lamina.py salida.jpg --clase=berserker` hace la lámina.
+
+## Lo que costó
+
+- **Un gesto heredado puede quedar en el aire.** El orgullo del Paladín apoya la pata en la cabeza de la maza; con el tótem, la pata flotaba. Revisar los gestos en que una parte descansa sobre el arma o sobre la puerta (`SIN_LA_PUERTA` saca los que no sirven).
+- **Dos armas son dos huesos y dos estelas.** La izquierda va en el hueso de la puerta. `_hojas()` devuelve una, dos o ninguna: **el que pelea con arco no trae hoja**, y pedírsela rompía al Mau egipcio.
+- **Lo que gira en el aire se copia de su propia malla** (`suelta()`, `acostada()`) y vuelve a la mano: un hacha genérica se nota.
+- **Una luz roja que se suma se ve amarilla sobre el pasto.** Las estelas de las clases tapan en vez de sumar (`pintada()` en `estela_arma.gd`).
+- **Un corte parejo parece una barra.** Tiene que afinarse en las dos puntas y vivir poco (`A.corte`).
+- **El agua hecha de cintas planas parece un rectángulo.** El chorro es un tubo con agua que corre (`A.Chorro`) y revienta donde pega (`A.salpica`).
+- **El viento hecho con piezas alargadas parecían agujas en la cara.** Se hace con hilos de luz que dan vueltas (`A.hilo`). El fuego de un filo, igual: dos cintas, una gorda y roja, y una fina y amarilla adentro.
+- **Nada tan alto que tape la cara.** Las placas de hierro y las trancas giran de la cintura para abajo.
+- **Una función que guarda un nodo que se borra solo llena la consola de avisos** (880 en una sola prueba, por las cintas): guardar las cintas en una lista y mirar si siguen vivas.
+- **Para filmarlos:** el erizo se hace bola y arruina la toma, así que solo ratones; los amigos que sobran, a 16 pasos y detrás de la cámara; al Chamán se lo mira por su izquierda, que por la derecha el tótem le tapa la cara.

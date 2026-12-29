@@ -66,7 +66,9 @@ Medido en el Maine Coon: 3,5 milésimas de segundo al armar uno, y entre 50 y 80
 3. Lo que es solo suyo, en su entrada de `PROPIO`: alto, gracias, habilidades, estelas, qué gestos llevan el arma clavada (`clavado`), piernas, sonidos (`suena`) y por dónde da la vuelta el arma (`rodea`). Lo que no se escriba ahí queda como en el Maine Coon.
 4. Sus habilidades, en un archivo propio copiado de `recetas_montana.gd` (o de `recetas_leon.gd`), y sumarlo en `recetas.gd`, en `con_esqueleto()`.
 5. Su prueba: una escena como `pruebas/mastin_tibetano.tscn`, que usa el código de `pruebas/maine_coon.gd` con otra raza.
-6. Cada raza puede elegir entre tres clases. Mientras las otras dos no tengan su ropa, su arma y sus gestos en el modelo nuevo (`Vivo.CLASES`, como el Maine Coon samurái y monje), con ellas sale de vóxeles: lo decide `Razas.es_vivo`, que mira si esa mezcla sigue en `arte3d/clases/indice.json`. Al hacérselas, se saca de ese índice.
+6. Cada raza puede elegir entre tres clases. Mientras las otras dos no tengan su ropa, su arma y sus gestos en el modelo nuevo (`Vivo.CLASES`, como el Maine Coon samurái y monje), con ellas sale de vóxeles: lo decide `Razas.es_vivo`. Hay dos caminos para hacérselas:
+   - **Con la misma arma de base** (Maine Coon samurái y monje): mallas nuevas dentro de su `modelo.glb`, y se saca la mezcla de `arte3d/clases/indice.json`.
+   - **Con otra arma y otra manera de moverse** (Mastín berserker y chamán): archivo aparte, `clase_<clase>.glb` y `.json`, con lo que cambia y nada más. Se prende y se apaga en `static var clases_apagadas`. Copiar lo de [razas/mastin-tibetano-clases.md](razas/mastin-tibetano-clases.md).
 7. Si lleva algo ancho al lado (una puerta, un escudo), decir en `PROPIO` cuánto ocupa (`ancho`): en el celular, las cartas de elegir clase son angostas y lo cortaban.
 
 Así entró el Mastín tibetano (28-dic-2026) sin cambiarle un número al Maine Coon. El hueso del arma se llama `Mandoble` en todas y va en la mano `I`: las herramientas y el juego lo buscan con ese nombre, aunque sea una maza.

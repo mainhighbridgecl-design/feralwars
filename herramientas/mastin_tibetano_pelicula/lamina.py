@@ -1,4 +1,4 @@
-"""La lámina de las quince habilidades, con cuadros de lo filmado:  python3 lamina.py salida.jpg [cuadros.jpg: solo una tira para elegir los segundos]"""
+"""La lámina de las quince habilidades, con cuadros de lo filmado:  python3 lamina.py salida.jpg [cuadros.jpg: solo una tira para elegir los segundos] [--clase=berserker|chaman, que si no es la del Paladín]"""
 import json, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -17,14 +17,23 @@ def cuadros(n, S):
             if k in q: o[q[k]] = Image.fromarray(c.copy())
             k += 1
     p.stdout.close(); p.terminate(); p.wait(); return o
-YO = next(r for r in json.load(open(RAIZ + '/juego/datos/habilidades.json'))['razas'] if r['id'] == 'mastin_tibetano')
+CLASE = next((a[8:] for a in sys.argv if a.startswith('--clase=')), 'paladin'); sys.argv = [a for a in sys.argv if not a.startswith('--')]
+YO = next(r for r in json.load(open(RAIZ + '/juego/datos/habilidades.json'))['razas'] if r['id'] == {'paladin': 'mastin_tibetano', 'berserker': 'rottweiler', 'chaman': 'golden_retriever'}[CLASE])         # de qué raza son sus habilidades
 # (habilidad, segundo, (dónde centrar x, y; qué parte del ancho se ve), qué hace)
 L = [('m_escudo', [('portazo', .74, (.36, .52, .74), 'Lo empuja y lo deja mareado'), ('puerta_voladora', 2.60, (.50, .42, .80), 'Pega de ida y pega de vuelta'), ('echar_la_tranca', 4.72, (.52, .55, .72), 'Algunos golpes no entran'), ('aldabazo', 7.42, (.55, .55, .74), 'Al que le pega de cerca, se lo devuelve'), ('cinco_portazos', 11.24, (.36, .58, .76), 'Y el último lo bota')]),
      ('m_cruz', [('mazazo_en_cruz', .95, (.55, .50, .72), 'Dos golpes, y queda la cruz'), ('luz_del_farol', 2.62, (.42, .55, .76), 'Cura al que esté peor'), ('pisoton_de_luz', 4.80, (.50, .52, .84), 'Golpea y empuja a todos alrededor'), ('gran_cruz', 6.66, (.49, .60, .92), 'Cuatro golpes a los cuatro lados. Le cuesta vida'), ('cae_la_cumbre', 10.36, (.44, .48, .92), 'Lo sigue hasta que cae, y no hay defensa que valga')]),
      ('m_devocion', [('provocar', .72, (.50, .52, .80), 'Todos lo atacan a él'), ('cordada', 3.68, (.52, .52, .84), 'La mitad de lo que les peguen lo recibe él'), ('refugio', 6.42, (.50, .58, .74), 'Lo que viene de lejos pega menos'), ('sacrificio', 9.62, (.50, .55, .66), 'Da su vida para pegar más fuerte'), ('canto_de_la_montana', 13.90, (.50, .55, .92), 'Bendice a los suyos y maldice a los demás')])]
+if CLASE == 'berserker':
+    L = [('c_hachas', [('doble_hachazo', .80, (.50, .52, .80), 'Dos hachazos rápidos'), ('torbellino_de_hachas', 2.45, (.50, .52, .84), 'Gira y les pega tres veces a todos'), ('hachazo_de_lado', 4.20, (.50, .52, .84), 'Uno solo, ancho, para todos los de adelante'), ('hacha_voladora', 6.05, (.50, .50, .92), 'La lanza, pega fuerte y le vuelve a la mano'), ('ejecutar', 7.90, (.50, .52, .86), 'El doble, si al rival le queda poca vida')]),
+         ('c_rabia', [('rabia', 1.60, (.50, .50, .80), 'Pega más fuerte, y también recibe más'), ('salto_furioso', 3.67, (.50, .50, .88), 'Le cae encima y lo derriba'), ('cabezazo', 5.45, (.50, .52, .80), 'Lo derriba y lo deja viendo estrellas'), ('pisoton_furioso', 7.20, (.50, .54, .92), 'Derriba a todos los de alrededor'), ('frenesi', 10.30, (.50, .52, .92), '10 segundos más rápido, y cada golpe lo cura')]),
+         ('c_aguante', [('grunido', .95, (.50, .52, .84), 'Los que están cerca pegan menos'), ('segundo_aire', 3.60, (.50, .52, .84), 'Recupera un cuarto de su vida'), ('rugido_de_reto', 5.30, (.50, .52, .84), 'Todos lo atacan a él'), ('aguante_de_hierro', 7.60, (.50, .52, .84), 'Aguanta más, y se va curando'), ('imparable', 10.60, (.50, .52, .92), '6 segundos: nada lo frena ni lo derriba')])]
+elif CLASE == 'chaman':
+    L = [('c_vida', [('totem_de_vida', 2.40, (.50, .55, .88), 'Cura de a poco a los que estén cerca'), ('toque_sanador', 4.75, (.45, .52, .84), 'Lo junta un segundo, y cura a un amigo'), ('semilla_de_vida', 7.95, (.55, .52, .84), 'Cura a un amigo al instante'), ('circulo_ancestral', 11.60, (.50, .55, .92), 'Cura a todos los que estén adentro'), ('gran_espiritu', 14.80, (.50, .48, .96), 'Levanta a los amigos caídos')]),
+         ('c_agua', [('espiritu_del_rio', .95, (.50, .52, .84), 'Un pez de agua que pega y empuja'), ('lluvia_sanadora', 4.60, (.55, .52, .88), 'Cura a los suyos y frena a los demás'), ('ola', 7.90, (.50, .55, .88), 'Pega y empuja a los de adelante'), ('torrente', 9.75, (.50, .50, .92), 'Un chorro que los atraviesa a todos'), ('tormenta_del_espiritu', 12.30, (.50, .52, .92), 'Un remolino que pega, y cura a los suyos')]),
+         ('c_bosque', [('raices_atrapantes', 1.50, (.50, .55, .88), 'Los amarra al suelo 2 segundos'), ('piel_de_roble', 4.60, (.50, .52, .84), 'Se cubre de corteza y aguanta más'), ('espinas_del_bosque', 6.60, (.50, .55, .88), 'Pegan, y los dejan más lentos'), ('furia_del_roble', 8.60, (.50, .52, .92), 'Los brazos de un roble derriban a todos'), ('bosque_vivo', 12.80, (.50, .50, .96), 'Los árboles pelean por él 6 segundos')])]
 if __name__ == '__main__':
     W, M, S = 2400, 48, 20; w = (W - 2*M - 2*S)//3; h = round(w*.60); o = Image.new('RGB', (W, 9000), NOCHE); d = ImageDraw.Draw(o); y = M; tira = []
-    f = mo(96, 900); d.text((W//2, y + 62), 'SUS QUINCE HABILIDADES', font=f, fill=OR, anchor='mm', stroke_width=6, stroke_fill=(10, 12, 28)); d.text((W//2, y + 150), 'Mastín tibetano, Paladín. Filmado dentro del juego', font=mo(36, 600), fill=TX, anchor='mm'); y += 206
+    f = mo(96, 900); d.text((W//2, y + 62), 'SUS QUINCE HABILIDADES', font=f, fill=OR, anchor='mm', stroke_width=6, stroke_fill=(10, 12, 28)); d.text((W//2, y + 150), 'Mastín tibetano, ' + {'paladin': 'Paladín', 'berserker': 'Berserker', 'chaman': 'Chamán'}[CLASE] + '. Filmado dentro del juego', font=mo(36, 600), fill=TX, anchor='mm'); y += 206
     for i, (n, H) in enumerate(L):
         r = YO['ramas'][i]; NOM = {q['id'].split('__')[1]: q['nombre'] for q in r['habilidades']}; C = cuadros(n, [q[1] for q in H]); d.text((M + 4, y + 30), r['nombre'].upper(), font=mo(46, 900), fill=OR, anchor='lm'); y += 70
         for k, (id_, s, (cx, cy, pa), que) in enumerate(H):
