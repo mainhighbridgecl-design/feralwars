@@ -17,7 +17,7 @@ const Hechizos := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
 const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "perro_mastin_tibetano", "perro_golden_retriever"]
-const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
+const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "perro_golden_retriever"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Lo que cada jugador elige al crear su personaje (o después, en la peluquería), en este orden: color del pelaje, color de las rayas, modelo de las rayas, color de
@@ -299,6 +299,89 @@ const PROPIO := {
 			},
 		},
 	},
+	# La Golden Retriever hembra (herramientas/golden_retriever_hembra_juego.py): otro cuerpo, otra ropa y otras animaciones, con los mismos nombres y los mismos segundos en
+	# lo que se comparte. De Chamán lleva un cayado con una campanita (el hueso Mandoble); de Guardiana, un girasol y un tutor de huerta; de Rastreadora, una regadera que dispara.
+	"perro_golden_retriever_hembra": {
+		"alto": 1.66, "alto_casco": 1.84, "ancho": 1.62, "ocio": ["Entierra", "Riega", "Abejorro", "Deshoja", "Charco", "Se_estira"], "del_cinto": "", "del_arma": "", "alas": 0.45, "piernas": [],
+		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)},
+		"habilidades": {
+			"totem_de_vida": "Totem", "toque_sanador": "Toque", "semilla_de_vida": "Semilla", "circulo_ancestral": "Circulo", "gran_espiritu": "Espiritu",
+			"espiritu_del_rio": "Pez", "lluvia_sanadora": "Lluvia", "ola": "Marea", "torrente": "Torrente", "tormenta_del_espiritu": "Tormenta",
+			"raices_atrapantes": "Raices", "piel_de_roble": "Roble", "espinas_del_bosque": "Espinas", "furia_del_roble": "Furia_roble", "bosque_vivo": "Bosque",
+		},
+		"carga": {"toque_sanador": "Canta"},
+		"estelas": {"Ataque1": [[0.22, 0.36]], "Ataque2": [[0.19, 0.42]], "Ataque3": [[0.16, 0.36]], "Pez": [[0.12, 0.25]], "Marea": [[0.08, 0.28]], "Tormenta": [[0.14, 0.78]], "Furia_roble": [[0.49, 0.61]]},
+		"con_efectos": ["Aterriza", "Ataque1", "Ataque2", "Ataque3", "Zarpazo1", "Zarpazo2", "Canta", "Totem", "Toque", "Semilla", "Circulo", "Espiritu", "Pez", "Lluvia", "Marea", "Torrente",
+			"Tormenta", "Raices", "Roble", "Espinas", "Furia_roble", "Bosque", "Aturdido", "Cae", "Caido", "Levanta", "Victoria", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo",
+			"Baile", "Entierra", "Riega", "Abejorro", "Deshoja", "Charco", "Se_estira", "Se_sienta", "Dormido", "Despierta"],
+		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Entierra", "Riega", "Abejorro", "Deshoja", "Charco", "Girasol", "Mapa", "Se_estira",
+			"Dormido", "Se_duerme", "Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido", "Canta", "Toque", "Semilla", "Espiritu", "Lluvia", "Torrente", "Tormenta",
+			"Raices", "Roble", "Furia_roble", "Bosque", "Silbato", "Esposas", "Redada", "Arresto", "Muro", "Cubrir", "Fortin", "Bandera", "Doble", "Apunta", "Mira", "Aliento", "Tiro_cabeza", "Rodilla", "Plomo",
+			"Eagle", "Cegadora", "Danza"],
+		# los hace herramientas/golden_retriever_hembra_sonidos.py
+		"suena": {
+			"Saludo": [["gh_hola", 0.20]], "Risa": [["gh_risa", 0.22]], "Enojo": [["gh_enojo", 0.34]], "Tristeza": [["gh_triste", 0.45]], "Sorpresa": [["gh_susto", 0.10]],
+			"Carino": [["gh_carino", 0.36]], "Orgullo": [["gh_orgullo", 0.98]], "Victoria": [["gh_victoria", 0.42]], "Baile": [["gh_baile", 0.0]],
+			"Entierra": [["gh_cava", 0.85], ["gh_sacude", 3.72], ["gh_duda", 4.50], ["gh_aja", 6.02]], "Riega": [["gh_riega", 0.62], ["gh_crece", 2.10]], "Abejorro": [["gh_zumba", 0.30], ["gh_achis", 2.06]],
+			"Deshoja": [["gh_deshoja", 0.72], ["gh_quiere", 3.74]], "Charco": [["gh_charco", 2.09]], "Se_estira": [["gh_bostezo", 0.76]], "Se_sienta": [["gh_sienta", 0.74]], "Se_duerme": [["gh_bostezo", 0.38, 0.5]],
+			"Dormido": [["gh_sueno", 0.10]], "Despierta": [["gh_despierta", 0.16]],
+			"Canta": [["gh_canta", 0.0]], "Totem": [["gh_totem", 0.18]], "Toque": [["gh_sopla", 0.17]], "Semilla": [["gh_siembra", 0.10]], "Circulo": [["gh_campanadas", 0.18]], "Espiritu": [["gh_espiritu", 0.22]],
+			"Pez": [["gh_salmon", 0.14]], "Lluvia": [["gh_lluvia", 0.14]], "Marea": [["gh_ola", 0.085]], "Torrente": [["gh_manguera", 0.18]], "Tormenta": [["gh_tormenta", 0.12]],
+			"Raices": [["gh_raices", 0.12]], "Roble": [["gh_roble", 0.20]], "Espinas": [["gh_espinas", 0.08]], "Furia_roble": [["gh_mazo", 0.34]], "Bosque": [["gh_jardin", 0.18]],
+			"Ataque1": [["gh_esfuerzo1", 0.22, 0.25]], "Ataque2": [["gh_esfuerzo1", 0.20, 0.25]], "Ataque3": [["gh_esfuerzo2", 0.20, 0.65], ["gh_campanazo", 0.325]], "Zarpazo1": [["gh_esfuerzo1", 0.10, 0.35]],
+			"Zarpazo2": [["gh_esfuerzo1", 0.18, 0.35]], "Impacto": [["gh_duele", 0.03, 0.2]], "Impacto_fuerte": [["gh_duele", 0.03, 0.7]], "Aturdido": [["gh_mareo", 0.30, 0.5]], "Cae": [["gh_cae", 0.58]],
+			"Levanta": [["gh_levanta", 0.24]],
+		},
+		"clases": {
+			"guardian": {
+				"alto_casco": 1.84, "ancho": 2.12, "ocio": ["Girasol", "Entierra", "Riega", "Abejorro", "Deshoja", "Se_estira"], "del_arma": "Girasol",
+				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Escudo"]],
+				"otras": {"Guardia": "Guardia_g", "Caminar": "Caminar_g", "Correr": "Correr_g", "Salto": "Salto_g", "Aire": "Aire_g", "Aterriza": "Aterriza_g", "Monta": "Monta_g", "Monta_corre": "Monta_corre_g",
+					"Impacto": "Impacto_g", "Impacto_fuerte": "Impacto_fuerte_g", "Ataque1": "Ataque1_g", "Ataque2": "Ataque2_g", "Ataque3": "Ataque3_g"},
+				"habilidades": {
+					"estocada": "Estocada", "barrido": "Barrido", "lanzazo_largo": "Estocada", "lanza_arrojadiza": "Lanzar", "lanza_del_guardian": "Lanzar", "cubrir_aliado": "Cubrir",
+					"muro_de_escudos": "Muro", "embate_de_escudo": "Embate", "fortin": "Fortin", "bandera_del_bando": "Bandera", "silbato": "Silbato", "persecucion": "Persecucion",
+					"esposas": "Esposas", "redada": "Redada", "orden_de_arresto": "Arresto",
+				},
+				"estelas": {"Ataque1": [[0.22, 0.35]], "Ataque2": [[0.12, 0.40]], "Estocada": [[0.10, 0.24]], "Barrido": [[0.10, 0.32]], "Redada": [[0.08, 0.56]]},
+				"con_efectos": ["Estocada", "Barrido", "Lanzar", "Embate", "Muro", "Cubrir", "Fortin", "Bandera", "Silbato", "Persecucion", "Esposas", "Redada", "Arresto"],
+				"suena": {
+					"Estocada": [["gh_esfuerzo1", 0.12]], "Barrido": [["gh_siega", 0.12]], "Lanzar": [["gh_esfuerzo2", 0.12], ["gh_chifla", 0.64]], "Embate": [["gh_pom", 0.20]],
+					"Muro": [["gh_planta", 0.185], ["gh_asoma", 1.02]], "Cubrir": [["gh_sombrilla", 0.08]], "Fortin": [["gh_planta", 0.19], ["gh_taran", 0.40]], "Bandera": [["gh_planta", 0.185], ["gh_ronda", 0.30]],
+					"Silbato": [["gh_chiflido", 0.145]], "Persecucion": [["gh_rueda", 0.06]], "Esposas": [["gh_cadena", 0.11]], "Redada": [["gh_raya", 0.08]], "Arresto": [["gh_sentado", 0.185]],
+					"Ataque1": [["gh_esfuerzo1", 0.24, 0.25]], "Ataque2": [["gh_esfuerzo1", 0.22, 0.25]], "Ataque3": [["gh_esfuerzo2", 0.20, 0.65], ["gh_greda", 0.325]], "Aterriza": [["gh_greda", 0.09, 0.5]],
+					"Girasol": [["gh_gira", 0.55], ["gh_gira", 2.68], ["gh_reta", 3.92], ["gh_gira", 4.24], ["gh_sol", 4.90]],
+				},
+			},
+			"rastreador": {
+				"alto_casco": 1.90, "ancho": 1.70, "ocio": ["Mapa", "Entierra", "Abejorro", "Deshoja", "Charco", "Se_estira"],
+				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Escopeta"]], "rodea": {"Escopeta": Vector3(-1.0, 0.10, 0.30)},
+				"otras": {"Idle": "Idle_r", "Guardia": "Guardia_r", "Caminar": "Caminar_r", "Correr": "Correr_r", "Salto": "Salto_r", "Aire": "Aire_r", "Aterriza": "Aterriza_r", "Monta": "Monta_r",
+					"Monta_corre": "Monta_corre_r", "Impacto": "Impacto_r", "Impacto_fuerte": "Impacto_fuerte_r", "Ataque1": "Ataque1_r", "Ataque2": "Ataque2_r", "Ataque3": "Ataque3_r"},
+				# con las dos pistolas anda con las manos libres, y las saca para pelear
+				"modos": {"": {"clips": ["Escopetazo", "Rafaga", "Doble", "Perforante", "Aliento"]}, "rifle": {"clips": ["Mira", "Supresion", "Culatazo", "Alto_calibre", "Tiro_cabeza", "Apunta"]}, "pistolas": {
+					"clips": ["Rodilla", "Plomo", "Eagle", "Cegadora", "Danza"], "manos_libres": true,
+					"cadenas": [["HombroD", "BrazoD", "AntebrazoD", "ManoD", "PistolaD"], ["HombroI", "BrazoI", "AntebrazoI", "ManoI", "PistolaI"]], "rodea": {}, "clavado": "enfundado",
+					"otras": {"Idle": "Libre", "Guardia": "Guardia_p", "Caminar": "Caminar_libre", "Correr": "Correr_libre", "Impacto": "Impacto_p", "Impacto_fuerte": "Impacto_fuerte_p", "Ataque1": "Ataque1_p",
+						"Ataque2": "Ataque2_p", "Ataque3": "Ataque3_p", "Salto": "Salto", "Aire": "Aire", "Aterriza": "Aterriza", "Monta": "Monta", "Monta_corre": "Monta_corre", "Herido": "Guardia_libre"}}},
+				"habilidades": {
+					"virote_certero": "Escopetazo", "rafaga": "Rafaga", "disparo_doble": "Doble", "virote_perforante": "Perforante", "disparo_de_caceria": "Aliento",
+					"cepo": "Rodilla", "red": "Plomo", "boleadora": "Eagle", "trampa_de_humo": "Cegadora", "campo_minado": "Danza",
+					"marcar_presa": "Mira", "aullido_de_caceria": "Supresion", "mordisco": "Culatazo", "persecucion_salvaje": "Alto_calibre", "jauria": "Tiro_cabeza",
+				},
+				"carga": {"jauria": "Apunta"},
+				"estelas": {"Culatazo": [[0.12, 0.26]]},
+				"con_efectos": ["Escopetazo", "Rafaga", "Doble", "Perforante", "Aliento", "Mira", "Supresion", "Culatazo", "Alto_calibre", "Tiro_cabeza", "Rodilla", "Plomo", "Eagle", "Cegadora", "Danza", "Mapa"],
+				"suena": {
+					"Mapa": [["gh_mapa", 0.42], ["gh_duda", 1.10], ["gh_mapa", 1.72], ["gh_duda", 2.70], ["gh_aja", 4.40]],
+					"Escopetazo": [["gh_recarga", 0.42]], "Rafaga": [["gh_recarga", 0.74]], "Doble": [["gh_porrazo", 0.36]], "Perforante": [["gh_recarga", 0.46]], "Aliento": [["gh_pica", 0.36]],
+					"Mira": [["gh_va", 0.12], ["gh_ahi", 0.50]], "Culatazo": [["gh_esfuerzo2", 0.10], ["gh_tong", 0.20]], "Supresion": [["gh_recarga", 0.50]], "Alto_calibre": [["gh_esfuerzo1", 0.22], ["gh_recarga", 0.62]],
+					"Tiro_cabeza": [["gh_sopla_cano", 0.52]], "Rodilla": [["gh_silbando", 0.10], ["gh_gira_rociador", 0.46]], "Eagle": [["gh_ojos", 0.03], ["gh_quedo", 0.88]], "Cegadora": [["gh_gira_rociador", 0.62]],
+					"Danza": [["gh_zapateo", 0.0]], "Plomo": [["gh_lalala", 0.12]], "Ataque1": [], "Ataque2": [], "Ataque3": [],
+				},
+			},
+		},
+	},
 }
 
 # --- lo que le cuentan (contar_a) o deduce de los cuadros
@@ -453,7 +536,7 @@ static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134, 
 		"gato_esfinge": 1.055, "gato_esfinge_hembra": 0.986,                          # 2,0 y 1,9
 		"gato_mau_egipcio": 1.0975, "gato_mau_egipcio_hembra": 1.036,                 # él 1,95 y ella 1,85
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
-		"perro_golden_retriever": 1.265}                                              # 2,1
+		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205}      # 2,1 y 2,0
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 static var _tonos := {}              # raza -> lo que se puede elegir: por cada rasgo, una lista de {n = nombre, c = colores, muestra, z = zonas, v = mallas}, según el rasgo
@@ -464,13 +547,14 @@ static var activo := true
 static var hembras := true
 ## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista;
 ## para apagarla, se vuelve a poner. El Mastín tibetano y el Golden Retriever están aprobados y prendidos desde el 28-dic-2026.
-static var apagadas := []
+## La Golden Retriever hembra espera el sí de wAr: se apaga con su nombre completo, y él sigue prendido.
+static var apagadas := ["perro_golden_retriever_hembra"]
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
 	if sexo == "hembra" and not (hembras and r in CON_HEMBRA):
 		return false
-	return activo and r in RAZAS and not r in apagadas and ResourceLoader.exists(CARPETA % cual(r, sexo) + "modelo.glb")
+	return activo and r in RAZAS and not r in apagadas and not cual(r, sexo) in apagadas and ResourceLoader.exists(CARPETA % cual(r, sexo) + "modelo.glb")
 
 
 ## Lo que cambia con esa clase en una raza que trae sus propias animaciones para ella ({} si no: es la de siempre, o una de CLASES).
