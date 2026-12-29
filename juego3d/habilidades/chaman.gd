@@ -15,6 +15,7 @@ extends RefCounted
 const Ver := preload("res://juego3d/habilidades/recetas_totem.gd")
 const Mal := preload("res://juego3d/habilidades/recetas_maldicion.gd")
 const Son := preload("res://juego3d/audio/son.gd")
+const Paladin := preload("res://juego3d/habilidades/paladin.gd")
 const ARBOL := "mastin_chaman"
 const CARAS := 3
 const PLANTA := 1                      # «v» de un tótem
@@ -43,6 +44,33 @@ static func regla(k: String) -> float:
 ## ¿El jugador de este juego usa este árbol?
 static func lo_usa(lz) -> bool:
 	return lz != null and lz.progreso != null and str(lz.progreso.arbol().get("id", "")) == ARBOL
+
+
+## Lo que hace con los números de ese rango, para el panel de habilidades. m: Progresion.mejora_de_rango.
+static func numeros(mec: Dictionary, m: float) -> String:
+	var n := func(x) -> String: return Progresion.numero_corto(float(x) * m)
+	var est: Dictionary = mec.get("estado", {})
+	var ap: Dictionary = (mec["apoyos"] as Array)[0] if not (mec.get("apoyos", []) as Array).is_empty() else {}
+	var pct: String = n.call(mec.get("pct", 0))
+	var s: String = n.call(est.get("s", 0))
+	match str(mec["hace"]):
+		"totem":
+			match str(mec["elem"]):                                  # corto: en la ficha va dos veces, la de este rango y la del siguiente
+				"agua": return "cura %s%%/s · al volver: %s%% y cura %s%%" % [n.call(ap["cura"]), pct, n.call(mec["apoyos"][1]["cura"])]
+				"fuego": return "quema %s%% · al volver: %s%% y fuego %s%%" % [Progresion.numero_corto(float(Paladin.con_rango(ap["mejora"], m)["arde"])), pct, n.call(mec["camino"]["pct"])]
+				"tierra": return "escudo %s%% · al volver: %s%%" % [n.call(ap["escudo"]), pct]
+				_: return "rayos %s%% · al volver: %s%% y aturde %s s" % [n.call(mec["rayo"]), pct, n.call(mec["aturde"])]
+		"gran": return "cura %s%% de vida" % n.call(ap["cura"])
+		"zorro": return "%s%% a cada uno · quema %s%% en %s s" % [pct, n.call(est["valor"]), s]
+		"ballena": return "%s%% de daño · cura %s%% de vida" % [pct, n.call(ap["cura"])]
+		"aguila": return "%s%% de daño · aturde %s s" % [pct, s]
+		"estampida": return "%d golpes de %s%%" % [int(mec["golpes"]), pct]
+		"cuervo": return "%s%% cada picotazo · se queda %s s" % [pct, s]
+		"raton": return "%s%% de daño · ratón por %s s" % [pct, s]
+		"sombra": return "%d clavos de %s%% · clavado %s s" % [int(mec["golpes"]), pct, s]
+		"hilo": return "%s%% a cada uno · atados %s s" % [pct, s]
+		"ojos": return "%s%% por cada maldición · +%s%% por cada otra" % [pct, n.call(mec["mas"])]
+	return "%s%% de daño" % pct
 
 
 # ------------------------------------------------------------------ antes de lanzarla
@@ -76,9 +104,24 @@ static func _dice(lz, avisa: bool, t: String) -> int:
 	return -1
 
 
-## El enemigo al que le tocaría: el más cercano que tiene delante o, si está quieto, el más cercano.
+## El enemigo al que le tocaría: el más cercano que tiene delante o, si está quieto, el más cercano. Las maldiciones buscan primero al que ya tiene otra (así se
+## juntan sin tener que apuntar), y el yak, al ratoncito.
 static func _a_quien(lz, q: Node3D, mec: Dictionary) -> Node3D:
 	var hasta := float(mec.get("alcance", 0.0)) + 0.5
+	var hace := str(mec["hace"])
+	if hace in ["cuervo", "raton", "sombra", "hilo", "yak"]:
+		var suya := "raton" if hace == "yak" else str(mec["estado"]["tipo"])
+		var mejor: Node3D = null
+		var puntos := 0.0
+		for o in lz._en_cono(q.global_position, lz._frente_de(q) if q != lz.jugador or not q.has_method("frente_modelo") else q.frente_modelo(), hasta, 200.0, q):
+			var p := (1.0 if _tiene(o, "raton") else 0.0) if hace == "yak" else (0.0 if _tiene(o, suya) else float(cuantas(o, q)))
+			if p > 0.0:
+				p -= lz._plano((o as Node3D).global_position - q.global_position).length() * 0.01
+			if p > puntos and _sirve(o):
+				mejor = o
+				puntos = p
+		if mejor != null:
+			return mejor
 	var o: Node3D = lz._mas_cercano(q.global_position, hasta, [], q, lz.jugador.frente_modelo() if q == lz.jugador and q.has_method("frente_modelo") else lz._frente_de(q))
 	if o == null and q == lz.jugador and not q.get("_moviendo") and not (q.has_method("en_primera_persona") and q.en_primera_persona()):
 		o = lz._mas_cercano(q.global_position, hasta, [], q)
@@ -187,9 +230,10 @@ static func _planea(lz, q: Node3D, id: String, mec: Dictionary, dir: Vector3, pr
 				return [VUELVE if t.id == id else CAMBIA, t.lugar]
 			if principal == null:
 				return [PLANTA, yo + dir * 2.5]
-			var hacia: Vector3 = lz._plano(principal.global_position - yo)      # delante del enemigo, sin meterse en él
-			return [PLANTA, yo + hacia.normalized() * clampf(hacia.length() - float(lz._radio(principal)) - 0.7, 1.3, lejos)]
+			return [PLANTA, _entre_ellos(lz, q, principal, lejos)]
 		"zorro", "yak", "ballena", "aguila":
+			if str(mec["hace"]) == "yak" and principal != null and _tiene(principal, "raton"):      # lo va a patear: por esta vez no lo llama el tótem
+				return [0, principal.global_position]
 			if t != null and lz._plano(t.lugar - yo).length() <= regla("llama"):
 				var cual := mezcla_de(t.elem, str(mec["elem"]))
 				var r := regla("radio") if cual == "gigante" else float(datos()["mezclas"][cual]["radio"])
@@ -204,6 +248,30 @@ static func _planea(lz, q: Node3D, id: String, mec: Dictionary, dir: Vector3, pr
 			if t != null and lz._plano(t.lugar - yo).length() <= lejos and lz._plano(t.lugar - yo).length() > 0.8:
 				return [0, t.lugar]
 	return [0, principal.global_position if principal != null else yo + dir * maxf(1.0, lejos * 0.6)]
+
+
+## Dónde cae el tótem: en el medio de los enemigos que estén juntos, con el que tiene al frente adentro del círculo; si es uno solo, a sus pies.
+static func _entre_ellos(lz, q: Node3D, o: Node3D, lejos: float) -> Vector3:
+	var yo := q.global_position
+	var r := regla("radio")
+	var c := o.global_position
+	var L := [o]
+	for i in 3:
+		L = lz._en_circulo(c, r * 0.9, q).filter(_sirve)
+		var medio := Vector3.ZERO
+		for x in L:
+			medio += x.global_position / L.size()
+		if L.size() < 2 or lz._plano(medio - o.global_position).length() > r * 0.7:
+			break
+		c = medio
+	var hacia: Vector3 = lz._plano(c - yo)
+	var d := hacia.normalized() if hacia.length() > 0.05 else Vector3(0, 0, 1)
+	var largo := clampf(hacia.length(), 1.3, lejos)
+	for x in L:                                                  # sin caerle encima a ninguno: un poco antes
+		var falta: float = float(lz._radio(x)) + 0.7 - lz._plano(x.global_position - (yo + d * largo)).length()
+		if falta > 0.0:
+			largo = maxf(1.3, largo - falta)
+	return yo + d * largo
 
 
 ## Qué sale de juntar el elemento del tótem con el del animal.
@@ -517,6 +585,7 @@ static func _yak(lz, ctx: Dictionary) -> void:
 	var ini := q.global_position + dir * 1.0
 	var largo := float(mec["alcance"])
 	var falta := [_mezcla(ctx)]
+	var adentro := float(datos()["mezclas"][falta[0]]["radio"]) if falta[0] != "" else -1.0      # a los que va a alcanzar la mezcla no los empuja: los sacaría de ahí
 	if int(ctx["v"]) > 0:
 		largo = maxf(largo, lz._plano(c - ini).length() + 3.0)
 	var ya := {}
@@ -529,15 +598,15 @@ static func _yak(lz, ctx: Dictionary) -> void:
 		for o in lz._en_circulo(pos + dir * 0.8 * float(g["porte"]), float(mec["ancho"]) * 0.5 * float(g["radio"]), q):
 			if not ya.has(o) and _sirve(o):
 				ya[o] = true
-				_choca(lz, ctx, o, float(g["pct"])))
+				_choca(lz, ctx, o, float(g["pct"]), lz._plano(o.global_position - c).length() > adentro))
 
 
-static func _choca(lz, ctx: Dictionary, o: Node3D, k: float) -> void:
+static func _choca(lz, ctx: Dictionary, o: Node3D, k: float, empuja: bool) -> void:
 	var q: Node3D = ctx["quien"]
 	var dir: Vector3 = ctx["dir"]
 	if not _tiene(o, "raton"):
 		Ver.choca_yak(ctx["escena"], o)
-		golpea(lz, ctx, [o], float(ctx["mec"]["pct"]) * k, ctx["mec"]["estado"], o.global_position - dir)
+		golpea(lz, ctx, [o], float(ctx["mec"]["pct"]) * k, ctx["mec"]["estado"] if empuja else {}, o.global_position - dir)
 		return
 	var patada := float(Progresion.habilidad_de(ARBOL + "__vuelvete_raton").get("mecanica", {}).get("patada", 150))      # el ratoncito sale como pelota
 	pone(lz, ctx, o, {"tipo": "elevado", "s": 1.0, "valor": 3.4}, Vector3.INF, false)
@@ -645,7 +714,7 @@ static func _gran(lz, ctx: Dictionary) -> void:
 				apoya(lz, ctx, 0, [a])
 			if caido and a != q and not bool(ctx["solo_visual"]) and a.has_method("poner_ko"):
 				a.poner_ko(false)
-			Ver.protege(a, q, float(mec["apoyos"][0]["duracion"]) * float(lz._mejora(ctx) if not bool(ctx["solo_visual"]) else 1.0)))
+			Ver.protege(a, q, float(mec["apoyos"][0]["duracion"])))
 
 
 # ------------------------------------------------------------------ 3. las maldiciones
@@ -797,7 +866,7 @@ static func al_pegar(lz, o, d: int) -> void:
 static func _ojos(lz, ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var mec: Dictionary = ctx["mec"]
-	Mal.lechuza(ctx["escena"], q, malditos(lz, q, float(mec["radio"])))
+	Mal.lechuza(lz, q, malditos(lz, q, float(mec["radio"])))
 	lz._despues(Mal.MIRA_LECHUZA + 0.10, func() -> void:
 		if not is_instance_valid(q):
 			return

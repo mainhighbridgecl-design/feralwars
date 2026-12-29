@@ -87,7 +87,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   de carta son las del servidor.
   Equipo e inventario van dentro del progreso: objetos que existan, de su clase y nivel (equipo), máx 40 (inventario).
   Clase (juego/datos/clases.json): cada raza elige una de 3, una sola vez, con P.OP_CLASE; hasta entonces es la de siempre de su raza. Los stats, el
-  crítico y la pasiva de raza son de la raza; las habilidades, el arma, la ropa y el stat de poder, de la clase (P.casa).
+  crítico y la pasiva de raza son de la raza; las habilidades, el arma, la ropa y el stat de poder, de la clase (P.casa). Una raza puede tener
+  habilidades propias en una clase que comparte (el Chamán del Mastín tibetano): entonces las habilidades y el stat de poder salen de P.arbol.
   Bolsa (materiales, usables y cartas de forja.json, apilados {id: cantidad}): que existan y de 1 a pila_max.
   Monturas (forja.json "monturas", las mismas para todos): las creadas, que existan; la elegida, una de ellas. En
   OP_MOVER "mo" solo vale una montura creada y con su nivel.
@@ -267,6 +268,9 @@ P.EQUILIBRIO, P.CLASE_DE = {}, {}
 -- golpe básico de las clases de magia (mismo archivo, reglas.golpe_magico; juego3d/combate/golpe_magico.gd): P.GOLPE = la tabla;
 -- P.GOLPE_DE[raza] = {elemento = {estado, prob, s, valor}} de su clase, nil si no es de magia.
 P.GOLPE, P.GOLPE_DE = { parte_poder = 0, cadencia = 1, inmune_s = 0, clases = {} }, {}
+-- Árboles propios (mismo archivo, "arboles"): las habilidades de una raza en una clase que comparte con otras. P.ARBOL_DE["mastin_tibetano/chaman"] = "mastin_chaman",
+-- que es la clave en HABILIDADES, STAT_PODER, CLASE_DE y GOLPE_DE. Con "apagado" no existe, y esa raza usa las de la clase. P.MEZCLAS_DE[árbol] = sus mezclas.
+P.ARBOL_DE, P.MEZCLAS_DE, P.REGLAS_DE = {}, {}, {}
 local PUNTOS_FILA = 5
 do
   local ok, txt = pcall(nk.file_read, "datos/habilidades.json")
@@ -275,7 +279,15 @@ do
     P.GOLPE = (datos.reglas or {}).golpe_magico or P.GOLPE
     P.R = (datos.reglas or {}).stats or P.R
     P.EQUILIBRIO = ((datos.reglas or {}).equilibrio or {}).clases or P.EQUILIBRIO
-    for _, r in ipairs(datos.razas or {}) do
+    local todas = {}
+    for _, r in ipairs(datos.razas or {}) do table.insert(todas, r) end
+    for _, r in ipairs(datos.arboles or {}) do
+      if not r.apagado then
+        table.insert(todas, r)
+        P.ARBOL_DE[r.raza .. "/" .. r.clase_id], P.MEZCLAS_DE[r.id], P.REGLAS_DE[r.id] = r.id, r.mezclas or {}, r.reglas or {}
+      end
+    end
+    for _, r in ipairs(todas) do
       local lista = {}
       for i, rama in ipairs(r.ramas or {}) do
         for _, h in ipairs(rama.habilidades or {}) do
@@ -504,6 +516,11 @@ function P.casa(pr)
   return c and c.casa or pr.raza
 end
 
+-- De dónde salen sus habilidades y su stat de poder: de la casa de su clase o, si su raza tiene un árbol propio para ella, de ese.
+function P.arbol(pr)
+  return P.ARBOL_DE[tostring(pr.raza) .. "/" .. tostring(pr.clase)] or P.casa(pr)
+end
+
 -- ¿Es una de las 3 de su raza? La devuelve, o nil.
 function P.clase_valida(raza, id)
   for _, c in ipairs(P.CLASES.razas[raza_corta(raza)] or {}) do
@@ -548,7 +565,7 @@ local function validar_progreso(pr, raza, base)
   end
   local rc, clase = raza_corta(raza), P.clase_valida(raza, base.clase)
   local casa = P.casa({ raza = rc, clase = clase })
-  local lista = HABILIDADES[casa]
+  local lista = HABILIDADES[P.arbol({ raza = rc, clase = clase })]
   if not lista then
     return nil, "raza sin habilidades"
   end
@@ -1280,13 +1297,13 @@ end
 
 -- El ajuste de su clase como multiplicador (Progresion.ajuste_clase del juego): "danio", lo que hace; "recibe", lo que le quitan.
 function P.ajuste(pr, que)
-  return 1 + ((P.EQUILIBRIO[P.CLASE_DE[P.casa(pr)] or ""] or {})[que] or 0) / 100
+  return 1 + ((P.EQUILIBRIO[P.CLASE_DE[P.arbol(pr)] or ""] or {})[que] or 0) / 100
 end
 
 -- Poder de las habilidades, sin el ajuste de su clase (poder_de lo trae): sale del stat de la clase (Fuerza cuerpo a cuerpo, Destreza tiro,
 -- Inteligencia magia).
 function P.poder_base(pr)
-  return math.floor((40 + P.aporte(pr, P.STAT_PODER[P.casa(pr)] or "inteligencia", "poder") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
+  return math.floor((40 + P.aporte(pr, P.STAT_PODER[P.arbol(pr)] or "inteligencia", "poder") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
 end
 
 local function poder_de(pr)
@@ -1297,7 +1314,7 @@ end
 -- diga la tabla. Cuenta la mayor de las dos porque sin arma también ellas pegan zarpazos.
 local function golpe_de(pr)
   local n = stat_golpe(pr)
-  if P.GOLPE_DE[P.casa(pr)] then n = math.max(n, P.poder_base(pr) * P.GOLPE.parte_poder / 100) end
+  if P.GOLPE_DE[P.arbol(pr)] then n = math.max(n, P.poder_base(pr) * P.GOLPE.parte_poder / 100) end
   return n
 end
 
@@ -1311,7 +1328,7 @@ local function enfriamiento_golpe(pr)
   local entre = math.max(0.05, 1 - (P.R.aspd_agilidad * stat(pr, "agilidad") + P.R.aspd_destreza * stat(pr, "destreza")) / 100)
     * (1 - math.min(P.R.aspd_equipo_tope, P.R.aspd_equipo * P.stat_equipo(pr, "agilidad")) / 100)
   local va = math.min(50 / (200 - P.R.aspd_tope), (1 + pct_cartas(pr, "vel_ataque") / 100) / entre)
-  if P.GOLPE_DE[P.casa(pr)] and (pr.equipo or {}).arma then va = va / P.GOLPE.cadencia end      -- bastón, tótem y báculo: más lentos
+  if P.GOLPE_DE[P.arbol(pr)] and (pr.equipo or {}).arma then va = va / P.GOLPE.cadencia end      -- bastón, tótem y báculo: más lentos
   return math.max(1, math.floor(TICKS / va * 0.6))
 end
 
@@ -1344,7 +1361,7 @@ end
 -- mentales; Suerte un poco de los dos.
 P.RESISTIBLES = { aturdido = "vitalidad", paralizado = "vitalidad", congelado = "vitalidad", enredado = "vitalidad", veneno = "vitalidad",
   quemado = "vitalidad", cegado = "inteligencia", aterrorizado = "inteligencia", maldito = "inteligencia", petrificado = "inteligencia",
-  debilitado = "inteligencia", eclipsado = "inteligencia" }
+  debilitado = "inteligencia", eclipsado = "inteligencia", clavado = "vitalidad", raton = "inteligencia", cuervo = "inteligencia", hilo = "inteligencia" }
 function P.prob_resistir(pr, tipo)
   local s = P.RESISTIBLES[tipo]
   if not s then return 0 end
@@ -1433,6 +1450,7 @@ end
 
 -- Cuántos golpes puede dar un lanzamiento como máximo (contra jugadores) y por cuánto tiempo (ticks).
 local function limites(mec)
+  if mec.forma == "chaman" then return mec.tope_golpes or 1, math.floor((mec.tope_s or 5) * TICKS) end      -- los trae escritos (mastin_chaman_datos.py)
   local golpes = mec.golpes or 1
   if mec.duracion and mec.cada and not mec.golpes then
     golpes = math.floor(mec.duracion / mec.cada + 0.5)
@@ -1455,6 +1473,7 @@ end
 
 -- Alcance máximo de un golpe de habilidad desde el que la lanzó (con margen por la latencia).
 local function alcance_de(mec)
+  if mec.forma == "chaman" then return 22 end    -- el tótem plantado sigue trabajando aunque él se aleje; a los 20 bloques vuelve solo
   local a = (mec.alcance or 0) + (mec.radio or 0) + 2.5
   if mec.mov then
     a = a + (mec.mov.dist or 0)
@@ -1514,7 +1533,8 @@ P.TOPE_MULT = 5                          -- margen para mejoras de daño, marcas
 P.ESTADOS_PVP = { frenado = true, congelado = true, aturdido = true, paralizado = true, derribado = true, elevado = true, enredado = true,
   quemado = true, veneno = true, cegado = true, provocado = true, empujado = true, atraido = true, debilitado = true,
   marcado = true, petrificado = true, maldito = true, pulgas = true, aterrorizado = true, eclipsado = true,
-  revelar = true }                           -- revelar: deja a la vista al que estaba invisible
+  revelar = true,                            -- revelar: deja a la vista al que estaba invisible
+  mojado = true, raton = true, clavado = true, cuervo = true, hilo = true, sin_maldicion = true }      -- los del Chamán del Mastín; sin_maldicion se las saca
 P.ESTADOS_DANIO = { quemado = true, veneno = true, maldito = true }   -- su daño llega como golpes "efecto"
 
 -- % de las pasivas que suben stats (las mismas que Progresion.PASIVAS_STATS del cliente)
@@ -1646,7 +1666,7 @@ end
 
 -- Pelaje sagrado, la pasiva fija del Clérigo: sus curaciones, a él y a sus aliados, son 10% más fuertes.
 function P.mult_cura(j)
-  return P.CLASE_DE[P.casa(j.progreso)] == "Clérigo" and 1.1 or 1
+  return P.CLASE_DE[P.arbol(j.progreso)] == "Clérigo" and 1.1 or 1
 end
 
 -- Lo que cura una habilidad (sin el margen de dar_cura): para "top curación" en los jefes.
@@ -1671,7 +1691,7 @@ end
 function P.reiniciar_al_matar(state, j, id)
   if not j or not j.cd then return end
   if id then
-    local lista = HABILIDADES[P.casa(j.progreso)]
+    local lista = HABILIDADES[P.arbol(j.progreso)]
     local h = lista and lista[id]
     if h and h.mec and h.mec.reinicia_al_matar then j.cd[id] = nil end
     return
@@ -1711,6 +1731,8 @@ function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, h
     otro.siete_hasta = state.tick + P.SIETE_VIDAS
     siete = true
   end
+  if not siete and danio >= otro.vida then siete = P.vuelta(state, otro) end      -- Mastín tibetano, Chamán: cae y se levanta solo
+  if siete == "vuelta" then danio = math.max(0, math.floor(otro.vida) - 1) end
   otro.vida = math.max(0, otro.vida - danio)
   dispatcher.broadcast_message(OP_GOLPE, nk.json_encode({
     atacante = id_atacante, objetivo = id_otro, danio = danio, vida = math.floor(otro.vida), vm = P.vm_de(otro),
@@ -1767,7 +1789,7 @@ function P.entrante(dispatcher, state, id_yo, otro, danio, info)
   otro.pendientes = otro.pendientes or {}
   local atacante = state.jugadores[id_yo]
   -- habilidades de las clases de Fuerza y Destreza: las frena la defensa, como un golpe; las de magia, la defensa mágica
-  local df = info.fisico or (atacante and atacante.progreso and (P.STAT_PODER[P.casa(atacante.progreso)] or "inteligencia") ~= "inteligencia") or nil
+  local df = info.fisico or (atacante and atacante.progreso and (P.STAT_PODER[P.arbol(atacante.progreso)] or "inteligencia") ~= "inteligencia") or nil
   otro.pendientes[n] = { atacante = id_yo, danio = danio, habilidad = info.habilidad, fisico = df,
                          ignora = info.ignora, ejecuta = info.ejecuta, hasta = state.tick + P.ESPERA_RESULTADO }
   -- Peso pesado (Mastín): sus golpes no se esquivan
@@ -1829,7 +1851,8 @@ end
 -- Aguante: los controles de otros jugadores (los que quitan el mando) no se encadenan sin fin. Desde el primero corre una racha de RACHA_MAX
 -- segundos como mucho; cuando termina, el jugador queda firme FIRME segundos y ninguno le entra. Los mismos números que estados.gd del juego,
 -- que además cuenta los de los monstruos. Devuelve cuántos de esos `s` segundos le entran (0 = nada).
-P.CONTROL_TOTAL = { aturdido = true, congelado = true, paralizado = true, petrificado = true, derribado = true, elevado = true, aterrorizado = true }
+P.CONTROL_TOTAL = { aturdido = true, congelado = true, paralizado = true, petrificado = true, derribado = true, elevado = true, aterrorizado = true,
+  raton = true }
 P.RACHA_MAX, P.RACHA_GRACIA, P.FIRME = 2, 0.25, 3
 function P.aguantar(otro, tick, s)
   if otro.racha and tick > otro.racha_fin + P.RACHA_GRACIA * TICKS then
@@ -1855,10 +1878,11 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
     return
   end
   if distancia2(yo, otro) > 22 * 22 or (yo.cupo_estados or 0) < 1 then return end
+  if tipo == "sin_maldicion" and not P.ARBOL_DE[tostring(yo.progreso.raza) .. "/" .. tostring(yo.progreso.clase)] then return end
   local s = math.max(0, math.min(tonumber(datos.s) or 0, 10))
   if datos.b then
     local tope
-    for _, e in pairs(P.GOLPE_DE[P.casa(yo.progreso)] or {}) do
+    for _, e in pairs(P.GOLPE_DE[P.arbol(yo.progreso)] or {}) do
       if e.estado == tipo then tope = math.max(tope or 0, e.s or 0) end
     end
     if not tope or not (yo.progreso.equipo or {}).arma or (otro.sin_golpe or 0) > state.tick then return end
@@ -1882,12 +1906,15 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
   local v = math.max(0, math.min(tonumber(datos.v) or 0, 100))
   if P.ESTADOS_DANIO[tipo] then v = 0 end
   if s <= 0 then return end
+  -- de dónde empuja, hacia dónde tira o dónde le clavaron la sombra, si no es desde el que lo pone: cerca del que lo recibe
+  local cx, cz = tonumber(datos.cx), tonumber(datos.cz)
+  if not cx or not cz or distancia2({ x = cx, z = cz }, otro) > 14 * 14 then cx, cz = nil, nil end
   local otros = {}
   for id, j in pairs(state.jugadores) do
     if id ~= id_yo then table.insert(otros, j.presencia) end
   end
   dispatcher.broadcast_message(P.OP_ESTADO_PVP, nk.json_encode({ atacante = id_yo, objetivo = datos.objetivo,
-    tipo = tipo, s = s, v = v, x = yo.x, z = yo.z, b = datos.b and true or nil }), otros)
+    tipo = tipo, s = s, v = v, x = yo.x, z = yo.z, cx = cx, cz = cz, b = datos.b and true or nil }), otros)
 end
 
 
@@ -1898,7 +1925,7 @@ function P.tope_habilidad(yo, id, mec)
   if mec.invoca then
     base = P.ataque_max(yo) * (mec.invoca.pct or 40) / 100
   else
-    local p = math.max(mec.pct or 0, mec.contra or 0, mec.final or 0)
+    local p = math.max(mec.pct or 0, mec.contra or 0, mec.final or 0, mec.tope_pct or 0)
     if mec.ejecuta then p = p * 2 end
     base = poder_de(pr) * p / 100 * (mec.pvp or 100) / 100     -- pvp: la parte de ese daño que le hace a otro jugador
   end
@@ -1918,14 +1945,151 @@ function P.sacrificio(state, yo)
   return (l.mec.mejora.sacrificio or 0) / 100 * mejora_rango(yo.progreso, "mastin_tibetano__sacrificio") * P.vm_de(yo)
 end
 
+-- ------------------------------------------------------------------ el Chamán del Mastín tibetano (juego3d/habilidades/chaman.gd)
+
+-- «v» de un animal: qué salió al juntarse con el tótem. Los mismos números que MEZCLAS de chaman.gd (gigante: el mismo elemento dos veces).
+P.MEZCLAS = { "gigante", "corriente", "barro", "vapor", "lava", "estallido", "iman" }
+
+local function mezcla_de(arbol, a, b)
+  if a == b then return 1 end
+  for i, nombre in ipairs(P.MEZCLAS) do
+    local de = (P.MEZCLAS_DE[arbol][nombre] or {}).de
+    if de and ((de[1] == a and de[2] == b) or (de[1] == b and de[2] == a)) then return i end
+  end
+  return 0
+end
+
+-- Revisa un lanzamiento suyo y lleva la cuenta de su tótem y de sus tres caras. Devuelve la «v» que ven los demás, o nil si no puede.
+--   Un tótem: 1 lo planta, 2 le cambia el elemento al que ya está, 3 lo llama de vuelta (gratis, y solo si es el que tiene plantado).
+--   Un animal: la mezcla, si tiene plantado un tótem de ese elemento; si no, 0.
+-- Cada mezcla enciende una cara, y también juntar dos maldiciones distintas en el mismo enemigo. Aquí no se sabe a quién le cayó cada una (contra monstruos lo
+-- lleva el juego de cada uno), así que cuentan todas las que siguen puestas: nunca son menos que las de verdad. La definitiva pide las tres, y después duermen.
+function P.chaman(state, yo, id, mec, v)
+  local arbol, tick = P.arbol(yo.progreso), state.tick
+  local c = yo.chaman or { caras = 3, puestas = {} }             -- recién conectado: la primera definitiva no se le discute
+  yo.chaman = c
+  if c.totem and c.totem.hasta < tick then c.totem = nil end
+  local mas = 0
+  if mec.hace == "totem" then
+    if v == 3 then
+      if not c.totem or c.totem.id ~= id then return nil end
+      c.totem = nil
+      return 3
+    end
+    v = c.totem and v == 2 and 2 or 1
+    c.totem = { id = id, elem = mec.elem, hasta = tick + math.floor((mec.duracion + 3) * TICKS) }
+  elseif mec.caras then
+    if c.caras < mec.caras then return nil end
+    c.caras, c.duermen, v = 0, tick + math.floor((P.REGLAS_DE[arbol].duermen or 0) * TICKS * 0.8), 0
+  elseif mec.elem then
+    if v < 1 or not c.totem or mezcla_de(arbol, c.totem.elem, mec.elem) ~= v then v = 0 end
+    if v >= 2 then mas = 1 end
+  else                                                           -- una maldición
+    v = 0
+    for otra, hasta in pairs(c.puestas) do
+      if otra ~= id and hasta > tick then mas = mas + 1 end
+    end
+    if not mec.max_objetivos then mas = math.min(mas, 1) end     -- el hilo llega a varios a la vez: una cara por cada uno que ya tenía otra
+    c.puestas[id] = tick + math.floor((mec.estado.s * mejora_rango(yo.progreso, id) + 2) * TICKS)
+  end
+  if mas > 0 and (c.duermen or 0) <= tick then c.caras = math.min(3, c.caras + mas) end
+  return v
+end
+
+-- Lo que puede curarse él con lo que acaba de lanzar, y su «sin KO» (Gran espíritu).
+function P.chaman_lo_suyo(state, id_yo, yo, id, mec, v)
+  local m, vm = mejora_rango(yo.progreso, id), P.vm_de(yo)
+  local ap = (mec.apoyos or {})[v == 3 and 2 or 1]
+  if not ap then return end
+  if ap.cura then
+    local cura = ap.cura / 100 * vm * m * ((mec.hace == "totem" and v ~= 3) and mec.duracion or 1)
+    P.dar_cura(yo, cura * 1.3)
+    if mec.hace ~= "totem" then P.curacion_dada(state, id_yo, yo, cura) end      -- la del tótem se la lleva cada vez el que esté peor: no se sabe si es él
+  end
+  if (ap.mejora or {}).sin_ko then yo.sin_ko_hasta = state.tick + math.floor((1.1 + ap.duracion) * TICKS) end
+end
+
+-- Sus apoyos a un aliado: cada habilidad trae los suyos (mec.apoyos; datos.v dice cuál) y el tótem los sigue dando mientras está plantado.
+function P.apoyo_chaman(dispatcher, state, id_yo, yo, datos, l, otro)
+  local k = math.floor(tonumber(datos.v) or 0)
+  local ap = (l.mec.apoyos or {})[k + 1]
+  if not ap then return end
+  l.apoyos = (l.apoyos or 0) + 1
+  if l.apoyos > (l.mec.hace == "totem" and 160 or 16) then return end
+  local m, vm = mejora_rango(yo.progreso, datos.id), P.vm_de(otro)
+  if otro.ko > 0 then
+    if not l.mec.revive then return end
+    otro.ko = 0
+    otro.vida = math.floor(vm * l.mec.revive / 100)
+    dispatcher.broadcast_message(OP_REVIVIR, nk.json_encode({ objetivo = datos.objetivo }))
+  end
+  if ap.cura then
+    local cura = ap.cura / 100 * vm * m
+    P.dar_cura(otro, cura * 1.5)
+    P.curacion_dada(state, id_yo, yo, cura)
+  end
+  if (ap.mejora or {}).sin_ko then otro.sin_ko_hasta = state.tick + math.floor(ap.duracion * TICKS) end
+  dispatcher.broadcast_message(P.OP_APOYO_ENTRANTE, nk.json_encode({ id = datos.id, de = id_yo, m = m, v = k }), { otro.presencia })
+end
+
+-- Vuelta del otro lado: iba a quedar KO por el golpe de otro jugador. Queda con 1 de vida y sin poder caer mientras se levanta (su juego hace el resto).
+function P.vuelta(state, j)
+  local id = tostring(P.arbol(j.progreso)) .. "__vuelta_del_otro_lado"
+  local h = (HABILIDADES[P.arbol(j.progreso)] or {})[id]
+  if not h or not P.tiene_pasiva(j, "vuelta_del_otro_lado") then return false end
+  j.cd = j.cd or {}
+  if (j.cd[id] or 0) > state.tick then return false end
+  j.cd[id] = state.tick + h.mec.espera * TICKS
+  j.vuelta_ya = state.tick + 3 * TICKS
+  j.sin_ko_hasta = math.max(j.sin_ko_hasta or 0, state.tick + math.floor((h.mec.duracion + 1) * TICKS))
+  return "vuelta"
+end
+
+-- Sus dos pasivas que se ven, Vuelta del otro lado y Paso de espíritu: las dispara su juego. La primera, si la decidió P.vuelta, llega como respuesta a ese aviso.
+function P.pasiva_vista(dispatcher, state, id_yo, yo, datos, h)
+  if h.mec.forma ~= "chaman" then return end
+  local id = datos.id
+  yo.cd = yo.cd or {}
+  if (yo.cd[id] or 0) > state.tick then
+    if h.mec.hace ~= "vuelta" or (yo.vuelta_ya or 0) < state.tick then return end
+  else
+    yo.cd[id] = state.tick + math.floor(h.mec.espera * TICKS * 0.9)
+  end
+  yo.vuelta_ya = nil
+  if h.mec.cura then P.dar_cura(yo, h.mec.cura / 100 * P.vm_de(yo) * mejora_rango(yo.progreso, id) * 1.2) end
+  if h.mec.tope_golpes then
+    local golpes, ventana = limites(h.mec)
+    yo.lanzamientos = yo.lanzamientos or {}
+    yo.lanzamientos[id] = { hasta = state.tick + ventana, golpes = golpes, mec = h.mec }
+  end
+  P.vista(dispatcher, state, id_yo, datos, {})
+end
+
+-- Los demás ven la habilidad: dónde estaba, hacia dónde miraba y a qué lugar iba.
+function P.vista(dispatcher, state, id_yo, datos, vista)
+  vista.lanzador, vista.id = id_yo, datos.id
+  for _, k in ipairs({ "x", "z", "dx", "dz", "px", "pz" }) do
+    vista[k] = tonumber(datos[k]) or 0
+  end
+  local otros = {}
+  for id, j in pairs(state.jugadores) do
+    if id ~= id_yo then table.insert(otros, j.presencia) end
+  end
+  if #otros > 0 then
+    dispatcher.broadcast_message(OP_HABILIDAD_VISTA, nk.json_encode(vista), otros)
+  end
+end
+
 -- Lanzamiento: valida y avisa a los demás para que vean el efecto. Lo propio (curas, escudos, mejoras) lo hace el
 -- cliente igual que contra monstruos; acá solo se le permite la cura que informe y se lleva el "sin KO".
 local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
-  local lista = HABILIDADES[P.casa(yo.progreso)]
+  local lista = HABILIDADES[P.arbol(yo.progreso)]
   local h = lista and lista[datos.id]
-  if not h or h.tipo ~= "activa" or not h.mec or not yo.progreso.rangos[datos.id] then
+  if not h or not h.mec or not yo.progreso.rangos[datos.id] then
     return
   end
+  if h.tipo == "pasiva" then return P.pasiva_vista(dispatcher, state, id_yo, yo, datos, h) end
+  if h.tipo ~= "activa" then return end
   local equipada = false
   for _, a in ipairs(yo.progreso.activas) do
     if a == datos.id then equipada = true end
@@ -1934,8 +2098,13 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
     return
   end
   yo.cd = yo.cd or {}
-  if (yo.cd[datos.id] or 0) > state.tick then
+  local v = h.mec.forma == "chaman" and math.floor(tonumber(datos.v) or 0) or nil
+  if (yo.cd[datos.id] or 0) > state.tick and not (v == 3 and h.mec.hace == "totem") then      -- el tótem que vuelve no espera ni gasta
     return
+  end
+  if v then
+    v = P.chaman(state, yo, datos.id, h.mec, v)
+    if not v then return end
   end
   local carga = P.tiempo_casteo(yo.progreso, h.mec.casteo)
   if datos.c ~= nil then
@@ -1962,9 +2131,10 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
     end
   end
   -- margen por la latencia y por lo que acorta los enfriamientos (Sangre fría, Siete oficios, Disciplina)
-  yo.cd[datos.id] = state.tick + math.floor(h.enfriamiento * TICKS * 0.5)
+  if v ~= 3 then yo.cd[datos.id] = state.tick + math.floor(h.enfriamiento * TICKS * 0.5) end
   local mec = h.mec
   local golpes, ventana = limites(mec)
+  if v == 3 then ventana = 8 * TICKS end       -- lo que tarda en volver y lo que dura el camino de fuego
   yo.lanzamientos = yo.lanzamientos or {}
   yo.lanzamientos[datos.id] = { hasta = state.tick + ventana, golpes = golpes, mec = mec }
   local m = mejora_rango(yo.progreso, datos.id)
@@ -1982,17 +2152,8 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   if (mec.forma == "propio" or mec.forma == "circulo") and mec.mejora and mec.mejora.sin_ko then
     yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
   end
-  local vista = { lanzador = id_yo, id = datos.id, du = du > 0 and du or nil }
-  for _, k in ipairs({ "x", "z", "dx", "dz", "px", "pz" }) do
-    vista[k] = tonumber(datos[k]) or 0
-  end
-  local otros = {}
-  for id, j in pairs(state.jugadores) do
-    if id ~= id_yo then table.insert(otros, j.presencia) end
-  end
-  if #otros > 0 then
-    dispatcher.broadcast_message(OP_HABILIDAD_VISTA, nk.json_encode(vista), otros)
-  end
+  if v then P.chaman_lo_suyo(state, id_yo, yo, datos.id, mec, v) end
+  P.vista(dispatcher, state, id_yo, datos, { du = du > 0 and du or nil, v = v and v > 0 and v or nil })
 end
 
 -- ¿`otro` está delante de `yo` según hacia dónde mira su personaje (yo.a, el ángulo del modelo)? El cliente solo
@@ -2094,6 +2255,7 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
   if distancia2(yo, otro) > a * a then
     return
   end
+  if l.mec.forma == "chaman" then return P.apoyo_chaman(dispatcher, state, id_yo, yo, datos, l, otro) end
   local m = mejora_rango(yo.progreso, datos.id)
   if l.mec.max_aliados or l.mec.canta or l.mec.herido then     -- Cordada: a cuántos amarra; Canto de la montaña: una bendición por aliado y estrofa; Luz del farol: a uno
     l.apoyos = (l.apoyos or 0) + 1
@@ -2685,8 +2847,10 @@ end
 P.OP_CLASE = 54
 
 -- El personaje prestado: los puntos de ese nivel ya repartidos, sus habilidades y un arma y ropa normales de la clase (Clases.prestado del cliente).
-function P.prestado(id, nivel)
+-- raza: de quién, por si en esa clase tiene habilidades propias (P.arbol).
+function P.prestado(id, nivel, raza)
   local casa = P.CLASES.clases[id].casa
+  local arbol = P.arbol({ raza = raza_corta(raza or ""), clase = id })
   local total, tope = P.puntos_de(nivel), P.R.tope - P.R.base
   local st, libres = {}, total
   for _, s in ipairs(STATS) do st[s] = 0 end
@@ -2696,15 +2860,15 @@ function P.prestado(id, nivel)
     libres = libres - n
   end
   local q = P.CLASES.prestado
-  poner(P.STAT_PODER[casa] or "fuerza", math.floor(total * q.reparto.poder))
+  poner(P.STAT_PODER[arbol] or "fuerza", math.floor(total * q.reparto.poder))
   poner("vitalidad", math.floor(total * q.reparto.vitalidad))
   poner("agilidad", math.floor(total * q.reparto.agilidad))
   for _, s in ipairs({ "vitalidad", "destreza", "suerte", "agilidad" }) do poner(s, libres) end      -- lo que sobra del redondeo o del tope
   local rangos, faltan, vistas = {}, nivel, {}
-  for _, paso in ipairs(q.orden[id]) do
+  for _, paso in ipairs((q.orden_arbol or {})[arbol] or q.orden[id]) do
     local h, n = paso[1], math.min(faltan, paso[2])
     if n > 0 then
-      if not rangos[h] and HABILIDADES[casa][h].tipo == "activa" then table.insert(vistas, h) end
+      if not rangos[h] and HABILIDADES[arbol][h].tipo == "activa" then table.insert(vistas, h) end
       rangos[h] = (rangos[h] or 0) + n
       faltan = faltan - n
     end
@@ -2726,7 +2890,7 @@ local function ponerse(pr, d)
   for _, k in ipairs({ "clase", "stats", "puntos_stat", "rangos", "puntos_habilidad", "activas", "equipo" }) do pr[k] = P.copia(d[k]) end
   pr.pasivas = {}
   for id in pairs(pr.rangos) do
-    local h = HABILIDADES[P.casa(pr)][id]
+    local h = HABILIDADES[P.arbol(pr)][id]
     if h and h.tipo == "pasiva" then table.insert(pr.pasivas, id) end
   end
   table.sort(pr.pasivas)
@@ -2793,7 +2957,7 @@ function P.clase(dispatcher, id_yo, j, d)
   if d.op == "prestar" then
     local mio = pr.propio or { nivel = pr.nivel, clase = pr.clase or "", stats = pr.stats, puntos_stat = pr.puntos_stat, rangos = pr.rangos,
                                puntos_habilidad = pr.puntos_habilidad, activas = pr.activas, equipo = pr.equipo }
-    ponerse(nuevo, P.prestado(id, pr.nivel))
+    ponerse(nuevo, P.prestado(id, pr.nivel, j.raza))
     nuevo.propio = P.copia(mio)
     return P.poner_clase(dispatcher, id_yo, j, nuevo)
   end
@@ -2812,7 +2976,7 @@ function P.clase(dispatcher, id_yo, j, d)
     table.insert(nuevo.inventario, nuevo.equipo[slot])
     nuevo.equipo[slot] = nil
   end
-  local arma = P.prestado(id, nuevo.nivel).equipo.arma
+  local arma = P.prestado(id, nuevo.nivel, j.raza).equipo.arma
   if nuevo.equipo.arma then table.insert(nuevo.inventario, arma) else nuevo.equipo.arma = arma end
   for _, s in ipairs(STATS) do nuevo.stats[s] = 0 end
   nuevo.puntos_stat, nuevo.puntos_habilidad = P.puntos_de(nuevo.nivel), nuevo.nivel
@@ -4113,7 +4277,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           if type(datos.g) == "number" then yo.g = math.floor(datos.g) end
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
           -- forma del arma (Beagle) o elemento del golpe básico (clases de magia): los demás lo ven
-          if type(datos.ma) == "string" and (P.MODOS_BEAGLE[datos.ma] or (P.GOLPE_DE[P.casa(yo.progreso)] or {})[datos.ma]) then yo.ma = datos.ma end
+          if type(datos.ma) == "string" and (P.MODOS_BEAGLE[datos.ma] or (P.GOLPE_DE[P.arbol(yo.progreso)] or {})[datos.ma]) then yo.ma = datos.ma end
           if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
           yo.iv = datos.iv == true              -- invisible: el otro bando no lo ve

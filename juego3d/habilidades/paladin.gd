@@ -14,7 +14,7 @@ const Ver := preload("res://juego3d/habilidades/recetas_paladin.gd")
 
 const CON_LA_PUERTA := ["mastin_tibetano__portazo", "mastin_tibetano__puerta_voladora", "mastin_tibetano__cinco_portazos"]
 ## Las mejoras que suben con el rango, y hasta dónde (las de las demás clases no suben).
-const SUBEN := {"tranca": 55.0, "refleja": 75.0, "refugio": 65.0, "sacrificio": 8.0}
+const SUBEN := {"tranca": 55.0, "refleja": 75.0, "refugio": 65.0, "sacrificio": 8.0, "arde": 60.0}      # arde: el tótem de fuego del Chamán (chaman.gd)
 const DE_CERCA := 3.6                  # hasta aquí un golpe es de cerca: el Aldabazo lo devuelve
 const DE_LEJOS := 4.0                  # desde aquí es de lejos: el Refugio lo frena
 const TOPE_REFLEJO := 1.5              # lo más que devuelve de una vez, en veces su poder...

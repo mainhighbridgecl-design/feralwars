@@ -1630,7 +1630,11 @@ func aplicar_apoyo(mec: Dictionary, m: float, extra := {}) -> void:
 	if mec.has("cura_s"):
 		_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * m * cu, _ahora() + dur, 0.0])
 	if mec.has("escudo"):
-		Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * m, dur)
+		var cuanto: float = float(mec["escudo"]) / 100.0 * jugador.vida_max() * m
+		if not mec.get("piedras", false):
+			Estados.de(jugador).escudo(cuanto, dur)
+		elif Estados.de(jugador).escudo_queda() <= 0.0 or Estados.de(jugador).escudo_resto < cuanto:      # el tótem de tierra lo pone a cada rato: no pisa uno más grande
+			Estados.de(jugador).escudo(cuanto, dur, Color(0, 0, 0, 0))          # sin burbuja: se ven las piedras (recetas_totem.gd)
 	if mec.has("mejora"):
 		_poner_mejoras(Paladin.con_rango(mec["mejora"], m), dur)
 	if mec.get("quita_estados", false):

@@ -2,7 +2,7 @@
 «botones»: [segundo, cuál]; los dibuja monta_previa.py."""
 import math
 from escenas import g, PRADO, SOL
-K = dict(PRADO, clase='chaman', semilla=4, espera=1.4, nubes=.04)
+K = dict(PRADO, clase='chaman', semilla=4, espera=1.4, nubes=.04, previa=True)                              # previa: con las habilidades de antes, que es de donde salen estos gestos
 def en(x, z): return round(math.hypot(x, z), 3), round(math.degrees(math.atan2(x, z)), 2)                     # de (al lado, adelante) a (distancia, grados)
 T = 4.4                                                                                                          # a cuántos pasos planta el tótem
 RUEDA = [(-1.45, .55), (.95, 1.55), (1.65, -.55), (-.35, -1.75)]                                               # dónde están los cuatro ratones, contando desde el tótem

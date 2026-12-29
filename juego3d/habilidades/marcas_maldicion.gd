@@ -65,6 +65,8 @@ class Gota extends Marca:
 class Cuervo extends Marca:
 	var x := {}
 	var _de := Vector3.ZERO
+	var _vuela := false                                      # lo volvieron ratón: ahí no cabe, y le revolotea encima
+	var _alza := 0.0
 
 	func _ready() -> void:
 		x = M.ser("cuervo", 1.45, "Posa")
@@ -75,7 +77,7 @@ class Cuervo extends Marca:
 			Leon.chispas(e, c, 14, 3.5, M.CHISPA_M)
 			Son.ef("cuervo_agorero_aletazo", c, -3.0, 1.3)
 
-	func _sigue(_dt: float) -> void:
+	func _sigue(dt: float) -> void:
 		if fuera >= 0.0:
 			var s := t - fuera
 			global_position = _de + UP * 3.2 * s + Vector3(1.4, 0, 1.0) * s
@@ -86,7 +88,11 @@ class Cuervo extends Marca:
 		if o == null:
 			return
 		var m := M.modelo_de(o)
-		global_position = M.coronilla(o)
+		if (is_instance_valid(est) and est.tiene("raton")) != _vuela:
+			_vuela = not _vuela
+			(x["ap"] as AnimationPlayer).play("Vuela" if _vuela else "Posa")
+		_alza = move_toward(_alza, 1.0 if _vuela else 0.0, dt * 4.5)
+		global_position = M.coronilla(o).lerp(o.global_position + UP * (1.25 + 0.12 * sin(t * 5.0)), smoothstep(0.0, 1.0, _alza))
 		basis = Basis(UP, (m.global_rotation.y if m != null else 0.0) + 0.25)
 
 	func _despide() -> void:

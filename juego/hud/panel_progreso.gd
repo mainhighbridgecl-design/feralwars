@@ -1075,6 +1075,8 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 	if tipo == "activa":
 		var enf := maxf(1.0, float(h.get("enfriamiento", 0)) + progreso.enfriamiento_extra(id))
 		datos = "%d de maná · %s s de enfriamiento" % [int(LanzadorH.costo_mana(float(h.get("mana", 0)), progreso.nivel)), _numero(enf)]
+		if h.get("mecanica", {}).has("caras"):            # la definitiva del Chamán del Mastín tibetano no espera: se gana
+			datos = "%d de maná · pide las tres caras encendidas" % int(LanzadorH.costo_mana(float(h.get("mana", 0)), progreso.nivel))
 		var casteo := float(h.get("mecanica", {}).get("casteo", 0.0))
 		if casteo > 0.0:                         # habilidades de mago: se castean quieto (la Destreza lo acorta)
 			datos += " · casteo %s s (%s s con tu Destreza)" % [_numero(casteo),
@@ -1102,8 +1104,8 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 		lr.name = "EfectoRango"
 		caja.add_child(lr)
 		y += 6.0 + 28.0 * lr.get_line_count()
-	if h.has("efecto"):
-		var lf := _texto_largo("Se ve: " + str(h["efecto"]), 19, GRIS, tam.x - 40)
+	if h.has("efecto") or h.has("ayuda"):
+		var lf := _texto_largo(str(h["ayuda"]) if h.has("ayuda") else "Se ve: " + str(h["efecto"]), 19, GRIS, tam.x - 40)
 		lf.position = Vector2(20, y + 4)
 		caja.add_child(lf)
 		y += 10.0 + 28.0 * lf.get_line_count()
@@ -1203,6 +1205,7 @@ const NOMBRE_ESTADO := {"atraido": "atrae", "aturdido": "aturde", "cegado": "cie
 
 
 const Paladin := preload("res://juego3d/habilidades/paladin.gd")
+const Chaman := preload("res://juego3d/habilidades/chaman.gd")
 const SUBE_CON_RANGO := {"tranca": "bloquea el %s%%", "refleja": "devuelve el %s%%", "refugio": "%s%% menos de lejos", "sacrificio": "+%s%% de tu vida por golpe"}
 
 
@@ -1214,6 +1217,8 @@ static func efecto_en_rango(h: Dictionary, r: int) -> String:
 		return Progresion.texto_pasiva_en(str(h.get("id", "")), r)
 	var mec: Dictionary = h.get("mecanica", {})
 	var m := Progresion.mejora_de_rango(r)
+	if Chaman.es_suya(mec):
+		return Chaman.numeros(mec, m)
 	var partes: Array[String] = []
 	if float(mec.get("pct", 0)) > 0.0:
 		var varios := int(mec.get("golpes", 1)) > 1 or mec.has("cada")

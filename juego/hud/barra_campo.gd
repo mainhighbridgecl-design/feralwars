@@ -52,6 +52,11 @@ func _ready() -> void:
 	xp.position = Vector2(-89, _y-lado-31)
 	xp.size = Vector2(178,18)
 	add_child(xp)
+	var caras := preload("res://juego/hud/caras_totem.gd").new()      # las del Chamán del Mastín tibetano; con cualquier otro no se ve
+	caras.hud = hud
+	caras.movil = _movil
+	caras.position = Vector2(-192, _y - 40) if _movil else Vector2(_inicio + 119, _y - 38)
+	add_child(caras)
 	hud.barra_exp.value_changed.connect(func(_v): xp.tooltip_text = "Experiencia  %d%%" % roundi(hud.barra_exp.ratio*100))
 	actualizar()
 

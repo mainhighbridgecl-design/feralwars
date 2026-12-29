@@ -79,11 +79,12 @@ func _ready() -> void:
 	var bando := "perros" if raza.begins_with("perro") else "gatos"
 	var su_clase := str(g.get("clase", ""))               # su clase (clases.json), si no es la de siempre de su raza; se ve aunque en el juego esté apagada
 	Vivo.clases_apagadas = []
+	if not g.get("previa", false): Clases.prender_arbol("mastin_chaman")      # las habilidades propias del Chamán del Mastín, aunque en el juego sigan apagadas
 	if g.has("porte"): Vivo.portes["gato_maine_coon"] = float(g.porte)
 	Vivo.hembras = g.get("hembras", g.get("sexo", "macho") == "hembra")   # la Maine Coon hembra, solo si el guion la pide
 	Red.nombre = "Rober"
 	var pr := Progresion.nueva(raza, {"clase": su_clase} if su_clase != "" else {})
-	pre = pr.casa() + "__"
+	pre = str(pr.arbol()["id"]) + "__"
 	pr.nivel = int(g.get("nivel", 40))
 	pr.puntos_habilidad = 60
 	var k := 0
@@ -112,6 +113,9 @@ func _ready() -> void:
 		q.ciclo.nubosidad = float(g.get("nubes", 0.42))
 		q.ciclo.neblina = 0.12
 	j.poner_equipo(ropa(str(g.get("ropa", "S"))))
+	for h in g.get("pasivas", []):                         # sin contar los puntos que pide el árbol: ya está cargado
+		Red.progreso.rangos[pre + h] = 1
+		Red.progreso.pasivas.append(pre + h)
 	for c in w.get_children():
 		if c.has_method("_aplicar") and c.get("nivel_inicial") != null:
 			c._aplicar(int(g.get("calidad", 0)))
@@ -431,7 +435,10 @@ func _haz(c: Array) -> void:
 		"hab":
 			var id := pre + str(c[2])
 			j.lanzador.ejecutar(j, id, Red.progreso.habilidad(id)["mecanica"], false)
+		"boton": j.lanzador.lanzar_slot(int(c[2]))       # como si tocara ese botón: con su maná, su espera y lo que diga si no se puede
 		"gesto": j.vivo.habilidad(pre + str(c[2]))   # solo el movimiento, sin las luces de la habilidad
+		"caras": j.lanzador.chaman = {"caras": int(c[2])}      # el Chamán del Mastín: con cuántas caras encendidas empieza
+		"guarda_totem": load("res://juego3d/habilidades/chaman.gd").deja(j)
 		"previa": load("res://herramientas/mastin_tibetano_pelicula/previa_chaman.gd").haz(self, c)      # algo que todavía no está en el juego: cómo sería
 		"carga":                                            # empieza a cargar una habilidad de las que se cargan: [cuál, cuántos segundos]
 			var ic := pre + str(c[2])

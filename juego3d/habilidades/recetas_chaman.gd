@@ -361,6 +361,11 @@ func gran_espiritu(ctx: Dictionary) -> void:
 	var e: Node = ctx["escena"]
 	var k0 := A.porte(q)
 	var dur := 2.25
+	var d := A.frente(q)
+	var cam := e.get_viewport().get_camera_3d()
+	var al_frente := cam != null and (cam.global_position - q.global_position).dot(d) < -0.5      # lo mira quien lo juega, desde atrás: el grande se le para adelante, de cara a él. Atrás taparía la pantalla
+	var lejos := d * 8.6 + Vector3(-d.z, 0, d.x) * 2.7                    # y un poco al costado, que si no lo tapa él mismo
+	var grande := 2.6 if al_frente else 2.75
 	var m := A.de_luz(Color(0.22, 0.86, 0.52), Color(0.92, 1.0, 0.76), 0.0, 1.0)
 	m.set_shader_parameter("cuerpo", 0.42)
 	var s: Node3D = q.vivo.silueta(m)
@@ -371,15 +376,19 @@ func gran_espiritu(ctx: Dictionary) -> void:
 			return
 		var t := n.t
 		var u := clampf((t - 0.20) / 0.50, 0.0, 1.0)
-		var k := lerpf(0.9, 2.75, 1.0 - pow(1.0 - u, 3.0)) * (1.0 + 0.012 * sin(t * 9.0))
-		q.vivo.acomoda(s, q.global_position, k, Vector3.UP * (0.30 * smoothstep(1.55, dur, t) - 1.2 * (1.0 - u)) - A.frente(q) * 0.35 * u)
+		var k := lerpf(0.9, grande, 1.0 - pow(1.0 - u, 3.0)) * (1.0 + 0.012 * sin(t * 9.0))
+		var alza := Vector3.UP * (0.30 * smoothstep(1.55, dur, t) - 1.2 * (1.0 - u))
+		if al_frente:
+			q.vivo.acomoda(s, q.global_position, k, alza + lejos * smoothstep(0.0, 0.8, u), Basis(Vector3.UP, PI * smoothstep(0.0, 0.8, u)))
+		else:
+			q.vivo.acomoda(s, q.global_position, k, alza - A.frente(q) * 0.35 * u)
 		m.set_shader_parameter("alfa", 0.80 * smoothstep(0.20, 0.50, t) * (1.0 - smoothstep(1.55, dur, t)))
 	a.paso.call(a, 0.0, 0.0)
 	A.tras(ctx, 0.22, func() -> void:
 		var c := A.suelo(ctx, q.global_position)
-		Luz.columna(e, c, 1.35 * k0, 5.2, 1.5, Color(0.36, 1.0, 0.46, 0.55), Color(0.95, 1.0, 0.82))
+		Luz.columna(e, A.suelo(ctx, q.global_position + lejos) if al_frente else c, 1.35 * k0, 5.2, 1.5, Color(0.36, 1.0, 0.46, 0.55), Color(0.95, 1.0, 0.82))      # va con el grande
 		Luz.onda(e, c + Vector3.UP * 0.07, 0.4, 5.5, 0.9, Color(MUSGO, 1.0))
-		Paladin._corona(e, c, 1.6, 2.2, 1.6, 0.0, Color(0.34, 1.0, 0.46), 1.0, 0.25)
+		Paladin._corona(e, c, 1.6, 0.8 if al_frente else 2.2, 1.6, 0.0, Color(0.34, 1.0, 0.46), 1.0, 0.25)
 		A.hojas(a, q.global_position, 45, dur - 0.22, func(i: int, t: float, z: float) -> Array:
 			var u := clampf((t - 0.7 * z) / 1.25, 0.0, 1.0)
 			var g := i * 2.399 + t * 3.6
@@ -390,8 +399,9 @@ func gran_espiritu(ctx: Dictionary) -> void:
 			Luz.relampago(e, c + Vector3.UP * 2.4, Color(0.50, 1.0, 0.50), 3.4, 9.0, 1.3))
 	for k in 4:                                                      # el aullido del grande
 		A.tras(ctx, 0.62 + 0.17 * k, func() -> void:
-			var b := q.global_position + (A.hocico(q) - q.global_position) * 2.6
-			Luz.aro(e, b, (A.frente(q) + Vector3.UP * 0.9).normalized(), 0.4, 2.1 + 0.3 * k, 0.55, Color(0.66, 1.0, 0.60, 0.95)))
+			var b := (A.hocico(q) - q.global_position) * grande * 0.95
+			b = q.global_position + (Vector3(-b.x, b.y, -b.z) + lejos if al_frente else b)
+			Luz.aro(e, b, (A.frente(q) * (-1.0 if al_frente else 1.0) + Vector3.UP * 0.9).normalized(), 0.4, 2.1 + 0.3 * k, 0.55, Color(0.66, 1.0, 0.60, 0.95)))
 	Son.ef("mt_espiritu", q.global_position + Vector3.UP * 2.0, 1.0, 1.0, 0.0)
 	A.tras(ctx, 0.85, func() -> void:
 		for o in _aliados(e, q, q.global_position, float(ctx["mec"].get("alcance", 12)), true):

@@ -323,15 +323,26 @@ static func corre_por_el_hilo(e: Node, de: Node3D, a: Node3D) -> void:
 # ------------------------------------------------------------------ los ojos de la lechuza
 
 ## Sale del tótem (o de él), abre las alas detrás suyo, abre los ojos a los 0,58 y a los 1,27 los clava en cada uno de L.
-static func lechuza(e: Node, q: Node3D, L: Array) -> void:
+static func lechuza(lz, q: Node3D, L: Array) -> void:
+	var e: Node = lz._escena()
 	var d := T.frente(q)
 	var x := ser("lechuza", 1.0, "Abre", true, Color(0.44, 0.14, 0.72), 0.74)
 	var boca := T.farol(q)
 	if q.has_meta("totem") and is_instance_valid(q.get_meta("totem")):
 		boca = (q.get_meta("totem") as Node3D).lugar + UP * 1.25
 	var fin := q.global_position - d * 1.1 + UP * 3.7
-	var cam := e.get_viewport().get_camera_3d()
 	var rumbo := atan2(d.x, d.z)
+	var cam := e.get_viewport().get_camera_3d()
+	var otro_lado := cam != null and (cam.global_position - q.global_position).dot(d) < -0.5
+	if otro_lado:                                            # el que mira está detrás de él, como quien lo juega: aparece del otro lado de los enemigos, de frente
+		var medio := q.global_position + d * 4.0
+		for i in L.size():
+			medio = (medio if i > 0 else Vector3.ZERO) + (L[i] as Node3D).global_position * (1.0 / L.size())
+		var v := medio - q.global_position
+		v.y = 0.0
+		var hacia := v.normalized() if v.length() > 0.3 else d
+		fin = T.pisa(lz, q.global_position + hacia * clampf(v.length() + 2.8, 4.8, 11.0), q.global_position.y) + UP * 2.9
+		rumbo = atan2(-hacia.x, -hacia.z)
 	if cam != null:                                          # hacia ellos, pero que se le vea la cara
 		var ojo := cam.global_position - fin
 		rumbo = lerp_angle(rumbo, atan2(ojo.x, ojo.z), 0.40)
@@ -351,11 +362,12 @@ static func lechuza(e: Node, q: Node3D, L: Array) -> void:
 		if String(mi.name).begins_with("Pupila") or String(mi.name).begins_with("Ojo"):
 			brillan.append(mi)
 	var el := T.sigue(q, T.pies)
-	var lugar := [fin]                                       # va detrás de él, sin apuro
+	var lugar := [fin]                                       # detrás de él, lo sigue sin apuro
 	var ca := T.cal(q)
 	n.paso = func(k: Kit.Animado, _f: float, _dt: float) -> void:
 		var u := 1.0 - pow(1.0 - clampf(k.t / 0.46, 0.0, 1.0), 2.4)
-		lugar[0] = (lugar[0] as Vector3).lerp(el.call() - d * 1.1 + UP * 3.7, 0.08)
+		if not otro_lado:
+			lugar[0] = (lugar[0] as Vector3).lerp(el.call() - d * 1.1 + UP * 3.7, 0.08)
 		k.global_position = boca.lerp(lugar[0], u) + UP * 0.10 * sin(k.t * 3.0)
 		(x["n"] as Node3D).scale = Vector3.ONE * lerpf(0.10, 1.0, u)
 		T.deshace(x["m"], (k.t - 2.25) / 0.48)
@@ -365,7 +377,7 @@ static func lechuza(e: Node, q: Node3D, L: Array) -> void:
 	T._en(e, 0.58, func() -> void:
 		Son.ef("buho_eclipse", lugar[0], 2.0)
 		if ca < 2:
-			Luz.relampago(e, (lugar[0] as Vector3) + d, Color(1.0, 0.80, 0.40), 5.0, 14.0, 0.7)
+			Luz.relampago(e, (lugar[0] as Vector3) + d * (-1.0 if otro_lado else 1.0), Color(1.0, 0.80, 0.40), 5.0, 14.0, 0.7)
 		for o in ojos:
 			if is_instance_valid(o):
 				Luz.destello(e, o.global_position, 2.6, 0.40, Color(1.0, 0.94, 0.62, 1.0)))

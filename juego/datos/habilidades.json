@@ -7809,6 +7809,7 @@
         "tope_pct": 60
        },
        "efecto": "El tótem gira por el aire, se clava y le brota un charco. Al volver deja una estela de agua.",
+       "ayuda": "Mezclas: zorro = Vapor (fallan sus golpes), yak = Barro (quedan pegados), águila = Corriente (quedan tiesos). La ballena sale gigante.",
        "elemento": "agua",
        "fila": 0,
        "col": 1,
@@ -7869,6 +7870,7 @@
         "tope_pct": 60
        },
        "efecto": "Llamas alrededor del tótem, y las manos de los suyos encendidas.",
+       "ayuda": "Mezclas: yak = Lava (el suelo quema), ballena = Vapor (fallan sus golpes), águila = Estallido (salen volando). El zorro sale gigante.",
        "elemento": "fuego",
        "fila": 1,
        "col": 0,
@@ -7896,7 +7898,8 @@
         "apoyos": [
          {
           "escudo": 10,
-          "duracion": 4.6
+          "duracion": 4.6,
+          "piedras": true
          }
         ],
         "escudo_cada": 4,
@@ -7906,6 +7909,7 @@
         "tope_pct": 60
        },
        "efecto": "Piedras que flotan alrededor del tótem y de los suyos.",
+       "ayuda": "Mezclas: zorro = Lava (el suelo quema), ballena = Barro (quedan pegados), águila = Imán (los junta). El yak sale gigante.",
        "elemento": "naturaleza",
        "fila": 1,
        "col": 2,
@@ -7942,7 +7946,10 @@
         "espera": 180,
         "duracion": 1.75,
         "pct": 40,
-        "radio": 4
+        "radio": 4,
+        "tope_golpes": 8,
+        "tope_s": 5,
+        "tope_pct": 40
        },
        "fila": 2,
        "col": 1,
@@ -7975,6 +7982,7 @@
         "tope_pct": 60
        },
        "efecto": "Una nube encima del tótem, que va repartiendo rayos.",
+       "ayuda": "Mezclas: zorro = Estallido (salen volando), yak = Imán (los junta), ballena = Corriente (quedan tiesos). El águila sale gigante.",
        "elemento": "electrico",
        "fila": 3,
        "col": 1,
@@ -8011,6 +8019,7 @@
         "tope_pct": 0
        },
        "efecto": "El espíritu del mastín, enorme, se para detrás de él y los abraza a todos.",
+       "ayuda": "Una cara se enciende con cada mezcla, y también cuando un mismo enemigo tiene dos maldiciones distintas. Después de la definitiva duermen 15 s.",
        "fila": 4,
        "col": 1,
        "nivel": 21,
@@ -8049,6 +8058,7 @@
         "tope_pct": 165
        },
        "efecto": "El zorro corre envuelto en llamas y se deshace en chispas.",
+       "ayuda": "Con un tótem plantado: tierra = Lava (el suelo quema), agua = Vapor (fallan sus golpes), tormenta = Estallido (salen volando). Con el de fuego sale gigante.",
        "elemento": "fuego",
        "fila": 0,
        "col": 1,
@@ -8098,6 +8108,7 @@
         "tope_pct": 195
        },
        "efecto": "El yak levanta polvo y piedras a cada paso.",
+       "ayuda": "Con un tótem plantado: fuego = Lava (el suelo quema), agua = Barro (quedan pegados), tormenta = Imán (los junta). Con el de tierra sale gigante.",
        "elemento": "naturaleza",
        "fila": 1,
        "col": 0,
@@ -8132,6 +8143,7 @@
         "tope_pct": 210
        },
        "efecto": "El suelo se abre como si fuera mar.",
+       "ayuda": "Con un tótem plantado: fuego = Vapor (fallan sus golpes), tierra = Barro (quedan pegados), tormenta = Corriente (quedan tiesos). Con el de agua sale gigante.",
        "elemento": "agua",
        "fila": 1,
        "col": 2,
@@ -8199,6 +8211,7 @@
         "tope_pct": 315
        },
        "efecto": "Cae del cielo, frena con las alas abiertas y se deshace.",
+       "ayuda": "Con un tótem plantado: fuego = Estallido (salen volando), tierra = Imán (los junta), agua = Corriente (quedan tiesos). Con el de tormenta sale gigante.",
        "elemento": "electrico",
        "fila": 3,
        "col": 1,
@@ -8234,6 +8247,7 @@
         "tope_pct": 145
        },
        "efecto": "El yak, el zorro, la ballena y el águila pasan corriendo a su lado.",
+       "ayuda": "Una cara se enciende con cada mezcla, y también cuando un mismo enemigo tiene dos maldiciones distintas. Después de la definitiva duermen 15 s.",
        "fila": 4,
        "col": 1,
        "nivel": 21,
@@ -8270,6 +8284,7 @@
         "tope_pct": 45
        },
        "efecto": "El cuervo sale del farol, da la vuelta y se le acomoda en la cabeza.",
+       "ayuda": "Dos maldiciones distintas en el mismo enemigo encienden una cara del tótem.",
        "elemento": "oscuridad",
        "fila": 0,
        "col": 1,
@@ -8322,6 +8337,7 @@
         "tope_pct": 150
        },
        "efecto": "Una nube morada, y donde estaba hay un ratoncito que tiembla.",
+       "ayuda": "Dos maldiciones distintas en el mismo enemigo encienden una cara del tótem.",
        "elemento": "oscuridad",
        "fila": 1,
        "col": 0,
@@ -8353,6 +8369,7 @@
         "tope_pct": 30
        },
        "efecto": "La sombra se estira como elástico.",
+       "ayuda": "Dos maldiciones distintas en el mismo enemigo encienden una cara del tótem.",
        "elemento": "oscuridad",
        "fila": 1,
        "col": 2,
@@ -8413,6 +8430,7 @@
         "tope_pct": 40
        },
        "efecto": "Un hilo morado que late y va de uno a otro.",
+       "ayuda": "Dos maldiciones distintas en el mismo enemigo encienden una cara del tótem.",
        "elemento": "oscuridad",
        "fila": 3,
        "col": 1,
@@ -8447,6 +8465,7 @@
         "tope_pct": 265
        },
        "efecto": "La lechuza abre las alas detrás de él, abre los ojos, y todo lo maldito revienta.",
+       "ayuda": "Una cara se enciende con cada mezcla, y también cuando un mismo enemigo tiene dos maldiciones distintas. Después de la definitiva duermen 15 s.",
        "elemento": "oscuridad",
        "fila": 4,
        "col": 1,

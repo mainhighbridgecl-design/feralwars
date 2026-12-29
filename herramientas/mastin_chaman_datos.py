@@ -75,10 +75,10 @@ RAMAS = [
              totem('fuego', 12, [dict(mejora=dict(arde=25), duracion=1.7)], camino=dict(s=3, cada=.5, pct=30, ancho=1.7)),
              'Llamas alrededor del tótem, y las manos de los suyos encendidas.'),
         a3=A('Tótem de tierra', 'ch_totem_tierra', 'tierra', 16, 15, 'Lo planta 12 s. Cada 4 s les pone a los tuyos que estén cerca un escudo de piedra (10% de su vida). Tócalo de nuevo: vuelve, y trae arrastrando a los enemigos que cruza.',
-             totem('tierra', 12, [dict(escudo=10, duracion=4.6)], escudo_cada=4, arrastra=True),
+             totem('tierra', 12, [dict(escudo=10, duracion=4.6, piedras=True)], escudo_cada=4, arrastra=True),
              'Piedras que flotan alrededor del tótem y de los suyos.'),
         m2=stat('Madera honda', 'vida', 2, 'vida máxima', 'ch_madera', 'tierra'),
-        pas=P('Vuelta del otro lado', 'ch_vuelta', 'agua', 'Si caes, te levantas solo con 35% de tu vida. Una vez cada 3 minutos.', dict(forma='chaman', hace='vuelta', cura=35, espera=180, duracion=1.75, pct=40, radio=4)),
+        pas=P('Vuelta del otro lado', 'ch_vuelta', 'agua', 'Si caes, te levantas solo con 35% de tu vida. Una vez cada 3 minutos.', dict(forma='chaman', hace='vuelta', cura=35, espera=180, duracion=1.75, pct=40, radio=4, tope_golpes=8, tope_s=5, tope_pct=40)),
         a4=A('Tótem de tormenta', 'ch_totem_tormenta', 'rayo', 18, 15, 'Lo planta 10 s. Cada segundo le tira un rayo (50%) a un enemigo que tenga cerca. Tócalo de nuevo: vuelve, y aturde 1,2 s a los que cruza.',
              totem('rayo', 10, [], rayo=50, aturde=1.2),
              'Una nube encima del tótem, que va repartiendo rayos.'),
@@ -126,7 +126,19 @@ RAMAS = [
                 dict(forma='chaman', hace='ojos', radio=12, pct=130, mas=45, retraso=1.27, caras=3, estado=dict(tipo='elevado', s=.9, valor=1.7)),
                 'La lechuza abre las alas detrás de él, abre los ojos, y todo lo maldito revienta.'))),
 ]
-PRETADO_PRIMERO = (1, 0, 2)                          # el prestado de la misión parte por los animales, para que también pueda cazar solo
+
+
+CORTO = dict(corriente='quedan tiesos', barro='quedan pegados', vapor='fallan sus golpes', lava='el suelo quema', estallido='salen volando', iman='los junta')
+QUIEN = dict(fuego=('zorro', 'el zorro'), tierra=('yak', 'el yak'), agua=('ballena', 'la ballena'), rayo=('águila', 'el águila')); EL = dict(agua='agua', fuego='fuego', tierra='tierra', rayo='tormenta')
+def ayuda(k, h):
+    """Lo que no cabe en el texto y hay que saber para jugarla: con qué se mezcla y cómo se encienden las caras. El panel lo muestra debajo."""
+    m = h.get('mecanica', {}); e = m.get('elem')
+    if h['tipo'] != 'activa': return None
+    if k == 'defin': return 'Una cara se enciende con cada mezcla, y también cuando un mismo enemigo tiene dos maldiciones distintas. Después de la definitiva duermen 15 s.'
+    if not e: return 'Dos maldiciones distintas en el mismo enemigo encienden una cara del tótem.'
+    mz = lambda a, b: next((x, CORTO[c]) for c, y in MEZCLAS.items() for x in [y['nombre']] if set(y['de']) == {a, b})
+    if m['hace'] == 'totem': return 'Mezclas: ' + ', '.join(f'{QUIEN[x][0]} = {mz(e, x)[0]} ({mz(e, x)[1]})' for x in QUIEN if x != e) + f'. {QUIEN[e][1].capitalize()} sale gigante.'
+    return 'Con un tótem plantado: ' + ', '.join(f'{EL[x]} = {mz(e, x)[0]} ({mz(e, x)[1]})' for x in QUIEN if x != e) + f'. Con el de {EL[e]} sale gigante.'
 
 
 def topes(m):
@@ -156,6 +168,7 @@ def rama(r):
         if 'mecanica' in h: d['mecanica'] = {**h['mecanica'], **(topes(h['mecanica']) if h['tipo'] == 'activa' else {})}
         for q in ('efecto', 'mejora'):
             if q in h: d[q] = h[q]
+        if ayuda(k, h): d['ayuda'] = ayuda(k, h)
         if h['tipo'] == 'activa' and h['elem']: d['elemento'] = ELEMENTO[h['elem']]
         d.update(fila=f, col=c, nivel=5*f + 1, rango_max=3 if k == 'defin' else 5)
         if k == 'defin': d['requiere'] = ide(r['habilidades']['a4']['nombre'])

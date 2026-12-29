@@ -2,6 +2,7 @@ extends "res://pruebas/maine_coon.gd"
 ## El Chamán del Mastín tibetano: que cada habilidad haga lo que dice su texto, con el jugador y el motor de verdad. Lo hace juego3d/habilidades/chaman.gd, y los números los pone
 ## herramientas/mastin_chaman_datos.py. Lo que decide el servidor se prueba en pruebas/lua.py (chaman_mastin).
 ##   PRUEBA=1 [SEXO=hembra]: revisa y termina; ella todavía es de vóxeles.
+##   PRUEBA=1 HUD=/carpeta [MOVIL=1]: fotos de la pantalla de juego (el contador de caras, los botones) y del panel de habilidades.
 ##   PRUEBA=1 VER=/carpeta TOMAS="totem_de_agua:0.8:-30:20:9,...": fotos (habilidad : segundo : giro : altura : distancia de la cámara).
 ## Sin PRUEBA se juega como pruebas/maine_coon.tscn: WASD, J pega, 1 … 0, U, I, O, P, L las quince habilidades.
 
@@ -176,6 +177,10 @@ func _comprobar() -> void:
 		await _ver(OS.get_environment("VER"), OS.get_environment("TOMAS"))
 		get_tree().quit()
 		return
+	if OS.get_environment("HUD") != "":
+		await _pantalla(OS.get_environment("HUD"))
+		get_tree().quit()
+		return
 	print("El Chamán con esqueleto" if actor.vivo != null else "El Chamán de vóxeles")
 	_datos()
 	await _totem()
@@ -224,6 +229,49 @@ func _ver(carpeta: String, tomas: String) -> void:
 		await _espera(1.6)
 
 
+func _pantalla(carpeta: String) -> void:
+	letrero.hide()
+	var guion := load("res://juego/hud/hud.gd")
+	guion.forzar_botones_celular = OS.get_environment("MOVIL") == "1"
+	var hud: Node = load("res://juego/hud/hud.tscn").instantiate()
+	add_child(hud)
+	var p: Progresion = actor.progreso
+	p.puntos_habilidad = 20
+	for h in habs.slice(0, 12):
+		p.rangos[_id(h)] = 1
+	p.activas = [_id("totem_de_agua"), _id("zorro_de_fuego"), _id("aguila_del_trueno"), _id("estampida")]
+	hud.poner_progreso(p, load("res://arte3d/vivos/perro_mastin_tibetano/retrato.png"), "Chamán", RAZA)
+	hud.poner_jugador("Tenzin", "Chamán")
+	hud.poner_vida(1920, 2400)
+	hud.poner_mana(432, 500)
+	hud.poner_exp(74, 100)
+	hud.lanzador = lanza
+	_mirar(Vector3(0, 0.9, 2.0), deg_to_rad(205), deg_to_rad(28), 9.0)
+	_blanco(Vector3(0, 0, 5))
+	await _espera(1.0)
+	await _sacar(carpeta + "/1_nada.jpg")
+	lanza.lanzar_slot(0)
+	await _espera(1.4)
+	lanza.lanzar_slot(1)
+	await _espera(1.6)
+	await _sacar(carpeta + "/2_una_cara_y_el_totem_plantado.jpg")
+	lanza.chaman["caras"] = 3
+	await _espera(0.2)
+	await _sacar(carpeta + "/3_se_encienden.jpg")
+	await _espera(1.0)
+	await _sacar(carpeta + "/4_listas.jpg")
+	lanza.lanzar_slot(3)
+	await _espera(5.0)
+	await _sacar(carpeta + "/5_duermen.jpg")
+	hud.abrir_progreso(1)
+	for x in [["totem_de_agua", 0, "6_panel_totem"], ["zorro_de_fuego", 1, "7_panel_zorro"], ["vuelvete_raton", 2, "8_panel_raton"], ["estampida", 1, "9_panel_estampida"], ["vuelta_del_otro_lado", 0, "10_panel_pasiva"]]:
+		hud.panel_progreso._rama_vista = x[1]
+		hud.panel_progreso._seleccion = _id(x[0])
+		hud.panel_progreso._redibujar()
+		await _espera(0.4)
+		await _sacar(carpeta + "/%s.jpg" % x[2])
+
+
 func _datos() -> void:
 	print("los datos:")
 	var p := Progresion.nueva(RAZA, {"nivel": 40, "clase": "chaman", "rangos": {"golden_retriever__totem_de_vida": 5, "golden_retriever__ola": 3}, "puntos_habilidad": 32, "activas": ["golden_retriever__ola", "", "", ""]})
@@ -241,7 +289,7 @@ func _datos() -> void:
 			var tipo := "pasiva" if h["tipo"] == "pasiva" else "habilidad"
 			if not ResourceLoader.exists("res://arte/hud/%s_%s.png" % [tipo, h["dibujo"]]):
 				falta.append(h["dibujo"])
-			if h["tipo"] == "activa" and Hud.efecto_en_rango(h, 2) == "" and str(h["mecanica"]["hace"]) != "gran":
+			if h["tipo"] == "activa" and (Hud.efecto_en_rango(h, 2) == "" or Hud.efecto_en_rango(h, 1) == Hud.efecto_en_rango(h, 5)):
 				falta.append("números de " + str(h["nombre"]))
 			if h["tipo"] == "activa" and actor.vivo != null:
 				actor.vivo._que = 0
@@ -290,6 +338,13 @@ func _totem() -> void:
 		_ok(actor.vivo._esq.get_bone_pose_scale(actor.vivo._h["Mandoble"]).x > 0.99, "y lo tiene de nuevo")
 	_ok(b.golpes.size() == iban and lado.golpes.is_empty(), "al que está detrás del tótem no lo cruza, y al del costado tampoco")
 	_ok(not lanza.lanzar_slot(1), "el de tierra también quedó recargando")
+	await _limpio()
+	var L := []
+	for x in [Vector3(-2, 0, 4), Vector3(2, 0, 4.4), Vector3(0, 0, 6.6), Vector3(9, 0, 5)]:
+		L.append(_blanco(x))
+	await _planta("totem_de_agua")
+	t = Chaman.totem_de(actor)
+	_ok(t.lugar.distance_to(Vector3(0, 0, 5)) < 0.7 and L.slice(0, 3).all(func(x: Blanco) -> bool: return _tiene(x, "mojado")) and not _tiene(L[3], "mojado"), "con varios juntos, cae en el medio de ellos (%s)" % str(t.lugar))
 	await _limpio()
 	_lanzar("totem_de_fuego")
 	await _espera(0.7)
@@ -390,9 +445,10 @@ func _mezclas() -> void:
 			await _espera(2.6)
 		_ok(vio and b.golpes.size() >= 1 and lejos.golpes.is_empty() and Chaman.caras(lanza) == 1, "%s: %d golpes%s, y enciende una cara" % [m, b.golpes.size(), (" y queda " + deja[m]) if deja.has(m) else ""])
 		if m == "iman":
-			_ok(b.position.distance_to(Vector3(0, 0, 4.3)) < 1.6, "iman: lo trae al medio (%s)" % str(b.position))
+			_ok(b.position.distance_to(Chaman.totem_de(actor).lugar) < 1.6, "iman: lo trae al medio (%s)" % str(b.position))
 		if m == "lava":
-			_ok(b.golpes.size() == 7, "lava: hierve siete veces (%d)" % b.golpes.size())
+			var hierve: int = b.golpes.filter(func(g: Array) -> bool: return g[1] < lanza._poder() * 0.6).size()      # el otro es el del yak
+			_ok(hierve == 7, "lava: hierve siete veces (%d)" % hierve)
 		guia.position.x = 9.0
 	await _limpio()
 	var cerca := _blanco(Vector3(0, 0, 4))

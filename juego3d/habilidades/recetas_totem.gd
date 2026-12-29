@@ -604,15 +604,16 @@ static func estampida(lz, q: Node3D, d: Vector3, largo: float, pasa: Callable) -
 	var e: Node = lz._escena()
 	var l := Vector3(d.z, 0, -d.x)
 	var rap := 9.5
-	var total := (largo + 7.0) / rap
+	var total := (largo + 4.5) / rap
 	var o0 := q.global_position
-	var L := [["yak", "tierra", 1.35, "Corre", 1.75, 0.0, 0.0], ["zorro", "fuego", 1.40, "Corre", -1.9, 0.0, 2.6], ["ballena", "agua", 1.05, "Nada", -0.4, 3.1, -1.4], ["aguila", "rayo", 1.7, "Vuela", 1.5, 4.3, 1.0]]
+	# salen al lado de él y no de más atrás: ahí está la cámara de quien juega. [cuál, elemento, porte, animación, al lado, alto, cuánto más adelante parte]
+	var L := [["yak", "tierra", 1.35, "Corre", 1.75, 0.0, 0.0], ["zorro", "fuego", 1.40, "Corre", -1.9, 0.0, 1.8], ["ballena", "agua", 1.05, "Nada", -2.7, 3.2, 1.6], ["aguila", "rayo", 1.7, "Vuela", 2.3, 4.2, 1.2]]
 	Son.ef("mt_alud", o0, 3.0)
 	Son.ef("mt_aullido", o0)
 	var ca := cal(q)
 	for q0 in L:
 		var x := animal(str(q0[0]), str(q0[1]), float(q0[2]), str(q0[3]))
-		var de: Vector3 = o0 - d * (7.0 - float(q0[6])) + l * float(q0[4]) + UP * float(q0[5])
+		var de: Vector3 = o0 - d * (4.5 - float(q0[6])) + l * float(q0[4]) + UP * float(q0[5])
 		var n := Kit.animado(e, de, total)
 		n.add_child(x["n"])
 		n.basis = mira(d)
@@ -634,6 +635,7 @@ static func estampida(lz, q: Node3D, d: Vector3, largo: float, pasa: Callable) -
 			if q0[1] == "rayo" and k.t > float(s[0]):
 				s[0] = k.t + (0.13 if ca < 2 else 0.35)
 				rayo(e, pos, piso + Vector3(randf() - 0.5, 0, randf() - 0.5) * 2.4, 0.16, 0.045)
+			(x["n"] as Node3D).scale = Vector3.ONE * float(q0[2]) * minf(1.0, 0.15 + k.t / 0.22)
 			if q0[0] == "yak":
 				pasa.call(pos)
 			deshace(x["m"], (k.t - total + 0.30) / 0.30)
@@ -754,6 +756,7 @@ static func hunde(o: Node3D, dur: float) -> void:
 	var m = o.get("_modelo") if o.get("_modelo") is Node3D else o.get("modelo")
 	if not m is Node3D:
 		return
+	o.set_meta("amarra_propia", Time.get_ticks_msec() / 1000.0 + dur + 0.6)      # lo sujeta el barro: sin las enredaderas de siempre (estados.gd)
 	var a := Kit.animado(o, o.global_position, dur + 0.25)
 	a.paso = func(k: Kit.Animado, _f: float, _dt: float) -> void:
 		var est := Estados.si_hay(o)

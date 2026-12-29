@@ -71,7 +71,7 @@ const SALTO_RAZA := {
 ## Con bastón, tótem y báculo suma una parte del poder (golpe_magico.gd).
 const ESTADOS_FISICOS := ["aturdido", "paralizado", "derribado", "elevado", "congelado", "enredado", "frenado", "veneno", "quemado", "clavado"]
 const ESTADOS_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "provocado", "debilitado", "eclipsado", "raton", "cuervo", "hilo"]
-const ESTADOS_OTROS := ["marcado", "pulgas"]     # malos que no acorta ningún stat (con los dos de arriba, Estados.MALOS completo)
+const ESTADOS_OTROS := ["marcado", "pulgas", "mojado"]     # malos que no acorta ningún stat (con los dos de arriba, Estados.MALOS completo)
 ## Los que se pueden resistir del todo. Los empujones, derribos y demás golpes que lo mueven no: esos solo duran menos.
 const RESISTIBLES_FISICOS := ["aturdido", "paralizado", "congelado", "enredado", "veneno", "quemado", "clavado"]
 const RESISTIBLES_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "debilitado", "eclipsado", "raton", "cuervo", "hilo"]
