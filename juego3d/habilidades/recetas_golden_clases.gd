@@ -49,6 +49,10 @@ static func pone_estado(tipo: String, o, quien, segundos: float) -> bool:
 			Luz.soltar(o, p + Vector3.UP * h * 0.40, {"tex": "llama", "n": 14, "vida": 0.55, "dura": segundos, "color": Luz.FUEGO, "tam": [0.22 * h * 0.6, 0.46 * h * 0.6], "dir": Vector3.UP, "abre": 16.0, "vel": [0.8, 1.7], "forma": "caja", "caja": Vector3(r, h * 0.28, r)})
 			Luz.soltar(o, p + Vector3.UP * h * 0.6, {"tex": "chispa", "n": 6, "vida": 0.8, "dura": segundos, "color": Luz.CHISPA, "tam": [0.05, 0.11], "dir": Vector3.UP, "abre": 25.0, "vel": [0.9, 2.0], "r": r})
 			return true
+		"cegado":                                        # las chispas del magnesio que todavía le bailan delante de los ojos
+			Luz.soltar(o, p + Vector3.UP * h * 0.84, {"tex": "destello", "n": 9, "vida": 0.45, "dura": segundos, "tapa": 0.9, "curva": "brilla", "color": [[0.0, Color(1.0, 1.0, 0.92, 0.0)], [0.15, Color(1.0, 1.0, 0.92)], [0.7, Color(1.0, 0.95, 0.70)], [1.0, Color(1.0, 0.9, 0.6, 0.0)]], "tam": [0.24, 0.52], "dir": Vector3.UP, "abre": 180.0, "vel": [0.1, 0.4], "r": h * 0.30})
+			Luz.soltar(o, p + Vector3.UP * h * 0.80, {"tex": "humo", "tapa": 0.8, "n": 8, "vida": 0.9, "dura": segundos, "color": [[0.0, Color(0.95, 0.97, 1.0, 0.0)], [0.2, Color(0.95, 0.97, 1.0, 0.7)], [1.0, Color(0.95, 0.97, 1.0, 0.0)]], "tam": [0.22, 0.46], "dir": Vector3.UP, "abre": 80.0, "vel": [0.1, 0.35], "r": h * 0.24})
+			return true
 		"frenado":
 			var agua: bool = quien.vivo.clase != "rastreador"
 			Luz.soltar(o, p + Vector3.UP * 0.12, {"tex": "humo", "tapa": 0.9, "n": 10, "vida": 0.8, "dura": segundos, "color": RG.ESPUMA if agua else Leon.TIERRA, "tam": [0.22, 0.45], "curva": "crece", "forma": "anillo", "r": clampf(h * 0.28, 0.3, 1.1), "dir": Vector3.UP, "abre": 40.0, "vel": [0.2, 0.7]})
