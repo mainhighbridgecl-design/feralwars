@@ -202,9 +202,10 @@ def choques_manta(P, W, pos):
     return Q
 
 # ------------------------------------------------------------------------------ el abejorro
+EJE_ABEJA = {}                                                  # cómo quedó orientada cada una, para poder echarla a volar
 def abeja_viva(m, pz, madre, c, d, up=Y, k=1.0):
     """El cuerpo y las dos alas de cada lado, que en vuelo baten. Se puede dibujar varias veces en la misma pieza: una por ranura."""
-    c = np.asarray(c, float); d = uni(d); u_ = uni(np.asarray(up, float) - d*np.dot(up, d)); s = np.cross(u_, d); n0 = len(m.piezas[pz]['caras']) if pz in m.piezas else 0
+    c = np.asarray(c, float); d = uni(d); u_ = uni(np.asarray(up, float) - d*np.dot(up, d)); s = np.cross(u_, d); EJE_ABEJA.setdefault(pz, np.stack([s, u_, d], 1)); n0 = len(m.piezas[pz]['caras']) if pz in m.piezas else 0
     with taller(m, {pz: (c, madre)}): RO.abejorro(m, c, d, up, k, pz=pz)
     q = m.piezas[pz]['caras']; ala = [f for f in q[n0:] if f[3].split('|')[0] == 'Ala']; ids = {id(f) for f in ala}; q[:] = [f for f in q if id(f) not in ids]
     for sg, l in LADOS:
@@ -304,7 +305,7 @@ LUCES_ = tuple(dict.fromkeys(H.LUCES + ('GemaE', 'Vela', 'Amor', 'Rabia', 'Sueno
 
 def armar(m, clases=CLASES):
     """Toda ella con todo lo que se puede poner. Sin ranura va lo que es solo cuerpo: cara, gorguera, cola y manos."""
-    for d in (EJES_MANO, EJE_OJO, EJE_COM): d.clear()
+    for d in (EJES_MANO, EJE_OJO, EJE_COM, EJE_ABEJA): d.clear()
     cuerpo(m); cabeza_viva(m); antes = en_cara.__defaults__; en_cara.__defaults__ = (CARAS_,)                           # lo que se pinta en la cara busca también los belfos, que ahora son piezas aparte
     try:
         orejas_vivas(m)
@@ -323,7 +324,7 @@ def pata_sucia(m, s, l, K):
     try: G.pata_limpia(m, s, l, K)
     finally: G.C0, G.C1, G.C2 = C0, C1, C2
 
-def _estado(): return dict(GOLA=GOLA, PLUMA=PLUMA, FALDA=FALDA, MANTA=MANTA, EJE_COM=EJE_COM, EJES_MANO=EJES_MANO, EJE_OJO=EJE_OJO)
+def _estado(): return dict(GOLA=GOLA, PLUMA=PLUMA, FALDA=FALDA, MANTA=MANTA, EJE_COM=EJE_COM, EJES_MANO=EJES_MANO, EJE_OJO=EJE_OJO, EJE_ABEJA=EJE_ABEJA)
 def despierta(m):
     """El modelo recién traído del horno: vuelve a llenar las medidas que se anotan al armarlo."""
     for n, q in _estado().items(): q.clear(); q.update(m.extra['estado'][n])
