@@ -25,15 +25,15 @@ GUARDIANA = cambia([('estocada', 1.4, lado(-52, -40, 5.2, 9, 42, 1.05, .6), UNO(
             ('barrido', 1.6, frente(-30, -12, 5.6, 14), [('a', 1.8, 0), ('b', 1.8, 60), ('c', 1.8, -62)]),
             ('lanza_del_guardian', 2.4, lado(-62, -48, 8.4, 11, 50, 1.0, 2.6), [('a', 3.6, 0), ('b', 5.6, 3), ('c', 7.4, -2)], [], NADIE),
             ('embate_de_escudo', 1.5, lado(56, 42, 5.4, 9, 42, 1.05, .6), UNO(1.7)),
-            ('muro_de_escudos', 2.2, frente(-30, -8, 6.6, 9, 44), UNO(4.2, 14)),
-            ('cubrir_aliado', 1.9, lado(-60, -44, 6.0, 8, 44, 1.05, 1.1), LEJOS, [], [('Bruno', 3.0, 0, 180), ('Tomi', 14, 180, 0)]),
-            ('bandera_del_bando', 3.2, ([-44, 9, 7.8, 1.40, 48], [-16, 8, 7.2, 1.45, 48]), LEJOS, [], [('Bruno', 2.4, 95, -40), ('Tomi', 2.4, -95, 40)]),
             ('silbato', 1.7, lado(-48, -34, 6.0, 8, 43, 1.05, 1.2), UNO(2.6)),
             ('persecucion', 1.6, lado(-62, -52, 8.0, 11, 48, 1.0, 2.2), UNO(5.6)),
             ('esposas', 1.9, lado(-56, -44, 6.6, 10, 45, 1.0, 1.5), UNO(3.2)),
             ('orden_de_arresto', 2.4, lado(-58, -44, 7.2, 10, 45, 1.05, 1.7), UNO(3.6)),
             ('redada', 2.1, frente(-34, -10, 6.8, 17, 46), [('a', 2.2, 30), ('b', 2.3, -80), ('c', 2.4, 150)]),
             ('fortin', 3.4, ([-40, 10, 7.8, 1.45, 48], [-12, 7, 6.8, 1.55, 48]), LEJOS, [], [('Bruno', 2.2, 95, -40), ('Tomi', 2.2, -95, 40)])])
+BANDO = cambia([('muro_de_escudos', 2.2, frente(-30, -8, 6.6, 9, 44), UNO(4.2, 14)),
+        ('cubrir_aliado', 1.9, lado(-60, -44, 6.0, 8, 44, 1.05, 1.1), LEJOS, [], [('Bruno', 3.0, 0, 180), ('Tomi', 14, 180, 0)]),
+        ('bandera_del_bando', 3.2, ([-44, 9, 7.8, 1.40, 48], [-16, 8, 7.2, 1.45, 48]), LEJOS, [], [('Bruno', 2.4, 95, -40), ('Tomi', 2.4, -95, 40)])])                                                     # aparte: la bandera dura, y tapaba todo lo que venía después
 RASTREADORA = [('virote_certero', 1.4, lado(-50, -38, 5.6, 9, 44, 1.05, .8), TRES(2.8)),
               ('rafaga', 1.6, lado(48, 36, 5.6, 9, 44, 1.05, .8), UNO(3.4)),
               ('disparo_doble', 1.8, lado(-56, -42, 6.0, 9, 44, 1.0, .6), [('a', 2.4, 0), ('b', 2.8, -18), ('c', 2.9, 18)]),
@@ -58,7 +58,7 @@ def lo_demas():
     escena('gh_baile', [('Baile', 3.9, [-10, 7, 5.0, 1.10, 40], [6, 6, 4.5, 1.12, 40])])
     escena('gh_ocio1', [('Entierra', 7.5, [-22, 8, 4.6, .80, 40], [-4, 6, 4.0, .90, 38]), ('Riega', 4.7, [-26, 7, 4.4, .85, 40], [-10, 6, 3.9, .90, 38])])
     escena('gh_ocio2', [('Abejorro', 5.0, [-10, 5, 3.6, 1.15, 38], [2, 4, 2.9, 1.25, 36]), ('Deshoja', 5.5, [8, 5, 3.7, 1.05, 38], [-4, 4, 3.2, 1.10, 38]), ('Charco', 3.7, [-18, 7, 4.8, .85, 40], [-6, 6, 4.3, .85, 40])])
-    escena('gh_mapa', [('Mapa', 6.3, [-12, 5, 3.9, 1.05, 38], [8, 4, 3.3, 1.10, 38])], clase='rastreador')
+    escena('gh_mapa', [('Mapa', 6.3, [-12, 5, 4.3, 1.22, 38], [8, 4, 3.9, 1.30, 38])], clase='rastreador')
     escena('gh_girasol', [('Girasol', 6.5, [18, 5, 4.6, 1.00, 40], [4, 4, 4.0, 1.05, 40])], clase='guardian')
     c = [[.05, 'quieto', 34.5], [0, 'cineR', 10, 7, 4.9, .80, 38, 0], [.03, 'cineR', 6, 7, 4.5, .70, 38, 2.2], [2.5, 'cineR', 24, 9, 4.4, .50, 38, 0], [2.53, 'cineR', 8, 8, 3.8, .45, 38, 5.0], [2.4, 'quieto', 91.0]]
     g('gh_duerme', dura=8.0, cosas=c, **P)
@@ -66,7 +66,7 @@ def lo_demas():
         g(n, dura=4.4, cosas=[[0, 'proxima', 60], [0, 'ropa', 'N'], [0, 'cineR', -40, 7, 5.0, 1.05, 40, 0], [.03, 'cineR', 22, 6, 4.6, 1.05, 40, 4.2], [1.1, 'ropa', 'S'], [2.2, 'ropa', 'E'], [3.3, 'ropa', 'L']], **{**P, 'ropa': 'N', **(dict(clase=cl) if cl else {})})
     g('gh_dos', dura=4.6, cosas=[[0, 'proxima', 60], [0, 'amigo', 'Bruno', 'perro_golden_retriever', 'macho', 'S', -.62, -1.53, SOL, False, [], ''], [0, 'cineR', 14, 4, 5.9, 1.10, 40, 0, -.35], [.03, 'cineR', -6, 4, 5.3, 1.12, 40, 4.2, -.35], [.5, 'emo', 'Carino']], **{**P, 'espera': 3.4})
     g('gh_monta', dura=3.4, ropa='E', antes=[[0, 'monta', 'lobo']], cosas=[[0, 'lleva', 4, 5], [0, 'cine', SOL + 4, 7, 6.4, 1.45, 42, 0], [.03, 'cine', SOL + 52, 8, 5.8, 1.45, 42, 3.2], [0, 've', 206]], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
-SESIONES = (('gh_vida', VIDA, amigos('guardian'), {}), ('gh_rio', RIO, amigos('guardian'), {}), ('gh_huerta', HUERTA, [], {}), ('gh_guardiana', GUARDIANA, amigos('rastreador'), dict(clase='guardian')), ('gh_rastreadora', RASTREADORA, [], dict(clase='rastreador')))
+SESIONES = (('gh_vida', VIDA, amigos('guardian'), {}), ('gh_rio', RIO, amigos('guardian'), {}), ('gh_huerta', HUERTA, [], {}), ('gh_guardiana', GUARDIANA, amigos('rastreador'), dict(clase='guardian')), ('gh_bando', BANDO, amigos('rastreador'), dict(clase='guardian')), ('gh_rastreadora', RASTREADORA, [], dict(clase='rastreador')))
 if __name__ == '__main__':
     for n, L, am, k in SESIONES: print(n, sesion(n, L, CHICOS, amigos=am, **{**PRADO, 'semilla': 4, **k}))
     lo_demas()

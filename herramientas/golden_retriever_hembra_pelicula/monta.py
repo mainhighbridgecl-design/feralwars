@@ -4,8 +4,8 @@
 import json, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.dirname(os.path.dirname(AQUI)); BASE = os.path.join(os.path.dirname(AQUI), 'maine_coon_pelicula', 'monta.py'); cual = sys.argv[1]; sys.argv = [sys.argv[0], sys.argv[2], '', *(sys.argv[3:4])]
 def fuente_():
-    """monta.py sin su lista de escenas (que pide los guiones del Maine Coon) y sin arrancar; sin fundido al empezar, porque el primer cuadro es la portada."""
-    s = open(BASE).read().replace('/home/claude/gatos-vs-perros', RAIZ).replace('\nmain()\n', '\n').replace('if ie == 0 and i < 10', 'if ie == 0 and i < 0'); return s[:s.index('\nT = {')] + s[s.index('\nCRUZ'):]
+    """monta.py sin su lista de escenas (que pide los guiones del Maine Coon) y sin arrancar; sin fundido al empezar, porque el primer cuadro es la portada. Cada video con sus archivos de paso: armando dos a la vez, uno le pisaba el video al otro."""
+    s = open(BASE).read().replace('/home/claude/gatos-vs-perros', RAIZ).replace('/tmp/peli/mudo.mp4', f'/tmp/peli/mudo_{cual}.mp4').replace('/tmp/peli/mezcla.wav', f'/tmp/peli/mezcla_{cual}.wav').replace('\nmain()\n', '\n').replace('if ie == 0 and i < 10', 'if ie == 0 and i < 0'); return s[:s.index('\nT = {')] + s[s.index('\nCRUZ'):]
 exec(fuente_())
 CASAS = {r['id']: r for r in json.load(open(os.path.join(RAIZ, 'juego/datos/habilidades.json')))['razas']}
 QUE = {'toque_sanador': 'sopla pétalos, y curan', 'semilla_de_vida': 'le tira un hueso al amigo, y le crece una flor de sombrilla', 'totem_de_vida': 'planta un copihue de campana', 'circulo_ancestral': 'ocho huesos enterrados, ocho flores: limpia y protege', 'gran_espiritu': 'todo lo que enterró despierta y revive al amigo',
@@ -22,11 +22,11 @@ def seguidas(n, L, sec):
 S = 'LO QUE SIENTE'; O = 'CUANDO NADIE LA APURA'; ROPA = lambda c: [(.08, 1.06, 'Normal', '', c), (1.14, 2.16, 'Superior', '', c), (2.24, 3.26, 'Épico', '', c), (3.34, 4.3, 'Legendario', '', c)]
 if cual == 'ataques':
     T = {'gh_titulo': [(.4, 4.4, 'GOLDEN RETRIEVER', 'corazón de primavera', '', 'centro', 78)], 'gh_vida': rama('gh_vida', 'golden_retriever', 'CHAMÁN · TÓTEM'), 'gh_rio': rama('gh_rio', 'golden_retriever', 'CHAMÁN · ESPÍRITUS'), 'gh_huerta': rama('gh_huerta', 'golden_retriever', 'CHAMÁN · NATURALEZA'),
-         'gh_guardiana': rama('gh_guardiana', 'pastor_aleman', 'GUARDIÁN'), 'gh_rastreadora': rama('gh_rastreadora', 'beagle', 'RASTREADOR'), 'gh_pelea': [(.2, 6.2, 'Jugando', 'con la cámara del juego', '', 'izq', 44)]}
-    ORDEN = ['gh_titulo', 'gh_vida', 'gh_rio', 'gh_huerta', 'gh_guardiana', 'gh_rastreadora', 'gh_pelea']; MUSICA = [('titulo.ogg', 'gh_titulo', 0), ('jefe.ogg', 'gh_rio', 0)]
+         'gh_guardiana': rama('gh_guardiana', 'pastor_aleman', 'GUARDIÁN'), 'gh_bando': rama('gh_bando', 'pastor_aleman', 'GUARDIÁN'), 'gh_rastreadora': rama('gh_rastreadora', 'beagle', 'RASTREADOR'), 'gh_pelea': [(.2, 6.2, 'Jugando', 'con la cámara del juego', '', 'izq', 44)]}
+    ORDEN = ['gh_titulo', 'gh_vida', 'gh_rio', 'gh_huerta', 'gh_guardiana', 'gh_bando', 'gh_rastreadora', 'gh_pelea']; MUSICA = [('titulo.ogg', 'gh_titulo', 0), ('jefe.ogg', 'gh_rio', 0)]
 else:
     T = {'gh_dos': [(.2, 4.4, 'Él busca, ella entierra', '', '')], 'gh_corre': [(.2, 5.1, 'Corre, salta y frena', 'la falda es un copihue dado vuelta', '')],
-         'gh_emo1': seguidas('gh_emo1', [('Se ríe', ''), ('Se enoja', 'le pisaron las flores'), ('Se pone triste', ''), ('Cariñosa', ''), ('Orgullosa', '')], S), 'gh_baile': [(.15, 3.8, 'Baila', '', S)],
+         'gh_emo1': seguidas('gh_emo1', [('Se ríe', ''), ('Se enoja', 'le pisaron las flores'), ('Se pone triste', ''), ('Cariñosa', ''), ('Orgullosa', '')], S), 'gh_baile': [(.15, 3.8, 'Baila', 'cueca, con pañuelo', S)],
          'gh_ocio1': seguidas('gh_ocio1', [('Entierra un hueso', 'y se le olvida dónde'), ('Riega', 'por si acaso')], O), 'gh_ocio2': seguidas('gh_ocio2', [('Su abejorro', 'cree que ella es una flor'), ('Me quiere, no me quiere', ''), ('Un charco', '')], O),
          'gh_mapa': [(.15, 6.0, 'El mapa de sus huesos', 'cuando es Rastreador', O)], 'gh_girasol': [(.15, 6.3, 'Su girasol', 'cuando es Guardián', O)], 'gh_duerme': [(.15, 2.4, 'Se sienta', '', O), (2.6, 7.6, 'Y se duerme', '', O)],
          'gh_ropa': ROPA('CHAMÁN'), 'gh_ropa_g': ROPA('GUARDIÁN'), 'gh_ropa_r': ROPA('RASTREADOR'), 'gh_monta': [(.2, 3.2, 'Montada', '', '')]}

@@ -65,6 +65,8 @@ En el juego: su fila en `PROPIO`, `CON_HEMBRA` y `portes` de `personaje_vivo.gd`
 - **El tinte del traje** (`traje` en `personaje_vivo.gd`) era para la hembra que se viste con la ropa de otra; la que trae sus clases no lo lleva.
 - **Un hueso de pie, quieto y gigante se lee como otra cosa.** Cae dando vueltas y queda acostado sobre la flor. Mirar la silueta de cada efecto como si uno no supiera qué es.
 - **Una flor chica agrandada son cinco cartones.** Para una grande, partir de la grande y achicarla.
+- **Una hoja de pocos triángulos se ve de cartón.** La nalca de Piel de roble salía cortada recta arriba. Con sus lóbulos, sus dientes y sus nervios rosados (la misma receta de su capa, 1350 triángulos) se reconoce de una mirada.
+- **Dos bichos lado a lado parecen uno solo de costado.** Los abejorros de la regadera van uno adelante y otro atrás.
 - **«!» y otros signos sobre la cabeza:** la altura depende del casco. Con el sombrero de lluvia iba adentro del ala.
 - **La mano que suelta el bastón** lleva `dosm=0`; si no, el corrector de choques la vuelve a pegar.
 

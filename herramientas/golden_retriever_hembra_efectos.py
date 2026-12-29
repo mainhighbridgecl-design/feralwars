@@ -138,9 +138,15 @@ def enredadera(m):
         for j, t in enumerate(np.linspace(.10, .95, 9)): p = P(t); o = uni(p*V(1, 0, 1)); hoja(m, p, uni(o + Y*.35 + V(-o[2], 0, o[0])*(.5 if j % 2 else -.5)), uni(o*.4 + Y), .20, .072, V3, (V0, V1)[j % 2], dobla=-.25)
         for t in (.34, .70): p = P(t); o = uni(p*V(1, 0, 1)); copihue(m, p + o*.03, uni(o*.8 - Y), .19, .058, pecas=False, giro_=t*7)
         m.tubo([P(1.0) + uni(P(1.0)*V(1, 0, 1))*x + Y*y for x, y in ((0, 0), (.05, .06), (.02, .12), (-.03, .09))], [.012, .010, .008, .005], V1, 'Tela', n=5)
-    pieza(m, 'Nalca'); f = superficie(lambda x, y: V(x*(.50*math.sin(math.pi*min(1, .10 + .92*y))**.7)*(1 + .10*math.sin(y*17)*abs(x)), y*1.10, -.34*x*x*.6 - .20*(1 - y)**2 + .16*(y - .5)**2 + .025*math.cos(x*14)), lambda x, y: V(x*.3, y*1.1, -2)); xs, ys = np.linspace(-1, 1, 15), np.linspace(0, 1, 11)
-    pano(m, f, xs, ys, .020, lambda u, v, c, n: mz(mz(V3, V1, min(1, max(0, .30 + .45*v + .25*n[1]))), V0, max(0, abs(u*2 - 1) - .80)*2.5), 'Tela', jit=.06); ner = c_('#e8727c')[0]
-    for x1, y1 in ((0, 1.0), (.62, .92), (-.62, .92), (.90, .62), (-.90, .62), (.80, .30), (-.80, .30)): ribete(m, lambda x, y: f(x, y), [(x1*t, .02 + (y1 - .02)*t) for t in np.linspace(0, .94, 7)], .012 if x1 else .019, ner, 'Tela', n=4, alza=.008)
+    pieza(m, 'Nalca'); lob = lambda t: max(math.exp(-((t - a)/13.5)**2)*r for a, r in RO.LOBULOS); ang = lambda u, v: math.degrees(math.atan2(u, v + 1e-6))      # con sus lóbulos, sus dientes y sus nervios rosados, como la de su capa
+    f = superficie(lambda u, v: V(.54*u, .40 + .74*v, -.25*u*u - .10*max(0, .35 - v)**2 + .13*max(0, v - .45)**2 + .075*(lob(ang(u, v)) - .55)*min(1, math.hypot(u, v)*1.5)), lambda u, v: V(u*.2, .5, -3)); B = []
+    for t in np.arange(-150, 150.1, 5.0): r = (.80 + .20*(lob(t) - .42)/.58)*float(np.interp(abs(t), (0, 90, 125, 150), (1.0, 1.0, .84, .50)))*(1 + (.045 if int(round((t + 150)/5)) % 2 else -.035)); B.append((r*math.sin(math.radians(t)), r*math.cos(math.radians(t))))
+    B.append((0, -.10)); lejos = lambda u, v: min(abs(((ang(u, v) - a + 180) % 360) - 180) for a, _ in RO.LOBULOS)
+    RO.chapa(m, f, B, du=.13, dv=.13, grosor=.018, col=lambda u, v, c, n, dd: mz(mz(V3, V1, min(1, max(0, .10 + .34*n[1] + .20*n[2] + .008*lejos(u, v) + .30*math.hypot(u, v)))), V0, max(0, 1 - dd/.07)*.60), dentro=V2, mat='Tela', esc=(.54, .74), jit=.05)
+    for a, r in RO.LOBULOS:
+        e = V(math.sin(math.radians(a)), math.cos(math.radians(a)), 0); ribete(m, f, [(e[0]*q, e[1]*q) for q in np.linspace(.02, r*.90, 7)], .021 if a == 0 else .016, RO.NV1, 'Tela', n=5, alza=.003, r2=.005)
+        for sg in (1, -1): b = math.radians(a + sg*40); o = V(e[0]*.52*r, e[1]*.52*r, 0); ribete(m, f, [(o[0] + math.sin(b)*z*r, o[1] + math.cos(b)*z*r) for z in np.linspace(0, .20, 3)], .010, RO.NV0, 'Tela', n=4, alza=.007, r2=.003)
+    p = f(0, 0)[0]; m.tubo([p*t + V(0, -.02, -.05*math.sin(math.pi*t)) for t in np.linspace(0, 1, 6)], [.036, .034, .031, .028, .025, .020], RO.NV1, 'Tela', n=6)
 
 def cactos(m):
     """Las Espinas del bosque: quiscos, que son los que pinchan acá. Uno alto con brazos, otro redondo, y los dos de sombrero, una flor."""
@@ -253,7 +259,7 @@ def rastreadora(m):
     for a in (0, math.pi/2, math.pi, 1.5*math.pi): o = V(math.sin(a), math.cos(a), 0); m.caja(o*.24, o, V(o[1], -o[0], 0), Z, (.095, .020, .016), c_('#ff3a4a')[0], 'Amor', b=.2)
     m.gema(V(0, 0, .0), Z, .038, .020, W, 'Amor', n=8, h2=.02)
 
-TOPES = dict(Cayado=4200, Campana=900, Salmon=1300, Ola=1300, Regadera=2300, Paraflor=1700, Florona=2200, Huesote=2300, Vina0=700, Vina1=700, Vina2=600, Nalca=420, Cacto0=1100, Cacto1=900, Perrito=900, PerritoC=1000, PerritoM=420, Cachorra=5200, CachorraCab=4400, CachorraCola=1000, Girasol=1900, Tutor=1300, GirasolP=1500, Sombra=2700, Guirnalda=1500, Mayo=2600, Maceta=1300,
+TOPES = dict(Cayado=4200, Campana=900, Salmon=1300, Ola=1300, Regadera=2300, Paraflor=1700, Florona=2200, Huesote=2300, Vina0=700, Vina1=700, Vina2=600, Nalca=1350, Cacto0=1100, Cacto1=900, Perrito=900, PerritoC=1000, PerritoM=420, Cachorra=5200, CachorraCab=4400, CachorraCola=1000, Girasol=1900, Tutor=1300, GirasolP=1500, Sombra=2700, Guirnalda=1500, Mayo=2600, Maceta=1300,
              Mata0=420, Mata1=460, Mata2=480, Mata3=560, Panadero=1300, Mira=1500, Vilano=120, Abeja=1100, Florcita0=110, Florcita1=150, Florcita2=150)      # triángulos: los que salen de a varios, más livianos
 def aliviar(m):
     """Cada pieza, a su tope. El alfa (mate, metal o brillo) se cuida solo: no se mezcla."""
