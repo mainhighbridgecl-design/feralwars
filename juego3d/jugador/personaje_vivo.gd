@@ -1,5 +1,5 @@
 extends Node3D
-## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, Mastín tibetano y Golden Retriever; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Mastín tibetano y Golden Retriever; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
 ## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
 ## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
 ##
@@ -14,10 +14,11 @@ const Son := preload("res://juego3d/audio/son.gd")
 const Estela := preload("res://juego3d/jugador/estela_arma.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Hechizos := preload("res://juego3d/habilidades/recetas_esfinge.gd")
+const Tajos := preload("res://juego3d/habilidades/recetas_negro.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
-const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "perro_mastin_tibetano", "perro_golden_retriever"]
-const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
+const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "perro_mastin_tibetano", "perro_golden_retriever"]
+const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Lo que cada jugador elige al crear su personaje (o después, en la peluquería), en este orden: color del pelaje, color de las rayas, modelo de las rayas, color de
@@ -120,6 +121,21 @@ const MAU_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgul
 	"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Disparo_cargado", "Cargado", "Ojo_del_halcon", "Trampa_de_espinas", "Halcon_companero", "Herido"]
 const MAU_TENSO := 1.42                  # Disparo cargado: hasta aquí tira de la cuerda, y de aquí en adelante la aguanta («Cargado»)
 
+## El gato negro, él y ella (herramientas/negro_juego.py). Lleva una daga en cada mano (los huesos DagaD y DagaI; la I, con la hoja para atrás). Sus tajos y sus efectos están en
+## juego3d/habilidades/recetas_negro.gd, así que no deja estela. Lo que suena y qué gestos llevan piezas sueltas viene en su datos.json.
+## tajos: cada ataque básico dibuja los suyos · se_borra: al hacerse invisible quedan el borde y los ojos, en vez de esconder el modelo entero.
+const NEGRO_HABILIDADES := {
+	"doble_punalada": "Doble_punalada", "abanico_de_dagas": "Abanico_de_dagas", "corte_bajo": "Corte_bajo", "tormenta_de_acero": "Tormenta_de_acero",
+	"danza_de_cuchillas": "Danza_de_cuchillas", "paso_sombrio": "Paso_sombrio", "invisible": "Invisible", "garra_sombria": "Garra_sombria", "emboscada": "Emboscada",
+	"mil_sombras": "Mil_sombras", "dagas_envenenadas": "Dagas_envenenadas", "bomba_de_humo": "Bomba_de_humo", "saco_de_pimienta": "Saco_de_pimienta",
+	"cascabel_trampa": "Cascabel_trampa", "golpe_de_suerte": "Golpe_de_suerte",
+}
+const NEGRO_CADENAS := [["HombroD", "BrazoD", "AntebrazoD", "ManoD", "DagaD"], ["HombroI", "BrazoI", "AntebrazoI", "ManoI", "DagaI"]]
+const NEGRO_CLAVADO := ["Cae", "Caido", "Levanta", "Victoria", "Carino", "Baile", "Planta", "Recoge", "Se_lame", "Moneda", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme",
+	"Dormido", "Despierta", "Monta", "Monta_corre"]      # aquí las tiene en las vainas, en el suelo o en el aire
+const NEGRO_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Moneda", "Se_estira", "Dormido", "Se_duerme",
+	"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Invisible", "Dagas_envenenadas", "Saco_de_pimienta", "Cascabel_trampa", "Golpe_de_suerte", "Herido"]
+
 ## Lo que cambia de un cuerpo a otro (lo que no dice, es lo de arriba, que es del Maine Coon macho). Las animaciones se llaman igual y duran lo mismo; las gracias
 ## y los efectos, no. alto: con las orejas, tal como está modelado · ocio: lo que hace si lo dejan solo · del_cinto: la gracia que necesita los pantalones puestos.
 const PROPIO := {
@@ -157,6 +173,14 @@ const PROPIO := {
 	"gato_mau_egipcio_hembra": {
 		"alto": 1.785, "ocio": ["Se_lame", "Afina", "Escarabajo", "Se_estira"], "del_cinto": "", "del_arma": "Afina", "tira": true, "estelas": {}, "habilidades": MAU_HABILIDADES, "sale": {"Disparo_cargado": 1.50},
 		"cadenas": [["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Arco"]], "clavado": MAU_CLAVADO, "con_cara": MAU_CON_CARA + ["Escarabajo"], "piernas": [],
+	},
+	"gato_gato_negro": {
+		"alto": 1.777, "ocio": ["Se_lame", "Moneda", "Malabar", "Se_estira"], "del_cinto": "Moneda", "del_arma": "Malabar", "tajos": true, "se_borra": true, "estelas": {},
+		"habilidades": NEGRO_HABILIDADES, "cadenas": NEGRO_CADENAS, "clavado": NEGRO_CLAVADO + ["Malabar"], "con_cara": NEGRO_CON_CARA + ["Malabar"], "piernas": [],
+	},
+	"gato_gato_negro_hembra": {
+		"alto": 1.785, "ocio": ["Se_lame", "Moneda", "Cascabel", "Se_estira"], "del_cinto": "Moneda Cascabel", "tajos": true, "se_borra": true, "estelas": {},
+		"habilidades": NEGRO_HABILIDADES, "cadenas": NEGRO_CADENAS, "clavado": NEGRO_CLAVADO + ["Cascabel"], "con_cara": NEGRO_CON_CARA + ["Cascabel"], "piernas": [],
 	},
 	# El Esfinge, el mago (herramientas/esfinge_juego.py). Su arma, un bastón, va en el hueso Mandoble como la de todos, y su magia sale de la mano libre (mano).
 	# Lo que suena y las animaciones con efectos los trae su datos.json ·
@@ -337,9 +361,15 @@ var _clavado: Array = CLAVADO
 var _huesos_piernas: Array = PIERNAS
 var _suena: Dictionary = SUENA
 var _gracias: Array = ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
-var _del_cinto := "Ovillo"           # el ovillo lo lleva en el cinturón
+var _del_cinto := "Ovillo"           # el ovillo lo lleva en el cinturón (si son varias, separadas por un espacio)
 var _del_arma := ""                  # la gracia que hace con el arma
 var _tira := false                   # su arma dispara: un arco
+var _tajos := false                  # cada golpe dibuja sus propios tajos (recetas_negro.gd)
+var _se_borra := false               # invisible, se deshace en un velo y le quedan los ojos (el gato negro)
+var borrado := false                 # está invisible (contar_a). Solo cuenta para el que se borra así
+var _velo := 0.0                     # cuánto lleva borrado: 0 entero, 1 solo el borde y los ojos
+var _velo_espera := 0.0
+static var _sh_velo: Shader = null
 var tensando := -1.0                 # segundos que lleva tirando de la cuerda (Disparo cargado, mientras aprieta el botón); -1 = no
 var _habilidades: Dictionary = HABILIDADES
 var _cadenas: Array = [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]]      # del torso a cada cosa que lleva en las manos
@@ -452,6 +482,7 @@ var _pup := 0.0
 static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134,      # ella, 2,2: más chica que él y más grande que las demás (wAr, 25-dic-2026)
 		"gato_esfinge": 1.055, "gato_esfinge_hembra": 0.986,                          # 2,0 y 1,9
 		"gato_mau_egipcio": 1.0975, "gato_mau_egipcio_hembra": 1.036,                 # él 1,95 y ella 1,85
+		"gato_gato_negro": 1.069, "gato_gato_negro_hembra": 1.0084,                   # él 1,90 y ella 1,80
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 		"perro_golden_retriever": 1.265}                                              # 2,1
 
@@ -579,6 +610,8 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	if not _suya.is_empty():
 		_poner_lo_suyo(_suya)
 	_tira = suyo.get("tira", false)
+	_tajos = suyo.get("tajos", false)
+	_se_borra = suyo.get("se_borra", false)
 	_alto_casco = _suya.get("alto_casco", suyo.get("alto_casco", 0.0)) if eq.has("casco") else 0.0
 	ancho = _suya.get("ancho", suyo.get("ancho", 0.0)) if eq.has("arma") else 0.0
 	_mano = suyo.get("mano", _mano)
@@ -1043,7 +1076,14 @@ func punta_arma() -> Vector3:
 		return boca()
 	if _tira:                                              # la flecha, donde la toma la cuerda; si ya salió, donde estaba
 		return lugar("Flecha").origin
+	if _d.has("filos"):
+		return filo("D")
 	return _tr_hoja() * (_v(_hoja["eje"]) * float(_hoja["punta"]))
+
+
+## La punta de una de sus dos dagas ("D" o "I"), en el mundo.
+func filo(l: String) -> Vector3:
+	return lugar("Daga" + l) * _v(_d["filos"][l])
 
 
 ## De dónde sale el tiro: la boca del cañón que lleva ahora. mano: con las dos pistolas, "D" (izquierda) o "I" (derecha).
@@ -1270,7 +1310,59 @@ func _avanzar(dt: float) -> void:
 		_encender_tinta()
 	if not _escondido.is_empty():
 		_esconder_huesos()
+	if _se_borra and (borrado or _velo > 0.0):
+		_velar(dt)
 	_pasar_estela(dt)
+
+
+## Al hacerse invisible se deshace desde los pies y le quedan el borde morado y los ojos; al volver, al revés. Lo dibuja el mismo personaje.gdshader con una parte más
+## al final: va en otro sombreador, que solo se usa mientras tanto, porque la transparencia le cuesta caro al celular.
+func _velar(dt: float) -> void:
+	if borrado and _velo == 0.0 and _velo_espera < 0.18 and _clip == "Invisible":
+		_velo_espera += dt                                 # el gesto primero cruza las dagas
+		return
+	var antes := _velo
+	_velo = move_toward(_velo, 1.0 if borrado else 0.0, dt / (0.37 if borrado else 0.30))
+	if not borrado and _velo <= 0.0:
+		_velo_espera = 0.0
+		_poner_velo(false)
+		return
+	if antes == 0.0:
+		_poner_velo(true)
+	if _velo != antes:
+		for m in _mats:
+			m.set_shader_parameter("velo", _velo * _alto * 1.25 * porte)
+
+
+func _poner_velo(si: bool) -> void:
+	if si and _sh_velo == null:
+		_sh_velo = Shader.new()
+		var c: String = (load("res://juego3d/materiales/personaje.gdshader") as Shader).code
+		c = c.replace("render_mode cull_back,", "render_mode cull_back, depth_draw_always,").replace("varying float mira_arriba;", "uniform float velo = 0.0;\nvarying float mira_arriba;")
+		_sh_velo.code = c.substr(0, c.rfind("}")) + VELO + "}\n"
+	for m in _mats:
+		m.shader = _sh_velo if si else load("res://juego3d/materiales/personaje.gdshader")
+		m.set_shader_parameter("velo", 0.0)
+	for d in _mallas:
+		for k in d:
+			(d[k] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if si or _calidad >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+const VELO := """
+	float sube = velo - (pos_mundo.y - MODEL_MATRIX[3].y) + 0.05 * sin(pos_mundo.x * 23.0 + pos_mundo.z * 17.0);
+	bool ojo = int(UV.x * 8.0 + 0.5) == 8;
+	if (sube > 0.0 && !ojo) {
+		float canto = pow(1.0 - clamp(dot(normalize(VIEW), normalize(NORMAL)), 0.0, 1.0), 2.0);
+		float linea = exp(-sube * 9.0);
+		ALBEDO = vec3(0.0);
+		SPECULAR = 0.0;
+		METALLIC = 0.0;
+		EMISSION = mix(vec3(0.34, 0.12, 0.95), vec3(0.72, 0.48, 1.0), max(canto * canto, linea));
+		ALPHA = clamp(0.05 + 0.75 * canto + 0.8 * linea, 0.0, 1.0);
+	} else {
+		ALPHA = 1.0;
+	}
+"""
 
 
 # ------------------------------------------------------------------ clips
@@ -1605,7 +1697,8 @@ func _pegar() -> void:
 	var ritmo := 0.8 / maxf(0.15, dur_ataque)
 	if con_arma:
 		_estela.color = _color
-		_hacer("Ataque%d" % (posmod(golpes, 3) + 1), GOLPE, 0.06, ritmo)
+		if _hacer("Ataque%d" % (posmod(golpes, 3) + 1), GOLPE, 0.06, ritmo) and _tajos:
+			Tajos.basico(self, _quien, _clip, ritmo)
 	else:
 		_hacer("Zarpazo%d" % (posmod(golpes, 2) + 1), GOLPE, 0.05, ritmo)
 
@@ -1960,7 +2053,8 @@ func _ocio(delta: float) -> void:
 	if _modo_ocio == 0 and _quieto > _proxima:
 		var hay := _gracias.duplicate()
 		if not equipo.has("pantalones"):
-			hay.erase(_del_cinto)
+			for g in _del_cinto.split(" "):
+				hay.erase(g)
 		if not con_arma:
 			hay.erase(_del_arma)
 		hay.erase(_ultima)
