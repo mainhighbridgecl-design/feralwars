@@ -12,7 +12,7 @@ HACHAS = [('doble_hachazo', 1.60, lado(-52, -40, 5.2, x=.2), [('a', 1.75, 0), ('
           ('hacha_voladora', 1.80, lado(-120, -108, 6.6, 15, 48, .95, 1.9), [('a', 5.2, 0), ('b', 7.2, -24), ('c', 7, 30)], 3, 3),
           ('ejecutar', 2.10, lado(-44, -30, 5.5, x=.2), [('a', 1.8, 0), ('b', 5, 80), ('c', 6, 130)], 3, 3)]
 RABIA = [('rabia', 2.80, frente(-24, -4, 5.3), LEJOS, 3, 3),
-         ('salto_furioso', 1.90, lado(-74, -60, 7.2, 14, 48, 1.1, 1.4), [('a', 4.3, 0), ('b', 4.9, 18), ('c', 5.0, -20)], 3, 3),
+         ('salto_furioso', 1.90, lado(-74, -60, 8.4, 9, 54, 1.75, 1.6), [('a', 4.3, 0), ('b', 4.9, 18), ('c', 5.0, -20)], 3, 3),
          ('cabezazo', 1.70, lado(-66, -52, 5.0, x=.3), [('a', 1.7, 0), ('b', 5, 90), ('c', 6, 120)], 3, 3),
          ('pisoton_furioso', 2.10, atras(-34, -16, 7.0, 28), [('a', 2.0, 20), ('b', 2.3, -70), ('c', 2.4, 130)], 3, 3),
          ('frenesi', 3.90, frente(-26, 8, 5.7), LEJOS, 4, 4, [(2.2, 'encara'), (2.25, 've', SOL + 30), (3.3, 've')])]
@@ -37,8 +37,14 @@ BOSQUE = [('raices_atrapantes', 2.70, lado(-140, -124, 7.4, 20, 48, .9, 1.4), [(
           ('espinas_del_bosque', 1.90, lado(-128, -114, 7.2, 17, 48, .9, 1.8), [('a', 5.0, 0), ('b', 5.9, 10), ('c', 5.6, -14)], 3, 3),
           ('furia_del_roble', 2.20, atras(-32, -16, 7.6, 24, 50), [('a', 2.2, 10), ('b', 2.5, -80), ('c', 2.6, 120)], 3, 3),
           ('bosque_vivo', 5.00, ([62, 13, 9.4, 1.35, 50, -2.6], [44, 11, 8.8, 1.35, 50, -2.2]), [('a', 4.2, 4), ('b', 4.8, 14), ('c', 4.6, -14)], 6, 6)]
+def quienes():
+    """Cada uno, de entrada: primero los ojos, después entero; y los tres golpes básicos."""
+    P = dict(PRADO, mira=SOL - 6, semilla=2, espera=2.0); ojos = lambda s, em: [[0, 'proxima', 60], [0, 'cineR', 4, 1, 2.0, 1.86, 34, 0], [.8, 'cineR', 14, 4, 4.9, 1.30, 42, 2.4], [s, 'emo', em]]
+    g('c_soy_b', dura=4.8, clase='berserker', cosas=ojos(2.05, 'Victoria'), **P); g('c_soy_c', dura=4.8, clase='chaman', cosas=ojos(1.95, 'Orgullo'), **P)
+    for n, k, sg in (('c_golpes_b', B, -1), ('c_golpes_c', CH, 1)):                                # el tótem va en la derecha: a él se lo filma por el otro lado, para que no le tape la cara
+        g(n, dura=3.4, semilla=3, cosas=[[0, 'bicho', 'r', 'raton_ladron', 1.6, .9, {'vida': 30}], [0, 'bicho', 's', 'raton_ladron', 1.6, 2, {'vida': 30}], [0, 'paz', 9], [0, 'clavados', 9], [.02, 'trae', 'r', 1.75, 4], [.02, 'trae', 's', 2.2, -44*sg], [.03, 'encara', 'r'], [.04, 'cineR', 58*sg, 9, 5.6, 1.15, 42, 0], [.08, 'cineR', 40*sg, 7, 5.0, 1.15, 42, 3.2], [.10, 'pegando', True]], **{**k, 'mira': SOL - 50*sg})
 def todo():
-    T = {}
+    T = {}; quienes()
     for n, L, am, k in (('c_hachas', HACHAS, [], B), ('c_rabia', RABIA, [], B), ('c_aguante', AGUANTE, [], B), ('c_vida', VIDA, AMIGOS, CH), ('c_agua', AGUA, AMIGOS, CH), ('c_bosque', BOSQUE, [], CH)): T[n] = sesion(n, L, CHICOS, amigos=am, semilla=4, **k)
     return T
 if __name__ == '__main__':

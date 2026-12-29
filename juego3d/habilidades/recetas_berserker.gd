@@ -53,7 +53,7 @@ static func _brasero(e: Node, q: Node3D, cual: int, dur: float, n := 40, tam := 
 	if A.calidad(q) < 3:
 		var fuego := []                                          # una gorda, roja, y adentro una fina, amarilla
 		for k in 2:
-			fuego.append(Luz.cinta(e, true, [0.34, 0.20][k], [0.30, 0.15][k] * tam * A.porte(q), [Color(1.0, 0.30, 0.07, 0.95), Color(1.0, 0.72, 0.28, 0.95)][k]))
+			fuego.append(Luz.cinta(e, true, [0.24, 0.13][k], [0.21, 0.10][k] * tam * A.porte(q), [Color(1.0, 0.28, 0.06, 0.80), Color(1.0, 0.74, 0.30, 0.90)][k]))
 		var paso: Callable = a.paso
 		a.paso = func(nodo: Kit.Animado, f: float, dt: float) -> void:
 			paso.call(nodo, f, dt)
@@ -556,24 +556,20 @@ func segundo_aire(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
 	var k0 := A.porte(q)
-	var m := A.de_luz(Color(0.78, 0.92, 1.0), Color.WHITE, 0.75, 1.0)
-	m.set_shader_parameter("cuerpo", 0.35)
-	var v := []
-	for i in 34:
-		var g := randf() * TAU
-		v.append([Vector3(cos(g), randf_range(-0.55, 0.75), sin(g)).normalized() * randf_range(1.5, 2.4), randf_range(0.02, 0.62), randf_range(0.7, 1.3)])
-	A.muchas(q, q.global_position, "Gota", 34, 1.0, func(i: int, t: float) -> Transform3D:      # el viento que entra por el hocico
-		if not is_instance_valid(q) or not is_instance_valid(q.vivo):
-			return Montana.NADA
-		var u := (t - float(v[i][1])) / 0.30
-		if u <= 0.0 or u >= 1.0:
-			return Montana.NADA
-		var boca := A.hocico(q) - q.global_position
-		var de: Vector3 = v[i][0]
-		var y := -de.normalized()
-		var x := y.cross(Vector3.UP).normalized()
-		var s: float = float(v[i][2]) * sin(PI * u)
-		return Transform3D(Basis(x, y, x.cross(y)) * Basis.from_scale(Vector3(0.45 * s, 3.4 * s + 0.01, 0.45 * s)), boca + de * pow(1.0 - u, 1.5)), m)
+	if A.calidad(q) < 3:                                       # el viento que entra por el hocico, dando vueltas
+		for i in 13:
+			var g0 := i * 2.399
+			var ancho := randf_range(0.50, 0.95) * k0
+			var largo := randf_range(1.0, 1.7) * k0
+			A.hilo(e, 0.02 + 0.040 * i, 0.34, func(u: float) -> Vector3:
+				if not is_instance_valid(q) or not is_instance_valid(q.vivo):
+					return Vector3.INF
+				var f := A.frente(q)
+				var x := f.cross(Vector3.UP)
+				var g := g0 + u * 4.6
+				var r := ancho * pow(1.0 - u, 1.25)
+				return A.hocico(q) + f * largo * (1.0 - u) + (x * cos(g) + Vector3.UP * sin(g)) * r,
+				0.22, 0.046, Color(0.86, 0.97, 1.0, 0.85))
 	Luz.soltar(q, q.global_position + Vector3.UP * k0, {"tex": "chispa", "tapa": 0.25, "n": 18, "vida": 0.45, "dura": 0.6, "color": [[0.0, Color(0.9, 0.97, 1.0, 0.0)], [0.4, Color(0.9, 0.97, 1.0, 0.9)], [1.0, Color(0.7, 0.9, 1.0, 0.0)]], "tam": [0.05, 0.12], "forma": "bola", "r": 1.1, "vel": [0.0, 0.1]})
 	A.tras(ctx, 0.93, func() -> void:
 		var s := q.global_position

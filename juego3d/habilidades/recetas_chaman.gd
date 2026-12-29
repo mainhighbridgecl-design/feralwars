@@ -558,7 +558,7 @@ static func _arcoiris(e: Node, c: Vector3, r: float, dur: float, q: Node3D) -> v
 	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
 		for k in 6:
 			(M[k] as ShaderMaterial).set_shader_parameter("cabeza", smoothstep(0.0, 0.30, f))
-			(M[k] as ShaderMaterial).set_shader_parameter("alfa", 0.50 * smoothstep(0.0, 0.10, f) * (1.0 - smoothstep(0.80, 1.0, f)))
+			(M[k] as ShaderMaterial).set_shader_parameter("alfa", 0.38 * smoothstep(0.0, 0.10, f) * (1.0 - smoothstep(0.80, 1.0, f)))
 	a.paso.call(a, 0.0, 0.0)
 
 

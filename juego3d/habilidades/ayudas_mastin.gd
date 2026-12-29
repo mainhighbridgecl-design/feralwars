@@ -125,6 +125,20 @@ static func sigue(e: Node, q: Node3D, dur: float, donde: Callable) -> Kit.Animad
 	return a
 
 
+## Un hilo de luz que recorre un camino y se apaga: viento, agua que da vueltas. camino(f de 0 a 1) dice en qué lugar del mundo va (Vector3.INF: en ninguno); espera, cuánto tarda en partir.
+static func hilo(e: Node, espera: float, dur: float, camino: Callable, segundos: float, grosor: float, color: Color, fuego := false) -> void:
+	var c: Node = Luz.cinta(e, fuego, segundos, grosor, color)
+	var a := Kit.animado(e, Vector3.ZERO, espera + dur)
+	a.paso = func(n: Kit.Animado, _f: float, _dt: float) -> void:
+		if is_instance_valid(c) and n.t >= espera:
+			var p: Vector3 = camino.call(clampf((n.t - espera) / dur, 0.0, 1.0))
+			if p.is_finite():
+				c.agregar(p)
+	a.tree_exiting.connect(func() -> void:
+		if is_instance_valid(c):
+			c.sigue = false)
+
+
 ## Él mismo hecho luz, haciendo lo que él hace, que se agranda y se va: el eco de un grito.
 static func eco(q: Node3D, color: Color, borde: Color, crece: float, dur: float, alfa := 0.60) -> Kit.Animado:
 	var m := de_luz(color, borde, alfa, 1.0)

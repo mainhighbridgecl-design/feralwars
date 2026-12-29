@@ -245,6 +245,15 @@ def _victoria_c():
         p['pta'][:] = SIN_PTA; p['manoD'] = q['manoD']*(1 - k) + p['manoD']*k; r = suave((t - T_ + .30)/.30) + 1 - suave(t/.16); z = p_quieto(0.0); return {a: p[a]*(1 - r) + z[a]*r for a in p}
     return g
 
+T_ORG_C = 2.90
+def _orgullo_c():
+    """Se para derecho al lado de su tótem, con la mano en el corazón, y mira lejos. Arriba, el pajarito infla el pecho igual que él; lo siente, sube los ojos y se le escapa la sonrisa."""
+    co = lambda y, z: palma('D', (.200, y, z), (-.86, .42, .05), (-.10, -.16, -1), .14, polo=(1.0, -.35, -.20))
+    m = QC(cadera=(.012, -.080, 0), torso=(5, 0, 0), cabeza=(8, 4, 0), parpadoD=.85, parpadoI=.85, manoD=co(1.000, .640)); a = QC(cadera=(.010, .000, .010), giro=(-2, -4, 0), torso=(-9, -4, -2), cabeza=(-9, -18, 0), parpadoD=.22, parpadoI=.22, cenoD=4, cenoI=4, cejaD=.05, cejaI=.05, sonrie=(.15, .15), gola=.50, manoD=co(1.085, .590), cola=(8, 0, 0)); b = con(a, cabeza=(-6, -4, 3), mirada=(0, 14), cenoD=-5, cenoI=-5, cejaD=.09, cejaI=.09, parpadoD=.05, parpadoI=.05, sonrie=(1, 1))
+    def suma(p, t): k = tramo(t, .35, 2.50, .30, .30); p['viento'][0] += 1.4*k*(1 + .35*math.sin(TAU*t*1.1)); mas(p, respira=1.6*k, gola=.05*k*math.sin(TAU*t*1.7), cola=(0, (6 + 12*tramo(t, 1.6, 2.6, .2, .2))*k*math.sin(TAU*t*1.4), 0))
+    return claves([(0, Q0c()), (.22, m), (.50, a), (1.40, a), (1.68, b), (2.40, b), (T_ORG_C, Q0c())], suma=suma)
+def paj_orgullo(t): k = tramo(t, .42, 2.60, .16, .25); return ((.10 + .95*k, -20*k*(1 - suave((t - 1.5)/.2)), 0, .34*tramo(t, .42, 1.05, .10, .25)), EN_NIDO)
+
 # ------------------------------------------------------------------------------ el pajarito: (sube, gira, ladea, abre las alas) y (fuera del nido, x, y, z, hacia dónde mira)
 EN_NIDO = (0, 0, 2.4, 0, 0)
 def _saltitos(t, T, sem, cada=.42, amp=62):
@@ -298,4 +307,4 @@ def clips():
             ('Rio', T_RIO, _rio(), None, 60, GG, ag), ('Lluvia', T_LLU, _lluvia(), None, 60, GG, paj_moja), ('Ola', T_OLA, _ola(), None, 60, GG, ag), ('Torrente', T_TOR, _torrente(), None, 60, GG, ag), ('Tormenta', T_TOE, _tormenta(), fx_tormenta, 60, GG, ag),
             ('Raices', T_RAI, _raices(), fx_raices, 60, GG, n_(T_RAI, 13, .5)), ('Piel_roble', T_PIE, _piel_roble(), None, 60, GG, n_(T_PIE, 14, .5)), ('Espinas', T_ESP, _espinas(), fx_espinas, 60, GG, ag), ('Furia_roble', T_FUR, _furia_roble(), fx_furia, 60, GG, paj_vuela(.40, 1.28, 1, .8, (2.3, 2.5), .3)), ('Bosque', T_BOS, _bosque(), None, 60, GG, paj_vuela(.78, 1.78, 1, 1.0, (2.3, 2.6), .8)),
             ('Impacto', PE.T_IMP, _entra_y_sale(PE._impacto(), PE.T_IMP, im), None, 60, GG, lambda t: ((-.25 + 1.2*campana(t, .10, .07), 0, 0, .9*campana(t, .10, .07)), EN_NIDO)), ('Impacto_fuerte', PE.T_IMF, _entra_y_sale(PE._impacto_fuerte(), PE.T_IMF, im), None, 60, GG, lambda t: ((-.25 + 1.4*campana(t, .14, .10), 0, 0, campana(t, .14, .10)), EN_NIDO)),
-            ('Aturdido_loop', PE.T_ATU, _con(PE.p_aturdido, at), PE.fx_aturdido, 30, '-', paj_mareo), ('Herido_loop', PE.T_HER, _herido, None, 30, '-', n_(PE.T_HER, 15, .5)), ('Cae', PE.T_CAE, _cae_c(), PE.fx_cae, 60, ('G', '-'), paj_cae), ('Caido_loop', PE.T_CAI, _caido_c, PE.fx_caido, 30, '-', paj_caido), ('Levanta', PE.T_LEV, _levanta_c(), None, 60, ('-', 'I'), paj_levanta), ('Victoria', PE.T_VIC, _victoria_c(), PE.fx_victoria, 30, ('I', 'I'), paj_vuela(.42, 1.90, 2))]
+            ('Aturdido_loop', PE.T_ATU, _con(PE.p_aturdido, at), PE.fx_aturdido, 30, '-', paj_mareo), ('Herido_loop', PE.T_HER, _herido, None, 30, '-', n_(PE.T_HER, 15, .5)), ('Cae', PE.T_CAE, _cae_c(), PE.fx_cae, 60, ('G', '-'), paj_cae), ('Caido_loop', PE.T_CAI, _caido_c, PE.fx_caido, 30, '-', paj_caido), ('Levanta', PE.T_LEV, _levanta_c(), None, 60, ('-', 'I'), paj_levanta), ('Victoria', PE.T_VIC, _victoria_c(), PE.fx_victoria, 30, ('I', 'I'), paj_vuela(.42, 1.90, 2)), ('Orgullo', T_ORG_C, _orgullo_c(), None, 30, ('I', 'I'), paj_orgullo)]

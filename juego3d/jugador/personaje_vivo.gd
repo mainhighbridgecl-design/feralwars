@@ -594,9 +594,11 @@ func _animar_de_clase(g: Dictionary) -> void:
 		_info[s.trim_suffix("_x2")] = {"anim": clase + "/" + s, "k": 2.0 if x2 else 1.0, "t": lib.get_animation(n).length / (2.0 if x2 else 1.0), "suya": true}
 
 
-## Sus hojas, las que dejan estela: la de siempre, o las de su clase.
+## Sus hojas, las que dejan estela: la de siempre, o las de su clase. El que pelea con arco no trae ninguna.
 func _hojas() -> Array:
-	return _dc.get("hojas", [_d["hoja"]])
+	if _dc.has("hojas"):
+		return _dc["hojas"]
+	return [_d["hoja"]] if _d.has("hoja") else []
 
 
 ## Las piernas del que no trae la lista escrita: la raíz y todo lo que cuelga de la cadera, menos el torso.
