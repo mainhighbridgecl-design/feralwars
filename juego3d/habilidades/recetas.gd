@@ -133,7 +133,7 @@ const COLORES_ICONO := {
 static func _colores(id: String) -> Array:
 	if _colores_hab.is_empty():
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/habilidades.json"))
-		for r in (d.get("razas", []) if d is Dictionary else []):
+		for r in (d.get("razas", []) + d.get("arboles", []) if d is Dictionary else []):
 			for rama in r["ramas"]:
 				for h in rama["habilidades"]:
 					_colores_hab[str(h["id"])] = COLORES_ICONO.get(str(h.get("icono", "")), PLATA)

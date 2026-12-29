@@ -182,7 +182,7 @@ func _acomodar() -> void:
 
 
 func _carta(id: String, pos: Vector2) -> void:
-	var c: Dictionary = Clases.de(id)
+	var c := Clases.como(str(_d["raza"]), id)
 	var suya := str(_d.get("actual", "")) == id
 	var probada: bool = id in _d.get("probadas", [])
 	var caja := _papel(_hoja, CARTA_ANCHA if _ancha else CARTA, ORO if suya else Color("9c7230"), 7 if suya else 4)
@@ -192,7 +192,7 @@ func _carta(id: String, pos: Vector2) -> void:
 	caja.add_child(visor)
 	visor.preparar(str(_d["raza"]), str(_d.get("sexo", "macho")), Vector2(210, 370) if _ancha else Vector2(CARTA.x - 40, 300), true, _d.get("cara", {}), id)
 	visor.position = Vector2(8, 16) if _ancha else Vector2(20, 14)
-	var poder := str(Progresion.datos_raza(str(c["casa"])).get("stat_poder", "fuerza"))
+	var poder := str(c["stat_poder"])
 	var t := _texto(str(c["texto"]), 28 if _ancha else 25)
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if _ancha:
@@ -227,7 +227,7 @@ func _carta(id: String, pos: Vector2) -> void:
 func _confirmar(id: String, vez: int) -> void:
 	if is_instance_valid(_confirma):
 		_confirma.queue_free()
-	var nombre := Clases.nombre(id)
+	var nombre := str(Clases.como(str(_d["raza"]), id)["nombre"])
 	_confirma = Control.new()
 	_confirma.name = "Confirmar%d" % vez
 	_confirma.size = _hoja.size

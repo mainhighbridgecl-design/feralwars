@@ -187,7 +187,7 @@ func actualizar(d: Dictionary) -> void:
 	vm = maxi(1, int(d.get("vm", vm)))
 	invisible = bool(d.get("iv", false))
 	aura_serena = d.get("as", 0.0)
-	poner_ko(bool(d.get("ko", false)))
+	poner_ko(bool(d.get("ko", false)) or Time.get_ticks_msec() < int(get_meta("cae_hasta", 0)))      # Vuelta del otro lado (chaman.gd): cae, y se levanta solo
 
 
 ## Rearma el modelo con el equipo puesto ({slot: rareza}) si cambió.

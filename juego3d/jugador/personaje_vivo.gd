@@ -78,7 +78,10 @@ const CLASES := {
 		"adornos": ["armadura_legendario", "casco_legendario", "zapatos_legendario"], "cristales": true, "armado": true, "estela": Color(0.52, 1.0, 0.42), "habilidades": {
 			"totem_de_vida": ["Totem_vida", 1.0], "toque_sanador": ["Toque", 1.0], "semilla_de_vida": ["Semilla", 1.0], "circulo_ancestral": ["Circulo", 1.0], "gran_espiritu": ["Gran_espiritu", 1.0],
 			"espiritu_del_rio": ["Rio", 1.0], "lluvia_sanadora": ["Lluvia", 1.0], "ola": ["Ola", 1.0], "torrente": ["Torrente", 1.0], "tormenta_del_espiritu": ["Tormenta", 1.0],
-			"raices_atrapantes": ["Raices", 1.0], "piel_de_roble": ["Piel_roble", 1.0], "espinas_del_bosque": ["Espinas", 1.0], "furia_del_roble": ["Furia_roble", 1.0], "bosque_vivo": ["Bosque", 1.0]},
+			"raices_atrapantes": ["Raices", 1.0], "piel_de_roble": ["Piel_roble", 1.0], "espinas_del_bosque": ["Espinas", 1.0], "furia_del_roble": ["Furia_roble", 1.0], "bosque_vivo": ["Bosque", 1.0],
+			"totem_de_agua": ["Totem_vida", 1.0], "totem_de_fuego": ["Totem_vida", 1.0], "totem_de_tierra": ["Totem_vida", 1.0], "totem_de_tormenta": ["Totem_vida", 1.0], "totem_cambia": ["Circulo", 1.0], "totem_vuelve": ["Torrente", 1.0],
+			"zorro_de_fuego": ["Rio", 1.0], "yak_de_tierra": ["Rio", 1.0], "ballena": ["Rio", 1.0], "aguila_del_trueno": ["Bosque", 1.0], "estampida": ["Gran_espiritu", 1.0],
+			"cuervo_en_la_cabeza": ["Semilla", 1.0], "vuelvete_raton": ["Semilla", 1.0], "sombra_clavada": ["Semilla", 1.0], "hilo_maldito": ["Semilla", 1.0], "ojos_de_la_lechuza": ["Circulo", 1.0]},
 		"cargadas": {"toque_sanador": "Toque"}, "sale": {"Toque": 0.36},      # el que se carga: espera con la mano en alto, y sale desde ahí
 		"estelas": {"Ataque1": [[0.21, 0.40, 0]], "Rio": [[0.12, 0.30, 0]], "Tormenta": [[0.14, 0.86, 0]], "Lluvia": [[0.14, 0.86, 0]], "Furia_roble": [[0.52, 0.64, 0]], "Circulo": [[0.18, 0.90, 0]]},
 		"clavado": ["Idle", "Herido", "Aterriza", "Levanta", "Saludo", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Hueso", "Se_rasca", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta"],

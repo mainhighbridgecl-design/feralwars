@@ -13,10 +13,11 @@ const Elementos := preload("res://juego3d/combate/elementos.gd")
 const Ninja := preload("res://juego3d/habilidades/ninja.gd")
 const Samurai := preload("res://juego3d/habilidades/samurai.gd")
 const Paladin := preload("res://juego3d/habilidades/paladin.gd")
+const Chaman := preload("res://juego3d/habilidades/chaman.gd")
 
 signal mana_cambiado(actual: int, maximo: int)
 signal fallo(slot: int)                       # sin maná, en enfriamiento o sin objetivo: el slot tiembla
-signal lanzada(id: String, datos: Dictionary)  # para la red: {x, z, dx, dz, px, pz}
+signal lanzada(id: String, datos: Dictionary)  # para la red: {x, z, dx, dz, px, pz} y, del Chamán del Mastín tibetano, v
 
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
@@ -51,6 +52,7 @@ var _ninja_cargas_hasta := 0.0
 var _iaido_resuelto := false
 var samurai := {}                             # Samurái (Gato rubio): serie de la katana, guardia, duelo (samurai.gd)
 var paladin := {}                             # Paladín (Mastín tibetano): el canto en curso y lo que paga con cada golpe (paladin.gd)
+var chaman := {}                              # Chamán del Mastín tibetano: las caras encendidas y la espera de sus pasivas (chaman.gd)
 var de_efecto := false                        # el golpe que está entrando viene de otro golpe (sincronia.gd): el Paladín no lo bloquea ni lo devuelve
 ## Pasivas de grupo (auras): "cerca" = 4 bloques, el radio de Bandera del bando ("aliados cerca").
 const CERCA := 4.0
@@ -102,6 +104,7 @@ func estrenar_clase() -> void:
 	samurai = {}
 	Paladin.callar(self)
 	paladin = {}
+	Chaman.deja_todo(self)
 	_ninja_cargas = 0
 	_combo_n = 0
 	mana = mana_max()
@@ -152,6 +155,7 @@ func _process(delta: float) -> void:
 	if not _tensando.is_empty():
 		_seguir_tension(delta)
 	_seguir_casteo()
+	Chaman.vigila(self)
 	for id in enfriamientos.keys():
 		enfriamientos[id] = float(enfriamientos[id]) - delta
 		if float(enfriamientos[id]) <= 0.0:
@@ -190,9 +194,18 @@ func _process(delta: float) -> void:
 ## [segundos que faltan, total] del enfriamiento de la activa del slot.
 func enfriamiento_slot(slot: int) -> Array:
 	var id: String = progreso.activas[slot] if progreso else ""
-	if id == "" or not enfriamientos.has(id):
+	if id == "" or not enfriamientos.has(id) or vuelve_slot(slot):
 		return [0.0, 1.0]
 	return [float(enfriamientos[id]), float(enfriamiento_total.get(id, 1.0))]
+
+
+## Chamán del Mastín tibetano: ¿ese botón es el del tótem que tiene plantado? (tocarlo lo llama de vuelta, gratis)
+func vuelve_slot(slot: int) -> bool:
+	var id: String = progreso.activas[slot] if progreso else ""
+	if not id.begins_with("mastin_chaman__totem"):
+		return false
+	var t = Chaman.totem_de(jugador)
+	return t != null and t.id == id
 
 
 # ------------------------------------------------------------------ mejoras activas (buffs)
@@ -267,7 +280,7 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 		d = Ninja.pacto(self, obj, d)
 	d = Paladin.golpe_basico(self, obj, d)
 	Samurai.robo(self, d)
-	return int(round(d))
+	return Chaman.golpe_basico(self, obj, int(round(d)))
 
 
 ## Pasiva del Ninja: +15% de daño a quien tenga un control de estado (sube con su rango).
@@ -348,6 +361,7 @@ func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := fal
 	d = Paladin.al_recibir(self, d, de, de_efecto)
 	if d <= 0.0:
 		return 0
+	d = Chaman.al_recibir(self, d)
 	d *= 1.0 - mejora_valor("bloqueo") / 100.0
 	if _pasiva("bloqueo") and randf() < _pv("bloqueo") / 100.0:
 		d *= 0.5
@@ -363,6 +377,7 @@ func al_recibir(danio: int, de: Node3D = null, fisico := true, no_esquiva := fal
 		d = e.absorber(d)
 	if mejora_valor("sin_ko") > 0.0 and jugador.vida >= 0.0 and d >= jugador.vida:
 		d = maxf(0.0, jugador.vida - 1.0)
+		Chaman.no_cayo(self)
 	return int(round(d))
 
 
@@ -427,7 +442,7 @@ func _brilla(slug: String) -> void:
 	_ultimo_brillo[slug] = ahora
 	for id in progreso.pasivas:
 		if str(id).ends_with("__" + slug):
-			Recetas.brillo_pasiva(jugador, str(progreso.habilidad(id).get("icono", "")))
+			Recetas.brillo_pasiva(jugador, Progresion.dibujo(progreso.habilidad(id)))
 			return
 
 
@@ -485,14 +500,20 @@ func _actualizar_auras() -> void:
 
 ## Gato negro (Siete vidas): un golpe que me dejaría KO me deja con 1 de vida, una vez cada 3 min.
 ## Devuelve si se usó ahora. Contra monstruos lo decide este cliente; en PvP, el servidor (siete_vidas_usada).
+## Chamán del Mastín tibetano: con Vuelta del otro lado cae, y se levanta solo.
 func usar_siete_vidas() -> bool:
+	if Chaman.vuelta(self):
+		return true
 	if progreso == null or progreso.raza != "gato_negro" or _ahora() < _siete_hasta:
 		return false
 	siete_vidas_usada()
 	return true
 
 
-func siete_vidas_usada() -> void:
+func siete_vidas_usada(como = true) -> void:
+	if como is String and como == "vuelta":
+		Chaman.vuelta_usada(self)
+		return
 	_siete_hasta = _ahora() + SIETE_VIDAS_CADA
 	Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "¡Siete vidas!", Color(0.8, 0.6, 1.0), 52)
 	_brilla_raza()
@@ -642,6 +663,10 @@ func _puede_lanzar(slot: int, id: String) -> bool:
 	var h := progreso.habilidad(id)
 	var mec: Dictionary = h.get("mecanica", {})
 	var costo := costo_mana(float(h.get("mana", 0)), progreso.nivel)
+	if Chaman.es_suya(mec):
+		var suya := Chaman.puede(self, id, mec, not enfriamientos.has(id) and mana >= costo)
+		if suya != 0:
+			return suya > 0
 	if enfriamientos.has(id) or mana < costo or mec.is_empty():
 		return false
 	if mec.has("revive") and _aliado_ko(float(mec.get("alcance", 5))) == null:
@@ -659,6 +684,9 @@ func _soltar(slot: int, id: String) -> void:
 	var mec: Dictionary = h.get("mecanica", {})
 	var costo := costo_mana(float(h.get("mana", 0)), progreso.nivel)
 	en_combate()
+	if Chaman.es_suya(mec) and Chaman.puede(self, id, mec, false) == 1:      # el tótem que vuelve no gasta nada
+		ejecutar(jugador, id, mec, false)
+		return
 	if mec.has("carga"):
 		mana -= costo
 		mana_cambiado.emit(int(mana), int(mana_max()))
@@ -949,9 +977,11 @@ func _tras_lanzar_ninja(id: String, mec: Dictionary) -> void:
 
 
 ## Motor común: arma el contexto, llama a la receta visual y hace la mecánica (si no es solo_visual).
-## quien = el que lanza (jugador local o remoto). dir_red / punto_red: lo que mandó el otro jugador.
+## quien = el que lanza (jugador local o remoto). dir_red / punto_red / v_red: lo que mandó el otro jugador.
 func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir_red := Vector3.ZERO,
-		punto_red := Vector3.INF) -> Dictionary:
+		punto_red := Vector3.INF, v_red := 0) -> Dictionary:
+	if Chaman.es_suya(mec):                    # el del Mastín tibetano: su tótem, sus animales y sus maldiciones van por su cuenta
+		return Chaman.ejecutar(self, quien, id, mec, solo_visual, dir_red, punto_red, v_red)
 	var desde := quien.global_position
 	var forma := str(mec.get("forma", "propio"))
 	var alcance := float(mec.get("alcance", 0.0))
@@ -1321,6 +1351,8 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 				if ef:
 					ef.aplicar("debilitado", 3.0, _pv("filo_dentado"))
 					_brilla("filo_dentado")
+			if quien == jugador:
+				Chaman.arde(self, o)
 			if _pasiva("luz_que_pega") and quien == jugador:
 				jugador.curar(int(d * _pv("luz_que_pega") / 100.0))
 				_brilla("luz_que_pega")
@@ -1397,6 +1429,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	d *= _golpe_al_indefenso(est)
 	d *= Samurai.mult(self, o)
 	d *= Paladin.mult(self, ctx, o)
+	d *= Chaman.mult(self, o)
 	var icono := str(progreso.habilidad(str(ctx["id"])).get("icono", "")) if progreso else ""
 	if icono == "naturaleza" and _pasiva("hermano_del_bosque"):
 		d *= 1.0 + _pv("hermano_del_bosque") / 100.0
@@ -1470,8 +1503,11 @@ func _golpe_directo(o: Node3D, d: int, id := "") -> void:
 				o.recibir_golpe(d)
 			else:
 				Red.golpe_habilidad(id, str(o.get("id")), d, critico)
+			Chaman.al_pegar(self, o, d)
 		return
 	o.recibir_golpe(d)
+	if is_instance_valid(o):
+		Chaman.al_pegar(self, o, d)
 
 
 ## El último _calcular fue crítico (lo usa el golpe que sigue).
@@ -1573,8 +1609,10 @@ func _mult_cura() -> float:
 ## Un aliado me tiró una habilidad de apoyo (llega por la red): se aplica igual que las mías, con su mejora de rango
 ## (m). Revivir lo hace el servidor. extra (lo pone el servidor según las pasivas del que la tiró): de (su id),
 ## du (s de más: Raíces), co (Corriente: mejora del rango de su pasiva; +10% velocidad 3 s en el rango 1), cu (lo que suben sus curaciones: Pelaje
-## sagrado).
+## sagrado), v (cuál de los apoyos de una habilidad que da varios: el tótem del Mastín tibetano).
 func aplicar_apoyo(mec: Dictionary, m: float, extra := {}) -> void:
+	if mec.has("apoyos"):
+		mec = mec["apoyos"][clampi(int(extra.get("v", 0)), 0, (mec["apoyos"] as Array).size() - 1)]
 	var dur := float(mec.get("duracion", 1)) + clampf(float(extra.get("du", 0.0)), 0.0, 5.0)
 	var co := _mult_red(extra.get("co", 0.0))
 	var cu := clampf(float(extra.get("cu", 1.0)), 1.0, 1.5)

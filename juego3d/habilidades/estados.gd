@@ -26,6 +26,12 @@ class_name Estados
 ##   pulgas(valor %)    pulguitas verdes saltando; ataca ese % más lento (mult_cadencia_estados)
 ##   aterrorizado       carita de fantasma encima; huye (se aleja de `desde` valor bloques) y no ataca
 ##   eclipsado          no ve el minimapa (lo consulta el HUD del jugador)
+##   Del Chamán del Mastín tibetano (chaman.gd hace lo que hacen; recetas_maldicion.gd, cómo se ven):
+##   mojado             una gota encima; la Corriente también lo alcanza
+##   cuervo             lleva un cuervo en la cabeza: cada vez que ataca, lo pica
+##   raton              es un ratoncito: camina, pero no ataca ni usa habilidades
+##   clavado(valor)     tiene la sombra clavada en `desde`: no puede alejarse más de `valor` bloques; si lo intenta, lo trae de vuelta y lo marea
+##   hilo               está atado a otros: lo que les haga el que los ató les llega a todos
 ##
 ## Aguante: los controles que le ponen a un jugador (CONTROL_TOTAL: los que le quitan el mando) no se encadenan sin fin, vengan de monstruos o de
 ## otros jugadores. Desde el primero corre una racha de RACHA_MAX segundos como mucho, aunque le peguen varios; cuando termina queda «firme»
@@ -39,15 +45,16 @@ class_name Estados
 const SonE := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 const BLOQUEAN_MOVER := ["congelado", "aturdido", "paralizado", "derribado", "elevado", "enredado", "petrificado", "aterrorizado"]
-const BLOQUEAN_ATAQUE := ["congelado", "aturdido", "paralizado", "derribado", "elevado", "petrificado", "aterrorizado"]
+const BLOQUEAN_ATAQUE := ["congelado", "aturdido", "paralizado", "derribado", "elevado", "petrificado", "aterrorizado", "raton"]
 const MALOS := ["frenado", "congelado", "aturdido", "paralizado", "derribado", "elevado", "enredado", "quemado", "veneno", "cegado", "provocado",
-		"debilitado", "marcado", "petrificado", "maldito", "pulgas", "aterrorizado", "eclipsado"]
+		"debilitado", "marcado", "petrificado", "maldito", "pulgas", "aterrorizado", "eclipsado", "mojado", "cuervo", "raton", "clavado", "hilo"]
 const INMUNE_A := ["frenado", "congelado", "aturdido", "paralizado", "derribado", "elevado", "enredado", "empujado", "atraido", "petrificado",
-		"aterrorizado"]
+		"aterrorizado", "raton", "clavado"]
 ## Control de estado (pasiva Cazador de almas del Brujo: +10% de daño a quien tenga alguno).
-const CONTROL := ["aturdido", "congelado", "paralizado", "petrificado", "derribado", "elevado", "enredado", "aterrorizado"]
-## Los que le quitan el mando al jugador (ni se mueve ni ataca): entran en la regla del aguante. El enredado no: ahí todavía puede pelear.
-const CONTROL_TOTAL := ["aturdido", "congelado", "paralizado", "petrificado", "derribado", "elevado", "aterrorizado"]
+const CONTROL := ["aturdido", "congelado", "paralizado", "petrificado", "derribado", "elevado", "enredado", "aterrorizado", "raton", "clavado"]
+## Los que le quitan el mando al jugador (ni se mueve ni ataca): entran en la regla del aguante. El enredado no: ahí todavía puede pelear. El ratón camina,
+## pero no puede defenderse: también entra.
+const CONTROL_TOTAL := ["aturdido", "congelado", "paralizado", "petrificado", "derribado", "elevado", "aterrorizado", "raton"]
 const RACHA_MAX := 2.0               # lo más que un jugador pasa sin mando de una vez, contando desde el primer control
 const RACHA_GRACIA := 0.25           # si entre un control y el siguiente pasa menos que esto, es la misma racha
 const FIRME := 3.0                   # al recuperarse, segundos en que nadie lo puede volver a controlar
@@ -56,6 +63,8 @@ const ELEVADO_ALTO := 1.4            # bloques que sube si no se dice cuántos
 const ELEVADO_SUBE := 0.20           # segundos de subida y de caída; en el medio flota
 const ELEVADO_CAE := 0.24
 const INMUNE_PETRIFICAR := 3.0       # al terminar una petrificación, no se puede volver a petrificar en 3 s
+const DEL_CHAMAN := ["mojado", "cuervo", "raton", "clavado", "hilo"]      # las dibuja recetas_maldicion.gd
+const TIRON_CADA := 1.4              # la sombra clavada: cada cuánto lo puede traer de vuelta
 const PIEDRA := Color(0.58, 0.58, 0.6)
 const COLORES_MALDICION := [Color(0.55, 0.25, 0.8), Color(0.4, 0.95, 0.45), Color(0.3, 0.12, 0.45)]
 
@@ -135,7 +144,8 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 	if s <= 0.0:
 		return
 	if _de_la_red() and not desde_red:
-		Red.estado_pvp(str(objetivo.get("id")), tipo, s, valor, de_golpe)
+		Red.estado_pvp(str(objetivo.get("id")), tipo, s, valor, de_golpe,
+				desde if tipo in ["atraido", "empujado", "clavado"] and quien is Node3D and (quien as Node3D).global_position.distance_to(desde) > 0.5 else Vector3.INF)
 	if tipo in NO_TUMBAN and objetivo.get("inderribable_hasta") != null and float(objetivo.get("inderribable_hasta")) > _ahora():
 		return
 	if tipo in NO_TUMBAN and _inamovible():
@@ -216,6 +226,33 @@ func espera_de_golpe(s: float) -> void:
 	sin_golpe_hasta = _ahora() + s + GolpeMagico.inmune_s()
 
 
+## Le saca esos estados, si los tiene. avisa: a otro jugador conectado se los saca también en su juego (las maldiciones que reventó la lechuza).
+func quitar(tipos: Array, avisa := false) -> void:
+	var habia := false
+	for t in tipos:
+		if activos.has(t):
+			habia = true
+			activos.erase(t)
+			_quitar_visual(t)
+	if habia:
+		_sincronizar_objetivo()
+		if avisa and _de_la_red():
+			Red.estado_pvp(str(objetivo.get("id")), "sin_maldicion", 0.1, 0.0)
+
+
+## Que se le pase antes: a lo más, en `s` segundos.
+func acorta(tipo: String, s: float) -> void:
+	if tiene(tipo):
+		activos[tipo]["hasta"] = minf(float(activos[tipo]["hasta"]), _ahora() + s)
+
+
+## El cuervo que lleva en la cabeza lo picotea.
+func pica() -> void:
+	var c = _visual.get("cuervo")
+	if is_instance_valid(c) and c.has_method("pica"):
+		c.pica()
+
+
 func quitar_malos() -> void:
 	for t in activos.keys():
 		if t in MALOS:
@@ -289,6 +326,8 @@ func mult_velocidad() -> float:
 	var m := 1.0
 	if tiene("frenado"):
 		m *= 1.0 - clampf(float(activos["frenado"]["valor"]) / 100.0, 0.0, 0.9)
+	if tiene("raton"):
+		m *= 0.75                                              # patas cortas
 	return m
 
 
@@ -490,6 +529,10 @@ func _process(delta: float) -> void:
 						if por_tick >= 1.0:
 							objetivo.recibir_tic(int(round(por_tick)))
 							d["pagado"] = float(d.get("pagado", 0.0)) + round(por_tick)
+			"cuervo":
+				load("res://juego3d/habilidades/chaman.gd").mira_el_cuervo(self, d)
+			"clavado":
+				_sujeta(d, delta)
 			"empujado", "atraido", "aterrorizado":
 				var v: Vector3 = objetivo.global_position - Vector3(d["desde"])
 				v.y = 0.0
@@ -554,6 +597,26 @@ func _aterrizar() -> void:
 			[Color(0.8, 0.74, 0.62), Color(0.66, 0.58, 0.46)], 14, 2.4, 0.45, 0.13, 6.0, 0.35, true)
 
 
+## La sombra clavada: al llegar al borde, el elástico lo trae de vuelta y queda mareado un momento. Más allá del borde no pasa.
+func _sujeta(d: Dictionary, delta: float) -> void:
+	var v: Vector3 = objetivo.global_position - Vector3(d["desde"])
+	v.y = 0.0
+	var sobra := v.length() - float(d["valor"])
+	if sobra <= 0.0 or tiene("elevado"):
+		return
+	_mover_objetivo(-v.normalized() * minf(sobra, (sobra * 12.0 + 1.5) * delta))
+	if _ahora() - float(d.get("tiron", -9.0)) < TIRON_CADA:
+		return
+	d["tiron"] = _ahora()
+	var c = _visual.get("clavado")
+	if is_instance_valid(c) and c.has_method("tira"):
+		c.tira()
+	if not _de_la_red():                                       # al jugador conectado se lo hace su propio juego
+		var q: Node = d["quien"] if is_instance_valid(d.get("quien")) else objetivo
+		aplicar("atraido", 0.22, v.length() * 0.9, Vector3(d["desde"]), q)
+		aplicar("aturdido", 0.6, 0.0, Vector3(d["desde"]), q)
+
+
 ## Otro jugador conectado (no un bot): sus estados los aplica su juego.
 func _de_la_red() -> bool:
 	return objetivo.has_method("es_jugador_red") and objetivo.es_jugador_red()
@@ -609,6 +672,9 @@ func _crear_visual(tipo: String) -> void:
 	if _visual.has(tipo) and is_instance_valid(_visual[tipo]):
 		return
 	var n: Node3D = null
+	if tipo in DEL_CHAMAN:
+		_visual[tipo] = load("res://juego3d/habilidades/recetas_maldicion.gd").marca(self, tipo)
+		return
 	match tipo:
 		"frenado":
 			var a := Kit.aura(self, [Color(0.75, 0.92, 1.0), Color(1, 1, 1)], 600.0, 0.55, 0.4, 0.09, 0.1)
@@ -750,7 +816,10 @@ func _quitar_visual(tipo: String) -> void:
 		if is_instance_valid(n):
 			if n.has_meta("estatua") and is_instance_valid(n.get_meta("estatua")):
 				(n.get_meta("estatua") as Node).queue_free()
-			n.queue_free()
+			if n.has_method("irse"):
+				n.irse()                                       # las del Chamán se despiden: el cuervo sale volando, los clavos saltan
+			else:
+				n.queue_free()
 		_visual.erase(tipo)
 	if tipo == "derribado" and _visual_obj != null:
 		_visual_obj.rotation.z = _rot_base.z

@@ -36,6 +36,7 @@ const ARMA := {
 const MULT_DANIO := {"ballesta": 1.5, "rifle": 2.3}
 const CADENCIA := {"rifle": 1.8}
 const DEL_GOLDEN := "res://juego3d/habilidades/recetas_golden_clases.gd"
+const DEL_CHAMAN := "res://juego3d/habilidades/recetas_totem.gd"
 const ZARPAZO := "zarpazo"
 const ZARPAZO_DOBLE := "zarpazo_doble"     # los de dos armas rasguñan con una mano y luego con la otra
 const ALCANCE_CUERPO := 1.6
@@ -142,6 +143,10 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 		var ya: float = load(DEL_GOLDEN).basico(padre, quien, arma(raza), desde, hasta, float(RAPIDEZ.get(arma(raza), 16.0)), RAREZA.get(rareza, []), al_llegar, elemento)
 		if ya >= 0.0:
 			return ya
+	if magica(raza) and quien != null and load(DEL_CHAMAN).es_el(quien):      # el Chamán del Mastín tibetano: del farol de su tótem, y del elemento de lo último que usó
+		var suyo: float = load(DEL_CHAMAN).basico(padre, quien, desde, hasta, float(RAPIDEZ.get(arma(raza), 16.0)), RAREZA.get(rareza, []), al_llegar, elemento)
+		if suyo >= 0.0:
+			return suyo
 	if raza == "gato_esfinge" and quien != null and quien.get("vivo") != null and is_instance_valid(quien.vivo):      # el Esfinge con esqueleto: de su bastón, a la misma velocidad
 		var dist := desde.distance_to(hasta)
 		var va := 40.0 if elemento == "electrico" else float(RAPIDEZ["baston"]) * (1.25 if elemento == "agua" else 1.0)

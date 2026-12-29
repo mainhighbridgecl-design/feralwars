@@ -176,7 +176,7 @@ static func nombre(raza: String) -> String:
 
 ## El nombre de su clase: la que eligió o, sin ninguna, la de siempre de su raza.
 static func clase(raza: String, id := "") -> String:
-	return DATOS.get(raza, ["", ""])[1] if id == "" else Clases.nombre(id)
+	return DATOS.get(raza, ["", ""])[1] if id == "" else str(Clases.como(raza, id)["nombre"])
 
 
 static func retrato(raza: String, sexo := "macho", clase := "") -> Texture2D:

@@ -559,7 +559,7 @@ func _texto_objetivo(m: Dictionary) -> String:
 			var l := "◆  Clases probadas   %d / %d" % [lista.filter(_probada).size(), lista.size()]
 			var id := _mi_clase()
 			if pj.prestada() and not _probada(id):
-				l += "\n◆  %s   golpe%s · habilidad%s" % [Clases.nombre(id), " ✓" if _marcada(id, 0) else "", " ✓" if _marcada(id, 1) else ""]
+				l += "\n◆  %s   golpe%s · habilidad%s" % [str(Clases.como(pj.raza, id)["nombre"]), " ✓" if _marcada(id, 0) else "", " ✓" if _marcada(id, 1) else ""]
 			return l
 		"cazar_prestada":
 			if pj == null or E.base() != 1 or not pj.prestada():

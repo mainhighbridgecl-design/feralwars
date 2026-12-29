@@ -74,6 +74,36 @@
       "prob": 10,
       "s": 1.2
      }
+    },
+    "Chamán": {
+     "agua": {
+      "estado": "frenado",
+      "prob": 20,
+      "s": 2,
+      "valor": 30
+     },
+     "fuego": {
+      "estado": "quemado",
+      "prob": 25,
+      "s": 3,
+      "valor": 30
+     },
+     "naturaleza": {
+      "estado": "enredado",
+      "prob": 10,
+      "s": 1
+     },
+     "electrico": {
+      "estado": "paralizado",
+      "prob": 10,
+      "s": 0.7
+     },
+     "oscuridad": {
+      "estado": "debilitado",
+      "prob": 20,
+      "s": 3,
+      "valor": 15
+     }
     }
    }
   },
@@ -189,9 +219,14 @@
     "Chamán sanador": {
      "danio": -2,
      "recibe": 1
+    },
+    "Chamán": {
+     "danio": 4,
+     "recibe": -2
     }
    }
-  }
+  },
+  "arboles": "«arboles»: habilidades propias de una raza con una clase que comparte con otras (herramientas/mastin_chaman_datos.py). Mientras «apagado» sea true nadie lo usa. El arma, la ropa y el stat siguen siendo los de la casa de la clase."
  },
  "razas": [
   {
@@ -7618,6 +7653,807 @@
         }
        },
        "id": "husky_siberiano__pacto_sombra"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "arboles": [
+  {
+   "id": "mastin_chaman",
+   "raza": "mastin_tibetano",
+   "clase_id": "chaman",
+   "apagado": true,
+   "clase": "Chamán",
+   "bando": "perros",
+   "stat_poder": "inteligencia",
+   "arma": "Tótem",
+   "texto": "Planta su tótem, lo llama de vuelta y mezcla los elementos con animales de luz. Y maldice.",
+   "reglas": {
+    "radio": 3.6,
+    "vuelta_ancho": 1.7,
+    "vuelta_pct": 60,
+    "lejos": 20,
+    "duermen": 15,
+    "llama": 12,
+    "gigante": {
+     "pct": 1.5,
+     "radio": 1.45,
+     "porte": 1.55
+    },
+    "que_es": "radio: el círculo del tótem. vuelta_*: lo que le pega a los que cruza al volver. lejos: si su dueño se aleja más que esto, el tótem vuelve solo. duermen: segundos en que las caras no se encienden después de una definitiva. llama: desde cuán lejos el tótem llama a los animales. gigante: cuánto más pega, abarca y mide el animal del mismo elemento."
+   },
+   "mezclas": {
+    "corriente": {
+     "nombre": "Corriente",
+     "de": [
+      "agua",
+      "rayo"
+     ],
+     "pct": 110,
+     "radio": 5,
+     "mojados": 9,
+     "estado": {
+      "tipo": "paralizado",
+      "s": 1.2
+     },
+     "texto": "El rayo corre por el agua: les pega a todos los mojados y los deja tiesos."
+    },
+    "barro": {
+     "nombre": "Barro",
+     "de": [
+      "agua",
+      "tierra"
+     ],
+     "pct": 60,
+     "radio": 4.6,
+     "estado": {
+      "tipo": "enredado",
+      "s": 2.5
+     },
+     "texto": "Quedan pegados al suelo."
+    },
+    "vapor": {
+     "nombre": "Vapor",
+     "de": [
+      "agua",
+      "fuego"
+     ],
+     "pct": 60,
+     "radio": 5,
+     "estado": {
+      "tipo": "cegado",
+      "s": 4,
+      "valor": 60
+     },
+     "texto": "Una nube donde los enemigos fallan sus golpes."
+    },
+    "lava": {
+     "nombre": "Lava",
+     "de": [
+      "fuego",
+      "tierra"
+     ],
+     "pct": 34,
+     "radio": 4.2,
+     "golpes": 7,
+     "cada": 0.5,
+     "texto": "El suelo hierve 3 segundos y medio."
+    },
+    "estallido": {
+     "nombre": "Estallido",
+     "de": [
+      "fuego",
+      "rayo"
+     ],
+     "pct": 145,
+     "radio": 5,
+     "estado": {
+      "tipo": "elevado",
+      "s": 1.1,
+      "valor": 2.4
+     },
+     "texto": "Revienta y los manda por el aire."
+    },
+    "iman": {
+     "nombre": "Imán",
+     "de": [
+      "tierra",
+      "rayo"
+     ],
+     "pct": 80,
+     "radio": 6.5,
+     "retraso": 0.6,
+     "estado": {
+      "tipo": "aturdido",
+      "s": 0.9
+     },
+     "texto": "Los junta a todos en el medio."
+    }
+   },
+   "ramas": [
+    {
+     "nombre": "Tótems",
+     "icono": "espiritu",
+     "habilidades": [
+      {
+       "tipo": "activa",
+       "nombre": "Tótem de agua",
+       "icono": "agua",
+       "dibujo": "ch_totem_agua",
+       "mana": 14,
+       "enfriamiento": 13,
+       "texto": "Lo planta 12 s. Moja a los enemigos que tiene cerca y cada segundo cura 5% al tuyo que esté peor. Tócalo de nuevo: vuelve, y cura 10% a los tuyos que cruza.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "totem",
+        "elem": "agua",
+        "alcance": 8,
+        "radio": 3.6,
+        "duracion": 12,
+        "cada": 1,
+        "pct": 60,
+        "apoyos": [
+         {
+          "cura": 5,
+          "uno": true
+         },
+         {
+          "cura": 10
+         }
+        ],
+        "moja": 4,
+        "tope_golpes": 8,
+        "tope_s": 17,
+        "tope_pct": 60
+       },
+       "efecto": "El tótem gira por el aire, se clava y le brota un charco. Al volver deja una estela de agua.",
+       "elemento": "agua",
+       "fila": 0,
+       "col": 1,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mastin_chaman__totem_de_agua"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Cara de oso",
+       "icono": "agua",
+       "dibujo": "ch_cara_oso",
+       "texto": "Tótem de agua: +10% de efecto por rango.",
+       "mejora": {
+        "habilidad": "mastin_chaman__totem_de_agua",
+        "danio": 10
+       },
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "requiere": "mastin_chaman__totem_de_agua",
+       "id": "mastin_chaman__cara_de_oso"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Tótem de fuego",
+       "icono": "fuego",
+       "dibujo": "ch_totem_fuego",
+       "mana": 14,
+       "enfriamiento": 13,
+       "texto": "Lo planta 12 s. Los golpes de los tuyos que estén cerca de él queman (25% en 3 s). Tócalo de nuevo: vuelve, y deja un camino de fuego (30% cada medio segundo).",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "totem",
+        "elem": "fuego",
+        "alcance": 8,
+        "radio": 3.6,
+        "duracion": 12,
+        "cada": 1,
+        "pct": 60,
+        "apoyos": [
+         {
+          "mejora": {
+           "arde": 25
+          },
+          "duracion": 1.7
+         }
+        ],
+        "camino": {
+         "s": 3,
+         "cada": 0.5,
+         "pct": 30,
+         "ancho": 1.7
+        },
+        "tope_golpes": 56,
+        "tope_s": 17,
+        "tope_pct": 60
+       },
+       "efecto": "Llamas alrededor del tótem, y las manos de los suyos encendidas.",
+       "elemento": "fuego",
+       "fila": 1,
+       "col": 0,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_chaman__totem_de_fuego"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Tótem de tierra",
+       "icono": "tierra",
+       "dibujo": "ch_totem_tierra",
+       "mana": 16,
+       "enfriamiento": 15,
+       "texto": "Lo planta 12 s. Cada 4 s les pone a los tuyos que estén cerca un escudo de piedra (10% de su vida). Tócalo de nuevo: vuelve, y trae arrastrando a los enemigos que cruza.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "totem",
+        "elem": "tierra",
+        "alcance": 8,
+        "radio": 3.6,
+        "duracion": 12,
+        "cada": 1,
+        "pct": 60,
+        "apoyos": [
+         {
+          "escudo": 10,
+          "duracion": 4.6
+         }
+        ],
+        "escudo_cada": 4,
+        "arrastra": true,
+        "tope_golpes": 8,
+        "tope_s": 17,
+        "tope_pct": 60
+       },
+       "efecto": "Piedras que flotan alrededor del tótem y de los suyos.",
+       "elemento": "naturaleza",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_chaman__totem_de_tierra"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Madera honda",
+       "icono": "tierra",
+       "dibujo": "ch_madera",
+       "texto": "+2% de vida máxima por rango.",
+       "mejora": {
+        "stat": "vida",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_chaman__madera_honda"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Vuelta del otro lado",
+       "icono": "agua",
+       "dibujo": "ch_vuelta",
+       "texto": "Si caes, te levantas solo con 35% de tu vida. Una vez cada 3 minutos.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "vuelta",
+        "cura": 35,
+        "espera": 180,
+        "duracion": 1.75,
+        "pct": 40,
+        "radio": 4
+       },
+       "fila": 2,
+       "col": 1,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_chaman__vuelta_del_otro_lado"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Tótem de tormenta",
+       "icono": "electricidad",
+       "dibujo": "ch_totem_tormenta",
+       "mana": 18,
+       "enfriamiento": 15,
+       "texto": "Lo planta 10 s. Cada segundo le tira un rayo (50%) a un enemigo que tenga cerca. Tócalo de nuevo: vuelve, y aturde 1,2 s a los que cruza.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "totem",
+        "elem": "rayo",
+        "alcance": 8,
+        "radio": 3.6,
+        "duracion": 10,
+        "cada": 1,
+        "pct": 60,
+        "apoyos": [],
+        "rayo": 50,
+        "aturde": 1.2,
+        "tope_golpes": 18,
+        "tope_s": 15,
+        "tope_pct": 60
+       },
+       "efecto": "Una nube encima del tótem, que va repartiendo rayos.",
+       "elemento": "electrico",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mastin_chaman__totem_de_tormenta"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Gran espíritu",
+       "icono": "espiritu",
+       "dibujo": "ch_gran_espiritu",
+       "mana": 34,
+       "enfriamiento": 1,
+       "texto": "Pide las tres caras encendidas. Levanta a los tuyos que estén caídos a 8 bloques, y por 4 s nadie de tu grupo puede caer. Además cura 15%.",
+       "definitiva": true,
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "gran",
+        "radio": 8,
+        "apoyos": [
+         {
+          "cura": 15,
+          "mejora": {
+           "sin_ko": 1
+          },
+          "duracion": 4
+         }
+        ],
+        "revive": 40,
+        "caras": 3,
+        "tope_golpes": 0,
+        "tope_s": 5,
+        "tope_pct": 0
+       },
+       "efecto": "El espíritu del mastín, enorme, se para detrás de él y los abraza a todos.",
+       "fila": 4,
+       "col": 1,
+       "nivel": 21,
+       "rango_max": 3,
+       "requiere": "mastin_chaman__totem_de_tormenta",
+       "id": "mastin_chaman__gran_espiritu"
+      }
+     ]
+    },
+    {
+     "nombre": "Espíritus",
+     "icono": "alma",
+     "habilidades": [
+      {
+       "tipo": "activa",
+       "nombre": "Zorro de fuego",
+       "icono": "fuego",
+       "dibujo": "ch_zorro",
+       "mana": 10,
+       "enfriamiento": 6,
+       "texto": "Un zorro salta de un enemigo a otro, hasta 3 (110% a cada uno), y los deja quemándose. Si hay un tótem plantado, pasa por él.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "zorro",
+        "elem": "fuego",
+        "alcance": 9,
+        "pct": 110,
+        "saltos": 3,
+        "estado": {
+         "tipo": "quemado",
+         "s": 3,
+         "valor": 30
+        },
+        "tope_golpes": 59,
+        "tope_s": 7,
+        "tope_pct": 165
+       },
+       "efecto": "El zorro corre envuelto en llamas y se deshace en chispas.",
+       "elemento": "fuego",
+       "fila": 0,
+       "col": 1,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mastin_chaman__zorro_de_fuego"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Patas de brasa",
+       "icono": "fuego",
+       "dibujo": "ch_huella",
+       "texto": "Zorro de fuego: +10% de efecto por rango.",
+       "mejora": {
+        "habilidad": "mastin_chaman__zorro_de_fuego",
+        "danio": 10
+       },
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "requiere": "mastin_chaman__zorro_de_fuego",
+       "id": "mastin_chaman__patas_de_brasa"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Yak de tierra",
+       "icono": "tierra",
+       "dibujo": "ch_yak",
+       "mana": 12,
+       "enfriamiento": 9,
+       "texto": "Un yak embiste derecho 10 bloques: 130% a los que choca, y los empuja.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "yak",
+        "elem": "tierra",
+        "alcance": 10,
+        "ancho": 2.6,
+        "pct": 130,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.35,
+         "valor": 2.2
+        },
+        "tope_golpes": 64,
+        "tope_s": 7,
+        "tope_pct": 195
+       },
+       "efecto": "El yak levanta polvo y piedras a cada paso.",
+       "elemento": "naturaleza",
+       "fila": 1,
+       "col": 0,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_chaman__yak_de_tierra"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Ballena",
+       "icono": "agua",
+       "dibujo": "ch_ballena",
+       "mana": 16,
+       "enfriamiento": 13,
+       "texto": "Una ballena salta del suelo y cae encima de los enemigos (140%). Los deja mojados, y a los tuyos que estén ahí los cura 12%.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "ballena",
+        "elem": "agua",
+        "alcance": 9,
+        "radio": 3.2,
+        "pct": 140,
+        "retraso": 1.05,
+        "moja": 4,
+        "apoyos": [
+         {
+          "cura": 12
+         }
+        ],
+        "tope_golpes": 16,
+        "tope_s": 7,
+        "tope_pct": 210
+       },
+       "efecto": "El suelo se abre como si fuera mar.",
+       "elemento": "agua",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_chaman__ballena"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Aliento del monte",
+       "icono": "electricidad",
+       "dibujo": "ch_aliento",
+       "texto": "+3% de maná máximo por rango.",
+       "mejora": {
+        "stat": "mana",
+        "pct": 3
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_chaman__aliento_del_monte"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Paso de espíritu",
+       "icono": "agua",
+       "dibujo": "ch_paso",
+       "texto": "Con menos de 35% de vida te vuelves luz 4 s: corres 45% más rápido y te hacen la mitad del daño. Una vez cada 40 s.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "luz",
+        "bajo": 35,
+        "espera": 40,
+        "duracion": 4
+       },
+       "fila": 2,
+       "col": 1,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_chaman__paso_de_espiritu"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Águila del trueno",
+       "icono": "electricidad",
+       "dibujo": "ch_aguila",
+       "mana": 18,
+       "enfriamiento": 10,
+       "texto": "Un águila baja en picada con un rayo: 210% a los que estén donde cae, y los aturde medio segundo.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "aguila",
+        "elem": "rayo",
+        "alcance": 9,
+        "radio": 2,
+        "pct": 210,
+        "retraso": 0.52,
+        "estado": {
+         "tipo": "aturdido",
+         "s": 0.5
+        },
+        "tope_golpes": 16,
+        "tope_s": 7,
+        "tope_pct": 315
+       },
+       "efecto": "Cae del cielo, frena con las alas abiertas y se deshace.",
+       "elemento": "electrico",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mastin_chaman__aguila_del_trueno"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Estampida",
+       "icono": "espiritu",
+       "dibujo": "ch_estampida",
+       "mana": 36,
+       "enfriamiento": 1,
+       "texto": "Pide las tres caras encendidas. Pasan los cuatro animales juntos: 4 golpes de 80% a todo lo que tengan por delante, y salen volando. Si el tótem está plantado, reacciona con todos.",
+       "definitiva": true,
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "estampida",
+        "alcance": 14,
+        "ancho": 6,
+        "pct": 80,
+        "golpes": 4,
+        "retraso": 0.35,
+        "caras": 3,
+        "estado": {
+         "tipo": "elevado",
+         "s": 1,
+         "valor": 2.4
+        },
+        "tope_golpes": 112,
+        "tope_s": 7,
+        "tope_pct": 145
+       },
+       "efecto": "El yak, el zorro, la ballena y el águila pasan corriendo a su lado.",
+       "fila": 4,
+       "col": 1,
+       "nivel": 21,
+       "rango_max": 3,
+       "requiere": "mastin_chaman__aguila_del_trueno",
+       "id": "mastin_chaman__estampida"
+      }
+     ]
+    },
+    {
+     "nombre": "Maldiciones",
+     "icono": "maldicion",
+     "habilidades": [
+      {
+       "tipo": "activa",
+       "nombre": "Cuervo en la cabeza",
+       "icono": "maldicion",
+       "dibujo": "ch_cuervo",
+       "mana": 10,
+       "enfriamiento": 8,
+       "texto": "Un cuervo se le para encima 8 s. Cada vez que ese enemigo ataca, lo pica (45%).",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "cuervo",
+        "alcance": 10,
+        "pct": 45,
+        "golpes": 9,
+        "estado": {
+         "tipo": "cuervo",
+         "s": 8
+        },
+        "tope_golpes": 10,
+        "tope_s": 12,
+        "tope_pct": 45
+       },
+       "efecto": "El cuervo sale del farol, da la vuelta y se le acomoda en la cabeza.",
+       "elemento": "oscuridad",
+       "fila": 0,
+       "col": 1,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "mastin_chaman__cuervo_en_la_cabeza"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Pico afilado",
+       "icono": "maldicion",
+       "dibujo": "ch_pico",
+       "texto": "Cuervo en la cabeza: +10% de efecto por rango.",
+       "mejora": {
+        "habilidad": "mastin_chaman__cuervo_en_la_cabeza",
+        "danio": 10
+       },
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "requiere": "mastin_chaman__cuervo_en_la_cabeza",
+       "id": "mastin_chaman__pico_afilado"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Vuélvete ratón",
+       "icono": "maldicion",
+       "dibujo": "ch_raton",
+       "mana": 14,
+       "enfriamiento": 18,
+       "texto": "Lo convierte en ratón 3 s: no puede atacar. Si el yak lo choca, sale volando como pelota (150%). A los jefes no los cambia: los deja más débiles.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "raton",
+        "alcance": 9,
+        "pct": 60,
+        "patada": 150,
+        "estado": {
+         "tipo": "raton",
+         "s": 3
+        },
+        "jefe": {
+         "tipo": "debilitado",
+         "s": 4,
+         "valor": 25
+        },
+        "tope_golpes": 1,
+        "tope_s": 7,
+        "tope_pct": 150
+       },
+       "efecto": "Una nube morada, y donde estaba hay un ratoncito que tiembla.",
+       "elemento": "oscuridad",
+       "fila": 1,
+       "col": 0,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_chaman__vuelvete_raton"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Sombra clavada",
+       "icono": "maldicion",
+       "dibujo": "ch_sombra",
+       "mana": 12,
+       "enfriamiento": 13,
+       "texto": "Le clava la sombra al suelo con tres clavos (30% cada uno). Por 6 s no puede irse de ahí: si lo intenta, la sombra lo trae de vuelta.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "sombra",
+        "alcance": 9,
+        "pct": 30,
+        "golpes": 3,
+        "estado": {
+         "tipo": "clavado",
+         "s": 6,
+         "valor": 2.4
+        },
+        "tope_golpes": 3,
+        "tope_s": 7,
+        "tope_pct": 30
+       },
+       "efecto": "La sombra se estira como elástico.",
+       "elemento": "oscuridad",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "mastin_chaman__sombra_clavada"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Voz baja",
+       "icono": "maldicion",
+       "dibujo": "ch_voz",
+       "texto": "+2% de ataque por rango.",
+       "mejora": {
+        "stat": "ataque",
+        "pct": 2
+       },
+       "fila": 2,
+       "col": 0,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_chaman__voz_baja"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Maldición sobre maldición",
+       "icono": "maldicion",
+       "dibujo": "ch_mas",
+       "texto": "Por cada maldición distinta que tenga encima un enemigo, le haces 6% más de daño.",
+       "fila": 2,
+       "col": 1,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "mastin_chaman__maldicion_sobre_maldicion"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Hilo maldito",
+       "icono": "maldicion",
+       "dibujo": "ch_hilo",
+       "mana": 20,
+       "enfriamiento": 18,
+       "texto": "Ata hasta 4 enemigos con un hilo, 8 s (40% a cada uno). El 35% de lo que le hagas a uno les llega a los otros, y las mezclas los alcanzan a todos.",
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "hilo",
+        "alcance": 9,
+        "radio": 6,
+        "max_objetivos": 4,
+        "pct": 40,
+        "reparte": 35,
+        "estado": {
+         "tipo": "hilo",
+         "s": 8
+        },
+        "tope_golpes": 4,
+        "tope_s": 7,
+        "tope_pct": 40
+       },
+       "efecto": "Un hilo morado que late y va de uno a otro.",
+       "elemento": "oscuridad",
+       "fila": 3,
+       "col": 1,
+       "nivel": 16,
+       "rango_max": 5,
+       "id": "mastin_chaman__hilo_maldito"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Ojos de la lechuza",
+       "icono": "maldicion",
+       "dibujo": "ch_lechuza",
+       "mana": 36,
+       "enfriamiento": 1,
+       "texto": "Pide las tres caras encendidas. Revienta todas las maldiciones a 12 bloques: un golpe de 130% por cada una, y 45% más fuertes por cada otra distinta que tenga ese enemigo.",
+       "definitiva": true,
+       "mecanica": {
+        "forma": "chaman",
+        "hace": "ojos",
+        "radio": 12,
+        "pct": 130,
+        "mas": 45,
+        "retraso": 1.27,
+        "caras": 3,
+        "estado": {
+         "tipo": "elevado",
+         "s": 0.9,
+         "valor": 1.7
+        },
+        "tope_golpes": 32,
+        "tope_s": 5,
+        "tope_pct": 265
+       },
+       "efecto": "La lechuza abre las alas detrás de él, abre los ojos, y todo lo maldito revienta.",
+       "elemento": "oscuridad",
+       "fila": 4,
+       "col": 1,
+       "nivel": 21,
+       "rango_max": 3,
+       "requiere": "mastin_chaman__hilo_maldito",
+       "id": "mastin_chaman__ojos_de_la_lechuza"
       }
      ]
     }

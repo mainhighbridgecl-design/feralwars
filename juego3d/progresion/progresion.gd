@@ -69,12 +69,12 @@ const SALTO_RAZA := {
 ## (la decena al cuadrado: 99 da 81), y el equipo tiene lo suyo aparte del stat (defensa en %, ataque, vida, velocidad).
 ## Con las armas a distancia (ataque_basico.gd A_DISTANCIA) el golpe sale del stat de la clase: Destreza con el arco y las armas de fuego.
 ## Con bastón, tótem y báculo suma una parte del poder (golpe_magico.gd).
-const ESTADOS_FISICOS := ["aturdido", "paralizado", "derribado", "elevado", "congelado", "enredado", "frenado", "veneno", "quemado"]
-const ESTADOS_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "provocado", "debilitado", "eclipsado"]
+const ESTADOS_FISICOS := ["aturdido", "paralizado", "derribado", "elevado", "congelado", "enredado", "frenado", "veneno", "quemado", "clavado"]
+const ESTADOS_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "provocado", "debilitado", "eclipsado", "raton", "cuervo", "hilo"]
 const ESTADOS_OTROS := ["marcado", "pulgas"]     # malos que no acorta ningún stat (con los dos de arriba, Estados.MALOS completo)
 ## Los que se pueden resistir del todo. Los empujones, derribos y demás golpes que lo mueven no: esos solo duran menos.
-const RESISTIBLES_FISICOS := ["aturdido", "paralizado", "congelado", "enredado", "veneno", "quemado"]
-const RESISTIBLES_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "debilitado", "eclipsado"]
+const RESISTIBLES_FISICOS := ["aturdido", "paralizado", "congelado", "enredado", "veneno", "quemado", "clavado"]
+const RESISTIBLES_MENTALES := ["cegado", "aterrorizado", "maldito", "petrificado", "debilitado", "eclipsado", "raton", "cuervo", "hilo"]
 const SUBE_CAMINANDO := 1.0          # bloques que se suben sin saltar
 ## Qué da cada punto, aparte del poder de las habilidades (para mostrarlo en la pantalla de stats: texto_stat()). {clave} = reglas.stats.
 const TEXTO_STAT := {
@@ -261,7 +261,7 @@ func prestar(id: String) -> bool:
 		var mio := {"nivel": nivel, "clase": clase_id, "stats": stats, "puntos_stat": puntos_stat, "rangos": rangos, "puntos_habilidad": puntos_habilidad,
 				"activas": activas, "equipo": equipo}
 		propio = mio.duplicate(true)
-	_ponerse(Clases.prestado(id, nivel))
+	_ponerse(Clases.prestado(id, nivel, raza))
 	return true
 
 
@@ -322,7 +322,7 @@ func jurar(id: String) -> bool:
 	for slot in fuera:
 		inventario.append(equipo[slot])
 		equipo.erase(slot)
-	var arma := str(Clases.prestado(id, nivel)["equipo"].get("arma", ""))
+	var arma := str(Clases.prestado(id, nivel, raza)["equipo"].get("arma", ""))
 	if equipo.has("arma"):
 		inventario.append(arma)
 	else:
@@ -1216,14 +1216,15 @@ static var _por_raza := {}
 ## Una raza en habilidades.json: {nombre, clase, stats, stat_poder, pasiva_raza, pasiva_clase (Mau, Angora, Bobtail y Husky), ramas: [{nombre, icono, habilidades: [...]}]}.
 static func datos_raza(corta: String) -> Dictionary:
 	if _por_raza.is_empty():
-		for r in datos().get("razas", []):
+		for r in datos().get("razas", []) + datos().get("arboles", []):      # y las habilidades propias de una raza en una clase que comparte (Clases.arbol)
 			_por_raza[r["id"]] = r
 	return _por_raza.get(corta, {})
 
 
-## Lo de su clase en habilidades.json (el árbol, stat_poder, pasiva_clase): la entrada de la raza que nació con ella.
+## Lo de su clase en habilidades.json (el árbol, stat_poder, pasiva_clase): la entrada de la raza que nació con ella o, si la suya tiene habilidades
+## propias en esa clase, esas (el Chamán del Mastín tibetano).
 func arbol() -> Dictionary:
-	return datos_raza(casa())
+	return datos_raza(raza if clase_id == "" else Clases.arbol(raza, clase_id))
 
 
 func pasiva_raza() -> Dictionary:
@@ -1237,6 +1238,11 @@ static func habilidad_de(id: String) -> Dictionary:
 			if h["id"] == id:
 				return h
 	return {}
+
+
+## El dibujo de su botón (arte/hud/habilidad_<dibujo>.png o pasiva_<dibujo>.png): el suyo ("dibujo") o, si no trae, el de su elemento ("icono").
+static func dibujo(h: Dictionary) -> String:
+	return str(h.get("dibujo", h.get("icono", "")))
 
 
 ## % que da la pasiva de raza en `k` (una clave de PASIVAS_STATS), sin sacar todas las cuentas: para lo que se pregunta en cada cuadro.
@@ -1455,6 +1461,9 @@ const PASIVAS_RANGO := {
 	"combo": {"v": {"a": 3, "b": 30}, "t": "cada golpe seguido +{a}% daño (hasta +{b}%)"},
 	"cazador_astuto": {"v": {"a": 15}, "t": "+{a}% velocidad de ataque con las pistolas"},   # Gatillo fácil (Beagle)
 	"alcance": {"v": {"a": 1}, "t": "la lanza llega {a} bloques más lejos"},
+	"vuelta_del_otro_lado": {"v": {"a": 35}, "t": "te levantas con {a}% de tu vida"},
+	"paso_de_espiritu": {"v": {"a": 45}, "t": "hecho luz: +{a}% velocidad"},
+	"maldicion_sobre_maldicion": {"v": {"a": 6}, "t": "+{a}% daño por cada maldición distinta"},
 }
 
 

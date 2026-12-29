@@ -541,10 +541,14 @@ func golpe_resultado(n: int, danio: int) -> void:
 
 ## PvP: le puse un estado a otro jugador (él lo aplica con sus inmunidades; los demás lo ven).
 ## de_golpe: es de un golpe básico de magia (golpe_magico.gd): el servidor no deja que se encadenen.
-func estado_pvp(objetivo_id: String, tipo: String, s: float, valor: float, de_golpe := false) -> void:
+## desde: hacia dónde lo tira, de dónde lo empuja o dónde le clavaron la sombra, si no es desde mí.
+func estado_pvp(objetivo_id: String, tipo: String, s: float, valor: float, de_golpe := false, desde := Vector3.INF) -> void:
 	var d := {"objetivo": objetivo_id, "tipo": tipo, "s": snappedf(s, 0.01), "v": snappedf(valor, 0.01)}
 	if de_golpe:
 		d["b"] = true
+	if desde != Vector3.INF:
+		d["cx"] = snappedf(desde.x, 0.01)
+		d["cz"] = snappedf(desde.z, 0.01)
 	_enviar_dato(OP_ESTADO_PVP, d)
 
 

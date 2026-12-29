@@ -123,8 +123,8 @@ func _golpe(d: Dictionary) -> void:
 			# me cubre un Pastor (Cubrir aliado): esa parte del golpe que ya me había quitado se la llevó él
 			jugador.devolver_vida(int(d["cu"]))
 		if d.get("sv", false) and jugador.get("lanzador") != null:
-			jugador.lanzador.siete_vidas_usada()        # Gato negro: el servidor me dejó con 1 de vida
 			jugador.devolver_vida(0, 1.0)
+			jugador.lanzador.siete_vidas_usada(d["sv"])  # Gato negro: el servidor me dejó con 1 de vida ("vuelta": el Chamán del Mastín tibetano, que además se levanta solo)
 	elif _remotos.has(obj):
 		cabeza = _remotos[obj].cabeza()
 	else:
@@ -167,6 +167,8 @@ func _estado_puesto(d: Dictionary) -> void:
 	var desde := Vector3(float(d.get("x", nodo.global_position.x)), nodo.global_position.y, float(d.get("z", nodo.global_position.z)))
 	if quien != null and is_instance_valid(quien):
 		desde = quien.global_position
+	if d.has("cx"):                                     # el centro es otro: el tótem del Mastín tibetano, el lugar donde le clavaron la sombra
+		desde = Vector3(float(d["cx"]), nodo.global_position.y, float(d["cz"]))
 	if d.get("r") == true:                              # no le entró: lo resistió con sus stats o (f) está firme; lo decide el servidor
 		var e := Estados.de(nodo)
 		if d.get("b") == true:
@@ -179,6 +181,8 @@ func _estado_puesto(d: Dictionary) -> void:
 	Estados.desde_red = true
 	if tipo == "revelar":
 		Estados.de(nodo)._revelar()
+	elif tipo == "sin_maldicion":                       # la lechuza las reventó todas
+		Estados.de(nodo).quitar(["cuervo", "raton", "clavado", "hilo"])
 	else:
 		if d.get("b") == true:                          # de un golpe básico de magia: por un rato no le entra otro
 			Estados.de(nodo).espera_de_golpe(float(d.get("s", 0)))
@@ -216,14 +220,9 @@ func _cubrir_entrante(d: Dictionary) -> void:
 		Cordada.tiron(jugador, de)
 
 
-## Habilidad por id en cualquier raza (para las de otros jugadores).
+## Habilidad por id en cualquier clase (para las de otros jugadores).
 static func _habilidad(id: String) -> Dictionary:
-	for r in Progresion.datos().get("razas", []):
-		for rama in r["ramas"]:
-			for h in rama["habilidades"]:
-				if h["id"] == id:
-					return h
-	return {}
+	return Progresion.habilidad_de(id)
 
 
 ## Otro jugador carga una habilidad de mago: lanzador -> efectos de la carga (Lanzador.mostrar_carga).
@@ -252,12 +251,13 @@ func _habilidad_vista(d: Dictionary) -> void:
 	if _cargas.has(quien):                           # la soltó: el efecto de la carga se va (la pose la pone el lanzamiento)
 		lan.quitar_carga(r, _cargas[quien], false)
 		_cargas.erase(quien)
+	r.set_meta("lanzo", int(r.get_meta("lanzo", 0)) + 1)      # para el cuervo que lleve en la cabeza: atacó
 	var dir := Vector3(float(d.get("dx", 0)), 0, float(d.get("dz", 1)))
 	var punto := Vector3(float(d.get("px", r.global_position.x)), r.global_position.y, float(d.get("pz", r.global_position.z)))
 	if float(d.get("du", 0.0)) > 0.0:                # Raíces del Golden: su tótem dura más (se ve igual de largo)
 		mec = mec.duplicate()
 		mec["duracion"] = float(mec.get("duracion", 0.0)) + clampf(float(d["du"]), 0.0, 5.0)
-	lan.ejecutar(r, str(h["id"]), mec, true, dir, punto)
+	lan.ejecutar(r, str(h["id"]), mec, true, dir, punto, int(d.get("v", 0)))
 
 
 func _revivir(d: Dictionary) -> void:

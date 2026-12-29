@@ -94,7 +94,7 @@ func _nodo(h: Dictionary) -> void:
 	var abierta := motivo == "" or sin_puntos or rango >= maximo        # la fila y la flecha ya están
 	# icono (el botón entero: tocar = ver la ficha)
 	var b := TextureButton.new()
-	b.texture_normal = icono_de.call(str(h.get("icono", "")), "pasiva" if tipo == "pasiva" else "habilidad")
+	b.texture_normal = icono_de.call(Progresion.dibujo(h), "pasiva" if tipo == "pasiva" else "habilidad")
 	b.ignore_texture_size = true
 	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	b.size = Vector2(ICONO, ICONO)

@@ -7,6 +7,7 @@ nombre de la casa en habilidades.json, equipo.json y forja.json; una raza con ot
 (juego3d/progresion/clases.gd) y el servidor (gatos_vs_perros.lua, P.CLASES).
 
 orden: en qué se gastan los puntos de habilidad del personaje prestado, uno por nivel (los primeros N son un árbol válido para el nivel N).
+orden_arbol: lo mismo para las razas que en esa clase tienen habilidades propias (habilidades.json, «arboles»: el Chamán del Mastín tibetano).
 Va resumido: [id, cuántas veces seguidas].
 """
 import json
@@ -46,7 +47,7 @@ TEXTO = {
 REPARTO = {'poder': 0.6, 'vitalidad': 0.25, 'agilidad': 0.15}      # los puntos de stat del prestado: el stat de su clase, Vitalidad y Agilidad
 POR_FILA = H['reglas']['puntos_fila']
 # las que no parten por su primera rama, para que el prestado también pueda cazar solo (0, 1, 2 = las ramas en el orden de siempre)
-PRIMERO = {'clerigo': (2, 0, 1), 'chaman': (1, 0, 2), 'tanque': (1, 0, 2)}
+PRIMERO = {'clerigo': (2, 0, 1), 'chaman': (1, 0, 2), 'tanque': (1, 0, 2), 'mastin_chaman': (1, 0, 2)}
 
 
 def orden(c, z):
@@ -84,7 +85,7 @@ D = {
     'nivel': 10,
     'razas': RAZAS,
     'clases': {c: {'nombre': Z[k]['clase'], 'casa': k, 'bando': Z[k]['bando'], 'arma': TEXTO[c][0], 'texto': TEXTO[c][1]} for c, k in CASA.items()},
-    'prestado': {'reparto': REPARTO, 'orden': {c: orden(c, Z[k]) for c, k in CASA.items()}},
+    'prestado': {'reparto': REPARTO, 'orden': {c: orden(c, Z[k]) for c, k in CASA.items()}, 'orden_arbol': {a['id']: orden(a['id'], a) for a in H.get('arboles', [])}},
 }
 (RAIZ / 'juego/datos/clases.json').write_text(json.dumps(D, ensure_ascii=False, indent=1), 'utf8')
 print(len(CASA), 'clases,', sum(len(v) for v in RAZAS.values()), 'combinaciones ->', 'juego/datos/clases.json')

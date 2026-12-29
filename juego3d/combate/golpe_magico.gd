@@ -47,9 +47,12 @@ static func normal(elemento: String) -> String:
 	return str(ElementosG.PARTE_DE.get(elemento, elemento))
 
 
-## Cómo se llama en pantalla: "hielo", "rayo"... El Chamán pega con agua y naturaleza donde el Mago tiene hielo y el Brujo, piedra.
+## Cómo se llama en pantalla: "hielo", "rayo"... El Chamán pega con agua y naturaleza donde el Mago tiene hielo y el Brujo, piedra. El del Mastín
+## tibetano, además, con tierra y con sombra.
 static func nombre(elemento: String, clase := "") -> String:
-	if clase == "Chamán sanador" and elemento in ["agua", "naturaleza"]:
+	if clase == "Chamán" and elemento in ["naturaleza", "oscuridad"]:
+		return "tierra" if elemento == "naturaleza" else "sombra"
+	if clase.begins_with("Chamán") and elemento in ["agua", "naturaleza"]:
 		return elemento
 	return str(ASPECTO.get(elemento, [elemento])[0])
 
@@ -75,7 +78,7 @@ static func tras_golpe(quien: Node3D, obj: Node3D, danio: int, elemento: String,
 ## "Fuego: 25% quema", una línea por elemento: para la pantalla de habilidades.
 static func texto(clase: String) -> String:
 	const HACE := {"quemado": "quema", "congelado": "congela", "paralizado": "paraliza", "veneno": "envenena", "petrificado": "petrifica",
-			"aturdido": "aturde", "enredado": "enreda", "frenado": "frena"}
+			"aturdido": "aturde", "enredado": "enreda", "frenado": "frena", "debilitado": "debilita"}
 	var t: Array[String] = []
 	var c := de_clase(clase)
 	for e in c:

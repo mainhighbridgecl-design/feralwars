@@ -1055,7 +1055,7 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 	var rango := progreso.rango(id)
 	var maximo := progreso.rango_max(id)
 	var ic := TextureRect.new()
-	ic.texture = icono(str(h.get("icono", "")), "pasiva" if tipo == "pasiva" else "habilidad")
+	ic.texture = icono(Progresion.dibujo(h), "pasiva" if tipo == "pasiva" else "habilidad")
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ic.position = Vector2(20, 20)
@@ -1145,7 +1145,7 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 		for k in n:
 			var en_este: bool = lista[k] == id
 			var otra := str(lista[k])
-			var tex: Texture2D = icono(str(progreso.habilidad(otra).get("icono", "")), tipo) if otra != "" \
+			var tex: Texture2D = icono(Progresion.dibujo(progreso.habilidad(otra)), tipo) if otra != "" \
 					else (TEX_SLOT_VACIO if tipo == "activa" else TEX_PASIVA_VACIA)
 			var sb := _boton_textura(tex, Vector2(88, 92))
 			sb.position = Vector2(20 + k * 112, sy + 64)

@@ -642,7 +642,7 @@ func _al_cambiar_progreso() -> void:
 		var id: String = progreso.activas[i]
 		var tex: Texture2D = TEX_SLOT_VACIO
 		if id != "":
-			tex = PanelProgreso.icono(str(progreso.habilidad(id).get("icono", "")), "activa")
+			tex = PanelProgreso.icono(Progresion.dibujo(progreso.habilidad(id)), "activa")
 		slots_activas[i].textura_normal = tex
 		slots_activas[i].texture = tex
 	if campo != null: campo.barra.actualizar()
