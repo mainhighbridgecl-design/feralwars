@@ -60,7 +60,7 @@ class Partida:
                     claves = 'op i version que nombre x y z gen seq dano expedicion gremio revision recurso cantidad'.split()
                     campos = [str(d.get(k,'-')) or '-' for k in claves]
                     # Conservar la diferencia entre desmontar (mo vacío) y no enviar mo.
-                    campos.extend((d.get('mo', '-') or 'vacia', '1' if d.get('m') else '0'))
+                    campos.extend((d.get('mo', '-') or 'vacia', '1' if d.get('m') else '0', '1' if d.get('vu') else '0'))
                     if all(len(v.split())==1 and v.strip()==v for v in campos):
                         asyncio.get_running_loop().call_later(RETARDO, self.entregar, uid, ws, f"message {uid} {int(datos['op_code'])} "+' '.join(campos))
         except websockets.ConnectionClosed:

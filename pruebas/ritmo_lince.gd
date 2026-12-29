@@ -1,5 +1,5 @@
 extends Node3D
-## Prueba del Lince y del Lobo a tres frecuencias, en diagonal y contra una pared.
+## Prueba de las cuatro monturas y la variante de regalo a tres frecuencias, en diagonal y contra una pared.
 const Actor=preload("res://juego3d/jugador/jugador3d.tscn")
 const Sendero=preload("res://prototipos/lince/sendero.gd")
 func _ready():
@@ -21,6 +21,9 @@ func _ready():
 	a.vida=600
 	await recorrido(a,pared,"lince",7.2)
 	await recorrido(a,pared,"lobo",7.8)
+	await recorrido(a,pared,"jabali",8.4)
+	await recorrido(a,pared,"dragon_esmeralda",9.0)
+	await recorrido(a,pared,"dragon_especial",9.0)
 	print("RITMO OK")
 	get_tree().quit()
 

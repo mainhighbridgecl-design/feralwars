@@ -14,7 +14,7 @@ var sin_montura := false
 
 func _enviar_posicion() -> void:
 	clientes.ana.enviar_movimiento(jinete.position, jinete.angulo(), jinete.caminando(),
-			0, .8, Vector3.ZERO, jinete.montura)
+			0, .8, Vector3.ZERO, jinete.montura, jinete.volando)
 
 func _recibir(lista: Array) -> void:
 	# El segundo cliente mira a Ana. Usa la misma actualización de remotos que la partida.
@@ -34,7 +34,7 @@ func _esperar(id: String) -> void:
 	await get_tree().create_timer(.36).timeout
 
 func _ready() -> void:
-	get_tree().create_timer(22).timeout.connect(func():
+	get_tree().create_timer(48).timeout.connect(func():
 		printerr("Tiempo agotado en la prueba de monturas ", vistos)
 		get_tree().quit(1))
 	if get_node_or_null("/root/Sonido"): get_node("/root/Sonido").name = "PruebaLocal"
@@ -47,7 +47,7 @@ func _ready() -> void:
 	add_child(jinete.camara)
 	cam.make_current()
 	jinete.poner_raza("gato_maine_coon", "hembra")
-	jinete.progreso = Progreso.nueva(jinete.raza, {"nivel":80,"monturas":["lince","lobo"],"montura":"lobo"})
+	jinete.progreso = Progreso.nueva(jinete.raza, {"nivel":80,"monturas":["lince","lobo","jabali","dragon_esmeralda","dragon_especial"],"montura":"lobo"})
 	jinete.vida = 600
 	jinete.colocar(Vector3.ZERO)
 	await conectar("ana")
@@ -67,7 +67,9 @@ func _ready() -> void:
 	await _esperar("")
 	var r = vista._remotos.ana
 	assert(r.sexo == "hembra" and r.raza == jinete.raza and sin_montura)
-	for id in ["lobo","lince"]:
+	for id in ["lobo","lince","jabali","dragon_esmeralda","dragon_especial"]:
+		jinete.colocar(Vector3.ZERO)
+		await get_tree().create_timer(.33).timeout
 		jinete.progreso.elegir_montura(id)
 		jinete.alternar_montura()
 		assert(jinete.montura == id)
@@ -75,6 +77,7 @@ func _ready() -> void:
 		assert(r == vista._remotos.ana and r._montura.id == id)
 		assert(r._montura is Selector.Lince and (r._montura is Selector.Lobo) == (id == "lobo"))
 		var animal = r._montura
+		assert(animal.get_script()==Selector.MODELOS[Selector.Montura.modelo(id)])
 		var z:float = r.position.z
 		jinete.entrada = Vector2.DOWN
 		# El primer estado de carrera llega más tarde si hay retardo. Mide durante
@@ -91,11 +94,22 @@ func _ready() -> void:
 			galope += animal.galope * get_process_delta_time()
 		print(id, " por WebSocket · avance ", snappedf(r.position.z-z,.01), " · error máximo ", error_maximo)
 		assert(r.position.z-z > 5. and galope > .8 and error_maximo < .002)
+		if id=="dragon_esmeralda":
+			jinete._pedir_salto=true
+			jinete.salto_tactil=true
+			await get_tree().create_timer(1.08).timeout
+			assert(jinete.volando and r._volando and animal.aleteo>.79)
+			jinete.salto_tactil=false
+			await get_tree().create_timer(1.1).timeout
+			assert(r._volando and animal.aleteo<.1 and animal.extension>.98)
+			await get_tree().create_timer(2.72).timeout
+			assert(not r._volando and not jinete.volando and animal.extension<.02)
+			print("VUELO REMOTO OK")
 		jinete.entrada = Vector2.ZERO
 		jinete.alternar_montura()
 		await _esperar("")
 		assert(r._montura == null and not r.vivo.montado)
-	assert(vistos == ["","lobo","","lince",""])
+	assert(vistos == ["","lobo","","lince","","jabali","","dragon_esmeralda","","dragon_especial",""])
 	reloj.stop()
 	for c in clientes.values(): c.salir_mundo()
 	await get_tree().create_timer(.25).timeout

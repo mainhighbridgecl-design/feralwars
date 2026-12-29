@@ -126,7 +126,7 @@ func animar(anda: bool, dt: float, _vuelo := false, _subiendo := false) -> bool:
 		_t_ruido -= dt
 		if _t_ruido <= 0.:
 			_t_ruido = _rng.randf_range(RUIDO_CADA.x,RUIDO_CADA.y)
-			if is_inside_tree(): Son.ef("montura_"+id,global_position+Vector3.UP*.8,-2.)
+			if is_inside_tree(): Son.ef("montura_"+_especie(),global_position+Vector3.UP*.8,-2.)
 	return avanzar(v,dt)
 
 static func _suave(x:float)->float:

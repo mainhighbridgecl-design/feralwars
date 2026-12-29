@@ -24,7 +24,7 @@ for _,id in ipairs({"ana","bea","cami","dani","ema","fe"}) do
     progreso={nivel=80,exp=0,puntos_stat=79,stats={},puntos_habilidad=80,activas={"","","",""},pasivas={"",""},inventario={},equipo={},bolsa={mat_1_a=6}}}
 end
 if arg[2]=="monturas" then
-  db.ana.progreso.monturas={"lobo","lince"}
+  db.ana.progreso.monturas={"lobo","lince","jabali","dragon_esmeralda","dragon_especial"}
   db.ana.progreso.montura="lobo"
   db.ana.sexo="hembra"
 end
@@ -85,7 +85,7 @@ for line in io.lines() do
       x=tonumber(a[9]),y=tonumber(a[10]),z=tonumber(a[11]),gen=tonumber(a[12]),
       seq=tonumber(a[13]),dano=tonumber(a[14]),expedicion=tonumber(a[15]),
       gremio=a[16],revision=tonumber(a[17]),recurso=a[18],cantidad=tonumber(a[19]),
-      mo=a[20]~="-" and (a[20]=="vacia" and "" or a[20]) or nil,m=a[21]=="1"}}
+      mo=a[20]~="-" and (a[20]=="vacia" and "" or a[20]) or nil,m=a[21]=="1",vu=a[22]=="1"}}
   else
     tick=tick+1
     st=game.match_loop({},D,tick,st,mensajes)
