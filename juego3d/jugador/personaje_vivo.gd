@@ -219,7 +219,7 @@ const PROPIO := {
 	# aparte, con ropa, armas y animaciones: "clases" dice lo que cambia de acá. clavado y enfundado salen de datos.json.
 	# otras: las animaciones de siempre que en esa clase son otras: "Guardia" hace la que se llama Guardia_g · boca: de dónde sale el tiro (datos.json, "bocas")
 	"perro_golden_retriever": {
-		"alto": 1.66, "alto_casco": 1.90, "ocio": ["Se_sacude", "Perdidas", "Palo", "Juega", "Mariposa", "Se_estira"], "del_cinto": "Perdidas", "del_arma": "Palo", "alas": 0.45,
+		"alto": 1.66, "alto_casco": 1.90, "ancho": 1.62, "ocio": ["Se_sacude", "Perdidas", "Palo", "Juega", "Mariposa", "Se_estira"], "del_cinto": "Perdidas", "del_arma": "Palo", "alas": 0.45,
 		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)},
 		"habilidades": {
 			"totem_de_vida": "Totem", "toque_sanador": "Toque", "semilla_de_vida": "Semilla", "circulo_ancestral": "Circulo", "gran_espiritu": "Espiritu",
@@ -252,7 +252,7 @@ const PROPIO := {
 		},
 		"clases": {
 			"guardian": {
-				"alto_casco": 1.80, "ocio": ["Se_sacude", "Juega", "Mariposa", "Se_estira"],
+				"alto_casco": 1.80, "ancho": 2.12, "ocio": ["Se_sacude", "Juega", "Mariposa", "Se_estira"],
 				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Escudo"]],
 				"otras": {"Guardia": "Guardia_g", "Caminar": "Caminar_g", "Correr": "Correr_g", "Salto": "Salto_g", "Aire": "Aire_g", "Aterriza": "Aterriza_g", "Monta": "Monta_g", "Monta_corre": "Monta_corre_g",
 					"Impacto": "Impacto_g", "Impacto_fuerte": "Impacto_fuerte_g", "Ataque1": "Ataque1_g", "Ataque2": "Ataque2_g", "Ataque3": "Ataque3_g"},
@@ -463,8 +463,8 @@ static var activo := true
 ## Aprobado por wAr (25-dic-2026): las hembras de CON_HEMBRA salen con su esqueleto. En false, vuelven a sus cuadros de vóxeles.
 static var hembras := true
 ## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista;
-## para apagarla, se vuelve a poner. El Mastín tibetano está aprobado y prendido desde el 28-dic-2026.
-static var apagadas := ["perro_golden_retriever"]
+## para apagarla, se vuelve a poner. El Mastín tibetano y el Golden Retriever están aprobados y prendidos desde el 28-dic-2026.
+static var apagadas := []
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
