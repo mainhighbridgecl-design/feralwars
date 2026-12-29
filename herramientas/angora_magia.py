@@ -59,18 +59,22 @@ def sello(m, c, r, mat, dibujo='estrella', k=1.0, g=0.0):
         for i in range(6): linea_(an(math.pi*i/3 + g, r*.90), an(math.pi*(i + 2)/3 + g, r*.90), .006*k)
         for i in range(24): a = math.pi*i/12 + g; linea_(an(a, r*.925), an(a, r*.955), .010*k)
 
-def alas_luz(m, E, k=1.0, abre=0.0):
-    """Renacer: las dos alitas de pelo de la espalda se encienden y se abren enormes, de pura luz."""
-    m.pieza('AlasLuz', (0, 0, 0)); T = lambda x, y, z: E.mundo('Pecho', V(x, y, z)); gi = lambda *x: E.giro('Pecho', V(*x)); az = random.Random(3); mt = lambda u, x: 'AlaOro' if abs(x) < .1 else 'AlaLuz2' if u > .62 else 'AlaLuz1' if u < .30 else 'AlaLuz3'
+def alas_luz(m, E, k=1.0, abre=0.0, partes=None):
+    """Renacer: las dos alitas de pelo de la espalda se encienden y se abren enormes, de pura luz. partes(lado, u): en qué pieza va cada pluma, para poder batirlas."""
+    if not partes: m.pieza('AlasLuz', (0, 0, 0))
+    T = lambda x, y, z: E.mundo('Pecho', V(x, y, z)); gi = lambda *x: E.giro('Pecho', V(*x)); az = random.Random(3); mt = lambda u, x: 'AlaOro' if abs(x) < .1 else 'AlaLuz2' if u > .62 else 'AlaLuz1' if u < .30 else 'AlaLuz3'
     for sg in (1, -1):
         O = V(sg*.060, 1.270, -.260); hu = spl([(0, 0, .0), (.22, .30, .06), (.52, .60, .13), (.88, .74, .20), (1.10, .64, .24)], 50)
         def pl(u, L, a, w, z, cu=.10, pf=PLUMA):
+            if partes: m.en(partes(sg, u))
             b = hu[int(round(max(0, min(1, u))*50))]; a = math.radians(a + abre); d = V(math.sin(a), -math.cos(a), 0); s_ = V(math.cos(a), math.sin(a), 0); q = lambda t: T(*(O + V(sg*(b[0] + d[0]*L*t - s_[0]*cu*L*t*t)*k, (b[1] + d[1]*L*t - s_[1]*cu*L*t*t)*k, -(b[2] + z + .10*L*t*t)*k))); P = spl([q(t) for t in (0, .3, .65, 1)], 11); R.pluma(m, P, [uni(gi(0, 0, 1))]*12, w*k, lambda u_, x: B1_, B1_, mat=mt, comba=.10, g=.006, perfil=pf, xs=(-1, -.62, -.09, .09, .62, 1))
         for i in range(9): u = 1 - i*.045; pl(u, 1.02 - .045*i + (.0 if i else -.10), 128 - 9.5*i, .060, .0 + .008*i, .14)
         for i in range(9): u = .60 - i*.062; pl(u, .70 - .030*i, 46 - 4.6*i, .058, .07 + .006*i, .08)
         for i in range(12): u = 1 - i*.082; pl(u, .42 - .012*i, 112 - 8.6*i, .050, .11 + .004*i, .08)
         for i in range(13): u = 1 - i*.078; pl(u, .225 - .004*i, 100 - 7.6*i, .040, .145 + .003*i, .05)
-        m.tubo([T(*(O + V(sg*b[0]*k, (b[1] + .012)*k, -(b[2] + .13)*k))) for b in hu], [.020*(1 - .55*i/50) for i in range(51)], B1_, 'AlaOro', n=6, jit=0)
+        for a, b_ in ((0, 28), (27, 50)):
+            if partes: m.en(partes(sg, .2 if a == 0 else .9))
+            m.tubo([T(*(O + V(sg*b[0]*k, (b[1] + .012)*k, -(b[2] + .13)*k))) for b in hu[a:b_ + 1]], [.020*(1 - .55*i/50) for i in range(a, b_ + 1)], B1_, 'AlaOro', n=6, jit=0)
 
 def mechas_fuego(m, P, az, k=1.0, n=26, sube=.55, frente=Z):
     """Fuego que corre por un camino: las lenguas salen a lo largo y se levantan. Chico al nacer, grande al final."""

@@ -543,9 +543,10 @@ def ala_halcon(m, W, n, k=1.0):
     m.tubo([W(*(np.array(eje[g]) + (0, .004, .004))) for g in (0, 5, 10, 16, 22, 28, 34, 40)], [r*k for r in (.026, .024, .021, .019, .018, .014, .010, .004)], lambda u, kk, c, n_: mz(AZ[2], AZ[0], min(1, max(0, .3 + .5*float(np.dot(n_, n))))) if float(np.dot(n_, n)) > -.2 else C0, 'Pelo', n=8)
 
 
-def halcon(m, P0, d, up=Y, k=1.0, vuela=0.0, mira=(0, 0), aleteo=0.0, nombre='Halcon'):
-    """P0: donde se para (entre las patas); d: hacia dónde mira. vuela: 0 posado, 1 con las alas abiertas. En la cola, dorada con las puntas azules, le falta una pluma."""
-    up = uni(up); d = uni(np.asarray(d, float) - up*np.dot(d, up)); s = cruz(up, d); inc = math.radians(18 + 62*vuela); e = d*math.sin(inc) + up*math.cos(inc); o = d*math.cos(inc) - up*math.sin(inc); m.pieza(nombre, (0, 0, 0)); az = random.Random(7); alto = .215 if vuela < .5 else .0; C_ = P0 + up*alto*k; q = lambda u, x=0.0, z=0.0: C_ + (e*u + s*x + o*z)*k                       # e: del vientre a la cabeza; o: hacia el pecho
+def halcon(m, P0, d, up=Y, k=1.0, vuela=0.0, mira=(0, 0), aleteo=0.0, nombre='Halcon', alas=None):
+    """P0: donde se para (entre las patas); d: hacia dónde mira. vuela: 0 posado, 1 con las alas abiertas. En la cola, dorada con las puntas azules, le falta una pluma.
+    alas: {1: pieza, -1: pieza} si cada ala abierta va en la suya, para batirlas."""
+    up = uni(up); d = uni(np.asarray(d, float) - up*np.dot(d, up)); s = cruz(up, d); inc = math.radians(18 + 62*vuela); e = d*math.sin(inc) + up*math.cos(inc); o = d*math.cos(inc) - up*math.sin(inc); m.en(nombre) if nombre in m.piezas else m.pieza(nombre, (0, 0, 0)); az = random.Random(7); alto = .215 if vuela < .5 else .0; C_ = P0 + up*alto*k; q = lambda u, x=0.0, z=0.0: C_ + (e*u + s*x + o*z)*k                       # e: del vientre a la cabeza; o: hacia el pecho
     def col(u, kk, c, n):
         z = float(np.dot(c - C_, o))/k; y = float(np.dot(c - C_, e))/k
         return (mz(PH[0], C0, .5) if y > .075 or (int((y + .3)*62) + (kk % 2)) % 3 else mz(PH[3], PH[2], .5)) if z > .012 else mz(AZ[3], AZ[1], min(1, max(0, .5 + .4*n[1])))
@@ -572,7 +573,9 @@ def halcon(m, P0, d, up=Y, k=1.0, vuela=0.0, mira=(0, 0), aleteo=0.0, nombre='Ha
             for fila, (n_, L0_, L1_, w, z_) in enumerate(((5, .330, .240, .030, .0), (5, .200, .150, .030, .012), (5, .115, .095, .027, .022))):
                 for i in range(n_): b = q(.085 - .012*i, sg*(.084 + z_), .030 - .024*i); D = uni(-e*1.0 - o*(.10 + .10*i) - s*sg*(.16 if fila == 0 else .05)); L_ = (L0_ + (L1_ - L0_)*i/(n_ - 1))*k; pluma(m, spl([b, b + D*L_*.5 + s*sg*.014*k, b + D*L_], 7), [uni(s*sg - o*.25)]*8, w*k, lambda u, x: (AZ[4] if fila == 0 else AZ[0]) if u > (.84 if fila == 0 else .91) else (mz(AZ[3], AZ[1 if fila else 2], min(1, .2 + .6*u)) if abs(x) < .8 else AZ[0]), AZ[1], comba=.16, g=.006)
         else:                                                                                                         # abiertas
+            if alas: m.en(alas[sg])
             fl = math.radians(aleteo); xx = uni(s*sg*math.cos(fl) - o*math.sin(fl)); nn = uni(-o*math.cos(fl) - s*sg*math.sin(fl)); ala_halcon(m, lambda x, y, z: q(.056, sg*.066, -.012) + (xx*x + e*y + nn*(z + .10*x*x))*k, nn, k)
+            if alas: m.en(nombre)
         x = sg*.036; b = q(-.115, x, .030); t = P0 + (s*x*1.1 + d*.006)*k if vuela < .5 else q(-.235, x*1.2, -.020)                                         # calzas y patas
         m.loft([ovalo(mz(b, t, u), s, d, r*k, r*k, n=9, p=2) for u, r in ((-.1, .030), (.15, .040), (.42, .030), (.60, .016))], lambda u, kk, c, n: C0 if kk % 3 else PH[1], 'Pelo'); m.tubo([mz(b, t, .55), t + up*.010*k], [.0105*k, .0095*k], G1, 'Piel', n=6); aro(m, mz(b, t, .72), t - b, .0135*k, .004*k, L1, 'Cuero', n=8, n2=4)
         for a in (-32, 0, 32, 180): a = math.radians(a); D = d*math.cos(a) + s*math.sin(a) if vuela < .5 else uni(d*math.cos(a) + s*math.sin(a) - up*.9); m.tubo([t + up*.008*k, t + D*.026*k + up*.012*k, t + D*.046*k - up*.002*k], [.0085*k, .0085*k, .006*k], G1, 'Piel', n=5); m.mechon(t + D*.044*k, uni(D - up*.8), .024*k, .0055*k, .006*k, U1, arriba=D, mat='Piel', quilla=1)

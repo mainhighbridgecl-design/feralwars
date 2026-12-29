@@ -18,7 +18,7 @@ Ranuras del juego: casco, armadura, pantalones, zapatos y arma; las del Clérigo
 import math, os, random, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import angora as A, angora_pelaje as PJ, angora_ropa as R
+import angora as A, angora_ojos, angora_pelaje as PJ, angora_ropa as R
 from angora import *
 from angora import h_, H_, HC, KC
 from angora_pelo import Peine, spl
@@ -110,43 +110,7 @@ def arrugas(m):
     for sg in (1, -1):
         for j, (y0, y1) in enumerate(((-.012, .022), (.026, .062), (.064, .098))): m.trazo(m.pegar(['Cabeza'], [h_(sg*x, y0 + (y1 - y0)*t, .8) for x, t in ((.020, 0), (.043, .40), (.068, .86), (.090, 1.0))], [-Z]*4), .0085 - .001*j, .008, W5, 'Pelo', lambda w: math.sin(math.pi*(.12 + .76*w)))
 
-AIRE_P = .005                                                   # cuánto más afuera va el párpado, para que la pupila grande quepa debajo
-def ojo_vivo(m, sg):
-    """El ojo del boceto: metido en la cuenca, con la pupila aparte (se afina o se agranda) y un párpado de abajo que sube cuando sonríe. El izquierdo (D) es ámbar; el derecho (I), azul."""
-    l = 'D' if sg > 0 else 'I'; z = '' if sg > 0 else 'Z'; p, _ = en_cara(m, sg*31, 9); n = uni(V(sg*.40, .10, 1)); R_ = .138; c = p + n*.006 - n*(R_ - .026); s = uni(np.cross(Y, n)); u = np.cross(n, s); EJE_OJO[l] = (c, n, s, u, R_)
-    q3 = lambda x, y, r: c + (n*math.cos(x)*math.cos(y) + s*math.sin(x)*math.cos(y) + u*math.sin(y))*r
-    def tapa(ang, r, col, mat, off=(0, 0), ex=1.0, ey=1.0, n_=18, anillos=(1, .66, .30), jit=.01, corte=None):
-        def q(f):
-            o = []
-            for k in range(n_): a = 2*math.pi*(k + .5)/n_; x, y = math.cos(a)*ex*ang*f + off[0], math.sin(a)*ey*ang*f + off[1]; x, y = corte(x, y) if corte else (x, y); o.append(q3(math.radians(x), math.radians(y), r))
-            return np.array(o)
-        m.loft([q(f) for f in anillos], col, mat, (False, True), jit, .0)
-    almendra = lambda k: lambda x, y: (x, max(-24*k*math.sqrt(max(0, 1 - (x/(37*k))**2))**.8 + x*sg*.20, min(y + x*sg*.12, 27*k*math.sqrt(max(0, 1 - (x/(37*k))**2))**.7 + x*sg*.24)))
-    m.pieza('Ojo' + l, c, 'Cabeza'); tapa(40.5, R_ + .004, U2, 'Pelo', anillos=(1, .9), corte=almendra(1.17)); tapa(35, R_ + .009, W1_, 'Iris' + z, corte=almendra(1.0)); tapa(29, R_ + .0115, W1_, 'IrisMedio' + z, (0, -3.5), ey=.86, corte=almendra(.96)); tapa(20, R_ + .0135, W1_, 'IrisLuz' + z, (0, -7.0), ex=1.15, ey=.70, corte=almendra(.90))
-    tapa(6.6, R_ + .0220, C0, 'Brillo', (-sg*3 + 9.5, 10.5), n_=8, anillos=(1, .5)); tapa(3.0, R_ + .0220, C0, 'Brillo', (-sg*3 - 8.0, -9.0), n_=6, anillos=(1, .5))
-    m.pieza('Pupila' + l, c, 'Cabeza'); raya = lambda x, y: (max(-11.0*(1 - (abs(y)/25)**1.8), min(11.0*(1 - (abs(y)/25)**1.8), x)) - sg*3.0, y - .5); tapa(24, R_ + .0162, U2, 'Pelo', ex=.7, anillos=(1, .74, .46, .20), corte=raya)
-    m.pieza('PupilaG' + l, q3(-math.radians(sg*3.0), math.radians(-.5), R_ + .0178), 'Pupila' + l, .002); tapa(21.5, R_ + .0178, U2, 'Pelo', (-sg*3.0, -.5), ex=.92, anillos=(1, .76, .52, .28, .1))           # la redonda: nace detrás de la raya y la ensancha cuando está oscuro o se enternece
-    m.pieza('Parpado' + l, c, 'Cabeza'); rr = R_ + .018 + AIRE_P; filas = []
-    for e, k0 in ((32, 1.012), (36, 1.014), (43, 1.000), (53, .986), (64, .958), (78, .915), (96, .85), (112, .74), (129, .52)):
-        f = []
-        for x, k1 in ((-62, .70), (-54, .90), (-44, 1), (-33, 1), (-22, 1), (-11, 1), (0, 1), (11, 1), (22, 1), (33, 1), (44, 1), (54, .90), (62, .70)): xx = math.radians(x); y = math.radians(e - (.0048*x*x if e < 45 else .002*x*x) + x*sg*(.035 if e < 45 else .02)); d = s*math.sin(xx) + (n*math.cos(y) + u*math.sin(y))*math.cos(xx); f.append((c + d*rr*k0*k1, d))
-        filas.append(f)
-    tela(m, filas, .008, lambda uu, v, cc, nor: U1 if uu < .16 else (W4 if uu < .28 else mz(PARP0, PARP1, min(1, (uu - .28)*1.5 + .55*max(0, abs(v - .5)*2 - .55)))), jit=.05)                               # claro en el filo y en sombra hacia la cuenca: así se hunde en vez de saltar
-    m.pieza('ParpadoB' + l, c, 'Cabeza'); rr = R_ + .017 + AIRE_P*.8; filas = []                                          # el de abajo: escondido hasta que sonríe con los ojos
-    for e, k0 in ((-37, 1.004), (-42, 1.002), (-54, .982), (-68, .945), (-84, .87)):
-        f = []
-        for x, k1 in ((-56, .84), (-42, .97), (-28, 1), (-14, 1), (0, 1), (14, 1), (28, 1), (42, .97), (56, .84)): xx = math.radians(x); y = math.radians(e + .0050*x*x + x*sg*.10); d = s*math.sin(xx) + (n*math.cos(y) + u*math.sin(y))*math.cos(xx); f.append((c + d*rr*k0*k1, d))
-        filas.append(f)
-    tela(m, filas, .007, lambda uu, v, cc, nor: U1 if uu < .22 else mz(PARP0, C1, .5), jit=.05)
-    m.en('Cabeza'); q = []                                                                                             # la ojera clara: le abre la mirada
-    for x in np.linspace(-33, 33, 9): y = -31*math.sqrt(max(0, 1 - (x/46)**2)) + x*sg*.20; a, b = math.radians(x), math.radians(y); d = n*math.cos(a)*math.cos(b) + s*math.sin(a)*math.cos(b) + u*math.sin(b); q.append((c + d*(R_ + .002), d))
-    m.trazo(q, .018, .012, C0, 'Pelo', lambda w: .35 + .75*math.sin(math.pi*w))
-    # ojos cerrados: de contento (^ ^) y serenos, como quien reza
-    D = lambda x, y: s*math.sin(x)*math.cos(y) + n*math.cos(x)*math.cos(y) + u*math.sin(y); R2_ = R_ + .031
-    for nom, P in (('Feliz', ((-34, -13), (-26, -3), (-15, 6), (0, 10), (15, 6), (26, -3), (34, -13))), ('Sereno', ((-34, 5), (-26, -4), (-15, -10), (0, -12), (15, -10), (26, -4), (34, 5)))):
-        m.pieza(nom + l, c, 'Cabeza', .002); tela(m, [[(c + D(math.radians(x), math.radians(y))*R2_*(1 - .05*(abs(x)/44)**4), D(math.radians(x), math.radians(y))) for x in np.linspace(-44, 44, 11)] for y in np.linspace(40, -36, 8)], .004, lambda uu, v, cc, nn: mz(PARP1, PARP0, min(1, max(0, uu*1.5))), jit=.04); q = []
-        for x, y in P: a, b = math.radians(x), math.radians(y + x*sg*.14); q.append(c + (s*math.sin(a) + (n*math.cos(b) + u*math.sin(b))*math.cos(a))*(R2_ + .008))
-        m.tubo(q, [.008, .013, .0160, .0170, .0160, .013, .008], U2, 'Pelo', n=6, jit=0)
+from angora_ojos import ojo_vivo, ceja                          # los ojos tallados y las cejas de plata: en su archivo
 
 def bigotes_vivos(m):
     for sg, l in ((1, 'D'), (-1, 'I')):
@@ -208,14 +172,14 @@ def jopo_vivo(m, k=1.0, filas=(0, 99)):
         # cada guedeja mide lo mismo: se reparten por el orden en que se hicieron
         nn = (3, 4, 5, 5, 5, 6, 6, 6, 5) if k >= 1 else (3, 4, 5); tot = sum(nn); por = len(C_)//tot; assert por*tot == len(C_), (len(C_), tot); i0, i1 = sum(nn[:a])*por, sum(nn[:min(b, len(nn))])*por; m.piezas[pz]['caras'] += C_[i0:i1]
 
-COLA_R = [V(0, .845, -.165), V(.030, .748, -.330), V(.130, .700, -.500), V(.310, .730, -.620), V(.490, .880, -.650), V(.590, 1.110, -.625), V(.640, 1.360, -.600), V(.740, 1.580, -.600)]
+COLA_R = [V(0, .845, -.165), V(.060, .742, -.320), V(.215, .690, -.460), V(.435, .712, -.545), V(.640, .850, -.565), V(.770, 1.075, -.550), V(.835, 1.325, -.530), V(.940, 1.545, -.530)]          # sale hacia el costado: así de espaldas se ve la capa
 def curva_cola(): X_ = np.array(spl(COLA_R, 240)); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(X_, axis=0), axis=1))]); return lambda u: np.array([np.interp(u*s[-1], s, X_[:, k]) for k in range(3)])
-JUNTAS = [curva_cola()(i/N_COLA) for i in range(N_COLA + 1)]
+JUNTAS_0 = [curva_cola()(i/N_COLA) for i in range(N_COLA + 1)]; JUNTAS = list(JUNTAS_0)          # como se dibujó, y como queda con su porte
 RR_COLA = lambda u: float(np.interp(u, (0, .08, .22, .45, .70, .88, 1), (.046, .060, .086, .108, .106, .076, .026)))
 def cola_viva(m):
     """El plumero más grande de todos los gatos, en nueve tramos. «ColaE» es el pelo parado del susto: escondido hasta que hace falta."""
     f = curva_cola(); az = random.Random(31); K = 27; X_ = [f(i/K) for i in range(K + 1)]; rr = RR_COLA; N = Z; M = []; pa = 'Cadera'; tr = lambda u: min(N_COLA - 1, int(max(0, u)*N_COLA + 1e-6))
-    for i in range(N_COLA): pa = m.pieza(f'Cola{i}', JUNTAS[i], pa)
+    for i in range(N_COLA): pa = m.pieza(f'Cola{i}', JUNTAS_0[i], pa)
     for i, x in enumerate(X_): d = uni(X_[min(K, i + 1)] - X_[max(0, i - 1)]); S, N = marco(d, N); M.append((x, d, S, N))
     osc = lambda u: u < .94 and (u*8.4) % 1 > .52
     for i in range(N_COLA):                                                                                            # el cuerpo de la cola: cada tramo entra un poco en el que sigue
@@ -229,7 +193,7 @@ def cola_viva(m):
             guedeja(m, x + e*r*.55 - d*.02, uni(d*.60 + e*.95), uni(d*1.0 + e*.50), e, L*az.uniform(.88, 1.12), .047*(.86 + .40*r/.108), .025, a, b, ese=.18)
     x, d, S, N_ = M[-1]; m.en(f'Cola{N_COLA - 1}'); [guedeja(m, x + (S*a + N_*b)*.02, uni(d + (S*a + N_*b)*.4), uni(d + (S*a + N_*b)*.12), S*a + N_*b + Z*.01, .32, .044, .022, W3, W0) for a, b in ((1, 0), (-.5, .8), (-.5, -.8), (0, 0))]
     for i in range(1, N_COLA):
-        m.pieza(f'ColaE{i}', (JUNTAS[i] + JUNTAS[i + 1])/2, f'Cola{i}', .002)
+        m.pieza(f'ColaE{i}', (JUNTAS_0[i] + JUNTAS_0[i + 1])/2, f'Cola{i}', .002)
         for h in (.25, .75):
             u = (i + h)/N_COLA; x, d, S, N_ = M[int(u*K)]; x = f(u); r = rr(u)
             for k in range(11): t = 2*math.pi*(k + h)/11; e = S*math.cos(t) + N_*math.sin(t); m.mechon(x + e*r*.7, uni(e + d*.10), .36*az.uniform(.85, 1.15), .042, .030, W4 if osc(u) else W3, W0, arriba=d, quilla=1.0, perfil=((0, .8), (.35, 1), (.75, .5), (1, 0)))
@@ -309,6 +273,9 @@ def nueva_falda(X0, abre=1.60):
     p.ci, p.cl, p.ck = np.array(ci, np.int32).copy(), np.array(cl, np.float32), np.array(ck, np.float32); return p
 FALDA_P = dict(gravedad=15.0, aire=2.4, doblez=.12, roce=.22, freno=1.4, piso=.045)
 def w_falda(P): return mezcla_pesos(TELAS['Falda']['campo'].pesos(P), w_tronco(P), sm((P[:, 1] - .885)/.065))
+def nueva_tela(nombre, X0, K):
+    """La tela de TELAS[nombre] con esa forma."""
+    return nueva_falda(X0) if nombre == 'Falda' else Aro(X0, **MANGA_P) if nombre.startswith('Manga') else Pano(X0, **CAPA_P, **({'corte': K['corte']} if K.get('corte') else {}))
 FC, CC = 10, 9; FHC, CHC = (0, 3, 6, 9), (0, 2, 4, 6, 8); CAPA_P = dict(gravedad=14.0, aire=3.0, doblez=.14, roce=.18, freno=1.3, piso=.060)
 def campo_capa(m, P, memoria=(0, 6, 5, 4, 3.4, 3, 2.6, 2.3, 2, 1.8)):
     nf, nc = P.shape[:2]; X0 = np.array([[lee(P, f*(nf - 1)/(FC - 1), c*(nc - 1)/(CC - 1), False) for c in range(CC)] for f in range(FC)]); p = Pano(X0, **CAPA_P); c = Campo('Capa', X0, FHC, CHC, 'Torso'); c.huesos(m, p.marcos(FHC, CHC, X0)); TELAS['Capa'] = dict(plano=X0, agarre=X0[0].copy(), X0=X0, campo=c, memoria=np.array(memoria, float), corte=None)
@@ -348,9 +315,10 @@ def cadena(m, nombre, eje, cortes, madre):
 
 
 # ------------------------------------------------------------------------------ la ropa de cada clase
+NUEVO = {}                                                      # las medidas del cuerpo después de angora_porte.py
 def _ejes_arma():
     """Dónde agarra la mano derecha en reposo, hacia dónde apunta el arma (el pulgar), hacia dónde va su frente y el costado."""
-    d, n, s = EJES_MANO['I']; W0 = MUNECA*V(-1, 1, 1); a = uni(s); f = uni(d - a*np.dot(d, a)); return AGARRE(W0, d, n), a, f, cruz(a, f)
+    d, n, s = EJES_MANO['I']; W0 = MUNECA*V(-1, 1, 1); a = uni(s); f = uni(d - a*np.dot(d, a)); return NUEVO['agarre'] if 'agarre' in NUEVO else AGARRE(W0, d, n), a, f, cruz(a, f)
 LETRA = {'clerigo': 'C', 'mago': 'M', 'arquero': 'A'}
 SOLAS = ('Tunica', 'Falda', 'Cenidor', 'Estola', 'Capa', 'MangaD', 'MangaI', 'ZapatoD', 'ZapatoI', 'Coraza', 'Correa', 'Sombrero', 'Capucha')          # telas y cueros: cada clase los suyos
 JUNTAS_ = {'Cuaderno': 'Vendas', 'Senuelo': 'Vendas'}             # lo que cuelga del mismo lado del cinto comparte el hueso con lo de las otras clases
@@ -454,6 +422,10 @@ def punta_luz(m, p, d, up):
 
 
 # ------------------------------------------------------------------------------ lo que flota: emociones, gracias y magia
+PEZ_N = 12
+def pez(u):
+    """El trazo de un pez, de una sola vez: de una punta de la cola, por la panza, la nariz y el lomo, a la otra punta."""
+    P = np.array([(-.300, .125, 0), (-.215, .035, 0), (-.120, -.055, 0), (.020, -.112, 0), (.150, -.080, 0), (.235, .0, 0), (.150, .080, 0), (.020, .112, 0), (-.120, .055, 0), (-.215, -.035, 0), (-.300, -.125, 0)]); return np.array(spl(P, 60))[int(round(min(1, max(0, u))*60))]
 def efectos(m):
     """Piezas escondidas que cada animación prende donde le sirven. Se modelan en el origen, mirando hacia adelante."""
     import maine_coon_vivo as MV
@@ -464,16 +436,25 @@ def efectos(m):
     e = lambda n: m.pieza(n, (0, 0, 0), NOMBRE, .002)
     e('PlumaO'); R.primera(m, V(0, -.01, -.150), Z, Y, .34, .052, .20)                                                    # la pluma dorada: su secreto
     e('Llamita'); R.llamita(m, V(0, 0, 0), .150)
-EFECTOS = ('Corazon', 'Destello', 'Nota', 'Vena', 'Gota', 'Admira', 'Zeta', 'Estrella', 'Nube', 'Lluvia', 'Polvo', 'PlumaO', 'Llamita')
+    import angora_magia as MG
+    for i in range(6): e(f'PlumaL{i}'); MG.pluma_oro(m, V(0, 0, 0), Z, Y, .26, .042, luz=True)                             # plumas de luz
+    for i in range(PEZ_N): e(f'Trazo{i}'); c = pez(( i + .5)/PEZ_N); m.tubo([pez((i + u)/PEZ_N) - c for u in (-.10, .25, .5, .75, 1.10)], [.011, .0135, .0145, .0135, .011], W1_, 'Chispa', n=5, jit=0)          # el pez que el Mago dibuja en el aire
+    e('TrazoO'); bola(m, V(0, 0, 0), .020, W1_, 'LuzB', n=7)
+    e('Vuela')                                                                                                         # el halcón del Arquero: volando, con las alas sueltas, y posado
+    for sg, l in ((1, 'D'), (-1, 'I')): m.pieza('Vuela' + l, V(sg*.066, .010 + .012, .055), 'Vuela', 1.0)
+    R.halcon(m, V(0, 0, 0), Z, Y, 1.0, vuela=1.0, nombre='Vuela', alas={1: 'VuelaD', -1: 'VuelaI'}); e('Posado'); R.halcon(m, V(0, 0, 0), Z, Y, 1.0, nombre='Posado')
+    for sg, l in ((1, 'D'), (-1, 'I')): m.pieza('AlaLuz' + l, V(sg*.060, 1.270, -.260), 'Torso', .002); m.pieza('AlaLuzP' + l, V(sg*.560, 1.880, -.400), 'AlaLuz' + l, 1.0)          # las alas de luz: las dos alitas de pelo de la espalda, encendidas y enormes
+    MG.alas_luz(m, Reposo(m), 1.0, partes=lambda sg, u: 'AlaLuz' + ('P' if u > .52 else '') + ('D' if sg > 0 else 'I'))
+EFECTOS = ('Corazon', 'Destello', 'Nota', 'Vena', 'Gota', 'Admira', 'Zeta', 'Estrella', 'Nube', 'Lluvia', 'Polvo', 'PlumaO', 'PlumaL', 'Llamita', 'AlaLuz', 'Trazo', 'Vuela', 'Posado')
 def efectos_de(m): return [n for n in m.orden if n.startswith(EFECTOS)]
 
 
 # ------------------------------------------------------------------------------ armar todo
 def materiales_vivos(m):
-    materiales(m); R.materiales(m); [m.material(n, tuple(q*.12 for q in c), emis=c, fuerza=f, rug=.6) for n, c, f in (('Amor', (1.0, .16, .20), 1.0), ('Rabia', (1.0, .07, .03), 1.1), ('Agua', (.24, .62, 1.0), 1.0), ('Sueno', (.17, .44, 1.0), 1.0), ('OroLuz', (1.0, .52, .045), 1.0))]
+    materiales(m); R.materiales(m); angora_ojos.materiales(m); [m.material(n, tuple(q*.12 for q in c), emis=c, fuerza=f, rug=.6) for n, c, f in (('Amor', (1.0, .16, .20), 1.0), ('Rabia', (1.0, .07, .03), 1.1), ('Agua', (.24, .62, 1.0), 1.0), ('Sueno', (.17, .44, 1.0), 1.0), ('OroLuz', (1.0, .52, .045), 1.0))]
 def armar(m):
     for d in (EJES_MANO, EJE_OJO, EJE_COM): d.clear()
-    GESTO.clear(); TELAS.clear(); CADENAS.clear(); cuerpo_vivo(m); telas(m); vestir_clerigo(m); vestir_mago(m); vestir_arquero(m); efectos(m); q = sin_madre(m); assert not q, q
+    GESTO.clear(); TELAS.clear(); CADENAS.clear(); NUEVO.clear(); JUNTAS[:] = JUNTAS_0; cuerpo_vivo(m); telas(m); vestir_clerigo(m); vestir_mago(m); vestir_arquero(m); efectos(m); q = sin_madre(m); assert not q, q; import angora_porte; angora_porte.agranda(m, sys.modules[__name__])
 
 def luz(m, dirs=60, dist=.75, minimo=.44, gama=.85, tinte=(.90, .92, 1.0)):
     """La sombra de los rincones según lo que lleve puesto: el cuerpo sin la ropa, la ropa de cada clase con el cuerpo debajo, el arma sola."""

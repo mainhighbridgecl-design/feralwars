@@ -20,6 +20,7 @@ X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
 CLARO, PERLA, NIEVE = ((W4, W0), (W3, W0), (W4, W1)), ((W5, W2), (W5, W1), (W5, W3)), ((C2, C0), (C1, C0))            # raíz y punta: las vueltas claras, las que van en sombra y lo que en el Maine Coon es crema
 PLATA = (W5, W4)                                                                                                       # el mechón que no se le borró
 frente = lambda g: abs(((g + 180) % 360) - 180)                # 0 adelante, 180 en el espinazo
+LARGO = 1.30                                                   # el cuerpo creció a lo ancho (angora_porte.py): con el largo de antes las guedejas de brazos y piernas quedaban como escamas
 FINO = False                                                  # el que se mueve (angora_vivo.py) parte más fino: los puños, los tobillos y la vuelta de abajo de las caderas van aparte, porque asoman de la ropa
 
 
@@ -56,12 +57,12 @@ def parte(m, nombre, hueso):
     n = f'Pelo.{nombre}.{hueso}'
     if n not in m.piezas: m.pieza(n, m.piezas[hueso]['pivote'], hueso)
     m.en(n)
-def anillo(m, f, d, t, n, L, w, cols, az, abre=.90, cae=.42, g=.024, giro_=0.0, sin=None):
+def anillo(m, f, d, t, n, L, w, cols, az, abre=.90, cae=.42, g=.024, giro_=0.0, sin=None, largo=None):
     """Una vuelta de guedejas alrededor de una pierna o un brazo: salen hacia afuera y caen a lo largo del hueso d."""
     for i in range(n):
         u = 360*(i + giro_)/n + az.uniform(-.12, .12)*360/n
         if sin and sin(u): continue
-        p, e = f(u, t); a, b = cols[(i*2 + int(t*10)) % len(cols)]; guedeja(m, p - e*.020, uni(d*.55 + e*abre), uni(d + e*cae - Y*.12), e, (L(u) if callable(L) else L)*az.uniform(.90, 1.10), w, g, a, b, ese=.18, jit_p=.05)
+        p, e = f(u, t); a, b = cols[(i*2 + int(t*10)) % len(cols)]; la = uni(cruz(d, e))*az.uniform(-.20, .20); k = az.uniform(.82, 1.20); guedeja(m, p - e*.020, uni(d*.55 + e*(abre + .08) + la*.6), uni(d + e*(cae + .10*(k - 1)) - Y*.12 + la), e, (L(u) if callable(L) else L)*(largo or LARGO)*k, w*(.90 + .10*k), g*1.15, a, b, ese=.22, jit_p=.05)
 
 def torso(m, f):
     """El lomo y los costados: vueltas claras y en sombra, más altas en el espinazo; adelante, la pechera de nieve, lisa, sin ningún dibujo."""
@@ -109,8 +110,8 @@ def caderas(m, f):
 def pierna(m, sg, H, R, K, rm, rc):
     """Los calzones: largos por atrás, con las mismas vueltas, y se le abren sobre la rodilla."""
     l = 'D' if sg > 0 else 'I'; az = random.Random(75 + sg); d, e = uni(R - H), uni(K - R); atras = lambda g: max(0.0, -math.sin(math.radians(g*sg))); fuera = lambda g: max(0.0, math.cos(math.radians(g))); ing = lambda g: math.cos(math.radians(g)) < -.80
-    fm = alrededor(H, R, V(sg, 0, 0), lambda g, t: rm(t) + .012); L = lambda k: (lambda g: k + .085*atras(g) + .030*fuera(g)); parte(m, 'muslos', 'Muslo' + l)
-    for t, n, k, w, cols, ab, ca in ((.00, 9, .140, .053, CLARO, .85, .40), (.17, 9, .150, .055, PERLA, .85, .42), (.35, 9, .145, .053, CLARO, .85, .42), (.52, 9, .145, .052, PERLA, .85, .44), (.69, 9, .140, .050, CLARO, .85, .46), (.85, 10, .140, .049, CLARO, .95, .62), (.98, 9, .115, .047, PERLA, .80, .50)): anillo(m, fm, d, t, n, L(k), w, cols, az, ab, ca, giro_=.5*(int(t*6) % 2), sin=ing if t < .3 else None)
+    fm = alrededor(H, R, V(sg, 0, 0), lambda g, t: rm(t) + .012); L = lambda k: (lambda g: k + .085*atras(g) + .012*fuera(g)); parte(m, 'muslos', 'Muslo' + l)
+    for t, n, k, w, cols, ab, ca in ((.00, 9, .140, .053, CLARO, .85, .40), (.17, 9, .150, .055, PERLA, .85, .42), (.35, 9, .145, .053, CLARO, .85, .42), (.52, 9, .145, .052, PERLA, .85, .44), (.69, 9, .140, .050, CLARO, .85, .46), (.85, 10, .140, .049, CLARO, .95, .62), (.98, 9, .115, .047, PERLA, .80, .50)): anillo(m, fm, d, t, n, L(k), w, cols, az, ab*.86, ca*.80, giro_=.5*(int(t*6) % 2), sin=ing if t < .3 else None, largo=1.20)
     parte(m, 'canillas', 'Canilla' + l); fc = alrededor(R, K, V(0, .1, 1), lambda g, t: rc(t) + .008)
     for t, n, L_, w, cols in ((-.06, 9, .115, .045, CLARO), (.10, 9, .115, .045, PERLA), (.25, 9, .110, .044, CLARO), (.40, 9, .110, .043, PERLA), (.55, 8, .108, .043, CLARO), (.70, 8, .105, .043, NIEVE), (.85, 8, .100, .042, NIEVE)): parte(m, 'tobillos' if FINO and t > .6 else 'canillas', 'Canilla' + l); anillo(m, fc, e, t, n, L_, w, cols, az, .70, .30, giro_=.5*(int(t*7) % 2), g=.020)
 

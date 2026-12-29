@@ -22,6 +22,10 @@ def suyo(n): return n[:-5] + SU + '_loop' if n.endswith('_loop') else n + SU
 KB = 1.0                                                         # cuánto miden los brazos respecto de los de él
 SUELTA_D = mano((.448, .838, .150), (-.62, .22, .75), (.26, -.92, .30), .24, 'T', polo=(1.0, -.4, -.6))                       # la mano que cuelga relajada
 SUELTA = tuple(-q if i in (0, 3, 6) else q for i, q in enumerate(SUELTA_D))
+CADERA_D = mano((.350, .945, .030), (-.05, .62, .78), (-.80, -.52, .30), .92, 'T', polo=(1.0, .10, -.75))                       # el puño en la cadera, con el codo bien afuera
+CADERA_I = tuple(-q if i in (0, 3, 6) else q for i, q in enumerate(CADERA_D))
+SOLAPA_D = mano((.215, 1.150, .335), (.10, .92, .36), (-.95, .16, .10), .88, 'T', polo=(1.0, -.30, -.35))                       # tomado de la estola, como quien va a dar un sermón
+MAGIA_D = mano((.540, 1.030, .215), (.52, .10, -.84), (.80, .16, .56), .16, 'T', polo=(1.0, -.75, -.45), pulgar=.05)              # la palma hacia arriba, a un costado: siempre a punto de encender algo
 PALMA_D = mano((.485, 1.020, .330), (.80, .05, .50), (.20, .12, 1), .10, 'T', polo=(1.0, -.8, -.3))                            # con la palma hacia arriba, por si baja una pluma
 PLANTADO = de(dict(Q=(-.630, 0, .250), eje=(-.050, 1, .015), fr=(.90, 0, .45)), dict(Q=(-.640, 0, .235), eje=(-.045, 1, .010), fr=(.94, 0, .34)), dict(Q=(-.625, .965, .245), eje=(-.06, 1, .03), fr=(-1, 0, .34)))
 TA = de(.965, .945, 0.0)                                         # del puño a la contera
@@ -30,8 +34,15 @@ OREJAS = de(dict(orejaD=(0, 2, 4), orejaI=(4, 25, -18)), dict(orejaD=(2, 20, 12)
 BASE = {**de(dict(cadera=(.010, -.014, 0), giro=(0, 3, 1.0), torso=(-1, -3, -1), cabeza=(-2, 3, 5), pieD=pie(.020, 0, .055, 0, 16), pieI=pie(-.010, 0, -.030, 0, -20)),
              dict(cadera=(-.010, -.014, 0), giro=(0, -3, -1.0), torso=(-1, 3, 1), cabeza=(-3, -3, -5), pieD=pie(.020, 0, .060, 0, 20), pieI=pie(-.010, 0, -.030, 0, -18)),
              dict(cadera=(.012, -.014, 0), giro=(0, 4, 1.2), torso=(-1, -2, -1), cabeza=(-3, 5, 4), pieD=pie(.020, 0, .060, 0, 18), pieI=pie(-.012, 0, -.030, 0, -20))),
-        **dict(parpadoD=.20, parpadoI=.20, cenoD=-13, cenoI=-13, cejaD=0, cejaI=0, respira=.4, manoD=SUELTA_D, manoI=MANO_I0), **OREJAS, **PROPIO}
-con, mas, claves = posturas(BASE, AT, arco=('manoD', 'manoI'))
+        **dict(parpadoD=.20, parpadoI=.20, cenoD=-13, cenoI=-13, cejaD=0, cejaI=0, respira=.4, manoD=de(SOLAPA_D, MAGIA_D, CADERA_D), manoI=MANO_I0), **OREJAS, **PROPIO}
+_con, mas, claves = posturas(BASE, AT, arco=('manoD', 'manoI'))
+_PL = {}
+def con(b=None, **k):
+    """Una postura: la de reposo, con el arma parada a su derecha, y lo que se diga."""
+    if b is None and 'manoI' not in k:
+        if _PL.get('e') is not E_['e']: _PL.update(e=E_['e'], p=plantado())
+        k = {**_PL['p'], **k}
+    return _con(b, **k)
 def mm(x=0, y=0, z=0): return (x, y, z, *[0]*14)
 FR = V(0, 0, 1)
 def mezcla_mano(a, b, k): a, b = np.asarray(a, float), np.asarray(b, float); return a*(1 - k) + b*k
@@ -55,7 +66,7 @@ def plantado(x=0.0, z=0.0, y=0.0, **k):
 def _RM(fr, alto): K = E_['e'].arco; a = uni(np.array(alto, float)); f = np.array(fr, float); f = uni(f - a*np.dot(f, a)); return M_(a, f) @ M_(K.a, K.f).T, a, f
 def nudo(Q, fr, alto, t=0.0):
     """Dónde queda la muesca de la flecha, en el mundo, con la cuerda estirada t."""
-    K = E_['e'].arco; RM, a, f = _RM(fr, alto); return np.array(Q, float) + RM @ (K.N0 - K.f*t)
+    K = E_['e'].arco; RM, a, f = _RM(fr, alto); return np.array(Q, float) + RM @ (K.N0 - K.f*t*K.k)
 def mano_cuerda(N, f, a, gira=0.0, w='R', polo=(1.0, .25, -.6), ci=.82, baja=0.0):
     """La D con los dedos en la cuerda: el dorso afuera, el pulgar arriba. gira: cuánto rueda la muñeca."""
     e = E_['e']; d = uni(f*.92 + V(-.30, baja, 0)); th = uni(a - d*np.dot(a, d)); th = eje_giro(d, math.radians(-gira)) @ th; RM = M_(th, cruz(d, th)) @ e.ma['D']['M'].T; return mano(np.asarray(N, float) - RM @ e.pellizco, th, d, ci, w, polo, .55)
@@ -99,16 +110,16 @@ def nace(u, a=.18, b=.30): return 0.0 if u <= 0 or u >= 1 else suave(min(1, u/a)
 
 # ------------------------------------------------------------------------------ quieto
 T_IDLE = 6.0
-def p_idle(t):
+def p_idle(t, **k0):
     """Respira, mueve la oreja buena hacia lo que oye antes de mirar, y a mitad de camino le parece que baja una pluma: levanta la vista. El clérigo estira la palma, por si acaso; el mago
     la sigue con un dedo; el arquero busca arriba a su halcón. No era nada: sonríe para adentro y vuelve a lo suyo."""
-    T = T_IDLE; b = aire(t, T/3); s = seno(t, T); s2 = seno(t, T/2, .1); par = parpadeo(t, .80, 2.35, 4.95, 5.12); k = tramo(t, 2.55, 4.35, .55, .45); p = con()
+    T = T_IDLE; b = aire(t, T/3); s = seno(t, T); s2 = seno(t, T/2, .1); par = parpadeo(t, .80, 2.35, 4.95, 5.12); k = tramo(t, 2.55, 4.35, .55, .45); p = con(**k0)
     gi = curva([(0, 0), (.60, 0), (1.10, 13), (1.95, 14), (2.45, 2), (3.00, de(9, -16, -20)), (3.60, de(5, 4, 22)), (4.10, de(3, 9, 24)), (4.80, 0), (6.0, 0)], t); ml = curva([(0, 0), (.90, 0), (1.08, 7), (1.95, 4), (2.45, 0), (2.80, de(3, -7, -8)), (3.55, de(-2, 6, 8)), (4.2, 0), (6.0, 0)], t)
     mas(p, cadera=(.008*s, .010*b - .004, 0), giro=(0, .8*s, .5*s), torso=(-2.2*b + .7 - 1.6*k, gi*.15, .7*s), cabeza=(-1.2*b - de(9, 7, 15)*k, gi, 1.5*s2 + 1.6*k), respira=1.35*b - .20, mirada=(ml, 1.2*math.sin(TAU*t/T*2 + 1) + 5*k), parpadoD=.80*par - .08*k, parpadoI=.80*par - .08*k, cejaD=.12*k, cejaI=.12*k, pupila=.55*k, sonrie=(.30*campana(t, 4.65, .75), .30*campana(t, 4.65, .75)),
         orejaD=(-6*k, 0, 26*campana(t, .72, .22) + 14*campana(t, 5.2, .15)), orejaI=(0, -3*k, 6*campana(t, 5.3, .15)), cola=(2 + 3*b, 8*s + 4*math.sin(TAU*t/T*2 + .7), 24*campana(t, 2.2, .34) - 20*campana(t, 5.35, .30)), nariz=-2.5*campana(t, 1.75, .2), manoD=mm(.004*s, .008*b, .010*s2))
     if ARCO: mas(p, manoI=mm(-.003*s, .006*b, 0))
     if CL == 'clerigo': p['manoD'][:] = mezcla_mano(p['manoD'], np.array(PALMA_D) + np.array(mm(0, .010*b, 0)), k)
-    if CL == 'mago': q = V(.440 + .06*math.sin(TAU*(t - 2.55)/1.8), 1.150 + .05*math.sin(TAU*(t - 2.55)/.9), .430); p['manoD'][:] = mezcla_mano(p['manoD'], palma('D', q, (-.10, .78, .62), (-.55, -.45, .60), .52, 'T', polo=(1.0, -.9, -.2), pulgar=.6), k)
+    if CL == 'mago': q = V(.440 + .06*math.sin(TAU*(t - 2.55)/1.8), 1.150 + .05*math.sin(TAU*(t - 2.55)/.9), .430); p['manoD'][:] = mezcla_mano(p['manoD'], palma('D', q, (-.05, .92, .38), (-.35, -.20, .90), .22, 'T', polo=(1.0, -.9, -.2), pulgar=.3), k)
     return p
 T_GUA = 1.60
 GUARDIA = de(dict(Q=(-.520, 1.055, .400), eje=(-.16, .95, .24), frente=(.90, 0, .45)), dict(Q=(-.530, 1.075, .420), eje=(-.13, .93, .32), frente=(.94, .1, .30)), dict(Q=(-.060, 1.030, .680), fr=(-.04, -.34, .94), alto=(.56, .78, .28), t=.055))
@@ -118,7 +129,7 @@ def _arma_guardia(b=0.0, w=0.0):
     g = GUARDIA; return arma(V(*g['Q']) + V(.006*w, .014*b, .006*w), g['eje'], g['frente'], d=(.42, .1, .90), polo=(1.0, -.70, -.40))
 def GU(**k):
     """En guardia: las piernas abiertas y el arma lista. El clérigo adelanta la palma, para cubrir; el mago, las garras; el arquero, de costado, con la flecha puesta y apuntando abajo."""
-    return con(**{**dict(cadera=(-.010, -.100, -.020), giro=(4, de(-20, -22, 34), 0), torso=(7, de(-4, -4, 10), 0), cabeza=(4, 2, de(3, -3, -2)), parpadoD=.30, parpadoI=.30, cenoD=de(4, 9, 8), cenoI=de(4, 9, 8), sonrie=(0, 0), grune=(.12, .12), pieD=pie(.050, 0, .215, 0, 8) if not ARCO else pie(.085, 0, -.200, 7, 46), pieI=pie(-.080, 0, -.200, 7, -40) if not ARCO else pie(-.050, 0, .215, 0, -6), manoD=ABIERTA(), colaF=(.25, 0, 0, .15), cola=(8, 0, 0),
+    return con(**{**dict(cadera=(-.010, -.100, -.020), giro=(4, de(-20, -22, 34), 0), torso=(7, de(-4, -4, 10), 0), cabeza=(4, 2, de(3, -3, -2)), parpadoD=.30, parpadoI=.30, cenoD=de(4, 9, 8), cenoI=de(4, 9, 8), sonrie=(0, 0), grune=(.12, .12), pieD=pie(.050, 0, .215, 0, 8) if not ARCO else pie(.085, 0, -.200, 7, 46), pieI=pie(-.080, 0, -.200, 7, -40) if not ARCO else pie(-.050, 0, .215, 0, -6), manoD=ABIERTA(), colaF=(.25, 0, 0, .15), cola=(8, de(0, 0, -30), 0),
                       orejaD=(OREJAS['orejaD'][0] + 8, OREJAS['orejaD'][1] + 3, OREJAS['orejaD'][2]), orejaI=(OREJAS['orejaI'][0] + 8, OREJAS['orejaI'][1], OREJAS['orejaI'][2]), llama=1.15), **_arma_guardia(), **k})
 def p_guardia(t):
     T = T_GUA; a = TAU*t/T; b = .5 - .5*math.cos(a); w = math.sin(a); p = GU(**_arma_guardia(b, w)); mas(p, cadera=(.010*w, -.022*b, .008*w), giro=(0, 1.6*w, 0), torso=(1.4*b, 0, .7*w), cabeza=(-1.2*b, -1.6*w, .9*w), respira=1.2*b, cola=(3*b, 13*w, 10*math.sin(a + .8)), parpadoD=.52*campana(t, 1.10, .08), parpadoI=.52*campana(t, 1.10, .08), llama=.18*b)
@@ -133,7 +144,7 @@ def _libre(p, **k):
     p['manoI'][:] = SUELTA; p['desliza'][0] = p['rueda'][0] = p['tensa'][0] = 0.0; p['dosm'][0] = 0; p['fle'][:] = (0, 1, 0)
     for a, v in k.items(): p[a][:] = v
     return p
-def p_libre(t): p = p_idle(t); b = aire(t, T_IDLE/3); s = seno(t, T_IDLE); _libre(p); mas(p, manoI=mm(-.006*s, .008*b, .012*s)); return p
+def p_libre(t): p = p_idle(t, manoD=SUELTA_D); b = aire(t, T_IDLE/3); s = seno(t, T_IDLE); _libre(p, manoI=CADERA_I); mas(p, manoI=mm(-.004*s, .006*b, .004*s)); return p
 def GL(**k):
     """En guardia sin arma: las dos manos abiertas, con las garras listas."""
     b = dict(giro=(4, -22, 0), torso=(7, -4, 0), pieD=pie(.050, 0, .215, 0, 8), pieI=pie(-.080, 0, -.200, 7, -40)); return con(GU(), **{**b, **dict(desliza=0, rueda=0, tensa=0, fle=(0, 1, 0), dosm=(0, .15, 0, 0, 1), manoD=ABIERTA(), manoI=palma('I', (-.300*KB, 1.020, .500*KB), (.12, .55, .82), (.10, -.75, .60), .35, 'R', polo=(1.0, -.70, -.35), pulgar=.05)), **k})
@@ -186,7 +197,7 @@ def p_salto():
 def p_aire(t):
     T = T_AIR; a = TAU*t/T; w = math.sin(a); p = AIRE(); mas(p, giro=(1.5*w, 0, 2*math.cos(a)), torso=(0, 3*w, 0), manoD=mm(.03*math.cos(a), .05*w, .04*math.sin(a + .7)), pieD=(0, .012*w, .030*w, *[0]*5), pieI=(0, -.012*w, -.030*w, *[0]*5), cola=(6*w, 12*math.cos(a), 0)); return p
 def p_aterriza():
-    a = con(cadera=(0, -.245, -.050), giro=(20, 0, 0), torso=(16, 0, 0), cabeza=(-2, 0, 0), pieD=pie(.080, 0, .080, 0, 22), pieI=pie(-.080, 0, -.080, 0, -22), manoD=palma('D', (.650*KB, .900, .300), (.60, -.25, .75), (0, -1, .1), .1, 'R'), parpadoD=.55, parpadoI=.55, boca=4, sonrie=(.4, .3), colaF=(.3, 0, 0, 0), cola=(20, 0, 0), **(plantado(-.020, .040, .02, ug=-.10) if not ARCO else plantado(-.05, .06, -.14))); b = con(P0(), cadera=(-.020, .012, 0), torso=(-5, 2, -3))
+    a = con(cadera=(0, -.245, -.050), giro=(20, 0, 0), torso=(16, 0, 0), cabeza=(-2, 0, 0), pieD=pie(.080, 0, .080, 0, 22), pieI=pie(-.080, 0, -.080, 0, -22), manoD=palma('D', (.650*KB, .900, .300), (.60, -.25, .75), (0, -1, .1), .1, 'R'), parpadoD=.55, parpadoI=.55, boca=4, sonrie=(.4, .3), colaF=(.3, 0, 0, .1), cola=(9, 0, 0), **(plantado(-.020, .040, .02, ug=-.10) if not ARCO else plantado(-.05, .06, -.14))); b = con(P0(), cadera=(-.020, .012, 0), torso=(-5, 2, -3))
     return claves([(0, AIRE()), (.075, a), (.14, a), (.29, b), (T_ATE, P0())])
 def fx_aterriza(t, W, pos): return junta(polvo(t, .06, V(.20, .04, .16), 3, .55, .32, base=0, abre=.45), polvo(t, .06, V(-.20, .04, -.06), 3, .55, .32, base=3, abre=.45))
 T_MON = 1.2
@@ -256,7 +267,7 @@ _G = {}
 def _hornea(nombres):
     m, R = _G['m'], _G['R']; e = esqueleto(m, R); E_['e'] = e; I_ = {}; base_ = _G['base']; out = []; T_ = {q[0]: q for q in clips(e, R)}
     for n in nombres:
-        _, T, f, fx, fps, u, c = T_[n]; e.clase = c; ine = I_[c] if c in I_ else I_.setdefault(c, inercia(m, e, R, c)); sale, llega = (None, None) if isinstance(u, str) else (base_.get(REPOSO[c].get(x)) for x in u); m.clips.clear(); q = hornear(m, e, ine, n, T, f, fps, fx, _G['escala'], sigue=False, llega=llega, sale=sale); out.append((n, T, q, fps))
+        _, T, f, fx, fps, u, c = T_[n]; e.clase = c; ine = I_[c] if c in I_ else I_.setdefault(c, inercia(m, e, R, c)); sale, llega = (None, None) if isinstance(u, str) else (base_.get(REPOSO[c].get(x)) for x in u); m.clips.clear(); q = hornear(m, e, ine, n, T, f, fps, fx, _G['escala'], sigue=False, llega=llega, sale=sale, entra=.12); out.append((n, T, q, fps))
         if SIGUE.get(n) in _G['faltan']: n2 = SIGUE[n]; _, T2, f2, fx2, fps2, *_r = T_[n2]; m.clips.clear(); q = hornear(m, e, ine, n2, T2, f2, fps2, fx2, _G['escala'], sigue=True, calienta=T2*2); out.append((n2, T2, q, fps2))
     return out
 PROCESOS = 2

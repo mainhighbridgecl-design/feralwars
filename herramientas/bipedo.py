@@ -261,10 +261,11 @@ def _une(a, b, k, claves=('r', 't')):
     if 't' in a or 't' in b: q['t'] = mz(a.get('t', np.zeros(3)), b.get('t', np.zeros(3)), k)
     return q
 
-def hornear(m, e, ine, nombre, T, f, fps=30, fx=None, escala=1.0, sigue=False, llega=None, calienta=3.2, asienta=1.2, sale=None):
+def hornear(m, e, ine, nombre, T, f, fps=30, fx=None, escala=1.0, sigue=False, llega=None, calienta=3.2, asienta=1.2, sale=None, entra=.22):
     """Simula el clip entero y lo deja listo para escribir. fx(t, W, pos) -> {pieza: (punto, giro, escala)} en medidas del mundo, para efectos y
     objetos sueltos. sigue: arranca con todo como lo dejó el clip anterior; llega: estado de lo que cuelga al que tiene que volver al terminar (el
-    primer cuadro de Idle); sale: lo mismo para el arranque."""
+    primer cuadro de Idle); sale: lo mismo para el arranque, en los primeros `entra` segundos
+    (menos, si lo que se mueve son las piernas debajo de una falda: mezclada con la del reposo, la atraviesan)."""
     bucle = nombre.endswith('_loop'); k = max(2, int(round(T*fps))); sub = max(1, int(round(120/fps))); dt = T/k/sub; out = []
     if not sigue: ine.reinicia()
     def fin(t, r):
@@ -272,8 +273,8 @@ def hornear(m, e, ine, nombre, T, f, fps=30, fx=None, escala=1.0, sigue=False, l
         if llega and t > T - .34:                                 # lo que cuelga se aquieta justo donde lo espera Idle: así no pega un salto al volver
             k_ = suave((t - T + .34)/.34)
             for n in ine.sueltas: o[n] = _une(o[n], llega[n], k_)
-        if sale and t < .22:
-            k_ = 1 - suave(t/.22)
+        if sale and t < entra:
+            k_ = 1 - suave(t/entra)
             for n in ine.sueltas: o[n] = _une(o[n], sale[n], k_)
         for q in ine.panos:
             if hasattr(q, 'corrige'): q.corrige(o, W, pos)            # la tela, después de mezclada, vuelve a quedar por fuera

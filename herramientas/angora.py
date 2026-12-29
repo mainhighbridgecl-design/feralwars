@@ -38,7 +38,7 @@ K0, K1, K2 = (rgb(c) for c in ('#ffc4c0', '#f0959f', '#b75a70'))                
 U0, U1, U2 = (rgb(c) for c in ('#6a5b78', '#33263f', '#170f1f'))                                                      # ciruela: borde de los ojos
 G0, G1, G2, G3 = (rgb(c) for c in ('#fff3ae', '#ffd25c', '#dd9b30', '#8c581b'))                                      # oro, el mismo de los demás gatos
 BOCA, LENGUA, ENCIA = rgb('#5a1526'), rgb('#f07c8a'), rgb('#a8485a')
-LUCES = ['Ojo', 'Iris', 'IrisMedio', 'IrisLuz', 'IrisZ', 'IrisMedioZ', 'IrisLuzZ', 'Brillo']                          # lo que tiene luz propia: no se sombrea
+LUCES = ['Ojo', 'Iris', 'IrisMedio', 'IrisLuz', 'IrisZ', 'IrisMedioZ', 'IrisLuzZ', 'Brillo'] + [f'{n}{k}' for n in ('Ambar', 'Hielo') for k in range(7)]                          # lo que tiene luz propia: no se sombrea
 
 
 def materiales(m):
