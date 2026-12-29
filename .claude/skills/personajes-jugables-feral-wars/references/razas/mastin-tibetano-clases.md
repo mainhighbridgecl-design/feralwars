@@ -57,6 +57,8 @@ Los nombres, los números y los tiempos son los del Rottweiler (Berserker) y del
 
 Pasivas pensadas: volver del otro lado (si cae, se levanta solo), paso de espíritu (con poca vida se vuelve luz y corre) y que cada maldición distinta haga que las otras duelan más.
 
+Por escrito no se entendió («muéstrame en un video cómo sería esta mecánica porque así no la logro entender», 28-dic-2026): se le hizo un video corto, filmado de mentira dentro del juego, con los botones que toca y la suma de los elementos en pantalla. Está en `herramientas/mastin_tibetano_pelicula/` (`previa_chaman.gd`, `escenas_previa.py`, `monta_previa.py`; cómo se hizo, en el `LEEME.md`). Los animales de luz, `arte3d/vivos/espiritus/`, sirven para la versión de verdad. **Una mecánica nueva se le muestra así antes de armarla:** una idea por escena, y no una tabla.
+
 Para no olvidar: la barra tiene cuatro habilidades y dos pasivas; los animales salen, pegan y se van, nada queda peleando solo; la clase la usan también el Golden retriever y el Labrador, y es la que cura en el bando de los perros; el Brujo ya tiene pulgas, petrificar, mal de ojo y plaga, y el Husky, sapos: no repetirlos.
 
 ## Dónde está cada cosa

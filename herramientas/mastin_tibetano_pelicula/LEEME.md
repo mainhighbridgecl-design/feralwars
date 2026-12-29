@@ -21,3 +21,13 @@ Dos lugares: `PRADO` para las habilidades (la nieve blanca no se ve sobre suelo 
 - `TR`, en `monta.py`, dice qué tramos de cada escena se usan. Los primeros 0,27 s de una `sesion()` muestran la cámara del juego antes de saltar a la suya: se cortan siempre. Lo quieto del final de una habilidad se corta justo antes del cambio de cámara, y no se nota.
 - Solo ratones: el erizo se hace bola y arruina la toma. Los bichos y los amigos que no actúan van a 16 pasos y detrás de la cámara (`LEJOS`, `SOLO`).
 - Al Chamán se lo filma por su izquierda: por la derecha, el tótem le tapa la cara.
+
+## Mostrar una mecánica que todavía no existe
+
+Rober no entendía por escrito cómo se jugaría el Chamán nuevo («muéstrame en un video cómo sería esta mecánica porque así no la logro entender»). Se filma de mentira, dentro del juego y con el personaje de verdad, sin tocar las habilidades:
+
+- `previa_chaman.gd` tiene los efectos y lo que les pasa a los bichos; `peli.gd` lo llama con la orden `previa`. No está enganchado a nada del juego.
+- `../chaman_animales.py` hace los animales de luz: `arte3d/vivos/espiritus/{zorro,yak,ballena,aguila}.glb`.
+- `escenas_previa.py` escribe los guiones (`p_*.json`), una idea por escena y siempre desde el mismo lado: él a la izquierda, los bichos a la derecha y pasto libre abajo para los botones. `"botones"` dice en qué segundo toca cuál.
+- `iconos_previa.py` dibuja los botones y el tótem que se enciende. `monta_previa.py salida.mp4` une todo: el botón con la mano que lo toca, la suma (agua + rayo = Corriente), el contador de mezclas y una última pantalla con las seis. Con `--foto=p_uno:1.2,p_dos:4 salida.jpg` muestra cuadros sueltos con los textos, antes de unir.
+- Un cartel a la vez: el título se va cuando aparece la suma, y el nombre del botón va arriba, que la mano viene de abajo.

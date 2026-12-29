@@ -434,6 +434,7 @@ func _haz(c: Array) -> void:
 			var id := pre + str(c[2])
 			j.lanzador.ejecutar(j, id, Red.progreso.habilidad(id)["mecanica"], false)
 		"gesto": j.vivo.habilidad(pre + str(c[2]))   # solo el movimiento, sin las luces de la habilidad
+		"previa": load("res://herramientas/mastin_tibetano_pelicula/previa_chaman.gd").haz(self, c)      # algo que todavía no está en el juego: cómo sería
 		"carga":                                            # empieza a cargar una habilidad de las que se cargan: [cuál, cuántos segundos]
 			var ic := pre + str(c[2])
 			j.lanzador.mostrar_carga(j, ic, Red.progreso.habilidad(ic)["mecanica"], float(c[3]))
