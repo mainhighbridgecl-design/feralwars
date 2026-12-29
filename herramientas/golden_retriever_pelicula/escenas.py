@@ -26,7 +26,7 @@ TOTEM = [('toque_sanador', 1.6, lado(-78, -62, 5.4, 7, 42, 1.1, .8), LEJOS, [], 
          ('circulo_ancestral', 2.3, ([-58, 22, 8.0, .9, 46], [-42, 25, 7.6, .8, 46]), LEJOS, [], [('Bruno', 2.6, 80, 0), ('Tomi', 2.6, -90, 0)]),
          ('gran_espiritu', 3.2, ([-52, 2, 6.8, 1.9, 50], [-38, 3, 8.2, 2.3, 52]), LEJOS, [], [('Bruno', 3.0, 84, -60), ('Tomi', 3.0, -84, 60)])]
 RIO = [('espiritu_del_rio', 1.8, lado(-76, -64, 6.9, 9, 48, 1.1, 2.2), UNO(4.6), [], NADIE),
-       ('lluvia_sanadora', 2.6, lado(-66, -50, 7.8, 6, 50, 1.75, 1.8), LEJOS, [], [('Bruno', 3.6, 24, 180), ('Tomi', 4.4, -24, 200)]),
+       ('lluvia_sanadora', 2.6, lado(-148, -134, 7.0, 0, 50, 2.25, 1.8), LEJOS, [], [('Bruno', 3.1, 14, 180), ('Tomi', 4.8, 22, 160)]),
        ('ola', 1.9, lado(-60, -46, 6.8, 13, 48, .95, 1.5), TRES(3.0), [], NADIE),
        ('torrente', 1.9, lado(-66, -52, 7.4, 9, 50, 1.1, 2.4), [('a', 4.0, 0), ('b', 5.6, 2), ('c', 7.0, -2)], [], NADIE),
        ('tormenta_del_espiritu', 2.6, lado(-64, -48, 9.2, 14, 52, 1.7, 2.2), TRES(4.4), [], NADIE)]
@@ -64,9 +64,9 @@ P = dict(PRADO, mira=SOL, semilla=2, espera=2.0)
 def lo_demas():
     g('g_titulo', dura=4.6, cosas=[[0, 'proxima', 60], [0, 'cineR', 6, 1, 2.0, 1.66, 34, 0], [.8, 'cineR', 14, 4, 4.4, 1.10, 40, 2.4], [2.0, 'emo', 'Saludo']], **P)
     g('g_corre', dura=5.4, cosas=[[0, 'lleva', 4, 5], [0, 'cine', SOL + 14, 7, 5.6, 1.05, 42, 0], [0, 've', 206], [.05, 'cine', SOL - 10, 7, 5.6, 1.20, 42, 2.2], [1.15, 'salta'], [2.35, 've', SOL - 6], [2.5, 'cine', SOL - 6, 10, 4.9, 1.05, 42, 2.0], [4.15, 've']], **{**PRADO, 'mira': 206, 'espera': 1.0, 'semilla': 2})
-    g('g_pelea', dura=7.4, nivel=16, hud=True, incl=-13, dist=5.4, cam=-58, barra=['ola', 'raices_atrapantes', 'espiritu_del_rio', 'totem_de_vida'], semilla=3, espera=5.0, esconde=['PanelChat', 'Bendiciones', 'Caja', 'Aventura', 'Nombre', 'Clase'], mira=292,
-      cosas=[[0, 'juego'], [0, 'bicho', 'r1', 'cabra_montes', -4.6, 1.4, {'vida': 1.6}], [0, 'bicho', 'e', 'erizo', -5.4, -1.2, {'vida': 2.5}], [0, 'bicho', 'r2', 'raton_ladron', -6.4, 2.4, {'vida': 2.2}],
-      [0, 'clavados', 1.9], [.10, 'pegando', True], [2.0, 'pegando', False], [2.0, 'encara'], [2.03, 'hab', 'raices_atrapantes'], [1.0, 'giracam', 30, 5.0], [3.7, 'pegando', True], [4.5, 'pegando', False], [4.5, 'encara'], [4.53, 'hab', 'ola'], [5.7, 'pegando', True]], **PRADO)
+    g('g_pelea', dura=6.4, nivel=16, hud=True, incl=-19, dist=5.3, cam=-34, barra=['ola', 'raices_atrapantes', 'espiritu_del_rio', 'totem_de_vida'], semilla=3, espera=5.0, esconde=['PanelChat', 'Bendiciones', 'Caja', 'Aventura', 'Nombre', 'Clase'], mira=292,
+      cosas=[[0, 'juego'], [0, 'bicho', 'r1', 'cabra_montes', -4.4, 2.6, {'vida': 1.8}], [0, 'bicho', 'e', 'erizo', -5.0, -.6, {'vida': 2.5}], [0, 'bicho', 'r2', 'raton_ladron', -6.2, 1.2, {'vida': 2.2}],
+      [0, 'clavados', 1.9], [.10, 'pegando', True], [2.0, 'pegando', False], [2.0, 'encara'], [2.03, 'hab', 'raices_atrapantes'], [1.0, 'giracam', -14, 5.0], [3.7, 'pegando', True], [4.5, 'pegando', False], [4.5, 'encara'], [4.53, 'hab', 'ola'], [5.7, 'pegando', True]], **PRADO)
     escena('g_emo1', [('Risa', 2.45, [-10, 5, 3.9, 1.05, 38], [-4, 4, 3.4, 1.10, 38]), ('Enojo', 2.75, [12, 5, 3.9, 1.05, 38], [4, 4, 3.4, 1.10, 38]), ('Tristeza', 3.5, [-10, 5, 3.8, 1.0, 38], [-4, 4, 3.3, 1.0, 38]), ('Orgullo', 3.0, [16, 4, 5.0, 1.35, 42], [4, 3, 4.6, 1.40, 42])])
     escena('g_baile', [('Baile', 3.9, [-10, 7, 5.0, 1.05, 38], [6, 6, 4.5, 1.08, 38])])
     escena('g_ocio1', [('Se_sacude', 3.0, [-16, 6, 4.4, 1.00, 38], [-6, 5, 4.0, 1.02, 38]), ('Perdidas', 5.7, [6, 5, 3.9, 1.05, 38], [-6, 5, 3.4, 1.12, 38])])

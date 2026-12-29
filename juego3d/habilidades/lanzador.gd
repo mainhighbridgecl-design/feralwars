@@ -1397,7 +1397,8 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		var calidad := int(jugador.get("_calidad_visual")) if is_instance_valid(jugador) and jugador.get("_calidad_visual")!=null else 2
 		var alto := float(datos.get("alto",2.0)) if datos is Dictionary else 2.0
 		var centro := o.global_position + Vector3.UP*clampf(alto*0.55,0.38,2.1)
-		preload("res://juego3d/astra/impacto.gd").emitir(_escena(),centro,critico,calidad,elem)
+		if not preload("res://juego3d/habilidades/recetas_golden_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador):
+			preload("res://juego3d/astra/impacto.gd").emitir(_escena(),centro,critico,calidad,elem)
 	return maxi(1, int(round(d)))
 
 

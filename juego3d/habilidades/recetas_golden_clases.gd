@@ -59,7 +59,7 @@ static func pone_estado(tipo: String, o, quien, segundos: float) -> bool:
 			return true
 		"marcado":
 			var m := RG.pieza("Mira", Kit.mat(Color(1.0, 0.20, 0.12)))
-			var a := Kit.animado(o, p, segundos)
+			var a := RG.anima(o, p, segundos)
 			a.add_child(m)
 			m.top_level = true
 			a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
@@ -71,6 +71,24 @@ static func pone_estado(tipo: String, o, quien, segundos: float) -> bool:
 				m.basis = m.basis.orthonormalized() * Basis(Vector3.BACK, t * 0.8) * Basis.from_scale(Vector3.ONE * 0.72 * maxf(0.001, smoothstep(0.45, 0.65, t) * (1.0 + 0.10 * sin(t * 7.0)) * (1.0 - smoothstep(segundos - 0.25, segundos, t))))
 			return true
 	return false
+
+
+## Lo que salta del que recibe su golpe de agua o de naturaleza (lanzador.gd): gotas u hojas, en vez de cubitos. false: no es él, o es otro elemento.
+static func impacto(e: Node, p: Vector3, critico: bool, calidad: int, elemento: String, quien) -> bool:
+	if not es_el(quien) or not elemento in ["agua", "hielo", "naturaleza", "tierra"]:
+		return false
+	if calidad >= 3 or (calidad == 2 and not critico) or not is_instance_valid(e) or not e.is_inside_tree() or e.get_tree().get_node_count_in_group("chispas_astra") >= (4 if calidad == 0 else 2):
+		return true
+	var agua := elemento in ["agua", "hielo"]
+	var n := 12 if critico else 7
+	if agua:
+		RG.gotas(e, p, n, 3.4, 0.15)
+	else:
+		RG.hojarasca(e, p, n, 0.55, 1.0, 0.9)
+	var c := Color(0.62, 0.90, 1.0) if agua else Color(0.75, 0.95, 0.40)
+	Luz.destello(e, p, 1.5 if critico else 0.9, 0.16, c)
+	Luz.aro(e, p, Vector3.UP, 0.15, 1.5 if critico else 1.0, 0.28, Color(c, 0.85)).add_to_group("chispas_astra")
+	return true
 
 
 ## Mientras carga (lanzador.gd): el aro del suelo que gira y las luces que suben hasta el arma, en vez de cubitos.
@@ -111,7 +129,7 @@ static func _alto(o: Node3D) -> float:
 
 ## Un trazo de luz que sale disparado y se apaga: la cola corre detrás de la punta.
 static func _trazo(e: Node, de: Vector3, a: Vector3, ancho: float, dur: float, color: Color, nucleo := Color(1, 1, 1), llega := 0.35) -> void:
-	var n := Kit.animado(e, de, dur)
+	var n := RG.anima(e, de, dur)
 	var h := Luz.Haz.new(color, nucleo)
 	n.add_child(h)
 	n.paso = func(_n: Node3D, f: float, _dt: float) -> void:
@@ -125,7 +143,7 @@ static func _olas(ctx: Dictionary, angs: Array, largo: float, dur: float, alto: 
 	var o: Vector3 = q.global_position
 	for ang: float in angs:
 		var x := (ctx["dir"] as Vector3).rotated(Vector3.UP, ang)
-		var a := Kit.animado(e, o + x * 0.8, dur)
+		var a := RG.anima(e, o + x * 0.8, dur)
 		var w := RG.pieza("Ola")
 		a.add_child(w)
 		w.rotation.y = atan2(x.x, x.z)
@@ -157,7 +175,7 @@ static func _chapuzon(ctx: Dictionary, p: Vector3, r: float, hacia := Vector3.ZE
 static func _lanza(ctx: Dictionary, de: Vector3, a: Vector3, dur: float, tam: float, mat: Material = null, a_la_mano := false) -> void:
 	var q: Node3D = ctx["quien"]
 	var e: Node = ctx["escena"]
-	var n := Kit.animado(e, de, dur)
+	var n := RG.anima(e, de, dur)
 	var l := RG.pieza("LanzaL", mat)
 	n.add_child(l)
 	var h := Luz.Haz.new(MAR, ESPUMA)
@@ -335,7 +353,7 @@ func fortin(ctx: Dictionary) -> void:
 	var fr: Vector3 = Leon._frente(q)
 	var p := _suelo(ctx, o - fr * 0.55 - fr.cross(Vector3.UP) * 0.95)                          # atrás y a su izquierda: a él no lo atraviesa y no le tapa la cara
 	_tras(ctx, 0.10, func() -> void:
-		var a := Kit.animado(e, p, dur)
+		var a := RG.anima(e, p, dur)
 		var w := RG.pieza("Quitasol")
 		a.add_child(w)
 		a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
@@ -367,7 +385,7 @@ func bandera_del_bando(ctx: Dictionary) -> void:
 	var dur := float(mec.get("duracion", 10))
 	var p := _suelo(ctx, ctx["punto"])
 	var x: Vector3 = (ctx["dir"] as Vector3).cross(Vector3.UP).normalized()
-	var a := Kit.animado(e, p, dur)
+	var a := RG.anima(e, p, dur)
 	var palo := Node3D.new()
 	a.add_child(palo)
 	palo.basis = Basis(x, Vector3.UP, x.cross(Vector3.UP))
@@ -439,7 +457,7 @@ func persecucion(ctx: Dictionary) -> void:
 	var dur := 0.46
 	var o: Vector3 = q.global_position
 	for s: float in [-1.0, 1.0]:
-		var a := Kit.animado(e, o, dur)
+		var a := RG.anima(e, o, dur)
 		var w := RG.pieza("Ola")
 		a.add_child(w)
 		w.rotation.y = atan2(d.x, d.z) - s * 0.9
@@ -464,7 +482,7 @@ static func _flotador(ctx: Dictionary, o: Node3D, de: Vector3, vuela: float, dur
 	var e: Node = ctx["escena"]
 	var h := _alto(o)
 	var r := clampf(h * 0.36, 0.42, 1.5) / 0.40                              # justo alrededor de su cuerpo
-	var a := Kit.animado(e, de, vuela + dur)
+	var a := RG.anima(e, de, vuela + dur)
 	var w := RG.pieza("Flotador")
 	a.add_child(w)
 	var ulti := [o.global_position]
@@ -584,7 +602,7 @@ static func _tiro(e: Node, de: Vector3, a: Vector3, rapidez: float, k := 1.0, co
 	d /= largo
 	var t1 := largo / rapidez
 	var dur := t1 + 0.10
-	var n := Kit.animado(e, de, dur)
+	var n := RG.anima(e, de, dur)
 	var b := RG.pieza("Bala")
 	n.add_child(b)
 	var h := Luz.Haz.new(color, Color(1, 1, 1))
@@ -843,7 +861,7 @@ func marcar_presa(ctx: Dictionary) -> void:
 	if o == null or not is_instance_valid(o):
 		return
 	var rojo := Color(1.0, 0.16, 0.10)
-	var n := Kit.animado(e, q.global_position, 1.1)
+	var n := RG.anima(e, q.global_position, 1.1)
 	var h := Luz.Haz.new(rojo, Color(1.0, 0.65, 0.55))
 	n.add_child(h)
 	var m := RG.pieza("Mira", Kit.mat(Color(1.0, 0.20, 0.12)))
@@ -1001,7 +1019,7 @@ static func _conjuro(e: Node, de: Vector3, a: Vector3, t: float, elemento: Strin
 				var u := s / t
 				var g := g0 + s * 13.0
 				return Transform3D(Basis(y, g * 1.3) * Basis(x, g) * Basis.from_scale(Vector3.ONE * (1.7 if k == 0 else 0.34)), (va.call(u) as Vector3) - de + (x * cos(g) + arr * sin(g)) * 0.17 * sin(PI * minf(1.0, u * 1.4))))
-	var n := Kit.animado(e, de, t)
+	var n := RG.anima(e, de, t)
 	n.paso = func(m: Node3D, f: float, _dt: float) -> void: m.global_position = va.call(f)
 	Luz.soltar(n, de, {"tex": "humo" if agua else "destello", "tapa": 0.8 if agua else 0.2, "n": 18, "vida": 0.35, "dura": maxf(0.05, t - 0.05), "color": RG.ESPUMA if agua else RG.SAVIA, "tam": [0.12, 0.28] if agua else [0.07, 0.17], "r": 0.10, "vel": [0.1, 0.5]})
 	if not brillo.is_empty():

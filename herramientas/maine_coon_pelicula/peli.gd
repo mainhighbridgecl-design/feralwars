@@ -275,7 +275,7 @@ func _mandar() -> void:
 			var l := Vector2(f.x, f.z).length()
 			if caza:
 				v = Vector2.ZERO if l < 1.45 + float(o.get("radio") if o.get("radio") != null else 0.3) * 0.6 else Vector2(f.x, f.z).normalized()
-			if l < 2.4: j.atacar()
+			if l < maxf(2.4, j.alcance_ataque()): j.atacar()        # el que pega de lejos no espera a tenerlo al lado
 	# del mundo a lo que entiende el joystick (relativo a la cámara del juego)
 	var der := cam.global_basis.x
 	var aba := cam.global_basis.z

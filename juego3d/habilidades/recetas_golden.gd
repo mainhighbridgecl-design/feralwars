@@ -68,9 +68,18 @@ static func luz_de(tinte: Color, borde: Color) -> ShaderMaterial:
 	return m
 
 
+## Kit.animado, pero escondido hasta que le toca su primer paso: si no, en el cuadro en que nace se ve la pieza entera y quieta en el suelo.
+static func anima(padre: Node, pos: Vector3, dur: float) -> Kit.Animado:
+	var a := Kit.animado(padre, pos, dur)
+	if a.is_inside_tree():
+		a.visible = false
+		a.get_tree().process_frame.connect(a.show, CONNECT_ONE_SHOT)
+	return a
+
+
 ## Muchas piezas iguales que se mueven solas: donde(i, segundos) -> Transform3D. Se borra a los `dur`.
 static func muchas(padre: Node, pos: Vector3, nombre: String, n: int, dur: float, donde: Callable, mat: Material = null) -> Kit.Animado:
-	var a := Kit.animado(padre, pos, dur)
+	var a := anima(padre, pos, dur)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = malla(nombre)
@@ -204,7 +213,7 @@ func totem_de_vida(ctx: Dictionary) -> void:
 	var r := float(ctx["mec"].get("radio", 4))
 	var mira: Vector3 = -(ctx["dir"] as Vector3)
 	_tras(ctx, 0.18, func() -> void:
-		var a := Kit.animado(e, p, dur)
+		var a := anima(e, p, dur)
 		var to := pieza("Totem")
 		a.add_child(to)
 		to.rotation.y = atan2(mira.x, mira.z)
@@ -259,7 +268,7 @@ func toque_sanador(ctx: Dictionary) -> void:
 			return
 		var de := _palma(q) + Leon._frente(q) * 0.15
 		var va := 0.12 if o == q else clampf(de.distance_to(Leon._pecho_de(o)) / 11.0, 0.14, 0.55)
-		var a := Kit.animado(e, de, va)
+		var a := anima(e, de, va)
 		var pata := pieza("Patita")
 		a.add_child(pata)
 		a.paso = func(n: Node3D, f: float, _dt: float) -> void:
@@ -276,7 +285,7 @@ func toque_sanador(ctx: Dictionary) -> void:
 ## La huella se apoya, late y se deshace en hojas.
 static func _posa(e: Node, o: Node3D) -> void:
 	var p: Vector3 = Leon._pecho_de(o)
-	var a := Kit.animado(o, p, 0.95)
+	var a := anima(o, p, 0.95)
 	var pata := pieza("Patita")
 	a.add_child(pata)
 	var al: float = p.y - o.global_position.y
@@ -314,7 +323,7 @@ func semilla_de_vida(ctx: Dictionary) -> void:
 		var de := _palma(q) + Vector3.UP * 0.12
 		var arriba := func() -> Vector3: return o.global_position + Vector3.UP * _coronilla(o)
 		var va := clampf(de.distance_to(arriba.call()) / 9.0, 0.34, 0.62)
-		var a := Kit.animado(e, de, va)
+		var a := anima(e, de, va)
 		var s := pieza("Semilla")
 		a.add_child(s)
 		a.paso = func(n: Node3D, f: float, _dt: float) -> void:
@@ -338,7 +347,7 @@ static func _coronilla(o: Node3D) -> float:
 static func _florece(e: Node, o: Node3D) -> void:
 	var al := _coronilla(o)
 	var dur := 2.3
-	var a := Kit.animado(o, o.global_position, dur)
+	var a := anima(o, o.global_position, dur)
 	var pl := pieza("Planta")
 	a.add_child(pl)
 	a.paso = func(n: Node3D, f: float, _dt: float) -> void:
@@ -370,7 +379,7 @@ func circulo_ancestral(ctx: Dictionary) -> void:
 	var r := float(ctx["mec"].get("radio", 4))
 	var f0 := Leon._frente(q)
 	var g0 := atan2(f0.x, f0.z)
-	var a := Kit.animado(e, p, dur)
+	var a := anima(e, p, dur)
 	var L := []
 	for i in 8:
 		var g := g0 + PI + TAU * i / 8.0
@@ -418,7 +427,7 @@ func gran_espiritu(ctx: Dictionary) -> void:
 		var m := luz_de(Color(0.55, 1.0, 0.50), Color(0.92, 1.0, 0.66))
 		var dur := 2.5
 		var c: Vector3 = q.global_position + (Vector3.UP * 2.75 - fr * 0.55) * k0
-		var a := Kit.animado(e, c, dur)
+		var a := anima(e, c, dur)
 		var gi := Node3D.new()
 		a.add_child(gi)
 		var es := pieza("Espiritu", m)
@@ -473,7 +482,7 @@ func espiritu_del_rio(ctx: Dictionary) -> void:
 
 ## El pez, de `de` a `a`: colea, sube y baja como si nadara, y deja agua.
 static func _pez(e: Node, de: Vector3, a_: Vector3, dur: float, tam: float, salto: float) -> void:
-	var a := Kit.animado(e, de, dur)
+	var a := anima(e, de, dur)
 	var pez := pieza("Pez")
 	var cola := pieza("PezCola")
 	pez.add_child(cola)
@@ -502,7 +511,7 @@ func lluvia_sanadora(ctx: Dictionary) -> void:
 	var r := float(ctx["mec"].get("radio", 3))
 	var alto := 4.3
 	var fr := Leon._frente(q)
-	var a := Kit.animado(e, p, dur + 0.5)
+	var a := anima(e, p, dur + 0.5)
 	var nu := pieza("Nube")
 	a.add_child(nu)
 	nu.rotation.y = atan2(-fr.x, -fr.z) + 0.35                        # mira al que la llamó
@@ -540,7 +549,7 @@ func lluvia_sanadora(ctx: Dictionary) -> void:
 
 ## Un arcoíris chico que sale mientras todavía llueve.
 static func _arcoiris(e: Node, p: Vector3, fr: Vector3, r: float) -> void:
-	var a := Kit.animado(e, p - fr * -0.4, 2.0)
+	var a := anima(e, p - fr * -0.4, 2.0)
 	var mats := []
 	var CO := [Color(1.0, 0.36, 0.34), Color(1.0, 0.66, 0.28), Color(1.0, 0.92, 0.38), Color(0.46, 0.92, 0.46), Color(0.40, 0.72, 1.0)]
 	for k in 5:
@@ -576,7 +585,7 @@ func ola(ctx: Dictionary) -> void:
 	for k in 5:
 		var ang := (k - 2) * 0.33
 		var x := d.rotated(Vector3.UP, ang)
-		var a := Kit.animado(e, o + x * 0.8, dur)
+		var a := anima(e, o + x * 0.8, dur)
 		var w := pieza("Ola")
 		a.add_child(w)
 		w.rotation.y = atan2(x.x, x.z)
@@ -607,7 +616,7 @@ func torrente(ctx: Dictionary) -> void:
 	var de := _baston(q)
 	var alto := 0.85
 	var hasta: Vector3 = q.global_position + d * largo + Vector3.UP * alto
-	var a := Kit.animado(e, de, dur)
+	var a := anima(e, de, dur)
 	var haz := Luz.Haz.new(Color(0.22, 0.60, 1.0), Color(0.80, 0.96, 1.0))
 	a.add_child(haz)
 	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
@@ -644,7 +653,7 @@ func tormenta_del_espiritu(ctx: Dictionary) -> void:
 	var p: Vector3 = ctx["punto"]
 	var ti := maxf(0.35, float(ctx["t_impacto"]))
 	var r := float(ctx["mec"].get("radio", 3))
-	var a := Kit.animado(e, p, ti + 0.42)
+	var a := anima(e, p, ti + 0.42)
 	var L := []
 	for i in 9:
 		var w := pieza("Ola")
@@ -786,7 +795,7 @@ func furia_del_roble(ctx: Dictionary) -> void:
 	var r := float(ctx["mec"].get("radio", 3))
 	var c := _en_suelo(ctx, q.global_position + d * 1.75)
 	var dur := ti + 1.05
-	var a := Kit.animado(e, c, dur)
+	var a := anima(e, c, dur)
 	var pa := pieza("Pata")
 	a.add_child(pa)
 	pa.rotation.y = atan2(d.x, d.z)
@@ -828,7 +837,7 @@ func bosque_vivo(ctx: Dictionary) -> void:
 		var g := atan2(fr.x, fr.z) + PI * 0.25 + TAU * i / 4.0
 		var d := Vector3(sin(g), 0, cos(g))
 		var s := _en_suelo(ctx, p + d * r * 0.62)
-		var a := Kit.animado(e, s, dur)
+		var a := anima(e, s, dur)
 		var ar := pieza("Arbol")
 		a.add_child(ar)
 		ar.rotation.y = atan2(-d.x, -d.z)

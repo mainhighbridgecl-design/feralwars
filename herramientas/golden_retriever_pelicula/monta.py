@@ -22,7 +22,7 @@ def seguidas(n, L, sec):
 S = 'LO QUE SIENTE'; O = 'CUANDO NADIE LO APURA'; ROPA = lambda c: [(.08, 1.06, 'Normal', '', c), (1.14, 2.16, 'Superior', '', c), (2.24, 3.26, 'Épico', '', c), (3.34, 4.3, 'Legendario', '', c)]
 if cual == 'ataques':
     T = {'g_titulo': [(.4, 4.4, 'GOLDEN RETRIEVER', 'el que trae todo de vuelta', '', 'centro', 78)], 'g_totem': rama('g_totem', 'golden_retriever', 0), 'g_rio': rama('g_rio', 'golden_retriever', 1), 'g_bosque': rama('g_bosque', 'golden_retriever', 2),
-         'g_guardian': rama('g_guardian', 'pastor_aleman'), 'g_rastreador': rama('g_rastreador', 'beagle'), 'g_pelea': [(.2, 7.1, 'Jugando', 'con la cámara del juego', '', 'izq', 44)]}
+         'g_guardian': rama('g_guardian', 'pastor_aleman'), 'g_rastreador': rama('g_rastreador', 'beagle'), 'g_pelea': [(.2, 6.2, 'Jugando', 'con la cámara del juego', '', 'izq', 44)]}
     ORDEN = ['g_titulo', 'g_totem', 'g_rio', 'g_bosque', 'g_guardian', 'g_rastreador', 'g_pelea']; MUSICA = [('titulo.ogg', 'g_titulo', 0), ('jefe.ogg', 'g_totem', 0)]
 else:
     T = {'g_corre': [(.2, 5.1, 'Corre, salta y frena', 'las orejas llegan después que él', '')],
