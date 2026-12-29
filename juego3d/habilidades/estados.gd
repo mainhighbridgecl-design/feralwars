@@ -185,7 +185,8 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 	if tipo == "aterrorizado" and valor <= 0.0:
 		d["valor"] = 2.0
 	activos[tipo] = d
-	_crear_visual(tipo)
+	if quien == null or not load("res://juego3d/habilidades/recetas_golden_clases.gd").pone_estado(tipo, objetivo, quien, s):      # los que pone el Golden Retriever con esqueleto se ven a su manera
+		_crear_visual(tipo)
 	_sincronizar_objetivo()
 
 

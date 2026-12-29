@@ -1,6 +1,6 @@
 # Las otras razas
 
-Menos el Maine Coon, el Esfinge y el Mau egipcio (él y ella) y el Mastín tibetano macho, todas se ven de vóxeles en el juego al 28-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
+Menos el Maine Coon, el Esfinge y el Mau egipcio (él y ella), el Mastín tibetano macho y el Golden Retriever macho, todas se ven de vóxeles en el juego al 28-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
 
 | Raza | Id en el juego | Clase | Arma | Estado |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Menos el Maine Coon, el Esfinge y el Mau egipcio (él y ella) y el Mastín tibet
 | Siamés | `gato_siames` | Monje | puños | pendiente |
 | Gato rubio | `gato_gato_rubio` | Samurái | katana | pendiente |
 | Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [él, hecho y prendido](mastin-tibetano.md); de [Berserker y de Chamán](mastin-tibetano-clases.md), hecho y apagado; ella, pendiente |
-| Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | pendiente |
+| Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | [él, hecho y prendido, con sus tres clases](golden-retriever.md); ella, pendiente |
 | Labrador | `perro_labrador` | Brujo | báculo | pendiente |
 | Beagle | `perro_beagle` | Rastreador | ballesta, y según la rama pistolas o rifle | pendiente |
 | Rottweiler | `perro_rottweiler` | Berserker | dos hachas | pendiente |

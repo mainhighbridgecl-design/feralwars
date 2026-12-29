@@ -790,10 +790,15 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 		Recetas.RecetasChaman.cargar(quien, segundos)
 		Son.ef("hab_cargar", quien.global_position + Vector3(0, 1, 0), -8.0)
 		return []
+	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
+		quien.vivo.cantar(id, segundos, c)
 	var efectos := []
-	efectos.append(Kit.aura(quien, [c, claro, Color(1, 1, 1, 0.9)], segundos, 0.75, 2.3, 0.035, 0.11))
-	var pie := quien.global_position + Vector3(0, 0.06, 0)
-	efectos.append(Kit.marca_suelo(_escena(), pie, 1.1, Color(c.r, c.g, c.b, 0.55), segundos, "circulo", true, 2.0))
+	if Recetas.RecetasGoldenClases.es_el(quien):
+		efectos = Recetas.RecetasGoldenClases.carga(_escena(), quien, segundos, c)
+	else:
+		efectos.append(Kit.aura(quien, [c, claro, Color(1, 1, 1, 0.9)], segundos, 0.75, 2.3, 0.035, 0.11))
+		var pie := quien.global_position + Vector3(0, 0.06, 0)
+		efectos.append(Kit.marca_suelo(_escena(), pie, 1.1, Color(c.r, c.g, c.b, 0.55), segundos, "circulo", true, 2.0))
 	Son.ef("hab_cargar", quien.global_position + Vector3(0, 1, 0), -6.0)
 	return efectos
 
@@ -803,6 +808,8 @@ func quitar_carga(quien: Node3D, efectos: Array, cortada := true) -> void:
 	for e in efectos:
 		if is_instance_valid(e) and e is Node:
 			(e as Node).queue_free()
+	if cortada and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo):
+		quien.vivo.dejar_de_cantar()
 	if cortada and is_instance_valid(quien) and quien.get("_hab") != null:
 		quien.set("_hab", [-100.0, 0.2, 1, 0.3])
 		if quien.get("vivo") != null and is_instance_valid(quien.vivo):
@@ -1433,7 +1440,8 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		var calidad := int(jugador.get("_calidad_visual")) if is_instance_valid(jugador) and jugador.get("_calidad_visual")!=null else 2
 		var alto := float(datos.get("alto",2.0)) if datos is Dictionary else 2.0
 		var centro := o.global_position + Vector3.UP*clampf(alto*0.55,0.38,2.1)
-		preload("res://juego3d/astra/impacto.gd").emitir(_escena(),centro,critico,calidad,elem)
+		if not preload("res://juego3d/habilidades/recetas_golden_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador):
+			preload("res://juego3d/astra/impacto.gd").emitir(_escena(),centro,critico,calidad,elem)
 	return maxi(1, int(round(d)))
 
 

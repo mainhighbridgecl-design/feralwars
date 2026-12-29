@@ -145,7 +145,9 @@ func poner_modo_arma(m: String) -> void:
 	if not Razas.MODOS_ARMA.has(oficio) or m == modo_arma or not (m == "" or m in Razas.MODOS_ARMA[oficio]):
 		return
 	modo_arma = m
-	if _por_piezas:
+	if vivo != null:
+		vivo.poner_modo(m)
+	elif _por_piezas:
 		var cuadro := cuadro_activo
 		poner_equipo(rarezas_equipo)
 		for i in _modelos.size():
@@ -920,7 +922,7 @@ func _golpe_mano() -> void:
 		var desde := global_position + Vector3(0, 1.0, 0) + frente_modelo() * 0.5 + lado
 		var crit := _critico
 		Ataque.disparar(get_tree().current_scene, raza_ataque(), str(rarezas_equipo.get("arma", "normal")), desde,
-				obj.global_position + Vector3(0, 0.9, 0), func() -> void: _golpear(obj, danio, true, crit))
+				obj.global_position + Vector3(0, 0.9, 0), func() -> void: _golpear(obj, danio, true, crit), "", self)
 		return
 	if Ataque.es_zarpazo(raza_ataque()):
 		Ataque.efecto_zarpazo(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0), frente_modelo())

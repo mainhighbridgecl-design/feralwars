@@ -77,16 +77,14 @@ func _ready() -> void:
 	Vivo.apagadas = []                                     # en la película sale el que pida el guion, aunque en el juego siga apagado
 	var raza := str(g.get("raza", "gato_maine_coon"))
 	var bando := "perros" if raza.begins_with("perro") else "gatos"
-	pre = raza.substr(raza.find("_") + 1) + "__"
 	var su_clase := str(g.get("clase", ""))               # su clase (clases.json), si no es la de siempre de su raza; se ve aunque en el juego esté apagada
-	if su_clase != "": pre = Clases.casa(Clases.corta(raza), su_clase) + "__"
 	Vivo.clases_apagadas = []
 	if g.has("porte"): Vivo.portes["gato_maine_coon"] = float(g.porte)
 	Vivo.hembras = g.get("hembras", g.get("sexo", "macho") == "hembra")   # la Maine Coon hembra, solo si el guion la pide
 	Red.nombre = "Rober"
-	var pr := Progresion.nueva(g.get("raza", "gato_maine_coon"))
+	var pr := Progresion.nueva(raza, {"clase": su_clase} if su_clase != "" else {})
+	pre = pr.casa() + "__"
 	pr.nivel = int(g.get("nivel", 40))
-	pr.clase_id = su_clase
 	pr.puntos_habilidad = 60
 	var k := 0
 	for h in g.get("barra", []):
@@ -279,7 +277,7 @@ func _mandar() -> void:
 			var l := Vector2(f.x, f.z).length()
 			if caza:
 				v = Vector2.ZERO if l < 1.45 + float(o.get("radio") if o.get("radio") != null else 0.3) * 0.6 else Vector2(f.x, f.z).normalized()
-			if l < 2.4: j.atacar()
+			if l < maxf(2.4, j.alcance_ataque()): j.atacar()        # el que pega de lejos no espera a tenerlo al lado
 	# del mundo a lo que entiende el joystick (relativo a la cámara del juego)
 	var der := cam.global_basis.x
 	var aba := cam.global_basis.z
@@ -298,7 +296,7 @@ func _amigos(d: float) -> void:
 		var an: float = r.get_meta("a")
 		if v.length() > 0.1: an = atan2(v.x, v.y)
 		r.set_meta("a", an)
-		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "ko": bool(r.get_meta("ko", false)), "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq")}
+		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "ko": bool(r.get_meta("ko", false)), "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq"), "clase": r.get_meta("clase", "")}
 		e.merge(r.cara)
 		r.actualizar(e)
 
@@ -481,19 +479,20 @@ func _haz(c: Array) -> void:
 		"nivel": Red.progreso.sumar_exp(Red.progreso.exp_para_subir())
 		"bicho": _bicho(c)
 		"mata": if is_instance_valid(bichos.get(str(c[2]))): bichos[str(c[2])].recibir_golpe(999999)
-		"amigo":                                           # nombre raza sexo ropa dx dz mira [viejo] [tonos]
+		"amigo":                                           # nombre raza sexo ropa dx dz mira [viejo] [tonos] [clase]
 			var antes := Vivo.activo
 			if c.size() > 9 and c[9]: Vivo.activo = false
 			var r := Remoto.new()
 			w.add_child(r)
 			var p := origen + Vector3(float(c[6]), 0, float(c[7]))
 			p.y = w.mundo.centro_celda(Vector2i(floori(p.x), floori(p.z))).y
-			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "perros" if str(c[3]).begins_with("perro") else "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0, "tonos": c[10] if c.size() > 10 else []}, "perros" if str(g.get("raza", "")).begins_with("perro") else "gatos", w.hud.get_node("Raiz"))
+			r.iniciar({"id": str(c[2]), "nombre": str(c[2]), "raza": str(c[3]), "sexo": str(c[4]), "bando": "perros" if str(c[3]).begins_with("perro") else "gatos", "nivel": 30, "x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "vida": 100, "vm": 100, "eq": ropa(str(c[5])), "g": 0, "tonos": c[10] if c.size() > 10 else [], "clase": str(c[11]) if c.size() > 11 else ""}, "perros" if str(g.get("raza", "")).begins_with("perro") else "gatos", w.hud.get_node("Raiz"))
 			r.set_meta("p", p)
 			r.set_meta("a", deg_to_rad(float(c[8])))
 			r.set_meta("eq", ropa(str(c[5])))
 			amigos[str(c[2])] = r
-			var e := {"x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "m": false, "vida": 100, "vm": 100, "g": 0, "gd": 0.8, "eq": ropa(str(c[5]))}
+			var e := {"x": p.x, "y": p.y, "z": p.z, "a": deg_to_rad(float(c[8])), "m": false, "vida": 100, "vm": 100, "g": 0, "gd": 0.8, "eq": ropa(str(c[5])), "clase": str(c[11]) if c.size() > 11 else ""}
+			r.set_meta("clase", e["clase"])
 			e.merge(r.cara)
 			r.actualizar(e)
 			Vivo.activo = antes

@@ -214,7 +214,10 @@ func _poner_modo_arma(m: String) -> void:
 	if not Razas.MODOS_ARMA.has(oficio) or not (m == "" or m in Razas.MODOS_ARMA[oficio]) or m == modo_arma:
 		return
 	modo_arma = m
-	_equipo_txt = ""                              # que _poner_equipo lo arme de nuevo con la forma nueva
+	if vivo != null and is_instance_valid(vivo):
+		vivo.poner_modo(m)
+	else:
+		_equipo_txt = ""                          # que _poner_equipo lo arme de nuevo con la forma nueva
 	if _tiene_arma:
 		Son.ef("cambio_arma", global_position + Vector3(0, 1, 0), -4.0)
 

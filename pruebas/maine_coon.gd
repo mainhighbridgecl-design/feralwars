@@ -31,6 +31,8 @@ var habs: Array = HAB
 var bando := "gatos"
 var amigo_ := "gato_siames"
 var se_llama := "Maine Coon"
+var clase_ := ""                     # una de sus otras clases (pruebas/golden_retriever.gd), y con qué forma del arma parte
+var modo_ := ""
 var porte_ := 1.1                    # cuánto más grande que lo modelado va, por lo menos: es el más grande de los suyos
 var marco_ := [Vector2i(904, 1532), 2.55, Vector3(-0.08, 1.06, 0.0), 0.0]      # el retrato: medida, lente, adónde mira la cámara y cuánto se gira él
 
@@ -79,7 +81,7 @@ func _ready() -> void:
 	actor.poner_raza(raza, sexo)
 	actor.camara = cam
 	actor.mundo = arena
-	actor.progreso = Progresion.nueva(raza)
+	actor.progreso = Progresion.nueva(raza, {"clase": clase_, "nivel": 40} if clase_ != "" else {})
 	actor.progreso.nivel = 40
 	actor.poner_equipo(ropa("S"))
 	actor.colocar(Vector3.ZERO)
@@ -107,7 +109,7 @@ func _ready() -> void:
 
 
 func _lanzar(h: String, con := true) -> void:
-	var id := raza.substr(raza.find("_") + 1) + "__" + h
+	var id: String = actor.progreso.casa() + "__" + h
 	lanza.ejecutar(actor, id, actor.progreso.habilidad(id)["mecanica"], not con)
 
 
@@ -336,6 +338,12 @@ func _cuantos() -> int:
 	return actor.modelo.get_children().filter(func(n: Node) -> bool: return n is Vivo and not n.is_queued_for_deletion()).size()
 
 
+## Una animación que solo trae otra clase del mismo personaje: la lista de las que mandan en la cara es una para todas.
+func _de_otra(c: String) -> bool:
+	var otras: Dictionary = Vivo.PROPIO.get(raza, {}).get("clases", {})
+	return otras.keys().any(func(k: String) -> bool: return k != clase_ and JSON.stringify(otras[k]).contains('"%s"' % c))
+
+
 ## Corriendo: a cuánto avanza por el suelo la pata que está pisando. 0 = no patina.
 func _resbala(v: Vivo, segundos: float) -> float:
 	var pies := [v._esq.find_bone("GarraD"), v._esq.find_bone("GarraI")]
@@ -376,7 +384,7 @@ func _comprobar() -> void:
 	_ok(v != null and v.es_mio and v._quien == actor, "el jugador lleva el modelo con esqueleto (%d huesos)" % v._esq.get_bone_count())
 	var faltan := []
 	for c in v._habilidades.values() + v._con_efectos + v._suena.keys() + v._estelas.keys() + v._con_cara + v._gracias + v._clavado + ["Idle", "Libre", "Guardia", "Guardia_libre", "Caminar", "Caminar_libre", "Correr", "Correr_libre", "Aire", "Monta", "Monta_corre", "Sentado", "Zarpazo1", "Zarpazo2"]:
-		if not v._info.has(c) and not c in faltan:
+		if not v._info.has(c) and not c in faltan and not _de_otra(c):
 			faltan.append(c)
 	var mudos := []
 	for l in v._suena.values():
@@ -395,8 +403,8 @@ func _comprobar() -> void:
 	actor.atacar()
 	await _espera(0.15)
 	_ok(v._clip.begins_with("Ataque") and v._piernas and v._ap2.current_animation == str(v._info["Correr"]["anim"]), "pega sin dejar de correr (%s, y las piernas %s)" % [v._clip, v._ap2.current_animation])
-	await _espera(maxf(1.0, v.dur_ataque + 0.25))          # los de magia pegan más lento
-	_ok(v._clip == "Correr" and not v._piernas, "y sigue corriendo (%s)" % v._clip)
+	await _espera(maxf(1.3, v.dur_ataque + 0.25))          # los de magia pegan más lento
+	_ok(v._clip == "Correr" and not v._piernas, "y sigue corriendo (%s%s)" % [v._clip, ", las piernas aparte %.2f" % v._suelta_piernas if v._piernas else ""])
 	actor.saltar()
 	await _espera(0.3)
 	_ok(v._clip in ["Salto", "Aire"], "salta (%s)" % v._clip)
@@ -571,7 +579,7 @@ func _comprobar() -> void:
 	print("otro jugador:")
 	var r := Remoto.new()
 	arena.add_child(r)
-	r.iniciar({"id": "x", "nombre": "Michi", "raza": raza, "sexo": sexo, "bando": bando, "nivel": 12, "x": 3.0, "y": 0.0, "z": 0.0, "a": 0.0, "vida": 100, "vm": 100, "eq": ropa("E"), "g": 0}, bando, control)
+	r.iniciar({"id": "x", "nombre": "Michi", "raza": raza, "sexo": sexo, "bando": bando, "nivel": 12, "x": 3.0, "y": 0.0, "z": 0.0, "a": 0.0, "vida": 100, "vm": 100, "eq": ropa("E"), "g": 0, "clase": clase_}, bando, control)
 	await _espera(0.4)
 	_ok(r.vivo != null and r.vivo._quien == r and not r.vivo.es_mio and r.vivo._clip == "Idle", "también lo lleva (%s)" % r.vivo._clip)
 	_ok(r.cabeza().y > r.vivo._alto * r.vivo.porte + 0.1, "su nombre va por encima de las orejas (a %.2f)" % r.cabeza().y)
@@ -599,7 +607,7 @@ func _comprobar() -> void:
 	for i in 20:
 		var n := Node3D.new()
 		add_child(n)
-		Razas.cargar_modelos_equipo(raza, n, ropa("S"), null, sexo)
+		Razas.cargar_modelos_equipo(raza, n, ropa("S"), null, sexo, {}, modo_, clase_)
 		n.queue_free()
 	print("  armar uno: %.1f ms" % ((Time.get_ticks_usec() - t0) / 20000.0))
 	v = actor.vivo
@@ -620,7 +628,7 @@ func _fotos(carpeta: String, tomas: String) -> void:
 		add_child(raiz)
 		var cuadros := Razas.cargar_modelos_equipo(raza, raiz, ropa(d[5] if d.size() > 5 else "S"), null, sexo,
 				{"ojos": int(d[7]) if d.size() > 7 else 0, "boca": int(d[8]) if d.size() > 8 else 0,
-				"tonos": Array((d[10].split(".") if d.size() > 10 else OS.get_environment("TONOS").split(",", false))).map(func(x: String) -> int: return int(x))})
+				"tonos": Array((d[10].split(".") if d.size() > 10 else OS.get_environment("TONOS").split(",", false))).map(func(x: String) -> int: return int(x))}, modo_, clase_)
 		var v := Vivo.de(cuadros)
 		v.set_process(false)
 		v.poner_calidad(int(d[6]) if d.size() > 6 else 0)

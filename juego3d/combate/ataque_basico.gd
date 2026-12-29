@@ -35,6 +35,7 @@ const ARMA := {
 ## Escopeta y fusil del Beagle: cuánto más pegan y cuánto más lento atacan (el servidor usa lo mismo).
 const MULT_DANIO := {"ballesta": 1.5, "rifle": 2.3}
 const CADENCIA := {"rifle": 1.8}
+const DEL_GOLDEN := "res://juego3d/habilidades/recetas_golden_clases.gd"
 const ZARPAZO := "zarpazo"
 const ZARPAZO_DOBLE := "zarpazo_doble"     # los de dos armas rasguñan con una mano y luego con la otra
 const ALCANCE_CUERPO := 1.6
@@ -137,6 +138,10 @@ static func colores(raza: String, rareza: String) -> Array:
 ## Devuelve lo que tarda en llegar. elemento: el del golpe, en las armas de magia. quien: el que dispara, si se lo está viendo.
 static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, hasta: Vector3,
 		al_llegar: Callable = Callable(), elemento := "", quien: Node3D = null) -> float:
+	if quien != null and load(DEL_GOLDEN).es_el(quien):                      # el Golden Retriever con esqueleto lo dibuja con lo suyo, desde la boca del cañón o la punta del bastón
+		var ya: float = load(DEL_GOLDEN).basico(padre, quien, arma(raza), desde, hasta, float(RAPIDEZ.get(arma(raza), 16.0)), RAREZA.get(rareza, []), al_llegar, elemento)
+		if ya >= 0.0:
+			return ya
 	if raza == "gato_esfinge" and quien != null and quien.get("vivo") != null and is_instance_valid(quien.vivo):      # el Esfinge con esqueleto: de su bastón, a la misma velocidad
 		var dist := desde.distance_to(hasta)
 		var va := 40.0 if elemento == "electrico" else float(RAPIDEZ["baston"]) * (1.25 if elemento == "agua" else 1.0)
