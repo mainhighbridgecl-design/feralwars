@@ -180,13 +180,15 @@ def main(sal, crf):
     with wave.open('/tmp/peli/previa.wav', 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix*.6, -1, 1)*32767).astype(np.int16).tobytes())
     r = subprocess.run(['ffmpeg', '-hide_banner', '-i', '/tmp/peli/previa.wav', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=14:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; j = json.loads(r[r.rindex('{'):]); ln = f"loudnorm=I=-14:TP=-1.5:LRA=14:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=false"
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-i', '/tmp/peli/previa.wav', '-c:v', 'copy', '-af', ln, '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', sal], check=True); print(sal, round(total/F, 1), 's', os.path.getsize(sal)//1024, 'KB')
+def fotos(lista, sal):
+    """Cuadros sueltos con los textos puestos, para mirar antes de unir: p_uno:6.2,p_dos:4 (el que todavía no se filma sale con el fondo liso)."""
+    I = []
+    for q in lista.split(','):
+        n, t = q.split(':'); t = float(t); c = next((cu for _, x, cu in leer(n, t, t + 1)), None) if os.path.exists(f'{V}/{n}.avi') else None; c = np.full((H, W, 3), (120, 140, 90), np.uint8) if c is None else c; I.append(cv2.resize(Capa(n).pinta(c, t), (960, 540), interpolation=cv2.INTER_AREA))
+    while len(I) % 2: I.append(np.zeros_like(I[0]))
+    cv2.imwrite(sal, cv2.cvtColor(np.vstack([np.hstack(I[i:i + 2]) for i in range(0, len(I), 2)]), cv2.COLOR_RGB2BGR), [1, 88])
 if __name__ == '__main__':
     if '--resumen' in sys.argv: c = np.full((H, W, 3), (70, 90, 60), np.uint8); poner(c, titulo(), W/2, H/2 - 10); cv2.imwrite('/tmp/peli/resumen.jpg', cv2.cvtColor(np.vstack([c, resumen()]), cv2.COLOR_RGB2BGR)); sys.exit()
     fo = [a[7:] for a in sys.argv if a.startswith('--foto=')]; ar = [a for a in sys.argv[1:] if not a.startswith('--')]
-    if fo:                                                                                # --foto=p_uno:6.2,p_dos:4 salida.jpg [fondo.jpg]
-        I = []
-        for q in fo[0].split(','):
-            n, t = q.split(':'); t = float(t); c = next((cu for _, x, cu in leer(n, t, t + 1) if True), None) if os.path.exists(f'{V}/{n}.avi') else None; c = np.full((H, W, 3), (120, 140, 90), np.uint8) if c is None else c; I.append(cv2.resize(Capa(n).pinta(c, t), (960, 540), interpolation=cv2.INTER_AREA))
-        while len(I) % 2: I.append(np.zeros_like(I[0]))
-        cv2.imwrite(ar[0], cv2.cvtColor(np.vstack([np.hstack(I[i:i + 2]) for i in range(0, len(I), 2)]), cv2.COLOR_RGB2BGR), [1, 88])
+    if fo: fotos(fo[0], ar[0])
     else: main(ar[0], ar[1] if len(ar) > 1 else '22')

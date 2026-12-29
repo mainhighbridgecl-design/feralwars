@@ -31,3 +31,11 @@ Rober no entendía por escrito cómo se jugaría el Chamán nuevo («muéstrame 
 - `escenas_previa.py` escribe los guiones (`p_*.json`), una idea por escena y siempre desde el mismo lado: él a la izquierda, los bichos a la derecha y pasto libre abajo para los botones. `"botones"` dice en qué segundo toca cuál.
 - `iconos_previa.py` dibuja los botones y el tótem que se enciende. `monta_previa.py salida.mp4` une todo: el botón con la mano que lo toca, la suma (agua + rayo = Corriente), el contador de mezclas y una última pantalla con las seis. Con `--foto=p_uno:1.2,p_dos:4 salida.jpg` muestra cuadros sueltos con los textos, antes de unir.
 - Un cartel a la vez: el título se va cuando aparece la suma, y el nombre del botón va arriba, que la mano viene de abajo.
+
+**La segunda parte** («sí, muéstramelas todas», 28-dic-2026): las siete habilidades que faltaban y las tres pasivas.
+
+- `../chaman_maldiciones.py` hace el cuervo, la lechuza, el ratoncito, el clavo y la sombra, en `arte3d/vivos/espiritus/`.
+- `previa_chaman_b.gd` tiene sus efectos; `previa_chaman.gd` le pasa las órdenes que no conoce. `escenas_previa_b.py` escribe los guiones (`q_*.json`) y `monta_previa_b.py salida.mp4` los une, con el montaje de `monta_previa.py`. `iconos_previa.py` dibuja los botones de los dos videos.
+- El Oso forzudo se asusta y suelta su montaña en el primer segundo y medio: cortarlo. Para que no ataque solo hay que pedírselo en cada cuadro (`espera`); para que pegue cuando toca, `ataca`.
+- Un bicho que corre de mentira: moverlo, ponerle `_kit._v` y `_kit._antes`, y mirar hacia donde va después de que él se mueva.
+- Las letras que saltan en el juego (`letrero()`) necesitan el grosor con `name_to_tag("wght")`; con la palabra sola, Montserrat sale finísima y se ve solo el borde.

@@ -28,7 +28,7 @@ static func haz(p, c: Array) -> void:
 	match str(c[2]):
 		"planta": planta(p, str(c[3]), float(c[4]), float(c[5]) if c.size() > 5 else 0.0)
 		"cambia": pon(p, str(c[3]))
-		"vuelve": vuelve(p, c.size() > 3 and c[3])
+		"vuelve": vuelve(p, c.size() > 3 and c[3], str(c[4]) if c.size() > 4 else "")
 		"aguila": aguila(p, _punto(p, c), str(c[4]) if c.size() > 4 else "")
 		"zorro": zorro(p, str(c[4]) if c.size() > 4 else "")
 		"yak": yak(p, str(c[4]) if c.size() > 4 else "")
@@ -37,6 +37,7 @@ static func haz(p, c: Array) -> void:
 		"hilo": hilo(p, float(c[3]))
 		"pelea": p.j.vivo._pelea_hasta = p.j.vivo._reloj + float(c[3])
 		"guarda": _guarda(p)
+		_: load("res://herramientas/mastin_tibetano_pelicula/previa_chaman_b.gd").haz(p, c)      # las que se mostraron después
 
 
 static func _punto(p, c: Array) -> Vector3:                      # "totem" o el nombre de un bicho
@@ -242,12 +243,12 @@ static func pon(p, e: String) -> void:
 			Son.ef("hab_tierra", c)
 		"rayo":
 			Luz.mancha(aura, c + UP * 0.02, R * 0.95, 90.0, Color(0.20, 0.16, 0.02, 0.30))
-			var n := Kit.animado(aura, c + UP * 3.15, 90.0)
+			var n := Kit.animado(aura, c + UP * 3.0, 90.0)
 			var nube := A.pieza("NubeN")
 			n.add_child(nube)
 			var prox := [0.25]
 			n.paso = func(x: Kit.Animado, _f: float, _dt: float) -> void:
-				nube.scale = Vector3(1.0, 0.8, 1.0) * maxf(0.001, 0.62 * minf(1.0, x.t / 0.3) * (1.0 + 0.04 * sin(x.t * 3.0)))
+				nube.scale = Vector3(1.0, 0.8, 1.0) * maxf(0.001, 0.98 * minf(1.0, x.t / 0.3) * (1.0 + 0.04 * sin(x.t * 3.0)))
 				if x.t > float(prox[0]):
 					prox[0] = x.t + randf_range(0.22, 0.45)
 					var g := randf() * TAU
@@ -277,14 +278,14 @@ static func _seca(b: Node3D) -> void:
 		b.get_node("Mojado").queue_free()
 
 
-## Lo llama de vuelta. arrastra: se trae a los que encuentra en el camino.
 static func _seca_todos(p) -> void:
 	for b in p.bichos.values():
 		if is_instance_valid(b):
 			_seca(b)
 
 
-static func vuelve(p, arrastra: bool) -> void:
+## Lo llama de vuelta. arrastra: se trae a los que encuentra en el camino. deja: qué estado les queda.
+static func vuelve(p, arrastra: bool, deja := "") -> void:
 	if not is_instance_valid(totem):
 		return
 	var j: Node3D = p.j
@@ -355,6 +356,8 @@ static func vuelve(p, arrastra: bool) -> void:
 				Leon.chispas(p.w, pe, 10, 5.0, Luz.CHISPA)
 				Son.ef("impacto_contundente", pe, -4.0)
 				b.recibir_golpe(7)
+				if deja != "":
+					Estados.de(b).aplicar(deja, 2.6)
 			if q["ya"] and arrastra:                              # colgado del tótem, hasta quedar delante de él
 				var fin := sube + vuela + 0.12
 				var f := clampf((t - float(q["t"])) / (fin - float(q["t"])), 0.0, 1.0)
