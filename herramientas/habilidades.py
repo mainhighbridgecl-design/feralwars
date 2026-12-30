@@ -177,7 +177,7 @@ RAZAS = [
            P("Luz que pega", "luz", "Cada vez que haces daño, curas 8% de ese daño a ti."),
            A("Juicio", "luz", 35, 30, "Columna de luz del cielo (380%) que también cura a los aliados cerca."))]),
 
-    ("gatos", "gato_negro", "Bombay", "Ladrón",
+    ("gatos", "gato_negro", "Bombay", "Asesino",
      P("Siete vidas", "sombra", "Una vez cada 3 min, un golpe que te dejaría KO te deja con 1 de vida."),
      [rama("Dagas", "garras",
            A("Doble puñalada", "garras", 8, 4, "Dos golpes rápidos (2 × 90%)."),

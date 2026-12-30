@@ -305,7 +305,7 @@ def pastor():
 
 
 ROSTER_CATS = [(maine_coon, "Maine Coon", "Guerrero"), (esfinge, "Esfinge", "Maga"), (mau, "Mau egipcio", "Arquero"),
-               (angora, "Angora", "Clérigo"), (gato_negro, "Gato negro", "Ladrón"), (siames, "Siamés", "Monje")]
+               (angora, "Angora", "Clérigo"), (gato_negro, "Gato negro", "Asesino"), (siames, "Siamés", "Monje")]
 ROSTER_DOGS = [(mastin, "Mastín tibetano", "Tanque"), (golden, "Golden retriever", "Chamán"), (labrador, "Labrador", "Lanzahuesos"),
                (beagle, "Beagle", "Rastreador"), (rottweiler, "Rottweiler", "Berserker"), (pastor, "Pastor alemán", "Guardián")]
 

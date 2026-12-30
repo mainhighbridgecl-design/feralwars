@@ -16,14 +16,14 @@ const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Hechizos := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 const Tajos := preload("res://juego3d/habilidades/recetas_negro.gd")
 const Punos := preload("res://juego3d/habilidades/recetas_negro_monje.gd")
-const Milagros := preload("res://juego3d/habilidades/recetas_angora.gd")
 const Katana := preload("res://juego3d/habilidades/recetas_bobtail.gd")
 const PunosSiames := preload("res://juego3d/habilidades/recetas_siames.gd")
+const Milagros := preload("res://juego3d/habilidades/recetas_angora_clerigo.gd")
 const Clases := preload("res://juego3d/progresion/clases.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
 const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_mastin_tibetano", "perro_golden_retriever"]
-const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "perro_golden_retriever"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
+const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_golden_retriever"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Lo que cada jugador elige al crear su personaje (o después, en la peluquería), en este orden: color del pelaje, color de las rayas, modelo de las rayas, color de
@@ -141,7 +141,7 @@ const NEGRO_CLAVADO := ["Cae", "Caido", "Levanta", "Victoria", "Carino", "Baile"
 const NEGRO_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Moneda", "Se_estira", "Dormido", "Se_duerme",
 	"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Invisible", "Dagas_envenenadas", "Saco_de_pimienta", "Cascabel_trampa", "Golpe_de_suerte", "Herido"]
 
-## El gato negro de Monje (herramientas/monje_juego.py). Su ropa, sus puños y sus animaciones vienen en monje.glb, y en monje.json lo que en el Ladrón está en datos.json: colores de cada
+## El gato negro de Monje (herramientas/monje_juego.py). Su ropa, sus puños y sus animaciones vienen en monje.glb, y en monje.json lo que en el Asesino está en datos.json: colores de cada
 ## rareza, sonidos, qué gestos llevan piezas sueltas y cuáles de los de siempre hace a su manera («otras»). Sus efectos están en juego3d/habilidades/recetas_negro_monje.gd.
 ## punos: su arma son las manos, no hay hoja ni punta · siempre: los gestos de siempre los hace a su manera también sin los puños puestos.
 const NEGRO_MONJE := {
@@ -175,21 +175,16 @@ const SIAMES_OCIO := ["Se_lame", "Habla", "Coco", "Wai_kru", "Se_estira"]
 const SIAMES_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Habla", "Coco", "Wai_kru", "Se_estira", "Dormido",
 	"Se_duerme", "Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Meditacion", "Toque_vital", "Explosion_de_chi", "Herido"]
 
-## El Angora, corazón de ángel (herramientas/angora_juego.py): tres clases sobre el mismo cuerpo, cada una con su ropa, su arma y sus animaciones. De siempre es Clérigo (modelo.glb); la
-## del Mago y la del Arquero van en mago.glb y arquero.glb, y lo de todo el rato se llama igual con _m y _a al final. Los milagros los dibuja recetas_angora.gd; los hechizos y las flechas,
-## los mismos del Esfinge y del Mau egipcio. El arma va en la mano I (también el arco, que tira la D) y la magia sale de la D. Lo que suena, qué gestos llevan piezas sueltas y en cuáles
-## el arma no está en la mano viene en su datos.json.
+## El Angora, el clérigo, él y ella (herramientas/angora2_juego.py). Su arma, un bastón, va en el hueso Mandoble como la de todos, y su magia sale de la mano libre (mano). Sus milagros y su
+## golpe se dibujan en juego3d/habilidades/recetas_angora_clerigo.gd. Lo que suena, qué gestos llevan piezas sueltas y en cuáles deja el bastón parado solo lo trae su datos.json.
 const ANGORA_MILAGROS := {
 	"luz_curativa": "Luz_curativa", "circulo_de_luz": "Circulo_de_luz", "bendicion": "Bendicion", "oracion": "Oracion", "renacer": "Renacer",
 	"escudo_de_luz": "Escudo_de_luz", "purificar": "Purificar", "luz_cegadora": "Luz_cegadora", "barrera_sagrada": "Barrera_sagrada", "santuario": "Santuario",
 	"rayo_sagrado": "Rayo_sagrado", "martillo_de_luz": "Martillo_de_luz", "chispas_santas": "Chispas_santas", "estrella_fugaz": "Estrella_fugaz", "juicio": "Juicio",
 }
-const ANGORA_SALE := {                 # en qué segundo sale lo que se carga; lo demás, a los 0,20
-	"Luz_curativa": 0.80, "Oracion": 1.50, "Disparo_cargado": 1.50, "Bola_de_fuego": 0.60, "Muro_de_llamas": 0.80, "Lanza_de_hielo": 0.60, "Descarga": 0.60, "Columna_de_fuego": 1.0,
-	"Prision_de_hielo": 1.0, "Campo_estatico": 1.0, "Meteoro": 1.5, "Ventisca": 1.5, "Tormenta_electrica": 1.5,
-}
-const ANGORA_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Pluma", "Se_estira", "Dormido", "Se_duerme", "Despierta",
-	"Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido"]
+const ANGORA_SALE := {"Luz_curativa": 0.80, "Oracion": 1.50}          # en qué segundo sale lo que se carga; lo demás, a los 0,20
+const ANGORA_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Se_peina", "Se_estira", "Dormido", "Se_duerme", "Despierta",
+	"Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido", "Luz_curativa", "Bendicion", "Oracion", "Renacer", "Santuario"]
 
 ## Lo que cambia de un cuerpo a otro (lo que no dice, es lo de arriba, que es del Maine Coon macho). Las animaciones se llaman igual y duran lo mismo; las gracias
 ## y los efectos, no. alto: con las orejas, tal como está modelado · ocio: lo que hace si lo dejan solo · del_cinto: la gracia que necesita los pantalones puestos.
@@ -253,6 +248,14 @@ const PROPIO := {
 		"alto": 1.886, "ocio": SIAMES_OCIO, "del_cinto": "", "tajos": true, "punos": true, "estelas": {}, "habilidades": NEGRO_MONJE["habilidades"],
 		"cadenas": [], "clavado": [], "con_cara": SIAMES_CON_CARA, "piernas": [],
 	},
+	"gato_angora": {
+		"alto": 1.916, "alto_casco": 1.935, "ocio": ["Se_lame", "Se_peina", "Polilla", "Se_estira"], "del_cinto": "", "del_arma": "Polilla", "mano": "D",
+		"habilidades": ANGORA_MILAGROS, "sale": ANGORA_SALE, "estelas": {}, "con_cara": ANGORA_CON_CARA + ["Polilla"], "piernas": [],
+	},
+	"gato_angora_hembra": {
+		"alto": 1.914, "alto_casco": 1.879, "ocio": ["Se_lame", "Se_peina", "Vueltas", "Se_estira"], "del_cinto": "", "mano": "D",
+		"habilidades": ANGORA_MILAGROS, "sale": ANGORA_SALE, "estelas": {}, "con_cara": ANGORA_CON_CARA + ["Vueltas"], "piernas": [],
+	},
 	# El Esfinge, el mago (herramientas/esfinge_juego.py). Su arma, un bastón, va en el hueso Mandoble como la de todos, y su magia sale de la mano libre (mano).
 	# Lo que suena y las animaciones con efectos los trae su datos.json ·
 	# sale: en qué segundo de cada animación se suelta el hechizo. Los que se cargan empiezan con la carga (cargar) y llegan ahí justo cuando el juego lo lanza.
@@ -271,23 +274,6 @@ const PROPIO := {
 			"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido"],
 		"clavado": ["Baile", "Carino", "Estudia", "Loto", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta", "Planta", "Recoge"],
 		"piernas": PIERNAS_ESFINGE,
-	},
-	"gato_angora": {
-		"alto": 1.813, "alto_casco": 1.866, "ocio": ["Se_lame", "Pluma", "Se_estira", "Reza"], "del_cinto": "", "del_arma": "Reza", "del_casco": "Reza", "mano": "D", "alas": 0.5,
-		"habilidades": ANGORA_MILAGROS, "sale": ANGORA_SALE, "estelas": {}, "piernas": [], "con_cara": ANGORA_CARA + ["Reza", "Luz_curativa", "Bendicion", "Oracion", "Renacer", "Juicio"],
-		"clases": {
-			"mago": {
-				"alto_casco": 2.006, "habilidades": HECHIZOS, "ocio": ["Se_lame", "Pluma", "Se_estira", "Pez_m"], "del_arma": "Pez_m", "del_casco": "Pez_m", "con_cara": ANGORA_CARA + ["Pez_m"],
-				"otras": {"Idle": "Idle_m", "Guardia": "Guardia_m", "Caminar": "Caminar_m", "Correr": "Correr_m", "Salto": "Salto_m", "Aire": "Aire_m", "Aterriza": "Aterriza_m", "Monta": "Monta_m",
-					"Monta_corre": "Monta_corre_m", "Impacto": "Impacto_m", "Impacto_fuerte": "Impacto_fuerte_m", "Ataque1": "Ataque1_m", "Ataque2": "Ataque2_m", "Ataque3": "Ataque3_m"},
-			},
-			"arquero": {
-				"alto_casco": 1.813, "habilidades": MAU_HABILIDADES, "tira": true, "ocio": ["Se_lame", "Pluma", "Se_estira", "Halcon_a"], "del_arma": "Halcon_a", "del_casco": "",
-				"con_cara": ANGORA_CARA + ["Halcon_a", "Disparo_cargado", "Cargado", "Ojo_del_halcon", "Halcon_companero"],
-				"otras": {"Idle": "Idle_a", "Guardia": "Guardia_a", "Caminar": "Caminar_a", "Correr": "Correr_a", "Salto": "Salto_a", "Aire": "Aire_a", "Aterriza": "Aterriza_a", "Monta": "Monta_a",
-					"Monta_corre": "Monta_corre_a", "Impacto": "Impacto_a", "Impacto_fuerte": "Impacto_fuerte_a", "Ataque1": "Ataque1_a", "Ataque2": "Ataque2_a", "Ataque3": "Ataque3_a"},
-			},
-		},
 	},
 	# El Mastín tibetano (herramientas/mastin_tibetano_juego.py). Su arma son dos cosas: la maza (el hueso Mandoble, como el arma de todos) y la puerta (Puerta).
 	# clavado: acá tiene la puerta y la maza plantadas en el suelo · rodea: al levantarla o plantarla, la maza da la vuelta por afuera (su eje, y hacia dónde) ·
@@ -534,7 +520,6 @@ var _suena: Dictionary = SUENA
 var _gracias: Array = ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
 var _del_cinto := "Ovillo"           # el ovillo lo lleva en el cinturón (si son varias, separadas por un espacio)
 var _del_arma := ""                  # la gracia que hace con el arma (si son varias, separadas por un espacio)
-var _del_casco := ""                 # y la que necesita lo que lleva en la cabeza (las velas del Clérigo, la pluma del Mago)
 var _tira := false                   # su arma dispara: un arco
 var _punos := false                  # su arma son las manos: no hay hoja ni punta
 var _tajos := false                  # cada golpe dibuja sus propios tajos (recetas_negro.gd)
@@ -658,7 +643,7 @@ static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134, 
 		"gato_gato_negro": 1.069, "gato_gato_negro_hembra": 1.0084,                   # él 1,90 y ella 1,80
 		"gato_gato_rubio": 1.0975, "gato_gato_rubio_hembra": 1.036,                   # él 1,95 y ella 1,85
 		"gato_siames": 1.011, "gato_siames_hembra": 0.9545,                           # él 1,90 y ella 1,80
-		"gato_angora": 1.21,                                                          # 2,2: grande y peludo, pero no tanto como el Maine Coon
+		"gato_angora": 0.9916, "gato_angora_hembra": 0.9404,                  # él 1,90 y ella 1,80
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205}      # 2,1 y 2,0
 
@@ -672,8 +657,7 @@ static var hembras := true
 ## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista;
 ## para apagarla, se vuelve a poner. El Mastín tibetano y el Golden Retriever están aprobados y prendidos desde el 28-dic-2026.
 ## La Golden Retriever hembra, desde el 29-dic-2026. Una hembra se apaga con su nombre completo («perro_golden_retriever_hembra») y él sigue prendido.
-## El Angora espera la aprobación de Rober desde el 30-dic-2026.
-static var apagadas := ["gato_angora"]
+static var apagadas := []
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
@@ -750,10 +734,10 @@ func _se_van_los_cuadros() -> void:
 ## Quién lo maneja: tiene que tener contar_a(vivo).
 func poner_quien(q: Node3D) -> void:
 	_quien = q
-	if not _de_magia.is_empty() or (raza.begins_with("gato_angora") and clase == "mago"):
+	if not _de_magia.is_empty():
 		Hechizos.adelanta()                                # lo que dibuja su magia, en otro hilo: el primero no traba el juego
 	elif raza.begins_with("gato_angora") and clase == "":
-		Milagros.adelanta()
+		Milagros.adelanta(raza.ends_with("_hembra"))
 	_golpes_vistos = -1
 	q.contar_a(self)
 	_vida_antes = vida
@@ -778,7 +762,6 @@ func _poner_lo_suyo(de_aca: Dictionary) -> void:
 	_gracias = de_aca.get("ocio", _gracias)
 	_del_cinto = de_aca.get("del_cinto", _del_cinto)
 	_del_arma = de_aca.get("del_arma", _del_arma)
-	_del_casco = de_aca.get("del_casco", _del_casco)
 	_habilidades = de_aca.get("habilidades", _habilidades)
 	_carga = de_aca.get("carga", _carga)
 	_cadenas = de_aca.get("cadenas", _cadenas)
@@ -792,7 +775,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_poner_lo_suyo(suyo)
 	if not _suya.is_empty():
 		_poner_lo_suyo(_suya)
-	_tira = _suya.get("tira", suyo.get("tira", false))
+	_tira = suyo.get("tira", false)
 	_tajos = suyo.get("tajos", false)
 	_punos = _suya.get("punos", suyo.get("punos", false) and _suya.is_empty())
 	_se_borra = suyo.get("se_borra", false)
@@ -955,8 +938,6 @@ func _vestir() -> void:
 				usa[adorno] = -1
 		else:
 			usa["sin_" + s] = -1
-	if not equipo.has("armadura") and not equipo.has("pantalones"):
-		usa["sin_armadura_ni_pantalones"] = -1             # el pelo de la cadera, que lo tapa cualquiera de las dos (el Angora)
 	var traje := int(suya.get("traje", 0)) + (2 if clase != "" and _suya.is_empty() and raza.ends_with("_hembra") else 0)
 	_sumar_de_clase()
 	var suyas := _de_forma(_elegidos(cara.get("tonos", [])))
@@ -1032,8 +1013,7 @@ func _vestir() -> void:
 
 ## Los que traen sus propios colores para cada rareza (datos.json, "rampas"): ocho familias de cinco tonos. personaje.gdshader cambia los de la superior por los de esta.
 func _con_rampas(m: ShaderMaterial, rareza: int) -> void:
-	var todas: Dictionary = _d.get("rampas", {})
-	var r: Dictionary = todas.get(clase, {}) if clase != "" else (todas.values()[0] if not todas.is_empty() else {})      # la primera es la de siempre
+	var r: Dictionary = _d.get("rampas", {}).get(clase if clase != "" else "chaman", {})
 	if r.is_empty() or rareza == 1:
 		return
 	m.set_shader_parameter("rampas", true)
@@ -1991,7 +1971,7 @@ func _tensar() -> void:
 
 ## Empieza a cargar un hechizo (lanzador.gd, mostrar_carga, en todas las pantallas): la animación del hechizo empieza ya, y llega al momento de soltarlo cuando termina la carga.
 func cargar(id: String, segundos: float) -> void:
-	var clip := str(_habilidades.get(id.get_slice("__", 1), "")) if clase == "" or not _suya.is_empty() else ""
+	var clip := str(_habilidades.get(id.get_slice("__", 1), "")) if clase == "" else ""
 	var hasta := float(_sale.get(clip, 0.0)) - SUELTA
 	if ko or hasta < 0.05 or not _hacer(clip, GOLPE, 0.10, hasta / maxf(0.1, segundos)):
 		return
@@ -2266,8 +2246,6 @@ func _ocio(delta: float) -> void:
 		if not con_arma:
 			for g in _del_arma.split(" "):
 				hay.erase(g)
-		if not equipo.has("casco"):
-			hay.erase(_del_casco)
 		hay.erase(_ultima)
 		_ultima = hay[randi() % hay.size()]
 		_hacer(_ultima, GESTO, 0.18)
