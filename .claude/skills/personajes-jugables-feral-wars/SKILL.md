@@ -101,6 +101,7 @@ Mandarle algo a Rober apenas haya algo que mirar (el póster, una lámina, un vi
 | El Esfinge, él y ella: sin pelo, hechizos que se cargan, colores por clase de cara | [razas/esfinge.md](references/razas/esfinge.md) |
 | El Mau egipcio, él y ella: el arco, las flechas, mechones más cortos, lo que se aplasta bajo la ropa | [razas/mau-egipcio.md](references/razas/mau-egipcio.md) |
 | El gato negro, él y ella: una daga en cada mano, sombras, humo, hacerse invisible | [razas/gato-negro.md](references/razas/gato-negro.md) |
+| El Bobtail japonés, él y ella: katana y vaina que se mueven, pétalos, colmillos adentro de la boca | [razas/bobtail.md](references/razas/bobtail.md) |
 | Las otras razas | [razas/otras-razas.md](references/razas/otras-razas.md) |
 
 ## Cómo se actualiza

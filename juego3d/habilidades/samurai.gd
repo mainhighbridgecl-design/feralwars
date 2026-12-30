@@ -11,6 +11,7 @@ extends RefCounted
 ## Todo esto vale igual contra monstruos, bots y jugadores (a los jugadores el daño les llega por la red).
 
 const Kit := preload("res://juego3d/habilidades/kit.gd")
+const Bobtail := preload("res://juego3d/habilidades/recetas_bobtail.gd")      # sus efectos, cuando lleva su modelo con esqueleto
 
 const GOLPES_CORTE := 4
 const PCT_CORTE := 1.8
@@ -107,13 +108,16 @@ static func al_recibir(lz, d: float) -> float:
 		return d
 	var j: Node3D = lz.jugador
 	var pecho := j.global_position + Vector3(0, 1.2, 0)
+	var con_aro := Bobtail.es_el(j) and Bobtail.toca(j)      # el aro de su guardia ya suelta las chispas
 	if not lz.samurai.get("guardia_usada", false):
 		lz.samurai["guardia_usada"] = true
 		Kit.texto(lz._escena(), j.global_position + Vector3(0, 2.4, 0), "¡Bloqueado!", Color(1.0, 0.9, 0.5), 48)
-		Kit.estallido(lz._escena(), pecho + lz._frente() * 0.7, ORO, 16, 4.0, 0.35, 0.1)
-		Kit.anillo(lz._escena(), j.global_position + Vector3(0, 0.1, 0), 0.4, 1.4, ORO, 0.4)
+		if not con_aro:
+			Kit.estallido(lz._escena(), pecho + lz._frente() * 0.7, ORO, 16, 4.0, 0.35, 0.1)
+			Kit.anillo(lz._escena(), j.global_position + Vector3(0, 0.1, 0), 0.4, 1.4, ORO, 0.4)
 		return 0.0
-	Kit.estallido(lz._escena(), pecho + lz._frente() * 0.7, ORO, 8, 3.0, 0.3, 0.08)
+	if not con_aro:
+		Kit.estallido(lz._escena(), pecho + lz._frente() * 0.7, ORO, 8, 3.0, 0.3, 0.08)
 	return d * 0.5
 
 
@@ -210,6 +214,10 @@ static func corte_limpio(esc: Node, j: Node3D, obj: Node3D) -> void:
 	var dir := (obj.global_position - j.global_position)
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length() > 0.01 else Vector3(0, 0, 1)
+	if Bobtail.es_el(j):
+		Bobtail.corte_limpio(esc, j, obj)
+		Kit.texto(esc, obj.global_position + Vector3(0, 3.0, 0), "¡Corte limpio!", Color(1, 1, 1), 44, 0.8)
+		return
 	Kit.corte_arco(esc, j.global_position, dir, 1.8, -0.9, 0.9, [Color(1, 1, 1), Color(1.0, 0.95, 0.8)], 0.22, 1.0, 3, 0.15)
 	Kit.destello(esc, p, Color(1, 1, 1, 0.8), 1.3, 0.18)
 	Kit.estallido(esc, p, ORO, 12, 3.5, 0.35, 0.09)

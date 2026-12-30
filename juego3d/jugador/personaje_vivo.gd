@@ -1,5 +1,5 @@
 extends Node3D
-## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Mastín tibetano y Golden Retriever; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Bobtail japonés, Mastín tibetano y Golden Retriever; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
 ## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
 ## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
 ##
@@ -16,10 +16,12 @@ const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Hechizos := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 const Tajos := preload("res://juego3d/habilidades/recetas_negro.gd")
 const Punos := preload("res://juego3d/habilidades/recetas_negro_monje.gd")
+const Katana := preload("res://juego3d/habilidades/recetas_bobtail.gd")
+const Clases := preload("res://juego3d/progresion/clases.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
-const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "perro_mastin_tibetano", "perro_golden_retriever"]
-const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "perro_golden_retriever"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
+const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "perro_mastin_tibetano", "perro_golden_retriever"]
+const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "perro_golden_retriever"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Lo que cada jugador elige al crear su personaje (o después, en la peluquería), en este orden: color del pelaje, color de las rayas, modelo de las rayas, color de
@@ -152,6 +154,19 @@ const NEGRO_MONJE := {
 		"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Meditacion", "Explosion_de_chi", "Herido"],
 }
 
+## El Bobtail japonés, el samurái, él y ella (herramientas/bobtail_juego.py). La katana va en el hueso Mandoble y la vaina (Vaina) en la cadera. Sus cortes y sus efectos están en
+## juego3d/habilidades/recetas_bobtail.gd, así que no deja estela. Lo que suena y qué gestos llevan piezas sueltas viene en su datos.json.
+const BOBTAIL_HABILIDADES := {
+	"tajo_del_cerezo": "Tajo_del_cerezo", "corte_en_cruz": "Corte_en_cruz", "corte_ascendente": "Corte_ascendente", "hoja_de_luna": "Hoja_de_luna",
+	"tormenta_de_cerezos": "Tormenta_de_cerezos", "guardia_de_acero": "Guardia_de_acero", "kiai": "Kiai", "contragolpe": "Contragolpe",
+	"postura_de_la_grulla": "Postura_de_la_grulla", "voluntad_inquebrantable": "Voluntad_inquebrantable", "paso_fugaz": "Paso_fugaz", "onda_de_filo": "Onda_de_filo",
+	"filo_de_viento": "Filo_de_viento", "mil_filos": "Mil_filos", "duelo_de_honor": "Duelo_de_honor",
+}
+const BOBTAIL_CLAVADO := ["Cae", "Caido", "Levanta", "Victoria", "Carino", "Baile", "Planta", "Recoge", "Risa", "Saludo", "Tristeza", "Sorpresa", "Se_lame", "Moneda", "Pule", "Se_estira", "Se_sienta",
+	"Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta", "Monta", "Monta_corre"]      # aquí la tiene en la vaina, en el suelo o en la otra mano
+const BOBTAIL_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Moneda", "Pule", "Se_estira", "Dormido", "Se_duerme",
+	"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Kiai", "Postura_de_la_grulla", "Voluntad_inquebrantable", "Duelo_de_honor", "Herido"]
+
 ## Lo que cambia de un cuerpo a otro (lo que no dice, es lo de arriba, que es del Maine Coon macho). Las animaciones se llaman igual y duran lo mismo; las gracias
 ## y los efectos, no. alto: con las orejas, tal como está modelado · ocio: lo que hace si lo dejan solo · del_cinto: la gracia que necesita los pantalones puestos.
 const PROPIO := {
@@ -197,6 +212,14 @@ const PROPIO := {
 	"gato_gato_negro_hembra": {
 		"alto": 1.785, "ocio": ["Se_lame", "Moneda", "Cascabel", "Se_estira"], "del_cinto": "Moneda Cascabel", "tajos": true, "se_borra": true, "estelas": {},
 		"habilidades": NEGRO_HABILIDADES, "cadenas": NEGRO_CADENAS, "clavado": NEGRO_CLAVADO + ["Cascabel"], "con_cara": NEGRO_CON_CARA + ["Cascabel"], "piernas": [], "clases": {"monje": NEGRO_MONJE},
+	},
+	"gato_gato_rubio": {
+		"alto": 1.777, "ocio": ["Se_lame", "Moneda", "Pule", "Petalo", "Se_estira"], "del_cinto": "Moneda", "del_arma": "Pule Petalo", "tajos": true, "estelas": {},
+		"habilidades": BOBTAIL_HABILIDADES, "clavado": BOBTAIL_CLAVADO + ["Petalo"], "con_cara": BOBTAIL_CON_CARA + ["Petalo"], "piernas": [],
+	},
+	"gato_gato_rubio_hembra": {
+		"alto": 1.785, "ocio": ["Se_lame", "Moneda", "Pule", "Te", "Se_estira"], "del_cinto": "Moneda", "del_arma": "Pule", "tajos": true, "estelas": {},
+		"habilidades": BOBTAIL_HABILIDADES, "clavado": BOBTAIL_CLAVADO + ["Te"], "con_cara": BOBTAIL_CON_CARA + ["Te"], "piernas": [],
 	},
 	# El Esfinge, el mago (herramientas/esfinge_juego.py). Su arma, un bastón, va en el hueso Mandoble como la de todos, y su magia sale de la mano libre (mano).
 	# Lo que suena y las animaciones con efectos los trae su datos.json ·
@@ -461,7 +484,7 @@ var _huesos_piernas: Array = PIERNAS
 var _suena: Dictionary = SUENA
 var _gracias: Array = ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
 var _del_cinto := "Ovillo"           # el ovillo lo lleva en el cinturón (si son varias, separadas por un espacio)
-var _del_arma := ""                  # la gracia que hace con el arma
+var _del_arma := ""                  # la gracia que hace con el arma (si son varias, separadas por un espacio)
 var _tira := false                   # su arma dispara: un arco
 var _tajos := false                  # cada golpe dibuja sus propios tajos (recetas_negro.gd)
 var _se_borra := false               # invisible, se deshace en un velo y le quedan los ojos (el gato negro)
@@ -582,6 +605,7 @@ static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134, 
 		"gato_esfinge": 1.055, "gato_esfinge_hembra": 0.986,                          # 2,0 y 1,9
 		"gato_mau_egipcio": 1.0975, "gato_mau_egipcio_hembra": 1.036,                 # él 1,95 y ella 1,85
 		"gato_gato_negro": 1.069, "gato_gato_negro_hembra": 1.0084,                   # él 1,90 y ella 1,80
+		"gato_gato_rubio": 1.0975, "gato_gato_rubio_hembra": 1.036,                   # él 1,95 y ella 1,85
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205}      # 2,1 y 2,0
 
@@ -611,7 +635,7 @@ static func de_su_clase(r: String, clase_: String) -> Dictionary:
 
 ## ¿Tiene su propio retrato, vestido de esa clase?
 static func con_retrato(r: String, clase_: String) -> bool:
-	return CLASES.has(clase_) or not de_su_clase(r, clase_).is_empty()
+	return CLASES.has(clase_) and clase_ != Clases.de_siempre(r.trim_suffix("_hembra")) or not de_su_clase(r, clase_).is_empty()
 
 
 ## Su carpeta y su nombre en PROPIO y portes.
@@ -634,6 +658,8 @@ static func _de_elegir(q: String) -> Dictionary:           # q: su carpeta. La q
 ## Lo arma como hijo de `padre` y devuelve los cinco cuadros vacíos que espera el resto del juego.
 ## modo: con qué forma del arma parte (Rastreador: "" escopeta, "pistolas", "rifle"); después se cambia con poner_modo.
 static func montar(r: String, padre: Node3D, eq: Dictionary, c: Dictionary, sexo := "macho", clase_ := "", modo := "") -> Array[Node3D]:
+	if clase_ == Clases.de_siempre(r):                     # la de siempre de su raza, dicha por su nombre (el Bobtail, «samurai», que también es una de CLASES)
+		clase_ = ""
 	var v := new()
 	v.name = "Vivo"
 	v._suya = de_su_clase(cual(r, sexo), clase_)
@@ -1194,7 +1220,7 @@ func punta_arma() -> Vector3:
 
 ## La punta de una de sus dos dagas ("D" o "I"), en el mundo.
 func filo(l: String) -> Vector3:
-	return lugar("Daga" + l) * _v(_d["filos"][l])
+	return lugar("Daga" + l if _esq.find_bone("Daga" + l) >= 0 else "Mandoble") * _v(_d["filos"][l])
 
 
 ## De dónde sale el tiro: la boca del cañón que lleva ahora. mano: con las dos pistolas, "D" (izquierda) o "I" (derecha).
@@ -1811,6 +1837,8 @@ func _pegar() -> void:
 		if _hacer("Ataque%d" % (posmod(golpes, 3) + 1), GOLPE, 0.06, ritmo) and _tajos:
 			if _suya.get("punos", false):
 				Punos.basico(self, _quien, _clip, ritmo)
+			elif raza.begins_with("gato_gato_rubio"):
+				Katana.basico(self, _quien, _clip, ritmo)
 			else:
 				Tajos.basico(self, _quien, _clip, ritmo)
 	else:
@@ -2170,7 +2198,8 @@ func _ocio(delta: float) -> void:
 			for g in _del_cinto.split(" "):
 				hay.erase(g)
 		if not con_arma:
-			hay.erase(_del_arma)
+			for g in _del_arma.split(" "):
+				hay.erase(g)
 		hay.erase(_ultima)
 		_ultima = hay[randi() % hay.size()]
 		_hacer(_ultima, GESTO, 0.18)

@@ -119,7 +119,7 @@ func _modelos(raza: String, id: String) -> void:
 ## El que lleva esqueleto (Maine Coon, y el Mastín tibetano de Paladín): cada clase con sus piezas y con un gesto para cada habilidad.
 func _vivos(raza: String, id: String, sexo: String) -> void:
 	var que := que_es(raza, id, sexo)
-	var suya: Dictionary = Razas.Vivo.CLASES.get(id, {})
+	var suya: Dictionary = {} if id == Clases.de_siempre(raza) else Razas.Vivo.CLASES.get(id, {})      # el Bobtail es samurái de siempre: con lo suyo, no con lo del Maine Coon
 	var propia: Dictionary = Razas.Vivo.de_su_clase(Razas.Vivo.cual(raza, sexo), id)      # la raza que trae ropa y animaciones suyas para esa clase (el Golden Retriever)
 	_revisa(id == Clases.de_siempre(raza) or not suya.is_empty() or not propia.is_empty(), que + ": sus piezas")
 	_revisa(Razas.retrato(raza, sexo, id) != null and (suya.is_empty() and propia.is_empty() or Razas.retrato(raza, sexo, id) != Razas.retrato(raza, sexo)), que + ": retrato")
