@@ -16,7 +16,7 @@ const POSES := {"cangrejo": ["Te_vio", 0.40, -0.42], "cangrejo_gigante": ["Guard
 		"jabali_bravo": ["Guardia", 0.8, -0.5], "tigre_muay_thai": ["Te_vio", 1.0, -0.45], "zorrillo_granadero": ["Idle", 1.0, -0.45],
 		"salamandra_lava": ["Guardia", 0.8, -0.45], "cuervo": ["Idle", 1.0, -0.45], "aguila_cumbres": ["Te_vio", 1.75, -0.40],
 		"escorpion": ["Guardia", 0.5, -0.62],
-		"escorpion_desierto": ["Guardia", 0.5, -0.55], "dragon_esmeralda": ["Orgullo", 1.4, -0.72]}
+		"escorpion_desierto": ["Guardia", 0.5, -0.55], "dragon_esmeralda": ["Orgullo", 1.4, -0.72], "rata_granero": ["Te_vio", 1.0, -0.45], "pulga_gigante": ["Guardia", 0.4, -0.45], "caracol_barro": ["Idle", 1.6, -0.45], "armadillo_acorazado": ["Guardia", 0.8, -0.45], "heraldo_cabrio": ["Idle", 0.5, -0.45]}
 const POSES_JEFES := {"dragon_esmeralda": ["Abre_las_alas", 1.9, -0.72]}      # en la portada, distinto
 ## Los que traen su propio material.
 const MATERIAL := {"dragon_esmeralda": "esmeralda"}

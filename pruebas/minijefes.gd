@@ -1,6 +1,7 @@
 extends Node3D
-## Prueba de un minijefe de los que siguen siendo de cuadritos (el armadillo) en un prado plano: camina con sus poses, ataca (pose de carga y
-## golpe) y hace su especial (rodar). El lobo, el lince y el jabalí ya son otros: pruebas/lobo_feroz.tscn, pruebas/tecnicas.tscn y pruebas/jabali_rockero.tscn.
+## Prueba de un minijefe de los que siguen siendo de cuadritos (la pantera de la selva) en un prado plano: camina con sus poses, ataca (pose de carga y
+## golpe) y hace su especial (el acecho). El lobo, el lince, el jabalí y el
+## armadillo ya son otros: pruebas/lobo_feroz.tscn, pruebas/tecnicas.tscn, pruebas/jabali_rockero.tscn y pruebas/armadillo_caballero.tscn.
 ## Con FOTOGRAMAS=<carpeta> guarda cuadros PNG para mirar la animación.
 ## xvfb-run godot --path . --fixed-fps 30 res://pruebas/minijefes.tscn
 const Actor := preload("res://juego3d/jugador/jugador3d.tscn")
@@ -55,7 +56,7 @@ func _ready() -> void:
 	var fichas := {}
 	for f in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos:
 		fichas[f.id] = f
-	for id in ["armadillo_acorazado"]:
+	for id in ["pantera_selva"]:
 		await _probar(fichas[id])
 	if fallos > 0:
 		print("FALLARON %d comprobaciones" % fallos)

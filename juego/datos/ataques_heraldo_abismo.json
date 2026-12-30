@@ -1,0 +1,310 @@
+{
+ "heraldo_abismo": {
+  "nombre": "Heraldo Cabrío",
+  "ficha": {
+   "nivel": 68,
+   "rango": "normal",
+   "velocidad": 1.8,
+   "alto": 2.6,
+   "radio": 0.6,
+   "alcance": 1.9,
+   "id": "heraldo_abismo",
+   "nombre": "Heraldo Cabrío",
+   "agresivo": true,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "escala": 1.45,
+   "kit": "heraldo_abismo",
+   "impulso": 14.0,
+   "vida": 4880,
+   "ataque": 418,
+   "exp": 3610
+  },
+  "raiz": "Entidad",
+  "camina": 1.4,
+  "corre": 2.2,
+  "corre_desde": 2.0,
+  "respiro": [
+   0.7,
+   1.3
+  ],
+  "gestos": {
+   "Rezo": 2.5
+  },
+  "sorpresa": [
+   "Te_vio",
+   1.0,
+   1.7
+  ],
+  "gana": [
+   "Victoria",
+   1.0,
+   2.5
+  ],
+  "quieto": [
+   "Idle",
+   1.4
+  ],
+  "cadera": 0.632,
+  "con_efectos": [
+   "Fuego_negro",
+   "Liturgia",
+   "Sello_del_abismo"
+  ],
+  "ataques": {
+   "sentencia": {
+    "clip": "Sentencia",
+    "nombre": "Sentencia",
+    "golpes": [
+     {
+      "t": 0.85,
+      "mult": 0.8,
+      "forma": "propio",
+      "r": 2.7,
+      "estados": [
+       {
+        "tipo": "debilitado",
+        "s": 3,
+        "valor": 20
+       }
+      ],
+      "s": 1.07
+     }
+    ],
+    "z": 1.4,
+    "de": 0,
+    "hasta": 2.6,
+    "peso": 4,
+    "espera": 3.0,
+    "corta": 1.7,
+    "esquiva": "Sal de su frente cuando abre la mandíbula.",
+    "vida": 1.0,
+    "entra": 0.1,
+    "cono": 90,
+    "color": "#c060ff",
+    "ritmos": [
+     [
+      0.0,
+      0.745
+     ],
+     [
+      0.73,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.022,
+      "golpe": 0,
+      "s": 1.07,
+      "va": [
+       0.022,
+       0.81
+      ]
+     }
+    ],
+    "aviso": 1.1,
+    "dura": 1.95,
+    "sin_mando": 0.0,
+    "total": 0.8
+   },
+   "sello": {
+    "clip": "Sello_del_abismo",
+    "nombre": "Sello del abismo",
+    "golpes": [
+     {
+      "t": 1.1,
+      "mult": 0.4,
+      "forma": "zona",
+      "r": 1.15,
+      "estados": [
+       {
+        "tipo": "enredado",
+        "s": 1.0,
+        "valor": 0
+       }
+      ],
+      "s": 0.85
+     }
+    ],
+    "z": 2.04,
+    "de": 1.2,
+    "hasta": 6.6,
+    "peso": 3,
+    "espera": 9,
+    "corta": 2.8,
+    "esquiva": "Sal del círculo antes de que se cierre.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "color": "#ff7ac8",
+    "charco": {
+     "golpe": 0,
+     "r": 1.15,
+     "s": 2.0,
+     "color": "#c0407a",
+     "estados": [
+      {
+       "tipo": "frenado",
+       "s": 0.8,
+       "valor": 40
+      }
+     ]
+    },
+    "estira": 2.4,
+    "piezas": [
+     "Sello",
+     "Llama",
+     "Brasa"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      0.907
+     ],
+     [
+      0.98,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.315,
+      "golpe": 0,
+      "s": 0.85,
+      "va": [
+       0.315,
+       1.06
+      ]
+     }
+    ],
+    "aviso": 1.2,
+    "dura": 2.9,
+    "sin_mando": 0.0,
+    "total": 0.4
+   },
+   "fuego": {
+    "clip": "Fuego_negro",
+    "nombre": "Fuego negro",
+    "golpes": [
+     {
+      "t": 1.55,
+      "mult": 1.2,
+      "forma": "zona",
+      "r": 1.05,
+      "estados": [
+       {
+        "tipo": "quemado",
+        "s": 3,
+        "valor": 0.4
+       }
+      ],
+      "s": 0.82
+     }
+    ],
+    "z": 2.04,
+    "de": 1.2,
+    "hasta": 6.8,
+    "peso": 3,
+    "espera": 5.0,
+    "corta": 3.5,
+    "esquiva": "Muévete apenas se dibuja el sello: el fuego sale del centro.",
+    "vida": 1.0,
+    "entra": 0.6,
+    "color": "#ff4060",
+    "estira": 2.4,
+    "piezas": [
+     "Sello",
+     "Llama",
+     "Brasa"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.43,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.73,
+      "golpe": 0,
+      "s": 0.82,
+      "va": [
+       0.73,
+       1.51
+      ]
+     }
+    ],
+    "aviso": 1.55,
+    "dura": 3.5,
+    "sin_mando": 0.0,
+    "total": 1.2
+   },
+   "liturgia": {
+    "clip": "Liturgia",
+    "nombre": "Liturgia",
+    "golpes": [
+     {
+      "t": 2.48,
+      "mult": 1.6,
+      "forma": "zona",
+      "r": 1.5,
+      "estados": [
+       {
+        "tipo": "quemado",
+        "s": 4,
+        "valor": 0.5
+       }
+      ],
+      "s": 0.97
+     }
+    ],
+    "z": 2.04,
+    "de": 1.2,
+    "hasta": 6.8,
+    "peso": 2,
+    "espera": 16,
+    "corta": 4.3,
+    "esquiva": "Aléjate mientras reza: el fuego llega al final de la frase.",
+    "vida": 0.7,
+    "entra": 0.6,
+    "color": "#ff4060",
+    "estira": 2.4,
+    "piezas": [
+     "Sello",
+     "Llama",
+     "Brasa"
+    ],
+    "ritmos": [
+     [
+      0.0,
+      1.013
+     ],
+     [
+      2.36,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 1.499,
+      "golpe": 0,
+      "s": 0.97,
+      "va": [
+       1.499,
+       2.44
+      ]
+     }
+    ],
+    "aviso": 2.45,
+    "dura": 4.27,
+    "sin_mando": 0.0,
+    "total": 1.6
+   }
+  },
+  "aparte": {}
+ }
+}

@@ -124,6 +124,11 @@ const KITS := {"leon_alba": "res://juego3d/combate/leon_alba.gd", "raton_ladron"
 		"cuervo_agorero": "res://juego3d/combate/cuervo_agorero.gd",
 		"escorpion": "res://juego3d/combate/escorpiona_sobreprotectora.gd",
 		"escorpion_pistolero": "res://juego3d/combate/escorpion_pistolero.gd",
+		"rata_granjera": "res://juego3d/combate/criatura_disenada.gd",
+		"pulga_luchadora": "res://juego3d/combate/criatura_disenada.gd",
+		"caracol_ermitano": "res://juego3d/combate/criatura_disenada.gd",
+		"armadillo_caballero": "res://juego3d/combate/criatura_disenada.gd",
+		"heraldo_abismo": "res://juego3d/combate/criatura_disenada.gd",
 		"dragon_esmeralda": "res://juego3d/combate/dragon_esmeralda.gd"}
 var _kit: Node = null
 var _cubierto := 0.0               # qué parte del daño le tapa otro monstruo, y hasta cuándo (cubrir)
