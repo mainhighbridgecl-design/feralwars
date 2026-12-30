@@ -65,6 +65,7 @@ static var desde_red := false
 static var de_golpe := false
 
 var objetivo: Node3D = null
+var _orden_afinidad := 0
 var activos := {}            # tipo -> {hasta, valor, ...}
 var _visual := {}            # tipo -> nodo
 var _t := 0.0
@@ -184,6 +185,8 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 		_salto_maldicion = false
 	if tipo == "aterrorizado" and valor <= 0.0:
 		d["valor"] = 2.0
+	_orden_afinidad += 1
+	d["orden_afinidad"] = _orden_afinidad
 	activos[tipo] = d
 	if quien == null or not (load("res://juego3d/habilidades/recetas_golden_clases.gd").pone_estado(tipo, objetivo, quien, s) or load("res://juego3d/habilidades/recetas_golden_hembra_clases.gd").pone_estado(tipo, objetivo, quien, s)):      # los que ponen los Golden Retriever con esqueleto se ven a su manera
 		_crear_visual(tipo)

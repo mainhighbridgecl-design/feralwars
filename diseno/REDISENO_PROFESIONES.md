@@ -23,7 +23,7 @@ Agua incluye hielo. Naturaleza incluye viento y tierra. Electricidad y Fuego son
 | Electricidad | 200% | 50% | 100% | 100% |
 | Físico neutro | 100% | 100% | 100% | 100% |
 
-Paralizado y Electrificado se fusionan bajo el nombre Electrificado. Al realizar un ataque básico o una habilidad ofensiva, el afectado tiene 20% de probabilidad de autoaturdirse 0,5 s. Propuesta: 5 s de electrificación, una tirada por lanzamiento aun con múltiples impactos e intervalo mínimo de 1 s entre autoaturdimientos. No aplicar bonificación de estado si un jefe resiste el estado. Se busca que las combinaciones funcionen también en PvP. Un único elemento temporal a la vez, pendiente de definir la política exacta de sustitución de estados y su interacción con limpieza/inmunidad. Luz y Oscuridad se conservan aparte hasta que se defina expresamente su tratamiento.
+Paralizado y Electrificado se fusionan bajo el nombre Electrificado. Al realizar un ataque básico o una habilidad ofensiva, el afectado tiene 20% de probabilidad de autoaturdirse 0,5 s. Propuesta: 5 s de electrificación, una tirada por lanzamiento aun con múltiples impactos e intervalo mínimo de 1 s entre autoaturdimientos. No aplicar bonificación de estado si un jefe resiste el estado. Se busca que las combinaciones funcionen también en PvP. Un único elemento temporal a la vez: en PvE se usa el último estado elemental aplicado y aún vigente; si expira o se limpia, se usa el anterior que siga activo, o el elemento innato. No se acumulan multiplicadores. La matriz PvE ya está integrada para el cálculo de básicos mágicos y habilidades; PvP y la fusión funcional de Paralizado/Electrificado siguen pendientes. Luz y Oscuridad se conservan aparte hasta que se defina expresamente su tratamiento.
 
 ## Gatos
 

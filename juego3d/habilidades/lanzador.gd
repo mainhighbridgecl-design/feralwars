@@ -1415,7 +1415,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		_brilla("puntos_debiles")
 	# elemento de la habilidad contra el del monstruo (juego3d/combate/elementos.gd); en PvP no cuenta
 	var elem := str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) if progreso else ""
-	var m_elem := Elementos.multiplicador(elem, Elementos.de_objetivo(o)) if not _es_remoto(o) else 1.0
+	var m_elem := Elementos.multiplicador_objetivo(elem, o) if not _es_remoto(o) else 1.0
 	if m_elem != 1.0:
 		d *= m_elem
 		Kit.texto(_escena(), o.global_position + Vector3(0, 3.1, 0), "¡Eficaz!" if m_elem > 1.0 else "Resiste",
