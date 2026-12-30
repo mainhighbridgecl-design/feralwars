@@ -54,6 +54,11 @@ for i, c in ipairs(catalogos["pruebas/stats_raza.json"].casos) do
   if j then
     ok(j.progreso.nivel == c.nivel and j.progreso.stats.fuerza == c.stats.fuerza and j.progreso.stats.destreza == c.stats.destreza, que .. "con su nivel y sus puntos")
     ok(guardado[clave("personajes", "respaldo_rescate", id)] == nil, que .. "sin tener que rescatarlo")
+    local ad, ap = P.poder_ad_ap(j.progreso)
+    ok(P.poder_habilidad(j.progreso, {}) == poder_de(j.progreso), que .. "poder anterior compatible")
+    ok(P.poder_habilidad(j.progreso, { escala_ad = 1 }) == ad, que .. "AD puro")
+    ok(P.poder_habilidad(j.progreso, { escala_ap = 1 }) == ap, que .. "AP puro")
+    ok(igual(P.poder_habilidad(j.progreso, { escala_ad = 0.75, escala_ap = 0.25 }), ad * 0.75 + ap * 0.25), que .. "hibrido")
     local v = { vida_max = P.vm_de(j), poder = poder_de(j.progreso), ataque_max = P.ataque_max(j), 
       evita_critico = P.evita_critico(j.progreso), casteo = P.tiempo_casteo(j.progreso, 1), resistir_fisicos = P.prob_resistir(j.progreso, "aturdido"), resistir_mentales = P.prob_resistir(j.progreso, "cegado"),
       prob_critico = P.prob_critico(j.progreso), danio_critico = P.danio_critico(j.progreso), critico_ignora = P.critico_ignora(j.progreso), resiste_critico = P.resiste_critico(j.progreso), precision = P.precision(j.progreso) }

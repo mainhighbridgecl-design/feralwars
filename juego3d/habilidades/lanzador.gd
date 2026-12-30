@@ -1350,7 +1350,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if e:
 				var valor := float(est.get("valor", 0))
 				if str(est["tipo"]) in ["quemado", "veneno", "maldito"]:
-					valor = valor / 100.0 * _poder() * _mejora(ctx)
+					valor = valor / 100.0 * _poder(mec) * _mejora(ctx)
 				e.aplicar(str(est["tipo"]), float(est["s"]) * _mejora(ctx), valor, quien.global_position, quien)
 				if str(ctx["id"]) == MARCAR_PRESA and quien == jugador:       # Sigue el rastro
 					_marcado = o
@@ -1361,8 +1361,14 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 	ctx["objetivos"] = objs
 
 
-func _poder() -> float:
-	return float(progreso.valores()["poder"]) if progreso else 40.0
+## Pesos de AD/AP relativos al pct de la habilidad; sin pesos, conserva la curva de su clase.
+func _poder(mec: Dictionary = {}) -> float:
+	if progreso == null:
+		return 40.0
+	var v := progreso.valores()
+	if mec.has("escala_ad") or mec.has("escala_ap"):
+		return float(v["ad"]) * float(mec.get("escala_ad", 0.0)) + float(v["ap"]) * float(mec.get("escala_ap", 0.0))
+	return float(v["ap"] if progreso.stat_poder() == "inteligencia" else v["ad"])
 
 
 func _mejora(ctx: Dictionary) -> float:
@@ -1372,7 +1378,7 @@ func _mejora(ctx: Dictionary) -> float:
 ## Daño de habilidad: % × poder × rango × mejoras; crítico como el ataque (o siempre, si la habilidad lo dice).
 func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	var mec: Dictionary = ctx["mec"]
-	var d := pct / 100.0 * _poder() * _mejora(ctx)
+	var d := pct / 100.0 * _poder(mec) * _mejora(ctx)
 	d *= 1.0 + mejora_valor("danio") / 100.0
 	d *= _combo()
 	var datos = o.get("datos")
