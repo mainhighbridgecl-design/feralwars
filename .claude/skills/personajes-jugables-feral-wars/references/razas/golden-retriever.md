@@ -1,6 +1,6 @@
 # Golden Retriever, corazón de sol
 
-El sanador de los perros. Estado al 28-dic-2026: **el macho está completo, en `main` y prendido**, con sus tres clases y con el sí de wAr («Pon al Golden en main»). Probado en Godot 4.7.2; falta celular, dos personas y en línea. La hembra no está hecha: sigue de vóxeles.
+El sanador de los perros. Estado al 28-dic-2026: **el macho está completo, en `main` y prendido**, con sus tres clases y con el sí de wAr («Pon al Golden en main»). Probado en Godot 4.7.2; falta celular, dos personas y en línea. La hembra tiene su propio cuerpo y su ficha: [golden-retriever-hembra.md](golden-retriever-hembra.md).
 
 ## Quién es
 
@@ -66,6 +66,6 @@ En el juego: sus listas en `PROPIO` de `personaje_vivo.gd` (con `"clases"` y, en
 
 **Para apagarlo**, si algo sale mal: poner `"perro_golden_retriever"` en `static var apagadas`, en `juego3d/jugador/personaje_vivo.gd`. Vuelve a sus cuadros de vóxeles, con sus tres clases, y todo lo demás sigue igual.
 
-- **La hembra sigue de vóxeles** y se viste con la ropa del macho de vóxeles: por eso sus mezclas (`__guardian`, `__rastreador`) no se sacan de `arte3d/clases/indice.json`. `Razas.es_vivo` pregunta primero si el modelo trae esa clase (`PROPIO`, `clases`). `pruebas/clases_raza.gd` prueba también a los apagados como si estuvieran prendidos. Con él prendido, sacar esas mezclas dejaría a la hembra sin su ropa de Guardián y de Rastreador.
+- **Sus mezclas de vóxeles** (`__guardian`, `__rastreador`) siguen en `arte3d/clases/indice.json`: con cualquiera de los dos apagado, es la ropa que se pone. `Razas.es_vivo` pregunta primero si el modelo trae esa clase (`PROPIO`, `clases`). `pruebas/clases_raza.gd` prueba también a los apagados como si estuvieran prendidos.
 - **Dos formas de cargar un hechizo:** `cantar` (bucle hasta que lo suelta: Toque sanador, Tiro a la cabeza) y `cargar` (la animación del hechizo espera en el segundo justo: el Esfinge). No mezclarlas.
 - El cambio de Tanque a Paladín no toca a su Guardián, que usa las habilidades de la casa del Pastor alemán (`pastor_aleman__`), y esas no cambiaron.

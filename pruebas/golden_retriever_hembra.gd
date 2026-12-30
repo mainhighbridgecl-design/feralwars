@@ -1,6 +1,6 @@
 extends "res://pruebas/golden_retriever.gd"
-## La Golden Retriever hembra: la misma prueba que él (teclas, PRUEBA=1, FOTOS, POSES, RETRATO, LUCE, CLASE y MODO), con ella puesta. Acá se prende sola; en el juego la prende
-## sacar su nombre de Vivo.apagadas (juego3d/jugador/personaje_vivo.gd).
+## La Golden Retriever hembra: la misma prueba que él (teclas, PRUEBA=1, FOTOS, POSES, RETRATO, LUCE, CLASE y MODO), con ella puesta. Está prendida en
+## el juego desde el 29-dic-2026; para apagarla, poner "perro_golden_retriever_hembra" en Vivo.apagadas (juego3d/jugador/personaje_vivo.gd). Acá sale prendida igual.
 
 
 func _init() -> void:

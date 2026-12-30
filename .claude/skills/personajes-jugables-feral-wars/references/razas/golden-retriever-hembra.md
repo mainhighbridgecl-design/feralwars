@@ -1,6 +1,6 @@
 # Golden Retriever hembra, corazón de primavera
 
-La sanadora de los perros. Estado al 29-dic-2026: **completa y apagada**, en la rama `golden-retriever-hembra` (sale de `main` 8b0e628). wAr aprobó el diseño sin cambios («Hazla completa»). Tiene sus tres clases, 126 animaciones, las 45 habilidades, sus golpes de lejos y 78 sonidos propios. Probada en Godot 4.7.2; falta celular, dos personas, en línea y que alguien oiga los sonidos. Prenderla y ponerla en `main` espera el sí de wAr.
+La sanadora de los perros. Estado al 29-dic-2026: **completa, en `main` y prendida**, con el sí de wAr. Aprobó el diseño sin cambios («Hazla completa»). Tiene sus tres clases, 126 animaciones, las 45 habilidades, sus golpes de lejos y 78 sonidos propios. Probada en Godot 4.7.2; falta celular, dos personas, en línea y que alguien oiga los sonidos.
 
 ## Quién es
 
@@ -54,7 +54,7 @@ El horno guarda las animaciones ya calculadas: borrarlo cuando cambia un movimie
 
 En el juego: su fila en `PROPIO`, `CON_HEMBRA` y `portes` de `personaje_vivo.gd`, `recetas_golden_hembra.gd` (Chamán) y `recetas_golden_hembra_clases.gd` (Guardián, Rastreador, su golpe de lejos, los estados que pone y su carga). Prueba: `pruebas/golden_retriever_hembra.tscn` con `CLASE=` y `MODO=`. Videos y láminas: `herramientas/golden_retriever_hembra_pelicula/` (ver su LEEME).
 
-**Para prenderla:** sacar `"perro_golden_retriever_hembra"` de `static var apagadas`, en `juego3d/jugador/personaje_vivo.gd`. **Para apagarla**, ponerlo de nuevo.
+**Para apagarla**, si algo sale mal: poner `"perro_golden_retriever_hembra"` en `static var apagadas`, en `juego3d/jugador/personaje_vivo.gd`. Vuelve a sus cuadros de vóxeles y él sigue igual.
 
 ## Lo aprendido al meterla al juego
 
