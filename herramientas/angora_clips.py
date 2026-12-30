@@ -192,18 +192,18 @@ EN_AIRE = de(dict(Q=(-.600*KB, 1.130, .250), eje=(-.20, .95, .22)), dict(Q=(-.60
 def _alza(Q, eje, **k): return arma(Q, eje, PLANTADO['fr'], d=(.35, 0, .95), w='T', polo=(1.0, -.5, -.5), **k)
 def AIRE(**k): return con(**{**dict(cadera=(0, .030, 0), giro=(8, 0, 0), torso=(4, 0, 0), cabeza=(6, 0, 0), parpadoD=.05, parpadoI=.05, cejaD=.12, cejaI=.12, sonrie=(.5, .4), boca=9, pieD=pie(.040, .235, .175, 0, 12, 20, 0, 1), pieI=pie(-.040, .110, -.130, 0, -12, 46, 0, 1), manoD=palma('D', (.660*KB, 1.400, .170), (.70, .60, .35), (.10, -.80, .55), .10, 'T'), colaF=(.35, 0, 0, .40), cola=(10, 0, 0), orejaD=(-8, 6 + OREJAS['orejaD'][1], 0), orejaI=(-6, 6 + OREJAS['orejaI'][1], 0), alas=(46, .30) if CL == 'clerigo' else (0, 0), **_alza(**EN_AIRE)), **k})
 def p_salto():
-    a = con(cadera=(0, -.155, -.020), giro=(16, 0, 0), torso=(12, 0, 0), cabeza=(-6, 0, 0), manoD=palma('D', (.520*KB, .820, -.220), (.1, -.8, -.5), (-1, 0, 0), .3, 'T'), parpadoD=.34, parpadoI=.34, **_alza((-.58*KB, 1.02, .28), (-.14, .96, .20))); b = con(cadera=(0, .060, .020), giro=(4, 0, 0), torso=(-7, 0, 0), cabeza=(-9, 0, 0), pieD=pie(.020, .060, -.020, 0, 14, 48, 0, .6), pieI=pie(-.020, .030, -.120, 0, -14, 56, 0, .6), manoD=palma('D', (.560*KB, 1.560, .200), (.35, .90, .20), (-.2, -.3, 1), .15, 'T'), sonrie=(.6, .5), boca=7, parpadoD=.05, parpadoI=.05, colaF=(0, .30, 0, .3), **_alza((-.58*KB, 1.22, .28), (-.18, .97, .14)))
+    a = con(cadera=(0, -.155, -.020), giro=(16, 0, 0), torso=(12, 0, 0), cabeza=(-6, 0, 0), manoD=palma('D', (.520*KB, .820, -.220), (.1, -.8, -.5), (-1, 0, 0), .3, 'T'), parpadoD=.34, parpadoI=.34, **_alza((-.60*KB, 1.08, .28), (-.14, .96, .20))); b = con(cadera=(0, .060, .020), giro=(4, 0, 0), torso=(-7, 0, 0), cabeza=(-9, 0, 0), pieD=pie(.020, .060, -.020, 0, 14, 48, 0, .6), pieI=pie(-.020, .030, -.120, 0, -14, 56, 0, .6), manoD=palma('D', (.560*KB, 1.560, .200), (.35, .90, .20), (-.2, -.3, 1), .15, 'T'), sonrie=(.6, .5), boca=7, parpadoD=.05, parpadoI=.05, colaF=(0, .30, 0, .3), **_alza((-.58*KB, 1.22, .28), (-.18, .97, .14)))
     return claves([(0, a), (.09, b), (.20, b), (T_SAL, AIRE())])
 def p_aire(t):
     T = T_AIR; a = TAU*t/T; w = math.sin(a); p = AIRE(); mas(p, giro=(1.5*w, 0, 2*math.cos(a)), torso=(0, 3*w, 0), manoD=mm(.03*math.cos(a), .05*w, .04*math.sin(a + .7)), pieD=(0, .012*w, .030*w, *[0]*5), pieI=(0, -.012*w, -.030*w, *[0]*5), cola=(6*w, 12*math.cos(a), 0)); return p
 def p_aterriza():
-    a = con(cadera=(0, -.245, -.050), giro=(20, 0, 0), torso=(16, 0, 0), cabeza=(-2, 0, 0), pieD=pie(.080, 0, .080, 0, 22), pieI=pie(-.080, 0, -.080, 0, -22), manoD=palma('D', (.650*KB, .900, .300), (.60, -.25, .75), (0, -1, .1), .1, 'R'), parpadoD=.55, parpadoI=.55, boca=4, sonrie=(.4, .3), colaF=(.3, 0, 0, .1), cola=(9, 0, 0), **(plantado(-.020, .040, .02, ug=-.10) if not ARCO else plantado(-.05, .06, -.14))); b = con(P0(), cadera=(-.020, .012, 0), torso=(-5, 2, -3))
+    a = con(cadera=(0, -.245, -.050), giro=(20, 0, 0), torso=(16, 0, 0), cabeza=(-2, 0, 0), pieD=pie(.080, 0, .080, 0, 22), pieI=pie(-.080, 0, -.080, 0, -22), manoD=palma('D', (.650*KB, .900, .300), (.60, -.25, .75), (0, -1, .1), .1, 'R'), parpadoD=.55, parpadoI=.55, boca=4, sonrie=(.4, .3), colaF=(.3, 0, 0, .1), cola=(9, 0, 0), **(plantado(-.020, .040, .02, ug=-.10) if not ARCO else plantado(-.06, .06, -.03))); b = con(P0(), cadera=(-.020, .012, 0), torso=(-5, 2, -3))
     return claves([(0, AIRE()), (.075, a), (.14, a), (.29, b), (T_ATE, P0())])
 def fx_aterriza(t, W, pos): return junta(polvo(t, .06, V(.20, .04, .16), 3, .55, .32, base=0, abre=.45), polvo(t, .06, V(-.20, .04, -.06), 3, .55, .32, base=3, abre=.45))
 T_MON = 1.2
 def MO(**k):
     """Montado: sentado arriba del lomo, las piernas en V por los costados, una mano en la crin y el arma en alto. El suelo del modelo (y = 0) es la silla."""
-    return con(**{**dict(cadera=(0, -.575, -.060), giro=(-8, 0, 0), torso=(10, 0, 0), cabeza=(-2, 0, 2), pieD=pie(.330, .030, .430, 0, 40, -58), pieI=pie(-.330, .030, .430, 0, -40, -58), manoD=puño('D', (.150, .950, .500), (-.55, .60, .45), (-.35, -.25, .90), 'T', polo=(1.0, -.4, -.5)), sonrie=(.4, .2), colaF=(0, 0, 0, .60), cola=(10, 0, 0), **arma((-.600*KB, 1.000, .330), (-.16, .96, .20), PLANTADO['fr'], d=(.35, 0, .95), w='T', ug=de(-.55, -.55, 0), uq=de(-.55, -.55, 0), polo=(1.0, -.6, -.4))), **k})
+    return con(**{**dict(cadera=(0, -.575, -.060), giro=(-8, 0, 0), torso=(10, 0, 0), cabeza=(-2, 0, 2), pieD=pie(.330, .030, .430, 0, 40, -58), pieI=pie(-.330, .030, .430, 0, -40, -58), manoD=puño('D', (.150, .950, .500), (-.55, .60, .45), (-.35, -.25, .90), 'T', polo=(1.0, -.4, -.5)), sonrie=(.4, .2), colaF=(0, 0, 0, .60), cola=(10, 0, 0), **(arma((-.600*KB, 1.000, .330), (-.16, .96, .20), PLANTADO['fr'], d=(.35, 0, .95), w='T', ug=-.55, uq=-.55, polo=(1.0, -.6, -.4)) if not ARCO else arma((-.600*KB, 1.210, .400), (-.34, .66, .66), (-.30, .60, -.74), d=(.30, .1, .95), w='T', polo=(1.0, -.5, -.5)))), **k})
 def p_monta(t): T = T_MON*2; b = aire(t, T); s = seno(t, T); p = MO(); mas(p, torso=(-2*b, 0, 1.0*s), cabeza=(-1.0*b, 6*s, 1.2*s), respira=1.1*b, cola=(3*b, 9*s, 6*s), parpadoD=.75*parpadeo(t, 1.5), parpadoI=.75*parpadeo(t, 1.5)); return p
 def p_monta_corre(t):
     T = .56; a = TAU*t/T; h = math.sin(a); p = MO(giro=(8, 0, 0), torso=(12, 0, 0), cabeza=(0, 0, 0), parpadoD=.24, parpadoI=.24, cenoD=-3, cenoI=-3, sonrie=(.6, .4), boca=4, viento=3.4, tela=(.30, 64)); mas(p, cadera=(0, .035*h, .010*math.cos(a)), torso=(-5*math.sin(a - .5), 0, 0), cabeza=(2.5*math.sin(a - .9), 0, 0), manoD=mm(0, -.02*h, .03*h), manoI=mm(-.05, .11 + .02*h, -.02), cola=(9*math.sin(a + 1), 4*h, 0), orejaD=(-12 + 3*h, 0, 0), orejaI=(-9 + 3*h, 0, 0)); return p
@@ -232,7 +232,7 @@ def clips(e, R):
     """(nombre, duración, postura(t), efectos, cuadros por segundo, de dónde sale y a dónde vuelve, de quién es)."""
     def T_(K, f, T):
         def g(t):
-            e.tic, e.largo = t, T; p = f(t); w = suave(min(1.0, max(0.0, (float(p['dosm'][0]) - .55)/.40)))
+            e.tic, e.largo = t, T; p = e.despeja(f(t)); w = suave(min(1.0, max(0.0, (float(p['dosm'][0]) - .55)/.40)))
             if w > 0 and not K.ARCO: agarra(p, e, w)
             return p
         g.sola = f; return g
@@ -252,8 +252,15 @@ def _mezcla_hueso(a, b, k, e0):
     if 's' in a or 's' in b: r['s'] = np.asarray(a.get('s', e0), float)*(1 - k) + np.asarray(b.get('s', e0), float)*k
     return r
 EMPALMES = (('Se_para', 'Sentado_loop', None), ('Se_duerme', 'Sentado_loop', None), ('Despierta', 'Dormido_loop', 'Sentado_loop'), ('Levanta', 'Caido_loop', None))
-def empalma(z, piezas, efectos, dura=.32):
-    """Lo que cuelga llega distinto a cada clip: en el primer tercio de segundo sale de como lo dejó el bucle de antes, y en el último va a como lo espera el de después. z: {clip: (T, [poses])}."""
+def _mundo(n, P, piezas, e):
+    """(giro, lugar) de una pieza en el mundo con los huesos en P."""
+    ca = []
+    while n: ca.append(n); n = piezas[n]['padre']
+    W, x, pa = I3, np.zeros(3), None
+    for h in reversed(ca): q = P.get(h, {}); d = np.asarray(piezas[h]['pivote'], float) - (np.asarray(piezas[pa]['pivote'], float) if pa else 0); x = x + W @ (d*e + np.asarray(q.get('t', (0, 0, 0)), float)); W = W @ np.asarray(q.get('r', I3), float); pa = h
+    return W, x
+def empalma(z, piezas, efectos, e, dura=.32):
+    """Lo que cuelga llega distinto a cada clip: en el primer tercio de segundo sale de como lo dejó el bucle de antes, y en el último va a como lo espera el de después. El arma no: está suelta en el mundo, y ahí se queda aunque la mano de la que cuelga se mueva. z: {clip: (T, [poses])}."""
     for n, d_, a in EMPALMES:
         if n not in z: continue
         T, P = z[n]; k = len(P) - 1
@@ -261,8 +268,21 @@ def empalma(z, piezas, efectos, dura=.32):
             t = T*i/k
             for b, w in ((d_, suave(t/dura)), (a, suave((T - t)/dura))):
                 if b is None or w >= 1 or b not in z: continue
-                Q = z[b][1][0]; P[i] = {h: (_mezcla_hueso(Q.get(h, {}), P[i].get(h, {}), w, piezas[h]['escala']) if h not in efectos else P[i].get(h, {})) for h in P[i].keys() | (Q.keys() - efectos)}
+                Q = z[b][1][0]; Wm, xm = _mundo('Mandoble', P[i], piezas, e); P[i] = {h: _mezcla_hueso(Q.get(h, {}), P[i].get(h, {}), w, piezas[h]['escala']) if h not in efectos else P[i].get(h, {}) for h in P[i].keys() | (Q.keys() - efectos)}
+                Wh, xh = _mundo('ManoI', P[i], piezas, e); P[i]['Mandoble'] = {**P[i]['Mandoble'], 'r': Wh.T @ Wm, 't': Wh.T @ (xm - xh) - (np.asarray(piezas['Mandoble']['pivote'], float) - np.asarray(piezas['ManoI']['pivote'], float))*e}
     return z
+SUAVES = {'Cae': .055, 'Levanta': .035}                          # segundos: la cola, apretada entre el cuerpo y el suelo, tiembla; aquí se promedia con sus vecinos
+def suaviza(P, T, huesos, s):
+    """Promedia en el tiempo el giro de esos huesos; el primer y el último cuadro quedan como estaban."""
+    n = len(P); dt = T/(n - 1); r = max(1, int(round(2.5*s/dt))); w = np.exp(-.5*(np.arange(-r, r + 1)*dt/s)**2)
+    for h in huesos:
+        if h not in P[0]: continue
+        R = np.array([np.asarray(p.get(h, {}).get('r', I3), float) for p in P]); S_ = []
+        for i in range(n):
+            k = min(i, n - 1 - i, r)
+            if k == 0: S_.append(R[i]); continue
+            q = (w[r - k:r + k + 1, None, None]*R[i - k:i + k + 1]).sum(0); u, _, v = np.linalg.svd(q); S_.append(u @ v)
+        for p, q in zip(P, S_): p[h] = {**p.get(h, {}), 'r': q}
 _G = {}
 def _hornea(nombres):
     m, R = _G['m'], _G['R']; e = esqueleto(m, R); E_['e'] = e; I_ = {}; base_ = _G['base']; out = []; T_ = {q[0]: q for q in clips(e, R)}
@@ -286,6 +306,6 @@ def animar(m, R, escala, solo=None, guarda=None):
         if guarda: pickle.dump(R0, open(guarda, 'wb'))
     for n in BA: _G['base'][n] = {k: {**q, **({'t': q['t']/escala} if 't' in q else {})} for k, q in R0[n][1][0].items()}
     m.clips.clear(); H = reparte([(n, T) for n, T in falta if n not in BA and not (n in SIGUE.values() and next(k for k, v in SIGUE.items() if v == n) in _G['faltan'])]); H.update(R0)
-    empalma({n: (H[n][0], H[n][1]) for n in H}, m.piezas, set(R.efectos_de(m))); m.de_quien = {q[0]: q[6] for q in todos}
+    empalma({n: (H[n][0], H[n][1]) for n in H}, m.piezas, set(R.efectos_de(m)), escala); [suaviza(H[n][1], H[n][0], [f'Cola{i}' for i in range(R.N_COLA)], s) for n, s in SUAVES.items() if n in H]; m.de_quien = {q[0]: q[6] for q in todos}
     for n, T in falta: T, z, fps = H[n]; k = len(z) - 1; m.clip(n, T, (lambda t, z=z, k=k, T=T: z[min(k, int(round(t/T*k)))]), fps)
     return e

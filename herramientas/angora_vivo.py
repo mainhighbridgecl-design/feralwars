@@ -431,21 +431,26 @@ def efectos(m):
     import maine_coon_vivo as MV
     n0 = set(m.piezas); MV.efectos(m)                                                                                   # corazones, notas, gotas, zetas, estrellas, polvo...: los de todos los gatos
     for n in [n for n in m.orden if n not in n0]:
-        if n.startswith(('OvilloG', 'Hebra')): del m.piezas[n]; m.orden.remove(n)
+        if n.startswith(('OvilloG', 'Hebra', 'Lluvia')): del m.piezas[n]; m.orden.remove(n)
         else: m.piezas[n]['padre'] = NOMBRE
     e = lambda n: m.pieza(n, (0, 0, 0), NOMBRE, .002)
     e('PlumaO'); R.primera(m, V(0, -.01, -.150), Z, Y, .34, .052, .20)                                                    # la pluma dorada: su secreto
     e('Llamita'); R.llamita(m, V(0, 0, 0), .150)
+    for i in range(6):                                                                                                 # copos: nació en la nieve, y cuando está triste le nieva a él solo
+        e(f'Copo{i}')
+        for k in range(3):
+            d = rz(math.radians(60*k)) @ Y; q = cruz(d, Z); m.tubo([-d*.062, d*.062], [.0085, .0085], W1_, 'LuzB', n=4, jit=0)
+            for s_ in (1, -1): [m.tubo([d*s_*.030, d*s_*.050 + q*u*.022], [.0062, .0050], W1_, 'LuzB', n=4, jit=0) for u in (1, -1)]
     import angora_magia as MG
     for i in range(6): e(f'PlumaL{i}'); MG.pluma_oro(m, V(0, 0, 0), Z, Y, .26, .042, luz=True)                             # plumas de luz
-    for i in range(PEZ_N): e(f'Trazo{i}'); c = pez(( i + .5)/PEZ_N); m.tubo([pez((i + u)/PEZ_N) - c for u in (-.10, .25, .5, .75, 1.10)], [.011, .0135, .0145, .0135, .011], W1_, 'Chispa', n=5, jit=0)          # el pez que el Mago dibuja en el aire
-    e('TrazoO'); bola(m, V(0, 0, 0), .020, W1_, 'LuzB', n=7)
+    for i in range(PEZ_N): e(f'Trazo{i}'); c = pez(( i + .5)/PEZ_N); m.tubo([pez((i + u)/PEZ_N) - c for u in (-.10, .25, .5, .75, 1.10)], [.017, .023, .025, .023, .017], W1_, 'Hielo', n=6, jit=0)          # el pez que el Mago dibuja en el aire
+    e('TrazoO'); bola(m, V(0, 0, 0), .030, W1_, 'Hielo', n=7)
     e('Vuela')                                                                                                         # el halcón del Arquero: volando, con las alas sueltas, y posado
     for sg, l in ((1, 'D'), (-1, 'I')): m.pieza('Vuela' + l, V(sg*.066, .010 + .012, .055), 'Vuela', 1.0)
     R.halcon(m, V(0, 0, 0), Z, Y, 1.0, vuela=1.0, nombre='Vuela', alas={1: 'VuelaD', -1: 'VuelaI'}); e('Posado'); R.halcon(m, V(0, 0, 0), Z, Y, 1.0, nombre='Posado')
     for sg, l in ((1, 'D'), (-1, 'I')): m.pieza('AlaLuz' + l, V(sg*.060, 1.270, -.260), 'Torso', .002); m.pieza('AlaLuzP' + l, V(sg*.560, 1.880, -.400), 'AlaLuz' + l, 1.0)          # las alas de luz: las dos alitas de pelo de la espalda, encendidas y enormes
     MG.alas_luz(m, Reposo(m), 1.0, partes=lambda sg, u: 'AlaLuz' + ('P' if u > .52 else '') + ('D' if sg > 0 else 'I'))
-EFECTOS = ('Corazon', 'Destello', 'Nota', 'Vena', 'Gota', 'Admira', 'Zeta', 'Estrella', 'Nube', 'Lluvia', 'Polvo', 'PlumaO', 'PlumaL', 'Llamita', 'AlaLuz', 'Trazo', 'Vuela', 'Posado')
+EFECTOS = ('Corazon', 'Destello', 'Nota', 'Vena', 'Gota', 'Admira', 'Zeta', 'Estrella', 'Nube', 'Copo', 'Polvo', 'PlumaO', 'PlumaL', 'Llamita', 'AlaLuz', 'Trazo', 'Vuela', 'Posado')
 def efectos_de(m): return [n for n in m.orden if n.startswith(EFECTOS)]
 
 

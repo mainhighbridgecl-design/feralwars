@@ -14,6 +14,8 @@
   pisa      el arco parado en el suelo: baja hasta apoyar la punta y le salen raíces (es de madera viva)       llama de qué porte arden las velas, la brasa o la estrella del arma
   abraza    la cola sube por la izquierda hasta el pecho, para abrazarla
   alaz      las alas de luz: (cuánto se abren, de 0 a 1; cuánto baten, en grados)
+  bizco     cuántos grados mira cada ojo hacia la nariz                       apaga  la vela de adelante de la aureola, apagada (0 a 1)
+  pluma     1 = el mago tiene en la mano la pluma de su sombrero
   aro       la aureola: (cabecea, ladea, sube). gorro: la punta del sombrero y la de la capucha se doblan (atrás, al lado), en grados por tramo
   Falda, Manto (las alas del Clérigo), Capa (la del Mago y la del Arquero), Mangas   tela de verdad (pano.py), con memoria: tiende a la forma en que se la dibujó
 """
@@ -37,9 +39,9 @@ E_ = {}                                                         # el esqueleto e
 QUE = ['clerigo']                                               # con los números de qué clase se está leyendo angora_clips.py
 
 PROPIO = dict(sonrie=(.15, .05), grune=(0, 0), lengua=(0, 0), parpB=(0, 0), pupila=0.0, rubor=0.0, sereno=0.0, bocao=0.0, gola=0.0, eriza=0.0, colaF=(0, 0, 0, 0), cola=(0, 0, 0), desliza=0.0, rueda=0.0, tamE=1.0, espL=(0, 0, 0, 0, 0, 1, 0, 0, 0, 1), tela=(.45, 80), alas=(0, 0), asoma=(0, 0), mundo=0.0,
-              dosm=(0, .15, 0, 0, 1), homb=(0, 0, 0, 0, 0, 0), llama=1.0, tensa=0.0, fle=(0, 1, 0), pisa=0.0, aro=(0, 0, 0), gorro=(0, 0), alaz=(0, 0), abraza=0.0)
+              dosm=(0, .15, 0, 0, 1), homb=(0, 0, 0, 0, 0, 0), llama=1.0, tensa=0.0, fle=(0, 1, 0), pisa=0.0, aro=(0, 0, 0), gorro=(0, 0), alaz=(0, 0), abraza=0.0, bizco=0.0, apaga=0.0, pluma=0.0)
 AT = dict(cadera=-.030, giro=-.024, torso=0.0, cabeza=.034, manoD=.022, manoI=.022, gola=.05, cola=.05, colaF=.03, sonrie=.02, grune=.02, alas=.03)
-ARCO_GIRO, TACO = 180.0, .130                                   # en las animaciones de todos, cuánto se gira el arco para que su espalda quede afuera, y cuánto baja para pararse en el suelo
+ARCO_GIRO, TACO = 180.0, .046                                   # en las animaciones de todos, cuánto se gira el arco para que su espalda quede afuera, y cuánto baja para pararse en el suelo
 JALA = .56                                                       # hasta dónde se estira la cuerda: más, y la punta de la flecha se sale del arco
 
 def formas_cola(n):
@@ -49,7 +51,7 @@ def formas_cola(n):
         [b, b + V(.00, -.18, -.14), b + V(.02, -.46, -.26), b + V(.05, -.68, -.46), b + V(.10, -.72, -.72), b + V(.20, -.72, -.98), b + V(.36, -.71, -1.18)],                        # baja: arrastra por el piso
         [b, (.030, .440, -.320), (.220, .190, -.480), (.510, .150, -.430), (.760, .150, -.160), (.820, .150, .190), (.680, .160, .520), (.410, .180, .720)],                         # envuelta: por la izquierda hasta los pies
         [b, b + V(.05, -.06, -.20), b + V(.17, -.07, -.42), b + V(.36, .02, -.66), b + V(.58, .16, -.86), b + V(.82, .30, -1.02), b + V(1.06, .38, -1.14)],
-        [b, b + V(.18, -.20, -.10), (.480, .560, -.140), (.620, .560, .130), (.520, .600, .420), (.260, .700, .560), (-.010, .860, .520), (-.200, 1.060, .440)])]                         # recta: vuela hacia atrás y a un lado, sin taparle la espalda
+        [b, b + V(.18, -.14, -.05), (.460, .640, -.130), (.590, .700, .100), (.490, .815, .330), (.260, .960, .480), (-.010, 1.110, .520), (-.260, 1.320, .470), (-.440, 1.580, .370)])]                         # recta: vuela hacia atrás y a un lado, sin taparle la espalda; abrazada: por la izquierda y para arriba, hasta el cachete
 
 class Cuerda:
     """El arco que se dobla. Todo en el marco del arco: a la pala de arriba, f hacia donde sale la flecha, s el costado."""
@@ -59,7 +61,7 @@ class Cuerda:
     def dobla(s, l, N):
         """(giro de la pala de adentro, de la de afuera, muesca) para que la cuerda llegue a N sin cambiar de largo."""
         k = s.pa[l]
-        def en(t): A_ = eje_giro(s.s, k['z']*t*.42); B = eje_giro(s.s, k['z']*t*.58); return A_, B, k['p0'] + A_ @ (k['p1'] - k['p0'] + B @ (k['q'] - k['p1']))
+        def en(t): A_ = eje_giro(s.s, -k['z']*t*.42); B = eje_giro(s.s, -k['z']*t*.58); return A_, B, k['p0'] + A_ @ (k['p1'] - k['p0'] + B @ (k['q'] - k['p1']))
         lo, hi = -.12, 1.25
         for _ in range(16):
             t = (lo + hi)/2
@@ -82,7 +84,7 @@ def extras(R):
         for i, (l, sg) in enumerate((('D', 1), ('I', -1))):
             s, g = v('sonrie', i), v('grune', i); poner('Hocico' + l, giro(-7*g - 2*max(0, s), 0, sg*(6*g + 4*max(0, s))), (sg*.009*max(0, s), .025*g + .011*max(0, s) - .005*max(0, -s), .004*g)); poner('Comisura' + l, eje_giro(R.EJE_COM[l], math.radians(sg*(14*s if s > 0 else 52*s))), e=1 + .24*max(0, s) - .14*max(0, -s))
             poner('Colmillo' + l, e=(1, max(.002, min(1, max(ab*1.3 - .25, g*1.2))), 1)); c, n, la, up, _ = e.ojos[l]; fe = max(v('feliz'), se); b = v('parpB', i)*(1 - fe); poner('ParpadoB' + l, eje_giro(la, math.radians(-OJ.SUBE_ABAJO*b)), e=OJ.saca_abajo(b, fe)); poner('PupilaG' + l, e=max(.002, v('pupila'))); poner('Rubor' + l, e=max(.002, v('rubor')))
-            pa = mz(v('parpado' + l), 1.0, se); poner('Parpado' + l, eje_giro(n, math.radians(sg*mz(v('ceno' + l), -3, se))) @ eje_giro(la, math.radians(e.par*pa)), e=v('ojo')*OJ.saca_parpado(pa, fe)); q = OJ.hunde_ojo(pa, fe); poner('Ojo' + l, e=v('ojo')*q); poner('Pupila' + l, o['Pupila' + l]['r'], e=v('ojo')*q)          # abierto, se guarda debajo de la frente
+            pa = mz(v('parpado' + l), 1.0, se); poner('Parpado' + l, eje_giro(n, math.radians(sg*mz(v('ceno' + l), -3, se))) @ eje_giro(la, math.radians(e.par*pa)), e=v('ojo')*OJ.saca_parpado(pa, fe)); q = OJ.hunde_ojo(pa, fe); poner('Ojo' + l, e=v('ojo')*q); poner('Pupila' + l, ry(math.radians(-sg*v('bizco'))) @ o['Pupila' + l]['r'], e=v('ojo')*q)          # abierto, se guarda debajo de la frente
             poner('Sereno' + l, e=max(.002, se)); x = p['bigote' + l]; poner('Bigotes' + l, giro(x[0], -sg*x[1], sg*(x[2] + 5*g + 4*max(0, s))))
         g = max(v('grune'), v('grune', 1)); poner('Dientes', e=max(.002, min(1, max(ab*1.6 - .3, g*1.5 - .4)))); poner('DientesB', e=max(.002, min(1, max(ab*1.6 - .3, g - .3)))); poner('Arrugas', e=max(.002, min(1, g*1.6 - .25))); poner('BocaO', e=max(.002, v('bocao')))
         sa, ba = p['lengua']; poner('Lengua0', giro(-2 + 8*ba), (0, -.008*ba, .115*sa)); poner('Lengua1', giro(46*ba), (0, 0, .030*sa))
@@ -103,11 +105,13 @@ def extras(R):
             if i: poner(f'ColaE{i}', e=max(.002, v('eriza')))
         # ---- el arma
         MI = e.ma['I']; a0 = MI['a']; GR = eje_giro(MI['n'], math.radians(v('arma'))); poner('Mandoble', GR @ eje_giro(a0, math.radians(v('rueda'))), GR @ a0*v('desliza'), e=v('tamE')); k = v('espL'); B0_ = M_(a0, e.frente)
-        if k > .001: Rm, rm = (I3, np.zeros(3)) if v('mundo') > .5 else (R0, r0); q = p['espL']; ax = uni(Rm @ uni(q[4:7])); fl = Rm @ np.array(q[7:10], float); fl = fl - ax*np.dot(fl, ax); fl = uni(fl) if np.linalg.norm(fl) > .02 else marco(ax)[0]; e.suelto('Mandoble', mz(pos['Mandoble'], rm + Rm @ np.array(q[1:4], float), k), mezcla_giro(W['Mandoble'], M_(ax, fl) @ B0_.T, k), o, W, pos)
+        if k > .001: Rm, rm = (I3, np.zeros(3)) if v('mundo') > .5 else (R0, r0); q = p['espL']; ax = uni(Rm @ uni(q[4:7])); fl = Rm @ np.array(q[7:10], float); fl = fl - ax*np.dot(fl, ax); fl = uni(fl) if np.linalg.norm(fl) > .02 else marco(ax)[0]; e.suelto('Mandoble', mz(pos['Mandoble'], rm + Rm @ np.array(q[1:4], float), k), mezcla_giro(W['Mandoble'], M_(ax, fl) @ B0_.T, k), o, W, pos); h = e.bajo(W, pos)
+        if k > .001 and h < -.012: e.suelto('Mandoble', pos['Mandoble'] - V(0, h + .012, 0), W['Mandoble'], o, W, pos)                             # tirada o al recogerla, no se hunde en el suelo
         lla = v('llama'); vv = lambda rit, sim=360: math.radians(e.vueltas(rit, sim)); x, z, y = p['aro']; poner('Aureola', giro(x, 0, z), (0, y, 0)); x, z = p['gorro']; [poner(f'{n}{i}', giro(x*k, 0, z*k)) for n, k in (('Gorro', 1.0), ('Punta', .8)) for i in range(3)]
-        for i in range(6): poner(f'Vela{i}', e=np.array([1, 1.06 + .13*math.sin(vv(700 + 90*i) + i*2.1), 1])*max(.002, lla))
-        for i, n in enumerate(('Brasa', 'Cristal')): poner(n, I3, a0*(.007*math.sin(vv(260) + i*math.pi)), e=max(.002, lla*(1 + .05*math.sin(vv(520) + i*2.0))))
-        if 'Chispazo' in P: nn = max(1, round(e.largo*13)); j = int(e.tic/e.largo*nn + 1e-6) % nn; h = (j*2654435761) % 97/97.0; poner('Chispazo', eje_giro(a0, math.radians(180*(j % 2))) @ eje_giro(e.frente, math.radians(26*(h - .5))), e=max(.002, (.72 + .55*h)*lla if (j*7) % 5 else .002))
+        for i in range(6): poner(f'Vela{i}', e=np.maximum(.002, np.array([1 + .22*max(0, lla - 1), (1 + .50*max(0, lla - 1))*(1.06 + .13*math.sin(vv(700 + 90*i) + i*2.1)), 1 + .22*max(0, lla - 1)])*min(1.0, lla)*(1 - v('apaga')*(i == 0))))          # con más luz crecen para arriba, no se engordan
+        poner('PlumaG', e=max(.002, 1 - v('pluma')))                                                                   # la pluma del sombrero, cuando la usa para escribir
+        for i, n in enumerate(('Brasa', 'Cristal')): poner(n, I3, a0*(.007*math.sin(vv(260) + i*math.pi)), e=max(.002, (lla if lla < 1 else 1 + .32*(lla - 1))*(1 + .05*math.sin(vv(520) + i*2.0))))
+        if 'Chispazo' in P: nn = max(1, round(e.largo*13)); j = int(e.tic/e.largo*nn + 1e-6) % nn; h = (j*2654435761) % 97/97.0; poner('Chispazo', eje_giro(a0, math.radians(180*(j % 2))) @ eje_giro(e.frente, math.radians(26*(h - .5))), e=max(.002, (.72 + .55*h)*(lla if lla < 1 else 1 + .40*(lla - 1)) if (j*7) % 5 else .002))
         if e.clase in ('arquero', 'todos'): to = e.clase == 'todos'; pi = k if to else v('pisa'); poner('Arco', eje_giro(a0, math.radians(ARCO_GIRO if to else 0.0)), -a0*(TACO*pi)); poner('Raices', e=max(.002, suave(pi))); arco(e, p, poner, o, W, pos, k)
         # ---- las alas de luz
         k, b = float(p['alaz'][0]), float(p['alaz'][1])
@@ -165,6 +169,13 @@ class Tela:
         P, T, t0 = s.e.P, W[s.madre], pos[s.madre]; ma = s.p.marcos(s.c.filas, s.c.cols)
         for f, c, n in s.idx: x, R_ = ma[f, c]; o[n] = dict(r=T.T @ R_ @ s.M0[f, c][1].T, t=T.T @ (x - t0) - (P[n] - P[s.madre])); W[n], pos[n] = T @ o[n]['r'], np.asarray(x, float)
 def _cap(L, a, b, ra, rb=None): L.append(capsula(a, b, ra, rb))
+def vara(e, W, pos, L, r):
+    """El arma, para las telas que la rozan: el palo entero, o las dos palas del arco."""
+    a = W['Mandoble'] @ e.ma['I']['a']; a = a/max(1e-6, float(np.linalg.norm(a))); g = pos['Mandoble']
+    if e.clase != 'arquero': _cap(L, g - a*.95, g + a*.80, r); return L
+    f = W['Mandoble'] @ e.frente
+    for sg in (1, -1): _cap(L, g + a*.14*sg, g + a*.66*sg - f*.10, r)
+    return L
 def bulto(P, W, pos, L, x=0.0, piernas=tuple(q*GRUESO for q in (.150, .110, .128, .108))):
     """La cadera y las piernas, para lo que cuelga de la cintura. piernas: radios de muslo y canilla, con su pelo."""
     q = lambda n, *z: pos[n] + W[n] @ (lugar(n, *z) - P[n])
@@ -174,7 +185,7 @@ COLGANTES = ('Frasco0', 'Frasco1', 'Frasco2', 'Vendas', 'Frasco1A', 'SenueloA')
 class Falda(Tela):
     def __init__(s, e, R): super().__init__(e, R, 'Falda', 'Cadera', lambda K: R.nueva_falda(K['plano'])); s.Q = [(n, e.P[n], e.m.puntas[n] if hasattr(e.m, 'puntas') and n in e.m.puntas else punta(e.m, e.P, n)) for n in COLGANTES if n in e.m.piezas]; s.uv = {n: s.c.busca((P + v_)[None])[0] for n, P, v_ in s.Q}; s.r0 = {n: s.c.punto(s.uv[n][None])[0] for n, _, _ in s.Q}
     def paso(s, p, o, W, pos, dt, vi):
-        X, ag = s.simula(W, pos, dt, vi*.8, lambda W, pos: bulto(s.e.P, W, pos, [], .028), s.X0, .55); _tope(X, ag, uni(mz(-W['Cadera'][:, 1], V(0, -1, 0), .35)), 84, s.p.v.reshape(s.p.F, s.p.C, 3)); s.escribe(o, W, pos); s.cuelgan(o, W, pos, X)
+        X, ag = s.simula(W, pos, dt, vi*.8, lambda W, pos: vara(s.e, W, pos, bulto(s.e.P, W, pos, [], .028), .064), s.X0, .55); _tope(X, ag, uni(mz(-W['Cadera'][:, 1], V(0, -1, 0), .35)), 84, s.p.v.reshape(s.p.F, s.p.C, 3)); s.escribe(o, W, pos); s.cuelgan(o, W, pos, X)
     def corrige(s, o, W, pos):
         """Mezclada con la del reposo, una pierna que se adelantó la atraviesa: cada hueso sale hacia afuera lo justo para dejarla adentro."""
         P, A_, a0 = s.e.P, W['Cadera'], pos['Cadera']; up = A_[:, 1]; X = np.array([a0 + A_ @ (np.asarray(o[n]['t'], float) + P[n] - P['Cadera']) for _, _, n in s.idx]); r = X - a0; r = r - np.outer(r @ up, up); d = r/np.maximum(1e-6, np.linalg.norm(r, axis=1))[:, None]; em = np.zeros(len(X))
@@ -233,8 +244,7 @@ class Manga(Tela):
         l, P = s.l, s.e.P; q = lambda k, *z: pos[k] + W[k] @ (lugar(k, *z) - P[k]); L = bulto(P, W, pos, [], .050)
         for sg in (1, -1): _cap(L, q('Torso', sg*.060, .960, .000), q('Torso', sg*.075, 1.290, .004), .175*1.28, .190*1.28)
         _cap(L, pos['Antebrazo' + l], pos['Mano' + l], .095*GRUESO, .080*GRUESO); _cap(L, pos['Mano' + l], pos['Dedos' + l], .080*GRUESO, .070*GRUESO)
-        if l == 'I' and s.e.clase != 'arquero': a = W['Mandoble'] @ s.e.ma['I']['a']; a = a/max(1e-6, float(np.linalg.norm(a))); _cap(L, pos['Mandoble'] - a*.95, pos['Mandoble'] + a*.80, .050)
-        return L
+        return vara(s.e, W, pos, L, .072) if l == 'I' else L
 
 
 # ------------------------------------------------------------------------------ las manos resbalan por fuera de la cabeza
@@ -263,6 +273,42 @@ class Cuerpo(_Cuerpo):
         if p['espL'][0] > .001 and float(p['mundo'][0]) < .5: p['espL'][1:4] += ancho(p['espL'][1:4])
         for l in 'DI': q = float(np.ravel(p['parpado' + l])[0]); p['parpado' + l] = np.array([q - .16*(1 - q)]); p['ceno' + l] = np.array([(float(np.ravel(p['ceno' + l])[0]) + 13)*.8])                 # los párpados se escribieron para los ojos de antes, que en reposo iban a medio cerrar
         return _Cuerpo.resolver(s, p)
+    # el cuerpo como lo siente el arma: (hueso, centro, radios) y las cápsulas de brazos, piernas y falda
+    TRONCO = (('Pecho', V(0, 1.24, -.02), V(.345, .225, .285)), ('Torso', V(0, .98, .0), V(.315, .250, .275)), ('Cadera', V(0, .800, -.02), V(.320, .160, .265)))
+    def solidos(s, W, pos):
+        """[(centro, giro, radios) o (a, b, ra, rb)] del cuerpo en esa pose, con la falda de quien la lleva."""
+        P = s.P; E = [(pos[n] + W[n] @ (c - P[n]), W[n], r) for n, c, r in s.TRONCO]; C_ = [(pos['BrazoI'], pos['AntebrazoI'], .115, .095)]
+        for l in 'DI': C_ += [(pos['Muslo' + l], pos['Canilla' + l], .185, .160), (pos['Canilla' + l], pos['Pie' + l], .150, .130), (pos['Pie' + l] + W['Pie' + l] @ V(0, -.09, .02), pos['Pie' + l] + W['Pie' + l] @ V(0, -.10, .19), .105, .095)]
+        if s.clase != 'arquero': a = pos['Cadera'] + W['Cadera'] @ V(0, .06, 0); b = (pos['PieD'] + pos['PieI'])*.5; b = b*V(1, 0, 1) + V(0, max(.26, float(a[1]) - .62), 0); C_.append((a, b, .345, .435))
+        return E, C_
+    def bajo(s, W, pos):
+        """Lo más bajo del arma de su clase."""
+        if not hasattr(s, 'cam'): s.prepara()
+        return min(float((pos['Mandoble'] + q @ W['Mandoble'].T)[:, 1].min()) - a*.5 for n, q, a in s.pp[s.clase])
+    def despeja(s, p):
+        """Si el arma que lleva en la mano entra en el cuerpo, la gira lo justo alrededor del puño (y si no alcanza, la corre) hasta que quede por fuera. Trabaja sobre la postura, antes de que la otra mano la siga."""
+        libre = (1 - min(1.0, float(p['espL'][0])*4))*(1 - suave(float(p['dosm'][0])) if s.clase == 'arquero' else 1.0)
+        if libre < .02: return p
+        if not hasattr(s, 'cam'): s.prepara()
+        me = dict(s._mem); o, W, pos = s.resolver(p); s._mem = me; g0 = pos['ManoI'] + W['ManoI'] @ s.agarre['I']; Q, ra = [], []
+        for n, q, a in s.pp[s.clase]:
+            x = pos[n] + q @ W[n].T; k = np.linalg.norm(x - g0, axis=1) > .19; Q.append(x[k]); ra.append(np.full(int(k.sum()), a*.80))
+        Q, ra = np.concatenate(Q), np.concatenate(ra); E, C_ = s.solidos(W, pos); w, v = np.zeros(3), np.zeros(3); toca = False
+        for _ in range(14):
+            peor = 0.0; X = Q + np.cross(w, Q - g0) + v
+            for so in E + C_:
+                if len(so) == 3: c, R_, r = so; z = (X - c) @ R_; k0 = np.linalg.norm(z/r, axis=1); g_ = z/(r*r); k1 = np.maximum(1e-9, np.linalg.norm(g_, axis=1)); d = k0*(k0 - 1)/k1 - ra; i = int(d.argmin()); n_ = R_ @ (g_[i]/k1[i])
+                else:
+                    a, b, r0, r1 = so; u = b - a; L2 = max(1e-9, float(u @ u)); t = np.clip((X - a) @ u/L2, 0, 1); z = X - a - np.outer(t, u); l = np.linalg.norm(z, axis=1); d = l - (r0 + (r1 - r0)*t) - ra; i = int(d.argmin()); n_ = z[i]/max(1e-6, float(l[i]))
+                h = -float(d[i])
+                if h <= 0: continue
+                peor = max(peor, h); toca = True; r_ = X[i] - g0; j = np.cross(r_, n_); la = .85*h/(4.0*float(j @ j) + .22); w += 4.0*la*j; v += .22*la*n_
+            i = int(X[:, 1].argmin()); h = -.012 - float(X[i, 1]) + ra[i]*.6
+            if h > 0: peor = max(peor, h); toca = True; j = np.cross(X[i] - g0, V(0, 1, 0)); la = .85*h/(4.0*float(j @ j) + .22); w += 4.0*la*j; v += .22*la*V(0, 1, 0)
+            if peor < .004: break
+        if not toca: return p
+        an = float(np.linalg.norm(w)); w = w*min(1.0, .80/max(1e-9, an))*libre; v = v*min(1.0, .16/max(1e-9, float(np.linalg.norm(v))))*libre; D = eje_giro(uni(w), float(np.linalg.norm(w))) if np.linalg.norm(w) > 1e-6 else I3; p = {k: x.copy() for k, x in p.items()}; q = p['manoI']; RM = W['ManoI']; B0 = M_(q[3:6], cruz(uni(q[6:9]), uni(q[3:6]))); R_ = RM @ s.ma['I']['M'] @ B0.T; N0 = R_.T @ D @ R_
+        q[3:6], q[6:9] = N0 @ uni(q[3:6]), N0 @ uni(q[6:9]); ho = q[10:13]; A_ = sum(k*G_ for k, G_ in zip(ho, (W['Torso'], W['Cabeza'], W[s.raiz])))/max(1e-6, ho.sum()); q[:3] += np.linalg.solve(A_, (RM - D @ RM) @ s.agarre['I'] + v); return p
     def empuje(s, p, W, pos, l):
         """Cuánto hay que correr esa mano (en el mundo) para que ni ella ni lo que lleva entren en la cara."""
         X = [pos[n + l] + s.pm[n + l] @ W[n + l].T for n in ('Mano', 'Dedos', 'Puntas', 'Pulgar')]; r = [np.full(len(x), s.AIRE) for x in X]
