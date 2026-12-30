@@ -816,7 +816,7 @@ func enjambre_de_escarabajos(ctx: Dictionary) -> void:
 			ob.pon("AlaEI", x + gi * Vector3(0, 0.03, 0) * e, gi * rz(-(0.35 + al * 0.8)), e))
 	c[0] = o.to_local(ctx["punto"])
 	if is_instance_valid(q.vivo):
-		de[0] = o.to_local(q.vivo.lugar("DedosI").origin)
+		de[0] = o.to_local(q.vivo.lugar("Dedos" + q.vivo._mano).origin)      # la mano que tira de la cuerda
 	_al_golpear(ctx, o, "DestO", 0.55)
 
 

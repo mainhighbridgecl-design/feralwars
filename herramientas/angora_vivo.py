@@ -32,6 +32,7 @@ RANURAS = ('armadura', 'pantalones', 'zapatos', 'casco', 'arma')
 CLASES = ('clerigo', 'mago', 'arquero')
 SUF = {'clerigo': '', 'mago': '_mago', 'arquero': '_arquero'}     # cómo termina el nombre de las ranuras de cada clase
 CLASE = os.environ.get('ANGORA', 'clerigo')                     # de cuál se saca la foto: ANGORA=mago python3 vista_rapida.py ...
+RAREZA = 'superior'                                             # con qué colores se cose la ropa (angora_ropa.pal). En el juego los cambia personaje.gdshader; aquí, para las láminas
 W1_ = V(1, 1, 1)
 sm = lambda x: (lambda q: q*q*(3 - 2*q))(np.clip(x, 0, 1))
 EJE_COM = {}                                                    # eje alrededor del que gira cada comisura, para que siga la curva del hocico
@@ -355,7 +356,7 @@ def telas(m):
     E = Reposo(m); pe = Peine(capas(False)); campo_falda(m, R.falda(E, pe, .962, .735, vuelo=.150)); campo_alas(m); campo_capa(m, R.capa(E, pe))
     for sg, l in ((1, 'D'), (-1, 'I')): campo_manga(m, l, *(np.array(q) for q in R.manga(E, sg, r1=.212, cae=.20)))
 def vestir_clerigo(m):
-    T = Taller(m, 'clerigo'); q, E = T.q, T.E; q.puentes = (); pe = Peine(capas(False)); fal = R.falda(E, pe, .962, .735, vuelo=.150)
+    R.pal(RAREZA, 'clerigo'); T = Taller(m, 'clerigo'); q, E = T.q, T.E; q.puentes = (); pe = Peine(capas(False)); fal = R.falda(E, pe, .962, .735, vuelo=.150)
     def pantalones(): R.piernas_clerigo(q, E, pe, E.vi, fal); blanda(q, 'Falda', w_falda); blanda(q, 'Cenidor', w_tronco); cuelga_sueltas(q, E, {'Cenidor': 'Cadera'})
     def armadura():
         R.cuerpo_clerigo(q, E, pe, E.vi, fal); blanda(q, 'Tunica', w_falda); blanda(q, 'Estola', w_falda); blanda(q, 'Capa', w_alas); rigida(q, 'Broche', 'HombroD', E.sueltas['PlumaB'][0]); cuelga_sueltas(q, E, {})
@@ -364,7 +365,7 @@ def vestir_clerigo(m):
     def arma(): G_, a, f, _ = _ejes_arma(); R.cayado(q, G_, a, f, 1.12, -.965, E=E); rigida(q, 'Mandoble', 'ManoI', G_); cuelga_sueltas(q, E, {})
     T.viste('pantalones', pantalones); T.viste('armadura', armadura); T.viste('zapatos', lambda: zapatos(q, lambda: R.zapatos_clerigo(q, E))); T.viste('casco', casco); T.viste('arma', arma); T.entrega()
 def vestir_mago(m):
-    T = Taller(m, 'mago'); q, E = T.q, T.E; q.puentes = ('Gorro0', 'Gorro1', 'Gorro2'); pe = Peine(capas(False)); fal = R.falda(E, pe, .962, .715, vuelo=.165, nc=104, ruedo=lambda u: 1.0 + (.030*math.sin(math.radians(u)*13) if u < 180 else .125*R.carambano((u - 180)/180, 13) - .02))
+    R.pal(RAREZA, 'mago'); T = Taller(m, 'mago'); q, E = T.q, T.E; q.puentes = ('Gorro0', 'Gorro1', 'Gorro2'); pe = Peine(capas(False)); fal = R.falda(E, pe, .962, .715, vuelo=.165, nc=104, ruedo=lambda u: 1.0 + (.030*math.sin(math.radians(u)*13) if u < 180 else .125*R.carambano((u - 180)/180, 13) - .02))
     def pantalones(): R.piernas_mago(q, E, pe, E.vi, fal); blanda(q, 'Falda', w_falda); blanda(q, 'Cenidor', w_tronco); cuelga_sueltas(q, E, {'Cenidor': 'Cadera'})
     def armadura():
         R.cuerpo_mago(q, E, pe, E.vi); blanda(q, 'Tunica', w_falda); blanda(q, 'Capa', w_capa)
@@ -376,7 +377,7 @@ def vestir_mago(m):
     def arma(): G_, a, f, _ = _ejes_arma(); R.baston_mago(q, G_, a, f, 1.08, -.965, E=E); rigida(q, 'Mandoble', 'ManoI', G_); cuelga_sueltas(q, E, {})
     T.viste('pantalones', pantalones); T.viste('armadura', armadura); T.viste('zapatos', lambda: zapatos(q, lambda: [R.babucha(q, E, l) for l in 'DI'])); T.viste('casco', casco); T.viste('arma', arma); T.entrega()
 def vestir_arquero(m):
-    T = Taller(m, 'arquero'); q, E = T.q, T.E; q.puentes = ('Punta0', 'Punta1', 'Punta2', 'HombreraI'); pe = Peine(capas(False))
+    R.pal(RAREZA, 'arquero'); T = Taller(m, 'arquero'); q, E = T.q, T.E; q.puentes = ('Punta0', 'Punta1', 'Punta2', 'HombreraI'); pe = Peine(capas(False))
     def pantalones(): R.piernas_arquero(q, E, pe, E.vi); blanda(q, 'Falda', w_falda); blanda(q, 'Cenidor', w_tronco); cuelga_sueltas(q, E, {'Cenidor': 'Cadera'})
     def armadura():
         mano = ('ManoD', 'DedosD', 'PuntasD', 'PulgarD'); antes = {n: q.piezas[n]['caras'] for n in mano}
@@ -456,10 +457,10 @@ def efectos_de(m): return [n for n in m.orden if n.startswith(EFECTOS)]
 
 # ------------------------------------------------------------------------------ armar todo
 def materiales_vivos(m):
-    materiales(m); R.materiales(m); angora_ojos.materiales(m); [m.material(n, tuple(q*.12 for q in c), emis=c, fuerza=f, rug=.6) for n, c, f in (('Amor', (1.0, .16, .20), 1.0), ('Rabia', (1.0, .07, .03), 1.1), ('Agua', (.24, .62, 1.0), 1.0), ('Sueno', (.17, .44, 1.0), 1.0), ('OroLuz', (1.0, .52, .045), 1.0))]
+    materiales(m); R.materiales(m); angora_ojos.materiales(m); m.material('Cristal', (.62, .62, .62), rug=.25); m.material('Pluma', (.70, .70, .70), rug=.7); [m.material(n, tuple(q*.12 for q in c), emis=c, fuerza=f, rug=.6) for n, c, f in (('Amor', (1.0, .16, .20), 1.0), ('Rabia', (1.0, .07, .03), 1.1), ('Agua', (.24, .62, 1.0), 1.0), ('Sueno', (.17, .44, 1.0), 1.0), ('OroLuz', (1.0, .52, .045), 1.0))]
 def armar(m):
     for d in (EJES_MANO, EJE_OJO, EJE_COM): d.clear()
-    GESTO.clear(); TELAS.clear(); CADENAS.clear(); NUEVO.clear(); JUNTAS[:] = JUNTAS_0; cuerpo_vivo(m); telas(m); vestir_clerigo(m); vestir_mago(m); vestir_arquero(m); efectos(m); q = sin_madre(m); assert not q, q; import angora_porte; angora_porte.agranda(m, sys.modules[__name__])
+    GESTO.clear(); TELAS.clear(); CADENAS.clear(); NUEVO.clear(); JUNTAS[:] = JUNTAS_0; cuerpo_vivo(m); telas(m); vestir_clerigo(m); vestir_mago(m); vestir_arquero(m); R.pal(); efectos(m); q = sin_madre(m); assert not q, q; import angora_porte, angora_adornos; angora_porte.agranda(m, sys.modules[__name__]); angora_adornos.epico(m); angora_adornos.legendario(m)
 
 def luz(m, dirs=60, dist=.75, minimo=.44, gama=.85, tinte=(.90, .92, 1.0)):
     """La sombra de los rincones según lo que lleve puesto: el cuerpo sin la ropa, la ropa de cada clase con el cuerpo debajo, el arma sola."""

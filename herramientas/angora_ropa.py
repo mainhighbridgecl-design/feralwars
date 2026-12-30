@@ -32,6 +32,38 @@ HI = tuple(rgb(c) for c in ('#eefcff', '#a6e8ff', '#46b0f2', '#1f63bd'))        
 MF, MH = (rgb('#c65bcb'), rgb('#8a2a9c'), rgb('#54146a')), (rgb('#8583f5'), rgb('#4a3cc0'), rgb('#2a2082'))            # la tela de cada mitad
 
 
+# ------------------------------------------------------------------------------ las rarezas
+# De qué está hecha la ropa de cada clase, y cuántos tonos trae cada cosa, del más claro al más oscuro. El lugar en la lista (desde 1) es el rol que lee personaje.gdshader.
+FAMILIAS = {'clerigo': dict(C=4, B=5, G=4, L=4), 'mago': dict(PM=6, MF=3, G=4, MH=3, L=4), 'arquero': dict(V=5, L=4, G=4, PH=4)}
+ORO_ = dict(normal=('#d8c39a', '#ac8c5e', '#7b6040', '#4e3b27'), epico=('#fff2ae', '#ffcb55', '#d8922c', '#85521a'), legendario=('#fffbd6', '#ffe27a', '#f5b138', '#a8681c'))
+CUERO_ = dict(normal=('#b8967a', '#8a6a52', '#5f4738', '#3c2c22'), epico=('#cda0b4', '#96607c', '#633a54', '#3d2134'), legendario=('#ffe6bd', '#dcb074', '#a06f3a', '#66421f'))
+COLORES = {
+    # el sanador: lino crudo y azul lavado; de amatista; y de serafín, que en los cuadros viejos es el ángel de las alas rojas (el de las azules es el querubín)
+    'clerigo': dict(normal=dict(C=('#e9e0cc', '#d2c6ab', '#ad9e80', '#7e7158'), B=('#c3ccd4', '#8d9fae', '#637789', '#475a6e', '#2e3b4b')),
+                    epico=dict(C=('#ffffff', '#f4edff', '#dccff5', '#a896ca'), B=('#f0d9ff', '#c48ff8', '#8c50d6', '#5f3399', '#381b63')),
+                    legendario=dict(C=('#ffffff', '#fff6dc', '#f6dfa8', '#c9a262'), B=('#ffd9a4', '#ff8a58', '#dc3638', '#a11d32', '#5e1124'))),
+    # el mago: noche desteñida; amatista encendida; y el eclipse: noche cerrada, con una mitad de fuego y la otra de hielo
+    'mago': dict(normal=dict(PM=('#d6cadd', '#a295b0', '#776b8a', '#544b6d', '#373049', '#221d30'), MF=('#b98e9f', '#82596a', '#4e3541'), MH=('#979bb3', '#646886', '#3c3f57')),
+                 epico=dict(PM=('#ffdcff', '#e684ff', '#ab38e8', '#7220b4', '#410f78', '#230648'), MF=('#ff92e6', '#d636b2', '#841478'), MH=('#b4b0ff', '#7656ff', '#4024b8')),
+                 legendario=dict(PM=('#fff0c0', '#9288dc', '#423f82', '#292760', '#18163c', '#0d0c24'), MF=('#ff9a68', '#dc3a30', '#921a28'), MH=('#c4f2ff', '#48a8f4', '#2060be'))),
+    # el arquero: bosque seco; bosque de amatista; y bosque de otoño, con el cuero claro y las plumas de un halcón de oro
+    'arquero': dict(normal=dict(V=('#c9caa0', '#959d6c', '#6b7553', '#4b553a', '#2f3726'), PH=('#ebe2ce', '#c8b08c', '#84694f', '#4f3f31')),
+                    epico=dict(V=('#eed2ff', '#bb88ee', '#8252c8', '#563192', '#33195c'), PH=('#f8ecff', '#d4b0f2', '#7e4eae', '#472664')),
+                    legendario=dict(V=('#fff4a8', '#ffcb4a', '#ee8f2a', '#bd4f20', '#712817'), PH=('#fffbe6', '#ffe390', '#dd9831', '#94551c')))}
+def pal(r='superior', clase='clerigo'):
+    """Pone los colores de esa rareza en lo que después se dibuja. Los de «superior» son los del diseño, los de arriba."""
+    import angora_vivo as VI
+    g = globals(); q = {**{k: g['DISENO'][k] for k in ('C', 'B', 'G', 'L', 'V', 'PM', 'MF', 'MH', 'PH')}}
+    if r != 'superior': q.update({k: tuple(rgb(h) for h in v) for k, v in {**dict(G=ORO_[r], L=CUERO_[r]), **COLORES[clase][r]}.items()})
+    pone(q, VI)
+def pone(q, VI):
+    g = globals()
+    for k, v in q.items():
+        if k in ('PM', 'MF', 'MH', 'PH'): g[k] = tuple(v)
+        else: g.update({f'{k}{i}': x for i, x in enumerate(v)})
+    for i in range(4): setattr(VI, f'G{i}', q['G'][i])
+
+
 def materiales(m):
     m.material('Lino', (.80, .80, .80), rug=.8)
     for n, c, f in (('Estrella', (1.0, .72, .16), 1.55), ('EstrellaC', (1.0, .95, .66), 1.5), ('LlamaN', (1.0, .30, .02), 1.25), ('LlamaA', (1.0, .66, .08), 1.35), ('LlamaB', (1.0, .95, .62), 1.4), ('Hielo', (.10, .50, 1.0), 1.0), ('HieloC', (.55, .88, 1.0), 1.15), ('Chispa', (1.0, .90, .25), 1.6), ('LuzB', (.80, .90, 1.0), 1.0), ('Savia', (.35, 1.0, .22), 1.15), ('SaviaC', (.86, 1.0, .55), 1.3), ('AlaLuz1', (.26, .46, 1.0), .72), ('AlaLuz3', (.52, .72, 1.0), .86), ('AlaLuz2', (.92, .96, 1.0), 1.0), ('AlaOro', (1.0, .78, .30), 1.05)):
@@ -129,7 +161,7 @@ def pluma(m, P, N, w, col, raquis, mat='Tela', g=.006, perfil=PLUMA, comba=.22, 
                     m.cara(t, n, np.clip(np.asarray(c)*base*(1 + m.az.uniform(-jit, jit)), 0, 1), mat(u, x) if callable(mat) else mat)
 def primera(m, p, d, n, L, w=.040, dobla=.20, mat='Metal'):
     """La primera pluma: dorada, con la punta azul. La de los tres."""
-    d, n = uni(d), uni(n); s = cruz(n, d); P = spl([p, p + d*L*.35 + n*dobla*L*.10, p + d*L*.70 + n*dobla*L*.10 + s*dobla*L*.10, p + d*L + s*dobla*L*.34 - n*dobla*L*.05], 9); m.tubo([p - d*L*.16, p - d*L*.05, p + d*L*.05], [.004, .0065, .006], C1, 'Piel', n=5)
+    d, n = uni(d), uni(n); s = cruz(n, d); (G0, _, G2, _), (_, B1, B2, *_), (C0, C1, *_) = (DISENO[k] for k in 'GBC'); P = spl([p, p + d*L*.35 + n*dobla*L*.10, p + d*L*.70 + n*dobla*L*.10 + s*dobla*L*.10, p + d*L + s*dobla*L*.34 - n*dobla*L*.05], 9); m.tubo([p - d*L*.16, p - d*L*.05, p + d*L*.05], [.004, .0065, .006], C1, 'Piel', n=5)          # en toda rareza es la misma: la suya
     pluma(m, P, [n]*10, w, lambda u, x: mz(B2, B1, min(1, abs(x))) if u > .74 else mz(G0, B1, .5) if u > .66 else mz(G2, G0, min(1, .35 + .6*u + .2*abs(x))), C0, mat, muescas=((.46, 1), (.60, -1), (.36, -1)), comba=.30)
 
 def falda(E, pe, y0, largo, vuelo, nc=64, nf=13, pl=10, A=.030, k0=.014, vi=V(0, 0, 0), ruedo=None, mg=.024, fase=.9):
@@ -405,8 +437,9 @@ def baston_mago(m, G_, a, f, k=1.0, base=None, brilla=1.0, E=None):
 HOJA = ((0, .16), (.14, .60), (.32, .94), (.48, 1.0), (.66, .84), (.82, .52), (.93, .22), (1, .03))
 PH = tuple(rgb(c) for c in ('#fff4dc', '#e0b67a', '#8a5a34', '#4f301f'))                                             # las plumas que va botando el halcón
 AZ = tuple(rgb(c) for c in ('#c3d3e8', '#7d95b8', '#4c6188', '#2c3a5c', '#1a2340'))                                    # el lomo del halcón
+DISENO = dict(C=(C0, C1, C2, C3), B=(B0, B1, B2, B3, B4), G=(G0, G1, G2, G3), L=(L0, L1, L2, L3), V=(V0, V1, V2, V3, V4), PM=PM, MF=MF, MH=MH, PH=PH)      # los de «superior», para volver a ellos
 def barrada(u, x): return PH[3] if u > .93 else (PH[2] if int(u*7.5 + abs(x)*.9) % 2 else mz(PH[1], PH[0], min(1, .3 + u)))
-def hoja(m, P, N, w, a, b, vena=V0, **k): pluma(m, P, N, w, lambda u, x: mz(a, b, min(1, .15 + .9*u))*(1.0 if x > 0 else .86), vena, perfil=HOJA, comba=k.pop('comba', .28), g=.008, **k)
+def hoja(m, P, N, w, a, b, vena=None, **k): pluma(m, P, N, w, lambda u, x: mz(a, b, min(1, .15 + .9*u))*(1.0 if x > 0 else .86), V0 if vena is None else vena, perfil=HOJA, comba=k.pop('comba', .28), g=.008, **k)
 
 def capucha(m, E, vi):
     """CASCO. Capucha de fieltro con el borde cortado en hojas, las orejas afuera y la punta larga, que termina en un cascabel sin bolita: para que suene, pero no espante."""

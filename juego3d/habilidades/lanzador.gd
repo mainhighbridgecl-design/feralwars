@@ -787,6 +787,10 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 		Recetas.RecetasEsfinge.cargar(quien, id, segundos)
 		Son.ef("hab_cargar", quien.global_position + Vector3(0, 1, 0), -6.0)
 		return []
+	if Recetas.RecetasAngora.tiene(id, quien):             # y el Angora, sus milagros
+		quien.vivo.cargar(id, segundos)
+		Recetas.RecetasAngora.cargar(quien, id, segundos)
+		return []
 	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
 		quien.vivo.cantar(id, segundos, c)
 	var efectos := []
