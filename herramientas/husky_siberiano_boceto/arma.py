@@ -8,6 +8,7 @@ def uno(p, luz):
     r = F.TMP + f'/M/{p}.npz'; t = time.time()
     if p == 'hoy':
         A = F.HERR + '/../arte3d/'; b = 'perro_husky_siberiano'; P = [F.de_glb(A + f'personajes/{b}/quieto.glb')] + [F.de_glb(A + f'caras/{b}/{n}.glb') for n in ('vestida_ojos_0',)]; q = [np.concatenate([x[i] for x in P]) for i in range(4)]; q[1] = q[1]**1.9; np.savez(r, *q); return
+    if p == 'gato': import vecino; np.savez(r, *vecino.con_ojos()); return
     if p[:3] == 'el_': import golden_retriever as G; F.guarda(G.construir(p[3:], luz), r); return
     import husky_siberiano as H; m = H.construir(p, luz); F.guarda(m, r); print(p, len(F.abre(r)[0]), round(time.time() - t, 1), flush=True)
 if __name__ == '__main__':

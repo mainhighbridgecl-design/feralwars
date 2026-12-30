@@ -7,7 +7,7 @@ zapatos y arma. Todo viene del mismo trineo, el que tiraba antes de ser ninja:
   Berserker   Era el perro de punta y nunca aprendió a frenar: las hachas son los dos frenos del trineo, que arrancó de un tirón. El manto se lo hizo con el pelo que botó en primavera
               y el copete se le congeló un invierno y no se lo quitó más.
 
-La cuerda roja está en las tres. pal(rareza, clase) cambia los colores: normal (gastado), superior (los de siempre), epico (amatista y oro) y legendario (nieve, oro y aurora).
+La cuerda roja está en las tres. pal(rareza, clase) cambia los colores: normal (gastado), superior (los de siempre), epico (amatista y oro) y legendario (la noche con su aurora).
 """
 import math, random
 import numpy as np
@@ -27,20 +27,21 @@ def aurora(u):
 def pal(r='superior', clase='ninja'):
     """E: la tela de la clase; R: lo rojo (bufanda, cuerda, arnés); T: los ribetes; A: acero; O: oro; I: hielo; P: la piel de los bordes."""
     g = globals(); g['RAREZA'] = r; q = lambda n, *h: g.update({n + str(i): x for i, x in enumerate(c_(*h))})
-    sup = dict(ninja=('#98a6d6', '#5a69a4', '#374374', '#242d50', '#131930'), brujo=('#c3b0f4', '#8469d2', '#563f9e', '#37296b', '#1c143b'), berserker=('#a9bccb', '#6b8499', '#455c71', '#2d3e50', '#18222e'))[clase]
-    q('E', *dict(normal=('#b3b3b0', '#83847f', '#5f605d', '#434442', '#282928'), superior=sup, epico=('#dcc2ff', '#a478e4', '#7147b8', '#4b2d85', '#2a1852'), legendario=('#ffffff', '#f3f1ee', '#dad6d2', '#aca7a6', '#6c686c'))[r])
+    sup = dict(ninja=('#98a6d6', '#5a69a4', '#374374', '#242d50', '#131930'), brujo=('#a6e6e2', '#4fa6ad', '#25707f', '#144858', '#0a2a38'), berserker=('#a9bccb', '#6b8499', '#455c71', '#2d3e50', '#18222e'))[clase]
+    q('E', *dict(normal=('#b3b3b0', '#83847f', '#5f605d', '#434442', '#282928'), superior=sup, epico=('#dcc2ff', '#a478e4', '#7147b8', '#4b2d85', '#2a1852'), legendario=('#9fc4ff', '#4a62c4', '#27307c', '#141a4e', '#0a0d2c'))[r])
     q('R', *dict(normal=('#d8b0a0', '#a87566', '#7d5047', '#50322e'), superior=('#ff9c88', '#ee4b42', '#c12b36', '#7c1828'), epico=('#ffe9a6', '#ffc44c', '#cf8b28', '#80511a'), legendario=('#b8ffe0', '#3fe0b8', '#3b8fe8', '#5a3cc0'))[r])
     q('T', *dict(normal=('#c9bca4', '#978a72', '#665c4b'), superior=('#ff9c88', '#e0443e', '#9c2230'), epico=('#ffe9a6', '#f0b440', '#a06a20'), legendario=('#fff3a8', '#ffc640', '#c67f1c'))[r])
     q('A', *dict(normal=('#c6c8cc', '#8d9098', '#656872', '#464952', '#2a2c33'), superior=('#f2f9ff', '#b9c9df', '#8193b2', '#525f7e', '#2c344a'), epico=('#f6ecff', '#cfaef6', '#9a70d0', '#66429a', '#3a2162'), legendario=('#ffffff', '#f8eed8', '#e2cda2', '#b4966a', '#705a3a'))[r])
     q('O', *dict(normal=('#d2bb95', '#a88a5e', '#7a6040', '#4d3b27'), superior=('#fff2ae', '#ffd05a', '#dc982e', '#8b571a'), epico=('#fff2ae', '#ffcb55', '#d8922c', '#85521a'), legendario=('#fffbd6', '#ffdf6e', '#f2ad32', '#a8681c'))[r])
     q('I', *dict(normal=('#e6eef2', '#b3c4cc', '#83979f', '#596a72', '#374349'), superior=('#f4feff', '#b8eeff', '#68c8f2', '#2f88c8', '#1a4d86'), epico=('#fcf2ff', '#e2bcff', '#b07af2', '#7042c6', '#3e227c'), legendario=('#f0fff8', '#a8ffdc', '#4fe4d0', '#3f9ff0', '#5a48c8'))[r])
     q('P', *dict(normal=('#dcd8d0', '#aaa69e', '#77746e'), superior=('#ffffff', '#dfe5f0', '#a4afc4'), epico=('#ffffff', '#e8dcf8', '#b09cd0'), legendario=('#ffffff', '#fff4dc', '#e0c890'))[r])
+    q('M', *(('#fffaf0', '#f0e2c4', '#c9ad7e', '#8d6f48', '#5c4630') if r == 'legendario' else ('#e2b27e', '#b17c4c', '#815433', '#58381f', '#342013')))
     g['GEMA'] = dict(normal='Aurora2', superior='Aurora1', epico='GemaE', legendario='Sol')[r]; GR.pal(r, 'chaman')
     for i in range(5): setattr(GR, f'E{i}', g[f'E{i}'])
 pal()
 def materiales_ropa(m): GR.materiales_ropa(m); m.material('Tinta', (.60, .60, .60), rug=.9); m.material('HieloR', (.42, .50, .56), emis=tuple(np.array(I2)*.34), fuerza=.9, rug=.1, met=.4)
 sube = lambda n, a=.45, y=.45, z=.20: min(1, max(0, a + y*n[1] + z*n[2]))
-tela_ = lambda n, a=.42: mz(E4, E2, sube(n, a, .50, .22)) if RAREZA != 'legendario' else mz(E3, E0, sube(n, a + .10, .50, .22))
+tela_ = lambda n, a=.42: mz(E4, E2, sube(n, a, .50, .22))
 rojo = lambda n, a=.45: mz(R3, R1, sube(n, a, .50, .20))
 rojo_ = lambda u, k, c, n: rojo(n, .5)
 lino = lambda n, a=.52: mz(K2, K0, sube(n, a, .40, .25)) if RAREZA != 'legendario' else mz(O2, O0, sube(n, a, .4, .2))
@@ -103,6 +104,7 @@ def capuchon(m, col, k=.042, borde=None, piel=True, fondo=-.335):
     for s in ss: F.append([(lambda q, w: (q[0] + q[1]*w, q[1]))(f(t, mz(filo(t), fondo, s)), .010*math.sin(s*9 + math.radians(t)*5)*min(1, s*4)) for t in ts])
     tela(m, F, .012, col, 'Tela', jit=.04); P = [f(t, filo(t)) for t in ts]
     m.tubo([p + n*.012 for p, n in P], [.0150]*len(P), borde if borde is not None else (lambda u, kk, c, n: rojo(n)), 'Tela', n=6)
+    if RAREZA == 'legendario': m.tubo([p + n*.034 + Z*.012 for p, n in P], [.0090]*len(P), V(1, 1, 1), 'Aurora2', n=5, jit=0)
     for sg in (1, -1):                                                                                                   # el ojal de cada oreja
         A = V(sg*.176, .150, -.034); su = uni(V(sg*.20, 1, -.06)); mi = uni(V(sg*.30, .05, 1)); aro(m, h_(*(A + su*.138)) - mi*.034, su, .120, .0150, T1, 'Tela', n=18, n2=6, arriba=mi, r2=.082)
     q, nq = f(0, fondo)[0]*V(0, 1, 1), uni(V(0, -.35, -1)); bola(m, q + nq*.004, (.056, .050, .040), rojo_, 'Tela', n=10); aro(m, q - nq*.012, nq, .052, .016, T1, 'Tela', n=14, n2=6)
@@ -118,13 +120,15 @@ def capuchon(m, col, k=.042, borde=None, piel=True, fondo=-.335):
 def capucha_ninja(m):
     f = capuchon(m, lambda u, v, c, n: tela_(n)); p, n = f(90, .092); n = uni(n + Z*.25); q = superficie(lambda x, y: p + n*.022 + X*x + uni(np.cross(n, X))*(-y)*1.0, lambda x, y: p - n); disco(m, p + n*.018, n, .046, .008, A3, n=16, col_canto=A1); copo(m, q, 0, 0, .046, alza=.004, col=A0, alto=.006, pata=False)
     for sg in (1, -1): costura(m, [(*f(90 + sg*a, .02 - .05*i), Z) for i in range(4) for a in (10,)], .016, .0040, E0)
-MASC = ((.150, -.070, .268, .128, .190), (.220, -.088, .244, .126, .178), (.300, -.096, .219, .116, .163), (.375, -.100, .190, .102, .146), (.432, -.102, .158, .086, .124), (.468, -.100, .124, .062, .098))
+MASC = ((.150, -.080, .268, .118, .192), (.220, -.098, .248, .114, .182), (.300, -.104, .227, .104, .172), (.365, -.106, .204, .090, .156), (.415, -.112, .175, .064, .132), (.455, -.116, .141, .058, .106), (.486, -.122, .102, .045, .076), (.506, -.130, .062, .029, .050), (.517, -.136, .016, .009, .015))
 def mascara(m):
     """La máscara, arriba: solo para pelear. Le deja libre la nariz."""
-    m.pieza('Mascara', h_(0, -.10, .30), 'Cabeza'); f = lambda z, a, b, c, y, n=28: ovalo(h_(0, y, z), X, Y, a, b, c, n=n, p=2.25, fase=.5); S = [f(z, a + .006*math.sin(i*2.3), b, c, y) for i, (z, y, a, b, c) in enumerate(MASC)]; m.loft(S, lambda u, k, c, n: tela_(n, .34) if u < .86 else mz(E3, E1, sube(n)), 'Tela', (False, False), jit=.05); m.loft([S[0] + (S[0] - S[0].mean(0))*.0, S[0] + (S[0].mean(0) - S[0])*.05 + Z*.004], E4, 'Tela', (False, False))
-    for q, r in ((S[-1], .0115), (S[0], .0125)): P = list(q) + [q[0]]; m.tubo(P, [r]*len(P), lambda u, k, c, n: rojo(n), 'Tela', n=5, tapas=(False, False))
-    for z, dy in ((.245, .0), (.320, -.006)):                                                                           # las arrugas de tanto subirla y bajarla
-        i = 0; P = [f(z + .012*math.sin(a*3), .238 - 1.05*(z - .24)*.33, .124, .175, -.092 + dy, 40)[int(a*40/6.283) % 40] for a in np.linspace(.35, 2.79, 12)]; m.tubo([p + uni(p - h_(0, -.09, z))*.003 for p in P], [.0065]*12, E1 if RAREZA != 'legendario' else E3, 'Tela', n=4)
+    m.pieza('Mascara', h_(0, -.10, .30), 'Cabeza'); f = lambda z, a, b, c, y, n=28: ovalo(h_(0, y, z), X, Y, a, b, c, n=n, p=2.25, fase=.5); S = [f(z, a + .006*math.sin(i*2.3), b, c, y) for i, (z, y, a, b, c) in enumerate(MASC)]; m.loft(S, lambda u, k, c, n: tela_(n, .40), 'Tela', (False, True), jit=.05); m.loft([S[0] + (S[0] - S[0].mean(0))*.0, S[0] + (S[0].mean(0) - S[0])*.05 + Z*.004], E4, 'Tela', (False, False))
+    for q, r in ((S[0], .0135),): P = list(q) + [q[0]]; m.tubo(P, [r]*len(P), lambda u, k, c, n: rojo(n), 'Tela', n=5, tapas=(False, False))
+    ms = lambda z: [float(np.interp(z, [q[0] for q in MASC], [q[i_] for q in MASC])) for i_ in (1, 2, 3, 4)]; g_ = superficie(lambda t, z: (lambda y, a, b, c: h_(math.cos(math.radians(t))*a, y + math.sin(math.radians(t))*(b if t > 0 else c), z))(*ms(z)), lambda t, z: h_(0, ms(z)[0], z - .05)); [copo(m, g_, t, .335, .048, (math.radians(1)*.19, 1.0), .002, T1, 'Tela', .006, pata=False) for t in (-6, 186)]
+    for z, dy in ((.235, 0), (.290, 0), (.345, 0)):                                                                      # las arrugas de tanto subirla y bajarla
+        y, a, b, c = [float(np.interp(z, [q[0] for q in MASC], [q[i_] for q in MASC])) for i_ in (1, 2, 3, 4)]; m.tubo([h_(math.cos(t)*(a + .002), y + math.sin(t)*((b if math.sin(t) > 0 else c) + .002), z + .012*math.sin(t*3 + z*40)) for t in np.linspace(-.75, 3.89, 22)], [.0070]*22, E3 if RAREZA != 'legendario' else E2, 'Tela', n=4)
+    for sg in (1, -1): P = [h_(sg*(math.sin(math.radians(q))*.350), -.118 + .10*(q - 44)/80, .02 + math.cos(math.radians(q))*.268) for q in np.linspace(46, 80, 6)]; cinta(m, P, [uni(p - h_(0, -.03, .02)) for p in P], .016, .009, lambda u, v, c, n: tela_(n, .5), 'Tela', nx=3)
 
 def jaqueta(m, E, d):
     """Chaqueta cruzada y acolchada, con puntadas en cruz: por fuera es de ninja y por dentro es de invierno."""
@@ -157,7 +161,7 @@ def brazal_ninja(m, sg):
     for i, t in enumerate(np.arange(.16, .98, .092)): r = G.RA(t) + .015; q = lambda tt, r_: np.array([p + e*.016*(1 if i % 2 else -1)*np.dot(uni(p - mz(C, W, tt)), S) for p in ovalo(mz(C, W, tt), S, N, r_, r_, n=13, p=2.2, fase=.5)]); m.loft([q(t - .058, r - .013), q(t - .040, r + .001), q(t + .040, r - .001), q(t + .058, r - .014)], (lambda u, k, c, n: lino(n, .60)) if i % 2 else (lambda u, k, c, n: lino(n, .44)), 'Tela', jit=.05)
     if sg > 0:
         for g in (-46, 0, 46, 92, -92): P = [f(g, t) for t in np.linspace(.20, .90, 6)]; m.loft([np.array([p + uni(np.cross(n, e))*.019*k, p + n*.013*k + uni(np.cross(n, e))*.008*k, p + n*.013*k - uni(np.cross(n, e))*.008*k, p - uni(np.cross(n, e))*.019*k]) for (p, n), k in zip(P, (.4, 1, 1, 1, 1, .4))], lambda u, k, c, n: A0 if k in (0, 2) else acero_(n, .5), 'Metal', jit=.03)
-        for t in (.30, .56, .82): P = [mz(C, W, t) + (f(g, t)[0] - mz(C, W, t))*1.115 for g in np.linspace(0, 360, 19)]; m.tubo(P, [.0110]*19, R1, 'Tela', n=6, tapas=(False, False))
+        for t in (.30, .56, .82): P = [mz(C, W, t) + (f(g, t)[0] - mz(C, W, t))*1.075 for g in np.linspace(0, 360, 19)]; m.tubo(P, [.0140]*19, R1, 'Tela', n=6, tapas=(False, False))
     else:
         for k_ in range(2): P = []; [P.append(mz(C, W, t) + (f(a, t)[0] - mz(C, W, t))*.985) for t, a in zip(np.linspace(.18, .94, 40), np.linspace(0, 760, 40) + 180*k_)]; m.tubo(P, [.0085]*40, R1, 'Tela', n=5)
 def obi(m, nudo=True):
@@ -225,6 +229,7 @@ def bufanda(m, E, d, mascara_abajo=True):
             return mz(R3, R1, sube(n, .56 if (k + int(v)) % 2 else .47, .46, .06))
         m.loft(F, col, 'Tela', (False, False), jit=.05)
     vuelta_b(1.478, .020, .150, .084, .020, -20, 40, 0); vuelta_b(1.420, .056, .150, .080, .062, 24, 160, 1)
+    if LE: [m.tubo([PP(g, y - c_a*cb(g + gi)**1.4, k_ + .040*cb(g + gi)**1.4) for g in np.linspace(0, 360, 45)], [.0120]*45, V(1, 1, 1), mt, n=5, tapas=(False, False), jit=0) for y, k_, c_a, gi, mt in ((1.418, .118, .030, -20, 'Aurora1'), (1.352, .140, .078, 24, 'Aurora3'), (1.284, .108, .108, 24, 'Aurora4'))]
     if mascara_abajo: P = [PP(g, 1.500 - .030*cb(g), .058 + .066*cb(g)) for g in np.linspace(-112, 112, 19)]; m.tubo(P, [.014 + .040*math.sin(math.pi*(i + .6)/19.2) for i in range(19)], lambda u, k, c, n: tela_(n, .40), 'Tela', n=8, jit=.05); m.tubo([p + V(0, .042*math.sin(math.pi*(i + .6)/19.2), 0) for i, p in enumerate(P)], [.0100]*19, T1, 'Tela', n=5)
     b = PP(212, 1.420, .150); bola(m, b, (.084, .076, .064), lambda u, k, c, n: rojo(n, .5) if not LE else aurora(.4), 'Tela', n=11)
     N_ = d.get('puntas_n', uni(V(-.55, .10, -.85)))
@@ -234,6 +239,7 @@ def bufanda(m, E, d, mascara_abajo=True):
             if LE: return aurora(.08 + .84*u + .06*math.sin(v*9))
             ra = .92 + .10*(int(v*10) % 2); blanco = .70 < u < .745 or .855 < u < .90; return (mz(P2, P0, sube(n, .55, .3, .1)) if blanco else mz(R3, R1, sube(n, .52, .35, -.10)))*ra
         F = cinta(m, P, N_, lambda u, w=w: w*(.62 + .38*min(1, u*4)), .016, col, 'Tela', nx=11, onda_=.007)
+        if LE: m.en('Bufanda'); [m.tubo([mz(np.array(f_[0][0]), np.array(f_[-1][0]), xx) + f_[0][1]*.020 for f_ in F], [.0125 if xx in (0, 1) else .0080]*K, V(1, 1, 1), AM[(i_ + q) % 4], n=5, jit=0) for i_, xx in enumerate((0, .25, .75, 1))]
         g_ = lambda x, t, F=F, K=K: (lambda i, a: (mz(np.array(F[i][0][0]) + (np.array(F[i][-1][0]) - np.array(F[i][0][0]))*(x + 1)/2, np.array(F[i + 1][0][0]) + (np.array(F[i + 1][-1][0]) - np.array(F[i + 1][0][0]))*(x + 1)/2, a) + F[i][0][1]*.022, F[i][0][1]))(min(K - 2, int(t*(K - 1))), t*(K - 1) - min(K - 2, int(t*(K - 1))))
         Lg = sum(np.linalg.norm(b_ - a_) for a_, b_ in zip(P[:-1], P[1:])); copo(m, g_, 0, .80, .036, (w, Lg), .0, O0 if LE else P0, 'Tela', .005, pata=False); az = random.Random(5 + q); dfin = uni(P[-1] - P[-2])
         for x in np.linspace(-.92, .92, 9): p = np.array(F[-1][0][0]) + (np.array(F[-1][-1][0]) - np.array(F[-1][0][0]))*(x + 1)/2 + N_*.006; m.mechon(p, uni(dfin + V(az.uniform(-.2, .2), -.25, az.uniform(-.1, .1))), .078*az.uniform(.85, 1.15), .0105, .009, aurora(.9) if LE else P1, aurora(1.0) if LE else P0, quilla=.8, perfil=((0, .7), (.5, 1), (.85, .9), (1, .4)), mat='Tela')
@@ -255,12 +261,15 @@ def don_tronco(m, c, a, d, k=1.0, pz='Tronco'):
     for sg in (1, -1): b = c + a*(h - .012*k) + s*sg*.058*k + d*.020*k; u_ = uni(a + s*sg*(.22 if sg > 0 else .55)); m.loft([np.array([b + u_*L_*k + (s*x*w + d*z*.5)*k for x, z in ((-1, 0), (0, .020), (1, 0), (0, -.020))]) for L_, w in ((-.010, .038), (.040, .034), (.085, .018), (.112, .002))], lambda uu, kk, cc, n: mz(N6, N3, sube(n, .5, .3, 0)) if np.dot(n, d) < .2 else ROSA2, 'Pelo', jit=.05); m.gema(b + u_*.016*k + d*.018*k, d, .006*k, .004*k, A1, 'Metal', n=6)      # las orejas, de corteza y clavadas
     P = [q(t, -.74*h + .016*k*math.cos(t), .012*k) for t in np.linspace(0, 2*math.pi, 25)]; cuerda(m, P, .0190*k, R1, R2, n=6, paso=.7, mat='Tela'); [cinta(m, [q(.62, -.76*h, .020*k) + (s*(.06*u*z) - a*L_*u + d*.012*u)*k for u in np.linspace(0, 1, 5)], d, .017*k, .006, R1, 'Tela', nx=3) for z, L_ in ((1, .085), (-.4, .070))]      # y su propia bufanda
     return q
-def espalda_ninja(m, E):
+def espalda_ninja(m, E, tronco=True):
     """La vaina cruzada y, encima, Don Tronco, amarrado con la cuerda."""
     P = lambda x, y, z: E.mundo('Pecho', V(x, y, z)); m.pieza('Vaina', (0, 0, 0)); a, b = P(-.215, 1.485, -.300), P(.205, .870, -.300); u = uni(b - a); n = uni(np.cross(u, P(.3, 1.2, -.3) - a)); n = n if np.dot(n, E.giro('Pecho', -Z)) > 0 else -n; s = np.cross(n, u); ov = lambda t, w, g: ovalo(a + (b - a)*t, s, n, w, g, n=10, p=3.2, fase=.5)
-    m.loft([ov(t, w, g) for t, w, g in ((0, .036, .020), (.02, .039, .023), (.96, .036, .021), (1.0, .030, .016))], lambda uu, k, c, nn: mz(E4, E3, sube(nn, .3, .5, 0)) if RAREZA != 'legendario' else mz(E2, E0, sube(nn)), 'Metal', jit=.03)
-    for t0, t1, co in ((-.01, .035, O1), (.93, 1.02, O1), (.30, .325, R1), (.36, .385, R1), (.62, .645, R1)): m.loft([ov(t0, .042, .026), ov(t1, .042, .026)], co, 'Metal' if co is O1 else 'Tela', jit=.03)
-    m.loft([ov(-.012, .030, .014), ov(.03, .026, .010)], U2, 'Pelo', (False, True), hueco=True); don_tronco(m, P(-.030, 1.255, -.440), E.giro('Pecho', uni(V(.09, 1, .02))), E.giro('Pecho', uni(V(.03, .02, -1))), 1.22)
+    m.loft([ov(t, w, g) for t, w, g in ((0, .036, .020), (.02, .039, .023), (.96, .036, .021), (1.0, .030, .016))], lambda uu, k, c, nn: mz(E4, E3, sube(nn, .3, .5, 0)), 'Metal', jit=.03)
+    m.loft([ov(.925, .041, .025), ov(.985, .043, .027), ov(1.020, .038, .024), ov(1.050, .022, .014), ov(1.060, .006, .004)], oro, 'Metal', jit=.03)
+    for t0, t1, co in ((-.01, .035, O1), (.30, .325, R1), (.36, .385, R1), (.62, .645, R1)): m.loft([ov(t0, .042, .026), ov(t1, .042, .026)], co, 'Metal' if co is O1 else 'Tela', jit=.03)
+    m.loft([ov(-.012, .030, .014), ov(.03, .026, .010)], U2, 'Pelo', (False, True), hueco=True)
+    if not tronco: return
+    don_tronco(m, P(-.030, 1.255, -.440), E.giro('Pecho', uni(V(.09, 1, .02))), E.giro('Pecho', uni(V(.03, .02, -1))), 1.22)
     for y, dz in ((1.385, 0), (1.115, 0)): c = P(-.030, y, -.440); q = [c + E.giro('Pecho', V(math.sin(t)*.152, 0, math.cos(t)*.152 if math.cos(t) < .4 else .190*math.cos(t))) for t in np.linspace(0, 2*math.pi, 25)]; cuerda(m, q, .0125, R1, R2, n=6)
 
 def ninjato(m, Q, a, d, k=1.10):
@@ -274,6 +283,7 @@ def ninjato(m, Q, a, d, k=1.10):
     an = .046; H_ = [(.160, an), (.40, an), (.70, an), (.790, an), (.900, -an + .004)]                                            # la hoja: el filo hacia +d
     m.loft([np.array([q(.0125*g_, y, -an), q(.0125*g_, y, mz(-an, w, .60)), q(0, y, w), q(-.0125*g_, y, mz(-an, w, .60)), q(-.0125*g_, y, -an)]) for (y, w), g_ in zip(H_, (1, 1, 1, .95, .10))], lambda u, kk, c, n: I0 if kk in (1, 2) else I3 if kk == 4 else mz(I3, I1, min(1, max(0, .5 + .4*n[1] + .2*n[2]))), 'Metal', jit=.03)
     for z in (1, -1): m.trazo([(q(z*.0132, y, -.018), s*z) for y in np.linspace(.18, .74, 8)], .0060*k, .0025*k, V(1, 1, 1), 'HieloR', lambda w: 1)
+    if RAREZA == 'legendario': m.tubo([q(0, y, w + .004) for y, w in H_[:-1]] + [q(0, H_[-1][0], H_[-1][1])], [.0085*k]*len(H_), V(1, 1, 1), 'Aurora1', n=5, jit=0); [m.tubo([q(z*.0140, y, -.026) for y in np.linspace(.18, .76, 6)], [.0055*k]*6, V(1, 1, 1), 'Aurora3', n=4, jit=0) for z in (1, -1)]
     p = q(0, -.186); c1 = p - Y*.050 - a*.02; m.tubo([p, mz(p, c1, .5) + s*.010, c1], [.0060*k]*3, R1, 'Tela', n=5); bola(m, c1, (.016*k, .014*k, .016*k), O1, 'Metal', n=8); az = random.Random(9)
     for i in range(16): t = 2*math.pi*i/16; m.mechon(c1 - Y*.006, uni(V(math.cos(t)*.34, -1, math.sin(t)*.34)), .125*k*az.uniform(.85, 1.1), .014*k, .008*k, N2 if i % 3 else B2, B0 if i % 2 else N0, quilla=.7, dobla=(0, -.1, 0), perfil=((0, .4), (.4, 1), (.8, .6), (1, .03)))
 
@@ -303,13 +313,16 @@ def abrigo(m, E, d):
         w = u + .030*math.sin(math.radians(g*4)) + .018*math.sin(math.radians(g*7 + 60))
         if u > .955: return O1
         if fr(g) and u < .62: return O1
-        return cola_aurora((w - .64)/.30) if w > .64 else tela_(n)
+        return (mz(cola_aurora((w - .64)/.30), E1, .66) if RAREZA == 'normal' else cola_aurora((w - .64)/.30)) if w > .64 else tela_(n)
     S = GR.falda(m, E, .885, .235, .052, .150, col, 'AbrigoFalda', n=54, filas=14, pliegues=9, amp=.030, viento=vi, puntas=.030, npuntas=9); m.pieza('RuedoLuz', (0, 0, 0)); K = len(S) - 1; n_ = len(S[0])
-    for q, (v0, mt, r) in enumerate(((.640, 'Aurora1', .0095), (.735, 'Aurora2', .0080), (.830, 'Aurora3', .0085), (.925, 'Aurora4', .0070))):
+    for q, (v0, mt, r) in enumerate(() if RAREZA == 'normal' else ((.640, 'Aurora1', .0095), (.735, 'Aurora2', .0080), (.830, 'Aurora3', .0085), (.925, 'Aurora4', .0070))):
         P = []
         for j in range(n_ + 1):
             g = 360*j/n_; v = min(.99, max(0, v0 - .030*math.sin(math.radians(g*4)) - .018*math.sin(math.radians(g*7 + 60))))*K; i = min(K - 1, int(v)); p = mz(S[i][j % n_], S[i + 1][j % n_], v - i); c = S[i].mean(0)*V(1, 0, 1) + Y*p[1]; P.append(p + uni(p - c)*.006)
         m.tubo(P, [r]*len(P), V(1, 1, 1), mt, n=5, tapas=(False, False), jit=0)
+    if RAREZA == 'legendario':
+        ft = torso_en(E)
+        for z in (1, -1): m.tubo([ft(z*8.5, y, .054) for y in np.linspace(1.30, .92, 8)], [.0085]*8, V(1, 1, 1), 'Aurora1', n=5, jit=0); m.tubo([mz(S[i_][j], S[i_][(j + 1) % n_], .5)*V(1, 1, 1) + uni((S[i_][j] - S[i_].mean(0))*V(1, 0, 1))*.010 for i_, j in ((q_, (z*2) % n_ if z > 0 else n_ - 3) for q_ in range(0, 10))], [.0085]*10, V(1, 1, 1), 'Aurora1', n=5, jit=0)
     for l in 'DI': GR.manga(m, E, l, .70, .152, .185, lambda u, k, n: tela_(n) if u < .66 else cola_aurora((u - .66)/.26) if u < .90 else O1, cae=.110, n=20)
 CARRO = ((-.78, .36), (-.50, .27), (-.22, .35), (.04, .42), (.10, .68), (.52, .74), (.60, .46))                          # la constelación del trineo
 def capa_estrellas(m, E, d):
@@ -337,7 +350,7 @@ def bota_fieltro(m, sg):
     m.en('Pie' + l); co = lambda u, k, c, n: L2 if n[1] < -.55 else tela_(n, .40); bo = lambda z, y, a, b, q_: ovalo(V(x + sg*.006, y, z), X, Y, a, b, q_, n=17, p=2.3, fase=.5)
     m.loft([ovalo(V(x, y, z), X, Z, a, b, n=16, p=2.2, fase=.5) for y, z, a, b in ((.245, -.036, .112, .116), (.170, -.032, .112, .122), (.100, -.016, .118, .134))], co, 'Tela', jit=.05); m.loft([bo(-.150, .070, .066, .050, .060), bo(-.118, .078, .102, .076, .068), bo(-.020, .086, .124, .092, .074), bo(.080, .080, .136, .084, .066), bo(.170, .076, .134, .076, .062), bo(.232, .078, .110, .062, .054), bo(.268, .088, .070, .040, .036), bo(.284, .104, .030, .018, .018)], co, 'Tela', jit=.05)
     for i, (y, mt) in enumerate(((.215, 'Aurora1'), (.192, 'Aurora2'), (.169, 'Aurora3'))): m.tubo([V(x + math.sin(a)*(.118 + .001*i), y, -.034 + math.cos(a)*(.122 + .002*i)) for a in np.linspace(0, 2*math.pi, 21)], [.0100]*21, V(1, 1, 1), mt, n=5, tapas=(False, False))
-    f = superficie(lambda u, v: V(x + sg*.006 + u, .150 - .30*u*u - .9*(v - .10)**2*(v > .10), v), lambda u, v: V(x, .02, v)); estrella(m, f, 0, .140, .050, O1, alza=.012, alto=.010, mat='Metal')
+    f = superficie(lambda u, v: V(x + sg*.006 + u, .150 - .30*u*u - .9*(v - .10)**2*(v > .10), v), lambda u, v: V(x, .02, v)); estrella(m, superficie(lambda u, v: V(x + sg*.006 + u, .158 - .42*u*u - .55*max(0, v - .12)**1.5, v), lambda u, v: V(x, .02, v)), 0, .196, .058, O1, alza=.004, alto=.012, mat='Metal')
 def frasco_aurora(m, c, k=1.0):
     """El frasco donde guarda lo que se calló. De noche no hace falta lámpara."""
     c = np.asarray(c, float); r, h = .108*k, .155*k; m.pieza('Frasco', c)
@@ -352,6 +365,7 @@ def patin(m, Q, a, d, k=1.0):
     a = uni(a); d = uni(np.asarray(d, float) - a*np.dot(d, a)); w = np.cross(a, d); Q = np.asarray(Q, float); m.pieza('Baculo', (0, 0, 0)); cl = [(0, (0, -.90)), (.18, (0, -.50)), (.42, (0, .10)), (.62, (0, .60)), (.72, (.012, .84)), (.79, (.065, 1.000)), (.86, (.185, 1.095)), (.92, (.310, 1.075)), (.97, (.375, .985)), (1.0, (.360, .900))]; us = np.linspace(0, 1, 40); pt = lambda u: (lambda q: Q + (d*q[0] + a*q[1])*k)(curva([(t, np.array(q)) for t, q in cl], u)); P = [pt(u) for u in us]; S = []
     for i, u in enumerate(us): t = uni(P[min(39, i + 1)] - P[max(0, i - 1)]); n = uni(np.cross(w, t)); g = 1.0 if u < .9 else mz(1.0, .62, (u - .9)/.1); S.append((P[i], n, g))
     m.loft([ovalo(p, w, n, .028*k*g, .040*k*g, n=8, p=3.2, fase=.5) for p, n, g in S], lambda u, kk, c, n: mz(M3, M1, sube(n, .5, .35, .25)), 'Cuero', jit=.07); m.loft([np.array([p + n*s_*.043*k*g + w*x*.021*k*g for x, s_ in ((-1, 1), (1, 1), (1, 1.22), (-1, 1.22))]) for p, n, g in S], lambda u, kk, c, n: A0 if kk == 2 else A2, 'Metal', jit=.03)      # el fleje, por fuera de la curva
+    if RAREZA == 'legendario': m.tubo([p + n*.056*k*g for p, n, g in S], [.0085*k]*len(S), V(1, 1, 1), 'Aurora2', n=5, jit=0)
     for y, L in ((-.36, .085), (.34, .110), (.62, .095)): c = Q + a*y*k; m.caja(c + d*L*.5*k, d, a, w, (L*.5*k + .030*k, .024*k, .021*k), lambda u, kk, cc, n: mz(M3, M1, sube(n)), 'Cuero', b=.25); [m.tubo([c + (w*math.cos(t)*.040 + d*math.sin(t)*.054 + a*(z + .010*math.sin(t)))*k for t in np.linspace(0, 2*math.pi, 15)], [.0085*k]*15, R1 if i % 2 else R2, 'Tela', n=5, tapas=(False, False)) for i, z in enumerate((-.034, -.017, 0, .017, .034))]
     for i in range(9): c = Q + a*(-.085 + .021*i)*k; m.tubo([c + (w*math.cos(t)*.035 + d*math.sin(t)*.048)*k for t in np.linspace(0, 2*math.pi, 15)], [.0110*k]*15, R1 if i % 2 else R2, 'Tela', n=5, tapas=(False, False))
     m.loft([ovalo(Q + a*y*k, w, d, q*k, q*1.3*k, n=8, p=3, fase=.5) for y, q in ((-.925, .020), (-.915, .033), (-.860, .034), (-.850, .029))], oro, 'Metal', jit=.03); q = P[-1]; aro(m, q - a*.016*k, w, .026*k, .0085*k, O1, n=12, n2=5); c = q - Y*.330*k; frasco_aurora(m, c, k*.98); return c
@@ -397,8 +411,8 @@ def cinto_berserker(m):
     cuerda(m, [a - Y*.070 + d*.016, a - Y*.170 + d*.034 + s*.012, a - Y*.290 + d*.034 - s*.006, a - Y*.400 + d*.020 + s*.010], .0240, R1, R2, n=7); q = a - Y*.405 + d*.020 + s*.010; az = random.Random(3); [m.mechon(q, uni(V(az.uniform(-.55, .55), -1, az.uniform(-.55, .55))), .085, .012, .008, R2, R0, quilla=.7, perfil=((0, .7), (.6, 1), (1, .3)), mat='Tela') for _ in range(9)]
 def parches(m):
     """Se cae, se rompe el pantalón y lo cose. En ese orden, todos los días."""
-    for l, g, t, r_, c in (('D', 20, .62, .062, 0), ('I', -14, .48, .054, 1)):
-        sg = 1 if l == 'D' else -1; H_, R = INGLE*V(sg, 1, 1), RODILLA*V(sg, 1, 1); m.en('Muslo' + l); f = alrededor(H_, R, Z, lambda g_, t_: G.RM(t_) + .066); es = (math.radians(1)*.20, .40); B = [(sg*g + x*r_/es[0], t + y*r_/es[1]) for x, y in ((-1, -.8), (.9, -1), (1, .85), (-.85, 1))]; chapa(m, f, B, du=9, dv=.08, grosor=.010, col=(lambda u, v, p, n, d: rojo(n, .45)) if c else (lambda u, v, p, n, d: lino(n, .4)), mat='Tela', esc=es); costura(m, [(*(lambda q: (q[0] + q[1]*.012, q[1]))(f(*(np.array(B[i]) + (np.array(B[(i + 1) % 4]) - np.array(B[i]))*u))), uni((f(*B[(i + 2) % 4])[0] - f(*B[i])[0])*1.0)) for i in range(4) for u in (.1, .4, .7)], .022, .0055, K0, 'Tela')
+    for l, g, t, r_, c in (('D', 8, .84, .056, 1), ('I', 6, .80, .048, 0)):
+        sg = 1 if l == 'D' else -1; H_, R = INGLE*V(sg, 1, 1), RODILLA*V(sg, 1, 1); m.en('Muslo' + l); f = alrededor(H_, R, Z, lambda g_, t_: G.RM(t_) + .062); es = (math.radians(1)*.20, .40); B = [(sg*g + x*r_/es[0], t + y*r_/es[1]) for x, y in ((-1, -.8), (.9, -1), (1, .85), (-.85, 1))]; chapa(m, f, B, du=9, dv=.08, grosor=.010, col=(lambda u, v, p, n, d: rojo(n, .45)) if c else (lambda u, v, p, n, d: lino(n, .4)), mat='Tela', esc=es); costura(m, [(*(lambda q: (q[0] + q[1]*.012, q[1]))(f(*(np.array(B[i]) + (np.array(B[(i + 1) % 4]) - np.array(B[i]))*u))), uni((f(*B[(i + 2) % 4])[0] - f(*B[i])[0])*1.0)) for i in range(4) for u in (.1, .4, .7)], .016, .0050, L3, 'Tela')
 def faldar(m):
     """Tiras de cuero con chapas: suenan cuando corre, y corre siempre."""
     for i, g in enumerate((-66, -40, -14, 14, 40, 66, 128, 156, 204, 232)):
@@ -430,7 +444,7 @@ def casco_hierro(m):
     p, n = f(90, .118); d_ = uni(n + Z*.7); g_ = superficie(lambda x, y: p + d_*.034 + X*x + uni(np.cross(d_, X))*-y, lambda x, y: p - d_); disco(m, p + d_*.026, d_, .046, .010, A4, n=14, col_canto=A2); copo(m, g_, 0, 0, .046, alza=.006, col=I0, mat='HieloR', alto=.010, pata=False); az = random.Random(17)
     for i, (z, L_, r) in enumerate(((.075, .150, .046), (.025, .225, .060), (-.035, .290, .070), (-.105, .315, .072), (-.175, .300, .070), (-.245, .255, .062), (-.300, .190, .052))):              # la cresta de hielo
         for x, k_ in ((0, 1.0), (.034, .62), (-.036, .66)):
-            p, n = f(90 - x*160, z + (0 if not x else -.018)); u_ = uni(n*(.92) - Z*(.30 + .10*i) + X*x*7 + V(az.uniform(-.05, .05), 0, 0)); s_, t_ = marco(u_, Z); m.loft([np.array([p + u_*L_*k_*t + (s_*math.cos(q)*.72 + t_*math.sin(q))*r*(.8 if x else 1)*e for q in np.linspace(0, 2*math.pi, 6)[:-1] + .3]) for t, e in ((-.08, 1.05), (.18, .92), (.62, .58), (1, .03))], lambda u, k, c, nn: mz((I2, I1, I3, I1, I2)[k % 5], I0, min(1, .12 + .85*u)), 'HieloR', jit=.05)
+            p, n = f(90 - x*160, z + (0 if not x else -.018)); u_ = uni(n*(.92) - Z*(.30 + .10*i) + X*x*7 + V(az.uniform(-.05, .05), 0, 0)); s_, t_ = marco(u_, Z); m.loft([np.array([p + u_*L_*k_*t + (s_*math.cos(q)*.72 + t_*math.sin(q))*r*(.8 if x else 1)*e for q in np.linspace(0, 2*math.pi, 6)[:-1] + .3]) for t, e in ((-.08, 1.05), (.18, .92), (.62, .58), (1, .03))], (lambda u, k, c, nn: mz((I2, I1, I3, I1, I2)[k % 5], I0, min(1, .12 + .85*u))) if RAREZA != 'legendario' else V(1, 1, 1), 'HieloR' if RAREZA != 'legendario' else AM[(i + (0 if not x else 1 if x > 0 else 3)) % 4], jit=.05)
 def hacha(m, Q, a, d, k=1.0, pz='Hacha'):
     """Los dos frenos del trineo, arrancados de cuajo: dos garras por atrás y, por delante, el filo que se congeló solo."""
     a = uni(a); d = uni(np.asarray(d, float) - a*np.dot(d, a)); w = np.cross(a, d); Q = np.asarray(Q, float); q = lambda x, y, z=0.0: Q + (d*x + a*y + w*z)*k; m.pieza(pz, (0, 0, 0)); T_ = .50
@@ -440,10 +454,28 @@ def hacha(m, Q, a, d, k=1.0, pz='Hacha'):
     H_ = [(-.255, .150, .172, .002), (-.215, .115, .238, .010), (-.140, .072, .292, .015), (-.050, .040, .318, .018), (.040, .055, .312, .017), (.110, .100, .280, .013), (.165, .150, .225, .008), (.195, .186, .196, .002)]      # la hoja: (alto, donde nace, filo, grosor)
     m.loft([np.array([q(x0, T_ - .040 + y, g), q(mz(x0, x1, .66), T_ - .040 + y, g*.95), q(x1, T_ - .040 + y, 0), q(mz(x0, x1, .66), T_ - .040 + y, -g*.95), q(x0, T_ - .040 + y, -g)]) for y, x0, x1, g in H_], lambda u, kk, c, n: (acero_(n, .40), mz(I1, I0, .7), mz(I1, I0, .4), acero_(n, .40), A3)[kk], 'Metal', jit=.05)
     for z in (1, -1): f = superficie(lambda x, y, z=z: q(x, T_ - .050 + y, z*.017), lambda x, y: q(x, T_ - .050 + y, 0)); copo(m, f, .118, .0, .050*k, col=O1, alto=.008, pata=False); m.loft([np.array([q(x1 + e, T_ - .040 + y, h) for e, h in ((-.030, .007*z), (.006, 0), (-.034, .012*z))]) for y, x0, x1, g in H_[1:-1]], I0, 'HieloR', jit=.03)
+    if RAREZA == 'legendario': m.tubo([q(x1 + .006, T_ - .040 + y, 0) for y, x0, x1, g in H_], [.0100*k]*len(H_), V(1, 1, 1), 'Aurora2', n=5, jit=0)
     for y0, z0 in ((-.010, .030), (-.010, -.030), (-.100, 0)):                                                            # las garras del freno
         cl = [(0, (0, y0, z0*.4)), (.30, (-.100, y0 + .040, z0)), (.60, (-.185, y0 + .010, z0*1.25)), (.85, (-.215, y0 - .075, z0*1.3)), (1, (-.190, y0 - .140, z0*1.3))]; m.tubo([q(*curva([(t, np.array(p)) for t, p in cl], u)) for u in np.linspace(0, 1, 11)], [k*r for r in np.interp(np.linspace(0, 1, 11), (0, .5, .8, 1), (.026, .023, .018, .002))], lambda u, kk, c, n: A0 if u > .82 else acero_(n, .40), 'Metal', n=7, jit=.04)
     for i, (x, y, L_) in enumerate(((.10, -.245, .070), (.16, -.225, .095), (.215, -.190, .060))): c = q(x, T_ - .040 + y); m.gema(c - Y*L_*.4*k, -Y, .014*k, L_*.75*k, I0, 'HieloR', n=5, h2=.012)
     c = q(0, -.240); aro(m, c - a*.018*k, w, .024*k, .0085*k, A2, n=12, n2=5); cuerda(m, [c - a*.036*k, c - a*.05*k - Y*.050, c - a*.05*k - Y*.110 + d*.010], .0130*k, R1, R2, n=6)
+
+# ============================================================================== solo en el legendario
+def brillos(m, E, t):
+    """La noche se le quedó en la ropa: estrellas en la tela y un hilo de aurora en los bordes."""
+    f = torso_en(E); az = random.Random(77); m.pieza('Estrellitas', (0, 0, 0))
+    if t != 'berserker':
+        for i in range(46): g = az.uniform(-150, 150); y = az.uniform(.93, 1.28); p, n = superficie(lambda a, b: f(a, b, .052 if t == 'ninja' else .056), lambda a, b: f(a, b, -.2))(g, y); r = az.choice((.0050, .0065, .0095)); m.gema(p, n, r, .004, V(1, 1, 1), 'Brillo', n=4)
+    cinta_aurora(m, E, .26 if t == 'berserker' else .06)
+def cinta_aurora(m, E, sube=0.0):
+    """La aurora lo sigue: una cinta de luz que flota detrás de él, de un brazo al otro."""
+    az = random.Random(5); cl = [(0, (.80, .60, -.52)), (.12, (.98, .92, -.62)), (.25, (.90, 1.34, -.74)), (.37, (.70, 1.78, -.72)), (.44, (.44, 2.10, -.68)), (.50, (.02, 2.22, -.66)), (.56, (-.42, 2.10, -.66)), (.63, (-.70, 1.78, -.66)), (.75, (-.90, 1.34, -.62)), (.88, (-.98, .92, -.52)), (1, (-.78, .60, -.44))]; m.pieza('CintaAurora', (0, 0, 0)); K = 72
+    ce = lambda u: curva([(t, np.array(p)) for t, p in cl], u) + Y*sube*math.sin(math.pi*u)**2 + V(.030*math.sin(u*23), .055*math.sin(u*19 + .6), .05*math.sin(u*15))
+    for q in range(9):                                                                                                   # nueve hebras: juntas en las puntas, abiertas y ondeando arriba
+        mt = AM[(0, 0, 1, 1, 2, 2, 3, 3, 1)[q]]; P = [ce(u) + (V((u - .5)*1.9, .90*math.sin(math.pi*u), 0))*(.026*q - .05)*(.35 + math.sin(math.pi*u) + .45*math.sin(u*17 + q*.22)) + V(0, 0, -.012*q) for u in np.linspace(0, 1, K)]; m.tubo(P, [(.0160 if q % 2 else .0105)*min(1, 5*math.sin(math.pi*(i + .5)/K)) + .001 for i in range(K)], V(1, 1, 1), mt, n=5, aplana=1.2, jit=0)
+    for i in range(34): u = az.random(); p = ce(u); m.gema(p + V(az.gauss(0, .10), az.gauss(0, .10), az.gauss(0, .05)), Y, .010, .019, V(1, 1, 1), 'Brillo' if i % 3 else AM[i % 4], n=4)
+def hilo_ninja(m):
+    for l in 'DI': sg = 1 if l == 'D' else -1; R, K = RODILLA*V(sg, 1, 1), TOBILLO*V(sg, 1, 1); S, N = marco(uni(K - R), V(0, .1, 1)); m.en('Canilla' + l); m.tubo([mz(R, K, .345) + (S*math.cos(a) + N*math.sin(a))*(G.RC(.36) + .044) for a in np.linspace(0, 2*math.pi, 21)], [.0080]*21, V(1, 1, 1), 'Aurora2', n=5, tapas=(False, False), jit=0)
 
 # ============================================================================== lo que se pone en cada clase
 def vestir(m, t):
@@ -451,7 +483,7 @@ def vestir(m, t):
     S_ = (1, -1)
     if t == 'ninja':
         for s in S_: brazal_ninja(m, s); tabi(m, s)
-        sode(m, 1); hombro_tela(m, -1); pantalon_ninja(m); obi(m); colgados_ninja(m); faldones_ninja(m); capucha_ninja(m); GESTO.get('mascara') and mascara(m)
+        sode(m, 1); hombro_tela(m, -1); pantalon_ninja(m); obi(m); colgados_ninja(m); faldones_ninja(m); capucha_ninja(m); GESTO.get('mascara') and mascara(m); RAREZA == 'legendario' and hilo_ninja(m)
     elif t == 'brujo':
         for s in S_: bota_fieltro(m, s); hombro_tela(m, s); H.pelaje_brazo(m, s)
         cinto_brujo(m); colgados_brujo(m); capucha_bruja(m)
@@ -462,13 +494,14 @@ def vestir(m, t):
 def telas(m, E, t, d):
     """Lo blando y las armas: se hacen con la postura ya puesta."""
     ej = lambda a, q: q if a is None or isinstance(a, int) else a
+    if RAREZA == 'legendario': brillos(m, E, t)
     if t == 'ninja':
-        jaqueta(m, E, d); cuerda_pecho(m, E); bufanda(m, E, d, not GESTO.get('mascara')); espalda_ninja(m, E)
+        jaqueta(m, E, d); cuerda_pecho(m, E); bufanda(m, E, d, not GESTO.get('mascara')); espalda_ninja(m, E, d.get('tronco', True))
         if d.get('arma') is not None: Q, a, de = E.agarre('I'); ninjato(m, Q, ej(d['arma'], a), d.get('mira', V(0, 0, 1)))
         if d.get('shuriken'): c, n = d['shuriken'](E); m.pieza('Shuriken', (0, 0, 0)); copo_acero(m, c, n, d.get('sh_r', .172))
     elif t == 'brujo':
         abrigo(m, E, d); capa_estrellas(m, E, d); cuello_piel(m, E, d)
-        if d.get('arma') is not None: Q, a, de = E.agarre('I'); d['_frasco'] = patin(m, Q, ej(d['arma'], a), d.get('mira', V(-1, 0, .25)))
+        if d.get('arma') is not None: Q, a, de = E.agarre('I'); E._frasco = patin(m, Q, ej(d['arma'], a), d.get('mira', V(-1, 0, .25)))
     else:
         manto_invierno(m, E, d); arnes(m, E)
         for l, c_a, c_m in (('I', 'arma', 'mira'), ('D', 'arma2', 'mira2')):
