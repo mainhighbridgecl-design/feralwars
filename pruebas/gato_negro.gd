@@ -1,8 +1,10 @@
 extends "res://pruebas/maine_coon.gd"
 ## El gato negro con esqueleto, el ladrón: la misma prueba que el Maine Coon (teclas, PRUEBA=1, FOTOS, POSES y RETRATO, en pruebas/maine_coon.gd), con él puesto.
 ## Además, DISPAROS=/carpeta saca una hilera de fotos de cada una de sus quince habilidades (CUALES="doble_punalada,..." para unas pocas).
+## CLASE=monje lo pone de Monje, con su ropa, sus puños y las habilidades de esa clase; así corren todas estas mismas pruebas.
 
 const RecetasNegro := preload("res://juego3d/habilidades/recetas_negro.gd")
+const RecetasMonje := preload("res://juego3d/habilidades/recetas_negro_monje.gd")
 const Personalizar := preload("res://juego3d/escenas/personalizar.gd")
 
 
@@ -10,8 +12,11 @@ func _init() -> void:
 	raza = "gato_gato_negro"
 	se_llama = "Gato negro"
 	porte_ = 1.0
-	habs = RecetasNegro.HABILIDADES
+	clase_ = OS.get_environment("CLASE")
+	habs = RecetasMonje.HABILIDADES if clase_ == "monje" else RecetasNegro.HABILIDADES
 	emociones = ["Saludo", "Risa", "Orgullo", "Victoria", "Baile", "Carino", "Tristeza", "Enojo", "Se_lame", "Moneda", "Malabar", "Se_estira"]
+	if clase_ == "monje":
+		emociones = ["Saludo", "Risa", "Orgullo", "Victoria", "Baile", "Carino", "Tristeza", "Enojo", "Se_lame", "Taichi", "Practica", "Se_estira"]
 
 
 func _ready() -> void:
@@ -46,6 +51,9 @@ func _automatico() -> bool:
 ## Lo que solo hace él: borrarse, aparecer detrás del otro y guardar las dagas.
 func _propias() -> void:
 	print("lo suyo:")
+	if clase_ == "monje":
+		await _del_monje()
+		return
 	await _quieto(1.0)
 	_lanzar("invisible")
 	await _espera(1.0)
@@ -85,6 +93,32 @@ func _propias() -> void:
 		_ok(d > 0.25 and d < 0.8, "la punta de la daga %s está a %.2f de la mano" % [l, d])
 
 
+## El Monje: lleva lo suyo y nada del Ladrón, la patada llega volando, el paso del viento avanza lo que dice y cada golpe entra cuando se ve.
+func _del_monje() -> void:
+	var v: Vivo = actor.vivo
+	var puestas: Array = v._mallas[0].keys()
+	_ok(puestas.has("arma_monje") and puestas.has("con_casco_monje") and not puestas.has("arma") and not puestas.has("con_casco"), "lleva la ropa del monje y nada del ladrón")
+	_ok(v._efectos != null and String(v._efectos.name).begins_with("efectos_monje") and v._raiz.find_children("efectos_*", "MeshInstance3D", true, false).size() == 1, "sus piezas sueltas son las suyas (%s)" % v._efectos.name)
+	_ok(v.punta_arma().distance_to(v.palma(v._mano)) < 0.01, "lo que sale del arma sale de su mano")
+	for c in ["Risa", "Orgullo", "Ataque1", "Correr"]:
+		_ok(str(v._info[c]["anim"]).begins_with(c + "_m"), "%s la hace a su manera (%s)" % [c, v._info[c]["anim"]])
+	for h: Array in [["patada_voladora", 4.0], ["paso_del_viento", 6.0]]:
+		actor.colocar(Vector3.ZERO)
+		actor.modelo.rotation.y = 0.0
+		actor._angulo = 0.0
+		muneco.global_position = Vector3(6, 0, -6)
+		await _quieto(1.0)
+		_lanzar(h[0])
+		await _espera(0.9)
+		var d := Vector2(actor.global_position.x, actor.global_position.z).length()
+		_ok(absf(d - float(h[1])) < 0.5, "%s: avanza %.2f bloques" % [h[0], d])
+		await _espera(0.8)
+	lanza.mejoras.clear()                                  # la de no recibir daño se cuenta con el reloj de verdad, y esta prueba corre más rápido
+	muneco.global_position = Vector3(0, 0, 1.6)
+	actor.colocar(Vector3.ZERO)
+	await _espera(0.2)
+
+
 func _disparos(carpeta: String) -> void:
 	letrero.visible = false
 	control.visible = false
@@ -112,6 +146,8 @@ func _disparos(carpeta: String) -> void:
 				actor.golpes = 2
 			"danza_de_cuchillas", "mil_sombras", "bomba_de_humo", "invisible", "dagas_envenenadas":
 				momentos = [0.27, 0.45, 0.85, 1.50, 2.20, 3.30]
+			"torbellino", "remolino", "tornado", "meditacion", "mil_palmas", "puno_del_dragon", "toque_vital", "cien_golpes", "explosion_de_chi":
+				momentos = [0.27, 0.45, 0.70, 0.95, 1.25, 1.60]
 			"cascabel_trampa":
 				momentos = [0.27, 0.45, 1.00, 1.36, 1.50, 1.70]
 				muneco.global_position = Vector3(0, 0, 5.5)

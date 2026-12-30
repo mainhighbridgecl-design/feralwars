@@ -8,7 +8,7 @@ Menos el Maine Coon, el Esfinge, el Mau egipcio y el gato negro (él y ella), el
 | Esfinge | `gato_esfinge` | Mago | bastón | [hechos y prendidos, él y ella](esfinge.md) |
 | Mau egipcio | `gato_mau_egipcio` | Arquero | arco | [hechos y prendidos, él y ella](mau-egipcio.md) |
 | Angora | `gato_angora` | Clérigo | bastón | pendiente |
-| Gato negro | `gato_gato_negro` | Ladrón | dagas | [hechos y prendidos, él y ella](gato-negro.md) |
+| Gato negro | `gato_gato_negro` | Ladrón | dagas | [hechos y prendidos, él y ella, también de Monje](gato-negro.md) |
 | Siamés | `gato_siames` | Monje | puños | pendiente |
 | Gato rubio | `gato_gato_rubio` | Samurái | katana | pendiente |
 | Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [él, hecho y prendido](mastin-tibetano.md); ella, pendiente |
