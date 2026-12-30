@@ -1,5 +1,5 @@
 extends Node3D
-## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Mastín tibetano y Golden Retriever; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Mastín tibetano, Golden Retriever y Husky siberiano; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
 ## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
 ## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
 ##
@@ -18,7 +18,7 @@ const Tajos := preload("res://juego3d/habilidades/recetas_negro.gd")
 const Punos := preload("res://juego3d/habilidades/recetas_negro_monje.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
-const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "perro_mastin_tibetano", "perro_golden_retriever"]
+const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "perro_mastin_tibetano", "perro_golden_retriever", "perro_husky_siberiano"]
 const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "perro_golden_retriever"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
@@ -422,6 +422,97 @@ const PROPIO := {
 			},
 		},
 	},
+	# El Husky siberiano (herramientas/husky_siberiano_juego.py): Ninja, Brujo o Berserker. De Ninja lleva un ninjatō (el hueso Mandoble; la vaina, a la espalda), los copos que se saca de la
+	# manga (Lanza1 y Lanza2, si el otro está lejos) y a Don Tronco; de Brujo, un báculo hecho con un patín del trineo; de Berserker, los dos frenos, uno en cada mano (Mandoble y Hacha2).
+	# Lo que dibujan sus habilidades está en juego3d/habilidades/recetas_husky.gd y recetas_husky_clases.gd. Los gestos de siempre los comparten las tres clases: de los que cambian solo por
+	# dónde queda el arma, el archivo de la clase trae nada más que esos huesos (datos.json, «solo_arma»).
+	"perro_husky_siberiano": {
+		"alto": 1.714, "alto_casco": 1.76, "ancho": 1.62, "ocio": ["Secreto", "Aulla", "Huellas", "Don_tronco", "Se_estira"], "del_cinto": "", "del_arma": "Don_tronco", "alas": 0.45, "piernas": [],
+		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)}, "lanza": ["Lanza1", "Lanza2"], "espalda": {"Tronco": 0.0, "Vaina": 0.10},
+		"entero": ["Relampago", "Kawarimi_sale", "Mil_estrellas", "Iaido", "Iaido_contra", "Salto_furioso", "Imparable", "Frenesi"],
+		"habilidades": {
+			"abanico_de_shuriken": "Abanico", "bomba_de_sapo": "Bomba_sapo", "dardo_de_sapo": "Dardo", "niebla_toxica": "Niebla", "lluvia_de_mil_estrellas": "Mil_estrellas",
+			"corte_relampago": "Relampago", "iaido": "Iaido", "corte_rapido": "Corte_rapido", "tajo_del_viento_norte": "Viento_norte", "danza_de_la_luna": "Danza_luna",
+			"kawarimi": "Kawarimi", "kunai_con_cuerda": "Kunai", "humo_ninja": "Humo", "clones_de_sombra": "Clones", "pacto_sombra": "Pacto",
+		},
+		"estelas": {"Ataque1": [[0.24, 0.39]], "Ataque2": [[0.22, 0.40]], "Ataque3": [[0.20, 0.39]], "Relampago": [[0.07, 0.30]], "Iaido": [[0.93, 1.07]], "Iaido_contra": [[0.02, 0.14]],
+			"Corte_rapido": [[0.13, 0.27], [0.29, 0.42]], "Viento_norte": [[0.13, 0.29]],
+			"Danza_luna": [[0.13, 0.27], [0.46, 0.60], [0.79, 0.93], [1.12, 1.26], [1.45, 1.59], [1.78, 1.94]]},
+		"con_efectos": ["Aterriza", "Ataque1", "Ataque2", "Ataque3", "Lanza1", "Lanza2", "Zarpazo1", "Zarpazo2", "Abanico", "Bomba_sapo", "Dardo", "Niebla", "Mil_estrellas", "Relampago", "Iaido",
+			"Iaido_contra", "Corte_rapido", "Viento_norte", "Danza_luna", "Kawarimi", "Kawarimi_sale", "Kunai", "Humo", "Clones", "Pacto", "Impacto_fuerte", "Aturdido", "Cae", "Caido", "Levanta", "Victoria",
+			"Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Secreto", "Aulla", "Huellas", "Don_tronco", "Se_sienta", "Dormido", "Despierta"],
+		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Secreto", "Aulla", "Huellas", "Don_tronco", "Cuenta_secretos", "Cuaderno_g", "Su_cola",
+			"Lame_hielo", "Se_estira", "Dormido", "Se_duerme", "Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido", "Niebla", "Mil_estrellas", "Iaido", "Danza_luna",
+			"Kawarimi", "Kawarimi_sale", "Humo", "Clones", "Pacto", "Canta", "Eclipse", "Mirada", "Mal_ojo", "Vacio", "Plaga", "Ancestral", "Hueso", "Aullido", "Manada", "Torbellino", "Voladora", "Ejecutar",
+			"Rabia", "Cabezazo", "Frenesi", "Grunido", "Segundo_aire", "Reto", "Hierro", "Imparable"],
+		# los hace herramientas/husky_siberiano_sonidos.py
+		"suena": {
+			"Saludo": [["hs_hola", 0.20]], "Risa": [["hs_risa", 0.20]], "Enojo": [["hs_enojo", 0.14]], "Tristeza": [["hs_triste", 0.40]], "Sorpresa": [["hs_susto", 0.06]],
+			"Carino": [["hs_carino", 0.30]], "Orgullo": [["hs_orgullo", 0.30]], "Victoria": [["hs_victoria", 0.24]], "Baile": [["hs_baile", 0.0]],
+			"Secreto": [["hs_sabe_algo", 0.40]], "Aulla": [["hs_aulla", 0.68]], "Huellas": [["hs_huellas", 0.34], ["hs_barre", 1.02], ["hs_silbando", 3.14]],
+			"Don_tronco": [["hs_tronco_pone", 0.40], ["hs_tronco_oye", 0.98], ["hs_tronco_no", 2.62], ["hs_tronco_ya", 3.72], ["hs_tronco_pone", 4.88]],
+			"Se_estira": [["hs_bostezo", 0.90]], "Se_sienta": [["hs_sienta", 0.50]], "Se_duerme": [["hs_bostezo", 0.24, 0.5]], "Dormido": [["hs_sueno", 0.10]], "Despierta": [["hs_despierta", 0.22]],
+			"Ataque1": [["hs_tajo", 0.24], ["hs_esfuerzo1", 0.22, 0.25]], "Ataque2": [["hs_tajo", 0.22], ["hs_esfuerzo1", 0.20, 0.25]], "Ataque3": [["hs_tajo_hondo", 0.16], ["hs_esfuerzo2", 0.18, 0.65]],
+			"Lanza1": [["hs_copo", 0.29], ["hs_esfuerzo1", 0.22, 0.2]], "Lanza2": [["hs_copo", 0.29], ["hs_esfuerzo1", 0.22, 0.2]], "Zarpazo1": [["hs_escarba", 0.11]], "Zarpazo2": [["hs_patada", 0.16]],
+			"Abanico": [["hs_abanico", 0.06]], "Bomba_sapo": [["hs_sapo", 0.10]], "Dardo": [["hs_escupe", 0.10]], "Niebla": [["hs_agita", 0.03]], "Mil_estrellas": [["hs_mil", 0.16]],
+			"Relampago": [["hs_relampago", 0.06]], "Iaido": [["hs_escucha", 0.12]], "Iaido_contra": [["hs_iaido", 0.0]], "Corte_rapido": [["hs_cruz", 0.10]], "Viento_norte": [["hs_viento_norte", 0.12]],
+			"Danza_luna": [["hs_danza", 0.12]], "Kawarimi": [["hs_le_explica", 0.24]], "Kawarimi_sale": [["hs_no_estaba", 0.0]], "Kunai": [["hs_kunai", 0.10]], "Humo": [["hs_humo", 0.18]],
+			"Clones": [["hs_clones", 0.12]], "Pacto": [["hs_pacto", 0.18]],
+			"Impacto": [["hs_duele", 0.03, 0.2]], "Impacto_fuerte": [["hs_duele", 0.03, 0.7]], "Aturdido": [["hs_mareo", 0.10, 0.5]], "Cae": [["hs_cae", 0.10]], "Levanta": [["hs_levanta", 0.24]],
+			"Herido": [["hs_uf", 0.30, 0.35]],
+		},
+		"clases": {
+			"brujo": {
+				"alto_casco": 1.96, "ancho": 1.90, "ocio": ["Cuenta_secretos", "Cuaderno_g", "Secreto", "Aulla", "Huellas", "Se_estira"], "del_arma": "Cuenta_secretos", "espalda": {},
+				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]], "ap": "_b",
+				"otras": {"Idle": "Idle_b", "Guardia": "Guardia_b", "Caminar": "Caminar_b", "Correr": "Correr_b", "Salto": "Salto_b", "Aire": "Aire_b", "Aterriza": "Aterriza_b", "Monta": "Monta_b",
+					"Monta_corre": "Monta_corre_b", "Impacto": "Impacto_b", "Impacto_fuerte": "Impacto_fuerte_b", "Ataque1": "Ataque1_b", "Ataque2": "Ataque2_b", "Ataque3": "Ataque3_b"},
+				"habilidades": {
+					"orbe_sombrio": "Orbe", "garras_del_abismo": "Garras", "rayo_oscuro": "Rayo", "vacio": "Vacio", "eclipse": "Eclipse", "maldicion_de_pulgas": "Pulgas", "mirada_de_piedra": "Mirada",
+					"mal_de_ojo": "Mal_ojo", "plaga": "Plaga", "maldicion_ancestral": "Ancestral", "hueso_fantasma": "Hueso", "sello_de_piedra": "Sello", "espiritu_guardian": "Guardian",
+					"aullido_fantasma": "Aullido", "manada_espectral": "Manada",
+				},
+				"carga": {"orbe_sombrio": "Canta", "garras_del_abismo": "Canta", "rayo_oscuro": "Canta", "vacio": "Canta", "eclipse": "Canta", "mirada_de_piedra": "Canta", "mal_de_ojo": "Canta",
+					"plaga": "Canta", "maldicion_ancestral": "Canta", "manada_espectral": "Canta"},
+				"estelas": {"Ataque1": [[0.22, 0.38]], "Ataque2": [[0.22, 0.39]]},
+				"con_efectos": ["Idle", "Guardia", "Canta", "Orbe", "Garras", "Rayo", "Vacio", "Eclipse", "Pulgas", "Mirada", "Mal_ojo", "Plaga", "Ancestral", "Hueso", "Sello", "Guardian", "Aullido", "Manada",
+					"Cuenta_secretos", "Cuaderno_g"],
+				"suena": {
+					"Idle": [["hs_susurra", 1.34, 0.4]], "Ataque1": [["hs_varillazo", 0.24]], "Ataque2": [["hs_varillazo", 0.24]], "Ataque3": [["hs_baculazo", 0.32]], "Canta": [["hs_conjura", 0.0]],
+					"Orbe": [["hs_orbe", 0.10]], "Garras": [["hs_garras", 0.14]], "Rayo": [["hs_rayo", 0.14]], "Vacio": [["hs_shh", 0.10]], "Eclipse": [["hs_eclipse", 0.20]], "Pulgas": [["hs_pulgas", 0.02]],
+					"Mirada": [["hs_mirada", 0.22]], "Mal_ojo": [["hs_mal_ojo", 0.18]], "Plaga": [["hs_plaga", 0.18]], "Ancestral": [["hs_ancestral", 0.24]], "Hueso": [["hs_hueso", 0.10]],
+					"Sello": [["hs_firma", 0.10]], "Guardian": [["hs_guardian", 0.10]], "Aullido": [["hs_aullido", 0.17]], "Manada": [["hs_manada", 0.17]],
+					"Cuenta_secretos": [["hs_cuenta", 0.44], ["hs_pilla", 2.44]], "Cuaderno_g": [["hs_anota", 0.48], ["hs_llave", 1.72]],
+				},
+			},
+			"berserker": {
+				"alto_casco": 1.94, "ancho": 1.90, "ocio": ["Su_cola", "Lame_hielo", "Secreto", "Aulla", "Huellas", "Se_estira"], "del_arma": "Lame_hielo", "espalda": {},
+				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Hacha2"]], "ap": "_k",
+				"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30), "Hacha2": Vector3(1.0, 0.10, 0.30)},
+				"otras": {"Idle": "Idle_k", "Guardia": "Guardia_k", "Caminar": "Caminar_k", "Correr": "Correr_k", "Salto": "Salto_k", "Aire": "Aire_k", "Aterriza": "Aterriza_k", "Monta": "Monta_k",
+					"Monta_corre": "Monta_corre_k", "Impacto": "Impacto_k", "Impacto_fuerte": "Impacto_fuerte_k", "Ataque1": "Ataque1_k", "Ataque2": "Ataque2_k", "Ataque3": "Ataque3_k"},
+				"habilidades": {
+					"doble_hachazo": "Doble_hachazo", "torbellino_de_hachas": "Torbellino", "hachazo_de_lado": "De_lado", "hacha_voladora": "Voladora", "ejecutar": "Ejecutar", "rabia": "Rabia",
+					"salto_furioso": "Salto_furioso", "cabezazo": "Cabezazo", "pisoton_furioso": "Pisoton", "frenesi": "Frenesi", "grunido": "Grunido", "segundo_aire": "Segundo_aire",
+					"rugido_de_reto": "Reto", "aguante_de_hierro": "Hierro", "imparable": "Imparable",
+				},
+				# la estela de la segunda hacha lleva el nombre de su hueso
+				"estelas": {"Ataque1": [[0.09, 0.21], [0.43, 0.56, "Hacha2"]], "Ataque2": [[0.09, 0.22, "Hacha2"], [0.43, 0.56]], "Ataque3": [[0.09, 0.20], [0.42, 0.52], [0.42, 0.52, "Hacha2"]],
+					"Doble_hachazo": [[0.13, 0.28], [0.32, 0.48, "Hacha2"]], "Torbellino": [[0.12, 0.74], [0.12, 0.74, "Hacha2"]], "De_lado": [[0.13, 0.29], [0.13, 0.29, "Hacha2"]],
+					"Ejecutar": [[0.39, 0.47], [0.39, 0.47, "Hacha2"]], "Salto_furioso": [[0.37, 0.47], [0.37, 0.47, "Hacha2"]]},
+				"con_efectos": ["Doble_hachazo", "Torbellino", "De_lado", "Voladora", "Ejecutar", "Rabia", "Salto_furioso", "Cabezazo", "Pisoton", "Frenesi", "Grunido", "Segundo_aire", "Reto", "Hierro", "Imparable",
+					"Su_cola", "Lame_hielo"],
+				"suena": {
+					"Ataque1": [["hs_hachazo1", 0.07], ["hs_hachazo2", 0.42], ["hs_esfuerzo1", 0.05, 0.25]], "Ataque2": [["hs_hachazo2", 0.07], ["hs_hachazo1", 0.42], ["hs_esfuerzo1", 0.40, 0.25]],
+					"Ataque3": [["hs_hachazo1", 0.07], ["hs_frenazo", 0.43]],
+					"Doble_hachazo": [["hs_doble", 0.15]], "Torbellino": [["hs_torbellino", 0.14]], "De_lado": [["hs_barrida", 0.13]], "Voladora": [["hs_voladora", 0.18]], "Ejecutar": [["hs_ejecuta", 0.16]],
+					"Rabia": [["hs_rabia", 0.16]], "Salto_furioso": [["hs_salta", 0.09]], "Cabezazo": [["hs_clonc", 0.18]], "Pisoton": [["hs_pisoton", 0.18]], "Frenesi": [["hs_partida", 0.12]],
+					"Grunido": [["hs_grunido", 0.14]], "Segundo_aire": [["hs_come_nieve", 0.22]], "Reto": [["hs_reto", 0.18]], "Hierro": [["hs_hierro", 0.14]], "Imparable": [["hs_toro", 0.20]],
+					"Su_cola": [["hs_su_cola", 0.28]], "Lame_hielo": [["hs_lame", 1.16]],
+				},
+			},
+		},
+	},
 }
 
 # --- lo que le cuentan (contar_a) o deduce de los cuadros
@@ -435,6 +526,7 @@ var vida_max := 1.0
 var golpes := 0                      # cuántos ataques básicos lleva: si sube, pega
 var dur_ataque := 0.8
 var montado := false
+var de_lejos := false                 # este golpe básico lo tira (el Ninja: un shuriken) en vez de pegar con lo que lleva en la mano
 var monta_corre := false
 var asiento := Transform3D.IDENTITY
 var preparando := false              # carga una habilidad o tensa: no se pone a hacer gracias
@@ -473,6 +565,10 @@ var tensando := -1.0                 # segundos que lleva tirando de la cuerda (
 var _habilidades: Dictionary = HABILIDADES
 var _cadenas: Array = [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]]      # del torso a cada cosa que lleva en las manos
 var _alas := 1.0
+var _lanza: Array = []               # las animaciones de cuando tira en vez de pegar (de_lejos)
+var _entero: Array = []              # las que mueven el cuerpo entero: las piernas no corren por su cuenta
+var _espalda := {}                   # lo que lleva a la espalda, si encima va una capa o una mochila: cuánto se corre para atrás (0 = no cabe: lo guarda)
+var _corridos := []
 var _alto_casco := 0.0
 var _carga: Dictionary = {}          # habilidad que se carga -> lo que hace mientras (en bucle, hasta que la suelta o se la cortan)
 var _canta := ""
@@ -507,6 +603,7 @@ var _de_magia := {}                  # datos.json, «tinta»: los huesos cuya es
 var _prende := Vector3.ZERO
 var _luz: OmniLight3D
 var _estela: MeshInstance3D
+var _estela2: MeshInstance3D         # la del arma de la otra mano (los dos frenos del Husky Berserker)
 var _h := {}                         # hueso -> número
 var _calidad := 0
 var _nivel := -1
@@ -583,7 +680,8 @@ static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134, 
 		"gato_mau_egipcio": 1.0975, "gato_mau_egipcio_hembra": 1.036,                 # él 1,95 y ella 1,85
 		"gato_gato_negro": 1.069, "gato_gato_negro_hembra": 1.0084,                   # él 1,90 y ella 1,80
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
-		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205}      # 2,1 y 2,0
+		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205,      # 2,1 y 2,0
+		"perro_husky_siberiano": 1.196}                                               # 2,05
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 static var _tonos := {}              # raza -> lo que se puede elegir: por cada rasgo, una lista de {n = nombre, c = colores, muestra, z = zonas, v = mallas}, según el rasgo
@@ -595,7 +693,8 @@ static var hembras := true
 ## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista;
 ## para apagarla, se vuelve a poner. El Mastín tibetano y el Golden Retriever están aprobados y prendidos desde el 28-dic-2026.
 ## La Golden Retriever hembra, desde el 29-dic-2026. Una hembra se apaga con su nombre completo («perro_golden_retriever_hembra») y él sigue prendido.
-static var apagadas := []
+## El Husky siberiano (30-dic-2026) espera el sí de wAr.
+static var apagadas := ["perro_husky_siberiano"]
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
@@ -701,6 +800,9 @@ func _poner_lo_suyo(de_aca: Dictionary) -> void:
 	_cadenas = de_aca.get("cadenas", _cadenas)
 	_rodea = de_aca.get("rodea", _rodea)
 	_alas = de_aca.get("alas", _alas)
+	_lanza = de_aca.get("lanza", _lanza)
+	_entero = de_aca.get("entero", _entero)
+	_espalda = de_aca.get("espalda", _espalda)
 
 
 func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
@@ -760,6 +862,9 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 		_huesos_piernas = _de_la_cintura_abajo()
 	_vestir()
 	preload("res://juego3d/jugador/accesorios.gd").vestir(_esq, equipo, _d.get("palma", {}), raza)
+	if equipo.has("capa") or equipo.has("mochila"):
+		for h: String in _espalda:
+			_corridos.append([_esq.find_bone(h), 0.0 if equipo.has("mochila") else float(_espalda[h])])
 	_estela = Estela.new()
 	add_child(_estela)
 	if not _suya.is_empty():
@@ -779,12 +884,29 @@ func _sumar_clips(archivo: String) -> void:
 		if not lib.has_animation(n):
 			lib.add_animation(n, de.get_animation(n))
 	e.free()
+	# los gestos que en su otra clase cambian solo por dónde queda el arma: el de siempre, con esos huesos en su lugar
+	var ap := str(_suya.get("ap", ""))
+	for n: String in _d.get("solo_arma", {}).get(archivo, []):
+		var a: Animation = lib.get_animation(n if lib.has_animation(n) else n + "_x2").duplicate(true)
+		var solo: Animation = lib.get_animation(n + ap if lib.has_animation(n + ap) else n + ap + "_x2")
+		var x2 := lib.has_animation(n + "_x2")
+		for i in solo.get_track_count():
+			var ya := a.find_track(solo.track_get_path(i), solo.track_get_type(i))
+			if ya >= 0:
+				a.remove_track(ya)
+			solo.copy_track(i, a)
+		for q: String in [n + ap, n + ap + "_x2"]:
+			if lib.has_animation(q):
+				lib.remove_animation(q)
+		lib.add_animation(n + ap + ("_x2" if x2 else ""), a)
 
 
 ## Su clase (y, si su arma cambia de forma, el modo en que está) hace a su manera lo de siempre: caminar, estar en guardia, recibir un golpe...
 func _cambiar_clips() -> void:
 	var m: Dictionary = _suya.get("modos", {}).get(_modo, {})
 	var otras: Dictionary = _suya.get("otras", _d.get("otras", {})).merged(m.get("otras", {}), true)
+	for c: String in _d.get("solo_arma", {}).get(clase, []):
+		otras[c] = c + str(_suya.get("ap", ""))
 	_info.merge(_de_siempre, true)
 	for c: String in otras:
 		if (con_arma or _suya.get("siempre", false)) and _de_siempre.has(otras[c]):
@@ -1346,6 +1468,28 @@ func _tr_hoja() -> Transform3D:
 
 # ------------------------------------------------------------------ cada cuadro
 
+## Lo que lleva a la espalda, corrido para que la capa le quede debajo. Lo que no cabe con la mochila, adentro.
+func _correr_huesos() -> void:
+	var atras: Vector3 = _esq.get_bone_global_pose(_esq.find_bone("Pecho")).basis * Vector3(0, 0, -1)
+	for c: Array in _corridos:
+		if float(c[1]) <= 0.0:
+			if _clip != "Don_tronco" and _clip != "Kawarimi":
+				_esq.set_bone_pose_scale(c[0], Vector3.ONE * 0.001)
+		else:
+			var p := _esq.get_bone_parent(c[0])
+			_esq.set_bone_pose_position(c[0], _esq.get_bone_pose_position(c[0]) + _esq.get_bone_global_pose(p).basis.inverse() * atras.normalized() * float(c[1]))
+
+
+## Un gesto que responde a lo que le hicieron (el Iaidō que devuelve el golpe, la Sustitución): entra al tiro, haga lo que haga.
+func responde(clip: String) -> void:
+	if ko or not _info.has(clip):
+		return
+	if _que <= GOLPE:
+		_que = NADA
+	_pelea_hasta = _reloj + 5.0
+	_hacer(clip, GOLPE, 0.03)
+
+
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.1)
 	_reloj += delta
@@ -1421,6 +1565,8 @@ func _avanzar(dt: float) -> void:
 		_encender_tinta()
 	if not _escondido.is_empty():
 		_esconder_huesos()
+	if not _corridos.is_empty():
+		_correr_huesos()
 	if _se_borra and (borrado or _velo > 0.0):
 		_velar(dt)
 	_pasar_estela(dt)
@@ -1634,7 +1780,7 @@ func _soltar(mezcla := 0.16) -> void:
 ## ¿Las piernas van por su cuenta? Pega o lanza mientras corre (o en el aire).
 func _acomodar(_delta: float) -> void:
 	var puede := _que == GOLPE or _que == DOLOR
-	var corre := puede and (moviendo or _en_aire) and not ko and not montado and not _clip in ["Embestida", "Aplastante", "Teletransporte"]
+	var corre := puede and (moviendo or _en_aire) and not ko and not montado and not _clip in ["Embestida", "Aplastante", "Teletransporte"] and not _clip in _entero
 	if corre and (not _piernas or _suelta_piernas > 0.0):
 		var b := _clip_base()
 		if not _piernas:
@@ -1808,7 +1954,9 @@ func _pegar() -> void:
 	var ritmo := 0.8 / maxf(0.15, dur_ataque)
 	if con_arma:
 		_estela.color = _color
-		if _hacer("Ataque%d" % (posmod(golpes, 3) + 1), GOLPE, 0.06, ritmo) and _tajos:
+		if de_lejos and not _lanza.is_empty():
+			_hacer(_lanza[posmod(golpes, _lanza.size())], GOLPE, 0.06, ritmo)
+		elif _hacer("Ataque%d" % (posmod(golpes, 3) + 1), GOLPE, 0.06, ritmo) and _tajos:
 			if _suya.get("punos", false):
 				Punos.basico(self, _quien, _clip, ritmo)
 			else:
@@ -2348,10 +2496,21 @@ func _pasar_estela(dt: float) -> void:
 		_estela.visible = false
 		return
 	var pega := false
+	var otra := false
 	if con_arma and _que == GOLPE and _estelas.has(_clip) and _calidad < 3 and _tam > 0.05:
-		for v in _estelas[_clip]:
+		for v: Array in _estelas[_clip]:
 			if _t >= float(v[0]) and _t <= float(v[1]):
-				pega = true
+				if v.size() > 2:
+					otra = true
+				else:
+					pega = true
+	if otra and _estela2 == null:
+		_estela2 = Estela.new()
+		add_child(_estela2)
+	if _estela2 != null and (otra or _estela2.visible):
+		var h: Dictionary = _d["hacha2"]
+		_estela2.color = _estela.color
+		_estela2.paso(lugar("Hacha2"), _v(h["eje"]), float(h["desde"]), float(h["punta"]), otra, dt)
 	if pega or _estela.visible:
 		_estela.paso(_tr_hoja(), _v(_hoja["eje"]), float(_hoja["desde"]) * (1.9 if clase == "" or _suya.is_empty() else 1.0), float(_hoja["punta"]), pega, dt)
 

@@ -153,8 +153,9 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 		_revelar()
 		if not tiene("petrificado"):
 			SonE.ef("impacto_contundente", global_position + Vector3(0, 1, 0), -4.0)
-			Kit.estallido(get_tree().current_scene, global_position + Vector3(0, _alto * 0.5, 0),
-					[PIEDRA, Color(0.45, 0.45, 0.48), Color(0.75, 0.75, 0.78)], 14, 2.5, 0.45, 0.14, 4.0)
+			if not load("res://juego3d/habilidades/recetas_husky_clases.gd").congela(quien, global_position + Vector3(0, _alto * 0.5, 0)):      # el del Husky es de hielo
+				Kit.estallido(get_tree().current_scene, global_position + Vector3(0, _alto * 0.5, 0),
+						[PIEDRA, Color(0.45, 0.45, 0.48), Color(0.75, 0.75, 0.78)], 14, 2.5, 0.45, 0.14, 4.0)
 	var hasta := _ahora() + s
 	var d := {"hasta": hasta, "valor": valor, "desde": desde, "quien": quien, "t": 0.0, "dur": s}
 	if tipo in ["quemado", "veneno"] and _lo_controla_un_monstruo(quien) and quien.has_meta("sus_tics_duelen") and objetivo.has_method("recibir_tic"):
@@ -185,7 +186,7 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 	if tipo == "aterrorizado" and valor <= 0.0:
 		d["valor"] = 2.0
 	activos[tipo] = d
-	if quien == null or not (load("res://juego3d/habilidades/recetas_golden_clases.gd").pone_estado(tipo, objetivo, quien, s) or load("res://juego3d/habilidades/recetas_golden_hembra_clases.gd").pone_estado(tipo, objetivo, quien, s)):      # los que ponen los Golden Retriever con esqueleto se ven a su manera
+	if quien == null or not (load("res://juego3d/habilidades/recetas_golden_clases.gd").pone_estado(tipo, objetivo, quien, s) or load("res://juego3d/habilidades/recetas_golden_hembra_clases.gd").pone_estado(tipo, objetivo, quien, s) or load("res://juego3d/habilidades/recetas_husky_clases.gd").pone_estado(tipo, objetivo, quien, s)):      # los que ponen los Golden Retriever y el Husky siberiano con esqueleto se ven a su manera
 		_crear_visual(tipo)
 	_sincronizar_objetivo()
 
@@ -349,7 +350,7 @@ func _revelar() -> void:
 ## Se rompe la piedra: cubitos grises y 3 s sin poder volver a petrificarlo.
 func _fin_petrificado() -> void:
 	_sin_petrificar_hasta = _ahora() + INMUNE_PETRIFICAR
-	if is_inside_tree():
+	if is_inside_tree() and not float(objetivo.get_meta("hs_petrificado", 0.0)) > _ahora() - 1.0:      # si era de hielo, ya se quebró a su manera
 		Kit.estallido(get_tree().current_scene, global_position + Vector3(0, _alto * 0.5, 0),
 				[PIEDRA, Color(0.45, 0.45, 0.48), Color(0.8, 0.8, 0.82)], 22, 3.5, 0.55, 0.14, 6.0)
 

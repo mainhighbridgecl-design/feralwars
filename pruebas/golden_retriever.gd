@@ -21,7 +21,7 @@ func _init() -> void:
 	clase_ = OS.get_environment("CLASE")
 	modo_ = OS.get_environment("MODO")
 	marco_ = [Vector2i(1272, 1532), 2.62, Vector3(0.0, 1.10, 0.0), -0.12]
-	habs = HABS[clase_]
+	habs = HABS.get(clase_, [])
 	emociones = ["Saludo", "Risa", "Orgullo", "Victoria", "Baile", "Carino", "Tristeza", "Enojo", "Se_sacude", "Pato" if clase_ == "rastreador" else "Perdidas", "Mariposa", "Se_estira"]
 
 
@@ -48,7 +48,7 @@ func _automatico() -> bool:
 ## Cada habilidad lanzada de verdad, contra el muñeco, y una foto en el segundo pedido.
 func _luce(carpeta: String, tomas: String) -> void:
 	muneco.colocar(Vector2i(0, 3))
-	muneco.global_position = Vector3(0, 0, 3.4)
+	muneco.global_position = Vector3(0, 0, float(OS.get_environment("LEJOS")) if OS.get_environment("LEJOS") != "" else 3.4)      # LEJOS=1.8: a mano
 	actor.poner_equipo(ropa(OS.get_environment("ROPA") if OS.get_environment("ROPA") != "" else "S"))
 	await _espera(0.3)
 	var n := 0

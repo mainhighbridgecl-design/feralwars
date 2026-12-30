@@ -247,6 +247,7 @@ func contar_a(v: Vivo) -> void:
 	v.vida_max = float(_max_visual) if _max_visual > 0 else float(vida_max())
 	v.golpes = golpes
 	v.dur_ataque = _dur_ataque
+	v.de_lejos = modo_ninja == "shuriken"
 	v.montado = _montura != null
 	v.monta_corre = _moviendo
 	v.transform = _montura.asiento * Transform3D(Basis.IDENTITY, Vector3(0, Vivo.SOBRE_SILLA, 0)) if _montura != null else Transform3D.IDENTITY
