@@ -24,6 +24,8 @@ E = 3                     # bloques por cubo grande
 F = 3                     # celdas finas por celda del concepto
 SALTO_MIN = 2               # bloques: la raza que menos salta pasa 2 (caminando se sube 1, saltando 2 o más)
 INICIO_PERROS = 30          # celdas alrededor de la base perruna con monstruos de nivel bajo
+# Jefes que no caben donde los pondría la regla: van en un claro elegido a mano (centro de la celda, en bloques del mundo).
+JEFE_EN_CLARO = {("dragon_esmeralda", "montana"): (196.5, 202.5), ("dragon_esmeralda", "p_picos"): (1963.5, 139.5)}
 
 
 def generar(S):
@@ -1452,6 +1454,7 @@ def generar(S):
                     cerca = min(celdas, key=lambda c: abs(c[0] - obj[0]) + abs(c[1] - obj[1]))
                     d = punto(cerca, m["id"])
                     d["x"], d["z"] = cerca[0] * E + 1.5 + OX, cerca[1] * E + 1.5 + OZ
+                    d["x"], d["z"] = JEFE_EN_CLARO.get((m["id"], k), (d["x"], d["z"]))
                     salida.append(d)
             return salida
         # zona de inicio de los perros (su base está en la Fortaleza, nivel 40-50): monstruos de nivel 1 a 10 alrededor
@@ -1486,6 +1489,7 @@ def generar(S):
             cerca = min((c for c in VISIBLES if zona_de_celda(*c) == m["zona"]), key=lambda c: abs(c[0] - obj[0]) + abs(c[1] - obj[1]))
             d = punto(cerca, m["id"])
             d["x"], d["z"] = cerca[0] * E + 1.5 + OX, cerca[1] * E + 1.5 + OZ
+            d["x"], d["z"] = JEFE_EN_CLARO.get((m["id"], m["zona"]), (d["x"], d["z"]))
             salida.append(d)
         return salida
 

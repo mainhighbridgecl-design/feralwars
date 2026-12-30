@@ -15,6 +15,7 @@ const Estela := preload("res://juego3d/jugador/estela_arma.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Hechizos := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 const Tajos := preload("res://juego3d/habilidades/recetas_negro.gd")
+const Punos := preload("res://juego3d/habilidades/recetas_negro_monje.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
 const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "perro_mastin_tibetano", "perro_golden_retriever"]
@@ -136,6 +137,21 @@ const NEGRO_CLAVADO := ["Cae", "Caido", "Levanta", "Victoria", "Carino", "Baile"
 const NEGRO_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Moneda", "Se_estira", "Dormido", "Se_duerme",
 	"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Invisible", "Dagas_envenenadas", "Saco_de_pimienta", "Cascabel_trampa", "Golpe_de_suerte", "Herido"]
 
+## El gato negro de Monje (herramientas/monje_juego.py). Su ropa, sus puños y sus animaciones vienen en monje.glb, y en monje.json lo que en el Ladrón está en datos.json: colores de cada
+## rareza, sonidos, qué gestos llevan piezas sueltas y cuáles de los de siempre hace a su manera («otras»). Sus efectos están en juego3d/habilidades/recetas_negro_monje.gd.
+## punos: su arma son las manos, no hay hoja ni punta · siempre: los gestos de siempre los hace a su manera también sin los puños puestos.
+const NEGRO_MONJE := {
+	"clavado": [], "punos": true, "siempre": true, "del_arma": "",
+	"habilidades": {
+		"rafaga_de_punos": "Rafaga_de_punos", "patada_voladora": "Patada_voladora", "codazo": "Codazo", "cien_golpes": "Cien_golpes", "puno_del_dragon": "Puno_del_dragon",
+		"torbellino": "Torbellino", "paso_del_viento": "Paso_del_viento", "palmada_de_aire": "Palmada_de_aire", "remolino": "Remolino", "tornado": "Tornado",
+		"meditacion": "Meditacion", "palma_interior": "Palma_interior", "toque_vital": "Toque_vital", "explosion_de_chi": "Explosion_de_chi", "mil_palmas": "Mil_palmas",
+	},
+	"ocio": ["Se_lame", "Taichi", "Practica", "Se_estira"], "del_cinto": "",
+	"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Taichi", "Practica", "Se_estira", "Dormido", "Se_duerme",
+		"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Meditacion", "Explosion_de_chi", "Herido"],
+}
+
 ## Lo que cambia de un cuerpo a otro (lo que no dice, es lo de arriba, que es del Maine Coon macho). Las animaciones se llaman igual y duran lo mismo; las gracias
 ## y los efectos, no. alto: con las orejas, tal como está modelado · ocio: lo que hace si lo dejan solo · del_cinto: la gracia que necesita los pantalones puestos.
 const PROPIO := {
@@ -176,11 +192,11 @@ const PROPIO := {
 	},
 	"gato_gato_negro": {
 		"alto": 1.777, "ocio": ["Se_lame", "Moneda", "Malabar", "Se_estira"], "del_cinto": "Moneda", "del_arma": "Malabar", "tajos": true, "se_borra": true, "estelas": {},
-		"habilidades": NEGRO_HABILIDADES, "cadenas": NEGRO_CADENAS, "clavado": NEGRO_CLAVADO + ["Malabar"], "con_cara": NEGRO_CON_CARA + ["Malabar"], "piernas": [],
+		"habilidades": NEGRO_HABILIDADES, "cadenas": NEGRO_CADENAS, "clavado": NEGRO_CLAVADO + ["Malabar"], "con_cara": NEGRO_CON_CARA + ["Malabar"], "piernas": [], "clases": {"monje": NEGRO_MONJE},
 	},
 	"gato_gato_negro_hembra": {
 		"alto": 1.785, "ocio": ["Se_lame", "Moneda", "Cascabel", "Se_estira"], "del_cinto": "Moneda Cascabel", "tajos": true, "se_borra": true, "estelas": {},
-		"habilidades": NEGRO_HABILIDADES, "cadenas": NEGRO_CADENAS, "clavado": NEGRO_CLAVADO + ["Cascabel"], "con_cara": NEGRO_CON_CARA + ["Cascabel"], "piernas": [],
+		"habilidades": NEGRO_HABILIDADES, "cadenas": NEGRO_CADENAS, "clavado": NEGRO_CLAVADO + ["Cascabel"], "con_cara": NEGRO_CON_CARA + ["Cascabel"], "piernas": [], "clases": {"monje": NEGRO_MONJE},
 	},
 	# El Esfinge, el mago (herramientas/esfinge_juego.py). Su arma, un bastón, va en el hueso Mandoble como la de todos, y su magia sale de la mano libre (mano).
 	# Lo que suena y las animaciones con efectos los trae su datos.json ·
@@ -702,12 +718,16 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_sale = suyo.get("sale", _sale)
 	equipo = eq.duplicate()
 	cara = c.duplicate()
-	con_arma = equipo.has("arma") and bool(CLASES.get(clase, {}).get("armado", true))
+	con_arma = equipo.has("arma") and (not _suya.is_empty() or bool(CLASES.get(clase, {}).get("armado", true)))
 	if not _cache.has(r):
 		var txt := FileAccess.get_file_as_string(CARPETA % r + "datos.json")
 		_cache[r] = {"escena": load(CARPETA % r + "modelo.glb"), "datos": JSON.parse_string(txt), "piernas": AnimationLibrary.new()}
 	var g: Dictionary = _cache[r]
 	_d = g["datos"]
+	if not _suya.is_empty() and FileAccess.file_exists(CARPETA % r + clase + ".json"):      # lo de datos.json que en su otra clase es distinto
+		if not g.has("datos_" + clase):
+			g["datos_" + clase] = _d.merged(JSON.parse_string(FileAccess.get_file_as_string(CARPETA % r + clase + ".json")), true)
+		_d = g["datos_" + clase]
 	_apoya = _d.get("apoya", {})
 	_clavado = _d.get("clavado", _clavado)
 	_hoja = _d.get("hojas", {}).get(clase, _d.get("hoja", {}))
@@ -764,10 +784,10 @@ func _sumar_clips(archivo: String) -> void:
 ## Su clase (y, si su arma cambia de forma, el modo en que está) hace a su manera lo de siempre: caminar, estar en guardia, recibir un golpe...
 func _cambiar_clips() -> void:
 	var m: Dictionary = _suya.get("modos", {}).get(_modo, {})
-	var otras: Dictionary = _suya.get("otras", {}).merged(m.get("otras", {}), true)
+	var otras: Dictionary = _suya.get("otras", _d.get("otras", {})).merged(m.get("otras", {}), true)
 	_info.merge(_de_siempre, true)
 	for c: String in otras:
-		if con_arma and _de_siempre.has(otras[c]):
+		if (con_arma or _suya.get("siempre", false)) and _de_siempre.has(otras[c]):
 			_info[c] = _de_siempre[otras[c]]
 	_cadenas = m.get("cadenas", _suya.get("cadenas", _cadenas))
 	_rodea = m.get("rodea", _suya.get("rodea", _rodea))
@@ -823,11 +843,12 @@ func _de_la_cintura_abajo() -> Array:
 
 func _vestir() -> void:
 	var usa := {"cuerpo": -1}                               # malla -> rareza (-1 = el cuerpo)
-	var suya: Dictionary = CLASES.get(clase, {})
+	var suya: Dictionary = CLASES.get(clase, {}) if _suya.is_empty() else {}
 	for s in RANURAS:
 		if equipo.has(s) and not _suya.is_empty():
 			var q: int = RAREZA.get(str(equipo[s]), 0)
 			var mia := "%s_%s" % [s, clase]
+			usa["con_" + mia] = -1                          # el pelo que esa prenda deja a la vista y la de la clase de siempre no
 			for m: String in _suya.get("modos", {"": {}}) if s == "arma" else {"": {}}:
 				var k := mia + ("_" + m if m != "" else "")
 				usa[k] = q
@@ -867,7 +888,10 @@ func _vestir() -> void:
 		var nivel := int(n.get_slice("_", n.get_slice_count("_") - 1))
 		var base := n.substr(0, n.length() - 2)
 		mi.lod_bias = 128.0                                # los niveles los elige este script
-		if base == "efectos":
+		if base == "efectos" and _raiz.has_meta("efectos_suyos"):
+			mi.free()                                      # su clase trae los suyos, con las mismas emociones
+			continue
+		if base == "efectos" or base == "efectos_" + clase:
 			_efectos = mi
 			mi.material_override = cuerpo
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -959,6 +983,8 @@ func _sumar(archivo: String, cual_: Callable) -> void:
 			modelo.get_parent().add_child(mi)
 			mi.owner = modelo.owner
 			mi.skeleton = modelo.skeleton
+			if n.begins_with("efectos_"):
+				_raiz.set_meta("efectos_suyos", true)
 
 
 ## Lo que eligió de cada rasgo (el orden de RASGOS). Un número que no existe cuenta como 0.
@@ -1155,7 +1181,7 @@ func sobra() -> float:
 
 ## Para el efecto de las habilidades de arma (golpe_arma.gd): dónde está la punta ahora.
 func punta_arma() -> Vector3:
-	if not con_arma:
+	if not con_arma or _suya.get("punos", false):
 		return palma(_mano)
 	if clase == "rastreador" and _d.has("bocas"):
 		return boca()
@@ -1783,7 +1809,10 @@ func _pegar() -> void:
 	if con_arma:
 		_estela.color = _color
 		if _hacer("Ataque%d" % (posmod(golpes, 3) + 1), GOLPE, 0.06, ritmo) and _tajos:
-			Tajos.basico(self, _quien, _clip, ritmo)
+			if _suya.get("punos", false):
+				Punos.basico(self, _quien, _clip, ritmo)
+			else:
+				Tajos.basico(self, _quien, _clip, ritmo)
 	else:
 		_hacer("Zarpazo%d" % (posmod(golpes, 2) + 1), GOLPE, 0.05, ritmo)
 
@@ -1804,7 +1833,7 @@ func habilidad(id: String, color := Color.WHITE) -> void:
 	var clip := str(_habilidades.get(id.get_slice("__", 1), ""))
 	var ritmo := 1.0
 	_canta = ""
-	if CLASES.has(clase) and not id.begins_with("maine_coon__"):
+	if CLASES.has(clase) and _suya.is_empty() and not id.begins_with("maine_coon__"):
 		var h: Array = CLASES[clase]["habilidades"].get(id.get_slice("__", 1), ["", 1.0])
 		if h[0] is Array:
 			if not ko and _hacer(h[0][0], GOLPE, 0.03):

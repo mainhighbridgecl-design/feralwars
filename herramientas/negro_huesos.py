@@ -13,7 +13,7 @@ from prismas import *
 import bipedo, esfinge_huesos as EH
 from bipedo import *
 from pano import elipsoide, capsula
-import esfinge_cuerpo as C, negro_ropa as T
+import esfinge_cuerpo as C, negro_ropa as T, negro_dientes as DI
 from esfinge_cuerpo import S
 from esfinge_huesos import _dirs, _curva_n, _tope, campo_cabeza, Tela, choques_velo, choques_cola
 Z_ = V(0, 0, 1); X_ = V(1, 0, 0)
@@ -46,7 +46,7 @@ def extras(R):
         bo = v('boca'); ab = min(1, max(0, bo/9)); poner('Mandibula', giro(x=bo))
         for i, (l, sg) in enumerate((('D', 1), ('I', -1))):
             s, g = v('sonrie', i), v('grune', i); poner('Hocico' + l, giro(-7*g - 2*max(0, s), 0, sg*(5*g + 3*max(0, s))), (sg*.010*max(0, s), .026*g + .010*max(0, s) - .004*max(0, -s), .004*g)); poner('Comisura' + l, I3, (sg*(.016*max(0, s) + .004*g), .030*max(0, s) - .026*max(0, -s) + .010*g, -.010*max(0, s)))
-            k = max(.55 + .12*max(0, s), min(1, max(ab, g*1.1))); poner('Colmillo' + l, e=(1, k, 1)); c, n, la, up, _ = e.ojos[l]; fe = v('feliz'); b = v('parpB', i)*(1 - fe); poner('ParpadoB' + l, eje_giro(la, math.radians(-24*b))); poner('PupilaG' + l, e=max(.002, v('pupila'))); q_ = suave((v('parpado' + l) - .90)/.06)*(1 - fe); poner('Pupila' + l, o['Pupila' + l]['r'], e=np.asarray(o['Pupila' + l]['s'], float)*(1 - .12*q_)) if q_ > .01 else None; poner('Rubor' + l, e=max(.002, v('rubor')))
+            k = DI.colmillo(bo, g); poner('Colmillo' + l, e=(1, k, 1)); c, n, la, up, _ = e.ojos[l]; fe = v('feliz'); b = v('parpB', i)*(1 - fe); poner('ParpadoB' + l, eje_giro(la, math.radians(-24*b))); poner('PupilaG' + l, e=max(.002, v('pupila'))); q_ = suave((v('parpado' + l) - .90)/.06)*(1 - fe); poner('Pupila' + l, o['Pupila' + l]['r'], e=np.asarray(o['Pupila' + l]['s'], float)*(1 - .12*q_)) if q_ > .01 else None; poner('Rubor' + l, e=max(.002, v('rubor')))
             x = p['bigote' + l]; poner('Bigotes' + l, giro(x[0], -sg*x[1], sg*(x[2] + 5*g + 4*max(0, s))))
         g = max(v('grune'), v('grune', 1)); poner('Dientes', e=max(.002, min(1, max(ab*1.6 - .3, g*1.5 - .4)))); poner('DientesB', e=max(.002, min(1, max(ab*1.6 - .3, g - .3)))); poner('Arrugas', e=max(.002, min(1, g*1.6 - .25)))
         sa, ba = p['lengua']; poner('Lengua0', giro(-2 + 8*ba), (0, -.008*ba, .110*sa)); poner('Lengua1', giro(46*ba), (0, 0, .030*sa))
