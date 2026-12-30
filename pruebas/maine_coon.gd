@@ -546,7 +546,7 @@ func _comprobar() -> void:
 	await _quieto(0.6)
 	actor.atacar()
 	await _espera(0.1)
-	_ok(actor.vivo._clip.begins_with("Zarpazo"), "sin mandoble, a zarpazos (%s)" % actor.vivo._clip)
+	_ok(actor.vivo._clip.begins_with("Ataque" if actor.vivo._punos and actor.vivo._suya.is_empty() else "Zarpazo"), "sin mandoble, a zarpazos (%s)" % actor.vivo._clip)
 	actor.poner_equipo(ropa("S"))
 
 	print("montado:")
@@ -593,7 +593,7 @@ func _comprobar() -> void:
 	r.queue_free()
 
 	print("las demás razas y la hembra, con sus vóxeles:")
-	for q in [[raza if sexo == "macho" else "gato_siames", "hembra"], ["gato_siames", "macho"], ["perro_rottweiler", "macho"]]:
+	for q in [[raza if sexo == "macho" else "perro_beagle", "hembra"], ["perro_beagle", "macho"], ["perro_rottweiler", "macho"]]:
 		actor.poner_raza(q[0], q[1])
 		actor.poner_equipo(ropa("S"))
 		await _espera(0.3)
