@@ -36,8 +36,8 @@ func _estilo(color: Color, borde: Color) -> StyleBoxFlat:
 
 func _vestir(b: Button, activo := false) -> void:
 	if compacto and b in _pestanas.values():
-		b.add_theme_stylebox_override("normal",_estilo(Color("f5ecd3") if activo else Color("151e24d9"),Color("efe1c866")))
-		b.add_theme_stylebox_override("hover",_estilo(Color("3a454d"),Color("e4c991")))
+		b.add_theme_stylebox_override("normal",_estilo(Color("f5ecd3") if activo else Color("0b2032ea"),Color("d7b77599")))
+		b.add_theme_stylebox_override("hover",_estilo(Color("26435b"),Color("e4c991")))
 		b.add_theme_stylebox_override("pressed",_estilo(Color("403c39"),Color("ffeac6")))
 		b.add_theme_color_override("font_color",Color("322924") if activo else Color("f4ecde"))
 		b.add_theme_color_override("font_hover_color",Color.WHITE)
@@ -186,8 +186,8 @@ func _compactar(env: Button) -> void:
 	_panel.offset_right = 740 if celular else 440
 	_panel.offset_bottom = -360 if celular else -18
 	_panel.offset_top = _panel.offset_bottom - (342 if celular else 151)
-	var fondo := _estilo(Color("11191af2") if celular else Color("12191bd1"),Color("f1e1b654"))
-	fondo.set_corner_radius_all(4)
+	var fondo := _estilo(Color("08192bf2") if celular else Color("071827e1"),Color("e3c18c91"))
+	fondo.set_corner_radius_all(7)
 	_panel.add_theme_stylebox_override("panel",fondo)
 	var todo := Button.new()
 	todo.name = "Canal_todo"
@@ -225,7 +225,7 @@ func _compactar(env: Button) -> void:
 		_resumen.scroll_following = true
 		_resumen.add_theme_font_size_override("normal_font_size",17)
 		_resumen.add_theme_font_size_override("bold_font_size",17)
-		_resumen.add_theme_stylebox_override("normal",_estilo(Color("131d22cc"),Color("d9c5a160")))
+		_resumen.add_theme_stylebox_override("normal",_estilo(Color("08192bdc"),Color("d9c5a160")))
 		add_child(_resumen)
 	else:
 		for tipo in ["normal_font_size","bold_font_size"]: _log.add_theme_font_size_override(tipo,15)
@@ -239,10 +239,10 @@ func _compactar(env: Button) -> void:
 		env.tooltip_text = "Enviar"
 		env.clip_text = true
 		env.add_theme_font_size_override("font_size",17)
-		env.add_theme_stylebox_override("normal",_estilo(Color("101719bd"),Color("d5c6a23b")))
+		env.add_theme_stylebox_override("normal",_estilo(Color("1c394ddf"),Color("d7b775aa")))
 		env.add_theme_color_override("font_color",Color("f6eed7"))
-		_entrada.add_theme_stylebox_override("normal",_estilo(Color("0c1115c9"),Color("d5c6a246")))
-		_entrada.add_theme_color_override("font_placeholder_color",Color("c3bfaf"))
+		_entrada.add_theme_stylebox_override("normal",_estilo(Color("040d18d4"),Color("d5c6a246")))
+		_entrada.add_theme_color_override("font_placeholder_color",Color("ccdce3"))
 	_info.position.y = 4
 	_log.position.x = 10
 	_log.size.x = _panel.size.x - 16
