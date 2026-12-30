@@ -1,4 +1,10 @@
 extends "res://juego3d/mundo/capital.gd"
+const CorteLunar:=preload("res://juego3d/mundo/corte_lunar.gd")
+const MercadoAlba:=preload("res://juego3d/mundo/mercado_alba.gd")
+const CentroAlba:=preload("res://juego3d/mundo/plaza_alba.gd")
+const Bastion:=preload("res://juego3d/mundo/fortaleza_alba.gd")
+const Muelle:=preload("res://juego3d/mundo/muelle_alba.gd")
+const Madera17:=preload("res://juego3d/mundo/madera.gd")
 ## Ciudades grandes: Miraluna (gatos) y Bastión del Alba (perros), pensadas para muchos jugadores.
 ## El plano viene de juego/datos/ciudades.json (lo genera herramientas/ciudades.py). Coordenadas locales
 ## respecto al centro de la ciudad (+x este, +z sur); el centro es la aparición del bando más su "desfase".
@@ -260,6 +266,102 @@ func adentro(c: Vector2i) -> bool:
 	return dentro_de_muralla(bando_actual, Vector2(c.x + 0.5 - global_position.x, c.y + 0.5 - global_position.z))
 
 
+const Tejados = preload("res://juego3d/mundo/tejados.gd")
+
+func _tejado(y:float,w:float,d:float,n:int) -> void:
+	var alto:=n*0.38
+	_forma("fachada",0,y,0,w+0.07,0.26,d+0.07,borde)
+	_forma("fachada",0,y-0.155,0,w-0.15,0.11,d-0.15,VIGA)
+	_forma("pabellon" if felina else "dos_aguas",0,y+0.13,0,w,alto,d,techo)
+	var largo:=d*0.30 if felina else d
+	_forma("fachada",0,y+alto+0.155,0,w*0.16 if felina else 0.26,0.17,largo+0.08,borde)
+	for s in [-1,1]:
+		_forma("bola",0,y+alto+0.26,s*largo*0.5,0.19,0.19,0.19,ORO)
+		for t in [-1,1]:
+			_forma("fachada",s*(w*0.5-0.14),y-0.01,t*(d*0.5-0.14),0.27,0.31,0.27,ORO)
+
+const Calles = preload("res://juego3d/mundo/calles.gd")
+const Paseo = preload("res://juego3d/mundo/paseo.gd")
+const Fabrica = preload("res://juego3d/mundo/albanileria.gd")
+
+const Insignias := preload("res://juego3d/mundo/insignias.gd")
+const RELIEVES := ["toldo","pendon","banderin","sello","creciente","roseton","chapitel"]
+var _telas:ShaderMaterial
+var _corte_lunar:=false
+var _mercado_alba:=false
+var _centro_alba:=false
+var _mosaico:ShaderMaterial
+var _luces_torre:Array[OmniLight3D]=[]
+var _fortaleza:=false
+var _en_porton:=false
+var _anillo:ShaderMaterial
+var _luces_puente:Array[OmniLight3D]=[]
+var _puerto:=false
+var _oeste:ShaderMaterial
+var _surtidor:ShaderMaterial
+var _cristales:ShaderMaterial
+var _luces_canal:Array[OmniLight3D]=[]
+var _ultimo_ocaso:=-1.0
+
+func _iluminar_ribera() -> void:
+	if not felina:
+		_ocaso()
+		return
+	for x in [9.3,17.5,25.5,33.5,41.7]:
+		for z in [29.0,38.0]:
+			var luz:=OmniLight3D.new()
+			luz.position=Vector3(x,0.91,z)
+			luz.light_color=Color("ffad62")
+			luz.shadow_enabled=false
+			luz.omni_range=4.7
+			luz.omni_attenuation=1.28
+			luz.distance_fade_enabled=true
+			luz.distance_fade_begin=30.0
+			luz.distance_fade_length=6.0
+			luz.visible=false
+			_luces_canal.append(luz)
+			add_child(luz)
+	for x in [-84.0,-77.6]:
+		for z in [-3.9,4.9]:
+			var luz:=OmniLight3D.new()
+			luz.position=Vector3(x,1.514,z)
+			luz.light_color=Color("ffaf5f")
+			luz.omni_range=4.1
+			luz.omni_attenuation=1.48
+			luz.shadow_enabled=false
+			luz.distance_fade_enabled=true
+			luz.distance_fade_begin=26.0
+			luz.distance_fade_length=6.0
+			luz.visible=false
+			_luces_canal.append(luz)
+			add_child(luz)
+	_ocaso()
+
+func _ocaso() -> void:
+	if _cristales==null:
+		return
+	var noche:=1.0-smoothstep(0.04,0.88,float(Engine.get_meta("dia",1.0)))
+	if is_equal_approx(noche,_ultimo_ocaso):
+		return
+	_ultimo_ocaso=noche
+	_cristales.set_shader_parameter("noche",noche)
+	if _telas!=null:_telas.set_shader_parameter("noche",noche)
+	if _mosaico!=null:
+		_mosaico.set_shader_parameter("noche",noche)
+		for luz in _luces_torre:
+			luz.light_energy=3.25*noche
+			luz.visible=noche>.002
+	if _anillo!=null:
+		_anillo.set_shader_parameter("noche",noche)
+		for luz in _luces_puente:
+			luz.light_energy=3.1*noche
+			luz.visible=noche>.002
+	if _oeste!=null:_oeste.set_shader_parameter("noche",noche)
+	if _surtidor!=null:_surtidor.set_shader_parameter("noche",noche)
+	for luz in _luces_canal:
+		luz.light_energy=3.25*noche
+		luz.visible=noche>0.002
+
 func construir(bando: String) -> void:
 	bando_actual = bando
 	name = "Ciudad_" + bando
@@ -269,9 +371,37 @@ func construir(bando: String) -> void:
 	for pieza in p.piezas:
 		if str(pieza.t) == "cupula":
 			_cupulas.append(Vector2(pieza.p[0], pieza.p[2]))
+	_corte_lunar=felina and CorteLunar.compatible(p)
+	_puerto=bando=="perros" and Muelle.compatible(p)
+	_fortaleza=_puerto and Bastion.coincide(p)
+	_centro_alba=_fortaleza and CentroAlba.trazado(p)
+	_mercado_alba=_centro_alba and MercadoAlba.completo(p)
 	for pieza in p.piezas:
+		if _puerto and Muelle.barca(pieza):continue
+		if _centro_alba and CentroAlba.incrustacion(pieza):continue
+		var inicio:int=_lotes[0].size()
+		var cristales:int=_lotes[1].size()
 		_pieza(pieza)
+		Tejados.carpinteria(self,pieza,cristales)
+		Fabrica.revestir(self,str(pieza.t),inicio)
+		Calles.jardineras(self,pieza)
+		if felina and pieza.t=="casa":
+			Paseo.enredadera(self,pieza)
+	Calles.pavimentar(self,p)
+	if bando == "gatos":
+		Paseo.bancos(self)
+		preload("res://juego3d/mundo/puente.gd").new().montar(self)
+		_oeste=preload("res://juego3d/mundo/acceso_oeste.gd").new().montar(self)
+		if _corte_lunar:CorteLunar.new().vestir(self,p)
+		preload("res://juego3d/mundo/ribera.gd").decorar(self)
+		preload("res://juego3d/mundo/pradera.gd").sembrar(self,p)
+	elif _puerto:
+		_oeste=Muelle.new().montar(self)
+		if _fortaleza:_anillo=Bastion.new().vestir(self,p)
+		if _centro_alba:_mosaico=CentroAlba.new().adornar(self,p)
+		if _mercado_alba:MercadoAlba.new().abrir(self,p)
 	_repartir()
+	_iluminar_ribera()
 	_ronda_ciudad(p.get("guardias", []))
 	var oficios: Array = p.get("oficios", [])
 	for i in OFICIOS.size():
@@ -283,6 +413,10 @@ func construir(bando: String) -> void:
 		var actor: Node3D = vecinos[i]
 		actor.position.y = float(sitio[1])
 		actor.rotation.y = float(sitio[3])
+		if _mercado_alba:
+			# Elevar los pies a la tarima. La atención usa XZ y la etiqueta conserva su cota.
+			actor.position.y+=MercadoAlba.TARIMA
+			_carteles[i].position.y-=MercadoAlba.TARIMA
 
 
 func _marco3(x: float, y: float, z: float, angulo := 0.0) -> void:
@@ -310,7 +444,9 @@ func _pieza(p: Dictionary) -> void:
 		"puerta":
 			var o := _pos(p)
 			_marco3(o.x, o.y, o.z, float(p.g))
+			_en_porton=true
 			_puerta()
+			_en_porton=false
 		"caja":
 			var o := _pos(p)
 			var s: Array = p.s
@@ -335,7 +471,9 @@ func _pieza(p: Dictionary) -> void:
 			var muro_base := muro
 			techo = str(p.get("te", techo))
 			muro = str(p.get("m", muro))
+			var primer_tramo:int=_lotes[0].size()
 			_casa(int(p.a) == 1)
+			if _mercado_alba or _corte_lunar:MercadoAlba.retirar_toldo(_lotes[0],primer_tramo,_origen)
 			techo = techo_base
 			muro = muro_base
 		"puesto": _mostrador(p)
@@ -353,6 +491,8 @@ func _pieza(p: Dictionary) -> void:
 			_forma("bola", 0, 0, 0, r * 2, r * 2, r * 2, str(p.c), true)
 
 
+const Canteria = preload("res://juego3d/mundo/canteria.gd")
+
 func _muralla(p: Dictionary) -> void:
 	var a := Vector2(p.a[0], p.a[1])
 	var b := Vector2(p.b[0], p.b[1])
@@ -366,32 +506,138 @@ func _muralla(p: Dictionary) -> void:
 	var c1 := str(p.c)
 	var c2 := str(p.c2)
 	_marco3(medio.x, float(p.y), medio.y, atan2(-dir.y, dir.x))
-	_bloque(0, h * 0.5, 0, largo + 0.06, h, e, c1)
+	_forma("mortero",0,h*0.5,0,largo+0.06,h,e,"636675" if felina else "494452")
+	Canteria.lienzo(self,largo,h,e,c1,hash(medio))
 	_solido(0, h * 0.5, 0, largo + 0.06, h, e)
-	_bloque(0, 0.45, 0, largo + 0.08, 0.9, e + 0.5, c2)
+	_forma("mortero",0,0.45,0,largo+0.08,0.9,e+0.5,"525664")
 	_bloque(0, h + 0.12, 0, largo + 0.08, 0.24, e + 0.35, c2)
 	var n := maxi(1, roundi(largo / 1.7))
 	for k in n:
 		var x := -largo * 0.5 + (k + 0.5) * largo / n
 		for s in [-1, 1]:
+			if felina:
+				_forma("fachada",x,h+1.16,s*(e*0.5-0.05),largo/n*0.64,0.14,0.55,"b7bbc5")
 			_bloque(x, h + 0.68, s * (e * 0.5 - 0.05), largo / n * 0.55, 0.9, 0.42, c1)
 
+
+func _jardin(x:float,z:float) -> void:
+	if not felina:
+		super._jardin(x,z)
+		return
+	_bloque(x,0.23,z,1.19,0.46,2.78,"854639")
+	_bloque(x,0.49,z,1.28,0.13,2.88,"d69350")
+	_bloque(x,0.56,z,1.12,0.09,2.63,"553a35")
+	_solido(x,0.33,z,1.2,0.66,2.8)
+	var azar:=RandomNumberGenerator.new()
+	azar.seed=hash(_origen*Vector3(x,0,z))
+	for i in 10:
+		var a:=x-0.27+(i%2)*0.52+azar.randf_range(-0.054,0.054)
+		var b:=z-1.08+floorf(i/2.0)*0.53+azar.randf_range(-0.076,0.076)
+		var alto:=azar.randf_range(0.84,1.05)
+		var flor:String=["ff769f","fff5b5","ef4886","ffc1cc"][azar.randi_range(0,3)]
+		_forma("petalo",a,0.711,b,0.741,0.448,0.68,"338156" if i%2 else "569243",false,i*0.71)
+		_forma("petalo",a,alto-0.061,b,0.425,0.31,0.52,"89b74c",false,i*1.6)
+		for j in 5:
+			var ang:=TAU*j/5.0+alto*21.4
+			_forma("petalo",a+sin(ang)*0.092,alto+0.099+0.043*cos(ang),b+cos(ang)*0.098,0.161,0.126,0.217,flor,false,ang)
+		_forma("petalo",a,alto+0.133,b,0.158,0.142,0.154,"ffbd42")
+
+func _puerta_del_alba()->bool:
+	return _puerto and (_origen.origin.is_equal_approx(Vector3(-72.,0.,0.)) or (_fortaleza and _en_porton))
+
+func _puerta() -> void:
+	if _puerta_del_alba():
+		# Se conservan los pilares, el dintel y todos sus sólidos.
+		# En los tres puentes se sustituyen además las banderas rígidas.
+		var primero:int=_lotes[0].size()
+		super._puerta()
+		var local:=_origen.affine_inverse()
+		for j in range(_lotes[0].size()-1,primero-1,-1):
+			var lugar:Vector3=local*_lotes[0][j][0].origin
+			var bandera:=_fortaleza and _origen.origin.x>-71. and absf(lugar.y-8.54)<.01
+			if bandera or is_equal_approx(lugar.z,1.75) or (is_equal_approx(lugar.z,1.85) and is_equal_approx(lugar.y,3.3)):
+				_lotes[0].remove_at(j)
+		return
+	if not felina:
+		super._puerta()
+		return
+	# Conservar el bastidor y todos los sólidos del generador original.
+	var inicio:int=_lotes[0].size()
+	super._puerta()
+	var inversa:=_origen.affine_inverse()
+	for i in range(_lotes[0].size()-1,inicio-1,-1):
+		var pieza:Transform3D=_lotes[0][i][0]
+		var p:=inversa*pieza.origin
+		var pano:=absf(p.z-1.75)<0.01 and absf(absf(p.x)-4.1)<0.01
+		var hilo:=absf(p.z-1.85)<0.01 and absf(p.y-3.3)<0.01
+		if pano or hilo:_lotes[0].remove_at(i)
+	for x in [-4.1,4.1]:
+		_forma("pendon",x,5.59,1.994,1.76,4.97,1.0,tela)
+		_forma("fachada",x,5.59,1.98,2.07,0.11,0.18,ORO)
+		_forma("fachada",x,4.61,2.04,0.072,0.093,0.71,VIGA)
+		for s in [-1,1]:_forma("bola",x+1.02*s,5.59,1.98,0.155,0.155,0.155,ORO)
+
+func _escudo(y:float,z:float) -> void:
+	if _puerta_del_alba():return
+	if not felina:
+		super._escudo(y,z)
+		return
+	var portico:=is_equal_approx(z,1.85)
+	var escala:=0.84 if portico else 1.0
+	var vuelo:=0.56 if portico else 0.0
+	_forma("sello",0,y-0.08,z+vuelo,escala,escala,escala,"ffffff")
+	_forma("fachada",0,y-0.08,z+vuelo*0.5-0.16,1.36,1.39,0.39+vuelo,VIGA)
+
+func _farol(x:float,y:float,z:float) -> void:
+	if _puerta_del_alba():
+		super._farol(x,y,z+.55)
+		return
+	if not felina:
+		super._farol(x,y,z)
+		return
+	if is_equal_approx(y,4.16) and is_equal_approx(z,2.0):z=2.35
+	_forma("bola",x,y,z,0.455,0.634,0.455,LUZ,true)
+	for s in [-1.0,1.0]:
+		_forma("cil",x,y+s*0.27,z,0.35,0.074,0.35,VIGA)
+		_forma("cil",x,y+s*0.212,z,0.37,0.028,0.37,ORO)
+	_forma("cono",x,y+0.365,z,0.527,0.16,0.527,"314159")
+	_forma("bola",x,y+0.451,z,0.117,0.117,0.117,ORO)
+	_forma("cil",x,y-0.398,z,0.055,0.25,0.055,ORO)
+	_forma("suave_cono",x,y-0.529,z,0.146,0.207,0.146,"cf3957")
 
 func _torreon(p: Dictionary) -> void:
 	var o := _pos(p)
 	var r: float = p.r
 	var h: float = p.h
 	_marco3(o.x, o.y, o.z)
-	_forma("cil", 0, h * 0.5, 0, r * 2, h, r * 2, str(p.m))
+	Canteria.torre(self,r,h,str(p.m),hash(o))
+	_forma("suave_cil", 0, h * 0.5, 0, r * 2, h, r * 2, "aa907b" if felina else "686878")
 	_solido(0, h * 0.5, 0, r * 1.45, h, r * 1.45)
-	_forma("cil", 0, 0.5, 0, r * 2 + 0.5, 1.0, r * 2 + 0.5, PIEDRA)
-	_forma("cil", 0, h + 0.2, 0, r * 2 + 0.7, 0.4, r * 2 + 0.7, VIGA)
+	_forma("suave_cil", 0, 0.5, 0, r * 2 + 0.5, 1.0, r * 2 + 0.5, PIEDRA)
+	_forma("suave_cil", 0, h + 0.2, 0, r * 2 + 0.7, 0.4, r * 2 + 0.7, VIGA)
+	if _fortaleza and Bastion.del_anillo(p):return
 	var alto_techo := r * 1.9
-	_forma("cono", 0, h + 0.4 + alto_techo * 0.5, 0, r * 2 + 1.0, alto_techo, r * 2 + 1.0, str(p.te))
+	if felina:
+		_forma("chapitel",0,h+0.4+alto_techo*0.5,0,r+0.54,alto_techo,r+0.54,str(p.te))
+		_forma("suave_cil",0,h+0.325,0,r*2+0.89,0.075,r*2+0.89,ORO)
+		if o.is_zero_approx():
+			# Fuste del surtidor, con cuatro rosetones.
+			for y in [4.19,4.51,10.90,14.40,14.72]:
+				_forma("suave_cil",0,y,0,3.42 if y==4.19 or y==14.72 else 3.27,0.119,3.42 if y==4.19 or y==14.72 else 3.27,ORO)
+			for lado in 4:
+				var a:=lado*PI*0.5
+				_forma("roseton",1.63*sin(a),12.63,1.63*cos(a),1.04,1.04,1.04,"ffffff",false,a)
+				_forma("fachada",1.858*sin(a),10.762,1.858*cos(a),1.79,0.086,0.482,ORO,false,a)
+				_forma("pendon",2.022*sin(a),10.75,2.022*cos(a),1.52,5.89,1.0,"533b8e",false,a)
+	else:
+		_forma("cono", 0, h + 0.4 + alto_techo * 0.5, 0, r * 2 + 1.0, alto_techo, r * 2 + 1.0, str(p.te))
 	var punta := h + 0.4 + alto_techo
 	_forma("bola", 0, punta + 0.1, 0, 0.45, 0.45, 0.45, ORO)
 	_bloque(0, punta + 0.9, 0, 0.1, 1.4, 0.1, VIGA)
-	_bloque(0.45, punta + 1.3, 0, 0.8, 0.5, 0.06, str(p.pu))
+	if felina:
+		_forma("banderin",0.032,punta+1.2,0,1.64,0.74,1.0,str(p.pu))
+	else:
+		_bloque(0.45, punta + 1.3, 0, 0.8, 0.5, 0.06, str(p.pu))
 	for k in 4:
 		var a := k * TAU / 4 + PI / 4
 		_bloque(sin(a) * r, h * 0.62, cos(a) * r, 0.5, 1.1, 0.5, VIDRIO, true, a)
@@ -403,15 +649,20 @@ func _fuente(p: Dictionary) -> void:
 	var r: float = p.r
 	var agua := str(p.c)
 	_marco3(o.x, o.y, o.z)
+	Fabrica.anillo(self,r,0,0.9,Color("9494a3"))
+	Fabrica.anillo(self,r*0.25,0.9,2.3,Color("aaa2a0"))
 	_forma("cil", 0, 0.45, 0, r * 2, 0.9, r * 2, PIEDRA)
 	_forma("cil", 0, 0.95, 0, r * 2 + 0.3, 0.14, r * 2 + 0.3, "f2d29a")
-	_forma("cil", 0, 0.86, 0, r * 2 - 0.9, 0.1, r * 2 - 0.9, agua, true)
 	_forma("cil", 0, 1.6, 0, r * 0.5, 3.2, r * 0.5, PIEDRA)
 	_forma("cil", 0, 3.3, 0, r * 0.95, 0.35, r * 0.95, "f2d29a")
-	_forma("cil", 0, 3.43, 0, r * 0.8, 0.1, r * 0.8, agua, true)
-	for k in 8:
-		var a := k * TAU / 8
-		_bloque(sin(a) * r * 0.32, 2.4, cos(a) * r * 0.32, 0.14, 1.6, 0.14, "70ecff", true, a)
+	if felina:
+		_surtidor=preload("res://juego3d/mundo/fuente.gd").new().crear(self,r)
+	else:
+		_forma("cil", 0, 0.86, 0, r * 2 - 0.9, 0.1, r * 2 - 0.9, agua, true)
+		_forma("cil", 0, 3.43, 0, r * 0.8, 0.1, r * 0.8, agua, true)
+		for k in 8:
+			var a := k * TAU / 8
+			_bloque(sin(a) * r * 0.32, 2.4, cos(a) * r * 0.32, 0.14, 1.6, 0.14, "70ecff", true, a)
 	_solido(0, 0.45, 0, r * 1.45, 0.9, r * 1.45)
 	_solido(0, 1.6, 0, r * 0.4, 3.2, r * 0.4)
 	_marco3(o.x, o.y, o.z, PI / 4)
@@ -423,6 +674,10 @@ func _luna(p: Dictionary) -> void:
 	var o := _pos(p)
 	var r: float = p.r
 	_marco3(o.x, o.y, o.z, float(p.g))
+	if felina:
+		_forma("creciente",0,0,0,r,r,r,"ffffff")
+		_forma("bola",r*0.36,r*0.115,0,r*0.225,r*0.225,r*0.225,"fff2bf",true)
+		return
 	for k in 13:
 		var a := lerpf(0.75, TAU - 0.75, k / 12.0)
 		var grueso := r * 0.42 * sin(a * 0.5) + 0.15
@@ -486,10 +741,10 @@ func _salon(p: Dictionary) -> void:
 		return
 	var alto_techo := minf(w, d) * 0.42
 	if w >= d:
-		_forma("techo", 0, h + 0.25 + alto_techo * 0.5, 0, d + 1.0, alto_techo, w + 1.0, str(p.te), false, PI / 2)
+		_forma("salon_tejas", 0, h + 0.25, 0, d + 1.0, alto_techo, w + 1.0, str(p.te), false, PI / 2)
 		_bloque(0, h + 0.3 + alto_techo, 0, w + 1.1, 0.3, 0.4, ORO)
 	else:
-		_forma("techo", 0, h + 0.25 + alto_techo * 0.5, 0, w + 1.0, alto_techo, d + 1.0, str(p.te))
+		_forma("salon_tejas", 0, h + 0.25, 0, w + 1.0, alto_techo, d + 1.0, str(p.te))
 		_bloque(0, h + 0.3 + alto_techo, 0, 0.4, 0.3, d + 1.1, ORO)
 	var largo := maxf(w, d) * 0.5
 	for s in [-1, 1]:
@@ -508,14 +763,20 @@ func _estandarte(p: Dictionary) -> void:
 	_bloque(0, h * 0.5, 0, 0.2, h, 0.2, VIGA)
 	_solido(0, h * 0.5, 0, 0.3, h, 0.3)
 	_bloque(0, h - 0.35, 0.12, 2.0, 0.12, 0.12, VIGA)
-	_bloque(0, h - 0.45 - h * 0.2, 0.16, 1.7, h * 0.4, 0.08, str(p.c))
-	_bloque(0, h - 0.5 - h * 0.4, 0.17, 1.72, 0.2, 0.09, ORO)
+	if felina:
+		_forma("pendon",0,h-0.35,0.25,1.77,h*0.49,1.0,str(p.c))
+	else:
+		_bloque(0, h - 0.45 - h * 0.2, 0.16, 1.7, h * 0.4, 0.08, str(p.c))
+		_bloque(0, h - 0.5 - h * 0.4, 0.17, 1.72, 0.2, 0.09, ORO)
 	_forma("bola", 0, h + 0.15, 0, 0.35, 0.35, 0.35, ORO)
 
 
 func _farola(p: Dictionary) -> void:
 	var o := _pos(p)
 	_marco3(o.x, o.y, o.z)
+	if _centro_alba:
+		_solido(0,1.5,0,0.25,3.0,0.25)
+		return
 	_bloque(0, 0.15, 0, 0.55, 0.3, 0.55, PIEDRA)
 	_bloque(0, 1.5, 0, 0.18, 3.0, 0.18, VIGA)
 	_solido(0, 1.5, 0, 0.25, 3.0, 0.25)
@@ -527,13 +788,20 @@ func _farola(p: Dictionary) -> void:
 func _mostrador(p: Dictionary) -> void:
 	var o := _pos(p)
 	_marco3(o.x, o.y, o.z, float(p.g))
+	if _mercado_alba:
+		_solido(0,0.5,3.4,4.4,1,0.8)
+		return
 	_puesto(int(p.i))
+	if felina:Madera17.mostrador(self,true)
 	for s in [-1, 1]:
 		for z in [1.3, 4.0]:
 			_bloque(s * 2.35, 1.55, z, 0.16, 3.1, 0.16, VIGA)
 		_farol(s * 2.35, 2.5, 4.15)
-	for i in 9:
-		_bloque((i - 4) * 0.54, 3.15, 2.65, 0.54, 0.14, 3.4, tela if i % 2 == 0 else "fff0bc")
+	if felina:
+		_forma("toldo",0,3.13,2.65,4.97,1.15,3.39,tela)
+	else:
+		for i in 9:
+			_bloque((i - 4) * 0.54, 3.15, 2.65, 0.54, 0.14, 3.4, tela if i % 2 == 0 else "fff0bc")
 	_bloque(0, 3.55, 4.3, 2.4, 0.6, 0.1, VIGA)
 	_bloque(0, 3.55, 4.36, 2.1, 0.4, 0.05, ORO, true)
 
@@ -542,14 +810,24 @@ func _tenderete(p: Dictionary) -> void:
 	var o := _pos(p)
 	var color := str(p.c)
 	_marco3(o.x, o.y, o.z, float(p.g))
+	if _mercado_alba:
+		_solido(0,0.45,0,2.2,0.9,1.0)
+		return
 	_bloque(0, 0.45, 0, 2.2, 0.9, 1.0, "864332")
 	_bloque(0, 0.92, 0, 2.3, 0.12, 1.1, "cc8747")
 	_solido(0, 0.45, 0, 2.2, 0.9, 1.0)
 	for s in [-1, 1]:
 		for t in [-1, 1]:
 			_bloque(s * 1.15, 1.2, t * 0.95, 0.1, 2.4, 0.1, VIGA)
-	for i in 5:
-		_bloque((i - 2) * 0.5, 2.45, 0, 0.5, 0.12, 2.2, color if i % 2 == 0 else "fff0bc")
+	if felina:
+		_forma("toldo",0,2.42,0,2.57,1.0,2.18,color)
+	else:
+		for i in 5:
+			_bloque((i - 2) * 0.5, 2.45, 0, 0.5, 0.12, 2.2, color if i % 2 == 0 else "fff0bc")
+	if felina:
+		Paseo.puesto(self,p)
+		Madera17.mostrador(self,false)
+		return
 	var cosas := [color, ORO, "5edfbb"]
 	for i in 3:
 		_bloque((i - 1) * 0.65, 1.13, 0, 0.42, 0.3, 0.45, cosas[i])
@@ -566,6 +844,13 @@ func _valla(p: Dictionary) -> void:
 	var color := str(p.c)
 	_marco3(medio.x, float(p.y), medio.y, atan2(-dir.y, dir.x))
 	var n := maxi(1, ceili(largo / 1.6))
+	if _fortaleza and Bastion.del_puente(p):
+		_solido(0,Bastion.PASAMANO*.5,0,largo,Bastion.PASAMANO,0.2)
+		return
+	if felina and not (is_equal_approx(medio.x,-80.0) and absf(medio.y-0.5)<5):
+		Madera17.cerca(self,largo,n)
+		_solido(0,0.55,0,largo,1.1,0.2)
+		return
 	for k in n + 1:
 		_bloque(-largo * 0.5 + k * largo / n, 0.55, 0, 0.16, 1.1, 0.16, color)
 	for y in [0.45, 0.9]:
@@ -628,24 +913,28 @@ func _torre_alba(p: Dictionary) -> void:
 	var r: float = p.r
 	var h: float = p.h
 	_marco3(o.x, o.y, o.z)
-	_forma("cil", 0, 1.5, 0, r * 2 + 1.0, 3.0, r * 2 + 1.0, PIEDRA)
+	_forma("suave_cil", 0, 1.5, 0, r * 2 + 1.0, 3.0, r * 2 + 1.0, PIEDRA)
+	Fabrica.anillo(self,r+0.5,0,3,Color("8a8790"))
 	var y := 3.0
 	var tramo := (h - 11.0) / 4.0
 	for i in 4:
 		var radio := r * (0.82 - 0.1 * i)
-		_forma("cil", 0, y + tramo * 0.5, 0, radio * 2, tramo, radio * 2, muro)
-		_forma("cil", 0, y + tramo, 0, radio * 2 + 0.4, 0.4, radio * 2 + 0.4, ORO)
-		for k in 6:
-			var a := k * TAU / 6 + i * 0.5
-			_bloque(sin(a) * radio, y + tramo * 0.55, cos(a) * radio, 0.7, 1.6, 0.5, VIDRIO, true, a)
+		Fabrica.anillo(self,radio,y,tramo,Color("b5b4b7"))
+		_forma("suave_cil", 0, y + tramo * 0.5, 0, radio * 2, tramo, radio * 2, muro)
+		if not _centro_alba:
+			_forma("suave_cil", 0, y + tramo, 0, radio * 2 + 0.4, 0.4, radio * 2 + 0.4, ORO)
+			for k in 6:
+				var a := k * TAU / 6 + i * 0.5
+				_bloque(sin(a) * radio, y + tramo * 0.55, cos(a) * radio, 0.7, 1.6, 0.5, VIDRIO, true, a)
 		y += tramo
-	var radio_luz := r * 0.38
-	_forma("cil", 0, y + 2.0, 0, radio_luz * 2, 4.0, radio_luz * 2, "ffd27a", true)
-	for k in 6:
-		var a := k * TAU / 6
-		_bloque(sin(a) * radio_luz, y + 2.0, cos(a) * radio_luz, 0.3, 4.0, 0.3, VIGA, false, a)
-	_forma("cono", 0, y + 4.0 + 3.0, 0, r * 1.2, 6.0, r * 1.2, techo)
-	_forma("bola", 0, y + 10.2, 0, 0.9, 0.9, 0.9, ORO)
+	if not _centro_alba:
+		var radio_luz := r * 0.38
+		_forma("suave_cil", 0, y + 2.0, 0, radio_luz * 2, 4.0, radio_luz * 2, "ffd27a", true)
+		for k in 6:
+			var a := k * TAU / 6
+			_bloque(sin(a) * radio_luz, y + 2.0, cos(a) * radio_luz, 0.3, 4.0, 0.3, VIGA, false, a)
+		_forma("cono", 0, y + 4.0 + 3.0, 0, r * 1.2, 6.0, r * 1.2, techo)
+		_forma("bola", 0, y + 10.2, 0, 0.9, 0.9, 0.9, ORO)
 	_solido(0, h * 0.5, 0, r * 1.6, h, r * 1.6)
 	_marco3(o.x, o.y, o.z, PI / 4)
 	_solido(0, 1.5, 0, r * 1.6, 3.0, r * 1.6)
@@ -662,21 +951,34 @@ func _cupula(p: Dictionary) -> void:
 
 
 static func _malla(tipo: String) -> Mesh:
+	if tipo in RELIEVES:return Insignias.new().malla(tipo)
+	if tipo.begins_with("roble"):
+		return Madera17.new().construir(int(tipo.right(1)))
+	if tipo.begins_with("adoquin"):
+		return Calles.new().crear(int(tipo.right(1)))
+	if tipo in ["pabellon","dos_aguas","salon_tejas"]:
+		return Tejados.new().cubierta(tipo)
+	if tipo == "ladrillo":
+		return Fabrica.malla()
+	if tipo == "sillar":
+		return Canteria.sillar()
+	if tipo in ["flor", "farol", "bisel", "fachada", "arco", "teja", "petalo"]:
+		return preload("res://juego3d/mundo/bordes_miraluna.gd").malla(tipo)
 	match tipo:
-		"cil":
+		"cil", "suave_cil":
 			var m := CylinderMesh.new()
 			m.top_radius = 0.5
 			m.bottom_radius = 0.5
 			m.height = 1.0
-			m.radial_segments = 14
+			m.radial_segments = 24 if tipo.begins_with("suave_") else 14
 			m.rings = 1
 			return m
-		"cono":
+		"cono", "suave_cono":
 			var m := CylinderMesh.new()
 			m.top_radius = 0.0
 			m.bottom_radius = 0.5
 			m.height = 1.0
-			m.radial_segments = 14
+			m.radial_segments = 24 if tipo.begins_with("suave_") else 14
 			m.rings = 1
 			return m
 		"techo":
@@ -691,13 +993,21 @@ static func _malla(tipo: String) -> Mesh:
 	return BoxMesh.new()
 
 
-## Reparte todas las piezas en lotes de 24 x 24: cada lote se deja de dibujar lejos de la cámara.
+## Mantener los bloques densos a 24 m. Los adornos dispersos comparten lote
+## en cuatro bloques contiguos sin mezclar materiales ni rangos de altura.
+func _lado_lote(tipo:String) -> float:
+	if not felina and (tipo.begins_with("roble") or tipo in ["bisel","fachada","teja","dos_aguas","mortero","sillar","ladrillo"]):return LADO_LOTE*1.5
+	if (tipo in RELIEVES or tipo in ["cil","cono","suave_cil","suave_cono","bola","farol"]):
+		return LADO_LOTE*2.0
+	return LADO_LOTE
+
+## Cada lote se deja de dibujar lejos de la cámara.
 ## Lo alto (torres, techos) se ve desde más lejos.
 func _repartir() -> void:
 	var fuentes := {"caja|0": _lotes[0], "caja|1": _lotes[1]}
 	for clave in _extra:
 		fuentes[clave] = _extra[clave]
-	var materiales: Array[StandardMaterial3D] = []
+	var materiales: Array[Material] = []
 	for n in 2:
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
@@ -705,6 +1015,17 @@ func _repartir() -> void:
 		if n == 1:
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		materiales.append(mat)
+	_cristales=ShaderMaterial.new()
+	_cristales.shader=preload("res://juego3d/materiales/cristales.gdshader")
+	materiales.append(_cristales)
+	_telas=ShaderMaterial.new()
+	_telas.shader=preload("res://juego3d/mundo/insignias.gdshader")
+	preload("res://juego3d/mundo/viento_miraluna.gd").registrar(_telas)
+	materiales.append(_telas)
+	var cantera:=ShaderMaterial.new()
+	cantera.shader=preload("res://juego3d/mundo/patina.gdshader")
+	cantera.set_shader_parameter("grano",preload("res://juego3d/materiales/grano_ladera.png"))
+	materiales.append(cantera)
 	var mallas := {}
 	var lotes := {}
 	for clave in fuentes:
@@ -712,8 +1033,41 @@ func _repartir() -> void:
 		for item in fuentes[clave]:
 			var t: Transform3D = item[0]
 			var lejos := t.origin.y > 14.0
-			var trozo := Vector2i(floori(t.origin.x / LADO_LOTE), floori(t.origin.z / LADO_LOTE))
-			var k := "%s|%s|%d|%d|%d" % [partes[0], partes[1], int(lejos), trozo.x, trozo.y]
+			var forma := partes[0]
+			match forma:
+				"caja":
+					var tam := t.basis.get_scale().abs()
+					forma = "bisel" if tam[tam.max_axis_index()] < 3.0 and (not felina or Rect2(-10,8,62,44).has_point(Vector2(t.origin.x,t.origin.z))) else "fachada"
+				"techo":
+					forma = "teja"
+				"cil","cono":
+					if t.basis.get_scale().abs().length()>0.98:forma="suave_"+forma
+			if partes[1]=="0" and forma in ["fachada","mortero","bisel"]:
+				var tinte:Color=item[1]
+				var codigo:=tinte.to_html(false)
+				var medida:=t.basis.get_scale().abs()
+				var tabla:=codigo in ["804639","944f39","ad613c","9b5130","bc754a","744030","c37a40","8a482b","ae673c","98532e","925033","814527","a35b30","834328","cc8747","553744","b08b70","e3a960","8a5a36","6b4a32","6d4f3a"]
+				var viga:=codigo==VIGA and medida.y>1.07 and maxf(medida.x,medida.z)<0.72
+				if (tabla or viga) and medida[medida.max_axis_index()]>0.28:
+					var semilla:=hash(t.origin)
+					forma="roble"+str(posmod(semilla,4))
+					t=Madera17.orientar(t)
+					if semilla&4:
+						t.basis=Basis(-t.basis.x,-t.basis.y,t.basis.z)
+					if semilla&8:
+						t.basis=Basis(-t.basis.x,t.basis.y,-t.basis.z)
+					item=[t,(Color("754031") if viga else tinte).darkened(posmod(semilla,10)*0.009)]
+			var acabado:=partes[1]
+			if forma in RELIEVES:acabado="3"
+			if acabado=="0" and (forma in ["sillar","ladrillo","pabellon","dos_aguas","salon_tejas"] or forma.begins_with("adoquin")):
+				acabado="4"
+			if acabado=="1":
+				var color:Color=item[1]
+				if color.to_html(false) in ["ecac64","90baca","ffd79a","bde1e8","ffd989","ffdf8c","ffd27a"]:
+					acabado="2"
+			var lado:=_lado_lote(forma)
+			var trozo:=Vector2i(floori(t.origin.x/lado),floori(t.origin.z/lado))
+			var k := "%s|%s|%d|%d|%d" % [forma, acabado, int(lejos), trozo.x, trozo.y]
 			if not lotes.has(k):
 				lotes[k] = []
 			lotes[k].append(item)
@@ -721,7 +1075,8 @@ func _repartir() -> void:
 		var partes: PackedStringArray = str(k).split("|")
 		var tipo := partes[0]
 		var brillo := int(partes[1])
-		var centro_lote := Vector3((int(partes[3]) + 0.5) * LADO_LOTE, 0, (int(partes[4]) + 0.5) * LADO_LOTE)
+		var lado:=_lado_lote(tipo)
+		var centro_lote := Vector3((int(partes[3]) + 0.5) * lado, 0, (int(partes[4]) + 0.5) * lado)
 		if not mallas.has(tipo):
 			mallas[tipo] = _malla(tipo)
 		var lista: Array = lotes[k]
@@ -739,7 +1094,12 @@ func _repartir() -> void:
 		lote.material_override = materiales[brillo]
 		lote.position = centro_lote
 		lote.visibility_range_end = VISTA_ALTA if partes[2] == "1" else VISTA
-		if brillo == 1:
+		# Silueta del anillo. El núcleo de piedra debe seguir visible mientras
+		# haya tejados o remates. La sillería menuda conserva el alcance corto.
+		if _fortaleza and tipo in ["suave_cil","mortero"]:
+			lote.visibility_range_end=VISTA_ALTA+16.
+		if brillo==3:lote.extra_cull_margin=0.35
+		if brillo in [1,2] or tipo=="creciente":
 			lote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(lote)
 	_lotes = [[], []]
@@ -785,6 +1145,7 @@ func _ronda_ciudad(lista: Array) -> void:
 
 
 func _process(delta: float) -> void:
+	_ocaso()
 	_reloj += delta
 	for i in _patrullas.size():
 		var desde: Vector3 = _patrullas[i][0]

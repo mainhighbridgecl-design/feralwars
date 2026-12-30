@@ -62,7 +62,8 @@ static func mascara(rect: Rect2i, arboles: Dictionary) -> Dictionary:
 				var radio := 2 if j >= arbol.copa else 0
 				for dx in range(-radio,radio+1):
 					for dz in range(-radio,radio+1):
-						if absi(dx)+absi(dz)<4:
+						# Las copas de ocho bloques tienen una primera capa completa de 5 × 5.
+						if absi(dx)+absi(dz)<4 or (arbol.alto==8 and j==5):
 							cubos[Vector3i(x+dx,arbol.y+j,z+dz)] = true
 	return cubos
 
