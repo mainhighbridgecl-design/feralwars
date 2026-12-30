@@ -1,6 +1,6 @@
 # Las otras razas
 
-Menos el Maine Coon, el Esfinge, el Mau egipcio, el gato negro y el Bobtail japonés (él y ella), el Mastín tibetano macho y el Golden Retriever macho, todas se ven de vóxeles en el juego al 29-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
+Menos el Maine Coon, el Esfinge, el Mau egipcio, el gato negro, el Bobtail japonés y el Siamés (él y ella), el Mastín tibetano macho y el Golden Retriever macho, todas se ven de vóxeles en el juego al 29-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
 
 | Raza | Id en el juego | Clase | Arma | Estado |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@ Menos el Maine Coon, el Esfinge, el Mau egipcio, el gato negro y el Bobtail japo
 | Mau egipcio | `gato_mau_egipcio` | Arquero | arco | [hechos y prendidos, él y ella](mau-egipcio.md) |
 | Angora | `gato_angora` | Clérigo | bastón | pendiente |
 | Gato negro | `gato_gato_negro` | Ladrón | dagas | [hechos y prendidos, él y ella, también de Monje](gato-negro.md) |
-| Siamés | `gato_siames` | Monje | puños | pendiente |
+| Siamés | `gato_siames` | Monje | puños | [hechos y prendidos, él y ella](siames.md) |
 | Bobtail japonés (gato rubio) | `gato_gato_rubio` | Samurái | katana | [hechos y prendidos, él y ella](bobtail.md) |
 | Mastín tibetano | `perro_mastin_tibetano` | Paladín | maza y escudo | [él, hecho y prendido](mastin-tibetano.md); ella, pendiente |
 | Golden retriever | `perro_golden_retriever` | Chamán sanador | tótem | [él, hecho y prendido, con sus tres clases](golden-retriever.md); [ella, hecha y prendida, con sus tres clases](golden-retriever-hembra.md) |
@@ -23,7 +23,7 @@ Salen de `juego3d/jugador/razas.gd` (`DATOS`) y `juego3d/combate/ataque_basico.g
 
 ## Tamaño
 
-El Maine Coon mide 2,3 bloques y es el más grande **de los gatos**: ningún gato lo pasa. Los demás gatos, entre 1,85 y 2,0. El Bobtail quedó en 1,95 él y 1,85 ella. Hoy, en vóxeles: Siamés 1,79; Angora 1,71. Como el cuerpo de este estilo es más angosto, con la misma altura se ven más chicos: por eso conviene subirles un poco. De los perros, el Mastín tibetano quedó en 2,30 bloques, como el Maine Coon y bastante más ancho; se mostró así en las láminas y el diseño se aprobó. De los demás perros no se ha dicho nada: preguntarle.
+El Maine Coon mide 2,3 bloques y es el más grande **de los gatos**: ningún gato lo pasa. Los demás gatos, entre 1,85 y 2,0. El Bobtail quedó en 1,95 él y 1,85 ella; el Siamés, en 1,90 y 1,80. Hoy, en vóxeles: Angora 1,71. Como el cuerpo de este estilo es más angosto, con la misma altura se ven más chicos: por eso conviene subirles un poco. De los perros, el Mastín tibetano quedó en 2,30 bloques, como el Maine Coon y bastante más ancho; se mostró así en las láminas y el diseño se aprobó. De los demás perros no se ha dicho nada: preguntarle.
 
 ## Qué cambia de verdad en cada una
 

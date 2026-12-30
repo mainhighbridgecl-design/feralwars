@@ -126,7 +126,7 @@ func _vivos(raza: String, id: String, sexo: String) -> void:
 	for rareza: String in ["normal", "superior", "epico", "legendario"]:
 		var lugar := Node3D.new()
 		var v := Razas.Vivo.de(Razas.cargar_modelos_equipo(raza, lugar, _con_todo(rareza), null, sexo, {}, "", id))
-		_revisa(v.con_arma == (id != "monje" or bool(propia.get("punos", false))), que + ": con qué pelea")
+		_revisa(v.con_arma == (id != "monje" or bool(propia.get("punos", false)) or raza == "gato_siames"), que + ": con qué pelea")
 		for s: String in Razas.Vivo.RANURAS:
 			var m := str(suya.get("cambia", {}).get(s, s)) if propia.is_empty() else "%s_%s" % [s, id]
 			for nivel in 3:
