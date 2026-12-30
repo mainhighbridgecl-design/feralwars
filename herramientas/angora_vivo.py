@@ -37,6 +37,10 @@ W1_ = V(1, 1, 1)
 sm = lambda x: (lambda q: q*q*(3 - 2*q))(np.clip(x, 0, 1))
 EJE_COM = {}                                                    # eje alrededor del que gira cada comisura, para que siga la curva del hocico
 N_COLA = 9
+COSTADOS = True                                                 # el relleno a los costados del cuello: ella, que lo tiene fino, no lo lleva
+# el fondo de la boca. Son de él: a ella, que no lleva barbita, se le veía por fuera, y en angora_hembra.py van más adentro
+BOCA_X, PALADAR, GARGANTA, COMISURA = .140, (.02, .150), ((0, -.182, .000), (.120, .100, .076)), mz(ENCIA, BOCA, .45)
+BARBITA = 1.0                                                  # cuánto le cuelga la barbita: a ella, casi nada
 
 def viste(m, ranura, f, *a, **k):
     """Corre f y anota en qué ranura va cada cara nueva. ranura: un nombre, o una función (pieza, cara) -> nombre o None (siempre puesto)."""
@@ -61,16 +65,19 @@ class Reposo:
 # ------------------------------------------------------------------------------ la cara
 CRANEO_ = CRANEO[:4] + [(.060, .008, .334, .275, .200), (.155, -.008, .304, .248, .150), (.225, -.028, .254, .205, .124), (.280, -.046, .190, .150, .104), (.312, -.058, .128, .095, .088)]          # el paladar va arriba: así la boca puede abrir
 def color_cr(u, k, c, n):
-    q = c - HC; return BOCA if n[1] < -.30 and q[2] > .02 and abs(q[0]) < .150 else A.color_cabeza(u, k, c, n)
+    q = c - HC; return BOCA if n[1] < -.30 and q[2] > PALADAR[0] and abs(q[0]) < PALADAR[1] else A.color_cabeza(u, k, c, n)
 def cabeza_viva(m):
     m.pieza('Cuello', (0, 1.430, .000), 'Torso'); m.loft([ovalo((0, y, z), X, Z, a, b, c, n=12, fase=.5) for y, z, a, b, c in ((1.330, -.010, .172, .140, .155), (1.420, .004, .158, .118, .148), (1.500, .025, .150, .070, .142), (1.590, .045, .156, .050, .150))], lambda u, k, c, n: C1 if n[2] > .2 else W4, jit=.04)
+    az_ = m.az.getstate()
+    for sg in (1, -1) if COSTADOS else (): m.loft([ovalo((sg*x, y, z), X, Z, a, b, n=8, fase=.5) for y, x, z, a, b in ((1.360, .160, -.030, .070, .110), (1.450, .200, -.035, .085, .120), (1.545, .222, -.030, .086, .118), (1.640, .215, -.020, .060, .090))], W4, jit=.04)          # los costados del cuello: con la cabeza echada atrás, entre el cachete y la melena se veía el pasto
+    m.az.setstate(az_)
     m.pieza('Cabeza', (0, 1.530, .035), 'Cuello'); m.loft([ovalo(h_(0, y, z), X, Y, a, b, c, n=20, p=2.25, fase=.5) for z, y, a, b, c in CRANEO_], color_cr)
-    for sg in (1, -1): m.loft([ovalo(h_(sg*x, y, z), X, Y, a, b, n=10, p=2.2, fase=.5) for z, x, y, a, b in ((-.060, .226, -.070, .060, .070), (.020, .226, -.078, .104, .114), (.115, .204, -.086, .106, .112), (.190, .162, -.092, .084, .084), (.242, .124, -.096, .046, .046))], lambda u, k, c, n: W1 if n[1] > .25 else (BOCA if n[1] < -.30 and abs(c[0]) < .140 and c[2] > HC[2] + .06 else C1), jit=.04)
+    for sg in (1, -1): m.loft([ovalo(h_(sg*x, y, z), X, Y, a, b, n=10, p=2.2, fase=.5) for z, x, y, a, b in ((-.060, .226, -.070, .060, .070), (.020, .226, -.078, .104, .114), (.115, .204, -.086, .106, .112), (.190, .162, -.092, .084, .084), (.242, .124, -.096, .046, .046))], lambda u, k, c, n: W1 if n[1] > .25 else (BOCA if n[1] < -.30 and abs(c[0]) < BOCA_X and c[2] > HC[2] + .06 else C1), jit=.04)
     P = [(0, .150, .236), (0, .070, .274), (0, .000, .316), (0, -.044, .362), (0, -.060, .388)]; W_ = (.044, .053, .055, .051, .040); H_n = (.012, .028, .037, .039, .030); secs = []                      # el puente de la nariz, recto
     for i, (q, w, h) in enumerate(zip(P, W_, H_n)): a, b = np.array(P[max(0, i - 1)]), np.array(P[min(4, i + 1)]); S, N = marco(uni(b - a), Z + Y*.6); secs.append(ovalo(h_(*q), S, N, w, h, .05, n=10, p=2.4, fase=.5))
     m.loft(secs, lambda u, k, c, n: mz(W2, C1, min(1, max(0, .35 + u*.9))) if abs(n[0]) < .75 else mz(W2, C2, min(1, u*1.1)), jit=.04)
     m.tubo([h_(0, -.082, .402), h_(0, -.118, .402), h_(0, -.150, .392)], [.0068, .0078, .0086], U1, 'Piel', n=5)          # el surco de la nariz a la boca
-    bola(m, h_(0, -.182, .000), (.120, .100, .076), mz(BOCA, U2, .7), 'Piel', n=10, jit=.03)                                # lo hondo de la garganta
+    bola(m, h_(*GARGANTA[0]), GARGANTA[1], mz(BOCA, U2, .7), 'Piel', n=10, jit=.03)                                # lo hondo de la garganta
     for sg, l in ((1, 'D'), (-1, 'I')):                                                                                   # el hocico levanta el labio de cada lado
         m.pieza('Hocico' + l, h_(sg*.066, -.048, .232), 'Cabeza'); m.loft([ovalo(h_(sg*x, y, z), X, Y, a, b, c, n=12, p=2.6, fase=.5) for z, x, y, a, b, c in ((.180, .056, -.094, .054, .048, .052), (.240, .068, -.100, .084, .066, .072), (.306, .071, -.104, .088, .070, .076), (.354, .066, -.106, .075, .059, .066), (.382, .057, -.106, .048, .038, .044))], lambda u, k, c, n: C1 if n[1] > .3 else C0, jit=.035)
     nariz(m); boca_viva(m); arrugas(m)
@@ -83,7 +90,7 @@ def boca_viva(m):
         m.pieza('Comisura' + l, p0, 'Hocico' + l); EJE_COM[l] = uni(p0 - h_(sg*.076, -.098, .270)); m.trazo([(p + n*.003, n) for p, n in P], .0128, .0082, U1, 'Piel', lambda u: 1 - .76*u**1.3)          # la punta de la raya: sube o baja con el ánimo
         p = h_(sg*.054, -.150, .384); m.pieza('Colmillo' + l, p, 'Hocico' + l); m.loft([np.array([p + V(math.cos(t)*w, -y, math.sin(t)*w*.8 + .010*(y/.075)) for t in (2*math.pi*(q + .5)/7 for q in range(7))]) for y, w in ((-.012, .0160), (.004, .0165), (.034, .0125), (.060, .0060), (.075, .0008))], [C1, C0, C0, C0, C0], 'Piel', jit=.02, jit_p=.01)
         q = lambda u, dy, dz: labio(sg, u, dy, dz); n_ = V(-sg, .15, .3); m.pieza('Mejilla' + l, h_(sg*.140, -.150, .140), 'Cabeza')                                        # la piel de la comisura: se estira entre el labio y la quijada
-        tela(m, [[(q(u, .014, -.012), n_) for u in (.55, .70, .85, 1.0)], [(h_(sg*x, -.180, z), n_) for x, z in ((.108, .262), (.128, .206), (.139, .146), (.140, .085))]], .008, lambda u, v, c, n: mz(ENCIA, BOCA, .45), 'Piel', jit=.03)
+        tela(m, [[(q(u, .014, -.012), n_) for u in (.55, .70, .85, 1.0)], [(h_(sg*x, -.180, z), n_) for x, z in ((.108, .262), (.128, .206), (.139, .146), (.140, .085))]], .008, lambda u, v, c, n: COMISURA, 'Piel', jit=.03)
     m.blandas.update({'Mejilla' + l: (lambda P: (['Cabeza', 'Mandibula'], (lambda k: np.stack([k, 1 - k], 1))((P[:, 1] > HC[1] - .168).astype(float)))) for l in 'DI'})
     m.pieza('Dientes', h_(0, -.150, .340), 'Cabeza', .002)
     for sg in (1, -1):
@@ -93,8 +100,9 @@ def boca_viva(m):
     m.loft([ovalo(h_(0, y, z), X, Y, a, b, c, n=12, p=2.4, fase=.5) for z, y, a, b, c in ((.020, -.190, .140, .030, .050), (.110, -.202, .148, .030, .056), (.200, -.211, .128, .034, .054), (.280, -.214, .098, .038, .050), (.336, -.212, .068, .037, .042), (.364, -.208, .036, .024, .026))], lambda u, k, c, n: BOCA if n[1] > .92 else mz(C1, C0, .4), jit=.04)
     for sg in (1, -1): m.tubo([h_(sg*x, y, z) for x, y, z in ((.132, -.172, .110), (.118, -.178, .200), (.092, -.180, .276), (.060, -.180, .330), (.0, -.182, .350))], [.007, .009, .009, .009, .008], U1, 'Piel', n=5)
     az = random.Random(12)
-    for j, (z, L, W) in enumerate(((.328, .095, .036), (.274, .130, .056), (.210, .145, .076), (.146, .135, .092))):                                                             # la barbita
-        for i, x in enumerate((-1, -.34, .34, 1) if j % 2 else (-.7, 0, .7)): m.mechon(h_(x*W*.86, -.240, z), (x*.34, -1, .10 - .10*j), L*(1 - .22*abs(x))*az.uniform(.92, 1.08), .030, .019, C1, C0, arriba=(x*.4, .1, 1), dobla=(-x*.1, 0, -.35), quilla=.5, perfil=((0, .95), (.35, 1), (.72, .58), (1, 0)))
+    for j, (z, L, W) in enumerate(((.328, .095, .036), (.274, .130, .056), (.210, .145, .076), (.146, .135, .092))):          # la barbita
+        if BARBITA <= 0: continue
+        for i, x in enumerate((-1, -.34, .34, 1) if j % 2 else (-.7, 0, .7)): m.mechon(h_(x*W*.86, -.240, z), (x*.34, -1, .10 - .10*j), BARBITA*L*(1 - .22*abs(x))*az.uniform(.92, 1.08), .030*(.4 + .6*BARBITA), .019*(.4 + .6*BARBITA), C1, C0, arriba=(x*.4, .1, 1), dobla=(-x*.1, 0, -.35), quilla=.5, perfil=((0, .95), (.35, 1), (.72, .58), (1, 0)))
     m.pieza('DientesB', h_(0, -.176, .310), 'Mandibula', .002)
     for sg in (1, -1):
         p = h_(sg*.053, -.172, .310); m.loft([np.array([p + V(math.cos(t)*w, y, math.sin(t)*w*.8) for t in (2*math.pi*(q + .5)/7 for q in range(7))]) for y, w in ((-.010, .0165), (.020, .0145), (.050, .0080), (.070, .0008))], [C1, C0, C0, C0], 'Piel', jit=.02)

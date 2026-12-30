@@ -6,6 +6,8 @@ const Remoto := preload("res://juego3d/red/jugador_remoto.gd")
 const Estados := preload("res://juego3d/habilidades/estados.gd")
 const Dedo := preload("res://herramientas/maine_coon_pelicula/dedo.gd")
 const VerPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
+const Magias := preload("res://juego3d/habilidades/recetas_esfinge.gd")
+const Flechas := preload("res://juego3d/habilidades/recetas_mau.gd")
 var g := {}
 var j: Node3D
 var w: Node
@@ -293,7 +295,7 @@ func _amigos(d: float) -> void:
 		var an: float = r.get_meta("a")
 		if v.length() > 0.1: an = atan2(v.x, v.y)
 		r.set_meta("a", an)
-		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq"), "clase": r.get_meta("clase", "")}
+		var e := {"x": p.x, "y": p.y, "z": p.z, "a": an, "m": v.length() > 0.1, "vida": float(r.get_meta("vida", 100.0)), "vm": 100, "g": int(gd.get(k, 0)), "gd": 0.8, "eq": r.get_meta("eq"), "clase": r.get_meta("clase", ""), "ko": r.get_meta("ko", false)}
 		e.merge(r.cara)
 		r.actualizar(e)
 
@@ -409,6 +411,8 @@ func _haz(c: Array) -> void:
 			for h in j.get_children():
 				if h is Kit.Animado: h.queue_free()
 			if j.has_meta("cordada") and is_instance_valid(j.get_meta("cordada")): j.get_meta("cordada").queue_free()
+			for h in w.get_children():                         # y lo que duró más que su toma: hechizos, milagros y flechas
+				if h is Magias.Magia or h is Flechas.Obra: h.queue_free()
 		"clavados": clavados = t + float(c[2])             # ni se mueve de donde está
 		"saca":
 			if is_instance_valid(bichos.get(str(c[2]))): bichos[str(c[2])].queue_free()
@@ -429,6 +433,14 @@ func _haz(c: Array) -> void:
 		"carga":                                           # la carga antes de soltarla: [habilidad, segundos]
 			var que := pre + str(c[2])
 			j.lanzador.mostrar_carga(j, que, Red.progreso.habilidad(que)["mecanica"], float(c[3]))
+		"tensa":                                           # aprieta y mantiene el botón de una que se carga (Disparo cargado); "suelta" la dispara
+			var arco := pre + str(c[2])
+			Red.progreso.rangos[arco] = maxi(1, int(Red.progreso.rangos.get(arco, 0)))
+			Red.progreso.activas[0] = arco
+			j.lanzador.mana = j.lanzador.mana_max()
+			j.lanzador.enfriamientos.clear()
+			j.lanzador.lanzar_slot(0)
+		"suelta": j.lanzador.soltar_slot(0)
 		"gesto": j.vivo.habilidad(pre + str(c[2]))   # solo el movimiento, sin las luces de la habilidad
 		"emo": j.vivo.emocion(str(c[2]))
 		"siente": j.vivo.siente(str(c[2]), c.size() > 3 and c[3])
@@ -495,6 +507,7 @@ func _haz(c: Array) -> void:
 			am.set_meta("p", j.global_position + Vector3(sin(ha), 0, cos(ha)) * float(c[3]))
 			am.set_meta("a", j._angulo + deg_to_rad(float(c[5]) if c.size() > 5 else 0.0))
 		"amigo_vida": amigos[str(c[2])].set_meta("vida", float(c[3]) * 100.0)
+		"amigo_ko": amigos[str(c[2])].set_meta("ko", bool(c[3]))      # se cae, o (false) se levanta
 		"tiron": VerPaladin.tiron(j, amigos[str(c[2])])       # como cuando le pegan a uno atado por la Cordada
 		"bloquea": VerPaladin.bloquea(w, j, bichos[str(c[2])], c.size() > 3 and c[3])      # un golpe que paró la tranca (o, con true, el Refugio)
 		"devuelve":                                        # el Aldabazo le devuelve el golpe a ese bicho

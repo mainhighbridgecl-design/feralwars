@@ -59,7 +59,7 @@ BASE = {'': (15600, 6700, 1950), 'sin_armadura': (7000, 2900, 800), 'sin_pantalo
 CUENTA = {'clerigo': {'armadura': (8400, 3500, 900), 'pantalones': (3500, 1400, 360), 'zapatos': (1300, 480, 90), 'casco': (2000, 800, 230), 'arma': (2100, 820, 260), 'con_armadura': (3000, 1250, 330), 'con_casco': (2100, 900, 260), 'con_zapatos': (1500, 600, 110)},
           'mago': {'armadura': (6200, 2600, 720), 'pantalones': (4700, 1850, 440), 'zapatos': (1300, 500, 110), 'casco': (2700, 1100, 290), 'arma': (1800, 700, 230), 'con_armadura': (3000, 1250, 330), 'con_casco': (1500, 640, 190), 'con_zapatos': (900, 360, 80)},
           'arquero': {'armadura': (9000, 3700, 960), 'pantalones': (3600, 1450, 380), 'zapatos': (1700, 660, 130), 'casco': (3000, 1200, 310), 'arma': (3000, 1150, 330), 'con_armadura': (2100, 880, 240), 'con_casco': (300, 130, 50), 'con_pantalones': (1900, 780, 210)}}
-ADORNOS = {'armadura_epico': (320, 200, 100), 'casco_epico': (190, 120, 60), 'arma_epico': (240, 130, 60), 'armadura_legendario': (2920, 1150, 380), 'casco_legendario': (1500, 640, 200), 'zapatos_legendario': (288, 140, 60)}
+ADORNOS = {'armadura_epico': (320, 200, 100), 'casco_epico': (190, 120, 60), 'arma_epico': (240, 130, 60), 'armadura_legendario': (2920, 1150, 640), 'casco_legendario': (1500, 640, 200), 'zapatos_legendario': (288, 140, 60)}
 PESO_OJOS = {n + l: w for n, w in (('Pupila', 3.0), ('PupilaG', 2.6), ('Ojo', 2.6), ('Parpado', 2.0), ('ParpadoB', 1.6), ('Feliz', 1.8), ('Sereno', 1.8), ('Ceja', 1.4)) for l in 'DI'}
 QUEDAN = ('Cadera', 'Torso', 'Cuello', 'Cabeza', 'Mandoble', 'ManoD', 'ManoI', 'MusloD', 'MusloI', 'AlaD', 'AlaI', 'AlaPD', 'AlaPI', 'Lucero', 'Brasa', 'Cristal', 'Chispazo', 'Arco', 'Flecha', 'DedosD', 'DedosI')      # huesos que el juego busca por su nombre
 
@@ -118,10 +118,10 @@ def pesos():
     """Lo que hay que cuidar más al aligerar: la cara, lo que hace su silueta (orejas, cola, melena) y lo que se reconoce de cada clase."""
     la = lambda w, *n: {q + l: w for q in n for l in 'DI'}
     P = {k: v for k, v in EL.pesos_cara().items() if not k.startswith(('Trenza', 'Rubor', 'Manta'))}
-    P.update({**la(1.6, 'Sereno'), **la(1.45, 'Oreja'), **la(1.0, 'Patilla', 'Rubor'), **PESO_OJOS}, CapaC=1.25, CapaM=1.5, CapaA=1.3, FaldaC=1.5, FaldaM=1.35, FaldaA=1.25, EstolaC=1.5, SombreroM=1.6, PlumaG=2.2, PlumaB=2.2, CapuchaA=1.4, Aureola=1.4, Lucero=1.8, Mandoble=1.35, Hombro=1.2, Carcaj=1.2, Flecha=1.4, Brasa=2.0, Cristal=2.0, Chispazo=2.0, Copete=1.1,
+    P.update({**la(1.6, 'Sereno'), **la(1.45, 'Oreja'), **la(1.0, 'Patilla', 'Rubor'), **PESO_OJOS}, Dientes=4.0, DientesB=3.0, Nariz=3.0, CapaC=1.25, CapaM=1.5, CapaA=1.3, FaldaC=1.5, FaldaM=1.35, FaldaA=1.25, EstolaC=1.5, SombreroM=1.6, PlumaG=2.2, PlumaB=2.2, CapuchaA=1.4, Aureola=1.4, Lucero=1.8, Mandoble=1.35, Hombro=1.2, Carcaj=1.2, Flecha=1.4, Brasa=2.0, Cristal=2.0, Chispazo=2.0, Copete=1.1,
              **{f'Vela{i}': 1.6 for i in range(6)}, **la(1.5, 'Ala', 'AlaP'), **{f'Pala{k}{i}': 1.3 for k in 'AB' for i in range(2)})
     M = {**P, 'Arrugas': .8, 'Copete': 1.3, **la(1.9, 'Oreja'), **{f'Cola{i}': 1.5 for i in range(9)}, **{f'ColaE{i}': .5 for i in range(1, 9)}, **{f'Nuca{a}{i}': 1.3 for a in 'AB' for i in range(5)}}
-    L = {**M, 'Dientes': 0, 'DientesB': 0, 'Arrugas': 0, 'Lengua1': .6, 'BigotesD': 0, 'BigotesI': 0, 'BocaO': 0, 'Cabeza': 1.6, 'Nariz': 2.2, 'Campana': 0, 'Cordon': 0, 'Colgante': 0, 'Raices': 0, 'FlechaL': 0, 'Copete': 1.5, **la(1.9, 'Oreja', 'Hocico'), **la(1.7, 'Pie'), **la(1.3, 'Garra'), **{f'ColaE{i}': .7 for i in range(1, 9)}, **{f'{n}{i}': 1.25 for n in ('Gola', 'Gorja') for i in range(8)}, **{f'Vela{i}': 1.2 for i in range(6)},
+    L = {**M, 'Dientes': 0, 'DientesB': 0, 'Arrugas': 0, 'Lengua1': .6, 'BigotesD': 0, 'BigotesI': 0, 'BocaO': 0, 'Cabeza': 1.6, 'Nariz': 2.2, 'Campana': 0, 'Cordon': 0, 'Colgante': 0, 'Raices': 0, 'FlechaL': 0, 'PalaTA': 4.0, 'PalaTB': 4.0, 'Copete': 1.5, **{f'Pala{k}{i}': .7 for k in 'AB' for i in range(2)}, 'Mandoble': 1.9, **la(1.9, 'Oreja', 'Hocico'), **la(1.7, 'Pie'), **la(1.3, 'Garra'), **{f'ColaE{i}': .7 for i in range(1, 9)}, **{f'{n}{i}': 1.25 for n in ('Gola', 'Gorja') for i in range(8)}, **{f'Vela{i}': 1.2 for i in range(6)},
          **la(0, 'Rubor', 'Ojo', 'Pupila', 'PupilaG', 'Parpado', 'ParpadoB', 'Feliz', 'Sereno', 'Comisura', 'Colmillo', 'Mejilla')}
     return [P, M, L]
 def pelo_grueso():
@@ -169,7 +169,8 @@ def a_la_vista(m, guarda, fxs, cache, fresco):
     for n in m.orden: m.piezas[n]['caras'] = guarda[n]
     np.save(cache, ve, allow_pickle=True); return ve
 
-BULTOS = tuple(n + l for n in ('Brazo', 'Antebrazo', 'Mano', 'Canilla', 'Pie') for l in 'DI')
+BULTOS = tuple((n + l, (n + l,)) for n in ('Brazo', 'Antebrazo', 'Mano', 'Canilla', 'Pie', 'Muslo', 'Hombro', 'Oreja') for l in 'DI') + (('Torso', ('Torso',)), ('Cadera', ('Cadera',)), ('Cabeza', (*(f'Nuca{a}{i}' for a in 'AB' for i in range(5)), 'PatillaD', 'PatillaI', 'PatillaBD', 'PatillaBI')))      # (hueso, piezas): de lejos, un solo bulto. La melena, toda junta
+GOLA = ('Cuello', ('Cuello', *(f'{n}{i}' for n in ('Gola', 'Gorja') for i in range(8))))
 def bulto(P, N, C, t):
     """Para verlo de lejos: una pieza hecha de cien mechones, en un solo bulto de unas veinte caras que la envuelve, cada una del color de lo que tiene debajo (el del Golden Retriever)."""
     from scipy.spatial import ConvexHull
@@ -188,7 +189,7 @@ def ojos_lejos(m, ix):
     T = []
     for l, (c0, n0, s0, u0, R0) in AN.EJE_OJO.items():
         c0, n0, s0, u0 = np.asarray(c0)*m.escala, *(np.asarray(v, float) for v in (n0, s0, u0)); R0 = R0*m.escala; hacia = 1 if s0[0] > 0 else -1
-        for a_, b_, h_, k_, tono, x_, y_ in ((.90, .74, .95, 10, (40, 26, 52, 255), 0, .02), (.72, .60, 1.02, 10, (255, 172, 46, 255) if l == 'D' else (62, 168, 255, 255), 0, -.03), (.21, .50, 1.07, 6, (18, 10, 26, 255), 0, -.02), (.16, .16, 1.11, 5, (255, 255, 255, 255), .22*hacia, .24)):
+        for a_, b_, h_, k_, tono, x_, y_ in ((.90, .74, .95, 10, (40, 26, 52, 255), 0, .02), (.72, .60, 1.02, 10, (214, 108, 16, 255) if l == 'D' else (34, 112, 208, 255), 0, -.03), (.21, .50, 1.07, 6, (18, 10, 26, 255), 0, -.02), (.16, .16, 1.11, 5, (255, 255, 255, 255), .22*hacia, .24)):
             an = np.arange(k_)*2*np.pi/k_ + np.pi/k_; ce = c0 + n0*R0*h_ + s0*R0*x_ + u0*R0*y_; bo = ce + np.cos(an)[:, None]*s0*R0*a_ + np.sin(an)[:, None]*u0*R0*b_; ce = ce + n0*R0*.04; tr = np.array([(ce, bo[q], bo[(q + 1) % k_]) for q in range(k_)])
             if np.cross(tr[0, 1] - tr[0, 0], tr[0, 2] - tr[0, 0]) @ n0 < 0: tr = tr[:, ::-1]
             T.append((tr.reshape(-1, 3).astype(np.float32), np.repeat([n0], 3*k_, 0).astype(np.float32), np.repeat([tono], 3*k_, 0).astype(np.uint8), np.full(3*k_, ix['Cabeza']), np.zeros(3*k_, int), np.zeros(3*k_)))
@@ -254,10 +255,9 @@ def main():
                 P, N, C, J, Ro, I, TO = (np.array(x) for x in B[s]); I = I.astype(np.uint32); P, N = P.astype(np.float32), N.astype(np.float32); c8 = np.round(C*255).astype(np.uint8); al0 = c8[:, 3].copy(); c8[:, 3] = al0 - Ro*4                          # la familia, metida en el alfa: así no se mezcla oro con tela
                 cod = {(int(a) - int(r)*4): (int(a), int(r)) for a, r in zip(al0, Ro)}; pe = {ix[n]: w for n, w in PL[nivel].items() if n in ix}; hechos = []; I0 = I
                 if nivel == 2 and not s.endswith(('_epico', '_legendario')):
-                    for n in BULTOS:
-                        if n not in ix: continue
-                        k = J[I[:, 0]] == ix[n]
-                        if k.sum() < 24: continue
+                    for ns in BULTOS + ((GOLA,) if s == '' else ()):
+                        n = ns[0]; k = np.isin(J[I[:, 0]], [ix[q] for q in ns[1] if q in ix])
+                        if n not in ix or k.sum() < 24: continue
                         b_ = bulto(P, N, c8, I[k])
                         if b_: hechos += [(x, no, co, ix[n]) for x, no, co in b_]; I = I[~k]
                 if len(I) and cuenta[nivel] < len(I): p, nr, co, jo, ind = m._aligerar(P, N, c8, J, I, cuenta[nivel], pe, (40, 46, 60)[nivel], nivel > 0, {ix[n] for n in GR.get(s, ()) if n in ix} if nivel == 2 else ())
