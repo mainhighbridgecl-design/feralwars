@@ -2,6 +2,7 @@
 """Forja: materiales, usables, equipo por tramo y recetas -> juego/datos/forja.json
 
 Uso:  python3 herramientas/forja.py
+      python3 herramientas/forja.py --solo-accesorios   (conserva el resto del catálogo)
 
 Los monstruos ya no sueltan equipo listo: sueltan materiales de su tramo (y a veces usables). Con los materiales,
 cualquier personaje forja desde el menú las piezas de su raza para cada tramo de 10 niveles (8 tramos, hasta el 80).
@@ -43,6 +44,7 @@ cualquier personaje forja desde el menú las piezas de su raza para cada tramo d
   sueltan el del monstruo en que se basan). Salen en "monturas", "materiales_montura" y "botin_montura".
 """
 import json
+import argparse
 import math
 import os
 import re
@@ -224,6 +226,39 @@ def sustantivo(nombre):
     return re.sub(r"\s+de\s+\S+$", "", nombre)
 
 
+def accesorios(razas):
+    """Equipo inicial de viaje, disponible en la forja para todas las casas."""
+    fichas = [
+        ("lentes", "Gafas de piloto", "destreza"),
+        ("boca", "Espiga del valle", "suerte"),
+        ("mochila", "Mochila de viaje", "vitalidad"),
+        ("capa", "Capa del alba", "agilidad"),
+        ("guantes", "Guantes de viaje", "fuerza"),
+        ("arma_izquierda", "Daga de muñeca", "destreza"),
+        ("talisman", "Talismán solar", "inteligencia"),
+        ("anillo_1", "Anillo de ámbar", "fuerza"),
+        ("anillo_2", "Anillo de jade", "agilidad"),
+    ]
+    return [{"id": f"viaje_{slot}", "nombre": nombre, "slot": slot, "rareza": "normal", "accesorio": True,
+             "razas": razas, "nivel": 1, "tramo": 1, "bonos": {stat: 1}, "receta": {"mat_1_a": 4, "mat_1_b": 2}}
+            for slot, nombre, stat in fichas]
+
+
+def agregar_accesorios(piezas):
+    razas = list(dict.fromkeys(r for o in piezas for r in o["razas"] if not o.get("accesorio")))
+    nuevas = accesorios(razas)
+    ids = {o["id"] for o in nuevas}
+    piezas[:] = [o for o in piezas if o["id"] not in ids] + nuevas
+
+
+def solo_accesorios():
+    with open(SALIDA, encoding="utf-8") as f:
+        datos = json.load(f)
+    agregar_accesorios(datos["piezas"])
+    with open(SALIDA, "w", encoding="utf-8") as f:
+        json.dump(datos, f, ensure_ascii=False, indent=1)
+
+
 def main():
     eq = json.load(open(EQUIPO, encoding="utf-8"))
     bases = {}
@@ -283,6 +318,8 @@ def main():
                                "slot": o["slot"], "rareza": r, "estilo": o.get("estilo", ""), "razas": o["razas"],
                                "nivel": nivel, "tramo": t, "bonos": bonos, "receta": receta})
 
+    agregar_accesorios(piezas)
+
     mons = {m["id"]: m for m in json.load(open(MONSTRUOS, encoding="utf-8"))["monstruos"]}
     faltan = sorted(set(mons) - set(CARTAS))
     assert not faltan, f"monstruos sin carta: {faltan}"
@@ -332,8 +369,13 @@ def main():
         json.dump(datos, f, ensure_ascii=False, indent=1)
     print(f"forja.json: {len(monturas)} monturas, {len(materiales_montura)} materiales de montura,", end=" ")
     print(f"{len(materiales)} materiales, {len(usables)} usables, {len(cartas)} cartas, {len(piezas)} piezas "
-          f"({len(bases)} bases x {TRAMOS} tramos x {len(RAREZAS)} rarezas)")
+          f"({len(bases)} bases x {TRAMOS} tramos x {len(RAREZAS)} rarezas + accesorios)")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--solo-accesorios", action="store_true", help="Actualizar el equipo de viaje en la forja existente")
+    if parser.parse_args().solo_accesorios:
+        solo_accesorios()
+    else:
+        main()

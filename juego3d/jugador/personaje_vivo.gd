@@ -739,6 +739,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	if _huesos_piernas.is_empty():
 		_huesos_piernas = _de_la_cintura_abajo()
 	_vestir()
+	preload("res://juego3d/jugador/accesorios.gd").vestir(_esq, equipo, _d.get("palma", {}), raza)
 	_estela = Estela.new()
 	add_child(_estela)
 	if not _suya.is_empty():

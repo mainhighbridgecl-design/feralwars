@@ -20790,6 +20790,294 @@
     "mat_8_esencia": 5,
     "mat_8_nucleo": 1
    }
+  },
+  {
+   "id": "viaje_lentes",
+   "nombre": "Gafas de piloto",
+   "slot": "lentes",
+   "rareza": "normal",
+   "accesorio": true,
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler",
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador",
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio",
+    "siames"
+   ],
+   "nivel": 1,
+   "tramo": 1,
+   "bonos": {
+    "destreza": 1
+   },
+   "receta": {
+    "mat_1_a": 4,
+    "mat_1_b": 2
+   }
+  },
+  {
+   "id": "viaje_boca",
+   "nombre": "Espiga del valle",
+   "slot": "boca",
+   "rareza": "normal",
+   "accesorio": true,
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler",
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador",
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio",
+    "siames"
+   ],
+   "nivel": 1,
+   "tramo": 1,
+   "bonos": {
+    "suerte": 1
+   },
+   "receta": {
+    "mat_1_a": 4,
+    "mat_1_b": 2
+   }
+  },
+  {
+   "id": "viaje_mochila",
+   "nombre": "Mochila de viaje",
+   "slot": "mochila",
+   "rareza": "normal",
+   "accesorio": true,
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler",
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador",
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio",
+    "siames"
+   ],
+   "nivel": 1,
+   "tramo": 1,
+   "bonos": {
+    "vitalidad": 1
+   },
+   "receta": {
+    "mat_1_a": 4,
+    "mat_1_b": 2
+   }
+  },
+  {
+   "id": "viaje_capa",
+   "nombre": "Capa del alba",
+   "slot": "capa",
+   "rareza": "normal",
+   "accesorio": true,
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler",
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador",
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio",
+    "siames"
+   ],
+   "nivel": 1,
+   "tramo": 1,
+   "bonos": {
+    "agilidad": 1
+   },
+   "receta": {
+    "mat_1_a": 4,
+    "mat_1_b": 2
+   }
+  },
+  {
+   "id": "viaje_guantes",
+   "nombre": "Guantes de viaje",
+   "slot": "guantes",
+   "rareza": "normal",
+   "accesorio": true,
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler",
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador",
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio",
+    "siames"
+   ],
+   "nivel": 1,
+   "tramo": 1,
+   "bonos": {
+    "fuerza": 1
+   },
+   "receta": {
+    "mat_1_a": 4,
+    "mat_1_b": 2
+   }
+  },
+  {
+   "id": "viaje_arma_izquierda",
+   "nombre": "Daga de muñeca",
+   "slot": "arma_izquierda",
+   "rareza": "normal",
+   "accesorio": true,
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler",
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador",
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio",
+    "siames"
+   ],
+   "nivel": 1,
+   "tramo": 1,
+   "bonos": {
+    "destreza": 1
+   },
+   "receta": {
+    "mat_1_a": 4,
+    "mat_1_b": 2
+   }
+  },
+  {
+   "id": "viaje_talisman",
+   "nombre": "Talismán solar",
+   "slot": "talisman",
+   "rareza": "normal",
+   "accesorio": true,
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler",
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador",
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio",
+    "siames"
+   ],
+   "nivel": 1,
+   "tramo": 1,
+   "bonos": {
+    "inteligencia": 1
+   },
+   "receta": {
+    "mat_1_a": 4,
+    "mat_1_b": 2
+   }
+  },
+  {
+   "id": "viaje_anillo_1",
+   "nombre": "Anillo de ámbar",
+   "slot": "anillo_1",
+   "rareza": "normal",
+   "accesorio": true,
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler",
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador",
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio",
+    "siames"
+   ],
+   "nivel": 1,
+   "tramo": 1,
+   "bonos": {
+    "fuerza": 1
+   },
+   "receta": {
+    "mat_1_a": 4,
+    "mat_1_b": 2
+   }
+  },
+  {
+   "id": "viaje_anillo_2",
+   "nombre": "Anillo de jade",
+   "slot": "anillo_2",
+   "rareza": "normal",
+   "accesorio": true,
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler",
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador",
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio",
+    "siames"
+   ],
+   "nivel": 1,
+   "tramo": 1,
+   "bonos": {
+    "agilidad": 1
+   },
+   "receta": {
+    "mat_1_a": 4,
+    "mat_1_b": 2
+   }
   }
  ],
  "botin": {

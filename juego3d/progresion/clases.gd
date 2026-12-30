@@ -97,7 +97,7 @@ static func prestado(id: String, nivel: int) -> Dictionary:
 		faltan -= n
 	var equipo := {}
 	for o in Progresion.forja().get("piezas", []):                    # la normal más alta que puede usar en cada slot
-		if str(o["rareza"]) == "normal" and int(o["nivel"]) <= nivel and cas in o["razas"] \
+		if not o.get("accesorio", false) and str(o["rareza"]) == "normal" and int(o["nivel"]) <= nivel and cas in o["razas"] \
 				and int(o["nivel"]) > int(Progresion.objeto(str(equipo.get(o["slot"], ""))).get("nivel", 0)):
 			equipo[str(o["slot"])] = str(o["id"])
 	return {"clase": id, "stats": stats, "puntos_stat": libres, "rangos": rangos, "puntos_habilidad": faltan, "activas": _activas(id, rangos), "equipo": equipo}

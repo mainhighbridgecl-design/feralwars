@@ -116,6 +116,41 @@ paso({ { op_code = 7, sender = sesion("rober"), data = { monstruo = ficha.id } }
 revisar(j.progreso.nivel == 13 and escrituras > 0 and actual("rober").progreso.nivel == 13, "subió a 13 con un " .. ficha.id .. " y quedó guardado al tiro")
 game.match_leave({}, D, tick, st, { sesion("rober") })
 
+-- Dos ejemplares pueden compartir diseño. El guardado y el rescate conservan la mano elegida.
+do
+  local viajero = monje()
+  local eq = viajero.progreso.equipo
+  for _, pieza in ipairs(catalogos["datos/forja.json"].piezas) do
+    for _, casa in ipairs(pieza.razas) do
+      if casa == "siames" and pieza.rareza == "normal" and pieza.tramo == 1 then eq[pieza.slot] = pieza.id end
+    end
+  end
+  eq.anillo_1, eq.anillo_2 = "viaje_anillo_2", "viaje_anillo_1"
+  local function partida(datos)
+    poner("personajes", "actual", "rober", datos)
+    nueva_partida()
+    entrar(sesion("rober"))
+    hasta_guardar()
+    game.match_leave({}, D, tick, st, { sesion("rober") })
+    return actual("rober").progreso.equipo
+  end
+  local n = #avisos
+  local puesto = partida(viajero)
+  local total = 0
+  for k, id in pairs(puesto) do if eq[k] == id then total = total + 1 end end
+  revisar(total == 14 and n == #avisos, "14 ranuras guardadas con los anillos intercambiados")
+  eq.anillo_2 = eq.anillo_1
+  puesto = partida(viajero)
+  revisar(puesto.anillo_1 == "viaje_anillo_2" and puesto.anillo_2 == "viaje_anillo_2", "dos copias del mismo anillo")
+  local anteriores = avisos
+  avisos = {}
+  eq.casco = "viaje_anillo_1"
+  puesto = partida(viajero)
+  revisar(not puesto.casco and puesto.anillo_1 == "viaje_anillo_2" and puesto.mochila == "viaje_mochila",
+          "el rescate rechaza un anillo como casco y mantiene los demás accesorios")
+  avisos = anteriores
+end
+
 -- 1) Lo que hizo volver al monje a nivel 1: un guardado que ya no pasa la validación porque cambiaron los datos
 --    del juego (aquí: un casco que ya no existe, un material que se quitó y una montura que ya no está).
 print("1) Guardado con cosas que ya no existen")
