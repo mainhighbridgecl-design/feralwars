@@ -16,6 +16,10 @@ const Son := preload("res://juego3d/audio/son.gd")
 
 signal region_cambiada(nombre: String, nivel: String, bando: String)
 
+const Accesos := preload("res://juego3d/mundo/accesos_astrava.gd")
+const Portada := preload("res://juego3d/mundo/portada_astrava.gd")
+var _portadas := {}   # El trozo central es dueño de la fachada, luces y colisiones.
+
 const Capital := preload("res://juego3d/mundo/capital.gd")
 ## Ciudades grandes (Miraluna y Bastión del Alba): plano en juego/datos/ciudades.json.
 const Ciudad := preload("res://juego3d/mundo/ciudad_grande.gd")
@@ -123,7 +127,11 @@ func _ready() -> void:
 	if not _praderas.is_empty():
 		_sombras = Contacto.new()
 		add_child(_sombras)
-		_distribucion.configurar(d,JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/aventura.json")))
+		var aventura: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/aventura.json"))
+		_distribucion.configurar(d,aventura)
+		for p in aventura.puertas:
+			if Accesos.SUELOS.has(p.get("estilo","")):
+				_portadas[_trozo_de(Vector2i(p.x,p.z))] = p
 	for z in d["zonas"]:
 		var zz: Dictionary = z.duplicate()
 		zz["rect"] = Rect2i(int(z["origen"]["x"]), int(z["origen"]["z"]), int(z["ancho"]), int(z["largo"]))
@@ -155,6 +163,11 @@ func _ready() -> void:
 				parte.faccion = bando
 				_sedes[bando] = pos
 				break
+	for p in _portadas.values():
+		var base := Rect2i(int(p.x)-13,int(p.z)-13,27,30)
+		for parte in _partes:
+			if (parte.rect as Rect2i).intersects(base):
+				parte.acceso = p
 	var area_circulo := Circulo.area()
 	for parte in _partes:
 		if (parte.rect as Rect2i).intersects(area_circulo):
@@ -366,6 +379,8 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 		Circulo.urbanizar(d,z.rect)
 	if z.has("castillo"):
 		Castillo.urbanizar(d,z.rect,arboles)
+	if z.has("acceso"):
+		Accesos.despejar(d,z.acceso,arboles)
 	var cubos: Array = d["cubos"]
 	var ocupado := {}
 	var columnas := {}
@@ -642,6 +657,13 @@ func _armar_trozo(t: Vector2i) -> void:
 	add_child(nodo)
 	_transicion.iniciar(self)
 	_trozos[t] = nodo
+	if _portadas.has(t):
+		var p: Dictionary = _portadas[t]
+		var portada := Portada.new()
+		portada.name = "Entrada_" + str(p.estilo)
+		portada.position = Accesos.centro(p)
+		nodo.add_child(portada)
+		portada.construir(p.estilo)
 	if _islas_lejos.has(t):_islas_lejos[t].hide()
 	var cubos := _juntar(_cubos_por_trozo,t)
 	var losas := _juntar(_losas_por_trozo,t)

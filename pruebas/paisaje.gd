@@ -97,6 +97,17 @@ func _foto(ruta: String, nombre: String, cam: Camera3D, desde: Vector3, centro: 
 	await RenderingServer.frame_post_draw
 	assert(get_viewport().get_texture().get_image().save_png(ruta.path_join(nombre+".png"))==OK)
 
+# En sectores cubiertos por losas puede no quedar ninguna cara expuesta
+# del terreno de cubos. Comprobar el cuerpo efectivo de uno u otro suelo.
+func _hay_suelo(trozo: Node) -> bool:
+	for cuerpo in trozo.get_children():
+		if cuerpo is StaticBody3D and cuerpo.collision_layer != 0:
+			for forma in cuerpo.get_children():
+				if forma is CollisionShape3D and not forma.disabled and forma.shape is ConcavePolygonShape3D:
+					if not forma.shape.get_faces().is_empty():
+						return true
+	return false
+
 func _verificar() -> void:
 	var mundo := Mundo.new()
 	add_child(mundo)
@@ -118,7 +129,7 @@ func _verificar() -> void:
 		mundo._juntar_zona(parte,tablas)
 		mundo._armar_trozo(t)
 		var trozo: Node = mundo._trozos[t]
-		assert(trozo.has_node("Colision"))
+		assert(_hay_suelo(trozo),str(parte.id))
 		vistos[mundo.zona_en(celda)] = true
 		trozo.free()
 		mundo._trozos.erase(t)
@@ -127,5 +138,6 @@ func _verificar() -> void:
 	var plantados := 0
 	for plano in mundo._praderas.values():
 		plantados += plano.plantas.size()/5
-	assert(vistos.size()==mundo.zonas.size() and plantados>0 and total==2124+plantados)
+	# Recuento del mapa V44 sin las portadas de Astrava (35aae48).
+	assert(vistos.size()==mundo.zonas.size() and plantados>0 and total==7437+plantados)
 	print("OK %d zonas, %d partes, %d árboles" % [vistos.size(),mundo._partes.size(),total])
