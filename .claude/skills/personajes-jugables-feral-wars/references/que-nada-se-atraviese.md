@@ -49,6 +49,8 @@ Resultado del Maine Coon en una partida: de 2.677 cuadros con la espada adentro 
 
 Después hay que hornear de nuevo y volver a medir.
 
+Antes de hornear, dos revisiones que ahorran minutos: que ningún efecto nombre una pieza que no existe (correr cada `fx` por todo su clip y comparar los nombres con `e.padre`; si falta una, el horneado muere a los cuatro minutos), y que la tabla de ajustes traiga todos los clips con su nombre de ahora (si se cambia el nombre de uno, cambiarlo también en el `.json`).
+
 ## En el juego
 
 - Si el jugador corta un gesto con la espada clavada, la espada **aparece al tiro** en el hombro (`_al_tiro`, `_arma_en_la_mano`). Mezclarla como al resto hacía que la hoja barriera la cabeza y el pecho.

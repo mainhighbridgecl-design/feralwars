@@ -92,6 +92,8 @@ func _ready() -> void:
 	_salida = Vector3(_mediodia.z, 0.0, -_mediodia.x).normalized()   # el este: por aquí sale el sol
 
 	_material.shader = CIELO
+	_material.set_shader_parameter("sierras",preload("res://juego3d/ambiente/sierras.png"))
+	_material.set_shader_parameter("altocumulos",preload("res://juego3d/ambiente/altocumulos.png"))
 	_material.set_shader_parameter("cumulos",preload("res://juego3d/ambiente/cumulos.png"))
 	_material.set_shader_parameter("banco_tormenta",preload("res://juego3d/ambiente/banco_tormenta.png"))
 	add_to_group("astra_calidad")
@@ -128,6 +130,7 @@ func _ready() -> void:
 var _avance_nubes := 0.0
 
 func _process(delta: float) -> void:
+	preload("res://juego3d/mundo/viento_miraluna.gd").avanzar(delta,nubosidad)
 	var velocidad := lerpf(1.0/250.0,1.0/140.0,smoothstep(0.0,1.0,nubosidad))
 	_avance_nubes = fposmod(_avance_nubes+delta*velocidad,2.0)
 	_material.set_shader_parameter("fase_viento",_avance_nubes)
@@ -227,6 +230,33 @@ func _actualizar() -> void:
 	_env.fog_light_color = _env.fog_light_color.lerp(Color(0.55,0.66,0.88),relampago*0.55)
 	_material.set_shader_parameter("resplandor",relampago)
 	_material.set_shader_parameter("nubosidad", nubosidad)
+	# Mezcla espacial en el perímetro de Miraluna. Sin alterar el reloj ni la dirección solar.
+	var cam := get_viewport().get_camera_3d()
+	var valle := 0.0
+	if is_instance_valid(cam) and cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
+		var offset := (Vector2(cam.global_position.x,cam.global_position.z)-Vector2(219.0,499.0)).abs()
+		# Mantener el fondo pintado al cruzar la puerta oeste y retirarlo
+		# progresivamente al abandonar la ladera, sin girar la bóveda.
+		var oeste:=1.0-smoothstep(57.0,83.0,offset.y)
+		var extension:=oeste*smoothstep(0.0,72.0,219.0-cam.global_position.x)
+		valle=1.0-smoothstep(62.0,94.0,maxf(offset.x-43.0*extension,offset.y))
+		# El cielo pintado continúa en todo el mapa. En una escena aislada
+		# mantenemos el fundido anterior y el cielo de la propia escena.
+		if get_tree().get_first_node_in_group("mundo_exterior")!=null:
+			valle=maxf(valle,0.86)
+	_material.set_shader_parameter("valle_miraluna",valle)
+	if valle>0.0:
+		var claro := valle * dia * (1.0-nubosidad) * (1.0-velo) * (1.0-crepusculo)
+		_env.ambient_light_color = _env.ambient_light_color.lerp(Color("bcd7ff"),claro*0.57)
+		_env.ambient_light_energy *= 1.0+0.075*claro
+		_env.fog_light_color = _env.fog_light_color.lerp(Color("b4dae9"),claro*0.66)
+		_env.fog_sky_affect *= 1.0-0.48*claro
+		# Bruma de distancia suave sin borrar el primer plano ni la tormenta.
+		if _env.fog_enabled:
+			_env.fog_density=lerpf(_env.fog_density,maxf(_env.fog_density,0.0045),claro)
+		_env.fog_light_color=_env.fog_light_color.lerp(Color("637bb5"),valle*(1.0-dia)*(1.0-nubosidad)*0.26)
+		sol.light_color = sol.light_color.lerp(Color("ffe0bc"),claro*0.68)
+		sol.light_energy *= 1.0+0.09*claro
 	var estado := 1 if es_dia else 0
 	if estado != _ultimo_estado:
 		_ultimo_estado = estado

@@ -33,6 +33,8 @@ Una postura es una lista de números con nombre. No se giran huesos: se pide dó
 - `gesto(K, T, ...)`: para lo que pide las dos manos, clava el mandoble a su derecha, hace lo suyo y lo recoge.
 - En reposo la hoja va **acostada encima de la hombrera** y el mango adelante, con la mano a la vista.
 - Con dos manos, la espada no puede apuntar derecho al frente: los puños no caben delante del pecho. Una sola mano en ese instante, o más adelante y menos inclinado.
+- **`dosm` manda sobre `manoD`.** Mientras valga 1, la mano izquierda se queda pegada al mango y lo que diga `manoD` no se ve: el brazo se dobla para atrás y desaparece. Toda postura que saque esa mano de un arma a dos manos (soplar, saludar, abrir los brazos) lleva `dosm=0`. En la Golden hembra lo hace solo `suelta_()`, que mira si la postura nombra `manoD`.
+- **De clavada a la guardia, por delante.** Un bastón largo que vuelve derecho de estar plantado a la guardia pasa por la cara. Una clave a mitad de camino con la punta hacia adelante (`eje` cerca de `(-.1, .4, .9)`) lo baja por delante y no toca nada.
 
 Para otra arma, lo primero es escribir su propia `espada()`: qué punto se pide, hacia dónde mira y dónde van las manos.
 

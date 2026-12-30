@@ -1,4 +1,8 @@
 shader_type sky;
+// Miraluna: texturas cilíndricas con alfa. Se conserva el cielo original fuera del valle.
+uniform sampler2D sierras : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D altocumulos : source_color, repeat_enable, filter_linear_mipmap;
+uniform float valle_miraluna = 0.0;
 uniform float alba = 0.0;
 uniform vec2 luz_lunar = vec2(0.0,1.0);
 uniform float nubosidad = 0.0;
@@ -222,6 +226,7 @@ void sky() {
 		horizonte = mix(horizonte,gris_frente,cierre);
 		gris = mix(gris,gris_frente,cierre);
 	}
+	vec3 cielo_previo = fondo;
 	if (!AT_CUBEMAP_PASS && v.y < 0.20) {
 		vec2 rumbo = normalize(v.xz + vec2(0.00001));
 		vec2 q = rumbo;
@@ -237,6 +242,33 @@ void sky() {
 		fondo = mix(fondo,mix(roca,bruma,0.70),ladera);
 		fondo = mix(fondo,mix(roca,bruma,0.34),cerca);
 		fondo = mix(fondo,roca*0.42,smoothstep(0.17,0.72,-v.y));
+	}
+	if (!AT_CUBEMAP_PASS && valle_miraluna > 0.001 && v.y < 0.56) {
+		float u = atan(v.z, v.x + 0.000001) / TAU + 0.5;
+		float lat = 0.75 - asin(clamp(v.y,-1.0,1.0)) * 8.0 / TAU;
+		vec2 coord = vec2(u, clamp(lat,0.004,0.996));
+		vec4 sierra = textureLod(sierras, coord, detalle ? 0.0 : 1.0);
+		float despejado = (1.0-cierre)*(1.0-nubosidad*0.58);
+		vec3 aire = cielo_previo;
+		if (mostrar_nubes && v.y > 0.09) {
+			vec4 nube = textureLod(altocumulos, coord+vec2(fase_viento*0.5,0.0),detalle ? 0.0 : 1.0);
+			vec3 borde = mix(nube.rgb, nube.rgb*vec3(1.15,0.67,0.5),ocaso);
+			aire = mix(aire,borde,nube.a*0.68*despejado*dia*smoothstep(0.0,0.045,lat));
+		}
+		vec3 tintado = mix(vec3(0.085,0.14,0.29),vec3(1.0),dia);
+		vec3 cerro = sierra.rgb*tintado;
+		// El último plano toma el color del aire. El relieve cercano
+		// conserva el contraste aun con luna y con cielo cargado.
+		float cota = smoothstep(0.01,0.30,v.y);
+		float calima = (0.035+0.185*cota)*(0.48+0.52*dia);
+		cerro = mix(cerro,horizonte,calima);
+		float borde_sol = smoothstep(0.78,1.0,dot(v,s))*ocaso*despejado;
+		cerro += vec3(0.21,0.093,0.052)*borde_sol*cota;
+		cerro = mix(cerro,cerro*vec3(1.12,0.69,0.71)+horizonte*0.1,ocaso*0.8);
+		cerro = mix(cerro,gris*0.72,0.72*cierre + 0.15*velo_estacional);
+		float fuerza = sierra.a*(1.0-smoothstep(0.78,0.99,lat)*0.8);
+		vec3 valle = mix(aire,cerro,fuerza);
+		fondo = mix(fondo,valle,valle_miraluna*(1.0-smoothstep(0.10,0.23,-v.y)));
 	}
 	COLOR = fondo + resplandor * vec3(0.27,0.36,0.54);
 }

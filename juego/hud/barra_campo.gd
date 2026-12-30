@@ -1,6 +1,6 @@
 extends Control
 ## Las activas siguen usando BotonTactil y RelojSlot. El resto son accesos del cliente.
-const FONDO := Color("151821ef")
+const FONDO := Color("091a2af2")
 const ORO := Color("e6be7d")
 const BLANCO := Color("fff6e3")
 const TONOS := ["db742d","239baa","c38e4b","cc4034","775ac6","c7975c","4988a6","cb843b","8e8945","a55a2a"]
@@ -13,6 +13,13 @@ var _iconos := {}
 var _items: Array[String] = []
 var _rapidos: Array[Button] = []
 var _activas: Array[Control] = []
+var _costos := [0,0,0,0]
+var _agotadas := [false,false,false,false]
+var _seleccion := -1
+var _ficha: Panel
+var _nombre: Label
+var _recursos: Label
+var _descripcion: Label
 var _lado := 56
 var _inicio := -400
 var _y := -73
@@ -39,8 +46,19 @@ func _ready() -> void:
 		s.self_modulate.a = 0.0
 		dibujo.draw.connect(_activa.bind(dibujo,i))
 		_activas.append(dibujo)
-	if not _movil: _accesos()
-	else: _bendicion_movil()
+		if not _movil:
+			s.mouse_filter = MOUSE_FILTER_PASS
+			s.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+			s.mouse_entered.connect(_ver_tecnica.bind(i))
+			s.mouse_exited.connect(_cerrar_tecnica.bind(i))
+	set_process(false)
+	_soporte()
+	if not _movil:
+		_accesos()
+		_preparar_ficha()
+	else:
+		_bendicion_movil()
+	hud.barra_mana.value_changed.connect(_revisar_mana)
 	var lado := 80 if _movil else 50
 	for i in 3:
 		var b := _boton("Consumible%d" % (i+1),Vector2((i-1)*(lado+5)-lado/2,_y-lado-12),Vector2(lado,lado))
@@ -54,6 +72,107 @@ func _ready() -> void:
 	add_child(xp)
 	hud.barra_exp.value_changed.connect(func(_v): xp.tooltip_text = "Experiencia  %d%%" % roundi(hud.barra_exp.ratio*100))
 	actualizar()
+
+## El fondo va detrás de los botones que viven en Raiz, incluidos los cuatro slots táctiles.
+func _soporte() -> void:
+	var fondo := Panel.new()
+	fondo.name = "Bandeja"
+	fondo.mouse_filter = MOUSE_FILTER_IGNORE
+	fondo.z_index = -1
+	fondo.position = Vector2(_inicio-8,_y-7)
+	fondo.size = Vector2(518 if _movil else 833,_lado+14)
+	fondo.add_theme_stylebox_override("panel",_marco(Color("071626d9"),Color("e7bf79a0"),11))
+	add_child(fondo)
+
+
+func _linea(y: int, alto: int, tam: int, tono: Color) -> Label:
+	var l := Label.new()
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	l.position = Vector2(16,y)
+	l.size = Vector2(350,alto)
+	l.add_theme_font_size_override("font_size",tam)
+	l.add_theme_color_override("font_color",tono)
+	_ficha.add_child(l)
+	return l
+
+
+## Tamaño acotado para no cubrir al personaje, la mochila ni el chat.
+func _preparar_ficha() -> void:
+	_ficha = Panel.new()
+	_ficha.name = "DetalleTecnica"
+	_ficha.mouse_filter = MOUSE_FILTER_IGNORE
+	_ficha.size = Vector2(382,154)
+	_ficha.hide()
+	var estilo := _marco(Color("08192bfa"),ORO,9)
+	estilo.shadow_size = 8
+	estilo.shadow_color = Color("01081870")
+	_ficha.add_theme_stylebox_override("panel",estilo)
+	add_child(_ficha)
+	_nombre = _linea(5,34,26,ORO)
+	_nombre.add_theme_font_override("font",preload("res://juego/fuentes/CrimsonText-SemiBold.ttf"))
+	_nombre.clip_text = true
+	_nombre.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_recursos = _linea(43,24,17,Color("9adaff"))
+	_descripcion = _linea(73,72,17,BLANCO)
+	_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_descripcion.max_lines_visible = 3
+	_descripcion.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+
+func _ver_tecnica(i: int) -> void:
+	var p: Progresion = hud.progreso
+	if _movil or p == null or _ficha == null: return
+	if _seleccion >= 0: _activas[_seleccion].queue_redraw()
+	_seleccion = i
+	var h := p.habilidad(p.activas[i])
+	_nombre.text = "%d   %s" % [i+1,h.get("nombre","Ranura libre")]
+	_descripcion.text = h.get("texto","Pulsa K para equipar una habilidad.")
+	_recursos.visible = not h.is_empty()
+	_ficha.position = Vector2(_inicio-60+61*i,_y-88-_ficha.size.y)
+	_ficha.show()
+	_actualizar_ficha()
+	_activas[i].queue_redraw()
+	set_process(true)
+
+
+func _cerrar_tecnica(i: int) -> void:
+	if _seleccion != i: return
+	_ficha.hide()
+	_seleccion = -1
+	_activas[i].queue_redraw()
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	if _seleccion < 0: return
+	if not hud.slots_activas[_seleccion].is_visible_in_tree() or is_instance_valid(hud.panel_progreso):
+		_cerrar_tecnica(_seleccion)
+	else:
+		_actualizar_ficha()
+
+
+func _actualizar_ficha() -> void:
+	if not _recursos.visible: return
+	var i := _seleccion
+	var resta: float = hud._relojes[i].resto
+	var estado := "Lista"
+	if resta > 0:
+		estado = "Recarga  %.1f s" % maxf(0.1,resta)
+	elif _agotadas[i]:
+		estado = "Falta SP"
+	var texto := "%d SP    ·    %s" % [_costos[i],estado]
+	if _recursos.text != texto:
+		_recursos.text = texto
+		_recursos.add_theme_color_override("font_color",Color("ffad87") if _agotadas[i] else Color("9adaff"))
+
+
+func _revisar_mana(valor: float) -> void:
+	for i in _activas.size():
+		var falta: bool = valor < _costos[i]
+		if _agotadas[i] != falta:
+			_agotadas[i] = falta
+			_activas[i].queue_redraw()
+
 
 func _colocar(n: TextureRect,x: int,y: int,lado: int) -> void:
 	n.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -106,9 +225,10 @@ func actualizar() -> void:
 	var p: Progresion = hud.progreso
 	for i in _activas.size():
 		var id: String = "" if p == null else p.activas[i]
-		var n: Control = hud.slots_activas[i]
-		n.tooltip_text = "Habilidad vacía" if id == "" else str(p.habilidad(id).get("nombre",id))
+		_costos[i] = 0 if id == "" else int(Lanzador.costo_mana(float(p.habilidad(id).get("mana",0)),p.nivel))
 		_activas[i].queue_redraw()
+	_revisar_mana(hud.barra_mana.value)
+	if _seleccion >= 0: _ver_tecnica(_seleccion)
 	if p == null: return
 	_items.clear()
 	var pociones: Array[String] = []
@@ -171,10 +291,10 @@ func _consumible(b: Button,i: int) -> void:
 	b.draw_string(get_theme_default_font(),p,str(n),HORIZONTAL_ALIGNMENT_RIGHT,b.size.x-4,tam,BLANCO)
 
 func _sencillo(b: Control,t: String,atajo: String) -> void:
-	_caja(b,Rect2(Vector2.ZERO,b.size),FONDO,Color("eee3c7bb"),7)
+	_caja(b,Rect2(Vector2.ZERO,b.size),Color("20415a") if b is Button and b.is_hovered() else FONDO,Color("eed19ec7"),7)
 	var f := get_theme_default_font()
-	b.draw_string(f,Vector2(0,26),t,HORIZONTAL_ALIGNMENT_CENTER,b.size.x,15,BLANCO)
-	b.draw_string(f,Vector2(0,46),atajo,HORIZONTAL_ALIGNMENT_CENTER,b.size.x,13,ORO)
+	b.draw_string(f,Vector2(0,34 if _movil else 26),t,HORIZONTAL_ALIGNMENT_CENTER,b.size.x,19 if _movil else 15,BLANCO)
+	b.draw_string(f,Vector2(0,58 if _movil else 46),atajo,HORIZONTAL_ALIGNMENT_CENTER,b.size.x,19 if _movil else 14,ORO)
 
 func _atajo(b: Button,i: int) -> void:
 	_fondo(b,Color(TONOS[i+4]),b.is_hovered())
@@ -193,7 +313,7 @@ func _activa(b: Control,i: int) -> void:
 	var p: Progresion = hud.progreso
 	var id: String = "" if p==null else p.activas[i]
 	var indice := ["tajo_giratorio","embestida","estocada_del_leon","golpe_partidor","corte_del_rey","torbellino_de_acero"].find(id.trim_prefix("maine_coon__"))
-	_fondo(b, Color(TONOS[indice if indice>=0 else i]) if not id.is_empty() else Color("473f43"),false)
+	_fondo(b, Color(TONOS[indice if indice>=0 else i]) if not id.is_empty() else Color("473f43"),i==_seleccion)
 	if indice >= 0:
 		b.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*(b.size.x/56.0))
 		_espada(b,indice)
@@ -201,6 +321,14 @@ func _activa(b: Control,i: int) -> void:
 	else:
 		var s: TextureRect = hud.slots_activas[i]
 		if s.texture != null: b.draw_texture_rect(s.texture, Rect2(Vector2(2,2),b.size-Vector2(4,4)),false)
+	if _agotadas[i]:
+		_caja(b,Rect2(Vector2.ONE,b.size-Vector2(2,2)),Color("071b36aa"),Color("74b9fe"),5)
+		var r := 10.0 if _movil else 6.0
+		var c := Vector2(r+5,r*2.0+4)
+		b.draw_circle(c,r,Color("74ccff"),true,-1,true)
+		b.draw_colored_polygon(PackedVector2Array([c+Vector2(-r,0),c+Vector2(r,0),c-Vector2(0,2*r)]),Color("74ccff"))
+	elif i == _seleccion:
+		_caja(b,Rect2(Vector2.ZERO,b.size).grow(2),Color("ffedaf18"),Color("ffeda4"),6)
 	if not _movil: _tecla(b,str(i+1))
 
 ## Hojas, arcos y destellos en el icono de cada técnica del mandoble.
@@ -252,9 +380,12 @@ func _fondo(n: Control,tono: Color,brilla: bool) -> void:
 	n.draw_line(Vector2(6,2),Vector2(n.size.x-6,2),Color("fff6cb8f"),1.6,true)
 
 static func _caja(n: Control,r: Rect2,color: Color,borde: Color,radio: int) -> void:
+	n.draw_style_box(_marco(color,borde,radio),r)
+
+static func _marco(color: Color,borde: Color,radio: int) -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
 	st.bg_color = color
 	st.border_color = borde
 	st.set_border_width_all(1)
 	st.set_corner_radius_all(radio)
-	n.draw_style_box(st,r)
+	return st

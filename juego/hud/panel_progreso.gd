@@ -10,7 +10,7 @@ const TemaUI := preload("res://juego/hud/tema_ui.gd")
 ##   STATS:       nivel, barra de experiencia, puntos libres y las 6 stats con su botón +.
 ##   HABILIDADES: retrato y pasiva de raza arriba, las 3 ramas de la raza como árbol (4 nodos cada una)
 ##                y, abajo, la ficha de la habilidad tocada: textos, Desbloquear / Mejorar y slots para equiparla.
-##   EQUIPO:      el personaje en 3D con lo puesto y sus 5 slots alrededor (marco según rareza), el inventario
+##   EQUIPO:      el personaje en 3D con lo puesto y sus 14 ranuras alrededor (marco según rareza), el inventario
 ##                en grilla y la ficha del objeto tocado: rareza, nivel, bonos, comparación y Equipar / Quitar / Tirar.
 ##   MERCADO:     entre jugadores, con oro: a la izquierda lo publicado (filtros, páginas, Comprar / Retirar);
 ##                a la derecha tus cosas para vender (cantidad, precio, Publicar) y cuántas publicaciones tienes.
@@ -58,6 +58,7 @@ var _sel_objeto := {}              # {id, de: "inventario"|"equipo", slot}
 
 var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas, 8 mascotas
 var _mascotas: Control = null       # la pestaña Mascotas (pestana_mascotas.gd) mientras está a la vista
+var _vista_montura := {}
 var _sel_montura := ""              # montura mostrada en la pestaña Monturas ("" = la elegida o la primera)
 var _creada := ""                   # la última montura creada (para el aviso)
 var _tienda := 3                    # tienda del Battleground: 3..4 equipo de batalla (nv 50 y 70), 0 consumibles
@@ -434,6 +435,8 @@ func _redibujar() -> void:
 		_mascotas.refresca()                       # la mascota viva no se vuelve a armar por cada cambio
 		return
 	for c in _contenido.get_children():
+		if _pestana == 7 and c is VisorMontura and c.id == _sel_montura:
+			continue # conservar la cámara y el ciclo al consultar o consumir materiales
 		_contenido.remove_child(c)
 		c.queue_free()
 	if progreso == null:
@@ -463,6 +466,7 @@ func _redibujar() -> void:
 # ------------------------------------------------------------------ pestaña MONTURAS
 
 const Montura := preload("res://juego3d/jugador/montura.gd")
+const VisorMontura := preload("res://juego/hud/visor_montura.gd")
 
 
 ## Izquierda: las monturas (las mismas para todas las razas). Derecha: la elegida, con sus materiales (los sueltan
@@ -486,51 +490,113 @@ func _armar_monturas() -> void:
 	if todas.is_empty():
 		_contenido.add_child(_etiqueta("No hay datos de monturas.", 28, GRIS))
 		return
-	if _sel_montura == "" or not Montura.existe(_sel_montura):
-		_sel_montura = progreso.montura if progreso.montura != "" else str(todas[0]["id"])
+	if not Montura.existe(_sel_montura):
+		_sel_montura = progreso.montura if Montura.existe(progreso.montura) else str(todas[0]["id"])
+	var titulo := _etiqueta("Colección", 32, CREMA)
+	titulo.position = Vector2(6, 3)
+	_contenido.add_child(titulo)
+	var cantidad := _etiqueta("%d / %d" % [progreso.monturas.size(), todas.size()], 26, DORADO)
+	cantidad.position = Vector2(275, 8)
+	cantidad.size.x = 129
+	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_contenido.add_child(cantidad)
+	_medidor(_contenido, Vector2(5, 54), 400, progreso.monturas.size(), todas.size())
 	for i in todas.size():
-		var m: Dictionary = todas[i]
-		var id := str(m["id"])
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_stylebox_override("normal", _estilo(1.35 if id == _sel_montura else 0.85))
-		b.add_theme_stylebox_override("hover", _estilo(1.2))
-		b.add_theme_stylebox_override("pressed", _estilo(1.4))
-		b.position = Vector2(0, i * 168)
-		b.size = Vector2(600, 156)
-		b.name = "Montura_" + id
-		b.pressed.connect(func() -> void:
-			_sel_montura = id
-			_creada = ""
-			_redibujar())
-		_contenido.add_child(b)
-		var icono := _icono_montura(id)
-		if icono != null:
-			var tr := TextureRect.new()
-			tr.texture = icono
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.position = Vector2(12, 8)
-			tr.size = Vector2(160, 140)
-			tr.mouse_filter = MOUSE_FILTER_IGNORE
-			b.add_child(tr)
-		var tiene := id in progreso.monturas
-		var n := _etiqueta(str(m["nombre"]), 30, DORADO if tiene else CREMA)
-		n.position = Vector2(190, 18)
-		n.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(n)
-		var d := _etiqueta("Nivel %d · +%d%% de velocidad" % [int(m["nivel"]), int(round((float(m["velocidad"]) - 1.0) * 100))], 22, GRIS)
-		d.position = Vector2(190, 62)
-		d.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(d)
-		var estado := "Elegida para montar" if id == progreso.montura else ("Creada" if tiene else ("Lista para crear" if progreso.motivo_no_crear_montura(id) == "" else "Por crear"))
-		var le := _etiqueta(estado, 22, VERDE if tiene or estado == "Lista para crear" else GRIS)
-		le.position = Vector2(190, 100)
-		le.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(le)
-	_ficha_montura(Vector2(630, 0), Vector2(_contenido.size.x - 630, 660))
+		_tarjeta_montura(todas[i], i)
+	var visor := _contenido.get_node_or_null("VisorMontura")
+	if visor == null:
+		var referencia := {}
+		if raza_juego == "gato_maine_coon" and Razas.es_vivo(raza_juego, sexo_juego, progreso.clase_id):
+			referencia = {"equipo": progreso.rarezas_puestas(), "sexo": sexo_juego, "cara": cara_juego, "clase": progreso.clase_id}
+		visor = VisorMontura.new()
+		visor.preparar(_sel_montura, _vista_montura, referencia)
+		visor.position = Vector2(432, 0)
+		_contenido.add_child(visor)
+		_rotulo_visor(visor)
+	visor.process_mode = PROCESS_MODE_DISABLED if _donde != "" else PROCESS_MODE_INHERIT
+	_ficha_montura(Vector2(432, 570), Vector2(1128, 260))
 	if _donde != "":
 		_ventana_donde()
+
+
+func _tarjeta_montura(m: Dictionary, i: int) -> void:
+	var id := str(m.id)
+	var marcada := id == _sel_montura
+	var tiene := id in progreso.monturas
+	var elegida := id == progreso.montura
+	var especial := bool(m.get("especial", false))
+	var lista := not tiene and progreso.motivo_no_crear_montura(id).is_empty()
+	var b := Button.new()
+	b.position = Vector2(0, 78 + i * 152)
+	b.size = Vector2(410, 142)
+	b.name = "Montura_" + id
+	b.focus_mode = FOCUS_NONE
+	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	b.tooltip_text = m.nombre
+	for estado in ["normal", "hover", "pressed"]:
+		var estilo := StyleBoxFlat.new()
+		estilo.set_corner_radius_all(12)
+		estilo.set_border_width_all(3 if marcada else 1)
+		estilo.bg_color = Color("102339") if TemaUI.oscuro else Color("f3dfb4")
+		estilo.border_color = Color("43556e") if TemaUI.oscuro else Color("b6915f")
+		if marcada or estado != "normal":
+			estilo.bg_color = estilo.bg_color.lerp(TemaUI.acento2(), 0.13 if marcada else 0.06)
+			estilo.border_color = TemaUI.acento2()
+		b.add_theme_stylebox_override(estado, estilo)
+	b.pressed.connect(func() -> void:
+		if _sel_montura == id:
+			return
+		_sel_montura = id
+		_creada = ""
+		_redibujar())
+	_contenido.add_child(b)
+	var icono := TextureRect.new()
+	icono.texture = _icono_montura(id)
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.position = Vector2(2, 3)
+	icono.size = Vector2(136, 136)
+	var medallon := ShaderMaterial.new()
+	medallon.shader = preload("res://juego3d/materiales/medallon_entrada.gdshader")
+	icono.material = medallon
+	icono.mouse_filter = MOUSE_FILTER_IGNORE
+	b.add_child(icono)
+	var nombre := str(m.nombre).trim_suffix(" Especial")
+	var n := _etiqueta(nombre, 26, TemaUI.acento2() if marcada else CREMA)
+	n.position = Vector2(140, 14)
+	b.add_child(n)
+	var nivel := "Nivel %d" % int(m.nivel)
+	var d := _etiqueta(("Especial  ·  " if especial else "") + nivel, 21, GRIS)
+	d.position = Vector2(140, 53)
+	b.add_child(d)
+	var estado := "Por crear"
+	if elegida:
+		estado = "Elegida para montar"
+	elif tiene:
+		estado = "En tu colección"
+	elif especial:
+		estado = "Regalo o premio"
+	elif lista:
+		estado = "Lista para crear"
+	var le := _etiqueta(estado, 20, VERDE if tiene or lista else GRIS)
+	le.position = Vector2(140, 94)
+	b.add_child(le)
+
+
+func _rotulo_visor(visor: Control) -> void:
+	var id := _sel_montura
+	var titulo := Montura.nombre(id).trim_suffix(" Especial")
+	var nivel := "Nv. %d" % Montura.nivel(id)
+	var extra := "    ·    Especial" if Montura.datos(id).get("especial", false) else ""
+	var velocidad := "+%d%% de velocidad" % int(round((Montura.velocidad(id) - 1.0) * 100))
+	var tipo := "Voladora" if Montura.vuela(id) else "Terrestre"
+	for dato in [[titulo, 36, 20, "ffe6ad"], [nivel + "    ·    " + tipo + extra, 21, 75, "f6f4e6"],
+			[velocidad, 22, 109, "ffce70"], ["Arrastra para girar", 19, 164, "d2edf7"]]:
+		var l := _etiqueta(dato[0], dato[1], Color(dato[3]))
+		l.label_settings.outline_size = 5
+		l.label_settings.outline_color = Color("031221bd")
+		l.position = Vector2(26, dato[2])
+		visor.add_child(l)
 
 
 func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
@@ -543,105 +609,79 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 	_contenido.add_child(caja)
 	var id := _sel_montura
 	var m := Montura.datos(id)
-	var n := _etiqueta(str(m["nombre"]), 34, DORADO)
-	n.position = Vector2(30, 16)
-	caja.add_child(n)
-	var d := _etiqueta("Pide nivel %d · +%d%% de velocidad al ir montado" % [int(m["nivel"]),
-			int(round((float(m["velocidad"]) - 1.0) * 100))], 22, GRIS)
-	d.position = Vector2(30, 62)
-	caja.add_child(d)
-	var tx := _texto_largo(str(m.get("texto", "")), 24, CREMA, tam.x - 60)
-	tx.position = Vector2(30, 98)
-	caja.add_child(tx)
-	var extra := maxf(0.0, tx.get_line_count() - 1) * 32.0     # el texto bajó a más líneas: lo de abajo baja con él
 	var tiene := id in progreso.monturas
-	if not tiene:
-		var tit := _etiqueta("Materiales (los sueltan los minijefes y jefes)", 24, DORADO)
-		tit.position = Vector2(30, 150 + extra)
-		caja.add_child(tit)
-		var receta: Dictionary = m.get("receta", {})
-		var imagen := _icono_montura(id)
-		if imagen and receta.size()<=5:
-			var retrato := TextureRect.new()
-			retrato.texture = imagen
-			retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			retrato.mouse_filter = MOUSE_FILTER_IGNORE
-			var alto := 190.0+extra+40*receta.size()
-			retrato.position = Vector2(230,alto)
-			retrato.size = Vector2(450,540-alto)
-			caja.add_child(retrato)
-		var y := 190.0 + extra
-		for c in receta:
+	var especial := bool(m.get("especial", false))
+	var titulo := "Materiales de creación"
+	var descripcion := str(m.get("texto", ""))
+	if tiene:
+		titulo = "¡Creada! Ya es tuya." if _creada == id else "Cómo montar"
+		var tactil: bool = load("res://juego/hud/hud.gd").tactil()
+		descripcion = "Toca la herradura para montar." if tactil else "Pulsa G para montar."
+		if Montura.vuela(id):
+			descripcion += " Mantén %s para subir y suelta para planear." % ("el botón de salto" if tactil else "Espacio")
+		descripcion += " Te bajas al atacar, usar una habilidad, recibir un golpe o entrar al agua. En combate no puedes montar."
+	elif especial:
+		titulo = "Montura de regalo"
+	var tit := _etiqueta(titulo, 29, DORADO)
+	tit.position = Vector2(28, 16)
+	caja.add_child(tit)
+	var tx := _texto_largo(descripcion, 21, CREMA, 770)
+	tx.position = Vector2(28, 56)
+	caja.add_child(tx)
+	if not tiene and not especial:
+		var y := 130.0
+		for c in m.receta:
 			var cosa := Progresion.cosa(str(c))
 			var hay := progreso.cuantos(str(c))
-			var pide := int(receta[c])
-			var bm := _boton_material(str(c), str(cosa.get("nombre", c)), 24, _tinta(Color(str(cosa.get("color", "#ffffff")))))
-			bm.position = Vector2(22, y - 4)
+			var pide := int(m.receta[c])
+			var bm := _boton_material(str(c), str(cosa.get("nombre", c)), 22, CREMA)
+			bm.position = Vector2(22, y - 6)
+			bm.size = Vector2(380, 54)
 			caja.add_child(bm)
-			_medidor(caja,Vector2(tam.x-475,y+15),266,hay,pide)
-			var lc := _etiqueta("%d / %d" % [hay, pide], 24, VERDE if hay >= pide else ROJO)
-			lc.position = Vector2(tam.x - 190, y)
-			lc.size = Vector2(150, 32)
+			_medidor(caja, Vector2(428, y + 18), 247, hay, pide)
+			var lc := _etiqueta("%d / %d" % [hay, pide], 22, VERDE if hay >= pide else ROJO)
+			lc.position = Vector2(691, y + 5)
+			lc.size = Vector2(100, 32)
 			lc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			caja.add_child(lc)
-			y += 40.0
-		var motivo := progreso.motivo_no_crear_montura(id)
-		var bc := _boton("Crear", 32)
-		bc.position = Vector2(tam.x - 270, tam.y - 100)
-		bc.size = Vector2(240, 82)
-		bc.name = "BotonCrearMontura"
-		bc.disabled = motivo != ""
-		bc.add_theme_color_override("font_color", DORADO)
-		bc.pressed.connect(func() -> void:
-			if progreso.crear_montura(id):
-				Son.ef("botin_legendario")
-				_creada = id
-				_redibujar())
-		caja.add_child(bc)
-		if motivo != "":
-			var lm := _etiqueta(motivo, 22, ROJO)
-			lm.position = Vector2(30, tam.y - 70)
-			caja.add_child(lm)
+			y += 60.0
+	elif tiene:
+		var nv := progreso.motivo_no_montar(id)
+		if nv != "":
+			var ln := _etiqueta(nv, 22, ROJO)
+			ln.position = Vector2(28, 199)
+			caja.add_child(ln)
+	var motivo := progreso.motivo_no_crear_montura(id)
+	var estado := "Elegida para montar" if tiene and progreso.montura == id else "En tu colección"
+	if not tiene:
+		estado = "Regalo o premio" if especial else (motivo if motivo != "" else "Lista para crear")
+	var le := _etiqueta(estado, 22, VERDE if tiene or motivo == "" else GRIS)
+	le.position = Vector2(810, 102 if (especial and not tiene) or progreso.montura == id else 55)
+	le.size = Vector2(300, 46)
+	le.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	le.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caja.add_child(le)
+	if (especial and not tiene) or progreso.montura == id:
 		return
-	if _creada == id:
-		var lf := _etiqueta("¡Creada! Ya es tuya.", 26, VERDE)
-		lf.position = Vector2(30, 160 + extra)
-		caja.add_child(lf)
-	var tactil: bool = load("res://juego/hud/hud.gd").tactil()
-	var como := "Toca el botón de la herradura para montar." if tactil else "Pulsa G para montar."
-	if Montura.vuela(id):
-		como += (" Vuela: mantén el botón de saltar para subir y suéltalo para planear." if tactil
-				else " Vuela: mantén Espacio para subir y suéltalo para planear.")
-	var lt := _texto_largo(como + " Te bajas al atacar, al usar una habilidad, al recibir un golpe o al entrar al agua."
-			+ " En combate no puedes montar.", 22, GRIS, tam.x - 60)
-	lt.position = Vector2(30, 210 + extra)
-	caja.add_child(lt)
-	if id == progreso.montura:
-		var le := _etiqueta("Elegida para montar", 26, VERDE)
-		le.position = Vector2(30, tam.y - 70)
-		caja.add_child(le)
-	else:
-		var be := _boton("Elegir", 32)
-		be.position = Vector2(tam.x - 270, tam.y - 100)
-		be.size = Vector2(240, 82)
-		be.name = "BotonElegirMontura"
-		be.add_theme_color_override("font_color", DORADO)
-		be.pressed.connect(func() -> void:
+	var accion := _boton("Elegir" if tiene else "Crear", 30)
+	accion.name = "BotonElegirMontura" if tiene else "BotonCrearMontura"
+	accion.position = Vector2(832, 115)
+	accion.size = Vector2(256, 82)
+	accion.disabled = not tiene and motivo != ""
+	accion.pressed.connect(func() -> void:
+		if tiene:
 			progreso.elegir_montura(id)
 			Son.ef("equipar")
+		elif progreso.crear_montura(id):
+			Son.ef("botin_legendario")
+			_creada = id
 			_redibujar())
-		caja.add_child(be)
-	var nv := progreso.motivo_no_montar(id)
-	if nv != "" and id in progreso.monturas:
-		var ln := _etiqueta(nv, 22, ROJO)
-		ln.position = Vector2(30, tam.y - 110)
-		caja.add_child(ln)
+	caja.add_child(accion)
 
 
-## Ícono de la montura (arte/hud/monturas/<id>.png, herramientas/monturas.py); null si no está.
+## Retrato del mismo modelo articulado que se usa en el visor. Las variantes comparten imagen.
 static func _icono_montura(id: String) -> Texture2D:
-	var ruta := "res://arte/hud/monturas/%s.png" % str(Progresion.montura_datos(id).get("modelo", id))
+	var ruta := "res://arte/hud/monturas/retratos/%s.png" % Montura.modelo(id)
 	return load(ruta) as Texture2D if ResourceLoader.exists(ruta) else null
 
 
@@ -1453,10 +1493,14 @@ static var COLOR_RAREZA := {
 	"epico": Color(0.8, 0.55, 1.0), "legendario": Color(1.0, 0.8, 0.3),
 }
 const NOMBRE_RAREZA := {"normal": "Normal", "superior": "Superior", "epico": "Épico", "legendario": "Legendario"}
-const NOMBRE_SLOT := {"casco": "Casco", "armadura": "Armadura", "pantalones": "Pantalones", "zapatos": "Zapatos", "arma": "Arma"}
-const POS_SLOT := {"casco": Vector2(0, 20), "armadura": Vector2(0, 170), "pantalones": Vector2(0, 320),
-		"arma": Vector2(480, 95), "zapatos": Vector2(480, 245)}
-
+const NOMBRE_SLOT := {
+	"casco": "Casco", "lentes": "Lentes", "boca": "Boca", "talisman": "Talismán", "armadura": "Armadura",
+	"guantes": "Guantes", "zapatos": "Botas", "mochila": "Mochila", "capa": "Capa", "pantalones": "Pantalón",
+	"arma": "M. derecha", "arma_izquierda": "M. izquierda", "anillo_1": "Anillo I", "anillo_2": "Anillo II"
+}
+var _angulo_equipo := 0.12
+var _pausa_giro := 0.0
+var _arrastrando := false
 var _visor_modelo: Node3D = null
 
 
@@ -1467,7 +1511,7 @@ func _indices_visibles() -> Array[int]:
 	var indices: Array[int] = []
 	for i in progreso.inventario.size():
 		var pieza := Progresion.objeto(str(progreso.inventario[i]))
-		if _filtro_equipo == "" or pieza.get("slot") == _filtro_equipo:
+		if _filtro_equipo == "" or Progresion.compatible(str(pieza.get("slot", "")), _filtro_equipo):
 			indices.append(i)
 	if _ordenar:
 		indices.sort_custom(func(a: int, b: int) -> bool:
@@ -1483,13 +1527,63 @@ func _prueba() -> Dictionary:
 	if _sel_objeto.get("de") == "inventario":
 		var o := Progresion.objeto(str(_sel_objeto.id))
 		if progreso.casa() in o.get("razas", []):
-			eq[o.slot] = o.rareza
+			var destino := progreso.destino_equipo(str(_sel_objeto.id), _filtro_equipo)
+			if destino != "":
+				eq[destino] = o.slot if destino in Progresion.ANILLOS else o.rareza
 	return eq
+
+func _girar_equipo(evento: InputEvent) -> void:
+	if evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT:
+		_arrastrando = evento.pressed
+		_pausa_giro = 4.0
+	elif (evento is InputEventMouseMotion and _arrastrando) or evento is InputEventScreenDrag:
+		_angulo_equipo += evento.relative.x * 0.014
+		_pausa_giro = 4.0
+
+
+func _fila_equipo(slot: String, i: int) -> void:
+	var id := str(progreso.equipo.get(slot, ""))
+	var activa := slot == _filtro_equipo
+	var fila := Button.new()
+	fila.name = "Slot_" + slot
+	fila.position = Vector2(0 if i < 7 else 520, 2 + i % 7 * 64)
+	fila.size = Vector2(172, 58)
+	fila.focus_mode = FOCUS_NONE
+	fila.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	fila.tooltip_text = NOMBRE_SLOT[slot] + (" · " + Progresion.nombre_pieza(id) if id != "" else " · Vacío")
+	for estado in ["normal", "hover", "pressed"]:
+		var base := StyleBoxFlat.new()
+		base.set_corner_radius_all(9)
+		base.bg_color = Color("11223b") if TemaUI.oscuro else Color("f1ddae")
+		base.border_color = Color("38516d") if TemaUI.oscuro else Color("ba8e55")
+		if activa or estado != "normal":
+			base.bg_color = base.bg_color.lerp(DORADO, 0.14)
+			base.border_color = DORADO
+		base.set_border_width_all(2 if activa else 1)
+		fila.add_theme_stylebox_override(estado, base)
+	var icono := _casilla(id, Vector2(54, 54), slot)
+	icono.position = Vector2(2, 2)
+	icono.mouse_filter = MOUSE_FILTER_IGNORE
+	fila.add_child(icono)
+	var titulo := _etiqueta(NOMBRE_SLOT[slot], 18, DORADO if activa else CREMA)
+	titulo.position = Vector2(61, 5)
+	fila.add_child(titulo)
+	var grado := str(Progresion.objeto(id).get("rareza", "normal"))
+	var detalle := _etiqueta(NOMBRE_RAREZA[grado] if id != "" else "Vacío", 16, COLOR_RAREZA[grado] if id != "" else GRIS)
+	detalle.position = Vector2(61, 29)
+	fila.add_child(detalle)
+	fila.pressed.connect(func() -> void:
+		_filtro_equipo = "" if activa and _sel_objeto.get("de", "") != "inventario" else slot
+		_sel_objeto = {"id": id, "de": "equipo", "slot": slot} if id != "" else {}
+		_ranura = -1
+		_redibujar())
+	_contenido.add_child(fila)
+
 
 func _armar_equipo() -> void:
 	var p := progreso
 	_refrescar_seleccion()
-	# --- izquierda: el personaje en 3D con lo puesto, girando dentro de un arco, y los 5 slots alrededor
+	# --- izquierda: el personaje en 3D con lo puesto, girando dentro de un arco, y las dos columnas de equipo
 	var arco := Panel.new()
 	var ea := StyleBoxFlat.new()
 	ea.corner_radius_top_left = 170
@@ -1511,16 +1605,19 @@ func _armar_equipo() -> void:
 		ea.shadow_size = 8
 		ea.shadow_offset = Vector2(0, 4)
 	arco.add_theme_stylebox_override("panel", ea)
-	arco.position = Vector2(135, 0)
+	arco.position = Vector2(186, 0)
 	arco.size = Vector2(320, 446)
 	arco.mouse_filter = MOUSE_FILTER_IGNORE
 	arco.name = "Arco"
 	_contenido.add_child(arco)
 	var cont := SubViewportContainer.new()
 	cont.stretch = true
-	cont.position = Vector2(125, 10)
+	cont.position = Vector2(176, 10)
 	cont.size = Vector2(340, 408)
-	cont.mouse_filter = MOUSE_FILTER_IGNORE
+	cont.mouse_filter = MOUSE_FILTER_STOP
+	cont.mouse_default_cursor_shape = CURSOR_DRAG
+	cont.gui_input.connect(_girar_equipo)
+	_arrastrando = false
 	_contenido.add_child(cont)
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
@@ -1529,8 +1626,10 @@ func _armar_equipo() -> void:
 	cont.add_child(vp)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 2.9
-	cam.position = Vector3(0, 1.15, 6)
+	var puesto := _prueba()
+	var alas: bool = puesto.get("armadura") in ["epico", "legendario"]
+	cam.size = 3.03 if alas else 2.39
+	cam.position = Vector3(0, 0.94, 6)
 	vp.add_child(cam)
 	var luz := DirectionalLight3D.new()
 	luz.rotation = Vector3(-0.6, 0.5, 0)
@@ -1538,17 +1637,19 @@ func _armar_equipo() -> void:
 	_visor_modelo = Node3D.new()
 	vp.add_child(_visor_modelo)
 	if raza_juego != "":
-		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, _prueba(), null, sexo_juego, cara_juego, "", p.clase_id)
+		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, puesto, null, sexo_juego, cara_juego, "", p.clase_id)
 		if _sel_objeto.get("de") == "inventario" and p.casa() in Progresion.objeto(str(_sel_objeto.id)).get("razas", []):
 			var rotulo := _etiqueta("Vista previa", 24, DORADO)
-			rotulo.position = Vector2(218, 4)
+			rotulo.position = Vector2(176, 21)
+			rotulo.size.x = 340
+			rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_contenido.add_child(rotulo)
 	if raza_clase != "":                       # cinta con la raza y clase al pie del arco
 		var cinta := NinePatchRect.new()
 		cinta.texture = TemaUI.tex("cinta_cian" if TemaUI.oscuro else "cinta_roja")
 		cinta.patch_margin_left = 50
 		cinta.patch_margin_right = 50
-		cinta.position = Vector2(125, 404)
+		cinta.position = Vector2(176, 404)
 		cinta.size = Vector2(340, 46)
 		cinta.mouse_filter = MOUSE_FILTER_IGNORE
 		_contenido.add_child(cinta)
@@ -1566,51 +1667,41 @@ func _armar_equipo() -> void:
 		lc.label_settings = lsc
 		_contenido.add_child(lc)
 	_contenido.add_child(_insignia_oro(Vector2(_contenido.size.x - 150, -4), 150))   # el oro ya no va en el HUD
-	_visor_modelo.rotation.y = 0.6
-	for slot in POS_SLOT:
-		var id := str(p.equipo.get(slot, ""))
-		var b := _casilla(id, Vector2(118, 118), slot)
-		b.position = POS_SLOT[slot]
-		b.name = "Slot_" + slot
-		b.pressed.connect(func() -> void:
-			_sel_objeto = {"id": id, "de": "equipo", "slot": slot} if id != "" else {}
-			_ranura = -1
-			_redibujar())
-		_contenido.add_child(b)
-		var l := _etiqueta(NOMBRE_SLOT[slot], 20, GRIS)
-		l.position = POS_SLOT[slot] + Vector2(0, 118)
-		l.size = Vector2(118, 26)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_contenido.add_child(l)
+	_visor_modelo.rotation.y = _angulo_equipo
+	var posiciones := NOMBRE_SLOT.keys()
+	for i in posiciones.size():
+		_fila_equipo(posiciones[i], i)
 
 	# --- derecha: inventario en grilla
-	var x0 := 640.0
-	var t := _etiqueta("Inventario  %d / %d" % [p.inventario.size(), Progresion.INVENTARIO_MAX], 30, DORADO)
+	var x0 := 712.0
+	var t := _etiqueta("Inventario  %d / %d" % [p.inventario.size(), Progresion.INVENTARIO_MAX], 27, DORADO)
 	t.position = Vector2(x0, 0)
 	_contenido.add_child(t)
 	var capacidad := ColorRect.new()
 	capacidad.position = Vector2(x0,39)
-	capacidad.size = Vector2(310,4)
+	capacidad.size = Vector2(253,4)
 	capacidad.color = Color("334965") if TemaUI.oscuro else Color("c9a86d")
 	capacidad.mouse_filter = MOUSE_FILTER_IGNORE
 	_contenido.add_child(capacidad)
 	var uso := ColorRect.new()
-	uso.size = Vector2(310.0*p.inventario.size()/Progresion.INVENTARIO_MAX,4)
+	uso.size = Vector2(253.0*p.inventario.size()/Progresion.INVENTARIO_MAX,4)
 	uso.color = ROJO if p.inventario.size()>=Progresion.INVENTARIO_MAX else (Color("5aded1") if TemaUI.oscuro else Color("7a1418"))
 	uso.mouse_filter = MOUSE_FILTER_IGNORE
 	capacidad.add_child(uso)
-	var filtro := _boton(NOMBRE_SLOT.get(_filtro_equipo, "Todas") + "  ›", 20)
-	filtro.position = Vector2(x0 + 330, -4)
-	filtro.size = Vector2(190, 52)
+	var filtro := _boton("Ver todo" if _filtro_equipo == "" else NOMBRE_SLOT[_filtro_equipo] + "  ×", 19)
+	filtro.name = "VerTodo"
+	filtro.position = Vector2(x0 + 266, -4)
+	filtro.size = Vector2(193, 52)
+	filtro.disabled = _filtro_equipo == ""
 	filtro.pressed.connect(func():
-		var tipos := [""] + NOMBRE_SLOT.keys()
-		_filtro_equipo = tipos[(tipos.find(_filtro_equipo) + 1) % tipos.size()]
+		_filtro_equipo = ""
 		_sel_objeto.clear()
+		_ranura = -1
 		_redibujar())
 	_contenido.add_child(filtro)
 	var orden := _boton("Rareza y nivel" if _ordenar else "Orden original", 20)
-	orden.position = Vector2(x0 + 532, -4)
-	orden.size = Vector2(220, 52)
+	orden.position = Vector2(x0 + 470, -4)
+	orden.size = Vector2(212, 52)
 	orden.pressed.connect(func():
 		_ordenar = not _ordenar
 		_redibujar())
@@ -1619,8 +1710,8 @@ func _armar_equipo() -> void:
 	for i in Progresion.INVENTARIO_MAX:
 		var real := indices[i] if i < indices.size() else -1
 		var id := str(p.inventario[real]) if real >= 0 else ""
-		var b := _casilla(id, Vector2(104, 72), "", real)
-		b.position = Vector2(x0 + (i % 8) * 113, 62 + int(i / 8) * 79)
+		var b := _casilla(id, Vector2(98, 72), "", real)
+		b.position = Vector2(x0 + (i % 8) * 106, 62 + int(i / 8) * 79)
 		b.name = "Inv_%d" % i
 		if id != "":
 			var indice := real
@@ -1686,10 +1777,58 @@ func _refrescar_seleccion() -> void:
 	var de := str(_sel_objeto.get("de", ""))
 	var clave = _sel_objeto.get("slot", "") if de == "equipo" else _sel_objeto.get("indice", -1)
 	var ahora := progreso._pieza_en(de, clave)
-	if ahora == "":
+	if ahora == "" or Progresion.base_de(ahora) != Progresion.base_de(str(_sel_objeto.get("id", ""))):
 		_sel_objeto = {}
-	elif Progresion.base_de(ahora) == Progresion.base_de(str(_sel_objeto.get("id", ""))):
+	else:
 		_sel_objeto["id"] = ahora
+
+
+func _resumen_equipo(caja: Panel) -> void:
+	var titulo := _etiqueta("Bonos de equipo", 32, DORADO)
+	titulo.position = Vector2(32, 18)
+	caja.add_child(titulo)
+	var puestos := _etiqueta("%d de %d ranuras ocupadas" % [progreso.equipo.size(), Progresion.SLOTS_EQUIPO.size()], 23, GRIS)
+	puestos.position = Vector2(1070, 24)
+	puestos.size.x = 452
+	puestos.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	caja.add_child(puestos)
+	var stats := progreso.stats_equipo()
+	for i in Progresion.STATS.size():
+		var clave: String = Progresion.STATS[i]
+		var placa := Panel.new()
+		placa.add_theme_stylebox_override("panel", _estilo(0.94))
+		placa.position = Vector2(30 + i * 252, 82)
+		placa.size = Vector2(238, 128)
+		caja.add_child(placa)
+		var valor := _etiqueta("%+d" % stats[clave], 38, DORADO if stats[clave] else GRIS)
+		valor.position.y = 12
+		valor.size.x = placa.size.x
+		valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		placa.add_child(valor)
+		var nombre := _etiqueta(Progresion.NOMBRE_STAT[clave], 23, CREMA)
+		nombre.position.y = 74
+		nombre.size.x = placa.size.x
+		nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		placa.add_child(nombre)
+	var guia := "Toca una ranura para filtrar la mochila o una pieza para comparar sus bonos."
+	if _filtro_equipo != "":
+		guia = "Elige una pieza para esta ranura." if not _indices_visibles().is_empty() else "No tienes piezas compatibles en la mochila."
+	var ayuda := _etiqueta(guia, 24, CREMA)
+	ayuda.position = Vector2(34, 243)
+	caja.add_child(ayuda)
+	var detalle := _etiqueta("Arrastra al personaje para girarlo. Los anillos caben en cualquiera de las dos ranuras.", 21, GRIS)
+	detalle.position = Vector2(34, 288)
+	caja.add_child(detalle)
+	var abrir_forja := _boton("Ir a la forja", 26)
+	abrir_forja.position = Vector2(1218, 241)
+	abrir_forja.size = Vector2(310, 78)
+	abrir_forja.pressed.connect(func() -> void:
+		_tramo = 1
+		_grupo_forja = _grupo_de(_filtro_equipo)
+		_sel_forja = ""
+		_forjado = ""
+		_elegir_pestana(4))
+	caja.add_child(abrir_forja)
 
 
 func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
@@ -1703,15 +1842,14 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 	var id := str(_sel_objeto.get("id", ""))
 	var o := Progresion.objeto(id)
 	if o.is_empty():
-		var l := _etiqueta("Toca un objeto para ver sus bonos.", 26, GRIS)
-		l.position = Vector2(30, 30)
-		caja.add_child(l)
+		_resumen_equipo(caja)
 		return
+	var destino := progreso.destino_equipo(id, _filtro_equipo) if _sel_objeto.get("de") == "inventario" else str(_sel_objeto.slot)
 	var rareza := str(o.get("rareza", "normal"))
 	var n := _etiqueta(Progresion.nombre_pieza(id), 34, COLOR_RAREZA[rareza])
 	n.position = Vector2(30, 16)
 	caja.add_child(n)
-	var d := _etiqueta("%s · %s · pide nivel %d" % [NOMBRE_RAREZA[rareza], NOMBRE_SLOT.get(str(o["slot"]), ""), int(o.get("nivel", 1))], 24, GRIS)
+	var d := _etiqueta("%s · %s · pide nivel %d" % [NOMBRE_RAREZA[rareza], NOMBRE_SLOT.get(destino, ""), int(o.get("nivel", 1))], 24, GRIS)
 	d.position = Vector2(30, 62)
 	caja.add_child(d)
 	var bonos := _texto_bonos(Progresion.bonos_de(id))
@@ -1723,7 +1861,7 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 	_cartas_ficha(caja, tam, id)
 	# comparación con lo que lleva puesto en ese slot
 	if _sel_objeto.get("de") == "inventario":
-		var pieza_puesta := str(progreso.equipo.get(str(o["slot"]), ""))
+		var pieza_puesta := str(progreso.equipo.get(destino, ""))
 		var puesto := Progresion.objeto(pieza_puesta)
 		var dif := {}
 		var mio := Progresion.bonos_de(id)
@@ -1749,14 +1887,14 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 	if _sel_objeto.get("de") == "inventario":
 		var motivo := progreso.motivo_no_equipar(id)
 		if motivo == "":
-			var be := _boton("Equipar", 30)
+			var be := _boton("Equipar " + ("I" if destino == "anillo_1" else "II") if destino in Progresion.ANILLOS else "Equipar", 28)
 			be.position = Vector2(der, 20)
 			be.size = Vector2(220, 82)
 			be.name = "BotonEquipar"
-			be.add_theme_color_override("font_color", DORADO)
+			be.add_theme_color_override("font_color", TemaUI.texto_principal())
 			be.pressed.connect(func() -> void:
-				if progreso.equipar_objeto(id):
-					_sel_objeto = {"id": id, "de": "equipo", "slot": str(o["slot"])}
+				if progreso.equipar_objeto(id, destino):
+					_sel_objeto = {"id": id, "de": "equipo", "slot": destino}
 					_redibujar())
 			caja.add_child(be)
 		else:
@@ -2217,7 +2355,19 @@ func _armar_tienda(pos: Vector2, tam: Vector2, conectado: bool) -> void:
 
 # ------------------------------------------------------------------ pestaña FORJA
 
-const ORDEN_SLOTS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
+const GRUPOS_FORJA := {
+	"Equipo": ["casco", "armadura", "pantalones", "zapatos", "arma"],
+	"Viaje": ["lentes", "boca", "mochila", "capa", "guantes"],
+	"Daga y joyas": ["arma_izquierda", "talisman", "anillo_1", "anillo_2"]
+}
+var _grupo_forja := 0
+
+
+func _grupo_de(slot: String) -> int:
+	for i in GRUPOS_FORJA.size():
+		if slot in GRUPOS_FORJA.values()[i]:
+			return i
+	return 0
 const ORDEN_RAREZAS := ["normal", "superior", "epico", "legendario"]
 
 
@@ -2243,6 +2393,7 @@ func _armar_forja() -> void:
 		b.add_theme_color_override("font_color", _tinta(Color(str(tr["color"]))) if activo else GRIS)
 		b.pressed.connect(func() -> void:
 			_tramo = t
+			_grupo_forja = 0
 			_sel_forja = ""
 			_forjado = ""
 			_libro_pagina = 0
@@ -2265,25 +2416,44 @@ func _armar_forja() -> void:
 	for o in p.piezas_forjables(_tramo):
 		if str(o.get("rareza", "normal")) == "normal":
 			piezas[str(o["slot"])] = o
-	for f in ORDEN_SLOTS.size():
-		var slot: String = ORDEN_SLOTS[f]
+	var grupos := piezas.has("lentes")
+	if not grupos:
+		_grupo_forja = 0
+	else:
+		for i in GRUPOS_FORJA.size():
+			var grupo := _boton(GRUPOS_FORJA.keys()[i], 21)
+			grupo.name = "GrupoForja_%d" % i
+			grupo.position = Vector2(i * 260, 82)
+			grupo.size = Vector2(250, 56)
+			grupo.add_theme_color_override("font_color", DORADO if i == _grupo_forja else GRIS)
+			grupo.add_theme_stylebox_override("normal", _estilo(1.32 if i == _grupo_forja else 0.9))
+			grupo.pressed.connect(func() -> void:
+				_grupo_forja = i
+				_sel_forja = ""
+				_forjado = ""
+				_redibujar())
+			_contenido.add_child(grupo)
+	var slots: Array = GRUPOS_FORJA.values()[_grupo_forja]
+	var alto := 96 if grupos else 108
+	for f in slots.size():
+		var slot: String = slots[f]
 		var o: Dictionary = piezas.get(slot, {})
 		var fila := Panel.new()
 		fila.add_theme_stylebox_override("panel", _estilo(1.35 if str(o.get("id", "")) == _sel_forja and _sel_forja != "" else 1.0))
-		fila.position = Vector2(0, 92 + f * 118)
-		fila.size = Vector2(770, 108)
+		fila.position = Vector2(0, (150 if grupos else 92) + f * (alto + 10))
+		fila.size = Vector2(770, alto)
 		fila.mouse_filter = MOUSE_FILTER_IGNORE
 		_contenido.add_child(fila)
 		var ls := _etiqueta(NOMBRE_SLOT[slot], 22, GRIS)
 		ls.position = Vector2(20, 0)
-		ls.size = Vector2(150, 108)
+		ls.size = Vector2(150, alto)
 		ls.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		fila.add_child(ls)
 		if o.is_empty():
 			continue
 		var id := str(o["id"])
 		var b := _casilla(id, Vector2(120, 88))
-		b.position = Vector2(170, 102 + f * 118)
+		b.position = fila.position + Vector2(170, (alto - 88) / 2)
 		b.name = "Forja_%s" % slot
 		var se_puede := p.motivo_no_forjar(id) == ""
 		if not se_puede:
@@ -2310,7 +2480,7 @@ func _armar_forja() -> void:
 		toque.flat = true
 		toque.focus_mode = Control.FOCUS_NONE
 		toque.position = Vector2(300, 0)
-		toque.size = Vector2(470, 108)
+		toque.size = Vector2(470, alto)
 		toque.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		toque.pressed.connect(func() -> void:
 			_sel_forja = id
@@ -2381,7 +2551,7 @@ func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
 			be.position = Vector2(30, tam.y - 96)
 			be.size = Vector2(220, 76)
 			be.name = "BotonEquiparForjado"
-			be.add_theme_color_override("font_color", DORADO)
+			be.add_theme_color_override("font_color", TemaUI.texto_principal())
 			var id := _forjado
 			be.pressed.connect(func() -> void:
 				progreso.equipar_objeto(id)
@@ -2393,7 +2563,7 @@ func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
 	bf.size = Vector2(240, 82)
 	bf.name = "BotonForjar"
 	bf.disabled = motivo != ""
-	bf.add_theme_color_override("font_color", DORADO)
+	bf.add_theme_color_override("font_color", TemaUI.texto_principal())
 	bf.pressed.connect(func() -> void:
 		var id := _sel_forja
 		if progreso.forjar(id):
@@ -3026,8 +3196,11 @@ static func _texto_bonos(b: Dictionary) -> String:
 
 
 func _process(delta: float) -> void:
-	if is_instance_valid(_visor_modelo):
-		_visor_modelo.rotation.y += delta * 0.5
+	if _pestana == 2 and is_instance_valid(_visor_modelo):
+		_pausa_giro = maxf(0.0, _pausa_giro - delta)
+		if _pausa_giro == 0.0 and not _arrastrando:
+			_angulo_equipo += delta * 0.36
+		_visor_modelo.rotation.y = _angulo_equipo
 	if _pestana == 6:                         # el mercado se refresca cada 10 s (menos mientras se escribe el precio)
 		_t_mercado += delta
 		if _t_mercado >= 10.0 and not (is_instance_valid(_precio_edit) and _precio_edit.has_focus()):
@@ -3058,7 +3231,7 @@ func _boton(t: String, tam: int) -> Button:
 	var b := Button.new()
 	b.text = t
 	b.focus_mode = Control.FOCUS_NONE
-	var principal := t in PRINCIPALES or t.begins_with("Mejorar")
+	var principal := t in PRINCIPALES or t.begins_with("Mejorar") or t.begins_with("Equipar ")
 	if principal:
 		b.add_theme_stylebox_override("normal", TemaUI.caja_principal(false))
 		b.add_theme_stylebox_override("hover", TemaUI.caja_principal(true))

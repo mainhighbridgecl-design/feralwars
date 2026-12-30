@@ -4,7 +4,16 @@
   "armadura",
   "pantalones",
   "zapatos",
-  "arma"
+  "arma",
+  "lentes",
+  "boca",
+  "mochila",
+  "capa",
+  "guantes",
+  "arma_izquierda",
+  "talisman",
+  "anillo_1",
+  "anillo_2"
  ],
  "rarezas": [
   "normal",

@@ -37,6 +37,7 @@ func _ready() -> void:
 	_lejos["tronco"] = _nueva_capa(_mesh_tronco_lejos())
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://juego3d/astra/follaje.gdshader")
+	preload("res://juego3d/mundo/viento_miraluna.gd").registrar(mat)
 	mat.set_shader_parameter("junco",true)
 	_hojas.append(mat)
 	_cerca["junco"].material_override = mat

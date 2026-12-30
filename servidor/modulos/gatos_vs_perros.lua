@@ -395,6 +395,11 @@ local function partir_pieza(pieza)
 end
 
 -- Arma la pieza: "id", "id|+3", "id|+3|carta_a|carta_b" (el refinado siempre antes de las cartas).
+function P.encaja_ranura(o, slot)
+  return o and (o.slot == slot or ((o.slot == "anillo_1" or o.slot == "anillo_2")
+      and (slot == "anillo_1" or slot == "anillo_2")))
+end
+
 function P.armar_pieza(base, refino, cartas)
   local partes = { base }
   if refino and refino > 0 then table.insert(partes, "+" .. refino) end
@@ -714,7 +719,7 @@ local function validar_progreso(pr, raza, base)
   local equipo, inventario = {}, {}
   for slot, id in pairs(type(pr.equipo) == "table" and pr.equipo or {}) do
     local o = pieza_valida(id)
-    if not o or o.slot ~= slot or not o.razas[casa] or o.nivel > nivel then
+    if not P.encaja_ranura(o, slot) or not o.razas[casa] or o.nivel > nivel then
       return nil, "equipo no válido: " .. tostring(id)
     end
     equipo[slot] = id
@@ -844,7 +849,7 @@ function P.rescatar_progreso(pr, raza)
     local pieza = P.pieza_rescatada(id)
     local o = pieza and OBJETOS[(partir_pieza(pieza))]
     if pieza and pieza ~= id then table.insert(quitado, "cartas de " .. tostring(id)) end
-    if o and o.slot == slot and o.razas[casa] and o.nivel <= nivel then
+    if P.encaja_ranura(o, slot) and o.razas[casa] and o.nivel <= nivel then
       eq[slot] = pieza
     elseif o and #inv < INVENTARIO_MAX then
       table.insert(inv, pieza)
@@ -1485,7 +1490,7 @@ local function rarezas_puestas(pr)
   local r = {}                              -- vacío puede llegar como [] (el cliente lo toma como {})
   for slot, id in pairs(pr.equipo or {}) do
     local o = OBJETOS[(partir_pieza(id))]
-    if o then r[slot] = o.rareza end
+    if o then r[slot] = (slot == "anillo_1" or slot == "anillo_2") and o.slot or o.rareza end
   end
   return r
 end
@@ -2714,7 +2719,7 @@ function P.prestado(id, nivel)
   local equipo = {}
   for _, o in ipairs(FORJA.piezas or {}) do                  -- la normal más alta que puede usar en cada slot
     local x = OBJETOS[o.id]
-    if x.rareza == "normal" and x.nivel <= nivel and x.razas[casa]
+    if not o.accesorio and x.rareza == "normal" and x.nivel <= nivel and x.razas[casa]
         and x.nivel > (equipo[x.slot] and OBJETOS[equipo[x.slot]].nivel or 0) then
       equipo[x.slot] = o.id
     end
@@ -4017,7 +4022,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       local opciones={}
       for _,pieza in ipairs(FORJA.piezas) do
         local o=OBJETOS[pieza.id]
-        if pieza.tramo==tramo and o.rareza==rareza and o.razas[P.casa(j.progreso)] then
+        if not pieza.accesorio and pieza.tramo==tramo and o.rareza==rareza and o.razas[P.casa(j.progreso)] then
           opciones[#opciones+1]=pieza
         end
       end
@@ -4070,7 +4075,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       local opciones = {}
       for _, pieza in ipairs(FORJA.piezas) do
         local o = OBJETOS[pieza.id]
-        if o and pieza.tramo == p.pieza.tramo and o.rareza == p.pieza.rareza and o.razas[P.casa(j.progreso)] then
+        if o and not pieza.accesorio and pieza.tramo == p.pieza.tramo and o.rareza == p.pieza.rareza and o.razas[P.casa(j.progreso)] then
           opciones[#opciones + 1] = pieza
         end
       end

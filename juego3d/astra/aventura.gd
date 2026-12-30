@@ -346,7 +346,7 @@ func _botin(indice: int) -> void:
 	var rareza := "legendario" if randf() < 0.2 else "epico"
 	var opciones := []
 	for o in Progresion.forja().piezas:
-		if o.tramo == tramo and o.rareza == rareza and pj.casa() in o.razas:
+		if not o.get("accesorio", false) and o.tramo == tramo and o.rareza == rareza and pj.casa() in o.razas:
 			opciones.append(o)
 	if opciones.is_empty() or pj.inventario.size() >= Progresion.INVENTARIO_MAX:
 		Red.sumar_oro_local(100)

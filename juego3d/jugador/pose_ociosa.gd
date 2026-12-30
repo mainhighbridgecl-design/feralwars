@@ -106,6 +106,18 @@ func preparar(cuadro: Node3D, raza: String) -> void:
 	for pieza in piezas:
 		if not pieza is Node3D or str(pieza.name).begins_with("Cara_") or str(pieza.name) == "Arma":
 			continue
+		if pieza.name == "Accesorios":
+			# Conserva las piezas enteras. El corte del cuerpo confundiría la capa con la cola.
+			for mi in pieza.get_children():
+				var parte := "cuerpo"
+				if mi.name.begins_with("Viaje_lentes") or mi.name.begins_with("Viaje_boca"):
+					parte = "cabeza"
+				elif mi.name.begins_with("Viaje_guantes") or mi.name.begins_with("Viaje_anillo") or mi.name.begins_with("Viaje_arma_izquierda"):
+					parte = "antebrazo_d" if mi.position.x > 0 else "antebrazo_i"
+				var copia := mi.duplicate() as MeshInstance3D
+				copia.position -= _piv[parte] * V
+				_nodos[parte].add_child(copia)
+			continue
 		var ruta := str(pieza.scene_file_path)
 		if ruta.get_file().begins_with("arma_"):
 			continue                                        # el arma se esconde mientras está en cuatro patas

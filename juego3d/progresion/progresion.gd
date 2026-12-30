@@ -36,7 +36,9 @@ signal clase_cambiada               # eligió su clase, o está probando otra (o
 
 const RUTA_HABILIDADES := "res://juego/datos/habilidades.json"
 const RUTA_EQUIPO := "res://juego/datos/equipo.json"
-const SLOTS_EQUIPO := ["casco", "armadura", "pantalones", "zapatos", "arma"]
+const ANILLOS := ["anillo_1", "anillo_2"]
+const SLOTS_EQUIPO := ["casco", "armadura", "pantalones", "zapatos", "arma",
+		"lentes", "boca", "mochila", "capa", "guantes", "arma_izquierda", "talisman"] + ANILLOS
 const INVENTARIO_MAX := 40
 const NIVEL_MAX := 80
 const RUTA_FORJA := "res://juego/datos/forja.json"
@@ -829,6 +831,9 @@ static func icono(id: String) -> Texture2D:
 	if not o.is_empty() and o.has("slot"):
 		var rareza := str(o.get("rareza", "normal"))
 		var slot := str(o["slot"])
+		if o.get("accesorio", false):
+			_iconos[base] = preload("res://juego/hud/iconos_viaje.gd").crear(slot)
+			return _iconos[base]
 		if slot == "arma":
 			var tipo := base
 			var prefijo := RegEx.create_from_string("^(f|bg)\\d+_")
@@ -1134,11 +1139,29 @@ func motivo_no_equipar(id: String) -> String:
 	return ""
 
 
+static func compatible(tipo: String, slot: String) -> bool:
+	return slot in SLOTS_EQUIPO and (tipo == slot or (tipo in ANILLOS and slot in ANILLOS))
+
+
+## Los anillos comparten tipo, pero cada copia ocupa exactamente un lugar.
+func destino_equipo(id: String, preferido := "") -> String:
+	var tipo := str(objeto(id).get("slot", ""))
+	if preferido != "":
+		return preferido if compatible(tipo, preferido) else ""
+	if tipo in ANILLOS:
+		for slot in ANILLOS:
+			if not equipo.has(slot):
+				return slot
+	return tipo if tipo in SLOTS_EQUIPO else ""
+
+
 ## Se pone un objeto del inventario; lo que tenía en ese slot vuelve al inventario.
-func equipar_objeto(id: String) -> bool:
+func equipar_objeto(id: String, preferido := "") -> bool:
 	if motivo_no_equipar(id) != "" or not id in inventario:
 		return false
-	var slot := str(objeto(id)["slot"])
+	var slot := destino_equipo(id, preferido)
+	if slot == "":
+		return false
 	inventario.erase(id)
 	if equipo.has(slot):
 		inventario.append(equipo[slot])
@@ -1170,16 +1193,17 @@ func quitar_objeto(slot: String) -> bool:
 ## Botín: si el slot está vacío o el objeto es de mejor rareza y lo puede usar, se lo pone solo;
 ## si no, va al inventario (si hay espacio). Devuelve "equipado", "guardado" o "lleno".
 func recibir_objeto(id: String) -> String:
-	if objeto(id).is_empty():
+	var slot := destino_equipo(id)
+	if slot == "":
 		return "lleno"
-	var slot := str(objeto(id)["slot"])
 	var orden := ["normal", "superior", "epico", "legendario"]
 	var actual := objeto(str(equipo.get(slot, "")))
 	var mejor := actual.is_empty() or orden.find(objeto(id)["rareza"]) > orden.find(actual.get("rareza", "normal"))
 	if motivo_no_equipar(id) == "" and mejor:
 		if not actual.is_empty():
-			if inventario.size() < INVENTARIO_MAX:
-				inventario.append(equipo[slot])
+			if inventario.size() >= INVENTARIO_MAX:
+				return "lleno"
+			inventario.append(equipo[slot])
 		equipo[slot] = id
 		equipo_cambiado.emit()
 		cambio.emit()
@@ -1191,13 +1215,13 @@ func recibir_objeto(id: String) -> String:
 	return "guardado"
 
 
-## {slot: rareza} de lo que lleva puesto, para el modelo 3D.
+## {slot: rareza} para el modelo 3D. Los anillos usan su diseño, independiente de la mano.
 func rarezas_puestas() -> Dictionary:
 	var r := {}
 	for slot in equipo:
 		var o := objeto(str(equipo[slot]))
 		if not o.is_empty():
-			r[slot] = str(o["rareza"])
+			r[slot] = str(o["slot"]) if slot in ANILLOS else str(o["rareza"])
 	return r
 
 
@@ -1587,10 +1611,12 @@ func desde_diccionario(d: Dictionary) -> void:
 		reiniciar_talentos()
 	_poner_pasivas()
 	equipo = {}
-	var eq: Dictionary = d.get("equipo", {})
+	var eq = d.get("equipo", {})
+	if not eq is Dictionary:
+		eq = {}
 	for slot in eq:
 		var o := objeto(str(eq[slot]))
-		if not o.is_empty() and str(o["slot"]) == str(slot) and casa() in o.get("razas", []):
+		if not o.is_empty() and compatible(str(o["slot"]), str(slot)) and casa() in o.get("razas", []):
 			equipo[str(slot)] = _limpiar_cartas(str(eq[slot]))
 	inventario = []
 	for id in d.get("inventario", []):

@@ -2,6 +2,7 @@ extends RefCounted
 ## Razas jugables por bando. La clave es la carpeta de arte3d/personajes. Cada una puede elegir entre 3 clases (progresion/clases.gd): donde estas
 ## funciones piden `clase`, es la que eligió ("mago") y "" es la de siempre de su raza, la que está acá en DATOS.
 
+const Accesorios := preload("res://juego3d/jugador/accesorios.gd")
 const Clases := preload("res://juego3d/progresion/clases.gd")
 
 const BANDOS := {
@@ -290,6 +291,8 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	material_arma.shader = load("res://juego3d/materiales/voxel.gdshader")
 	material_arma.set_shader_parameter("brillo_extra", 0.6)
 	var eq := equipo.duplicate()          # sin nada equipado: el animal desnudo y sin arma (así parte el jugador)
+	for slot in Accesorios.RANURAS:
+		eq.erase(slot)
 	var lista: Array[Node3D] = []
 	var sin_arma := not eq.has("arma")
 	var materiales := {}
@@ -334,6 +337,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # sombra del personaje (solo si el sol tiene sombras)
 			raiz.add_child(n)
 		_poner_cara(raiz, c, cara, material, false)
+		Accesorios.vestir_cuadro(raiz, equipo, raza, oficio, tag, dos)
 		raiz.visible = cuadro == "quieto"
 		padre.add_child(raiz)
 		lista.append(raiz)

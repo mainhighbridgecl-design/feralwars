@@ -76,7 +76,7 @@ func _pantalla(tonos: Array) -> Control:
 	var capa_ := CanvasLayer.new()
 	add_child(capa_)
 	var p := Personalizar.new()
-	p.abrir(capa_, raza, "macho", {"ojos": 0, "boca": 0, "tonos": tonos})
+	p.abrir(capa_, raza, sexo, {"ojos": 0, "boca": 0, "tonos": tonos})
 	await _espera(0.3)
 	return p
 
@@ -113,11 +113,15 @@ func _armas() -> void:
 			_ok(b.distance_to(v.global_position + Vector3(0, 1.0, 0)) < 2.2, "la boca del cañón está con él (%s)" % str(b.snappedf(0.01)))
 
 
+func _ojos_de() -> Array:
+	return ["Globo", "Cachorro", "Luna", "Eclipse", "Brillo de sol", "Botón clásico"]
+
+
 ## Los seis ojos para elegir (herramientas/ojos_al_juego.py): cada uno con su malla. Parte con los Globo, los de botón grandes.
 func _ojos() -> void:
 	print("los ojos:")
-	var hay: Array = Vivo.tonos(raza).get("mirada", [])
-	_ok(hay.map(func(o: Dictionary) -> String: return o["n"]) == ["Globo", "Cachorro", "Luna", "Eclipse", "Brillo de sol", "Botón clásico"], "hay seis para elegir y siempre en el mismo orden: el servidor guarda el número")
+	var hay: Array = Vivo.tonos(raza, sexo).get("mirada", [])
+	_ok(hay.map(func(o: Dictionary) -> String: return o["n"]) == _ojos_de(), "hay seis para elegir y siempre en el mismo orden: el servidor guarda el número")
 	var donde := Node3D.new()
 	add_child(donde)
 	var bien := true
@@ -125,7 +129,7 @@ func _ojos() -> void:
 		var uno := Node3D.new()
 		donde.add_child(uno)
 		uno.position = Vector3(3.0 * k, 0, -8)
-		var v: Vivo = Vivo.de(Razas.cargar_modelos_equipo(raza, uno, {}, null, "macho", {"ojos": 0, "boca": 0, "tonos": [0, 0, 0, 0, 0, 0, 0, 0, k]}))
+		var v: Vivo = Vivo.de(Razas.cargar_modelos_equipo(raza, uno, {}, null, sexo, {"ojos": 0, "boca": 0, "tonos": [0, 0, 0, 0, 0, 0, 0, 0, k]}))
 		await _espera(0.1)
 		v.process_mode = Node.PROCESS_MODE_DISABLED
 		for nivel in 3:

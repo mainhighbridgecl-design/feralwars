@@ -213,7 +213,7 @@ func _retrato(ruta: String) -> void:
 	vp.add_child(n)
 	Razas.cargar_modelos(raza, n, sexo, {}, OS.get_environment("CLASE"))
 	n.rotation.y = marco_[3]
-	if sexo == "hembra":
+	if sexo == "hembra" and marco_[3] == 0.0:
 		n.rotation.y = -0.85                               # más de frente: el mandoble le cuelga por detrás y no cabía
 	await _espera(0.5)
 	await RenderingServer.frame_post_draw
@@ -340,7 +340,7 @@ func _cuantos() -> int:
 
 ## Una animación que solo trae otra clase del mismo personaje: la lista de las que mandan en la cara es una para todas.
 func _de_otra(c: String) -> bool:
-	var otras: Dictionary = Vivo.PROPIO.get(raza, {}).get("clases", {})
+	var otras: Dictionary = Vivo.PROPIO.get(Vivo.cual(raza, sexo), {}).get("clases", {})
 	return otras.keys().any(func(k: String) -> bool: return k != clase_ and JSON.stringify(otras[k]).contains('"%s"' % c))
 
 

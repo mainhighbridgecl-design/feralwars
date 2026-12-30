@@ -3,6 +3,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 
 // Coordenadas absolutas para que el color continúe entre trozos, cubos y losas.
 // UV2.x: 0 sólido, 1 agua, 2 lava, 3 adorno, 4 pradera, 5 tierra.
+uniform sampler2D grano : filter_linear_mipmap, repeat_enable;
 varying vec3 pos_mundo;
 varying float clase;
 
@@ -58,6 +59,20 @@ void fragment() {
 		c += tono * parches(p);
 	} else if (clase > 1.5 && clase < 2.5) {
 		EMISSION = c * 1.75;
+	}
+	// Pinceladas en coordenadas del mundo. Las paredes usan la altura
+	// real para que los estratos continúen a través de los cortes de sector.
+	if (clase < 0.5 || clase > 3.5) {
+		vec3 n = abs(mat3(INV_VIEW_MATRIX) * NORMAL);
+		vec2 cara = vec2(pos_mundo.x + pos_mundo.z, pos_mundo.y);
+		vec2 uv = mix(cara * vec2(0.072,0.346),pos_mundo.xz * 0.109,n.y);
+		float campo = texture(grano, (pos_mundo.xz+pos_mundo.y*0.24)*0.026).r-0.52;
+		float veta = texture(grano, uv+campo*0.32).r-0.52;
+		float pincel = texture(grano,uv*vec2(2.17,5.3)+0.14*veta).r-0.52;
+		float roca = 1.0-n.y;
+		float surco = smoothstep(0.12,0.3,-veta-0.31*pincel)*roca;
+		c *= 1.0+campo*0.23+veta*(0.18+roca*0.12)+pincel*0.108;
+		c *= mix(vec3(1.0),vec3(0.78,0.83,0.92),surco);
 	}
 	float distancia = min(min(bordes.x, bordes.y), min(bordes.z, bordes.w));
 	float contacto = 1.0 - smoothstep(0.0, 0.65, distancia);

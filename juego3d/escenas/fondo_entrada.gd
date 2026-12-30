@@ -78,9 +78,9 @@ func _process(delta: float) -> void:
 	_mover_camara(_reloj)
 	# los guerreros respiran y, cada tanto, uno amaga un golpe
 	if _gato:
-		_gato.position.y = _altura_en(-11, 1) + sin(_reloj * 2.2) * 0.04
+		_gato.position.y = _altura_en(-7, 3) + sin(_reloj * 2.2) * 0.04
 	if _perro:
-		_perro.position.y = _altura_en(11, 1) + sin(_reloj * 2.2 + 1.7) * 0.04
+		_perro.position.y = _altura_en(7, 3) + sin(_reloj * 2.2 + 1.7) * 0.04
 	_proximo_golpe -= delta
 	if _proximo_golpe <= 0.0:
 		_proximo_golpe = randf_range(2.8, 4.5)
@@ -94,25 +94,23 @@ func _process(delta: float) -> void:
 
 ## Vaivén lento de la cámara alrededor del campo de batalla.
 func _mover_camara(t: float) -> void:
-	var ang := sin(t * 0.07) * 0.16
-	var dist := 33.0 + sin(t * 0.11) * 1.2
-	var foco := Vector3(0, 2.0, -1.0)
-	camara.position = foco + Vector3(sin(ang) * dist, 12.0 + sin(t * 0.09) * 0.6, cos(ang) * dist)
+	# El acceso ocupa el tercio derecho. En tabletas mantenemos a ambos héroes a cuadro.
+	var vista := get_viewport().get_visible_rect().size
+	var aspecto := vista.x / maxf(1.0, vista.y)
+	var alto := 20.7 * maxf(1.0, (16.0 / 9.0) / aspecto)
+	var dist := alto / (2.0 * tan(deg_to_rad(camara.fov * 0.5)))
+	var ang := sin(t * 0.09) * 0.045
+	var foco := Vector3(0.35, 7.05, 3.5)
+	camara.h_offset = alto * aspecto * 0.18
+	camara.position = foco + Vector3(sin(ang) * dist, 4.0 + sin(t * 0.12) * 0.46, cos(ang) * dist)
 	camara.look_at(foco, Vector3.UP)
 
 
 # ------------------------------------------------------------------ cielo y luz
 
 func _armar_ambiente() -> void:
-	var cielo_mat := ProceduralSkyMaterial.new()
-	cielo_mat.sky_top_color = Color(0.16, 0.30, 0.52)
-	cielo_mat.sky_horizon_color = Color(0.98, 0.70, 0.44)
-	cielo_mat.sky_curve = 0.14
-	cielo_mat.ground_bottom_color = Color(0.20, 0.24, 0.40)
-	cielo_mat.ground_horizon_color = Color(0.95, 0.66, 0.46)
-	cielo_mat.ground_curve = 0.08
-	cielo_mat.sun_angle_max = 30.0
-	cielo_mat.sun_curve = 0.06
+	var cielo_mat := ShaderMaterial.new()
+	cielo_mat.shader = preload("res://juego3d/materiales/cielo_entrada.gdshader")
 	var cielo := Sky.new()
 	cielo.sky_material = cielo_mat
 	var amb := Environment.new()
@@ -132,7 +130,7 @@ func _armar_ambiente() -> void:
 	amb.fog_light_color = Color(0.86, 0.66, 0.56)
 	amb.fog_light_energy = 0.8
 	amb.fog_sun_scatter = 0.4
-	amb.fog_density = 0.006
+	amb.fog_density = 0.003
 	amb.fog_sky_affect = 0.0
 	amb.adjustment_enabled = true
 	amb.adjustment_contrast = 1.06
@@ -418,18 +416,18 @@ func _armar_guerreros() -> void:
 	_gato = Node3D.new()
 	_gato.name = "Gato"
 	add_child(_gato)
-	_gato.position = Vector3(-10.5, _altura_en(-11, 1), 1.5)
+	_gato.position = Vector3(-6.5, _altura_en(-7, 3), 3.5)
 	_modelos_gato = Razas.cargar_modelos(GATO, _gato)
 	_perro = Node3D.new()
 	_perro.name = "Perro"
 	add_child(_perro)
-	_perro.position = Vector3(11.5, _altura_en(11, 1), 1.5)
+	_perro.position = Vector3(7.5, _altura_en(7, 3), 3.5)
 	_modelos_perro = Razas.cargar_modelos(PERRO, _perro)
-	for g in [_gato, _perro]:
-		g.scale = Vector3.ONE * 2.2
+	_gato.scale = Vector3.ONE * 3.08
+	_perro.scale = Vector3.ONE * 3.85
 	# frente a frente, un poco girados hacia la cámara
-	_gato.look_at(Vector3(6, _gato.position.y, 12), Vector3.UP, true)
-	_perro.look_at(Vector3(-6, _perro.position.y, 12), Vector3.UP, true)
+	_gato.look_at(Vector3(5, _gato.position.y, 19), Vector3.UP, true)
+	_perro.look_at(Vector3(-5, _perro.position.y, 19), Vector3.UP, true)
 
 
 ## Muestra un cuadro de los modelos y oculta los demás.
@@ -458,7 +456,7 @@ func _amagar(modelos: Array[Node3D]) -> void:
 ## Nubes de bloques blancos que cruzan el cielo despacio.
 func _armar_nubes() -> void:
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.93, 0.88)
+	mat.albedo_color = Color(0.85, 0.46, 0.4)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var caja := BoxMesh.new()
 	caja.size = Vector3(1, 1, 1)
@@ -467,7 +465,7 @@ func _armar_nubes() -> void:
 	semilla.seed = 7
 	for i in 7:
 		var nube := Node3D.new()
-		nube.position = Vector3(semilla.randf_range(-60, 60), semilla.randf_range(14, 22), semilla.randf_range(-45, -20))
+		nube.position = Vector3(semilla.randf_range(-60, 60), semilla.randf_range(9, 13), semilla.randf_range(-45, -20))
 		nube.set_meta("vel", semilla.randf_range(0.5, 1.2))
 		add_child(nube)
 		var n := semilla.randi_range(4, 7)
@@ -476,7 +474,7 @@ func _armar_nubes() -> void:
 			b.mesh = caja
 			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var s := semilla.randf_range(2.0, 3.6)
-			b.scale = Vector3(s * 1.4, s * 0.7, s)
+			b.scale = Vector3(s * 1.4, s * 0.32, s)
 			b.position = Vector3(k * 2.2 - n * 1.1, semilla.randf_range(-0.4, 0.6), semilla.randf_range(-0.8, 0.8))
 			nube.add_child(b)
 		_nubes.append(nube)
@@ -485,12 +483,12 @@ func _armar_nubes() -> void:
 ## Chispas cálidas que suben desde la isla (brasas de la batalla y luciérnagas).
 func _armar_chispas() -> void:
 	var p := CPUParticles3D.new()
-	p.amount = 60
+	p.amount = 115
 	p.lifetime = 7.0
 	p.preprocess = 7.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = Vector3(18, 1, 10)
-	p.position = Vector3(0, 3, 0)
+	p.position = Vector3(0, 3, 2)
 	p.direction = Vector3(0, 1, 0)
 	p.spread = 25.0
 	p.gravity = Vector3(0, 0.15, 0)

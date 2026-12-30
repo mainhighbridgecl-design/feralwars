@@ -20,6 +20,13 @@ const Capital := preload("res://juego3d/mundo/capital.gd")
 ## Ciudades grandes (Miraluna y Bastión del Alba): plano en juego/datos/ciudades.json.
 const Ciudad := preload("res://juego3d/mundo/ciudad_grande.gd")
 const Praderas := preload("res://juego3d/mundo/praderas.gd")
+const Ladera:=preload("res://juego3d/mundo/ladera.gd")
+const Claro := preload("res://juego3d/mundo/claro_norte.gd")
+const Este:=preload("res://juego3d/mundo/oriente.gd")
+const Punta:=preload("res://juego3d/mundo/punta_luna.gd")
+const Costa := preload("res://juego3d/mundo/costa.gd")
+const Rapidos := preload("res://juego3d/mundo/rapidos.gd")
+const Senda := preload("res://juego3d/mundo/senda.gd")
 ## Círculo de los Elementos (santuarios): su explanada se aplana al leer las partes del mapa que toca.
 const Circulo := preload("res://juego3d/santuarios/circulo.gd")
 ## Castillos reales (El Gran Guardián de los perros y La Gran Esfinge de los gatos): su podio se escribe al leer las partes del mapa que toca y el
@@ -67,7 +74,20 @@ var _sombras: Contacto
 const Decorado = preload("res://juego3d/mundo/vegetacion_viva.gd")
 const Distribucion = preload("res://juego3d/mundo/distribucion.gd")
 var _distribucion := Distribucion.new()
+var _transicion:=preload("res://juego3d/mundo/transicion.gd").new()
 const Paisaje = preload("res://juego3d/mundo/paisaje.gd")
+const Cardon:=preload("res://juego3d/mundo/cardon.gd")
+const Secano:=preload("res://juego3d/mundo/secano.gd")
+const Glaciar:=preload("res://juego3d/mundo/glaciar.gd")
+var _nevadas:={}
+const Relieve:=preload("res://juego3d/mundo/relieve.gd")
+const Estanque:=preload("res://juego3d/mundo/estanque.gd")
+const Humedal:=preload("res://juego3d/mundo/humedal.gd")
+const Barranca:=preload("res://juego3d/mundo/barranca.gd")
+var _barrancas:={}
+var _relieve:={}
+var _mar_islas:MeshInstance3D
+var _islas_lejos:={} # Un fondo por sector, sin cuerpos físicos ni sombras.
 var _arboles := {}
 var _columnas := {}                  # Vector3i(x, z, lado) -> Array de y (orígenes de cubos)
 var _lados := {}                     # tamaños de cubo usados
@@ -93,7 +113,9 @@ func poner_calidad(n: int) -> void:
 
 func _ready() -> void:
 	_brisa.shader = Decorado.BRISA
+	preload("res://juego3d/mundo/viento_miraluna.gd").registrar(_brisa)
 	add_to_group("astra_calidad")
+	if ruta_indice=="res://juego/datos/mundo/indice.json":add_to_group("mundo_exterior")
 	_carpeta = ruta_indice.get_base_dir()
 	if ruta_indice=="res://juego/datos/mundo/indice.json":
 		_praderas = JSON.parse_string(FileAccess.get_file_as_string(Praderas.RUTA))
@@ -146,8 +168,12 @@ func _ready() -> void:
 	inicio = Vector2i(int(d["inicio"]["x"]), int(d["inicio"]["z"]))
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://juego3d/materiales/cubo_mundo.gdshader")
+	_material.set_shader_parameter("grano",preload("res://juego3d/materiales/grano_ladera.png"))
 	_material_agua = ShaderMaterial.new()
 	_material_agua.shader = load("res://juego3d/materiales/agua_pantano.gdshader")
+	preload("res://juego3d/mundo/viento_miraluna.gd").registrar(_material_agua)
+	_material_agua.set_shader_parameter("grano",preload("res://juego3d/materiales/grano_ladera.png"))
+	_material_agua.set_shader_parameter("riberas",preload("res://juego3d/materiales/riberas_miraluna.png"))
 
 
 ## Arma de inmediato los trozos alrededor de una celda (al aparecer) y deja el resto en cola.
@@ -391,7 +417,24 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 		bloqueadas[Vector2i(int(o["x"]), int(o["z"]))] = true
 		if str(o["tipo"]) == "muneco_entrenamiento":
 			muneco = Vector2i(int(o["x"]), int(o["z"]))
-	return {"arboles":arboles, "ocupado": ocupado, "columnas": columnas, "lados": lados, "cubos": cubos_t, "losa_en": losa_en,
+	var nevadas:={}
+	if str(d.id)=="c_glaciar":
+		# Usar la tapa pintada, excluyendo el agua, los senderos y las ruinas.
+		for conjunto in [cubos_t,losas_t]:
+			for lote in conjunto.values():
+				for c in lote:
+					if c[3]!=3:continue
+					var flags:=int(c[-1])
+					if (flags&3)!=0 or ((flags>>18)&255)<190 or ((flags>>2)&255)<216:continue
+					var origen:=Vector2i(int(c[0]),int(c[2]))
+					nevadas[origen]=int(c[1])+(int(c[4]) if c.size()==9 else 3)
+	var relieve:=Relieve.leer(str(d.id),cubos_t,losas_t)
+	if str(d.id) in ["pantano","p_cienaga"]:
+		relieve=Humedal.seleccionar(str(d.id),cubos_t,losas_t)
+	var prados:={}
+	if str(d.id) in ["p_prado","p_villa","p_cienaga"]:
+		prados=Barranca.prados(str(d.id),cubos_t,losas_t)
+	return {"prados":prados,"relieve":relieve,"nevadas":nevadas,"arboles":arboles, "ocupado": ocupado, "columnas": columnas, "lados": lados, "cubos": cubos_t, "losa_en": losa_en,
 		"losas": losas_t, "luces": luces_t, "bloqueadas": bloqueadas, "muneco": muneco,
 		"claves": ocupado.keys(), "celdas_losa": losa_en.keys()}
 
@@ -407,6 +450,22 @@ func _juntar_zona(z: Dictionary, tb: Dictionary) -> void:
 	var id: String = z["id"]
 	var ocupado: Dictionary = tb["ocupado"]
 	var columnas: Dictionary = tb["columnas"]
+	_nevadas.merge(tb.nevadas)
+	_relieve.merge(tb.relieve)
+	_barrancas.merge(tb.prados)
+	if id=="c_islas" and _mar_islas==null:
+		_mar_islas=Relieve.horizonte(_material_agua)
+		add_child(_mar_islas)
+		# Cargar solo en el archipiélago. Al acercarse, el detalle reemplaza
+		# a la silueta en el mismo cuadro. No ampliar el radio de simulación.
+		var escena:=load("res://juego3d/mundo/horizonte_islas.scn") as PackedScene
+		if escena!=null:
+			var fondo:=escena.instantiate()
+			for parte in fondo.get_children():
+				var sector:Vector2i=parte.get_meta("isla_lejana")
+				_islas_lejos[sector]=parte
+				parte.visible=not _trozos.has(sector)
+			_mar_islas.add_child(fondo)
 	_arboles.merge(tb.arboles)
 	_ocupado.merge(ocupado, true)
 	var antes := _columnas.size()
@@ -431,7 +490,7 @@ func _juntar_zona(z: Dictionary, tb: Dictionary) -> void:
 			if not mapa.has(t):
 				mapa[t] = {}
 			mapa[t][id] = propias[t]
-	_zonas_cargadas[id] = {"arboles":tb.arboles.keys(), "claves": tb["claves"], "rect": z["rect"], "losas": tb["celdas_losa"]}
+	_zonas_cargadas[id] = {"prados":tb.prados.keys(),"relieve":tb.relieve.keys(),"nevadas":tb.nevadas.keys(),"arboles":tb.arboles.keys(), "claves": tb["claves"], "rect": z["rect"], "losas": tb["celdas_losa"]}
 
 
 func _en(mapa: Dictionary, t: Vector2i, id) -> Array:
@@ -458,6 +517,13 @@ func _descargar_zonas_lejanas(centro: Vector2i) -> void:
 		var r: Rect2i = info["rect"]
 		if r.intersects(cerca):
 			continue
+		if id=="c_islas" and _mar_islas!=null:
+			_islas_lejos.clear()
+			_mar_islas.free()
+			_mar_islas=null
+		for hierba in info.prados:_barrancas.erase(hierba)
+		for suelo in info.relieve:_relieve.erase(suelo)
+		for helada in info.nevadas:_nevadas.erase(helada)
 		for centro_arbol in info.arboles:
 			_arboles.erase(centro_arbol)
 		for k in info["claves"]:
@@ -551,6 +617,9 @@ func _actualizar_cola(centro: Vector2i) -> void:
 		if maxi(absi(t.x - centro.x), absi(t.y - centro.y)) > RADIO_DESCARGA:
 			for celda in _trozos[t].get_meta("pisos_contacto",[]):
 				_suelo_contacto.erase(celda)
+			if _islas_lejos.has(t):
+				_trozos[t].hide()
+				_islas_lejos[t].show()
 			_trozos[t].queue_free()
 			_trozos.erase(t)
 	_descargar_zonas_lejanas(centro)
@@ -571,16 +640,51 @@ func _armar_trozo(t: Vector2i) -> void:
 	var nodo := Node3D.new()
 	nodo.name = "Trozo_%d_%d" % [t.x, t.y]
 	add_child(nodo)
+	_transicion.iniciar(self)
 	_trozos[t] = nodo
+	if _islas_lejos.has(t):_islas_lejos[t].hide()
 	var cubos := _juntar(_cubos_por_trozo,t)
 	var losas := _juntar(_losas_por_trozo,t)
 	var pisos := {}
 	var pasto := {}
 	var grupos := _distribucion.grupos(_rect_trozo(t),cubos,losas,self,pasto,pisos) if not _praderas.is_empty() else []
-	_suelo_contacto.merge(pisos,true)
-	nodo.set_meta("pisos_contacto",pisos.keys())
-	_armar_cubos(nodo,cubos,_rect_trozo(t),grupos,pasto)
-	_armar_losas(nodo,losas)
+	var claro=null
+	if Claro.alcanza(_rect_trozo(t)) and _ciudad_grande("gatos"):
+		claro=Claro.new()
+		claro.cultivar(nodo,pisos,pasto,grupos,self)
+	var loma=null
+	var originales:=pisos
+	if _rect_trozo(t).intersects(Ladera.ZONA) and _ciudad_grande("gatos"):
+		loma=Ladera.new()
+		originales=pisos.duplicate()
+		loma.montar(nodo,pisos,pasto,grupos,self)
+		for celda in originales:
+			if not pisos.has(celda):
+				var centro:=Vector2(celda*3)+Vector2(1.5,1.5)
+				originales[celda]=loma.altura(centro)
+	if _rect_trozo(t).intersects(Senda.AREA) and _ciudad_grande("gatos"):
+		Senda.new().decorar(nodo,pisos,self)
+	_suelo_contacto.merge(originales,true)
+	nodo.set_meta("pisos_contacto",originales.keys())
+	var restos:=[]
+	_armar_cubos(nodo,cubos,_rect_trozo(t),grupos,pasto,loma,claro,restos)
+	_armar_losas(nodo,losas,loma,claro)
+	if not _relieve.is_empty():
+		var rect:=_rect_trozo(t)
+		if Humedal.PULGA.intersects(rect) or Humedal.GARRAPATA.intersects(rect):
+			Humedal.new().modelar(self,nodo,rect,grupos,restos)
+		else:
+			Relieve.new().montar(self,nodo,rect,_relieve)
+	if Barranca.AREA.intersects(_rect_trozo(t)) and not _barrancas.is_empty():
+		Barranca.new().construir(self,nodo,_rect_trozo(t))
+	if not _nevadas.is_empty() and Glaciar.AREA.intersects(_rect_trozo(t)):
+		Glaciar.new().montar(self,nodo,_rect_trozo(t),_nevadas)
+	if t.x>=3 and t.x<=6 and t.y>=17 and t.y<=23 and _ciudad_grande("gatos"):
+		Costa.preparar(nodo,t,self)
+	if t.x>=4 and t.x<=9 and t.y>=15 and t.y<=24 and _ciudad_grande("gatos"):
+		Punta.montar(nodo,t)
+	if (t.y==14 or t.y>=24 and t.y<=26) and _ciudad_grande("gatos"):
+		Este.montar(nodo,t)
 	var r := _rect_trozo(t)
 	for c in _bloqueadas:
 		if r.has_point(c):
@@ -653,7 +757,7 @@ func _pasto(x: int, z: int) -> Color:
 	return Paisaje.PASTOS.get(zona.id,Paisaje.PASTOS.get(zona.bando,Paisaje.PASTOS.neutral))
 
 
-func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, pasto: Dictionary) -> void:
+func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, pasto: Dictionary, loma=null,claro=null,restos:=[]) -> void:
 	if lista.is_empty():
 		return
 	var st := SurfaceTool.new()
@@ -666,18 +770,34 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 	var muros := StaticBody3D.new()
 	muros.name = "Muros"
 	var ocultos := Paisaje.mascara(rect,_arboles)
+	var secano:=Secano.new()
+	var laguna=Estanque.new() if Barranca.POZAS.intersects(rect) or Humedal.PULGA.intersects(rect) or Humedal.GARRAPATA.intersects(rect) else null
+	if Cardon.AREA.intersects(rect) or Cardon.CANON.intersects(rect):
+		Cardon.plantar(self,padre,lista,ocultos)
+	if Relieve.ISLAS.intersects(rect):
+		preload("res://juego3d/mundo/amatista.gd").new().montar(padre,lista,ocultos)
+	# En algunas fortificaciones se superponen dos cubos de base.
+	# La física conserva ambos y se instala una sola copa por raíz.
+	var plantados:={}
 	var bosque := Decorado.new()
+	if not _praderas.is_empty():bosque.preparar_flora(self)
+	bosque.restos=restos
 	bosque._material_viento = _brisa
 	bosque.poner_calidad(_nivel_vegetacion)
 	var apoyos := []
 	for item in grupos:
 		var ancho: float = minf(2.72,item[2]*(2.6 if item[0]<6 else 2.24))
+		if Humedal.propia(self,item[1]):continue
 		apoyos.append([item[1],Vector2(ancho,ancho*0.89),0.12,0.37,item[3]])
 	Distribucion.colocar(bosque,padre,grupos)
 	bosque.sembrar(pasto,grupos,self)
 	for c in lista:
 		var cl := int(c[7]) & 3
 		var x := int(c[0]); var y := int(c[1]); var z := int(c[2]); var s := int(c[3])
+		var natural:bool=loma!=null and loma.contiene(x,z)
+		if natural and ((s==3 and cl==0) or cl==3):continue
+		var planicie:bool=claro!=null and claro.contiene(x,z)
+		if planicie and cl==3:continue
 		var reemplazo := s==1 and cl==0 and ocultos.has(Vector3i(x,y,z))
 		if s==1 and cl==0 and columna_farol(c):
 			reemplazo = true
@@ -686,16 +806,20 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 		elif reemplazo:
 			var centro := Vector2i(x,z)
 			var arbol: Dictionary = _arboles.get(centro,{})
-			if not arbol.is_empty() and arbol.y==y:
+			if not arbol.is_empty() and arbol.y==y and not plantados.has(centro):
+				plantados[centro]=true
 				var zona: Dictionary = zonas[zona_en(centro)]
-				apoyos.append([Vector3(x+0.5,y,z+0.5),Vector2.ONE*2.92,0.13,0.40,0.0])
-				bosque.plantar(Vector3(x+0.5,y,z+0.5),zona.id,zona.bando=="gatos",arbol.alto,arbol.nieve,arbol.get("especie",0))
+				var raiz:=Vector3(x+0.5,y,z+0.5)
+				if natural:raiz.y=loma.altura(Vector2(raiz.x,raiz.z))-0.1
+				elif not Humedal.propia(self,raiz):apoyos.append([raiz,Vector2.ONE*2.92,0.13,0.40,0.0])
+				bosque.plantar_local(raiz,zona.id,zona.bando=="gatos",arbol.alto,arbol.nieve,arbol.get("especie",0),self)
 		var pos := Vector3(x, y, z)
 		var lado := float(s)
 		if cl == 3:
 			pos = Vector3(float(c[0]), float(c[1]), float(c[2]))
 			lado = float(c[3])
 		var col := Color8(int(c[4]), int(c[5]), int(c[6]))
+		if cl==3 and secano.detalle(pos,lado,col,self):continue
 		if cl==3 and bosque.detalle(pos,lado,col):
 			continue
 		var arriba := int(c[7]) >> 2          # color propio de la cara de arriba (pasto sobre tierra), 0 = el mismo
@@ -705,6 +829,8 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 			col_arriba = _pasto(x,z)
 		var tapa := _tapa(cl,s,pradera,col_arriba)
 		var destino: SurfaceTool = st_agua if cl == 1 else st
+		var tallado:=s==3 and cl==0 and (_relieve.has(Vector2i(x,z)) or _barrancas.has(Vector2i(x,z)))
+		var hielo:=s==3 and cl==0 and y<int(_nevadas.get(Vector2i(x,z),0))
 		for d in _DIRS:
 			if d.y == -1 and y == 0:
 				continue
@@ -718,20 +844,34 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 			if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
 				q = [q[0], q[3], q[2], q[1]]
 				uv = [uv[0], uv[3], uv[2], uv[1]]
-			if reemplazo:
+			if reemplazo or hielo or tallado:
 				choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
 				continue
-			var contacto := _contacto(x, z, y, s, s, cl) if d.y == 1 else 0
-			for i in [0, 1, 2, 0, 2, 3]:
-				destino.set_normal(n)
-				destino.set_color(col_arriba if d.y == 1 else col)
-				destino.set_uv(uv[i])
-				destino.set_uv2(Vector2(tapa if d.y==1 else cl, contacto))
-				destino.add_vertex(q[i])
-			if cl == 1:
-				hay_agua = true
-			else:
-				hay_solido = true
+			# La malla de la caída sustituye solo el dibujo de las celdas elevadas.
+			if not (planicie and cl==0 and s==3) and not (cl<=1 and s==3 and y+s>3 and (Costa.CAUCE.has_point(Vector2i(x,z)) or (cl==1 and (Punta.NACIMIENTO.has_point(Vector2i(x,z)) or Este.FOSO.has_point(Vector2i(x,z))))) and _ciudad_grande("gatos")):
+				var contacto := _contacto(x, z, y, s, s, cl) if d.y == 1 else 0
+				# Sólo el agua natural a cota 3 recibe el nuevo tratamiento.
+				# Las caras, sus barreras originales y las zonas contiguas se conservan.
+				if cl==1 and d.y==1 and s==3 and y==0 and laguna!=null:
+					var origen:=Vector2i(x,z)
+					if Humedal.PULGA.has_point(origen) or Humedal.GARRAPATA.has_point(origen):
+						tapa=15
+						var pesos:Array=laguna.orilla(self,origen,q)
+						for j in 4:uv[j]+=pesos[j]
+					elif Barranca.POZAS.has_point(origen):
+						# Los cuatro pesos se obtienen igual a ambos lados de X 2142.
+						tapa=16
+						for j in 4:uv[j]+=laguna.bajio(self,Vector2i(q[j].x,q[j].z))
+				for i in [0, 1, 2, 0, 2, 3]:
+					destino.set_normal(n)
+					destino.set_color(_transicion.color_en(Vector2i(roundi(q[i].x),roundi(q[i].z))) if pradera and d.y==1 and not _praderas.is_empty() else (col_arriba if d.y == 1 else col))
+					destino.set_uv(uv[i])
+					destino.set_uv2(Vector2(tapa if d.y==1 else cl, contacto))
+					destino.add_vertex(q[i])
+				if cl == 1:
+					hay_agua = true
+				else:
+					hay_solido = true
 			if cl != 3:                     # clase 3 = decoración (flores, piedritas, frutos): sin colisión
 				choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
 			if d.y == 1 and (cl == 1 or cl == 2):
@@ -742,8 +882,10 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 				cs.shape = b
 				cs.position = Vector3(x + s * 0.5, y + s + ALTO_MURO * 0.5, z + s * 0.5)
 				muros.add_child(cs)
+	if laguna!=null:laguna.montar(padre)
 	if not apoyos.is_empty():
 		Contacto.new().fijas(padre,apoyos)
+	secano.terminar(padre)
 	bosque.terminar(padre)
 	if hay_solido:
 		_agregar_malla(padre, st, _material, "Cubos")
@@ -753,6 +895,10 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 	cuerpo.name = "Colision"
 	var forma := ConcavePolygonShape3D.new()
 	forma.backface_collision = true
+	if choque.is_empty():
+		cuerpo.free()
+		padre.add_child(muros)
+		return
 	forma.set_faces(choque)
 	var cs2 := CollisionShape3D.new()
 	cs2.shape = forma
@@ -762,13 +908,15 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 
 
 ## Losas (topes de 1 o 2 bloques de las columnas): caja ancho x alto x ancho, mismo material y colisión que los cubos.
-func _armar_losas(padre: Node3D, lista: Array) -> void:
+func _armar_losas(padre: Node3D, lista: Array,loma=null,claro=null) -> void:
 	if lista.is_empty():
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var st_agua := SurfaceTool.new()            # el agua va en su propia malla, con su shader animado
 	st_agua.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rapidos = null
+	var pasarela=null
 	var hay_solido := false
 	var hay_agua := false
 	var choque := PackedVector3Array()
@@ -776,6 +924,7 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 	for c in lista:
 		var x := int(c[0]); var y := int(c[1]); var z := int(c[2]); var a := int(c[3]); var h := int(c[4])
 		var cl := int(c[8]) & 3
+		if loma!=null and a==3 and cl==0 and loma.contiene(x,z):continue
 		var col := Color8(int(c[5]), int(c[6]), int(c[7]))
 		var arriba := int(c[8]) >> 2
 		var col_arriba := col if arriba == 0 else Color8((arriba >> 16) & 255, (arriba >> 8) & 255, arriba & 255)
@@ -784,6 +933,10 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 			col_arriba = _pasto(x,z)
 		var tapa := _tapa(cl,a,pradera,col_arriba)
 		var destino: SurfaceTool = st_agua if cl == 1 else st
+		var madera:=a==3 and h==1 and int(c[8])==0 and col==Color8(176,124,72) and Relieve.ISLAS.has_point(Vector2i(x,z))
+		if madera:
+			if pasarela==null:pasarela=preload("res://juego3d/mundo/pasarelas.gd").new()
+			pasarela.segmento(self,Vector2i(x,z),y)
 		var x0 := float(x); var x1 := float(x + a); var y0 := float(y); var y1 := float(y + h); var z0 := float(z); var z1 := float(z + a)
 		for d in _DIRS:
 			if d.y == -1:
@@ -818,15 +971,28 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 				q = [q[0], q[3], q[2], q[1]]
 				uv = [uv[0], uv[3], uv[2], uv[1]]
 			var contacto := _contacto(x, z, y, a, h, cl) if d.y == 1 else 0
-			for i in [0, 1, 2, 0, 2, 3]:
-				destino.set_normal(n)
-				destino.set_color(col_arriba if d.y == 1 else col)
-				destino.set_uv(uv[i])
-				destino.set_uv2(Vector2(tapa if d.y==1 else cl, contacto))
-				destino.add_vertex(q[i])
+			# Solo sustituir la superficie visible. Conservar q, choque y muros.
+			var dibujar:bool=not madera and not (a==3 and cl==0 and ((claro!=null and claro.contiene(x,z)) or y<int(_nevadas.get(Vector2i(x,z),0)) or _relieve.has(Vector2i(x,z)) or _barrancas.has(Vector2i(x,z))))
+			if cl==1 and a==3 and y+h>3 and (Costa.CAUCE.has_point(Vector2i(x,z)) or Costa.CANAL.has_point(Vector2i(x,z)) or (Punta.NACIMIENTO.has_point(Vector2i(x,z)) or Este.FOSO.has_point(Vector2i(x,z)))) and _ciudad_grande("gatos"):
+				dibujar=false
+			if cl == 1 and a == 3 and loma!=null and Rapidos.ZONA.has_point(Vector2i(x,z)) and _ciudad_grande("gatos"):
+				if rapidos == null:rapidos = Rapidos.new(self,loma)
+				if rapidos.activo:
+					if d.y == 1:
+						rapidos.tapa(st_agua,x,z,col_arriba)
+						dibujar = false
+					elif Rapidos.ZONA.has_point(Vector2i(x+d.x*a,z+d.z*a)):
+						dibujar = false
+			if dibujar:
+				for i in [0, 1, 2, 0, 2, 3]:
+					destino.set_normal(n)
+					destino.set_color(_transicion.color_en(Vector2i(roundi(q[i].x),roundi(q[i].z))) if pradera and d.y==1 and not _praderas.is_empty() else (col_arriba if d.y == 1 else col))
+					destino.set_uv(uv[i])
+					destino.set_uv2(Vector2(tapa if d.y==1 else cl, contacto))
+					destino.add_vertex(q[i])
 			if cl == 1:
-				hay_agua = true
-			else:
+				hay_agua = hay_agua or dibujar or (rapidos!=null and rapidos.activo)
+			elif dibujar:
 				hay_solido = true
 			choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
 			if d.y == 1 and (cl == 1 or cl == 2):
@@ -836,13 +1002,19 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 				cs.shape = b
 				cs.position = Vector3(x + a * 0.5, y + h + ALTO_MURO * 0.5, z + a * 0.5)
 				muros.add_child(cs)
+	if pasarela!=null:pasarela.terminar(padre)
 	if hay_solido:
 		_agregar_malla(padre, st, _material, "Losas")
 	if hay_agua:
+		if rapidos != null and rapidos.activo:st_agua.index()
 		_agregar_malla(padre, st_agua, _material_agua, "LosasAgua")
 	var cuerpo := StaticBody3D.new()
 	var forma := ConcavePolygonShape3D.new()
 	forma.backface_collision = true
+	if choque.is_empty():
+		cuerpo.free()
+		padre.add_child(muros)
+		return
 	forma.set_faces(choque)
 	var cs2 := CollisionShape3D.new()
 	cs2.shape = forma
