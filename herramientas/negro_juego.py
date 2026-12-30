@@ -135,7 +135,7 @@ class Glb:
         with open(ruta, 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(s.buf)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(s.buf), 0x004E4942) + s.buf)
         return (28 + len(js) + len(s.buf))/1048576
 
-def a_la_vista(q, z, ropas):
+def a_la_vista(q, z, ropas, cambia={}):
     """Qué caras se ven alguna vez: se dobla la malla en varias poses y se la mira desde 26 lados, con cada ropa."""
     sys.path[:0] = [AQUI + '/negro_pelicula']; import estudio as CI, ctypes, tempfile, subprocess, hashlib
     src = r'''#include <math.h>
@@ -145,7 +145,7 @@ def a_la_vista(q, z, ropas):
     if not os.path.exists(f + '.so'): open(f + '.c', 'w').write(src); subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', '-o', f + '.so', f + '.c', '-lm'], check=True)
     L = ctypes.CDLL(f + '.so'); a = CI.Actor(q, esc=1.0); ve = np.zeros(len(a.T), bool); S_ = 900; D = []; g = math.pi*(3 - math.sqrt(5))
     for i in range(26): y = 1 - 2*(i + .5)/26; r = math.sqrt(1 - y*y); D.append(np.array([r*math.cos(g*i), max(-.55, y), r*math.sin(g*i)]))
-    poses = [('Idle', 1.0), ('Correr', .1), ('Risa', .5), ('Sorpresa', .5), ('Abanico_de_dagas', .3), ('Enojo', 1.4), ('Se_estira', 1.4), ('Dormido', 1.0), ('Corte_bajo', .3), ('Ataque1', .3), ('Saludo', .8), ('Cae', .6), ('Tristeza', 1.8)]
+    poses = [('Idle', 1.0), ('Correr', .1), ('Risa', .5), ('Sorpresa', .5), ('Abanico_de_dagas', .3), ('Enojo', 1.4), ('Se_estira', 1.4), ('Dormido', 1.0), ('Corte_bajo', .3), ('Ataque1', .3), ('Saludo', .8), ('Cae', .6), ('Tristeza', 1.8)]; poses = [cambia.get(c, (c, t)) for c, t in poses]          # el monje, que no tiene todos esos gestos, dice cuáles van en su lugar
     for ropa, sin in [(r, 'var_mordida') for r in ropas] + [(ropas[0], 'var_entera')]:                    # la oreja entera y la mordida van de a una: juntas se tapan entre ellas
         a.formas = {'var_entera', 'var_mordida', 'var_cicatriz', 'var_jopo', 'var_patillas'} - {sin}
         for c, t in poses:

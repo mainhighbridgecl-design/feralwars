@@ -1,6 +1,6 @@
 # Gato negro (ladrón con dagas), él y ella: cómo se hizo
 
-El primero que pelea con dos armas, una en cada mano. Estado al 29-dic-2026: modelo, 61 animaciones, 15 habilidades, 36 sonidos cada uno, retratos y colores para elegir. En `main` y prendidos desde el 29-dic-2026, con el sí de Rober. Solo de Ladrón; de Mago y de Monje sigue de vóxeles.
+El primero que pelea con dos armas, una en cada mano. Estado al 29-dic-2026: modelo, 61 animaciones, 15 habilidades, 36 sonidos cada uno, retratos y colores para elegir. En `main` y prendidos desde el 29-dic-2026, con el sí de Rober. De Monje, desde el 30-dic-2026 (ver «De Monje»). De Mago sigue de vóxeles.
 
 ## Qué es
 
@@ -67,8 +67,22 @@ Van encima de los `mau_*.py` y los `esfinge*.py`: hacen falta en la misma carpet
 - **Humo:** con la luz del juego las bolas volvieron a parecer piedras. `humo_suave.gdshader` les da a todas casi la misma luz. Aclararles el borde las convertía en burbujas de jabón.
 - Las sombras de Mil sombras las mueve `Lanzador._invocar`, que las junta: el dibujo las abre medio bloque alrededor del otro.
 - Prueba: `pruebas/gato_negro.tscn` y `gato_negro_hembra.tscn`. `DISPAROS=/carpeta CUALES="invisible"` saca fotos. El juego cuenta las mejoras con el reloj de verdad y las pruebas corren más rápido: hay que apagar la invisibilidad a mano.
+- **Dientes:** Rober los vio fuera de la boca. Los del Esfinge, en este hocico, quedaban delante del labio. `negro_dientes.py` los pone detrás, y los colmillos salen solo cuando abre la boca o gruñe, no más largos que lo que se abre. Vale para cualquier clase nueva: el cuerpo ya los trae, y a los gestos ya escritos (`monje.glb`) se les pasa esa herramienta. Mirar siempre la boca cerrada de cerca, de frente y de lado. La boca «Colmillos» del creador los sigue mostrando, porque es a elección.
+
+## De Monje
+
+La segunda clase del mismo cuerpo, con ropa, golpes y sonidos propios. En `main` desde el 30-dic-2026, con el sí de Rober.
+
+- **Él:** túnica naranja, manto granate con las fases de la luna, collar de cuentas y guanteletes con cara de gato. **Ella:** túnica rosada y jade, hombros de pétalos, dos moños de seda y una medialuna en cada puño. Con equipo legendario llevan un aro de luz en la espalda. Sin equipo, nada.
+- **Archivos del juego:** `monje.glb` (ropa y animaciones `_m`, con los mismos huesos y en el mismo orden que `modelo.glb`), `monje.json` (se suma sobre `datos.json`) y `efectos_monje.glb`, que comparten los dos. El cuerpo y la cabeza salen de `modelo.glb`.
+- **Herramientas:** `monje_ropa.py`, `monje_vivo.py`, `monje_clips.py`, `monje_trucos.py`, `monje_sonidos.py`, `monje_juego.py` (escribe los archivos del juego), `monje_choques.py` y `monje_pelicula/`.
+- **En el juego:** `NEGRO_MONJE` en `personaje_vivo.gd`, dentro de `clases`, y las habilidades en `recetas_negro_monje.gd`. `punos` dice que pelea con las manos: cuenta como armado y el golpe sale de la palma. `siempre` hace que use sus gestos aunque no tenga arma.
+- **Tiempos:** las habilidades de golpe esperan 0,2 s antes del daño. La Explosión de chi revienta a los 0,60 s y la Patada voladora la levanta el juego 1,6 bloques: el gesto no tiene que subir también.
+- **Colores de los efectos:** lo que es de bulto (dragón, puños, zarpas) va en `DE_BULTO`. Si no, con la luz del juego se ve de un color plano y oscuro.
+- **Prueba:** `CLASE=monje` con `pruebas/gato_negro.tscn` y `gato_negro_hembra.tscn`.
+- `arte3d/clases/indice.json` conserva su entrada de vóxeles, como el Golden Retriever: `Razas.es_vivo` mira primero si la raza trae esa clase.
 
 ## Falta
 
 - Verlo en un celular y con el servidor de verdad. Los sonidos se midieron, pero nadie los escuchó.
-- Mago y Monje: cada una necesita su ropa, su arma, sus golpes y sus 15 habilidades sobre este mismo cuerpo. Mientras tanto, de esas clases sale de vóxeles.
+- Mago: necesita su ropa, su arma, sus golpes y sus 15 habilidades sobre este mismo cuerpo. Mientras tanto, de esa clase sale de vóxeles.
