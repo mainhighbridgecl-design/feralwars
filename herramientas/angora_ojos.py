@@ -5,7 +5,7 @@ Rober los devolvió tres veces por lo mismo, «parecen de sapo» (28 y 29-dic-20
   globo y párpado que hacen bulto en la frente  ->  el globo va hundido, a ras de la cara; del párpado apenas se ve una orilla y encima viene el pelo
   párpado con pliegues  ->  liso, del pelo de la cara, con una sola línea oscura
   separados, hacia los lados                    ->  juntos y de frente: entre uno y otro cabe otro ojo
-Cada forma es un renglón de FORMAS; ESTILO dice cuál se usa. Las medidas van en grados sobre el globo.
+Cada forma es un renglón de FORMAS; ESTILO dice cuál se usa. Rober eligió la de «leon», como los del Maine Coon (30-dic-2026). Las medidas van en grados sobre el globo.
 """
 import math, random
 import numpy as np
@@ -25,8 +25,8 @@ FORMAS = {
     'leon':     dict(az=26.5, el=4.5, R=.112, asoma=.015, A=37, U=26, D=24, q=.42, incl=.22, pup=(13.5, 23.0, .50), linea=(5.6, 4.0, 1.5), ceja='gruesa'),
     'dulce':    dict(az=26.0, el=3.0, R=.108, asoma=.013, A=37, U=29, D=26, q=.50, incl=.12, pup=(20.0, 24.0, .08), linea=(5.2, 2.6, 3.0), ceja='alta'),
     'rasgado':  dict(az=27.0, el=4.0, R=.118, asoma=.012, A=41, U=17, D=14.5, q=.95, incl=.32, pup=(11.0, 15.5, .35), linea=(5.6, 2.8, 8.5), ceja='filosa')}
-ESTILO = 'almendra'; K_ = .60                                    # K_: los relieves se midieron en el globo de antes, más grande
-AIRE = .0245*K_                                                 # a qué altura del globo va el párpado: debajo caben la pupila grande y los brillos
+ESTILO = 'leon'; K_ = .60                                    # K_: los relieves se midieron en el globo de antes, más grande
+AIRE = .0275*K_                                                 # a qué altura del globo va el párpado: debajo caben la pupila grande y los brillos
 NOMBRES = [f'Ambar{k}' for k in range(7)] + [f'Hielo{k}' for k in range(7)]                          # materiales con luz propia
 
 def materiales(m):
@@ -79,6 +79,7 @@ def reborde(g, C, cen):
     aro = lambda k, r: np.array([g.q(*(p + d*w*k), r) for p, d, w in zip(C, u, W)]); g.m.loft([aro(1.35, -.030), aro(.95, .0020), aro(.38, .0140), aro(0, .0125), aro(-.24, .0070)], lambda uu, k, c, no: mz(U1, U0, .20 + .5*max(0, no[1])) if uu < .5 else U2, 'Pelo', (False, False), .05, 0.0)
 
 def pelo(n, k=0.0): return mz(W0, W3, min(1, max(0, .34 - .62*n[1] - .10*n[2] + k)))
+def tapa_(n): return mz(W3, W4, min(1, max(0, .30 + .62*n[1])))                                       # el pelo del párpado, en la sombra de la ceja: si va blanco, parece un huevo
 def visera(g, filas, col, grueso=.006, gap=0.0):
     """Un párpado: filas = [(grados de alto, cuánto del radio, curva, inclinación)] desde el filo hacia atrás."""
     k2 = lambda x: float(np.interp(abs(x), (0, 40, 50, 60), (1, 1, .955, .80))); xs = np.linspace(-60, 60, 19); tela(g.m, [[(lambda d: (g.c + d*(g.R + AIRE + gap)*k*k2(x), d))(g.dp(x, e - cu*x*x + x*inc)) for x in xs] for e, k, cu, inc in filas], grueso, col, 'Pelo', jit=.035)
@@ -90,23 +91,30 @@ def ojo_vivo(m, sg):
     y0 = (U - D_)*.42; m.pieza('Pupila' + l, g.c, 'Cabeza'); cuenta(g, -1.5, y0, a, b, 0, 14, pu)
     m.pieza('PupilaG' + l, g.q(-1.5, y0, .0165), 'Pupila' + l, .002); cuenta(g, -1.5, y0, min(24, a*1.7), min(b*1.08, (U + D_)*.5), .0012, 14, .06)
     # el de arriba: una orilla lisa del pelo de la cara con su línea oscura; lo demás queda debajo de la frente
-    cu = lambda e: (U*.92)/(F['A']**2)*(1.0 if e < 12 else .72 if e < 25 else .4); m.pieza('Parpado' + l, g.c, 'Cabeza'); visera(g, [(U + e, k, cu(e), inc*(1 - min(1, e/70))) for e, k in ((1.5, 1.006), (4.5, 1.018), (9.0, 1.016), (16.0, 1.006), (26.0, .985), (38.0, .950), (52.0, .900), (68.0, .83), (84.0, .74))], lambda uu, v, cc, no: mz(U1, U0, .15*max(0, no[1])) if uu < .15 else pelo(no, .02))
-    m.pieza('ParpadoB' + l, g.c, 'Cabeza'); visera(g, [(-D_ - e, k, -(D_*.90)/(F['A']**2), inc) for e, k in ((4.0, .950), (7.0, .960), (12.0, .955), (22.0, .935), (36.0, .895), (52.0, .83), (66.0, .75))], lambda uu, v, cc, no: U1 if uu < .15 else pelo(no, .05), .005)
+    cu = lambda e: (U*.92)/(F['A']**2)*(1.0 if e < 12 else .72 if e < 25 else .4); m.pieza('Parpado' + l, g.c, 'Cabeza'); visera(g, [(U + e, k, cu(e), inc*(1 - min(1, e/70))) for e, k in ((1.5, 1.000), (4.5, 1.012), (9.0, 1.010), (16.0, 1.004), (26.0, 1.0), (38.0, 1.0), (50.0, .995), (60.0, .975), (70.0, .92), (82.0, .83))], lambda uu, v, cc, no: mz(U1, U0, .15*max(0, no[1])) if uu < .15 else tapa_(no))
+    m.pieza('ParpadoB' + l, g.c, 'Cabeza'); visera(g, [(-D_ - e, k, -(D_*.90)/(F['A']**2), inc) for e, k in ((4.0, 1.000), (7.0, 1.008), (12.0, 1.002), (22.0, .982), (36.0, .94), (52.0, .87), (66.0, .78))], lambda uu, v, cc, no: U1 if uu < .15 else mz(W2, W3, .7), .005)
     for nom, s in (('Feliz', 1), ('Sereno', -1)):                                                                                    # cerrados: de contento (^ ^) y serenos, como quien reza
         L = [(x*F['A']/37, y*.80) for x, y in (((-37, -13), (-27, -2), (-14, 7), (0, 10.5), (14, 8), (27, 0), (38, -11)) if s > 0 else ((-37, 6), (-27, -4), (-14, -11), (0, -13.5), (14, -12), (27, -6), (39, 4)))]
-        m.pieza(nom + l, g.c, 'Cabeza', .002); R2 = g.R + AIRE + .004; tela(m, [[(g.c + g.dp(x, y)*R2*(1 - .06*(abs(x)/47)**4), g.dp(x, y)) for x in np.linspace(-50, 50, 15)] for y in np.linspace(46, -40, 10)], .004, lambda uu, v, cc, no: pelo(no, .06), jit=.035); q = [g.c + g.dp(x, y + x*inc*.7)*(R2 + .006) for x, y in linea(L, n=3)]; K = len(q); m.tubo(q, [.005 + .0085*math.sin(math.pi*(i + .6)/K) for i in range(K)], U2, 'Pelo', n=6, jit=0)
+        m.pieza(nom + l, g.c, 'Cabeza', .002); K2 = contorno(F, 22); A_ = [np.array([g.q(*(q*f), r) for q in K2]) for f, r in ((1.34, -.012), (1.10, .0065), (.78, .0095), (.42, .0110), (.12, .0112))]          # un parche de pelo a ras de la cara: sin globo ni párpado debajo, no hace bulto
+        m.loft(A_, lambda uu, k, ce, no: tapa_(no), 'Pelo', (False, True), .03, 0.0); q = [g.c + g.dp(x, y + x*inc*.7)*(g.R + .0112*K_ + .0055) for x, y in linea(L, n=3)]; K = len(q); m.tubo(q, [.0050 + .0085*math.sin(math.pi*(i + .6)/K) for i in range(K)], U2, 'Pelo', n=6, jit=0)
     return g
 
 def linea(L, n=5):
     from placas import linea as f
     return f(L, n=n)
 def cierra(): F = FORMAS[ESTILO]; return F['U'] + F['D'] + 4                                      # cuántos grados baja el párpado para cerrar
-def saca_parpado(pa):
-    """Cuánto sale el párpado de debajo de la frente, según lo cerrado que está: abierto del todo no se ve, y por eso no hace bulto."""
-    k = min(1.0, max(0.0, (pa - .085)/.12)); return 1 - .30*(1 - k*k*(3 - 2*k))
-def saca_abajo(b):
+def suave_(x): x = min(1.0, max(0.0, x)); return x*x*(3 - 2*x)
+def saca_parpado(pa, tapado=0.0):
+    """Cuánto sale el párpado de debajo de la frente, según lo cerrado que está: abierto del todo no se ve, y por eso no hace bulto; cerrado del todo se aplana. tapado: el ojo cerrado de contento o de rezo, que va sin párpado."""
+    return (1 - .30*(1 - suave_((pa - .085)/.12)) - .075*suave_((pa - .45)/.45))*(1 - .34*tapado)
+def hunde_ojo(pa, tapado=0.0):
+    """El ojo se mete un poco para adentro cuando lo tapan: así el párpado cerrado queda a ras."""
+    return (1 - .115*suave_((pa - .40)/.45))*(1 - .30*tapado)
+def saca_abajo(b, tapado=0.0):
     """Lo mismo para el de abajo: si no, en reposo se veía una segunda línea debajo del ojo."""
-    k = min(1.0, max(0.0, b/.18)); return 1 - .30*(1 - k*k*(3 - 2*k))
+    return (1 - .30*(1 - suave_(b/.18)))*(1 - .30*tapado)
+SIN_SOMBRA = tuple(n + l for n in ('Parpado', 'ParpadoB', 'Feliz', 'Sereno') for l in 'DI')                    # la sombra se calcula en reposo, cuando están guardados: saldrían grises al bajar
+SUBE_ABAJO = 15                                                 # grados que sube el párpado de abajo cuando sonríe
 # las cejas, pegadas a la frente: (az, el) de dónde nace cada guedeja, largo, ancho, y cuánto apunta hacia arriba (1) o hacia la sien (0)
 CEJAS = {
     'suave':  ((12, 19, .175, .040, .40), (22, 26, .150, .034, .10), (13, 26, .100, .028, .78)),

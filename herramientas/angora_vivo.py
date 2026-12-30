@@ -467,7 +467,7 @@ def luz(m, dirs=60, dist=.75, minimo=.44, gama=.85, tinte=(.90, .92, 1.0)):
     for tapan, reciben, mi in P_:
         T_, F = [], []
         for n in m.orden:
-            if n in fx or not siempre(n) and not n.startswith('ColaE'): continue
+            if n in fx or n in angora_ojos.SIN_SOMBRA or not siempre(n) and not n.startswith('ColaE'): continue
             for f in m.piezas[n]['caras']:
                 r = ranura_de(f[3])
                 if f[3] in LU: continue
