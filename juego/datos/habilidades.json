@@ -150,7 +150,7 @@
      "danio": 12,
      "recibe": -8
     },
-    "Ladrón": {
+    "Asesino": {
      "danio": 21,
      "recibe": -13
     },
@@ -2281,7 +2281,7 @@
    "bando": "gatos",
    "id": "gato_negro",
    "nombre": "Bombay",
-   "clase": "Ladrón",
+   "clase": "Asesino",
    "stats": {
     "agilidad": 3,
     "vitalidad": -6,

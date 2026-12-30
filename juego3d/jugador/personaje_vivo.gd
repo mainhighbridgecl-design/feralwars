@@ -141,7 +141,7 @@ const NEGRO_CLAVADO := ["Cae", "Caido", "Levanta", "Victoria", "Carino", "Baile"
 const NEGRO_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Moneda", "Se_estira", "Dormido", "Se_duerme",
 	"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Invisible", "Dagas_envenenadas", "Saco_de_pimienta", "Cascabel_trampa", "Golpe_de_suerte", "Herido"]
 
-## El gato negro de Monje (herramientas/monje_juego.py). Su ropa, sus puños y sus animaciones vienen en monje.glb, y en monje.json lo que en el Ladrón está en datos.json: colores de cada
+## El gato negro de Monje (herramientas/monje_juego.py). Su ropa, sus puños y sus animaciones vienen en monje.glb, y en monje.json lo que en el Asesino está en datos.json: colores de cada
 ## rareza, sonidos, qué gestos llevan piezas sueltas y cuáles de los de siempre hace a su manera («otras»). Sus efectos están en juego3d/habilidades/recetas_negro_monje.gd.
 ## punos: su arma son las manos, no hay hoja ni punta · siempre: los gestos de siempre los hace a su manera también sin los puños puestos.
 const NEGRO_MONJE := {

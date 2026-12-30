@@ -128,7 +128,7 @@ EXTRAS = {
                   {"forma": "area", "alcance": 7, "radio": 2, "pct": 260, "retraso": 0.8},
                   "Una estrella dorada cruza el cielo y estalla en el suelo.", "luz")),
     ],
-    # ------------------------------------------------------------------ Gato negro (Ladrón)
+    # ------------------------------------------------------------------ Gato negro (Asesino)
     "gato_negro": [
         dict(m1=dano("Doble puñalada", "garras", "Filos gemelos"),
              n1=N("Corte bajo", "garras", 9, 6, "Tajo a las patas del enemigo (130%) que lo frena 40% por 2 s.",

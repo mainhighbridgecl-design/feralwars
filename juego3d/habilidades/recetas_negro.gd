@@ -1,5 +1,5 @@
 extends RefCounted
-## El gato negro cuando lleva su modelo con esqueleto (juego3d/jugador/personaje_vivo.gd), él y ella: los dos tajos de siempre y sus quince habilidades de Ladrón.
+## El gato negro cuando lleva su modelo con esqueleto (juego3d/jugador/personaje_vivo.gd), él y ella: los dos tajos de siempre y sus quince habilidades de Asesino.
 ## Las llaman Recetas.dibujar y personaje_vivo.gd (_pegar), en la pantalla de cada uno. Los alcances, las áreas y el daño son los de habilidades.json.
 ##
 ## Es la misma cuenta que filmó su película (herramientas/negro_trucos.py): cada habilidad es una función que, dado el segundo, pone cada pieza en su lugar. Las piezas

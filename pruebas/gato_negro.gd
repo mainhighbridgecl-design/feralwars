@@ -1,5 +1,5 @@
 extends "res://pruebas/maine_coon.gd"
-## El gato negro con esqueleto, el ladrón: la misma prueba que el Maine Coon (teclas, PRUEBA=1, FOTOS, POSES y RETRATO, en pruebas/maine_coon.gd), con él puesto.
+## El gato negro con esqueleto, el asesino: la misma prueba que el Maine Coon (teclas, PRUEBA=1, FOTOS, POSES y RETRATO, en pruebas/maine_coon.gd), con él puesto.
 ## Además, DISPAROS=/carpeta saca una hilera de fotos de cada una de sus quince habilidades (CUALES="doble_punalada,..." para unas pocas).
 ## CLASE=monje lo pone de Monje, con su ropa, sus puños y las habilidades de esa clase; así corren todas estas mismas pruebas.
 
@@ -93,11 +93,11 @@ func _propias() -> void:
 		_ok(d > 0.25 and d < 0.8, "la punta de la daga %s está a %.2f de la mano" % [l, d])
 
 
-## El Monje: lleva lo suyo y nada del Ladrón, la patada llega volando, el paso del viento avanza lo que dice y cada golpe entra cuando se ve.
+## El Monje: lleva lo suyo y nada del Asesino, la patada llega volando, el paso del viento avanza lo que dice y cada golpe entra cuando se ve.
 func _del_monje() -> void:
 	var v: Vivo = actor.vivo
 	var puestas: Array = v._mallas[0].keys()
-	_ok(puestas.has("arma_monje") and puestas.has("con_casco_monje") and not puestas.has("arma") and not puestas.has("con_casco"), "lleva la ropa del monje y nada del ladrón")
+	_ok(puestas.has("arma_monje") and puestas.has("con_casco_monje") and not puestas.has("arma") and not puestas.has("con_casco"), "lleva la ropa del monje y nada del asesino")
 	_ok(v._efectos != null and String(v._efectos.name).begins_with("efectos_monje") and v._raiz.find_children("efectos_*", "MeshInstance3D", true, false).size() == 1, "sus piezas sueltas son las suyas (%s)" % v._efectos.name)
 	_ok(v.punta_arma().distance_to(v.palma(v._mano)) < 0.01, "lo que sale del arma sale de su mano")
 	for c in ["Risa", "Orgullo", "Ataque1", "Correr"]:
