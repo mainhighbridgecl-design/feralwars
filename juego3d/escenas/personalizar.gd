@@ -95,7 +95,11 @@ var _tanda := 0
 var _foto: TextureRect                           # lo que se veía atrás al abrirla
 var _cerrando := false
 var _esperando := false                          # pagó y el servidor todavía no contesta: que no cambie nada mientras tanto
-static var _negrita: FontVariation
+var _negrita: FontVariation
+## Solo el creador usa el visor compartido. La peluquería conserva su propia cámara y su tarima.
+var escenario: Control
+var _opciones: Control
+
 
 
 func abrir(donde: Node, r: String, s: String, c: Dictionary) -> void:
@@ -131,6 +135,60 @@ func _ready() -> void:
 		_negrita = FontVariation.new()
 		_negrita.base_font = get_theme_default_font()
 		_negrita.variation_embolden = 0.9
+	if escenario != null:
+		_negrita.base_font = preload("res://juego/fuentes/Montserrat.ttf")
+		_negrita.variation_embolden = 0.0
+		_negrita.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 620}
+		_agregar_opciones()
+	else:
+		_abrir_ventana()
+	_elegir_pestana(0, false)
+	_pintar(false)
+	modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 1.0, 0.18)
+	tw.tween_callback(_descansa_el_mundo.bind(true))
+	Son.ef("ui_abrir")
+	await get_tree().create_timer(0.5).timeout
+	if not _cerrando and is_instance_valid(vivo):
+		vivo.emocion("Saludo")
+
+
+func _agregar_opciones() -> void:
+	vivo = escenario.vivo
+	_pivote = escenario.pivote
+	_giro = -0.38
+	_opciones = Control.new()
+	_placa = _opciones
+	_opciones.size = TAM
+	_opciones.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_opciones)
+	_armar_derecha(_opciones)
+	var encabezado := _etiqueta("Pelaje y marcas",53)
+	encabezado.label_settings.font = preload("res://juego/fuentes/Cardo-Bold.ttf")
+	encabezado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	encabezado.position = Vector2(DERECHA.position.x,-65)
+	encabezado.size.x = DERECHA.size.x
+	_opciones.add_child(encabezado)
+	var cancelar := _boton("Cancelar","oscuro",Vector2(260,62))
+	cancelar.flat = true
+	cancelar.position = Vector2(DERECHA.get_center().x-130,921)
+	cancelar.add_theme_font_size_override("font_size",24)
+	cancelar.pressed.connect(cerrar)
+	_opciones.add_child(cancelar)
+	gui_input.connect(_girar)
+	mouse_exited.connect(func(): _agarrado = false)
+	mouse_default_cursor_shape = Control.CURSOR_DRAG
+	resized.connect(_centrar_opciones)
+	_centrar_opciones()
+
+
+func _centrar_opciones() -> void:
+	_opciones.scale = Vector2.ONE * 0.918
+	_opciones.position = size * Vector2(0.782,0.50) - Vector2(DERECHA.get_center().x,460) * _opciones.scale
+
+
+func _abrir_ventana() -> void:
 	_foto_de_atras()
 	var velo := ColorRect.new()
 	velo.color = Color(0.03, 0.02, 0.07, 0.90)
@@ -153,16 +211,6 @@ func _ready() -> void:
 	placa.add_child(titulo)
 	_armar_escenario(placa)
 	_armar_derecha(placa)
-	_elegir_pestana(0, false)
-	_pintar(false)
-	modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 1.0, 0.18)
-	tw.tween_callback(_descansa_el_mundo.bind(true))
-	Son.ef("ui_abrir")
-	await get_tree().create_timer(0.5).timeout
-	if is_instance_valid(vivo):
-		vivo.emocion("Saludo")
 
 
 ## El mundo casi no se ve detrás del velo: queda una foto suya, y mientras tanto no se lo sigue dibujando (en el celular es lo que más cuesta).
@@ -333,6 +381,7 @@ func _mover_camara(k: float) -> void:
 	_mira = lerpf(_mira, c[0], k)
 	_lejos = lerpf(_lejos, c[1], k)
 	_pivote.rotation.y = _giro
+	if escenario != null: return
 	_cam.position = Vector3(0, _mira + _lejos * 0.07, _lejos)
 	_cam.look_at(Vector3(0, _mira, 0))
 
@@ -368,6 +417,7 @@ func _armar_derecha(placa: Control) -> void:
 	_nota.position = Vector2(DERECHA.position.x + 4, DERECHA.end.y - 2)
 	placa.add_child(_nota)
 	var botones := [["Al azar", "azul", 236.0, _al_azar], ["El de siempre", "oscuro", 250.0, _el_de_siempre], ["Listo", "dorado", 272.0, _terminar]]
+	if escenario != null: botones[1][0] = "Restablecer"
 	if precio > 0:
 		botones = [["Al azar", "azul", 172.0, _al_azar], ["Como estaba", "oscuro", 230.0, _como_estaba], ["", "dorado", 356.0, _pagar]]
 		var x_ := _boton("Salir", "oscuro", Vector2(150, 60))
@@ -419,6 +469,8 @@ func _elegir_pestana(i: int, suena := true) -> void:
 			_juntas.append(b)
 	_grilla.position = DERECHA.position + Vector2(0, baja)
 	_grilla.size = DERECHA.size - Vector2(0, baja)
+	if escenario != null:
+		escenario.acercar(q[6] != "cuerpo")
 	if suena:
 		_suelto = 99.0
 		if q[6] == "melena":                              # la melena se mira de espaldas, que es como se lo ve jugando
@@ -434,6 +486,7 @@ func _elegir_pestana(i: int, suena := true) -> void:
 		_armar_fotos(q[0], lista.size(), celda)
 	for k in lista.size():
 		var m := Muestra.new()
+		m.en_entrada = escenario != null
 		m.clase = q[3]
 		m.nombre = str(lista[k]["n"])
 		m.position = Vector2(k % cols, k / cols) * (celda + Vector2(PASO, PASO))
@@ -543,7 +596,10 @@ func no_se_pudo(por_que: String) -> void:
 
 ## En el juego, lo que se teclea es para esta pantalla: que no camine, ataque ni abra otro panel por detrás. Escape sale.
 func _input(e: InputEvent) -> void:
-	if precio > 0 and e is InputEventKey and not _cerrando:
+	if escenario != null and e.is_action_pressed("ui_cancel") and not _cerrando:
+		cerrar()
+		get_viewport().set_input_as_handled()
+	elif precio > 0 and e is InputEventKey and not _cerrando:
 		if e.pressed and e.physical_keycode == KEY_ESCAPE:
 			cerrar()
 		get_viewport().set_input_as_handled()
@@ -553,9 +609,16 @@ func cerrar(suena := true) -> void:
 	if _cerrando:
 		return
 	_cerrando = true
+	set_process(false)
 	_descansa_el_mundo(false)
 	if suena:
 		Son.ef("ui_cerrar")
+	if escenario != null:
+		vivo.pintar(_al_abrir.duplicate(),false)
+		cerrada.emit()
+		hide()
+		queue_free()
+		return
 	cerrada.emit()
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.14)
@@ -704,20 +767,25 @@ static func _caja(fondo: Color, borde: Color, grosor: int, radio: int) -> StyleB
 	return e
 
 
-static func _etiqueta(t: String, tam: int) -> Label:
+func _etiqueta(t: String, tam: int) -> Label:
 	var l := Label.new()
 	l.text = t
 	var ls := LabelSettings.new()
 	ls.font_size = tam
 	ls.font_color = CREMA
-	ls.outline_size = maxi(4, tam / 8)
+	ls.outline_size = maxi(4, tam / 8) if escenario == null else 0
 	ls.outline_color = Color(0.12, 0.08, 0.1)
 	l.label_settings = ls
 	return l
 
 
 ## hundido = 0 normal, 1 apretado (pierde el relieve de abajo y baja el texto).
-static func _estilo_boton(fondo: Color, hundido: int) -> StyleBoxFlat:
+func _estilo_boton(fondo: Color, hundido: int) -> StyleBoxFlat:
+	if escenario != null:
+		var plano := _caja(fondo,fondo.lightened(0.28),2,12)
+		plano.content_margin_left = 14
+		plano.content_margin_right = 14
+		return plano
 	var e := _caja(fondo, fondo.darkened(0.38), 0, 16)
 	e.border_width_bottom = 2 if hundido else 7
 	e.border_width_top = 5 if hundido else 0
@@ -730,7 +798,7 @@ static func _estilo_boton(fondo: Color, hundido: int) -> StyleBoxFlat:
 	return e
 
 
-static func _boton(t: String, tipo: String, tam: Vector2) -> Button:
+func _boton(t: String, tipo: String, tam: Vector2) -> Button:
 	var b := Button.new()
 	b.text = t
 	b.size = tam
@@ -739,6 +807,9 @@ static func _boton(t: String, tipo: String, tam: Vector2) -> Button:
 	b.add_theme_font_size_override("font_size", 28)
 	b.add_theme_font_override("font", _negrita)
 	var fondo: Color = {"dorado": Color(1.0, 0.72, 0.2), "azul": Color(0.24, 0.47, 0.86)}.get(tipo, Color(0.2, 0.18, 0.32))
+	if escenario != null:
+		fondo = Color("f5bf63") if tipo == "dorado" else Color("16324a")
+		b.add_theme_font_size_override("font_size", 26)
 	var letra := Color(0.24, 0.12, 0.04) if tipo == "dorado" else (Color.WHITE if tipo == "azul" else CREMA)
 	b.add_theme_stylebox_override("normal", _estilo_boton(fondo, 0))
 	b.add_theme_stylebox_override("hover", _estilo_boton(fondo.lightened(0.12), 0))
@@ -768,6 +839,7 @@ class Muestra extends Button:
 	var anillos := false
 	var fotos: Array[Texture2D] = []
 	var elegida := false
+	var en_entrada := false
 	var fuente: Font
 
 	func _ready() -> void:
@@ -784,7 +856,10 @@ class Muestra extends Button:
 		var caja := StyleBoxFlat.new()
 		caja.set_corner_radius_all(18)
 		caja.bg_color = Color(0.24, 0.20, 0.36, 0.95) if elegida else (Color(0.18, 0.15, 0.28, 0.92) if is_hovered() else Color(0.11, 0.09, 0.19, 0.88))
-		caja.border_color = DORADO if elegida else Color(1, 1, 1, 0.13)
+		if en_entrada:
+			caja.set_corner_radius_all(12)
+			caja.bg_color = Color("284358") if elegida or is_hovered() else Color("0e2335db")
+		caja.border_color = DORADO if elegida else Color(1, 1, 1, 0.18 if en_entrada else 0.13)
 		caja.set_border_width_all(4 if elegida else 2)
 		if elegida:
 			caja.shadow_color = Color(DORADO, 0.28)
@@ -990,6 +1065,9 @@ class Pestana extends Button:
 
 	func vestir(casa: Control) -> void:
 		var fondo := Color(1.0, 0.72, 0.2) if activa else Color(0.2, 0.18, 0.32)
+		if casa.escenario != null:
+			fondo = Color("f5bf63") if activa else Color("16324a")
+			add_theme_font_size_override("font_size",25)
 		var texto := Color(0.24, 0.12, 0.04) if activa else Color(1.0, 0.95, 0.86)
 		for s in [["normal", fondo], ["hover", fondo.lightened(0.10)], ["pressed", fondo.darkened(0.06)], ["hover_pressed", fondo]]:
 			var e: StyleBoxFlat = casa._estilo_boton(s[1], 0)

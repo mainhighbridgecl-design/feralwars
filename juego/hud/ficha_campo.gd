@@ -1,7 +1,7 @@
 extends Control
 ## Ficha compacta. Las barras leen el estado del HUD, incluido el retraso tras un impacto.
 const CREMA := Color("fff5de")
-const MARCO := Color("e1d2b0")
+const MARCO := Color("eed29c")
 const TINTA := Color("211f25")
 const ROSTRO := preload("res://juego/hud/colmillos_retrato.gdshader")
 var hud: Node
@@ -111,7 +111,12 @@ func _draw() -> void:
 	_barra(40,"HP",hud.barra_vida,Color("79172b"),Color("bb3341").lerp(Color("ff8966"),pulso),Color("ffbfb640"))
 	_barra(71,"SP",hud.barra_mana,Color("183e80"),Color("3467ac").lerp(Color("fb625e"),_sin_mana*2),Color("bbe6ff40"))
 	var c := Vector2(49,50)
-	draw_circle(c+Vector2(0,2),51,Color("1b1525aa"),true,-1,true)
+	draw_circle(c+Vector2(0,2),55,Color("07131dee"),true,-1,true)
+	var xp: float = hud.barra_exp.ratio
+	if xp > 0:
+		var fin := TAU*xp - PI/2
+		draw_arc(c,52,-PI/2,fin,96,Color("ffba4b"),3.6,true)
+		draw_circle(c + Vector2.from_angle(fin)*52,2.8,Color("fff4b0"),true,-1,true)
 	draw_circle(c,49,MARCO,true,-1,true)
 	draw_arc(c,46,0,TAU,80,Color("5f5145"),3,true)
 	draw_arc(c,48,PI,TAU*0.93,50,Color("fffae0"),2,true)
