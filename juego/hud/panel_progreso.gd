@@ -58,6 +58,7 @@ var _sel_objeto := {}              # {id, de: "inventario"|"equipo", slot}
 
 var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla, 6 mercado, 7 monturas, 8 mascotas
 var _mascotas: Control = null       # la pestaña Mascotas (pestana_mascotas.gd) mientras está a la vista
+var _vista_montura := {}
 var _sel_montura := ""              # montura mostrada en la pestaña Monturas ("" = la elegida o la primera)
 var _creada := ""                   # la última montura creada (para el aviso)
 var _tienda := 3                    # tienda del Battleground: 3..4 equipo de batalla (nv 50 y 70), 0 consumibles
@@ -434,6 +435,8 @@ func _redibujar() -> void:
 		_mascotas.refresca()                       # la mascota viva no se vuelve a armar por cada cambio
 		return
 	for c in _contenido.get_children():
+		if _pestana == 7 and c is VisorMontura and c.id == _sel_montura:
+			continue # conservar la cámara y el ciclo al consultar o consumir materiales
 		_contenido.remove_child(c)
 		c.queue_free()
 	if progreso == null:
@@ -463,6 +466,7 @@ func _redibujar() -> void:
 # ------------------------------------------------------------------ pestaña MONTURAS
 
 const Montura := preload("res://juego3d/jugador/montura.gd")
+const VisorMontura := preload("res://juego/hud/visor_montura.gd")
 
 
 ## Izquierda: las monturas (las mismas para todas las razas). Derecha: la elegida, con sus materiales (los sueltan
@@ -486,51 +490,113 @@ func _armar_monturas() -> void:
 	if todas.is_empty():
 		_contenido.add_child(_etiqueta("No hay datos de monturas.", 28, GRIS))
 		return
-	if _sel_montura == "" or not Montura.existe(_sel_montura):
-		_sel_montura = progreso.montura if progreso.montura != "" else str(todas[0]["id"])
+	if not Montura.existe(_sel_montura):
+		_sel_montura = progreso.montura if Montura.existe(progreso.montura) else str(todas[0]["id"])
+	var titulo := _etiqueta("Colección", 32, CREMA)
+	titulo.position = Vector2(6, 3)
+	_contenido.add_child(titulo)
+	var cantidad := _etiqueta("%d / %d" % [progreso.monturas.size(), todas.size()], 26, DORADO)
+	cantidad.position = Vector2(275, 8)
+	cantidad.size.x = 129
+	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_contenido.add_child(cantidad)
+	_medidor(_contenido, Vector2(5, 54), 400, progreso.monturas.size(), todas.size())
 	for i in todas.size():
-		var m: Dictionary = todas[i]
-		var id := str(m["id"])
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_stylebox_override("normal", _estilo(1.35 if id == _sel_montura else 0.85))
-		b.add_theme_stylebox_override("hover", _estilo(1.2))
-		b.add_theme_stylebox_override("pressed", _estilo(1.4))
-		b.position = Vector2(0, i * 168)
-		b.size = Vector2(600, 156)
-		b.name = "Montura_" + id
-		b.pressed.connect(func() -> void:
-			_sel_montura = id
-			_creada = ""
-			_redibujar())
-		_contenido.add_child(b)
-		var icono := _icono_montura(id)
-		if icono != null:
-			var tr := TextureRect.new()
-			tr.texture = icono
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.position = Vector2(12, 8)
-			tr.size = Vector2(160, 140)
-			tr.mouse_filter = MOUSE_FILTER_IGNORE
-			b.add_child(tr)
-		var tiene := id in progreso.monturas
-		var n := _etiqueta(str(m["nombre"]), 30, DORADO if tiene else CREMA)
-		n.position = Vector2(190, 18)
-		n.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(n)
-		var d := _etiqueta("Nivel %d · +%d%% de velocidad" % [int(m["nivel"]), int(round((float(m["velocidad"]) - 1.0) * 100))], 22, GRIS)
-		d.position = Vector2(190, 62)
-		d.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(d)
-		var estado := "Elegida para montar" if id == progreso.montura else ("Creada" if tiene else ("Lista para crear" if progreso.motivo_no_crear_montura(id) == "" else "Por crear"))
-		var le := _etiqueta(estado, 22, VERDE if tiene or estado == "Lista para crear" else GRIS)
-		le.position = Vector2(190, 100)
-		le.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(le)
-	_ficha_montura(Vector2(630, 0), Vector2(_contenido.size.x - 630, 660))
+		_tarjeta_montura(todas[i], i)
+	var visor := _contenido.get_node_or_null("VisorMontura")
+	if visor == null:
+		var referencia := {}
+		if raza_juego == "gato_maine_coon" and Razas.es_vivo(raza_juego, sexo_juego, progreso.clase_id):
+			referencia = {"equipo": progreso.rarezas_puestas(), "sexo": sexo_juego, "cara": cara_juego, "clase": progreso.clase_id}
+		visor = VisorMontura.new()
+		visor.preparar(_sel_montura, _vista_montura, referencia)
+		visor.position = Vector2(432, 0)
+		_contenido.add_child(visor)
+		_rotulo_visor(visor)
+	visor.process_mode = PROCESS_MODE_DISABLED if _donde != "" else PROCESS_MODE_INHERIT
+	_ficha_montura(Vector2(432, 570), Vector2(1128, 260))
 	if _donde != "":
 		_ventana_donde()
+
+
+func _tarjeta_montura(m: Dictionary, i: int) -> void:
+	var id := str(m.id)
+	var marcada := id == _sel_montura
+	var tiene := id in progreso.monturas
+	var elegida := id == progreso.montura
+	var especial := bool(m.get("especial", false))
+	var lista := not tiene and progreso.motivo_no_crear_montura(id).is_empty()
+	var b := Button.new()
+	b.position = Vector2(0, 78 + i * 152)
+	b.size = Vector2(410, 142)
+	b.name = "Montura_" + id
+	b.focus_mode = FOCUS_NONE
+	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	b.tooltip_text = m.nombre
+	for estado in ["normal", "hover", "pressed"]:
+		var estilo := StyleBoxFlat.new()
+		estilo.set_corner_radius_all(12)
+		estilo.set_border_width_all(3 if marcada else 1)
+		estilo.bg_color = Color("102339") if TemaUI.oscuro else Color("f3dfb4")
+		estilo.border_color = Color("43556e") if TemaUI.oscuro else Color("b6915f")
+		if marcada or estado != "normal":
+			estilo.bg_color = estilo.bg_color.lerp(TemaUI.acento2(), 0.13 if marcada else 0.06)
+			estilo.border_color = TemaUI.acento2()
+		b.add_theme_stylebox_override(estado, estilo)
+	b.pressed.connect(func() -> void:
+		if _sel_montura == id:
+			return
+		_sel_montura = id
+		_creada = ""
+		_redibujar())
+	_contenido.add_child(b)
+	var icono := TextureRect.new()
+	icono.texture = _icono_montura(id)
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.position = Vector2(2, 3)
+	icono.size = Vector2(136, 136)
+	var medallon := ShaderMaterial.new()
+	medallon.shader = preload("res://juego3d/materiales/medallon_entrada.gdshader")
+	icono.material = medallon
+	icono.mouse_filter = MOUSE_FILTER_IGNORE
+	b.add_child(icono)
+	var nombre := str(m.nombre).trim_suffix(" Especial")
+	var n := _etiqueta(nombre, 26, TemaUI.acento2() if marcada else CREMA)
+	n.position = Vector2(140, 14)
+	b.add_child(n)
+	var nivel := "Nivel %d" % int(m.nivel)
+	var d := _etiqueta(("Especial  ·  " if especial else "") + nivel, 21, GRIS)
+	d.position = Vector2(140, 53)
+	b.add_child(d)
+	var estado := "Por crear"
+	if elegida:
+		estado = "Elegida para montar"
+	elif tiene:
+		estado = "En tu colección"
+	elif especial:
+		estado = "Regalo o premio"
+	elif lista:
+		estado = "Lista para crear"
+	var le := _etiqueta(estado, 20, VERDE if tiene or lista else GRIS)
+	le.position = Vector2(140, 94)
+	b.add_child(le)
+
+
+func _rotulo_visor(visor: Control) -> void:
+	var id := _sel_montura
+	var titulo := Montura.nombre(id).trim_suffix(" Especial")
+	var nivel := "Nv. %d" % Montura.nivel(id)
+	var extra := "    ·    Especial" if Montura.datos(id).get("especial", false) else ""
+	var velocidad := "+%d%% de velocidad" % int(round((Montura.velocidad(id) - 1.0) * 100))
+	var tipo := "Voladora" if Montura.vuela(id) else "Terrestre"
+	for dato in [[titulo, 36, 20, "ffe6ad"], [nivel + "    ·    " + tipo + extra, 21, 75, "f6f4e6"],
+			[velocidad, 22, 109, "ffce70"], ["Arrastra para girar", 19, 164, "d2edf7"]]:
+		var l := _etiqueta(dato[0], dato[1], Color(dato[3]))
+		l.label_settings.outline_size = 5
+		l.label_settings.outline_color = Color("031221bd")
+		l.position = Vector2(26, dato[2])
+		visor.add_child(l)
 
 
 func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
@@ -543,105 +609,79 @@ func _ficha_montura(pos: Vector2, tam: Vector2) -> void:
 	_contenido.add_child(caja)
 	var id := _sel_montura
 	var m := Montura.datos(id)
-	var n := _etiqueta(str(m["nombre"]), 34, DORADO)
-	n.position = Vector2(30, 16)
-	caja.add_child(n)
-	var d := _etiqueta("Pide nivel %d · +%d%% de velocidad al ir montado" % [int(m["nivel"]),
-			int(round((float(m["velocidad"]) - 1.0) * 100))], 22, GRIS)
-	d.position = Vector2(30, 62)
-	caja.add_child(d)
-	var tx := _texto_largo(str(m.get("texto", "")), 24, CREMA, tam.x - 60)
-	tx.position = Vector2(30, 98)
-	caja.add_child(tx)
-	var extra := maxf(0.0, tx.get_line_count() - 1) * 32.0     # el texto bajó a más líneas: lo de abajo baja con él
 	var tiene := id in progreso.monturas
-	if not tiene:
-		var tit := _etiqueta("Materiales (los sueltan los minijefes y jefes)", 24, DORADO)
-		tit.position = Vector2(30, 150 + extra)
-		caja.add_child(tit)
-		var receta: Dictionary = m.get("receta", {})
-		var imagen := _icono_montura(id)
-		if imagen and receta.size()<=5:
-			var retrato := TextureRect.new()
-			retrato.texture = imagen
-			retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			retrato.mouse_filter = MOUSE_FILTER_IGNORE
-			var alto := 190.0+extra+40*receta.size()
-			retrato.position = Vector2(230,alto)
-			retrato.size = Vector2(450,540-alto)
-			caja.add_child(retrato)
-		var y := 190.0 + extra
-		for c in receta:
+	var especial := bool(m.get("especial", false))
+	var titulo := "Materiales de creación"
+	var descripcion := str(m.get("texto", ""))
+	if tiene:
+		titulo = "¡Creada! Ya es tuya." if _creada == id else "Cómo montar"
+		var tactil: bool = load("res://juego/hud/hud.gd").tactil()
+		descripcion = "Toca la herradura para montar." if tactil else "Pulsa G para montar."
+		if Montura.vuela(id):
+			descripcion += " Mantén %s para subir y suelta para planear." % ("el botón de salto" if tactil else "Espacio")
+		descripcion += " Te bajas al atacar, usar una habilidad, recibir un golpe o entrar al agua. En combate no puedes montar."
+	elif especial:
+		titulo = "Montura de regalo"
+	var tit := _etiqueta(titulo, 29, DORADO)
+	tit.position = Vector2(28, 16)
+	caja.add_child(tit)
+	var tx := _texto_largo(descripcion, 21, CREMA, 770)
+	tx.position = Vector2(28, 56)
+	caja.add_child(tx)
+	if not tiene and not especial:
+		var y := 130.0
+		for c in m.receta:
 			var cosa := Progresion.cosa(str(c))
 			var hay := progreso.cuantos(str(c))
-			var pide := int(receta[c])
-			var bm := _boton_material(str(c), str(cosa.get("nombre", c)), 24, _tinta(Color(str(cosa.get("color", "#ffffff")))))
-			bm.position = Vector2(22, y - 4)
+			var pide := int(m.receta[c])
+			var bm := _boton_material(str(c), str(cosa.get("nombre", c)), 22, CREMA)
+			bm.position = Vector2(22, y - 6)
+			bm.size = Vector2(380, 54)
 			caja.add_child(bm)
-			_medidor(caja,Vector2(tam.x-475,y+15),266,hay,pide)
-			var lc := _etiqueta("%d / %d" % [hay, pide], 24, VERDE if hay >= pide else ROJO)
-			lc.position = Vector2(tam.x - 190, y)
-			lc.size = Vector2(150, 32)
+			_medidor(caja, Vector2(428, y + 18), 247, hay, pide)
+			var lc := _etiqueta("%d / %d" % [hay, pide], 22, VERDE if hay >= pide else ROJO)
+			lc.position = Vector2(691, y + 5)
+			lc.size = Vector2(100, 32)
 			lc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			caja.add_child(lc)
-			y += 40.0
-		var motivo := progreso.motivo_no_crear_montura(id)
-		var bc := _boton("Crear", 32)
-		bc.position = Vector2(tam.x - 270, tam.y - 100)
-		bc.size = Vector2(240, 82)
-		bc.name = "BotonCrearMontura"
-		bc.disabled = motivo != ""
-		bc.add_theme_color_override("font_color", DORADO)
-		bc.pressed.connect(func() -> void:
-			if progreso.crear_montura(id):
-				Son.ef("botin_legendario")
-				_creada = id
-				_redibujar())
-		caja.add_child(bc)
-		if motivo != "":
-			var lm := _etiqueta(motivo, 22, ROJO)
-			lm.position = Vector2(30, tam.y - 70)
-			caja.add_child(lm)
+			y += 60.0
+	elif tiene:
+		var nv := progreso.motivo_no_montar(id)
+		if nv != "":
+			var ln := _etiqueta(nv, 22, ROJO)
+			ln.position = Vector2(28, 199)
+			caja.add_child(ln)
+	var motivo := progreso.motivo_no_crear_montura(id)
+	var estado := "Elegida para montar" if tiene and progreso.montura == id else "En tu colección"
+	if not tiene:
+		estado = "Regalo o premio" if especial else (motivo if motivo != "" else "Lista para crear")
+	var le := _etiqueta(estado, 22, VERDE if tiene or motivo == "" else GRIS)
+	le.position = Vector2(810, 102 if (especial and not tiene) or progreso.montura == id else 55)
+	le.size = Vector2(300, 46)
+	le.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	le.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caja.add_child(le)
+	if (especial and not tiene) or progreso.montura == id:
 		return
-	if _creada == id:
-		var lf := _etiqueta("¡Creada! Ya es tuya.", 26, VERDE)
-		lf.position = Vector2(30, 160 + extra)
-		caja.add_child(lf)
-	var tactil: bool = load("res://juego/hud/hud.gd").tactil()
-	var como := "Toca el botón de la herradura para montar." if tactil else "Pulsa G para montar."
-	if Montura.vuela(id):
-		como += (" Vuela: mantén el botón de saltar para subir y suéltalo para planear." if tactil
-				else " Vuela: mantén Espacio para subir y suéltalo para planear.")
-	var lt := _texto_largo(como + " Te bajas al atacar, al usar una habilidad, al recibir un golpe o al entrar al agua."
-			+ " En combate no puedes montar.", 22, GRIS, tam.x - 60)
-	lt.position = Vector2(30, 210 + extra)
-	caja.add_child(lt)
-	if id == progreso.montura:
-		var le := _etiqueta("Elegida para montar", 26, VERDE)
-		le.position = Vector2(30, tam.y - 70)
-		caja.add_child(le)
-	else:
-		var be := _boton("Elegir", 32)
-		be.position = Vector2(tam.x - 270, tam.y - 100)
-		be.size = Vector2(240, 82)
-		be.name = "BotonElegirMontura"
-		be.add_theme_color_override("font_color", TemaUI.texto_principal())
-		be.pressed.connect(func() -> void:
+	var accion := _boton("Elegir" if tiene else "Crear", 30)
+	accion.name = "BotonElegirMontura" if tiene else "BotonCrearMontura"
+	accion.position = Vector2(832, 115)
+	accion.size = Vector2(256, 82)
+	accion.disabled = not tiene and motivo != ""
+	accion.pressed.connect(func() -> void:
+		if tiene:
 			progreso.elegir_montura(id)
 			Son.ef("equipar")
+		elif progreso.crear_montura(id):
+			Son.ef("botin_legendario")
+			_creada = id
 			_redibujar())
-		caja.add_child(be)
-	var nv := progreso.motivo_no_montar(id)
-	if nv != "" and id in progreso.monturas:
-		var ln := _etiqueta(nv, 22, ROJO)
-		ln.position = Vector2(30, tam.y - 110)
-		caja.add_child(ln)
+	caja.add_child(accion)
 
 
-## Ícono de la montura (arte/hud/monturas/<id>.png, herramientas/monturas.py); null si no está.
+## Retrato del mismo modelo articulado que se usa en el visor. Las variantes comparten imagen.
 static func _icono_montura(id: String) -> Texture2D:
-	var ruta := "res://arte/hud/monturas/%s.png" % str(Progresion.montura_datos(id).get("modelo", id))
+	var ruta := "res://arte/hud/monturas/retratos/%s.png" % Montura.modelo(id)
 	return load(ruta) as Texture2D if ResourceLoader.exists(ruta) else null
 
 

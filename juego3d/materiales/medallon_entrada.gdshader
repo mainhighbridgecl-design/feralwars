@@ -1,9 +1,9 @@
 shader_type canvas_item;
 
-// Reencuadre solo para editar la cara. El color sale directamente de la cámara del personaje.
+// Medallón circular para la cámara del personaje y los retratos cuadrados de las monturas.
 void fragment() {
 	vec4 pixel = texture(TEXTURE, UV);
-	vec2 p = (UV - 0.5) * vec2(988.0 / 820.0, 1.0);
+	vec2 p = (UV - 0.5) * vec2(TEXTURE_PIXEL_SIZE.y / TEXTURE_PIXEL_SIZE.x, 1.0);
 	float d = length(p);
 	float r = 0.427;
 	float suavizado = max(0.001, fwidth(d));
