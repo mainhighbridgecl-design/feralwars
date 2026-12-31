@@ -1,5 +1,5 @@
 extends Node3D
-## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Bobtail japonés, Siamés, Mastín tibetano, Golden Retriever y Husky siberiano; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Bobtail japonés, Siamés, Angora, Mastín tibetano, Golden Retriever, Labrador y Husky siberiano; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
 ## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
 ## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
 ##
@@ -19,11 +19,12 @@ const Punos := preload("res://juego3d/habilidades/recetas_negro_monje.gd")
 const Katana := preload("res://juego3d/habilidades/recetas_bobtail.gd")
 const PunosSiames := preload("res://juego3d/habilidades/recetas_siames.gd")
 const Milagros := preload("res://juego3d/habilidades/recetas_angora_clerigo.gd")
+const Maleficios := preload("res://juego3d/habilidades/recetas_labrador_brujo.gd")
 const Clases := preload("res://juego3d/progresion/clases.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
-const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_mastin_tibetano", "perro_golden_retriever", "perro_husky_siberiano"]
-const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_golden_retriever"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
+const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_mastin_tibetano", "perro_golden_retriever", "perro_labrador", "perro_husky_siberiano"]
+const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_golden_retriever", "perro_labrador"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Lo que cada jugador elige al crear su personaje (o después, en la peluquería), en este orden: color del pelaje, color de las rayas, modelo de las rayas, color de
@@ -186,6 +187,19 @@ const ANGORA_SALE := {"Luz_curativa": 0.80, "Oracion": 1.50}          # en qué 
 const ANGORA_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Se_peina", "Se_estira", "Dormido", "Se_duerme", "Despierta",
 	"Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido", "Luz_curativa", "Bendicion", "Oracion", "Renacer", "Santuario"]
 
+## El Labrador, el brujo, él y ella (herramientas/labrador_juego.py). Su báculo va en el hueso Mandoble como el arma de todos, y su magia sale de la mano libre (mano) o de la luna del báculo. Sus
+## maleficios y su golpe se dibujan en juego3d/habilidades/recetas_labrador_brujo.gd. Lo que suena, qué gestos llevan piezas sueltas y en cuáles deja el báculo parado solo lo trae su datos.json.
+const LABRADOR_MALEFICIOS := {
+	"orbe_sombrio": "Orbe_sombrio", "garras_del_abismo": "Garras_del_abismo", "rayo_oscuro": "Rayo_oscuro", "vacio": "Vacio", "eclipse": "Eclipse",
+	"maldicion_de_pulgas": "Maldicion_de_pulgas", "mirada_de_piedra": "Mirada_de_piedra", "mal_de_ojo": "Mal_de_ojo", "plaga": "Plaga", "maldicion_ancestral": "Maldicion_ancestral",
+	"hueso_fantasma": "Hueso_fantasma", "sello_de_piedra": "Sello_de_piedra", "espiritu_guardian": "Espiritu_guardian", "aullido_fantasma": "Aullido_fantasma", "manada_espectral": "Manada_espectral",
+}
+const LABRADOR_SALE := {               # en qué segundo sale lo que se carga; lo demás, a los 0,20
+	"Orbe_sombrio": 0.60, "Garras_del_abismo": 0.60, "Rayo_oscuro": 0.60, "Mal_de_ojo": 0.60, "Vacio": 1.0, "Mirada_de_piedra": 1.0, "Plaga": 1.0, "Eclipse": 1.5, "Maldicion_ancestral": 1.5, "Manada_espectral": 1.5,
+}
+const LABRADOR_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_rasca", "Se_sacude", "Se_estira", "Dormido", "Se_duerme", "Despierta",
+	"Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido", "Maldicion_de_pulgas", "Mirada_de_piedra", "Mal_de_ojo", "Plaga", "Maldicion_ancestral", "Aullido_fantasma", "Manada_espectral"]
+
 ## Lo que cambia de un cuerpo a otro (lo que no dice, es lo de arriba, que es del Maine Coon macho). Las animaciones se llaman igual y duran lo mismo; las gracias
 ## y los efectos, no. alto: con las orejas, tal como está modelado · ocio: lo que hace si lo dejan solo · del_cinto: la gracia que necesita los pantalones puestos.
 const PROPIO := {
@@ -255,6 +269,14 @@ const PROPIO := {
 	"gato_angora_hembra": {
 		"alto": 1.914, "alto_casco": 1.879, "ocio": ["Se_lame", "Se_peina", "Vueltas", "Se_estira"], "del_cinto": "", "mano": "D",
 		"habilidades": ANGORA_MILAGROS, "sale": ANGORA_SALE, "estelas": {}, "con_cara": ANGORA_CON_CARA + ["Vueltas"], "piernas": [],
+	},
+	"perro_labrador": {
+		"alto": 1.632, "alto_casco": 2.086, "ocio": ["Se_rasca", "Se_sacude", "Escarba", "Se_estira"], "del_cinto": "", "mano": "D",
+		"habilidades": LABRADOR_MALEFICIOS, "sale": LABRADOR_SALE, "estelas": {}, "con_cara": LABRADOR_CON_CARA + ["Escarba"], "piernas": [],
+	},
+	"perro_labrador_hembra": {
+		"alto": 1.622, "alto_casco": 2.013, "ocio": ["Se_rasca", "Se_sacude", "Polilla", "Se_estira"], "del_cinto": "", "del_arma": "Polilla", "mano": "D",
+		"habilidades": LABRADOR_MALEFICIOS, "sale": LABRADOR_SALE, "estelas": {}, "con_cara": LABRADOR_CON_CARA + ["Polilla"], "piernas": [],
 	},
 	# El Esfinge, el mago (herramientas/esfinge_juego.py). Su arma, un bastón, va en el hueso Mandoble como la de todos, y su magia sale de la mano libre (mano).
 	# Lo que suena y las animaciones con efectos los trae su datos.json ·
@@ -742,6 +764,7 @@ static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134, 
 		"gato_gato_rubio": 1.0975, "gato_gato_rubio_hembra": 1.036,                   # él 1,95 y ella 1,85
 		"gato_siames": 1.011, "gato_siames_hembra": 0.9545,                           # él 1,90 y ella 1,80
 		"gato_angora": 0.9916, "gato_angora_hembra": 0.9404,                  # él 1,90 y ella 1,80
+		"perro_labrador": 1.2255, "perro_labrador_hembra": 1.1714,            # él 2,00 y ella 1,90
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205,      # 2,1 y 2,0
 		"perro_husky_siberiano": 1.4583}                                              # 2,5: grande y fuerte, el perro más alto; el Mastín sigue siendo el más ancho (wAr, 31-dic-2026)
@@ -838,6 +861,8 @@ func poner_quien(q: Node3D) -> void:
 		Hechizos.adelanta()                                # lo que dibuja su magia, en otro hilo: el primero no traba el juego
 	elif raza.begins_with("gato_angora") and clase == "":
 		Milagros.adelanta(raza.ends_with("_hembra"))
+	elif raza.begins_with("perro_labrador") and clase == "":
+		Maleficios.adelanta(raza.ends_with("_hembra"))
 	_golpes_vistos = -1
 	q.contar_a(self)
 	_vida_antes = vida
