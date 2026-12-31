@@ -452,7 +452,8 @@ def main():
     ruta = os.path.join(RAIZ, "juego", "datos", "habilidades.json")
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     with open(ruta, "w", encoding="utf-8") as f:
-        json.dump({"reglas": reglas, "razas": salida}, f, ensure_ascii=False, indent=1)
+        from rediseno_mago import aplicar
+        json.dump(aplicar({"reglas": reglas, "razas": salida}), f, ensure_ascii=False, indent=1)
     n = sum(len(r["habilidades"]) for x in salida for r in x["ramas"]) + len(salida)
     print("razas", len(salida), "habilidades", n, "->", ruta)
 

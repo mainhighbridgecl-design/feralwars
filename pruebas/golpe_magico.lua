@@ -127,5 +127,43 @@ pasan(1, { manda("mago", OP_MOVER, { x = mago.x, y = mago.y, z = mago.z, a = 0, 
 ok(mago.ma == "electrico", "el servidor pasa el elemento del Mago")
 pasan(1, { manda("mago", OP_MOVER, { x = mago.x, y = mago.y, z = mago.z, a = 0, ma = "oscuridad" }) })
 ok(mago.ma == "electrico", "y no uno que su clase no tiene")
+-- Rediseño del Mago: comprueba los cupos de impactos que realmente utiliza el servidor.
+local vistos, limites = {}, nil
+local function busca(f, depth)
+  if vistos[f] or depth > 7 or limites then return end
+  vistos[f] = true
+  for i = 1, 255 do
+    local nombre, v = debug.getupvalue(f, i)
+    if not nombre then break end
+    if nombre == "limites" then limites = v return end
+    if type(v) == "function" then busca(v, depth + 1) end
+    if nombre == "P" and type(v) == "table" then
+      for _, g in pairs(v) do if type(g) == "function" then busca(g, depth + 1) end end
+    end
+  end
+end
+for _, f in pairs(game) do if type(f) == "function" then busca(f, 0) end end
+assert(limites)
+local hechizos = {}
+for _, r in ipairs(catalogos["datos/habilidades.json"].razas) do
+  if r.id == "esfinge" then for _, b in ipairs(r.ramas) do
+    for _, h in ipairs(b.habilidades) do hechizos[h.id] = h end
+  end end
+end
+local function mec(id) return hechizos["esfinge__" .. id].mecanica end
+local function cupo(id, esperado, ventana)
+  local n, ticks = limites(mec(id))
+  ok(n == esperado and ticks >= ventana, "cupo y ventana: " .. id)
+end
+cupo("meteoro", 64, 60)
+cupo("ventisca", 96, 60)
+cupo("tormenta_electrica", 80, 50)
+cupo("campo_estatico", 5, 15)
+cupo("chispa", 1, 5)
+cupo("descarga", 5, 10)
+ok(mec("prision_de_hielo").estado.prob == 65 and mec("prision_de_hielo").estado.s == 3, "Sello glacial")
+ok(mec("ventisca").estado.prob == 20 and mec("ventisca").congela_al == nil, "Ventisca congela por probabilidad")
+ok(mec("teletransporte").mov.dist == 8 and hechizos.esfinge__teletransporte.enfriamiento == 35, "Paso relámpago")
+
 assert(fallas == 0, "GOLPE MAGICO: " .. fallas .. " fallas de " .. n)
 print("GOLPE MAGICO OK: " .. n .. " comprobaciones")
