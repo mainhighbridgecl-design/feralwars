@@ -23,7 +23,7 @@ Abrir estas tres láminas antes de empezar. Si lo nuevo se ve más pobre al lado
 
 - **Código, modelos, sonidos y pruebas: en `main`.** Una raza nueva se empieza desde el último `main`, en la rama de cada cuenta.
 - **Los dos Maine Coon están prendidos** en `juego3d/jugador/personaje_vivo.gd`: él con `static var activo := true` (lo aprobó Rober) y ella con `static var hembras := true` (la aprobó wAr), los dos el 25-dic-2026. En `false` vuelven a sus cuadros de vóxeles. **El Mastín tibetano y el Golden Retriever machos están prendidos** desde el 28-dic-2026, con su sí; para apagar una raza suelta se la pone en `static var apagadas`. **La Golden Retriever hembra está prendida** desde el 29-dic-2026, con el sí de wAr; una hembra suelta se apaga ahí con su nombre completo (`"perro_golden_retriever_hembra"`). Prender uno nuevo es decisión de ellos.
-- **Solo cambian los Maine Coon, los Esfinge (de Mago), los Mau egipcios (de Arquero), los gatos negros (de Ladrón y de Monje), los Bobtail japoneses (de Samurái) y los Siameses (de Monje), macho y hembra, el Mastín tibetano macho, de Paladín, y los Golden Retriever, macho y hembra, con sus tres clases** (jugadores, retratos, visita del gremio y personajes de la historia). Las otras razas, los vecinos y los guardias siguen de vóxeles. Para hacer la hembra (o el macho) de una raza que ya tiene uno, partir de [references/razas/maine-coon-hembra.md](references/razas/maine-coon-hembra.md).
+- **Solo cambian los Maine Coon, los Esfinge (de Mago), los Mau egipcios (de Arquero), los gatos negros (de Ladrón y de Monje), los Bobtail japoneses (de Samurái), los Siameses (de Monje) y los Angora (de Clérigo), macho y hembra, el Mastín tibetano macho, de Paladín, y los Golden Retriever, macho y hembra, con sus tres clases** (jugadores, retratos, visita del gremio y personajes de la historia). Las otras razas, los vecinos y los guardias siguen de vóxeles. Para hacer la hembra (o el macho) de una raza que ya tiene uno, partir de [references/razas/maine-coon-hembra.md](references/razas/maine-coon-hembra.md).
 
 Para trabajar sin bajar el repositorio entero (pesa cientos de MB):
 
@@ -103,6 +103,7 @@ Mandarle algo a Rober apenas haya algo que mirar (el póster, una lámina, un vi
 | El gato negro, él y ella: una daga en cada mano, sombras, humo, hacerse invisible | [razas/gato-negro.md](references/razas/gato-negro.md) |
 | El Bobtail japonés, él y ella: katana y vaina que se mueven, pétalos, colmillos adentro de la boca | [razas/bobtail.md](references/razas/bobtail.md) |
 | El Siamés, él y ella: pelear con las manos, codos y rodillas, puntos de color, cola quebrada, ropa bordada | [razas/siames.md](references/razas/siames.md) |
+| El Angora, él y ella: bastón con lámpara o tulipán, alas de plumas, falda larga, cola de pluma, milagros de luz | [razas/angora.md](references/razas/angora.md) |
 | Las otras razas | [razas/otras-razas.md](references/razas/otras-razas.md) |
 
 ## Cómo se actualiza

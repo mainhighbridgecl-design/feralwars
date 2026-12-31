@@ -593,7 +593,7 @@ func _comprobar() -> void:
 	r.queue_free()
 
 	print("las demás razas y la hembra, con sus vóxeles:")
-	for q in [[raza if sexo == "macho" else "gato_angora", "hembra"], ["gato_angora", "macho"], ["perro_rottweiler", "macho"]]:
+	for q in [["perro_beagle", "hembra"], ["perro_beagle", "macho"], ["perro_rottweiler", "macho"]]:
 		actor.poner_raza(q[0], q[1])
 		actor.poner_equipo(ropa("S"))
 		await _espera(0.3)

@@ -401,6 +401,12 @@ static func premio(stat: int) -> float:
 	return regla("premio") * pow(maxi(0, stat) / 10, 2)
 
 
+## Poder ofensivo de habilidad (no daño del ataque básico). Misma curva para AD y AP.
+func _poder_de_stat(stat: String, t: Dictionary, e: Dictionary, ec: Dictionary) -> int:
+	return int(round((40 + regla("poder") * (int(t[stat]) - stat_base()) + premio(int(t[stat]))
+			+ regla("poder_equipo") * int(e[stat]) + 2 * (nivel - 1)) * (1.0 + ec["poder"] / 100.0)))
+
+
 ## Valores finales que usa el combate y el HUD.
 func valores() -> Dictionary:
 	var t := stats_totales()                                # todo se cuenta desde la base: puede dar menos que 0
@@ -414,8 +420,9 @@ func valores() -> Dictionary:
 	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
 	var ec := efectos_cartas()                             # % de las cartas puestas
 	var sp := stat_poder()                                  # el stat de la clase: de ahí sale el poder
-	var poder := int(round((40 + regla("poder") * (int(t[sp]) - stat_base()) + premio(int(t[sp])) + regla("poder_equipo") * int(e[sp]) + 2 * nv)
-			* (1.0 + ec["poder"] / 100.0)))                # base de daño y curación de las habilidades
+	var poder := _poder_de_stat(sp, t, e, ec)               # compatible con las habilidades antiguas
+	var ad := _poder_de_stat("destreza" if sp == "destreza" else "fuerza", t, e, ec)
+	var ap := _poder_de_stat("inteligencia", t, e, ec)
 	var suyo := 1.0 + ajuste_clase("danio") / 100.0         # lo que su clase hace de más o de menos: el golpe y las habilidades
 	# el ataque básico: sube con Fuerza o, en las de tiro, con Destreza; las de magia le suman solo una parte de su poder (golpe_magico.gd)
 	var sg := stat_golpe()
@@ -438,6 +445,8 @@ func valores() -> Dictionary:
 		"ataque_min": at_min,
 		"ataque_max": at_max,
 		"poder": int(round(poder * suyo)),
+		"ad": int(round(ad * suyo)),
+		"ap": int(round(ap * suyo)),
 		"reduccion_golpes": minf(tope_def, 1.0 - mitad / (m + mitad) * (1.0 - b["defensa"] / 100.0)),   # defensa del equipo, en %
 		"reduccion_habilidades": minf(tope_def, mr / (mr + mitad)),                                      # defensa mágica del equipo
 		"defensa_fija": maxf(0.0, regla("defensa_vitalidad") * vi),

@@ -787,6 +787,10 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 		Recetas.RecetasEsfinge.cargar(quien, id, segundos)
 		Son.ef("hab_cargar", quien.global_position + Vector3(0, 1, 0), -6.0)
 		return []
+	if Recetas.RecetasAngora.tiene(id, quien):             # y el Angora, sus milagros
+		quien.vivo.cargar(id, segundos)
+		Recetas.RecetasAngora.cargar(quien, id, segundos)
+		return []
 	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
 		quien.vivo.cantar(id, segundos, c)
 	var efectos := []
@@ -1351,7 +1355,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if e:
 				var valor := float(est.get("valor", 0))
 				if str(est["tipo"]) in ["quemado", "veneno", "maldito"]:
-					valor = valor / 100.0 * _poder() * _mejora(ctx)
+					valor = valor / 100.0 * _poder(mec) * _mejora(ctx)
 				e.aplicar(str(est["tipo"]), float(est["s"]) * _mejora(ctx), valor, quien.global_position, quien)
 				if str(ctx["id"]) == MARCAR_PRESA and quien == jugador:       # Sigue el rastro
 					_marcado = o
@@ -1362,8 +1366,14 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 	ctx["objetivos"] = objs
 
 
-func _poder() -> float:
-	return float(progreso.valores()["poder"]) if progreso else 40.0
+## Pesos de AD/AP relativos al pct de la habilidad; sin pesos, conserva la curva de su clase.
+func _poder(mec: Dictionary = {}) -> float:
+	if progreso == null:
+		return 40.0
+	var v := progreso.valores()
+	if mec.has("escala_ad") or mec.has("escala_ap"):
+		return float(v["ad"]) * float(mec.get("escala_ad", 0.0)) + float(v["ap"]) * float(mec.get("escala_ap", 0.0))
+	return float(v["ap"] if progreso.stat_poder() == "inteligencia" else v["ad"])
 
 
 func _mejora(ctx: Dictionary) -> float:
@@ -1373,7 +1383,7 @@ func _mejora(ctx: Dictionary) -> float:
 ## Daño de habilidad: % × poder × rango × mejoras; crítico como el ataque (o siempre, si la habilidad lo dice).
 func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	var mec: Dictionary = ctx["mec"]
-	var d := pct / 100.0 * _poder() * _mejora(ctx)
+	var d := pct / 100.0 * _poder(mec) * _mejora(ctx)
 	d *= 1.0 + mejora_valor("danio") / 100.0
 	d *= _combo()
 	var datos = o.get("datos")
@@ -1416,7 +1426,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		_brilla("puntos_debiles")
 	# elemento de la habilidad contra el del monstruo (juego3d/combate/elementos.gd); en PvP no cuenta
 	var elem := str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) if progreso else ""
-	var m_elem := Elementos.multiplicador(elem, Elementos.de_objetivo(o)) if not _es_remoto(o) else 1.0
+	var m_elem := Elementos.multiplicador_objetivo(elem, o) if not _es_remoto(o) else 1.0
 	if m_elem != 1.0:
 		d *= m_elem
 		Kit.texto(_escena(), o.global_position + Vector3(0, 3.1, 0), "¡Eficaz!" if m_elem > 1.0 else "Resiste",

@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const Accesos := preload("res://juego3d/mundo/accesos_astrava.gd")
 const Sala := preload("res://juego3d/astra/caverna.gd")
 const HUD := preload("res://juego/hud/hud.gd")
 const CAT := "res://juego/datos/aventura.json"
@@ -379,6 +380,11 @@ func _usar() -> void:
 	var p: Dictionary = objetivo.p
 	var i := int(objetivo.i)
 	var op := "entrar" if p.tipo == "mazmorra" else "puesto"
+	# La lista se refresca cada cuarto de segundo. Validar también al pulsar.
+	if op == "entrar" and not Accesos.puede_entrar(p,juego.jugador.global_position):
+		objetivo = {}
+		interactuar.hide()
+		return
 	_trofeo = ""
 	_trofeo_icono = null
 	if Red.en_mundo:
@@ -430,7 +436,12 @@ func _crear_punto(p: Dictionary) -> Node3D:
 	l.modulate = Color("ffe6a1")
 	l.position.y = 2.35
 	nodo.add_child(l)
-	if p.tipo == "mercader":
+	if p.tipo == "mazmorra" and Accesos.SUELOS.has(p.get("estilo","")):
+		# La arquitectura pertenece al mundo. Aquí sólo se gestiona su nombre.
+		l.position = Vector3(0,5.85,1.45)
+		l.pixel_size = 0.008
+		l.visibility_range_end = 34.0
+	elif p.tipo == "mercader":
 		l.visibility_range_end = 8.0
 		var ruta := "res://arte3d/personajes/%s/quieto.glb" % p.modelo
 		if ResourceLoader.exists(ruta):
@@ -509,7 +520,11 @@ func _sitios(pj: Vector2) -> void:
 			if p.tipo == "mercader":
 				nodo.rotation.y = atan2(pj.x-pos.x,pj.y-pos.y)
 			d = pj.distance_to(pos)
-			if d < menor and d <= (9.0 if p.tipo == "mazmorra" else 6.0) and texto != "":
+			var al_alcance := Accesos.puede_entrar(p,juego.jugador.global_position) if p.tipo == "mazmorra" else d <= 6.0
+			if p.tipo == "mazmorra":
+				# Al llegar, el botón ya presenta el nombre. Mantener la fachada despejada.
+				nodo.get_node("Leyenda").visible = not al_alcance
+			if d < menor and al_alcance and texto != "":
 				menor = d
 				objetivo = {"p":p,"i":i+1}
 				interactuar.text = texto

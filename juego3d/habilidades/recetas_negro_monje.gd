@@ -44,7 +44,7 @@ static func malla(nombre: String) -> Mesh:
 		var g: Node = (load(PIEZAS) as PackedScene).instantiate()
 		for mi: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
 			var m := mi.mesh
-			if String(mi.name) in ["Polvo", "Nube"]:             # la tierra y las nubes: el humo del Ladrón es morado
+			if String(mi.name) in ["Polvo", "Nube"]:             # la tierra y las nubes: el humo del Asesino es morado
 				m.surface_set_material(0, _humo(Color(0.80, 0.72, 0.60), 0.10) if mi.name == "Polvo" else _humo(Color(0.93, 0.97, 1.0), 0.30))
 				_mallas[String(mi.name)] = m
 				continue

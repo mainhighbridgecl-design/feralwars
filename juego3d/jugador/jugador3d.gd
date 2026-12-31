@@ -1095,7 +1095,7 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false,
 		danio = lanzador.al_atacar(mejor, danio)
 	danio = CartasCombate.al_golpear(self, mejor, danio)        # cartas del equipo
 	if elemento != "" and not (lanzador and lanzador._es_remoto(mejor)):      # contra monstruos cuenta el elemento, como en las habilidades
-		danio = maxi(1, int(round(danio * GolpeMagico.ElementosG.multiplicador(elemento, GolpeMagico.ElementosG.de_objetivo(mejor)))))
+		danio = maxi(1, int(round(danio * GolpeMagico.ElementosG.multiplicador_objetivo(elemento, mejor))))
 	if critico and lanzador:
 		lanzador.robo_critico(danio)                # stat Suerte: los críticos curan parte de su daño
 	if lanzador and lanzador._es_remoto(mejor):

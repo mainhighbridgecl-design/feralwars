@@ -19,7 +19,7 @@ Para todo público: sin sangre; los derrotados quedan KO con estrellitas y reapa
 | Esfinge | Mago |
 | Mau egipcio | Arquero |
 | Angora | Clérigo / sanador |
-| Bombay (antes Gato negro) | Ladrón |
+| Bombay (antes Gato negro) | Asesino |
 | Siamés | Monje |
 | Bobtail japonés (antes Gato rubio) | Samurái |
 

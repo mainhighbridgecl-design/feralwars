@@ -3,13 +3,14 @@ extends RefCounted
 ##   Ciclo de 4: Agua > Fuego > Naturaleza > Eléctrico > Agua (cada uno le gana a 1 y pierde contra 1).
 ##   El hielo es parte del agua y la tierra es parte de la naturaleza (15 dic 2026: el elemento se llama solo Naturaleza).
 ##   Luz y Oscuridad aparte: cada una le gana a la otra.
-##   Un objetivo PETRIFICADO cuenta como Naturaleza mientras dura la piedra.
+##   Los estados activos alteran temporalmente la afinidad (2x o 0,5x).
 ##   Sin elemento = físico (golpes normales y el resto de las habilidades): siempre neutro.
 ## La habilidad lo trae en "elemento" (juego/datos/habilidades.json). El monstruo lo traerá en "elemento" de
 ## juego/datos/monstruos.json: por ahora ninguno lo tiene, así que todavía no cambia el daño (vendrán el pato de
 ## fuego, el mono de hielo...). Solo contra monstruos y jefes: en PvP no cuenta.
 
 const EstadosH := preload("res://juego3d/habilidades/estados.gd")
+const Afinidad := preload("res://juego3d/combate/afinidad_estados.gd")
 const EFICAZ := 1.25
 const RESISTE := 0.8
 const LE_GANA := {
@@ -20,7 +21,7 @@ const LE_GANA := {
 	"luz": ["oscuridad"],
 	"oscuridad": ["luz"],
 }
-const PARTE_DE := {"hielo": "agua", "tierra": "naturaleza"}   # el hielo cuenta como agua; la tierra, como naturaleza
+const PARTE_DE := Afinidad.ALIAS   # el hielo cuenta como agua; la tierra, como naturaleza
 const NOMBRE := {"agua": "Agua", "fuego": "Fuego", "electrico": "Eléctrico", "naturaleza": "Naturaleza", "luz": "Luz", "oscuridad": "Oscuridad"}
 const COLOR := {
 	"agua": Color8(90, 170, 255), "fuego": Color8(255, 130, 50), "electrico": Color8(255, 226, 70),
@@ -53,12 +54,23 @@ static func color(e: String) -> Color:
 
 
 ## Elemento de un objetivo del mundo: solo los monstruos (y jefes) con "elemento" en sus datos.
-## Petrificado: Naturaleza mientras dura la piedra.
+## Afinidad temporal del último estado elemental activo, o elemento innato.
 static func de_objetivo(o: Object) -> String:
 	if o == null or not o.has_method("recibir_golpe"):
 		return ""
 	var est = EstadosH.si_hay(o as Node3D) if o is Node3D else null
-	if est != null and est.tiene("petrificado"):
-		return "naturaleza"
+	if est != null:
+		var temporal := Afinidad.temporal(est.activos, Time.get_ticks_msec() / 1000.0)
+		if temporal != "":
+			return temporal
 	var d = o.get("datos")
 	return str(d.get("elemento", "")) if d is Dictionary else ""
+
+## Daño PvE: los estados temporales sustituyen la afinidad innata, sin multiplicar ambas.
+static func multiplicador_objetivo(ataque: String, o: Object) -> float:
+	var est = EstadosH.si_hay(o as Node3D) if o is Node3D else null
+	if est != null:
+		var temporal := Afinidad.temporal(est.activos, Time.get_ticks_msec() / 1000.0)
+		if temporal != "":
+			return Afinidad.multiplicador(ataque, temporal)
+	return multiplicador(ataque, de_objetivo(o))

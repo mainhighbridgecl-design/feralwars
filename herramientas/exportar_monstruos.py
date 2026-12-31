@@ -165,7 +165,8 @@ FACETADOS = [
 # a los de antes sin cambiarles el id: conservan sus campamentos, lo que sueltan y su carta, y el modelo viejo sigue sirviendo al Sapo venenoso y a la montura.
 # La Hiena Carroñera también reemplaza a la suya, en su misma carpeta (el modelo lo escribe carronera_juego.py, no las herramientas de los de cajas).
 TECNICOS = {"sapo": "sapo_ninja", "lince_salvaje": "lince_comando", "jabali_bravo": "jabali_rockero", "hiena_carronera": "hiena_carronera",
-            "salamandra_lava": "salamandra_malabarista", "cuervo": "cuervo_agorero"}
+            "salamandra_lava": "salamandra_malabarista", "cuervo": "cuervo_agorero", "rata_granero": "rata_granjera", "pulga_gigante": "pulga_luchadora",
+            "caracol_barro": "caracol_ermitano", "armadillo_acorazado": "armadillo_caballero", "heraldo_cabrio": "heraldo_abismo"}
 # Los que no estaban: id, zona. En el mapa van solo donde dice SUELTOS (campamentos.py).
 TECNICOS_NUEVOS = [("halcon_piloto", "bosque"),                                    # el compañero de aire del lince, en su campamento
                    ("bisonte_blindado", "bosque"),                                 # el tanque de ese mismo pelotón
@@ -184,7 +185,7 @@ def ficha_tecnica(cual):
 def tecnico(d, cual):
     f = ficha_tecnica(cual)
     assert not d or (d["nivel"], d["rango"]) == (f["nivel"], f["rango"]), "la tabla de %s está hecha para otro nivel o rango" % cual
-    for k in ("cuadros", "especial"):
+    for k in ("cuadros", "especial", "sombra", "distancia"):
         d.pop(k, None)
     for k in ("nombre", "nivel", "rango", "agresivo", "velocidad", "alto", "radio", "alcance", "enfriamiento", "reaparece", "escala", "impulso"):
         d[k] = f[k]

@@ -22,6 +22,7 @@ extends RefCounted
 
 const RecetasMau := preload("res://juego3d/habilidades/recetas_mau.gd")
 const RecetasEsfinge := preload("res://juego3d/habilidades/recetas_esfinge.gd")
+const RecetasAngora := preload("res://juego3d/habilidades/recetas_angora_clerigo.gd")
 
 const ARMA := {
 	"gato_maine_coon": "mandoble", "gato_esfinge": "baston", "gato_mau_egipcio": "arco", "gato_angora": "baston",
@@ -161,6 +162,8 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 		var dist := desde.distance_to(hasta)
 		var va := 40.0 if elemento == "electrico" else float(RAPIDEZ["baston"]) * (1.25 if elemento == "agua" else 1.0)
 		return RecetasEsfinge.tiro(padre, quien, hasta, al_llegar, elemento, dist / va, rareza)
+	if raza == "gato_angora" and RecetasAngora.es_el(quien):      # el Angora clérigo: una estrella de vidrio de su bastón, igual de rápida que el rayito de luz
+		return RecetasAngora.tiro(padre, quien, hasta, al_llegar, desde.distance_to(hasta) / 40.0)
 	if arma(raza) == "arco" and quien != null and is_instance_valid(quien.vivo):      # el Mau egipcio con esqueleto: la flecha sale de su arco y tarda lo mismo
 		var tarda := maxf(0.05, desde.distance_to(hasta) / float(RAPIDEZ["arco"]))
 		RecetasMau.tiro(padre, quien, hasta, tarda)

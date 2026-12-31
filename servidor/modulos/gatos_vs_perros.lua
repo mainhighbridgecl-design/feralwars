@@ -1290,8 +1290,24 @@ end
 
 -- Poder de las habilidades, sin el ajuste de su clase (poder_de lo trae): sale del stat de la clase (Fuerza cuerpo a cuerpo, Destreza tiro,
 -- Inteligencia magia).
-function P.poder_base(pr)
-  return math.floor((40 + P.aporte(pr, P.STAT_PODER[P.casa(pr)] or "inteligencia", "poder") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
+function P.poder_base(pr, atributo)
+  return math.floor((40 + P.aporte(pr, atributo or P.STAT_PODER[P.casa(pr)] or "inteligencia", "poder") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
+end
+
+-- AD y AP reproducen la misma curva y redondeos del cliente. Los pesos son relativos a mec.pct.
+function P.poder_ad_ap(pr)
+  local ad_stat = P.STAT_PODER[P.casa(pr)] == "destreza" and "destreza" or "fuerza"
+  local ajuste = P.ajuste(pr, "danio")
+  return math.floor(P.poder_base(pr, ad_stat) * ajuste + 0.5),
+         math.floor(P.poder_base(pr, "inteligencia") * ajuste + 0.5)
+end
+
+function P.poder_habilidad(pr, mec)
+  local ad, ap = P.poder_ad_ap(pr)
+  if mec.escala_ad ~= nil or mec.escala_ap ~= nil then
+    return ad * (mec.escala_ad or 0) + ap * (mec.escala_ap or 0)
+  end
+  return P.STAT_PODER[P.casa(pr)] == "inteligencia" and ap or ad
 end
 
 local function poder_de(pr)
@@ -1905,7 +1921,7 @@ function P.tope_habilidad(yo, id, mec)
   else
     local p = math.max(mec.pct or 0, mec.contra or 0, mec.final or 0)
     if mec.ejecuta then p = p * 2 end
-    base = poder_de(pr) * p / 100 * (mec.pvp or 100) / 100     -- pvp: la parte de ese daño que le hace a otro jugador
+    base = P.poder_habilidad(pr, mec) * p / 100 * (mec.pvp or 100) / 100     -- pvp: la parte de ese daño que le hace a otro jugador
   end
   return base * mejora_rango(pr, id) * P.mult_tope(pr)
 end

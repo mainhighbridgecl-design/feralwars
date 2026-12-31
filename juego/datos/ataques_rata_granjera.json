@@ -1,0 +1,766 @@
+{
+ "rata_granjera": {
+  "nombre": "Rata de granero",
+  "ficha": {
+   "nivel": 8,
+   "rango": "normal",
+   "velocidad": 2.6,
+   "alto": 1.4,
+   "radio": 0.45,
+   "alcance": 1.35,
+   "id": "rata_granjera",
+   "nombre": "Rata de granero",
+   "agresivo": true,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "escala": 1.4,
+   "kit": "rata_granjera",
+   "impulso": 14.0,
+   "vida": 680,
+   "ataque": 58,
+   "exp": 154
+  },
+  "raiz": "Rata",
+  "camina": 0.61,
+  "corre": 2.3,
+  "corre_desde": 1.7,
+  "respiro": [
+   0.7,
+   1.4
+  ],
+  "gestos": {
+   "Olfatea": 2,
+   "Rasca": 2,
+   "Mazorca": 2.5,
+   "Cascabel": 2,
+   "Ratonera": 1.5,
+   "Roe_horca": 2,
+   "Pulga": 1.5
+  },
+  "sorpresa": [
+   "Te_vio",
+   1.0,
+   1.55
+  ],
+  "gana": [
+   "Victoria",
+   1.0,
+   2.6
+  ],
+  "quieto": [
+   "Idle",
+   1.5
+  ],
+  "cadera": 0.3,
+  "con_efectos": [
+   "Aturdido",
+   "Barrido",
+   "Caida_del_cielo",
+   "Embestida",
+   "Granos",
+   "Horcazo",
+   "Impacto",
+   "Impacto_fuerte",
+   "Lanzamiento",
+   "Llamada",
+   "Mazorca",
+   "Mordisco",
+   "Muerte",
+   "Peste",
+   "Pulga",
+   "Ratonera",
+   "Ratonerazo",
+   "Remolino",
+   "Roe_horca",
+   "Te_vio",
+   "Tres_estocadas"
+  ],
+  "ataques": {
+   "horcazo": {
+    "clip": "Horcazo",
+    "nombre": "Horcazo",
+    "golpes": [
+     {
+      "t": 0.7,
+      "mult": 0.8,
+      "forma": "zona",
+      "r": 0.6,
+      "estados": [],
+      "s": 0.67
+     }
+    ],
+    "z": 0.98,
+    "de": 0,
+    "hasta": 2.1,
+    "peso": 4,
+    "espera": 1.6,
+    "corta": 1.2,
+    "esquiva": "Retrocede cuando echa la horca atrás.",
+    "grupo": "basico",
+    "vida": 1.0,
+    "entra": 0.7,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.58,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.03,
+      "golpe": 0,
+      "s": 0.67,
+      "va": [
+       0.03,
+       0.66
+      ]
+     }
+    ],
+    "aviso": 0.7,
+    "dura": 1.2,
+    "sin_mando": 0.0,
+    "total": 0.8
+   },
+   "mordisco": {
+    "clip": "Mordisco",
+    "nombre": "Mordisco",
+    "golpes": [
+     {
+      "t": 0.56,
+      "mult": 0.7,
+      "forma": "zona",
+      "r": 0.55,
+      "estados": [],
+      "s": 0.65
+     }
+    ],
+    "z": 0.62,
+    "de": 0,
+    "hasta": 1.5,
+    "peso": 3,
+    "espera": 1.6,
+    "corta": 1.0,
+    "esquiva": "Retrocede cuando abre la boca.",
+    "grupo": "basico",
+    "vida": 1.0,
+    "entra": 0.6,
+    "ritmos": [
+     [
+      0.0,
+      0.786
+     ],
+     [
+      0.44,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.021,
+      "golpe": 0,
+      "s": 0.65,
+      "va": [
+       0.021,
+       0.52
+      ]
+     }
+    ],
+    "aviso": 0.68,
+    "dura": 1.12,
+    "sin_mando": 0.0,
+    "total": 0.7
+   },
+   "barrido": {
+    "clip": "Barrido",
+    "nombre": "Barrido",
+    "golpes": [
+     {
+      "t": 0.86,
+      "mult": 0.6,
+      "forma": "propio",
+      "r": 1.65,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.3,
+        "valor": 1.2
+       }
+      ],
+      "s": 0.72
+     }
+    ],
+    "z": 1.0,
+    "de": 0,
+    "hasta": 1.7,
+    "peso": 2,
+    "espera": 8,
+    "corta": 1.55,
+    "esquiva": "Aléjate: la horca da la vuelta entera.",
+    "vida": 1.0,
+    "entra": 0.1,
+    "ritmos": [
+     [
+      0.0,
+      0.892
+     ],
+     [
+      0.74,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.205,
+      "golpe": 0,
+      "s": 0.72,
+      "va": [
+       0.205,
+       0.82
+      ]
+     }
+    ],
+    "aviso": 0.95,
+    "dura": 1.64,
+    "sin_mando": 0.0,
+    "total": 0.6
+   },
+   "ratonerazo": {
+    "clip": "Ratonerazo",
+    "nombre": "Ratonerazo",
+    "golpes": [
+     {
+      "t": 0.88,
+      "mult": 0.5,
+      "forma": "zona",
+      "r": 0.85,
+      "estados": [
+       {
+        "tipo": "frenado",
+        "s": 2,
+        "valor": 30
+       }
+      ],
+      "s": 0.75
+     }
+    ],
+    "z": 0.75,
+    "de": 0,
+    "hasta": 1.8,
+    "peso": 2,
+    "espera": 10,
+    "corta": 1.45,
+    "esquiva": "Retrocede cuando la ratonera de la cola se abre.",
+    "vida": 1.0,
+    "entra": 0.8,
+    "ritmos": [
+     [
+      0.0,
+      0.974
+     ],
+     [
+      0.76,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.143,
+      "golpe": 0,
+      "s": 0.75,
+      "va": [
+       0.143,
+       0.84
+      ]
+     }
+    ],
+    "aviso": 0.9,
+    "dura": 1.47,
+    "sin_mando": 0.0,
+    "total": 0.5
+   },
+   "peste": {
+    "clip": "Peste",
+    "nombre": "Estornudo",
+    "golpes": [
+     {
+      "t": 1.25,
+      "mult": 0.15,
+      "forma": "propio",
+      "r": 2.3,
+      "estados": [
+       {
+        "tipo": "veneno",
+        "s": 2.5,
+        "valor": 0.3
+       }
+      ],
+      "s": 0.94
+     }
+    ],
+    "z": 1.2,
+    "de": 0,
+    "hasta": 2.1,
+    "peso": 1.5,
+    "espera": 16,
+    "corta": 2.2,
+    "esquiva": "Ponte a su espalda mientras toma aire.",
+    "vida": 1.0,
+    "entra": 0.1,
+    "cono": 100,
+    "ritmos": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.13,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.313,
+      "golpe": 0,
+      "s": 0.94,
+      "va": [
+       0.313,
+       1.21
+      ]
+     }
+    ],
+    "aviso": 1.25,
+    "dura": 2.2,
+    "sin_mando": 0.0,
+    "total": 0.15
+   },
+   "llamada": {
+    "clip": "Llamada",
+    "nombre": "Llamada del granero",
+    "golpes": [
+     {
+      "t": 1.72,
+      "mult": 0.5,
+      "forma": "franja",
+      "r": 0.95,
+      "estados": [
+       {
+        "tipo": "frenado",
+        "s": 1.5,
+        "valor": 35
+       }
+      ],
+      "largo": 2.8,
+      "ancho": 0.62,
+      "s": 0.68
+     }
+    ],
+    "z": 1.5,
+    "de": 1.0,
+    "hasta": 2.7,
+    "peso": 1.5,
+    "espera": 15,
+    "corta": 2.5,
+    "esquiva": "Hazte a un lado: las ratitas corren derecho.",
+    "vida": 0.8,
+    "entra": 0.1,
+    "ritmos": [
+     [
+      0.0,
+      1.119
+     ],
+     [
+      1.6,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.977,
+      "golpe": 0,
+      "s": 0.68,
+      "va": [
+       0.977,
+       1.68
+      ]
+     }
+    ],
+    "aviso": 1.55,
+    "dura": 2.33,
+    "sin_mando": 0.0,
+    "total": 0.5
+   },
+   "granos": {
+    "clip": "Granos",
+    "nombre": "Metralla de maíz",
+    "golpes": [
+     {
+      "t": 1.18,
+      "mult": 0.2,
+      "forma": "franja",
+      "r": 0.95,
+      "estados": [],
+      "largo": 3.0,
+      "ancho": 0.5,
+      "s": 0.64
+     },
+     {
+      "t": 1.33,
+      "mult": 0.2,
+      "forma": "franja",
+      "r": 0.95,
+      "estados": [],
+      "largo": 3.0,
+      "ancho": 0.5,
+      "s": 0.79
+     },
+     {
+      "t": 1.48,
+      "mult": 0.2,
+      "forma": "franja",
+      "r": 0.95,
+      "estados": [],
+      "largo": 3.0,
+      "ancho": 0.5,
+      "s": 0.94
+     }
+    ],
+    "z": 1.6,
+    "de": 1.5,
+    "hasta": 2.9,
+    "peso": 2.5,
+    "espera": 9,
+    "corta": 1.8,
+    "esquiva": "Hazte a un lado cuando infla los cachetes.",
+    "vida": 1.0,
+    "entra": 0.1,
+    "ritmos": [
+     [
+      0.0,
+      1.205
+     ],
+     [
+      1.06,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.438,
+      "golpe": 0,
+      "s": 0.64,
+      "va": [
+       0.438,
+       1.14
+      ]
+     }
+    ],
+    "aviso": 1.0,
+    "dura": 1.62,
+    "sin_mando": 0.0,
+    "total": 0.6
+   },
+   "tres": {
+    "clip": "Tres_estocadas",
+    "nombre": "Tres estocadas",
+    "golpes": [
+     {
+      "t": 0.58,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": [],
+      "s": 0.7
+     },
+     {
+      "t": 1.08,
+      "mult": 0.3,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": [],
+      "en": [
+       0,
+       0.1
+      ],
+      "s": 1.2
+     },
+     {
+      "t": 1.62,
+      "mult": 0.5,
+      "forma": "zona",
+      "r": 0.7,
+      "estados": [],
+      "en": [
+       0,
+       0.3
+      ],
+      "s": 1.74
+     }
+    ],
+    "z": 1.08,
+    "de": 0,
+    "hasta": 2.2,
+    "peso": 2,
+    "espera": 8,
+    "corta": 2.0,
+    "esquiva": "Un paso al lado: las tres van derecho.",
+    "vida": 0.85,
+    "entra": 0.8,
+    "ritmos": [
+     [
+      0.0,
+      0.676
+     ],
+     [
+      0.46,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.065,
+      "golpe": 0,
+      "s": 0.7,
+      "va": [
+       0.065,
+       0.54
+      ]
+     }
+    ],
+    "aviso": 0.8,
+    "dura": 2.22,
+    "sin_mando": 0.0,
+    "total": 1.1
+   },
+   "embestida": {
+    "clip": "Embestida",
+    "nombre": "Embestida",
+    "golpes": [
+     {
+      "t": 1.32,
+      "mult": 0.9,
+      "forma": "franja",
+      "r": 0.95,
+      "estados": [
+       {
+        "tipo": "empujado",
+        "s": 0.35,
+        "valor": 1.8
+       }
+      ],
+      "largo": 3.6,
+      "ancho": 0.6,
+      "s": 0.67
+     }
+    ],
+    "z": 2.37,
+    "de": 2.2,
+    "hasta": 4.0,
+    "peso": 2.5,
+    "espera": 11,
+    "corta": 2.2,
+    "esquiva": "Hazte a un lado cuando rasca el piso.",
+    "vida": 1.0,
+    "entra": 0.9,
+    "ritmos": [
+     [
+      0.0,
+      1.165
+     ],
+     [
+      1.2,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.559,
+      "golpe": 0,
+      "s": 0.67,
+      "va": [
+       0.559,
+       1.28
+      ]
+     }
+    ],
+    "aviso": 1.15,
+    "dura": 2.03,
+    "sin_mando": 0.0,
+    "total": 0.9
+   },
+   "caida": {
+    "clip": "Caida_del_cielo",
+    "nombre": "Caída del cielo",
+    "golpes": [
+     {
+      "t": 1.95,
+      "mult": 1.0,
+      "forma": "zona",
+      "r": 1.1,
+      "estados": [],
+      "s": 0.84
+     }
+    ],
+    "z": 1.3,
+    "de": 1.4,
+    "hasta": 4.0,
+    "peso": 1.5,
+    "espera": 14,
+    "corta": 2.7,
+    "esquiva": "Corre cuando la marca deja de seguirte.",
+    "vida": 0.7,
+    "entra": 2.4,
+    "ritmos": [
+     [
+      0.0,
+      1.123
+     ],
+     [
+      1.83,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 1.025,
+      "golpe": 0,
+      "s": 0.84,
+      "va": [
+       0.62,
+       1.6
+      ],
+      "sigue": 1
+     }
+    ],
+    "aviso": 1.75,
+    "dura": 2.5,
+    "sin_mando": 0.0,
+    "total": 1.0
+   },
+   "remolino": {
+    "clip": "Remolino",
+    "nombre": "Remolino",
+    "golpes": [
+     {
+      "t": 1.62,
+      "mult": 0.9,
+      "forma": "zona",
+      "r": 1.0,
+      "estados": [
+       {
+        "tipo": "derribado",
+        "s": 0.5,
+        "valor": 0
+       }
+      ],
+      "s": 0.8
+     }
+    ],
+    "z": 1.0,
+    "de": 0,
+    "hasta": 2.2,
+    "peso": 1.5,
+    "espera": 14,
+    "corta": 2.15,
+    "esquiva": "Aléjate mientras hace girar la horca.",
+    "vida": 0.6,
+    "entra": 0.8,
+    "ritmos": [
+     [
+      0.0,
+      1.22
+     ],
+     [
+      1.5,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.667,
+      "golpe": 0,
+      "s": 0.8,
+      "va": [
+       0.667,
+       1.58
+      ]
+     }
+    ],
+    "aviso": 1.35,
+    "dura": 1.88,
+    "sin_mando": 0.5,
+    "total": 0.9
+   },
+   "lanzamiento": {
+    "clip": "Lanzamiento",
+    "nombre": "La horca con soga",
+    "golpes": [
+     {
+      "t": 1.22,
+      "mult": 0.5,
+      "forma": "franja",
+      "r": 0.95,
+      "estados": [],
+      "largo": 2.7,
+      "ancho": 0.45,
+      "s": 0.62
+     },
+     {
+      "t": 1.75,
+      "mult": 0.2,
+      "forma": "zona",
+      "r": 0.95,
+      "estados": [
+       {
+        "tipo": "atraido",
+        "s": 0.35,
+        "valor": 0
+       }
+      ],
+      "si": 0,
+      "s": 1.15
+     }
+    ],
+    "z": 1.45,
+    "de": 1.6,
+    "hasta": 2.7,
+    "peso": 2,
+    "espera": 12,
+    "corta": 2.6,
+    "esquiva": "Hazte a un lado: vuela derecho y te trae de vuelta.",
+    "vida": 1.0,
+    "entra": 0.8,
+    "trae": 1.2,
+    "ritmos": [
+     [
+      0.0,
+      1.183
+     ],
+     [
+      1.1,
+      1.0
+     ]
+    ],
+    "fijas": [
+     {
+      "t": 0.509,
+      "golpe": 0,
+      "s": 0.62,
+      "va": [
+       0.509,
+       1.18
+      ]
+     }
+    ],
+    "aviso": 1.05,
+    "dura": 2.43,
+    "sin_mando": 0.0,
+    "total": 0.7
+   }
+  },
+  "aparte": {}
+ }
+}
