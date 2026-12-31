@@ -17,7 +17,9 @@ GD.FALDA.clear(); GD.FALDA.update({n: -.030 for n in [f'Faldon{i}' for i in rang
 _v = {**GD.DURO, **GD.PIERNA, **GD.BR, **GD.FALDA, **GD.PELO, **GD.COLA, 'Tronco': .0, 'Vaina': -.03}; OTRA = {k: v for k, v in _v.items() if k not in ('AntebrazoI', 'Vaina')}
 GD.EN.clear(); GD.EN.update({'Mandoble': {**_v, 'Hacha2': .004}, 'Shuriken': {**{k: v for k, v in _v.items() if k not in GD.COLA}, 'AntebrazoD': -.03}, 'Hacha2': {**OTRA, 'AntebrazoI': .003, 'Mandoble': .004}}); GD.VARA_EN = _v
 D.SALE.clear(); D.SALE.update({'Levanta': 'Caido', 'Se_duerme': 'Sentado', 'Despierta': 'Dormido', 'Se_para': 'Sentado', 'Aterriza': 'Aire', 'Aterriza_b': 'Aire_b', 'Aterriza_k': 'Aire_k'}); D.LLEGA.clear(); D.LLEGA.update({'Cae': 'Caido', 'Se_duerme': 'Dormido', 'Despierta': 'Sentado', 'Se_sienta': 'Sentado', 'Salto': 'Aire', 'Salto_b': 'Aire_b', 'Salto_k': 'Aire_k'})
-D.LETRA.clear(); D.LETRA.update({'I': 'Idle', 'G': 'Guardia', 'L': 'Libre', 'K': 'Guardia_libre', 'b': 'Idle_b', 'h': 'Guardia_b', 'j': 'Idle_k', 'q': 'Guardia_k'}); aplica, en, APAGADO = GD.aplica, GD.en, GD.APAGADO
+D.LETRA.clear(); D.LETRA.update({'I': 'Idle', 'G': 'Guardia', 'L': 'Libre', 'K': 'Guardia_libre', 'b': 'Idle_b', 'h': 'Guardia_b', 'j': 'Idle_k', 'q': 'Guardia_k'}); _aplica, en, APAGADO = GD.aplica, GD.en, GD.APAGADO
+def aplica(p, c, e): return _aplica(p, c, getattr(e, 'viejo', e))
+GD.aplica = D.aplica = aplica
 
 class Choques(K.Choques):
     """Lo que se ve con la ropa de una clase puesta."""
@@ -25,7 +27,7 @@ class Choques(K.Choques):
         super().__init__(m, 'superior'); c = '' if clase == 'ninja' else '_' + clase; va = {''} | {r + c for r in ('armadura', 'pantalones', 'zapatos', 'casco', 'arma')}; s.caras = {n: [f for f in q['caras'] if (f[3].split('|')[1] if '|' in f[3] else '') in va] for n, q in m.piezas.items()}; s.clase = clase; s.modo = modo
 class Despeja(D.Despeja.__mro__[1]):
     def __init__(s, m, ch, C, G):
-        super().__init__(m, ch, C, G)
+        super().__init__(m, ch, C, G); s.e = C.E_['nuevo']                                                              # mira al de ahora; las correcciones van en la postura, escrita para el viejo
         for n, k in (('Shuriken', 60), ('Hacha2', 420)): P = ch.puntos(n); s.P[n] = D.raleo(P, k) if len(P) else P
 D.Despeja = Despeja
 class Clip(GD.Clip):

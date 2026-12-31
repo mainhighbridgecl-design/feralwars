@@ -4,9 +4,10 @@ Qué cambia respecto del boceto (que era una estatua ya en su pose):
   cara       belfos firmes que se levantan, comisuras, colmillos (uno le asoma con la boca cerrada), lengua de tres tramos, el párpado de abajo, brillo que crece y ojos
              cerrados de contento o de sueño; cada ojo con su reflejo: celeste el izquierdo, miel el derecho
   orejas     paradas, de dos huesos: la punta de la izquierda se le dobla cuando se está aguantando un secreto
-  máscara    dos piezas: arriba, solo para pelear; abajo, arrugada en el cuello. Se la baja para aullar
+  máscara    arriba, solo para pelear; abajo, escondida en la bufanda. Se la baja para aullar
+  cinta      las dos puntas del nudo son cadenas que se van con el viento
   bufanda    la vuelta sigue al cuello y las dos puntas son cadenas largas que se van con el viento
-  Don Tronco pieza suelta, con su propia bufandita: lo toma, le habla, lo deja de señuelo
+  Don Tronco pieza suelta, al cinto, con su propia bufandita: lo toma, le habla, lo deja de señuelo
   cola       nueve tramos en hoz, con sus mechones: con ella borra las huellas
   ropa       el abrigo del Brujo es tela de verdad que da la vuelta entera, con las bandas de aurora en el ruedo; su capa, la misma tela con la constelación del trineo; el frasco
              cuelga del báculo como un péndulo; el manto del Berserker son 8 gajos que se levantan con los hombros
@@ -24,7 +25,7 @@ from husky_siberiano import *
 from husky_siberiano_copias import GV, RV, G
 H = MC
 
-ESCALA = .78                                                    # del modelo a bloques. En el juego se agranda con su porte: 2,05 bloques
+ESCALA = .6317                                                  # del modelo a bloques: de pie mide lo mismo que todos (1,71). En el juego se agranda con su porte: 2,5 bloques
 RANURAS = GV.RANURAS; viste, ranura_de = GV.viste, GV.ranura_de
 CLASES = RV.CLASES = ('ninja', 'brujo', 'berserker')            # la primera es la de siempre
 en_ranura = RV.en_ranura = lambda r, c: r if c == 'ninja' else f'{r}_{c}'
@@ -53,7 +54,9 @@ def aparte(nom, madre):
         if nom not in m.piezas: m.pieza(nom, P[0], madre); m.act = antes
         return en_pieza(m, nom, o, P, *a, **k)
     return g
-nudo_ = aparte('NudoC', 'Casco')                                # las dos puntas del nudo de la capucha
+nudo_ = aparte('NudoC', 'Casco')                                # las dos puntas del nudo de la capucha del Brujo
+VAINA = tuple(V(x*1.24, ya(y), z - .072) for x, y, z in ((-.215, 1.485, -.300), (.205, .870, -.300), (.3, 1.2, -.3))); BOCA = .190      # la vaina: la boca, la punta y un lado; cuánto asoma el mango
+TRONCO_EJES = (V(.16, 1, .06), V(-.50, .04, -1)); LUGAR_TRONCO = V(-.330, 1.085, -.330)
 EJE_COM, GOLA, FALDA, MANTA, HOJAS = RV.EJE_COM, RV.GOLA, RV.FALDA, RV.MANTA, RV.HOJAS
 TIRAS = {}                                                      # las cadenas de tela: nombre -> puntos de las junturas
 
@@ -140,71 +143,71 @@ def orejas_vivas(m):
         def pesos(X_, A=A, su=su, l=l): k = suaves(((X_ - A) @ su/L_OREJA - DOBLEZ + .13)/.26); return ['Oreja' + l, 'OrejaP' + l], np.stack([1 - k, k], 1)
         m.blandas['OrejaM' + l] = pesos
 
-EL_PATILLA = (16, 4, -8, -20, -32, -44, -55)
 def pelo_cabeza(m):
-    """El pelo de la cara, las patillas (con su resorte) y los cachetes colorados. Lo de los costados, solo si no lleva capucha, que lo tapa."""
+    """El pelo de la cara, el borde del antifaz, las patillas (con su resorte) y los cachetes colorados. Con cinta, casco o capucha se le ve igual."""
     for sg, l in LADOS: m.pieza('Patilla' + l, h_(sg*.262, -.030, .000), 'Cabeza')
     lado = {(H, 'onda'): lambda o, m, p, *a, **k: en_pieza(m, 'PatillaD' if p[0] > 0 else 'PatillaI', o, p, *a, **k)}
-    solo_atras = lambda o, m, az_, el, *a, **k: None if abs(az_) <= (84 if el in EL_PATILLA else 78) else o(m, az_, el, *a, **k)
-    GESTO['_tapa'] = True
     with taller(m, manos=lado): pelusa(m)
-    GESTO.pop('_tapa')
-    for r in ('sin_casco', 'casco_berserker'):
-        with taller(m, manos={**lado, (H, 'en_cara'): solo_atras}): viste(m, r, pelusa, m)
+    antifaz(m)
     for sg, l in LADOS:
         m.pieza('Rubor' + l, en_cara(m, sg*46, -12)[0], 'Cabeza', .002)
         for da in (-7, 0, 7): m.trazo([(p + n*.020, n) for p, n in (en_cara(m, sg*(46 + da) + sg*dx, -12 + dy) for dx, dy in ((3.0, 5.2), (0, 0), (-3.0, -5.2)))], .0130, .012, rgb('#ff8f98'), 'Piel', lambda w: math.sin(math.pi*(.2 + .6*w)))
 def copete_vivo(m):
-    """La cresta corta y la nuca: solo cuando no lleva nada en la cabeza."""
+    """La cresta corta y la nuca: sin nada en la cabeza, y también con la cinta del Ninja, que se las deja afuera."""
     m.pieza('Copete', h_(0, .250, .050), 'Cabeza'); m.pieza('NucaP', h_(0, .150, -.230), 'Cabeza')
     def onda_(o, m, p, *a, **k): d = np.asarray(p, float) - HC - V(0, .02, -.02); return en_pieza(m, 'Copete' if math.degrees(math.atan2(d[1], d[2])) % 360 < 134 else 'NucaP', o, p, *a, **k)
-    with taller(m, manos={(H, 'onda'): onda_}): viste(m, 'sin_casco', copete, m)
+    for r in ('sin_casco', 'casco'):
+        with taller(m, manos={(H, 'onda'): onda_}): viste(m, r, copete, m)
 
 # ------------------------------------------------------------------------------ la gorguera
-CORTA = {'sin_armadura': (False, 1.0), 'armadura_berserker': (True, .80)}                                               # el Ninja lleva la bufanda y el Brujo su cuello de piel
-def _gajo(p): return f"{'Gola' if p[1] < 1.365 else 'Gorja'}{int(round(math.degrees(math.atan2(p[0], p[2] - .03))/45)) % 8}"
+CORTA = {'sin_armadura': (False, 1.0), 'armadura': (True, MELENA['ninja']), 'armadura_brujo': (True, MELENA['brujo']), 'armadura_berserker': (True, MELENA['berserker'])}      # cuánta melena le deja ver la ropa
+def _gajo(p): return f"{'Gola' if p[1] < 1.805 else 'Gorja'}{int(round(math.degrees(math.atan2(p[0], p[2] - .03))/45)) % 8}"
 def gorguera_viva(m):
     """El cuello de invierno. Cada gajo es un hueso con su resorte; lo que cambia con la ropa va una vez por ranura."""
     GOLA.clear()
-    for k in range(8): d = polar(45*k); m.pieza(f'Gola{k}', V(d[0]*.205, 1.330, .010 + d[2]*.165), 'Torso'); GOLA[f'Gola{k}'] = (45*k, d); m.pieza(f'Gorja{k}', V(d[0]*.165, 1.462, .040 + d[2]*.150), 'Cuello'); GOLA[f'Gorja{k}'] = (45*k, d)
+    for k in range(8): d = polar(45*k); m.pieza(f'Gola{k}', V(d[0]*.300, 1.715, .010 + d[2]*.225), 'Torso'); GOLA[f'Gola{k}'] = (45*k, d); m.pieza(f'Gorja{k}', V(d[0]*.205, 1.880, .048 + d[2]*.175), 'Cuello'); GOLA[f'Gorja{k}'] = (45*k, d)
     with taller(m, {'Gorguera': ((0, 0, 0), 'Torso')}, {(H, 'onda'): lambda o, m, p, *a, **k: en_pieza(m, _gajo(p), o, p, *a, **k)}): [viste(m, r, gorguera, m, Quieto(m), V(0, 0, 0), v, c) for r, (v, c) in CORTA.items()]
 
 # ------------------------------------------------------------------------------ la cola en hoz
-N_COLA = 9; R_COLA = lambda u: float(np.interp(u, (0, .10, .35, .65, .88, 1), (.070, .076, .074, .064, .046, .024)))
+N_COLA = 9; K_COLA = 1.30; R_COLA = lambda u: K_COLA*float(np.interp(u, (0, .10, .35, .65, .88, 1), (.070, .076, .074, .064, .046, .024)))
 def curva_cola(): cl = [(i/(len(COLA) - 1), np.array(q, float)) for i, q in enumerate(COLA)]; X_ = np.array([curva(cl, u) for u in np.linspace(0, 1, 201)]); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(X_, axis=0), axis=1))]); return lambda u: np.array([np.interp(u*s[-1], s, X_[:, k]) for k in range(3)])
 JUNTAS = [curva_cola()(i/N_COLA) for i in range(N_COLA + 1)]
 def cola_viva(m):
-    """Sube, da la vuelta y cae a su izquierda, gorda y pareja como una escobilla: gris por el lomo, blanca por afuera de la curva y en la punta."""
+    """Sale baja, barre a su izquierda y remata en alto, gorda y pareja como una escobilla: gris por el lomo, blanca por afuera de la curva y en la punta."""
     f = curva_cola(); az = random.Random(231); K = 20; X_ = [f(i/K) for i in range(K + 1)]; M = []; pa = 'Cadera'; tr = lambda u: min(N_COLA - 1, int(u*N_COLA + 1e-6)); P = [np.array(q, float) for q in COLA]; cen = (P[0] + P[-1])/2*.55 + np.mean(P, 0)*.45
     for i in range(N_COLA): pa = m.pieza(f'Cola{i}', JUNTAS[i], pa)
     for i, x in enumerate(X_): d = uni(X_[min(K, i + 1)] - X_[max(0, i - 1)]); o = x - cen; o = o - d*np.dot(o, d); o = uni(o) if np.linalg.norm(o) > .03 else (M[-1][2] if M else uni(Y - d*d[1])); M.append((x, d, o, np.cross(d, o)))      # o: hacia afuera de la curva
     def ejes(u): k = min(K - 1e-6, max(0, u*K)); i = int(k); d, o = uni(mz(M[i][1], M[i + 1][1], k - i)), mz(M[i][2], M[i + 1][2], k - i); o = uni(o - d*np.dot(o, d)); return f(u), d, o, np.cross(d, o)
     for i in range(N_COLA): a, b = i/N_COLA, (i + 1)/N_COLA; m.en(f'Cola{i}'); m.loft([ovalo(x, S, o, R_COLA(u), R_COLA(u), n=11, p=2.1, fase=.5) for u in np.linspace(a - .012 if i else 0, b + .030 if i < N_COLA - 1 else 1, 4) for x, d, o, S in (ejes(u),)], N4, jit=.05)      # cada tramo entra un poco en el que sigue
     for i in range(K + 1):
-        x, d, o, S = M[i]; u = i/K; r = R_COLA(u); n = 13; la = float(np.interp(u, (0, .12, .30, .60, .85, 1), (.110, .150, .205, .225, .215, .180))); m.en(f'Cola{tr(max(0, u - .012))}')
+        x, d, o, S = M[i]; u = i/K; r = R_COLA(u); n = 13; la = K_COLA*float(np.interp(u, (0, .12, .30, .60, .85, 1), (.110, .150, .205, .225, .215, .180))); m.en(f'Cola{tr(max(0, u - .012))}')
         for q in range(n):
             t = 360*(q + (.5 if i % 2 else 0))/n + az.uniform(-6, 6); co, se_ = math.cos(math.radians(t)), math.sin(math.radians(t)); e = o*co + S*se_; bl = co > .15 or u > .80 + .10*co; a, b = (BLANCO[(q + i) % 3] if bl else (PASO if co > -.20 else LOMO if co < -.62 else COSTADO)[(q*2 + i) % 3])
-            onda(m, x + e*r*.62 - d*.012, uni(e*.90 + d*.62), uni(e*(.32 - .08*u) + d*.95 - Y*.10), e, la*(1.06 + .16*max(0, co))*az.uniform(.92, 1.08), .052, .024, a, b, riz=.03, fase=i*1.1 + q, perfil=PUA, jit_p=.04)
+            onda(m, x + e*r*.62 - d*.012, uni(e*.90 + d*.62), uni(e*(.32 - .08*u) + d*.95 - Y*.10), e, la*(1.06 + .16*max(0, co))*az.uniform(.92, 1.08), .066, .030, a, b, riz=.03, fase=i*1.1 + q, perfil=PUA, jit_p=.04)
     x, d, o, S = M[-1]; m.en(f'Cola{N_COLA - 1}')
-    for j in range(9): a = 2*math.pi*j/8; e = (S*math.cos(a) + o*math.sin(a))*(1 if j < 8 else 0); onda(m, x + e*.014 - d*.03, uni(d + e*.55), uni(d + e*.16), e + o*.01, .200*az.uniform(.92, 1.08), .038, .020, B2 if j % 2 else B3, B0, riz=.03, fase=j, perfil=PUA)
+    for j in range(9): a = 2*math.pi*j/8; e = (S*math.cos(a) + o*math.sin(a))*(1 if j < 8 else 0); onda(m, x + e*.014 - d*.03, uni(d + e*.55), uni(d + e*.16), e + o*.01, .200*K_COLA*az.uniform(.92, 1.08), .046, .024, B2 if j % 2 else B3, B0, riz=.03, fase=j, perfil=PUA)
 _capsula_el = RV._capsula_el
 def choques_cola(P, W, pos):
     """Lo que la cola no puede atravesar, ya con lo gordo de la cola sumado: la espalda con lo que lleve (Don Tronco, el manto o la capa), las caderas, los muslos, las canillas y los pies."""
-    Q = []; g = .085
+    Q = []; g = .105
     for l in 'DI':
-        A, B, C = pos['Muslo' + l], pos['Canilla' + l], pos['Pie' + l]; Q += [_capsula_el(A, B, .165 + g), _capsula_el(B, C, .110 + g), _capsula_el(C, C + W['Pie' + l] @ V(0, -.09, .13), .110 + g)]
-    en = lambda x: pos['Torso'] + W['Torso'] @ (np.asarray(x, float) - P['Torso']); Q.append((en((0, 1.20, 0)), W['Torso'], np.array([.31 + g, .36 + g, .27 + g]))); Q.append(_capsula_el(en((-.045, 1.120, -.430)), en((-.018, 1.40, -.440)), .120 + g)); return Q
-SUELO_COLA = [.12, .15, .17, .18, .18, .18, .17, .15, .12]
+        A, B, C = pos['Muslo' + l], pos['Canilla' + l], pos['Pie' + l]; Q += [_capsula_el(A, B, .195 + g), _capsula_el(B, C, .135 + g), _capsula_el(C, C + W['Pie' + l] @ V(0, -.11, .16), .130 + g)]
+    en = lambda x: pos['Torso'] + W['Torso'] @ (np.asarray(x, float) - P['Torso']); Q.append((en((0, 1.58, 0)), W['Torso'], np.array([.430 + g, .36 + g, .330 + g]))); Q.append((en((0, 1.28, 0)), W['Torso'], np.array([.270 + g, .26 + g, .230 + g])))
+    if 'Tronco' in pos: Q.append(_capsula_el(pos['Tronco'] - W['Tronco'] @ V(.035, .20, .01), pos['Tronco'] + W['Tronco'] @ V(.035, .20, .01), .125 + g))
+    return Q
+SUELO_COLA = [.16, .19, .21, .22, .22, .22, .21, .18, .15]
 
 # ------------------------------------------------------------------------------ las telas
-pesos_torso, pesos_manga, pesos_falda, pesos_manta, reja_falda, huesos_manta = RV.pesos_torso, RV.pesos_manga, RV.pesos_falda, RV.pesos_manta, RV.reja_falda, RV.huesos_manta
+pesos_falda, pesos_manta, reja_falda, huesos_manta = RV.pesos_falda, RV.pesos_manta, RV.reja_falda, RV.huesos_manta
+def pesos_torso(X_): w = suaves((X_[:, 1] - 1.09)/.22); return ['Cadera', 'Torso'], np.stack([1 - w, w], 1)              # entre la cadera y el torso, igual que RO.torso_en
+RV.pesos_torso = pesos_torso
 FF, CF, FHF, CHF, FM, CM, FHM, CHM = RV.FF, RV.CF, RV.FHF, RV.CHF, RV.FM, RV.CM, RV.FHM, RV.CHM
 plano_manta, agarre_manta, brazos_manta = RV.plano_manta, RV.agarre_manta, RV.brazos_manta
 def pesos_cuello(X_):
     """La vuelta de la bufanda: abajo va con el pecho y arriba acompaña a medias al cuello."""
-    k = suaves((X_[:, 1] - 1.36)/.16)*.55; return ['Torso', 'Cuello'], np.stack([1 - k, k], 1)
+    k = suaves((X_[:, 1] - 1.76)/.20)*.55; return ['Torso', 'Cuello'], np.stack([1 - k, k], 1)
 def pesos_bota(l):
-    def f(X_): k = suaves((X_[:, 2] - .085)/.075); return ['Pie' + l, 'Garra' + l], np.stack([1 - k, k], 1)
+    def f(X_): k = suaves((X_[:, 2] - .098)/.091); return ['Pie' + l, 'Garra' + l], np.stack([1 - k, k], 1)
     return f
 def pesos_tira(nom, madre):
     """Una cinta larga: cada punto, entre los dos huesos de la cadena que tiene más cerca."""
@@ -219,19 +222,19 @@ def cadena(m, nom, P, n, madre):
     for i in range(n): pa = m.pieza(f'{nom}{i}', J[i], pa)
 def choques_falda(P, W, pos):
     from pano import capsula, elipsoide
-    Q = [elipsoide(pos['Cadera'] + W['Cadera'] @ (V(0, .770, -.012) - P['Cadera']), W['Cadera'], (.300, .150, .262))]
-    for l in 'DI': A, B, C = pos['Muslo' + l], pos['Canilla' + l], pos['Pie' + l]; Q += [capsula(A, B, .200, .170), capsula(B, C, .168, .150), capsula(C, C + W['Pie' + l] @ V(0, -.07, .18), .140, .125)]
+    Q = [elipsoide(pos['Cadera'] + W['Cadera'] @ (V(0, 1.045, -.014) - P['Cadera']), W['Cadera'], (.352, .190, .300))]
+    for l in 'DI': A, B, C = pos['Muslo' + l], pos['Canilla' + l], pos['Pie' + l]; Q += [capsula(A, B, .248, .205), capsula(B, C, .200, .165), capsula(C, C + W['Pie' + l] @ V(0, -.09, .22), .165, .145)]
     return Q
-RV.ANG_M, RV.Y_M = 76, (1.420, .900)
+RV.ANG_M, RV.Y_M, Y_MV = 76, (ya(1.270), ya(.900)), (1.270, .900)
 def espalda(x, t):
     """La espalda por donde cae la capa de estrellas: x de -1 a 1 (de su izquierda a su derecha), t de 0 a 1 hacia abajo."""
-    g = 180 - x*mz(66, 80, t); y = RV.Y_M[0] - (RV.Y_M[0] - RV.Y_M[1])*t; f = RO.torso_en(Quieto(None)); b = f(g, max(y, .87)); n = uni((b - f(g, max(y, .87), -.05))*V(1, .15, 1)); hombro = .055*math.exp(-((abs(x) - .92)/.30)**2)*math.exp(-((t - .10)/.22)**2); return b + n*(mz(.075, .205, max(0.0, t)**1.2) + hombro) - Y*max(0, .87 - y)
+    g = 180 - x*mz(62, 80, t); y = Y_MV[0] - (Y_MV[0] - Y_MV[1])*t; f = RO.torso_en(Quieto(None)); b = f(g, max(y, .87)); n = uni((b - f(g, max(y, .87), -.05))*V(1, .15, 1)); hombro = .055*math.exp(-((abs(x) - .92)/.30)**2)*math.exp(-((t - .10)/.22)**2); return b + n*(mz(.050, .205, max(0.0, t)**1.2) + hombro) - Y*max(0, .87 - y)
 RV.espalda = espalda
 def choques_manta(P, W, pos):
     from pano import elipsoide, capsula
     en = lambda n, x: pos[n] + W[n] @ (np.asarray(x, float) - P[n]); b = lambda n, x, r: elipsoide(en(n, x), W[n], r)
-    Q = [b('Torso', V(0, 1.220, .006), (.352, .26, .285)), b('Torso', V(0, 1.345, .010), (.290, .13, .250)), b('Torso', V(0, 1.000, .002), (.275, .24, .262)), b('Cadera', V(0, .790, -.012), (.330, .17, .300))]
-    for l, sg in (('D', 1), ('I', -1)): Q.append(elipsoide(pos['Brazo' + l], W['Torso'], (.182, .178, .186))); Q.append(capsula(pos['Muslo' + l], pos['Canilla' + l], .200, .165))
+    Q = [b('Torso', V(0, 1.600, .010), (.470, .32, .345)), b('Torso', V(0, 1.310, .000), (.300, .26, .262)), b('Cadera', V(0, 1.065, -.014), (.360, .22, .335))]
+    for l, sg in (('D', 1), ('I', -1)): Q.append(elipsoide(pos['Brazo' + l], W['Torso'], (.215, .210, .215))); Q.append(capsula(pos['Muslo' + l], pos['Canilla' + l], .245, .205))
     Q += [capsula(*q) for q in brazos_manta(W, pos)]
     if 'Cola0' in pos: x = [pos[f'Cola{i}'] for i in range(N_COLA)]; x.append(x[-1] + W['Cola8'] @ (JUNTAS[9] - JUNTAS[8])); Q += [capsula(x[i], x[i + 1], R_COLA(i/9) + .055, R_COLA((i + 1)/9) + .055) for i in range(N_COLA)]
     return Q
@@ -246,28 +249,25 @@ def botas(m, r, f):
 
 # ------------------------------------------------------------------------------ Ninja
 def ninja_vivo(m):
-    E = Quieto(m); q_ = [0]; viste(m, 'armadura', RO.sode, m, 1); viste(m, 'armadura', RO.hombro_tela, m, -1); [viste(m, 'armadura', RO.brazal_ninja, m, s) for s in (1, -1)]
+    E = Quieto(m); q_ = [0]; va = lambda f, *a, **k: viste(m, 'armadura', f, m, *a, **k)
+    for s in (1, -1): va(H.trapecio, s); va(H.hombro_peludo, s); va(H.pelaje_brazo, s, ante=.10); va(RO.brazal_ninja, s)
+    va(RO.sode, 1)
     def cinta_(o, m, P, *a, **k):                                                                                       # las dos puntas de la bufanda: cada una, su cadena; lo que sigue (el copo, los flecos) va con ella
         nom, n = (('BufA', 6), ('BufB', 5))[q_[0]]; q_[0] += 1; cadena(m, nom, P, n, 'Torso'); m.pieza(nom + 'M', (0, 0, 0), 'Torso'); m.blandas[nom + 'M'] = pesos_tira(nom, 'Torso'); return o(m, P, *a, **k)
-    tubo = m.tubo
-    def tubo_(P, *a, **k):                                                                                              # la máscara, arrugada en el cuello
-        if m.act == 'Bufanda' and len(P) == 19: return en_pieza(m, 'MascaraB', lambda m, *a, **k: tubo(*a, **k), P, *a, **k)
-        return tubo(P, *a, **k)
-    m.pieza('MascaraB', V(0, 1.470, .120), 'Torso')
-    with taller(m, {'Jaqueta': T0, 'MangaD': T0, 'MangaI': T0, 'Solapas': T0, 'CuerdaPecho': T0, 'Bufanda': T0}): viste(m, 'armadura', RO.jaqueta, m, E, {}); viste(m, 'armadura', RO.cuerda_pecho, m, E)
-    m.tubo = tubo_
-    with taller(m, {'Bufanda': T0}, {(RO, 'bola'): cuelga('NudoB', 'Torso'), (RO, 'cinta'): cinta_}): viste(m, lambda n, c: 'casco' if n == 'MascaraB' else 'armadura', RO.bufanda, m, E, {}, True)
-    del m.tubo
-    m.blandas.update(Jaqueta=pesos_torso, Solapas=pesos_torso, CuerdaPecho=pesos_torso, Bufanda=pesos_cuello, MangaD=pesos_manga('D', 1), MangaI=pesos_manga('I', -1))
-    with taller(m, {'Vaina': (V(-.215, 1.485, -.300), 'Torso'), 'Tronco': (V(-.030, 1.255, -.440), 'Torso')}, {(RO, 'cinta'): aparte('BufT', 'Tronco')}): viste(m, lambda n, c: 'arma' if n == 'Vaina' else 'armadura', RO.espalda_ninja, m, E, True)
+    with taller(m, {n: T0 for n in ('Jaqueta', 'Solapas', 'Pechera', 'CuerdaPecho', 'Emblema')}): va(RO.jaqueta, E, {}); va(RO.cuerda_pecho, E); va(RO.emblema_espalda, E)
+    with taller(m, {'Bufanda': T0}, {(RO, 'bola'): cuelga('NudoB', 'Torso'), (RO, 'cinta'): cinta_}): va(RO.bufanda, E, {}, True)
+    m.blandas.update(Jaqueta=pesos_torso, Solapas=pesos_torso, Pechera=pesos_torso, CuerdaPecho=pesos_torso, Emblema=pesos_torso, Bufanda=pesos_cuello)
+    with taller(m, {'Vaina': (VAINA[0], 'Torso'), 'Tronco': (LUGAR_TRONCO, 'Cadera')}, {(RO, 'cinta'): aparte('BufT', 'Tronco'), (RO, 'cuerda'): lambda o, m, P, *a, **k: (m.pieza('CuerdaT', P[0], 'Cadera'), o(m, P, *a, **k))[1] if m.act == 'Tronco' and P[0][1] > 1.13 else o(m, P, *a, **k)}): viste(m, lambda n, c: 'arma' if n == 'Vaina' else 'armadura', RO.espalda_ninja, m, E, True)
     viste(m, 'pantalones', RO.pantalon_ninja, m)
     with taller(m, manos={(RO, 'bola'): cuelga('ObiP')}): viste(m, 'pantalones', RO.obi, m)
     m.en('Cinto')
-    with taller(m, manos={(RO, 'frasco_sapo'): cuelga('FrascoS'), (RO, 'cascabeles'): cuelga('Cascabel'), (RO, 'disco'): cuelga('CoposC', pivote=G.P_C(-54, .850, .066)), (RO, 'cuerda'): cuelga('KunaiC', pivote=G.P_C(-104, .862, .062))}): viste(m, 'pantalones', RO.colgados_ninja, m)
-    viste(m, 'pantalones', RO.faldones_ninja, m); botas(m, 'zapatos', RO.tabi)
-    with taller(m, manos={(RO, 'cinta'): nudo_}): viste(m, 'casco', RO.capucha_ninja, m)
+    with taller(m, manos={(RO, 'frasco_sapo'): cuelga('FrascoS'), (RO, 'cascabeles'): cuelga('Cascabel'), (RO, 'disco'): cuelga('CoposC', pivote=RO.PC(-54, .850, .066)), (RO, 'cuerda'): cuelga('KunaiC', pivote=RO.PC(-104, .862, .062))}): viste(m, 'pantalones', RO.colgados_ninja, m)
+    viste(m, 'pantalones', RO.faldones_ninja, m); botas(m, 'zapatos', RO.tabi); viste(m, 'casco', RO.cinta_ninja, m); c_ = [0]
+    def punta_(o, m, P, *a, **k):                                                                                       # las puntas del nudo de la cinta, una cadena cada una
+        nom = ('CinA', 'CinB')[c_[0]]; c_[0] += 1; cadena(m, nom, P, 3, 'Casco'); m.pieza(nom + 'M', (0, 0, 0), 'Casco'); m.blandas[nom + 'M'] = pesos_tira(nom, 'Casco'); return o(m, P, *a, **k)
+    with taller(m, {'CintaNudo': (h_(0, .060, -.330), 'Casco', 'NudoC')}, {(RO, 'cinta'): punta_}): viste(m, 'casco', RO.nudo_cinta, m, E, {})
     viste(m, 'casco', RO.mascara, m); viste(m, 'arma', ninjato_vivo, m); viste(m, 'arma', shuriken_vivo, m)
-K_ESPADA = 1.10
+K_ESPADA = 1.40
 def ninjato_vivo(m):
     """Se llama Mandoble, como el arma del Maine Coon: las herramientas y el juego la buscan con ese nombre. El filo mira para donde van los dedos."""
     G_, a, f, n = _ejes_arma(); p = G_ - a*.186*K_ESPADA
@@ -276,27 +276,31 @@ def ninjato_vivo(m):
         q = m.piezas['Mandoble']['caras']; hilo = [x for x in q if x[3].startswith('Tela') and np.linalg.norm(x[0].mean(0) - p) < .075 and (x[0].mean(0) - G_) @ a < -.180*K_ESPADA]; ids = {id(x) for x in hilo}; q[:] = [x for x in q if id(x) not in ids]
         m.pieza('Borla', p, 'Mandoble'); m.piezas['Borla']['caras'] += hilo; return o(m, c, *r, **k)
     with taller(m, {'Ninjato': (G_, 'ManoI', 'Mandoble')}, {(RO, 'bola'): borla}): RO.ninjato(m, G_, a, f, K_ESPADA)
-LUGAR_SHU = .135                                                # del puño a donde sostiene el copo, hacia los dedos
-def shuriken_vivo(m): G_, a, f, n = _ejes_otra(); m.pieza('Shuriken', G_ + f*LUGAR_SHU, 'ManoD'); RO.copo_acero(m, G_ + f*LUGAR_SHU, f, .172, a)
+LUGAR_SHU = .167                                                # del puño a donde sostiene el copo, hacia los dedos
+def shuriken_vivo(m): G_, a, f, n = _ejes_otra(); m.pieza('Shuriken', G_ + f*LUGAR_SHU, 'ManoD'); RO.copo_acero(m, G_ + f*LUGAR_SHU, f, .205, a)
 
 # ------------------------------------------------------------------------------ Brujo
+def pesos_manto(X_):
+    """El manto (el de piel del Brujo y el de pelo del Berserker): en el cuello va con el pecho y hacia afuera se reparte entre los dos gajos que tenga al lado."""
+    g = np.degrees(np.arctan2(X_[:, 0]/.44, (X_[:, 2] - .010)/.34)) % 360; q = np.sqrt((X_[:, 0]/.30)**2 + ((X_[:, 2] - .020)/.25)**2); k = suaves(np.maximum((q - 1.05)/.75, (1.72 - X_[:, 1])/.38)); a = g/45; i = np.floor(a).astype(int) % 8; b = a - np.floor(a); w = np.zeros((len(X_), 9)); n = np.arange(len(X_)); w[:, 0] = 1 - k; w[n, 1 + i] += k*(1 - b); w[n, 1 + (i + 1) % 8] += k*b; return ['Torso'] + [f'Manto{j}' for j in range(8)], w
+def gajos_manto(m):
+    HOJAS.clear()
+    for k in range(8): d = polar(45*k); m.pieza(f'Manto{k}', V(d[0]*.300, 1.790, .018 + d[2]*.245), 'Torso'); HOJAS[f'Manto{k}'] = (45*k, d)
 def brujo_vivo(m):
-    r = lambda q: q + '_brujo'; E = Quieto(m); sec = []; vuelta = lambda o, m, f, e, t, *a, **k: o(m, f, e, t, *a, **k) if m.act.startswith('Antebrazo') and t > .28 else None
-    for s in (1, -1): viste(m, r('armadura'), RO.hombro_tela, m, s)
-    with taller(m, manos={(G, 'vuelta'): vuelta}): [viste(m, r('armadura'), H.pelaje_brazo, m, s, 0, False) for s in (1, -1)]                                                             # bajo la manga, solo lo que se ve por la boca
+    r = lambda q: q + '_brujo'; E = Quieto(m); sec = []; va = lambda f, *a, **k: viste(m, r('armadura'), f, m, *a, **k)
+    for s in (1, -1): va(H.trapecio, s); va(H.hombro_peludo, s); va(H.pelaje_brazo, s, ante=.12); va(RO.brazal_aurora, s)
     def falda_(o, m, *a, **k): S = o(m, *a, **k); sec.append(S); return S
-    with taller(m, {'Abrigo': T0, 'AbrigoFalda': K0_, 'RuedoLuz': K0_, 'MangaD': T0, 'MangaI': T0}, {(RO.GR, 'falda'): falda_}): viste(m, lambda n, c: r('pantalones') if n in ('AbrigoFalda', 'RuedoLuz') else r('armadura'), RO.abrigo, m, E, {})
+    abajo = ('AbrigoFalda', 'AbrigoCanto', 'RuedoLuz')
+    with taller(m, {'Abrigo': T0, **{n: K0_ for n in abajo}}, {(RO.GR, 'falda'): falda_}): viste(m, lambda n, c: r('pantalones') if n in abajo else r('armadura'), RO.abrigo, m, E, {})
     FALDA['malla'] = reja_falda(sec[0]); p = Vuelo(FALDA['malla']); p.poner(FALDA['malla']); FALDA['marcos'] = p.marcos(FHF, CHF)
     for f in FHF[1:]:
         for c in CHF: m.pieza(f'Falda{f}_{c}', FALDA['marcos'][f, c][0], 'Cadera')
-    m.blandas.update(Abrigo=pesos_torso, AbrigoFalda=pesos_falda, RuedoLuz=pesos_falda, Capa=pesos_manta, Astros=pesos_manta)
-    with taller(m, {'Capa': T0, 'Estrellas': (*T0, 'Astros')}): viste(m, r('armadura'), RO.capa_estrellas, m, E, {})
-    mechon = m.mechon; m.mechon = lambda p, *a, **k: en_pieza(m, _gajo(p) if m.act == 'CuelloPiel' else m.act, lambda m, *a, **k: mechon(*a, **k), p, *a, **k)
-    with taller(m, {'CuelloPiel': T0}): viste(m, r('armadura'), RO.cuello_piel, m, E, {})
-    del m.mechon
-    viste(m, r('pantalones'), RO.pantalon_ninja, m, lambda u, k, c, n: RO.tela_(n, .22), .34, .014); viste(m, r('pantalones'), RO.cinto_brujo, m); n_ = [0]
+    m.blandas.update(Abrigo=pesos_torso, **{n: pesos_falda for n in abajo}, Capa=pesos_manta, Astros=pesos_manta, CuelloPiel=pesos_manto)
+    with taller(m, {'Capa': T0, 'Estrellas': (*T0, 'Astros')}): va(RO.capa_estrellas, E, {})
+    with taller(m, {'CuelloPiel': T0}): va(RO.cuello_piel, E, {})
+    viste(m, r('pantalones'), RO.pantalon_ninja, m, lambda u, k, c, n: mz(RO.E4, RO.E3, RO.sube(n, .5)), .60); viste(m, r('pantalones'), RO.cinto_brujo, m); n_ = [0]
     def fr(o, m, a, *q, **k): nom = 'FrascoABC'[:6] + 'ABC'[n_[0]]; n_[0] += 1; return cuelga(nom)(o, m, a, *q, **k)
-    m.en('Cinto'); cua = G.P_C(-46, .860, .092); hu = G.P_C(-84, .860, .092); caja, tubo = m.caja, m.tubo
+    m.en('Cinto'); cua = RO.PC(-46, .860, .092); hu = RO.PC(-84, .860, .092); caja, tubo = m.caja, m.tubo
     def tubo_(P, *a, **k):                                                                                              # el cuaderno y el hueso parten cada uno con su correa
         if m.act != 'Cinto' or n_[0] == 3:
             for nom, x in (('Cuaderno', cua), ('HuesoC', hu)):
@@ -325,21 +329,17 @@ def patin_vivo(m):
     with taller(m, {'Baculo': (G_, 'ManoI', 'Mandoble')}, {(RO, 'frasco_aurora'): fra}): RO.patin(m, G_, a, f)
 
 # ------------------------------------------------------------------------------ Berserker
-def pesos_manto(X_):
-    """El manto: en el cuello va con el pecho y hacia afuera se reparte entre los dos gajos que tenga al lado."""
-    g = np.degrees(np.arctan2(X_[:, 0]/.34, (X_[:, 2] - .005)/.27)) % 360; r = np.sqrt((X_[:, 0]/.21)**2 + ((X_[:, 2] - .012)/.18)**2); k = suaves(np.maximum((r - 1.05)/.75, (1.40 - X_[:, 1])/.30)); a = g/45; i = np.floor(a).astype(int) % 8; b = a - np.floor(a); w = np.zeros((len(X_), 9)); n = np.arange(len(X_)); w[:, 0] = 1 - k; w[n, 1 + i] += k*(1 - b); w[n, 1 + (i + 1) % 8] += k*b; return ['Torso'] + [f'Manto{j}' for j in range(8)], w
 def berserker_vivo(m):
-    r = lambda q: q + '_berserker'; E = Quieto(m); HOJAS.clear()
-    for k in range(8): d = polar(45*k); m.pieza(f'Manto{k}', V(d[0]*.215, 1.400, .012 + d[2]*.180), 'Torso'); HOJAS[f'Manto{k}'] = (45*k, d)
-    viste(m, r('armadura'), H.pelaje_torso, m); viste(m, r('armadura'), H.hombro_peludo, m, 1); viste(m, r('armadura'), RO.hierro_hombro, m, -1)
-    for s in (1, -1): viste(m, r('armadura'), H.pelaje_brazo, m, s, 0, True, .02); viste(m, r('armadura'), RO.brazal_hierro, m, s); viste(m, r('zapatos'), RO.grampon, m, s)
+    r = lambda q: q + '_berserker'; E = Quieto(m); va = lambda f, *a, **k: viste(m, r('armadura'), f, m, *a, **k); va(H.pelaje_torso)
+    for s in (1, -1): va(H.trapecio, s); va(H.hombro_peludo, s); va(H.pelaje_brazo, s); va(RO.brazal_hierro, s); viste(m, r('zapatos'), RO.grampon, m, s)
+    va(RO.hierro_hombro, -1)
     with taller(m, {'Manto': (*T0, 'MantoM'), 'Arnes': T0}): viste(m, r('armadura'), RO.manto_invierno, m, E, {}); viste(m, r('armadura'), RO.arnes, m, E)
     m.blandas.update(MantoM=pesos_manto, Arnes=pesos_torso)
     viste(m, r('pantalones'), RO.pantalon_ninja, m, lambda u, k, c, n: RO.tela_(n, .46)); viste(m, r('pantalones'), RO.parches, m)
-    with taller(m, manos={(RO, 'cuerda'): cuelga('CuerdaC', pivote=G.P_C(58, .846, .070) - Y*.050)}): viste(m, r('pantalones'), RO.cinto_berserker, m)
+    with taller(m, manos={(RO, 'cuerda'): cuelga('CuerdaC', pivote=RO.PC(58, .846, .070) - Y*.050)}): viste(m, r('pantalones'), RO.cinto_berserker, m)
     viste(m, r('pantalones'), RO.faldar, m); viste(m, r('casco'), RO.casco_hierro, m); q = m.piezas['Casco']['caras']; pe = [f for f in q if f[3] == 'Pelo|' + r('casco')]; ids = {id(f) for f in pe}; q[:] = [f for f in q if id(f) not in ids]; m.piezas['NucaP']['caras'] += pe      # la melena de la nuca, con su resorte
     viste(m, r('arma'), hachas_vivas, m)
-K_HACHA = 1.22
+K_HACHA = 1.55
 def hachas_vivas(m):
     """Los dos frenos: el de la derecha se llama Mandoble, como todas las armas; el otro, Hacha2."""
     for l, (G_, a, f, n), nom in (('I', _ejes_arma(), 'Mandoble'), ('D', _ejes_otra(), 'Hacha2')):
@@ -367,13 +367,12 @@ def armar(m, clases=CLASES):
     for s in (1, -1):
         l = 'D' if s > 0 else 'I'; brazo(m, s); pierna(m, s, True); K = TOBILLO*V(s, 1, 1)
         with taller(m): m.pieza('Pie' + l, K, 'Canilla' + l); [(viste(m, r, pata, m, s, l, K), viste(m, r, pelaje_pata, m, s)) for r in ('sin_zapatos', 'zapatos_berserker')]      # con botas no asoman los dedos
-        viste(m, 'sin_armadura', hombro_peludo, m, s); viste(m, 'sin_armadura', pelaje_brazo, m, s); viste(m, 'sin_pantalones', pelaje_pierna, m, s, True, False); viste(m, 'sin_zapatos', pelaje_pierna, m, s, False, True)
+        viste(m, 'sin_armadura', trapecio, m, s); viste(m, 'sin_armadura', hombro_peludo, m, s); viste(m, 'sin_armadura', pelaje_brazo, m, s); viste(m, 'sin_pantalones', pelaje_pierna, m, s, True, False); viste(m, 'sin_zapatos', pelaje_pierna, m, s, False, True)
     copete_vivo(m); viste(m, 'sin_armadura', pelaje_torso, m); viste(m, 'sin_pantalones', pelaje_cadera, m); gorguera_viva(m); cola_viva(m); huesos_manta(m)
-    for sg, l in LADOS: C, W = CODO*V(sg, 1, 1), MUNECA*V(sg, 1, 1); m.pieza('MangaP' + l, mz(C, W, .16), 'Antebrazo' + l)
-    r = RO.RAREZA
+    gajos_manto(m); r = RO.RAREZA
     with taller(m):                                                                                                     # pedir una pieza que ya existe solo la elige
         for c, f in (('ninja', ninja_vivo), ('brujo', brujo_vivo), ('berserker', berserker_vivo)): RO.pal(r, c); f(m)
-    RO.pal(r, 'ninja')
+    RO.pal(r, 'ninja'); agranda_patas(m)
     import husky_siberiano_adornos as AD; AD.epico(m); AD.legendario(m); AD.efectos(m); GV.EFECTOS = AD.EFECTOS; LUCES_ = GV.LUCES_ = RV.LUCES_ = tuple(sorted({n.split('|')[0] for n, q in m.mats.items() if q['emis'] is not None})); m.extra = dict(estado={n: dict(q) for n, q in _estado().items()}, luces=LUCES_)
 
 def _estado(): return dict(GOLA=GOLA, FALDA=FALDA, MANTA=MANTA, HOJAS=HOJAS, EJE_COM=EJE_COM, EJES_MANO=EJES_MANO, EJE_OJO=EJE_OJO, TIRAS=TIRAS)

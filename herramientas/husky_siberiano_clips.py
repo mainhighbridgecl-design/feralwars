@@ -17,6 +17,7 @@ from bipedo import *
 import husky_siberiano_huesos as H
 from husky_siberiano_huesos import *
 from husky_siberiano_copias import copia, COPIAS
+from husky_siberiano_traduce import KE
 from raton_ladron_clips import pie_ciclo, aire, parpadeo, humo, polvo, estallido
 CL = copia('maine_coon_clips', maine_coon_huesos=H)                                                                     # del Maine Coon, solo el oficio: agarrar, hornear
 E_, _FI, mm, palma, puño, en_cab, en_hoja, palma_c, junta, fijo, nace, espejo_ = (getattr(CL, n) for n in ('E_', '_FI', 'mm', 'palma', 'puño', 'en_cab', 'en_hoja', 'palma_c', 'junta', 'fijo', 'nace', 'espejo_'))
@@ -214,31 +215,45 @@ def clips(e, R):
     except ModuleNotFoundError: DES = None
     def T_(n, f, T):
         def g(t):
-            e.tic, e.dura = t, T; p = f(t); return p if DES is None or DES.APAGADO() else DES.aplica(p, DES.en(base_.get(n, n), t), e)
+            e.tic, e.dura = t, T; p = f(t); return p if DES is None or DES.APAGADO() else DES.aplica(p, DES.en(base_.get(n, n), t), e.viejo)
         g.sola = f; return g
+    def crece(f, p):
+        """Los efectos se calculan como cuando era chico y de ahí pasan a su cuerpo de ahora: lo que sale de la mano sigue saliendo de la mano."""
+        if f is None: return None
+        def g(t, W, pos):
+            M, W1, pos1 = e.pasa(p(t), W, pos); return {n: (M(x), g_, np.asarray(s, float)*KE) for n, (x, g_, s) in f(t, W1, pos1).items()}
+        return g
     def corta(f, T, si):
         """Los efectos se apagan antes de que termine la animación: nada queda en el aire."""
         if f is None or not si: return f
         def g(t, W, pos):
             d = f(t, W, pos); k = 1 - suave((t - T + .20)/.15); return d if k >= 1 else {n: (x, g_, np.asarray(s, float)*k) for n, (x, g_, s) in d.items()}
         return g
-    return [(n, T, T_(n, f, T), corta(fx, T, not n.endswith('_loop') and n not in SIGUE), fps, u) for n, T, f, fx, fps, u in L]
-SIGUE = CL.SIGUE; REPOSO = CL.REPOSO; REPOSO.update({'b': 'Idle_b_loop', 'h': 'Guardia_b_loop', 'j': 'Idle_k_loop', 'q': 'Guardia_k_loop'}); CL.clips = clips; posar, preparar = CL.posar, CL.preparar
+    return [(n, T, F_, corta(crece(fx, F_), T, not n.endswith('_loop') and n not in SIGUE), fps, u) for n, T, f, fx, fps, u in L for F_ in (T_(n, f, T),)]
+def esqueleto(m, R):
+    """El esqueleto de ahora; los agarres se siguen escribiendo con las medidas del viejo (husky_siberiano_traduce.py)."""
+    e = H.esqueleto(m, R); E_.update(e=e.viejo, R=e.viejo.R, m=m, nuevo=e); return e
+def preparar(m, R): e = esqueleto(m, R); return e, CL.inercia(m, e, R)
+SIGUE = CL.SIGUE; REPOSO = CL.REPOSO; REPOSO.update({'b': 'Idle_b_loop', 'h': 'Guardia_b_loop', 'j': 'Idle_k_loop', 'q': 'Guardia_k_loop'}); CL.clips = clips; CL.esqueleto = esqueleto; CL.preparar = preparar; posar = CL.posar
 def _hornea(L):
     """Las telas del Brujo no se calculan en los clips del Berserker, que no las lleva."""
-    H.Falda.quieto = H.Capa.quieto = all(n.replace('_loop', '').endswith('_k') or n.replace('_loop', '') in DEL_BERSERKER for n in L); return CL._hornea(L)
+    H.Falda.quieto = H.Capa.quieto = all(n.replace('_loop', '').endswith('_k') or n.replace('_loop', '') in DEL_BERSERKER for n in L); g = CL._G; m, R = g['m'], g['R']; e = esqueleto(m, R); ine = CL.inercia(m, e, R); base = g['base']; out = []; T_ = {q[0]: q for q in clips(e, R)}
+    for n in L:                                                                                                         # lo mismo que el de todos, con sus dos esqueletos
+        _, T, f, fx, fps, u = T_[n]; sale, llega = (None, None) if isinstance(u, str) else (base.get(u[0]), base.get(u[1])); m.clips.clear(); CL._FI.clear(); q = hornear(m, e, ine, n, T, f, fps, fx, g['escala'], sigue=False, llega=llega, sale=sale); out.append((n, T, q, fps))
+        if SIGUE.get(n) in g['faltan']: n2 = SIGUE[n]; _, T2, f2, fx2, fps2, _ = T_[n2]; m.clips.clear(); q = hornear(m, e, ine, n2, T2, f2, fps2, fx2, g['escala'], sigue=True, calienta=T2*2); out.append((n2, T2, q, fps2))
+    return out
 def _guardados(L, reparte):
     """HS_BASES=carpeta: para probar rápido, los reposos se guardan y no se vuelven a calcular mientras no cambien el esqueleto ni este archivo."""
     import os, pickle, hashlib; d = os.environ.get('HS_BASES')
     if not d: return reparte(L)
-    a = os.path.dirname(os.path.abspath(__file__)); h = hashlib.md5(b''.join(open(os.path.join(a, q), 'rb').read() for q in ('husky_siberiano_clips.py', 'husky_siberiano_huesos.py', 'husky_siberiano_vivo.py', 'husky_siberiano_brujo.py', 'husky_siberiano_berserker.py') if os.path.exists(os.path.join(a, q)))).hexdigest()[:10]; f = os.path.join(d, f'bases_{h}.pkl')
+    a = os.path.dirname(os.path.abspath(__file__)); h = hashlib.md5(b''.join(open(os.path.join(a, q), 'rb').read() for q in ('husky_siberiano_clips.py', 'husky_siberiano_huesos.py', 'husky_siberiano_vivo.py', 'husky_siberiano_traduce.py', 'husky_siberiano_brujo.py', 'husky_siberiano_berserker.py') if os.path.exists(os.path.join(a, q)))).hexdigest()[:10]; f = os.path.join(d, f'bases_{h}.pkl')
     if os.path.exists(f): return pickle.load(open(f, 'rb'))
     r = reparte(L); pickle.dump(r, open(f + '.tmp', 'wb')); os.replace(f + '.tmp', f); return r
 DEL_BERSERKER = set()                                           # sus habilidades: las anota husky_siberiano_berserker.py
 def animar(m, R, escala, solo=None, procesos=4):
     """Lo mismo que hace el de todos, repartido en más procesos. solo: nada más que esos clips (y los reposos, de donde salen todos)."""
     from multiprocessing import get_context
-    g = CL._G; e = CL.esqueleto(m, R); E_.update(e=e, R=R, m=m); todos = [(q[0], q[1]) for q in clips(e, R)]; hay = {n for n, _ in todos}; BA = [n for n in REPOSO.values() if n in hay]; falta = [(n, T) for n, T in todos if solo is None or n.replace('_loop', '') in solo or n in BA]; g.update(m=m, R=R, escala=escala, base={}, faltan={n for n, _ in falta})
+    g = CL._G; e = esqueleto(m, R); todos = [(q[0], q[1]) for q in clips(e, R)]; hay = {n for n, _ in todos}; BA = [n for n in REPOSO.values() if n in hay]; falta = [(n, T) for n, T in todos if solo is None or n.replace('_loop', '') in solo or n in BA]; g.update(m=m, R=R, escala=escala, base={}, faltan={n for n, _ in falta})
     def reparte(L):
         with get_context('fork').Pool(procesos) as po: return {n: (T, z, fps) for h in po.imap_unordered(_hornea, [[n] for n, T in sorted(L, key=lambda q: -q[1])]) for n, T, z, fps in h}
     R0 = _guardados([q for q in falta if q[0] in BA], reparte); ine = CL.inercia(m, e, R)

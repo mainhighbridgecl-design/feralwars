@@ -400,7 +400,7 @@ def agranda_patas(m):
     """Las patas y las botas se dibujan en su medida de antes, a la altura del suelo, y aquí crecen."""
     for l, sg in (('D', 1), ('I', -1)):
         x0, z0 = TOBILLO[0]*sg, TOBILLO[2]; z1 = V1['TOBILLO'][2]; g = lambda P: np.stack([x0 + (P[..., 0] - x0)*KP, P[..., 1]*KP, z0 + (P[..., 2] - z1)*KP], -1)
-        for n in ('Pie' + l, 'Garra' + l):
+        for n in ('Pie' + l, 'Garra' + l, 'Bota' + l):
             if n not in m.piezas: continue
             for f in m.piezas[n]['caras']: f[0] = g(np.asarray(f[0]))
             if n[0] == 'G': m.piezas[n]['pivote'] = g(np.asarray(m.piezas[n]['pivote']))

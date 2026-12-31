@@ -19,29 +19,31 @@ from prismas import *
 import bipedo
 from bipedo import *
 from husky_siberiano_copias import HU
+import husky_siberiano_traduce as TR
 _dirs, _curva_n = HU._dirs, HU._curva_n; Z_ = V(0, 0, 1); X_ = V(1, 0, 0)
 
 PROPIO = {k: v for k, v in HU.PROPIO.items() if k not in ('voltea', 'asa', 'pta', 'esco', 'pis', 'ala')}
 PROPIO.update(colaF=(0, 0, 0, 0, 0), masc=0.0, afuera=1.0, dobla=(0, 0), shu=1.0, enfu=0.0, tro=(0, 0, 1.0, .6, 0, 0, 1, 0, 1, 0, 1), hacL=(0, 0, 1, 0, -1, 0, 0, 0, 0, 1), rueda2=0.0, desliza2=0.0, dosm=(0, -.115, 0, 0, 1))
 AT = dict(cadera=-.030, giro=-.026, torso=0.0, cabeza=.032, manoD=.024, manoI=.024, gola=.05, cola=.08, colaF=.06, sonrie=.02, grune=.02, dobla=.03, masc=0.0, shu=0.0, enfu=0.0, tro=0.0, espL=0.0, hacL=0.0)
 
-def formas_cola(n):
-    b = V(0, .836, -.200)
+def formas_cola(n, b=(0, 1.105, -.225)):
+    """Solo importan las direcciones: con el largo de su cola, las de abajo terminan apoyadas en el suelo."""
+    b = V(*b); k = b[1]/.836
     return [_curva_n(q, n) for q in (
-        [b, (.02, 1.00, -.31), (.07, 1.18, -.37), (.17, 1.32, -.37), (.30, 1.36, -.33), (.40, 1.27, -.28), (.42, 1.13, -.26), (.36, 1.02, -.27)],            # de fiesta: la hoz cerrada sobre el lomo
-        [b, (0, .76, -.31), (.01, .62, -.38), (.02, .46, -.41), (.03, .31, -.43), (.05, .20, -.51), (.08, .17, -.63), (.13, .18, -.76)],                    # baja
-        [(0, .28, -.200), (.08, .19, -.33), (.23, .16, -.40), (.43, .16, -.38), (.60, .16, -.24), (.68, .16, -.02), (.66, .16, .20), (.53, .16, .37)],     # echada: por su izquierda, hasta los pies
-        [b, (.02, .90, -.36), (.05, .97, -.53), (.10, 1.03, -.70), (.17, 1.07, -.86), (.26, 1.08, -1.00), (.36, 1.04, -1.11), (.46, .97, -1.18)],         # al viento: hacia atrás, sin perder la curva
-        [b, (0, .72, -.32), (0, .55, -.43), (.0, .38, -.53), (.0, .24, -.65), (.0, .17, -.80), (.0, .16, -.96), (.0, .18, -1.11)])]                         # escoba: la punta apoyada en el suelo
+        [b, b + V(.02, .16, -.11)*k, b + V(.07, .34, -.17)*k, b + V(.17, .48, -.17)*k, b + V(.30, .52, -.13)*k, b + V(.40, .43, -.08)*k, b + V(.42, .29, -.06)*k, b + V(.36, .18, -.07)*k],            # de fiesta: la hoz cerrada sobre el lomo
+        [b, (0, .76*k, -.33), (.01, .60*k, -.42), (.02, .43*k, -.46), (.03, .28*k, -.50), (.05, .22, -.62), (.08, .20, -.80), (.13, .21, -.98)],                    # baja
+        [(0, .34, -.225), (.10, .24, -.40), (.30, .20, -.50), (.56, .20, -.48), (.78, .20, -.30), (.88, .20, -.02), (.85, .20, .26), (.68, .20, .48)],     # echada: por su izquierda, hasta los pies
+        [b, b + V(.02, .06, -.20), b + V(.05, .13, -.42), b + V(.10, .19, -.64), b + V(.17, .23, -.84), b + V(.26, .24, -1.02), b + V(.36, .20, -1.16), b + V(.46, .13, -1.25)],         # al viento: hacia atrás, sin perder la curva
+        [b, (0, .72*k, -.36), (0, .55*k, -.50), (.0, .38*k, -.64), (.0, .28, -.80), (.0, .20, -1.00), (.0, .19, -1.20), (.0, .21, -1.40)])]                         # escoba: la punta apoyada en el suelo
 
 FALDAS_ = [f'Faldon{i}' for i in range(4)] + [f'Tira{i}' for i in range(10)]
 CUELGAN = ('ObiP', 'FrascoS', 'Cascabel', 'CoposC', 'KunaiC', 'FrascoA', 'FrascoB', 'FrascoC', 'Cuaderno', 'HuesoC', 'CuerdaC')
-def ejes_vaina():
+def ejes_vaina(R):
     """La vaina en la espalda: (boca, hacia dónde entra la hoja, hacia dónde va el filo), en el reposo."""
-    a, b = V(-.215, 1.485, -.300), V(.205, .870, -.300); u = uni(b - a); n = uni(cruz(u, V(.3, 1.2, -.3) - a)); n = n if n[2] < 0 else -n; return a, u, cruz(n, u)
+    a, b, c = R.VAINA; u = uni(b - a); n = uni(cruz(u, c - a)); n = n if n[2] < 0 else -n; return a, u, cruz(n, u)
 def envaina(e, W, pos, x0, S0, k):
     """La espada camino a su vaina (k de 0 a 1): (lugar, giro). Entra por la boca: primero va arriba del hombro y de ahí baja."""
-    a_, u_, s_ = ejes_vaina(); T_ = W['Torso']; z_ = pos['Torso'] + T_ @ (a_ - u_*.150 - e.P['Torso']); y_ = z_ - T_ @ u_*1.05
+    a_, u_, s_ = ejes_vaina(e.R); T_ = W['Torso']; z_ = pos['Torso'] + T_ @ (a_ - u_*e.R.BOCA - e.P['Torso']); y_ = z_ - T_ @ u_*1.05
     return x0*(1 - k)**2 + y_*2*k*(1 - k) + z_*k*k, mezcla_giro(S0, M_(T_ @ u_, T_ @ s_) @ M_(e.ma['I']['a'], e.filo).T, suave(k/.58))
 def acompana(e):
     """Al envainar (o al sacarla), la mano va con la espada hasta donde le da el brazo; ahí la suelta y la hoja cae sola en la vaina."""
@@ -53,9 +55,8 @@ def acompana(e):
         xh = mz(pos['ManoI'], x1 - Rh @ (M0.T @ (x0 - pos['ManoI'])), w); R0, r0 = W[e.raiz], pos[e.raiz]; H = R0.T @ Rh @ e.ma['I']['M']; q = p['manoI'].copy(); q[:3] = R0.T @ (xh - r0); q[3:6] = H[:, 0]; q[6:9] = cruz(H[:, 0], H[:, 1]); q[10:13] = 0, 0, 1
         e._mem = mem; return base({**p, 'manoI': q, '_env': (x0, S0)})
     e.resolver = resolver; return e
-TR_ARRIBA = uni(V(.09, 1, .02)); TR_MIRA = V(.03, .02, -1); TR_MIRA = uni(TR_MIRA - TR_ARRIBA*np.dot(TR_MIRA, TR_ARRIBA))
 def extras(R):
-    n9 = R.N_COLA; FO = formas_cola(n9); C0 = _dirs(R.JUNTAS); FA = [*FALDAS_, *CUELGAN]; EJG = {n: uni(cruz(-Y1, d)) for n, (g, d) in R.GOLA.items()}; GO = dict(R.GOLA); LI = [uni(cruz(Y1, V(t[0], 0, t[2]))) if abs(t[1]) < .97 else X_ for t in C0]; HO = {n: (g, uni(cruz(-Y1, d))) for n, (g, d) in R.HOJAS.items()}; BT = M_(TR_ARRIBA, TR_MIRA)
+    n9 = R.N_COLA; FO = formas_cola(n9, getattr(R, 'COLA_BASE', (0, 1.105, -.225))); up_t, mi_t = (uni(q) for q in R.TRONCO_EJES); BT = M_(up_t, uni(mi_t - up_t*np.dot(mi_t, up_t))); C0 = _dirs(R.JUNTAS); FA = [*FALDAS_, *CUELGAN]; EJG = {n: uni(cruz(-Y1, d)) for n, (g, d) in R.GOLA.items()}; GO = dict(R.GOLA); LI = [uni(cruz(Y1, V(t[0], 0, t[2]))) if abs(t[1]) < .97 else X_ for t in C0]; HO = {n: (g, uni(cruz(-Y1, d))) for n, (g, d) in R.HOJAS.items()}
     def f(e, p, poner, o, W, pos):
         P = e.P; v = lambda k, i=0: float(p[k][i]); R0, r0 = W[e.raiz], pos[e.raiz]; dz, dy = p['asoma']
         if abs(dz) + abs(dy) > 1e-4:                                                                                    # la cabeza se adelanta (oler, aullar, cabecear)
@@ -110,7 +111,8 @@ def extras(R):
         if k > .001: x0, S0 = p.get('_env') or (pos['Mandoble'], W['Mandoble']); e.suelto('Mandoble', *envaina(e, W, pos, x0, S0, k), o, W, pos)
         if v('espL') > .001: libre('Mandoble', p['espL'], M_(a0, e.filo), v('espL'))
         if v('hacL') > .001: libre('Hacha2', p['hacL'], M_(a2, MD['d']), v('hacL'))
-        poner('Shuriken', e=max(.002, v('shu'))); q = p['tro']; k = float(q[0]); poner('Tronco', e=max(.002, float(q[10])))
+        poner('Shuriken', e=max(.002, v('shu'))); q = p['tro']; k = float(q[0]); m_ = Mu['I']; d = V(-.35, 0, -.94); an = max(0.0, math.atan2(float(np.dot(m_, d)), max(-m_[1], .10)) - .06) if 'CuerdaT' in P else 0.0      # al cinto, se levanta con el muslo que le pega por debajo
+        poner('Tronco', eje_giro(cruz(Y1, d), -an*.90*(1 - min(1, k))), e=max(.002, float(q[10]))); poner('CuerdaT', eje_giro(cruz(Y1, d), -an*.60), e=max(.002, 1 - 1.2*k))
         if k > .001: up_ = uni(R0 @ np.array(q[7:10], float)); mi = R0 @ np.array(q[4:7], float); mi = uni(mi - up_*np.dot(mi, up_)); e.suelto('Tronco', mz(pos['Tronco'], r0 + R0 @ np.array(q[1:4], float), k), mezcla_giro(W['Tronco'], M_(up_, mi) @ BT.T, k), o, W, pos)
         poner('Casco')
         for n in e.m.orden:                                                                                             # lo demás va quieto en su madre: después lo mueven los resortes
@@ -146,15 +148,15 @@ class Capa(HU.HU.Mantita):
     def corrige(s, o, W, pos):
         if not s.quieto: HU.HU.Mantita.corrige(s, o, W, pos)
 def esqueleto(m, R):
-    bipedo.G_ = 9.8/R.ESCALA; bo = R.PLANTA - R.TOBILLO; G, a, f, n = R._ejes_arma(); e = Bipedo(m, R.NOMBRE, R.EJES_MANO, R.EJE_OJO, eje_arma=a, arma=None, centro=(0, .86, 0), planta=(0, bo[1], bo[2]), parpado=60*1.09, extras=extras(R), rodillas=.24, lado='I', codos=15.0)
-    e.filo = f; e.agarre = {'I': G - e.P['ManoI']}; e.agarre['D'] = e.agarre['I']*V(-1, 1, 1); e.R = R; e.tic = 0.0; e.dura = 6.0; return acompana(e)
+    bipedo.G_ = 9.8/R.ESCALA; bo = R.PLANTA - R.TOBILLO; G, a, f, n = R._ejes_arma(); e = Bipedo(m, R.NOMBRE, R.EJES_MANO, R.EJE_OJO, eje_arma=a, arma=None, centro=(0, 1.15, 0), planta=(0, bo[1], bo[2]), parpado=60*1.09, extras=extras(R), rodillas=.24, lado='I', codos=15.0)
+    e.filo = f; e.agarre = {'I': G - e.P['ManoI']}; e.agarre['D'] = e.agarre['I']*V(-1, 1, 1); e.R = R; e.tic = 0.0; e.dura = 6.0; return TR.traductor(acompana(e), extras)
 
 def choques_tira(R, e):
     """Lo que las puntas de la bufanda no atraviesan: el torso, los brazos, las caderas y los muslos."""
     P = e.P; cap = R._capsula_el
     def f(W, pos):
-        en = lambda n, x: pos[n] + W[n] @ (np.asarray(x, float) - P[n]); Q = [(en('Torso', (0, 1.20, .0)), W['Torso'], np.array([.345, .30, .285])), (en('Cadera', (0, .80, -.010)), W['Cadera'], np.array([.325, .18, .300])), cap(en('Torso', (-.043, 1.110, -.430)), en('Torso', (-.018, 1.400, -.440)), .165)]
-        for l in 'DI': Q += [cap(pos['Brazo' + l], pos['Antebrazo' + l], .155), cap(pos['Antebrazo' + l], pos['Mano' + l], .135), cap(pos['Muslo' + l], pos['Canilla' + l], .215)]
+        en = lambda n, x: pos[n] + W[n] @ (np.asarray(x, float) - P[n]); Q = [(en('Torso', (0, 1.58, .010)), W['Torso'], np.array([.475, .36, .375])), (en('Torso', (0, 1.30, .0)), W['Torso'], np.array([.330, .24, .290])), (en('Cadera', (0, 1.06, -.010)), W['Cadera'], np.array([.380, .23, .345])), cap(pos['Tronco'] - W['Tronco'] @ V(.03, .22, .01), pos['Tronco'] + W['Tronco'] @ V(.03, .22, .01), .190)]
+        for l in 'DI': Q += [cap(pos['Brazo' + l], pos['Antebrazo' + l], .205), cap(pos['Antebrazo' + l], pos['Mano' + l], .180), cap(pos['Muslo' + l], pos['Canilla' + l], .255)]
         return Q
     return f
 def inercia(m, e, R):
