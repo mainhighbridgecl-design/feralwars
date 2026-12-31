@@ -797,23 +797,19 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Dardo de fuego",
+       "nombre": "Llamarada reveladora",
        "icono": "fuego",
        "mana": 9,
-       "enfriamiento": 4,
-       "texto": "Dardo rápido que quema al que toca (110% y quema 20% en 3 s).",
+       "enfriamiento": 12,
+       "texto": "Onda de fuego alrededor del mago: 120% AP; revela enemigos e impide su sigilo durante 5 s.",
        "mecanica": {
-        "forma": "proyectil",
-        "alcance": 8,
-        "radio": 1,
-        "pct": 110,
-        "estado": {
-         "tipo": "quemado",
-         "s": 3,
-         "valor": 20
-        }
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 120,
+        "revela_s": 5,
+        "escala_ap": 1.0
        },
-       "efecto": "Un dardo de cubitos naranjas que deja chispas en el aire.",
+       "efecto": "Onda de fuego expansiva en todas direcciones.",
        "elemento": "fuego",
        "fila": 1,
        "col": 2,
@@ -985,23 +981,18 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Fragmentos de hielo",
+       "nombre": "Prisión de hielo",
        "icono": "hielo",
        "mana": 11,
-       "enfriamiento": 6,
-       "texto": "Abanico de esquirlas en cono (120%) que frena 30% por 2 s.",
+       "enfriamiento": 45,
+       "texto": "Estasis propia de 3 s: no puede actuar, recibir daño, curación ni nuevos estados.",
        "mecanica": {
-        "forma": "cono",
-        "alcance": 4,
-        "angulo": 70,
-        "pct": 120,
-        "estado": {
-         "tipo": "frenado",
-         "s": 2,
-         "valor": 30
-        }
+        "forma": "propio",
+        "duracion": 3,
+        "estasis": true,
+        "receta": "prision_de_hielo"
        },
-       "efecto": "Esquirlas celestes que salen en abanico desde las patas.",
+       "efecto": "Cristales de hielo rodean al mago tres segundos y se rompen al terminar.",
        "elemento": "agua",
        "fila": 1,
        "col": 2,

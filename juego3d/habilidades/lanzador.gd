@@ -146,7 +146,8 @@ func _process(delta: float) -> void:
 		mana = mm
 	var antes := int(mana)
 	var regen := regen_mana()
-	mana = minf(mm, mana + regen * delta)
+	if not estasis_activa():
+		mana = minf(mm, mana + regen * delta)
 	if int(mana) != antes:
 		mana_cambiado.emit(int(mana), int(mm))
 	if not _tensando.is_empty():
@@ -214,8 +215,19 @@ func mult_movimiento() -> float:
 	return 1.0 + (mejora_valor("velocidad") + noche - tension) / 100.0
 
 
+func estasis_activa() -> bool:
+	return mejora_valor("estasis") > 0.0
+
+
+func _revelado() -> bool:
+	var e := Estados.si_hay(jugador)
+	return e != null and e.revelado()
+
+
 func _poner_mejoras(m: Dictionary, s: float) -> void:
 	for k in m:
+		if k == "invisible" and _revelado():
+			continue
 		mejoras[k] = {"valor": float(m[k]), "hasta": _ahora() + s}
 		match k:
 			"invisible":
@@ -639,10 +651,14 @@ func lanzar_slot(slot: int) -> bool:
 
 ## ¿Se puede lanzar ahora la activa `id` del slot? (maná, enfriamiento, estados y lo que pida la habilidad)
 func _puede_lanzar(slot: int, id: String) -> bool:
+	if estasis_activa():
+		return false
 	if id == "" or progreso.activas[slot] != id or jugador.ko or jugador.control_externo or not jugador.puede_atacar_estados:
 		return false
 	var h := progreso.habilidad(id)
 	var mec: Dictionary = h.get("mecanica", {})
+	if mec.get("mejora", {}).has("invisible") and _revelado():
+		return false
 	var costo := costo_mana(float(h.get("mana", 0)), progreso.nivel)
 	if enfriamientos.has(id) or mana < costo or mec.is_empty():
 		return false
@@ -1055,6 +1071,8 @@ func _mecanica(ctx: Dictionary) -> void:
 		_dash(ctx["dir"], float(mec.get("alcance", 5)), 0.4, 0.0, ctx)
 	# mejoras, curas, escudos, maná propios
 	if not solo and forma in ["propio", "circulo", "aliado", "area"] and quien == jugador:
+		if mec.get("estasis", false):
+			_poner_mejoras({"estasis": 1}, 3.0)
 		if mec.has("mejora") and forma != "aliado":
 			_poner_mejoras(Paladin.con_rango(mec["mejora"], _mejora(ctx)), maxf(dur, 0.5))
 		if mec.has("escudo"):
@@ -1368,10 +1386,10 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("vinculo_de_almas") and quien == jugador:
 				jugador.curar(maxi(1, int(d * _pv("vinculo_de_almas") / 100.0)))
 				_brilla("vinculo_de_almas")
-		if mec.get("revela", false) and not solo:
+		if (mec.get("revela", false) or mec.has("revela_s")) and not solo:
 			var er := Estados.de(o)
 			if er:
-				er._revelar()
+				er._revelar(float(mec.get("revela_s", 0.5)))
 		var est: Dictionary = mec.get("estado", {})
 		if mec.has("estado_ultimo") and ultimo:
 			est = mec["estado_ultimo"]
@@ -1616,6 +1634,8 @@ func _mult_cura() -> float:
 ## du (s de más: Raíces), co (Corriente: mejora del rango de su pasiva; +10% velocidad 3 s en el rango 1), cu (lo que suben sus curaciones: Pelaje
 ## sagrado).
 func aplicar_apoyo(mec: Dictionary, m: float, extra := {}) -> void:
+	if estasis_activa():
+		return
 	var dur := float(mec.get("duracion", 1)) + clampf(float(extra.get("du", 0.0)), 0.0, 5.0)
 	var co := _mult_red(extra.get("co", 0.0))
 	var cu := clampf(float(extra.get("cu", 1.0)), 1.0, 1.5)

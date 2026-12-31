@@ -1704,8 +1704,12 @@ function P.reiniciar_al_matar(state, j, id)
 end
 
 -- Daño ya resuelto a otro jugador: sin KO, vida, aviso a todos, KO y experiencia.
+function P.en_estasis(state, j)
+  return (j.estasis_hasta or 0) > state.tick
+end
+
 function P.aplicar_danio(dispatcher, state, id_atacante, id_otro, otro, danio, habilidad, forzado)
-  if otro.ko > 0 then return end
+  if otro.ko > 0 or P.en_estasis(state, otro) then return end
   local yo = state.jugadores[id_atacante]
   -- Cubrir aliado: su parte del golpe va al Pastor, que la recibe como un golpe (con sus defensas)
   local cubre = 0
@@ -1784,6 +1788,7 @@ end
 
 -- Se le pasa el golpe (ya validado) al que lo recibe; contesta con OP_GOLPE_RESULTADO (o lo resuelve el servidor).
 function P.entrante(dispatcher, state, id_yo, otro, danio, info)
+  if P.en_estasis(state, otro) then return end
   state.n_golpe = (state.n_golpe or 0) + 1
   local n = state.n_golpe
   otro.pendientes = otro.pendientes or {}
@@ -1807,6 +1812,7 @@ function P.golpe_resultado(dispatcher, state, id_yo, yo, datos)
   local p = n and yo.pendientes and yo.pendientes[n]
   if not p then return end
   yo.pendientes[n] = nil
+  if P.en_estasis(state, yo) then return end
   local final = math.max(0, math.min(math.floor(tonumber(datos.danio) or 0), p.danio * 2))
   -- nada de esquivarlo todo: si evitó más de 3 de cada 4 de sus últimos golpes, cuenta un poco igual
   yo.evitados = yo.evitados or {}
@@ -1838,7 +1844,7 @@ end
 -- Cura informada por el cliente (habilidades, pociones, robo de vida, regeneración): hasta lo permitido.
 function P.cura_informada(state, yo, datos)
   local c = math.floor(tonumber(datos.c) or 0)
-  if c <= 0 or yo.ko > 0 then return end
+  if c <= 0 or yo.ko > 0 or P.en_estasis(state, yo) then return end
   local vm = P.vm_de(yo)
   c = math.min(c, vm - math.floor(yo.vida))
   local usa = math.min(c, yo.cura_permitida or 0)
@@ -1877,7 +1883,18 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
     return
   end
   if distancia2(yo, otro) > 22 * 22 or (yo.cupo_estados or 0) < 1 then return end
+  if P.en_estasis(state, otro) then return end
   local s = math.max(0, math.min(tonumber(datos.s) or 0, 10))
+  if tipo == "revelar" then
+    if s > 0.5 then
+      local l = yo.lanzamientos and yo.lanzamientos["esfinge__dardo_de_fuego"]
+      if not l or l.hasta < state.tick or not l.mec.revela_s
+          or distancia2(yo, otro) > ((l.mec.radio or 4) + 2.5)^2 then return end
+      s = math.min(s, l.mec.revela_s)
+    end
+    otro.revelado_hasta = math.max(otro.revelado_hasta or 0, state.tick + math.floor(s * TICKS))
+    otro.iv = false
+  end
   if datos.b then
     local tope
     for _, e in pairs(P.GOLPE_DE[P.casa(yo.progreso)] or {}) do
@@ -1887,7 +1904,7 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
     s = math.min(s, tope)
   end
   yo.cupo_estados = yo.cupo_estados - 1
-  if s > 0 and math.random() < P.prob_resistir(otro.progreso, tipo) then      -- lo resistió: se les avisa a los dos y no le entra
+  if tipo ~= "revelar" and s > 0 and math.random() < P.prob_resistir(otro.progreso, tipo) then      -- lo resistió: se les avisa a los dos y no le entra
     dispatcher.broadcast_message(P.OP_ESTADO_PVP, nk.json_encode({ atacante = id_yo, objetivo = datos.objetivo, tipo = tipo, r = true,
       b = datos.b and true or nil }), { yo.presencia, otro.presencia })
     return
@@ -1943,11 +1960,13 @@ end
 -- Lanzamiento: valida y avisa a los demás para que vean el efecto. Lo propio (curas, escudos, mejoras) lo hace el
 -- cliente igual que contra monstruos; acá solo se le permite la cura que informe y se lleva el "sin KO".
 local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
+  if P.en_estasis(state, yo) then return end
   local lista = HABILIDADES[P.casa(yo.progreso)]
   local h = lista and lista[datos.id]
   if not h or h.tipo ~= "activa" or not h.mec or not yo.progreso.rangos[datos.id] then
     return
   end
+  if h.mec.mejora and h.mec.mejora.invisible and (yo.revelado_hasta or 0) > state.tick then return end
   local equipada = false
   for _, a in ipairs(yo.progreso.activas) do
     if a == datos.id then equipada = true end
@@ -1986,6 +2005,13 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   -- margen por la latencia y por lo que acorta los enfriamientos (Sangre fría, Siete oficios, Disciplina)
   yo.cd[datos.id] = state.tick + math.floor(h.enfriamiento * TICKS * 0.5)
   local mec = h.mec
+  if mec.estasis then
+    yo.estasis_hasta = state.tick + 3 * TICKS
+    yo.m = false
+    yo.segundo_golpe = 0
+    yo.carga = nil
+    yo.pendientes = {}
+  end
   local golpes, ventana = limites(mec)
   yo.lanzamientos = yo.lanzamientos or {}
   yo.lanzamientos[datos.id] = { hasta = state.tick + ventana, golpes = golpes, mec = mec }
@@ -2052,6 +2078,7 @@ end
 
 -- Ataque básico a otro jugador: al alcance de su arma, delante y al ritmo de su agilidad (dos armas: 2 golpes).
 function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
+  if P.en_estasis(state, yo) then return end
   local otro = state.jugadores[datos.objetivo]
   if not otro or otro.ko > 0 or otro.bando == yo.bando or not otro.x then return end
   local rc = P.casa(yo.progreso)
@@ -2094,6 +2121,7 @@ end
 -- Daño que sigue al golpe (quemado, veneno, maldición, estallido de marcas, espinas, 2.º objetivo...): cerca, a un
 -- ritmo razonable y con un tope por golpe.
 function P.golpe_efecto(dispatcher, state, id_yo, yo, datos)
+  if P.en_estasis(state, yo) then return end
   local otro = state.jugadores[datos.objetivo]
   if not otro or otro.ko > 0 or otro.bando == yo.bando or not otro.x or not yo.x
       or distancia2(yo, otro) > 25 * 25 or (yo.cupo_efectos or 0) < 1 then
@@ -2109,7 +2137,7 @@ end
 local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
   local l = yo.lanzamientos and yo.lanzamientos[datos.id]
   local otro = state.jugadores[datos.objetivo]
-  if not l or l.hasta < state.tick or not otro or otro.bando ~= yo.bando or not otro.x or not yo.x then
+  if not l or l.hasta < state.tick or not otro or P.en_estasis(state, otro) or otro.bando ~= yo.bando or not otro.x or not yo.x then
     return
   end
   local a = alcance_de(l.mec)
@@ -4123,7 +4151,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         Sede.accion(state,msg.sender.user_id,datos,gremio_leer,enviar_sede,cola_modo)
       elseif yo.sede and msg.op_code~=OP_CHAT then
         -- El mundo y el recinto nunca comparten movimiento, combate ni interacciones.
-      elseif msg.op_code == OP_MOVER and yo.ko == 0 then
+      elseif msg.op_code == OP_MOVER and yo.ko == 0 and not P.en_estasis(state, yo) then
         if type(datos.x) == "number" and type(datos.y) == "number" and type(datos.z) == "number" then
           local valido
           if yo.santuario then valido = P.santuarios.movimiento(state, yo, datos)
@@ -4138,7 +4166,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           if type(datos.ma) == "string" and (P.MODOS_BEAGLE[datos.ma] or (P.GOLPE_DE[P.casa(yo.progreso)] or {})[datos.ma]) then yo.ma = datos.ma end
           if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
-          yo.iv = datos.iv == true              -- invisible: el otro bando no lo ve
+          yo.iv = datos.iv == true and (yo.revelado_hasta or 0) <= state.tick              -- invisible: el otro bando no lo ve
           -- montura en la que va ("" = a pie): solo una que haya creado y con su nivel; los demás la ven en OP_ESTADO
           if type(datos.mo) == "string" then
             local m, pr = MONTURAS[datos.mo], yo.progreso or {}

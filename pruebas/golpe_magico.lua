@@ -165,5 +165,38 @@ ok(mec("prision_de_hielo").estado.prob == 65 and mec("prision_de_hielo").estado.
 ok(mec("ventisca").estado.prob == 20 and mec("ventisca").congela_al == nil, "Ventisca congela por probabilidad")
 ok(mec("teletransporte").mov.dist == 8 and hechizos.esfinge__teletransporte.enfriamiento == 35, "Paso relámpago")
 
+-- Llamarada y estasis: pruebas de mensajes reales del match.
+local llamarada, prision = "esfinge__dardo_de_fuego", "esfinge__fragmentos_de_hielo"
+mago.progreso.activas[1], mago.progreso.rangos[llamarada] = llamarada, 1
+mago.progreso.activas[2], mago.progreso.rangos[prision] = prision, 1
+mago.x, mago.z, rival.x, rival.z = 0, 0, 0, 3
+enviados = {}
+pasan(1, { manda("mago", OP_ESTADO_PVP, { objetivo = "rival", tipo = "revelar", s = 5 }) })
+ok(llegaron("revelar") == 0, "sin lanzamiento no se puede revelar por 5 s")
+pasan(1, { manda("mago", 4, { id = llamarada, x = 0, z = 0, dx = 0, dz = 1 }) })
+pasan(1, { manda("mago", OP_ESTADO_PVP, { objetivo = "rival", tipo = "revelar", s = 9 }) })
+k, d = llegaron("revelar")
+ok(k == 1 and d.s == 5 and rival.revelado_hasta == tick + 50, "la llamarada revela 5 s como máximo")
+pasan(1, { manda("rival", OP_MOVER, { x = rival.x, y = rival.y, z = rival.z, iv = true }) })
+ok(not rival.iv, "no puede ocultarse durante revelado")
+pasan(1, { manda("mago", 4, { id = prision, x = 0, z = 0, dx = 0, dz = 1 }) })
+ok(mago.estasis_hasta == tick + 30, "estasis exacta de 3 s")
+local x0, z0, vida0 = mago.x, mago.z, mago.vida
+enviados = {}
+pasan(1, { manda("mago", OP_MOVER, { x = x0 + 1, y = mago.y, z = z0 }),
+  manda("rival", OP_ESTADO_PVP, { objetivo = "mago", tipo = "frenado", s = 2 }),
+  manda("rival", 2, { objetivo = "mago", e = true, danio = 1000 }),
+  manda("mago", 8, { n = 99, danio = 1000 }) })
+ok(mago.x == x0 and mago.z == z0, "estasis bloquea movimiento")
+ok(llegaron("frenado") == 0 and mago.vida == vida0 and next(mago.pendientes or {}) == nil, "estasis bloquea estados y golpes")
+pasan(29, {})
+ok(tick >= mago.estasis_hasta, "estasis expira a los 3 s")
+enviados = {}
+pasan(1, { manda("rival", OP_ESTADO_PVP, { objetivo = "mago", tipo = "frenado", s = 2 }) })
+ok(llegaron("frenado") == 1, "puede recibir estados tras la estasis")
+pasan(25, {})
+pasan(1, { manda("rival", OP_MOVER, { x = rival.x, y = rival.y, z = rival.z, iv = true }) })
+ok(rival.iv == true, "recupera la posibilidad de ocultarse al expirar")
+
 assert(fallas == 0, "GOLPE MAGICO: " .. fallas .. " fallas de " .. n)
 print("GOLPE MAGICO OK: " .. n .. " comprobaciones")

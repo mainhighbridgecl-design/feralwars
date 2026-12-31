@@ -133,6 +133,14 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 			return
 		(RecetasLeon if RecetasLeon.tiene(id) else RecetasMontana).dibujar(id, ctx)      # el Maine Coon y el Mastín tibetano con esqueleto tienen las suyas
 		return
+	if ctx["mec"].get("estasis", false):
+		preload("res://juego3d/habilidades/rediseno_vfx.gd").mostrar(ctx["escena"], ctx["quien"].global_position, ctx["dir"],
+				{"forma": "escudo", "paleta": "hielo", "radio": 1.3, "duracion": 3.0, "repeticiones": 6, "intervalo": 0.5})
+		return
+	if ctx["mec"].has("revela_s"):
+		preload("res://juego3d/habilidades/rediseno_vfx.gd").mostrar(ctx["escena"], ctx["quien"].global_position, ctx["dir"],
+				{"forma": "onda", "paleta": "fuego", "radio": ctx["mec"]["radio"], "duracion": 0.85})
+		return
 	if _yo == null:
 		_yo = Recetas.new()
 	var perros = RecetasPerros.new()

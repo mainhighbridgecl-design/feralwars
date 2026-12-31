@@ -178,7 +178,7 @@ func _estado_puesto(d: Dictionary) -> void:
 		return
 	Estados.desde_red = true
 	if tipo == "revelar":
-		Estados.de(nodo)._revelar()
+		Estados.de(nodo)._revelar(float(d.get("s", 0.5)))
 	else:
 		if d.get("b") == true:                          # de un golpe básico de magia: por un rato no le entra otro
 			Estados.de(nodo).espera_de_golpe(float(d.get("s", 0)))
