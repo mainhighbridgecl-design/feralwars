@@ -74,7 +74,7 @@ def efectos(p, c, e):
         t, q, f = g[:3]; lu = g[3] if len(g) > 3 else None
         if q == 'fierro':
             if e['mu']: p(hachazo_s(i), t, min(1.0, .52 + .22*f), .1); p(yunque(-5 + 2*i, .9), t, .16 + .05*f, .1)
-            else: p(yunque((i*2 if c == 'Frenesi' else (0, 4, 7)[i % 3]) + (2 if lu == 'choque' else 0)), t, min(.85, .42 + .22*f), .1)
+            else: p(yunque((i*2 if c == 'Frenesi' else (0, 4, 7)[i % 3]) + (2 if lu == 'choque' else 0)), t, min(1.0, .70 + .25*f), .1); p(golpe_seco(340, 120, .09, .9, 5200), t, .34, .1)
             p(crepitar(.30, 420, 1.0), t + .02, .10*f, .2)
         if q == 'paja': p(hachazo_s(2), t, .7); p(crac_(), t + .01, .5)
         if q == 'piso': p(piso_s(), t, min(1.0, .50 + .28*f), 0, .3)
@@ -93,7 +93,7 @@ def efectos(p, c, e):
         'Salto_furioso': [(fuerza_s(0), .06, .5), (tela(.25), .10, .3), (tajo_s(0), .12, .4), (tajo_s(2), .34, .7), (ladra(0, .30), .37, .9), (yunque(-10, 1.4), .45, .55), (crac_(), .46, .8), (olla_s(1), 1.08, .28)],
         'Cabezazo': [(fuerza_s(1), .13, .7), (tela(.15), .12, .25), (madera(300, .3), .20, .7), (silba(.75, 1500), .26, .30), (une_((PS.crac_(), 0, 1), (olla_s(0), .10, .6)), .98, .40)],
         'Pisoton': [(tela(.2), .05, .3), (fuerza_s(2), .14, .6), (une_(*[(madera(330 + 70*i, .16), .03*i, .9) for i in range(5)]), .665, .60), (olla_s(0), .92, .28), (olla_s(2), 1.02, .24)],
-        'Frenesi': [(grune_s(.9, 60), .05, .45), (al_rojo(.8), .20, .22), (ruge(.42, 88), 1.04, .85), (flama(), 1.08, .5)],
+        'Frenesi': [(grune_s(.9, 60), .05, .24), (al_rojo(.8), .20, .14), (ruge(.42, 88), 1.04, .85), (flama(), 1.08, .5)],
         'Grunido': [(grune_s(1.02, 50), .10, 1.0), (PS.tiembla(.85), .20, .34), (resopla(), .52, .3)],
         'Segundo_aire': [(bisagra(True), .12, .38), (brasas_s(1.0), .22, .30), (madera(900, .06), .52, .30), (en(.0, mix(flama()*.6, crepitar(.4, 500, 1.0)*.7)), .90, .60), (fuelle_s(.24, True), 1.20, .5), (ruge(.52, 82), 1.42, .95), (flama(), 1.44, .6)],
         'Reto': [(tajo_s(0), .10, .20), (grune_s(.90, 56), .70, .75), (fuelle_s(.5, False), .80, .2)],
@@ -102,7 +102,7 @@ def efectos(p, c, e):
         'Victoria': [(yunque(-9, .8), .30, .40), (ruge(1.10, 80), .50, .95), (flama(), .52, .5), (resopla(), 1.98, .4)],
         'Risa': [(jm(0), .20, .40), (jm(1), .39, .42), (jm(2), .58, .46), (jo(5), .80, .85), (brasas_s(.6), .80, .20), (PS.garg([('m', .07, 92, 80)], 1.0, .7), 1.88, .4), (resopla(), 2.10, .25)],
         'Afila': [(tajo_s(0), t - .10, .10) for t in (.86, 1.28, 1.70)] + [(soplo(.34), 2.80, .42), (yunque(12, 1.0), 3.12, .14), (jm(0), 3.25, .28)],
-        'Baile_loop': [(pie_s(i), .5*i, .80) for i in range(8)] + [(piso_s(), .5*i, .32) for i in range(8)] + [(ladra(0, .30), 1.48, .80), (ladra(0, .30), 3.48, .85), (fuerza_s(0), .98, .45), (fuerza_s(1), 2.98, .45)],
+        'Baile_loop': [(pie_s(i), .5*i, .80) for i in range(8)] + [(piso_s(), .5*i, .22) for i in range(8)] + [(ladra(0, .30), 1.48, .80), (ladra(0, .30), 3.48, .85), (fuerza_s(0), .98, .45), (fuerza_s(1), 2.98, .45)],
         'Sorpresa': [(bisagra(True), .07, .45), (flama(), .09, .65), (PS.toma_aire(.22), .06, .55), (pie_s(0), .28, .45), (pie_s(1), .31, .4), (bisagra(False), .69, .6), (jm(2), 1.10, .35), (jm(0), 1.26, .30)],
         'Tristeza': [(bisagra(True), .26, .26), (crepitar(1.6, 14, 1.0), .5, .30), (soplo(.36), 1.22, .36), (brasas_s(.5), 1.26, .16), (suspira(), 1.88, .60), (bisagra(False), 2.38, .30)],
         'Carino': [(bisagra(True), .26, .30), (brasas_s(2.3, .7), .45, .30), (jm(1), 1.10, .34), (jm(0), 1.32, .30), (fuelle_s(.9, False), 1.5, .14)],
@@ -185,11 +185,11 @@ def pista(parte=None):
         M.poner(corta(metal(F_('D2'), 3.0, .8), .5), z[0][0] + .25, .20, 0, .5); M.poner(corta(cuerdas(F_('D2'), 3.2, .7), .5), z[0][0] + .15, .22, 0, .5); [M.poner(timpani(F_('D2'), .9), z[0][0] + x, .45, 0, .4) for x in (.25, 2.25)]
         for k in range(8): t = z[1][0] + .06 + .48*k; t < z[2][0] + .3 and (M.poner(mix(pum(84, 32, .5, 600), timbal(74, .9)*.7), t, .50, 0, .3), k % 2 and M.poner(yunque(0, .6), t, .10, .3, .4))
         toca(M, metal, [(0, 'D2', 1.6), (2, 'F2', 1.6)], z[1][0] + .06, .48, .26, 0, .4); pelea(M, z[3][0], z[4][1], .80, melodia=False, coro_=False); pelea(M, z[5][0], z[9][0] + F[9](.36), .86, desde=0); pelea(M, s(9, .46), z[10][0] + F[10](.02), .7, desde=3, melodia=False)
-        pelea(M, s(10, .50), s(14, 1.04), .90, desde=16); pelea(M, s(16, 1.44), z[17][0] + .05, .7, desde=0, melodia=False); [M.poner(mix(pum(84, 32, .5, 600), timbal(74, .9)*.7), z[15][0] + .5*k, .40, 0, .3) for k in range(6)]; pelea(M, s(17, .54), s(19, .02), .72, desde=8); pelea(M, s(19, .80), s(20, .28), .92, desde=16)
+        pelea(M, s(10, .50), z[14][0], .90, desde=16); pelea(M, z[14][0], s(14, 1.04), .55, desde=0, melodia=False); pelea(M, s(16, 1.44), z[17][0] + .05, .7, desde=0, melodia=False); [M.poner(mix(pum(84, 32, .5, 600), timbal(74, .9)*.7), z[15][0] + .5*k, .40, 0, .3) for k in range(6)]; pelea(M, s(17, .54), s(19, .02), .72, desde=8); pelea(M, s(19, .80), s(20, .28), .92, desde=16)
         [M.poner(corta(metal(F_(q), 1.9, .95), .5), s(20, .50), .24, x, .5) for q, x in (('D3', -.3), ('A3', .3), ('D4', 0), ('F#4', .1))]; [M.poner(corta(coro(F_(q), 1.9, .9, vocal='a'), .5), s(20, .50), .14, x, .55) for q, x in (('D4', -.3), ('A4', .3), ('F#4', 0))]; M.poner(timpani(F_('D2'), 1.0), s(20, .50), .7, 0, .4); M.poner(crash(.8), s(20, .50), .32, 0, .4)
         calla.append((s(9, .30), s(9, .45), .12, 1.0)); calla.append((s(10, .30), s(10, .49), .12, 1.0))
     if 21 in z:
-        juega(M, z[21][0] + .0, s(21, .72), .55); juega(M, s(21, 1.9), z[22][1] - .05, .60, desde=0); danza(M, z[23][0], z[23][1] - .02, .95); juega(M, s(24, .80), z[24][1], .5, desde=8); pena(M, z[25][0] + .25, z[25][1], 1.0); cuna(M, z[26][0] + .30, z[27][1], .8, desde=0); cuna(M, z[28][0] + .25, z[29][1], 1.05, desde=0)
+        juega(M, z[21][0] + .0, s(21, .72), .55); juega(M, s(21, 1.9), z[22][1] - .05, .60, desde=0); danza(M, z[23][0], z[23][1] - .02, .66); juega(M, s(24, .80), z[24][1], .5, desde=8); pena(M, z[25][0] + .25, z[25][1], 1.0); cuna(M, z[26][0] + .30, z[27][1], .8, desde=0); cuna(M, z[28][0] + .25, z[29][1], 1.05, desde=0)
     ir = respuesta_sala(1.7, .45, 9); out = []
     for Z in (S, M): moj = np.array([signal.oaconvolve(Z.envio[c], ir[c])[:Z.n] for c in range(2)]); out.append(Z.seco + moj*.95)
     sfx, mus = out; am = aire(total + .4, [(z[28][0], z[29][1] + 1)] if 28 in z else ())[:, :sfx.shape[1]]; n = min(sfx.shape[1], am.shape[1]); sfx, mus, am = sfx[:, :n], mus[:, :n], am[:, :n]; t = np.arange(n)/SR; en_ = paso_bajo(np.abs(sfx).max(0), 6); du = 1/(1 + np.clip(en_, 0, 1)*1.9); g1 = np.ones(n)
@@ -197,9 +197,13 @@ def pista(parte=None):
     for h, q in pegan: du *= 1 - q*(t >= h)*np.exp(-np.clip(t - h, 0, None)/.13)
     x = sfx*.95 + (mus*du + am*1.0*(.4 + .6*du))*g1; n = int(total*SR); x = x[:, :n]; t = t[:n]; x = x*np.minimum(1, (total - t)/.7).clip(0, 1)*np.minimum(1, t/.12)
     x = paso_alto(x, 32); k = int(.01*SR); m = n//k; L_ = np.sqrt((x[:, :m*k].reshape(2, m, k)**2).mean((0, 2))); L_ = np.convolve(np.pad(L_**2, 60, mode='edge'), np.hanning(121)/np.hanning(121).sum(), 'valid')[:m]; q = np.clip((-15.5 - 10*np.log10(L_ + 1e-6))*.36, -4.5, 3.0); q = np.convolve(np.pad(q, 50, mode='edge'), np.hanning(101)/np.hanning(101).sum(), 'valid')[:m]; return dominar(x*10**(np.interp(np.arange(n), np.arange(m)*k + k/2, q)/20), -15.5, .84)
+def limpia(f):
+    """Los puntitos que deja la luz en los bordes que se mueven: primero los sueltos; después los de a dos o tres, donde alrededor todo es parejo."""
+    from pantera_video import sin_motas; import cv2
+    g = sin_motas(f); m = cv2.medianBlur(g, 5); d = cv2.absdiff(g, m).max(2); e = cv2.morphologyEx(cv2.cvtColor(m, cv2.COLOR_BGR2GRAY), cv2.MORPH_GRADIENT, np.ones((5, 5), np.uint8)); q = cv2.GaussianBlur(((d > 22) & (e < 26)).astype(np.float32), (3, 3), 0)[..., None]; return (g*(1 - q) + m*q).astype(np.uint8)
 def limpias(ii):
     """Las escenas filmadas, sin los puntitos que deja la luz en los bordes."""
-    L_ = []; from pantera_video import sin_motas; import cv2
+    L_ = []; import cv2
     for i in ii:
         e, c = f'{V.OUT}/e_{i:02d}.mp4', f'{V.OUT}/c_{i:02d}.mp4'; assert os.path.exists(e), f'falta la escena {i}'; L_.append(c)
         if os.path.exists(c) and os.path.getmtime(c) > os.path.getmtime(e): continue
@@ -207,7 +211,7 @@ def limpias(ii):
         while True:
             ok, f = v.read()
             if not ok: break
-            p.stdin.write(sin_motas(f).tobytes())
+            p.stdin.write(limpia(f).tobytes())
         p.stdin.close(); p.wait(); os.replace(c + '.tmp.mp4', c)
     return L_
 def junta(salida, parte=None, tasa=6.5):

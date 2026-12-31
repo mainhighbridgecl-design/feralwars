@@ -53,10 +53,10 @@ def guion():
     def huye(t, dt): g = 175*suave((t - .45)/.75); p = ade(A, 1.75); return CO.muneco(t, dt, p + V(.30*suave((t - .5)/.7), 0, .05), -30 + g*.72, [(.16, hacia(A), 13)], tiembla=lejos)
     hierro = lambda t, dt: virotes(t, dt, ((.42, (.34, 1.20, .84)), (.67, (-.32, 1.18, .88)), (.89, (.02, 1.02, .92))))
     return [
-        E_('', 'Idle_loop', 2.10, 5.50, [C(2.10, -20, -4, 6.0, 0, 1.36, .15), C(5.50, -7, -5, 3.75, 0, 1.66, .15)], lu=N0, titulo=True, tie=[(3.42, .10), (3.80, .10)]),
+        E_('', 'Idle_loop', 2.10, 5.50, [C(2.10, -20, -4, 6.2, -1.05, 1.36, .15), C(5.50, -7, -5, 4.0, -.78, 1.64, .15)], lu=N0, titulo=True, tie=[(3.42, .10), (3.80, .10)]),
         E_('Pesa. No se apura nunca', 'Caminar_loop', 0, 1.92, [C(0, 9, -5, 5.6, 0, 1.10, 0), C(1.92, 5, -6, 4.5, 0, 1.30, .75)], lu=camina, tie=[(.06, .10), (.54, .10), (1.02, .12), (1.50, .14)]),
         E_('Avisa. Uno... dos... tres', 'Enojo', .22, 2.42, [C(.22, 22, 0, 4.8, .12, 1.22, .15), C(1.30, 14, -2, 4.3, .10, 1.32, .15), C(1.52, 10, -4, 3.7, .02, 1.56, .15), C(2.42, 4, -5, 3.3, 0, 1.70, .15)], lu=N0, tie=[(.46, .25), (.90, .45), (1.36, .9), (1.52, .5)], fre=[(1.36, .06)], gol=[(1.36, 'piso', .8, None, None)]),
-        E_('Corre como toro', 'Correr_loop', 0, 1.90, [C(0, 13, 1, 5.3, -2.1, 1.05, .45), C(.95, 17, 0, 5.0, 1.45, 1.08, .45), C(1.90, 24, -1, 4.8, 5.0, 1.12, .45)], lu=corre, sigue=True, lz=dict(frente=3.4, luna=1.8), tie=[(q, .10) for q in (.10, .39, .68, .97, 1.26, 1.55)]),
+        E_('Corre como toro', 'Correr_loop', 0, 1.90, [C(0, 13, 1, 5.3, -2.1, 1.05, .45), C(.95, 17, 0, 5.0, 1.45, 1.08, .45), C(1.90, 24, -1, 4.8, 5.0, 1.12, .45)], lu=corre, sigue=True, lz=dict(frente=4.2, luna=2.4), tie=[(q, .10) for q in (.10, .39, .68, .97, 1.26, 1.55)]),
         E_('Pega como en el yunque', [('Ataque1', .80), ('Ataque2', .80), ('Ataque3', .95)], 0, 2.42, [C(0, -10, 3, 5.0, 0, 1.12, .45), C(1.55, 4, 2, 4.7, .06, 1.12, .45), C(2.42, 10, 0, 4.6, .12, 1.02, .45)], lu=A, fre=[(P1, .03), (P2, .05), (.80 + P1, .03), (.80 + P2, .05), (1.60 + P2, .10)], tie=[(P1, .3), (P2, .4), (.80 + P1, .3), (.80 + P2, .4), (1.6 + P1, .3), (1.6 + P2, 1.0)], gol=[(P1, F_, .8), (P2, F_, .9), (.8 + P1, F_, .8), (.8 + P2, F_, .9), (1.6 + P1, F_, .7), (1.6 + P2, F_, 1.4), (1.6 + P2, 'piso', .8, ade(A, 1.2), None)],
            mu=MU(A, 1.50, [(P1, .3, 22), (P2, -.3, 26), (.8 + P1, 0, 22), (.8 + P2, .4, 26), (1.6 + P1, 0, -20), (1.6 + P2, 0, 34)], {'Olla': (1.6 + P1, (.5, 5.2, .5), (300, 120, 500))})),
         # ---- hachas
@@ -86,7 +86,7 @@ def guion():
         E_('A veces se le apaga', 'Tristeza', .20, 3.20, [C(.20, -12, 2, 3.9, 0, 1.40, .20), C(1.40, -6, 1, 3.0, 0, 1.42, .28), C(3.20, 2, 0, 3.0, 0, 1.45, .28)], lu=N0, parte='vida', lz=dict(fuego=.45, frente=1.5, luna=1.5)),
         E_('No sabe decir te quiero: te hace un lugar al fuego', 'Carino', .22, 2.80, [C(.22, -10, 1, 3.7, .05, 1.40, .20), C(1.10, -4, 0, 3.3, .10, 1.45, .25), C(2.80, 4, 0, 3.0, .08, 1.50, .25)], lu=N0, parte='vida'),
         E_('Se calienta en su propio pecho', [('Se_sienta', 1.10), ('Sentado_loop', 1e9)], .10, 3.50, [C(.10, -20, 3, 5.0, 0, 1.0, .25), C(1.10, -14, 3, 4.2, 0, .85, .40), C(3.50, -4, 3, 3.5, 0, .82, .45)], lu=N0, parte='vida', tie=[(.74, .6)]),
-        E_('Y las noches de helada...', 'Secreto', .10, 5.30, [C(.10, 24, 3, 5.6, .70, 1.15, .60), C(1.50, 16, 2, 4.6, .80, 1.20, .60), C(2.60, 8, 3, 3.9, .95, 1.10, .70), C(3.30, 4, 5, 3.6, 1.05, .70, .90), C(4.10, 0, 5, 3.8, 1.02, .78, .85), C(5.30, -4, 3, 4.6, .95, 1.10, .60)], lu=(.95, .05, 0), parte='vida', fondo='puerta'),
+        E_('Las noches de helada deja una brasa y...', 'Secreto', .10, 5.30, [C(.10, 24, 3, 5.6, .70, 1.15, .60), C(1.50, 16, 2, 4.6, .80, 1.20, .60), C(2.60, 8, 3, 3.9, .95, 1.10, .70), C(3.30, 6, 9, 3.3, 1.12, .56, .95), C(4.10, 2, 8, 3.6, 1.08, .68, .90), C(5.30, -4, 3, 4.6, .95, 1.10, .60)], lu=(.95, .05, 0), parte='vida', fondo='puerta'),
         E_('...duerme en la puerta del que no tiene leña', 'Dormido_loop', .2, 5.0, [C(.2, -10, 4, 4.2, .95, .78, .30), C(5.0, 4, 6, 7.0, .30, 1.25, .10)], lu=(.95, .06, 0), parte='vida', fondo='puerta', apaga=.9)]
 
 def virotes(t, dt, L_):
@@ -153,7 +153,9 @@ class Rodaje:
         """El fuego que tiembla, y todo lo que él lleva encendido."""
         e = s.e; fl = 1 + .05*math.sin(9.1*t + s.i) + .04*math.sin(14.7*t + 2*s.i); nodo = lambda n: float(np.linalg.norm(M[s.a.id[n]][:3, 0]))/s.k0
         if e['fondo'] == 'puerta': import puerta as PU; Z_ = PU.luces_noche()[:2] + PU.luces_noche()[4:]
-        else: z = {**dict(fuego=.70, frente=2.55, luna=1.45), **e['lz']}; z['fuego'] *= fl; Z_ = FR.luces(**z); Z_[3] = (Z_[3][0], Z_[3][1] + (lu[0]*.9 if abs(lu[0]) > .3 or e.get('sigue') else 0), *Z_[3][2:])
+        else:
+            z = {**dict(fuego=.70, frente=2.55, luna=1.45), **e['lz']}; z['fuego'] *= fl; Z_ = FR.luces(**z); Z_[3] = (Z_[3][0], lu[0] + 1.5 if e.get('sigue') else Z_[3][1] + (lu[0]*.9 if abs(lu[0]) > .3 else 0), *Z_[3][2:])
+            if e.get('sigue'): Z_[4] = (Z_[4][0], lu[0] - 1.7, 2.6, -1.0, *Z_[4][4:])          # corriendo, la luna lo recorta por atrás
         w = lambda n, p=(0, 0, 0): s.al_mundo(s.punto(M, n, p), lu)
         for n in 'ID':
             k = nodo('Rojo' + n)
@@ -162,7 +164,7 @@ class Rodaje:
         if k > .08: Z_.append(L.farol(w('Cuello', (0, .10, -.42)), tuple(np.array([6.0, 1.9, .28])*k), .30))
         p = M[s.a.id['PuertaH']][:3, :3] @ (np.linalg.inv(M[s.a.id['Puerta']][:3, :3])); ab = math.degrees(math.acos(np.clip((np.trace(p) - 1)/2, -1, 1)))/126
         if ab > .08: c = w('Puerta'); f = ade((0, 0, lu[2]), 1); Z_.append(L.farol(c + f*.30, tuple(np.array([2.6, .82, .12])*min(1, ab)*(2.1 if e['fondo'] == 'puerta' else 1)), .14))
-        if e['fondo'] == 'puerta' and nodo('Tizon1') > .3 and s.clip(t)[0] == 'Secreto': Z_.append(L.farol(w('Tizon1') + V(0, .12, .05), (.9, .28, .04), .06))
+        if e['fondo'] == 'puerta' and nodo('Tizon1') > .3 and s.clip(t)[0] == 'Secreto': Z_.append(L.farol(w('Tizon1') + V(0, .20, .12), (1.9, .60, .09), .10))
         for g in e['gol']:
             u = t - g[0]
             if 0 <= u < .30: Z_.append(L.farol(s._go(g, M, lu) + V(0, .06, .12), tuple(np.array([26., 11., 3.])*g[2]*(.35 if g[1] == 'piso' else .55)*math.exp(-u/.055)), .14))
@@ -227,6 +229,15 @@ def rodar(cuales=None):
         r = Rodaje(i); t0 = time.time(); t = f'{f}.{os.getpid()}.mp4'; p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', t], stdin=subprocess.PIPE); N = r.cuadros()
         for k in range(N): p.stdin.write(r.cuadro(k/FPS).tobytes())
         p.stdin.close(); p.wait(); os.replace(t, f); os.remove(c); print('lista', i, r.e['clip'][0][0], N, 'cuadros', round(time.time() - t0), 's', round((time.time() - t0)/N, 2), 's por cuadro', flush=True)
+def tramo(i, a, b, previos=8):
+    """Los cuadros a..b de la escena i en e_NN.a.mp4: unos cuadros antes, sin guardarlos, para que la luz llegue asentada."""
+    r = Rodaje(i); N = r.cuadros(); b = min(b, N); f = f'{OUT}/t_{i:02d}_{a:04d}.mp4'; p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', f + '.x.mp4'], stdin=subprocess.PIPE); t0 = time.time()
+    for k in range(max(0, a - previos), b): im = r.cuadro(k/FPS); k >= a and p.stdin.write(im.tobytes())
+    p.stdin.close(); p.wait(); os.replace(f + '.x.mp4', f); print('tramo', i, a, b, round(time.time() - t0), 's', flush=True)
+def une(i):
+    """Junta los tramos de una escena."""
+    import glob
+    L_ = sorted(glob.glob(f'{OUT}/t_{i:02d}_*.mp4')); q = f'{OUT}/t_{i:02d}.txt'; open(q, 'w').writelines(f"file '{x}'\n" for x in L_ if not x.endswith('.x.mp4')); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', q, '-c', 'copy', f'{OUT}/e_{i:02d}.mp4'], check=True); v = cv2.VideoCapture(f'{OUT}/e_{i:02d}.mp4'); print('unida', i, int(v.get(7)), 'de', Rodaje(i).cuadros())
 def _chico(r, tv, w, h_, ms):
     global W, H
     a, b = W, H; W, H = w, h_; os.environ['MUESTRAS'] = str(ms); r.k = -1; r.F = None
@@ -244,5 +255,7 @@ if __name__ == '__main__':
     if a[0] == 'mirar': mirar(int(a[1]), a[2], [int(x) for x in a[3].split(',')] if len(a) > 3 else None)
     elif a[0] == 'prueba': r = Rodaje(int(a[1])); ims = [Image.fromarray(r.cuadro(float(t), solo=True)) for t in a[2].split(',')]; o = Image.new('RGB', (W*len(ims), H)); [o.paste(q, (k*W, 0)) for k, q in enumerate(ims)]; o.save(a[3], quality=92)
     elif a[0] == 'rodar': rodar([int(x) for x in a[1:]] or None)
+    elif a[0] == 'tramo': tramo(int(a[1]), int(a[2]), int(a[3]))
+    elif a[0] == 'une': une(int(a[1]))
     elif a[0] == 'largo': L_ = [(i, e['clip'][0][0], round(Rodaje(i).largo(), 2), e['parte']) for i, e in enumerate(guion())]; print(*L_, sep='\n'); print({p: round(sum(q[2] for q in L_ if q[3] == p), 1) for p in ('pelea', 'vida')})
     elif a[0] == 'junta': import pelicula_sonido as PSO; PSO.junta(a[1], a[2] if len(a) > 2 else None)

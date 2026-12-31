@@ -113,10 +113,12 @@ def _secreto():
     c = con(a, cabeza=(20, -6, 3), manoD=palma('D', (.300, 1.220, .720), (-.50, .05, .85), (0, 1, .1), .42, 'T', polo=(1.0, -.4, -.2)), **{**TIBIO, 'cenoD': 0, 'cenoI': 0}); d = UNA(cadera=(0, -.360, .000), giro=(26, 0, 0), torso=(30, 0, 0), cabeza=(2, 0, 4), puerta=.9, furia=.2, pieD=PZ(.150, .220, 26), pieI=PZ(-.150, -.200, -36, talon=34), manoD=palma('D', (.340, .150, 1.000), (-.14, -.25, .95), (0, 1, .25), .35, 'T', polo=(1.0, .3, -.1)), **{**TIBIO, 'cenoD': -4, 'cenoI': -4}); e = con(d, manoD=palma('D', (.360, .330, .940), (-.20, .10, .97), (0, -1, .1), .05, 'T', polo=(1.0, .3, -.1)), cabeza=(-4, 0, 7), sonrie=(.7, .5), parpB=(.5, .5)); g = UNA(cadera=(0, -.020, -.020), torso=(-5, -4, 0), cabeza=(-9, -24, 0), mirada=(14, 6), manoD=SUELTA_D, **{**SERIO, 'cejaD': .04})
     return claves([(0, P0()), (.36, l1), (.62, l1), (.72, TOMA(cabeza=(2, 20, 0), parpadoD=.46, parpadoI=.46)), (1.00, l2), (1.30, l2), (1.64, a), (1.86, b), (2.02, b), (2.34, c), (2.66, c), (3.10, d), (3.26, d), (3.46, e), (4.02, e), (4.44, UNA(cadera=(0, -.060, 0), cabeza=(4, 0, 0), puerta=0, manoD=palma('D', (.110, 1.180, .480), (-.45, .85, .05), (-.4, 0, -1), .1, 'T', polo=(1.0, -.2, 0)))), (4.70, g), (5.10, g), (5.46, TOMA()), (T_SEC, P0())])
 def fx_secreto(t, W, pos):
-    c, n = horno(W, pos, -.01); m_ = palma_c(W, pos, 'D'); d = {}; piso = V(.330, .055, 1.030)
+    """Un puñado de carbones encendidos: van del horno a su palma, y de la palma al suelo. Ahí se quedan alumbrando."""
+    c, n = horno(W, pos, -.01); m_ = palma_c(W, pos, 'D'); d = {}; piso = V(.330, .060, 1.030)
     if 1.92 < t < T_SEC - .02:
-        k = 1.7*suave((t - 1.92)/.10)*(1 - suave((t - 5.05)/.40))*(1 + .08*math.sin(TAU*t*2.3)); s = m_ + W['ManoD'] @ np.zeros(3) + Y1*.055; x = mz(c, s, suave((t - 1.98)/.16)); x = mz(x, piso, suave((t - 3.14)/.14)); d['Tizon1'] = (x, ry(.7*t), k)
-    return junta(d, chispitas(t, 1.96, c, n + Y1, 6, 1.2, .6, 0, .8, .9), *(chispitas(t, 3.35 + .42*i, piso, (0, 1, 0), 4, .9, .8, 6 + 5*i, .5, .8, i + 9) for i in range(4)))
+        k = suave((t - 1.92)/.10)*(1 - suave((t - 5.20)/.35)); s = m_ + Y1*.105; x = mz(c, s, suave((t - 1.98)/.16)); u = suave((t - 3.14)/.14); x = mz(x, piso, u)
+        for i, (nom, dx, dy, dz, r) in enumerate((('Tizon1', 0, .055, .01, 3.7), ('Tizon3', .098, .012, .02, 2.9), ('Tizon5', -.085, .010, .05, 2.7), ('Tizon0', .02, .0, .105, 2.6), ('Tizon2', -.03, .0, -.085, 2.6))): d[nom] = (x + V(dx, dy, dz)*(.72 + .28*u), ry(1.3*i), k*r*(1 + (.05*math.sin(TAU*t*2.3 + i) if i < 3 else 0)))
+    return junta(d, chispitas(t, 1.96, c, n + Y1, 6, 1.2, .6, 0, .8, .9), *(chispitas(t, 3.32 + .30*i, piso + Y1*.10, (0, 1, 0), 5, 1.1, .9, 6 + 5*(i % 4), .5, .9, i + 9) for i in range(5)))
 T_ESTI = 3.20
 def _estira():
     """Truena el cuello para un lado, para el otro, y abre el pecho hasta que el fuelle no da más. Le sale humo hasta por las orejas."""
