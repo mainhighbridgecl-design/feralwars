@@ -18,17 +18,18 @@ X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1); U = V(1, 1, 1)
 R0, R1, R2, R3 = c_('#8c8078', '#5d534e', '#3a3331', '#211c1c')                                                        # la piedra del suelo, tiznada
 
 def laja(m, i, az):
-    """Un pedazo de piso que se levanta con el golpe: arriba, piedra tiznada; en los cantos y por debajo, al rojo."""
-    m.pieza(f'Laja{i}', (0, 0, 0)); K = 7; A_ = [2*math.pi*(k + az.uniform(-.28, .28))/K for k in range(K)]; r = [az.uniform(.36, .52)*(1 if k % 2 else .86) for k in range(K)]; P = [V(math.cos(a)*q, 0, math.sin(a)*q*.78) for a, q in zip(A_, r)]; g = az.uniform(.24, .32)
-    s = lambda k, y: np.array([p*k + Y*(y + .012*math.sin(3*j + i)) for j, p in enumerate(P)])
-    m.loft([s(.12, -g), s(.58, -g*.82), s(.90, -g*.40)], lambda u, k, c, n: mz(R3, R1, az.random()*.5) if k % 3 == 1 else U*np.array([1.0, .24, .03])*1.6, 'Polvo2', jit=.10); m.loft([s(.90, -g*.40), s(1.0, -.02)], lambda u, k, c, n: U, f'Brasa{4 + i % 2}', (False, False), jit=0)
-    m.loft([s(1.0, -.02), s(.95, .040), s(.62, .058), s(.05, .050)], lambda u, k, c, n: mz(R2, R0, min(1, max(0, .10 + .75*n[1]*az.uniform(.55, 1)))), 'Polvo2', (False, True), jit=.10)
-    for _ in range(3):                                                                                                  # grietas encendidas por arriba
-        a = az.uniform(0, 2*math.pi); d = V(math.cos(a), 0, math.sin(a)); e = V(-d[2], 0, d[0]); q = [d*.06 + Y*.052, d*.17 + e*az.uniform(-.05, .05) + Y*.050, d*.30 + e*az.uniform(-.06, .06) + Y*.040]; m.tubo(q, [.013, .011, .003], U, 'Brasa5', n=4, jit=0)
+    """Un pedazo de piso que se levanta con el golpe: un diente de roca tiznada, y por las grietas se le ve el fuego que hay debajo."""
+    m.pieza(f'Laja{i}', (0, 0, 0)); K = 7; A_ = [2*math.pi*(k + az.uniform(-.28, .28))/K for k in range(K)]; r = [az.uniform(.38, .54)*(1 if k % 2 else .84) for k in range(K)]; P = [V(math.cos(a)*q, 0, math.sin(a)*q*.74) for a, q in zip(A_, r)]; g = az.uniform(.30, .38); co = V(az.uniform(-.10, .10), 0, az.uniform(-.08, .08))
+    s = lambda k, y, o=0.: np.array([p*k + co*o + Y*(y + .016*math.sin(3*j + i)) for j, p in enumerate(P)]); roca = lambda a, b, luz: lambda u, k, c, n: mz(a, b, min(1, max(0, .15 + luz*n[1] + .45*az.random())))
+    m.loft([s(.10, -g*1.20, 1.6), s(.46, -g*.96, 1.0), s(.80, -g*.52, .4)], roca(R3, R2, 0), 'Polvo2', (True, False), jit=.14); m.loft([s(.80, -g*.52, .4), s(1.02, -.10), s(.98, .010)], roca(R3, R1, .2), 'Polvo2', (False, False), jit=.14)
+    m.loft([s(.98, .010), s(.90, .050), s(.55, .060), s(.05, .052)], roca(R1, R0, .55), 'Polvo2', (False, True), jit=.10)
+    for v in range(4):                                                                                                  # las grietas encendidas: bajan por el canto y se juntan en la punta
+        k = (2*v + i) % K; a, b = P[k], P[(k + 1) % K]; e = a*.5 + b*.5; e2 = a*.72 + b*.28; q = [e*.30 + Y*.060, e2*.62 + Y*.066, e*.93 + Y*.048, e*1.05 - Y*.045, e2*.96 - Y*(g*.30) + co*.2, e*.74 - Y*(g*.62) + co*.5, e*.42 - Y*(g*1.02) + co*1.1]
+        m.tubo(q, [.004, .014, .017, .021, .024, .022, .010], U, f'Brasa{4 + (v + i) % 2}', n=4, jit=0)
 def escoria(m, i, az):
-    """Lo que salta: piedra negra con el corazón todavía al rojo."""
-    m.pieza(f'Escoria{i}', (0, 0, 0)); d = lambda: uni(V(az.uniform(-1, 1), az.uniform(-1, 1), az.uniform(-1, 1))); m.gema((0, 0, 0), d(), .40, .36, lambda u, k, c, n: mz(R3, R1, az.random()) if k % 3 else U*.9*np.array([1.0, .20, .03]), 'Polvo2', n=6, jit=.12, jit_p=.30)
-    for _ in range(3): n = d(); m.gema(n*.25, n, .085, .12, U, f'Brasa{az.choice((3, 4, 5))}', n=5, jit=0, jit_p=.2)
+    """Lo que salta: piedra negra, partida, con el corazón todavía al rojo."""
+    m.pieza(f'Escoria{i}', (0, 0, 0)); d = lambda: uni(V(az.uniform(-1, 1), az.uniform(-1, 1), az.uniform(-1, 1))); m.gema((0, 0, 0), d(), .40, .36, lambda u, k, c, n: mz(R3, R1, az.random()), 'Polvo2', n=6, jit=.12, jit_p=.30)
+    for q in (4, 5, 4): n = d(); m.gema(n*.24, n, .13, .13, U, f'Brasa{q}', n=5, jit=0, jit_p=.25)
 def tizon(m, i, az):
     """Un carbón encendido: negro por fuera, y por las grietas se le ve el fuego."""
     m.pieza(f'Tizon{i}', (0, 0, 0)); m.gema((0, 0, 0), uni(V(az.uniform(-1, 1), 1, az.uniform(-1, 1))), .42, .34, U, f'Brasa{4 + i}', n=7, jit=0, jit_p=.12)

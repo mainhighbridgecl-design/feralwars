@@ -180,8 +180,8 @@ def furia_viva(m, ix):
     fb = H.musculos(-1)[0]
     for i in range(7): q, n = fb(az.uniform(-75, 75), .04 + .11*i); mata('BrazoI', q, uni(np.asarray(n) + Y*.5), Y + np.asarray(n)*.25 - Z*.15, np.asarray(n), .50, .076, .8)      # el hombro peludo
     for pieza, (G0, a, f, n), K in (('Mandoble', G._ejes_arma(), G.K_HACHA), ('Hacha2', G._ejes_otra(), G.K_HACHA)):      # y los dos filos: el fuego sale del canto
-        for i in range(6): p = G0 + a*(.36 + .10*i)*K + f*(.27 - .022*abs(i - 2.5)**1.6*.4)*K; mata(pieza, p, f, uni(f*.8 + Y*.7), f, .42, .066, .8)
-    P = np.array([q[1] for q in F]).reshape(-1, 3)*m.escala; n_ = np.cross(P[1::3] - P[0::3], P[2::3] - P[0::3]); n_ /= np.maximum(1e-9, np.linalg.norm(n_, axis=1))[:, None]; tono = np.array([(255, 92, 14, 255), (255, 170, 34, 255), (255, 240, 150, 255)], np.uint8)
+        for i in range(10): u = i*5/9; p = G0 + a*(.36 + .10*u)*K + f*(.262 - .022*abs(u - 2.5)**1.6*.4)*K; mata(pieza, p, f, uni(f*.55 + Y*.95), f, (.32, .50, .40)[i % 3], .072, .55)
+    P = np.array([q[1] for q in F]).reshape(-1, 3)*m.escala; n_ = np.cross(P[1::3] - P[0::3], P[2::3] - P[0::3]); n_ /= np.maximum(1e-9, np.linalg.norm(n_, axis=1))[:, None]; tono = np.array([(255, 106, 14, 255), (255, 184, 40, 255), (255, 244, 160, 255)], np.uint8)
     return ('furia_0', P.astype(np.float32), np.repeat(n_, 3, 0).astype(np.float32), np.repeat(tono[[q[3] for q in F]], 3, 0), np.repeat([ix[q[0]] for q in F], 3), np.arange(len(P), dtype=np.uint32).reshape(-1, 3), np.array([q[2] for q in F]).reshape(-1, 2).astype(np.float32), np.repeat([[q[3], q[4]] for q in F], 3, 0).astype(np.float32))
 
 # ------------------------------------------------------------------------------ lo que el juego no puede adivinar

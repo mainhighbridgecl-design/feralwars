@@ -975,6 +975,8 @@ func _vestir() -> void:
 	for s in suyas:
 		usa[s] = -1
 	_sumar("ojos", func(n: String) -> bool: return n.substr(0, n.length() - 2) in suyas)
+	if _d.has("brasas"):
+		_de_magia = Yunta.VIOLETA if str(equipo.get("arma", "")) == "epico" else _d["brasas"]
 	var sh: Shader = load("res://juego3d/materiales/personaje.gdshader")
 	var cuerpo := ShaderMaterial.new()
 	cuerpo.shader = sh
@@ -1003,6 +1005,8 @@ func _vestir() -> void:
 			_mat_fuego = ShaderMaterial.new()
 			_mat_fuego.shader = load("res://juego3d/materiales/llamas_vivas.gdshader")
 			mi.material_override = _mat_fuego
+			if _d.has("brasas"):                           # el del Rottweiler es del color de sus hachas
+				Yunta.tenir(_mat_fuego, str(equipo.get("arma", "superior")))
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.extra_cull_margin = 0.8
 			mi.visible = false
@@ -2226,7 +2230,7 @@ func _sentir(delta: float) -> void:
 		_mat_fuego.set_shader_parameter("fuerza", _fuego)
 		if _fuego > 0.01 and _luz == null and _calidad < 2:
 			_luz = OmniLight3D.new()
-			_luz.light_color = Color(1.0, 0.52, 0.18)
+			_luz.light_color = Color(1.0, 0.52, 0.18) if not _d.has("brasas") else Yunta.ARDE.get(str(equipo.get("arma", "superior")), Yunta.ARDE["superior"])[4]
 			_luz.omni_range = 4.0 * porte
 			_luz.position = Vector3(0, 1.5, 0.1) * porte
 			add_child(_luz)

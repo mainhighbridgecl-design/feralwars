@@ -4,6 +4,9 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 
 uniform float fuerza : hint_range(0.0, 1.0) = 0.0;          // 0 = apagadas
+uniform bool tenidas = false;                               // de otro color que el del modelo: el fuego del Rottweiler es del color de sus hachas (recetas_yunta.gd)
+uniform vec3 capas[3];
+uniform vec3 punta = vec3(0.93, 0.16, 0.03);
 
 varying float largo;
 
@@ -23,6 +26,6 @@ void fragment() {
 	if (x >= 1.0 || abs(UV.y) > perfil(x) * (0.55 + 0.45 * fuerza)) {
 		discard;
 	}
-	vec3 c = COLOR.rgb;
-	ALBEDO = mix(c, vec3(0.93, 0.16, 0.03), smoothstep(0.35, 1.0, x) * (UV2.x > 1.5 ? 0.25 : 0.75)) * 1.12;
+	vec3 c = tenidas ? capas[clamp(int(UV2.x + 0.5), 0, 2)] : COLOR.rgb;
+	ALBEDO = mix(c, punta, smoothstep(0.35, 1.0, x) * (UV2.x > 1.5 ? 0.25 : 0.75)) * 1.12;
 }

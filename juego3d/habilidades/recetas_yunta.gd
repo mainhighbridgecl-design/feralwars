@@ -25,7 +25,7 @@ const FILOS := {
 }
 const PEGA := [0.144, 0.496]            # cuándo pega cada golpe normal (los dos de la seguidilla)
 const FREN := [0.18, 0.40, 0.58, 0.72, 0.84, 0.94]      # el Frenesí: cada martillazo contra la otra hacha
-const HOLLIN := [[0.0, Color(0.10, 0.075, 0.07, 0.0)], [0.12, Color(0.13, 0.095, 0.085, 0.72)], [0.55, Color(0.17, 0.13, 0.12, 0.42)], [1.0, Color(0.24, 0.20, 0.19, 0.0)]]
+const HOLLIN := [[0.0, Color(0.13, 0.10, 0.09, 0.0)], [0.14, Color(0.16, 0.12, 0.11, 0.50)], [0.55, Color(0.21, 0.17, 0.16, 0.28)], [1.0, Color(0.30, 0.26, 0.25, 0.0)]]
 const VAPOR := [[0.0, Color(0.92, 0.88, 0.86, 0.0)], [0.15, Color(0.92, 0.88, 0.86, 0.55)], [1.0, Color(1.0, 1.0, 1.0, 0.0)]]
 
 ## De qué color arde según la rareza de sus hachas: [lo más claro, el medio, lo oscuro, las chispas, el resplandor]
@@ -34,6 +34,14 @@ const ARDE := {
 	"superior": [Color(1.0, 0.86, 0.45), Color(1.0, 0.42, 0.07), Color(0.80, 0.09, 0.02), Luz.CHISPA, Color(1.0, 0.46, 0.12)],
 	"epico": [Color(0.96, 0.84, 1.0), Color(0.62, 0.20, 1.0), Color(0.26, 0.04, 0.66), [[0.0, Color(1.0, 0.92, 1.0, 1.0)], [0.4, Color(0.78, 0.40, 1.0, 1.0)], [1.0, Color(0.30, 0.04, 0.80, 0.0)]], Color(0.66, 0.28, 1.0)],
 	"legendario": [Color(1.0, 0.97, 0.78), Color(1.0, 0.60, 0.12), Color(0.95, 0.18, 0.02), [[0.0, Color(1.0, 1.0, 0.92, 1.0)], [0.4, Color(1.0, 0.82, 0.32, 1.0)], [1.0, Color(1.0, 0.30, 0.03, 0.0)]], Color(1.0, 0.62, 0.20)],
+}
+
+const VIOLETA := {"Furia": [0.34, 0.08, 0.72]}           # sus brasas, con las hachas épicas
+## Las llamas del lomo: [la punta, la de afuera, la del medio, la de adentro]. En el superior son las del modelo.
+const LOMO := {
+	"normal": [Color(0.86, 0.22, 0.05), Color(0.96, 0.42, 0.12), Color(1.0, 0.62, 0.22), Color(1.0, 0.80, 0.45)],
+	"epico": [Color(0.66, 0.17, 0.98), Color(0.82, 0.36, 1.0), Color(0.93, 0.64, 1.0), Color(1.0, 0.93, 1.0)],
+	"legendario": [Color(1.0, 0.54, 0.10), Color(1.0, 0.72, 0.22), Color(1.0, 0.88, 0.46), Color(1.0, 0.98, 0.86)],
 }
 
 static var _mallas := {}
@@ -57,13 +65,41 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 
 # ------------------------------------------------------------------ piezas
 
-static func malla(nombre: String) -> Mesh:
+## c: los colores de su fuego (ARDE). En el épico lo encendido de cada pieza es violeta.
+static func malla(nombre: String, c := []) -> Mesh:
 	if _mallas.is_empty():
 		var g: Node = (load(PIEZAS) as PackedScene).instantiate()
 		for mi: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
 			_mallas[String(mi.name)] = mi.mesh
 		g.free()
-	return _mallas.get(nombre)
+	if c.is_empty() or c[4] != ARDE["epico"][4]:
+		return _mallas.get(nombre)
+	if not _mallas.has(nombre + " épica"):
+		var a := (_mallas[nombre] as Mesh).surface_get_arrays(0)
+		var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		for i in col.size():
+			if col[i].a < 0.55:                              # menos de 0,55 en el alfa: brilla
+				var u := clampf(col[i].g * 1.25 + col[i].b * 0.35, 0.0, 1.0)
+				var x := ((c[2] as Color).lerp(c[1], u * 2.0) if u < 0.5 else (c[1] as Color).lerp(c[0], u * 2.0 - 1.0)).srgb_to_linear()
+				col[i] = Color(x, col[i].a)
+		a[Mesh.ARRAY_COLOR] = col
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		_mallas[nombre + " épica"] = m
+	return _mallas[nombre + " épica"]
+
+
+## Las llamas del lomo y de los filos cuando está furioso (llamas_vivas.gdshader): también, del color de sus hachas.
+static func tenir(m: ShaderMaterial, rareza: String) -> void:
+	if not LOMO.has(rareza):
+		return
+	var v := []
+	for x: Color in LOMO[rareza]:
+		var y := x.srgb_to_linear()
+		v.append(Vector3(y.r, y.g, y.b))
+	m.set_shader_parameter("tenidas", true)
+	m.set_shader_parameter("punta", v[0])
+	m.set_shader_parameter("capas", PackedVector3Array([v[1], v[2], v[3]]))
 
 
 static func mate() -> ShaderMaterial:
@@ -77,17 +113,17 @@ static func mate() -> ShaderMaterial:
 const NADA := Transform3D(Basis(Vector3(0.001, 0, 0), Vector3(0, 0.001, 0), Vector3(0, 0, 0.001)), Vector3(0, -4, 0))
 
 ## Muchas piezas iguales que se mueven solas: donde(i, segundos) -> Transform3D. Se borra a los `dur`.
-static func muchas(padre: Node, pos: Vector3, nombre: String, n: int, dur: float, donde: Callable, mat: Material = null) -> Kit.Animado:
+static func muchas(padre: Node, pos: Vector3, nombre: String, n: int, dur: float, c: Array, donde: Callable) -> Kit.Animado:
 	var a := Kit.animado(padre, pos, dur)
 	if a.is_inside_tree() and padre is CharacterBody3D == false:
 		a.global_position = pos
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = malla(nombre)
+	mm.mesh = malla(nombre, c)
 	mm.instance_count = n
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.material_override = mat if mat != null else mate()
+	mi.material_override = mate()
 	mi.lod_bias = 128.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-7, -2, -7), Vector3(14, 10, 14))
@@ -250,6 +286,31 @@ static func _rampa(c: Array) -> Array:
 	return [[0.0, Color(c[0], 0.0)], [0.10, Color(c[0], 0.90)], [0.38, Color(c[1], 0.82)], [0.72, Color(c[2], 0.55)], [1.0, Color((c[2] as Color).darkened(0.6), 0.0)]]
 
 
+## Una cinta de fuego del color de sus hachas. viva: 0 = pareja, 1 = puras lenguas sueltas.
+static func fuego(e: Node, dura: float, grosor: float, c: Array, viva := 0.0, alfa := 0.95) -> Luz.Cinta:
+	var x := Luz.cinta(e, true, dura, grosor, Color(1, 1, 1, alfa))
+	var m := x.material_override as ShaderMaterial
+	m.set_shader_parameter("claro", c[0])
+	m.set_shader_parameter("medio", c[1])
+	m.set_shader_parameter("oscuro", c[2])
+	m.set_shader_parameter("viva", viva)
+	return x
+
+
+## Un muro de llamas en redondo que brota del piso y se deshilacha para arriba. Dos o tres, una dentro de otra, son un chorro de fuego.
+static func corona(e: Node, p: Vector3, r: float, alto: float, dur: float, c: Array, viva := 0.60, sube := 2.2, abre := 1.25) -> void:
+	var x := fuego(e, dur * 1.15, 0.0, c, viva)
+	x.empuje = Vector3.UP * sube
+	var g0 := randf() * TAU
+	var n := 28
+	for i in n + 1:
+		var g := g0 + TAU * i / n
+		var d := Vector3(sin(g), 0, cos(g))
+		var pico := 0.55 + 0.45 * absf(sin(g * 4.0 + g0)) + 0.18 * sin(g * 9.0)      # nunca un borde parejo: son lenguas
+		x.agregar(p + d * r - Vector3.UP * 0.05, p + d * r * lerpf(1.0, abre, pico) + Vector3.UP * alto * pico, dur * (0.15 + 0.10 * sin(g * 5.0)))
+	x.sigue = false
+
+
 ## Una llamarada que sale para arriba.
 static func llamarada(e: Node, p: Vector3, r: float, n: int, sube: float, c: Array, dura := 0.0, vida := 0.62) -> void:
 	Luz.soltar(e, p, {"tex": "llama", "n": n, "vida": vida, "dura": dura, "color": _rampa(c), "tam": [0.55 * r + 0.20, 1.05 * r + 0.35], "curva": "baja", "forma": "anillo", "r": r, "hueco": 0.25, "dir": Vector3.UP, "abre": 16.0, "vel": [sube * 0.5, sube], "freno": 1.4, "gira": 90.0})
@@ -261,17 +322,17 @@ static func ascuas(e: Node, p: Vector3, r: float, n: int, c: Array, dura := 0.0,
 
 
 static func hollin(e: Node, p: Vector3, r: float, n := 14, sube := 0.35, tam := 0.65) -> void:
-	Luz.soltar(e, p + Vector3.UP * 0.12, {"tex": "humo", "tapa": 1.0, "n": n, "vida": 0.95, "color": HOLLIN, "tam": [tam * 0.6, tam], "curva": "crece", "forma": "anillo", "r": r * 0.35, "afuera": true, "alza": sube, "vel": [r * 1.2, r * 2.1], "freno": r * 2.2, "gira": 40.0})
+	Luz.soltar(e, p + Vector3.UP * (0.10 + 0.42 * tam), {"tex": "humo", "tapa": 1.0, "n": n, "vida": 0.95, "color": HOLLIN, "tam": [tam * 0.5, tam * 0.9], "curva": "crece", "forma": "anillo", "r": r * 0.35, "afuera": true, "alza": sube, "vel": [r * 1.2, r * 2.1], "freno": r * 2.2, "gira": 40.0})
 
 
 ## Lo que salta: escoria negra con el corazón al rojo. Rebota una vez y se achica.
-static func escorias(e: Node, centro: Vector3, n: int, fuerza: float, tam: float, hacia := Vector3.ZERO, dur := 1.15) -> void:
+static func escorias(e: Node, centro: Vector3, n: int, fuerza: float, tam: float, c: Array, dur := 1.15) -> void:
 	var v := []
 	for i in n:
 		var a := randf() * TAU
-		var d := Vector3(cos(a), 0, sin(a)) * randf_range(0.35, 1.0) + hacia * randf_range(0.2, 1.0)
+		var d := Vector3(cos(a), 0, sin(a)) * randf_range(0.35, 1.0)
 		v.append([d * 0.25, d * fuerza * 0.55 + Vector3.UP * fuerza * randf_range(0.7, 1.25), Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5).normalized(), randf_range(4.0, 13.0), tam * randf_range(0.45, 1.0)])
-	muchas(e, centro, "Escoria%d" % (randi() % 3), n, dur, func(i: int, t: float) -> Transform3D:
+	muchas(e, centro, "Escoria%d" % (randi() % 3), n, dur, c, func(i: int, t: float) -> Transform3D:
 		var q: Array = v[i]
 		var v0: Vector3 = q[1]
 		var cae := 2.0 * v0.y / 15.0
@@ -282,22 +343,22 @@ static func escorias(e: Node, centro: Vector3, n: int, fuerza: float, tam: float
 
 
 ## El piso que revienta: lajas al rojo que se levantan en una ola que se abre, se quedan paradas un momento y se hunden. lugares: [posición, hacia dónde se acuesta, tamaño, atraso].
-static func lajas(e: Node, centro: Vector3, lugares: Array, dur := 1.15) -> void:
+static func lajas(e: Node, centro: Vector3, lugares: Array, c: Array, dur := 1.15) -> void:
 	for k in 3:
 		var L := []
 		for i in lugares.size():
 			if i % 3 == k:
-				L.append(lugares[i] + [randf_range(0.0, TAU), randf_range(0.30, 0.75)])
+				L.append(lugares[i] + [randf_range(0.0, TAU), randf_range(0.45, 0.95)])
 		if L.is_empty():
 			continue
-		muchas(e, centro, "Laja%d" % k, L.size(), dur, func(i: int, t: float) -> Transform3D:
+		muchas(e, centro, "Laja%d" % k, L.size(), dur, c, func(i: int, t: float) -> Transform3D:
 			var q: Array = L[i]
 			var s := t - float(q[3])
 			if s <= 0.0:
 				return NADA
 			var x := float(q[2])
 			var sale := clampf(s / 0.075, 0.0, 1.0)
-			var y := lerpf(-0.45 * x, 0.12 * x, 1.0 - pow(1.0 - sale, 2.0)) + 0.20 * x * sin(minf(PI, s * 15.0)) - 0.85 * x * smoothstep(dur - 0.42, dur, t)
+			var y := lerpf(-0.60 * x, 0.16 * x, 1.0 - pow(1.0 - sale, 2.0)) + 0.20 * x * sin(minf(PI, s * 15.0)) - 0.85 * x * smoothstep(dur - 0.42, dur, t)
 			var d: Vector3 = q[1]
 			var eje := Vector3.UP.cross(d).normalized() if d.length() > 0.01 else Vector3.RIGHT
 			return Transform3D(Basis(eje, -float(q[5]) * sale) * Basis(Vector3.UP, float(q[4])) * Basis.from_scale(Vector3.ONE * x), (q[0] as Vector3) + Vector3.UP * y))
@@ -319,8 +380,8 @@ static func piso(e: Node, p: Vector3, r: float, k: float, c: Array, calidad: int
 	Luz.onda(e, p + Vector3.UP * 0.06, 0.3, r * 1.25, 0.42, Color(c[1], 0.95))
 	Leon.grietas(e, p, r * 0.95, 7 if calidad < 2 else 4, c[0], dur + 0.4)
 	if calidad < 3:
-		lajas(e, p, vuelta(r * 0.42, 6, 0.55 * k, 11.0, 0.3) + (vuelta(r * 0.80, 9 if calidad < 2 else 6, 0.70 * k, 11.0) if r > 1.3 else []), dur)
-		escorias(e, p, int((9 if calidad < 2 else 5) * k), 5.2 * k, 0.20 * k)
+		lajas(e, p, vuelta(r * 0.42, 5, 0.62 * k, 11.0, 0.3) + (vuelta(r * 0.80, 9 if calidad < 2 else 6, 0.82 * k, 11.0) if r > 1.3 else []), c, dur)
+		escorias(e, p, int((9 if calidad < 2 else 5) * k), 5.2 * k, 0.20 * k, c)
 	hollin(e, p, r, 14 if calidad < 2 else 7, 0.35, 0.55 + 0.25 * k)
 	Leon.chispas(e, p + Vector3.UP * 0.15, int((22 if calidad < 2 else 10) * k), 7.5 * k, c[3])
 	if calidad < 2:
@@ -329,15 +390,15 @@ static func piso(e: Node, p: Vector3, r: float, k: float, c: Array, calidad: int
 
 
 ## La herradura de su pata, marcada al rojo en el piso: se queda un rato y se hunde.
-static func herradura(e: Node, p: Vector3, d: Vector3, tam: float, dur: float) -> void:
+static func herradura(e: Node, p: Vector3, d: Vector3, tam: float, dur: float, c: Array) -> void:
 	var g := atan2(d.x, d.z)
-	muchas(e, p, "Herradura", 1, dur, func(_i: int, t: float) -> Transform3D:
+	muchas(e, p, "Herradura", 1, dur, c, func(_i: int, t: float) -> Transform3D:
 		var u := clampf(t / 0.07, 0.0, 1.0)
 		return Transform3D(Basis(Vector3.UP, g) * Basis.from_scale(Vector3(tam, tam * 0.8, tam) * lerpf(1.35, 1.0, u)), Vector3(0, 0.02 - 0.11 * tam * smoothstep(dur * 0.62, dur, t), 0)))
 
 
 ## Mientras dura, cada paso deja su herradura encendida.
-static func pisadas(q: Node3D, e: Node, dur: float, tam := 0.24, pesa := false) -> void:
+static func pisadas(q: Node3D, e: Node, dur: float, c: Array, tam := 0.24, pesa := false) -> void:
 	const CAPA := 14
 	const VIDA := 1.7
 	var L := []
@@ -345,7 +406,7 @@ static func pisadas(q: Node3D, e: Node, dur: float, tam := 0.24, pesa := false) 
 		L.append([Vector3.ZERO, 0.0, -9.0])
 	var va := [q.global_position, 0, 0.0]
 	var ultimo := {"p": q.global_position}
-	muchas(e, Vector3.ZERO, "Herradura", CAPA, dur + VIDA, func(i: int, t: float) -> Transform3D:
+	muchas(e, Vector3.ZERO, "Herradura", CAPA, dur + VIDA, c, func(i: int, t: float) -> Transform3D:
 		if i == 0:
 			va[2] = t
 			if is_instance_valid(q) and t < dur and q.is_inside_tree():
@@ -422,7 +483,7 @@ func doble_hachazo(ctx: Dictionary) -> void:
 		Luz.aro(e, p, ctx["dir"], 0.25, 1.9, 0.30, Color(c[1], 1.0))
 		var s := _suelo(ctx, Vector3(p.x, q.global_position.y, p.z))
 		Leon.grietas(e, s, 1.0, 4, c[0], 1.0)
-		escorias(e, s, 6, 4.2, 0.15)
+		escorias(e, s, 6, 4.2, 0.15, c)
 		hollin(e, s, 0.8, 8, 0.4, 0.5)
 		Son.ef("rw_fierro2", p, 0.0)
 		sacude(q, 0.05, 0.18))
@@ -439,12 +500,7 @@ func torbellino_de_hachas(ctx: Dictionary) -> void:
 	# dos lenguas bajas que corren por el borde del alcance, del mismo lado que giran las hachas
 	var L := []
 	for k in (3 if cal < 2 else 2):
-		var x := Luz.cinta(e, true, 0.26, 0.0, Color(1, 1, 1, 0.92))
-		var m := x.material_override as ShaderMaterial
-		m.set_shader_parameter("claro", c[0])
-		m.set_shader_parameter("medio", c[1])
-		m.set_shader_parameter("oscuro", c[2])
-		L.append(x)
+		L.append(fuego(e, 0.26, 0.0, c, 0.15, 0.92))
 	var antes := [0.0]
 	var a := Kit.animado(e, q.global_position, dur)
 	a.paso = func(n: Node3D, f: float, _dt: float) -> void:
@@ -477,7 +533,7 @@ func torbellino_de_hachas(ctx: Dictionary) -> void:
 	_tras(ctx, 0.612, func() -> void:                            # frena clavando un hacha
 		var p := _suelo(ctx, q.global_position + _frente(q) * 0.95 * _porte(q))
 		Leon.grietas(e, p, 1.1, 5, c[0], 1.1)
-		escorias(e, p, 7, 4.4, 0.16)
+		escorias(e, p, 7, 4.4, 0.16, c)
 		fierro(e, p + Vector3.UP * 0.15, 1.2, c, Vector3.UP, cal)
 		sacude(q, 0.05, 0.18))
 
@@ -494,24 +550,25 @@ func hachazo_de_lado(ctx: Dictionary) -> void:
 	var s := q.global_position
 	Leon.arco(e, s + Vector3.UP * 0.42, d, 1.1, alcance, abre, 0.36, c[4], 0.0, 0.34, false, 1.0, false, 0.20)
 	# la ola: una cinta de fuego por todo el frente, que avanza
-	var x := Luz.cinta(e, true, 0.42, 0.0, Color(1, 1, 1, 0.95))
-	var m := x.material_override as ShaderMaterial
-	m.set_shader_parameter("claro", c[0])
-	m.set_shader_parameter("medio", c[1])
-	m.set_shader_parameter("oscuro", c[2])
-	x.empuje = d * 2.4
-	for i in 25:
-		var u := i / 24.0
-		var h := d.rotated(Vector3.UP, lerpf(0.5, -0.5, u) * abre)
-		x.agregar(s + h * alcance * 0.70 + Vector3.UP * 0.05, s + h * alcance * 0.80 + Vector3.UP * (0.62 + 0.18 * sin(u * 19.0)), 0.10 * (1.0 - u))
-	x.sigue = false
+	for k in (2 if cal < 2 else 1):
+		var x := fuego(e, 0.46 - 0.10 * k, 0.0, c, 0.45)
+		x.empuje = d * 2.0 + Vector3.UP * 0.9
+		for i in 25:
+			var u := i / 24.0
+			var h := d.rotated(Vector3.UP, lerpf(0.5, -0.5, u) * abre)
+			var alto := (0.52 - 0.14 * k) * sin(PI * clampf(u * 0.90 + 0.05, 0.0, 1.0)) + 0.10 * sin(u * 23.0 + 2.0 * k) + 0.12
+			x.agregar(s + h * alcance * (0.76 - 0.20 * k) - Vector3.UP * 0.04, s + h * alcance * (0.86 - 0.20 * k) + Vector3.UP * alto, 0.12 * (1.0 - u))
+		x.sigue = false
 	var L := []
 	for i in (7 if cal < 2 else 4):                              # y el piso cede por donde pasó
 		var h := d.rotated(Vector3.UP, (float(i) / (6 if cal < 2 else 3) - 0.5) * abre * 0.92)
-		L.append([h * alcance * randf_range(0.66, 0.90), h, randf_range(0.34, 0.52), 0.03 + 0.012 * i])
-	lajas(e, _suelo(ctx, s), L, 0.95)
+		L.append([h * alcance * randf_range(0.66, 0.90), h, randf_range(0.46, 0.70), 0.03 + 0.012 * i])
+	lajas(e, _suelo(ctx, s), L, c, 0.95)
 	Luz.soltar(e, s + d * alcance * 0.62 + Vector3.UP * 0.25, {"tex": "trazo", "larga": 5.0, "tapa": 0.3, "n": 24 if cal < 2 else 10, "vida": 0.45, "color": c[3], "tam": [0.05, 0.11], "forma": "caja", "caja": Vector3(1.1, 0.1, 1.1), "dir": d + Vector3.UP * 0.25, "abre": 48.0, "vel": [4.0, 9.0], "grav": Vector3(0, -6.0, 0)})
-	hollin(e, s + d * alcance * 0.55, 1.4, 12 if cal < 2 else 6, 0.3, 0.6)
+	hollin(e, s + d * alcance * 0.55, 1.4, 10 if cal < 2 else 5, 0.4, 0.55)
+	if cal < 2:                                                  # y queda ardiendo un rato por donde pasó
+		for i in 5:
+			llamarada(e, s + d.rotated(Vector3.UP, (i / 4.0 - 0.5) * abre * 0.85) * alcance * 0.74, 0.16, 5, 1.5, c, 0.22, 0.48)
 	Son.ef("rw_siega", s + Vector3.UP, 0.0, 1.0, 0.03)
 
 
@@ -540,11 +597,7 @@ func hacha_voladora(ctx: Dictionary) -> void:
 	eje.add_child(suya)
 	eje.basis = Basis(Vector3.UP, atan2(d.x, d.z))
 	var base := eje.basis
-	var fu := Luz.cinta(e, true, 0.34, 0.0, Color(1, 1, 1, 0.96))
-	var m := fu.material_override as ShaderMaterial
-	m.set_shader_parameter("claro", c[0])
-	m.set_shader_parameter("medio", c[1])
-	m.set_shader_parameter("oscuro", c[2])
+	var fu := fuego(e, 0.34, 0.0, c, 0.0, 0.96)
 	if cal < 2:
 		Luz.soltar(a, sale, {"tex": "llama", "n": 26, "vida": 0.34, "dura": total, "color": _rampa(c), "tam": [0.30, 0.62], "curva": "baja", "forma": "esfera", "r": 0.20, "vel": [0.1, 0.6]})
 		Luz.soltar(a, sale, {"tex": "chispa", "tapa": 0.25, "n": 24, "vida": 0.7, "dura": total, "color": c[3], "tam": [0.05, 0.12], "forma": "esfera", "r": 0.25, "vel": [0.4, 1.6], "grav": Vector3(0, -1.5, 0)})
@@ -610,7 +663,13 @@ func ejecutar(ctx: Dictionary) -> void:
 		Leon.arco(e, q.global_position + Vector3.UP * _porte(q), ctx["dir"], 1.6 * _porte(q), 1.9 * _porte(q), 2.5, 0.32, c[4], 0.0, 0.50, false, 1.0, true)
 		fierro(e, p, 2.3, c, Vector3.UP, cal)
 		piso(e, s, 2.0 if not poca else 2.8, 1.25 if not poca else 1.6, c, cal, 1.5)
-		Luz.columna(e, s, 0.55 if not poca else 0.95, 5.0 if not poca else 8.0, 0.42, c[1], c[0])
+		var k := 1.0 if not poca else 1.55                       # el piso se abre y sale el fuego de abajo
+		corona(e, s, 0.26 * k, 3.1 * k, 0.56, c, 0.40, 3.2, 1.9)
+		corona(e, s, 0.62 * k, 1.9 * k, 0.64, c, 0.55, 2.6, 1.45)
+		if cal < 2:
+			corona(e, s, 1.15 * k, 0.95 * k, 0.58, c, 0.70, 1.8, 1.25)
+			llamarada(e, s + Vector3.UP * 0.3, 0.45 * k, int(20 * k), 6.0 * k, c, 0.16, 0.70)
+			ascuas(e, s + Vector3.UP * 0.6, 0.6 * k, int(30 * k), c, 0.20, 5.0 * k, 1.2)
 		Son.ef("rw_ejecuta", p, 1.0, 1.0, 0.0)
 		sacude(q, 0.16, 0.38))
 
@@ -633,6 +692,7 @@ func rabia(ctx: Dictionary) -> void:
 		var s := q.global_position
 		piso(e, s, 1.9, 0.95, c, cal, 1.25)
 		llamarada(e, s + Vector3.UP * 0.2, 0.75, 22 if cal < 2 else 9, 4.6, c, 0.18, 0.75)
+		corona(e, s, 0.95 * _porte(q), 1.5 * _porte(q), 0.62, c, 0.70, 2.4, 1.35)
 		Luz.onda(e, s + Vector3.UP * 0.08, 0.4, 3.6, 0.55, Color(c[1], 0.9))
 		ascuas(e, s + Vector3.UP * 1.2, 0.7, 34 if cal < 2 else 12, c, 0.5, 3.4, 1.4)
 		sacude(q, 0.10, 0.45))
@@ -680,13 +740,7 @@ func salto_furioso(ctx: Dictionary) -> void:
 	var L := []                                                  # el cometa que deja al volar: dos cintas de fuego en los hombros
 	if cal < 3:
 		for k in 2:
-			var x := Luz.cinta(e, true, 0.34, 0.24 * _porte(q), Color(1, 1, 1, 0.92))
-			var m := x.material_override as ShaderMaterial
-			m.set_shader_parameter("claro", c[0])
-			m.set_shader_parameter("medio", c[1])
-			m.set_shader_parameter("oscuro", c[2])
-			m.set_shader_parameter("viva", 0.4)
-			L.append(x)
+			L.append(fuego(e, 0.34, 0.24 * _porte(q), c, 0.4, 0.92))
 	var a := Kit.animado(e, q.global_position, t)
 	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
 		if f < 0.22 or not is_instance_valid(q) or not is_instance_valid(q.vivo):
@@ -703,6 +757,9 @@ func salto_furioso(ctx: Dictionary) -> void:
 		var s := _suelo(ctx, q.global_position + _frente(q) * 0.85 * _porte(q))
 		piso(e, s, 2.3, 1.25, c, cal, 1.45)
 		Luz.destello(e, s + Vector3.UP * 0.6, 3.2, 0.20, Color(c[0], 1.0))
+		corona(e, s, 0.80, 1.55, 0.55, c, 0.60, 2.0, 1.55)
+		if cal < 2:
+			corona(e, s, 1.70, 0.80, 0.58, c, 0.75, 1.4, 1.30)
 		Luz.onda(e, s + Vector3.UP * 0.08, 0.4, 3.8, 0.50, Color(c[1], 0.95))
 		Son.ef("rw_cae_todo", s, 1.0, 1.0, 0.0)
 		sacude(q, 0.15, 0.38))
@@ -733,10 +790,10 @@ func pisoton_furioso(ctx: Dictionary) -> void:
 	var r := float(ctx["mec"].get("radio", 3.0))
 	var v: Node3D = q.vivo
 	var s := _suelo(ctx, v.lugar("PieD").origin)
-	herradura(e, s, _frente(q), 0.95, 1.9)
+	herradura(e, s, _frente(q), 0.95, 1.9, c)
 	piso(e, s, r * 0.62, 1.10, c, cal, 1.3)
 	if cal < 3:
-		lajas(e, s, vuelta(r * 0.88, 14 if cal < 2 else 9, 0.62, 13.0, 0.5), 1.35)
+		lajas(e, s, vuelta(r * 0.88, 13 if cal < 2 else 8, 0.80, 13.0, 0.5), c, 1.35)
 	Luz.onda(e, s + Vector3.UP * 0.08, 0.5, r * 1.12, 0.42, Color(c[1], 1.0))
 	Luz.onda(e, s + Vector3.UP * 0.10, 0.3, r * 0.75, 0.55, Color(c[0], 0.8), "anillo")
 	Son.ef("rw_martinete", s, 1.0, 1.0, 0.0)
@@ -762,7 +819,7 @@ func frenesi(ctx: Dictionary) -> void:
 		llamarada(e, q.global_position + Vector3.UP * 0.2, 0.6, 14 if cal < 2 else 6, 3.6, c)
 		ascuas(e, q.global_position + Vector3.UP * 1.3, 0.6, 24 if cal < 2 else 8, c, 0.35, 3.0, 1.2)
 		if cal < 3:
-			pisadas(q, e, dur - 1.08)
+			pisadas(q, e, dur - 1.08, c)
 		sacude(q, 0.08, 0.30))
 	_arde_encima(q, dur, c, cal)
 
@@ -830,16 +887,16 @@ func rugido_de_reto(ctx: Dictionary) -> void:
 		Luz.onda(e, q.global_position + Vector3.UP * 0.08, 0.5, r * 1.05, 0.50, Color(1.0, 0.16, 0.05, 1.0))
 		hollin(e, q.global_position, r * 0.5, 10, 0.2, 0.6)
 		for o in ctx["lanzador"].en_circulo(q.global_position, r, q):
-			_marcar(o, dur - 0.6))
+			_marcar(o, dur - 0.6, c))
 
 
 ## Su huella al rojo encima de alguien.
-static func _marcar(o: Node3D, dur: float) -> void:
+static func _marcar(o: Node3D, dur: float, c: Array) -> void:
 	var d = o.get("datos")
 	var alto: float = float(d["alto"]) if d is Dictionary and d.has("alto") else 1.9
 	var a := Kit.animado(o, o.global_position, dur)
 	var mi := MeshInstance3D.new()
-	mi.mesh = malla("Huella")
+	mi.mesh = malla("Huella", c)
 	mi.material_override = mate()
 	mi.lod_bias = 128.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -869,7 +926,7 @@ func aguante_de_hierro(ctx: Dictionary) -> void:
 	Son.ef("rw_planchas", q.global_position + Vector3.UP, 0.0, 1.0, 0.0)
 	const LLEGA := [0.42, 0.67, 0.89, 0.55, 0.78, 0.99]
 	for z in 2:
-		muchas(q, q.global_position, "Placa%d" % z, 3, dur, func(i: int, t: float) -> Transform3D:
+		muchas(q, q.global_position, "Placa%d" % z, 3, dur, c, func(i: int, t: float) -> Transform3D:
 			var j := i * 2 + z
 			var ll: float = LLEGA[j]
 			var u := clampf((t - ll + 0.24) / 0.24, 0.0, 1.0)
@@ -880,13 +937,13 @@ func aguante_de_hierro(ctx: Dictionary) -> void:
 			var golpe := maxf(0.0, 1.0 - absf(t - ll) / 0.10) if t >= ll else 0.0
 			var ra := lerpf(2.6, 0.86, u * u) * k + 0.10 * golpe
 			var fin := smoothstep(dur - 0.40, dur, t)
-			var y := lerpf(2.1, 0.92 + 0.10 * sin(t * 2.4 + j * 1.7), u) * k - 1.3 * k * fin * fin
+			var y := lerpf(2.1, 0.62 + 0.07 * sin(t * 2.4 + j * 1.7), u) * k - 1.1 * k * fin * fin
 			var b := Basis(Vector3.UP, g) * Basis(Vector3.RIGHT, -0.20 + 1.6 * fin) * Basis(Vector3.BACK, (1.0 - u) * 3.0)
-			return Transform3D(b * Basis.from_scale(Vector3.ONE * k * 0.92 * (1.0 - 0.9 * smoothstep(dur - 0.12, dur, t))), d * ra + Vector3.UP * y))
+			return Transform3D(b * Basis.from_scale(Vector3.ONE * k * 0.76 * (1.0 - 0.9 * smoothstep(dur - 0.12, dur, t))), d * ra + Vector3.UP * y))
 	for i in 6:
 		_tras(ctx, float(LLEGA[i]), func() -> void:
 			var g := TAU * i / 6.0 + 0.9 * float(LLEGA[i])
-			fierro(e, q.global_position + Vector3(sin(g), 0, cos(g)) * 0.9 * k + Vector3.UP * 0.95 * k, 0.8, c, Vector3.UP, maxi(cal, 1)))
+			fierro(e, q.global_position + Vector3(sin(g), 0, cos(g)) * 0.9 * k + Vector3.UP * 0.66 * k, 0.8, c, Vector3.UP, maxi(cal, 1)))
 	if cal < 2:
 		_tras(ctx, 1.1, func() -> void:
 			Luz.soltar(q, q.global_position + Vector3.UP * 0.25, {"tex": "destello", "tapa": 0.2, "n": 10, "vida": 1.1, "dura": dur - 1.5, "color": [[0.0, Color(0.86, 1.0, 0.55, 0.0)], [0.2, Color(0.72, 1.0, 0.42, 0.85)], [1.0, Color(0.95, 0.62, 0.12, 0.0)]],
@@ -914,8 +971,9 @@ func imparable(ctx: Dictionary) -> void:
 		piso(e, q.global_position, 2.1, 1.10, c, cal, 1.3)
 		Luz.onda(e, q.global_position + Vector3.UP * 0.08, 0.4, 3.4, 0.55, Color(c[1], 0.95))
 		llamarada(e, q.global_position + Vector3.UP * 0.2, 0.7, 18 if cal < 2 else 7, 4.2, c)
+		corona(e, q.global_position, 1.00 * _porte(q), 1.1 * _porte(q), 0.58, c, 0.70, 2.0, 1.45)
 		if cal < 3:
-			pisadas(q, e, dur - 0.8, 0.27, true)
+			pisadas(q, e, dur - 0.8, c, 0.27, true)
 		sacude(q, 0.12, 0.40))
 
 
