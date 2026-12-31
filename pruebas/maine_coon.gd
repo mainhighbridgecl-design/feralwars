@@ -440,6 +440,7 @@ func _comprobar() -> void:
 	_ok((v._furia == null or not v._furia.visible) and v._nevado == 0.0 and get_tree().get_node_count_in_group("astra_pulso") == 0, "se le apaga la furia")
 
 	await _propias()
+	v = actor.vivo                                           # las suyas pueden haberle cambiado la ropa: es otro
 
 	print("lo que le hacen:")
 	await _quieto(6.0)
@@ -593,7 +594,7 @@ func _comprobar() -> void:
 	r.queue_free()
 
 	print("las demás razas y la hembra, con sus vóxeles:")
-	for q in [["perro_beagle", "hembra"], ["perro_beagle", "macho"], ["perro_rottweiler", "macho"]]:
+	for q in [["perro_beagle", "hembra"], ["perro_beagle", "macho"], ["perro_labrador", "macho"]]:
 		actor.poner_raza(q[0], q[1])
 		actor.poner_equipo(ropa("S"))
 		await _espera(0.3)
