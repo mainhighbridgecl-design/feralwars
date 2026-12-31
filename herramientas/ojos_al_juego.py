@@ -24,6 +24,7 @@ PELO_MASTIN = tuple(T.rgb(h) for h in ('#80492b', '#6f3d22', '#5c321b', '#a85f2c
 RAZAS = {'gato_maine_coon': dict(R=.152, lista=GATOS), 'gato_maine_coon_hembra': dict(R=.160, lista=GATOS, pestanas=True),
          'perro_mastin_tibetano': dict(R=.150, lista=('grande', 'cachorro', 'luna', 'eclipse', 'sol', 'clasico'), perro=True, trae='grande', aparte=True, pelo=PELO_MASTIN, cejas=.034),      # parte con Globo: son los que aprobó el usuario
          'perro_golden_retriever': dict(R=.126, lista=('grande', 'cachorro', 'luna', 'eclipse', 'sol', 'clasico'), perro=True, trae='grande', aparte=True, pelo=OP.PELO),      # los de ojos_perro.py se dibujaron sobre él: son sus mismos colores
+         'perro_rottweiler': dict(R=.106, lista=('clasico', 'grande', 'cachorro', 'luna', 'eclipse', 'sol'), perro=True, trae='clasico', aparte=True, pelo=tuple(T.rgb(h) for h in ('#3a3840', '#2a282e', '#1f1d22', '#73717b', '#c86b27'))),      # parte con el botón clásico y la fragua adentro. Párpados negros, y abajo color fuego
          'perro_golden_retriever_hembra': dict(R=.120, lista=('sol', 'cachorro', 'luna', 'eclipse', 'clasico', 'grande'), perro=True, trae='sol', aparte=True, pelo=tuple(T.rgb(h) for h in ('#ffe2a6', '#fbcd84', '#eeb161', '#d28e45', '#ffe8b8')))}      # ella parte con Brillo de sol. Sus pestañas son del cuerpo: van con cualquiera
 COLORES_DE = 'gato_maine_coon'                                  # de dónde copia los colores de ojos la raza que no trae los suyos
 IRIS = {'D': 3, 'I': 4}

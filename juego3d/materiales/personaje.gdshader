@@ -45,6 +45,7 @@ uniform vec3 iris[6];                                       // luz, medio y bord
 uniform int lleva_tinta = 62;                               // en qué partes del cuerpo lleva tinta, un bit para cada una
 uniform vec3 sin_tinta = vec3(0.65, 0.47, 0.44);            // el color de la piel donde no la lleva
 uniform vec3 prende = vec3(0.0);                            // la tinta encendida, del color de la magia
+uniform bool brasas = false;                                // el que lleva pelo de fuego (el Rottweiler: herramientas/rottweiler_juego.py): UV2.x = 1 en ese pelo, y prende dice cuánto le arde
 
 varying float mira_arriba;
 varying vec3 pos_mundo;
@@ -213,6 +214,10 @@ void fragment() {
 		if (brillo_extra > 0.001 && a < 0.55) {
 			EMISSION += col * brillo_extra * 0.5;
 		}
+	}
+	if (brasas && UV2.x > 0.01) {                           // cada mechón late a su tiempo
+		float azar = fract(sin(dot(floor(COLOR.rgb * 255.0 + 0.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+		EMISSION += prende * UV2.x * fuerza_luz * (0.55 + 0.45 * azar + 0.25 * sin(TIME * (3.0 + 4.0 * azar) + azar * 40.0));
 	}
 	if (flash_blanco > 0.001) {
 		ALBEDO = mix(ALBEDO, vec3(1.0), flash_blanco * 0.45);

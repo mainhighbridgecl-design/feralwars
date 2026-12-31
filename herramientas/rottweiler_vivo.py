@@ -251,7 +251,7 @@ def despierta(m):
     """El modelo recién traído del horno: vuelve a llenar las medidas que se anotan al armarlo."""
     global LUCES_
     for n, q in _estado().items(): q.clear(); q.update(m.extra['estado'][n])
-    LUCES_ = GV.LUCES_ = RV.LUCES_ = m.extra['luces']; return m
+    FU.clear(); FU.update(m.extra['estado']['FU']); LUCES_ = GV.LUCES_ = RV.LUCES_ = m.extra['luces']; return m
 efectos_de = GV.efectos_de
 def luz(m, dirs=90): return RV.luz(m, dirs, tinte=(.97, .95, .97))
 def construir(con_clips=True, escala=ESCALA, solo=None, luz_=90, rareza='superior', guarda=None):
