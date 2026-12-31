@@ -486,7 +486,7 @@ const PROPIO := {
 	# dónde queda el arma, el archivo de la clase trae nada más que esos huesos (datos.json, «solo_arma»).
 	"perro_husky_siberiano": {
 		"alto": 1.714, "alto_casco": 1.76, "ancho": 1.62, "ocio": ["Secreto", "Aulla", "Huellas", "Don_tronco", "Se_estira"], "del_cinto": "", "del_arma": "Don_tronco", "alas": 0.45, "piernas": [],
-		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)}, "lanza": ["Lanza1", "Lanza2"], "espalda": {"Tronco": 0.0, "Vaina": 0.10}, "izquierda": {"mano": "D", "guarda": ["Shuriken"]},
+		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)}, "lanza": ["Lanza1", "Lanza2"], "espalda": {"Vaina": 0.10}, "izquierda": {"mano": "D", "guarda": ["Shuriken"]},
 		"entero": ["Relampago", "Kawarimi_sale", "Mil_estrellas", "Iaido", "Iaido_contra", "Salto_furioso", "Imparable", "Frenesi"],
 		"habilidades": {
 			"abanico_de_shuriken": "Abanico", "bomba_de_sapo": "Bomba_sapo", "dardo_de_sapo": "Dardo", "niebla_toxica": "Niebla", "lluvia_de_mil_estrellas": "Mil_estrellas",
@@ -744,7 +744,7 @@ static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134, 
 		"gato_angora": 0.9916, "gato_angora_hembra": 0.9404,                  # él 1,90 y ella 1,80
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205,      # 2,1 y 2,0
-		"perro_husky_siberiano": 1.196}                                               # 2,05
+		"perro_husky_siberiano": 1.4583}                                              # 2,5: grande y fuerte, el perro más alto; el Mastín sigue siendo el más ancho (wAr, 31-dic-2026)
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 static var _tonos := {}              # raza -> lo que se puede elegir: por cada rasgo, una lista de {n = nombre, c = colores, muestra, z = zonas, v = mallas}, según el rasgo

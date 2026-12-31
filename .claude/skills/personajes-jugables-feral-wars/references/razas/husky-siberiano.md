@@ -1,10 +1,9 @@
 # Husky siberiano macho, corazón de aurora
 
-El ninja más callado del norte, hasta que abre la boca. Estado al 31-dic-2026: **rediseño en curso, en la rama `husky-siberiano`; no va a `main`**.
+El ninja más callado del norte, hasta que abre la boca. Estado al 31-dic-2026: **completo con el cuerpo nuevo, en la rama `husky-siberiano`, apagado; ponerlo en `main` espera el sí de wAr**.
 
-- **La primera versión** (commit `4afb309b`) quedó completa y probada: tres clases, 167 animaciones, 45 habilidades y 95 sonidos. Al verla, wAr dijo que lo encontraba «muy chico, como muy flaco», que «Husky es un perro bien grande», y lo pidió «más grande, más fuerte», «entre fuerte y esbelto».
-- **El cuerpo nuevo** está en `herramientas/husky_siberiano*.py` y es solo diseño: espera que wAr lo vea. El modelo del juego, las animaciones y las habilidades siguen siendo los de la primera versión, con la ropa y las medidas de antes. `_vivo.py`, `_huesos.py` y lo que sigue todavía no calzan con este cuerpo: para volver a hornear la primera versión, partir de una copia de `4afb309b`.
-- **Para seguir:** `crece(p)` traduce las posturas de la primera versión al cuerpo nuevo, y `ya(y)` las alturas de la ropa. Una postura escrita ya para el cuerpo nuevo lleva `nueva=True`.
+- **La primera versión** (commit `4afb309b`, 2,05 bloques) quedó completa y probada. Al verla, wAr dijo que lo encontraba «muy chico, como muy flaco», que «Husky es un perro bien grande», y lo pidió «más grande, más fuerte», «entre fuerte y esbelto». Del cuerpo nuevo dijo «Hace ese husky».
+- **Sus 167 animaciones siguen escritas para el cuerpo de la primera versión** y pasan solas al de ahora: ver «Dos esqueletos», más abajo. Una animación nueva se escribe igual que las que hay.
 
 ## Quién es
 
@@ -14,7 +13,7 @@ Antes tiraba un trineo. **Todo lo que lleva salió de ese trineo**, y la cuerda 
 
 ## Cómo se reconoce de lejos
 
-- 2,5 bloques hasta la punta de las orejas (la primera versión, 2,05; Golden 2,1; Maine Coon 2,3). En el boceto mide 2,714: el porte sale de ahí.
+- 2,5 bloques hasta la punta de las orejas (la primera versión, 2,05; Golden 2,1; Maine Coon 2,3). En el boceto mide 2,714; `ESCALA` (`_vivo.py`) lo deja en 1,714 y `portes` (`personaje_vivo.gd`), en 2,5. Así todo lo que el juego multiplica por el porte creció solo.
 - Espalda ancha, pecho hondo, cintura fina y patas largas, con la cabeza del mismo porte que antes: lo que creció es el cuerpo. La espalda, los brazos por fuera y el antifaz son casi negros; el pecho, el hocico y las patas, blancos.
 - Cara blanca en forma de corazón, con el pico gris en la frente. Un ojo miel (su derecha) y uno celeste (su izquierda); los seis ojos de la lista respetan los dos colores.
 - Nariz grande y negra con la raya rosada, la «nariz de nieve». Orejas paradas. Un colmillo que se le asoma.
@@ -43,14 +42,24 @@ Las reglas y las medidas son las de siempre (`habilidades.json`); cambia lo que 
 
 ## Lo que resuelve en el cuerpo
 
-- **Don Tronco:** con capa o mochila se guarda; con capa la vaina se corre 10 cm para atrás, y con mochila también se guarda (`espalda` en su fila de `PROPIO`).
+- **Don Tronco** va al cinto, así que se ve también con capa o mochila. La vaina se corre 10 cm para atrás con capa, y con mochila se guarda (`espalda` en su fila de `PROPIO`).
 - **El arma de la mano izquierda** (la daga de los accesorios): `izquierda` en su fila de `PROPIO` dice en qué mano va. De Ninja reemplaza al copo que tiene en la mano; de Brujo va en la mano libre; de Berserker no se dibuja, porque ya lleva dos hachas. En los demás personajes con esqueleto sale en la mano del arma principal: es de antes y sigue sin arreglar.
 - **Envainar:** la mano acompaña a la espada hasta la vaina (`_huesos.envaina` y `acompana`); suelta de golpe parecía que volaba sola.
 - La cinta de aurora de la legendaria va por detrás y se abre como un arco, para no tapar la cámara del juego.
 
+## Dos esqueletos
+
+Al cambiar el cuerpo no se reescribieron las 167 animaciones: `husky_siberiano_traduce.py` las pasa.
+
+- **El viejo** (`husky_siberiano_antes.json`: dónde nacía cada pieza en la primera versión) hace la postura tal como se escribió. De ahí se mira qué toca cada mano: la cara, el pecho, un muslo, el suelo, Don Tronco, la otra mano o nada.
+- **El nuevo** toca lo mismo en su propio cuerpo. Los pasos crecen con `KZ`, las armas con `KB` y los efectos con `KE`; los puntos de cada efecto pasan por `e.pasa`.
+- **`acuesta`** lo apoya cuando cae o duerme de lado: con hombros más anchos se hundía en el piso. Sube la cadera, ladea el pecho y baja la cabeza.
+- **Ningún arma se entierra** más que lo que dice `HONDO` (las que clava a propósito): el báculo resbala por la mano y la espada o las hachas suben con ella.
+- Los agarres (`E_` en `_clips.py`) se escriben con las medidas del viejo; `E_['nuevo']` es el de ahora.
+
 ## Archivos, en el orden en que se corren
 
-`husky_siberiano.py` + `_ropa.py` + `_vivo.py` + `_adornos.py` (cuerpo) → `_huesos.py` → `_clips.py`, `_pelea.py`, `_gestos.py`, `_brujo.py`, `_berserker.py` → `_despeja.py` (busca choques; su .json) → `al_juego.py hornear husky_siberiano_vivo /tmp/husky.pkl` → `_juego.py --horno=/tmp/husky.pkl` (modelo.glb, brujo.glb, berserker.glb, datos.json y ojos.glb) → `_efectos.py` (efectos.glb; va después, porque los clones salen de la malla de lejos de modelo.glb) → `godot --headless --import` → `_retrato.py`. Aparte, `_sonidos.py` (hs_*.ogg). `_copias.py` trae los ayudantes de los Golden sin tocarles nada.
+`husky_siberiano.py` + `_ropa.py` + `_vivo.py` + `_adornos.py` (cuerpo) → `_huesos.py` + `_traduce.py` → `_clips.py`, `_pelea.py`, `_gestos.py`, `_brujo.py`, `_berserker.py` → `_despeja.py` (busca choques; su .json) → `al_juego.py hornear husky_siberiano_vivo /tmp/husky.pkl` → `_juego.py --horno=/tmp/husky.pkl` (modelo.glb, brujo.glb, berserker.glb, datos.json y ojos.glb) → `_efectos.py` (efectos.glb; va después, porque los clones salen de la malla de lejos de modelo.glb) → `godot --headless --import` → `_retrato.py`. Aparte, `_sonidos.py` (hs_*.ogg). `_copias.py` trae los ayudantes de los Golden sin tocarles nada.
 
 Si cambian las piezas del cuerpo, borrar también `/tmp/husky.pkl.ve.npy` (las caras a la vista).
 
@@ -79,3 +88,9 @@ En el juego: su fila en `PROPIO`, `RAZAS` y `portes` de `personaje_vivo.gd`, `re
 - La ropa que tapa los hombros lo achica: sin mangas, con los brazos de su propio pelo, se ve fuerte antes de leer la talla.
 - Mirarlo siempre con la cámara del juego (a 3 bloques y por la espalda; tomas `j_antes` y `j_ahora` de `tomas.py`). Lo que cuelga de la espalda y la cola en alto se comen los hombros: Don Tronco bajó al cinto y la cola sale baja.
 - Al engordar el cuerpo, lo chico que cuelga queda hundido en la ropa (los frasquitos del Brujo, la nieve de las botas): revisar cada adorno de cerca, y no solo el muñeco entero.
+
+## Aprendido al animar el cuerpo nuevo
+
+- Engordar un cuerpo ya animado no pide animarlo de nuevo: basta saber qué tocaba cada mano y hacer que toque lo mismo.
+- Con el brazo más grueso, el codo doblado dejaba ver la piel lisa de adentro: lleva una tapa de mechones que de brazo estirado queda escondida.
+- Medir lo más bajo de cada pieza en cada cuadro encuentra en un minuto lo que se hunde en el piso; a ojo, desde la cámara del juego, no se ve.

@@ -34,6 +34,11 @@ static func es_husky(quien) -> bool:
 	return is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo) and str(quien.vivo.raza) == RAZA
 
 
+## Las alturas sueltas de estas recetas (el pecho, la cintura) se tomaron cuando medía 2,05: esto las lleva a su porte de ahora.
+static func crece(q) -> float:
+	return float(q.vivo.porte) / 1.196 if is_instance_valid(q) and is_instance_valid(q.vivo) else 1.0
+
+
 static func tiene(id: String, quien) -> bool:
 	return id.begins_with("husky_siberiano__") and id.get_slice("__", 1) in NINJA and es_husky(quien)
 
@@ -332,7 +337,7 @@ func abanico_de_shuriken(ctx: Dictionary) -> void:
 	var n := int(ctx["mec"].get("shuriken", 5))
 	var d0: Vector3 = ctx["dir"]
 	Luz.aro(e, de + d0 * 0.2, d0, 0.12, 0.75, 0.22, Color(HIELO, 0.9))
-	Leon.arco(e, q.global_position + Vector3.UP * 1.0, d0, 0.9, 1.7, deg_to_rad(ang * 1.5), 0.26, Color(HIELO, 0.8), 0.0, 0.18)
+	Leon.arco(e, q.global_position + Vector3.UP * 1.0 * crece(q), d0, 0.9, 1.7, deg_to_rad(ang * 1.5), 0.26, Color(HIELO, 0.8), 0.0, 0.18)
 	var suelo := q.global_position.y
 	for i in n:
 		var u := lerpf(-1.0, 1.0, float(i) / maxf(1.0, n - 1))
@@ -619,7 +624,7 @@ func iaido(ctx: Dictionary) -> void:
 ## El corte del Iaidō (lanzador.gd y ninja.gd): una sola línea, de lado a lado. contra: le pegaron y contestó.
 static func corte_iaido(e: Node, q: Node3D, contra := false, o: Node3D = null) -> void:
 	var d: Vector3 = Leon._frente(q)
-	var c := q.global_position + Vector3.UP * 0.95
+	var c := q.global_position + Vector3.UP * 0.95 * crece(q)
 	Leon.arco(e, c, d, 1.2, 3.0, 3.4, 0.36, Color(0.80, 0.96, 1.0), -0.06, 0.16, false, 1.0)
 	Leon.arco(e, c + Vector3.UP * 0.02, d, 1.0, 2.6, 3.2, 0.30, Color(1.0, 1.0, 1.0), -0.06, 0.05, false, 1.0)
 	Luz.destello(e, c + d * 1.2, 2.2 if contra else 1.5, 0.22, Color(1.0, 1.0, 1.0, 0.9))
@@ -642,7 +647,7 @@ func corte_rapido(ctx: Dictionary) -> void:
 	for k in 2:
 		_tras(ctx, k * cada, func() -> void:
 			var d := Leon._frente(q)
-			var c := q.global_position + Vector3.UP * (0.92 + 0.12 * k)
+			var c := q.global_position + Vector3.UP * (0.92 + 0.12 * k) * crece(q)
 			Leon.arco(e, c, d, 0.9, 2.05, 2.3, 0.24, HIELO, 0.55 if k == 0 else -0.60, 0.26, k == 1)
 			var p := _pecho(ctx, 1.4)
 			marca_de_filo(e, p, d, 0.75 if k == 0 else -0.75, 1.35)
@@ -724,7 +729,7 @@ func danza_de_la_luna(ctx: Dictionary) -> void:
 		_tras(ctx, 0.05 + k * cada, func() -> void:
 			var g := k * 2.1
 			var h := Vector3(sin(g), 0, cos(g))
-			Leon.arco(e, q.global_position + Vector3.UP * 0.9, h, 0.9, 1.9, 2.6, 0.30, Color(0.86, 0.94, 1.0), 0.5 * (1 - 2 * (k % 2)), 0.22, k % 2 == 0, 0.7)
+			Leon.arco(e, q.global_position + Vector3.UP * 0.9 * crece(q), h, 0.9, 1.9, 2.6, 0.30, Color(0.86, 0.94, 1.0), 0.5 * (1 - 2 * (k % 2)), 0.22, k % 2 == 0, 0.7)
 			polvo_nieve(e, q.global_position, 0.7, 5, 0.3, 0.45))
 
 
@@ -978,9 +983,9 @@ func pacto_sombra(ctx: Dictionary) -> void:
 		cab.rotation.x = -0.30 * smoothstep(0.5, 0.9, t) * (1.0 - smoothstep(1.3, 1.6, t))
 		cab.scale = Vector3.ONE * 2.1 * k * (0.4 + 0.6 * smoothstep(0.0, 0.35, t))
 		m.set_shader_parameter("abre", smoothstep(0.72, 1.0, f))
-	var h := Luz.soltar(q, q.global_position + Vector3.UP * 0.9, {"tex": "humo", "tapa": 0.95, "n": 22, "vida": 0.9, "dura": dur, "color": SOMBRA, "tam": [0.35, 0.8], "curva": "crece", "forma": "anillo", "r": 0.42, "dir": Vector3.UP, "abre": 20.0, "vel": [0.5, 1.2]})
+	var h := Luz.soltar(q, q.global_position + Vector3.UP * 0.9 * crece(q), {"tex": "humo", "tapa": 0.95, "n": 22, "vida": 0.9, "dura": dur, "color": SOMBRA, "tam": [0.35, 0.8], "curva": "crece", "forma": "anillo", "r": 0.42 * crece(q), "dir": Vector3.UP, "abre": 20.0, "vel": [0.5, 1.2]})
 	h.local_coords = false
-	Luz.soltar(q, q.global_position + Vector3.UP * 0.2, {"tex": "destello", "tapa": 0.3, "n": 12, "vida": 1.0, "dura": dur, "color": [[0.0, Color(1.0, 0.35, 0.30, 0.0)], [0.2, Color(1.0, 0.35, 0.30, 0.95)], [1.0, Color(0.55, 0.30, 1.0, 0.0)]], "tam": [0.06, 0.14], "forma": "anillo", "r": 0.6, "dir": Vector3.UP, "abre": 6.0, "vel": [0.8, 1.6]})
+	Luz.soltar(q, q.global_position + Vector3.UP * 0.2, {"tex": "destello", "tapa": 0.3, "n": 12, "vida": 1.0, "dura": dur, "color": [[0.0, Color(1.0, 0.35, 0.30, 0.0)], [0.2, Color(1.0, 0.35, 0.30, 0.95)], [1.0, Color(0.55, 0.30, 1.0, 0.0)]], "tam": [0.06, 0.14], "forma": "anillo", "r": 0.6 * crece(q), "dir": Vector3.UP, "abre": 6.0, "vel": [0.8, 1.6]})
 
 
 # ================================================================== EL GOLPE DE SIEMPRE

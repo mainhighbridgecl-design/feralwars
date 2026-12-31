@@ -825,8 +825,8 @@ func espiritu_guardian(ctx: Dictionary) -> void:
 			cola[i].rotation.y = -u
 			cola[i].scale = Vector3(0.42, 0.36, 0.62) * (1.0 - 0.075 * i) * k * z
 	Luz.onda(e, q.global_position + Vector3.UP * 0.07, 0.4, 2.2, 0.55, AURORA[0])
-	_luces(e, q.global_position + Vector3.UP, 20, 1.2, 2.6)
-	Luz.soltar(q, q.global_position + Vector3.UP * 0.1, {"tex": "destello", "tapa": 0.25, "n": 16, "vida": 1.1, "dura": dur, "color": LUCES, "tam": [0.07, 0.16], "forma": "anillo", "r": 1.0, "dir": Vector3.UP, "abre": 6.0, "vel": [0.8, 1.7]})
+	_luces(e, q.global_position + Vector3.UP * HU.crece(q), 20, 1.2, 2.6)
+	Luz.soltar(q, q.global_position + Vector3.UP * 0.1, {"tex": "destello", "tapa": 0.25, "n": 16, "vida": 1.1, "dura": dur, "color": LUCES, "tam": [0.07, 0.16], "forma": "anillo", "r": 1.0 * HU.crece(q), "dir": Vector3.UP, "abre": 6.0, "vel": [0.8, 1.7]})
 
 
 ## Aúlla, y le contestan. Las cabezas de la manada salen corriendo en todas direcciones con la onda.
@@ -954,7 +954,7 @@ func doble_hachazo(ctx: Dictionary) -> void:
 	for k in 2:
 		_tras(ctx, k * cada, func() -> void:
 			var d := Leon._frente(q)
-			Leon.arco(e, q.global_position + Vector3.UP * 1.0, d, 0.9, 1.95, 2.0, 0.28, HIELO, 0.95 if k == 0 else -0.95, 0.42, k == 1)
+			Leon.arco(e, q.global_position + Vector3.UP * 1.0 * HU.crece(q), d, 0.9, 1.95, 2.0, 0.28, HIELO, 0.95 if k == 0 else -0.95, 0.42, k == 1)
 			_filo_h(e, _pecho(ctx, 1.5), d, 0.85 if k == 0 else -0.85, 1.0 + 0.15 * k)
 			HU.polvo_nieve(e, q.global_position + d * 0.7, 0.7, 7, 0.4, 0.5, d))
 
@@ -1103,8 +1103,8 @@ func ejecutar(ctx: Dictionary) -> void:
 
 ## Lo que lleva encima mientras le dura: vapor que le sale del lomo, nieve que se derrite antes de tocarlo.
 static func _encendido(q: Node3D, dur: float, rampa: Array, n := 20) -> void:
-	Luz.soltar(q, q.global_position + Vector3.UP * 1.1, {"tex": "humo", "tapa": 0.85, "n": n, "vida": 0.8, "dura": dur, "color": HU.NIEVE, "tam": [0.25, 0.6], "curva": "crece", "forma": "anillo", "r": 0.40, "dir": Vector3.UP, "abre": 24.0, "vel": [0.8, 1.8]})
-	Luz.soltar(q, q.global_position + Vector3.UP * 0.2, {"tex": "destello", "tapa": 0.35, "n": n, "vida": 0.9, "dura": dur, "color": rampa, "tam": [0.08, 0.18], "forma": "anillo", "r": 0.65, "dir": Vector3.UP, "abre": 6.0, "vel": [1.2, 2.6]})
+	Luz.soltar(q, q.global_position + Vector3.UP * 1.1 * HU.crece(q), {"tex": "humo", "tapa": 0.85, "n": n, "vida": 0.8, "dura": dur, "color": HU.NIEVE, "tam": [0.25, 0.6], "curva": "crece", "forma": "anillo", "r": 0.40 * HU.crece(q), "dir": Vector3.UP, "abre": 24.0, "vel": [0.8, 1.8]})
+	Luz.soltar(q, q.global_position + Vector3.UP * 0.2, {"tex": "destello", "tapa": 0.35, "n": n, "vida": 0.9, "dura": dur, "color": rampa, "tam": [0.08, 0.18], "forma": "anillo", "r": 0.65 * HU.crece(q), "dir": Vector3.UP, "abre": 6.0, "vel": [1.2, 2.6]})
 
 
 ## Se le calienta la sangre: el hielo del suelo se parte, sube vapor, y por un rato pega sin mirar.
@@ -1268,7 +1268,7 @@ func segundo_aire(ctx: Dictionary) -> void:
 			var s := t - 0.07 * i
 			return Transform3D(Basis(Vector3.UP, PI * 0.5 - g) * Basis(Vector3.BACK, 0.15 * sin(t * 6.0 + i)) * HU._esc(0.42 * RG._brota(s, 1.5 - 0.07 * i, 0.22, 0.4)), Vector3(cos(g), 0, sin(g)) * 0.85 + Vector3.UP * (0.5 + 1.25 * maxf(0.0, s))))
 		a.position = Vector3.ZERO
-		Luz.soltar(q, q.global_position + Vector3.UP * 0.2, {"tex": "destello", "tapa": 0.3, "n": 20, "vida": 1.0, "dura": 0.6, "color": [[0.0, Color(1.0, 0.75, 0.82, 0.0)], [0.2, Color(1.0, 0.70, 0.80, 0.95)], [1.0, Color(0.70, 0.90, 1.0, 0.0)]], "tam": [0.08, 0.18], "forma": "anillo", "r": 0.6, "dir": Vector3.UP, "abre": 6.0, "vel": [1.0, 2.2]}))
+		Luz.soltar(q, q.global_position + Vector3.UP * 0.2, {"tex": "destello", "tapa": 0.3, "n": 20, "vida": 1.0, "dura": 0.6, "color": [[0.0, Color(1.0, 0.75, 0.82, 0.0)], [0.2, Color(1.0, 0.70, 0.80, 0.95)], [1.0, Color(0.70, 0.90, 1.0, 0.0)]], "tam": [0.08, 0.18], "forma": "anillo", "r": 0.6 * HU.crece(q), "dir": Vector3.UP, "abre": 6.0, "vel": [1.0, 2.2]}))
 
 
 ## Choca las dos hachas y los llama a todos: «¡acá!». Un lobo de hielo enorme aúlla con él.

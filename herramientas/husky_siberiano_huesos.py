@@ -99,7 +99,7 @@ def extras(R):
         # ---- las armas: la de la derecha, la de la izquierda, el copo, la vaina y Don Tronco
         MI, MD = e.ma['I'], e.ma['D']; a0 = MI['a']; Rm, rm = (I3, np.zeros(3)) if v('mundo') > .5 else (R0, r0)
         GR = eje_giro(MI['n'], math.radians(v('arma'))); a2 = MD['s']
-        def toma(l, ej, cu=.085, menos=math.radians(41)):
+        def toma(l, ej, cu=.112, menos=math.radians(43)):
             """Cómo la lleva en el puño. Si el arma apunta en la línea del antebrazo, el cabo se le metería por la muñeca: la toma un poco más atrás. Si la hoja se le viene encima del
             brazo, como al echársela al hombro, la abre lo justo para que pase por al lado."""
             fa = W['Mano' + l].T @ uni(pos['Mano' + l] - pos['Antebrazo' + l]); c = float(np.clip(np.dot(ej, fa), -1, 1)); k = menos - math.acos(-c); n = cruz(-fa, ej); d = .5*(k + math.sqrt(k*k + .012)); return (eje_giro(n/np.linalg.norm(n), d) if np.linalg.norm(n) > 1e-4 and d > .004 else I3), cu*suave((c - .45)/.40)

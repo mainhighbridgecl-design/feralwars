@@ -312,6 +312,12 @@ def pelaje_brazo(m, sg, desde=0.0, codo=True, ante=1.0, corto=False):
         if desde <= t: G.vuelta(m, fb, d, t, n, L, .062, COSTADO, az, corre=.5*(j % 2), fase=j*1.6, tinte=cu(0), riz=.02, g=.024, abre=.50, cae=.13)
     if codo:
         for k, (g, t, L) in enumerate(((76, .84, .190), (100, .90, .215), (124, .84, .190), (92, 1.0, .215), (112, 1.0, .215))): o, n = fb(-g*sg if False else (g if sg > 0 else -g), t); onda(m, o - n*.014, uni(n*.75 + d*.5), uni(n*.30 - Y*.80 + d*.25), n, L*az.uniform(.94, 1.06), .044, .022, N4 if k % 2 else B3, N1 if k % 2 else B0, riz=.03, fase=k*1.3, perfil=PUA)
+    S, N = marco(d, at)                                                                                                 # la punta del codo, para cuando lo dobla: una tapa de mechones que de brazo estirado queda escondida
+    for j, (te, n, L, r) in enumerate(((82, 10, .165, .104), (56, 9, .150, .110), (30, 6, .130, .114), (4, 2, .100, .116))):
+        for i in range(n):
+            a = 2*math.pi*(i + .5*(j % 2))/n + az.uniform(-.06, .06); s = S*math.cos(a) + N*math.sin(a); te_ = math.radians(te); no = d*math.cos(te_) + s*math.sin(te_); tg = d*math.sin(te_) - s*math.cos(te_)
+            if no[2] > .62: continue
+            c_a, c_b = (LOMO if no @ V(sg, 0, 0) > .35 else COSTADO if no @ V(sg, 0, 0) > -.15 else PASO)[(i*2 + j) % 3]; onda(m, C + no*r - tg*L*.35, uni(tg + no*.22), uni(tg - no*.25), no, L*az.uniform(.94, 1.06), .060, .024, c_a, c_b, riz=.02, fase=i*.7 + j, perfil=PUA)
     m.en('Antebrazo' + l)
     for j, (t, n, L) in enumerate(((-.06, 10, .162), (.12, 10, .160), (.30, 10, .152), (.48, 9, .142), (.66, 9, .132), (.82, 9, .118))):
         if t > ante: continue

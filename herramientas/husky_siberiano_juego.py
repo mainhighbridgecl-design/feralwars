@@ -30,7 +30,7 @@ CUENTA = {'ninja': {'armadura': (9400, 3800, 950), 'pantalones': (4300, 1650, 40
           'brujo': {'armadura_brujo': (6200, 2600, 760), 'pantalones_brujo': (4400, 1800, 480), 'zapatos_brujo': (1200, 460, 130), 'casco_brujo': (2500, 1000, 280), 'arma_brujo': (3000, 1150, 320), **adornos_de('brujo')},
           'berserker': {'armadura_berserker': (10400, 4200, 1050), 'pantalones_berserker': (3600, 1400, 380), 'zapatos_berserker': (3200, 1200, 260), 'casco_berserker': (3300, 1300, 330), 'arma_berserker': (3200, 1250, 340), **adornos_de('berserker')}}
 QUEDAN = ('Cadera', 'Torso', 'Cuello', 'Cabeza', 'Mandoble', 'Hacha2', 'Shuriken', 'ManoD', 'ManoI', 'DedosD', 'DedosI', 'Tronco', 'Vaina', 'BufT', 'MusloD', 'MusloI', 'PieD', 'PieI', 'Frasco', 'Pecho', 'Lengua2', 'Casco')      # huesos que el juego busca por su nombre
-SUELTO = ('Cola', 'Gola', 'Gorja', 'Falda', 'Faldon', 'Manta', 'Manto', 'Tira', 'Copete', 'NucaP', 'Buf', 'Punta0', 'Punta1', 'Punta2', 'AstroC', 'Nudo', 'Obi', 'Frasco', 'Cascabel', 'CoposC', 'KunaiC', 'Cuaderno', 'HuesoC', 'CuerdaC', 'Dije', 'Borla', 'MangaP', 'OrejaP', 'OrejaM', 'Patilla', 'Lengua2', 'Correa', 'CintaAurora')
+SUELTO = ('Cola', 'Gola', 'Gorja', 'Falda', 'Faldon', 'Manta', 'Manto', 'Tira', 'Copete', 'NucaP', 'Buf', 'Punta0', 'Punta1', 'Punta2', 'AstroC', 'Nudo', 'Obi', 'Frasco', 'Cascabel', 'CoposC', 'KunaiC', 'Cuaderno', 'HuesoC', 'CuerdaC', 'Dije', 'Borla', 'CuerdaT', 'CinA', 'CinB', 'OrejaP', 'OrejaM', 'Patilla', 'Lengua2', 'Correa', 'CintaAurora')
 
 def color_final(m, c, mt): return EL.color_final(m, c, mt)
 
@@ -61,7 +61,7 @@ J.marcas = marcas
 def roles(m):
     """{cara: (familia, tono)} como en el del Golden, con dos cuidados: el pelo blanco y las bandas de aurora se parecen por casualidad a una marca (si armado con marcas sale del mismo
     color, no cambia con la rareza), y la bufanda, que trae además su copia legendaria. Aparte, la gema del broche del Brujo, que es de aurora como otras cosas que no cambian."""
-    q = marcas(); R = {}; mal = []; tot = {}; c0 = np.array([0, 1.345])*m.escala; k_ = 0; uno = lambda v: v/max(1e-6, float(np.linalg.norm(v))); de_mas = lambda f: G.ranura_de(f[3]).endswith(('_epico', '_legendario'))
+    q = marcas(); R = {}; mal = []; tot = {}; c0 = np.array([0, 1.710])*m.escala; k_ = 0; uno = lambda v: v/max(1e-6, float(np.linalg.norm(v))); de_mas = lambda f: G.ranura_de(f[3]).endswith(('_epico', '_legendario'))
     for n in m.orden:
         a, b = ([f for f in x.piezas[n]['caras'] if not de_mas(f)] for x in (m, q))
         if len(a) != len(b): mal.append(n); continue
@@ -69,7 +69,7 @@ def roles(m):
             r = G.ranura_de(f[3]); c, o = np.asarray(g[2], float), np.asarray(f[2], float)
             if not r or r.startswith(('sin_', 'var_')): continue
             if f[3].startswith('Gema|'): R[id(f)] = (8, 0.0); continue
-            if f[3] == RO.GEMA + '|armadura_brujo' and np.linalg.norm(np.asarray(f[0], float).mean(0)[:2] - c0) < .06: R[id(f)] = (8, 0.0); k_ += 1; continue
+            if f[3] == RO.GEMA + '|armadura_brujo' and np.linalg.norm(np.asarray(f[0], float).mean(0)[:2] - c0) < .070*m.escala: R[id(f)] = (8, 0.0); k_ += 1; continue
             if c[2] < .04 or np.linalg.norm(uno(c) - uno(o)) < .030: tot['fijo'] = tot.get('fijo', 0) + 1; continue
             t, k = c[0]/c[2], c[1]/c[2]*8; ro = int(round(k))
             if abs(k - ro) > .12 or not 1 <= ro <= 7 or not -.03 <= t <= 1.03 or c[2] > .90: tot[('mezcla', n)] = tot.get(('mezcla', n), 0) + 1; continue
@@ -81,16 +81,16 @@ la = lambda w, *n: {q + l: w for q in n for l in 'DI'}
 def pesos():
     """La cara y lo que hace su silueta (orejas, gorguera, la cola en hoz), y lo que se reconoce de cada clase: la bufanda, Don Tronco, la aurora, los hierros."""
     P = {k: v for k, v in EL.pesos_cara().items() if not k.startswith(('Trenza', 'Rubor', 'Mejilla'))}; cola = lambda w: {f'Cola{i}': w for i in range(9)}; aro = lambda w: {f'{n}{i}': w for n in ('Gola', 'Gorja') for i in range(8)}
-    P.update({**la(1.5, 'OrejaM'), **la(1.8, 'Sueno'), **la(1.25, 'Hombrera', 'Manga', 'Bota'), **la(1.0, 'Patilla', 'Rubor'), **la(1.4, 'Pie')}, Afuera=1.6, Lengua2=1.2, Casco=1.4, Mascara=1.5, MascaraB=1.1, Bufanda=1.5, BufAM=1.4, BufBM=1.4, Tronco=2.0, Solapas=.70, CuerdaPecho=.75, Jaqueta=1.4, Vaina=1.4, Shuriken=1.5, FrascoS=1.6, KunaiC=1.0, CoposC=.9, Cascabel=.9,
+    P.update({**la(1.5, 'OrejaM'), **la(1.8, 'Sueno'), **la(1.25, 'Hombrera', 'Bota'), **la(1.0, 'Patilla', 'Rubor'), **la(1.4, 'Pie')}, Afuera=1.6, Lengua2=1.2, Casco=1.4, Mascara=1.5, Bufanda=1.5, Pechera=1.3, Emblema=1.4, CuerdaT=.8, CinAM=1.2, CinBM=1.2, CintaNudo=1.1, AbrigoCanto=1.4, BufAM=1.4, BufBM=1.4, Tronco=2.0, Solapas=.70, CuerdaPecho=.75, Jaqueta=1.4, Vaina=1.4, Shuriken=1.5, FrascoS=1.6, KunaiC=1.0, CoposC=.9, Cascabel=.9,
              Mandoble=1.4, Hacha2=1.4, Frasco=1.6, Abrigo=1.6, AbrigoFalda=1.6, RuedoLuz=1.4, Capa=1.7, Astros=1.6, CuelloPiel=1.3, PuntaM=1.6, AstroC=1.4, Cuaderno=1.5, HuesoC=1.3, FrascoA=1.2, FrascoB=1.2, FrascoC=1.2, MantoM=1.15, Arnes=.95, Cinto=1.0, **{f'Tira{i}': 1.3 for i in range(10)}, **{f'Faldon{i}': 1.3 for i in range(4)}, CintaAurora=1.0)
     M = {**P, 'Arrugas': .8, **la(1.9, 'OrejaM'), **cola(1.35), 'Tronco': 1.7}
-    L = {**P, 'Dientes': 0, 'DientesB': 0, 'Arrugas': 0, 'Afuera': 0, 'Lengua1': .8, 'Lengua2': .9, 'BigotesD': 0, 'BigotesI': 0, 'Cascabel': .5, 'CoposC': .5, 'KunaiC': .5, 'CuerdaPecho': .5, 'FrascoS': .9, **la(1.9, 'OrejaM'), **la(0, 'Dije', 'Rubor'), 'Borla': .5, 'Cabeza': 1.7, 'Copete': 1.4, 'Nariz': 2.2, 'HocicoD': 1.8, 'HocicoI': 1.8, 'Tronco': 1.6, 'Capa': 1.5, 'Casco': 1.6, 'MantoM': 1.3,
+    L = {**P, 'Dientes': 0, 'DientesB': 0, 'Arrugas': 0, 'Afuera': 0, 'Lengua1': .8, 'Lengua2': .9, 'BigotesD': 0, 'BigotesI': 0, 'Cascabel': .5, 'CoposC': .5, 'KunaiC': .5, 'CuerdaPecho': .5, 'CuerdaT': .5, 'FrascoS': .9, **la(1.9, 'OrejaM'), **la(0, 'Dije', 'Rubor'), 'Borla': .5, 'Cabeza': 1.7, 'Copete': 1.4, 'Nariz': 2.2, 'HocicoD': 1.8, 'HocicoI': 1.8, 'Tronco': 1.6, 'Capa': 1.5, 'Casco': 1.6, 'MantoM': 1.3,
          **cola(1.4), **aro(1.2), **la(.9, 'Garra'), **la(0, 'Dedos', 'Puntas', 'Pulgar', 'Comisura', 'Colmillo', 'Feliz', 'Sueno', 'Ojo', 'Pupila', 'PupilaG', 'Parpado', 'ParpadoB')}
     return [P, M, L]
 def pelo_grueso():
     """Las piezas que de lejos se pueden juntar en masas grandes."""
     q = lambda *n: tuple(x + l for x in n for l in 'DI'); aro = tuple(f'{n}{i}' for n in ('Gola', 'Gorja') for i in range(8)) + ('Copete', 'NucaP') + q('Patilla'); pi = ('Cadera',) + q('Muslo', 'Canilla')
-    return {'': aro + tuple(f'Cola{i}' for i in range(9)) + q('Pie', 'OrejaM'), 'sin_armadura': aro + ('Pecho', 'Torso') + q('Hombrera'), 'sin_pantalones': pi, 'sin_zapatos': q('Pie', 'Canilla', 'Garra'), 'sin_casco': aro, 'armadura': ('Solapas', 'CuerdaPecho'), 'pantalones': pi + ('Cinto', 'CoposC', 'Cascabel', 'KunaiC'), 'casco': ('Casco',),
+    return {'': aro + tuple(f'Cola{i}' for i in range(9)) + q('Pie', 'OrejaM'), 'sin_armadura': aro + ('Pecho', 'Torso') + q('Hombrera'), 'sin_pantalones': pi, 'sin_zapatos': q('Pie', 'Canilla', 'Garra'), 'sin_casco': aro, 'armadura': ('Solapas', 'CuerdaPecho', 'Pechera', 'HombreraI'), 'pantalones': pi + ('Cinto', 'CoposC', 'Cascabel', 'KunaiC'), 'casco': ('Casco',),
             'armadura_brujo': aro, 'pantalones_brujo': pi, 'casco_brujo': ('Casco',), 'armadura_berserker': aro + ('MantoM', 'Pecho', 'Torso', 'Arnes') + q('Hombrera'), 'pantalones_berserker': pi + ('Cinto',), 'zapatos_berserker': q('Pie', 'Canilla', 'Garra'), 'casco_berserker': aro + ('Casco',)}
 
 def ojos_lejos(m, ix, EJES):
@@ -198,7 +198,7 @@ def main():
         n, T, p, f = q; g = (lambda t: p(t/2)) if f == 60 else p; h = (lambda t: {k: v for k, v in g(t).items() if k in con}) if con else (lambda t: {k: v for k, v in g(t).items() if k not in sin}) if sin else g; return (n + '_x2', T*2, h, 30) if f == 60 else (n, T, h, f)
     de = lambda n: next((c for c in ('brujo', 'berserker') if n in GR_[c] or n in GR_[c + '_arma']), 'ninja'); por = {c: [ajusta(q, set(invis.get(c, ())), ARMAS_[c] if c != 'ninja' and q[0] in GR_[c + '_arma'] else None) for q in m.clips if de(q[0]) == c] for c in G.CLASES}
     a_ = G._ejes_arma(); a2 = G._ejes_otra(); vec = lambda v: [round(float(x), 5) for x in v]; esc = m.escala; hoja = lambda desde, punta, a=a_: dict(eje=vec(a[1]), filo=vec(a[2]), desde=desde*esc, punta=punta*esc)
-    D_ = dict(escala=esc, hoja=hoja(.20, .97), hojas=dict(brujo=hoja(.55, 1.10), berserker=hoja(.40, .78)), hacha2=hoja(.40, .78, a2), ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()},
+    D_ = dict(escala=esc, hoja=hoja(.254, 1.235), hojas=dict(brujo=hoja(.715, 1.43), berserker=hoja(.508, .99)), hacha2=hoja(.508, .99, a2), ojos={l: dict(n=vec(q[1]), lado=vec(q[2]), arriba=vec(q[3])) for l, q in e['ojos'].items()}, comisura={l: vec(v) for l, v in G.EJE_COM.items()}, palma={l: vec(v*esc) for l, v in e['palma'].items()},
               rampas=rampas(), plantado=plantados(L_), solo_arma={c: sorted(q.replace('_loop', '')[:-2] for q in GR_[c + '_arma']) for c in ('brujo', 'berserker')}, clips={q[0].replace('_loop', '').replace('_x2', ''): dict(t=round(q[1]/(2 if q[0].endswith('_x2') else 1), 4), x2=q[0].endswith('_x2'), bucle='_loop' in q[0]) for c in por for q in por[c]})
     D_['clavado'] = D_['plantado']['ninja'] + [x if x in s_ else x + ap for c, s_, ap in (('brujo', B_, '_b'), ('berserker', K_, '_k')) for x in D_['plantado'][c]]; os.makedirs(CARPETA, exist_ok=True); json.dump(D_, open(os.path.join(CARPETA, 'datos.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     for c in G.CLASES: m.clips = por[c]; r = m.escribir_juego(os.path.join(CARPETA, ARCHIVO[c] + '.glb'), fuera=fuera, fps=None, bajo=0, sueltas=fx, mallas=MA[c], ralear=A.fino(m, fxs, SUELTO)); print(c, r['huesos'], 'huesos', r['clips'], 'animaciones', r['kb'], 'KB', '%.0f s' % (time.time() - t0), flush=True)
