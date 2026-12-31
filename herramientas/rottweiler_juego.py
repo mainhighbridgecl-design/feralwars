@@ -123,7 +123,7 @@ def cuernos_lejos(m, TO):
     cl = [(i/6, q) for i, q in enumerate(RO.CUERNO)]; T = []
     for sg in (1, -1):
         ce = lambda u: H.h_(*(curva(cl, u)*V(sg, 1, 1)))*m.escala; S = []; N = V(0, 0, 1)
-        for u, r in ((.04, .074), (.30, .062), (.56, .054), (.74, .040), (.90, .024)) if sg > 0 else ((.04, .074), (.30, .062), (.56, .054), (.66, .048)):
+        for u, r in ((.04, .070), (.30, .060), (.56, .050), (.78, .034), (1.0, .010)) if sg > 0 else ((.04, .070), (.30, .060), (.56, .050), (.66, .046)):
             d = uni(ce(min(1, u + .03)) - ce(max(0, u - .03))); a = uni(np.cross(d, N)); b = np.cross(d, a); S.append([ce(u) + (a*math.cos(g) + b*math.sin(g))*r*m.escala for g in (.785, 2.356, 3.927, 5.498)])
         for i in range(len(S) - 1):
             for k in range(4):
@@ -131,7 +131,7 @@ def cuernos_lejos(m, TO):
                 for t in ((S[i][k], S[i][j], S[i + 1][j]), (S[i][k], S[i + 1][j], S[i + 1][k])):
                     x = np.array(t); no = np.cross(x[1] - x[0], x[2] - x[0]); no = no/np.linalg.norm(no)
                     if no @ (x.mean(0) - ce_) < 0: x, no = x[::-1], -no
-                    T.append((x, no, .42 - .22*no[1]))
+                    T.append((x, no, .66 - .24*no[1] if not (sg > 0 and i == 3) else -1.))                 # la punta, al rojo
     return T
 def es_cuerno(P):
     """Qué puntos (sin agrandar) son de los cuernos, y no de la copa."""
@@ -265,7 +265,8 @@ def main():
                     if b_: hechos += [(x, no, c, ix[n]) for x, no, c in b_]; I = I[~k]
             if nivel == 2 and s == 'casco':                                                                            # los cuernos, aparte
                 k = es_cuerno(P[I].mean(1)/m.escala); I = I[~k]; fi = np.where(R[I0[:, 0]] == ROL['A'])[0]; tn = TO[I0[fi, 0]]; cf = c8[I0[fi, 0]]
-                for x, no, t in cuernos_lejos(m, TO): hechos.append((x, no, tuple(int(q) for q in cf[np.abs(tn - t).argmin()]), ix['Cabeza']))
+                ff = np.where(R[I0[:, 0]] == FUEGO)[0]; rojo = c8[I0[ff, 0]][np.argsort(TO[I0[ff, 0]])[len(ff)*2//5]]
+                for x, no, t in cuernos_lejos(m, TO): hechos.append((x, no, tuple(int(q) for q in (cf[np.abs(tn - t).argmin()] if t >= 0 else rojo)), ix['Cabeza']))
             if cuenta[nivel] < len(I): p, nr, co, jo, ind = m._aligerar(P, N, c8, J, I, cuenta[nivel], pe, (40, 46, 60)[nivel], nivel > 0, {ix[n] for n in GR.get(s, ()) if n in ix} if nivel == 2 else ())
             else: p, nr, co, jo, ind = P, N, c8, J, I
             if hechos: b_ = len(p); p, nr, co, jo = np.concatenate([p, np.array([h[0] for h in hechos], np.float32).reshape(-1, 3)]), np.concatenate([nr, np.repeat(np.array([h[1] for h in hechos], np.float32), 3, 0)]), np.concatenate([co, np.repeat(np.array([h[2] for h in hechos], np.uint8), 3, 0)]), np.concatenate([jo, np.repeat([h[3] for h in hechos], 3)]); ind = np.concatenate([ind, b_ + np.arange(3*len(hechos), dtype=np.uint32).reshape(-1, 3)]).astype(np.uint32)

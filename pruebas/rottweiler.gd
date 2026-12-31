@@ -13,7 +13,7 @@ func _init() -> void:
 	se_llama = "Rottweiler"
 	clase_ = ""
 	modo_ = ""
-	marco_ = [Vector2i(1272, 1532), 2.62, Vector3(0.0, 1.10, 0.0), -0.10]
+	marco_ = [Vector2i(1272, 1532), 2.80, Vector3(0.10, 0.98, 0.0), -0.92]          # casi de frente, con las dos hachas a la vista
 	habs = ["doble_hachazo", "torbellino_de_hachas", "hachazo_de_lado", "hacha_voladora", "ejecutar", "rabia", "salto_furioso", "cabezazo", "pisoton_furioso", "frenesi",
 		"grunido", "segundo_aire", "rugido_de_reto", "aguante_de_hierro", "imparable"]
 	emociones = ["Saludo", "Risa", "Orgullo", "Victoria", "Baile", "Carino", "Tristeza", "Enojo", "Afila", "Secreto", "Sorpresa", "Se_estira"]

@@ -181,8 +181,18 @@ SEIS = ('clasico', 'grande', 'sol', 'ovalado', 'chiquito'); ESTILO = 'clasico'
 O.OJOS['clasico'].update(az=25.5, el=8.5, R=.106, sale=.034, ceja=29.0); O.OJOS['grande'].update(az=26.0, el=9.0, R=.120, sale=.036, ceja=31.5); O.OJOS['sol'].update(az=26.0, el=9.0, R=.112, sale=.036, ceja=30.0); O.OJOS['ovalado'].update(az=25.0, el=9.0, R=.108, sale=.036, ceja=30.5); O.OJOS['chiquito'].update(az=27.0, el=8.0, R=.086, sale=.030, ceja=28.5)
 O.D2, O.D3, O.C1 = N4, F3, F3                                                                                         # el párpado, negro; el borde y la bolsita de abajo, de fuego: si no, el ojo se pierde en la cara
 FONDO = ((.30, .050, .006), (.95, .28, .035))                                                                       # el reflejo de abajo: la boca del horno
+def ensancha(P, c, n, sg, linea=None):
+    """La funda del párpado, más ancha hacia la oreja: a media asta dejaba el brillo afuera. Negra sobre negro, abierta no se nota. linea: [(x, y)] del borde de abajo, que no se toca."""
+    la = uni(X*sg - n*np.dot(X*sg, n)); ar = np.cross(n, la)*sg; o = []
+    for v in np.asarray(P, float) - c:
+        r = max(1e-9, np.linalg.norm(v)); x, y = math.degrees(math.atan2(v @ la, v @ n)), math.degrees(math.asin(max(-1, min(1, (v @ ar)/r)))); y0 = float(np.interp(x, *zip(*linea))) if linea else 22*math.sqrt(max(0, 1 - min(1, abs(x)/38)**2)); a = math.radians(x + 11*suave((y - y0 - 4)/9)*suave((x - 2)/14)*(abs(x) < 80)); e = math.radians(y); o.append(c + (n*math.cos(a)*math.cos(e) + la*math.sin(a)*math.cos(e) + ar*math.sin(e))*r)
+    return np.array(o)
 def ojo(m, sg, nombre):
     q = O.OJOS[nombre]; antes = q['fondo']; q['fondo'] = FONDO if not GESTO.get('furia') else ((.75, .10, .010), (1.6, .62, .10)); m.mats.pop('IrisMedio', None); m.mats.pop('IrisLuz', None); O.ojo(m, sg, nombre); q['fondo'] = antes
+    F = m.piezas['Pupila' + ('D' if sg > 0 else 'I')]; c = np.asarray(F['pivote'], float)                                           # los brillos, más pegados al globo: con el párpado a media asta asomaban por encima, y en una cara negra se ve
+    for x in F['caras']:
+        if x[3] == 'Brillo': x[0] = c + (x[0] - c)*(1 - .0045/(q['R'] + .0225))
+    for x in m.piezas['Parpado' + ('D' if sg > 0 else 'I')]['caras']: x[0] = ensancha(x[0], c, en_cara(m, sg*q['az'], q['el'], ('Cabeza',))[1], sg)
 def ceja(m, sg, el):
     """Las dos manchas de fuego sobre los ojos. En él son las cejas, y con ellas lo dice todo."""
     l = 'D' if sg > 0 else 'I'; p, nn = en_cara(m, sg*22.5, el, ('Cabeza', 'Parpado' + l)); p = p + nn*.006; m.pieza('Ceja' + l, p - nn*.15, 'Cabeza'); a = uni(X*sg - nn*np.dot(X*sg, nn)); b = np.cross(nn, a)*sg; b = b if b[1] > 0 else -b; az = random.Random(15 + sg)
