@@ -10,6 +10,7 @@ orden: en qué se gastan los puntos de habilidad del personaje prestado, uno por
 Va resumido: [id, cuántas veces seguidas].
 """
 import json
+import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -86,5 +87,13 @@ D = {
     'clases': {c: {'nombre': Z[k]['clase'], 'casa': k, 'bando': Z[k]['bando'], 'arma': TEXTO[c][0], 'texto': TEXTO[c][1]} for c, k in CASA.items()},
     'prestado': {'reparto': REPARTO, 'orden': {c: orden(c, Z[k]) for c, k in CASA.items()}},
 }
-(RAIZ / 'juego/datos/clases.json').write_text(json.dumps(D, ensure_ascii=False, indent=1), 'utf8')
+destino = RAIZ / 'juego/datos/clases.json'
+if len(sys.argv) == 3 and sys.argv[1] == '--solo':
+    clase = sys.argv[2]
+    actual = json.loads(destino.read_text('utf8'))
+    actual['prestado']['orden'][clase] = D['prestado']['orden'][clase]
+    D = actual
+elif len(sys.argv) != 1:
+    raise SystemExit("Uso: clases_datos.py [--solo CLASE]")
+destino.write_text(json.dumps(D, ensure_ascii=False, indent=1), 'utf8')
 print(len(CASA), 'clases,', sum(len(v) for v in RAZAS.values()), 'combinaciones ->', 'juego/datos/clases.json')

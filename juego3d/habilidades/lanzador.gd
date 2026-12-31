@@ -1463,7 +1463,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("luz_que_pega") and quien == jugador:
 				jugador.curar(int(d * _pv("luz_que_pega") / 100.0))
 				_brilla("luz_que_pega")
-			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("icono", "")) == "fuego":
+			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) == "fuego":
 				var eb := Estados.de(o)
 				if eb:
 					eb.aplicar("quemado", 3.0, _pv("brasas") / 100.0 * _poder())
@@ -1482,7 +1482,12 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 		var est: Dictionary = mec.get("estado", {})
 		if mec.has("estado_ultimo") and ultimo:
 			est = mec["estado_ultimo"]
-		if not est.is_empty() and (not est.has("prob") or randf() * 100.0 < float(est["prob"])):
+		var prob_estado := float(est.get("prob", 100.0))
+		if str(est.get("tipo", "")) == "congelado" and _pasiva("escarcha"):
+			prob_estado = minf(100.0, prob_estado + _pv("escarcha"))
+			if not solo:
+				_brilla("escarcha")
+		if not est.is_empty() and (not est.has("prob") or randf() * 100.0 < prob_estado):
 			var e := Estados.de(o)
 			if e:
 				var valor := float(est.get("valor", 0))
@@ -1532,9 +1537,13 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		var max_o = Ninja._vida_max(o)
 		if vida_o != null and max_o != null and float(max_o) > 0.0 and float(vida_o) / float(max_o) < float(mec["ejecuta"]) / 100.0:
 			d *= 2.0
-	if est and (est.tiene("frenado") or est.tiene("congelado")) and _pasiva("escarcha"):
-		d *= 1.0 + _pv("escarcha") / 100.0
-		_brilla("escarcha")
+	var elem_mago := str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) if progreso else ""
+	if elem_mago == "fuego" and _pasiva("llama_viva"):
+		d *= 1.0 + _pv("llama_viva") / 100.0
+		_brilla("llama_viva")
+	elif elem_mago == "electrico" and _pasiva("conductor"):
+		d *= 1.0 + _pv("conductor") / 100.0
+		_brilla("conductor")
 	if est and (est.tiene("aturdido") or est.tiene("derribado")) and _pasiva("sin_reglas"):
 		d *= 1.15
 		_brilla("sin_reglas")

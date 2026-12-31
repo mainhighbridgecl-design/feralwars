@@ -99,7 +99,7 @@ Katana: Filo afilado (+10 puntos crítico), Pétalos afilados, Maestría del fil
 | Electricidad | 4 | Tormenta encadenada | 200% por objetivo, hasta 5, 1,5 s/CD15. | 200% AP/objetivo |
 | Electricidad | 5 | Cólera de los cielos | 10×80% durante 5 s, posible ceguera, 3 s/CD40. | 80% AP/impacto |
 
-Fuego: Maestría ígnea +15%, Intensidad de llamas, Cataclismo. Hielo: Dominio glacial +10 puntos probabilidad congelar, Frío penetrante, Cristal eterno (revisar tras eliminar muro de hielo). Electricidad: Conducción elemental +15%, Potencia celestial, Sobrecarga. Bastón en las tres ramas.
+Fuego: Maestría ígnea (+15% daño de habilidades de fuego a rango 1), Cataclismo (quemadura extra de 30% AP en 3 s), Intensidad de llamas (-1 s CD del Muro por rango). Hielo: Dominio glacial (+10 puntos porcentuales al congelar con habilidades a rango 1), Frío penetrante (+10% de daño de Lanza por rango), Cristal eterno (-1 s CD de Prisión por rango). Electricidad: Conducción elemental (+15% daño de habilidades eléctricas a rango 1), Potencia celestial (+10% daño de Relámpago por rango), Sobrecarga (tras 5 hechizos, el siguiente gratis a rango 1). Las pasivas escalables usan la mejora por rango existente. Bastón en las tres ramas.
 
 ### Arquero — Mau egipcio (arquero)
 
@@ -261,4 +261,6 @@ Segunda migración: Llamarada reveladora sustituye Dardo de fuego (mismo ID), co
 
 Tercera migración: Torrente infernal reemplaza Columna de fuego, manteniendo ID y nivel original. Mantener el botón abre un canal; hasta 12 pulsos de 60% AP en cono de 5 bloques y 65°, coste de 2% del maná máximo por pulso (24% máximo), movimiento al 50%, quemadura y CD15 al terminar. El servidor comprueba cadencia, alcance, dirección y un golpe por objetivo por pulso; el maná sigue administrado por el cliente como las demás habilidades. Muro de llamas: barrera de 5 bloques durante 5 s, con prueba del segmento de movimiento y bloqueo del otro bando en servidor y cliente; los aliados la atraviesan. Los monstruos de movimiento local también respetan la barrera al caminar. Falta comprobar efectos, colisiones especiales de monstruos/bots y sincronización en partida real.
 
-Pendientes: nuevo orden, migración de progresos y pasivas; aplicación elemental autoritativa en PvP.
+Cuarta migración: orden definitivo de 15 activas en cinco filas por rama (una por fila). Los nueve talentos conservan sus identificadores internos; se actualizan sus nombres, efectos y posición. El árbol de la misión de prueba se regenera para que los 80 niveles tengan una asignación legal. Los personajes conservan los rangos que cumplen la nueva fila y requisitos; solo los incompatibles se devuelven como puntos libres, y se limpian exclusivamente sus slots afectados. No hay pérdida de puntos ni de nivel. El servidor y el cliente usan la misma migración selectiva, sin cambiar otras clases. Los valores de talentos no especificados en el diseño son una primera propuesta de balance.
+
+Pendientes: aplicación elemental autoritativa en PvP, verificación visual del árbol y habilidades dentro de una partida completa.
