@@ -1,3 +1,5 @@
+> **Este es el Tigre anterior y ya no está en el juego.** El de ahora sale de `herramientas/tigre.py` y `herramientas/muay_thai_juego.py`. No correr `ocho_juego.py`, `ocho_tecnicas.py` ni `ocho_sonido.py`: escriben encima del nuevo.
+
 # Ocho, el Tigre Muay Thai
 
 El código que arma su modelo, sus animaciones, su tabla de golpes y sus sonidos. No hace falta para jugar: el juego usa lo que esto escribe.

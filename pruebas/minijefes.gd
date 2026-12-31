@@ -1,7 +1,7 @@
 extends Node3D
-## Prueba de un minijefe de los que siguen siendo de cuadritos (la pantera de la selva) en un prado plano: camina con sus poses, ataca (pose de carga y
-## golpe) y hace su especial (el acecho). El lobo, el lince, el jabalí y el
-## armadillo ya son otros: pruebas/lobo_feroz.tscn, pruebas/tecnicas.tscn, pruebas/jabali_rockero.tscn y pruebas/armadillo_caballero.tscn.
+## Prueba de un minijefe de los que siguen siendo de cuadritos (el cangrejo ermitaño) en un prado plano: camina con sus poses, ataca (pose de carga y
+## golpe) y hace su especial (el caparazón, que hace en su lugar). El lobo, el lince, el jabalí, el
+## armadillo y la pantera ya son otros: pruebas/lobo_feroz.tscn, pruebas/tecnicas.tscn, pruebas/jabali_rockero.tscn, pruebas/armadillo_caballero.tscn y pruebas/ataques_a_la_vista.tscn.
 ## Con FOTOGRAMAS=<carpeta> guarda cuadros PNG para mirar la animación.
 ## xvfb-run godot --path . --fixed-fps 30 res://pruebas/minijefes.tscn
 const Actor := preload("res://juego3d/jugador/jugador3d.tscn")
@@ -56,7 +56,7 @@ func _ready() -> void:
 	var fichas := {}
 	for f in JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json")).monstruos:
 		fichas[f.id] = f
-	for id in ["pantera_selva"]:
+	for id in ["cangrejo_ermitano"]:
 		await _probar(fichas[id])
 	if fallos > 0:
 		print("FALLARON %d comprobaciones" % fallos)
@@ -149,7 +149,8 @@ func _probar(d: Dictionary) -> void:
 	m._especial._enfriamiento = 0.0
 	m._enfriamiento = 2.0
 	m.global_position = Vector3.ZERO
-	actor.colocar(Vector3(0, 0, 6.0))
+	var quieto: bool = d.especial == "caparazon"
+	actor.colocar(Vector3(0, 0, 3.0 if quieto else 6.0))
 	var inicio := m.global_position
 	var lejos := 0.0
 	var empezo := false
@@ -163,7 +164,7 @@ func _probar(d: Dictionary) -> void:
 	_ok(empezo, "no hizo su especial")
 	_ok(actor.vida < vida0, "el especial no hizo daño")
 	var tope := float(d.velocidad) * 1.8 + 0.45
-	_ok(lejos > 2.0 and lejos <= tope, "desplazamiento del especial fuera de rango: %.2f" % lejos)
+	_ok((quieto or lejos > 2.0) and lejos <= tope, "desplazamiento del especial fuera de rango: %.2f" % lejos)
 	print("%s: %s ok (se movió %.2f de %.2f permitidos)" % [d.id, d.especial, lejos, tope])
 	prado.queue_free()
 	await get_tree().process_frame

@@ -6,8 +6,8 @@ extends RefCounted
 ##   Los estados activos alteran temporalmente la afinidad (2x o 0,5x).
 ##   Sin elemento = físico (golpes normales y el resto de las habilidades): siempre neutro.
 ## La habilidad lo trae en "elemento" (juego/datos/habilidades.json). El monstruo lo traerá en "elemento" de
-## juego/datos/monstruos.json: por ahora ninguno lo tiene, así que todavía no cambia el daño (vendrán el pato de
-## fuego, el mono de hielo...). Solo contra monstruos y jefes: en PvP no cuenta.
+## juego/datos/monstruos.json: por ahora solo la Pantera (eléctrico) y el Tigre Muay Thai (fuego); vendrán el pato de
+## fuego, el mono de hielo... Solo contra monstruos y jefes: en PvP no cuenta.
 
 const EstadosH := preload("res://juego3d/habilidades/estados.gd")
 const Afinidad := preload("res://juego3d/combate/afinidad_estados.gd")

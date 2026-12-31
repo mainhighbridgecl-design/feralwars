@@ -224,7 +224,7 @@
        "icono": "garras",
        "mana": 10,
        "enfriamiento": 6,
-       "texto": "Gira con el mandoble y golpea a todos alrededor (140%).",
+       "texto": "Gira con el mandoble y golpea a todos alrededor (220% AD).",
        "fila": 0,
        "col": 1,
        "nivel": 1,
@@ -233,7 +233,7 @@
        "mecanica": {
         "forma": "circulo",
         "radio": 2.2,
-        "pct": 140
+        "pct": 220
        },
        "id": "maine_coon__tajo_giratorio"
       },
@@ -352,21 +352,27 @@
        "icono": "garras",
        "mana": 30,
        "enfriamiento": 25,
-       "texto": "Golpe gigante en cono hacia adelante (350%).",
+       "texto": "Dos ondas de fuego en X, perforantes, 250% AD por corte.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "maine_coon__golpe_partidor",
-       "efecto": "La espada brilla dorada, deja un abanico de luz gigante y una corona de cubitos dorados sobre la cabeza.",
+       "efecto": "Dos hojas de fuego diagonales viajan seis bloques y cruzan sus estelas.",
        "mecanica": {
-        "forma": "cono",
-        "alcance": 4,
-        "angulo": 100,
-        "pct": 350
+        "forma": "linea",
+        "alcance": 6,
+        "ancho": 2.2,
+        "pct": 250,
+        "golpes": 2,
+        "cada": 0.28,
+        "perfora": true,
+        "vel_onda": 12,
+        "escala_ad": 1.0
        },
-       "id": "maine_coon__corte_del_rey"
+       "id": "maine_coon__corte_del_rey",
+       "elemento": "fuego"
       }
      ]
     },
@@ -3484,7 +3490,7 @@
        "icono": "garras",
        "mana": 30,
        "enfriamiento": 30,
-       "texto": "3 s girando entre pétalos (8 × 50% alrededor) y, al envainar, un último corte de 150% a todos.",
+       "texto": "3 s girando entre pétalos (8 × 65% AD alrededor) y, al envainar, un último corte de 180% AD a todos.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
@@ -3495,11 +3501,11 @@
        "mecanica": {
         "forma": "circulo",
         "radio": 3,
-        "pct": 50,
+        "pct": 65,
         "golpes": 8,
         "cada": 0.375,
         "duracion": 3,
-        "final": 150
+        "final": 180
        },
        "id": "gato_rubio__tormenta_de_cerezos"
       }

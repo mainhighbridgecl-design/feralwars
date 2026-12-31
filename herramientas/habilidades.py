@@ -93,10 +93,10 @@ RAZAS = [
     ("gatos", "maine_coon", "Maine Coon", "Guerrero",
      P("Melena de león", "escudo", "+8% vida máxima."),
      [rama("Mandoble", "garras",
-           A("Tajo giratorio", "garras", 10, 6, "Gira con el mandoble y golpea a todos alrededor (140%)."),
+           A("Tajo giratorio", "garras", 10, 6, "Gira con el mandoble y golpea a todos alrededor (220% AD)."),
            A("Embestida", "viento", 12, 10, "Corre hasta 5 bloques y golpea al primero (120%); lo derriba 0,5 s."),
            P("Filo del león", "garras", "+12% daño crítico con el mandoble."),
-           A("Corte del rey", "garras", 30, 25, "Golpe gigante en cono hacia adelante (350%)."),
+           A("Corte del rey", "garras", 30, 25, "Dos ondas de fuego en X, perforantes, 250% AD por corte."),
            m1=M("Mandoble afilado", "garras", "Tajo giratorio hace +10% de daño por rango.",
                 {"habilidad": "Tajo giratorio", "danio": 10}, "Tajo giratorio"),
            n1=A("Estocada del león", "garras", 12, 8, "Estocada larga que atraviesa a todos en línea (170%)."),
@@ -223,8 +223,8 @@ RAZAS = [
            A("Corte en cruz", "garras", 12, 10, "Dos cortes en X (2 × 110%); el segundo le baja 20% la defensa 4 s "
              "(recibe +20% de daño)."),
            P("Filo afilado", "garras", "+10% de probabilidad de crítico con la katana."),
-           A("Tormenta de cerezos", "garras", 30, 30, "3 s girando entre pétalos (8 × 50% alrededor) y, al envainar, "
-             "un último corte de 150% a todos.")),
+           A("Tormenta de cerezos", "garras", 30, 30, "3 s girando entre pétalos (8 × 65% AD alrededor) y, al envainar, "
+             "un último corte de 180% AD a todos.")),
       rama("Guardia", "escudo",
            A("Guardia de acero", "escudo", 8, 10, "2 s en guardia: bloqueas entero el primer golpe (también flechas y "
              "hechizos) y el resto te llega a la mitad."),
@@ -463,7 +463,7 @@ EFECTOS = {
     # Maine Coon
     "Tajo giratorio": "Media luna plateada que da una vuelta completa alrededor del gato, con chispitas blancas.",
     "Embestida": "Estela de cubitos de polvo detrás y un destello dorado al chocar.",
-    "Corte del rey": "La espada brilla dorada, deja un abanico de luz gigante y una corona de cubitos dorados sobre la cabeza.",
+    "Corte del rey": "Dos hojas de fuego diagonales viajan seis bloques y cruzan sus estelas.",
     "Grito de guerra": "Onda roja que sale del pecho en anillo y un signo de exclamación rojo sobre cada enemigo.",
     "Muro de acero": "Escudo cuadrado de placas grises translúcidas frente al gato; chispas al recibir golpes.",
     "Fortaleza": "Cúpula de bloques de piedra transparentes y cubitos verdes que suben mientras cura.",
@@ -628,7 +628,7 @@ EFECTOS = {
 #   estados nuevos: debilitado (pega valor% menos), marcado (recibe valor% más daño)
 MECANICA = {
     # Maine Coon
-    "Tajo giratorio": {"forma": "circulo", "radio": 2.2, "pct": 140},
+    "Tajo giratorio": {"forma": "circulo", "radio": 2.2, "pct": 220},
     "Estocada del león": {"forma": "linea", "alcance": 4, "pct": 170, "perfora": True},
     "Golpe partidor": {"forma": "objetivo", "alcance": 2.5, "pct": 260, "estado": {"tipo": "derribado", "s": 1}},
     "Golpe de pomo": {"forma": "objetivo", "alcance": 2, "pct": 100, "estado": {"tipo": "derribado", "s": 1.2}},
@@ -636,7 +636,7 @@ MECANICA = {
     "Tajo doble": {"forma": "objetivo", "alcance": 2.5, "pct": 95, "golpes": 2, "cada": 0.2},
     "Torbellino de acero": {"forma": "circulo", "radio": 2.6, "pct": 50, "golpes": 5, "cada": 0.3},
     "Embestida": {"forma": "carga", "alcance": 5, "pct": 120, "estado": {"tipo": "derribado", "s": 0.5}},
-    "Corte del rey": {"forma": "cono", "alcance": 4, "angulo": 100, "pct": 350},
+    "Corte del rey": {"forma": "linea", "alcance": 6, "ancho": 2.2, "pct": 250, "golpes": 2, "cada": 0.28, "perfora": True, "vel_onda": 12, "escala_ad": 1.0},
     "Grito de guerra": {"forma": "circulo", "radio": 5, "pct": 0, "estado": {"tipo": "provocado", "s": 4},
                         "duracion": 4, "mejora": {"defensa": 20}},
     "Muro de acero": {"forma": "propio", "duracion": 3, "mejora": {"bloqueo": 60}},
@@ -710,8 +710,8 @@ MECANICA = {
     "Tajo del cerezo": {"forma": "cono", "alcance": 2.5, "angulo": 120, "pct": 160},
     "Corte en cruz": {"forma": "objetivo", "alcance": 2, "pct": 110, "golpes": 2, "cada": 0.25,
                       "estado_ultimo": {"tipo": "marcado", "s": 4, "valor": 20}},
-    "Tormenta de cerezos": {"forma": "circulo", "radio": 3, "pct": 50, "golpes": 8, "cada": 0.375, "duracion": 3,
-                            "final": 150},
+    "Tormenta de cerezos": {"forma": "circulo", "radio": 3, "pct": 65, "golpes": 8, "cada": 0.375, "duracion": 3,
+                            "final": 180},
     "Guardia de acero": {"forma": "propio", "duracion": 2, "mejora": {"guardia": 1}},
     "Kiai": {"forma": "circulo", "radio": 2.5, "pct": 0, "duracion": 4, "estado": {"tipo": "aturdido", "s": 1},
              "mejora": {"defensa": 40}},
@@ -815,7 +815,7 @@ REGLA_ELEMENTOS = ("Ciclo: Agua > Fuego > Naturaleza > Eléctrico > Agua (el hie
                    "resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin "
                    "\"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd")
 ELEMENTOS = {
-    "fuego": ["Bola de fuego", "Muro de llamas", "Lluvia de meteoros", "Aliento de dragón"],
+    "fuego": ["Bola de fuego", "Muro de llamas", "Lluvia de meteoros", "Aliento de dragón", "Corte del rey"],
     "electrico": ["Chispa", "Tormenta eléctrica"],
     "luz": ["Rayo sagrado", "Martillo de luz", "Juicio"],
     "agua": ["Espíritu del río", "Lluvia sanadora", "Tormenta del espíritu", "Lanza de hielo", "Nova helada", "Ventisca"],

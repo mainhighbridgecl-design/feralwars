@@ -1,10 +1,10 @@
-# Elementos (12 dic 2026) — APLICADO en las habilidades; los monstruos todavía sin elemento
+# Elementos (12 dic 2026) — APLICADO en las habilidades; de los monstruos, solo en la Pantera y el Tigre Muay Thai
 
 
 Decisión del dueño: ciclo de 4 elementos, **Agua > Fuego > Tierra > Eléctrico > Agua**. El **hielo es parte del agua** y
 la **naturaleza es parte de la tierra**. Aparte, **Luz y Oscuridad**. Los golpes normales y las habilidades sin elemento
 son **Físico** (siempre neutro). Tabla en juego3d/combate/elementos.gd.
-**Los monstruos NO tienen elemento por ahora** (vendrán el pato de fuego, el mono de hielo...); cuando uno traiga
+**Los primeros monstruos con elemento: la Pantera Muay Thai (eléctrico) y el Tigre Muay Thai (fuego), 30 dic 2026.** Los demás NO tienen por ahora (vendrán el pato de fuego, el mono de hielo...); cuando uno traiga
 "elemento" en monstruos.json (agua, hielo, fuego, tierra, naturaleza, electrico, luz u oscuridad), ya cuenta.
 **Un enemigo petrificado cuenta como Tierra.**
 
