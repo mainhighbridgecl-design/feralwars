@@ -6,7 +6,10 @@ es para acordarse de no hablar.
 
 Es el de hoy: gris y blanco, traje negro con pañuelo rojo, máscara en el hocico, ninjatō de hoja celeste con guarda dorada y shuriken de hielo. Lo suyo, y no de los otros perros:
 la cara blanca en forma de corazón con el pico gris que baja entre los ojos, orejas paradas, hocico de cuña, un ojo con reflejo celeste y el otro miel, la «nariz de nieve» (la raya
-rosada que a los husky de verdad les sale en invierno) y la cola que da la vuelta y cae a un lado.
+rosada que a los husky de verdad les sale en invierno) y la cola que barre hacia un lado.
+
+Es grande y fuerte sin dejar de ser esbelto: espalda ancha, pecho hondo, cintura fina y patas largas (2,5 bloques en el juego). La primera versión, más chica, está en el
+commit 4afb309b; crece() trae sus posturas a este cuerpo.
 
   python3 herramientas/husky_siberiano.py salida.glb [--pose=solo] [--luz=90]
 
@@ -49,11 +52,11 @@ LOMO, COSTADO, BLANCO, PASO = ((N6, N3), (N5, N4), (N6, N4)), ((N5, N2), (N5, N3
 
 # ------------------------------------------------------------------------------ medidas: perro de tiro. Espalda ancha, pecho hondo, cintura corta y patas largas: fuerte arriba, esbelto abajo
 #          y      z     lado  adelante atrás
-TRONCO = [(1.155, -.012, .246, .204, .208), (1.225, -.004, .230, .196, .192), (1.295, .004, .240, .212, .194), (1.390, .016, .290, .256, .216), (1.495, .026, .356, .306, .250), (1.600, .026, .402, .318, .276), (1.695, .016, .398, .280, .284), (1.780, .010, .334, .222, .256), (1.855, .020, .246, .184, .204), (1.920, .034, .196, .166, .176)]
+TRONCO = [(1.155, -.012, .246, .204, .208), (1.225, -.004, .230, .196, .192), (1.295, .004, .240, .212, .194), (1.390, .016, .290, .256, .216), (1.495, .026, .356, .306, .250), (1.600, .026, .424, .318, .276), (1.695, .016, .420, .280, .284), (1.780, .010, .334, .222, .256), (1.855, .020, .246, .184, .204), (1.920, .034, .196, .166, .176)]
 CADERA = [(0.890, -.012, .128, .126, .138), (0.950, -.014, .236, .200, .232), (1.030, -.016, .290, .236, .276), (1.105, -.014, .280, .224, .256), (1.160, -.012, .250, .204, .216), (1.220, -.006, .222, .184, .186)]
 P_T, P_C = tabla(TRONCO), tabla(CADERA)
 en_torso = superficie(lambda g, y: P_T(g, y), lambda g, y: P_T.eje(y)); en_cad = superficie(lambda g, y: P_C(g, y), lambda g, y: P_C.eje(y))
-HOMBRO, CODO, MUNECA = V(.458, 1.712, -.010), V(.626, 1.378, -.066), V(.716, 1.048, .096)
+HOMBRO, CODO, MUNECA = V(.492, 1.712, -.010), V(.664, 1.380, -.066), V(.752, 1.050, .096)
 INGLE, RODILLA, TOBILLO, PLANTA = V(.168, 1.050, -.014), V(.232, .636, .066), V(.250, .212, -.054), V(.256, .052, .132)
 KM = 1.24
 RB = lambda t: float(np.interp(t, (-.05, .12, .28, .46, .70, .92, 1.05), (.136, .152, .160, .150, .120, .103, .101)))      # el bíceps
@@ -67,7 +70,7 @@ def ya(y): return float(np.interp(y, Y_V1, Y_V2))                               
 KP = TOBILLO[1]/V1['TOBILLO'][1]                                                                                       # las patas y las botas, más grandes
 HC = V(0, 2.195, .175); TC = V(0, .000, .008)
 def h_(x, y, z): return HC + V(x, y, z)
-COLA = [(0, 1.135, -.225), (.050, 1.275, -.385), (.180, 1.445, -.490), (.385, 1.565, -.500), (.600, 1.550, -.455), (.745, 1.425, -.410), (.795, 1.255, -.390)]      # sube, da la vuelta y cae a su izquierda
+COLA = [(0, 1.105, -.225), (.090, 1.085, -.430), (.280, 1.030, -.590), (.520, 1.000, -.620), (.735, 1.070, -.560), (.865, 1.225, -.485), (.890, 1.405, -.430)]      # sale baja, barre hacia su izquierda y remata en alto: deja ver la espalda
 for _k in 'TRONCO CADERA P_T P_C en_torso en_cad HOMBRO CODO MUNECA INGLE RODILLA TOBILLO PLANTA KM RB RA RM RC ancho HC TC h_ COLA ya'.split(): setattr(G, _k, globals()[_k])
 GESTO, EJES_MANO, EJE_OJO, AGARRE, Pose, ase, baston_en = G.GESTO, G.EJES_MANO, G.EJE_OJO, G.AGARRE, G.Pose, G.ase, G.baston_en
 
@@ -207,7 +210,7 @@ def oreja(m, sg):
     for x, t0, L, w in ((-.62, .10, .190, .032), (.62, .10, .190, .032), (-.36, .02, .230, .038), (.36, .02, .230, .038), (0, -.02, .215, .042), (-.70, .30, .150, .026), (.70, .30, .150, .026), (-.55, .46, .110, .020), (.55, .46, .110, .020)):      # los pelos blancos de adentro
         c, d, W, N = ejes(max(0, t0)); onda(m, c + W*an(t0)*x*.92 - N*an(t0)*.40*(1 - x*x) + N*.004, uni(d*.95 + W*x*-.25 + N*.30), uni(d*1.0 - W*x*.55 + N*.12), N, L*az.uniform(.92, 1.08), w, .010, B3, B0, riz=.03, perfil=PUA, jit_p=.03)
     for j, (t0, n_, L) in enumerate(((.00, 6, .118), (.22, 5, .112), (.46, 4, .096))):                    # por atrás, pelo corto hacia arriba
-        for i in range(n_): x = ((i + .5)/n_*2 - 1)*.80; c, d, W, N = ejes(t0); q = c + W*an(t0)*x - N*(an(t0)*.86*(1 - x*x)**.8 + .010); onda(m, q + N*.006, uni(d - N*.02 - W*x*.30), uni(d + N*.34 - W*x*.40), -N, L*az.uniform(.94, 1.06), .028, .009, N6, N4 if (i + j) % 2 else N5, riz=.02, perfil=PUA, jit_p=.05)
+        for i in range(n_): x = ((i + .5)/n_*2 - 1)*.80; c, d, W, N = ejes(t0); q = c + W*an(t0)*x - N*(an(t0)*.86*(1 - x*x)**.8 + .010); onda(m, q + N*.006, uni(d - N*.02 - W*x*.30), uni(d + N*.34 - W*x*.40), -N, L*az.uniform(.94, 1.06), .034, .008, N6, mz(N6, N5, .7) if (i + j) % 2 else N5, riz=.02, perfil=PUA, jit_p=.05)
     for x in (-1, 1):                                                                                                    # el canto
         for t0 in (.00, .22, .44): c, d, W, N = ejes(t0); onda(m, c + W*an(t0)*x*.93 - N*.016, uni(d - W*x*.26), uni(d - W*x*.44), N, .110*(1 - .3*t0), .016, .009, N6, N5, riz=.02, perfil=PUA, jit_p=.04)
 
@@ -296,9 +299,9 @@ def hombro_peludo(m, sg):
 def trapecio(m, sg):
     """El pelo que baja del cuello al hombro: tapa la unión y le hace la espalda de perro de tiro."""
     l = 'D' if sg > 0 else 'I'; az = random.Random(297 + sg); m.en('Hombro' + l)
-    for j, x in enumerate((.200, .285, .370, .455)):
+    for j, x in enumerate((.200, .290, .385, .480)):
         for i, t in enumerate(np.linspace(-78, 78, 7)):
-            t = math.radians(t + (11 if j % 2 else 0) - 5); c = V(sg*x, 1.722 - .10*max(0, x - .36), .000); n = V(0, math.cos(t), math.sin(t)); p = c + V(0, n[1]*.138, n[2]*.172); a, b = (PASO if n[2] > .82 else COSTADO if n[2] > .2 else LOMO)[(i*2 + j) % 3]
+            t = math.radians(t + (11 if j % 2 else 0) - 5); c = V(sg*x, 1.728 - .10*max(0, x - .38), .000); n = V(0, math.cos(t), math.sin(t)); p = c + V(0, n[1]*.138, n[2]*.172); a, b = (PASO if n[2] > .82 else COSTADO if n[2] > .2 else LOMO)[(i*2 + j) % 3]
             onda(m, p - n*.020, uni(n*.50 + X*sg*.80), uni(X*sg*.86 - Y*(.22 + .5*abs(n[2])) + n*.10), n, .190*az.uniform(.93, 1.07), .064, .028, a, b, riz=.02, fase=j + i*.7, perfil=PUA, jit_p=.05)
 def pelaje_brazo(m, sg, desde=0.0, codo=True, ante=1.0, corto=False):
     """Gris por fuera hasta medio antebrazo; por dentro y en el guante, blanco. Detrás del codo, un fleco corto."""
@@ -366,7 +369,7 @@ def cuerpo(m):
     m.pieza('Cadera', (0, 1.082, -.012), NOMBRE); anillos(CADERA, m, pi, jit=.04); m.pieza('Torso', (0, 1.202, -.004), 'Cadera'); anillos([q for q in TRONCO if q[0] < 1.51], m, pi, jit=.04); m.pieza('Pecho', (0, 1.470, .014), 'Torso'); anillos([q for q in TRONCO if q[0] > 1.46], m, pi, jit=.04)
 def brazo(m, sg):
     l = 'D' if sg > 0 else 'I'; H, C, W = (q*V(sg, 1, 1) for q in (HOMBRO, CODO, MUNECA)); d, e = uni(C - H), uni(W - C); fuera = lambda n: float(n[0]*sg)
-    m.pieza('Hombro' + l, (sg*.185, 1.740, .000), 'Torso'); m.loft([ovalo(V(sg*x, y, z), Y, Z, a, b, n=12, fase=.5) for x, y, z, a, b in ((.170, 1.722, .004, .128, .170), (.300, 1.722, .002, .140, .178), (.440, 1.708, -.008, .146, .164), (.540, 1.664, -.018, .104, .120))], lambda u, k, c, n: mz(N4, N3, .5 + .4*n[1]), jit=.04)
+    m.pieza('Hombro' + l, (sg*.185, 1.740, .000), 'Torso'); m.loft([ovalo(V(sg*x, y, z), Y, Z, a, b, n=12, fase=.5) for x, y, z, a, b in ((.170, 1.722, .004, .128, .170), (.310, 1.724, .002, .146, .182), (.474, 1.710, -.008, .150, .168), (.576, 1.664, -.018, .106, .122))], lambda u, k, c, n: mz(N4, N3, .5 + .4*n[1]), jit=.04)
     m.pieza('Brazo' + l, H, 'Hombro' + l); m.hueso(H - d*.02, C + d*.012, [(t, RB(t), RB(t)*1.03, RB(t)) for t in (0, .12, .40, .70, .92, 1)], lambda u, k, c, n: mz(N4, N3, .5 + .5*n[1]) if fuera(n) > -.2 else B2, n=13, jit=.04)
     m.pieza('Antebrazo' + l, C, 'Brazo' + l); m.hueso(C - e*.02, W + e*.010, [(t, RA(t), RA(t)*1.03, RA(t)) for t in (0, .10, .34, .66, .90, 1)], lambda u, k, c, n: mz(N4, N3, .5 + .5*n[1]) if fuera(n) > -.1 + u*1.6 else B1, n=13, jit=.04); G.mano(m, sg, W, e)
 def pierna(m, sg, calzada=False):

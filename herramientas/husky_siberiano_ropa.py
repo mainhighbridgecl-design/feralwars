@@ -1,7 +1,7 @@
 """La ropa y las armas del Husky siberiano: Ninja (la suya), Brujo y Berserker. Todo se pone y se saca por partes, en las cinco ranuras del juego: casco, armadura, pantalones,
 zapatos y arma. Todo viene del mismo trineo, el que tiraba antes de ser ninja:
 
-  Ninja       La cuerda roja es la del trineo: con ella amarra, trepa y jala. A la espalda lleva a Don Tronco, su doble: le pintó la cara él mismo y está convencido de que son iguales.
+  Ninja       La cuerda roja es la del trineo: con ella amarra, trepa y jala. Al cinto lleva a Don Tronco, su doble: le pintó la cara él mismo y está convencido de que son iguales.
               La máscara no es para esconderse, es para acordarse de no hablar. Los cascabeles van amordazados con trapos. Los shuriken son copos de nieve de acero.
   Brujo       Su magia son los secretos que se guardó: los tiene en un frasco y brillan como la aurora. El báculo es un patín del trineo. El cuaderno tiene candado y perdió la llave.
   Berserker   Era el perro de punta y nunca aprendió a frenar: las hachas son los dos frenos del trineo, que arrancó de un tirón. El manto se lo hizo con el pelo que botó en primavera
@@ -244,7 +244,7 @@ def tabi(m, sg):
     m.loft([ovalo(V(x, y, z), X, Z, a, b, n=14, p=2.2, fase=.5) for y, z, a, b in ((.235, -.038, .096, .102), (.170, -.034, .100, .110), (.100, -.018, .106, .122))], co, 'Tela', jit=.05); m.loft([bo(-.142, .066, .060, .048, .056), bo(-.112, .074, .092, .070, .064), bo(-.026, .082, .112, .086, .070), bo(.056, .076, .124, .074, .062), bo(.110, .066, .124, .058, .054)], co, 'Tela', jit=.05)
     for dx, w, L in ((-.066, .054, .250), (.044, .074, .232)): m.loft([bo(z, y, a, b, c_v, dx*(.86 + .14*(z > .1))) for z, y, a, b, c_v in ((.080, .064, w*.92, .056, .052), (.140, .058, w, .054, .046), (L - .046, .050, w*.94, .044, .038), (L - .014, .044, w*.70, .028, .028), (L, .042, w*.34, .012, .014))], co, 'Tela', jit=.05)
     for z, h, w in ((.026, .096, .128), (-.052, .120, .108)): m.tubo([V(x + sg*.004 + math.sin(a)*w, .070 + math.cos(a)*h, z - .010*math.cos(a)) for a in np.linspace(-1.85, 1.85, 13)], [.0145]*13, R1, 'Cuero', n=6, aplana=.6)
-    az = random.Random(12 + sg); [bola(m, V(x + sg*(dx + az.uniform(-.012, .012)), .078 + az.uniform(-.004, .010) - .06*max(0, z - .15), z), (r, r*.42, r), B0, 'Pelo', n=7, jit=.03) for dx, z, r in ((-.066, .172, .030), (.040, .158, .036), (.070, .132, .024), (-.010, .110, .022))]      # nieve en las puntas
+    az = random.Random(12 + sg); [bola(m, V(x + sg*(dx + az.uniform(-.012, .012)), .092 + az.uniform(-.004, .010) - .06*max(0, z - .15), z), (r, r*.42, r), B0, 'Pelo', n=7, jit=.03) for dx, z, r in ((-.066, .172, .030), (.040, .158, .036), (.070, .132, .024), (-.010, .110, .022))]      # nieve en las puntas
 
 def bufanda(m, E, d, mascara_abajo=True):
     """Tejida a mano, gruesa y larga. Las dos puntas se le van con el viento: es lo único suyo que se ve pasar."""
@@ -295,6 +295,9 @@ def don_tronco(m, c, a, d, k=1.0, pz='Tronco'):
     for sg in (1, -1): b = c + a*(h - .012*k) + s*sg*.058*k + d*.020*k; u_ = uni(a + s*sg*(.22 if sg > 0 else .55)); m.loft([np.array([b + u_*L_*k + (s*x*w + d*z*.5)*k for x, z in ((-1, 0), (0, .020), (1, 0), (0, -.020))]) for L_, w in ((-.010, .038), (.040, .034), (.085, .018), (.112, .002))], lambda uu, kk, cc, n: mz(N6, N3, sube(n, .5, .3, 0)) if np.dot(n, d) < .2 else ROSA2, 'Pelo', jit=.05); m.gema(b + u_*.016*k + d*.018*k, d, .006*k, .004*k, A1, 'Metal', n=6)      # las orejas, de corteza y clavadas
     P = [q(t, -.74*h + .016*k*math.cos(t), .012*k) for t in np.linspace(0, 2*math.pi, 25)]; cuerda(m, P, .0190*k, R1, R2, n=6, paso=.7, mat='Tela'); [cinta(m, [q(.62, -.76*h, .020*k) + (s*(.06*u*z) - a*L_*u + d*.012*u)*k for u in np.linspace(0, 1, 5)], d, .017*k, .006, R1, 'Tela', nx=3) for z, L_ in ((1, .085), (-.4, .070))]      # y su propia bufanda
     return q
+def emblema_espalda(m, E):
+    """Su copo, grande, en la espalda: es lo que se le ve al jugar."""
+    f = torso_en(E); m.pieza('Emblema', (0, 0, 0)); g_ = superficie(lambda g, y: f(g, y, .050), lambda g, y: f(g, y, -.2)); copo(m, g_, 180, 1.200, .215, (math.radians(1)*.36, 1.24), .002, (O1 if RAREZA in ('epico', 'legendario') else K0), 'Tela', .012, col2=T1)
 def espalda_ninja(m, E, tronco=True):
     """La vaina cruzada y, encima, Don Tronco, amarrado con la cuerda."""
     P = lambda x, y, z: E.mundo('Pecho', V(x*1.24, ya(y), z - .072)); m.pieza('Vaina', (0, 0, 0)); a, b = P(-.215, 1.485, -.300), P(.205, .870, -.300); u = uni(b - a); n = uni(np.cross(u, P(.3, 1.2, -.3) - a)); n = n if np.dot(n, E.giro('Pecho', -Z)) > 0 else -n; s = np.cross(n, u); ov = lambda t, w, g: ovalo(a + (b - a)*t, s, n, w*1.80, g*1.2, n=10, p=3.2, fase=.5)      # ancha: la hoja entra entera
@@ -303,7 +306,9 @@ def espalda_ninja(m, E, tronco=True):
     for t0, t1, co in ((-.01, .035, O1), (.30, .325, R1), (.36, .385, R1), (.62, .645, R1)): m.loft([ov(t0, .042, .026), ov(t1, .042, .026)], co, 'Metal' if co is O1 else 'Tela', jit=.03)
     m.loft([ov(-.012, .030, .014), ov(.03, .026, .010)], U2, 'Pelo', (False, True), hueco=True)
     if not tronco: return
-    don_tronco(m, P(-.030, 1.255, -.440), E.giro('Pecho', uni(V(.09, 1, .02))), E.giro('Pecho', uni(V(.03, .02, -1))), 1.46)
+    c = E.mundo('Cadera', V(-.330, 1.085, -.330)); don_tronco(m, c, E.giro('Cadera', uni(V(.16, 1, .06))), E.giro('Cadera', uni(V(-.50, .04, -1))), 1.22)      # Don Tronco, al cinto: así la espalda queda libre
+    q = [E.mundo('Cadera', PC(g, .872, .075)) for g in (196, 206)]; [cuerda(m, [q_, mz(q_, c, .45) + Y*.10, c + Y*.150 + E.giro('Cadera', V(-.02, 0, -.10))], .0120, R1, R2, n=6) for q_ in q]
+    return
     for y, dz in ((1.385, 0), (1.115, 0)): c = P(-.030, y, -.440); q = [c + E.giro('Pecho', V(math.sin(t)*.182, 0, math.cos(t)*.182 if math.cos(t) < .4 else .225*math.cos(t))) for t in np.linspace(0, 2*math.pi, 25)]; cuerda(m, q, .0125, R1, R2, n=6)
 
 def ninjato(m, Q, a, d, k=1.40):
@@ -333,7 +338,7 @@ def capucha_bruja(m):
     for z in (1, -1): c = q - Y*.108; nn = uni(V(-.6*z, 0, -.8*z)); sx = uni(np.cross(Y, nn)); g_ = superficie(lambda x, y, nn=nn, sx=sx: c + sx*x + Y*y + nn*.002, lambda x, y, nn=nn: c - nn); estrella(m, g_, 0, 0, .064, O0, alto=.018, n=5, hondo=.46, mat='Sol')
     f2 = superficie(lambda t, z: domo(.040, .10)(t, z)[0], lambda t, z: h_(0, .02, min(.10, z)))
     for t, z, r in ((64, -.09, .022), (118, -.13, .028), (40, -.16, .018), (150, -.06, .018), (92, -.02, .024), (20, -.10, .016), (170, -.16, .024)): estrella(m, f2, t, z, r, O1, (math.radians(1)*.34, 1.0), .012, .005, 'Metal')
-MANTO = ((.600, .372, .392, 1.690, .150, 34, .230, .066), (.535, .352, .372, 1.752, .120, 33, .225, .064), (.455, .325, .345, 1.806, .085, 30, .215, .062), (.370, .292, .312, 1.856, .050, 27, .200, .058), (.292, .256, .272, 1.906, .025, 23, .180, .052))
+MANTO = ((.590, .368, .388, 1.700, .135, 34, .195, .062), (.535, .352, .372, 1.752, .120, 33, .225, .064), (.455, .325, .345, 1.806, .085, 30, .215, .062), (.370, .292, .312, 1.856, .050, 27, .200, .058), (.292, .256, .272, 1.906, .025, 23, .180, .052))
 def cuello_piel(m, E, d):
     """El manto de piel: le cae por los hombros y le hace la espalda todavía más ancha."""
     m.pieza('CuelloPiel', (0, 0, 0)); az = random.Random(51)
@@ -377,7 +382,7 @@ def brazal_aurora(m, sg):
     B = mz(HOMBRO, CODO, .62)*V(sg, 1, 1); e = uni((CODO - HOMBRO)*V(sg, 1, 1)); m.en('Brazo' + l); aro(m, B, e, G.RB(.62) + .072, .0230, O1, n=22, n2=7); aro(m, B + e*.034, e, G.RB(.66) + .066, .0130, O2, n=22, n2=6)
 CARRO = ((-.78, .36), (-.50, .27), (-.22, .35), (.04, .42), (.10, .68), (.52, .74), (.60, .46))                          # la constelación del trineo
 def capa_estrellas(m, E, d):
-    vi = np.asarray(d.get('viento', V(0, 0, 0)), float); f = GR.lona(m, E, lambda u, v, c, n: O1 if v > .92 or u < .07 or u > .93 else cola_aurora((v - .70)/.24) if v > .74 + .03*math.sin(u*14) else mz(E4, E3, sube(n, .45, .5, -.2)), 'Capa', y0=1.420, y1=.900, w0=66, w1=80, sale=(.075, .205), viento=vi, nx=21, ny=17, puntas=.05); es = (.30, .52); m.pieza('Estrellas', (0, 0, 0)); L = list(CARRO) + [CARRO[3]]
+    vi = np.asarray(d.get('viento', V(0, 0, 0)), float); f = GR.lona(m, E, lambda u, v, c, n: O1 if v > .92 or u < .07 or u > .93 else cola_aurora((v - .70)/.24) if v > .74 + .03*math.sin(u*14) else mz(E4, E3, sube(n, .45, .5, -.2)), 'Capa', y0=1.270, y1=.900, w0=62, w1=80, sale=(.050, .205), viento=vi, nx=21, ny=17, puntas=.05); es = (.30, .52); m.pieza('Estrellas', (0, 0, 0)); L = list(CARRO) + [CARRO[3]]
     for a, b in zip(L[:-1], L[1:]): m.tubo([f(*(np.array(a) + (np.array(b) - np.array(a))*t), .015)[0] for t in np.linspace(.12, .88, 6)], [.0042]*6, O0, 'Metal', n=4)
     for i, (x, t) in enumerate(CARRO): estrella(m, lambda u, v: f(u, v, .012), x, t, (.044, .036, .040, .034, .038, .040, .052)[i], None, es, .004, .012, 'Brillo')
     az = random.Random(8); [estrella(m, lambda u, v: f(u, v, .012), az.uniform(-.85, .85), az.uniform(.12, .66), .013, O0, es, .001, .003, 'Metal') for _ in range(16)]
@@ -390,10 +395,10 @@ def frasquito(m, a, d, s, k, c0, c1, mat, h=.150, r=.052, motas=None):
     c = a - Y*(.052 + h*.5)*k; ov = lambda y, q: ovalo(c + Y*y*k, s, d, q*k, q*k, n=11, p=2.2, fase=.5); m.loft([ov(-h*.52, r*.72), ov(-h*.44, r), ov(h*.06, r), ov(h*.26, r*.62), ov(h*.44, r*.50), ov(h*.50, r*.62), ov(h*.54, r*.62)], lambda u, kk, cc, n: K1 if u > .62 else mz(c0, c1, min(1, max(0, .35 + .5*n[1] + .4*float(np.dot(n, d))))), mat, jit=.03); m.tubo([c + Y*h*.50*k, c + Y*h*.68*k], [r*.50*k, r*.56*k], M1, 'Cuero', n=8); aro(m, c + Y*h*.40*k, Y, r*.60*k, .0085*k, R1, 'Tela', n=14, n2=5); m.tubo([a, c + Y*h*.62*k], [.0075*k]*2, R2, 'Tela', n=5)
     if motas is not None: az = random.Random(int(r*1e4)); [m.gema(c + (d*math.cos(t)*.99 + s*math.sin(t)*.99)*r*1.01*k + Y*y*h*k, d*math.cos(t) + s*math.sin(t), .0085*k, .004*k, motas, 'Pelo', n=6) for t, y in ((az.uniform(-1.2, 1.2), az.uniform(-.40, .02)) for _ in range(9))]
 def colgados_brujo(m):
-    for g, args in ((36, dict(c0=V3, c1=V1, mat='Metal')), (62, dict(c0=K2, c1=K0, mat='Metal', motas=U2, h=.130, r=.056)), (88, dict(c0=I3, c1=I1, mat='Metal', h=.165, r=.046))): dd = polar(g); m.tubo([PC(g, .862, .084), PC(g, .846, .150)], [.013, .010], L2, 'Cuero', n=6); frasquito(m, PC(g, .846, .150), uni(dd + Y*.10), uni(np.cross(Y, dd)), 1.22, **args)
+    for g, sal, args in ((36, .150, dict(c0=V3, c1=V1, mat='Metal')), (60, .238, dict(c0=K2, c1=K0, mat='Metal', motas=U2, h=.130, r=.056)), (84, .262, dict(c0=I3, c1=I1, mat='Metal', h=.165, r=.046))): dd = polar(g); m.tubo([PC(g, .862, .084), PC(g, .846, sal)], [.013, .010], L2, 'Cuero', n=6); frasquito(m, PC(g, .846, sal), uni(dd + Y*.10), uni(np.cross(Y, dd)), 1.22, **args)
     dd = polar(-46); a = PC(-46, .860, .092); s = uni(np.cross(Y, dd)); c = a - Y*.150 + dd*.075                       # el cuaderno de secretos, con candado; la llave se le perdió el primer día
     m.tubo([a, a - Y*.050 + dd*.070], [.014, .014], L2, 'Cuero', n=6); m.caja(c, s, Y, dd, (.094, .108, .034), lambda u, k, cc, n: cuero(n, .5), 'Cuero', b=.18); m.caja(c + dd*.001 - s*.008, s, Y, dd, (.088, .098, .025), K1, 'Pelo', b=.1); f = superficie(lambda x, y: c + s*x + Y*y + dd*.035, lambda x, y: c); [ribete(m, f, [(-.080, y), (.080, y)], .0070, O1, n=5) for y in (.082, -.082)]; m.caja(c + s*.050 + dd*.046, s, Y, dd, (.030, .026, .012), O1, 'Metal', b=.3); aro(m, c + s*.050 + dd*.046 + Y*.028, dd, .018, .0060, A1, n=12, n2=5); m.gema(c + s*.050 + dd*.058, dd, .008, .004, U2, 'Pelo', n=6); huella(m, f, -.026, -.004, .034, O1, alza=.002, alto=.008)
-    dd = polar(-84); a = PC(-84, .860, .092); s = uni(np.cross(Y, dd)); c = a - Y*.150 + dd*.090; m.tubo([a, a + dd*.070 - Y*.01, c + Y*.050], [.009, .009, .009], R2, 'Tela', n=5); u_ = uni(Y + s*.35)                                                                     # el hueso fantasma
+    dd = polar(-84); a = PC(-84, .860, .092); s = uni(np.cross(Y, dd)); c = a - Y*.150 + dd*.185; m.tubo([a, a + dd*.160 - Y*.01, c + Y*.050], [.009, .009, .009], R2, 'Tela', n=5); u_ = uni(Y + s*.35)                                                                     # el hueso fantasma
     m.tubo([c - u_*.070, c, c + u_*.070], [.022, .018, .022], V(1, 1, 1), 'Hielo', n=9); [bola(m, c + u_*z*.080 + uni(np.cross(u_, dd))*x*.022, (.028, .026, .026), V(1, 1, 1), 'Hielo', n=9) for z in (1, -1) for x in (1, -1)]
 def bota_fieltro(m, sg):
     """Botas de fieltro, redondas y calladas, con la puntera un poco levantada."""
@@ -520,7 +525,7 @@ def brillos(m, E, t):
     cinta_aurora(m, E, .26 if t == 'berserker' else .06)
 def cinta_aurora(m, E, sube=0.0):
     """La aurora lo sigue: una cinta de luz que flota detrás de él, de un brazo al otro."""
-    az = random.Random(5); cl = [(0, (.80, .60, -.52)), (.12, (.98, .92, -.62)), (.25, (.90, 1.34, -.74)), (.37, (.70, 1.78, -.72)), (.44, (.44, 2.10, -.68)), (.50, (.02, 2.22, -.66)), (.56, (-.42, 2.10, -.66)), (.63, (-.70, 1.78, -.66)), (.75, (-.90, 1.34, -.62)), (.88, (-.98, .92, -.52)), (1, (-.78, .60, -.44))]; m.pieza('CintaAurora', (0, 0, 0)); K = 72
+    az = random.Random(5); cl = [(0, (1.01, 0.76, -0.61)), (.12, (1.23, 1.17, -0.73)), (.25, (1.13, 1.70, -0.87)), (.37, (0.88, 2.26, -0.85)), (.44, (0.55, 2.67, -0.80)), (.50, (0.03, 2.82, -0.78)), (.56, (-0.53, 2.67, -0.78)), (.63, (-0.88, 2.26, -0.78)), (.75, (-1.13, 1.70, -0.73)), (.88, (-1.23, 1.17, -0.61)), (1, (-0.98, 0.76, -0.52))]; m.pieza('CintaAurora', (0, 0, 0)); K = 72
     ce = lambda u: curva([(t, np.array(p)) for t, p in cl], u) + Y*sube*math.sin(math.pi*u)**2 + V(.030*math.sin(u*23), .055*math.sin(u*19 + .6), .05*math.sin(u*15))
     for q in range(9):                                                                                                   # nueve hebras: juntas en las puntas, abiertas y ondeando arriba
         mt = AM[(0, 0, 1, 1, 2, 2, 3, 3, 1)[q]]; P = [ce(u) + (V((u - .5)*1.9, .90*math.sin(math.pi*u), 0))*(.026*q - .05)*(.35 + math.sin(math.pi*u) + .45*math.sin(u*17 + q*.22)) + V(0, 0, -.012*q) for u in np.linspace(0, 1, K)]; m.tubo(P, [(.0160 if q % 2 else .0105)*min(1, 5*math.sin(math.pi*(i + .5)/K)) + .001 for i in range(K)], V(1, 1, 1), mt, n=5, aplana=1.2, jit=0)
@@ -548,7 +553,7 @@ def telas(m, E, t, d):
     ej = lambda a, q: q if a is None or isinstance(a, int) else a
     if RAREZA == 'legendario': brillos(m, E, t)
     if t == 'ninja':
-        jaqueta(m, E, d); nudo_cinta(m, E, d); cuerda_pecho(m, E); bufanda(m, E, d, not GESTO.get('mascara')); espalda_ninja(m, E, d.get('tronco', True))
+        jaqueta(m, E, d); nudo_cinta(m, E, d); cuerda_pecho(m, E); bufanda(m, E, d, not GESTO.get('mascara')); emblema_espalda(m, E); espalda_ninja(m, E, d.get('tronco', True))
         if d.get('arma') is not None: Q, a, de = E.agarre('I'); ninjato(m, Q, ej(d['arma'], a), d.get('mira', V(0, 0, 1)))
         if d.get('shuriken'): c, n = d['shuriken'](E); m.pieza('Shuriken', (0, 0, 0)); copo_acero(m, c, n, d.get('sh_r', .205))
     elif t == 'brujo':

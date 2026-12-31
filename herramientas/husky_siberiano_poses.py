@@ -37,8 +37,9 @@ def shuriken_abanico(m, E, r=.150, n=None):
 AIRE = ([(0, 0, 0), (.12, .02, -.10), (.34, .12, -.16), (.60, .08, -.18), (.84, .20, -.20), (1.06, .16, -.18)], .098), ([(0, 0, 0), (.08, -.06, -.14), (.26, -.06, -.24), (.48, -.16, -.28), (.68, -.10, -.32), (.86, -.18, -.32)], .084)
 AIRE_I = ([(0, 0, 0), (-.14, .04, -.12), (-.36, .12, -.20), (-.60, .06, -.24), (-.84, .18, -.26), (-1.04, .12, -.26)], .098), ([(0, 0, 0), (-.08, -.06, -.16), (-.26, -.08, -.28), (-.46, -.20, -.34), (-.66, -.14, -.38), (-.82, -.24, -.38)], .084)
 def heroe():
-    """El póster: la espada atrás, los copos adelante, la máscara arriba. Por una vez, callado."""
-    a = uni(V(-.62, .76, -.16)); Q = V(-.560, 1.050, .150); return dict(traje='ninja', gorguera=False, tronco=False, p=con(cadera=(0, -.115, 0), giro=(3, 10, 0), torso=(4, 6, -3), cabeza=(-3, -14, 4), manoI=ase(-1, Q, a, (.45, .25, .85), .95, polo=(1.0, -.5, -.4)), manoD=man((.520, 1.120, .420), (-.30, .72, .60), (-.18, .55, .82), .62, 'R', polo=(1.0, -.7, -.3)), pieD=PZ(.200, .200, 26), pieI=PZ(-.230, -.190, -46)), viento=V(.10, .02, -.05), puntas=AIRE, puntas_n=uni(V(.05, .35, 1)), arma=a, mira=V(-.76, -.62, .1), extra=[shuriken_abanico], gesto=dict(mascara=True, sonrisa=0.0, pena=-1.0, colmillo=False), cola=[V(0, .74, -.20), V(-.08, .84, -.36), V(-.24, .98, -.46), V(-.44, 1.10, -.48), V(-.62, 1.14, -.42), V(-.74, 1.06, -.36), V(-.78, .92, -.34)])
+    """El póster: parado como un perro grande, el pecho afuera, la espada en alto y los copos listos. La máscara, abajo: que se le vea la cara."""
+    a = uni(V(-.46, .86, -.10)); Q = V(-.700, 1.120, .180); return dict(traje='ninja', gorguera=False, tronco=False, p=con(cadera=(0, -.070, 0), giro=(0, 8, 0), torso=(-3, 6, -3), cabeza=(8, -4, 5), parpadoD=.20, parpadoI=.20, manoI=ase(-1, Q, a, (.45, .25, .85), .95, polo=(1.0, -.3, -.6)), manoD=man((.540, 1.080, .400), (-.30, .72, .60), (-.18, .55, .82), .62, 'R', polo=(1.0, -.6, -.4)), pieD=PZ(.190, .150, 26), pieI=PZ(-.210, -.110, -40)), viento=V(.10, .02, -.05), puntas=AIRE, puntas_n=uni(V(.05, .35, 1)), arma=a, mira=V(-.76, -.62, .1), extra=[shuriken_abanico], gesto=dict(sonrisa=1.1, pena=-.75))
+
 def estela(c, r, a0, a1, ancho, sale=.10, mat='Hielo'):
     """El rastro del filo: una media luna de escarcha, angosta donde partió y ancha junto a la hoja."""
     def f(m, E):
@@ -49,7 +50,7 @@ def estela(c, r, a0, a1, ancho, sale=.10, mat='Hielo'):
 def tajo():
     """Tajo del viento norte: la hoja baja cruzada y deja una media luna de escarcha."""
     a = uni(V(.86, -.30, .42)); Q = V(.020, .930, .600)
-    return dict(traje='ninja', gorguera=False, p=con(cadera=(0, -.135, .02), giro=(6, 16, 0), torso=(8, 14, -4), cabeza=(-6, -22, 3), manoI=ase(-1, Q, a, (.20, -.35, .90), .95, polo=(1.0, -.2, -.2)), manoD=man((.640, 1.200, -.240), (-.10, .80, .50), (.62, .40, -.60), .55, polo=(1.0, -.2, -.8)), pieD=PZ(.200, -.200, 46), pieI=PZ(-.200, .290, -16)), viento=V(-.12, .05, -.06), arma=a, mira=V(-.30, -.95, .0), extra=[estela(V(-.10, 1.12, .62), 1.10, 158, -26, .40)], gesto=dict(mascara=True, sonrisa=0.0, pena=-1.1, colmillo=False), puntas=AIRE_I, puntas_n=uni(V(.05, .35, 1)))
+    return dict(traje='ninja', gorguera=False, p=con(cadera=(0, -.135, .02), giro=(6, 16, 0), torso=(8, 14, -4), cabeza=(-6, -22, 3), parpadoD=.34, parpadoI=.34, manoI=ase(-1, Q, a, (.20, -.35, .90), .95, polo=(1.0, -.2, -.2)), manoD=man((.640, 1.200, -.240), (-.10, .80, .50), (.62, .40, -.60), .55, polo=(1.0, -.2, -.8)), pieD=PZ(.200, -.200, 46), pieI=PZ(-.200, .290, -16)), viento=V(-.12, .05, -.06), arma=a, mira=V(-.30, -.95, .0), extra=[estela(V(-.06, 1.20, .78), 1.34, 162, -24, .40)], gesto=dict(mascara=True, sonrisa=0.0, pena=-1.1, colmillo=False), puntas=AIRE_I, puntas_n=uni(V(.05, .35, 1)))
 # ------------------------------------------------------------------------------ las otras dos, en lo suyo
 def hechiza():
     """Abre el frasco: los secretos salen en espiral y son ellos los que pegan."""
@@ -57,8 +58,8 @@ def hechiza():
     def luz(m, E):
         fr = E._frasco; m.pieza('Espiral', (0, 0, 0)); az = random.Random(12)
         for q, mt in enumerate(AM):
-            P = [curva([(0, fr + Y*.12), (.25, fr + V(.30, .42 + .05*q, .10)), (.50, V(.35, 2.35 - .10*q, .10)), (.75, V(1.02 + .05*q, 1.72 - .06*q, .42)), (1, V(.82, 1.30, .92))], u) + V(math.cos(u*13 + q*1.57), math.sin(u*13 + q*1.57), math.sin(u*9 + q))*(.09*math.sin(math.pi*u) + .015) for u in np.linspace(0, 1, 40)]; m.tubo(P, [.034*math.sin(math.pi*(i + .4)/40)**.7 + .004 for i in range(40)], V(1, 1, 1), mt, n=6, aplana=1.9, jit=0)
-        for i in range(46): u = az.random(); c = curva([(0, fr), (.25, fr + V(.30, .46, .1)), (.50, V(.35, 2.32, .1)), (.75, V(1.05, 1.68, .4)), (1, V(.82, 1.30, .92))], u); m.gema(c + V(az.gauss(0, .10), az.gauss(0, .10), az.gauss(0, .10)), Y, .010, .020, V(1, 1, 1), 'Brillo' if i % 3 else AM[i % 4], n=4)
+            P = [curva([(0, fr + Y*.12), (.25, fr + V(.34, .62 + .05*q, .05)), (.50, V(.35, 3.02 - .08*q, .05)), (.75, V(1.22 + .05*q, 2.42 - .06*q, .40)), (1, V(1.02, 1.78, .84))], u) + V(math.cos(u*13 + q*1.57), math.sin(u*13 + q*1.57), math.sin(u*9 + q))*(.09*math.sin(math.pi*u) + .015) for u in np.linspace(0, 1, 40)]; m.tubo(P, [.034*math.sin(math.pi*(i + .4)/40)**.7 + .004 for i in range(40)], V(1, 1, 1), mt, n=6, aplana=1.9, jit=0)
+        for i in range(46): u = az.random(); c = curva([(0, fr), (.25, fr + V(.34, .66, .05)), (.50, V(.35, 2.98, .05)), (.75, V(1.24, 2.38, .4)), (1, V(1.02, 1.78, .84))], u); m.gema(c + V(az.gauss(0, .10), az.gauss(0, .10), az.gauss(0, .10)), Y, .010, .020, V(1, 1, 1), 'Brillo' if i % 3 else AM[i % 4], n=4)
     return dict(traje='brujo', gorguera=False, p=con(cadera=(0, -.050, 0), giro=(2, -8, 0), torso=(3, -6, 0), cabeza=(-8, 6, -5), manoI=ase(-1, Q, a, (.35, .05, .95), .95, polo=(1.0, -.4, -.5)), manoD=man((.640, 1.190, .520), (.10, .95, .10), (.30, .30, 1), .10, 'R', polo=(1.0, -.6, -.2)), pieD=PZ(.090, .160, 20), pieI=PZ(-.100, -.060, -26)), viento=V(.22, .04, -.20), arma=a, mira=V(-.97, 0, .25), extra=[luz], gesto=dict(boca='abierta', sonrisa=1.2, pena=-.9))
 def golpea():
     """Salta con los dos frenos en alto. Frenar, lo que se dice frenar, no va a frenar."""
@@ -66,7 +67,7 @@ def golpea():
     def nieve(m, E):
         m.pieza('Nieve', (0, 0, 0)); az = random.Random(5)
         for i in range(70): t = az.uniform(0, 6.28); r = az.uniform(.10, .75); h = az.uniform(0, .55)*(1 - r*.8); s = az.uniform(.012, .050)*(1 - .4*h); m.gema(V(math.cos(t)*r, .02 + h, -.10 + math.sin(t)*r*.8), uni(V(az.uniform(-1, 1), 1, az.uniform(-1, 1))), s, s*.9, P0 if RAREZA == 'legendario' else B0, 'Pelo', n=6)
-    return dict(traje='berserker', gorguera=.8, p=con(cadera=(0, .340, 0), giro=(10, 8, 0), torso=(-6, 6, 0), cabeza=(-4, -10, -3), boca=17, manoI=ase(-1, Q, a, (.55, .10, .80), .95, polo=(1.0, .3, .3)), manoD=ase(1, Q2, b, (-.55, .10, .80), .95, polo=(1.0, .3, .3)), pieD=PZ(.090, .260, 14, .460, 10), pieI=PZ(-.060, -.320, -12, .260, 50)), viento=V(.02, .10, -.16), arma=a, mira=V(-.75, .10, .62), arma2=b, mira2=V(.75, .10, .62), extra=[nieve], gesto=dict(boca='abierta', lengua=.9, sonrisa=1.3, pena=-1.1))
+    return dict(traje='berserker', gorguera=.8, p=con(cadera=(0, .340, 0), giro=(10, 8, 0), torso=(-6, 6, 0), cabeza=(-4, -10, -3), boca=17, manoI=ase(-1, Q, a, (.55, .10, .80), .95, polo=(1.0, .3, .3)), manoD=ase(1, Q2, b, (-.55, .10, .80), .95, polo=(1.0, .3, .3)), pieD=PZ(.110, .280, 14, .420, 10), pieI=PZ(-.080, -.380, -12, .190, 50)), viento=V(.02, .10, -.16), arma=a, mira=V(-.75, .10, .62), arma2=b, mira2=V(.75, .10, .62), extra=[nieve], gesto=dict(boca='abierta', lengua=.9, sonrisa=1.3, pena=-1.1))
 # ------------------------------------------------------------------------------ su secreto
 COLA_S = [V(0, .270, -.250), V(.10, .175, -.440), V(.28, .150, -.560), V(.50, .170, -.560), V(.68, .230, -.460), V(.76, .330, -.330), V(.74, .430, -.240)]
 def aulla():
@@ -87,7 +88,7 @@ def aguanta():
 def cara(gesto, cabeza=(-1, 0, 3), boca=0, **k):
     def f(): d = desarmado(); d['p'] = con(d['p'], cabeza=cabeza, boca=boca, **k); d['gesto'] = dict(gesto); return d
     return f
-CARAS = dict(contento=cara(dict(boca='abierta', lengua=1.0, sonrisa=1.4, pena=-.2), boca=13), aguantando=cara(dict(infla=1.0, sonrisa=.25, pena=.9, oreja=1.0, colmillo=False), (2, 0, -4)), curioso=cara(dict(sonrisa=.6, pena=.4), (-2, 6, 17)), decidido=cara(dict(mascara=True, sonrisa=0.0, pena=-1.4, orejas=.25, colmillo=False), (3, 0, 0)))
+CARAS = dict(contento=cara(dict(boca='abierta', lengua=1.0, sonrisa=1.4, pena=-.2), boca=13), aguantando=cara(dict(infla=1.0, sonrisa=.25, pena=.9, oreja=1.0, colmillo=False), (2, 0, -4)), curioso=cara(dict(sonrisa=.6, pena=.4), (-2, 6, 17)), decidido=cara(dict(mascara=True, sonrisa=0.0, pena=-1.4, orejas=.25, colmillo=False), (3, 0, 0), parpadoD=.36, parpadoI=.36))
 def con_rareza(f, r):
     def g(): d = f(); d['rareza'] = r; return d
     return g

@@ -1,6 +1,10 @@
 # Husky siberiano macho, corazón de aurora
 
-El ninja más callado del norte, hasta que abre la boca. Estado al 31-dic-2026: **completo**, en la rama `husky-siberiano`, apagado y esperando el sí de wAr para ir a `main`. Aprobó el diseño sin cambios («Hazlo completo»). Tiene sus tres clases, 167 animaciones, las 45 habilidades, sus golpes de siempre y 95 sonidos propios. Probado en Godot 4.7.2 junto a lo último de `main`; falta celular, dos personas, en línea y que alguien oiga los sonidos.
+El ninja más callado del norte, hasta que abre la boca. Estado al 31-dic-2026: **rediseño en curso, en la rama `husky-siberiano`; no va a `main`**.
+
+- **La primera versión** (commit `4afb309b`) quedó completa y probada: tres clases, 167 animaciones, 45 habilidades y 95 sonidos. Al verla, wAr dijo que lo encontraba «muy chico, como muy flaco», que «Husky es un perro bien grande», y lo pidió «más grande, más fuerte», «entre fuerte y esbelto».
+- **El cuerpo nuevo** está en `herramientas/husky_siberiano*.py` y es solo diseño: espera que wAr lo vea. El modelo del juego, las animaciones y las habilidades siguen siendo los de la primera versión, con la ropa y las medidas de antes. `_vivo.py`, `_huesos.py` y lo que sigue todavía no calzan con este cuerpo: para volver a hornear la primera versión, partir de una copia de `4afb309b`.
+- **Para seguir:** `crece(p)` traduce las posturas de la primera versión al cuerpo nuevo, y `ya(y)` las alturas de la ropa. Una postura escrita ya para el cuerpo nuevo lleva `nueva=True`.
 
 ## Quién es
 
@@ -10,17 +14,18 @@ Antes tiraba un trineo. **Todo lo que lleva salió de ese trineo**, y la cuerda 
 
 ## Cómo se reconoce de lejos
 
-- 2,05 bloques hasta la punta de las orejas (Golden 2,1; Maine Coon 2,3). En el boceto mide 2,198: el porte sale de ahí.
+- 2,5 bloques hasta la punta de las orejas (la primera versión, 2,05; Golden 2,1; Maine Coon 2,3). En el boceto mide 2,714: el porte sale de ahí.
+- Espalda ancha, pecho hondo, cintura fina y patas largas, con la cabeza del mismo porte que antes: lo que creció es el cuerpo. La espalda, los brazos por fuera y el antifaz son casi negros; el pecho, el hocico y las patas, blancos.
 - Cara blanca en forma de corazón, con el pico gris en la frente. Un ojo miel (su derecha) y uno celeste (su izquierda); los seis ojos de la lista respetan los dos colores.
 - Nariz grande y negra con la raya rosada, la «nariz de nieve». Orejas paradas. Un colmillo que se le asoma.
-- La cola es una hoz gorda que cae a su izquierda; con ella borra sus huellas.
+- La cola sale baja, barre hacia su izquierda y remata en alto: con ella borra sus huellas y no le tapa la espalda.
 
 ## Sus tres clases
 
 | Ranura | Ninja (la suya) | Brujo | Berserker |
 |---|---|---|---|
-| Casco | capucha con piel de invierno y las orejas afuera; la máscara va aparte | capucha de punta caída con una estrella colgando | casco de hierro abollado; el copete se le congeló y es una cresta de hielo |
-| Armadura | chaqueta acolchada con puntadas en cruz, bufanda tejida, una sola hombrera de láminas, vendas; a la espalda, la vaina y **Don Tronco**, su doble | abrigo con la aurora en el ruedo, cuello de piel, capa con la constelación del trineo | arnés de tiro en cruz, manto cosido con el pelo que botó, hombrera con carámbanos |
+| Casco | cinta roja con placa de acero y un copo grabado; la máscara va aparte | capucha de punta caída con una estrella colgando | casco de hierro abollado; el copete se le congeló y es una cresta de hielo |
+| Armadura | chaqueta acolchada sin mangas, con el pelo del pecho saliéndose por el escote y su copo en la espalda; bufanda tejida, una sola hombrera de láminas, vendas en las muñecas; la vaina cruzada y **Don Tronco**, su doble, al cinto | manto de piel gris sobre los hombros, abrigo sin mangas y abierto adelante, con la aurora en el ruedo y la constelación del trineo atrás; brazales de aurora | arnés de tiro en cruz, manto cosido con el pelo que botó, hombrera con carámbanos |
 | Pantalones | faja con nudo, faldones, frasco-sapo con el veneno, cascabeles amordazados, copos de repuesto, cuerda y kunai | cinto con frasquitos (uno de pulgas), cuaderno con candado, hueso fantasma | cinturón con argolla y la cuerda cortada, tiras de cuero, parches |
 | Zapatos | botitas de perro de trineo con el dedo aparte | botas de fieltro con una estrella | grampones, con los dedos afuera |
 | Arma | ninjatō de hoja helada; shuriken = copo de nieve de acero con veneno en las puntas | un patín del trineo; del gancho cuelga el frasco donde guarda los secretos | dos hachas: los dos frenos del trineo, con filo de hielo |
@@ -67,3 +72,10 @@ En el juego: su fila en `PROPIO`, `RAZAS` y `portes` de `personaje_vivo.gd`, `re
 - La boca cerrada se lee mejor si la línea sale de abajo de la nariz y sube por fuera del labio.
 - Un personaje blanco necesita el fondo más oscuro que él: nieve al 43 % y cielo de noche.
 - Los ojos del Maine Coon viven en `ojos.glb`: `vecino.py` se los pone con la misma postura para las fotos de comparación.
+
+## Aprendido al rediseñarlo
+
+- **Que se vea grande no es subir la escala.** Se nota en las proporciones: la cabeza del mismo porte con el cuerpo más ancho y más largo, la espalda en triángulo, los antebrazos gruesos y las patas largas. Agrandado parejo, se veía un cachorro grande.
+- La ropa que tapa los hombros lo achica: sin mangas, con los brazos de su propio pelo, se ve fuerte antes de leer la talla.
+- Mirarlo siempre con la cámara del juego (a 3 bloques y por la espalda; tomas `j_antes` y `j_ahora` de `tomas.py`). Lo que cuelga de la espalda y la cola en alto se comen los hombros: Don Tronco bajó al cinto y la cola sale baja.
+- Al engordar el cuerpo, lo chico que cuelga queda hundido en la ropa (los frasquitos del Brujo, la nieve de las botas): revisar cada adorno de cerca, y no solo el muñeco entero.
