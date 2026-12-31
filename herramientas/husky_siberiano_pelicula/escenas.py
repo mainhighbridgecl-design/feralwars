@@ -6,8 +6,8 @@ E.YO = dict(raza='perro_husky_siberiano', ropa='S'); LUGAR = [int(q) for q in os
 NIEVE = dict(lugar=LUGAR, hora=float(os.environ.get('HORA', '.75')), nubes=.22); E.PRADO.clear(); E.PRADO.update(NIEVE); P = E.P = dict(NIEVE, mira=SOL, semilla=2, espera=2.0)
 _g = E.g
 def g_(nombre, **k):
-    """Las cámaras se escribieron cuando medía 2,05: ahora mide 2,5, así que van un poco más lejos y miran más arriba."""
-    k['cosas'] = [[*c[:4], round(c[4]*1.12, 3), round(c[5]*1.18, 3), *c[6:]] if c[1] == 'cineR' else c for c in k.get('cosas', [])]; _g(nombre, **k)
+    """Las cámaras se escribieron cuando medía 2,05. Ahora mide 2,5 y se tiene que notar: van un poco más cerca, más abajo y mirando más arriba. Alejarlas para que cupiera lo achicaba."""
+    k['cosas'] = [[*c[:3], round(c[3]*.72, 2), round(c[4]*(.90 if c[4] > 5.6 else 1.08), 3), round(c[5]*1.20, 3), *c[6:]] if c[1] == 'cineR' else c for c in k.get('cosas', [])]; _g(nombre, **k)
 E.g = g_
 g, sesion, escena, atras, frente, lado, LEJOS, UNO = E.g, E.sesion, E.escena, E.atras, E.frente, E.lado, E.LEJOS, E.UNO; TRES = lambda d: [('a', d, 3), ('b', d + 1.2, -7), ('c', d + .7, 28)]          # ninguno entre él y la cámara
 def lado(a, b, r, el, fov, alto=1.0, ade=0.0):
@@ -35,7 +35,7 @@ BRUJO1 = [('orbe_sombrio', 1.9, lado(-62, -50, 6.8, 10, 46, 1.05, 1.7), TRES(4.0
           ('garras_del_abismo', 2.1, lado(-58, -44, 7.2, 14, 48, .95, 1.9), [('a', 2.4, 0), ('b', 3.6, 4), ('c', 4.8, -4)], [], [], .5),
           ('rayo_oscuro', 2.0, lado(-66, -54, 7.6, 10, 48, 1.0, 2.2), [('a', 3.0, 0), ('b', 4.6, 3), ('c', 6.2, -2)]),
           ('vacio', 3.2, lado(-52, -36, 8.0, 19, 48, .85, 1.8), TRES(3.8)),
-          ('eclipse', 3.4, ([-50, 4, 10.5, 2.6, 52], [-34, 2, 11.0, 3.0, 54]), TRES(4.0))]
+          ('eclipse', 3.4, ([-46, 4, 8.6, 2.1, 62], [-34, 2, 9.0, 2.4, 64]), TRES(4.0))]
 BRUJO2 = [('maldicion_de_pulgas', 2.2, lado(-56, -42, 6.4, 9, 45, 1.05, 1.5), UNO(3.2)),
           ('mirada_de_piedra', 2.6, lado(-58, -46, 7.6, 6, 50, 1.55, 1.8), UNO(3.6)),
           ('mal_de_ojo', 2.0, lado(-60, -46, 6.6, 9, 46, 1.15, 1.6), UNO(3.6)),
