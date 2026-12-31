@@ -818,6 +818,10 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 		quien.vivo.cargar(id, segundos)
 		Recetas.RecetasAngora.cargar(quien, id, segundos)
 		return []
+	if Recetas.RecetasLabrador.tiene(id, quien):           # y el Labrador, sus maleficios
+		quien.vivo.cargar(id, segundos)
+		Recetas.RecetasLabrador.cargar(quien, id, segundos)
+		return []
 	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
 		quien.vivo.cantar(id, segundos, c)
 	var efectos := []
