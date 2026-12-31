@@ -54,6 +54,8 @@ SUELTOS = [("cangrejo_gigante", 577.5, 269.5), ("cangrejo_gigante", 2125.5, 499.
            ("hiena_punk", 456.5, 164.5), ("hiena_punk", 1800.5, 324.5),
            # dos claros de la Selva Esmeralda para el Tigre Muay Thai, uno al norte y otro al sur (los buscó pruebas/tigre_muay_thai.tscn con LUGARES=1 MUNDO=1)
            ("tigre_muay_thai", 916.5, 235.5), ("tigre_muay_thai", 909.5, 617.5)]
+# La Pantera Muay Thai del continente vive al lado del Tigre del norte, a 10 bloques y en piso parejo: cuando se ven, se desafían (muay_thai.gd)
+JUNTO = {"pantera_selva": (906.5, 235.5)}
 SOLO_SUELTOS = {"halcon_piloto", "bisonte_blindado", "zorrillo_granadero"}         # comunes que viven solo donde se los puso: el sorteo no los reparte por su zona
 
 
@@ -283,6 +285,9 @@ def main():
         if que == "centro" and sombra:
             rs = random.Random(6200 + SEM)
             salida += list(_minijefes(T, que, existentes, salida, celda, lejos_de, mazmorras, jefes, rs, E, OX, OZ, sombra))
+    for p in salida:
+        if p["tipo"] in JUNTO:
+            p["x"], p["z"] = JUNTO[p["tipo"]]
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump({"nota": "Campamentos extra para farmear (herramientas/campamentos.py). Se suman a los de mundo/indice.json.",
                    "monstruos": salida}, f, ensure_ascii=False, indent=1)

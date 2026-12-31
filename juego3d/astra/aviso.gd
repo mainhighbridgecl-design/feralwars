@@ -5,8 +5,8 @@ const TONOS := {
 	"dragon_esmeralda_anciano":"40ff9f","mapache_espectral":"df74ff",
 	"carnero_rayo":"fff453","dragon_fuego_anciano":"ff5726",
 	"lince_salvaje":"c4ff56","bisonte_blindado":"ff5a3c","lobo_alfa":"ff9628","jabali_bravo":"ff462e",
-	"aguila_cumbres":"62e6ff","hiena_carronera":"ffd63c","hiena_punk":"c8f02e","tigre_muay_thai":"ffb41e","armadillo_acorazado":"ff7832",
-	"cangrejo_ermitano":"78f0ff","pantera_selva":"96ff5a","leon_alba":"ffb23c"
+	"aguila_cumbres":"62e6ff","hiena_carronera":"ffd63c","hiena_punk":"c8f02e","tigre_muay_thai":"ff8c28","armadillo_acorazado":"ff7832",
+	"cangrejo_ermitano":"78f0ff","pantera_selva":"5cc4ff","leon_alba":"ffb23c"
 }
 var material := ShaderMaterial.new()
 var fragmentos: MultiMeshInstance3D

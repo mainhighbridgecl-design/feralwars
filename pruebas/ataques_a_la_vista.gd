@@ -48,14 +48,15 @@ const TODOS := {
 	"cuervo": [["picotazo", "aletazo", "cartas", "maleficio", "picada", "graznido"], 2.6],
 	"salamandra_lava": [["bola", "clavazo", "cinco", "lluvia", "clavas", "luz_roja", "malabar", "salto", "aro", "ula", "trago", "pelotazo", "rebote", "foquitazo", "sombrero", "semaforazo", "aplausos", "gran_final"], 3.0],
 	"zorrillo_granadero": [["granadazo", "tufo", "chispazo", "cebolla", "huevo", "aji", "rafaga", "mortero", "mina", "patada", "boleadoras", "calcetin", "culatazo", "coletazo", "salto_cohete", "trinchera", "cola_en_alto", "cinturon"], 4.0],
-	"tigre_muay_thai": [["punos", "rodilla", "gancho", "alta", "rasante", "zarpazo", "canillas", "acuerda", "ocho"], 3.0],
+	"tigre_muay_thai": [["volado", "canillas", "paso", "picada", "novena", "clinch", "codos", "meteoro", "llamaradas", "zarpazo", "siete_punos", "molino", "juramento", "dragon", "cola", "palmas", "octava"], 3.0],
+	"pantera_selva": [["uno_dos", "canillazo", "teep", "rodillazo", "codo", "clinch", "barrida", "contragolpe", "rayo_alto", "rayo_bajo", "gancho", "ocho_armas", "cien_patadas", "paso_rayo", "wai_khru", "dragon", "por_fin"], 3.0],
 	"rata_granero": [["horcazo", "mordisco", "barrido", "ratonerazo", "peste", "llamada", "granos", "tres", "embestida", "caida", "remolino", "lanzamiento"], 2.4],
 	"pulga_gigante": [["manazo", "patadas", "resortera", "plancha", "avion", "cuenta", "capazo", "cinturonazo", "pica_pica", "ronchas", "roncha_mayor", "destello", "ola", "esquinas", "invasion", "siglo", "relevo"], 2.4],
 	"caracol_barro": [["farolazo", "bigotazo", "portazo", "cuello", "concha", "templazo", "campanazo", "coletazo", "baba", "shhh", "fatuos", "burbujas", "gotas", "espiral", "meditacion", "hora", "silencio"], 2.4],
 	"armadillo_acorazado": [["lanzazo", "escudazo", "colazo", "justa", "rodada", "topo", "catapulta", "molinete", "guantazo", "titulos", "lenguazo", "colonia", "lanzas", "estandarte", "muralla", "caballo", "montura"], 2.4],
 	"heraldo_cabrio": [["sentencia", "sello", "fuego", "liturgia"], 2.4],
 	"hiena_punk": [["candadazo", "vaiven", "rompehuesos", "pintura", "firma", "raya", "paseo", "tobillo", "palanca", "patineta", "derrape", "hoyo", "carcajada", "bombardeo", "remolino", "globo", "pogo", "obra"], 2.4],
-	"hiena_carronera": [["tajo", "marcha", "reves", "cabezazo", "desentierro", "aplaston", "bocado", "herrumbre", "red", "tambor", "cuerno", "estandarte", "aliento", "estofado", "soldado", "ariete", "mil_voces", "horda"], 3.2], "cangrejo_ermitano": [["caparazon"], 2.5], "pantera_selva": [["acecho"], 5.0],
+	"hiena_carronera": [["tajo", "marcha", "reves", "cabezazo", "desentierro", "aplaston", "bocado", "herrumbre", "red", "tambor", "cuerno", "estandarte", "aliento", "estofado", "soldado", "ariete", "mil_voces", "horda"], 3.2], "cangrejo_ermitano": [["caparazon"], 2.5],
 	"cristaracnido": [["salto", "tiro"], 4.5], "golem_glaciar": [["embestida", "tiro"], 4.0], "vigia_sin_rostro": [["aullido", "tiro"], 4.0],
 	"ojo_abismo": [["aullido", "tiro"], 4.0], "golem_abismal": [["embestida", "tiro"], 4.0], "engendro_velo": [["salto", "tiro"], 4.5],
 	"carambalo": [["tiro"], 4.0], "espectro_helado": [["tiro"], 4.0], "errante_glacial": [["tiro"], 4.0],
@@ -772,7 +773,7 @@ func _se_corta(id: String) -> void:
 	var kit = juegos[0].m._kit
 	if kit == null:                                         # a los minijefes animales y a los de hielo y sombra no se les corta (tampoco solos)
 		return
-	var a: String = {"dragon_esmeralda": "corazon", "tigre_muay_thai": "ocho", "buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola", "oso_nieves": "osa", "gaviota": "bandada", "pulpo": "ovacion", "cocodrilo": "fauces", "cabra_montes": "garfio", "murcielago": "tocata", "lince_salvaje": "furia", "halcon_piloto": "barrera", "bisonte_blindado": "muro", "hiena_punk": "obra", "jabali_bravo": "solo", "hiena_carronera": "horda", "zorrillo_granadero": "mortero", "salamandra_lava": "gran_final", "cuervo": "maleficio", "escorpion": "tres", "escorpion_desierto": "septimo", "rata_granero": "caida", "pulga_gigante": "ronchas", "caracol_barro": "gotas", "armadillo_acorazado": "caballo", "heraldo_cabrio": "liturgia"}.get(id, "lluvia")
+	var a: String = {"dragon_esmeralda": "corazon", "tigre_muay_thai": "dragon", "pantera_selva": "dragon", "buho": "eclipse", "leon_alba": "caida", "raton_ladron": "trampa", "cangrejo": "arpon", "cangrejo_gigante": "arpon", "lobo_alfa": "soplare", "gallo_bravo": "canto", "erizo": "bola", "oso_nieves": "osa", "gaviota": "bandada", "pulpo": "ovacion", "cocodrilo": "fauces", "cabra_montes": "garfio", "murcielago": "tocata", "lince_salvaje": "furia", "halcon_piloto": "barrera", "bisonte_blindado": "muro", "hiena_punk": "obra", "jabali_bravo": "solo", "hiena_carronera": "horda", "zorrillo_granadero": "mortero", "salamandra_lava": "gran_final", "cuervo": "maleficio", "escorpion": "tres", "escorpion_desierto": "septimo", "rata_granero": "caida", "pulga_gigante": "ronchas", "caracol_barro": "gotas", "armadillo_acorazado": "caballo", "heraldo_cabrio": "liturgia"}.get(id, "lluvia")
 	for k in 2:
 		_nuevo(id, 3.0)
 		await _espera(0.5, func(_t: float) -> void: _calmar())
