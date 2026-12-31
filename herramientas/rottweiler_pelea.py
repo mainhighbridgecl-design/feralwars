@@ -224,7 +224,18 @@ def _victoria():
     a = QI(cadera=(0, -.160, 0), giro=(12, 0, 0), torso=(16, 0, 0), cabeza=(-4, 0, 0), furia=.5, fuelle=.7, **{**APRIETA}, **DOS((-.620, .860, .300), (-.30, .30, .90), (0, -.9, .3), d=(0, -.4, .9))); g = QI(cadera=(0, -.010, 0), giro=(-6, 0, 0), torso=(-14, 0, 0), cabeza=(-34, 0, 0), pieD=PZ(.150, .100, 28), pieI=PZ(-.150, -.060, -34), furia=1.0, llama=1.0, fuelle=1.65, rojo=(1.4, .3), **{**RUGE, 'boca': 27, 'gola': .9}, **HI((-.560, 1.830, .060), (-.14, .98, .06), (-.2, 0, .98), d=(.10, .80, .55), polo=(1.0, .7, -.1)), **HD((.780, .876, .250), (.10, -1, .06), (.62, 0, .80), d=(-.55, -.05, .85), polo=(1.0, -.3, -.6))); s = QI(cabeza=(8, 0, 0), furia=.3, **{**SERIO, 'cenoD': 8, 'cenoI': 8, 'sonrie': (.2, .1)})
     q = lambda t: tramo(t, .52, 1.50, .06, .14); return claves([(0, P0()), (.300, a), (.500, g), (1.480, g), (1.900, s), (2.250, con(s, cabeza=(2, 0, 0))), (T_VIC, P0())], suma=lambda p, t: mas(p, boca=2.5*q(t)*math.sin(TAU*t*8), cabeza=(0, 0, 1.2*q(t)*math.sin(TAU*t*13)), manoI=mm(0, .020*q(t)*math.sin(TAU*t*3), 0)))
 def fx_victoria(t, W, pos): return junta(*(chispitas(t, .52 + .22*i, fijo(f'vi{i}', t, .525 + .22*i, filoI(W, pos)), (math.sin(i*2.2), 1.2, math.cos(i*2.2)), 6, 2.2, .6, 6*i, 1.0, 1, i + 30) for i in range(4)), onda(t, .500, V(0, .05, 0), 0, 1.6, .5), bufido(t, 1.98, en_cab(W, pos, 0, -.10, .54), W['Cabeza'] @ Z_, 0, 2))
+RASTROS = dict(                                                 # (desde, hasta, mano[, cuál, ancho, largo]): por dónde deja fuego cada filo
+    Ataque1=((.085, .185, 'I', 0), (.420, .545, 'D', 1)), Ataque2=((.082, .200, 'I', 0), (.082, .200, 'D', 1)), Ataque3=((.405, .520, 'I', 0), (.405, .520, 'D', 1)),
+    Doble_hachazo=((.130, .245, 'I', 0, .55, 1.7), (.315, .430, 'D', 1, .60, 1.9)), Torbellino=((.110, .800, 'I', 0, .56, 2.6), (.110, .800, 'D', 1, .56, 2.6)), De_lado=((.130, .315, 'I', 0, .52, 2.0), (.130, .315, 'D', 1, .52, 2.0)),
+    Voladora=((.130, .200, 'I', 0),), Ejecutar=((.385, .470, 'I', 0, .62, 2.0), (.385, .470, 'D', 1, .62, 2.0)), Salto_furioso=((.340, .470, 'I', 0, .62, 2.0), (.340, .470, 'D', 1, .62, 2.0)))
+RASTROS2 = dict(Ataque2=((.415, .540, 'I', 0), (.415, .540, 'D', 1)), Ataque3=((.085, .200, 'I', 0), (.085, .200, 'D', 1)))      # y el segundo golpe del mismo clip
 def clips():
+    L = _clips()
+    for k, (n, T, f, fx, fps, u) in enumerate(L):
+        q = RASTROS.get(n, ()) + RASTROS2.get(n, ())
+        if q: L[k] = (n, T, f, con_tajos(n, f, fx, *q), fps, u)
+    return L
+def _clips():
     GG, KK, II = ('G', 'G'), ('K', 'K'), ('I', 'I')
     return [('Ataque1', TG, _ataque1(), fx_ataque1, 60, GG), ('Ataque2', TG, _ataque2(), fx_ataque2, 60, GG), ('Ataque3', TG, _ataque3(), fx_ataque3, 60, GG), ('Zarpazo1', TG, _zarpazo1(), fx_zarpazo1, 60, KK), ('Zarpazo2', TG, _zarpazo2(), fx_zarpazo2, 60, KK),
             ('Doble_hachazo', T_DOB, _doble(), fx_doble, 60, GG), ('Torbellino', T_TOR, _torbellino(), fx_torbellino, 60, GG), ('De_lado', T_LAD, _de_lado(), fx_de_lado, 60, GG), ('Voladora', T_VOL, _voladora(), fx_voladora, 60, GG), ('Ejecutar', T_EJE, _ejecutar(), fx_ejecutar, 60, GG),

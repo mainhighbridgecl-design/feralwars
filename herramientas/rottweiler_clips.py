@@ -95,7 +95,7 @@ def polvareda(t, t0, c, n=6, r=1.0, dura=.55, base=0, abre=.45):
     d = {}; az = random.Random(7 + base)
     for i in range(n):
         a = TAU*(i + az.uniform(-.3, .3))/n; u = (t - t0 - az.uniform(0, .04))/(dura*az.uniform(.8, 1.15))
-        if 0 < u < 1: ab = 1 - (1 - u)**3; d[f'Polvo{base + i}'] = (np.asarray(c, float) + V(math.cos(a)*abre*ab, .04 + .16*u*az.uniform(.5, 1.3), math.sin(a)*abre*ab)*r, ry(i + u), r*(1 - (1 - min(1, u*4))**2)*(1 - max(0, (u - .35)/.65)**1.4)*az.uniform(.75, 1.2))
+        if 0 < u < 1: ab = 1 - (1 - u)**3; d[f'Polvo{base + i}'] = (np.asarray(c, float) + V(math.cos(a)*abre*ab, .04 + .16*u*az.uniform(.5, 1.3), math.sin(a)*abre*ab)*r, ry(i + u), r*(1 - (1 - min(1, u*4))**2)*(1 - max(0, (u - .35)/.65)**1.4)*az.uniform(.75, 1.15)*V(1, .72, 1))
     return d
 def bufido(t, t0, c, hacia, base=0, n=3):
     """El resoplido: dos chorros por la nariz, y una que otra chispa."""
@@ -105,7 +105,33 @@ def bufido(t, t0, c, hacia, base=0, n=3):
         if 0 < u < 1: d[f'Bufido{base + i}'] = (np.asarray(c, float) + (h*.34*(1 - (1 - u)**2) + s*sg*(.05 + .12*u) + Y1*.10*u*u), ry(i), (.5 + 1.0*u)*(1 - (1 - min(1, u*5))**2)*(1 - u)**.8*.8)
     return junta(d, chispitas(t, t0 + .03, c, h, 4, 1.0, .40, 22, .5, .7, 5)) if n > 1 else d
 def onda(t, t0, c, i=0, r=1.4, dura=.45):
-    u = (t - t0)/dura; return {f'Onda{i}': (np.asarray(c, float), I3, (r*(1 - (1 - u)**2.4) + .05, .9*(1 - u), r*(1 - (1 - u)**2.4) + .05))} if 0 < u < 1 else {}
+    """El piso que se calienta alrededor: un anillo de lajas al rojo que se abre y se apaga."""
+    u = (t - t0)/dura; k = 1 - (1 - u)**2.4 if 0 < u < 1 else 0; return {f'Onda{i}': (np.asarray(c, float) - Y1*.03*max(0, (u - .6)/.4), ry(.10*u), (r*k + .05, 1.0*(1 - u)**.7, r*k + .05))} if 0 < u < 1 else {}
+_RAS = {}
+def _rastro(clave, f, t0, t1, l, n):
+    """Por dónde pasa el medio del filo entre t0 y t1 y hacia dónde queda la mano: se mide una vez, con la postura sola."""
+    if clave not in _RAS:
+        e = E_['e']; A, O = [], []
+        for t in np.linspace(t0, t1, n): o, W, pos = e.resolver(f(float(t))); q = (filoI if l == 'I' else filoD)(W, pos); A.append(q); O.append(q - pos['Mano' + l])
+        A = np.array(A); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]); _RAS[clave] = (np.linspace(t0, t1, n), s + np.arange(n)*1e-6, A, np.array(O))
+    return _RAS[clave]
+def tajo(t, clave, f, t0, t1, l='I', i=0, ancho=.50, cola=1.5, dura=.20):
+    """El rastro del filo: nueve escamas al rojo que lo siguen por donde pasa; la primera casi blanca y la última apagándose. Cuando el golpe termina, se enfrían desde la cola."""
+    if not t0 < t < t1 + dura: return {}
+    T, S, A, O = _rastro(clave, f, t0, t1, l, max(13, int((t1 - t0)*180))); s1 = float(np.interp(min(t, t1), T, S)); N = 9; La = min(cola, S[-1]); D = La/N; d = {}; at = lambda M, s: np.array([np.interp(s, S, M[:, k]) for k in range(3)]); v = max(0, (t - t1)/dura)
+    for j in range(N):
+        s = s1 - (j + .45)*D
+        if s < 0: continue
+        x = at(A, s); h = .06; tg = at(A, min(S[-1], s + h)) - at(A, max(0, s - h))
+        if np.linalg.norm(tg) < 1e-4: continue
+        tg = uni(tg); o = at(O, s); o = o - tg*np.dot(o, tg)
+        if np.linalg.norm(o) < 1e-3: continue
+        o = uni(o); u = (j + .7)/N; pf = math.sin(math.pi*min(1, u**.62*.97))**.8; ap = max(0, 1 - v*(1 + 1.3*j/N))**1.3; w = ancho*(.25 + .75*pf)*ap
+        if w > .012: d[f'Escama{i}_{j}'] = (x + o*(.42*w + .05*v), M_(tg, o), (D*1.30*(1 - .15*v), w, .55 + .45*ap))
+    return d
+def con_tajos(nombre, f, fx, *L):
+    """Le agrega a un clip los rastros de sus filos. L: (desde, hasta, mano[, cuál, ancho, largo])."""
+    return lambda t, W, pos: junta(fx(t, W, pos) if fx else {}, *(tajo(t, (nombre, k), f, *q) for k, q in enumerate(L)))
 def grietas(t, t0, c, dura=.95, r=1.0):
     u = (t - t0)/dura; return {f'Grieta{i}': (np.asarray(c, float) + Y1*.012, I3, (r*min(1, u*9), max(.05, .55*(1 - u)), r*min(1, u*9))) for i in range(5)} if 0 < u < 1 else {}
 def piedras(t, t0, c, n=8, v=2.4, base=0, dura=.6):
