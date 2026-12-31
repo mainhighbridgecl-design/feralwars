@@ -578,7 +578,13 @@ func _physics_process(delta: float) -> void:
 		if en_suelo:
 			_subir_escalon(Vector3(velocity.x, 0, velocity.z) * delta)
 	var y_antes := global_position.y
+	var antes_muro := global_position
 	move_and_slide()
+	if preload("res://juego3d/habilidades/muro_fuego.gd").bloquea(self, antes_muro, global_position, true):
+		global_position.x = antes_muro.x
+		global_position.z = antes_muro.z
+		velocity.x = 0.0
+		velocity.z = 0.0
 	_muros_al_volar(en_suelo)
 	if _montura != null and _moviendo and en_suelo and sonido_paso() == "paso_agua":
 		desmontar()                                # en el agua (o la lava) se baja
@@ -860,7 +866,7 @@ func enfriamiento_ataque() -> float:
 func atacar() -> void:
 	if en_estasis() or _enfriamiento > 0.0 or ko or not puede_atacar_estados or control_externo:
 		return
-	if lanzador and lanzador.casteando():
+	if lanzador and (lanzador.casteando() or lanzador.canalizando()):
 		return                                     # cargando una habilidad: no ataca (se queda quieto cargando)
 	desmontar()                                    # atacar baja de la montura
 	marcar_combate()

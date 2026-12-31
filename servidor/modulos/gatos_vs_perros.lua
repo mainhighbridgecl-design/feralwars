@@ -1875,6 +1875,17 @@ end
 -- a él (lo aplica con sus inmunidades y cartas) y a los demás (para que lo vean); el daño de quemado, veneno y
 -- maldito llega aparte, como golpes. Con b (de un golpe básico de magia: congelado, paralizado, aturdido, petrificado, enredado) dura como mucho lo de
 -- la tabla y al objetivo no le entra otro, venga de quien venga, hasta que pasan GOLPE.inmune_s segundos: no se pueden encadenar.
+-- Canal mantenido: solo se abre una ventana por pulso y solo se golpea una vez a cada rival.
+function P.fin_canal(state, j)
+  local c = j.canal
+  if not c then return end
+  j.cd = j.cd or {}
+  j.cd[c.id] = state.tick + c.cd
+  local l = j.lanzamientos and j.lanzamientos[c.id]
+  if l then l.hasta, l.golpes = state.tick - 1, 0 end
+  j.canal = nil
+end
+
 function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
   local otro = state.jugadores[datos.objetivo]
   local tipo = datos.tipo
@@ -1921,6 +1932,7 @@ function P.estado_pvp(dispatcher, state, id_yo, yo, datos)
   local v = math.max(0, math.min(tonumber(datos.v) or 0, 100))
   if P.ESTADOS_DANIO[tipo] then v = 0 end
   if s <= 0 then return end
+  if P.CONTROL_TOTAL[tipo] then P.fin_canal(state, otro) end
   local otros = {}
   for id, j in pairs(state.jugadores) do
     if id ~= id_yo then table.insert(otros, j.presencia) end
@@ -1959,6 +1971,37 @@ end
 
 -- Lanzamiento: valida y avisa a los demás para que vean el efecto. Lo propio (curas, escudos, mejoras) lo hace el
 -- cliente igual que contra monstruos; acá solo se le permite la cura que informe y se lleva el "sin KO".
+-- Geometría idéntica a muro_fuego.gd: prueba todo el segmento, no solo la posición final.
+function P.cruza_muro(yo, datos, m)
+  local ax,az,bx,bz=yo.x-m.x,yo.z-m.z,datos.x-m.x,datos.z-m.z
+  local x0,x1=ax*m.dz-az*m.dx,bx*m.dz-bz*m.dx
+  local z0,z1=ax*m.dx+az*m.dz,bx*m.dx+bz*m.dz
+  local mitad,ancho=m.largo/2+0.4,0.85
+  if math.abs(z0)<=ancho and math.abs(x0)<=mitad then
+    return ((z0>0 and z1<z0) or (z0<0 and z1>z0)) and math.abs(x1)<=mitad
+  end
+  local entrada,salida=0,1
+  for _,e in ipairs({{x0,x1,mitad},{z0,z1,ancho}}) do
+    local d=e[2]-e[1]
+    if math.abs(d)<0.00001 then
+      if math.abs(e[1])>e[3] then return false end
+    else
+      local t0,t1=(-e[3]-e[1])/d,(e[3]-e[1])/d
+      entrada,salida=math.max(entrada,math.min(t0,t1)),math.min(salida,math.max(t0,t1))
+      if entrada>salida then return false end
+    end
+  end
+  return true
+end
+
+function P.muro_bloquea(state, yo, datos)
+  if not yo.x or not yo.z then return false end
+  for _,m in ipairs(state.muros_fuego or {}) do
+    if m.hasta>state.tick and m.bando~=yo.bando and P.cruza_muro(yo,datos,m) then return true end
+  end
+  return false
+end
+
 local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   if P.en_estasis(state, yo) then return end
   local lista = HABILIDADES[P.casa(yo.progreso)]
@@ -1975,6 +2018,42 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
     return
   end
   yo.cd = yo.cd or {}
+  if h.mec.canal_mantenido then
+    local mec, c = h.mec, yo.canal
+    if datos.canal == "fin" then
+      if c and c.id == datos.id then P.fin_canal(state, yo) end
+      return
+    end
+    if datos.canal == "inicio" then
+      if c or (yo.cd[datos.id] or 0) > state.tick or not yo.x then return end
+      local cd=h.enfriamiento
+      for id,rango in pairs(yo.progreso.rangos or {}) do
+        local mejora=lista[id] and lista[id].mejora
+        if mejora and mejora.habilidad==datos.id then cd=cd+(mejora.enfriamiento or 0)*rango end
+      end
+      yo.canal = {id=datos.id, desde=state.tick, hasta=state.tick + math.floor(mec.duracion*TICKS) + 5,
+        siguiente=state.tick + math.floor(mec.cada*TICKS), paso=0, cd=math.floor(math.max(1,cd)*TICKS)}
+      yo.carga, yo.segundo_golpe = nil, 0
+      return
+    end
+    if datos.canal ~= "pulso" or not c or c.id ~= datos.id or c.hasta < state.tick
+        or c.paso >= mec.golpes or tonumber(datos.paso) ~= c.paso + 1 or state.tick < c.siguiente - 1 then return end
+    local dx, dz = tonumber(datos.dx) or 0, tonumber(datos.dz) or 0
+    local largo = math.sqrt(dx*dx+dz*dz)
+    if largo < 0.01 or largo ~= largo or largo > 2 then return end
+    dx, dz = dx/largo, dz/largo
+    c.paso = c.paso + 1
+    c.siguiente = math.max(c.siguiente + math.floor(mec.cada*TICKS), state.tick + math.floor(mec.cada*TICKS))
+    yo.lanzamientos = yo.lanzamientos or {}
+    yo.lanzamientos[datos.id] = {hasta=state.tick + math.floor(mec.cada*TICKS), golpes=8, mec=mec,
+      canal=true, vistos={}, dx=dx, dz=dz}
+    local otros = {}
+    for id, j in pairs(state.jugadores) do if id ~= id_yo then otros[#otros+1]=j.presencia end end
+    if #otros > 0 then dispatcher.broadcast_message(OP_HABILIDAD_VISTA,
+      nk.json_encode({lanzador=id_yo,id=datos.id,canal="pulso",paso=c.paso,dx=dx,dz=dz}), otros) end
+    return
+  end
+  if yo.canal then return end
   if (yo.cd[datos.id] or 0) > state.tick then
     return
   end
@@ -2030,6 +2109,17 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
   if (mec.forma == "propio" or mec.forma == "circulo") and mec.mejora and mec.mejora.sin_ko then
     yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
   end
+  if mec.bloquea_enemigos and yo.x and yo.z then
+    local dx,dz=tonumber(datos.dx) or 0,tonumber(datos.dz) or 0
+    local d=math.sqrt(dx*dx+dz*dz)
+    if d < 0.01 or d ~= d or d > 2 then dx,dz=math.sin(yo.a or 0),math.cos(yo.a or 0)
+    else dx,dz=dx/d,dz/d end
+    datos.dx,datos.dz=dx,dz
+    datos.px,datos.pz=yo.x+dx*(mec.alcance or 3),yo.z+dz*(mec.alcance or 3)
+    state.muros_fuego=state.muros_fuego or {}
+    table.insert(state.muros_fuego,{x=datos.px,z=datos.pz,dx=dx,dz=dz,largo=mec.largo or 5,
+      bando=yo.bando,hasta=state.tick+math.floor((mec.duracion or 5)*TICKS)})
+  end
   local vista = { lanzador = id_yo, id = datos.id, du = du > 0 and du or nil }
   for _, k in ipairs({ "x", "z", "dx", "dz", "px", "pz" }) do
     vista[k] = tonumber(datos[k]) or 0
@@ -2065,7 +2155,13 @@ local function golpe_habilidad(dispatcher, state, id_yo, yo, datos)
   if distancia2(yo, otro) > a * a then
     return
   end
-  if (l.mec.forma == "objetivo" or l.mec.forma == "cono") and not l.mec.sigue and not delante(yo, otro) then
+  if l.canal then
+    if not yo.canal or l.vistos[datos.objetivo] then return end
+    local dx,dz = otro.x-yo.x,otro.z-yo.z
+    local d = math.sqrt(dx*dx+dz*dz)
+    if d > l.mec.alcance + 1 or (d >= 0.6 and (dx*l.dx+dz*l.dz)/d < math.cos(math.rad(l.mec.angulo/2+15))) then return end
+    l.vistos[datos.objetivo] = true
+  elseif (l.mec.forma == "objetivo" or l.mec.forma == "cono") and not l.mec.sigue and not delante(yo, otro) then
     return                                     -- nada de daño hacia atrás
   end
   l.golpes = l.golpes - 1
@@ -2078,7 +2174,7 @@ end
 
 -- Ataque básico a otro jugador: al alcance de su arma, delante y al ritmo de su agilidad (dos armas: 2 golpes).
 function P.ataque_basico(dispatcher, state, id_yo, yo, datos)
-  if P.en_estasis(state, yo) then return end
+  if P.en_estasis(state, yo) or yo.canal then return end
   local otro = state.jugadores[datos.objetivo]
   if not otro or otro.ko > 0 or otro.bando == yo.bando or not otro.x then return end
   local rc = P.casa(yo.progreso)
@@ -4036,6 +4132,9 @@ end
 
 function M.match_loop(_, dispatcher, tick, state, messages)
   state.tick = tick
+  for i = #(state.muros_fuego or {}), 1, -1 do
+    if state.muros_fuego[i].hasta <= tick then table.remove(state.muros_fuego,i) end
+  end
   local function enviar_sede(para,d)
     dispatcher.broadcast_message(78,nk.json_encode(d),para)
   end
@@ -4154,7 +4253,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       elseif msg.op_code == OP_MOVER and yo.ko == 0 and not P.en_estasis(state, yo) then
         if type(datos.x) == "number" and type(datos.y) == "number" and type(datos.z) == "number" then
           local valido
-          if yo.santuario then valido = P.santuarios.movimiento(state, yo, datos)
+          if P.muro_bloquea(state, yo, datos) then valido = false
+          elseif yo.santuario then valido = P.santuarios.movimiento(state, yo, datos)
           else valido = aventura.movimiento(state, yo, datos) end
           if valido then
             yo.x, yo.y, yo.z = datos.x, datos.y, datos.z
@@ -4301,6 +4401,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   end
   -- vida máxima, cura permitida, ritmo de estados y efectos, golpes sin contestar, enfriamientos y KO
   for id, j in pairs(state.jugadores) do
+    if j.canal and (j.ko > 0 or tick >= j.canal.hasta or P.en_estasis(state, j)) then P.fin_canal(state, j) end
     if tick % TICKS == 0 or not j.vm then      -- subió de nivel, cambió de equipo...: misma fracción de vida
       local antes = j.vm
       j.vm = P.vida_max_de(j)

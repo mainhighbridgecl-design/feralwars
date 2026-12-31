@@ -766,7 +766,7 @@
        "icono": "fuego",
        "mana": 16,
        "enfriamiento": 10,
-       "texto": "Muro de fuego: 60% AP por impacto, quema y empuja enemigos.",
+       "texto": "Muro de fuego: 60% AP por impacto, bloquea, quema y empuja enemigos; aliados pasan libremente.",
        "fila": 1,
        "col": 0,
        "nivel": 6,
@@ -790,7 +790,8 @@
          "s": 3,
          "valor": 15
         },
-        "escala_ap": 1.0
+        "escala_ap": 1.0,
+        "bloquea_enemigos": true
        },
        "elemento": "fuego",
        "id": "esfinge__muro_de_llamas"
@@ -846,20 +847,30 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Columna de fuego",
+       "nombre": "Torrente infernal",
        "icono": "fuego",
-       "mana": 20,
-       "enfriamiento": 12,
-       "texto": "Del suelo sube una columna de fuego tras 0,6 s (220% en área chica).",
+       "mana": 0,
+       "enfriamiento": 15,
+       "texto": "Mantén pulsado hasta 6 s: cono de llamas, 60% AP cada 0,5 s; quema, consume 4% de maná máximo/s y reduce movimiento al 50%.",
        "mecanica": {
-        "forma": "area",
-        "alcance": 6,
-        "radio": 1.8,
-        "pct": 220,
-        "retraso": 0.6,
-        "casteo": 1.0
+        "forma": "cono",
+        "alcance": 5,
+        "angulo": 65,
+        "pct": 60,
+        "canal_mantenido": true,
+        "duracion": 6,
+        "cada": 0.5,
+        "golpes": 12,
+        "mana_pct_s": 4,
+        "movimiento_pct": 50,
+        "estado": {
+         "tipo": "quemado",
+         "s": 2,
+         "valor": 15
+        },
+        "escala_ap": 1.0
        },
-       "efecto": "Un círculo rojo en el suelo y después una columna de llamas que sube.",
+       "efecto": "Chorro cónico de llamas, brasas y luz que sigue la dirección de cada pulso.",
        "elemento": "fuego",
        "fila": 3,
        "col": 1,

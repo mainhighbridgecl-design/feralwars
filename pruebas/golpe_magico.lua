@@ -198,5 +198,42 @@ pasan(25, {})
 pasan(1, { manda("rival", OP_MOVER, { x = rival.x, y = rival.y, z = rival.z, iv = true }) })
 ok(rival.iv == true, "recupera la posibilidad de ocultarse al expirar")
 
+-- Torrente: una ventana por pulso, un impacto por objetivo y cooldown desde el fin.
+local canal, muro = "esfinge__columna_de_fuego", "esfinge__muro_de_llamas"
+mago.progreso.activas[3], mago.progreso.rangos[canal] = canal, 1
+mago.progreso.activas[4], mago.progreso.rangos[muro] = muro, 1
+mago.x,mago.z,rival.x,rival.z=0,0,0,3
+pasan(1,{manda("mago",4,{id=canal,canal="inicio"})})
+ok(mago.canal and mago.canal.paso==0,"inicia canal sin daño")
+pasan(1,{manda("mago",4,{id=canal,canal="pulso",paso=1,dx=0,dz=1})})
+ok(mago.canal.paso==0,"no permite pulso prematuro")
+pasan(4,{})
+pasan(1,{manda("mago",4,{id=canal,canal="pulso",paso=1,dx=0,dz=1})})
+ok(mago.canal.paso==1 and mago.lanzamientos[canal].golpes==8,"pulso válido")
+pasan(1,{manda("mago",5,{id=canal,objetivo="rival",danio=100}),
+  manda("mago",5,{id=canal,objetivo="rival",danio=100})})
+ok(mago.lanzamientos[canal].golpes==7,"un impacto por objetivo en cada pulso")
+pasan(1,{manda("mago",4,{id=canal,canal="fin"})})
+ok(not mago.canal and mago.cd[canal]==tick+150 and mago.lanzamientos[canal].golpes==0,"al soltar cierra impactos y empieza CD15")
+pasan(1,{manda("mago",4,{id=canal,canal="inicio"})})
+ok(not mago.canal,"no reinicia durante CD")
+
+-- El muro se genera desde la posición del servidor y bloquea exclusivamente al otro bando.
+mago.x,mago.z,rival.x,rival.z,clerigo.x,clerigo.z=0,0,0,1,0,1
+pasan(1,{manda("mago",4,{id=muro,c=1})})
+pasan(8,{})
+pasan(1,{manda("mago",4,{id=muro,dx=0,dz=1,px=123,pz=123})})
+ok(st.muros_fuego and #st.muros_fuego==1 and st.muros_fuego[1].z==3,"muro ubicado desde el mago, no desde punto arbitrario")
+pasan(1,{manda("rival",OP_MOVER,{x=0,y=rival.y,z=5}),manda("clerigo",OP_MOVER,{x=0,y=clerigo.y,z=5})})
+ok(rival.z==1,"el enemigo no atraviesa ni con salto de posición")
+ok(clerigo.z==5,"el aliado atraviesa libremente")
+pasan(1,{manda("rival",OP_MOVER,{x=4,y=rival.y,z=1})})
+pasan(1,{manda("rival",OP_MOVER,{x=4,y=rival.y,z=5})})
+ok(rival.x==4 and rival.z==5,"el rival puede rodear el extremo")
+pasan(1,{manda("rival",OP_MOVER,{x=0,y=rival.y,z=5})})
+pasan(50,{})
+pasan(1,{manda("rival",OP_MOVER,{x=0,y=rival.y,z=1})})
+ok(#st.muros_fuego==0 and rival.z==1,"al extinguirse se puede pasar")
+
 assert(fallas == 0, "GOLPE MAGICO: " .. fallas .. " fallas de " .. n)
 print("GOLPE MAGICO OK: " .. n .. " comprobaciones")

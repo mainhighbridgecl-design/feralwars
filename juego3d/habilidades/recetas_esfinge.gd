@@ -73,7 +73,7 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 	var mec: Dictionary = ctx["mec"]
 	# El efecto vive hasta el último impacto, incluso si el nuevo catálogo alarga el hechizo.
 	var dur := maxf(float(mec.get("duracion", 0)), float(mec.get("cada", 0)) * int(mec.get("golpes", mec.get("meteoros", 0))))
-	m.fin = maxf(m.fin, m.sale + float(ctx.get("t_impacto", 0)) + dur + 0.9)
+	m.fin = m.sale + 0.60 if mec.get("canal_mantenido", false) else maxf(m.fin, m.sale + float(ctx.get("t_impacto", 0)) + dur + 0.9)
 	m.empezar(ctx)
 
 
@@ -673,6 +673,24 @@ class Magia extends Node3D:
 				_p("Llama%d" % ((i + int(t * 8.0)) % 3), p + dir_(g) * 0.16 * alto + Y * alto * (0.10 + 0.18 * i), ry(i + t), alto * 0.30 * (1.0 + 0.2 * sin(TAU * (3.0 * t + i * 0.3))) * k)
 
 	func _columna_de_fuego() -> void:
+		if mec.get("canal_mantenido", false):
+			var w := t - sale
+			var alcance := float(mec.get("alcance", 5.0))
+			var apertura := deg_to_rad(float(mec.get("angulo", 65.0)) * 0.5)
+			var k := suave(w / 0.07) * (1.0 - suave((w - 0.42) / 0.18))
+			for i in _n(28):
+				var q := _az(19, i, 0)
+				var v := fposmod(w * 2.0 + q.randf(), 1.0)
+				var z := 0.35 + alcance * v
+				var x := tan(apertura) * z * q.randf_range(-0.85, 0.85)
+				var p := a.lerp(Vector3(x, 0.6 + 0.65 * v, z), suave(v / 0.2))
+				_q("Llama%d" % (i % 3), p, ry(q.randf_range(-PI, PI)),
+					Vector3(0.48 + v * 0.7, 0.55 + v * 0.9, 0.48 + v * 0.7) * k * nace(v, 0.1, 0.12))
+				if i % 3 == 0:
+					_p("Brasa%d" % (i % 3), p + Y * 0.40, rx(w * 8.0), k)
+			_alumbra(Vector3(0, 1, 1.7), "F", 2.7 * k)
+			_una("torrente", func() -> void: _suena("hab_fuego", Vector3(0, 0.5, 1.5), -10.0, 1.2))
+			return
 		var re := vuela
 		var t1 := sale + re
 		var k := suave((t - sale) / 0.22) * (1.0 - suave((t - t1 - 0.9) / 0.3))

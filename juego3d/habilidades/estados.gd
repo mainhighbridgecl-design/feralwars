@@ -576,6 +576,8 @@ func _de_la_red() -> bool:
 func _mover_objetivo(paso: Vector3) -> void:
 	if objetivo.has_method("en_estasis") and objetivo.en_estasis():
 		return
+	if preload("res://juego3d/habilidades/muro_fuego.gd").bloquea(objetivo, objetivo.global_position, objetivo.global_position + paso, objetivo is CharacterBody3D):
+		return
 	if objetivo.has_method("correrse"):                       # el muñeco de práctica: está clavado
 		objetivo.correrse(paso)
 		return
