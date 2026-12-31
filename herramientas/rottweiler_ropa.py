@@ -149,14 +149,20 @@ def tirantes(m, E):
     f = torso_en(E); m.pieza('Tirantes', (0, 0, 0)); s0 = superficie(lambda g, y: f(g, y, .050), lambda g, y: f(g, y, -.25))
     for sg in (1, -1): correa(m, s0, [(sg*36, 1.372), (sg*46, 1.440), (sg*66, 1.492), (sg*98, 1.500), (sg*130, 1.462), (sg*152, 1.390), (sg*166, 1.300)], .034, .022, negra_, 'Cuero', n=5, canto=K2); p, n = s0(sg*37, 1.384); hebilla(m, p + n*.012, n, s0(sg*46, 1.44)[0] - p, .036)
     correa(m, s0, [(103, 1.150), (112, 1.188), (122, 1.224), (136, 1.258), (150, 1.284), (166, 1.300)], .030, .024, negra_, 'Cuero', n=5, canto=R3); p, n = s0(126, 1.236); hebilla(m, p + n*.012, n, s0(136, 1.258)[0] - p, .032)          # la que sujeta el yunque: sale del aro del hombro y se pierde debajo del fuelle
-def puerta(m, E):
+def puerta(m, E, viva=False):
     """La puerta del horno, en medio del pecho. La huella está calada: lo que se ve adentro es el fuego. Es su corazón."""
     f = torso_en(E); m.pieza('Puerta', (0, 0, 0)); s0 = superficie(lambda g, y: f(g, y, .060), lambda g, y: f(g, y, -.25)); c, n = s0(0, 1.196); n = uni(n + E.giro('Pecho', Y)*.06); c = c + n*.022; F = plano(c, n, E.giro('Pecho', Y)); q = lambda x, y, h=0.0: F(x, y)[0] + n*h
     disco(m, c - n*.012, n, .150, .020, A3, n=22, col_canto=A2); aro(m, c + n*.010, n, .130, .0215, lambda u, k, cc, nn: fierro(nn, .60), n=26, n2=7); [remache(m, q(.130*math.cos(a), .130*math.sin(a), .026), n, .0125, .010) for a in np.linspace(0, 2*math.pi, 9)[:-1] + .39]
-    aro(m, c + n*.012, n, .1035, .0060, V(1, 1, 1), 'Brasa3', n=26, n2=5); m.loft([np.array([q(r*math.cos(a), r*math.sin(a), h) for a in np.linspace(0, 2*math.pi, 23)[:-1]]) for r, h in ((.099, .004), (.096, .020), (.070, .027), (.030, .030), (.004, .031))], lambda u, k, cc, nn: mz(A4, A3, sube(nn, .5, .5)), 'Metal', (False, True), jit=.06)
+    aro(m, c + n*.012, n, .1035, .0060, V(1, 1, 1), 'Brasa3', n=26, n2=5)
+    if viva:                                                                                                             # viva: la hoja es una pieza aparte, con su bisagra, y adentro está el horno
+        az = random.Random(6); R_ = lambda r, k=22: np.array([q(r*math.cos(a), r*math.sin(a), .009) for a in np.linspace(0, 2*math.pi, k + 1)[:-1]]); m.loft([R_(.097), R_(.070), R_(.042), R_(.014)], V(1, 1, 1), 'Brasa4', (False, True), jit=0)
+        for _ in range(16): a, r = az.uniform(0, 6.28), .078*math.sqrt(az.random()); m.gema(q(r*math.cos(a), r*math.sin(a)*.8 - .018, .012), uni(n + V(az.uniform(-.6, .6), az.uniform(-.6, .6), 0)), az.uniform(.012, .022), .010, V(1, 1, 1), f'Brasa{az.choice((1, 2, 2, 3, 5))}', n=6, jit=.1)
+        m.pieza('PuertaH', q(.112, 0, .014), 'Puerta'); m.en('PuertaH')
+    m.loft([np.array([q(r*math.cos(a), r*math.sin(a), h) for a in np.linspace(0, 2*math.pi, 23)[:-1]]) for r, h in ((.099, .004), (.096, .020), (.070, .027), (.030, .030), (.004, .031))], lambda u, k, cc, nn: mz(A4, A3, sube(nn, .5, .5)), 'Metal', (False, True), jit=.06)
     P_ = superficie(lambda x, y: F(x, y)[0] + n*(.031 - .75*(x*x + y*y)), lambda x, y: F(x, y)[0] - n); huella_fuego(m, P_, 0, -.006, .070, lambda i, j, cc, nn: mz(A2, A0, sube(nn, .5)), alto=.009, mat2=('Brasa0', 'Brasa1', 'Brasa2') if RAREZA == 'normal' else ('Brasa3', 'Brasa4', 'Brasa6'))
     for y in (.050, -.050): m.caja(q(.118, y, .022), E.giro('Pecho', X), uni(E.giro('Pecho', Y)), n, (.026, .017, .013), fierro_, 'Metal', b=.3); remache(m, q(.140, y, .036), n, .0085, .007)
     m.tubo([q(-.105, .040, .026), q(-.128, .010, .046), q(-.122, -.035, .046), q(-.104, -.052, .028)], [.0095, .0110, .0110, .0095], bronce, 'Metal', n=7)
+    return dict(c=c, n=n, x=uni(q(1, 0) - q(0, 0)), y=uni(q(0, 1) - q(0, 0)))
 def tubo_cobre(m, E, ini):
     """Del fuelle a la puerta, por debajo del brazo derecho: por ahí respira el fuego."""
     f = torso_en(E); m.pieza('Tubo', (0, 0, 0)); k = .092; P = [ini[0], ini[0] + ini[1]*.060] + [f(g, y, kk) for g, y, kk in ((-146, .950, .140), (-126, .962, .114), (-104, .985, .100), (-80, 1.040, .094), (-58, 1.100, .090), (-40, 1.150, .092))] + [f(-24, 1.180, .096)]
@@ -165,22 +171,23 @@ def tubo_cobre(m, E, ini):
     cl = [(l/L[-1], q) for l, q in zip(L, P)]; K = 64; X_ = [curva(cl, i/K) for i in range(K + 1)]; m.tubo(X_, [.0275 + (.0045 if i % 2 else 0) for i in range(K + 1)], cobre, 'Metal', n=9, jit=.04)
     for u in (.02, .26, .52, .78, .985): i = int(u*K); d = uni(X_[min(K, i + 1)] - X_[max(0, i - 1)]); aro(m, X_[i], d, .031, .0115, bronce, n=14, n2=6)
 FUELLE = [(0, -.335, 1), (.062, -.292), (.140, -.196), (.222, -.070), (.274, .056), (.276, .160), (.228, .242), (.146, .276), (.064, .254), (0, .204, 1)]
-def fuelle(m, E, abre=1.0, tau=-13):
+def fuelle(m, E, abre=1.0, tau=-13, viva=None):
     """El fuelle, a la espalda. Respira cuando él respira: si se enoja, se abre entero y le sopla las brasas. Por algo tiene esa forma."""
-    m.pieza('Fuelle', (0, 0, 0)); ex, ey, n = E.giro('Pecho', X), E.giro('Pecho', Y), -E.giro('Pecho', Z); n = uni(n - ey*.02); t = math.radians(tau); ax, ay = ex*math.cos(t) + ey*math.sin(t), ey*math.cos(t) - ex*math.sin(t); o = E.mundo('Pecho', V(-.004, 1.258, -.312)); n = uni(np.cross(ay, ax)*(1 if np.dot(np.cross(ay, ax), n) > 0 else -1)); B = linea(FUELLE + [(-q[0], *q[1:]) for q in FUELLE[1:-1][::-1]], cerrada=True, n=5)
+    m.pieza('Fuelle', (0, 0, 0)); pasa = lambda q: viva is not None and m.en(q); ex, ey, n = E.giro('Pecho', X), E.giro('Pecho', Y), -E.giro('Pecho', Z); n = uni(n - ey*.02); t = math.radians(tau); ax, ay = ex*math.cos(t) + ey*math.sin(t), ey*math.cos(t) - ex*math.sin(t); o = E.mundo('Pecho', V(-.004, 1.258, -.312)); n = uni(np.cross(ay, ax)*(1 if np.dot(np.cross(ay, ax), n) > 0 else -1)); B = linea(FUELLE + [(-q[0], *q[1:]) for q in FUELLE[1:-1][::-1]], cerrada=True, n=5)
     alto = lambda y: .030 + abre*mz(.040, .185, suave((y + .33)/.56)); pt = lambda x, y, h: o + ax*x + ay*y + n*h; fo = superficie(lambda x, y: pt(x, y, alto(y)), lambda x, y: pt(x, y, -1)); fi = superficie(lambda x, y: pt(x, y, .026), lambda x, y: pt(x, y, -1))
     tabla_ = lambda u, v, p, nn, d: M3 if d < .010 else mz(madera(nn, .40 + .10*((int((u + .5)/.092) % 3) - 1)), M4, .75*(abs(((u + .5)/.092) % 1 - .5) > .455)); us = np.linspace(-.29, .29, 14); vs = np.linspace(-.335, .276, 12)
-    chapa(m, fo, B, du=.046, dv=.062, grosor=.026, col=tabla_, mat='Cuero', jit=.07); chapa(m, fi, B, du=.09, dv=.09, grosor=.022, col=lambda u, v, p, nn, d: madera(nn, .30), mat='Cuero', jit=.05)
+    if viva is not None: viva.update(o=o, n=n, ax=ax, ay=ay, alto=alto); m.pieza('FuelleT', pt(0, -.345, .046), 'Fuelle'); m.pieza('FuelleP', (0, 0, 0), 'Fuelle')          # la tabla de afuera gira en la punta de abajo; el cuero, entre las dos
+    pasa('FuelleT'); chapa(m, fo, B, du=.046, dv=.062, grosor=.026, col=tabla_, mat='Cuero', jit=.07); pasa('Fuelle'); chapa(m, fi, B, du=.09, dv=.09, grosor=.022, col=lambda u, v, p, nn, d: madera(nn, .30), mat='Cuero', jit=.05)
     N_ = 8; R_ = []                                                                                                      # los pliegues de cuero
     for j in range(N_ + 1): u = j/N_; k = (1.035 if j % 2 else .905) if 0 < j < N_ else .945; R_.append(np.array([pt(x*k, (y + .02)*k - .02, mz(.028, alto(y) - .024, u)) for x, y in B]))
-    m.loft(R_, lambda u, k, c, nn: mz(rojo(nn, .52), R4, .35*(int(u*N_) % 2)), 'Cuero', (False, False), jit=.05)
+    pasa('FuelleP'); m.loft(R_, lambda u, k, c, nn: mz(rojo(nn, .52), R4, .35*(int(u*N_) % 2)), 'Cuero', (False, False), jit=.05); pasa('FuelleT')
     for F_, h in ((fo, .004),):
         L_ = [0]; Q = np.vstack([B, B[:1]])
         for a, b in zip(Q[:-1], Q[1:]): L_.append(L_[-1] + np.linalg.norm(b - a))
         for l in np.arange(.02, L_[-1], .062): i = max(0, np.searchsorted(L_, l) - 1); w = (l - L_[i])/max(1e-9, L_[i + 1] - L_[i]); x, y = Q[i]*(1 - w) + Q[i + 1]*w; p, nn = F_(x*.925, (y + .02)*.925 - .02); remache(m, p + nn*h, nn, .0125, .009)
     correa(m, fo, [(0, .196), (0, -.300)], .026, .013, fierro_, 'Metal', n=6, canto=A1); correa(m, fo, [(-.262, .078), (0, .092), (.262, .078)], .024, .014, fierro_, 'Metal', n=6, canto=A1)
     p, nn = fo(0, .036); disco(m, p + nn*.018, nn, .128, .012, A3, n=22, col_canto=A2); aro(m, p + nn*.026, nn, .118, .0125, bronce, n=26, n2=6); huella_fuego(m, plano(p + nn*.030, nn, ay), 0, -.012, .082, lambda i, j, c, q: mz(O2, O0, sube(q, .40, .5)), alto=.014)
-    b = pt(0, -.322, .026 + .5*(alto(-.32) - .026)); dn = -ay; S_, N__ = marco(dn, n); m.loft([ovalo(b + dn*h, S_, N__, r, r*.86, n=12, p=2.2, fase=.5) for h, r in ((-.040, .060), (.000, .058), (.020, .046), (.044, .036), (.058, .034))], cobre, 'Metal', jit=.04); [aro(m, b + dn*h, dn, r, .0105, bronce, n=16, n2=6, r2=r*.86) for h, r in ((.004, .058), (.050, .035))]
+    pasa('Fuelle'); b = pt(0, -.322, .026 + .5*(alto(-.32) - .026)); dn = -ay; S_, N__ = marco(dn, n); m.loft([ovalo(b + dn*h, S_, N__, r, r*.86, n=12, p=2.2, fase=.5) for h, r in ((-.040, .060), (.000, .058), (.020, .046), (.044, .036), (.058, .034))], cobre, 'Metal', jit=.04); [aro(m, b + dn*h, dn, r, .0105, bronce, n=16, n2=6, r2=r*.86) for h, r in ((.004, .058), (.050, .035))]
     f = torso_en(E); s0 = superficie(lambda g, y: f(g, y, .054), lambda g, y: f(g, y, -.25))
     return b + dn*.054, uni(dn*.35 - ex*.9 + n*.2)
 def collar(m, E):
@@ -299,11 +306,12 @@ def despega(E, C, fr, k, vueltas=10):
                         if dd >= r: break
                         C[i, j] = p + uni(e/max(dd, 1e-6)*.45 + f)*(r - dd + .002)
     return C
+RUEDO = {}
 def ruedo(m, E, d):
     """El ruedo del mandil: cae entre las piernas, con la orilla comida por el fuego."""
     m.pieza('Ruedo', (0, 0, 0)); xs = np.linspace(-1, 1, 11); vi = d.get('viento', V(0, 0, 0)); az = random.Random(21); C = []
     for x in xs: g = x*40; p0 = E.mundo('Cadera', P_C(g, .846, .060)); C.append(cuelga(E, p0, .395 + .030*math.cos(x*5) + az.uniform(-.022, .022), E.giro('Cadera', polar(g*.8)), 10, vi, .072))
-    C = despega(E, C, E.giro('Cadera', Z), .072); f = lambda i, j: C[j, i]; n_ = lambda i, j: (lambda a, b: uni(np.cross(a, b)))(C[min(10, j + 1), i] - C[max(0, j - 1), i], C[j, max(0, i - 1)] - C[j, min(9, i + 1)]); fr = E.giro('Cadera', Z)
+    C = despega(E, C, E.giro('Cadera', Z), .072); RUEDO['C'] = C.copy(); f = lambda i, j: C[j, i]; n_ = lambda i, j: (lambda a, b: uni(np.cross(a, b)))(C[min(10, j + 1), i] - C[max(0, j - 1), i], C[j, max(0, i - 1)] - C[j, min(9, i + 1)]); fr = E.giro('Cadera', Z)
     M_ = [[(lambda nn: (C[j, i], nn if np.dot(nn, fr) > 0 else -nn))(n_(i, j)) for j in range(11)] for i in range(10)]; tela(m, M_, .016, lambda u, v, c, n: mz(rojo(n, .44), K4, suave((u - .80)/.16)), 'Cuero', jit=.07)
     for j in range(0, 10): a, b = C[j, 9], C[j + 1, 9]; w = az.random(); w < .72 and m.tubo([a, mz(a, b, .5) + Y*.006, b], [.0065]*3, V(1, 1, 1), f'Brasa{1 + int(3*az.random())}', n=5, jit=0)
     for i in range(1, 7): [costura(m, [(M_[i][j][0] + M_[i][j][1]*.017, M_[i][j][1], -Y)], .016, .0036, O2, 'Tela') for j in (1, 9)]
