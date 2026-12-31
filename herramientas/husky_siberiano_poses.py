@@ -7,7 +7,7 @@ PLANTADO = dict(pieD=PZ(.060, .050, 18), pieI=PZ(-.060, -.020, -26))
 
 def en_mano(l, k=.105, n=None):
     """El shuriken, entre los dedos y el pulgar."""
-    def f(E): Q, t, d = E.agarre(l); return Q + d*k, (uni(t) if n is None else uni(n))
+    def f(E): Q, t, d = E.agarre(l); return Q + d*k*1.22, (uni(t) if n is None else uni(n))
     return f
 def quieto():
     """Parado como en el juego: la espada al hombro y un shuriken entre los dedos. Se hace el que no le importa."""
