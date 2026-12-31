@@ -30,6 +30,15 @@ func construir(estilo: String) -> void:
 	_ambiente(estilo)
 	terminar()
 
+## La V53 modela la garganta y el suelo continuo. Sólo añadir el sello activo,
+## sin columnas, pavimento plano ni colisiones encima del sendero ascendente.
+func construir_umbral_volcan() -> void:
+	iniciar() # El nodo posee y libera el cuerpo vacío.
+	tono = LUZ["volcan"]
+	claro = tono.lightened(.54)
+	velo(4.2,4.62,3,tono,1.46)
+	_ambiente("volcan")
+
 func _camino(piedra: Color) -> void:
 	# Las juntas y las incrustaciones quedan a ras del suelo, sin peldaños físicos.
 	for fila in 13:

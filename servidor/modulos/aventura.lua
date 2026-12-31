@@ -120,7 +120,9 @@ function A.crear(c,tps,tipos)
       if d.version~=2 then return aviso("Actualiza el juego para entrar en tiempo real.") end
       local p=c.puertas[d.i]
       if j.incursion then return end
-      if not cerca(j,p,11) then return aviso("Acércate a la entrada.") end
+      -- La boca de la bóveda está delante de su centro original del mapa.
+      local radio=p and p.estilo=="cueva" and 14 or 11
+      if not cerca(j,p,radio) then return aviso("Acércate a la entrada.") end
       if j.progreso.nivel<p.nivel then return aviso("Necesitas nivel "..p.nivel) end
       if ((a.esperas[id] or {}).descanso or 0)>s.tick then return aviso("Descansa antes de volver a entrar.") end
       if not g then

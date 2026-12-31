@@ -439,6 +439,8 @@ func _crear_punto(p: Dictionary) -> Node3D:
 	if p.tipo == "mazmorra" and Accesos.SUELOS.has(p.get("estilo","")):
 		# La arquitectura pertenece al mundo. Aquí sólo se gestiona su nombre.
 		l.position = Vector3(0,5.85,1.45)
+		if p.estilo=="cueva":l.position.z=10.65
+		elif p.estilo=="volcan":l.position=l.position.rotated(Vector3.UP,Accesos.GIRO_VOLCAN)
 		l.pixel_size = 0.008
 		l.visibility_range_end = 34.0
 	elif p.tipo == "mercader":
