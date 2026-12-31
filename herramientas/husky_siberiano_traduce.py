@@ -11,8 +11,10 @@ estaba tocando cada mano: la cara, el pecho, un muslo, el suelo, la otra mano o 
 import json, math, os, types
 import numpy as np
 from prismas import *
+from raton_ladron_huesos import TAU
 from bipedo import Bipedo, I3, M_, cruz, lleva, mezcla_giro
 import husky_siberiano as MC
+Y = V(0, 1, 0)
 
 DATOS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'husky_siberiano_antes.json')))
 A_ = lambda q: np.array(q, float)
@@ -69,6 +71,19 @@ def _viejo(completo, extras):
     e.filo = f; e.agarre = {'I': G - e.P['ManoI']}; e.agarre['D'] = e.agarre['I']*V(-1, 1, 1); e.R = R1; return e
 
 CADERA_K, PIE_XZ = V(1.35, 1.44, 1.35), V(KZ, 1.30, KZ)
+HONDO = dict(Pacto=.40, Ancestral=.18, Salto_furioso=.16, Ejecutar=.16, Monta=9, Monta_corre=9, Monta_b=9, Monta_corre_b=9, Monta_k=9, Monta_corre_k=9)      # cuánto se puede enterrar un arma: la clava en el hielo, o va montado y el piso queda más abajo
+def _puntas(e):
+    """Las puntas de cada arma, por clase: las que podrían tocar el piso."""
+    D = np.array([V(math.cos(a)*math.cos(b), math.sin(b), math.sin(a)*math.cos(b)) for b in np.linspace(-1.5, 1.5, 9) for a in np.arange(12)*TAU/12]); S = {}
+    for n in ('Mandoble', 'Hacha2'):
+        L = {}
+        for f in e.m.piezas.get(n, {}).get('caras', ()): L.setdefault(f[3].split('|')[1] if '|' in f[3] else '', []).append(np.asarray(f[0], float))
+        for c, a in (('ninja', 'arma'), ('brujo', 'arma_brujo'), ('berserker', 'arma_berserker')):
+            if a in L: Q = np.concatenate(L[a]) - e.P[n]; S[c, n] = Q[np.unique((Q @ D.T).argmax(0))]
+    return S
+def _grados(R):
+    """Al revés que giro(): de la matriz a sus grados."""
+    return np.degrees([math.asin(max(-1, min(1, -R[1, 2]))), math.atan2(R[0, 2], R[2, 2]), math.atan2(R[1, 0], R[1, 1])])
 def traductor(e, extras):
     """Le enseña al esqueleto nuevo e a recibir las posturas del viejo."""
     base = e.resolver; R1.ESCALA = e.R.ESCALA; e.viejo = _viejo(True, extras); chico = _viejo(False, extras); so = {n for n in chico.P}
@@ -81,8 +96,26 @@ def traductor(e, extras):
         for a in ('desliza', 'desliza2'): q[a] = q[a]*KB
         for a in ('espL', 'hacL'): q[a][1:4] *= KB
         return q
+    AR = _puntas(e)
+    def acuesta(q):
+        """Tendido de lado: los hombros son más anchos que antes. Sube lo que se le hunde la cadera, el pecho se ladea lo que falte y la cabeza vuelve a apoyarse en el piso."""
+        for _ in range(2):
+            _, W, pos = grande.resolver(q); ca = max(0.0, max(.150 - pos['Muslo' + l][1] for l in 'DI')); ho = max(0.0, max(.105 - pos['Brazo' + l][1] for l in 'DI'))
+            if ca + ho <= 1e-4: break
+            q['raiz'][1] += ca; ho = max(0.0, ho - ca); u = W['Torso'][:, 1]; n = cruz(u, Y)
+            if ho > 0 and np.linalg.norm(n) > .3: q['torso'][:] = _grados(W['Cadera'].T @ eje_giro(n, math.asin(min(.5, ho/.62))) @ W['Torso'])
+        for _ in range(2):                                                                                              # al caerse o levantarse, ningún pie pasa por debajo del piso
+            _, W, pos = grande.resolver(q); R0 = W[e.raiz]; ya_ = True
+            for l in 'DI':
+                x = pos['Pie' + l]; h = max(.120 - x[1], .045 - (x + W['Pie' + l] @ V(0, -.100, .220))[1])
+                if h > .004: q['pie' + l][:3] += R0.T @ V(0, h, 0); ya_ = False
+            if ya_: break
+        else: _, W, pos = grande.resolver(q)
+        c = pos['Cabeza'] + W['Cabeza'] @ (MC.HC - e.P['Cabeza']); k = suave((.62 - pos['Cuello'][1])/.22); gap = max(0.0, c[1] - .315)
+        if k > 0 and gap > 0: b = V(0, -min(gap, .26)*k, 0); q['_baja'] = b; pos['Cabeza'] = pos['Cabeza'] + b
+        return W, pos
     def resolver(p):
-        q = cuerpo(p); _, W1, pos1 = chico.resolver(p); _, W2, pos2 = grande.resolver(q); an = Anclas(chico.P, e.P, W1, pos1, W2, pos2); R0, r0 = W2[e.raiz], pos2[e.raiz]; R0v, r0v = W1[e.raiz], pos1[e.raiz]; k = float(p['tro'][0]); tro = None
+        q = cuerpo(p); _, W1, pos1 = chico.resolver(p); W2, pos2 = acuesta(q); an = Anclas(chico.P, e.P, W1, pos1, W2, pos2); R0, r0 = W2[e.raiz], pos2[e.raiz]; R0v, r0v = W1[e.raiz], pos1[e.raiz]; k = float(p['tro'][0]); tro = None
         if k > .001:                                                                                                    # Don Tronco fuera del cinto: lo sostiene en el mismo lugar del cuerpo
             x = r0v + R0v @ p['tro'][1:4]; y = junta_pesos([(SUAVE(d, .10, .50), z) for d, z in (an.cabeza(x), an.tronco(x))], r0 + R0 @ (p['tro'][1:4]*V(KZ, 1.22, KZ))); q['tro'][1:4] = R0.T @ (y - r0); tro = (x, y)
         X = {}
@@ -95,7 +128,22 @@ def traductor(e, extras):
         if w > 0: c = (X['D'][1] + X['I'][1])/2; X = {l: (x, y*(1 - w) + (c + d*sg*.5*1.20)*w, R) for (l, (x, y, R)), sg in zip(X.items(), (1, -1))}
         for l, (x, y, Rm) in X.items():
             H = R0.T @ Rm @ chico.ma[l]['M']; a, dd = H[:, 0], cruz(H[:, 0], H[:, 1]); R_ = R0 @ M_(a, cruz(dd, a)) @ e.ma[l]['M'].T; z = q['mano' + l]; z[:3] = R0.T @ (y - R_ @ e.agarre[l] - r0); z[3:6], z[6:9] = a, dd; z[10:13] = 0, 0, 1
-        return base(q)
+        mem = dict(e._mem) if hasattr(e, '_mem') else None; sal = base(q); c = getattr(e, 'clase', None)
+        if c is None: return sal
+        for _ in range(2):                                                                                              # las armas crecieron: ninguna se entierra al tomarla ni al dejarla
+            o, W, pos = sal; al = {}
+            for n, l, ds, li in (('Mandoble', 'I', 'desliza', 'espL'), ('Hacha2', 'D', 'desliza2', 'hacL')):
+                if (c, n) not in AR or float(p['tamE'][0]) < .5 or n not in W: continue
+                h = -.030 - HONDO.get(getattr(e, 'clip', ''), 0.0) - float((AR[c, n] @ W[n].T)[:, 1].min() + pos[n][1])
+                if h > .004: al[n] = (l, h, ds, li)
+            if not al: return sal
+            for n, (l, h, ds, li) in al.items():
+                k = float(q[li][0]); a = W[n] @ e.ma['I']['a'] if n == 'Mandoble' else W[n] @ e.ma['D']['s']
+                if c == 'brujo' and abs(a[1]) > .5: q[ds] = q[ds] + h/a[1]                                               # el báculo resbala por la mano
+                else: q['mano' + l][:3] += W[e.raiz].T @ V(0, h, 0)*(1 - min(1.0, k))
+                if k > .001: q[li] = q[li].copy(); q[li][2] += h
+            e._mem = mem; sal = base(q)
+        return sal
     e.resolver = resolver
     def pasa(p, W, pos):
         """El mapa de los efectos: con la postura p del viejo y el nuevo ya resuelto."""

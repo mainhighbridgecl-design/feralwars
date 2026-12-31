@@ -223,7 +223,7 @@ def cadena(m, nom, P, n, madre):
 def choques_falda(P, W, pos):
     from pano import capsula, elipsoide
     Q = [elipsoide(pos['Cadera'] + W['Cadera'] @ (V(0, 1.045, -.014) - P['Cadera']), W['Cadera'], (.352, .190, .300))]
-    for l in 'DI': A, B, C = pos['Muslo' + l], pos['Canilla' + l], pos['Pie' + l]; Q += [capsula(A, B, .248, .205), capsula(B, C, .200, .165), capsula(C, C + W['Pie' + l] @ V(0, -.09, .22), .165, .145)]
+    for l in 'DI': A, B, C = pos['Muslo' + l], pos['Canilla' + l], pos['Pie' + l]; Q += [capsula(A, B, .256, .222), capsula(B, C, .222, .188), capsula(C, C + W['Pie' + l] @ V(0, -.09, .22), .175, .150)]
     return Q
 RV.ANG_M, RV.Y_M, Y_MV = 76, (ya(1.270), ya(.900)), (1.270, .900)
 def espalda(x, t):
@@ -298,7 +298,7 @@ def brujo_vivo(m):
     m.blandas.update(Abrigo=pesos_torso, **{n: pesos_falda for n in abajo}, Capa=pesos_manta, Astros=pesos_manta, CuelloPiel=pesos_manto)
     with taller(m, {'Capa': T0, 'Estrellas': (*T0, 'Astros')}): va(RO.capa_estrellas, E, {})
     with taller(m, {'CuelloPiel': T0}): va(RO.cuello_piel, E, {})
-    viste(m, r('pantalones'), RO.pantalon_ninja, m, lambda u, k, c, n: mz(RO.E4, RO.E3, RO.sube(n, .5)), .60); viste(m, r('pantalones'), RO.cinto_brujo, m); n_ = [0]
+    viste(m, r('pantalones'), RO.pantalon_ninja, m, lambda u, k, c, n: mz(RO.E4, RO.E3, RO.sube(n, .5)), .60, .012); viste(m, r('pantalones'), RO.cinto_brujo, m); n_ = [0]
     def fr(o, m, a, *q, **k): nom = 'FrascoABC'[:6] + 'ABC'[n_[0]]; n_[0] += 1; return cuelga(nom)(o, m, a, *q, **k)
     m.en('Cinto'); cua = RO.PC(-46, .860, .092); hu = RO.PC(-84, .860, .092); caja, tubo = m.caja, m.tubo
     def tubo_(P, *a, **k):                                                                                              # el cuaderno y el hueso parten cada uno con su correa

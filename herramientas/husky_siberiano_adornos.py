@@ -120,14 +120,14 @@ def epico(m):
         for g, y, r, k in L:
             t = math.radians(g); p = h_(math.sin(t)*1.0, y, math.cos(t)*1.0 - .02); q = pega(m, ['Casco'], p, h_(0, y - .05, -.02))
             if q: racimo(m, q[0] - q[1]*.014, uni(q[1] + Y*k), r, az, 4)
-    def espada(): m.en('Mandoble'); racimo(m, G_ + a*(.115*VI.K_ESPADA) - f*.050, -f + a*.55, .085, az, 4); racimo(m, G_ + a*(.115*VI.K_ESPADA) + f*.052, f*.9 + a*.35, .060, az, 4)
+    def espada(): m.en('Mandoble'); racimo(m, G_ + a*(.115*VI.K_ESPADA) - f*.050, -f + a*.55, .110, az, 4); racimo(m, G_ + a*(.115*VI.K_ESPADA) + f*.052, f*.9 + a*.35, .078, az, 4)
     def copo_():
         m.en('Shuriken'); g, a2, f2, n2 = VI._ejes_otra(); c = g + f2*VI.LUGAR_SHU; [cristal(m, c + n2*z*.008, n2*z + a2*.2, .040, .013, az) for z in (1, -1)]
-    def baculo(): m.en('Mandoble'); [racimo(m, G_ + a*y + n*x, n*x*14 + a*.7, r, az, 4) for y, x, r in ((.62, .030, .085), (.50, -.030, .070), (-.20, .026, .060))]
+    def baculo(): m.en('Mandoble'); [racimo(m, G_ + a*y + n*x, n*x*14 + a*.7, r, az, 4) for y, x, r in ((.80, .036, .110), (.64, -.036, .090), (-.26, .032, .078))]
     def hachas():
-        for nom, (g, a_, f_, n_) in (('Mandoble', VI._ejes_arma()), ('Hacha2', VI._ejes_otra())): m.en(nom); [racimo(m, g + a_*(.36*VI.K_HACHA) - f_*.050 + n_*z*.010, -f_ + a_*.45 + n_*z*.25, .085, az, 4) for z in (1, -1)]
-    viste(m, 'armadura_epico', en_hombros, (('D', (.10, .10, .02), (.8, 1, .1), .125), ('I', (.10, .11, .0), (.7, 1, -.1), .095))); viste(m, 'armadura_brujo_epico', en_hombros, (('D', (.11, .09, .0), (.8, 1, .1), .105), ('I', (.11, .09, .0), (.8, 1, .1), .105))); viste(m, 'armadura_berserker_epico', en_hombros, (('I', (.10, .13, .04), (.7, 1, .3), .140),))
-    viste(m, 'casco_epico', en_casco, ((-70, .22, .085, .8), (70, .22, .085, .8), (180, .30, .110, 1.0))); viste(m, 'casco_brujo_epico', en_casco, ((-62, .24, .085, .8), (62, .24, .085, .8))); viste(m, 'casco_berserker_epico', en_casco, ((-78, .22, .100, .9), (78, .22, .100, .9)))
+        for nom, (g, a_, f_, n_) in (('Mandoble', VI._ejes_arma()), ('Hacha2', VI._ejes_otra())): m.en(nom); [racimo(m, g + a_*(.36*VI.K_HACHA) - f_*.050 + n_*z*.010, -f_ + a_*.45 + n_*z*.25, .108, az, 4) for z in (1, -1)]
+    viste(m, 'armadura_epico', en_hombros, (('D', (.10, .10, .02), (.8, 1, .1), .175), ('I', (.10, .11, .0), (.7, 1, -.1), .150))); viste(m, 'armadura_brujo_epico', en_hombros, (('D', (.11, .09, .0), (.8, 1, .1), .165), ('I', (.11, .09, .0), (.8, 1, .1), .165))); viste(m, 'armadura_berserker_epico', en_hombros, (('I', (.10, .13, .04), (.7, 1, .3), .185),))
+    viste(m, 'casco_epico', en_casco, ((-52, .125, .105, .9), (52, .125, .105, .9), (-78, .085, .085, .7), (78, .085, .085, .7))); viste(m, 'casco_brujo_epico', en_casco, ((-62, .24, .115, .8), (62, .24, .115, .8))); viste(m, 'casco_berserker_epico', en_casco, ((-78, .22, .100, .9), (78, .22, .100, .9)))
     viste(m, 'arma_epico', espada); viste(m, 'arma_epico', copo_); viste(m, 'arma_brujo_epico', baculo); viste(m, 'arma_berserker_epico', hachas)
 
 # ------------------------------------------------------------------------------ la legendaria: la noche con su aurora
@@ -150,12 +150,12 @@ def legendario(m):
         f = RO.torso_en(VI.Quieto(m)); az = random.Random(77); m.pieza('Estrellitas' + t, (0, 0, 0), 'Torso'); m.blandas['Estrellitas' + t] = VI.pesos_torso
         for i in range(40): g = az.uniform(-150, 150); y = az.uniform(.95, 1.28); p, n = superficie(lambda a, b: f(a, b, .050 if t == '' else .055), lambda a, b: f(a, b, -.2))(g, y); r = az.choice((.0050, .0065, .0095)); m.gema(p, n, r, .004, W1, 'Brillo', n=4)
     def cinta(sube=.06):
-        with VI.taller(m, {'CintaAurora': (V(0, 1.30, -.50), 'Torso')}): RO.cinta_aurora(m, None, sube)
-    if 'CintaAurora' not in m.piezas: m.pieza('CintaAurora', V(0, 1.30, -.50), 'Torso')
+        with VI.taller(m, {'CintaAurora': (V(0, 1.72, -.62), 'Torso')}): RO.cinta_aurora(m, None, sube)
+    if 'CintaAurora' not in m.piezas: m.pieza('CintaAurora', V(0, 1.72, -.62), 'Torso')
     alto = lambda y0, y1: (lambda p: au((p[1] - y0)/(y1 - y0)))
     for t in VI.CLASES:
         r = lambda q: VI.en_ranura(q, t)
         viste(m, r('armadura') + '_legendario', lambda m=m, t=t: cinta(.26 if t == 'berserker' else .06))
         if t != 'berserker': viste(m, r('armadura') + '_legendario', lambda m=m, t=t: estrellas('' if t == 'ninja' else 'B'))
-    segunda(m, ['BufAM', 'BufBM'], 'armadura', alto(.72, 1.50), si=rojiza); segunda(m, ['Bufanda'], 'armadura', lambda p: au(.5 + .5*math.sin(math.atan2(p[0], p[2])*2 + p[1]*9)), si=rojiza)
+    segunda(m, ['BufAM', 'BufBM'], 'armadura', alto(ya(.72), ya(1.50)), si=rojiza); segunda(m, ['Bufanda'], 'armadura', lambda p: au(.5 + .5*math.sin(math.atan2(p[0], p[2])*2 + p[1]*9)), si=rojiza)
     viste(m, 'zapatos_legendario', RO.hilo_ninja, m)

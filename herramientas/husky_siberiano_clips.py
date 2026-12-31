@@ -214,8 +214,9 @@ def clips(e, R):
     try: import husky_siberiano_despeja as DES
     except ModuleNotFoundError: DES = None
     def T_(n, f, T):
+        cl_ = clase_de(n)
         def g(t):
-            e.tic, e.dura = t, T; p = f(t); return p if DES is None or DES.APAGADO() else DES.aplica(p, DES.en(base_.get(n, n), t), e.viejo)
+            e.tic, e.dura, e.clase, e.clip = t, T, cl_, n.replace('_loop', ''); p = f(t); return p if DES is None or DES.APAGADO() else DES.aplica(p, DES.en(base_.get(n, n), t), e.viejo)
         g.sola = f; return g
     def crece(f, p):
         """Los efectos se calculan como cuando era chico y de ahí pasan a su cuerpo de ahora: lo que sale de la mano sigue saliendo de la mano."""
@@ -249,6 +250,8 @@ def _guardados(L, reparte):
     a = os.path.dirname(os.path.abspath(__file__)); h = hashlib.md5(b''.join(open(os.path.join(a, q), 'rb').read() for q in ('husky_siberiano_clips.py', 'husky_siberiano_huesos.py', 'husky_siberiano_vivo.py', 'husky_siberiano_traduce.py', 'husky_siberiano_brujo.py', 'husky_siberiano_berserker.py') if os.path.exists(os.path.join(a, q)))).hexdigest()[:10]; f = os.path.join(d, f'bases_{h}.pkl')
     if os.path.exists(f): return pickle.load(open(f, 'rb'))
     r = reparte(L); pickle.dump(r, open(f + '.tmp', 'wb')); os.replace(f + '.tmp', f); return r
+def clase_de(n): n = n.replace('_loop', ''); return 'brujo' if n.endswith('_b') or n in DEL_BRUJO else 'berserker' if n.endswith('_k') or n in DEL_BERSERKER else 'ninja'
+DEL_BRUJO = {'Canta', 'Orbe', 'Garras', 'Rayo', 'Vacio', 'Eclipse', 'Pulgas', 'Mirada', 'Mal_ojo', 'Plaga', 'Ancestral', 'Hueso', 'Sello', 'Guardian', 'Aullido', 'Manada', 'Cuenta_secretos', 'Cuaderno_g'}
 DEL_BERSERKER = set()                                           # sus habilidades: las anota husky_siberiano_berserker.py
 def animar(m, R, escala, solo=None, procesos=4):
     """Lo mismo que hace el de todos, repartido en más procesos. solo: nada más que esos clips (y los reposos, de donde salen todos)."""

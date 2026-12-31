@@ -58,9 +58,9 @@ def acompana(e):
 def extras(R):
     n9 = R.N_COLA; FO = formas_cola(n9, getattr(R, 'COLA_BASE', (0, 1.105, -.225))); up_t, mi_t = (uni(q) for q in R.TRONCO_EJES); BT = M_(up_t, uni(mi_t - up_t*np.dot(mi_t, up_t))); C0 = _dirs(R.JUNTAS); FA = [*FALDAS_, *CUELGAN]; EJG = {n: uni(cruz(-Y1, d)) for n, (g, d) in R.GOLA.items()}; GO = dict(R.GOLA); LI = [uni(cruz(Y1, V(t[0], 0, t[2]))) if abs(t[1]) < .97 else X_ for t in C0]; HO = {n: (g, uni(cruz(-Y1, d))) for n, (g, d) in R.HOJAS.items()}
     def f(e, p, poner, o, W, pos):
-        P = e.P; v = lambda k, i=0: float(p[k][i]); R0, r0 = W[e.raiz], pos[e.raiz]; dz, dy = p['asoma']
-        if abs(dz) + abs(dy) > 1e-4:                                                                                    # la cabeza se adelanta (oler, aullar, cabecear)
-            d = V(0, dy, dz); o['Cuello']['t'] = o['Cuello'].get('t', 0) + d; d = W['Torso'] @ d; mio = {'Cuello'}
+        P = e.P; v = lambda k, i=0: float(p[k][i]); R0, r0 = W[e.raiz], pos[e.raiz]; dz, dy = p['asoma']; baja = p.get('_baja')
+        if abs(dz) + abs(dy) > 1e-4 or baja is not None:                                                                                    # la cabeza se adelanta (oler, aullar, cabecear)
+            d = V(0, dy, dz) + (W['Torso'].T @ baja if baja is not None else 0); o['Cuello']['t'] = o['Cuello'].get('t', 0) + d; d = W['Torso'] @ d; mio = {'Cuello'}
             for n in e.m.orden:
                 if n in pos and (n in mio or e.padre[n] in mio): mio.add(n); pos[n] = pos[n] + d
         # ---- la cara
