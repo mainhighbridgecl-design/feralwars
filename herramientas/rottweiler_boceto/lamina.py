@@ -78,13 +78,12 @@ def poster(sal):
     a = np.asarray(im).astype(np.float32)
     for r, k in ((60, .55), (22, .50)): g = np.asarray(m.filter(ImageFilter.GaussianBlur(r))).astype(np.float32)/255; a += g[..., None]*np.array([255, 92, 18], np.float32)*k
     so = np.asarray(m.filter(ImageFilter.GaussianBlur(5))).astype(np.float32)/255; a *= (1 - .55*np.roll(so, 6, 0))[..., None]; a = a*(1 - M[..., None]) + col*M[..., None]; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
-    f = IT(104); s = 'corazón de fragua'; xx = (w - f.getlength(s))/2; d.text((xx + 3, 1983 + 4), s, font=f, fill=(0, 0, 0)); d.text((xx, 1983), s, font=f, fill=(255, 226, 178))
-    f = TX(40, 600); s = 'EL BERSERKER DE LOS PERROS'; e = 9; xx = (w - ancho_esp(s, f, e))/2; espaciado(d, xx + 2, 2124 + 3, s, f, e, fill=(0, 0, 0)); espaciado(d, xx, 2124, s, f, e, fill=ORO); huella(im, xx - 58, 2150, 24); huella(im, xx + ancho_esp(s, f, e) + 58, 2150, 24)
+    f = TX(76, 600); s = 'BERSERKER'; e = 26; xx = (w - ancho_esp(s, f, e))/2; espaciado(d, xx + 3, 2050 + 4, s, f, e, fill=(0, 0, 0)); espaciado(d, xx, 2050, s, f, e, fill=ORO); huella(im, xx - 96, 2096, 42); huella(im, xx + ancho_esp(s, f, e) + 96, 2096, 42)
     r = f'{sal}/Rottweiler 1 poster.jpg'; im.save(r, quality=94, subsampling=0); print(r, im.size); return r
 
 def quien(sal):
-    im = fondo(5200); d = ImageDraw.Draw(im); d.text((MA, 34), 'ROTTWEILER', font=TI(150), fill=ORO); x = MA + TI(150).getlength('ROTTWEILER') + 40; d.text((MA + 4, 208), 'corazón de fragua', font=IT(82), fill=BRASA)
-    parrafo(im, x, 74, 'El berserker de los perros. Cuida el fuego de la fragua desde cachorro. Un día el fuego se quedó con él.', TX(37), W - MA - x); y = 350
+    im = fondo(5200); d = ImageDraw.Draw(im); d.text((MA, 34), 'ROTTWEILER', font=TI(150), fill=ORO); x = MA + TI(150).getlength('ROTTWEILER') + 40; d.text((MA + 4, 208), 'Berserker', font=IT(82), fill=BRASA)
+    parrafo(im, x, 74, 'Es el herrero de los perros. Cuida el fuego de la fragua desde cachorro, y un día el fuego se quedó con él.', TX(37), W - MA - x); y = 350
     y = fila(im, y, [('quieto', 'De frente', 'Un hacha al hombro y la otra de bastón. No está posando: espera que te vayas.'), ('espalda', 'Como lo ves al jugar', 'Lleva a la espalda un fuelle con forma de corazón.'), ('lado', 'De lado', 'Cuello de toro, brazos de herrero y la cola entera.')], C3, h=710) + 48
     y = fila(im, y, [('cara', 'La cara', 'Las cejas son dos brasas. Quebró un colmillo mordiendo un yunque y se hizo otro de fierro.'), ('puerta', 'La puerta del horno', 'La lleva en el pecho. Por la huella se le ve el fuego.'), ('fuelle', 'El fuelle', 'Respira con él. Si se enoja, se abre y le sopla las brasas.')], C3) + 40
     y = fila(im, y, [('cuernos', 'Los cuernos', 'Los forjó él. Uno se le quebró y lo tapó con bronce.'), ('yunque', 'El yunque', 'Va al hombro. El cuerno le hace de púa.'), ('hacha', 'La Yunta', 'Son dos hachas. Por un lado cortan y por el otro son martillo.')], C3) + 40

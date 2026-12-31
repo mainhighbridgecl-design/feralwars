@@ -1,4 +1,4 @@
-"""Rottweiler, corazón de fragua: diseño en 3D del berserker de los perros. No necesita Godot ni nada fuera de numpy.
+"""Rottweiler: diseño en 3D del berserker de los perros. No necesita Godot ni nada fuera de numpy.
 
 Quién es: cuida el fuego de la fragua desde cachorro, y un día el fuego se quedó con él. Su pelo es carbón y sus manchas, brasas: cuando se enoja se le encienden. Forjó él mismo todo
 lo que lleva. Nadie se le acerca, y así le gusta. Lo que nadie sabe: las noches de helada se acuesta afuera, en la puerta del que no tiene leña, y se va antes de que despierten.
