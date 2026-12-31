@@ -242,3 +242,12 @@ Dos hachas. Furia 0–100 aumenta al atacar/recibir daño. Hachas: Hojas dentada
 ## Pendientes de revisión de diseño
 
 Guardián, Ninja, Chamán, Brujo y Rastreador aún no se han rediseñado. Conservar sus habilidades actuales.
+
+
+## Primera entrega de efectos 3D
+
+- `juego/datos/rediseno_vfx.json` contiene los 135 perfiles de prototipo, sus escalados y mecánicas previstas. Se genera con `python3 herramientas/rediseno_vfx.py`. No sustituye el catálogo activo.
+- Visor: `godot --path . pruebas/rediseno_vfx.tscn`. Se puede elegir cualquiera de las nueve profesiones y repetir sus efectos. Usa muñecos de prueba, no los modelos finales.
+- Prueba sin ventana: `godot --headless --path . pruebas/rediseno_vfx.tscn -- --test`. Comprueba 135 instancias y su limpieza, no calidad artística, animaciones ni resultados de combate.
+- Primeras habilidades activas ajustadas: Tajo giratorio (220% AD), Corte del rey (dos ondas de fuego perforantes de 250% AD, con velocidad y tiempo de llegada), Tormenta de cerezos (8×65% AD + 180% AD de remate). Se mantienen IDs y árboles actuales. La doble animación de mandoble, restricciones de armas y las demás mecánicas requieren integración posterior.
+- La matriz tiene efectos procedurales exploratorios; bestias, dragones, estasis, barreras, efectos persistentes, etc. requieren modelado y refinamiento específicos. No se han verificado aún con los esqueletos y mapas completos ni en una partida multijugador.

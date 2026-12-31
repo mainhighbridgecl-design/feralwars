@@ -1467,6 +1467,7 @@ local function limites(mec)
   if mec.invoca then
     golpes = math.floor((mec.duracion or 10) / (mec.invoca.cada or 1)) * (mec.invoca.n or 1)
   end
+  if mec.final then golpes = golpes + 1 end -- remate del samurái
   if mec.vuelve then golpes = golpes * 2 end    -- Puerta voladora: pega al ir y al volver
   local objetivos = (mec.forma == "circulo" or mec.forma == "area" or mec.forma == "cono" or mec.forma == "muro"
                      or mec.forma == "cruz" or mec.perfora) and 8 or 1

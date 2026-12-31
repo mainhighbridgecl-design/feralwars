@@ -1094,6 +1094,8 @@ func _mecanica(ctx: Dictionary) -> void:
 			_despues(float(ctx["t_impacto"]), func() -> void:
 				var objs = _en_cono(quien.global_position, ctx["dir"], float(mec.get("alcance", 3)), float(mec.get("angulo", 90)), quien)
 				_golpear_varios(ctx, objs, float(mec.get("pct", 0))))
+		"linea" when mec.has("vel_onda"):
+			_ondas_viajeras(ctx)
 		"linea" when mec.has("vuelve"):
 			Paladin.puerta_voladora(self, ctx)
 		"cruz":
@@ -1267,6 +1269,27 @@ func _ventisca(ctx: Dictionary) -> void:
 					var ang := randf() * TAU
 					e.aplicar("empujado", cada * 0.7, float(mec.get("empuja", 0.7)),
 							o.global_position - Vector3(cos(ang), 0, sin(ang)), quien))
+
+
+## Ondas perforantes independientes: la dirección y el origen no cambian después del lanzamiento.
+func _ondas_viajeras(ctx: Dictionary) -> void:
+	var mec: Dictionary = ctx["mec"]
+	var quien: Node3D = ctx["quien"]
+	var origen := quien.global_position
+	var dir: Vector3 = ctx["dir"]
+	var alcance := float(mec.get("alcance", 6))
+	var ancho := float(mec.get("ancho", ANCHO_LINEA))
+	var vel := maxf(1.0, float(mec["vel_onda"]))
+	for g in int(mec.get("golpes", 1)):
+		_despues(float(ctx["t_impacto"]) + g * float(mec.get("cada", 0.25)), func() -> void:
+			if not is_instance_valid(quien):
+				return
+			for o in _en_linea(origen, dir, alcance, ancho, quien):
+				var objetivo: Node3D = o
+				var dist := clampf(_plano(objetivo.global_position - origen).dot(dir), 0.0, alcance)
+				_despues(dist / vel, func() -> void:
+					if is_instance_valid(quien) and is_instance_valid(objetivo) and objetivo in _en_linea(origen, dir, alcance, ancho, quien):
+						_golpear_varios(ctx, [objetivo], float(mec.get("pct", 0)), g == int(mec.get("golpes", 1)) - 1)))
 
 
 ## Golpes en una zona (círculo o área): uno, varios seguidos, o cada `cada` segundos durante `duracion`.

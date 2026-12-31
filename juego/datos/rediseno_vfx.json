@@ -1,0 +1,2167 @@
+{
+  "estado": "prototipo_visual_no_activo",
+  "habilidades": [
+    {
+      "id": "guerrero__tajo_giratorio",
+      "clase": "guerrero",
+      "rama": "Mandoble",
+      "orden": 1,
+      "nombre": "Tajo giratorio",
+      "mecanica_diseno": "220% en 360°.",
+      "escalado": "220% AD",
+      "vfx": {
+        "forma": "barrido",
+        "paleta": "acero",
+        "duracion": 0.65,
+        "radio": 2.2,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__golpe_partidor",
+      "clase": "guerrero",
+      "rama": "Mandoble",
+      "orden": 2,
+      "nombre": "Golpe partidor",
+      "mecanica_diseno": "300%, derribo y −20% defensa 5 s.",
+      "escalado": "300% AD",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "oro",
+        "duracion": 0.8,
+        "radio": 2.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__embestida_del_leon",
+      "clase": "guerrero",
+      "rama": "Mandoble",
+      "orden": 3,
+      "nombre": "Embestida del león",
+      "mecanica_diseno": "Deslizamiento y corte ascendente 250%, eleva enemigos.",
+      "escalado": "250% AD",
+      "vfx": {
+        "forma": "ascenso",
+        "paleta": "acero",
+        "duracion": 0.7,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__verdugo",
+      "clase": "guerrero",
+      "rama": "Mandoble",
+      "orden": 4,
+      "nombre": "Verdugo",
+      "mecanica_diseno": "350%, +50% contra objetivos bajo 25% vida.",
+      "escalado": "350% AD; ejecución ×1,5",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "oro",
+        "duracion": 0.75,
+        "radio": 2.8,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__corte_del_rey",
+      "clase": "guerrero",
+      "rama": "Mandoble",
+      "orden": 5,
+      "nombre": "Corte del rey",
+      "mecanica_diseno": "Dos cortes proyectiles de Fuego en X, 250% cada uno, perforantes.",
+      "escalado": "250% AD por corte (elemental)",
+      "vfx": {
+        "forma": "equis",
+        "paleta": "fuego",
+        "duracion": 1.0,
+        "radio": 6.0,
+        "repeticiones": 2,
+        "intervalo": 0.28,
+        "velocidad": 12.0
+      }
+    },
+    {
+      "id": "guerrero__golpe_de_escudo",
+      "clase": "guerrero",
+      "rama": "Espada y escudo",
+      "orden": 1,
+      "nombre": "Golpe de escudo",
+      "mecanica_diseno": "120%, aturde 1,5 s.",
+      "escalado": "120% AD",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "acero",
+        "duracion": 0.65,
+        "radio": 2.2,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__desafio_del_leon",
+      "clase": "guerrero",
+      "rama": "Espada y escudo",
+      "orden": 2,
+      "nombre": "Desafío del león",
+      "mecanica_diseno": "Provoca 5 s y +20% defensa.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "oro",
+        "duracion": 1.0,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__muro_de_acero",
+      "clase": "guerrero",
+      "rama": "Espada y escudo",
+      "orden": 3,
+      "nombre": "Muro de acero",
+      "mecanica_diseno": "Reduce 65% daño frontal 4 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "acero",
+        "duracion": 4.0,
+        "radio": 1.6,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__represalia",
+      "clase": "guerrero",
+      "rama": "Espada y escudo",
+      "orden": 4,
+      "nombre": "Represalia",
+      "mecanica_diseno": "Bloquea siguiente ataque y contraataca 200%.",
+      "escalado": "200% AD al contraatacar",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "acero",
+        "duracion": 0.7,
+        "radio": 2.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__bastion_del_rey",
+      "clase": "guerrero",
+      "rama": "Espada y escudo",
+      "orden": 5,
+      "nombre": "Bastión del rey",
+      "mecanica_diseno": "8 s, reduce daño 50%, más amenaza y 2% vida/s.",
+      "escalado": "2% VMáx/s; reducción fija",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "oro",
+        "duracion": 8.0,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__tajo_gemelo",
+      "clase": "guerrero",
+      "rama": "Dos espadas",
+      "orden": 1,
+      "nombre": "Tajo gemelo",
+      "mecanica_diseno": "2×80%.",
+      "escalado": "80% AD/golpe",
+      "vfx": {
+        "forma": "equis",
+        "paleta": "acero",
+        "duracion": 0.65,
+        "radio": 2.5,
+        "repeticiones": 2
+      }
+    },
+    {
+      "id": "guerrero__danza_de_acero",
+      "clase": "guerrero",
+      "rama": "Dos espadas",
+      "orden": 2,
+      "nombre": "Danza de acero",
+      "mecanica_diseno": "6×45%, críticos reducen el enfriamiento.",
+      "escalado": "45% AD/golpe",
+      "vfx": {
+        "forma": "barrido",
+        "paleta": "acero",
+        "duracion": 1.8,
+        "radio": 2.6,
+        "repeticiones": 6
+      }
+    },
+    {
+      "id": "guerrero__paso_depredador",
+      "clase": "guerrero",
+      "rama": "Dos espadas",
+      "orden": 3,
+      "nombre": "Paso depredador",
+      "mecanica_diseno": "Deslizamiento y dos cortes cruzados 2×100%.",
+      "escalado": "100% AD/golpe",
+      "vfx": {
+        "forma": "ascenso",
+        "paleta": "acero",
+        "duracion": 0.8,
+        "radio": 4.0,
+        "repeticiones": 2
+      }
+    },
+    {
+      "id": "guerrero__frenesi_felino",
+      "clase": "guerrero",
+      "rama": "Dos espadas",
+      "orden": 4,
+      "nombre": "Frenesí felino",
+      "mecanica_diseno": "+40% velocidad ataque y +15 puntos de crítico 8 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "oro",
+        "duracion": 8.0,
+        "radio": 1.3,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "guerrero__danza_del_rey",
+      "clase": "guerrero",
+      "rama": "Dos espadas",
+      "orden": 5,
+      "nombre": "Danza del rey",
+      "mecanica_diseno": "12×55% alrededor, cada impacto puede ser crítico.",
+      "escalado": "55% AD/golpe",
+      "vfx": {
+        "forma": "barrido",
+        "paleta": "oro",
+        "duracion": 3.0,
+        "radio": 3.2,
+        "repeticiones": 12
+      }
+    },
+    {
+      "id": "samurai__tajo_del_cerezo",
+      "clase": "samurai",
+      "rama": "Katana",
+      "orden": 1,
+      "nombre": "Tajo del cerezo",
+      "mecanica_diseno": "Dos cortes 2×90%.",
+      "escalado": "90% AD/golpe",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "cerezo",
+        "duracion": 0.8,
+        "radio": 2.5,
+        "repeticiones": 2
+      }
+    },
+    {
+      "id": "samurai__corte_creciente",
+      "clase": "samurai",
+      "rama": "Katana",
+      "orden": 2,
+      "nombre": "Corte creciente",
+      "mecanica_diseno": "180% en 360°.",
+      "escalado": "180% AD",
+      "vfx": {
+        "forma": "barrido",
+        "paleta": "cerezo",
+        "duracion": 0.65,
+        "radio": 2.8,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__paso_de_la_luna",
+      "clase": "samurai",
+      "rama": "Katana",
+      "orden": 3,
+      "nombre": "Paso de la luna",
+      "mecanica_diseno": "Deslizamiento perforante 220%.",
+      "escalado": "220% AD",
+      "vfx": {
+        "forma": "ascenso",
+        "paleta": "cerezo",
+        "duracion": 0.8,
+        "radio": 6.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__danza_de_los_mil_filos",
+      "clase": "samurai",
+      "rama": "Katana",
+      "orden": 4,
+      "nombre": "Danza de los mil filos",
+      "mecanica_diseno": "Seis cortes 6×55%.",
+      "escalado": "55% AD/golpe",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "cerezo",
+        "duracion": 1.8,
+        "radio": 3.0,
+        "repeticiones": 6
+      }
+    },
+    {
+      "id": "samurai__tormenta_de_cerezos",
+      "clase": "samurai",
+      "rama": "Katana",
+      "orden": 5,
+      "nombre": "Tormenta de cerezos",
+      "mecanica_diseno": "8×65% y remate al envainar 180%.",
+      "escalado": "65% AD/golpe + 180% AD remate",
+      "vfx": {
+        "forma": "barrido",
+        "paleta": "cerezo",
+        "duracion": 3.4,
+        "radio": 3.0,
+        "repeticiones": 8
+      }
+    },
+    {
+      "id": "samurai__desafio_del_samurai",
+      "clase": "samurai",
+      "rama": "Guardia",
+      "orden": 1,
+      "nombre": "Desafío del samurái",
+      "mecanica_diseno": "Provoca 5 s y +25% defensa.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "oro",
+        "duracion": 1.0,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__guardia_de_acero",
+      "clase": "samurai",
+      "rama": "Guardia",
+      "orden": 2,
+      "nombre": "Guardia de acero",
+      "mecanica_diseno": "Reduce daño 65% 3 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "espiritu",
+        "duracion": 3.0,
+        "radio": 1.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__postura_de_la_montana",
+      "clase": "samurai",
+      "rama": "Guardia",
+      "orden": 3,
+      "nombre": "Postura de la montaña",
+      "mecanica_diseno": "+35% defensa 8 s, inmunidad empuje/derribo.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "espiritu",
+        "duracion": 8.0,
+        "radio": 1.8,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__juramento_del_protector",
+      "clase": "samurai",
+      "rama": "Guardia",
+      "orden": 4,
+      "nombre": "Juramento del protector",
+      "mecanica_diseno": "Intercepta 50% daño de un aliado 6 s.",
+      "escalado": "50% daño interceptado",
+      "vfx": {
+        "forma": "vinculo",
+        "paleta": "espiritu",
+        "duracion": 6.0,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__fortaleza_del_shogun",
+      "clase": "samurai",
+      "rama": "Guardia",
+      "orden": 5,
+      "nombre": "Fortaleza del Shogun",
+      "mecanica_diseno": "Reduce daño 50% 6 s, más amenaza e inmunidad a controles de movimiento.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "oro",
+        "duracion": 6.0,
+        "radio": 2.2,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__paso_fugaz",
+      "clase": "samurai",
+      "rama": "Ki",
+      "orden": 1,
+      "nombre": "Paso fugaz",
+      "mecanica_diseno": "Avanza 6 bloques, elimina ralentización.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "ascenso",
+        "paleta": "cerezo",
+        "duracion": 0.55,
+        "radio": 6.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__grito_de_batalla",
+      "clase": "samurai",
+      "rama": "Ki",
+      "orden": 2,
+      "nombre": "Grito de batalla",
+      "mecanica_diseno": "Aliados +15% daño y +10% movimiento 6 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "espiritu",
+        "duracion": 1.0,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__presion_espiritual",
+      "clase": "samurai",
+      "rama": "Ki",
+      "orden": 3,
+      "nombre": "Presión espiritual",
+      "mecanica_diseno": "Ralentiza enemigos 40% 4 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "cerezo",
+        "duracion": 1.1,
+        "radio": 4.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__sello_del_duelo",
+      "clase": "samurai",
+      "rama": "Ki",
+      "orden": 4,
+      "nombre": "Sello del duelo",
+      "mecanica_diseno": "Marca 8 s, +15% daño recibido de aliados.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "marca",
+        "paleta": "cerezo",
+        "duracion": 8.0,
+        "radio": 1.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "samurai__dominio_del_shogun",
+      "clase": "samurai",
+      "rama": "Ki",
+      "orden": 5,
+      "nombre": "Dominio del Shogun",
+      "mecanica_diseno": "Área espiritual 8 s, bonifica daño, defensa y movimiento aliados.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "campo",
+        "paleta": "espiritu",
+        "duracion": 8.0,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__bola_de_fuego",
+      "clase": "mago",
+      "rama": "Fuego",
+      "orden": 1,
+      "nombre": "Bola de fuego",
+      "mecanica_diseno": "180% y explosión, casteo 0,6 s/CD4.",
+      "escalado": "180% AP",
+      "vfx": {
+        "forma": "proyectil",
+        "paleta": "fuego",
+        "duracion": 0.9,
+        "radio": 6.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__llamarada_reveladora",
+      "clase": "mago",
+      "rama": "Fuego",
+      "orden": 2,
+      "nombre": "Llamarada reveladora",
+      "mecanica_diseno": "120% en 360°, revela e impide ocultarse 5 s, instantánea/CD12.",
+      "escalado": "120% AP",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "fuego",
+        "duracion": 0.9,
+        "radio": 4.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__muro_de_llamas",
+      "clase": "mago",
+      "rama": "Fuego",
+      "orden": 3,
+      "nombre": "Muro de llamas",
+      "mecanica_diseno": "60% por impacto, 0,8 s/CD10. Impide paso de enemigos, quema y empuja; aliados y propio Mago pasan libremente.",
+      "escalado": "60% AP/impacto",
+      "vfx": {
+        "forma": "muro",
+        "paleta": "fuego",
+        "duracion": 4.0,
+        "radio": 4.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__torrente_infernal",
+      "clase": "mago",
+      "rama": "Fuego",
+      "orden": 4,
+      "nombre": "Torrente infernal",
+      "mecanica_diseno": "Cono mantenido al pulsar, máximo 6 s; 60% cada 0,5 s; coste 4% maná máximo/s; puede girar y moverse al 50%; quema; termina al soltar, sin maná o interrupción, CD15 desde final.",
+      "escalado": "60% AP/impacto",
+      "vfx": {
+        "forma": "haz",
+        "paleta": "fuego",
+        "duracion": 6.0,
+        "radio": 5.0,
+        "repeticiones": 12
+      }
+    },
+    {
+      "id": "mago__lluvia_de_meteoros",
+      "clase": "mago",
+      "rama": "Fuego",
+      "orden": 5,
+      "nombre": "Lluvia de meteoros",
+      "mecanica_diseno": "8 meteoros en 6 s, 150% cada uno, 20% aturde, casteo 3 s/CD40.",
+      "escalado": "150% AP/meteoro",
+      "vfx": {
+        "forma": "lluvia",
+        "paleta": "fuego",
+        "duracion": 6.0,
+        "radio": 4.0,
+        "repeticiones": 8
+      }
+    },
+    {
+      "id": "mago__sello_glacial",
+      "clase": "mago",
+      "rama": "Hielo",
+      "orden": 1,
+      "nombre": "Sello glacial",
+      "mecanica_diseno": "Individual 100%, 65% congela 3 s, 0,8 s/CD8.",
+      "escalado": "100% AP",
+      "vfx": {
+        "forma": "marca",
+        "paleta": "hielo",
+        "duracion": 3.0,
+        "radio": 1.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__lanza_de_hielo",
+      "clase": "mago",
+      "rama": "Hielo",
+      "orden": 2,
+      "nombre": "Lanza de hielo",
+      "mecanica_diseno": "180%, ralentiza 35%, 1 s/CD5.",
+      "escalado": "180% AP",
+      "vfx": {
+        "forma": "proyectil",
+        "paleta": "hielo",
+        "duracion": 0.8,
+        "radio": 7.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__prision_de_hielo",
+      "clase": "mago",
+      "rama": "Hielo",
+      "orden": 3,
+      "nombre": "Prisión de hielo",
+      "mecanica_diseno": "Estasis personal 3 s, instantánea/CD45; invulnerable, no se mueve/ataca/castea/cura ni cancela.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "hielo",
+        "duracion": 3.0,
+        "radio": 1.3,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__nova_congelante",
+      "clase": "mago",
+      "rama": "Hielo",
+      "orden": 4,
+      "nombre": "Nova congelante",
+      "mecanica_diseno": "150%, 35% congela individualmente en área, 1 s/CD14.",
+      "escalado": "150% AP",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "hielo",
+        "duracion": 1.0,
+        "radio": 4.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__ventisca",
+      "clase": "mago",
+      "rama": "Hielo",
+      "orden": 5,
+      "nombre": "Ventisca",
+      "mecanica_diseno": "12×55% durante 6 s, cada impacto 20% congela 3 s, 3 s/CD40.",
+      "escalado": "55% AP/impacto",
+      "vfx": {
+        "forma": "lluvia",
+        "paleta": "hielo",
+        "duracion": 6.0,
+        "radio": 4.0,
+        "repeticiones": 12
+      }
+    },
+    {
+      "id": "mago__descarga_electrica",
+      "clase": "mago",
+      "rama": "Electricidad",
+      "orden": 1,
+      "nombre": "Descarga eléctrica",
+      "mecanica_diseno": "160%, 0,6 s/CD4.",
+      "escalado": "160% AP",
+      "vfx": {
+        "forma": "proyectil",
+        "paleta": "rayo",
+        "duracion": 0.65,
+        "radio": 7.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__relampago_celestial",
+      "clase": "mago",
+      "rama": "Electricidad",
+      "orden": 2,
+      "nombre": "Relámpago celestial",
+      "mecanica_diseno": "5×60% y empuje, 1,5 s/CD10.",
+      "escalado": "60% AP/impacto",
+      "vfx": {
+        "forma": "haz",
+        "paleta": "rayo",
+        "duracion": 1.5,
+        "radio": 7.0,
+        "repeticiones": 5
+      }
+    },
+    {
+      "id": "mago__paso_relampago",
+      "clase": "mago",
+      "rama": "Electricidad",
+      "orden": 3,
+      "nombre": "Paso relámpago",
+      "mecanica_diseno": "Teletransporte hasta 8 bloques, instantáneo/CD35.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "ascenso",
+        "paleta": "rayo",
+        "duracion": 0.55,
+        "radio": 8.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "mago__tormenta_encadenada",
+      "clase": "mago",
+      "rama": "Electricidad",
+      "orden": 4,
+      "nombre": "Tormenta encadenada",
+      "mecanica_diseno": "200% por objetivo, hasta 5, 1,5 s/CD15.",
+      "escalado": "200% AP/objetivo",
+      "vfx": {
+        "forma": "vinculo",
+        "paleta": "rayo",
+        "duracion": 1.3,
+        "radio": 7.0,
+        "repeticiones": 5
+      }
+    },
+    {
+      "id": "mago__colera_de_los_cielos",
+      "clase": "mago",
+      "rama": "Electricidad",
+      "orden": 5,
+      "nombre": "Cólera de los cielos",
+      "mecanica_diseno": "10×80% durante 5 s, posible ceguera, 3 s/CD40.",
+      "escalado": "80% AP/impacto",
+      "vfx": {
+        "forma": "lluvia",
+        "paleta": "rayo",
+        "duracion": 5.0,
+        "radio": 4.0,
+        "repeticiones": 10
+      }
+    },
+    {
+      "id": "arquero__ataque_triple",
+      "clase": "arquero",
+      "rama": "Puntería",
+      "orden": 1,
+      "nombre": "Ataque triple",
+      "mecanica_diseno": "3×85%.",
+      "escalado": "85% AD/flecha",
+      "vfx": {
+        "forma": "proyectil",
+        "paleta": "acero",
+        "duracion": 0.8,
+        "radio": 8.0,
+        "repeticiones": 3
+      }
+    },
+    {
+      "id": "arquero__disparo_evasivo",
+      "clase": "arquero",
+      "rama": "Puntería",
+      "orden": 2,
+      "nombre": "Disparo evasivo",
+      "mecanica_diseno": "150%, dispara y retrocede 4 bloques, instantáneo/CD8, sin atravesar paredes.",
+      "escalado": "150% AD",
+      "vfx": {
+        "forma": "ascenso",
+        "paleta": "acero",
+        "duracion": 0.65,
+        "radio": 4.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__abanico_repelente",
+      "clase": "arquero",
+      "rama": "Puntería",
+      "orden": 3,
+      "nombre": "Abanico repelente",
+      "mecanica_diseno": "Empuja a todos los enemigos golpeados en cono.",
+      "escalado": "110% AD",
+      "vfx": {
+        "forma": "cono",
+        "paleta": "acero",
+        "duracion": 0.7,
+        "radio": 5.0,
+        "repeticiones": 5
+      }
+    },
+    {
+      "id": "arquero__disparo_cargado",
+      "clase": "arquero",
+      "rama": "Puntería",
+      "orden": 4,
+      "nombre": "Disparo cargado",
+      "mecanica_diseno": "Hasta 320% según duración del botón.",
+      "escalado": "hasta 320% AD",
+      "vfx": {
+        "forma": "proyectil",
+        "paleta": "oro",
+        "duracion": 1.2,
+        "radio": 9.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__lluvia_de_flechas",
+      "clase": "arquero",
+      "rama": "Puntería",
+      "orden": 5,
+      "nombre": "Lluvia de flechas",
+      "mecanica_diseno": "100%/s en área durante 6 s.",
+      "escalado": "100% AD/s",
+      "vfx": {
+        "forma": "lluvia",
+        "paleta": "acero",
+        "duracion": 6.0,
+        "radio": 4.0,
+        "repeticiones": 6
+      }
+    },
+    {
+      "id": "arquero__invocar_oso",
+      "clase": "arquero",
+      "rama": "Bestias",
+      "orden": 1,
+      "nombre": "Invocar oso",
+      "mecanica_diseno": "Tanque, provocación, resistencia, protección.",
+      "escalado": "vida: 35% VMáx + 80% AD; zarpazo 45% AD",
+      "vfx": {
+        "forma": "bestia",
+        "paleta": "oro",
+        "duracion": 1.5,
+        "radio": 1.8,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__invocar_lobo",
+      "clase": "arquero",
+      "rama": "Bestias",
+      "orden": 2,
+      "nombre": "Invocar lobo",
+      "mecanica_diseno": "Daño, persecución, mordidas y sangrado.",
+      "escalado": "vida: 20% VMáx + 45% AD; mordida 75% AD",
+      "vfx": {
+        "forma": "bestia",
+        "paleta": "naturaleza",
+        "duracion": 1.5,
+        "radio": 1.3,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__invocar_halcon",
+      "clase": "arquero",
+      "rama": "Bestias",
+      "orden": 3,
+      "nombre": "Invocar halcón",
+      "mecanica_diseno": "Aéreo, detección, ataques a distancia.",
+      "escalado": "vida: 15% VMáx + 35% AD; ataque 50% AD",
+      "vfx": {
+        "forma": "bestia",
+        "paleta": "cielo",
+        "duracion": 1.5,
+        "radio": 1.2,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__orden_de_ataque",
+      "clase": "arquero",
+      "rama": "Bestias",
+      "orden": 4,
+      "nombre": "Orden de ataque",
+      "mecanica_diseno": "Especial de la bestia activa.",
+      "escalado": "Oso 100% AD; lobo 150% AD; halcón 120% AD",
+      "vfx": {
+        "forma": "marca",
+        "paleta": "oro",
+        "duracion": 0.9,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__instinto_salvaje",
+      "clase": "arquero",
+      "rama": "Bestias",
+      "orden": 5,
+      "nombre": "Instinto salvaje",
+      "mecanica_diseno": "Potencia bestia durante 12 s.",
+      "escalado": "Fijo: multiplica atributos de la bestia",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "naturaleza",
+        "duracion": 12.0,
+        "radio": 1.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__trampa_explosiva",
+      "clase": "arquero",
+      "rama": "Trampas",
+      "orden": 1,
+      "nombre": "Trampa explosiva",
+      "mecanica_diseno": "250% Fuego y quema.",
+      "escalado": "175% AD + 75% AP",
+      "vfx": {
+        "forma": "trampa",
+        "paleta": "fuego",
+        "duracion": 1.3,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__trampa_congelante",
+      "clase": "arquero",
+      "rama": "Trampas",
+      "orden": 2,
+      "nombre": "Trampa congelante",
+      "mecanica_diseno": "Área, probabilidad congelar.",
+      "escalado": "50% AD + 70% AP",
+      "vfx": {
+        "forma": "trampa",
+        "paleta": "hielo",
+        "duracion": 1.3,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__trampa_petrificante",
+      "clase": "arquero",
+      "rama": "Trampas",
+      "orden": 3,
+      "nombre": "Trampa petrificante",
+      "mecanica_diseno": "Nube de Naturaleza, probabilidad petrificar.",
+      "escalado": "50% AD + 70% AP",
+      "vfx": {
+        "forma": "trampa",
+        "paleta": "naturaleza",
+        "duracion": 1.3,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__trampa_electrica",
+      "clase": "arquero",
+      "rama": "Trampas",
+      "orden": 4,
+      "nombre": "Trampa eléctrica",
+      "mecanica_diseno": "Área, probabilidad Electrificado.",
+      "escalado": "50% AD + 70% AP",
+      "vfx": {
+        "forma": "trampa",
+        "paleta": "rayo",
+        "duracion": 1.3,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "arquero__campo_de_caza",
+      "clase": "arquero",
+      "rama": "Trampas",
+      "orden": 5,
+      "nombre": "Campo de caza",
+      "mecanica_diseno": "Coloca varias trampas en área.",
+      "escalado": "Coeficiente de cada trampa, sin multiplicador adicional",
+      "vfx": {
+        "forma": "campo",
+        "paleta": "naturaleza",
+        "duracion": 4.0,
+        "radio": 5.0,
+        "repeticiones": 4
+      }
+    },
+    {
+      "id": "clerigo__bendicion_divina",
+      "clase": "clerigo",
+      "rama": "Bendiciones",
+      "orden": 1,
+      "nombre": "Bendición divina",
+      "mecanica_diseno": "+15% Fuerza/Inteligencia/Destreza 120 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "oro",
+        "duracion": 2.0,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__gracia_celestial",
+      "clase": "clerigo",
+      "rama": "Bendiciones",
+      "orden": 2,
+      "nombre": "Gracia celestial",
+      "mecanica_diseno": "+15% Agilidad/movimiento 120 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "cielo",
+        "duracion": 2.0,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__espiritu_de_batalla",
+      "clase": "clerigo",
+      "rama": "Bendiciones",
+      "orden": 3,
+      "nombre": "Espíritu de batalla",
+      "mecanica_diseno": "+20% daño físico/mágico 60 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "oro",
+        "duracion": 1.5,
+        "radio": 4.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__gloria_sagrada",
+      "clase": "clerigo",
+      "rama": "Bendiciones",
+      "orden": 4,
+      "nombre": "Gloria sagrada",
+      "mecanica_diseno": "+15 puntos crítico, resistencia estados 60 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "oro",
+        "duracion": 2.0,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__consagracion_del_ejercito",
+      "clase": "clerigo",
+      "rama": "Bendiciones",
+      "orden": 5,
+      "nombre": "Consagración del ejército",
+      "mecanica_diseno": "Aliados +20% daño/defensa, +15% velocidad ataque 12 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "campo",
+        "paleta": "oro",
+        "duracion": 12.0,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__sanacion",
+      "clase": "clerigo",
+      "rama": "Curación",
+      "orden": 1,
+      "nombre": "Sanación",
+      "mecanica_diseno": "25% de vida máx. objetivo + 1,5×INT del Clérigo (coeficiente propuesto).",
+      "escalado": "25% VMáx objetivo + 1,5 × INT",
+      "vfx": {
+        "forma": "columna",
+        "paleta": "vida",
+        "duracion": 1.0,
+        "radio": 1.4,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__barrera_de_la_fe",
+      "clase": "clerigo",
+      "rama": "Curación",
+      "orden": 2,
+      "nombre": "Barrera de la fe",
+      "mecanica_diseno": "Escudo por INT, se agota al límite de absorción o quinto impacto.",
+      "escalado": "120% AP + 5% VMáx propio (absorción)",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "oro",
+        "duracion": 4.0,
+        "radio": 1.4,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__santuario",
+      "clase": "clerigo",
+      "rama": "Curación",
+      "orden": 3,
+      "nombre": "Santuario",
+      "mecanica_diseno": "Campo de curación grupal 6 s, 5% vida/s + escalado INT.",
+      "escalado": "5% VMáx objetivo + 30% AP/s",
+      "vfx": {
+        "forma": "campo",
+        "paleta": "vida",
+        "duracion": 6.0,
+        "radio": 4.0,
+        "repeticiones": 6
+      }
+    },
+    {
+      "id": "clerigo__purificacion_divina",
+      "clase": "clerigo",
+      "rama": "Curación",
+      "orden": 4,
+      "nombre": "Purificación divina",
+      "mecanica_diseno": "Limpia estados negativos. Propuesta; alternativa Manto celestial (40% reducción daño).",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "vida",
+        "duracion": 1.0,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__resurreccion",
+      "clase": "clerigo",
+      "rama": "Curación",
+      "orden": 5,
+      "nombre": "Resurrección",
+      "mecanica_diseno": "Aliado KO revive 50% vida/maná.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "columna",
+        "paleta": "oro",
+        "duracion": 2.0,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__rayo_sagrado",
+      "clase": "clerigo",
+      "rama": "Combate",
+      "orden": 1,
+      "nombre": "Rayo sagrado",
+      "mecanica_diseno": "250% mágico individual.",
+      "escalado": "250% AP",
+      "vfx": {
+        "forma": "columna",
+        "paleta": "oro",
+        "duracion": 1.0,
+        "radio": 1.2,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__impacto_consagrado",
+      "clase": "clerigo",
+      "rama": "Combate",
+      "orden": 2,
+      "nombre": "Impacto consagrado",
+      "mecanica_diseno": "220% físico y empuje.",
+      "escalado": "220% AD",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "oro",
+        "duracion": 0.8,
+        "radio": 2.4,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__furia_del_devoto",
+      "clase": "clerigo",
+      "rama": "Combate",
+      "orden": 3,
+      "nombre": "Furia del Devoto",
+      "mecanica_diseno": "10 s, +30% daño físico, +20% mágico, +20% velocidad ataque, +40 puntos crítico; instantáneo/CD30 propuesto.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "oro",
+        "duracion": 10.0,
+        "radio": 1.7,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__estallido_divino",
+      "clase": "clerigo",
+      "rama": "Combate",
+      "orden": 4,
+      "nombre": "Estallido divino",
+      "mecanica_diseno": "240% mágico alrededor, posible ceguera.",
+      "escalado": "240% AP",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "oro",
+        "duracion": 0.9,
+        "radio": 3.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "clerigo__juicio_celestial",
+      "clase": "clerigo",
+      "rama": "Combate",
+      "orden": 5,
+      "nombre": "Juicio celestial",
+      "mecanica_diseno": "Seis impactos mágicos de 90% en área.",
+      "escalado": "90% AP/impacto",
+      "vfx": {
+        "forma": "lluvia",
+        "paleta": "oro",
+        "duracion": 3.0,
+        "radio": 4.0,
+        "repeticiones": 6
+      }
+    },
+    {
+      "id": "ladron__corte_gemelo",
+      "clase": "ladron",
+      "rama": "Dagas",
+      "orden": 1,
+      "nombre": "Corte gemelo",
+      "mecanica_diseno": "2×90%.",
+      "escalado": "90% AD/golpe",
+      "vfx": {
+        "forma": "equis",
+        "paleta": "sombra",
+        "duracion": 0.6,
+        "radio": 2.4,
+        "repeticiones": 2
+      }
+    },
+    {
+      "id": "ladron__punalada_traicionera",
+      "clase": "ladron",
+      "rama": "Dagas",
+      "orden": 2,
+      "nombre": "Puñalada traicionera",
+      "mecanica_diseno": "180% frontal/270% espalda.",
+      "escalado": "180% AD (270% espalda)",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "sombra",
+        "duracion": 0.6,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "ladron__abanico_toxico",
+      "clase": "ladron",
+      "rama": "Dagas",
+      "orden": 3,
+      "nombre": "Abanico tóxico",
+      "mecanica_diseno": "Cinco cortes venenosos frontales en abanico, pueden envenenar.",
+      "escalado": "40% AD + 15% AP/corte",
+      "vfx": {
+        "forma": "cono",
+        "paleta": "veneno",
+        "duracion": 1.0,
+        "radio": 5.0,
+        "repeticiones": 5
+      }
+    },
+    {
+      "id": "ladron__frenesi_asesino",
+      "clase": "ladron",
+      "rama": "Dagas",
+      "orden": 4,
+      "nombre": "Frenesí asesino",
+      "mecanica_diseno": "+30% velocidad ataque, +25 puntos crítico 8 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "sombra",
+        "duracion": 8.0,
+        "radio": 1.3,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "ladron__danza_mortal",
+      "clase": "ladron",
+      "rama": "Dagas",
+      "orden": 5,
+      "nombre": "Danza mortal",
+      "mecanica_diseno": "12×50%, críticos posibles.",
+      "escalado": "50% AD/golpe",
+      "vfx": {
+        "forma": "barrido",
+        "paleta": "sombra",
+        "duracion": 3.0,
+        "radio": 2.5,
+        "repeticiones": 12
+      }
+    },
+    {
+      "id": "ladron__zarpazo_triple",
+      "clase": "ladron",
+      "rama": "Garras",
+      "orden": 1,
+      "nombre": "Zarpazo triple",
+      "mecanica_diseno": "210%.",
+      "escalado": "210% AD",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "acero",
+        "duracion": 0.6,
+        "radio": 2.4,
+        "repeticiones": 3
+      }
+    },
+    {
+      "id": "ladron__desgarro_profundo",
+      "clase": "ladron",
+      "rama": "Garras",
+      "orden": 2,
+      "nombre": "Desgarro profundo",
+      "mecanica_diseno": "280%, sangrado y −15% defensa 5 s.",
+      "escalado": "280% AD; sangrado 60% AD total",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "rojo",
+        "duracion": 0.8,
+        "radio": 2.7,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "ladron__garra_sonica",
+      "clase": "ladron",
+      "rama": "Garras",
+      "orden": 3,
+      "nombre": "Garra sónica",
+      "mecanica_diseno": "8×65% a uno, posible aturdimiento final.",
+      "escalado": "65% AD/golpe",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "acero",
+        "duracion": 1.6,
+        "radio": 2.5,
+        "repeticiones": 8
+      }
+    },
+    {
+      "id": "ladron__filo_depredador",
+      "clase": "ladron",
+      "rama": "Garras",
+      "orden": 4,
+      "nombre": "Filo depredador",
+      "mecanica_diseno": "+25% daño físico, +30% daño crítico, ignora 20% defensa 8 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "rojo",
+        "duracion": 8.0,
+        "radio": 1.4,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "ladron__descuartizamiento",
+      "clase": "ladron",
+      "rama": "Garras",
+      "orden": 5,
+      "nombre": "Descuartizamiento",
+      "mecanica_diseno": "X de garras, 500%, aumenta contra poca vida.",
+      "escalado": "500% AD",
+      "vfx": {
+        "forma": "equis",
+        "paleta": "rojo",
+        "duracion": 0.9,
+        "radio": 2.7,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "ladron__bomba_de_humo",
+      "clase": "ladron",
+      "rama": "Sombras",
+      "orden": 1,
+      "nombre": "Bomba de humo",
+      "mecanica_diseno": "Ciega y facilita escapar.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "nube",
+        "paleta": "sombra",
+        "duracion": 2.0,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "ladron__sigilo",
+      "clase": "ladron",
+      "rama": "Sombras",
+      "orden": 2,
+      "nombre": "Sigilo",
+      "mecanica_diseno": "Invisible hasta atacar, recibir daño o ser revelado.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "nube",
+        "paleta": "sombra",
+        "duracion": 1.2,
+        "radio": 1.8,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "ladron__paso_sombrio",
+      "clase": "ladron",
+      "rama": "Sombras",
+      "orden": 3,
+      "nombre": "Paso sombrío",
+      "mecanica_diseno": "Teletransporte detrás del objetivo.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "ascenso",
+        "paleta": "sombra",
+        "duracion": 0.6,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "ladron__ancla_sombria",
+      "clase": "ladron",
+      "rama": "Sombras",
+      "orden": 4,
+      "nombre": "Ancla sombría",
+      "mecanica_diseno": "Marca posición 6 s y permite regresar al reactivar, CD25.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "marca",
+        "paleta": "sombra",
+        "duracion": 6.0,
+        "radio": 1.0,
+        "repeticiones": 2
+      }
+    },
+    {
+      "id": "ladron__marca_del_verdugo",
+      "clase": "ladron",
+      "rama": "Sombras",
+      "orden": 5,
+      "nombre": "Marca del verdugo",
+      "mecanica_diseno": "Marca enemigo 6 s, impacto al finalizar de 30% del daño propio infligido al marcado, CD40.",
+      "escalado": "30% daño real acumulado; sin doble escalado",
+      "vfx": {
+        "forma": "marca",
+        "paleta": "rojo",
+        "duracion": 6.0,
+        "radio": 1.5,
+        "repeticiones": 2
+      }
+    },
+    {
+      "id": "monje__puno_resonante",
+      "clase": "monje",
+      "rama": "Artes marciales",
+      "orden": 1,
+      "nombre": "Puño resonante",
+      "mecanica_diseno": "Proyectil 100%, marca 3 s, reactivar se acerca y patea 180%.",
+      "escalado": "100% AD + 180% AD en reactivación",
+      "vfx": {
+        "forma": "proyectil",
+        "paleta": "espiritu",
+        "duracion": 1.1,
+        "radio": 6.0,
+        "repeticiones": 2
+      }
+    },
+    {
+      "id": "monje__combo_marcial",
+      "clase": "monje",
+      "rama": "Artes marciales",
+      "orden": 2,
+      "nombre": "Combo marcial",
+      "mecanica_diseno": "Tres puños, codazo y rodillazo 5×60%.",
+      "escalado": "60% AD/golpe",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "oro",
+        "duracion": 1.3,
+        "radio": 2.0,
+        "repeticiones": 5
+      }
+    },
+    {
+      "id": "monje__patada_ascendente",
+      "clase": "monje",
+      "rama": "Artes marciales",
+      "orden": 3,
+      "nombre": "Patada ascendente",
+      "mecanica_diseno": "220%, levanta 1 s.",
+      "escalado": "220% AD",
+      "vfx": {
+        "forma": "ascenso",
+        "paleta": "oro",
+        "duracion": 0.7,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__palma_destructora",
+      "clase": "monje",
+      "rama": "Artes marciales",
+      "orden": 4,
+      "nombre": "Palma destructora",
+      "mecanica_diseno": "250%, ignora 35% defensa.",
+      "escalado": "250% AD",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "espiritu",
+        "duracion": 0.8,
+        "radio": 2.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__puno_del_juicio_absoluto",
+      "clase": "monje",
+      "rama": "Artes marciales",
+      "orden": 5,
+      "nombre": "Puño del juicio absoluto",
+      "mecanica_diseno": "Consume todo maná restante, daño físico 300% + 7×porcentaje de maná, hasta 1000%; mínimo maná/CD alto pendientes.",
+      "escalado": "(300 + 7 × % maná restante) % AD; tope 1000% AD",
+      "vfx": {
+        "forma": "columna",
+        "paleta": "oro",
+        "duracion": 1.2,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__meditacion",
+      "clase": "monje",
+      "rama": "Disciplina",
+      "orden": 1,
+      "nombre": "Meditación",
+      "mecanica_diseno": "Recupera 30% vida/maná en 2 s.",
+      "escalado": "30% VMáx + 40% AP de vida; maná fijo 30%",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "vida",
+        "duracion": 2.0,
+        "radio": 1.6,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__cuerpo_de_hierro",
+      "clase": "monje",
+      "rama": "Disciplina",
+      "orden": 2,
+      "nombre": "Cuerpo de hierro",
+      "mecanica_diseno": "Reduce daño 45% 5 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "acero",
+        "duracion": 5.0,
+        "radio": 1.6,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__espiritu_de_combate",
+      "clase": "monje",
+      "rama": "Disciplina",
+      "orden": 3,
+      "nombre": "Espíritu de combate",
+      "mecanica_diseno": "+25% físico, +20% mágico, +20% velocidad ataque 10 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "oro",
+        "duracion": 10.0,
+        "radio": 1.6,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__paso_celestial",
+      "clase": "monje",
+      "rama": "Disciplina",
+      "orden": 4,
+      "nombre": "Paso celestial",
+      "mecanica_diseno": "+30% movimiento, +25% esquiva 6 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "ascenso",
+        "paleta": "espiritu",
+        "duracion": 0.8,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__mente_inquebrantable",
+      "clase": "monje",
+      "rama": "Disciplina",
+      "orden": 5,
+      "nombre": "Mente inquebrantable",
+      "mecanica_diseno": "Limpia estados negativos propios, inmunidad 5 s, activable bajo controles, CD45, sin bonus ofensivo.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "espiritu",
+        "duracion": 5.0,
+        "radio": 1.8,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__dragon_de_fuego",
+      "clase": "monje",
+      "rama": "Dominio elemental",
+      "orden": 1,
+      "nombre": "Dragón de fuego",
+      "mecanica_diseno": "250% mágico Fuego, quemadura.",
+      "escalado": "250% AP",
+      "vfx": {
+        "forma": "dragon",
+        "paleta": "fuego",
+        "duracion": 1.4,
+        "radio": 7.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__dragon_de_hielo",
+      "clase": "monje",
+      "rama": "Dominio elemental",
+      "orden": 2,
+      "nombre": "Dragón de hielo",
+      "mecanica_diseno": "220% mágico Agua, prob. congela.",
+      "escalado": "220% AP",
+      "vfx": {
+        "forma": "dragon",
+        "paleta": "hielo",
+        "duracion": 1.4,
+        "radio": 7.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__palma_de_la_tierra",
+      "clase": "monje",
+      "rama": "Dominio elemental",
+      "orden": 3,
+      "nombre": "Palma de la tierra",
+      "mecanica_diseno": "220% mágico Naturaleza, prob. petrifica.",
+      "escalado": "220% AP",
+      "vfx": {
+        "forma": "columna",
+        "paleta": "naturaleza",
+        "duracion": 1.2,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__dragon_del_trueno",
+      "clase": "monje",
+      "rama": "Dominio elemental",
+      "orden": 4,
+      "nombre": "Dragón del trueno",
+      "mecanica_diseno": "250% mágico Electricidad, prob. electrifica.",
+      "escalado": "250% AP",
+      "vfx": {
+        "forma": "dragon",
+        "paleta": "rayo",
+        "duracion": 1.4,
+        "radio": 7.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "monje__convergencia_de_los_cuatro_dragones",
+      "clase": "monje",
+      "rama": "Dominio elemental",
+      "orden": 5,
+      "nombre": "Convergencia de los cuatro dragones",
+      "mecanica_diseno": "Hielo → Electricidad → Naturaleza → Fuego, daño mágico y prob. estados.",
+      "escalado": "150% AP por dragón",
+      "vfx": {
+        "forma": "dragon",
+        "paleta": "cuatro",
+        "duracion": 3.2,
+        "radio": 7.0,
+        "repeticiones": 4
+      }
+    },
+    {
+      "id": "paladin__golpe_de_escudo",
+      "clase": "paladin",
+      "rama": "Escudo",
+      "orden": 1,
+      "nombre": "Golpe de escudo",
+      "mecanica_diseno": "140%, empuja y aturde 1 s.",
+      "escalado": "140% AD",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "oro",
+        "duracion": 0.7,
+        "radio": 2.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__provocacion",
+      "clase": "paladin",
+      "rama": "Escudo",
+      "orden": 2,
+      "nombre": "Provocación",
+      "mecanica_diseno": "Provoca 5 s, +20% defensa.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "oro",
+        "duracion": 1.0,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__muralla_impenetrable",
+      "clase": "paladin",
+      "rama": "Escudo",
+      "orden": 3,
+      "nombre": "Muralla impenetrable",
+      "mecanica_diseno": "Reduce 70% daño frontal 4 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "oro",
+        "duracion": 4.0,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__escudo_de_represalia",
+      "clase": "paladin",
+      "rama": "Escudo",
+      "orden": 4,
+      "nombre": "Escudo de represalia",
+      "mecanica_diseno": "Refleja 35% daño físico 6 s.",
+      "escalado": "35% del daño recibido, sin doble escalado",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "oro",
+        "duracion": 6.0,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__fortaleza_sagrada",
+      "clase": "paladin",
+      "rama": "Escudo",
+      "orden": 5,
+      "nombre": "Fortaleza sagrada",
+      "mecanica_diseno": "8 s, bloqueos curan y aumentan resistencia.",
+      "escalado": "20% AP por bloqueo (cura; máximo 1/s)",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "oro",
+        "duracion": 8.0,
+        "radio": 2.3,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__mazazo_sagrado",
+      "clase": "paladin",
+      "rama": "Martillo",
+      "orden": 1,
+      "nombre": "Mazazo sagrado",
+      "mecanica_diseno": "180% físico.",
+      "escalado": "180% AD",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "oro",
+        "duracion": 0.7,
+        "radio": 2.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__golpe_sismico",
+      "clase": "paladin",
+      "rama": "Martillo",
+      "orden": 2,
+      "nombre": "Golpe sísmico",
+      "mecanica_diseno": "220% área y derribo.",
+      "escalado": "220% AD",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "naturaleza",
+        "duracion": 1.0,
+        "radio": 3.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__martillo_celestial",
+      "clase": "paladin",
+      "rama": "Martillo",
+      "orden": 3,
+      "nombre": "Martillo celestial",
+      "mecanica_diseno": "280% proyectil y explosión.",
+      "escalado": "280% AD",
+      "vfx": {
+        "forma": "proyectil",
+        "paleta": "oro",
+        "duracion": 1.0,
+        "radio": 6.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__mjolnir",
+      "clase": "paladin",
+      "rama": "Martillo",
+      "orden": 4,
+      "nombre": "Mjölnir",
+      "mecanica_diseno": "120% físico al lanzar, rayo 160% eléctrico y aturdimiento 1,5 s, 120% físico al regresar; alcance 8, CD18, reinicia CD si elimina con cualquiera de impactos.",
+      "escalado": "120% AD ida + 160% AP rayo + 120% AD vuelta",
+      "vfx": {
+        "forma": "martillo",
+        "paleta": "rayo",
+        "duracion": 1.7,
+        "radio": 8.0,
+        "repeticiones": 3
+      }
+    },
+    {
+      "id": "paladin__juicio_del_templario",
+      "clase": "paladin",
+      "rama": "Martillo",
+      "orden": 5,
+      "nombre": "Juicio del templario",
+      "mecanica_diseno": "Cinco golpes; cada uno inflige 8% vida máx. Paladín como daño verdadero y cuesta 5% vida propia; detiene si no puede pagar, respeta invulnerabilidad, CD40.",
+      "escalado": "8% VMáx propio por golpe (verdadero; sin AD/AP)",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "rojo",
+        "duracion": 2.0,
+        "radio": 2.5,
+        "repeticiones": 5
+      }
+    },
+    {
+      "id": "paladin__luz_protectora",
+      "clase": "paladin",
+      "rama": "Devoción",
+      "orden": 1,
+      "nombre": "Luz protectora",
+      "mecanica_diseno": "Cura propio/aliado, escala INT/VIT.",
+      "escalado": "10% VMáx objetivo + 70% AP + 0,5 × VIT",
+      "vfx": {
+        "forma": "columna",
+        "paleta": "vida",
+        "duracion": 1.0,
+        "radio": 1.3,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__devocion",
+      "clase": "paladin",
+      "rama": "Devoción",
+      "orden": 2,
+      "nombre": "Devoción",
+      "mecanica_diseno": "Hasta 4 aliados, 50% daño transferido, 10 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "vinculo",
+        "paleta": "oro",
+        "duracion": 10.0,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__refugio",
+      "clase": "paladin",
+      "rama": "Devoción",
+      "orden": 3,
+      "nombre": "Refugio",
+      "mecanica_diseno": "Protege aliados detrás del escudo.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "oro",
+        "duracion": 5.0,
+        "radio": 2.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__intervencion_celestial",
+      "clase": "paladin",
+      "rama": "Devoción",
+      "orden": 4,
+      "nombre": "Intervención celestial",
+      "mecanica_diseno": "Limpia estados de aliado, inmunidad a controles 3 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "columna",
+        "paleta": "oro",
+        "duracion": 1.2,
+        "radio": 1.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "paladin__bastion_divino",
+      "clase": "paladin",
+      "rama": "Devoción",
+      "orden": 5,
+      "nombre": "Bastión divino",
+      "mecanica_diseno": "Barrera a cada aliado cercano equivalente a 20% vida máxima Paladín, 8 s.",
+      "escalado": "20% VMáx propio + 60% AP (escudo)",
+      "vfx": {
+        "forma": "campo",
+        "paleta": "oro",
+        "duracion": 8.0,
+        "radio": 5.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__hachazo_doble",
+      "clase": "berserker",
+      "rama": "Hachas",
+      "orden": 1,
+      "nombre": "Hachazo doble",
+      "mecanica_diseno": "2×110%.",
+      "escalado": "110% AD/golpe",
+      "vfx": {
+        "forma": "equis",
+        "paleta": "rojo",
+        "duracion": 0.7,
+        "radio": 2.5,
+        "repeticiones": 2
+      }
+    },
+    {
+      "id": "berserker__desgarro_brutal",
+      "clase": "berserker",
+      "rama": "Hachas",
+      "orden": 2,
+      "nombre": "Desgarro brutal",
+      "mecanica_diseno": "220% y sangrado acumulable.",
+      "escalado": "220% AD; sangrado 60% AD total",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "rojo",
+        "duracion": 0.85,
+        "radio": 2.8,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__hacha_arrojadiza",
+      "clase": "berserker",
+      "rama": "Hachas",
+      "orden": 3,
+      "nombre": "Hacha arrojadiza",
+      "mecanica_diseno": "200% y ralentiza.",
+      "escalado": "200% AD",
+      "vfx": {
+        "forma": "proyectil",
+        "paleta": "acero",
+        "duracion": 0.9,
+        "radio": 6.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__ciclon_sangriento",
+      "clase": "berserker",
+      "rama": "Hachas",
+      "orden": 4,
+      "nombre": "Ciclón sangriento",
+      "mecanica_diseno": "Giro 3 s, daño continuo alrededor.",
+      "escalado": "75% AD/s",
+      "vfx": {
+        "forma": "barrido",
+        "paleta": "rojo",
+        "duracion": 3.0,
+        "radio": 3.0,
+        "repeticiones": 6
+      }
+    },
+    {
+      "id": "berserker__ejecucion_salvaje",
+      "clase": "berserker",
+      "rama": "Hachas",
+      "orden": 5,
+      "nombre": "Ejecución salvaje",
+      "mecanica_diseno": "400%, doble contra menos de 25% vida.",
+      "escalado": "400% AD (×2 ejecución)",
+      "vfx": {
+        "forma": "corte",
+        "paleta": "rojo",
+        "duracion": 1.1,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__rugido_salvaje",
+      "clase": "berserker",
+      "rama": "Furia",
+      "orden": 1,
+      "nombre": "Rugido salvaje",
+      "mecanica_diseno": "Genera 25 de Furia.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "rojo",
+        "duracion": 1.0,
+        "radio": 4.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__salto_furioso",
+      "clase": "berserker",
+      "rama": "Furia",
+      "orden": 2,
+      "nombre": "Salto furioso",
+      "mecanica_diseno": "200% y derribo en área.",
+      "escalado": "200% AD",
+      "vfx": {
+        "forma": "impacto",
+        "paleta": "rojo",
+        "duracion": 0.9,
+        "radio": 3.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__rabia_descontrolada",
+      "clase": "berserker",
+      "rama": "Furia",
+      "orden": 3,
+      "nombre": "Rabia descontrolada",
+      "mecanica_diseno": "+35% físico y +15% daño recibido 8 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "rojo",
+        "duracion": 8.0,
+        "radio": 1.6,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__frenesi",
+      "clase": "berserker",
+      "rama": "Furia",
+      "orden": 4,
+      "nombre": "Frenesí",
+      "mecanica_diseno": "+45% velocidad ataque, +20% movimiento 8 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "fuego",
+        "duracion": 8.0,
+        "radio": 1.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__furia_primigenia",
+      "clase": "berserker",
+      "rama": "Furia",
+      "orden": 5,
+      "nombre": "Furia primigenia",
+      "mecanica_diseno": "Consume Furia acumulada; 12 s, hasta +60% físico y +40% velocidad ataque.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "fuego",
+        "duracion": 12.0,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__sed_de_sangre",
+      "clase": "berserker",
+      "rama": "Supervivencia",
+      "orden": 1,
+      "nombre": "Sed de sangre",
+      "mecanica_diseno": "+20% robo de vida 8 s.",
+      "escalado": "20% daño infligido; sin doble escalado",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "rojo",
+        "duracion": 8.0,
+        "radio": 1.6,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__segundo_aire",
+      "clase": "berserker",
+      "rama": "Supervivencia",
+      "orden": 2,
+      "nombre": "Segundo aire",
+      "mecanica_diseno": "25% vida máxima + escalado Vitalidad.",
+      "escalado": "25% VMáx + 1,5 × VIT",
+      "vfx": {
+        "forma": "columna",
+        "paleta": "vida",
+        "duracion": 1.3,
+        "radio": 1.5,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__intimidacion",
+      "clase": "berserker",
+      "rama": "Supervivencia",
+      "orden": 3,
+      "nombre": "Intimidación",
+      "mecanica_diseno": "Reduce daño enemigos cercanos 25% 5 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "onda",
+        "paleta": "rojo",
+        "duracion": 1.0,
+        "radio": 4.0,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__instinto_de_supervivencia",
+      "clase": "berserker",
+      "rama": "Supervivencia",
+      "orden": 4,
+      "nombre": "Instinto de supervivencia",
+      "mecanica_diseno": "Reduce daño recibido 40% 5 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "escudo",
+        "paleta": "rojo",
+        "duracion": 5.0,
+        "radio": 1.6,
+        "repeticiones": 1
+      }
+    },
+    {
+      "id": "berserker__lucha_hasta_la_muerte",
+      "clase": "berserker",
+      "rama": "Supervivencia",
+      "orden": 5,
+      "nombre": "Lucha hasta la muerte",
+      "mecanica_diseno": "No baja de 1 vida 6 s.",
+      "escalado": "Fijo",
+      "vfx": {
+        "forma": "aura",
+        "paleta": "rojo",
+        "duracion": 6.0,
+        "radio": 2.0,
+        "repeticiones": 1
+      }
+    }
+  ]
+}

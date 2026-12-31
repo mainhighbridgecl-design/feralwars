@@ -88,6 +88,12 @@ static func con_esqueleto(id: String, quien) -> bool:
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
 	var nombre := id.get_slice("__", 1)
+	if id == "maine_coon__corte_del_rey" and ctx["mec"].has("vel_onda"):
+		var m: Dictionary = ctx["mec"]
+		preload("res://juego3d/habilidades/rediseno_vfx.gd").mostrar(ctx["escena"], ctx["quien"].global_position, ctx["dir"],
+				{"forma": "equis", "paleta": "fuego", "radio": m["alcance"], "duracion": 1.0,
+				"repeticiones": m["golpes"], "intervalo": m["cada"], "velocidad": m["vel_onda"]})
+		return
 	if RecetasPaladin.tiene(id):
 		RecetasPaladin.dibujar(id, ctx)
 		return
