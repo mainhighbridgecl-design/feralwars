@@ -57,6 +57,12 @@ Al cambiar el cuerpo no se reescribieron las 167 animaciones: `husky_siberiano_t
 - **Ningún arma se entierra** más que lo que dice `HONDO` (las que clava a propósito): el báculo resbala por la mano y la espada o las hachas suben con ella.
 - Los agarres (`E_` en `_clips.py`) se escriben con las medidas del viejo; `E_['nuevo']` es el de ahora.
 
+## Que en los videos y en los dibujos se note el porte
+
+- Las cámaras van más cerca, más abajo y mirando más arriba que con los otros. Alejarlas para que cupiera entero lo achicaba, y wAr ya lo había encontrado chico.
+- Para compararlo con otros personajes, la cámara va lejos y con lente larga (`hs_vecinos`: 9,2 bloques y 24 grados). De cerca y de costado, el que queda adelante se ve más grande aunque mida menos.
+- El retrato del Berserker es más ancho (356) que los otros dos (300): con las hachas abiertas, el ancho lo achicaba.
+
 ## Archivos, en el orden en que se corren
 
 `husky_siberiano.py` + `_ropa.py` + `_vivo.py` + `_adornos.py` (cuerpo) → `_huesos.py` + `_traduce.py` → `_clips.py`, `_pelea.py`, `_gestos.py`, `_brujo.py`, `_berserker.py` → `_despeja.py` (busca choques; su .json) → `al_juego.py hornear husky_siberiano_vivo /tmp/husky.pkl` → `_juego.py --horno=/tmp/husky.pkl` (modelo.glb, brujo.glb, berserker.glb, datos.json y ojos.glb) → `_efectos.py` (efectos.glb; va después, porque los clones salen de la malla de lejos de modelo.glb) → `godot --headless --import` → `_retrato.py`. Aparte, `_sonidos.py` (hs_*.ogg). `_copias.py` trae los ayudantes de los Golden sin tocarles nada.
