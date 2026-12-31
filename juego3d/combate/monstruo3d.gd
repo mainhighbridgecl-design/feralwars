@@ -721,6 +721,9 @@ func _caminar(objetivo: Vector3, rapidez: float, delta: float) -> void:
 		return
 	var paso := d.normalized() * minf(rapidez * delta, d.length())
 	var nueva := global_position + paso
+	if preload("res://juego3d/habilidades/muro_fuego.gd").bloquea(self, global_position, nueva, false, radio):
+		_animar(false)
+		return
 	var c0: Vector2i = mundo.celda_de(global_position)
 	var c1: Vector2i = mundo.celda_de(nueva)
 	if c1 != c0:

@@ -5,12 +5,19 @@ const SUELOS := {
 	"torre_rayo":0x777c95, "nido":0x628454, "abismo":0x514369, "volcan":0x4c3938
 }
 const ALCANCE := 9.0
+# Eje de la garganta de Carbón: hacia la subida del noreste.
+const GIRO_VOLCAN := 1.965
 
 static func centro(p: Dictionary) -> Vector3:
 	return Vector3(p.x + 0.5, p.y, p.z + 0.5)
 
 static func puede_entrar(p: Dictionary, posicion: Vector3) -> bool:
 	var local := posicion - centro(p)
+	if p.get("estilo","")=="volcan":
+		local = local.rotated(Vector3.UP,-GIRO_VOLCAN)
+	elif p.get("estilo","")=="cueva":
+		# El frente de la bóveda queda en Z=168.026, 10.5 m delante del centro.
+		return absf(local.y)<=1.8 and absf(local.x)<=2.5 and local.z>=9.5 and local.z<=12.5
 	return (absf(local.y) <= 1.8 and local.z >= -0.1 and absf(local.x) <= 3.7
 			and Vector2(local.x,local.z).length_squared() <= ALCANCE * ALCANCE)
 

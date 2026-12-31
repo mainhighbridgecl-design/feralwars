@@ -9,6 +9,9 @@ var col:=PackedColorArray()
 var idx:=PackedInt32Array()
 var rng:=RandomNumberGenerator.new()
 const UP:=Vector3.UP
+const CUENCA:=preload("res://juego3d/mundo/relieve.gd").CRATER
+static func esquirla(b:Array)->bool:
+	return (int(b[7])&3)==3 and CUENCA.has_point(Vector2i(int(b[0]),int(b[2]))) and Vector3i(b[4],b[5],b[6]) in [Vector3i(44,36,56),Vector3i(150,80,220),Vector3i(190,110,255)]
 
 func punto(p:Vector3,normal:Vector3,h:float,borde:float,tono:Color)->void:
 	v.append(p)
@@ -57,13 +60,30 @@ func gema(origen:Vector3,alto:float,radio:float,inclinacion:Vector3,tono:Color,s
 func montar(padre:Node3D,lista:Array,ocultos:Dictionary)->void:
 	var grupos:={}
 	for b in lista:
+		if esquirla(b):
+			var centro:=Vector3(b[0]+.5*b[3],b[1]-.068,b[2]+.5*b[3])
+			rng.seed=hash(centro)
+			var oscuro:bool=b[4]==44
+			var num:=4 if oscuro else 2
+			for j in num:
+				var ang:=j*TAU/num+rng.randf_range(-.43,.43)
+				var d:=Vector3(cos(ang),0.,sin(ang))*float(b[3])
+				gema(centro+d*.17,b[3]*rng.randf_range(.55,1.33),b[3]*.26,d*.32,Color("493655" if oscuro else "a34de9"))
+			continue
 		if b[3]!=1 or (int(b[7])&3)!=0:continue
 		var c:=Vector2i(int(b[0]),int(b[2]))
-		if not Rect2i(846,-1350,810,477).has_point(c):continue
+		if not CUENCA.has_point(c) and not Rect2i(846,-1350,810,477).has_point(c):continue
 		var rgb:=Vector3i(b[4],b[5],b[6])
-		if rgb!=Vector3i(150,92,232) and rgb!=Vector3i(204,150,255):continue
+		if CUENCA.has_point(c):
+			if rgb==Vector3i(240,210,70):
+				ocultos[Vector3i(c.x,int(b[1]),c.y)]=true
+				rng.seed=hash(c)
+				gema(Vector3(c.x+.5,int(b[1])-.047,c.y+.5),1.21,.47,Vector3(.37,0,.14),Color("daa355"))
+				continue
+			if rgb not in [Vector3i(255,236,90),Vector3i(255,250,180)]:continue
+		elif rgb!=Vector3i(150,92,232) and rgb!=Vector3i(204,150,255):continue
 		if not grupos.has(c):grupos[c]={}
-		grupos[c][int(b[1])]=rgb.x==204
+		grupos[c][int(b[1])]=rgb.x==204 or rgb.y==250
 	for c in grupos:
 		var ys:Array=grupos[c].keys()
 		var desde:=int(ys.min())
@@ -78,6 +98,7 @@ func montar(padre:Node3D,lista:Array,ocultos:Dictionary)->void:
 		var tono:=Color("5833bc").lerp(Color("ba61ec"),rng.randf_range(.12,.77))
 		var inclinacion:=Vector3(rng.randf_range(-.16,.16),0.,rng.randf_range(-.16,.16))
 		if pilar:inclinacion=Vector3.ZERO
+		if CUENCA.has_point(c):tono=Color("6831b1").lerp(Color("be77e5"),rng.randf_range(.05,.63))
 		gema(p,h,.57,inclinacion,tono,pilar)
 		var fase:=rng.randf()*TAU
 		var numero:=rng.randi_range(4,7)

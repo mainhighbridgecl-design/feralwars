@@ -126,6 +126,8 @@ func tiene(tipo: String) -> bool:
 
 ## Aplica un estado `s` segundos. valor: % (frenado, cegado), daño total (quemado, veneno) o bloques (empujado).
 func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien: Node = null) -> void:
+	if objetivo.has_method("en_estasis") and objetivo.en_estasis():
+		return
 	if objetivo.has_method("mult_duracion_estado"):         # cartas del jugador: inmunidades y estados más cortos
 		s *= float(objetivo.mult_duracion_estado(tipo))
 	if s > 0.0 and not desde_red and objetivo.has_method("prob_resistir_estado") and randf() < float(objetivo.prob_resistir_estado(tipo)):
@@ -333,9 +335,18 @@ func mult_cadencia() -> float:
 
 
 ## Petrificado: si estaba invisible o en sigilo, queda a la vista.
-func _revelar() -> void:
+var revelado_hasta := 0.0
+
+func revelado() -> bool:
+	return revelado_hasta > _ahora()
+
+
+func _revelar(s := 0.5) -> void:
+	if objetivo.has_method("en_estasis") and objetivo.en_estasis():
+		return
 	if _de_la_red() and not desde_red:
-		Red.estado_pvp(str(objetivo.get("id")), "revelar", 0.5, 0.0)
+		Red.estado_pvp(str(objetivo.get("id")), "revelar", s, 0.0)
+	revelado_hasta = maxf(revelado_hasta, _ahora() + clampf(s, 0.0, 5.0))
 	if objetivo.get("invisible") != true:
 		return
 	var lz = objetivo.get("lanzador")
@@ -564,6 +575,10 @@ func _de_la_red() -> bool:
 
 
 func _mover_objetivo(paso: Vector3) -> void:
+	if objetivo.has_method("en_estasis") and objetivo.en_estasis():
+		return
+	if preload("res://juego3d/habilidades/muro_fuego.gd").bloquea(objetivo, objetivo.global_position, objetivo.global_position + paso, objetivo is CharacterBody3D):
+		return
 	if objetivo.has_method("correrse"):                       # el muñeco de práctica: está clavado
 		objetivo.correrse(paso)
 		return

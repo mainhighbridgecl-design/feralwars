@@ -288,7 +288,10 @@ func _ponerse(d: Dictionary) -> void:
 	puntos_habilidad = int(d["puntos_habilidad"])
 	activas = (d["activas"] as Array).duplicate()
 	equipo = (d["equipo"] as Dictionary).duplicate()
-	_poner_pasivas()
+	if casa() == "esfinge" and not arbol_valido():
+		_migrar_arbol_mago()
+	else:
+		_poner_pasivas()
 	clase_cambiada.emit()
 	equipo_cambiado.emit()
 	cambio.emit()
@@ -1335,6 +1338,26 @@ func arbol_valido() -> bool:
 	return true
 
 
+## El árbol del Mago cambió de filas, no de identificadores. Conserva los talentos que
+## satisfacen la nueva estructura; devuelve solo los que no pueden mantenerse.
+func _migrar_arbol_mago() -> void:
+	while not arbol_valido():
+		var quitar_ids: Array[String] = []
+		for id in rangos:
+			var h := habilidad(str(id))
+			if h.is_empty() or rango(str(id)) > rango_max(str(id)) or \
+					puntos_en_rama(int(h["rama"]), int(h.get("fila", 0))) < PUNTOS_FILA * int(h.get("fila", 0)) or \
+					(str(h.get("requiere", "")) != "" and rango(str(h["requiere"])) <= 0):
+				quitar_ids.append(str(id))
+		if quitar_ids.is_empty():
+			break
+		for id in quitar_ids:
+			puntos_habilidad += rango(id)
+			rangos.erase(id)
+	activas = _slots(activas, SLOTS_ACTIVAS, "activa")
+	_poner_pasivas()
+
+
 ## Devuelve todos los puntos de habilidad y vacía los slots.
 func reiniciar_talentos() -> void:
 	if prestada():
@@ -1450,8 +1473,10 @@ const PASIVAS_RANGO := {
 	"filo_del_leon": {"v": {"a": 12}, "t": "+{a}% daño crítico con el mandoble"},
 	"piel_dura": {"v": {"a": 10}, "t": "+{a}% defensa"},
 	"sangre_fria": {"v": {"a": 1}, "t": "cada crítico: -{a} s de enfriamiento"},
-	"brasas": {"v": {"a": 30}, "t": "quema {a}% en 3 s"},
-	"escarcha": {"v": {"a": 15}, "t": "+{a}% daño a frenados o congelados"},
+	"llama_viva": {"v": {"a": 15}, "t": "+{a}% daño de habilidades de fuego"},
+	"conductor": {"v": {"a": 15}, "t": "+{a}% daño de habilidades eléctricas"},
+	"brasas": {"v": {"a": 30}, "t": "habilidades de fuego: quema {a}% AP en 3 s"},
+	"escarcha": {"v": {"a": 10}, "t": "+{a} puntos de probabilidad de congelar con habilidades"},
 	"sobrecarga": {"v": {"a": 5}, "baja": ["a"], "entero": ["a"], "t": "cada {a} hechizos, el siguiente gratis"},
 	"carcaj_ligero": {"v": {"a": 10}, "t": "+{a}% velocidad de ataque y movimiento"},
 	"hijo_del_nilo": {"v": {"a": 2}, "t": "+{a}% de vida por enemigo derrotado"},
@@ -1616,8 +1641,11 @@ func desde_diccionario(d: Dictionary) -> void:
 			# habilidad que ya no existe (el Labrador pasó de Lanzador de huesos a Brujo): se devuelven sus puntos
 			puntos_habilidad += clampi(int(rg[id]), 0, RANGO_MAX)
 	activas = _slots(d.get("activas", []), SLOTS_ACTIVAS, "activa")
-	if not arbol_valido():           # árbol de antes del sistema de filas (dic 2026): se devuelven los puntos
-		reiniciar_talentos()
+	if not arbol_valido():
+		if casa() == "esfinge":
+			_migrar_arbol_mago()
+		else:
+			reiniciar_talentos()
 	_poner_pasivas()
 	equipo = {}
 	var eq = d.get("equipo", {})

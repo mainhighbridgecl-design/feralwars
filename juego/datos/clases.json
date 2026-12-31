@@ -916,7 +916,7 @@
      1
     ],
     [
-     "esfinge__lanza_de_hielo",
+     "esfinge__prision_de_hielo",
      1
     ],
     [
@@ -924,32 +924,40 @@
      1
     ],
     [
-     "esfinge__bola_de_fuego",
-     4
+     "esfinge__llama_viva",
+     1
     ],
     [
-     "esfinge__muro_de_llamas",
-     1
+     "esfinge__bola_de_fuego",
+     3
     ],
     [
      "esfinge__dardo_de_fuego",
      1
-    ],
-    [
-     "esfinge__muro_de_llamas",
-     3
     ],
     [
      "esfinge__brasas",
      1
     ],
     [
+     "esfinge__bola_de_fuego",
+     1
+    ],
+    [
+     "esfinge__llama_viva",
+     2
+    ],
+    [
      "esfinge__muro_de_llamas",
      1
     ],
     [
+     "esfinge__llama_viva",
+     2
+    ],
+    [
      "esfinge__dardo_de_fuego",
-     3
+     2
     ],
     [
      "esfinge__columna_de_fuego",
@@ -957,11 +965,11 @@
     ],
     [
      "esfinge__dardo_de_fuego",
-     1
+     2
     ],
     [
      "esfinge__brasas",
-     3
+     2
     ],
     [
      "esfinge__meteoro",
@@ -969,7 +977,11 @@
     ],
     [
      "esfinge__brasas",
-     1
+     2
+    ],
+    [
+     "esfinge__muro_de_llamas",
+     4
     ],
     [
      "esfinge__columna_de_fuego",
@@ -980,51 +992,51 @@
      2
     ],
     [
-     "esfinge__llama_viva",
-     5
-    ],
-    [
      "esfinge__fuego_eterno",
      5
-    ],
-    [
-     "esfinge__lanza_de_hielo",
-     4
-    ],
-    [
-     "esfinge__nova_helada",
-     1
-    ],
-    [
-     "esfinge__fragmentos_de_hielo",
-     1
-    ],
-    [
-     "esfinge__nova_helada",
-     3
     ],
     [
      "esfinge__escarcha",
      1
     ],
     [
-     "esfinge__nova_helada",
-     1
+     "esfinge__prision_de_hielo",
+     3
     ],
     [
-     "esfinge__fragmentos_de_hielo",
-     3
+     "esfinge__lanza_de_hielo",
+     1
     ],
     [
      "esfinge__prision_de_hielo",
      1
     ],
     [
+     "esfinge__escarcha",
+     3
+    ],
+    [
      "esfinge__fragmentos_de_hielo",
      1
     ],
     [
      "esfinge__escarcha",
+     1
+    ],
+    [
+     "esfinge__lanza_de_hielo",
+     3
+    ],
+    [
+     "esfinge__nova_helada",
+     1
+    ],
+    [
+     "esfinge__lanza_de_hielo",
+     1
+    ],
+    [
+     "esfinge__fragmentos_de_hielo",
      3
     ],
     [
@@ -1032,11 +1044,11 @@
      1
     ],
     [
-     "esfinge__escarcha",
+     "esfinge__fragmentos_de_hielo",
      1
     ],
     [
-     "esfinge__prision_de_hielo",
+     "esfinge__nova_helada",
      4
     ],
     [
@@ -1052,8 +1064,12 @@
      5
     ],
     [
+     "esfinge__conductor",
+     1
+    ],
+    [
      "esfinge__chispa",
-     3
+     2
     ]
    ],
    "clerigo": [

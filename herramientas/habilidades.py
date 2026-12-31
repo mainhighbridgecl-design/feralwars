@@ -453,7 +453,8 @@ def main():
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     with open(ruta, "w", encoding="utf-8") as f:
         from rediseno_mago import aplicar
-        json.dump(aplicar({"reglas": reglas, "razas": salida}), f, ensure_ascii=False, indent=1)
+        from rediseno_arquero import aplicar as aplicar_arquero
+        json.dump(aplicar_arquero(aplicar({"reglas": reglas, "razas": salida})), f, ensure_ascii=False, indent=1)
     n = sum(len(r["habilidades"]) for x in salida for r in x["ramas"]) + len(salida)
     print("razas", len(salida), "habilidades", n, "->", ruta)
 

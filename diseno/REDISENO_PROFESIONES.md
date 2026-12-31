@@ -99,7 +99,7 @@ Katana: Filo afilado (+10 puntos crítico), Pétalos afilados, Maestría del fil
 | Electricidad | 4 | Tormenta encadenada | 200% por objetivo, hasta 5, 1,5 s/CD15. | 200% AP/objetivo |
 | Electricidad | 5 | Cólera de los cielos | 10×80% durante 5 s, posible ceguera, 3 s/CD40. | 80% AP/impacto |
 
-Fuego: Maestría ígnea +15%, Intensidad de llamas, Cataclismo. Hielo: Dominio glacial +10 puntos probabilidad congelar, Frío penetrante, Cristal eterno (revisar tras eliminar muro de hielo). Electricidad: Conducción elemental +15%, Potencia celestial, Sobrecarga. Bastón en las tres ramas.
+Fuego: Maestría ígnea (+15% daño de habilidades de fuego a rango 1), Cataclismo (quemadura extra de 30% AP en 3 s), Intensidad de llamas (-1 s CD del Muro por rango). Hielo: Dominio glacial (+10 puntos porcentuales al congelar con habilidades a rango 1), Frío penetrante (+10% de daño de Lanza por rango), Cristal eterno (-1 s CD de Prisión por rango). Electricidad: Conducción elemental (+15% daño de habilidades eléctricas a rango 1), Potencia celestial (+10% daño de Relámpago por rango), Sobrecarga (tras 5 hechizos, el siguiente gratis a rango 1). Las pasivas escalables usan la mejora por rango existente. Bastón en las tres ramas.
 
 ### Arquero — Mau egipcio (arquero)
 
@@ -124,6 +124,21 @@ Fuego: Maestría ígnea +15%, Intensidad de llamas, Cataclismo. Hielo: Dominio g
 Puntería: Ojo de águila (+3 bloques alcance), Manos veloces (+20% velocidad ataque), Dominio del arco (+2 Destreza/rango, hasta +10, como mejora de stat permanente). Flechas neutras y seleccionables Fuego, Agua/Hielo, Naturaleza, Electricidad, con posibilidad de aplicar estado correspondiente. Bestias: Vínculo salvaje +20% daño/vida, Adiestramiento (CD órdenes), Lealtad (regeneración fuera combate). Trampas: Maestro trampero (límite), Colocación rápida, Mecanismo oculto; colocar antes del combate.
 
 Solo una bestia activa, sin límite de duración hasta morir, retirar o cambiarla. Cambio directo, la anterior se retira automáticamente si la nueva está disponible. Cada una tiene salud, estadísticas, órdenes atacar/seguir/quedarse/regresar. Conservar salud al retirar, no curar por reinvocar. Otras disponibles pueden invocarse durante CD de una bestia. CD muerte/relevo: oso 90/30 s, lobo 60/20 s, halcón 45/15 s. Especiales: oso Zarpazo sísmico (área, provoca y derriba); lobo Cacería sangrienta (embestida/mordidas/sangrado); halcón Picado del cazador (revela y marca).
+
+
+**Ficha estructurada del Arquero:** [ARQUERO.json](ARQUERO.json). Contiene sus tres ramas (15 activas, nueve pasivas), los coeficientes AD/AP y la información de las tres bestias. Es documentación de diseño, no un catálogo activo.
+
+| Bestia | Vida máxima (VMáx y AD del Arquero) | Daño básico | Orden especial | CD muerte / relevo |
+|---|---|---|---|---|
+| Oso | 35% VMáx + 80% AD | 45% AD | Zarpazo sísmico: 100% AD, área, provoca y derriba | 90 / 30 s |
+| Lobo | 20% VMáx + 45% AD | 75% AD | Cacería sangrienta: 150% AD base total, embestida, mordidas y sangrado | 60 / 20 s |
+| Halcón | 15% VMáx + 35% AD | 50% AD | Picado del cazador: 120% AD, revela y marca | 45 / 15 s |
+
+**Cambio de bestia:** comprobar primero que la nueva está disponible. Si no lo está, conservar la actual sin consumir recursos. Si lo está, retirar la anterior y comenzar únicamente su CD de relevo. La vida de cada una se conserva cuando se retira; morir inicia su CD de muerte y exige volver a invocarla una vez disponible. No se recupera vida por alternarlas. Orden de ataque usa el especial de la criatura presente; Instinto salvaje dura 12 s. Mantener por separado las órdenes de atacar, seguir, quedarse y regresar.
+
+**Propuestas pendientes de aprobación:** aplicar el CD de relevo al retiro manual, conservar los CD y la vida entre mapas/reconexiones, retirar la criatura superviviente al KO del arquero y terminar Instinto salvaje al relevarla. Las probabilidades, mitigaciones, velocidades y duraciones que no se han acordado quedan pendientes de balance.
+
+**Implementación parcial:** los cinco ataques de Puntería ya sustituyen los ataques originales conservando sus IDs y posiciones de aprendizaje. El árbol antiguo sigue disponible hasta integrar todas las Bestias y Trampas; se mantiene Salto atrás durante esta transición. Abanico repelente empuja 2 bloques, Ataque triple usa una flecha cada 0,18 s y Disparo evasivo se detiene ante obstáculos. Los enfriamientos existentes se mantienen salvo Ataque triple, ahora 4 s. Las pasivas y flechas elementales se implementarán con el árbol definitivo.
 
 ### Clérigo — Angora (clerigo)
 
@@ -217,27 +232,35 @@ Maza o martillo de una mano + escudo, no lanza. Escudo: Bloqueo experto, Escudo 
 
 ### Berserker — Rottweiler (berserker)
 
-Última propuesta presentada antes de la petición general de integración; sin una aprobación individual previa. Su diseño debe revisarse antes de activar valores definitivos.
+Diseño revisado y aprobado por Roberto. Armamento: dos hachas. Stats principales: Fuerza, Agilidad y Vitalidad. Esta ficha no activa mecánicas ni modifica modelos. Los números son iniciales de balance.
 
-| Rama | Orden | Habilidad | Mecánica | Escalado |
-|---|---:|---|---|---|
-| Hachas | 1 | Hachazo doble | 2×110%. | 110% AD/golpe |
-| Hachas | 2 | Desgarro brutal | 220% y sangrado acumulable. | 220% AD; sangrado 60% AD total |
-| Hachas | 3 | Hacha arrojadiza | 200% y ralentiza. | 200% AD |
-| Hachas | 4 | Ciclón sangriento | Giro 3 s, daño continuo alrededor. | 75% AD/s |
-| Hachas | 5 | Ejecución salvaje | 400%, doble contra menos de 25% vida. | 400% AD (×2 ejecución) |
-| Furia | 1 | Rugido salvaje | Genera 25 de Furia. | Fijo |
-| Furia | 2 | Salto furioso | 200% y derribo en área. | 200% AD |
-| Furia | 3 | Rabia descontrolada | +35% físico y +15% daño recibido 8 s. | Fijo |
-| Furia | 4 | Frenesí | +45% velocidad ataque, +20% movimiento 8 s. | Fijo |
-| Furia | 5 | Furia primigenia | Consume Furia acumulada; 12 s, hasta +60% físico y +40% velocidad ataque. | Fijo |
-| Supervivencia | 1 | Sed de sangre | +20% robo de vida 8 s. | 20% daño infligido; sin doble escalado |
-| Supervivencia | 2 | Segundo aire | 25% vida máxima + escalado Vitalidad. | 25% VMáx + 1,5 × VIT |
-| Supervivencia | 3 | Intimidación | Reduce daño enemigos cercanos 25% 5 s. | Fijo |
-| Supervivencia | 4 | Instinto de supervivencia | Reduce daño recibido 40% 5 s. | Fijo |
-| Supervivencia | 5 | Lucha hasta la muerte | No baja de 1 vida 6 s. | Fijo |
+**Furia:** recurso adicional al maná, de 0 a 100. Ataque básico +5, básico crítico +8 (en lugar de +5), recibir golpe enemigo +5, eliminar enemigo +15, Rugido salvaje +25. Disminuye fuera de combate (ritmo pendiente). Bonos de daño físico y velocidad de ataque: 0–24 = 0%; 25–49 = 5%; 50–74 = 10%; 75–99 = 15%; 100 = 20%. El jugador puede elegir versión normal o gastar Furia para potenciar una habilidad; si no tiene suficiente, conserva la versión normal.
 
-Dos hachas. Furia 0–100 aumenta al atacar/recibir daño. Hachas: Hojas dentadas, Fuerza brutal, Verdugo. Furia: Sangre hirviente, Ira creciente, Instinto salvaje. Supervivencia: Duro de roer (+12% vida), Devorador (robo vida), Heridas de guerra (recuperación poca vida).
+| Rama | Orden | Habilidad | Base | Furia y mejora | CD (s) |
+|---|---:|---|---|---|---:|
+| Hachas | 1 | Hachazo doble | 2 × 110% AD | 15: tercer golpe, 330% AD total | 4 |
+| Hachas | 2 | Desgarro brutal | 220% AD + sangrado acumulable de 60% AD total en 5 s | 20: duplica sangrado | 8 |
+| Hachas | 3 | Hacha arrojadiza | 200% AD, ralentiza 40% 3 s | 15: inmoviliza 1,5 s | 10 |
+| Hachas | 4 | Ciclón sangriento | 75% AD/s en área 3 s; permite desplazarse | 25: dura 5 s | 18 |
+| Hachas | 5 | Ejecución salvaje | 400% AD, doble contra enemigos con menos de 25% vida | 30: umbral 35% | 60 |
+| Furia | 1 | Rugido salvaje | Genera 25 de Furia | No consume | 15 |
+| Furia | 2 | Salto furioso | 200% AD y derribo en área | 20: área +50% | 12 |
+| Furia | 3 | Rabia descontrolada | +35% daño físico y +15% daño recibido 8 s | 25: elimina penalización | 25 |
+| Furia | 4 | Frenesí | +45% ASPD y +20% movimiento 8 s | 20: dura 12 s | 30 |
+| Furia | 5 | Furia primigenia | 12 s; daño físico +0,6% y ASPD +0,4% por punto consumido. Habilidades potenciadas sin gasto durante el efecto | Mínimo 50; consume toda la Furia (50–100) | 90 |
+| Supervivencia | 1 | Sed de sangre | 20% robo de vida 8 s | 20: 30% robo de vida | 20 |
+| Supervivencia | 2 | Segundo aire | 25% VMáx + 1,5 × VIT | 25: 35% VMáx + 1,5 × VIT | 30 |
+| Supervivencia | 3 | Revancha | Almacena 30% de daño recibido durante 5 s; siguiente ataque devuelve lo almacenado +100% AD; límite del daño almacenado 250% AD. No reduce daño recibido | 20: almacena 50% | 20 |
+| Supervivencia | 4 | Rompecadenas | Elimina estados de control actuales (congelación, petrificación, inmovilización, aturdimiento) | 25: inmunidad a nuevos controles 3 s | 40 |
+| Supervivencia | 5 | Último aliento | 6 s sin bajar de 1 vida; eliminar enemigo durante el efecto recupera 25% VMáx | 40: primera eliminación recupera 40% VMáx en vez de 25% | 120 |
+
+**Pasivas de Hachas:** Hojas dentadas (+20% sangrado), Fuerza brutal (+15% daño físico), Verdugo (+20% daño contra enemigos con menos de 25% vida).
+
+**Pasivas de Furia:** Sangre hirviente (+20% generación de Furia), Ira creciente (-15% consumo de Furia, excepto Furia primigenia), Instinto salvaje (+25% ASPD con menos de 30% vida).
+
+**Pasivas de Supervivencia:** Duro de roer (+12% VMáx), Devorador (+5% robo de vida), Heridas de guerra (+25% curación recibida con menos de 25% vida).
+
+La versión revisada sustituye Intimidación, Instinto de supervivencia y Lucha hasta la muerte. Revancha devuelve daño almacenado sin volver a escalar esa parte. Pendientes de balance técnico: frecuencia de generación al recibir golpes, límite del sangrado, redondeo del coste, acumulación de bonos y límites PvP. No se modifican todavía el catálogo activo, el cliente, el servidor ni los recursos 3D.
 
 ## Pendientes de revisión de diseño
 
@@ -257,4 +280,10 @@ Guardián, Ninja, Chamán, Brujo y Rastreador aún no se han rediseñado. Conser
 
 Se migraron doce hechizos al catálogo jugable sin cambiar IDs ni posiciones del árbol: Bola de fuego, Muro de llamas (daño, quemadura y empuje), Lluvia de meteoros, Lanza de hielo, Nova congelante, Sello glacial, Ventisca, Descarga eléctrica, Relámpago celestial, Paso relámpago, Tormenta encadenada y Cólera de los cielos. Los efectos del esqueleto del Esfinge se prolongan hasta el último impacto; sello con destello breve, cristalización solo por el estado real, teletransporte con rayos dorados. Los valores son de rango 1 y siguen las mejoras actuales.
 
-Pendientes: bloqueo físico del Muro exclusivamente para enemigos; Llamarada reveladora con bloqueo de sigilo 5 s; canalización de Torrente infernal; estasis personal invulnerable de Prisión de hielo; nuevo orden y migración del árbol y pasivas; aplicación elemental autoritativa en PvP. Las tres activas antiguas que se reemplazarán se conservan hasta implementar esas mecánicas. No se ha revisado visualmente el modelo completo en partida.
+Segunda migración: Llamarada reveladora sustituye Dardo de fuego (mismo ID), con onda de fuego de radio 4, 120% AP y revelado de 5 s; Prisión de hielo sustituye Fragmentos de hielo (mismo ID), con 3 s de estasis personal, CD45 y cristales que se rompen al finalizar. Se protege el movimiento, ataque, lanzamiento, daño, curación y nuevos estados en cliente y servidor. Las pruebas del match comprueban duración, bloqueo y expiración. Los efectos visuales aún requieren revisión dentro del juego.
+
+Tercera migración: Torrente infernal reemplaza Columna de fuego, manteniendo ID y nivel original. Mantener el botón abre un canal; hasta 12 pulsos de 60% AP en cono de 5 bloques y 65°, coste de 2% del maná máximo por pulso (24% máximo), movimiento al 50%, quemadura y CD15 al terminar. El servidor comprueba cadencia, alcance, dirección y un golpe por objetivo por pulso; el maná sigue administrado por el cliente como las demás habilidades. Muro de llamas: barrera de 5 bloques durante 5 s, con prueba del segmento de movimiento y bloqueo del otro bando en servidor y cliente; los aliados la atraviesan. Los monstruos de movimiento local también respetan la barrera al caminar. Falta comprobar efectos, colisiones especiales de monstruos/bots y sincronización en partida real.
+
+Cuarta migración: orden definitivo de 15 activas en cinco filas por rama (una por fila). Los nueve talentos conservan sus identificadores internos; se actualizan sus nombres, efectos y posición. El árbol de la misión de prueba se regenera para que los 80 niveles tengan una asignación legal. Los personajes conservan los rangos que cumplen la nueva fila y requisitos; solo los incompatibles se devuelven como puntos libres, y se limpian exclusivamente sus slots afectados. No hay pérdida de puntos ni de nivel. El servidor y el cliente usan la misma migración selectiva, sin cambiar otras clases. Los valores de talentos no especificados en el diseño son una primera propuesta de balance.
+
+Pendientes: aplicación elemental autoritativa en PvP, verificación visual del árbol y habilidades dentro de una partida completa.

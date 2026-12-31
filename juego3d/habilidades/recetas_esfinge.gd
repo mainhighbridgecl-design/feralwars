@@ -73,7 +73,7 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 	var mec: Dictionary = ctx["mec"]
 	# El efecto vive hasta el último impacto, incluso si el nuevo catálogo alarga el hechizo.
 	var dur := maxf(float(mec.get("duracion", 0)), float(mec.get("cada", 0)) * int(mec.get("golpes", mec.get("meteoros", 0))))
-	m.fin = maxf(m.fin, m.sale + float(ctx.get("t_impacto", 0)) + dur + 0.9)
+	m.fin = m.sale + 0.60 if mec.get("canal_mantenido", false) else maxf(m.fin, m.sale + float(ctx.get("t_impacto", 0)) + dur + 0.9)
 	m.empezar(ctx)
 
 
@@ -645,6 +645,14 @@ class Magia extends Node3D:
 				_p("Brasa%d" % (j % 3), x + Vector3(q.randf_range(-0.4, 0.4) + 0.12 * sin(6.0 * v), 0.4 + 2.0 * v, q.randf_range(-0.3, 0.3)), rx(6.0 * v), 1.3 * nace(v, 0.2, 0.4) * k)
 
 	func _dardo_de_fuego() -> void:
+		if mec.has("revela_s"):
+			var w := t - sale
+			_llamarada(sale, Vector3.ZERO, R, 24, 0.85)
+			for i in 8:
+				_llamarada(sale + 0.10, dir_(TAU * i / 8.0) * R * 0.65, 0.55, 6, 0.65, i)
+			_una("revela", func() -> void: _suena("hab_fuego", Vector3.ZERO, 0.0, 1.1))
+			_alumbra(Y, "F", 2.5 * exp(-5.0 * w))
+			return
 		var u := (t - sale) / vuela
 		if u < 1.0:
 			var x := a.lerp(b, u)
@@ -665,6 +673,24 @@ class Magia extends Node3D:
 				_p("Llama%d" % ((i + int(t * 8.0)) % 3), p + dir_(g) * 0.16 * alto + Y * alto * (0.10 + 0.18 * i), ry(i + t), alto * 0.30 * (1.0 + 0.2 * sin(TAU * (3.0 * t + i * 0.3))) * k)
 
 	func _columna_de_fuego() -> void:
+		if mec.get("canal_mantenido", false):
+			var w := t - sale
+			var alcance := float(mec.get("alcance", 5.0))
+			var apertura := deg_to_rad(float(mec.get("angulo", 65.0)) * 0.5)
+			var k := suave(w / 0.07) * (1.0 - suave((w - 0.42) / 0.18))
+			for i in _n(28):
+				var q := _az(19, i, 0)
+				var v := fposmod(w * 2.0 + q.randf(), 1.0)
+				var z := 0.35 + alcance * v
+				var x := tan(apertura) * z * q.randf_range(-0.85, 0.85)
+				var p := a.lerp(Vector3(x, 0.6 + 0.65 * v, z), suave(v / 0.2))
+				_q("Llama%d" % (i % 3), p, ry(q.randf_range(-PI, PI)),
+					Vector3(0.48 + v * 0.7, 0.55 + v * 0.9, 0.48 + v * 0.7) * k * nace(v, 0.1, 0.12))
+				if i % 3 == 0:
+					_p("Brasa%d" % (i % 3), p + Y * 0.40, rx(w * 8.0), k)
+			_alumbra(Vector3(0, 1, 1.7), "F", 2.7 * k)
+			_una("torrente", func() -> void: _suena("hab_fuego", Vector3(0, 0.5, 1.5), -10.0, 1.2))
+			return
 		var re := vuela
 		var t1 := sale + re
 		var k := suave((t - sale) / 0.22) * (1.0 - suave((t - t1 - 0.9) / 0.3))
@@ -829,8 +855,8 @@ class Magia extends Node3D:
 
 	## El suelo se hiela alrededor del otro y los cristales se juntan encima. El bloque que lo encierra lo pone estados.gd, que sabe cuánto dura.
 	func _prision_de_hielo() -> void:
-		var p := c
-		if victima != null and is_instance_valid(victima):
+		var p := Vector3.ZERO if mec.get("estasis", false) else c
+		if not mec.get("estasis", false) and victima != null and is_instance_valid(victima):
 			p = to_local(victima.global_position)
 		var r := 0.55 * alto + 0.45
 		if mec.get("sello_glacial", false):
@@ -842,7 +868,8 @@ class Magia extends Node3D:
 				_destello("DestH", sale, 0.42, p + Y * alto * 0.6, alto * 0.9, 0.12)
 				_astillas(sale, p, 12, alto, 60)
 			return
-		var k := 1.0 - suave((t - sale - 2.1) / 0.4)
+		var D := 3.0 if mec.get("estasis", false) else 2.1
+		var k := 1.0 - suave((t - sale - D) / 0.4)
 		var w := t - sale
 		_p("PisoH", p + Y * 0.012, ry(-1.4 * t), r * 1.55 * k * suave(w / 0.12))
 		_alumbra(p + Y * alto * 0.6, "H", 1.0 * k + 3.0 * exp(-7.0 * w))
@@ -859,8 +886,8 @@ class Magia extends Node3D:
 		w = (t - sale) / 0.5
 		if w < 1.0:
 			_p("OndaH", p + Y * 0.02, I, r + 1.2 * rapido(w))
-		_astillas(sale + 2.05, p, 11, alto, 60)
-		_copos(sale, sale + 2.0, 16, 2, 0.07, func(_i: int, v: float, q: Dado) -> Vector3:
+		_astillas(sale + D, p, 11, alto, 60)
+		_copos(sale, sale + D, 16, 2, 0.07, func(_i: int, v: float, q: Dado) -> Vector3:
 			var g := TAU * (q.randf() + v * 0.5)
 			return p + dir_(g) * r * 1.3 + Y * (0.1 + alto * 1.2 * v))
 

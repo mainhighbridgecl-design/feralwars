@@ -511,8 +511,20 @@ func colocar(punto: Vector3) -> void:
 	velocity = Vector3.ZERO
 
 
+func en_estasis() -> bool:
+	return lanzador != null and lanzador.estasis_activa()
+
+
 func _physics_process(delta: float) -> void:
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
+	if en_estasis():
+		velocity = Vector3.ZERO
+		_moviendo = false
+		_t_ataque = 0.0
+		_soltar_pendiente = false
+		_golpes_pendientes.clear()
+		_animar(delta)
+		return
 	_avanzar_ataque(delta)
 	_aviso_arma(delta)
 	_regenerar(delta)
@@ -567,7 +579,13 @@ func _physics_process(delta: float) -> void:
 		if en_suelo:
 			_subir_escalon(Vector3(velocity.x, 0, velocity.z) * delta)
 	var y_antes := global_position.y
+	var antes_muro := global_position
 	move_and_slide()
+	if preload("res://juego3d/habilidades/muro_fuego.gd").bloquea(self, antes_muro, global_position, true):
+		global_position.x = antes_muro.x
+		global_position.z = antes_muro.z
+		velocity.x = 0.0
+		velocity.z = 0.0
 	_muros_al_volar(en_suelo)
 	if _montura != null and _moviendo and en_suelo and sonido_paso() == "paso_agua":
 		desmontar()                                # en el agua (o la lava) se baja
@@ -847,9 +865,9 @@ func enfriamiento_ataque() -> float:
 ## Ataque cuerpo a cuerpo: anima el golpe y le pega al objetivo más cercano dentro del alcance
 ## cuando el arma baja (cuadro ataque2).
 func atacar() -> void:
-	if _enfriamiento > 0.0 or ko or not puede_atacar_estados or control_externo:
+	if en_estasis() or _enfriamiento > 0.0 or ko or not puede_atacar_estados or control_externo:
 		return
-	if lanzador and lanzador.casteando():
+	if lanzador and (lanzador.casteando() or lanzador.canalizando()):
 		return                                     # cargando una habilidad: no ataca (se queda quieto cargando)
 	desmontar()                                    # atacar baja de la montura
 	marcar_combate()
@@ -1145,7 +1163,7 @@ func vida_max() -> int:
 
 
 func recibir_danio(danio: int, de: Node = null) -> void:
-	if ko:
+	if ko or en_estasis():
 		return
 	if vida < 0.0:
 		vida = vida_max()
@@ -1180,7 +1198,7 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 ## Lo que va quitando el veneno (o el fuego) que le puso un monstruo. No es un golpe: no se esquiva ni lo tapa un escudo, pero la defensa lo baja
 ## igual. Nunca lo derrota: lo deja en 1.
 func recibir_tic(danio: int) -> void:
-	if ko or danio <= 0:
+	if ko or en_estasis() or danio <= 0:
 		return
 	if vida < 0.0:
 		vida = vida_max()
@@ -1203,7 +1221,7 @@ func recibir_tic(danio: int) -> void:
 ## con_defensa: aunque no sea un golpe básico, lo frena mi defensa (habilidades de las clases de Fuerza y Destreza) y no mi defensa mágica.
 func recibir_golpe_pvp(danio: int, de: Node3D, fisico: bool, ignora := 0.0, ejecuta := false, no_esquiva := false,
 		precision := -1.0, critico := false, con_defensa := false) -> int:
-	if ko or danio <= 0:
+	if ko or en_estasis() or danio <= 0:
 		return 0
 	if vida < 0.0:
 		vida = vida_max()
@@ -1256,7 +1274,7 @@ func devolver_vida(cantidad: int, tope := -1.0) -> void:
 
 ## Curación de habilidades (no pasa de la vida máxima).
 func curar(cantidad: int) -> void:
-	if ko:
+	if ko or en_estasis():
 		return
 	if vida < 0.0:
 		vida = vida_max()

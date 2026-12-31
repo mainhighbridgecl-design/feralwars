@@ -174,5 +174,71 @@ roto.clase, roto.jurada = "pirata", true
 j = entrar("caro", "perro_beagle", roto)
 ok(j.progreso.nivel == 20 and not j.progreso.clase and not j.progreso.jurada, "una clase que no existe no rompe el personaje")
 
+-- El nuevo árbol del Mago: conserva los rangos que cumplen las nuevas filas y devuelve los demás.
+local viejo = nuevo(12)
+viejo.rangos = {esfinge__bola_de_fuego=5, esfinge__llama_viva=1, esfinge__dardo_de_fuego=1,
+  esfinge__muro_de_llamas=4, esfinge__brasas=1}
+viejo.activas = {"esfinge__bola_de_fuego","esfinge__muro_de_llamas","esfinge__dardo_de_fuego",""}
+viejo.puntos_habilidad = 0
+j = entrar("mago_migrado","gato_esfinge",viejo)
+local r = j.progreso
+ok(r.rangos.esfinge__bola_de_fuego==5 and r.rangos.esfinge__llama_viva==1 and r.rangos.esfinge__dardo_de_fuego==1
+  and r.rangos.esfinge__brasas==1 and not r.rangos.esfinge__muro_de_llamas,"migración selectiva conserva rangos compatibles")
+ok(r.puntos_habilidad==4 and r.activas[1]=="esfinge__bola_de_fuego" and r.activas[2]=="" and r.activas[3]=="esfinge__dardo_de_fuego",
+  "devuelve 4 puntos y limpia solo el slot afectado")
+ok(#r.pasivas==2,"las pasivas rediseñadas se activan automáticamente")
+local otra = validar(copia(r),"gato_esfinge",{nivel=r.nivel,exp=r.exp,clase=r.clase})
+ok(otra and igual(otra.rangos,r.rangos) and otra.puntos_habilidad==r.puntos_habilidad,"migración idempotente en siguiente guardado")
+local arbol = {}
+for _,raza in ipairs(catalogos["datos/habilidades.json"].razas) do
+  if raza.id=="esfinge" then for _,rama in ipairs(raza.ramas) do
+    for _,h in ipairs(rama.habilidades) do arbol[h.id]=h end
+  end end
+end
+ok(arbol.esfinge__prision_de_hielo.fila==0 and arbol.esfinge__lanza_de_hielo.fila==1 and
+  arbol.esfinge__fragmentos_de_hielo.fila==2 and arbol.esfinge__nova_helada.fila==3,"orden correcto de Hielo")
+ok(arbol.esfinge__dardo_de_fuego.fila==1 and arbol.esfinge__muro_de_llamas.fila==2 and
+  arbol.esfinge__descarga.fila==1 and arbol.esfinge__teletransporte.fila==2,"orden correcto Fuego y Electricidad")
+for nivel=1,80 do
+  local d=P.prestado("mago",nivel)
+  local pr=nuevo(nivel)
+  for k,v in pairs(d) do pr[k]=v end
+  local limpio=validar(copia(pr),"gato_esfinge",{nivel=nivel,exp=0,clase="mago"})
+  ok(limpio and igual(limpio.rangos,d.rangos) and limpio.puntos_habilidad==0,"Mago prestado legal a nv "..nivel)
+end
+local dom=P.prestado("mago",20)
+dom.nivel,dom.raza=20,"esfinge"
+dom.pasivas={}
+local base=P.tope_habilidad({progreso=dom},"esfinge__bola_de_fuego",arbol.esfinge__bola_de_fuego.mecanica)
+dom.pasivas={"esfinge__llama_viva"}
+dom.rangos.esfinge__llama_viva=1
+local con=P.tope_habilidad({progreso=dom},"esfinge__bola_de_fuego",arbol.esfinge__bola_de_fuego.mecanica)
+ok(math.abs(con/base-1.15)<1e-6,"Maestría ígnea amplía tope PvP en 15%")
+dom.pasivas={"esfinge__conductor"}
+dom.rangos.esfinge__conductor=1
+local el=P.tope_habilidad({progreso=dom},"esfinge__chispa",arbol.esfinge__chispa.mecanica)
+dom.pasivas={}
+local sin=P.tope_habilidad({progreso=dom},"esfinge__chispa",arbol.esfinge__chispa.mecanica)
+ok(math.abs(el/sin-1.15)<1e-6,"Conducción amplía tope PvP eléctrico en 15%")
+-- Primera fase del Arquero: conserva los IDs de guardado y valida el coeficiente AD.
+local arquero={}
+for _,raza in ipairs(catalogos["datos/habilidades.json"].razas) do
+  if raza.id=="mau_egipcio" then for _,rama in ipairs(raza.ramas) do
+    for _,h in ipairs(rama.habilidades) do arquero[h.id]=h end
+  end end
+end
+local function arco(slug) return arquero["mau_egipcio__"..slug].mecanica end
+local tri,eva,cono,carga,lluvia=arco("tiro_rapido"),arco("flecha_perforante"),arco("disparo_de_retirada"),arco("disparo_cargado"),arco("lluvia_de_flechas")
+ok(tri.golpes==3 and tri.pct==85 and tri.cada==0.18 and tri.triple_flecha,"Ataque triple: tres impactos")
+ok(eva.pct==150 and eva.forma=="proyectil" and not eva.perfora and eva.mov.sin_escalon and eva.mov.dist==4 and eva.mov.tipo=="atras","Disparo evasivo: un proyectil y retroceso limitado")
+ok(cono.forma=="cono" and cono.estado.tipo=="empujado" and cono.estado.valor==2 and cono.pct==110,"Abanico: empuja en cono")
+ok(carga.pct==320 and carga.carga.pct_min==120 and carga.carga.max==1.5,"Disparo cargado: rango de daño")
+ok(lluvia.pct==100 and lluvia.golpes==6 and lluvia.cada==1 and lluvia.duracion==6,"Lluvia: seis impactos")
+local a=P.prestado("arquero",40)
+a.nivel,a.raza=40,"mau_egipcio"
+for _,m in ipairs({tri,eva,cono,carga,lluvia}) do
+  ok(m.escala_ad==1 and not m.escala_ap,"habilidad de arco escala solo AD")
+  ok(math.abs(P.poder_habilidad(a,m)-P.poder_habilidad(a,{escala_ad=1}))<1e-6,"poder AD validado en servidor")
+end
 assert(fallas == 0, "CLASES: " .. fallas .. " fallas de " .. n)
 print("CLASES OK: " .. n .. " comprobaciones")

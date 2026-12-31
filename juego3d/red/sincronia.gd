@@ -178,7 +178,7 @@ func _estado_puesto(d: Dictionary) -> void:
 		return
 	Estados.desde_red = true
 	if tipo == "revelar":
-		Estados.de(nodo)._revelar()
+		Estados.de(nodo)._revelar(float(d.get("s", 0.5)))
 	else:
 		if d.get("b") == true:                          # de un golpe básico de magia: por un rato no le entra otro
 			Estados.de(nodo).espera_de_golpe(float(d.get("s", 0)))
@@ -242,6 +242,10 @@ func _habilidad_vista(d: Dictionary) -> void:
 		return
 	var mec: Dictionary = h.get("mecanica", {})
 	var quien := str(d.get("lanzador", ""))
+	if mec.get("canal_mantenido", false):
+		if str(d.get("canal", "")) == "pulso":
+			lan.pulso_canal(r, str(h["id"]), mec, Vector3(float(d.get("dx", 0)), 0, float(d.get("dz", 1))), true)
+		return
 	if d.has("c"):                                   # empezó a cargarla (c = s) o la carga se cortó (c = 0)
 		lan.quitar_carga(r, _cargas.get(quien, []))
 		_cargas.erase(quien)

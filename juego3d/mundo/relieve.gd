@@ -1,7 +1,11 @@
 extends RefCounted
 ## Relieve visible. El cargador conserva todas las caras originales para física.
 ## Una columna se describe por base, cota, región y cubierta.
-const REGIONES:={"c_desierto":1,"c_canon":2,"c_espinazo":3,"c_islas":4}
+const REGIONES:={"c_desierto":1,"c_canon":2,"c_espinazo":3,"c_islas":4,"c_crater":8,"c_selva":9,"c_sombra":10,"c_ruinas":11}
+const OESTE=preload("res://juego3d/mundo/ladera_oeste.gd")
+const TRAVESIA=preload("res://juego3d/mundo/travesia.gd")
+const PERFILES=preload("res://juego3d/mundo/perfiles_astrava.gd")
+const CRATER:=Rect2i(1143,207,189,198)
 const ISLAS:=Rect2i(846,-1350,810,477)
 const LADOS:=[Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
 const VACIO:=Vector4i(0,0,0,0)
@@ -13,6 +17,7 @@ static func leer(id:String,cubos:Dictionary,losas:Dictionary)->Dictionary:
 	if not REGIONES.has(id):return tabla
 	var reg:int=REGIONES[id]
 	var pisos:={}
+	var fustes:={}
 	for conjunto in [cubos,losas]:
 		for lote in conjunto.values():
 			for q in lote:
@@ -22,12 +27,25 @@ static func leer(id:String,cubos:Dictionary,losas:Dictionary)->Dictionary:
 				var a:=int(q[1])
 				if reg==4:pisos[c]=mini(a,int(pisos.get(c,a)))
 				# Los puentes elevados son losas de madera sin tapa de terreno.
-				if flags==0:continue
+				if flags==0:
+					# Distinguir los tambores color piedra de cubos de hielo o de edificios.
+					if reg in [8,11] and q.size()==8 and q[4]>=167 and q[4]<=207 and int(q[4]-q[5]) in [5,6,7] and q[5]-q[6]>=18 and q[5]-q[6]<=25:
+						if not fustes.has(c):fustes[c]={}
+						fustes[c][a]=true
+					continue
 				var rojo:=(flags>>18)&255
 				var verde:=(flags>>10)&255
 				var azul:=(flags>>2)&255
 				var tipo:=0
 				match reg:
+					8,10,11:
+						if rojo>=170 and rojo>verde+24 and rojo>azul+47:tipo=1
+						elif verde>rojo+22:tipo=2
+						elif azul>=195 and rojo>=164 and verde>174:tipo=3
+						elif reg==8 and azul<rojo+12:tipo=4
+					9:
+						if verde<rojo+30 or a+(int(q[4]) if q.size()==9 else 3)<=3:continue
+						tipo=3
 					1:
 						if rojo<145 or azul<85:continue
 					2:
@@ -41,6 +59,14 @@ static func leer(id:String,cubos:Dictionary,losas:Dictionary)->Dictionary:
 						if verde<=rojo+26:continue
 						tipo=3
 				tabla[c]=Vector4i(0,a+(int(q[4]) if q.size()==9 else 3),reg,tipo)
+	for c in fustes:
+		if not tabla.has(c):continue
+		var dato:Vector4i=tabla[c]
+		var altura:=dato.y
+		while fustes[c].has(altura):altura+=3
+		if altura>dato.y:
+			dato.w+=16*((altura-dato.y)/3)
+			tabla[c]=dato
 	if reg==4:
 		for c in tabla:
 			var a:Vector4i=tabla[c]
@@ -48,6 +74,23 @@ static func leer(id:String,cubos:Dictionary,losas:Dictionary)->Dictionary:
 			tabla[c]=a
 	return tabla
 
+var cumbres:={}
+# Pendiente entre centros de nieve. Se interpola en toda la celda para
+# que la iluminación no haga visibles las filas de la cuadrícula.
+func inclinacion(q:Vector2i)->Vector3:
+	if cumbres.has(q):return cumbres[q]
+	var h:Vector4i=mapa.get(q,VACIO)
+	var oeste:Vector4i=mapa.get(q-Vector2i(3,0),h)
+	var este:Vector4i=mapa.get(q+Vector2i(3,0),h)
+	var norte:Vector4i=mapa.get(q-Vector2i(0,3),h)
+	var sur:Vector4i=mapa.get(q+Vector2i(0,3),h)
+	var v0:=Vector3(oeste.y-este.y,6.,norte.y-sur.y).normalized()
+	cumbres[q]=v0
+	return v0
+
+var ladera_oeste
+var sendero
+var perfiles
 var mundo
 var mapa:Dictionary
 var ruido:=FastNoiseLite.new()
@@ -156,7 +199,7 @@ func vertice(k:Vector3i)->int:
 			if y==h.x and h.x>0:inferior=true
 			if h.y==y:
 				reg=h.z
-				tipo=float(h.w)
+				tipo=float(h.w%16)
 				capa=1.
 			if y>h.x and y<h.y:pie=true
 		maximo=maxi(maximo,h.y)
@@ -205,7 +248,80 @@ func vertice(k:Vector3i)->int:
 		p+=ajuste
 		if plano or superior and grad.length_squared()<.001:normal=Vector3.UP
 	var tono:=Color.WHITE
-	if reg>=5:
+	if reg in [8,10,11]:
+		var original:=Vector3(.75*k.x,y,.75*k.z)
+		if not firme and not liso and y>3:
+			# Una misma arista tiene idéntica ondulación en los cuatro trozos.
+			var detalle:=ruido.get_noise_3dv(original*Vector3(.32,.163,.29)+Vector3(6.2,1.,35.))
+			var onda:=ruido.get_noise_3dv(original*Vector3(.11,.057,.11)+Vector3(22.,19.,7.))
+			var ajuste:=p-original
+			var deriva:=Vector3(detalle,0.,onda)
+			if superior:
+				var suave:=maximo-minimo<=1 and not torno
+				var estrecho:=reg==10 or reg==11
+				var limite:=.147 if estrecho else .19
+				var abombar:=dir.normalized()*clampf((w-.5)*2.26+.42*onda+.36*detalle,-.72,.61)*minf(1.,grad.length()*2.)
+				var desvio:=(ajuste.lerp(abombar,.65)+deriva*.31)
+				ajuste.x=clampf(desvio.x,-.49,.49) if ax==0 else (desvio.x*.29 if ax==1 else .0)
+				ajuste.z=clampf(desvio.z,-.49,.49) if az==0 else (desvio.z*.29 if az==1 else .0)
+				var margen:=.19 if suave else limite
+				if ax>0 and az>0:margen=.039
+				if plano:margen=.029
+				ajuste.y=clampf((w-.5)*.69+.069*onda+.044*detalle,-margen,margen)
+				if grad.length_squared()<.001:normal=UP
+				elif suave:normal=dir*.71+UP
+				if pie:sombra=.69
+			else:
+				ajuste=ajuste*.83+deriva*.36
+				ajuste.y=clampf(ajuste.y+detalle*.21,-.41,.41)
+			# Sobre el límite del cráter las paredes exteriores caen contra los caminos.
+			if reg==8 and (absf(original.x-1237.5)>93. or absf(original.z-306.)>97.):
+				ajuste.x=clampf(ajuste.x,-.168,.168)
+				ajuste.z=clampf(ajuste.z,-.168,.168)
+			p=original+ajuste
+		# Mezclar las coberturas por pesos independientes. Interpolar el número
+		# de material hacía aparecer tierra entre una pradera y la nieve.
+		var wx:=.5 if ax==0 else (.235 if ax==1 else .0)
+		var wz:=.5 if az==0 else (.235 if az==1 else .0)
+		var huella:=TRAVESIA.mezclar(a,b,c,d,wx,wz,1)
+		var nieve:=TRAVESIA.mezclar(a,b,c,d,wx,wz,3)
+		var hierba:=TRAVESIA.mezclar(a,b,c,d,wx,wz,2)
+		tono=Color(huella,nieve,hierba,1.)
+		var dif:=maximo-minimo
+		if dif>0 and y>=minimo and y<=maximo and y>3 and not liso and not firme and a.z>0 and b.z>0 and c.z>0 and d.z>0:
+			var alpino:=reg==11 and nieve>.02
+			var anillo:=reg==8 and Vector2(original.x-1237.5,original.z-306.).length_squared()>4489.
+			if dif<=3 or (alpino and dif<=11) or (anillo and dif<=10):
+				var pendiente:=Vector3(lerpf(a.y-b.y,c.y-d.y,wz)*dx,0.,lerpf(a.y-c.y,b.y-d.y,wx)*dz)
+				var piso:=lerpf(lerpf(a.y,b.y,wx),lerpf(c.y,d.y,wx),wz)
+				var mezcla:=.75 if dif==1 else (.6 if dif==2 else .49)
+				if alpino:mezcla=.924
+				elif anillo:mezcla=.79
+				if huella>.01:mezcla=minf(mezcla,.66 if dif==1 else (.39 if dif==2 else .21))
+				var sesgo:=clampf((y-piso)/dif,-.5,.5)
+				var recorte:=.67 if dif<=3 else .38
+				var rugoso:=ruido.get_noise_3dv(original*Vector3(.25,.12,.25))
+				var lateral:=pendiente.normalized()*(-sesgo*recorte)
+				var antes:=p-original
+				p=original+lateral+Vector3(antes.x,0.,antes.z)*.217
+				p.y=lerpf(y,piso,mezcla)+rugoso*minf(.12,dif*.025)
+				normal=normal.lerp((pendiente*.38+UP).normalized(),minf(.98,mezcla+.16))
+				if dif<=2 or alpino or anillo:
+					capa=maxf(capa,.93)
+					sombra=lerpf(sombra,1.,.79)
+		if reg==11 and nieve>.02 and not liso and y>=minimo and dif<=11:
+			var fila_a:=inclinacion(q).lerp(inclinacion(q+e),wx)
+			var fila_b:=inclinacion(q+f).lerp(inclinacion(q+e+f),wx)
+			normal=normal.lerp(fila_a.lerp(fila_b,wz),smoothstep(0.,.51,nieve)*.983)
+		if superior and ax==2 and az==2 and mundo._arboles.has(q+Vector2i.ONE):sombra*=.64
+	elif reg==9:
+		if superior:
+			var original:=Vector3(.75*k.x,y,.75*k.z)
+			var ajuste:=p-original
+			ajuste.y=clampf(ajuste.y*.31,-.115,.115)*.24
+			p=original+ajuste
+		tono=mundo._transicion.color_en(Vector2i(roundi(p.x),roundi(p.z)))
+	elif reg>=5:
 		# Todos los vértices se calculan a partir de la misma clave mundial.
 		# Conservar el plano inferior de agua, los muelles, caminos y el centro exacto.
 		var original:=Vector3(.75*k.x,y,.75*k.z)
@@ -241,7 +357,10 @@ func vertice(k:Vector3i)->int:
 				if arbol!=null and arbol.y==y:
 					distancia=minf(distancia,Vector2(p.x,p.z).distance_squared_to(Vector2(t)+Vector2(1.5,1.5)))
 		sombra*=.54+.46*smoothstep(.08,3.1,distancia)
-	var id:=punto(p,normal,capa,sombra,reg,tipo,tono)
+	var id:int
+	if reg==11 and ladera_oeste!=null and y>3 and not liso:
+		id=ladera_oeste.modelar(self,k,q,e,f,a,b,c,d,.5 if ax==0 else (.235 if ax==1 else .0),.5 if az==0 else (.235 if az==1 else .0),p,normal,capa,sombra,tipo,tono)
+	else:id=punto(p,normal,capa,sombra,reg,tipo,tono)
 	muestras[k]=id
 	return id
 
@@ -257,6 +376,7 @@ func panel(inicio:Vector3i,eje:Vector3i,paso:Vector3i,filas:int)->void:
 func celda(q:Vector2i,h:Vector4i)->void:
 	var medio:=Vector3i(q.x*4/3+2,h.y,q.y*4/3+2)
 	var base:=Vector3i(medio.x,h.x,medio.z)
+	var poniente:=h.z==11 and ladera_oeste!=null and OESTE.influencia(q.x+1.5,q.y+1.5)>.48
 	panel(medio-Vector3i(2,0,2),Vector3i.RIGHT,Vector3i.BACK,4)
 	if h.x>3:panel(base+Vector3i(-2,0,2),Vector3i.RIGHT,Vector3i.FORWARD,4)
 	for l in LADOS:
@@ -270,8 +390,13 @@ func celda(q:Vector2i,h:Vector4i)->void:
 		var bajo:=mini(h.y,otro.x)-h.x
 		if bajo>0:
 			panel(base+(fuera-eje)*2,eje,Vector3i.UP,bajo)
-		if alto>=2:detalle(inicio,eje,fuera,alto,h)
+		if h.z in [8,10,11]:
+			if alto>=1 and not poniente:perfiles.frente(self,inicio,eje,fuera,alto,h)
+		elif alto>=2:detalle(inicio,eje,fuera,alto,h)
 		if h.z==4 and bajo>=3:detalle(base+(fuera-eje)*2+Vector3i.UP*bajo,eje,fuera,bajo,h,true)
+	if h.z in [8,11] and h.w>=16:perfiles.columna(self,q,h)
+	if poniente:ladera_oeste.vestir(self,q,h)
+	elif h.z in [8,10,11] and h.w==1:sendero.bordes(self,q,h)
 
 # Lajas ancladas al frente rocoso. El perfil se recoge al pie del muro.
 # En el archipiélago los prismas crecen hacia abajo, nunca sobre la meseta.
@@ -362,6 +487,7 @@ func detalle(inicio:Vector3i,eje:Vector3i,fuera:Vector3i,alto:int,h:Vector4i,baj
 			var largo:=minf(ancla.y-3.05,alto*dados.randf_range(.68,1.19)+dados.randf_range(.04,2.22))
 			if largo>1.1:laja(ancla,tangente,frente,largo,h,true)
 		return
+	if h.z==9 and alto<5:return
 	if alto<3:return
 	var tasa:=.80 if alto>=6 else (.37 if h.z!=3 else .29)
 	if dados.randf()>tasa:return
@@ -375,14 +501,22 @@ func detalle(inicio:Vector3i,eje:Vector3i,fuera:Vector3i,alto:int,h:Vector4i,baj
 		base.y=float(centro.y-alto)-.32
 		laja(base-frente*.19,tangente,frente,alto*t+.18,h,false)
 
-func montar(m,padre:Node3D,rect:Rect2i,tabla:Dictionary)->void:
+func montar(m,padre:Node3D,rect:Rect2i,tabla:Dictionary,lista:Array=[])->void:
 	mundo=m
 	mapa=tabla
+	perfiles=PERFILES.new()
+	sendero=TRAVESIA.new()
+	if OESTE.AREA.intersects(rect.grow(3)):ladera_oeste=OESTE.new()
 	for z in range(rect.position.y,rect.end.y,3):
 		for x in range(rect.position.x,rect.end.x,3):
 			var c:=Vector2i(x,z)
 			if tabla.has(c):
 				celda(c,tabla[c])
+	if perfiles.AREA.intersects(rect):
+		sendero.montar(self,rect)
+		if ladera_oeste!=null:ladera_oeste.dorsal(self,rect)
+		for c in lista:
+			if perfiles.fragmento(c,tabla):perfiles.restos(self,c)
 	if idx.is_empty():return
 	var a:=[]
 	a.resize(Mesh.ARRAY_MAX)

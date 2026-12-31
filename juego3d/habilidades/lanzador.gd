@@ -13,6 +13,7 @@ const Elementos := preload("res://juego3d/combate/elementos.gd")
 const Ninja := preload("res://juego3d/habilidades/ninja.gd")
 const Samurai := preload("res://juego3d/habilidades/samurai.gd")
 const Paladin := preload("res://juego3d/habilidades/paladin.gd")
+const MuroFuego := preload("res://juego3d/habilidades/muro_fuego.gd")
 
 signal mana_cambiado(actual: int, maximo: int)
 signal fallo(slot: int)                       # sin maná, en enfriamiento o sin objetivo: el slot tiembla
@@ -78,6 +79,7 @@ var cubierto := {}                            # Cubrir aliado sobre mí: {de: id
 # Habilidades que se cargan manteniendo el botón ("carga" en la mecánica, como la Q de Varus): mientras se tensa,
 # {slot, id, h, mec, t, nodo}; al soltar (o al llegar al tope) sale con el alcance y el daño de lo que cargó.
 var _tensando := {}
+var _canal := {}
 
 
 func _ahora() -> float:
@@ -146,12 +148,14 @@ func _process(delta: float) -> void:
 		mana = mm
 	var antes := int(mana)
 	var regen := regen_mana()
-	mana = minf(mm, mana + regen * delta)
+	if not estasis_activa() and not canalizando():
+		mana = minf(mm, mana + regen * delta)
 	if int(mana) != antes:
 		mana_cambiado.emit(int(mana), int(mm))
 	if not _tensando.is_empty():
 		_seguir_tension(delta)
 	_seguir_casteo()
+	_seguir_canal()
 	for id in enfriamientos.keys():
 		enfriamientos[id] = float(enfriamientos[id]) - delta
 		if float(enfriamientos[id]) <= 0.0:
@@ -211,11 +215,23 @@ func mult_ataque() -> float:
 func mult_movimiento() -> float:
 	var noche := _pv("gato_de_la_noche") if _pasiva("gato_de_la_noche") and es_de_noche() else 0.0
 	var tension := float(_tensando["mec"]["carga"].get("lento", 20)) if not _tensando.is_empty() else 0.0
-	return 1.0 + (mejora_valor("velocidad") + noche - tension) / 100.0
+	var mult := 1.0 + (mejora_valor("velocidad") + noche - tension) / 100.0
+	return mult * (float(_canal["mec"].get("movimiento_pct", 50)) / 100.0 if canalizando() else 1.0)
+
+
+func estasis_activa() -> bool:
+	return mejora_valor("estasis") > 0.0
+
+
+func _revelado() -> bool:
+	var e := Estados.si_hay(jugador)
+	return e != null and e.revelado()
 
 
 func _poner_mejoras(m: Dictionary, s: float) -> void:
 	for k in m:
+		if k == "invisible" and _revelado():
+			continue
 		mejoras[k] = {"valor": float(m[k]), "hasta": _ahora() + s}
 		match k:
 			"invisible":
@@ -612,6 +628,8 @@ func lanzar_slot(slot: int) -> bool:
 	if progreso == null:
 		return false
 	var id: String = progreso.activas[slot]
+	if canalizando():
+		return false
 	if casteando():
 		if id != str(_casteo.get("id", "")):
 			fallo.emit(slot)                    # casteando otra: no se puede lanzar nada más
@@ -639,11 +657,17 @@ func lanzar_slot(slot: int) -> bool:
 
 ## ¿Se puede lanzar ahora la activa `id` del slot? (maná, enfriamiento, estados y lo que pida la habilidad)
 func _puede_lanzar(slot: int, id: String) -> bool:
+	if estasis_activa():
+		return false
 	if id == "" or progreso.activas[slot] != id or jugador.ko or jugador.control_externo or not jugador.puede_atacar_estados:
 		return false
 	var h := progreso.habilidad(id)
 	var mec: Dictionary = h.get("mecanica", {})
+	if mec.get("mejora", {}).has("invisible") and _revelado():
+		return false
 	var costo := costo_mana(float(h.get("mana", 0)), progreso.nivel)
+	if mec.get("canal_mantenido", false):
+		costo = mana_max() * float(mec["mana_pct_s"]) * float(mec["cada"]) / 100.0
 	if enfriamientos.has(id) or mana < costo or mec.is_empty():
 		return false
 	if mec.has("revive") and _aliado_ko(float(mec.get("alcance", 5))) == null:
@@ -661,6 +685,9 @@ func _soltar(slot: int, id: String) -> void:
 	var mec: Dictionary = h.get("mecanica", {})
 	var costo := costo_mana(float(h.get("mana", 0)), progreso.nivel)
 	en_combate()
+	if mec.get("canal_mantenido", false):
+		_empezar_canal(slot, id, h, mec)
+		return
 	if mec.has("carga"):
 		mana -= costo
 		mana_cambiado.emit(int(mana), int(mana_max()))
@@ -883,6 +910,9 @@ func _seguir_tension(delta: float) -> void:
 
 ## Soltó el botón (o la tecla): sale la flecha con lo que cargó y empieza el enfriamiento.
 func soltar_slot(slot: int) -> void:
+	if canalizando() and int(_canal["slot"]) == slot:
+		_fin_canal()
+		return
 	if _tensando.is_empty() or int(_tensando["slot"]) != slot:
 		return
 	var v := _carga_actual()
@@ -901,6 +931,79 @@ func soltar_slot(slot: int) -> void:
 	en_combate()
 	mec = mec_con_pasivas(id, mec)
 	ejecutar(jugador, id, mec, false)
+
+
+# Una pulsación inicia el canal; cada pulso se paga por separado. Soltarlo no programa golpes futuros.
+func canalizando() -> bool:
+	return not _canal.is_empty()
+
+
+func _empezar_canal(slot: int, id: String, h: Dictionary, mec: Dictionary) -> void:
+	jugador.desmontar()
+	jugador.marcar_combate()
+	jugador._t_ataque = 0.0
+	jugador._soltar_pendiente = false
+	jugador._golpes_pendientes.clear()
+	_canal = {"slot": slot, "id": id, "h": h, "mec": mec_con_pasivas(id, mec), "paso": 0,
+		"siguiente": _ahora() + float(mec["cada"]), "vence": _ahora() + float(mec["duracion"]) + 0.1}
+	lanzada.emit(id, {"canal": "inicio"})
+
+
+func _fin_canal() -> void:
+	if not canalizando():
+		return
+	var id: String = _canal["id"]
+	var enf := maxf(1.0, float(_canal["h"]["enfriamiento"]) + progreso.enfriamiento_extra(id))
+	_canal = {}
+	enfriamientos[id] = enf
+	enfriamiento_total[id] = enf
+	lanzada.emit(id, {"canal": "fin"})
+
+
+func _seguir_canal() -> void:
+	if not canalizando():
+		return
+	var id: String = _canal["id"]
+	if not is_instance_valid(jugador) or jugador.ko or jugador.control_externo or not jugador.puede_atacar_estados \
+			or estasis_activa() or progreso.activas[int(_canal["slot"])] != id:
+		_fin_canal()
+		return
+	var mec: Dictionary = _canal["mec"]
+	if _ahora() > float(_canal["vence"]):
+		_fin_canal()
+		return
+	if _ahora() < float(_canal["siguiente"]):
+		return
+	var costo := mana_max() * float(mec["mana_pct_s"]) * float(mec["cada"]) / 100.0
+	if mana < costo:
+		_fin_canal()
+		return
+	mana -= costo
+	mana_cambiado.emit(int(mana), int(mana_max()))
+	en_combate()
+	var paso := int(_canal["paso"]) + 1
+	_canal["paso"] = paso
+	_canal["siguiente"] = maxf(float(_canal["siguiente"]) + float(mec["cada"]), _ahora() + float(mec["cada"]) - 0.05)
+	var dir: Vector3 = jugador.frente_modelo()
+	var pos: Vector3 = jugador.global_position
+	lanzada.emit(id, {"canal":"pulso", "paso":paso, "x":pos.x, "z":pos.z, "dx":dir.x, "dz":dir.z})
+	pulso_canal(jugador, id, mec, dir, false)
+	if paso >= int(mec["golpes"]):
+		_fin_canal()
+
+
+func pulso_canal(quien: Node3D, id: String, mec: Dictionary, dir: Vector3, solo: bool) -> void:
+	if not is_instance_valid(quien):
+		return
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else _frente_de(quien)
+	var ctx := {"id":id, "mec":mec, "quien":quien, "desde":quien.global_position, "dir":dir,
+		"punto":quien.global_position + dir * float(mec["alcance"]), "principal":null,
+		"escena":_escena(), "solo_visual":solo, "lanzador":self, "t_impacto":0.0, "objetivos":[], "color":Color.WHITE}
+	Recetas.dibujar(id, ctx)
+	if not solo:
+		_golpear_varios(ctx, _en_cono(quien.global_position, dir, float(mec["alcance"]), float(mec["angulo"]), quien),
+			float(mec["pct"]))
 
 
 ## Lo aturdieron o quedó KO mientras tensaba: se pierde el tiro (el maná ya se gastó).
@@ -1024,7 +1127,7 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 	# habilidades de arma: el personaje anima el golpe (o el lanzamiento) con el efecto en el arma, y la receta y el
 	# daño esperan al cuadro del golpe (golpe_arma.gd); las que mueven al personaje ya llegan a tiempo
 	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
-		quien.vivo.habilidad(id, GolpeArma.color(id, mec))      # el que tiene esqueleto hace el gesto de esa habilidad
+		quien.vivo.habilidad(str(mec.get("animacion", id)), GolpeArma.color(id, mec))      # el que tiene esqueleto hace el gesto de esa habilidad
 	var espera := GolpeArma.empezar(quien, id, mec, ctx)
 	if espera > 0.0:
 		_despues(espera, func() -> void:
@@ -1060,6 +1163,8 @@ func _mecanica(ctx: Dictionary) -> void:
 		_dash(ctx["dir"], float(mec.get("alcance", 5)), 0.4, 0.0, ctx)
 	# mejoras, curas, escudos, maná propios
 	if not solo and forma in ["propio", "circulo", "aliado", "area"] and quien == jugador:
+		if mec.get("estasis", false):
+			_poner_mejoras({"estasis": 1}, 3.0)
 		if mec.has("mejora") and forma != "aliado":
 			_poner_mejoras(Paladin.con_rango(mec["mejora"], _mejora(ctx)), maxf(dur, 0.5))
 		if mec.has("escudo"):
@@ -1172,6 +1277,8 @@ func _mecanica(ctx: Dictionary) -> void:
 		"carga":
 			pass                              # el golpe lo da _mover al chocar
 		"muro":
+			if mec.get("bloquea_enemigos", false):
+				MuroFuego.crear(ctx, jugador)
 			var centro: Vector3 = ctx["punto"]
 			var lado = Vector3(ctx["dir"].z, 0, -ctx["dir"].x)
 			var ticks := int(float(mec.get("duracion", 5)) / float(mec.get("cada", 1)))
@@ -1205,6 +1312,8 @@ func _bola_de_golpes(ctx: Dictionary) -> void:
 		_despues(float(ctx["t_impacto"]) + g * float(mec.get("cada", 0.12)), func() -> void:
 			var o: Node3D = ctx["principal"]
 			if o == null or not is_instance_valid(o) or not is_instance_valid(quien):
+				return
+			if mec.get("triple_flecha", false) and (o.get("ko") == true or not o.is_in_group("objetivo_combate")):
 				return
 			_golpear_varios(ctx, [o], float(mec.get("pct", 0)), g == golpes - 1)
 			if bool(ctx["solo_visual"]) or not mec.has("empuja"):
@@ -1361,7 +1470,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("luz_que_pega") and quien == jugador:
 				jugador.curar(int(d * _pv("luz_que_pega") / 100.0))
 				_brilla("luz_que_pega")
-			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("icono", "")) == "fuego":
+			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) == "fuego":
 				var eb := Estados.de(o)
 				if eb:
 					eb.aplicar("quemado", 3.0, _pv("brasas") / 100.0 * _poder())
@@ -1373,14 +1482,19 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("vinculo_de_almas") and quien == jugador:
 				jugador.curar(maxi(1, int(d * _pv("vinculo_de_almas") / 100.0)))
 				_brilla("vinculo_de_almas")
-		if mec.get("revela", false) and not solo:
+		if (mec.get("revela", false) or mec.has("revela_s")) and not solo:
 			var er := Estados.de(o)
 			if er:
-				er._revelar()
+				er._revelar(float(mec.get("revela_s", 0.5)))
 		var est: Dictionary = mec.get("estado", {})
 		if mec.has("estado_ultimo") and ultimo:
 			est = mec["estado_ultimo"]
-		if not est.is_empty() and (not est.has("prob") or randf() * 100.0 < float(est["prob"])):
+		var prob_estado := float(est.get("prob", 100.0))
+		if str(est.get("tipo", "")) == "congelado" and _pasiva("escarcha"):
+			prob_estado = minf(100.0, prob_estado + _pv("escarcha"))
+			if not solo:
+				_brilla("escarcha")
+		if not est.is_empty() and (not est.has("prob") or randf() * 100.0 < prob_estado):
 			var e := Estados.de(o)
 			if e:
 				var valor := float(est.get("valor", 0))
@@ -1430,9 +1544,13 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		var max_o = Ninja._vida_max(o)
 		if vida_o != null and max_o != null and float(max_o) > 0.0 and float(vida_o) / float(max_o) < float(mec["ejecuta"]) / 100.0:
 			d *= 2.0
-	if est and (est.tiene("frenado") or est.tiene("congelado")) and _pasiva("escarcha"):
-		d *= 1.0 + _pv("escarcha") / 100.0
-		_brilla("escarcha")
+	var elem_mago := str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) if progreso else ""
+	if elem_mago == "fuego" and _pasiva("llama_viva"):
+		d *= 1.0 + _pv("llama_viva") / 100.0
+		_brilla("llama_viva")
+	elif elem_mago == "electrico" and _pasiva("conductor"):
+		d *= 1.0 + _pv("conductor") / 100.0
+		_brilla("conductor")
 	if est and (est.tiene("aturdido") or est.tiene("derribado")) and _pasiva("sin_reglas"):
 		d *= 1.15
 		_brilla("sin_reglas")
@@ -1621,6 +1739,8 @@ func _mult_cura() -> float:
 ## du (s de más: Raíces), co (Corriente: mejora del rango de su pasiva; +10% velocidad 3 s en el rango 1), cu (lo que suben sus curaciones: Pelaje
 ## sagrado).
 func aplicar_apoyo(mec: Dictionary, m: float, extra := {}) -> void:
+	if estasis_activa():
+		return
 	var dur := float(mec.get("duracion", 1)) + clampf(float(extra.get("du", 0.0)), 0.0, 5.0)
 	var co := _mult_red(extra.get("co", 0.0))
 	var cu := clampf(float(extra.get("cu", 1.0)), 1.0, 1.5)
@@ -1718,6 +1838,9 @@ func _dash(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> v
 		if choco[0]:
 			return
 		var paso := d * (dist / t) * dt
+		if MuroFuego.bloquea(jugador, jugador.global_position, jugador.global_position + paso, true):
+			choco[0] = true
+			return
 		if carga and ctx["mec"].get("perfora", false):
 			# atraviesa: golpea una vez a cada uno que toca y sigue (Corte relámpago)
 			var golpeados: Array = ctx.get("golpeados", [])
@@ -1738,6 +1861,9 @@ func _dash(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> v
 				return
 		var col = (jugador as CharacterBody3D).move_and_collide(paso)
 		if col:
+			if ctx["mec"].get("mov", {}).get("sin_escalon", false):
+				choco[0] = true
+				return
 			(jugador as CharacterBody3D).move_and_collide(Vector3(0, 1.0, 0))
 			(jugador as CharacterBody3D).move_and_collide(paso)
 		recorrido[0] += paso.length()
@@ -1796,6 +1922,8 @@ func reiniciar_al_matar(id: String) -> void:
 
 
 func _teletransportar(destino: Vector3) -> void:
+	if MuroFuego.bloquea(jugador, jugador.global_position, destino, true):
+		return
 	destino.y = _suelo(destino, jugador.global_position.y) + 0.05
 	jugador.global_position = destino
 	jugador.velocity = Vector3.ZERO
