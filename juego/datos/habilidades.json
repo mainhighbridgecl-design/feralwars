@@ -726,8 +726,8 @@
        "nombre": "Bola de fuego",
        "icono": "fuego",
        "mana": 10,
-       "enfriamiento": 3,
-       "texto": "Lanza una bola que explota al chocar (150% en área chica).",
+       "enfriamiento": 4,
+       "texto": "Explosión de fuego: 180% AP en área.",
        "fila": 0,
        "col": 1,
        "nivel": 1,
@@ -737,8 +737,9 @@
         "forma": "proyectil",
         "alcance": 8,
         "radio": 1.5,
-        "pct": 150,
-        "casteo": 0.6
+        "pct": 180,
+        "casteo": 0.6,
+        "escala_ap": 1.0
        },
        "elemento": "fuego",
        "id": "esfinge__bola_de_fuego"
@@ -764,8 +765,8 @@
        "nombre": "Muro de llamas",
        "icono": "fuego",
        "mana": 16,
-       "enfriamiento": 14,
-       "texto": "Muro de 5 bloques que quema a quien lo cruza (40% por segundo, 5 s).",
+       "enfriamiento": 10,
+       "texto": "Muro de fuego: 60% AP por impacto, quema y empuja enemigos.",
        "fila": 1,
        "col": 0,
        "nivel": 6,
@@ -775,10 +776,21 @@
         "forma": "muro",
         "alcance": 3,
         "largo": 5,
-        "pct": 40,
+        "pct": 60,
         "cada": 1,
         "duracion": 5,
-        "casteo": 0.6
+        "casteo": 0.8,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.3,
+         "valor": 0.8
+        },
+        "estado2": {
+         "tipo": "quemado",
+         "s": 3,
+         "valor": 15
+        },
+        "escala_ap": 1.0
        },
        "elemento": "fuego",
        "id": "esfinge__muro_de_llamas"
@@ -864,31 +876,32 @@
        "nombre": "Lluvia de meteoros",
        "icono": "fuego",
        "mana": 35,
-       "enfriamiento": 30,
-       "texto": "Llueven 6 meteoros, uno tras otro, en puntos al azar de un área grande (110% cada uno en su zona y 25% de aturdir 1 s).",
+       "enfriamiento": 40,
+       "texto": "Ocho meteoros en seis segundos: 150% AP por impacto, 20% de aturdir 1 s.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "esfinge__columna_de_fuego",
-       "efecto": "Círculo mágico rojo girando en el suelo y cielo rojizo; caen 6 rocas en llamas en diagonal, cada una con su aviso, y estallan en fuego, humo y escombros dejando el suelo quemado.",
+       "efecto": "Ocho meteoros en seis segundos, con un aviso circular antes de cada impacto.",
        "mecanica": {
         "forma": "area",
         "alcance": 7,
         "radio": 3.5,
-        "pct": 110,
+        "pct": 150,
         "retraso": 0.8,
-        "meteoros": 6,
-        "cada": 0.4,
+        "meteoros": 8,
+        "cada": 0.75,
         "radio_golpe": 2,
-        "duracion": 3,
+        "duracion": 6,
         "estado": {
          "tipo": "aturdido",
          "s": 1,
-         "prob": 25
+         "prob": 20
         },
-        "casteo": 1.5
+        "casteo": 3.0,
+        "escala_ap": 1.0
        },
        "elemento": "fuego",
        "id": "esfinge__meteoro"
@@ -904,8 +917,8 @@
        "nombre": "Lanza de hielo",
        "icono": "hielo",
        "mana": 10,
-       "enfriamiento": 4,
-       "texto": "Atraviesa la fila de enemigos (120%) y los frena 30% por 2 s.",
+       "enfriamiento": 5,
+       "texto": "Lanza perforante: 180% AP y ralentización de 35% durante 2 s.",
        "fila": 0,
        "col": 1,
        "nivel": 1,
@@ -914,14 +927,15 @@
        "mecanica": {
         "forma": "linea",
         "alcance": 8,
-        "pct": 120,
+        "pct": 180,
         "perfora": true,
         "estado": {
          "tipo": "frenado",
          "s": 2,
-         "valor": 30
+         "valor": 35
         },
-        "casteo": 0.6
+        "casteo": 1.0,
+        "escala_ap": 1.0
        },
        "elemento": "agua",
        "id": "esfinge__lanza_de_hielo"
@@ -944,24 +958,27 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Nova helada",
+       "nombre": "Nova congelante",
        "icono": "hielo",
        "mana": 18,
-       "enfriamiento": 15,
-       "texto": "Congela a los enemigos alrededor por 2 s.",
+       "enfriamiento": 14,
+       "texto": "150% AP en área; 35% de congelar a cada enemigo durante 3 s.",
        "fila": 1,
        "col": 0,
        "nivel": 6,
        "rango_max": 5,
-       "efecto": "Anillo de cristales de hielo que se expande; los enemigos quedan dentro de un cubo de hielo.",
+       "efecto": "Onda de cristales con destellos de impacto; solo se congelan los objetivos afectados por el estado.",
        "mecanica": {
         "forma": "circulo",
         "radio": 3,
-        "pct": 0,
+        "pct": 150,
         "estado": {
          "tipo": "congelado",
-         "s": 2
-        }
+         "s": 3,
+         "prob": 35
+        },
+        "casteo": 1.0,
+        "escala_ap": 1.0
        },
        "elemento": "agua",
        "id": "esfinge__nova_helada"
@@ -1021,22 +1038,25 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Prisión de hielo",
+       "nombre": "Sello glacial",
        "icono": "hielo",
        "mana": 18,
-       "enfriamiento": 16,
-       "texto": "Encierra al enemigo en hielo (150%) y lo congela 2 s.",
+       "enfriamiento": 8,
+       "texto": "Sello individual: 100% AP; 65% de congelar durante 3 s.",
        "mecanica": {
         "forma": "objetivo",
         "alcance": 7,
-        "pct": 150,
+        "pct": 100,
         "estado": {
          "tipo": "congelado",
-         "s": 2
+         "s": 3,
+         "prob": 65
         },
-        "casteo": 1.0
+        "casteo": 0.8,
+        "escala_ap": 1.0,
+        "sello_glacial": true
        },
-       "efecto": "Un bloque de hielo transparente crece alrededor del enemigo.",
+       "efecto": "Sello breve de escarcha con cristales; el estado congelado aparece solo si entra.",
        "elemento": "agua",
        "fila": 3,
        "col": 1,
@@ -1049,26 +1069,30 @@
        "nombre": "Ventisca",
        "icono": "hielo",
        "mana": 35,
-       "enfriamiento": 30,
-       "texto": "Torbellino de hielo de 4,5 s: golpea 10 veces (45% cada vez) y sacude a los enemigos; al 3.er golpe quedan congelados 2 s.",
+       "enfriamiento": 40,
+       "texto": "Doce impactos en seis segundos: 55% AP y 20% de congelar 3 s por impacto y enemigo.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "esfinge__prision_de_hielo",
-       "efecto": "Torbellino de viento helado que gira sobre el área: astillas de hielo y nieve dando vueltas, niebla blanca y suelo escarchado; los congelados quedan en un bloque de hielo.",
+       "efecto": "Torbellino de hielo durante seis segundos, con doce pulsos de escarcha.",
        "mecanica": {
         "forma": "area",
         "alcance": 7,
         "radio": 3.5,
-        "pct": 45,
-        "cada": 0.45,
-        "duracion": 4.5,
-        "empuja": 0.7,
-        "congela_al": 3,
-        "congela_s": 2,
-        "casteo": 1.5
+        "pct": 55,
+        "cada": 0.5,
+        "duracion": 6,
+        "casteo": 3.0,
+        "golpes": 12,
+        "estado": {
+         "tipo": "congelado",
+         "s": 3,
+         "prob": 20
+        },
+        "escala_ap": 1.0
        },
        "elemento": "agua",
        "id": "esfinge__ventisca"
@@ -1081,11 +1105,11 @@
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "Chispa",
+       "nombre": "Descarga eléctrica",
        "icono": "electricidad",
        "mana": 8,
-       "enfriamiento": 2,
-       "texto": "Rayo rápido que salta a 2 enemigos más (90%).",
+       "enfriamiento": 4,
+       "texto": "Descarga individual: 160% AP.",
        "fila": 0,
        "col": 1,
        "nivel": 1,
@@ -1094,8 +1118,10 @@
        "mecanica": {
         "forma": "cadena",
         "alcance": 7,
-        "rebotes": 2,
-        "pct": 90
+        "rebotes": 0,
+        "pct": 160,
+        "casteo": 0.6,
+        "escala_ap": 1.0
        },
        "elemento": "electrico",
        "id": "esfinge__chispa"
@@ -1104,7 +1130,7 @@
        "tipo": "mejora",
        "nombre": "Conductor",
        "icono": "electricidad",
-       "texto": "Chispa hace +10% de daño por rango.",
+       "texto": "Descarga eléctrica hace +10% de daño por rango.",
        "mejora": {
         "habilidad": "esfinge__chispa",
         "danio": 10
@@ -1118,11 +1144,11 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Teletransporte",
+       "nombre": "Paso relámpago",
        "icono": "electricidad",
        "mana": 12,
-       "enfriamiento": 10,
-       "texto": "Aparece hasta 6 bloques adelante, sin ser golpeado.",
+       "enfriamiento": 35,
+       "texto": "Se teletransporta hasta ocho bloques; enfriamiento de 35 s.",
        "fila": 1,
        "col": 0,
        "nivel": 6,
@@ -1132,7 +1158,7 @@
         "forma": "propio",
         "mov": {
          "tipo": "adelante",
-         "dist": 6
+         "dist": 8
         },
         "duracion": 0.4,
         "mejora": {
@@ -1143,19 +1169,20 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Trueno de Júpiter",
+       "nombre": "Relámpago celestial",
        "icono": "electricidad",
        "mana": 14,
-       "enfriamiento": 7,
-       "texto": "Lanza una bola de rayos que golpea 5 veces seguidas (40% cada una) y empuja al enemigo medio bloque en cada golpe.",
+       "enfriamiento": 10,
+       "texto": "Esfera eléctrica: cinco impactos de 60% AP, empuja en cada impacto.",
        "mecanica": {
         "forma": "proyectil",
         "alcance": 8,
-        "pct": 40,
+        "pct": 60,
         "golpes": 5,
         "cada": 0.12,
         "empuja": 0.5,
-        "casteo": 0.6
+        "casteo": 1.5,
+        "escala_ap": 1.0
        },
        "efecto": "Bola azul y blanca de chispas que zumba; al tocar se queda sobre el enemigo dando descargas y lo va echando atrás.",
        "elemento": "electrico",
@@ -1193,28 +1220,22 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Lord of Vermilion",
+       "nombre": "Tormenta encadenada",
        "icono": "electricidad",
        "mana": 24,
-       "enfriamiento": 16,
-       "texto": "Tormenta de rayos sobre un área grande: 4 oleadas (55% cada una) con 20% de cegar 3 s.",
+       "enfriamiento": 15,
+       "texto": "Rayo que salta hasta cinco enemigos distintos: 200% AP por objetivo.",
        "mecanica": {
-        "forma": "area",
+        "forma": "cadena",
         "alcance": 7,
-        "radio": 3.5,
-        "pct": 55,
-        "golpes": 4,
-        "cada": 0.9,
-        "retraso": 0.5,
-        "estado": {
-         "tipo": "cegado",
-         "s": 3,
-         "valor": 30,
-         "prob": 20
-        },
-        "casteo": 1.0
+        "rebotes": 4,
+        "pct": 200,
+        "casteo": 1.5,
+        "receta": "chispa",
+        "limita_cadena": true,
+        "escala_ap": 1.0
        },
-       "efecto": "El cielo se oscurece con nubes negras y caen decenas de rayos por toda el área en cada oleada, con destellos y chispas en el suelo.",
+       "efecto": "Rayo ramificado que conecta hasta cinco objetivos distintos.",
        "elemento": "electrico",
        "fila": 3,
        "col": 1,
@@ -1224,26 +1245,36 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Tormenta eléctrica",
+       "nombre": "Cólera de los cielos",
        "icono": "electricidad",
        "mana": 35,
-       "enfriamiento": 30,
-       "texto": "8 rayos caen sobre los enemigos cercanos (120% cada uno).",
+       "enfriamiento": 40,
+       "texto": "Diez oleadas de rayos en cinco segundos: 80% AP por impacto; 20% de cegar.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "esfinge__campo_estatico",
-       "efecto": "Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco.",
+       "efecto": "Nubes de tormenta con diez oleadas de rayos en el área.",
        "mecanica": {
-        "forma": "circulo",
-        "radio": 6,
-        "pct": 120,
-        "golpes": 8,
-        "cada": 0.25,
-        "reparte": true,
-        "casteo": 1.5
+        "forma": "area",
+        "alcance": 7,
+        "radio": 3.5,
+        "pct": 80,
+        "golpes": 10,
+        "cada": 0.5,
+        "duracion": 5,
+        "retraso": 0.5,
+        "casteo": 3.0,
+        "estado": {
+         "tipo": "cegado",
+         "s": 3,
+         "valor": 30,
+         "prob": 20
+        },
+        "receta": "campo_estatico",
+        "escala_ap": 1.0
        },
        "elemento": "electrico",
        "id": "esfinge__tormenta_electrica"

@@ -251,3 +251,10 @@ Guardián, Ninja, Chamán, Brujo y Rastreador aún no se han rediseñado. Conser
 - Prueba sin ventana: `godot --headless --path . pruebas/rediseno_vfx.tscn -- --test`. Comprueba 135 instancias y su limpieza, no calidad artística, animaciones ni resultados de combate.
 - Primeras habilidades activas ajustadas: Tajo giratorio (220% AD), Corte del rey (dos ondas de fuego perforantes de 250% AD, con velocidad y tiempo de llegada), Tormenta de cerezos (8×65% AD + 180% AD de remate). Se mantienen IDs y árboles actuales. La doble animación de mandoble, restricciones de armas y las demás mecánicas requieren integración posterior.
 - La matriz tiene efectos procedurales exploratorios; bestias, dragones, estasis, barreras, efectos persistentes, etc. requieren modelado y refinamiento específicos. No se han verificado aún con los esqueletos y mapas completos ni en una partida multijugador.
+
+
+## Segunda entrega: Mago
+
+Se migraron doce hechizos al catálogo jugable sin cambiar IDs ni posiciones del árbol: Bola de fuego, Muro de llamas (daño, quemadura y empuje), Lluvia de meteoros, Lanza de hielo, Nova congelante, Sello glacial, Ventisca, Descarga eléctrica, Relámpago celestial, Paso relámpago, Tormenta encadenada y Cólera de los cielos. Los efectos del esqueleto del Esfinge se prolongan hasta el último impacto; sello con destello breve, cristalización solo por el estado real, teletransporte con rayos dorados. Los valores son de rango 1 y siguen las mejoras actuales.
+
+Pendientes: bloqueo físico del Muro exclusivamente para enemigos; Llamarada reveladora con bloqueo de sigilo 5 s; canalización de Torrente infernal; estasis personal invulnerable de Prisión de hielo; nuevo orden y migración del árbol y pasivas; aplicación elemental autoritativa en PvP. Las tres activas antiguas que se reemplazarán se conservan hasta implementar esas mecánicas. No se ha revisado visualmente el modelo completo en partida.

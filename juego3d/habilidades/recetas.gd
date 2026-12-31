@@ -89,7 +89,7 @@ static func con_esqueleto(id: String, quien) -> bool:
 
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
-	var nombre := id.get_slice("__", 1)
+	var nombre := str(ctx["mec"].get("receta", id.get_slice("__", 1)))
 	if id == "maine_coon__corte_del_rey" and ctx["mec"].has("vel_onda"):
 		var m: Dictionary = ctx["mec"]
 		preload("res://juego3d/habilidades/rediseno_vfx.gd").mostrar(ctx["escena"], ctx["quien"].global_position, ctx["dir"],
@@ -753,13 +753,13 @@ static func chispa(ctx: Dictionary) -> void:
 static func teletransporte(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
 	var m := _modelo(q)
-	Kit.estallido(_e(ctx), _pecho(q, 0.9), VIOLETA, 50, 2.5, 0.5, 0.14, -1.0, 0.3)
+	Kit.estallido(_e(ctx), _pecho(q, 0.9), RAYO, 50, 2.5, 0.5, 0.14, -1.0, 0.3)
 	m.visible = false
 	var destino: Vector3 = q.global_position + ctx["dir"] * float(ctx["mec"]["mov"]["dist"])
-	_tras(ctx, 0.2, func() -> void: _implosion(_e(ctx), destino + Vector3(0, 0.9, 0), VIOLETA, 45, 1.6, 0.3))
+	_tras(ctx, 0.2, func() -> void: _implosion(_e(ctx), destino + Vector3(0, 0.9, 0), RAYO, 45, 1.6, 0.3))
 	_tras(ctx, 0.5, func() -> void:
 		m.visible = true
-		Kit.destello(_e(ctx), _pecho(q, 0.9), Color(0.85, 0.65, 1.0, 0.8), 2.0, 0.25))
+		Kit.destello(_e(ctx), _pecho(q, 0.9), Color(1.0, 0.93, 0.6, 0.8), 2.0, 0.25))
 
 
 ## Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco.

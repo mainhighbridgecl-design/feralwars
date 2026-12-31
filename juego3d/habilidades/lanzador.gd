@@ -1157,11 +1157,18 @@ func _mecanica(ctx: Dictionary) -> void:
 				var obj := actual
 				var de := desde_p
 				_despues(0.12 + k * 0.18, func() -> void:
+					if not is_instance_valid(quien) or not is_instance_valid(obj):
+						return
 					if ctx.has("al_saltar"):
 						(ctx["al_saltar"] as Callable).call(de, obj, k)
 					_golpear_varios(ctx, [obj], float(mec.get("pct", 0))))
 				desde_p = actual.global_position
-				actual = _mas_cercano(actual.global_position, float(mec.get("alcance", 6)), golpeados, quien)
+				var excluir := golpeados.duplicate()
+				if mec.get("limita_cadena", false):
+					for o in _enemigos(quien):
+						if _plano(o.global_position - quien.global_position).length() > float(mec.get("alcance", 7)) + _radio(o):
+							excluir.append(o)
+				actual = _mas_cercano(actual.global_position, float(mec.get("alcance", 6)), excluir, quien)
 		"carga":
 			pass                              # el golpe lo da _mover al chocar
 		"muro":
@@ -1385,7 +1392,10 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 					_marcado_hasta = _ahora() + float(est["s"]) * _mejora(ctx)
 				if mec.has("estado2"):
 					var e2: Dictionary = mec["estado2"]
-					e.aplicar(str(e2["tipo"]), float(e2["s"]) * _mejora(ctx), float(e2.get("valor", 0)), quien.global_position, quien)
+					var valor2 := float(e2.get("valor", 0))
+					if str(e2["tipo"]) in ["quemado", "veneno", "maldito"]:
+						valor2 = valor2 / 100.0 * _poder(mec) * _mejora(ctx)
+					e.aplicar(str(e2["tipo"]), float(e2["s"]) * _mejora(ctx), valor2, quien.global_position, quien)
 	ctx["objetivos"] = objs
 
 

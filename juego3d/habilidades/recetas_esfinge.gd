@@ -14,11 +14,11 @@ const Son := preload("res://juego3d/audio/son.gd")
 const PIEZAS := "res://arte3d/vivos/gato_esfinge/efectos.glb"
 ## En qué segundo sale cada uno, y cuánto dura entero.
 const SALE := {
-	"bola_de_fuego": [0.60, 3.9], "muro_de_llamas": [0.60, 6.2], "dardo_de_fuego": [0.20, 1.9], "columna_de_fuego": [1.0, 5.4], "meteoro": [1.5, 8.2],
-	"lanza_de_hielo": [0.60, 3.4], "nova_helada": [0.20, 3.0], "fragmentos_de_hielo": [0.20, 1.7], "prision_de_hielo": [1.0, 3.9], "ventisca": [1.5, 6.8],
-	"chispa": [0.20, 1.6], "teletransporte": [0.0, 1.1], "descarga": [0.60, 2.6], "campo_estatico": [1.0, 5.6], "tormenta_electrica": [1.5, 4.2],
+	"bola_de_fuego": [0.60, 3.9], "muro_de_llamas": [0.8, 6.4], "dardo_de_fuego": [0.20, 1.9], "columna_de_fuego": [1.0, 5.4], "meteoro": [3.0, 10.7],
+	"lanza_de_hielo": [1.0, 3.8], "nova_helada": [1.0, 3.8], "fragmentos_de_hielo": [0.20, 1.7], "prision_de_hielo": [0.8, 3.7], "ventisca": [3.0, 9.8],
+	"chispa": [0.60, 2.2], "teletransporte": [0.0, 1.1], "descarga": [1.5, 3.5], "campo_estatico": [1.5, 5.6], "tormenta_electrica": [3.0, 9.2],
 }
-const SE_CARGAN := ["bola_de_fuego", "muro_de_llamas", "lanza_de_hielo", "ventisca", "descarga", "campo_estatico", "tormenta_electrica"]      # las que muestran algo mientras las carga
+const SE_CARGAN := ["bola_de_fuego", "muro_de_llamas", "lanza_de_hielo", "ventisca", "descarga", "campo_estatico", "tormenta_electrica", "meteoro", "nova_helada", "prision_de_hielo", "chispa"]      # las que muestran algo mientras las carga
 const LUZ := {"F": Color(1.0, 0.45, 0.12), "H": Color(0.35, 0.72, 1.0), "R": Color(1.0, 0.86, 0.40), "A": Color(0.45, 0.62, 1.0), "V": Color(0.62, 0.35, 1.0), "E": Color(1.0, 0.35, 0.66)}
 ## Los materiales: [cómo, color lineal con su fuerza, alfa]. En los haces, cuánto le suman a lo de atrás en pantalla.
 const MATERIAL := {
@@ -63,13 +63,17 @@ static func cortar(quien: Node3D) -> void:
 
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
-	var n := id.get_slice("__", 1)
+	var n := str(ctx["mec"].get("receta", id.get_slice("__", 1)))
 	var q: Node3D = ctx["quien"]
 	cortar(q)
 	var m := _magia(q, n, ctx["escena"])
 	m.sale = float(SALE[n][0])
 	m.t = m.sale
 	m.fin = float(SALE[n][1])
+	var mec: Dictionary = ctx["mec"]
+	# El efecto vive hasta el último impacto, incluso si el nuevo catálogo alarga el hechizo.
+	var dur := maxf(float(mec.get("duracion", 0)), float(mec.get("cada", 0)) * int(mec.get("golpes", mec.get("meteoros", 0))))
+	m.fin = maxf(m.fin, m.sale + float(ctx.get("t_impacto", 0)) + dur + 0.9)
 	m.empezar(ctx)
 
 
@@ -559,6 +563,18 @@ class Magia extends Node3D:
 			return p + dir_(g) * (0.25 + 0.5 * v) + Y * 0.9 * v)
 		_alumbra(p, "H", 1.1 * k)
 
+	func _carga_meteoro() -> void:
+		_carga_bola_de_fuego()
+
+	func _carga_nova_helada() -> void:
+		_carga_lanza_de_hielo()
+
+	func _carga_prision_de_hielo() -> void:
+		_carga_lanza_de_hielo()
+
+	func _carga_chispa() -> void:
+		_carga_descarga()
+
 	func _carga_descarga() -> void:
 		var k := suave((t - 0.14) / 0.40)
 		var x := _cubo()
@@ -817,6 +833,15 @@ class Magia extends Node3D:
 		if victima != null and is_instance_valid(victima):
 			p = to_local(victima.global_position)
 		var r := 0.55 * alto + 0.45
+		if mec.get("sello_glacial", false):
+			var w0 := t - sale
+			if w0 < 0.65:
+				var k0 := suave(w0 / 0.1) * (1.0 - suave((w0 - 0.3) / 0.35))
+				_p("PisoH", p + Y * 0.012, ry(-2.0 * t), r * 1.4 * k0)
+				_p("OndaH", p + Y * 0.02, I, r * (0.4 + 2.0 * rapido(w0 / 0.65)))
+				_destello("DestH", sale, 0.42, p + Y * alto * 0.6, alto * 0.9, 0.12)
+				_astillas(sale, p, 12, alto, 60)
+			return
 		var k := 1.0 - suave((t - sale - 2.1) / 0.4)
 		var w := t - sale
 		_p("PisoH", p + Y * 0.012, ry(-1.4 * t), r * 1.55 * k * suave(w / 0.12))
@@ -865,10 +890,11 @@ class Magia extends Node3D:
 			x.y = _piso(x)
 			_p("Escarcha0", x, ry(i), 1.6 * k)
 		_alumbra(c + Y * 1.4, "H", 2.0 * k)
-		var g_ := int(w / 0.45)
-		if g_ < 10 and g_ % 3 == 0:
+		var g_ := int(w / float(mec.get("cada", 0.5)))
+		var total := int(mec.get("golpes", 12))
+		if g_ < total and g_ % 3 == 0:
 			_una("viento%d" % g_, func() -> void: _suena("hab_viento", c, 0.0, randf_range(0.8, 0.95)))
-		if g_ < 10 and g_ % 4 == 1:
+		if g_ < total and g_ % 4 == 1:
 			_una("hielo%d" % g_, func() -> void: _suena("hab_hielo", c, -3.0, randf_range(0.9, 1.1)))
 		for i in range(maxi(0, golpes.size() - 6), golpes.size()):
 			_astillas(float(golpes[i][0]), golpes[i][1], 5, 0.6, i)
@@ -921,9 +947,10 @@ class Magia extends Node3D:
 			var z := Vector3(0, y1, d) if k == 1 else O
 			var w := (t - (T1 if k == 1 else T0) + 0.03) / 0.34
 			if w > 0.0 and w < 1.0:
-				_q("HazV", z, I, Vector3(0.62, 2.6, 0.62) * nace(w, 0.2, 0.6))
-				_p("DestV", z + Y * 0.95, ry(w), 1.25 * nace(w, 0.15, 0.7))
-				_alumbra(z + Y, "V", 2.6 * (1.0 - w))
+				_q("HazR", z, I, Vector3(0.62, 2.6, 0.62) * nace(w, 0.2, 0.6))
+				_p("DestR", z + Y * 0.95, ry(w), 1.25 * nace(w, 0.15, 0.7))
+				_rayo(z + Y * 2.4, z + Y * 0.1, 51 + k, "Rayo", 5, 0.8 * (1.0 - w))
+				_alumbra(z + Y, "R", 2.6 * (1.0 - w))
 
 	func _descarga() -> void:
 		var n := int(mec.get("golpes", 5))
