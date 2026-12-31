@@ -220,5 +220,25 @@ local el=P.tope_habilidad({progreso=dom},"esfinge__chispa",arbol.esfinge__chispa
 dom.pasivas={}
 local sin=P.tope_habilidad({progreso=dom},"esfinge__chispa",arbol.esfinge__chispa.mecanica)
 ok(math.abs(el/sin-1.15)<1e-6,"Conducción amplía tope PvP eléctrico en 15%")
+-- Primera fase del Arquero: conserva los IDs de guardado y valida el coeficiente AD.
+local arquero={}
+for _,raza in ipairs(catalogos["datos/habilidades.json"].razas) do
+  if raza.id=="mau_egipcio" then for _,rama in ipairs(raza.ramas) do
+    for _,h in ipairs(rama.habilidades) do arquero[h.id]=h end
+  end end
+end
+local function arco(slug) return arquero["mau_egipcio__"..slug].mecanica end
+local tri,eva,cono,carga,lluvia=arco("tiro_rapido"),arco("flecha_perforante"),arco("disparo_de_retirada"),arco("disparo_cargado"),arco("lluvia_de_flechas")
+ok(tri.golpes==3 and tri.pct==85 and tri.cada==0.18 and tri.triple_flecha,"Ataque triple: tres impactos")
+ok(eva.pct==150 and eva.forma=="proyectil" and not eva.perfora and eva.mov.sin_escalon and eva.mov.dist==4 and eva.mov.tipo=="atras","Disparo evasivo: un proyectil y retroceso limitado")
+ok(cono.forma=="cono" and cono.estado.tipo=="empujado" and cono.estado.valor==2 and cono.pct==110,"Abanico: empuja en cono")
+ok(carga.pct==320 and carga.carga.pct_min==120 and carga.carga.max==1.5,"Disparo cargado: rango de daño")
+ok(lluvia.pct==100 and lluvia.golpes==6 and lluvia.cada==1 and lluvia.duracion==6,"Lluvia: seis impactos")
+local a=P.prestado("arquero",40)
+a.nivel,a.raza=40,"mau_egipcio"
+for _,m in ipairs({tri,eva,cono,carga,lluvia}) do
+  ok(m.escala_ad==1 and not m.escala_ap,"habilidad de arco escala solo AD")
+  ok(math.abs(P.poder_habilidad(a,m)-P.poder_habilidad(a,{escala_ad=1}))<1e-6,"poder AD validado en servidor")
+end
 assert(fallas == 0, "CLASES: " .. fallas .. " fallas de " .. n)
 print("CLASES OK: " .. n .. " comprobaciones")

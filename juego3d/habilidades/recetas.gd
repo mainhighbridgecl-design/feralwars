@@ -133,6 +133,9 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 			return
 		(RecetasLeon if RecetasLeon.tiene(id) else RecetasMontana).dibujar(id, ctx)      # el Maine Coon y el Mastín tibetano con esqueleto tienen las suyas
 		return
+	if ctx["mec"].get("triple_flecha", false) or id == "mau_egipcio__flecha_perforante":
+		generico(ctx)
+		return
 	if ctx["mec"].get("canal_mantenido", false):
 		generico(ctx)
 		return
@@ -209,9 +212,12 @@ static func generico(ctx: Dictionary) -> void:
 				_tras(ctx, 0.02 * k, func() -> void: Kit.estallido(_e(ctx), pos, col, 4, 1.2, 0.3, 0.1, 1.0, 0.2))
 		"proyectil":
 			var hasta: Vector3 = _pecho(o, 1.0) if hay_obj else q.global_position + d * float(mec.get("alcance", 8)) + Vector3(0, 1, 0)
-			Kit.rayo(_e(ctx), _pecho(q), hasta, col, 0.0, 0.3, 0.14, 4.0)
-			_tras(ctx, float(ctx.get("t_impacto", 0.3)), func() -> void:
-				Kit.estallido(_e(ctx), hasta, col, 16 if float(mec.get("radio", 1)) > 1.2 else 8, 3.5, 0.45))
+			var n := golpes if mec.get("triple_flecha", false) else 1
+			for i in n:
+				_tras(ctx, i * cada, func() -> void:
+					Kit.rayo(_e(ctx), _pecho(q), hasta, col, 0.0, 0.3, 0.14, 4.0))
+				_tras(ctx, float(ctx.get("t_impacto", 0.3)) + i * cada, func() -> void:
+					Kit.estallido(_e(ctx), hasta, col, 16 if float(mec.get("radio", 1)) > 1.2 else 8, 3.5, 0.45))
 		"cadena":
 			if hay_obj:
 				Kit.rayo(_e(ctx), _pecho(q), _pecho(o), col, 0.35, 0.35)

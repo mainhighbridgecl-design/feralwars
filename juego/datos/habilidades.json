@@ -1313,16 +1313,16 @@
        "icono": "flecha",
        "mana": 10,
        "enfriamiento": 6,
-       "texto": "Mantén apretado para tensar el arco: mientras más cargas (hasta 1,5 s), más lejos llega (7 a 15 bloques) y más daño hace (120% a 260%). Atraviesa enemigos; cada uno recibe 15% menos.",
+       "texto": "Mantén pulsado hasta 1,5 s: de 120% a 320% AD, alcance de 7 a 15 bloques. Atraviesa enemigos; cada uno recibe 15% menos.",
        "fila": 0,
        "col": 1,
        "nivel": 1,
        "rango_max": 5,
-       "efecto": "La flecha va en el arco del gato y brilla cada vez más mientras tensa; sale con estela verde y un anillo de viento más grande cuanto más cargó.",
+       "efecto": "Una flecha tensada con brillo que crece con la carga.",
        "mecanica": {
         "forma": "linea",
         "alcance": 15,
-        "pct": 260,
+        "pct": 320,
         "perfora": true,
         "ancho": 0.9,
         "carga": {
@@ -1332,7 +1332,8 @@
          "pct_min": 120,
          "cae": 15,
          "lento": 35
-        }
+        },
+        "escala_ad": 1.0
        },
        "id": "mau_egipcio__disparo_cargado"
       },
@@ -1354,38 +1355,48 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Flecha perforante",
+       "nombre": "Disparo evasivo",
        "icono": "flecha",
        "mana": 12,
        "enfriamiento": 8,
-       "texto": "Atraviesa a todos los enemigos en línea (140%).",
+       "texto": "Dispara una flecha (150% AD) y retrocede hasta 4 bloques, sin atravesar obstáculos.",
        "fila": 1,
        "col": 0,
        "nivel": 6,
        "rango_max": 5,
-       "efecto": "Flecha con punta de luz que deja un túnel de anillos blancos en su camino.",
+       "efecto": "Flecha individual, impulso hacia atrás y remolino de hojas donde estaba.",
        "mecanica": {
-        "forma": "linea",
+        "forma": "proyectil",
         "alcance": 10,
-        "pct": 140,
-        "perfora": true
+        "pct": 150,
+        "mov": {
+         "tipo": "atras",
+         "dist": 4,
+         "sin_escalon": true
+        },
+        "receta": "salto_atras",
+        "animacion": "mau_egipcio__salto_atras",
+        "escala_ad": 1.0
        },
        "id": "mau_egipcio__flecha_perforante"
       },
       {
        "tipo": "activa",
-       "nombre": "Tiro rápido",
+       "nombre": "Ataque triple",
        "icono": "flecha",
        "mana": 8,
-       "enfriamiento": 3,
-       "texto": "Flecha rápida y sin carga (120%).",
+       "enfriamiento": 4,
+       "texto": "Tres flechas consecutivas al mismo enemigo: 85% AD cada una.",
        "mecanica": {
         "forma": "proyectil",
         "alcance": 9,
-        "radio": 0.6,
-        "pct": 120
+        "pct": 85,
+        "golpes": 3,
+        "cada": 0.18,
+        "triple_flecha": true,
+        "escala_ad": 1.0
        },
-       "efecto": "Una flecha con estela blanca corta.",
+       "efecto": "Tres flechas consecutivas, cada una con su estela y destello de impacto.",
        "fila": 1,
        "col": 2,
        "nivel": 6,
@@ -1531,23 +1542,25 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Disparo de retirada",
-       "icono": "viento",
+       "nombre": "Abanico repelente",
+       "icono": "flecha",
        "mana": 10,
        "enfriamiento": 7,
-       "texto": "Abanico de flechas hacia adelante (110%) que frena 30%.",
+       "texto": "Abanico de flechas: 110% AD y empuja a todos los enemigos alcanzados hasta 2 bloques.",
        "mecanica": {
         "forma": "cono",
         "alcance": 5,
         "angulo": 60,
         "pct": 110,
+        "flechas": 5,
         "estado": {
-         "tipo": "frenado",
-         "s": 1.5,
-         "valor": 30
-        }
+         "tipo": "empujado",
+         "s": 0.35,
+         "valor": 2
+        },
+        "escala_ad": 1.0
        },
-       "efecto": "Tres flechas en abanico y un soplo de polvo a los pies.",
+       "efecto": "Cinco flechas en abanico y un soplo de polvo al disparar.",
        "fila": 1,
        "col": 2,
        "nivel": 6,
@@ -1609,21 +1622,24 @@
        "icono": "flecha",
        "mana": 32,
        "enfriamiento": 28,
-       "texto": "Cae una lluvia de flechas 5 s en un área (80% por segundo).",
+       "texto": "Lluvia sobre un área durante 6 s: 100% AD por segundo.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "mau_egipcio__tormenta_de_flechas",
-       "efecto": "Flechas que suben al cielo y caen como lluvia en un círculo marcado en verde.",
+       "efecto": "Lluvia de flechas durante seis segundos y aviso de área en el suelo.",
        "mecanica": {
         "forma": "area",
         "alcance": 7,
         "radio": 3,
-        "pct": 80,
+        "pct": 100,
         "cada": 1,
-        "duracion": 5
+        "duracion": 6,
+        "golpes": 6,
+        "retraso": 0.6,
+        "escala_ad": 1.0
        },
        "id": "mau_egipcio__lluvia_de_flechas"
       }

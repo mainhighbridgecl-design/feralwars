@@ -125,6 +125,8 @@ Puntería: Ojo de águila (+3 bloques alcance), Manos veloces (+20% velocidad at
 
 Solo una bestia activa, sin límite de duración hasta morir, retirar o cambiarla. Cambio directo, la anterior se retira automáticamente si la nueva está disponible. Cada una tiene salud, estadísticas, órdenes atacar/seguir/quedarse/regresar. Conservar salud al retirar, no curar por reinvocar. Otras disponibles pueden invocarse durante CD de una bestia. CD muerte/relevo: oso 90/30 s, lobo 60/20 s, halcón 45/15 s. Especiales: oso Zarpazo sísmico (área, provoca y derriba); lobo Cacería sangrienta (embestida/mordidas/sangrado); halcón Picado del cazador (revela y marca).
 
+**Implementación parcial:** los cinco ataques de Puntería ya sustituyen los ataques originales conservando sus IDs y posiciones de aprendizaje. El árbol antiguo sigue disponible hasta integrar todas las Bestias y Trampas; se mantiene Salto atrás durante esta transición. Abanico repelente empuja 2 bloques, Ataque triple usa una flecha cada 0,18 s y Disparo evasivo se detiene ante obstáculos. Los enfriamientos existentes se mantienen salvo Ataque triple, ahora 4 s. Las pasivas y flechas elementales se implementarán con el árbol definitivo.
+
 ### Clérigo — Angora (clerigo)
 
 | Rama | Orden | Habilidad | Mecánica | Escalado |

@@ -1122,7 +1122,7 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 	# habilidades de arma: el personaje anima el golpe (o el lanzamiento) con el efecto en el arma, y la receta y el
 	# daño esperan al cuadro del golpe (golpe_arma.gd); las que mueven al personaje ya llegan a tiempo
 	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
-		quien.vivo.habilidad(id, GolpeArma.color(id, mec))      # el que tiene esqueleto hace el gesto de esa habilidad
+		quien.vivo.habilidad(str(mec.get("animacion", id)), GolpeArma.color(id, mec))      # el que tiene esqueleto hace el gesto de esa habilidad
 	var espera := GolpeArma.empezar(quien, id, mec, ctx)
 	if espera > 0.0:
 		_despues(espera, func() -> void:
@@ -1307,6 +1307,8 @@ func _bola_de_golpes(ctx: Dictionary) -> void:
 		_despues(float(ctx["t_impacto"]) + g * float(mec.get("cada", 0.12)), func() -> void:
 			var o: Node3D = ctx["principal"]
 			if o == null or not is_instance_valid(o) or not is_instance_valid(quien):
+				return
+			if mec.get("triple_flecha", false) and (o.get("ko") == true or not o.is_in_group("objetivo_combate")):
 				return
 			_golpear_varios(ctx, [o], float(mec.get("pct", 0)), g == golpes - 1)
 			if bool(ctx["solo_visual"]) or not mec.has("empuja"):
@@ -1854,6 +1856,9 @@ func _dash(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> v
 				return
 		var col = (jugador as CharacterBody3D).move_and_collide(paso)
 		if col:
+			if ctx["mec"].get("mov", {}).get("sin_escalon", false):
+				choco[0] = true
+				return
 			(jugador as CharacterBody3D).move_and_collide(Vector3(0, 1.0, 0))
 			(jugador as CharacterBody3D).move_and_collide(paso)
 		recorrido[0] += paso.length()
