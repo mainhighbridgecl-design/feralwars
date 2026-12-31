@@ -1,0 +1,112 @@
+{
+  "clase": "arquero",
+  "raza_origen": "mau_egipcio",
+  "nombre": "Arquero",
+  "arma": "arco",
+  "stat_principal": "destreza",
+  "faccion": "gatos",
+  "estado": "especificacion_de_diseno",
+  "nota": "Información para el rediseño. No es el catálogo de habilidades activo. Puntería tiene cinco ataques implementados en posiciones antiguas; Bestias y Trampas están pendientes de implementación. No autoriza cambios en modelos, animaciones o efectos.",
+  "escalado": "AD y AP son el poder físico y mágico de habilidad del arquero; VMáx es la vida máxima del arquero. Los coeficientes porcentuales de las habilidades son por impacto, antes de defensas y rango.",
+  "ramas": [
+    {
+      "nombre": "Puntería",
+      "habilidades": [
+        {"orden": 1, "nombre": "Ataque triple", "id_actual": "mau_egipcio__tiro_rapido", "ad_pct": 85, "impactos": 3, "intervalo_s": 0.18, "cd_s": 4, "mecanica": "Tres flechas consecutivas contra el mismo enemigo."},
+        {"orden": 2, "nombre": "Disparo evasivo", "id_actual": "mau_egipcio__flecha_perforante", "ad_pct": 150, "retroceso_bloques": 4, "cd_s": 8, "mecanica": "Dispara una flecha y se reposiciona hacia atrás; no atraviesa paredes."},
+        {"orden": 3, "nombre": "Abanico repelente", "id_actual": "mau_egipcio__disparo_de_retirada", "ad_pct": 110, "empuje_bloques": 2, "angulo_grados": 60, "cd_s": 7, "mecanica": "Golpea y empuja a los enemigos alcanzados en cono."},
+        {"orden": 4, "nombre": "Disparo cargado", "id_actual": "mau_egipcio__disparo_cargado", "ad_pct_min": 120, "ad_pct_max": 320, "carga_completa_s": 1.5, "cd_s": 6, "mecanica": "Mantener el botón aumenta el daño y alcance; atraviesa enemigos con daño decreciente."},
+        {"orden": 5, "nombre": "Lluvia de flechas", "id_actual": "mau_egipcio__lluvia_de_flechas", "ad_pct_por_pulso": 100, "pulsos": 6, "duracion_s": 6, "cd_s": 28, "mecanica": "Daño de área en seis pulsos."}
+      ],
+      "pasivas": [
+        {"nombre": "Ojo de águila", "alcance_bloques": 3, "mecanica": "Aumenta el alcance del arquero."},
+        {"nombre": "Manos veloces", "velocidad_ataque_pct": 20},
+        {"nombre": "Dominio del arco", "destreza_por_rango": 2, "destreza_max": 10}
+      ],
+      "flechas_elementales": {
+        "opciones": ["neutro", "fuego", "agua", "naturaleza", "electricidad"],
+        "aliases": {"hielo": "agua", "viento": "naturaleza", "tierra": "naturaleza"},
+        "estado": "pendiente_de_integracion",
+        "probabilidades": "Por definir; seguir la tabla elemental general."
+      }
+    },
+    {
+      "nombre": "Bestias",
+      "habilidades": [
+        {"orden": 1, "nombre": "Invocar oso", "bestia": "oso"},
+        {"orden": 2, "nombre": "Invocar lobo", "bestia": "lobo"},
+        {"orden": 3, "nombre": "Invocar halcón", "bestia": "halcon"},
+        {"orden": 4, "nombre": "Orden de ataque", "mecanica": "Activa el especial de la bestia presente. No invoca otra criatura."},
+        {"orden": 5, "nombre": "Instinto salvaje", "duracion_s": 12, "mecanica": "Potencia a la bestia activa durante 12 s; magnitudes pendientes de balance."}
+      ],
+      "pasivas": [
+        {"nombre": "Vínculo salvaje", "vida_pct": 20, "danio_pct": 20, "mecanica": "Aumenta la vida máxima y el daño de las bestias."},
+        {"nombre": "Adiestramiento", "mecanica": "Reduce el enfriamiento de las órdenes; porcentaje pendiente."},
+        {"nombre": "Lealtad", "mecanica": "Regeneración fuera de combate; valor pendiente."}
+      ],
+      "reglas": {
+        "max_activas": 1,
+        "duracion": "indefinida_hasta_muerte_retiro_o_relevo",
+        "cambio_directo": true,
+        "cambio_si_destino_en_cd": "rechazar sin retirar la bestia actual ni consumir recursos",
+        "vida_independiente": true,
+        "conservar_vida_al_retirar": true,
+        "reinvocacion_no_cura": true,
+        "muerte": "La bestia deja de estar activa; su propio CD de muerte debe cumplirse antes de poder revivir por nueva invocación.",
+        "relevo": "Si la nueva bestia está disponible, se retira automáticamente la anterior; solo la anterior recibe su CD de relevo.",
+        "cd_independiente": true,
+        "otras_bestias_durante_cd": true,
+        "ordenes": ["atacar", "seguir", "quedarse", "regresar"],
+        "reglas_propuestas_para_evitar_abusos": [
+          "Retiro manual aplica el mismo CD que el relevo, para impedir alternar sin enfriamiento.",
+          "No se reinicia el CD ni se restaura la vida al cambiar de mapa o reconectar.",
+          "Al quedar KO el arquero, retirar la bestia sin considerarla muerta si aún tenía vida.",
+          "No trasladar Instinto salvaje a otra bestia al relevarla."
+        ]
+      },
+      "bestias": [
+        {
+          "id": "oso", "nombre": "Oso", "rol": "tanque",
+          "vida": {"vida_max_arquero_pct": 35, "ad_pct": 80},
+          "cd_muerte_s": 90, "cd_relevo_s": 30,
+          "ataque_basico": {"nombre": "Zarpazo", "ad_pct": 45},
+          "especial": {"nombre": "Zarpazo sísmico", "ad_pct": 100, "mecanica": "Área, provocación y derribo."},
+          "utilidad": "Protección del arquero y resistencia; valores de mitigación y duración de provocación pendientes."
+        },
+        {
+          "id": "lobo", "nombre": "Lobo", "rol": "dano_persecucion",
+          "vida": {"vida_max_arquero_pct": 20, "ad_pct": 45},
+          "cd_muerte_s": 60, "cd_relevo_s": 20,
+          "ataque_basico": {"nombre": "Mordida", "ad_pct": 75},
+          "especial": {"nombre": "Cacería sangrienta", "ad_pct_total_base": 150, "mecanica": "Embestida, mordidas y sangrado; reparto entre impactos y sangrado pendiente."},
+          "utilidad": "Persigue objetivos; velocidad y duración de sangrado pendientes."
+        },
+        {
+          "id": "halcon", "nombre": "Halcón", "rol": "deteccion_ataque_aereo",
+          "vida": {"vida_max_arquero_pct": 15, "ad_pct": 35},
+          "cd_muerte_s": 45, "cd_relevo_s": 15,
+          "ataque_basico": {"nombre": "Ataque aéreo", "ad_pct": 50},
+          "especial": {"nombre": "Picado del cazador", "ad_pct": 120, "mecanica": "Picado que revela y marca al objetivo."},
+          "utilidad": "Detección de enemigos ocultos; distancias y duración pendientes."
+        }
+      ]
+    },
+    {
+      "nombre": "Trampas",
+      "habilidades": [
+        {"orden": 1, "nombre": "Trampa explosiva", "elemento": "fuego", "ad_pct": 175, "ap_pct": 75, "mecanica": "Explosión de área y quemadura."},
+        {"orden": 2, "nombre": "Trampa congelante", "elemento": "agua", "ad_pct": 50, "ap_pct": 70, "mecanica": "Daño de área con probabilidad de congelación."},
+        {"orden": 3, "nombre": "Trampa petrificante", "elemento": "naturaleza", "ad_pct": 50, "ap_pct": 70, "mecanica": "Nube con probabilidad de petrificar."},
+        {"orden": 4, "nombre": "Trampa eléctrica", "elemento": "electricidad", "ad_pct": 50, "ap_pct": 70, "mecanica": "Daño de área con probabilidad de aplicar Electrificado."},
+        {"orden": 5, "nombre": "Campo de caza", "mecanica": "Coloca varias trampas en área; utiliza el coeficiente de cada trampa sin multiplicador adicional."}
+      ],
+      "pasivas": [
+        {"nombre": "Maestro trampero", "mecanica": "Aumenta el límite de trampas simultáneas."},
+        {"nombre": "Colocación rápida", "mecanica": "Reduce el tiempo de colocación."},
+        {"nombre": "Mecanismo oculto", "mecanica": "Facilita ocultar las trampas."}
+      ],
+      "pendiente": "Enfriamientos, límites, probabilidades y duraciones de estados por definir. Las trampas pueden colocarse antes del combate."
+    }
+  ],
+  "balance": "Los coeficientes de bestias y trampas, y los valores nuevos de Puntería, son iniciales y sujetos a pruebas. Los tiempos de muerte y relevo conservan lo acordado. Las reglas marcadas como propuestas no están aprobadas ni implementadas."
+}

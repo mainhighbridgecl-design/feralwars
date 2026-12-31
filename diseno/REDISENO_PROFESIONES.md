@@ -125,6 +125,19 @@ Puntería: Ojo de águila (+3 bloques alcance), Manos veloces (+20% velocidad at
 
 Solo una bestia activa, sin límite de duración hasta morir, retirar o cambiarla. Cambio directo, la anterior se retira automáticamente si la nueva está disponible. Cada una tiene salud, estadísticas, órdenes atacar/seguir/quedarse/regresar. Conservar salud al retirar, no curar por reinvocar. Otras disponibles pueden invocarse durante CD de una bestia. CD muerte/relevo: oso 90/30 s, lobo 60/20 s, halcón 45/15 s. Especiales: oso Zarpazo sísmico (área, provoca y derriba); lobo Cacería sangrienta (embestida/mordidas/sangrado); halcón Picado del cazador (revela y marca).
 
+
+**Ficha estructurada del Arquero:** [ARQUERO.json](ARQUERO.json). Contiene sus tres ramas (15 activas, nueve pasivas), los coeficientes AD/AP y la información de las tres bestias. Es documentación de diseño, no un catálogo activo.
+
+| Bestia | Vida máxima (VMáx y AD del Arquero) | Daño básico | Orden especial | CD muerte / relevo |
+|---|---|---|---|---|
+| Oso | 35% VMáx + 80% AD | 45% AD | Zarpazo sísmico: 100% AD, área, provoca y derriba | 90 / 30 s |
+| Lobo | 20% VMáx + 45% AD | 75% AD | Cacería sangrienta: 150% AD base total, embestida, mordidas y sangrado | 60 / 20 s |
+| Halcón | 15% VMáx + 35% AD | 50% AD | Picado del cazador: 120% AD, revela y marca | 45 / 15 s |
+
+**Cambio de bestia:** comprobar primero que la nueva está disponible. Si no lo está, conservar la actual sin consumir recursos. Si lo está, retirar la anterior y comenzar únicamente su CD de relevo. La vida de cada una se conserva cuando se retira; morir inicia su CD de muerte y exige volver a invocarla una vez disponible. No se recupera vida por alternarlas. Orden de ataque usa el especial de la criatura presente; Instinto salvaje dura 12 s. Mantener por separado las órdenes de atacar, seguir, quedarse y regresar.
+
+**Propuestas pendientes de aprobación:** aplicar el CD de relevo al retiro manual, conservar los CD y la vida entre mapas/reconexiones, retirar la criatura superviviente al KO del arquero y terminar Instinto salvaje al relevarla. Las probabilidades, mitigaciones, velocidades y duraciones que no se han acordado quedan pendientes de balance.
+
 **Implementación parcial:** los cinco ataques de Puntería ya sustituyen los ataques originales conservando sus IDs y posiciones de aprendizaje. El árbol antiguo sigue disponible hasta integrar todas las Bestias y Trampas; se mantiene Salto atrás durante esta transición. Abanico repelente empuja 2 bloques, Ataque triple usa una flecha cada 0,18 s y Disparo evasivo se detiene ante obstáculos. Los enfriamientos existentes se mantienen salvo Ataque triple, ahora 4 s. Las pasivas y flechas elementales se implementarán con el árbol definitivo.
 
 ### Clérigo — Angora (clerigo)
