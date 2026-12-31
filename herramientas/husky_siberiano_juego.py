@@ -25,10 +25,10 @@ EL = J.EL; CARPETA = os.path.join(A.RAIZ, 'arte3d', 'vivos', 'perro_husky_siberi
 FAMILIAS = {'ninja': dict(E=5, R=4, T=3, A=5, O=4, I=5, P=3), 'brujo': dict(E=5, R=4, O=4, A=5, I=5, P=3, M=5), 'berserker': dict(E=5, R=4, A=5, O=4, I=5, M=5, Q=5)}
 # ranura -> triángulos de cada malla (cerca, media, lejos)
 def adornos_de(c): return {r_('armadura', c) + '_epico': (300, 150, 80), r_('casco', c) + '_epico': (300, 150, 80), r_('arma', c) + '_epico': (340, 170, 80), r_('armadura', c) + '_legendario': (3600, 1400, 380) if c != 'berserker' else (2300, 900, 260), r_('zapatos', c) + '_legendario': (300, 130, 60)}
-BASE = {'': (14600, 6100, 1750), OJOS: (2000, 860, 0), 'sin_armadura': (7200, 3000, 820), 'sin_pantalones': (3000, 1250, 340), 'sin_zapatos': (2600, 1000, 220), 'sin_casco': (1900, 760, 200)}
-CUENTA = {'ninja': {'armadura': (9400, 3800, 950), 'pantalones': (4300, 1650, 400), 'zapatos': (1900, 720, 150), 'casco': (3000, 1200, 320), 'arma': (2100, 800, 240), **adornos_de('ninja')},
-          'brujo': {'armadura_brujo': (6200, 2600, 760), 'pantalones_brujo': (4400, 1800, 480), 'zapatos_brujo': (1200, 460, 130), 'casco_brujo': (2500, 1000, 280), 'arma_brujo': (3000, 1150, 320), **adornos_de('brujo')},
-          'berserker': {'armadura_berserker': (10400, 4200, 1050), 'pantalones_berserker': (3600, 1400, 380), 'zapatos_berserker': (3200, 1200, 260), 'casco_berserker': (3300, 1300, 330), 'arma_berserker': (3200, 1250, 340), **adornos_de('berserker')}}
+BASE = {'': (14600, 6100, 1750), OJOS: (2000, 860, 0), 'sin_armadura': (8600, 3500, 900), 'sin_pantalones': (3000, 1250, 340), 'sin_zapatos': (2600, 1000, 220), 'sin_casco': (1900, 760, 200)}
+CUENTA = {'ninja': {'armadura': (12800, 4900, 1150), 'pantalones': (4300, 1650, 400), 'zapatos': (1900, 720, 150), 'casco': (3000, 1200, 320), 'arma': (2100, 800, 240), **adornos_de('ninja')},
+          'brujo': {'armadura_brujo': (9200, 3700, 900), 'pantalones_brujo': (4400, 1800, 480), 'zapatos_brujo': (1200, 460, 130), 'casco_brujo': (2500, 1000, 280), 'arma_brujo': (3000, 1150, 320), **adornos_de('brujo')},
+          'berserker': {'armadura_berserker': (12400, 4800, 1150), 'pantalones_berserker': (3600, 1400, 380), 'zapatos_berserker': (3200, 1200, 260), 'casco_berserker': (3300, 1300, 330), 'arma_berserker': (3200, 1250, 340), **adornos_de('berserker')}}
 QUEDAN = ('Cadera', 'Torso', 'Cuello', 'Cabeza', 'Mandoble', 'Hacha2', 'Shuriken', 'ManoD', 'ManoI', 'DedosD', 'DedosI', 'Tronco', 'Vaina', 'BufT', 'MusloD', 'MusloI', 'PieD', 'PieI', 'Frasco', 'Pecho', 'Lengua2', 'Casco')      # huesos que el juego busca por su nombre
 SUELTO = ('Cola', 'Gola', 'Gorja', 'Falda', 'Faldon', 'Manta', 'Manto', 'Tira', 'Copete', 'NucaP', 'Buf', 'Punta0', 'Punta1', 'Punta2', 'AstroC', 'Nudo', 'Obi', 'Frasco', 'Cascabel', 'CoposC', 'KunaiC', 'Cuaderno', 'HuesoC', 'CuerdaC', 'Dije', 'Borla', 'CuerdaT', 'CinA', 'CinB', 'OrejaP', 'OrejaM', 'Patilla', 'Lengua2', 'Correa', 'CintaAurora')
 
@@ -81,8 +81,8 @@ la = lambda w, *n: {q + l: w for q in n for l in 'DI'}
 def pesos():
     """La cara y lo que hace su silueta (orejas, gorguera, la cola en hoz), y lo que se reconoce de cada clase: la bufanda, Don Tronco, la aurora, los hierros."""
     P = {k: v for k, v in EL.pesos_cara().items() if not k.startswith(('Trenza', 'Rubor', 'Mejilla'))}; cola = lambda w: {f'Cola{i}': w for i in range(9)}; aro = lambda w: {f'{n}{i}': w for n in ('Gola', 'Gorja') for i in range(8)}
-    P.update({**la(1.5, 'OrejaM'), **la(1.8, 'Sueno'), **la(1.25, 'Hombrera', 'Bota'), **la(1.0, 'Patilla', 'Rubor'), **la(1.4, 'Pie')}, Afuera=1.6, Lengua2=1.2, Casco=1.4, Mascara=1.5, Bufanda=1.5, Pechera=1.3, Emblema=1.4, CuerdaT=.8, CinAM=1.2, CinBM=1.2, CintaNudo=1.1, AbrigoCanto=1.4, BufAM=1.4, BufBM=1.4, Tronco=2.0, Solapas=.70, CuerdaPecho=.75, Jaqueta=1.4, Vaina=1.4, Shuriken=1.5, FrascoS=1.6, KunaiC=1.0, CoposC=.9, Cascabel=.9,
-             Mandoble=1.4, Hacha2=1.4, Frasco=1.6, Abrigo=1.6, AbrigoFalda=1.6, RuedoLuz=1.4, Capa=1.7, Astros=1.6, CuelloPiel=1.3, PuntaM=1.6, AstroC=1.4, Cuaderno=1.5, HuesoC=1.3, FrascoA=1.2, FrascoB=1.2, FrascoC=1.2, MantoM=1.15, Arnes=.95, Cinto=1.0, **{f'Tira{i}': 1.3 for i in range(10)}, **{f'Faldon{i}': 1.3 for i in range(4)}, CintaAurora=1.0)
+    P.update({**la(1.5, 'OrejaM'), **la(1.8, 'Sueno'), **la(1.25, 'Hombrera', 'Bota'), **la(1.0, 'Patilla', 'Rubor'), **la(1.4, 'Pie')}, Afuera=1.6, Lengua2=1.2, Casco=1.4, Mascara=1.5, Bufanda=1.5, Pechera=1.3, Emblema=5.0, CuerdaT=.8, CinAM=1.2, CinBM=1.2, CintaNudo=1.1, AbrigoCanto=1.4, BufAM=1.4, BufBM=1.4, Tronco=2.0, Solapas=.70, CuerdaPecho=.75, Jaqueta=1.4, Vaina=1.4, Shuriken=1.5, FrascoS=1.6, KunaiC=1.0, CoposC=.9, Cascabel=.9,
+             Mandoble=1.4, Hacha2=1.4, Frasco=1.6, Abrigo=1.6, AbrigoFalda=1.6, RuedoLuz=1.4, Capa=1.7, Astros=1.6, CuelloPiel=1.45, PuntaM=1.6, AstroC=1.4, Cuaderno=1.5, HuesoC=1.3, FrascoA=1.2, FrascoB=1.2, FrascoC=1.2, MantoM=1.15, Arnes=.95, Cinto=1.0, **{f'Tira{i}': 1.3 for i in range(10)}, **{f'Faldon{i}': 1.3 for i in range(4)}, CintaAurora=1.0)
     M = {**P, 'Arrugas': .8, **la(1.9, 'OrejaM'), **cola(1.35), 'Tronco': 1.7}
     L = {**P, 'Dientes': 0, 'DientesB': 0, 'Arrugas': 0, 'Afuera': 0, 'Lengua1': .8, 'Lengua2': .9, 'BigotesD': 0, 'BigotesI': 0, 'Cascabel': .5, 'CoposC': .5, 'KunaiC': .5, 'CuerdaPecho': .5, 'CuerdaT': .5, 'FrascoS': .9, **la(1.9, 'OrejaM'), **la(0, 'Dije', 'Rubor'), 'Borla': .5, 'Cabeza': 1.7, 'Copete': 1.4, 'Nariz': 2.2, 'HocicoD': 1.8, 'HocicoI': 1.8, 'Tronco': 1.6, 'Capa': 1.5, 'Casco': 1.6, 'MantoM': 1.3,
          **cola(1.4), **aro(1.2), **la(.9, 'Garra'), **la(0, 'Dedos', 'Puntas', 'Pulgar', 'Comisura', 'Colmillo', 'Feliz', 'Sueno', 'Ojo', 'Pupila', 'PupilaG', 'Parpado', 'ParpadoB')}
@@ -129,7 +129,7 @@ def plantados(L):
 B_, K_ = set(), set()
 
 def main():
-    horno = next((a[8:] for a in sys.argv if a.startswith('--horno=')), None); t0 = time.time(); m = A.cargar(horno, 'husky_siberiano_vivo'); G.despierta(m); huesos(m); G.GV.EFECTOS = AD.EFECTOS; G.GV.LUCES_ = G.LUCES_; fx = G.efectos_de(m); fxs = set(fx); L_ = C.clips(C.E_['e'], G); GR_ = grupos_de(m)
+    horno = next((a[8:] for a in sys.argv if a.startswith('--horno=')), None); t0 = time.time(); m = A.cargar(horno, 'husky_siberiano_vivo'); G.despierta(m); huesos(m); G.GV.EFECTOS = AD.EFECTOS; G.GV.LUCES_ = G.LUCES_; fx = G.efectos_de(m); fxs = set(fx); L_ = C.clips(C.E_['nuevo'], G); GR_ = grupos_de(m)
     B_.update(n.replace('_loop', '') for n in GR_['brujo']); K_.update(n.replace('_loop', '') for n in GR_['berserker']); ARMAS_ = {'brujo': ('Mandoble', 'Frasco'), 'berserker': ('Mandoble', 'Hacha2', 'DijeI', 'DijeD')}
     TR = roles(m); print('roles %.0f s' % (time.time() - t0), flush=True); mejor = horno or '/tmp/husky'
     print('fundidas', A.fundir(m, menos=fxs | set(QUEDAN))); usa = A.usados(m, fx); fuera = [n for n in fx if not usa[n]]; print('efectos sin usar', fuera, '%.0f s' % (time.time() - t0), flush=True)

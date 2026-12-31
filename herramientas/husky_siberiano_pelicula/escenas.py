@@ -4,6 +4,11 @@ import importlib.util, json, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sp = importlib.util.spec_from_file_location('peli_del_golden', os.path.join(os.path.dirname(AQUI), 'golden_retriever_pelicula', 'escenas.py')); E = importlib.util.module_from_spec(sp); sp.loader.exec_module(E)
 E.YO = dict(raza='perro_husky_siberiano', ropa='S'); LUGAR = [int(q) for q in os.environ.get('LUGAR', '1013,-13').split(',')]; E.SOL = SOL = int(os.environ.get('SOL_', '95'))
 NIEVE = dict(lugar=LUGAR, hora=float(os.environ.get('HORA', '.75')), nubes=.22); E.PRADO.clear(); E.PRADO.update(NIEVE); P = E.P = dict(NIEVE, mira=SOL, semilla=2, espera=2.0)
+_g = E.g
+def g_(nombre, **k):
+    """Las cámaras se escribieron cuando medía 2,05: ahora mide 2,5, así que van un poco más lejos y miran más arriba."""
+    k['cosas'] = [[*c[:4], round(c[4]*1.12, 3), round(c[5]*1.18, 3), *c[6:]] if c[1] == 'cineR' else c for c in k.get('cosas', [])]; _g(nombre, **k)
+E.g = g_
 g, sesion, escena, atras, frente, lado, LEJOS, UNO = E.g, E.sesion, E.escena, E.atras, E.frente, E.lado, E.LEJOS, E.UNO; TRES = lambda d: [('a', d, 3), ('b', d + 1.2, -7), ('c', d + .7, 28)]          # ninguno entre él y la cámara
 def lado(a, b, r, el, fov, alto=1.0, ade=0.0):
     """La de siempre, pero más de costado y con la mira más abajo: así el rival, que es chico, queda a la misma distancia que él y entra entero."""
@@ -70,7 +75,11 @@ def lo_demas():
     escena('hs_bers_g', [('Lame_hielo', 4.6, [-66, 5, 4.2, 1.15, 40], [-44, 4, 3.6, 1.22, 40])], clase='berserker')
     for cl, n in (('', 'hs_ropa'), ('brujo', 'hs_ropa_b'), ('berserker', 'hs_ropa_k')):
         g(n, dura=4.4, cosas=[[0, 'proxima', 60], [0, 'ropa', 'N'], [0, 'cineR', -40, 7, 5.0, 1.05, 40, 0], [.03, 'cineR', 22, 6, 4.6, 1.05, 40, 4.2], [1.1, 'ropa', 'S'], [2.2, 'ropa', 'E'], [3.3, 'ropa', 'L']], **{**P, 'ropa': 'N', **(dict(clase=cl) if cl else {})})
+def vecinos():
+    """Él entre el Maine Coon y el Golden, los tres con la ropa superior: de frente, de costado y con la cámara del juego, por la espalda."""
+    am = [[0, 'amigo', 'Maine', 'gato_maine_coon', 'macho', 'S', -2, 0, 0], [0, 'amigo', 'Golden', 'perro_golden_retriever', 'macho', 'S', 2, 0, 0]] + [[x, 'amigo_pon', n, 1.75, g] for x in (.02, .3) for n, g in (('Maine', -90), ('Golden', 90))]
+    _g('hs_vecinos', dura=6.0, cosas=am + [[0, 'proxima', 60], [0, 'cineR', 0, 5, 6.2, 1.22, 42, 0], [2.0, 'cineR', 34, 6, 6.2, 1.22, 42, 0], [4.0, 'cineR', 180, 12, 6.0, 1.35, 46, 0]], **{**P, 'hora': float(os.environ.get('HORA_V', P['hora']))})
 if __name__ == '__main__':
     if 'lugares' in sys.argv: json.dump({**E.YO, 'nombre': 'hs_lugares', 'lugar': LUGAR, 'hora': .33, 'nubes': .22, 'lejos': 7.0, 'lugares': [[x, z, [60, 180, 300]] for x, z in ((870, -20), (930, -20), (990, -40), (900, 60), (860, -90), (960, 110))]}, open('/tmp/peli/e/hs_lugares.json', 'w'))
     for n, L, k in SESIONES: print(n, sesion(n, L, CHICOS, **{**NIEVE, 'semilla': 4, **k}))
-    lo_demas()
+    lo_demas(); vecinos()

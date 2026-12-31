@@ -42,7 +42,7 @@ Las reglas y las medidas son las de siempre (`habilidades.json`); cambia lo que 
 
 ## Lo que resuelve en el cuerpo
 
-- **Don Tronco** va al cinto, así que se ve también con capa o mochila. La vaina se corre 10 cm para atrás con capa, y con mochila se guarda (`espalda` en su fila de `PROPIO`).
+- **Don Tronco** va al cinto y se guarda con capa o mochila, junto con su cuerda (`CuerdaT`): se metía en ellas. La vaina se corre 10 cm para atrás con capa, y con mochila también se guarda (`espalda` en su fila de `PROPIO`).
 - **El arma de la mano izquierda** (la daga de los accesorios): `izquierda` en su fila de `PROPIO` dice en qué mano va. De Ninja reemplaza al copo que tiene en la mano; de Brujo va en la mano libre; de Berserker no se dibuja, porque ya lleva dos hachas. En los demás personajes con esqueleto sale en la mano del arma principal: es de antes y sigue sin arreglar.
 - **Envainar:** la mano acompaña a la espada hasta la vaina (`_huesos.envaina` y `acompana`); suelta de golpe parecía que volaba sola.
 - La cinta de aurora de la legendaria va por detrás y se abre como un arco, para no tapar la cámara del juego.

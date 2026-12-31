@@ -173,5 +173,6 @@ def inercia(m, e, R):
     N1, N2 = [q for q in N1 if hay(q[0])], [q for q in N2 if hay(q[0])]; ch = choques_tira(R, e); TI = R.TIRAS
     C_ = [Cadena(e, [f'Cola{i}' for i in range(R.N_COLA)], R.JUNTAS[-1], hz=(6.2, 4.2), amortigua=.50, aire=.6, peso=.03, tope=.26, base=.36, choca=lambda W, pos: R.choques_cola(P, W, pos), suelo=R.SUELO_COLA),
           Cadena(e, [f'BufA{i}' for i in range(6)], TI['BufA'][-1], hz=(1.7, 1.2), amortigua=.30, aire=2.3, peso=.95, tope=.70, base=2.6, choca=ch, suelo=.03), Cadena(e, [f'BufB{i}' for i in range(5)], TI['BufB'][-1], hz=(1.9, 1.3), amortigua=.30, aire=2.1, peso=.95, tope=.70, base=2.6, choca=ch, suelo=.03),
+          *[Cadena(e, [f'{n}{i}' for i in range(3)], TI[n][-1], hz=hz, amortigua=.28, aire=2.4, peso=.90, tope=.62, base=1.9, choca=ch, suelo=.03) for n, hz in (('CinA', (2.1, 1.5)), ('CinB', (2.4, 1.7))) if n in TI],
           Cadena(e, [f'Punta{i}' for i in range(3)], TI['Punta'][-1], hz=(5.2, 3.2), amortigua=.24, aire=.8, peso=.10, tope=.50, base=.30)]
     I_ = Inercia(e, [N1, N2], C_, [Capa(e, R), Falda(e, R)]); return I_
