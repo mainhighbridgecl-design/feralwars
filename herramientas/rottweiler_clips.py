@@ -26,6 +26,9 @@ def HD(Q, eje, filo, d=None, polo=(1.0, -.5, -.5), w='R', ug=0.0):
     e = E_['e']; a = uni(np.array(eje, float)); Q = np.array(Q, float) + a*ug; dd = CL._dedos('D', Q, a, d); RM = M_(a, cruz(dd, a)) @ e.ma['D']['M'].T; return dict(manoD=mano(Q - RM @ e.agarre['D'], a, dd, 1.0, w, polo), rueda2=_filo(dd, a, filo), desliza2=-ug)
 espejo3 = lambda v: (-v[0], v[1], v[2])
 def DOS(Q, eje, filo, d=None, **k): return {**HI(Q, eje, filo, d=d, **k), **HD(espejo3(Q), espejo3(eje), espejo3(filo), d=None if d is None else (-d[0], d[1], d[2]), **k)}      # las dos en espejo
+def _largo(h, s): return lambda Q, eje, filo, d=None, **k: h(np.array(Q, float) + s*uni(np.array(eje, float)), eje, filo, d=d, **{'ug': -s, **k})
+HIL, HDL = _largo(HI, .17), _largo(HD, .17)                                                                              # para pegar: la mano se corre hasta la punta del mango. Alcanza más, y lo que sobra no se le mete en el brazo
+def DOSL(Q, eje, filo, d=None, **k): return {**HIL(Q, eje, filo, d=d, **k), **HDL(espejo3(Q), espejo3(eje), espejo3(filo), d=None if d is None else (-d[0], d[1], d[2]), **k)}
 def en_hacha2(W, pos, u, x=0.0): e = E_['e']; return pos['Hacha2'] + W['Hacha2'] @ (e.ma['D']['s']*u + e.ma['D']['d']*x)
 LEJOS = (.62, .32)                                              # del puño al medio del filo: (a lo largo del mango, hacia el filo)
 def filoI(W, pos): return en_hoja(W, pos, *LEJOS)
@@ -49,6 +52,13 @@ con_, mas, claves_ = posturas(BASE, AT, arco=('manoD', 'manoI'))
 def con(b=None, **k): return con_(b, **k)
 def claves(K, **kw): return claves_(K, **kw)
 CL.con, CL.mas, CL.claves = con, mas, claves
+def al_torso(p):
+    """La misma postura, con las manos pedidas respecto del pecho: así, entre una y otra, el brazo gira alrededor del hombro aunque él se agache. Pedidas respecto del suelo, se encogía justo en el golpe."""
+    e = E_['e']; q = {k: np.array(v, float).copy() for k, v in p.items()}; o, W, X = e.resolver({k: v.copy() for k, v in q.items()}); T, x, P = W['Torso'], X['Torso'], e.P['Torso']; R0, r0 = W[e.raiz], X[e.raiz]
+    for l in 'DI':
+        m = q['mano' + l]
+        if m[12] > .99: m[:3] = P + T.T @ (r0 + R0 @ m[:3] - x); m[3:6] = T.T @ R0 @ m[3:6]; m[6:9] = T.T @ R0 @ m[6:9]; m[10:13] = (1, 0, 0)
+    return q
 HOMBRO_I = dict(Q=(-.720, 1.030, .270), eje=(-.30, .66, -.68), filo=(-.86, -.30, .30), d=(.55, .10, .80), polo=(1.0, -.5, -.5))      # una al hombro…
 BASTON = dict(Q=(.830, .876, .270), eje=(.10, -1, .06), filo=(.62, 0, .80), d=(-.55, -.05, .85), polo=(1.0, -.3, -.6))              # …y la otra de bastón
 def QI(**k): return con(**{**HI(**HOMBRO_I), **HD(**BASTON), **k})
@@ -180,7 +190,7 @@ def p_correr_libre(t): p, u, c, h, st = corre(t); p['manoD'][:] = _brazo(.5 - .6
 
 # ------------------------------------------------------------------------------ saltar y montar
 T_SAL, T_AIR, T_ATE = .34, .80, .50
-def AIRE(**k): return con(**{**dict(cadera=(0, .010, 0), giro=(12, 0, 0), torso=(4, 0, 0), cabeza=(2, 0, 0), pieD=pie(.060, .250, .180, 0, 14, 18, 0, 1), pieI=pie(-.060, .170, -.200, 0, -16, 56, 0, 1), cola=(10, 0, 0), colaF=(.30, 0, 0, .30), orejaD=(-10, 0, 0), orejaI=(-10, 0, 0), fuelle=1.15, furia=.25), **{**SERIO, 'parpadoD': .16, 'parpadoI': .16, 'cejaD': .03, 'cejaI': .03, 'grune': (.3, .3)}, **DOS((-.700, 1.300, .020), (-.50, .82, -.28), (-.5, -.3, .8), d=(.05, .35, .90), polo=(1.0, .1, -.5)), **k})
+def AIRE(**k): return con(**{**dict(cadera=(0, .010, 0), giro=(12, 0, 0), torso=(4, 0, 0), cabeza=(2, 0, 0), pieD=pie(.060, .250, .180, 0, 14, 18, 0, 1), pieI=pie(-.060, .170, -.200, 0, -16, 56, 0, 1), cola=(10, 0, 0), colaF=(.30, 0, 0, .30), orejaD=(-10, 0, 0), orejaI=(-10, 0, 0), fuelle=1.15, furia=.25), **{**SERIO, 'parpadoD': .16, 'parpadoI': .16, 'cejaD': .03, 'cejaI': .03, 'grune': (.3, .3)}, **DOSL((-.740, 1.300, .060), (-.50, .82, -.20), (-.5, -.3, .8), d=(.05, .35, .90), polo=(1.0, .1, -.5)), **k})
 AGACHA = dict(cadera=(0, -.230, -.030), giro=(20, 0, 0), torso=(18, 0, 0), cabeza=(-6, 0, 0), pieD=PZ(.090, .080, 20), pieI=PZ(-.090, -.060, -24)); ESTIRA = dict(cadera=(0, .050, .020), giro=(4, 0, 0), torso=(-8, 0, 0), cabeza=(-8, 0, 0), pieD=pie(.050, .060, -.020, 0, 14, 48, 0, .6), pieI=pie(-.050, .030, -.120, 0, -14, 54, 0, .6))
 def salta(A): return claves([(0, A(**AGACHA)), (.09, A(**ESTIRA)), (.20, A(**ESTIRA)), (T_SAL, A())])
 def p_salto(): return salta(AIRE)
@@ -188,12 +198,12 @@ def flota(A, t): a = TAU*t/T_AIR; w, c = math.sin(a), math.cos(a); p = A(); mas(
 def p_aire(t): return flota(AIRE, t)
 def p_aterriza():
     """Cae como un yunque: el suelo se entera, y él se queda un momento abajo, mirándote."""
-    g = QI(cadera=(0, -.330, .010), giro=(22, 0, 0), torso=(24, 0, 0), cabeza=(-16, 0, 0), pieD=PZ(.170, .110, 32), pieI=PZ(-.170, -.060, -36, talon=8), fuelle=.70, furia=.25, **{**APRIETA, 'gola': .3}, **DOS((-.640, .820, .260), (-.42, .10, .90), (0, -.9, .1), d=(.02, -.50, .85), polo=(1.0, 0, -.6))); m1 = con(AIRE(), cadera=(0, -.05, 0), giro=(14, 0, 0), pieD=PZ(.150, .100, 28), pieI=PZ(-.150, -.050, -32, talon=20))
+    g = QI(cadera=(0, -.330, .010), giro=(22, 0, 0), torso=(24, 0, 0), cabeza=(-16, 0, 0), pieD=PZ(.170, .110, 32), pieI=PZ(-.170, -.060, -36, talon=8), fuelle=.70, furia=.25, **{**APRIETA, 'gola': .3}, **DOSL((-.690, .820, .320), (-.42, .10, .90), (0, -.9, .1), d=(.02, -.50, .85), polo=(1.0, 0, -.6))); m1 = con(AIRE(), cadera=(0, -.05, 0), giro=(14, 0, 0), pieD=PZ(.150, .100, 28), pieI=PZ(-.150, -.050, -32, talon=20))
     return claves([(0, AIRE()), (.045, m1), (.095, g), (.200, g), (.350, QI(cadera=(0, -.050, 0), torso=(4, 3, -1))), (T_ATE, P0())])
 def fx_aterriza(t, W, pos): return junta(polvareda(t, .060, V(.24, .03, .16), 5, .9, .5, 0, .50), polvareda(t, .060, V(-.24, .03, -.02), 5, .9, .5, 5, .50), onda(t, .060, V(0, .04, .06), 0, 1.15, .36), piedras(t, .062, V(0, 0, .06), 6, 1.7))
 T_MON = 1.2
 def monta_(**k): return con(**{**dict(cadera=(0, -.500, -.050), giro=(-4, 0, 0), torso=(6, 0, 0), cabeza=(-2, 0, 2), pieD=pie(.300, .030, .380, 0, 36, -52), pieI=pie(-.300, .030, .380, 0, -36, -52), cola=(2, 0, 0)), **k})
-def MO(**k): return monta_(**{**HI((-.690, 1.060, .260), HOMBRO_I['eje'], HOMBRO_I['filo'], d=HOMBRO_I['d'], w='T'), **HD((.560, .880, .430), (.22, .66, .68), (.1, -.6, .8), d=(-.35, -.15, .90), w='T'), **k})
+def MO(**k): return monta_(**{**HIL((-.690, 1.060, .260), HOMBRO_I['eje'], HOMBRO_I['filo'], d=HOMBRO_I['d'], w='T'), **HDL((.720, .960, .360), (.34, .80, .48), (.2, -.5, .8), d=(-.20, -.05, .95), w='T'), **k})
 def p_monta(t): T = T_MON*2; b = aire(t, T, .45); s = S_(t, T); p = MO(); mas(p, torso=(-2*b, 0, 1.4*s), cabeza=(-1.0*b, 6*s, 1.2*s), respira=1.4*b, fuelle=.12*b, parpadoD=.6*parpadeo(t, 1.5), parpadoI=.6*parpadeo(t, 1.5), cola=(1, 6*s, 7*S_(t, T, -.15))); return p
 def p_monta_corre(t):
     T = .56; a = TAU*t/T; h = math.sin(a); p = MO(giro=(9, 0, 0), torso=(16, 0, 0), cabeza=(4, 0, 0), viento=3.0, furia=.35, **{**SERIO, 'grune': (.5, .5), 'cenoD': 22, 'cenoI': 22}); mas(p, cadera=(0, .035*h, .010*math.cos(a)), torso=(-5*math.sin(a - .5), 0, 0), cabeza=(2.5*math.sin(a - .9), 0, 0), manoD=mm(0, .016*h, 0), manoI=mm(0, .016*h, 0), gola=.10 + .05*h, colaF=(0, 0, 0, .55), cola=(8*math.sin(a + 1), 5*h, 0), orejaD=(-12 + 3*h, 0, 0), orejaI=(-12 + 3*h, 0, 0)); return p

@@ -19,7 +19,9 @@ from pano import Pano
 from rottweiler_copias import HU
 _dirs, _curva_n = HU._dirs, HU._curva_n; Z_ = V(0, 0, 1); X_ = V(1, 0, 0)
 PROPIO = {k: v for k, v in HU.PROPIO.items() if k not in ('voltea', 'asa', 'pta', 'esco', 'pis', 'ala', 'falda')}
-PROPIO.update(colaF=(0, 0, 0, 0), furia=0.0, llama=0.0, arde=0.0, rojo=(0, 0), fuelle=1.0, puerta=0.0, hacL=(0, 0, 1, 0, -1, 0, 0, 0, 0, 1), rueda2=0.0, desliza2=0.0)
+PROPIO.update(colaF=(0, 0, 0, 0), furia=0.0, llama=0.0, arde=0.0, rojo=(0, 0), fuelle=1.0, puerta=0.0, rueda2=0.0, desliza2=0.0)
+PLANTA_D, PLANTA_I = (.830, .876, .270, .10, -1, .06, .62, 0, .80), (-.830, .876, .270, -.10, -1, .06, -.62, 0, .80)      # plantadas a sus lados, de cabeza en el suelo: (lugar del mango, hacia dónde apunta, el filo)
+PROPIO.update(hacL=(0, *PLANTA_D), espL=(0, *PLANTA_I))                                                                   # al soltarlas pasan por ahí, no por el medio del cuerpo
 AT = dict(cadera=-.034, giro=-.030, torso=0.0, cabeza=.036, manoD=.026, manoI=.026, gola=.05, cola=.07, colaF=.06, sonrie=.02, grune=.02, espL=0.0, hacL=0.0, puerta=0.0, rojo=0.0)
 def formas_cola(n):
     b = V(0, .742, -.215)
@@ -48,7 +50,7 @@ def extras(R):
             poner('OrejaP' + l, eje_giro(R.EJE_DOBLEZ[l], 0))
         poner('Dientes', e=max(.002, min(1, max(ab*1.2, g2*1.6 - .35)))); poner('DientesB', e=max(.002, min(1, max(ab*1.3, g2*1.5 - .3)))); poner('Arrugas', e=max(.002, min(1, g2*1.6 - .25)))
         for l in 'DI': poner('Afuera' + l)
-        poner('Lengua0', giro(-2*ab + 5*ba), (0, -.004*ba, .060*sa)); poner('Lengua1', giro(15*ba, 3*sa, 0), (0, 0, .028*sa), e=(1, 1, 1 + .26*max(0, sa))); poner('Lengua2', giro(58*ba, 9*sa, -5*sa), None, e=(1, 1, .50 + 1.40*max(0, sa)))
+        ce_ = 1 - suave(ab*2.2); poner('Lengua0', giro(-2*ab + 5*ba), (0, -.004*ba - .034*ce_, .060*sa - .045*ce_)); poner('Lengua1', giro(15*ba, 3*sa, 0), (0, 0, .028*sa), e=(1, 1, 1 + .26*max(0, sa))); poner('Lengua2', giro(58*ba, 9*sa, -5*sa), None, e=(1, 1, .50 + 1.40*max(0, sa)))
         # ---- el pelo: se eriza con un número
         q = v('gola') + .05*(v('respira') - .4)
         for n, (g_, d) in GO.items(): al = n[:4] == 'Gorj'; at = suave((abs((g_ + 180) % 360 - 180) - 60)/70); k = q*(.25 + .75*at)*(1.0 if al else .7); poner(n, eje_giro(EJG[n], math.radians(30*k)), e=1 + .22*max(0, k))          # lo que se le para es el lomo

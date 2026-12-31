@@ -74,21 +74,23 @@ def pueblo(m, az):
     """Al fondo a la izquierda, la calle: más casas a oscuras."""
     m.pieza('Pueblo', (0, 0, 0))
     for i in range(170): x, y = az.uniform(-9, 9), az.uniform(3.4, 7.5); m.gema(V(x*2.6, y*2.0 - 1, -9), Z, az.choice((.012, .018, .026)), .01, V(1, 1, 1), 'Estrella', n=5)
-def cosas_suyas(m, az):
+def cosas_suyas(m, az, hachas=True):
     """Las hachas apoyadas en la pared y el atado de leña que les deja."""
     m.pieza('Suyas', (0, 0, 0)); R.pal('superior'); z = PZ_ + .22
-    R.hacha(m, V(PX - .98, .62, z + .02), uni(V(.10, -1, .26)), uni(V(-.55, .1, .83)), 1.20, 'HachaA', 0.0, 0); R.hacha(m, V(PX - 1.42, .60, z + .10), uni(V(.05, -1, .22)), uni(V(-.2, .1, .97)), 1.20, 'HachaB', 0.0, 1); m.en('Suyas'); c = V(PX + .98, .20, z + .16); ej = uni(V(1, 0, .28)); s = np.cross(ej, Y)
+    if hachas: R.hacha(m, V(PX - .98, .62, z + .02), uni(V(.10, -1, .26)), uni(V(-.55, .1, .83)), 1.20, 'HachaA', 0.0, 0); R.hacha(m, V(PX - 1.42, .60, z + .10), uni(V(.05, -1, .22)), uni(V(-.2, .1, .97)), 1.20, 'HachaB', 0.0, 1)
+    m.en('Suyas'); c = V(PX + .98, .20, z + .16); ej = uni(V(1, 0, .28)); s = np.cross(ej, Y)
     for x, y, r, L_ in ((-.10, 0, .058, .27), (.02, .0, .062, .29), (.14, .01, .056, .26), (-.05, .10, .055, .28), (.08, .10, .058, .27), (.01, .19, .052, .26)): q = lambda t, k: ovalo(c + s*x + Y*y + ej*L_*t, s, Y, r*k, r*k*.94, n=9, p=2.2, fase=.5); m.loft([q(-1, .93), q(-.96, 1), q(-.3, .96), q(.4, 1.03), q(.96, 1), q(1, .93)], lambda u, k, cc, n: M0 if k < 0 else mz(M3, M1, .35 + .4*max(0, n[1]))*(1 + az.uniform(-.2, .2)), 'Madera', jit=.09)
     for t in (-.42, .42): R.cuerda(m, [c + ej*.29*t + s*(.02 + .185*math.cos(a)) + Y*(.085 + .165*math.sin(a)) for a in np.linspace(0, 2*math.pi, 23)], .016, *c_('#d8b98a', '#9a7648'))
 def materiales_noche(m):
     materiales(m); m.material('Estrella', (0, 0, 0), emis=(.75, .85, 1.0), fuerza=.9); m.material('Hielo', (.5, .5, .5), rug=.2)
     for i in range(8): m.material(f'Vela{i}', (0, 0, 0), emis=tuple(mz(V(.60, .16, .02), V(1.5, .82, .26), i/7)), fuerza=1.0)
 L.MATERIALES.update(Hielo=(.15, 0, .9, .06, 1, 0, 0, .02, 5, .4))
-def estudio():
-    k = hashlib.md5(b''.join(open(os.path.join(AQUI, q), 'rb').read() for q in ('puerta.py', 'fragua.py'))).hexdigest()[:10]; r = TMP + f'/M/puerta_{k}.pkl'
+def estudio(hachas=True):
+    k = hashlib.md5(b''.join(open(os.path.join(AQUI, q), 'rb').read() for q in ('puerta.py', 'fragua.py'))).hexdigest()[:10]; r = TMP + f'/M/puerta_{k}{"" if hachas else "_sin"}.pkl'
     if not os.path.exists(r):
         R.pal('superior'); m = Modelo('Puerta', 9); materiales_noche(m); az = random.Random(20)
-        for f in (casa, nieve, huellas, pueblo, cosas_suyas): f(m, az)
+        for f in (casa, nieve, huellas, pueblo): f(m, az)
+        cosas_suyas(m, az, hachas)
         c = L.de_mundo(m); pickle.dump((c.T, c.C, c.E, c.M, c.nombres), open(r, 'wb'))
     return L.Cosas(*pickle.load(open(r, 'rb')))
 def copos(n=420, sem=2):

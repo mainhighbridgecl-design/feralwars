@@ -225,7 +225,7 @@ def llamas_vivas(m):
 # ------------------------------------------------------------------------------ armar todo
 def materiales_vivos(m):
     H.materiales(m); RO.materiales_ropa(m); W = lambda n, b, e, f=1.0, r=.6: m.material(n, b, emis=e, fuerza=f, rug=r)
-    W('Amor', (.12, .02, .05), (1.0, .20, .34)); W('Rabia', (.12, .02, .01), (1.0, .07, .03), 1.1); W('Sueno', (.03, .06, .14), (.17, .44, 1.0)); W('Tajo', (.20, .06, .01), (1.0, .30, .04), 1.2); W('TajoB', (.20, .12, .04), (1.0, .72, .28), 1.6); m.material('Polvo', (.30, .24, .20), rug=.95); m.material('Humo', (.16, .15, .16), rug=.95)
+    W('Amor', (.14, .02, .01), (1.0, .10, .03), 1.15); W('Rabia', (.12, .02, .01), (1.0, .07, .03), 1.1); W('Sueno', (.03, .06, .14), (.17, .44, 1.0)); W('Tajo', (.20, .06, .01), (1.0, .30, .04), 1.2); W('TajoB', (.20, .12, .04), (1.0, .72, .28), 1.6); m.material('Polvo', (.30, .24, .20), rug=.95); m.material('Humo', (.16, .15, .16), rug=.95)
 LUCES_ = ()
 def armar(m, clases=CLASES):
     """Todo él con todo lo que se puede poner. Sin ranura va lo que es solo cuerpo: cara, orejas, cola, manos y patas."""
