@@ -1,6 +1,6 @@
 # Husky siberiano macho, corazón de aurora
 
-El ninja más callado del norte, hasta que abre la boca. Estado al 31-dic-2026: **completo con el cuerpo nuevo, en la rama `husky-siberiano`, apagado; ponerlo en `main` espera el sí de wAr**.
+El ninja más callado del norte, hasta que abre la boca. Estado al 31-dic-2026: **completo con el cuerpo nuevo y prendido en `main`**, con el sí de wAr («Ponlo en main»). La hembra sigue de vóxeles: nadie la ha pedido.
 
 - **La primera versión** (commit `4afb309b`, 2,05 bloques) quedó completa y probada. Al verla, wAr dijo que lo encontraba «muy chico, como muy flaco», que «Husky es un perro bien grande», y lo pidió «más grande, más fuerte», «entre fuerte y esbelto». Del cuerpo nuevo dijo «Hace ese husky».
 - **Sus 167 animaciones siguen escritas para el cuerpo de la primera versión** y pasan solas al de ahora: ver «Dos esqueletos», más abajo. Una animación nueva se escribe igual que las que hay.
@@ -71,7 +71,7 @@ Si cambian las piezas del cuerpo, borrar también `/tmp/husky.pkl.ve.npy` (las c
 
 En el juego: su fila en `PROPIO`, `RAZAS` y `portes` de `personaje_vivo.gd`, `recetas_husky.gd` (Ninja y las piezas) y `recetas_husky_clases.gd` (Brujo, Berserker, impactos y estados). Prueba: `pruebas/husky_siberiano.tscn` con `CLASE=brujo` o `berserker`. Videos y láminas: `herramientas/husky_siberiano_pelicula/` (ver su LEEME).
 
-**Para prenderlo:** sacar `"perro_husky_siberiano"` de `static var apagadas`, en `juego3d/jugador/personaje_vivo.gd`. Para apagarlo, volver a ponerlo: vuelve a sus cuadros de vóxeles.
+**Para apagarlo**, si algo sale mal: poner `"perro_husky_siberiano"` en `static var apagadas`, en `juego3d/jugador/personaje_vivo.gd`. Vuelve a sus cuadros de vóxeles, con sus tres clases.
 
 ## Aprendido al meterlo al juego
 

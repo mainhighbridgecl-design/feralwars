@@ -1,6 +1,6 @@
 extends "res://pruebas/golden_retriever.gd"
 ## El Husky siberiano: la misma prueba que el Golden Retriever (teclas, PRUEBA=1, FOTOS, POSES, RETRATO, LUCE y CLASE), con él puesto. CLASE=brujo o berserker lo pone de esa clase;
-## sin nada, Ninja. En el juego lo prende sacarlo de Vivo.apagadas (juego3d/jugador/personaje_vivo.gd). Acá sale prendido igual.
+## sin nada, Ninja. Está prendido en el juego desde el 31-dic-2026; para apagarlo, poner "perro_husky_siberiano" en Vivo.apagadas (juego3d/jugador/personaje_vivo.gd). Acá sale prendido igual.
 
 const Ninja := preload("res://juego3d/habilidades/ninja.gd")
 const HU := preload("res://juego3d/habilidades/recetas_husky.gd")

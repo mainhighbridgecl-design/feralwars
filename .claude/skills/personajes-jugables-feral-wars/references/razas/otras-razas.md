@@ -1,6 +1,6 @@
 # Las otras razas
 
-Menos el Maine Coon, el Esfinge, el Mau egipcio, el gato negro, el Bobtail japonés, el Siamés y el Angora (él y ella), el Mastín tibetano macho, el Golden Retriever y el Labrador (él y ella), todas se ven de vóxeles en el juego al 31-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
+Menos el Maine Coon, el Esfinge, el Mau egipcio, el gato negro, el Bobtail japonés, el Siamés y el Angora (él y ella), el Mastín tibetano y el Husky siberiano machos, el Golden Retriever y el Labrador (él y ella), todas se ven de vóxeles en el juego al 31-dic-2026. Cuando se haga una, crear `references/razas/<raza>.md` con el mismo orden que [maine-coon.md](maine-coon.md) y marcarla aquí.
 
 | Raza | Id en el juego | Clase | Arma | Estado |
 |---|---|---|---|---|
@@ -17,13 +17,13 @@ Menos el Maine Coon, el Esfinge, el Mau egipcio, el gato negro, el Bobtail japon
 | Beagle | `perro_beagle` | Rastreador | ballesta, y según la rama pistolas o rifle | pendiente |
 | Rottweiler | `perro_rottweiler` | Berserker | dos hachas | pendiente |
 | Pastor alemán | `perro_pastor_aleman` | Guardián | lanza y escudo | pendiente |
-| Husky siberiano | `perro_husky_siberiano` | Ninja | ninjatō y shuriken | macho hecho con el cuerpo de 2,5 bloques, apagado y sin ir a `main` hasta que wAr diga que sí: ficha en `husky-siberiano.md`, rama `husky-siberiano`; hembra pendiente |
+| Husky siberiano | `perro_husky_siberiano` | Ninja | ninjatō y shuriken | [macho hecho y prendido, con sus tres clases](husky-siberiano.md); hembra pendiente |
 
 Salen de `juego3d/jugador/razas.gd` (`DATOS`) y `juego3d/combate/ataque_basico.gd` (`ARMA`). Cada raza tiene macho y hembra: la clase, las habilidades y el equipo son los mismos; cambia el modelo.
 
 ## Tamaño
 
-El Maine Coon mide 2,3 bloques y es el más grande **de los gatos**: ningún gato lo pasa. Los demás gatos, entre 1,85 y 2,0. El Bobtail quedó en 1,95 él y 1,85 ella; el Siamés y el Angora, en 1,90 y 1,80. Como el cuerpo de este estilo es más angosto, con la misma altura se ven más chicos: por eso conviene subirles un poco. De los perros, el Mastín tibetano quedó en 2,30 bloques, como el Maine Coon y bastante más ancho; se mostró así en las láminas y el diseño se aprobó. El Labrador quedó en 2,0 él y 1,9 ella, tal como lo aprobó Rober en la lámina. De los demás perros no se ha dicho nada: preguntarle.
+El Maine Coon mide 2,3 bloques y es el más grande **de los gatos**: ningún gato lo pasa. Los demás gatos, entre 1,85 y 2,0. El Bobtail quedó en 1,95 él y 1,85 ella; el Siamés y el Angora, en 1,90 y 1,80. Como el cuerpo de este estilo es más angosto, con la misma altura se ven más chicos: por eso conviene subirles un poco. De los perros, el Mastín tibetano quedó en 2,30 bloques, como el Maine Coon y bastante más ancho; se mostró así en las láminas y el diseño se aprobó. El Labrador quedó en 2,0 él y 1,9 ella, tal como lo aprobó Rober en la lámina. El Husky macho quedó en 2,5, el más alto de todos: con 2,05, wAr lo encontró «muy chico, como muy flaco». De los demás perros no se ha dicho nada: preguntarle.
 
 ## Qué cambia de verdad en cada una
 

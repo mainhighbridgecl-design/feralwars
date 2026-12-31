@@ -75,4 +75,4 @@ En Python, lo que comparten las razas se copia aparte y se le cambian las consta
 
 ## Prenderlo
 
-Cuando lo aprueben: sacar la raza de `static var apagadas` (o `static var hembras := true`, para la hembra de una raza de `CON_HEMBRA`) en `personaje_vivo.gd`, correr las pruebas de [pruebas-y-trampas.md](pruebas-y-trampas.md) y subir. Los dos Maine Coon, el Mastín tibetano macho y los dos Golden Retriever ya están prendidos; en las notas no consta que se hayan probado en un celular ni con el servidor de verdad.
+Cuando lo aprueben: sacar la raza de `static var apagadas` (o `static var hembras := true`, para la hembra de una raza de `CON_HEMBRA`) en `personaje_vivo.gd`, correr las pruebas de [pruebas-y-trampas.md](pruebas-y-trampas.md) y subir. Los dos Maine Coon, el Mastín tibetano macho, los dos Golden Retriever y el Husky siberiano macho ya están prendidos; en las notas no consta que se hayan probado en un celular ni con el servidor de verdad.
