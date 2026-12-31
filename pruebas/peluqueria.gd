@@ -111,7 +111,7 @@ func _ready() -> void:
 	var r: Vector3 = p._rulo.global_position
 	revisar(p.cercano(Vector2(r.x, r.z - 3.0)).get("atiende") == p and p.cercano(Vector2(r.x, r.z - 6.0)).is_empty(), "el botón sale de cerca, y de lejos no")
 	juego.jugador.global_position = r + Vector3(0, 0, -3)
-	juego.jugador.poner_raza("gato_siames", "hembra", {})
+	juego.jugador.poner_raza("gato_angora", "hembra", {})
 	p.atender()
 	await espera(2)
 	revisar(p._pantalla == null and not juego.jugador.control_externo, "a la que todavía no trae rasgos para elegir le dice que no, y sigue jugando")

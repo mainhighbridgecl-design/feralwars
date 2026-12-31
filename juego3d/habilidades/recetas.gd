@@ -16,6 +16,8 @@ const RecetasGoldenHembraClases := preload("res://juego3d/habilidades/recetas_go
 const RecetasMau := preload("res://juego3d/habilidades/recetas_mau.gd")
 const RecetasNegro := preload("res://juego3d/habilidades/recetas_negro.gd")
 const RecetasNegroMonje := preload("res://juego3d/habilidades/recetas_negro_monje.gd")
+const RecetasBobtail := preload("res://juego3d/habilidades/recetas_bobtail.gd")
+const RecetasSiames := preload("res://juego3d/habilidades/recetas_siames.gd")
 const RecetasHusky := preload("res://juego3d/habilidades/recetas_husky.gd")
 const RecetasHuskyClases := preload("res://juego3d/habilidades/recetas_husky_clases.gd")
 const RecetasEsfinge := preload("res://juego3d/habilidades/recetas_esfinge.gd")
@@ -80,7 +82,7 @@ const G_GATO_SUERTE_2 := ["X.....X.X", "XX...XXXX", "XXXXXXX.X", "XkXXXkX..", "X
 static func con_esqueleto(id: String, quien) -> bool:
 	if RecetasPaladin.tiene(id):
 		return true
-	if RecetasGoldenClases.tiene(id, quien) or RecetasGoldenHembraClases.tiene(id, quien) or RecetasNegroMonje.tiene(id, quien) or RecetasHusky.tiene(id, quien) or RecetasHuskyClases.tiene(id, quien):
+	if RecetasGoldenClases.tiene(id, quien) or RecetasGoldenHembraClases.tiene(id, quien) or RecetasNegroMonje.tiene(id, quien) or RecetasBobtail.tiene(id, quien) or RecetasSiames.tiene(id, quien) or RecetasHusky.tiene(id, quien) or RecetasHuskyClases.tiene(id, quien):
 		return true
 	return (RecetasLeon.tiene(id) or RecetasGolden.tiene(id) or RecetasMontana.tiene(id) or RecetasEsfinge.tiene(id) or RecetasMau.tiene(id) or RecetasNegro.tiene(id)) and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo)
 
@@ -100,8 +102,14 @@ static func dibujar(id: String, ctx: Dictionary) -> void:
 		if RecetasGoldenHembra.tiene(id, ctx["quien"]):      # y de Chamán: las mismas habilidades que él, dibujadas a su manera
 			RecetasGoldenHembra.dibujar(id, ctx)
 			return
+		if RecetasBobtail.tiene(id, ctx["quien"]):           # el Bobtail japonés, el samurái
+			RecetasBobtail.dibujar(id, ctx)
+			return
 		if RecetasNegroMonje.tiene(id, ctx["quien"]):        # el gato negro, de Monje
 			RecetasNegroMonje.dibujar(id, ctx)
+			return
+		if RecetasSiames.tiene(id, ctx["quien"]):            # el Siamés
+			RecetasSiames.dibujar(id, ctx)
 			return
 		if RecetasHusky.tiene(id, ctx["quien"]):             # el Husky siberiano, de Ninja
 			RecetasHusky.dibujar(id, ctx)
