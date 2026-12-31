@@ -76,9 +76,9 @@ def lo_demas():
     for cl, n in (('', 'hs_ropa'), ('brujo', 'hs_ropa_b'), ('berserker', 'hs_ropa_k')):
         g(n, dura=4.4, cosas=[[0, 'proxima', 60], [0, 'ropa', 'N'], [0, 'cineR', -40, 7, 5.0, 1.05, 40, 0], [.03, 'cineR', 22, 6, 4.6, 1.05, 40, 4.2], [1.1, 'ropa', 'S'], [2.2, 'ropa', 'E'], [3.3, 'ropa', 'L']], **{**P, 'ropa': 'N', **(dict(clase=cl) if cl else {})})
 def vecinos():
-    """Él entre el Maine Coon y el Golden, los tres con la ropa superior: de frente, de costado y con la cámara del juego, por la espalda."""
-    am = [[0, 'amigo', 'Maine', 'gato_maine_coon', 'macho', 'S', -2, 0, 0], [0, 'amigo', 'Golden', 'perro_golden_retriever', 'macho', 'S', 2, 0, 0]] + [[x, 'amigo_pon', n, 1.75, g] for x in (.02, .3) for n, g in (('Maine', -90), ('Golden', 90))]
-    _g('hs_vecinos', dura=6.0, cosas=am + [[0, 'proxima', 60], [0, 'cineR', 0, 5, 6.2, 1.22, 42, 0], [2.0, 'cineR', 34, 6, 6.2, 1.22, 42, 0], [4.0, 'cineR', 180, 12, 6.0, 1.35, 46, 0]], **{**P, 'hora': float(os.environ.get('HORA_V', P['hora']))})
+    """Él entre el Maine Coon y el Golden, los tres con la ropa superior: de frente y casi de frente, de lejos y con lente larga para que ninguno se vea más grande por estar más cerca, y con la cámara del juego, por la espalda."""
+    am = [[0, 'amigo', 'Maine', 'gato_maine_coon', 'macho', 'S', -2.15, 0, 0], [0, 'amigo', 'Golden', 'perro_golden_retriever', 'macho', 'S', 2.15, 0, 0]] + [[x, 'amigo_pon', n, 1.75, g] for x in (.02, .3) for n, g in (('Maine', -90), ('Golden', 90))]
+    _g('hs_vecinos', dura=6.6, cosas=am + [[0, 'proxima', 60], [0, 'cineR', 0, 2, 9.2, 1.22, 24, 0], [2.6, 'cineR', 16, 3, 9.2, 1.22, 24, 0], [4.4, 'cineR', 180, 10, 5.6, 1.35, 44, 0]], **{**P, 'hora': float(os.environ.get('HORA_V', P['hora']))})
 if __name__ == '__main__':
     if 'lugares' in sys.argv: json.dump({**E.YO, 'nombre': 'hs_lugares', 'lugar': LUGAR, 'hora': .33, 'nubes': .22, 'lejos': 7.0, 'lugares': [[x, z, [60, 180, 300]] for x, z in ((870, -20), (930, -20), (990, -40), (900, 60), (860, -90), (960, 110))]}, open('/tmp/peli/e/hs_lugares.json', 'w'))
     for n, L, k in SESIONES: print(n, sesion(n, L, CHICOS, **{**NIEVE, 'semilla': 4, **k}))

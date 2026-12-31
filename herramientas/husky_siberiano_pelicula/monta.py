@@ -34,9 +34,10 @@ TODO = {'ninja': ({'hs_titulo': [(.4, 4.4, 'HUSKY SIBERIANO', 'corazón de auror
                    'hs_veneno': rama('hs_veneno', 'husky_siberiano', 'NINJA · VENENO'), 'hs_espada': rama('hs_espada', 'husky_siberiano', 'NINJA · ESPADA'), 'hs_sombra': rama('hs_sombra', 'husky_siberiano', 'NINJA · SOMBRA')}, [('titulo.ogg', 'hs_titulo', 0), ('jefe.ogg', 'hs_veneno', 0)]),
         'brujo': ({f'hs_brujo{k}': rama(f'hs_brujo{k}', 'labrador', 'BRUJO') for k in (1, 2, 3)}, [('jefe.ogg', 'hs_brujo1', 0)]),
         'berserker': ({n: rama(n, 'rottweiler', 'BERSERKER') for n in ('hs_furia', 'hs_saltos', 'hs_aguante')}, [('jefe.ogg', 'hs_furia', 0)]),
-        'vida': ({'hs_emo1': seguidas('hs_emo1', [('Se ríe', ''), ('Le contaron un secreto', 'y no aguanta'), ('Orgulloso', '')], S), 'hs_tronco': seguidas('hs_tronco', [('Don Tronco', 'su doble, según él'), ('Borra sus huellas', 'con la cola')], S), 'hs_baile': [(.15, 3.8, 'Baila', '', S)],
+        'vida': ({'hs_vecinos': [(.35, 2.5, 'Husky siberiano', 'entre el Maine Coon y el Golden', 'SU PORTE'), (2.7, 4.3, 'Grande y fuerte', '2,5 bloques: el perro más alto', 'SU PORTE'), (4.5, 6.5, 'Como lo ves al jugar', '', 'SU PORTE')],
+                  'hs_emo1': seguidas('hs_emo1', [('Se ríe', ''), ('Le contaron un secreto', 'y no aguanta'), ('Orgulloso', '')], S), 'hs_tronco': seguidas('hs_tronco', [('Don Tronco', 'su doble, según él'), ('Borra sus huellas', 'con la cola')], S), 'hs_baile': [(.15, 3.8, 'Baila', '', S)],
                   'hs_aulla': [(.15, 5.1, 'De noche se los cuenta a la luna', 'la única que no repite nada', S)], 'hs_brujo_g': [(.15, 4.9, 'Se los cuenta al frasco', 'cuando es Brujo', S)], 'hs_bers_g': [(.15, 4.5, 'Le pasa la lengua al hacha', 'cuando es Berserker', S)],
-                  'hs_ropa': ROPA('NINJA'), 'hs_ropa_b': ROPA('BRUJO'), 'hs_ropa_k': ROPA('BERSERKER')}, [('pueblo.ogg', 'hs_emo1', 0), ('puerto.ogg', 'hs_ropa', 0)])}
+                  'hs_ropa': ROPA('NINJA'), 'hs_ropa_b': ROPA('BRUJO'), 'hs_ropa_k': ROPA('BERSERKER')}, [('pueblo.ogg', 'hs_vecinos', 0), ('puerto.ogg', 'hs_ropa', 0)])}
 if cual == 'habilidades': T = {k: v for c in ('ninja', 'brujo', 'berserker') for k, v in TODO[c][0].items()}; MUSICA = [('titulo.ogg', 'hs_titulo', 0), ('jefe.ogg', 'hs_veneno', 0)]
 else: T, MUSICA = TODO[cual]
 ORDEN = list(T)
