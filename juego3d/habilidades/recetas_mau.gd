@@ -32,7 +32,7 @@ static func tiene(id: String) -> bool:
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
 	var yo := new()
-	yo.call(id.get_slice("__", 1), ctx)
+	yo.call(str(ctx["mec"].get("receta", id.get_slice("__", 1))), ctx)
 
 
 # ------------------------------------------------------------------ piezas
@@ -430,7 +430,19 @@ func flecha_perforante(ctx: Dictionary) -> void:
 
 
 func tiro_rapido(ctx: Dictionary) -> void:
-	_flecha_suelta(ctx, "FlechaP", "EstB", 1.1, "DestB", 0.7)
+	if not ctx["mec"].get("triple_flecha", false):
+		_flecha_suelta(ctx, "FlechaP", "EstB", 1.1, "DestB", 0.7)
+		return
+	var cada := float(ctx["mec"].get("cada", 0.18))
+	var n := int(ctx["mec"].get("golpes", 3))
+	var tp := SALE + maxf(0.05, float(ctx["t_impacto"]))
+	var blanco := [Vector3.ZERO]
+	var o := obra(ctx, SALE, tp + (n - 1) * cada + 0.5, func(ob: Obra, _t: float) -> void:
+		for i in n:
+			ob.vuela(SALE + i * cada, tp + i * cada, ob.mu(SALE + i * cada), blanco[0], "FlechaP", "EstB", 1.1))
+	blanco[0] = _blanco(ctx, o)
+	for i in n:
+		o.golpe(tp + i * cada, blanco[0], "DestB", 0.7)
 
 
 ## La que va derecho al elegido y llega justo cuando entra el golpe.
@@ -551,7 +563,7 @@ func flecha_multiple(ctx: Dictionary) -> void:
 
 ## Tres flechas y un soplo de polvo a los pies.
 func disparo_de_retirada(ctx: Dictionary) -> void:
-	_abanico(ctx, 3, "FlechaP", "EstB", 1.15, func(ob: Obra, t: float) -> void:
+	_abanico(ctx, int(ctx["mec"].get("flechas", 3)), "FlechaP", "EstB", 1.15, func(ob: Obra, t: float) -> void:
 		for i in 12:
 			var u := (t - SALE - 0.015 * i) / 0.7
 			if u > 0.0 and u < 1.0:

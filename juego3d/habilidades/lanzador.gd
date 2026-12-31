@@ -1122,7 +1122,7 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 	# habilidades de arma: el personaje anima el golpe (o el lanzamiento) con el efecto en el arma, y la receta y el
 	# daño esperan al cuadro del golpe (golpe_arma.gd); las que mueven al personaje ya llegan a tiempo
 	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
-		quien.vivo.habilidad(id, GolpeArma.color(id, mec))      # el que tiene esqueleto hace el gesto de esa habilidad
+		quien.vivo.habilidad(str(mec.get("animacion", id)), GolpeArma.color(id, mec))      # el que tiene esqueleto hace el gesto de esa habilidad
 	var espera := GolpeArma.empezar(quien, id, mec, ctx)
 	if espera > 0.0:
 		_despues(espera, func() -> void:
@@ -1308,6 +1308,8 @@ func _bola_de_golpes(ctx: Dictionary) -> void:
 			var o: Node3D = ctx["principal"]
 			if o == null or not is_instance_valid(o) or not is_instance_valid(quien):
 				return
+			if mec.get("triple_flecha", false) and (o.get("ko") == true or not o.is_in_group("objetivo_combate")):
+				return
 			_golpear_varios(ctx, [o], float(mec.get("pct", 0)), g == golpes - 1)
 			if bool(ctx["solo_visual"]) or not mec.has("empuja"):
 				return
@@ -1463,7 +1465,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			if _pasiva("luz_que_pega") and quien == jugador:
 				jugador.curar(int(d * _pv("luz_que_pega") / 100.0))
 				_brilla("luz_que_pega")
-			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("icono", "")) == "fuego":
+			if _pasiva("brasas") and str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) == "fuego":
 				var eb := Estados.de(o)
 				if eb:
 					eb.aplicar("quemado", 3.0, _pv("brasas") / 100.0 * _poder())
@@ -1482,7 +1484,12 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 		var est: Dictionary = mec.get("estado", {})
 		if mec.has("estado_ultimo") and ultimo:
 			est = mec["estado_ultimo"]
-		if not est.is_empty() and (not est.has("prob") or randf() * 100.0 < float(est["prob"])):
+		var prob_estado := float(est.get("prob", 100.0))
+		if str(est.get("tipo", "")) == "congelado" and _pasiva("escarcha"):
+			prob_estado = minf(100.0, prob_estado + _pv("escarcha"))
+			if not solo:
+				_brilla("escarcha")
+		if not est.is_empty() and (not est.has("prob") or randf() * 100.0 < prob_estado):
 			var e := Estados.de(o)
 			if e:
 				var valor := float(est.get("valor", 0))
@@ -1532,9 +1539,13 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		var max_o = Ninja._vida_max(o)
 		if vida_o != null and max_o != null and float(max_o) > 0.0 and float(vida_o) / float(max_o) < float(mec["ejecuta"]) / 100.0:
 			d *= 2.0
-	if est and (est.tiene("frenado") or est.tiene("congelado")) and _pasiva("escarcha"):
-		d *= 1.0 + _pv("escarcha") / 100.0
-		_brilla("escarcha")
+	var elem_mago := str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) if progreso else ""
+	if elem_mago == "fuego" and _pasiva("llama_viva"):
+		d *= 1.0 + _pv("llama_viva") / 100.0
+		_brilla("llama_viva")
+	elif elem_mago == "electrico" and _pasiva("conductor"):
+		d *= 1.0 + _pv("conductor") / 100.0
+		_brilla("conductor")
 	if est and (est.tiene("aturdido") or est.tiene("derribado")) and _pasiva("sin_reglas"):
 		d *= 1.15
 		_brilla("sin_reglas")
@@ -1845,6 +1856,9 @@ func _dash(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> v
 				return
 		var col = (jugador as CharacterBody3D).move_and_collide(paso)
 		if col:
+			if ctx["mec"].get("mov", {}).get("sin_escalon", false):
+				choco[0] = true
+				return
 			(jugador as CharacterBody3D).move_and_collide(Vector3(0, 1.0, 0))
 			(jugador as CharacterBody3D).move_and_collide(paso)
 		recorrido[0] += paso.length()

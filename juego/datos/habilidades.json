@@ -745,15 +745,10 @@
        "id": "esfinge__bola_de_fuego"
       },
       {
-       "tipo": "mejora",
-       "nombre": "Llama viva",
+       "tipo": "pasiva",
+       "nombre": "Maestría ígnea",
        "icono": "fuego",
-       "texto": "Bola de fuego hace +10% de daño por rango.",
-       "mejora": {
-        "habilidad": "esfinge__bola_de_fuego",
-        "danio": 10
-       },
-       "requiere": "esfinge__bola_de_fuego",
+       "texto": "+15% de daño de habilidades de fuego.",
        "fila": 0,
        "col": 2,
        "nivel": 1,
@@ -762,14 +757,47 @@
       },
       {
        "tipo": "activa",
+       "nombre": "Llamarada reveladora",
+       "icono": "fuego",
+       "mana": 9,
+       "enfriamiento": 12,
+       "texto": "Onda de fuego alrededor del mago: 120% AP; revela enemigos e impide su sigilo durante 5 s.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 120,
+        "revela_s": 5,
+        "escala_ap": 1.0
+       },
+       "efecto": "Onda de fuego expansiva en todas direcciones.",
+       "elemento": "fuego",
+       "fila": 1,
+       "col": 1,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "esfinge__dardo_de_fuego"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Cataclismo",
+       "icono": "fuego",
+       "texto": "Las habilidades de fuego queman por 30% AP durante 3 s.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "esfinge__brasas"
+      },
+      {
+       "tipo": "activa",
        "nombre": "Muro de llamas",
        "icono": "fuego",
        "mana": 16,
        "enfriamiento": 10,
        "texto": "Muro de fuego: 60% AP por impacto, bloquea, quema y empuja enemigos; aliados pasan libremente.",
-       "fila": 1,
-       "col": 0,
-       "nivel": 6,
+       "fila": 2,
+       "col": 1,
+       "nivel": 11,
        "rango_max": 5,
        "efecto": "Fila de 5 columnas de fuego de vóxeles que suben y bajan como olas.",
        "mecanica": {
@@ -797,53 +825,20 @@
        "id": "esfinge__muro_de_llamas"
       },
       {
-       "tipo": "activa",
-       "nombre": "Llamarada reveladora",
-       "icono": "fuego",
-       "mana": 9,
-       "enfriamiento": 12,
-       "texto": "Onda de fuego alrededor del mago: 120% AP; revela enemigos e impide su sigilo durante 5 s.",
-       "mecanica": {
-        "forma": "circulo",
-        "radio": 4,
-        "pct": 120,
-        "revela_s": 5,
-        "escala_ap": 1.0
-       },
-       "efecto": "Onda de fuego expansiva en todas direcciones.",
-       "elemento": "fuego",
-       "fila": 1,
-       "col": 2,
-       "nivel": 6,
-       "rango_max": 5,
-       "id": "esfinge__dardo_de_fuego"
-      },
-      {
        "tipo": "mejora",
-       "nombre": "Fuego eterno",
+       "nombre": "Intensidad de llamas",
        "icono": "fuego",
        "texto": "Muro de llamas se recarga 1 s antes por rango.",
+       "fila": 2,
+       "col": 2,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "esfinge__fuego_eterno",
        "mejora": {
         "habilidad": "esfinge__muro_de_llamas",
         "enfriamiento": -1
        },
-       "requiere": "esfinge__muro_de_llamas",
-       "fila": 2,
-       "col": 0,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "esfinge__fuego_eterno"
-      },
-      {
-       "tipo": "pasiva",
-       "nombre": "Brasas",
-       "icono": "fuego",
-       "texto": "Tus hechizos de fuego dejan al enemigo quemándose (30% en 3 s).",
-       "fila": 2,
-       "col": 1,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "esfinge__brasas"
+       "requiere": "esfinge__muro_de_llamas"
       },
       {
        "tipo": "activa",
@@ -890,7 +885,6 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "esfinge__columna_de_fuego",
        "efecto": "Ocho meteoros en seis segundos, con un aviso circular antes de cada impacto.",
        "mecanica": {
         "forma": "area",
@@ -911,7 +905,8 @@
         "escala_ap": 1.0
        },
        "elemento": "fuego",
-       "id": "esfinge__meteoro"
+       "id": "esfinge__meteoro",
+       "requiere": "esfinge__columna_de_fuego"
       }
      ]
     },
@@ -919,125 +914,6 @@
      "nombre": "Hielo",
      "icono": "hielo",
      "habilidades": [
-      {
-       "tipo": "activa",
-       "nombre": "Lanza de hielo",
-       "icono": "hielo",
-       "mana": 10,
-       "enfriamiento": 5,
-       "texto": "Lanza perforante: 180% AP y ralentización de 35% durante 2 s.",
-       "fila": 0,
-       "col": 1,
-       "nivel": 1,
-       "rango_max": 5,
-       "efecto": "Carámbano celeste largo que atraviesa en línea dejando escarcha blanca en el suelo.",
-       "mecanica": {
-        "forma": "linea",
-        "alcance": 8,
-        "pct": 180,
-        "perfora": true,
-        "estado": {
-         "tipo": "frenado",
-         "s": 2,
-         "valor": 35
-        },
-        "casteo": 1.0,
-        "escala_ap": 1.0
-       },
-       "elemento": "agua",
-       "id": "esfinge__lanza_de_hielo"
-      },
-      {
-       "tipo": "mejora",
-       "nombre": "Hielo afilado",
-       "icono": "hielo",
-       "texto": "Lanza de hielo hace +10% de daño por rango.",
-       "mejora": {
-        "habilidad": "esfinge__lanza_de_hielo",
-        "danio": 10
-       },
-       "requiere": "esfinge__lanza_de_hielo",
-       "fila": 0,
-       "col": 2,
-       "nivel": 1,
-       "rango_max": 5,
-       "id": "esfinge__hielo_afilado"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Nova congelante",
-       "icono": "hielo",
-       "mana": 18,
-       "enfriamiento": 14,
-       "texto": "150% AP en área; 35% de congelar a cada enemigo durante 3 s.",
-       "fila": 1,
-       "col": 0,
-       "nivel": 6,
-       "rango_max": 5,
-       "efecto": "Onda de cristales con destellos de impacto; solo se congelan los objetivos afectados por el estado.",
-       "mecanica": {
-        "forma": "circulo",
-        "radio": 3,
-        "pct": 150,
-        "estado": {
-         "tipo": "congelado",
-         "s": 3,
-         "prob": 35
-        },
-        "casteo": 1.0,
-        "escala_ap": 1.0
-       },
-       "elemento": "agua",
-       "id": "esfinge__nova_helada"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Prisión de hielo",
-       "icono": "hielo",
-       "mana": 11,
-       "enfriamiento": 45,
-       "texto": "Estasis propia de 3 s: no puede actuar, recibir daño, curación ni nuevos estados.",
-       "mecanica": {
-        "forma": "propio",
-        "duracion": 3,
-        "estasis": true,
-        "receta": "prision_de_hielo"
-       },
-       "efecto": "Cristales de hielo rodean al mago tres segundos y se rompen al terminar.",
-       "elemento": "agua",
-       "fila": 1,
-       "col": 2,
-       "nivel": 6,
-       "rango_max": 5,
-       "id": "esfinge__fragmentos_de_hielo"
-      },
-      {
-       "tipo": "mejora",
-       "nombre": "Invierno",
-       "icono": "hielo",
-       "texto": "Nova helada se recarga 1 s antes por rango.",
-       "mejora": {
-        "habilidad": "esfinge__nova_helada",
-        "enfriamiento": -1
-       },
-       "requiere": "esfinge__nova_helada",
-       "fila": 2,
-       "col": 0,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "esfinge__invierno"
-      },
-      {
-       "tipo": "pasiva",
-       "nombre": "Escarcha",
-       "icono": "hielo",
-       "texto": "+15% daño a enemigos frenados o congelados.",
-       "fila": 2,
-       "col": 1,
-       "nivel": 11,
-       "rango_max": 5,
-       "id": "esfinge__escarcha"
-      },
       {
        "tipo": "activa",
        "nombre": "Sello glacial",
@@ -1060,11 +936,130 @@
        },
        "efecto": "Sello breve de escarcha con cristales; el estado congelado aparece solo si entra.",
        "elemento": "agua",
+       "fila": 0,
+       "col": 1,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "esfinge__prision_de_hielo"
+      },
+      {
+       "tipo": "pasiva",
+       "nombre": "Dominio glacial",
+       "icono": "hielo",
+       "texto": "+10 puntos porcentuales de probabilidad de congelar con habilidades.",
+       "fila": 0,
+       "col": 2,
+       "nivel": 1,
+       "rango_max": 5,
+       "id": "esfinge__escarcha"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Lanza de hielo",
+       "icono": "hielo",
+       "mana": 10,
+       "enfriamiento": 5,
+       "texto": "Lanza perforante: 180% AP y ralentización de 35% durante 2 s.",
+       "fila": 1,
+       "col": 1,
+       "nivel": 6,
+       "rango_max": 5,
+       "efecto": "Carámbano celeste largo que atraviesa en línea dejando escarcha blanca en el suelo.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 8,
+        "pct": 180,
+        "perfora": true,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 35
+        },
+        "casteo": 1.0,
+        "escala_ap": 1.0
+       },
+       "elemento": "agua",
+       "id": "esfinge__lanza_de_hielo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Frío penetrante",
+       "icono": "hielo",
+       "texto": "Lanza de hielo hace +10% de daño por rango.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "esfinge__hielo_afilado",
+       "mejora": {
+        "habilidad": "esfinge__lanza_de_hielo",
+        "danio": 10
+       },
+       "requiere": "esfinge__lanza_de_hielo"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Prisión de hielo",
+       "icono": "hielo",
+       "mana": 11,
+       "enfriamiento": 45,
+       "texto": "Estasis propia de 3 s: no puede actuar, recibir daño, curación ni nuevos estados.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 3,
+        "estasis": true,
+        "receta": "prision_de_hielo"
+       },
+       "efecto": "Cristales de hielo rodean al mago tres segundos y se rompen al terminar.",
+       "elemento": "agua",
+       "fila": 2,
+       "col": 1,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "esfinge__fragmentos_de_hielo"
+      },
+      {
+       "tipo": "mejora",
+       "nombre": "Cristal eterno",
+       "icono": "hielo",
+       "texto": "Prisión de hielo se recarga 1 s antes por rango.",
+       "fila": 2,
+       "col": 2,
+       "nivel": 11,
+       "rango_max": 5,
+       "id": "esfinge__invierno",
+       "mejora": {
+        "habilidad": "esfinge__fragmentos_de_hielo",
+        "enfriamiento": -1
+       },
+       "requiere": "esfinge__fragmentos_de_hielo"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Nova congelante",
+       "icono": "hielo",
+       "mana": 18,
+       "enfriamiento": 14,
+       "texto": "150% AP en área; 35% de congelar a cada enemigo durante 3 s.",
        "fila": 3,
        "col": 1,
        "nivel": 16,
        "rango_max": 5,
-       "id": "esfinge__prision_de_hielo"
+       "efecto": "Onda de cristales con destellos de impacto; solo se congelan los objetivos afectados por el estado.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 150,
+        "estado": {
+         "tipo": "congelado",
+         "s": 3,
+         "prob": 35
+        },
+        "casteo": 1.0,
+        "escala_ap": 1.0
+       },
+       "elemento": "agua",
+       "id": "esfinge__nova_helada"
       },
       {
        "tipo": "activa",
@@ -1078,7 +1073,6 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "esfinge__prision_de_hielo",
        "efecto": "Torbellino de hielo durante seis segundos, con doce pulsos de escarcha.",
        "mecanica": {
         "forma": "area",
@@ -1097,7 +1091,8 @@
         "escala_ap": 1.0
        },
        "elemento": "agua",
-       "id": "esfinge__ventisca"
+       "id": "esfinge__ventisca",
+       "requiere": "esfinge__nova_helada"
       }
      ]
     },
@@ -1129,45 +1124,15 @@
        "id": "esfinge__chispa"
       },
       {
-       "tipo": "mejora",
-       "nombre": "Conductor",
+       "tipo": "pasiva",
+       "nombre": "Conducción elemental",
        "icono": "electricidad",
-       "texto": "Descarga eléctrica hace +10% de daño por rango.",
-       "mejora": {
-        "habilidad": "esfinge__chispa",
-        "danio": 10
-       },
-       "requiere": "esfinge__chispa",
+       "texto": "+15% de daño de habilidades eléctricas.",
        "fila": 0,
        "col": 2,
        "nivel": 1,
        "rango_max": 5,
        "id": "esfinge__conductor"
-      },
-      {
-       "tipo": "activa",
-       "nombre": "Paso relámpago",
-       "icono": "electricidad",
-       "mana": 12,
-       "enfriamiento": 35,
-       "texto": "Se teletransporta hasta ocho bloques; enfriamiento de 35 s.",
-       "fila": 1,
-       "col": 0,
-       "nivel": 6,
-       "rango_max": 5,
-       "efecto": "El gato se deshace en cubitos violetas y se rearma en el destino con un destello.",
-       "mecanica": {
-        "forma": "propio",
-        "mov": {
-         "tipo": "adelante",
-         "dist": 8
-        },
-        "duracion": 0.4,
-        "mejora": {
-         "invulnerable": 1
-        }
-       },
-       "id": "esfinge__teletransporte"
       },
       {
        "tipo": "activa",
@@ -1189,25 +1154,51 @@
        "efecto": "Bola azul y blanca de chispas que zumba; al tocar se queda sobre el enemigo dando descargas y lo va echando atrás.",
        "elemento": "electrico",
        "fila": 1,
-       "col": 2,
+       "col": 1,
        "nivel": 6,
        "rango_max": 5,
        "id": "esfinge__descarga"
       },
       {
        "tipo": "mejora",
-       "nombre": "Mente rápida",
+       "nombre": "Potencia celestial",
        "icono": "electricidad",
-       "texto": "+3% de maná máximo por rango.",
+       "texto": "Relámpago celestial hace +10% de daño por rango.",
+       "fila": 1,
+       "col": 2,
+       "nivel": 6,
+       "rango_max": 5,
+       "id": "esfinge__mente_rapida",
        "mejora": {
-        "stat": "mana",
-        "pct": 3
+        "habilidad": "esfinge__descarga",
+        "danio": 10
        },
+       "requiere": "esfinge__descarga"
+      },
+      {
+       "tipo": "activa",
+       "nombre": "Paso relámpago",
+       "icono": "electricidad",
+       "mana": 12,
+       "enfriamiento": 35,
+       "texto": "Se teletransporta hasta ocho bloques; enfriamiento de 35 s.",
        "fila": 2,
-       "col": 0,
+       "col": 1,
        "nivel": 11,
        "rango_max": 5,
-       "id": "esfinge__mente_rapida"
+       "efecto": "El gato se deshace en cubitos violetas y se rearma en el destino con un destello.",
+       "mecanica": {
+        "forma": "propio",
+        "mov": {
+         "tipo": "adelante",
+         "dist": 8
+        },
+        "duracion": 0.4,
+        "mejora": {
+         "invulnerable": 1
+        }
+       },
+       "id": "esfinge__teletransporte"
       },
       {
        "tipo": "pasiva",
@@ -1215,7 +1206,7 @@
        "icono": "electricidad",
        "texto": "Cada 5 hechizos, el siguiente no gasta maná.",
        "fila": 2,
-       "col": 1,
+       "col": 2,
        "nivel": 11,
        "rango_max": 5,
        "id": "esfinge__sobrecarga"
@@ -1257,7 +1248,6 @@
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
-       "requiere": "esfinge__campo_estatico",
        "efecto": "Nubes de tormenta con diez oleadas de rayos en el área.",
        "mecanica": {
         "forma": "area",
@@ -1279,7 +1269,8 @@
         "escala_ap": 1.0
        },
        "elemento": "electrico",
-       "id": "esfinge__tormenta_electrica"
+       "id": "esfinge__tormenta_electrica",
+       "requiere": "esfinge__campo_estatico"
       }
      ]
     }
@@ -1322,16 +1313,16 @@
        "icono": "flecha",
        "mana": 10,
        "enfriamiento": 6,
-       "texto": "Mantén apretado para tensar el arco: mientras más cargas (hasta 1,5 s), más lejos llega (7 a 15 bloques) y más daño hace (120% a 260%). Atraviesa enemigos; cada uno recibe 15% menos.",
+       "texto": "Mantén pulsado hasta 1,5 s: de 120% a 320% AD, alcance de 7 a 15 bloques. Atraviesa enemigos; cada uno recibe 15% menos.",
        "fila": 0,
        "col": 1,
        "nivel": 1,
        "rango_max": 5,
-       "efecto": "La flecha va en el arco del gato y brilla cada vez más mientras tensa; sale con estela verde y un anillo de viento más grande cuanto más cargó.",
+       "efecto": "Una flecha tensada con brillo que crece con la carga.",
        "mecanica": {
         "forma": "linea",
         "alcance": 15,
-        "pct": 260,
+        "pct": 320,
         "perfora": true,
         "ancho": 0.9,
         "carga": {
@@ -1341,7 +1332,8 @@
          "pct_min": 120,
          "cae": 15,
          "lento": 35
-        }
+        },
+        "escala_ad": 1.0
        },
        "id": "mau_egipcio__disparo_cargado"
       },
@@ -1363,38 +1355,48 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Flecha perforante",
+       "nombre": "Disparo evasivo",
        "icono": "flecha",
        "mana": 12,
        "enfriamiento": 8,
-       "texto": "Atraviesa a todos los enemigos en línea (140%).",
+       "texto": "Dispara una flecha (150% AD) y retrocede hasta 4 bloques, sin atravesar obstáculos.",
        "fila": 1,
        "col": 0,
        "nivel": 6,
        "rango_max": 5,
-       "efecto": "Flecha con punta de luz que deja un túnel de anillos blancos en su camino.",
+       "efecto": "Flecha individual, impulso hacia atrás y remolino de hojas donde estaba.",
        "mecanica": {
-        "forma": "linea",
+        "forma": "proyectil",
         "alcance": 10,
-        "pct": 140,
-        "perfora": true
+        "pct": 150,
+        "mov": {
+         "tipo": "atras",
+         "dist": 4,
+         "sin_escalon": true
+        },
+        "receta": "salto_atras",
+        "animacion": "mau_egipcio__salto_atras",
+        "escala_ad": 1.0
        },
        "id": "mau_egipcio__flecha_perforante"
       },
       {
        "tipo": "activa",
-       "nombre": "Tiro rápido",
+       "nombre": "Ataque triple",
        "icono": "flecha",
        "mana": 8,
-       "enfriamiento": 3,
-       "texto": "Flecha rápida y sin carga (120%).",
+       "enfriamiento": 4,
+       "texto": "Tres flechas consecutivas al mismo enemigo: 85% AD cada una.",
        "mecanica": {
         "forma": "proyectil",
         "alcance": 9,
-        "radio": 0.6,
-        "pct": 120
+        "pct": 85,
+        "golpes": 3,
+        "cada": 0.18,
+        "triple_flecha": true,
+        "escala_ad": 1.0
        },
-       "efecto": "Una flecha con estela blanca corta.",
+       "efecto": "Tres flechas consecutivas, cada una con su estela y destello de impacto.",
        "fila": 1,
        "col": 2,
        "nivel": 6,
@@ -1540,23 +1542,25 @@
       },
       {
        "tipo": "activa",
-       "nombre": "Disparo de retirada",
-       "icono": "viento",
+       "nombre": "Abanico repelente",
+       "icono": "flecha",
        "mana": 10,
        "enfriamiento": 7,
-       "texto": "Abanico de flechas hacia adelante (110%) que frena 30%.",
+       "texto": "Abanico de flechas: 110% AD y empuja a todos los enemigos alcanzados hasta 2 bloques.",
        "mecanica": {
         "forma": "cono",
         "alcance": 5,
         "angulo": 60,
         "pct": 110,
+        "flechas": 5,
         "estado": {
-         "tipo": "frenado",
-         "s": 1.5,
-         "valor": 30
-        }
+         "tipo": "empujado",
+         "s": 0.35,
+         "valor": 2
+        },
+        "escala_ad": 1.0
        },
-       "efecto": "Tres flechas en abanico y un soplo de polvo a los pies.",
+       "efecto": "Cinco flechas en abanico y un soplo de polvo al disparar.",
        "fila": 1,
        "col": 2,
        "nivel": 6,
@@ -1618,21 +1622,24 @@
        "icono": "flecha",
        "mana": 32,
        "enfriamiento": 28,
-       "texto": "Cae una lluvia de flechas 5 s en un área (80% por segundo).",
+       "texto": "Lluvia sobre un área durante 6 s: 100% AD por segundo.",
        "definitiva": true,
        "fila": 4,
        "col": 1,
        "nivel": 21,
        "rango_max": 3,
        "requiere": "mau_egipcio__tormenta_de_flechas",
-       "efecto": "Flechas que suben al cielo y caen como lluvia en un círculo marcado en verde.",
+       "efecto": "Lluvia de flechas durante seis segundos y aviso de área en el suelo.",
        "mecanica": {
         "forma": "area",
         "alcance": 7,
         "radio": 3,
-        "pct": 80,
+        "pct": 100,
         "cada": 1,
-        "duracion": 5
+        "duracion": 6,
+        "golpes": 6,
+        "retraso": 0.6,
+        "escala_ad": 1.0
        },
        "id": "mau_egipcio__lluvia_de_flechas"
       }

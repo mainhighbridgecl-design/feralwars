@@ -90,6 +90,8 @@ const Humedal:=preload("res://juego3d/mundo/humedal.gd")
 const Barranca:=preload("res://juego3d/mundo/barranca.gd")
 var _barrancas:={}
 var _relieve:={}
+const Carbon=preload("res://juego3d/mundo/carbon.gd")
+var _carbon:Carbon
 var _mar_islas:MeshInstance3D
 var _islas_lejos:={} # Un fondo por sector, sin cuerpos físicos ni sombras.
 var _arboles := {}
@@ -110,6 +112,7 @@ var _nivel_vegetacion := 2
 
 func poner_calidad(n: int) -> void:
 	_nivel_vegetacion = n
+	if is_instance_valid(_carbon):_carbon.poner_calidad(n)
 	for trozo in _trozos.values():
 		for nodo in trozo.get_children():
 			if nodo is Decorado:
@@ -164,6 +167,8 @@ func _ready() -> void:
 				_sedes[bando] = pos
 				break
 	for p in _portadas.values():
+		# Los accesos naturales ya tienen terreno y forma propios en V53.
+		if p.estilo in ["cueva","volcan"]:continue
 		var base := Rect2i(int(p.x)-13,int(p.z)-13,27,30)
 		for parte in _partes:
 			if (parte.rect as Rect2i).intersects(base):
@@ -239,7 +244,18 @@ func superficie_hud(c: Vector2i, defecto: float) -> float:
 	return superficie(c)
 
 
+func _volcan()->Carbon:
+	if not is_instance_valid(_carbon):
+		_carbon=Carbon.new()
+		_carbon.hide()
+		add_child(_carbon)
+		_carbon.iniciar()
+		_carbon.poner_calidad(_nivel_vegetacion)
+	return _carbon
+
+
 func superficie(c: Vector2i) -> float:
+	if not _praderas.is_empty() and Carbon.AREA.has_point(c):return _volcan().celda(c).x
 	_asegurar_zonas(Rect2i(c, Vector2i.ONE))
 	for lado in _lados:
 		var o := Vector2i(floori(float(c.x) / lado) * lado, floori(float(c.y) / lado) * lado)
@@ -264,6 +280,7 @@ func superficie(c: Vector2i) -> float:
 
 ## Clase del bloque de arriba de una columna: 0 sólido, 1 agua, 2 lava, 3 decoración, -1 si no hay.
 func clase_en(c: Vector2i) -> int:
+	if not _praderas.is_empty() and Carbon.AREA.has_point(c):return 2 if _volcan().celda(c).y>0. else 0
 	_asegurar_zonas(Rect2i(c, Vector2i.ONE))
 	for lado in _lados:
 		var o := Vector2i(floori(float(c.x) / lado) * lado, floori(float(c.y) / lado) * lado)
@@ -397,6 +414,14 @@ func _leer_zona(z: Dictionary) -> Dictionary:
 			_lista(cubos_t, _trozo_de(Vector2i(floori(float(cubos[i])), floori(float(cubos[i + 2]))))).append(cubos.slice(i, i + 8))
 			continue
 		var x := int(cubos[i]); var y := int(cubos[i + 1]); var zc := int(cubos[i + 2]); var s := int(cubos[i + 3])
+		if s==1 and d.id=="c_islas" and int(cubos[i+4])==150 and int(cubos[i+5])==92 and int(cubos[i+6])==232:
+			var pilar=preload("res://juego3d/mundo/pasarelas.gd").PILARES.get(Vector2i(x,zc))
+			if pilar!=null:
+				if y>=pilar.y:continue
+				x=pilar.x
+				zc=pilar.z
+				cubos[i]=x
+				cubos[i+2]=zc
 		ocupado[Vector4i(x, y, zc, s)] = int(cubos[i + 7]) & 3
 		lados[s] = true
 		var kc := Vector3i(x, zc, s)
@@ -635,8 +660,13 @@ func _actualizar_cola(centro: Vector2i) -> void:
 			if _islas_lejos.has(t):
 				_trozos[t].hide()
 				_islas_lejos[t].show()
+			if _carbon!=null and Carbon.SECTORES.has_point(t):_carbon.sectores-=1
 			_trozos[t].queue_free()
 			_trozos.erase(t)
+	if _carbon!=null and _carbon.sectores==0 and not Carbon.SECTORES.grow(RADIO_DESCARGA).has_point(centro):
+		_carbon.hide()
+		_carbon.queue_free()
+		_carbon=null
 	_descargar_zonas_lejanas(centro)
 	_pendientes.clear()
 	for dx in range(-RADIO, RADIO + 1):
@@ -657,14 +687,22 @@ func _armar_trozo(t: Vector2i) -> void:
 	add_child(nodo)
 	_transicion.iniciar(self)
 	_trozos[t] = nodo
-	if _portadas.has(t):
+	if _portadas.has(t) and _portadas[t].estilo!="cueva":
 		var p: Dictionary = _portadas[t]
 		var portada := Portada.new()
 		portada.name = "Entrada_" + str(p.estilo)
 		portada.position = Accesos.centro(p)
 		nodo.add_child(portada)
-		portada.construir(p.estilo)
+		if p.estilo=="volcan":
+			portada.rotation.y = Accesos.GIRO_VOLCAN
+			portada.construir_umbral_volcan()
+		else:
+			portada.construir(p.estilo)
 	if _islas_lejos.has(t):_islas_lejos[t].hide()
+	# La montaña sustituye los bloques y las barreras de lava de 49 sectores.
+	if not _praderas.is_empty() and Carbon.SECTORES.has_point(t):
+		_volcan().montar(self,t,nodo)
+		return
 	var cubos := _juntar(_cubos_por_trozo,t)
 	var losas := _juntar(_losas_por_trozo,t)
 	var pisos := {}
@@ -691,12 +729,13 @@ func _armar_trozo(t: Vector2i) -> void:
 	var restos:=[]
 	_armar_cubos(nodo,cubos,_rect_trozo(t),grupos,pasto,loma,claro,restos)
 	_armar_losas(nodo,losas,loma,claro)
+	preload("res://juego3d/mundo/astrava.gd").montar(t,nodo)
 	if not _relieve.is_empty():
 		var rect:=_rect_trozo(t)
 		if Humedal.PULGA.intersects(rect) or Humedal.GARRAPATA.intersects(rect):
 			Humedal.new().modelar(self,nodo,rect,grupos,restos)
 		else:
-			Relieve.new().montar(self,nodo,rect,_relieve)
+			Relieve.new().montar(self,nodo,rect,_relieve,cubos)
 	if Barranca.AREA.intersects(_rect_trozo(t)) and not _barrancas.is_empty():
 		Barranca.new().construir(self,nodo,_rect_trozo(t))
 	if not _nevadas.is_empty() and Glaciar.AREA.intersects(_rect_trozo(t)):
@@ -796,7 +835,7 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 	var laguna=Estanque.new() if Barranca.POZAS.intersects(rect) or Humedal.PULGA.intersects(rect) or Humedal.GARRAPATA.intersects(rect) else null
 	if Cardon.AREA.intersects(rect) or Cardon.CANON.intersects(rect):
 		Cardon.plantar(self,padre,lista,ocultos)
-	if Relieve.ISLAS.intersects(rect):
+	if Relieve.ISLAS.intersects(rect) or Relieve.CRATER.intersects(rect):
 		preload("res://juego3d/mundo/amatista.gd").new().montar(padre,lista,ocultos)
 	# En algunas fortificaciones se superponen dos cubos de base.
 	# La física conserva ambos y se instala una sola copa por raíz.
@@ -812,6 +851,9 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 		if Humedal.propia(self,item[1]):continue
 		apoyos.append([item[1],Vector2(ancho,ancho*0.89),0.12,0.37,item[3]])
 	Distribucion.colocar(bosque,padre,grupos)
+	if Relieve.ISLAS.intersects(rect):
+		for celda in pasto.keys():
+			if preload("res://juego3d/mundo/pasarelas.gd").despejar(Vector2(celda*3)+Vector2(1.5,1.5)):pasto.erase(celda)
 	bosque.sembrar(pasto,grupos,self)
 	for c in lista:
 		var cl := int(c[7]) & 3
@@ -841,6 +883,9 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 			pos = Vector3(float(c[0]), float(c[1]), float(c[2]))
 			lado = float(c[3])
 		var col := Color8(int(c[4]), int(c[5]), int(c[6]))
+		if cl==3 and s==1 and x>=1056 and x<=1058 and y>=30 and y<=32 and absf(pos.z-166.4)<.01:continue
+		if cl==3 and preload("res://juego3d/mundo/amatista.gd").esquirla(c):continue
+		if cl==3 and Relieve.PERFILES.AREA.intersects(rect) and Relieve.PERFILES.fragmento(c,_relieve):continue
 		if cl==3 and secano.detalle(pos,lado,col,self):continue
 		if cl==3 and bosque.detalle(pos,lado,col):
 			continue
@@ -852,6 +897,11 @@ func _armar_cubos(padre: Node3D, lista: Array, rect: Rect2i, grupos: Array, past
 		var tapa := _tapa(cl,s,pradera,col_arriba)
 		var destino: SurfaceTool = st_agua if cl == 1 else st
 		var tallado:=s==3 and cl==0 and (_relieve.has(Vector2i(x,z)) or _barrancas.has(Vector2i(x,z)))
+		if tallado and _relieve.has(Vector2i(x,z)):
+			var base:Vector4i=_relieve[Vector2i(x,z)]
+			# Mantener las construcciones superpuestas que no son fustes de las ruinas.
+			if base.z in [8,10,11] and y>=base.y+3*(base.w>>4):tallado=false
+		if tallado==false and s==3 and cl==0 and y>=30 and x>=1047 and x<=1065 and Relieve.TRAVESIA.BOVEDA.bloque(x,y,z):tallado=true
 		var hielo:=s==3 and cl==0 and y<int(_nevadas.get(Vector2i(x,z),0))
 		for d in _DIRS:
 			if d.y == -1 and y == 0:
@@ -956,9 +1006,10 @@ func _armar_losas(padre: Node3D, lista: Array,loma=null,claro=null) -> void:
 		var tapa := _tapa(cl,a,pradera,col_arriba)
 		var destino: SurfaceTool = st_agua if cl == 1 else st
 		var madera:=a==3 and h==1 and int(c[8])==0 and col==Color8(176,124,72) and Relieve.ISLAS.has_point(Vector2i(x,z))
-		if madera:
+		if madera and preload("res://juego3d/mundo/pasarelas.gd").reconoce(Vector2i(x,z)):
 			if pasarela==null:pasarela=preload("res://juego3d/mundo/pasarelas.gd").new()
 			pasarela.segmento(self,Vector2i(x,z),y)
+			continue
 		var x0 := float(x); var x1 := float(x + a); var y0 := float(y); var y1 := float(y + h); var z0 := float(z); var z1 := float(z + a)
 		for d in _DIRS:
 			if d.y == -1:
@@ -994,7 +1045,7 @@ func _armar_losas(padre: Node3D, lista: Array,loma=null,claro=null) -> void:
 				uv = [uv[0], uv[3], uv[2], uv[1]]
 			var contacto := _contacto(x, z, y, a, h, cl) if d.y == 1 else 0
 			# Solo sustituir la superficie visible. Conservar q, choque y muros.
-			var dibujar:bool=not madera and not (a==3 and cl==0 and ((claro!=null and claro.contiene(x,z)) or y<int(_nevadas.get(Vector2i(x,z),0)) or _relieve.has(Vector2i(x,z)) or _barrancas.has(Vector2i(x,z))))
+			var dibujar:bool=not (a==3 and cl==0 and ((claro!=null and claro.contiene(x,z)) or y<int(_nevadas.get(Vector2i(x,z),0)) or _relieve.has(Vector2i(x,z)) or _barrancas.has(Vector2i(x,z))))
 			if cl==1 and a==3 and y+h>3 and (Costa.CAUCE.has_point(Vector2i(x,z)) or Costa.CANAL.has_point(Vector2i(x,z)) or (Punta.NACIMIENTO.has_point(Vector2i(x,z)) or Este.FOSO.has_point(Vector2i(x,z)))) and _ciudad_grande("gatos"):
 				dibujar=false
 			if cl == 1 and a == 3 and loma!=null and Rapidos.ZONA.has_point(Vector2i(x,z)) and _ciudad_grande("gatos"):
@@ -1048,6 +1099,7 @@ func _armar_losas(padre: Node3D, lista: Array,loma=null,claro=null) -> void:
 ## Confirma la malla de un SurfaceTool con su material y la agrega al trozo.
 ## El ciclo de día y noche le pasa al agua dónde está el sol (de noche la luna está enfrente).
 func actualizar_sol_del_agua(hacia_sol: Vector3) -> void:
+	preload("res://juego3d/mundo/astrava.gd").luz(hacia_sol)
 	if _material_agua != null:
 		_material_agua.set_shader_parameter("dir_sol", hacia_sol)
 
@@ -1104,6 +1156,7 @@ func _revisar_region(c: Vector2i) -> void:
 
 ## ¿La columna termina en agua o lava? (los monstruos no la pisan)
 func es_agua_o_lava(c: Vector2i) -> bool:
+	if not _praderas.is_empty() and Carbon.AREA.has_point(c):return _volcan().celda(c).y>0.
 	var h := superficie(c)
 	var l = _losa_en.get(Vector2i(floori(float(c.x) / 3) * 3, floori(float(c.y) / 3) * 3))
 	if l != null and int(l[0]) + int(l[1]) == int(h):

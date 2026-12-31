@@ -280,7 +280,7 @@ do
       for i, rama in ipairs(r.ramas or {}) do
         for _, h in ipairs(rama.habilidades or {}) do
           lista[h.id] = { tipo = h.tipo, nivel = h.nivel, rama = i, fila = h.fila or 0, requiere = h.requiere,
-                          rango_max = h.rango_max or 5, mejora = h.mejora, mec = h.mecanica,
+                          rango_max = h.rango_max or 5, mejora = h.mejora, mec = h.mecanica, elemento = h.elemento,
                           enfriamiento = h.enfriamiento or 1 }
         end
       end
@@ -679,9 +679,36 @@ local function validar_progreso(pr, raza, base)
     return true
   end
   if not arbol_ok() then
-    pr.puntos_habilidad = pr.puntos_habilidad + suma_h
-    rangos, suma_h = {}, 0
-    pr.activas, pr.pasivas = { "", "", "", "" }, { "", "" }
+    if casa == "esfinge" then
+      -- Migración selectiva: eliminar simultáneamente los rangos que incumplen la nueva
+      -- fila/flecha; repetir porque una devolución puede afectar filas superiores.
+      while not arbol_ok() do
+        local quitar = {}
+        for id,r in pairs(rangos) do
+          local h, antes = lista[id], 0
+          for id2,r2 in pairs(rangos) do
+            local h2 = lista[id2]
+            if h2.rama == h.rama and h2.fila < h.fila then antes = antes + r2 end
+          end
+          if r > h.rango_max or (h.requiere and not rangos[h.requiere]) or antes < PUNTOS_FILA*h.fila then
+            quitar[#quitar+1] = id
+          end
+        end
+        if #quitar == 0 then break end
+        for _,id in ipairs(quitar) do
+          local r = rangos[id]
+          pr.puntos_habilidad, suma_h = pr.puntos_habilidad+r, suma_h-r
+          rangos[id] = nil
+        end
+      end
+      if type(pr.activas) == "table" then
+        for i,id in ipairs(pr.activas) do if id ~= "" and not rangos[id] then pr.activas[i] = "" end end
+      end
+    else
+      pr.puntos_habilidad = pr.puntos_habilidad + suma_h
+      rangos, suma_h = {}, 0
+      pr.activas, pr.pasivas = { "", "", "", "" }, { "", "" }
+    end
   end
   local puntos_habilidad = pr.puntos_habilidad + extra
   if suma_h + puntos_habilidad ~= nivel then
@@ -1953,7 +1980,14 @@ function P.tope_habilidad(yo, id, mec)
     if mec.ejecuta then p = p * 2 end
     base = P.poder_habilidad(pr, mec) * p / 100 * (mec.pvp or 100) / 100     -- pvp: la parte de ese daño que le hace a otro jugador
   end
-  return base * mejora_rango(pr, id) * P.mult_tope(pr)
+  local lista = HABILIDADES[P.casa(pr)] or {}
+  local h = lista[id]
+  local mult = 1.0
+  if h and id:sub(1,9) == "esfinge__" then
+    if h.elemento == "fuego" then mult = mult + 0.15*P.mejora_pasiva(yo,"llama_viva")
+    elseif h.elemento == "electrico" then mult = mult + 0.15*P.mejora_pasiva(yo,"conductor") end
+  end
+  return base * mejora_rango(pr, id) * P.mult_tope(pr) * mult
 end
 
 -- Paladín: lo que paga con su vida (Gran cruz al lanzarla, Sacrificio con cada golpe). Nunca lo deja KO.

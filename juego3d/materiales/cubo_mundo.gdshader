@@ -59,6 +59,17 @@ void fragment() {
 		c += tono * parches(p);
 	} else if (clase > 1.5 && clase < 2.5) {
 		EMISSION = c * 1.75;
+		if (pos_mundo.x>=1017.0 && pos_mundo.x<1341.0 && pos_mundo.z>=522.0 && pos_mundo.z<828.0) {
+			vec2 p=pos_mundo.xz+vec2(pos_mundo.y*0.39,pos_mundo.y);
+			vec2 flujo=vec2(-0.038,0.052)*TIME;
+			float a=texture(grano,p*0.033+flujo*0.23).r;
+			float b=texture(grano,p*0.095+flujo*0.35+0.037*a).r;
+			float e=texture(grano,p*0.29-flujo*0.62+0.04*b).r;
+			float costra=smoothstep(0.495,0.642,0.31*a+0.51*b+0.18*e);
+			c=mix(vec3(1.0,0.035,0.002),vec3(1.0,0.65,0.055),smoothstep(0.29,0.76,1.0-b));
+			c=mix(c,vec3(0.18,0.027,0.02),costra);
+			EMISSION=c*(1.04+0.35*e);
+		}
 	}
 	// Pinceladas en coordenadas del mundo. Las paredes usan la altura
 	// real para que los estratos continúen a través de los cortes de sector.
@@ -70,12 +81,24 @@ void fragment() {
 		float veta = texture(grano, uv+campo*0.32).r-0.52;
 		float pincel = texture(grano,uv*vec2(2.17,5.3)+0.14*veta).r-0.52;
 		float roca = 1.0-n.y;
+		c*=1.+.081*smoothstep(.51,.97,sin(pos_mundo.y*3.6+pos_mundo.x*.73+pos_mundo.z*1.14+4.4*campo+veta*2.18))*smoothstep(-.29,.34,veta)*roca;
 		float surco = smoothstep(0.12,0.3,-veta-0.31*pincel)*roca;
 		c *= 1.0+campo*0.23+veta*(0.18+roca*0.12)+pincel*0.108;
 		c *= mix(vec3(1.0),vec3(0.78,0.83,0.92),surco);
 	}
+	if (clase<0.5 && pos_mundo.x>1180.0 && pos_mundo.x<1290.0 && pos_mundo.z>562.0 && pos_mundo.z<677.0) {
+		float carbon=smoothstep(69.0,86.0,pos_mundo.y);
+		vec2 roca=pos_mundo.xz+vec2(pos_mundo.y*0.46,pos_mundo.y*0.94);
+		float gris=texture(grano,roca*0.37).r;
+		c=mix(c,c*vec3(0.37,0.26,0.38)*(0.43+1.31*gris),carbon);
+	}
 	float distancia = min(min(bordes.x, bordes.y), min(bordes.z, bordes.w));
-	float contacto = 1.0 - smoothstep(0.0, 0.65, distancia);
+	float contacto=0.;
+	if(distancia<1.04){
+		float mota=texture(grano,pos_mundo.xz*.92).r;
+		contacto=1.-smoothstep(.0,.45+.51*mota,distancia);
+		c*=1.+.41*(mota-.5)*contacto;
+	}
 	ALBEDO = c * mix(vec3(1.0), vec3(0.71, 0.78, 0.88), contacto * contacto);
 	ROUGHNESS = 1.0;
 }

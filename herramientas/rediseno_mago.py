@@ -1,4 +1,4 @@
-"""Primera migración jugable del Mago sin cambiar los IDs, niveles ni talentos existentes."""
+"""Rediseño jugable del Mago: conserva los IDs, aplica el orden aprobado y sus talentos."""
 import json
 from pathlib import Path
 
@@ -21,13 +21,56 @@ CAMBIOS = {
 }
 ELEMENTOS = {"columna_de_fuego":"fuego","dardo_de_fuego":"fuego","fragmentos_de_hielo":"agua","bola_de_fuego":"fuego","muro_de_llamas":"fuego","meteoro":"fuego","lanza_de_hielo":"agua","nova_helada":"agua","prision_de_hielo":"agua","ventisca":"agua","chispa":"electrico","descarga":"electrico","campo_estatico":"electrico","tormenta_electrica":"electrico"}
 
+# Cinco activas de aprendizaje sucesivo, una por fila; los talentos van junto a ellas.
+ORDEN = {
+    "Fuego": ["bola_de_fuego", "dardo_de_fuego", "muro_de_llamas", "columna_de_fuego", "meteoro"],
+    "Hielo": ["prision_de_hielo", "lanza_de_hielo", "fragmentos_de_hielo", "nova_helada", "ventisca"],
+    "Electricidad": ["chispa", "descarga", "teletransporte", "campo_estatico", "tormenta_electrica"],
+}
+# slug estable, fila, nombre, tipo, texto, mejora (si corresponde)
+TALENTOS = {
+    "llama_viva": (0, "Maestría ígnea", "pasiva", "+15% de daño de habilidades de fuego.", None),
+    "brasas": (1, "Cataclismo", "pasiva", "Las habilidades de fuego queman por 30% AP durante 3 s.", None),
+    "fuego_eterno": (2, "Intensidad de llamas", "mejora", "Muro de llamas se recarga 1 s antes por rango.", {"habilidad":"esfinge__muro_de_llamas","enfriamiento":-1}),
+    "escarcha": (0, "Dominio glacial", "pasiva", "+10 puntos porcentuales de probabilidad de congelar con habilidades.", None),
+    "hielo_afilado": (1, "Frío penetrante", "mejora", "Lanza de hielo hace +10% de daño por rango.", {"habilidad":"esfinge__lanza_de_hielo","danio":10}),
+    "invierno": (2, "Cristal eterno", "mejora", "Prisión de hielo se recarga 1 s antes por rango.", {"habilidad":"esfinge__fragmentos_de_hielo","enfriamiento":-1}),
+    "conductor": (0, "Conducción elemental", "pasiva", "+15% de daño de habilidades eléctricas.", None),
+    "mente_rapida": (1, "Potencia celestial", "mejora", "Relámpago celestial hace +10% de daño por rango.", {"habilidad":"esfinge__descarga","danio":10}),
+    "sobrecarga": (2, "Sobrecarga", "pasiva", "Cada 5 hechizos, el siguiente no gasta maná.", None),
+}
+
+def ordenar(raza):
+    vistos = set()
+    for rama in raza["ramas"]:
+        orden = ORDEN[rama["nombre"]]
+        for h in rama["habilidades"]:
+            slug = h["id"].split("__", 1)[1]
+            if slug in orden:
+                fila = orden.index(slug)
+                h.update(fila=fila, col=1, nivel=1+5*fila)
+                h.pop("requiere", None)
+                if fila == 4:
+                    h["requiere"] = "esfinge__" + orden[3]
+                vistos.add(slug)
+            elif slug in TALENTOS:
+                fila, nombre, tipo, texto, mejora = TALENTOS[slug]
+                h.update(fila=fila, col=2, nivel=1+5*fila, nombre=nombre, tipo=tipo, texto=texto)
+                h.pop("requiere", None)
+                h.pop("mejora", None)
+                if mejora:
+                    h["mejora"] = dict(mejora)
+                    h["requiere"] = mejora["habilidad"]
+                vistos.add(slug)
+        rama["habilidades"].sort(key=lambda h: (h["fila"], h["col"]))
+    assert vistos == set(TALENTOS) | set(CAMBIOS)
+    return raza
+
 def aplicar(datos):
     raza = next(r for r in datos["razas"] if r["id"] == "esfinge")
     encontrados = set()
     for rama in raza["ramas"]:
         for h in rama["habilidades"]:
-            if h["id"] == "esfinge__conductor":
-                h["texto"] = "Descarga eléctrica hace +10% de daño por rango."
             slug = h["id"].split("__",1)[1]
             if slug not in CAMBIOS:
                 continue
@@ -65,9 +108,10 @@ def aplicar(datos):
                 h["efecto"]="Onda de cristales con destellos de impacto; solo se congelan los objetivos afectados por el estado."
             encontrados.add(slug)
     assert encontrados==set(CAMBIOS), set(CAMBIOS)-encontrados
+    ordenar(raza)
     return datos
 
 if __name__=="__main__":
     p=Path(__file__).resolve().parents[1]/"juego/datos/habilidades.json"
     p.write_text(json.dumps(aplicar(json.loads(p.read_text())),ensure_ascii=False,indent=1)+"\n")
-    print("15 hechizos del Mago ajustados; IDs conservados")
+    print("15 hechizos y 9 talentos del Mago ordenados; IDs conservados")
