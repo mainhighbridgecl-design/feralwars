@@ -486,7 +486,7 @@ const PROPIO := {
 	# dónde queda el arma, el archivo de la clase trae nada más que esos huesos (datos.json, «solo_arma»).
 	"perro_husky_siberiano": {
 		"alto": 1.714, "alto_casco": 1.76, "ancho": 1.62, "ocio": ["Secreto", "Aulla", "Huellas", "Don_tronco", "Se_estira"], "del_cinto": "", "del_arma": "Don_tronco", "alas": 0.45, "piernas": [],
-		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)}, "lanza": ["Lanza1", "Lanza2"], "espalda": {"Tronco": 0.0, "Vaina": 0.10},
+		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)}, "lanza": ["Lanza1", "Lanza2"], "espalda": {"Tronco": 0.0, "Vaina": 0.10}, "izquierda": {"mano": "D", "guarda": ["Shuriken"]},
 		"entero": ["Relampago", "Kawarimi_sale", "Mil_estrellas", "Iaido", "Iaido_contra", "Salto_furioso", "Imparable", "Frenesi"],
 		"habilidades": {
 			"abanico_de_shuriken": "Abanico", "bomba_de_sapo": "Bomba_sapo", "dardo_de_sapo": "Dardo", "niebla_toxica": "Niebla", "lluvia_de_mil_estrellas": "Mil_estrellas",
@@ -521,7 +521,7 @@ const PROPIO := {
 		},
 		"clases": {
 			"brujo": {
-				"alto_casco": 1.96, "ancho": 1.90, "ocio": ["Cuenta_secretos", "Cuaderno_g", "Secreto", "Aulla", "Huellas", "Se_estira"], "del_arma": "Cuenta_secretos", "espalda": {},
+				"alto_casco": 1.96, "ancho": 1.90, "ocio": ["Cuenta_secretos", "Cuaderno_g", "Secreto", "Aulla", "Huellas", "Se_estira"], "del_arma": "Cuenta_secretos", "espalda": {}, "izquierda": {"mano": "D"},
 				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]], "ap": "_b",
 				"otras": {"Idle": "Idle_b", "Guardia": "Guardia_b", "Caminar": "Caminar_b", "Correr": "Correr_b", "Salto": "Salto_b", "Aire": "Aire_b", "Aterriza": "Aterriza_b", "Monta": "Monta_b",
 					"Monta_corre": "Monta_corre_b", "Impacto": "Impacto_b", "Impacto_fuerte": "Impacto_fuerte_b", "Ataque1": "Ataque1_b", "Ataque2": "Ataque2_b", "Ataque3": "Ataque3_b"},
@@ -544,7 +544,7 @@ const PROPIO := {
 				},
 			},
 			"berserker": {
-				"alto_casco": 1.94, "ancho": 1.90, "ocio": ["Su_cola", "Lame_hielo", "Secreto", "Aulla", "Huellas", "Se_estira"], "del_arma": "Lame_hielo", "espalda": {},
+				"alto_casco": 1.94, "ancho": 1.90, "ocio": ["Su_cola", "Lame_hielo", "Secreto", "Aulla", "Huellas", "Se_estira"], "del_arma": "Lame_hielo", "espalda": {}, "izquierda": {"mano": ""},
 				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Hacha2"]], "ap": "_k",
 				"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30), "Hacha2": Vector3(1.0, 0.10, 0.30)},
 				"otras": {"Idle": "Idle_k", "Guardia": "Guardia_k", "Caminar": "Caminar_k", "Correr": "Correr_k", "Salto": "Salto_k", "Aire": "Aire_k", "Aterriza": "Aterriza_k", "Monta": "Monta_k",
@@ -627,6 +627,7 @@ var _alas := 1.0
 var _lanza: Array = []               # las animaciones de cuando tira en vez de pegar (de_lejos)
 var _entero: Array = []              # las que mueven el cuerpo entero: las piernas no corren por su cuenta
 var _espalda := {}                   # lo que lleva a la espalda, si encima va una capa o una mochila: cuánto se corre para atrás (0 = no cabe: lo guarda)
+var _izquierda := {}                 # el arma de la mano izquierda (accesorios.gd): en qué mano va de verdad ("" = no cabe) y qué guarda para tener esa mano libre
 var _corridos := []
 var _alto_casco := 0.0
 var _carga: Dictionary = {}          # habilidad que se carga -> lo que hace mientras (en bucle, hasta que la suelta o se la cortan)
@@ -869,6 +870,7 @@ func _poner_lo_suyo(de_aca: Dictionary) -> void:
 	_lanza = de_aca.get("lanza", _lanza)
 	_entero = de_aca.get("entero", _entero)
 	_espalda = de_aca.get("espalda", _espalda)
+	_izquierda = de_aca.get("izquierda", _izquierda)
 
 
 func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
@@ -931,7 +933,10 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	if _huesos_piernas.is_empty():
 		_huesos_piernas = _de_la_cintura_abajo()
 	_vestir()
-	preload("res://juego3d/jugador/accesorios.gd").vestir(_esq, equipo, _d.get("palma", {}), raza)
+	preload("res://juego3d/jugador/accesorios.gd").vestir(_esq, equipo, _d.get("palma", {}), raza, _izquierda.get("mano", "I"))
+	if equipo.has("arma_izquierda"):
+		for h: String in _izquierda.get("guarda", []):
+			_corridos.append([_esq.find_bone(h), 0.0])
 	if equipo.has("capa") or equipo.has("mochila"):
 		for h: String in _espalda:
 			_corridos.append([_esq.find_bone(h), 0.0 if equipo.has("mochila") else float(_espalda[h])])

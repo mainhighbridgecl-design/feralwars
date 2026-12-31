@@ -2,9 +2,13 @@
 (../golden_retriever_pelicula/escenas.py); lo que se filma es de él. Ver LEEME.md."""
 import importlib.util, json, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sp = importlib.util.spec_from_file_location('peli_del_golden', os.path.join(os.path.dirname(AQUI), 'golden_retriever_pelicula', 'escenas.py')); E = importlib.util.module_from_spec(sp); sp.loader.exec_module(E)
-E.YO = dict(raza='perro_husky_siberiano', ropa='S'); LUGAR = [int(q) for q in os.environ.get('LUGAR', '930,-20').split(',')]; E.SOL = SOL = int(os.environ.get('SOL_', '112'))
-NIEVE = dict(lugar=LUGAR, hora=.33, nubes=.22); E.PRADO.clear(); E.PRADO.update(NIEVE); P = E.P = dict(NIEVE, mira=SOL, semilla=2, espera=2.0)
-g, sesion, escena, atras, frente, lado, LEJOS, UNO, TRES = E.g, E.sesion, E.escena, E.atras, E.frente, E.lado, E.LEJOS, E.UNO, E.TRES
+E.YO = dict(raza='perro_husky_siberiano', ropa='S'); LUGAR = [int(q) for q in os.environ.get('LUGAR', '1013,-13').split(',')]; E.SOL = SOL = int(os.environ.get('SOL_', '95'))
+NIEVE = dict(lugar=LUGAR, hora=float(os.environ.get('HORA', '.75')), nubes=.22); E.PRADO.clear(); E.PRADO.update(NIEVE); P = E.P = dict(NIEVE, mira=SOL, semilla=2, espera=2.0)
+g, sesion, escena, atras, frente, lado, LEJOS, UNO = E.g, E.sesion, E.escena, E.atras, E.frente, E.lado, E.LEJOS, E.UNO; TRES = lambda d: [('a', d, 3), ('b', d + 1.2, -7), ('c', d + .7, 28)]          # ninguno entre él y la cámara
+def lado(a, b, r, el, fov, alto=1.0, ade=0.0):
+    """La de siempre, pero si mira hacia donde está el rival (ade) se corre más de costado y baja la mira: así el rival queda a la misma distancia que él y entra entero."""
+    if ade < 1.4: return E.lado(a, b, r, el, fov, alto, ade)
+    return E.lado(a - 17, b - 17, r + .35, el, fov, alto - .14, ade + .1)
 # lado: g < 0, por el lado de la espada (su derecha); g > 0, por el del copo
 VENENO = [('abanico_de_shuriken', 1.7, lado(-60, -46, 6.6, 12, 46, 1.0, 1.6), TRES(3.6)),
           ('bomba_de_sapo', 2.6, lado(-56, -40, 7.0, 15, 46, .95, 1.7), TRES(3.4)),

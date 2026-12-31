@@ -95,8 +95,8 @@ class Marcas extends Node3D:
 		for k in n:
 			if del_husky:
 				var suyo: MeshInstance3D = load(DEL_HUSKY).pieza("Sapo")
-				suyo.scale = Vector3.ONE * 0.27
-				suyo.position = Vector3((k - (n - 1) / 2.0) * 0.32, 0, 0)
+				suyo.scale = Vector3.ONE * 0.23
+				suyo.position = Vector3((k - (n - 1) / 2.0) * 0.28, 0, 0)
 				suyo.rotation = Vector3(0, 0.22 * sin(k * 2.4), 0)
 				raiz.add_child(suyo)
 				continue

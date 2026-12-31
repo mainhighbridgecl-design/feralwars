@@ -115,9 +115,23 @@ func _ninja(v: Vivo) -> void:
 		var eq: Dictionary = ropa("S")
 		eq[s] = "superior"
 		var aparte := Node3D.new()
-		aparte.position.x = 2.0
 		add_child(aparte)
+		aparte.global_position = actor.global_position                        # donde mira la cámara: al que no se ve, el juego no lo anima
 		var otro: Vivo = Vivo.de(Razas.cargar_modelos_equipo(raza, aparte, eq, null, "macho"))
 		await _espera(0.3)
 		_ok(otro != null and otro._esq.get_bone_pose_scale(otro._esq.find_bone("Tronco")).x < 0.01, "con %s, Don Tronco va guardado" % s)
 		aparte.queue_free()
+	var con_daga: Dictionary = ropa("S")
+	con_daga["arma_izquierda"] = "superior"
+	var dos := Node3D.new()
+	add_child(dos)
+	dos.global_position = actor.global_position
+	var el: Vivo = Vivo.de(Razas.cargar_modelos_equipo(raza, dos, con_daga, null, "macho"))
+	await _espera(0.3)
+	_ok(el != null and el._esq.get_bone_pose_scale(el._esq.find_bone("Shuriken")).x < 0.01, "con una daga en la mano izquierda, guarda el copo")
+	dos.queue_free()
+
+
+## Las variantes con el báculo (_b) y con las hachas (_k) solo vienen en el modelo de esa clase.
+func _de_otra(c: String) -> bool:
+	return super(c) or (c.ends_with("_b") and clase_ != "brujo") or (c.ends_with("_k") and clase_ != "berserker")

@@ -66,17 +66,20 @@ static func pieza(nombre: String, mat: Material = null) -> MeshInstance3D:
 ## Con qué se pinta cada pieza si nadie pide otra cosa: las bocanadas, de humo; lo demás, del mismo material que él.
 static func de_siempre(nombre: String) -> Material:
 	if nombre == "NubeV":
-		return humo(0.80, Color(0.62, 1.0, 0.42, 0.50))                      # el veneno, más claro: oscuro parecía brócoli
+		return humo(0.80, Color(0.62, 1.0, 0.42, 0.55), 0.70)                      # el veneno, más claro: oscuro parecía brócoli
+	if nombre.begins_with("BolaNieve"):
+		return humo(0.97, Color(0.92, 0.97, 1.0, 0.60), 0.45)                      # la nieve no puede verse gris, ni a contraluz: parecía piedra
 	return humo() if nombre.begins_with("Nube") else RG.mate()
 
 
-static func humo(opaco := 0.86, tinte := Color(0, 0, 0, 0)) -> ShaderMaterial:
-	var k := "humo%.2f%s" % [opaco, tinte.to_html()]
+static func humo(opaco := 0.86, tinte := Color(0, 0, 0, 0), brilla := 0.36) -> ShaderMaterial:      # brilla: de noche, sin luz propia, se vería negro
+	var k := "humo%.2f%s%.2f" % [opaco, tinte.to_html(), brilla]
 	if not _mats.has(k):
 		var m := ShaderMaterial.new()
 		m.shader = BOCANADA
 		m.set_shader_parameter("opaco", opaco)
 		m.set_shader_parameter("tinte", tinte)
+		m.set_shader_parameter("brilla", brilla)
 		_mats[k] = m
 	return _mats[k]
 

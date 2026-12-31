@@ -17,7 +17,7 @@ Menos el Maine Coon, el Esfinge, el Mau egipcio, el gato negro, el Bobtail japon
 | Beagle | `perro_beagle` | Rastreador | ballesta, y según la rama pistolas o rifle | pendiente |
 | Rottweiler | `perro_rottweiler` | Berserker | dos hachas | pendiente |
 | Pastor alemán | `perro_pastor_aleman` | Guardián | lanza y escudo | pendiente |
-| Husky siberiano | `perro_husky_siberiano` | Ninja | ninjatō y shuriken | macho en boceto, esperando el sí de wAr: ficha en `husky-siberiano.md`, rama `husky-siberiano`; hembra pendiente |
+| Husky siberiano | `perro_husky_siberiano` | Ninja | ninjatō y shuriken | macho completo, apagado y esperando el sí de wAr para `main`: ficha en `husky-siberiano.md`, rama `husky-siberiano`; hembra pendiente |
 
 Salen de `juego3d/jugador/razas.gd` (`DATOS`) y `juego3d/combate/ataque_basico.gd` (`ARMA`). Cada raza tiene macho y hembra: la clase, las habilidades y el equipo son los mismos; cambia el modelo.
 

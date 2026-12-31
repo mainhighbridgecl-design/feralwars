@@ -1285,8 +1285,8 @@ func rugido_de_reto(ctx: Dictionary) -> void:
 	a.add_child(l)
 	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
 		var t := f * 1.4
-		l.position = (Vector3.UP * (2.2 + 0.35 * smoothstep(0.0, 0.3, t)) - fr * 0.9) * k
-		l.basis = Basis(Vector3.UP, atan2(fr.x, fr.z)) * Basis(Vector3.RIGHT, -0.20 - 0.30 * smoothstep(0.08, 0.30, t) + 0.05 * sin(t * 50.0) * float(t < 0.8)) * HU._esc(3.0 * k * smoothstep(0.0, 0.16, t))
+		l.position = (Vector3.UP * (2.25 + 0.30 * smoothstep(0.0, 0.3, t)) - fr * 0.7) * k
+		l.basis = Basis(Vector3.UP, atan2(fr.x, fr.z)) * Basis(Vector3.RIGHT, -0.20 - 0.30 * smoothstep(0.08, 0.30, t) + 0.05 * sin(t * 50.0) * float(t < 0.8)) * HU._esc(2.1 * k * smoothstep(0.0, 0.16, t))
 		m.set_shader_parameter("abre", smoothstep(0.62, 1.0, f))
 	for j in 3:
 		_tras(ctx, 0.12 * j, func() -> void:

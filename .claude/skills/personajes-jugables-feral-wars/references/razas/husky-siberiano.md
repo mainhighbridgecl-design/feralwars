@@ -1,6 +1,6 @@
 # Husky siberiano macho, corazón de aurora
 
-El ninja más callado del norte, hasta que abre la boca. Estado al 30-dic-2026: **solo el diseño**, en la rama `husky-siberiano`, esperando el sí de wAr. Sin huesos, sin animaciones y sin probar en Godot.
+El ninja más callado del norte, hasta que abre la boca. Estado al 31-dic-2026: **completo**, en la rama `husky-siberiano`, apagado y esperando el sí de wAr para ir a `main`. Aprobó el diseño sin cambios («Hazlo completo»). Tiene sus tres clases, 167 animaciones, las 45 habilidades, sus golpes de siempre y 95 sonidos propios. Probado en Godot 4.7.2 junto a lo último de `main`; falta celular, dos personas, en línea y que alguien oiga los sonidos.
 
 ## Quién es
 
@@ -27,12 +27,39 @@ Antes tiraba un trineo. **Todo lo que lleva salió de ese trineo**, y la cuerda 
 
 **Rarezas:** normal apagada; superior, la de siempre (Ninja azul noche y rojo, Brujo petróleo, Berserker azul acero); épica, morado y oro; legendaria, la noche con estrellas, bordes de aurora y una cinta de luz que lo sigue por detrás.
 
-## Para la etapa completa
+## Sus habilidades
 
-- Don Tronco es el del Kawarimi (el tronco que explota). Si lleva capa o mochila tiene que correrse o esconderse.
-- El accesorio de mano izquierda choca con el shuriken y con la segunda hacha.
-- La cinta de aurora de la legendaria va por detrás: revisar que no tape la cámara.
-- Del Husky de vóxeles quedan el traje oscuro, el pañuelo rojo, la máscara, el ninjatō y los shuriken de hielo, que wAr ya había aprobado.
+Las reglas y las medidas son las de siempre (`habilidades.json`); cambia lo que se ve. La idea madre: **la aurora son sus secretos, y todo lo demás salió del trineo**.
+
+- **Ninja, dos golpes de siempre:** si el rival está lejos tira copos de acero (`Lanza1`, `Lanza2`; el veneno se cuenta en sapitos sobre el rival); de cerca, el ninjatō. El Kawarimi deja a Don Tronco, que explota. Los clones son él mismo (su malla de lejos, posada con sus propias animaciones), hechos de noche; el último se queda presumiendo.
+- **Brujo:** no lanza maldiciones, se le escapan secretos, que son gotas con cara. El Vacío es el hoyo en el hielo donde los entierra; el Aullido y la Manada son los que tiraban el trineo con él.
+- **Berserker:** nunca aprendió a frenar. Hielo que revienta, una mordida de hielo (Ejecutar), las planchas del freno de escudo (Aguante de hierro) y el trineo que lo persigue (Imparable).
+- **Sin cubitos:** `recetas_husky_clases.gd` dibuja también lo que salta del golpe (`impacto`) y los diez estados que pone (`pone_estado`); `lanzador.gd` y `estados.gd` le preguntan antes de dibujar los de siempre.
+
+## Lo que resuelve en el cuerpo
+
+- **Don Tronco:** con capa o mochila se guarda; con capa la vaina se corre 10 cm para atrás, y con mochila también se guarda (`espalda` en su fila de `PROPIO`).
+- **El arma de la mano izquierda** (la daga de los accesorios): `izquierda` en su fila de `PROPIO` dice en qué mano va. De Ninja reemplaza al copo que tiene en la mano; de Brujo va en la mano libre; de Berserker no se dibuja, porque ya lleva dos hachas. En los demás personajes con esqueleto sale en la mano del arma principal: es de antes y sigue sin arreglar.
+- **Envainar:** la mano acompaña a la espada hasta la vaina (`_huesos.envaina` y `acompana`); suelta de golpe parecía que volaba sola.
+- La cinta de aurora de la legendaria va por detrás y se abre como un arco, para no tapar la cámara del juego.
+
+## Archivos, en el orden en que se corren
+
+`husky_siberiano.py` + `_ropa.py` + `_vivo.py` + `_adornos.py` (cuerpo) → `_huesos.py` → `_clips.py`, `_pelea.py`, `_gestos.py`, `_brujo.py`, `_berserker.py` → `_despeja.py` (busca choques; su .json) → `al_juego.py hornear husky_siberiano_vivo /tmp/husky.pkl` → `_juego.py --horno=/tmp/husky.pkl` (modelo.glb, brujo.glb, berserker.glb, datos.json y ojos.glb) → `_efectos.py` (efectos.glb; va después, porque los clones salen de la malla de lejos de modelo.glb) → `godot --headless --import` → `_retrato.py`. Aparte, `_sonidos.py` (hs_*.ogg). `_copias.py` trae los ayudantes de los Golden sin tocarles nada.
+
+Si cambian las piezas del cuerpo, borrar también `/tmp/husky.pkl.ve.npy` (las caras a la vista).
+
+En el juego: su fila en `PROPIO`, `RAZAS` y `portes` de `personaje_vivo.gd`, `recetas_husky.gd` (Ninja y las piezas) y `recetas_husky_clases.gd` (Brujo, Berserker, impactos y estados). Prueba: `pruebas/husky_siberiano.tscn` con `CLASE=brujo` o `berserker`. Videos y láminas: `herramientas/husky_siberiano_pelicula/` (ver su LEEME).
+
+**Para prenderlo:** sacar `"perro_husky_siberiano"` de `static var apagadas`, en `juego3d/jugador/personaje_vivo.gd`. Para apagarlo, volver a ponerlo: vuelve a sus cuadros de vóxeles.
+
+## Aprendido al meterlo al juego
+
+- El humo facetado y opaco parece piedra, y el veneno, brócoli. `bocanada.gdshader` deshace los bordes y guarda un poco de luz adentro, para que de noche no se ponga negro.
+- Un ser de luz de un solo color se ve plano como una calcomanía: se le da un degradé a lo largo y su sombra por cara (`tine`, en `_efectos.py`).
+- Las sombras simplificadas desde el horno salían rotas; sacarlas de la malla de lejos ya vestida las dejó iguales a él.
+- Al clasificar los colores por rareza, el pelo blanco y la aurora parecían ribetes de oro: `roles()` descarta lo que en las otras rarezas casi no cambia.
+- El juego no anima al que la cámara no ve: en una prueba, lo que se mide tiene que estar en cuadro.
 
 ## Aprendido en el boceto
 
