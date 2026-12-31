@@ -9,4 +9,6 @@ Usa el director del Maine Coon (`../maine_coon_pelicula/peli.gd`), su montaje, y
 - `muestra.sh` y `filma.sh` necesitan la ruta completa del guion: con una relativa filman una escena vacía y no avisan.
 - **El Glaciar Bigote Blanco es una escalera de terrazas de 3 bloques.** Para encontrar dónde pararse se miden las alturas de `juego/datos/mundo/c_glaciar__*.json` (cada cubo es x, y, z, tamaño…) y se busca el cuadrado de 17 por 17 con menos desnivel.
 - **De día la nieve sale quemada** y se come el hielo, la aurora y su cara blanca: filmar con el sol bajo (`hora`).
+- Los rivales del glaciar son chicos: con la cámara de los Golden salían cortados abajo. `lado()` y `frente()` de `escenas.py` la ponen más de costado y con la mira más baja.
+- Los primeros 0,30 s de cada escena de habilidades son la cámara acomodándose: `monta.py` los salta.
 - Órdenes nuevas del director: `contra` y `sustituye` (alguien le pega cuando está esperando el golpe, para Iaidō y Kawarimi) y `casi` (deja al rival con poca vida, para Ejecutar).

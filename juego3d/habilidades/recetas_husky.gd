@@ -68,18 +68,19 @@ static func de_siempre(nombre: String) -> Material:
 	if nombre == "NubeV":
 		return humo(0.80, Color(0.62, 1.0, 0.42, 0.55), 0.70)                      # el veneno, más claro: oscuro parecía brócoli
 	if nombre.begins_with("BolaNieve"):
-		return humo(0.97, Color(0.92, 0.97, 1.0, 0.60), 0.45)                      # la nieve no puede verse gris, ni a contraluz: parecía piedra
+		return humo(0.97, Color(0.92, 0.97, 1.0, 0.60), 0.45, 1.0)                      # la nieve no puede verse gris, ni a contraluz: parecía piedra
 	return humo() if nombre.begins_with("Nube") else RG.mate()
 
 
-static func humo(opaco := 0.86, tinte := Color(0, 0, 0, 0), brilla := 0.36) -> ShaderMaterial:      # brilla: de noche, sin luz propia, se vería negro
-	var k := "humo%.2f%s%.2f" % [opaco, tinte.to_html(), brilla]
+static func humo(opaco := 0.86, tinte := Color(0, 0, 0, 0), brilla := 0.36, firme := 0.0) -> ShaderMaterial:      # brilla: de noche, sin luz propia, se vería negro
+	var k := "humo%.2f%s%.2f%.1f" % [opaco, tinte.to_html(), brilla, firme]
 	if not _mats.has(k):
 		var m := ShaderMaterial.new()
 		m.shader = BOCANADA
 		m.set_shader_parameter("opaco", opaco)
 		m.set_shader_parameter("tinte", tinte)
 		m.set_shader_parameter("brilla", brilla)
+		m.set_shader_parameter("firme", firme)
 		_mats[k] = m
 	return _mats[k]
 
@@ -500,6 +501,24 @@ func lluvia_de_mil_estrellas(ctx: Dictionary) -> void:
 		return Transform3D(Basis(Vector3.UP, -g) * Basis(Vector3.RIGHT, 1.25) * Basis(Vector3.BACK, t * 26.0) * _esc(k), Vector3(cos(g), 0, sin(g)) * (1.25 + 0.25 * sin(t * 5.0)) + Vector3.UP * (2.9 + 0.20 * sin(t * 3.0 + i))))
 	rueda.position = Vector3.ZERO
 	Luz.soltar(e, p + Vector3.UP * 3.6, {"tex": "destello", "tapa": 0.25, "n": 30, "vida": 0.9, "dura": dur - 0.5, "color": ESCARCHA, "tam": [0.08, 0.20], "forma": "anillo", "r": r * 0.7, "hueco": 0.0, "dir": Vector3.DOWN, "abre": 8.0, "vel": [2.0, 4.0]})
+	var cae := []                                                             # las mil: estrellitas que caen sin parar en toda la ronda, y el rayo de luz que dejan atrás
+	for i in 96:
+		cae.append([randf() * TAU, r * sqrt(randf()), randf(), randf_range(0.24, 0.42), randf_range(0.42, 0.62)])
+	var brillo := espectro(Color(0.86, 0.97, 1.0), Color(1, 1, 1), 0.40, 0.98)
+	brillo.set_shader_parameter("realce", 1.8)
+	var baja := func(i: int, t: float) -> Array:                              # dónde va cada una, y si ya le tocó salir y todavía no termina
+		var s: Array = cae[i]
+		var u := fposmod(t / float(s[4]) + float(s[2]), 1.0)
+		var n := t - u * float(s[4])                                          # cuándo empezó a caer esta vuelta
+		var g: float = float(s[0]) + floorf(t / float(s[4]) + float(s[2])) * 2.39996
+		return [Vector3(cos(g), 0, sin(g)) * float(s[1]) * (0.45 + 0.55 * u) + Vector3.UP * (3.9 * (1.0 - u) + 0.08), 1.0 if n > 0.12 and n < dur - 0.75 else 0.0, u, g]
+	muchas(e, p, "Copito", 96, dur, func(i: int, t: float) -> Transform3D:
+		var b: Array = baja.call(i, t)
+		return Transform3D(Basis(Vector3.UP, float(b[3])) * Basis(Vector3.RIGHT, 0.9) * Basis(Vector3.BACK, t * 14.0) * _esc(float(cae[i][3]) * float(b[1]) * smoothstep(0.0, 0.12, float(b[2]))), b[0]), brillo)
+	muchas(e, p, "Esquirla1", 48, dur, func(i: int, t: float) -> Transform3D:
+		var b: Array = baja.call(i, t)
+		var k: float = float(b[1]) * smoothstep(0.05, 0.35, float(b[2])) + 0.0001
+		return Transform3D(Basis.from_scale(Vector3(0.10, 1.5, 0.10) * k), (b[0] as Vector3) + Vector3.UP * 0.35), espectro(Color(0.62, 0.92, 1.0), Color(1, 1, 1), 1.0, 0.45))
 	var vista := {"e": e, "q": q}
 	ctx["al_golpe"] = func(o: Node3D) -> void:
 		if is_instance_valid(o) and is_instance_valid(vista["q"]) and is_instance_valid(vista["e"]):
@@ -798,7 +817,7 @@ func kunai_con_cuerda(ctx: Dictionary) -> void:
 		var d := (a_ - de).normalized()
 		k.global_position = p
 		k.basis = Basis.looking_at(-d, Vector3.UP) * Basis(Vector3.BACK, t * 20.0 * float(t < va)) * _esc(1.0)
-	muchas(e, Vector3.ZERO, "Eslabon", n, dur, func(i: int, t: float) -> Transform3D:      # la cuerda, de su mano al kunai: suelta mientras vuela, tirante cuando jala
+	muchas(e, de, "Eslabon", n, dur, func(i: int, t: float) -> Transform3D:      # la cuerda, de su mano al kunai: suelta mientras vuela, tirante cuando jala
 		var m: Vector3 = _mano(q) if is_instance_valid(q) else de
 		var h: Vector3 = punta[0]
 		var x := (h - m).cross(Vector3.UP).normalized()
@@ -810,7 +829,7 @@ func kunai_con_cuerda(ctx: Dictionary) -> void:
 		if l < 0.004 or t > dur - 0.02:
 			return _nada()
 		var d := (p1 - p0) / l
-		return Transform3D(Basis.looking_at(-d, Vector3.UP if absf(d.y) < 0.98 else Vector3.RIGHT) * Basis.from_scale(Vector3(0.62, 0.62, l * 1.04)), (p0 + p1) * 0.5))
+		return Transform3D(Basis.looking_at(-d, Vector3.UP if absf(d.y) < 0.98 else Vector3.RIGHT) * Basis.from_scale(Vector3(0.95, 0.95, l * 1.04)), (p0 + p1) * 0.5 - de))
 	_tras(ctx, va, func() -> void:
 		chispas(e, a_, 8, 3.6, (de - a_).normalized())
 		Luz.destello(e, a_, 0.9, 0.2, Color(1.0, 0.70, 0.62, 0.9))

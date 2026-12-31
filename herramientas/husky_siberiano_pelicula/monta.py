@@ -17,18 +17,25 @@ QUE = {'abanico_de_shuriken': 'copos de acero, con veneno en las puntas', 'bomba
        'doble_hachazo': 'un freno en cada mano', 'torbellino_de_hachas': 'nunca aprendió a frenar', 'hachazo_de_lado': 'barre la nieve, y a todos', 'hacha_voladora': 'va, pega y vuelve', 'ejecutar': 'la mordida de hielo',
        'rabia': 'le sale el lobo', 'salto_furioso': 'cae con los dos frenos', 'cabezazo': 'con el copete congelado', 'pisoton_furioso': 'el hielo revienta', 'frenesi': 'más rápido con cada golpe',
        'grunido': 'se les pasan las ganas', 'segundo_aire': 'come nieve y sigue', 'rugido_de_reto': '¡conmigo!', 'aguante_de_hierro': 'las planchas del trineo', 'imparable': 'una vez que parte, no para'}
+QUITA = .30                                                  # lo que tarda la primera habilidad en acomodar la cámara y a los rivales: no se muestra
+SESIONES = ('hs_lejos', 'hs_veneno', 'hs_espada', 'hs_sombra', 'hs_brujo1', 'hs_brujo2', 'hs_brujo3', 'hs_furia', 'hs_saltos', 'hs_aguante')
+_leer = leer
+def leer(n):
+    it = _leer(n); q = int(round(QUITA*F)) if n in SESIONES else 0; yield next(it) + q
+    for k, c in enumerate(it):
+        if k >= q: yield c
 def rama(n, casa, rotulo_):
     NOM = {h['id'].split('__')[1]: h['nombre'] for q in CASAS[casa]['ramas'] for h in q['habilidades']}; d = e(n); h = [(c[0] - .02, next(x for x in d['cosas'] if x[1] in ('hab', 'carga') and x[0] > c[0])[2]) for c in d['cosas'] if c[1] == 'calma']
-    return [(max(0, t), (h[k + 1][0] if k + 1 < len(h) else d['dura']) - .04, NOM[q], QUE.get(q, ''), rotulo_) for k, (t, q) in enumerate(h)]
+    return [(max(0, t - QUITA), (h[k + 1][0] if k + 1 < len(h) else d['dura']) - .04 - QUITA, NOM[q], QUE.get(q, ''), rotulo_) for k, (t, q) in enumerate(h)]
 def seguidas(n, L, sec):
     t = [c[0] for c in e(n)['cosas'] if c[1] == 'calma'] + [e(n)['dura']]; return [(t[i] + .15, t[i + 1] - .05, a, b, sec) for i, (a, b) in enumerate(L)]
 S = 'CÓMO ES'; ROPA = lambda c: [(.08, 1.06, 'Normal', '', c), (1.14, 2.16, 'Superior', '', c), (2.24, 3.26, 'Épico', '', c), (3.34, 4.3, 'Legendario', '', c)]
-TODO = {'ninja': ({'hs_titulo': [(.4, 4.4, 'HUSKY SIBERIANO', 'corazón de aurora', '', 'centro', 78)], 'hs_lejos': [(.2, 2.0, 'De lejos, copos de acero', 'su golpe de siempre', 'NINJA'), (2.25, 4.3, 'De cerca, el ninjatō', 'cambia solo, según la distancia', 'NINJA')],
+TODO = {'ninja': ({'hs_titulo': [(.4, 4.4, 'HUSKY SIBERIANO', 'corazón de aurora', '', 'centro', 78)], 'hs_lejos': [(.1, 1.75, 'De lejos, copos de acero', 'su golpe de siempre', 'NINJA'), (1.95, 4.0, 'De cerca, el ninjatō', 'cambia solo, según la distancia', 'NINJA')],
                    'hs_veneno': rama('hs_veneno', 'husky_siberiano', 'NINJA · VENENO'), 'hs_espada': rama('hs_espada', 'husky_siberiano', 'NINJA · ESPADA'), 'hs_sombra': rama('hs_sombra', 'husky_siberiano', 'NINJA · SOMBRA')}, [('titulo.ogg', 'hs_titulo', 0), ('jefe.ogg', 'hs_veneno', 0)]),
         'brujo': ({f'hs_brujo{k}': rama(f'hs_brujo{k}', 'labrador', 'BRUJO') for k in (1, 2, 3)}, [('jefe.ogg', 'hs_brujo1', 0)]),
         'berserker': ({n: rama(n, 'rottweiler', 'BERSERKER') for n in ('hs_furia', 'hs_saltos', 'hs_aguante')}, [('jefe.ogg', 'hs_furia', 0)]),
         'vida': ({'hs_emo1': seguidas('hs_emo1', [('Se ríe', ''), ('Le contaron un secreto', 'y no aguanta'), ('Orgulloso', '')], S), 'hs_tronco': seguidas('hs_tronco', [('Don Tronco', 'su doble, según él'), ('Borra sus huellas', 'con la cola')], S), 'hs_baile': [(.15, 3.8, 'Baila', '', S)],
-                  'hs_aulla': [(.15, 5.1, 'De noche se los aúlla al cielo', 'y el cielo se enciende', S)], 'hs_brujo_g': [(.15, 4.9, 'Se los cuenta al frasco', 'cuando es Brujo', S)], 'hs_bers_g': [(.15, 4.5, 'Le pasa la lengua al hacha', 'cuando es Berserker', S)],
+                  'hs_aulla': [(.15, 5.1, 'De noche se los cuenta a la luna', 'la única que no repite nada', S)], 'hs_brujo_g': [(.15, 4.9, 'Se los cuenta al frasco', 'cuando es Brujo', S)], 'hs_bers_g': [(.15, 4.5, 'Le pasa la lengua al hacha', 'cuando es Berserker', S)],
                   'hs_ropa': ROPA('NINJA'), 'hs_ropa_b': ROPA('BRUJO'), 'hs_ropa_k': ROPA('BERSERKER')}, [('pueblo.ogg', 'hs_emo1', 0), ('puerto.ogg', 'hs_ropa', 0)])}
 if cual == 'habilidades': T = {k: v for c in ('ninja', 'brujo', 'berserker') for k, v in TODO[c][0].items()}; MUSICA = [('titulo.ogg', 'hs_titulo', 0), ('jefe.ogg', 'hs_veneno', 0)]
 else: T, MUSICA = TODO[cual]

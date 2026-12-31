@@ -6,15 +6,16 @@ E.YO = dict(raza='perro_husky_siberiano', ropa='S'); LUGAR = [int(q) for q in os
 NIEVE = dict(lugar=LUGAR, hora=float(os.environ.get('HORA', '.75')), nubes=.22); E.PRADO.clear(); E.PRADO.update(NIEVE); P = E.P = dict(NIEVE, mira=SOL, semilla=2, espera=2.0)
 g, sesion, escena, atras, frente, lado, LEJOS, UNO = E.g, E.sesion, E.escena, E.atras, E.frente, E.lado, E.LEJOS, E.UNO; TRES = lambda d: [('a', d, 3), ('b', d + 1.2, -7), ('c', d + .7, 28)]          # ninguno entre él y la cámara
 def lado(a, b, r, el, fov, alto=1.0, ade=0.0):
-    """La de siempre, pero si mira hacia donde está el rival (ade) se corre más de costado y baja la mira: así el rival queda a la misma distancia que él y entra entero."""
-    if ade < 1.4: return E.lado(a, b, r, el, fov, alto, ade)
-    return E.lado(a - 17, b - 17, r + .35, el, fov, alto - .14, ade + .1)
+    """La de siempre, pero más de costado y con la mira más abajo: así el rival, que es chico, queda a la misma distancia que él y entra entero."""
+    c = 17 if ade >= 1.4 else 20
+    return E.lado(a - c, b - c, r + .35, el, fov, alto - .36, ade + (.1 if ade >= 1.4 else .25))
+def frente(a, b, r, el, fov, alto=1.0): return E.frente(a, b, r, el, fov, alto - (.30 if r >= 6 else .10))
 # lado: g < 0, por el lado de la espada (su derecha); g > 0, por el del copo
 VENENO = [('abanico_de_shuriken', 1.7, lado(-60, -46, 6.6, 12, 46, 1.0, 1.6), TRES(3.6)),
           ('bomba_de_sapo', 2.6, lado(-56, -40, 7.0, 15, 46, .95, 1.7), TRES(3.4)),
           ('dardo_de_sapo', 1.8, lado(-68, -56, 6.0, 8, 44, 1.10, 1.7), UNO(4.0)),
           ('niebla_toxica', 3.0, lado(-54, -36, 7.8, 17, 48, .90, 1.8), TRES(3.8)),
-          ('lluvia_de_mil_estrellas', 3.4, ([-44, 14, 9.0, 1.4, 50], [-26, 11, 8.4, 1.5, 50]), [('a', 3.0, 20), ('b', 3.2, -70), ('c', 3.2, 140)])]
+          ('lluvia_de_mil_estrellas', 3.4, ([-44, 13, 7.6, 1.25, 50], [-26, 11, 7.0, 1.30, 50]), [('a', 3.0, 20), ('b', 3.2, -70), ('c', 3.2, 140)])]
 ESPADA = [('corte_relampago', 1.7, lado(-74, -64, 8.0, 9, 48, 1.0, 2.6), [('a', 2.4, 0), ('b', 3.6, 6), ('c', 4.8, -6)]),
           ('iaido', 2.0, lado(-48, -36, 5.0, 7, 42, 1.10, .5), UNO(1.8), [(.55, 'contra')]),
           ('corte_rapido', 1.4, lado(-52, -40, 5.0, 8, 42, 1.10, .6), UNO(1.8)),
@@ -60,13 +61,13 @@ SESIONES = (('hs_veneno', VENENO, {}), ('hs_espada', ESPADA, {}), ('hs_sombra', 
             ('hs_furia', FURIA, dict(clase='berserker')), ('hs_saltos', SALTOS, dict(clase='berserker')), ('hs_aguante', AGUANTE, dict(clase='berserker')))
 def lo_demas():
     g('hs_titulo', dura=4.6, cosas=[[0, 'proxima', 60], [0, 'cineR', 6, 1, 2.0, 1.66, 34, 0], [.8, 'cineR', 14, 4, 4.4, 1.10, 40, 2.4], [2.0, 'emo', 'Saludo']], **P)
-    g('hs_lejos', dura=4.4, cosas=[[0, 'bicho', 'a', 'raton_ladron', 0, 5, {'vida': 40}], [0, 'clavados', 9], [0, 'paz', 9], [0, 'mira', SOL], [.02, 'trae', 'a', 4.6, 0], [.03, 'encara'], [.04, 'cineR', -58, 9, 7.0, 1.05, 46, 0, 1.7], [.06, 'cineR', -46, 8, 6.4, 1.05, 46, 4.2, 1.2], [.2, 'pegando', True], [2.1, 'pegando', False], [2.15, 'trae', 'a', 1.6, 0], [2.3, 'pegando', True]], **P)
-    escena('hs_emo1', [('Risa', 2.45, [-10, 5, 3.9, 1.05, 38], [-4, 4, 3.4, 1.10, 38]), ('Secreto', 5.2, [-14, 5, 4.2, 1.10, 38], [6, 4, 3.6, 1.12, 38]), ('Orgullo', 3.0, [16, 4, 5.0, 1.20, 42], [4, 3, 4.6, 1.25, 42])])
+    g('hs_lejos', dura=4.4, cosas=[[0, 'bicho', 'a', 'raton_ladron', 0, 5, {'vida': 40}], [0, 'clavados', 9], [0, 'paz', 9], [0, 'mira', SOL], [.02, 'trae', 'a', 4.6, 0], [.03, 'encara'], [.04, 'cineR', -72, 9, 6.9, 0.63, 46, 0, 1.7], [.06, 'cineR', -60, 8, 6.3, 0.63, 46, 4.2, 1.2], [.2, 'pegando', True], [2.1, 'pegando', False], [2.15, 'trae', 'a', 1.6, 0], [2.3, 'pegando', True]], **P)
+    escena('hs_emo1', [('Risa', 2.45, [-10, 5, 3.9, 1.05, 38], [-4, 4, 3.4, 1.10, 38]), ('Secreto', 5.2, [-14, 5, 4.2, 1.10, 38], [6, 4, 3.6, 1.12, 38]), ('Orgullo', 3.0, [16, 4, 4.3, 1.15, 40], [4, 3, 3.7, 1.18, 40])])
     escena('hs_tronco', [('Don_tronco', 5.0, [-16, 6, 4.2, .95, 38], [4, 5, 3.7, .98, 38]), ('Huellas', 4.6, [150, 12, 5.6, .70, 42], [196, 14, 5.0, .65, 42])])
-    escena('hs_aulla', [('Aulla', 5.2, [-40, 0, 5.0, 1.35, 44], [-16, -2, 6.4, 1.75, 48])], hora=.86)
+    escena('hs_aulla', [('Aulla', 5.2, [-40, 1, 3.9, 1.28, 42], [-16, 0, 4.6, 1.45, 46])], hora=.86)
     escena('hs_baile', [('Baile', 3.9, [-10, 7, 5.0, 1.05, 38], [6, 6, 4.5, 1.08, 38])])
     escena('hs_brujo_g', [('Cuenta_secretos', 5.0, [-20, 5, 4.4, 1.15, 40], [4, 4, 3.9, 1.18, 40])], clase='brujo')
-    escena('hs_bers_g', [('Lame_hielo', 4.6, [-20, 5, 4.4, 1.15, 40], [4, 4, 3.9, 1.18, 40])], clase='berserker')
+    escena('hs_bers_g', [('Lame_hielo', 4.6, [-66, 5, 4.2, 1.15, 40], [-44, 4, 3.6, 1.22, 40])], clase='berserker')
     for cl, n in (('', 'hs_ropa'), ('brujo', 'hs_ropa_b'), ('berserker', 'hs_ropa_k')):
         g(n, dura=4.4, cosas=[[0, 'proxima', 60], [0, 'ropa', 'N'], [0, 'cineR', -40, 7, 5.0, 1.05, 40, 0], [.03, 'cineR', 22, 6, 4.6, 1.05, 40, 4.2], [1.1, 'ropa', 'S'], [2.2, 'ropa', 'E'], [3.3, 'ropa', 'L']], **{**P, 'ropa': 'N', **(dict(clase=cl) if cl else {})})
 if __name__ == '__main__':
