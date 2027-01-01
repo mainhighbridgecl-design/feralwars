@@ -262,9 +262,43 @@ Diseño revisado y aprobado por Roberto. Armamento: dos hachas. Stats principale
 
 La versión revisada sustituye Intimidación, Instinto de supervivencia y Lucha hasta la muerte. Revancha devuelve daño almacenado sin volver a escalar esa parte. Pendientes de balance técnico: frecuencia de generación al recibir golpes, límite del sangrado, redondeo del coste, acumulación de bonos y límites PvP. No se modifican todavía el catálogo activo, el cliente, el servidor ni los recursos 3D.
 
+### Lancero arcano — Pastor alemán (guardian)
+
+Diseño aprobado por Roberto: segundo tanque de los perros, híbrido AD/AP. Usa exclusivamente una lanza arcana a dos manos, sin escudo; conserva el ID interno guardian. Tres ramas: Lanza, Dominio elemental y Anclaje. No activa mecánicas ni modifica modelos; valores de balance iniciales.
+
+**Sellos arcanos:** los ataques físicos y mágicos aplican sellos; máximo de cinco activos en total por Lancero, distribuibles entre varios enemigos o acumulables en un jefe. Cada sello sobre un objetivo aumenta en 4% el daño físico y mágico que el Lancero le inflige (máximo 20%). Cada sello activo reduce en 5% el daño recibido desde enemigos marcados, hasta 25%. Se pueden conservar para resistir o aumentar daño, consumir en ataques físicos o detonar mágicamente. La aplicación por impacto múltiple, duración y condiciones de expiración requieren balance; no se genera un sello por cada golpe de una misma habilidad indiscriminadamente. No se añade un elemento arcano a la tabla general.
+
+**Afinidad seleccionable de la lanza:** un elemento a la vez, sin ocupar un slot de habilidad. Fuego quema (40% AP total/4 s); Agua/Hielo 40% probabilidad de congelar 2 s; Naturaleza (incluye Tierra y Viento) cura al propio Lancero un 3% de VMáx propia + 20% AP al acertar una habilidad elemental, CD interno 3 s; Electricidad aumenta su velocidad de movimiento 25% durante 4 s, no acumulable. Estos efectos exclusivos no reemplazan los estados y afinidades generales del juego (por ejemplo, petrificado y Electrificado siguen existiendo para otras fuentes). Las habilidades físicas neutras mantienen su AD; las elementales usan el elemento elegido y AP.
+
+| Rama | Orden | Habilidad | Mecánica y escalado | CD (s) |
+|---|---:|---|---|---:|
+| Lanza | 1 | Estocada doble | 2 × 110% AD; un sello por lanzamiento exitoso | 4 |
+| Lanza | 2 | Barrido imperial | 180% AD en área, empuja y aplica sellos | 8 |
+| Lanza | 3 | Lanza giratoria | 300% AD total en área; recibe la bonificación de sellos | 12 |
+| Lanza | 4 | Perforación rúnica | 260% AD +30% AD por sello que decida consumir | 15 |
+| Lanza | 5 | Mil lanzas | 5 × 80% AD +200% AD de remate; puede consumir sellos para daño físico adicional (coeficiente pendiente) | 60 |
+| Dominio elemental | 1 | Estocada elemental | 180% AP, proyectil del elemento seleccionado | 5 |
+| Dominio elemental | 2 | Ruptura elemental | 220% AP en área, elemento seleccionado | 10 |
+| Dominio elemental | 3 | Lanza del elemento | 250% AP del elemento seleccionado; aplica su efecto exclusivo según las reglas anteriores | 15 |
+| Dominio elemental | 4 | Resonancia elemental | 100% AP +40% AP por sello consumido; detonación del elemento seleccionado | 20 |
+| Dominio elemental | 5 | Lanzas del firmamento | Seis lanzas elementales del cielo, 100% AP por impacto en su área | 60 |
+| Anclaje | 1 | Desafío rúnico | Provoca monstruos 5 s y genera dos sellos, respetando el límite global | 12 |
+| Anclaje | 2 | Atracción gravitatoria | Atrae enemigos cercanos, 100% AP | 15 |
+| Anclaje | 3 | Cuerpo rúnico | +30% defensa física y mágica durante 8 s | 25 |
+| Anclaje | 4 | Raíces arcanas | Inmoviliza 2 s y genera sellos en enemigos afectados | 25 |
+| Anclaje | 5 | Dominio gravitatorio | Genera sellos hasta el máximo y duplica durante 10 s la reducción otorgada por ellos, hasta 50% | 90 |
+
+**Pasivas de Lanza:** Maestría de lanza (+15% daño físico), Alcance superior (+1 bloque), Punta penetrante (+15% penetración física).
+
+**Pasivas propuestas de Dominio elemental:** Poder arcano (+15% AP), Dominio elemental (en lugar de Conductividad exclusivamente eléctrica; mejora de afinidades pendiente de balance), Resonancia profunda (+10% AP por sello detonado).
+
+**Pasivas de Anclaje:** Constitución rúnica (+15% VMáx), Anclaje permanente (aumenta duración de sellos; valor pendiente), Armadura arcana (resistencia mágica adicional equivalente a 10% AP).
+
+**Pendientes de balance:** duración y renovación de sellos; asignación al alcanzar el límite; coeficiente de consumo físico del remate; aplicación de estados por lanzamiento y límites de controles PvP; acumulación de resistencias. Diferenciar daño que escala con AD y AP del elemento utilizado. No aplicar dos veces el escalado o la bonificación de sellos.
+
 ## Pendientes de revisión de diseño
 
-Guardián, Ninja, Chamán, Brujo y Rastreador aún no se han rediseñado. Conservar sus habilidades actuales.
+Ninja, Chamán, Brujo y Rastreador aún no se han rediseñado. Conservar sus habilidades actuales.
 
 
 ## Primera entrega de efectos 3D
