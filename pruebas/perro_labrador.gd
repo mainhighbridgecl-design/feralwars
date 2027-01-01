@@ -1,5 +1,5 @@
 extends "res://pruebas/maine_coon.gd"
-## El Labrador con esqueleto, el brujo: la misma prueba que el Maine Coon (teclas, PRUEBA=1, FOTOS, POSES y RETRATO, en pruebas/maine_coon.gd), con él puesto.
+## El Labrador de antes, el brujo. Desde que él cambió de diseño (pruebas/labrador_luna.gd) solo la usa la hembra (pruebas/perro_labrador_hembra.gd). Es la misma prueba que el Maine Coon (teclas, PRUEBA=1, FOTOS, POSES y RETRATO, en pruebas/maine_coon.gd), con él puesto.
 ## Además, DISPAROS=/carpeta saca una hilera de fotos de cada uno de sus quince maleficios (CUALES="eclipse,..." para unos pocos; DETRAS=1 con la cámara de jugar).
 
 const RecetasLabrador := preload("res://juego3d/habilidades/recetas_labrador_brujo.gd")
@@ -50,7 +50,7 @@ func _propias() -> void:
 	_ok(v._cargando == "" and v._que < v.GOLPE, "si la corta, suelta el gesto (%s)" % v._clip)
 	await _espera(3.0)
 	_ok(_maleficios() == 0, "y no queda nada dando vueltas (%d)" % _maleficios())
-	for ella: bool in [false, true]:
+	for ella: bool in [true]:                                # él cambió de diseño y tiene otras piezas: pruebas/labrador_luna.gd
 		var faltan := []
 		for n: String in ["Orbe", "Media", "MediaA", "Cola", "Fuego", "FuegoS", "Polilla", "Garra0", "Garra1", "Zarpa", "Hoyo", "Sombra", "Nada", "BordeS", "BordeA", "BordeE", "DomoE", 
 				"DomoS", "Remolino", "CuboN", "CuboS", "CuboA", "Luna", "Corona", "Sello", "SelloP", "SelloE", "Sello2", "Runa0", "Runa1", "Runa2", "Runa3", "Calavera", 

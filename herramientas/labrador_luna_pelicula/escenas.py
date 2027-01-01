@@ -3,7 +3,7 @@
 import importlib.util, json, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sp = importlib.util.spec_from_file_location('peli_del_golden', os.path.join(os.path.dirname(AQUI), 'golden_retriever_pelicula', 'escenas.py')); E = importlib.util.module_from_spec(sp); sp.loader.exec_module(E)
 E.YO = dict(raza='perro_labrador', ropa='S'); E.SOL = SOL = int(os.environ.get('SOL_', '112')); DIA = dict(lugar=[2134, 168], hora=float(os.environ.get('HORA', '.33')), nubes=.30)
-TARDE = dict(DIA, hora=float(os.environ.get('HORA_B', '.735')), nubes=.20)                                          # el Brujo, al atardecer: su luna y su noche se ven más
+TARDE = dict(DIA, hora=float(os.environ.get('HORA_B', '.715')), nubes=.20)                                          # el Brujo, recién caída la noche: su luna se ve más
 E.PRADO.clear(); E.PRADO.update(DIA); P = E.P = dict(DIA, mira=SOL, semilla=2, espera=2.0); _g = E.g
 def g_(nombre, **k):
     """Las cámaras se escribieron para uno de 2,1 y él mide 2,3: un poco más lejos y mirando un poco más arriba."""
@@ -48,7 +48,7 @@ SESIONES = (('lb_sombra', SOMBRA, [], {**TARDE}), ('lb_maldicion', MALDICION, []
             ('lb_bosque', BOSQUE, [], dict(clase='chaman')), ('lb_tiros', TIROS, [], dict(clase='rastreador')), ('lb_postre', POSTRE, [], dict(clase='rastreador')), ('lb_caza', CAZA, [], dict(clase='rastreador')))
 def lo_demas():
     T = {**P, **TARDE}
-    g('lb_titulo', dura=4.6, cosas=[[0, 'proxima', 60], [0, 'cineR', 6, 1, 2.2, 1.60, 34, 0], [.8, 'cineR', 14, 4, 4.5, 1.08, 40, 2.4], [2.0, 'emo', 'Saludo']], **P)
+    g('lb_titulo', dura=4.6, cosas=[[0, 'proxima', 60], [0, 'cineR', 18, 4, 4.7, 1.02, 40, 0], [.05, 'cineR', 4, 4, 3.7, 1.10, 40, 4.4], [.35, 'emo', 'Saludo']], **P)
     g('lb_golpes', dura=4.6, cosas=[[0, 'bicho', 'a', 'raton_ladron', 0, 5, {'vida': 40}], [0, 'clavados', 9], [0, 'paz', 9], [0, 'mira', SOL], [.02, 'trae', 'a', 1.6, 0], [.03, 'encara'], [.04, 'cineR', -58, 9, 5.6, 1.0, 44, 0, .8], [.06, 'cineR', -40, 8, 5.0, 1.0, 44, 4.4, .7], [.2, 'pegando', True]], **P)
     escena('lb_emo1', [('Risa', 2.5, [-10, 5, 3.9, 1.05, 38], [-4, 4, 3.5, 1.08, 38]), ('Enojo', 2.8, [12, 5, 3.9, 1.05, 38], [4, 4, 3.5, 1.08, 38]), ('Tristeza', 3.8, [-10, 5, 3.9, 1.0, 38], [-4, 4, 3.5, 1.0, 38]), ('Orgullo', 2.8, [14, 4, 4.0, 1.05, 40], [4, 3, 3.6, 1.08, 40])])
     escena('lb_baile', [('Baile', 3.9, [-10, 7, 5.0, 1.02, 38], [6, 6, 4.5, 1.05, 38])])

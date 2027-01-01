@@ -104,7 +104,8 @@ Mandarle algo a Rober apenas haya algo que mirar (el póster, una lámina, un vi
 | El Bobtail japonés, él y ella: katana y vaina que se mueven, pétalos, colmillos adentro de la boca | [razas/bobtail.md](references/razas/bobtail.md) |
 | El Siamés, él y ella: pelear con las manos, codos y rodillas, puntos de color, cola quebrada, ropa bordada | [razas/siames.md](references/razas/siames.md) |
 | El Angora, él y ella: bastón con lámpara o tulipán, alas de plumas, falda larga, cola de pluma, milagros de luz | [razas/angora.md](references/razas/angora.md) |
-| El Labrador, él y ella: un perro con el estilo de los gatos, báculo con calavera, capa y alas de polilla, maleficios escritos una vez para la película y el juego | [razas/labrador.md](references/razas/labrador.md) |
+| El Labrador nuevo (macho, corazón de luna): un perro ancho y de pelo corto, todo mordido, lunas que brillan, fantasmas, galletas | [razas/labrador-luna.md](references/razas/labrador-luna.md) |
+| La Labradora, y el macho de antes: un perro con el estilo de los gatos, báculo con calavera, capa y alas de polilla, maleficios escritos una vez para la película y el juego | [razas/labrador.md](references/razas/labrador.md) |
 | El Beagle, él y ella: un arma que se rearma en escopeta, pistolas y rifle, tiros que salen de cada cañón, hojas y pétalos, cuerno y estrella en la espalda | [razas/beagle.md](references/razas/beagle.md) |
 | Las otras razas | [razas/otras-razas.md](references/razas/otras-razas.md) |
 

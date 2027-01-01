@@ -1,6 +1,6 @@
 # Labrador nuevo (macho), corazón de luna
 
-Estado al 1-ene-2027: **solo el diseño, en imágenes** (rama `labrador-rediseno`). wAr pidió rehacer el que está en el juego: «quiero que rehaga el diseño del labrador, no me gustó para nada». Falta que vea este. Sin animaciones, sin Godot y fuera de `main`; la hembra espera a que le guste la dirección. El del juego sigue en [labrador.md](labrador.md).
+Estado al 1-ene-2027: **completo, en la rama `labrador-rediseno`**. wAr pidió rehacer el del juego («quiero que rehaga el diseño del labrador, no me gustó para nada»), vio el diseño en imágenes y dijo «Hazlo completo». Falta su sí para `main`. La hembra sigue siendo la de antes: [labrador.md](labrador.md), con sus propias recetas y su propia prueba.
 
 ## Qué se corrigió
 
@@ -40,3 +40,32 @@ Estado al 1-ene-2027: **solo el diseño, en imágenes** (rama `labrador-rediseno
 - **Con sombrero,** el doblez de la oreja atravesaba el ala: `agacha_orejas` la deja doblada debajo. Mirarlo siempre desde arriba y atrás, que es la cámara del juego.
 - **La cola** va baja con la ropa puesta, para no tapar la luna de la capa; sin ropa va en alto (`COLA_ALTA`).
 - `tela()` entrega el color como (fila, columna): en `labrador_luna_ropa.py`, `pano` ya lo da vuelta a (ancho, largo).
+
+## Dónde está cada cosa
+
+| Qué | Archivo |
+|---|---|
+| Cuerpo, ropa, adornos de rareza | `herramientas/labrador_luna.py`, `_vivo`, `_ropa`, `_adornos` |
+| Esqueleto y traducción desde las posturas del Golden | `_huesos`, `_traduce` (las posturas se escriben en medidas del Golden) |
+| Animaciones | `_clips` (reposos y marcha), `_pelea`, `_brujo`, `_rastro`, `_gestos` |
+| Que el arma no lo atraviese | `_despeja.py` → `_despeja.json` |
+| Modelos del juego | `al_juego.py hornear labrador_luna_vivo` y `_juego.py --horno=` → `arte3d/vivos/perro_labrador/` |
+| Piezas de las habilidades, sonidos, retratos | `_efectos`, `_sonidos` (`lb_*.ogg`), `_retrato` |
+| Lo que dibujan sus 45 habilidades | `juego3d/habilidades/recetas_labrador_luna.gd` (Brujo) y `recetas_labrador_luna_clases.gd` |
+| Prueba | `pruebas/perro_labrador.tscn` (`CLASE=chaman` o `rastreador`) |
+| Videos | `herramientas/labrador_luna_pelicula/` |
+
+## Sus habilidades en una idea
+
+- **Brujo:** se comió la luna. El orbe es un eructo de noche, el vacío es su plato, la plaga es la olla de la abuela, el aullido es la panza, y a la manada la llama con la campana de la cena.
+- **Chamán:** pega y cura con lo que tiene enterrado en el patio: hongos de luna, raíces, el hueso gigante y la raspa del pescado que se comió.
+- **Rastreador:** dispara galletas duras, y el cachorro fantasma va a buscarlas.
+
+## Lo que se aprendió al ponerlo en el juego
+
+- **El `_despeja.json` se suma a las claves.** Si se cambia una postura, hay que borrar su entrada antes de mirarla o de volver a correrlo; con la corrección vieja encima sale torcida.
+- **Ancho no es gratis:** con el pecho hondo, el palo que al Golden le pasaba por el costado a él le cruza la pierna o el brazo. En los golpes de una mano, o el palo pasa claramente por debajo del codo, o claramente por encima; a la altura del codo siempre choca. Entre el golpe y la guardia conviene una clave con el palo parado al costado (`AFUERA`).
+- **La luna se veía gris:** lo que brilla toma el color del material y no el de la familia. `labrador_luna_juego.py` le pone el de su familia, y así brilla y cambia con la rareza.
+- **Los fantasmas de día** se queman y quedan una mancha celeste: `realce` 0,52 en `fantasma()`.
+- **Las invocaciones** van todas al mismo punto: cada cachorro lleva su `lado`.
+- **Una cinta de luz dentro de una función** que sigue corriendo después de borrada llena el registro de errores: va en una lista.
