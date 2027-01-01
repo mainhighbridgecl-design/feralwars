@@ -6,8 +6,12 @@ E.YO = dict(raza='perro_labrador', ropa='S'); E.SOL = SOL = int(os.environ.get('
 TARDE = dict(DIA, hora=float(os.environ.get('HORA_B', '.715')), nubes=.20)                                          # el Brujo, recién caída la noche: su luna se ve más
 E.PRADO.clear(); E.PRADO.update(DIA); P = E.P = dict(DIA, mira=SOL, semilla=2, espera=2.0); _g = E.g
 def g_(nombre, **k):
-    """Las cámaras se escribieron para uno de 2,1 y él mide 2,3: un poco más lejos y mirando un poco más arriba."""
-    k['cosas'] = [[*c[:4], round(c[4]*1.05, 3), round(c[5]*1.10, 3), *c[6:]] if c[1] == 'cineR' else c for c in k.get('cosas', [])]; _g(nombre, **k)
+    """Las cámaras se escribieron para uno de 2,1 y él mide 2,3: un poco más lejos. Cuando hay rivales, más de costado y mirando más abajo: son chicos y salían cortados."""
+    def mueve(c):
+        if c[1] != 'cineR': return c
+        rival = any(q[1] == 'bicho' for q in k['cosas']) and 28 < abs(c[2]) < 100
+        return [*c[:2], c[2] + (12 if c[2] > 0 else -12)*rival, c[3], round(c[4]*1.05 + .25*rival, 3), round(c[5]*1.10 - .36*rival, 3), *c[6:]]
+    k['cosas'] = [mueve(c) for c in k.get('cosas', [])]; _g(nombre, **k)
 E.g = g_
 g, sesion, escena, atras, frente, lado, LEJOS, UNO = E.g, E.sesion, E.escena, E.atras, E.frente, E.lado, E.LEJOS, E.UNO; TRES = lambda d: [('a', d, 3), ('b', d + 1.2, -7), ('c', d + .7, 28)]          # ninguno entre él y la cámara
 NADIE = E.NADIE
@@ -27,7 +31,10 @@ ESPIRITU = [('hueso_fantasma', 2.2, lado(-60, -46, 7.0, 11, 46, 1.0, 1.7), TRES(
             ('espiritu_guardian', 2.6, frente(-28, -10, 6.2, 7, 46, 1.25), LEJOS),
             ('aullido_fantasma', 2.3, lado(-46, -32, 7.6, 11, 48, 1.1, .8), [('a', 2.8, 0), ('b', 3.0, 50), ('c', 3.0, -50)]),
             ('manada_espectral', 3.8, lado(-50, -30, 8.8, 12, 50, 1.0, 1.5), TRES(4.0))]
-CURA, RIO, BOSQUE = E.TOTEM, E.RIO, [*E.BOSQUE]
+CURA = [*E.TOTEM[:2], ('totem_de_vida', 2.4, frente(-66, -48, 7.0, 11, 46, 1.05), LEJOS, [], [('Bruno', 2.6, 66, -70), ('Tomi', 2.8, 128, -110)]),
+        ('circulo_ancestral', 2.4, ([-58, 22, 8.0, .9, 46], [-42, 25, 7.6, .8, 46]), LEJOS, [], [('Bruno', 2.6, 72, 0), ('Tomi', 2.6, 150, 0)]),
+        ('gran_espiritu', 3.2, ([-52, 2, 7.2, 1.9, 50], [-38, 3, 8.6, 2.4, 54]), LEJOS, [], [('Bruno', 3.0, 76, -60), ('Tomi', 3.0, 132, -100)])]      # los amigos, del otro lado: adelante lo tapaban
+RIO, BOSQUE = E.RIO, E.BOSQUE
 TIROS = [('virote_certero', 1.6, lado(-50, -38, 5.8, 9, 44, 1.05, .8), TRES(2.8)),
          ('rafaga', 1.8, lado(-50, -38, 6.0, 9, 44, 1.05, 1.0), UNO(3.4)),
          ('disparo_doble', 1.9, lado(-52, -40, 6.0, 9, 45, 1.05, 1.0), TRES(3.0)),

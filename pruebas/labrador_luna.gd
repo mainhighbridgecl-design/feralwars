@@ -32,7 +32,8 @@ func _init() -> void:
 	super()
 	raza = "perro_labrador"
 	se_llama = "Labrador"
-	marco_ = [Vector2i(1272, 1532), {"": 2.72, "chaman": 2.80, "rastreador": 2.60}[clase_], Vector3(0.0, {"": 1.10, "chaman": 1.14, "rastreador": 1.06}[clase_], 0.0), -0.30]
+	marco_ = [Vector2i(1272, 1532), {"": 2.72, "chaman": 2.80, "rastreador": 2.60}[clase_], Vector3(0.0, {"": 1.10, "chaman": 1.14, "rastreador": 1.06}[clase_], 0.0), -0.60]
+	cuando_ = float(OS.get_environment("CUANDO")) if OS.get_environment("CUANDO") != "" else 2.95      # se está relamiendo; a los 0,5 pestañea
 	habs = LAS_SUYAS[clase_]
 	emociones = ["Saludo", "Risa", "Orgullo", "Victoria", "Baile", "Carino", "Tristeza", "Enojo", "Investiga" if clase_ == "rastreador" else "Olfatea", "Cava", "Comparte", "Pide"]
 

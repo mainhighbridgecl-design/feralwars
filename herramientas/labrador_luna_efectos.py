@@ -134,6 +134,11 @@ def construir(alivia=True):
     RO.pal('superior', 'brujo'); m = Modelo('LabradorEfectos', 5); VI.materiales_vivos(m); m.material('Roja', (.25, .05, .04), emis=(1.0, .28, .20), fuerza=1.0, rug=.7); m.material('Roja2', (.15, .02, .04), emis=(.60, .08, .16), fuerza=.95, rug=.7)
     for f in (noche, olla, patio, espiritu, galletas): f(m)
     if alivia: GE.TOPES.clear(); GE.TOPES.update({k: v for k, v in TOPES.items() if k in m.piezas}); GE.aliviar(m)
+    tonos = [('Luna', (.60, .78, .33)), ('LunaM', (.47, .63, .23)), ('LunaB', (.32, .46, .15))]; [m.material(n, (.20, .20, .15), emis=e, fuerza=1.0, rug=.7) for n, e in tonos]      # la luna, en tres luces según hacia dónde mira cada cara: de una sola, de día quedaba una mancha blanca
+    fant = [('Espiritu', (.078, .235, .330)), ('EspirituM', (.050, .160, .245)), ('EspirituB', (.030, .100, .175))]; [m.material(n, (.34, .44, .50), emis=e, fuerza=.95, rug=.5) for n, e in fant]      # y los fantasmas, igual: el dibujo de espiritu.gdshader los aclara 1,6 veces
+    for q in m.piezas.values():
+        for f in q['caras']:
+            if f[3] in ('Luna', 'Espiritu'): n = np.asarray(f[1], float).reshape(-1, 3)[0]; k = .5 + .5*(n[1]*.8 + n[0]*.35 + n[2]*.25); f[3] = (tonos if f[3] == 'Luna' else fant)[0 if k > .60 else 1 if k > .36 else 2][0]
     return m
 if __name__ == '__main__':
     m = construir(); sal = sys.argv[1] if len(sys.argv) > 1 else os.path.abspath(SAL); os.makedirs(os.path.dirname(sal), exist_ok=True); escribir(m, sal); print(sal, sum(len(f[0]) - 2 for n in m.orden for f in m.piezas[n]['caras']))

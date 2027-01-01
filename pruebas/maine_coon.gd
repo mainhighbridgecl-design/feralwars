@@ -34,6 +34,7 @@ var se_llama := "Maine Coon"
 var clase_ := ""                     # una de sus otras clases (pruebas/golden_retriever.gd), y con qué forma del arma parte
 var modo_ := ""
 var porte_ := 1.1                    # cuánto más grande que lo modelado va, por lo menos: es el más grande de los suyos
+var cuando_ := 0.5                   # en qué segundo de su espera se saca el retrato
 var marco_ := [Vector2i(904, 1532), 2.55, Vector3(-0.08, 1.06, 0.0), 0.0]      # el retrato: medida, lente, adónde mira la cámara y cuánto se gira él
 
 
@@ -215,7 +216,7 @@ func _retrato(ruta: String) -> void:
 	n.rotation.y = marco_[3]
 	if sexo == "hembra" and marco_[3] == 0.0:
 		n.rotation.y = -0.85                               # más de frente: el mandoble le cuelga por detrás y no cabía
-	await _espera(0.5)
+	await _espera(cuando_)
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(ruta)
 
