@@ -296,9 +296,61 @@ Diseño aprobado por Roberto: segundo tanque de los perros, híbrido AD/AP. Usa 
 
 **Pendientes de balance:** duración y renovación de sellos; asignación al alcanzar el límite; coeficiente de consumo físico del remate; aplicación de estados por lanzamiento y límites de controles PvP; acumulación de resistencias. Diferenciar daño que escala con AD y AP del elemento utilizado. No aplicar dos veces el escalado o la bonificación de sellos.
 
+### Ninja — Husky siberiano
+
+Diseño aprobado: movilidad, armas arrojadizas y engaño. Daño físico AD. Shuriken exige armas arrojadizas, Ninjatō exige espada ninja, Engaño admite ambas. Un solo señuelo persistente, duración 6 s; se puede intercambiar con él o detonarlo.
+
+| Rama | Activa | Efecto | CD (s) |
+|---|---|---|---:|
+| Shuriken | Shuriken triple | 3×70% AD | 5 |
+| Shuriken | Abanico de acero | Cono 150% AD | 8 |
+| Shuriken | Estrella de retorno | 140% AD por impacto de ida y vuelta | 12 |
+| Shuriken | Dardo entorpecedor | 130% AD, ralentiza 40% 3 s | 15 |
+| Shuriken | Tormenta de acero | 10×50% AD en área | 60 |
+| Ninjatō | Corte rápido | 2×100% AD | 4 |
+| Ninjatō | Corte relámpago | Desplazamiento hacia enemigo, 180% AD, reinicia CD al eliminar | 10 |
+| Ninjatō | Contraataque | Postura defensiva; responde al siguiente ataque con 250% AD y aturdimiento | 15 |
+| Ninjatō | Tajo del viento norte | Cono 230% AD | 18 |
+| Ninjatō | Danza lunar | 6×70% AD, desplazándose entre enemigos | 60 |
+| Engaño | Sustitución | Esquiva siguiente ataque físico, retrocede y deja señuelo | 20 |
+| Engaño | Bomba de humo | Ciega en área 3 s | 18 |
+| Engaño | Intercambio | Cambia posición con señuelo | 12 |
+| Engaño | Señuelo explosivo | Consume señuelo, 180% AD en área, aturde 1 s | 15 |
+| Engaño | Danza de los Espejismos | 8 s, tres desplazamientos en cualquier dirección, 150% AD por cada desplazamiento que atraviese al enemigo (450% AD máximo por objetivo). No atraviesa paredes ni funciona estando aturdido; solo siluetas visuales momentáneas, no clones invocados. | 75 |
+
+Pasivas de Shuriken: Precisión ninja (+15% penetración física), Armas ligeras (+20% velocidad de ataque), Maestro arrojadizo (+20% alcance). De Ninjatō: Desenvaine veloz (+15% velocidad de ataque), Filo preciso (+15% crítico), Oportunista (+20% daño a enemigos bajo control). De Engaño: Pies ligeros (+15% velocidad de movimiento), Ilusión perfecta (+3 s de señuelo), Maestro del engaño (−15% CD de habilidades de rama). Valores iniciales, mecánicas sin duración explícita pendientes de balance.
+
+### Chamán sanador — Golden Retriever
+
+Diseño aprobado: bastón chamánico; Inteligencia/AP, sanación sostenida, apoyo territorial y control de naturaleza/agua. Vínculo ancestral: curar a aliados distintos concede hasta cinco cargas, +4% curación por carga; no repetir cargas por pulsos sobre el mismo aliado, expiran tras 15 s sin renovación. A cinco cargas puede potenciar ciertas habilidades (interacciones específicas pendientes por definir).
+
+| Rama | Activa | Efecto | CD (s) |
+|---|---|---|---:|
+| Sanación ancestral | Toque sanador | 15% VMáx del objetivo +80% AP | 5 |
+| Sanación ancestral | Semilla de vida | 3% VMáx del objetivo +15% AP por segundo, 5 s | 10 |
+| Sanación ancestral | Curación en cadena | Rebota entre hasta cinco aliados, pierde 15% de potencia por salto; curación inicial pendiente de balance | 12 |
+| Sanación ancestral | Purificación ancestral | Elimina estados negativos, cura 10% VMáx del objetivo +60% AP | 20 |
+| Sanación ancestral | Gran espíritu | Resucita hasta tres aliados cercanos con 30% de vida y maná | 180 |
+| Tótems | Tótem de vida | Curación periódica en área durante 10 s; coeficiente pendiente | 18 |
+| Tótems | Tótem de guerra | +15% AD y AP a aliados cercanos | 25 |
+| Tótems | Tótem protector | −20% daño recibido por aliados en área | 30 |
+| Tótems | Tótem espiritual | +3% maná máximo por segundo durante 6 s | 35 |
+| Tótems | Santuario ancestral | Un tótem superior que cura, protege y potencia el daño durante 10 s; valores pendientes | 90 |
+| Naturaleza | Espinas del bosque | 150% AP, naturaleza | 4 |
+| Naturaleza | Raíces atrapantes | 100% AP en área, inmoviliza 2 s | 12 |
+| Naturaleza | Torrente espiritual | 220% AP de agua, empuja enemigos | 10 |
+| Naturaleza | Ira de la naturaleza | 280% AP en área, derriba | 18 |
+| Naturaleza | Bosque ancestral | 80% AP por segundo durante 6 s, ralentiza 35% | 60 |
+
+Solo un tótem activo; colocar otro reemplaza el anterior. Destructible; resistencia escala con INT. Efectos idénticos no se acumulan entre chamanes. Duraciones no especificadas, radio, vida y coeficientes pendientes de balance.
+
+Pasivas de Sanación ancestral: Sabiduría ancestral (+15% curación), Regeneración profunda (+20% duración de curaciones periódicas), Instinto sanador (+25% curación a objetivos por debajo de 30% de vida). De Tótems: Madera ancestral (+30% resistencia), Influencia espiritual (+25% radio), Maestro de tótems (+20% duración). De Naturaleza: Poder de la tierra (+15% daño naturaleza), Espíritu del río (+15% daño agua), Dominio natural (+20% duración de propias inmovilizaciones y ralentizaciones).
+
+Estos diseños no sustituyen el catálogo activo ni modifican modelos, VFX o scripts.
+
 ## Pendientes de revisión de diseño
 
-Ninja, Chamán, Brujo y Rastreador aún no se han rediseñado. Conservar sus habilidades actuales.
+Brujo y Rastreador aún no se han rediseñado. Conservar sus habilidades actuales.
 
 
 ## Primera entrega de efectos 3D
