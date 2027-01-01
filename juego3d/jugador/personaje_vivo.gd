@@ -1,5 +1,5 @@
 extends Node3D
-## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Bobtail japonés, Siamés, Angora, Mastín tibetano, Golden Retriever, Labrador y Husky siberiano; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Bobtail japonés, Siamés, Angora, Mastín tibetano, Golden Retriever, Labrador, Husky siberiano y Beagle; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
 ## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
 ## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
 ##
@@ -20,11 +20,12 @@ const Katana := preload("res://juego3d/habilidades/recetas_bobtail.gd")
 const PunosSiames := preload("res://juego3d/habilidades/recetas_siames.gd")
 const Milagros := preload("res://juego3d/habilidades/recetas_angora_clerigo.gd")
 const Maleficios := preload("res://juego3d/habilidades/recetas_labrador_brujo.gd")
+const Cacerias := preload("res://juego3d/habilidades/recetas_beagle_rastreador.gd")
 const Clases := preload("res://juego3d/progresion/clases.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
-const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_mastin_tibetano", "perro_golden_retriever", "perro_labrador", "perro_husky_siberiano"]
-const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_golden_retriever", "perro_labrador"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
+const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_mastin_tibetano", "perro_golden_retriever", "perro_labrador", "perro_husky_siberiano", "perro_beagle"]
+const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_golden_retriever", "perro_labrador", "perro_beagle"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
 ## Lo que cada jugador elige al crear su personaje (o después, en la peluquería), en este orden: color del pelaje, color de las rayas, modelo de las rayas, color de
@@ -200,6 +201,31 @@ const LABRADOR_SALE := {               # en qué segundo sale lo que se carga; l
 const LABRADOR_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_rasca", "Se_sacude", "Se_estira", "Dormido", "Se_duerme", "Despierta",
 	"Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido", "Maldicion_de_pulgas", "Mirada_de_piedra", "Mal_de_ojo", "Plaga", "Maldicion_ancestral", "Aullido_fantasma", "Manada_espectral"]
 
+## El Beagle, el rastreador, él y ella (herramientas/beagle_juego.py). Su arma cambia de forma con la rama de la última habilidad (modos): la escopeta y el rifle van en la mano derecha, en el hueso
+## Mandoble como el arma de todos; las dos pistolas, ahí y en PistolaD, y con ellas se para, camina y pega a su manera (los clips que terminan en _p). Sus tiros se dibujan en
+## juego3d/habilidades/recetas_beagle_rastreador.gd. Lo que suena, qué gestos llevan piezas sueltas y en cuáles deja el arma en el suelo lo trae su datos.json.
+## junta: los gestos en que el arma se arma sola como escopeta: con una pistola en cada mano no se puede rascar.
+const BEAGLE_HABILIDADES := {
+	"virote_certero": "Escopetazo", "rafaga": "Rafaga", "disparo_doble": "Doble", "virote_perforante": "Perforante", "disparo_de_caceria": "Aliento",
+	"cepo": "Rodilla", "red": "Plomo", "boleadora": "Eagle", "trampa_de_humo": "Cegadora", "campo_minado": "Danza",
+	"marcar_presa": "Mira", "aullido_de_caceria": "Supresion", "mordisco": "Culatazo", "persecucion_salvaje": "Alto_calibre", "jauria": "Tiro_cabeza",
+}
+const BEAGLE_GESTOS := ["Saludo", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Victoria", "Baile", "Planta", "Recoge", "Se_rasca", "Se_sacude", "Rastrea", "Galleta", "Petalo", "Se_estira",
+	"Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta"]
+const BEAGLE_MODOS := {
+	"": {"clips": ["Escopetazo", "Rafaga", "Doble", "Perforante", "Aliento"]},
+	"rifle": {"clips": ["Mira", "Supresion", "Culatazo", "Alto_calibre", "Tiro_cabeza", "Apunta"], "junta": BEAGLE_GESTOS},
+	"pistolas": {
+		"clips": ["Rodilla", "Plomo", "Eagle", "Cegadora", "Danza"], "junta": BEAGLE_GESTOS,
+		"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "PistolaD"]],
+		"otras": {"Idle": "Idle_p", "Guardia": "Guardia_p", "Caminar": "Caminar_p", "Correr": "Correr_p", "Salto": "Salto_p", "Aire": "Aire_p", "Aterriza": "Aterriza_p", "Monta": "Monta_p",
+			"Monta_corre": "Monta_corre_p", "Impacto": "Impacto_p", "Impacto_fuerte": "Impacto_fuerte_p", "Ataque1": "Ataque1_p", "Ataque2": "Ataque2_p", "Ataque3": "Ataque3_p",
+			"Aturdido": "Aturdido_p", "Cae": "Cae_p", "Caido": "Caido_p", "Levanta": "Levanta_p", "Herido": "Herido_p"},
+	},
+}
+const BEAGLE_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_rasca", "Se_sacude", "Rastrea", "Se_estira", "Dormido", "Se_duerme", "Despierta",
+	"Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido", "Aliento", "Danza", "Mira", "Apunta", "Tiro_cabeza"]
+
 ## Lo que cambia de un cuerpo a otro (lo que no dice, es lo de arriba, que es del Maine Coon macho). Las animaciones se llaman igual y duran lo mismo; las gracias
 ## y los efectos, no. alto: con las orejas, tal como está modelado · ocio: lo que hace si lo dejan solo · del_cinto: la gracia que necesita los pantalones puestos.
 const PROPIO := {
@@ -277,6 +303,14 @@ const PROPIO := {
 	"perro_labrador_hembra": {
 		"alto": 1.622, "alto_casco": 2.013, "ocio": ["Se_rasca", "Se_sacude", "Polilla", "Se_estira"], "del_cinto": "", "del_arma": "Polilla", "mano": "D",
 		"habilidades": LABRADOR_MALEFICIOS, "sale": LABRADOR_SALE, "estelas": {}, "con_cara": LABRADOR_CON_CARA + ["Polilla"], "piernas": [],
+	},
+	"perro_beagle": {
+		"alto": 1.636, "alto_casco": 2.092, "ocio": ["Se_rasca", "Se_sacude", "Rastrea", "Galleta", "Se_estira"], "del_cinto": "", "mano": "I",
+		"habilidades": BEAGLE_HABILIDADES, "carga": {"jauria": "Apunta"}, "modos": BEAGLE_MODOS, "estelas": {}, "con_cara": BEAGLE_CON_CARA + ["Galleta"], "piernas": [],
+	},
+	"perro_beagle_hembra": {
+		"alto": 1.626, "alto_casco": 2.228, "ocio": ["Se_rasca", "Se_sacude", "Rastrea", "Petalo", "Se_estira"], "del_cinto": "", "mano": "I",
+		"habilidades": BEAGLE_HABILIDADES, "carga": {"jauria": "Apunta"}, "modos": BEAGLE_MODOS, "estelas": {}, "con_cara": BEAGLE_CON_CARA + ["Petalo"], "piernas": [],
 	},
 	# El Esfinge, el mago (herramientas/esfinge_juego.py). Su arma, un bastón, va en el hueso Mandoble como la de todos, y su magia sale de la mano libre (mano).
 	# Lo que suena y las animaciones con efectos los trae su datos.json ·
@@ -658,6 +692,7 @@ var _canta_hasta := 0.0
 var _suya: Dictionary = {}           # su otra clase, si la raza trae sus propias animaciones para ella (PROPIO, "clases")
 var _modo := ""                      # la forma del arma del Rastreador: "" escopeta, "pistolas" o "rifle"
 var _de_siempre := {}                # clip -> lo que era en _info antes de cambiarlo por el de su clase
+var _modos := {}                     # las formas de su arma (PROPIO, "modos", de su raza o de su otra clase): modo -> qué clips la traen y cuáles de los de siempre hace distinto
 var _otro_modo := {}                 # las mallas de las armas que ahora no lleva en la mano
 var _hoja: Dictionary = {}           # datos.json: el largo de lo que deja estela
 var ancho := 0.0
@@ -765,6 +800,7 @@ static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134, 
 		"gato_siames": 1.011, "gato_siames_hembra": 0.9545,                           # él 1,90 y ella 1,80
 		"gato_angora": 0.9916, "gato_angora_hembra": 0.9404,                  # él 1,90 y ella 1,80
 		"perro_labrador": 1.2255, "perro_labrador_hembra": 1.1714,            # él 2,00 y ella 1,90
+		"perro_beagle": 1.1308, "perro_beagle_hembra": 1.0763,                # él 1,85 y ella 1,75
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205,      # 2,1 y 2,0
 		"perro_husky_siberiano": 1.4583}                                              # 2,5: grande y fuerte, el perro más alto; el Mastín sigue siendo el más ancho (wAr, 31-dic-2026)
@@ -863,6 +899,8 @@ func poner_quien(q: Node3D) -> void:
 		Milagros.adelanta(raza.ends_with("_hembra"))
 	elif raza.begins_with("perro_labrador") and clase == "":
 		Maleficios.adelanta(raza.ends_with("_hembra"))
+	elif raza.begins_with("perro_beagle") and clase == "":
+		Cacerias.adelanta(raza.ends_with("_hembra"))
 	_golpes_vistos = -1
 	q.contar_a(self)
 	_vida_antes = vida
@@ -896,6 +934,7 @@ func _poner_lo_suyo(de_aca: Dictionary) -> void:
 	_entero = de_aca.get("entero", _entero)
 	_espalda = de_aca.get("espalda", _espalda)
 	_izquierda = de_aca.get("izquierda", _izquierda)
+	_modos = de_aca.get("modos", {})
 
 
 func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
@@ -967,7 +1006,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 			_corridos.append([_esq.find_bone(h), 0.0 if equipo.has("mochila") else float(_espalda[h])])
 	_estela = Estela.new()
 	add_child(_estela)
-	if not _suya.is_empty():
+	if not _suya.is_empty() or not _modos.is_empty():
 		_de_siempre = _info.duplicate()
 		_cambiar_clips()
 
@@ -1003,7 +1042,7 @@ func _sumar_clips(archivo: String) -> void:
 
 ## Su clase (y, si su arma cambia de forma, el modo en que está) hace a su manera lo de siempre: caminar, estar en guardia, recibir un golpe...
 func _cambiar_clips() -> void:
-	var m: Dictionary = _suya.get("modos", {}).get(_modo, {})
+	var m: Dictionary = _modos.get(_modo, {})
 	var otras: Dictionary = _suya.get("otras", _d.get("otras", {})).merged(m.get("otras", {}), true)
 	for c: String in _d.get("solo_arma", {}).get(clase, []):
 		otras[c] = c + str(_suya.get("ap", ""))
@@ -1015,17 +1054,30 @@ func _cambiar_clips() -> void:
 	_rodea = m.get("rodea", _suya.get("rodea", _rodea))
 	var fijas: Array = _d.get(m.get("clavado", "clavado"), _clavado)
 	_clavado = fijas.filter(func(c: String) -> bool: return not otras.has(c)) + otras.keys().filter(func(c: String) -> bool: return otras[c] in fijas)
+	if _suya.is_empty():                                   # las de su raza vuelven a ser las de siempre al soltar las pistolas
+		_cadenas = m.get("cadenas", PROPIO[raza].get("cadenas", [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"]]))
 	_arma_en.clear()
+	_ver_arma()
+
+
+## De las armas que cambian de forma, cuál se ve: la del modo en que está o, en los gestos que dice su «junta», la de siempre. Devuelve si cambió.
+func _ver_arma() -> bool:
+	if _modos.is_empty():
+		_otro_modo = {}
+		return false
+	var modo := "" if _clip in _modos.get(_modo, {}).get("junta", []) else _modo
+	var es := "arma" + ("_" + clase if clase != "" else "") + ("_" + modo if modo != "" else "")
+	var antes := _otro_modo
 	_otro_modo = {}
-	var es := "arma_" + clase + ("_" + _modo if _modo != "" else "")
 	for k: String in _mallas[0]:
-		if _suya.has("modos") and k.begins_with("arma_") and k.trim_suffix("_epico") != es:
+		if (k == "arma" or k.begins_with("arma_")) and k.trim_suffix("_epico") != es:
 			_otro_modo[k] = true
+	return _otro_modo != antes
 
 
 ## La forma del arma que cambia de forma (el Rastreador: jugador3d.modo_arma). El cambio se ve al tiro, sin armarlo de nuevo.
 func poner_modo(m: String) -> void:
-	if m == _modo or _suya.is_empty():
+	if m == _modo or (_suya.is_empty() and _modos.is_empty()):
 		return
 	_modo = m
 	_cambiar_clips()
@@ -1040,14 +1092,14 @@ func poner_modo(m: String) -> void:
 
 ## Una habilidad del Rastreador trae su arma: la cambia ahí mismo, aunque a esta pantalla todavía no le hayan avisado.
 func _modo_de(clip: String) -> void:
-	for m: String in _suya.get("modos", {}):
-		if clip in _suya["modos"][m].get("clips", []):
+	for m: String in _modos:
+		if clip in _modos[m].get("clips", []):
 			poner_modo(m)
 
 
 ## ¿Lo que tiene en la mano no se apoya en el suelo? Las pistolas van en su funda: donde los otros se afirman en el bastón, no hay nada.
 func _sin_apoyo() -> bool:
-	return not con_arma or bool(_suya.get("modos", {}).get(_modo, {}).get("manos_libres", false))
+	return not con_arma or bool(_modos.get(_modo, {}).get("manos_libres", false))
 
 
 ## Las piernas del que no trae la lista escrita: la raíz y todo lo que cuelga de la cadera, menos el torso.
@@ -1083,6 +1135,9 @@ func _vestir() -> void:
 			var otra := str(suya.get("cambia", {}).get(s, ""))
 			usa[s if otra == "" else otra] = q
 			usa["con_" + s] = -1                            # el pelo que en vez de sacarse se aplasta debajo de esa prenda (el Mau egipcio)
+			for m: String in _modos if s == "arma" else {}:      # las otras formas de su arma
+				if m != "":
+					usa["arma_" + m] = q
 			if suya.get("suma", {}).has(s):
 				usa[suya["suma"][s]] = q
 			var adorno := "%s_%s" % [s, "epico" if q == 2 else "legendario"]
@@ -1135,7 +1190,7 @@ func _vestir() -> void:
 		if int(usa[base]) < 0:
 			mi.material_override = cuerpo
 		else:
-			if not por.has(base) and _mat_arma != null and base.begins_with("arma_") and not _suya.is_empty():
+			if not por.has(base) and _mat_arma != null and (base.begins_with("arma_") and not _suya.is_empty() or (base == "arma" or base.begins_with("arma_")) and not _modos.is_empty()):
 				por[base] = _mat_arma                      # las tres armas del Rastreador, el mismo
 			if not por.has(base):
 				var m := ShaderMaterial.new()
@@ -1405,7 +1460,7 @@ func sobra() -> float:
 func punta_arma() -> Vector3:
 	if not con_arma or _punos:
 		return palma(_mano)
-	if clase == "rastreador" and _d.has("bocas"):
+	if not _modos.is_empty() and _d.has("bocas"):
 		return boca()
 	if _tira:                                              # la flecha, donde la toma la cuerda; si ya salió, donde estaba
 		return lugar("Flecha").origin
@@ -1422,6 +1477,12 @@ func filo(l: String) -> Vector3:
 ## De dónde sale el tiro: la boca del cañón que lleva ahora. mano: con las dos pistolas, "D" (izquierda) o "I" (derecha).
 func boca(mano := "I") -> Vector3:
 	var b: Array = _d["bocas"][_modo if _modo != "pistolas" else mano]
+	return lugar(b[0]) * _v(b[1])
+
+
+## La mira de su rifle, de donde sale el láser, en el mundo.
+func de_la_mira() -> Vector3:
+	var b: Array = _d["bocas"]["mira"]
 	return lugar(b[0]) * _v(b[1])
 
 
@@ -1736,6 +1797,8 @@ func _tocar(clip: String, mezcla := 0.16, ritmo := 1.0) -> void:
 		_al_total = maxf(mezcla, 0.12) + 0.04
 		_al_tiro = _al_total
 	_clip = clip
+	if not _modos.is_empty() and _ver_arma() and _nivel >= 0:
+		_mostrar()
 	_ritmo = ritmo
 	_t = 0.0
 	_t0 = -0.0001
