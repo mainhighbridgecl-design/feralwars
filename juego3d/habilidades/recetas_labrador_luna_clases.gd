@@ -412,13 +412,15 @@ func torrente(ctx: Dictionary) -> void:
 	var largo := float(ctx["mec"].get("alcance", 8))
 	var dur := 0.78
 	var de := _punta(q)
-	var hasta: Vector3 = q.global_position + d * largo + Vector3.UP * 0.9
+	var hasta: Vector3 = q.global_position + d * largo + Vector3.UP * 0.25      # baja: a los de un bloque les tiene que pegar de lleno
 	var a := RG.anima(e, de, dur)
 	var haz := Luz.Haz.new(Color(0.24, 0.66, 1.0), Color(0.84, 1.0, 0.96))
 	a.add_child(haz)
 	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
 		var de2 := _punta(q) if is_instance_valid(q) else de
-		haz.apuntar(de2.lerp(hasta, smoothstep(0.82, 1.0, f)), de2.lerp(hasta, minf(1.0, f / 0.22)), 0.44 * (1.0 + 0.10 * sin(f * 60.0)) * (1.0 - smoothstep(0.82, 1.0, f)) + 0.02, 0.92 * (1.0 - smoothstep(0.88, 1.0, f)))
+		var w := 0.40 * (1.0 + 0.10 * sin(f * 60.0)) * (1.0 - smoothstep(0.82, 1.0, f)) + 0.02
+		haz.apuntar(de2.lerp(hasta, smoothstep(0.82, 1.0, f)), de2.lerp(hasta, minf(1.0, f / 0.22)), w, 0.92 * (1.0 - smoothstep(0.88, 1.0, f)))
+		haz.brillo.scale = Vector3(w * 1.5, haz.brillo.scale.y, w * 1.5)      # el resplandor de siempre es 3,6 veces el chorro: uno tan grueso lo tapaba a él
 	var x := d.cross(Vector3.UP).normalized()
 	LA.muchas(e, de, "Agua", 40, dur + 0.12, func(i: int, t: float) -> Transform3D:
 		var u := t / 0.17 - i * 0.075
@@ -428,11 +430,11 @@ func torrente(ctx: Dictionary) -> void:
 		var g := i * 1.9 + t * 14.0
 		return Transform3D(LA._hacia(d) * LA._esc((0.50 + 0.20 * sin(i * 1.7)) * (1.0 - smoothstep(dur - 0.1, dur + 0.1, t))), (hasta - de) * u + (x * cos(g) + Vector3.UP * sin(g)) * (0.22 + 0.18 * u + 0.05 * sin(i * 2.3))))
 	_tras(ctx, 0.05, func() -> void: _raspa(e, de, hasta, 0.42, 1.35, 0.05))
-	Luz.soltar(e, de, {"tex": "humo", "tapa": 0.9, "n": 40, "vida": 0.40, "dura": dur - 0.15, "color": ESPUMA, "tam": [0.30, 0.62], "curva": "crece", "r": 0.16, "dir": d, "abre": 9.0, "vel": [9.0, 17.0]})
+	Luz.soltar(e, de, {"tex": "humo", "tapa": 0.9, "n": 40, "vida": 0.40, "dura": dur - 0.15, "color": ESPUMA, "tam": [0.30, 0.62], "curva": "crece", "r": 0.16, "dir": (hasta - de).normalized(), "abre": 9.0, "vel": [9.0, 17.0]})
 	for k in 5:
 		_tras(ctx, 0.05 + 0.030 * k, func() -> void:
 			var p := _suelo(ctx, q.global_position + d * (1.6 + 1.5 * k))
-			LA.aro(e, p + Vector3.UP * 0.9, d, 0.16, 0.55, 0.38, 2.0)
+			LA.aro(e, de.lerp(hasta, (1.6 + 1.5 * k) / largo), d, 0.16, 0.55, 0.38, 2.0)
 			Luz.mancha(e, p + Vector3.UP * 0.03, 0.85, 1.6, Color(0.16, 0.30, 0.42, 0.40)))
 	_tras(ctx, 0.20, func() -> void: agua(e, hasta, 1.3, 16, -d * 0.2))
 
