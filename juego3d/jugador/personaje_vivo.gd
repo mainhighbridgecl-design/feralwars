@@ -369,7 +369,7 @@ const PROPIO := {
 	# hueso Mandoble); de Chamán, un bastón de raíz; de Rastreador, un trabuco, un rifle con lupa o dos bizcocheras que disparan galletas. Lo que dibujan sus habilidades está en
 	# juego3d/habilidades/recetas_labrador_luna.gd y recetas_labrador_luna_clases.gd. clavado y enfundado salen de datos.json. La hembra es otra: «perro_labrador_hembra».
 	"perro_labrador": {
-		"alto": 1.66, "alto_casco": 1.96, "ancho": 1.80, "ocio": ["Olfatea", "Cava", "Comparte", "Pide", "Se_sacude", "Se_estira"], "del_cinto": "", "del_arma": "", "alas": 0.30, "piernas": [],
+		"alto": 1.68, "alto_casco": 1.96, "ancho": 1.80, "ocio": ["Olfatea", "Cava", "Comparte", "Pide", "Se_sacude", "Se_estira"], "del_cinto": "", "del_arma": "", "alas": 0.30, "piernas": [],
 		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)},
 		"habilidades": {
 			"orbe_sombrio": "Orbe", "garras_del_abismo": "Garras", "rayo_oscuro": "Rayo", "vacio": "Vacio", "eclipse": "Eclipse", "maldicion_de_pulgas": "Pulgas", "mirada_de_piedra": "Mirada",
@@ -878,7 +878,7 @@ static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134, 
 		"gato_gato_rubio": 1.0975, "gato_gato_rubio_hembra": 1.036,                   # él 1,95 y ella 1,85
 		"gato_siames": 1.011, "gato_siames_hembra": 0.9545,                           # él 1,90 y ella 1,80
 		"gato_angora": 0.9916, "gato_angora_hembra": 0.9404,                  # él 1,90 y ella 1,80
-		"perro_labrador": 1.2255, "perro_labrador_hembra": 1.1714,            # él 2,00 y ella 1,90
+		"perro_labrador": 1.37, "perro_labrador_hembra": 1.1714,              # él 2,3 (macizo; el Husky sigue siendo el más alto) y ella 1,90
 		"perro_beagle": 1.1308, "perro_beagle_hembra": 1.0763,                # él 1,85 y ella 1,75
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205,      # 2,1 y 2,0

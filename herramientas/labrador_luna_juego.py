@@ -82,7 +82,7 @@ def pelo_grueso():
     """Las piezas que de lejos se pueden juntar en masas grandes."""
     q = lambda *n: tuple(x + l for x in n for l in 'DI'); aro = tuple(f'{n}{i}' for n in ('Gola', 'Gorja') for i in range(8)) + ('Copete', 'NucaP', 'Gorguera'); pi = ('Cadera',) + q('Muslo', 'Canilla')
     D = {'': aro + tuple(f'Cola{i}' for i in range(9)) + ('ColaM',) + q('Pie', 'OrejaM'), 'sin_armadura': aro + ('Pecho', 'Torso') + q('Hombrera', 'Brazo'), 'sin_pantalones': pi, 'sin_zapatos': q('Pie', 'Canilla', 'Garra'), 'sin_casco': aro}
-    for c in G.CLASES: D.update({r_('armadura', c): aro + ('Pecho', 'Torso') + q('Hombrera', 'Brazo', 'Antebrazo'), r_('pantalones', c): pi + ('Cinto',), r_('zapatos', c): q('Pie', 'Canilla')})
+    for c in G.CLASES: D.update({r_('armadura', c): aro + ('Pecho', 'Torso') + q('Hombrera', 'Brazo', 'Antebrazo'), r_('pantalones', c): pi + ('Cinto', 'Panos'), r_('zapatos', c): q('Pie', 'Canilla')})
     return D
 def huesos(m):
     """El esqueleto de las animaciones, cuando el modelo viene del horno. Se mide con los pivotes sin agrandar."""
@@ -122,13 +122,15 @@ def main():
     print('fundidas', A.fundir(m, menos=fxs | set(QUEDAN))); usa = A.usados(m, fx); fuera = [n for n in fx if not usa[n]]; print('efectos sin usar', fuera, '%.0f s' % (time.time() - t0), flush=True)
     orden = [n for n in m.orden if n not in fuera]; ix = {n: i for i, n in enumerate(orden)}; guarda = {n: m.piezas[n]['caras'] for n in m.orden}
     ve = J.a_la_vista(m, guarda, fxs, GR_, mejor + '.ve.npy', os.path.getmtime(horno) if horno and os.path.exists(horno) else time.time()); print('a la vista: %d de %d caras (%.0f s)' % (sum(sum(v) for v in ve.values()), sum(map(len, ve.values())), time.time() - t0), flush=True)
-    B = {}                                                                                                                # las mallas: por ranura; el alfa lleva la familia mientras se aligera, para no mezclar bronce con fierro
+    RAM = rampas(); B = {}                                                                                                # las mallas: por ranura; el alfa lleva la familia mientras se aligera, para no mezclar bronce con fierro
     for n in orden:
         if n in fxs: continue
         for k, f in enumerate(guarda[n]):
             p, nor, c, mt = f; s = G.ranura_de(mt)
             if not ve[n][k] and not s.endswith(('_epico', '_legendario')): continue
-            col, al = color_final(m, c, mt); r, t = TR.get(id(f), (0, 0.0)); p = np.asarray(p, float); D = B.setdefault(s, [[] for _ in range(7)]); b = len(D[0])
+            col, al = color_final(m, c, mt); r, t = TR.get(id(f), (0, 0.0))
+            if r and al < .55: q = np.array(RAM[next((x for x in G.CLASES if x in s), 'brujo')]['superior'][(r - 1)*TONOS:r*TONOS]); col = np.array([np.interp(t*(TONOS - 1), np.arange(TONOS), q[:, j]) for j in range(3)])*(1.12 if mt.split('|')[0] == 'Queso' else 1.0)      # la luna brilla con el color de su familia: con el del material quedaba gris
+            p = np.asarray(p, float); D = B.setdefault(s, [[] for _ in range(7)]); b = len(D[0])
             for x in p: D[0].append(x); D[1].append(nor); D[2].append((*col, al)); D[3].append(ix[n]); D[4].append(r); D[6].append(t)
             for a in range(1, len(p) - 1): D[5].append((b, b + a, b + a + 1))
     print('caras a la vista por ranura', {s or 'cuerpo': len(D[5]) for s, D in B.items()}); PL = pesos(); GR = pelo_grueso(); MA = {c: [] for c in G.CLASES}; cu = {}; e = ejes(); ropa = {r_(r, c) for r in G.RANURAS for c in G.CLASES} | {'arma_rastreador' + k for k in G.ARMAS_R}

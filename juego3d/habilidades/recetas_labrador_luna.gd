@@ -69,7 +69,9 @@ static func de_siempre(nombre: String) -> Material:
 
 
 static func fantasma(cuerpo := 0.62) -> ShaderMaterial:                     # los cachorros, los huesos: se dejan ver a través
-	return HU.espectro(FANTASMA, Color(0.86, 1.0, 0.90), 0.0, cuerpo)
+	var m := HU.espectro(FANTASMA, Color(0.86, 1.0, 0.90), 0.0, cuerpo)
+	m.set_shader_parameter("realce", 0.52)                                # más claro, de día se le pierden las caras y queda una mancha celeste
+	return m
 
 
 ## Muchas piezas iguales que se mueven solas: donde(i, segundos) -> Transform3D. Se borran a los `dur`.
@@ -706,7 +708,7 @@ func mal_de_ojo(ctx: Dictionary) -> void:
 	var a := RG.anima(e, de, dur)
 	var ojo := pieza("Ojo")
 	a.add_child(ojo)
-	var cinta := Luz.cinta(e, false, 0.35, 0.14, Color(MORADO, 0.9))
+	var cinta := [Luz.cinta(e, false, 0.35, 0.14, Color(MORADO, 0.9))]      # en una lista: si se borra antes, la función no reclama
 	a.paso = func(n: Node3D, f: float, _dt: float) -> void:
 		var t := f * dur
 		var hasta: Vector3 = Leon._pecho_de(o) if o != null and is_instance_valid(o) else a_
@@ -719,9 +721,9 @@ func mal_de_ojo(ctx: Dictionary) -> void:
 		var k := lerpf(0.55, 1.65, smoothstep(0.0, 0.25, s))
 		ojo.basis = ojo.basis.orthonormalized() * Basis(Vector3.BACK, 0.10 * sin(t * 9.0)) * Basis.from_scale(Vector3(k, k * maxf(0.02, abre), k))
 		if u < 1.0:
-			cinta.agregar(n.global_position)
-		elif is_instance_valid(cinta):
-			cinta.sigue = false
+			cinta[0].agregar(n.global_position)
+		elif is_instance_valid(cinta[0]):
+			cinta[0].sigue = false
 	Luz.destello(e, de, 1.0, 0.22, Color(MORADO, 0.95))
 	_tras(ctx, ti, func() -> void:
 		var c: Vector3 = Leon._pecho_de(o) if o != null and is_instance_valid(o) else a_
@@ -828,7 +830,7 @@ static func _hueso(e: Node, de: Vector3, a_: Vector3, o, va: float) -> void:
 	var c := perrito()
 	a.add_child(h)
 	a.add_child(c)
-	var cinta := Luz.cinta(e, false, 0.30, 0.18, Color(FANTASMA, 0.9))
+	var cinta := [Luz.cinta(e, false, 0.30, 0.18, Color(FANTASMA, 0.9))]      # en una lista: si se borra antes, la función no reclama
 	a.paso = func(_m: Node3D, f: float, _dt: float) -> void:
 		var t := f * (va + 0.30)
 		var hasta: Vector3 = (Leon._pecho_de(o) if o != null and is_instance_valid(o) else a_) - de
@@ -839,10 +841,10 @@ static func _hueso(e: Node, de: Vector3, a_: Vector3, o, va: float) -> void:
 		c.position = hasta * u2 - d * 0.55 * (1.0 - u2) + Vector3.UP * (1.1 * u2 * (1.0 - u2) + 0.25 * smoothstep(0.0, 0.25, t - va - 0.05))
 		c.basis = _giro(d) * Basis(Vector3.RIGHT, 0.35 * cos(u2 * PI)) * _esc(1.05 * smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(va + 0.14, va + 0.30, t)))
 		if u < 1.0:
-			cinta.agregar(de + h.position)
+			cinta[0].agregar(de + h.position)
 	e.get_tree().create_timer(va).timeout.connect(func() -> void:
-		if is_instance_valid(cinta):
-			cinta.sigue = false
+		if is_instance_valid(cinta[0]):
+			cinta[0].sigue = false
 		if not is_instance_valid(e) or not e.is_inside_tree():
 			return
 		var p: Vector3 = Leon._pecho_de(o) if o != null and is_instance_valid(o) else a_
@@ -903,10 +905,10 @@ func espiritu_guardian(ctx: Dictionary) -> void:
 		var z: float = RG._brota(t, dur, 0.45, 0.45)
 		var w := t * 1.35
 		pe.position = Vector3(cos(w) * 1.05, 1.05 + 0.16 * sin(t * 2.6), sin(w) * 1.05) * k
-		pe.basis = Basis(Vector3.UP, -w) * Basis(Vector3.BACK, 0.22) * Basis(Vector3.RIGHT, 0.14 * sin(t * 3.4)) * _esc(1.0 * k * z)
+		pe.basis = Basis(Vector3.UP, -w) * Basis(Vector3.BACK, 0.22) * Basis(Vector3.RIGHT, 0.14 * sin(t * 3.4)) * _esc(0.78 * k * z)
 		var v := w + PI
 		lu.position = Vector3(cos(v) * 1.08, 1.0 + 0.12 * sin(t * 2.2 + 1.0), sin(v) * 1.08) * k
-		lu.basis = Basis(Vector3.UP, PI * 0.5 - v) * Basis(Vector3.BACK, 0.25 * sin(t * 1.9)) * _esc(0.95 * k * z)
+		lu.basis = Basis(Vector3.UP, PI * 0.5 - v) * Basis(Vector3.BACK, 0.25 * sin(t * 1.9)) * _esc(0.80 * k * z)
 	muchas(q, q.global_position, "Miga0", 12, dur, func(i: int, t: float) -> Transform3D:
 		var g := TAU * i / 12.0 + t * 1.35
 		return Transform3D(Basis.from_euler(Vector3(t * 2.0 + i, t, i)) * _esc((0.13 + 0.05 * sin(i * 2.0)) * k * _entra(t, dur, 0.5, 0.4)), Vector3(cos(g), 0, sin(g)) * 1.08 * k + Vector3.UP * (0.95 + 0.24 * sin(t * 2.2 + i * 1.1)) * k)).position = Vector3.ZERO
@@ -969,6 +971,7 @@ func manada_espectral(ctx: Dictionary) -> void:
 		var raiz := Node3D.new()
 		var l := Cachorro.new()
 		l.fase = i * 1.7
+		l.lado = Vector3(cos(TAU * i / 4.0), 0, sin(TAU * i / 4.0)) * 0.75      # cada uno por su lado: si no, se montan uno encima de otro
 		raiz.add_child(l)
 		raiz.tree_entered.connect(func() -> void:
 			if raiz.get_parent() is Node3D:
@@ -987,6 +990,7 @@ func manada_espectral(ctx: Dictionary) -> void:
 ## Uno de los que vienen a la campana: flota a saltitos, mueve la cabeza y cuando muerde se tira entero.
 class Cachorro extends Node3D:
 	var fase := 0.0
+	var lado := Vector3.ZERO
 	var _t := 0.0
 	var _salto := 9.0
 	var _antes := Vector3.INF
@@ -1010,10 +1014,10 @@ class Cachorro extends Node3D:
 		_antes = p
 		_corre = lerpf(_corre, clampf(v / 3.0, 0.0, 1.0), minf(1.0, dt * 10.0))
 		_paso += dt * (5.0 + 8.0 * _corre)
-		scale = Vector3.ONE * 1.35 * smoothstep(0.0, 0.35, _t)
+		scale = Vector3.ONE * 1.10 * smoothstep(0.0, 0.35, _t)
 		var s := sin(PI * clampf(_salto / 0.34, 0.0, 1.0))
 		var bota := absf(sin(_paso * 0.5 + fase))
-		_cu.position = Vector3(0, 0.52 + 0.06 * sin(_t * 2.6 + fase) + 0.20 * _corre * bota + 0.30 * s, 0.50 * s)
+		_cu.position = Vector3(0, 0.52 + 0.06 * sin(_t * 2.6 + fase) + 0.20 * _corre * bota + 0.30 * s, 0.50 * s) + Basis(Vector3.UP, -global_rotation.y) * lado
 		_cu.rotation = Vector3(0.16 * _corre * cos(_paso) - 0.40 * s * cos(PI * clampf(_salto / 0.34, 0.0, 1.0)), 0.10 * sin(_t * 1.4 + fase), 0.14 * sin(_t * 2.1 + fase))
 		_cu.scale = Vector3(1.0 + 0.06 * (1.0 - bota) * _corre, 1.0 - 0.10 * (1.0 - bota) * _corre, 1.0 + 0.16 * s)
 
@@ -1032,14 +1036,14 @@ static func basico(e: Node, q: Node3D, arma: String, desde: Vector3, hasta: Vect
 		var a := RG.anima(e, de, t)
 		var s := pieza("Miga1")
 		a.add_child(s)
-		var cinta := Luz.cinta(e, false, 0.26, 0.12, Color(brillo[0] if not brillo.is_empty() else c, 0.9))
+		var cinta := [Luz.cinta(e, false, 0.26, 0.12, Color(brillo[0] if not brillo.is_empty() else c, 0.9))]      # en una lista: si se borra antes, la función no reclama
 		a.paso = func(m: Node3D, f: float, _dt: float) -> void:
 			m.global_position = de.lerp(hasta, f) + Vector3.UP * 0.25 * sin(PI * f)
 			s.basis = Basis.from_euler(Vector3(f * t * 17.0, f * t * 11.0, 0)) * _esc(0.62 * minf(1.0, 0.4 + f * 5.0))
-			cinta.agregar(m.global_position)
+			cinta[0].agregar(m.global_position)
 		a.al_final = func(_m) -> void:
-			if is_instance_valid(cinta):
-				cinta.sigue = false
+			if is_instance_valid(cinta[0]):
+				cinta[0].sigue = false
 	else:
 		_bola(e, de, hasta, t, 0.52, Color(brillo[0], 1.0) if not brillo.is_empty() else Color(c, 1.0))
 	e.get_tree().create_timer(t).timeout.connect(func() -> void:
