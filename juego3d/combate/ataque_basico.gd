@@ -24,6 +24,7 @@ const RecetasMau := preload("res://juego3d/habilidades/recetas_mau.gd")
 const RecetasEsfinge := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 const RecetasAngora := preload("res://juego3d/habilidades/recetas_angora_clerigo.gd")
 const RecetasLabrador := preload("res://juego3d/habilidades/recetas_labrador_brujo.gd")
+const RecetasBeagle := preload("res://juego3d/habilidades/recetas_beagle_rastreador.gd")
 
 const ARMA := {
 	"gato_maine_coon": "mandoble", "gato_esfinge": "baston", "gato_mau_egipcio": "arco", "gato_angora": "baston",
@@ -167,6 +168,10 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 		return RecetasAngora.tiro(padre, quien, hasta, al_llegar, desde.distance_to(hasta) / 40.0)
 	if raza == "perro_labrador" and RecetasLabrador.es_el(quien):      # el Labrador brujo: un orbe de sombra (o una piedra) de la luna de su báculo, a la misma velocidad
 		return RecetasLabrador.tiro(padre, quien, hasta, al_llegar, elemento, desde.distance_to(hasta) / float(RAPIDEZ["baculo"]))
+	if raza.begins_with("perro_beagle") and RecetasBeagle.es_el(quien):      # el Beagle rastreador: desde la boca de su escopeta, de la pistola que toca o del rifle, a la misma velocidad
+		var ya := RecetasBeagle.tiro(padre, quien, arma(raza), desde, hasta, desde.distance_to(hasta) / float(RAPIDEZ[arma(raza)]), al_llegar)
+		if ya >= 0.0:
+			return ya
 	if arma(raza) == "arco" and quien != null and is_instance_valid(quien.vivo):      # el Mau egipcio con esqueleto: la flecha sale de su arco y tarda lo mismo
 		var tarda := maxf(0.05, desde.distance_to(hasta) / float(RAPIDEZ["arco"]))
 		RecetasMau.tiro(padre, quien, hasta, tarda)
