@@ -12,7 +12,7 @@ import labrador_luna_clips as C, labrador_luna_pelea as LP
 from labrador_luna_pelea import PE, TG, migas
 RA = copia('golden_retriever_rastreador', golden_retriever_clips=GC, golden_retriever_pelea=PE)
 tiro, boca_de, fogonazo, humito = RA.tiro, RA.boca_de, RA.fogonazo, RA.humito
-CRUZADA = dict(Q=(-.330, .800, .430), eje=(.83, .54, .14), up=(-.50, .75, .45))
+CRUZADA = dict(Q=(-.350, .775, .430), eje=(.85, .41, .33), up=(-.46, .80, .38))      # más baja que la del Golden: su hocico es más ancho, y con el cañón parado se lo metía en la cara
 def IR(**k): return con(P0(), **{**tiro(**CRUZADA, u2=.440, d2=(-.35, .85, .40), polo=(1.0, -.3, -.6), polo2=(1.0, -.6, -.2)), **k})
 def p_idle_r(t):
     """Con el trabuco acunado sobre la guata. Huele, se relame, se asoma a mirar el embudo: todavía quedan galletas."""
@@ -25,9 +25,16 @@ def GR(**k):
     return con(GU(), **{**dict(cadera=(0, -.110, 0), giro=(6, -14, 0), torso=(8, -12, 0), cabeza=(0, 18, -3), pieD=pie(.085, 0, .220, 0, 12), pieI=pie(-.105, 0, -.200, 4, -38)), **tiro(**RA.CADERA_), **k})
 RA.CRUZADA, RA.IR, RA.p_idle_r, RA.GR = CRUZADA, IR, p_idle_r, GR
 I0, R0 = RA.I0, RA.R0
+CR2 = dict(u2=.440, d2=(-.35, .85, .40), polo=(1.0, -.3, -.6), polo2=(1.0, -.6, -.2))
+def p_caminar_r(t): p, u, c, h, st = RA.camina(t, **tiro(CRUZADA['Q'], CRUZADA['eje'], CRUZADA['up'], **CR2)); RA._suma2(p, .012*st, .014*h, -.018*c); return p
 def p_correr_r(t):
     """Corre con el trabuco atravesado, para que no se le caiga ni una galleta."""
-    return RA.p_correr_r(t)
+    p, u, c, h, st = RA.corre(t, **tiro((-.380, .790, .360), (.86, .22, .46), (-.30, .92, .20), u2=.440, d2=(-.55, .75, .30), polo=(1.0, -.2, -.7), polo2=(1.0, -.6, -.2))); RA._suma2(p, .016*st, .026*h, -.030*c); return p
+def MO_R(**k): return RA.monta_(**{**tiro((-.400, .930, .400), (.70, .56, .44), (-.50, .80, .3), u2=None, polo=(1.0, -.4, -.5), w='T'), 'manoD': puño('D', (.170, .930, .520), (-.55, .60, .45), (-.35, -.25, .90), 'T', polo=(1.0, -.4, -.5)), **k})
+def BAJA(**k):
+    """Cuando le pegan: la cabeza se le va para abajo, así que el cañón también."""
+    return GR(**{**tiro((-.430, .860, .330), (.16, -.30, .94), (-.05, .95, .30)), **k})
+RA.p_caminar_r, RA.p_correr_r, RA.MO_R = p_caminar_r, p_correr_r, MO_R
 def rico(f, t0, lados='D'):
     """Lo mismo, y de paso se relame."""
     def g(t): return se_relame(f(t), t, t0, lados, .40)
@@ -59,6 +66,7 @@ def brillito(t, t0, c): u = (t - t0)/.5; return {'Destello0': (np.asarray(c, flo
 
 def clips():
     S = {q[0]: q for q in RA.clips()}; del S['Pato']; C.DEL_RASTREADOR.update(('Escopetazo', 'Rafaga', 'Doble', 'Perforante', 'Aliento', 'Apunta', 'Mira', 'Supresion', 'Culatazo', 'Alto_calibre', 'Tiro_cabeza', 'Rodilla', 'Plomo', 'Eagle', 'Cegadora', 'Danza', 'Investiga'))
+    for n, f in (('Impacto_r', PE.impacto), ('Impacto_fuerte_r', PE.impacto_fuerte)): S[n] = (*S[n][:2], f(BAJA, R0), *S[n][3:])
     def con_(n, f=None, fx=None): a = S[n]; S[n] = (a[0], a[1], f(a[2]) if f else a[2], fx(a[3]) if fx else a[3], *a[4:])
     con_('Escopetazo', lambda f: rico(f, .36), lambda x: con_galletas(x, .200)); con_('Perforante', lambda f: rico(f, .44, 'I'), lambda x: con_galletas(x, .200, n=1)); con_('Doble', None, lambda x: con_galletas(x, .200)); con_('Aliento', lambda f: rico(f, .80), None); con_('Ataque3_r', lambda f: rico(f, .36, 'I'), lambda x: con_galletas(x, .320, n=2)); con_('Ataque1_r', None, lambda x: con_galletas(x, .320, n=1)); con_('Ataque2_r', None, lambda x: con_galletas(x, .320, n=1)); con_('Tiro_cabeza', lambda f: rico(f, .62, 'DI'), lambda x: con_galletas(x, .030, 1.22, 1))
     return list(S.values()) + [('Investiga', T_INV, _investiga(), fx_investiga, 30, ('I', 'I'))]
