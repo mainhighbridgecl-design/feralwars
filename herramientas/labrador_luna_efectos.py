@@ -34,7 +34,7 @@ def noche(m):
     pieza(m, 'Pulga'); AD.pulga(m, 5.0, 'Luna')
     pieza(m, 'Ojo'); AD.ojo_f(m, 2.4)
     pieza(m, 'Hueso'); AD.hueso_f(m, 2.5)
-    pieza(m, 'Perrito'); AD.perrito(m, 2.6)
+    pieza(m, 'Perrito'); AD.perrito(m, 2.6, entero=True)
     pieza(m, 'Sello'); AD.sello(m, 1.0)
     pieza(m, 'Pagina'); AD.pagina(m, 5.2)
     pieza(m, 'Huella')

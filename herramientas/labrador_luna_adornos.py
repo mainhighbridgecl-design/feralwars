@@ -54,7 +54,7 @@ def ojo_f(m, k=1.0):
 def hueso_f(m, k=1.0, mat='Espiritu', ojos=True):
     a, b = V(-.15, 0, 0)*k, V(.15, 0, 0)*k; m.tubo([a, a*.4, b*.4, b], [.040*k, .030*k, .030*k, .040*k], W1, mat, n=8, jit=0); [bola(m, c + V(z*.024, s*.034, 0)*k, (.042*k, .040*k, .036*k), W1, mat, n=9, jit=0) for c, z in ((a, -1), (b, 1)) for s in (1, -1)]
     if ojos: [m.gema(V(z*.030, .012, .030)*k, Z, .0095*k, .005*k, NEGRO_, 'Pelo', n=8, aplana=1.4) for z in (1, -1)]
-def perrito(m, k=1.0, mat='Espiritu', cuerpo=True):
+def perrito(m, k=1.0, mat='Espiritu', cuerpo=True, entero=False):
     """Un cachorro de espíritu, de orejas caídas: el que se le aparece cuando comparte. El cuerpo se le deshace como humo."""
     P = lambda *q: V(*q)*k; ve = mat
     m.loft([ovalo(P(0, y, z), X, Y, w*k, h*k, n=14, p=2.2, fase=.5) for z, y, w, h in ((-.135, .000, .050, .050), (-.095, .006, .112, .100), (-.020, .010, .136, .122), (.050, .000, .116, .102), (.088, -.030, .078, .062), (.150, -.042, .066, .050), (.182, -.042, .038, .030))], W1, ve, jit=0, jit_p=0); m.gema(P(0, -.022, .186), Z, .024*k, .014*k, NEGRO_, 'Pelo', n=8, aplana=1.3); m.gema(P(0, -.084, .140), uni(V(0, -.6, .7)), .020*k, .010*k, c_('#ff8b98')[0], 'Pelo', n=7, aplana=.8)
@@ -62,6 +62,13 @@ def perrito(m, k=1.0, mat='Espiritu', cuerpo=True):
         m.gema(P(s*.056, .030, .088), uni(V(s*.5, .15, 1)), .0200*k, .008*k, NEGRO_, 'Pelo', n=9); m.gema(P(s*.056 - .006, .038, .098), uni(V(s*.4, .2, 1)), .0068*k, .003*k, W1, 'Brillo', n=6)
         m.loft([np.array([P(s*(x + .014*q), y, z + w*t) for q, t in ((1, -1), (1, 1), (-1, 1), (-1, -1))]) for x, y, z, w in ((.092, .100, -.030, .030), (.142, .084, -.020, .052), (.160, .010, -.006, .058), (.156, -.066, .004, .040), (.148, -.108, .008, .008))], W1, 'Luna2' if mat == 'Espiritu' else mat, jit=0, jit_p=0)
     if not cuerpo: return
+    if entero:      # el de las habilidades: se lo ve siempre de atrás, y sin ancas ni cola parada parecía un pez
+        m.loft([ovalo(P(0, y, z), X, Y, w*k, h*k, n=12, p=2.2, fase=.5) for z, y, w, h in ((-.385, -.050, .020, .020), (-.370, -.048, .072, .070), (-.315, -.046, .112, .108), (-.235, -.040, .106, .100), (-.150, -.030, .104, .098), (-.085, -.020, .096, .092))], W1, ve, jit=0, jit_p=0)
+        m.tubo([P(0, .030, -.345), P(.010, .090, -.395), P(.022, .160, -.405), P(.030, .215, -.375), P(.030, .240, -.335)], [k*q for q in (.030, .028, .023, .015, .003)], W1, 'Luna2', n=7, jit=0)
+        for s in (1, -1):
+            m.tubo([P(s*.060, -.07, -.12), P(s*.080, -.160, -.06), P(s*.084, -.190, -.005)], [.036*k, .030*k, .015*k], W1, ve, n=7, jit=0)
+            m.tubo([P(s*.066, -.06, -.300), P(s*.100, -.130, -.335), P(s*.102, -.200, -.375), P(s*.100, -.222, -.345)], [.052*k, .042*k, .028*k, .016*k], W1, ve, n=7, jit=0)
+        return
     m.tubo([P(0, -.02 - .09*t, -.06 - .36*t) for t in np.linspace(0, 1, 6)], [k*q for q in (.098, .104, .090, .062, .034, .003)], W1, ve, n=9, jit=0); m.tubo([P(.02 + .10*t, -.07 + .16*t, -.28 - .16*t) for t in np.linspace(0, 1, 5)], [k*q for q in (.026, .024, .020, .014, .002)], W1, 'Luna2', n=6, jit=0)
     for s in (1, -1): m.tubo([P(s*.060, -.07, -.10), P(s*.078, -.145, -.05), P(s*.080, -.165, -.01)], [.034*k, .028*k, .012*k], W1, ve, n=7, jit=0)
 def libro_g(m, k=1.0):
