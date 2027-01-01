@@ -33,6 +33,9 @@ CELESTE = ((.86, .98, 1.0), (.38, .74, .96), (.10, .30, .58))
 def _reflejo(a, b): return ((-13, 17, .0152, a, 'Fijo'), (-17, 11.5, .0166, b, 'Fijo'))      # el color del fondo de los ojos de botón del Husky: celeste en uno, miel en el otro (husky_siberiano_vivo.REFLEJOS)
 RAZAS['perro_husky_siberiano'] = dict(R=.110, lista=('clasico', 'luna', 'cachorro', 'eclipse', 'sol', 'grande'), perro=True, trae='clasico', aparte=True, pelo=HUSKY_BOTON, pelo_talla=HUSKY_TALLA,
     tonos=('Uno de cada color', {'D': CELESTE, 'I': OP.MIEL}), distinto={l: {n: dict(Rb=r, reflejo=_reflejo(*q)) for n, r in dict(clasico=.108, sol=.112, grande=.120).items()} for l, q in REFLEJO_HUSKY.items()})
+LABRADOR_BOTON, REFLEJO_LABRADOR = ((0.3058, 0.1342, 0.058), (0.2195, 0.0802, 0.0331), (0.1329, 0.0437, 0.0194), (0.0782, 0.0242, 0.011), (0.5647, 0.2961, 0.1329)), ((0.3656, 0.2375, 0.1121), (0.7084, 0.501, 0.2601))      # chocolate; y la miel del fondo (labrador_luna_vivo.REFLEJO)
+RAZAS['perro_labrador'] = dict(R=.120, lista=('clasico', 'luna', 'cachorro', 'eclipse', 'sol', 'grande'), perro=True, trae='clasico', aparte=True, pelo=LABRADOR_BOTON,
+    distinto={l: {n: dict(Rb=r, reflejo=_reflejo(*REFLEJO_LABRADOR)) for n, r in dict(clasico=.116, sol=.116, grande=.124).items()} for l in 'DI'})
 COLORES_DE = 'gato_maine_coon'                                  # de dónde copia los colores de ojos la raza que no trae los suyos
 IRIS = {'D': 3, 'I': 4}
 

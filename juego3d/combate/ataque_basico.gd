@@ -40,6 +40,8 @@ const MULT_DANIO := {"ballesta": 1.5, "rifle": 2.3}
 const CADENCIA := {"rifle": 1.8}
 const DEL_GOLDEN := "res://juego3d/habilidades/recetas_golden_clases.gd"
 const DE_LA_GOLDEN := "res://juego3d/habilidades/recetas_golden_hembra_clases.gd"
+const DEL_LABRADOR := "res://juego3d/habilidades/recetas_labrador_luna.gd"
+const DEL_LABRADOR_CLASES := "res://juego3d/habilidades/recetas_labrador_luna_clases.gd"
 const DEL_HUSKY := "res://juego3d/habilidades/recetas_husky.gd"
 const DEL_HUSKY_CLASES := "res://juego3d/habilidades/recetas_husky_clases.gd"
 const ZARPAZO := "zarpazo"
@@ -152,6 +154,10 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 		var ya: float = load(DE_LA_GOLDEN).basico(padre, quien, arma(raza), desde, hasta, float(RAPIDEZ.get(arma(raza), 16.0)), RAREZA.get(rareza, []), al_llegar, elemento)
 		if ya >= 0.0:
 			return ya
+	if quien != null and load(DEL_LABRADOR).es_el(quien):                    # el Labrador macho: de Brujo, un pedazo de noche; de Chamán, la raspa o un hongo; de Rastreador, galletas
+		var ya: float = load(DEL_LABRADOR if quien.vivo.clase == "" else DEL_LABRADOR_CLASES).basico(padre, quien, arma(raza), desde, hasta, float(RAPIDEZ.get(arma(raza), 16.0)), RAREZA.get(rareza, []), al_llegar, elemento)
+		if ya >= 0.0:
+			return ya
 	if quien != null and load(DEL_HUSKY).es_husky(quien):                    # el Husky siberiano con esqueleto: de Ninja, un copo; de Brujo, un secreto
 		var ya: float = -1.0
 		if arma(raza) == "ninja":
@@ -166,7 +172,7 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 		return RecetasEsfinge.tiro(padre, quien, hasta, al_llegar, elemento, dist / va, rareza)
 	if raza == "gato_angora" and RecetasAngora.es_el(quien):      # el Angora clérigo: una estrella de vidrio de su bastón, igual de rápida que el rayito de luz
 		return RecetasAngora.tiro(padre, quien, hasta, al_llegar, desde.distance_to(hasta) / 40.0)
-	if raza == "perro_labrador" and RecetasLabrador.es_el(quien):      # el Labrador brujo: un orbe de sombra (o una piedra) de la luna de su báculo, a la misma velocidad
+	if raza == "perro_labrador" and RecetasLabrador.es_el(quien):      # la Labradora bruja: un orbe de sombra (o una piedra) de la luna de su báculo, a la misma velocidad
 		return RecetasLabrador.tiro(padre, quien, hasta, al_llegar, elemento, desde.distance_to(hasta) / float(RAPIDEZ["baculo"]))
 	if raza.begins_with("perro_beagle") and RecetasBeagle.es_el(quien):      # el Beagle rastreador: desde la boca de su escopeta, de la pistola que toca o del rifle, a la misma velocidad
 		var ya := RecetasBeagle.tiro(padre, quien, arma(raza), desde, hasta, desde.distance_to(hasta) / float(RAPIDEZ[arma(raza)]), al_llegar)

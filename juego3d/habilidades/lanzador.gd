@@ -818,7 +818,7 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 		quien.vivo.cargar(id, segundos)
 		Recetas.RecetasAngora.cargar(quien, id, segundos)
 		return []
-	if Recetas.RecetasLabrador.tiene(id, quien):           # y el Labrador, sus maleficios
+	if Recetas.RecetasLabrador.tiene(id, quien):           # y la Labradora, sus maleficios
 		quien.vivo.cargar(id, segundos)
 		Recetas.RecetasLabrador.cargar(quien, id, segundos)
 		return []
@@ -833,6 +833,8 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 		efectos = Recetas.RecetasGoldenClases.carga(_escena(), quien, segundos, c)
 	elif Recetas.RecetasGoldenHembraClases.es_ella(quien):
 		efectos = Recetas.RecetasGoldenHembraClases.carga(_escena(), quien, segundos, c)
+	elif Recetas.RecetasLabradorLuna.es_el(quien):
+		efectos = Recetas.RecetasLabradorLuna.carga(_escena(), quien, segundos, c)
 	elif Recetas.RecetasHuskyClases.es_el(quien):
 		efectos = Recetas.RecetasHuskyClases.carga(_escena(), quien, segundos, c)
 	else:
@@ -1612,7 +1614,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		var calidad := int(jugador.get("_calidad_visual")) if is_instance_valid(jugador) and jugador.get("_calidad_visual")!=null else 2
 		var alto := float(datos.get("alto",2.0)) if datos is Dictionary else 2.0
 		var centro := o.global_position + Vector3.UP*clampf(alto*0.55,0.38,2.1)
-		if not preload("res://juego3d/habilidades/recetas_golden_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador) and not preload("res://juego3d/habilidades/recetas_golden_hembra_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador) and not Recetas.RecetasHuskyClases.impacto(_escena(), centro, critico, calidad, elem, jugador):
+		if not preload("res://juego3d/habilidades/recetas_golden_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador) and not preload("res://juego3d/habilidades/recetas_golden_hembra_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador) and not Recetas.RecetasHuskyClases.impacto(_escena(), centro, critico, calidad, elem, jugador) and not Recetas.RecetasLabradorLuna.impacto(_escena(), centro, critico, calidad, elem, jugador):
 			preload("res://juego3d/astra/impacto.gd").emitir(_escena(),centro,critico,calidad,elem)
 	return maxi(1, int(round(d)))
 

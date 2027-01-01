@@ -25,9 +25,9 @@ const LUCES := {"S": Color(0.62, 0.30, 1.0), "A": Color(0.36, 1.0, 0.45), "E": C
 const LUCES_ELLA := {"S": Color(1.0, 0.34, 0.70), "A": Color(0.40, 1.0, 0.74)}
 
 
-## ¿Es él, con su modelo?
+## ¿Es ella, con su modelo? (Él cambió de diseño: lo suyo está en recetas_labrador_luna.gd.)
 static func es_el(quien) -> bool:
-	return is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo) and str(quien.vivo.raza).begins_with("perro_labrador") and quien.vivo.clase == ""
+	return is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo) and str(quien.vivo.raza) == "perro_labrador_hembra" and quien.vivo.clase == ""
 
 
 ## ¿Es un maleficio, y lo lanza él?

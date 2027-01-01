@@ -156,7 +156,7 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 		_revelar()
 		if not tiene("petrificado"):
 			SonE.ef("impacto_contundente", global_position + Vector3(0, 1, 0), -4.0)
-			if not load("res://juego3d/habilidades/recetas_husky_clases.gd").congela(quien, global_position + Vector3(0, _alto * 0.5, 0)):      # el del Husky es de hielo
+			if not load("res://juego3d/habilidades/recetas_husky_clases.gd").congela(quien, global_position + Vector3(0, _alto * 0.5, 0)) and not load("res://juego3d/habilidades/recetas_labrador_luna.gd").congela(quien, global_position + Vector3(0, _alto * 0.5, 0)):      # el del Husky es de hielo
 				Kit.estallido(get_tree().current_scene, global_position + Vector3(0, _alto * 0.5, 0),
 						[PIEDRA, Color(0.45, 0.45, 0.48), Color(0.75, 0.75, 0.78)], 14, 2.5, 0.45, 0.14, 4.0)
 	var hasta := _ahora() + s
@@ -191,7 +191,7 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 	_orden_afinidad += 1
 	d["orden_afinidad"] = _orden_afinidad
 	activos[tipo] = d
-	if quien == null or not (load("res://juego3d/habilidades/recetas_golden_clases.gd").pone_estado(tipo, objetivo, quien, s) or load("res://juego3d/habilidades/recetas_golden_hembra_clases.gd").pone_estado(tipo, objetivo, quien, s) or load("res://juego3d/habilidades/recetas_husky_clases.gd").pone_estado(tipo, objetivo, quien, s)):      # los que ponen los Golden Retriever y el Husky siberiano con esqueleto se ven a su manera
+	if quien == null or not (load("res://juego3d/habilidades/recetas_golden_clases.gd").pone_estado(tipo, objetivo, quien, s) or load("res://juego3d/habilidades/recetas_golden_hembra_clases.gd").pone_estado(tipo, objetivo, quien, s) or load("res://juego3d/habilidades/recetas_husky_clases.gd").pone_estado(tipo, objetivo, quien, s) or load("res://juego3d/habilidades/recetas_labrador_luna.gd").pone_estado(tipo, objetivo, quien, s)):      # los que ponen los Golden Retriever, el Husky siberiano y el Labrador con esqueleto se ven a su manera
 		_crear_visual(tipo)
 	_sincronizar_objetivo()
 

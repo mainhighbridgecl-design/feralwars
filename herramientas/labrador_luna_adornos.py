@@ -18,7 +18,13 @@ EFECTOS = tuple(q for q in GV.EFECTOS if q not in ('OvilloG', 'Hebra')) + ('Salp
 # ------------------------------------------------------------------------------ las formas
 def placa(m, B, g, mat, k=1.0, col=W1, c=(0, 0, 0)):
     """Una lámina gruesa con ese contorno, en el plano XY."""
-    c = np.asarray(c, float); cen = np.mean(B, 0); m.loft([np.array([c + V((cen[0] + (x - cen[0])*q)*k, (cen[1] + (y - cen[1])*q)*k, z*k) for x, y in B]) for z, q in ((-g, .86), (-g*.4, 1), (g*.4, 1), (g, .86))], col, mat, jit=0, jit_p=0)
+    c = np.asarray(c, float); cen = np.mean(B, 0); an = lambda z, q: np.array([c + V((cen[0] + (x - cen[0])*q)*k, (cen[1] + (y - cen[1])*q)*k, z*k) for x, y in B]); m.loft([an(z, q) for z, q in ((-g, .86), (-g*.4, 1), (g*.4, 1), (g, .86))], col, mat, (False, False), jit=0, jit_p=0)
+    for z in (-1, 1):                                                                                                # las dos caras, desde el medio: el mordisco es un hueco, y en abanico desde el borde se tapaba
+        A, ce = an(z*g, .86), c + V(cen[0]*k, cen[1]*k, z*g*k)
+        for i in range(len(A)):
+            a, b = A[i], A[(i + 1) % len(A)]; t = np.array([ce, a, b]); no = np.cross(b - a, ce - a)
+            if no[2]*z < 0: t = t[::-1]
+            m.cara(t, V(0, 0, z), col(0, 0, ce, V(0, 0, z)) if callable(col) else col, mat)
 def luna_f(m, r=.20, mat='Luna', ang=48, rb=.62, g=.16, dientes=4, crater='Luna2'):
     """Un pedazo de la luna, con su mordisco: la que se guarda, la que lanza y la que le contesta desde arriba."""
     placa(m, [(x*r, y*r) for x, y in mordida(ang, rb=rb, dientes=dientes, n=34)], r*g, mat)

@@ -188,7 +188,7 @@ const ANGORA_SALE := {"Luz_curativa": 0.80, "Oracion": 1.50}          # en qué 
 const ANGORA_CON_CARA := ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_lame", "Se_peina", "Se_estira", "Dormido", "Se_duerme", "Despierta",
 	"Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido", "Luz_curativa", "Bendicion", "Oracion", "Renacer", "Santuario"]
 
-## El Labrador, el brujo, él y ella (herramientas/labrador_juego.py). Su báculo va en el hueso Mandoble como el arma de todos, y su magia sale de la mano libre (mano) o de la luna del báculo. Sus
+## La Labradora, la bruja (herramientas/labrador_juego.py); él tiene otro diseño, más abajo en PROPIO. Su báculo va en el hueso Mandoble como el arma de todos, y su magia sale de la mano libre (mano) o de la luna del báculo. Sus
 ## maleficios y su golpe se dibujan en juego3d/habilidades/recetas_labrador_brujo.gd. Lo que suena, qué gestos llevan piezas sueltas y en cuáles deja el báculo parado solo lo trae su datos.json.
 const LABRADOR_MALEFICIOS := {
 	"orbe_sombrio": "Orbe_sombrio", "garras_del_abismo": "Garras_del_abismo", "rayo_oscuro": "Rayo_oscuro", "vacio": "Vacio", "eclipse": "Eclipse",
@@ -296,10 +296,6 @@ const PROPIO := {
 		"alto": 1.914, "alto_casco": 1.879, "ocio": ["Se_lame", "Se_peina", "Vueltas", "Se_estira"], "del_cinto": "", "mano": "D",
 		"habilidades": ANGORA_MILAGROS, "sale": ANGORA_SALE, "estelas": {}, "con_cara": ANGORA_CON_CARA + ["Vueltas"], "piernas": [],
 	},
-	"perro_labrador": {
-		"alto": 1.632, "alto_casco": 2.086, "ocio": ["Se_rasca", "Se_sacude", "Escarba", "Se_estira"], "del_cinto": "", "mano": "D",
-		"habilidades": LABRADOR_MALEFICIOS, "sale": LABRADOR_SALE, "estelas": {}, "con_cara": LABRADOR_CON_CARA + ["Escarba"], "piernas": [],
-	},
 	"perro_labrador_hembra": {
 		"alto": 1.622, "alto_casco": 2.013, "ocio": ["Se_rasca", "Se_sacude", "Polilla", "Se_estira"], "del_cinto": "", "del_arma": "Polilla", "mano": "D",
 		"habilidades": LABRADOR_MALEFICIOS, "sale": LABRADOR_SALE, "estelas": {}, "con_cara": LABRADOR_CON_CARA + ["Polilla"], "piernas": [],
@@ -367,6 +363,89 @@ const PROPIO := {
 			"Ataque1": [["mt_esfuerzo1", 0.21, 0.25]], "Ataque2": [["mt_esfuerzo1", 0.21, 0.25]], "Ataque3": [["mt_esfuerzo2", 0.20, 0.65]], "Zarpazo1": [["mt_esfuerzo1", 0.08, 0.35]],
 			"Portazo": [["mt_esfuerzo2", 0.10]],
 			"Impacto_fuerte": [["mt_duele", 0.03, 0.6]], "Cae": [["mt_cae", 0.62]], "Levanta": [["mt_levanta", 0.10]],
+		},
+	},
+	# El Labrador (herramientas/labrador_luna_juego.py), corazón de luna: el que siempre tiene hambre. De Brujo, su clase de siempre, lleva la luna que mordió en la punta del báculo (el
+	# hueso Mandoble); de Chamán, un bastón de raíz; de Rastreador, un trabuco, un rifle con lupa o dos bizcocheras que disparan galletas. Lo que dibujan sus habilidades está en
+	# juego3d/habilidades/recetas_labrador_luna.gd y recetas_labrador_luna_clases.gd. clavado y enfundado salen de datos.json. La hembra es otra: «perro_labrador_hembra».
+	"perro_labrador": {
+		"alto": 1.66, "alto_casco": 1.96, "ancho": 1.80, "ocio": ["Olfatea", "Cava", "Comparte", "Pide", "Se_sacude", "Se_estira"], "del_cinto": "", "del_arma": "", "alas": 0.30, "piernas": [],
+		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30)},
+		"habilidades": {
+			"orbe_sombrio": "Orbe", "garras_del_abismo": "Garras", "rayo_oscuro": "Rayo", "vacio": "Vacio", "eclipse": "Eclipse", "maldicion_de_pulgas": "Pulgas", "mirada_de_piedra": "Mirada",
+			"mal_de_ojo": "Mal_ojo", "plaga": "Plaga", "maldicion_ancestral": "Ancestral", "hueso_fantasma": "Hueso", "sello_de_piedra": "Sello", "espiritu_guardian": "Guardian",
+			"aullido_fantasma": "Aullido", "manada_espectral": "Manada",
+		},
+		"carga": {"orbe_sombrio": "Canta", "garras_del_abismo": "Canta", "rayo_oscuro": "Canta", "vacio": "Canta", "eclipse": "Canta", "mirada_de_piedra": "Canta", "mal_de_ojo": "Canta",
+			"plaga": "Canta", "maldicion_ancestral": "Canta", "manada_espectral": "Canta"},
+		"estelas": {"Ataque1": [[0.25, 0.36]]},
+		"con_efectos": ["Aterriza", "Ataque1", "Ataque2", "Ataque3", "Canta", "Orbe", "Garras", "Rayo", "Vacio", "Eclipse", "Pulgas", "Mirada", "Mal_ojo", "Plaga", "Ancestral", "Hueso", "Sello", "Guardian",
+			"Aullido", "Manada", "Aturdido", "Cae", "Caido", "Levanta", "Victoria", "Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Se_sacude", "Olfatea", "Cava", "Comparte",
+			"Se_sienta", "Dormido"],
+		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Se_sacude", "Se_estira", "Olfatea", "Cava", "Comparte", "Pide", "Investiga", "Dormido",
+			"Se_duerme", "Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido", "Ataque2", "Ataque3", "Canta", "Orbe", "Garras", "Rayo", "Vacio", "Eclipse", "Pulgas",
+			"Mirada", "Mal_ojo", "Plaga", "Ancestral", "Hueso", "Sello", "Guardian", "Aullido", "Manada", "Toque", "Semilla", "Espiritu", "Lluvia", "Tormenta", "Furia_roble", "Bosque", "Apunta", "Mira",
+			"Aliento", "Tiro_cabeza", "Eagle", "Cegadora", "Danza"],
+		# los hace herramientas/labrador_luna_sonidos.py; los gr_ (el agua, las raíces) son los del Golden
+		"suena": {
+			"Idle": [["lb_huele", 1.10, 0.5]],
+			"Saludo": [["lb_hola", 0.23]], "Risa": [["lb_risa", 0.22]], "Enojo": [["lb_enojo", 0.24]], "Tristeza": [["lb_triste", 0.42]], "Sorpresa": [["lb_susto", 0.05]],
+			"Carino": [["lb_carino", 0.66]], "Orgullo": [["lb_orgullo", 0.72]], "Victoria": [["lb_victoria", 0.30]], "Baile": [["lb_baile", 0.0]],
+			"Olfatea": [["lb_rastro", 0.35]], "Cava": [["lb_cava", 1.22]], "Comparte": [["lb_comparte", 0.45]], "Pide": [["lb_pide", 0.35]], "Se_sacude": [["lb_sacude", 0.32]],
+			"Se_estira": [["lb_bostezo", 1.30]], "Se_sienta": [["lb_sienta", 0.72]], "Se_duerme": [["lb_bostezo", 0.05, 0.5]], "Dormido": [["lb_sueno", 0.10]], "Despierta": [["lb_despierta", 0.10]],
+			"Ataque1": [["lb_martillo", 0.24], ["lb_esfuerzo1", 0.20, 0.25]], "Ataque2": [["lb_barrigazo", 0.24], ["lb_esfuerzo1", 0.20, 0.25]], "Ataque3": [["lb_muerde", 0.20]],
+			"Zarpazo1": [["lb_esfuerzo1", 0.10, 0.35]], "Impacto": [["lb_duele", 0.03, 0.2]], "Impacto_fuerte": [["lb_duele", 0.03, 0.7]], "Aturdido": [["lb_mareo", 0.30, 0.5]],
+			"Cae": [["lb_cae", 0.50]], "Levanta": [["lb_levanta", 0.24]], "Herido": [["lb_uf", 0.30, 0.35]], "Aterriza": [["lb_esfuerzo2", 0.06, 0.35]],
+			"Canta": [["lb_conjura", 0.0]], "Orbe": [["lb_orbe", 0.14]], "Garras": [["lb_garras", 0.06]], "Rayo": [["lb_rayo", 0.14]], "Vacio": [["lb_vacio", 0.10]], "Eclipse": [["lb_eclipse", 0.20]],
+			"Pulgas": [["lb_pulgas", 0.02]], "Mirada": [["lb_mirada", 0.10]], "Mal_ojo": [["lb_mal_ojo", 0.14]], "Plaga": [["lb_plaga", 0.16]], "Ancestral": [["lb_ancestral", 0.20]], "Hueso": [["lb_hueso", 0.12]],
+			"Sello": [["lb_sello", 0.18]], "Guardian": [["lb_guardian", 0.14]], "Aullido": [["lb_aullido", 0.14]], "Manada": [["lb_manada", 0.18]],
+		},
+		"clases": {
+			"chaman": {
+				"alto_casco": 2.02,
+				"habilidades": {
+					"totem_de_vida": "Totem", "toque_sanador": "Toque", "semilla_de_vida": "Semilla", "circulo_ancestral": "Circulo", "gran_espiritu": "Espiritu",
+					"espiritu_del_rio": "Pez", "lluvia_sanadora": "Lluvia", "ola": "Marea", "torrente": "Torrente", "tormenta_del_espiritu": "Tormenta",
+					"raices_atrapantes": "Raices", "piel_de_roble": "Roble", "espinas_del_bosque": "Espinas", "furia_del_roble": "Furia_roble", "bosque_vivo": "Bosque",
+				},
+				"carga": {"toque_sanador": "Canta"},
+				"estelas": {"Circulo": [[0.12, 0.56]], "Pez": [[0.10, 0.22]], "Furia_roble": [[0.52, 0.62]]},
+				"con_efectos": ["Totem", "Toque", "Semilla", "Circulo", "Espiritu", "Pez", "Lluvia", "Marea", "Torrente", "Tormenta", "Raices", "Roble", "Espinas", "Furia_roble", "Bosque"],
+				"suena": {
+					"Canta": [["lb_reza", 0.0]], "Totem": [["gr_totem", 0.18], ["lb_reza", 0.10]], "Toque": [["gr_toque", 0.17]], "Semilla": [["gr_semilla", 0.06]], "Circulo": [["gr_circulo", 0.09]],
+					"Espiritu": [["lb_aullido", 0.20]], "Pez": [["gr_pez", 0.10], ["lb_raspa", 0.18]], "Lluvia": [["gr_lluvia", 0.12]], "Marea": [["gr_ola", 0.06]], "Torrente": [["gr_torrente", 0.18]],
+					"Tormenta": [["gr_tormenta", 0.14]], "Raices": [["gr_raices", 0.12], ["lb_esfuerzo2", 0.36]], "Roble": [["gr_roble", 0.20]], "Espinas": [["gr_espinas", 0.18], ["lb_muerde", 0.10]],
+					"Furia_roble": [["lb_huesote", 0.36], ["lb_esfuerzo2", 0.30]], "Bosque": [["gr_bosque", 0.36]],
+				},
+			},
+			"rastreador": {
+				"alto_casco": 1.80, "ocio": ["Investiga", "Olfatea", "Cava", "Comparte", "Pide", "Se_sacude", "Se_estira"],
+				"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Escopeta"]], "rodea": {"Escopeta": Vector3(-1.0, 0.10, 0.30)},
+				"otras": {"Idle": "Idle_r", "Guardia": "Guardia_r", "Caminar": "Caminar_r", "Correr": "Correr_r", "Salto": "Salto_r", "Aire": "Aire_r", "Aterriza": "Aterriza_r", "Monta": "Monta_r",
+					"Monta_corre": "Monta_corre_r", "Impacto": "Impacto_r", "Impacto_fuerte": "Impacto_fuerte_r", "Ataque1": "Ataque1_r", "Ataque2": "Ataque2_r", "Ataque3": "Ataque3_r"},
+				# con las dos bizcocheras anda con las manos libres, y las saca para pelear
+				"modos": {"": {"clips": ["Escopetazo", "Rafaga", "Doble", "Perforante", "Aliento"]}, "rifle": {"clips": ["Mira", "Supresion", "Culatazo", "Alto_calibre", "Tiro_cabeza", "Apunta"]}, "pistolas": {
+					"clips": ["Rodilla", "Plomo", "Eagle", "Cegadora", "Danza"], "manos_libres": true,
+					"cadenas": [["HombroD", "BrazoD", "AntebrazoD", "ManoD", "PistolaD"], ["HombroI", "BrazoI", "AntebrazoI", "ManoI", "PistolaI"]], "rodea": {}, "clavado": "enfundado",
+					"otras": {"Idle": "Libre", "Guardia": "Guardia_p", "Caminar": "Caminar_libre", "Correr": "Correr_libre", "Impacto": "Impacto_p", "Impacto_fuerte": "Impacto_fuerte_p", "Ataque1": "Ataque1_p",
+						"Ataque2": "Ataque2_p", "Ataque3": "Ataque3_p", "Salto": "Salto", "Aire": "Aire", "Aterriza": "Aterriza", "Monta": "Monta", "Monta_corre": "Monta_corre", "Herido": "Guardia_libre"}}},
+				"habilidades": {
+					"virote_certero": "Escopetazo", "rafaga": "Rafaga", "disparo_doble": "Doble", "virote_perforante": "Perforante", "disparo_de_caceria": "Aliento",
+					"cepo": "Rodilla", "red": "Plomo", "boleadora": "Eagle", "trampa_de_humo": "Cegadora", "campo_minado": "Danza",
+					"marcar_presa": "Mira", "aullido_de_caceria": "Supresion", "mordisco": "Culatazo", "persecucion_salvaje": "Alto_calibre", "jauria": "Tiro_cabeza",
+				},
+				"carga": {"jauria": "Apunta"},
+				"estelas": {"Culatazo": [[0.12, 0.26]]},
+				"con_efectos": ["Ataque1", "Ataque2", "Escopetazo", "Rafaga", "Doble", "Perforante", "Aliento", "Mira", "Supresion", "Alto_calibre", "Tiro_cabeza", "Rodilla", "Plomo", "Eagle", "Cegadora", "Danza", "Investiga"],
+				"suena": {
+					"Investiga": [["lb_investiga", 0.40]],
+					"Escopetazo": [["lb_carga", 0.52]], "Rafaga": [["lb_carga", 0.86]], "Doble": [["lb_carga", 0.66]], "Perforante": [["lb_carga", 0.58]], "Aliento": [["lb_pica", 0.36]],
+					"Mira": [["lb_busca", 0.10]], "Culatazo": [["lb_esfuerzo2", 0.12], ["lb_muerde", 0.06]], "Supresion": [["lb_carga", 0.56]], "Alto_calibre": [["lb_esfuerzo2", 0.24], ["lb_carga", 0.70]],
+					"Tiro_cabeza": [["lb_probo", 0.60]], "Apunta": [["lb_quieto", 0.10]],
+					"Rodilla": [["gr_gira_pistolas", 0.46]], "Eagle": [["lb_probo", 0.96]], "Cegadora": [["gr_gira_pistolas", 0.60]], "Danza": [["lb_mareo", 2.02]], "Plomo": [["lb_probo", 1.22]],
+					"Ataque1": [], "Ataque2": [], "Ataque3": [],
+				},
+			},
 		},
 	},
 	# El Golden Retriever (herramientas/golden_retriever_juego.py). De Chamán, su arma es el bastón (el hueso Mandoble). Sus otras dos clases traen lo suyo en un archivo
@@ -897,8 +976,8 @@ func poner_quien(q: Node3D) -> void:
 		Hechizos.adelanta()                                # lo que dibuja su magia, en otro hilo: el primero no traba el juego
 	elif raza.begins_with("gato_angora") and clase == "":
 		Milagros.adelanta(raza.ends_with("_hembra"))
-	elif raza.begins_with("perro_labrador") and clase == "":
-		Maleficios.adelanta(raza.ends_with("_hembra"))
+	elif raza == "perro_labrador_hembra" and clase == "":
+		Maleficios.adelanta(true)
 	elif raza.begins_with("perro_beagle") and clase == "":
 		Cacerias.adelanta(raza.ends_with("_hembra"))
 	_golpes_vistos = -1
@@ -1220,7 +1299,7 @@ func _vestir() -> void:
 
 ## Los que traen sus propios colores para cada rareza (datos.json, "rampas"): ocho familias de cinco tonos. personaje.gdshader cambia los de la superior por los de esta.
 func _con_rampas(m: ShaderMaterial, rareza: int) -> void:
-	var r: Dictionary = _d.get("rampas", {}).get(clase if clase != "" else "chaman", {})
+	var r: Dictionary = _d.get("rampas", {}).get(clase if clase != "" else str(_d.get("de_siempre", "chaman")), {})
 	if r.is_empty() or rareza == 1:
 		return
 	m.set_shader_parameter("rampas", true)
