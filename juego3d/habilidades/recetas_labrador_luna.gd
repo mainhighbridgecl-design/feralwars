@@ -490,7 +490,7 @@ func rayo_oscuro(ctx: Dictionary) -> void:
 	var al := float(ctx["mec"].get("alcance", 8))
 	var de := _boca(q)
 	var fin := q.global_position + d * al
-	fin.y = q.global_position.y + 1.0
+	fin.y = q.global_position.y + 0.35      # sale de su boca y baja: casi todos los que pelean con él son más bajos
 	var a := RG.anima(e, de, 0.62)
 	var hs := []
 	var x := d.cross(Vector3.UP).normalized()
@@ -896,7 +896,7 @@ func espiritu_guardian(ctx: Dictionary) -> void:
 	ctx["borde_escudo"] = Color(1.0, 1.0, 1.0, 0.0)
 	var a := RG.anima(q, q.global_position, dur)
 	var pe := perrito(fantasma(0.55))
-	var lu := pieza("Luna", HU.espectro(LUNA, Color(1, 1, 0.9), 0.3, 0.80))
+	var lu := pieza("Luna")
 	a.add_child(pe)
 	a.add_child(lu)
 	a.paso = func(n: Node3D, f: float, _dt: float) -> void:

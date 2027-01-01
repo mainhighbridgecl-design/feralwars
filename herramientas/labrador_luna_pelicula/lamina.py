@@ -3,6 +3,11 @@
 import importlib.util, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sp = importlib.util.spec_from_file_location('lamina_del_golden', os.path.join(os.path.dirname(AQUI), 'golden_retriever_pelicula', 'lamina.py')); L = importlib.util.module_from_spec(sp); sp.loader.exec_module(L)
 L.FONDO, L.TX, L.OR = (24, 20, 48), (238, 234, 248), (255, 214, 110)
+_cuadros = L.cuadros
+def cuadros(n, S):
+    """Los de noche, un poco más claros, igual que en la película."""
+    o = _cuadros(n, S); return {k: q.point([min(255, int(255*(i/255)**.80)) for i in range(256)]*3) for k, q in o.items()} if n in ('lb_sombra', 'lb_maldicion', 'lb_espiritu', 'lb_ocio2', 'lb_duerme') else o
+L.cuadros = cuadros
 A = (.5, .575, .85)
 # (qué, segundos desde que la lanza, (centro x, centro y, qué parte del ancho se ve), qué hace)
 BR = [('Sombra', 'labrador', 'lb_sombra', [('orbe_sombrio', .45, A, 'Se le escapa un eructo de noche'), ('garras_del_abismo', .70, A, 'Escarba, y sale lo que enterró'), ('rayo_oscuro', .45, A, 'Toda la luz que se comió'), ('vacio', 1.3, A, 'Su plato no tiene fondo'), ('eclipse', 1.6, A, 'Se come la luna de a mordiscos')]),

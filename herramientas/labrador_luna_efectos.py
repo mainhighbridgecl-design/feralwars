@@ -37,7 +37,9 @@ def noche(m):
     pieza(m, 'Perrito'); AD.perrito(m, 2.6)
     pieza(m, 'Sello'); AD.sello(m, 1.0)
     pieza(m, 'Pagina'); AD.pagina(m, 5.2)
-    pieza(m, 'Huella'); AD.huella_l(m, 4.2)
+    pieza(m, 'Huella')
+    for x, z, r, a in ((0, -.030, .052, 1.15), (-.070, .030, .025, 1), (-.026, .070, .028, 1), (.026, .070, .028, 1), (.070, .030, .025, 1)):      # almohadillas gorditas, con su borde y su brillo: de un solo tono, de cerca eran cinco círculos pegados
+        c = V(x, 0, z)*4.2; r *= 4.2; m.gema(c, Y, r*1.14, r*.16, W1, 'LunaB', n=9, h2=.02, aplana=a); m.gema(c + V(0, r*.10, 0), Y, r*.94, r*.34, W1, 'LunaM', n=9, h2=.01, aplana=a); m.gema(c + V(-r*.16, r*.34, r*.20), Y, r*.50, r*.22, W1, 'Luna', n=7, h2=.01, aplana=a)
     for n, a, b in (('Nube', '#b9c6cf', '#ffffff'), ('NubeV', '#3f6b2e', '#b9e870'), ('NubeN', '#15122c', '#54487e')):   # bocanadas: nube, caldo y noche
         pieza(m, n); az = random.Random(len(n)); a, b = c_(a, b); f = lambda u, kk, c, nn: mz(a, b, min(1, max(0, .48 + .52*nn[1])))
         for t, r, y, s in [(0, 0, .02, .34)] + [(TAU*j/6 + az.uniform(-.2, .2), az.uniform(.24, .31), az.uniform(-.06, .13), az.uniform(.16, .23)) for j in range(6)]: esf(m, (math.cos(t)*r, y, math.sin(t)*r), s, f, 'Pelo', 9)
@@ -129,16 +131,19 @@ def galletas(m):
     pieza(m, 'Cepo'); AD.cepo(m, 2.6, .15)
 
 TOPES = dict(Mira=420, Miga0=40, Sombra0=420, Sombra1=420, Orbe=520, Pulga=520, Ojo=520, Hueso=360, Perrito=900, Sello=900, Nube=420, NubeV=420, NubeN=420, Garra=900, Plato=1500, Dientes=520, Campana=420, Olla=520, Gota=70, Hongo0=420, Hongo1=420, Hongo2=420,
-    HongoG=1100, Raiz0=300, Raiz1=300, Raiz2=300, HuesoG=1700, Totem=3600, Raspa=620, Ola=1100, Galleta=260, Bala=170, Cepo=1500, Lata=420, Piedra0=420, Piedra1=420, Piedra2=420, Piedra3=420, Hoja=60, Brotecito=130, Huella=160, Pagina=160, Aro=420)
+    HongoG=1100, Raiz0=300, Raiz1=300, Raiz2=300, HuesoG=1700, Totem=3600, Raspa=620, Ola=1100, Galleta=260, Bala=170, Cepo=1500, Lata=420, Piedra0=420, Piedra1=420, Piedra2=420, Piedra3=420, Hoja=60, Brotecito=130, Huella=420, Pagina=160, Aro=420)
 def construir(alivia=True):
     RO.pal('superior', 'brujo'); m = Modelo('LabradorEfectos', 5); VI.materiales_vivos(m); m.material('Roja', (.25, .05, .04), emis=(1.0, .28, .20), fuerza=1.0, rug=.7); m.material('Roja2', (.15, .02, .04), emis=(.60, .08, .16), fuerza=.95, rug=.7)
-    for f in (noche, olla, patio, espiritu, galletas): f(m)
-    if alivia: GE.TOPES.clear(); GE.TOPES.update({k: v for k, v in TOPES.items() if k in m.piezas}); GE.aliviar(m)
     tonos = [('Luna', (.60, .78, .33)), ('LunaM', (.47, .63, .23)), ('LunaB', (.32, .46, .15))]; [m.material(n, (.20, .20, .15), emis=e, fuerza=1.0, rug=.7) for n, e in tonos]      # la luna, en tres luces según hacia dónde mira cada cara: de una sola, de día quedaba una mancha blanca
     fant = [('Espiritu', (.078, .235, .330)), ('EspirituM', (.050, .160, .245)), ('EspirituB', (.030, .100, .175))]; [m.material(n, (.34, .44, .50), emis=e, fuerza=.95, rug=.5) for n, e in fant]      # y los fantasmas, igual: el dibujo de espiritu.gdshader los aclara 1,6 veces
-    for q in m.piezas.values():
+    orej = [('OrejaF', (.052, .178, .212)), ('OrejaFM', (.034, .124, .158)), ('OrejaFB', (.020, .078, .112))]; [m.material(n, (.24, .34, .38), emis=e, fuerza=.95, rug=.5) for n, e in orej]      # las orejas y la cola del cachorro, más oscuras que él: de luna quedaban blancas y no se le veían
+    for f in (noche, olla, patio, espiritu, galletas): f(m)
+    if alivia: GE.TOPES.clear(); GE.TOPES.update({k: v for k, v in TOPES.items() if k in m.piezas}); GE.aliviar(m)
+    for nom, q in m.piezas.items():
+        hacia = np.array((.25, .30, .85) if nom == 'Huella' else (.35, .8, .25))      # la huella se para mirando a la cámara, con los dedos para arriba
         for f in q['caras']:
-            if f[3] in ('Luna', 'Espiritu'): n = np.asarray(f[1], float).reshape(-1, 3)[0]; k = .5 + .5*(n[1]*.8 + n[0]*.35 + n[2]*.25); f[3] = (tonos if f[3] == 'Luna' else fant)[0 if k > .60 else 1 if k > .36 else 2][0]
+            if nom == 'Perrito' and f[3] == 'Luna2': n = np.asarray(f[1], float).reshape(-1, 3)[0]; k = .5 + .5*(n @ hacia); f[3] = orej[0 if k > .60 else 1 if k > .36 else 2][0]
+            elif f[3] in ('Luna', 'Espiritu'): n = np.asarray(f[1], float).reshape(-1, 3)[0]; k = .5 + .5*(n @ hacia); f[3] = (tonos if f[3] == 'Luna' else fant)[0 if k > .60 else 1 if k > .36 else 2][0]
     return m
 if __name__ == '__main__':
     m = construir(); sal = sys.argv[1] if len(sys.argv) > 1 else os.path.abspath(SAL); os.makedirs(os.path.dirname(sal), exist_ok=True); escribir(m, sal); print(sal, sum(len(f[0]) - 2 for n in m.orden for f in m.piezas[n]['caras']))

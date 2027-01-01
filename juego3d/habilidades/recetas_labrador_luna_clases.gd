@@ -148,7 +148,7 @@ func toque_sanador(ctx: Dictionary) -> void:
 				return
 			n.global_position = de.lerp(Leon._pecho_de(o), f) + Vector3.UP * 0.35 * sin(PI * f)
 			RG._de_cara(hu)
-			hu.basis = hu.basis.orthonormalized() * Basis(Vector3.BACK, 0.25 * sin(f * 9.0)) * Basis(Vector3.RIGHT, PI * 0.5) * LA._esc(lerpf(0.7, 1.3, f))
+			hu.basis = hu.basis.orthonormalized() * Basis(Vector3.BACK, PI + 0.25 * sin(f * 9.0)) * Basis(Vector3.RIGHT, PI * 0.5) * LA._esc(lerpf(0.6, 1.1, f))      # con los dedos para arriba
 		Luz.soltar_en(a, Vector3.ZERO, {"tex": "destello", "tapa": 0.25, "n": 16, "vida": 0.5, "dura": va, "color": SANA, "tam": [0.08, 0.18], "r": 0.15, "vel": [0.1, 0.5]})
 		_tras(ctx, va, func() -> void:
 			if is_instance_valid(o):
@@ -165,8 +165,8 @@ static func _posa(e: Node, o: Node3D) -> void:
 		var t := f * 0.95
 		n.global_position = o.global_position + Vector3.UP * (al + 0.35 * f)
 		RG._de_cara(hu)
-		hu.position = hu.global_basis.z.normalized() * 0.6
-		hu.basis = hu.basis.orthonormalized() * Basis(Vector3.RIGHT, PI * 0.5) * LA._esc((1.45 + 0.4 * exp(-t * 7.0) * cos(t * 22.0)) * minf(1.0, t * 12.0) * (1.0 - smoothstep(0.62, 0.95, t)))
+		hu.position = hu.global_basis.z.normalized() * 1.0
+		hu.basis = hu.basis.orthonormalized() * Basis(Vector3.BACK, PI) * Basis(Vector3.RIGHT, PI * 0.5) * LA._esc((1.15 + 0.35 * exp(-t * 7.0) * cos(t * 22.0)) * minf(1.0, t * 12.0) * (1.0 - smoothstep(0.62, 0.95, t)))
 	Luz.destello(e, p, 1.9, 0.45, Color(LUNA, 0.85), "suave")
 	Luz.onda(e, o.global_position + Vector3.UP * 0.07, 0.3, 1.7, 0.55, CURA)
 	sana(o, o.global_position + Vector3.UP * 0.2, 0.6, 18, 0.5)
@@ -710,9 +710,10 @@ static func _trazo(e: Node, de: Vector3, a: Vector3, ancho: float, dur: float, c
 static func _perdigones(ctx: Dictionary, de: Vector3, d: Vector3, alcance: float, angulo: float, n: int, k := 1.0) -> void:
 	var e: Node = ctx["escena"]
 	var v := []
+	var alto := de.y - (ctx["quien"] as Node3D).global_position.y      # él es alto: apunta para abajo, que casi todos le llegan a la cintura
 	for i in n:
 		var g := deg_to_rad(lerpf(-angulo / 2.0, angulo / 2.0, (i + 0.5 + randf_range(-0.35, 0.35)) / n))
-		v.append(d.rotated(Vector3.UP, g) * alcance * randf_range(0.80, 1.0) + Vector3.UP * randf_range(-0.75, 0.15))
+		v.append(d.rotated(Vector3.UP, g) * alcance * randf_range(0.80, 1.0) + Vector3.UP * randf_range(0.15 - alto, 1.15 - alto))
 	var t1 := 0.17
 	LA.muchas(e, de, "Bala", n, t1, func(i: int, t: float) -> Transform3D: return Transform3D(LA._hacia((v[i] as Vector3).normalized()) * Basis(Vector3.RIGHT, t * 30.0 + i) * LA._esc(0.62 * k), (v[i] as Vector3) * t / t1))
 	for i in n:
@@ -782,7 +783,7 @@ func virote_perforante(ctx: Dictionary) -> void:
 	var d: Vector3 = ctx["dir"]
 	var largo := float(ctx["mec"].get("alcance", 7))
 	var p := _canon(q)
-	var a := Vector3(q.global_position.x, p.y - 0.25, q.global_position.z) + d * largo
+	var a := q.global_position + Vector3.UP * 0.55 + d * largo      # a la altura de los que son más bajos que él
 	_fogon(e, p, d, 1.7)
 	_tiro(e, p, a, 30.0, 2.4)
 	_trazo(e, p, a, 0.13, 0.42, LUNA, Color(1, 1, 0.92), 0.55)

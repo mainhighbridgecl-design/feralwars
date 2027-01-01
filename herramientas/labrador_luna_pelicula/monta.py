@@ -19,18 +19,19 @@ QUE = {'orbe_sombrio': 'se le escapa un eructo de noche', 'garras_del_abismo': '
        'marcar_presa': 'lo busca con la lupa', 'aullido_de_caceria': 'le pasa silbando por la oreja', 'mordisco': 'culatazo, y le roba un mordisco', 'persecucion_salvaje': 'la galleta entera', 'jauria': 'un segundo sin relamerse'}
 QUITA = .30                                                  # lo que tarda la primera habilidad en acomodar la cámara y a los rivales: no se muestra
 SESIONES = ('lb_golpes', 'lb_sombra', 'lb_maldicion', 'lb_espiritu', 'lb_cura', 'lb_rio', 'lb_bosque', 'lb_tiros', 'lb_postre', 'lb_caza')
+NOCHE = ('lb_sombra', 'lb_maldicion', 'lb_espiritu', 'lb_ocio2', 'lb_duerme'); ACLARA = np.clip(255*(np.arange(256)/255)**.80, 0, 255).astype(np.uint8)      # de noche, en un celular casi no se veía
 _leer = leer
 def leer(n):
     it = _leer(n); q = int(round(QUITA*F)) if n in SESIONES else 0; yield next(it) + q
     for k, c in enumerate(it):
-        if k >= q: yield c
+        if k >= q: yield ACLARA[c] if n in NOCHE else c
 def rama(n, casa, rotulo_):
     NOM = {h['id'].split('__')[1]: h['nombre'] for q in CASAS[casa]['ramas'] for h in q['habilidades']}; d = e(n); h = [(c[0] - .02, next(x for x in d['cosas'] if x[1] in ('hab', 'carga') and x[0] > c[0])[2]) for c in d['cosas'] if c[1] == 'calma']
     return [(max(0, t - QUITA), (h[k + 1][0] if k + 1 < len(h) else d['dura']) - .04 - QUITA, NOM[q], QUE.get(q, ''), rotulo_) for k, (t, q) in enumerate(h)]
 def seguidas(n, L, sec):
     t = [c[0] for c in e(n)['cosas'] if c[1] == 'calma'] + [e(n)['dura']]; return [(t[i] + .15, t[i + 1] - .05, a, b, sec) for i, (a, b) in enumerate(L)]
 S = 'CÓMO ES'; ROPA = lambda c: [(.08, 1.06, 'Normal', 'sin luna', c), (1.14, 2.16, 'Superior', 'la luna que se comió', c), (2.24, 3.26, 'Épico', 'luna de eclipse', c), (3.34, 4.3, 'Legendario', 'luna llena', c)]
-TODO = {'brujo': (lambda: {'lb_titulo': [(.4, 4.4, 'LABRADOR', 'corazón de luna', '', 'centro', 92)], 'lb_golpes': [(.1, 4.1, 'Martillo, barrigazo y mordisco', 'sus golpes de cerca', 'BRUJO')],
+TODO = {'brujo': (lambda: {'lb_titulo': [(.4, 4.4, 'LABRADOR', 'corazón de luna', '', 'centro', 92)], 'lb_golpes': [(.1, 4.1, 'Martillo, barrigazo y mordisco', 'y con cada golpe, un pedazo de noche', 'BRUJO')],
                    **{n: rama(n, 'labrador', f'BRUJO · {r}') for n, r in (('lb_sombra', 'SOMBRA'), ('lb_maldicion', 'MALDICIONES'), ('lb_espiritu', 'ESPÍRITUS'))}}, [('titulo.ogg', 'lb_titulo', 0), ('jefe.ogg', 'lb_sombra', 0)]),
         'chaman': (lambda: {n: rama(n, 'golden_retriever', f'CHAMÁN · {r}') for n, r in (('lb_cura', 'TÓTEMS'), ('lb_rio', 'RÍO'), ('lb_bosque', 'BOSQUE'))}, [('jefe.ogg', 'lb_cura', 0)]),
         'rastreador': (lambda: {n: rama(n, 'beagle', f'RASTREADOR · {r}') for n, r in (('lb_tiros', 'TRABUCO'), ('lb_postre', 'BIZCOCHERAS'), ('lb_caza', 'RIFLE'))}, [('jefe.ogg', 'lb_tiros', 0)]),
