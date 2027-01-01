@@ -265,7 +265,7 @@ def brujo_vivo(m):
     m.partes = dict(cono=cono, casco=lambda: m.en('Casco'), colgante=lambda p: m.pieza('HuesoC', p, 'Punta2')); viste(m, 'casco', RO.sombrero, m); m.partes = None; viste(m, 'arma', baston_vivo, m, RO.baculo_luna)
 def baston_vivo(m, f):
     """Se llama Mandoble, como el arma del Maine Coon: las herramientas y el juego la buscan con ese nombre. La luna mira para donde van los dedos."""
-    G_, a, d, n = _ejes_arma(); m.partes = dict(arma=lambda: m.en('Mandoble'), **{'dije' + l: (lambda p, l=l: m.pieza('Dije' + l, p, 'Mandoble')) for l in 'DI'})
+    G_, a, d, n = _ejes_arma(); m.partes = dict(arma=lambda: m.en('Mandoble'), **{'dije' + l: (lambda p, l=l: m.pieza(('DijeC' if f is RO.raiz else 'Dije') + l, p, 'Mandoble')) for l in 'DI'})
     with taller(m, {'Baculo': (G_, 'ManoI', 'Mandoble')}): f(m, G_, a, d, K_BASTON, ABAJO)
     m.partes = None
 
@@ -293,7 +293,7 @@ def rastreador_vivo(m):
     def pp(X_): a = suaves((1.690 - X_[:, 1])/.20)*(X_[:, 2] > 0); b = suaves((1.765 - X_[:, 1])/.10)*(X_[:, 2] < -.20); c = suaves((X_[:, 1] - 1.74)/.18)*.55*(1 - a)*(1 - b); return ['Torso', 'PanueloP', 'PanueloN', 'Cuello'], np.stack([1 - a - b - c, a, b, c], 1)
     m.blandas.update(Camisa=pesos_torso, Chaleco=pesos_torso, Bolsillos=pesos_torso, Panuelo=pp)
     viste(m, r('pantalones'), RO.pantalon, m, lambda u, k, c, n: mz(RO.P2, RO.P0, RO.sube(n, .44, .5, .25))); viste(m, r('pantalones'), RO.cinturon, m, 1.150, .074); viste(m, r('pantalones'), RO.cartuchera, m)
-    colgado(m, r('pantalones'), 'Farol', RO.farol, 62, 1.140, .092, 1.25, 0, .022); colgado(m, r('pantalones'), 'Saquito', RO.saquito, -62, 1.140, .092, 1.15, 0, .022); botas(m, r('zapatos'), RO.botas_rastro); viste(m, r('casco'), RO.gorra, m)
+    colgado(m, r('pantalones'), 'Farol', RO.farol, 62, 1.140, .092, 1.25, 0, .022); colgado(m, r('pantalones'), 'SaquitoR', RO.saquito, -62, 1.140, .092, 1.15, 0, .022); botas(m, r('zapatos'), RO.botas_rastro); viste(m, r('casco'), RO.gorra, m)
     with taller(m, {'Trabuco': (G_, 'ManoI', 'Escopeta'), 'Rifle': (G_, 'ManoI', 'Escopeta')}): viste(m, r('arma'), RO.trabuco, m, G_, a, _mira_e(), K_TRABUCO); viste(m, r('arma') + '_rifle', RO.rifle, m, G_, a, _mira_e(), K_RIFLE)
     for l, sg in (('D', 1), ('I', -1)):
         g = AGARRE(MUNECA*V(sg, 1, 1), *EJES_MANO[l][:2]); m.pieza('Pistola' + l, g, 'Mano' + l)

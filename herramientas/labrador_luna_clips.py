@@ -166,7 +166,7 @@ CL.con, CL.mas, CL.claves = con, mas, claves
 # ------------------------------------------------------------------------------ armarlo todo
 OTROS = ('labrador_luna_pelea', 'labrador_luna_brujo', 'labrador_luna_rastro', 'labrador_luna_gestos')
 DEL_RASTREADOR, DEL_CHAMAN = set(), set()                                                                               # sus habilidades: las anota cada archivo
-def clase_de(n): n = n.replace('_loop', ''); return 'rastreador' if n.endswith('_r') or n in DEL_RASTREADOR else 'chaman' if n in DEL_CHAMAN else 'brujo'
+def clase_de(n): n = n.replace('_loop', ''); return 'rastreador' if n.endswith(('_r', '_p')) or n in DEL_RASTREADOR else 'chaman' if n in DEL_CHAMAN else 'brujo'
 def _otros():
     import importlib; L = []
     for n in OTROS:
