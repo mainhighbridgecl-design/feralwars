@@ -6,7 +6,7 @@ zapatos y arma. Nada le tapa los hombros ni los brazos: es un perro fuerte y se 
   Chamán      Los Labradores excavan. Todo lo que lleva lo desenterró: la máscara, el tambor, la raíz que usa de báculo (la mordió para saber qué era) y los hongos que brillan.
   Rastreador  Sigue rastros como detective, y casi siempre terminan en una cocina. El trabuco dispara galletas duras, y a la espalda va su hueso de la suerte.
 
-pal(clase) pone los colores de cada clase. Los de las otras rarezas se hacen cuando el diseño esté aprobado.
+pal(rareza, clase) pone los colores: las cuatro rarezas son las fases de la luna.
 """
 import math, random
 import numpy as np
@@ -25,18 +25,22 @@ def PC(g, y, k=0.0): return P_C(g, y, k)
 def cuello(E, g, y, k): c = math.cos(math.radians(g)); return E.mundo('Pecho', V(math.sin(math.radians(g))*(.310 + k), y, .030 + c*((.250 if c > 0 else .262) + k)))
 
 # ------------------------------------------------------------------------------ colores
-M0, M1, M2, M3, M4 = c_('#dfae78', '#a9764a', '#7a5033', '#523422', '#301d13')                                           # madera
-L0, L1, L2, L3 = c_('#c98d5a', '#93603a', '#613c27', '#372118')                                                       # cuero
-K0, K1, K2 = c_('#fffaf0', '#efe4cd', '#c2ad8c')                                                                      # hueso, lino
-A0, A1, A2, A3, A4 = c_('#f1f5fa', '#b6c0d0', '#7f8ba1', '#515b71', '#2b3141')                                           # fierro
-O0, O1, O2, O3 = c_('#fff0b0', '#ffcd58', '#d6922e', '#85541c')                                                       # bronce y oro
-LU0, LU1, LU2, LU3 = c_('#fbffdc', '#e6f7a8', '#b4d877', '#7ba557')                                                    # la luna
-def pal(clase='brujo'):
-    """E: la tela de la clase; T: los ribetes; R: el color que salta."""
-    g = globals(); q = lambda n, *h: g.update({n + str(i): x for i, x in enumerate(c_(*h))})
-    q('E', *dict(brujo=('#bba8ff', '#7b62dc', '#4d3aa6', '#312472', '#1b1344'), chaman=('#a4f2e4', '#3ec4b6', '#1d918f', '#136366', '#0a3c42'), rastreador=('#ecd0a0', '#c99d63', '#98703f', '#6b4c2b', '#3f2c1a'))[clase])
-    q('T', *dict(brujo=('#e3ffbe', '#a5e67f', '#57a655', '#2c6338'), chaman=('#ffe2a0', '#f6b445', '#bd7a22', '#70440f'), rastreador=('#ffc48a', '#f68a34', '#c05a18', '#6e300c'))[clase])
-    q('R', *dict(brujo=('#ffb0d0', '#cf4f8e', '#8c2d68', '#4b173f'), chaman=('#ffb097', '#ee6a4b', '#b8402e', '#671f1c'), rastreador=('#d98a94', '#a8404f', '#742636', '#431522'))[clase])
+RAREZAS = ('normal', 'superior', 'epico', 'legendario')
+def pal(r='superior', clase='brujo'):
+    """Los colores de cada clase en cada rareza: las fases de la luna. Normal, sin luna (gastada, sin color); superior, la suya; épica, la luna roja del eclipse; legendaria, la luna llena.
+    E: la tela de la clase; T: los ribetes; R: el color que salta; M: madera; L: cuero; A: fierro; O: bronce y oro; LU: la luna; S: la piedra verde; K: hueso y lino; P: el pantalón."""
+    g = globals(); g['RAREZA'], g['CLASE'] = r, clase; q = lambda n, *h: g.update({n + str(i): x for i, x in enumerate(c_(*h))}); i_ = RAREZAS.index(r); el = lambda *o: o[i_]
+    q('E', *el(('#b9b5c0', '#868291', '#615e6c', '#43414d', '#28262f'), dict(brujo=('#bba8ff', '#7b62dc', '#4d3aa6', '#312472', '#1b1344'), chaman=('#a4f2e4', '#3ec4b6', '#1d918f', '#136366', '#0a3c42'), rastreador=('#ecd0a0', '#c99d63', '#98703f', '#6b4c2b', '#3f2c1a'))[clase], ('#ffb4de', '#dd5aa6', '#96307c', '#5e1c58', '#300d30'), ('#a9c6ff', '#4a66c4', '#283883', '#171f56', '#0b0f30')))
+    q('T', *el(('#cfc8b4', '#9a937e', '#696353', '#3e3a30'), dict(brujo=('#e3ffbe', '#a5e67f', '#57a655', '#2c6338'), chaman=('#ffe2a0', '#f6b445', '#bd7a22', '#70440f'), rastreador=('#ffc48a', '#f68a34', '#c05a18', '#6e300c'))[clase], ('#ffe2a8', '#ffb054', '#cc6f2c', '#74351a'), ('#fff6c0', '#ffd24a', '#d0902a', '#7a4a14')))
+    q('R', *el(('#c9b3ac', '#957972', '#695049', '#3d2c28'), dict(brujo=('#ffb0d0', '#cf4f8e', '#8c2d68', '#4b173f'), chaman=('#ffb097', '#ee6a4b', '#b8402e', '#671f1c'), rastreador=('#d98a94', '#a8404f', '#742636', '#431522'))[clase], ('#d8b0ff', '#9a5ae0', '#643096', '#36174f'), ('#ffffff', '#dfe8ff', '#9fb2dc', '#5a6a98')))
+    q('M', *(('#dfae78', '#a9764a', '#7a5033', '#523422', '#301d13') if i_ < 2 else ('#d79aa0', '#96555f', '#693542', '#45202d', '#28111a') if i_ == 2 else ('#fff8e6', '#eadfc8', '#c2b295', '#8d7d64', '#544936')))
+    q('L', *(('#c98d5a', '#93603a', '#613c27', '#372118') if i_ < 2 else ('#c07a8c', '#83445a', '#55283c', '#2f1421') if i_ == 2 else ('#f2dcb0', '#c49a5c', '#85602f', '#4a3315')))
+    q('A', *el(('#c4c5ca', '#8b8c95', '#62636d', '#43444d', '#282930'), ('#f1f5fa', '#b6c0d0', '#7f8ba1', '#515b71', '#2b3141'), ('#fbeaf4', '#d3a6c0', '#98647f', '#633a52', '#351b2c'), ('#ffffff', '#fbeec8', '#e2c684', '#b08c48', '#6a4f22')))
+    q('O', *el(('#d6c6a2', '#a8946c', '#76654a', '#453a2a'), ('#fff0b0', '#ffcd58', '#d6922e', '#85541c'), ('#ffdcc0', '#ff9e6a', '#cf5a3c', '#7c2a22'), ('#fffbd8', '#ffe06e', '#f2ae34', '#a66a1c')))
+    q('LU', *el(('#dcded6', '#b9bcb2', '#8f938a', '#686c64'), ('#fbffdc', '#e6f7a8', '#b4d877', '#7ba557'), ('#ffe6d2', '#ff9f86', '#e0594f', '#96283a'), ('#ffffff', '#fff3b4', '#ffd75c', '#d99a30')))
+    q('S', *el(('#c2ccc4', '#8a988f', '#5e6b64', '#353f3a'), ('#8ef0c0', '#38c98a', '#1b8659', '#0d4532'), ('#ffc0e6', '#f0589e', '#a82470', '#56103c'), ('#ffffff', '#b8e2ff', '#5aa8f0', '#2456a8')))
+    q('K', *el(('#dcd8cc', '#bdb7a8', '#928b7c'), ('#fffaf0', '#efe4cd', '#c2ad8c'), ('#fff2f4', '#ecd2d8', '#bd959f'), ('#ffffff', '#fff3d4', '#e6c98c')))
+    q('P', *el(('#85827c', '#5f5c58', '#3c3a38'), dict(brujo=('#5b4a9a', '#372a6c', '#1a1240'), chaman=('#8a6a48', '#62482f', '#3a2a1c'), rastreador=('#7c8654', '#5a623f', '#39402a'))[clase], ('#7c3a72', '#52224e', '#2c1030'), ('#39498e', '#232d62', '#11163a')))
     for i in range(5): setattr(GR, f'E{i}', g[f'E{i}'])
 pal()
 def materiales_ropa(m): GR.materiales_ropa(m); m.material('Queso', (.66, .66, .60), emis=(.15, .20, .09), fuerza=1.0, rug=.9); m.material('Piedra', (.55, .62, .58), emis=(.03, .17, .09), fuerza=1.0, rug=.25); m.material('Sombra', (.16, .11, .24), emis=(.035, .010, .085), fuerza=1.0, rug=.4)
@@ -50,6 +54,10 @@ def oro(u, k, c, n): return mz(O3, O1, sube(n, .55, .45, .2))
 F_ = lambda col, a=None: (lambda u, k, c, n: col(n) if a is None else col(n, a))
 
 # ------------------------------------------------------------------------------ ayudantes
+def parte(m, n, *a):
+    """Desde aquí empieza algo que se mueve solo (la punta del sombrero, un colgante). En el boceto no cambia nada; en el modelo que se anima, pasa a su propia pieza."""
+    f = getattr(m, 'partes', None)
+    if f and n in f: f[n](*a)
 def pano(m, f, us, vs, g_, col, mat='Tela', jit=.04): tela(m, [[f(u, v) for u in us] for v in vs], g_, (lambda a, b, c, n: col(b, a, c, n)) if callable(col) else col, mat, jit)      # col(a lo ancho, hacia abajo, punto, normal)
 def banda(m, s, P, w, g, col, mat='Cuero', n=6, canto=None, jit=.04):
     """Una correa plana que sigue una línea de la superficie s(u, v)."""
@@ -132,17 +140,17 @@ def sombrero(m):
     cl = [(0, (0, .00, 0)), (.18, (0, .135, -.010)), (.36, (.014, .270, -.040)), (.52, (.050, .385, -.095)), (.66, (.120, .455, -.175)), (.80, (.220, .455, -.250)), (.92, (.310, .385, -.290)), (1, (.350, .310, -.300))]; ce = lambda u: q(*curva([(t, np.array(p)) for t, p in cl], u)); K = 26; S = []
     for i in range(K + 1):
         u = i/K; d = uni(ce(min(1, u + .03)) - ce(max(0, u - .03))); s, n = marco(d, inc @ Z); r_ = float(np.interp(u, (0, .05, .18, .36, .52, .66, .80, .92, 1), (.340, .334, .292, .222, .168, .122, .082, .050, .018)))*(1 + .045*math.sin(u*37) + .02*math.sin(u*61)); S.append(np.array([ce(u) + (s*math.cos(a) + n*math.sin(a))*r_*(1 + .018*math.sin(a*5 + u*9)) for a in (2*math.pi*(k + .5)/24 for k in range(24))]))
-    m.loft(S, lambda u, k, c, n: tela_(n, .46), 'Tela', (False, True), jit=.045)
+    parte(m, 'cono', [ce(u) for u in np.linspace(.40, 1, 25)]); m.loft(S, lambda u, k, c, n: tela_(n, .46), 'Tela', (False, True), jit=.045); parte(m, 'casco')
     anb = lambda y, r_: np.array([q(math.sin(a)*r_, y, math.cos(a)*r_ - .006) for a in (2*math.pi*(i + .5)/40 for i in range(40))]); m.loft([anb(.030, .336), anb(.034, .350), anb(.098, .334), anb(.102, .318)], lambda u, k, c, n: mz(T3, T1, sube(n, .50, .4, .25)), 'Tela', (False, False), jit=.04)
     f = superficie(lambda a, y: q(math.sin(math.radians(a))*(.352 - .25*(y - .034)), y, math.cos(math.radians(a))*(.352 - .25*(y - .034)) - .006), lambda a, y: q(0, y, 0)); es = (math.radians(1)*.345, 1.0)
     for a, an, rb in ((-58, 0, .96), (-29, 0, .80), (29, 180, .80), (58, 180, .96)): lunita(m, f, a, .066, .026, es, ang=an, alto=.007, rb=rb, dientes=1, h=.0)
-    agacha_orejas(m, O_, inc, lambda r_, a: -.060 - .050*min(1, r_/.53)**2*(math.cos(2*a) + .30*math.sin(3*a + .6)))
+    agacha_orejas(m, O_, inc, caras=getattr(m, 'orejas', None), techo=lambda r_, a: -.060 - .050*min(1, r_/.53)**2*(math.cos(2*a) + .30*math.sin(3*a + .6)))
     c = q(.0, .066, .352); n_ = inc @ V(0, .10, 1); luna(m, c + n_*.010, n_, .062, ang=38, arriba=inc @ Y, dos=False)                                        # al medio, la suya
-    e = ce(1.0); m.tubo([e, e - Y*.050], [.006]*2, T2, 'Tela', n=5); huesito(m, e - Y*.090 + X*.004, V(.55, .75, .1), .62)
-def agacha_orejas(m, O_, inc, techo):
+    e = ce(1.0); parte(m, 'colgante', e); m.tubo([e, e - Y*.050], [.006]*2, T2, 'Tela', n=5); huesito(m, e - Y*.090 + X*.004, V(.55, .75, .1), .62); parte(m, 'casco')
+def agacha_orejas(m, O_, inc, techo, caras=None):
     """Bajo un sombrero las orejas no lo atraviesan: lo que pasaba del ala queda doblado debajo."""
     for l in 'DI':
-        for f in m.piezas['Oreja' + l]['caras']:
+        for f in (caras(l) if caras else m.piezas['Oreja' + l]['caras']):
             P = np.array([inc.T @ (np.asarray(p) - O_) for p in f[0]]); lim = np.array([techo(math.hypot(p[0], p[2]), math.atan2(p[0], p[2])) for p in P])
             if (P[:, 1] <= lim).all(): continue
             P[:, 1] = np.minimum(P[:, 1], lim - .012*np.clip((P[:, 1] - lim)/.1, 0, 1)); T = np.array([O_ + inc @ p for p in P]).astype(f[0].dtype); n = np.cross(T[1] - T[0], T[2] - T[0]); a = np.linalg.norm(n); f[0] = T
@@ -209,7 +217,7 @@ def brazal_brujo(m, sg):
     for t in (.27, .97): anillo_en(m, mz(C, W, t), e, RA(t) + .010, .0200, lambda u, k, c, n: mz(T3, T1, sube(n, .55)), 'Tela')
     B = mz(HOMBRO, CODO, .70)*V(sg, 1, 1); e = uni((CODO - HOMBRO)*V(sg, 1, 1)); m.en('Brazo' + l); anillo_en(m, B, e, RB(.70) + .014, .0200, oro, 'Metal', apl=1.5)
 def botas_brujo(m):
-    N0, N1 = c_('#6a5490', '#1d1533'); co = lambda n: mz(N1, N0, sube(n, .34, .5, .2)); pu = lambda u, k, c, n: tela_(n, .56)
+    co = lambda n: mz(P2, P0, sube(n, .34, .5, .2)); pu = lambda u, k, c, n: tela_(n, .56)
     for sg in (1, -1):
         suela_bota(m, sg, co, punta=sg < 0, puno=pu, suela=T3); l = 'D' if sg > 0 else 'I'; K, R = TOBILLO*V(sg, 1, 1), RODILLA*V(sg, 1, 1); m.en('Canilla' + l); [anillo_en(m, mz(R, K, t), uni(K - R), .186 if t < .4 else .172, .0105, lambda u, k, c, n: mz(T3, T1, sube(n, .55)), 'Tela') for t in (.285, .50)]
         m.en('Pie' + l); x = K[0]; P = [V(x + math.sin(a)*.150, .098 + math.cos(a)*.108, .020) for a in np.linspace(-1.9, 1.9, 15)]; m.tubo(P, [.022]*15, F_(cuero, .5), 'Cuero', n=6, aplana=1.6); m.caja(P[7] + V(0, .010, .0), X, Z, Y, (.036, .030, .010), O1, 'Metal', b=.3)
@@ -223,11 +231,11 @@ def baculo_luna(m, Q, a, d, k=1.0, abajo=1.08):
     ce = lambda y: (min(1, abs(y)/.25)*(.022*math.sin(y*5.3 + .6) + .010*math.sin(y*12)), y, min(1, abs(y)/.25)*.016*math.cos(y*4.1)); ys = np.linspace(-abajo/k, yT, 22); m.tubo([q(*ce(y)) for y in ys], [k*(.036 + .005*math.sin(y*9) + .014*max(0, (y - .45)/.3) + (.006 if i == 0 else 0)) for i, y in enumerate(ys)], ma, 'Cuero', n=9, arriba=d, jit=.06)
     x0, _, z0 = ce(yT); T = lambda x, y, z=0.0: q(x0 + x, yT + y, z0 + z); R = .262; cy = .345
     for z, top in ((1, .56), (-1, .50)): cl = [(0, V(0, -.06, 0)), (.16, V(z*.060, .030, 0)), (.40, V(z*.235, .105, .004)), (.64, V(z*.318, .270, .010)), (.84, V(z*.290, .440, .014)), (1, V(z*.215, top, .012))]; P = [T(*curva(cl, u)) for u in np.linspace(0, 1, 18)]; m.tubo(P, [k*float(np.interp(u, (0, .2, .6, .9, 1), (.046, .042, .030, .018, .004))) for u in np.linspace(0, 1, 18)], ma, 'Cuero', n=8, arriba=d, jit=.06)
-    m.tubo([T(-.20, .100, -.01), T(-.275, .060, -.03), T(-.330, .085, -.05), T(-.350, .150, -.05)], [.020*k, .016*k, .011*k, .003*k], ma, 'Cuero', n=6, jit=.06); m.en('Baculo'); c = T(0, cy, 0); luna(m, c, d, R*k, ang=48, arriba=a, g=.20, rb=.62)
+    m.tubo([T(-.20, .100, -.01), T(-.275, .060, -.03), T(-.330, .085, -.05), T(-.350, .150, -.05)], [.020*k, .016*k, .011*k, .003*k], ma, 'Cuero', n=6, jit=.06); c = T(0, cy, 0); luna(m, c, d, R*k, ang=48, arriba=a, g=.20, rb=.62)
     for z in (1, -1): P = [c + (s*z*(.262 + .030*math.cos(t)) + a*(-.060 + .0*t) + d*.050*math.sin(t))*k for t in np.linspace(0, 2*math.pi, 13)]; [m.tubo([p + a*h*k for p in P], [.0095*k]*13, T1 if i % 2 else T2, 'Tela', n=5, tapas=(False, False)) for i, h in enumerate((-.020, 0, .020))]      # los amarres
     for i, y in enumerate(np.arange(-.105, .12, .030)): x_, _, z_ = ce(y); m.loft([ovalo(q(x_, y + dy, z_), s, d, r_*k, r_*k, n=10, fase=.5) for dy, r_ in ((-.017, .036), (-.010, .043), (.010, .043), (.017, .036))], E2 if i % 2 else E3, 'Tela', jit=.05)
     for y, t in ((.30, .5), (.36, -.4), (-.42, .8), (.52, 1.0)): x_, _, z_ = ce(y); e = d*math.cos(t) + s*math.sin(t); dientes_en(m, q(x_, y, z_) + e*.040*k, e, a, 1.3*k, M0)
-    p = T(-.318, .262, .020); P = [p, p - Y*.090, p - Y*.160]; m.tubo(P, [.0060]*3, T2, 'Tela', n=5); cuentas(m, [P[0] - Y*.035, P[1]], .0160, (T1, O1)); huesito(m, P[2] - Y*.052, uni(V(.15, 1, .1)), .66); p = T(.318, .262, .020); P = [p, p - Y*.060, p - Y*.110]; m.tubo(P, [.0060]*3, T2, 'Tela', n=5); cuentas(m, P, .0165, (R1, O1, T1)); return c
+    p = T(-.318, .262, .020); parte(m, 'dijeI', p); P = [p, p - Y*.090, p - Y*.160]; m.tubo(P, [.0060]*3, T2, 'Tela', n=5); cuentas(m, [P[0] - Y*.035, P[1]], .0160, (T1, O1)); huesito(m, P[2] - Y*.052, uni(V(.15, 1, .1)), .66); p = T(.318, .262, .020); parte(m, 'dijeD', p); P = [p, p - Y*.060, p - Y*.110]; m.tubo(P, [.0060]*3, T2, 'Tela', n=5); cuentas(m, P, .0165, (R1, O1, T1)); parte(m, 'arma'); return c
 def orbe(c, r=.120, k=1.0):
     """La sombra que lanza: una bola de noche con chispas verdes."""
     def f(m, E, c=c):
@@ -238,7 +246,6 @@ def orbe(c, r=.120, k=1.0):
     return f
 
 # ============================================================================== CHAMÁN
-S0, S1, S2, S3 = c_('#8ef0c0', '#38c98a', '#1b8659', '#0d4532')                                                       # la piedra verde
 def zigzag(x, y, n=4, m_=3):
     """El tejido: bandas con zigzag. x e y de 0 a 1."""
     t = abs(((x*n) % 1) - .5)*2; v = (y*m_) % 1; w = v + (t - .5)*.34; return 0 if v < .08 else 1 if abs(w - .52) < .115 else 2 if abs(w - .52) < .20 else 3 if v > .95 else 4
@@ -293,6 +300,7 @@ def mascara(m):
     m.tubo([f(x, .010 - y)[0] + f(x, .010 - y)[1]*.012 for x, y in ((0, -.02), (.004, .03), (.016, .066), (-.006, .074))], [.010, .014, .016, .008], lambda u, k, c, nn: madera(nn, .50), 'Cuero', n=6)
     m.tubo([f(x, -.112 - .030*(1 - (x/.078)**2))[0] + f(x, -.112)[1]*.005 for x in np.linspace(-.078, .078, 11)], [.0095]*11, M4, 'Cuero', n=5)
     [m.gema(f(x, y)[0] + f(x, y)[1]*.002, f(x, y)[1], r_, .005, T1, 'Cuero', n=7) for x, y, r_ in ((0, .135, .022), (-.050, .150, .013), (-.092, .128, .011))]
+    parte(m, 'plumas', q(0, R_*.55, -.01))
     for i, (g, L_, k) in enumerate(((-66, .24, 2), (-46, .31, 0), (-26, .37, 3), (-8, .40, 1), (10, .39, 0), (28, .34, 2), (47, .28, 3), (66, .22, 1))):      # las plumas
         a = math.radians(g); d = tilt @ V(math.sin(a), math.cos(a), -.30); pluma_(m, q(math.sin(a)*R_*.80, math.cos(a)*R_*.80, -.012 - .008*(i % 2)), d, n, L_, .050, (R1, E1, K0, T1)[k], (R2, E2, K1, T2)[k], (M3, E4, R2, R2)[k])
     for g in (-78, -56, 56, 78): a = math.radians(g); hoja(m, q(math.sin(a)*R_*.84, math.cos(a)*R_*.84, -.02), tilt @ V(math.sin(a), math.cos(a) - .1, -.3), n, .17, .050, S2, S1)
@@ -313,8 +321,9 @@ def raiz(m, Q, a, d, k=1.0, abajo=1.08):
     for y, t, L_ in ((.22, 2.2, .14), (-.52, 1.2, .12), (-.70, -1.4, .15), (-.84, .3, .11), (-.60, 2.8, .10)): e = d*math.cos(t) + s*math.sin(t); p = q(0, y) + e*.030*k; m.tubo([p, p + (e*.6 - a*.3)*L_*.5*k, p + (e*.8 - a*.9)*L_*k], [.011*k, .008*k, .002], ma, 'Cuero', n=5, jit=.06)
     for i, y in enumerate(np.arange(-.105, .12, .030)): m.loft([ovalo(q(0, y + dy), s, d, r_*k, r_*k, n=10, fase=.5) for dy, r_ in ((-.017, .046), (-.010, .053), (.010, .053), (.017, .046))], (R1, K0, E1)[i % 3], 'Tela', jit=.05)
     for y, t in ((.19, .2), (-.17, .3)): e = d*math.cos(t) + s*math.sin(t); dientes_en(m, q(0, y) + e*.052*k, e, a, 1.3*k, M0)
+    parte(m, 'dijeI', q(.02 - .11, .58, .03))
     for i, (x, L_) in enumerate(((-.05, .24), (.0, .28), (.05, .22))): p = q(.02 - .11, .56, .03) + d*x*k; m.tubo([p + a*.03*k, p - Y*.05], [.006]*2, L1, 'Cuero', n=4); cuentas(m, [p, p - Y*.05], .015, (T1, E1)); pluma_(m, p - Y*.045, uni(-Y - s*.25 + d*x*3), d, L_*k, .036*k, (R1, K0, E1)[i], (R2, K1, E2)[i], M3)
-    return c
+    parte(m, 'arma'); return c
 def sonaja(m, Q, a, d, k=1.0):
     """Un sonajero de calabaza lleno de semillas. Suena cada vez que mueve la cola."""
     a = uni(a); s, t = marco(a, d); Q = np.asarray(Q, float); m.pieza('Sonaja', (0, 0, 0)); m.tubo([Q - a*.150*k, Q - a*.05*k, Q + a*.10*k, Q + a*.19*k], [.030*k, .024*k, .024*k, .026*k], F_(madera, .46), 'Cuero', n=8); bola(m, Q - a*.160*k, .038*k, R1, 'Cuero', n=9); c = Q + a*.315*k
@@ -401,6 +410,38 @@ def trabuco(m, Q, u, up, k=1.0):
     az = random.Random(3); ga = lambda uu, kk, cc, nn: mz(rgb('#8a5426'), rgb('#f2c078'), sube(nn, .55)); [huesito(m, c + (up*(.150 + .020*(i % 3)) + u*az.uniform(-.055, .055) + s*az.uniform(-.050, .050))*k, uni(V(az.gauss(0, 1), az.gauss(0, 1), az.gauss(0, 1)) + up*.5), .70*k, col=ga) for i in range(7)]
     m.tubo([q(.150, -.040), q(.140, -.092), q(.090, -.112), q(.035, -.092), q(.020, -.050)], [.0095*k]*5, oro, 'Metal', n=6); m.tubo([q(.100, -.035), q(.092, -.064), q(.104, -.082)], [.0085*k]*3, A1, 'Metal', n=5); [m.tubo([q(.040, .070, z*.026), q(.018, .112, z*.026), q(-.012, .126, z*.026)], [.014*k, .011*k, .007*k], A1, 'Metal', n=6) for z in (1, -1)]
     for i, x in enumerate((-.145, -.118, -.091)): m.loft([ovalo(q(x + dx, -.026 + .1*(x + .12)), s, up, .044*k, .060*k, n=10, p=2.4, fase=.5) for dx in (-.012, .012)], T1 if i % 2 else R1, 'Tela', jit=.05)
+def _armazon(Q, u, up, k):
+    u = uni(u); up = uni(np.asarray(up, float) - u*np.dot(up, u)); s = np.cross(up, u); Q = np.asarray(Q, float); return u, up, s, lambda x, y, z=0.0: Q + (u*x + up*y + s*z)*k
+def _trompeta(m, q, s, up, k, y, xs, z=0.0):
+    """La boca de bronce, abierta como un embudo y oscura por dentro. xs: [(a lo largo, radio)]."""
+    m.loft([ovalo(q(x, y, z), s, up, r_*k, r_*k, n=16, p=2, fase=.5) for x, r_ in xs], oro, 'Metal', (False, False), jit=.03); x1, r1 = xs[-1]; m.loft([ovalo(q(x, y, z), s, up, r_*k, r_*k, n=16, p=2, fase=.5) for x, r_ in ((x1, r1), (x1 - .018, r1*.86), (x1 - .055, r1*.58), (x1 - .120, r1*.34))], lambda *a_: rgb('#1a0f0a'), 'Cuero', (False, True), hueco=True)
+def rifle(m, Q, u, up, k=1.0):
+    """El largo: para galletas que se escapan lejos. La mira es la lupa de detective, parada sobre el cañón; la culata, mordida como todo."""
+    u, up, s, q = _armazon(Q, u, up, k); m.pieza('Rifle', (0, 0, 0)); ma = lambda uu, kk, c, n: mz(M4, M1, min(1, max(0, .42 + .30*np.dot(n, up) + .28*n[1] + .08*(kk % 2)))); ov = lambda x, y, w, h, z=0.0, n=14, p=2.6: ovalo(q(x, y, z), s, up, w*k, h*k, n=n, p=p, fase=.5)
+    f = lambda z: superficie(lambda x, y: q(x, y, z*.040), lambda x, y: q(x, y, 0)); B = [(.000, .036), (-.110, .016), (-.250, -.018), (-.380, -.046)] + [(-.392 - .118*t + .050*math.sin(math.pi*t) + .016*abs(math.sin(3*math.pi*t)), -.048 - .096*t - .034*math.sin(math.pi*t) - .012*abs(math.sin(3*math.pi*t))) for t in np.linspace(.04, .96, 16)] + [(-.514, -.150), (-.500, -.246), (-.400, -.206), (-.250, -.118), (-.120, -.056), (-.020, -.036), (.050, -.030), (.060, .030)]
+    for z in (1, -1): chapa(m, f(z), B, du=.05, dv=.05, grosor=.046, col=lambda uu, v, p, n, dd: M0 if dd < .012 and -.52 < uu < -.37 and -.17 < v < -.04 else ma(0, 0, p, n), mat='Cuero', canto=M1, esc=(k, k), interior=True, jit=.04)
+    m.loft([ov(x, y, w, h) for x, y, w, h in ((.020, .010, .046, .046), (.050, .020, .054, .058), (.230, .026, .054, .058), (.260, .026, .044, .046))], F_(fierro, .40), 'Metal', jit=.04); m.loft([ov(x, y, w, h) for x, y, w, h in ((.240, -.010, .040, .036), (.300, -.012, .046, .042), (.660, .000, .040, .034), (.780, .010, .032, .022), (.800, .014, .014, .010))], ma, 'Cuero', jit=.05)
+    m.tubo([q(x, .052) for x in (.230, .50, .80, 1.10)], [.0400*k, .0360*k, .0330*k, .0320*k], oro, 'Metal', n=14, tapas=(True, False), jit=.03); _trompeta(m, q, s, up, k, .052, ((1.090, .034), (1.140, .042), (1.190, .060), (1.218, .078), (1.230, .080)))
+    for x in (.360, .700, .980): m.loft([ov(x + dx, .040 if x < .9 else .052, .060 if x < .9 else .042, .064 if x < .9 else .042, n=16, p=2.8) for dx in (-.016, .016)], F_(cuero, .5), 'Cuero', jit=.03)
+    m.tubo([q(.130, .070), q(.130, .132)], [.018*k, .014*k], A1, 'Metal', n=8); c = q(.130, .222); S_, N_ = s, up; m.tubo([c + (S_*math.cos(a) + N_*math.sin(a))*.088*k for a in np.linspace(0, 2*math.pi, 21)], [.0150*k]*21, oro, 'Metal', n=7, tapas=(False, False))      # la lupa, parada
+    for z in (1, -1): g = [np.array([c + u*z*h_*k + (S_*math.cos(t) + N_*math.sin(t))*r_*k for t in (2*math.pi*(i + .5)/18 for i in range(18))][::z]) for h_, r_ in ((.000, .084), (.010, .060), (.015, .028), (.016, .004))]; m.loft(g, lambda uu, kk, cc, n: mz(rgb('#8fc4d8'), rgb('#eaf7fb'), .35 + .65*uu), 'Piel', (False, True), jit=.02)
+    m.tubo([q(-.02 + .15*t, .085 + .05*math.sin(math.pi*t), -.050) for t in np.linspace(0, 1, 7)], [.006*k]*7, R1, 'Tela', n=5); huesito(m, q(1.060, .106), u, .42*k)                                            # el cordel y, de punto de mira, un huesito
+    m.tubo([q(.150, -.036), q(.140, -.088), q(.090, -.106), q(.035, -.088), q(.020, -.046)], [.0090*k]*5, oro, 'Metal', n=6); m.tubo([q(.100, -.032), q(.092, -.060), q(.104, -.078)], [.0080*k]*3, A1, 'Metal', n=5); m.tubo([q(.170, .050, .046), q(.170, .046, .086), q(.155, .010, .104)], [.0110*k]*3, A1, 'Metal', n=6); bola(m, q(.152, -.002, .106), .0200*k, O1, 'Metal', n=8)
+    for x in (-.145, -.118, -.091): m.loft([ov(x + dx, -.024 + .1*(x + .12), .040, .056, n=10, p=2.4) for dx in (-.012, .012)], T1 if x == -.118 else R1, 'Tela', jit=.05)
+def pistola(m, Q, u, up, lado=1, k=1.0):
+    """Las bizcocheras: la cacha es un hueso, el tambor es una galleta mordida y la boca, una trompetita. Q: el puño; u: hacia la boca; up: hacia la mira."""
+    u, up, s, q = _armazon(Q, u, up, k); m.pieza('Pistola', (0, 0, 0)); ov = lambda x, y, w, h, z=0.0, n=12, p=2.6: ovalo(q(x, y, z), s, up, w*k, h*k, n=n, p=p, fase=.5); eje = uni(up*.94 - u*.34); fr = uni(np.cross(s, eje)); b = lambda y, x=0.0, z=0.0: np.asarray(Q, float) + (eje*y + fr*x + s*z)*k
+    m.loft([ovalo(b(y), s, fr, w*k, h*k, n=11, p=2.3, fase=.5) for y, w, h in ((-.150, .034, .040), (-.110, .036, .042), (-.020, .035, .040), (.060, .037, .046), (.100, .038, .056))], F_(hueso_), 'Cuero', jit=.04); [bola(m, b(-.170, x), .043*k, F_(hueso_), 'Cuero', n=11, jit=.03) for x in (.034, -.034)]
+    for y in (-.072, .030): m.loft([ovalo(b(y + d), s, fr, .041*k, .047*k, n=11, p=2.3, fase=.5) for d in (-.010, .010)], R1 if lado > 0 else T1, 'Tela', jit=.05)
+    m.loft([ov(x, .120, w, h) for x, w, h in ((-.050, .026, .030), (-.030, .040, .046), (.120, .040, .046), (.140, .032, .036))], F_(fierro, .45), 'Metal', jit=.03); B = mordida(70 if lado > 0 else 110, 1.02, .55, 3); ga = lambda uu, v, p, n, dd: mz(rgb('#8a5426'), rgb('#f2c078'), .55) if dd > .014 else rgb('#9a6230')
+    for z in (1, -1): c = q(.046, .120, z*.044); f = superficie(lambda x, y, c=c, z=z: c + (u*x*z + up*y)*.082*k, lambda x, y, c=c, z=z: c - s*z*.1 + (u*x*z + up*y)*.082*k); chapa(m, f, [(x*z, y) for x, y in B][::z], du=.30, dv=.30, grosor=.020*k, col=ga, mat='Cuero', canto=rgb('#9a6230'), esc=(.082*k, .082*k), interior=True, jit=.04); [bola(m, c + (u*math.cos(a)*r_*z + up*math.sin(a)*r_)*k + s*z*.020*k, .0085*k, rgb('#4a2412'), 'Cuero', n=6) for a, r_ in ((3.5, .040), (4.6, .046), (5.7, .036), (2.6, .046))]
+    m.tubo([q(x, .128) for x in (.130, .200, .270)], [.0340*k, .0310*k, .0300*k], oro, 'Metal', n=12, tapas=(True, False), jit=.03); _trompeta(m, q, s, up, k, .128, ((.262, .032), (.300, .044), (.334, .064), (.346, .068)))
+    m.tubo([q(-.030, .150), q(-.058, .182), q(-.080, .182)], [.0135*k, .0110*k, .0080*k], A1, 'Metal', n=6); m.tubo([q(.095, .078), q(.092, .030), q(.055, .010), q(.020, .024)], [.0078*k]*4, oro, 'Metal', n=6); m.tubo([q(.050, .074), q(.056, .044), q(.046, .030)], [.0068*k]*3, A1, 'Metal', n=5)
+def funda(m, Q, u, sg):
+    """La funda, amarrada al muslo. Q: dónde queda el puño guardada; u: hacia dónde apunta el cañón."""
+    u = uni(u); fu = uni(V(sg, 0, -.12)); fu = uni(fu - u*np.dot(fu, u)); s = np.cross(u, fu); q = lambda x, y, z=0.0: np.asarray(Q, float) + u*x + fu*y + s*z; zc = sg*-.118
+    m.loft([ovalo(q(x, .004, z_), s, fu, a, h, n=14, p=2.6, fase=.5) for x, a, h, z_ in ((.010, .104, .078, zc), (.026, .110, .084, zc), (.140, .098, .080, zc), (.260, .094, .078, zc), (.372, .086, .074, zc), (.382, .070, .060, zc))], lambda uu, kk, cc, n: L1 if uu < .10 else mz(L3, L1, min(1, max(0, .46 + .45*n[1] + .2*np.dot(n, fu)))), 'Cuero', jit=.05); huesito(m, q(.190, .090, zc), s*.8 + u*.6, .62)
+    ce = lambda y: V(sg*.262, y, -.030); m.loft([ovalo(ce(y), X, Z, .232 + k_, .236 + k_, n=16, p=2.3) for y, k_ in ((.668, .000), (.666, .016), (.606, .010), (.604, -.004))], lambda uu, kk, cc, n: L2 if .2 < uu < .8 else L3, 'Cuero', (False, False), jit=.04)      # la correa que la amarra a la pierna
 def botas_rastro(m):
     pu = lambda u, k, c, n: tela_(n, .62)
     for sg in (1, -1):
@@ -420,13 +461,13 @@ def en_cinto(g, y, k): dd = polar(g); return PC(g, y, k), dd, uni(np.cross(Y, dd
 def vestir(m, t):
     """Lo rígido: sigue a cada pieza del cuerpo."""
     if t == 'brujo':
-        L.pectorales(m); L.pelaje_torso(m, lambda y: AB_BRUJO(y) + 6); brazos(m, .20); [brazal_brujo(m, s) for s in (1, -1)]; N0, N1 = c_('#46377e', '#1a1240'); pantalon(m, lambda u, k, c, n: mz(N1, N0, sube(n, .45, .5, .25)) if k % 4 < 2 else tela_(n, .40)); botas_brujo(m); cinturon(m, 1.150, .090); L.copete(m, False); sombrero(m)
+        L.pectorales(m); L.pelaje_torso(m, lambda y: AB_BRUJO(y) + 6); brazos(m, .20); [brazal_brujo(m, s) for s in (1, -1)]; pantalon(m, lambda u, k, c, n: mz(P2, mz(P1, P0, .5), sube(n, .45, .5, .25)) if k % 4 < 2 else tela_(n, .40)); botas_brujo(m); cinturon(m, 1.150, .090); L.copete(m, False); sombrero(m)
         a, dd, s = en_cinto(-52, 1.140, .088); libro(m, a, uni(dd + Y*.06), s, 1.16); a, dd, s = en_cinto(66, 1.140, .088); ollita(m, a, dd, s, 1.18)
     elif t == 'chaman':
-        L.pectorales(m); L.pelaje_torso(m); brazos(m, .30); [(brazos_chaman(m, s), L.pelaje_pierna(m, s), L.pelaje_pata(m, s)) for s in (1, -1)]; calzon(m, lambda u, k, c, n: mz(rgb('#3a2a1c'), rgb('#8a6a48'), sube(n, .5, .5, .2))); cinturon(m, 1.150, .064, .052, False, lambda u, k, c, n: TEJIDO((1, 4, 0, 4, 2, 4)[k % 6], n)); c = PC(0, 1.150, .078); disco(m, c, Z, .086, .020, M2, 'Cuero', n=18, col_canto=M1); m.gema(c + Z*.016, Z, .058, .030, mz(S1, S0, .4), 'Piedra', n=8); L.copete(m, False); mascara(m)
+        L.pectorales(m); L.pelaje_torso(m); brazos(m, .30); [(brazos_chaman(m, s), L.pelaje_pierna(m, s), L.pelaje_pata(m, s)) for s in (1, -1)]; calzon(m, lambda u, k, c, n: mz(P2, P0, sube(n, .5, .5, .2))); cinturon(m, 1.150, .064, .052, False, lambda u, k, c, n: TEJIDO((1, 4, 0, 4, 2, 4)[k % 6], n)); c = PC(0, 1.150, .078); disco(m, c, Z, .086, .020, M2, 'Cuero', n=18, col_canto=M1); m.gema(c + Z*.016, Z, .058, .030, mz(S1, S0, .4), 'Piedra', n=8); L.copete(m, False); mascara(m)
         a, dd, s = en_cinto(-64, 1.135, .078); calabacin(m, a, dd, s, 1.15); a, dd, s = en_cinto(62, 1.140, .078); saquito(m, a, dd, s, 1.15)
     elif t == 'rastreador':
-        brazos(m, .36, False); [mangas(m, s) for s in (1, -1)]; O_ = c_('#39402a', '#7c8654'); pantalon(m, lambda u, k, c, n: mz(O_[0], O_[1], sube(n, .44, .5, .25))); botas_rastro(m); cinturon(m, 1.150, .074); cartuchera(m); L.copete(m, False); gorra(m); a, dd, s = en_cinto(62, 1.140, .092); farol(m, a, dd, s, 1.25); a, dd, s = en_cinto(-62, 1.140, .092); saquito(m, a, dd, s, 1.15)
+        brazos(m, .36, False); [mangas(m, s) for s in (1, -1)]; pantalon(m, lambda u, k, c, n: mz(P2, P0, sube(n, .44, .5, .25))); botas_rastro(m); cinturon(m, 1.150, .074); cartuchera(m); L.copete(m, False); gorra(m); a, dd, s = en_cinto(62, 1.140, .092); farol(m, a, dd, s, 1.25); a, dd, s = en_cinto(-62, 1.140, .092); saquito(m, a, dd, s, 1.15)
 def telas(m, E, t, d):
     """Lo blando y las armas: se hacen con la postura ya puesta."""
     ej = lambda a, q: q if a is None or isinstance(a, int) else a

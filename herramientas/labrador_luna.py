@@ -353,7 +353,7 @@ MELENA = {None: 1.0, 'brujo': .8, 'chaman': .8, 'rastreador': .8}
 PISO = .70
 def construir(pose='solo', luz=90, sin=()):
     d = pose if isinstance(pose, dict) else (POSES.get(pose) or __import__('labrador_luna_poses').POSES[pose])(); pelaje(d.get('pelaje', 'chocolate')); GESTO.clear(); GESTO.update(d.get('gesto', {})); m = Modelo(NOMBRE, 5); materiales(m); t = d.get('traje'); GESTO['_tapa'] = t is not None
-    import labrador_luna_ropa as R; R.pal(t or 'brujo'); R.materiales_ropa(m)
+    import labrador_luna_ropa as R; R.pal(d.get('rareza', 'superior'), t or 'brujo'); R.materiales_ropa(m)
     armar(m, t); E = Pose(m, d['p']); vi = d.get('viento', V(0, 0, 0)); gorguera(m, E, vi, t is not None, MELENA[t])
     if 'cola' not in sin: cola(m, [E.mundo('Cadera', q) for q in COLA] if d.get('cola') is None else d['cola'], vi, **d.get('op_cola', {}))
     if t is not None: import labrador_luna_ropa as R; R.telas(m, E, t, d)
