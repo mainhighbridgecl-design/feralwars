@@ -127,6 +127,7 @@ def sombrero(m):
     def aro_(y, r_, on=0.0, mu=0.0): return np.array([q(math.sin(a)*(r_ - mu*borde(a))*1.04, y + on*(math.cos(2*a) + .30*math.sin(3*a + .6)), math.cos(a)*(r_ - mu*borde(a))) for a in (2*math.pi*(i + .5)/N for i in range(N))])
     co = lambda u, k, c, n: tela_(n, .40 if n[1] > 0 else .30)
     m.loft([aro_(-.014, .318), aro_(-.020, .42, -.020, .1), aro_(-.012, .535, -.050, 1), aro_(.004, .548, -.052, 1), aro_(.016, .532, -.050, 1), aro_(.018, .42, -.020, .1), aro_(.030, .318)], co, 'Tela', (False, False), jit=.04); m.loft([aro_(.008, .320), aro_(.010, .2), aro_(.012, .02)], E4, 'Tela', (False, True))
+    m.loft([aro_(.012, .326), aro_(-.045, .322), aro_(-.095, .306), aro_(-.098, .290)], lambda u, k, c, n: mz(E4, E3, sube(n, .4)), 'Tela', (False, False), jit=.04)                                # el forro, que lo calza a la cabeza
     P = aro_(.004, .546, -.052, 1); m.tubo(list(P) + [P[0]], [.0125]*(N + 1), lambda u, k, c, n: mz(T3, T1, sube(n, .55, .4, .2)), 'Tela', n=5, tapas=(False, False))
     cl = [(0, (0, .00, 0)), (.18, (0, .135, -.010)), (.36, (.014, .270, -.040)), (.52, (.050, .385, -.095)), (.66, (.120, .455, -.175)), (.80, (.220, .455, -.250)), (.92, (.310, .385, -.290)), (1, (.350, .310, -.300))]; ce = lambda u: q(*curva([(t, np.array(p)) for t, p in cl], u)); K = 26; S = []
     for i in range(K + 1):
@@ -135,8 +136,17 @@ def sombrero(m):
     anb = lambda y, r_: np.array([q(math.sin(a)*r_, y, math.cos(a)*r_ - .006) for a in (2*math.pi*(i + .5)/40 for i in range(40))]); m.loft([anb(.030, .336), anb(.034, .350), anb(.098, .334), anb(.102, .318)], lambda u, k, c, n: mz(T3, T1, sube(n, .50, .4, .25)), 'Tela', (False, False), jit=.04)
     f = superficie(lambda a, y: q(math.sin(math.radians(a))*(.352 - .25*(y - .034)), y, math.cos(math.radians(a))*(.352 - .25*(y - .034)) - .006), lambda a, y: q(0, y, 0)); es = (math.radians(1)*.345, 1.0)
     for a, an, rb in ((-58, 0, .96), (-29, 0, .80), (29, 180, .80), (58, 180, .96)): lunita(m, f, a, .066, .026, es, ang=an, alto=.007, rb=rb, dientes=1, h=.0)
+    agacha_orejas(m, O_, inc, lambda r_, a: -.060 - .050*min(1, r_/.53)**2*(math.cos(2*a) + .30*math.sin(3*a + .6)))
     c = q(.0, .066, .352); n_ = inc @ V(0, .10, 1); luna(m, c + n_*.010, n_, .062, ang=38, arriba=inc @ Y, dos=False)                                        # al medio, la suya
     e = ce(1.0); m.tubo([e, e - Y*.050], [.006]*2, T2, 'Tela', n=5); huesito(m, e - Y*.090 + X*.004, V(.55, .75, .1), .62)
+def agacha_orejas(m, O_, inc, techo):
+    """Bajo un sombrero las orejas no lo atraviesan: lo que pasaba del ala queda doblado debajo."""
+    for l in 'DI':
+        for f in m.piezas['Oreja' + l]['caras']:
+            P = np.array([inc.T @ (np.asarray(p) - O_) for p in f[0]]); lim = np.array([techo(math.hypot(p[0], p[2]), math.atan2(p[0], p[2])) for p in P])
+            if (P[:, 1] <= lim).all(): continue
+            P[:, 1] = np.minimum(P[:, 1], lim - .012*np.clip((P[:, 1] - lim)/.1, 0, 1)); T = np.array([O_ + inc @ p for p in P]).astype(f[0].dtype); n = np.cross(T[1] - T[0], T[2] - T[0]); a = np.linalg.norm(n); f[0] = T
+            if a > 1e-10: n = n/a; f[1] = np.asarray(n if np.dot(n, f[1]) >= 0 else -n, f[1].dtype)
 def esclavina(m, E, d):
     """La capucha caída alrededor del cuello, con un trocito de luna de broche."""
     m.pieza('Esclavina', (0, 0, 0)); gs = np.linspace(0, 360, 61); cb = lambda g: max(0, math.cos(math.radians(g)))
@@ -145,7 +155,7 @@ def esclavina(m, E, d):
         for i in range(12):
             v = i/11; w = math.sin(math.pi*min(1, .08 + v*.92))**.6; F.append(np.array([cuello(E, g, y0 - al*v - cae*cb(g)**1.5*(.4 + .6*v) + .010*math.sin(math.radians(g*3 + fa)), k0 + gr*w*(1 + .22*math.sin(v*10 + math.radians(g*2 + fa)) + .25*cb(g)) + .030*v) for g in gs[:-1]]))
         m.loft(F, lambda u, k, c, n, j=j: tela_(n, .56 if j == 0 else .47), 'Tela', (False, False), jit=.05)
-    c = cuello(E, 0, 1.655, .150); n = E.giro('Pecho', uni(V(0, .10, 1))); disco(m, c - n*.006, n, .090, .016, O2, n=20, col_canto=O3); aro(m, c + n*.010, n, .082, .0110, O1, n=22, n2=6); luna(m, c + n*.012, n, .066, ang=42, dos=False, g=.30)
+    c = cuello(E, 0, 1.645, .188); n = E.giro('Pecho', uni(V(0, .10, 1))); disco(m, c - n*.006, n, .090, .016, O2, n=20, col_canto=O3); aro(m, c + n*.010, n, .082, .0110, O1, n=22, n2=6); luna(m, c + n*.012, n, .066, ang=42, dos=False, g=.30)
 AB_BRUJO = lambda y: float(np.interp(y, (1.10, 1.25, 1.42, 1.60, 1.74), (15, 18, 26, 38, 50)))
 def abierta(m, E, AB, y0, y1, k, col, pz, nx=49, ny=14, g_=.018, amp=.006):
     """Una prenda sin mangas abierta adelante: AB(y) dice cuántos grados a cada lado quedan a la vista. Devuelve la superficie del cuerpo."""
@@ -153,7 +163,9 @@ def abierta(m, E, AB, y0, y1, k, col, pz, nx=49, ny=14, g_=.018, amp=.006):
 def faldones(m, E, y0, y1, k, vuelo, AB, col, pz, viento, pliegues=10, amp=.020, nx=61, ny=14, g_=.016):
     """Los faldones de atrás y de los lados: adelante quedan abiertos para dar el paso. Devuelve en(g, u) -> punto y su superficie."""
     S = GR.falda(m, E, y0, y1, k, vuelo, lambda u, g, n: E2, pz, n=72, filas=15, pliegues=pliegues, amp=amp, viento=viento, puntas=.0); m.piezas[pz]['caras'].clear(); K = len(S) - 1; n_ = len(S[0])
-    def en(g, u): v = (g % 360)/360*n_ - .5; a = int(math.floor(v)); i = min(K - 1, max(0, int(u*K))); w = u*K - i; h = lambda q: mz(S[q][a % n_], S[q][(a + 1) % n_], v - a); return mz(h(i), h(i + 1), w)
+    ce = S[0].mean(0)
+    def en(g, u):
+        v = (g % 360)/360*n_ - .5; a = int(math.floor(v)); i = min(K - 1, max(0, int(u*K))); w = u*K - i; h = lambda q: mz(S[q][a % n_], S[q][(a + 1) % n_], v - a); p = mz(h(i), h(i + 1), w); f_ = (.035 + .010*math.cos(g*.16)) - p[1]; return p if f_ <= 0 else p + uni((p - ce)*V(1, 0, 1))*f_*.85 + Y*f_      # sentado, la tela se tiende en el suelo
     s = superficie(lambda x, u: en(AB(u) + (360 - 2*AB(u))*x, u), lambda x, u: np.mean(S[min(K, int(u*K))], 0)); pano(m, s, np.concatenate([[0, .006], np.linspace(.02, .98, nx - 4), [.994, 1]]), np.linspace(0, .998, ny), g_, col, 'Tela'); return en, superficie(en, lambda g, u: np.mean(S[min(K, int(u*K))], 0))
 ribete_ = lambda u, k, c, n: mz(T3, T1, sube(n, .55, .4, .2))
 def toga(m, E, d):
@@ -188,7 +200,7 @@ def libro(m, a, d, s, k=1.0):
     m.tubo([c - s*.108*k + Y*y*k for y in (-.128, .128)], [.040*k]*2, lambda u, kk, cc, n: mz(R3, R1, sube(n)), 'Cuero', n=8); f = superficie(lambda x, y: c + s*x + Y*y + d*.041*k, lambda x, y: c); lunita(m, f, -.018*k, -.030*k, .050*k, ang=45, alto=.008)
 def ollita(m, a, d, s, k=1.0):
     """Una ollita con sopa de sombra, que siempre está caliente. Para el camino."""
-    c = a - Y*.175*k + d*.125*k; rr = ((-.095, .040), (-.085, .078), (-.045, .104), (.005, .106), (.045, .090), (.062, .082), (.070, .096), (.082, .098), (.086, .084)); m.loft([ovalo(c + Y*y*k, s, d, r_*k, r_*k, n=18, p=2.0, fase=.5) for y, r_ in rr], F_(fierro, .30), 'Metal', jit=.04); m.loft([ovalo(c + Y*y*k, s, d, r_*k, r_*k, n=18, p=2.0, fase=.5) for y, r_ in ((.070, .084), (.074, .05), (.078, .004))], V(1, 1, 1), 'Luna', (False, True), jit=0)
+    c = a - Y*.175*k + d*.104*k; rr = ((-.095, .040), (-.085, .078), (-.045, .104), (.005, .106), (.045, .090), (.062, .082), (.070, .096), (.082, .098), (.086, .084)); m.loft([ovalo(c + Y*y*k, s, d, r_*k, r_*k, n=18, p=2.0, fase=.5) for y, r_ in rr], F_(fierro, .30), 'Metal', jit=.04); m.loft([ovalo(c + Y*y*k, s, d, r_*k, r_*k, n=18, p=2.0, fase=.5) for y, r_ in ((.070, .084), (.074, .05), (.078, .004))], V(1, 1, 1), 'Luna', (False, True), jit=0)
     for x, y, z, q in ((.03, .088, .02, .020), (-.036, .086, -.01, .015), (.0, .092, -.036, .012), (.052, .105, .0, .010), (-.01, .128, .012, .009)): bola(m, c + (s*x + Y*y + d*z)*k, q*k, V(1, 1, 1), 'Luna', n=8, jit=0)
     for z in (1, -1): m.tubo([c + (s*z*.100 + Y*.050)*k, c + (s*z*.088 + Y*.130)*k, a + s*z*.010], [.0075*k]*3, A3, 'Metal', n=6)
     for g in (-.9, .3, 1.5): t_ = s*math.sin(g) + d*math.cos(g); m.caja(c + (t_*.066 - Y*.100)*k, np.cross(Y, t_), Y, t_, (.014*k, .022*k, .014*k), A3, 'Metal', b=.3)
@@ -259,7 +271,7 @@ def tambor(m, E):
     """El tambor: lo encontró enterrado, sin cuero, y le puso uno. La luna la pintó él, con el mordisco y todo. Va a la espalda, que es lo que se ve al jugar."""
     c = E.mundo('Pecho', V(0, 1.505, -.470)); n = uni(E.giro('Pecho', V(.05, .20, -1))); m.pieza('Tambor', (0, 0, 0)); s, t = marco(n, Y); s = -s if np.dot(np.cross(s, t), n) < 0 else s; R_, h = .320, .085; an = lambda z, r_, N=32: np.array([c + n*z + (s*math.cos(a) + t*math.sin(a))*r_ for a in (2*math.pi*(k + .5)/N for k in range(N))]); m.loft([an(z, r_) for z, r_ in ((-h, R_*.90), (-h*.9, R_), (0, R_*1.05), (h*.9, R_), (h, R_*.93))], lambda u, k, cc, nn: mz(madera(nn, .45), E2, .55 if k % 4 == 0 else 0), 'Cuero', jit=.05)
     m.loft([an(h*.86, R_*1.005), an(h*1.08, R_*.985), an(h*1.16, R_*.90), an(h*1.18, R_*.5), an(h*1.18, .01)], lambda u, k, cc, nn: mz(K2, K0, .62 + .05*(k % 3)) if u > .3 else K2, 'Tela', (False, True), jit=.03)
-    f = superficie(lambda x, y: c + s*x + t*y + n*(h*1.19), lambda x, y: c); lunita(m, f, 0, 0, .205, ang=42, col=lambda u, v, p, nn, d_: E3 if d_ < .016 else mz(E2, E1, .5), mat='Tela', alto=.008, alza=.006)
+    f = superficie(lambda x, y: c + s*x + t*y + n*(h*1.19), lambda x, y: c); lunita(m, f, 0, 0, .205, ang=42, col=lambda u, v, p, nn, d_: mz(E2, E1, .5), mat='Tela', alto=.008, alza=.006)
     for i in range(16): a = 2*math.pi*i/16; r_ = .262; p = c + (s*math.cos(a) + t*math.sin(a))*r_ + n*h*1.19; m.gema(p, n, .0155 if i % 2 else .010, .004, R1 if i % 2 else T2, 'Tela', n=6)
     for i in range(18):
         a, b = 2*math.pi*i/18, 2*math.pi*(i + .5)/18; q = lambda a, z, k=1.055: c + n*z + (s*math.cos(a) + t*math.sin(a))*R_*k; m.tubo([q(a, h*.88, 1.02), q(mz(a, b, .5), 0, 1.075), q(b, -h*.88, 1.02)], [.0075]*3, K1, 'Tela', n=4); m.tubo([q(b, -h*.88, 1.02), q(b + math.pi/36, 0, 1.075), q(a + 2*math.pi/18, h*.88, 1.02)], [.0075]*3, K1, 'Tela', n=4)
@@ -350,16 +362,14 @@ def panuelo(m, E):
     pano(m, superficie(lambda x, t: f(x*34*(1 - t)**.8, P(t), .100 + .030*math.sin(t*3)), lambda x, t: f(0, P(t), -.2)), np.linspace(-1, 1, 11), np.linspace(0, .97, 9), .014, lambda u, v, c, n: K0 if v > .93 or (int(u*10)*2 + int(v*8)) % 5 == 0 else mz(T3, T1, sube(n, .5, .45, .2)), 'Tela')
     c = cuello(E, 180, 1.775, .100); bola(m, c, (.046, .040, .036), T2, 'Tela', n=10); [cinta(m, [c, c + V(x*.06, -.05, -.06), c + V(x*.11, -.17, -.07)], V(0, .2, -1), lambda u: .030 + .030*u, .010, lambda u, v, cc, n: mz(T3, T1, sube(n, .5)), 'Tela', nx=3) for x in (1, -1)]
 def gorra(m):
-    """La gorra de detective, con dos viseras y las orejeras amarradas arriba, que a él no le hacen falta. La visera de adelante está probada."""
-    m.pieza('Casco', h_(0, .22, -.03), 'Cabeza'); inc = rx(math.radians(-11)); O_ = h_(0, .150, -.030); q = lambda x, y, z: O_ + inc @ V(x, y, z); N = 48; prof = ((-.030, .334), (.030, .346), (.100, .338), (.165, .306), (.222, .250), (.262, .172), (.282, .085), (.288, .010))
-    pr = []; [pr.extend([(mz(a[0], b[0], t), mz(a[1], b[1], t)) for t in (0, .5)]) for a, b in zip(prof[:-1], prof[1:])]; pr.append(prof[-1]); an = lambda y, r_: np.array([q(math.sin(a)*r_, y, math.cos(a)*r_) for a in (2*math.pi*(i + .5)/N for i in range(N))]); m.loft([an(y, r_) for y, r_ in pr], lambda u, k, c, n: CUADRO(escoces(k/6, u*3.4), n), 'Tela', (False, True), jit=.03); m.loft([an(-.030, .338), an(-.032, .358), an(.022, .362), an(.026, .344)], F_(cuero, .5), 'Cuero', (False, False), jit=.04); bola(m, q(0, .292, 0), (.030, .018, .030), T1, 'Tela', n=10)
+    """La gorra de detective, con dos viseras y una cinta arriba. La visera de adelante está probada."""
+    m.pieza('Casco', h_(0, .22, -.03), 'Cabeza'); inc = rx(math.radians(-11)); O_ = h_(0, .150, -.030); q = lambda x, y, z: O_ + inc @ V(x, y, z); N = 48; prof = ((-.030, .336), (.030, .352), (.100, .346), (.167, .316), (.228, .260), (.270, .180), (.292, .090), (.298, .010))
+    pr = []; [pr.extend([(mz(a[0], b[0], t), mz(a[1], b[1], t)) for t in (0, .5)]) for a, b in zip(prof[:-1], prof[1:])]; pr.append(prof[-1]); an = lambda y, r_: np.array([q(math.sin(a)*r_, y, math.cos(a)*r_) for a in (2*math.pi*(i + .5)/N for i in range(N))]); m.loft([an(y, r_) for y, r_ in pr], lambda u, k, c, n: CUADRO(escoces(k/6, u*3.4), n), 'Tela', (False, True), jit=.03); m.loft([an(-.030, .338), an(-.032, .358), an(.022, .362), an(.026, .344)], F_(cuero, .5), 'Cuero', (False, False), jit=.04); bola(m, q(0, .302, 0), (.030, .018, .030), T1, 'Tela', n=10)
     for de, L_, mu in ((0, .190, True), (180, .150, False)):
         def vis(a, r_, de=de, L_=L_, mu=mu):
             g = math.radians(de + a); bo = L_*math.cos(math.radians(a*1.02))**.7; u = (a - 22)/19; bo -= 0 if not mu or abs(u) >= 1 else .098*math.sqrt(1 - u*u) + .026*abs(math.sin(2*math.pi*u))**.7; R_ = .345 + bo*r_; return q(math.sin(g)*R_, -.010 - .20*bo*r_ - .10*max(0, bo*r_)**1.5, math.cos(g)*R_)
         s = superficie(vis, lambda a, r_: q(0, -.5, 0)); pano(m, s, np.linspace(-76, 76, 45), np.linspace(0, 1, 5), .022, lambda u, v, c, n: F_(cuero, .5)(0, 0, c, n) if v > .80 else CUADRO(escoces(u*9, v*1.1), n) if n[1] > 0 else R3, 'Tela', jit=.03)
-    for z in (1, -1):                                                                                                     # las orejeras, arriba
-        f = superficie(lambda x, y: (lambda a: q(z*math.cos(a)*(.368 - .30*max(0, y - .05)*1.1) - 0, .012 + y*1.0, x))(0) - inc @ V(z*max(0, y - .10)*.75, 0, 0), lambda x, y: q(0, 0, 0)); B = [(-.105, 0), (.105, 0), (.098, .130), (.062, .205), (.022, .236), (-.022, .236), (-.062, .205), (-.098, .130)]; chapa(m, f, B, du=.04, dv=.04, grosor=.030, col=lambda u, v, p, n, d: F_(cuero, .5)(0, 0, p, n) if d < .018 else CUADRO(escoces(u/.085, v/.085), n), mat='Tela', jit=.03)
-    c = q(0, .318, 0); [m.tubo([c + inc @ V(x*t*.085, .035*math.sin(t*math.pi), z*.030*math.sin(t*math.pi)) for t in np.linspace(0, 1, 7)] , [.014]*7, T1, 'Tela', n=5, aplana=1.5) for x in (1, -1) for z in (1, -1)]; [m.tubo([c, c + inc @ V(x*.05, .0, .07), c + inc @ V(x*.075, -.05, .135)], [.012, .011, .010], T1, 'Tela', n=5) for x in (1, -1)]; bola(m, c, .024, T2, 'Tela', n=8)
+    c = q(0, .328, 0); [m.tubo([c + inc @ V(x*t*.085, .035*math.sin(t*math.pi), z*.030*math.sin(t*math.pi)) for t in np.linspace(0, 1, 7)] , [.014]*7, T1, 'Tela', n=5, aplana=1.5) for x in (1, -1) for z in (1, -1)]; [m.tubo([c, c + inc @ V(x*.05, .0, .07), c + inc @ V(x*.075, -.05, .135)], [.012, .011, .010], T1, 'Tela', n=5) for x in (1, -1)]; bola(m, c, .024, T2, 'Tela', n=8)
 def hueso_gigante(m, E):
     """El hueso de la suerte: lleva años enterrándolo y desenterrándolo. Va cruzado a la espalda, con dos correas."""
     c = E.mundo('Pecho', V(0, 1.480, -.455)); e = uni(E.giro('Pecho', V(.76, .64, 0))); n = uni(E.giro('Pecho', V(0, .1, -1))); m.pieza('Hueso', (0, 0, 0)); k = 4.7; s = np.cross(e, n); co = lambda u, kk, cc, nn: mz(hueso_(nn, .52), K2, .35 if (kk*7) % 11 == 0 else 0)

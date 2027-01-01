@@ -77,7 +77,7 @@ def piel(n, k=0.0, y=0.0): return mz(D5, D2, min(1, max(0, .40 + .26*n[1] + .30*
 def materiales(m):
     G.materiales(m)
     m.material('Luna', (.20, .20, .15), emis=(.72, .92, .50), fuerza=1.0, rug=.7); m.material('Luna2', (.10, .16, .09), emis=(.26, .62, .26), fuerza=.95, rug=.7)
-    m.material('Morado', (.10, .05, .17), emis=(.44, .14, .95), fuerza=1.0, rug=.5); m.material('Espiritu', (.10, .17, .19), emis=(.22, .72, .88), fuerza=.85, rug=.5)
+    m.material('Morado', (.10, .05, .17), emis=(.44, .14, .95), fuerza=1.0, rug=.5); m.material('Espiritu', (.34, .44, .50), emis=(.16, .44, .58), fuerza=.95, rug=.5)
 
 # ------------------------------------------------------------------------------ el pelo corto: tupido y pegado. Poco contraste y largos disparejos, o parece un pescado
 LISO = ((0, .20), (.20, .80), (.50, 1.0), (.80, .62), (1, 0))
@@ -344,19 +344,23 @@ def agranda_cabeza(m):
         for f in m.piezas[n]['caras']: f[0] = PCA + (f[0] - PCA)*KC
     for l, (c, n, s, u, R) in list(EJE_OJO.items()): EJE_OJO[l] = (PCA + (c - PCA)*KC, n, s, u, R*KC)
 
+COLA_ALTA = [V(*q_) for q_ in ((0, 1.060, -.250), (.030, 1.055, -.420), (.120, 1.110, -.590), (.240, 1.240, -.720), (.340, 1.420, -.790), (.400, 1.610, -.800))]                     # cuando está contento, o sea siempre que no lleve capa
 def solo():
     """Sin nada puesto: solo él."""
-    return dict(p=con(giro=(1, 0, 0), torso=(0, 0, 0), cabeza=(-1, 0, 3)), viento=V(.04, 0, -.05), gesto=dict(relame=1.0))
+    return dict(p=con(giro=(1, 0, 0), torso=(0, 0, 0), cabeza=(-1, 0, 3)), viento=V(.04, 0, -.05), gesto=dict(relame=1.0), cola=COLA_ALTA)
 POSES = dict(solo=solo)
 MELENA = {None: 1.0, 'brujo': .8, 'chaman': .8, 'rastreador': .8}
+PISO = .70
 def construir(pose='solo', luz=90, sin=()):
     d = pose if isinstance(pose, dict) else (POSES.get(pose) or __import__('labrador_luna_poses').POSES[pose])(); pelaje(d.get('pelaje', 'chocolate')); GESTO.clear(); GESTO.update(d.get('gesto', {})); m = Modelo(NOMBRE, 5); materiales(m); t = d.get('traje'); GESTO['_tapa'] = t is not None
-    if t is not None: import labrador_luna_ropa as R; R.pal(t); R.materiales_ropa(m)
+    import labrador_luna_ropa as R; R.pal(t or 'brujo'); R.materiales_ropa(m)
     armar(m, t); E = Pose(m, d['p']); vi = d.get('viento', V(0, 0, 0)); gorguera(m, E, vi, t is not None, MELENA[t])
     if 'cola' not in sin: cola(m, [E.mundo('Cadera', q) for q in COLA] if d.get('cola') is None else d['cola'], vi, **d.get('op_cola', {}))
     if t is not None: import labrador_luna_ropa as R; R.telas(m, E, t, d)
     for f in d.get('extra', ()): f(m, E)
-    if luz: m.hornear_luz(sin_mats=LUCES + ('GemaE', 'Vela', 'Queso', 'Sombra'), dirs=luz, tinte=(.98, .95, .96))
+    if luz:
+        an = [(f, np.array(f[2], float)) for n in m.orden for f in m.piezas[n]['caras'] if f[3] == 'Pelo']; m.hornear_luz(sin_mats=LUCES + ('GemaE', 'Vela', 'Queso', 'Sombra'), dirs=luz, tinte=(.98, .95, .96))
+        for f, c0 in an: k_ = float(np.sum(f[2])/max(1e-6, np.sum(c0))); f[2] = np.asarray(f[2]*(PISO/k_), f[2].dtype) if k_ < PISO else f[2]      # el pelo corto no se ensucia: entre pelito y pelito la sombra no pasa de ahí
     m.pose = E; return m
 
 if __name__ == '__main__':
