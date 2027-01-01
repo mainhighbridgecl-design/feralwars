@@ -70,5 +70,5 @@ Estado al 1-ene-2027: **completo, en la rama `labrador-rediseno`**. wAr pidió r
 - **Las invocaciones** van todas al mismo punto: cada cachorro lleva su `lado`.
 - **Una cinta de luz dentro de una función** que sigue corriendo después de borrada llena el registro de errores: va en una lista.
 - **Los disparos van hacia abajo.** Él mide 2,3 bloques y casi todos los que pelean con él miden uno: el rayo, los perdigones y la galleta que atraviesa salían a la altura de su boca y pasaban por encima. Terminan a medio bloque del suelo.
-- **Lo que brilla de un solo tono, de cerca es un círculo pegado.** La huella con que cura tiene borde, almohadilla y brillo, y se para con los dedos para arriba. Las orejas del cachorro van más oscuras que él.
+- **Lo que brilla de un solo tono, de cerca es un círculo pegado.** La huella con que cura tiene borde, almohadilla y brillo, y se para con los dedos para arriba. Las orejas del cachorro van mucho más oscuras que él: del mismo tono, parecía un delfín.
 - **Al filmar:** sin erizos entre los rivales (se hacen bola y le pasan por entre las patas), sin amigos delante en los tótems, los hongos por detrás de él, y con aire arriba para el sombrero y el báculo. Lo de noche se aclara al montar.

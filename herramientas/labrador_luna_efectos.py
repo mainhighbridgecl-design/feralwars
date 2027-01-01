@@ -136,7 +136,7 @@ def construir(alivia=True):
     RO.pal('superior', 'brujo'); m = Modelo('LabradorEfectos', 5); VI.materiales_vivos(m); m.material('Roja', (.25, .05, .04), emis=(1.0, .28, .20), fuerza=1.0, rug=.7); m.material('Roja2', (.15, .02, .04), emis=(.60, .08, .16), fuerza=.95, rug=.7)
     tonos = [('Luna', (.60, .78, .33)), ('LunaM', (.47, .63, .23)), ('LunaB', (.32, .46, .15))]; [m.material(n, (.20, .20, .15), emis=e, fuerza=1.0, rug=.7) for n, e in tonos]      # la luna, en tres luces según hacia dónde mira cada cara: de una sola, de día quedaba una mancha blanca
     fant = [('Espiritu', (.078, .235, .330)), ('EspirituM', (.050, .160, .245)), ('EspirituB', (.030, .100, .175))]; [m.material(n, (.34, .44, .50), emis=e, fuerza=.95, rug=.5) for n, e in fant]      # y los fantasmas, igual: el dibujo de espiritu.gdshader los aclara 1,6 veces
-    orej = [('OrejaF', (.052, .178, .212)), ('OrejaFM', (.034, .124, .158)), ('OrejaFB', (.020, .078, .112))]; [m.material(n, (.24, .34, .38), emis=e, fuerza=.95, rug=.5) for n, e in orej]      # las orejas y la cola del cachorro, más oscuras que él: de luna quedaban blancas y no se le veían
+    orej = [('OrejaF', (.020, .070, .125)), ('OrejaFM', (.013, .047, .090)), ('OrejaFB', (.008, .030, .060))]; [m.material(n, (.24, .34, .38), emis=e, fuerza=.95, rug=.5) for n, e in orej]      # las orejas y la cola del cachorro, más oscuras que él: de luna quedaban blancas y no se le veían
     for f in (noche, olla, patio, espiritu, galletas): f(m)
     if alivia: GE.TOPES.clear(); GE.TOPES.update({k: v for k, v in TOPES.items() if k in m.piezas}); GE.aliviar(m)
     for nom, q in m.piezas.items():
