@@ -1,6 +1,6 @@
-# Feral Wars — Rediseño de profesiones
+# Feral Wars — Habilidades oficiales de las profesiones
 
-Diseño acordado con Roberto Riveros, 30 de diciembre de 2026. Este documento reúne las decisiones y las propuestas numéricas de la revisión. Los valores son iniciales y deben validarse en juego. El catálogo activo debe migrarse junto con el cliente, el servidor, el equipo, las animaciones y las pruebas. La inclusión de una habilidad en este documento no indica que esté implementada.
+Diseño aprobado por Roberto Riveros el 1 de enero de 2027, tras la revisión iniciada el 30 de diciembre de 2026. Este documento reúne los árboles oficiales y los parámetros numéricos iniciales de balance. Los valores son iniciales y deben validarse en juego. El catálogo activo debe migrarse junto con el cliente, el servidor, el equipo, las animaciones y las pruebas. La inclusión de una habilidad en este documento no indica que esté implementada.
 
 ## Reglas comunes
 
@@ -374,9 +374,41 @@ Pasivas de Oscuridad: Poder oscuro (+15% AP), Oscuridad profunda (+15% crítico 
 
 Valores iniciales sujetos a balance; límites de propagación, acumulación de vampirismo, coste mínimo de vida y alcance pendientes de validación. Solo documentación, sin modificar catálogo activo.
 
-## Pendientes de revisión de diseño
+### Rastreador — Beagle
 
-Rastreador aún no se ha rediseñado. Conservar sus habilidades actuales.
+Diseño aprobado: Destreza/AD. Escopeta (corta distancia), dos pistolas (cadencia y movilidad), rifle de francotirador (daño individual y alcance). Cada rama exige su arma. Conservar pasiva racial Nariz de oro (detecta enemigos ocultos cercanos).
+
+Munición y recarga: escopeta 4 cargas/1,8 s; pistolas 16/1,2 s; francotirador 5/2 s. Recarga automática al agotar y manual; Destreza reduce recarga con límite pendiente. Cartuchos neutro, Fuego, Agua/Hielo, Naturaleza o Electricidad; conserva AD y aplica reglas generales. Costes por habilidad pendientes.
+
+| Rama | Activa | Efecto | CD (s) |
+|---|---|---|---:|
+| Escopeta | Escopetazo | 180% AD en cono, +30% daño a corta distancia | 4 |
+| Escopeta | Impacto de retroceso | 150% AD y empuja enemigos frontales | 10 |
+| Escopeta | Doble cañón | 2×130% AD, derriba 1 s | 12 |
+| Escopeta | Cartucho explosivo | 250% AD en área | 16 |
+| Escopeta | Aliento de dragón | 400% AD Fuego en cono +30% AD/s quemadura 4 s | 60 |
+| Pistolas | Disparo doble | 2×90% AD | 4 |
+| Pistolas | Deslizamiento ofensivo | Deslizamiento direccional, 3×60% AD | 8 |
+| Pistolas | Lluvia de plomo | 8×35% AD en cono | 12 |
+| Pistolas | Recarga instantánea | Recarga completa, +30% ASPD 4 s | 20 |
+| Pistolas | Danza de plomo | 6 s: +50% ASPD, +30% movimiento, básicos sin detenerse ni consumir munición | 65 |
+| Francotirador | Disparo preciso | 200% AD | 6 |
+| Francotirador | Marca del cazador | Revela 8 s, +15% daño propio al marcado | 12 |
+| Francotirador | Disparo de supresión | 160% AD, inmoviliza 2 s | 14 |
+| Francotirador | Bala perforante | 300% AD en línea, ignora 30% armadura | 18 |
+| Francotirador | Último disparo | Preparación 1,5 s, 500% AD +15% vida faltante del objetivo | 75 |
+
+Pasivas de Escopeta: Calibre pesado (+20% daño a corta distancia), Recarga táctica (−20% tiempo recarga), Fuerza de impacto (+25% penetración física con escopeta). De Pistolas: Gatillo fácil (+20% ASPD), Precisión dual (+20% crítico), Tirador móvil (reduce parcialmente penalización de movimiento al atacar fuera de definitiva; porcentaje pendiente). De Francotirador: Visión de águila (+25% alcance), Precisión absoluta (+25% daño crítico), Paciencia del cazador (+5% daño del siguiente disparo por segundo inmóvil, máximo 25%).
+
+## Aprobación y fuente oficial
+
+Roberto Riveros aprobó los 14 árboles originales el 1 de enero de 2027. Son las habilidades oficiales de diseño: 42 ramas, 210 activas (42 definitivas). Los parámetros pendientes y los valores iniciales no se consideran probados. Las pasivas de Artes marciales del Monje siguen pendientes de especificación.
+
+El catálogo estructurado oficial es [HABILIDADES_OFICIALES.json](HABILIDADES_OFICIALES.json). Las claves de diseño identifican cada habilidad por profesión, rama y orden, no por raza; no sustituyen IDs persistentes. El catálogo jugable se migra de forma compatible con guardados, cliente y servidor, sin afirmar que una nueva mecánica funciona antes de implementarla.
+
+### Próxima etapa: unificación de efectos por profesión
+
+Auditar primero Brujo en todos los personajes capaces de seleccionar esa profesión, con sus variantes y recursos existentes. Comparar efectos reales para cada habilidad oficial, escoger con Roberto la mejor versión y utilizar un recurso visual compartido por habilidad y variante elemental cuando proceda. Animaciones de lanzamiento, anclajes a huesos y armas se adaptan por personaje sin duplicar la identidad del hechizo. No sustituir ni eliminar recursos hasta aprobar y verificar el resultado. Repetir para las demás profesiones. No se realizan cambios visuales en esta entrega.
 
 
 ## Primera entrega de efectos 3D
