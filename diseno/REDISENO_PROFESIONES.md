@@ -348,9 +348,35 @@ Pasivas de Sanación ancestral: Sabiduría ancestral (+15% curación), Regenerac
 
 Estos diseños no sustituyen el catálogo activo ni modifican modelos, VFX o scripts.
 
+### Brujo — Labrador
+
+Diseño revisado: báculo oscuro, Inteligencia/AP, daño sostenido, maldiciones y absorción vital; no invocaciones. Mecánica Condenación: hasta tres maldiciones diferentes simultáneas por objetivo, cada una con efecto independiente; purificables; algunas habilidades aprovechan o consumen las maldiciones.
+
+| Rama | Activa | Efecto | CD (s) |
+|---|---|---|---:|
+| Oscuridad | Orbe sombrío | 150% AP al explotar en área pequeña | 4 |
+| Oscuridad | Rayo oscuro | 220% AP en línea, atraviesa enemigos | 8 |
+| Oscuridad | Garras del abismo | 180% AP, petrifica 2 s | 15 |
+| Oscuridad | Implosión | Consume maldiciones del objetivo: 160% AP +80% AP por maldición consumida | 16 |
+| Oscuridad | Eclipse | Zona de oscuridad 6 s, 90% AP/s, reduce visión de enemigos dentro | 60 |
+| Maldiciones | Maldición de agonía | 40% AP/s durante 6 s | 8 |
+| Maldiciones | Maldición de debilidad | −20% AD/AP del enemigo durante 6 s | 12 |
+| Maldiciones | Maldición de fragilidad | −25% defensa física y mágica del objetivo durante 6 s | 15 |
+| Maldiciones | Contagio | Propaga maldiciones de un enemigo a cercanos, conserva duración restante | 20 |
+| Maldiciones | Condena eterna | Aplica las tres maldiciones a enemigos en área durante 8 s | 75 |
+| Magia de sangre | Drenaje vital | 60% AP/s durante 3 s; cura propia = 50% del daño infligido | 8 |
+| Magia de sangre | Pacto de sangre | Sacrifica 10% VMáx propia, +30% AP durante 8 s | 25 |
+| Magia de sangre | Explosión carmesí | Sacrifica 8% VMáx propia, causa 280% AP en área | 14 |
+| Magia de sangre | Intercambio vital | Consume maldiciones de un enemigo: cura 5% VMáx propia +40% AP por cada maldición consumida | 20 |
+| Magia de sangre | Señor de la sangre | 10 s, +35% vampirismo mágico, habilidades de sangre sin coste de vida | 90 |
+
+Pasivas de Oscuridad: Poder oscuro (+15% AP), Oscuridad profunda (+15% crítico mágico), Condenación creciente (+5% daño mágico por maldición en objetivo). De Maldiciones: Agonía prolongada (+25% duración), Heridas malditas (−20% curación externa recibida por malditos), Plaga persistente (transfiere maldiciones al morir objetivo). De Magia de sangre: Vampirismo (cura 10% del daño mágico infligido), Poder prohibido (hasta +20% AP conforme pierde vida), Sangre oscura (+20% efectividad de absorciones propias).
+
+Valores iniciales sujetos a balance; límites de propagación, acumulación de vampirismo, coste mínimo de vida y alcance pendientes de validación. Solo documentación, sin modificar catálogo activo.
+
 ## Pendientes de revisión de diseño
 
-Brujo y Rastreador aún no se han rediseñado. Conservar sus habilidades actuales.
+Rastreador aún no se ha rediseñado. Conservar sus habilidades actuales.
 
 
 ## Primera entrega de efectos 3D
