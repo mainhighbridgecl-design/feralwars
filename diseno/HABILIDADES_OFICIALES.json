@@ -1,0 +1,2240 @@
+{
+  "version": 1,
+  "estado": "diseño oficial aprobado; no catálogo ejecutable",
+  "aprobado": "2027-01-01",
+  "fuente": "diseno/REDISENO_PROFESIONES.md",
+  "reglas": {
+    "identidad": "clave de diseño por profesión, rama y orden; no ID persistente",
+    "efecto_visual": "referencia compartida por habilidad; recurso concreto pendiente",
+    "balance": "valores iniciales; campos no explicitados pendientes"
+  },
+  "profesiones": [
+    {
+      "id_diseno": "guerrero",
+      "nombre": "Guerrero",
+      "referencia": "Guerrero — Maine Coon (guerrero)",
+      "ramas": [
+        {
+          "nombre": "Mandoble",
+          "habilidades": [
+            {
+              "clave": "guerrero.1.1",
+              "orden": 1,
+              "nombre": "Tajo giratorio",
+              "definitiva": false,
+              "descripcion": "220% en 360°.",
+              "escalado": "220% AD",
+              "clave_vfx": "guerrero.1.1"
+            },
+            {
+              "clave": "guerrero.1.2",
+              "orden": 2,
+              "nombre": "Golpe partidor",
+              "definitiva": false,
+              "descripcion": "300%, derribo y −20% defensa 5 s.",
+              "escalado": "300% AD",
+              "clave_vfx": "guerrero.1.2"
+            },
+            {
+              "clave": "guerrero.1.3",
+              "orden": 3,
+              "nombre": "Embestida del león",
+              "definitiva": false,
+              "descripcion": "Deslizamiento y corte ascendente 250%, eleva enemigos.",
+              "escalado": "250% AD",
+              "clave_vfx": "guerrero.1.3"
+            },
+            {
+              "clave": "guerrero.1.4",
+              "orden": 4,
+              "nombre": "Verdugo",
+              "definitiva": false,
+              "descripcion": "350%, +50% contra objetivos bajo 25% vida.",
+              "escalado": "350% AD; ejecución ×1,5",
+              "clave_vfx": "guerrero.1.4"
+            },
+            {
+              "clave": "guerrero.1.5",
+              "orden": 5,
+              "nombre": "Corte del rey",
+              "definitiva": true,
+              "descripcion": "Dos cortes proyectiles de Fuego en X, 250% cada uno, perforantes.",
+              "escalado": "250% AD por corte (elemental)",
+              "clave_vfx": "guerrero.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Espada y escudo",
+          "habilidades": [
+            {
+              "clave": "guerrero.2.1",
+              "orden": 1,
+              "nombre": "Golpe de escudo",
+              "definitiva": false,
+              "descripcion": "120%, aturde 1,5 s.",
+              "escalado": "120% AD",
+              "clave_vfx": "guerrero.2.1"
+            },
+            {
+              "clave": "guerrero.2.2",
+              "orden": 2,
+              "nombre": "Desafío del león",
+              "definitiva": false,
+              "descripcion": "Provoca 5 s y +20% defensa.",
+              "escalado": "Fijo",
+              "clave_vfx": "guerrero.2.2"
+            },
+            {
+              "clave": "guerrero.2.3",
+              "orden": 3,
+              "nombre": "Muro de acero",
+              "definitiva": false,
+              "descripcion": "Reduce 65% daño frontal 4 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "guerrero.2.3"
+            },
+            {
+              "clave": "guerrero.2.4",
+              "orden": 4,
+              "nombre": "Represalia",
+              "definitiva": false,
+              "descripcion": "Bloquea siguiente ataque y contraataca 200%.",
+              "escalado": "200% AD al contraatacar",
+              "clave_vfx": "guerrero.2.4"
+            },
+            {
+              "clave": "guerrero.2.5",
+              "orden": 5,
+              "nombre": "Bastión del rey",
+              "definitiva": true,
+              "descripcion": "8 s, reduce daño 50%, más amenaza y 2% vida/s.",
+              "escalado": "2% VMáx/s; reducción fija",
+              "clave_vfx": "guerrero.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Dos espadas",
+          "habilidades": [
+            {
+              "clave": "guerrero.3.1",
+              "orden": 1,
+              "nombre": "Tajo gemelo",
+              "definitiva": false,
+              "descripcion": "2×80%.",
+              "escalado": "80% AD/golpe",
+              "clave_vfx": "guerrero.3.1"
+            },
+            {
+              "clave": "guerrero.3.2",
+              "orden": 2,
+              "nombre": "Danza de acero",
+              "definitiva": false,
+              "descripcion": "6×45%, críticos reducen el enfriamiento.",
+              "escalado": "45% AD/golpe",
+              "clave_vfx": "guerrero.3.2"
+            },
+            {
+              "clave": "guerrero.3.3",
+              "orden": 3,
+              "nombre": "Paso depredador",
+              "definitiva": false,
+              "descripcion": "Deslizamiento y dos cortes cruzados 2×100%.",
+              "escalado": "100% AD/golpe",
+              "clave_vfx": "guerrero.3.3"
+            },
+            {
+              "clave": "guerrero.3.4",
+              "orden": 4,
+              "nombre": "Frenesí felino",
+              "definitiva": false,
+              "descripcion": "+40% velocidad ataque y +15 puntos de crítico 8 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "guerrero.3.4"
+            },
+            {
+              "clave": "guerrero.3.5",
+              "orden": 5,
+              "nombre": "Danza del rey",
+              "definitiva": true,
+              "descripcion": "12×55% alrededor, cada impacto puede ser crítico.",
+              "escalado": "55% AD/golpe",
+              "clave_vfx": "guerrero.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Mandoble: daño por golpe muy alto y velocidad baja; Fuerza del león (+20% daño, +25% daño crítico, menor velocidad), Mandoble afilado, Fuerza devastadora (área). Espada y escudo: velocidad/daño medios y defensa alta; Guardia del león (+20% prob. bloqueo, +15% defensa), Escudo reforzado, Coraza del león (vida). Dos espadas: velocidad alta, daño por golpe menor, críticos frecuentes; Instinto depredador (+25% velocidad, +10 puntos crítico), Filos gemelos, Sed de combate (velocidad por crítico con límite)."
+    },
+    {
+      "id_diseno": "samurai",
+      "nombre": "Samurái",
+      "referencia": "Samurái — Bobtail japonés (samurai)",
+      "ramas": [
+        {
+          "nombre": "Katana",
+          "habilidades": [
+            {
+              "clave": "samurai.1.1",
+              "orden": 1,
+              "nombre": "Tajo del cerezo",
+              "definitiva": false,
+              "descripcion": "Dos cortes 2×90%.",
+              "escalado": "90% AD/golpe",
+              "clave_vfx": "samurai.1.1"
+            },
+            {
+              "clave": "samurai.1.2",
+              "orden": 2,
+              "nombre": "Corte creciente",
+              "definitiva": false,
+              "descripcion": "180% en 360°.",
+              "escalado": "180% AD",
+              "clave_vfx": "samurai.1.2"
+            },
+            {
+              "clave": "samurai.1.3",
+              "orden": 3,
+              "nombre": "Paso de la luna",
+              "definitiva": false,
+              "descripcion": "Deslizamiento perforante 220%.",
+              "escalado": "220% AD",
+              "clave_vfx": "samurai.1.3"
+            },
+            {
+              "clave": "samurai.1.4",
+              "orden": 4,
+              "nombre": "Danza de los mil filos",
+              "definitiva": false,
+              "descripcion": "Seis cortes 6×55%.",
+              "escalado": "55% AD/golpe",
+              "clave_vfx": "samurai.1.4"
+            },
+            {
+              "clave": "samurai.1.5",
+              "orden": 5,
+              "nombre": "Tormenta de cerezos",
+              "definitiva": true,
+              "descripcion": "8×65% y remate al envainar 180%.",
+              "escalado": "65% AD/golpe + 180% AD remate",
+              "clave_vfx": "samurai.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Guardia",
+          "habilidades": [
+            {
+              "clave": "samurai.2.1",
+              "orden": 1,
+              "nombre": "Desafío del samurái",
+              "definitiva": false,
+              "descripcion": "Provoca 5 s y +25% defensa.",
+              "escalado": "Fijo",
+              "clave_vfx": "samurai.2.1"
+            },
+            {
+              "clave": "samurai.2.2",
+              "orden": 2,
+              "nombre": "Guardia de acero",
+              "definitiva": false,
+              "descripcion": "Reduce daño 65% 3 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "samurai.2.2"
+            },
+            {
+              "clave": "samurai.2.3",
+              "orden": 3,
+              "nombre": "Postura de la montaña",
+              "definitiva": false,
+              "descripcion": "+35% defensa 8 s, inmunidad empuje/derribo.",
+              "escalado": "Fijo",
+              "clave_vfx": "samurai.2.3"
+            },
+            {
+              "clave": "samurai.2.4",
+              "orden": 4,
+              "nombre": "Juramento del protector",
+              "definitiva": false,
+              "descripcion": "Intercepta 50% daño de un aliado 6 s.",
+              "escalado": "50% daño interceptado",
+              "clave_vfx": "samurai.2.4"
+            },
+            {
+              "clave": "samurai.2.5",
+              "orden": 5,
+              "nombre": "Fortaleza del Shogun",
+              "definitiva": true,
+              "descripcion": "Reduce daño 50% 6 s, más amenaza e inmunidad a controles de movimiento.",
+              "escalado": "Fijo",
+              "clave_vfx": "samurai.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Ki",
+          "habilidades": [
+            {
+              "clave": "samurai.3.1",
+              "orden": 1,
+              "nombre": "Paso fugaz",
+              "definitiva": false,
+              "descripcion": "Avanza 6 bloques, elimina ralentización.",
+              "escalado": "Fijo",
+              "clave_vfx": "samurai.3.1"
+            },
+            {
+              "clave": "samurai.3.2",
+              "orden": 2,
+              "nombre": "Grito de batalla",
+              "definitiva": false,
+              "descripcion": "Aliados +15% daño y +10% movimiento 6 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "samurai.3.2"
+            },
+            {
+              "clave": "samurai.3.3",
+              "orden": 3,
+              "nombre": "Presión espiritual",
+              "definitiva": false,
+              "descripcion": "Ralentiza enemigos 40% 4 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "samurai.3.3"
+            },
+            {
+              "clave": "samurai.3.4",
+              "orden": 4,
+              "nombre": "Sello del duelo",
+              "definitiva": false,
+              "descripcion": "Marca 8 s, +15% daño recibido de aliados.",
+              "escalado": "Fijo",
+              "clave_vfx": "samurai.3.4"
+            },
+            {
+              "clave": "samurai.3.5",
+              "orden": 5,
+              "nombre": "Dominio del Shogun",
+              "definitiva": true,
+              "descripcion": "Área espiritual 8 s, bonifica daño, defensa y movimiento aliados.",
+              "escalado": "Fijo",
+              "clave_vfx": "samurai.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Katana: Filo afilado (+10 puntos crítico), Pétalos afilados, Maestría del filo (área). Guardia: Armadura ancestral (+15% vida, +10% defensa), Disciplina férrea, Voluntad inquebrantable (vida/resistencia estados). Ki: Flujo de Ki (CD utilidad), Paso de seda, Espíritu colectivo (duración buffs). Mantener katana en las tres ramas. Guardia es un tanque principal completamente defensivo. Visual futuro: pétalos y estelas rojas/rosadas, guardia azul con silueta espiritual acorazada, Ki espiritual."
+    },
+    {
+      "id_diseno": "mago",
+      "nombre": "Mago",
+      "referencia": "Mago — Esfinge (mago)",
+      "ramas": [
+        {
+          "nombre": "Fuego",
+          "habilidades": [
+            {
+              "clave": "mago.1.1",
+              "orden": 1,
+              "nombre": "Bola de fuego",
+              "definitiva": false,
+              "descripcion": "180% y explosión, casteo 0,6 s/CD4.",
+              "escalado": "180% AP",
+              "clave_vfx": "mago.1.1"
+            },
+            {
+              "clave": "mago.1.2",
+              "orden": 2,
+              "nombre": "Llamarada reveladora",
+              "definitiva": false,
+              "descripcion": "120% en 360°, revela e impide ocultarse 5 s, instantánea/CD12.",
+              "escalado": "120% AP",
+              "clave_vfx": "mago.1.2"
+            },
+            {
+              "clave": "mago.1.3",
+              "orden": 3,
+              "nombre": "Muro de llamas",
+              "definitiva": false,
+              "descripcion": "60% por impacto, 0,8 s/CD10. Impide paso de enemigos, quema y empuja; aliados y propio Mago pasan libremente.",
+              "escalado": "60% AP/impacto",
+              "clave_vfx": "mago.1.3"
+            },
+            {
+              "clave": "mago.1.4",
+              "orden": 4,
+              "nombre": "Torrente infernal",
+              "definitiva": false,
+              "descripcion": "Cono mantenido al pulsar, máximo 6 s; 60% cada 0,5 s; coste 4% maná máximo/s; puede girar y moverse al 50%; quema; termina al soltar, sin maná o interrupción, CD15 desde final.",
+              "escalado": "60% AP/impacto",
+              "clave_vfx": "mago.1.4"
+            },
+            {
+              "clave": "mago.1.5",
+              "orden": 5,
+              "nombre": "Lluvia de meteoros",
+              "definitiva": true,
+              "descripcion": "8 meteoros en 6 s, 150% cada uno, 20% aturde, casteo 3 s/CD40.",
+              "escalado": "150% AP/meteoro",
+              "clave_vfx": "mago.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Hielo",
+          "habilidades": [
+            {
+              "clave": "mago.2.1",
+              "orden": 1,
+              "nombre": "Sello glacial",
+              "definitiva": false,
+              "descripcion": "Individual 100%, 65% congela 3 s, 0,8 s/CD8.",
+              "escalado": "100% AP",
+              "clave_vfx": "mago.2.1"
+            },
+            {
+              "clave": "mago.2.2",
+              "orden": 2,
+              "nombre": "Lanza de hielo",
+              "definitiva": false,
+              "descripcion": "180%, ralentiza 35%, 1 s/CD5.",
+              "escalado": "180% AP",
+              "clave_vfx": "mago.2.2"
+            },
+            {
+              "clave": "mago.2.3",
+              "orden": 3,
+              "nombre": "Prisión de hielo",
+              "definitiva": false,
+              "descripcion": "Estasis personal 3 s, instantánea/CD45; invulnerable, no se mueve/ataca/castea/cura ni cancela.",
+              "escalado": "Fijo",
+              "clave_vfx": "mago.2.3"
+            },
+            {
+              "clave": "mago.2.4",
+              "orden": 4,
+              "nombre": "Nova congelante",
+              "definitiva": false,
+              "descripcion": "150%, 35% congela individualmente en área, 1 s/CD14.",
+              "escalado": "150% AP",
+              "clave_vfx": "mago.2.4"
+            },
+            {
+              "clave": "mago.2.5",
+              "orden": 5,
+              "nombre": "Ventisca",
+              "definitiva": true,
+              "descripcion": "12×55% durante 6 s, cada impacto 20% congela 3 s, 3 s/CD40.",
+              "escalado": "55% AP/impacto",
+              "clave_vfx": "mago.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Electricidad",
+          "habilidades": [
+            {
+              "clave": "mago.3.1",
+              "orden": 1,
+              "nombre": "Descarga eléctrica",
+              "definitiva": false,
+              "descripcion": "160%, 0,6 s/CD4.",
+              "escalado": "160% AP",
+              "clave_vfx": "mago.3.1"
+            },
+            {
+              "clave": "mago.3.2",
+              "orden": 2,
+              "nombre": "Relámpago celestial",
+              "definitiva": false,
+              "descripcion": "5×60% y empuje, 1,5 s/CD10.",
+              "escalado": "60% AP/impacto",
+              "clave_vfx": "mago.3.2"
+            },
+            {
+              "clave": "mago.3.3",
+              "orden": 3,
+              "nombre": "Paso relámpago",
+              "definitiva": false,
+              "descripcion": "Teletransporte hasta 8 bloques, instantáneo/CD35.",
+              "escalado": "Fijo",
+              "clave_vfx": "mago.3.3"
+            },
+            {
+              "clave": "mago.3.4",
+              "orden": 4,
+              "nombre": "Tormenta encadenada",
+              "definitiva": false,
+              "descripcion": "200% por objetivo, hasta 5, 1,5 s/CD15.",
+              "escalado": "200% AP/objetivo",
+              "clave_vfx": "mago.3.4"
+            },
+            {
+              "clave": "mago.3.5",
+              "orden": 5,
+              "nombre": "Cólera de los cielos",
+              "definitiva": true,
+              "descripcion": "10×80% durante 5 s, posible ceguera, 3 s/CD40.",
+              "escalado": "80% AP/impacto",
+              "clave_vfx": "mago.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Fuego: Maestría ígnea (+15% daño de habilidades de fuego a rango 1), Cataclismo (quemadura extra de 30% AP en 3 s), Intensidad de llamas (-1 s CD del Muro por rango). Hielo: Dominio glacial (+10 puntos porcentuales al congelar con habilidades a rango 1), Frío penetrante (+10% de daño de Lanza por rango), Cristal eterno (-1 s CD de Prisión por rango). Electricidad: Conducción elemental (+15% daño de habilidades eléctricas a rango 1), Potencia celestial (+10% daño de Relámpago por rango), Sobrecarga (tras 5 hechizos, el siguiente gratis a rango 1). Las pasivas escalables usan la mejora por rango existente. Bastón en las tres ramas."
+    },
+    {
+      "id_diseno": "arquero",
+      "nombre": "Arquero",
+      "referencia": "Arquero — Mau egipcio (arquero)",
+      "ramas": [
+        {
+          "nombre": "Puntería",
+          "habilidades": [
+            {
+              "clave": "arquero.1.1",
+              "orden": 1,
+              "nombre": "Ataque triple",
+              "definitiva": false,
+              "descripcion": "3×85%.",
+              "escalado": "85% AD/flecha",
+              "clave_vfx": "arquero.1.1"
+            },
+            {
+              "clave": "arquero.1.2",
+              "orden": 2,
+              "nombre": "Disparo evasivo",
+              "definitiva": false,
+              "descripcion": "150%, dispara y retrocede 4 bloques, instantáneo/CD8, sin atravesar paredes.",
+              "escalado": "150% AD",
+              "clave_vfx": "arquero.1.2"
+            },
+            {
+              "clave": "arquero.1.3",
+              "orden": 3,
+              "nombre": "Abanico repelente",
+              "definitiva": false,
+              "descripcion": "Empuja a todos los enemigos golpeados en cono.",
+              "escalado": "110% AD",
+              "clave_vfx": "arquero.1.3"
+            },
+            {
+              "clave": "arquero.1.4",
+              "orden": 4,
+              "nombre": "Disparo cargado",
+              "definitiva": false,
+              "descripcion": "Hasta 320% según duración del botón.",
+              "escalado": "hasta 320% AD",
+              "clave_vfx": "arquero.1.4"
+            },
+            {
+              "clave": "arquero.1.5",
+              "orden": 5,
+              "nombre": "Lluvia de flechas",
+              "definitiva": true,
+              "descripcion": "100%/s en área durante 6 s.",
+              "escalado": "100% AD/s",
+              "clave_vfx": "arquero.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Bestias",
+          "habilidades": [
+            {
+              "clave": "arquero.2.1",
+              "orden": 1,
+              "nombre": "Invocar oso",
+              "definitiva": false,
+              "descripcion": "Tanque, provocación, resistencia, protección.",
+              "escalado": "vida: 35% VMáx + 80% AD; zarpazo 45% AD",
+              "clave_vfx": "arquero.2.1"
+            },
+            {
+              "clave": "arquero.2.2",
+              "orden": 2,
+              "nombre": "Invocar lobo",
+              "definitiva": false,
+              "descripcion": "Daño, persecución, mordidas y sangrado.",
+              "escalado": "vida: 20% VMáx + 45% AD; mordida 75% AD",
+              "clave_vfx": "arquero.2.2"
+            },
+            {
+              "clave": "arquero.2.3",
+              "orden": 3,
+              "nombre": "Invocar halcón",
+              "definitiva": false,
+              "descripcion": "Aéreo, detección, ataques a distancia.",
+              "escalado": "vida: 15% VMáx + 35% AD; ataque 50% AD",
+              "clave_vfx": "arquero.2.3"
+            },
+            {
+              "clave": "arquero.2.4",
+              "orden": 4,
+              "nombre": "Orden de ataque",
+              "definitiva": false,
+              "descripcion": "Especial de la bestia activa.",
+              "escalado": "Oso 100% AD; lobo 150% AD; halcón 120% AD",
+              "clave_vfx": "arquero.2.4"
+            },
+            {
+              "clave": "arquero.2.5",
+              "orden": 5,
+              "nombre": "Instinto salvaje",
+              "definitiva": true,
+              "descripcion": "Potencia bestia durante 12 s.",
+              "escalado": "Fijo: multiplica atributos de la bestia",
+              "clave_vfx": "arquero.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Trampas",
+          "habilidades": [
+            {
+              "clave": "arquero.3.1",
+              "orden": 1,
+              "nombre": "Trampa explosiva",
+              "definitiva": false,
+              "descripcion": "250% Fuego y quema.",
+              "escalado": "175% AD + 75% AP",
+              "clave_vfx": "arquero.3.1"
+            },
+            {
+              "clave": "arquero.3.2",
+              "orden": 2,
+              "nombre": "Trampa congelante",
+              "definitiva": false,
+              "descripcion": "Área, probabilidad congelar.",
+              "escalado": "50% AD + 70% AP",
+              "clave_vfx": "arquero.3.2"
+            },
+            {
+              "clave": "arquero.3.3",
+              "orden": 3,
+              "nombre": "Trampa petrificante",
+              "definitiva": false,
+              "descripcion": "Nube de Naturaleza, probabilidad petrificar.",
+              "escalado": "50% AD + 70% AP",
+              "clave_vfx": "arquero.3.3"
+            },
+            {
+              "clave": "arquero.3.4",
+              "orden": 4,
+              "nombre": "Trampa eléctrica",
+              "definitiva": false,
+              "descripcion": "Área, probabilidad Electrificado.",
+              "escalado": "50% AD + 70% AP",
+              "clave_vfx": "arquero.3.4"
+            },
+            {
+              "clave": "arquero.3.5",
+              "orden": 5,
+              "nombre": "Campo de caza",
+              "definitiva": true,
+              "descripcion": "Coloca varias trampas en área.",
+              "escalado": "Coeficiente de cada trampa, sin multiplicador adicional",
+              "clave_vfx": "arquero.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Puntería: Ojo de águila (+3 bloques alcance), Manos veloces (+20% velocidad ataque), Dominio del arco (+2 Destreza/rango, hasta +10, como mejora de stat permanente). Flechas neutras y seleccionables Fuego, Agua/Hielo, Naturaleza, Electricidad, con posibilidad de aplicar estado correspondiente. Bestias: Vínculo salvaje +20% daño/vida, Adiestramiento (CD órdenes), Lealtad (regeneración fuera combate). Trampas: Maestro trampero (límite), Colocación rápida, Mecanismo oculto; colocar antes del combate.\n\nSolo una bestia activa, sin límite de duración hasta morir, retirar o cambiarla. Cambio directo, la anterior se retira automáticamente si la nueva está disponible. Cada una tiene salud, estadísticas, órdenes atacar/seguir/quedarse/regresar. Conservar salud al retirar, no curar por reinvocar. Otras disponibles pueden invocarse durante CD de una bestia. CD muerte/relevo: oso 90/30 s, lobo 60/20 s, halcón 45/15 s. Especiales: oso Zarpazo sísmico (área, provoca y derriba); lobo Cacería sangrienta (embestida/mordidas/sangrado); halcón Picado del cazador (revela y marca).\n\n\n**Ficha estructurada del Arquero:** [ARQUERO.json](ARQUERO.json). Contiene sus tres ramas (15 activas, nueve pasivas), los coeficientes AD/AP y la información de las tres bestias. Es documentación de diseño, no un catálogo activo.\n\n\n**Cambio de bestia:** comprobar primero que la nueva está disponible. Si no lo está, conservar la actual sin consumir recursos. Si lo está, retirar la anterior y comenzar únicamente su CD de relevo. La vida de cada una se conserva cuando se retira; morir inicia su CD de muerte y exige volver a invocarla una vez disponible. No se recupera vida por alternarlas. Orden de ataque usa el especial de la criatura presente; Instinto salvaje dura 12 s. Mantener por separado las órdenes de atacar, seguir, quedarse y regresar.\n\n**Propuestas pendientes de aprobación:** aplicar el CD de relevo al retiro manual, conservar los CD y la vida entre mapas/reconexiones, retirar la criatura superviviente al KO del arquero y terminar Instinto salvaje al relevarla. Las probabilidades, mitigaciones, velocidades y duraciones que no se han acordado quedan pendientes de balance.\n\n**Implementación parcial:** los cinco ataques de Puntería ya sustituyen los ataques originales conservando sus IDs y posiciones de aprendizaje. El árbol antiguo sigue disponible hasta integrar todas las Bestias y Trampas; se mantiene Salto atrás durante esta transición. Abanico repelente empuja 2 bloques, Ataque triple usa una flecha cada 0,18 s y Disparo evasivo se detiene ante obstáculos. Los enfriamientos existentes se mantienen salvo Ataque triple, ahora 4 s. Las pasivas y flechas elementales se implementarán con el árbol definitivo."
+    },
+    {
+      "id_diseno": "clerigo",
+      "nombre": "Clérigo",
+      "referencia": "Clérigo — Angora (clerigo)",
+      "ramas": [
+        {
+          "nombre": "Bendiciones",
+          "habilidades": [
+            {
+              "clave": "clerigo.1.1",
+              "orden": 1,
+              "nombre": "Bendición divina",
+              "definitiva": false,
+              "descripcion": "+15% Fuerza/Inteligencia/Destreza 120 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "clerigo.1.1"
+            },
+            {
+              "clave": "clerigo.1.2",
+              "orden": 2,
+              "nombre": "Gracia celestial",
+              "definitiva": false,
+              "descripcion": "+15% Agilidad/movimiento 120 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "clerigo.1.2"
+            },
+            {
+              "clave": "clerigo.1.3",
+              "orden": 3,
+              "nombre": "Espíritu de batalla",
+              "definitiva": false,
+              "descripcion": "+20% daño físico/mágico 60 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "clerigo.1.3"
+            },
+            {
+              "clave": "clerigo.1.4",
+              "orden": 4,
+              "nombre": "Gloria sagrada",
+              "definitiva": false,
+              "descripcion": "+15 puntos crítico, resistencia estados 60 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "clerigo.1.4"
+            },
+            {
+              "clave": "clerigo.1.5",
+              "orden": 5,
+              "nombre": "Consagración del ejército",
+              "definitiva": true,
+              "descripcion": "Aliados +20% daño/defensa, +15% velocidad ataque 12 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "clerigo.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Curación",
+          "habilidades": [
+            {
+              "clave": "clerigo.2.1",
+              "orden": 1,
+              "nombre": "Sanación",
+              "definitiva": false,
+              "descripcion": "25% de vida máx. objetivo + 1,5×INT del Clérigo (coeficiente propuesto).",
+              "escalado": "25% VMáx objetivo + 1,5 × INT",
+              "clave_vfx": "clerigo.2.1"
+            },
+            {
+              "clave": "clerigo.2.2",
+              "orden": 2,
+              "nombre": "Barrera de la fe",
+              "definitiva": false,
+              "descripcion": "Escudo por INT, se agota al límite de absorción o quinto impacto.",
+              "escalado": "120% AP + 5% VMáx propio (absorción)",
+              "clave_vfx": "clerigo.2.2"
+            },
+            {
+              "clave": "clerigo.2.3",
+              "orden": 3,
+              "nombre": "Santuario",
+              "definitiva": false,
+              "descripcion": "Campo de curación grupal 6 s, 5% vida/s + escalado INT.",
+              "escalado": "5% VMáx objetivo + 30% AP/s",
+              "clave_vfx": "clerigo.2.3"
+            },
+            {
+              "clave": "clerigo.2.4",
+              "orden": 4,
+              "nombre": "Purificación divina",
+              "definitiva": false,
+              "descripcion": "Limpia estados negativos. Propuesta; alternativa Manto celestial (40% reducción daño).",
+              "escalado": "Fijo",
+              "clave_vfx": "clerigo.2.4"
+            },
+            {
+              "clave": "clerigo.2.5",
+              "orden": 5,
+              "nombre": "Resurrección",
+              "definitiva": true,
+              "descripcion": "Aliado KO revive 50% vida/maná.",
+              "escalado": "Fijo",
+              "clave_vfx": "clerigo.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Combate",
+          "habilidades": [
+            {
+              "clave": "clerigo.3.1",
+              "orden": 1,
+              "nombre": "Rayo sagrado",
+              "definitiva": false,
+              "descripcion": "250% mágico individual.",
+              "escalado": "250% AP",
+              "clave_vfx": "clerigo.3.1"
+            },
+            {
+              "clave": "clerigo.3.2",
+              "orden": 2,
+              "nombre": "Impacto consagrado",
+              "definitiva": false,
+              "descripcion": "220% físico y empuje.",
+              "escalado": "220% AD",
+              "clave_vfx": "clerigo.3.2"
+            },
+            {
+              "clave": "clerigo.3.3",
+              "orden": 3,
+              "nombre": "Furia del Devoto",
+              "definitiva": false,
+              "descripcion": "10 s, +30% daño físico, +20% mágico, +20% velocidad ataque, +40 puntos crítico; instantáneo/CD30 propuesto.",
+              "escalado": "Fijo",
+              "clave_vfx": "clerigo.3.3"
+            },
+            {
+              "clave": "clerigo.3.4",
+              "orden": 4,
+              "nombre": "Estallido divino",
+              "definitiva": false,
+              "descripcion": "240% mágico alrededor, posible ceguera.",
+              "escalado": "240% AP",
+              "clave_vfx": "clerigo.3.4"
+            },
+            {
+              "clave": "clerigo.3.5",
+              "orden": 5,
+              "nombre": "Juicio celestial",
+              "definitiva": true,
+              "descripcion": "Seis impactos mágicos de 90% en área.",
+              "escalado": "90% AP/impacto",
+              "clave_vfx": "clerigo.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Dopas distintas acumulables; iguales renuevan duración sin duplicar efecto. Bendiciones: Devoción (duración +20%), Bendiciones superiores, Fe inagotable (coste maná). Curación: Maestría curativa +20%, Oración profunda (casteo), Misericordia divina (curar bajo 30%). Combate: Guerrero de la fe (+15% daño físico/mágico), Arma consagrada (básicos físicos), Fanatismo (velocidad/crítico). Combate físico escala poder físico y mágico INT; mantener bastón disponible, adaptar modalidad de básicos físicos. La curación mayor y regeneración divina se retiran."
+    },
+    {
+      "id_diseno": "ladron",
+      "nombre": "Asesino",
+      "referencia": "Asesino — Bombay (ladron)",
+      "ramas": [
+        {
+          "nombre": "Dagas",
+          "habilidades": [
+            {
+              "clave": "ladron.1.1",
+              "orden": 1,
+              "nombre": "Corte gemelo",
+              "definitiva": false,
+              "descripcion": "2×90%.",
+              "escalado": "90% AD/golpe",
+              "clave_vfx": "ladron.1.1"
+            },
+            {
+              "clave": "ladron.1.2",
+              "orden": 2,
+              "nombre": "Puñalada traicionera",
+              "definitiva": false,
+              "descripcion": "180% frontal/270% espalda.",
+              "escalado": "180% AD (270% espalda)",
+              "clave_vfx": "ladron.1.2"
+            },
+            {
+              "clave": "ladron.1.3",
+              "orden": 3,
+              "nombre": "Abanico tóxico",
+              "definitiva": false,
+              "descripcion": "Cinco cortes venenosos frontales en abanico, pueden envenenar.",
+              "escalado": "40% AD + 15% AP/corte",
+              "clave_vfx": "ladron.1.3"
+            },
+            {
+              "clave": "ladron.1.4",
+              "orden": 4,
+              "nombre": "Frenesí asesino",
+              "definitiva": false,
+              "descripcion": "+30% velocidad ataque, +25 puntos crítico 8 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "ladron.1.4"
+            },
+            {
+              "clave": "ladron.1.5",
+              "orden": 5,
+              "nombre": "Danza mortal",
+              "definitiva": true,
+              "descripcion": "12×50%, críticos posibles.",
+              "escalado": "50% AD/golpe",
+              "clave_vfx": "ladron.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Garras",
+          "habilidades": [
+            {
+              "clave": "ladron.2.1",
+              "orden": 1,
+              "nombre": "Zarpazo triple",
+              "definitiva": false,
+              "descripcion": "210%.",
+              "escalado": "210% AD",
+              "clave_vfx": "ladron.2.1"
+            },
+            {
+              "clave": "ladron.2.2",
+              "orden": 2,
+              "nombre": "Desgarro profundo",
+              "definitiva": false,
+              "descripcion": "280%, sangrado y −15% defensa 5 s.",
+              "escalado": "280% AD; sangrado 60% AD total",
+              "clave_vfx": "ladron.2.2"
+            },
+            {
+              "clave": "ladron.2.3",
+              "orden": 3,
+              "nombre": "Garra sónica",
+              "definitiva": false,
+              "descripcion": "8×65% a uno, posible aturdimiento final.",
+              "escalado": "65% AD/golpe",
+              "clave_vfx": "ladron.2.3"
+            },
+            {
+              "clave": "ladron.2.4",
+              "orden": 4,
+              "nombre": "Filo depredador",
+              "definitiva": false,
+              "descripcion": "+25% daño físico, +30% daño crítico, ignora 20% defensa 8 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "ladron.2.4"
+            },
+            {
+              "clave": "ladron.2.5",
+              "orden": 5,
+              "nombre": "Descuartizamiento",
+              "definitiva": true,
+              "descripcion": "X de garras, 500%, aumenta contra poca vida.",
+              "escalado": "500% AD",
+              "clave_vfx": "ladron.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Sombras",
+          "habilidades": [
+            {
+              "clave": "ladron.3.1",
+              "orden": 1,
+              "nombre": "Bomba de humo",
+              "definitiva": false,
+              "descripcion": "Ciega y facilita escapar.",
+              "escalado": "Fijo",
+              "clave_vfx": "ladron.3.1"
+            },
+            {
+              "clave": "ladron.3.2",
+              "orden": 2,
+              "nombre": "Sigilo",
+              "definitiva": false,
+              "descripcion": "Invisible hasta atacar, recibir daño o ser revelado.",
+              "escalado": "Fijo",
+              "clave_vfx": "ladron.3.2"
+            },
+            {
+              "clave": "ladron.3.3",
+              "orden": 3,
+              "nombre": "Paso sombrío",
+              "definitiva": false,
+              "descripcion": "Teletransporte detrás del objetivo.",
+              "escalado": "Fijo",
+              "clave_vfx": "ladron.3.3"
+            },
+            {
+              "clave": "ladron.3.4",
+              "orden": 4,
+              "nombre": "Ancla sombría",
+              "definitiva": false,
+              "descripcion": "Marca posición 6 s y permite regresar al reactivar, CD25.",
+              "escalado": "Fijo",
+              "clave_vfx": "ladron.3.4"
+            },
+            {
+              "clave": "ladron.3.5",
+              "orden": 5,
+              "nombre": "Marca del verdugo",
+              "definitiva": true,
+              "descripcion": "Marca enemigo 6 s, impacto al finalizar de 30% del daño propio infligido al marcado, CD40.",
+              "escalado": "30% daño real acumulado; sin doble escalado",
+              "clave_vfx": "ladron.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Dagas veloces, Garras tres cuchillas por mano, menos velocidad y más daño. Sombras con ambas armas. Dagas: Doble ataque, Dagas afiladas, Agilidad felina. Garras: Garras afiladas, Depredador, Herida abierta (sangrado). Sombras: Emboscada (+50% primer golpe desde sigilo), Presencia oculta, Reflejos felinos. Se retiran rama Venenos, Sello del silencio y Mil sombras."
+    },
+    {
+      "id_diseno": "monje",
+      "nombre": "Monje",
+      "referencia": "Monje — Siamés (monje)",
+      "ramas": [
+        {
+          "nombre": "Artes marciales",
+          "habilidades": [
+            {
+              "clave": "monje.1.1",
+              "orden": 1,
+              "nombre": "Puño resonante",
+              "definitiva": false,
+              "descripcion": "Proyectil 100%, marca 3 s, reactivar se acerca y patea 180%.",
+              "escalado": "100% AD + 180% AD en reactivación",
+              "clave_vfx": "monje.1.1"
+            },
+            {
+              "clave": "monje.1.2",
+              "orden": 2,
+              "nombre": "Combo marcial",
+              "definitiva": false,
+              "descripcion": "Tres puños, codazo y rodillazo 5×60%.",
+              "escalado": "60% AD/golpe",
+              "clave_vfx": "monje.1.2"
+            },
+            {
+              "clave": "monje.1.3",
+              "orden": 3,
+              "nombre": "Patada ascendente",
+              "definitiva": false,
+              "descripcion": "220%, levanta 1 s.",
+              "escalado": "220% AD",
+              "clave_vfx": "monje.1.3"
+            },
+            {
+              "clave": "monje.1.4",
+              "orden": 4,
+              "nombre": "Palma destructora",
+              "definitiva": false,
+              "descripcion": "250%, ignora 35% defensa.",
+              "escalado": "250% AD",
+              "clave_vfx": "monje.1.4"
+            },
+            {
+              "clave": "monje.1.5",
+              "orden": 5,
+              "nombre": "Puño del juicio absoluto",
+              "definitiva": true,
+              "descripcion": "Consume todo maná restante, daño físico 300% + 7×porcentaje de maná, hasta 1000%; mínimo maná/CD alto pendientes.",
+              "escalado": "(300 + 7 × % maná restante) % AD; tope 1000% AD",
+              "clave_vfx": "monje.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Disciplina",
+          "habilidades": [
+            {
+              "clave": "monje.2.1",
+              "orden": 1,
+              "nombre": "Meditación",
+              "definitiva": false,
+              "descripcion": "Recupera 30% vida/maná en 2 s.",
+              "escalado": "30% VMáx + 40% AP de vida; maná fijo 30%",
+              "clave_vfx": "monje.2.1"
+            },
+            {
+              "clave": "monje.2.2",
+              "orden": 2,
+              "nombre": "Cuerpo de hierro",
+              "definitiva": false,
+              "descripcion": "Reduce daño 45% 5 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "monje.2.2"
+            },
+            {
+              "clave": "monje.2.3",
+              "orden": 3,
+              "nombre": "Espíritu de combate",
+              "definitiva": false,
+              "descripcion": "+25% físico, +20% mágico, +20% velocidad ataque 10 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "monje.2.3"
+            },
+            {
+              "clave": "monje.2.4",
+              "orden": 4,
+              "nombre": "Paso celestial",
+              "definitiva": false,
+              "descripcion": "+30% movimiento, +25% esquiva 6 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "monje.2.4"
+            },
+            {
+              "clave": "monje.2.5",
+              "orden": 5,
+              "nombre": "Mente inquebrantable",
+              "definitiva": true,
+              "descripcion": "Limpia estados negativos propios, inmunidad 5 s, activable bajo controles, CD45, sin bonus ofensivo.",
+              "escalado": "Fijo",
+              "clave_vfx": "monje.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Dominio elemental",
+          "habilidades": [
+            {
+              "clave": "monje.3.1",
+              "orden": 1,
+              "nombre": "Dragón de fuego",
+              "definitiva": false,
+              "descripcion": "250% mágico Fuego, quemadura.",
+              "escalado": "250% AP",
+              "clave_vfx": "monje.3.1"
+            },
+            {
+              "clave": "monje.3.2",
+              "orden": 2,
+              "nombre": "Dragón de hielo",
+              "definitiva": false,
+              "descripcion": "220% mágico Agua, prob. congela.",
+              "escalado": "220% AP",
+              "clave_vfx": "monje.3.2"
+            },
+            {
+              "clave": "monje.3.3",
+              "orden": 3,
+              "nombre": "Palma de la tierra",
+              "definitiva": false,
+              "descripcion": "220% mágico Naturaleza, prob. petrifica.",
+              "escalado": "220% AP",
+              "clave_vfx": "monje.3.3"
+            },
+            {
+              "clave": "monje.3.4",
+              "orden": 4,
+              "nombre": "Dragón del trueno",
+              "definitiva": false,
+              "descripcion": "250% mágico Electricidad, prob. electrifica.",
+              "escalado": "250% AP",
+              "clave_vfx": "monje.3.4"
+            },
+            {
+              "clave": "monje.3.5",
+              "orden": 5,
+              "nombre": "Convergencia de los cuatro dragones",
+              "definitiva": true,
+              "descripcion": "Hielo → Electricidad → Naturaleza → Fuego, daño mágico y prob. estados.",
+              "escalado": "150% AP por dragón",
+              "clave_vfx": "monje.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Artes marciales: mantener potencia de combos y artes sin armas (pasivas por definir para este árbol). Disciplina: Cuerpo templado +10% vida/defensa, Respiración profunda (Meditación), Mente y cuerpo (duración). Dominio elemental: Armonía elemental +15% daño elemental, Flujo espiritual (maná), Maestro de los elementos (prob. estados); escala INT. Referencia visual futura: dragones propios de Pantera y Tigre Muay Thai de Feral Wars cuando estén disponibles."
+    },
+    {
+      "id_diseno": "tanque",
+      "nombre": "Paladín",
+      "referencia": "Paladín — Mastín tibetano (tanque)",
+      "ramas": [
+        {
+          "nombre": "Escudo",
+          "habilidades": [
+            {
+              "clave": "tanque.1.1",
+              "orden": 1,
+              "nombre": "Golpe de escudo",
+              "definitiva": false,
+              "descripcion": "140%, empuja y aturde 1 s.",
+              "escalado": "140% AD",
+              "clave_vfx": "tanque.1.1"
+            },
+            {
+              "clave": "tanque.1.2",
+              "orden": 2,
+              "nombre": "Provocación",
+              "definitiva": false,
+              "descripcion": "Provoca 5 s, +20% defensa.",
+              "escalado": "Fijo",
+              "clave_vfx": "tanque.1.2"
+            },
+            {
+              "clave": "tanque.1.3",
+              "orden": 3,
+              "nombre": "Muralla impenetrable",
+              "definitiva": false,
+              "descripcion": "Reduce 70% daño frontal 4 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "tanque.1.3"
+            },
+            {
+              "clave": "tanque.1.4",
+              "orden": 4,
+              "nombre": "Escudo de represalia",
+              "definitiva": false,
+              "descripcion": "Refleja 35% daño físico 6 s.",
+              "escalado": "35% del daño recibido, sin doble escalado",
+              "clave_vfx": "tanque.1.4"
+            },
+            {
+              "clave": "tanque.1.5",
+              "orden": 5,
+              "nombre": "Fortaleza sagrada",
+              "definitiva": true,
+              "descripcion": "8 s, bloqueos curan y aumentan resistencia.",
+              "escalado": "20% AP por bloqueo (cura; máximo 1/s)",
+              "clave_vfx": "tanque.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Martillo",
+          "habilidades": [
+            {
+              "clave": "tanque.2.1",
+              "orden": 1,
+              "nombre": "Mazazo sagrado",
+              "definitiva": false,
+              "descripcion": "180% físico.",
+              "escalado": "180% AD",
+              "clave_vfx": "tanque.2.1"
+            },
+            {
+              "clave": "tanque.2.2",
+              "orden": 2,
+              "nombre": "Golpe sísmico",
+              "definitiva": false,
+              "descripcion": "220% área y derribo.",
+              "escalado": "220% AD",
+              "clave_vfx": "tanque.2.2"
+            },
+            {
+              "clave": "tanque.2.3",
+              "orden": 3,
+              "nombre": "Martillo celestial",
+              "definitiva": false,
+              "descripcion": "280% proyectil y explosión.",
+              "escalado": "280% AD",
+              "clave_vfx": "tanque.2.3"
+            },
+            {
+              "clave": "tanque.2.4",
+              "orden": 4,
+              "nombre": "Mjölnir",
+              "definitiva": false,
+              "descripcion": "120% físico al lanzar, rayo 160% eléctrico y aturdimiento 1,5 s, 120% físico al regresar; alcance 8, CD18, reinicia CD si elimina con cualquiera de impactos.",
+              "escalado": "120% AD ida + 160% AP rayo + 120% AD vuelta",
+              "clave_vfx": "tanque.2.4"
+            },
+            {
+              "clave": "tanque.2.5",
+              "orden": 5,
+              "nombre": "Juicio del templario",
+              "definitiva": true,
+              "descripcion": "Cinco golpes; cada uno inflige 8% vida máx. Paladín como daño verdadero y cuesta 5% vida propia; detiene si no puede pagar, respeta invulnerabilidad, CD40.",
+              "escalado": "8% VMáx propio por golpe (verdadero; sin AD/AP)",
+              "clave_vfx": "tanque.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Devoción",
+          "habilidades": [
+            {
+              "clave": "tanque.3.1",
+              "orden": 1,
+              "nombre": "Luz protectora",
+              "definitiva": false,
+              "descripcion": "Cura propio/aliado, escala INT/VIT.",
+              "escalado": "10% VMáx objetivo + 70% AP + 0,5 × VIT",
+              "clave_vfx": "tanque.3.1"
+            },
+            {
+              "clave": "tanque.3.2",
+              "orden": 2,
+              "nombre": "Devoción",
+              "definitiva": false,
+              "descripcion": "Hasta 4 aliados, 50% daño transferido, 10 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "tanque.3.2"
+            },
+            {
+              "clave": "tanque.3.3",
+              "orden": 3,
+              "nombre": "Refugio",
+              "definitiva": false,
+              "descripcion": "Protege aliados detrás del escudo.",
+              "escalado": "Fijo",
+              "clave_vfx": "tanque.3.3"
+            },
+            {
+              "clave": "tanque.3.4",
+              "orden": 4,
+              "nombre": "Intervención celestial",
+              "definitiva": false,
+              "descripcion": "Limpia estados de aliado, inmunidad a controles 3 s.",
+              "escalado": "Fijo",
+              "clave_vfx": "tanque.3.4"
+            },
+            {
+              "clave": "tanque.3.5",
+              "orden": 5,
+              "nombre": "Bastión divino",
+              "definitiva": true,
+              "descripcion": "Barrera a cada aliado cercano equivalente a 20% vida máxima Paladín, 8 s.",
+              "escalado": "20% VMáx propio + 60% AP (escudo)",
+              "clave_vfx": "tanque.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Maza o martillo de una mano + escudo, no lanza. Escudo: Bloqueo experto, Escudo reforzado, Inamovible. Martillo: Martillo pesado, Impacto demoledor, Poder de la vitalidad; Mjölnir escala poder físico en ida/vuelta e INT en rayo. Devoción: Protector juramentado, Fe inquebrantable, Corazón sagrado. Se eliminan Sacrificio, Martillo de juicio, Juramento sagrado y Último sacrificio. La única habilidad que consume vida propia para daño verdadero es Juicio del templario."
+    },
+    {
+      "id_diseno": "berserker",
+      "nombre": "Berserker",
+      "referencia": "Berserker — Rottweiler (berserker)",
+      "ramas": [
+        {
+          "nombre": "Hachas",
+          "habilidades": [
+            {
+              "clave": "berserker.1.1",
+              "orden": 1,
+              "nombre": "Hachazo doble",
+              "definitiva": false,
+              "descripcion": "2 × 110% AD",
+              "furia": "15: tercer golpe, 330% AD total",
+              "cd_s": 4,
+              "clave_vfx": "berserker.1.1"
+            },
+            {
+              "clave": "berserker.1.2",
+              "orden": 2,
+              "nombre": "Desgarro brutal",
+              "definitiva": false,
+              "descripcion": "220% AD + sangrado acumulable de 60% AD total en 5 s",
+              "furia": "20: duplica sangrado",
+              "cd_s": 8,
+              "clave_vfx": "berserker.1.2"
+            },
+            {
+              "clave": "berserker.1.3",
+              "orden": 3,
+              "nombre": "Hacha arrojadiza",
+              "definitiva": false,
+              "descripcion": "200% AD, ralentiza 40% 3 s",
+              "furia": "15: inmoviliza 1,5 s",
+              "cd_s": 10,
+              "clave_vfx": "berserker.1.3"
+            },
+            {
+              "clave": "berserker.1.4",
+              "orden": 4,
+              "nombre": "Ciclón sangriento",
+              "definitiva": false,
+              "descripcion": "75% AD/s en área 3 s; permite desplazarse",
+              "furia": "25: dura 5 s",
+              "cd_s": 18,
+              "clave_vfx": "berserker.1.4"
+            },
+            {
+              "clave": "berserker.1.5",
+              "orden": 5,
+              "nombre": "Ejecución salvaje",
+              "definitiva": true,
+              "descripcion": "400% AD, doble contra enemigos con menos de 25% vida",
+              "furia": "30: umbral 35%",
+              "cd_s": 60,
+              "clave_vfx": "berserker.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Furia",
+          "habilidades": [
+            {
+              "clave": "berserker.2.1",
+              "orden": 1,
+              "nombre": "Rugido salvaje",
+              "definitiva": false,
+              "descripcion": "Genera 25 de Furia",
+              "furia": "No consume",
+              "cd_s": 15,
+              "clave_vfx": "berserker.2.1"
+            },
+            {
+              "clave": "berserker.2.2",
+              "orden": 2,
+              "nombre": "Salto furioso",
+              "definitiva": false,
+              "descripcion": "200% AD y derribo en área",
+              "furia": "20: área +50%",
+              "cd_s": 12,
+              "clave_vfx": "berserker.2.2"
+            },
+            {
+              "clave": "berserker.2.3",
+              "orden": 3,
+              "nombre": "Rabia descontrolada",
+              "definitiva": false,
+              "descripcion": "+35% daño físico y +15% daño recibido 8 s",
+              "furia": "25: elimina penalización",
+              "cd_s": 25,
+              "clave_vfx": "berserker.2.3"
+            },
+            {
+              "clave": "berserker.2.4",
+              "orden": 4,
+              "nombre": "Frenesí",
+              "definitiva": false,
+              "descripcion": "+45% ASPD y +20% movimiento 8 s",
+              "furia": "20: dura 12 s",
+              "cd_s": 30,
+              "clave_vfx": "berserker.2.4"
+            },
+            {
+              "clave": "berserker.2.5",
+              "orden": 5,
+              "nombre": "Furia primigenia",
+              "definitiva": true,
+              "descripcion": "12 s; daño físico +0,6% y ASPD +0,4% por punto consumido. Habilidades potenciadas sin gasto durante el efecto",
+              "furia": "Mínimo 50; consume toda la Furia (50–100)",
+              "cd_s": 90,
+              "clave_vfx": "berserker.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Supervivencia",
+          "habilidades": [
+            {
+              "clave": "berserker.3.1",
+              "orden": 1,
+              "nombre": "Sed de sangre",
+              "definitiva": false,
+              "descripcion": "20% robo de vida 8 s",
+              "furia": "20: 30% robo de vida",
+              "cd_s": 20,
+              "clave_vfx": "berserker.3.1"
+            },
+            {
+              "clave": "berserker.3.2",
+              "orden": 2,
+              "nombre": "Segundo aire",
+              "definitiva": false,
+              "descripcion": "25% VMáx + 1,5 × VIT",
+              "furia": "25: 35% VMáx + 1,5 × VIT",
+              "cd_s": 30,
+              "clave_vfx": "berserker.3.2"
+            },
+            {
+              "clave": "berserker.3.3",
+              "orden": 3,
+              "nombre": "Revancha",
+              "definitiva": false,
+              "descripcion": "Almacena 30% de daño recibido durante 5 s; siguiente ataque devuelve lo almacenado +100% AD; límite del daño almacenado 250% AD. No reduce daño recibido",
+              "furia": "20: almacena 50%",
+              "cd_s": 20,
+              "clave_vfx": "berserker.3.3"
+            },
+            {
+              "clave": "berserker.3.4",
+              "orden": 4,
+              "nombre": "Rompecadenas",
+              "definitiva": false,
+              "descripcion": "Elimina estados de control actuales (congelación, petrificación, inmovilización, aturdimiento)",
+              "furia": "25: inmunidad a nuevos controles 3 s",
+              "cd_s": 40,
+              "clave_vfx": "berserker.3.4"
+            },
+            {
+              "clave": "berserker.3.5",
+              "orden": 5,
+              "nombre": "Último aliento",
+              "definitiva": true,
+              "descripcion": "6 s sin bajar de 1 vida; eliminar enemigo durante el efecto recupera 25% VMáx",
+              "furia": "40: primera eliminación recupera 40% VMáx en vez de 25%",
+              "cd_s": 120,
+              "clave_vfx": "berserker.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Diseño revisado y aprobado por Roberto. Armamento: dos hachas. Stats principales: Fuerza, Agilidad y Vitalidad. Esta ficha no activa mecánicas ni modifica modelos. Los números son iniciales de balance.\n\n**Furia:** recurso adicional al maná, de 0 a 100. Ataque básico +5, básico crítico +8 (en lugar de +5), recibir golpe enemigo +5, eliminar enemigo +15, Rugido salvaje +25. Disminuye fuera de combate (ritmo pendiente). Bonos de daño físico y velocidad de ataque: 0–24 = 0%; 25–49 = 5%; 50–74 = 10%; 75–99 = 15%; 100 = 20%. El jugador puede elegir versión normal o gastar Furia para potenciar una habilidad; si no tiene suficiente, conserva la versión normal.\n\n\n**Pasivas de Hachas:** Hojas dentadas (+20% sangrado), Fuerza brutal (+15% daño físico), Verdugo (+20% daño contra enemigos con menos de 25% vida).\n\n**Pasivas de Furia:** Sangre hirviente (+20% generación de Furia), Ira creciente (-15% consumo de Furia, excepto Furia primigenia), Instinto salvaje (+25% ASPD con menos de 30% vida).\n\n**Pasivas de Supervivencia:** Duro de roer (+12% VMáx), Devorador (+5% robo de vida), Heridas de guerra (+25% curación recibida con menos de 25% vida).\n\nLa versión revisada sustituye Intimidación, Instinto de supervivencia y Lucha hasta la muerte. Revancha devuelve daño almacenado sin volver a escalar esa parte. Pendientes de balance técnico: frecuencia de generación al recibir golpes, límite del sangrado, redondeo del coste, acumulación de bonos y límites PvP. No se modifican todavía el catálogo activo, el cliente, el servidor ni los recursos 3D."
+    },
+    {
+      "id_diseno": "guardian",
+      "nombre": "Lancero arcano",
+      "referencia": "Lancero arcano — Pastor alemán (guardian)",
+      "ramas": [
+        {
+          "nombre": "Lanza",
+          "habilidades": [
+            {
+              "clave": "guardian.1.1",
+              "orden": 1,
+              "nombre": "Estocada doble",
+              "definitiva": false,
+              "descripcion": "2 × 110% AD; un sello por lanzamiento exitoso",
+              "cd_s": 4,
+              "clave_vfx": "guardian.1.1"
+            },
+            {
+              "clave": "guardian.1.2",
+              "orden": 2,
+              "nombre": "Barrido imperial",
+              "definitiva": false,
+              "descripcion": "180% AD en área, empuja y aplica sellos",
+              "cd_s": 8,
+              "clave_vfx": "guardian.1.2"
+            },
+            {
+              "clave": "guardian.1.3",
+              "orden": 3,
+              "nombre": "Lanza giratoria",
+              "definitiva": false,
+              "descripcion": "300% AD total en área; recibe la bonificación de sellos",
+              "cd_s": 12,
+              "clave_vfx": "guardian.1.3"
+            },
+            {
+              "clave": "guardian.1.4",
+              "orden": 4,
+              "nombre": "Perforación rúnica",
+              "definitiva": false,
+              "descripcion": "260% AD +30% AD por sello que decida consumir",
+              "cd_s": 15,
+              "clave_vfx": "guardian.1.4"
+            },
+            {
+              "clave": "guardian.1.5",
+              "orden": 5,
+              "nombre": "Mil lanzas",
+              "definitiva": true,
+              "descripcion": "5 × 80% AD +200% AD de remate; puede consumir sellos para daño físico adicional (coeficiente pendiente)",
+              "cd_s": 60,
+              "clave_vfx": "guardian.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Dominio elemental",
+          "habilidades": [
+            {
+              "clave": "guardian.2.1",
+              "orden": 1,
+              "nombre": "Estocada elemental",
+              "definitiva": false,
+              "descripcion": "180% AP, proyectil del elemento seleccionado",
+              "cd_s": 5,
+              "clave_vfx": "guardian.2.1"
+            },
+            {
+              "clave": "guardian.2.2",
+              "orden": 2,
+              "nombre": "Ruptura elemental",
+              "definitiva": false,
+              "descripcion": "220% AP en área, elemento seleccionado",
+              "cd_s": 10,
+              "clave_vfx": "guardian.2.2"
+            },
+            {
+              "clave": "guardian.2.3",
+              "orden": 3,
+              "nombre": "Lanza del elemento",
+              "definitiva": false,
+              "descripcion": "250% AP del elemento seleccionado; aplica su efecto exclusivo según las reglas anteriores",
+              "cd_s": 15,
+              "clave_vfx": "guardian.2.3"
+            },
+            {
+              "clave": "guardian.2.4",
+              "orden": 4,
+              "nombre": "Resonancia elemental",
+              "definitiva": false,
+              "descripcion": "100% AP +40% AP por sello consumido; detonación del elemento seleccionado",
+              "cd_s": 20,
+              "clave_vfx": "guardian.2.4"
+            },
+            {
+              "clave": "guardian.2.5",
+              "orden": 5,
+              "nombre": "Lanzas del firmamento",
+              "definitiva": true,
+              "descripcion": "Seis lanzas elementales del cielo, 100% AP por impacto en su área",
+              "cd_s": 60,
+              "clave_vfx": "guardian.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Anclaje",
+          "habilidades": [
+            {
+              "clave": "guardian.3.1",
+              "orden": 1,
+              "nombre": "Desafío rúnico",
+              "definitiva": false,
+              "descripcion": "Provoca monstruos 5 s y genera dos sellos, respetando el límite global",
+              "cd_s": 12,
+              "clave_vfx": "guardian.3.1"
+            },
+            {
+              "clave": "guardian.3.2",
+              "orden": 2,
+              "nombre": "Atracción gravitatoria",
+              "definitiva": false,
+              "descripcion": "Atrae enemigos cercanos, 100% AP",
+              "cd_s": 15,
+              "clave_vfx": "guardian.3.2"
+            },
+            {
+              "clave": "guardian.3.3",
+              "orden": 3,
+              "nombre": "Cuerpo rúnico",
+              "definitiva": false,
+              "descripcion": "+30% defensa física y mágica durante 8 s",
+              "cd_s": 25,
+              "clave_vfx": "guardian.3.3"
+            },
+            {
+              "clave": "guardian.3.4",
+              "orden": 4,
+              "nombre": "Raíces arcanas",
+              "definitiva": false,
+              "descripcion": "Inmoviliza 2 s y genera sellos en enemigos afectados",
+              "cd_s": 25,
+              "clave_vfx": "guardian.3.4"
+            },
+            {
+              "clave": "guardian.3.5",
+              "orden": 5,
+              "nombre": "Dominio gravitatorio",
+              "definitiva": true,
+              "descripcion": "Genera sellos hasta el máximo y duplica durante 10 s la reducción otorgada por ellos, hasta 50%",
+              "cd_s": 90,
+              "clave_vfx": "guardian.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Diseño aprobado por Roberto: segundo tanque de los perros, híbrido AD/AP. Usa exclusivamente una lanza arcana a dos manos, sin escudo; conserva el ID interno guardian. Tres ramas: Lanza, Dominio elemental y Anclaje. No activa mecánicas ni modifica modelos; valores de balance iniciales.\n\n**Sellos arcanos:** los ataques físicos y mágicos aplican sellos; máximo de cinco activos en total por Lancero, distribuibles entre varios enemigos o acumulables en un jefe. Cada sello sobre un objetivo aumenta en 4% el daño físico y mágico que el Lancero le inflige (máximo 20%). Cada sello activo reduce en 5% el daño recibido desde enemigos marcados, hasta 25%. Se pueden conservar para resistir o aumentar daño, consumir en ataques físicos o detonar mágicamente. La aplicación por impacto múltiple, duración y condiciones de expiración requieren balance; no se genera un sello por cada golpe de una misma habilidad indiscriminadamente. No se añade un elemento arcano a la tabla general.\n\n**Afinidad seleccionable de la lanza:** un elemento a la vez, sin ocupar un slot de habilidad. Fuego quema (40% AP total/4 s); Agua/Hielo 40% probabilidad de congelar 2 s; Naturaleza (incluye Tierra y Viento) cura al propio Lancero un 3% de VMáx propia + 20% AP al acertar una habilidad elemental, CD interno 3 s; Electricidad aumenta su velocidad de movimiento 25% durante 4 s, no acumulable. Estos efectos exclusivos no reemplazan los estados y afinidades generales del juego (por ejemplo, petrificado y Electrificado siguen existiendo para otras fuentes). Las habilidades físicas neutras mantienen su AD; las elementales usan el elemento elegido y AP.\n\n\n**Pasivas de Lanza:** Maestría de lanza (+15% daño físico), Alcance superior (+1 bloque), Punta penetrante (+15% penetración física).\n\n**Pasivas propuestas de Dominio elemental:** Poder arcano (+15% AP), Dominio elemental (en lugar de Conductividad exclusivamente eléctrica; mejora de afinidades pendiente de balance), Resonancia profunda (+10% AP por sello detonado).\n\n**Pasivas de Anclaje:** Constitución rúnica (+15% VMáx), Anclaje permanente (aumenta duración de sellos; valor pendiente), Armadura arcana (resistencia mágica adicional equivalente a 10% AP).\n\n**Pendientes de balance:** duración y renovación de sellos; asignación al alcanzar el límite; coeficiente de consumo físico del remate; aplicación de estados por lanzamiento y límites de controles PvP; acumulación de resistencias. Diferenciar daño que escala con AD y AP del elemento utilizado. No aplicar dos veces el escalado o la bonificación de sellos."
+    },
+    {
+      "id_diseno": "ninja",
+      "nombre": "Ninja",
+      "referencia": "Ninja — Husky siberiano",
+      "ramas": [
+        {
+          "nombre": "Shuriken",
+          "habilidades": [
+            {
+              "clave": "ninja.1.1",
+              "orden": 1,
+              "nombre": "Shuriken triple",
+              "definitiva": false,
+              "descripcion": "3×70% AD",
+              "cd_s": 5,
+              "clave_vfx": "ninja.1.1"
+            },
+            {
+              "clave": "ninja.1.2",
+              "orden": 2,
+              "nombre": "Abanico de acero",
+              "definitiva": false,
+              "descripcion": "Cono 150% AD",
+              "cd_s": 8,
+              "clave_vfx": "ninja.1.2"
+            },
+            {
+              "clave": "ninja.1.3",
+              "orden": 3,
+              "nombre": "Estrella de retorno",
+              "definitiva": false,
+              "descripcion": "140% AD por impacto de ida y vuelta",
+              "cd_s": 12,
+              "clave_vfx": "ninja.1.3"
+            },
+            {
+              "clave": "ninja.1.4",
+              "orden": 4,
+              "nombre": "Dardo entorpecedor",
+              "definitiva": false,
+              "descripcion": "130% AD, ralentiza 40% 3 s",
+              "cd_s": 15,
+              "clave_vfx": "ninja.1.4"
+            },
+            {
+              "clave": "ninja.1.5",
+              "orden": 5,
+              "nombre": "Tormenta de acero",
+              "definitiva": true,
+              "descripcion": "10×50% AD en área",
+              "cd_s": 60,
+              "clave_vfx": "ninja.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Ninjatō",
+          "habilidades": [
+            {
+              "clave": "ninja.2.1",
+              "orden": 1,
+              "nombre": "Corte rápido",
+              "definitiva": false,
+              "descripcion": "2×100% AD",
+              "cd_s": 4,
+              "clave_vfx": "ninja.2.1"
+            },
+            {
+              "clave": "ninja.2.2",
+              "orden": 2,
+              "nombre": "Corte relámpago",
+              "definitiva": false,
+              "descripcion": "Desplazamiento hacia enemigo, 180% AD, reinicia CD al eliminar",
+              "cd_s": 10,
+              "clave_vfx": "ninja.2.2"
+            },
+            {
+              "clave": "ninja.2.3",
+              "orden": 3,
+              "nombre": "Contraataque",
+              "definitiva": false,
+              "descripcion": "Postura defensiva; responde al siguiente ataque con 250% AD y aturdimiento",
+              "cd_s": 15,
+              "clave_vfx": "ninja.2.3"
+            },
+            {
+              "clave": "ninja.2.4",
+              "orden": 4,
+              "nombre": "Tajo del viento norte",
+              "definitiva": false,
+              "descripcion": "Cono 230% AD",
+              "cd_s": 18,
+              "clave_vfx": "ninja.2.4"
+            },
+            {
+              "clave": "ninja.2.5",
+              "orden": 5,
+              "nombre": "Danza lunar",
+              "definitiva": true,
+              "descripcion": "6×70% AD, desplazándose entre enemigos",
+              "cd_s": 60,
+              "clave_vfx": "ninja.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Engaño",
+          "habilidades": [
+            {
+              "clave": "ninja.3.1",
+              "orden": 1,
+              "nombre": "Sustitución",
+              "definitiva": false,
+              "descripcion": "Esquiva siguiente ataque físico, retrocede y deja señuelo",
+              "cd_s": 20,
+              "clave_vfx": "ninja.3.1"
+            },
+            {
+              "clave": "ninja.3.2",
+              "orden": 2,
+              "nombre": "Bomba de humo",
+              "definitiva": false,
+              "descripcion": "Ciega en área 3 s",
+              "cd_s": 18,
+              "clave_vfx": "ninja.3.2"
+            },
+            {
+              "clave": "ninja.3.3",
+              "orden": 3,
+              "nombre": "Intercambio",
+              "definitiva": false,
+              "descripcion": "Cambia posición con señuelo",
+              "cd_s": 12,
+              "clave_vfx": "ninja.3.3"
+            },
+            {
+              "clave": "ninja.3.4",
+              "orden": 4,
+              "nombre": "Señuelo explosivo",
+              "definitiva": false,
+              "descripcion": "Consume señuelo, 180% AD en área, aturde 1 s",
+              "cd_s": 15,
+              "clave_vfx": "ninja.3.4"
+            },
+            {
+              "clave": "ninja.3.5",
+              "orden": 5,
+              "nombre": "Danza de los Espejismos",
+              "definitiva": true,
+              "descripcion": "8 s, tres desplazamientos en cualquier dirección, 150% AD por cada desplazamiento que atraviese al enemigo (450% AD máximo por objetivo). No atraviesa paredes ni funciona estando aturdido; solo siluetas visuales momentáneas, no clones invocados.",
+              "cd_s": 75,
+              "clave_vfx": "ninja.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Diseño aprobado: movilidad, armas arrojadizas y engaño. Daño físico AD. Shuriken exige armas arrojadizas, Ninjatō exige espada ninja, Engaño admite ambas. Un solo señuelo persistente, duración 6 s; se puede intercambiar con él o detonarlo.\n\n\nPasivas de Shuriken: Precisión ninja (+15% penetración física), Armas ligeras (+20% velocidad de ataque), Maestro arrojadizo (+20% alcance). De Ninjatō: Desenvaine veloz (+15% velocidad de ataque), Filo preciso (+15% crítico), Oportunista (+20% daño a enemigos bajo control). De Engaño: Pies ligeros (+15% velocidad de movimiento), Ilusión perfecta (+3 s de señuelo), Maestro del engaño (−15% CD de habilidades de rama). Valores iniciales, mecánicas sin duración explícita pendientes de balance."
+    },
+    {
+      "id_diseno": "chaman",
+      "nombre": "Chamán sanador",
+      "referencia": "Chamán sanador — Golden Retriever",
+      "ramas": [
+        {
+          "nombre": "Sanación ancestral",
+          "habilidades": [
+            {
+              "clave": "chaman.1.1",
+              "orden": 1,
+              "nombre": "Toque sanador",
+              "definitiva": false,
+              "descripcion": "15% VMáx del objetivo +80% AP",
+              "cd_s": 5,
+              "clave_vfx": "chaman.1.1"
+            },
+            {
+              "clave": "chaman.1.2",
+              "orden": 2,
+              "nombre": "Semilla de vida",
+              "definitiva": false,
+              "descripcion": "3% VMáx del objetivo +15% AP por segundo, 5 s",
+              "cd_s": 10,
+              "clave_vfx": "chaman.1.2"
+            },
+            {
+              "clave": "chaman.1.3",
+              "orden": 3,
+              "nombre": "Curación en cadena",
+              "definitiva": false,
+              "descripcion": "Rebota entre hasta cinco aliados, pierde 15% de potencia por salto; curación inicial pendiente de balance",
+              "cd_s": 12,
+              "clave_vfx": "chaman.1.3"
+            },
+            {
+              "clave": "chaman.1.4",
+              "orden": 4,
+              "nombre": "Purificación ancestral",
+              "definitiva": false,
+              "descripcion": "Elimina estados negativos, cura 10% VMáx del objetivo +60% AP",
+              "cd_s": 20,
+              "clave_vfx": "chaman.1.4"
+            },
+            {
+              "clave": "chaman.1.5",
+              "orden": 5,
+              "nombre": "Gran espíritu",
+              "definitiva": true,
+              "descripcion": "Resucita hasta tres aliados cercanos con 30% de vida y maná",
+              "cd_s": 180,
+              "clave_vfx": "chaman.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Tótems",
+          "habilidades": [
+            {
+              "clave": "chaman.2.1",
+              "orden": 1,
+              "nombre": "Tótem de vida",
+              "definitiva": false,
+              "descripcion": "Curación periódica en área durante 10 s; coeficiente pendiente",
+              "cd_s": 18,
+              "clave_vfx": "chaman.2.1"
+            },
+            {
+              "clave": "chaman.2.2",
+              "orden": 2,
+              "nombre": "Tótem de guerra",
+              "definitiva": false,
+              "descripcion": "+15% AD y AP a aliados cercanos",
+              "cd_s": 25,
+              "clave_vfx": "chaman.2.2"
+            },
+            {
+              "clave": "chaman.2.3",
+              "orden": 3,
+              "nombre": "Tótem protector",
+              "definitiva": false,
+              "descripcion": "−20% daño recibido por aliados en área",
+              "cd_s": 30,
+              "clave_vfx": "chaman.2.3"
+            },
+            {
+              "clave": "chaman.2.4",
+              "orden": 4,
+              "nombre": "Tótem espiritual",
+              "definitiva": false,
+              "descripcion": "+3% maná máximo por segundo durante 6 s",
+              "cd_s": 35,
+              "clave_vfx": "chaman.2.4"
+            },
+            {
+              "clave": "chaman.2.5",
+              "orden": 5,
+              "nombre": "Santuario ancestral",
+              "definitiva": true,
+              "descripcion": "Un tótem superior que cura, protege y potencia el daño durante 10 s; valores pendientes",
+              "cd_s": 90,
+              "clave_vfx": "chaman.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Naturaleza",
+          "habilidades": [
+            {
+              "clave": "chaman.3.1",
+              "orden": 1,
+              "nombre": "Espinas del bosque",
+              "definitiva": false,
+              "descripcion": "150% AP, naturaleza",
+              "cd_s": 4,
+              "clave_vfx": "chaman.3.1"
+            },
+            {
+              "clave": "chaman.3.2",
+              "orden": 2,
+              "nombre": "Raíces atrapantes",
+              "definitiva": false,
+              "descripcion": "100% AP en área, inmoviliza 2 s",
+              "cd_s": 12,
+              "clave_vfx": "chaman.3.2"
+            },
+            {
+              "clave": "chaman.3.3",
+              "orden": 3,
+              "nombre": "Torrente espiritual",
+              "definitiva": false,
+              "descripcion": "220% AP de agua, empuja enemigos",
+              "cd_s": 10,
+              "clave_vfx": "chaman.3.3"
+            },
+            {
+              "clave": "chaman.3.4",
+              "orden": 4,
+              "nombre": "Ira de la naturaleza",
+              "definitiva": false,
+              "descripcion": "280% AP en área, derriba",
+              "cd_s": 18,
+              "clave_vfx": "chaman.3.4"
+            },
+            {
+              "clave": "chaman.3.5",
+              "orden": 5,
+              "nombre": "Bosque ancestral",
+              "definitiva": true,
+              "descripcion": "80% AP por segundo durante 6 s, ralentiza 35%",
+              "cd_s": 60,
+              "clave_vfx": "chaman.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Diseño aprobado: bastón chamánico; Inteligencia/AP, sanación sostenida, apoyo territorial y control de naturaleza/agua. Vínculo ancestral: curar a aliados distintos concede hasta cinco cargas, +4% curación por carga; no repetir cargas por pulsos sobre el mismo aliado, expiran tras 15 s sin renovación. A cinco cargas puede potenciar ciertas habilidades (interacciones específicas pendientes por definir).\n\n\nSolo un tótem activo; colocar otro reemplaza el anterior. Destructible; resistencia escala con INT. Efectos idénticos no se acumulan entre chamanes. Duraciones no especificadas, radio, vida y coeficientes pendientes de balance.\n\nPasivas de Sanación ancestral: Sabiduría ancestral (+15% curación), Regeneración profunda (+20% duración de curaciones periódicas), Instinto sanador (+25% curación a objetivos por debajo de 30% de vida). De Tótems: Madera ancestral (+30% resistencia), Influencia espiritual (+25% radio), Maestro de tótems (+20% duración). De Naturaleza: Poder de la tierra (+15% daño naturaleza), Espíritu del río (+15% daño agua), Dominio natural (+20% duración de propias inmovilizaciones y ralentizaciones).\n\nEstos diseños no sustituyen el catálogo activo ni modifican modelos, VFX o scripts."
+    },
+    {
+      "id_diseno": "brujo",
+      "nombre": "Brujo",
+      "referencia": "Brujo — Labrador",
+      "ramas": [
+        {
+          "nombre": "Oscuridad",
+          "habilidades": [
+            {
+              "clave": "brujo.1.1",
+              "orden": 1,
+              "nombre": "Orbe sombrío",
+              "definitiva": false,
+              "descripcion": "150% AP al explotar en área pequeña",
+              "cd_s": 4,
+              "clave_vfx": "brujo.1.1"
+            },
+            {
+              "clave": "brujo.1.2",
+              "orden": 2,
+              "nombre": "Rayo oscuro",
+              "definitiva": false,
+              "descripcion": "220% AP en línea, atraviesa enemigos",
+              "cd_s": 8,
+              "clave_vfx": "brujo.1.2"
+            },
+            {
+              "clave": "brujo.1.3",
+              "orden": 3,
+              "nombre": "Garras del abismo",
+              "definitiva": false,
+              "descripcion": "180% AP, petrifica 2 s",
+              "cd_s": 15,
+              "clave_vfx": "brujo.1.3"
+            },
+            {
+              "clave": "brujo.1.4",
+              "orden": 4,
+              "nombre": "Implosión",
+              "definitiva": false,
+              "descripcion": "Consume maldiciones del objetivo: 160% AP +80% AP por maldición consumida",
+              "cd_s": 16,
+              "clave_vfx": "brujo.1.4"
+            },
+            {
+              "clave": "brujo.1.5",
+              "orden": 5,
+              "nombre": "Eclipse",
+              "definitiva": true,
+              "descripcion": "Zona de oscuridad 6 s, 90% AP/s, reduce visión de enemigos dentro",
+              "cd_s": 60,
+              "clave_vfx": "brujo.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Maldiciones",
+          "habilidades": [
+            {
+              "clave": "brujo.2.1",
+              "orden": 1,
+              "nombre": "Maldición de agonía",
+              "definitiva": false,
+              "descripcion": "40% AP/s durante 6 s",
+              "cd_s": 8,
+              "clave_vfx": "brujo.2.1"
+            },
+            {
+              "clave": "brujo.2.2",
+              "orden": 2,
+              "nombre": "Maldición de debilidad",
+              "definitiva": false,
+              "descripcion": "−20% AD/AP del enemigo durante 6 s",
+              "cd_s": 12,
+              "clave_vfx": "brujo.2.2"
+            },
+            {
+              "clave": "brujo.2.3",
+              "orden": 3,
+              "nombre": "Maldición de fragilidad",
+              "definitiva": false,
+              "descripcion": "−25% defensa física y mágica del objetivo durante 6 s",
+              "cd_s": 15,
+              "clave_vfx": "brujo.2.3"
+            },
+            {
+              "clave": "brujo.2.4",
+              "orden": 4,
+              "nombre": "Contagio",
+              "definitiva": false,
+              "descripcion": "Propaga maldiciones de un enemigo a cercanos, conserva duración restante",
+              "cd_s": 20,
+              "clave_vfx": "brujo.2.4"
+            },
+            {
+              "clave": "brujo.2.5",
+              "orden": 5,
+              "nombre": "Condena eterna",
+              "definitiva": true,
+              "descripcion": "Aplica las tres maldiciones a enemigos en área durante 8 s",
+              "cd_s": 75,
+              "clave_vfx": "brujo.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Magia de sangre",
+          "habilidades": [
+            {
+              "clave": "brujo.3.1",
+              "orden": 1,
+              "nombre": "Drenaje vital",
+              "definitiva": false,
+              "descripcion": "60% AP/s durante 3 s; cura propia = 50% del daño infligido",
+              "cd_s": 8,
+              "clave_vfx": "brujo.3.1"
+            },
+            {
+              "clave": "brujo.3.2",
+              "orden": 2,
+              "nombre": "Pacto de sangre",
+              "definitiva": false,
+              "descripcion": "Sacrifica 10% VMáx propia, +30% AP durante 8 s",
+              "cd_s": 25,
+              "clave_vfx": "brujo.3.2"
+            },
+            {
+              "clave": "brujo.3.3",
+              "orden": 3,
+              "nombre": "Explosión carmesí",
+              "definitiva": false,
+              "descripcion": "Sacrifica 8% VMáx propia, causa 280% AP en área",
+              "cd_s": 14,
+              "clave_vfx": "brujo.3.3"
+            },
+            {
+              "clave": "brujo.3.4",
+              "orden": 4,
+              "nombre": "Intercambio vital",
+              "definitiva": false,
+              "descripcion": "Consume maldiciones de un enemigo: cura 5% VMáx propia +40% AP por cada maldición consumida",
+              "cd_s": 20,
+              "clave_vfx": "brujo.3.4"
+            },
+            {
+              "clave": "brujo.3.5",
+              "orden": 5,
+              "nombre": "Señor de la sangre",
+              "definitiva": true,
+              "descripcion": "10 s, +35% vampirismo mágico, habilidades de sangre sin coste de vida",
+              "cd_s": 90,
+              "clave_vfx": "brujo.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Diseño revisado: báculo oscuro, Inteligencia/AP, daño sostenido, maldiciones y absorción vital; no invocaciones. Mecánica Condenación: hasta tres maldiciones diferentes simultáneas por objetivo, cada una con efecto independiente; purificables; algunas habilidades aprovechan o consumen las maldiciones.\n\n\nPasivas de Oscuridad: Poder oscuro (+15% AP), Oscuridad profunda (+15% crítico mágico), Condenación creciente (+5% daño mágico por maldición en objetivo). De Maldiciones: Agonía prolongada (+25% duración), Heridas malditas (−20% curación externa recibida por malditos), Plaga persistente (transfiere maldiciones al morir objetivo). De Magia de sangre: Vampirismo (cura 10% del daño mágico infligido), Poder prohibido (hasta +20% AP conforme pierde vida), Sangre oscura (+20% efectividad de absorciones propias).\n\nValores iniciales sujetos a balance; límites de propagación, acumulación de vampirismo, coste mínimo de vida y alcance pendientes de validación. Solo documentación, sin modificar catálogo activo."
+    },
+    {
+      "id_diseno": "rastreador",
+      "nombre": "Rastreador",
+      "referencia": "Rastreador — Beagle",
+      "ramas": [
+        {
+          "nombre": "Escopeta",
+          "habilidades": [
+            {
+              "clave": "rastreador.1.1",
+              "orden": 1,
+              "nombre": "Escopetazo",
+              "definitiva": false,
+              "descripcion": "180% AD en cono, +30% daño a corta distancia",
+              "cd_s": 4,
+              "clave_vfx": "rastreador.1.1"
+            },
+            {
+              "clave": "rastreador.1.2",
+              "orden": 2,
+              "nombre": "Impacto de retroceso",
+              "definitiva": false,
+              "descripcion": "150% AD y empuja enemigos frontales",
+              "cd_s": 10,
+              "clave_vfx": "rastreador.1.2"
+            },
+            {
+              "clave": "rastreador.1.3",
+              "orden": 3,
+              "nombre": "Doble cañón",
+              "definitiva": false,
+              "descripcion": "2×130% AD, derriba 1 s",
+              "cd_s": 12,
+              "clave_vfx": "rastreador.1.3"
+            },
+            {
+              "clave": "rastreador.1.4",
+              "orden": 4,
+              "nombre": "Cartucho explosivo",
+              "definitiva": false,
+              "descripcion": "250% AD en área",
+              "cd_s": 16,
+              "clave_vfx": "rastreador.1.4"
+            },
+            {
+              "clave": "rastreador.1.5",
+              "orden": 5,
+              "nombre": "Aliento de dragón",
+              "definitiva": true,
+              "descripcion": "400% AD Fuego en cono +30% AD/s quemadura 4 s",
+              "cd_s": 60,
+              "clave_vfx": "rastreador.1.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Pistolas",
+          "habilidades": [
+            {
+              "clave": "rastreador.2.1",
+              "orden": 1,
+              "nombre": "Disparo doble",
+              "definitiva": false,
+              "descripcion": "2×90% AD",
+              "cd_s": 4,
+              "clave_vfx": "rastreador.2.1"
+            },
+            {
+              "clave": "rastreador.2.2",
+              "orden": 2,
+              "nombre": "Deslizamiento ofensivo",
+              "definitiva": false,
+              "descripcion": "Deslizamiento direccional, 3×60% AD",
+              "cd_s": 8,
+              "clave_vfx": "rastreador.2.2"
+            },
+            {
+              "clave": "rastreador.2.3",
+              "orden": 3,
+              "nombre": "Lluvia de plomo",
+              "definitiva": false,
+              "descripcion": "8×35% AD en cono",
+              "cd_s": 12,
+              "clave_vfx": "rastreador.2.3"
+            },
+            {
+              "clave": "rastreador.2.4",
+              "orden": 4,
+              "nombre": "Recarga instantánea",
+              "definitiva": false,
+              "descripcion": "Recarga completa, +30% ASPD 4 s",
+              "cd_s": 20,
+              "clave_vfx": "rastreador.2.4"
+            },
+            {
+              "clave": "rastreador.2.5",
+              "orden": 5,
+              "nombre": "Danza de plomo",
+              "definitiva": true,
+              "descripcion": "6 s: +50% ASPD, +30% movimiento, básicos sin detenerse ni consumir munición",
+              "cd_s": 65,
+              "clave_vfx": "rastreador.2.5"
+            }
+          ]
+        },
+        {
+          "nombre": "Francotirador",
+          "habilidades": [
+            {
+              "clave": "rastreador.3.1",
+              "orden": 1,
+              "nombre": "Disparo preciso",
+              "definitiva": false,
+              "descripcion": "200% AD",
+              "cd_s": 6,
+              "clave_vfx": "rastreador.3.1"
+            },
+            {
+              "clave": "rastreador.3.2",
+              "orden": 2,
+              "nombre": "Marca del cazador",
+              "definitiva": false,
+              "descripcion": "Revela 8 s, +15% daño propio al marcado",
+              "cd_s": 12,
+              "clave_vfx": "rastreador.3.2"
+            },
+            {
+              "clave": "rastreador.3.3",
+              "orden": 3,
+              "nombre": "Disparo de supresión",
+              "definitiva": false,
+              "descripcion": "160% AD, inmoviliza 2 s",
+              "cd_s": 14,
+              "clave_vfx": "rastreador.3.3"
+            },
+            {
+              "clave": "rastreador.3.4",
+              "orden": 4,
+              "nombre": "Bala perforante",
+              "definitiva": false,
+              "descripcion": "300% AD en línea, ignora 30% armadura",
+              "cd_s": 18,
+              "clave_vfx": "rastreador.3.4"
+            },
+            {
+              "clave": "rastreador.3.5",
+              "orden": 5,
+              "nombre": "Último disparo",
+              "definitiva": true,
+              "descripcion": "Preparación 1,5 s, 500% AD +15% vida faltante del objetivo",
+              "cd_s": 75,
+              "clave_vfx": "rastreador.3.5"
+            }
+          ]
+        }
+      ],
+      "notas_y_pasivas": "Diseño aprobado: Destreza/AD. Escopeta (corta distancia), dos pistolas (cadencia y movilidad), rifle de francotirador (daño individual y alcance). Cada rama exige su arma. Conservar pasiva racial Nariz de oro (detecta enemigos ocultos cercanos).\n\nMunición y recarga: escopeta 4 cargas/1,8 s; pistolas 16/1,2 s; francotirador 5/2 s. Recarga automática al agotar y manual; Destreza reduce recarga con límite pendiente. Cartuchos neutro, Fuego, Agua/Hielo, Naturaleza o Electricidad; conserva AD y aplica reglas generales. Costes por habilidad pendientes.\n\n\nPasivas de Escopeta: Calibre pesado (+20% daño a corta distancia), Recarga táctica (−20% tiempo recarga), Fuerza de impacto (+25% penetración física con escopeta). De Pistolas: Gatillo fácil (+20% ASPD), Precisión dual (+20% crítico), Tirador móvil (reduce parcialmente penalización de movimiento al atacar fuera de definitiva; porcentaje pendiente). De Francotirador: Visión de águila (+25% alcance), Precisión absoluta (+25% daño crítico), Paciencia del cazador (+5% daño del siguiente disparo por segundo inmóvil, máximo 25%)."
+    }
+  ]
+}

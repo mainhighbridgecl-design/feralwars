@@ -132,7 +132,7 @@ func _propias() -> void:
 		await _espera(s * 0.5 + 0.02)
 		var en: float = v._t
 		await _espera(0.19 if h != "muro_de_llamas" else 0.0)      # el muro sale sin esperar
-		var sale: float = v._sale[antes] - (0.2 if h == "muro_de_llamas" else 0.0)
+		var sale: float = float(v._sale.get(antes, 0.0)) - (0.2 if h == "muro_de_llamas" else 0.0)
 		_ok(antes == v._habilidades[h] and v._clip == antes and absf(v._t - sale) < 0.06 and _magias() >= 1, "%-20s carga %.1f s (a la mitad va en %.2f, al lanzar en %.2f) y sale en %.2f de %.2f" % [h, s, t, en, v._t, sale])
 		await _espera(1.4)
 	await _quieto(1.0)

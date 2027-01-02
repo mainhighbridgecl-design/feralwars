@@ -30,7 +30,7 @@ static func tiene(id: String, quien) -> bool:
 
 ## Lo que salta del que recibe su golpe (lanzador.gd), de cualquiera de sus tres clases, en vez de cubitos. false: no es él.
 static func impacto(e: Node, p: Vector3, critico: bool, calidad: int, elemento: String, quien) -> bool:
-	if not HU.es_husky(quien):
+	if not HU.es_husky(quien) or str(quien.vivo.clase) == "brujo":
 		return false
 	if calidad >= 3 or (calidad == 2 and not critico) or not is_instance_valid(e) or not e.is_inside_tree() or e.get_tree().get_node_count_in_group("chispas_astra") >= (4 if calidad == 0 else 2):
 		return true
@@ -57,7 +57,7 @@ const SUS_ESTADOS := ["aturdido", "veneno", "cegado", "frenado", "debilitado", "
 
 ## Cómo se ven los estados que pone él (estados.gd pregunta antes de poner sus cubitos). true: ya quedó dibujado.
 static func pone_estado(tipo: String, o, quien, segundos: float) -> bool:
-	if not HU.es_husky(quien) or not o is Node3D or not is_instance_valid(o) or not tipo in SUS_ESTADOS:
+	if not HU.es_husky(quien) or str(quien.vivo.clase) == "brujo" or not o is Node3D or not is_instance_valid(o) or not tipo in SUS_ESTADOS:
 		return false
 	var ahora := Time.get_ticks_msec() / 1000.0
 	if float((o as Node3D).get_meta("hs_" + tipo, 0.0)) > ahora + 0.25:          # el veneno de un charco se pone cada segundo: con el que ya tiene, alcanza
@@ -157,7 +157,7 @@ static func pone_estado(tipo: String, o, quien, segundos: float) -> bool:
 
 ## Lo que salta al dejarlo hecho hielo (estados.gd). false: no lo hizo él, y le saltan las piedritas de siempre.
 static func congela(quien, p: Vector3) -> bool:
-	if not HU.es_husky(quien):
+	if not HU.es_husky(quien) or str(quien.vivo.clase) == "brujo":
 		return false
 	var e: Node = (quien as Node).get_tree().current_scene
 	HU.esquirlas(e, p, 7, 2.4, 0.24)
@@ -181,7 +181,8 @@ static func carga(e: Node, quien: Node3D, segundos: float, c: Color) -> Array:
 	var a := RG.anima(e, p + Vector3.UP * 0.05, segundos + 0.2)
 	var s := HU.pieza("Sello")
 	a.add_child(s)
-	var fr := Leon._frente(quien)
+	var v = quien.get("vivo")
+	var fr := Leon._frente(quien) if is_instance_valid(v) else quien.global_basis.z
 	a.paso = func(_n: Node3D, f: float, _dt: float) -> void:
 		s.rotation.y = atan2(fr.x, fr.z) + PI + f * 0.5
 		s.scale = Vector3.ONE * 1.35 * RG._brota(f * (segundos + 0.2), segundos + 0.2, 0.25, 0.18)
@@ -214,7 +215,12 @@ static func _alto(o: Node3D) -> float:
 
 
 static func _frasco(q: Node3D) -> Vector3:                                  # el frasco del báculo: de ahí sale todo
-	return q.vivo.lugar("Frasco").origin if is_instance_valid(q.vivo) and q.vivo.con_arma else HU._mano(q)
+	var v = q.get("vivo")
+	if is_instance_valid(v) and v.get("_esq") != null:
+		if v.con_arma and v._esq.find_bone("Frasco") >= 0:
+			return v.lugar("Frasco").origin
+		return v.punta_arma()
+	return q.global_position + Vector3.UP * 1.65 + q.global_basis.z * 0.55
 
 
 static func _hacha(q: Node3D, l: String) -> Vector3:                        # la punta de cada hacha: "I" la derecha, "D" la otra
@@ -564,7 +570,8 @@ func mirada_de_piedra(ctx: Dictionary) -> void:
 	var e: Node = ctx["escena"]
 	var o = ctx["principal"]
 	var fr: Vector3 = ctx["dir"]
-	var k := Leon._porte(q)
+	var v = q.get("vivo")
+	var k := float(v.porte) if is_instance_valid(v) else 1.0
 	var c := q.global_position + (Vector3.UP * 2.45 - fr * 0.55) * k
 	var a := RG.anima(e, c, 1.25)
 	var L := []

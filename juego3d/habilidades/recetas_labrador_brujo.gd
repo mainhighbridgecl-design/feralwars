@@ -35,12 +35,12 @@ static func tiene(id: String, quien) -> bool:
 	return id.begins_with("labrador__") and SALE.has(id.get_slice("__", 1)) and es_el(quien)
 
 
-static func cargar(quien: Node3D, id: String, segundos: float) -> Node3D:
+static func cargar(quien: Node3D, id: String, segundos: float, original := false) -> Node3D:
 	cortar(quien)
 	var n := id.get_slice("__", 1)
 	if not n in SE_CARGAN or not quien.is_inside_tree():
 		return null
-	var m := _maleficio(quien, n, quien.get_tree().current_scene if quien.get_tree().current_scene != null else quien.get_parent())
+	var m := _maleficio(quien, n, quien.get_tree().current_scene if quien.get_tree().current_scene != null else quien.get_parent(), original)
 	m.sale = float(SALE[n][0])
 	m.cargando = true
 	m.ritmo = (m.sale - 0.2) / maxf(0.1, segundos)
@@ -53,11 +53,11 @@ static func cortar(quien: Node3D) -> void:
 	Esfinge.cortar(quien)
 
 
-static func dibujar(id: String, ctx: Dictionary) -> void:
+static func dibujar(id: String, ctx: Dictionary, original := false) -> void:
 	var n := id.get_slice("__", 1)
 	var q: Node3D = ctx["quien"]
 	cortar(q)
-	var m := _maleficio(q, n, ctx["escena"])
+	var m := _maleficio(q, n, ctx["escena"], original)
 	m.sale = float(SALE[n][0])
 	m.t = m.sale
 	m.fin = float(SALE[n][1])
@@ -83,11 +83,11 @@ static func adelanta(ella := false) -> void:
 		ResourceLoader.load_threaded_request(de)
 
 
-static func _maleficio(quien: Node3D, que: String, padre: Node) -> Maleficio:
+static func _maleficio(quien: Node3D, que: String, padre: Node, original := false) -> Maleficio:
 	var m := Maleficio.new()
 	m.quien = quien
 	m.que = que
-	m.ella = es_el(quien) and str(quien.vivo.raza).ends_with("_hembra")
+	m.ella = not original and es_el(quien) and str(quien.vivo.raza).ends_with("_hembra")
 	var c = quien.get("_calidad_visual")
 	m.calidad = clampi(int(c), 0, 3) if c != null else (int(quien.vivo._calidad) if quien.get("vivo") != null and is_instance_valid(quien.vivo) else 1)
 	padre.add_child(m)
@@ -281,7 +281,7 @@ class Maleficio extends Conjuros:
 	## La luna del báculo. Sin báculo, la palma.
 	func _luna() -> Vector3:
 		var v = _vivo()
-		if v == null:
+		if v == null or v._esq == null:
 			return Vector3(-0.45, 1.95, 0.55)
 		return to_local(v.lugar("LuzB").origin if v._esq != null and v.con_arma and v._esq.find_bone("LuzB") >= 0 else v.punta_arma())
 

@@ -291,6 +291,14 @@ func _golpe(i: int, g: Dictionary) -> void:
 		_dio[i] = _pegar(g, j)
 
 
+## En los juegos de los demás, el aviso de que lo agarró llega un poco después del golpe: recién ahí se nota, y los rodillazos que siguen también.
+func acto_red(nombre: String, puntos: Array) -> void:
+	super(nombre, puntos)
+	if nombre == "+agarra" and _presa != null and not _a.is_empty() and not _dio.is_empty() and not _dio[0]:
+		_dio[0] = true
+		_se_nota(0, _a["golpes"][0], _presa, true)
+
+
 ## Daño y estados. false = lo esquivó o lo tapó: tampoco le pone nada.
 func _pegar(g: Dictionary, j: Node3D) -> bool:
 	if m.replica:
@@ -544,8 +552,8 @@ func _ir_a_la_cita(delta: float) -> void:
 		if ahora - _desafio_en > CADA_DESAFIO:
 			_desafio_en = ahora
 			cual = "desafio"
-		_empezar(cual)
-		_otro._empezar(cual)
+		_frente_a_frente(cual)
+		_otro._frente_a_frente(cual)
 
 
 func _llego() -> bool:
@@ -553,7 +561,7 @@ func _llego() -> bool:
 
 
 ## Los dos en el mismo cuadro: sus golpes van al mismo segundo.
-func _empezar(cual: String) -> void:
+func _frente_a_frente(cual: String) -> void:
 	_cita = PELEAN
 	m.global_position = Vector3(_puesto.x, _suelo(_puesto), _puesto.z)
 	_antes = m.global_position
@@ -577,8 +585,8 @@ func _seguir_duelo() -> void:
 		_se_metio()
 		return
 	if _que != ACCION and get_instance_id() < _otro.get_instance_id() and _otro._que != ACCION:
-		_empezar("duelo")
-		_otro._empezar("duelo")
+		_frente_a_frente("duelo")
+		_otro._frente_a_frente("duelo")
 
 
 func _alguien_cerca() -> bool:

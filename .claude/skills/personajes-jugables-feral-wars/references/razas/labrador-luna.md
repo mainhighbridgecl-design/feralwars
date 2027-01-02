@@ -1,6 +1,6 @@
 # Labrador nuevo (macho), corazón de luna
 
-Estado al 1-ene-2027: **completo, en la rama `labrador-rediseno`**. wAr pidió rehacer el del juego («quiero que rehaga el diseño del labrador, no me gustó para nada»), vio el diseño en imágenes y dijo «Hazlo completo». Falta su sí para `main`. La hembra sigue siendo la de antes: [labrador.md](labrador.md), con sus propias recetas y su propia prueba.
+Estado al 2-ene-2027: **en main, encendido, en lugar del macho anterior** («Ponelo en main»). wAr pidió rehacer el del juego («quiero que rehaga el diseño del labrador, no me gustó para nada»), vio el diseño en imágenes y dijo «Hazlo completo». La hembra sigue siendo la de antes: [labrador.md](labrador.md), con sus propias recetas y su propia prueba.
 
 ## Qué se corrigió
 
@@ -72,3 +72,5 @@ Estado al 1-ene-2027: **completo, en la rama `labrador-rediseno`**. wAr pidió r
 - **Los disparos van hacia abajo.** Él mide 2,3 bloques y casi todos los que pelean con él miden uno: el rayo, los perdigones y la galleta que atraviesa salían a la altura de su boca y pasaban por encima. Terminan a medio bloque del suelo.
 - **Lo que brilla de un solo tono, de cerca es un círculo pegado.** La huella con que cura tiene borde, almohadilla y brillo, y se para con los dedos para arriba. Las orejas del cachorro van mucho más oscuras que él: del mismo tono, parecía un delfín.
 - **Al filmar:** sin erizos entre los rivales (se hacen bola y le pasan por entre las patas), sin amigos delante en los tótems, los hongos por detrás de él, y con aire arriba para el sombrero y el báculo. Lo de noche se aclara al montar.
+- **Lleva sus propios efectos de Brujo, a propósito.** El 1-ene-2027 main unificó los del Brujo para todas las razas (`recetas_brujo.gd`); él queda afuera de esa unificación, tal como sale en sus videos. No pasarlo a los comunes sin preguntarle a wAr.
+- **`efectos.glb` no es suyo:** son las piezas del Labrador anterior, y de ahí salen los efectos comunes de la Labradora, el Husky y el Beagle. Las de él están en `efectos_luna.glb`. Pisar el primero deja a los demás Brujos sin dibujos.

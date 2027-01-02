@@ -2,14 +2,14 @@ extends RefCounted
 ## El Labrador macho con esqueleto (juego3d/jugador/personaje_vivo.gd), de Brujo: sus quince maleficios, los estados que pone, lo que salta cuando pega y lo que tira con el báculo. Las
 ## reglas son las de habilidades.json; lo que se ve es de él. Siempre tiene hambre: una noche mordió la luna creyendo que era queso, y de ahí le viene todo. El orbe es un eructo de noche,
 ## el vacío es su plato, la plaga es la olla de la abuela, y a la manada la llama con la campana de la cena.
-## Las piezas (arte3d/vivos/perro_labrador/efectos.glb) las hace herramientas/labrador_luna_efectos.py. De Chamán y de Rastreador: recetas_labrador_luna_clases.gd.
+## Las piezas (arte3d/vivos/perro_labrador/efectos_luna.glb) las hace herramientas/labrador_luna_efectos.py. De Chamán y de Rastreador: recetas_labrador_luna_clases.gd.
 ## Las llama Recetas.dibujar. La hembra sigue con recetas_labrador_brujo.gd.
 
 const Luz := preload("res://juego3d/combate/luces_suaves.gd")
 const Leon := preload("res://juego3d/habilidades/recetas_leon.gd")      # el polvo, las grietas y las cuentas de siempre
 const RG := preload("res://juego3d/habilidades/recetas_golden.gd")      # solo cuentas: anima, _brota, _de_cara, luz_de
 const HU := preload("res://juego3d/habilidades/recetas_husky.gd")       # solo materiales: humo, espectro
-const PIEZAS := "res://arte3d/vivos/perro_labrador/efectos.glb"
+const PIEZAS := "res://arte3d/vivos/perro_labrador/efectos_luna.glb"
 const RAZA := "perro_labrador"
 const BRUJO := ["orbe_sombrio", "garras_del_abismo", "rayo_oscuro", "vacio", "eclipse", "maldicion_de_pulgas", "mirada_de_piedra", "mal_de_ojo", "plaga", "maldicion_ancestral",
 	"hueso_fantasma", "sello_de_piedra", "espiritu_guardian", "aullido_fantasma", "manada_espectral"]

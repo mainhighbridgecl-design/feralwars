@@ -1,4 +1,4 @@
-"""Las piezas sueltas de las habilidades del Labrador: arte3d/vivos/perro_labrador/efectos.glb (las usan juego3d/habilidades/recetas_labrador_luna.gd y recetas_labrador_luna_clases.gd).
+"""Las piezas sueltas de las habilidades del Labrador: arte3d/vivos/perro_labrador/efectos_luna.glb (las usan juego3d/habilidades/recetas_labrador_luna.gd y recetas_labrador_luna_clases.gd).
 
     python3 herramientas/labrador_luna_efectos.py [salida.glb]
 
@@ -12,7 +12,7 @@ import labrador_luna as H, labrador_luna_ropa as RO, labrador_luna_vivo as VI, l
 from labrador_luna import *
 from maine_coon_efectos import escribir
 from prismas import Modelo, marco
-SAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'arte3d', 'vivos', 'perro_labrador', 'efectos.glb'); W1 = V(1, 1, 1); TAU = 2*math.pi; sube = RO.sube
+SAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'arte3d', 'vivos', 'perro_labrador', 'efectos_luna.glb'); W1 = V(1, 1, 1); TAU = 2*math.pi; sube = RO.sube
 def pieza(m, n): m.pieza(n, (0, 0, 0))
 def esf(m, c, r, col, mat, n=11, jit=.04): bola(m, V(*c), r, col, mat, n=n, jit=jit)
 def aro(r, y, n=20, K=None, a0=0.0): return np.array([V(math.cos(t)*r*(K[i] if K else 1), y, math.sin(t)*r*(K[i] if K else 1)) for i, t in enumerate(a0 + TAU*j/n for j in range(n))])

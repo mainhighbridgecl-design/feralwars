@@ -1,5 +1,5 @@
 extends Node3D
-## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Bobtail japonés, Siamés, Angora, Mastín tibetano, Golden Retriever, Labrador, Husky siberiano y Beagle; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
+## Personaje jugable con esqueleto (Maine Coon, Esfinge, Mau egipcio, gato negro, Bobtail japonés, Siamés, Angora, Mastín tibetano, Golden Retriever, Labrador, Husky siberiano, Beagle y Rottweiler; las demás razas siguen con sus cuadros de vóxeles). Se viste por partes con lo que lleva puesto, y elige
 ## solo qué animación va según lo que está pasando: corre, salta, pega mientras corre, lanza una habilidad, le duele, se marea, cae... y siente:
 ## se asusta si le pegan de improviso, posa después de ganar, se enoja si lo dejaron mal, y cuando nadie lo apura se lame, se peina o juega con el ovillo.
 ##
@@ -20,11 +20,12 @@ const Katana := preload("res://juego3d/habilidades/recetas_bobtail.gd")
 const PunosSiames := preload("res://juego3d/habilidades/recetas_siames.gd")
 const Milagros := preload("res://juego3d/habilidades/recetas_angora_clerigo.gd")
 const Maleficios := preload("res://juego3d/habilidades/recetas_labrador_brujo.gd")
+const Yunta := preload("res://juego3d/habilidades/recetas_yunta.gd")
 const Cacerias := preload("res://juego3d/habilidades/recetas_beagle_rastreador.gd")
 const Clases := preload("res://juego3d/progresion/clases.gd")
 
 const CARPETA := "res://arte3d/vivos/%s/"
-const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_mastin_tibetano", "perro_golden_retriever", "perro_labrador", "perro_husky_siberiano", "perro_beagle"]
+const RAZAS := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_mastin_tibetano", "perro_golden_retriever", "perro_labrador", "perro_husky_siberiano", "perro_beagle", "perro_rottweiler"]
 const CON_HEMBRA := ["gato_maine_coon", "gato_esfinge", "gato_mau_egipcio", "gato_gato_negro", "gato_gato_rubio", "gato_siames", "gato_angora", "perro_golden_retriever", "perro_labrador", "perro_beagle"]     # de estas también está la hembra, con su propio cuerpo: carpeta <raza>_hembra y sus gestos en PROPIO
 const RANURAS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const RAREZA := {"normal": 0, "superior": 1, "epico": 2, "legendario": 3}
@@ -326,6 +327,28 @@ const PROPIO := {
 			"Despierta", "Aturdido", "Cae", "Caido", "Levanta", "Impacto", "Impacto_fuerte", "Herido"],
 		"clavado": ["Baile", "Carino", "Estudia", "Loto", "Se_estira", "Se_sienta", "Sentado", "Se_para", "Se_duerme", "Dormido", "Despierta", "Planta", "Recoge"],
 		"piernas": PIERNAS_ESFINGE,
+	},
+	# El Rottweiler, el herrero (herramientas/rottweiler_juego.py). Pelea con dos hachas: la derecha es el hueso Mandoble, como el arma de todos, y la izquierda, Hacha2. El fuego que
+	# dejan sus filos y sus quince habilidades de Berserker están en juego3d/habilidades/recetas_yunta.gd. Lo que suena, qué gestos llevan piezas sueltas y en cuáles tiene las hachas en
+	# el suelo lo trae su datos.json · estelas: cuándo se le ponen al rojo los filos · brasas (datos.json): el pelo de fuego se le enciende con la Furia de cada animación, y también
+	# mientras menos vida le queda · del_pecho: la gracia que necesita la armadura, porque ahí va el horno.
+	"perro_rottweiler": {
+		"alto": 1.583, "alto_casco": 1.905, "ancho": 1.95, "ocio": ["Afila", "Secreto", "Se_estira"], "del_cinto": "Secreto", "del_arma": "Afila", "del_pecho": "Secreto", "tajos": true,
+		"cadenas": [["HombroI", "BrazoI", "AntebrazoI", "ManoI", "Mandoble"], ["HombroD", "BrazoD", "AntebrazoD", "ManoD", "Hacha2"]],
+		"rodea": {"Mandoble": Vector3(-1.0, 0.10, 0.30), "Hacha2": Vector3(1.0, 0.10, 0.30)},
+		"habilidades": {
+			"doble_hachazo": "Doble_hachazo", "torbellino_de_hachas": "Torbellino", "hachazo_de_lado": "De_lado", "hacha_voladora": "Voladora", "ejecutar": "Ejecutar",
+			"rabia": "Rabia", "salto_furioso": "Salto_furioso", "cabezazo": "Cabezazo", "pisoton_furioso": "Pisoton", "frenesi": "Frenesi",
+			"grunido": "Grunido", "segundo_aire": "Segundo_aire", "rugido_de_reto": "Reto", "aguante_de_hierro": "Hierro", "imparable": "Imparable",
+		},
+		"estelas": {
+			"Ataque1": [[0.085, 0.185], [0.420, 0.545]], "Ataque2": [[0.082, 0.200], [0.415, 0.540]], "Ataque3": [[0.085, 0.200], [0.405, 0.520]], "Doble_hachazo": [[0.130, 0.430]],
+			"Torbellino": [[0.110, 0.800]], "De_lado": [[0.130, 0.315]], "Voladora": [[0.130, 0.930]], "Ejecutar": [[0.360, 0.560]], "Salto_furioso": [[0.300, 0.560]],
+			"Frenesi": [[0.180, 1.100]], "Rabia": [[0.480, 1.200]], "Imparable": [[0.780, 1.200]],
+		},
+		"con_cara": ["Risa", "Enojo", "Tristeza", "Sorpresa", "Carino", "Orgullo", "Baile", "Saludo", "Victoria", "Afila", "Secreto", "Se_estira", "Dormido", "Se_duerme", "Despierta", "Aturdido", "Cae", "Caido",
+			"Levanta", "Impacto", "Impacto_fuerte", "Herido", "Rabia", "Frenesi", "Imparable", "Grunido", "Segundo_aire", "Reto", "Hierro"],
+		"piernas": [],
 	},
 	# El Mastín tibetano (herramientas/mastin_tibetano_juego.py). Su arma son dos cosas: la maza (el hueso Mandoble, como el arma de todos) y la puerta (Puerta).
 	# clavado: acá tiene la puerta y la maza plantadas en el suelo · rodea: al levantarla o plantarla, la maza da la vuelta por afuera (su eje, y hacia dónde) ·
@@ -747,6 +770,7 @@ var _suena: Dictionary = SUENA
 var _gracias: Array = ["Se_lame", "Se_peina", "Se_estira", "Ovillo"]
 var _del_cinto := "Ovillo"           # el ovillo lo lleva en el cinturón (si son varias, separadas por un espacio)
 var _del_arma := ""                  # la gracia que hace con el arma (si son varias, separadas por un espacio)
+var _del_pecho := ""                 # y la que necesita la armadura puesta (el horno del Rottweiler)
 var _tira := false                   # su arma dispara: un arco
 var _punos := false                  # su arma son las manos: no hay hoja ni punta
 var _tajos := false                  # cada golpe dibuja sus propios tajos (recetas_negro.gd)
@@ -882,7 +906,8 @@ static var portes := {"gato_maine_coon": 1.22, "gato_maine_coon_hembra": 1.134, 
 		"perro_beagle": 1.1308, "perro_beagle_hembra": 1.0763,                # él 1,85 y ella 1,75
 		"perro_mastin_tibetano": 1.313,                                               # 2,3 con la melena, como el Maine Coon, y más ancho: es el perro más grande
 		"perro_golden_retriever": 1.265, "perro_golden_retriever_hembra": 1.205,      # 2,1 y 2,0
-		"perro_husky_siberiano": 1.4583}                                              # 2,5: grande y fuerte, el perro más alto; el Mastín sigue siendo el más ancho (wAr, 31-dic-2026)
+		"perro_husky_siberiano": 1.4583,                                              # 2,5: grande y fuerte, el perro más alto; el Mastín sigue siendo el más ancho (wAr, 31-dic-2026)
+		"perro_rottweiler": 1.39}                                                     # 2,2 hasta la coronilla (Rober, 31-dic-2026): más que el Golden y menos que el Mastín. Los cuernos del casco, aparte
 
 static var _cache := {}              # raza -> {escena, datos, piernas}
 static var _tonos := {}              # raza -> lo que se puede elegir: por cada rasgo, una lista de {n = nombre, c = colores, muestra, z = zonas, v = mallas}, según el rasgo
@@ -894,7 +919,7 @@ static var hembras := true
 ## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista;
 ## para apagarla, se vuelve a poner. El Mastín tibetano y el Golden Retriever están aprobados y prendidos desde el 28-dic-2026.
 ## La Golden Retriever hembra, desde el 29-dic-2026. Una hembra se apaga con su nombre completo («perro_golden_retriever_hembra») y él sigue prendido.
-## El Husky siberiano macho, desde el 31-dic-2026, con el sí de wAr.
+## Razas que no se muestran en el juego todavía. El Rottweiler ya está encendido (Rober, 1-ene-2027).
 static var apagadas := []
 
 
@@ -972,7 +997,7 @@ func _se_van_los_cuadros() -> void:
 ## Quién lo maneja: tiene que tener contar_a(vivo).
 func poner_quien(q: Node3D) -> void:
 	_quien = q
-	if not _de_magia.is_empty():
+	if _d.has("tinta"):
 		Hechizos.adelanta()                                # lo que dibuja su magia, en otro hilo: el primero no traba el juego
 	elif raza.begins_with("gato_angora") and clase == "":
 		Milagros.adelanta(raza.ends_with("_hembra"))
@@ -1004,6 +1029,7 @@ func _poner_lo_suyo(de_aca: Dictionary) -> void:
 	_gracias = de_aca.get("ocio", _gracias)
 	_del_cinto = de_aca.get("del_cinto", _del_cinto)
 	_del_arma = de_aca.get("del_arma", _del_arma)
+	_del_pecho = de_aca.get("del_pecho", _del_pecho)
 	_habilidades = de_aca.get("habilidades", _habilidades)
 	_carga = de_aca.get("carga", _carga)
 	_cadenas = de_aca.get("cadenas", _cadenas)
@@ -1047,7 +1073,7 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_hoja = _d.get("hojas", {}).get(clase, _d.get("hoja", {}))
 	_suena = _d.get("suena", _suena)                       # las razas nuevas traen esto en su propio archivo
 	_con_efectos = _d.get("con_efectos", _con_efectos)
-	_de_magia = _d.get("tinta", {})
+	_de_magia = _d.get("tinta", _d.get("brasas", {}))
 	_raiz = (g["escena"] as PackedScene).instantiate()
 	porte = float(portes.get(r, 1.0))
 	_raiz.scale = Vector3.ONE * porte
@@ -1213,6 +1239,8 @@ func _vestir() -> void:
 			var q: int = RAREZA.get(str(equipo[s]), 0)
 			var otra := str(suya.get("cambia", {}).get(s, ""))
 			usa[s if otra == "" else otra] = q
+			if q < 3:
+				usa[s + "_comun"] = q                       # lo que en el legendario es otra cosa (el cuerno quebrado del Rottweiler)
 			usa["con_" + s] = -1                            # el pelo que en vez de sacarse se aplasta debajo de esa prenda (el Mau egipcio)
 			for m: String in _modos if s == "arma" else {}:      # las otras formas de su arma
 				if m != "":
@@ -1232,10 +1260,13 @@ func _vestir() -> void:
 	for s in suyas:
 		usa[s] = -1
 	_sumar("ojos", func(n: String) -> bool: return n.substr(0, n.length() - 2) in suyas)
+	if _d.has("brasas"):
+		_de_magia = Yunta.VIOLETA if str(equipo.get("arma", "")) == "epico" else _d["brasas"]
 	var sh: Shader = load("res://juego3d/materiales/personaje.gdshader")
 	var cuerpo := ShaderMaterial.new()
 	cuerpo.shader = sh
 	cuerpo.set_shader_parameter("por_clase", _d.has("rarezas"))
+	cuerpo.set_shader_parameter("brasas", _d.has("brasas"))
 	_mats = [cuerpo]
 	_con_pelo = [cuerpo]
 	var por := {}
@@ -1259,6 +1290,8 @@ func _vestir() -> void:
 			_mat_fuego = ShaderMaterial.new()
 			_mat_fuego.shader = load("res://juego3d/materiales/llamas_vivas.gdshader")
 			mi.material_override = _mat_fuego
+			if _d.has("brasas"):                           # el del Rottweiler es del color de sus hachas
+				Yunta.tenir(_mat_fuego, str(equipo.get("arma", "superior")))
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.extra_cull_margin = 0.8
 			mi.visible = false
@@ -1279,6 +1312,7 @@ func _vestir() -> void:
 				m.set_shader_parameter("traje", traje)
 				_con_rampas(m, int(usa[base]))
 				m.set_shader_parameter("por_clase", _d.has("rarezas"))
+				m.set_shader_parameter("brasas", _d.has("brasas"))
 				por[base] = m
 				_mats.append(m)
 				if base.begins_with("arma") and not base.begins_with("armadura"):
@@ -2205,6 +2239,8 @@ func _pegar() -> void:
 				Punos.basico(self, _quien, _clip, ritmo)
 			elif raza.begins_with("gato_gato_rubio"):
 				Katana.basico(self, _quien, _clip, ritmo)
+			elif raza.begins_with("perro_rottweiler"):
+				Yunta.basico(self, _quien, _clip, ritmo)
 			else:
 				Tajos.basico(self, _quien, _clip, ritmo)
 	else:
@@ -2340,6 +2376,10 @@ func _encender_tinta() -> void:
 	if _calidad < 3:
 		for h: String in _de_magia:
 			var k := _esq.get_bone_pose_scale(_h[h]).x
+			if _d.has("brasas"):                           # el Rottweiler: mientras menos vida le queda, más se le encienden (es su pasiva «Mientras más duele»); y respiran
+				if vida > 0.0 and not ko:
+					k = maxf(k, 0.60 * (1.0 - vida / maxf(1.0, vida_max)))
+				k *= 0.90 + 0.10 * sin(_reloj * 2.7) + 0.06 * sin(_reloj * 7.3)
 			if k > 0.02:
 				c += _v(_de_magia[h]) * k
 	if c.distance_squared_to(_prende) > 0.00001:
@@ -2509,7 +2549,7 @@ func _sentir(delta: float) -> void:
 		_mat_fuego.set_shader_parameter("fuerza", _fuego)
 		if _fuego > 0.01 and _luz == null and _calidad < 2:
 			_luz = OmniLight3D.new()
-			_luz.light_color = Color(1.0, 0.52, 0.18)
+			_luz.light_color = Color(1.0, 0.52, 0.18) if not _d.has("brasas") else Yunta.ARDE.get(str(equipo.get("arma", "superior")), Yunta.ARDE["superior"])[4]
 			_luz.omni_range = 4.0 * porte
 			_luz.position = Vector3(0, 1.5, 0.1) * porte
 			add_child(_luz)
@@ -2565,6 +2605,9 @@ func _ocio(delta: float) -> void:
 				hay.erase(g)
 		if not con_arma:
 			for g in _del_arma.split(" "):
+				hay.erase(g)
+		if not equipo.has("armadura"):
+			for g in _del_pecho.split(" "):
 				hay.erase(g)
 		hay.erase(_ultima)
 		_ultima = hay[randi() % hay.size()]
@@ -2739,7 +2782,7 @@ func _oscuro() -> float:
 
 
 func _pasar_estela(dt: float) -> void:
-	if _estelas.is_empty():                                  # el arco no deja estela
+	if _estelas.is_empty() or _tajos:                        # el arco no deja estela; y el que dibuja sus propios tajos, tampoco
 		_estela.visible = false
 		return
 	var pega := false
