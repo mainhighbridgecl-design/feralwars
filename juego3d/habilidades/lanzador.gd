@@ -818,10 +818,13 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 		quien.vivo.cargar(id, segundos)
 		Recetas.RecetasAngora.cargar(quien, id, segundos)
 		return []
-	if Recetas.RecetasLabrador.tiene(id, quien):           # y el Labrador, sus maleficios
-		quien.vivo.cargar(id, segundos)
-		Recetas.RecetasLabrador.cargar(quien, id, segundos)
-		return []
+	if Recetas.RecetasBrujo.tiene(id, quien):             # una sola receta visual por hechizo del Brujo
+		if quien.get("vivo") != null and is_instance_valid(quien.vivo):
+			if Recetas.RecetasLabrador.es_el(quien):
+				quien.vivo.cargar(id, segundos)          # conserva su animación original
+			else:
+				quien.vivo.cantar(id, segundos, c)
+		return Recetas.RecetasBrujo.cargar(_escena(), quien, id, segundos, c)
 	if Recetas.RecetasBeagle.tiene(id, quien):             # y el Beagle, que apunta con el rifle
 		quien.vivo.cantar(id, segundos, c)
 		Recetas.RecetasBeagle.cargar(quien, id, segundos, self, mec)

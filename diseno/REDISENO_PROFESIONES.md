@@ -406,10 +406,33 @@ Roberto Riveros aprobó los 14 árboles originales el 1 de enero de 2027. Son la
 
 El catálogo estructurado oficial es [HABILIDADES_OFICIALES.json](HABILIDADES_OFICIALES.json). Las claves de diseño identifican cada habilidad por profesión, rama y orden, no por raza; no sustituyen IDs persistentes. El catálogo jugable se migra de forma compatible con guardados, cliente y servidor, sin afirmar que una nueva mecánica funciona antes de implementarla.
 
-### Próxima etapa: unificación de efectos por profesión
+### Unificación visual por profesión — Brujo
 
-Auditar primero Brujo en todos los personajes capaces de seleccionar esa profesión, con sus variantes y recursos existentes. Comparar efectos reales para cada habilidad oficial, escoger con Roberto la mejor versión y utilizar un recurso visual compartido por habilidad y variante elemental cuando proceda. Animaciones de lanzamiento, anclajes a huesos y armas se adaptan por personaje sin duplicar la identidad del hechizo. No sustituir ni eliminar recursos hasta aprobar y verificar el resultado. Repetir para las demás profesiones. No se realizan cambios visuales en esta entrega.
+Selección aprobada por Roberto Riveros el 1 de enero de 2027 tras revisar las cuatro variantes de los 15 hechizos activos en Godot: Labrador (morado/verde), Labradora (magenta/menta), Husky (aurora) y Beagle (base). Se define una única referencia visual por hechizo, sin depender de la raza o el sexo, mediante `juego3d/habilidades/recetas_brujo.gd`.
 
+| Hechizo del catálogo jugable | Original visual aprobado |
+|---|---|
+| Orbe sombrío | Labrador, morado/verde |
+| Garras del abismo | Labrador, morado/verde |
+| Rayo oscuro | Husky, aurora |
+| Vacío | Labrador, morado/verde |
+| Eclipse | Labrador, morado/verde |
+| Maldición de pulgas | Labrador, morado/verde |
+| Mirada de piedra | Husky, aurora |
+| Mal de ojo | Labrador, morado/verde |
+| Plaga | Husky, aurora |
+| Maldición ancestral | Labrador, morado/verde |
+| Hueso fantasma | Labrador, espectral |
+| Sello de piedra | Labrador, ritual pétreo |
+| Espíritu guardián | Labrador, espectral |
+| Aullido fantasma | Labrador, espectral |
+| Manada espectral | Labrador, espectral |
+
+Las 12 recetas del Labrador usan la misma paleta original (no se selecciona una distinta por género); las tres del Husky comparten sus piezas originales. Se comparte también la carga visual; se conserva la animación corporal de cada raza. Los anclajes se adaptan a la punta del arma o a una posición de respaldo si no existe el hueso Frasco. Los impactos y estados globales del Brujo no tienen el adorno racial adicional del Husky. Las otras profesiones conservan sus efectos propios. Se conservan los recursos de las variantes anteriores; no se modifican modelos, sonido, daño, estados, enfriamientos ni IDs del catálogo jugable.
+
+Orbe sombrío, Rayo oscuro, Garras del abismo y Eclipse conservan directamente estos efectos para el nuevo árbol oficial. Las restantes recetas son una biblioteca de referencia aprobada para adaptar futuros hechizos del Brujo (no sustituyen las nuevas mecánicas ni reintroducen invocaciones en el árbol oficial). La migración de las habilidades nuevas es una fase separada. La comprobación de las recetas de referencia se hizo en un escenario aislado de Godot: 15 hechizos, cuatro variantes de actores de prueba; el test de selección abarca las seis combinaciones de raza/sexo. Pendiente verificar en partida completa con modelos, casteo real, estados y red.
+
+Las demás profesiones seguirán el mismo proceso: revisar sus variantes existentes, elegir el original visual con Roberto, usar una única receta por habilidad y adaptar exclusivamente anclajes y animaciones corporales.
 
 ## Primera entrega de efectos 3D
 

@@ -23,6 +23,7 @@ const RecetasHuskyClases := preload("res://juego3d/habilidades/recetas_husky_cla
 const RecetasEsfinge := preload("res://juego3d/habilidades/recetas_esfinge.gd")
 const RecetasAngora := preload("res://juego3d/habilidades/recetas_angora_clerigo.gd")
 const RecetasLabrador := preload("res://juego3d/habilidades/recetas_labrador_brujo.gd")
+const RecetasBrujo := preload("res://juego3d/habilidades/recetas_brujo.gd")
 const RecetasBeagle := preload("res://juego3d/habilidades/recetas_beagle_rastreador.gd")
 const RecetasMontana := preload("res://juego3d/habilidades/recetas_montana.gd")
 const RecetasPaladin := preload("res://juego3d/habilidades/recetas_paladin.gd")
@@ -83,6 +84,8 @@ const G_GATO_SUERTE_2 := ["X.....X.X", "XX...XXXX", "XXXXXXX.X", "XkXXXkX..", "X
 
 ## ¿Esta habilidad la hace alguien con esqueleto (personaje_vivo.gd) que tiene su propia versión? Las del Paladín son las mismas para todos los modelos.
 static func con_esqueleto(id: String, quien) -> bool:
+	if RecetasBrujo.tiene(id, quien):
+		return true
 	if RecetasPaladin.tiene(id):
 		return true
 	if RecetasGoldenClases.tiene(id, quien) or RecetasGoldenHembraClases.tiene(id, quien) or RecetasNegroMonje.tiene(id, quien) or RecetasBobtail.tiene(id, quien) or RecetasSiames.tiene(id, quien) or RecetasAngora.tiene(id, quien) or RecetasLabrador.tiene(id, quien) or RecetasBeagle.tiene(id, quien) or RecetasHusky.tiene(id, quien) or RecetasHuskyClases.tiene(id, quien):
@@ -91,6 +94,9 @@ static func con_esqueleto(id: String, quien) -> bool:
 
 
 static func dibujar(id: String, ctx: Dictionary) -> void:
+	if RecetasBrujo.tiene(id, ctx["quien"]):
+		RecetasBrujo.dibujar(id, ctx)
+		return
 	var nombre := str(ctx["mec"].get("receta", id.get_slice("__", 1)))
 	if id == "maine_coon__corte_del_rey" and ctx["mec"].has("vel_onda"):
 		var m: Dictionary = ctx["mec"]
