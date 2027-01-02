@@ -1,6 +1,6 @@
-# Feral Wars — Rediseño de profesiones
+# Feral Wars — Habilidades oficiales de las profesiones
 
-Diseño acordado con Roberto Riveros, 30 de diciembre de 2026. Este documento reúne las decisiones y las propuestas numéricas de la revisión. Los valores son iniciales y deben validarse en juego. El catálogo activo debe migrarse junto con el cliente, el servidor, el equipo, las animaciones y las pruebas. La inclusión de una habilidad en este documento no indica que esté implementada.
+Diseño aprobado por Roberto Riveros el 1 de enero de 2027, tras la revisión iniciada el 30 de diciembre de 2026. Este documento reúne los árboles oficiales y los parámetros numéricos iniciales de balance. Los valores son iniciales y deben validarse en juego. El catálogo activo debe migrarse junto con el cliente, el servidor, el equipo, las animaciones y las pruebas. La inclusión de una habilidad en este documento no indica que esté implementada.
 
 ## Reglas comunes
 
@@ -262,10 +262,177 @@ Diseño revisado y aprobado por Roberto. Armamento: dos hachas. Stats principale
 
 La versión revisada sustituye Intimidación, Instinto de supervivencia y Lucha hasta la muerte. Revancha devuelve daño almacenado sin volver a escalar esa parte. Pendientes de balance técnico: frecuencia de generación al recibir golpes, límite del sangrado, redondeo del coste, acumulación de bonos y límites PvP. No se modifican todavía el catálogo activo, el cliente, el servidor ni los recursos 3D.
 
-## Pendientes de revisión de diseño
+### Lancero arcano — Pastor alemán (guardian)
 
-Guardián, Ninja, Chamán, Brujo y Rastreador aún no se han rediseñado. Conservar sus habilidades actuales.
+Diseño aprobado por Roberto: segundo tanque de los perros, híbrido AD/AP. Usa exclusivamente una lanza arcana a dos manos, sin escudo; conserva el ID interno guardian. Tres ramas: Lanza, Dominio elemental y Anclaje. No activa mecánicas ni modifica modelos; valores de balance iniciales.
 
+**Sellos arcanos:** los ataques físicos y mágicos aplican sellos; máximo de cinco activos en total por Lancero, distribuibles entre varios enemigos o acumulables en un jefe. Cada sello sobre un objetivo aumenta en 4% el daño físico y mágico que el Lancero le inflige (máximo 20%). Cada sello activo reduce en 5% el daño recibido desde enemigos marcados, hasta 25%. Se pueden conservar para resistir o aumentar daño, consumir en ataques físicos o detonar mágicamente. La aplicación por impacto múltiple, duración y condiciones de expiración requieren balance; no se genera un sello por cada golpe de una misma habilidad indiscriminadamente. No se añade un elemento arcano a la tabla general.
+
+**Afinidad seleccionable de la lanza:** un elemento a la vez, sin ocupar un slot de habilidad. Fuego quema (40% AP total/4 s); Agua/Hielo 40% probabilidad de congelar 2 s; Naturaleza (incluye Tierra y Viento) cura al propio Lancero un 3% de VMáx propia + 20% AP al acertar una habilidad elemental, CD interno 3 s; Electricidad aumenta su velocidad de movimiento 25% durante 4 s, no acumulable. Estos efectos exclusivos no reemplazan los estados y afinidades generales del juego (por ejemplo, petrificado y Electrificado siguen existiendo para otras fuentes). Las habilidades físicas neutras mantienen su AD; las elementales usan el elemento elegido y AP.
+
+| Rama | Orden | Habilidad | Mecánica y escalado | CD (s) |
+|---|---:|---|---|---:|
+| Lanza | 1 | Estocada doble | 2 × 110% AD; un sello por lanzamiento exitoso | 4 |
+| Lanza | 2 | Barrido imperial | 180% AD en área, empuja y aplica sellos | 8 |
+| Lanza | 3 | Lanza giratoria | 300% AD total en área; recibe la bonificación de sellos | 12 |
+| Lanza | 4 | Perforación rúnica | 260% AD +30% AD por sello que decida consumir | 15 |
+| Lanza | 5 | Mil lanzas | 5 × 80% AD +200% AD de remate; puede consumir sellos para daño físico adicional (coeficiente pendiente) | 60 |
+| Dominio elemental | 1 | Estocada elemental | 180% AP, proyectil del elemento seleccionado | 5 |
+| Dominio elemental | 2 | Ruptura elemental | 220% AP en área, elemento seleccionado | 10 |
+| Dominio elemental | 3 | Lanza del elemento | 250% AP del elemento seleccionado; aplica su efecto exclusivo según las reglas anteriores | 15 |
+| Dominio elemental | 4 | Resonancia elemental | 100% AP +40% AP por sello consumido; detonación del elemento seleccionado | 20 |
+| Dominio elemental | 5 | Lanzas del firmamento | Seis lanzas elementales del cielo, 100% AP por impacto en su área | 60 |
+| Anclaje | 1 | Desafío rúnico | Provoca monstruos 5 s y genera dos sellos, respetando el límite global | 12 |
+| Anclaje | 2 | Atracción gravitatoria | Atrae enemigos cercanos, 100% AP | 15 |
+| Anclaje | 3 | Cuerpo rúnico | +30% defensa física y mágica durante 8 s | 25 |
+| Anclaje | 4 | Raíces arcanas | Inmoviliza 2 s y genera sellos en enemigos afectados | 25 |
+| Anclaje | 5 | Dominio gravitatorio | Genera sellos hasta el máximo y duplica durante 10 s la reducción otorgada por ellos, hasta 50% | 90 |
+
+**Pasivas de Lanza:** Maestría de lanza (+15% daño físico), Alcance superior (+1 bloque), Punta penetrante (+15% penetración física).
+
+**Pasivas propuestas de Dominio elemental:** Poder arcano (+15% AP), Dominio elemental (en lugar de Conductividad exclusivamente eléctrica; mejora de afinidades pendiente de balance), Resonancia profunda (+10% AP por sello detonado).
+
+**Pasivas de Anclaje:** Constitución rúnica (+15% VMáx), Anclaje permanente (aumenta duración de sellos; valor pendiente), Armadura arcana (resistencia mágica adicional equivalente a 10% AP).
+
+**Pendientes de balance:** duración y renovación de sellos; asignación al alcanzar el límite; coeficiente de consumo físico del remate; aplicación de estados por lanzamiento y límites de controles PvP; acumulación de resistencias. Diferenciar daño que escala con AD y AP del elemento utilizado. No aplicar dos veces el escalado o la bonificación de sellos.
+
+### Ninja — Husky siberiano
+
+Diseño aprobado: movilidad, armas arrojadizas y engaño. Daño físico AD. Shuriken exige armas arrojadizas, Ninjatō exige espada ninja, Engaño admite ambas. Un solo señuelo persistente, duración 6 s; se puede intercambiar con él o detonarlo.
+
+| Rama | Activa | Efecto | CD (s) |
+|---|---|---|---:|
+| Shuriken | Shuriken triple | 3×70% AD | 5 |
+| Shuriken | Abanico de acero | Cono 150% AD | 8 |
+| Shuriken | Estrella de retorno | 140% AD por impacto de ida y vuelta | 12 |
+| Shuriken | Dardo entorpecedor | 130% AD, ralentiza 40% 3 s | 15 |
+| Shuriken | Tormenta de acero | 10×50% AD en área | 60 |
+| Ninjatō | Corte rápido | 2×100% AD | 4 |
+| Ninjatō | Corte relámpago | Desplazamiento hacia enemigo, 180% AD, reinicia CD al eliminar | 10 |
+| Ninjatō | Contraataque | Postura defensiva; responde al siguiente ataque con 250% AD y aturdimiento | 15 |
+| Ninjatō | Tajo del viento norte | Cono 230% AD | 18 |
+| Ninjatō | Danza lunar | 6×70% AD, desplazándose entre enemigos | 60 |
+| Engaño | Sustitución | Esquiva siguiente ataque físico, retrocede y deja señuelo | 20 |
+| Engaño | Bomba de humo | Ciega en área 3 s | 18 |
+| Engaño | Intercambio | Cambia posición con señuelo | 12 |
+| Engaño | Señuelo explosivo | Consume señuelo, 180% AD en área, aturde 1 s | 15 |
+| Engaño | Danza de los Espejismos | 8 s, tres desplazamientos en cualquier dirección, 150% AD por cada desplazamiento que atraviese al enemigo (450% AD máximo por objetivo). No atraviesa paredes ni funciona estando aturdido; solo siluetas visuales momentáneas, no clones invocados. | 75 |
+
+Pasivas de Shuriken: Precisión ninja (+15% penetración física), Armas ligeras (+20% velocidad de ataque), Maestro arrojadizo (+20% alcance). De Ninjatō: Desenvaine veloz (+15% velocidad de ataque), Filo preciso (+15% crítico), Oportunista (+20% daño a enemigos bajo control). De Engaño: Pies ligeros (+15% velocidad de movimiento), Ilusión perfecta (+3 s de señuelo), Maestro del engaño (−15% CD de habilidades de rama). Valores iniciales, mecánicas sin duración explícita pendientes de balance.
+
+### Chamán sanador — Golden Retriever
+
+Diseño aprobado: bastón chamánico; Inteligencia/AP, sanación sostenida, apoyo territorial y control de naturaleza/agua. Vínculo ancestral: curar a aliados distintos concede hasta cinco cargas, +4% curación por carga; no repetir cargas por pulsos sobre el mismo aliado, expiran tras 15 s sin renovación. A cinco cargas puede potenciar ciertas habilidades (interacciones específicas pendientes por definir).
+
+| Rama | Activa | Efecto | CD (s) |
+|---|---|---|---:|
+| Sanación ancestral | Toque sanador | 15% VMáx del objetivo +80% AP | 5 |
+| Sanación ancestral | Semilla de vida | 3% VMáx del objetivo +15% AP por segundo, 5 s | 10 |
+| Sanación ancestral | Curación en cadena | Rebota entre hasta cinco aliados, pierde 15% de potencia por salto; curación inicial pendiente de balance | 12 |
+| Sanación ancestral | Purificación ancestral | Elimina estados negativos, cura 10% VMáx del objetivo +60% AP | 20 |
+| Sanación ancestral | Gran espíritu | Resucita hasta tres aliados cercanos con 30% de vida y maná | 180 |
+| Tótems | Tótem de vida | Curación periódica en área durante 10 s; coeficiente pendiente | 18 |
+| Tótems | Tótem de guerra | +15% AD y AP a aliados cercanos | 25 |
+| Tótems | Tótem protector | −20% daño recibido por aliados en área | 30 |
+| Tótems | Tótem espiritual | +3% maná máximo por segundo durante 6 s | 35 |
+| Tótems | Santuario ancestral | Un tótem superior que cura, protege y potencia el daño durante 10 s; valores pendientes | 90 |
+| Naturaleza | Espinas del bosque | 150% AP, naturaleza | 4 |
+| Naturaleza | Raíces atrapantes | 100% AP en área, inmoviliza 2 s | 12 |
+| Naturaleza | Torrente espiritual | 220% AP de agua, empuja enemigos | 10 |
+| Naturaleza | Ira de la naturaleza | 280% AP en área, derriba | 18 |
+| Naturaleza | Bosque ancestral | 80% AP por segundo durante 6 s, ralentiza 35% | 60 |
+
+Solo un tótem activo; colocar otro reemplaza el anterior. Destructible; resistencia escala con INT. Efectos idénticos no se acumulan entre chamanes. Duraciones no especificadas, radio, vida y coeficientes pendientes de balance.
+
+Pasivas de Sanación ancestral: Sabiduría ancestral (+15% curación), Regeneración profunda (+20% duración de curaciones periódicas), Instinto sanador (+25% curación a objetivos por debajo de 30% de vida). De Tótems: Madera ancestral (+30% resistencia), Influencia espiritual (+25% radio), Maestro de tótems (+20% duración). De Naturaleza: Poder de la tierra (+15% daño naturaleza), Espíritu del río (+15% daño agua), Dominio natural (+20% duración de propias inmovilizaciones y ralentizaciones).
+
+Estos diseños no sustituyen el catálogo activo ni modifican modelos, VFX o scripts.
+
+### Brujo — Labrador
+
+Diseño revisado: báculo oscuro, Inteligencia/AP, daño sostenido, maldiciones y absorción vital; no invocaciones. Mecánica Condenación: hasta tres maldiciones diferentes simultáneas por objetivo, cada una con efecto independiente; purificables; algunas habilidades aprovechan o consumen las maldiciones.
+
+| Rama | Activa | Efecto | CD (s) |
+|---|---|---|---:|
+| Oscuridad | Orbe sombrío | 150% AP al explotar en área pequeña | 4 |
+| Oscuridad | Rayo oscuro | 220% AP en línea, atraviesa enemigos | 8 |
+| Oscuridad | Garras del abismo | 180% AP, petrifica 2 s | 15 |
+| Oscuridad | Implosión | Consume maldiciones del objetivo: 160% AP +80% AP por maldición consumida | 16 |
+| Oscuridad | Eclipse | Zona de oscuridad 6 s, 90% AP/s, reduce visión de enemigos dentro | 60 |
+| Maldiciones | Maldición de agonía | 40% AP/s durante 6 s | 8 |
+| Maldiciones | Maldición de debilidad | −20% AD/AP del enemigo durante 6 s | 12 |
+| Maldiciones | Maldición de fragilidad | −25% defensa física y mágica del objetivo durante 6 s | 15 |
+| Maldiciones | Contagio | Propaga maldiciones de un enemigo a cercanos, conserva duración restante | 20 |
+| Maldiciones | Condena eterna | Aplica las tres maldiciones a enemigos en área durante 8 s | 75 |
+| Magia de sangre | Drenaje vital | 60% AP/s durante 3 s; cura propia = 50% del daño infligido | 8 |
+| Magia de sangre | Pacto de sangre | Sacrifica 10% VMáx propia, +30% AP durante 8 s | 25 |
+| Magia de sangre | Explosión carmesí | Sacrifica 8% VMáx propia, causa 280% AP en área | 14 |
+| Magia de sangre | Intercambio vital | Consume maldiciones de un enemigo: cura 5% VMáx propia +40% AP por cada maldición consumida | 20 |
+| Magia de sangre | Señor de la sangre | 10 s, +35% vampirismo mágico, habilidades de sangre sin coste de vida | 90 |
+
+Pasivas de Oscuridad: Poder oscuro (+15% AP), Oscuridad profunda (+15% crítico mágico), Condenación creciente (+5% daño mágico por maldición en objetivo). De Maldiciones: Agonía prolongada (+25% duración), Heridas malditas (−20% curación externa recibida por malditos), Plaga persistente (transfiere maldiciones al morir objetivo). De Magia de sangre: Vampirismo (cura 10% del daño mágico infligido), Poder prohibido (hasta +20% AP conforme pierde vida), Sangre oscura (+20% efectividad de absorciones propias).
+
+Valores iniciales sujetos a balance; límites de propagación, acumulación de vampirismo, coste mínimo de vida y alcance pendientes de validación. Solo documentación, sin modificar catálogo activo.
+
+### Rastreador — Beagle
+
+Diseño aprobado: Destreza/AD. Escopeta (corta distancia), dos pistolas (cadencia y movilidad), rifle de francotirador (daño individual y alcance). Cada rama exige su arma. Conservar pasiva racial Nariz de oro (detecta enemigos ocultos cercanos).
+
+Munición y recarga: escopeta 4 cargas/1,8 s; pistolas 16/1,2 s; francotirador 5/2 s. Recarga automática al agotar y manual; Destreza reduce recarga con límite pendiente. Cartuchos neutro, Fuego, Agua/Hielo, Naturaleza o Electricidad; conserva AD y aplica reglas generales. Costes por habilidad pendientes.
+
+| Rama | Activa | Efecto | CD (s) |
+|---|---|---|---:|
+| Escopeta | Escopetazo | 180% AD en cono, +30% daño a corta distancia | 4 |
+| Escopeta | Impacto de retroceso | 150% AD y empuja enemigos frontales | 10 |
+| Escopeta | Doble cañón | 2×130% AD, derriba 1 s | 12 |
+| Escopeta | Cartucho explosivo | 250% AD en área | 16 |
+| Escopeta | Aliento de dragón | 400% AD Fuego en cono +30% AD/s quemadura 4 s | 60 |
+| Pistolas | Disparo doble | 2×90% AD | 4 |
+| Pistolas | Deslizamiento ofensivo | Deslizamiento direccional, 3×60% AD | 8 |
+| Pistolas | Lluvia de plomo | 8×35% AD en cono | 12 |
+| Pistolas | Recarga instantánea | Recarga completa, +30% ASPD 4 s | 20 |
+| Pistolas | Danza de plomo | 6 s: +50% ASPD, +30% movimiento, básicos sin detenerse ni consumir munición | 65 |
+| Francotirador | Disparo preciso | 200% AD | 6 |
+| Francotirador | Marca del cazador | Revela 8 s, +15% daño propio al marcado | 12 |
+| Francotirador | Disparo de supresión | 160% AD, inmoviliza 2 s | 14 |
+| Francotirador | Bala perforante | 300% AD en línea, ignora 30% armadura | 18 |
+| Francotirador | Último disparo | Preparación 1,5 s, 500% AD +15% vida faltante del objetivo | 75 |
+
+Pasivas de Escopeta: Calibre pesado (+20% daño a corta distancia), Recarga táctica (−20% tiempo recarga), Fuerza de impacto (+25% penetración física con escopeta). De Pistolas: Gatillo fácil (+20% ASPD), Precisión dual (+20% crítico), Tirador móvil (reduce parcialmente penalización de movimiento al atacar fuera de definitiva; porcentaje pendiente). De Francotirador: Visión de águila (+25% alcance), Precisión absoluta (+25% daño crítico), Paciencia del cazador (+5% daño del siguiente disparo por segundo inmóvil, máximo 25%).
+
+## Aprobación y fuente oficial
+
+Roberto Riveros aprobó los 14 árboles originales el 1 de enero de 2027. Son las habilidades oficiales de diseño: 42 ramas, 210 activas (42 definitivas). Los parámetros pendientes y los valores iniciales no se consideran probados. Las pasivas de Artes marciales del Monje siguen pendientes de especificación.
+
+El catálogo estructurado oficial es [HABILIDADES_OFICIALES.json](HABILIDADES_OFICIALES.json). Las claves de diseño identifican cada habilidad por profesión, rama y orden, no por raza; no sustituyen IDs persistentes. El catálogo jugable se migra de forma compatible con guardados, cliente y servidor, sin afirmar que una nueva mecánica funciona antes de implementarla.
+
+### Unificación visual por profesión — Brujo
+
+Selección aprobada por Roberto Riveros el 1 de enero de 2027 tras revisar las cuatro variantes de los 15 hechizos activos en Godot: Labrador (morado/verde), Labradora (magenta/menta), Husky (aurora) y Beagle (base). Se define una única referencia visual por hechizo, sin depender de la raza o el sexo, mediante `juego3d/habilidades/recetas_brujo.gd`.
+
+| Hechizo del catálogo jugable | Original visual aprobado |
+|---|---|
+| Orbe sombrío | Labrador, morado/verde |
+| Garras del abismo | Labrador, morado/verde |
+| Rayo oscuro | Husky, aurora |
+| Vacío | Labrador, morado/verde |
+| Eclipse | Labrador, morado/verde |
+| Maldición de pulgas | Labrador, morado/verde |
+| Mirada de piedra | Husky, aurora |
+| Mal de ojo | Labrador, morado/verde |
+| Plaga | Husky, aurora |
+| Maldición ancestral | Labrador, morado/verde |
+| Hueso fantasma | Labrador, espectral |
+| Sello de piedra | Labrador, ritual pétreo |
+| Espíritu guardián | Labrador, espectral |
+| Aullido fantasma | Labrador, espectral |
+| Manada espectral | Labrador, espectral |
+
+Las 12 recetas del Labrador usan la misma paleta original (no se selecciona una distinta por género); las tres del Husky comparten sus piezas originales. Se comparte también la carga visual; se conserva la animación corporal de cada raza. Los anclajes se adaptan a la punta del arma o a una posición de respaldo si no existe el hueso Frasco. Los impactos y estados globales del Brujo no tienen el adorno racial adicional del Husky. Las otras profesiones conservan sus efectos propios. Se conservan los recursos de las variantes anteriores; no se modifican modelos, sonido, daño, estados, enfriamientos ni IDs del catálogo jugable.
+
+Orbe sombrío, Rayo oscuro, Garras del abismo y Eclipse conservan directamente estos efectos para el nuevo árbol oficial. Las restantes recetas son una biblioteca de referencia aprobada para adaptar futuros hechizos del Brujo (no sustituyen las nuevas mecánicas ni reintroducen invocaciones en el árbol oficial). La migración de las habilidades nuevas es una fase separada. La comprobación de las recetas de referencia se hizo en un escenario aislado de Godot: 15 hechizos, cuatro variantes de actores de prueba; el test de selección abarca las seis combinaciones de raza/sexo. Pendiente verificar en partida completa con modelos, casteo real, estados y red.
+
+Las demás profesiones seguirán el mismo proceso: revisar sus variantes existentes, elegir el original visual con Roberto, usar una única receta por habilidad y adaptar exclusivamente anclajes y animaciones corporales.
 
 ## Primera entrega de efectos 3D
 

@@ -438,6 +438,12 @@ func _haz(c: Array) -> void:
 		"proxima": j.vivo._proxima = j.vivo._quieto + float(c[2])
 		"quieto": j.vivo._quieto = float(c[2])
 		"duele": j.recibir_danio(int(float(c[2]) * j.vida_max()))
+		"contra", "sustituye":                             # el Husky ninja: el que tiene más cerca le pega justo cuando lo está esperando (Iaidō, Sustitución)
+			var o := _cerca()
+			if o != null: load("res://juego3d/habilidades/ninja.gd").call("iaido_contra" if c[1] == "contra" else "kawarimi", j.lanzador, o)
+		"casi":                                            # al que tiene más cerca le queda poquito: para la Ejecución
+			var o := _cerca()
+			if o != null: o.vida = maxf(1.0, float(o.vida_max) * 0.2)
 		"vida":
 			j.vida = float(c[2]) * j.vida_max()
 			j.vivo._vida_antes = -1.0

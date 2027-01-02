@@ -11,6 +11,7 @@ extends RefCounted
 
 const Kit := preload("res://juego3d/habilidades/kit.gd")
 const EstadosH := preload("res://juego3d/habilidades/estados.gd")
+const DEL_HUSKY := "res://juego3d/habilidades/recetas_husky.gd"      # con su esqueleto, lo dibuja con lo suyo (sin preload: se cargan entre ellos)
 
 const MARCA_S := 4.0
 const MARCA_S_CONCENTRADO := 6.0
@@ -49,6 +50,7 @@ class Marcas extends Node3D:
 	var inmune_aturdir_hasta := 0.0
 	var _icono: Node3D = null
 	var _n_icono := -1
+	var del_husky := false              # las puso el Husky con esqueleto: son sapitos de verdad
 
 	func _ahora() -> float:
 		return Time.get_ticks_msec() / 1000.0
@@ -91,6 +93,13 @@ class Marcas extends Node3D:
 			return
 		var raiz := Kit.Cartel.new()
 		for k in n:
+			if del_husky:
+				var suyo: MeshInstance3D = load(DEL_HUSKY).pieza("Sapo")
+				suyo.scale = Vector3.ONE * 0.23
+				suyo.position = Vector3((k - (n - 1) / 2.0) * 0.28, 0, 0)
+				suyo.rotation = Vector3(0, 0.22 * sin(k * 2.4), 0)
+				raiz.add_child(suyo)
+				continue
 			var sapo := Kit.vox([[-1, 0, 0, 3, 2, 1, VERDE[0]], [-1, 2, 0, 1, 1, 1, VERDE[1]], [1, 2, 0, 1, 1, 1, VERDE[1]]], 0.07)
 			sapo.position = Vector3((k - (n - 1) / 2.0) * 0.28, 0, 0)
 			raiz.add_child(sapo)
@@ -135,9 +144,13 @@ static func marcar(lz, obj: Node3D, n := 1) -> void:
 		total = minf(total, TOPE_JEFE * _ataque(lz))
 	var m := _marcas_de(obj)
 	var escena: Node = lz._escena()
+	m.del_husky = load(DEL_HUSKY).es_husky(lz.jugador)
 	for k in n:
 		m.marcas.append([m._ahora() + dur, total / dur, total])
-		Kit.estallido(escena, obj.global_position + Vector3(0, 1.2, 0), VERDE, 6, 1.6, 0.4, 0.09, 3.0, 0.8)
+		if m.del_husky:
+			load(DEL_HUSKY).marca_de_sapo(escena, obj)
+		else:
+			Kit.estallido(escena, obj.global_position + Vector3(0, 1.2, 0), VERDE, 6, 1.6, 0.4, 0.09, 3.0, 0.8)
 		if m.marcas.size() >= MARCAS_ESTALLA:
 			_estallar(lz, obj, m, concentrado)
 			break
@@ -154,8 +167,11 @@ static func _estallar(lz, obj: Node3D, m: Marcas, concentrado: bool) -> void:
 		lz._brilla("veneno_concentrado")
 	var escena: Node = lz._escena()
 	var p := obj.global_position + Vector3(0, 1.1, 0)
-	Kit.estallido(escena, p, VERDE + [Color(0.95, 1.0, 0.6)], 30, 4.5, 0.6, 0.14, 6.0, 0.7)
-	Kit.anillo(escena, obj.global_position, 0.3, 2.0, VERDE, 0.4, 22, 0.13)
+	if m.del_husky:
+		load(DEL_HUSKY).estalla_el_veneno(escena, obj)
+	else:
+		Kit.estallido(escena, p, VERDE + [Color(0.95, 1.0, 0.6)], 30, 4.5, 0.6, 0.14, 6.0, 0.7)
+		Kit.anillo(escena, obj.global_position, 0.3, 2.0, VERDE, 0.4, 22, 0.13)
 	Kit.texto(escena, p + Vector3(0, 1.6, 0), "¡Veneno!", VERDE[1], 44, 0.8)
 	if resto >= 1.0:
 		obj.recibir_golpe(int(round(resto)))
@@ -226,8 +242,11 @@ static func pacto(lz, obj: Node3D, d: float) -> float:
 	if not m.is_empty():
 		m["hasta"] = float(m["hasta"]) + 2.0
 	var escena: Node = lz._escena()
-	Kit.marca_suelo(escena, obj.global_position, 1.0, Color(0.85, 0.1, 0.1, 0.9), 1.2, "circulo", false)
 	Kit.texto(escena, obj.global_position + Vector3(0, 2.6, 0), "¡Ejecutado!", ROJO[1], 46, 0.8)
+	if load(DEL_HUSKY).es_husky(lz.jugador):
+		load(DEL_HUSKY).ejecuta(escena, lz.jugador, obj)
+		return maxf(d, float(vida) + 1.0)
+	Kit.marca_suelo(escena, obj.global_position, 1.0, Color(0.85, 0.1, 0.1, 0.9), 1.2, "circulo", false)
 	Kit.estallido(escena, obj.global_position + Vector3(0, 1, 0), [Color(0.08, 0.06, 0.1)] + ROJO, 20, 3.5, 0.5)
 	return maxf(d, float(vida) + 1.0)
 
@@ -247,7 +266,11 @@ static func iaido_contra(lz, de: Node3D) -> void:
 		j.mirar_a(de.global_position)
 		var dir := (de.global_position - j.global_position)
 		dir.y = 0.0
-		Kit.corte_arco(escena, j.global_position, dir.normalized(), 1.8, -1.4, 1.4, [Color(1, 1, 1), Color(0.85, 0.9, 1.0)], 0.25, 1.0, 3, 0.14)
+		if load(DEL_HUSKY).es_husky(j):
+			j.vivo.responde("Iaido_contra")
+			load(DEL_HUSKY).corte_iaido(escena, j, true, de)
+		else:
+			Kit.corte_arco(escena, j.global_position, dir.normalized(), 1.8, -1.4, 1.4, [Color(1, 1, 1), Color(0.85, 0.9, 1.0)], 0.25, 1.0, 3, 0.14)
 		var ctx := {"id": "husky_siberiano__iaido", "mec": mec, "quien": j, "solo_visual": false}
 		lz._golpe_directo(de, lz._calcular(ctx, de, float(mec.get("contra", 250))), "husky_siberiano__iaido")
 		var e := EstadosH.de(de)
@@ -269,14 +292,21 @@ static func kawarimi(lz, de: Node3D) -> void:
 		atras.y = 0.0
 		atras = atras.normalized() if atras.length() > 0.05 else -j.frente_modelo()
 	Kit.texto(escena, donde + Vector3(0, 2.4, 0), "¡Kawarimi!", Color(1, 1, 1), 48, 0.7)
-	Kit.nube(escena, donde + Vector3(0, 0.6, 0), 1.0, [Color(0.75, 0.75, 0.78), Color(0.6, 0.6, 0.64), Color(0.9, 0.9, 0.92)], 0.8, 0.8, 18, 0.4)
+	var suyo: bool = load(DEL_HUSKY).es_husky(j)
+	if suyo:                                                                # queda Don Tronco, con su bufandita
+		j.vivo.responde("Kawarimi_sale")
+		load(DEL_HUSKY).don_tronco(escena, donde, -atras, 1.0, float(mec.get("radio", 2)))
+	else:
+		Kit.nube(escena, donde + Vector3(0, 0.6, 0), 1.0, [Color(0.75, 0.75, 0.78), Color(0.6, 0.6, 0.64), Color(0.9, 0.9, 0.92)], 0.8, 0.8, 18, 0.4)
 	var tronco := Kit.vox([[-2, 0, -2, 4, 9, 4, Color(0.55, 0.38, 0.2)], [-2, 9, -2, 4, 1, 4, Color(0.8, 0.65, 0.42)],
 			[2, 5, 0, 2, 1, 1, Color(0.45, 0.3, 0.15)]], 0.1)
 	var a := Kit.animado(escena, donde, 1.0)
 	a.add_child(tronco)
+	tronco.visible = not suyo
 	a.al_final = func(_n) -> void:
-		Kit.estallido(escena, donde + Vector3(0, 0.6, 0), [Color(0.55, 0.38, 0.2), Color(0.45, 0.3, 0.15), Color(0.8, 0.65, 0.42)], 26, 4.5, 0.6, 0.14)
-		Kit.anillo(escena, donde, 0.3, float(mec.get("radio", 2)), [Color(0.9, 0.9, 0.9)], 0.35, 20, 0.12)
+		if not suyo:
+			Kit.estallido(escena, donde + Vector3(0, 0.6, 0), [Color(0.55, 0.38, 0.2), Color(0.45, 0.3, 0.15), Color(0.8, 0.65, 0.42)], 26, 4.5, 0.6, 0.14)
+			Kit.anillo(escena, donde, 0.3, float(mec.get("radio", 2)), [Color(0.9, 0.9, 0.9)], 0.35, 20, 0.12)
 		var ctx := {"id": "husky_siberiano__kawarimi", "mec": mec, "quien": j, "solo_visual": false}
 		for o in lz._en_circulo(donde, float(mec.get("radio", 2)), j):
 			lz._golpe_directo(o, lz._calcular(ctx, o, float(mec.get("pct", 60))), "husky_siberiano__kawarimi")

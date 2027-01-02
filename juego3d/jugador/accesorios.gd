@@ -154,7 +154,8 @@ static func _tipo_anillo(eq: Dictionary, slot: String) -> String:
 	return eq[slot] if eq[slot] in ["anillo_1", "anillo_2"] else slot
 
 
-static func vestir(esq: Skeleton3D, eq: Dictionary, palmas: Dictionary, raza: String) -> void:
+## mano_izq: en qué hueso va el arma de la mano izquierda ("ManoI" es la que lleva el arma principal en los que tienen esqueleto; "" = no se dibuja, ya tiene las dos ocupadas).
+static func vestir(esq: Skeleton3D, eq: Dictionary, palmas: Dictionary, raza: String, mano_izq := "I") -> void:
 	if not RANURAS.any(func(s): return eq.has(s)):
 		return
 	var cabeza := _reposo(esq, "Cabeza")
@@ -183,7 +184,7 @@ static func vestir(esq: Skeleton3D, eq: Dictionary, palmas: Dictionary, raza: St
 			_pieza(pecho, "mochila", Vector3(0, -0.056, fondo) * ancho, ancho)
 	for lado in ["D", "I"]:
 		var slot := "anillo_1" if lado == "D" else "anillo_2"
-		var daga: bool = lado == "I" and eq.has("arma_izquierda")
+		var daga: bool = lado == mano_izq and eq.has("arma_izquierda")
 		if not daga and not eq.has("guantes") and not eq.has(slot):
 			continue
 		var mano := _apoyo(esq, "Mano" + lado)

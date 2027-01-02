@@ -101,17 +101,17 @@ PERROS.update({k: {**COMUN, **dict(n=n, hace=boton, parpado=parpado_boton, achic
     ('clasico', 'Botón clásico', dict(Rb=.105, hb=29, Ub=31, Db=29, linea=1.0, alza=.0190, ceja=25.5, luces=((9.5, 12.0, 8.0), (-9.0, -11.0, 3.4)))),
     ('grande', 'Globo', dict(Rb=.130, hb=30, Ub=31, Db=30, ceja=30.0, luces=((8.5, 11.0, 8.6), (-9.5, -10.5, 4.2), (-12.5, -1.0, 1.9)))))})
 def descansa(up, dn): return max(15.0, 62*(up + dn)/58)*.10 - .6                               # cuántos grados por encima del ojo queda el párpado de los de botón, abierto
-def cierra(nombre, R):
+def cierra(nombre, R, Rb=None):
     """Cuánto gira el párpado al lado de las animaciones, que para cerrar dan 60 grados. En los de botón depende del globo de la raza: en uno más grande ocupan menos grados."""
     q = PERROS[nombre]
     if 'Rb' not in q: return q['cierra']
-    up, dn = q['Ub']*q['Rb']/R, q['Db']*q['Rb']/R; return round((up + dn + descansa(up, dn) + 1)/60, 2)
+    k = (Rb or q['Rb'])/R; up, dn = q['Ub']*k, q['Db']*k; return round((up + dn + descansa(up, dn) + 1)/60, 2)
 for k_, q in PERROS.items():
     if 'Rb' in q: q.update(hw=q['hb']*q['Rb']/q['R'], U=q['Ub']*q['Rb']/q['R'], D=q['Db']*q['Rb']/q['R'], cierra=cierra(k_, q['R']))
 ORDEN = ('cachorro', 'luna', 'eclipse', 'sol', 'clasico', 'grande')                          # como en la lámina. Es el número que va a guardar el servidor: desde que entre el primer perro, no reordenar
-def talla(nombre, sg, c, n, s, u, R, pelo=PELO):
-    """El ojo entero, en sus piezas: Cabeza (lo quieto), Pupila, PupilaG (la que crece de noche) y Parpado."""
-    q = PERROS[nombre]; g = T.Talla(sg, c, n, s, u, R, False, q); q['hace'](g); q.get('parpado', parpado)(g, pelo); return g
-def ojo(nombre, sg, c, n, s, u, R, e, tonos=MIEL, pelo=PELO):
+def talla(nombre, sg, c, n, s, u, R, pelo=PELO, de=None):
+    """El ojo entero, en sus piezas: Cabeza (lo quieto), Pupila, PupilaG (la que crece de noche) y Parpado. de: lo que esa raza lleva distinto (el Husky, un reflejo de cada color)."""
+    q = {**PERROS[nombre], **(de or {})}; g = T.Talla(sg, c, n, s, u, R, False, q); q['hace'](g); q.get('parpado', parpado)(g, pelo); return g
+def ojo(nombre, sg, c, n, s, u, R, e, tonos=MIEL, pelo=PELO, de=None):
     """Las caras como quedan en el juego (lo mismo que ojos_tallados.ojo), con el párpado y la bolsita de abajo incluidos."""
-    return T.como_quedan(talla(nombre, sg, np.asarray(c)/e, n, s, u, R, pelo), e, tonos)
+    return T.como_quedan(talla(nombre, sg, np.asarray(c)/e, n, s, u, R, pelo, de), e, tonos)

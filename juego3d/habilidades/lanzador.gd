@@ -818,9 +818,16 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 		quien.vivo.cargar(id, segundos)
 		Recetas.RecetasAngora.cargar(quien, id, segundos)
 		return []
-	if Recetas.RecetasLabrador.tiene(id, quien):           # y el Labrador, sus maleficios
-		quien.vivo.cargar(id, segundos)
-		Recetas.RecetasLabrador.cargar(quien, id, segundos)
+	if Recetas.RecetasBrujo.tiene(id, quien):             # una sola receta visual por hechizo del Brujo
+		if quien.get("vivo") != null and is_instance_valid(quien.vivo):
+			if Recetas.RecetasLabrador.es_el(quien):
+				quien.vivo.cargar(id, segundos)          # conserva su animación original
+			else:
+				quien.vivo.cantar(id, segundos, c)
+		return Recetas.RecetasBrujo.cargar(_escena(), quien, id, segundos, c)
+	if Recetas.RecetasBeagle.tiene(id, quien):             # y el Beagle, que apunta con el rifle
+		quien.vivo.cantar(id, segundos, c)
+		Recetas.RecetasBeagle.cargar(quien, id, segundos, self, mec)
 		return []
 	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
 		quien.vivo.cantar(id, segundos, c)
@@ -829,6 +836,8 @@ func mostrar_carga(quien: Node3D, id: String, mec: Dictionary, segundos: float, 
 		efectos = Recetas.RecetasGoldenClases.carga(_escena(), quien, segundos, c)
 	elif Recetas.RecetasGoldenHembraClases.es_ella(quien):
 		efectos = Recetas.RecetasGoldenHembraClases.carga(_escena(), quien, segundos, c)
+	elif Recetas.RecetasHuskyClases.es_el(quien):
+		efectos = Recetas.RecetasHuskyClases.carga(_escena(), quien, segundos, c)
 	else:
 		efectos.append(Kit.aura(quien, [c, claro, Color(1, 1, 1, 0.9)], segundos, 0.75, 2.3, 0.035, 0.11))
 		var pie := quien.global_position + Vector3(0, 0.06, 0)
@@ -1051,8 +1060,11 @@ func _tras_lanzar_ninja(id: String, mec: Dictionary) -> void:
 				return
 			mejoras.erase("iaido")
 			var ctx := {"id": id, "mec": mec, "quien": jugador, "solo_visual": false, "escena": _escena()}
-			Kit.corte_arco(_escena(), jugador.global_position, jugador.frente_modelo(), 2.0, -1.0, 1.0,
-					[Color(1, 1, 1), Color(0.85, 0.9, 1.0)], 0.25, 1.0, 3, 0.15)
+			if Recetas.RecetasHusky.es_husky(jugador):
+				Recetas.RecetasHusky.corte_iaido(_escena(), jugador, false)
+			else:
+				Kit.corte_arco(_escena(), jugador.global_position, jugador.frente_modelo(), 2.0, -1.0, 1.0,
+						[Color(1, 1, 1), Color(0.85, 0.9, 1.0)], 0.25, 1.0, 3, 0.15)
 			for o in _en_cono(jugador.global_position, jugador.frente_modelo(), 2.4, 100.0, jugador):
 				_golpe_directo(o, _calcular(ctx, o, float(mec.get("pct", 150))), id))
 
@@ -1603,7 +1615,7 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		var calidad := int(jugador.get("_calidad_visual")) if is_instance_valid(jugador) and jugador.get("_calidad_visual")!=null else 2
 		var alto := float(datos.get("alto",2.0)) if datos is Dictionary else 2.0
 		var centro := o.global_position + Vector3.UP*clampf(alto*0.55,0.38,2.1)
-		if not preload("res://juego3d/habilidades/recetas_golden_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador) and not preload("res://juego3d/habilidades/recetas_golden_hembra_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador):
+		if not preload("res://juego3d/habilidades/recetas_golden_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador) and not preload("res://juego3d/habilidades/recetas_golden_hembra_clases.gd").impacto(_escena(), centro, critico, calidad, elem, jugador) and not Recetas.RecetasHuskyClases.impacto(_escena(), centro, critico, calidad, elem, jugador):
 			preload("res://juego3d/astra/impacto.gd").emitir(_escena(),centro,critico,calidad,elem)
 	return maxi(1, int(round(d)))
 

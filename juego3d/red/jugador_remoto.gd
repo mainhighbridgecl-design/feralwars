@@ -152,6 +152,7 @@ func contar_a(v: Vivo) -> void:
 	v.borrado = invisible
 	v.golpes = _ataques
 	v.dur_ataque = _dur_ataque
+	v.de_lejos = _lanza
 	v.montado = _montura != null
 	v.monta_corre = _caminando
 	v.transform = _montura.asiento * Transform3D(Basis.IDENTITY, Vector3(0, Vivo.SOBRE_SILLA, 0)) if _montura != null else Transform3D.IDENTITY

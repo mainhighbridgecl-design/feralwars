@@ -65,7 +65,7 @@ func _cambian() -> void:
 			j.progreso = Progresion.nueva(raza, {"nivel": 40, "clase": id})
 			j.poner_equipo(_con_todo("epico"))
 			_revisa((j.vivo != null) == Razas.es_vivo(raza, "macho", id), "%s cambia a «%s»: con esqueleto %s" % [raza, id, j.vivo != null])
-			_revisa(j._modelos.size() == 5, "%s cambia a «%s»: %d cuadros" % [raza, id, j._modelos.size()])
+			_revisa(j._modelos.size() == (7 if j.vivo == null and Razas.tiene_lanza(j.oficio) else 5), "%s cambia a «%s»: %d cuadros" % [raza, id, j._modelos.size()])
 		_revisa(j.vivo != null, raza + ": vuelve a su clase y a su modelo")
 		j.free()
 
