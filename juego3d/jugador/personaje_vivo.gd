@@ -840,8 +840,8 @@ static var hembras := true
 ## Las que ya tienen su modelo en el juego pero todavía nadie aprobó: siguen saliendo con sus cuadros de vóxeles. Para prender una, se saca de esta lista;
 ## para apagarla, se vuelve a poner. El Mastín tibetano y el Golden Retriever están aprobados y prendidos desde el 28-dic-2026.
 ## La Golden Retriever hembra, desde el 29-dic-2026. Una hembra se apaga con su nombre completo («perro_golden_retriever_hembra») y él sigue prendido.
-## El Rottweiler espera a que Rober lo vea dentro del juego.
-static var apagadas := ["perro_rottweiler"]
+## Razas que no se muestran en el juego todavía. El Rottweiler ya está encendido (Rober, 1-ene-2027).
+static var apagadas := []
 
 
 static func tiene(r: String, sexo := "macho") -> bool:
