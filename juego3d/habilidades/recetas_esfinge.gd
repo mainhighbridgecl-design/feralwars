@@ -281,6 +281,9 @@ class Magia extends Node3D:
 			_esconder(true)
 		_process(0.0)
 
+	func _espera_salida() -> bool:
+		return quien.get("vivo") != null and is_instance_valid(quien.vivo) and quien.vivo._cargando != ""
+
 	func _process(dt: float) -> void:
 		t += dt * ritmo
 		vence -= dt
@@ -289,7 +292,7 @@ class Magia extends Node3D:
 			return
 		if cargando:
 			if t >= sale - 0.2:
-				ritmo = 0.0 if quien.get("vivo") != null and is_instance_valid(quien.vivo) and quien.vivo._cargando != "" else 1.0      # espera a que salga
+				ritmo = 0.0 if _espera_salida() else 1.0
 			if t >= sale:
 				t = sale - 0.001
 			var f: Vector3 = Piezas.frente(quien)

@@ -915,6 +915,10 @@ func _se_van_los_cuadros() -> void:
 		queue_free()
 
 
+func _es_brujo() -> bool:
+	return clase == "brujo" or (clase == "" and raza.trim_suffix("_hembra") == "perro_labrador")
+
+
 ## Quién lo maneja: tiene que tener contar_a(vivo).
 func poner_quien(q: Node3D) -> void:
 	_quien = q
@@ -922,8 +926,8 @@ func poner_quien(q: Node3D) -> void:
 		Hechizos.adelanta()                                # lo que dibuja su magia, en otro hilo: el primero no traba el juego
 	elif raza.begins_with("gato_angora") and clase == "":
 		Milagros.adelanta(raza.ends_with("_hembra"))
-	elif raza.begins_with("perro_labrador") and clase == "":
-		Maleficios.adelanta(raza.ends_with("_hembra"))
+	elif _es_brujo():
+		Maleficios.adelanta()
 	elif raza.begins_with("perro_beagle") and clase == "":
 		Cacerias.adelanta(raza.ends_with("_hembra"))
 	_golpes_vistos = -1
@@ -994,6 +998,11 @@ func _armar(r: String, eq: Dictionary, c: Dictionary) -> void:
 	_hoja = _d.get("hojas", {}).get(clase, _d.get("hoja", {}))
 	_suena = _d.get("suena", _suena)                       # las razas nuevas traen esto en su propio archivo
 	_con_efectos = _d.get("con_efectos", _con_efectos)
+	if _es_brujo():
+		# Los clips conservan el gesto. Durante el hechizo solo se ve la magia
+		# de RecetasBrujo, sin las partículas adicionales de cada modelo.
+		var gestos := _habilidades.values() + _carga.values()
+		_con_efectos = _con_efectos.filter(func(clip): return clip not in gestos)
 	_de_magia = _d.get("tinta", _d.get("brasas", {}))
 	_raiz = (g["escena"] as PackedScene).instantiate()
 	porte = float(portes.get(r, 1.0))

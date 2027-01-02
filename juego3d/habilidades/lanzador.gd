@@ -790,8 +790,9 @@ func _seguir_casteo() -> void:
 		return
 	var efectos: Array = _casteo.get("efectos", [])
 	_casteo = {}
-	quitar_carga(jugador, efectos, false)
-	if _puede_lanzar(slot, id):
+	var listo := _puede_lanzar(slot, id)
+	quitar_carga(jugador, efectos, not listo)
+	if listo:
 		_soltar(slot, id)
 	else:
 		casteo_cortado.emit(id)
@@ -851,13 +852,17 @@ func quitar_carga(quien: Node3D, efectos: Array, cortada := true) -> void:
 	for e in efectos:
 		if is_instance_valid(e) and e is Node:
 			(e as Node).queue_free()
-	if cortada and is_instance_valid(quien) and quien.get("vivo") != null and is_instance_valid(quien.vivo):
-		quien.vivo.dejar_de_cantar()
-	if cortada and is_instance_valid(quien) and quien.get("_hab") != null:
+	if not is_instance_valid(quien):
+		return
+	if not cortada:
+		Recetas.RecetasBrujo.soltar_carga(quien)
+		return
+	Recetas.RecetasEsfinge.cortar(quien)
+	if quien.get("_hab") != null:
 		quien.set("_hab", [-100.0, 0.2, 1, 0.3])
-		if quien.get("vivo") != null and is_instance_valid(quien.vivo):
-			quien.vivo.cortar_carga()
-			Recetas.RecetasEsfinge.cortar(quien)
+	if quien.get("vivo") != null and is_instance_valid(quien.vivo):
+		quien.vivo.dejar_de_cantar()
+		quien.vivo.cortar_carga()
 
 
 ## Color de la carga: el del elemento de la habilidad (o el de su efecto de arma).

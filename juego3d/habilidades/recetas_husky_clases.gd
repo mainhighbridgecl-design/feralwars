@@ -25,7 +25,7 @@ static func es_el(quien) -> bool:
 
 
 static func tiene(id: String, quien) -> bool:
-	return es_el(quien) and ((id.begins_with("labrador__") and id.get_slice("__", 1) in BRUJO) or (id.begins_with("rottweiler__") and id.get_slice("__", 1) in BERSERKER))
+	return es_el(quien) and ((id.begins_with("labrador__") and id.trim_prefix("labrador__") in BRUJO) or (id.begins_with("rottweiler__") and id.get_slice("__", 1) in BERSERKER))
 
 
 ## Lo que salta del que recibe su golpe (lanzador.gd), de cualquiera de sus tres clases, en vez de cubitos. false: no es él.

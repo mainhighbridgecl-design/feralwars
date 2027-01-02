@@ -32,7 +32,7 @@ static func es_el(quien) -> bool:
 
 ## ¿Es un maleficio, y lo lanza él?
 static func tiene(id: String, quien) -> bool:
-	return id.begins_with("labrador__") and SALE.has(id.get_slice("__", 1)) and es_el(quien)
+	return id.begins_with("labrador__") and SALE.has(id.trim_prefix("labrador__")) and es_el(quien)
 
 
 static func cargar(quien: Node3D, id: String, segundos: float, original := false) -> Node3D:
@@ -65,11 +65,12 @@ static func dibujar(id: String, ctx: Dictionary, original := false) -> void:
 
 
 ## El tiro del báculo, con el elemento del último maleficio: un orbe de sombra, o una piedra. Devuelve cuánto tarda, igual que AtaqueBasico.disparar.
-static func tiro(padre: Node, quien: Node3D, hasta: Vector3, al_llegar: Callable, elemento: String, segundos: float) -> float:
-	var m := _maleficio(quien, "tiro", padre)
+static func tiro(padre: Node, quien: Node3D, hasta: Vector3, al_llegar: Callable, elemento: String, segundos: float, desde := Vector3.INF) -> float:
+	var m := _maleficio(quien, "tiro", padre, true)
 	m.elemento = elemento                                 # después de un maleficio de piedra (naturaleza), tira una piedra
 	m.al_llegar = al_llegar
-	m.a = m._luna()
+	var v = m._vivo()
+	m.a = m._luna() if desde == Vector3.INF or (v != null and v.get("_esq") != null) else m.to_local(desde)
 	m.b = m.to_local(hasta)
 	m.vuela = maxf(0.05, segundos)
 	m.fin = m.vuela + 0.9
@@ -164,6 +165,13 @@ class Sombras extends RefCounted:
 class Maleficio extends Conjuros:
 	const PORTAL := Vector3(0, 0, -1.5)      # de dónde sale la manada
 	var _manada: Array = []                  # los nodos que mueve lanzador.gd: [nodo, dónde se dibujó, cuánto corre, cuánto lleva andado, cuándo mordió, hacia dónde mira]
+
+	# El Labrador usa cargar(), los demás cantar(). El avance visual depende del
+	# aviso del lanzador, incluso si el personaje no tiene esqueleto.
+	var soltando := false
+
+	func _espera_salida() -> bool:
+		return not soltando
 
 	func empezar(ctx: Dictionary) -> void:
 		mec = ctx["mec"]
@@ -283,7 +291,11 @@ class Maleficio extends Conjuros:
 		var v = _vivo()
 		if v == null or v._esq == null:
 			return Vector3(-0.45, 1.95, 0.55)
-		return to_local(v.lugar("LuzB").origin if v._esq != null and v.con_arma and v._esq.find_bone("LuzB") >= 0 else v.punta_arma())
+		if v.con_arma:
+			for hueso in ["LuzB", "Frasco"]:
+				if v._esq.find_bone(hueso) >= 0:
+					return to_local(v.lugar(hueso).origin)
+		return to_local(v.punta_arma())
 
 	## Entre los dos ojos.
 	func _cara() -> Vector3:

@@ -128,6 +128,7 @@ static func empezar(quien: Node3D, id: String, mec: Dictionary, ctx: Dictionary)
 		quien.animar_golpe(en, veces, cada, tipo == "lanzar")
 	var ef := Efecto.new()
 	ef.quien = quien
+	ef.efecto_propio = Ataque.RecetasBrujo.tiene(id, quien)
 	ef.tipo = tipo
 	ef.color = color(id, mec)
 	ef.en = en
@@ -161,6 +162,7 @@ class Efecto extends Node3D:
 	var fuerte := false
 	var garrotazo := false
 	var dos_armas := false
+	var efecto_propio := false
 	var _t := 0.0
 	var _golpes_hechos := 0
 	var _chispas: Kit.Particulas
@@ -208,8 +210,8 @@ class Efecto extends Node3D:
 		return mallas[0] if not mallas.is_empty() else null
 
 	func _ready() -> void:
-		if con_esqueleto(quien):
-			return                                  # su arma ya brilla y deja estela (personaje_vivo.gd); el resto lo dibuja recetas_leon.gd
+		if efecto_propio or con_esqueleto(quien):
+			return                                  # evita superponer el brillo genérico a los efectos de la clase
 		_chispas = Kit.particulas(get_parent(), Vector3.ZERO, -2.0, 1.5)
 		_chispas.mantener = true
 		_luz = OmniLight3D.new()
@@ -248,7 +250,7 @@ class Efecto extends Node3D:
 		if _t >= fin + 0.15:
 			_terminar()
 			return
-		if con_esqueleto(quien):
+		if efecto_propio or con_esqueleto(quien):
 			while _golpes_hechos < veces and _t >= _golpes_hechos * cada + en:
 				_golpes_hechos += 1
 				SonE.ef(str(SonE.BLANDIR.get(AtaqueE.arma(ClasesE.oficio_de(quien)), "blandir_punos")), quien.global_position + Vector3(0, 1, 0), -4.0)
